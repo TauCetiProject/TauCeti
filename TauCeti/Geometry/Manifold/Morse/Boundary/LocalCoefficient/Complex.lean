@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Differential
 
 /-!

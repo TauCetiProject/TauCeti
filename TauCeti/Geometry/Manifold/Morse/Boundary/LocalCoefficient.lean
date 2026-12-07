@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.PiDegree
-public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.AlgebraicTopology.LocalCoefficient
 public import TauCeti.Dynamics.Flow.ConnectingOrbit

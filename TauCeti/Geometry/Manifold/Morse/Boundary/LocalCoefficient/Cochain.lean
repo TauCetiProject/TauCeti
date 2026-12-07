@@ -61,7 +61,8 @@ groups with singular (co)homology with local coefficients is not established her
   coefficients in `L ⊗ o(TM)` does
   (`IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign`), which
   it does, `-X` being Morse–Smale
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary`).
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary`),
+  so `δ² = 0` (`IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary`).
 * **The cochain complex and duality.** When `δ² = 0`, the coboundary is the differential of the
   Morse cochain complex of `f` with values in `L`
   (`TauCeti.IsAdaptedPseudoGradient.twistedMorseCochainComplex`), whose term of degree `k` is the
@@ -122,6 +123,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   matching the signed coboundary of `f`.
 * `IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign`:
   `δ² = 0` exactly when the boundary of `-f` with coefficients in `L ⊗ o(TM)` squares to zero.
+* `IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary`: `δ² = 0` with values in `L`,
+  for coefficient rings and fibres in the universe of `M` and its model space.
 * `IsMorseSmale.twistedMorseCochainCohomologyEquivNegTensorSignHomology`: Poincaré duality with
   coefficients in `L` and `L ⊗ o(TM)`.
 
@@ -975,18 +978,29 @@ theorem IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_
   twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff hf _
     (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_apply 𝔬 hf o' L)
 
+include hMS in
+/-- **`δ² = 0` with values in a local system.** The Morse coboundary of `f` with values in `L`
+squares to zero. No orientation of `M` is assumed: for any orientations of the negated Morse charts,
+it does exactly when the boundary of `-f` with coefficients in `L ⊗ o(TM)` does
+(`IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign`), which
+it does, `-X` being Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary`). -/
+theorem IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary :
+    hX.twistedMorseCoboundary 𝔬 L hf ∘ₗ hX.twistedMorseCoboundary 𝔬 L hf = 0 :=
+  (hMS.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign 𝔬 hf
+    (fun _ ↦ MorseChart.negativeOrientation _) L).2
+    ((hMS.neg hf).twistedMorseBoundary_comp_twistedMorseBoundary hf.neg _ _)
+
 /-- **Poincaré duality with values in a local system.** On a compact manifold of dimension `n`, not
 assumed orientable, for `i + k = n`, the cohomology in degree `i` of the Morse cochain complex of
 `f` with values in `L` is isomorphic to the Morse homology of `-f`, for the pseudo-gradient `-X`
 and the orientation data `𝔬.neg hf o'`, with coefficients in `L ⊗ o(TM)` in degree `k`. The
-coboundary of `f` squares to zero because the boundary of `-f` does
-(`IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign`). -/
+coboundary of `f` squares to zero
+(`IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary`). -/
 noncomputable def IsMorseSmale.twistedMorseCochainCohomologyEquivNegTensorSignHomology {i k : ℤ}
     (hik : i + k = Module.finrank ℝ E) :
     (hX.twistedMorseCochainComplex 𝔬 L hf
-        ((hMS.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign 𝔬 hf o'
-          L).2 ((hMS.neg hf).twistedMorseBoundary_comp_twistedMorseBoundary hf.neg _ _))).homology
-        i ≃ₗ[S]
+        (hMS.twistedMorseCoboundary_comp_twistedMorseCoboundary 𝔬 hf L)).homology i ≃ₗ[S]
       ((hMS.neg hf).twistedMorseComplex hf.neg (𝔬.neg hf o')
         (L ⊗ VectorBundleOrientationCover.signLocalSystem E
           (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (Module.finrank ℝ E)))).homology

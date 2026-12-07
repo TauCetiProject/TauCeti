@@ -514,8 +514,8 @@ private def kunnethShortComplexIso (n : ℤ) :
 
 /-- **The Künneth theorem for Morse cohomology with local coefficients.** For Morse–Smale
 pseudo-gradients `X` on `M` and `Y` on `N` with orientation data, over a principal ideal ring `S`
-without zero divisors, such as `ℤ`, and local coefficient systems `L` on `M` and `K` on `N` whose
-twisted Morse boundaries square to zero, where every fibre of `K` is a projective `S`-module, the
+without zero divisors, such as `ℤ`, and local coefficient systems `L` on `M` and `K` on `N`,
+where every fibre of `K` is a projective `S`-module, the
 sequence
 
 `0 ⟶ ⨁_{p + q = n} H^p(f, X; L) ⊗ H^q(g, Y; K) ⟶ H^n(f ∘ Prod.fst + g ∘ Prod.snd, (X, Y); L ⊠ K)`
