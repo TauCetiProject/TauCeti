@@ -79,8 +79,15 @@ def upperHalfPlaneModularFunctionField : IntermediateField ℂ⟮J⟯ (Meromorph
 
 /-- Membership means that the function is the restriction of a meromorphic function on the
 compactified quotient. -/
+@[simp]
 theorem mem_upperHalfPlaneModularFunctionField_iff (F : MeromorphicFunction ℍ) :
     F ∈ H.upperHalfPlaneModularFunctionField ↔ ∃ G, PullH G = F := Iff.rfl
+
+/-- Over ℂ the modular function field is the range of restriction from the compactified curve. -/
+@[simp]
+theorem restrictScalars_upperHalfPlaneModularFunctionField :
+    H.upperHalfPlaneModularFunctionField.restrictScalars ℂ = (PullH).fieldRange :=
+  IntermediateField.extendScalars_restrictScalars _
 
 /-- The degree of the full analytic modular-function field over the level-one field equals the
 degree of the holomorphic map to the modular sphere. -/

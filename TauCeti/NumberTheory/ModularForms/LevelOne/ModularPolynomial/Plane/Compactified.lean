@@ -54,9 +54,8 @@ theorem fieldRange_compactifiedQuotientUpperHalfPlaneComap_Gamma0 :
     rw [Subgroup.finrank_upperHalfPlaneModularFunctionField]
     exact (degree_jFiniteHolomorphicMap_comp_Gamma0_eq_card_primitiveReps n).le
   calc
-    (resH).fieldRange = T.restrictScalars ℂ := by
-      ext f
-      exact ((Gamma0 n).mem_upperHalfPlaneModularFunctionField_iff f).symm
+    (resH).fieldRange = T.restrictScalars ℂ :=
+      (Gamma0 n).restrictScalars_upperHalfPlaneModularFunctionField.symm
     _ = _ :=
       restrictScalars_eq_adjoin_meromorphicJ_meromorphicJTransform_of_finrank_le n T hmem hdegree
 
