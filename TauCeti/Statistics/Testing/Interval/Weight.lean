@@ -229,11 +229,13 @@ theorem exists_setIntegral_comp_quantile_eq_mul (μ : Measure ℝ) [IsProbabilit
       inter_eq_left.2 (Ioo_subset_Ioo hu hu1)]
   have hH0 : H 0 < α * ∫ t, f t ∂μ := by
     rw [hHeq 0 le_rfl (by linarith [hα.2]), zero_add, hm]
-    exact setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hα'
+    simpa only [sub_zero, one_mul] using
+      setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hα'
   have hH1 : α * ∫ t, f t ∂μ < H (1 - α) := by
     rw [hHeq (1 - α) (by linarith [hα.2]) (by linarith), sub_add_cancel, hm]
     have hβ : 1 - α ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hα.2], by linarith [hα0]⟩
     have h1 := setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hβ
+    simp only [sub_zero, one_mul] at h1
     have h2 := setIntegral_Ioo_add_setIntegral_Ioo hh hβ.1.le hβ.2.le
     linarith
   obtain ⟨a, ha, hHa⟩ := intermediate_value_Ioo (by linarith [hα.2] : (0 : ℝ) ≤ 1 - α)
