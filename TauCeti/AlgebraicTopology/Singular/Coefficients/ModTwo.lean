@@ -253,8 +253,9 @@ private theorem singularHomologyReductionModTwo_eq_comp :
       ⇑(X.singularHomologyModTwoIso n ≪≫ (ModuleCat.restrictScalars (algebraMap ℤ (ZMod 2))).mapIso
           (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).mapIso
             (ULift.moduleEquiv (R := ZMod 2) (M := ZMod 2)).toModuleIso).app X)).toLinearEquiv ∘
-        X.singularHomologyReductionMod 2 n ∘ (X.intCoefficientHomologyIso n).toLinearEquiv :=
-  (rfl)
+        X.singularHomologyReductionMod 2 n ∘ (X.intCoefficientHomologyIso n).toLinearEquiv := by
+  funext x
+  simp [singularHomologyReductionModTwo_apply, intCoefficientHomologyIso]
 
 /-- **The kernel of the reduction modulo two**: an integral class reduces to zero in homology over
 `𝔽₂` exactly when it is twice a class. -/
@@ -268,9 +269,9 @@ theorem ker_singularHomologyReductionModTwo :
     rw [singularHomologyReductionModTwo_eq_comp, Function.comp_apply, Function.comp_apply]
     exact EmbeddingLike.map_eq_zero_iff
   rw [AddMonoidHom.mem_ker, hx, ← LinearMap.mem_ker, ker_singularHomologyReductionMod,
-    lsmul_two_eq_conj_intCoefficientHomologyIso, LinearEquiv.conj_apply,
-    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), LinearMap.range_comp,
-    Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_toAddSubgroup]
+    lsmul_two_eq_conj_intCoefficientHomologyIso]
+  simp [LinearEquiv.conj_apply, -Iso.toLinearMap_toLinearEquiv, LinearMap.range_comp,
+    Submodule.mem_map_equiv]
 
 variable (X n) in
 /-- **The reduction modulo two is onto in degree `n + 1`** exactly when multiplication by two is
@@ -284,8 +285,8 @@ theorem surjective_singularHomologyReductionModTwo_succ_iff :
     rw [singularHomologyReductionModTwo_eq_comp]
     exact EquivLike.comp_surjective _ _ |>.trans (EquivLike.surjective_comp _ _)
   rw [hρ, X.surjective_singularHomologyReductionMod_succ_iff,
-    lsmul_two_eq_conj_intCoefficientHomologyIso, LinearEquiv.conj_apply, LinearMap.coe_comp,
-    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    lsmul_two_eq_conj_intCoefficientHomologyIso]
+  simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     EquivLike.injective_comp, EquivLike.comp_injective]
   -- the action of the integer module agrees with that of the abelian group
   exact Iff.of_eq (congrArg Function.Injective (funext (int_smul_eq_zsmul _ 2)))
