@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Sphere points avoiding a set of zero Hausdorff measure
@@ -17,7 +18,7 @@ point has positive distance from every point of the set. Sets of smaller Hausdor
 dimension satisfy the measure-zero hypothesis.
 
 The missing point supplies the pole used by the stereographic charts in
-`TauCeti/Analysis/InnerProductSpace/Sphere/Stereographic.lean`.
+`TauCeti/Topology/Sphere/Stereographic.lean`.
 -/
 
 public section
@@ -35,7 +36,7 @@ variable [MeasurableSpace E] [BorelSpace E]
 
 /-- A set of zero Hausdorff measure misses a point of the unit sphere of the
 corresponding dimension. The set need not be closed. -/
-theorem exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero {n : ℕ}
+theorem exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero {n : ℕ}
     (s : Set E) (hE : finrank ℝ E = n + 1) (hs0 : μH[n] s = 0) :
     ∃ p ∈ sphere (0 : E) 1, p ∉ s := by
   let : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
@@ -44,9 +45,8 @@ theorem exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero {n : ℕ}
   have hnull : μH[n] (sphere (0 : E) 1) = 0 := measure_mono_null hsub hs0
   have hbad : ENNReal.ofReal (roundSphereVolume n) = 0 := by
     rw [← euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
-        (E := E) (n := n) hE,
-      euclideanHausdorffMeasure_def]
-    simp only [smul_apply, hnull, smul_zero]
+        (E := E) (n := n) hE]
+    exact euclideanHausdorffMeasure_eq_zero_iff.mpr hnull
   exact (ENNReal.ofReal_pos.mpr (roundSphereVolume_pos n)).ne' hbad
 
 /-- A closed set of zero Hausdorff measure admits a unit sphere point at a
@@ -55,7 +55,7 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeas
     {n : ℕ} (s : Set E) (hs : IsClosed s) (hE : finrank ℝ E = n + 1)
     (hs0 : μH[n] s = 0) :
     ∃ p ∈ sphere (0 : E) 1, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
-  obtain ⟨p, hp, hps⟩ := exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero s hE hs0
+  obtain ⟨p, hp, hps⟩ := exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero s hE hs0
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hs.isOpen_compl p hps
   refine ⟨p, hp, ε, hε, fun y hy => ?_⟩
   exact not_lt.mp fun h => hball
@@ -63,23 +63,24 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeas
 
 end MeasureZero
 
-/-- A set of smaller Hausdorff dimension misses a point of the unit sphere. -/
-theorem exists_mem_sphere_not_mem_of_dimH_lt {n : ℕ}
+/-- A set of Hausdorff dimension less than `n`, in a space of dimension `n + 1`,
+misses a point of the unit sphere. -/
+theorem exists_mem_sphere_notMem_of_dimH_lt {n : ℕ}
     (s : Set E) (hE : finrank ℝ E = n + 1)
-    (hdim : dimH s < ((n : ℝ≥0) : ℝ≥0∞)) :
+    (hdim : dimH s < n) :
     ∃ p ∈ sphere (0 : E) 1, p ∉ s := by
   borelize E
-  exact exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero s hE
-    (hausdorffMeasure_of_dimH_lt (s := s) (d := (n : ℝ≥0)) hdim)
+  exact exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero s hE
+    (hausdorffMeasure_of_dimH_lt (s := s) (d := n) (by simpa using hdim))
 
-/-- A closed set of smaller Hausdorff dimension admits a unit sphere point
-at a uniformly positive distance from every point of the set. -/
+/-- A closed set of Hausdorff dimension less than `n`, in a space of dimension `n + 1`,
+admits a unit sphere point at a uniformly positive distance from every point of the set. -/
 theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_dimH_lt {n : ℕ}
     (s : Set E) (hs : IsClosed s) (hE : finrank ℝ E = n + 1)
-    (hdim : dimH s < ((n : ℝ≥0) : ℝ≥0∞)) :
+    (hdim : dimH s < n) :
     ∃ p ∈ sphere (0 : E) 1, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
   borelize E
   exact exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero s hs hE
-    (hausdorffMeasure_of_dimH_lt (s := s) (d := (n : ℝ≥0)) hdim)
+    (hausdorffMeasure_of_dimH_lt (s := s) (d := n) (by simpa using hdim))
 
 end TauCeti
