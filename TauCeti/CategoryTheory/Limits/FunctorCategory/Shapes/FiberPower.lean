@@ -84,6 +84,14 @@ evaluated at `e`, unlifted. -/
   congr_arg ULift.down (Multifork.IsLimit.sectionsEquiv_symm_apply_val
     (fiberPowerEvalIsLimit p J A) e j)
 
+/-- Two elements of `(fiberPower p J).obj A` are equal if all of their multiequalizer projections
+agree. -/
+@[ext] theorem fiberPower.obj_ext {p : E ⟶ Y} {J : Type w'} {A : C} {x y : (fiberPower p J).obj A}
+    (h : ∀ j : J, (Multiequalizer.ι (fiberPowerIndex p J) j).app A x =
+      (Multiequalizer.ι (fiberPowerIndex p J) j).app A y) : x = y :=
+  (fiberPowerObjEquiv p J A).injective <| Subtype.ext <| funext fun j ↦ by
+    simp only [fiberPowerObjEquiv_apply_val, h j]
+
 /-- Evaluating the `j`-th multiequalizer projection on `(fiberPowerObjEquiv p J A).symm e` recovers
 `ULift.up (e.val j)`. -/
 @[simp] theorem multiequalizer_ι_fiberPowerObjEquiv_symm (p : E ⟶ Y) (J : Type w') (A : C)

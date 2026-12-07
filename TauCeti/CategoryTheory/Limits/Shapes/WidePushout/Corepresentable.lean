@@ -83,7 +83,9 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
         simp only [Equiv.piCongrRight_apply, Pi.map_apply, hp]
         exact hY.homEquiv.injective.eq_iff.symm).trans
     (fiberPowerObjEquiv p J A).symm
-  homEquiv_comp f g := (fiberPowerObjEquiv p J _).injective <| Subtype.ext <| funext fun j ↦ by
+  homEquiv_comp f g := fiberPower.obj_ext fun j ↦ by
+    apply ULift.ext
+    rw [← fiberPowerObjEquiv_apply_val, ← fiberPowerObjEquiv_apply_val]
     simp only [Equiv.trans_apply, Equiv.apply_symm_apply, fiberPowerObjEquiv_map_val,
       Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
       widePushoutHomEquiv_apply_coe, hE.homEquiv_comp, Functor.map_comp,
@@ -91,14 +93,15 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
 
 /-- The corepresentation equivalence sends `g` to the fibre-power element whose `j`-th component
 is `hE.homEquiv (WidePushout.ι _ j ≫ g)`. -/
-@[simp] theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply
+theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply
     (J : Type w) [Nonempty J] [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)] {A : C}
     (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) :
     (fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g =
       (fiberPowerObjEquiv p J A).symm
         ⟨fun j ↦ hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g),
           fun j₁ j₂ ↦ by simp only [hp, WidePushout.arrow_ι_assoc (arrows := fun _ : J ↦ φ)]⟩ := by
-  refine (fiberPowerObjEquiv p J A).injective <| Subtype.ext <| funext fun j ↦ ?_
+  refine fiberPower.obj_ext fun j ↦ ULift.ext ?_
+  rw [← fiberPowerObjEquiv_apply_val, ← fiberPowerObjEquiv_apply_val]
   simp only [fiberPowerCorepresentableByOfCorepresentableBy, Equiv.trans_apply,
     Equiv.apply_symm_apply, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
     widePushoutHomEquiv_apply_coe]
@@ -139,8 +142,13 @@ theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_widePushoutReind
         (widePushoutReindex φ σ ≫ g) =
       (fiberPower.reindex p σ).app A
         ((fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g) := by
-  refine (fiberPowerObjEquiv p J' A).injective (Subtype.ext (funext fun j' ↦ ?_))
-  simp [fiberPowerObjEquiv_apply_val]
+  refine fiberPower.obj_ext fun j' ↦ ?_
+  rw [← NatTrans.comp_app_apply, fiberPower.reindex_ι]
+  exact (multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv hE hY hp J'
+      (widePushoutReindex φ σ ≫ g) j').trans <|
+    (congrArg (fun k ↦ ULift.up (hE.homEquiv k)) (ι_widePushoutReindex_assoc φ σ j' g)).trans
+      (multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv hE hY hp J
+        g (σ j')).symm
 
 end General
 

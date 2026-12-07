@@ -27,8 +27,9 @@ map `σ : J' → J` induces a functorial reindexing morphism
 
 ## Main results
 
-* `TauCeti.CategoryTheory.Limits.wideSpan_map_comp_app`,
-  `TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe`,
+* `TauCeti.CategoryTheory.Limits.wideSpan_map_comp_app`: compatibility of cocone legs over
+  `wideSpan B X f`.
+* `TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe`,
   `TauCeti.CategoryTheory.Limits.ι_widePushoutHomEquiv_symm`,
   `TauCeti.CategoryTheory.Limits.head_widePushoutHomEquiv_symm`: action of `widePushoutHomEquiv`
   and its inverse on legs and head.
@@ -55,8 +56,8 @@ namespace TauCeti.CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C]
 
-/-- For a cocone morphism `c` from `wideSpan B X f` to `(Functor.const _).obj A`, composing `f j`
-with `c.app (some j)` equals `c.app none`. -/
+/-- For a natural transformation `c : WidePushoutShape.wideSpan B X f ⟶ (Functor.const _).obj A`
+(the legs of a cocone with apex `A`), composing `f j` with `c.app (some j)` equals `c.app none`. -/
 theorem wideSpan_map_comp_app {B A : C} {J : Type w} {X : J → C} (f : ∀ j : J, B ⟶ X j)
     (c : WidePushoutShape.wideSpan B X f ⟶ (Functor.const _).obj A) (j : J) :
     f j ≫ c.app (some j) = c.app none := by
