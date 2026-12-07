@@ -25,8 +25,8 @@ edges leaving the vertex minus the sum over the edges entering it. Its kernel `H
 dual of `H1c`: the coboundary and the dual coboundary are adjoint up to sign
 (`linearCombination_comp_compactlySupportedCoboundary`), and for a commutative ring `R`,
 `H1cDualEquivLinearMap` identifies `H1cDual R M h` with the `R`-linear maps from `H1c R R h`
-to `M`. With coefficients in a mere abelian group the kernel is the definition, and it is in
-general smaller than the `ℤ`-linear dual.
+to `M`. Any abelian group `M` is a `ℤ`-module, so taking `R = ℤ` identifies the kernel with the
+`ℤ`-linear maps from `H1c ℤ ℤ h` to `M`.
 
 See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiques*, §1.2.
 -/
@@ -90,6 +90,19 @@ theorem compactlySupportedCoboundary_apply (c : G.Vertex →₀ M) (e : G.Edge) 
   simp only [LinearMap.coe_mk, AddHom.coe_mk,
     Finsupp.ofSupportFinite_coe, LinearMap.sub_apply, Pi.sub_apply, LinearMap.pi_apply,
     Option.finsuppLapply_apply]
+
+/-- The coboundary of a cochain supported at the single vertex `v` is supported on the non-loop
+edges at `v`. -/
+theorem support_compactlySupportedCoboundary_single_subset (v : G.Vertex) (m : M) :
+    (G.compactlySupportedCoboundary R M h (Finsupp.single v m)).support ⊆
+      (G.locallyFiniteNonLoop_iff.mp h v).toFinset := by
+  classical
+  intro e he
+  rw [Finsupp.mem_support_iff, compactlySupportedCoboundary_apply, Option.elim_finsuppSingle,
+    Option.elim_finsuppSingle] at he
+  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  by_cases hs : G.src? e = some v <;> by_cases ht : G.tgt? e = some v <;>
+    simp_all [eq_comm]
 
 /-- Degree-zero compactly supported cohomology `H0c` is the kernel of the coboundary. -/
 noncomputable abbrev H0c := (G.compactlySupportedCoboundary R M h).ker
@@ -224,12 +237,6 @@ section Duality
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {h : G.LocallyFiniteNonLoop}
 
-open Classical in
-/-- Evaluation of an optional vertex in a single-vertex cochain. -/
-private theorem elim_single (o : Option G.Vertex) (v : G.Vertex) (r : R) :
-    o.elim 0 (Finsupp.single v r) = if o = some v then r else 0 := by
-  cases o <;> simp [Finsupp.single_apply, eq_comm]
-
 variable (R M h) in
 /-- The dual coboundary is minus the transpose of the compactly supported coboundary with
 coefficients in `R`: pairing an edge cochain `φ` with the coboundary of a finitely supported
@@ -239,22 +246,16 @@ theorem linearCombination_comp_compactlySupportedCoboundary (φ : G.Edge → M) 
       -Finsupp.linearCombination R (G.dualCoboundary R M h φ) := by
   classical
   refine Finsupp.lhom_ext fun v r ↦ ?_
-  have hsupp : (G.compactlySupportedCoboundary R R h (Finsupp.single v r)).support ⊆
-      (G.locallyFiniteNonLoop_iff.mp h v).toFinset := by
-    intro e he
-    have := G.support_sub_subset_incident (Finsupp.single v r) (by simpa using he)
-    simp only [Set.mem_iUnion, Function.mem_support, Finsupp.single_apply] at this
-    obtain ⟨w, hw, hew⟩ := this
-    obtain rfl : v = w := by by_contra hvw; simp [hvw] at hw
-    simpa using hew
   simp only [LinearMap.comp_apply, LinearMap.neg_apply, Finsupp.linearCombination_single,
     dualCoboundary_apply]
   rw [Finsupp.linearCombination_apply,
-    Finsupp.sum_of_support_subset _ hsupp _ (fun e _ ↦ zero_smul R (φ e)), Finset.smul_sum,
+    Finsupp.sum_of_support_subset _
+      (G.support_compactlySupportedCoboundary_single_subset R R h v r) _
+      (fun e _ ↦ zero_smul R (φ e)), Finset.smul_sum,
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  simp only [compactlySupportedCoboundary_apply, elim_single, sub_smul, ite_smul, zero_smul,
-    smul_sub, smul_ite, smul_zero, neg_sub]
+  simp only [compactlySupportedCoboundary_apply, Option.elim_finsuppSingle, sub_smul, ite_smul,
+    zero_smul, smul_sub, smul_ite, smul_zero, neg_sub]
 
 end Duality
 
@@ -283,12 +284,14 @@ private theorem linearCombination_eval_single (f : G.H1c R R h →ₗ[R] M) :
 basis cochains, and this cochain has zero dual coboundary. -/
 private theorem dualCoboundary_eval_single (f : G.H1c R R h →ₗ[R] M) :
     G.dualCoboundary R M h (fun e ↦ f (Submodule.Quotient.mk (Finsupp.single e 1))) = 0 := by
-  have hcomp := G.linearCombination_comp_compactlySupportedCoboundary R M h
-    (fun e ↦ f (Submodule.Quotient.mk (Finsupp.single e 1)))
-  rw [G.linearCombination_eval_single, LinearMap.comp_assoc, LinearMap.range_mkQ_comp,
-    LinearMap.comp_zero, eq_comm, neg_eq_zero] at hcomp
+  -- The cochain pairs to zero with every coboundary, since `mkQ` kills the range.
+  have hzero : f ∘ₗ (G.compactlySupportedCoboundary R R h).range.mkQ ∘ₗ
+      G.compactlySupportedCoboundary R R h = 0 := by
+    rw [LinearMap.range_mkQ_comp, LinearMap.comp_zero]
   ext v
-  simpa using LinearMap.congr_fun hcomp (Finsupp.single v 1)
+  simpa [G.linearCombination_eval_single, LinearMap.comp_assoc, hzero, -dualCoboundary_apply] using
+    (LinearMap.congr_fun (G.linearCombination_comp_compactlySupportedCoboundary R M h
+      (fun e ↦ f (Submodule.Quotient.mk (Finsupp.single e 1)))) (Finsupp.single v 1)).symm
 
 variable (R M h) in
 /-- For a commutative ring `R`, the dual `H1cDual R M h` of compactly supported first cohomology is
