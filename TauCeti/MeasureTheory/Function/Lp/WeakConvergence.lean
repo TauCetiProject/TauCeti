@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -24,6 +27,11 @@ This identifies the limits produced by two different compactness arguments. In t
 of evolution equations, a bounded sequence has a subsequence converging weakly in `L²(0, T; V)` by
 reflexivity, and a subsequence whose images converge strongly in `L²(0, T; H)` for a weaker norm, by
 the Aubin–Lions theorem; along a common subsequence the strong limit is the image of the weak one.
+
+Weak convergence in `L²` also passes through bounded bilinear pairings over arbitrary sets: if
+`gₙ → g` weakly in `L²(ν; X)`, then `∫_S B (gₙ t) (h t) → ∫_S B (g t) (h t)` for every bounded
+bilinear form `B`, every `h ∈ L²(ν; Y)` and every set `S`
+(`ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace`).
 -/
 
 public section
@@ -72,5 +80,29 @@ theorem tendsto_eLpNorm_comp_sub_of_tendsto_toWeakSpace (A : X →L[𝕜] Y) {ι
   refine hg.congr fun n ↦ eLpNorm_congr_ae ?_
   filter_upwards [hL (hv.toLp v), hv.coeFn_toLp, hgm.coeFn_toLp] with t h₁ h₂ h₃
   rw [← h₃, ← heq, h₁, h₂]
+
+/-- **Weak convergence passes through bounded bilinear pairings.** If `gₙ → g` weakly in
+`L²(ν; X)`, then `∫_S B (gₙ t) (h t) → ∫_S B (g t) (h t)` for every bounded bilinear form `B`,
+every `h ∈ L²(ν; Y)` and every set `S`. -/
+theorem tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace (B : X →L[𝕜] Y →L[𝕜] 𝕜)
+    {ι : Type*} {l : Filter ι} {g : ι → α → X} (hg : ∀ n, MemLp (g n) 2 ν) {g₀ : α → X}
+    (hg₀ : MemLp g₀ 2 ν)
+    (hlim : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp X 2 ν) ((hg n).toLp (g n))) l
+      (𝓝 (toWeakSpace 𝕜 (Lp X 2 ν) (hg₀.toLp g₀))))
+    {h : α → Y} (hh : MemLp h 2 ν) (S : Set α) :
+    Tendsto (fun n ↦ ∫ t in S, B (g n t) (h t) ∂ν) l (𝓝 (∫ t in S, B (g₀ t) (h t) ∂ν)) := by
+  -- Pair the restriction to `S` with the restriction of `h` to `S`.
+  have key {k : α → X} (hk : MemLp k 2 ν) :
+      ((B.lpPairing (ν.restrict S) 2 2).flip (LpToLpRestrictCLM α Y 𝕜 ν 2 S (hh.toLp h))).comp
+        (LpToLpRestrictCLM α X 𝕜 ν 2 S) (hk.toLp k) = ∫ t in S, B (k t) (h t) ∂ν := by
+    rw [comp_apply, flip_apply, lpPairing_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 S (hk.toLp k),
+      LpToLpRestrictCLM_coeFn 𝕜 S (hh.toLp h), ae_restrict_of_ae hk.coeFn_toLp,
+      ae_restrict_of_ae hh.coeFn_toLp] with t h₁ h₂ h₃ h₄
+    rw [h₁, h₂, h₃, h₄]
+  simpa only [key] using TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hlim
+    (((B.lpPairing (ν.restrict S) 2 2).flip (LpToLpRestrictCLM α Y 𝕜 ν 2 S (hh.toLp h))).comp
+      (LpToLpRestrictCLM α X 𝕜 ν 2 S))
 
 end ContinuousLinearMap

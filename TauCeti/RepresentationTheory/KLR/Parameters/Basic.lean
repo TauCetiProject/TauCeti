@@ -63,6 +63,12 @@ theorem edgeDegree_eq_one (A : SymmetrizableDatum I) (hA : A.cartan.IsSimplyLace
   · exact absurd hz' hz
   · omega
 
+/-- A Cartan entry `-1` has leading exponent `1`. -/
+theorem edgeDegree_eq_one_of_cartan_eq_neg_one (A : SymmetrizableDatum I) {i j : I}
+    (h : A.cartan i j = -1) : edgeDegree A i j = 1 := by
+  rw [edgeDegree_def, h]
+  rfl
+
 /-- The two leading monomials have equal symmetrizer weight. -/
 theorem symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) (i j : I) :
     A.symmetrizer i * edgeDegree A i j = A.symmetrizer j * edgeDegree A j i := by

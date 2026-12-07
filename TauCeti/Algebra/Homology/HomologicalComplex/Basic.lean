@@ -71,7 +71,9 @@ the opcycles in degree `i` to the cycles in degree `j` is an isomorphism when th
 in both degrees (`HomologicalComplex.isIso_opcyclesToCycles`).
 For chain complexes indexed by the natural numbers, the identification of zero chains with
 cycles is natural (`ChainComplex.cycles₀Iso_inv_naturality`), and so is the passage from zero
-chains to zeroth homology (`ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap`).
+chains to zeroth homology (`ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap`);
+the class of a zero cycle is its image in the opcycles
+(`ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv`).
 Their homology in degree zero is the cokernel of the first differential
 (`ChainComplex.homologyZeroIsoCokernel`).
 The isomorphisms `homologyIsoSc'`
@@ -587,6 +589,14 @@ lemma pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap (φ : K ⟶ L) :
     K.pOpcycles 0 ≫ K.isoHomologyι₀.inv ≫ HomologicalComplex.homologyMap φ 0 =
       φ.f 0 ≫ L.pOpcycles 0 ≫ L.isoHomologyι₀.inv := by
   rw [ChainComplex.isoHomologyι₀_inv_naturality, HomologicalComplex.p_opcyclesMap_assoc]
+
+variable (K) in
+/-- The class of a degree-zero cycle is its image in the opcycles, read through the
+identification of the homology in degree zero with the opcycles. -/
+lemma homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv :
+    K.homologyπ 0 = K.iCycles 0 ≫ K.pOpcycles 0 ≫ K.isoHomologyι₀.inv := by
+  rw [← Category.assoc, ← HomologicalComplex.homology_π_ι, Category.assoc,
+    HomologicalComplex.isoHomologyι_hom_inv_id, Category.comp_id]
 
 variable (K) in
 /-- The homology in degree zero of a chain complex indexed by `ℕ` is the cokernel of its first

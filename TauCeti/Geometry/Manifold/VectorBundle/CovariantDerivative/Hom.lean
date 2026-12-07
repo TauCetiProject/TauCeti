@@ -211,6 +211,21 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
   · simpa using hom_apply covV covV hA (mdifferentiableAt_extend I F u) v
   · simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hA]
 
+/-- The covariant derivative of the complementary endomorphism field `1 - P` is `-∇P`. -/
+@[simp] theorem hom_one_sub (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covV.hom covV (1 - P) x = -covV.hom covV P x := by
+  have h1 : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+      ((1 : Π x : M, V x →L[𝕜] V x) y)) x :=
+    (TauCeti.contMDiff_id_endomorphism (n := 1)).mdifferentiableAt one_ne_zero
+  by_cases hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y (P y)) x
+  · rw [(covV.hom covV).isCovariantDerivativeOnUniv.sub h1 hP]
+    simp [Pi.one_def, ContinuousLinearMap.one_def]
+  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+        ((1 - P) y)) x := fun hQ ↦ hP (by simpa using mdifferentiableAt_sub_section h1 hQ)
+    simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hP,
+      hom_eq_zero_of_not_mdifferentiableAt covV covV hQ]
+
 section Difference
 
 variable [FiniteDimensional 𝕜 G] [ContMDiffVectorBundle 1 G W I]

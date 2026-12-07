@@ -18,7 +18,9 @@ factors have the same entry type. Entrywise application of a multiplicative map 
 A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying `X` in the block from
 `j` to `i` and zero elsewhere. Such block matrices multiply along chains: the product of
 `single (a t) (b t) 1 ⊗ₖ X t` over a chain in which each block starts where the next one ends is
-the single block of the product of the `X t`.
+the single block of the product of the `X t`. Over a commutative semiring, `A ⊗ₖ B` acts
+factorwise on pure coordinate tensors `p ↦ a p.fst * b p.snd`, and the corresponding bilinear
+pairing factors as the product of the two factor pairings.
 
 ## Main results
 
@@ -31,6 +33,8 @@ the single block of the product of the `X t`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
+* `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
+  tensors `p ↦ a p.fst * b p.snd` factors.
 -/
 
 public section
@@ -111,5 +115,17 @@ theorem list_prod_ofFn_single_kronecker {n : ℕ} (a b : Fin (n + 1) → l)
     rw [List.ofFn_succ, List.prod_cons, ih (fun i ↦ a i.succ) (fun i ↦ b i.succ)
       (fun i ↦ X i.succ) (fun i ↦ h i.succ)]
     simp [h0, single_one_kronecker_mul_single_one_kronecker, List.ofFn_succ]
+
+/-- Over a commutative semiring, the bilinear pairing of `A ⊗ₖ B` on pure coordinate tensors
+factors as the product of the pairings for `A` and `B`. -/
+theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
+    [Fintype l] [Fintype m] [Fintype n] [Fintype p]
+    (A : Matrix l m R) (B : Matrix n p R) (u : l → R) (v : n → R) (a : m → R) (b : p → R) :
+    (fun q ↦ u q.fst * v q.snd) ⬝ᵥ (A ⊗ₖ B) *ᵥ (fun q ↦ a q.fst * b q.snd) =
+      (u ⬝ᵥ A *ᵥ a) * (v ⬝ᵥ B *ᵥ b) := by
+  rw [kronecker_mulVec_mul]
+  simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun i₁ _ ↦ Finset.sum_congr rfl fun i₂ _ ↦ ?_
+  exact mul_mul_mul_comm ..
 
 end Matrix

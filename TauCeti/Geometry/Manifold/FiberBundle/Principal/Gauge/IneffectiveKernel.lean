@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The ineffective kernel of the gauge action on connections
@@ -212,29 +212,18 @@ theorem exists_mem_gaugeGroup_isLocallyConstant_apply_eq [ContinuousMul G] [Prec
     {x₀ : ManifoldTotalSpace G P} {c : G}
     (hc : c ∈ Subgroup.centralizer (componentStabilizer G x₀)) :
     ∃ u ∈ gaugeGroup G P IB IG, IsLocallyConstant u ∧ u x₀ = c := by
-  have : LocallyConnectedSpace (ManifoldTotalSpace G P) :=
-    have := (IB.prod IG).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace G P)
-    inferInstance
-  choose a ha using fun y ↦ exists_op_smul_mem_connectedComponent x₀ y
-  -- The value `b c b⁻¹` does not depend on the element `b` carrying `y` into the component of `x₀`.
-  have key {y : ManifoldTotalSpace G P} {b : G} (hb : op b • y ∈ connectedComponent x₀) :
-      a y * c * (a y)⁻¹ = b * c * b⁻¹ := by
-    have hk : (a y)⁻¹ * b ∈ componentStabilizer G x₀ :=
-      mem_componentStabilizer_of_mem_connectedComponent (ha y)
-        (by simpa [smul_smul, ← op_mul] using hb)
-    have hcomm := Subgroup.mem_centralizer_iff.mp hc _ hk
-    calc a y * c * (a y)⁻¹ = a y * ((a y)⁻¹ * b * c * ((a y)⁻¹ * b)⁻¹) * (a y)⁻¹ := by
-          rw [hcomm]; group
-      _ = b * c * b⁻¹ := by group
-  have hlc : IsLocallyConstant fun y ↦ a y * c * (a y)⁻¹ :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦
-      Filter.eventually_of_mem ((isOpen_connectedComponent.preimage
-        (continuous_const_smul (op (a y)))).mem_nhds (ha y)) fun _ hy ↦ key hy
-  refine ⟨_, mem_gaugeGroup_iff.2 ⟨hlc.contMDiff, fun g y ↦ ?_⟩, hlc, ?_⟩
-  · rw [key (y := op g • y) (b := g⁻¹ * a y)
-      (by simpa [smul_smul, ← op_mul] using ha y)]
+  have := ManifoldTotalSpace.locallyConnectedSpace G P IB IG
+  -- `b c b⁻¹` only depends on `b` up to right multiplication by the component stabilizer.
+  obtain ⟨u, hlc, hu⟩ := exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent
+    (F := fun b ↦ b * c * b⁻¹) fun b b' hk ↦ by
+      have hcomm := Subgroup.mem_centralizer_iff.mp hc _ hk
+      calc b * c * b⁻¹ = b * (b⁻¹ * b' * c * (b⁻¹ * b')⁻¹) * b⁻¹ := by rw [hcomm]; group
+        _ = b' * c * b'⁻¹ := by group
+  refine ⟨u, mem_gaugeGroup_iff.2 ⟨hlc.contMDiff, fun g y ↦ ?_⟩, hlc, ?_⟩
+  · obtain ⟨a, ha⟩ := exists_op_smul_mem_connectedComponent x₀ y
+    rw [hu _ (g⁻¹ * a) (by simpa [smul_smul, ← op_mul] using ha), hu y a ha]
     group
-  · simpa using key (y := x₀) (b := 1) (by simpa using mem_connectedComponent)
+  · simpa using hu x₀ 1 (by simpa using mem_connectedComponent)
 
 section PositiveDimension
 
