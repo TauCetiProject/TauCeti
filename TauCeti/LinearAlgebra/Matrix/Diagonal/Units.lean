@@ -9,6 +9,8 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+
 /-!
 # Invertibility and lattice transport for unit-diagonal period matrices
 
@@ -33,9 +35,6 @@ coordinate action preserving `H` with the corresponding entrywise action
   `algebraMap R K ∘ (W *ᵥ f)`.
 * `Matrix.exists_comp_eq_mul_diagonal_mulVec_iff`: a vector `b : ι → K` has `H *ᵥ b` in the image
   of `ι → R` if and only if each coordinate `b i` lies in `(d i)⁻¹ · R`.
-* `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
-  `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
-  `y ↦ φ ∘ y`.
 * `Matrix.mapMulDiagonalEquiv_mulVec_comp`: if `M * H.map φ = H`, then `mapMulDiagonalEquiv W d`
   intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`.
 * `Matrix.exists_mapMulDiagonalEquiv_comp_iff`: `mapMulDiagonalEquiv W d` maps the image of `ι → R`
@@ -53,21 +52,6 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 public section
 
 namespace Matrix
-
-/-- If `U : (Matrix ι ι K)ˣ` satisfies `M * U.val.map φ = U.val`, then left multiplication by `U⁻¹`
-intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`. -/
-theorem inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
-    (U : (Matrix ι ι K)ˣ) {M : Matrix ι ι K} {φ : K →+* K}
-    (hinv : M * U.val.map φ = U.val) (y : ι → K) :
-    (↑U⁻¹ : Matrix ι ι K) *ᵥ (M *ᵥ (φ ∘ y)) = φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
-  have hy : y = U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
-    rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
-  conv_lhs => rw [hy]
-  have hmap : φ ∘ (U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) =
-      U.val.map φ *ᵥ (φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) :=
-    funext (φ.map_mulVec U.val _)
-  rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
-    Matrix.one_mulVec]
 
 variable {ι R K : Type*} [Fintype ι] [DecidableEq ι]
   [CommSemiring R] [CommSemiring K] [Algebra R K]
