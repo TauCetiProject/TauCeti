@@ -39,8 +39,10 @@ of pants, `TauCeti.SymplecticForm.eventually_surjective_floerConformalSobolevOpe
   slice defects on the input ends are those of `u`, and on the recentred output end those of `v`
   at `s - 2R` (`TauCeti.Floer.tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_inf_add` and its
   companions), and it solves the Floer equation of `K_c` far out on every end
-  (`isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add` in the namespace
-  `TauCeti.SymplecticForm`).
+  (`isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueAffineEnd` in the namespace
+  `TauCeti.SymplecticForm`; its recentred output end case is
+  `isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add` in the same
+  namespace).
 * **The cokernel vanishes.** The injectivity estimate of the formal adjoint along `w_R`, uniform in
   `R`
   (`eventually_sum_setIntegral_le_floerLinearizationAdjoint_exchangePerturbation_preglueAffineEnd`
