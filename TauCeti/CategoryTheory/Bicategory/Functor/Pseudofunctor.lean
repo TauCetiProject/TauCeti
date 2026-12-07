@@ -33,8 +33,6 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   (F : B ⥤ᵖ C)
 
 /-- The composition comparison is natural jointly in its two arguments. -/
--- The exported rfl component lemmas require this definition to be exposed.
-@[expose, simps! hom_app inv_app]
 def mapCompNatIso (a b c : B) :
     Functor.uncurry.obj (precomposing a b c) ⋙ F.mapFunctor a c ≅
       (F.mapFunctor a b).prod (F.mapFunctor b c) ⋙
@@ -46,6 +44,16 @@ def mapCompNatIso (a b c : B) :
       PrelaxFunctor.mapFunctor]
     rw [F.map₂_comp, F.map₂_whisker_left, F.map₂_whisker_right]
     simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id])
+
+/-- The forward component of the jointly natural composition comparison. -/
+@[simp]
+theorem mapCompNatIso_hom_app (a b c : B) (x : (a ⟶ b) × (b ⟶ c)) :
+    (F.mapCompNatIso a b c).hom.app x = (F.mapComp x.1 x.2).hom := (rfl)
+
+/-- The inverse component of the jointly natural composition comparison. -/
+@[simp]
+theorem mapCompNatIso_inv_app (a b c : B) (x : (a ⟶ b) × (b ⟶ c)) :
+    (F.mapCompNatIso a b c).inv.app x = (F.mapComp x.1 x.2).inv := (rfl)
 
 variable (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 
