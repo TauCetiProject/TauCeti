@@ -432,6 +432,7 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
     ((Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h)).hom.app A)
   simp only [Rep.indFunctor_obj] at hmap
   rw [hmap, Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
+  rfl
 
 /-- The inverse of induction in stages through `S ≤ T ≤ G` inserts the identity as the inner
 group coordinate. -/

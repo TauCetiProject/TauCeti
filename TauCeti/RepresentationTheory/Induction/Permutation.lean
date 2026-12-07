@@ -275,8 +275,7 @@ theorem indOfMulActionQuotientEquiv_symm_apply_single (x : G) (r : k) :
       r • IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
         (MonoidAlgebra.single (QuotientGroup.mk 1) 1) := by
   apply (indOfMulActionQuotientEquiv k h).toLinearEquiv.symm_apply_eq.mpr
-  rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
-    map_smul,
+  rw [Representation.Equiv.toLinearEquiv_apply, map_smul,
     indOfMulActionQuotientEquiv_apply_mk]
   simp
 
