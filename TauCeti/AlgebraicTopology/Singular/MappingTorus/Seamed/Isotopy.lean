@@ -19,7 +19,9 @@ path is the image of the section of the path
 (`TauCeti.SeamedPath.sectionLoop_isotopyHomeomorph`), so a transported loop of seamed paths sweeps
 out the image of the torus swept out by the loop. Its torus class is therefore the image of the
 torus class of the loop under `Y_φ ≃ₜ Y_ψ`, with no sign
-(`TauCeti.SeamedPath.torusClassHom_ofMul_map_isotopyHomeomorph`).
+(`TauCeti.SeamedPath.torusClassHom_ofMul_map_isotopyHomeomorph`), an instance of the transport of
+torus classes along any map of seamed paths compatible with the sections
+(`TauCeti.SeamedPath.torusClassHom_ofMul_map_of_sectionLoop`).
 
 This is the law by which the periods of the Floer theory of `ψ` are read from those of `φ` when
 `ψ` is a Hamiltonian deformation of `φ`. It differs from reversal of seamed paths, which reverses
@@ -52,28 +54,8 @@ theorem torusClassHom_ofMul_map_isotopyHomeomorph (h : ∀ x, Φ.final (φ x) = 
     torusClassHom ψ (isotopyHomeomorph Φ h γ) (Additive.ofMul (HomotopyGroup.map
         (isotopyHomeomorph Φ h).toContinuousMap rfl a.toMul)) =
       ContinuousMap.singularHomologyMap ℤ 2 (MappingTorus.isotopyHomeomorph Φ h).toContinuousMap
-        (torusClassHom φ γ a) := by
-  -- Transport followed by the free loop of the section is the free loop of the section followed
-  -- by the homeomorphism of mapping tori.
-  let P : C(C(Circle, MappingTorus φ), C(Circle, MappingTorus ψ)) :=
-    ⟨(MappingTorus.isotopyHomeomorph Φ h).toContinuousMap.comp,
-      ContinuousMap.continuous_postcomp _⟩
-  have hcomp : (sectionLoop ψ).comp (isotopyHomeomorph Φ h).toContinuousMap =
-      P.comp (sectionLoop φ) :=
-    ContinuousMap.ext fun γ ↦ sectionLoop_isotopyHomeomorph Φ h γ
-  have hmap : HomotopyGroup.map (sectionLoop ψ) rfl
-        (HomotopyGroup.map (isotopyHomeomorph Φ h).toContinuousMap rfl a.toMul) =
-      HomotopyGroup.map P (sectionLoop_isotopyHomeomorph Φ h γ).symm
-        (HomotopyGroup.map (sectionLoop φ) rfl a.toMul) :=
-    (HomotopyGroup.map_comp_apply _ _ _ _ _).trans <|
-      (HomotopyGroup.map_congr hcomp _ _ _).trans (HomotopyGroup.map_comp_apply _ _ _ _ _).symm
-  -- The basepoint proofs `rfl` are only type-correct at default transparency, so the goal is
-  -- rewritten through `congrArg` rather than `rw`.
-  refine (torusClassHom_apply ψ _ _).trans <|
-    (congrArg (fun b ↦ freeLoopTorusClassHom (MappingTorus ψ)
-      (sectionLoop ψ (isotopyHomeomorph Φ h γ)) (Additive.ofMul b)) hmap).trans ?_
-  exact (freeLoopTorusClassHom_map (MappingTorus.isotopyHomeomorph Φ h).toContinuousMap _ _).trans
-    (congrArg (ContinuousMap.singularHomologyMap ℤ 2
-      (MappingTorus.isotopyHomeomorph Φ h).toContinuousMap) (torusClassHom_apply φ γ a).symm)
+        (torusClassHom φ γ a) :=
+  torusClassHom_ofMul_map_of_sectionLoop φ (isotopyHomeomorph Φ h).toContinuousMap
+    (MappingTorus.isotopyHomeomorph Φ h).toContinuousMap (sectionLoop_isotopyHomeomorph Φ h) γ a
 
 end TauCeti.SeamedPath

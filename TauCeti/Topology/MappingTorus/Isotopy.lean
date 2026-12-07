@@ -92,7 +92,7 @@ def isotopyHomeomorph (h : ∀ x, Φ.final (φ x) = ψ x) : MappingTorus φ ≃�
   (IntervalMappingTorus.homeomorphMappingTorus φ).symm.trans <|
     (Homeomorph.mk
       { toFun := intervalIsotopyMap Φ h
-        invFun := intervalIsotopyMap Φ.symm fun x ↦ by rw [← h, Φ.symm_final_final]
+        invFun := intervalIsotopyMap Φ.symm (Φ.symm_final_of_final h)
         left_inv z := by
           obtain ⟨⟨x, t⟩, rfl⟩ := IntervalMappingTorus.mk_surjective φ z
           simp only [intervalIsotopyMap_mk, AmbientIsotopy.symm_apply_apply_slice]
@@ -100,7 +100,7 @@ def isotopyHomeomorph (h : ∀ x, Φ.final (φ x) = ψ x) : MappingTorus φ ≃�
           obtain ⟨⟨x, t⟩, rfl⟩ := IntervalMappingTorus.mk_surjective ψ z
           simp only [intervalIsotopyMap_mk, AmbientIsotopy.apply_symm_apply_slice] }
       (intervalIsotopyMap Φ h).continuous
-      (intervalIsotopyMap Φ.symm fun x ↦ by rw [← h, Φ.symm_final_final]).continuous).trans
+      (intervalIsotopyMap Φ.symm (Φ.symm_final_of_final h)).continuous).trans
     (IntervalMappingTorus.homeomorphMappingTorus ψ)
 
 /-- The homeomorphism `Y_φ ≃ₜ Y_ψ` along the isotopy sends `[x, t]`, for a time `t` in `[0, 1]`, to

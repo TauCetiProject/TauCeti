@@ -84,13 +84,13 @@ time, `γ ↦ (t ↦ Φ_t (γ t))`, is a homeomorphism onto the `ψ`-seamed path
 point by the inverse isotopy, `γ ↦ (t ↦ Φ_t⁻¹ (γ t))`. -/
 def isotopyHomeomorph (h : ∀ x, Φ.final (φ x) = ψ x) : SeamedPath φ ≃ₜ SeamedPath ψ where
   toFun := isotopyMap Φ h
-  invFun := isotopyMap Φ.symm fun x ↦ by rw [← h, Φ.symm_final_final]
+  invFun := isotopyMap Φ.symm (Φ.symm_final_of_final h)
   left_inv γ := ext fun t ↦ by rw [isotopyMap_apply, isotopyMap_apply,
     AmbientIsotopy.symm_apply_apply_slice]
   right_inv γ := ext fun t ↦ by rw [isotopyMap_apply, isotopyMap_apply,
     AmbientIsotopy.apply_symm_apply_slice]
   continuous_toFun := (isotopyMap Φ h).continuous
-  continuous_invFun := (isotopyMap Φ.symm fun x ↦ by rw [← h, Φ.symm_final_final]).continuous
+  continuous_invFun := (isotopyMap Φ.symm (Φ.symm_final_of_final h)).continuous
 
 /-- The seamed path `isotopyHomeomorph Φ h γ` passes at time `t` through `Φ_t (γ t)`. -/
 @[simp]
