@@ -93,7 +93,10 @@ its canonical representative `ZMod.val` is divisible by `d`. -/
 theorem natCast_dvd_iff_dvd_val {n d : ℕ} (hd : d ∣ n) (x : ZMod n) :
     (d : ZMod n) ∣ x ↔ d ∣ x.val := by
   rcases eq_or_ne n 0 with rfl | hn
-  · exact Int.natCast_dvd
+  · -- `ZMod 0` is `ℤ` by definition, with its ring structure and casts, and `ZMod.val` at
+    -- modulus `0` is `Int.natAbs`; Mathlib states no lemma for this case, so `change` exposes it.
+    change (d : ℤ) ∣ (show ℤ from x) ↔ d ∣ (show ℤ from x).natAbs
+    exact Int.natCast_dvd
   have : NeZero n := ⟨hn⟩
   constructor
   · rintro ⟨y, rfl⟩

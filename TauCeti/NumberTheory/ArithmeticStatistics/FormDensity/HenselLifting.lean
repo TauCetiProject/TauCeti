@@ -360,9 +360,11 @@ theorem mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd [NeZero p] {F : MvP
     simpa only [Nat.cast_pow] using ZMod.natCast_dvd_intCast_iff (pow_dvd_pow p hk) z
   -- The gradient at the residue of `x` has capped valuation exactly `e`.
   have hx : ZMod.cappedValuation (fun i ↦ aeval X (pderiv i F)) = e := by
+    have hX : X = Int.castRingHom (ZMod (p ^ M)) ∘ x := by
+      funext j
+      simp [X]
     have heval (i : σ) : aeval X (pderiv i F) = (eval x (pderiv i F) : ZMod (p ^ M)) := by
-      rw [← coe_aeval_eq_eval, ← eq_intCast (Int.castRingHom (ZMod (p ^ M)))]
-      exact aeval_ringHom_comp (Int.castRingHom (ZMod (p ^ M))) x (pderiv i F)
+      rw [hX, aeval_ringHom_comp, aeval_eq_eval, eq_intCast]
     simp only [heval, ZMod.cappedValuation_eq_iff_natCast_pow_dvd_of_lt _ he, hint he.le,
       hint (Nat.succ_le_of_lt he)]
     exact ⟨hdvd, hndvd⟩
