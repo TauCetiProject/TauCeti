@@ -78,7 +78,8 @@ theorem primitive_period {P : ℝ} {f : ℝ → E} (hf : IntervalIntegrable f vo
   · exact primitive_zero 0 f
   by_cases hE : CompleteSpace E
   swap
-  · simp [primitive_def, intervalIntegral, integral_of_not_completeSpace hE]
+  · rw [primitive_def, intervalIntegral.intervalIntegral_eq_integral_uIoc,
+      integral_of_not_completeSpace hE, smul_zero]
   rw [primitive_def, intervalIntegral.integral_sub hf intervalIntegrable_const,
     intervalIntegral.integral_const, sub_zero, mean_eq_smul_integral, smul_smul,
     mul_inv_cancel₀ hP, one_smul, sub_self]
