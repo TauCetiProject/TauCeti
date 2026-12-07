@@ -32,7 +32,6 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {E : Type u₄} [Bicategory.{w₄, v₄} E]
 
 /-- The cartesian product of two pseudofunctors, with componentwise comparisons. -/
-@[expose]
 def prod (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     Pseudofunctor (B × D) (C × E) where
   obj a := (F.obj a.1, G.obj a.2)
