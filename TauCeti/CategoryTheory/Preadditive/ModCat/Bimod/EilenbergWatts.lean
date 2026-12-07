@@ -248,7 +248,7 @@ private def curryLeftEilenbergWattsTensorLeftIso :
       funext ⟨⟨c⟩⟩
       -- This is the naturality in `d` of `tensorLeftYonedaIso M c`.
       have := (tensorLeftYonedaIso M c).hom.hom.naturality h
-      rw [tensorLeftYonedaIso_hom_hom_app', tensorLeftYonedaIso_hom_hom_app'] at this
+      rw [tensorLeftYonedaIso_hom_hom_app, tensorLeftYonedaIso_hom_hom_app] at this
       simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
         LinearTensor.curryLeft_obj_map_app, ofLeftSlices_obj_map_tmul_id_op, Quiver.Hom.op_unop]
       exact this))

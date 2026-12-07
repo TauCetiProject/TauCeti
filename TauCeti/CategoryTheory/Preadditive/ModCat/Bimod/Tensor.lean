@@ -536,21 +536,17 @@ def tensorLeftYonedaIso [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C) (c : 
 @[simp]
 theorem tensorLeftYonedaIso_hom_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
     (c : C) (d : Dᵒᵖ) :
-    (tensorLeftYonedaIso M c).hom.hom.app d =
-      eqToHom (tensorLeft_obj_obj_obj M ((yoneda C).obj c) d) ≫
-        (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
-  -- The endpoint cast is definitionally the identity, since `tensorLeft` evaluates to the
-  -- coend tensor of the right slice on the nose.
-  (congrArg Iso.hom (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.id_comp _).symm
+    (tensorLeftYonedaIso M c).hom.hom.app d = (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
+  -- The source is stated without an endpoint cast: `tensorLeft` evaluates to the coend tensor
+  -- of the right slice on the nose.
+  congrArg Iso.hom (tensorYonedaIso_app c (M.sliceRight d.unop))
 
 @[simp]
 theorem tensorLeftYonedaIso_inv_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
     (c : C) (d : Dᵒᵖ) :
-    (tensorLeftYonedaIso M c).inv.hom.app d =
-      (tensorObjYonedaIso (M.sliceRight d.unop) c).inv ≫
-        eqToHom (tensorLeft_obj_obj_obj M ((yoneda C).obj c) d).symm :=
-  -- As above, the endpoint cast is definitionally the identity.
-  (congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.comp_id _).symm
+    (tensorLeftYonedaIso M c).inv.hom.app d = (tensorObjYonedaIso (M.sliceRight d.unop) c).inv :=
+  -- As above, the target is stated without an endpoint cast.
+  congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))
 
 /-- On a pure tensor `m ⊗ g` with `g : X ⟶ c`, tensoring with the representable at `c`
 moves `g` into `M`. -/
@@ -560,17 +556,7 @@ theorem tensorLeftYonedaIso_hom_hom_app_tmul [EssentiallySmall.{v₂} C] (M : Bi
     (c : C) (d : Dᵒᵖ) {X : C} (m : M.eval d.unop X) (g : X ⟶ c) :
     (tensorLeftYonedaIso M c).hom.hom.app d (ModCat.tmul (G := M.sliceRight d.unop) X m g) =
       (M.sliceRight d.unop).obj.map g.op.op m :=
-  -- As above, the endpoint cast is definitionally the identity.
   (ConcreteCategory.congr_hom (tensorLeftYonedaIso_hom_hom_app M c d) _).trans
     (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m g)
-
-/-- The components of `tensorLeftYonedaIso` are Yoneda evaluation of the right slices. Unlike
-`tensorLeftYonedaIso_hom_hom_app`, this is stated without the endpoint cast, for rewriting
-where the source is already written as the coend tensor of the right slice. -/
-theorem tensorLeftYonedaIso_hom_hom_app' [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
-    (c : C) (d : Dᵒᵖ) :
-    (tensorLeftYonedaIso M c).hom.hom.app d = (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
-  tensorObj_hom_ext fun _ m g ↦ (tensorLeftYonedaIso_hom_hom_app_tmul M c d m g).trans
-    (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m g).symm
 
 end TauCeti.ModCat.Bimod
