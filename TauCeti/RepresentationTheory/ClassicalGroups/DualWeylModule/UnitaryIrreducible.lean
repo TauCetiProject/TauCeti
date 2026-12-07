@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Tensor.Pi.External
@@ -116,16 +117,12 @@ theorem isIrreducible_kroneckerPiSchurRep {N : Φ → ℕ} {μ : Φ → YoungDia
     fun τ ↦ Pi.basisFun ℂ (BoundedSSYT (N τ) (μ τ))
   let eEquiv := (Basis.piTensorProduct b).equivFun
   refine isIrreducible_of_linearEquiv eEquiv (fun u x ↦ ?_) hirr
-  have hmat : LinearMap.toMatrix (Basis.piTensorProduct b)
-      (Basis.piTensorProduct b) (piExternalTensor ρ u) =
-      kroneckerPi fun τ ↦ (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ ℂ) := by
-    ext p q
-    rw [toMatrix_piExternalTensor, Matrix.kroneckerPi_apply]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    simp [ρ, b, Representation.ofGL_apply, LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
-  rw [kroneckerPiSchurRep_apply, ← hmat]
-  ext p
-  simp [eEquiv, LinearMap.toMatrix_mulVec_repr]
+  have hcoord := ofGL_prodSchurRep_repr_eq_repr_piExternalTensor (R := ℂ) (N := N) μ e
+    (fun τ ↦ Unitary.toUnits (u τ)) x
+  rw [Representation.ofGL_apply, coe_prodSchurRep_eq_kroneckerPi, Matrix.toLin'_apply',
+    Matrix.mulVecLin_apply] at hcoord
+  simpa only [kroneckerPiSchurRep_apply, eEquiv, b, ρ, Module.Basis.equivFun_apply,
+    piExternalTensor_apply, MonoidHom.comp_apply] using hcoord.symm
 
 /-- **Schur's lemma for multi-place `schurRep`:** any complex matrix commuting with
 `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (u τ))` for all `u ∈ ∏_τ U(N_τ)` is a scalar multiple
