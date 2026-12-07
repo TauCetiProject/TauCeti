@@ -25,6 +25,8 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
 
 ## Main results
 
+* `TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp`: optimising the Chernoff bound with
+  Bernstein's moment-generating-function bound over the parameter `t`;
 * `MeasureTheory.MemLp.mgf_le_exp_of_ae_exp_le_quadratic`: if `exp (t X) ≤ 1 + t X + k X²`
   almost surely, then `E exp (t X) ≤ exp (t E X + k E X²)`;
 * `MeasureTheory.MemLp.mgf_le_exp_of_ae_le`: if `E X = 0`, `E X² < ∞` and `X ≤ b` almost
@@ -53,6 +55,39 @@ open MeasureTheory ProbabilityTheory Real
 open scoped NNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **The optimised exponent of Bernstein's inequality.** Let `0 < v` and `0 ≤ ε`. If `p` is at
+most the Chernoff bound `exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3)))` for every `0 ≤ t`
+with `t * b < 3`, then `p ≤ exp (-ε ^ 2 / (2 * (v + b * ε / 3)))`, the value of that bound at
+`t = ε / (v + b * ε / 3)`. When `v + b * ε / 3 ≤ 0` the right side is at least `1`. -/
+theorem TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp {p v b ε : ℝ} (hv : 0 < v)
+    (hε : 0 ≤ ε)
+    (h : ∀ t, 0 ≤ t → t * b < 3 → p ≤ exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3)))) :
+    p ≤ exp (-ε ^ 2 / (2 * (v + b * ε / 3))) := by
+  rcases le_or_gt (v + b * ε / 3) 0 with hD | hD
+  · -- The right side is at least `1`, while `t = 0` gives `p ≤ 1`.
+    have h0 : p ≤ 1 := by simpa using h 0 le_rfl (by norm_num)
+    refine h0.trans (one_le_exp ?_)
+    exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg ε)) (by linarith)
+  set D := v + b * ε / 3 with hDdef
+  set t := ε / D
+  have htb : t * b < 3 := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
+    nlinarith
+  refine (h t (by positivity) htb).trans_eq ?_
+  rw [← exp_add]
+  congr 1
+  -- At this `t`, `1 - t * b / 3 = v / D`.
+  have h3 : 1 - t * b / 3 = v / D := by
+    have htD : t * D = ε := div_mul_cancel₀ ε hD.ne'
+    rw [eq_div_iff hD.ne']
+    linear_combination hDdef - b / 3 * htD
+  have hD0 := hD.ne'
+  have hv0 := hv.ne'
+  rw [h3]
+  simp only [t]
+  field_simp
+  ring
 
 namespace MeasureTheory.MemLp
 
@@ -144,17 +179,8 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
       linarith
     rw [hnull]
     positivity
-  -- Positive variance: some `Xᵢ` is present, so `0 ≤ b`; optimise the Chernoff bound.
-  obtain ⟨j, hj⟩ : s.Nonempty := Finset.nonempty_of_sum_ne_zero hv.ne'
-  have hb0 : 0 ≤ b := by
-    simpa [hmean j hj] using
-      integral_mono_ae ((hX j hj).integrable one_le_two) (integrable_const b) (hb j hj)
-  have hD : 0 < v + b * ε / 3 := by positivity
-  set t := ε / (v + b * ε / 3)
-  have ht : 0 ≤ t := by positivity
-  have htb : t * b < 3 := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
-    nlinarith
+  -- Positive variance: optimise the Chernoff bound over `t`.
+  refine TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp hv hε.le fun t ht htb ↦ ?_
   have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω ≤ s.card * b := by
     filter_upwards [(Filter.eventually_all_finset s).2 hb] with ω hω
     simpa using Finset.sum_le_card_nsmul s (fun i ↦ X i ω) b hω
@@ -166,17 +192,6 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
     _ ≤ exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3))) := by
         gcongr
         exact h_indep.mgf_sum_le_exp_of_ae_le hX hmean hb ht htb
-    _ = exp (-ε ^ 2 / (2 * (v + b * ε / 3))) := by
-        rw [← exp_add]
-        congr 1
-        have h3 : (1 - t * b / 3) = v / (v + b * ε / 3) := by
-          simp only [t]
-          field_simp
-          ring
-        rw [h3]
-        simp only [t]
-        field_simp
-        ring
 
 /-- **Bernstein's inequality, two-sided form.** Let the `Xᵢ`, `i ∈ s`, be independent and
 almost-everywhere measurable with mean zero and `|Xᵢ| ≤ b` almost surely, and let
