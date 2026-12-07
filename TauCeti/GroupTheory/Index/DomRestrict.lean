@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -68,9 +69,11 @@ factors through a double cover.
   pullback along a homomorphism with image of finite index.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
   a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
-* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ`: for a prime `p`, a
-  subgroup of index `p ^ (k + 1)` lies with index `p ^ k` in the kernel of a nonzero homomorphism
-  to `ℤ/p`.
+* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex`: for a prime `p`, a subgroup
+  of `K` of finite index divisible by `p` lies in the kernel of a nonzero homomorphism `K → ℤ/p`,
+  with index divided by `p`.
+* `AddMonoidHom.finprod_mem_comp_inclusion_comp_inclusion`: products over the homomorphisms
+  restricting along a tower of nested subgroups.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
@@ -300,23 +303,18 @@ theorem domRestrict_ker_eq_zero_iff_zmod_two {ι χ : G →+ ZMod 2} (hι : ι �
   rw [domRestrict_eq_zero_iff_of_index_eq (index_ker_zmod hι)]
   exact or_congr_right ⟨eq_of_ker_eq_zmod_two, fun h ↦ h ▸ rfl⟩
 
-/-- **A cover of degree `p ^ (k + 1)` factors through a cover of degree `p`.** For a prime `p`,
-if the subgroup `H` has index `p ^ (k + 1)` in `K`, then it lies in the kernel of a nonzero
-homomorphism `ι : K →+ ℤ/p`, whose image in the ambient group has index `p` in `K` and contains `H`
-with index `p ^ k`. -/
-theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ {A : Type*} [AddCommGroup A]
-    {p : ℕ} [Fact p.Prime] {H K : AddSubgroup A} (hHK : H ≤ K) {k : ℕ}
-    (hk : H.relIndex K = p ^ (k + 1)) :
+/-- **A cover of degree divisible by `p` factors through a cover of degree `p`.** For a prime
+`p`, if the subgroup `H` has nonzero index in `K` divisible by `p`, then it lies in the kernel of a
+nonzero homomorphism `ι : K →+ ℤ/p`, whose image in the ambient group has index `p` in `K`. The
+index of `H` in this image times `p` is the index of `H` in `K`. -/
+theorem exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex {A : Type*} [AddCommGroup A]
+    {p : ℕ} [Fact p.Prime] {H K : AddSubgroup A} (hHK : H ≤ K) (h0 : H.relIndex K ≠ 0)
+    (hdvd : p ∣ H.relIndex K) :
     ∃ ι : K →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker.map K.subtype ∧ (ι.ker.map K.subtype).relIndex K = p ∧
-      H.relIndex (ι.ker.map K.subtype) = p ^ k := by
-  have hp : p.Prime := Fact.out
-  have : (H.addSubgroupOf K).FiniteIndex := ⟨by
-    rw [← AddSubgroup.relIndex, hk]
-    exact pow_ne_zero _ hp.ne_zero⟩
-  obtain ⟨ι, hι, hle⟩ := exists_ne_zero_le_ker_zmod_of_dvd_index (p := p) (H := H.addSubgroupOf K)
-    (by
-      rw [← AddSubgroup.relIndex, hk]
-      exact dvd_pow_self p k.succ_ne_zero)
+      H.relIndex (ι.ker.map K.subtype) * p = H.relIndex K := by
+  have : (H.addSubgroupOf K).FiniteIndex := ⟨h0⟩
+  obtain ⟨ι, hι, hle⟩ :=
+    exists_ne_zero_le_ker_zmod_of_dvd_index (p := p) (H := H.addSubgroupOf K) hdvd
   have hHι : H ≤ ι.ker.map K.subtype := fun z hz ↦
     AddSubgroup.mem_map.2 ⟨⟨z, hHK hz⟩, hle (AddSubgroup.mem_addSubgroupOf.2 hz), rfl⟩
   have hindex : (ι.ker.map K.subtype).relIndex K = p := by
@@ -326,8 +324,36 @@ theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ {A : Type*} [AddC
     rw [this, index_ker_zmod hι]
   refine ⟨ι, hι, hHι, hindex, ?_⟩
   have := AddSubgroup.relIndex_mul_relIndex _ _ _ hHι (AddSubgroup.map_subtype_le ι.ker)
-  rw [hindex, hk, pow_succ] at this
-  exact Nat.eq_of_mul_eq_mul_right hp.pos this
+  rwa [hindex] at this
+
+/-- **Restriction along a tower of subgroups.** For subgroups `H ≤ K ≤ L` of an ambient group,
+the homomorphisms `L →+ M` restricting to a homomorphism `φ : H →+ M` are partitioned according to
+their restrictions to `K`. So a product over them is a product, over the homomorphisms `ψ : K →+ M`
+restricting to `φ`, of the products over the homomorphisms `L →+ M` restricting to `ψ`. With
+`M = ℤ/2` and the lattices of a torus and of two of its covers, this is
+`TauCeti.coverTwistSign_coverTwistSign` for nested subgroups of one ambient group, read through
+`TauCeti.coverTwistSign_addSubgroupOf`. -/
+theorem finprod_mem_comp_inclusion_comp_inclusion {M β : Type*} [AddZeroClass M] [CommMonoid β]
+    {H K L : AddSubgroup G} (hHK : H ≤ K) (hKL : K ≤ L) [Finite (K →+ M)]
+    [Finite (L →+ M)] (s : (L →+ M) → β) (φ : H →+ M) :
+    ∏ᶠ ψ ∈ {ψ : K →+ M | ψ.comp (AddSubgroup.inclusion hHK) = φ},
+        ∏ᶠ χ ∈ {χ : L →+ M | χ.comp (AddSubgroup.inclusion hKL) = ψ}, s χ =
+      ∏ᶠ χ ∈ {χ : L →+ M | χ.comp (AddSubgroup.inclusion (hHK.trans hKL)) = φ}, s χ := by
+  have hcomp : (AddSubgroup.inclusion hKL).comp (AddSubgroup.inclusion hHK) =
+      AddSubgroup.inclusion (hHK.trans hKL) := by
+    ext
+    simp
+  have hU : {χ : L →+ M | χ.comp (AddSubgroup.inclusion (hHK.trans hKL)) = φ} =
+      ⋃ ψ ∈ {ψ : K →+ M | ψ.comp (AddSubgroup.inclusion hHK) = φ},
+        {χ : L →+ M | χ.comp (AddSubgroup.inclusion hKL) = ψ} := by
+    ext χ
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
+    refine ⟨fun h ↦ ⟨_, ?_, rfl⟩, fun ⟨ψ, hψ, hχ⟩ ↦ ?_⟩
+    · rw [AddMonoidHom.comp_assoc, hcomp]
+      exact h
+    · rw [← hcomp, ← AddMonoidHom.comp_assoc, hχ, hψ]
+  rw [hU, finprod_mem_biUnion (fun ψ _ ψ' _ hne ↦ Set.disjoint_left.2 fun _ h₁ h₂ ↦
+    hne ((Eq.symm h₁).trans h₂)) (Set.toFinite _) fun _ _ ↦ Set.toFinite _]
 
 end AddMonoidHom
 

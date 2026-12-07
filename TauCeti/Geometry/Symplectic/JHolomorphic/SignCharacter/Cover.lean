@@ -125,8 +125,6 @@ The resulting invariance of the weighted count is
 * `TauCeti.coverTwistSign_domRestrict`: the sign of a restriction as a product over the sign
   characters vanishing on the cover.
 * `TauCeti.coverTwistSign_coverTwistSign`: covers of covers.
-* `TauCeti.finprod_mem_comp_inclusion_comp_inclusion`: products over the sign characters
-  restricting along a tower of nested subgroups.
 * `TauCeti.coverTwistSign_domRestrict_of_injective`,
   `TauCeti.twistIndex_coverTwistSign_of_injective`: covers on which restriction is injective,
   such as covers of odd degree, keep the signs and the twist index.
@@ -182,35 +180,6 @@ theorem coverTwistSign_addSubgroupOf {H K : AddSubgroup Λ} (h : H ≤ K)
   rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.ext_iff,
     (AddSubgroup.addSubgroupOfEquivOfLe h).surjective.forall]
   exact forall_congr' fun x ↦ by simp [AddSubgroup.inclusion]
-
-/-- **Restriction along a tower of subgroups.** For subgroups `H ≤ K ≤ L` of an ambient group,
-such as the lattices of a torus and of two of its covers, the sign characters of `L` restricting to
-a sign character `φ` of `H` are partitioned according to their restrictions to `K`. So a product
-over them is a product, over the sign characters `ψ` of `K` restricting to `φ`, of the products
-over the sign characters of `L` restricting to `ψ`. Read through
-`TauCeti.coverTwistSign_addSubgroupOf`, this is `TauCeti.coverTwistSign_coverTwistSign` for nested
-subgroups of one ambient group, with restriction written as composition with inclusions. -/
-theorem finprod_mem_comp_inclusion_comp_inclusion {β : Type*} [CommMonoid β]
-    {H K L : AddSubgroup Λ} (hHK : H ≤ K) (hKL : K ≤ L) [Finite (K →+ ZMod 2)]
-    [Finite (L →+ ZMod 2)] (s : (L →+ ZMod 2) → β) (φ : H →+ ZMod 2) :
-    ∏ᶠ ψ ∈ {ψ : K →+ ZMod 2 | ψ.comp (AddSubgroup.inclusion hHK) = φ},
-        ∏ᶠ χ ∈ {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hKL) = ψ}, s χ =
-      ∏ᶠ χ ∈ {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (hHK.trans hKL)) = φ}, s χ := by
-  have hcomp : (AddSubgroup.inclusion hKL).comp (AddSubgroup.inclusion hHK) =
-      AddSubgroup.inclusion (hHK.trans hKL) := by
-    ext
-    simp
-  have hU : {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (hHK.trans hKL)) = φ} =
-      ⋃ ψ ∈ {ψ : K →+ ZMod 2 | ψ.comp (AddSubgroup.inclusion hHK) = φ},
-        {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hKL) = ψ} := by
-    ext χ
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
-    refine ⟨fun h ↦ ⟨_, ?_, rfl⟩, fun ⟨ψ, hψ, hχ⟩ ↦ ?_⟩
-    · rw [AddMonoidHom.comp_assoc, hcomp]
-      exact h
-    · rw [← hcomp, ← AddMonoidHom.comp_assoc, hχ, hψ]
-  rw [hU, finprod_mem_biUnion (fun ψ _ ψ' _ hne ↦ Set.disjoint_left.2 fun _ h₁ h₂ ↦
-    hne ((Eq.symm h₁).trans h₂)) (Set.toFinite _) fun _ _ ↦ Set.toFinite _]
 
 /-- A sign character of the cover that is not the restriction of a sign character of `C` has sign
 `+`. -/

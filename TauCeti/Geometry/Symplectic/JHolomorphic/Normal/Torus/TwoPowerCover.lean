@@ -33,7 +33,7 @@ of `C'` twisted by `φ` is nondegenerate, then its determinant sign is the presc
 
 The proof climbs a tower of double covers. A subgroup `Λ'` of index `2 ^ (k + 1)` lies in the
 kernel `Λ₁` of a nonzero sign character `ι` of `Λ`
-(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ`), and `Λ'` has index
+(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex`), and `Λ'` has index
 `2 ^ k` in `Λ₁`. On the double cover `ℂ ⧸ Λ₁` defined by `ι`, every twisted sign at nondegenerate
 data is the prescribed one: the twist by the restriction of `χ` has sign `s χ * s (χ + ι)`
 (`TauCeti.torusTwistSign_comp_inclusion_map_ker`), and a twist by a sign character that is not a
@@ -41,7 +41,8 @@ restriction has sign `1` or `0`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), hence `1`, the
 empty product, when it is nondegenerate. A twisted sign of `C'` that does not vanish is a product
 of twisted signs of `ℂ ⧸ Λ₁` by induction, all of which are then nonzero, and the sign characters
-of `Λ` restricting to `φ` are partitioned according to their restrictions to `Λ₁`.
+of `Λ` restricting to `φ` are partitioned according to their restrictions to `Λ₁`
+(`AddMonoidHom.finprod_mem_comp_inclusion_comp_inclusion`).
 
 For the restricted characters of a double cover and for the untwisted operator of the cover by
 `2Λ` of degree four, the comparison holds without nondegeneracy
@@ -189,7 +190,11 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow
     intro Λ _ _ hΛ hk ν μ A hν hμ hν'_eq hμ'_eq
     -- `Λ'` lies with index `2 ^ k` in the kernel `Λ₁` of a nonzero sign character `ι` of `Λ`.
     obtain ⟨ι, hι, hΛ'₁, hindex, hk₁⟩ :=
-      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ (p := 2) hΛ hk
+      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex (p := 2) hΛ
+        (hk ▸ pow_ne_zero _ two_ne_zero) (hk ▸ dvd_pow_self 2 k.succ_ne_zero)
+    replace hk₁ : Λ'.relIndex (ι.ker.map Λ.subtype) = 2 ^ k := by
+      rw [hk, pow_succ] at hk₁
+      exact Nat.eq_of_mul_eq_mul_right two_pos hk₁
     have hΛ₁ : ι.ker.map Λ.subtype ≤ Λ := AddSubgroup.map_subtype_le _
     have : DiscreteTopology (ι.ker.map Λ.subtype) := .of_subset ‹DiscreteTopology Λ› hΛ₁
     have hindex₀ : (ι.ker.map Λ.subtype).relIndex Λ ≠ 0 := by
@@ -224,7 +229,7 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow
     -- Each of them is the product of the twisted signs of `ℂ ⧸ Λ` restricting to its character.
     rw [hIH, finprod_mem_congr rfl fun ψ hψ ↦
       torusTwistSign_map_ker_eq_finprod A hν hμ hι A₁ hν₁ hμ₁ hp hp_top ψ (hne ψ hψ)]
-    exact finprod_mem_comp_inclusion_comp_inclusion hΛ'₁ hΛ₁ _ φ
+    exact AddMonoidHom.finprod_mem_comp_inclusion_comp_inclusion hΛ'₁ hΛ₁ _ φ
 
 include hν hμ hν' hμ' in
 /-- **The twisted determinant signs of a cover of degree a power of two.** Let `Λ' ⊆ Λ` be full
@@ -237,11 +242,8 @@ twisted signs of `∂bar + ν + μ conj`:
 
 `s'(φ) = ∏ s χ`, over the sign characters `χ` of `Λ` restricting to `φ`.
 
-The proof climbs a tower of double covers from `ℂ ⧸ Λ` to `ℂ ⧸ Λ'`. Nondegeneracy at `φ` forces
-every twisted sign of this tower that enters the product to be nonzero, whether or not `φ` is a
-restriction; it is needed at the characters of the intermediate double covers that are not
-restrictions, which are prescribed the sign `+` and whose determinant sign is known only to be `1`
-or `0`. -/
+The hypothesis `hφ` is needed because, at the characters of the intermediate double covers that
+are not restrictions, the determinant sign is known only to be `1` or `0`. -/
 theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow [IsZLattice ℝ Λ.toIntSubmodule]
     [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) {k : ℕ} (hk : Λ'.relIndex Λ = 2 ^ k)
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
