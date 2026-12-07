@@ -9,16 +9,15 @@ public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
 /-!
-# A common pole for closed sets of smaller Hausdorff dimension
+# Sphere points avoiding a set of zero Hausdorff measure
 
-A closed set of Hausdorff dimension less than `d` cannot cover the unit sphere
-of a real inner product space of dimension greater than `d`. One sphere point therefore
-has positive distance from the complete set.
+A set of zero `n`-dimensional Hausdorff measure cannot contain the unit sphere
+in a real inner product space of dimension `n + 1`. If the set is closed, one sphere
+point has positive distance from every point of the set. Sets of smaller Hausdorff
+dimension satisfy the measure-zero hypothesis.
 
-This is a producer of the missing-point input used by stereographic charts.
-It does not assert PLness of stereographic projection or classify isotopies.
-For `d = 0` the strict dimension hypothesis is impossible, including for the
-empty set. The nonvacuous applications have `d ≥ 1`.
+The missing point supplies the pole used by the stereographic charts in
+`TauCeti/Analysis/InnerProductSpace/Sphere/Stereographic.lean`.
 -/
 
 public section
@@ -30,38 +29,57 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- A closed set of Hausdorff dimension smaller than the unit sphere admits
-one pole with a positive uniform clearance. The ambient rank bound also excludes
-the empty unit sphere of a zero-dimensional space. -/
-theorem exists_sphere_pole_clearance_of_isClosed_dimH_lt {d : ℕ}
-    (s : Set E) (hs : IsClosed s)
-    (hdim : dimH s < ((d : ℝ≥0) : ℝ≥0∞))
-    (hE : d < finrank ℝ E) :
+section MeasureZero
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- A set of zero Hausdorff measure misses a point of the unit sphere of the
+corresponding dimension. The set need not be closed. -/
+theorem exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero {n : ℕ}
+    (s : Set E) (hE : finrank ℝ E = n + 1) (hs0 : μH[n] s = 0) :
+    ∃ p ∈ sphere (0 : E) 1, p ∉ s := by
+  let : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  apply not_subset.mp
+  intro hsub
+  have hnull : μH[n] (sphere (0 : E) 1) = 0 := measure_mono_null hsub hs0
+  have hbad : ENNReal.ofReal (roundSphereVolume n) = 0 := by
+    rw [← euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
+        (E := E) (n := n) hE,
+      euclideanHausdorffMeasure_def]
+    simp only [smul_apply, hnull, smul_zero]
+  exact (ENNReal.ofReal_pos.mpr (roundSphereVolume_pos n)).ne' hbad
+
+/-- A closed set of zero Hausdorff measure admits a unit sphere point at a
+uniformly positive distance from every point of the set. -/
+theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero
+    {n : ℕ} (s : Set E) (hs : IsClosed s) (hE : finrank ℝ E = n + 1)
+    (hs0 : μH[n] s = 0) :
     ∃ p ∈ sphere (0 : E) 1, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
-  let : FiniteDimensional ℝ E :=
-    Module.finite_of_finrank_pos ((Nat.zero_le d).trans_lt hE)
-  borelize E
-  let n := finrank ℝ E - 1
-  have hRank : finrank ℝ E = n + 1 :=
-    (Nat.sub_add_cancel (Nat.succ_le_of_lt ((Nat.zero_le d).trans_lt hE))).symm
-  have hdn : d ≤ n := Nat.lt_succ_iff.mp (hE.trans_eq hRank)
-  have hdimn : dimH s < ((n : ℝ≥0) : ℝ≥0∞) :=
-    hdim.trans_le (ENNReal.coe_le_coe.mpr (Nat.cast_le.mpr hdn))
-  have hzero : μH[n] s = 0 := hausdorffMeasure_of_dimH_lt (s := s) (d := (n : ℝ≥0)) hdimn
-  have hnotsub : ¬ sphere (0 : E) 1 ⊆ s := by
-    intro hsub
-    have hnull : μH[n] (sphere (0 : E) 1) = 0 :=
-      le_antisymm ((measure_mono hsub).trans_eq hzero) bot_le
-    have hbad : ENNReal.ofReal (roundSphereVolume n) = 0 := by
-      rw [← euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
-          (E := E) (n := n) hRank,
-        euclideanHausdorffMeasure_def]
-      simp only [smul_apply, hnull, smul_zero]
-    exact (ENNReal.ofReal_pos.mpr (roundSphereVolume_pos n)).ne' hbad
-  obtain ⟨p, hp, hpimage⟩ := not_subset.mp hnotsub
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hs.isOpen_compl p hpimage
+  obtain ⟨p, hp, hps⟩ := exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero s hE hs0
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hs.isOpen_compl p hps
   refine ⟨p, hp, ε, hε, fun y hy => ?_⟩
   exact not_lt.mp fun h => hball
     (Metric.mem_ball.mpr (by simpa only [dist_comm] using h)) hy
+
+end MeasureZero
+
+/-- A set of smaller Hausdorff dimension misses a point of the unit sphere. -/
+theorem exists_mem_sphere_not_mem_of_dimH_lt {n : ℕ}
+    (s : Set E) (hE : finrank ℝ E = n + 1)
+    (hdim : dimH s < ((n : ℝ≥0) : ℝ≥0∞)) :
+    ∃ p ∈ sphere (0 : E) 1, p ∉ s := by
+  borelize E
+  exact exists_mem_sphere_not_mem_of_hausdorffMeasure_eq_zero s hE
+    (hausdorffMeasure_of_dimH_lt (s := s) (d := (n : ℝ≥0)) hdim)
+
+/-- A closed set of smaller Hausdorff dimension admits a unit sphere point
+at a uniformly positive distance from every point of the set. -/
+theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_dimH_lt {n : ℕ}
+    (s : Set E) (hs : IsClosed s) (hE : finrank ℝ E = n + 1)
+    (hdim : dimH s < ((n : ℝ≥0) : ℝ≥0∞)) :
+    ∃ p ∈ sphere (0 : E) 1, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
+  borelize E
+  exact exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero s hs hE
+    (hausdorffMeasure_of_dimH_lt (s := s) (d := (n : ℝ≥0)) hdim)
 
 end TauCeti
