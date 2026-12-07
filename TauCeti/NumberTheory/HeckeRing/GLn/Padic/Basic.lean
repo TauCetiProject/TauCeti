@@ -60,9 +60,10 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
   as an open subgroup, and `HeckeRing.GLn.padicCompactOpenSubgroup p`: the same subgroup
   packaged as a compact open subgroup; both are defined in
   `TauCeti/NumberTheory/Padics/GeneralLinearGroup/Integral.lean`, next to
-  `TauCeti.GLPadicInt.isOpen` and `TauCeti.GLPadicInt.isCompact`. Membership in them is
-  membership in `integralGL ℤ_[p] ℚ_[p] n` (`HeckeRing.GLn.mem_padicOpenSubgroup`,
-  `HeckeRing.GLn.mem_padicCompactOpenSubgroup`).
+  `TauCeti.GLPadicInt.isOpen` and `TauCeti.GLPadicInt.isCompact`. Membership in
+  `padicOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`
+  (`HeckeRing.GLn.mem_padicOpenSubgroup`), and its underlying subgroup is
+  `integralGL ℤ_[p] ℚ_[p] n` (`HeckeRing.GLn.coe_padicOpenSubgroup`).
 * `HeckeRing.GLn.integralGL_normValuationSubring_eq`: the integral points at the norm
   valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
 
@@ -369,10 +370,8 @@ noncomputable section PadicInfrastructure
 @[simp]
 theorem coe_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
-    (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) = integralGL ℤ_[p] ℚ_[p] n := by
-  ext g
-  change g ∈ (padicOpenSubgroup (n := n) p).toSubgroup ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n
-  rw [toSubgroup_padicOpenSubgroup, glPadicInt_eq_integralGL]
+    (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) = integralGL ℤ_[p] ℚ_[p] n :=
+  (toSubgroup_padicOpenSubgroup p).trans glPadicInt_eq_integralGL
 
 /-- Membership in `padicOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`. -/
 @[simp]
@@ -380,23 +379,6 @@ theorem mem_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
     g ∈ padicOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
   rw [← OpenSubgroup.mem_toSubgroup, coe_padicOpenSubgroup]
-
-/-- Membership in `padicCompactOpenSubgroup p` is membership in
-`integralGL ℤ_[p] ℚ_[p] n`. -/
-@[simp]
-theorem mem_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
-    (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
-    g ∈ padicCompactOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
-  rw [← TauCeti.CompactOpenSubgroup.mem_toOpenSubgroup,
-    toOpenSubgroup_padicCompactOpenSubgroup, mem_padicOpenSubgroup]
-
-/-- The subgroup underlying `padicCompactOpenSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
-theorem coe_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
-    (p : ℕ) [Fact p.Prime] :
-    (padicCompactOpenSubgroup (n := n) p).toSubgroup = integralGL ℤ_[p] ℚ_[p] n := by
-  ext g
-  rw [TauCeti.CompactOpenSubgroup.mem_toSubgroup]
-  exact mem_padicCompactOpenSubgroup (p := p)
 
 /-- The integral points of `GL n ℚ_[p]` at the norm valuation subring of `ℚ_[p]` are the
 integral points at `ℤ_[p]`. The two subgroups are definitionally equal: the carrier of the

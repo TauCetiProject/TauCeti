@@ -237,15 +237,14 @@ theorem isCompact_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     IsCompact (padicOpenSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
   (padicCompactOpenSubgroup (n := n) p).isCompact
 
-/-- The subtype of `padicOpenSubgroup p` is a compact space, from
-`isCompact_padicOpenSubgroup` via `isCompact_iff_compactSpace`: the packaged subgroup's
-compact-space instance is stated for the subtype of the underlying *subgroup*, and
-typeclass resolution does not fire it for the open subgroup's subtype, although the two
-subtypes are definitionally equal. -/
+/-- The subtype of `padicOpenSubgroup p` is a compact space: this is
+`TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup` applied to the packaged compact
+open subgroup `padicCompactOpenSubgroup p`, whose underlying subgroup is definitionally
+the subgroup underlying `padicOpenSubgroup p`. -/
 instance instCompactSpacePadicOpenSubgroup {n : Type u} [Fintype n]
     [DecidableEq n] (p : ℕ) [Fact p.Prime] :
     CompactSpace ↥(padicOpenSubgroup (n := n) p) :=
-  isCompact_iff_compactSpace.mp (isCompact_padicOpenSubgroup (p := p))
+  TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup (padicCompactOpenSubgroup p)
 
 end HeckeRing.GLn
 
