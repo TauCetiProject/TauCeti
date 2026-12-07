@@ -32,8 +32,8 @@ and Dedekind domains are Prüfer domains.
   ideal `I`.
 * `TauCeti.IsPruferDomain.of_isBezout`, `TauCeti.IsPruferDomain.of_isDedekindDomain`: Bézout
   domains and Dedekind domains are Prüfer domains.
-* `TauCeti.IsPruferDomain.valuationRing_localization`: the localizations of a Prüfer domain at
-  prime ideals are valuation rings.
+* `TauCeti.IsPruferDomain.valuationRing_localizationAtPrime`: the localizations of a Prüfer
+  domain at prime ideals are valuation rings.
 * `TauCeti.isPruferDomain_iff_span_pair`: it suffices that every nonzero ideal with two
   generators is invertible.
 * `TauCeti.isPruferDomain_tfae_valuationRing_localization`: `R` is a Prüfer domain exactly when
@@ -44,8 +44,9 @@ and Dedekind domains are Prüfer domains.
 
 ## References
 
-* F. Gotti, *Ideal theory and Prüfer domains: Prüfer domains I*, lecture notes, MIT, on the
-  author's page at math.mit.edu: Definition 1, Propositions 5 and 6.
+* F. Gotti, *Ideal theory and Prüfer domains: Prüfer domains I*, lecture notes, MIT,
+  [author's page](https://math.mit.edu/~fgotti/docs/Courses/B.%20Ideal%20Theory/14.%20Prufer%20Domains%20I/Prufer%20Domain%20I.pdf):
+  Definition 1, Propositions 5 and 6.
 -/
 
 public section
@@ -84,13 +85,6 @@ fractional ideal of any fraction field `K`. -/
 theorem IsPruferDomain.coeIdeal_mul_inv [IsPruferDomain R] {I : Ideal R} (hI : I.FG)
     (h0 : I ≠ ⊥) : (I : FractionalIdeal R⁰ K) * (I : FractionalIdeal R⁰ K)⁻¹ = 1 :=
   (FractionalIdeal.mul_inv_cancel_iff_isUnit K).2 ((isPruferDomain_iff R K).1 ‹_› I hI h0)
-
-/-- An element `w` of the inverse of an ideal `I` maps every `c ∈ I` into `R`. -/
-private theorem exists_algebraMap_eq_mul_of_mem_inv {I : Ideal R} {w : K}
-    (hw : w ∈ (I : FractionalIdeal R⁰ K)⁻¹) {c : R} (hc : c ∈ I) :
-    ∃ r : R, algebraMap R K r = w * algebraMap R K c :=
-  (FractionalIdeal.mem_one_iff R⁰).1 <|
-    FractionalIdeal.mul_mem_one_of_mem_inv hw ((FractionalIdeal.mem_coeIdeal _).2 ⟨c, hc, rfl⟩)
 
 end FractionField
 
@@ -182,12 +176,17 @@ private theorem valuationRing_localization_of_isUnit_span_pair
   have hfb : algebraMap R (FractionRing R) b ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 hb0
   obtain ⟨u, hu, v, hv, huv⟩ := exists_mul_add_mul_eq_one_of_isUnit (h a b hI)
+  have hint {w : FractionRing R}
+      (hw : w ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ (FractionRing R))⁻¹) {c : R}
+      (hc : c ∈ Ideal.span {a, b}) : ∃ r : R, algebraMap R _ r = w * algebraMap R _ c :=
+    (FractionalIdeal.mem_one_iff R⁰).1 <| FractionalIdeal.mul_mem_one_of_mem_inv hw
+      ((FractionalIdeal.mem_coeIdeal _).2 ⟨c, hc, rfl⟩)
   have hamem : a ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
   have hbmem : b ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  obtain ⟨α, hα⟩ := exists_algebraMap_eq_mul_of_mem_inv hu hamem
-  obtain ⟨β, hβ⟩ := exists_algebraMap_eq_mul_of_mem_inv hv hbmem
-  obtain ⟨γ, hγ⟩ := exists_algebraMap_eq_mul_of_mem_inv hv hamem
-  obtain ⟨δ, hδ⟩ := exists_algebraMap_eq_mul_of_mem_inv hu hbmem
+  obtain ⟨α, hα⟩ := hint hu hamem
+  obtain ⟨β, hβ⟩ := hint hv hbmem
+  obtain ⟨γ, hγ⟩ := hint hv hamem
+  obtain ⟨δ, hδ⟩ := hint hu hbmem
   have hαβ : α + β = 1 := IsFractionRing.injective R (FractionRing R) <| by
     rw [map_add, hα, hβ, map_one, ← huv]
     ring
@@ -204,8 +203,8 @@ private theorem valuationRing_localization_of_isUnit_span_pair
     field_simp
 
 /-- In a Prüfer domain, the localization at every prime ideal is a valuation ring. -/
-instance IsPruferDomain.valuationRing_localization [IsPruferDomain R] (P : Ideal R) [P.IsPrime] :
-    ValuationRing (Localization.AtPrime P) :=
+instance IsPruferDomain.valuationRing_localizationAtPrime [IsPruferDomain R] (P : Ideal R)
+    [P.IsPrime] : ValuationRing (Localization.AtPrime P) :=
   valuationRing_localization_of_isUnit_span_pair
     (fun _ _ h => IsPruferDomain.isUnit_coeIdeal _ (Submodule.fg_span (Set.toFinite _)) h) P
 
@@ -254,7 +253,7 @@ domain. -/
 private theorem isPruferDomain_of_valuationRing_localization
     (h : ∀ (P : Ideal R) [P.IsMaximal], ValuationRing (Localization P.primeCompl)) :
     IsPruferDomain R where
-  isUnit_coeIdeal I hI h0 := FractionalIdeal.isUnit_coeIdeal_of_forall_isMaximal fun M hM => by
+  isUnit_coeIdeal I hI h0 := FractionalIdeal.isUnit_of_forall_isMaximal fun M hM => by
     have := h M
     obtain ⟨a, ha, s, hs, hdvd⟩ := exists_dvd_mul_of_fg (P := M) hI
     have hs0 : s ≠ 0 := by
