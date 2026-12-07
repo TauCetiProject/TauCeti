@@ -61,7 +61,7 @@ cylinders by no other critical value. All results are in the namespace
   `b'`, and suppose that at most one critical value lies in `[b', b]`. The end action of `g` and
   the start action of `g'` are critical values, and both lie in `[b', b]`: below `b'` the loops of
   `u_k` beyond `σ_k` would pass the level `b'` before `σ'_k`. So they agree
-  (`exists_tendsto_contractibleLoopAction_atTop_and_tendsto_contractibleLoopAction_atBot`), no
+  (`exists_tendsto_contractibleLoopAction_atTop_and_tendsto_atBot_of_isWeaklyExact`), no
   energy is lost along the neck
   (`forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExact`), and
   the end of `g` is the start of `g'`
@@ -541,7 +541,7 @@ hypotheses of `forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWea
 actions of the loops of the lower level `g` and of the upper level `g'` converge, as `s → ∞` along
 `g` and as `s → -∞` along `g'`, to the same action `a` of a one-periodic orbit with a cap: both
 limits are critical values in `[b', b]`, which contains at most one. -/
-theorem exists_tendsto_contractibleLoopAction_atTop_and_tendsto_contractibleLoopAction_atBot
+theorem exists_tendsto_contractibleLoopAction_atTop_and_tendsto_atBot_of_isWeaklyExact
     [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
@@ -671,7 +671,7 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExac
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
   obtain ⟨a, -, hga, hga'⟩ :=
-    exists_tendsto_contractibleLoopAction_atTop_and_tendsto_contractibleLoopAction_atBot hω hωe hH
+    exists_tendsto_contractibleLoopAction_atTop_and_tendsto_atBot_of_isWeaklyExact hω hωe hH
       hHper hJ hJper hJt hJ₀ he he_inj hu hper hfl hcap hσ hb hb' hspec hg hgper hconv hd hgfl
       hgint hg' hg'per hconv' hd' hg'fl hg'int
   exact forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_contractibleLoopAction

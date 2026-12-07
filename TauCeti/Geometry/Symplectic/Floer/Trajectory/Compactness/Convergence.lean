@@ -81,7 +81,7 @@ in a symplectic vector space (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Conv
   (`tendsto_contractibleLoopAction_atBot_of_isWeaklyExact`,
   `tendsto_contractibleLoopAction_atTop_of_isWeaklyExact`), and two levels meeting across a neck
   share the critical value there
-  (`exists_tendsto_contractibleLoopAction_atTop_and_tendsto_contractibleLoopAction_atBot`).
+  (`exists_tendsto_contractibleLoopAction_atTop_and_tendsto_atBot_of_isWeaklyExact`).
 * **Energies.** The energy of each level is the drop of its action
   (`IsNondegenerate.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction` in
   `TauCeti.SmoothTwoForm`). It is positive, since a Floer cylinder of zero energy is stationary
@@ -410,7 +410,7 @@ private theorem exists_junction_of_isWeaklyExact
       hHper hJ hJper hJt hJ₀ he he_inj hde hc hJc hiso hu hper hfl hcap hσ hb hb' hspec hgC hgper
       hgU hgD hgfl hgint hg'C hg'per hg'U hg'D hg'fl hg'int
   obtain ⟨a, ha, hga, hga'⟩ :=
-    exists_tendsto_contractibleLoopAction_atTop_and_tendsto_contractibleLoopAction_atBot hω hωe
+    exists_tendsto_contractibleLoopAction_atTop_and_tendsto_atBot_of_isWeaklyExact hω hωe
       hH hHper hJ hJper hJt hJ₀ he he_inj (fun k ↦ (hu k).of_le (by norm_num)) hper hfl hcap hσ
       hb hb' hspec hgC hgper hgU hgD hgfl hgint hg'C hg'per hg'U hg'D hg'fl hg'int
   exact ⟨(y, a), ha, ⟨hy, hga⟩, hy', hga'⟩

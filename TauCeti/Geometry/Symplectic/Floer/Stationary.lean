@@ -406,6 +406,27 @@ section Action
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
+/-- A Floer cylinder of period one in `t` with zero energy over the strip `ℝ × [0, 1]` is
+stationary: every loop `u(s, ·)` is `u(0, ·)`. -/
+private theorem IsNondegenerate.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0) :
+    ∀ s t, u (s, t) = u (0, t) := by
+  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
+  have hst₀ := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH hu hJ hfloer).1 hE
+  -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
+  intro s t
+  refine congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hst₀ s t (Ico_subset_Icc_self ht)
+
 /-- **A Floer cylinder along which the action is constant is stationary.** Let `ω` be a
 nondegenerate weakly exact two-form on a manifold `M`, `H` a jointly `C¹` Hamiltonian, and `u` a
 `C²` cylinder of period one in `t`, one loop of which has a cap, solving the Floer equation
@@ -427,7 +448,6 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
       contractibleLoopAction ω.val H (fun t ↦ u (0, t))) :
     ∀ s t, u (s, t) = u (0, t) := by
   have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
-  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
   -- The energy over each rectangle `[-n, n] × [0, 1]` is the drop of the action, which vanishes.
   have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
@@ -438,13 +458,8 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
       (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper₂ hcap _).choose_spec J
       (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩), hA (-n),
       hA n, sub_self, ENNReal.ofReal_zero]
-  have hst₀ := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH (hu.of_le one_le_two) hJ
-    hfloer).1 hE
-  -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
-  intro s t
-  refine congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t
-  rw [zero_add] at ht
-  exact hst₀ s t (Ico_subset_Icc_self ht)
+  exact hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH (hu.of_le one_le_two) hper J
+    hJ hfloer hE
 
 /-- **The action drops strictly along a nonstationary Floer cylinder.** Let `ω`, `H`, `J` and `u`
 be as in `IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`. If the actions of
@@ -464,19 +479,14 @@ theorem IsNondegenerate.lt_of_tendsto_contractibleLoopAction
     (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀))
     (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁))
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) : L₁ < L₀ := by
-  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
   by_contra! hle
-  -- The energy `L₀ - L₁` of `u` vanishes, so `u` is stationary on the strip `ℝ × [0, 1]`.
-  have hst₀ := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH (hu.of_le one_le_two) hJ
-    hfloer).1 (by
-      rw [hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu
-        (fun z ↦ hper z.1 z.2) J hJ hfloer hcap h₀ h₁]
-      exact ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle))
-  -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
+  -- The energy `L₀ - L₁` of `u` vanishes, so `u` is stationary.
   obtain ⟨s, t, hst⟩ := hns
-  refine hst (congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t)
-  rw [zero_add] at ht
-  exact hst₀ s t (Ico_subset_Icc_self ht)
+  refine hst (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH (hu.of_le one_le_two)
+    hper J hJ hfloer ?_ s t)
+  rw [hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu
+    (fun z ↦ hper z.1 z.2) J hJ hfloer hcap h₀ h₁]
+  exact ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)
 
 end Action
 
