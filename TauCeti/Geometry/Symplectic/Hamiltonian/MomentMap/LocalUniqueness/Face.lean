@@ -39,14 +39,15 @@ agree. Then:
 * **the local cones agree**, `C_{x₁} = C_{x₂}`
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.localCone_eq_of_convexHull_range_eventuallyEq`):
   the translated cones `c + C_{x₁}` and `c + C_{x₂}` agree near `c`, and the local cones are cones
-  (`TauCeti.smul_mem_localCone`), so they agree everywhere;
+  (`TauCeti.smul_mem_localCone`), so they agree everywhere (`TauCeti.eq_of_vadd_eventuallyEq`);
 * **the isotropy algebras and the stabilizers agree**, `𝔤_{x₁} = 𝔤_{x₂}` and `G_{x₁} = G_{x₂}`, for
   a connected group
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.isotropy_eq_of_convexHull_range_eventuallyEq`,
   `TauCeti.SmoothTwoForm.HamiltonianTorusData.stabilizer_eq_of_convexHull_range_eventuallyEq`):
   the isotropy algebra of a point is the annihilator of the two-sided directions of the polytope
   at its image (`TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_iff_forall`), and the two-sided
-  directions only depend on the polytope near that image. This comparison only uses
+  directions only depend on the polytope near that image
+  (`StarConvex.exists_add_sub_smul_mem_of_eventuallyEq`). This comparison only uses
   `dim M ≤ 2 dim G`, and is stated for manifolds modelled on their model vector spaces, as is that
   characterization.
 
@@ -186,24 +187,8 @@ theorem localCone_eq_of_convexHull_range_eventuallyEq (h₁ : σ₁.HamiltonianT
   -- Near `μ₁(x₁)`, both translated local cones are the common polytope.
   have hC := (h₁.convexHull_range_eventuallyEq_vadd_localCone hσ₁ hdim₁ x₁).symm.trans
     (hconv.trans h₂x)
-  -- Two cones agreeing near their vertex agree: a small positive multiple of a covector of the
-  -- first lies in the second, and so does the covector.
-  have key {c : StrongDual ℝ E} {C C' : Set (StrongDual ℝ E)}
-      (hCs : ∀ ν ∈ C, ∀ t : ℝ, 0 ≤ t → t • ν ∈ C) (hC's : ∀ ν ∈ C', ∀ t : ℝ, 0 ≤ t → t • ν ∈ C')
-      (hCC' : c +ᵥ C =ᶠ[𝓝 c] c +ᵥ C') : C ⊆ C' := by
-    intro ν hν
-    have ht : Tendsto (fun t : ℝ ↦ c + t • ν) (𝓝[>] 0) (𝓝 c) :=
-      ((continuous_const.add (continuous_id.smul continuous_const)).tendsto' (0 : ℝ) c
-        (by simp)).mono_left nhdsWithin_le_nhds
-    obtain ⟨t, htC, ht0⟩ := ((ht.eventually hCC'.mem_iff).and self_mem_nhdsWithin).exists
-    have hν' : t • ν ∈ C' :=
-      vadd_mem_vadd_set_iff.1 (htC.1 (vadd_mem_vadd_set (hCs ν hν t (le_of_lt ht0))))
-    simpa [smul_smul, inv_mul_cancel₀ (ne_of_gt ht0)] using
-      hC's _ hν' t⁻¹ (inv_nonneg.2 (le_of_lt ht0))
-  exact Subset.antisymm
-    (key (fun ν hν t ht ↦ smul_mem_localCone hν ht) (fun ν hν t ht ↦ smul_mem_localCone hν ht) hC)
-    (key (fun ν hν t ht ↦ smul_mem_localCone hν ht) (fun ν hν t ht ↦ smul_mem_localCone hν ht)
-      hC.symm)
+  exact eq_of_vadd_eventuallyEq (fun ν hν t ht ↦ smul_mem_localCone hν ht)
+    (fun ν hν t ht ↦ smul_mem_localCone hν ht) hC
 
 end Compare
 
@@ -243,50 +228,19 @@ theorem isotropy_eq_of_convexHull_range_eventuallyEq (h₁ : σ₁.HamiltonianTo
   have hr₁ := h₁.toIsMomentMap.convex_range_toContinuousLinearMap hσ₁ h₁.mpullback_smul
   have hr₂ := h₂.toIsMomentMap.convex_range_toContinuousLinearMap hσ₂ h₂.mpullback_smul
   rw [hr₁.convexHull_eq, hr₂.convexHull_eq] at hconv
-  -- A covector `a` lies in the image of `μⱼ` exactly when it does in the continuous dual.
-  have hmem₁ (a : Module.Dual ℝ (GroupLieAlgebra I G)) :
-      a ∈ range μ₁ ↔ (LinearMap.toContinuousLinearMap a : StrongDual ℝ E) ∈
-        range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) := by
-    refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, hy ▸ rfl⟩, fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩⟩
-    exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective hy
-  have hmem₂ (a : Module.Dual ℝ (GroupLieAlgebra I G)) :
-      a ∈ range μ₂ ↔ (LinearMap.toContinuousLinearMap a : StrongDual ℝ E) ∈
-        range fun x ↦ (LinearMap.toContinuousLinearMap (μ₂ x) : StrongDual ℝ E) := by
-    refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, hy ▸ rfl⟩, fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩⟩
-    exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective hy
-  -- The passage to the continuous dual is linear; its values are computed pointwise.
-  have hadd (a v : Module.Dual ℝ (GroupLieAlgebra I G)) (ε : ℝ) :
-      (LinearMap.toContinuousLinearMap (a + ε • v) : StrongDual ℝ E) =
-        LinearMap.toContinuousLinearMap a + ε • LinearMap.toContinuousLinearMap v :=
-    ContinuousLinearMap.ext fun _ ↦ rfl
-  have hsub (a v : Module.Dual ℝ (GroupLieAlgebra I G)) (ε : ℝ) :
-      (LinearMap.toContinuousLinearMap (a - ε • v) : StrongDual ℝ E) =
-        LinearMap.toContinuousLinearMap a - ε • LinearMap.toContinuousLinearMap v :=
-    ContinuousLinearMap.ext fun _ ↦ rfl
-  -- A two-sided direction at `c` of a convex set is one of every set agreeing with it near `c`:
-  -- the steps can be shrunk into the neighbourhood where the two sets agree.
-  have key {c : StrongDual ℝ E} {S S' : Set (StrongDual ℝ E)} (hS : Convex ℝ S) (hc : c ∈ S)
-      (hSS' : S =ᶠ[𝓝 c] S') (w : StrongDual ℝ E)
-      (hw : ∃ ε : ℝ, 0 < ε ∧ c + ε • w ∈ S ∧ c - ε • w ∈ S) :
-      ∃ ε : ℝ, 0 < ε ∧ c + ε • w ∈ S' ∧ c - ε • w ∈ S' := by
-    obtain ⟨ε, hε, hp, hm⟩ := hw
-    have hm' : c + ε • -w ∈ S := by rwa [smul_neg, ← sub_eq_add_neg]
-    have hlim (u : StrongDual ℝ E) : Tendsto (fun t : ℝ ↦ c + t • u) (𝓝[>] 0) (𝓝 c) :=
-      ((continuous_const.add (continuous_id.smul continuous_const)).tendsto' (0 : ℝ) c
-        (by simp)).mono_left nhdsWithin_le_nhds
-    obtain ⟨t, ⟨⟨htp, htm⟩, ht0⟩, htε⟩ :=
-      (((((hlim w).eventually hSS'.mem_iff).and ((hlim (-w)).eventually hSS'.mem_iff)).and
-        self_mem_nhdsWithin).and (Ioc_mem_nhdsGT hε)).exists
-    have hmt := htm.1 ((hS.starConvex hc).add_smul_mem_of_le hm' (le_of_lt ht0) htε.2)
-    rw [smul_neg, ← sub_eq_add_neg] at hmt
-    exact ⟨t, ht0, htp.1 ((hS.starConvex hc).add_smul_mem_of_le hp (le_of_lt ht0) htε.2), hmt⟩
-  -- So the two-sided directions of the two images at the common value agree.
+  -- The two-sided directions of the two images at the common value agree, since they only
+  -- depend on the images near that value; we compare them in the continuous dual.
+  let φ : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
+    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
   have hdir (v : Module.Dual ℝ (GroupLieAlgebra I G)) :
       (∃ ε : ℝ, 0 < ε ∧ μ₁ x₁ + ε • v ∈ range μ₁ ∧ μ₁ x₁ - ε • v ∈ range μ₁) ↔
         ∃ ε : ℝ, 0 < ε ∧ μ₂ x₂ + ε • v ∈ range μ₂ ∧ μ₂ x₂ - ε • v ∈ range μ₂ := by
-    simp only [hmem₁, hmem₂, hadd, hsub, ← hμ]
-    exact ⟨key hr₁ (mem_range_self x₁) hconv _,
-      key hr₂ ⟨x₂, by rw [hμ]⟩ hconv.symm _⟩
+    simp only [← φ.injective.mem_set_image (s := range μ₁),
+      ← φ.injective.mem_set_image (s := range μ₂), ← range_comp, map_add, map_sub, map_smul, ← hμ]
+    have hs₁ := hr₁.starConvex (mem_range_self x₁)
+    have hs₂ := hr₂.starConvex ⟨x₂, congrArg φ hμ.symm⟩
+    exact ⟨fun ⟨ε, hε, hp, hm⟩ ↦ hs₁.exists_add_sub_smul_mem_of_eventuallyEq hconv hε hp hm,
+      fun ⟨ε, hε, hp, hm⟩ ↦ hs₂.exists_add_sub_smul_mem_of_eventuallyEq hconv.symm hε hp hm⟩
   ext ξ
   rw [h₁.toIsMomentMap.mem_isotropy_iff_forall hσ₁ h₁.mpullback_smul hdim₁,
     h₂.toIsMomentMap.mem_isotropy_iff_forall hσ₂ h₂.mpullback_smul hdim₂]
