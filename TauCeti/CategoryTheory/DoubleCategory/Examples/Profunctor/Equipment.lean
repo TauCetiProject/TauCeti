@@ -54,15 +54,15 @@ open scoped PseudoDoubleCategoryStruct
 section CompanionsConjoints
 
 /-- The companion loose arrow of a functor `F : C ⟶ D` in `ProfDbl.{u}`:
-`(toFunctor F).toProfunctor`. The body is exposed so companion cells compute directly as natural
-transformations. -/
+`(toFunctor F).toProfunctor`. -/
+-- Exposed so companion cells compute as natural transformations.
 @[expose]
 def companion {C D : ProfDbl.{u}} (F : C ⟶ D) : Loose C D :=
   (toFunctor F).toProfunctor
 
 /-- The conjoint loose arrow of a functor `F : C ⟶ D` in `ProfDbl.{u}`:
-`(toFunctor F).toProfunctorRev`. The body is exposed so conjoint cells compute directly as natural
-transformations. -/
+`(toFunctor F).toProfunctorRev`. -/
+-- Exposed so conjoint cells compute as natural transformations.
 @[expose]
 def conjoint {C D : ProfDbl.{u}} (F : C ⟶ D) : Loose D C :=
   (toFunctor F).toProfunctorRev
@@ -80,10 +80,18 @@ def companionUnit {C D : ProfDbl.{u}} (F : C ⟶ D) :
     Cell (looseId C) (companion F) (𝟙 C) F :=
   (toFunctor F).profunctorUnitMap
 
+/-- The natural transformation underlying `companionUnit F`. -/
+theorem companionUnit_eq {C D : ProfDbl.{u}} (F : C ⟶ D) :
+    companionUnit F = (toFunctor F).profunctorUnitMap := (rfl)
+
 /-- The counit cell exhibiting `companion F` as a companion of `F`. -/
 def companionCounit {C D : ProfDbl.{u}} (F : C ⟶ D) :
     Cell (companion F) (looseId D) F (𝟙 D) :=
   𝟙 (toFunctor F).toProfunctor
+
+/-- The natural transformation underlying `companionCounit F`. -/
+theorem companionCounit_eq {C D : ProfDbl.{u}} (F : C ⟶ D) :
+    companionCounit F = 𝟙 (toFunctor F).toProfunctor := (rfl)
 
 /-- The companion unit pasted above its counit is the unit cell of `F`. -/
 theorem companionUnit_vcomp_counit {C D : ProfDbl.{u}} (F : C ⟶ D) :
@@ -99,34 +107,28 @@ theorem companionUnit_hcomp_counit {C D : ProfDbl.{u}} (F : C ⟶ D) :
           (Category.id_comp _) (Category.id_comp _))
         (rightUnitor (companion F)) (Category.id_comp _) (Category.id_comp _) =
       cellId (companion F) := by
-  have h := Functor.framedHComp_profunctorUnitMap_id_toProfunctor_comp (toFunctor F)
-  have hc : (toFunctor F).toProfunctor.leftUnitor.inv ≫
-      ((toFunctor F).toProfunctor.leftUnitor.hom ≫ (toFunctor F).toProfunctor.framedId) =
-      (toFunctor F).toProfunctor.framedId := by
-    rw [← Category.assoc, Iso.inv_hom_id, Category.id_comp]
   rw [vcomp_eq, vcomp_eq, hcomp_eq, leftUnitorInv_eq, rightUnitor_eq, cellId_eq]
-  dsimp only [companion, companionUnit, companionCounit]
-  erw [Profunctor.framedVComp_globular_left, Profunctor.framedVComp_globular_right]
-  apply NatTrans.ext; funext X; apply NatTrans.ext; funext Y; apply ConcreteCategory.hom_ext
-  intro p
-  erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂Map_app_app,
-    NatTrans.comp_app_app_apply]
-  have hp := congrArg
-    (fun α => ((α.app X).app Y) (((toFunctor F).toProfunctor.leftUnitor.inv.app X).app Y p)) h
-  erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂Map_app_app] at hp
-  refine hp.trans ?_
-  rw [← NatTrans.comp_app_app_apply, hc]
-  rfl
+  simp only [globularOfNatTrans_eq]
+  exact Profunctor.framedVComp_iso_sandwich _ _ _
+    (Functor.framedHComp_profunctorUnitMap_id_toProfunctor_comp (toFunctor F))
 
 /-- The unit cell exhibiting `conjoint F` as a conjoint of `F`. -/
 def conjointUnit {C D : ProfDbl.{u}} (F : C ⟶ D) :
     Cell (looseId C) (conjoint F) F (𝟙 C) :=
   (toFunctor F).profunctorUnitMap
 
+/-- The natural transformation underlying `conjointUnit F`. -/
+theorem conjointUnit_eq {C D : ProfDbl.{u}} (F : C ⟶ D) :
+    conjointUnit F = (toFunctor F).profunctorUnitMap := (rfl)
+
 /-- The counit cell exhibiting `conjoint F` as a conjoint of `F`. -/
 def conjointCounit {C D : ProfDbl.{u}} (F : C ⟶ D) :
     Cell (conjoint F) (looseId D) (𝟙 D) F :=
   𝟙 (toFunctor F).toProfunctorRev
+
+/-- The natural transformation underlying `conjointCounit F`. -/
+theorem conjointCounit_eq {C D : ProfDbl.{u}} (F : C ⟶ D) :
+    conjointCounit F = 𝟙 (toFunctor F).toProfunctorRev := (rfl)
 
 /-- The conjoint unit pasted above its counit is the unit cell of `F`. -/
 theorem conjointUnit_vcomp_counit {C D : ProfDbl.{u}} (F : C ⟶ D) :
@@ -142,24 +144,10 @@ theorem conjointCounit_hcomp_unit {C D : ProfDbl.{u}} (F : C ⟶ D) :
           (Category.id_comp _) (Category.id_comp _))
         (leftUnitor (conjoint F)) (Category.id_comp _) (Category.id_comp _) =
       cellId (conjoint F) := by
-  have h := Functor.framedHComp_id_toProfunctorRev_profunctorUnitMap_comp (toFunctor F)
-  have hc : (toFunctor F).toProfunctorRev.rightUnitor.inv ≫
-      ((toFunctor F).toProfunctorRev.rightUnitor.hom ≫ (toFunctor F).toProfunctorRev.framedId) =
-      (toFunctor F).toProfunctorRev.framedId := by
-    rw [← Category.assoc, Iso.inv_hom_id, Category.id_comp]
   rw [vcomp_eq, vcomp_eq, hcomp_eq, rightUnitorInv_eq, leftUnitor_eq, cellId_eq]
-  dsimp only [conjoint, conjointUnit, conjointCounit]
-  erw [Profunctor.framedVComp_globular_left, Profunctor.framedVComp_globular_right]
-  apply NatTrans.ext; funext X; apply NatTrans.ext; funext Y; apply ConcreteCategory.hom_ext
-  intro p
-  erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂Map_app_app,
-    NatTrans.comp_app_app_apply]
-  have hp := congrArg
-    (fun α => ((α.app X).app Y) (((toFunctor F).toProfunctorRev.rightUnitor.inv.app X).app Y p)) h
-  erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂Map_app_app] at hp
-  refine hp.trans ?_
-  rw [← NatTrans.comp_app_app_apply, hc]
-  rfl
+  simp only [globularOfNatTrans_eq]
+  exact Profunctor.framedVComp_iso_sandwich _ _ _
+    (Functor.framedHComp_id_toProfunctorRev_profunctorUnitMap_comp (toFunctor F))
 
 end CompanionsConjoints
 
@@ -173,21 +161,25 @@ def companionAdjunction {C D : ProfDbl.{u}} (F : C ⟶ D) :
     @Bicategory.Adjunction (LooseBicat ProfDbl.{u}) _ ⟨C⟩ ⟨D⟩ (companion F) (conjoint F) :=
   (ofProfCat.{u}).mapAdjunction (toFunctor F).toProfunctorAdjunction
 
+/-- The adjunction unit is the profunctor adjunction unit viewed as a globular cell. -/
 theorem companionAdjunction_unit_eq_globularOfNatTrans {C D : ProfDbl.{u}} (F : C ⟶ D) :
     (companionAdjunction F).unit =
       globularOfNatTrans (C := C) (D := C) (P := looseId C) (Q := companion F ⊙ conjoint F)
         (toFunctor F).toProfunctorAdjunction.unit := by
   simp only [companionAdjunction, StrictPseudofunctor.mapAdjunction, Pseudofunctor.mapAdjunction,
     StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso]
+  -- The strict comparison maps have reflexive object transports.
   erw [eqToIso_refl, eqToIso_refl, Iso.refl_inv, Iso.refl_hom, Category.id_comp, Category.comp_id]
   rfl
 
+/-- The adjunction counit is the profunctor adjunction counit viewed as a globular cell. -/
 theorem companionAdjunction_counit_eq_globularOfNatTrans {C D : ProfDbl.{u}} (F : C ⟶ D) :
     (companionAdjunction F).counit =
       globularOfNatTrans (C := D) (D := D) (P := conjoint F ⊙ companion F) (Q := looseId D)
         (toFunctor F).toProfunctorAdjunction.counit := by
   simp only [companionAdjunction, StrictPseudofunctor.mapAdjunction, Pseudofunctor.mapAdjunction,
     StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso]
+  -- The strict comparison maps have reflexive object transports.
   erw [eqToIso_refl, eqToIso_refl, Iso.refl_inv, Iso.refl_hom, Category.id_comp, Category.comp_id]
   rfl
 
@@ -199,9 +191,10 @@ theorem companionAdjunction_unit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
         (Category.id_comp _) (Category.id_comp _) := by
   rw [companionAdjunction_unit_eq_globularOfNatTrans,
     Functor.toProfunctorAdjunction_unit_eq_framedHComp, vcomp_eq, hcomp_eq, leftUnitorInv_eq]
+  simp only [globularOfNatTrans_eq]
   erw [Profunctor.framedVComp_globular_left]
-  apply NatTrans.ext; funext X; apply NatTrans.ext; funext Y; apply ConcreteCategory.hom_ext
-  intro p
+  apply cell_ext (C := C) (D := C) (C' := C) (D' := C)
+  intro X Y p
   dsimp only [companionUnit, conjointUnit]
   erw [globularOfNatTrans_app_app_apply, NatTrans.comp_app_app_apply,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply,
@@ -215,9 +208,10 @@ theorem companionAdjunction_counit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
         (Category.id_comp _) (Category.id_comp _) := by
   rw [companionAdjunction_counit_eq_globularOfNatTrans,
     Functor.toProfunctorAdjunction_counit_eq_framedHComp, vcomp_eq, hcomp_eq, leftUnitor_eq]
+  simp only [globularOfNatTrans_eq]
   erw [Profunctor.framedVComp_globular_right]
-  apply NatTrans.ext; funext X; apply NatTrans.ext; funext Y; apply ConcreteCategory.hom_ext
-  intro p
+  apply cell_ext (C := D) (D := D) (C' := D) (D' := D)
+  intro X Y p
   dsimp only [conjointCounit, companionCounit]
   erw [globularOfNatTrans_app_app_apply, NatTrans.comp_app_app_apply,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply,
@@ -246,8 +240,8 @@ end CompanionAdjunction
 
 section Restriction
 
-/-- Restriction of a profunctor `Q : Loose C' D'` along functors `(F, G)`.
-The body is exposed so restriction cells compute directly as natural transformations. -/
+/-- Restriction of a profunctor `Q : Loose C' D'` along functors `(F, G)`. -/
+-- Exposed so restriction cells compute as natural transformations.
 @[expose]
 def restrict {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (Q : Profunctor.{u} C' D') (G : D ⟶ D') :
     Profunctor.{u} C D :=
@@ -263,6 +257,10 @@ def restrictIso {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (Q : Profunctor.{u} C' 
 def restrictCell {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (Q : Loose C' D') (G : D ⟶ D') :
     Cell (restrict F Q G) Q F G :=
   𝟙 _
+
+/-- The restriction cell is the identity transformation of the restricted profunctor. -/
+theorem restrictCell_eq {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (Q : Loose C' D')
+    (G : D ⟶ D') : restrictCell F Q G = 𝟙 (restrict F Q G) := (rfl)
 
 /-- Cartesian factorization of a cell `θ : Cell P Q F' G'` through `restrictCell F Q G`. -/
 def restrictLift {C D C' D' A B : ProfDbl.{u}} (F : C ⟶ C') (Q : Profunctor.{u} C' D')
@@ -282,6 +280,8 @@ theorem restrictLift_vcomp_restrictCell {C D C' D' A B : ProfDbl.{u}}
   subst hF hG
   ext X Y p
   dsimp only [vcomp_eq, restrictLift, restrictCell]
+  -- Restriction and composite-frame types agree at default transparency;
+  -- component lemmas reduce the transport to identity evaluation.
   erw [Profunctor.framedVComp_app_app_apply, NatTrans.comp_app_app_apply,
     Profunctor.whiskerLeft₂CompIso_inv_app_app_apply]
   rfl
@@ -298,6 +298,8 @@ theorem restrictLift_unique {C D C' D' A B : ProfDbl.{u}}
   rw [← hφ]
   ext X Y p
   dsimp only [vcomp_eq, restrictLift, restrictCell]
+  -- Restriction and composite-frame types agree at default transparency;
+  -- component lemmas reduce the transport to identity evaluation.
   erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂CompIso_inv_app_app_apply,
     Profunctor.framedVComp_app_app_apply]
   rfl
@@ -353,8 +355,8 @@ end Restriction
 section Extension
 
 /-- Extension of a profunctor `P : Loose C D` along functors `(F, G)`:
-`(conjoint F ⊙ P) ⊙ companion G`. The body is exposed so extension cells compute through the
-companion/conjoint adjunctions. -/
+`(conjoint F ⊙ P) ⊙ companion G`. -/
+-- Exposed so extension cells compute through the companion/conjoint adjunctions.
 @[expose]
 def extend {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (P : Profunctor.{u} C D) (G : D ⟶ D') :
     Profunctor.{u} C' D' :=
@@ -378,7 +380,8 @@ def extendCellEquiv {C D C' D' : ProfDbl.{u}}
             (toFunctor F).toProfunctor S (toFunctor G).toProfunctorRev).symm ≪≫
             (toFunctor F).toProfunctorCompCompToProfunctorRevIso S (toFunctor G)))
 
-private theorem extendCellEquiv_apply {C D C' D' : ProfDbl.{u}}
+/-- The extension bijection inserts the two companion–conjoint adjunction units. -/
+theorem extendCellEquiv_apply {C D C' D' : ProfDbl.{u}}
     (F : C ⟶ C') (P : Profunctor.{u} C D) (G : D ⟶ D') (S : Profunctor.{u} C' D')
     (φ : extend F P G ⟶ S) :
     extendCellEquiv F P G S φ =
@@ -394,6 +397,9 @@ private theorem extendCellEquiv_apply {C D C' D' : ProfDbl.{u}}
             Profunctor.whiskerRight (toFunctor G).toProfunctorRev φ) ≫
         ((toFunctor F).toProfunctor.associator S (toFunctor G).toProfunctorRev).inv ≫
         ((toFunctor F).toProfunctorCompCompToProfunctorRevIso S (toFunctor G)).hom := by
+  -- The defining equivalence is a composite of the two adjunction hom-equivalences
+  -- and homCongr. Their toFun projections give these unit insertions; the ProfCat
+  -- operations are the profunctor operations. Only association and identities remain.
   change (𝟙 P ≫
       (P.leftUnitor.inv ≫
         Profunctor.whiskerRight P (toFunctor F).toProfunctorAdjunction.unit ≫
@@ -408,6 +414,19 @@ private theorem extendCellEquiv_apply {C D C' D' : ProfDbl.{u}}
       (((toFunctor F).toProfunctor.associator S (toFunctor G).toProfunctorRev).inv ≫
         ((toFunctor F).toProfunctorCompCompToProfunctorRevIso S (toFunctor G)).hom)) = _
   simp only [Category.id_comp, Category.assoc]
+
+/-- The inverse extension bijection removes the two companion–conjoint adjunction units. -/
+theorem extendCellEquiv_symm_apply {C D C' D' : ProfDbl.{u}}
+    (F : C ⟶ C') (P : Profunctor.{u} C D) (G : D ⟶ D') (S : Profunctor.{u} C' D')
+    (θ : Cell P S F G) :
+    (extendCellEquiv F P G S).symm θ =
+      ((toFunctor G).toProfunctorAdjunction.homEquiv₂
+        (a := ProfCat.of C') (g := (conjoint F).comp P) (h := S)).symm
+        ((toFunctor F).toProfunctorAdjunction.homEquiv₁
+          (d := ProfCat.of D) (g := P) (h := S.comp (conjoint G))
+          (θ ≫ ((toFunctor F).toProfunctorCompCompToProfunctorRevIso S (toFunctor G)).inv ≫
+            ((toFunctor F).toProfunctor.associator S (toFunctor G).toProfunctorRev).hom)) := by
+  rfl
 
 private theorem extendCellEquiv_comp_aux {C D C' D' : ProfDbl.{u}}
     (F : C ⟶ C') (P : Profunctor.{u} C D) (G : D ⟶ D') {S T : Profunctor.{u} C' D'}
@@ -481,6 +500,7 @@ def extendCell {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (P : Profunctor.{u} C D)
     Cell P (extend F P G) F G :=
   extendCellEquiv F P G (extend F P G) (𝟙 _)
 
+/-- Postcomposing the extension cell by a transformation realizes the extension bijection. -/
 theorem extendCell_comp_whiskerLeft₂Map {C D C' D' : ProfDbl.{u}}
     (F : C ⟶ C') (P : Profunctor.{u} C D) (G : D ⟶ D') {S : Profunctor.{u} C' D'}
     (φ : extend F P G ⟶ S) :
@@ -512,6 +532,7 @@ private lemma vcomp_extend_eq {C D C' D' E₁ E₂ : ProfDbl.{u}}
         (R.whiskerLeft₂CompIso (toFunctor F) (toFunctor G) (toFunctor H) (toFunctor K)).hom := by
   ext X Y p
   dsimp only [vcomp_eq]
+  -- Evaluate the specified frame transport with the profunctor component API.
   erw [Profunctor.framedVComp_app_app_apply, NatTrans.comp_app_app_apply,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂Map_app_app,
     Profunctor.whiskerLeft₂CompIso_hom_app_app_apply]

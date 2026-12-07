@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Group.ULift
 public import Mathlib.CategoryTheory.Category.Cat
 public import Mathlib.CategoryTheory.InducedCategory
@@ -12,7 +13,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.CategoryTheory.Profunctor.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
-public import TauCeti.CategoryTheory.Profunctor.Examples
+public import TauCeti.CategoryTheory.Profunctor.Center
 public import TauCeti.CategoryTheory.Profunctor.Framed
 
 /-!
@@ -48,7 +49,7 @@ and profunctors:
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)),
-  Examples 2.5 (TAC 2.5) and 2.6 (arXiv 2.6).
+  Example 2.6 (Example 2.5 in the published version), defining the profunctor double category.
 -/
 
 public section
@@ -82,34 +83,31 @@ def of (C : Type u) [Category.{u} C] : ProfDbl.{u} :=
 instance : CoeSort ProfDbl.{u} (Type u) :=
   ⟨fun C => C.toCat⟩
 
+/-- The category structure on the underlying category of an object of `ProfDbl`. -/
 instance str (C : ProfDbl.{u}) : Category.{u} C :=
   C.toCat.str
 
-theorem of_coe (C : Type u) [Category.{u} C] : ((of C : ProfDbl.{u}) : Type u) = C := (rfl)
+/-- The underlying type of the category packaged by `of` is the original type. -/
+theorem coe_of (C : Type u) [Category.{u} C] : ((of C : ProfDbl.{u}) : Type u) = C := (rfl)
 
 @[simp]
 theorem toCat_of (C : Type u) [Category.{u} C] : (of C).toCat = Cat.of C := (rfl)
 
 @[simp]
-theorem of_toCat (C : ProfDbl.{u}) : of C = C := (rfl)
+theorem of_coe (C : ProfDbl.{u}) : of C = C := (rfl)
 
 /-- The tight category of `ProfDbl.{u}`, induced from `Cat.{u, u}`. -/
 instance instCategory : Category.{u} ProfDbl.{u} :=
   inferInstanceAs (Category (InducedCategory Cat.{u, u} ProfDbl.toCat))
 
-/-- Tight morphisms in `ProfDbl` are determined by their underlying `Cat` morphisms. -/
-@[ext]
-theorem hom_ext' {C D : ProfDbl.{u}} {F G : C ⟶ D} (h : F.hom = G.hom) : F = G :=
-  InducedCategory.hom_ext h
-
-/-- Extract the underlying functor of a tight morphism in `ProfDbl`.
-The body is exposed so `toFunctor F` computes in `Cell` signatures. -/
+/-- Extract the underlying functor of a tight morphism in `ProfDbl`. -/
+-- Exposed so the functor computes in cell signatures.
 @[expose]
 def toFunctor {C D : ProfDbl.{u}} (F : C ⟶ D) : C ⥤ D :=
   F.hom.toFunctor
 
-/-- Package a functor as a tight morphism in `ProfDbl`.
-The body is exposed so `homMk F` computes in `Cell` signatures. -/
+/-- Package a functor as a tight morphism in `ProfDbl`. -/
+-- Exposed so the tight morphism computes in cell signatures.
 @[expose]
 def homMk {C D : ProfDbl.{u}} (F : C ⥤ D) : C ⟶ D :=
   InducedCategory.homMk F.toCatHom
@@ -251,47 +249,6 @@ theorem hcomp_eq {C₀ C₁ C₂ D₀ D₁ D₂ : ProfDbl.{u}}
     (α : Cell P Q F G) (β : Cell P' Q' G H) :
     hcomp α β = Profunctor.framedHComp α β := (rfl)
 
-@[simp]
-theorem leftUnitor_eq {C D : ProfDbl.{u}} (P : Loose C D) :
-    (leftUnitor P : Globular (looseId C ⊙ P) P) =
-      (P : Profunctor.{u} C D).leftUnitor.hom ≫
-        (P : Profunctor.{u} C D).whiskerLeft₂IdIso.inv := (rfl)
-
-@[simp]
-theorem leftUnitorInv_eq {C D : ProfDbl.{u}} (P : Loose C D) :
-    (leftUnitorInv P : Globular P (looseId C ⊙ P)) =
-      (P : Profunctor.{u} C D).leftUnitor.inv ≫
-        (Profunctor.id.comp (P : Profunctor.{u} C D)).whiskerLeft₂IdIso.inv := (rfl)
-
-@[simp]
-theorem rightUnitor_eq {C D : ProfDbl.{u}} (P : Loose C D) :
-    (rightUnitor P : Globular (P ⊙ looseId D) P) =
-      (P : Profunctor.{u} C D).rightUnitor.hom ≫
-        (P : Profunctor.{u} C D).whiskerLeft₂IdIso.inv := (rfl)
-
-@[simp]
-theorem rightUnitorInv_eq {C D : ProfDbl.{u}} (P : Loose C D) :
-    (rightUnitorInv P : Globular P (P ⊙ looseId D)) =
-      (P : Profunctor.{u} C D).rightUnitor.inv ≫
-        ((P : Profunctor.{u} C D).comp Profunctor.id).whiskerLeft₂IdIso.inv := (rfl)
-
-@[simp]
-theorem associator_eq {A B C D : ProfDbl.{u}}
-    (P : Loose A B) (Q : Loose B C) (R : Loose C D) :
-    (associator P Q R : Globular ((P ⊙ Q) ⊙ R) (P ⊙ (Q ⊙ R))) =
-      ((P : Profunctor.{u} A B).associator Q R).hom ≫
-        ((P : Profunctor.{u} A B).comp
-          (Profunctor.comp (Q : Profunctor.{u} B C) R)).whiskerLeft₂IdIso.inv :=
-  (rfl)
-
-@[simp]
-theorem associatorInv_eq {A B C D : ProfDbl.{u}}
-    (P : Loose A B) (Q : Loose B C) (R : Loose C D) :
-    (associatorInv P Q R : Globular (P ⊙ (Q ⊙ R)) ((P ⊙ Q) ⊙ R)) =
-      ((P : Profunctor.{u} A B).associator Q R).inv ≫
-        ((Profunctor.comp (P : Profunctor.{u} A B) Q).comp R).whiskerLeft₂IdIso.inv :=
-  (rfl)
-
 /-- Cells in `ProfDbl` are determined by their components as natural transformations. -/
 @[ext]
 theorem cell_ext {C D C' D' : ProfDbl.{u}} {P : Loose C D} {Q : Loose C' D'}
@@ -315,49 +272,46 @@ def globularOfNatTrans {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D} (φ : P �
     Globular (D := ProfDbl.{u}) P Q :=
   φ ≫ Q.whiskerLeft₂IdIso.inv
 
+/-- The transformation underlying a globular cell is composed with the identity restriction. -/
+theorem globularOfNatTrans_eq {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D} (φ : P ⟶ Q) :
+    globularOfNatTrans φ = φ ≫ Q.whiskerLeft₂IdIso.inv := (rfl)
+
+@[simp]
+theorem leftUnitor_eq {C D : ProfDbl.{u}} (P : Loose C D) :
+    (leftUnitor P : Globular (looseId C ⊙ P) P) =
+      globularOfNatTrans (P : Profunctor.{u} C D).leftUnitor.hom := (rfl)
+
+@[simp]
+theorem leftUnitorInv_eq {C D : ProfDbl.{u}} (P : Loose C D) :
+    (leftUnitorInv P : Globular P (looseId C ⊙ P)) =
+      globularOfNatTrans (P : Profunctor.{u} C D).leftUnitor.inv := (rfl)
+
+@[simp]
+theorem rightUnitor_eq {C D : ProfDbl.{u}} (P : Loose C D) :
+    (rightUnitor P : Globular (P ⊙ looseId D) P) =
+      globularOfNatTrans (P : Profunctor.{u} C D).rightUnitor.hom := (rfl)
+
+@[simp]
+theorem rightUnitorInv_eq {C D : ProfDbl.{u}} (P : Loose C D) :
+    (rightUnitorInv P : Globular P (P ⊙ looseId D)) =
+      globularOfNatTrans (P : Profunctor.{u} C D).rightUnitor.inv := (rfl)
+
+@[simp]
+theorem associator_eq {A B C D : ProfDbl.{u}}
+    (P : Loose A B) (Q : Loose B C) (R : Loose C D) :
+    (associator P Q R : Globular ((P ⊙ Q) ⊙ R) (P ⊙ (Q ⊙ R))) =
+      globularOfNatTrans ((P : Profunctor.{u} A B).associator Q R).hom := (rfl)
+
+@[simp]
+theorem associatorInv_eq {A B C D : ProfDbl.{u}}
+    (P : Loose A B) (Q : Loose B C) (R : Loose C D) :
+    (associatorInv P Q R : Globular (P ⊙ (Q ⊙ R)) ((P ⊙ Q) ⊙ R)) =
+      globularOfNatTrans ((P : Profunctor.{u} A B).associator Q R).inv := (rfl)
+
 /-- Extract the underlying natural transformation `P ⟶ Q` from a globular cell in `ProfDbl`. -/
 def natTransOfGlobular {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
     (α : Globular (D := ProfDbl.{u}) P Q) : P ⟶ Q :=
   (α : P ⟶ Q.whiskerLeft₂ (𝟭 C) (𝟭 D)) ≫ Q.whiskerLeft₂IdIso.hom
-
-/-- Equivalence between globular cells in `ProfDbl` and natural transformations of profunctors. -/
-def globularEquiv {C D : ProfDbl.{u}} (P Q : Profunctor.{u} C D) :
-    Globular (D := ProfDbl.{u}) P Q ≃ (P ⟶ Q) where
-  toFun := natTransOfGlobular
-  invFun := globularOfNatTrans
-  left_inv α := by
-    apply NatTrans.ext
-    funext X
-    apply NatTrans.ext
-    funext Y
-    apply ConcreteCategory.hom_ext
-    intro p
-    dsimp only [globularOfNatTrans, natTransOfGlobular]
-    erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
-      Profunctor.whiskerLeft₂IdIso_hom_app_app_apply,
-      Profunctor.whiskerLeft₂IdIso_inv_app_app_apply]
-    rfl
-  right_inv φ := by
-    apply NatTrans.ext
-    funext X
-    apply NatTrans.ext
-    funext Y
-    apply ConcreteCategory.hom_ext
-    intro p
-    dsimp only [globularOfNatTrans, natTransOfGlobular]
-    erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
-      Profunctor.whiskerLeft₂IdIso_inv_app_app_apply,
-      Profunctor.whiskerLeft₂IdIso_hom_app_app_apply]
-    rfl
-
-@[simp]
-theorem globularEquiv_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
-    (α : Globular (D := ProfDbl.{u}) P Q) :
-    globularEquiv P Q α = natTransOfGlobular α := (rfl)
-
-@[simp]
-theorem globularEquiv_symm_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D} (φ : P ⟶ Q) :
-    (globularEquiv P Q).symm φ = globularOfNatTrans φ := (rfl)
 
 @[simp]
 theorem globularOfNatTrans_app_app_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
@@ -370,6 +324,27 @@ theorem natTransOfGlobular_app_app_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{
     (α : Globular (D := ProfDbl.{u}) P Q) (X : C) (Y : Dᵒᵖ) (p : (P.obj X).obj Y) :
     ((natTransOfGlobular α).app X).app Y p = (α.app X).app Y p := by
   erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply]
+
+/-- Equivalence between globular cells in `ProfDbl` and natural transformations of profunctors. -/
+def globularEquiv {C D : ProfDbl.{u}} (P Q : Profunctor.{u} C D) :
+    Globular (D := ProfDbl.{u}) P Q ≃ (P ⟶ Q) where
+  toFun := natTransOfGlobular
+  invFun := globularOfNatTrans
+  left_inv α := by
+    ext X Y p
+    simp
+  right_inv φ := by
+    ext X Y p
+    simp
+
+@[simp]
+theorem globularEquiv_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
+    (α : Globular (D := ProfDbl.{u}) P Q) :
+    globularEquiv P Q α = natTransOfGlobular α := (rfl)
+
+@[simp]
+theorem globularEquiv_symm_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D} (φ : P ⟶ Q) :
+    (globularEquiv P Q).symm φ = globularOfNatTrans φ := (rfl)
 
 @[simp]
 theorem natTransOfGlobular_globularOfNatTrans {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
@@ -384,6 +359,8 @@ theorem globularOfNatTrans_natTransOfGlobular {C D : ProfDbl.{u}} {P Q : Profunc
 @[simp]
 theorem globularOfNatTrans_id {C D : ProfDbl.{u}} (P : Profunctor.{u} C D) :
     globularOfNatTrans (𝟙 P) = cellId (D := ProfDbl.{u}) P := by
+  -- Replace tight identity frames by identity functors before using the profunctor API.
+  -- Rewriting the two bodies alone leaves a target ill-typed at implicit transparency.
   change 𝟙 P ≫ P.whiskerLeft₂IdIso.inv = Profunctor.framedId P
   rw [Category.id_comp]
   ext X Y p
@@ -421,6 +398,8 @@ theorem hcomp_globularOfNatTrans_cellId {C D E : ProfDbl.{u}}
     hcomp (D := ProfDbl.{u}) (globularOfNatTrans φ) (cellId (D := ProfDbl.{u}) Q) =
       globularOfNatTrans (Profunctor.whiskerRight Q φ) := by
   refine Profunctor.comp_hom_ext fun X Y d p q => ?_
+  -- Coend generators and the identity functor frames agree at default transparency;
+  -- evaluate the cells through their component lemmas without unfolding the coend.
   erw [Profunctor.framedHComp_app_app_ι, NatTrans.comp_app_app_apply,
     Profunctor.whiskerLeft₂IdIso_inv_app_app_apply, Profunctor.whiskerRight_app_app_ι,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_inv_app_app_apply,
@@ -433,20 +412,24 @@ theorem hcomp_cellId_globularOfNatTrans {C D E : ProfDbl.{u}}
     hcomp (D := ProfDbl.{u}) (cellId (D := ProfDbl.{u}) P) (globularOfNatTrans ψ) =
       globularOfNatTrans (P.whiskerLeft ψ) := by
   refine Profunctor.comp_hom_ext fun X Y d p q => ?_
+  -- Coend generators and the identity functor frames agree at default transparency;
+  -- evaluate the cells through their component lemmas without unfolding the coend.
   erw [Profunctor.framedHComp_app_app_ι, NatTrans.comp_app_app_apply,
     Profunctor.whiskerLeft₂IdIso_inv_app_app_apply, Profunctor.whiskerLeft_app_app_ι,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_inv_app_app_apply,
     Profunctor.framedId_app_app_apply]
   rfl
 
-theorem natTransOfGlobular_whiskerLeft {C D E : ProfDbl.{u}}
+/-- Horizontal composition with an identity cell induces left whiskering of transformations. -/
+theorem natTransOfGlobular_hcomp_cellId_globularOfNatTrans {C D E : ProfDbl.{u}}
     (P : Profunctor.{u} C D) {Q Q' : Profunctor.{u} D E} (ψ : Q ⟶ Q') :
     natTransOfGlobular
         (hcomp (D := ProfDbl.{u}) (cellId (D := ProfDbl.{u}) P) (globularOfNatTrans ψ)) =
       P.whiskerLeft ψ := by
   rw [hcomp_cellId_globularOfNatTrans, natTransOfGlobular_globularOfNatTrans]
 
-theorem natTransOfGlobular_whiskerRight {C D E : ProfDbl.{u}}
+/-- Horizontal composition with an identity cell induces right whiskering of transformations. -/
+theorem natTransOfGlobular_hcomp_globularOfNatTrans_cellId {C D E : ProfDbl.{u}}
     {P P' : Profunctor.{u} C D} (φ : P ⟶ P') (Q : Profunctor.{u} D E) :
     natTransOfGlobular
         (hcomp (D := ProfDbl.{u}) (globularOfNatTrans φ) (cellId (D := ProfDbl.{u}) Q)) =
@@ -467,17 +450,7 @@ private theorem profDbl_pentagon {A B C D E : ProfDbl.{u}}
         (hcomp (cellId P) (associator Q R S)) (Category.id_comp _) (Category.id_comp _) =
       vcomp (associator (P ⊙ Q) R S) (associator P Q (R ⊙ S))
         (Category.id_comp _) (Category.id_comp _) := by
-  have h1 : associator P Q R =
-      globularOfNatTrans ((P : Profunctor.{u} A B).associator Q R).hom := rfl
-  have h2 : associator P (Q ⊙ R) S =
-      globularOfNatTrans ((P : Profunctor.{u} A B).associator (Profunctor.comp Q R) S).hom := rfl
-  have h3 : associator Q R S =
-      globularOfNatTrans ((Q : Profunctor.{u} B C).associator R S).hom := rfl
-  have h4 : associator (P ⊙ Q) R S =
-      globularOfNatTrans ((Profunctor.comp (P : Profunctor.{u} A B) Q).associator R S).hom := rfl
-  have h5 : associator P Q (R ⊙ S) =
-      globularOfNatTrans ((P : Profunctor.{u} A B).associator Q (Profunctor.comp R S)).hom := rfl
-  rw [h1, h2, h3, h4, h5]
+  simp only [associator_eq]
   simp only [hcomp_globularOfNatTrans_cellId, hcomp_cellId_globularOfNatTrans,
     globularOfNatTrans_comp, Category.assoc]
   exact congrArg globularOfNatTrans (Profunctor.pentagon P Q R S)
@@ -486,11 +459,7 @@ private theorem profDbl_triangle {A B C : ProfDbl.{u}} (P : Loose A B) (Q : Loos
     vcomp (associator P (looseId B) Q) (hcomp (cellId P) (leftUnitor Q))
         (Category.id_comp _) (Category.id_comp _) =
       hcomp (rightUnitor P) (cellId Q) := by
-  have h1 : associator P (looseId B) Q =
-      globularOfNatTrans ((P : Profunctor.{u} A B).associator (Profunctor.id (C := B)) Q).hom := rfl
-  have h2 : leftUnitor Q = globularOfNatTrans (Q : Profunctor.{u} B C).leftUnitor.hom := rfl
-  have h3 : rightUnitor P = globularOfNatTrans (P : Profunctor.{u} A B).rightUnitor.hom := rfl
-  rw [h1, h2, h3]
+  rw [associator_eq, leftUnitor_eq, rightUnitor_eq]
   simp only [hcomp_cellId_globularOfNatTrans, hcomp_globularOfNatTrans_cellId,
     globularOfNatTrans_comp]
   exact congrArg globularOfNatTrans (Profunctor.triangle P Q)
@@ -506,33 +475,23 @@ instance instPseudoDoubleCategory : PseudoDoubleCategory.{u + 1, u, u + 1, u} Pr
   hcomp_cellId P Q := Profunctor.framedHComp_framedId P Q
   interchange α α' β β' _ _ _ := Profunctor.framedHComp_framedVComp α α' β β' _ _ _
   leftUnitor_vcomp_inv P := by
-    change vcomp (globularOfNatTrans (P : Profunctor.{u} _ _).leftUnitor.hom)
-      (globularOfNatTrans (P : Profunctor.{u} _ _).leftUnitor.inv) _ _ = _
-    rw [globularOfNatTrans_comp, Iso.hom_inv_id, globularOfNatTrans_id]
-    rfl
+    simp only [leftUnitor_eq, leftUnitorInv_eq, globularOfNatTrans_comp,
+      Iso.hom_inv_id, globularOfNatTrans_id]
   leftUnitorInv_vcomp P := by
-    change vcomp (globularOfNatTrans (P : Profunctor.{u} _ _).leftUnitor.inv)
-      (globularOfNatTrans (P : Profunctor.{u} _ _).leftUnitor.hom) _ _ = _
-    rw [globularOfNatTrans_comp, Iso.inv_hom_id, globularOfNatTrans_id]
+    simp only [leftUnitor_eq, leftUnitorInv_eq, globularOfNatTrans_comp,
+      Iso.inv_hom_id, globularOfNatTrans_id]
   rightUnitor_vcomp_inv P := by
-    change vcomp (globularOfNatTrans (P : Profunctor.{u} _ _).rightUnitor.hom)
-      (globularOfNatTrans (P : Profunctor.{u} _ _).rightUnitor.inv) _ _ = _
-    rw [globularOfNatTrans_comp, Iso.hom_inv_id, globularOfNatTrans_id]
-    rfl
+    simp only [rightUnitor_eq, rightUnitorInv_eq, globularOfNatTrans_comp,
+      Iso.hom_inv_id, globularOfNatTrans_id]
   rightUnitorInv_vcomp P := by
-    change vcomp (globularOfNatTrans (P : Profunctor.{u} _ _).rightUnitor.inv)
-      (globularOfNatTrans (P : Profunctor.{u} _ _).rightUnitor.hom) _ _ = _
-    rw [globularOfNatTrans_comp, Iso.inv_hom_id, globularOfNatTrans_id]
+    simp only [rightUnitor_eq, rightUnitorInv_eq, globularOfNatTrans_comp,
+      Iso.inv_hom_id, globularOfNatTrans_id]
   associator_vcomp_inv P Q R := by
-    change vcomp (globularOfNatTrans ((P : Profunctor.{u} _ _).associator Q R).hom)
-      (globularOfNatTrans ((P : Profunctor.{u} _ _).associator Q R).inv) _ _ = _
-    rw [globularOfNatTrans_comp, Iso.hom_inv_id, globularOfNatTrans_id]
-    rfl
+    simp only [associator_eq, associatorInv_eq, globularOfNatTrans_comp,
+      Iso.hom_inv_id, globularOfNatTrans_id]
   associatorInv_vcomp P Q R := by
-    change vcomp (globularOfNatTrans ((P : Profunctor.{u} _ _).associator Q R).inv)
-      (globularOfNatTrans ((P : Profunctor.{u} _ _).associator Q R).hom) _ _ = _
-    rw [globularOfNatTrans_comp, Iso.inv_hom_id, globularOfNatTrans_id]
-    rfl
+    simp only [associator_eq, associatorInv_eq, globularOfNatTrans_comp,
+      Iso.inv_hom_id, globularOfNatTrans_id]
   leftUnitor_naturality α := Profunctor.framedVComp_leftUnitor_naturality α
   rightUnitor_naturality α := Profunctor.framedVComp_rightUnitor_naturality α
   associator_naturality α β γ := Profunctor.framedVComp_associator_naturality α β γ
@@ -574,14 +533,16 @@ def toProfCat : StrictPseudofunctor (LooseBicat ProfDbl.{u}) ProfCat.{u, u} :=
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl
       map₂_whisker_left := fun {a b c} P {Q Q'} α => by
-        have h := natTransOfGlobular_whiskerLeft (P : Profunctor.{u} _ _) (natTransOfGlobular α)
+        have h := natTransOfGlobular_hcomp_cellId_globularOfNatTrans
+          (P : Profunctor.{u} _ _) (natTransOfGlobular α)
         rw [globularOfNatTrans_natTransOfGlobular] at h
         dsimp only [toProfCatPrelax, ProfCat.bicategory_whiskerLeft]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def]
         exact h
       map₂_whisker_right := fun {a b c} {P P'} α R => by
-        have h := natTransOfGlobular_whiskerRight (natTransOfGlobular α) (R : Profunctor.{u} _ _)
+        have h := natTransOfGlobular_hcomp_globularOfNatTrans_cellId
+          (natTransOfGlobular α) (R : Profunctor.{u} _ _)
         rw [globularOfNatTrans_natTransOfGlobular] at h
         dsimp only [toProfCatPrelax, ProfCat.bicategory_whiskerRight]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
@@ -695,7 +656,7 @@ theorem ofProfCat_comp_toProfCat :
   exact heq_of_eq (natTransOfGlobular_globularOfNatTrans (C := of C) (D := of D) φ)
 
 /-- `toProfCat` is bijective on objects. -/
-theorem bijective_toProfCat_obj : Function.Bijective (toProfCat.{u}).obj :=
+theorem toProfCat_obj_bijective : Function.Bijective (toProfCat.{u}).obj :=
   ⟨fun ⟨⟨⟨C, _⟩⟩⟩ ⟨⟨⟨D, _⟩⟩⟩ h => by
       cases h
       rfl,
@@ -713,6 +674,7 @@ def looseHomIsoCat (C D : ProfDbl.{u}) :
     heq_of_eq (natTransOfGlobular_globularOfNatTrans (C := of (ProfCat.of C))
       (D := of (ProfCat.of D)) φ)
 
+/-- A profunctor transformation is invertible exactly when its globular cell is invertible. -/
 @[simp]
 theorem isIso_globularOfNatTrans_iff {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D} (φ : P ⟶ Q) :
     @IsIso (LooseHom C D) _ P Q (globularOfNatTrans φ) ↔ IsIso φ := by
@@ -732,6 +694,7 @@ theorem isIso_globularOfNatTrans_iff {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C
     · erw [LooseHom.comp_def, LooseHom.id_def, globularOfNatTrans_comp, h1, globularOfNatTrans_id]
     · erw [LooseHom.comp_def, LooseHom.id_def, globularOfNatTrans_comp, h2, globularOfNatTrans_id]
 
+/-- Extracting a profunctor transformation preserves and reflects invertibility. -/
 @[simp]
 theorem isIso_natTransOfGlobular_iff {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
     (α : Globular (D := ProfDbl.{u}) P Q) :
@@ -758,6 +721,13 @@ theorem unitBoundaryCellEquiv_apply_app {C D : ProfDbl.{u}} {F G : C ⟶ D}
   Functor.idHomWhiskerLeft₂Equiv_apply_app (toFunctor F) (toFunctor G) α X
 
 @[simp]
+theorem unitBoundaryCellEquiv_symm_apply_app_app_apply {C D : ProfDbl.{u}} {F G : C ⟶ D}
+    (τ : toFunctor G ⟶ toFunctor F) (X : C) (Y : Cᵒᵖ) (f : Y.unop ⟶ X) :
+    (((unitBoundaryCellEquiv F G).symm τ).app X).app Y f =
+      (toFunctor G).map f ≫ τ.app X :=
+  Functor.idHomWhiskerLeft₂Equiv_symm_apply_app_app_apply (toFunctor F) (toFunctor G) τ X Y f
+
+@[simp]
 theorem unitBoundaryCellEquiv_unitCell {C D : ProfDbl.{u}} (F : C ⟶ D) :
     unitBoundaryCellEquiv F F (unitCell F) = 𝟙 (toFunctor F) :=
   Functor.idHomWhiskerLeft₂Equiv_profunctorUnitMap (toFunctor F)
@@ -775,12 +745,13 @@ end UnitBoundary
 
 section NonFlat
 
-/-- For a monoid `M : Type`, the globular endomorphism monoid of `looseId (of (SingleObj M))`
-in `ProfDbl.{0}` is isomorphic to `Submonoid.center M`. -/
-noncomputable def singleObjIdEndMulEquiv (M : Type) [Monoid M] :
-    End (C := LooseHom (of (SingleObj M)) (of (SingleObj M)))
-        (looseId (of (SingleObj M)) : LooseHom (of (SingleObj M)) (of (SingleObj M))) ≃*
-      Submonoid.center M :=
+attribute [local instance] uliftCategory
+
+/-- For a monoid `M`, the globular endomorphism monoid of the identity profunctor on
+`ULift (SingleObj M)` in `ProfDbl.{u}` is isomorphic to `Submonoid.center M`. -/
+noncomputable def singleObjIdEndMulEquiv (M : Type u) [Monoid M] :
+    End (C := LooseHom (of (ULift.{u} (SingleObj M))) (of (ULift.{u} (SingleObj M))))
+        (looseId (of (ULift.{u} (SingleObj M)))) ≃* Submonoid.center M :=
   MulEquiv.trans
     { toFun := fun α => ⟨natTransOfGlobular α.asHom⟩
       invFun := fun φ => ⟨globularOfNatTrans φ.asHom⟩
@@ -789,63 +760,39 @@ noncomputable def singleObjIdEndMulEquiv (M : Type) [Monoid M] :
       map_mul' := fun α β => End.ext <| by
         simp only [End.mul_asHom]
         simp [LooseHom.comp_def] }
-    (TauCeti.CategoryTheory.Profunctor.singleObjIdEndMulEquiv M)
+    ((TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M))).trans
+      ((CatCenter.uliftMulEquiv (SingleObj M)).trans (CatCenter.singleObjMulEquiv M)))
 
-/-- Whenever `M : Type` has nontrivial center, the globular endomorphisms of
-`looseId (of (SingleObj M))` in `ProfDbl.{0}` do not form a subsingleton. -/
-theorem not_subsingleton_globular_id_singleObj_of_nontrivial_center (M : Type) [Monoid M]
+/-- Whenever `M` has nontrivial center, the globular endomorphisms of the identity profunctor
+on `ULift (SingleObj M)` in `ProfDbl.{u}` do not form a subsingleton. -/
+theorem not_subsingleton_globular_id_singleObj_of_nontrivial_center (M : Type u) [Monoid M]
     [Nontrivial (Submonoid.center M)] :
-    ¬ Subsingleton (Globular (looseId (of (SingleObj M))) (looseId (of (SingleObj M)))) := by
+    ¬ Subsingleton (Globular (looseId (of (ULift.{u} (SingleObj M))))
+      (looseId (of (ULift.{u} (SingleObj M))))) := by
   intro h
-  have hsub : Subsingleton
-      (_root_.CategoryTheory.Profunctor.id (C := SingleObj M) ⟶
-        _root_.CategoryTheory.Profunctor.id) :=
-    (globularEquiv (looseId (of (SingleObj M)))
-      (looseId (of (SingleObj M)))).symm.injective.subsingleton
-  exact TauCeti.CategoryTheory.Profunctor.not_subsingleton_id_hom_singleObj_of_nontrivial_center
-    M hsub
+  have : Subsingleton (End (C := LooseHom (of (ULift.{u} (SingleObj M)))
+      (of (ULift.{u} (SingleObj M)))) (looseId (of (ULift.{u} (SingleObj M))))) :=
+    ⟨fun α β => End.ext (Subsingleton.elim α.asHom β.asHom)⟩
+  exact not_subsingleton (Submonoid.center M)
+    (singleObjIdEndMulEquiv M).symm.injective.subsingleton
 
-/-- The globular endomorphisms of `looseId (of (SingleObj (Multiplicative ℕ)))` in `ProfDbl.{0}`
-do not form a subsingleton. -/
+/-- The globular endomorphisms of the identity profunctor on the one-object category of
+`Multiplicative ℕ`, lifted to universe `u`, do not form a subsingleton. -/
 theorem not_subsingleton_globular_id_singleObj_multiplicative_nat :
-    ¬ Subsingleton (Globular (looseId (of (SingleObj (Multiplicative ℕ))))
-      (looseId (of (SingleObj (Multiplicative ℕ))))) := by
-  intro h
-  have hsub : Subsingleton
-      (_root_.CategoryTheory.Profunctor.id (C := SingleObj (Multiplicative ℕ)) ⟶
-        _root_.CategoryTheory.Profunctor.id) :=
-    (globularEquiv (looseId (of (SingleObj (Multiplicative ℕ))))
-      (looseId (of (SingleObj (Multiplicative ℕ))))).symm.injective.subsingleton
-  exact TauCeti.CategoryTheory.Profunctor.not_subsingleton_id_hom_singleObj_multiplicative_nat hsub
+    ¬ Subsingleton (Globular (looseId (of (ULift.{u} (SingleObj (ULift.{u} (Multiplicative ℕ))))))
+      (looseId (of (ULift.{u} (SingleObj (ULift.{u} (Multiplicative ℕ))))))) := by
+  have : Nontrivial (Submonoid.center (ULift.{u} (Multiplicative ℕ))) := by
+    rw [Submonoid.center_eq_top]
+    exact (Submonoid.topEquiv).toEquiv.nontrivial
+  exact not_subsingleton_globular_id_singleObj_of_nontrivial_center _
 
 /-- `ProfDbl.{u}` is not flat in any universe `u`. -/
 theorem not_forall_subsingleton_cell :
     ¬ ∀ (C D C' D' : ProfDbl.{u}) (P : Loose C D) (Q : Loose C' D') (F : C ⟶ C') (G : D ⟶ D'),
       Subsingleton (Cell P Q F G) := by
   intro h
-  let : Category.{u} (ULift.{u} (SingleObj (ULift.{u} (Multiplicative ℕ)))) :=
-    uliftCategory (SingleObj (ULift.{u} (Multiplicative ℕ)))
-  let C : ProfDbl.{u} := of (ULift.{u} (SingleObj (ULift.{u} (Multiplicative ℕ))))
-  let z0 : CatCenter C :=
-    ⟨{ app := fun _ => 𝟙 _
-       naturality := fun _ _ _ => by simp }⟩
-  let z1 : CatCenter C :=
-    ⟨{ app := fun _ => ULift.up (Multiplicative.ofAdd 1)
-       naturality := fun _ _ _ => ULift.ext (mul_comm _ _) }⟩
-  have hsub := h C C C C (looseId C) (looseId C) (𝟙 C) (𝟙 C)
-  have : Subsingleton (Profunctor.id (C := C) ⟶ Profunctor.id) :=
-    (globularEquiv (Profunctor.id (C := C)) (Profunctor.id (C := C))).symm.injective.subsingleton
-  let α0 : Profunctor.id (C := C) ⟶ Profunctor.id :=
-    ((TauCeti.CategoryTheory.Profunctor.idEndMulEquiv C).symm z0).asHom
-  let α1 : Profunctor.id (C := C) ⟶ Profunctor.id :=
-    ((TauCeti.CategoryTheory.Profunctor.idEndMulEquiv C).symm z1).asHom
-  have h01 : z0 = z1 := by
-    apply (TauCeti.CategoryTheory.Profunctor.idEndMulEquiv C).symm.injective
-    exact End.ext (Subsingleton.elim α0 α1)
-  have h01' := congrArg (fun z : CatCenter C =>
-    Multiplicative.toAdd (ULift.down (z.asHom.app (ULift.up (SingleObj.star _))))) h01
-  change (0 : ℕ) = 1 at h01'
-  omega
+  exact not_subsingleton_globular_id_singleObj_multiplicative_nat
+    (h _ _ _ _ _ _ (𝟙 _) (𝟙 _))
 
 end NonFlat
 

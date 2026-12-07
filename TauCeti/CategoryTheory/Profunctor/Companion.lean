@@ -15,7 +15,10 @@ With loose arrows oriented as `Profunctor C D`, `F.toProfunctor` is the companio
 appropriate frames, and their counit cells are identity transformations. The laws below state
 these frames explicitly.
 
-The composition comparison is obtained by restricting Mathlib's left unitor at both endpoints.
+The isomorphisms `toProfunctorCompIso` and `compToProfunctorRevIso` identify composition
+with a companion on the left or a conjoint on the right with restriction along the functor,
+using Mathlib's left and right unitors respectively. Their combination
+`toProfunctorCompCompToProfunctorRevIso` gives simultaneous restriction at both endpoints.
 -/
 
 public section
