@@ -24,8 +24,8 @@ is not proved here. Every finite window fits in a
 box `[c, c + n₁ − 1) × [d, d + n₂ − 1)` once the torus is large enough, and then the cylinder
 identities of lozenge Gibbs measures hold for it exactly
 (`TauCeti.torusHeightMeasure_cylinder_eq`), so they pass to the limit
-(`TauCeti.isLozengeGibbs_of_tendsto_of_eventually`); the torus measures are translation invariant,
-and so is the limit (`TauCeti.vaddInvariantMeasure_of_tendsto`).
+(`TauCeti.isLozengeGibbs_of_localConvergence_of_eventually`); the torus measures are translation
+invariant, and so is the limit (`TauCeti.vaddInvariantMeasure_of_localConvergence`).
 
 For `(s, t)` in the closed slope triangle this applies to `μ^{s,t}_n = μ^{(⌊ns⌋,⌊nt⌋)}_{n,n}`
 along any `n = φ k` tending to infinity
@@ -96,7 +96,7 @@ theorem mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure {ι : Type*} {l 
     ν ∈ lozengeGibbsInvariant := by
   have hν' := localConvergence_zero_iff.2 hν
   have hG : IsLozengeGibbs ν := by
-    refine isLozengeGibbs_of_tendsto_of_eventually ?_
+    refine isLozengeGibbs_of_localConvergence_of_eventually ?_
       (Eventually.of_forall fun k => torusHeightMeasure_setOf_not_isTiling _ _ _ _)
       (fun F E ω ω' hω hω' hF hE => ?_) hν'
     · filter_upwards [hab, hn₁.eventually_gt_atTop 0, hn₂.eventually_gt_atTop 0]
@@ -105,7 +105,7 @@ theorem mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure {ι : Type*} {l 
     · obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box hn₁ hn₂ E
       exact hbox.mono fun k hk => torusHeightMeasure_cylinder_eq hω hω' hF hE hk
   have := hG.isProbabilityMeasure
-  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_tendsto hν'⟩
+  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_localConvergence hν'⟩
 
 /-- **Torus limits of slope `(s, t)` are invariant lozenge Gibbs measures.** For `(s, t)` in the
 closed slope triangle, a `φ` tending to infinity along a filter `l`, and a measure `ν` whose

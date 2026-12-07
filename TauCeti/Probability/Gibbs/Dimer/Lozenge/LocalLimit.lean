@@ -48,11 +48,12 @@ If the `μ_k` are carried by the tilings of regions `R_k` and every face eventua
 eventually seen inside a face of `R_k`, where the `μ_k` see exactly one. If moreover each cylinder
 identity of lozenge Gibbs measures, on windows translated by `v_k`, holds for the `μ_k` from some
 point on, every local limit is lozenge Gibbs (`TauCeti.LocalConvergence.isLozengeGibbs`). Around
-the origin this covers limits of lozenge Gibbs measures (`TauCeti.isLozengeGibbs_of_tendsto`) and
-of the uniform measures on the tilings of growing tori
-(`TauCeti.isLozengeGibbs_of_tendsto_of_eventually`); translation invariance passes to such limits
-too (`TauCeti.vaddInvariantMeasure_of_tendsto`). If the `R_k` are finite and tileable and `μ_k` is
-the uniform measure on the tilings of `R_k`, every local limit is a lozenge Gibbs measure
+the origin this covers limits of lozenge Gibbs measures
+(`TauCeti.isLozengeGibbs_of_localConvergence`) and of the uniform measures on the tilings of
+growing tori (`TauCeti.isLozengeGibbs_of_localConvergence_of_eventually`); translation invariance
+passes to such limits too (`TauCeti.vaddInvariantMeasure_of_localConvergence`). If the `R_k` are
+finite and tileable and `μ_k` is the uniform measure on the tilings of `R_k`, every local limit is a
+lozenge Gibbs measure
 (`TauCeti.localLimit_isLozengeGibbs`): the cylinder identities hold for the uniform measure on the
 tilings of `R_k` on every window translated by `v_k`
 (`TauCeti.uniformOn_setOf_isTiling_cylinder_eq`). The limit need not be translation invariant;
@@ -78,9 +79,10 @@ proving invariance, and identifying the limit, is the content of Aggarwal's univ
   tilings of exhausting regions are carried by plane tilings.
 * `TauCeti.LocalConvergence.isLozengeGibbs`: local limits satisfying the cylinder identities
   eventually are lozenge Gibbs.
-* `TauCeti.isLozengeGibbs_of_tendsto`, `TauCeti.isLozengeGibbs_of_tendsto_of_eventually`,
-  `TauCeti.vaddInvariantMeasure_of_tendsto`: the case of limits around the origin, and translation
-  invariance of such limits.
+* `TauCeti.isLozengeGibbs_of_localConvergence`,
+  `TauCeti.isLozengeGibbs_of_localConvergence_of_eventually`,
+  `TauCeti.vaddInvariantMeasure_of_localConvergence`: the case of limits around the origin, and
+  translation invariance of such limits.
 * `TauCeti.localLimit_isLozengeGibbs`: local limits of the uniform measures on the tilings of
   finite tileable exhausting regions are lozenge Gibbs measures.
 
@@ -178,53 +180,39 @@ theorem LocalConvergence.mono_left {l' : Filter ι} (h : LocalConvergence l μ v
     LocalConvergence l' μ v ν := fun E σ =>
   (h E σ).mono_left hl
 
+/-- Weak convergence of the translated measures `τ_{−v k *} μ k` to `ν` gives local convergence to
+`ν`, since cylinders are clopen. -/
+private theorem localConvergence_of_tendsto_map {μ : ι → ProbabilityMeasure (TriEdge → Bool)}
+    {ν : ProbabilityMeasure (TriEdge → Bool)}
+    (h : Tendsto (fun k => (μ k).map (-v k +ᵥ ·)) l (𝓝 ν)) :
+    LocalConvergence l (fun k => μ k) v ν :=
+  localConvergence_iff_map.2 fun E σ =>
+    ((ProbabilityMeasure.continuous_measure_of_isClopen
+      ⟨FullShift.isClosed_cylinder E σ, FullShift.isOpen_cylinder E σ⟩).tendsto _).comp h
+
+/-- If every local limit of probability measures `μ k` around `v k` along an ultrafilter finer
+than `l` is `ν`, then the translated measures `τ_{−v k *} μ k` converge weakly to `ν`: the space of
+probability measures is weakly compact, and every weak cluster point of the translated measures is
+such a local limit. -/
+private theorem tendsto_map_of_forall_ultrafilter {μ : ι → ProbabilityMeasure (TriEdge → Bool)}
+    {ν : ProbabilityMeasure (TriEdge → Bool)}
+    (h : ∀ (U : Ultrafilter ι) (ν' : ProbabilityMeasure (TriEdge → Bool)), ↑U ≤ l →
+      LocalConvergence (U : Filter ι) (fun k => μ k) v ν' → ν' = ν) :
+    Tendsto (fun k => (μ k).map (-v k +ᵥ ·)) l (𝓝 ν) :=
+  tendsto_nhds_of_unique_mapClusterPt fun ν' hν' => by
+    obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν'
+    exact h U ν' hU (localConvergence_of_tendsto_map hT)
+
 /-- **Local convergence is weak convergence of the translated measures.** For probability measures
 `μ k` and `ν`, the local statistics of `μ k` around `v k` converge to `ν` exactly when the
 translated measures `τ_{−v k *} μ k` converge weakly to `ν`. -/
 theorem localConvergence_iff_tendsto {μ : ι → ProbabilityMeasure (TriEdge → Bool)}
     {ν : ProbabilityMeasure (TriEdge → Bool)} :
     LocalConvergence l (fun k => μ k) v ν ↔
-      Tendsto (fun k => (μ k).map (-v k +ᵥ ·)) l (𝓝 ν) := by
-  -- Cylinders are clopen, so weak convergence along any filter gives local convergence along it.
-  have hloc : ∀ {l' : Filter ι} {ν' : ProbabilityMeasure (TriEdge → Bool)},
-      Tendsto (fun k => (μ k).map (-v k +ᵥ ·)) l' (𝓝 ν') →
-        LocalConvergence l' (fun k => μ k) v ν' := fun hT =>
-    localConvergence_iff_map.2 fun E σ =>
-      ((ProbabilityMeasure.continuous_measure_of_isClopen
-        ⟨FullShift.isClosed_cylinder E σ, FullShift.isOpen_cylinder E σ⟩).tendsto _).comp hT
-  -- Conversely, the space of probability measures is weakly compact, and every weak cluster point
-  -- of the translated measures is a local limit along an ultrafilter, hence equal to `ν`.
-  refine ⟨fun h => tendsto_nhds_of_unique_mapClusterPt fun ν' hν' => ?_, hloc⟩
-  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν'
-  exact ProbabilityMeasure.toMeasure_injective ((hloc hT).unique (h.mono_left hU))
-
-/-- Probability measures on configurations giving equal mass to the configurations containing every
-edge of `F`, for every finite `F`, are equal. -/
-private theorem ext_of_forall_measure_setOf_forall_eq_true
-    {μ ν : ProbabilityMeasure (TriEdge → Bool)}
-    (h : ∀ F : Finset TriEdge, (μ : Measure (TriEdge → Bool)) {ω | ∀ e ∈ F, ω e = true} =
-      (ν : Measure (TriEdge → Bool)) {ω | ∀ e ∈ F, ω e = true}) : μ = ν := by
-  -- Transport both measures to the set `univ` of all configurations, where the correlation
-  -- functions determine the measure.
-  have hι : Measurable fun ω : TriEdge → Bool =>
-      (⟨ω, mem_univ ω⟩ : (univ : Set (TriEdge → Bool))) :=
-    measurable_id.subtype_mk
-  have hX : μ.map (fun ω => (⟨ω, mem_univ ω⟩ : (univ : Set (TriEdge → Bool)))) =
-      ν.map (fun ω => (⟨ω, mem_univ ω⟩ : (univ : Set (TriEdge → Bool)))) :=
-    ext_of_correlationFunction fun F => by
-      rw [ProbabilityMeasure.correlationFunction_def, ProbabilityMeasure.correlationFunction_def,
-        ← ENNReal.coe_inj, ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
-        ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
-        ProbabilityMeasure.map_apply' _ hι.aemeasurable
-          (measurableSet_preimage_fullShift_cylinder _ _),
-        ProbabilityMeasure.map_apply' _ hι.aemeasurable
-          (measurableSet_preimage_fullShift_cylinder _ _)]
-      exact h F
-  refine ProbabilityMeasure.toMeasure_injective ?_
-  have hX' := congrArg (fun ρ : ProbabilityMeasure (univ : Set (TriEdge → Bool)) =>
-    (ρ : Measure (univ : Set (TriEdge → Bool))).map Subtype.val) hX
-  simpa only [ProbabilityMeasure.toMeasure_map, Measure.map_map measurable_subtypeVal hι,
-    Function.comp_def, Measure.map_id'] using hX'
+      Tendsto (fun k => (μ k).map (-v k +ᵥ ·)) l (𝓝 ν) :=
+  ⟨fun h => tendsto_map_of_forall_ultrafilter fun _ _ hU hU' =>
+    ProbabilityMeasure.toMeasure_injective (hU'.unique (h.mono_left hU)),
+    localConvergence_of_tendsto_map⟩
 
 /-- **The criterion by correlation functions.** For probability measures `μ k` and `ν`, the local
 statistics of `μ k` around `v k` converge to `ν` exactly when, for every finite window `F`, the mass
@@ -236,12 +224,10 @@ theorem localConvergence_iff_forall_tendsto_true {μ : ι → ProbabilityMeasure
       Tendsto (fun k => (μ k : Measure (TriEdge → Bool)) {ω | ∀ e ∈ F, ω (v k +ᵥ e) = true}) l
         (𝓝 ((ν : Measure (TriEdge → Bool)) {ω | ∀ e ∈ F, ω e = true})) := by
   refine ⟨fun h F => h F fun _ => true, fun h => localConvergence_iff_tendsto.2 <|
-    tendsto_nhds_of_unique_mapClusterPt fun ν' hν' => ?_⟩
-  -- A weak cluster point of the translated measures is a local limit along an ultrafilter, so it
-  -- has the correlation functions of `ν`.
-  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν'
-  exact ext_of_forall_measure_setOf_forall_eq_true fun F =>
-    tendsto_nhds_unique (localConvergence_iff_tendsto.2 hT F fun _ => true) ((h F).mono_left hU)
+    tendsto_map_of_forall_ultrafilter fun _ _ hU hU' => ?_⟩
+  -- A local limit along an ultrafilter finer than `l` has the correlation functions of `ν`.
+  exact ProbabilityMeasure.toMeasure_injective <| measure_ext_of_cylinder_true fun F =>
+    tendsto_nhds_unique (hU' F fun _ => true) ((h F).mono_left hU)
 
 /-- **Around the origin, local convergence is weak convergence.** For probability measures, the
 local statistics around the origin converge to `ν` exactly when the measures converge weakly to
@@ -326,10 +312,10 @@ theorem LocalConvergence.isLozengeGibbs [l.NeBot] {R : ι → Set TriFace}
 Gibbs**: if, along a non-trivial filter, the measures `μ k` are eventually probability measures
 carried by plane tilings, each cylinder identity of lozenge Gibbs measures eventually holds for
 them, and the local statistics of `μ k` around the origin converge to `ν`, then `ν` is lozenge
-Gibbs. Unlike `TauCeti.isLozengeGibbs_of_tendsto`, the `μ k` need not be lozenge Gibbs: each
-cylinder identity is only required from some point on, depending on the identity, as for the
+Gibbs. Unlike `TauCeti.isLozengeGibbs_of_localConvergence`, the `μ k` need not be lozenge Gibbs:
+each cylinder identity is only required from some point on, depending on the identity, as for the
 uniform measures on the tilings of growing tori. -/
-theorem isLozengeGibbs_of_tendsto_of_eventually [l.NeBot]
+theorem isLozengeGibbs_of_localConvergence_of_eventually [l.NeBot]
     (hprob : ∀ᶠ k in l, IsProbabilityMeasure (μ k))
     (htil : ∀ᶠ k in l, μ k {ω | ¬IsTiling univ {e | ω e = true}} = 0)
     (hcyl : ∀ (F E : Finset TriEdge) (ω ω' : TriEdge → Bool),
@@ -345,17 +331,17 @@ theorem isLozengeGibbs_of_tendsto_of_eventually [l.NeBot]
 /-- **Lozenge Gibbs measures are preserved by limits of cylinder probabilities**: if, along a
 non-trivial filter, the measures `μ k` are eventually lozenge Gibbs and their local statistics
 around the origin converge to `ν`, then `ν` is lozenge Gibbs. -/
-theorem isLozengeGibbs_of_tendsto [l.NeBot] (hμ : ∀ᶠ k in l, IsLozengeGibbs (μ k))
+theorem isLozengeGibbs_of_localConvergence [l.NeBot] (hμ : ∀ᶠ k in l, IsLozengeGibbs (μ k))
     (hν : LocalConvergence l μ (fun _ => 0) ν) :
     IsLozengeGibbs ν :=
-  isLozengeGibbs_of_tendsto_of_eventually (hμ.mono fun _ hk => hk.isProbabilityMeasure)
+  isLozengeGibbs_of_localConvergence_of_eventually (hμ.mono fun _ hk => hk.isProbabilityMeasure)
     (hμ.mono fun _ hk => hk.measure_setOf_not_isTiling)
     (fun _ _ _ _ hω hω' hF hE => hμ.mono fun _ hk => hk.cylinder hω hω' hF hE) hν
 
 /-- **Translation invariance is preserved by limits of cylinder probabilities**: if, along a
 non-trivial filter, the local statistics around the origin of translation-invariant measures `μ k`
 converge to a finite measure `ν`, then `ν` is translation invariant. -/
-theorem vaddInvariantMeasure_of_tendsto [l.NeBot]
+theorem vaddInvariantMeasure_of_localConvergence [l.NeBot]
     [∀ k, VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (μ k)] [IsFiniteMeasure ν]
     (hν : LocalConvergence l μ (fun _ => 0) ν) :
     VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) ν := by

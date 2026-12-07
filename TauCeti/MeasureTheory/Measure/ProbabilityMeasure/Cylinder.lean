@@ -44,12 +44,13 @@ traces of the cylinder events prescribing a single pattern converge
 For `S = Bool` the *correlation functions* `ρ_F(μ) = μ{x : x = 1 on F}`, `F ⊆ I` finite
 (`MeasureTheory.ProbabilityMeasure.correlationFunction`), determine `μ`
 (`TauCeti.ext_of_correlationFunction`), because the traces of the sets `{x : x = 1 on F}` generate
-the trace σ-algebra (`TauCeti.measurableSpace_eq_generateFrom_cylinder_true`), and for countable
-`I` weak convergence is convergence of all correlation functions,
-`TauCeti.tendsto_iff_forall_tendsto_correlationFunction`. The set of configurations that are `1`
-on `A` and `0` on `B` is the set `{x = 1 on A}` minus the finite union of the sets
-`{x = 1 on A ∪ {b}}`, `b ∈ B`, so its mass is a difference of masses of finite unions of elements
-of the π-system of the sets `{x = 1 on F}`. Correlation functions are affine in the measure
+the trace σ-algebra (`TauCeti.measurableSpace_eq_generateFrom_cylinder_true`). On the whole
+space `I → Bool`, a finite measure is determined by the masses of the sets `{x : x = 1 on F}`
+(`TauCeti.measure_ext_of_cylinder_true`). For countable `I` weak convergence is convergence of all
+correlation functions, `TauCeti.tendsto_iff_forall_tendsto_correlationFunction`. The set of
+configurations that are `1` on `A` and `0` on `B` is the set `{x = 1 on A}` minus the finite union
+of the sets `{x = 1 on A ∪ {b}}`, `b ∈ B`, so its mass is a difference of masses of finite unions of
+elements of the π-system of the sets `{x = 1 on F}`. Correlation functions are affine in the measure
 (`MeasureTheory.ProbabilityMeasure.correlationFunction_convexComb`), and the correlation function
 of the point mass at `x` is `1` or `0` according as `x = 1` on `F` or not
 (`MeasureTheory.ProbabilityMeasure.correlationFunction_diracProba`).
@@ -306,17 +307,19 @@ theorem tendsto_iff_forall_tendsto_correlationFunction [Countable I] {ι : Type*
     · rintro _ ⟨_, ⟨F, rfl⟩, rfl⟩
       exact h F
 
-/-- The traces of the cylinder sets of the constant `1` generate the trace σ-algebra on a set of
-`Bool`-valued configurations. -/
-theorem measurableSpace_eq_generateFrom_cylinder_true :
-    (inferInstance : MeasurableSpace X) = MeasurableSpace.generateFrom
-      (range fun F : Finset I => (↑) ⁻¹' FullShift.cylinder F fun _ => true) := by
-  set C := range fun F : Finset I => ((↑) ⁻¹' FullShift.cylinder F fun _ => true : Set X)
-  refine le_antisymm (Measurable.comap_le ?_) (MeasurableSpace.generateFrom_le ?_)
+/-- The cylinder sets of the constant `1` generate the product σ-algebra on `Bool`-valued
+configurations. -/
+theorem measurableSpace_pi_eq_generateFrom_cylinder_true :
+    (inferInstance : MeasurableSpace (I → Bool)) = MeasurableSpace.generateFrom
+      (range fun F : Finset I => FullShift.cylinder F fun _ => true) := by
+  refine le_antisymm (iSup_le fun i => Measurable.comap_le ?_)
+    (MeasurableSpace.generateFrom_le ?_)
   · -- The set where a coordinate is `0` is the complement of the set where it is `1`.
-    let : MeasurableSpace X := MeasurableSpace.generateFrom C
-    refine measurable_pi_iff.mpr fun i => measurable_to_countable' fun b => ?_
-    have h1 := MeasurableSpace.measurableSet_generateFrom (s := C) ⟨{i}, rfl⟩
+    let : MeasurableSpace (I → Bool) := MeasurableSpace.generateFrom
+      (range fun F : Finset I => FullShift.cylinder F fun _ => true)
+    refine measurable_to_countable' fun b => ?_
+    have h1 := MeasurableSpace.measurableSet_generateFrom
+      (s := range fun F : Finset I => FullShift.cylinder F fun _ => true) ⟨{i}, rfl⟩
     cases b
     · convert h1.compl using 1
       ext x
@@ -325,7 +328,30 @@ theorem measurableSpace_eq_generateFrom_cylinder_true :
       ext x
       simp [FullShift.mem_cylinder]
   · rintro _ ⟨F, rfl⟩
-    exact measurableSet_preimage_fullShift_cylinder _ _
+    exact FullShift.measurableSet_cylinder _ _
+
+/-- The traces of the cylinder sets of the constant `1` generate the trace σ-algebra on a set of
+`Bool`-valued configurations. -/
+theorem measurableSpace_eq_generateFrom_cylinder_true :
+    (inferInstance : MeasurableSpace X) = MeasurableSpace.generateFrom
+      (range fun F : Finset I => (↑) ⁻¹' FullShift.cylinder F fun _ => true) := by
+  rw [range_comp' (preimage ((↑) : X → I → Bool)), ← MeasurableSpace.comap_generateFrom,
+    ← measurableSpace_pi_eq_generateFrom_cylinder_true]
+  -- The σ-algebra on `X` is by definition the pullback of the product σ-algebra.
+  rfl
+
+/-- **The cylinder sets of the constant `1` determine a finite measure.** Two measures on
+`Bool`-valued configurations, the first finite, that give equal mass to the set of configurations
+equal to `1` on `F`, for every finite set `F` of indices, are equal. -/
+theorem measure_ext_of_cylinder_true {μ ν : Measure (I → Bool)} [IsFiniteMeasure μ]
+    (h : ∀ F : Finset I,
+      μ (FullShift.cylinder F fun _ => true) = ν (FullShift.cylinder F fun _ => true)) :
+    μ = ν := by
+  refine ext_of_generate_finite _ measurableSpace_pi_eq_generateFrom_cylinder_true ?_
+    (fun _ ⟨F, hF⟩ => hF ▸ h F) (by simpa [FullShift.cylinder] using h ∅)
+  convert FullShift.isPiSystem_cylinder_fixed fun _ : I => true using 1
+  ext
+  simp [eq_comm]
 
 /-- **Correlation functions determine the measure.** Two probability measures on a set of
 `Bool`-valued configurations with the same correlation functions are equal. -/
