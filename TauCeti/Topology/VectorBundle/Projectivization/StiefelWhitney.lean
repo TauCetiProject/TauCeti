@@ -40,8 +40,10 @@ nowhere-vanishing section, such as the trivial line bundle, has `w₁ = 0`
 (`TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`).
 
 The projectivization is built from an auxiliary inner product space `V` of the dimension of the
-model fibre, and the classes are defined through it; their independence of `V`, their naturality and
-the Whitney sum formula are not proved here. For a line bundle presented by a
+model fibre, and the classes are defined through it. They do not depend on `V`
+(`TauCeti.stiefelWhitneyClass_modelSpace_eq` in
+`TauCeti.Topology.VectorBundle.Projectivization.ModelChange`); their naturality and the Whitney sum
+formula are not proved here. For a line bundle presented by a
 `TauCeti.FiniteRankBundleCore`, `TauCeti.FiniteRankBundleCore.firstStiefelWhitneyClass` defines
 `w₁` as the pull-back of the generator of `H¹(RP∞; 𝔽₂)` along a classifying map; the two
 definitions are not compared here.
