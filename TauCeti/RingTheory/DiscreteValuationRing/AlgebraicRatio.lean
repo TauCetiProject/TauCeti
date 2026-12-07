@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.Localization.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Ratio
+import TauCeti.RingTheory.Multiplicity
 
 /-!
 # Modular approximation divisibility and ratio clearing over discrete valuation rings
@@ -23,6 +27,15 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
   divisibility and proportionality under modular approximation.
 * `Irreducible.exists_pow_smul_eq_smul_of_mul_eq`: DVR ratio clearing producing
   `ϖ ^ r • b = w • b'` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
+* `Irreducible.exists_pow_smul_eq_smul_of_localization_ratio`: ratio descent from a localization
+  `B` of `A` to a DVR `W` when `α` and `W` are integral over a field `F`, `z` is coprime to `ϖ`,
+  `A` is `z`-adically separated, and `A` has `z`-separated coordinates into a `z`-saturated set
+  `S_B` with eventual constant-term decompositions `ϖ ^ m • x = w + z * u`.
+
+## References
+
+* J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), 59–111.
+* O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009).
 
 ## Provenance
 
@@ -116,5 +129,69 @@ theorem exists_pow_smul_eq_smul_of_mul_eq {W B L : Type*}
   refine ⟨r, ↑u⁻¹ * w₀, ?_⟩
   have h := congrArg ((↑u⁻¹ : W) • ·) (hj.smul_eq_smul_of_mul_eq hab h_mul)
   simpa [smul_smul, ← mul_assoc] using h
+
+/-- **Algebraic ratio descent from a localization to a discrete valuation ring.** Let `B` be a
+localization of `A` embedding into an integral domain `L` over a field `F`, with `W` a DVR whose
+uniformizer `ϖ` is coprime in `A` to `z` and whose image in `L` is integral over `F`. Suppose `A`
+is `z`-adically separated and admits separating coordinates `coord i : A → S_B` into a `z`-saturated
+subset `S_B` whose elements eventually decompose as `ϖ ^ m • x = algebraMap W A w + z * u`. If
+`α : L` is integral over `F`, `coord i` preserves `α`-ratios, `b' ≠ 0`, and
+`algebraMap B L b = α * algebraMap B L b'`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and
+`w : W`. -/
+theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
+    [Field F] [CommRing W] [IsDomain W] [IsDiscreteValuationRing W]
+    [CommRing A] [Algebra F A] [Algebra W A]
+    [CommRing B] [Algebra A B] [Algebra W B] {M : Submonoid A} [IsLocalization M B]
+    [CommRing L] [IsDomain L] [Algebra F L] [Algebra A L] [Algebra B L] [Algebra W L]
+    [IsScalarTower F A L] [IsScalarTower A B L] [IsScalarTower W A L] [IsScalarTower W B L]
+    [FaithfulSMul A L] [FaithfulSMul B L]
+    {ϖ : W} (hϖ : Irreducible ϖ) (hW_int : ∀ w : W, IsIntegral F (algebraMap W L w))
+    {z : A} (hcop : IsCoprime z (algebraMap W A ϖ))
+    (hz_sep : ∀ x : A, (∀ n : ℕ, z ^ n ∣ x) → x = 0)
+    {S_B : Set A} (hSB_sat : ∀ (n : ℕ) (x : A), z ^ n ≠ 0 → z ^ n * x ∈ S_B → x ∈ S_B)
+    (hSB_dec : ∀ x ∈ S_B, ∀ᶠ m : ℕ in Filter.atTop,
+      ∃ (w : W) (u : A), ϖ ^ m • x = algebraMap W A w + z * u)
+    {α : L} (hα : IsIntegral F α)
+    (coord : ι → A → A) (hcoord_mem : ∀ i x, coord i x ∈ S_B)
+    (hcoord_sep : ∀ x : A, (∀ i, coord i x = 0) → x = 0)
+    (hcoord_ratio : ∀ i {x y : A}, algebraMap A L x = α * algebraMap A L y →
+      algebraMap A L (coord i x) = α * algebraMap A L (coord i y))
+    {b b' : B} (hb' : b' ≠ 0) (hab : algebraMap B L b = α * algebraMap B L b') :
+    ∃ (r : ℕ) (w : W), ϖ ^ r • b = w • b' := by
+  obtain ⟨B₀, B₁, d, hB₀, hB₁⟩ := IsLocalization.surj₂ M B b b'
+  have hB₁_ne : B₁ ≠ 0 := fun h0 ↦ hb' <| by
+    rw [h0, map_zero, (IsLocalization.map_units B d).mul_left_eq_zero] at hB₁; exact hB₁
+  have hB01 : algebraMap A L B₀ = α * algebraMap A L B₁ := by
+    rw [IsScalarTower.algebraMap_apply A B L B₀, IsScalarTower.algebraMap_apply A B L B₁,
+      ← hB₀, ← hB₁, map_mul, map_mul, hab, mul_assoc]
+  obtain ⟨i, hi⟩ : ∃ i, coord i B₁ ≠ 0 :=
+    by_contra fun h ↦ hB₁_ne (hcoord_sep B₁ (by simpa using h))
+  obtain ⟨n, γ₀, γ₁, hγ₀, hγ₁, h_not_dvd⟩ :=
+    exists_eq_pow_mul_pair_of_not_forall_pow_dvd (z := z) (x := coord i B₀) (y := coord i B₁)
+      fun h ↦ hi (hz_sep _ fun k ↦ (h k).right)
+  have hzn : z ^ n ≠ 0 := left_ne_zero_of_mul (hγ₁.symm.trans_ne hi)
+  have hγ : algebraMap A L γ₀ = α * algebraMap A L γ₁ := by
+    have hc := hcoord_ratio i hB01
+    rw [hγ₀, hγ₁, map_mul, map_mul, mul_left_comm] at hc
+    exact mul_left_cancel₀ (by simpa using (FaithfulSMul.algebraMap_injective A L).ne hzn) hc
+  obtain ⟨k, ⟨w₀, u₀, hu₀⟩, ⟨w₁, u₁, hu₁⟩⟩ :=
+    ((hSB_dec γ₀ (hSB_sat n γ₀ hzn (hγ₀ ▸ hcoord_mem i B₀))).and
+      (hSB_dec γ₁ (hSB_sat n γ₁ hzn (hγ₁ ▸ hcoord_mem i B₁)))).exists
+  have hu₀' : algebraMap W A (ϖ ^ k) * γ₀ = algebraMap W A w₀ + z * u₀ := by
+    simpa [Algebra.smul_def] using hu₀
+  have hu₁' : algebraMap W A (ϖ ^ k) * γ₁ = algebraMap W A w₁ + z * u₁ := by
+    simpa [Algebra.smul_def] using hu₁
+  have hw₁_ne : algebraMap W A w₁ ≠ 0 := IsIntegral.ne_zero_of_isIntegral_of_mul_eq_add_mul
+    (K := F) hα (by simpa [IsScalarTower.algebraMap_apply W A L] using hW_int w₀)
+    (by rw [map_pow]; exact hcop.pow_right) h_not_dvd hγ hu₀' hu₁'
+  have h_aw : α * algebraMap W L w₁ = algebraMap W L w₀ :=
+    IsIntegral.mul_eq_of_isIntegral_of_mul_eq_add_mul (K := F) hα (hW_int w₀) (hW_int w₁)
+      (fun hu ↦ h_not_dvd ⟨hu.dvd, hu.dvd⟩) hγ
+      (by simpa only [map_add, ← IsScalarTower.algebraMap_apply W A L] using
+        congrArg (algebraMap A L) hu₀')
+      (by simpa only [map_add, ← IsScalarTower.algebraMap_apply W A L] using
+        congrArg (algebraMap A L) hu₁')
+  exact hϖ.exists_pow_smul_eq_smul_of_mul_eq (j := IsScalarTower.toAlgHom W B L)
+    (FaithfulSMul.algebraMap_injective B L) (fun h0 ↦ hw₁_ne (by rw [h0, map_zero])) hab h_aw
 
 end Irreducible
