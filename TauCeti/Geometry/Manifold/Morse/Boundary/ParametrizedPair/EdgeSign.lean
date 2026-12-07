@@ -238,6 +238,15 @@ noncomputable def parametrizedEdgeMap (l : ℝ) (hf₁ : IsMorse 𝓘(ℝ, E) f�
   haveI := hf₁.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap R (hX₀.parametrizedEdgeCoeff hX₁ 𝔬₀ 𝔬₁ Φ l)
 
+/-- The coefficient of `q` in the image of a chain `c` under the signed edge map is the sum over
+the critical points `p` of `c p` times the signed count of the edge points from `p` to `q`. -/
+theorem parametrizedEdgeMap_apply (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {R : Type*} [Ring R]
+    (c : criticalPoints 𝓘(ℝ, E) f₀ →₀ R) (q : criticalPoints 𝓘(ℝ, E) f₁) :
+    hX₀.parametrizedEdgeMap hX₁ 𝔬₀ 𝔬₁ Φ l hf₁ R c q =
+      c.sum fun p a ↦ a * (hX₀.parametrizedEdgeCoeff hX₁ 𝔬₀ 𝔬₁ Φ l p q : R) :=
+  haveI := hf₁.finite_criticalPoints.to_subtype
+  Finsupp.intMatrixMap_apply _ c q
+
 /-- The coefficient of `q` in the image of `a • p` under the signed edge map is `a` times the
 signed count of the edge points from `p` to `q`. -/
 @[simp]
