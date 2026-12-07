@@ -243,9 +243,9 @@ theorem dividedPowerPolynomialBasis_apply (n : ℕ) :
 /-- The rational polynomials `X ^ n / n!` are linearly independent over `ℤ`, so they form a
 `ℤ`-basis of the integral lattice they span. -/
 theorem linearIndependent_int_dividedPower_X :
-    LinearIndependent ℤ (fun n ↦ dividedPower n (X : ℚ[X])) := by
-  have h := dividedPowerPolynomialBasis.linearIndependent
-  simp only [funext dividedPowerPolynomialBasis_apply] at h
-  exact h.restrict_scalars (smul_left_injective ℤ one_ne_zero)
+    LinearIndependent ℤ (fun n ↦ dividedPower n (X : ℚ[X])) :=
+  linearIndependent_dividedPower_int <| by
+    simpa [coe_basisMonomials, monomial_one_right_eq_X_pow] using
+      (basisMonomials ℚ).linearIndependent
 
 end TauCeti

@@ -37,10 +37,10 @@ types.
 ## Main declarations
 
 * `DividedPowerAlgebra.liftRankOne`: the algebra map `Γ_R(R) → A` with `γₙ ↦ sₙ`, and
-  `DividedPowerAlgebra.algHom_ext_dp_one`: algebra maps agreeing on every `γₙ` are equal.
-* `DividedPowerAlgebra.span_range_dp_one` and `DividedPowerAlgebra.linearIndependent_dp_one`:
+  `DividedPowerAlgebra.algHom_ext_dp_at_one`: algebra maps agreeing on every `γₙ` are equal.
+* `DividedPowerAlgebra.span_range_dp_at_one` and `DividedPowerAlgebra.linearIndependent_dp_at_one`:
   the `γₙ` span `Γ_R(R)` and are linearly independent.
-* `DividedPowerAlgebra.basisDpOne`: the resulting basis `n ↦ dp R n 1` of `Γ_R(R)`.
+* `DividedPowerAlgebra.basisDpAtOne`: the resulting basis `n ↦ dp R n 1` of `Γ_R(R)`.
 * `DividedPowerAlgebra.dp_one_mul_dp`: `γ₁ γₙ = (n + 1) • γₙ₊₁`, in any divided power algebra.
 * `DividedPowerAlgebra.integralFormEquiv`: the isomorphism
   `Γ_R(R) ≃ₐ[R] R ⊗[ℤ] TauCeti.Associative.dividedPowerIntegralForm X`, taking `γₙ` to the
@@ -77,14 +77,15 @@ theorem dp_one_mul_dp {M : Type*} [AddCommMonoid M] [Module R M] (n : ℕ) (m : 
   rw [dp_mul, add_comm 1 n, Nat.choose_one_right]
 
 /-- Every divided power in the rank-one algebra is a multiple of a divided power of `1`. -/
-theorem dp_eq_smul_dp_one (n : ℕ) (r : R) : dp R n r = r ^ n • dp R n (1 : R) := by
+theorem dp_eq_smul_dp_at_one (n : ℕ) (r : R) : dp R n r = r ^ n • dp R n (1 : R) := by
   rw [← dp_smul, smul_eq_mul, mul_one]
 
 /-- Algebra maps out of the rank-one divided power algebra are determined by their values on the
 divided powers `γₙ = dp R n 1`. -/
-theorem algHom_ext_dp_one {f g : DividedPowerAlgebra R R →ₐ[R] A}
+@[ext high]
+theorem algHom_ext_dp_at_one {f g : DividedPowerAlgebra R R →ₐ[R] A}
     (h : ∀ n, f (dp R n 1) = g (dp R n 1)) : f = g :=
-  algHom_ext fun n r ↦ by rw [dp_eq_smul_dp_one, map_smul, map_smul, h]
+  algHom_ext fun n r ↦ by rw [dp_eq_smul_dp_at_one, map_smul, map_smul, h]
 
 /-- The algebra map out of the rank-one divided power algebra sending `γₙ` to `s n`, for a
 sequence `s` satisfying the divided-power relations `s 0 = 1` and
@@ -112,13 +113,13 @@ theorem liftRankOne_dp (s : ℕ → A) (hs₀ : s 0 = 1)
   lift'_apply_dp _ _ _ _ n r
 
 /-- `liftRankOne` sends `γₙ` to `s n`. -/
-theorem liftRankOne_dp_one (s : ℕ → A) (hs₀ : s 0 = 1)
+theorem liftRankOne_dp_at_one (s : ℕ → A) (hs₀ : s 0 = 1)
     (hs : ∀ m n, s m * s n = (m + n).choose m • s (m + n)) (n : ℕ) :
     liftRankOne s hs₀ hs (dp R n (1 : R)) = s n := by
   simp
 
 /-- The divided powers `γₙ = dp R n 1` span the rank-one divided power algebra. -/
-theorem span_range_dp_one (R : Type*) [CommSemiring R] :
+theorem span_range_dp_at_one (R : Type*) [CommSemiring R] :
     span R (Set.range fun n ↦ dp R n (1 : R)) = ⊤ := by
   rw [eq_top_iff]
   rintro x -
@@ -128,7 +129,7 @@ theorem span_range_dp_one (R : Type*) [CommSemiring R] :
     exact smul_mem _ a (subset_span ⟨0, rfl⟩)
   | add x y hx hy => exact add_mem hx hy
   | dp x n r hx =>
-    rw [dp_eq_smul_dp_one, mul_smul_comm]
+    rw [dp_eq_smul_dp_at_one, mul_smul_comm]
     refine smul_mem _ _ ?_
     induction hx using span_induction with
     | mem y hy =>
@@ -156,30 +157,30 @@ private theorem toIntegralForm_dp (n : ℕ) (r : R) :
     toIntegralForm R (dp R n r) = r ^ n • dividedPowerSpecialization R X n :=
   liftRankOne_dp _ _ _ n r
 
-private theorem toIntegralForm_dp_one (n : ℕ) :
+private theorem toIntegralForm_dp_at_one (n : ℕ) :
     toIntegralForm R (dp R n (1 : R)) = dividedPowerSpecialization R X n :=
-  liftRankOne_dp_one _ _ _ n
+  liftRankOne_dp_at_one _ _ _ n
 
 /-- The divided powers `γₙ = dp R n 1` are linearly independent over every commutative ring `R`,
 including rings in which the factorials `n!` vanish. -/
-theorem linearIndependent_dp_one : LinearIndependent R fun n ↦ dp R n (1 : R) := by
+theorem linearIndependent_dp_at_one : LinearIndependent R fun n ↦ dp R n (1 : R) := by
   refine LinearIndependent.of_comp (toIntegralForm R).toLinearMap ?_
   convert (dividedPowerSpecializationBasis R _
     TauCeti.linearIndependent_int_dividedPower_X).linearIndependent using 1
   ext n
-  simp [toIntegralForm_dp_one]
+  simp [toIntegralForm_dp_at_one]
 
 /-- The basis `n ↦ γₙ = dp R n 1` of the rank-one divided power algebra. -/
-def basisDpOne : Module.Basis ℕ R (DividedPowerAlgebra R R) :=
-  .mk (linearIndependent_dp_one R) (span_range_dp_one R).ge
+def basisDpAtOne : Module.Basis ℕ R (DividedPowerAlgebra R R) :=
+  .mk (linearIndependent_dp_at_one R) (span_range_dp_at_one R).ge
 
 @[simp]
-theorem basisDpOne_apply (n : ℕ) : basisDpOne R n = dp R n (1 : R) :=
+theorem basisDpAtOne_apply (n : ℕ) : basisDpAtOne R n = dp R n (1 : R) :=
   Module.Basis.mk_apply _ _ n
 
 /-- Over a nonzero ring no divided power `γₙ` vanishes, even when `n!` does. -/
-theorem dp_one_ne_zero [Nontrivial R] (n : ℕ) : dp R n (1 : R) ≠ 0 := by
-  simpa using (basisDpOne R).ne_zero n
+theorem dp_at_one_ne_zero [Nontrivial R] (n : ℕ) : dp R n (1 : R) ≠ 0 := by
+  simpa using (basisDpAtOne R).ne_zero n
 
 /-- The rank-one divided power algebra `Γ_R(R)` is the scalar extension of the integral lattice
 spanned by the `Xⁿ / n!` in `ℚ[X]`: the isomorphism takes `γₙ` to the specialization
@@ -187,12 +188,12 @@ spanned by the `Xⁿ / n!` in `ℚ[X]`: the isomorphism takes `γₙ` to the spe
 def integralFormEquiv :
     DividedPowerAlgebra R R ≃ₐ[R] R ⊗[ℤ] dividedPowerIntegralForm (X : ℚ[X]) :=
   .ofBijective (toIntegralForm R) <| by
-    have h : (toIntegralForm R).toLinearMap = ((basisDpOne R).equiv
+    have h : (toIntegralForm R).toLinearMap = ((basisDpAtOne R).equiv
         (dividedPowerSpecializationBasis R _ TauCeti.linearIndependent_int_dividedPower_X)
         (Equiv.refl ℕ)).toLinearMap :=
-      (basisDpOne R).ext fun n ↦ by
+      (basisDpAtOne R).ext fun n ↦ by
         rw [AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
-        simp [toIntegralForm_dp_one]
+        simp [toIntegralForm_dp_at_one]
     rw [← AlgHom.coe_toLinearMap, h]
     exact LinearEquiv.bijective _
 
@@ -201,14 +202,14 @@ theorem integralFormEquiv_dp (n : ℕ) (r : R) :
     integralFormEquiv R (dp R n r) = r ^ n • dividedPowerSpecialization R X n := by
   rw [integralFormEquiv, AlgEquiv.ofBijective_apply, toIntegralForm_dp]
 
-theorem integralFormEquiv_dp_one (n : ℕ) :
+theorem integralFormEquiv_dp_at_one (n : ℕ) :
     integralFormEquiv R (dp R n (1 : R)) = dividedPowerSpecialization R X n := by
   simp
 
 @[simp]
 theorem integralFormEquiv_symm_dividedPowerSpecialization (n : ℕ) :
     (integralFormEquiv R).symm (dividedPowerSpecialization R X n) = dp R n (1 : R) := by
-  rw [AlgEquiv.symm_apply_eq, integralFormEquiv_dp_one]
+  rw [AlgEquiv.symm_apply_eq, integralFormEquiv_dp_at_one]
 
 end Ring
 
@@ -223,7 +224,8 @@ theorem coe_intEquivIntegralForm_dp (n : ℕ) (m : ℤ) :
     (intEquivIntegralForm (dp ℤ n m) : ℚ[X]) = m ^ n • dividedPower n (X : ℚ[X]) := by
   simp [intEquivIntegralForm, dividedPowerSpecialization_def]
 
-theorem intEquivIntegralForm_dp_one (n : ℕ) :
+@[simp]
+theorem intEquivIntegralForm_dp_at_one (n : ℕ) :
     intEquivIntegralForm (dp ℤ n 1) = dividedPowerIntegral (X : ℚ[X]) n := by
   ext
   simp
@@ -231,7 +233,7 @@ theorem intEquivIntegralForm_dp_one (n : ℕ) :
 @[simp]
 theorem intEquivIntegralForm_symm_dividedPowerIntegral (n : ℕ) :
     intEquivIntegralForm.symm (dividedPowerIntegral (X : ℚ[X]) n) = dp ℤ n 1 := by
-  rw [AlgEquiv.symm_apply_eq, intEquivIntegralForm_dp_one]
+  rw [AlgEquiv.symm_apply_eq, intEquivIntegralForm_dp_at_one]
 
 section RatAlgebra
 
@@ -246,27 +248,28 @@ private theorem toPolynomial_dp (n : ℕ) (r : R) :
     toPolynomial R (dp R n r) = r ^ n • dividedPower n (X : R[X]) :=
   liftRankOne_dp _ _ _ n r
 
-/-- Evaluation at `γ₁` sends `Xⁿ / n!` to `γₙ`. -/
-private theorem aeval_dividedPower_X (n : ℕ) :
+/-- Evaluation at `γ₁` sends `Xⁿ / n!` to `γₙ`: it sends `Xⁿ` to `γ₁ⁿ = n! • γₙ`, and `n!` is
+invertible in `ℚ`. -/
+@[simp]
+theorem aeval_dp_one_at_one_dividedPower_X (n : ℕ) :
     aeval (dp R 1 (1 : R)) (dividedPower n (X : R[X])) = dp R n 1 := by
   rw [dividedPower_def, ← algebraMap_smul R, map_smul, map_pow, aeval_X,
-    ← natFactorial_mul_dp_eq, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul R, smul_smul,
-    ← map_natCast (algebraMap ℚ R), ← map_mul, inv_mul_cancel₀ (by positivity), map_one,
-    one_smul]
+    ← natFactorial_mul_dp_eq, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
+  simp [smul_smul, Nat.factorial_ne_zero]
 
 /-- Over a `ℚ`-algebra the rank-one divided power algebra is the polynomial ring, with `γₙ`
 going to `Xⁿ / n!`. The inverse is evaluation at `γ₁`. -/
 def polynomialEquiv : DividedPowerAlgebra R R ≃ₐ[R] R[X] :=
   .ofAlgHom (toPolynomial R) (aeval (dp R 1 (1 : R)))
     (Polynomial.algHom_ext (by simp [toPolynomial_dp]))
-    (algHom_ext_dp_one fun n ↦ by simp [toPolynomial_dp, aeval_dividedPower_X])
+    (algHom_ext_dp_at_one fun n ↦ by simp [toPolynomial_dp])
 
 @[simp]
 theorem polynomialEquiv_dp (n : ℕ) (r : R) :
     polynomialEquiv R (dp R n r) = r ^ n • dividedPower n (X : R[X]) := by
   rw [← AlgEquiv.coe_toAlgHom, polynomialEquiv, AlgEquiv.toAlgHom_ofAlgHom, toPolynomial_dp]
 
-theorem polynomialEquiv_dp_one (n : ℕ) :
+theorem polynomialEquiv_dp_at_one (n : ℕ) :
     polynomialEquiv R (dp R n (1 : R)) = dividedPower n (X : R[X]) := by
   simp
 
