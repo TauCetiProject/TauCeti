@@ -62,6 +62,15 @@ namespace), given three facts about the capped surface.
 * **`J` is bounded along `u`**, far out on the ends because the ends of `u` converge to the orbits,
   and on the compact core by continuity.
 
+The same three facts show that the cokernel vanishes when `D_u^*` satisfies an injectivity
+estimate, bounding the energies of a compactly supported covector field `η` on the bands and on the
+core by `C ∫ ρ⁻¹ ‖D_u^* η‖²` with no term on the core on the right
+(`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot`). Here `u`
+is any map regular enough for the cokernel to be represented by covector fields; it need not solve
+the Floer equation. This is the sense in which such an estimate, which is what gluing produces
+along pre-glued maps, expresses that `D_u` has dense range, so `D_u` is onto whenever its range is
+closed.
+
 The target is a symplectic vector space. The index of `D_u` is not computed here.
 
 ## References
@@ -217,6 +226,31 @@ private theorem setIntegral_norm_sq_le_of_capped (hc₀ : 0 ≤ c) (hc₁ : c �
   simp only [Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false, integral_const_mul]
   ring
 
+/-! ### Cutoffs on the capped surface -/
+
+/-- **Cutoffs on the capped surface.** There is `M` such that for every large `n` there is a `C²`
+cutoff `χ` with compact support in the capped surface, equal to `1` where the height
+`|w| + 2 / |w - 1|` of the plane minus the single center `1` is less than `n`, with
+`ρ^{-1/2} |dχ| ≤ M` where the height is at least `n` and `dχ = 0` at the other points of the
+capped surface, for the cylindrical weight `ρ` of the capped surface. -/
+private theorem exists_cutoff_capped :
+    ∃ M, ∀ᶠ n : ℕ in atTop, ∃ χ : ℝ × ℝ → ℝ, ContDiff ℝ 2 χ ∧ HasCompactSupport χ ∧
+      tsupport χ ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1} ∧
+      (∀ z ∈ {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 1},
+        puncturedPlaneHeight (fun _ : Unit ↦ (1 : ℂ)) z < n → χ z = 1) ∧
+      ∀ z ∈ {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 1},
+        (√(cappedCylindricalWeight z))⁻¹ * ‖fderiv ℝ χ z‖ ≤
+          {z | (n : ℝ) ≤ puncturedPlaneHeight (fun _ : Unit ↦ (1 : ℂ)) z}.indicator
+            (fun _ ↦ M) z := by
+  obtain ⟨M, hM⟩ := exists_cutoff_puncturedPlaneHeight (c := fun _ : Unit ↦ (1 : ℂ))
+    (Function.injective_of_subsingleton _) inv_sqrt_cappedCylindricalWeight_le
+    fun z _ hz ↦ inv_sqrt_cappedCylindricalWeight_le_norm_sub_one hz
+  have hU : {z : ℝ × ℝ | ∀ _ : Unit, Complex.equivRealProdCLM.symm z ≠ 1} =
+      {z | Complex.equivRealProdCLM.symm z ≠ 1} := by
+    simp only [forall_const]
+  rw [hU] at hM
+  exact ⟨M, hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩⟩
+
 /-! ### Cokernel elements are controlled on the core -/
 
 /-- For `c ≥ 0`, the height `|w| + 2 / |w - 1|` of the capped surface, with the single center `1`,
@@ -310,17 +344,11 @@ private theorem exists_setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_ze
     (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
     (fun q hq ↦ (hJe q hq).continuous) hJeq hJeq_inf
     (fun z hz ↦ ((hJ z hz).comp₂ contDiffAt_id (hu z hz)).continuousAt) hux hux_inf
-  obtain ⟨M, hM⟩ := exists_cutoff_puncturedPlaneHeight (c := fun _ : Unit ↦ (1 : ℂ))
-    (Function.injective_of_subsingleton _) inv_sqrt_cappedCylindricalWeight_le
-    fun z _ hz ↦ inv_sqrt_cappedCylindricalWeight_le_norm_sub_one hz
-  have hU : {z : ℝ × ℝ | ∀ _ : Unit, Complex.equivRealProdCLM.symm z ≠ 1} =
-      {z | Complex.equivRealProdCLM.symm z ≠ 1} := by
-    simp only [forall_const]
-  rw [hU] at hM
+  obtain ⟨M, hM⟩ := exists_cutoff_capped
   refine ⟨max 1 ((1 + B) ^ 2) * max C 0 * max 1 1, T + 1, fun η hη hD hηi ↦
     setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff ω
       isWeight_cappedCylindricalWeight.isOpen isWeight_cappedCylindricalWeight.pos hJ hu hB
-      (measurable_puncturedPlaneHeight _) (hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩)
+      (measurable_puncturedPlaneHeight _) hM
       (isCompact_cappedCore c (T + 1)).measurableSet
       (fun z hz ↦ mem_cappedDomain.1 (cappedCore_subset c (T + 1) hz))
       (fun z hz ↦ puncturedPlaneHeight_le_of_mem_cappedCore hc₀ hz)
@@ -445,5 +473,85 @@ theorem isFredholm_floerConformalSobolevOperator_cappedExchangePerturbation
         (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
         hJe₁ hJeq hJeq_inf hJ₁ hu₁ hF hF_inf hux hux_inf hδ hδ_inf)
       (isCompact_cappedCore c T) (fun z hz ↦ mem_cappedDomain.1 (cappedCore_subset c T hz)) hglob)
+
+/-! ### The injectivity estimate kills the cokernel -/
+
+/-- **The injectivity estimate of the formal adjoint kills the cokernel on the capped surface.**
+Let `c ∈ [0, 1]`. Let `J` be `C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along a map `u`
+that is `C³` on the capped surface `ℂ ∖ {1}`, and let the coefficient field of the linearized
+Floer operator `D_u` on the conformal jets of the cylindrical weight `ρ` of the capped surface be
+essentially bounded there. Suppose that for some `T ≥ 0` the formal adjoint satisfies the
+injectivity estimate `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every `C²` covector field `η` with compact
+support in the capped surface, where `E_u(η)` is the energy of the `(0, 1)`-forms
+`η (ψ ·) ∘ (a' + b' J)` on the half-cylinders `s > T` of the charts
+`ψ = TauCeti.Floer.cappedEndChart c e` of the input end and of the output end recentred at `c`,
+plus the `W^{1,2}` energy of `η` on the core `Σ_T` (`TauCeti.Floer.cappedCore c T`). Then the
+orthogonal complement of the range of the realization
+`D_u : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is zero. -/
+theorem orthogonal_range_floerConformalSobolevOperator_capped_eq_bot (ω : SymplecticForm V)
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hJ : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 3
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 4 (uncurry Ks) (z, u z))
+    (hKt : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 4 (uncurry Kt) (z, u z))
+    (hu : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 3 u z)
+    (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict {z | Complex.equivRealProdCLM.symm z ≠ 1}))
+    {T C : ℝ} (hT : 0 ≤ T)
+    (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
+      tsupport η ⊆ cappedDomain →
+      (∑ e, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (cappedEndChart c e)
+          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
+        ∫ z in cappedCore c T, sobolevDensity η z ≤
+      C * ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
+    (ω.floerConformalSobolevOperator {z | Complex.equivRealProdCLM.symm z ≠ 1}
+      cappedCylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+      u).rangeᗮ = ⊥ := by
+  have hU := isWeight_cappedCylindricalWeight.isOpen
+  have hJ₁ (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    (hJ z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
+  have hu₁ (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    (hu z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
+  -- The constants: a bound of `J` along `u` and the cutoffs.
+  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_memLp_floerConformalJetCoeff ω hU
+    (fun z hz ↦ ((hJ₁ z hz).comp₂ contDiffAt_id (hu₁ z hz)).continuousAt.continuousWithinAt) hM
+  obtain ⟨M, hcut⟩ := exists_cutoff_capped
+  -- The a priori estimate: `∫ ‖g‖²` is at most `(1 + B)²` times the energies on the bands plus
+  -- the energy on `Σ_T`, and these energies are at most `C ∫ ρ⁻¹ ‖D_u^* g‖²`.
+  have hpri : ∀ ⦃g : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 g → HasCompactSupport g →
+      tsupport g ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1} →
+      ∫ z in {z | Complex.equivRealProdCLM.symm z ≠ 1}, ‖g z‖ ^ 2 ≤
+        max 1 ((1 + B) ^ 2) * max C 0 * ((∫ z, (cappedCylindricalWeight z)⁻¹ *
+          ‖ω.floerLinearizationAdjoint (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+            Ks Kt u g z‖ ^ 2) + ∫ z in (∅ : Set (ℝ × ℝ)), ‖g z‖ ^ 2) := by
+    intro g hg hgc hgU
+    have hL2 := setIntegral_norm_sq_le_of_capped hc₀ hc₁ hJ₁ hu₁ hB (hg.of_le one_le_two) hgc hgU
+      hT
+    have hest' := hest hg hgc fun z hz ↦ mem_cappedDomain.2 (hgU hz)
+    simp only [Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false] at hest'
+    have hIoi : MeasurableSet (Ioi T ×ˢ Icc (0 : ℝ) 1) :=
+      measurableSet_Ioi.prod measurableSet_Icc
+    have h := le_max_mul_max_mul_max_mul_add_of_le (C := C) (k := 1)
+      (W := ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u g z‖ ^ 2) hL2
+      (add_nonneg (setIntegral_nonneg hIoi fun ζ _ ↦ sobolevDensity_nonneg _ ζ)
+        (setIntegral_nonneg hIoi fun ζ _ ↦ sobolevDensity_nonneg _ ζ))
+      (setIntegral_nonneg (isCompact_cappedCore c T).measurableSet
+        fun z _ ↦ sobolevDensity_nonneg _ z) zero_le_one
+      (integral_nonneg fun z ↦ by have := cappedCylindricalWeight_nonneg z; positivity)
+      (le_refl (0 : ℝ)) (by rw [one_mul, add_zero]; exact hest')
+    rw [Measure.restrict_empty, integral_zero_measure]
+    simpa only [max_self, mul_one] using h
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos
+    isWeight_cappedCylindricalWeight hJ hKs hKt hu hM fun η hη hD hηi ↦ ?_
+  -- Cutting `η` off along the height and applying the a priori estimate gives `∫ ‖η‖² ≤ 0`.
+  have hle := ω.setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff hU
+    isWeight_cappedCylindricalWeight.pos hJ₁ hu₁ hB (measurable_puncturedPlaneHeight _) hcut
+    MeasurableSet.empty (empty_subset _) (N := 0) (fun z hz ↦ absurd hz (notMem_empty z))
+    (by positivity) hpri hη hD hηi
+  rwa [Measure.restrict_empty, integral_zero_measure, mul_zero] at hle
 
 end TauCeti.SymplecticForm
