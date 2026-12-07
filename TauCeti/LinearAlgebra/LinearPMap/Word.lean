@@ -273,7 +273,7 @@ theorem wordPMap_singleton (S : I → E →ₗ.[R] E) (i : I) :
   apply LinearPMap.ext (by simp)
   intro x hx hy
   apply Option.some.inj
-  simpa only [applyWord_singleton, dif_pos hy] using
+  simpa only [applyWord_singleton, dite_eq_left hy] using
     (applyWord_eq_some_wordPMap S [i] ⟨x, hx⟩).symm
 
 /-- Restricting a suffix to the full word domain admits its value to the head operator. -/
@@ -347,9 +347,10 @@ theorem wordPMap_append (S : I → E →ₗ.[R] E) (u v : List I) :
   rw [applyWord_append]
   have hv : applyWord S v x =
       some ((wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩) := by
-    rw [domRestrict_apply (f := wordPMap S v)
-      (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl]
-    exact applyWord_eq_some_wordPMap S v ⟨x, hy.2⟩
+    have hvalue : (wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩ =
+        wordPMap S v ⟨x, hy.2⟩ :=
+      domRestrict_apply (f := wordPMap S v) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl
+    exact (applyWord_eq_some_wordPMap S v ⟨x, hy.2⟩).trans (congrArg some hvalue.symm)
   rw [hv, Option.bind_some]
   exact applyWord_eq_some_wordPMap S u
     ⟨_, wordPMap_append_apply_mem S u v ⟨x, hy⟩⟩
