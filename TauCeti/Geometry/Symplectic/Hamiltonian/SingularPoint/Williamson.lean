@@ -42,7 +42,9 @@ the type of the point as the type of this family
   of the family of Hessians of the functions `ℓ ∘ F` on `E`
   (`TauCeti.SymplecticForm.hasWilliamsonTypeAt_iff_of_fderiv_eq_zero`), with
   `k_e + k_h + 2 k_f = n`
-  (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.two_mul_add_add_eq_finrank_of_fderiv_eq_zero`);
+  (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.two_mul_add_add_eq_finrank_of_fderiv_eq_zero`); for
+  a quadratic form `Q`, it is the type of the line of `Q`
+  (`TauCeti.SymplecticForm.hasWilliamsonTypeAt_quadraticForm_iff`);
 * the type does not depend on the choice of symplectic coordinates on the source either: if
   `φ : E' → E` is `C²` at `y` and its differential there is a linear symplectomorphism, for
   instance a canonical transformation, then `y` has type `(k_e, k_h, k_f)` for `F ∘ φ` exactly when
@@ -236,6 +238,18 @@ theorem hasWilliamsonTypeAt_iff_of_fderiv_eq_zero (h0 : fderiv ℝ F x = 0) :
   have hnd := isNondegeneratePoint_iff_isNondegenerateRankZeroPoint (ω := ω) h0
   exact ⟨fun ⟨hx, ht⟩ ↦ ⟨hnd.1 hx, (key hx).1 ht⟩,
     fun ⟨hx, ht⟩ ↦ ⟨hnd.2 hx, (key (hnd.2 hx)).2 ht⟩⟩
+
+/-- **Quadratic forms.** A critical point `x` of a quadratic form `Q` has Williamson type
+`(kₑ, kₕ, k_f)` for `Q` exactly when the line of `Q` is a nondegenerate family of this type. -/
+theorem hasWilliamsonTypeAt_quadraticForm_iff {Q : QuadraticForm ℝ E} (h : fderiv ℝ Q x = 0) :
+    ω.HasWilliamsonTypeAt Q x kₑ kₕ k_f ↔ ω.IsNondegenerateQuadraticFamily (fun _ : Unit ↦ Q) ∧
+      ω.HasWilliamsonType (fun _ : Unit ↦ Q) kₑ kₕ k_f := by
+  have hspan : Submodule.span ℝ (Set.range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) =
+      Submodule.span ℝ (Set.range fun _ : Unit ↦ Q) := by
+    rw [Set.range_const, span_range_hessianQuadraticForm_comp_quadraticForm]
+  rw [hasWilliamsonTypeAt_iff_of_fderiv_eq_zero h,
+    ← isNondegeneratePoint_iff_isNondegenerateRankZeroPoint h,
+    isNondegeneratePoint_quadraticForm_iff h, hasWilliamsonType_iff_of_span_eq hspan]
 
 /-- **The Williamson type of a critical point fills the dimension.** At a critical point of
 Williamson type `(kₑ, kₕ, k_f)` on a space of dimension `2 n`, `kₑ + kₕ + 2 k_f = n`. -/

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Real
 public import TauCeti.Analysis.Calculus.Morse.Basic
 public import TauCeti.LinearAlgebra.Matrix.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.Analysis.Calculus.FDeriv.QuadraticMap
 import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.LinearAlgebra.QuadraticForm.Real
@@ -63,6 +64,12 @@ Morse complex.
   space spanned by the Hessians of the functions `ℓ ∘ φ`, for `ℓ` a continuous linear functional,
   computed from a spanning family of functionals, from the components of `φ`, and after composing
   `φ` at a critical point with a map whose differential is injective.
+* `TauCeti.hessianQuadraticForm_quadraticForm`: the Hessian of a quadratic form `Q` is `2 Q` at
+  every point.
+* `TauCeti.span_range_hessianQuadraticForm_comp_quadraticForm`,
+  `TauCeti.span_range_hessianQuadraticForm_prod_quadraticForm`: the Hessians of the functions
+  `ℓ ∘ Q` span the line of a quadratic form `Q`, and those of the functions `ℓ ∘ (Q₀, Q₁)` span
+  the plane of `Q₀` and `Q₁`.
 * `TauCeti.IsNondegenerateCriticalPoint.hessianQuadraticForm_nondegenerate`: the Hessian
   quadratic form at a nondegenerate critical point is nondegenerate.
 * `TauCeti.isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate`: in finite
@@ -323,6 +330,48 @@ theorem span_range_hessianQuadraticForm_prod {φ : E → ℝ × ℝ} (hφ : Cont
   congr 2
   funext i
   fin_cases i <;> simp [Function.comp_def]
+
+section QuadraticForm
+
+variable [FiniteDimensional ℝ E]
+
+/-- The Hessian of a quadratic form `Q` is `2 Q` at every point, so that `Q` is the quadratic
+Taylor term `½ Hess Q(x)` of the function `Q`. -/
+@[simp]
+theorem hessianQuadraticForm_quadraticForm (Q : QuadraticForm ℝ E) (x : E) :
+    hessianQuadraticForm Q x = (2 : ℝ) • Q := by
+  ext v
+  simp [Q.fderiv_fderiv_apply, QuadraticMap.polar_self, two_mul]
+
+/-- The Hessians of the functions `ℓ ∘ Q`, for `ℓ` a functional on `ℝ`, span the line of the
+quadratic form `Q`. -/
+theorem span_range_hessianQuadraticForm_comp_quadraticForm (Q : QuadraticForm ℝ E) (x : E) :
+    Submodule.span ℝ (range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) = ℝ ∙ Q := by
+  -- Every functional on `ℝ` is a multiple of the identity.
+  have hL : Submodule.span ℝ (range fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = ⊤ := by
+    rw [range_const, eq_top_iff]
+    exact fun ℓ _ ↦ Submodule.mem_span_singleton.2 ⟨ℓ 1, ContinuousLinearMap.ext_ring (by simp)⟩
+  have hQ : (fun _ : Unit ↦ hessianQuadraticForm (ContinuousLinearMap.id ℝ ℝ ∘ Q) x) =
+      fun _ ↦ (2 : ℝ) • Q :=
+    funext fun _ ↦ hessianQuadraticForm_quadraticForm Q x
+  rw [span_range_hessianQuadraticForm_comp_left Q.contDiff.contDiffAt hL, hQ, range_const]
+  exact Submodule.span_singleton_smul_eq (IsUnit.mk0 (2 : ℝ) two_ne_zero) Q
+
+/-- The Hessians of the functions `ℓ ∘ (Q₀, Q₁)`, for `ℓ` a functional on `ℝ × ℝ`, span the plane
+of the quadratic forms `Q₀` and `Q₁`. -/
+theorem span_range_hessianQuadraticForm_prod_quadraticForm (Q : Fin 2 → QuadraticForm ℝ E)
+    (x : E) :
+    Submodule.span ℝ
+        (range fun ℓ : ℝ × ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ fun y ↦ (Q 0 y, Q 1 y)) x) =
+      Submodule.span ℝ (range Q) := by
+  have hQ : ![hessianQuadraticForm (Q 0) x, hessianQuadraticForm (Q 1) x] = (2 : ℝ) • Q := by
+    ext i : 1
+    fin_cases i <;> simp
+  rw [span_range_hessianQuadraticForm_prod ((Q 0).contDiff.prodMk (Q 1).contDiff).contDiffAt]
+  rw [hQ, Pi.smul_def, range_smul,
+    Submodule.span_smul_eq_of_isUnit _ _ (IsUnit.mk0 (2 : ℝ) two_ne_zero)]
+
+end QuadraticForm
 
 /-- At a critical point of `φ`, the Hessians of the functions `ℓ ∘ g ∘ φ` are the Hessians of the
 functions `ℓ ∘ φ`, provided the differential of `g` at `φ x` is injective. -/

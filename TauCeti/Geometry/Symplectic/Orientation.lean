@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Orientation
 public import TauCeti.Geometry.Symplectic.Darboux.Basis
+public import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 public import TauCeti.Geometry.Symplectic.Rescale
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
@@ -236,16 +237,13 @@ basis `((1, 0), (0, 1))`. -/
 theorem orientation_stdSymplecticForm_real (hk : finrank ℝ (ℝ × ℝ) = 2) :
     (stdSymplecticForm (V := ℝ)).orientation hk = (Basis.finTwoProd ℝ).orientation := by
   have h : 1 * 2 = 2 := rfl
-  let e : Fin 1 × Fin 2 ≃ Fin 2 := finProdFinEquiv.trans (finCongr h)
-  have hb : (stdSymplecticForm (V := ℝ)).IsDarbouxBasis ((Basis.finTwoProd ℝ).reindex e.symm) := by
-    -- The Darboux pair is `q = (1, 0)` and `p = (0, 1)`.
-    have h₀ : finProdFinEquiv ((0 : Fin 1), (0 : Fin 2)) = 0 := rfl
-    have h₁ : finProdFinEquiv ((0 : Fin 1), (1 : Fin 2)) = 1 := rfl
-    refine ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩ <;> fin_cases i <;> fin_cases j <;>
-      simp [e, stdSymplecticForm_apply, h₀, h₁]
-  rw [← hb.orientation_reindex hk h]
+  rw [← isDarbouxBasis_stdDarbouxBasisReal.orientation_reindex hk h]
   congr 1
-  exact Basis.eq_of_apply_eq fun i ↦ by simp [e]
+  -- The interleaved order lists `q = (1, 0)` before `p = (0, 1)`.
+  refine Basis.eq_of_apply_eq fun i ↦ ?_
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, finCongr_refl, Equiv.trans_refl,
+    Basis.coe_reindex, Function.comp_apply, Basis.finTwoProd_zero, Basis.finTwoProd_one]
+  exacts [stdDarbouxBasisReal_zero 0, stdDarbouxBasisReal_one 0]
 
 /-- The symplectic orientation of `ds ∧ dt + ω` on `ℝ × (ℝ × V)`, the direct sum of the standard
 symplectic form of the plane `ℝ²_(s,t)` with `ω`, reassociated, is the product of the standard

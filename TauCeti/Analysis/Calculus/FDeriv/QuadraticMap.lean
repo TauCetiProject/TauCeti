@@ -67,6 +67,7 @@ theorem fderiv_apply (Q : QuadraticMap 𝕜 E F) (x h : E) : fderiv 𝕜 Q x h =
   simp
 
 /-- A quadratic map on a finite-dimensional space is critical at the origin. -/
+@[simp]
 theorem fderiv_zero (Q : QuadraticMap 𝕜 E F) : fderiv 𝕜 Q 0 = 0 :=
   ContinuousLinearMap.ext fun h ↦ by simp [Q.fderiv_apply]
 
