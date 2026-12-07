@@ -179,17 +179,17 @@ abbrev Term (S : RibbonSignature) (a b : List (RibbonPort S.Color)) :=
   (⟨S.wordObject a⟩ : S.toDualitySignature.FreeRigid) ⟶ ⟨S.wordObject b⟩
 
 /-- The empty source word has the native tensor-unit boundary. -/
-@[simp] theorem wordObjectObj_nil (S : RibbonSignature) :
+theorem wordObjectObj_nil (S : RibbonSignature) :
     (⟨S.wordObject []⟩ : S.toDualitySignature.FreeRigid) =
       𝟙_ S.toDualitySignature.FreeRigid := rfl
 
 /-- The forward singleton has the native generating-object boundary. -/
-@[simp] theorem wordObjectObj_forward (S : RibbonSignature) (c : S.Color) :
+theorem wordObjectObj_forward (S : RibbonSignature) (c : S.Color) :
     (⟨S.wordObject [RibbonPort.forward c]⟩ : S.toDualitySignature.FreeRigid) =
       DualitySignature.FreeRigid.of c := rfl
 
 /-- The backward singleton has the chosen formal right-dual boundary. -/
-@[simp] theorem wordObjectObj_backward (S : RibbonSignature) (c : S.Color) :
+theorem wordObjectObj_backward (S : RibbonSignature) (c : S.Color) :
     (⟨S.wordObject [RibbonPort.backward c]⟩ : S.toDualitySignature.FreeRigid) =
       (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ := rfl
 
@@ -202,14 +202,14 @@ abbrev Term (S : RibbonSignature) (a b : List (RibbonPort S.Color)) :=
   exact DualitySignature.FreeRigid.mk_tensor _ _
 
 /-- The forward/backward pair retains the complete ordered tensor boundary. -/
-@[simp] theorem wordObjectObj_forward_backward (S : RibbonSignature) (c : S.Color) :
+theorem wordObjectObj_forward_backward (S : RibbonSignature) (c : S.Color) :
     (⟨S.wordObject [RibbonPort.forward c, RibbonPort.backward c]⟩ :
       S.toDualitySignature.FreeRigid) =
       DualitySignature.FreeRigid.of c ⊗ (DualitySignature.FreeRigid.of c :
         S.toDualitySignature.FreeRigid)ᘁ := rfl
 
 /-- The backward/forward pair reverses the ordered tensor boundary. -/
-@[simp] theorem wordObjectObj_backward_forward (S : RibbonSignature) (c : S.Color) :
+theorem wordObjectObj_backward_forward (S : RibbonSignature) (c : S.Color) :
     (⟨S.wordObject [RibbonPort.backward c, RibbonPort.forward c]⟩ :
       S.toDualitySignature.FreeRigid) =
       (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ⊗
@@ -311,22 +311,22 @@ def pivotal (S : RibbonSignature) (positive : Bool) (c : S.Color) :
     (Generator.pivotal (S := S) positive c)
 
 /-- The positive pivotal coupon starts at the generating source object. -/
-@[simp] theorem pivotal_source_positive (S : RibbonSignature) (c : S.Color) :
+theorem pivotal_source_positive (S : RibbonSignature) (c : S.Color) :
     (⟨(Generator.pivotal (S := S) true c).sourceObject⟩ : S.toDualitySignature.FreeRigid) =
       DualitySignature.FreeRigid.of c := rfl
 
 /-- The positive pivotal coupon ends at its formal double right dual. -/
-@[simp] theorem pivotal_target_positive (S : RibbonSignature) (c : S.Color) :
+theorem pivotal_target_positive (S : RibbonSignature) (c : S.Color) :
     (⟨(Generator.pivotal (S := S) true c).targetObject⟩ : S.toDualitySignature.FreeRigid) =
       ((DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ)ᘁ := rfl
 
 /-- The negative pivotal coupon starts at the formal double right dual. -/
-@[simp] theorem pivotal_source_negative (S : RibbonSignature) (c : S.Color) :
+theorem pivotal_source_negative (S : RibbonSignature) (c : S.Color) :
     (⟨(Generator.pivotal (S := S) false c).sourceObject⟩ : S.toDualitySignature.FreeRigid) =
       ((DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ)ᘁ := rfl
 
 /-- The negative pivotal coupon ends at the generating source object. -/
-@[simp] theorem pivotal_target_negative (S : RibbonSignature) (c : S.Color) :
+theorem pivotal_target_negative (S : RibbonSignature) (c : S.Color) :
     (⟨(Generator.pivotal (S := S) false c).targetObject⟩ : S.toDualitySignature.FreeRigid) =
       DualitySignature.FreeRigid.of c := rfl
 

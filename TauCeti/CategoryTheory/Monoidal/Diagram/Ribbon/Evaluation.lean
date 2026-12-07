@@ -91,7 +91,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap _
 
 /-- The empty word evaluates to the native tensor unit. -/
-@[simp] theorem ribbonEvaluation_obj_nil (I : S.couponSignature.Interpretation C) :
+theorem ribbonEvaluation_obj_nil (I : S.couponSignature.Interpretation C) :
     I.ribbonEvaluation.obj (⟨S.wordObject []⟩ : S.toDualitySignature.FreeRigid) = 𝟙_ C := by
   dsimp only [ribbonEvaluation]
   rw [S.wordObjectObj_nil]
@@ -99,14 +99,14 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap
 
 /-- A singleton evaluates its one oriented port, without an extra terminal unit. -/
-@[simp] theorem ribbonEvaluation_obj_singleton (I : S.couponSignature.Interpretation C)
+theorem ribbonEvaluation_obj_singleton (I : S.couponSignature.Interpretation C)
     (p : RibbonPort S.Color) :
     I.ribbonEvaluation.obj (⟨S.wordObject [p]⟩ : S.toDualitySignature.FreeRigid) =
       RigidObject.eval (fun c : S.toDualitySignature.Obj => I.obj c) p.object := by
   rw [I.ribbonEvaluation_obj_wordObject, S.wordObject_singleton]
 
 /-- A longer word preserves its head and its entire ordered tail under the native tensor map. -/
-@[simp] theorem ribbonEvaluation_obj_cons_cons (I : S.couponSignature.Interpretation C)
+theorem ribbonEvaluation_obj_cons_cons (I : S.couponSignature.Interpretation C)
     (p q : RibbonPort S.Color) (a : List (RibbonPort S.Color)) :
     I.ribbonEvaluation.obj (⟨S.wordObject (p :: q :: a)⟩ : S.toDualitySignature.FreeRigid) =
       I.ribbonEvaluation.obj (⟨p.object⟩ : S.toDualitySignature.FreeRigid) ⊗
@@ -117,7 +117,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap _ _
 
 /-- A forward singleton evaluates to its given colour object. -/
-@[simp] theorem ribbonEvaluation_obj_forward (I : S.couponSignature.Interpretation C)
+theorem ribbonEvaluation_obj_forward (I : S.couponSignature.Interpretation C)
     (c : S.Color) :
     I.ribbonEvaluation.obj (⟨S.wordObject [RibbonPort.forward c]⟩ :
       S.toDualitySignature.FreeRigid) = I.obj c := by
@@ -127,7 +127,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap c
 
 /-- A backward singleton evaluates to the chosen right dual of its given colour object. -/
-@[simp] theorem ribbonEvaluation_obj_backward (I : S.couponSignature.Interpretation C)
+theorem ribbonEvaluation_obj_backward (I : S.couponSignature.Interpretation C)
     (c : S.Color) :
     I.ribbonEvaluation.obj (⟨S.wordObject [RibbonPort.backward c]⟩ :
       S.toDualitySignature.FreeRigid) = (I.obj c)ᘁ := by
@@ -137,7 +137,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     DualitySignature.FreeRigid.lift_obj_of]
 
 /-- The ordered forward/backward pair evaluates to the same ordered tensor product. -/
-@[simp] theorem ribbonEvaluation_obj_forward_backward
+theorem ribbonEvaluation_obj_forward_backward
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.obj (⟨S.wordObject [RibbonPort.forward c, RibbonPort.backward c]⟩ :
       S.toDualitySignature.FreeRigid) = I.obj c ⊗ (I.obj c)ᘁ := by
@@ -146,7 +146,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj_of]
 
 /-- The backward/forward pair keeps the reversed ordered tensor product. -/
-@[simp] theorem ribbonEvaluation_obj_backward_forward
+theorem ribbonEvaluation_obj_backward_forward
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.obj (⟨S.wordObject [RibbonPort.backward c, RibbonPort.forward c]⟩ :
       S.toDualitySignature.FreeRigid) = (I.obj c)ᘁ ⊗ I.obj c := by
@@ -155,7 +155,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj_of]
 
 /-- The positive pivotal coupon has this evaluated source boundary. -/
-@[simp] theorem ribbonEvaluation_obj_pivotal_positive_source
+theorem ribbonEvaluation_obj_pivotal_positive_source
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.obj
       (⟨(RibbonSignature.Generator.pivotal (S := S) true c).sourceObject⟩ :
@@ -166,7 +166,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap c
 
 /-- The positive pivotal coupon has this evaluated target boundary. -/
-@[simp] theorem ribbonEvaluation_obj_pivotal_positive_target
+theorem ribbonEvaluation_obj_pivotal_positive_target
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.obj
       (⟨(RibbonSignature.Generator.pivotal (S := S) true c).targetObject⟩ :
@@ -177,7 +177,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj_of]
 
 /-- The negative pivotal coupon has this evaluated source boundary. -/
-@[simp] theorem ribbonEvaluation_obj_pivotal_negative_source
+theorem ribbonEvaluation_obj_pivotal_negative_source
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.obj
       (⟨(RibbonSignature.Generator.pivotal (S := S) false c).sourceObject⟩ :
@@ -188,7 +188,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj_of]
 
 /-- The negative pivotal coupon has this evaluated target boundary. -/
-@[simp] theorem ribbonEvaluation_obj_pivotal_negative_target
+theorem ribbonEvaluation_obj_pivotal_negative_target
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.obj
       (⟨(RibbonSignature.Generator.pivotal (S := S) false c).targetObject⟩ :
@@ -236,7 +236,7 @@ theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
 
 /-- The nil concatenation hom evaluates to the native left unitor
 with its explicit complete-word tensor boundary. -/
-@[simp] theorem ribbonEvaluation_map_wordAppendIso_nil_hom
+theorem ribbonEvaluation_map_wordAppendIso_nil_hom
     (I : S.couponSignature.Interpretation C) (b : List (RibbonPort S.Color)) :
     let F := I.ribbonEvaluation
     let B : S.toDualitySignature.FreeRigid := ⟨S.wordObject b⟩
@@ -263,7 +263,7 @@ with its explicit complete-word tensor boundary. -/
 
 /-- The nil concatenation inv evaluates to the native left unitor
 with its explicit complete-word tensor boundary. -/
-@[simp] theorem ribbonEvaluation_map_wordAppendIso_nil_inv
+theorem ribbonEvaluation_map_wordAppendIso_nil_inv
     (I : S.couponSignature.Interpretation C) (b : List (RibbonPort S.Color)) :
     let F := I.ribbonEvaluation
     let B : S.toDualitySignature.FreeRigid := ⟨S.wordObject b⟩
@@ -290,7 +290,7 @@ with its explicit complete-word tensor boundary. -/
 
 /-- The singleton nil concatenation hom evaluates to the native right unitor
 with its explicit complete-word tensor boundary. -/
-@[simp] theorem ribbonEvaluation_map_wordAppendIso_singleton_nil_hom
+theorem ribbonEvaluation_map_wordAppendIso_singleton_nil_hom
     (I : S.couponSignature.Interpretation C) (p : RibbonPort S.Color) :
     let F := I.ribbonEvaluation
     let B : S.toDualitySignature.FreeRigid := ⟨p.object⟩
@@ -317,7 +317,7 @@ with its explicit complete-word tensor boundary. -/
 
 /-- The singleton nil concatenation inv evaluates to the native right unitor
 with its explicit complete-word tensor boundary. -/
-@[simp] theorem ribbonEvaluation_map_wordAppendIso_singleton_nil_inv
+theorem ribbonEvaluation_map_wordAppendIso_singleton_nil_inv
     (I : S.couponSignature.Interpretation C) (p : RibbonPort S.Color) :
     let F := I.ribbonEvaluation
     let B : S.toDualitySignature.FreeRigid := ⟨p.object⟩
@@ -343,7 +343,7 @@ with its explicit complete-word tensor boundary. -/
   exact hs.trans (hn.trans hc.symm)
 
 /-- A singleton followed by a nonempty word has only its exact tensor-boundary transport. -/
-@[simp] theorem ribbonEvaluation_map_wordAppendIso_singleton_cons_hom
+theorem ribbonEvaluation_map_wordAppendIso_singleton_cons_hom
     (I : S.couponSignature.Interpretation C) (p q : RibbonPort S.Color)
     (b : List (RibbonPort S.Color)) :
     let F := I.ribbonEvaluation
@@ -362,7 +362,7 @@ with its explicit complete-word tensor boundary. -/
   exact hs.trans (hn.trans hc)
 
 /-- A singleton followed by a nonempty word has only its exact tensor-boundary transport. -/
-@[simp] theorem ribbonEvaluation_map_wordAppendIso_singleton_cons_inv
+theorem ribbonEvaluation_map_wordAppendIso_singleton_cons_inv
     (I : S.couponSignature.Interpretation C) (p q : RibbonPort S.Color)
     (b : List (RibbonPort S.Color)) :
     let F := I.ribbonEvaluation
