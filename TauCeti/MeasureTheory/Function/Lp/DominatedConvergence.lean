@@ -35,6 +35,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
 * `TauCeti.tendsto_eLpNorm_smul_sub_of_tendsto_one`: multipliers bounded by one and tending to one
   almost everywhere converge to the identity on `Lᵠ`, `‖m i • f - f‖_q → 0`.
+* `TauCeti.tendsto_eLpNorm_comp_smul_smul_sub`: the dilations `χ (s • ·)` of a continuous
+  multiplier bounded by one with `χ 0 = 1` converge to the identity on `Lᵠ` as `s → 0⁺`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
 * `TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem`: for a finite exponent, the `Lᵖ`
@@ -123,6 +125,20 @@ theorem tendsto_eLpNorm_smul_sub_of_tendsto_one {α ι 𝕜 X : Type*} [Measurab
         rw [eNorm_smul]
         exact mul_le_of_le_one_left' hm'
     _ = (2 : ℝ≥0) * ‖f x‖ₑ := by rw [ENNReal.coe_ofNat, two_mul]
+
+/-- **Dilated multipliers.** If `χ` is continuous, bounded by one and `χ 0 = 1`, then
+multiplication by the dilations `χ (s • ·)` converges to the identity on `Lᵠ` as `s → 0⁺`, for
+`q < ∞`. -/
+theorem tendsto_eLpNorm_comp_smul_smul_sub {V 𝕜 X : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V] {μ : Measure V}
+    [NormedField 𝕜] [SecondCountableTopologyEither V 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {χ : V → 𝕜} (hχc : Continuous χ) (hχ0 : χ 0 = 1) (hχ1 : ∀ x, ‖χ x‖ ≤ 1)
+    {q : ℝ≥0∞} (hq : q ≠ ∞) {f : V → X} (hf : MemLp f q μ) :
+    Tendsto (fun s : ℝ ↦ eLpNorm ((fun x ↦ χ (s • x)) • f - f) q μ) (𝓝[>] 0) (𝓝 0) :=
+  tendsto_eLpNorm_smul_sub_of_tendsto_one hq (m := fun s x ↦ χ (s • x))
+    (fun s ↦ (hχc.comp (continuous_const_smul s)).aestronglyMeasurable) (fun s x ↦ hχ1 _)
+    (ae_of_all _ fun x ↦ ((hχc.comp (continuous_id.smul continuous_const)).tendsto' 0 1
+      (by simp [hχ0])).mono_left nhdsWithin_le_nhds) hf
 
 /-- **Dominated convergence in `Lp`.** For a finite exponent `p ≥ 1`, if `uₙ → u` almost
 everywhere with `‖uₙ‖ ≤ ‖u‖` almost everywhere, and `v ∈ Lp` is a representative of `u`, then the

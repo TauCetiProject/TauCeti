@@ -123,18 +123,6 @@ private theorem eLpNorm_sub_le_of_le_half {q : ENNReal} (hq : 1 ≤ q) {a b c : 
 
 variable [CompleteSpace X] {p : ENNReal}
 
-omit [CompleteSpace X] in
-/-- Multiplication by the dilated cutoffs `χ (s • ·)` of a continuous `χ` bounded by one with
-`χ 0 = 1` converges to the identity on `Lᵠ` as `s → 0⁺`, for `q < ∞`. -/
-private theorem tendsto_eLpNorm_comp_smul_smul_sub {χ : V → ℂ} (hχc : Continuous χ)
-    (hχ0 : χ 0 = 1) (hχ1 : ∀ x, ‖χ x‖ ≤ 1) {q : ENNReal} (hq : q ≠ ⊤) {f : V → X}
-    (hf : MemLp f q volume) :
-    Tendsto (fun s : ℝ ↦ eLpNorm ((fun x ↦ χ (s • x)) • f - f) q volume) (𝓝[>] 0) (𝓝 0) :=
-  tendsto_eLpNorm_smul_sub_of_tendsto_one hq (m := fun s x ↦ χ (s • x))
-    (fun s ↦ (hχc.comp (continuous_const_smul s)).aestronglyMeasurable) (fun s x ↦ hχ1 _)
-    (ae_of_all _ fun x ↦ ((hχc.comp (continuous_id.smul continuous_const)).tendsto' 0 1
-      (by simp [hχ0])).mono_left nhdsWithin_le_nhds) hf
-
 /-- **Mollification in space.** Convolving `𝓕⁻ g` with a small normalized bump `φ` gives a smooth
 function which is again an inverse Fourier transform, of `𝓕 φ • g`, and is close to `𝓕⁻ g` in
 `Lᵖ`, while its datum is close to `g` in `L¹`. -/
