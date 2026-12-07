@@ -28,12 +28,12 @@ Together with `cor ∘ res = [G : N]` (`TauCeti.groupCohomology.map_subtype_id_c
 and the invariance of restricted classes under conjugation
 (`TauCeti.groupCohomology.map_subtype_comp_conjNormalMap`), it gives the standard description of
 cohomology across a finite quotient of invertible order: when multiplication by `[G : N]` is
-bijective on `A`, restriction is an isomorphism of `Hⁿ(G, A)` onto the
-`G`-invariants (equivalently the `G ⧸ N`-invariants) of `Hⁿ(N, A)`
-(`TauCeti.groupCohomology.range_map_subtype_eq_invariants`,
-`TauCeti.groupCohomology.restrictionInvariantsEquiv`). For instance, the cohomology of an
-arithmetic group `Γ` with coefficients in which `2` is invertible is the invariants of the
-cohomology of a normal subgroup `Γ¹` with `Γ ⧸ Γ¹` a finite elementary abelian `2`-group.
+bijective on `A`, restriction is an isomorphism of `Hⁿ(G, A)` onto the `G`-invariants of
+`Hⁿ(N, A)` (`TauCeti.groupCohomology.range_map_subtype_eq_invariants`), which are its
+`G ⧸ N`-invariants (`TauCeti.groupCohomology.restrictionInvariantsEquiv`). For instance, the
+cohomology of an arithmetic group `Γ` with coefficients in which `2` is invertible is the
+invariants of the cohomology of a normal subgroup `Γ¹` with `Γ ⧸ Γ¹` a finite elementary abelian
+`2`-group.
 
 ## The argument
 
@@ -51,7 +51,7 @@ of `G` (`TauCeti.groupCohomology.map_eq_id_of_inner`).
 * `TauCeti.groupCohomology.range_map_subtype_eq_invariants`: when `[G : N]` acts bijectively on
   `A`, the image of restriction is the subspace of `G`-invariants of `Hⁿ(N, A)`.
 * `TauCeti.groupCohomology.restrictionInvariantsEquiv`: in that case restriction is a linear
-  equivalence of `Hⁿ(G, A)` with these invariants.
+  equivalence of `Hⁿ(G, A)` with the `G ⧸ N`-invariants of `Hⁿ(N, A)`.
 
 ## References
 
@@ -190,15 +190,11 @@ private theorem corestriction_comp_map_subtype_eq_sum_rightRel (n : ℕ) :
   have hcor : corestriction N A n = (coindIso (res N.subtype A) n).inv ≫
       map (MonoidHom.id G) ((coindResAdjunction.{u, u, u} k N).counit.app A) n := by
     rw [Iso.eq_inv_comp, coindIso_hom_comp_corestriction]
-  -- The functor `Hⁿ(G, -)` is additive.
-  have h (f : coind N.subtype (res N.subtype A) ⟶ coind N.subtype (res N.subtype A)) :
-      map (MonoidHom.id G) f n = (functor k G n).map f :=
-    rfl
   rw [hcor, ← map_unit_comp_coindIso_hom, Category.assoc, ← Category.assoc (map _ _ n),
-    ← map_id_comp, counit_comp_unit_eq_sum, h, Functor.map_sum, Preadditive.sum_comp,
+    ← map_id_comp, counit_comp_unit_eq_sum, map_id_sum, Preadditive.sum_comp,
     Preadditive.comp_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [← h, map_coindConj_comp_coindIso_hom, Iso.inv_hom_id_assoc]
+  rw [map_coindConj_comp_coindIso_hom, Iso.inv_hom_id_assoc]
 
 /-- **Restriction after corestriction from a normal subgroup is the norm of conjugation.** For a
 normal subgroup `N` of finite index and any transversal `t` of `G ⧸ N`, the composite
@@ -253,26 +249,31 @@ theorem range_map_subtype_eq_invariants (hA : Function.Bijective fun a : A ↦ N
         (corestriction_comp_map_subtype_eq_sum N A (fun q ↦ q.out) Quotient.out_eq' n)
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_sum,
         LinearMap.sum_apply] at h
-      rw [h, Finset.sum_congr rfl fun q _ ↦ (conjNormalRepresentation_apply N A n _).symm ▸
-        hx (Quotient.out q), Finset.sum_const,
-        Finset.card_univ, ← Nat.card_eq_fintype_card, ← Subgroup.index]
+      -- Each summand fixes the invariant class `x`.
+      have hq (q : G ⧸ N) : (conjNormalMap N A q.out n).hom x = x := by
+        rw [← conjNormalRepresentation_apply]
+        exact hx q.out
+      simp only [h, hq, Finset.sum_const, Finset.card_univ]
+      rw [← Nat.card_eq_fintype_card, ← Subgroup.index]
     obtain ⟨w, hw⟩ := (nsmul_bijective hA n).2 (corestriction N A n x)
     refine ⟨w, (nsmul_bijective (A := res N.subtype A) hA n).1 ?_⟩
     simp only [← map_nsmul, hw, hres]
 
 /-- **Restriction to a normal subgroup of invertible index.** For a normal subgroup `N` such that
 multiplication by the index `[G : N]` is bijective on `A`, restriction is a linear
-equivalence of `Hⁿ(G, A)` with the `G`-invariants (equivalently, the `G ⧸ N`-invariants) of
-`Hⁿ(N, A)`, in every degree `n`. -/
+equivalence of `Hⁿ(G, A)` with the `G ⧸ N`-invariants of `Hⁿ(N, A)` under conjugation, in every
+degree `n`. These are also the `G`-invariants (`invariants_quotientConjNormalRepresentation`). -/
 noncomputable def restrictionInvariantsEquiv (hA : Function.Bijective fun a : A ↦ N.index • a)
-    (n : ℕ) : groupCohomology A n ≃ₗ[k] (conjNormalRepresentation N A n).invariants :=
+    (n : ℕ) :
+    groupCohomology A n ≃ₗ[k] (quotientConjNormalRepresentation N A n).invariants :=
   (LinearEquiv.ofInjective _ (map_subtype_injective_of_bijective_nsmul N hA n)).trans
-    (LinearEquiv.ofEq _ _ (range_map_subtype_eq_invariants N A hA n))
+    (LinearEquiv.ofEq _ _ ((range_map_subtype_eq_invariants N A hA n).trans
+      (invariants_quotientConjNormalRepresentation N A n).symm))
 
 /-- The equivalence `restrictionInvariantsEquiv` is restriction. -/
 @[simp]
 theorem coe_restrictionInvariantsEquiv_apply
-    (hA : Function.Bijective fun a : A ↦ N.index • a) (n : ℕ) (x : groupCohomology A n) :
+    (hA : Function.Bijective fun a : A ↦ N.index • a) (n : ℕ) {x : groupCohomology A n} :
     (restrictionInvariantsEquiv N A hA n x : groupCohomology (res N.subtype A) n) =
       map N.subtype (𝟙 (res N.subtype A)) n x :=
   (rfl)

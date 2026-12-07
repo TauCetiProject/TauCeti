@@ -10,6 +10,7 @@ import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Coinduced
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 import TauCeti.RepresentationTheory.Induction.DimensionShift
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Inner automorphisms act trivially on group cohomology
@@ -27,18 +28,20 @@ commutes with the endomorphisms (`TauCeti.groupCohomology.δ_naturality`).
 
 For a normal subgroup `N`, the conjugation action of `G` on `Hⁿ(N, A)`
 (`TauCeti.groupCohomology.conjNormalMap`) therefore has two basic properties. Elements of `N`
-act trivially (`TauCeti.groupCohomology.conjNormalMap_eq_id_of_mem`), so the action factors
-through `G ⧸ N` and `conjNormalMap` depends only on the coset of its argument
-(`TauCeti.groupCohomology.conjNormalMap_mul_of_mem`). And the restriction of a class of
-`Hⁿ(G, A)` to `N` is fixed by every `g : G`
+act trivially (`TauCeti.groupCohomology.conjNormalMap_eq_id_of_mem`), so `conjNormalMap` depends
+only on the coset of its argument (`TauCeti.groupCohomology.conjNormalMap_mul_of_mem`) and the
+representation `TauCeti.groupCohomology.conjNormalRepresentation N A n` factors through a
+representation `TauCeti.groupCohomology.quotientConjNormalRepresentation N A n` of `G ⧸ N`, with
+the same invariants. And the restriction of a class of `Hⁿ(G, A)` to `N` is fixed by every `g : G`
 (`TauCeti.groupCohomology.map_subtype_comp_conjNormalMap`), so restriction lands in the
-`G`-invariants of `Hⁿ(N, A)`. In degree one both facts are also proved by an explicit cocycle
-computation in `TauCeti.RepresentationTheory.Homological.GroupCohomology.QuotientActionH1`.
+`G`-invariants, equivalently the `G ⧸ N`-invariants, of `Hⁿ(N, A)`.
 
 ## Main definitions
 
 * `TauCeti.groupCohomology.innerConjCoeff`: the coefficient morphism `A.ρ g` of the inner pair,
   from the pullback of `A` along `x ↦ g⁻¹ * x * g` to `A`.
+* `TauCeti.groupCohomology.quotientConjNormalRepresentation`: the representation of `G ⧸ N` on
+  `Hⁿ(N, A)` by conjugation.
 
 ## Main results
 
@@ -47,6 +50,8 @@ computation in `TauCeti.RepresentationTheory.Homological.GroupCohomology.Quotien
   trivially on `Hⁿ(N, A)`.
 * `TauCeti.groupCohomology.conjNormalMap_mul_of_mem`: the action of `g * n` on `Hⁿ(N, A)` is
   that of `g` when `n ∈ N`.
+* `TauCeti.groupCohomology.invariants_quotientConjNormalRepresentation`: the `G ⧸ N`-invariants
+  of `Hⁿ(N, A)` are its `G`-invariants.
 * `TauCeti.groupCohomology.map_subtype_comp_conjNormalMap`: restriction to `N` followed by the
   action of any `g : G` is restriction.
 
@@ -173,6 +178,33 @@ theorem conjNormalMap_mul_of_mem (g : G) {x : G} (hx : x ∈ N) (n : ℕ) :
   rw [← conjNormalRepresentation_apply, map_mul, Module.End.mul_eq_comp,
     conjNormalRepresentation_apply, conjNormalRepresentation_apply,
     conjNormalMap_eq_id_of_mem N A hx, ModuleCat.hom_id, LinearMap.comp_id]
+
+/-- Elements of `N` act trivially on `Hⁿ(N, A)`, so the conjugation representation of `G` is
+trivial on `N`. -/
+instance isTrivial_conjNormalRepresentation_comp_subtype (n : ℕ) :
+    Representation.IsTrivial ((conjNormalRepresentation N A n).comp N.subtype) where
+  out x := by
+    rw [MonoidHom.comp_apply, conjNormalRepresentation_apply, Subgroup.coe_subtype,
+      conjNormalMap_eq_id_of_mem N A x.property, ModuleCat.hom_id]
+
+/-- The representation of `G ⧸ N` on `Hⁿ(N, A)` by conjugation: the conjugation representation
+of `G` factored through `G ⧸ N` (`Representation.ofQuotient`). -/
+noncomputable def quotientConjNormalRepresentation (n : ℕ) :
+    Representation k (G ⧸ N) (groupCohomology (res N.subtype A) n) :=
+  (conjNormalRepresentation N A n).ofQuotient N
+
+/-- The coset of `g` acts on `Hⁿ(N, A)` as `g`. -/
+@[simp]
+theorem quotientConjNormalRepresentation_mk (n : ℕ) (g : G) :
+    quotientConjNormalRepresentation N A n (g : G ⧸ N) = conjNormalRepresentation N A n g :=
+  (rfl)
+
+/-- The `G ⧸ N`-invariants of `Hⁿ(N, A)` are its `G`-invariants. -/
+@[simp]
+theorem invariants_quotientConjNormalRepresentation (n : ℕ) :
+    (quotientConjNormalRepresentation N A n).invariants =
+      (conjNormalRepresentation N A n).invariants :=
+  Representation.invariants_ofQuotient _ N
 
 /-- **Restricted classes are invariant under conjugation**: restriction `Hⁿ(G, A) ⟶ Hⁿ(N, A)`
 followed by the conjugation action of any `g : G` on `Hⁿ(N, A)` is restriction. -/
