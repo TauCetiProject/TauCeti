@@ -103,6 +103,7 @@ theorem index_range_mapAutFiber_spec :
     (mapAutFiber (Spec.map (CommRingCat.ofHom (algebraMap K L)))
       (Spec.algebraMap_comp_algebraMap K L Ω)).toMonoidHom.range.index =
         Module.finrank K L := by
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L Ω
   rw [range_mapAutFiber_spec,
     Subgroup.index_map_of_bijective (toAutContinuousMulEquiv _ Gal(Ω/K)).toMulEquiv.bijective,
     index_embeddingSubgroup]

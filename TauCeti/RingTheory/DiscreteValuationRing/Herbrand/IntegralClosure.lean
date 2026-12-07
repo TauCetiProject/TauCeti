@@ -92,6 +92,7 @@ private theorem herbrandFun_quotient_embeddingSubgroup_integralClosure (u : ℝ)
         (FixedPoints.subalgebra A (integralClosure A L) (TauCeti.embeddingSubgroup K E L)) u =
       herbrandFun (E ≃ₐ[K] E) (integralClosure A E) u := by
   have := IsGalois.tower_bot_of_normal K E L
+  have := IsGalois.tower_top_of_isGalois K E L
   rw [herbrandFun_fixedPoints_integralClosure A (TauCeti.embeddingSubgroup K E L),
     (TauCeti.equivFixedFieldEmbeddingSubgroup K E L).herbrandFun_integralClosure_eq]
 
@@ -100,6 +101,7 @@ private theorem inverseHerbrandFun_quotient_embeddingSubgroup_integralClosure (v
         (FixedPoints.subalgebra A (integralClosure A L) (TauCeti.embeddingSubgroup K E L)) v =
       inverseHerbrandFun (E ≃ₐ[K] E) (integralClosure A E) v := by
   have := IsGalois.tower_bot_of_normal K E L
+  have := IsGalois.tower_top_of_isGalois K E L
   rw [inverseHerbrandFun_fixedPoints_integralClosure A (TauCeti.embeddingSubgroup K E L),
     (TauCeti.equivFixedFieldEmbeddingSubgroup K E L).inverseHerbrandFun_integralClosure_eq]
 
@@ -108,6 +110,7 @@ private theorem upperJump_quotient_embeddingSubgroup_integralClosure_iff (v : �
         (FixedPoints.subalgebra A (integralClosure A L) (TauCeti.embeddingSubgroup K E L)) v ↔
       UpperJump (E ≃ₐ[K] E) (integralClosure A E) v := by
   have := IsGalois.tower_bot_of_normal K E L
+  have := IsGalois.tower_top_of_isGalois K E L
   rw [upperJump_fixedPoints_integralClosure_iff A (TauCeti.embeddingSubgroup K E L),
     ← (TauCeti.equivFixedFieldEmbeddingSubgroup K E L).upperJump_integralClosure_iff]
 
@@ -133,6 +136,7 @@ Galois, `E / K` normal): `AlgEquiv.restrictNormalHom E` maps `Gal(L/K)^v` onto `
         (AlgEquiv.restrictNormalHom E) =
       upperRamificationGroup (E ≃ₐ[K] E) (integralClosure A E) v := by
   have := IsGalois.tower_bot_of_normal K E L
+  have := IsGalois.tower_top_of_isGalois K E L
   let eK := TauCeti.equivFixedFieldEmbeddingSubgroup K E L
   apply Subgroup.map_injective (f := MonoidHom.ofClass eK.autCongr)
     (by simpa using eK.autCongr.injective)

@@ -106,6 +106,7 @@ theorem embeddingOrbitCount_le_of_tower (E : Type*) [Field E] [Algebra K E] [Alg
 /-- The orbit count never exceeds `[L : K]`. -/
 theorem embeddingOrbitCount_le_finrank (u : RamificationIndexDomain) :
     embeddingOrbitCount K L M u ≤ Module.finrank K L := by
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L M
   rw [← index_embeddingSubgroup K L M]; exact Subgroup.index_antitone le_sup_right
 
 /-- For `L = M`, the orbit count is the index of `G^u` in `Gal(M/K)`. -/
@@ -139,6 +140,7 @@ theorem embeddingOrbitCount_eq_finrank_iff (u : RamificationIndexDomain) :
     embeddingOrbitCount K L M u = Module.finrank K L ↔
       upperRamificationGroup K M u ≤ embeddingSubgroup K L M := by
   have : Module.Finite K L := .left K L M
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L M
   rw [embeddingOrbitCount_def, ← index_embeddingSubgroup K L M]
   refine ⟨fun h ↦ le_sup_left.trans <| Subgroup.relIndex_eq_one.1 <|
     Nat.eq_of_mul_eq_mul_right (index_embeddingSubgroup K L M ▸ Module.finrank_pos)
@@ -358,6 +360,7 @@ theorem relIndex_embeddingSubgroup_lowerRamificationGroup_one :
     (embeddingSubgroup K L M).relIndex
         (lowerRamificationGroup K M 1 ⊔ embeddingSubgroup K L M) =
       ringChar 𝓀[K] ^ wildRamificationExponent K L := by
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L M
   have hmul := Subgroup.relIndex_mul_index
     (le_sup_right : embeddingSubgroup K L M ≤
       lowerRamificationGroup K M 1 ⊔ embeddingSubgroup K L M)
@@ -676,6 +679,7 @@ theorem index_lowerRamificationGroup_succ_sup_embeddingSubgroup (k : ℕ) :
 @[simp]
 theorem length_artinSlopeList :
     (artinSlopeList K L M).length = wildRamificationExponent K L := by
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L M
   have hJ := index_lowerRamificationGroup_succ_sup_embeddingSubgroup K L M
     (largestLowerJump K M).toNat
   rw [lowerRamificationGroup_toNat_largestLowerJump_add_one, bot_sup_eq,
