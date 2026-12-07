@@ -148,9 +148,9 @@ theorem cauchy_map_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Fil
       (l ×ˢ l) (𝓝 (V (v 0))) := h.tendsto_apply hu hAu
   apply cauchy_map_iff'.mpr
   apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
-  simpa only [dist_eq_norm, v.map_sub, V.map_sub, v.map_zero, V.map_zero, norm_zero] using
-    hV.norm
-
+  have hv := hV.norm
+  simp only [v.map_sub, V.map_sub, v.map_zero, V.map_zero, norm_zero] at hv
+  simpa only [dist_eq_norm, v, Submodule.inclusion_apply] using hv
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :
