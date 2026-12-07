@@ -207,47 +207,52 @@ private theorem continuous_quotientLift_of_compactLifts
 
 /-- Precomposition identifies quotient characters homeomorphically with characters trivial on
 the normal subgroup, whenever compact sets in the quotient admit compact lifts. -/
-def pontryaginDualQuotientEquivAnnihilator
-    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
-      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
-    PontryaginDual (G ⧸ H) ≃ₜ* H.pontryaginAnnihilator := by
-  let e : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
-    (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
-      (Equiv.subtypeEquivRight
-        (p := fun f : G →ₜ* Circle ↦ H ≤ (f : G →* Circle).ker)
-        (q := fun f : G →ₜ* Circle ↦ (show PontryaginDual G from f) ∈ H.pontryaginAnnihilator)
-        fun f ↦ by
-        rw [mem_pontryaginAnnihilator (χ := (show PontryaginDual G from f))]
+private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
+  (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
+    ((Equiv.cast (by rfl) : (G →ₜ* Circle) ≃ PontryaginDual G).subtypeEquiv
+      (p := fun f ↦ H ≤ (f : G →* Circle).ker)
+      (q := fun f ↦ f ∈ H.pontryaginAnnihilator) fun f ↦ by
+        rw [mem_pontryaginAnnihilator]
+        change H ≤ (f : G →* Circle).ker ↔ ∀ x ∈ H, f x = 1
         constructor
         · intro h x hx
           exact MonoidHom.mem_ker.mp (h hx)
         · intro h x hx
           exact MonoidHom.mem_ker.mpr (h x hx))
-  have he (χ : PontryaginDual (G ⧸ H)) :
-      (e χ : PontryaginDual G) = PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
-    apply PontryaginDual.ext
-    intro x
-    dsimp only [e, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
-    have h := congrArg (fun f : G →ₜ* Circle ↦ f x)
-      (quotientContinuousMonoidHomEquiv_apply_coe H χ)
-    simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      PontryaginDual.map_apply] using h
-  have hei (χ : H.pontryaginAnnihilator) : e.symm χ =
-      ContinuousMonoidHom.quotientLift χ.val H
-        (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx)) := by
-    dsimp only [e]
-    rw [Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply]
-    exact quotientContinuousMonoidHomEquiv_symm_apply H _
-  exact { e with
+
+private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
+    (quotientCharacterEquiv H χ : PontryaginDual G) =
+      PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
+  calc
+    (quotientCharacterEquiv H χ : PontryaginDual G) =
+        (show PontryaginDual G from (quotientContinuousMonoidHomEquiv H χ).val) := (rfl)
+    _ = (show PontryaginDual G from χ.comp (quotientMkContinuousMonoidHom H)) :=
+      congrArg (fun f : G →ₜ* Circle ↦ (show PontryaginDual G from f))
+        (quotientContinuousMonoidHomEquiv_apply_coe H χ)
+    _ = PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := (rfl)
+
+private theorem quotientCharacterEquiv_symm (χ : H.pontryaginAnnihilator) :
+    (quotientCharacterEquiv H).symm χ = ContinuousMonoidHom.quotientLift χ.val H
+      (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx)) := by
+  change (quotientContinuousMonoidHomEquiv H).symm _ = _
+  exact quotientContinuousMonoidHomEquiv_symm_apply H _
+
+/-- Precomposition identifies quotient characters homeomorphically with characters trivial on
+the normal subgroup, whenever compact sets in the quotient admit compact lifts. -/
+def pontryaginDualQuotientEquivAnnihilator
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
+    PontryaginDual (G ⧸ H) ≃ₜ* H.pontryaginAnnihilator :=
+  { quotientCharacterEquiv H with
     map_mul' := fun χ ψ ↦ by
       apply Subtype.ext
-      apply PontryaginDual.ext
-      intro x
-      simp only [he, PontryaginDual.mul_apply, PontryaginDual.map_apply]
+      simp only [quotientCharacterEquiv_coe]
+      exact map_mul _ χ ψ
     continuous_toFun := ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
-      (fun χ ↦ (he χ) ▸ (e χ).property)).congr fun χ ↦ Subtype.ext (he χ).symm
+      (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸ (quotientCharacterEquiv H χ).property)).congr
+        fun χ ↦ Subtype.ext (quotientCharacterEquiv_coe H χ).symm
     continuous_invFun := (continuous_quotientLift_of_compactLifts H hcompact).congr fun χ ↦
-      (hei χ).symm }
+      (quotientCharacterEquiv_symm H χ).symm }
 
 /-- Applying the quotient-dual equivalence and coercing to the ambient dual is precomposition
 with the quotient projection. -/
@@ -258,13 +263,7 @@ theorem coe_pontryaginDualQuotientEquivAnnihilator_apply
     (χ : PontryaginDual (G ⧸ H)) :
     (H.pontryaginDualQuotientEquivAnnihilator hcompact χ : PontryaginDual G) =
       PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
-  dsimp only [pontryaginDualQuotientEquivAnnihilator]
-  apply PontryaginDual.ext
-  intro x
-  have h := congrArg (fun f : G →ₜ* Circle ↦ f x)
-    (quotientContinuousMonoidHomEquiv_apply_coe H χ)
-  simpa only [Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
-    ContinuousMonoidHom.coe_comp, Function.comp_apply, PontryaginDual.map_apply] using h
+  exact quotientCharacterEquiv_coe H χ
 
 /-- A lifted quotient character evaluates on a coset by evaluating on its representative. -/
 @[simp]
@@ -274,10 +273,9 @@ theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
     (χ : H.pontryaginAnnihilator) (x : G) :
     (H.pontryaginDualQuotientEquivAnnihilator hcompact).symm χ (x : G ⧸ H) = χ.val x :=
     by
-  dsimp only [pontryaginDualQuotientEquivAnnihilator]
-  rw [Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply]
-  rw [quotientContinuousMonoidHomEquiv_symm_apply]
-  exact ContinuousMonoidHom.quotientLift_mk _ _ _ _
+  change (quotientCharacterEquiv H).symm χ (x : G ⧸ H) = χ.val x
+  rw [quotientCharacterEquiv_symm]
+  exact ContinuousMonoidHom.quotientLift_mk (show G →ₜ* Circle from χ.val) H _ x
 
 end Quotient
 
