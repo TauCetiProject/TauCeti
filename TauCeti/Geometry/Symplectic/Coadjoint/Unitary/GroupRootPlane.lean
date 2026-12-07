@@ -53,6 +53,8 @@ group element with coordinate permutation `σ` sends it to `i diag(s ∘ σ⁻¹
 * `TauCeti.isRootPlaneDecomposition_unitaryGroupTraceForm`: the root-plane decomposition of the
   Lie algebra of `U(n)`, with planes of dimension two
   (`TauCeti.finrank_unitaryGroupRootPlane`).
+* `TauCeti.unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint`: the trace form identifies the
+  left-invariant derivation `i diag(s)` with the covector `⟨diag(s), ·⟩`.
 * `TauCeti.weylOrbitPoint_eq_unitaryGroupTorusPoint`: the Weyl group permutes the coordinates of
   `i diag(s)`.
 -/
@@ -252,6 +254,17 @@ theorem coe_unitaryTorusLieSubalgebraPoint (s : ι → ℝ) :
         (G := unitary (Matrix ι ι ℂ)) BoundarylessManifold.isInteriorPoint).symm
         ((unitaryLieAlgebraEquiv ι).symm (unitaryTorusLieMap ι s)) :=
   (rfl)
+
+/-- **The trace form identifies the left-invariant derivation `i diag(s)` with the covector
+`⟨diag(s), ·⟩`**, read on the Lie algebra of `U(n)`. -/
+theorem unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint (s : ι → ℝ) :
+    unitaryGroupTraceForm ι
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := Unitary.model (Matrix ι ι ℂ))
+          (G := unitary (Matrix ι ι ℂ)) BoundarylessManifold.isInteriorPoint
+          (unitaryTorusLieSubalgebraPoint s)) =
+      unitaryTorusDualInclusion ι s ∘ₗ (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap := by
+  rw [coe_unitaryTorusLieSubalgebraPoint, LieEquiv.apply_symm_apply,
+    unitaryGroupTraceForm_symm_unitaryTorusLieMap]
 
 /-- The Weyl group class of a normalizer element `g` acts on `i diag(s)` by conjugation by `g`. -/
 theorem coe_weylOrbitPoint_unitaryTorusLieSubalgebraPoint_normalizerQuotientMk (s : ι → ℝ)

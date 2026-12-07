@@ -98,18 +98,6 @@ section Fin
 
 variable {n : ℕ}
 
-/-- The trace form identifies `i diag(s)` with the covector `⟨diag(s), ·⟩`. -/
-private theorem unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint (s : Fin n → ℝ) :
-    unitaryGroupTraceForm (Fin n)
-        (leftInvariantDerivationLieEquivGroupLieAlgebra
-          (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
-          (G := unitary (Matrix (Fin n) (Fin n) ℂ)) BoundarylessManifold.isInteriorPoint
-          (unitaryTorusLieSubalgebraPoint s)) =
-      unitaryTorusDualInclusion (Fin n) s ∘ₗ
-        (unitaryLieAlgebraEquiv (Fin n)).toLinearEquiv.toLinearMap := by
-  rw [coe_unitaryTorusLieSubalgebraPoint, LieEquiv.apply_symm_apply,
-    unitaryGroupTraceForm_symm_unitaryTorusLieMap]
-
 /-- The regular element `X = i diag(0, -1, …, -(n - 1))` of the Lie algebra of the torus. -/
 private abbrev regularPoint (n : ℕ) : unitaryGroupTorusLieSubspace (Fin n) :=
   unitaryGroupTorusPoint fun j : Fin n ↦ -(j : ℝ)
