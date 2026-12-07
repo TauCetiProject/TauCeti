@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.TateNakayama
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
-import TauCeti.RepresentationTheory.Homological.TateCohomology.Periodic
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.Basic
 
 /-!
@@ -29,15 +27,14 @@ abstract form is `Rep.FiniteCyclicGroup.periodicIso`.
 
 The theorem is the Tate–Nakayama theorem
 (`TauCeti.TateCohomology.cup_bijective_of_forall_isPGroup_of_lTensor_injective`) for the class
-`u` of the trivial representation `ℤ`. Its hypotheses hold on every subgroup `S` of `G`: `S` is
-cyclic, so `H²(S, ℤ)` has `|S|` elements by periodicity, `H¹(S, ℤ) = Hom(S, ℤ)` vanishes, and the
-restriction of `u` generates `H²(S, ℤ)` because `u` has order `n`. Since `ℤ` is flat, the
+`u` of the trivial representation `ℤ`. Its hypotheses hold on every subgroup `S` of `G`: `H²(S, ℤ)`
+has `|S|` elements (`TauCeti.TateCohomology.natCard_groupCohomology_two_res_trivial_int`),
+`H¹(S, ℤ) = Hom(S, ℤ)` vanishes, and the restriction of `u` generates `H²(S, ℤ)` because `u` has
+order `n` (`Rep.FiniteCyclicGroup.addOrderOf_groupCohomologyπEven_one`). Since `ℤ` is flat, the
 condition on `M` is automatic.
 
 ## Main results
 
-* `TauCeti.TateCohomology.addOrderOf_groupCohomologyπEven_one`: the periodicity class of `1`
-  has order `n` in `H²(G, ℤ)`.
 * `TauCeti.TateCohomology.cup_groupCohomologyπEven_bijective`: cup product with the periodicity
   class of `1` is bijective in every degree, for every coefficient representation.
 
@@ -54,40 +51,7 @@ open CategoryTheory Limits groupCohomology Rep.FiniteCyclicGroup
 
 namespace TauCeti.TateCohomology
 
-section Subgroup
-
-attribute [local instance] Subgroup.fintypeOfFinite
-
-/-- For a subgroup `S` of a finite cyclic group `H`, `H²(S, ℤ)` has `|S|` elements: it has the
-order of `Ĥ⁰(S, ℤ) = ℤ/|S|`, by periodicity. -/
-private theorem natCard_groupCohomology_two_res_trivial_int {H : Type} [Group H] [Finite H]
-    [IsCyclic H] (S : Subgroup H) :
-    Nat.card (groupCohomology (Rep.res S.subtype (Rep.trivial ℤ H ℤ)) 2) = Nat.card S := by
-  rw [← natCard_tateCohomology_zero_res_trivial_int_eq_card S,
-    ← natCard_tateCohomology_eq_of_modEq _ 2 0 rfl]
-  exact Nat.card_congr
-    ((_root_.TateCohomology.isoGroupCohomology 2).app _).toLinearEquiv.toEquiv.symm
-
-end Subgroup
-
 variable {G : Type} [CommGroup G] [Fintype G] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
-
-/-- The periodicity class of `1` has order `|G|` in `H²(G, ℤ)`: a multiple `m • 1` is a norm of
-the trivial representation `ℤ` exactly when `|G|` divides `m`. -/
-theorem addOrderOf_groupCohomologyπEven_one
-    (x : LinearMap.ker (Rep.applyAsHom (Rep.trivial ℤ G ℤ) g - 𝟙 _).hom.toLinearMap)
-    (hx : x.val = 1) :
-    addOrderOf (groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two x) = Nat.card G := by
-  have key (m : ℕ) : m • groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two x = 0 ↔
-      Nat.card G ∣ m := by
-    rw [← map_nsmul, groupCohomologyπEven_eq_zero_iff, LinearMap.mem_range]
-    simp only [Representation.IntertwiningMap.coe_toLinearMap, SetLike.val_smul_of_tower, hx,
-      Int.nsmul_eq_mul, mul_one]
-    rw [← Int.natCast_dvd_natCast, dvd_def]
-    exact exists_congr fun y ↦ (Eq.congr_left (Rep.norm_trivial_hom_apply ℤ y)).trans
-      (by rw [smul_eq_mul, eq_comm])
-  exact Nat.dvd_antisymm (addOrderOf_dvd_iff_nsmul_eq_zero.2 ((key _).2 dvd_rfl))
-    ((key _).1 (addOrderOf_nsmul_eq_zero _))
 
 attribute [local instance] Subgroup.fintypeOfFinite in
 /-- **Two-periodicity of a finite cyclic group by cup product.** Let `G` be a finite cyclic group
@@ -110,7 +74,7 @@ theorem cup_groupCohomologyπEven_bijective (M : Rep ℤ G) {r r' : ℤ} (h : r 
   -- The restriction of a class of order `|G|` generates `H²(S, ℤ)`.
   have hgen := groupCohomology.zmultiples_map_subtype_eq_top
     (by
-      rw [addOrderOf_groupCohomologyπEven_one hg x hx, Nat.padicValNat_def]
+      rw [addOrderOf_groupCohomologyπEven_one g hg x hx, Nat.padicValNat_def]
       exact pow_multiplicity_dvd _ _) hS
     (natCard_groupCohomology_two_res_trivial_int S)
   exact AddSubgroup.mem_zmultiples_iff.1 (hgen ▸ AddSubgroup.mem_top y)

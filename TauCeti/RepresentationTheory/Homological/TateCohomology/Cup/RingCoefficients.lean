@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedComm
 
 /-!
-# The Tate cohomology ring of a commutative algebra with trivial action
+# The Tate cohomology ring of an algebra with trivial action
 
 Let `G` be a finite group, `k` a commutative ring and `R` a `k`-algebra, on which `G` acts
 trivially. Multiplication `R ⊗ R → R` is a morphism of representations (`Rep.trivialMul`),
@@ -36,6 +36,8 @@ of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
 * `TauCeti.TateCohomology.cupMul_assoc`: the product is associative.
 * `TauCeti.TateCohomology.cupMul_comm`: for commutative `R` the product is graded commutative,
   `x y = (-1)^(p q) y x`.
+* `TauCeti.TateCohomology.eq_zero_of_zsmul_eq_zero`: multiplication by an integer that is a unit
+  of `R` is injective on Tate cohomology.
 * `TauCeti.TateCohomology.cupMul_self_eq_zero`: if `2` is a unit of `R`, then `x x = 0` for `x`
   of odd degree.
 
@@ -102,6 +104,14 @@ end Monoid
 
 variable (k : Type u) (G : Type v) [CommRing k] [Group G] (R : Type u) [Ring R] [Algebra k R]
 
+variable {k G R} in
+/-- Precomposing a morphism `f` out of `M ⊗ R` with `m ↦ m ⊗ 1` evaluates `f` at `m ⊗ 1`. -/
+private theorem tensorInvariant_one_comp_hom_apply {M P : Rep k G} (f : M ⊗ trivial k G R ⟶ P)
+    (m : M) :
+    (tensorInvariant M (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫ f).hom m =
+      f.hom (m ⊗ₜ[k] (1 : R)) :=
+  congrArg f.hom (tensorInvariant_hom_apply M _ m)
+
 /-- `1` is a right unit of multiplication: tensoring on the right with the invariant `1` and then
 multiplying is the identity. -/
 @[reassoc (attr := simp)]
@@ -109,11 +119,7 @@ theorem tensorInvariant_one_trivialMul :
     tensorInvariant (trivial k G R) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
       trivialMul k G R = 𝟙 _ := by
   ext a
-  have ht : (tensorInvariant (trivial k G R)
-      (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants)).hom a = a ⊗ₜ[k] (1 : R) :=
-    tensorInvariant_hom_apply _ _ a
-  simpa [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] using
-    congrArg (trivialMul k G R).hom ht
+  exact (tensorInvariant_one_comp_hom_apply (trivialMul k G R) a).trans (by simp)
 
 /-- `1` is a left unit of multiplication: tensoring on the left with the invariant `1` and then
 multiplying is the identity. -/
@@ -122,11 +128,8 @@ theorem tensorInvariant_one_braiding_trivialMul :
     tensorInvariant (trivial k G R) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
       (β_ _ _).hom ≫ trivialMul k G R = 𝟙 _ := by
   ext a
-  have ht : (tensorInvariant (trivial k G R)
-      (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants)).hom a = a ⊗ₜ[k] (1 : R) :=
-    tensorInvariant_hom_apply _ _ a
-  simpa [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] using
-    congrArg (fun y ↦ (trivialMul k G R).hom (TensorProduct.comm k R R y)) ht
+  exact (tensorInvariant_one_comp_hom_apply ((β_ _ _).hom ≫ trivialMul k G R) a).trans
+    (by simp)
 
 end Rep
 
@@ -200,6 +203,25 @@ theorem cupMul_assoc {p q s r₁ r₂ r : ℤ} (h₁ : p + q = r₁) (h₂ : q +
     Rep.whiskerRight_trivialMul_trivialMul, Functor.map_comp, ModuleCat.comp_apply, cup_assoc,
     Functor.map_comp, ModuleCat.comp_apply, ← cup_map_right, cupMul_apply, cupMul_apply]
 
+/-- If the integer `m` is a unit of `R`, then multiplication by `m` is injective on
+`Ĥʳ(G, R)`. -/
+theorem eq_zero_of_zsmul_eq_zero {m : ℤ} (hm : IsUnit (m : R)) {r : ℤ}
+    {x : tateCohomology (Rep.trivial k G R) r} (h : m • x = 0) : x = 0 := by
+  -- Multiplication by `m⁻¹` on the coefficients induces an inverse of multiplication by `m`.
+  obtain ⟨c, hc⟩ := hm
+  let φ : Rep.trivial k G R ⟶ Rep.trivial k G R :=
+    (Rep.trivialFunctor k G).map (ModuleCat.ofHom (LinearMap.mulLeft k (c⁻¹ : Rˣ).val))
+  have hφ : m • φ = 𝟙 _ := by
+    ext a
+    have ha : (m : R) * ((c⁻¹ : Rˣ) * a) = a := by rw [← mul_assoc, ← hc, Units.mul_inv, one_mul]
+    simpa [φ, Rep.zsmul_hom, zsmul_eq_mul] using ha
+  calc x = (tateCohomologyFunctor r).map (m • φ) x := by
+        rw [hφ, CategoryTheory.Functor.map_id, ModuleCat.id_apply]
+    _ = (tateCohomologyFunctor r).map φ (m • x) := by
+        rw [Functor.map_zsmul, map_zsmul]
+        exact LinearMap.congr_fun (ModuleCat.hom_zsmul m _) _
+    _ = 0 := by rw [h, map_zero]
+
 section CommRing
 
 variable {R : Type u} [CommRing R] [Algebra k R]
@@ -212,36 +234,18 @@ theorem cupMul_comm {p q r : ℤ} (h : p + q = r) (x : tateCohomology (Rep.trivi
   rw [cupMul_apply, ← Rep.braiding_hom_trivialMul, Functor.map_comp, ModuleCat.comp_apply,
     cup_gradedComm, Units.smul_def, map_zsmul, cupMul_apply, Units.smul_def]
 
-/-- **Odd classes square to zero** when `2` is a unit of the coefficients: for `x` of odd degree,
-graded commutativity gives `x x = -x x`. -/
+/-- **Odd classes square to zero** when `2` is a unit of the coefficients: `x x = 0` for every
+class `x` of odd degree. -/
 theorem cupMul_self_eq_zero (h2 : IsUnit (2 : R)) {p r : ℤ} (hp : Odd p) (h : p + p = r)
     (x : tateCohomology (Rep.trivial k G R) p) : cupMul R p p r h x x = 0 := by
+  -- Graded commutativity gives `x x = -x x`, so `2 • x x = 0`.
+  refine eq_zero_of_zsmul_eq_zero (m := 2) (by exact_mod_cast h2) ?_
   have hneg : cupMul R p p r h x x = -cupMul R p p r h x x := by
     conv_lhs => rw [cupMul_comm]
     rw [Int.negOnePow_odd _ (hp.mul hp), Units.neg_smul, one_smul]
-  -- Multiplication by `2⁻¹` on the coefficients undoes multiplication by `2` on cohomology.
-  obtain ⟨c, hc⟩ := h2.exists_left_inv
-  let φ : Rep.trivial k G R ⟶ Rep.trivial k G R :=
-    (Rep.trivialFunctor k G).map (ModuleCat.ofHom (LinearMap.mulLeft k c))
-  have hφ : (2 : ℤ) • φ = 𝟙 _ := by
-    ext a
-    simp only [Rep.zsmul_hom, Rep.trivialFunctor_map_hom, ConcreteCategory.hom_ofHom,
-      Representation.IntertwiningMap.coe_toLinearMap, Representation.IntertwiningMap.coe_zsmul,
-      Representation.IntertwiningMap.coe_mk, Pi.smul_apply, LinearMap.mulLeft_apply, zsmul_eq_mul,
-      Int.cast_ofNat, Rep.hom_id, Representation.IntertwiningMap.toLinearMap_id, LinearMap.id_coe,
-      id_eq, φ]
-    linear_combination a * hc
-  have h2x : (2 : ℤ) • cupMul R p p r h x x = 0 := by
-    rw [two_zsmul]
-    nth_rewrite 2 [hneg]
-    exact add_neg_cancel _
-  calc cupMul R p p r h x x
-      = (tateCohomologyFunctor r).map ((2 : ℤ) • φ) (cupMul R p p r h x x) := by
-        rw [hφ, CategoryTheory.Functor.map_id, ModuleCat.id_apply]
-    _ = (tateCohomologyFunctor r).map φ ((2 : ℤ) • cupMul R p p r h x x) := by
-        rw [Functor.map_zsmul, map_zsmul]
-        exact LinearMap.congr_fun (ModuleCat.hom_zsmul 2 _) _
-    _ = 0 := by rw [h2x, map_zero]
+  rw [two_zsmul]
+  nth_rewrite 2 [hneg]
+  exact add_neg_cancel _
 
 end CommRing
 
