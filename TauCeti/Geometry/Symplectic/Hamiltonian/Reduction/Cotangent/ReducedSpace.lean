@@ -433,15 +433,15 @@ theorem mpullback_quotientMk_mpullback_orbitSubmersionReducedSpaceDiffeomorph_li
   have := h.isManifold_levelSubMulAction hreg hn
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
   have := h.isManifold_orbitRelQuotient hreg hn d
-  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
-  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
-    fun q q' ↦ eq_comm.trans (hfib q' q)
   refine (SmoothForm.mpullback_mpullback _ _ _
     (orbitSubmersionReducedSpaceDiffeomorph h hreg hn d hρ hρsurj hfib).contMDiff _).trans ?_
   -- The diffeomorphism composed with the orbit projection is the reduction map along `ρ`.
   convert mpullback_reductionMap_comp_liouvilleForm hρ
     (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
-    (fun z ↦ (momentMap_eq_zero_iff_of_ker_eq (hker _)).1 (h.mem_levelSubMulAction.1 z.property))
+    (fun z v hv ↦ by
+      -- Covectors in `μ⁻¹(0)` vanish on the vertical vectors of `ρ`: the case `α = 0`.
+      simpa using levelSubMulAction_snd_add_apply_eq_zero_of_mfderiv_eq_zero (α := 0)
+        (fun _ _ ↦ by simp) hρ hfib z v hv)
     using 3
   exact funext (orbitSubmersionReducedSpaceDiffeomorph_mk hreg hn d hρ hρsurj hfib)
 

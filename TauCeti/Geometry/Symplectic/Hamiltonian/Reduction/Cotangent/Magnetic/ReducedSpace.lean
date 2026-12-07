@@ -327,6 +327,20 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
   [IsManifold IB ∞ B] {ρ : Q → B} (hρ : IsSubmersion I IB ∞ ρ) (hρsurj : Surjective ρ)
   (hfib : ∀ q q', ρ q = ρ q' ↔ ∃ g : G, g • q' = q)
 
+variable (hα) in
+omit [IsManifold IB ∞ B] in
+include hα hρ hfib in
+/-- **Covectors in `μ⁻¹(ν)` vanish on the vertical vectors of an orbit submersion, after the
+magnetic translation.** For a submersion `ρ : Q → B` whose fibres are the `G`-orbits and a covector
+`p` at `q` in `μ⁻¹(ν)`, the translated covector `p + α_q` vanishes on `ker dρ_q`, which consists of
+the orbit directions. -/
+theorem levelSubMulAction_snd_add_apply_eq_zero_of_mfderiv_eq_zero (z : h.levelSubMulAction ν)
+    (v : TangentSpace I (z : CotangentBundle I Q).proj)
+    (hv : mfderiv I IB ρ (z : CotangentBundle I Q).proj v = 0) :
+    (z : CotangentBundle I Q).snd v + α.val (z : CotangentBundle I Q).proj ![v] = 0 :=
+  (momentMap_eq_iff_of_ker_eq (ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
+    (fun q q' ↦ eq_comm.trans (hfib q' q)) _) hα).1 (h.mem_levelSubMulAction.1 z.property) v hv
+
 variable (h hαinv hα) in
 /-- **Magnetic cotangent reduction along an orbit submersion.** For a free and proper smooth action
 of a Lie group `G` on `Q`, a `G`-invariant one-form `α` on `Q` pairing every fundamental vector
@@ -394,12 +408,9 @@ theorem magneticOrbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv
       (z : CotangentBundle I Q).snd v + α.val (z : CotangentBundle I Q).proj ![v] := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let := h.orbitRelQuotientChartedSpace ν hreg hn d
-  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
-  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
-    (fun q q' ↦ eq_comm.trans (hfib q' q)) (z : CotangentBundle I Q).proj
   rw [magneticOrbitSubmersionReducedSpaceDiffeomorph_mk]
   exact magneticReductionMap_snd_apply_mfderiv (hρ.hasRightInverse_mfderiv (by simp) _)
-    ((momentMap_eq_iff_of_ker_eq hker hα).1 (h.mem_levelSubMulAction.1 z.property)) v
+    (levelSubMulAction_snd_add_apply_eq_zero_of_mfderiv_eq_zero hα hρ hfib z) v
 
 /-- **Magnetic cotangent reduction along an orbit submersion: the symplectic forms.** Let `β` be a
 two-form on `B` with `ρ^* β = dα`. The diffeomorphism `μ⁻¹(ν) / G_ν ≅ T*B` pulls the twisted form
@@ -431,9 +442,6 @@ theorem mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplect
   let := h.orbitRelQuotientChartedSpace ν hreg hn d
   have := h.isManifold_orbitRelQuotient hreg hn d
   have hp := h.isSubmersion_quotientMk_levelSubMulAction hreg hn d
-  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
-  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
-    fun q q' ↦ eq_comm.trans (hfib q' q)
   intro β hβ η hη
   -- Pulling back along the orbit projection `π` is injective, and the diffeomorphism composed with
   -- `π` is the magnetic reduction map along `ρ` on the level.
@@ -444,8 +452,7 @@ theorem mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplect
   rw [twistedSymplecticForm_def]
   convert mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback hρ hβ
     (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
-    (fun z ↦ (momentMap_eq_iff_of_ker_eq (hker _) hα).1 (h.mem_levelSubMulAction.1 z.property))
-    using 3
+    (levelSubMulAction_snd_add_apply_eq_zero_of_mfderiv_eq_zero hα hρ hfib) using 3
   exact funext (magneticOrbitSubmersionReducedSpaceDiffeomorph_mk hreg hn d hρ hρsurj hfib)
 
 end ReducedSpace
