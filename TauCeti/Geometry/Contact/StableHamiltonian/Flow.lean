@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Contact.StableHamiltonian.Flat
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.TwoForm.Characteristic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
-import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.Geometry.Manifold.Flow.Monodromy
 
 /-!
 # The characteristic flow of a stable Hamiltonian structure
@@ -414,39 +414,11 @@ theorem charpoly_mfderiv_flowOf_characteristicVectorField {T : ℝ} {p : M}
     (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
     (hp : flowOf (α.characteristicVectorField ω) T p = p) :
     (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p).toLinearMap.charpoly =
-      (X - 1) * (h.linearizedReturn hT hp).charpoly := by
-  have hv := contMDiff_one_characteristicVectorField h
-  let Mo : Module.End ℝ (TangentSpace I p) :=
-    (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p).toLinearMap
-  have hfix : Mo (α.characteristicVectorField ω p) = α.characteristicVectorField ω p :=
-    (mfderiv_flowOf_apply_self hv hT).trans (congrArg (α.characteristicVectorField ω) hp)
-  set K := α.kerDistribution p
-  set L := ℝ ∙ α.characteristicVectorField ω p
-  have hMo : ∀ v : TangentSpace I p,
-      Mo v = mfderiv I I (flowOf (α.characteristicVectorField ω) T) p v := fun v ↦
-    congrFun (ContinuousLinearMap.coe_coe
-      (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p)) v
-  have hK : K ≤ K.comap Mo := fun v hv' ↦ by
-    rw [Submodule.mem_comap, hMo]
-    have hm := (h.mfderiv_flowOf_characteristicVectorField_mem_kerDistribution_iff hT v).2 hv'
-    rwa [hp] at hm
-  have hres : Mo.restrict hK = h.linearizedReturn hT hp := by
-    refine LinearMap.ext fun v ↦ Subtype.ext ?_
-    rw [LinearMap.coe_restrict_apply, h.coe_linearizedReturn_apply, hMo]
-  -- On the quotient `T_p M / ξ_p`, identified with the characteristic line, `dφ_T(p)` is `1`.
-  let e := Submodule.quotientEquivOfIsCompl K L
+      (X - 1) * (h.linearizedReturn hT hp).charpoly :=
+  charpoly_mfderiv_flowOf_eq_X_sub_one_mul_of_isCompl (contMDiff_one_characteristicVectorField h)
+    hT hp (characteristicVectorField_ne_zero (h.isContact p))
     (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
-  have hQ : e.conj (K.mapQ K Mo hK) = 1 := by
-    refine LinearMap.ext fun ⟨u, hu⟩ ↦ ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hu
-    simp only [e, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-      comp_apply, Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.mapQ_apply,
-      Submodule.quotientEquivOfIsCompl_apply_mk, map_smul, hfix,
-      Submodule.projectionOnto_apply_of_mem_left _ hu, one_apply_eq_self]
-  have hcharQ : (K.mapQ K Mo hK).charpoly = X - 1 := by
-    rw [← LinearEquiv.charpoly_conj e, hQ, LinearMap.charpoly_one,
-      finrank_span_singleton (characteristicVectorField_ne_zero (h.isContact p)), pow_one]
-  rw [LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ K Mo hK, hres, hcharQ, mul_comm]
+    (h.coe_linearizedReturn_apply hT hp)
 
 end IsStableHamiltonian
 

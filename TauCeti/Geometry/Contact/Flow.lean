@@ -225,11 +225,9 @@ contact form `α` through `x` is defined at time `t`, the time-`t` map pulls `α
 theorem IsContactForm.mpullback_flowOf_reebVectorField_apply (hα : α.IsContactForm) {t : ℝ}
     {x : M} (hx : (t, x) ∈ flowDomain α.reebVectorField) :
     TauCeti.mpullback I I (flowOf α.reebVectorField t) α.val x = α.val x := by
-  have hX : α.IsContactHamiltonianVectorField 1 α.reebVectorField := by
-    rw [← hα.contactHamiltonianVectorField_one]
-    exact hα.isContactHamiltonianVectorField_contactHamiltonianVectorField 1
-  exact (hX.mpullback_flowOf_apply_eq_self_iff hα contMDiff_const).2
-    (fun y ↦ by simp [Pi.one_def, mvfderiv_const]) t x hx
+  have h := hα.isStableHamiltonian.mpullback_flowOf_characteristicVectorField_apply
+    (characteristicVectorField_mextDerivₗ α ▸ hx)
+  rwa [characteristicVectorField_mextDerivₗ] at h
 
 /-- **The Reeb flow is strict.** The flow of the Reeb vector field of a contact form, when it is
 complete, consists of strict contactomorphisms. -/
