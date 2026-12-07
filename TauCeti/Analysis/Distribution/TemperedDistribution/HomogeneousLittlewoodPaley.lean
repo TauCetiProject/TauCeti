@@ -338,7 +338,7 @@ theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq
     homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
       homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 :=
   homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
-    (φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ' h hjk)
+    (φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ' h hjk)
 
 /-- **Almost orthogonality of a single family of homogeneous blocks with width two.** If
 `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
@@ -347,7 +347,7 @@ theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq
     (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℤ} (hjk : 2 ≤ |j - k|) :
     homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ k = 0 :=
   (homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
-    (φ.littlewoodPaley_mul_littlewoodPaley_eq_zero_of_two_le_abs hφ hjk)).1
+    (φ.littlewoodPaley_mul_eq_zero_of_two_le_abs hφ hjk)).1
 
 /-- **The nearby homogeneous blocks reproduce `Pⱼ`.** If the cutoffs `ψⱼ` and `ψₖ` have disjoint
 supports whenever `j + L ≤ k`, then `∑_{|k - j| < L} Pₖ Pⱼ = Pⱼ`. -/
@@ -381,7 +381,7 @@ theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaley
     omega
   rw [hW]
   exact sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock φ
-    (fun _ _ h ↦ φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ hφ (by exact_mod_cast h)) j
+    (fun _ _ h ↦ φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ hφ (by exact_mod_cast h)) j
 
 /-- **The low-frequency blocks see only the low frequencies.** If the cutoff `ψⱼ` is carried by
 the ball where `φ (2^{-N} ·) = 1`, which is guaranteed by `2^j φ.rOut ≤ 2^N φ.rIn`, then `Pⱼ` does

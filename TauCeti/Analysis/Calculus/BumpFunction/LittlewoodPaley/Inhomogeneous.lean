@@ -52,9 +52,9 @@ For the enlarged cutoffs `Ψⱼ = ∑_{j + 1 - L ≤ k < j + L} ψₖ`, see
 * `ContDiffBump.littlewoodPaleyOverlap`, `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero`,
   and `ContDiffBump.exists_inhomogeneousLittlewoodPaley_mul_eq_zero`: explicit overlap width and
   finite overlap of the pieces, also between the partitions of two bump functions, and
-  `ContDiffBump.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero`: if
+  `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul`: if
   `φ.rOut ≤ 2 φ'.rIn`, then `ψⱼ ψ'ₖ = 0` for `j + 2 ≤ k`, with the symmetric single-partition
-  form `ContDiffBump.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero_of_or`;
+  form `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le`;
   both follow from `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_pow_mul`
   (`φ.rOut ≤ 2 ^ n φ'.rIn` gives width `n + 1`).
 * `ContDiffBump.sum_Ico_inhomogeneousLittlewoodPaley_mul` and
@@ -471,7 +471,7 @@ theorem exists_inhomogeneousLittlewoodPaley_mul_eq_zero (φ' : ContDiffBump (0 :
 piece `ψ'ₖ` of the partition of `φ'` have disjoint supports whenever `j + 2 ≤ k`. For `φ' = φ`
 the hypothesis holds for a bump function equal to `1` on the ball of radius `1` and supported in
 the ball of radius `2`, and then only neighbouring pieces meet. -/
-theorem inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero
+theorem inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul
     (φ' : ContDiffBump (0 : E)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ} (hjk : j + 2 ≤ k) (ξ : E) :
     φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 :=
   φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_pow_mul φ' (n := 1) (by rwa [pow_one])
@@ -479,13 +479,13 @@ theorem inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero
 
 /-- **Only neighbouring pieces meet.** If `φ.rOut ≤ 2 φ.rIn`, then `ψⱼ ψₖ = 0` whenever
 `j + 2 ≤ k` or `k + 2 ≤ j`. -/
-theorem inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero_of_or
+theorem inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le
     (h : φ.rOut ≤ 2 * φ.rIn) {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) (ξ : E) :
     φ.inhomogeneousLittlewoodPaley j ξ * φ.inhomogeneousLittlewoodPaley k ξ = 0 := by
   rcases hjk with hjk | hjk
-  · exact φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ h hjk ξ
+  · exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ h hjk ξ
   · rw [mul_comm]
-    exact φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ h hjk ξ
+    exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ h hjk ξ
 
 /-- **Finite overlap in a window.** The pieces `ψₖ` and `ψᵢ` of the partition have disjoint
 supports unless `i` lies in the window `k - L ≤ i < k + L`, for the overlap width

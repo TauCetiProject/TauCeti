@@ -124,7 +124,7 @@ blocks `Δⱼ u`.
 * `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero`: almost
   orthogonality with width two between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`, and,
   when `φ.rOut ≤ 2 φ.rIn`,
-  `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_or` and
+  `littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le` and
   `TemperedDistribution.sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock`: `Δⱼ Δₖ = 0` for
   `|j - k| ≥ 2`, and the three neighbouring blocks reproducing `Δⱼ`.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_compL_eq_zero`: almost orthogonality, also
@@ -538,16 +538,16 @@ theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero (φ' : ContDiffB
     littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ' k = 0 ∧
       littlewoodPaleyBlock F φ' k ∘L littlewoodPaleyBlock F φ j = 0 :=
   littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
-    (φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ' h hjk)
+    (φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ' h hjk)
 
 /-- **Almost orthogonality of a single partition with width two.** If `φ.rOut ≤ 2 φ.rIn`, as for a
 bump function equal to `1` on the ball of radius `1` and supported in the ball of radius `2`, then
 `Δⱼ Δₖ = 0` whenever `|j - k| ≥ 2`. -/
-theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_or (hφ : φ.rOut ≤ 2 * φ.rIn)
-    {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) :
+theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le
+    (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) :
     littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ k = 0 :=
   (littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
-    (φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero_of_or hφ hjk)).1
+    (φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le hφ hjk)).1
 
 variable (F) in
 /-- The **enlarged Littlewood–Paley block** `Δ'ⱼ u = 𝓕⁻ (Ψⱼ • 𝓕 u)` of width `L`, the Fourier
@@ -624,7 +624,7 @@ theorem sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock (hφ : φ.rOut �
     simp only [Finset.mem_Icc, Finset.mem_Ico]
     omega
   have h := enlargedLittlewoodPaleyBlock_compL_littlewoodPaleyBlock (F := F) φ (L := 2)
-    (fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ hφ) j
+    (fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ hφ) j
   rw [enlargedLittlewoodPaleyBlock_eq_sum_Ico, ← hW] at h
   refine Eq.trans ?_ h
   ext1 u
