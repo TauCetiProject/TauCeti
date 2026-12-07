@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
-import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Annuli of small energy for Floer solutions in a closed manifold
@@ -121,32 +120,17 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
   rcases (norm_nonneg (w - w₀)).eq_or_lt with ht | ht
   · rw [show t = 0 from ht.symm]
     simpa using hη
-  -- The closed disc of radius `t / 8` about `w`, in the sup norm, lies in the annulus `A`.
-  have hsub : closedBall (L' w) (t / 8) ⊆ L'.symm ⁻¹' A := by
-    intro z hz
-    have h1 : ‖w - L'.symm z‖ ≤ 2 * ‖L' w - z‖ := norm_sub_equivRealProdCLM_symm_le_two_mul w z
-    have h2 : ‖L' w - z‖ ≤ t / 8 := by rwa [← dist_eq_norm, dist_comm]
-    have h3 : ‖L'.symm z - w₀‖ ≤ ‖w - w₀‖ + ‖w - L'.symm z‖ :=
-      (norm_sub_le_norm_sub_add_norm_sub _ w _).trans_eq
-        (by rw [norm_sub_rev (L'.symm z), add_comm])
-    have h4 : ‖w - w₀‖ ≤ ‖w - L'.symm z‖ + ‖L'.symm z - w₀‖ :=
-      norm_sub_le_norm_sub_add_norm_sub _ _ _
-    refine ⟨?_, by linarith [hw.2]⟩
-    rcases le_or_gt 0 a with _ | _ <;> linarith [hw.1, norm_nonneg (L'.symm z - w₀)]
   have hAΩ : L'.symm ⁻¹' A ⊆ Ω := fun z hz ↦ by
     simpa only [L'.apply_symm_apply] using hAU _ hz
-  have hcU : closedBall (L' w) (t / 8) ⊆ Ω := hsub.trans hAΩ
+  -- The closed disc of radius `t / 8` about `w`, in the sup norm, lies in the annulus `A`.
+  have hcU : closedBall (L' w) (t / 8) ⊆ Ω :=
+    (closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le hw).trans hAΩ
   have hρc : ContinuousOn ρ Ω :=
     continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) hu
-  have hAc : IsCompact (L'.symm ⁻¹' A) :=
-    L'.symm.toHomeomorph.isCompact_preimage.2 (isCompact_setOf_le_norm_sub_le w₀ _ _)
   -- The energy of the disc is at most that of the annulus.
-  have hE' : ∫ z in ball (L' w) (t / 8), ρ z < δ / 2 := by
-    refine lt_of_le_of_lt ?_ ((setIntegral_preimage_equivRealProdCLM_symm ρ A).trans_lt hE)
-    exact setIntegral_mono_set ((hρc.mono hAΩ).integrableOn_compact hAc)
-      ((ae_restrict_iff' hAc.isClosed.measurableSet).2 (Eventually.of_forall fun z hz ↦
-        floerEnergyDensity_nonneg hω (hJt p hp _ (hΩD (hAΩ hz)) _) (hfl z (hAΩ hz))))
-      (Eventually.of_forall (ball_subset_closedBall.trans hsub))
+  have hE' : ∫ z in ball (L' w) (t / 8), ρ z < δ / 2 :=
+    (setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le hw (hρc.mono hAΩ) fun z hz ↦
+      floerEnergyDensity_nonneg hω (hJt p hp _ (hΩD (hAΩ hz)) _) (hfl z (hAΩ hz))).trans_lt hE
   have ht8 : (t / 8) ^ 2 < δ / 2 := by
     nlinarith [mul_self_le_mul_self ht.le hw.2]
   have h := hsmall hp hΩ hΩD hu hfl (by positivity) hcU

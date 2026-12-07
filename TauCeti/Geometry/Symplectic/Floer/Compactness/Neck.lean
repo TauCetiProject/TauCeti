@@ -372,33 +372,16 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_a
   rcases (norm_nonneg (w - w₀)).eq_or_lt with ht | ht
   · rw [show t = 0 from ht.symm]
     simpa using hη
+  have hAU' : L'.symm ⁻¹' A ⊆ U := fun z hz ↦ by
+    simpa only [L'.apply_symm_apply] using hAU _ hz
   -- The closed disc of radius `t / 8` about `w`, in the sup norm, lies in the annulus `A`.
-  have hsub : closedBall (L' w) (t / 8) ⊆ L'.symm ⁻¹' A := by
-    intro z hz
-    have h1 : ‖w - L'.symm z‖ ≤ 2 * ‖L' w - z‖ := norm_sub_equivRealProdCLM_symm_le_two_mul w z
-    have h2 : ‖L' w - z‖ ≤ t / 8 := by rwa [← dist_eq_norm, dist_comm]
-    have h3 : ‖L'.symm z - w₀‖ ≤ ‖w - w₀‖ + ‖w - L'.symm z‖ :=
-      (norm_sub_le_norm_sub_add_norm_sub _ w _).trans_eq
-        (by rw [norm_sub_rev (L'.symm z), add_comm])
-    have h4 : ‖w - w₀‖ ≤ ‖w - L'.symm z‖ + ‖L'.symm z - w₀‖ :=
-      norm_sub_le_norm_sub_add_norm_sub _ _ _
-    refine ⟨?_, by linarith [hw.2]⟩
-    rcases le_or_gt 0 a with _ | _ <;> linarith [hw.1, norm_nonneg (L'.symm z - w₀)]
-  have hcU : closedBall (L' w) (t / 8) ⊆ U := fun z hz ↦ by
-    simpa only [L'.apply_symm_apply] using hAU _ (hsub hz)
+  have hcU : closedBall (L' w) (t / 8) ⊆ U :=
+    (closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le hw).trans hAU'
   have hρc := continuousOn_floerEnergyDensity_zero (ω := ω) hU hu
-  have hAc : IsCompact (L'.symm ⁻¹' A) :=
-    L'.symm.toHomeomorph.isCompact_preimage.2 (isCompact_setOf_le_norm_sub_le w₀ _ _)
-  have hAint : IntegrableOn ρ (L'.symm ⁻¹' A) :=
-    (hρc.mono fun z hz ↦ by simpa only [L'.apply_symm_apply] using hAU _ hz).integrableOn_compact
-      hAc
   -- The energy of the disc is at most that of the annulus.
-  have hE' : ∫ z in ball (L' w) (t / 8), ρ z < δ := by
-    refine lt_of_le_of_lt ?_ ((setIntegral_preimage_equivRealProdCLM_symm ρ A).trans_lt hE)
-    exact setIntegral_mono_set hAint ((ae_restrict_iff' hAc.isClosed.measurableSet).2
-      (Eventually.of_forall fun z hz ↦ floerEnergyDensity_nonneg hω (hJ₀ _)
-        (hhol z (by simpa only [L'.apply_symm_apply] using hAU _ hz))))
-      (Eventually.of_forall (ball_subset_closedBall.trans hsub))
+  have hE' : ∫ z in ball (L' w) (t / 8), ρ z < δ :=
+    (setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le hw (hρc.mono hAU') fun z hz ↦
+      floerEnergyDensity_nonneg hω (hJ₀ _) (hhol z (hAU' hz))).trans_lt hE
   have h := hsmall (by positivity : 0 < t / 8)
     ((contMDiffOn_three_of_isComplexLinearMap J₀ hU hu hhol).mono
       (ball_subset_closedBall.trans hcU))

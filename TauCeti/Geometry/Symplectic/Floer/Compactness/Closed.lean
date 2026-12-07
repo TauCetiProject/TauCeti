@@ -56,7 +56,7 @@ the energy density of a `C³` solution for one member of the family is continuou
   `s² ρ(z₀) < η`, whatever the image of the disc
   (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt`).
   Hofer's lemma (`TauCeti.hofer_of_continuousOn_closedBall`) and the disc estimate above first give
-  `s √ρ < 4 σ` on `closedBall z₀ (s / 2)` for a fixed `σ`. Then `e ∘ u` is Lipschitz with constant
+  `s √ρ < 8 σ` on `closedBall z₀ (s / 2)` for a fixed `σ`. Then `e ∘ u` is Lipschitz with constant
   of order `1 / s` there, so a disc of radius proportional to `s` about `z₀` has image of radius
   less than `l`, and the mean-value inequality on it gives the bound. This is the form in which
   small energy enters the analysis of the necks between a bubble and its attachment point.

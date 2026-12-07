@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Topology.MetricSpace.Annulus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Complex.Isometry
@@ -53,6 +54,10 @@ disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
 (`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`). Likewise a function integrable on
 the square `‖z - z₀‖ < R`, read in the complex coordinate, is integrable on the disc of radius `R`
 about the point with real coordinates `z₀` (`TauCeti.integrableOn_comp_equivRealProdCLM_ball`).
+For `w` in the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2`, the integral of a nonnegative continuous
+function over the sup-norm ball of radius `|w - w₀| / 8` about the real coordinates of `w` is at
+most its integral over the annulus `a / 4 ≤ |w - w₀| ≤ 2b`
+(`TauCeti.setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le`).
 Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
 (`Complex.integral_comp_mul_left_of_norm_eq_one`).
 Reflection across the imaginary axis transports integrability and integrals along preimages
@@ -301,6 +306,28 @@ theorem integrableOn_comp_equivRealProdCLM_ball {E : Type*} [NormedAddCommGroup 
   ((Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
     Complex.measurableEquivRealProd.measurableEmbedding).2 hρ).mono_set
       (mapsTo_equivRealProdCLM_ball z₀ R)
+
+/-- For `w` in the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2`, the integral of a function `f`, continuous
+and nonnegative on the annulus `A : a / 4 ≤ |w - w₀| ≤ 2b` read in the real coordinates, over the
+sup-norm ball of radius `|w - w₀| / 8` about the real coordinates of `w` is at most its integral
+over `A`: the ball lies in `A`. -/
+theorem setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le {f : ℝ × ℝ → ℝ} {w₀ w : ℂ}
+    {a b : ℝ} (hw : a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2)
+    (hf : ContinuousOn f
+      (Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a / 4 ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ 2 * b}))
+    (hf0 : ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a / 4 ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ 2 * b},
+      0 ≤ f z) :
+    ∫ z in Metric.ball (Complex.equivRealProdCLM w) (‖w - w₀‖ / 8), f z ≤
+      ∫ z in {z : ℂ | a / 4 ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ 2 * b}, f (Complex.equivRealProdCLM z) := by
+  have hAc : IsCompact
+      (Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a / 4 ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ 2 * b}) :=
+    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+      (isCompact_setOf_le_norm_sub_le w₀ _ _)
+  rw [← Complex.setIntegral_preimage_equivRealProdCLM_symm]
+  exact setIntegral_mono_set (hf.integrableOn_compact hAc)
+    ((ae_restrict_iff' hAc.isClosed.measurableSet).2 (Filter.Eventually.of_forall hf0))
+    (Filter.Eventually.of_forall (Metric.ball_subset_closedBall.trans
+      (closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le hw)))
 
 /-- The half-disc `Ω ∩ {0 ≤ im}` and its interior `Ω ∩ {0 < im}` agree up to a null set: they
 differ by a subset of the real axis. So the half-disc and its interior carry the same restricted
