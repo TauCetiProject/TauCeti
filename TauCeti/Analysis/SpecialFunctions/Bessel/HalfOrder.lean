@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 import TauCeti.Algebra.CharZero.IntCast
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
@@ -124,12 +125,10 @@ theorem besselJ_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
 in the quotient DLMF 10.2.3, `cos((m + 1/2)π) = 0` and `sin((m + 1/2)π) = (−1)ᵐ`. -/
 theorem besselY_intCast_add_one_half_eq_besselJ (m : ℤ) (z : ℂ) :
     besselY (m + 1 / 2) z = (-1) ^ (m + 1) * besselJ (-(m + 1 / 2)) z := by
-  have h : (-1 : ℂ) ^ m * (-1) ^ m = 1 := by
-    rw [← zpow_add₀ (by norm_num), (Even.add_self m).neg_one_zpow]
   rw [besselY_eq_div_sin (TauCeti.intCast_add_one_half_ne_intCast m),
     cos_intCast_add_one_half_mul_pi, sin_intCast_add_one_half_mul_pi,
     div_eq_iff (zpow_ne_zero _ (by norm_num)), zpow_add_one₀ (by norm_num)]
-  linear_combination besselJ (-(m + 1 / 2)) z * h
+  linear_combination besselJ (-(m + 1 / 2)) z * TauCeti.neg_one_zpow_mul_neg_one_zpow (β := ℂ) m
 
 /-- At every complex argument, `Y_{n+1/2}(z) = (−1)^{n+1} J_{−n−1/2}(z)` for a natural number `n`,
 the case `m = n` of `Complex.besselY_intCast_add_one_half_eq_besselJ`. -/
