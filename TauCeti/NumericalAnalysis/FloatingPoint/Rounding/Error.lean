@@ -140,6 +140,11 @@ theorem natCast_mul_lt_one_of_le {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k 
   · exact (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk) hu).trans_lt hk
   · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg j) hu).trans_lt one_pos
 
+/-- `u < 1` follows from `k u < 1` for `1 ≤ k`, for every sign of `u`. -/
+theorem lt_one_of_natCast_mul_lt_one {u : ℝ} {k : ℕ} (hk : 1 ≤ k) (h : (k : ℝ) * u < 1) :
+    u < 1 := by
+  simpa using natCast_mul_lt_one_of_le hk h
+
 /-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
     (hk : (k : ℝ) * u < 1) : roundingGamma u j ≤ roundingGamma u k := by
@@ -257,15 +262,21 @@ theorem abs_mul_one_add_sub_le_of_abs_sub_le {a b δ p q w : ℝ} (hab : |a - b|
   rw [abs_mul]
   nlinarith [mul_le_mul ha hδ (abs_nonneg _) ((abs_nonneg _).trans ha)]
 
+/-- `|(1 + θ₁)(1 + θ₂) - 1| ≤ γ_{k+j}` for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`. -/
+theorem abs_one_add_mul_one_add_sub_one_le {u θ₁ θ₂ : ℝ} {k j : ℕ}
+    (h : ((k + j : ℕ) : ℝ) * u < 1) (h₁ : |θ₁| ≤ roundingGamma u k)
+    (h₂ : |θ₂| ≤ roundingGamma u j) :
+    |(1 + θ₁) * (1 + θ₂) - 1| ≤ roundingGamma u (k + j) :=
+  (abs_mul_sub_one_le (by simpa using h₁) (by simpa using h₂)).trans
+    (roundingGamma_add_add_mul_le h)
+
 /-- **Product rule**: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`,
 `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`. -/
 theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     (h : ((k + j : ℕ) : ℝ) * u < 1) (h₁ : |θ₁| ≤ roundingGamma u k)
     (h₂ : |θ₂| ≤ roundingGamma u j) :
-    HasRelativeError (roundingGamma u (k + j)) 1 ((1 + θ₁) * (1 + θ₂)) := by
-  rw [hasRelativeError_one_left_iff]
-  refine (abs_mul_sub_one_le (by simpa using h₁) (by simpa using h₂)).trans ?_
-  exact roundingGamma_add_add_mul_le h
+    HasRelativeError (roundingGamma u (k + j)) 1 ((1 + θ₁) * (1 + θ₂)) :=
+  hasRelativeError_one_left_iff.2 (abs_one_add_mul_one_add_sub_one_le h h₁ h₂)
 
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
@@ -284,6 +295,16 @@ theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) 
     exact (div_le_div_of_nonneg_right hδ hd.le).trans
       (div_le_div_of_nonneg_left hu (sub_pos.2 h) (by linarith [(abs_le.1 hδ).1]))
 
+/-- Dividing a factor `1 + θ` with `|θ| ≤ γ_k` by one rounding factor `1 + δ` with `|δ| ≤ u`
+gives `|(1 + θ)(1 + δ)⁻¹ - 1| ≤ γ_{k+1}`, for `(k + 1) u < 1`. -/
+theorem abs_one_add_mul_inv_one_add_sub_one_le {u θ δ : ℝ} {k : ℕ}
+    (h : ((k + 1 : ℕ) : ℝ) * u < 1) (hθ : |θ| ≤ roundingGamma u k) (hδ : |δ| ≤ u) :
+    |(1 + θ) * (1 + δ)⁻¹ - 1| ≤ roundingGamma u (k + 1) := by
+  have hinv : |(1 + δ)⁻¹ - 1| ≤ roundingGamma u 1 := by
+    simpa using abs_zpow_one_add_sub_one_le (lt_one_of_natCast_mul_lt_one (by omega) h) hδ
+      (ρ := -1) (Or.inr rfl)
+  simpa using abs_one_add_mul_one_add_sub_one_le h hθ hinv
+
 /-- **Products of rounding factors**: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n`, for `|δᵢ| ≤ u`,
 `ρᵢ = ±1` and `n u < 1`. -/
 theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
@@ -294,9 +315,7 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
   | succ n ih =>
     have hu : 0 ≤ u := (abs_nonneg _).trans (hδ 0)
     have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by exact_mod_cast hn
-    have hu1 : u < 1 := by
-      have := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) by simp) hu
-      linarith
+    have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn'
     have htail : (n : ℝ) * u < 1 := by push_cast at hn'; nlinarith
     have ih' := hasRelativeError_one_left_iff.1 (ih htail (fun i ↦ hδ i.succ) fun i ↦ hρ i.succ)
     rw [hasRelativeError_one_left_iff, Fin.prod_univ_succ]
