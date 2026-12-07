@@ -36,7 +36,8 @@ compact open subset. -/
 theorem mem_smoothPart_iff_exists_compactOpen (μ : LocallyConstantDistribution R X M) :
     μ ∈ smoothPart (compactOpenIdeal X R) (LocallyConstantDistribution R X M) ↔
       ∃ U : CompactOpens X, μ.IsSupportedOn (U : Set X) := by
-  simp only [mem_smoothPart_compactOpenIdeal_iff, compactOpen_charFn_smul_eq_iff]
+  simp only [mem_smoothPart_compactOpenIdeal_iff, CompactOpens.charFn_def,
+    charFn_smul_eq_iff, CompactOpens.coe_toClopens]
 
 /-- On a Hausdorff space with a basis of compact opens, the smooth distributions are exactly
 those supported on a compact set. In particular this applies to locally profinite spaces. -/

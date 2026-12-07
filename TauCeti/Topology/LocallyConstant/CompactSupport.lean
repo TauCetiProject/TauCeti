@@ -309,6 +309,65 @@ theorem compactOpenIndicator_mem_compactlySupported [T2Space X] (K : CompactOpen
     compactOpenIndicator K m ∈ compactlySupported R X M :=
   indicator_mem_compactlySupported _ _ K.isCompact
 
+variable (R M) in
+/-- The submodule `C_c^∞(X, M)_U` of locally constant functions `X → M` with compact support that
+vanish off `U`. For `U` open in a Hausdorff space it is the image of `C_c^∞(U, M)` under extension
+by zero (`LocallyConstant.compactlySupported.range_subtype_comp_extendByZero`). -/
+def compactlySupportedIn (U : Set X) : Submodule R (LocallyConstant X M) where
+  carrier := {f | HasCompactSupport f ∧ ∀ x, x ∉ U → f x = 0}
+  add_mem' hf hg := ⟨hf.1.add hg.1, fun x hx => by simp [hf.2 x hx, hg.2 x hx]⟩
+  zero_mem' := ⟨HasCompactSupport.zero, fun _ _ => rfl⟩
+  smul_mem' c f hf := ⟨hf.1.mono (support_const_smul_subset c f), fun x hx => by simp [hf.2 x hx]⟩
+
+@[simp]
+theorem mem_compactlySupportedIn {U : Set X} {f : LocallyConstant X M} :
+    f ∈ compactlySupportedIn R M U ↔ HasCompactSupport f ∧ ∀ x, x ∉ U → f x = 0 :=
+  Iff.rfl
+
+/-- A function lies in `C_c^∞(X, M)_U` exactly when it has compact support contained in `U`. -/
+theorem mem_compactlySupportedIn_iff_support_subset {U : Set X} {f : LocallyConstant X M} :
+    f ∈ compactlySupportedIn R M U ↔ HasCompactSupport f ∧ support f ⊆ U := by
+  rw [mem_compactlySupportedIn, support_subset_iff']
+
+theorem compactlySupportedIn_le_compactlySupported (U : Set X) :
+    compactlySupportedIn R M U ≤ compactlySupported R X M :=
+  fun _ hf => mem_compactlySupported.2 hf.1
+
+variable (R X M) in
+/-- The filtration by supports is monotone. -/
+theorem compactlySupportedIn_monotone : Monotone (compactlySupportedIn R M : Set X → _) :=
+  fun _ _ h _ hf => ⟨hf.1, fun x hx => hf.2 x fun h' => hx (h h')⟩
+
+theorem compactlySupportedIn_mono {U V : Set X} (h : U ⊆ V) :
+    compactlySupportedIn R M U ≤ compactlySupportedIn R M V :=
+  compactlySupportedIn_monotone R X M h
+
+variable (R X M) in
+@[simp]
+theorem compactlySupportedIn_empty : compactlySupportedIn R M (∅ : Set X) = ⊥ :=
+  eq_bot_iff.2 fun _ hf => (Submodule.mem_bot R).2 <| ext fun x => hf.2 x id
+
+variable (R X M) in
+@[simp]
+theorem compactlySupportedIn_univ :
+    compactlySupportedIn R M (univ : Set X) = compactlySupported R X M :=
+  le_antisymm (compactlySupportedIn_le_compactlySupported _) fun _ hf =>
+    ⟨mem_compactlySupported.1 hf, fun x hx => absurd (mem_univ x) hx⟩
+
+theorem compactlySupportedIn_inter (U V : Set X) :
+    compactlySupportedIn R M (U ∩ V) = compactlySupportedIn R M U ⊓ compactlySupportedIn R M V := by
+  refine le_antisymm (le_inf (compactlySupportedIn_mono inter_subset_left)
+    (compactlySupportedIn_mono inter_subset_right)) fun f ⟨hU, hV⟩ => ⟨hU.1, fun x hx => ?_⟩
+  by_cases hxU : x ∈ U
+  · exact hV.2 x fun hxV => hx ⟨hxU, hxV⟩
+  · exact hU.2 x hxU
+
+/-- The indicator `1_K • m` of a compact open set `K ⊆ U` lies in `C_c^∞(X, M)_U`. -/
+theorem compactOpenIndicator_mem_compactlySupportedIn [T2Space X] {U : Set X} {K : CompactOpens X}
+    (hKU : (K : Set X) ⊆ U) (m : M) : compactOpenIndicator K m ∈ compactlySupportedIn R M U :=
+  ⟨mem_compactlySupported.1 (compactOpenIndicator_mem_compactlySupported (R := R) K m),
+    fun _ hx => compactOpenIndicator_of_notMem (fun h => hx (hKU h)) m⟩
+
 /-- **Disjoint compact-open expansion.** A locally constant function `f` with compact support is
 the finite sum `∑ m ∈ s, 1_{K m} • m` over finitely many nonzero values `m`, where the sets
 `K m = f⁻¹(m)` are pairwise disjoint compact open sets. -/

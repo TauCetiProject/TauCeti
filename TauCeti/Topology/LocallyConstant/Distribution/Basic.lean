@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.LocallyConstant.CharFn
-public import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
+public import TauCeti.Topology.LocallyConstant.CompactSupport.Ideal
+public import TauCeti.LinearAlgebra.Dual.RightAction
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Eval
 
 /-!
@@ -93,25 +94,34 @@ theorem ext {μ ν : LocallyConstantDistribution R X M} (h : ∀ f, μ f = ν f)
   LinearMap.ext h
 
 /-- Locally constant functions act on distributions by multiplication on test functions. -/
-instance : Module (LocallyConstant X R) (LocallyConstantDistribution R X M) where
-  smul φ μ := μ.comp ((LinearMap.mulLeft R φ).restrict fun _ hf =>
-    mem_compactlySupported.2 (mem_compactlySupported.1 hf).mul_left)
-  one_smul μ := LinearMap.ext fun f => congrArg μ (compactlySupported.ext fun x => by simp)
-  mul_smul φ ψ μ := LinearMap.ext fun f => congrArg μ
-    (compactlySupported.ext fun x => by simp [mul_left_comm])
-  smul_zero φ := LinearMap.ext fun f => rfl
-  smul_add φ μ ν := LinearMap.ext fun f => rfl
-  add_smul φ ψ μ := LinearMap.ext fun f =>
-    (congrArg μ (compactlySupported.ext fun x => by simp [add_mul])).trans
-      (μ.map_add _ _)
-  zero_smul μ := LinearMap.ext fun f =>
-    (congrArg μ (compactlySupported.ext fun x => by simp)).trans μ.map_zero
+instance : Module (LocallyConstant X R) (LocallyConstantDistribution R X M) := by
+  let e := (equivLinearMap R X M).trans
+    (LinearEquiv.arrowCongr
+      (LinearEquiv.ofEq _ _ (restrictScalars_compactlySupportedIdeal (X := X) (R := R)).symm)
+      (LinearEquiv.refl R M))
+  exact Module.compHom _ (e.symm.conjRingEquiv.toRingHom.comp
+    ((linearMapOpAction R (compactlySupportedIdeal X R) M).comp
+      (RingEquiv.toOpposite (LocallyConstant X R)).toRingHom))
 
 @[simp]
 theorem smul_apply (μ : LocallyConstantDistribution R X M) (φ : LocallyConstant X R)
     (f : compactlySupported R X R) :
     (φ • μ) f = μ (compactlySupported.smulLocallyConstant f φ) := by
-  exact congrArg μ (compactlySupported.ext fun x => by simp [mul_comm])
+  let e₀ : compactlySupported R X R ≃ₗ[R] compactlySupportedIdeal X R :=
+    LinearEquiv.ofEq _ _ (restrictScalars_compactlySupportedIdeal (X := X) (R := R)).symm
+  let e := (equivLinearMap R X M).trans (e₀.arrowCongr (LinearEquiv.refl R M))
+  have h : φ • μ = e.symm
+      (linearMapOpAction R (compactlySupportedIdeal X R) M (MulOpposite.op φ) (e μ)) := (rfl)
+  have h₀ (g : compactlySupportedIdeal X R) : (e₀.symm g : LocallyConstant X R) = g :=
+    LinearEquiv.coe_ofEq_apply (restrictScalars_compactlySupportedIdeal (X := X) (R := R)) g
+  have h₁ (g : compactlySupported R X R) : (e₀ g : LocallyConstant X R) = g :=
+    LinearEquiv.coe_ofEq_apply
+      (restrictScalars_compactlySupportedIdeal (X := X) (R := R)).symm g
+  rw [h]
+  suffices μ (e₀.symm (φ • e₀ f)) = μ (compactlySupported.smulLocallyConstant f φ) by
+    simpa [e] using this
+  exact congrArg μ (compactlySupported.ext fun x => by
+    simp [h₀, h₁, mul_comm])
 
 instance : SMulCommClass R (LocallyConstant X R) (LocallyConstantDistribution R X M) where
   smul_comm r φ μ := ext fun f => by
@@ -194,6 +204,7 @@ theorem smul_dirac (φ : LocallyConstant X R) (x : X) :
   simp [smul_apply, mul_comm]
 
 /-- The Dirac distribution is supported at its point. -/
+@[simp]
 theorem isSupportedOn_dirac (x : X) : (dirac R x).IsSupportedOn {x} :=
   (isSupportedOn_iff _ _).2 fun _ hf => by
     simpa only [dirac_apply] using hf x (Set.mem_singleton x)
@@ -241,7 +252,9 @@ theorem charFn_smul_eq_iff (μ : LocallyConstantDistribution R X M) {K : Set X}
     have hz : (charFn R hK • μ) f = 0 := by
       rw [smul_apply]
       exact (congrArg μ (compactlySupported.ext fun x => by
-        by_cases hx : x ∈ K <;> simp [coe_charFn, hx, hf])).trans (map_zero μ)
+        simp only [compactlySupported.smulLocallyConstant_apply, smul_eq_mul, coe_charFn,
+          ← Set.indicator_mul_right, Pi.one_apply, mul_one]
+        exact Set.indicator_apply_eq_zero.2 (hf x))).trans (map_zero μ)
     exact (congrArg (fun ν : LocallyConstantDistribution R X M => ν f) h).symm.trans hz
   · intro h
     apply ext
@@ -251,19 +264,29 @@ theorem charFn_smul_eq_iff (μ : LocallyConstantDistribution R X M) {K : Set X}
     let g' := compactlySupported.smulLocallyConstant f (charFn R hK.compl)
     have hz : μ g' = 0 := h g' fun x hx => by simp [g', coe_charFn, hx]
     have hsum : g + g' = f := compactlySupported.ext fun x => by
-      by_cases hx : x ∈ K <;> simp [g, g', coe_charFn, hx]
+      simp only [g, g', Submodule.coe_add, LocallyConstant.add_apply,
+        compactlySupported.smulLocallyConstant_apply, smul_eq_mul, coe_charFn,
+        ← Set.indicator_mul_right, Pi.one_apply, mul_one]
+      exact Set.indicator_self_add_compl_apply K _ x
     calc
       μ g = μ g + μ g' := by rw [hz, add_zero]
       _ = μ (g + g') := (map_add μ g g').symm
       _ = μ f := congrArg μ hsum
 
-/-- Multiplication by `1_U` fixes a distribution exactly when it is supported on `U`. -/
+/-- Cutting a distribution off along a clopen set gives a distribution supported on that set. -/
 @[simp]
-theorem compactOpen_charFn_smul_eq_iff [T2Space X]
+theorem isSupportedOn_charFn_smul (μ : LocallyConstantDistribution R X M) {K : Set X}
+    (hK : IsClopen K) : (charFn R hK • μ).IsSupportedOn K := by
+  apply (charFn_smul_eq_iff _ hK).1
+  rw [← mul_smul, isIdempotentElem_charFn R hK]
+
+/-- Cutting a distribution off along a compact open set gives a distribution supported there. -/
+@[simp]
+theorem isSupportedOn_compactOpen_charFn_smul [T2Space X]
     (μ : LocallyConstantDistribution R X M) (U : CompactOpens X) :
-    U.charFn R • μ = μ ↔ μ.IsSupportedOn (U : Set X) := by
+    (U.charFn R • μ).IsSupportedOn (U : Set X) := by
   rw [CompactOpens.charFn_def]
-  exact charFn_smul_eq_iff μ U.toClopens.isClopen
+  exact isSupportedOn_charFn_smul μ U.toClopens.isClopen
 
 end Semiring
 
