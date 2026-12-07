@@ -6,18 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.Smooth.Lifting
 
 /-!
 # Marked étale deformations
 
 An `EtaleDeformation` packages an étale lift to `B` of a prescribed algebra over
 `B ⧸ I`, together with an identification of the special fibre. The marking can be changed
-without changing the lift. The special fibre of such a lift is étale.
+without changing the lift. The special fibre of such a lift is étale, and conversely every étale
+`B ⧸ I`-algebra has a marked étale deformation, for every ideal `I`
+(`TauCeti.EtaleDeformation.nonempty`).
 
 `AlgEquiv.reduceMap` sends maps of lifts to maps of the marked fibres. It preserves
 identities and composition (`AlgEquiv.reduceMap_id` and `AlgEquiv.reduceMap_comp`) and
 transports maps along changes of markings. This makes it possible to impose compatibility
-with prescribed fibre maps in a system of étale lifts.
+with prescribed fibre maps in a system of étale lifts. Maps from a lift to the reduction `C ⧸ I C`
+of a `B`-algebra `C` are the maps from the marked fibre to `(B ⧸ I) ⊗[B] C`
+(`TauCeti.EtaleDeformation.quotientHomEquiv`); on reductions of maps it is `AlgEquiv.reduceMap`.
 See [Stacks Project, Tag 04D1](https://stacks.math.columbia.edu/tag/04D1).
 -/
 
@@ -27,7 +33,9 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {B : Type*} [CommRing B]
+universe u
+
+variable {B : Type u} [CommRing B]
 
 /-- A marked étale deformation of a `B ⧸ I`-algebra `D` is an étale `B`-algebra
 with a specified `B ⧸ I`-algebra equivalence from its base change to `D`.
@@ -51,6 +59,18 @@ variable {I : Ideal B}
 theorem etale_fiber {D : Type*} [CommRing D] [Algebra (B ⧸ I) D]
     (X : EtaleDeformation I D) : Algebra.Etale (B ⧸ I) D :=
   Algebra.Etale.of_equiv X.marking
+
+variable (I) in
+/-- **Existence of marked étale deformations.** Every étale `B ⧸ I`-algebra `D` has a marked
+étale deformation, with lift in the universe of `B`. Nothing is assumed of the ideal `I`. The lift
+is not unique: over `B = ℤ[t]` and `I = (t)`, both `B` and `B[1 / (1 - t)]` lift `ℤ`, and they are
+not isomorphic as `B`-algebras. -/
+@[stacks 04D1]
+theorem nonempty (D : Type*) [CommRing D] [Algebra (B ⧸ I) D] [Algebra.Etale (B ⧸ I) D] :
+    Nonempty (EtaleDeformation.{u, _, u} I D) := by
+  obtain ⟨E, _, _, _, ⟨e⟩⟩ := Algebra.Etale.exists_tensorProduct_algEquiv_of_surjective B (B ⧸ I) D
+    Ideal.Quotient.mk_surjective
+  exact ⟨⟨E, e⟩⟩
 
 /-- Change the prescribed fibre of an étale deformation along an equivalence `e`,
 keeping the same lift and its `B`-algebra structure. -/
@@ -128,3 +148,41 @@ theorem reduceMap_trans_right {D₂' : Type*} [Semiring D₂'] [Algebra A D₂']
   simp only [reduceMap_apply, AlgHom.comp_apply, coe_toAlgHom, trans_apply]
 
 end AlgEquiv
+
+namespace TauCeti.EtaleDeformation
+
+variable {B : Type*} [CommRing B] {I : Ideal B} {D : Type*} [CommRing D] [Algebra (B ⧸ I) D]
+  (L : EtaleDeformation I D) (C : Type*) [CommRing C] [Algebra B C]
+
+/-- For a `B`-algebra `C`, the bijection between `B`-algebra maps from the lift of `L` to the
+reduction `C ⧸ I C` and `B ⧸ I`-algebra maps `D → (B ⧸ I) ⊗[B] C`, by base change along `B → B ⧸ I`
+followed by the marking. The reduction of a map `h` to `C` goes to `reduceMap h`
+(`TauCeti.EtaleDeformation.quotientHomEquiv_mkₐ_comp`). -/
+noncomputable def quotientHomEquiv :
+    (L.carrier →ₐ[B] C ⧸ I.map (algebraMap B C)) ≃ (D →ₐ[B ⧸ I] (B ⧸ I) ⊗[B] C) :=
+  (AlgEquiv.refl.arrowCongr
+      ((Algebra.TensorProduct.quotIdealMapEquivQuotTensor C I).restrictScalars B)).trans <|
+    (Algebra.TensorProduct.liftEquivRight B (B ⧸ I) L.carrier ((B ⧸ I) ⊗[B] C)).trans <|
+    L.marking.arrowCongr AlgEquiv.refl
+
+/-- The map of fibres corresponding to `φ : E → C ⧸ I C`, on the image of `b ⊗ x` under the
+marking. -/
+@[simp]
+theorem quotientHomEquiv_marking_tmul (φ : L.carrier →ₐ[B] C ⧸ I.map (algebraMap B C))
+    (b : B ⧸ I) (x : L.carrier) :
+    L.quotientHomEquiv C φ (L.marking (b ⊗ₜ x)) =
+      b ⊗ₜ[B] 1 * Algebra.TensorProduct.quotIdealMapEquivQuotTensor C I (φ x) := by
+  simp [quotientHomEquiv]
+
+/-- On the reduction of a map `h : E → C` modulo `I C`, `quotientHomEquiv` is `reduceMap h`. -/
+@[simp]
+theorem quotientHomEquiv_mkₐ_comp (h : L.carrier →ₐ[B] C) :
+    L.quotientHomEquiv C ((Ideal.Quotient.mkₐ B (I.map (algebraMap B C))).comp h) =
+      L.marking.reduceMap AlgEquiv.refl h := by
+  ext d
+  obtain ⟨t, rfl⟩ := L.marking.surjective d
+  induction t using TensorProduct.inductionOn with
+  | tmul b x => simp
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+end TauCeti.EtaleDeformation
