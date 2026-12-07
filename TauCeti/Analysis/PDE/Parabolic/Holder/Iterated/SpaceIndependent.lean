@@ -41,6 +41,9 @@ product only changes by the term `χ' u`
 * `TauCeti.ParabolicCkHolderSpace.norm_compSlabTime_le`: its norm bound.
 * `ParabolicCkHolderSpace.parabolicOperatorL_compParabolicCkHolder₂_lsmul_compSlabTime_apply`:
   the parabolic operator applied to the product of a map of time with a map of order `k + 2`.
+* `ParabolicCkHolderSpace.spatialOperatorL_compSlabTime_apply` and
+  `ParabolicCkHolderSpace.parabolicOperatorL_compSlabTime_apply`: the operators applied to a map
+  of time alone, `L (g t) = C g t` and `P (g t) = g' t - C g t`.
 
 ## References
 
@@ -353,5 +356,31 @@ theorem parabolicOperatorL_compParabolicCkHolder₂_lsmul_compSlabTime_apply
     fderiv_const_smul_field, fderiv_const_smul_field, hw, time_slabMk]
   simp only [Pi.smul_apply, map_smul, smul_sub, smul_add]
   abel
+
+variable {hα} in
+/-- **The spatial operator on a map of time alone.** Only the zeroth-order term of
+`L u = A·D_x²u + B·D_xu + C·u` sees the map `(x, t) ↦ g t`, which has no spatial derivatives: at
+`(x, t)`, `L u (x, t) = C(x, t) (g t)`. -/
+theorem spatialOperatorL_compSlabTime_apply
+    (A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab)
+    (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
+    (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab)
+    (hg : ContDiff ℝ ((k + 2) / 2 + 1 : ℕ) g) (p : slab (E := E) a b) :
+    spatialOperatorL hα A B C (compSlabTime hα hg) p = C p (g (p : ParabolicSpaceTime E).time) := by
+  simp [spatialOperatorL_apply, spatialFDerivBCF_apply]
+
+variable {hα} in
+/-- **The parabolic operator on a map of time alone.** For `P u = ∂ₜu - A·D_x²u - B·D_xu - C·u`
+and the map `(x, t) ↦ g t`, at `(x, t)`, `P u (x, t) = g' t - C(x, t) (g t)`. In particular, when
+`C = 0` the map `(x, t) ↦ g t` solves `P u = g'` whatever the coefficients `A` and `B`. -/
+theorem parabolicOperatorL_compSlabTime_apply
+    (A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab)
+    (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
+    (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab)
+    (hg : ContDiff ℝ ((k + 2) / 2 + 1 : ℕ) g) (p : slab (E := E) a b) :
+    parabolicOperatorL hα A B C (compSlabTime hα hg) p =
+      deriv g (p : ParabolicSpaceTime E).time - C p (g (p : ParabolicSpaceTime E).time) := by
+  rw [parabolicOperatorL_def, _root_.sub_apply, coe_sub, Pi.sub_apply, timeDerivL_compSlabTime,
+    compSlabTime_apply, spatialOperatorL_compSlabTime_apply]
 
 end TauCeti.ParabolicCkHolderSpace
