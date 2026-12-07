@@ -92,16 +92,6 @@ variable {R : Type*} [CommRing R] {K X Y T : Type*} [Field K] [LinearOrder K]
   [AddCommGroup T] [Module K T] [FiniteDimensional K X] [FiniteDimensional K Y]
   [FiniteDimensional K T] {α : X →ₗ[K] T} {β : Y →ₗ[K] T} {x y t q : ℕ}
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K T] in
-/-- `LinearMap.finrank_ker_coprod_neg_add` in terms of the dimensions `x`, `y`, `t` and `q`, as the
-cardinality of the index type of the orientations of the fibre product. -/
-private theorem card_fin_eq_finrank_ker (h : Function.Surjective (α.coprod (-β)))
-    (hx : finrank K X = x) (hy : finrank K Y = y) (ht : finrank K T = t) (hq : q + t = x + y) :
-    Fintype.card (Fin q) = finrank K (ker (α.coprod (-β))) := by
-  have := finrank_ker_coprod_neg_add h
-  rw [Fintype.card_fin]
-  omega
-
 variable (R) in
 /-- **The coefficient transport of a transverse fibre product.** For transverse `α : X → T` and
 `β : Y → T`, with fibre product `Q = {(ξ, η) | α ξ = β η}`, the trilinear map
@@ -119,7 +109,7 @@ noncomputable def orientationLineFiberProduct (h : Function.Surjective (α.copro
   -- The transport of `l` for fixed `g` and `k` is `g ox * k ot` times the identification of
   -- `o(Y)` with `o(Q)` matching the values at `oy` and at the fibre product orientation.
   let L := ((Orientation.fiberProduct h ox oy ot hx hy ht hq).orientationLineEquiv R
-    (card_fin_eq_finrank_ker h hx hy ht hq)).symm.toLinearMap ∘ₗ
+    ((Fintype.card_fin q).trans (finrank_ker_coprod_neg h hx hy ht hq).symm)).symm.toLinearMap ∘ₗ
       (oy.orientationLineEquiv R ((Fintype.card_fin y).trans hy.symm)).toLinearMap
   LinearMap.mk₂ R
     (fun g k ↦ ((g : Orientation K X (Fin x) → R) ox * (k : Orientation K T (Fin t) → R) ot) • L)
@@ -158,8 +148,8 @@ theorem orientationLineFiberProduct_eq_orientationLineEquiv_symm_one (ox : Orien
         ((ot.orientationLineEquiv R ((Fintype.card_fin _).trans ht.symm)).symm 1)
         ((oy.orientationLineEquiv R ((Fintype.card_fin _).trans hy.symm)).symm 1) =
       ((Orientation.fiberProduct h ox oy ot hx hy ht hq).orientationLineEquiv R
-        (by have := finrank_ker_coprod_neg_add h; rw [Fintype.card_fin]; omega)).symm 1 :=
-  orientationLine_ext (card_fin_eq_finrank_ker h hx hy ht hq)
+        ((Fintype.card_fin q).trans (finrank_ker_coprod_neg h hx hy ht hq).symm)).symm 1 :=
+  orientationLine_ext ((Fintype.card_fin q).trans (finrank_ker_coprod_neg h hx hy ht hq).symm)
     (Orientation.fiberProduct h ox oy ot hx hy ht hq) (by simp)
 
 /-- **Exchanging the factors of the coefficient transport.** Transported along the exchange
@@ -174,19 +164,19 @@ theorem orientationLineCongr_orientationLineFiberProduct_comm (g : orientationLi
       (-1 : R) ^ (x * y + t * (x + y) + t) •
         orientationLineFiberProduct R (surjective_coprod_neg_comm α β h) hy hx ht
           (hq.trans (add_comm x y)) l k g := by
-  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := X)
+  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := X)
     ((Fintype.card_fin _).trans hx.symm)
-  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := Y)
+  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := Y)
     ((Fintype.card_fin _).trans hy.symm)
-  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := T)
+  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := T)
     ((Fintype.card_fin _).trans ht.symm)
-  refine orientationLine_ext (card_fin_eq_finrank_ker (surjective_coprod_neg_comm α β h) hy hx ht
-    (hq.trans (add_comm x y))) (Orientation.map (Fin q) ((LinearEquiv.prodComm K X Y).ofSubmodules
-      _ _ (map_prodComm_ker_coprod_neg α β)) (Orientation.fiberProduct h ox oy ot hx hy ht hq)) ?_
+  refine orientationLine_ext ((Fintype.card_fin q).trans (finrank_ker_coprod_neg
+    (surjective_coprod_neg_comm α β h) hy hx ht (hq.trans (add_comm x y))).symm)
+    (Orientation.map (Fin q) ((LinearEquiv.prodComm K X Y).ofSubmodules _ _
+      (map_prodComm_ker_coprod_neg α β)) (Orientation.fiberProduct h ox oy ot hx hy ht hq)) ?_
   rw [LinearEquiv.orientationLineCongr_apply_map, orientationLineFiberProduct_apply_fiberProduct,
-    Orientation.map_fiberProduct_comm, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul,
-    orientationLine_apply_neg_one_pow_smul, orientationLineFiberProduct_apply_fiberProduct,
-    ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+    Orientation.map_fiberProduct_comm]
+  simp [← mul_assoc, ← pow_add]
   ring
 
 /-! ### Associativity -/
@@ -215,29 +205,28 @@ theorem orientationLineCongr_orientationLineFiberProduct_assoc
         (M := ker ((γ ∘ₗ snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ)))
         (N := ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))) R
         (orientationLineFiberProduct R h₁₂
-          (by have := finrank_ker_coprod_neg_add h₁; omega) hz hs hr₁
+          (finrank_ker_coprod_neg h₁ hx hy ht hq₁) hz hs hr₁
           (orientationLineFiberProduct R h₁ hx hy ht hq₁ g k l) m n) =
       orientationLineFiberProduct R (β := β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)
         (surjective_coprod_neg_assoc_outer h₁ h₁₂) hx
-        (by have := finrank_ker_coprod_neg_add (surjective_coprod_of_comp_left h₁₂); omega) ht
+        (finrank_ker_coprod_neg (surjective_coprod_of_comp_left h₁₂) hy hz hs hq₂) ht
         hr₂ g k
         (orientationLineFiberProduct R (surjective_coprod_of_comp_left h₁₂) hy hz hs hq₂ l m n)
     := by
-  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := X)
+  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := X)
     ((Fintype.card_fin _).trans hx.symm)
-  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := Y)
+  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := Y)
     ((Fintype.card_fin _).trans hy.symm)
-  obtain ⟨oz⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := Z)
+  obtain ⟨oz⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := Z)
     ((Fintype.card_fin _).trans hz.symm)
-  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := T)
+  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := T)
     ((Fintype.card_fin _).trans ht.symm)
-  obtain ⟨os⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := S)
+  obtain ⟨os⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := S)
     ((Fintype.card_fin _).trans hs.symm)
-  have hQ₂ : finrank K (ker (γ.coprod (-δ))) = q₂ := by
-    have := finrank_ker_coprod_neg_add (surjective_coprod_of_comp_left h₁₂)
-    omega
-  have hR₂ := card_fin_eq_finrank_ker (β := β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)
-    (surjective_coprod_neg_assoc_outer h₁ h₁₂) hx hQ₂ ht hr₂
+  have hQ₂ := finrank_ker_coprod_neg (surjective_coprod_of_comp_left h₁₂) hy hz hs hq₂
+  have hR₂ := (Fintype.card_fin r).trans (finrank_ker_coprod_neg
+    (β := β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)
+    (surjective_coprod_neg_assoc_outer h₁ h₁₂) hx hQ₂ ht hr₂).symm
   -- Evaluate both sides at the fibre product orientation `[X][T]^∨([Y][S]^∨[Z])`, which is the
   -- image of `([X][T]^∨[Y])[S]^∨[Z]` under the reassociation.
   refine orientationLine_ext
@@ -248,7 +237,7 @@ theorem orientationLineCongr_orientationLineFiberProduct_assoc
       hQ₂ ht hr₂) ?_
   conv_lhs => rw [← Orientation.map_fiberProduct_assoc (h₁ := h₁) (h₁₂ := h₁₂) (ox := ox)
     (oy := oy) (oz := oz) (ot := ot) (os := os) (hx := hx) (hy := hy) (hz := hz) (ht := ht)
-    (hs := hs) (hq := hq₁) (hq₁ := hq₁) (hr₁ := hr₁) (hq₂ := hq₂) (hr₂ := hr₂)]
+    (hs := hs) (hq₁ := hq₁) (hr₁ := hr₁) (hq₂ := hq₂) (hr₂ := hr₂)]
   rw [LinearEquiv.orientationLineCongr_apply_map, orientationLineFiberProduct_apply_fiberProduct,
     orientationLineFiberProduct_apply_fiberProduct, orientationLineFiberProduct_apply_fiberProduct,
     orientationLineFiberProduct_apply_fiberProduct]
@@ -285,11 +274,11 @@ theorem orientationLineCongrOfMap_transverse_orientationLineFiberProduct_left
         (orientationLineFiberProduct R h hp hy ht hq
           (orientationLineCongrOfMap R (·.transverse hX hp hv₁) ((Fintype.card_fin _).trans hX.symm)
             ((Fintype.card_fin _).trans hp.symm) g) k l) := by
-  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := X)
+  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := X)
     ((Fintype.card_fin _).trans hX.symm)
-  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := Y)
+  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := Y)
     ((Fintype.card_fin _).trans hy.symm)
-  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := T)
+  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := T)
     ((Fintype.card_fin _).trans ht.symm)
   have hv := mt mem_range_fiberProductInclusionLeft.1 hv₁
   refine orientationLine_ext (M := range (fiberProductInclusionLeft α β p))
@@ -329,11 +318,11 @@ theorem orientationLineCongrOfMap_transverse_orientationLineFiberProduct_right
           (orientationLineFiberProduct R h hx hp ht hq g k
             (orientationLineCongrOfMap R (·.transverse hY hp hv₂)
               ((Fintype.card_fin _).trans hY.symm) ((Fintype.card_fin _).trans hp.symm) l)) := by
-  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := X)
+  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := X)
     ((Fintype.card_fin _).trans hx.symm)
-  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := Y)
+  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := Y)
     ((Fintype.card_fin _).trans hY.symm)
-  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (𝕜 := K) (M := T)
+  obtain ⟨ot⟩ := Orientation.nonempty_of_card_eq_finrank (R := K) (M := T)
     ((Fintype.card_fin _).trans ht.symm)
   have hv := mt mem_range_fiberProductInclusionRight.1 hv₂
   -- Evaluate both sides at the image of the fibre product orientation of `ox`, the boundary
@@ -345,18 +334,16 @@ theorem orientationLineCongrOfMap_transverse_orientationLineFiberProduct_right
       (Orientation.fiberProduct (surjective_coprod_neg_of_comp_right h) ((-1 : Kˣ) ^ (x + t) • ox)
         oy ot hx hY ht (by omega)).transverse hQ hW hv := by
     rw [Orientation.fiberProduct_units_smul_left, Orientation.transverse_units_smul,
-      Orientation.transverse_fiberProduct_right h hv₂ ox oy ot hx hY hp ht hq hQ hW, smul_smul,
-      ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_smul]
+      Orientation.transverse_fiberProduct_right h hv₂ ox oy ot hx hY hp ht hq hQ hW]
+    simp [smul_smul, ← pow_add]
   refine orientationLine_ext (M := range (fiberProductInclusionRight α β p))
     ((Fintype.card_fin _).trans hW.symm) (Orientation.map (Fin q) (LinearEquiv.ofInjective _
       (fiberProductInclusionRight_injective p))
         (Orientation.fiberProduct h ox (oy.transverse hY hp hv₂) ot hx hp ht hq)) ?_
   conv_lhs => rw [key]
   rw [orientationLineCongrOfMap_apply_map _ _ _ (Orientation.transverse_neg · hQ hW hv),
-    orientationLineFiberProduct_apply_fiberProduct, orientationLine_apply_neg_one_pow_smul,
-    Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, LinearEquiv.orientationLineCongr_apply_map,
-    orientationLineFiberProduct_apply_fiberProduct,
-    orientationLineCongrOfMap_apply_map _ _ _ (Orientation.transverse_neg · hY hp hv₂)]
+    orientationLineFiberProduct_apply_fiberProduct]
+  simp [Orientation.transverse_neg]
   ring
 
 end Boundary

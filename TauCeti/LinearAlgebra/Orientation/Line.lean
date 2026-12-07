@@ -129,6 +129,7 @@ theorem orientationLine_ext [Fintype ι] (h : Fintype.card ι = finrank 𝕜 M)
 
 /-- An element of the orientation line, evaluated at `(-1) ^ n • o`, is `(-1) ^ n` times its value
 at `o`. -/
+@[simp]
 theorem orientationLine_apply_neg_one_pow_smul (g : orientationLine R 𝕜 M ι) (n : ℕ)
     (o : Orientation 𝕜 M ι) :
     (g : Orientation 𝕜 M ι → R) ((-1 : 𝕜ˣ) ^ n • o) = (-1 : R) ^ n * (g : Orientation 𝕜 M ι → R) o
@@ -251,12 +252,6 @@ section MapNeg
 variable {R : Type*} [Ring R] {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
   {M N : Type*} [AddCommGroup M] [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N]
   {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-- A finite-dimensional space has an orientation indexed by any type of its dimension. -/
-theorem _root_.Orientation.nonempty_of_card_eq_finrank [FiniteDimensional 𝕜 M]
-    (h : Fintype.card ι = finrank 𝕜 M) : Nonempty (Orientation 𝕜 M ι) := by
-  classical
-  exact ⟨((Module.finBasisOfFinrankEq 𝕜 M h.symm).reindex (Fintype.equivFin ι).symm).orientation⟩
 
 variable [FiniteDimensional 𝕜 M] (φ : Orientation 𝕜 M ι → Orientation 𝕜 N κ)
   (hM : Fintype.card ι = finrank 𝕜 M) (hN : Fintype.card κ = finrank 𝕜 N)
