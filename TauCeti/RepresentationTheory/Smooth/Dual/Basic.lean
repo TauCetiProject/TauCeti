@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.LinearAlgebra.LeftExact
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
@@ -136,35 +135,20 @@ theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
   ext v
   simp [smoothDualMap]
 
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
-private theorem dualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
-    (hf : Function.Surjective f) : Function.Injective f.dualMap := by
-  rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_dualMap]
-  exact LinearMap.dualMap_injective_of_surjective hf
-
 /-- Pointwise evaluation of the smooth transpose. -/
 theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
     (l : σ.dual.smoothVectors.toSubmodule) (v : V) :
     (f.smoothDualMap l : Dual A V) v = (l : Dual A W) (f v) := by
-  simp [smoothDualMap]
+  rw [IntertwiningMap.coe_smoothDualMap_apply]
+  rfl
 
 /-- The smooth transpose of a surjective intertwining map is injective. -/
 theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by
-  have hi := (LinearMap.dualMap_injective_of_surjective hf).comp
-    (Subtype.coe_injective (p := fun l : Dual A W ↦ l ∈ σ.dual.smoothVectors))
-  have hsm : ∀ l : σ.dual.smoothVectors.toSubmodule,
-      f.toLinearMap.dualMap l.val ∈ ρ.dual.smoothVectors.toSubmodule := by
-    intro l
-    rw [← IntertwiningMap.coe_smoothDualMap_apply]
-    exact (f.smoothDualMap l).property
-  have heq : (f.smoothDualMap : σ.dual.smoothVectors.toSubmodule →
-      ρ.dual.smoothVectors.toSubmodule) =
-      Set.codRestrict (f.toLinearMap.dualMap ∘ Subtype.val) _ hsm := by
-    funext l
-    exact Subtype.ext (f.coe_smoothDualMap_apply l)
-  rw [heq]
-  exact hi.codRestrict hsm
+  intro l m h
+  apply Subtype.ext
+  apply LinearMap.dualMap_injective_of_surjective hf
+  simpa only [IntertwiningMap.coe_smoothDualMap_apply] using congrArg Subtype.val h
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_id :
@@ -289,47 +273,5 @@ theorem smoothDualEval_surjective_iff [IsSmooth ρ] {U : Subgroup G} (hU : IsOpe
 
 end Field
 
-section Exact
-
-variable {R G V W X : Type*} [CommRing R] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup V] [Module R V]
-  [AddCommGroup W] [Module R W] [AddCommGroup X] [Module R X]
-  {ρ : Representation R G V} {σ : Representation R G W} {τ : Representation R G X}
-
-/-- A smooth functional on the middle representation lies in the image of `g.smoothDualMap`
-exactly when it vanishes on the image of `f`, for a right exact pair `f`, `g`.
-The original representations need not be smooth, and no averaging is required. -/
-theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
-    (g : IntertwiningMap σ τ) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
-    Function.Exact g.smoothDualMap f.smoothDualMap := by
-  have hfg' : Function.Exact f.toLinearMap g.toLinearMap := by
-    intro w
-    simpa only [Set.mem_range, IntertwiningMap.toLinearMap_apply] using hfg w
-  have halg : Function.Exact g.toLinearMap.dualMap f.toLinearMap.dualMap := by
-    simpa only [LinearMap.dualMap_eq_lcomp] using
-      (LinearMap.exact_lcomp_of_exact_of_surjective R hfg' hg)
-  intro l
-  constructor
-  · intro hl
-    have hz : f.toLinearMap.dualMap l.val = 0 := by
-      simpa only [IntertwiningMap.coe_smoothDualMap_apply, Submodule.coe_zero] using
-        congrArg Subtype.val hl
-    obtain ⟨m, hm⟩ := (halg l.val).mp hz
-    have hm' : g.dualMap m = l.val := by
-      simpa only [← IntertwiningMap.toLinearMap_dualMap,
-        IntertwiningMap.toLinearMap_apply] using hm
-    have hi : Function.Injective g.dualMap := dualMap_injective_of_surjective g hg
-    have hsm : m ∈ τ.dual.smoothVectors := by
-      rw [mem_smoothVectors_iff, ← g.dualMap.stabilizer_apply_of_injective hi, hm']
-      exact mem_smoothVectors_iff.mp (Subrepresentation.mem_toSubmodule.mp l.property)
-    refine ⟨⟨m, hsm⟩, Subtype.ext (LinearMap.ext fun w ↦ ?_)⟩
-    simpa only [IntertwiningMap.smoothDualMap_apply_coe,
-      IntertwiningMap.dualMap_apply_apply] using congrArg (fun a ↦ a w) hm'
-  · rintro ⟨m, rfl⟩
-    apply Subtype.ext
-    ext v
-    simp [hfg.apply_apply_eq_zero]
-
-end Exact
 
 end Representation

@@ -16,6 +16,11 @@ Restriction of linear forms to fixed vectors commutes with intertwining maps for
 For a smooth representation and a compact open subgroup of invertible pro-order, restriction
 identifies the fixed smooth functionals with the algebraic dual of the fixed vectors. Its inverse
 extends a functional by precomposing with the averaging projector.
+
+Over a field, fixed smooth functionals lift along an injective map into a smooth representation
+at a prescribed compact open subgroup of invertible pro-order. For two smooth representations,
+injectivity only on that subgroup's fixed vectors suffices. Cofinality of these subgroups turns
+prescribed-subgroup lifting into surjectivity of the smooth transpose.
 -/
 
 public section
@@ -112,6 +117,7 @@ variable {W : Type*} [AddCommGroup W] [Module A W]
   {σ : Representation A G W} [IsSmooth σ] in
 /-- Under the fixed-space dual equivalence, restriction of a fixed smooth functional along an
 intertwining map is precomposition by its map on fixed vectors. -/
+@[simp]
 theorem IntertwiningMap.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap
     (f : IntertwiningMap ρ σ)
     (l : invariants (V := σ.dual.smoothVectors.toSubmodule)
@@ -144,8 +150,8 @@ variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]
   [AddCommGroup W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
   [IsSmooth ρ] [IsSmooth σ]
 
-/-- Fixed smooth functionals lift at a compact open subgroup of invertible pro-order whenever
-the map on that subgroup's fixed vectors is injective. -/
+/-- Over a field, fixed smooth functionals for two smooth representations lift at a compact open
+subgroup of invertible pro-order when the map on that subgroup's fixed vectors is injective. -/
 theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_invariantsMap_injective
     (f : IntertwiningMap ρ σ) (U : OpenSubgroup G) [CompactSpace U]
     (hU : TauCeti.HasUnitProOrder k U)
@@ -173,6 +179,22 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
   exact f.smoothDualMap_invariantsMap_surjective_of_invariantsMap_injective U hU
     ((f.res U.toSubgroup.subtype).invariantsMap_injective (by
       simpa only [IntertwiningMap.coe_res] using hf))
+
+omit [IsSmooth ρ] in
+/-- The smooth transpose of an injective intertwining map into a smooth representation is
+surjective when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
+theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    Function.Surjective f.smoothDualMap := by
+  intro l
+  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
+    ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (Subgroup.one_mem _))
+  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+  obtain ⟨m, hm⟩ := f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
+    ⟨l, mem_invariants_comp_subtype_iff.mpr hfix⟩
+  refine ⟨m.val, ?_⟩
+  simpa only [coe_invariantsMap_apply, IntertwiningMap.coe_res] using congrArg Subtype.val hm
+
 
 end Field
 
