@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Coordinate
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Domain
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 
@@ -47,7 +48,7 @@ punctured meromorphic germ, which defines an injective ring homomorphism
 
 public noncomputable section
 
-open Filter Function Polynomial Topology
+open CategoryTheory Filter Function Opposite Polynomial TopologicalSpace Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.holomorphicStructureSheaf
@@ -68,6 +69,33 @@ theorem coe_toMeromorphicGerms (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).pr
     (toMeromorphicGerms a s : Germ (𝓝[≠] a) ℂ) =
       toFilterGerm 𝓘(ℂ) ℂ a (𝓝[≠] a) nhdsWithin_le_nhds s :=
   (rfl)
+
+/-- The germ of a constant section gives the same constant in the meromorphic germ field. -/
+@[simp]
+theorem toMeromorphicGerms_germ_algebraMap (U : Opens ℂ) (ha : a ∈ U) (c : ℂ) :
+    toMeromorphicGerms a
+        (no_index (ConcreteCategory.hom
+          ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.germ U a ha) (algebraMap ℂ _ c))) =
+      algebraMap ℂ (meromorphicGerms ℂ a) c := by
+  apply Subtype.ext
+  rw [coe_toMeromorphicGerms, meromorphicGerms.coe_algebraMap]
+  exact toFilterGerm_germ nhdsWithin_le_nhds ha _ _ fun y ↦ algebraMap_apply (op U) c y
+
+/-- In the standard chart on the complex line, the centered holomorphic coordinate germ gives
+the meromorphic germ of `z ↦ z - a`. -/
+@[simp]
+theorem toMeromorphicGerms_holomorphicCoordinateGerm_refl
+    (he : OpenPartialHomeomorph.refl ℂ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 ℂ)
+    (ha : a ∈ (OpenPartialHomeomorph.refl ℂ).source) :
+    toMeromorphicGerms a ((OpenPartialHomeomorph.refl ℂ).holomorphicCoordinateGerm he a ha) =
+      meromorphicGerms.coordinate a := by
+  apply Subtype.ext
+  rw [coe_toMeromorphicGerms, meromorphicGerms.coe_coordinate,
+    OpenPartialHomeomorph.holomorphicCoordinateGerm_def]
+  apply toFilterGerm_germ
+  intro z
+  simp only [OpenPartialHomeomorph.holomorphicCoordinateSection_apply,
+    OpenPartialHomeomorph.refl_apply, id_eq]
 
 /-- A holomorphic germ at `a : ℂ` is determined by its values on a punctured neighbourhood. -/
 theorem toMeromorphicGerms_injective : Injective (toMeromorphicGerms a) :=
