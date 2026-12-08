@@ -38,9 +38,9 @@ laws of a winding number:
 * **transposition:** the transposition `(s, t) ↦ (t, s)` of the square
   (`TauCeti.SingularCube.squareSwap`) runs the boundary clockwise, so
   `deg (Γ ∘ swap) = -deg Γ` (`TauCeti.squareBoundaryDegree_comp_squareSwap`);
-* **reflection:** the reflection `(s, t) ↦ (1 - s, t)` of the square (`TauCeti.squareReflect`)
-  also runs the boundary clockwise, so `deg (Γ ∘ reflect) = -deg Γ`
-  (`TauCeti.squareBoundaryDegree_comp_squareReflect`);
+* **reflection:** the reflection `(s, t) ↦ (1 - s, t)` of the square
+  (`TauCeti.SingularCube.squareReflect`) also runs the boundary clockwise, so
+  `deg (Γ ∘ reflect) = -deg Γ` (`TauCeti.squareBoundaryDegree_comp_squareReflect`);
 * **subdivision:** if `Γ` is also continuous on the vertical segment `s = 1/2`, the degree of `Γ`
   is the sum of the degrees of its two halves, read through the affine maps
   `TauCeti.cubeLeftHalf 0` and `TauCeti.cubeRightHalf 0` of `I²` onto `s ≤ 1/2` and `s ≥ 1/2`
@@ -60,7 +60,6 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 ## Main definitions
 
 * `TauCeti.squareBoundaryLoop`: the boundary of the square as a loop based at `(0, 0)`.
-* `TauCeti.squareReflect`: the reflection `(s, t) ↦ (1 - s, t)` of the square.
 * `TauCeti.squareBoundaryDegree`: the degree of a circle-valued map around the boundary.
 * `TauCeti.squareCenterOffset`, `TauCeti.squareCenterDirection`: the offset of a point of the
   square from the centre, as a complex number, and its direction.
@@ -79,6 +78,7 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
   `TauCeti.squareBoundaryDegree_eq_add`: the laws above.
 * `TauCeti.SingularCube.squareSwap_mem_boundary`: the transposition `(s, t) ↦ (t, s)` of the
   square preserves its boundary.
+* `TauCeti.SingularCube.squareReflect_mem_boundary`: so does the reflection `(s, t) ↦ (1 - s, t)`.
 * `TauCeti.mapsTo_cubeLeftHalf`, `TauCeti.mapsTo_cubeRightHalf`: the affine maps onto the two
   halves send the boundary of the square into the boundary and the segment `s = 1/2`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq`: the degree read from continuous lifts of `Γ`
@@ -545,21 +545,8 @@ theorem squareBoundaryDegree_comp_squareSwap (Γ : (Fin 2 → I) → Circle) :
 
 /-! ### The reflection of the square -/
 
-/-- The reflection `(s, t) ↦ (1 - s, t)` of the square in its first coordinate. -/
-def squareReflect : C(Fin 2 → I, Fin 2 → I) where
-  toFun y := ![σ (y 0), y 1]
-  continuous_toFun := by fun_prop
-
-@[simp]
-theorem squareReflect_apply (y : Fin 2 → I) : squareReflect y = ![σ (y 0), y 1] :=
-  (rfl)
-
-/-- The reflection of the square in its first coordinate is an involution. -/
-theorem squareReflect_squareReflect (y : Fin 2 → I) : squareReflect (squareReflect y) = y :=
-  square_ext (by simp) (by simp)
-
 /-- The reflection `(s, t) ↦ (1 - s, t)` of the square preserves its boundary. -/
-theorem squareReflect_mem_boundary {y : Fin 2 → I} :
+theorem SingularCube.squareReflect_mem_boundary {y : Fin 2 → I} :
     squareReflect y ∈ Cube.boundary (Fin 2) ↔ y ∈ Cube.boundary (Fin 2) := by
   have h (y : Fin 2 → I) (hy : y ∈ Cube.boundary (Fin 2)) :
       squareReflect y ∈ Cube.boundary (Fin 2) := by
@@ -569,6 +556,7 @@ theorem squareReflect_mem_boundary {y : Fin 2 → I} :
     · exact ⟨1, by simpa using hi⟩
   exact ⟨fun hy ↦ squareReflect_squareReflect y ▸ h _ hy, h y⟩
 
+open SingularCube in
 /-- **The reflection of the square reverses the degree.** For `Γ` on the square, the degree of
 `(s, t) ↦ Γ (1 - s, t)` around the boundary is minus that of `Γ`: the reflection runs the
 boundary loop clockwise, along the bottom edge backwards, up the left edge, back along the top

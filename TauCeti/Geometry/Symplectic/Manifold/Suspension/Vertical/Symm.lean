@@ -29,8 +29,8 @@ Reversing time turns a `φ⁻¹`-seamed path `γ` into a `φ`-seamed path `γ⁻
 `φ`-seamed paths. The torus `(t, s) ↦ [t, γ_s (1 - t)]` that the reversed loop sweeps out in
 `Y_{φ⁻¹}` is the image under the time reversal of the torus `(t, s) ↦ [t, γ_s t]` swept out in
 `Y_φ`, read through the reflection `(t, s) ↦ (1 - t, s)` of the square
-(`TauCeti.squareReflect`), which reverses its orientation. So the time reversal transports the
-Chern transgression with a sign
+(`TauCeti.SingularCube.squareReflect`), which reverses its orientation. So the time reversal
+transports the Chern transgression with a sign
 (`TauCeti.SmoothMappingTorus.chernTransgression_symm_ofMul_map_symmHomeomorph`):
 
 `ψ_c^{φ⁻¹}(γ⁻_•) = -ψ_c^φ(γ_•)`.
@@ -141,6 +141,7 @@ theorem verticalTorusChernNumber_comp_symmMap
 
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [FiniteDimensional ℝ E]
   [SigmaCompactSpace M] in
+open SingularCube in
 /-- The torus swept out by a reversed loop of seamed paths in `Y_{φ⁻¹}` is the image under the time
 reversal of the torus swept out by the loop in `Y_φ`, read through the reflection
 `(t, s) ↦ (1 - t, s)` of the square. -/
@@ -164,6 +165,7 @@ private theorem freeLoopTorusCube_map_symmHomeomorph {γ : SeamedPath φ.toHomeo
   erw [GenLoop.map_apply]
   exact congrArg (mk φ.symm (z 0)) (SeamedPath.symmHomeomorph_apply _ (p fun _ ↦ z 1) (z 0))
 
+open SingularCube in
 /-- **Period-sign transport of the Chern transgression.** Reversing time turns a loop of
 `φ⁻¹`-seamed paths at `γ` into a loop of `φ`-seamed paths at the reversed path `γ⁻`
 (`TauCeti.SeamedPath.symmHomeomorph`). Its Chern transgression, for the symplectomorphism `φ⁻¹`, is

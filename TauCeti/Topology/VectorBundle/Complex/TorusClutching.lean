@@ -441,6 +441,7 @@ theorem torusClutchingNumber_comp_squareSwap (u : C(Fin 2 → I, X)) :
 
 omit [FiniteDimensional ℂ F] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
+open SingularCube in
 /-- A torus frame along `u`, read through the reflection `(s, t) ↦ (1 - s, t)` of the square, is a
 torus frame along the reflected map: the reflection exchanges the left and right edges and maps
 the top and bottom edges to themselves. -/
@@ -456,6 +457,7 @@ theorem IsTorusFrame.comp_squareReflect {u : C(Fin 2 → I, X)} {τ : ∀ y, F �
     ((hτ.top_eq_bottom (σ s) v).trans
       (totalSpaceMk_congr τ (by simp : squareReflect ![s, 0] = ![σ s, 0]) v).symm)
 
+open SingularCube in
 /-- **Reflecting the torus reverses the clutching number.** The map `(s, t) ↦ u (1 - s, t)` of the
 torus has clutching number minus that of `u`: the reflection reverses the orientation of the
 torus, so `c₁` changes sign on it. -/
