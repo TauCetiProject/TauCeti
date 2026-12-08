@@ -294,9 +294,7 @@ theorem whiskerLeft_ε_comp_inductionβComponent_tensorUnit_self (S : SimpleClas
 theorem inductionβComponent_tensorUnit_of_ne {S T : SimpleClasses C} (h : S ≠ T) :
     inductionβComponent k F V (𝟙_ C) S T = 0 := by
   have := SimpleClasses.homOrthogonal_repr (D := C) h
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← Category.comp_id (Module.finBasis k _ i), ← (λ_ T.repr).hom_inv_id, ← Category.assoc,
-    Subsingleton.elim (_ ≫ (λ_ T.repr).hom) 0, zero_comp, map_zero]
+  exact Basis.sum_homDual_eq_zero_of_iso _ (λ_ T.repr) _
 
 variable [Fintype (SimpleClasses C)]
 
@@ -307,25 +305,9 @@ theorem whiskerLeft_μ_comp_inductionβComponent_tensor (Y Z : C) (S R : SimpleC
       ∑ T, (α_ _ _ _).inv ≫ inductionβComponent k F V Y S T ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
         F.obj Y ◁ inductionβComponent k F V Z T R ≫ (α_ _ _ _).inv ≫
         μ F Y Z ▷ (F.obj R.repr ⊗ V ⊗ F.obj R.reprᘁ) := by
-  -- Transport the basis of `S ⟶ (Y ⊗ Z) ⊗ R` to one of `S ⟶ Y ⊗ Z ⊗ R` along the associator.
-  set c' := Module.finBasis k (S.repr ⟶ Y ⊗ Z ⊗ R.repr)
-  have h₁ : inductionβComponent k F V (Y ⊗ Z) S R = ∑ j, inductionTerm k F V
-      ((α_ Y Z R.repr).hom ≫ c'.homDual j) (c' j ≫ (α_ Y Z R.repr).inv) := by
-    simpa [inductionβComponent] using
-      Basis.sum_homDual_comp (Module.finBasis k (S.repr ⟶ (Y ⊗ Z) ⊗ R.repr)) c'
-        (α_ Y Z R.repr).hom
-        ((inductionTerm k F V).compl₂
-          (CategoryTheory.Linear.rightComp k S.repr (α_ Y Z R.repr).inv))
-  -- Compute the canonical element of `S ⟶ Y ⊗ Z ⊗ R` through the simple constituents of `Z ⊗ R`.
-  have h₂ := sum_homDual_eq_sum_map_homDual (tensorLeft Y) (Z ⊗ R.repr) S.repr c'
+  rw [inductionβComponent, sum_homDual_tensor_eq_sum_whiskerLeft_homDual Y Z R.repr _
     (fun T ↦ Module.finBasis k (T.repr ⟶ Z ⊗ R.repr))
-    (fun T ↦ Module.finBasis k (S.repr ⟶ Y ⊗ T.repr))
-    (((inductionTerm k F V).comp
-      (CategoryTheory.Linear.leftComp k S.repr (α_ Y Z R.repr).hom)).compl₂
-        (CategoryTheory.Linear.rightComp k S.repr (α_ Y Z R.repr).inv))
-  simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, CategoryTheory.Linear.leftComp_apply,
-    CategoryTheory.Linear.rightComp_apply, curriedTensor_obj_map, Category.assoc] at h₂
-  rw [h₁, h₂]
+    (fun T ↦ Module.finBasis k (S.repr ⟶ Y ⊗ T.repr))]
   simp only [inductionβComponent, sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum,
     Preadditive.sum_comp, whiskerLeft_μ_comp_inductionTerm_tensor]
 
