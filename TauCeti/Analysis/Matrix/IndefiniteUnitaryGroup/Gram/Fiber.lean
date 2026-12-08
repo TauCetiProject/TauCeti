@@ -87,8 +87,10 @@ with `Xᴴ J X ∈ S`. -/
 theorem IsHermitian.preimage_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian)
     (S : Set (selfAdjoint.submodule ℝ (Matrix m m ℂ))) :
     (hJ.gram : Matrix n m ℂ → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
-  rw [← Set.preimage_image_eq S Subtype.coe_injective]
-  rfl
+  conv_lhs => rw [← Set.preimage_image_eq S Subtype.coe_injective, ← Set.preimage_comp]
+  congr 1
+  funext X
+  exact hJ.coe_gram X
 
 /-- The Gram matrix of the columns of `X₁` and `X₂`, in the order given by
 `e : Fin a ⊕ Fin b ≃ Fin c`, is assembled by `TauCeti.hermitianBlockEquiv e` from the Gram matrices
@@ -256,7 +258,7 @@ theorem isLeFiberMeasure_map_smul_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUn
     (hb ▸ hσ.isOpen.mem_nhds hAV)
     (fun T hT ↦ ae_of_all _ fun g _ ↦ by
       rw [gram_mul g hA]
-      exact Subtype.ext (hσ.conjTranspose_mul_mul hT))
+      exact Subtype.ext ((hA.coe_gram _).trans (hσ.conjTranspose_mul_mul hT)))
     (ae_of_all _ fun g ↦ ⟨(continuous_const.matrix_mul continuous_id).continuousAt.comp
       (hb ▸ (hσ.differentiableAt hAV).continuousAt), lowerSemicontinuousAt_const⟩)
     (fun K hK ↦ by
