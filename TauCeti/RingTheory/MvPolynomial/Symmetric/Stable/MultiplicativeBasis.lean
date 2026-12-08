@@ -79,6 +79,7 @@ an integral combination of the `p_μ`.
 * `TauCeti.stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm`,
   `TauCeti.stableMsymmBasis_repr_stableHsymmPart`: **`h_μ = ∑_ν N_{μν} m_ν`**, so the monomial
   coordinates of `h_μ` are the numbers of matrices of natural numbers with margins `μ` and `ν`.
+* `TauCeti.stableHsymm_eq_sum_stableMsymm`: `h_n = ∑_ν m_ν`.
 * `TauCeti.aeval_monomial_sigmaPartitionEquivFinsupp`: sending `X_r` to `g (r + 1)` evaluates the
   monomial of the multiplicity vector of `μ` to the product of `g` over the parts of `μ`.
 * `TauCeti.SymmetricFunction.esymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
@@ -211,6 +212,12 @@ theorem stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm (μ : n.Partition
     stableHsymmPart R μ = ∑ ν : n.Partition, (μ.natMatrixCount ν : R) • stableMsymm R ν :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [hsymmPart_eq_sum_natMatrixCount_smul_msymm (Fin d) R μ]
+
+variable (n) in
+/-- **The complete homogeneous symmetric function is the sum of the monomial symmetric
+functions**: `h_n = ∑_{ν ⊢ n} m_ν`. -/
+theorem stableHsymm_eq_sum_stableMsymm : stableHsymm R n = ∑ ν : n.Partition, stableMsymm R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp [hsymm_eq_sum_msymm]
 
 namespace SymmetricFunction
 
