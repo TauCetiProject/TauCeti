@@ -190,7 +190,6 @@ theorem coe_basisRestrictTotalDegree (m : ℕ) (s : {s : σ →₀ ℕ // s.degr
 
 /-- The polynomial of total degree at most `m` with prescribed coordinates `y` in the monomial
 basis has coefficient `y s` at each exponent `s` of degree at most `m`. -/
-@[simp]
 theorem coeff_basisRestrictTotalDegree_equivFun_symm [Finite σ] (m : ℕ)
     (y : {s : σ →₀ ℕ // s.degree ≤ m} → R) (s : {s : σ →₀ ℕ // s.degree ≤ m}) :
     (((basisRestrictTotalDegree σ R m).equivFun.symm y : restrictTotalDegree σ R m) :
