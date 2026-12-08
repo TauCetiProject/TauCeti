@@ -53,6 +53,8 @@ the derivative with `v_{D_x P}`, which therefore lies in `𝓕(ε)`. Taking `x =
 * `TauCeti.Fock.integrable_exp_mul_norm_gaussian`: the exponential bound behind the domination,
   which together with the polynomial growth bound
   `MvPolynomial.norm_eval_le_l1Norm_mul_max_one_pow` controls the integrand.
+* `TauCeti.Fock.pow_mul_norm_gaussian_le`: the Gaussian absorbs polynomial weights,
+  `s ^ N |e(u)| ≤ exp (N²) t ^ N` when `0 ≤ s ≤ (‖u‖ + 1) t`.
 
 ## Provenance
 
@@ -64,6 +66,9 @@ PBC), file `src/Lib/Weil/Fock/Basic.lean` (`New.Fock.raiseOp`, `New.Fock.lowerOp
 `New.Fock.polyVector`, `New.Fock.polyVector_injective`, `New.Fock.hasDerivAt_realHeisenbergOp`).
 The source differentiates in a complex parameter with Cauchy estimates; here the derivative is
 bounded directly and Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` is used.
+`TauCeti.Fock.pow_mul_norm_gaussian_le` is adapted from leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from grh-lean),
+at commit `bc0e48a9c6`, file `src/Lib/Weil/Fock/WeightedNorms.lean` (`New.Fock.pow_mul_realVac_le`).
 
 ## References
 
@@ -193,6 +198,28 @@ theorem integrable_exp_mul_norm_gaussian (C : ℝ) :
     simp [← mul_sum, ← ofReal_pow, -ofReal_sum, div_eq_inv_mul]
   rw [Real.norm_of_nonneg (by positivity), norm_gaussian, ← Real.exp_add, h_norm, ← Real.exp_add]
   exact Real.exp_le_exp.2 (by linarith)
+
+omit [DecidableEq ι] in
+/-- The Gaussian absorbs polynomial weights: if `0 ≤ s ≤ (‖u‖ + 1) t`, then
+`s ^ N |e(u)| ≤ exp (N²) t ^ N`. -/
+theorem pow_mul_norm_gaussian_le (N : ℕ) {s t : ℝ} {u : ι → ℂ}
+    (h_le : s ≤ (‖u‖ + 1) * t) (hs : 0 ≤ s) :
+    s ^ N * ‖gaussian ι u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
+  have ht : 0 ≤ t := (mul_nonneg_iff_of_pos_left (by positivity)).1 (hs.trans h_le)
+  have h_gauss : ‖gaussian ι u‖ ≤ Real.exp (-‖u‖ ^ 2 / 2) := by
+    rw [norm_gaussian]
+    gcongr
+    exact Pi.norm_pow_le_sum_norm_pow u two_ne_zero
+  have h_one : ‖u‖ + 1 ≤ Real.exp ‖u‖ := by linarith [Real.add_one_le_exp ‖u‖]
+  calc s ^ N * ‖gaussian ι u‖ ≤ (Real.exp ‖u‖ * t) ^ N * Real.exp (-‖u‖ ^ 2 / 2) := by
+        gcongr
+        exact h_le.trans (mul_le_mul_of_nonneg_right h_one ht)
+    _ = Real.exp (N * ‖u‖ - ‖u‖ ^ 2 / 2) * t ^ N := by
+        rw [mul_pow, ← Real.exp_natCast_mul, sub_eq_add_neg, Real.exp_add, neg_div]
+        ring
+    _ ≤ Real.exp (N ^ 2) * t ^ N := by
+        gcongr
+        nlinarith [sq_nonneg (‖u‖ - N)]
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem holomorphicCoord_real_smul (t : ℝ) (x : ι → ℂ) :

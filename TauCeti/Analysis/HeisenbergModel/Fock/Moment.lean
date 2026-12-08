@@ -17,7 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.MvPolynomial.L1Norm
-import TauCeti.Analysis.Matrix.LinftyOpMulVec
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -53,9 +53,8 @@ derivatives of polynomial vectors and induction on `N`.
   `TauCeti.Fock.HasFiniteMoments.weilRep`, `TauCeti.Fock.hasFiniteMoments_integral`: polynomial
   vectors have finite moments, and so do sums, multiples, translates, Weil transforms and
   integrals of vectors with finite moments.
-* `TauCeti.Fock.lintegral_moment_smul_le`, `TauCeti.Fock.pow_mul_norm_gaussian_le`: integrating a
-  family of vectors of polynomially growing moments against `v` costs a moment of `v`, and the
-  Gaussian absorbs polynomial weights.
+* `TauCeti.Fock.lintegral_moment_smul_le`: integrating a family of vectors of polynomially growing
+  moments against `v` costs a moment of `v`.
 * `TauCeti.Fock.exists_tendsto_moment`: approximation by polynomial vectors in all moments.
 * `TauCeti.Fock.enorm_le_mul_moment`, `TauCeti.Fock.exists_enorm_le_mul_moment_of_norm_sub_le`:
   bounds for linear forms by moments, the second for forms controlled by short Heisenberg
@@ -72,7 +71,10 @@ PBC), file `src/Lib/Weil/Fock/WeightedNorms.lean` (`New.Fock.fockMoment`,
 `New.Fock.exists_tendsto_fockMoment`, `New.Fock.fockMoment_realWeil_le`,
 `New.Fock.hasDerivAt_realHeisenbergOp_realHeisenbergOp`,
 `New.Fock.exists_norm_realHeisenbergOp_polyVector_le`,
-`New.Fock.exists_enorm_le_mul_fockMoment_of_norm_sub_le`).
+`New.Fock.exists_enorm_le_mul_fockMoment_of_norm_sub_le`). The helper
+`TauCeti.Fock.lintegral_moment_smul_le` is adapted from leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from grh-lean),
+at commit `bc0e48a9c6`, the same file (`New.Fock.lintegral_fockMoment_smul_le`).
 
 ## References
 
@@ -259,8 +261,9 @@ theorem hasFiniteMoments_integral (hF_meas : AEStronglyMeasurable F ν)
 
 end Integral
 
-/-- If `M_{N'}(F y) ≤ C (1 + ‖y‖) ^ N`, then `∫ M_{N'}(v(y) F(y)) dμ(y) ≤ C M_N(v)`, for Fock
-vectors `F y` of any signature `η`. -/
+/-- If `M_{N'}(F y) ≤ C (1 + ‖y‖) ^ N`, then `∫⁻ M_{N'}(v(y) F(y)) dμ(y) ≤ C M_N(v)`, for Fock
+vectors `F y` of any signature `η`. The integral is the lower Lebesgue integral in `[0, ∞]`, so no
+measurability of `F` is needed. -/
 theorem lintegral_moment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {η : κ → ℤˣ}
     {N N' : ℕ} {C : ℝ≥0∞} {F : (ι → ℂ) → FockSpace η}
     (h_growth : ∀ y, moment N' (F y) ≤ C * (1 + ‖y‖ₑ) ^ N) (v : FockSpace ε) :
@@ -317,28 +320,6 @@ theorem HasFiniteMoments.weilRep {v : FockSpace ε} (hv : HasFiniteMoments v)
     (moment_weilRep_le N g v)
 
 /-! ### Approximation by polynomial vectors -/
-
-omit [DecidableEq ι] in
-/-- The Gaussian absorbs polynomial weights: if `0 ≤ s ≤ (‖u‖ + 1) t`, then
-`s ^ N |e(u)| ≤ exp (N²) t ^ N`. -/
-theorem pow_mul_norm_gaussian_le (N : ℕ) {s t : ℝ} {u : ι → ℂ}
-    (h_le : s ≤ (‖u‖ + 1) * t) (hs : 0 ≤ s) :
-    s ^ N * ‖gaussian ι u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
-  have ht : 0 ≤ t := (mul_nonneg_iff_of_pos_left (by positivity)).1 (hs.trans h_le)
-  have h_gauss : ‖gaussian ι u‖ ≤ Real.exp (-‖u‖ ^ 2 / 2) := by
-    rw [norm_gaussian]
-    gcongr
-    exact Pi.norm_pow_le_sum_norm_pow u two_ne_zero
-  have h_one : ‖u‖ + 1 ≤ Real.exp ‖u‖ := by linarith [Real.add_one_le_exp ‖u‖]
-  calc s ^ N * ‖gaussian ι u‖ ≤ (Real.exp ‖u‖ * t) ^ N * Real.exp (-‖u‖ ^ 2 / 2) := by
-        gcongr
-        exact h_le.trans (mul_le_mul_of_nonneg_right h_one ht)
-    _ = Real.exp (N * ‖u‖ - ‖u‖ ^ 2 / 2) * t ^ N := by
-        rw [mul_pow, ← Real.exp_natCast_mul, sub_eq_add_neg, Real.exp_add, neg_div]
-        ring
-    _ ≤ Real.exp (N ^ 2) * t ^ N := by
-        gcongr
-        nlinarith [sq_nonneg (‖u‖ - N)]
 
 /-- The phase `S(y, w) = ∑ i, conj (ζ(y) i) ζ(w) i` of the reproducing kernel. -/
 private abbrev kernelPhase (ε : ι → ℤˣ) (y w : ι → ℂ) : ℂ :=

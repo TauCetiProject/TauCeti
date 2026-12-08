@@ -64,6 +64,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
 * `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
   entrywise maps.
+* `Matrix.linfty_op_one_add_enorm_mulVec_le`: `1 + ‖A v‖ₑ ≤ (1 + ‖A‖ₑ) (1 + ‖v‖ₑ)` for the `L∞`
+  operator norm, the weight bound behind polynomial growth estimates.
 * `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
   the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
@@ -191,6 +193,21 @@ theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] 
   calc
     ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
     _ = Fintype.card n * c := by simp
+
+/-- For the sup norms on vectors and the induced `L∞` operator norm on matrices,
+`1 + ‖A v‖ ≤ (1 + ‖A‖) (1 + ‖v‖)`, the form in which polynomial weights `(1 + ‖v‖) ^ N` pass
+through a matrix-vector product. -/
+theorem linfty_op_one_add_enorm_mulVec_le {α l m : Type*} [Fintype l] [Fintype m]
+    [NonUnitalSeminormedRing α] (A : Matrix l m α) (v : m → α) :
+    1 + ‖A *ᵥ v‖ₑ ≤ (1 + ‖A‖ₑ) * (1 + ‖v‖ₑ) := by
+  have h_mulVec : ‖A *ᵥ v‖ₑ ≤ ‖A‖ₑ * ‖v‖ₑ := by
+    simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] using
+      linfty_opNNNorm_mulVec A v
+  calc 1 + ‖A *ᵥ v‖ₑ ≤ 1 + ‖A‖ₑ * ‖v‖ₑ := by gcongr
+    _ ≤ (1 + ‖A‖ₑ) * (1 + ‖v‖ₑ) := by
+        rw [add_mul, one_mul, mul_add, mul_one, add_assoc]
+        gcongr
+        exact le_add_self.trans le_add_self
 
 end OperatorNormBounds
 
