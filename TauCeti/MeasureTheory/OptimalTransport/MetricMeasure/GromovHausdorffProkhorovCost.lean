@@ -112,14 +112,7 @@ theorem ghpCost_of_isometry_le [PseudoEMetricSpace X] [MeasurableSpace X] [Pseud
   rw [ghpCost_def]
   refine add_le_add ?_ ?_
   · rw [IsMetricCoupling.hausdorffEDist_range_inl_inr, hausdorffEDist_range_eq_max]
-  · refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦
-      levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (IsMetricCoupling.of_isometry hT hS)
-        (fun A _ ↦ measure_le_of_levyProkhorovEDist_map_lt hTm hSm hδ A) fun C _ ↦ ?_
-    rw [levyProkhorovEDist_comm] at hδ
-    refine (measure_le_of_levyProkhorovEDist_map_lt hSm hTm hδ C).trans
-      (add_le_add_left (measure_mono ?_) _)
-    rintro x ⟨y, hy, hxy⟩
-    exact ⟨y, hy, edist_comm (S y) (T x) ▸ hxy⟩
+  · exact levyProkhorovEDist_map_inl_inr_le_of_isometry hT hS hTm hSm
 
 /-- For the coupling of `X` with itself by its own distance, the Hausdorff term vanishes and the
 cost is the Lévy–Prokhorov edistance of the two measures. -/
@@ -136,39 +129,18 @@ theorem ghpCost_isMetricCoupling_edist [PseudoEMetricSpace X] [MeasurableSpace X
     · exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
   rw [hH, zero_add]
   apply le_antisymm
-  · refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_
-    rcases eq_or_ne δ ∞ with rfl | hδtop
-    · exact le_top
-    have hsub (A : Set X) : thickening δ.toReal A ⊆ {y | ∃ x ∈ A, edist y x < δ} := by
-      intro y hy
-      rwa [mem_thickening_iff_exists_edist_lt, ENNReal.ofReal_toReal hδtop] at hy
-    refine levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling isMetricCoupling_edist
-      (fun A hA ↦ ?_)
-      fun C hC ↦ (right_measure_le_of_levyProkhorovEDist_lt hδ hC).trans
-        (add_le_add_left (measure_mono (hsub C)) _)
-    simpa only [edist_comm] using (left_measure_le_of_levyProkhorovEDist_lt hδ hA).trans
-      (add_le_add_left (measure_mono (hsub A)) _)
-  · refine levyProkhorovEDist_le_of_forall μ ν _ fun ε B hδε _hε hB ↦ ⟨?_, ?_⟩
-    · have h := left_measure_le_of_levyProkhorovEDist_lt hδε (hB.inl_image (β := X))
-      rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply,
-        Sum.inl_injective.preimage_image] at h
-      refine h.trans (add_le_add_left (measure_mono ?_) _)
-      intro x hx
-      rw [mem_preimage, mem_thickening_iff_exists_edist_lt] at hx
-      obtain ⟨_, ⟨y, hy, rfl⟩, hxy⟩ := hx
+  · exact levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist_le μ ν
+  · refine levyProkhorovEDist_le_of_forall μ ν _ fun ε B hδε hε hB ↦ ?_
+    obtain ⟨h₁, h₂⟩ := set_inequalities_of_levyProkhorovEDist_map_inl_inr_lt
+      (isMetricCoupling_edist (X := X)) hδε
+    constructor
+    · refine (h₁ B hB).trans (add_le_add_left (measure_mono ?_) _)
+      rintro y ⟨x, hx, hxy⟩
       rw [mem_thickening_iff_exists_edist_lt]
-      refine ⟨y, hy, ?_⟩
-      rw [(isMetricCoupling_edist (X := X)).pseudoEMetricSpace_edist_inr_inl] at hxy
-      rwa [edist_comm]
-    · have h := right_measure_le_of_levyProkhorovEDist_lt hδε (hB.inr_image (α := X))
-      rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply,
-        Sum.inr_injective.preimage_image] at h
-      refine h.trans (add_le_add_left (measure_mono ?_) _)
-      intro x hx
-      rw [mem_preimage, mem_thickening_iff_exists_edist_lt] at hx
-      obtain ⟨_, ⟨y, hy, rfl⟩, hxy⟩ := hx
+      exact ⟨x, hx, by simpa only [edist_comm, ENNReal.ofReal_toReal hε.ne] using hxy⟩
+    · refine (h₂ B hB).trans (add_le_add_left (measure_mono ?_) _)
+      rintro x ⟨y, hy, hxy⟩
       rw [mem_thickening_iff_exists_edist_lt]
-      rw [(isMetricCoupling_edist (X := X)).pseudoEMetricSpace_edist_inl_inr] at hxy
-      exact ⟨y, hy, hxy⟩
+      exact ⟨y, hy, by simpa only [edist_comm, ENNReal.ofReal_toReal hε.ne] using hxy⟩
 
 end TauCeti
