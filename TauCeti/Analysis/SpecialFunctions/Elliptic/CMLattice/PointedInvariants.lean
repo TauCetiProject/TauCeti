@@ -31,8 +31,8 @@ pointed lattices with the same `a₁²` have the same area. No complex multiplic
 ## Provenance
 
 The area statement is `New.CMLattice.area_eq_of_a₁_eq` in
-`grh/src/New/Derivatives/Vacuum/Scale.lean` (commit `72fead1`) in
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean); here it is derived from the
+`grh/src/New/Derivatives/Vacuum/Scale.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC); here it is derived from the
 classification of lattices by `(g₂, g₃)` and the formulas for `g₂` and `g₃` through `a₁`. The
 statements and proof plan follow @sqrt-of-2,
 [Tau Ceti PR #51072](https://github.com/TauCetiProject/TauCeti/pull/51072).
