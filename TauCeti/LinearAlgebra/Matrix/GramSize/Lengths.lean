@@ -312,7 +312,7 @@ private theorem star_dotProduct_mulVec_mem_of_inducedLengthLe (hg : g ∈ unitar
     (hω : ∀ b < a, star (e b) ⬝ᵥ J *ᵥ ω = 0) (hωg : S.LengthLeAt g i ω) :
     star (e a) ⬝ᵥ J *ᵥ ω ∈ S.ofSize (c + i + 3) := by
   obtain ⟨e₁, he₁, he₁g⟩ := h
-  rw [star_dotProduct_mulVec_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω b hb) he₁,
+  rw [star_dotProduct_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω b hb) he₁,
     ← mem_unitaryGroupOf_iff_forall_dotProduct.mp (inv_mem hg)]
   exact S.star_dotProduct_mulVec_mem (lengthLeAt_iff.mp he₁g) (lengthLeAt_iff.mp hωg)
 
@@ -354,7 +354,7 @@ private theorem inv_mul_mem_of_add_eq_sub [Nonempty ι] (hJ : J.IsHermitian)
       (by rintro _ ⟨b', hb', rfl⟩; exact he b hb b' (Nat.le_of_lt_succ hb')) hsp
     simpa [mulVec_sub, hω₀ b (by omega)] using h0
   have hζζ'ω₀' : star ζ ⬝ᵥ J *ᵥ ω₀' = star ζ' ⬝ᵥ J *ᵥ ω₀' :=
-    star_dotProduct_mulVec_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω₀' b hb) hζζ'
+    star_dotProduct_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω₀' b hb) hζζ'
   -- Read at `g⁻¹` and `g'⁻¹`, which preserve the form, `μ` is a difference of two nearby values.
   have hμ' : μ = star (((g⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ζ) ⬝ᵥ
       J *ᵥ (((g⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω₀) -
