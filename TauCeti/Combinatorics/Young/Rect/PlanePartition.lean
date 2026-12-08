@@ -20,8 +20,8 @@ and its columns strictly increasing. This identifies the plane partitions in the
 with the semistandard tableaux of the rectangular shape `YoungDiagram.rect a b` written in the
 alphabet `{0, …, a + c - 1}`, the entry at `(i, j)` being `π (a - 1 - i, b - 1 - j) + i`. The
 entries of the tableau of `π` add up to `|π| + ∑_((i, j) ∈ rect a b) i`, which makes the
-generating function of the plane partitions by size a principal specialization of the Schur
-polynomial of the rectangle.
+principal specialization of the Schur polynomial of the rectangle equal to
+`q ^ (∑_((i, j) ∈ rect a b) i)` times the generating function of the plane partitions by size.
 
 ## Main definitions
 

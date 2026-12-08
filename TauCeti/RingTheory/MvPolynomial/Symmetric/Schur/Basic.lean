@@ -128,16 +128,21 @@ theorem sum_weight (T : BoundedSSYT N μ) : ∑ i, weight T i = μ.card := by
   exact SemistandardYoungTableau.sum_content_eq_card fun c hc =>
     entry_lt T ((YoungDiagram.mem_cells _).mp hc)
 
-/-- The weight of a bounded tableau records its entries with multiplicity: for any function `f` of
-the letters, `∏ᵢ f i ^ (weight T i)` is the product of `f` over the entries of `T`, cell by
-cell. -/
-theorem prod_pow_weight {M : Type*} [CommMonoid M] (T : BoundedSSYT N μ) (f : ℕ → M) :
-    ∏ i : Fin N, f i ^ weight T i = ∏ c ∈ μ.cells, f (T.val c.1 c.2) := by
-  simp only [weight_apply]
-  rw [Fin.prod_univ_eq_prod_range fun i => f i ^ SemistandardYoungTableau.content T.val i,
-    ← prod_fiberwise_of_maps_to' (t := range N) (fun c hc =>
-      mem_range.2 (entry_lt T ((YoungDiagram.mem_cells _).mp hc))) f]
-  exact prod_congr rfl fun i _ => by rw [prod_const, SemistandardYoungTableau.content_apply]
+/-- The weight monomial is the product of the values assigned to the letters in each cell. -/
+theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
+    (T : BoundedSSYT N μ) (x : Fin N → M) :
+    ∏ i, x i ^ T.weight i = ∏ c : μ.cells,
+      x ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
+  let letter (c : μ.cells) : Fin N :=
+    ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩
+  rw [← prod_fiberwise' univ letter x]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [prod_const, weight_apply, SemistandardYoungTableau.content_apply]
+  congr 1
+  rw [← Finset.card_map (f := Function.Embedding.subtype (· ∈ μ.cells))]
+  congr 1
+  ext c
+  simp [letter, Fin.ext_iff, and_comm]
 
 /-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
 `μ`. -/
@@ -240,7 +245,8 @@ theorem aeval_pow_diagramSchurPoly {A : Type*} [CommSemiring A] [Algebra R A] (q
   rw [diagramSchurPoly, map_sum]
   refine Finset.sum_congr rfl fun T _ => ?_
   rw [aeval_monomial, map_one, one_mul, Finsupp.prod_fintype _ _ fun _ => pow_zero _,
-    BoundedSSYT.prod_pow_weight T (q ^ ·), prod_pow_eq_pow_sum]
+    BoundedSSYT.prod_pow_weight_eq_prod_cells T fun i => q ^ (i : ℕ)]
+  exact (prod_coe_sort μ.cells fun c => q ^ T.val c.1 c.2).trans (prod_pow_eq_pow_sum _ _ _)
 
 /-- **A Schur polynomial evaluated at one counts bounded semistandard tableaux.**  Every monomial
 in the tableau generating function contributes one, so the value is the cardinality of

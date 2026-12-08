@@ -91,18 +91,21 @@ theorem prod_cells_rect {M : Type*} [CommMonoid M] (d m : ℕ) (f : ℕ × ℕ �
 
 /-- In the `d × m` rectangle, the arm of a cell `(i, j)` in one of its rows consists of the
 `m - j - 1` cells to its right. -/
+@[simp]
 theorem armLength_rect {d m : ℕ} {c : ℕ × ℕ} (hc : c.1 < d) :
     (rect d m).armLength c = m - c.2 - 1 := by
   rw [armLength_def, rowLen_rect, ite_eq_left hc]
 
 /-- In the `d × m` rectangle, the leg of a cell `(i, j)` in one of its columns consists of the
 `d - i - 1` cells below it. -/
+@[simp]
 theorem legLength_rect {d m : ℕ} {c : ℕ × ℕ} (hc : c.2 < m) :
     (rect d m).legLength c = d - c.1 - 1 := by
   rw [legLength_def, colLen_rect, ite_eq_left hc]
 
 /-- **The hook lengths of a rectangle**: the cell `(i, j)` of the `d × m` rectangle has hook length
 `(d - 1 - i) + (m - 1 - j) + 1`. -/
+@[simp]
 theorem hookLength_rect {d m : ℕ} {c : ℕ × ℕ} (hc : c ∈ rect d m) :
     (rect d m).hookLength c = (d - 1 - c.1) + (m - 1 - c.2) + 1 := by
   rw [hookLength_def, armLength_rect (mem_rect.1 hc).1, legLength_rect (mem_rect.1 hc).2]

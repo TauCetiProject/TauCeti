@@ -39,8 +39,9 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-/-- **The generating function of plane partitions in a box is a principal specialization.** At
-`xᵢ = qⁱ`, the Schur polynomial of the rectangle `YoungDiagram.rect a b` in `a + c` variables is
+/-- **The principal specialization of the Schur polynomial of a rectangle is, up to a power of
+`q`, the generating function of plane partitions in a box.** At `xᵢ = qⁱ`, the Schur polynomial
+of the rectangle `YoungDiagram.rect a b` in `a + c` variables is
 `q ^ (∑_((i, j) ∈ rect a b) i)` times `∑_π q ^ |π|`, the sum over the plane partitions `π` in the
 `a × b × c` box of `q` to the power of their size. -/
 theorem aeval_pow_diagramSchurPoly_rect {R A : Type*} [CommSemiring R] [CommSemiring A]
