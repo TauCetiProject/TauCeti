@@ -64,6 +64,8 @@ are the terms one takes as the local intersection numbers of `g` with `f`.
 * `TauCeti.HomologicalOrientation.localEval_neg` and
   `TauCeti.HomologicalOrientation.localEval_neg_class`: reversing the orientation of `N` or
   negating `c` negates the local evaluation.
+* `TauCeti.HomologicalOrientation.localEval_zero_class` and
+  `TauCeti.HomologicalOrientation.localEval_add_class`: the local evaluation is additive in `c`.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval`: the
   evaluation on `g_*[N]` is the sum of the local evaluations over the finite set `g⁻¹(X ∖ A)`.
 
@@ -128,6 +130,8 @@ private theorem evalOn_of_subset {z : N} {U U' : Set N} (hU : IsOpen U) (hU' : I
   rw [← hexc, localHomologyMap_def]
   conv_rhs => rw [← ModuleCat.comp_apply, ← TopPair.singularKronecker_naturality,
     ← TopPair.singularCohomologyMap_comp_apply]
+  -- `g` restricted to `U`, composed with the inclusion `U' ⊆ U`, is `g` restricted to `U'`; both
+  -- sides are the same function on `U'`, so this holds by `rfl`.
   rw [TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _
     (g.mapsTo_restrict_compl_singleton hz fun x hx ↦ hUz x (hU'U hx)) rfl]
 
@@ -146,6 +150,8 @@ private theorem singularKronecker_localOrientationAlong
     (fun x (hx : x.val ∈ g ⁻¹' Aᶜ) ↦ Subtype.ext (hUz x.val x.property hx)),
     ← ModuleCat.comp_apply, ← TopPair.singularKronecker_naturality,
     ← TopPair.singularCohomologyMap_comp_apply,
+    -- `g` composed with the inclusion of `U` is `g` restricted to `U`; both sides are the same
+    -- function on `U`, so this holds by `rfl`.
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _
       (g.mapsTo_restrict_compl_singleton hz hUz) rfl, evalOn]
 
@@ -226,6 +232,28 @@ theorem localEval_neg_class (z : N) : o.localEval V (-c) g z = -o.localEval V c 
     rw [localEval_eq o V (-c) g hU hz hUz, localEval_eq o V c g hU hz hUz, map_neg, map_neg,
       ModuleCat.hom_neg, LinearMap.neg_apply]
   · rw [localEval_of_not_isolated _ _ _ _ h, localEval_of_not_isolated _ _ _ _ h, neg_zero]
+
+/-- **The local evaluation of the zero class is `0`.** -/
+@[simp]
+theorem localEval_zero_class (z : N) : o.localEval (A := A) V 0 g z = 0 := by
+  by_cases h : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, g x ∉ A → x = z
+  · obtain ⟨U, hU, hz, hUz⟩ := h
+    rw [localEval_eq o V 0 g hU hz hUz, map_zero, map_zero, ModuleCat.hom_zero,
+      LinearMap.zero_apply]
+  · exact localEval_of_not_isolated _ _ _ _ h
+
+/-- **The local evaluation is additive in the class.** -/
+@[simp]
+theorem localEval_add_class
+    (c' : (TopPair.ofSubset (X := TopCat.of X) A).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n) (z : N) :
+    o.localEval V (c + c') g z = o.localEval V c g z + o.localEval V c' g z := by
+  by_cases h : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, g x ∉ A → x = z
+  · obtain ⟨U, hU, hz, hUz⟩ := h
+    rw [localEval_eq o V (c + c') g hU hz hUz, localEval_eq o V c g hU hz hUz,
+      localEval_eq o V c' g hU hz hUz, map_add, map_add, ModuleCat.hom_add, LinearMap.add_apply]
+  · rw [localEval_of_not_isolated _ _ _ _ h, localEval_of_not_isolated _ _ _ _ h,
+      localEval_of_not_isolated _ _ _ _ h, add_zero]
 
 /-- **The evaluation on `g_*[N]` is the sum of the local evaluations.** Let `N` be a compact
 manifold of dimension `n` with orientation `o`, `g : N → X` continuous and `c ∈ Hⁿ(X, A; V)` a
