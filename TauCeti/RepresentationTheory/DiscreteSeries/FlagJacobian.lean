@@ -8,7 +8,9 @@ module
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
+import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Triangular.TwoSided
 
 /-!
 # The Jacobian of the unitary factor on flags
@@ -27,14 +29,13 @@ this map relates the logarithmic derivative of a parametrisation of `g` in `U(J'
 unitary factor of `x * g = Φ * b` in `U(J)`, so the determinant is the Jacobian of `g ↦ Φ`.
 
 The determinant is computed in the real coordinates
-`TauCeti.DiscreteSeries.skewAdjointCoords`, which send a skew-Hermitian `X` to the real matrix with
+`Matrix.skewAdjointCoords`, which send a skew-Hermitian `X` to the real matrix with
 entries `re (X a b) + im (X a b)`. Ordering the pairs `(i, j)` by their distance `|o i - o j|` from
 the diagonal, conjugation by `b` multiplies the entry `(i, j)` by `b i i / b j j` and adds only
 entries further from the diagonal, so the matrix of the map is triangular.
 
 ## Main definitions and results
 
-* `TauCeti.DiscreteSeries.skewAdjointCoords`: real coordinates on the skew-Hermitian matrices.
 * `TauCeti.DiscreteSeries.flagTangentMap ε ε' o b`: the map `X ↦ J * L (b * (J' * X) * b⁻¹)`.
 * `TauCeti.DiscreteSeries.abs_det_flagTangentMap`: its determinant has absolute value
   `|∏ i, b i i ^ (2ρ) i| ^ 2`.
@@ -44,8 +45,7 @@ entries further from the diagonal, so the matrix of the map is triangular.
 Ported from leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
 lsernau/grh-lean), file `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean`:
-`New.abs_det_lowerLiePart` and its helpers `New.skewCoords_signMatrix_mul_lowerLiePart_apply`,
-`New.IsBorelMatrix.mul_mul_inv_apply` and `New.prod_prod_ite_div_eq_prod_zpow_twoRho_sq`. There
+`New.abs_det_lowerLiePart` and its helper `New.skewCoords_signMatrix_mul_lowerLiePart_apply`. There
 the map is stated on real matrices through the coordinates `New.skewCoords` and `New.skewOfReal` of
 `src/Lib/General/LinearAlgebra/HermitianMatrices.lean`, which carry a factor `√2` off the
 diagonal; here it is an endomorphism of `skewAdjoint.submodule ℝ (Matrix n n ℂ)`, and the
@@ -65,57 +65,6 @@ section Jacobian
 
 open Complex
 
-omit [Fintype n] [DecidableEq n] in
-/-- Real coordinates on the skew-Hermitian matrices: the entry `(a, b)` of the coordinate matrix of
-`X` is `re (X a b) + im (X a b)`. Since `X b a = -conj (X a b)`, the entries `(a, b)` and `(b, a)`
-of the coordinate matrix determine `X a b`. -/
-noncomputable def skewAdjointCoords :
-    skewAdjoint.submodule ℝ (Matrix n n ℂ) ≃ₗ[ℝ] Matrix n n ℝ where
-  toFun X := of fun a b ↦ ((X : Matrix n n ℂ) a b).re + ((X : Matrix n n ℂ) a b).im
-  map_add' X Y := by ext; simp; ring
-  map_smul' c X := by ext; simp; ring
-  invFun y := ⟨of fun a b ↦ ((1 + I) * y a b - (1 - I) * y b a) / 2,
-    skewAdjoint.mem_iff.2 <| by
-      ext a b
-      simp [star_apply]
-      ring⟩
-  left_inv X := by
-    have hX0 : star (X : Matrix n n ℂ) = -X := skewAdjoint.mem_iff.1 X.property
-    have hX (a b : n) : (X : Matrix n n ℂ) b a = -star ((X : Matrix n n ℂ) a b) := by
-      have h := congrFun₂ hX0 b a
-      rw [star_apply, Matrix.neg_apply] at h
-      linear_combination h
-    ext a b
-    simp only [of_apply, ofReal_add, hX a b]
-    apply Complex.ext
-    · simp
-    · simp
-      ring
-  right_inv y := by
-    ext a b
-    simp
-    ring
-
-omit [Fintype n] [DecidableEq n] in
-@[simp]
-theorem skewAdjointCoords_apply (X : skewAdjoint.submodule ℝ (Matrix n n ℂ)) (a b : n) :
-    skewAdjointCoords X a b = ((X : Matrix n n ℂ) a b).re + ((X : Matrix n n ℂ) a b).im := by
-  simp [skewAdjointCoords]
-
-omit [Fintype n] [DecidableEq n] in
-@[simp]
-theorem coe_skewAdjointCoords_symm_apply (y : Matrix n n ℝ) (a b : n) :
-    (skewAdjointCoords.symm y : Matrix n n ℂ) a b = ((1 + I) * y a b - (1 - I) * y b a) / 2 := by
-  simp [skewAdjointCoords]
-
-/-- For `Y` in the Lie algebra of `U(J)`, with `J` Hermitian, `J * Y` is skew-Hermitian. -/
-theorem signMatrix_mul_mem_skewAdjoint {Y : Matrix n n ℂ}
-    (hY : Y ∈ unitaryLieAlgebraOf (Fock.signMatrix ε)) :
-    Fock.signMatrix ε * Y ∈ skewAdjoint.submodule ℝ (Matrix n n ℂ) :=
-  skewAdjoint.mem_iff.2 <| by
-    rw [star_mul, star_eq_conjTranspose, star_eq_conjTranspose, Fock.conjTranspose_signMatrix,
-      mem_unitaryLieAlgebraOf_iff.1 hY]
-
 /-- The real linear map `X ↦ J * L (b * (J' * X) * b⁻¹)` of the skew-Hermitian matrices, where
 `J = diag ε`, `J' = diag ε'` and `L = lowerLiePart ε 1 o 2⁻¹`. When `x * g = Φ * b` factors a
 translate of `g` in `U(diag ε')` through `U(diag ε)`, this map carries the logarithmic derivative
@@ -127,7 +76,8 @@ noncomputable def flagTangentMap (ε ε' : n → ℤˣ) (o : n → ℤ) (b : GL 
       (lowerLiePart ε 1 o 2⁻¹ : Matrix n n ℂ →ₗ[ℝ] Matrix n n ℂ) ∘ₗ
       LinearMap.mulLeftRight ℝ ((b : Matrix n n ℂ), (↑b⁻¹ : Matrix n n ℂ)) ∘ₗ
       LinearMap.mulLeft ℝ (Fock.signMatrix ε') ∘ₗ (skewAdjoint.submodule ℝ (Matrix n n ℂ)).subtype)
-    fun _ ↦ signMatrix_mul_mem_skewAdjoint (lowerLiePart_mem_unitaryLieAlgebraOf ε 1 o 2⁻¹ _)
+    fun _ ↦ (mul_mem_skewAdjoint_iff_mem_unitaryLieAlgebraOf Fock.conjTranspose_signMatrix).2
+      (lowerLiePart_mem_unitaryLieAlgebraOf ε 1 o 2⁻¹ _)
 
 @[simp]
 theorem coe_flagTangentMap_apply (ε ε' : n → ℤˣ) (o : n → ℤ) (b : GL n ℂ)
@@ -169,51 +119,6 @@ private theorem re_add_im_signMatrix_mul_lowerLiePart_apply (ho : o.Injective) (
     simp [h_entry, h_gt]
     ring
 
-omit [DecidableEq n] in
-/-- Let `o` be injective and `b`, `c` upper triangular for `o`. If `y` vanishes at all entries
-further below the diagonal than `(i, j)`, then the entry `(i, j)` of `b * y * c` is
-`b i i * y i j * c j j`. -/
-private theorem mul_mul_apply_of_apply_eq_zero (ho : o.Injective) {b c y : Matrix n n ℂ}
-    (hb : b.BlockTriangular o) (hc : c.BlockTriangular o) {i j : n}
-    (hy : ∀ k l : n, o i - o j < o k - o l → y k l = 0) :
-    (b * y * c) i j = b i i * y i j * c j j := by
-  simp_rw [Matrix.mul_apply, Finset.sum_mul, ← Finset.sum_product']
-  refine Finset.sum_eq_single_of_mem (j, i) (by simp) fun p _ h_ne ↦ ?_
-  obtain ⟨l, k⟩ := p
-  -- An outer factor vanishes unless `o i ≤ o k` and `o l ≤ o j`; then `y k l` vanishes.
-  by_cases hk : o k < o i
-  · simp [hb hk]
-  by_cases hl : o j < o l
-  · simp [hc hl]
-  have h_further : o i - o j < o k - o l := by
-    rcases (not_lt.1 hk).lt_or_eq with hk' | hk'
-    · omega
-    rcases (not_lt.1 hl).lt_or_eq with hl' | hl'
-    · omega
-    exact absurd (Prod.ext (ho hl') (ho hk').symm) h_ne
-  simp [hy k l h_further]
-
-omit [DecidableEq n] in
-/-- Let `o` be injective and `d` a vector with nonzero entries. The product over all pairs
-`(i, j)` of the ratio of `d` at the later index to `d` at the earlier index is
-`(∏ i, d i ^ (2ρ) i) ^ 2`, where `2ρ = twoRhoOn o ⊤`. -/
-private theorem prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq (ho : o.Injective) {d : n → ℝ}
-    (hd : ∀ i, d i ≠ 0) :
-    (∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j) =
-      (∏ i : n, d i ^ twoRhoOn o (fun _ _ ↦ True) i) ^ 2 := by
-  let r (i j : n) : ℝ := (if o j < o i then d i else 1) / if o i < o j then d i else 1
-  have h_row (i : n) : d i ^ twoRhoOn o (fun _ _ ↦ True) i = ∏ j : n, r i j := by
-    simp [r, twoRhoOn_def, zpow_sub₀ (hd i), Finset.prod_div_distrib, ← Finset.prod_filter]
-  have h_pair (i j : n) : (if o i < o j then d j / d i else d i / d j) = r i j * r j i := by
-    rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-    · simp [r, h_lt, h_lt.not_gt, div_eq_inv_mul]
-    · simp [r, hd, ho h_eq]
-    · simp [r, h_gt, h_gt.not_gt, div_eq_mul_inv]
-  calc _ = (∏ i : n, ∏ j : n, r i j) * ∏ i : n, ∏ j : n, r j i := by
-        simp only [h_pair, Finset.prod_mul_distrib]
-    _ = (∏ i : n, ∏ j : n, r i j) ^ 2 := by rw [sq, Finset.prod_comm (f := fun i j : n ↦ r j i)]
-    _ = _ := by simp only [h_row]
-
 /-- The entries of the matrix of `flagTangentMap ε ε' o b` in the coordinates
 `skewAdjointCoords`, on and below its diagonal for the order of the pairs `(i, j)` by
 `|o i - o j|`: the image of the coordinate vector `single q.1 q.2 1` has coordinate `(i, j)`
@@ -244,7 +149,7 @@ private theorem skewAdjointCoords_flagTangentMap_single (ho : o.Injective) (ε �
       have h_ne : ¬(q.1 = k ∧ q.2 = l) ∧ ¬(q.1 = l ∧ q.2 = k) := by
         constructor <;> rintro ⟨rfl, rfl⟩ <;> grind
       simp [Y, y, Fock.signMatrix_eq_diagonal, h_ne]
-    rw [mul_mul_apply_of_apply_eq_zero ho (mem_blockTriangularGroup_iff.1 hb)
+    rw [BlockTriangular.mul_mul_apply_of_apply_eq_zero ho (mem_blockTriangularGroup_iff.1 hb)
       (mem_blockTriangularGroup_iff.1 (inv_mem hb)) h_zero, hb_inv, ← hd]
     simp [Fock.signMatrix_eq_diagonal]
     field_simp
@@ -305,7 +210,7 @@ theorem abs_det_flagTangentMap (ho : o.Injective) (ε ε' : n → ℤˣ) {b : GL
         rw [h_tri.det_eq_prod_diag key_inj, Finset.abs_prod, Fintype.prod_prod_type]
         simp only [h_abs]
     _ = (∏ i : n, d i ^ twoRhoOn o (fun _ _ ↦ True) i) ^ 2 :=
-        prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq ho fun i ↦ (hd_pos i).ne'
+        prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq fun i ↦ (hd_pos i).ne'
     _ = _ := by simp [diagChar_def, ← hd, abs_of_pos (hd_pos _)]
 
 end Jacobian
