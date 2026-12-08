@@ -87,11 +87,13 @@ theorem dividedColumn_eq_zero_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
   rw [← mul_right_inj' (d.degree_ne_zero_int k), mul_dividedColumn, mul_zero]
 
 /-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
+@[simp]
 theorem dividedColumn_pos_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     0 < d.dividedColumn k i ↔ 0 < d.exchange.matrix i k := by
   rw [← d.mul_dividedColumn k i, mul_pos_iff_of_pos_left (d.degree_pos_int k)]
 
 /-- A divided-column entry is negative iff the exchange matrix entry is negative. -/
+@[simp]
 theorem dividedColumn_neg_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumn k i < 0 ↔ d.exchange.matrix i k < 0 := by
   rw [← d.mul_dividedColumn k i, mul_neg_iff]

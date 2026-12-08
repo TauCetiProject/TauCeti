@@ -103,6 +103,7 @@ theorem exchangeExponent_apply_eq_zero_add [Finite I] (d : ExchangeData 𝕂 row
 
 /-- At the leading term of the exchange polynomial, the off-row exponent equals the positive part
 of the exchange matrix entry. -/
+@[simp]
 theorem exchangeExponent_degree_apply_of_ne [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) {i : I} (hi : i ≠ row k) :
     d.exchangeExponent k (d.polynomial k).degree i = (d.exchange.matrix i k)⁺ := by

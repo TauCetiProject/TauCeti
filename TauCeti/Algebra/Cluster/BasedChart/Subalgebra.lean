@@ -105,12 +105,6 @@ theorem monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} {a : L}
     (ha : a ∈ N) : (M.monomial a : B) ∈ M.subalgebra N :=
   Algebra.subset_adjoin ⟨a, ha, rfl⟩
 
-omit [AddSubmonoidClass S L] in
-/-- Every scalar multiple of a monomial with exponent in `N` lies in the subalgebra of `N`. -/
-theorem smul_monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} (r : R) {a : L}
-    (ha : a ∈ N) : r • (M.monomial a : B) ∈ M.subalgebra N :=
-  (M.subalgebra N).smul_mem (M.monomial_mem_subalgebra ha) r
-
 omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
 /-- A chart monomial belongs to a subalgebra whenever it contains the coordinates and
 inverse coordinates used by the positive and negative entries of its exponent. -/
@@ -320,27 +314,6 @@ theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u
   simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
 
 end Semiring
-
-section DivisionSemiring
-
-variable {R L K : Type*} [CommSemiring R] [AddCommGroup L] [DivisionSemiring K] [Algebra R K]
-  {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L} {S : Type*} [SetLike S L]
-
-/-- Conjugation by a chart monomial in a division semiring maps the subalgebra of `N` into
-itself. -/
-theorem val_monomial_mul_mul_inv_mem_subalgebra (M : BasedChart u Λ K) {N : S} (b : L)
-    {c : K} (hc : c ∈ M.subalgebra N) :
-    (M.monomial b : K) * c * (M.monomial b : K)⁻¹ ∈ M.subalgebra N := by
-  simpa only [Units.val_inv_eq_inv_val] using M.monomial_mul_mul_inv_mem_subalgebra b hc
-
-/-- Conjugation by the inverse of a chart monomial in a division semiring maps the subalgebra of
-`N` into itself. -/
-theorem val_monomial_inv_mul_mul_mem_subalgebra (M : BasedChart u Λ K) {N : S} (b : L)
-    {c : K} (hc : c ∈ M.subalgebra N) :
-    (M.monomial b : K)⁻¹ * c * M.monomial b ∈ M.subalgebra N := by
-  simpa only [Units.val_inv_eq_inv_val] using M.monomial_inv_mul_mul_mem_subalgebra b hc
-
-end DivisionSemiring
 
 section Ring
 
