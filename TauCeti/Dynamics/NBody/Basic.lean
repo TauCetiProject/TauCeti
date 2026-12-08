@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Analysis.Calculus.Deriv.Norm
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
