@@ -106,7 +106,7 @@ theorem length_reduceCyclically_le (L : List (α × Bool)) :
   omega
 
 /-- A reduced word has empty cyclic reduction exactly when it is empty. -/
-@[to_additive]
+@[to_additive (attr := simp)]
 theorem IsReduced.reduceCyclically_eq_nil_iff {L : List (α × Bool)} (hL : IsReduced L) :
     reduceCyclically L = [] ↔ L = [] := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
@@ -199,6 +199,7 @@ theorem cancelLength_self (x : FreeGroup α) :
 
 /-- Less than half of an element cancels against itself in its square exactly when the element is
 nontrivial. -/
+@[simp]
 theorem two_mul_cancelLength_self_lt_iff {x : FreeGroup α} :
     2 * cancelLength x x < norm x ↔ x ≠ 1 := by
   rw [cancelLength_self, ← length_reduceCyclically_toWord_pos_iff]
