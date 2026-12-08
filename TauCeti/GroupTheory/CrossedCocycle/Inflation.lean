@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction
+public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Inflation and descent of crossed cocycles
@@ -25,7 +26,7 @@ the same on both sides, inflation is injective on gauge classes, and its image c
 classes of cocycles trivial on `P` (`TauCeti.CrossedCocycle.GaugeClass.range_inflate`).
 
 The factorization `hα` forces `P` to act trivially, since `α p = α' 1 = 1` for `p ∈ P`
-(`TauCeti.CrossedCocycle.le_ker_of_forall_eq`). So the construction does not apply to a subgroup
+(`TauCeti.QuotientGroup.le_ker_of_forall_eq`). So the construction does not apply to a subgroup
 acting nontrivially: for `C₂` acting on `ℤ` by negation, no action of the trivial quotient
 `C₂ ⧸ C₂` induces it, although the unit cocycle is trivial on all of `C₂`.
 
@@ -95,10 +96,6 @@ theorem smul_apply_eq_one_of_mem {P : Subgroup Γ} (hP : P ≤ α.ker) {c : Cros
   simp [hc p hp, MonoidHom.mem_ker.mp (hP hp)]
 
 variable {P : Subgroup Γ} [P.Normal] {α' : Γ ⧸ P →* MulAut H}
-
-/-- An action factoring through `Γ ⧸ P` is trivial on `P`. -/
-theorem le_ker_of_forall_eq (hα : ∀ γ : Γ, α' γ = α γ) : P ≤ α.ker := fun p hp ↦ by
-  rw [MonoidHom.mem_ker, ← hα, (QuotientGroup.eq_one_iff p).mpr hp, _root_.map_one]
 
 /-! ### Inflation and descent -/
 
@@ -184,7 +181,7 @@ theorem descend_one :
 @[simp]
 theorem descend_smul (h : H) (c : CrossedCocycle α) (hc : ∀ p ∈ P, (h • c) p = 1) :
     (h • c).descend hα hc = h • c.descend hα fun p hp ↦ by
-      simpa using smul_apply_eq_one_of_mem (le_ker_of_forall_eq hα) hc h⁻¹ hp :=
+      simpa using smul_apply_eq_one_of_mem (QuotientGroup.le_ker_of_forall_eq hα) hc h⁻¹ hp :=
   ((eq_descend_iff hα _).mpr (by simp)).symm
 
 /-- Inflation is a bijection from the crossed cocycles of `Γ ⧸ P` for `α'` onto the crossed
@@ -234,6 +231,11 @@ theorem inflateOfLE_apply (d : CrossedCocycle α') (γ : Γ) :
 theorem inflate_inflateOfLE (d : CrossedCocycle α') (hα' : ∀ γ : Γ, α'' γ = α γ) :
     (d.inflateOfLE hP hα).inflate hα' = d.inflate fun γ ↦ (hα γ).trans (hα' γ) :=
   ext fun _ ↦ by simp
+
+@[simp]
+theorem inflateOfLE_one : (1 : CrossedCocycle α').inflateOfLE hP hα = 1 :=
+  ext fun q ↦ by
+    induction q using QuotientGroup.induction_on with | H γ => simp
 
 /-- Inflation from `Γ ⧸ P` to itself is the identity. -/
 @[simp]
