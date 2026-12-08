@@ -317,6 +317,38 @@ theorem sameColourIdempotent_def (r : Fin (n - 1)) :
     sameColourIdempotent P r =
       ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := (rfl)
 
+/-- The equal-colour projector selects exactly the sequences with matching adjacent colours. -/
+@[simp]
+theorem sameColourIdempotent_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
+    sameColourIdempotent P r * e i =
+      if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
+  rw [sameColourIdempotent_def, Finset.sum_mul]
+  rw [Finset.sum_eq_single i]
+  · split_ifs <;> simp
+  · intro j _ hji
+    simp [ite_mul, hji]
+  · simp
+
+/-- A sequence idempotent on the left is selected by the same adjacent-colour condition. -/
+@[simp]
+theorem e_mul_sameColourIdempotent (i : Fin n → I) (r : Fin (n - 1)) :
+    e i * sameColourIdempotent P r =
+      if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
+  rw [sameColourIdempotent_def, Finset.mul_sum]
+  rw [Finset.sum_eq_single i]
+  · split_ifs <;> simp
+  · intro j _ hji
+    simp [mul_ite, Ne.symm hji]
+  · simp
+
+/-- The equal-colour projector is idempotent. -/
+@[simp]
+theorem sameColourIdempotent_mul_self (r : Fin (n - 1)) :
+    sameColourIdempotent P r * sameColourIdempotent P r = sameColourIdempotent P r := by
+  apply eq_of_forall_mul_e_eq
+  intro i
+  by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ <;> simp [mul_assoc, h]
+
 /-- Moving the right dot of a crossing to the left contributes the equal-colour idempotent. -/
 theorem y_succ_mul_psi (r : Fin (n - 1)) :
     y (P := P) ⟨r + 1, by omega⟩ * psi r =
