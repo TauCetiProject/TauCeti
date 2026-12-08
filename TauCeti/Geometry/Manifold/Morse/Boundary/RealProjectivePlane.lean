@@ -783,7 +783,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   have hd : (K.d (1 + 1) 1).hom = hX.signedMorseBoundaryAt 𝔬 hf ℤ 1 :=
     LinearMap.ext (signedMorseComplex_d_apply hsq 1)
   rw [← hd, ← ChainComplex.prev ℕ 1] at hexact
-  exact ⟨((K.isoHomologyι 1 0 hm hd0) ≪≫ (K.sc 1).moduleCatOpcyclesIso).toLinearEquiv.trans
+  exact ⟨(K.homologyLinearEquivQuotientRangeOfDEqZero rfl hm hd0).trans
     (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in

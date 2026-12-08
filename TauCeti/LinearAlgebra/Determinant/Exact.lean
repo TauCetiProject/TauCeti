@@ -415,7 +415,8 @@ theorem detLineFourTermEquiv_of_eq_zero (hg : g = 0) (t : detLine K B ⊗[K] Dua
   have hr : finrank K (LinearMap.range g) = 0 := by simp [hg]
   have hβ' : (β : ExteriorAlgebra K B) = ExteriorAlgebra.ιMulti K _ (eA ∘ Module.finBasis K A) := by
     rw [hβ, ← ExteriorAlgebra.ιMulti_mul_ιMulti, ExteriorAlgebra.ιMulti_of_eq_zero hr v, mul_one]
-    rfl
+    exact congrArg (ExteriorAlgebra.ιMulti K _)
+      (funext fun _ ↦ (LinearEquiv.ofBijective_apply f _).symm)
   have hγ' : (γ : ExteriorAlgebra K C) = ExteriorAlgebra.ιMulti K _ (eD.symm ∘ h ∘ z) := by
     rw [hγ, ← ExteriorAlgebra.ιMulti_mul_ιMulti, ExteriorAlgebra.ιMulti_of_eq_zero hr, one_mul]
     congr 1
