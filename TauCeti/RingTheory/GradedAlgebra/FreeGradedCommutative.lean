@@ -129,6 +129,20 @@ theorem map_standardMonomial {S F : Type*} [Monoid S] [FunLike F R S] [MonoidHom
     (φ : F) (f : ι →₀ ℕ) : φ (standardMonomial x f) = standardMonomial (φ ∘ x) f := by
   simp [standardMonomial, map_list_prod]
 
+/-- An order embedding reindexes the exponent vector without changing its standard monomial. -/
+theorem standardMonomial_mapDomain {κ : Type*} [LinearOrder κ] (y : κ → R)
+    (e : ι ↪o κ) (f : ι →₀ ℕ) :
+    standardMonomial y (f.mapDomain e) = standardMonomial (y ∘ e) f := by
+  have hs : (Multiset.sort f.toMultiset).map e =
+      Multiset.sort (f.mapDomain e).toMultiset := by
+    apply (Multiset.eq_sort_iff _).2
+    constructor
+    · rw [List.pairwise_map]
+      exact (Multiset.pairwise_sort f.toMultiset (· ≤ ·)).imp fun h ↦ e.monotone h
+    · rw [← Multiset.map_coe, Multiset.sort_eq]
+      exact toMultiset_map f e
+  rw [standardMonomial_def, standardMonomial_def, ← hs, List.map_map]
+
 /-- A standard monomial in homogeneous elements `x i` of degrees `deg i` is homogeneous, of
 degree the weight `∑ᵢ f i • deg i` of its exponent vector. -/
 theorem standardMonomial_mem {x : ι → R} {M σ : Type*} [AddCommMonoid M] [SetLike σ R]
@@ -202,6 +216,21 @@ end Monomial
 exponents, with every generator of odd degree occurring at most once. -/
 abbrev ExponentVector {ι : Type*} (deg : ι → ℕ) : Type _ :=
   {f : ι →₀ ℕ // ∀ i, Odd (deg i) → f i ≤ 1}
+
+namespace ExponentVector
+
+/-- Adding one occurrence of a generator preserves the odd-exponent bound unless an odd
+generator already occurs. -/
+theorem add_single_le_one {ι : Type*} {deg : ι → ℕ}
+    {f : ExponentVector deg} {i : ι} (h : ¬ (Odd (deg i) ∧ f.val i ≠ 0)) :
+    ∀ j, Odd (deg j) → f.val j + single i 1 j ≤ 1 := by
+  classical
+  intro j hj
+  rcases eq_or_ne j i with rfl | hji
+  · simpa using not_and_not_right.1 h hj
+  · simpa [single_apply, hji.symm] using f.property j hj
+
+end ExponentVector
 
 section FreeGradedCommutative
 
@@ -347,10 +376,8 @@ private theorem constr_generator_mul (hx : IsFreeGradedCommutative 𝒜 x deg)
   · rw [mul_standardMonomial_eq_zero hx.mul_comm (hx.mul_self_eq_zero h.1) h.2,
       mul_standardMonomial_eq_zero hb
         (mul_self_eq_zero_of_negOnePow_odd (K := K) h.1.natCast (hb i i)) h.2, map_zero]
-  · have hg : ∀ j, Odd (deg j) → f.val j + single i 1 j ≤ 1 := fun j hj => by
-      rcases eq_or_ne j i with rfl | hji
-      · simpa using not_and_not_right.1 h hj
-      · simpa [single_apply, hji.symm] using f.property j hj
+  · have hg : ∀ j, Odd (deg j) → f.val j + single i 1 j ≤ 1 :=
+      ExponentVector.add_single_le_one h
     rw [mul_standardMonomial hx.mul_comm, mul_standardMonomial hb,
       ← basis_apply hx ⟨f.val + single i 1, hg⟩]
     simp only [Units.smul_def, map_zsmul, Module.Basis.constr_basis]

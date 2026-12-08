@@ -30,12 +30,20 @@ private noncomputable def extendExponent (S : Set ι)
     ExponentVector deg :=
   ⟨f.val.embDomain (Function.Embedding.subtype (fun i : ι ↦ i ∈ S)), fun i hi ↦ by
     by_cases h : i ∈ S
-    · change f.val.embDomain (Function.Embedding.subtype (fun i : ι ↦ i ∈ S))
-        ((Function.Embedding.subtype (fun i : ι ↦ i ∈ S)) ⟨i, h⟩) ≤ 1
-      rw [embDomain_apply_self]
+    · -- Represent the index by its subtype inclusion before applying embDomain_apply_self.
+      have he : (Function.Embedding.subtype (fun i : ι ↦ i ∈ S)) ⟨i, h⟩ = i := rfl
+      rw [← he, embDomain_apply_self]
       exact f.property ⟨i, h⟩ hi
     · rw [embDomain_of_notMem_range _ _ _ (by simpa using h)]
       exact zero_le_one⟩
+
+omit [LinearOrder ι] in
+@[simp]
+private theorem extendExponent_val (S : Set ι)
+    (f : ExponentVector (deg ∘ Subtype.val : S → ℕ)) :
+    (extendExponent S f).val = f.val.embDomain
+      (Function.Embedding.subtype (fun i : ι ↦ i ∈ S)) := by
+  simp only [extendExponent]
 
 omit [LinearOrder ι] in
 private theorem extendExponent_injective (S : Set ι) :
@@ -43,34 +51,26 @@ private theorem extendExponent_injective (S : Set ι) :
   intro f g h
   apply Subtype.ext
   apply embDomain_injective (Function.Embedding.subtype (fun i : ι ↦ i ∈ S))
-  exact congrArg Subtype.val h
+  simpa only [extendExponent_val] using congrArg Subtype.val h
 
 private theorem standardMonomial_extendExponent {A : Type*} [Monoid A] (x : ι → A)
     (S : Set ι) (f : ExponentVector (deg ∘ Subtype.val : S → ℕ)) :
     standardMonomial x (extendExponent S f).val = standardMonomial (x ∘ Subtype.val) f.val := by
-  change standardMonomial x (f.val.embDomain (Function.Embedding.subtype (fun i : ι ↦ i ∈ S))) = _
-  rw [embDomain_eq_mapDomain, standardMonomial_def, standardMonomial_def]
-  have hs : (Multiset.sort f.val.toMultiset).map Subtype.val =
-      Multiset.sort (f.val.mapDomain (Subtype.val : S → ι)).toMultiset := by
-    apply (Multiset.eq_sort_iff _).2
-    constructor
-    · rw [List.pairwise_map]
-      change List.Pairwise (· ≤ ·) _
-      exact Multiset.pairwise_sort f.val.toMultiset (· ≤ ·)
-    · rw [← Multiset.map_coe, Multiset.sort_eq]
-      exact toMultiset_map f.val (Subtype.val : S → ι)
-  change (List.map x (Multiset.sort
-    (f.val.mapDomain (Subtype.val : S → ι)).toMultiset)).prod = _
-  rw [← hs, List.map_map]
+  rw [extendExponent_val, embDomain_eq_mapDomain]
+  let e : S ↪o ι :=
+    { toEmbedding := Function.Embedding.subtype (fun i : ι ↦ i ∈ S)
+      map_rel_iff' := Iff.rfl }
+  exact standardMonomial_mapDomain x e f.val
 
 end Embedding
 
 section Spanning
-variable {K : Type*} [CommRing K] [Invertible (2 : K)] {A : Type*} [Ring A] [Algebra K A]
+variable {K : Type*} [CommRing K] {A : Type*} [Ring A] [Algebra K A]
   {ι : Type*} [LinearOrder ι] {deg : ι → ℕ} {x : ι → A}
 
 private theorem generator_mul_mem_standardSpan
     (hx : ∀ i j, x i * x j = ((deg i : ℤ) * deg j).negOnePow • (x j * x i))
+    (hodd : ∀ i, Odd (deg i) → x i * x i = 0)
     (i : ι) {a : A}
     (ha : a ∈ Submodule.span K (Set.range fun f : ExponentVector deg ↦ standardMonomial x f.val)) :
     x i * a ∈ Submodule.span K
@@ -80,27 +80,23 @@ private theorem generator_mul_mem_standardSpan
   suffices h : Submodule.map (LinearMap.mulLeft K (x i)) M ≤ M from h ⟨a, ha, rfl⟩
   rw [Submodule.map_span, Submodule.span_le]
   rintro _ ⟨_, ⟨f, rfl⟩, rfl⟩
-  change x i * standardMonomial x f.val ∈ M
+  rw [LinearMap.mulLeft_apply]
   by_cases h : Odd (deg i) ∧ f.val i ≠ 0
   · rw [mul_standardMonomial_eq_zero hx
-      (mul_self_eq_zero_of_negOnePow_odd (K := K) h.1.natCast (hx i i)) h.2]
+      (hodd i h.1) h.2]
     exact zero_mem M
-  · have hg : ∀ j, Odd (deg j) → f.val j + single i 1 j ≤ 1 := fun j hj ↦ by
-      rcases eq_or_ne j i with rfl | hji
-      · simpa using not_and_not_right.1 h hj
-      · simpa [single_apply, hji.symm] using f.property j hj
+  · have hg : ∀ j, Odd (deg j) → f.val j + single i 1 j ≤ 1 :=
+      ExponentVector.add_single_le_one h
     rw [mul_standardMonomial hx]
     have hm : standardMonomial x (f.val + single i 1) ∈ M :=
       Submodule.subset_span ⟨⟨f.val + single i 1, hg⟩, rfl⟩
-    simpa only [Units.smul_def, Submodule.mem_toAddSubgroup] using
-      M.toAddSubgroup.zsmul_mem hm
-        ((((f.val.toMultiset.filter (· < i)).map fun j ↦ (deg j : ℤ)).sum *
-        deg i).negOnePow : ℤ)
+    exact Submodule.smul_of_tower_mem M _ hm
 
 /-- Signed-commuting generators have their generated subalgebra spanned by standard monomials
-with odd generators used at most once, when `2` is invertible. -/
+with odd generators used at most once, assuming their squares vanish. -/
 theorem adjoin_range_eq_span_standardMonomial
-    (hx : ∀ i j, x i * x j = ((deg i : ℤ) * deg j).negOnePow • (x j * x i)) :
+    (hx : ∀ i j, x i * x j = ((deg i : ℤ) * deg j).negOnePow • (x j * x i))
+    (hodd : ∀ i, Odd (deg i) → x i * x i = 0) :
     (Algebra.adjoin K (Set.range x)).toSubmodule =
       Submodule.span K (Set.range fun f : ExponentVector deg ↦ standardMonomial x f.val) := by
   have hclosure : (Submonoid.closure (Set.range x) : Set A) =
@@ -113,43 +109,15 @@ theorem adjoin_range_eq_span_standardMonomial
     induction l with
     | nil => exact Submodule.subset_span ⟨⟨0, by simp⟩, standardMonomial_zero x⟩
     | cons i l ih =>
-      change x i * (l.map x).prod ∈
-        Submodule.span K (Set.range fun f : ExponentVector deg ↦ standardMonomial x f.val)
-      exact generator_mul_mem_standardSpan hx i ih
+      dsimp only at ih ⊢
+      rw [List.map_cons, List.prod_cons]
+      exact generator_mul_mem_standardSpan hx hodd i ih
   · apply Submodule.span_le.2
     rintro _ ⟨f, rfl⟩
     exact Submodule.subset_span
       ⟨Multiset.sort f.val.toMultiset, (standardMonomial_def x f.val).symm⟩
 
 end Spanning
-
-section Subalgebra
-variable {K : Type*} [CommRing K] {A : Type*} [Ring A] [Algebra K A]
-  {ι : Type*} {x : ι → A}
-
-private theorem adjoin_restrictedGenerators_eq_top (S : Set ι)
-    (y : S → Algebra.adjoin K (x '' S)) (hy : ∀ i, (y i : A) = x i) :
-    Algebra.adjoin K (Set.range y) = ⊤ := by
-  let T := Algebra.adjoin K (x '' S)
-  have hmap : (Algebra.adjoin K (Set.range y)).map T.val = T := by
-    rw [AlgHom.map_adjoin]
-    change Algebra.adjoin K (T.val '' Set.range y) = Algebra.adjoin K (x '' S)
-    congr 1
-    ext a
-    constructor
-    · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
-      exact ⟨i.val, i.property, (hy i).symm⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨y ⟨i, hi⟩, ⟨⟨i, hi⟩, rfl⟩, hy ⟨i, hi⟩⟩
-  apply Algebra.eq_top_iff.2
-  intro a
-  have ha : (a : A) ∈ (Algebra.adjoin K (Set.range y)).map T.val := by
-    rw [hmap]
-    exact a.property
-  obtain ⟨b, hb, hba⟩ := Subalgebra.mem_map.1 ha
-  exact (Subtype.ext hba : b = a) ▸ hb
-
-end Subalgebra
 
 namespace IsFreeGradedCommutative
 variable {K : Type*} [CommRing K] [Invertible (2 : K)] {A : Type*} [Ring A] [Algebra K A]
@@ -169,6 +137,15 @@ theorem isFreeGradedCommutative_adjoin (hx : IsFreeGradedCommutative 𝒜 x deg)
     intro i j
     apply Subtype.ext
     simpa [y, Units.smul_def] using hx.mul_comm i.val j.val
+  have hyodd : ∀ i : S, Odd ((deg ∘ Subtype.val) i) → y i * y i = 0 :=
+    fun i hi ↦ mul_self_eq_zero_of_negOnePow_odd (K := K) hi.natCast (hy i i)
+  have hpreimage : Set.range y = (Subtype.val : T → A) ⁻¹' (x '' S) := by
+    ext a
+    constructor
+    · rintro ⟨i, rfl⟩
+      exact ⟨i.val, i.property, rfl⟩
+    · rintro ⟨i, hi, h⟩
+      exact ⟨⟨i, hi⟩, Subtype.ext h⟩
   refine ⟨fun i ↦ hx.mem i.val, hy, ?_, ?_⟩
   · apply LinearIndependent.of_comp T.val.toLinearMap
     have heq : (fun f : ExponentVector (deg ∘ Subtype.val : S → ℕ) ↦
@@ -177,16 +154,20 @@ theorem isFreeGradedCommutative_adjoin (hx : IsFreeGradedCommutative 𝒜 x deg)
       funext f
       rw [map_standardMonomial]
       exact (standardMonomial_extendExponent x S f).symm
+    -- The inclusion linear map evaluates as T.val by AlgHom.toLinearMap_apply;
+    -- y is the local restricted generator family. Normalize these coercions before heq.
     change LinearIndependent K
       (fun f : ExponentVector (deg ∘ Subtype.val : S → ℕ) ↦ T.val (standardMonomial y f.val))
     rw [heq]
     exact hx.linearIndependent.comp (extendExponent S) (extendExponent_injective S)
-  · change Submodule.span K
+  · -- Identify the free-predicate spanning field with the local restricted generator family.
+    change Submodule.span K
       (Set.range fun f : ExponentVector (deg ∘ Subtype.val : S → ℕ) ↦
         standardMonomial y f.val) = ⊤
-    rw [← adjoin_range_eq_span_standardMonomial hy,
-      adjoin_restrictedGenerators_eq_top S y (fun _ ↦ rfl)]
-    rfl
+    rw [← adjoin_range_eq_span_standardMonomial hy hyodd, hpreimage,
+      Algebra.adjoin_adjoin_coe_preimage]
+    ext a
+    simp
 
 end IsFreeGradedCommutative
 end TauCeti
