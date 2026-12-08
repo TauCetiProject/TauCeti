@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
-import TauCeti.Analysis.Calculus.Deriv.NormSq
+import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.ODE.ScalarComparison

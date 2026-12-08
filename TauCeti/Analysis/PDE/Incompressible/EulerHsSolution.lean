@@ -15,7 +15,7 @@ public import TauCeti.Analysis.PDE.Incompressible.PressureOperator
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Calculus.Deriv.NormSq
+import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.Calculus.FDeriv.RankOne
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
