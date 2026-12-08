@@ -26,6 +26,12 @@ projection restricted to their full right-factor domains.
 The reciprocal is the usual complex inverse, including its value zero at zero.
 The hypothesis concerns the spectral projection of the zero set; pointwise
 nonvanishing is not required.
+
+## References
+
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Section 4.3,
+  the spectral-calculus corollaries of Theorem 4.16.
+* W. Rudin, *Functional Analysis*, second edition, Chapter 13.
 -/
 
 public noncomputable section
