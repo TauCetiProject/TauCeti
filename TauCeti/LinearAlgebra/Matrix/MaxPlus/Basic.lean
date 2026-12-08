@@ -230,6 +230,16 @@ theorem mpPow_mul (A : Matrix n n (WithBot R)) (k l : ℕ) :
   | zero => rw [Nat.mul_zero, mpPow_zero, mpPow_zero]
   | succ l ih => rw [Nat.mul_succ, mpPow_add, ih, mpPow_succ]
 
+/-- The diagonal entry `(i, i)` of the `k`-th max-plus power is at least `k` times the diagonal
+entry `A i i`, the weight of the loop at `i` taken `k` times. -/
+theorem nsmul_apply_self_le_mpPow_apply_self (A : Matrix n n (WithBot R)) (k : ℕ) (i : n) :
+    k • A i i ≤ mpPow A k i i := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [succ_nsmul, mpPow_succ, mpMul_apply]
+    exact le_sup_of_le (mem_univ i) (add_le_add ih le_rfl)
+
 /-- Adding `a` to every entry of `A` adds `k • a` to every entry of `mpPow A k`. For `a = c` with
 `c : R`, this adds `c` to every finite entry of `A`, leaving the entries `⊥` unchanged, and adds
 `k • c` to every finite entry of `mpPow A k`. -/
