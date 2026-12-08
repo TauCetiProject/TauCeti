@@ -210,6 +210,12 @@ theorem abs_mul_apply_le {l m o : Type*} [Fintype m] {A : Matrix l m S} {B : Mat
         exact mul_le_mul (hA i k) (hB k j) (abs_nonneg _) ((abs_nonneg _).trans (hA i k))
     _ = Fintype.card m * (C * D) := by simp
 
+/-- The matrix `1 + |F|` is entrywise nonnegative. -/
+theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]
+    [IsOrderedAddMonoid T] [One T] [ZeroLEOneClass T] [DecidableEq ι]
+    (F : Matrix ι ι T) (i j : ι) : 0 ≤ (1 + F.map abs) i j :=
+  add_nonneg (zero_le_one_elem i j) (abs_nonneg _)
+
 section OrderedRing
 
 variable {T : Type*} [Ring T] [LinearOrder T] [IsOrderedRing T]
@@ -220,11 +226,6 @@ theorem abs_mulVec_le {l m : Type*} [Fintype m] (A : Matrix l m T) (v : m → T)
     |A *ᵥ v| ≤ A.map abs *ᵥ |v| := fun i ↦ by
   simpa only [Pi.abs_apply, mulVec, dotProduct, map_apply, abs_mul] using
     abs_sum_le_sum_abs (fun j ↦ A i j * v j) univ
-
-/-- The matrix `1 + |F|` is entrywise nonnegative. -/
-theorem one_add_map_abs_nonneg {ι : Type*} [DecidableEq ι] (F : Matrix ι ι T) (i j : ι) :
-    0 ≤ (1 + F.map abs) i j := by
-  exact add_nonneg (zero_le_one_elem i j) (abs_nonneg _)
 
 /-- The entrywise bound `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`. -/
 theorem abs_one_add_mulVec_le (F : Matrix n n T) (v : n → T) :

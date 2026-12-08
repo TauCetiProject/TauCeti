@@ -17,7 +17,8 @@ sequences of different ratios, with the summability over `ℤ` of a geometric se
 below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, and with the eventual
 positivity at `+∞` of a power series whose coefficients are nonnegative from some index `m`
 onward and whose coefficient at `m` is positive, and with the bound `c / (1 - q)` on the limsup
-of a sequence bounded below with eventual `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`.
+of a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies
+`L ≤ aᵢ` for arbitrarily large `i`.
 
 ## Main results
 
@@ -33,8 +34,9 @@ of a sequence bounded below with eventual `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
 * `TauCeti.eventually_pos_of_hasSum_mul_pow`: a real power series whose coefficients are
   nonnegative from some index `m` on, with a positive `m`-th coefficient, is eventually positive.
-* `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence bounded below with
-  eventual `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)`.
+* `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
+  and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
+  arbitrarily large `i`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -152,8 +154,8 @@ theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m 
     nlinarith [pow_pos hy0 m]
   linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
 
-/-- A real sequence bounded below along `atTop`, eventually satisfying
-`a (i + 1) ≤ q a i + c` with `0 ≤ q < 1`, has `limsup a ≤ c / (1 - q)`. -/
+/-- A real sequence eventually satisfying `a (i + 1) ≤ q a i + c` with `0 ≤ q < 1` has
+`limsup a ≤ c / (1 - q)` if some real `L` satisfies `L ≤ a i` for arbitrarily large `i`. -/
 theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
     (ha : atTop.IsCoboundedUnder (· ≤ ·) a) {q c : ℝ} (hq : 0 ≤ q) (hq' : q < 1)
     (h : ∀ᶠ i in atTop, a (i + 1) ≤ q * a i + c) :

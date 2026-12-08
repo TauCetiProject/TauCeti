@@ -197,7 +197,13 @@ theorem isRefinementStep_iff {A : Matrix (Fin n) (Fin n) ℝ} {b : Fin n → ℝ
     refinementg A ΔA xs 0 0 = 0 := by
   simp [refinementg_def, roundingGamma_def]
 
-/-- In exact arithmetic with an exact solver, a refinement step returns the exact solution. -/
+/-- The constant error term vanishes at the zero solution, for arbitrary roundoff parameters. -/
+@[simp] theorem refinementg_zero (A ΔA : Matrix (Fin n) (Fin n) ℝ) (u ū : ℝ) :
+    refinementg A ΔA 0 u ū = 0 := by
+  simp [refinementg_def]
+
+/-- For invertible `A`, in exact arithmetic with an exact solver, a refinement step returns
+the exact solution. -/
 @[simp] theorem isRefinementStep_zero_zero_zero_iff {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : IsUnit A) (b x x' : Fin n → ℝ) :
     IsRefinementStep A b 0 0 0 x x' ↔ x' = A⁻¹ *ᵥ b := by
@@ -295,7 +301,8 @@ private theorem abs_sub_le_of_step_witnesses {A ΔA : Matrix (Fin n) (Fin n) ℝ
     have hs0 : s = 0 := funext fun j ↦ abs_eq_zero.mp (by simpa using hs j)
     have hr0 : r = 0 := funext fun j ↦ abs_eq_zero.mp (by simpa [hs0] using hr j)
     have hd0 : d = 0 := mulVec_injective_of_isUnit hAΔ (by rw [hd, hr0, mulVec_zero])
-    simpa [hd0, hxs0, refinementg_def] using hx' i
+    simpa only [hd0, hxs0, sub_zero, abs_zero, mulVec_zero, refinementg_zero,
+      Pi.zero_apply, add_zero, mul_zero] using hx' i
   set F := refinementF A ΔA with hF
   set P := (1 + F.map abs) * (A⁻¹.map abs * A.map abs) with hPdef
   set z := (u + (1 + u) * γ) • |x - xs| + (2 * (1 + u) * γ) • |xs|
@@ -365,10 +372,8 @@ private theorem isUnit_and_isUnit_of_norm_refinementF_lt_one {A ΔA : Matrix (Fi
   have hunit : IsUnit ((A + ΔA)⁻¹ * A) := by
     simpa only [refinementF_def, sub_neg_eq_add, add_sub_cancel] using
       IsUnit.one_sub_of_norm_lt_one (x := -refinementF A ΔA) (by rwa [norm_neg])
-  have hdet := (isUnit_iff_isUnit_det _).mp hunit
-  rw [det_mul, IsUnit.mul_iff] at hdet
-  exact ⟨(isUnit_iff_isUnit_det _).mpr hdet.2,
-    isUnit_nonsing_inv_iff.mp ((isUnit_iff_isUnit_det _).mpr hdet.1)⟩
+  have h := IsUnit.mul_iff.mp hunit
+  exact ⟨h.2, isUnit_nonsing_inv_iff.mp h.1⟩
 
 /-- **Limiting accuracy of iterative refinement.** For a sequence of refinement steps with
 `A x* = b` and `u ≥ 0`, if `‖Gᵢ‖∞ ≤ q < 1` and `‖gᵢ‖∞ ≤ c`, then
