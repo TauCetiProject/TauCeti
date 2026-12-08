@@ -79,8 +79,7 @@ theorem localPrimeSum_min_le_of_isNearPair {κ : (ZMod (P.q₁ s))ˣ → ℝ}
   rcases lt_or_ge p 2 with hp | hp
   · have h₀ (f : ℕ → ℝ) : localPrimeSum P.d p f = 0 := by
       interval_cases p <;> simp [legendreSym.at_one]
-    rw [h₀]
-    positivity
+    rw [h₀]; positivity
   have hp1 : (1 : ℝ) ≤ p := mod_cast (by omega : 1 ≤ p)
   have hp2 : (2 : ℝ) ≤ p := mod_cast hp
   set t : ℕ → ℝ := (positivePartnerExponents P.d p).indicator
@@ -116,7 +115,8 @@ theorem localPrimeSum_min_le_of_isNearPair {κ : (ZMod (P.q₁ s))ˣ → ℝ}
         have : (n : ℝ) ≤ l₀ s := by norm_cast; omega
         nlinarith
   have h_tail : ∑' e, t (e + n) ≤ 2 * b / p ^ (s + 1) :=
-    (tsum_nat_add_le_of_le_div_pow hp2 ht_nonneg ht_le_b n).trans (by gcongr)
+    (tsum_nat_add_le_of_le_div_pow (by linarith) ht_nonneg ht_le_b n).trans <| by
+      gcongr; exact inv_le_of_inv_le₀ two_pos (by linarith [inv_anti₀ two_pos hp2])
   rw [localPrimeSum_eq_mul_tsum_indicator]
   calc piPrimeValuation P.d p * ∑' e, t e ≤ ∑' e, t e :=
         mul_le_of_le_one_left (tsum_nonneg ht_nonneg) piPrimeValuation_le_one

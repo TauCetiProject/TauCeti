@@ -39,8 +39,8 @@ Euclidean division `n / m`, and with series dominated by a geometric sequence `b
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
 * `TauCeti.summable_of_le_div_pow`: a nonnegative series with terms at most `b / x ^ e`, where
   `1 < x`, is summable.
-* `TauCeti.tsum_nat_add_le_of_le_div_pow`: if moreover `2 ≤ x`, its tail from `n` is at most
-  `2 b / x ^ n`.
+* `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
+  `(1 - x⁻¹)⁻¹ b / x ^ n`.
 -/
 
 public section
@@ -187,19 +187,18 @@ theorem summable_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ} (ht : 
   ((summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hx)).mul_left
     b).of_nonneg_of_le ht fun e ↦ by simpa [div_eq_mul_inv] using htb e
 
-/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x ≥ 2`, then its tail
-from `n` adds up to at most `2 b / x ^ n`. -/
-theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 2 ≤ x) {t : ℕ → ℝ}
+/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x > 1`, then its tail
+from `n` adds up to at most `(1 - x⁻¹)⁻¹ b / x ^ n`. -/
+theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ}
     (ht : ∀ e, 0 ≤ t e) (htb : ∀ e, t e ≤ b / x ^ e) (n : ℕ) :
-    ∑' e, t (e + n) ≤ 2 * b / x ^ n := by
-  have hb : 0 ≤ b := by simpa using (ht 0).trans (htb 0)
-  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * (1 / 2) ^ e := calc
-    t (e + n) ≤ b / x ^ (e + n) := htb _
-    _ ≤ b / (2 ^ e * x ^ n) := by grw [pow_add, ← pow_le_pow_left₀ zero_le_two hx e]
-    _ = b / x ^ n * (1 / 2) ^ e := by rw [one_div_pow, mul_one_div, div_div, mul_comm (x ^ n)]
-  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * (1 / 2) ^ e :=
-        ((summable_nat_add_iff n).2 (summable_of_le_div_pow (by linarith) ht htb)).tsum_le_tsum
-          h_geom ((summable_geometric_two).mul_left _)
-    _ = 2 * b / x ^ n := by rw [tsum_mul_left, tsum_geometric_two]; ring
+    ∑' e, t (e + n) ≤ (1 - x⁻¹)⁻¹ * b / x ^ n := by
+  have hx' : x⁻¹ < 1 := inv_lt_one_of_one_lt₀ hx
+  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * x⁻¹ ^ e :=
+    (htb _).trans_eq <| by rw [pow_add, inv_pow, mul_comm, ← div_div, div_eq_mul_inv _ (x ^ e)]
+  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * x⁻¹ ^ e :=
+        ((summable_nat_add_iff n).2 (summable_of_le_div_pow hx ht htb)).tsum_le_tsum
+          h_geom ((summable_geometric_of_lt_one (by positivity) hx').mul_left _)
+    _ = (1 - x⁻¹)⁻¹ * b / x ^ n := by
+        rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx']; ring
 
 end TauCeti
