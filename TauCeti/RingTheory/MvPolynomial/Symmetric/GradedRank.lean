@@ -31,8 +31,8 @@ polynomials over symmetric polynomials. With variables of degree two it is
 `q^(n(n-1)/2) [n]_q!`, where the Laurent quantum factorial `[n]_q!` is the version of this
 factor that is invariant under `q ↦ q⁻¹` (for `n = 2`, `1 + q² = q [2]_q`).
 
-This is the graded count behind the graded dimensions of nilHecke and quiver Hecke algebras,
-which are free of rank `n!` over symmetric polynomials in each block of equally coloured strands.
+The polynomial representation `Polₙ` is free of rank `n!` over `Λₙ`. Its graded rank feeds the
+graded dimensions of nilHecke and quiver Hecke algebras.
 
 ## Main results
 
