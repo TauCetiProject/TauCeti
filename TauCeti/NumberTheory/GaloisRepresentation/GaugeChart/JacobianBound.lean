@@ -43,9 +43,9 @@ In the middle chart `G₅ = F = (x y + p) (c x y + p)` with `c = middleCoeff a`,
 
 ## References
 
-* C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Conjectures and results on modular
-  representations of `GL_n(K)` for a `p`-adic field `K`*, arXiv:2009.03127v7, Lemma 4.2.3
-  (p. 31).
+* [BHHMS23] C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Gelfand–Kirillov dimension and
+  mod `p` cohomology for `GL₂`*, Invent. Math. 234 (2023), 1–128; arXiv:2009.03127v7,
+  Lemma 4.2.3 (p. 31).
 * R. Elkik, *Solutions d'équations à coefficients dans un anneau hensélien*, Ann. Sci. École
   Norm. Sup. (4) 6 (1973), §0.2.
 -/
@@ -96,43 +96,44 @@ theorem pderiv_mem_jacobianMinorsIdeal (w : Shape) (a p : O) (k : Param) :
     (pderiv_solved_equations_four w a p)
   simpa [pderiv_solved_equations_castSucc] using h
 
+/-- The identity behind both outer-chart bounds. For distinct variables `v`, `s`, `t` let
+`F = v s (c s t - 2 p)`. Then `p F_s + c t (s F_s - 2 t F_t) = -2 p² v`, so when `2` is a unit,
+every ideal containing both partial derivatives `F_s` and `F_t` contains `p² v`. -/
+private theorem C_sq_mul_X_mem_of_pderiv_mem {σ : Type*} {v s t : σ} (hvs : v ≠ s) (hvt : v ≠ t)
+    (hst : s ≠ t) (c : O) {p : O} (h2 : IsUnit (2 : O)) {I : Ideal (MvPolynomial σ O)}
+    (hs : pderiv s (X v * X s * (C c * (X s * X t) - C (2 * p))) ∈ I)
+    (ht : pderiv t (X v * X s * (C c * (X s * X t) - C (2 * p))) ∈ I) :
+    C (p ^ 2) * X v ∈ I := by
+  set Ds := pderiv s (X v * X s * (C c * (X s * X t) - C (2 * p)))
+  set Dt := pderiv t (X v * X s * (C c * (X s * X t) - C (2 * p)))
+  have e : C 2 * (C (p ^ 2) * X v) = -(C p * Ds + C c * X t * (X s * Ds - 2 * X t * Dt)) := by
+    simp only [Ds, Dt, Derivation.leibniz, map_sub, pderiv_X_self, pderiv_X_of_ne hvs,
+      pderiv_X_of_ne hvt, pderiv_X_of_ne hst, pderiv_X_of_ne hst.symm, derivation_C, smul_eq_mul]
+    simp only [C_mul, C_pow, map_ofNat]
+    ring
+  rw [← Ideal.unit_mul_mem_iff_mem I (h2.map C), e]
+  exact I.neg_mem (I.add_mem (I.mul_mem_left _ hs) (I.mul_mem_left _
+    (I.sub_mem (I.mul_mem_left _ hs) (I.mul_mem_left _ ht))))
+
 /-- **Jacobian bound in the chart of shape `t^(2,1)`.** When `2` is a unit, `p² u` lies in the
 ideal of `5 × 5` minors of the Jacobian matrix, so `p²` does once `u = e₁₁*` is inverted. -/
 theorem C_sq_mul_X_mem_jacobianMinorsIdeal_t21 (a : O) {p : O} (h2 : IsUnit (2 : O)) :
     C (p ^ 2) * X .u ∈ jacobianMinorsIdeal (equations .t21 a p) Finset.univ := by
-  set J := jacobianMinorsIdeal (equations .t21 a p) Finset.univ
   have hx := pderiv_mem_jacobianMinorsIdeal .t21 a p .x
   have hy := pderiv_mem_jacobianMinorsIdeal .t21 a p .y
-  set Dx := pderiv Param.x (equations .t21 a p 4)
-  set Dy := pderiv Param.y (equations .t21 a p 4)
-  -- `G₅ = u H` with `H = x (c x y - 2 p)`, and `p H_x + c y (x H_x - 2 y H_y) = -2 p²`.
-  have e : C 2 * (C (p ^ 2) * X .u) =
-      -(C p * Dx + C ((a - 1) * (a - 2)) * X .y * (X .x * Dx - 2 * X .y * Dy)) := by
-    simp [Dx, Dy, Derivation.leibniz, pderiv_X]
-    simp only [map_ofNat]
-    ring
-  rw [← Ideal.unit_mul_mem_iff_mem J (h2.map C), e]
-  exact J.neg_mem (J.add_mem (J.mul_mem_left _ hx) (J.mul_mem_left _
-    (J.sub_mem (J.mul_mem_left _ hx) (J.mul_mem_left _ hy))))
+  -- `G₅ = u x (c x y - 2 p)` with `c = (a - 1) (a - 2)`.
+  rw [equations_four, factor21_t21, factor30_t21] at hx hy
+  exact C_sq_mul_X_mem_of_pderiv_mem (by simp) (by simp) (by simp) _ h2 hx hy
 
 /-- **Jacobian bound in the chart of shape `t^(1,2)`.** When `2` is a unit, `p² d` lies in the
 ideal of `5 × 5` minors of the Jacobian matrix, so `p²` does once `d = e₂₂*` is inverted. -/
 theorem C_sq_mul_X_mem_jacobianMinorsIdeal_t12 (a : O) {p : O} (h2 : IsUnit (2 : O)) :
     C (p ^ 2) * X .d ∈ jacobianMinorsIdeal (equations .t12 a p) Finset.univ := by
-  set J := jacobianMinorsIdeal (equations .t12 a p) Finset.univ
   have hx := pderiv_mem_jacobianMinorsIdeal .t12 a p .x
   have hy := pderiv_mem_jacobianMinorsIdeal .t12 a p .y
-  set Dx := pderiv Param.x (equations .t12 a p 4)
-  set Dy := pderiv Param.y (equations .t12 a p 4)
-  -- `G₅ = d H` with `H = y (c x y - 2 p)`, and `p H_y + c x (y H_y - 2 x H_x) = -2 p²`.
-  have e : C 2 * (C (p ^ 2) * X .d) =
-      -(C p * Dy + C (a * (a + 1)) * X .x * (X .y * Dy - 2 * X .x * Dx)) := by
-    simp [Dx, Dy, Derivation.leibniz, pderiv_X]
-    simp only [map_ofNat]
-    ring
-  rw [← Ideal.unit_mul_mem_iff_mem J (h2.map C), e]
-  exact J.neg_mem (J.add_mem (J.mul_mem_left _ hy) (J.mul_mem_left _
-    (J.sub_mem (J.mul_mem_left _ hy) (J.mul_mem_left _ hx))))
+  -- `G₅ = d y (c y x - 2 p)` with `c = a (a + 1)`.
+  rw [equations_four, factor21_t12, factor30_t12, mul_comm (X Param.x) (X Param.y)] at hx hy
+  exact C_sq_mul_X_mem_of_pderiv_mem (by simp) (by simp) (by simp) _ h2 hy hx
 
 /-- **Jacobian bound in the chart of shape `w t^(2,1)`.** When `2` is a unit, `p³` lies in the
 sum of the chart ideal and the ideal of `5 × 5` minors of the Jacobian matrix. -/
@@ -149,8 +150,9 @@ theorem C_pow_three_mem_ideal_sup_jacobianMinorsIdeal_wt21 (a : O) {p : O} (h2 :
       (C (2 * c * (1 + c)) * (X .x * X .y) + C (p * (1 - c) ^ 2)) * equations .wt21 a p 4 -
         (C (c * (1 + c)) * (X .x * X .y) + C (p * (1 + c ^ 2))) *
           (X .x * pderiv .x (equations .wt21 a p 4)) := by
-    simp [c, Derivation.leibniz, pderiv_X]
-    simp only [map_ofNat]
+    simp only [c, equations_four, factor21_wt21, factor30_wt21, Derivation.leibniz, map_add,
+      pderiv_X_self, pderiv_X_of_ne (show Param.y ≠ Param.x by simp), derivation_C, smul_eq_mul]
+    simp only [C_mul, C_add, C_sub, C_1, C_pow, map_ofNat]
     ring
   have hu : IsUnit (C ((1 - c) ^ 2) : MvPolynomial Param O) :=
     (isUnit_one_sub_middleCoeff a h2).pow 2 |>.map C

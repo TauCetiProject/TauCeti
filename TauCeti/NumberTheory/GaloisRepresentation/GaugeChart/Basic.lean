@@ -60,9 +60,9 @@ chart ideal, so the zero locus of the chart is the union of the two components.
 
 ## References
 
-* C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Conjectures and results on modular
-  representations of `GL_n(K)` for a `p`-adic field `K`*, arXiv:2009.03127v7, §4.2 (proof of
-  Proposition 4.2.1, pp. 28–31) and Tables 1–3 (pp. 41–43).
+* [BHHMS23] C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Gelfand–Kirillov dimension and
+  mod `p` cohomology for `GL₂`*, Invent. Math. 234 (2023), 1–128; arXiv:2009.03127v7, §4.2
+  (proof of Proposition 4.2.1, pp. 28–31) and Tables 1–3 (pp. 41–43).
 -/
 
 public section
@@ -231,7 +231,7 @@ theorem equations_mem_ideal (w : Shape) (a p : O) (i : Fin 5) :
 theorem ideal_le_iff (w : Shape) (a p : O) (I : Ideal (MvPolynomial Param O)) :
     ideal w a p ≤ I ↔ ∀ i, equations w a p i ∈ I := by
   rw [ideal_def, Ideal.span_le, Set.range_subset_iff]
-  rfl
+  simp only [SetLike.mem_coe]
 
 theorem componentIdeal21_def (w : Shape) (a p : O) :
     componentIdeal21 w a p = ideal w a p ⊔ Ideal.span {factor21 w a p} := (rfl)

@@ -115,6 +115,8 @@ theorem prod_pderiv_mul_pderiv_mem_jacobianMinorsIdeal {n : ℕ}
     rw [Matrix.det_of_isUpperTriangular hM, Fin.prod_univ_castSucc]
     simp [M, col]
   rw [← hdet, ← Matrix.det_submatrix_equiv_self (Equiv.subtypeUnivEquiv Finset.mem_univ) M]
-  exact det_mem_jacobianMinorsIdeal f _ fun j => col j.val
+  convert det_mem_jacobianMinorsIdeal f Finset.univ (fun j => col j.val) using 2
+  ext i j
+  simp [M]
 
 end MvPolynomial
