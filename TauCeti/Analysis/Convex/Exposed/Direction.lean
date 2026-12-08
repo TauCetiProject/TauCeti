@@ -44,6 +44,13 @@ theorem apply_lt_of_notMem_toExposed (l : V →L[𝕜] 𝕜) {x y : V} (hx : x �
     (hxF : x ∉ l.toExposed P) (hy : y ∈ l.toExposed P) : l x < l y :=
   lt_of_le_of_ne (hy.2 x hx) fun hxy => hxF ((l.mem_toExposed_iff_of_mem hy).mpr ⟨hx, hxy⟩)
 
+/-- The functional is positive on the displacement from a non-maximizing point of the
+parent set to a maximizer. -/
+theorem sub_pos_of_mem_toExposed [AddRightStrictMono 𝕜] (l : V →L[𝕜] 𝕜) {x y : V}
+    (hx : x ∈ P) (hxF : x ∉ l.toExposed P) (hy : y ∈ l.toExposed P) : 0 < l (y - x) := by
+  rw [map_sub, sub_pos]
+  exact l.apply_lt_of_notMem_toExposed hx hxF hy
+
 /-- An exposing functional annihilates the direction of its exposed set. -/
 theorem direction_affineSpan_toExposed_le_ker (l : V →L[𝕜] 𝕜) (P : Set V) :
     (affineSpan 𝕜 (l.toExposed P)).direction ≤ l.toLinearMap.ker := by
@@ -52,5 +59,10 @@ theorem direction_affineSpan_toExposed_le_ker (l : V →L[𝕜] 𝕜) (P : Set V
   exact LinearMap.mem_ker.mpr (by
     simp only [ContinuousLinearMap.coe_coe, vsub_eq_sub, map_sub]
     exact sub_eq_zero.mpr ((l.mem_toExposed_iff_of_mem hy).mp hx).2)
+
+/-- A vector with nonzero functional value lies outside the direction of the exposed set. -/
+theorem notMem_direction_affineSpan_toExposed_of_ne_zero (l : V →L[𝕜] 𝕜) (P : Set V) {v : V}
+    (hv : l v ≠ 0) : v ∉ (affineSpan 𝕜 (l.toExposed P)).direction :=
+  fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_toExposed_le_ker P h))
 
 end ContinuousLinearMap

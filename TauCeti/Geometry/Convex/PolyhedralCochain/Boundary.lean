@@ -46,24 +46,24 @@ namespace TauCeti.OrientedCell
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
 
-private theorem facet_ne_parent (σ : OrientedCell h k) {F : Set V}
-    (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier)) :
-    F ≠ σ.carrier := by
-  rintro rfl
-  omega
+private theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
+    (hG : G ⊆ σ.carrier) (hne : G.Nonempty)
+    (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
+    ∃ x ∈ σ.carrier, ∃ y ∈ G, x ∉ F ∧ y - x ∈ (affineSpan ℝ σ.carrier).direction := by
+  have := h.finiteDimensional
+  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp (fun hsub =>
+    hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub)))
+  obtain ⟨y, hy⟩ := hne
+  exact ⟨x, hx, y, hy, hxF, AffineSubspace.vsub_mem_direction
+    (subset_affineSpan ℝ _ (hG hy)) (subset_affineSpan ℝ _ hx)⟩
 
 private theorem facet_nonzero_exposing (σ : OrientedCell h k) {F : Set V}
     (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
     {l : V →L[ℝ] ℝ} (hl : F = l.toExposed σ.carrier) :
     ∃ v ∈ (affineSpan ℝ σ.carrier).direction, l v ≠ 0 := by
-  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp (fun hsub =>
-    σ.facet_ne_parent hd (hF.subset.antisymm hsub))
-  obtain ⟨y, hy⟩ := hne
-  refine ⟨y - x, AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ (hF.subset hy))
-    (subset_affineSpan ℝ _ hx), ?_⟩
-  rw [map_sub]
-  exact sub_ne_zero.mpr (l.apply_lt_of_notMem_toExposed hx (hl ▸ hxF) (hl ▸ hy)).ne'
+  obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
+  exact ⟨y - x, hv, (l.sub_pos_of_mem_toExposed hx (hl ▸ hxF) (hl ▸ hy)).ne'⟩
 
 /-- Give a nonempty exposed facet its signed boundary orientation. The outward
 covector precedes the parent's conormal form, and the resulting wedge is negated. -/
@@ -104,26 +104,16 @@ theorem boundaryFacet_orientation (σ : OrientedCell h k) {F : Set V}
       -σ.orientation.wedgeCovector σ.isConormal l.toLinearMap hlne := by
   let m := (hF hne).choose
   have hm : F = m.toExposed σ.carrier := (hF hne).choose_spec
-  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp (fun hsub =>
-    σ.facet_ne_parent hd (hF.subset.antisymm hsub))
-  let y := hne.choose
-  have hy : y ∈ F := hne.choose_spec
-  have hv : y - x ∈ (affineSpan ℝ σ.carrier).direction := by
-    rw [direction_affineSpan]
-    exact vsub_mem_vectorSpan ℝ (hF.subset hy) hx
-  have hlpos : 0 < l (y - x) := by
-    rw [map_sub, sub_pos]
-    exact l.apply_lt_of_notMem_toExposed hx (hl ▸ hxF) (hl ▸ hy)
-  have hmpos : 0 < m (y - x) := by
-    rw [map_sub, sub_pos]
-    exact m.apply_lt_of_notMem_toExposed hx (hm ▸ hxF) (hm ▸ hy)
+  obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
+  have hlpos := l.sub_pos_of_mem_toExposed hx (hl ▸ hxF) (hl ▸ hy)
+  have hmpos := m.sub_pos_of_mem_toExposed hx (hm ▸ hxF) (hm ▸ hy)
   have hdim := (σ.boundaryFacet hF hne hd).finrank_quotient_direction
   rw [boundaryFacet_carrier] at hdim
   have hle := AffineSubspace.direction_le (affineSpan_mono ℝ hF.subset)
   have hlker := hl.symm ▸ l.direction_affineSpan_toExposed_le_ker σ.carrier
   have hmker := hm.symm ▸ m.direction_affineSpan_toExposed_le_ker σ.carrier
   have hvF : y - x ∉ (affineSpan ℝ F).direction :=
-    fun ht => hlpos.ne' (LinearMap.mem_ker.mp (hlker ht))
+    hl.symm ▸ l.notMem_direction_affineSpan_toExposed_of_ne_zero σ.carrier hlpos.ne'
   refine congrArg Neg.neg ((Module.Ray.contract_eq_contract_iff _ _
     (σ.orientation.isConormal_wedgeCovector σ.isConormal m.toLinearMap _ hle hmker)
     (σ.orientation.isConormal_wedgeCovector σ.isConormal l.toLinearMap hlne hle hlker)
@@ -149,8 +139,8 @@ theorem contract_boundaryFacet (σ : OrientedCell h k) {F : Set V}
   have hle := AffineSubspace.direction_le (affineSpan_mono ℝ hF.subset)
   have hlker := hl.symm ▸ l.direction_affineSpan_toExposed_le_ker σ.carrier
   have hw := σ.orientation.isConormal_wedgeCovector σ.isConormal l.toLinearMap hlne hle hlker
-  have hneg : v ∉ (affineSpan ℝ F).direction := fun ht =>
-    hpos.ne' (LinearMap.mem_ker.mp (hlker ht))
+  have hneg : v ∉ (affineSpan ℝ F).direction :=
+    hl.symm ▸ l.notMem_direction_affineSpan_toExposed_of_ne_zero σ.carrier hpos.ne'
   calc
     _ = (-σ.orientation.wedgeCovector σ.isConormal l.toLinearMap hlne).contract
         (Module.Ray.isConormal_neg_iff.mpr hw) hdim v hneg :=
@@ -225,32 +215,20 @@ theorem boundaryFacet_orientation_eq_of_subset (σ τ : OrientedCell h k)
   have hf : f.carrier = F := σ.boundaryFacet_carrier hF hneF hdF
   have hg : g.carrier = G := τ.boundaryFacet_carrier hG hneG hdG
   have hdir := g.direction_eq_of_subset f (by rwa [hg, hf])
-  have hnot : ¬ τ.carrier ⊆ F := by
-    intro ht
-    have hl := Submodule.finrank_mono (vectorSpan_mono ℝ ht)
+  have hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ τ.carrier) := by
     have hσ := σ.finrank_direction_add
     have hτ := τ.finrank_direction_add
     rw [direction_affineSpan] at hσ hτ
     omega
-  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp hnot
-  let y := hneG.choose
-  have hy : y ∈ G := hneG.choose_spec
+  obtain ⟨x, hx, y, hy, hxF, hvτ⟩ := τ.exists_outward hG.subset hneG hd
   obtain ⟨l, hl⟩ : ∃ l : V →L[ℝ] ℝ, F = l.toExposed σ.carrier := hF hneF
   obtain ⟨m, hm⟩ : ∃ m : V →L[ℝ] ℝ, G = m.toExposed τ.carrier := hG hneG
-  have hlpos : 0 < l (y - x) := by
-    simpa only [map_sub, sub_pos] using
-      l.apply_lt_of_notMem_toExposed (hτσ hx) (hl ▸ hxF) (hl ▸ hGF hy)
-  have hmpos : 0 < m (y - x) := by
-    simpa only [map_sub, sub_pos] using
-      m.apply_lt_of_notMem_toExposed hx (hm ▸ (fun hyG => hxF (hGF hyG))) (hm ▸ hy)
-  have hvτ : y - x ∈ (affineSpan ℝ τ.carrier).direction :=
-    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ (hG.subset hy))
-      (subset_affineSpan ℝ _ hx)
+  have hlpos := l.sub_pos_of_mem_toExposed (hτσ hx) (hl ▸ hxF) (hl ▸ hGF hy)
+  have hmpos := m.sub_pos_of_mem_toExposed hx (hm ▸ (fun hyG => hxF (hGF hyG))) (hm ▸ hy)
   have hvσ := AffineSubspace.direction_le (affineSpan_mono ℝ hτσ) hvτ
   have hvf : y - x ∉ (affineSpan ℝ f.carrier).direction := by
     rw [hf, hl]
-    exact fun ht => hlpos.ne'
-      (LinearMap.mem_ker.mp (l.direction_affineSpan_toExposed_le_ker σ.carrier ht))
+    exact l.notMem_direction_affineSpan_toExposed_of_ne_zero σ.carrier hlpos.ne'
   have hvg : y - x ∉ (affineSpan ℝ g.carrier).direction := hdir.symm ▸ hvf
   have hfo := σ.contract_boundaryFacet hF hneF hdF hl hvσ hlpos hvf
   have hgo := τ.contract_boundaryFacet hG hneG hdG hm hvτ hmpos hvg
@@ -390,6 +368,7 @@ def coboundaryPresentation :
   Finsupp.lsum ℕ fun σ => ∑ τ ∈ σ.boundaryFacets, Finsupp.lsingle τ
 
 /-- On one cell, the boundary presentation is the formal signed facet sum. -/
+@[simp]
 theorem coboundaryPresentation_single (σ : OrientedCell h k) (c : E) :
     coboundaryPresentation (R := R) (Finsupp.single σ c) =
       ∑ τ ∈ σ.boundaryFacets, Finsupp.single τ c := by
@@ -417,7 +396,7 @@ theorem mapRange_coboundaryPresentation {F : Type*} [FunLike F E E'] [AddMonoidH
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy => simp only [map_add, Finsupp.mapRange_add (map_add f), hx, hy]
-  | single σ c => simp [coboundaryPresentation_single, Finsupp.mapRange_finsetSum f]
+  | single σ c => simp [Finsupp.mapRange_finsetSum f]
 
 end PolyhedralCochain
 

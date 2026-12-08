@@ -38,7 +38,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
 
 /-- Adjoining a functional to a conormal form gives a form conormal to the
 intersection with its kernel. -/
-theorem conormalForms_alternatizeUncurryFin_smulRight
+theorem alternatizeUncurryFin_smulRight_mem_conormalForms
     (hβ : β ∈ W.conormalForms (Fin k) R) (l : M →ₗ[R] R) :
     AlternatingMap.alternatizeUncurryFin (l.smulRight β) ∈
       (W ⊓ l.ker).conormalForms (Fin (k + 1)) R := by
@@ -53,7 +53,7 @@ theorem conormalForms_alternatizeUncurryFin_smulRight
     simp [LinearMap.mem_ker.mp hj.2]
   · obtain ⟨b, hb⟩ := Fin.exists_succAbove_eq (Ne.symm haj)
     have hz : β (a.removeNth v) = 0 :=
-      hβ _ b (by simpa only [Fin.removeNth, hb, SetLike.mem_coe] using hj.1)
+      hβ _ b (by simpa only [Fin.removeNth_apply, hb, SetLike.mem_coe] using hj.1)
     simp [hz]
 
 /-- Contracting the extended form by a vector tangent to the original form's
@@ -68,7 +68,7 @@ theorem curryLeft_alternatizeUncurryFin_smulRight_of_mem
     Fin.sum_univ_succ]
   have hz (a : Fin k) : β (a.succ.removeNth (Matrix.vecCons n v)) = 0 := by
     have : NeZero k := ⟨by have := a.isLt; omega⟩
-    exact hβ _ 0 (by simpa [Fin.removeNth, Fin.succAbove_of_castSucc_lt] using hn)
+    exact hβ _ 0 (by simpa [Fin.removeNth_apply, Fin.succAbove_of_castSucc_lt] using hn)
   simp [hz]
 
 end Submodule
@@ -103,8 +103,7 @@ noncomputable def wedgeCovector (o : Module.Ray R (M [⋀^Fin k]→ₗ[R] R))
     Module.Ray R (M [⋀^Fin (k + 1)]→ₗ[R] R) :=
   rayOfNeZero R (AlternatingMap.alternatizeUncurryFin (l.smulRight o.someVector))
     (Submodule.alternatizeUncurryFin_smulRight_ne_zero
-      ((isConormal_rayOfNeZero_iff o.someVector_ne_zero).mp (o.someVector_ray.symm ▸ ho))
-      o.someVector_ne_zero l hl)
+      (isConormal_iff.mp ho) o.someVector_ne_zero l hl)
 
 /-- Compute the covector wedge using any representing form. -/
 @[simp]
@@ -128,8 +127,7 @@ theorem isConormal_wedgeCovector (o : Module.Ray R (M [⋀^Fin k]→ₗ[R] R))
   rw [wedgeCovector, isConormal_rayOfNeZero_iff, Submodule.mem_conormalForms]
   intro v j hv
   exact Submodule.mem_conormalForms.mp
-    (Submodule.conormalForms_alternatizeUncurryFin_smulRight
-      ((isConormal_rayOfNeZero_iff o.someVector_ne_zero).mp (o.someVector_ray.symm ▸ ho)) l)
+    (Submodule.alternatizeUncurryFin_smulRight_mem_conormalForms (isConormal_iff.mp ho) l)
     v j ⟨hUW hv, hUl hv⟩
 
 /-- Contracting a covector wedge along a positive tangent vector recovers the
