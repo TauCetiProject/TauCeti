@@ -79,4 +79,14 @@ theorem isCompatible_doubleGlueData : (doubleGlueData X U).IsCompatible I n := b
     (isLocalDiffeomorph_subtype_val x) (isLocalDiffeomorph_subtype_val _)
     ((doubleGlueData X U).t i j).hom.continuous.continuousAt
 
+/-- The fold from the double of a manifold along an open subset is a local diffeomorphism. -/
+theorem isLocalDiffeomorph_doubleFold [IsManifold I n X] :
+    letI := (doubleGlueData X U).chartedSpace H
+    IsLocalDiffeomorph I I n (doubleFold U) := by
+  apply (isCompatible_doubleGlueData U).isLocalDiffeomorph_iff.mpr
+  intro i
+  have heq : doubleFold U ∘ (doubleGlueData X U).toGlueData.ι i = id := funext (doubleFold_ι i)
+  rw [heq]
+  exact (Diffeomorph.refl I X n).isLocalDiffeomorph
+
 end TauCeti

@@ -47,7 +47,7 @@ homeomorphic to `ℂ` but not Hausdorff.
 
 public section
 
-open CategoryTheory TopologicalSpace Set Topology Filter
+open CategoryTheory CategoryTheory.Limits TopologicalSpace Set Topology Filter
 
 universe u
 
@@ -118,6 +118,36 @@ theorem doubleGlueData_ι_eq_iff {i j : (doubleGlueData X U).J} {x y : X} :
     exact ⟨hx.symm.trans hy, hx ▸ hz⟩
   · rintro ⟨rfl, h⟩
     exact ⟨⟨x, h⟩, rfl, rfl⟩
+
+/-- The fold map from the double of `X` along `U` to `X`, equal to the identity on both
+copies. -/
+noncomputable def doubleFold (U : Opens X) : C((doubleGlueData X U).toGlueData.glued, X) :=
+  (Multicoequalizer.desc (doubleGlueData X U).toGlueData.diagram (TopCat.of X)
+    (fun _ ↦ 𝟙 (TopCat.of X)) (by rintro ⟨i, j⟩; rfl)).hom
+
+@[simp]
+theorem doubleFold_ι (i : (doubleGlueData X U).J) (x : X) :
+    doubleFold U ((doubleGlueData X U).toGlueData.ι i x) = x :=
+  ConcreteCategory.congr_hom (Multicoequalizer.π_desc (doubleGlueData X U).toGlueData.diagram
+    (TopCat.of X) (fun _ ↦ 𝟙 (TopCat.of X)) _ i) x
+
+/-- Away from the gluing locus, the fibre of the fold map consists of one point from each
+copy of `X`. -/
+noncomputable def doubleFoldFiberEquiv {x : X} (hx : x ∉ U) :
+    Bool ≃ {p // doubleFold U p = x} :=
+  Equiv.ofBijective (fun b ↦ ⟨(doubleGlueData X U).toGlueData.ι ⟨b⟩ x, doubleFold_ι _ _⟩) <| by
+    constructor
+    · intro i j h
+      exact congrArg ULift.down
+        ((doubleGlueData_ι_eq_iff.mp (congrArg Subtype.val h)).2.resolve_right hx)
+    · rintro ⟨p, hp⟩
+      obtain ⟨⟨i⟩, y, rfl⟩ := (doubleGlueData X U).ι_jointly_surjective p
+      exact ⟨i, Subtype.ext (congrArg ((doubleGlueData X U).toGlueData.ι ⟨i⟩)
+        (hp.symm.trans (doubleFold_ι ⟨i⟩ y)))⟩
+
+@[simp]
+theorem doubleFoldFiberEquiv_apply {x : X} (hx : x ∉ U) (b : Bool) :
+    (doubleFoldFiberEquiv hx b).val = (doubleGlueData X U).toGlueData.ι ⟨b⟩ x := (rfl)
 
 /-- A point of the relation between the charts `i` and `j` of the double is a point of the
 diagonal of `X`, lying in `U` if `i ≠ j`. -/
