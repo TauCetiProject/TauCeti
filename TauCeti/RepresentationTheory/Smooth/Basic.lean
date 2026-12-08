@@ -560,12 +560,14 @@ def smoothVectorsInvariantsEquiv (U : OpenSubgroup G) :
 @[simp]
 theorem smoothVectorsInvariantsEquiv_apply (U : OpenSubgroup G)
     (f : invariants (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype)) :
-    (ρ.smoothVectorsInvariantsEquiv U f).val = f.val.val := rfl
+    (ρ.smoothVectorsInvariantsEquiv U f).val = f.val.val := by
+  simp [smoothVectorsInvariantsEquiv]
 
 @[simp]
 theorem smoothVectorsInvariantsEquiv_symm_apply (U : OpenSubgroup G)
     (f : invariants (ρ.comp U.toSubgroup.subtype)) :
-    ((ρ.smoothVectorsInvariantsEquiv U).symm f).val.val = f.val := rfl
+    ((ρ.smoothVectorsInvariantsEquiv U).symm f).val.val = f.val := by
+  simp [smoothVectorsInvariantsEquiv]
 
 /-- As a set, `ρ.smoothVectors` is the union of the `U`-invariants `V^U` over all open subgroups
 `U` of `G`. -/
