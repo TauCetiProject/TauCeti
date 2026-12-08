@@ -99,7 +99,7 @@ private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[
       simp [r, HahnSeries.coeff_mapRingHom, hcoeff]))
       (WithTop.coe_lt_coe.mpr (by decide : (-1 : ℤ) < 0))
   apply (transcendental_iff.mp (LaurentSeries.transcendental_of_orderTop_lt_zero horder))
-  rw [Polynomial.map_aevalAeval, aeval_X, map_pow, aeval_X,
+  rw [← Polynomial.aevalAeval_algHom_apply, aeval_X, map_pow, aeval_X,
     Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
   have hn : (n : ℕ) = Fintype.card (ZMod p) := by simp [n]
   simpa only [hr, map_zero, FiniteField.LaurentSeries.expand_card n hn, ZMod.card] using
@@ -142,8 +142,8 @@ theorem map_pow_eq_of_aevalAeval_self_modularPolynomial_eq_zero (p : ℕ) [Fact 
     (e : A →ₐ[ℤ] B) (he : Function.Injective e) (f : A →ₐ[ℤ] C) (z : A)
     (hz : aevalAeval (e z) (e z) (modularPolynomial p) = 0) : f z ^ p = f z := by
   have h : aevalAeval z z (modularPolynomial p) = 0 :=
-    he (by rwa [Polynomial.map_aevalAeval, map_zero])
+    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
   apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
-  simpa only [Polynomial.map_aevalAeval, map_zero] using congrArg f h
+  simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
 
 end TauCeti.ModularForm
