@@ -82,12 +82,9 @@ theorem exists_ne_zero_mul_sub_mul_eq_mul {D K : Type*} [Ring D] [Field K]
   have hfac : (X : K[X]) * ∏ c ∈ Finset.univ.erase 0, (X - C c) = X ^ Fintype.card K - X := by
     rw [← TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X,
       ← Finset.mul_prod_erase _ _ (Finset.mem_univ (0 : K)), C_0, sub_zero]
-  have hφq : φ (X ^ Fintype.card K - X) = 0 := by
-    simp only [map_sub, map_pow, hφX, hδ, sub_self]
+  have hφq : φ (X ^ Fintype.card K - X) = 0 := by simp only [map_sub, map_pow, hφX, hδ, sub_self]
   have hprod : φ (∏ c ∈ Finset.univ.erase 0, (X - C c)) (u * x - x * u) = 0 := by
-    have h : φ (∏ c ∈ Finset.univ.erase 0, (X - C c)) * φ X = 0 := by
-      rw [← map_mul, mul_comm, hfac, hφq]
-    rw [← hφ, ← mul_apply_eq_comp, h, LinearMap.zero_apply]
+    rw [← hφ, ← mul_apply_eq_comp, ← map_mul, mul_comm, hfac, hφq, LinearMap.zero_apply]
   -- Some factor `δ - c`, `c ≠ 0`, of the product is not injective.
   obtain ⟨c, hc, y, hy, hcy⟩ :
       ∃ c ∈ Finset.univ.erase 0, ∃ y : D, y ≠ 0 ∧ φ (X - C c) y = 0 := by
