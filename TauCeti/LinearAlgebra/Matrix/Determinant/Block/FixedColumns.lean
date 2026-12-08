@@ -16,7 +16,8 @@ import Mathlib.Tactic.LinearCombination
 Let `Z : Matrix L N R` be a block of fixed columns and `e : L ≃ a ⊕ N` an ordering of the columns
 of the square matrix `(X | Z)`, with variable columns `X : Matrix L a R`. If a square matrix `U`
 reordered by `e` has a first row block annihilating `Z`, then `U * (X | Z)` is block triangular, and
-`det U * det (X | Z)` is the product of the two diagonal block determinants. Over a field, choosing
+`det U * det (X | Z)` is the product of the two diagonal block determinants; when `U * V = 1`,
+`det (X | Z)` is `det V` times that product. Over a field, choosing
 `U` as the inverse of one nonsingular completion `(X₀ | Z)` shows that `X ↦ det (X | Z)` is a
 constant multiple of a single determinant `det (Y * X)`.
 
@@ -24,6 +25,8 @@ constant multiple of a single determinant `det (Y * X)`.
 
 * `Matrix.det_mul_det_fromCols_submatrix`: if the first row block of `U.submatrix e.symm id`
   annihilates `Z`, then `det U * det (X | Z)` is the product of the diagonal block determinants.
+* `Matrix.det_fromCols_submatrix_eq_of_mul_eq_one`: the same with `U * V = 1`, solved for
+  `det (X | Z)`.
 * `Matrix.exists_det_fromCols_submatrix_eq_mul_det`: over a field there are `γ` and `Y` with
   `det (X | Z) = γ * det (Y * X)` for every `X`.
 
@@ -58,6 +61,19 @@ theorem det_mul_det_fromCols_submatrix {R : Type*} [CommRing R] [Fintype N] [Dec
     simp [Q]
   rw [← det_mul, h_blocks, det_submatrix_equiv_self, det_fromBlocks_zero₁₂]
 
+/-- If `U * V = 1` and the first row block of `U`, with rows reordered by `e`, annihilates `Z`, then
+`det (X | Z)` is `det V` times the product of the determinants of the two diagonal blocks of
+`U * (X | Z)`. -/
+theorem det_fromCols_submatrix_eq_of_mul_eq_one {R : Type*} [CommRing R] [Fintype N]
+    [DecidableEq N] (e : L ≃ a ⊕ N) {U V : Matrix L L R} (hUV : U * V = 1) (X : Matrix L a R)
+    (Z : Matrix L N R) (h : (U.submatrix e.symm id).toRows₁ * Z = 0) :
+    ((fromCols X Z).submatrix id e).det =
+      V.det * ((U.submatrix e.symm id).toRows₁ * X).det *
+        ((U.submatrix e.symm id).toRows₂ * Z).det := by
+  have h_unit : V.det * U.det = 1 := by rw [← det_mul, mul_eq_one_comm.mp hUV, det_one]
+  linear_combination V.det * det_mul_det_fromCols_submatrix e U X Z h -
+    ((fromCols X Z).submatrix id e).det * h_unit
+
 /-- Over a field, the determinant of `(X | Z)` with fixed columns `Z`, columns ordered by `e`, is
 `γ * det (Y * X)` for one scalar `γ` and one matrix `Y` independent of `X`. -/
 theorem exists_det_fromCols_submatrix_eq_mul_det {K : Type*} [Field K] (e : L ≃ a ⊕ N)
@@ -83,11 +99,8 @@ theorem exists_det_fromCols_submatrix_eq_mul_det {K : Type*} [Field K] (e : L �
     ext i j
     simpa using congrFun (congrFun hQ (.inl i)) (.inr j)
   refine ⟨M₀.det * (Q.toRows₂ * Z).det, Q.toRows₁, fun X ↦ ?_⟩
-  have h_det : M₀⁻¹.det * ((fromCols X Z).submatrix id e).det =
-      (Q.toRows₁ * X).det * (Q.toRows₂ * Z).det :=
-    det_mul_det_fromCols_submatrix e M₀⁻¹ X Z hQ₁
-  have h_unit : M₀.det * M₀⁻¹.det = 1 := by
-    rw [det_nonsing_inv, Ring.mul_inverse_cancel _ (isUnit_iff_ne_zero.mpr hX₀)]
-  linear_combination M₀.det * h_det - ((fromCols X Z).submatrix id e).det * h_unit
+  rw [det_fromCols_submatrix_eq_of_mul_eq_one e
+    (nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hX₀)) X Z hQ₁]
+  ring
 
 end Matrix
