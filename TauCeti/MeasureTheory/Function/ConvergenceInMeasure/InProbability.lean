@@ -24,7 +24,7 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 
 ## Main results
 
-* `TauCeti.TendstoInProbability.comp_continuousAt`: continuous mapping at a constant.
+* `TauCeti.TendstoInProbability.continuousAt_comp`: continuous mapping at a constant.
 * `TauCeti.TendstoInProbability.prodMk`, `TauCeti.TendstoInProbability.add`,
   `TauCeti.TendstoInProbability.const_smul`: pairs, sums and constant multiples.
 * `TauCeti.isBoundedInProbabilityAlong_of_norm_le`,
@@ -56,7 +56,7 @@ variable {E F : Type*} [PseudoMetricSpace E] [PseudoMetricSpace F]
 
 /-- **Continuous mapping at a constant.** If `X i → c` in probability and `g` is continuous at
 `c`, then `g (X i) → g c` in probability. -/
-theorem TendstoInProbability.comp_continuousAt {X : ∀ i, Ω i → E} {c : E} {g : E → F}
+theorem TendstoInProbability.continuousAt_comp {X : ∀ i, Ω i → E} {c : E} {g : E → F}
     (h : TendstoInProbability μ X l c) (hg : ContinuousAt g c) :
     TendstoInProbability μ (fun i ω ↦ g (X i ω)) l (g c) := by
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
@@ -82,16 +82,17 @@ theorem TendstoInProbability.prodMk {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i →
 end TendstoInProbability
 
 /-- If `X i → a` and `Y i → b` in probability, then `X i + Y i → a + b` in probability. -/
-theorem TendstoInProbability.add {E : Type*} [SeminormedAddCommGroup E] {X Y : ∀ i, Ω i → E}
+theorem TendstoInProbability.add {E : Type*} [PseudoMetricSpace E] [Add E] [ContinuousAdd E]
+    {X Y : ∀ i, Ω i → E}
     {a b : E} (hX : TendstoInProbability μ X l a) (hY : TendstoInProbability μ Y l b) :
     TendstoInProbability μ (fun i ω ↦ X i ω + Y i ω) l (a + b) :=
-  (hX.prodMk hY).comp_continuousAt (g := fun p : E × E ↦ p.1 + p.2) continuous_add.continuousAt
+  (hX.prodMk hY).continuousAt_comp (g := fun p : E × E ↦ p.1 + p.2) continuous_add.continuousAt
 
 /-- If `X i → a` in probability, then `c • X i → c • a` in probability. -/
 theorem TendstoInProbability.const_smul {𝕜 E : Type*} [PseudoMetricSpace E] [SMul 𝕜 E]
     [ContinuousConstSMul 𝕜 E] {X : ∀ i, Ω i → E} {a : E} (hX : TendstoInProbability μ X l a)
     (c : 𝕜) : TendstoInProbability μ (fun i ω ↦ c • X i ω) l (c • a) :=
-  hX.comp_continuousAt (continuous_const_smul c).continuousAt
+  hX.continuousAt_comp (continuous_const_smul c).continuousAt
 
 /-- Boundedness in probability along a filter, on measure spaces that vary with the index: for
 every `ε > 0` there is a bound `C > 0` such that `μ i {ω | C < ‖X i ω‖} ≤ ε` eventually along
@@ -114,16 +115,20 @@ theorem IsBoundedInProbabilityAlong.mono_left {E : Type*} [SeminormedAddCommGrou
   let ⟨C, hC, hev⟩ := h ε hε
   ⟨C, hC, hev.filter_mono hl⟩
 
-/-- A family whose norms are bounded by one constant is bounded in probability. -/
+/-- A family whose norms are eventually almost everywhere bounded by one constant is bounded
+in probability. -/
 theorem isBoundedInProbabilityAlong_of_norm_le {E : Type*} [SeminormedAddCommGroup E]
     {X : ∀ i, Ω i → E} {C : ℝ}
-    (h : ∀ i ω, ‖X i ω‖ ≤ C) : IsBoundedInProbabilityAlong μ X l := fun ε hε ↦
-  ⟨|C| + 1, by positivity, .of_forall fun i ↦ by
-    have hempty : {ω | |C| + 1 < ‖X i ω‖} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun ω (hω : |C| + 1 < ‖X i ω‖) ↦ by
-        linarith [h i ω, le_abs_self C]
-    rw [hempty, measureReal_empty]
-    exact hε.le⟩
+    (h : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ‖X i ω‖ ≤ C) : IsBoundedInProbabilityAlong μ X l := by
+  intro ε hε
+  refine ⟨|C| + 1, by positivity, ?_⟩
+  filter_upwards [h] with i hi
+  have hzero : μ i {ω | |C| + 1 < ‖X i ω‖} = 0 := by
+    apply measure_eq_zero_iff_ae_notMem.2
+    filter_upwards [hi] with ω hω
+    exact not_lt_of_ge (hω.trans (by linarith [le_abs_self C]))
+  rw [measureReal_def, hzero, ENNReal.toReal_zero]
+  exact hε.le
 
 /-- A family that converges in probability to a constant is bounded in probability. -/
 theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [SeminormedAddCommGroup E]
@@ -139,8 +144,9 @@ theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [Seminormed
 
 /-- **`O_P(1) · o_P(1) = o_P(1)`.** For finite measures, if `X i` is bounded in probability and
 `Y i → 0` in probability, then `X i • Y i → 0` in probability. -/
-theorem IsBoundedInProbabilityAlong.tendstoInProbability_smul {𝕜 E : Type*} [SeminormedRing 𝕜]
-    [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [∀ i, IsFiniteMeasure (μ i)]
+theorem IsBoundedInProbabilityAlong.tendstoInProbability_smul {𝕜 E : Type*}
+    [SeminormedAddCommGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [∀ i, IsFiniteMeasure (μ i)]
     {X : ∀ i, Ω i → 𝕜} {Y : ∀ i, Ω i → E} (hX : IsBoundedInProbabilityAlong μ X l)
     (hY : TendstoInProbability μ Y l 0) :
     TendstoInProbability μ (fun i ω ↦ X i ω • Y i ω) l 0 := by
