@@ -8,43 +8,48 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.End.Preserving
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
-# Quotient level actions and local operator subalgebras on invariant spaces
+# Quotient actions on invariant spaces and polynomial stability
 
-Let `R → S → V` be a scalar tower, `ρ : Representation S G V` a group representation,
-`D : Submodule S V` a base-type submodule, `Λ : Submodule R V` an integral lattice, and
-`A : Subalgebra R (Module.End S V)` a subalgebra of local operators.
+This file provides representation-theoretic infrastructure modelling the base-level constructions
+in Taylor–Wiles patching: for a scalar tower `R → S → V` and a group representation
+`ρ : Representation S G V`, the submodule `D : Submodule S V` models forms of a fixed local type,
+subgroups `K ⊇ ker π` model level subgroups with residual quotient `Q ≅ K / ker π`,
+`Λ : Submodule R V` models an integral lattice, and `A : Subalgebra R (Module.End S V)` models a
+subalgebra of local Hecke operators.
 
-For a subgroup `K ≤ G` and a surjective homomorphism `π : K →* Q`, the principal-level space
-`M = D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)` carries a canonical action
-`Representation.quotientLevelRep` of `Q` preserving the lattice `Λ`. Its `Q`-fixed vectors are
-precisely the `K`-invariant vectors `D ⊓ invariants (ρ.comp K.subtype)`, and elements of `Q` that
-lift to `k ∈ K` with `ρ k ∈ A` lie in the restricted local-operator subalgebra
-`Subalgebra.localEndSubalgebra A M Λ`.
+For a subgroup `K ≤ G` and a surjective homomorphism `π : K →* Q`, the `ker π`-invariant subspace
+`M = D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)` carries a canonical quotient action
+`Representation.quotientToInvariantsEndPreserving` of `Q` preserving the lattice `Λ`. Its
+`Q`-fixed vectors are precisely the `K`-invariant vectors `D ⊓ invariants (ρ.comp K.subtype)`, and
+elements of `Q` lifting to `k ∈ K` with `ρ k ∈ A` lie in `A.restrictEndPreserving M Λ` (defined in
+`TauCeti.LinearAlgebra.End.Preserving`).
 
-Moreover, if an operator `a ∈ A.localEndSubalgebra M Λ` maps `M` into an auxiliary submodule
-`L : Submodule S V` preserved by `H ∈ A`, and every `k` in the level subgroup admits an element
-`x : G` fixing `L` such that `ρ k * ρ x` commutes with `A`, then for every polynomial `P : R[X]`
-the composite `Polynomial.aeval H P ∘ a` again belongs to `A.localEndSubalgebra M Λ`.
+Moreover, if `a ∈ A.restrictEndPreserving M Λ` maps `M = D ⊓ invariants (ρ.comp K.subtype)` into an
+auxiliary submodule `L : Submodule S V`, an operator `H ∈ A` preserves `D`, `L`, and `Λ`, and every
+`k ∈ K` admits an element `x : G` fixing `L` such that `ρ k * ρ x` commutes with `H`, then for
+every polynomial `P : R[X]` the composite `Polynomial.aeval H P ∘ a` again belongs to
+`A.restrictEndPreserving M Λ`.
 
 ## Main definitions and results
 
-* `Subalgebra.localEndSubalgebra`: `R`-subalgebra of `Λ`-preserving endomorphisms of `M` agreeing
-  on `M` with an element of `A`.
-* `Representation.quotientLevelRep`, `Representation.quotientLevelRep_apply_eq`: quotient action of
-  `Q` on `D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)` preserving `Λ`.
-* `Representation.mem_inf_invariants_iff_forall_quotientLevelRep_eq`: `Q`-invariants equal
-  `D ⊓ invariants (ρ.comp K.subtype)`.
-* `Representation.quotientLevelRep_mem_localEndSubalgebra`: membership of lifted `Q`-actions in
-  `A.localEndSubalgebra`.
-* `Representation.exists_mem_localEndSubalgebra_aeval`: composition with `Polynomial.aeval H P`
-  stays in `A.localEndSubalgebra`.
+* `Representation.quotientToInvariantsEndPreserving`,
+  `Representation.quotientToInvariantsEndPreserving_apply_apply`,
+  `Representation.quotientToInvariantsEndPreserving_apply_eq`: quotient action of `Q` on
+  `D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)` valued in `Λ`-preserving endomorphisms.
+* `Representation.mem_inf_invariants_iff_forall_quotientToInvariantsEndPreserving_eq`:
+  `Q`-invariants equal `D ⊓ invariants (ρ.comp K.subtype)`.
+* `Representation.quotientToInvariantsEndPreserving_mem_restrictEndPreserving`: membership of lifted
+  `Q`-actions in `A.restrictEndPreserving`.
+* `Representation.exists_mem_restrictEndPreserving_aeval`: under compatibility hypotheses on `H`
+  (preserving `D`, `L`, `Λ`), `a` (mapping into `L`), and `hcomm`, composition with
+  `Polynomial.aeval H P` stays in `A.restrictEndPreserving`.
 
 ## Provenance
 
-Adapted and generalized from `New.Patching.BaseLevel.localOperators`,
-`New.Patching.BaseLevel.residueRep`,
+Adapted and generalized from `New.Patching.BaseLevel.residueRep`,
 `New.Patching.BaseLevel.mem_formsOfLevel_empty_iff_residueRep_fixed`,
 `New.Patching.BaseLevel.residueRep_mem_localOperators`, and
 `New.Patching.BaseLevel.exists_localOperators_aeval_hecke` in `src/Lib/GaloisRep/TaylorWiles.lean`
@@ -56,41 +61,9 @@ public section
 
 open Polynomial
 
-namespace Subalgebra
-
-variable {R S V : Type*} [CommSemiring R] [Semiring S] [AddCommMonoid V]
-  [Module S V] [Module R V] [SMul R S] [SMulCommClass S R V] [IsScalarTower R S V]
-
-/-- The `R`-subalgebra of `Λ`-preserving `S`-linear endomorphisms of `M` that agree on `M` with
-some operator in `A`. -/
-def localEndSubalgebra (A : Subalgebra R (Module.End S V)) (M : Submodule S V)
-    (Λ : Submodule R V) :
-    Subalgebra R ((Λ.comap (M.subtype.restrictScalars R)).endPreserving S) where
-  carrier := {a | ∃ b ∈ A, ∀ y : M, (a.val y : V) = b y}
-  mul_mem' := by
-    rintro a₁ a₂ ⟨b₁, hb₁, h₁⟩ ⟨b₂, hb₂, h₂⟩
-    exact ⟨b₁ * b₂, A.mul_mem hb₁ hb₂, fun y ↦ by
-      simp [h₁, h₂]⟩
-  add_mem' := by
-    rintro a₁ a₂ ⟨b₁, hb₁, h₁⟩ ⟨b₂, hb₂, h₂⟩
-    exact ⟨b₁ + b₂, A.add_mem hb₁ hb₂, fun y ↦ by
-      simp [LinearMap.add_apply, h₁, h₂]⟩
-  algebraMap_mem' r :=
-    ⟨algebraMap R (Module.End S V) r, A.algebraMap_mem r, fun y ↦ by
-      simp [Module.algebraMap_end_apply]⟩
-
-@[simp]
-theorem mem_localEndSubalgebra {A : Subalgebra R (Module.End S V)} {M : Submodule S V}
-    {Λ : Submodule R V}
-    {a : (Λ.comap (M.subtype.restrictScalars R)).endPreserving S} :
-    a ∈ A.localEndSubalgebra M Λ ↔ ∃ b ∈ A, ∀ y : M, (a.val y : V) = b y :=
-  Iff.rfl
-
-end Subalgebra
-
 namespace Representation
 
-section QuotientLevel
+section QuotientInvariants
 
 variable {R S G Q V : Type*} [CommSemiring R] [CommRing S] [Group G] [Group Q]
   [AddCommGroup V] [Module S V] [Module R V] [SMul R S] [SMulCommClass S R V]
@@ -98,163 +71,187 @@ variable {R S G Q V : Type*} [CommSemiring R] [CommRing S] [Group G] [Group Q]
 
 /-- The quotient action of `Q` on `M = D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)`
 induced by a surjective homomorphism `π : K →* Q`, valued in `Λ`-preserving endomorphisms of `M`. -/
-noncomputable def quotientLevelRep (ρ : Representation S G V) {K : Subgroup G}
+noncomputable def quotientToInvariantsEndPreserving (ρ : Representation S G V) {K : Subgroup G}
     (π : K →* Q) (hπ : Function.Surjective π)
     (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
     (Λ : Submodule R V) (hΛ : ∀ k : K, ∀ v ∈ Λ, ρ k v ∈ Λ) :
     Q →* ((Λ.comap
       ((D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)).subtype.restrictScalars
-        R)).endPreserving S) where
-  toFun q :=
-    let k : K := (hπ q).choose
-    ⟨(ρ k).restrict fun y hy ↦ ⟨hD k y hy.left, fun ⟨g, hg⟩ ↦ by
-      obtain ⟨k', hk', rfl⟩ := Subgroup.mem_map.mp hg
-      have hconj : k⁻¹ * k' * k ∈ π.ker := by
-        simp [MonoidHom.mem_ker, MonoidHom.mem_ker.mp hk']
-      have hfix := hy.right ⟨k⁻¹ * k' * k, Subgroup.mem_map_of_mem K.subtype hconj⟩
-      have hmul : (k' : G) * (k : G) = (k : G) * ((k⁻¹ * k' * k : K) : G) := by
-        simp [mul_assoc]
-      calc ρ k' (ρ k y) = ρ ((k' : G) * (k : G)) y := by rw [map_mul, mul_apply_eq_comp]
-        _ = ρ ((k : G) * ((k⁻¹ * k' * k : K) : G)) y := by rw [hmul]
-        _ = ρ k (ρ ((k⁻¹ * k' * k : K) : G) y) := by rw [map_mul, mul_apply_eq_comp]
-        _ = ρ k y := by simpa using congrArg (ρ k) hfix⟩,
-      (Submodule.mem_endPreserving S).mpr fun y hy ↦ hΛ k y hy⟩
-  map_one' := by
-    apply Subtype.ext; ext y : 2
-    have hker : (hπ 1).choose ∈ π.ker := (hπ 1).choose_spec
-    exact y.property.right ⟨((hπ 1).choose : G), Subgroup.mem_map_of_mem K.subtype hker⟩
-  map_mul' q₁ q₂ := by
-    apply Subtype.ext; ext y : 2
-    set k₁ := (hπ q₁).choose
-    set k₂ := (hπ q₂).choose
-    set k₁₂ := (hπ (q₁ * q₂)).choose
-    have hk₁ : π k₁ = q₁ := (hπ q₁).choose_spec
-    have hk₂ : π k₂ = q₂ := (hπ q₂).choose_spec
-    have hk₁₂ : π k₁₂ = q₁ * q₂ := (hπ (q₁ * q₂)).choose_spec
-    have hker : (k₁ * k₂)⁻¹ * k₁₂ ∈ π.ker := by
-      simp [MonoidHom.mem_ker, hk₁, hk₂, hk₁₂]
-    have hfix := y.property.right ⟨((k₁ * k₂)⁻¹ * k₁₂ : K), Subgroup.mem_map_of_mem K.subtype hker⟩
-    have hmul : (k₁₂ : G) = (k₁ : G) * (k₂ : G) * (((k₁ * k₂)⁻¹ * k₁₂ : K) : G) := by
-      simp [mul_assoc]
-    calc ρ k₁₂ y = ρ ((k₁ : G) * (k₂ : G) * (((k₁ * k₂)⁻¹ * k₁₂ : K) : G)) y := by rw [hmul]
-      _ = ρ k₁ (ρ k₂ (ρ (((k₁ * k₂)⁻¹ * k₁₂ : K) : G) y)) := by
-        simp [map_mul, mul_apply_eq_comp]
-      _ = ρ k₁ (ρ k₂ y) := by simpa using congrArg (fun z ↦ ρ k₁ (ρ k₂ z)) hfix
+        R)).endPreserving S) :=
+  let ρD : Representation S K D :=
+    Representation.subrepresentation (ρ.comp K.subtype) D fun k _ hv ↦ hD k _ hv
+  let ρQ : Representation S Q (invariants (ρD.comp π.ker.subtype)) :=
+    (ρD.quotientToInvariants π.ker).comp
+      (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm.toMonoidHom
+  have hEq : (invariants (ρD.comp π.ker.subtype)).map D.subtype =
+      D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype) := by
+    have hD_ker : ∀ g : π.ker, D ≤ D.comap (((ρ.comp K.subtype).comp π.ker.subtype) g) :=
+      fun k _ hv ↦ hD k.val _ hv
+    have hcomp : ρD.comp π.ker.subtype =
+        Representation.subrepresentation ((ρ.comp K.subtype).comp π.ker.subtype) D hD_ker := rfl
+    rw [hcomp, Representation.map_subtype_invariants_subrepresentation
+      ((ρ.comp K.subtype).comp π.ker.subtype) hD_ker, invariants_comp_comp_subtype, inf_comm]
+  let e : invariants (ρD.comp π.ker.subtype) ≃ₗ[S]
+      ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) :=
+    (Submodule.equivMapOfInjective D.subtype (Submodule.injective_subtype D) _).trans
+      (LinearEquiv.ofEq _ _ hEq)
+  ((e.conjAlgEquiv S).toMonoidHom.comp ρQ).codRestrict
+    ((Λ.comap
+      ((D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)).subtype.restrictScalars
+        R)).endPreserving S)
+    fun q ↦ by
+      obtain ⟨k, rfl⟩ := hπ q
+      refine (Submodule.mem_endPreserving S).mpr fun y hy ↦ ?_
+      have hq : (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm (π k) = (k : K ⧸ π.ker) :=
+        (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm_apply_eq.mpr rfl
+      have hys : ((e.symm y : D) : V) = (y : V) := congrArg Subtype.val (e.apply_symm_apply y)
+      have hact : ((e (ρQ (π k) (e.symm y)) : ↥(D ⊓ _)) : V) = ρ k y := by
+        have h1 : ((e (ρQ (π k) (e.symm y)) : ↥(D ⊓ _)) : V) = (ρD k (e.symm y : D) : V) := by
+          simp [ρQ, hq, e]
+        exact h1.trans (congrArg (ρ k) hys)
+      simpa [hact] using hΛ k y hy
 
-/-- Any lift `k : K` of `q : Q` computes `quotientLevelRep ... q` on `M`. -/
-theorem quotientLevelRep_apply_eq (ρ : Representation S G V) {K : Subgroup G}
+/-- Evaluating `quotientToInvariantsEndPreserving` at a lifted element `π k` acts as `ρ k`. -/
+@[simp]
+theorem quotientToInvariantsEndPreserving_apply_apply (ρ : Representation S G V) {K : Subgroup G}
+    (π : K →* Q) (hπ : Function.Surjective π)
+    (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
+    (Λ : Submodule R V) (hΛ : ∀ k : K, ∀ v ∈ Λ, ρ k v ∈ Λ)
+    (k : K) (y : ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype))) :
+    ((ρ.quotientToInvariantsEndPreserving π hπ D hD Λ hΛ (π k)).val y : V) = ρ k y := by
+  have hq : (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm (π k) = (k : K ⧸ π.ker) :=
+    (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm_apply_eq.mpr rfl
+  let ρD : Representation S K D :=
+    Representation.subrepresentation (ρ.comp K.subtype) D fun k _ hv ↦ hD k _ hv
+  have hEq : (invariants (ρD.comp π.ker.subtype)).map D.subtype =
+      D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype) := by
+    have hD_ker : ∀ g : π.ker, D ≤ D.comap (((ρ.comp K.subtype).comp π.ker.subtype) g) :=
+      fun k _ hv ↦ hD k.val _ hv
+    have hcomp : ρD.comp π.ker.subtype =
+        Representation.subrepresentation ((ρ.comp K.subtype).comp π.ker.subtype) D hD_ker := rfl
+    rw [hcomp, Representation.map_subtype_invariants_subrepresentation
+      ((ρ.comp K.subtype).comp π.ker.subtype) hD_ker, invariants_comp_comp_subtype, inf_comm]
+  let e : invariants (ρD.comp π.ker.subtype) ≃ₗ[S]
+      ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) :=
+    (Submodule.equivMapOfInjective D.subtype (Submodule.injective_subtype D) _).trans
+      (LinearEquiv.ofEq _ _ hEq)
+  have hys : ((e.symm y : D) : V) = (y : V) := congrArg Subtype.val (e.apply_symm_apply y)
+  have h1 : ((ρ.quotientToInvariantsEndPreserving π hπ D hD Λ hΛ (π k)).val y : V) =
+      (ρD k (e.symm y : D) : V) := by
+    simp [quotientToInvariantsEndPreserving, hq, e, ρD]
+  exact h1.trans (congrArg (ρ k) hys)
+
+/-- Any lift `k : K` of `q : Q` computes `quotientToInvariantsEndPreserving ... q` on `M`. -/
+theorem quotientToInvariantsEndPreserving_apply_eq (ρ : Representation S G V) {K : Subgroup G}
     (π : K →* Q) (hπ : Function.Surjective π)
     (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
     (Λ : Submodule R V) (hΛ : ∀ k : K, ∀ v ∈ Λ, ρ k v ∈ Λ)
     {q : Q} {k : K} (hk : π k = q)
     (y : ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype))) :
-    ((ρ.quotientLevelRep π hπ D hD Λ hΛ q).val y : V) = ρ k y := by
-  set k₀ := (hπ q).choose
-  have hk₀ : π k₀ = q := (hπ q).choose_spec
-  have hker : k⁻¹ * k₀ ∈ π.ker := by simp [MonoidHom.mem_ker, hk, hk₀]
-  have hfix := y.property.right ⟨((k⁻¹ * k₀ : K) : G), Subgroup.mem_map_of_mem K.subtype hker⟩
-  have hmul : (k₀ : G) = (k : G) * ((k⁻¹ * k₀ : K) : G) := by simp
-  calc ((ρ.quotientLevelRep π hπ D hD Λ hΛ q).val y : V) = ρ k₀ y := rfl
-    _ = ρ k (ρ ((k⁻¹ * k₀ : K) : G) y) := by rw [hmul, map_mul, mul_apply_eq_comp]
-    _ = ρ k y := by simpa using congrArg (ρ k) hfix
+    ((ρ.quotientToInvariantsEndPreserving π hπ D hD Λ hΛ q).val y : V) = ρ k y := by
+  subst hk
+  exact ρ.quotientToInvariantsEndPreserving_apply_apply π hπ D hD Λ hΛ k y
 
 /-- A vector in `D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)` is fixed by `K` if and only
-if it is fixed by the quotient action `quotientLevelRep` of `Q`. -/
-theorem mem_inf_invariants_iff_forall_quotientLevelRep_eq (ρ : Representation S G V)
-    {K : Subgroup G} (π : K →* Q) (hπ : Function.Surjective π)
+if it is fixed by the quotient action `quotientToInvariantsEndPreserving` of `Q`. -/
+theorem mem_inf_invariants_iff_forall_quotientToInvariantsEndPreserving_eq
+    (ρ : Representation S G V) {K : Subgroup G} (π : K →* Q) (hπ : Function.Surjective π)
     (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
     (Λ : Submodule R V) (hΛ : ∀ k : K, ∀ v ∈ Λ, ρ k v ∈ Λ)
     (y : ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype))) :
     (y : V) ∈ D ⊓ invariants (ρ.comp K.subtype) ↔
-      ∀ q : Q, (ρ.quotientLevelRep π hπ D hD Λ hΛ q).val y = y := by
+      ∀ q : Q, (ρ.quotientToInvariantsEndPreserving π hπ D hD Λ hΛ q).val y = y := by
   constructor
   · intro hy q
-    obtain ⟨k, hk⟩ := hπ q
+    obtain ⟨k, rfl⟩ := hπ q
     apply Subtype.ext
-    rw [ρ.quotientLevelRep_apply_eq π hπ D hD Λ hΛ hk y]
+    rw [ρ.quotientToInvariantsEndPreserving_apply_apply]
     exact hy.right k
   · intro hy
     refine ⟨y.property.left, fun k ↦ ?_⟩
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype]
-    rw [← ρ.quotientLevelRep_apply_eq π hπ D hD Λ hΛ (q := π k) rfl y, hy (π k)]
+    rw [← ρ.quotientToInvariantsEndPreserving_apply_apply π hπ D hD Λ hΛ k y, hy (π k)]
 
-/-- If `q : Q` lifts to `k : K` whose action `ρ k` lies in `A`, then `quotientLevelRep ... q`
-belongs to `A.localEndSubalgebra`. -/
-theorem quotientLevelRep_mem_localEndSubalgebra (ρ : Representation S G V) {K : Subgroup G}
-    (π : K →* Q) (hπ : Function.Surjective π)
+/-- If `q : Q` lifts to `k : K` whose action `ρ k` lies in `A`, then
+`quotientToInvariantsEndPreserving ... q` belongs to `A.restrictEndPreserving`. -/
+theorem quotientToInvariantsEndPreserving_mem_restrictEndPreserving (ρ : Representation S G V)
+    {K : Subgroup G} (π : K →* Q) (hπ : Function.Surjective π)
     (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
     (Λ : Submodule R V) (hΛ : ∀ k : K, ∀ v ∈ Λ, ρ k v ∈ Λ)
     (A : Subalgebra R (Module.End S V)) {q : Q} {k : K} (hk : π k = q) (hkA : ρ k ∈ A) :
-    ρ.quotientLevelRep π hπ D hD Λ hΛ q ∈
-      A.localEndSubalgebra (D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) Λ :=
-  ⟨ρ k, hkA, fun y ↦ ρ.quotientLevelRep_apply_eq π hπ D hD Λ hΛ hk y⟩
+    ρ.quotientToInvariantsEndPreserving π hπ D hD Λ hΛ q ∈
+      A.restrictEndPreserving (D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) Λ :=
+  Subalgebra.mem_restrictEndPreserving.mpr
+    ⟨ρ k, hkA, fun y ↦ ρ.quotientToInvariantsEndPreserving_apply_eq π hπ D hD Λ hΛ hk y⟩
 
-end QuotientLevel
+end QuotientInvariants
 
-section LocalAeval
+section PolynomialStability
 
 variable {R S G V : Type*} [CommSemiring R] [CommRing S] [Group G]
   [AddCommGroup V] [Module S V] [Module R V] [SMul R S] [SMulCommClass S R V]
   [IsScalarTower R S V]
 
-/-- If `a ∈ A.localEndSubalgebra M Λ` maps `M = D ⊓ invariants (ρ.comp K.subtype)` into an
-auxiliary submodule `L` preserved by `H ∈ A`, `A` preserves both `D` and `Λ`, and every `k ∈ K`
-admits `x : G` fixing `L` such that `ρ k * ρ x` commutes with `A`, then for every polynomial
-`P : R[X]` there is `b ∈ A.localEndSubalgebra M Λ` satisfying `(b y : V) = aeval H P (a y : V)`. -/
-theorem exists_mem_localEndSubalgebra_aeval (ρ : Representation S G V) {K : Subgroup G}
+/-- If `a ∈ A.restrictEndPreserving M Λ` maps `M = D ⊓ invariants (ρ.comp K.subtype)` into an
+auxiliary submodule `L`, an operator `H ∈ A` preserves `D`, `L`, and `Λ`, and every `k ∈ K`
+admits `x : G` fixing `L` such that `ρ k * ρ x` commutes with `H`, then for every polynomial
+`P : R[X]` there is `b ∈ A.restrictEndPreserving M Λ` satisfying
+`(b y : V) = Polynomial.aeval H P (a y : V)`. -/
+theorem exists_mem_restrictEndPreserving_aeval (ρ : Representation S G V) {K : Subgroup G}
     (D L : Submodule S V) (Λ : Submodule R V) (A : Subalgebra R (Module.End S V))
-    (hA_Λ : A ≤ Λ.endPreserving S) (hA_D : ∀ T ∈ A, ∀ z ∈ D, T z ∈ D)
-    (hcomm : ∀ k : K, ∃ x : G, (∀ z ∈ L, ρ x z = z) ∧ ∀ T ∈ A, Commute (ρ k * ρ x) T)
     {a : (Λ.comap
       ((D ⊓ invariants (ρ.comp K.subtype)).subtype.restrictScalars R)).endPreserving S}
-    (ha : a ∈ A.localEndSubalgebra (D ⊓ invariants (ρ.comp K.subtype)) Λ)
+    (ha : a ∈ A.restrictEndPreserving (D ⊓ invariants (ρ.comp K.subtype)) Λ)
     (haL : ∀ y : ↥(D ⊓ invariants (ρ.comp K.subtype)), (a.val y : V) ∈ L)
-    {H : Module.End S V} (hHA : H ∈ A) (hHL : ∀ z ∈ L, H z ∈ L) (P : R[X]) :
-    ∃ b ∈ A.localEndSubalgebra (D ⊓ invariants (ρ.comp K.subtype)) Λ,
+    {H : Module.End S V} (hHA : H ∈ A)
+    (hHΛ : H ∈ Λ.endPreserving S) (hHD : ∀ z ∈ D, H z ∈ D) (hHL : ∀ z ∈ L, H z ∈ L)
+    (hcomm : ∀ k : K, ∃ x : G, (∀ z ∈ L, ρ x z = z) ∧ Commute (ρ k * ρ x) H) (P : R[X]) :
+    ∃ b ∈ A.restrictEndPreserving (D ⊓ invariants (ρ.comp K.subtype)) Λ,
       ∀ y : ↥(D ⊓ invariants (ρ.comp K.subtype)),
         (b.val y : V) = Polynomial.aeval H P (a.val y : V) := by
   have hTA : Polynomial.aeval H P ∈ A := by
-    refine Polynomial.induction_on' P (fun p q hp hq ↦ by simpa using A.add_mem hp hq)
-      (fun n r ↦ ?_)
-    simpa [Polynomial.aeval_monomial, Algebra.smul_def] using
-      A.mul_mem (A.algebraMap_mem r) (A.pow_mem hHA n)
+    simpa [Polynomial.aeval_subalgebra_coe] using (Polynomial.aeval (⟨H, hHA⟩ : A) P).property
+  have hTΛ : Polynomial.aeval H P ∈ Λ.endPreserving S := by
+    simpa [Polynomial.aeval_subalgebra_coe] using
+      (Polynomial.aeval (⟨H, hHΛ⟩ : Λ.endPreserving S) P).property
+  have hTD : Polynomial.aeval H P ∈ (D.restrictScalars R).endPreserving S := by
+    simpa [Polynomial.aeval_subalgebra_coe] using
+      (Polynomial.aeval (⟨H, (Submodule.mem_endPreserving S).mpr hHD⟩ :
+        (D.restrictScalars R).endPreserving S) P).property
   have hTL : Polynomial.aeval H P ∈ (L.restrictScalars R).endPreserving S := by
-    have hH_mem : H ∈ (L.restrictScalars R).endPreserving S :=
-      (Submodule.mem_endPreserving S).mpr hHL
-    refine Polynomial.induction_on' P
-      (fun p q hp hq ↦ by simpa using ((L.restrictScalars R).endPreserving S).add_mem hp hq)
-      (fun n r ↦ ?_)
-    simpa [Polynomial.aeval_monomial, Algebra.smul_def] using
-      ((L.restrictScalars R).endPreserving S).mul_mem
-        (((L.restrictScalars R).endPreserving S).algebraMap_mem r)
-        (((L.restrictScalars R).endPreserving S).pow_mem hH_mem n)
+    simpa [Polynomial.aeval_subalgebra_coe] using
+      (Polynomial.aeval (⟨H, (Submodule.mem_endPreserving S).mpr hHL⟩ :
+        (L.restrictScalars R).endPreserving S) P).property
   have hM : ∀ y : ↥(D ⊓ invariants (ρ.comp K.subtype)),
       Polynomial.aeval H P (a.val y : V) ∈ D ⊓ invariants (ρ.comp K.subtype) := fun y ↦ by
-    refine ⟨hA_D _ hTA _ (a.val y).property.left, fun k ↦ ?_⟩
+    refine ⟨((Submodule.mem_endPreserving S).mp hTD) _ (a.val y).property.left, fun k ↦ ?_⟩
     obtain ⟨x, hxL, hxcomm⟩ := hcomm k
-    have h1 : ρ x (Polynomial.aeval H P (a.val y : V)) = Polynomial.aeval H P (a.val y : V) :=
-      hxL _ (((Submodule.mem_endPreserving S).mp hTL) _ (haL y))
-    have h2 : ρ x (a.val y : V) = a.val y := hxL _ (haL y)
-    have h3 : ρ k (a.val y : V) = a.val y := (a.val y).property.right k
+    have hxcommP : Commute (ρ k * ρ x) (Polynomial.aeval H P) := by
+      have hP_cent : Polynomial.aeval H P ∈ Subalgebra.centralizer R {ρ k * ρ x} := by
+        simpa [Polynomial.aeval_subalgebra_coe] using (Polynomial.aeval
+          (⟨H, by simpa [Subalgebra.mem_centralizer_iff] using hxcomm.eq⟩ :
+            Subalgebra.centralizer R {ρ k * ρ x}) P).property
+      simpa [Subalgebra.mem_centralizer_iff, Commute, SemiconjBy] using hP_cent
     calc ρ k (Polynomial.aeval H P (a.val y : V))
-        = ρ k (ρ x (Polynomial.aeval H P (a.val y : V))) := by rw [h1]
-      _ = (ρ k * ρ x) (Polynomial.aeval H P (a.val y : V)) := rfl
-      _ = Polynomial.aeval H P ((ρ k * ρ x) (a.val y : V)) :=
-          LinearMap.congr_fun (hxcomm _ hTA).eq _
-      _ = Polynomial.aeval H P (ρ k (ρ x (a.val y : V))) := rfl
-      _ = Polynomial.aeval H P (a.val y : V) := by rw [h2, h3]
-  obtain ⟨a', ha'A, ha'eq⟩ := ha
-  let b : (Λ.comap
-      ((D ⊓ invariants (ρ.comp K.subtype)).subtype.restrictScalars R)).endPreserving S :=
-    ⟨(Polynomial.aeval H P ∘ₗ (D ⊓ invariants (ρ.comp K.subtype)).subtype ∘ₗ a.val).codRestrict
-        (D ⊓ invariants (ρ.comp K.subtype)) hM,
+        = ρ k (ρ x (Polynomial.aeval H P (a.val y : V))) := by
+          rw [hxL _ (((Submodule.mem_endPreserving S).mp hTL) _ (haL y))]
+      _ = (ρ k * ρ x) (Polynomial.aeval H P (a.val y : V)) := (mul_apply_eq_comp _ _ _).symm
+      _ = Polynomial.aeval H P ((ρ k * ρ x) (a.val y : V)) := LinearMap.congr_fun hxcommP.eq _
+      _ = Polynomial.aeval H P (ρ k (ρ x (a.val y : V))) := by rw [mul_apply_eq_comp]
+      _ = Polynomial.aeval H P (a.val y : V) := by
+        rw [hxL _ (haL y)]
+        exact congrArg (Polynomial.aeval H P) ((a.val y).property.right k)
+  obtain ⟨a', ha'A, ha'eq⟩ := Subalgebra.mem_restrictEndPreserving.mp ha
+  refine ⟨⟨(Polynomial.aeval H P ∘ₗ
+      (D ⊓ invariants (ρ.comp K.subtype)).subtype ∘ₗ a.val).codRestrict
+      (D ⊓ invariants (ρ.comp K.subtype)) hM,
       (Submodule.mem_endPreserving S).mpr fun y hy ↦
-        ((Submodule.mem_endPreserving S).mp (hA_Λ hTA)) _
-          (((Submodule.mem_endPreserving S).mp a.property) y hy)⟩
-  exact ⟨b, ⟨Polynomial.aeval H P * a', A.mul_mem hTA ha'A,
+        ((Submodule.mem_endPreserving S).mp hTΛ) _
+          (((Submodule.mem_endPreserving S).mp a.property) y hy)⟩,
+    Subalgebra.mem_restrictEndPreserving.mpr ⟨Polynomial.aeval H P * a', A.mul_mem hTA ha'A,
       fun y ↦ congrArg (Polynomial.aeval H P) (ha'eq y)⟩,
     fun _ ↦ rfl⟩
 
-end LocalAeval
+end PolynomialStability
 
 end Representation
