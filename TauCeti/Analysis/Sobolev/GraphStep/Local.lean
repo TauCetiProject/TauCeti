@@ -66,9 +66,7 @@ theorem memW1pLoc_iff_forall_memWkp_one [FiniteDimensional ℝ E] [BorelSpace E]
       closure (W : Set E) ⊆ Ω → MemWkp 1 p W u μ := by
   refine ⟨fun hu W hWc hWΩ => hu.memWkp_one hWc hWΩ, fun h => ?_⟩
   -- The empty subdomain retains the completeness requirement even when `Ω` is empty.
-  have hbot : MemWkp 1 p ⊥ u μ := h ⊥ (by simp) (by simp)
-  obtain ⟨_, _, hzero⟩ := hbot.exists_hasWeakIteratedLineDerivOn (n := 0) (by omega) Fin.elim0
-  have := hzero.completeSpace
+  have := (h ⊥ (by simp) (by simp)).completeSpace
   refine memW1pLoc_iff_locally.2 fun x hx => ?_
   obtain ⟨W, hxW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure
     isCompact_singleton (singleton_subset_iff.2 hx)

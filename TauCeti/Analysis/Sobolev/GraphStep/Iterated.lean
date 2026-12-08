@@ -120,6 +120,11 @@ theorem MemWkp.exists_hasWeakIteratedLineDerivOn (h : MemWkp k p Ω u μ) {n : �
 theorem MemWkp.of_le (h : MemWkp k p Ω u μ) (hjk : j ≤ k) : MemWkp j p Ω u μ :=
   ⟨h.1, fun n hn => h.2 n (hn.trans hjk)⟩
 
+/-- Global Sobolev membership forces the fibre to be complete, even at order zero. -/
+theorem MemWkp.completeSpace (h : MemWkp k p Ω u μ) : CompleteSpace X := by
+  obtain ⟨_, _, hzero⟩ := h.exists_hasWeakIteratedLineDerivOn (Nat.zero_le _) Fin.elim0
+  exact hzero.completeSpace
+
 /-- A function and its weak Fréchet derivative in `Lᵖ` satisfy the global order-one Sobolev
 condition, without any restriction on the dimension of the domain. -/
 theorem HasWeakFDerivOn.memWkp_one {D : E → E →L[ℝ] X} (hD : HasWeakFDerivOn μ Ω u D)
@@ -143,24 +148,21 @@ theorem memWkp_one_iff_exists_hasWeakFDerivOn
   classical
   constructor
   · intro hu
-    have hzero := hu.exists_hasWeakIteratedLineDerivOn (n := 0) (by omega) Fin.elim0
-    obtain ⟨_, _, hzero⟩ := hzero
-    have := hzero.completeSpace
+    have := hu.completeSpace
+    obtain ⟨_, _, hzero⟩ :=
+      hu.exists_hasWeakIteratedLineDerivOn (Nat.zero_le _) Fin.elim0
     let b := Module.finBasis ℝ E
     choose g hgLp hg using fun i =>
       hu.exists_hasWeakIteratedLineDerivOn (n := 1) le_rfl (fun _ => b i)
     let c : Fin (Module.finrank ℝ E) → E →L[ℝ] ℝ :=
       fun i => (b.coord i).toContinuousLinearMap
     let D : E → E →L[ℝ] X := fun x => ∑ i, (c i).smulRight (g i x)
-    have hD (i) (x) : D x (b i) = g i x := by
-      simp [D, c, b.coord_apply, b.repr_self, Finsupp.single_apply]
-    refine ⟨hu.memLp, D, b.hasWeakFDerivOn_of_forall hzero.locallyIntegrableOn
+    refine ⟨hu.memLp, D, b.hasWeakFDerivOn_sum_smulRight hzero.locallyIntegrableOn
       (fun i => ?_), ?_⟩
-    · simpa only [hD, hasWeakIteratedLineDerivOn_one_iff] using hg i
-    · have hLp := memLp_finsetSum Finset.univ fun i _ =>
+    · exact (hasWeakIteratedLineDerivOn_one_iff _).1 (hg i)
+    · exact memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ =>
         (hgLp i).continuousLinearMap_comp (𝕜 := ℝ) (F := E →L[ℝ] X)
           (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i))
-      exact hLp
   · rintro ⟨hu, D, hD, hDLp⟩
     exact hD.memWkp_one hu hDLp
 
