@@ -165,7 +165,7 @@ private theorem hasDerivAt_latitudeDirection (φ s : ℝ) :
     simp only [latitudeDirectionDeriv, one_div]
     module)
 
-/-- The derivative of the derivative direction: `u″ = −(sin φ)⁻¹ u`. -/
+/-- The derivative of the derivative direction: `u'' = −(sin φ)⁻¹ u`. -/
 private theorem hasDerivAt_latitudeDirectionDeriv (φ s : ℝ) :
     HasDerivAt (latitudeDirectionDeriv e φ) (-(sin φ)⁻¹ • latitudeDirection e φ s) s := by
   have h1 := (hasDerivAt_id' s).div_const (sin φ)
@@ -363,7 +363,7 @@ theorem norm_curveVelocity_exponentialVariation_equator (s t : ℝ) :
   simp [norm_curveVelocity_exponentialVariation_latitude he, geodesicCurvature_latitude he,
     sin_pi_div_two_sub]
 
-/-- The latitude's normal strip density satisfies the scalar Jacobi equation `a″ + a = 0` on
+/-- The latitude's normal strip density satisfies the scalar Jacobi equation `a'' + a = 0` on
 its regular interval. -/
 theorem deriv_deriv_norm_curveVelocity_exponentialVariation_latitude {φ : ℝ}
     (hφ : 0 < sin φ) (s : ℝ) {t : ℝ} (ht : t ∈ Ioo (φ - π) φ) :
@@ -384,7 +384,7 @@ theorem deriv_deriv_norm_curveVelocity_exponentialVariation_latitude {φ : ℝ}
   rw [heq.deriv_eq, hd.deriv]
   ring
 
-/-- The regular latitude strip of the round two-sphere satisfies `a″ + (Scal / 2) a = 0`. -/
+/-- The regular latitude strip of the round two-sphere satisfies `a'' + (Scal / 2) a = 0`. -/
 theorem deriv_deriv_norm_curveVelocity_exponentialVariation_latitude_add_scalarCurvature_mul
     [Fact (finrank ℝ E = 2 + 1)] {φ : ℝ} (hφ : 0 < sin φ) (s : ℝ) {t : ℝ}
     (ht : t ∈ Ioo (φ - π) φ) :
