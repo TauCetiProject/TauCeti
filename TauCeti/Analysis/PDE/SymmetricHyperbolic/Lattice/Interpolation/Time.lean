@@ -64,6 +64,7 @@ theorem timeInterp_def (h k : ℝ) (N : ℕ) (v : ℕ → (Fin n → ℤ) → E)
   rw [timeInterp]
 
 /-- At the time `m k`, for `m ≤ N`, the space-time interpolant is the interpolant of `v m`. -/
+@[simp]
 theorem timeInterp_natCast_mul (h : ℝ) {k : ℝ} (hk : 0 < k) {N m : ℕ} (hm : m ≤ N)
     (v : ℕ → (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
     timeInterp h k N v (m * k) x = interp h (v m) x := by
@@ -139,8 +140,9 @@ theorem norm_timeInterp_sub_le (hh : 0 < h) (hk : 0 < k)
     have := norm_interp_sub_le h (v := fun j ↦ SeparationQuotient.mk (v m j))
       (fun i j ↦ by simpa [← SeparationQuotient.mk_sub] using hL m hm i j) x y
     have hmk (z : EuclideanSpace ℝ (Fin n)) : interp h (fun j ↦ SeparationQuotient.mk (v m j)) z =
-        SeparationQuotient.mk (interp h (v m) z) :=
-      (map_interp (SeparationQuotient.mkCLM ℝ E).toLinearMap h (v m) z).symm
+        SeparationQuotient.mk (interp h (v m) z) := by
+      simpa only [ContinuousLinearMap.coe_coe, SeparationQuotient.mkCLM_apply] using
+        (map_interp (SeparationQuotient.mkCLM ℝ E).toLinearMap h (v m) z).symm
     rw [hmk, hmk] at this
     simpa [← SeparationQuotient.mk_sub, abs_of_pos hh, hh.ne'] using this
   have ht' : ‖timeInterp h k N v t y - timeInterp h k N v s y‖ ≤ M * |t - s| := by

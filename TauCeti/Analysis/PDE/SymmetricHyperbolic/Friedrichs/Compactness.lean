@@ -141,7 +141,8 @@ private theorem norm_fwdQuotPow_friedrichsIter_le (hn : n ≠ 0) (hμ : 0 < μ) 
     (dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le (s := n + 1) hδ.1 hk hn hsymm hcfl'
       hL0 hL hΛ hA hB hu₀ (fun l _ ↦ hg l) hm (by omega) j)).trans ?_
   have h2 : δ ^ 2 / 2 ≤ μ * δ * (1 / (2 * μ)) := by
-    rw [show μ * δ * (1 / (2 * μ)) = δ / 2 by field_simp]
+    have hhalf : μ * δ * (1 / (2 * μ)) = δ / 2 := by field_simp
+    rw [hhalf]
     nlinarith [hδ.1, hδ.2]
   have hstep : (multiIndicesLE (Fin n) (n + 1)).card * (δ ^ 2 / 2 + μ * δ * (n * Λ)) +
       μ * δ * friedrichsOrderConst n (n + 1) Λ ≤
@@ -306,13 +307,14 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
     fun t x i hx ↦ by simp [hw0 t x i hx],
     (uniformContinuous_fst.comp_tendstoUniformlyOn hconv).congr
       (Eventually.of_forall fun l p _ ↦ by
-        simp only [Function.comp_apply]
-        exact map_timeInterp (LinearMap.fst ℝ (Fin N → ℝ) (Fin n → Fin N → ℝ)) _ _ _ _ _ _),
+        simpa only [Function.comp_apply, LinearMap.fst_apply] using
+          map_timeInterp (LinearMap.fst ℝ (Fin N → ℝ) (Fin n → Fin N → ℝ)) _ _ _ _ _ _),
     fun i ↦ (((Pi.uniformContinuous_proj _ i).comp uniformContinuous_snd).comp_tendstoUniformlyOn
       hconv).congr (Eventually.of_forall fun l p _ ↦ by
-        simp only [Function.comp_apply]
-        exact map_timeInterp ((LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ Fin N → ℝ) i).comp
-          (LinearMap.snd ℝ (Fin N → ℝ) (Fin n → Fin N → ℝ))) _ _ _ _ _ _)⟩
+        simpa only [LinearMap.coe_comp, Function.comp_apply, LinearMap.snd_apply,
+          LinearMap.coe_proj, Function.eval] using
+          map_timeInterp ((LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ Fin N → ℝ) i).comp
+            (LinearMap.snd ℝ (Fin N → ℝ) (Fin n → Fin N → ℝ))) _ _ _ _ _ _)⟩
 
 end Compactness
 

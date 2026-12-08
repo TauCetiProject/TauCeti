@@ -52,8 +52,8 @@ theorem timeInterp_midpoint (hk : 0 < k) (hm : m < N) (v : ℕ → (Fin n → �
     (x : EuclideanSpace ℝ (Fin n)) :
     timeInterp h k N v ((m + 1 / 2) * k) x =
       (1 / 2 : ℝ) • (interp h (v m) x + interp h (v (m + 1)) x) := by
-  rw [timeInterp_eq_of_mem_Icc h hk hm _ ⟨by nlinarith, by nlinarith⟩,
-    show ((m + 1 / 2) * k - m * k) / k = 1 / 2 by field_simp; ring]
+  have hθ : ((m + 1 / 2) * k - m * k) / k = 1 / 2 := by field_simp; ring
+  rw [timeInterp_eq_of_mem_Icc h hk hm _ ⟨by nlinarith, by nlinarith⟩, hθ]
   module
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
