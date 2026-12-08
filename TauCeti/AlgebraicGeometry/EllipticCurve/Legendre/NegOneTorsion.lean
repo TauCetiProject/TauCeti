@@ -58,22 +58,31 @@ section Field
 
 variable {K : Type*} [Field K]
 
-/-- The equation `y² = x (x - 1) (x + 1)` is elliptic when `-1 ≠ 1`, that is, when `2 ≠ 0`. -/
-private theorem isElliptic_scaledLegendre_neg_one (hl₁ : (-1 : K) ≠ 1) :
+/-- If `2` is not a square, then `2 ≠ 0`. -/
+private theorem two_ne_zero_of_not_isSquare_two (h2 : ¬IsSquare (2 : K)) : (2 : K) ≠ 0 :=
+  fun h ↦ h2 (h ▸ IsSquare.zero)
+
+/-- If `2` is not a square, then `-1 ≠ 1`. -/
+private theorem neg_one_ne_one_of_not_isSquare_two (h2 : ¬IsSquare (2 : K)) : (-1 : K) ≠ 1 :=
+  fun h ↦ two_ne_zero_of_not_isSquare_two h2 (by linear_combination -h)
+
+/-- The equation `y² = x (x - 1) (x + 1)` is elliptic when `2` is not a square. -/
+private theorem isElliptic_scaledLegendre_neg_one (h2 : ¬IsSquare (2 : K)) :
     (scaledLegendre (1 : K) (-1)).IsElliptic :=
-  (isElliptic_scaledLegendre_iff_ne_zero _ _ fun h ↦ hl₁ (by linear_combination -h)).mpr
-    ⟨one_ne_zero, neg_ne_zero.mpr one_ne_zero, hl₁⟩
+  (isElliptic_scaledLegendre_iff_ne_zero _ _ (two_ne_zero_of_not_isSquare_two h2)).mpr
+    ⟨one_ne_zero, neg_ne_zero.mpr one_ne_zero, neg_one_ne_one_of_not_isSquare_two h2⟩
 
 variable [DecidableEq K]
 
 /-- **Which points of order two are doubles.** Over a field in which `2` is not a square, the
 points `(1, 0)` and `(-1, 0)` of `y² = x (x - 1) (x + 1)` are not twice a point, and `(0, 0)` is
 twice a point exactly when `-1` is a square. -/
-theorem exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff (hd : (1 : K) ≠ 0)
-    (hl₀ : (-1 : K) ≠ 0) (hl₁ : (-1 : K) ≠ 1) (h2 : ¬IsSquare (2 : K)) (j : Fin 3) :
+theorem exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff (h2 : ¬IsSquare (2 : K))
+    (j : Fin 3) :
     (∃ Q : (scaledLegendre (1 : K) (-1)).toAffine.Point,
-      2 • Q = scaledLegendreRootPoint hd hl₀ hl₁ j) ↔ j = 0 ∧ IsSquare (-1 : K) := by
-  have := isElliptic_scaledLegendre_neg_one hl₁
+      2 • Q = scaledLegendreRootPoint one_ne_zero (neg_ne_zero.mpr one_ne_zero)
+        (fun h ↦ h2 ⟨0, by linear_combination -h⟩) j) ↔ j = 0 ∧ IsSquare (-1 : K) := by
+  have := isElliptic_scaledLegendre_neg_one h2
   rw [scaledLegendreRootPoint_eq_some, scaledLegendre_halving_iff_squares]
   fin_cases j
   · simp
@@ -86,14 +95,14 @@ theorem exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff (hd : (1 : K) �
 /-- Over a field in which `2` is not a square, no half of `(0, 0)` on `y² = x (x - 1) (x + 1)` is
 itself twice a point. -/
 private theorem not_exists_two_nsmul_eq_of_two_nsmul_eq_scaledLegendreRootPoint_zero
-    (hd : (1 : K) ≠ 0) (hl₀ : (-1 : K) ≠ 0) (hl₁ : (-1 : K) ≠ 1) (h2 : ¬IsSquare (2 : K))
-    {Q : (scaledLegendre (1 : K) (-1)).toAffine.Point}
-    (hQ : 2 • Q = scaledLegendreRootPoint hd hl₀ hl₁ 0) : ¬∃ P, 2 • P = Q := by
-  have := isElliptic_scaledLegendre_neg_one hl₁
+    (h2 : ¬IsSquare (2 : K)) {Q : (scaledLegendre (1 : K) (-1)).toAffine.Point}
+    (hQ : 2 • Q = scaledLegendreRootPoint one_ne_zero (neg_ne_zero.mpr one_ne_zero)
+      (neg_one_ne_one_of_not_isSquare_two h2) 0) : ¬∃ P, 2 • P = Q := by
+  have := isElliptic_scaledLegendre_neg_one h2
   rintro ⟨P, rfl⟩
   rcases h : 2 • P with _ | ⟨x, y, hxy⟩
   · rw [h] at hQ
-    exact scaledLegendreRootPoint_ne_zero hd hl₀ hl₁ 0 (hQ.symm.trans (smul_zero 2))
+    exact scaledLegendreRootPoint_ne_zero _ _ _ 0 (hQ.symm.trans (smul_zero 2))
   rw [h, two_nsmul_some_eq_scaledLegendreRootPoint_zero_iff] at hQ
   -- The half `(x, y)` has `x² = -1`, and `x = s²` would give `(s - s³)² = 2`.
   obtain ⟨s, rfl⟩ := ((scaledLegendre_halving_iff_squares hxy).mp ⟨P, h⟩).1
@@ -103,18 +112,17 @@ private theorem not_exists_two_nsmul_eq_of_two_nsmul_eq_scaledLegendreRootPoint_
 `8` is killed by `4`. -/
 private theorem four_nsmul_eq_zero_of_eight_nsmul_eq_zero (h2 : ¬IsSquare (2 : K))
     (P : (scaledLegendre (1 : K) (-1)).toAffine.Point) (h8 : 8 • P = 0) : 4 • P = 0 := by
-  have hl₁ : (-1 : K) ≠ 1 := fun h ↦ h2 ⟨0, by linear_combination -h⟩
-  have hl₀ : (-1 : K) ≠ 0 := neg_ne_zero.mpr one_ne_zero
   by_contra h4
   have h44 : 4 • P = 2 • 2 • P := by rw [smul_smul]; rfl
   -- `4 • P` is a point of order two that is a double, so it is `(0, 0)`; then `2 • P` is a half
   -- of `(0, 0)` that is itself a double.
-  obtain ⟨j, hj⟩ := ((two_nsmul_eq_zero_iff_scaledLegendre one_ne_zero hl₀ hl₁
-    (fun h ↦ hl₁ (by linear_combination -h)) _).mp (by rwa [smul_smul])).resolve_left h4
-  obtain ⟨rfl, -⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff one_ne_zero hl₀ hl₁
-    h2 j).mp ⟨2 • P, h44.symm.trans hj.symm⟩
-  exact not_exists_two_nsmul_eq_of_two_nsmul_eq_scaledLegendreRootPoint_zero one_ne_zero hl₀ hl₁
-    h2 (h44.symm.trans hj.symm) ⟨P, rfl⟩
+  obtain ⟨j, hj⟩ := ((two_nsmul_eq_zero_iff_scaledLegendre one_ne_zero _
+    (neg_one_ne_one_of_not_isSquare_two h2) (two_ne_zero_of_not_isSquare_two h2) _).mp
+      (by rwa [smul_smul])).resolve_left h4
+  obtain ⟨rfl, -⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff h2 j).mp
+    ⟨2 • P, h44.symm.trans hj.symm⟩
+  exact not_exists_two_nsmul_eq_of_two_nsmul_eq_scaledLegendreRootPoint_zero h2
+    (h44.symm.trans hj.symm) ⟨P, rfl⟩
 
 /-- **No point of order eight.** Over a field in which `2` is not a square, the curve
 `y² = x³ - x` has no point of order eight. -/
@@ -133,29 +141,29 @@ that are twice a point killed by `4` are `0` and `(0, 0)`. -/
 private theorem card_range_two_nsmul_ker_four (h1 : IsSquare (-1 : K)) (h2 : ¬IsSquare (2 : K)) :
     Nat.card ((nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 2).comp
       (nsmulAddMonoidHom 4).ker.subtype).range = 2 := by
-  have hl₁ : (-1 : K) ≠ 1 := fun h ↦ h2 ⟨0, by linear_combination -h⟩
-  have hl₀ : (-1 : K) ≠ 0 := neg_ne_zero.mpr one_ne_zero
-  set T₀ := scaledLegendreRootPoint one_ne_zero hl₀ hl₁ 0
+  set T₀ := scaledLegendreRootPoint one_ne_zero (neg_ne_zero.mpr one_ne_zero)
+    (neg_one_ne_one_of_not_isSquare_two h2) 0
   suffices h : (((nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 2).comp
       (nsmulAddMonoidHom 4).ker.subtype).range : Set _) = {0, T₀} by
     rw [← SetLike.coe_sort_coe, h, Nat.card_coe_set_eq,
-      Set.ncard_pair (scaledLegendreRootPoint_ne_zero one_ne_zero hl₀ hl₁ 0).symm]
+      Set.ncard_pair (scaledLegendreRootPoint_ne_zero _ _ _ 0).symm]
   ext T
   simp only [SetLike.mem_coe, AddMonoidHom.mem_range, AddMonoidHom.coe_comp, Function.comp_apply,
     AddSubgroup.coe_subtype, nsmulAddMonoidHom_apply, Subtype.exists, AddMonoidHom.mem_ker,
     exists_prop, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
   · rintro ⟨P, hP4, rfl⟩
-    rcases (two_nsmul_eq_zero_iff_scaledLegendre one_ne_zero hl₀ hl₁
-      (fun h ↦ hl₁ (by linear_combination -h)) (2 • P)).mp (by rwa [smul_smul]) with h | ⟨j, hj⟩
+    rcases (two_nsmul_eq_zero_iff_scaledLegendre one_ne_zero _
+      (neg_one_ne_one_of_not_isSquare_two h2) (two_ne_zero_of_not_isSquare_two h2) (2 • P)).mp
+        (by rwa [smul_smul]) with h | ⟨j, hj⟩
     · exact .inl h
-    obtain ⟨rfl, -⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff one_ne_zero hl₀ hl₁
-      h2 j).mp ⟨P, hj.symm⟩
+    obtain ⟨rfl, -⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff h2 j).mp
+      ⟨P, hj.symm⟩
     exact .inr hj.symm
   · rintro (rfl | rfl)
     · exact ⟨0, smul_zero 4, smul_zero 2⟩
-    obtain ⟨P, hP⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff one_ne_zero hl₀ hl₁
-      h2 0).mpr ⟨rfl, h1⟩
+    obtain ⟨P, hP⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff h2 0).mpr
+      ⟨rfl, h1⟩
     refine ⟨P, ?_, hP⟩
     rw [show 4 = 2 * 2 from rfl, mul_nsmul, hP, two_nsmul_scaledLegendreRootPoint]
 
@@ -164,7 +172,6 @@ private theorem card_range_two_nsmul_ker_four (h1 : IsSquare (-1 : K)) (h2 : ¬I
 private theorem card_ker_nsmul_four (h1 : IsSquare (-1 : K)) (h2 : ¬IsSquare (2 : K)) :
     Nat.card (nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 4).ker =
       8 := by
-  have hl₁ : (-1 : K) ≠ 1 := fun h ↦ h2 ⟨0, by linear_combination -h⟩
   set A := (nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 4).ker
   set ψ := (nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 2).comp A.subtype
   -- Doubling maps the points killed by `4` onto `{0, (0, 0)}`, with kernel the points killed
@@ -178,8 +185,8 @@ private theorem card_ker_nsmul_four (h1 : IsSquare (-1 : K)) (h2 : ¬IsSquare (2
     rw [show 4 = 2 * 2 from rfl, mul_nsmul, h, smul_zero]
   rw [← AddSubgroup.card_ker_mul_card_range ψ, card_range_two_nsmul_ker_four h1 h2,
     ← AddSubgroup.card_map_of_injective A.subtype_injective, hker,
-    card_ker_nsmul_two_scaledLegendre one_ne_zero (neg_ne_zero.mpr one_ne_zero) hl₁
-      fun h ↦ hl₁ (by linear_combination -h)]
+    card_ker_nsmul_two_scaledLegendre one_ne_zero (neg_ne_zero.mpr one_ne_zero)
+      (neg_one_ne_one_of_not_isSquare_two h2) (two_ne_zero_of_not_isSquare_two h2)]
 
 end Field
 
@@ -197,7 +204,7 @@ theorem multiplicity_two_pointCount_legendre_neg_one (hF : Nat.card F % 8 = 5) :
   rw [Nat.card_eq_fintype_card] at hF
   have h1 : IsSquare (-1 : F) := FiniteField.isSquare_neg_one_iff.mpr (by omega)
   have h2 : ¬IsSquare (2 : F) := fun h ↦ (FiniteField.isSquare_two_iff.mp h).2 hF
-  have := isElliptic_scaledLegendre_neg_one (K := F) fun h ↦ h2 ⟨0, by linear_combination -h⟩
+  have := isElliptic_scaledLegendre_neg_one h2
   rw [← scaledLegendre_one, pointCount_eq_card_point,
     ← AddSubgroup.card_ker_mul_card_range (nsmulAddMonoidHom 4), card_ker_nsmul_four h1 h2]
   -- The points of the form `4 • P` are odd in number: one of order two would be `4 • P` for a
