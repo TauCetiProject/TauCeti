@@ -91,6 +91,15 @@ variable {P b J} in
 lemma coe_mem_leviRoots {j : b.support} (hj : j ∈ J) : (j : ι) ∈ leviRoots P b J :=
   Submodule.subset_span ⟨j, ⟨j, hj, rfl⟩, rfl⟩
 
+variable {P b J} in
+/-- An additive map sending the simple roots of `J` into the positive root cone sends every
+nonnegative integer combination of them into it. -/
+theorem map_mem_posRootCone_of_mem_closure (f : M →+ M)
+    (hf : ∀ j ∈ J, f (P.root j) ∈ posRootCone P b) {v : M}
+    (hv : v ∈ AddSubmonoid.closure (P.root '' (Subtype.val '' J))) : f v ∈ posRootCone P b :=
+  (AddSubmonoid.closure_le (S := (posRootCone P b).comap f)).mpr
+    (by rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩; exact hf j hj) hv
+
 variable [CharZero R]
 
 /-- The **roots of the unipotent radical** of the standard parabolic subgroup of a set `J` of
@@ -106,12 +115,13 @@ lemma mem_unipotentRoots {i : ι} :
 
 variable {P b J} in
 /-- **A positive root in the span of a set of simple roots is a nonnegative integer combination of
-them.** Its expansion in all the simple roots has nonnegative coefficients, and by linear
-independence the part outside `J`, which lies in the span of `J`, vanishes. -/
+them.** -/
 theorem root_mem_closure_of_isPos_of_mem_leviRoots {i : ι} (hi : b.IsPos i)
     (hJ : i ∈ leviRoots P b J) :
     P.root i ∈ AddSubmonoid.closure (P.root '' (Subtype.val '' J)) := by
   classical
+  -- The expansion of the root in all the simple roots has nonnegative coefficients; by linear
+  -- independence its part outside `J`, which lies in the span of `J`, vanishes.
   obtain ⟨f, -, hf⟩ := exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi)
   set v : b.support → M := fun j ↦ P.root j
   set A := ∑ j ∈ Finset.univ.filter (· ∈ J), f j • v j
@@ -126,9 +136,7 @@ theorem root_mem_closure_of_isPos_of_mem_leviRoots {i : ι} (hi : b.IsPos i)
   -- The part `B` outside `J` lies both in the span of `J` and in the span of its complement.
   have hBJ : B ∈ Submodule.span R (v '' J) := by
     rw [himage, show B = P.root i - A by rw [hAB, add_sub_cancel_left]]
-    exact sub_mem hJ ((AddSubmonoid.closure_le
-      (S := (Submodule.span R (P.root '' (Subtype.val '' J))).toAddSubmonoid)).mpr
-        Submodule.subset_span hA)
+    exact sub_mem hJ (Submodule.closure_le_toAddSubmonoid_span hA)
   have hBJc : B ∈ Submodule.span R (v '' Jᶜ) :=
     Submodule.sum_mem _ fun j hj ↦ Submodule.smul_of_tower_mem _ _
       (Submodule.subset_span ⟨j, (Finset.mem_filter.mp hj).2, rfl⟩)
@@ -143,16 +151,10 @@ theorem isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
     (hu : ∀ j ∈ J, b.IsPos (P.weylGroupToPerm u j)) {i : ι} (hi : b.IsPos i)
     (hJ : i ∈ leviRoots P b J) : b.IsPos (P.weylGroupToPerm u i) := by
   rw [← mem_posRoots, mem_posRoots_iff_root_mem_posRootCone, ← weylGroup_apply_root]
-  have hcone : ∀ v ∈ AddSubmonoid.closure (P.root '' (Subtype.val '' J)),
-      u • v ∈ posRootCone P b := fun v hv ↦ by
-    induction hv using AddSubmonoid.closure_induction with
-    | mem _ h =>
-      obtain ⟨_, ⟨j, hj, rfl⟩, rfl⟩ := h
-      rw [weylGroup_apply_root]
-      exact root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr (hu j hj))
-    | zero => rw [smul_zero]; exact zero_mem _
-    | add _ _ _ _ hx hy => rw [smul_add]; exact add_mem hx hy
-  exact hcone _ (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
+  refine map_mem_posRootCone_of_mem_closure (DistribSMul.toAddMonoidHom M u) (fun j hj ↦ ?_)
+    (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
+  rw [DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
+  exact root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr (hu j hj))
 
 variable {P b J} in
 /-- **An element making the simple roots of `J` negative makes every positive root of the Levi
@@ -161,22 +163,17 @@ theorem not_isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
     (hu : ∀ j ∈ J, ¬ b.IsPos (P.weylGroupToPerm u j)) {i : ι} (hi : b.IsPos i)
     (hJ : i ∈ leviRoots P b J) : ¬ b.IsPos (P.weylGroupToPerm u i) := by
   -- The negative `-(u α)` lies in the positive root cone, and is the root of `-(u α)`.
-  have hcone : ∀ v ∈ AddSubmonoid.closure (P.root '' (Subtype.val '' J)),
-      -(u • v) ∈ posRootCone P b := fun v hv ↦ by
-    induction hv using AddSubmonoid.closure_induction with
-    | mem _ h =>
-      obtain ⟨_, ⟨j, hj, rfl⟩, rfl⟩ := h
-      rw [weylGroup_apply_root, ← root_reflectionPerm_self]
+  have h := map_mem_posRootCone_of_mem_closure (-DistribSMul.toAddMonoidHom M u)
+    (fun j hj ↦ by
+      rw [AddMonoidHom.neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root,
+        ← root_reflectionPerm_self]
       exact root_mem_posRootCone_of_mem_posRoots P b
         ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots P b _).mpr
-          ((mem_negRoots P b _).mpr (hu j hj)))
-    | zero => rw [smul_zero, neg_zero]; exact zero_mem _
-    | add _ _ _ _ hx hy => rw [smul_add, neg_add]; exact add_mem hx hy
-  have h := hcone _ (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
-  rw [weylGroup_apply_root, ← root_reflectionPerm_self,
-    ← mem_posRoots_iff_root_mem_posRootCone, reflectionPerm_self_mem_posRoots_iff_mem_negRoots,
-    mem_negRoots] at h
-  exact h
+          ((mem_negRoots P b _).mpr (hu j hj))))
+    (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
+  rwa [AddMonoidHom.neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root,
+    ← root_reflectionPerm_self, ← mem_posRoots_iff_root_mem_posRootCone,
+    reflectionPerm_self_mem_posRoots_iff_mem_negRoots, mem_negRoots] at h
 
 end Roots
 
@@ -223,12 +220,10 @@ theorem twoParabolicWeylVector_univ : twoParabolicWeylVector P b Set.univ = 0 :=
   refine Finset.sum_eq_zero fun i hi ↦ absurd hi ?_
   rw [mem_unipotentRootsFinset, mem_unipotentRoots, not_and, not_not, mem_leviRoots,
     Set.image_univ, Subtype.range_coe]
-  have hle := (AddSubmonoid.closure_le
-    (S := (Submodule.span R (P.root '' (b.support : Set ι))).toAddSubmonoid)).mpr
-      Submodule.subset_span
   rcases b.root_mem_or_neg_mem i with h | h
-  · exact fun _ ↦ hle h
-  · exact fun _ ↦ neg_neg (P.root i) ▸ neg_mem (hle h)
+  · exact fun _ ↦ Submodule.closure_le_toAddSubmonoid_span (R := R) h
+  · exact fun _ ↦ neg_neg (P.root i) ▸
+      neg_mem (Submodule.closure_le_toAddSubmonoid_span (R := R) h)
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -311,12 +306,12 @@ variable {P b J} {w₀ : P.weylGroup} (hw₀ : w₀ ∈ (weylCoxeterSystem P b).
     (weylCoxeterSystem P b).length v ≤ (weylCoxeterSystem P b).length w₀)
 
 include hw₀ hmax in
-/-- **The longest element of the Levi Weyl group inverts exactly the positive Levi roots.** Every
-simple root of `J` is a right descent of `w₀,J`, so `w₀,J` makes the simple roots of `J`, hence all
-the positive roots of the Levi subgroup, negative; and as an element of `W_J` it permutes the roots
-of the unipotent radical. -/
+/-- **The longest element of the Levi Weyl group inverts exactly the positive Levi roots.** -/
 theorem inversions_eq_posRoots_inter_leviRoots :
     inversions P b w₀ = posRoots P b ∩ leviRoots P b J := by
+  -- Every simple root of `J` is a right descent of `w₀,J`, so `w₀,J` makes the simple roots of
+  -- `J`, hence all the positive Levi roots, negative; and as an element of `W_J` it permutes the
+  -- roots of the unipotent radical.
   have hdesc : ∀ j ∈ J, ¬ b.IsPos (P.weylGroupToPerm w₀ j) := fun j hj ↦ by
     rw [← isRightDescent_weylCoxeterSystem_iff, CoxeterSystem.isRightDescent_iff]
     have := hmax _ (mul_mem hw₀ ((weylCoxeterSystem P b).simple_mem_parabolic hj))
@@ -337,8 +332,7 @@ theorem length_add_ncard_unipotentRoots :
   exact Set.ncard_inter_add_ncard_sdiff_eq_ncard _ _
 
 include hw₀ hmax in
-/-- **The longest element of the Levi Weyl group moves `2ρ` to `2 (2ρ_J^u) - 2ρ`.** It negates the
-positive Levi roots and permutes the roots of the unipotent radical. -/
+/-- **The longest element of the Levi Weyl group moves `2ρ` to `2 (2ρ_J^u) - 2ρ`.** -/
 theorem smul_twoWeylVector_eq_two_smul_twoParabolicWeylVector_sub :
     w₀ • twoWeylVector P b = (2 : R) • twoParabolicWeylVector P b J - twoWeylVector P b := by
   classical
@@ -357,9 +351,8 @@ theorem smul_twoWeylVector_eq_two_smul_twoParabolicWeylVector_sub :
   module
 
 include hw₀ hmax in
-/-- **The longest element of the Levi Weyl group moves the Weyl vector to `2ρ_J^u - ρ`**: it
-negates the half-sum of the positive Levi roots and fixes the half-sum of the roots of the
-unipotent radical. -/
+/-- **The longest element of the Levi Weyl group moves the Weyl vector to `2ρ_J^u - ρ`**:
+`w₀,J ρ = 2ρ_J^u - ρ`. -/
 theorem smul_weylVector_eq_twoParabolicWeylVector_sub [Invertible (2 : R)] :
     w₀ • weylVector P b = twoParabolicWeylVector P b J - weylVector P b := by
   rw [weylVector_def, smul_comm,

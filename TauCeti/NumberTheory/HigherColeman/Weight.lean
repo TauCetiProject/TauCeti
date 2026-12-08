@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 import TauCeti.GroupTheory.Coxeter.LongestElement
-import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 
 /-!
 # The cohomological weight dictionary of higher Coleman theory
@@ -112,15 +112,13 @@ theorem stratumBundleWeight_add_weylVector (ν : M) :
 @[simp]
 theorem stratumTorusWeight_stratumBundleWeight (h₀ : w₀ * w₀ = 1) (ν : M) :
     stratumTorusWeight P b w₀ w (stratumBundleWeight P b w₀ w ν) = ν := by
-  rw [stratumTorusWeight_def, stratumBundleWeight_add_weylVector, smul_neg, neg_neg, smul_smul,
-    mul_assoc, ← mul_assoc w₀, h₀, one_mul, inv_mul_cancel, one_smul, add_sub_cancel_right]
+  simp [stratumTorusWeight_def, smul_smul, ← mul_assoc, h₀, mul_assoc _ w₀ w₀]
 
 /-- **`κ_w` inverts `ν_w`**, for an involution `w₀`. -/
 @[simp]
 theorem stratumBundleWeight_stratumTorusWeight (h₀ : w₀ * w₀ = 1) (κ : M) :
     stratumBundleWeight P b w₀ w (stratumTorusWeight P b w₀ w κ) = κ := by
-  rw [stratumBundleWeight_def, stratumTorusWeight_add_weylVector, smul_neg, neg_neg, smul_smul,
-    mul_assoc, mul_inv_cancel_left, h₀, one_smul, add_sub_cancel_right]
+  simp [stratumBundleWeight_def, smul_smul, ← mul_assoc, h₀]
 
 end Weights
 
@@ -145,15 +143,12 @@ lemma serreDualWeight_def (κ : M) :
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
-/-- **Serre duality is an involution**: `(κ^∨)^∨ = κ`, since `w₀,M` is an involution fixing
-`2ρ_nc`. -/
+/-- **Serre duality is an involution**: `(κ^∨)^∨ = κ`. -/
 @[simp]
 theorem serreDualWeight_serreDualWeight (hw₀ : w₀ ∈ (weylCoxeterSystem P b).parabolic J)
     (h₀ : w₀ * w₀ = 1) (κ : M) :
     serreDualWeight P b J w₀ (serreDualWeight P b J w₀ κ) = κ := by
-  rw [serreDualWeight_def, serreDualWeight_def, smul_sub, smul_neg, smul_smul, h₀, one_smul,
-    smul_twoParabolicWeylVector P b J hw₀]
-  abel
+  simp [serreDualWeight_def, smul_sub, smul_smul, h₀, smul_twoParabolicWeylVector P b J hw₀]
 
 variable (hw₀ : w₀ ∈ (weylCoxeterSystem P b).parabolic J)
   (hmax : ∀ v ∈ (weylCoxeterSystem P b).parabolic J,
@@ -220,36 +215,21 @@ theorem mem_plusCompatibleStrata_iff_stratumTorusWeight :
       stratumTorusWeight P b w₀ w κ + weylVector P b ∈ dominantChamber P b := by
   rw [stratumTorusWeight_add_weylVector, mem_plusCompatibleStrata]
 
-omit [CharZero R] [Invertible (2 : R)] in
-/-- If two Weyl-group elements carry a regular weight into the closed dominant chamber, they are
-equal. -/
-private theorem eq_of_smul_mem_dominantChamber_of_isRegularWeight [P.flip.IsReduced]
-    {u u' : P.weylGroup} {y : M}
-    (hy : IsRegularWeight P y) (hu : u • y ∈ dominantChamber P b)
-    (hu' : u' • y ∈ dominantChamber P b) : u = u' := by
-  have hopen : u • y ∈ openDominantChamber P b :=
-    mem_openDominantChamber_of_isRegularWeight P b hu ((isRegularWeight_smul P u y).mpr hy)
-  have h := eq_one_of_smul_mem_dominantChamber P b (u' * u⁻¹) hopen
-    (by rwa [mul_smul, inv_smul_smul])
-  rwa [mul_inv_eq_one, eq_comm] at h
-
 /-- **A regular `κ + ρ` has at most one stratum compatible with `κ` for the `-` supports.** -/
 theorem minusCompatibleStrata_subsingleton [P.flip.IsReduced]
     (hκ : IsRegularWeight P (κ + weylVector P b)) :
     (minusCompatibleStrata P b J κ).Subsingleton := fun _ hw _ hw' ↦
-  inv_injective (eq_of_smul_mem_dominantChamber_of_isRegularWeight hκ hw.2 hw'.2)
+  inv_injective (eq_of_smul_mem_dominantChamber_of_isRegularWeight P b hκ hw.2 hw'.2)
 
 /-- **A regular `κ + ρ` has at most one stratum compatible with `κ` for the `+` supports.** -/
 theorem plusCompatibleStrata_subsingleton [P.flip.IsReduced]
     (hκ : IsRegularWeight P (κ + weylVector P b)) :
     (plusCompatibleStrata P b J w₀ κ).Subsingleton := by
   intro w hw w' hw'
-  have hreg : IsRegularWeight P (-(w₀ • (κ + weylVector P b))) :=
-    (isRegularWeight_iff P _).mpr fun i ↦ by
-      rw [map_neg, neg_ne_zero]
-      exact (isRegularWeight_iff P _).mp ((isRegularWeight_smul P w₀ _).mpr hκ) i
+  have hreg : IsRegularWeight P (-(w₀ • (κ + weylVector P b))) := by
+    rwa [isRegularWeight_neg, isRegularWeight_smul]
   rw [mem_plusCompatibleStrata, mul_smul, ← smul_neg] at hw hw'
-  exact inv_injective (eq_of_smul_mem_dominantChamber_of_isRegularWeight hreg hw.2 hw'.2)
+  exact inv_injective (eq_of_smul_mem_dominantChamber_of_isRegularWeight P b hreg hw.2 hw'.2)
 
 variable (hw₀ : w₀ ∈ (weylCoxeterSystem P b).parabolic J)
   (hmax : ∀ v ∈ (weylCoxeterSystem P b).parabolic J,
@@ -261,9 +241,8 @@ supports are those compatible with `κ` for the `-` supports. -/
 theorem plusCompatibleStrata_serreDualWeight (κ : M) :
     plusCompatibleStrata P b J w₀ (serreDualWeight P b J w₀ κ) = minusCompatibleStrata P b J κ := by
   ext w
-  rw [mem_plusCompatibleStrata, mem_minusCompatibleStrata,
-    serreDualWeight_add_weylVector hw₀ hmax, smul_neg, neg_neg, smul_smul, mul_assoc,
-    (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one]
+  simp [serreDualWeight_add_weylVector hw₀ hmax, smul_smul, mul_assoc,
+    (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax]
 
 include hw₀ hmax in
 /-- **Serre duality exchanges the two theories**: the strata compatible with `κ^∨` for the `-`
