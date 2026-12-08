@@ -1027,6 +1027,6 @@ theorem norm_div_ofReal_norm (z : ℂ) :
   rw [← normalize_eq_div_norm]
   by_cases hz : z = 0
   · simp [hz]
-  · simpa only [if_neg hz] using NormedSpace.norm_normalize hz
+  · simpa [hz] using NormedSpace.norm_normalize hz
 
 end Complex

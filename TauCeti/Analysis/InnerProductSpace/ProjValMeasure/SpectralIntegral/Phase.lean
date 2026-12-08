@@ -82,7 +82,7 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
   have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
     Complex.measurable_ofReal.comp hf.norm
   have h := P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-    hn u.measurable ⟨x, hx⟩
+    (f := fun t => (‖f t‖ : ℂ)) (g := (u : X → ℂ)) hn u.measurable ⟨x, hx⟩
   have hp := spectralIntegral_norm_mul_phase P hf
   rw [hp] at h
   have hv := bounded_apply P u x
