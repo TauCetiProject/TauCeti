@@ -24,6 +24,7 @@ Group evaluation `Trop.eval` extends any family `J → Q` in a commutative group
 homomorphism `Trop J →* Q` using `TauCeti.freeAbelianCharEquiv`. Such evaluations
 need not preserve tropical addition, so they are deliberately not coefficient-semifield
 homomorphisms. In contrast, `InfTropical.reindex` preserves both operations.
+Evaluation at a single coordinate also preserves both operations.
 
 ## References
 
@@ -177,6 +178,16 @@ theorem untrop_eval_single {A : Type*} [AddCommGroup A] (f : J) (x : A) (a : Tro
     simp [Finsupp.single_eq_of_ne' hj]
   · intro hf
     simp [Finsupp.notMem_support_iff.mp hf]
+
+/-- Projection onto a single tropical coordinate preserves tropical addition. -/
+@[simp]
+theorem eval_single_add (f : J) (a b : Trop J) :
+    eval (fun j ↦ MinTropical.trop (Finsupp.single j (1 : ℤ) f)) (a + b) =
+      eval (fun j ↦ MinTropical.trop (Finsupp.single j (1 : ℤ) f)) a +
+        eval (fun j ↦ MinTropical.trop (Finsupp.single j (1 : ℤ) f)) b := by
+  apply MinTropical.untrop_injective
+  simp only [MinTropical.untrop_add, untrop_eval_single, Int.zsmul_eq_mul, mul_one,
+    InfTropical.toAdd_add, Finsupp.inf_apply]
 
 /-- Minimum of two distinct tropical generators is the multiplicative identity. -/
 @[simp]

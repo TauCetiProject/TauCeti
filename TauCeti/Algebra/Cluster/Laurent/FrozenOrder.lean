@@ -74,10 +74,7 @@ private theorem pointMutation_one_frozen (s : YSeed K (Trop J)) (f : J) (k : K) 
       (fun _ ↦ 1) := by
   funext i
   obtain rfl | hi := eq_or_ne i k
-  · apply untrop_injective
-    simp only [pointMutation_self, pointExchange_def, one_zpow, Finset.prod_const_one, mul_one,
-      div_one, untrop_div, untrop_add, untrop_one, Trop.untrop_eval_single, Int.zsmul_eq_mul,
-      InfTropical.toAdd_add, InfTropical.toAdd_one, Finsupp.inf_apply, Finsupp.zero_apply, sub_self]
+  · simp [pointMutation_self, pointExchange_def]
   · simp [pointMutation_of_ne _ _ hi]
 
 private theorem pointMutationWordEquiv_one_frozen (s : YSeed K (Trop J)) (f : J) (w : List K) :
@@ -89,6 +86,7 @@ private theorem pointMutationWordEquiv_one_frozen (s : YSeed K (Trop J)) (f : J)
 
 /-- The order at any frozen variable of a subtraction-free mutable coordinate is zero,
 for every mutation word. -/
+@[simp]
 theorem variableOrder_subtractionFreeCoordinate (s : YSeed K (Trop J))
     (w : List K) (k : K) (f : J) :
     LaurentRing.variableOrder ℤ (Sum.inr f : K ⊕ J)

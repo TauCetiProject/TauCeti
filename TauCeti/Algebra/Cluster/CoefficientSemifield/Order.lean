@@ -15,9 +15,9 @@ import Mathlib.Algebra.Tropical.BigOperators
 
 The order of a subtraction-free rational function in one variable is the min-tropical
 specialization sending that variable to exponent one and all others to exponent zero.
-On nonzero functions, addition therefore takes the minimum of the two orders, even when
-the orders coincide. The comparison takes place in the fraction field of the integral
-Laurent ring, so it also reads off the least exponent in any finite Laurent representative.
+Addition therefore takes the minimum of the two orders, with zero having order infinity.
+The comparison takes place in the fraction field of the integral Laurent ring, so it also
+reads off the least exponent in any finite Laurent representative.
 -/
 
 public section
@@ -59,10 +59,17 @@ theorem toLaurentFractionRing_injective : Function.Injective (toLaurentFractionR
   rw [toLaurentFractionRing, RingHom.coe_comp]
   exact (RingHom.injective _).comp toFractionRing_injective
 
-/-- Semiring evaluation at the tropical units recording the exponent in one variable. -/
-private def tropicalEvaluation (f : K) : QsfZero K →+* MinTropical (WithTop ℤ) :=
+/-- Semiring evaluation sending the variable indexed by `f` to tropical exponent one
+and every other variable to exponent zero. -/
+def tropicalEvaluation (f : K) : QsfZero K →+* MinTropical (WithTop ℤ) :=
   withZeroEquiv.toRingHom.comp <|
     eval (fun i ↦ unitsWithZeroRingEquiv.symm (trop (Finsupp.single i (1 : ℤ) f)))
+
+/-- A generator evaluates to the tropical exponent recording its degree in the chosen variable. -/
+@[simp]
+theorem tropicalEvaluation_X (f i : K) :
+    tropicalEvaluation f (X i) = trop (↑(Finsupp.single i (1 : ℤ) f)) := by
+  simp [tropicalEvaluation]
 
 private theorem tropicalEvaluation_comp_algebraMap (f : K) :
     (tropicalEvaluation f).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =
@@ -86,7 +93,8 @@ private theorem variableOrder_natPolynomial (f : K) (p : MvPolynomial K ℕ) :
     simp [Finsupp.single_eq_of_ne' hj]
   · exact fun _ ↦ pow_zero _
 
-private theorem variableOrder_eq_tropicalEvaluation (f : K) (p : QsfZero K) :
+/-- The order of a subtraction-free function is its tropical evaluation in the chosen variable. -/
+theorem variableOrder_eq_tropicalEvaluation (f : K) (p : QsfZero K) :
     LaurentRing.variableOrder ℤ f (toLaurentFractionRing p) = untrop (tropicalEvaluation f p) := by
   obtain ⟨⟨a, b⟩, rfl⟩ := IsLocalization.mk'_surjective (regulars (MvPolynomial K ℕ)) p
   have hb : (b : MvPolynomial K ℕ) ≠ 0 := mem_regulars_iff_ne_zero.mp b.property
@@ -104,6 +112,14 @@ private theorem variableOrder_eq_tropicalEvaluation (f : K) (p : QsfZero K) :
     exact hb
   · exact horder.trans htrop.symm
 
+/-- Addition of subtraction-free functions takes the minimum of their orders. -/
+theorem variableOrder_toLaurentFractionRing_add (f : K) (p q : QsfZero K) :
+    LaurentRing.variableOrder ℤ f (toLaurentFractionRing (p + q)) =
+      min (LaurentRing.variableOrder ℤ f (toLaurentFractionRing p))
+        (LaurentRing.variableOrder ℤ f (toLaurentFractionRing q)) := by
+  rw [variableOrder_eq_tropicalEvaluation]
+  simp only [map_add, untrop_add, variableOrder_eq_tropicalEvaluation]
+
 end QsfZero
 
 namespace Qsf
@@ -115,15 +131,6 @@ theorem variableOrder_toLaurentFractionRing (f : K) (p : Qsf K) :
   rw [QsfZero.variableOrder_eq_tropicalEvaluation, QsfZero.tropicalEvaluation, RingHom.comp_apply,
     ← coe_eval_apply]
   exact congrArg untrop (withZeroEquiv_coe _)
-
-/-- Addition of nonzero subtraction-free functions takes the minimum of their orders. -/
-theorem variableOrder_toLaurentFractionRing_add (f : K) (p q : Qsf K) :
-    LaurentRing.variableOrder ℤ f
-        (QsfZero.toLaurentFractionRing ((p : QsfZero K) + (q : QsfZero K))) =
-      min (LaurentRing.variableOrder ℤ f (QsfZero.toLaurentFractionRing (p : QsfZero K)))
-        (LaurentRing.variableOrder ℤ f (QsfZero.toLaurentFractionRing (q : QsfZero K))) := by
-  rw [QsfZero.variableOrder_eq_tropicalEvaluation, map_add, untrop_add,
-    QsfZero.variableOrder_eq_tropicalEvaluation, QsfZero.variableOrder_eq_tropicalEvaluation]
 
 end Qsf
 
