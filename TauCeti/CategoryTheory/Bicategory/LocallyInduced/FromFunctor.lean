@@ -17,20 +17,21 @@ generators for a locally induced bicategory. Its 2-morphisms are all the ambient
 2-morphisms between the images of those arrows. The comparisons are the equality
 isomorphisms determined by `F.map_id` and `F.map_comp`.
 
-The resulting inclusion is a strict 2-functor. Its local faithfulness and the
-category laws on `C` reflect strictness from `B`. Faithfulness of the ordinary
-functor `F` is not required. In particular, the construction can be applied to
-the inclusion of a wide subcategory to retain all ambient 2-morphisms between
-the selected 1-morphisms.
+This specializes `TauCeti.BicategoryInductionData`. Its map to `B` is a locally
+fully faithful strict 2-functor; `StrictPseudofunctor.strict_of_faithful` and the
+category laws of `C` supply strictness of the source. Faithfulness of the ordinary
+functor `F` is not required, and the resulting map need not be injective on objects
+or 1-morphisms. For the inclusion of a wide subcategory it is a genuine inclusion,
+retaining all ambient 2-morphisms between the selected 1-morphisms.
 -/
 
 public section
 
 universe w v u u' v'
 
-namespace TauCeti.BicategoryInductionData
+namespace CategoryTheory.Functor
 
-open CategoryTheory
+open TauCeti
 
 variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B]
   {C : Type u'} [Category.{v'} C]
@@ -38,7 +39,8 @@ variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B]
 /-- Use the arrows and category operations of `C` as generators, with their images under `F`.
 The equality comparisons are the ordinary functor laws. -/
 @[expose]
-def ofFunctor (F : C ⥤ B) : BicategoryInductionData B C (inferInstance : Quiver C) where
+def toBicategoryInductionData (F : C ⥤ B) :
+    BicategoryInductionData B C (inferInstance : Quiver C) where
   obj := F.obj
   map := F.map
   unit := fun a => 𝟙 a
@@ -46,27 +48,74 @@ def ofFunctor (F : C ⥤ B) : BicategoryInductionData B C (inferInstance : Quive
   mapUnit := fun a => eqToIso (F.map_id a)
   mapMul := fun f g => eqToIso (F.map_comp f g)
 
-/-- The inclusion of the induced bicategory is strict, with its given equality comparisons. -/
-@[expose]
-def ofFunctorInclusion (F : C ⥤ B) : StrictPseudofunctor (ofFunctor F).Obj B where
-  toPseudofunctor := (ofFunctor F).inclusion
+/-- The chosen object map is the original ordinary functor's object map. -/
+@[simp]
+theorem toBicategoryInductionData_obj (F : C ⥤ B) (a : C) :
+    F.toBicategoryInductionData.obj a = F.obj a := (rfl)
+
+/-- The chosen arrow map is the original ordinary functor's arrow map. -/
+@[simp]
+theorem toBicategoryInductionData_map (F : C ⥤ B) {a b : C} (f : a ⟶ b) :
+    F.toBicategoryInductionData.map f = F.map f := (rfl)
+
+/-- The chosen unit is the source category's identity. -/
+@[simp]
+theorem toBicategoryInductionData_unit (F : C ⥤ B) (a : C) :
+    F.toBicategoryInductionData.unit a = 𝟙 a := (rfl)
+
+/-- The chosen composition is the source category's composition. -/
+@[simp]
+theorem toBicategoryInductionData_mul (F : C ⥤ B) {a b c : C} (f : a ⟶ b) (g : b ⟶ c) :
+    F.toBicategoryInductionData.mul f g = f ≫ g := (rfl)
+
+/-- The unit comparison is the ordinary functor's identity equality transport. -/
+@[simp]
+theorem toBicategoryInductionData_mapUnit (F : C ⥤ B) (a : C) :
+    F.toBicategoryInductionData.mapUnit a = eqToIso (F.map_id a) := (rfl)
+
+/-- The composition comparison is the ordinary functor's composition equality transport. -/
+@[simp]
+theorem toBicategoryInductionData_mapMul (F : C ⥤ B) {a b c : C}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    F.toBicategoryInductionData.mapMul f g = eqToIso (F.map_comp f g) := (rfl)
+
+/-- The locally fully faithful strict 2-functor to the ambient bicategory.
+It need not be injective on objects or 1-morphisms. -/
+def inducedBicategoryFunctor (F : C ⥤ B) :
+    StrictPseudofunctor F.toBicategoryInductionData.Obj B where
+  toPseudofunctor := F.toBicategoryInductionData.inclusion
   map_id := fun a => F.map_id a.obj
   map_comp := fun f g => F.map_comp f g
   mapId_eq_eqToIso := fun _ => rfl
   mapComp_eq_eqToIso := fun _ _ => rfl
 
+/-- The strict bundle retains the canonical locally induced pseudofunctor. -/
+@[simp]
+theorem inducedBicategoryFunctor_toPseudofunctor (F : C ⥤ B) :
+    F.inducedBicategoryFunctor.toPseudofunctor = F.toBicategoryInductionData.inclusion := (rfl)
+
 /-- The locally induced bicategory is strict because its generator operations are those of `C`
 and its locally faithful inclusion has equality comparisons into the strict bicategory `B`. -/
-instance ofFunctor_strict (F : C ⥤ B) : Bicategory.Strict (ofFunctor F).Obj := by
-  let E := ofFunctorInclusion F
-  let (a b : (ofFunctor F).Obj) : (E.mapFunctor a b).Faithful :=
-    inferInstanceAs (((ofFunctor F).inclusion.mapFunctor a b).Faithful)
+instance instStrictInducedBicategory (F : C ⥤ B) :
+    Bicategory.Strict F.toBicategoryInductionData.Obj := by
+  let E := F.inducedBicategoryFunctor
+  letI (a b : F.toBicategoryInductionData.Obj) : (E.mapFunctor a b).Faithful := by
+    -- Transport local faithfulness along the public equation for the underlying pseudofunctor.
+    change (F.inducedBicategoryFunctor.toPseudofunctor.mapFunctor a b).Faithful
+    rw [inducedBicategoryFunctor_toPseudofunctor]
+    infer_instance
   apply E.strict_of_faithful
   · intro a b f
+    simp only [BicategoryInductionData.id_eq, BicategoryInductionData.comp_eq,
+      toBicategoryInductionData_unit, toBicategoryInductionData_mul]
+    -- InducedCategory wraps the hom-category; its objects are exactly the arrows of C.
     exact Category.id_comp (obj := C) f
   · intro a b f
+    simp only [BicategoryInductionData.id_eq, BicategoryInductionData.comp_eq,
+      toBicategoryInductionData_unit, toBicategoryInductionData_mul]
     exact Category.comp_id (obj := C) f
   · intro a b c d f g h
+    simp only [BicategoryInductionData.comp_eq, toBicategoryInductionData_mul]
     exact Category.assoc (obj := C) f g h
 
-end TauCeti.BicategoryInductionData
+end CategoryTheory.Functor
