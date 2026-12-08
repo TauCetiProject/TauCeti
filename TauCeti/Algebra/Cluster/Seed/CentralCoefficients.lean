@@ -38,30 +38,6 @@ variable {K : Type*} [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
   {row : K ↪ I} {u : Rˣ} {C : Type*} [CommMonoidWithZero C] {c : CoefficientSystem C R}
   (s : Seed c (row.trans (Function.Embedding.inl : I ↪ I ⊕ J)) u B)
 
-section Mutation
-
-variable [DecidableEq K]
-
-omit [Algebra Rz B] [IsScalarTower R Rz B] in
-/-- A frozen exponent in the radical of the seed form remains there after mutation. -/
-theorem mutation_form_zero_sumElim_eq_zero
-    (k : K) (hE : IsUnit (s.exchangeElement k)) (b : J →₀ ℤ)
-    (hΛ : ∀ a, s.form (Finsupp.sumElim 0 b) a = 0) (a : I ⊕ J →₀ ℤ) :
-    (s.mutation k hE).form (Finsupp.sumElim 0 b) a = 0 :=
-  s.mutation_form_eq_zero_of_radical k hE (by simp) hΛ a
-
-omit [IsScalarTower R Rz B] in
-/-- The same Laurent scalar action realizes the frozen monomials after mutation. -/
-theorem algebraMap_single_eq_mutation_chart_monomial
-    (k : K) (hE : IsUnit (s.exchangeElement k)) (b : J →₀ ℤ)
-    (hscalar : algebraMap Rz B (single b (1 : R)) =
-      (s.chart.monomial (Finsupp.sumElim 0 b) : B)) :
-    algebraMap Rz B (single b (1 : R)) =
-      ((s.mutation k hE).chart.monomial (Finsupp.sumElim 0 b) : B) := by
-  rw [s.mutation_chart_monomial_of_apply_eq_zero k hE (by simp), hscalar]
-
-end Mutation
-
 variable
   (hΛ : ∀ a b, s.form (Finsupp.sumElim 0 b) a = 0)
   (hscalar : ∀ b : J →₀ ℤ,
