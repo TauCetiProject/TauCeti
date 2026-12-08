@@ -24,7 +24,8 @@ commutative ring: only `IsUnit R.det` is used. Over a field it follows from the 
 of `H - k • 1 = Q * R`, that is, from `k` not being an eigenvalue of `H`. If `Q` is unitary, the
 step is the unitary similarity `Qᴴ * H * Q`
 (`TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul`), so that it keeps Hermitian matrices
-Hermitian, and a Hermitian upper Hessenberg matrix is tridiagonal
+Hermitian (`Matrix.IsHermitian.shiftedQRStep` in the QR iteration module), and a Hermitian
+upper Hessenberg matrix is tridiagonal
 (`Matrix.IsHermitian.isTridiagonal`).
 
 The case of a singular `H - k • 1` (deflation) is not treated here.
@@ -34,8 +35,6 @@ The case of a singular `H - k • 1` (deflation) is not treated here.
 * `Matrix.IsUpperHessenberg.shiftedQRStep`: a shifted QR step with nonsingular triangular factor
   keeps upper Hessenberg form.
 * `Matrix.IsUnreducedHessenberg.shiftedQRStep`: it keeps unreduced Hessenberg form.
-* `Matrix.IsHermitian.shiftedQRStep`: a shifted QR step with unitary `Q` keeps Hermitian
-  matrices Hermitian.
 
 ## References
 
@@ -54,12 +53,6 @@ namespace Matrix
 
 variable {m K : Type*} [Fintype m] [CommRing K] {H Q R : Matrix m m K}
 
-/-- A shifted QR step `R * Q + k • 1` from `H - k • 1 = Q * R` with nonsingular `R` is the
-similarity of `H` by `R`, in the form `R * ((H + -(k • 1)) * R⁻¹) + k • 1`. -/
-private theorem shiftedQRStep_eq_mul_mul_inv [DecidableEq m] (k : K) (hQR : H - k • 1 = Q * R)
-    (hdet : IsUnit R.det) : R * Q + k • 1 = R * ((H + -(k • 1)) * R⁻¹) + k • 1 := by
-  rw [← sub_eq_add_neg, hQR, mul_nonsing_inv_cancel_right _ _ hdet]
-
 section Order
 
 variable [LinearOrder m] [SuccOrder m]
@@ -74,7 +67,7 @@ theorem IsUpperHessenberg.shiftedQRStep (hH : H.IsUpperHessenberg) (k : K)
   have hRi : R⁻¹.IsUpperTriangular := by
     let _ : Invertible R := invertibleOfIsUnitDet R hdet
     exact blockTriangular_inv_of_blockTriangular hR
-  rw [shiftedQRStep_eq_mul_mul_inv k hQR hdet]
+  rw [TauCeti.shiftedQRStep_eq_mul_mul_inv k hQR hdet, Matrix.mul_assoc, sub_eq_add_neg]
   exact (hR.mul_isUpperHessenberg
     ((hH.add_isUpperTriangular hk.neg).mul_isUpperTriangular hRi)).add_isUpperTriangular hk
 
@@ -91,20 +84,11 @@ theorem IsUnreducedHessenberg.shiftedQRStep (hH : H.IsUnreducedHessenberg) (k : 
     exact ⟨blockTriangular_inv_of_blockTriangular hR, inv_apply_diag_mul_of_isUpperTriangular hR⟩
   have hRd (i : m) : IsUnit (R i i) := .of_mul_eq_one _ ((mul_comm _ _).trans (hd i))
   have hRid (i : m) : IsUnit (R⁻¹ i i) := .of_mul_eq_one _ (hd i)
-  rw [shiftedQRStep_eq_mul_mul_inv k hQR hdet]
+  rw [TauCeti.shiftedQRStep_eq_mul_mul_inv k hQR hdet, Matrix.mul_assoc, sub_eq_add_neg]
   exact (((hH.add_isUpperTriangular hk.neg).mul_isUpperTriangular hRi
     fun i _ ↦ (hRid i).isRegular.right).isUpperTriangular_mul hR
     fun i _ ↦ (hRd i).isRegular.left).add_isUpperTriangular hk
 
 end Order
-
-/-- **A shifted QR step keeps Hermitian matrices Hermitian.** If `H` is Hermitian and
-`H - k • 1 = Q * R` with `Q` unitary, then `R * Q + k • 1 = Qᴴ * H * Q` is Hermitian. No
-triangularity of `R` is needed. -/
-theorem IsHermitian.shiftedQRStep [DecidableEq m] [StarRing K] (hH : H.IsHermitian) (k : K)
-    (hQ : Q ∈ unitary (Matrix m m K)) (hQR : H - k • 1 = Q * R) :
-    (R * Q + k • 1).IsHermitian := by
-  rw [TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul k hQ hQR]
-  exact isHermitian_conjTranspose_mul_mul Q hH
 
 end Matrix
