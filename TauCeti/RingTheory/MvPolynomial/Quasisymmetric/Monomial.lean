@@ -28,9 +28,10 @@ form compatible families, the monomial quasisymmetric functions.
 The `M_α` are the basic examples of quasisymmetric polynomials that are not symmetric: in the
 alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 
-The product of two of them is a sum of `M_γ` with nonnegative integer coefficients
-(`TauCeti.monomialQuasisymmetric_mul`): the coefficient of `M_γ` in `M_α M_β` is the number of
-quasi-shuffles of `α` and `β` with weight `γ` (`Composition.quasiShuffles`). A monomial
+The product of two of them is a sum of `M_γ` with natural-number multiplicities, acting by
+repeated addition (`TauCeti.monomialQuasisymmetric_mul`): the multiplicity of the summand `M_γ` in
+`M_α M_β` is the number of quasi-shuffles of `α` and `β` with weight `γ`
+(`Composition.quasiShuffles`). A monomial
 `x_(φ 0)^(a_0) ⋯ x_(ψ 0)^(b_0) ⋯` of `M_α M_β` arises from a pair of strictly increasing maps
 `φ`, `ψ`; it factors as `φ = χ ∘ f`, `ψ = χ ∘ g` through the increasing enumeration `χ` of the
 union of their images and a unique quasi-shuffle `(f, g)`, and is then a monomial of `M_γ`.
@@ -196,9 +197,9 @@ theorem map_monomialQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* S)
 
 variable (σ R) in
 /-- **The product rule for the `M_α`**: `M_α M_β` is the sum of the `M_γ` over the quasi-shuffles
-of `α` and `β`, counted with multiplicity. The coefficient of `M_γ` is the number of quasi-shuffles
-of `α` and `β` with weight `γ` (`Composition.quasiShuffles`): the pairs of strictly increasing maps
-`f : Fin α.length → Fin γ.length`, `g : Fin β.length → Fin γ.length` with
+of `α` and `β`, counted with multiplicity. The multiplicity of the summand `M_γ` is the number of
+quasi-shuffles of `α` and `β` with weight `γ` (`Composition.quasiShuffles`): the pairs of strictly
+increasing maps `f : Fin α.length → Fin γ.length`, `g : Fin β.length → Fin γ.length` with
 `γ_t = ∑_(f i = t) α_i + ∑_(g j = t) β_j`. For example,
 `M_((1)) M_((1)) = M_((2)) + 2 M_((1,1))`. -/
 theorem monomialQuasisymmetric_mul {m : ℕ} (α : Composition n) (β : Composition m) :

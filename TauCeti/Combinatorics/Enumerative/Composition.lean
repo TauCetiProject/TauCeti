@@ -27,8 +27,8 @@ maps `f : Fin α.length → Fin γ.length` and `g : Fin β.length → Fin γ.len
 `γ` then receives a part of `α`, a part of `β`, or one of each, so the images of `f` and `g` cover
 `Fin γ.length`. Reading `γ` from left to right, a quasi-shuffle is a shuffle of the parts of `α`
 with those of `β` in which some parts of `α` are merged with the part of `β` that follows them.
-The number of quasi-shuffles of `α` and `β` with weight `γ` is the coefficient of the monomial
-quasisymmetric polynomial `M_γ` in the product `M_α M_β`.
+The number of quasi-shuffles of `α` and `β` with weight `γ` is the multiplicity of the summand
+`M_γ` in the product rule for the monomial quasisymmetric polynomials `M_α M_β`.
 
 ## References
 
