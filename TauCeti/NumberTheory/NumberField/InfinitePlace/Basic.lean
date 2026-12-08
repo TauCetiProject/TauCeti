@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
@@ -52,6 +53,8 @@ absolute value on `ℚ`.
   forces total reality.
 * `NumberField.isTotallyComplex_of_sq_ratCast_of_neg`: a negative square forces total
   complexity.
+* `NumberField.isTotallyComplex_of_isAlgClosed`: an algebraically closed field, such as an
+  algebraic closure of a number field, is totally complex.
 * `NumberField.IsTotallyComplex.isUnramifiedAtInfinitePlaces`: a totally complex base is
   unramified at all infinite places of any extension.
 * `NumberField.InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two`: a totally complex
@@ -184,6 +187,15 @@ theorem isTotallyComplex_of_sq_ratCast_of_neg [Algebra ℚ K] {x : K} {r : ℚ}
   have hsq : hφ.embedding x ^ 2 = (r : ℝ) := by
     rw [← map_pow, hx2, eq_ratCast (algebraMap ℚ K), map_ratCast]
   exact Rat.cast_nonneg.mp (hsq ▸ sq_nonneg _)
+
+/-- **An algebraically closed field is totally complex**: a real embedding would send a square
+root of `-1` to a real number whose square is `-1`. -/
+instance (priority := 100) isTotallyComplex_of_isAlgClosed [IsAlgClosed K] : IsTotallyComplex K :=
+  ⟨fun _ ↦ isComplex_iff.mpr fun hφ ↦ by
+    obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : K) two_pos
+    have h := congrArg hφ.embedding hx
+    rw [map_pow, map_neg, map_one] at h
+    nlinarith [sq_nonneg (hφ.embedding x)]⟩
 
 /-- **A totally complex base is unramified at all infinite places.** Since a totally complex field
 has only complex infinite places and a complex place never ramifies, every infinite place is
