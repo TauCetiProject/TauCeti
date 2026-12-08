@@ -216,11 +216,12 @@ theorem coeffMap_smul {N : Type v} [AddCommGroup N] [Module R N] [TopologicalSpa
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
     coeffMap (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf) n (r • x) =
       r • coeffMap (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf) n x := by
-  rw [coeffMap_def]
-  refine map_smul_of_hom_smul (M := M) (N := N) (ContinuousMonoidHom.id G) _ (fun r m ↦ ?_) n r x
-  exact (ofDiscreteModuleMap_hom_apply f.toAddMonoidHom.toIntLinearMap hf (r • m)).trans
-    ((f.map_smul r m).trans (congrArg (r • ·)
-      (ofDiscreteModuleMap_hom_apply f.toAddMonoidHom.toIntLinearMap hf m).symm))
+  -- The coefficient map is the map of the compatible pair of `𝟙 G` and `f`.
+  have hpair : ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G)
+      f.toAddMonoidHom.toIntLinearMap hf = ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf :=
+    ofDiscreteModulePair_id _ hf
+  rw [coeffMap_def, ← hpair]
+  exact map_ofDiscreteModulePair_smul (ContinuousMonoidHom.id G) f hf n r x
 
 /-- **Restriction is `R`-linear.** Restriction `Hⁿ(G, M) ⟶ Hⁿ(S, M)` to a subgroup `S` commutes
 with the actions of `R`; its target is `Hⁿ(S, M)` by `TauCeti.res_ofDiscreteModule`. -/
