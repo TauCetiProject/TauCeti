@@ -96,6 +96,15 @@ lemma familyEquiv_apply_edge (a : K ⟶ (X.mappingSpace x y : SSet.{u})) :
       yonedaEquiv (ihomSwapEquiv Δ[1] K X (a ≫ (X.mappingSpace x y).ι)) :=
   (rfl)
 
+/-- The family of edges associated with an edge `e` of `Fun(K, X)` between constant functors is
+obtained by exchanging the two variables of `e`. -/
+@[reassoc (attr := simp)]
+lemma familyEquiv_symm_apply_comp_ι
+    (e : Edge ((constMaps K X).app _ x) ((constMaps K X).app _ y)) :
+    (familyEquiv K x y).symm e ≫ (X.mappingSpace x y).ι =
+      (ihomSwapEquiv Δ[1] K X).symm (yonedaEquiv.symm e.edge) :=
+  (rfl)
+
 /-- Reindexing a family of edges is restriction of the edge of functors. -/
 lemma familyEquiv_comp_edge (f : L ⟶ K) (a : K ⟶ (X.mappingSpace x y : SSet.{u})) :
     (familyEquiv L x y (f ≫ a)).edge = ((familyEquiv K x y a).map ((pre f).app X)).edge := by

@@ -73,10 +73,11 @@ theorem exists_inertProjectionLifts [CoCartesianFibration p] (hp : IsSegal p) (n
       rw [← yonedaEquiv_comp, limit.lift_π, Fan.mk_π_app, Equiv.apply_symm_apply]⟩
   obtain ⟨a, g, hg⟩ := hT.exists_isEquivalence z
   -- The vertex `a` is sent by the transports to the colors, up to equivalences `g' i` in the fiber.
-  -- The `i`-th component of the Segal map is the `i`-th transport, and a composite acts on vertices
-  -- as the composite of the actions, by definition.
+  -- The `i`-th component of the Segal map is the `i`-th transport.
   have ha (i : Fin n.len) : ∃ g' : Edge ((T i).functor.app _ a) (c' i), g'.IsEquivalence :=
-    ⟨(g.map (Pi.π _ i)).ofEq (by rw [← CoCartesianTransport.piFunctor_π T i]; rfl) (hz i),
+    ⟨(g.map (Pi.π _ i)).ofEq (by
+        rw [← CoCartesianTransport.piFunctor_π T i, NatTrans.comp_app_apply,
+          ObjectProperty.homMk_hom]) (hz i),
       (Edge.isEquivalence_ofEq_iff _ _).2 (hg.map _)⟩
   choose g' hg' using ha
   have hf (i : Fin n.len) : ∃ f : Edge ((fiber p n.vertex).ι.app _ a)

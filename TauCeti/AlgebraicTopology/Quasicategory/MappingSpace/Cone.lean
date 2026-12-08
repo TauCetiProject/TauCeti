@@ -108,9 +108,8 @@ lemma sliceFiberIso_inv_ι_toIhom (x y : X _⦋0⦌) :
   refine Eq.trans ?_ (ihomObjEquiv_toMappingSpace_app_coe s).symm
   refine Eq.trans (congrArg (fun t ↦ _ ≫ _ ≫ t) (sliceFiberIso_inv_app_coe x y s)) ?_
   rw [← join.coneIso_inv_whiskerRight_coneTensor_joinVertexIso_hom]
-  -- Both sides are the same composite up to associativity, which holds by definition for maps of
-  -- simplicial sets.
-  rfl
+  -- The two sides differ by associativity of composition.
+  exact (Category.assoc _ _ _).symm
 
 namespace postcompSpace
 
@@ -122,10 +121,7 @@ private lemma ι_toIhom_pre_δ_two :
   have h := slice.toIhom_comp_pre_δ_succ (p := yonedaEquiv.symm g.edge) (q := yonedaEquiv.symm y) 1
     (by simp)
   rw [Category.assoc, Category.assoc, ← sliceFiberIso_inv_ι_toIhom,
-    src_comp_sliceFiberIso_inv_ι_assoc, ← h]
-  -- Both sides are the same composite up to associativity, which holds by definition for maps of
-  -- simplicial sets.
-  rfl
+    src_comp_sliceFiberIso_inv_ι_assoc, ← h, Fin.succ_one_eq_two]
 
 private lemma ι_toIhom_pre_δ_one :
     ((postcompSpace x g).ι ≫ slice.toIhom (yonedaEquiv.symm g.edge)) ≫
@@ -133,10 +129,7 @@ private lemma ι_toIhom_pre_δ_one :
   have h := slice.toIhom_comp_pre_δ_succ (p := yonedaEquiv.symm g.edge) (q := yonedaEquiv.symm z) 0
     (by simp)
   rw [Category.assoc, Category.assoc, ← sliceFiberIso_inv_ι_toIhom,
-    tgt_comp_sliceFiberIso_inv_ι_assoc, ← h]
-  -- Both sides are the same composite up to associativity, which holds by definition for maps of
-  -- simplicial sets.
-  rfl
+    tgt_comp_sliceFiberIso_inv_ι_assoc, ← h, Fin.succ_zero_eq_one]
 
 private lemma ι_toIhom_pre_δ_zero :
     ((postcompSpace x g).ι ≫ slice.toIhom (yonedaEquiv.symm g.edge)) ≫

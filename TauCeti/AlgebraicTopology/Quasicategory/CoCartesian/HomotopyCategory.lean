@@ -150,8 +150,7 @@ lemma isHomLift_id_map (w : j ≫ q = r ≫ t) (hP : IsTerminal P) {a b : F _⦋
       have := map_comp_eq_const w hP a (yonedaEquiv.symm e.edge ≫ r)
       rw [Category.assoc, ← w] at this
       rw [← yonedaEquiv_const_one, ← this, yonedaEquiv_comp, Equiv.apply_symm_apply]
-      -- A composite acts on simplices as the composite of the actions, by definition.
-      rfl
+      rw [Edge.map_edge, Edge.map_edge, NatTrans.comp_app_apply]
     | comp φ ψ hφ hψ =>
       rw [Functor.map_comp]
       infer_instance

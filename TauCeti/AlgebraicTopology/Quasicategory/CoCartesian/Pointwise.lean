@@ -67,7 +67,6 @@ theorem IsCoCartesian.map_constMaps [InnerFibration p] {x y : X _⦋0⦌} {f : E
     (f.map (constMaps K X)).IsCoCartesian ((ihom K).map p) :=
   isCoCartesian_ihom_map_of_forall_evalAt _ fun v ↦ hf.of_edge_eq (by
     rw [map_edge, map_edge, ← NatTrans.comp_app_apply, constMaps_evalAt]
-    -- The identity map acts on simplices as the identity function, by definition.
-    rfl)
+    rw [NatTrans.id_app, ConcreteCategory.id_apply])
 
 end SSet.Edge

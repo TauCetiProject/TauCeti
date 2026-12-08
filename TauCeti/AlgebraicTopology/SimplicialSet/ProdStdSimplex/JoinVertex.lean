@@ -38,6 +38,11 @@ the initial vertex `0` and sends `(1, k)` to `k + 1`. Viewing `Δ[n + 1]` as the
 * `SSet.prodStdSimplex.toVertexJoin n`: the dual collapse `Δ[1] ⊗ Δ[n] ⟶ Δ[n + 1]`, with the
   analogous naturality (`SSet.prodStdSimplex.whiskerLeft_map_toVertexJoin`), restrictions,
   value at `n = 0` and section.
+* `SSet.prodStdSimplex.lift_const_zero_id_toVertexJoin`,
+  `SSet.prodStdSimplex.lift_const_one_id_toVertexJoin`,
+  `SSet.prodStdSimplex.lift_id_const_zero_toVertexJoin_one`,
+  `SSet.prodStdSimplex.lift_id_const_one_toVertexJoin_one`: the restrictions of `toVertexJoin` to
+  the sides of the cylinder, as maps out of a standard simplex.
 
 ## References
 
@@ -215,6 +220,45 @@ lemma whiskerRight_δ_zero_toVertexJoin :
   refine congrArg Fin.val (?_ : toVertexJoinOrderHom n (Fin.succAbove 0 (z.1 i), z.2 i) =
     Fin.succAbove 0 (z.2 i))
   simp [toVertexJoinOrderHom_apply]
+
+/-- The restriction of `toVertexJoin n` to `{0} × Δ[n]`, as a map out of `Δ[n]`, is constant at
+the initial vertex of `Δ[n + 1]`. -/
+@[reassoc]
+lemma lift_const_zero_id_toVertexJoin :
+    lift (const (stdSimplex.obj₀Equiv.symm 0)) (𝟙 Δ[n]) ≫ toVertexJoin.{u} n =
+      const (stdSimplex.obj₀Equiv.symm 0) := by
+  ext ⟨⟨d⟩⟩ z i
+  refine congrArg Fin.val (?_ : toVertexJoinOrderHom n (0, z i) = 0)
+  simp [toVertexJoinOrderHom_apply]
+
+/-- The restriction of `toVertexJoin n` to `{1} × Δ[n]`, as a map out of `Δ[n]`, is the face of
+`Δ[n + 1]` opposite to its initial vertex. -/
+@[reassoc]
+lemma lift_const_one_id_toVertexJoin :
+    lift (const (stdSimplex.obj₀Equiv.symm 1)) (𝟙 Δ[n]) ≫ toVertexJoin.{u} n = stdSimplex.δ 0 := by
+  ext ⟨⟨d⟩⟩ z i
+  refine congrArg Fin.val (?_ : toVertexJoinOrderHom n (1, z i) = Fin.succAbove 0 (z i))
+  simp [toVertexJoinOrderHom_apply]
+
+/-- The restriction of `toVertexJoin 1` to `Δ[1] × {0}` is the edge `0 ⟶ 1` of `Δ[2]`. -/
+@[reassoc]
+lemma lift_id_const_zero_toVertexJoin_one :
+    lift (𝟙 Δ[1]) (const (stdSimplex.obj₀Equiv.symm 0)) ≫ toVertexJoin.{u} 1 = stdSimplex.δ 2 := by
+  ext ⟨⟨d⟩⟩ z i
+  refine congrArg Fin.val (?_ : toVertexJoinOrderHom 1 (z i, 0) = Fin.succAbove 2 (z i))
+  generalize z i = k
+  revert k
+  decide
+
+/-- The restriction of `toVertexJoin 1` to `Δ[1] × {1}` is the edge `0 ⟶ 2` of `Δ[2]`. -/
+@[reassoc]
+lemma lift_id_const_one_toVertexJoin_one :
+    lift (𝟙 Δ[1]) (const (stdSimplex.obj₀Equiv.symm 1)) ≫ toVertexJoin.{u} 1 = stdSimplex.δ 1 := by
+  ext ⟨⟨d⟩⟩ z i
+  refine congrArg Fin.val (?_ : toVertexJoinOrderHom 1 (z i, 1) = Fin.succAbove 1 (z i))
+  generalize z i = k
+  revert k
+  decide
 
 /-- For `n = 0`, the map `toVertexJoin 0 : Δ[1] ⊗ Δ[0] ⟶ Δ[1]` is the first projection. -/
 lemma toVertexJoin_zero : toVertexJoin.{u} 0 = fst _ _ := by

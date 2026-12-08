@@ -173,8 +173,7 @@ theorem nonempty_homotopy_of_comp_ι [S.IsStrictSegal]
         (H.h ≫ rightMappingSpace.map x y p).app _ (k, stdSimplex.obj₀Equiv.symm j) =
           (const (rightMappingSpace.obj₀Equiv.symm e)).app _ k := by
       rw [← hι c, ← hc, ← lift_id_const_app_zero]
-      -- A composite acts on simplices as the composite of the actions, by definition.
-      rfl
+      rw [← NatTrans.comp_app_apply, Category.assoc]
     obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
     fin_cases j
     · exact key a 0 H.h₀

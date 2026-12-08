@@ -53,25 +53,6 @@ variable {X S : SSet.{u}}
 private noncomputable abbrev ev (S : SSet.{u}) (i : Fin 2) : (ihom Δ[1]).obj S ⟶ S :=
   evalAt (stdSimplex.obj₀Equiv.symm i) S
 
-/-- The tautological homotopy between the two evaluations `Fun(Δ[1], S) ⟶ S`. -/
-private noncomputable def evHomotopy (S : SSet.{u}) : SSet.Homotopy (ev S 0) (ev S 1) :=
-  .mk' ((β_ _ _).hom ≫ (ihom.ev Δ[1]).app S)
-    (by rw [ι₀, lift_braiding_hom_assoc, ev, evalAt_eq])
-    (by rw [ι₁, lift_braiding_hom_assoc, ev, evalAt_eq])
-
-private lemma component_evHomotopy_edge (v : ((ihom Δ[1]).obj S) _⦋0⦌) :
-    ((evHomotopy S).component v).edge =
-      (ihomObj₀Equiv _ S v).app _ (stdSimplex.edge 1 0 1 (Fin.zero_le _)) := by
-  -- The homotopy is constructed from this map.
-  have h : (evHomotopy S).h = (β_ _ _).hom ≫ (ihom.ev Δ[1]).app S := rfl
-  rw [Homotopy.component_edge, ihomObj₀Equiv_apply, h, NatTrans.comp_app_apply,
-    NatTrans.comp_app_apply]
-  -- Both sides evaluate the degenerate edge at `v` on the edge of `Δ[1]`.
-  refine congrArg (((ihom.ev Δ[1]).app S).app _) (Prod.ext ?_ ?_)
-  · exact verticalEdge_snd v
-  · exact (verticalEdge_fst v).trans
-      (const_app_one (W := Δ[1]) v (stdSimplex.edge 1 0 1 (Fin.zero_le _))).symm
-
 open HomotopyCategory in
 /-- Let `E` and `E'` be edges of `Fun(Δ[1], S)` with the same endpoints, for `S` strict Segal. If
 their source is an equivalence and their first evaluations agree, so do their second evaluations. -/
@@ -117,26 +98,6 @@ private lemma comp_ev_one_eq [S.IsStrictSegal] {n : ℕ} {U V : Δ[n + 2] ⟶ (i
       exact congrArg _ (hδ 2 (by decide))
   · exact IsStrictSegal.hom_ext_of_horn 0 (by rw [reassoc_of% hΛ])
 
-/-- The four sides of the square `Δ[1] ⊗ Δ[1]` are sent by the collapse
-`SSet.prodStdSimplex.toVertexJoin` to the edges `0 ⟶ 1`, `0 ⟶ 2` and `1 ⟶ 2` of `Δ[2]` and to the
-degenerate edge at `0`. -/
-private lemma lift_toVertexJoin_one :
-    lift (𝟙 Δ[1]) (const (stdSimplex.obj₀Equiv.symm 0)) ≫ prodStdSimplex.toVertexJoin.{u} 1 =
-        stdSimplex.δ 2 ∧
-      lift (𝟙 Δ[1]) (const (stdSimplex.obj₀Equiv.symm 1)) ≫ prodStdSimplex.toVertexJoin.{u} 1 =
-        stdSimplex.δ 1 ∧
-      lift (const (stdSimplex.obj₀Equiv.symm 0)) (𝟙 Δ[1]) ≫ prodStdSimplex.toVertexJoin.{u} 1 =
-        const (stdSimplex.obj₀Equiv.symm 0) ∧
-      lift (const (stdSimplex.obj₀Equiv.symm 1)) (𝟙 Δ[1]) ≫ prodStdSimplex.toVertexJoin.{u} 1 =
-        stdSimplex.δ 0 := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-  · apply yonedaEquiv.injective
-    refine stdSimplex.ext _ _ fun i ↦ ?_
-    rw [yonedaEquiv_comp]
-    refine (prodStdSimplex.toVertexJoin_app_apply _ _ _).trans ?_
-    rw [prodStdSimplex.toVertexJoinOrderHom_apply]
-    fin_cases i <;> rfl
-
 open Edge in
 /-- For a composite `f'` of `f` and an equivalence `g`, the square with sides `f`, `f'`, the
 degenerate edge at the source and `g` is a family of equivalences from `f` to `f'`. -/
@@ -151,13 +112,15 @@ private lemma exists_family_isom {x y z : X _⦋0⦌} {f : Edge x y} {g : Edge y
       Category.id_comp]
     obtain ⟨j : Fin 2, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective v
     obtain rfl | rfl : j = 0 ∨ j = 1 := by omega
-    · rw [reassoc_of% lift_toVertexJoin_one.2.2.1, const_comp, yonedaEquiv_const_one]
+    · rw [prodStdSimplex.lift_const_zero_id_toVertexJoin_assoc, const_comp, yonedaEquiv_const_one]
       exact (isEquivalence_iff_of_edge_eq (mk'_edge _)).2 (isEquivalence_id _)
-    · rw [reassoc_of% lift_toVertexJoin_one.2.2.2]
+    · rw [prodStdSimplex.lift_const_one_id_toVertexJoin_assoc]
       exact (isEquivalence_iff_of_edge_eq (by simp)).2 hg
-  · rw [curry_evalAt, lift_braiding_hom_assoc, reassoc_of% lift_toVertexJoin_one.1]
+  · rw [curry_evalAt, lift_braiding_hom_assoc,
+      prodStdSimplex.lift_id_const_zero_toVertexJoin_one_assoc]
     simp
-  · rw [curry_evalAt, lift_braiding_hom_assoc, reassoc_of% lift_toVertexJoin_one.2.1]
+  · rw [curry_evalAt, lift_braiding_hom_assoc,
+      prodStdSimplex.lift_id_const_one_toVertexJoin_one_assoc]
     simp
 
 namespace Edge

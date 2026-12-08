@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 
@@ -26,6 +26,7 @@ functors described here.
   homotopy category, for edges and for arbitrary morphisms.
 * `SSet.Homotopy.ihomMap K H`: the induced homotopy from `(ihom K).map f` to `(ihom K).map g`.
 * `SSet.Homotopy.preApp H Z`: the induced homotopy from `(pre f).app Z` to `(pre g).app Z`.
+* `SSet.evHomotopy S`: the tautological homotopy between the two evaluations `Fun(Δ[1], S) ⟶ S`.
 
 ## References
 
@@ -222,3 +223,34 @@ lemma component_preApp_constMaps_edge (H : SSet.Homotopy f g) (z : Z _⦋0⦌) :
     (σ_naturality_apply (constMaps X Z) 0 z)
 
 end SSet.Homotopy
+
+namespace SSet
+
+/-- The tautological homotopy between the evaluations of `Fun(Δ[1], S)` at the two vertices of
+`Δ[1]`. -/
+noncomputable def evHomotopy (S : SSet.{u}) :
+    SSet.Homotopy (evalAt (stdSimplex.obj₀Equiv.{u}.symm (0 : Fin 2)) S)
+      (evalAt (stdSimplex.obj₀Equiv.{u}.symm (1 : Fin 2)) S) :=
+  .mk' ((β_ _ _).hom ≫ (ihom.ev Δ[1]).app S)
+    (by rw [ι₀, lift_braiding_hom_assoc, evalAt_eq])
+    (by rw [ι₁, lift_braiding_hom_assoc, evalAt_eq])
+
+/-- The map underlying `SSet.evHomotopy S` is the evaluation `Δ[1] ⊗ Fun(Δ[1], S) ⟶ S`. -/
+@[simp]
+lemma evHomotopy_h (S : SSet.{u}) : (evHomotopy S).h = (β_ _ _).hom ≫ (ihom.ev Δ[1]).app S :=
+  Homotopy.mk'_h _ _ _
+
+/-- The component of `SSet.evHomotopy S` at a vertex `v` of `Fun(Δ[1], S)` is the image under `v`
+of the edge `0 ⟶ 1` of `Δ[1]`. -/
+lemma component_evHomotopy_edge {S : SSet.{u}} (v : ((ihom Δ[1]).obj S) _⦋0⦌) :
+    ((evHomotopy S).component v).edge =
+      (ihomObj₀Equiv _ S v).app _ (stdSimplex.edge 1 0 1 (Fin.zero_le _)) := by
+  rw [Homotopy.component_edge, ihomObj₀Equiv_apply, evHomotopy_h, NatTrans.comp_app_apply,
+    NatTrans.comp_app_apply]
+  -- Both sides evaluate the degenerate edge at `v` on the edge of `Δ[1]`.
+  refine congrArg (((ihom.ev Δ[1]).app S).app _) (Prod.ext ?_ ?_)
+  · exact verticalEdge_snd v
+  · exact (verticalEdge_fst v).trans
+      (const_app_one (W := Δ[1]) v (stdSimplex.edge 1 0 1 (Fin.zero_le _))).symm
+
+end SSet
