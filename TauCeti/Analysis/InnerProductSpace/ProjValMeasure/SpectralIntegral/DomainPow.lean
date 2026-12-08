@@ -98,7 +98,7 @@ theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasur
   have hC : MeasurableSet C := measurableSet_le hf.norm measurable_const
   induction n generalizing x with
   | zero =>
-    simp only [LinearPMap.domainPowAction_zero, pow_zero, ContinuousLinearMap.one_apply_eq_self]
+    simp only [LinearPMap.domainPowAction_zero, pow_zero, one_apply_eq_self]
   | succ n ih =>
     let y := A ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩
     have hfix : P.proj C hC y = y := by
@@ -137,7 +137,7 @@ theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
     induction k with
     | zero =>
       intro z
-      simpa only [pow_zero, ContinuousLinearMap.one_apply_eq_self, one_mul] using le_refl ‖z‖
+      simpa only [pow_zero, one_apply_eq_self, one_mul] using le_refl ‖z‖
     | succ k ih =>
       intro z
       calc
