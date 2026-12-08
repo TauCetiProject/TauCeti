@@ -35,7 +35,7 @@ namespace TauCeti
 
 open Finset
 
-variable {α : Type*} [AddCommMonoid α] [Preorder α] [IsOrderedAddMonoid α] {m n : ℕ}
+variable {α : Type*} [AddCommMonoid α] [Preorder α] [AddLeftMono α] {m n : ℕ}
   {η : Fin m → α} {θ : Fin n → α}
 
 /-- If `η` interlaces `θ`, then for every `a`, the sum of the terms `θⱼ` with `n + a ≤ j + m`

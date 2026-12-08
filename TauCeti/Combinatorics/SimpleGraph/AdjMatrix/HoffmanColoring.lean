@@ -38,7 +38,7 @@ with `m ≤ k ≤ n`.
 
 ## Main statements
 
-* `SimpleGraph.largestEigenvalue_add_sum_le_zero`: if `G` is `k`-colourable and
+* `SimpleGraph.largestEigenvalue_add_sum_nonpos`: if `G` is `k`-colourable and
   `k ≤ Fintype.card V`, then `λ₁ + ∑_{n < j + k} λ_(j+1) ≤ 0`.
 * `SimpleGraph.largestEigenvalue_add_mul_smallestEigenvalue_nonpos`: if `G` is `k`-colourable
   and `V` is nonempty, then `λ₁ + (k - 1) λₙ ≤ 0`.
@@ -189,7 +189,7 @@ private theorem sum_eigenvalues₀_classMatrix {α : Type*} [Fintype α] [Decida
 /-- Hoffman's bound for the number `m` of colour classes on which a top eigenvector does not
 vanish: a `k`-colourable graph satisfies `λ₁ + ∑_{n < j + m} λ_(j+1) ≤ 0` for some
 `m` with `0 < m ≤ min k n`. -/
-private theorem exists_largestEigenvalue_add_sum_le_zero {k : ℕ} (hk : G.Colorable k) :
+private theorem exists_largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colorable k) :
     ∃ m, 0 < m ∧ m ≤ k ∧ m ≤ Fintype.card V ∧
       G.largestEigenvalue + ∑ j ∈ univ.filter (fun j : Fin (Fintype.card V) ↦
           Fintype.card V < (j : ℕ) + m),
@@ -239,12 +239,12 @@ private theorem largestEigenvalue_add_sum_add_sum {t : ℕ}
 
 /-- **Hoffman's inequality.** If `G` is `k`-colourable with `k ≤ n`, then `λ₁` plus the sum of
 the `k - 1` smallest adjacency eigenvalues, those of index `j` with `n < j + k`, is at most `0`. -/
-theorem largestEigenvalue_add_sum_le_zero {k : ℕ} (hk : G.Colorable k)
+theorem largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colorable k)
     (hkn : k ≤ Fintype.card V) :
     G.largestEigenvalue + ∑ j ∈ univ.filter (fun j : Fin (Fintype.card V) ↦
         Fintype.card V < (j : ℕ) + k),
       G.adjEigenvalues j ≤ 0 := by
-  obtain ⟨m, -, hmk, hmn, hm⟩ := G.exists_largestEigenvalue_add_sum_le_zero hk
+  obtain ⟨m, -, hmk, hmn, hm⟩ := G.exists_largestEigenvalue_add_sum_nonpos hk
   have hsm := G.largestEigenvalue_add_sum_add_sum hmn
   have hsk := G.largestEigenvalue_add_sum_add_sum hkn
   -- Shortening `λ₂ + ⋯ + λ_(n-m+1)` from its small end to `λ₂ + ⋯ + λ_(n-k+1)` keeps it
@@ -271,7 +271,7 @@ theorem largestEigenvalue_add_mul_smallestEigenvalue_nonpos {k : ℕ} (hk : G.Co
     · rwa [min_eq_left h]
     · rw [min_eq_right h]
       exact G.colorable_of_fintype
-  have hmain := G.largestEigenvalue_add_sum_le_zero hk' (min_le_right _ _)
+  have hmain := G.largestEigenvalue_add_sum_nonpos hk' (min_le_right _ _)
   have hsum := card_nsmul_le_sum
     {j : Fin (Fintype.card V) | Fintype.card V < (j : ℕ) + min k (Fintype.card V)}
     G.adjEigenvalues _ fun j _ ↦ G.smallestEigenvalue_le_adjEigenvalues j
