@@ -171,6 +171,7 @@ theorem reindex_monomial (s : Seed c row u B) (a : I' →₀ ℤ) :
     Finsupp.domLCongr_symm]
 
 /-- The inverse relabelling uses the inverse equivalences on rows and directions. -/
+@[simp]
 theorem reindex_symm :
     (reindex (c := c) (u := u) (B := B) eI eK hr).symm =
       reindex eI.symm eK.symm (fun k ↦ by simp [Equiv.symm_apply_eq, hr]) := (rfl)
