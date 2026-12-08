@@ -31,8 +31,11 @@ the intermediate derivatives. The fibre `F` is an arbitrary real Banach space.
 The definition follows `TauCeti.HasWeakLineDerivOn`, the case `n = 1`: completeness of `F` and
 local integrability are part of the definition, and `μ` is an arbitrary measure. Iterated weak
 derivatives are unique almost everywhere on `Ω` (`TauCeti.HasWeakIteratedLineDerivOn.ae_eq`),
-linear, and compose with first-order weak derivatives on either side
-(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). They are
+linear, commute with continuous linear maps and finite sums
+(`TauCeti.HasWeakIteratedLineDerivOn.clm_comp`, `TauCeti.HasWeakIteratedLineDerivOn.sum`), and
+compose with first-order weak derivatives on either side
+(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). Conversely,
+the first direction can be peeled off using `TauCeti.HasWeakIteratedLineDerivOn.of_cons`. They are
 multilinear in the directions: those along the words in a finite basis of `E` determine all of them
 (`Module.Basis.hasWeakIteratedLineDerivOn_of_forall`). For an
 additive Haar measure, a `Cⁿ` function on `Ω` has its classical iterated derivative as iterated weak
@@ -55,8 +58,10 @@ distributions and Fourier multipliers.
   `TauCeti.hasWeakIteratedLineDerivOn_one_iff`: orders zero and one.
 * `TauCeti.HasWeakIteratedLineDerivOn.ae_eq`: uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`:
-  composition with a first-order weak derivative, and
-  `TauCeti.HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc`, its converse.
+  composition with a first-order weak derivative.
+* `TauCeti.HasWeakIteratedLineDerivOn.of_cons` and
+  `TauCeti.HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc`: the respective converses,
+  peeling off the first or last direction.
 * `Module.Basis.hasWeakIteratedLineDerivOn_of_forall`: the iterated weak derivatives along the words
   in a finite basis give those along all directions.
 * `ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv`: a `Cⁿ` function has its classical

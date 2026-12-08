@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Sobolev regularity of a weak Fréchet derivative
@@ -58,9 +59,7 @@ theorem HasWeakFDerivOn.memWkp_succ [OpensMeasurableSpace E] (hD : HasWeakFDeriv
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
-/-- If `u ∈ W^{k+1,p}`, then its weak Fréchet derivative `D` belongs to `W^{k,p}`.
-The derivatives of `D` are assembled from the iterated derivatives of `u` whose first
-direction is a basis vector. -/
+/-- If `u ∈ W^{k+1,p}`, then its weak Fréchet derivative `D` belongs to `W^{k,p}`. -/
 theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
     (hD : HasWeakFDerivOn μ Ω u D) :
     MemWkp k p Ω D μ := by
@@ -70,13 +69,12 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
   let T : (Fin (Module.finrank ℝ E) → X) →L[ℝ] E →L[ℝ] X :=
     ∑ i, (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap).comp
       (ContinuousLinearMap.proj i)
+  have hT_apply (f : Fin (Module.finrank ℝ E) → X) :
+      T f = ∑ i, StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap (f i) := by
+    simp [T, sum_apply]
   have hTD : (fun x => T (fun i => D x (b i))) = D := by
-    ext x w
-    simp only [T, sum_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.smulRight_apply, LinearMap.coe_toContinuousLinearMap',
-      Module.Basis.coord_apply]
-    simp only [← map_smul, ← map_sum, b.sum_repr]
+    funext x
+    rw [hT_apply, b.sum_smulRightL_coord_apply]
   have hDi (i) : MemLp (fun x => D x (b i)) p (μ.restrict Ω) := by
     obtain ⟨g, hgp, hg⟩ := hu.exists_hasWeakIteratedLineDerivOn (n := 1) (by omega)
       (fun _ => b i)
@@ -93,8 +91,7 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
       (fun x => T (fun i => g i x)) v := by
     have h := HasWeakIteratedLineDerivOn.sum Finset.univ fun i _ =>
       (hi i).clm_comp (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap)
-    simpa only [T, sum_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.proj_apply] using h
+    simpa only [hT_apply] using h
   exact ⟨_, (memLp_pi_iff.2 hgp).continuousLinearMap_comp T, hTD ▸ hT⟩
 
 /-- For a fixed weak Fréchet derivative `D`, the global Sobolev condition of order `k+1`
