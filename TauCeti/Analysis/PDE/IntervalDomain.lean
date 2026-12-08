@@ -435,8 +435,9 @@ theorem setIntegral_intervalDomain_eq_setIntegral_Ioo {E : Type*} [NormedAddComm
 /-- An integral over `Ω` of a function vanishing at the points whose coordinate lies outside
 `(c₀, c₁)` is an integral over the real interval `(c₀, c₁)`, when the interval domain lies in `Ω`.
 -/
-theorem setIntegral_eq_setIntegral_Ioo_of_eq_zero {Omega : Opens (EuclideanSpace ℝ (Fin 1))}
-    {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega) {g : EuclideanSpace ℝ (Fin 1) → ℝ}
+theorem setIntegral_eq_setIntegral_Ioo_of_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {c₀ c₁ : ℝ}
+    (hB : intervalDomain c₀ c₁ ≤ Omega) {g : EuclideanSpace ℝ (Fin 1) → E}
     (hg : ∀ x, x 0 ∉ Ioo c₀ c₁ → g x = 0) :
     ∫ x in Omega, g x = ∫ t in Ioo c₀ c₁, g (lineEquiv t) := by
   rw [← setIntegral_intervalDomain_eq_setIntegral_Ioo,

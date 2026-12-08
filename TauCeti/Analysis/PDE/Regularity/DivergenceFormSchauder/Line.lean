@@ -57,7 +57,7 @@ the ball `B(x₀, r)` (`TauCeti.PDE.coe_intervalDomain_sub_add_eq_ball`), and th
   bound `|u| ≤ M_u` bounds the endpoint values of the continuous representative of `v`.
 
 The interval estimate makes the representative of `v` a `C¹` function `w`. Then `∇u` agrees almost
-everywhere on `B(x₀, r)` with the continuous function `x ↦ w'(x₀) e₀`, which is therefore its
+everywhere on `B(x₀, r)` with the continuous function `x ↦ w'(x 0) e₀`, which is therefore its
 precise representative there (`TauCeti.MeasureTheory.eqOn_preciseRepresentative_of_continuousOn`).
 The interval has length `2r`, so the powers of the length are powers of `r` up to factors `2^s`.
 
@@ -200,7 +200,7 @@ private theorem interval_hypotheses_of_ball {x₀ : EuclideanSpace ℝ (Fin 1)} 
 /-- **The solution on the ball, read through its interval representative.** Let
 `B(x₀, 2r) ⊆ Ω` and let the continuous representative of the transfer of `u ∈ H¹(Ω)` to the real
 interval `[x₀ - r, x₀ + r]` agree there with a `C¹` function `w`. Then the precise representative
-of `∇u` is `x ↦ w'(x₀) e₀` on `B(x₀, r)`, and an almost-everywhere bound `|u| ≤ M_u` on `B(x₀, 2r)`
+of `∇u` is `x ↦ w'(x 0) e₀` on `B(x₀, r)`, and an almost-everywhere bound `|u| ≤ M_u` on `B(x₀, 2r)`
 gives `|w| ≤ M_u` on `[x₀ - r, x₀ + r]`. -/
 private theorem eqOn_preciseRepresentative_gradient_and_abs_le
     {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {u : W1p volume Omega 2}
