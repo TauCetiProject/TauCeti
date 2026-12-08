@@ -168,7 +168,10 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
           r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ))) := by
     simp_rw [sum_consecutivePairs_eq, Finset.mul_sum,
       (Finsupp.sum_finsetSum_comm (N := ℝ)), Finsupp.mul_sum]
-    refine Finset.sum_congr rfl fun z _ => Finset.sum_congr rfl fun w _ => ?_
+    apply Finset.sum_congr rfl
+    intro z hz
+    apply Finset.sum_congr rfl
+    intro w hw
     apply Finsupp.sum_congr
     intro l _
     ring
