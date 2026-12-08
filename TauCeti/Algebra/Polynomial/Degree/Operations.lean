@@ -41,7 +41,8 @@ Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
 most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of such factors has
-constant term one.
+constant term one and so is nonzero over a nontrivial ring
+(`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
 -/
 
 public section
@@ -150,6 +151,11 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t :
 theorem _root_.Polynomial.coeff_zero_prod_one_sub_C_mul_X {ι S : Type*} [CommRing S]
     (s : Finset ι) (a : ι → S) : (∏ i ∈ s, (1 - C (a i) * X)).coeff 0 = 1 := by
   simp [coeff_zero_eq_eval_zero, eval_prod]
+
+/-- Over a nontrivial ring, a finite product `∏ i ∈ s, (1 - a i X)` is nonzero. -/
+theorem _root_.Polynomial.prod_one_sub_C_mul_X_ne_zero {ι S : Type*} [CommRing S] [Nontrivial S]
+    (s : Finset ι) (a : ι → S) : ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
 /-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}

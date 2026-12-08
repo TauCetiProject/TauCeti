@@ -40,8 +40,8 @@ basic examples of finite-slope decompositions: for `diag (p ^ i)` on `C₀(ℕ, 
 
 ## Main results
 
-* `ZeroAtInftyContinuousMap.isPrCompact_diagonalCLM`: a diagonal operator whose entries tend to
-  zero is row compact in the sense of (Pr) modules.
+* `ZeroAtInftyContinuousMap.isPrCompact_diagonalCLM`: over an ultrametric Tate ring, a diagonal
+  operator whose entries tend to zero is row compact in the sense of (Pr) modules.
 * `ZeroAtInftyContinuousMap.eq_finprod_of_isEntirePreparation_diagonalCLM`: the polynomial factor
   of the slope factorisation at `h` is `∏ᶠ i with v (d i) ≤ h, (1 - d i X)`.
 * `ZeroAtInftyContinuousMap.newtonSlopeMultiplicity_charPowerSeries_diagonalCLM`: slope
@@ -69,6 +69,14 @@ open scoped ZeroAtInfty BoundedContinuousFunction PowerSeries
 namespace ZeroAtInftyContinuousMap
 
 variable {ι K : Type*} [TopologicalSpace ι] [DiscreteTopology ι] [NontriviallyNormedField K]
+
+/-- Over an ultrametric Tate ring, a diagonal operator whose entries tend to zero is row compact
+in the sense of (Pr) modules. -/
+theorem isPrCompact_diagonalCLM {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+    [TauCeti.NormedRing.IsTate R] {d : ι →ᵇ R} (hd : Tendsto d cofinite (𝓝 0)) :
+    (diagonalCLM d).IsPrCompact := by
+  classical
+  exact isPrCompact_iff_isRowCompact.2 (isRowCompact_diagonalCLM hd)
 
 section Block
 
@@ -205,12 +213,6 @@ private theorem finite_setOf_le (hd : Tendsto d cofinite (𝓝 0)) (h : ℝ) :
   refine (eventually_cofinite.1 ((tendsto_zero_iff_norm_tendsto_zero.1 hd).eventually
     (gt_mem_nhds hpos))).subset fun i hi ↦ ?_
   simpa [le_coe_iff v hb hv] using hi
-
-omit [CompleteSpace K] hb hv in
-/-- A diagonal operator whose entries tend to zero is row compact in the sense of (Pr) modules. -/
-theorem isPrCompact_diagonalCLM (hd : Tendsto d cofinite (𝓝 0)) : (diagonalCLM d).IsPrCompact := by
-  classical
-  exact isPrCompact_iff_isRowCompact.2 (isRowCompact_diagonalCLM hd)
 
 omit hb hv in
 /-- The Fredholm series of `diag (d i)` is the determinant of any finite block times the Fredholm
@@ -388,20 +390,24 @@ private theorem forall_mem_newtonSlopes_prod_filter_ne (T : Finset ι) (hT0 : �
     WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (hT0' i hi))]
 
 omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] hb hv in
+/-- A nonzero polynomial `g` whose slopes all equal `σ` is coprime to the factor of
+`∏ i ∈ T, (1 - d i X)` over the entries of valuation other than `σ`. -/
+private theorem isCoprime_prod_filter_ne (T : Finset ι) (hT0 : ∀ i ∈ T, d i ≠ 0) {σ : ℝ}
+    {g : K[X]} (hg0 : g ≠ 0) (hg : ∀ s ∈ g.newtonSlopes v, s = σ) :
+    IsCoprime g (∏ i ∈ T.filter (fun i ↦ ¬v (d i) = σ), (1 - C (d i) * X)) :=
+  isCoprime_of_disjoint_newtonSlopes v hg0 (prod_one_sub_C_mul_X_ne_zero _ d)
+    (by simp [coeff_zero_prod_one_sub_C_mul_X]) (Multiset.disjoint_left.2 fun hs₁ hs₂ ↦
+      forall_mem_newtonSlopes_prod_filter_ne v T hT0 σ _ hs₂ (hg _ hs₁))
+
+omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] hb hv in
 /-- A factor `g` of `∏ i ∈ T, (1 - d i X)` whose slopes all equal `σ` divides the factor over the
 entries of valuation `σ`, which is coprime to the remaining factor. -/
 private theorem dvd_prod_filter_of_dvd (T : Finset ι) (hT0 : ∀ i ∈ T, d i ≠ 0) {σ : ℝ}
     {g : K[X]} (hgT : g ∣ ∏ i ∈ T, (1 - C (d i) * X)) (hg : ∀ s ∈ g.newtonSlopes v, s = σ) :
     g ∣ ∏ i ∈ T.filter (fun i ↦ v (d i) = σ), (1 - C (d i) * X) := by
+  have hgne : g ≠ 0 := ne_zero_of_dvd_ne_zero (prod_one_sub_C_mul_X_ne_zero T d) hgT
   rw [← Finset.prod_filter_mul_prod_filter_not T (fun i ↦ v (d i) = σ)] at hgT
-  have hc1 := coeff_zero_prod_one_sub_C_mul_X (T.filter fun i ↦ ¬v (d i) = σ) d
-  have hgne : g ≠ 0 := by
-    rintro rfl
-    simpa [coeff_zero_prod_one_sub_C_mul_X] using
-      congrArg (fun p : K[X] ↦ p.coeff 0) (zero_dvd_iff.1 hgT)
-  refine (isCoprime_of_disjoint_newtonSlopes v hgne (fun h0 ↦ by simp [h0] at hc1)
-    (by simp [hc1]) (Multiset.disjoint_left.2 fun hs₁ hs₂ ↦
-      forall_mem_newtonSlopes_prod_filter_ne v T hT0 σ _ hs₂ (hg _ hs₁))).dvd_of_dvd_mul_right hgT
+  exact (isCoprime_prod_filter_ne v T hT0 hgne hg).dvd_of_dvd_mul_right hgT
 
 /-- In the slope factorisation at `b ^ h`, with `T` the entries of valuation at most `h`, the
 factor of `∏ i ∈ T, (1 - d i X)` over the entries of valuation `σ` has a Riesz–Coleman projection,
@@ -421,14 +427,10 @@ private theorem exists_isRieszColemanProjection_prod_filter (hd : Tendsto d cofi
     fun i ↦ 1 - C (d i) * X
   set gσ := ∏ i ∈ Tσ, (1 - C (d i) * X)
   set c := ∏ i ∈ T.filter (fun i ↦ ¬v (d i) = σ), (1 - C (d i) * X)
-  have hgσ1 : gσ.coeff 0 = 1 := coeff_zero_prod_one_sub_C_mul_X Tσ d
-  have hc1 : c.coeff 0 = 1 := coeff_zero_prod_one_sub_C_mul_X _ d
-  have hgσne : gσ ≠ 0 := fun h0 ↦ by simp [h0] at hgσ1
+  have hgσne : gσ ≠ 0 := prod_one_sub_C_mul_X_ne_zero Tσ d
   -- `gσ` is coprime to `c`, hence to the entire factor `c * S` of the Fredholm series.
-  have hgσcop : IsCoprime gσ c := isCoprime_of_disjoint_newtonSlopes v hgσne
-    (fun h0 ↦ by simp [h0] at hc1) (by simp [hc1]) (Multiset.disjoint_left.2 fun hs₁ hs₂ ↦
-      forall_mem_newtonSlopes_prod_filter_ne v T hT0 σ _ hs₂
-        (forall_mem_newtonSlopes_prod_filter_eq v T hT0 σ _ hs₁))
+  have hgσcop : IsCoprime gσ c :=
+    isCoprime_prod_filter_ne v T hT0 hgσne (forall_mem_newtonSlopes_prod_filter_eq v T hT0 σ)
   have hcopσ := hprep.isCoprime_of_isCoprime_mul_eq
     (hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv h)
     (Real.rpow_pos_of_pos (zero_lt_one.trans hb) h) hgσcop hgσc
@@ -483,9 +485,7 @@ theorem eq_indicatorCLM_of_dvd_diagonalCLM (hd : Tendsto d cofinite (𝓝 0)) {h
   obtain ⟨Eσ, hEσ, rfl⟩ := exists_isRieszColemanProjection_prod_filter v hb hv hd T hT σ
   rw [hset]
   exact hEσ.eq_of_dvd_of_natDegree_le hE
-    (leadingCoeff_ne_zero.mpr fun h0 ↦ by
-      simpa [h0] using
-        (coeff_zero_prod_one_sub_C_mul_X (T.filter fun i ↦ v (d i) = σ) d).symm).isUnit
+    (leadingCoeff_ne_zero.mpr (prod_one_sub_C_mul_X_ne_zero Tσ d)).isUnit
     (dvd_prod_filter_of_dvd v T hT0 hgQ hg) hdeg
 
 end Valuation
