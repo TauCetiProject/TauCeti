@@ -168,8 +168,8 @@ theorem not_injective_cohomologyMap_subtypeVal_verticalFlow {R : Type*} [Ring R]
     ¬Function.Injective (cohomologyMap R M
       (ContinuousMap.subtypeVal {x : cylinder | ∀ t, verticalFlow t x ∈ cylinder}) 0).hom := by
   have : IsEmpty {x : cylinder | ∀ t, verticalFlow t x ∈ cylinder} :=
-    ⟨fun x ↦ (setOf_forall_verticalFlow_mem_cylinder_eq_empty.subset x.property :
-      (x : AddCircle (1 : ℝ) × ℝ) ∈ (∅ : Set _))⟩
+    ⟨fun x ↦ eq_empty_iff_forall_notMem.1 setOf_forall_verticalFlow_mem_cylinder_eq_empty _
+      x.property⟩
   exact fun h ↦ not_subsingleton _ h.subsingleton
 
 end TauCeti.Examples.VerticalFlow
