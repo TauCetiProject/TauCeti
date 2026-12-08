@@ -43,14 +43,18 @@ With `1 / p = (1 - θ) / s + θ / r`, the weights `d = 1 - θ`, `e = θ` give th
 `a(s, p) (A₀ / (1 - θ) ^ s) c ^ (s - p) + b(r, p) (A₁ / θ ^ r) c ^ (r - p)`, to be minimized
 over `c`.
 
-The minimum over the scale `c > 0` of `P c ^ (s - p) + Q c ^ (r - p)` is
+For `P, Q ≥ 0` the infimum over the scale `c > 0` of `P c ^ (s - p) + Q c ^ (r - p)` is
 `(r - s) (P / (r - p)) ^ ((r - p) / (r - s)) (Q / (p - s)) ^ ((p - s) / (r - s))`
-(`Real.iInf_mul_rpow_neg_add_mul_rpow`), so for finite `A₀`, `A₁` both bounds hold with the
-constant `K A₀ ^ ((r - p) / (r - s)) A₁ ^ ((p - s) / (r - s))`, where `K` depends only on
-`s, p, r, d, e`. Writing the weak-type constants as `A₀ = Aₛ ^ s` and `A₁ = Aᵣ ^ r` and taking
-`d = 1 - θ`, `e = θ`, this is the classical form of the Marcinkiewicz constant,
-`K (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ)`: its `p`-th root is
-`K ^ (1 / p) (Aₛ / (1 - θ)) ^ (1 - θ) (Aᵣ / θ) ^ θ`.
+(`Real.iInf_mul_rpow_neg_add_mul_rpow`), attained when `P, Q > 0`. So for finite `A₀`, `A₁`
+both bounds hold with the constant `K A₀ ^ ((r - p) / (r - s)) A₁ ^ ((p - s) / (r - s))`, where
+`K = (r - s) (a(s, p) d ^ (-s) / (r - p)) ^ ((r - p) / (r - s))
+  (b(r, p) e ^ (-r) / (p - s)) ^ ((p - s) / (r - s))` depends only on `s, p, r, d, e`.
+Writing the weak-type constants as `A₀ = Aₛ ^ s` and `A₁ = Aᵣ ^ r` and taking `d = 1 - θ`,
+`e = θ`, the factors `d ^ (-s)` and `e ^ (-r)` combine with `Aₛ` and `Aᵣ`, and the constant
+becomes the classical form of the Marcinkiewicz constant,
+`K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ)`, with the `θ`-free constant
+`K₀ = (r - s) (a(s, p) / (r - p)) ^ ((r - p) / (r - s)) (b(r, p) / (p - s)) ^ ((p - s) / (r - s))`.
+Its `p`-th root is `K₀ ^ (1 / p) (Aₛ / (1 - θ)) ^ (1 - θ) (Aᵣ / θ) ^ θ`.
 When the second endpoint is the `L^∞` bound, the scale `c = e / B` makes the image of `R_{c t} f`
 stay below `e t`, so only the first moment contributes, and the constant becomes
 `a(s, p) (B / e) ^ (p - s) d ^ (-s) A₀`, also when `B = 0`. For `s = 1` and `θ = 1 - 1 / p` its
@@ -75,7 +79,7 @@ on `Lˢ + Lʳ` (or `Lˢ + L^∞`), since both parts of the splitting lie in the 
   same bounds at the optimal scale.
 * `TauCeti.lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLp`,
   `TauCeti.eLorentzNorm_top_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLorentz`:
-  the strong and weak bounds with the constant `K (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ)`.
+  the strong and weak bounds with the constant `K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ)`.
 * `TauCeti.meas_ofReal_lt_le_lintegral_sub_radialRetraction`,
   `TauCeti.lintegral_rpow_le_of_le_eLpNormEssSup_of_memLp`,
   `TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp`,
@@ -155,11 +159,9 @@ private theorem le_ofReal_mul_rpow_mul_rpow_mul_of_forall {s p r a b d e : ℝ} 
           ENNReal.ofReal (b * c ^ (r - p)) * (A₁ * ENNReal.ofReal (e ^ (-r))) =
         ENNReal.ofReal (a * d ^ (-s) * A₀ * c ^ (-(p - s)) + b * e ^ (-r) * A₁ * c ^ (r - p)) := by
     intro c hc
-    rw [ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_coe_nnreal (p := A₀),
-      ← ENNReal.ofReal_coe_nnreal (p := A₁), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), neg_sub]
-    congr 2 <;> ring
+    rw [ENNReal.ofReal_add (by positivity) (by positivity), neg_sub]
+    simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_coe_nnreal]
+    ring
   -- Take the infimum over the scale.
   have : Nonempty (Ioi (0 : ℝ)) := ⟨⟨1, one_pos⟩⟩
   have key : L ≤ ⨅ c : Ioi (0 : ℝ), ENNReal.ofReal
@@ -169,16 +171,20 @@ private theorem le_ofReal_mul_rpow_mul_rpow_mul_of_forall {s p r a b d e : ℝ} 
     Real.iInf_mul_rpow_neg_add_mul_rpow hP hQ hu hw, show p - s + (r - p) = r - s by ring] at key
   refine key.trans_eq ?_
   -- Separate the powers of `A₀` and `A₁` from the numerical constant.
+  have hreal : (r - s) * (a * d ^ (-s) * A₀ / (r - p)) ^ ((r - p) / (r - s)) *
+        (b * e ^ (-r) * A₁ / (p - s)) ^ ((p - s) / (r - s)) =
+      (r - s) * (a * d ^ (-s) / (r - p)) ^ ((r - p) / (r - s)) *
+        (b * e ^ (-r) / (p - s)) ^ ((p - s) / (r - s)) *
+        (A₀ : ℝ) ^ ((r - p) / (r - s)) * (A₁ : ℝ) ^ ((p - s) / (r - s)) := by
+    rw [mul_div_right_comm _ (A₀ : ℝ), mul_div_right_comm _ (A₁ : ℝ),
+      Real.mul_rpow (by positivity) A₀.coe_nonneg, Real.mul_rpow (by positivity) A₁.coe_nonneg]
+    ring
   have hα : 0 ≤ (r - p) / (r - s) := by positivity
   have hβ : 0 ≤ (p - s) / (r - s) := by positivity
-  rw [← ENNReal.ofReal_coe_nnreal (p := A₀), ← ENNReal.ofReal_coe_nnreal (p := A₁),
-    ENNReal.ofReal_rpow_of_nonneg A₀.coe_nonneg hα,
-    ENNReal.ofReal_rpow_of_nonneg A₁.coe_nonneg hβ,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    show a * d ^ (-s) * A₀ / (r - p) = a * d ^ (-s) / (r - p) * A₀ by ring,
-    show b * e ^ (-r) * A₁ / (p - s) = b * e ^ (-r) / (p - s) * A₁ by ring,
-    Real.mul_rpow (by positivity) A₀.coe_nonneg, Real.mul_rpow (by positivity) A₁.coe_nonneg]
-  ring_nf
+  rw [hreal]
+  simp (disch := positivity) only [ENNReal.ofReal_mul,
+    ← ENNReal.ofReal_rpow_of_nonneg A₀.coe_nonneg hα,
+    ← ENNReal.ofReal_rpow_of_nonneg A₁.coe_nonneg hβ, ENNReal.ofReal_coe_nnreal]
 
 /-- For `0 < s < p < r`, the interpolation parameter `θ` with `1 / p = (1 - θ) / s + θ / r`
 satisfies `s (r - p) / (r - s) = p (1 - θ)` and `r (p - s) / (r - s) = p θ`, and `0 < θ < 1`. -/
@@ -203,6 +209,12 @@ private theorem mul_div_eq_and_pos_and_lt_one_of_inv_eq {s p r θ : ℝ} (hs : 0
   · have : 0 < p * (1 - θ) := by rw [← hα]; exact mul_pos hs (div_pos (by linarith) hrs)
     linarith [pos_of_mul_pos_right this hp.le]
 
+/-- `(x t ^ (-s) / y) ^ γ = (x / y) ^ γ t ^ (-(s γ))` for `x, y, t ≥ 0`. -/
+private theorem mul_rpow_neg_div_rpow_eq {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ht : 0 ≤ t)
+    (s γ : ℝ) : (x * t ^ (-s) / y) ^ γ = (x / y) ^ γ * t ^ (-(s * γ)) := by
+  rw [mul_div_right_comm, Real.mul_rpow (div_nonneg hx hy) (Real.rpow_nonneg ht _),
+    ← Real.rpow_mul ht, neg_mul]
+
 /-- For `0 < s < p < r` and `1 / p = (1 - θ) / s + θ / r`, the constant of
 `le_ofReal_mul_rpow_mul_rpow_mul_of_forall` with the weights `d = 1 - θ`, `e = θ` and the weak-type
 constants `A₀ = Aₛ ^ s`, `A₁ = Aᵣ ^ r` is
@@ -219,27 +231,43 @@ private theorem ofReal_mul_rpow_mul_rpow_eq_of_inv_eq {s p r a b θ : ℝ} (hs :
           (Ar / θ) ^ (p * θ)) := by
   obtain ⟨hα, hβ, hθ0, hθ1⟩ := mul_div_eq_and_pos_and_lt_one_of_inv_eq hs hsp hpr hθ
   have hθ1 : 0 < 1 - θ := sub_pos.2 hθ1
-  have hp : 0 < p := hs.trans hsp
   have hrs : 0 < r - s := by linarith
-  rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, hα, hβ, ← ENNReal.ofReal_coe_nnreal (p := As),
-    ← ENNReal.ofReal_coe_nnreal (p := Ar),
-    ENNReal.ofReal_rpow_of_nonneg As.coe_nonneg (by positivity),
-    ENNReal.ofReal_rpow_of_nonneg Ar.coe_nonneg (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  rw [show a * (1 - θ) ^ (-s) / (r - p) = a / (r - p) * (1 - θ) ^ (-s) by ring,
-    show b * θ ^ (-r) / (p - s) = b / (p - s) * θ ^ (-r) by ring,
-    Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) (by positivity),
-    ← Real.rpow_mul hθ1.le, ← Real.rpow_mul hθ0.le, neg_mul, neg_mul, hα, hβ,
-    Real.rpow_neg hθ1.le, Real.rpow_neg hθ0.le, Real.div_rpow As.coe_nonneg hθ1.le,
-    Real.div_rpow Ar.coe_nonneg hθ0.le]
-  ring
+  have hα₀ : 0 ≤ (r - p) / (r - s) := div_nonneg (by linarith) hrs.le
+  have hβ₀ : 0 ≤ (p - s) / (r - s) := div_nonneg (by linarith) hrs.le
+  -- The identity in `ℝ`.
+  have hreal : (r - s) * (a * (1 - θ) ^ (-s) / (r - p)) ^ ((r - p) / (r - s)) *
+        (b * θ ^ (-r) / (p - s)) ^ ((p - s) / (r - s)) *
+        ((As : ℝ) ^ s) ^ ((r - p) / (r - s)) * ((Ar : ℝ) ^ r) ^ ((p - s) / (r - s)) =
+      (r - s) * (a / (r - p)) ^ ((r - p) / (r - s)) * (b / (p - s)) ^ ((p - s) / (r - s)) *
+        (As / (1 - θ)) ^ (p * (1 - θ)) * (Ar / θ) ^ (p * θ) := by
+    rw [mul_rpow_neg_div_rpow_eq ha (by linarith) hθ1.le,
+      mul_rpow_neg_div_rpow_eq hb (by linarith) hθ0.le, ← Real.rpow_mul As.coe_nonneg,
+      ← Real.rpow_mul Ar.coe_nonneg, hα, hβ, Real.rpow_neg hθ1.le, Real.rpow_neg hθ0.le,
+      Real.div_rpow As.coe_nonneg hθ1.le, Real.div_rpow Ar.coe_nonneg hθ0.le]
+    ring
+  -- Move it to `ℝ≥0∞`.
+  rw [← hreal]
+  simp (disch := positivity) only [ENNReal.ofReal_mul,
+    ← ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg As.coe_nonneg s) hα₀,
+    ← ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg Ar.coe_nonneg r) hβ₀,
+    ← ENNReal.ofReal_rpow_of_nonneg As.coe_nonneg hs.le,
+    ← ENNReal.ofReal_rpow_of_nonneg Ar.coe_nonneg (hs.trans (hsp.trans hpr)).le,
+    ENNReal.ofReal_coe_nnreal]
 
 /-- The radial retraction splits `f` as `(f - R_l f) + R_l f`. -/
 private theorem sub_radialRetraction_add_radialRetraction {α E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] (l : ℝ) (f : α → E) :
     ((fun x => f x - radialRetraction l (f x)) + fun x => radialRetraction l (f x)) = f :=
   funext fun _ => sub_add_cancel _ _
+
+/-- For `0 < p` and `f ∈ Lᵖ`, the integral `∫ ‖f‖ ^ p dμ` is finite. -/
+private theorem lintegral_rpow_eNorm_ne_top_of_memLp_ofReal {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SeminormedAddCommGroup E] {f : α → E} {p : ℝ} (hp : 0 < p)
+    (hf : MemLp f (ENNReal.ofReal p) μ) : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := by
+  have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne'
+    ENNReal.ofReal_ne_top hf.eLpNorm_lt_top
+  rw [ENNReal.toReal_ofReal hp.le] at h
+  exact h.ne
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   [SeminormedAddCommGroup E] [NormedSpace ℝ E] {T : (α → E) → β → ℝ≥0∞} {f : α → E}
@@ -452,14 +480,10 @@ theorem lintegral_rpow_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLp
           (r / (r - p) * e ^ (-r) / (p - s)) ^ ((p - s) / (r - s))) *
         A₀ ^ ((r - p) / (r - s)) * A₁ ^ ((p - s) / (r - s)) * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
   have hp : 0 < p := hs.trans hsp
-  have hfin : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := by
-    have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne'
-      ENNReal.ofReal_ne_top hf
-    rw [ENNReal.toReal_ofReal hp.le] at h
-    exact h.ne
   exact le_ofReal_mul_rpow_mul_rpow_mul_of_forall
     (gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le
-    (div_pos (hp.trans hpr) (sub_pos.2 hpr)).le hd he hsp hpr hA₀ hA₁ hfin fun c hc ↦
+    (div_pos (hp.trans hpr) (sub_pos.2 hpr)).le hd he hsp hpr hA₀ hA₁
+    (lintegral_rpow_eNorm_ne_top_of_memLp_ofReal hp hf) fun c hc ↦
       lintegral_rpow_le_of_rpow_mul_meas_lt_le_of_memLp hadd hweak₀ hweak₁ hf hs hsp hpr hc hd he
         hde
 
@@ -532,13 +556,13 @@ subadditive on `Lˢ + Lʳ`, of weak type `(s, s)` with norm constant `Aₛ` and 
 with norm constant `Aᵣ`, where `0 < s < p < r` and `1 / p = (1 - θ) / s + θ / r`. Then for every
 `f ∈ Lᵖ`
 
-`∫ (T f) ^ p dν ≤ K (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ∫ ‖f‖ ^ p dμ`,
+`∫ (T f) ^ p dν ≤ K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ∫ ‖f‖ ^ p dμ`,
 
-`K = (r - s) (a(s, p) / (r - p)) ^ ((r - p) / (r - s))
+`K₀ = (r - s) (a(s, p) / (r - p)) ^ ((r - p) / (r - s))
   (r / (r - p) / (p - s)) ^ ((p - s) / (r - s))`,
 
 with `a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)`. Taking `p`-th roots, the `Lᵖ` norm of `T f` is at
-most `K ^ (1 / p) (Aₛ / (1 - θ)) ^ (1 - θ) (Aᵣ / θ) ^ θ ‖f‖_p`. The `p`-th power of this constant
+most `K₀ ^ (1 / p) (Aₛ / (1 - θ)) ^ (1 - θ) (Aᵣ / θ) ^ θ ‖f‖_p`. The `p`-th power of this constant
 is `inf_{α > 0} (a(s, p) (Aₛ / (1 - θ)) ^ s α ^ (s - p) + r / (r - p) (Aᵣ / θ) ^ r α ^ (r - p))`,
 the optimal choice of the splitting scale with the weights `1 - θ` and `θ`. -/
 theorem lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLp
@@ -563,9 +587,9 @@ theorem lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_me
 hypotheses of `TauCeti.lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLp`,
 for every `f ∈ L^{p, ∞}` with a.e. measurable image `T f`
 
-`‖T f‖_{p, ∞} ^ p ≤ K (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ‖f‖_{p, ∞} ^ p`,
+`‖T f‖_{p, ∞} ^ p ≤ K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ‖f‖_{p, ∞} ^ p`,
 
-with the same constant `K` as the strong bound. -/
+with the same constant `K₀` as the strong bound. -/
 theorem eLorentzNorm_top_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLorentz
     (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hTf : AEMeasurable (T f) ν) (hs : 0 < s)
     (hsp : s < p) (hpr : p < r) (hθ : p⁻¹ = (1 - θ) / s + θ / r) :
@@ -723,11 +747,7 @@ theorem lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
   rcases hB.eq_or_lt with rfl | hB
   · -- With `B = 0` every scale is admissible, and the constants `c ^ (s - p)` tend to zero.
     have hp : 0 < p := hs.trans hsp
-    have hfin : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := by
-      have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne'
-        ENNReal.ofReal_ne_top hf
-      rw [ENNReal.toReal_ofReal hp.le] at h
-      exact h.ne
+    have hfin : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := lintegral_rpow_eNorm_ne_top_of_memLp_ofReal hp hf
     set K := A₀ * ENNReal.ofReal (d ^ (-s)) * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ
     have hK : K ≠ ∞ := ENNReal.mul_ne_top (ENNReal.mul_ne_top hA₀ ENNReal.ofReal_ne_top) hfin
     have hlim : Tendsto (fun c : ℝ => ENNReal.ofReal
