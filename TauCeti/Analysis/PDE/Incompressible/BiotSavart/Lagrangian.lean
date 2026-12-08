@@ -138,7 +138,7 @@ private lemma lintegral_enorm_mul_enorm_biotSavartKernel_sub_le {ω : E → ℝ}
 
 /-- The velocities of two vorticities carried from `ω₀` by area-preserving maps `φ₁` and `φ₂`
 differ at `p` by at most `∫ |ω₀ x| ‖K (p - φ₁ x) - K (p - φ₂ x)‖ dx`. -/
-private lemma enorm_convolution_biotSavartKernel_sub_le (hφ₁ : MeasurePreserving φ₁)
+theorem enorm_convolution_biotSavartKernel_sub_le (hφ₁ : MeasurePreserving φ₁)
     (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂)
     (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M) (hM₂ : ∀ᵐ z, ‖ω₂ z‖ ≤ M) (h₁ : ω₁ ∘ φ₁ =ᵐ[volume] ω₀)
     (h₂ : ω₂ ∘ φ₂ =ᵐ[volume] ω₀) (p : E) :
