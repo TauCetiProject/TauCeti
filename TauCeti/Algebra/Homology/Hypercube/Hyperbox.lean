@@ -152,7 +152,21 @@ theorem cubeVertex_le_cubeVertex_iff {v : ι → ℕ} {S T : Finset ι} :
 theorem cubeVertex_injective (v : ι → ℕ) : Function.Injective (cubeVertex v) := fun _ _ h ↦
   (cubeVertex_le_cubeVertex_iff.1 h.le).antisymm (cubeVertex_le_cubeVertex_iff.1 h.ge)
 
+/-- The vertex of the unit cube above `v` given by the empty set of directions is `v`. -/
+@[simp]
+theorem cubeVertex_empty (v : ι → ℕ) : cubeVertex v ∅ = v :=
+  funext fun j ↦ by simp
+
 variable [Fintype ι]
+
+/-- The coordinates of the vertex `v + 1_S` of the unit cube above `v` sum to those of `v` plus the
+number of directions in `S`. -/
+theorem sum_cubeVertex (v : ι → ℕ) (S : Finset ι) : ∑ j, cubeVertex v S j = ∑ j, v j + #S := by
+  have h (j : ι) : cubeVertex v S j = v j + if j ∈ S then 1 else 0 := by
+    simp only [cubeVertex_apply]
+    split_ifs <;> simp
+  simp_rw [h, sum_add_distrib, sum_boole]
+  simp
 
 omit [Fintype ι] in
 /-- Every lattice point between `v` and `v + 1` is a vertex of the unit cube above `v`. -/
