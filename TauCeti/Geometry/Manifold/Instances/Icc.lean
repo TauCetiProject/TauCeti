@@ -28,9 +28,10 @@ on. Run at double speed on each half of the interval it gives the time maps
 `TauCeti.collaredFirstHalf` and `TauCeti.collaredSecondHalf` of a stationary-time concatenation,
 which glue two `C^n` maps on `M × [0, 1]` agreeing at the seam into a `C^n` map
 (`ContMDiff.glue_collaredHalves`). Convex combinations of smooth interval-valued maps are smooth
-(`ContMDiff.convexComb`), and the inclusion `[a, b] → ℝ` is the bundled `C^n` map
-`ContMDiffMap.subtypeValIcc`. These support reversal, rescaling, straight-line homotopies and
-stationary-time concatenation of smooth isotopies.
+(`ContMDiff.convexComb`). The inclusion `[a, b] → ℝ` is the bundled `C^n` map
+`ContMDiffMap.subtypeValIcc`, and the map `(x, t) ↦ (t, x)` from `M × [a, b]` to `ℝ × M` is
+`C^n` (`TauCeti.contMDiff_subtypeVal_snd_prodMk_fst`). These support reversal, rescaling,
+straight-line homotopies and stationary-time concatenation of smooth isotopies.
 
 The constructions reuse Mathlib’s interval immersion and `Real.smoothTransition`.
 The preferred interval charts also expose their actual affine coordinate formulas and the
@@ -114,6 +115,12 @@ theorem coe_subtypeValIcc {a b : ℝ} [Fact (a < b)] :
 end ContMDiffMap
 
 namespace TauCeti
+
+/-- The map `(x, t) ↦ (t, x)` from the cylinder `M × [x₀, x₁]` to `ℝ × M` is smooth. Composing a
+homotopy `F : ℝ × M → N` with it gives its restriction `Φ (x, t) = F (t, x)` to the cylinder. -/
+theorem contMDiff_subtypeVal_snd_prodMk_fst {x₀ x₁ : ℝ} [Fact (x₀ < x₁)] :
+    ContMDiff (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I) n fun p : M × Set.Icc x₀ x₁ ↦ ((p.2 : ℝ), p.1) :=
+  (contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst
 
 /-- The time reparametrization `t ↦ Real.smoothTransition (2 * t - 1 / 2)`, as a map into the
 unit interval: a smooth transition from `0` to `1` which is constant on neighborhoods of both ends

@@ -27,9 +27,14 @@ In the coordinates `(s, t, x)` of `ℝ × ℝ × M`, through the local diffeomor
 `(t, x) ↦ [t, x]` onto `Y_φ`, the form `Ω` is `ds ∧ dt + σ`: it pairs `a ∂_s + b ∂_t + v` with
 `a' ∂_s + b' ∂_t + v'` to `a b' - a' b + σ(v, v')`
 (`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_mk`). Hence `Ω` is fiberwise nondegenerate
-exactly when `σ` is. Since `ds ∧ dt` is closed, and `σ_v` is closed exactly when `σ` is, `Ω` is
-closed exactly when `σ` is. So a symplectomorphism `φ` of a symplectic manifold `(M, σ)` makes
-`(X_φ, Ω)` a symplectic manifold. No compactness of `M` is needed.
+exactly when `σ` is. More generally, for any two-form `τ` on `Y_φ`, the form `ds ∧ dt + τ` is
+nondegenerate exactly when `τ` restricts to a nondegenerate form on every fibre `x ↦ [t, x]`
+(`TauCeti.SmoothMappingTorus.isNondegenerate_wedge_timeForm_add_mpullback_snd_iff`), whatever
+its values on `∂_t`, and it is closed exactly when `τ` is
+(`TauCeti.SmoothMappingTorus.isClosed_wedge_timeForm_add_mpullback_snd_iff`); the fiber form `σ_v`
+is the case `τ = σ_v`, which restricts to `σ` on every fibre. Since `σ_v` is closed exactly when
+`σ` is, `Ω` is closed exactly when `σ` is. So a symplectomorphism `φ` of a symplectic manifold
+`(M, σ)` makes `(X_φ, Ω)` a symplectic manifold. No compactness of `M` is needed.
 
 On the mapping torus itself the fiber form `σ_v` of a nondegenerate `σ` is degenerate in exactly
 one direction: its kernel at every point is the line spanned by the vector field `T = ∂_t`
@@ -54,6 +59,10 @@ holds with that `d`.
 
 ## Main results
 
+* `TauCeti.SmoothMappingTorus.eval₂_wedge_timeForm_add_mpullback_snd`,
+  `TauCeti.SmoothMappingTorus.eval₂_wedge_timeForm_add_mpullback_snd_mk`: the evaluation of
+  `ds ∧ dt + τ`, for any two-form `τ` on `Y_φ`, through the components of the tangent vectors and
+  in the coordinates `(s, t, x)`.
 * `TauCeti.SmoothMappingTorus.eval₂_suspensionForm`: the evaluation of `Ω` on two tangent vectors
   of `(ℝ / ℤ) × Y_φ`, through their components.
 * `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_mk`: in the coordinates `(s, t, x)`, `Ω` pairs
@@ -68,6 +77,9 @@ holds with that `d`.
   intertwining `φ` and `ψ`, the map `(θ, [t, x]) ↦ (θ, [t, g x])` pulls the form `Ω` built from
   `τ` back to the form `Ω` built from `g^* τ`. So a conjugacy of symplectomorphisms that is itself
   a symplectomorphism induces a symplectomorphism of the suspensions.
+* `TauCeti.SmoothMappingTorus.isNondegenerate_wedge_timeForm_add_mpullback_snd_iff`,
+  `TauCeti.SmoothMappingTorus.isClosed_wedge_timeForm_add_mpullback_snd_iff`: `ds ∧ dt + τ` is
+  nondegenerate exactly when `τ` is nondegenerate on every fibre, and closed exactly when `τ` is.
 * `TauCeti.SmoothMappingTorus.isClosed_suspensionForm_iff`,
   `TauCeti.SmoothMappingTorus.isNondegenerate_suspensionForm_iff`,
   `TauCeti.SmoothMappingTorus.isSymplectic_suspensionForm_iff`: `Ω` is closed, nondegenerate or
@@ -120,6 +132,25 @@ theorem suspensionForm_def :
         SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ) :=
   (rfl)
 
+/-- The form `ds ∧ dt + τ` on `(ℝ / ℤ) × Y_φ`, built from any two-form `τ` on `Y_φ`, evaluated on
+two tangent vectors through their circle and mapping torus components. -/
+theorem eval₂_wedge_timeForm_add_mpullback_snd
+    (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ))
+    (p : UnitAddCircle × SmoothMappingTorus φ) (v w : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) p) :
+    SmoothBundleForm.eval₂
+        (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
+            (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) +
+          SmoothForm.mpullback Prod.snd contMDiff_snd τ) p v w =
+      (AddCircle.timeForm 1).val p.1 ![(Manifold.tangentSpaceProdEquiv p v).1] *
+          (timeForm φ).val p.2 ![(Manifold.tangentSpaceProdEquiv p w).2] -
+        (AddCircle.timeForm 1).val p.1 ![(Manifold.tangentSpaceProdEquiv p w).1] *
+          (timeForm φ).val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] +
+        SmoothBundleForm.eval₂ τ p.2 (Manifold.tangentSpaceProdEquiv p v).2
+          (Manifold.tangentSpaceProdEquiv p w).2 := by
+  rw [SmoothBundleForm.eval₂_add, SmoothForm.eval₂_wedge_one_one, SmoothForm.eval₂_mpullback_snd]
+  simp only [SmoothForm.mpullback_fst_apply, SmoothForm.mpullback_snd_apply,
+    Matrix.vec_single_eq_const]
+
 /-- The form `Ω = ds ∧ dt + σ_v` evaluated on two tangent vectors of `(ℝ / ℤ) × Y_φ`, through their
 circle and mapping torus components. -/
 theorem eval₂_suspensionForm (p : UnitAddCircle × SmoothMappingTorus φ)
@@ -131,10 +162,36 @@ theorem eval₂_suspensionForm (p : UnitAddCircle × SmoothMappingTorus φ)
           (timeForm φ).val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] +
         SmoothBundleForm.eval₂ (fiberForm φ σ hσ) p.2 (Manifold.tangentSpaceProdEquiv p v).2
           (Manifold.tangentSpaceProdEquiv p w).2 := by
-  rw [suspensionForm_def, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_wedge_one_one,
-    SmoothForm.eval₂_mpullback_snd]
-  simp only [SmoothForm.mpullback_fst_apply, SmoothForm.mpullback_snd_apply,
-    Matrix.vec_single_eq_const]
+  rw [suspensionForm_def, eval₂_wedge_timeForm_add_mpullback_snd]
+
+/-- In the coordinates `(s, t, x)` of `ℝ × ℝ × M`, the form `ds ∧ dt + τ` built from any two-form
+`τ` on `Y_φ` pairs, at `(θ, [t, x])`, the vector `a ∂_s + b ∂_t + v` with `a' ∂_s + b' ∂_t + v'`
+to `a b' - a' b + τ(b ∂_t + v, b' ∂_t + v')`. Here `b ∂_t + v` is the image of the tangent vector
+`(b, v)` of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`. -/
+theorem eval₂_wedge_timeForm_add_mpullback_snd_mk
+    (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) (θ : UnitAddCircle) (t : ℝ) (x : M)
+    (a a' b b' : ℝ) (v v' : TangentSpace I x) :
+    SmoothBundleForm.eval₂
+        (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
+            (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) +
+          SmoothForm.mpullback Prod.snd contMDiff_snd τ) (θ, mk φ t x)
+        ((Manifold.tangentSpaceProdEquiv _).symm
+          (a, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+            ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v))))
+        ((Manifold.tangentSpaceProdEquiv _).symm
+          (a', mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+            ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b', v')))) =
+      a * b' - a' * b + SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
+        (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+          ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v)))
+        (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+          ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b', v'))) := by
+  rw [eval₂_wedge_timeForm_add_mpullback_snd]
+  simp only [ContinuousLinearEquiv.apply_symm_apply, AddCircle.timeForm_apply]
+  rw [timeForm_apply_mfderiv_uncurry_mk, timeForm_apply_mfderiv_uncurry_mk]
+  simp only [ContinuousLinearEquiv.apply_symm_apply]
+  -- The one-entry vectors `![a]` and `![a']` evaluate at `0` to `a` and `a'`.
+  rfl
 
 /-- In the coordinates `(s, t, x)` of `ℝ × ℝ × M`, the form `Ω` is `ds ∧ dt + σ`: at `(θ, [t, x])`
 it pairs the vector `a ∂_s + b ∂_t + v` with `a' ∂_s + b' ∂_t + v'` to `a b' - a' b + σ(v, v')`.
@@ -150,13 +207,9 @@ theorem eval₂_suspensionForm_mk (θ : UnitAddCircle) (t : ℝ) (x : M) (a a' b
           (a', mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
             ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b', v')))) =
       a * b' - a' * b + SmoothBundleForm.eval₂ σ x v v' := by
-  rw [eval₂_suspensionForm]
-  simp only [ContinuousLinearEquiv.apply_symm_apply, AddCircle.timeForm_apply]
-  rw [timeForm_apply_mfderiv_uncurry_mk, timeForm_apply_mfderiv_uncurry_mk,
-    eval₂_fiberForm_mfderiv_uncurry_mk]
+  rw [suspensionForm_def, eval₂_wedge_timeForm_add_mpullback_snd_mk]
+  refine congrArg (a * b' - a' * b + ·) ((eval₂_fiberForm_mfderiv_uncurry_mk t x _ _).trans ?_)
   simp only [ContinuousLinearEquiv.apply_symm_apply]
-  -- The one-entry vectors `![a]` and `![a']` evaluate at `0` to `a` and `a'`.
-  rfl
 
 omit [T2Space M] [LocallyCompactSpace M] in
 /-- Every tangent vector of `(ℝ / ℤ) × Y_φ` at `(θ, [t, x])` is `a ∂_s + b ∂_t + v` in the
@@ -228,51 +281,158 @@ theorem ker_bilinFormAt_fiberForm (h : σ.IsNondegenerate) (y : SmoothMappingTor
     (((Manifold.tangentSpaceProdEquiv (t, x)).symm.map_smul b _).symm.trans ?_))
   exact congrArg (Manifold.tangentSpaceProdEquiv (t, x)).symm (Prod.ext (mul_one b) (smul_zero b))
 
+/-- On the fibre through `[t, x]`, the restriction of a two-form `τ` on `Y_φ` is `τ` on the
+vectors `0 ∂_t + v`. -/
+private theorem eval₂_mpullback_mk_eq (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ))
+    (t : ℝ) (x : M) (v v' : TangentSpace I x) :
+    SmoothBundleForm.eval₂ (SmoothForm.mpullback (mk φ t) (contMDiff_mk φ t) τ) x v v' =
+      SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
+        (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v)))
+        (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v'))) := by
+  rw [SmoothForm.eval₂_mpullback, mfderiv_mk_apply φ (by simp), mfderiv_mk_apply φ (by simp)]
+  -- The zero of the tangent line of `ℝ` is the real number `0`.
+  rfl
+
+omit [IsManifold I ∞ M] in
+private theorem mfderiv_uncurry_mk_symm_zero (t : ℝ) (x : M) :
+    mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0)) = 0 :=
+  (congrArg _ ((Manifold.tangentSpaceProdEquiv (t, x)).symm.map_eq_zero_iff.2 rfl)).trans
+    (map_zero _)
+
+private theorem eval₂_mfderiv_uncurry_mk_symm_zero_left
+    (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) (t : ℝ) (x : M)
+    (w : TangentSpace (𝓘(ℝ).prod I) (uncurry (mk φ) (t, x))) :
+    SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
+      (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))) w = 0 := by
+  rw [mfderiv_uncurry_mk_symm_zero]
+  exact SmoothBundleForm.eval₂_zero_left τ _ w
+
+private theorem eval₂_mfderiv_uncurry_mk_symm_zero_right
+    (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) (t : ℝ) (x : M)
+    (v : TangentSpace (𝓘(ℝ).prod I) (uncurry (mk φ) (t, x))) :
+    SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x)) v
+      (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))) = 0 := by
+  rw [mfderiv_uncurry_mk_symm_zero]
+  exact SmoothBundleForm.eval₂_zero_right τ _ v
+
+/-- If `ds ∧ dt + τ` is nondegenerate, then so is the restriction of `τ` to every fibre: a vector
+`v` in the kernel of the restriction at `[t, x]` gives the vector `-τ(v, ∂_t) ∂_s + v` in the
+kernel of `ds ∧ dt + τ`. -/
+private theorem isNondegenerate_mpullback_mk_of_isNondegenerate
+    {τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)}
+    (h : (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) +
+        SmoothForm.mpullback Prod.snd contMDiff_snd τ :
+          SmoothTwoForm (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+            (UnitAddCircle × SmoothMappingTorus φ)).IsNondegenerate) (t : ℝ) :
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (mk φ t) (contMDiff_mk φ t) τ) := by
+  rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft] at h ⊢
+  intro x v hv
+  set β : ℝ := SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
+    (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v)))
+    (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0))) with hβ
+  have hW := h ((0 : UnitAddCircle), mk φ t x) ((Manifold.tangentSpaceProdEquiv _).symm
+    (-β, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v)))) fun W ↦ by
+    obtain ⟨a', b', v', rfl⟩ := exists_eq_symm_tangentSpaceProdEquiv _ _ _ W
+    -- The vector `b' ∂_t + v'` is `b' • ∂_t + (0 ∂_t + v')`.
+    have hsplit : (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (t, x)).symm (b', v') =
+        b' • (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (t, x)).symm ((1 : ℝ), 0) +
+          (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (t, x)).symm ((0 : ℝ), v') := by
+      rw [← map_smul, ← map_add]
+      refine congrArg _ (Prod.ext ?_ ?_)
+      · simp only [Prod.fst_add, Prod.smul_fst]
+        -- `b' • 1 + 0` is `b' * 1 + 0` in the real tangent line.
+        exact (by ring : b' = b' * 1 + 0)
+      · simp
+    have hv' := hv v'
+    rw [eval₂_mpullback_mk_eq] at hv'
+    rw [eval₂_wedge_timeForm_add_mpullback_snd_mk, hsplit, map_add, map_smul]
+    rw [SmoothBundleForm.eval₂_add_right, SmoothBundleForm.eval₂_smul_right, ← hβ, hv',
+      smul_eq_mul]
+    ring
+  exact ((symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).1 hW).2.2
+
+/-- If the restriction of `τ` to every fibre is nondegenerate, then so is `ds ∧ dt + τ`: pairing a
+vector `a ∂_s + b ∂_t + v` of its kernel with `∂_s`, with the vectors tangent to the fibre and with
+`∂_t` gives `b = 0`, `v = 0` and `a = 0` in turn. -/
+private theorem isNondegenerate_of_forall_isNondegenerate_mpullback_mk
+    {τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)}
+    (h : ∀ t : ℝ,
+      SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (mk φ t) (contMDiff_mk φ t) τ)) :
+    (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) +
+        SmoothForm.mpullback Prod.snd contMDiff_snd τ :
+          SmoothTwoForm (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+            (UnitAddCircle × SmoothMappingTorus φ)).IsNondegenerate := by
+  simp only [SmoothTwoForm.isNondegenerate_iff_separatingLeft] at h ⊢
+  rintro ⟨θ, y⟩ V hV
+  obtain ⟨t, x, rfl⟩ : ∃ (t : ℝ) (x : M), mk φ t x = y :=
+    let ⟨p, hp⟩ := uncurry_mk_surjective φ y; ⟨p.1, p.2, hp⟩
+  obtain ⟨a, b, v, rfl⟩ := exists_eq_symm_tangentSpaceProdEquiv θ t x V
+  have hb : b = 0 := by
+    have h₁ := hV ((Manifold.tangentSpaceProdEquiv _).symm
+      ((1 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))))
+    rw [eval₂_wedge_timeForm_add_mpullback_snd_mk] at h₁
+    rw [eval₂_mfderiv_uncurry_mk_symm_zero_right] at h₁
+    linarith
+  subst hb
+  have hv : v = 0 := h t x v fun v' ↦ by
+    have h₁ := hV ((Manifold.tangentSpaceProdEquiv _).symm
+      ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v'))))
+    rw [eval₂_wedge_timeForm_add_mpullback_snd_mk] at h₁
+    rw [eval₂_mpullback_mk_eq]
+    linarith
+  subst hv
+  have ha : a = 0 := by
+    have h₁ := hV ((Manifold.tangentSpaceProdEquiv _).symm
+      ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0))))
+    rw [eval₂_wedge_timeForm_add_mpullback_snd_mk] at h₁
+    rw [eval₂_mfderiv_uncurry_mk_symm_zero_left] at h₁
+    linarith
+  exact (symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).2 ⟨ha, rfl, rfl⟩
+
+/-- The form `ds ∧ dt + τ` on `(ℝ / ℤ) × Y_φ`, built from a two-form `τ` on `Y_φ`, is fiberwise
+nondegenerate exactly when `τ` restricts to a nondegenerate form on every fibre `x ↦ [t, x]` of the
+mapping torus. Nothing is asked of the values of `τ` on the vector field `T = ∂_t`. -/
+theorem isNondegenerate_wedge_timeForm_add_mpullback_snd_iff
+    (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) :
+    (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) +
+        SmoothForm.mpullback Prod.snd contMDiff_snd τ :
+          SmoothTwoForm (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+            (UnitAddCircle × SmoothMappingTorus φ)).IsNondegenerate ↔
+      ∀ t : ℝ,
+        SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (mk φ t) (contMDiff_mk φ t) τ) :=
+  ⟨isNondegenerate_mpullback_mk_of_isNondegenerate,
+    isNondegenerate_of_forall_isNondegenerate_mpullback_mk⟩
+
 /-- The form `Ω = ds ∧ dt + σ_v` is fiberwise nondegenerate exactly when `σ` is. -/
 @[simp]
 theorem isNondegenerate_suspensionForm_iff :
     (suspensionForm φ σ hσ).IsNondegenerate ↔ σ.IsNondegenerate := by
-  simp only [SmoothTwoForm.isNondegenerate_iff_separatingLeft]
-  constructor
-  · intro h x v hv
-    -- The vector `v`, tangent to the fiber through `[0, x]`, pairs with `a' ∂_s + b' ∂_t + v'`
-    -- to `σ(v, v') = 0`.
-    have hV := h ((0 : UnitAddCircle), mk φ 0 x) ((Manifold.tangentSpaceProdEquiv _).symm
-      ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (0, x)
-        ((Manifold.tangentSpaceProdEquiv (0, x)).symm ((0 : ℝ), v)))) fun W ↦ by
-      obtain ⟨a', b', v', rfl⟩ := exists_eq_symm_tangentSpaceProdEquiv _ _ _ W
-      rw [eval₂_suspensionForm_mk, hv]
-      ring
-    exact ((symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).1 hV).2.2
-  · rintro h ⟨θ, y⟩ V hV
-    obtain ⟨⟨t, x⟩, rfl⟩ : ∃ p : ℝ × M, mk φ p.1 p.2 = y := uncurry_mk_surjective φ y
-    obtain ⟨a, b, v, rfl⟩ := exists_eq_symm_tangentSpaceProdEquiv θ t x V
-    -- Pair `a ∂_s + b ∂_t + v` with `∂_s`, `∂_t` and the vectors `v'` tangent to the fiber.
-    have hz : SmoothBundleForm.eval₂ σ x v 0 = 0 := by
-      rw [← SmoothForm.bilinFormAt_apply, map_zero]
-    have hb : b = 0 := by
-      have h₁ := hV ((Manifold.tangentSpaceProdEquiv _).symm
-        ((1 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))))
-      rw [eval₂_suspensionForm_mk, hz] at h₁
-      linarith
-    have ha : a = 0 := by
-      have h₁ := hV ((Manifold.tangentSpaceProdEquiv _).symm
-        ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0))))
-      rw [eval₂_suspensionForm_mk, hz] at h₁
-      linarith
-    have hv : v = 0 := h x v fun v' ↦ by
-      have h₁ := hV ((Manifold.tangentSpaceProdEquiv _).symm
-        ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v'))))
-      rw [eval₂_suspensionForm_mk] at h₁
-      linarith
-    exact (symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).2 ⟨ha, hb, hv⟩
+  rw [suspensionForm_def, isNondegenerate_wedge_timeForm_add_mpullback_snd_iff]
+  simp only [mpullback_mk_fiberForm, forall_const]
 
-/-- The form `Ω = ds ∧ dt + σ_v` is closed exactly when `σ` is. -/
-@[simp]
-theorem isClosed_suspensionForm_iff : (suspensionForm φ σ hσ).IsClosed ↔ σ.IsClosed := by
+/-- The form `ds ∧ dt + τ` on `(ℝ / ℤ) × Y_φ`, built from a two-form `τ` on `Y_φ`, is closed
+exactly when `τ` is. -/
+theorem isClosed_wedge_timeForm_add_mpullback_snd_iff
+    (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) :
+    (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) +
+        SmoothForm.mpullback Prod.snd contMDiff_snd τ :
+          SmoothTwoForm (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+            (UnitAddCircle × SmoothMappingTorus φ)).IsClosed ↔ τ.IsClosed := by
   have hclosed {k : ℕ}
       {β : SmoothForm (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) ℝ k} :
       β ∈ closedForms _ _ k ↔ β.IsClosed :=
@@ -284,15 +444,18 @@ theorem isClosed_suspensionForm_iff : (suspensionForm φ σ hσ).IsClosed ↔ σ
     hclosed.1 (SmoothForm.wedge_mem_closedForms
       (hclosed.2 ((AddCircle.isClosed_timeForm 1).mpullback _ _))
       (hclosed.2 ((isClosed_timeForm φ).mpullback _ _)))
-  rw [← isClosed_fiberForm_iff (hσ := hσ)]
   refine ⟨fun h ↦ ?_, fun h ↦ hdsdt.add (h.mpullback _ _)⟩
-  -- Conversely, `σ_v` is the pullback of `Ω - ds ∧ dt` along the section `y ↦ (0, y)`.
+  -- Conversely, `τ` is the pullback of `(ds ∧ dt + τ) - ds ∧ dt` along the section `y ↦ (0, y)`.
   have h' := (h.sub hdsdt).mpullback (fun y ↦ ((0 : UnitAddCircle), y))
     (contMDiff_const.prodMk contMDiff_id)
   have hid : (Prod.snd ∘ fun y : SmoothMappingTorus φ ↦ ((0 : UnitAddCircle), y)) = id := rfl
-  rw [suspensionForm_def, add_sub_cancel_left, ← LinearMap.comp_apply,
-    ← SmoothForm.mpullback_comp] at h'
+  rw [add_sub_cancel_left, ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp] at h'
   simpa only [hid, SmoothForm.mpullback_id, LinearMap.id_apply] using h'
+
+/-- The form `Ω = ds ∧ dt + σ_v` is closed exactly when `σ` is. -/
+@[simp]
+theorem isClosed_suspensionForm_iff : (suspensionForm φ σ hσ).IsClosed ↔ σ.IsClosed := by
+  rw [suspensionForm_def, isClosed_wedge_timeForm_add_mpullback_snd_iff, isClosed_fiberForm_iff]
 
 /-- The form `Ω = ds ∧ dt + σ_v` is symplectic exactly when `σ` is. In particular a
 symplectomorphism `φ` of a symplectic manifold `(M, σ)` makes `(ℝ / ℤ) × Y_φ` a symplectic

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Equivariant moment maps for product actions
@@ -252,6 +252,28 @@ theorem differential_prodMap [MulAction (G × G') (M × N)]
     fundamentalVectorField_prod_of_smul_eq (MonoidHom.fst G G') (MonoidHom.snd G G')
       mdifferentiableAt_fst mdifferentiableAt_snd hsmul, eval₂_prod,
     Manifold.tangentSpaceProdEquiv_prodVectorField]
+
+/-- **The differential of the moment map of a product, on the factors.** For `G × G'` acting
+factorwise on `M × N`, with moment map `(x, y) ↦ (μ x, ν y)`, the differential at `p` of the tangent
+vector with components `(v₁, v₂)`, evaluated on the sum of the images of `Z₁ ∈ 𝔤` and `Z₂ ∈ 𝔤'`
+under the inclusions of the factors, is `dμ(v₁)(Z₁) + dν(v₂)(Z₂)`. -/
+theorem differential_prodMap_tangentSpaceProdEquiv_symm_apply_inl_add_inr
+    [MulAction (G × G') (M × N)] [ContMDiffSMul (I.prod I') (I₁.prod I₂) ∞ (G × G') (M × N)]
+    (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental I G I₁ M) μ)
+    (hν : τ.IsMomentMap (InfinitesimalAction.fundamental I' G' I₂ N) ν)
+    (hsmul : ∀ (g : G × G') (p : M × N), g • p = (g.1 • p.1, g.2 • p.2)) (p : M × N)
+    (v₁ : TangentSpace I₁ p.1) (v₂ : TangentSpace I₂ p.2) (Z₁ : GroupLieAlgebra I G)
+    (Z₂ : GroupLieAlgebra I' G') :
+    (hμ.prodMap hν hsmul).differential p ((Manifold.tangentSpaceProdEquiv p).symm (v₁, v₂))
+        ((MonoidHom.inl G G').groupLieAlgebraMap I (I.prod I') Z₁ +
+          (MonoidHom.inr G G').groupLieAlgebraMap I' (I.prod I') Z₂) =
+      hμ.differential p.1 v₁ Z₁ + hν.differential p.2 v₂ Z₂ := by
+  rw [differential_prodMap hμ hν hsmul, ContinuousLinearEquiv.apply_symm_apply, map_add]
+  exact congr_arg₂ (· + ·)
+    (LinearMap.congr_fun
+      (Lie.groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inl _) Z₁)
+    (LinearMap.congr_fun
+      (Lie.groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inr _) Z₂)
 
 /-- **Regular values of the moment map of a product.** For `G × G'` acting factorwise on `M × N`,
 if `c` is a regular value of `μ` and `c'` is a regular value of `ν`, then `(c, c')` is a regular

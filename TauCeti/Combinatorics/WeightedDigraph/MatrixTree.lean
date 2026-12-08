@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Dynamics.ForwardOrbit
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # The directed matrix-tree theorem
@@ -31,6 +32,9 @@ identity behind the Markov chain tree theorem.
 * `TauCeti.det_submatrix_outLaplacian`: the directed matrix-tree theorem (Tutte), for the
   principal minors of the out-degree Laplacian.
 * `TauCeti.adjugate_outLaplacian`: the adjugate form, `adj L i j = arborescenceSum w j`.
+* `TauCeti.det_outLaplacian_add_const`: adding the constant `c` to every entry of the Laplacian
+  gives the determinant `c * card V * ∑ r, arborescenceSum w r`, a single determinant recording
+  the sum of the arborescence sums over all roots.
 * `TauCeti.det_submatrix_diagonal_sub_of`: the principal minors of the in-degree Laplacian
   `diagonal (fun v ↦ ∑ u, w u v) - of w` are the arborescence sums of the transposed weights
   `fun u v ↦ w v u`, which count the spanning arborescences in which the root reaches every vertex.
@@ -217,6 +221,20 @@ theorem adjugate_outLaplacian (w : V → V → R) (i j : V) :
     (outLaplacian w).adjugate i j = arborescenceSum w j := by
   rw [adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero _ (fun k _ ↦ sum_outLaplacian_apply w k),
     adjugate_apply_self_eq_det_submatrix, det_submatrix_outLaplacian]
+
+/-- Adding the constant `c` to every entry of the out-degree Laplacian on a nonempty vertex type
+gives a matrix whose determinant is `c` times the number of vertices times the sum of the
+arborescence sums over all roots. -/
+theorem det_outLaplacian_add_const [Nonempty V] (w : V → V → R) (c : R) :
+    (outLaplacian w + of fun _ _ ↦ c).det = c * Fintype.card V * ∑ r, arborescenceSum w r := by
+  -- The constant matrix has rank one, and every entry of column `j` of the adjugate is the
+  -- arborescence sum at `j`.
+  have hc : (of fun _ _ ↦ c : Matrix V V R) = vecMulVec (fun _ ↦ c) fun _ ↦ 1 := by
+    ext
+    simp [vecMulVec_apply]
+  rw [hc, det_add_vecMulVec, det_outLaplacian_eq_zero, zero_add]
+  simp [dotProduct, mulVec, adjugate_outLaplacian, ← sum_mul, card_univ]
+  ring
 
 /-- **The directed matrix-tree theorem for diverging arborescences.** Over a commutative ring,
 the determinant of the in-degree Laplacian `diagonal (fun v ↦ ∑ u, w u v) - of w` with the row

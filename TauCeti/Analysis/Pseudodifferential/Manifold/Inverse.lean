@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SmoothKernel
+public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.Kernel
 import TauCeti.Geometry.Manifold.Algebra.StoneWeierstrass
@@ -52,23 +53,35 @@ that `sup |K'| · μ(M) < 1`. So `R = F + R'`, where `F u = ∑ᵢ (∫ gᵢ u d
 
 **Neumann series of a small kernel.** For a smooth kernel `K'` with `sup |K'| · μ(M) < 1`, the
 integral equation `s = K' + K' ⋆ s`, where `(a ⋆ b)(x, y) = ∫ a(x, z) b(z, y) dμ(z)`
-(`TauCeti.kernelComp`), has a smooth solution `s` (`TauCeti.exists_contMDiff_eq_add_kernelComp`).
-Its integral operator `S` has order `-∞` and satisfies `(1 - R') (1 + S) = 1`
-(`TauCeti.exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id`).
+(`TauCeti.kernelComp`), has a smooth solution `s`. Its integral operator `S` has order `-∞` and
+satisfies `(1 - R') (1 + S) = 1`; this is the case of `1 × 1` matrices below. So
+`(1 - R) (1 + S) = 1 - F (1 + S)`: `1 - R` is invertible on the right modulo finite rank.
 
-Then `Q (1 - R') = Q₀ + Q F`, so
+Applying `Q` gives `Q₀ (1 + S) = Q - Q F (1 + S)`, so
 
-`Q = (Q₀ + Q F) (1 + S) = Q₀ + Q₀ S + Q F (1 + S)`.
+`Q = Q₀ + Q₀ S + ∑ᵢ Bᵢ (1 + S)`,
 
-Here `Q₀ S` has order `-∞`, and `Q F (1 + S) u = ∑ᵢ (∫ (gᵢ + hᵢ) u dμ) Q fᵢ` with
-`hᵢ(y) = ∫ gᵢ(x) s(x, y) dμ(x)`, an integral operator with the smooth kernel
-`∑ᵢ (Q fᵢ)(x) (gᵢ + hᵢ)(y)`, since `Q fᵢ` is a smooth function. So `Q - Q₀` has order `-∞`.
+where `Bᵢ u = (∫ gᵢ u dμ) Q fᵢ` is the integral operator of the smooth kernel `(Q fᵢ)(x) gᵢ(y)`,
+since `Q fᵢ` is a smooth function. So `Q - Q₀` has order `-∞`.
+
+**Matrices.** The Neumann series also inverts `1 - R'` for a `κ × κ` matrix `R'` of integral
+operators with smooth kernels, `κ` finite, when `sup |K'| · #κ · μ(M) < 1`
+(`TauCeti.exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp`): the matrix of
+kernels is a single kernel on `M × κ`, for the product of `μ` and the counting measure
+(`TauCeti.exists_contMDiff_eq_add_sum_kernelComp`). Splitting the kernels of a matrix `A` of
+operators of order `-∞` as above, `1 - A` is invertible on the right modulo finite rank
+(`TauCeti.exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul`); the argument above uses the case
+of `1 × 1` matrices. Operators between vector bundles are matrices of operators on functions in
+cut-off frames, and this inverts them
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse`).
 
 ## Main results
 
-* `TauCeti.exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id`: if the kernel of
-  `R` is smooth with `sup |K| · μ(M) < 1`, then `1 - R` has a right inverse `1 + S` with `S` of
-  order `-∞`.
+* `TauCeti.exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp`: a matrix `R`
+  of integral operators with small smooth kernels has `1 - R` invertible on the right by `1 + S`,
+  with the entries of `S` of order `-∞`.
+* `TauCeti.exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul`: for a matrix `A` of operators of
+  order `-∞`, `1 - A` is invertible on the right modulo operators of finite rank.
 * `TauCeti.IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_id`: a left
   inverse of an elliptic operator of order `m` is classical of order `-m`.
 * `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_inv_of_comp_eq_id`: its principal
@@ -106,120 +119,53 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
 /-! ### Operators with small smooth kernels -/
 
-/-- **Neumann series for operators with small smooth kernels.** On a compact manifold `M` with a
-finite measure `μ` with smooth chart densities, let `R u (x) = ∫ K(x, y) u(y) dμ(y)` for a smooth
-kernel `K` with `|K| ≤ c` and `c μ(M) < 1`. Then `1 - R` has a right inverse `1 + S`, with `S` of
-order `-∞`. The operator `S` is the integral operator of the solution `s` of the integral equation
-`s = K + K ⋆ s`. -/
-theorem exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id [MeasurableSpace M]
-    [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+/-- **Neumann series for matrices of operators with small smooth kernels.** On a compact manifold
+`M` with a finite measure `μ` with smooth chart densities, let `R k l`, for `k` and `l` in a finite
+type `κ`, be the integral operators `R k l u (x) = ∫ K k l (x, y) u(y) dμ(y)` of smooth kernels
+with `|K k l| ≤ c`, where `c · #κ · μ(M) < 1`. Then the matrix `1 - R` has a right inverse `1 + S`
+whose entries `S k l` have order `-∞`: `S k l = R k l + ∑ⱼ R k j ∘ S j l`. The kernels of the
+`S k l` are the entries of the solution of the matrix integral equation `s = K + K ⋆ s`, which is
+the scalar equation for the kernel on `M × κ` defined by the matrix `K`. -/
+theorem exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp
+    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
         ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
           ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
             ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
-    {K : M × M → ℂ}
-    (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
-    {c : ℝ} (hKc : ∀ p, ‖K p‖ ≤ c) (hc : c * μ.real univ < 1)
-    (hR : ∀ u x, R u x = ∫ y, K (x, y) * u y ∂μ) :
-    ∃ S ∈ smoothingPseudodifferentialOperators,
-      (LinearMap.id - R) ∘ₗ (LinearMap.id + S) = LinearMap.id := by
+    {κ : Type*} [Fintype κ]
+    {R : κ → κ → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {K : κ → κ → M × M → ℂ}
+    (hK : ∀ k l, ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      (K k l))
+    {c : ℝ} (hKc : ∀ k l p, ‖K k l p‖ ≤ c) (hc : c * Fintype.card κ * μ.real univ < 1)
+    (hR : ∀ k l u x, R k l u x = ∫ y, K k l (x, y) * u y ∂μ) :
+    ∃ S : κ → κ → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      (∀ k l, S k l ∈ smoothingPseudodifferentialOperators) ∧
+        ∀ k l, S k l = R k l + ∑ j, R k j ∘ₗ S j l := by
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   rcases isEmpty_or_nonempty M with hM | hM
-  · exact ⟨0, zero_mem _, by ext u x; exact isEmptyElim x⟩
-  let k : C(M × M, ℂ) := ⟨K, hK.continuous⟩
-  have hk1 : ‖k‖ * μ.real univ < 1 :=
-    (mul_le_mul_of_nonneg_right ((ContinuousMap.norm_le_of_nonempty _).2 hKc)
-      measureReal_nonneg).trans_lt hc
-  obtain ⟨s, hs, hseq⟩ := exists_contMDiff_eq_add_kernelComp μ (k := k) hK hk1
-  have hKcont : Continuous K := hK.continuous
-  refine ⟨smoothKernelOperator μ hs (.of_compactSpace _),
-    smoothKernelOperator_mem_smoothingPseudodifferentialOperators hμ hs _, ?_⟩
+  · exact ⟨0, fun _ _ ↦ zero_mem _, fun k l ↦ by ext u x; exact isEmptyElim x⟩
+  -- The kernels `s k l` of `S` solve the matrix integral equation `s = K + K ⋆ s`.
+  let a (k l : κ) : C(M × M, ℂ) := ⟨K k l, (hK k l).continuous⟩
+  obtain ⟨s, hs, hsa⟩ := exists_contMDiff_eq_add_sum_kernelComp μ (a := a) hK
+    (fun k l ↦ (ContinuousMap.norm_le_of_nonempty _).2 (hKc k l)) hc
+  refine ⟨fun k l ↦ smoothKernelOperator μ (hs k l) (.of_compactSpace _),
+    fun k l ↦ smoothKernelOperator_mem_smoothingPseudodifferentialOperators hμ _ _,
+    fun k l ↦ ?_⟩
+  -- By Fubini, the integral operator of `K k j ⋆ s j l` is `R k j ∘ S j l`.
   ext u x
-  -- `R (S u) = (K ⋆ s) u` by Fubini, and `s = K + K ⋆ s`.
-  have hRS : R (smoothKernelOperator μ hs (.of_compactSpace _) u) x =
-      ∫ y, kernelComp μ k s (x, y) * u y ∂μ := by
-    simp only [hR, smoothKernelOperator_apply]
-    exact integral_mul_integral_eq_integral_kernelComp μ k s u.contMDiff.continuous x
-  have hsxy (y : M) : s (x, y) * u y = K (x, y) * u y + kernelComp μ k s (x, y) * u y := by
-    conv_lhs => rw [hseq]
-    rw [ContinuousMap.add_apply, ContinuousMap.coe_mk, add_mul]
-  simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.add_apply, LinearMap.id_apply,
-    map_add, ContMDiffMap.coe_sub, ContMDiffMap.coe_add, Pi.sub_apply, Pi.add_apply, hRS,
-    smoothKernelOperator_apply, hR]
-  rw [integral_congr_ae (.of_forall hsxy),
-    integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
-      (Continuous.integrable_of_compactSpace (by fun_prop))]
-  ring
-
-/-! ### Left inverses of elliptic operators -/
-
-/-- The algebra behind `IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_id`:
-if `Q P = 1`, `(1 - R') (1 + S) = 1` and `F = 1 - P Q₀ - R'`, then
-`Q = Q₀ + Q₀ S + Q F (1 + S)`. -/
-private theorem eq_add_mul_add_mul_mul_one_add {A : Type*} [Ring A] {P Q Q₀ F R' S : A}
-    (hQP : Q * P = 1) (hRS : (1 - R') * (1 + S) = 1) (hF : F = 1 - P * Q₀ - R') :
-    Q = Q₀ + Q₀ * S + Q * F * (1 + S) := by
-  have hQR' : Q - Q * R' = Q₀ + Q * F := by
-    rw [hF, mul_sub, mul_sub, mul_one, ← mul_assoc, hQP, one_mul]
-    abel
-  calc Q = Q * ((1 - R') * (1 + S)) := by rw [hRS, mul_one]
-    _ = (Q - Q * R') * (1 + S) := by noncomm_ring
-    _ = (Q₀ + Q * F) * (1 + S) := by rw [hQR']
-    _ = Q₀ + Q₀ * S + Q * F * (1 + S) := by noncomm_ring
-
-/-- An operator `T F (1 + S)`, where `F u = ∑ᵢ (∫ gᵢ u dμ) fᵢ` has finite rank with smooth `fᵢ`,
-`gᵢ` and `S` is the integral operator of a smooth kernel `s`, has order `-∞`, whatever the linear
-map `T`: it is the integral operator of the smooth kernel `∑ᵢ (T fᵢ)(x) (gᵢ + hᵢ)(y)`, where
-`hᵢ(y) = ∫ gᵢ(x) s(x, y) dμ(x)`. -/
-private theorem mul_mul_one_add_mem_smoothingPseudodifferentialOperators [MeasurableSpace M]
-    [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
-    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
-      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
-        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
-          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
-            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
-    (T : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) {F S : Module.End ℂ
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {r : ℕ}
-    (f g : Fin r → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hF : ∀ v, F v = ∑ i, (∫ y, g i y * v y ∂μ) • f i) {s : M × M → ℂ}
-    (hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ s)
-    (hS : ∀ u x, S u x = ∫ y, s (x, y) * u y ∂μ) :
-    T * F * (1 + S) ∈ smoothingPseudodifferentialOperators := by
-  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  have hscont : Continuous s := hs.continuous
-  -- The transposed functions `hᵢ(y) = ∫ gᵢ(x) s(x, y) dμ(x)`.
-  let g' (i : Fin r) : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    ⟨fun y ↦ ∫ x, g i x * s (x, y) ∂μ, ContMDiff.parametric_integral
-      (f := fun (y x : M) ↦ g i x * s (x, y))
-      (((g i).contMDiff.comp contMDiff_snd).mul (hs.comp (contMDiff_snd.prodMk contMDiff_fst)))⟩
-  have hint (h u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      Integrable (fun y ↦ h y * u y) μ :=
-    Continuous.integrable_of_compactSpace (h.contMDiff.continuous.mul u.contMDiff.continuous)
-  -- `∫ gᵢ (u + S u) dμ = ∫ (gᵢ + hᵢ) u dμ`, by Fubini.
-  have hgS (i : Fin r) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      ∫ y, g i y * (u + S u) y ∂μ = ∫ y, (g i y + g' i y) * u y ∂μ := by
-    have hgc := (g i).contMDiff.continuous
-    have huc := u.contMDiff.continuous
-    have hSu : ∫ y, g i y * S u y ∂μ = ∫ y, g' i y * u y ∂μ := by
-      simp only [hS, g', ContMDiffMap.coeFn_mk]
-      exact integral_mul_integral_mul_eq_integral_integral_mul_mul μ hgc hscont huc
-    simp only [ContMDiffMap.coe_add, Pi.add_apply, mul_add, add_mul]
-    rw [integral_add (hint _ _) (hint _ _), integral_add (hint _ _) (hint _ _), hSu]
-  refine mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral hμ
-    (K := fun p ↦ ∑ i, T (f i) p.1 * (g i p.2 + g' i p.2))
-    (contMDiff_finsetSum fun i _ ↦ ((T (f i)).contMDiff.comp contMDiff_fst).mul
-      (((g i).contMDiff.add (g' i).contMDiff).comp contMDiff_snd)) (.of_compactSpace _)
-    fun u x ↦ ?_
-  calc (T * F * (1 + S)) u x = ∑ i, T (f i) x * ∫ y, g i y * (u + S u) y ∂μ := by
-        simp only [mul_apply_eq_comp, LinearMap.add_apply, one_apply_eq_self, hF,
-          ContMDiffMap.coe_add, Pi.add_apply, map_sum, map_smul, ContMDiffMap.coe_sum,
-          Finset.sum_apply, ContMDiffMap.complex_smul_apply]
-        exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-    _ = ∫ y, (∑ i, T (f i) x * (g i y + g' i y)) * u y ∂μ := by
-        simp only [hgS, Finset.sum_mul, ← integral_const_mul, mul_assoc]
-        exact (integral_finsetSum _ fun i _ ↦ by
-          simpa [mul_assoc] using (hint (g i + g' i) u).const_mul (T (f i) x)).symm
+  have hu := u.contMDiff.continuous
+  simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.comp_apply,
+    ContMDiffMap.coe_add, ContMDiffMap.coe_sum, Pi.add_apply, Finset.sum_apply, hR,
+    smoothKernelOperator_apply]
+  rw [hsa k l]
+  simp only [ContinuousMap.add_apply, ContinuousMap.sum_apply, add_mul, Finset.sum_mul]
+  rw [integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
+      (Continuous.integrable_of_compactSpace (by fun_prop)),
+    integral_finsetSum _ fun d _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)]
+  refine congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun j _ ↦ ?_)
+  exact (integral_mul_integral_eq_integral_kernelComp μ (a k j) (s j l) hu x).symm
 
 /-- If `R` is the integral operator of a smooth kernel `K` and `R'` that of
 `K - ∑ᵢ fᵢ ⊗ gᵢ`, then `R - R'` is the finite-rank operator `v ↦ ∑ᵢ (∫ gᵢ v dμ) fᵢ`. -/
@@ -247,6 +193,67 @@ private theorem sub_smoothKernelOperator_apply_eq_sum [MeasurableSpace M] [Borel
   rw [← integral_mul_const]
   simp only [mul_assoc, mul_comm (f i x)]
 
+/-- **Matrices of operators of order `-∞` are invertible modulo finite rank.** On a compact manifold
+`M` of positive dimension with a finite measure `μ` having a smooth positive density, let `A k l`,
+for `k` and `l` in a finite type `κ`, be operators of order `-∞`. There are operators `S k l` of
+order `-∞` and smooth functions `f k l i`, `g k l i` such that `(1 - A) (1 + S) = 1 - F (1 + S)`
+for the finite-rank operators `F k l v = ∑ᵢ (∫ g k l i v dμ) f k l i`: for every family `h` of
+smooth functions, with `w = h + S h`,
+`w k - ∑ₗ A k l (w l) = h k - ∑ₗ ∑ᵢ (∫ g k l i (w l) dμ) f k l i`.
+The kernels of the `A k l` are split by the Stone–Weierstrass theorem into finite sums of products
+plus small remainders, and the matrix of remainders is inverted by its Neumann series
+(`TauCeti.exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp`). -/
+theorem exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul [NeZero n] [MeasurableSpace M]
+    [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {κ : Type*} [Fintype κ]
+    {A : κ → κ → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hA : ∀ k l, A k l ∈ smoothingPseudodifferentialOperators) :
+    ∃ (S : κ → κ → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+      (r : κ → κ → ℕ) (f g : ∀ k l, Fin (r k l) → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+      (∀ k l, S k l ∈ smoothingPseudodifferentialOperators) ∧
+        ∀ (h : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) k,
+          (h k + ∑ l, S k l (h l)) - ∑ l, A k l (h l + ∑ j, S l j (h j)) =
+            h k - ∑ l, ∑ i, (∫ y, g k l i y * (h l + ∑ j, S l j (h j)) y ∂μ) • f k l i := by
+  have hμne := fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ h ↦
+    And.intro h.1 (And.intro (fun y hy ↦ (h.2.1 y hy).ne') h.2.2)
+  -- The smooth kernels `a k l`, split as `∑ᵢ fᵢ ⊗ gᵢ + a' k l` with `|a' k l| < ε`.
+  choose a ha haA using fun k l ↦
+    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμne
+      (hA k l)
+  set ε := (Fintype.card κ * μ.real univ + 1)⁻¹
+  have hε : ε * Fintype.card κ * μ.real univ < 1 := by
+    rw [mul_assoc, inv_mul_lt_iff₀ (by positivity)]
+    linarith
+  choose r f g hfg using fun k l ↦ exists_forall_norm_sub_sum_mul_lt
+    (I := 𝓘(ℝ, CoordinateSpace n)) (J := 𝓘(ℝ, CoordinateSpace n)) (ha k l).continuous
+    (ε := ε) (by positivity)
+  have ha' (k l) : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun p ↦ a k l p - ∑ i, f k l i p.1 * g k l i p.2 :=
+    (ha k l).sub (contMDiff_finsetSum fun i _ ↦
+      ((f k l i).contMDiff.comp contMDiff_fst).mul ((g k l i).contMDiff.comp contMDiff_snd))
+  -- `1 - A'` has the right inverse `1 + S`, for the integral operators `A'` of the `a' k l`.
+  obtain ⟨S, hS, hSA⟩ := exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp
+    (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) ha' (fun k l p ↦ (hfg k l p).le) hε
+    (fun k l ↦ smoothKernelOperator_apply μ (ha' k l) (.of_compactSpace _))
+  refine ⟨S, r, f, g, hS, fun h k ↦ ?_⟩
+  -- `A = A' + F`, and `∑ₗ A' k l (w l) = ∑ⱼ S k j (h j)` by `S = A' + A' S`.
+  have hAA' (l) (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      A k l v = smoothKernelOperator μ (ha' k l) (.of_compactSpace _) v +
+        ∑ i, (∫ y, g k l i y * v y ∂μ) • f k l i := by
+    rw [← sub_smoothKernelOperator_apply_eq_sum (ha k l).continuous (haA k l) (f k l) (g k l)
+      (ha' k l) v, LinearMap.sub_apply, add_sub_cancel]
+  have hw : ∑ l, smoothKernelOperator μ (ha' k l) (.of_compactSpace _)
+      (h l + ∑ j, S l j (h j)) = ∑ j, S k j (h j) := by
+    simp only [map_add, map_sum, Finset.sum_add_distrib]
+    rw [Finset.sum_comm (f := fun l j ↦ _), ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hSA k j]
+    simp [LinearMap.sum_apply]
+  simp only [hAA', Finset.sum_add_distrib, hw]
+  abel
+
+/-! ### Left inverses of elliptic operators -/
+
 /-- **Left inverses of elliptic operators are pseudodifferential.** On a compact manifold `M` of
 positive dimension, let `P` be an elliptic classical pseudodifferential operator of order `m`.
 Every left inverse `Q` of `P`, `Q ∘ P = 1`, is a classical pseudodifferential operator of order
@@ -258,48 +265,49 @@ theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_
   let : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨μ, hμ, _⟩ := exists_hasSmoothPositiveDensity (E := CoordinateSpace n) (M := M)
-  rw [hasSmoothPositiveDensity_iff] at hμ
-  -- The two forms of the density hypothesis used below.
-  have hμne := fun e he ↦ (hμ e he).imp fun _ h ↦
-    And.intro h.1 (And.intro (fun y hy ↦ (h.2.1 y hy).ne') h.2.2)
-  have hμρ := fun e he ↦ (hμ e he).imp fun _ h ↦ And.intro h.1 h.2.2
-  -- A parametrix `Q₀`, and the smooth kernel `K` of `R = 1 - P Q₀`.
+  -- A parametrix `Q₀`, with `R = 1 - P Q₀` of order `-∞`, and a right inverse `1 + S` of `1 - R`
+  -- modulo the finite-rank operator `F (1 + S)`, `F v = ∑ᵢ (∫ gᵢ v dμ) fᵢ`.
   obtain ⟨Q₀, hQ₀, hPQ₀, -⟩ := hPe.exists_comp_sub_id_mem_smoothingPseudodifferentialOperators
     (isProperlySupported_of_compactSpace P)
-  have hR : LinearMap.id - P ∘ₗ Q₀ ∈ smoothingPseudodifferentialOperators := by
-    simpa using neg_mem hPQ₀
-  obtain ⟨K, hK, hRK⟩ :=
-    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμne hR
-  -- Split `K = ∑ᵢ fᵢ ⊗ gᵢ + K'` with `sup |K'| μ(M) < 1`.
-  have hεμ : (μ.real univ + 1)⁻¹ * μ.real univ < 1 := by
-    rw [inv_mul_lt_iff₀ (by positivity)]
-    linarith
-  obtain ⟨r, f, g, hfg⟩ := exists_forall_norm_sub_sum_mul_lt (I := 𝓘(ℝ, CoordinateSpace n))
-    (J := 𝓘(ℝ, CoordinateSpace n)) hK.continuous (ε := (μ.real univ + 1)⁻¹) (by positivity)
-  have hK' : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
-      fun p ↦ K p - ∑ i, f i p.1 * g i p.2 :=
-    hK.sub (contMDiff_finsetSum fun i _ ↦
-      ((f i).contMDiff.comp contMDiff_fst).mul ((g i).contMDiff.comp contMDiff_snd))
-  set R' := smoothKernelOperator μ hK' (.of_compactSpace _)
-  -- `1 - R'` has a right inverse `1 + S`, with `S` the integral operator of a smooth kernel.
-  obtain ⟨S, hS, hRS⟩ := exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id
-    (R := R') hμρ hK' (fun p ↦ (hfg p).le) hεμ
-    (smoothKernelOperator_apply μ hK' _)
-  obtain ⟨s, hs, hSs⟩ :=
-    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμne hS
-  -- `Q = Q₀ + Q₀ S + Q F (1 + S)`, where `F = 1 - P Q₀ - R'` has finite rank. The ring identity
-  -- is stated with `*` and `1`; `F` is kept in the `∘ₗ`/`id` form of the kernel identity `hRK`.
-  have hQ := eq_add_mul_add_mul_mul_one_add (P := P) (Q := Q) (Q₀ := Q₀) (R' := R') (S := S)
-    (F := LinearMap.id - P ∘ₗ Q₀ - R')
-    (by rwa [Module.End.mul_eq_comp, Module.End.one_eq_id])
-    (by simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using hRS)
-    (by rw [Module.End.one_eq_id, Module.End.mul_eq_comp])
-  rw [hQ, add_assoc, Module.End.mul_eq_comp Q₀ S]
-  refine add_mem hQ₀ (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators
-    _ (add_mem (comp_mem_smoothingPseudodifferentialOperators_of_right hQ₀ hS)
-      (mul_mul_one_add_mem_smoothingPseudodifferentialOperators
-        hμρ Q f g
-        (sub_smoothKernelOperator_apply_eq_sum hK.continuous hRK f g hK') hs hSs)))
+  obtain ⟨S, r, f, g, hS, hSR⟩ := exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul hμ
+    (κ := Unit) (A := fun _ _ ↦ LinearMap.id - P ∘ₗ Q₀) fun _ _ ↦ by simpa using neg_mem hPQ₀
+  -- The operators `u ↦ (∫ gᵢ u dμ) • Q fᵢ` have order `-∞`, since `Q fᵢ` is a smooth function.
+  let B (i : Fin (r () ())) := smoothKernelOperator μ
+    (K := fun p ↦ Q (f () () i) p.1 * g () () i p.2)
+    (((Q (f () () i)).contMDiff.comp contMDiff_fst).mul ((g () () i).contMDiff.comp contMDiff_snd))
+    (.of_compactSpace _)
+  -- Since `Q (1 - R) = Q P Q₀ = Q₀`, applying `Q` to `(1 - R) (1 + S) = 1 - F (1 + S)` gives
+  -- `Q = Q₀ (1 + S) + ∑ᵢ Bᵢ (1 + S)`.
+  have hQ : Q = Q₀ + Q₀ ∘ₗ S () () + ∑ i, B i ∘ₗ (LinearMap.id + S () ()) := by
+    refine LinearMap.ext fun u ↦ ?_
+    have h := congrArg Q (hSR (fun _ ↦ u) ())
+    simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton,
+      LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply, sub_sub_cancel, map_sub,
+      map_sum, map_smul] at h
+    rw [← LinearMap.comp_apply Q P, hQP, LinearMap.id_apply, eq_sub_iff_add_eq] at h
+    rw [← h]
+    ext x
+    simp only [map_add, ContMDiffMap.coe_add, Pi.add_apply, LinearMap.add_apply,
+      LinearMap.comp_apply, LinearMap.id_apply, LinearMap.sum_apply, ContMDiffMap.coe_sum,
+      Finset.sum_apply, ContMDiffMap.complex_smul_apply, smoothKernelOperator_apply, B]
+    have hu := u.contMDiff.continuous
+    have hSu := (S () () u).contMDiff.continuous
+    refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
+    have hg := (g () () i).contMDiff.continuous
+    rw [← integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
+      (Continuous.integrable_of_compactSpace (by fun_prop)), ← integral_mul_const]
+    exact integral_congr_ae (.of_forall fun y ↦ by ring)
+  rw [hQ]
+  refine add_mem (add_mem hQ₀
+    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _
+      (comp_mem_smoothingPseudodifferentialOperators_of_right hQ₀ (hS () ()))))
+    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _
+      (Submodule.sum_mem _ fun i _ ↦ comp_mem_smoothingPseudodifferentialOperators_of_left
+        (smoothKernelOperator_mem_smoothingPseudodifferentialOperators
+          (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) _ _)
+        (add_mem id_mem_classicalPseudodifferentialOperators
+          (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators 0
+            (hS () ())))))
 
 /-- **The principal symbol of a left inverse.** On a compact manifold of positive dimension, a
 left inverse `Q` of an elliptic operator `P` of order `m` has the principal symbol

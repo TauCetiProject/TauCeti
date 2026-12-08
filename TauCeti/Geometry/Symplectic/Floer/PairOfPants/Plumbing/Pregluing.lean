@@ -262,9 +262,8 @@ theorem contDiffOn_preglueComposition_comp_positiveEndChart {n : ℕ∞} (hx : C
   refine ((contDiffAt_preglue hx.contDiffAt ?_ ?_).comp ζ
     (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
   · rw [sub_add_cancel]
-    exact (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal h₀))).comp ζ
-        (contDiff_positiveEndChart q n).contDiffAt
+    exact (contDiffAt_positiveEndChart_of_contDiffOn hu h₀).comp ζ
+      (contDiff_positiveEndChart q n).contDiffAt
   · -- The point read off by `u' ∘ φ_∞` lies at the height `s - 2R < 0` of the end at `∞`.
     have hS : endChart inf (id ζ - (R, 0) - (R, 0)) ∈ thricePuncturedSphereReal :=
       endChart_mem_thricePuncturedSphereReal
@@ -289,11 +288,9 @@ private theorem perturbationPullback_positiveEndChart_plumbedPerturbation_eq (hq
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
         v ζ := by
-  have hφ : positiveEndChart q = endChart q := by
-    funext y
-    rw [positiveEndChart_apply, endSign_eq_one hq, one_smul]
   funext y
-  rw [hφ, perturbationPullback_apply, perturbationPullback_apply,
+  rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq), perturbationPullback_apply,
+    perturbationPullback_apply,
     plumbedPerturbation_of_re_endCoord_le hq hab (by rwa [re_endCoord_endChart])]
 
 /-- **The plumbed perturbation has no `ds` component on the neck.** At a point `(s, t)` of the

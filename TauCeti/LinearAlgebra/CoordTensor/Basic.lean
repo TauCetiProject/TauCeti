@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 
@@ -293,6 +294,20 @@ theorem antisymmRel_restrictLE_of_coeff_eq {s t : CoordTensor F ι}
   ⟨restrictLE_of_coeff_eq (fun p => e p) h,
     restrictLE_of_coeff_eq (fun p => (e p).symm) fun y => by simp [h]⟩
 
+/-- With no party, a restriction is an equality of scalars. -/
+private theorem coeff_eq_of_restrictLE_of_isEmpty [IsEmpty ι] {s t : CoordTensor F ι}
+    (h : s.restrictLE t) (x : ∀ p, Fin (s.dim p)) (y : ∀ p, Fin (t.dim p)) :
+    s.coeff x = t.coeff y := by
+  obtain ⟨A, hA⟩ := h
+  simp [hA, mulVec, dotProduct, Subsingleton.elim _ y]
+
+/-- With no party, restriction is symmetric: a tensor and a restriction of it are the same
+scalar. -/
+theorem restrictLE.symm_of_isEmpty [IsEmpty ι] {s t : CoordTensor F ι} (h : s.restrictLE t) :
+    t.restrictLE s :=
+  restrictLE_of_coeff_eq (fun p => isEmptyElim p) fun y =>
+    (coeff_eq_of_restrictLE_of_isEmpty h _ y).symm
+
 /-- A sum over the index tuples of `t + t'` against the coordinates of `t + t'` lying in `t` is a
 sum over the index tuples of `t`. -/
 private theorem sum_mul_dite_castAdd (t t' : CoordTensor F ι)
@@ -417,6 +432,13 @@ noncomputable def tensorRank (t : CoordTensor F ι) : ℕ :=
 theorem tensorRank_def (t : CoordTensor F ι) : t.tensorRank = sInf {r | t.HasDecomposition r} := by
   rw [tensorRank]
 
+/-- If `t` has a decomposition with some number of terms, it has one with as many terms as its
+tensor rank. -/
+theorem HasDecomposition.hasDecomposition_tensorRank {t : CoordTensor F ι} {r : ℕ}
+    (h : t.HasDecomposition r) : t.HasDecomposition t.tensorRank := by
+  rw [tensorRank_def]
+  exact Nat.sInf_mem (s := {r | t.HasDecomposition r}) ⟨r, h⟩
+
 /-- A decomposition of `t` whose terms are indexed by a finite type `κ` bounds the tensor rank by
 the cardinality of `κ`. -/
 theorem tensorRank_le_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
@@ -448,16 +470,12 @@ theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
   classical
   refine ⟨fun h => ?_, fun ⟨A, hA⟩ => by simpa using tensorRank_le_card A hA⟩
   obtain ⟨B, hB⟩ := exists_coeff_eq_sum_prod_pi t
-  obtain ⟨A, hA⟩ : t.HasDecomposition t.tensorRank := by
-    rw [tensorRank_def]
-    exact Nat.sInf_mem (s := {r | t.HasDecomposition r})
-      ⟨_, hasDecomposition_card B hB⟩
+  obtain ⟨A, hA⟩ := (hasDecomposition_card B hB).hasDecomposition_tensorRank
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   -- pad the decomposition with `k` zero columns
   refine ⟨fun p x => Fin.append (A p x) 0, ?_⟩
   rw [hA]
-  funext x
-  simp [Fin.sum_univ_add, Finset.prod_const, Fintype.card_ne_zero]
+  exact funext fun x => (Fin.sum_prod_append_zero fun p => A p (x p)).symm
 
 /-- The tensor rank is the least `r` for which `t` is a restriction of the natural number
 `Nat.unaryCast r`, the unit tensor `⟨r⟩`: it is the rank of `t` for the preorder of
@@ -465,13 +483,6 @@ restriction. -/
 theorem tensorRank_eq_sInf_restrictLE_unaryCast [DecidableEq ι] (t : CoordTensor F ι) :
     t.tensorRank = sInf {r : ℕ | t.restrictLE (Nat.unaryCast r)} := by
   simp only [tensorRank_def, restrictLE_unaryCast_iff]
-
-/-- With no party, a restriction is an equality of scalars. -/
-private theorem coeff_eq_of_restrictLE_of_isEmpty [DecidableEq ι] [IsEmpty ι]
-    {s t : CoordTensor F ι} (h : s.restrictLE t) (x : ∀ p, Fin (s.dim p))
-    (y : ∀ p, Fin (t.dim p)) : s.coeff x = t.coeff y := by
-  obtain ⟨A, hA⟩ := h
-  simp [hA, mulVec, dotProduct, Subsingleton.elim _ y]
 
 /-- With no party, a tensor and a restriction of it have decompositions with the same numbers of
 terms: a decomposition with `r` terms says that the scalar is `r`, and the two tensors are the

@@ -36,6 +36,8 @@ frontier, so a harmonic function is bounded by the supremum of `|·|` over `fron
   maximum and its minimum on the frontier.
 * `TauCeti.abs_le_of_harmonicOnNhd_of_abs_le_frontier`: a harmonic function is bounded on `K` by any
   bound its absolute value respects on `frontier K`.
+* `TauCeti.laplacian_add_mul_sub_norm_sub_sq_div`: the barrier
+  `ε + C (R² - ‖y - y₀‖²) / (2 dim E)` has Laplacian `-C`.
 * `TauCeti.abs_le_add_mul_sq_div_of_abs_laplacian_le`: a function with `|Δ u| ≤ C` on a ball of
   radius `R` and `|u| ≤ ε` outside it is bounded by `ε + C R² / (2 dim E)`.
 -/
@@ -171,20 +173,22 @@ section BallBound
 
 variable [Nontrivial E] {u : E → ℝ} {C ε R : ℝ}
 
-/-- The barrier `ε + C (R² - ‖y‖²) / (2 dim E)` has Laplacian `-C`. -/
-private theorem laplacian_barrier_ball (ε C R : ℝ) (y : E) :
-    Δ (fun y : E ↦ (ε + C * (R ^ 2 - ‖y‖ ^ 2) / (2 * Module.finrank ℝ E) : ℝ)) y = -C := by
-  have hfun : (fun y : E ↦ (ε + C * (R ^ 2 - ‖y‖ ^ 2) / (2 * Module.finrank ℝ E) : ℝ)) =
+/-- The barrier `ε + C (R² - ‖y - y₀‖²) / (2 dim E)` on the ball of radius `R` about `y₀` has
+Laplacian `-C`. -/
+theorem laplacian_add_mul_sub_norm_sub_sq_div (ε C R : ℝ) (y₀ y : E) :
+    Δ (fun y : E ↦ (ε + C * (R ^ 2 - ‖y - y₀‖ ^ 2) / (2 * Module.finrank ℝ E) : ℝ)) y = -C := by
+  have hw : ContDiff ℝ 2 fun y : E ↦ ‖y - y₀‖ ^ 2 := (contDiff_id.sub contDiff_const).norm_sq ℝ
+  have hfun : (fun y : E ↦ (ε + C * (R ^ 2 - ‖y - y₀‖ ^ 2) / (2 * Module.finrank ℝ E) : ℝ)) =
       (fun _ ↦ ε + C * R ^ 2 / (2 * Module.finrank ℝ E)) +
-        (-(C / (2 * Module.finrank ℝ E))) • fun y : E ↦ ‖y‖ ^ 2 := by
+        (-(C / (2 * Module.finrank ℝ E))) • fun y : E ↦ ‖y - y₀‖ ^ 2 := by
     funext y
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  have h2 : ContDiffAt ℝ 2 ((-(C / (2 * Module.finrank ℝ E))) • fun y : E ↦ ‖y‖ ^ 2) y :=
-    contDiffAt_const.smul (contDiff_norm_sq ℝ).contDiffAt
+  have h2 : ContDiffAt ℝ 2 ((-(C / (2 * Module.finrank ℝ E))) • fun y : E ↦ ‖y - y₀‖ ^ 2) y :=
+    contDiffAt_const.smul hw.contDiffAt
   have : (Module.finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
-  rw [hfun, contDiffAt_const.laplacian_add h2, laplacian_smul _ (contDiff_norm_sq ℝ).contDiffAt]
-  simp [laplacian_norm_sq]
+  rw [hfun, contDiffAt_const.laplacian_add h2, laplacian_smul _ hw.contDiffAt]
+  simp [laplacian_norm_sub_sq]
   field_simp
 
 /-- **A bounded Laplacian and smallness outside a ball bound a function.** Let `u` be continuous
@@ -211,7 +215,7 @@ theorem abs_le_add_mul_sq_div_of_abs_laplacian_le (hR : 0 ≤ R)
   set g : E → ℝ := fun y ↦ ε + C * (R ^ 2 - ‖y‖ ^ 2) / (2 * Module.finrank ℝ E) with hg
   have hgd : ContDiff ℝ 2 g :=
     contDiff_const.add ((contDiff_const.mul (contDiff_const.sub (contDiff_norm_sq ℝ))).div_const _)
-  have hgΔ (y : E) : Δ g y = -C := laplacian_barrier_ball ε C R y
+  have hgΔ (y : E) : Δ g y = -C := by simpa using laplacian_add_mul_sub_norm_sub_sq_div ε C R 0 y
   have hK : IsCompact (Metric.closedBall (0 : E) R) := isCompact_closedBall 0 R
   have hfr {y : E} (hy : y ∈ frontier (Metric.closedBall (0 : E) R)) : ‖y‖ = R := by
     simpa using Metric.frontier_closedBall_subset_sphere hy

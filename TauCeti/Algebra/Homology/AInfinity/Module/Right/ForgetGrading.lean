@@ -26,7 +26,9 @@ same operations (`TauCeti.AInfinityRightModule.toUngradedAInfinityRightModule`),
 differential `d` being an ungraded differential by
 `TauCeti.IsNonUnitalDGAlgebra.isUngradedDGAlgebra`. So every `ℤ`-graded module over a `ℤ`-graded
 DG algebra over `𝔽₂` is a module of the ungraded theory, and the box tensor products and twisted
-differentials of `TauCeti.LowDimTopology.Bordered.TypeA.Basic` apply to it.
+differentials of `TauCeti.LowDimTopology.Bordered.TypeA.Basic` apply to it. Conversely, an ungraded
+module whose operations are homogeneous of the right degrees for a `ℤ`-grading is a `ℤ`-graded
+module (`TauCeti.Algebra.Homology.AInfinity.Module.Right.OfUngraded`).
 
 The comparison is the unsuspended module Stasheff equation `TauCeti.AInfinityRightModule.stasheff`.
 Its signs are powers of `-1`, hence `1` in characteristic two, and over a DG algebra only the
@@ -59,7 +61,12 @@ the differential and the right multiplication.
 
 * `TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`: the terms in which the
   operations of a DG algebra collapse a block of inputs are the differential and product terms.
-* `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`: in characteristic two, the
+* `TauCeti.IsNonUnitalDGAlgebra.apply_coaugmentedBarDifferential_of_tprod_of_charTwo`: in
+  characteristic two, the bar differential of a DG algebra on a pure word is the sum of the words
+  with one letter replaced by its differential and of the words with two adjacent letters replaced
+  by their product.
+* `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff_of_apply_eq` and
+  `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`: in characteristic two, the
   unsuspended module Stasheff expression over a DG algebra is the ungraded `A∞` relation.
 * `TauCeti.AInfinityRightModule.StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule`: a
   strict unit of the graded module makes the ungraded module strictly unital.
@@ -207,6 +214,51 @@ theorem sum_range_sum_Icc_evalNat_replaceBlock_m (n : ℕ) (b : ℕ → A) :
         Nat.add_lt_add_iff_right, Fin.is_lt]
       exact Finset.sum_congr rfl fun p _ => h.evalNat_replaceBlock_m_two g p b
 
+/-- A term of the bar differential collapsing a block of a pure word, in characteristic two: the
+word in which the block is replaced by the value of the operation `m s` on it. -/
+private theorem apply_reducedInclusion_splice_of_charTwo [CharP R 2]
+    (Φ : TensorWords R A →ₗ[R] V) {n p s : ℕ} (hs : 0 < s) (hps : p + s ≤ n) (a : ℕ → A) :
+    Φ (TensorWords.reducedInclusion R A (ReducedTensorWords.splice R
+        (InternalGrading.twistedTuple (h.toAInfinityAlgebra.grading.shift 1) 1
+          (fun i : Fin n ↦ a i) 0 p) 0 n p s
+        (h.toAInfinityAlgebra.taylor (ReducedTensorWords.subword R (fun i : Fin n ↦ a i) p s)))) =
+      evalNat (Φ.compMultilinearMap
+          ((TensorWords.of R A (p + 1 + (n - p - s))).compMultilinearMap
+            (PiTensorProduct.tprod R)))
+        (replaceBlock a p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ a (p + j))) := by
+  rw [InternalGrading.twistedTuple_eq_self_of_charTwo,
+    ReducedTensorWords.subword_eq_of_tprod R _ hs hps, AInfinityAlgebra.taylor_of_tprod,
+    ReducedTensorWords.splice_eq_of_tprod_replaceBlock R a hs hps, TensorWords.reducedInclusion_of]
+  simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, evalNat_def,
+    LinearMap.compMultilinearMap_apply]
+
+/-- **The bar differential of a DG algebra on a pure word, in characteristic two.** Over a ring of
+characteristic two, the bar differential of the `A∞` algebra of a nonunital DG algebra `(A, d)`
+sends the word `a₀ ⊗ ⋯ ⊗ aₙ₋₁` to the sum of the words in which one letter `aₗ` is replaced by
+`d aₗ` and of the words in which two adjacent letters `aₗ, aₗ₊₁` are replaced by `aₗ aₗ₊₁`: the
+differential terms `TauCeti.ungradedStasheffDiff` and the product terms
+`TauCeti.ungradedStasheffMul` of the family of words, read through any linear map `Φ`. -/
+theorem apply_coaugmentedBarDifferential_of_tprod_of_charTwo [CharP R 2]
+    (Φ : TensorWords R A →ₗ[R] V) (n : ℕ) (a : ℕ → A) :
+    Φ (h.toAInfinityAlgebra.coaugmentedBarDifferential
+        (TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i))) =
+      ungradedStasheffDiff (fun k ↦ Φ.compMultilinearMap
+          ((TensorWords.of R A k).compMultilinearMap (PiTensorProduct.tprod R))) d n
+          (fun i : Fin n ↦ a i) +
+        ungradedStasheffMul (fun k ↦ Φ.compMultilinearMap
+          ((TensorWords.of R A k).compMultilinearMap (PiTensorProduct.tprod R))) n
+          (fun i : Fin n ↦ a i) := by
+  have hΦ := AInfinityRightModule.apply_coaugmentedBarDifferential_of_tprod
+    (AA := h.toAInfinityAlgebra) (Φ ∘ₗ (TensorProduct.lid R (TensorWords R A)).toLinearMap) n 1
+    (fun i : Fin n ↦ a i)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
+    one_smul] at hΦ
+  rw [hΦ, ← h.sum_range_sum_Icc_evalNat_replaceBlock_m]
+  refine Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun s hs ↦ ?_
+  have hp' := Finset.mem_range.1 hp
+  have hs' := Finset.mem_Icc.1 hs
+  exact h.apply_reducedInclusion_splice_of_charTwo Φ (by omega) (by omega) a
+
 end IsNonUnitalDGAlgebra
 
 namespace AInfinityRightModule
@@ -216,19 +268,24 @@ namespace AInfinityRightModule
 variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
   {d : A →ₗ[R] A} {h : IsNonUnitalDGAlgebra 𝒜 d} (MM : AInfinityRightModule h.toAInfinityAlgebra M)
 
-/-- **The Stasheff relations of a right `A∞` module over a DG algebra in characteristic two.**
+variable (h) in
+/-- **The Stasheff expression of a family of operations over a DG algebra in characteristic two.**
 Over a ring of characteristic two, the unsuspended module Stasheff expression of arity `n + 1`
-(`TauCeti.AInfinityRightModule.stasheffSum`) of a right `A∞` module over a nonunital DG algebra
-`(A, d)` is the ungraded `A∞` relation of length `n` of its operations, for every module input `x`
-and algebra inputs `b 0, …, b (n - 1)` and whatever degrees are supplied: its signs are `1`, its
-composite terms are the composite terms of the ungraded relation, and the algebra operations
-collapsing a block are the differential and the product. -/
-theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) (deg : ℕ → ℤ)
-    (b : ℕ → A) :
-    stasheffSum h.toAInfinityAlgebra MM.m x e deg b n =
-      ungradedStasheffComp MM.ungradedAct n (fun i : Fin n => b i) x +
-        ungradedStasheffDiff MM.ungradedAct d n (fun i : Fin n => b i) x +
-        ungradedStasheffMul MM.ungradedAct n (fun i : Fin n => b i) x := by
+(`TauCeti.AInfinityRightModule.stasheffSum`) of a family of operations `m` over a nonunital DG
+algebra `(A, d)` is the ungraded `A∞` relation of length `n` of the family `act` with
+`act k a x = m (k + 1) x a`, for every module input `x` and algebra inputs `b 0, …, b (n - 1)`
+and whatever degrees are supplied: its signs are `1`, its composite terms are the composite terms
+of the ungraded relation, and the algebra operations collapsing a block are the differential and
+the product. -/
+theorem stasheffSum_eq_ungradedStasheff_of_apply_eq [CharP R 2]
+    {m : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin (n - 1) ↦ A) M}
+    {act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)}
+    (hact : ∀ (k : ℕ) (a : Fin k → A) (x : M), act k a x = m (k + 1) x a) (n : ℕ) (x : M)
+    (e : ℤ) (deg : ℕ → ℤ) (b : ℕ → A) :
+    stasheffSum h.toAInfinityAlgebra m x e deg b n =
+      ungradedStasheffComp act n (fun i : Fin n => b i) x +
+        ungradedStasheffDiff act d n (fun i : Fin n => b i) x +
+        ungradedStasheffMul act n (fun i : Fin n => b i) x := by
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
   rw [stasheffSum_def]
   simp only [negOnePowCast_smul_eq_self_of_charTwo]
@@ -236,13 +293,26 @@ theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) 
   congr 1
   · -- The composite terms agree on the nose.
     rw [ungradedStasheffComp_def]
-    simp only [ungradedAct_apply]
-    exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => MM.m (j + 1))
-      (fun k => MM.m (k + 1) x) n b).symm
+    simp only [hact]
+    exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => m (j + 1))
+      (fun k => m (k + 1) x) n b).symm
   · -- The terms collapsing a block are the differential terms and the product terms.
-    rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => MM.m (k + 1) x) n b,
-      ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => MM.ungradedAct_apply k a x,
-      ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => MM.ungradedAct_apply k a x]
+    rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => m (k + 1) x) n b,
+      ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => hact k a x,
+      ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => hact k a x]
+
+/-- **The Stasheff relations of a right `A∞` module over a DG algebra in characteristic two.**
+Over a ring of characteristic two, the unsuspended module Stasheff expression of arity `n + 1`
+(`TauCeti.AInfinityRightModule.stasheffSum`) of a right `A∞` module over a nonunital DG algebra
+`(A, d)` is the ungraded `A∞` relation of length `n` of its operations, for every module input `x`
+and algebra inputs `b 0, …, b (n - 1)` and whatever degrees are supplied. -/
+theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) (deg : ℕ → ℤ)
+    (b : ℕ → A) :
+    stasheffSum h.toAInfinityAlgebra MM.m x e deg b n =
+      ungradedStasheffComp MM.ungradedAct n (fun i : Fin n => b i) x +
+        ungradedStasheffDiff MM.ungradedAct d n (fun i : Fin n => b i) x +
+        ungradedStasheffMul MM.ungradedAct n (fun i : Fin n => b i) x :=
+  stasheffSum_eq_ungradedStasheff_of_apply_eq h MM.ungradedAct_apply n x e deg b
 
 /-! ### The ungraded module -/
 

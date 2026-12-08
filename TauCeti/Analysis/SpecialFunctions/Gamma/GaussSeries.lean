@@ -15,14 +15,15 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Gauss' series for digamma
 
 The paired reciprocal series `∑' n, (1 / (n + 1) - 1 / (s + n))` converges absolutely at
-every complex point, and outside the nonpositive integers it equals `digamma s + γ`.
+every complex point, and outside the nonpositive integers it equals `digamma s + γ`
+(`Complex.digamma_eq_gaussSeries`, and as a `HasSum` statement `Complex.hasSum_gaussSeries`).
 Pairing is essential: the two reciprocal series do not converge separately.
 
 The proof first identifies the sum on the positive real axis using the digamma recurrence
@@ -37,7 +38,11 @@ termwise. This gives Gauss' series for the derivative of digamma,
 `deriv digamma s = ∑ n, 1 / (s + n) ^ 2` at every regular point (`Complex.hasSum_deriv_digamma`),
 from which the series of the higher derivatives of digamma follow.
 
-On the real axis, the difference of two instances of the series is
+On the real axis, Gauss' series for the derivative is `ψ′(x) = ∑ₙ 1 / (x + n)²`
+(`Real.hasSum_deriv_digamma`), so `ψ′` decreases on `(0, ∞)` (`Real.antitoneOn_deriv_digamma`,
+adapted from `trigamma_le_of_le` in `DLMF/Gamma/Inequalities.lean` of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF)).
+The difference of two instances of the series is
 `ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` (`Real.hasSum_digamma_sub_digamma`). Its terms
 show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
 (`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
@@ -295,6 +300,13 @@ theorem digamma_eq_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
       ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
   simpa only [gaussSeries, gaussTerm] using digamma_eq_gaussSeries_regular hs
 
+/-- Gauss' paired reciprocal series sums to `digamma s + γ` away from the poles of digamma. -/
+theorem hasSum_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
+    HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n))
+      (digamma s + Real.eulerMascheroniConstant) := by
+  rw [digamma_eq_gaussSeries hs, neg_add_cancel_comm]
+  exact (summable_gaussSeries s).hasSum
+
 private theorem hasDerivAt_gaussTerm {s : ℂ} {n : ℕ} (hsn : s + n ≠ 0) :
     HasDerivAt (fun w ↦ gaussTerm w n) (1 / (s + n) ^ 2) s := by
   have h := (((hasDerivAt_id s).add_const (n : ℂ)).inv hsn).const_sub (1 / ((n : ℂ) + 1))
@@ -541,5 +553,27 @@ theorem digamma_add_one_sub_digamma_add_le {x x' a a' : ℝ} (hxa : 0 < x + a) (
     (mem_Ioi.2 hxa) (mem_Ioi.2 (by linarith : 0 < x' + a)) (by linarith)
   simp only [add_add_sub_cancel] at h₂
   linarith
+
+/-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
+real point `x`. -/
+theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    HasSum (fun n : ℕ ↦ 1 / (x + n) ^ 2) (deriv digamma x) := by
+  have h := Complex.hasSum_deriv_digamma (s := x) fun m hm ↦ hx m (by exact_mod_cast hm)
+  have e := TauCeti.iteratedDeriv_digamma_ofReal 1 (x := x) fun m ↦ hx m
+  rw [iteratedDeriv_one, iteratedDeriv_one] at e
+  rw [e] at h
+  rw [← Complex.hasSum_ofReal]
+  push_cast
+  exact h
+
+/-- The derivative of real digamma decreases along the positive real axis: `ψ′` is antitone on
+`(0, ∞)`. -/
+theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
+  intro x hx y hy hxy
+  rw [mem_Ioi] at hx hy
+  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  gcongr
 
 end Real

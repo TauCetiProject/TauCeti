@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Embeddings of a number field
@@ -29,8 +30,12 @@ to completions.
 
 * `TauCeti.NumberField.ringHomEquivAlgHomAlgebraicClosure`: the equivalence
   `(K →+* F) ≃ (K →ₐ[ℚ] AlgebraicClosure F)`.
+* `TauCeti.NumberField.algebraMap_norm_eq_prod_embeddings`: `N_{K/ℚ} x = ∏_φ φ x` over the complex
+  embeddings `φ`.
 * `RingHom.finiteDimensional_adjoin_range`: the image of a number field generates a finite
   dimensional subalgebra over any field.
+* `RingHom.comp_left_bijective`: a ring homomorphism from an algebraically closed field of
+  characteristic zero to a field induces a bijection on the embeddings of a number field.
 -/
 
 public section
@@ -59,11 +64,36 @@ theorem ringHomEquivAlgHomAlgebraicClosure_apply
     ringHomEquivAlgHomAlgebraicClosure hF σ x = algebraMap F (AlgebraicClosure F) (σ x) :=
   (rfl)
 
+/-- The norm of a number field over `ℚ` is the product of its images under the complex
+embeddings. -/
+theorem algebraMap_norm_eq_prod_embeddings (x : K) :
+    algebraMap ℚ ℂ (Algebra.norm ℚ x) = ∏ φ : K →+* ℂ, φ x := by
+  rw [(algebraMap ℚ ℂ).apply_norm_eq_finprod_comp_algebraMap_eq, ← finprod_eq_prod_of_fintype]
+  -- Every complex embedding restricts to the unique ring map `ℚ →+* ℂ`.
+  exact finprod_congr fun φ ↦ by simp [RingHom.ext_rat (φ.comp (algebraMap ℚ K)) (algebraMap ℚ ℂ)]
+
 end TauCeti.NumberField
 
 namespace RingHom
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- A ring homomorphism `ι : A →+* B` from an algebraically closed field of characteristic zero to
+a field induces a bijection `σ ↦ ι ∘ σ` from the embeddings of a number field `K` into `A` to those
+into `B`. -/
+theorem comp_left_bijective {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
+    (ι : A →+* B) : Function.Bijective fun σ : K →+* A ↦ ι.comp σ := by
+  have : CharZero B := (RingHom.charZero_iff ι.injective).mp inferInstance
+  let j := algebraMap B (AlgebraicClosure B)
+  -- Composition with the injective `ι` is injective. For surjectivity, compare in the algebraic
+  -- closure of `B`: the embeddings of `K` into `A` and into it are both `[K : ℚ]` in number, so
+  -- every `K →+* B →+* AlgebraicClosure B` factors through `ι`.
+  refine ⟨fun σ τ h ↦ RingHom.ext fun x ↦ ι.injective (DFunLike.congr_fun h x), fun σ ↦ ?_⟩
+  obtain ⟨τ, hτ⟩ := ((Fintype.bijective_iff_injective_and_card
+    fun σ : K →+* A ↦ (j.comp ι).comp σ).mpr
+      ⟨fun σ τ h ↦ RingHom.ext fun x ↦ (j.comp ι).injective (DFunLike.congr_fun h x),
+        by rw [NumberField.Embeddings.card, NumberField.Embeddings.card]⟩).2 (j.comp σ)
+  exact ⟨τ, RingHom.ext fun x ↦ j.injective (DFunLike.congr_fun hτ x)⟩
 
 /-- The image of a number field `K` in an `L`-algebra `A` generates a finite dimensional
 `L`-subalgebra: it is spanned by the images of a `ℚ`-basis of `K`. -/

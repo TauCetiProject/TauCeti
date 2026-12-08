@@ -57,7 +57,9 @@ Write `(q, r)` and `(q₁, r₁)` for admissible pairs, `2 ≤ q ≤ ∞` and `2
 Both estimates are stated for the directional derivatives `∂ₘ` as well
 (`TauCeti.exists_eLpNorm_eLpNorm_le_of_lineDerivOp_schrodingerPropagator_eq`,
 `TauCeti.exists_eLpNorm_eLpNorm_le_of_lineDerivOp_eq`). The Bessel potentials `J^s` are treated
-on their exact domains `H^s` in `TauCeti.Analysis.PDE.Schrodinger.Sobolev`.
+on their exact domains `H^s` in `TauCeti.Analysis.PDE.Schrodinger.Sobolev`. Solutions continuous in
+time after `g(D)`, with `g(D) G` only in the dual Strichartz space `L^{p₁}_t L^{r₁'}_x`, are treated
+in `TauCeti.Analysis.PDE.Schrodinger.ExactDomain`.
 
 To compare the bilinear pairing `w(φ) = ∫ φ w` of an `L²` function with tempered distributions
 against the inner product of `L²`, the proof uses that Duhamel's formula satisfies the weak

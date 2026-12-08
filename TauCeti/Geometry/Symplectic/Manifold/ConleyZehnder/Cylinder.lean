@@ -156,7 +156,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 omit [IsManifold I ∞ M] in
 /-- A seam map takes the same values at equal points, read in the common model of the tangent
 spaces. -/
-private theorem apply_eq_apply_of_eq (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x))
+theorem seamMap_congr (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x))
     {x y : M} (h : x = y) (w : E) : D x w = D y w := by
   subst h
   rfl
@@ -246,7 +246,7 @@ start to the end by the seam map at `γ 0`. -/
 theorem apply_zero_one (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hχ : IsSeamedCylinderFrame σ ω₀ D u φ₀ χ) (v : W) :
     χ (0, 1) v = D (γ 0) (χ (0, 0) v) :=
-  (hχ.seam 0 v).trans (apply_eq_apply_of_eq D (hu.apply_zero 0) _)
+  (hχ.seam 0 v).trans (seamMap_congr D (hu.apply_zero 0) _)
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ W]
 
@@ -446,7 +446,7 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     refine (d 1).symm_apply_eq.2 ((Ψ (1, 1)).injective ?_)
     -- The frames at `(1, 0)` and `(1, 1)` live over the same point only up to definitional
     -- equality, so the steps are composed as terms.
-    exact (((hbΨ 1 x).trans (hφ₀₁ x)).trans ((apply_eq_apply_of_eq D
+    exact (((hbΨ 1 x).trans (hφ₀₁ x)).trans ((seamMap_congr D
       (hu.apply_one _ (0 : unitInterval).property) _).symm.trans
         (congrArg (D (u (1, 0))) (hbΨ 0 x)).symm)).trans (hdΨ 1 (b 0 x)).symm
   refine ⟨fun p ↦ (b p.2).trans ((d 1).symm.trans (d (cylinderFrameParam p))), hAc, hAω,
@@ -701,6 +701,28 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq (h : σ.IsNondegenerate)
       frameConleyZehnderIndex ω₀ (hχ.isSymplecticFrame_apply_zero hu) hΦ hΦσ :=
   ((hu.exists_isSeamedCylinderFrame h hD hDσ hφ₀ hφ₀₁).choose_spec.frameConleyZehnderIndex_eq hu
     hχ hΦ hΦσ).symm
+
+/-- The index through a seamed cylinder only depends on its boundary curves through their values
+as functions. -/
+theorem IsSmoothSeamedCylinder.conleyZehnderIndex_congr (h : σ.IsNondegenerate)
+    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w) {γ' γ₀' : ℝ → M}
+    (hγ : γ = γ') (hγ₀ : γ₀ = γ₀') (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
+    (hu' : IsSmoothSeamedCylinder I f γ' γ₀' u)
+    (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀' t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v)) (hφ₀₁' : ∀ v, φ₀ 1 v = D (γ₀' 0) (φ₀ 0 v))
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ t) (Φ t a) (Φ t b) = σ.eval₂ (γ 0) a b)
+    (hΦσ' : ∀ (t : unitInterval) a b, σ.eval₂ (γ' t) (Φ t a) (Φ t b) = σ.eval₂ (γ' 0) a b) :
+    hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ =
+      hu'.conleyZehnderIndex h hD hDσ hφ₀' hφ₀₁' hΦ' hΦσ' := by
+  subst hγ hγ₀
+  rfl
 
 /-- **The index through a seamed cylinder along a nondegenerate seamed orbit is an integer.** If
 the family `Φ` starts at the identity and its endpoint `Φ(1)` agrees with the seam map `D (γ 0)` on

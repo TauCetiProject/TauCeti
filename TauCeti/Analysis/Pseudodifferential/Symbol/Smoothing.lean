@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Comp
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Smoothing symbols
@@ -75,6 +76,11 @@ theorem isSmoothing_iff_forall_nat {a : Symbol n V W m} :
     a.IsSmoothing ↔ ∀ N : ℕ, ∃ b : Symbol n V W (m - N), b.coefficient = a.coefficient := by
   refine ⟨fun h N => h _, fun h m' => (h ⌈m - m'⌉₊).elim fun b hb => ?_⟩
   exact ⟨inclusion (by linarith [Nat.le_ceil (m - m')]) b, by rw [coefficient_inclusion, hb]⟩
+
+/-- A symbol with the coefficient of a smoothing symbol, possibly of another order, is smoothing. -/
+theorem IsSmoothing.of_coefficient_eq {a : Symbol n V W m} {b : Symbol n V W m'}
+    (ha : a.IsSmoothing) (h : b.coefficient = a.coefficient) : b.IsSmoothing :=
+  fun m'' => (ha m'').imp fun _ hc => hc.trans h.symm
 
 @[simp]
 theorem isSmoothing_zero : (0 : Symbol n V W m).IsSmoothing := fun _ => ⟨0, rfl⟩

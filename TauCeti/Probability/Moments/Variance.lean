@@ -57,6 +57,10 @@ measure is a probability measure) tends to zero in measure when the variances te
 (Chebyshev), and almost everywhere on a fixed finite measure space when the variances are summable
 (Borel--Cantelli); the integrals themselves may vary and need not converge.
 
+On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
+moment `1` when the variance is nonzero: these are the normalizations under which central and
+local limit theorems are stated.
+
 ## Main statements
 
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
@@ -73,6 +77,8 @@ measure is a probability measure) tends to zero in measure when the variances te
   the squared `L²` norm of the projection onto `L²₀(P)` equals the variance.
 * `ProbabilityTheory.tendsto_variance_of_tendsto_eLpNorm_sub`: variance is continuous under
   L² convergence on a finite measure space.
+* `ProbabilityTheory.integral_sub_sq_eq_variance_add`: the bias–variance decomposition
+  `E (X - c)² = Var X + (E X - c)²` on a probability space.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
 * `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
@@ -124,6 +130,9 @@ measure is a probability measure) tends to zero in measure when the variances te
   function with nonzero variance has strictly positive integral.
 * `TauCeti.measure_setOf_eq_zero_lt_measure_univ_of_variance_ne_zero`: on a finite measure space,
   a real-valued function with nonzero variance satisfies `μ {ω | X ω = 0} < μ univ`.
+* `TauCeti.integral_sub_integral_div_sqrt_variance` and
+  `TauCeti.integral_sub_integral_div_sqrt_variance_sq`: the standardized variable
+  `(X - E[X]) / √Var[X]` has mean `0` and, when the variance is nonzero, second moment `1`.
 -/
 
 public section
@@ -200,6 +209,16 @@ theorem tendsto_variance_of_tendsto_eLpNorm_sub {α ι : Type*} [MeasurableSpace
     rw [← variance_congr hu.coeFn_toLp, variance_eq_norm_sub_const_sq,
       integral_congr_ae hu.coeFn_toLp]
   simpa only [← hvar] using (hLp.sub hconst).norm.pow 2
+
+/-- **The bias–variance decomposition.** On a probability space, the mean square deviation of a
+square-integrable real random variable `X` from a constant `c` is the variance of `X` plus the
+square of the bias `E X - c`. -/
+theorem integral_sub_sq_eq_variance_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (c : ℝ) :
+    ∫ ω, (X ω - c) ^ 2 ∂μ = variance X μ + (μ[X] - c) ^ 2 := by
+  rw [← variance_sub_const hX.aestronglyMeasurable c,
+    variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c))]
+  simp [integral_sub (hX.integrable one_le_two) (integrable_const c)]
 
 end ProbabilityTheory
 
@@ -491,6 +510,23 @@ theorem measure_setOf_eq_zero_lt_measure_univ_of_variance_ne_zero [IsFiniteMeasu
       simp only [Set.mem_ofPred_eq] at h0 ⊢
       simp [h0, hint]
     simp [variance, hev]
+
+/-- The standardized variable `(X - E[X]) / √Var[X]` of an integrable real random variable has
+mean `0`. When the variance vanishes the quotient is `0` by Lean's conventions, so no
+nondegeneracy hypothesis is needed. -/
+theorem integral_sub_integral_div_sqrt_variance [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : Integrable X μ) :
+    μ[fun ω ↦ (X ω - μ[X]) / √Var[X; μ]] = 0 := by
+  rw [integral_div, integral_sub hX (integrable_const _)]
+  simp
+
+/-- The standardized variable `(X - E[X]) / √Var[X]` of a real random variable with nonzero
+variance has second moment `1`. -/
+theorem integral_sub_integral_div_sqrt_variance_sq {X : Ω → ℝ} (hX : AEMeasurable X μ)
+    (hvar : Var[X; μ] ≠ 0) :
+    μ[(fun ω ↦ (X ω - μ[X]) / √Var[X; μ]) ^ 2] = 1 := by
+  simp only [Pi.pow_apply, div_pow]
+  rw [integral_div, ← variance_eq_integral hX, Real.sq_sqrt (variance_nonneg _ _), div_self hvar]
 
 end VarianceNeZero
 

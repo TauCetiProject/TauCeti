@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Calculus.SecondDerivative
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.ExtChartAt.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -45,6 +47,9 @@ Morse index is the negative index of inertia of the critical Hessian.
   modelled on a real normed space).
 * `TauCeti.criticalHessian_apply_eq_of_mem_maximalAtlas`: at a critical point the critical Hessian
   is the Hessian in an arbitrary chart of the maximal atlas, composed with the chart derivative.
+* `TauCeti.toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph`: at a critical
+  point the critical Hessian is the Hessian of the coordinate expression in a partial
+  diffeomorphism onto a normed space, such as a Darboux chart, composed with its derivative.
 * `TauCeti.ker_criticalHessian_eq_comap_of_mem_maximalAtlas` and
   `TauCeti.finrank_ker_criticalHessian_eq_of_mem_maximalAtlas`: at a critical point the kernel of
   the critical Hessian is the preimage, under the chart derivative, of the kernel of the Hessian in
@@ -867,6 +872,40 @@ theorem toQuadraticMap_toBilinForm_criticalHessian_comp (hf : ContMDiffAt I 𝓘
   simp [criticalHessian_comp_apply rfl hf hφ hcrit]
 
 end Comp
+
+section PartialDiffeomorph
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : WithTop ℕ∞}
+
+/-- **The critical Hessian read through a partial diffeomorphism onto a normed space.** If `f` is
+`C²` and critical at a point `x` of the source of a `C²` partial diffeomorphism `κ` onto a normed
+space `F`, the quadratic form of the critical Hessian of `f` at `x` is the Hessian quadratic form
+of the coordinate expression `f ∘ κ⁻¹` at `κ x`, precomposed with `dκ_x`. -/
+theorem toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph
+    {κ : PartialDiffeomorph I 𝓘(ℝ, F) M F n} (hn : 2 ≤ n) (hx : x ∈ κ.source)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hfx : mvfderiv I f x = 0) :
+    (criticalHessian I f x).toBilinForm.toQuadraticMap =
+      (hessianQuadraticForm (f ∘ κ.symm) (κ x)).comp
+        (mfderiv I 𝓘(ℝ, F) κ x : TangentSpace I x →ₗ[ℝ] TangentSpace 𝓘(ℝ, F) (κ x)) := by
+  have hn0 : n ≠ 0 := fun h ↦ by simp [h] at hn
+  have hκ : ContMDiffAt I 𝓘(ℝ, F) 2 κ x :=
+    (κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hx)).of_le hn
+  have hcrit : κ x ∈ criticalPoints 𝓘(ℝ, F) (f ∘ κ.symm) := by
+    rw [mem_criticalPoints, mvfderiv_eq_fderiv,
+      κ.fderiv_comp_symm_eq_zero hn0 hx (hf.mdifferentiableAt two_ne_zero) hfx,
+      ContinuousLinearMap.zero_comp]
+  -- Near `x`, `f` is its coordinate expression read through `κ`.
+  have hfe : f =ᶠ[𝓝 x] (f ∘ κ.symm) ∘ κ :=
+    eventually_of_mem (κ.open_source.mem_nhds hx) fun y hy ↦ by simp [κ.left_inv hy]
+  rw [criticalHessian_congr_of_eventuallyEq hfe, toQuadraticMap_toBilinForm_criticalHessian_comp
+    (contMDiffAt_iff_contDiffAt.2 (κ.contDiffAt_comp_symm hn hx hf)) hκ hcrit,
+    toQuadraticMap_toBilinForm_criticalHessian_modelSpace]
+  -- The two sides differ only in the coercions of `dκ_x` to a linear map: both compose the
+  -- Hessian form on `F` with `dκ_x`, whose codomain `TangentSpace 𝓘(ℝ, F) (κ x)` is `F` by
+  -- definition, but through different instance paths, so no rewriting lemma matches them.
+  rfl
+
+end PartialDiffeomorph
 
 section Chart
 

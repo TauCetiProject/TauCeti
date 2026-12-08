@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Complex.Circle
 import Mathlib.Geometry.Manifold.Complex
 import TauCeti.Analysis.Complex.QuasiPeriodic.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
+import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.Polynomial.Vieta
 import TauCeti.Topology.Discrete
 
@@ -59,8 +61,10 @@ the zero section.
 ## Main results
 
 * `TauCeti.FlatLine.contMDiff_proj`: the projection is holomorphic.
-* `TauCeti.FlatLine.contMDiffAt_fiberCoord`: the fibre coordinate over a fixed lift of the base
-  point is as regular as the map into the flat line.
+* `TauCeti.FlatLine.contMDiffAt_fiberCoord`: the fibre coordinate over a continuous lift of the
+  base point is as regular as the map into the flat line.
+* `TauCeti.FlatLine.contDiff_fiberCoord_self`: the fibre coordinate of a `C^n` map lying over the
+  projection `ℂ → ℂ / L` is `C^n`.
 * `TauCeti.FlatLine.exists_eq_mk_zero_of_mdifferentiable`: compact holomorphic curves in a flat
   line of infinite order lie on the zero section.
 
@@ -118,10 +122,19 @@ theorem vadd_def (ω : FlatLineLattice ψ) (p : ℂ × ℂ) :
     ω +ᵥ p = (p.1 + (toLattice ψ ω : ℂ), (ψ (toLattice ψ ω) : ℂ) * p.2) :=
   (rfl)
 
+/-- The first projection `(z, v) ↦ z`, equivariant from the action of `FlatLineLattice ψ` to the
+translation action of `L` on `ℂ`. -/
+def fstHom : ℂ × ℂ →ₑ[toLattice ψ] ℂ where
+  toFun := Prod.fst
+  map_vadd' ω p := by simp [Submodule.vadd_def, add_comm]
+
+@[simp]
+theorem fstHom_apply (p : ℂ × ℂ) : fstHom ψ p = p.1 :=
+  (rfl)
+
 /-- The action is free: already its first coordinate, a translation by `ω`, determines `ω`. -/
 instance : IsCancelVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
-  isCancelVAdd_iff_eq_zero_of_vadd_eq.2 fun ω p h ↦ (toLattice ψ).injective <| by
-    simpa [Prod.ext_iff] using congrArg Prod.fst h
+  (fstHom ψ).isCancelVAdd (toLattice ψ).injective
 
 instance : ContinuousConstVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
   ⟨fun ω ↦ by
@@ -144,15 +157,8 @@ instance (n : WithTop ℕ∞) : ContMDiffConstVAdd 𝓘(ℝ, ℂ × ℂ) n (Flat
 
 /-- The action is properly discontinuous because its first coordinate is the translation action
 of the discrete lattice `L` on `ℂ`. -/
-instance [DiscreteTopology L] : ProperlyDiscontinuousVAdd (FlatLineLattice ψ) (ℂ × ℂ) := by
-  refine ⟨fun {K₁ K₂} hK₁ hK₂ ↦ ?_⟩
-  refine ((ProperlyDiscontinuousVAdd.finite_disjoint_inter_image (Γ := L)
-    (hK₁.image continuous_fst) (hK₂.image continuous_fst)).preimage
-    (toLattice ψ).injective.injOn).subset ?_
-  rintro ω hω
-  obtain ⟨_, ⟨p, hp, rfl⟩, hq⟩ := hω
-  refine ⟨p.1 + (toLattice ψ ω : ℂ), ⟨p.1, mem_image_of_mem _ hp, ?_⟩, ⟨_, hq, rfl⟩⟩
-  simp [Submodule.vadd_def, add_comm]
+instance [DiscreteTopology L] : ProperlyDiscontinuousVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
+  (fstHom ψ).properlyDiscontinuousVAdd (toLattice ψ).injective continuous_fst
 
 end FlatLineLattice
 
@@ -192,6 +198,16 @@ theorem proj_mk (p : ℂ × ℂ) :
     proj (Quotient.mk _ p : FlatLine ψ) = Quotient.mk (AddAction.orbitRel L ℂ) p.1 :=
   (rfl)
 
+/-- A point of the flat line over `[z]` has a representative `(z, v)` over the lift `z` itself. -/
+theorem exists_eq_mk_of_proj_eq {x : FlatLine ψ} {z : ℂ}
+    (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) :
+    ∃ v, x = Quotient.mk _ (z, v) := by
+  obtain ⟨⟨z', v'⟩, rfl⟩ := Quotient.mk_surjective x
+  obtain ⟨γ, hγ⟩ : ∃ γ : L, (γ : ℂ) = z' - z :=
+    ⟨⟨_, L.orbitRelQuotient_mk_eq_mk_iff.1 hx⟩, rfl⟩
+  refine ⟨(ψ γ : ℂ)⁻¹ * v', ?_⟩
+  rw [← mk_add_mul z _ γ, mul_inv_cancel_left₀ (Circle.coe_ne_zero _), hγ, add_sub_cancel]
+
 variable [DiscreteTopology L]
 
 /-- The projection of the flat line to the torus is holomorphic. -/
@@ -228,12 +244,7 @@ omit [DiscreteTopology L] in
 theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
     (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) :
     Quotient.mk _ (z, fiberCoord z x) = x := by
-  obtain ⟨⟨z', v'⟩, rfl⟩ := Quotient.mk_surjective x
-  obtain ⟨γ, hγ⟩ : ∃ γ : L, (γ : ℂ) = z' - z :=
-    ⟨⟨_, L.orbitRelQuotient_mk_eq_mk_iff.1 hx⟩, rfl⟩
-  have h : ∃ v, (Quotient.mk _ (z', v') : FlatLine ψ) = Quotient.mk _ (z, v) := by
-    refine ⟨(ψ γ : ℂ)⁻¹ * v', ?_⟩
-    rw [← mk_add_mul z _ γ, mul_inv_cancel_left₀ (Circle.coe_ne_zero _), hγ, add_sub_cancel]
+  have h := exists_eq_mk_of_proj_eq hx
   rw [fiberCoord, dite_eq_left h]
   exact h.choose_spec.symm
 
@@ -305,16 +316,19 @@ private theorem mdifferentiableAt_fiberCoord {X : Type*} [TopologicalSpace X] [C
   exact (DifferentiableAt.mdifferentiableAt ((differentiableAt_const _).mul
     differentiableAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
 
-/-- **The fibre coordinate over a fixed lift is smooth.** Let `u` be a map into the flat line lying
-over the point `[z₀]` of the torus near `x`. If `u` is `C^n` at `x` for the underlying real
-manifold structure, so is its fibre coordinate over the lift `z₀`: near `x` it is `ψ ω` times the
-second coordinate of `u` in a chart of the flat line, for a fixed lattice vector `ω`. -/
+/-- **The fibre coordinate over a continuous lift is smooth.** Let `u` be a map into the flat line
+and `z` a lift of its base point near `x`, continuous at `x`, such as a fixed lift `z₀` of a
+constant base point or the identity lift of a map lying over the projection `ℂ → ℂ / L`. If `u` is
+`C^n` at `x` for the underlying real manifold structure, so is its fibre coordinate over the lift
+`z`: near `x` it is `ψ ω` times the second coordinate of `u` in a chart of the flat line, for a
+fixed lattice vector `ω`. -/
 theorem contMDiffAt_fiberCoord {X EX HX : Type*} [TopologicalSpace X] [NormedAddCommGroup EX]
     [NormedSpace ℝ EX] [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [ChartedSpace HX X]
-    {n : WithTop ℕ∞} {u : X → FlatLine ψ} {z₀ : ℂ} {x : X} (hu : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n u x)
-    (hb : ∀ᶠ x' in 𝓝 x, proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) z₀) :
-    ContMDiffAt IX 𝓘(ℝ, ℂ) n (fun x' ↦ fiberCoord z₀ (u x')) x := by
-  obtain ⟨ω, hω⟩ := exists_eventually_fiberCoord_eq hu.continuousAt continuousAt_const hb
+    {n : WithTop ℕ∞} {u : X → FlatLine ψ} {z : X → ℂ} {x : X}
+    (hu : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n u x) (hz : ContinuousAt z x)
+    (hb : ∀ᶠ x' in 𝓝 x, proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) (z x')) :
+    ContMDiffAt IX 𝓘(ℝ, ℂ) n (fun x' ↦ fiberCoord (z x') (u x')) x := by
+  obtain ⟨ω, hω⟩ := exists_eventually_fiberCoord_eq hu.continuousAt hz hb
   -- A smooth lift of `u` near `x`, through the chart of the flat line at `u x`.
   have hlift : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n (fun x' ↦ chartAt (ℂ × ℂ) (u x) (u x')) x :=
     (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas _)
@@ -322,6 +336,17 @@ theorem contMDiffAt_fiberCoord {X EX HX : Type*} [TopologicalSpace X] [NormedAdd
   refine ContMDiffAt.congr_of_eventuallyEq ?_ hω
   exact (contMDiffAt_iff_contDiffAt.2 ((contDiffAt_const (c := (ψ ω : ℂ))).mul
     contDiffAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
+
+/-- **The fibre coordinate of a map over the projection is as regular as the map.** If
+`u : ℂ → N` is `C^n` for the real manifold structures and lies over the projection `ℂ → ℂ / L`,
+`proj (u z) = [z]`, then its fibre coordinate `z ↦ fiberCoord z (u z)` over the identity lift is
+`C^n`. -/
+theorem contDiff_fiberCoord_self {n : WithTop ℕ∞} {u : ℂ → FlatLine ψ}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) n u)
+    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) :
+    ContDiff ℝ n fun z ↦ fiberCoord z (u z) :=
+  contMDiff_iff_contDiff.1 fun z ↦
+    contMDiffAt_fiberCoord (z := id) (hu z) continuousAt_id (.of_forall hb)
 
 /-! ### Compact holomorphic curves lie on the zero section -/
 
@@ -367,7 +392,7 @@ private theorem fiberEsymm_add (hfin : ∀ y, ((fun x ↦ proj (u x)) ⁻¹' {y}
     (z : ℂ) (ω : L) : fiberEsymm u j (z + ω) = (ψ ω : ℂ) ^ j * fiberEsymm u j z := by
   have hz : (Quotient.mk (AddAction.orbitRel L ℂ) (z + ω)) = Quotient.mk _ z :=
     L.orbitRelQuotient_mk_eq_mk_iff.2 (by simp)
-  rw [fiberEsymm, fiberEsymm, hz, ← smul_eq_mul, Multiset.pow_smul_esymm, Multiset.map_map]
+  rw [fiberEsymm, fiberEsymm, hz, ← Multiset.esymm_map_mul, Multiset.map_map]
   congr 1
   refine Multiset.map_congr rfl fun x hx ↦ ?_
   exact fiberCoord_add ((RiemannSurface.mem_fiberMultiset (hfin _)).1 hx).1 ω

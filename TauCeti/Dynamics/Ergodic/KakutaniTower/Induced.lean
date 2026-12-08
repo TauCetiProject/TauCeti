@@ -21,6 +21,13 @@ the tower onto `(X, T, μ)` (`TauCeti.isFactorMap_kakutaniTowerProjection`): it 
 measure to `μ` and intertwines the tower map with `T` almost everywhere. Every such system is thus
 a factor of the tower built from its first-return map; no invertibility is needed.
 
+So the tower has total mass `μ univ` (`TauCeti.kakutaniTowerMeasure_univ_returnHeight`), and the
+projection is also a factor map between the normalized probabilities: from the normalized tower
+measure `TauCeti.kakutaniTowerNormalizedMeasure` to `μ[|univ] = (μ univ)⁻¹ • μ`
+(`TauCeti.isFactorMap_kakutaniTowerProjection_normalized`). The base may equally carry the
+normalized restriction `(μ A)⁻¹ • μ.restrict A`, which the induced map preserves
+(`TauCeti.isFactorMap_kakutaniTowerProjection_normalized_smul`).
+
 The measure identity behind this is the level decomposition
 `μ E = ∑' k, μ ({x | k < positiveReturnTime T A x} ∩ A ∩ T^[k] ⁻¹' E)`
 (`TauCeti.measure_eq_tsum_lt_positiveReturnTime_inter_preimage`), whose levels are those of the
@@ -38,6 +45,11 @@ tower.
 * `TauCeti.kakutaniTowerProjection_kakutaniTowerMap`: the projection intertwines the tower map
   with `T` on columns with finite return time.
 * `TauCeti.isFactorMap_kakutaniTowerProjection`: the projection is a factor map.
+* `TauCeti.kakutaniTowerMeasure_univ_returnHeight`: the tower over the induced map has mass
+  `μ univ`.
+* `TauCeti.isFactorMap_kakutaniTowerProjection_normalized`,
+  `TauCeti.isFactorMap_kakutaniTowerProjection_normalized_smul`: the normalized form of the factor
+  map, with base measure `μ.restrict A` or `(μ A)⁻¹ • μ.restrict A`.
 
 ## References
 
@@ -49,7 +61,7 @@ tower.
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti
@@ -190,5 +202,45 @@ theorem isFactorMap_kakutaniTowerProjection [IsFiniteMeasure μ] (hT : MeasurePr
   filter_upwards [ae_mem_kakutaniTowerSet _ (measurable_returnHeight hT.measurable hA),
     ae_kakutaniTowerMeasure_of_ae ((ae_restrict_iff' hA).2 hfin)] with p hp hr
   exact kakutaniTowerProjection_kakutaniTowerMap hp hr
+
+/-- **Mass of the tower over the induced map.** For a measure-preserving `T` of a finite measure
+space and a measurable `A` whose forward saturation has full measure, the tower over the induced
+map, with base measure `μ.restrict A` and the return time as height, has total mass `μ univ`. -/
+theorem kakutaniTowerMeasure_univ_returnHeight [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) :
+    kakutaniTowerMeasure (μ.restrict A) (returnHeight T A) univ = μ univ := by
+  have h := measurePreserving_kakutaniTowerProjection hT hA hsat
+  conv_rhs => rw [← h.map_eq]
+  rw [Measure.map_apply h.measurable MeasurableSet.univ, preimage_univ]
+
+/-- **The normalized tower over the induced map is an extension of the normalized system.** For
+a measure-preserving `T` of a finite measure space and a measurable `A` whose forward saturation
+has full measure, the projection `(y, k) ↦ T^[k] y` is a factor map from the normalized Kakutani
+tower over the induced map on `(X, μ.restrict A)`, with the return time as height, onto
+`(X, T, μ[|univ])`. -/
+theorem isFactorMap_kakutaniTowerProjection_normalized [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) :
+    IsFactorMap (kakutaniTowerProjection T)
+      (kakutaniTowerMap (inducedMap T A) (returnHeight T A)) T
+      (kakutaniTowerNormalizedMeasure (μ.restrict A) (returnHeight T A)) μ[|univ] := by
+  rw [kakutaniTowerNormalizedMeasure_eq_inv_smul, kakutaniTowerMeasure_univ_returnHeight hT hA hsat,
+    ProbabilityTheory.cond, Measure.restrict_univ]
+  exact (isFactorMap_kakutaniTowerProjection hT hA hsat).smul_measure (μ univ)⁻¹
+
+/-- The normalized form with the normalized restriction `(μ A)⁻¹ • μ.restrict A` as base measure,
+which the induced map preserves (`TauCeti.measurePreserving_inducedMap_smul`). -/
+theorem isFactorMap_kakutaniTowerProjection_normalized_smul [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) :
+    IsFactorMap (kakutaniTowerProjection T)
+      (kakutaniTowerMap (inducedMap T A) (returnHeight T A)) T
+      (kakutaniTowerNormalizedMeasure ((μ A)⁻¹ • μ.restrict A) (returnHeight T A)) μ[|univ] := by
+  have hbase : kakutaniTowerNormalizedMeasure ((μ A)⁻¹ • μ.restrict A) (returnHeight T A) =
+      kakutaniTowerNormalizedMeasure (μ.restrict A) (returnHeight T A) := by
+    rcases eq_or_ne (μ A) 0 with hμA | hμA
+    · simp [Measure.restrict_eq_zero.2 hμA]
+    · exact kakutaniTowerNormalizedMeasure_smul _ _ (ENNReal.inv_ne_zero.2 (measure_ne_top μ A))
+        (ENNReal.inv_ne_top.2 hμA)
+  rw [hbase]
+  exact isFactorMap_kakutaniTowerProjection_normalized hT hA hsat
 
 end TauCeti

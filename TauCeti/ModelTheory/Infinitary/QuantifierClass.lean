@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Infinitary.ConstantAbstraction
-public import TauCeti.ModelTheory.Infinitary.SubstBounds
+public import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 
 /-!
 # Universal and existential infinitary formulas

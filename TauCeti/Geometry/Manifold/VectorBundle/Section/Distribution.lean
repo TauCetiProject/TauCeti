@@ -59,6 +59,8 @@ charts whose source does not contain `x`
   topology.
 * `TauCeti.BundleTest.ofCompactlySupportedCLE`: compactly supported smooth sections with the
   test topology of any covering family of smooth frames, continuously identified with bundle tests.
+* `TauCeti.BundleTest.ofCompactSpace`: on a compact manifold, all smooth sections, linearly
+  identified with bundle tests.
 * `Bundle.Trivialization.chartTestCLM`: extension of native test functions on a chart target to
   bundle tests, as a continuous linear map.
 * `Bundle.Trivialization.chartLocalizationCLM`: the chart localization of bundle tests, as a
@@ -230,6 +232,35 @@ theorem eventually_apply_comp_eq_zero {X : Type*} [TopologicalSpace X] {f : X �
   Filter.eventually_of_mem
     (hf.continuousAt.preimage_mem_nhds (isClosed_closure.isOpen_compl.mem_nhds hfx))
     fun _ hz ↦ Bundle.apply_eq_zero_of_notMem_closure hz
+
+section CompactSpace
+
+variable [CompactSpace M]
+
+variable (I F V) in
+/-- On a compact manifold every smooth section is a bundle test: the smooth sections and the bundle
+tests are linearly equivalent. -/
+def ofCompactSpace : Cₛ^∞⟮I; F, V⟯ ≃ₗ[ℝ] BundleTest I F V :=
+  (LinearEquiv.ofTop _ compactlySupported_eq_top).symm.trans (ofCompactlySupported I F V)
+
+/-- The test of a smooth section on a compact manifold has the values of the section. `simp` proves
+this through `TauCeti.BundleTest.coe_ofCompactlySupported_symm_ofCompactSpace`. -/
+theorem ofCompactSpace_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) : ofCompactSpace I F V s x = s x := by
+  simp [ofCompactSpace]
+
+/-- The smooth section of a bundle test on a compact manifold has the values of the test. -/
+@[simp]
+theorem ofCompactSpace_symm_apply (φ : BundleTest I F V) (x : M) :
+    (ofCompactSpace I F V).symm φ x = φ x := by
+  simp [ofCompactSpace]
+
+/-- The section underlying the test of a smooth section on a compact manifold is that section. -/
+@[simp]
+theorem coe_ofCompactlySupported_symm_ofCompactSpace (s : Cₛ^∞⟮I; F, V⟯) :
+    ((ofCompactlySupported I F V).symm (ofCompactSpace I F V s) : Cₛ^∞⟮I; F, V⟯) = s := by
+  simp [ofCompactSpace]
+
+end CompactSpace
 
 variable [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
 

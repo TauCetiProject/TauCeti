@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Composition
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.LinearAlgebra.Matrix.Module
 public import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import TauCeti.RingTheory.DiscreteValuationRing.MvPolynomial
@@ -63,6 +64,8 @@ array `Θ = ∑_k a_k Θ_k` has `∏_b det ψ_b(Θ) = ϖ^{∑_b c_b}` times a un
 
 ## Main results
 
+* `TauCeti.mem_blockSolutions_iff_sum_smul_eq_zero`: membership, with the matrices acting on
+  `E^n`.
 * `TauCeti.length_blockSolutions`: `length Sol = length_O (O^{ι × n} / R)`.
 * `TauCeti.length_blockSolutions_le_addVal_det`: `length Sol ≤ v(det ψ(Θ))` for every array `Θ`
   with rows in `Rel`.
@@ -126,6 +129,14 @@ def blockSolutions [Fintype ι] (E : Type*) [AddCommGroup E] [Module O E] :
 theorem mem_blockSolutions [Fintype ι] {E : Type*} [AddCommGroup E] [Module O E] {u : ι → n → E} :
     u ∈ blockSolutions ψ Rel E ↔ ∀ θ ∈ Rel, ∀ i, ∑ q, ∑ j, ψ (θ q) i j • u q j = 0 := by
   simp [blockSolutions]
+
+open scoped Matrix.Module in
+/-- Membership in the solution module, with the matrices acting on `E^n` by
+`Matrix.Module.matrixModule`: `∑ q, ψ(θ q) • u q = 0` for every `θ ∈ Rel`. -/
+theorem mem_blockSolutions_iff_sum_smul_eq_zero [Fintype ι] {E : Type*} [AddCommGroup E]
+    [Module O E] {u : ι → n → E} :
+    u ∈ blockSolutions ψ Rel E ↔ ∀ θ ∈ Rel, ∑ q, ψ (θ q) • u q = 0 := by
+  simp [funext_iff, Finset.sum_apply]
 
 /-- The span in `O^{ι × n}` of the rows of the block rows `ψ(θ) = (ψ(θ q))_q`, `θ ∈ Rel`: row `i`
 of `ψ(θ)` is the vector `(q, j) ↦ ψ(θ q) i j`. -/

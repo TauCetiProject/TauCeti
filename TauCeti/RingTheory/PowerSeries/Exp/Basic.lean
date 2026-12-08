@@ -40,6 +40,7 @@ the coefficients (the augmentation), and the higher coefficients are the moments
 * `PowerSeries.coeff_exp_eq_inv_factorial`: over a division ring, the coefficients `(n!)⁻¹` of
   `exp`.
 * `PowerSeries.isUnit_rescale_exp_add_rescale_neg_exp`: `e^{aX} + e^{-aX}` is a unit.
+* `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`: `exp X - 1` is `X` times a unit.
 * `AddMonoidAlgebra.expAlgHom_single`: `e^m ↦ e^{φ(m) X}`.
 * `AddMonoidAlgebra.constantCoeff_expAlgHom`: the constant coefficient of the exponential
   specialization is the sum of the coefficients.
@@ -76,6 +77,13 @@ theorem isUnit_rescale_exp_add_rescale_neg_exp (a : R) :
   rw [isUnit_iff_constantCoeff]
   simpa [constantCoeff_rescale, one_add_one_eq_two, map_ofNat] using
     (isUnit_iff_ne_zero.mpr (two_ne_zero' ℚ)).map (algebraMap ℚ R)
+
+/-- `exp X - 1` is `X` times a unit: its quotient by `X` has constant coefficient `1`. -/
+theorem exists_isUnit_exp_sub_one_eq_X_mul : ∃ U : R⟦X⟧, IsUnit U ∧ exp R - 1 = X * U := by
+  refine ⟨mk fun n ↦ coeff (n + 1) (exp R), ?_, ?_⟩
+  · rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
+    simp
+  · simpa using sub_const_eq_X_mul_shift (exp R)
 
 /-- The exponential monoid homomorphism sends `a` to the exponential series rescaled by `a`. -/
 @[simp]

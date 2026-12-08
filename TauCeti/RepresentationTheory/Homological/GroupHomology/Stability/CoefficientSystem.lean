@@ -35,7 +35,13 @@ maps `F_(n+1)`. The maps `τ_n : ρ_n → ρ_(n+1)`, `x ↦ c_(n+1) • F_n x`, 
 `diag(1, g)`, are `GL_n(R)`-equivariant (`TauCeti.GLCoefficientSystem.toShiftApp`). They form a
 morphism of coefficient systems `ρ ⟶ Σρ` exactly when `ρ` is central
 (`TauCeti.GLCoefficientSystem.isCentral_iff_map_toShiftApp`), because the two ways of carrying `ρ_n`
-into `ρ_(n+2)` differ by `s_(n+2)`; this morphism is `TauCeti.GLCoefficientSystem.toShift`.
+into `ρ_(n+2)` differ by `s_(n+2)`; this morphism is `TauCeti.GLCoefficientSystem.toShift`. The
+shift of a (strongly) central system is again (strongly) central.
+
+The degree of a system is defined through the cokernel of `τ`. The cokernel
+`TauCeti.GLCoefficientSystem.coker` of a morphism `f : ρ ⟶ σ` is the system of quotients
+`σ_n ⧸ f(ρ_n)`, with its projection `TauCeti.GLCoefficientSystem.toCoker` and universal property
+`TauCeti.GLCoefficientSystem.cokerDesc`; it is (strongly) central when `σ` is.
 
 Two systems serve as the basic examples. The constant system `TauCeti.GLCoefficientSystem.const`
 on an abelian group `A`, with trivial actions and identity maps, is strongly central, and its `τ`
@@ -57,6 +63,9 @@ Kallen's numbering from `1`.
 * `TauCeti.GLCoefficientSystem.shift`: the shifted system `Σρ`.
 * `TauCeti.GLCoefficientSystem.toShiftApp`, `TauCeti.GLCoefficientSystem.toShift`: the maps
   `τ_n : ρ_n → (Σρ)_n` and, for a central system, the morphism `τ : ρ ⟶ Σρ`.
+* `TauCeti.GLCoefficientSystem.coker`, `TauCeti.GLCoefficientSystem.toCoker`,
+  `TauCeti.GLCoefficientSystem.cokerDesc`: the cokernel of a morphism of coefficient systems, its
+  projection and its universal property.
 * `TauCeti.GLCoefficientSystem.const`, `TauCeti.GLCoefficientSystem.standard`: the constant and
   the standard systems.
 * `TauCeti.standardRep`: the standard representation `TauCeti.stdRep` of `GL (Fin n) R` on column
@@ -66,11 +75,18 @@ Kallen's numbering from `1`.
 
 * `TauCeti.GLCoefficientSystem.mapHom_naturality`: the structure morphisms `mapHom` are natural
   in morphisms of coefficient systems.
+* `TauCeti.GLCoefficientSystem.isIso_iff_bijective`: a morphism of coefficient systems is an
+  isomorphism exactly when its components are bijective.
+* `TauCeti.GLCoefficientSystem.IsStronglyCentral.shift`,
+  `TauCeti.GLCoefficientSystem.IsStronglyCentral.coker`: shifts and cokernels of strongly
+  central systems are strongly central.
 * `TauCeti.GLCoefficientSystem.isCentral_iff_map_toShiftApp`: `ρ` is central if and only if the
   maps `τ_n` commute with the structure maps of `ρ` and `Σρ`.
 * `TauCeti.GLCoefficientSystem.isStronglyCentral_const`,
   `TauCeti.GLCoefficientSystem.isStronglyCentral_standard`: the constant and standard systems are
   strongly central.
+* `TauCeti.GLCoefficientSystem.isStronglyCentral_of_subsingleton`: a system whose terms are all
+  zero is strongly central.
 * `TauCeti.GLCoefficientSystem.standard_toShiftApp_hom_apply`: for the standard system,
   `τ_n v = (0; v)`.
 
@@ -165,6 +181,29 @@ theorem mapHom_naturality {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ)
   ext x
   exact f.comm n x
 
+/-- A morphism of coefficient systems is an isomorphism exactly when each of its components is
+bijective. -/
+theorem isIso_iff_bijective {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ) :
+    IsIso f ↔ ∀ n, Function.Bijective (f.app n).hom := by
+  refine ⟨fun _ n ↦ ?_, fun hf ↦ ?_⟩
+  · refine (ConcreteCategory.isIso_iff_bijective (f.app n)).1 ⟨(inv f).app n, ?_, ?_⟩
+    · rw [← comp_app, IsIso.hom_inv_id, id_app]
+    · rw [← comp_app, IsIso.inv_hom_id, id_app]
+  · have (n : ℕ) : IsIso (f.app n) := (ConcreteCategory.isIso_iff_bijective _).2 (hf n)
+    refine ⟨⟨fun n ↦ inv (f.app n), fun n y ↦ (hf (n + 1)).1 ?_⟩, ?_, ?_⟩
+    · rw [← f.comm]
+      simp
+    · ext n x
+      simp
+    · ext n x
+      simp
+
+/-- The components of a split monomorphism of coefficient systems are injective. -/
+theorem app_hom_injective_of_isSplitMono {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ)
+    [IsSplitMono f] (n : ℕ) : Function.Injective (f.app n).hom :=
+  Function.LeftInverse.injective (g := ((retraction f).app n).hom) fun x ↦ by
+    rw [← Rep.comp_apply, ← comp_app, IsSplitMono.id, id_app, Rep.id_apply]
+
 /-- A coefficient system is **central** when the image of `ρ_n` in `ρ_(n+2)` is fixed by the
 permutation matrix `s_(n+2)` exchanging the last two coordinates. -/
 structure IsCentral : Prop where
@@ -202,6 +241,13 @@ theorem const_map_apply (A : Type w) [AddCommGroup A] (n : ℕ) (x : A) :
 theorem isStronglyCentral_const (A : Type w) [AddCommGroup A] :
     (const R A).IsStronglyCentral :=
   ⟨⟨fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+
+variable {ρ} in
+/-- A system whose terms are all zero is strongly central. -/
+theorem isStronglyCentral_of_subsingleton (h : ∀ n, Subsingleton (ρ.obj n)) :
+    ρ.IsStronglyCentral where
+  permutationGL_swap_apply_map_map n _ := (h (n + 2)).elim _ _
+  transvectionUnit_apply_map_map n _ := (h (n + 2)).elim _ _
 
 /-! ### The shift -/
 
@@ -263,10 +309,144 @@ def toShift (hρ : ρ.IsCentral) : ρ ⟶ ρ.shift :=
 @[simp]
 theorem toShift_app (hρ : ρ.IsCentral) (n : ℕ) : (ρ.toShift hρ).app n = ρ.toShiftApp n := (rfl)
 
+/-- The shift of a central system is central: the lower inclusion `g ↦ diag(1, g)` carries the
+exchange `s_(n+2)` of the last two coordinates to `s_(n+3)`. -/
+theorem IsCentral.shift (hρ : ρ.IsCentral) : ρ.shift.IsCentral where
+  permutationGL_swap_apply_map_map n x := by
+    rw [shift_obj_ρ_apply, shift_map_apply, shift_map_apply,
+      Function.Embedding.extendGL_permutationGL_swap]
+    simp only [Fin.coe_succEmb, Fin.succ_castSucc, Fin.succ_last]
+    exact hρ.permutationGL_swap_apply_map_map (n + 1) x
+
+/-- The shift of a strongly central system is strongly central: the lower inclusion
+`g ↦ diag(1, g)` carries `s_(n+2)` to `s_(n+3)` and `e_(n+1,n+2)` to `e_(n+2,n+3)`. -/
+theorem IsStronglyCentral.shift (hρ : ρ.IsStronglyCentral) : ρ.shift.IsStronglyCentral where
+  toIsCentral := hρ.toIsCentral.shift
+  transvectionUnit_apply_map_map n x := by
+    rw [shift_obj_ρ_apply, shift_map_apply, shift_map_apply,
+      Function.Embedding.extendGL_transvectionUnit]
+    simp only [Fin.coe_succEmb, Fin.succ_castSucc, Fin.succ_last]
+    exact hρ.transvectionUnit_apply_map_map (n + 1) x
+
 /-- For a constant system, `τ_n` is the identity. -/
 @[simp]
 theorem const_toShiftApp_hom_apply (A : Type w) [AddCommGroup A] (n : ℕ) (x : A) :
     ((const R A).toShiftApp n).hom x = x := (rfl)
+
+/-! ### Cokernels -/
+
+section Coker
+
+variable {ρ σ τ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ)
+
+/- The `ℤ`-module structure of a quotient `ℤ`-module `σ_n ⧸ f(ρ_n)` is not definitionally the
+canonical `ℤ`-module structure of its additive group; the representation on the quotient uses the
+former. -/
+attribute [local instance 1100] Submodule.Quotient.module
+
+/-- The **cokernel** of a morphism `f : ρ ⟶ σ` of coefficient systems: the quotients
+`σ_n ⧸ f(ρ_n)`, with the actions and structure maps induced from `σ`. -/
+@[expose]
+def coker : GLCoefficientSystem.{u, w} R where
+  obj n := (σ.obj n).quotient (LinearMap.range (f.app n).hom.toLinearMap) fun g ↦ by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨(ρ.obj n).ρ g x, Rep.hom_comm_apply _ _ _⟩
+  map n := Submodule.mapQ _ _ (σ.map n) (by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨ρ.map n x, (f.comm n x).symm⟩)
+  map_ρ_apply n g x := by
+    induction x using Submodule.Quotient.induction_on
+    simp
+
+/-- The action on the cokernel is induced from that on `σ`. -/
+@[simp]
+theorem coker_obj_ρ_mk (n : ℕ) (g : GL (Fin n) R) (y : σ.obj n) :
+    ((coker f).obj n).ρ g (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk ((σ.obj n).ρ g y) := (rfl)
+
+/-- The structure maps of the cokernel are induced from those of `σ`. -/
+@[simp]
+theorem coker_map_mk (n : ℕ) (y : σ.obj n) :
+    (coker f).map n (Submodule.Quotient.mk y) = Submodule.Quotient.mk (σ.map n y) := (rfl)
+
+/-- The projection `σ ⟶ coker f` onto the cokernel. -/
+def toCoker : σ ⟶ coker f where
+  app n := (σ.obj n).mkQ _ _
+  comm _ _ := rfl
+
+/-- The projection onto the cokernel is the quotient map. -/
+@[simp]
+theorem toCoker_app_hom_apply (n : ℕ) (y : σ.obj n) :
+    ((toCoker f).app n).hom y = Submodule.Quotient.mk y := (rfl)
+
+/-- The projection onto the cokernel is surjective in each degree. -/
+theorem toCoker_app_surjective (n : ℕ) : Function.Surjective ((toCoker f).app n).hom :=
+  Submodule.mkQ_surjective _
+
+/-- An element of `σ_n` vanishes in the cokernel exactly when it lies in the image of `ρ_n`. -/
+theorem toCoker_app_hom_eq_zero_iff {n : ℕ} {y : σ.obj n} :
+    ((toCoker f).app n).hom y = 0 ↔ ∃ x, (f.app n).hom x = y :=
+  Submodule.Quotient.mk_eq_zero _
+
+/-- The composite of a morphism with the projection onto its cokernel vanishes. -/
+theorem toCoker_app_hom_app_hom (n : ℕ) (x : ρ.obj n) :
+    ((toCoker f).app n).hom ((f.app n).hom x) = 0 :=
+  toCoker_app_hom_eq_zero_iff f |>.2 ⟨x, rfl⟩
+
+/-- Morphisms out of the cokernel agree when they agree after the projection. -/
+@[ext]
+theorem coker_hom_ext {a b : coker f ⟶ τ} (h : toCoker f ≫ a = toCoker f ≫ b) : a = b := by
+  ext n y
+  obtain ⟨y, rfl⟩ := toCoker_app_surjective f n y
+  exact congr(($h).app n |>.hom y)
+
+/-- The **universal property of the cokernel**: a morphism `g : σ ⟶ τ` that vanishes on the image
+of `f` factors through the projection onto `coker f`. -/
+def cokerDesc (g : σ ⟶ τ) (hg : ∀ n x, (g.app n).hom ((f.app n).hom x) = 0) : coker f ⟶ τ where
+  app n := Rep.ofHom ((Submodule.liftQ _ (g.app n).hom.toLinearMap (by
+    rintro _ ⟨x, rfl⟩
+    exact hg n x)).intertwiningMap_of_isIntertwiningMap _ _ fun h y ↦ by
+      induction y using Submodule.Quotient.induction_on
+      exact Rep.hom_comm_apply (g.app n) h _)
+  comm n y := by
+    induction y using Submodule.Quotient.induction_on
+    exact g.comm n _
+
+/-- The morphism induced on the cokernel. -/
+@[simp]
+theorem cokerDesc_app_hom_mk (g : σ ⟶ τ) (hg : ∀ n x, (g.app n).hom ((f.app n).hom x) = 0)
+    (n : ℕ) (y : σ.obj n) :
+    ((cokerDesc f g hg).app n).hom (Submodule.Quotient.mk y) = (g.app n).hom y := (rfl)
+
+/-- The morphism induced on the cokernel factors the given one through the projection. -/
+@[reassoc (attr := simp)]
+theorem toCoker_cokerDesc (g : σ ⟶ τ) (hg : ∀ n x, (g.app n).hom ((f.app n).hom x) = 0) :
+    toCoker f ≫ cokerDesc f g hg = g := by
+  ext n y
+  exact cokerDesc_app_hom_mk f g hg n y
+
+/-- The cokernel vanishes in degree `n` exactly when the component `f_n` is surjective. -/
+theorem subsingleton_coker_obj_iff {n : ℕ} :
+    Subsingleton ((coker f).obj n) ↔ Function.Surjective (f.app n).hom := by
+  -- The terms of the cokernel are the quotients `σ_n ⧸ f(ρ_n)`.
+  change Subsingleton (_ ⧸ _) ↔ _
+  rw [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top,
+    Representation.IntertwiningMap.coe_toLinearMap]
+
+/-- The cokernel of a morphism into a central system is central. -/
+theorem IsCentral.coker (hσ : σ.IsCentral) : (coker f).IsCentral where
+  permutationGL_swap_apply_map_map n y := by
+    induction y using Submodule.Quotient.induction_on with
+    | H y => exact congrArg Submodule.Quotient.mk (hσ.permutationGL_swap_apply_map_map n y)
+
+/-- The cokernel of a morphism into a strongly central system is strongly central. -/
+theorem IsStronglyCentral.coker (hσ : σ.IsStronglyCentral) : (coker f).IsStronglyCentral where
+  toIsCentral := hσ.toIsCentral.coker f
+  transvectionUnit_apply_map_map n y := by
+    induction y using Submodule.Quotient.induction_on with
+    | H y => exact congrArg Submodule.Quotient.mk (hσ.transvectionUnit_apply_map_map n y)
+
+end Coker
 
 end GLCoefficientSystem
 
@@ -300,6 +480,10 @@ abbrev GLCoefficientSystem.standard : GLCoefficientSystem.{u, u} R where
         Matrix.one_apply]
 
 namespace GLCoefficientSystem
+
+/-- The structure maps of the standard system append a zero last coordinate. -/
+theorem standard_map_apply {n : ℕ} (v : Fin n → R) :
+    (standard R).map n v = Function.ExtendByZero.linearMap ℤ R Fin.castSucc v := (rfl)
 
 /-- The standard system is strongly central: the image of `Rⁿ` in `Rⁿ⁺²` consists of vectors whose
 last two coordinates vanish, which `s_(n+2)` and `e_(n+1,n+2)` fix. -/

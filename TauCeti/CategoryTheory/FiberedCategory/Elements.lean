@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.BasedCategory
-public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.InGroupoids
 
 /-!
 # The category fibred in sets of a presheaf

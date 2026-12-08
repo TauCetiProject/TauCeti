@@ -25,12 +25,23 @@ The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ -
 `‖u⁻¹‖ * ‖t‖ < 1`; in particular `(1 - w) * u + d` is a unit with
 `‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M` and `M * ‖d‖ < 1 - ‖w‖`
 (which forces `‖w‖ < 1`).
+Dually, if `a` is a unit and `a + t` is not, then `‖a⁻¹‖⁻¹ ≤ ‖t‖`
+(`NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add`).
 An element `x` with `‖x y - 1‖ < 1` and `‖y x - 1‖ < 1` for some `y` is a unit
 (`NormedRing.isUnit_of_norm_mul_sub_one_lt`), and if `U V = 1` then `‖P Q - 1‖` is controlled by
 `‖P - U‖` and `‖Q - V‖` (`NormedRing.norm_mul_sub_one_le_of_mul_eq_one`).
 Mathlib records these inverses only through asymptotic `O`-bounds such as
 `NormedRing.inverse_add_norm`; the explicit constants are needed for inductive constructions
 that perturb a unit infinitely often, such as Cohen–Hewitt factorization.
+
+If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the relative inverse
+satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
+displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
+`NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
+near `1`). Summability of geometric series
+ensures that `u + D` is a unit under this relative smallness condition.
+
+The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
 
 When the ring is moreover a real normed space, its unit group is an open subset of a normed space,
 hence locally path connected (`Units.instLocallyPathConnectedSpace`), so the path component of `1`
@@ -44,6 +55,8 @@ G. Horváth and T. Kania, *Twisting exponential spectra*, Lemma 2.1.
 public section
 
 namespace NormedRing
+
+section
 
 variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
 
@@ -83,6 +96,76 @@ theorem norm_inverse_add_le (u : Rˣ) {t : R}
     nlinarith
   · rw [Ring.inverse_non_unit _ hunit, norm_zero]
     exact div_nonneg (norm_nonneg _) hden.le
+
+end
+
+section
+
+variable {R : Type*} [SeminormedRing R]
+
+/-- A left inverse of `1 + E` differs from `1` by at most `‖E‖ / (1 - ‖E‖)`. -/
+theorem norm_sub_one_le_div_of_mul_one_add_eq_one
+    {X E : R} (h : X * (1 + E) = 1) (hE : ‖E‖ < 1) :
+    ‖X - 1‖ ≤ ‖E‖ / (1 - ‖E‖) := by
+  rw [mul_add, mul_one] at h
+  have hdiff : X - 1 = -E - (X - 1) * E := by
+    calc
+      X - 1 = -(X * E) := by rw [← h]; abel
+      _ = -E - (X - 1) * E := by noncomm_ring
+  have hle : ‖X - 1‖ ≤ ‖E‖ + ‖X - 1‖ * ‖E‖ := calc
+    ‖X - 1‖ = ‖-E - (X - 1) * E‖ := congrArg (fun r : R ↦ ‖r‖) hdiff
+    _ ≤ ‖-E‖ + ‖(X - 1) * E‖ := norm_sub_le _ _
+    _ ≤ ‖E‖ + ‖X - 1‖ * ‖E‖ := add_le_add (le_of_eq (norm_neg E)) (_root_.norm_mul_le (X - 1) E)
+  rw [le_div_iff₀ (sub_pos.mpr hE)]
+  linarith only [hle]
+
+/-- If the perturbation of a unit is already known to be a unit, the relative inverse
+displacement is controlled by the norm of the relative perturbation. -/
+theorem norm_inverse_add_mul_sub_one_le (u : Rˣ) {D : R}
+    (huD : IsUnit ((u : R) + D)) (h : ‖(↑u⁻¹ : R) * D‖ < 1) :
+    ‖Ring.inverse ((u : R) + D) * (u : R) - 1‖ ≤
+      ‖(↑u⁻¹ : R) * D‖ / (1 - ‖(↑u⁻¹ : R) * D‖) := by
+  apply norm_sub_one_le_div_of_mul_one_add_eq_one _ h
+  have hfactor : (u : R) * (1 + (↑u⁻¹ : R) * D) = (u : R) + D := by
+    simp [mul_add, ← mul_assoc]
+  rw [mul_assoc, hfactor]
+  exact Ring.inverse_mul_cancel _ huD
+
+/-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 1`, then
+`‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖)`. -/
+theorem norm_units_inv_sub_one_le (u : Rˣ) (hu : ‖(u : R) - 1‖ < 1) :
+    ‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖) :=
+  norm_sub_one_le_div_of_mul_one_add_eq_one (by rw [add_sub_cancel, Units.inv_mul]) hu
+
+/-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 2⁻¹`, then
+`‖(↑u⁻¹ : R) - 1‖ < 1`. -/
+theorem norm_units_inv_sub_one_lt_one (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹) :
+    ‖(↑u⁻¹ : R) - 1‖ < 1 := by
+  refine (norm_units_inv_sub_one_le u (hu.trans (by norm_num))).trans_lt ?_
+  rw [div_lt_one (by linarith)]
+  linarith
+
+end
+
+variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
+
+/-- In a normed ring with summable geometric series, a unit remains a unit under an
+additive perturbation whose relative norm is less than one. -/
+theorem isUnit_add_of_norm_inv_mul_lt_one
+    (u : Rˣ) {D : R} (h : ‖(↑u⁻¹ : R) * D‖ < 1) : IsUnit ((u : R) + D) := by
+  have hnorm : ‖-((↑u⁻¹ : R) * D)‖ < 1 := by rwa [norm_neg]
+  have hnear : IsUnit (1 + (↑u⁻¹ : R) * D) := by
+    simpa only [sub_neg_eq_add] using IsUnit.one_sub_of_norm_lt_one hnorm
+  simpa [mul_add, ← mul_assoc] using u.isUnit.mul hnear
+
+/-- A perturbation `t` that makes `a + t` a nonunit, for a unit `a`, has norm at least
+`‖a⁻¹‖⁻¹`: the units contain the open ball of radius `‖a⁻¹‖⁻¹` about `a`. -/
+theorem inv_norm_inverse_le_norm_of_not_isUnit_add {a t : R} (ha : IsUnit a)
+    (h : ¬IsUnit (a + t)) : ‖Ring.inverse a‖⁻¹ ≤ ‖t‖ := by
+  obtain ⟨u, rfl⟩ := ha
+  rw [Ring.inverse_unit]
+  by_contra! ht
+  exact h (by simpa only [Units.val_add] using (u.add t ht).isUnit)
 
 /-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `M * ‖d‖ < 1 - ‖w‖`, gives a
 unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. The hypothesis forces `‖w‖ < 1`,

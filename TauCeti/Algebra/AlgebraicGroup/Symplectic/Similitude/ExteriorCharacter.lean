@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.WeylAction
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PositiveSubring
 public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -41,13 +41,16 @@ polynomials.
 
 ## Main declarations
 
-* `TauCeti.SymplecticSimilitude.letterWeight`, `TauCeti.SymplecticSimilitude.pairSum`,
-  `TauCeti.SymplecticSimilitude.exteriorCharacter` and
+* `TauCeti.SymplecticSimilitude.pairSum`, `TauCeti.SymplecticSimilitude.exteriorCharacter` and
   `TauCeti.SymplecticSimilitude.fundamentalCharacter`.
 * `TauCeti.SymplecticSimilitude.mk_exteriorCharacter_eq_prod`: the generating function
   `∑ₖ E_k Uᵏ = ∏ᵢ (1 + xᵢ U + t U²)`.
 * `TauCeti.SymplecticSimilitude.exteriorCharacter_mem_invariantSubring` and
   `TauCeti.SymplecticSimilitude.fundamentalCharacter_mem_invariantSubring`: Weyl invariance.
+* `TauCeti.SymplecticSimilitude.exteriorCharacter_mem_positiveInvariantSubring` and
+  `TauCeti.SymplecticSimilitude.fundamentalCharacter_mem_positiveInvariantSubring`: the `E_k` and
+  `F_k` are Weyl-invariant polynomials in the letters, so they lie in the positive invariant
+  subring `B_g^W`.
 * `TauCeti.SymplecticSimilitude.exteriorCharacter_zero`, `exteriorCharacter_one`,
   `exteriorCharacter_two_mul` and `exteriorCharacter_of_two_mul_lt`: `E₀ = 1`, `E₁ = ∑ᵢ xᵢ`,
   `E_{2g} = t^g` and `E_k = 0` for `k > 2g`.
@@ -70,21 +73,7 @@ namespace TauCeti.SymplecticSimilitude
 
 variable {g : ℕ}
 
-/-! ### The letters and the pair sums -/
-
-/-- **The weights of the standard representation of `GSp₂g`** on its symplectic basis: `eᵢ` on
-`inl i`, the weight of `eᵢ`, and `e_t - eᵢ` on `inr i`, the weight of `fᵢ`. Their monomials are
-the `2g` letters `zᵢ` and `t/zᵢ`. -/
-def letterWeight : Fin g ⊕ Fin g → Weight g :=
-  Sum.elim standardWeight pairedWeight
-
-@[simp]
-theorem letterWeight_inl (i : Fin g) : letterWeight (.inl i) = standardWeight i :=
-  (rfl)
-
-@[simp]
-theorem letterWeight_inr (i : Fin g) : letterWeight (.inr i) = pairedWeight i :=
-  (rfl)
+/-! ### The pair sums -/
 
 /-- **The pair sum** `xᵢ = zᵢ + t/zᵢ`: the character of the `i`-th hyperbolic plane
 `span(eᵢ, fᵢ)`. -/
@@ -238,6 +227,48 @@ theorem fundamentalCharacter_mem_invariantSubring (i : Fin g) :
   sub_mem (exteriorCharacter_mem_invariantSubring _)
     (mul_mem monomial_multiplierWeight_mem_invariantSubring
       (exteriorCharacter_mem_invariantSubring _))
+
+/-! ### Membership in the positive subrings -/
+
+/-- The pair sum `xᵢ = zᵢ + t/zᵢ` lies in `B_g`. -/
+@[simp]
+theorem pairSum_mem_positiveSubring (i : Fin g) : pairSum i ∈ positiveSubring g := by
+  rw [pairSum_def]
+  exact add_mem (monomial_standardWeight_mem_positiveSubring i)
+    (monomial_pairedWeight_mem_positiveSubring i)
+
+/-- Every exterior character `E_k`, a polynomial in the letters, lies in `B_g`. -/
+@[simp]
+theorem exteriorCharacter_mem_positiveSubring (k : ℤ) :
+    exteriorCharacter g k ∈ positiveSubring g := by
+  rcases lt_or_ge k 0 with hk | hk
+  · rw [exteriorCharacter_of_neg hk]
+    exact zero_mem _
+  lift k to ℕ using hk
+  rw [mem_positiveSubring_iff_mem_adjoin, Algebra.adjoin_range_eq_range_aeval,
+    exteriorCharacter_natCast]
+  exact AlgHom.mem_range_self _ _
+
+/-- Every fundamental character `F_k = E_k - t E_{k-2}` lies in `B_g`. -/
+@[simp]
+theorem fundamentalCharacter_mem_positiveSubring (i : Fin g) :
+    fundamentalCharacter i ∈ positiveSubring g := by
+  rw [fundamentalCharacter_def]
+  exact sub_mem (exteriorCharacter_mem_positiveSubring _)
+    (mul_mem (monomial_multiplierWeight_mem_positiveSubring i.pos)
+      (exteriorCharacter_mem_positiveSubring _))
+
+/-- Every exterior character `E_k` lies in `B_g^W`. -/
+theorem exteriorCharacter_mem_positiveInvariantSubring (k : ℤ) :
+    exteriorCharacter g k ∈ positiveInvariantSubring g :=
+  mem_positiveInvariantSubring.mpr ⟨exteriorCharacter_mem_positiveSubring k,
+    exteriorCharacter_mem_invariantSubring k⟩
+
+/-- Every fundamental character `F_k` lies in `B_g^W`. -/
+theorem fundamentalCharacter_mem_positiveInvariantSubring (i : Fin g) :
+    fundamentalCharacter i ∈ positiveInvariantSubring g :=
+  mem_positiveInvariantSubring.mpr ⟨fundamentalCharacter_mem_positiveSubring i,
+    fundamentalCharacter_mem_invariantSubring i⟩
 
 /-! ### Exterior characters as traces -/
 

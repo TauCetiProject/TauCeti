@@ -62,7 +62,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   finite-dimensional simple algebra, such as a division algebra, to an algebra of the same finrank
   is bijective, hence an algebra equivalence. It is the algebra analogue of Mathlib's
   `LinearMap.linearEquivOfInjective`, with injectivity supplied by the simple source.
-* `AlgHom.range_comp_left_of_injective`, `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
+* `AlgHom.range_comp_left_of_injective`, `AlgHom.exists_comp_eq_of_range_subset`,
+  `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
   `AlgHom.range_comp_right_of_surjective`: ranges of composition maps on algebra homomorphisms,
   characterized by lifting values and by vanishing on a kernel.
 * `AlgHom.range_comp_left_eq_fixedPoints`: when the image of an injective coefficient map is the
@@ -72,6 +73,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   descent is the only homomorphism factoring it.
 * `Function.Injective.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from
   `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
+* `RingHom.toSemilinearMapOfAlgebra`: views an algebra-compatible ring endomorphism `ψ : K →+* K`
+  as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`.
 
 ## Implementation notes
 
@@ -243,6 +246,19 @@ theorem AlgHom.range_comp_left_of_injective (ψ : R →ₐ[k] S) (hψ : Function
     AlgHom.ext fun a ↦ ?_⟩
   exact congrArg Subtype.val ((AlgEquiv.ofInjective ψ hψ).apply_symm_apply ⟨x a, hx a⟩)
 
+/-- An equivariant algebra homomorphism `φ : A →ₐ[k] S` whose range lies in the range of an
+injective equivariant `ψ : R →ₐ[k] S` factors as `ψ ∘ χ` for an equivariant `χ : A →ₐ[k] R`. -/
+theorem AlgHom.exists_comp_eq_of_range_subset {G : Type*} [SMul G A] [SMul G R] [SMul G S]
+    (ψ : R →ₐ[k] S) (hψ_inj : Function.Injective ψ)
+    (hψ : ∀ (g : G) (r : R), g • ψ r = ψ (g • r))
+    (φ : A →ₐ[k] S) (hφ : ∀ (g : G) (a : A), g • φ a = φ (g • a))
+    (hrange : Set.range φ ⊆ Set.range ψ) :
+    ∃ χ : A →ₐ[k] R, (∀ a : A, ψ (χ a) = φ a) ∧ (∀ (g : G) (a : A), g • χ a = χ (g • a)) := by
+  obtain ⟨χ, hχ⟩ : φ ∈ Set.range (fun x : A →ₐ[k] R ↦ ψ.comp x) :=
+    (AlgHom.range_comp_left_of_injective ψ hψ_inj).ge fun a ↦ hrange ⟨a, rfl⟩
+  have hψχ (a : A) : ψ (χ a) = φ a := DFunLike.congr_fun hχ a
+  exact ⟨χ, hψχ, fun g a ↦ hψ_inj (by rw [← hψ, hψχ, hψχ, hφ])⟩
+
 /-- Lifting through an injective coefficient map can be tested on any algebra generating family. -/
 theorem AlgHom.range_comp_left_eq_of_adjoin_eq_top (ψ : R →ₐ[k] S)
     (hψ : Function.Injective ψ) {ι : Type*} {a : ι → A}
@@ -352,3 +368,23 @@ theorem Function.Injective.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring 
   refine hj ?_
   rw [map_smul, map_smul, Algebra.smul_def, Algebra.smul_def, hab, ← mul_assoc,
     Algebra.commutes, h_mul]
+
+section Semilinear
+
+/-- View a ring endomorphism `ψ : K →+* K` compatible with `φ : B →+* B` along `algebraMap B K`
+as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`. -/
+def RingHom.toSemilinearMapOfAlgebra {B K : Type*} [CommSemiring B] [Semiring K] [Algebra B K]
+    (ψ : K →+* K) {φ : B →+* B} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) :
+    K →ₛₗ[φ] K where
+  toFun := ψ
+  map_add' := map_add ψ
+  map_smul' b y := by rw [Algebra.smul_def, map_mul, hφψ, ← Algebra.smul_def]
+
+/-- `RingHom.toSemilinearMapOfAlgebra` agrees pointwise with the underlying ring homomorphism. -/
+@[simp]
+theorem RingHom.toSemilinearMapOfAlgebra_apply {B K : Type*} [CommSemiring B] [Semiring K]
+    [Algebra B K] (ψ : K →+* K) {φ : B →+* B}
+    (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) (x : K) :
+    ψ.toSemilinearMapOfAlgebra hφψ x = ψ x := (rfl)
+
+end Semilinear

@@ -24,9 +24,12 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
 
 * `TauCeti.inner_apply_self_eq_zero_of_skew`, `TauCeti.mem_orthogonal_span_singleton_of_skew`:
   for a skew-symmetric map `f`, `⟪f x, x⟫ = 0` and `f x ∈ (ℝ ∙ x)ᗮ`.
+* `TauCeti.apply_smul_of_skew`: a skew-symmetric map is homogeneous, `f (c • y) = c • f y`.
 * `TauCeti.norm_sq_apply_of_skew`: for a skew-symmetric map `f`, `‖f x‖ ^ 2 = -⟪x, f (f x)⟫`.
 * `TauCeti.inner_apply_apply_of_skew_of_sq_neg_id`, `TauCeti.norm_apply_of_skew_of_sq_neg_id`:
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
+* `TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id`: such a map sends a unit vector `x` to
+  a unit vector orthogonal to it, so `(x, f x)` is orthonormal.
 * `TauCeti.inner_apply_apply_comm_of_skew_of_rightInverse`: a right inverse `g` of a
   skew-symmetric map `f`, such as the inverse of an invertible one, satisfies
   `⟪g x, f y⟫ = ⟪f x, g y⟫`.
@@ -73,6 +76,12 @@ theorem inner_self_apply_eq_zero_of_skew {f : E → E}
     ⟪x, f x⟫_ℝ = 0 := by
   rw [real_inner_comm, inner_apply_self_eq_zero_of_skew hf]
 
+/-- A skew-symmetric map on a real inner product space is homogeneous: `f (c • y) = c • f y`. -/
+theorem apply_smul_of_skew {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (c : ℝ) (y : E) :
+    f (c • y) = c • f y :=
+  ext_inner_right ℝ fun z ↦ by rw [hf, real_inner_smul_left, real_inner_smul_left, hf, mul_neg]
+
 /-- For a skew-symmetric map `f` on a real inner product space, `f x` lies in `(ℝ ∙ x)ᗮ`. -/
 theorem mem_orthogonal_span_singleton_of_skew {f : E → E}
     (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (x : E) :
@@ -97,6 +106,17 @@ theorem norm_apply_of_skew_of_sq_neg_id {f : E → E}
     ‖f x‖ = ‖x‖ := by
   rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
     inner_apply_apply_of_skew_of_sq_neg_id hf hsq]
+
+/-- A skew-symmetric map satisfying `f (f y) = -y` sends a unit vector `x` to a unit vector
+orthogonal to it, so `(x, f x)` is orthonormal. -/
+theorem orthonormal_self_apply_of_skew_of_sq_neg_id {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) {x : E} (hx : ‖x‖ = 1) :
+    Orthonormal ℝ ![x, f x] := by
+  have hfx : ‖f x‖ = 1 := (norm_apply_of_skew_of_sq_neg_id hf hsq x).trans hx
+  rw [orthonormal_iff_ite]
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hx, hfx, inner_self_apply_eq_zero_of_skew hf, inner_apply_self_eq_zero_of_skew hf]
 
 /-- A right inverse `g` of a skew-symmetric map `f` is `f`-symmetric: `f (g y) = y` for all `y`
 gives `⟪g x, f y⟫ = -⟪x, y⟫ = ⟪f x, g y⟫`. -/

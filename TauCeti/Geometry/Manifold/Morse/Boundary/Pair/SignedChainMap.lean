@@ -187,66 +187,6 @@ private abbrev IsRecordCoordinates (g : M → M → ℝ)
         g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z)
 
 include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
-/-- **A coordinate at an endpoint of the compactified intersection.** Let `g z` be functions whose
-pullbacks are coordinates of the records near the records of points of
-`S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, and `q` a record, with a half-open chart at it, whose middle
-component is not in `S`. Let `κ` be a function on `M` with `s κ → -∞` along the middle components
-of the records tending to `q`, for a sign `s`, and such that, for a sign `ε`, near the middle
-component `w.2.1` of every record `w` close to `q`, `κ` is continuous on `S` and `ε κ` orders `S`
-as `g w.2.1` does. Then `q` has a coordinate `ψ`, continuous and injective near it, ordering the
-records near every other nearby record `z` as `g z.2.1` does, with a local minimum at `q` if
-`ε s = 1` and a local maximum if `ε s = -1`. -/
-private theorem exists_coordinate_of_tendsto_atBot {g : M → M → ℝ}
-    {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
-    (hUref : IsRecordCoordinates g Uref) {q : pairRecordClosure hX₀ hX₁ p r c₀ c₁}
-    (hqS : (q : M × M × M).2.1 ∉ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)
-    {N : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)} (hN : N ∈ 𝓝 q) {δ : ℝ} (hδ : 0 < δ)
-    (e : Ico (0 : ℝ) δ ≃ₜ N)
-    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : pairRecordClosure hX₀ hX₁ p r c₀ c₁) = q) {κ : M → ℝ}
-    {ε s : ℝ} (hε : ε = 1 ∨ ε = -1) (hs : s = 1 ∨ s = -1)
-    (hlim : Tendsto (fun w : M × M × M ↦ s * κ w.2.1) (𝓝[hX₀.pairRecord hX₁ c₀ c₁ ''
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)] (q : M × M × M)) atBot)
-    (hκ : ∀ᶠ w in 𝓝[hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)]
-        (q : M × M × M),
-      ContinuousWithinAt κ (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) w.2.1 ∧
-      ∀ᶠ w' in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] w.2.1,
-        (ε * κ w.2.1 < ε * κ w' ↔ g w.2.1 w.2.1 < g w.2.1 w') ∧
-          (ε * κ w' < ε * κ w.2.1 ↔ g w.2.1 w' < g w.2.1 w.2.1)) :
-    ∃ (V : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁))
-      (ψ : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → ℝ), IsOpen V ∧ q ∈ V ∧ ContinuousOn ψ V ∧
-      InjOn ψ V ∧
-      (∀ z ∈ V, z ≠ q → (z : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
-        ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ g (z : M × M × M).2.1 (z : M × M × M).2.1 <
-          g (z : M × M × M).2.1 (w : M × M × M).2.1)) ∧
-      (ε * s = 1 → IsLocalMin ψ q) ∧ (ε * s = -1 → IsLocalMax ψ q) := by
-  obtain ⟨hP'o, hrec, -, hsep⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
-  -- Near `q`, the other points of the compactified intersection are records of points of `S`.
-  have hval : Tendsto (↑) (𝓝[≠] q) (𝓝[hX₀.pairRecord hX₁ c₀ c₁ ''
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)] (q : M × M × M)) :=
-    tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds, (hsep q).mono fun w hw ↦ (hrec w hw) ▸ mem_image_of_mem _ hw⟩
-  have hπc : Continuous fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦ (w : M × M × M).2.1 :=
-    (continuous_fst.comp continuous_snd).comp continuous_subtypeVal
-  -- So near `q`, `κ` is continuous on the records and orders them like `g`.
-  have hnear : ∀ᶠ w in 𝓝 q, w ≠ q →
-      (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
-      ContinuousAt (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦ κ (w : M × M × M).2.1) w ∧
-      ∀ᶠ w' : pairRecordClosure hX₀ hX₁ p r c₀ c₁ in 𝓝 w,
-        (ε * κ (w : M × M × M).2.1 < ε * κ (w' : M × M × M).2.1 ↔
-          g (w : M × M × M).2.1 (w : M × M × M).2.1 <
-            g (w : M × M × M).2.1 (w' : M × M × M).2.1) ∧
-        (ε * κ (w' : M × M × M).2.1 < ε * κ (w : M × M × M).2.1 ↔
-          g (w : M × M × M).2.1 (w' : M × M × M).2.1 <
-            g (w : M × M × M).2.1 (w : M × M × M).2.1) := by
-    filter_upwards [eventually_nhdsWithin_iff.1 ((hsep q).and (hval.eventually hκ))] with w hw hwq
-    obtain ⟨hwP, hwc, hwB⟩ := hw hwq
-    have hπ := tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hP'o.mem_nhds hwP⟩
-    exact ⟨hwP, hwc.tendsto.comp hπ, hπ.eventually hwB⟩
-  exact exists_orientingCoordinate_of_tendsto_atBot hP'o hqS
-    (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he hε hs
-    hnear (hlim.comp hval)
-
-include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **Coordinates at the endpoints of the compactified intersection.** Let `g z` be functions
 increasing along the orientation of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at each point `z` of `S`,
 whose pullbacks are coordinates of the records near the records of points of `S`. Every record `x`
@@ -277,7 +217,13 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
   have hRs := hX₀.sourceBrokenRecords_eq_image hX₁ (p := p) (r := r) (c₁ := c₁) hc₀ hgap₀
   have hRt := hX₀.targetBrokenRecords_eq_image hX₁ (p := p) (r := r) (c₀ := c₀) hc₁ hgap₁
   have hdisj := hX₀.disjoint_sourceBrokenRecords_targetBrokenRecords hX₁ p r c₀ c₁
-  rcases ((pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁).2.2.1 x).2 hx with hxs | hxt
+  obtain ⟨hP'o, hrec, hBr, hsep⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
+  have hPR : ∀ w ∈ {w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ |
+      (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r},
+      (w : M × M × M) ∈
+        hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :=
+    fun w hw ↦ (hrec w hw) ▸ mem_image_of_mem _ hw
+  rcases (hBr x).2 hx with hxs | hxt
   · -- At a configuration broken at the source, the crossing times `σ` of the level `c₀` along the
     -- orbits of `X₀` tend to `-∞`, and `ε σ` orders the records like `g`.
     obtain ⟨_, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_sourceBrokenRecords h₀ h₁
@@ -288,8 +234,10 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
       hind hc₀ hgap₀ (c₁ := c₁) hg hc
     dsimp only at hcx
     rw [hcx] at hA hB
-    obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀
-      h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hUref hx hN hδ e he
+    obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ :=
+      exists_orientingCoordinate_of_tendsto_comp_atBot hP'o hx (hsep x) continuous_subtypeVal
+        (π := fun w : M × M × M ↦ w.2.1) (continuous_fst.comp continuous_snd) hPR (fun _ hw ↦ hw)
+        (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he
       (κ := Flow.levelCrossingTime hX₀.flow f₀ c₀) (ε := hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c)
       (by rcases h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hc (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
         with h' | h' <;> simp [h']) (.inl rfl)
@@ -316,8 +264,10 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
       hind hc₁ hgap₁ (c₀ := c₀) hg hc
     dsimp only at hcx
     rw [hcx] at hA hB
-    obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀
-      h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hUref hx hN hδ e he
+    obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ :=
+      exists_orientingCoordinate_of_tendsto_comp_atBot hP'o hx (hsep x) continuous_subtypeVal
+        (π := fun w : M × M × M ↦ w.2.1) (continuous_fst.comp continuous_snd) hPR (fun _ hw ↦ hw)
+        (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he
       (κ := Flow.levelCrossingTime hX₁.flow f₁ c₁) (ε := hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c)
       (by rcases h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hc (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
         with h' | h' <;> simp [h']) (.inr rfl)

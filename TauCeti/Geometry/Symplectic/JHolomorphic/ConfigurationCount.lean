@@ -942,6 +942,28 @@ theorem hasProd_ofPowerSeries_configurationCountSeries (hs : s.Pairwise r)
         (not_lt.1 fun hcC ↦ hcT ?_)
   exact ⟨⟨c, hc⟩, hT (hC.mem_toFinset.2 hcC), rfl⟩
 
+open Function in
+/-- **The generating series over an indexed family is the product of the local series.** Let the
+candidates be the values of an injective family `e : κ → ι`, pairwise compatible, of positive
+period `N` and finitely many below each cutoff, with weights `w (e j) k = [t ^ k] g j` given by
+series `g j` with constant term `1`. Then the generating series `∑_A Gr(A) e^A` of the
+configuration counts is the infinite product `∏_j g j (e ^ cls (e j))` over the indices. -/
+theorem hasProd_ofPowerSeries_configurationCountSeries_range {κ : Type*} {e : κ → ι}
+    (he : Injective e) (hr : Pairwise (r on e)) {g : κ → R⟦X⟧}
+    (hpos : ∀ c ∈ Set.range e, 0 < N (cls c))
+    (hfin : ∀ C : ℝ, {c ∈ Set.range e | N (cls c) ≤ C}.Finite)
+    (hw : ∀ j k, w (e j) k = coeff k (g j)) (hg : ∀ j, constantCoeff (g j) = 1) :
+    HasProd (fun j ↦ ofPowerSeries (cls (e j)) (hpos _ ⟨j, rfl⟩) (g j))
+      (configurationCountSeries r cls w hpos hfin) := by
+  classical
+  -- Extend the local series by `1` off the candidates and reindex the candidates by `κ`.
+  have key := hasProd_ofPowerSeries_configurationCountSeries (w := w) (f := extend e g 1)
+    (by rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij; exact hr (ne_of_apply_ne e hij)) hpos hfin
+    (by rintro _ ⟨j, rfl⟩ k; rw [he.extend_apply, hw])
+    (by rintro _ ⟨j, rfl⟩; rw [he.extend_apply, hg])
+  refine ((Equiv.ofInjective e he).hasProd_iff.2 key).congr_fun fun j ↦ ?_
+  simp only [comp_apply, Equiv.ofInjective_apply, he.extend_apply]
+
 end Series
 
 end TauCeti

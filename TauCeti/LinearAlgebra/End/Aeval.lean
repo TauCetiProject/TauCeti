@@ -34,7 +34,9 @@ complementary (`Module.End.isCompl_ker_aeval_of_isCoprime`).
 
 Polynomial identities in an endomorphism are local on `Spec R`: a polynomial kills `f` once its
 image kills the base change of `f` to the localization at every maximal ideal
-(`Module.End.aeval_eq_zero_of_forall_baseChange_localization`).
+(`Module.End.aeval_eq_zero_of_forall_baseChange_localization`). More generally, any family of
+semilinear maps with trivial common kernel intertwining endomorphisms and coefficient actions
+reflects polynomial annihilation (`Polynomial.eval₂_eq_zero_of_trivial_common_kernel`).
 -/
 
 public section
@@ -42,6 +44,54 @@ public section
 open Polynomial
 
 namespace Module.End
+
+section Semiring
+
+/-- If a semilinear map `ψ : M →ₛₗ[σ] M'` intertwines endomorphisms `α` and `β` and intertwines
+coefficient ring homomorphisms `c` and `c'` along `φ : R →+* R'`, then `ψ` intertwines
+`Polynomial.eval₂ c α Q` and `Polynomial.eval₂ c' β (Q.map φ)`. -/
+theorem _root_.LinearMap.comp_eval₂_eq_eval₂_map_comp {A A' M M' R R' : Type*}
+    [Semiring A] [Semiring A'] [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A' M']
+    [Semiring R] [Semiring R'] {σ : A →+* A'} (ψ : M →ₛₗ[σ] M')
+    {α : End A M} {β : End A' M'} (h : ψ.comp α = β.comp ψ) {φ : R →+* R'}
+    {c : R →+* End A M} {c' : R' →+* End A' M'} (hc : ∀ r : R, ψ.comp (c r) = (c' (φ r)).comp ψ)
+    (Q : R[X]) :
+    ψ.comp (Polynomial.eval₂ c α Q) = (Polynomial.eval₂ c' β (Q.map φ)).comp ψ := by
+  induction Q using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp [hp, hq, LinearMap.comp_add, LinearMap.add_comp]
+  | monomial n r =>
+    calc
+      ψ.comp (Polynomial.eval₂ c α (Polynomial.monomial n r))
+        = (ψ.comp (c r)).comp (α ^ n) := by
+            simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+      _ = (c' (φ r)).comp (ψ.comp (α ^ n)) := by rw [hc r, LinearMap.comp_assoc]
+      _ = (c' (φ r)).comp ((β ^ n).comp ψ) := by
+            rw [(commute_pow_left_of_commute h.symm n).symm]
+      _ = (Polynomial.eval₂ c' β ((Polynomial.monomial n r).map φ)).comp ψ := by
+            simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+
+/-- If a family of semilinear maps `ψ i : M →ₛₗ[σ i] N i` has trivial common kernel, intertwines
+`(c', β)` with `(c i ∘ φ, β' i)`, and `Q.map φ` annihilates `(c i, β' i)` for every `i`, then
+`Q` annihilates `(c', β)`. -/
+theorem _root_.Polynomial.eval₂_eq_zero_of_trivial_common_kernel {R' R B M : Type*}
+    [Semiring R'] [Semiring R] [Semiring B] [AddCommMonoid M] [Module B M]
+    {κ : Sort*} {B' N : κ → Type*}
+    [∀ i, Semiring (B' i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module (B' i) (N i)]
+    {σ : ∀ i, B →+* B' i} {φ : R' →+* R} {c' : R' →+* End B M}
+    {c : ∀ i, R →+* End (B' i) (N i)} {β : End B M}
+    {β' : ∀ i, End (B' i) (N i)} (Q : R'[X])
+    (ψ : ∀ i, M →ₛₗ[σ i] N i) (hker : ∀ x : M, (∀ i, ψ i x = 0) → x = 0)
+    (hβ : ∀ i, (ψ i).comp β = (β' i).comp (ψ i))
+    (hc : ∀ i a, (ψ i).comp (c' a) = (c i (φ a)).comp (ψ i))
+    (hQ : ∀ i, Polynomial.eval₂ (c i) (β' i) (Q.map φ) = 0) :
+    Polynomial.eval₂ c' β Q = 0 :=
+  LinearMap.ext fun x ↦ hker _ fun i ↦ by
+    have hcomm := (ψ i).comp_eval₂_eq_eval₂_map_comp (hβ i) (hc i) Q
+    simpa only [LinearMap.comp_apply, hQ i, LinearMap.zero_apply] using
+      LinearMap.congr_fun hcomm x
+
+end Semiring
 
 section CommSemiring
 
@@ -52,13 +102,10 @@ coefficients transported along the ring homomorphism. -/
 theorem aeval_map_comp_of_comp_eq {R₂ : Type*} [CommSemiring R₂] [Module R₂ M₂] {σ : R →+* R₂}
     {f : M →ₛₗ[σ] M₂} {g : End R M} {g₂ : End R₂ M₂} (h : g₂.comp f = f.comp g) (p : R[X]) :
     (aeval g₂ (p.map σ)).comp f = f.comp (aeval g p) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [Polynomial.map_add, LinearMap.add_comp, LinearMap.comp_add, hp, hq]
-  | monomial n a =>
-    ext x
-    have hn := LinearMap.congr_fun (commute_pow_left_of_commute h n) x
-    simp only [LinearMap.comp_apply] at hn
-    simp [aeval_monomial, Algebra.algebraMap_eq_smul_one, hn]
+  simpa only [Polynomial.aeval_def] using
+    (LinearMap.comp_eval₂_eq_eval₂_map_comp f h.symm (φ := σ)
+      (c := algebraMap R (End R M)) (c' := algebraMap R₂ (End R₂ M₂))
+      (fun r ↦ by ext x; simp [Algebra.algebraMap_eq_smul_one]) p).symm
 
 /-- A linear map intertwining two endomorphisms intertwines every polynomial in them. -/
 theorem aeval_comp_of_comp_eq [Module R M₂] {f : M →ₗ[R] M₂} {g : End R M} {g₂ : End R M₂}

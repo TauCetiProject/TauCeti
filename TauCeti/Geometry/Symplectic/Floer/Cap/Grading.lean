@@ -48,7 +48,10 @@ the capped orbit.
   the index of `Φ` (`TauCeti.Floer.RawCap.conleyZehnderIndex_reflect`,
   `TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_reflect`), from the identity for smooth caps
   `TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex_comp_prodMap_neg`:
-  `CZ(H∨, reflected cap) = -CZ(H, cap)`.
+  `CZ(H∨, reflected cap) = -CZ(H, cap)`. The same holds for a family `Φ'` along a loop with the
+  values of `γ.symm` based at a point equal to `x`, such as the loop of the reflected orbit, with
+  the reflected cap class read as a cap class of that loop
+  (`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_congrLoop_reflect`).
 * **Integrality.** Suppose that `Φ` starts at the identity and that its endpoint `Φ(1)` fixes no
   nonzero vector, as the linearized flow along a nondegenerate one-periodic orbit does. In a
   periodic symplectic frame along `γ`, `Φ` becomes a path of linear symplectic maps from the
@@ -106,6 +109,7 @@ sign.
   determined by its action and its Conley–Zehnder index.
 * `TauCeti.Floer.RawCap.conleyZehnderIndex_reflect`,
   `TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_reflect`,
+  `TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_congrLoop_reflect`,
   `TauCeti.Floer.SphericalCapClass.grading_reflect`: the reflection identity
   `CZ(H∨, reflected cap) = -CZ(H, cap)`.
 * `TauCeti.Floer.RawCap.exists_int_conleyZehnderIndex_eq`,
@@ -322,6 +326,27 @@ theorem conleyZehnderIndex_reflect (hcap' : ∃ u, IsSmoothBasedCap I γ.symm u)
   induction q using induction_on with
   | h D => rw [reflect_mk, conleyZehnderIndex_mk, conleyZehnderIndex_mk,
       RawCap.conleyZehnderIndex_reflect h hcap hΦ hΦσ hcap' hΦ₀ hΦ' hΦ'σ hΦ'Φ]
+
+/-- **The reflection identity for cap classes, on a loop equal to the reversed loop.** Let `γ'` be
+a loop based at a point `x'` equal to `x`, with the values of the reversed loop `γ.symm`, such as
+the loop of the reflected orbit, and let `Φ'` be a family along `γ'` with `Φ'(t) ∘ Φ(1) = Φ(1 - t)`.
+Then the Conley–Zehnder index of `Φ'` at the reflected cap class, read as a cap class of `γ'`
+(`TauCeti.Floer.SphericalCapClass.congrLoop`), is minus the index of `Φ` at the cap class. -/
+theorem conleyZehnderIndex_congrLoop_reflect {x' : M} (hx : x = x') {γ' : Ω M x'}
+    (hγ : ∀ t, γ.symm t = γ' t)
+    (hc' : ∀ a, c (hurewiczIntHom M x' 1 a) = h.firstChernHom x' a)
+    (hcap' : ∃ u, IsSmoothBasedCap I γ' u) (hΦ₀ : ∀ v, Φ 0 v = v)
+    {Φ' : ∀ t, TangentSpace I (γ' 0) ≃L[ℝ] TangentSpace I (γ' t)}
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ' q.1 q.2⟩ : TangentBundle I M))
+    (hΦ'σ : ∀ t u v, σ.eval₂ (γ' t) (Φ' t u) (Φ' t v) = σ.eval₂ (γ' 0) u v)
+    (hΦ'Φ : ∀ t v, Φ' t (Φ 1 v) = Φ (unitInterval.symm t) v) (q : SphericalCapClass ω c γ) :
+    conleyZehnderIndex h hc' hcap' hΦ' hΦ'σ (congrLoop hx hγ (reflect q)) =
+      -conleyZehnderIndex h hc hcap hΦ hΦσ q := by
+  subst hx
+  obtain rfl : γ.symm = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl]
+  exact conleyZehnderIndex_reflect h hc hcap hΦ hΦσ hcap' hΦ₀ hΦ' hΦ'σ hΦ'Φ q
 
 /-- **Two cap classes differ by a class of the period group.** The Conley–Zehnder indices of two
 cap classes of `γ` differ by minus the degree `2 c₁` of the class by which they differ. -/
