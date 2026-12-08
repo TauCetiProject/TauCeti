@@ -104,6 +104,22 @@ theorem binomial_localLimit {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) <
   rwa [integral_of_hasLaw_bernoulliMeasure hreal, variance_of_hasLaw_bernoulliMeasure hreal,
     hbin, Int.cast_natCast] at h
 
+/-- The normal density with mean `n p` and variance `n p (1 - p)` at `y` is
+`n_σ²((y - n p) / √n) / √n`, where `n_σ²` is the normal density with mean `0` and variance
+`σ² = p (1 - p)`. -/
+private theorem gaussianPDFReal_mul_mul_one_sub {n : ℕ} (hn : n ≠ 0) {p : ℝ} (hp₀ : 0 ≤ p)
+    (hp₁ : p ≤ 1) (y : ℝ) :
+    gaussianPDFReal (n * p) (n * p * (1 - p)).toNNReal y =
+      gaussianPDFReal 0 (p * (1 - p)).toNNReal ((y - n * p) / √(n : ℝ)) / √(n : ℝ) := by
+  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
+  have hpq : 0 ≤ p * (1 - p) := mul_nonneg hp₀ (sub_nonneg.2 hp₁)
+  -- The variance `n p (1 - p)` is `(√n)² · p (1 - p)`.
+  have hvar : ((n : ℝ) * p * (1 - p)).toNNReal =
+      .mk (√(n : ℝ) ^ 2) (sq_nonneg _) * (p * (1 - p)).toNNReal := by
+    ext
+    simp [hpq, mul_assoc, mul_nonneg (Nat.cast_nonneg n) hpq]
+  rw [hvar, gaussianPDFReal_mk_sq_mul hsn.ne', abs_of_pos hsn]
+
 /-- **The local de Moivre–Laplace theorem.** For `0 < p < 1`, every real `A` and every `ε > 0`,
 eventually in `n`, every natural number `k` with `|k - n p| ≤ A √n` satisfies
 `|P(Bin(n, p) = k) / g(k) - 1| ≤ ε`, where `g` is the normal density with mean `n p` and variance
@@ -126,12 +142,8 @@ theorem binomial_localLimit_ratio {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : 
     exact hk
   have hg : 0 < gaussianPDFReal 0 v x := gaussianPDFReal_pos _ _ _ hv
   have hscale : gaussianPDFReal (n * p) (n * p * (1 - p) : ℝ).toNNReal k =
-      gaussianPDFReal 0 v x / √(n : ℝ) := by
-    have hvar : ((n : ℝ) * p * (1 - p)).toNNReal = .mk (√(n : ℝ) ^ 2) (sq_nonneg _) * v := by
-      ext
-      have hpq : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg hp₀.le (sub_pos.2 hp₁).le
-      simp [v, hpq, mul_assoc, mul_nonneg (Nat.cast_nonneg n) hpq]
-    rw [hvar, gaussianPDFReal_mk_sq_mul hsn.ne', abs_of_pos hsn]
+      gaussianPDFReal 0 v x / √(n : ℝ) :=
+    gaussianPDFReal_mul_mul_one_sub hn₀ hp₀.le hp₁.le _
   have hratio : Bin(n, p).real {k} / (gaussianPDFReal 0 v x / √(n : ℝ)) - 1 =
       (√(n : ℝ) * Bin(n, p).real {k} - gaussianPDFReal 0 v x) / gaussianPDFReal 0 v x := by
     field_simp
@@ -166,18 +178,29 @@ is `(π n)^(-1/2) exp (-j² / n)`. -/
 private theorem sqrt_mul_gaussianPDFReal_half {n : ℕ} (hn : n ≠ 0) (j : ℝ) :
     √(π * n) * gaussianPDFReal (((2 * n : ℕ) : ℝ) * (1 / 2))
       (((2 * n : ℕ) : ℝ) * (1 / 2) * (1 - 1 / 2)).toNNReal (n + j) = exp (-j ^ 2 / n) := by
-  have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  have hv : (((2 * n : ℕ) : ℝ) * (1 / 2) * (1 - 1 / 2)).toNNReal =
-      .mk (√(n : ℝ) ^ 2) (sq_nonneg _) * 2⁻¹ := by
-    ext
-    rw [Real.coe_toNNReal _ (by positivity)]
-    simp
+  have h2n : (2 * n : ℕ) ≠ 0 := by positivity
+  -- The normal density with mean `0` and variance `1/4` is `y ↦ √(2/π) exp (-2 y²)`.
+  have hdens (y : ℝ) : gaussianPDFReal 0 ((1 / 2 : ℝ) * (1 - 1 / 2)).toNNReal y =
+      √2 / √π * exp (-(2 * y ^ 2)) := by
+    have hv : ((1 / 2 : ℝ) * (1 - 1 / 2)).toNNReal = 4⁻¹ := by ext; norm_num
+    simp only [gaussianPDFReal_def, hv, sub_zero]
+    rw [show 2 * π * ((4⁻¹ : ℝ≥0) : ℝ) = π / 2 by push_cast; ring,
+      Real.sqrt_div pi_pos.le, inv_div]
+    congr 2
+    push_cast
     ring
-  rw [hv, gaussianPDFReal_mk_sq_mul hs.ne', abs_of_pos hs, gaussianPDFReal_def,
-    Real.sqrt_mul pi_pos.le]
-  push_cast
+  have hj : (n : ℝ) + j - ((2 * n : ℕ) : ℝ) * (1 / 2) = j := by push_cast; ring
+  have hsq : √((2 * n : ℕ) : ℝ) ^ 2 = 2 * n := by
+    rw [Real.sq_sqrt (Nat.cast_nonneg _)]
+    push_cast
+    ring
+  have hexp : -(2 * (j ^ 2 / (2 * n))) = -j ^ 2 / n := by field_simp
+  have hs2 : √((2 * n : ℕ) : ℝ) = √2 * √n := by
+    push_cast
+    exact Real.sqrt_mul zero_le_two _
+  rw [gaussianPDFReal_mul_mul_one_sub h2n (by norm_num) (by norm_num), hdens, hj, div_pow, hsq,
+    hexp, hs2, Real.sqrt_mul pi_pos.le]
   field_simp
-  simp [Real.sq_sqrt (Nat.cast_nonneg n), div_eq_mul_inv]
 
 /-- If `2 kₙ / √(2n) → x`, then `exp (-kₙ² / n) → exp (-x² / 2)`, since
 `kₙ² / n = (2 kₙ / √(2n))² / 2`. -/
