@@ -64,7 +64,7 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   the base change carries `(N_K)_A` onto `N_A`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
-  `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul₂`,
+  `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
   `LinearMap.apply_liftBaseChangeSemilinear`, `AddMonoidHom.apply_liftBaseChangeSemilinear`, and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
@@ -294,6 +294,16 @@ theorem LinearMap.ext_one_tmul {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] V}
   induction z using TensorProduct.inductionOn with
   | tmul s m => rw [TensorProduct.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, h]
   | add x y hx hy => simp [hx, hy]
+
+/-- Two `σ`-semilinear maps out of `S ⊗[R] (M ⊗[R] N)` are equal if they agree on every
+`1 ⊗ₜ[R] (m ⊗ₜ[R] n)`. -/
+theorem LinearMap.ext_one_tmul_tmul {N : Type*} [AddCommMonoid N] [Module R N]
+    {g₁ g₂ : (S ⊗[R] (M ⊗[R] N)) →ₛₗ[σ] V}
+    (h : ∀ (m : M) (n : N), g₁ (1 ⊗ₜ[R] (m ⊗ₜ[R] n)) = g₂ (1 ⊗ₜ[R] (m ⊗ₜ[R] n))) : g₁ = g₂ :=
+  LinearMap.ext_one_tmul fun z ↦ by
+    induction z using TensorProduct.inductionOn with
+    | tmul m n => exact h m n
+    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
 
 /-- Universal property of `LinearMap.liftBaseChangeSemilinear`. -/
 theorem LinearMap.eq_liftBaseChangeSemilinear_iff {f : M →ₛₗ[σ.comp (algebraMap R S)] V}
