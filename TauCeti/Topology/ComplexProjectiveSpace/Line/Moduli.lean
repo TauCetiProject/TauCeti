@@ -401,9 +401,9 @@ theorem mem_iff_submodule_le (p : ComplexProjectiveSpace 2) (L : LineModuli) :
   obtain ⟨f, rfl⟩ := mk_surjective L
   obtain ⟨q, rfl⟩ := (homeomorphProjectivization 2).symm.surjective p
   induction q using Projectivization.ind with | h w hw =>
-  rw [mem_iff, dualHomeomorph_mk, Homeomorph.apply_symm_apply, submodule_mk_le_iff,
-    ← mem_span_range_iff_orthogonal f hw, grassmannianHomeomorph_mk,
+  simp only [mem_iff, dualHomeomorph_mk, Homeomorph.apply_symm_apply, grassmannianHomeomorph_mk,
     finiteGrassmannian.coe_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
+  rw [submodule_mk_le_iff, mem_span_range_iff_orthogonal f hw]
 
 /-- Two frames have the same standard line exactly when their two-spheres have the same image. -/
 theorem mk_eq_mk_iff {f g : finiteOrthonormalFrame ℂ 2 3} :

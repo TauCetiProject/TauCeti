@@ -158,12 +158,16 @@ private theorem exists_frameLine_smul (A : GL (Fin 2) ℂ) (f : finiteFullRankFr
   have hL : Fintype.linearCombination ℂ (A • f).val =
       Fintype.linearCombination ℂ f.val ∘ₗ Matrix.mulVecLin (B : Matrix (Fin 2) (Fin 2) ℂ) := by
     refine LinearMap.ext fun a ↦ funext fun j ↦ ?_
-    simp [B, Fintype.linearCombination_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
+    simp only [B, finiteFullRankFrame.coe_smul, Fintype.linearCombination_apply, Fin.sum_univ_two,
+      Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, Matrix.mulVecLin_transpose,
+      LinearMap.coe_comp, comp_apply, LinearMap.flip_apply, Matrix.vecMulBilin_apply,
+      Matrix.vecMul, dotProduct]
     ring
   obtain ⟨k, hk⟩ := Matrix.GeneralLinearGroup.exists_psl_forall_smul_eq_smul B
   refine ⟨k⁻¹, NonconstantMap.ext fun x ↦ ?_⟩
-  rw [NonconstantMap.smul_apply, inv_inv, hk, frameLine, frameLine, lineNonconstantMap_apply,
-    lineNonconstantMap_apply, line_apply_smul, line_eq_of_eq _ _ hL]
+  simp only [frameLine, lineNonconstantMap_apply, NonconstantMap.smul_apply, inv_inv]
+  rw [hk, line_apply_smul, line_eq_of_eq _ _ hL]
 
 private theorem frameLine_ofInjective (hA : Injective A) :
     frameLine (finiteFullRankFrame.ofInjective A hA) = lineNonconstantMap A hA :=
@@ -222,7 +226,7 @@ theorem mk_mem_lineSphereModuli_iff
   refine ⟨fun h ↦ ?_, fun ⟨A, hA, hu⟩ ↦ ?_⟩
   · obtain ⟨A, hA, hAu⟩ := mem_lineSphereModuli_iff.1 h
     -- `u` is the line of `A` reparametrized by some `g = [s]`, `s ∈ SL(2, ℂ)`.
-    obtain ⟨g, hg⟩ : lineNonconstantMap A hA ∈ MulAction.orbit PSL(2, ℂ) u := Quotient.exact hAu
+    obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hAu)
     obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective g
     refine ⟨A ∘ₗ Matrix.mulVecLin ((s : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ),
       hA.comp (Matrix.mulVec_injective_of_isUnit (Units.isUnit (s : GL (Fin 2) ℂ))),
@@ -248,8 +252,7 @@ private theorem frameLineClass_factorsThrough :
     FactorsThrough (frameLineClass (n := n)) finiteGrassmannian.frameSpan := fun f _ h ↦ by
   obtain ⟨A, rfl⟩ := finiteGrassmannian.frameSpan_eq_frameSpan_iff.1 h
   obtain ⟨k, hk⟩ := exists_frameLine_smul A f
-  exact (Quotient.sound (show frameLine (A • f) ∈ MulAction.orbit PSL(2, ℂ) (frameLine f) from
-    ⟨k, hk.symm⟩)).symm
+  exact (Quotient.sound (MulAction.orbitRel_apply.2 ⟨k, hk.symm⟩)).symm
 
 /-- The line of the plane spanned by a frame, as an unparametrized sphere. -/
 private def grassmannianLine : C(finiteGrassmannian ℂ 2 (n + 2),
@@ -271,11 +274,11 @@ private theorem grassmannianLine_injective :
   obtain ⟨g, rfl⟩ := finiteGrassmannian.frameSpan_surjective W'
   rw [grassmannianLine_frameSpan, grassmannianLine_frameSpan] at h
   -- The two lines differ by a reparametrization, so they have the same image.
-  obtain ⟨k, hk⟩ : frameLine f ∈ MulAction.orbit PSL(2, ℂ) (frameLine g) := Quotient.exact h
+  obtain ⟨k, hk⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
   have h' : range (frameLine f) = range (frameLine g) := by
     rw [← hk, NonconstantMap.range_smul]
-  rw [frameLine, frameLine, coe_lineNonconstantMap, coe_lineNonconstantMap,
-    range_line_eq_range_line_iff, ← finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
+  simp only [frameLine, coe_lineNonconstantMap] at h'
+  rw [range_line_eq_range_line_iff, ← finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
     ← finiteGrassmannian.coe_frameSpan_eq_range_linearCombination] at h'
   exact Subtype.ext h'
 
@@ -410,9 +413,8 @@ private theorem markedLineSphereModuli_eq_range :
     obtain ⟨W, hW⟩ := hx
     obtain ⟨f, rfl⟩ := finiteGrassmannian.frameSpan_toFullRankFrame_surjective W
     rw [grassmannianLine_frameSpan] at hW
-    obtain ⟨g, hg⟩ : frameLine f.toFullRankFrame ∈ MulAction.orbit PSL(2, ℂ) u :=
-      Quotient.exact hW
-    refine ⟨(f, g • z), Quotient.sound ⟨g, ?_⟩⟩
+    obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hW)
+    refine ⟨(f, g • z), Quotient.sound (MulAction.orbitRel_apply.2 ⟨g, ?_⟩)⟩
     simp [hg]
   · rintro ⟨⟨f, z⟩, rfl⟩
     rw [mk_mem_markedLineSphereModuli_iff, ← range_grassmannianLine]
@@ -467,12 +469,12 @@ private theorem markedLineMap_injective : Injective (markedLineMap (n := n)) := 
   -- The two lines agree up to a reparametrization `g`, which then carries `w` to `z`, since
   -- lines are injective.
   have hcl := congrArg Subtype.val ((lineSphereModuliHomeomorph n).injective hW)
-  obtain ⟨g, hg⟩ : u ∈ MulAction.orbit PSL(2, ℂ) v := Quotient.exact hcl
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hcl)
   obtain ⟨A, hA, hv⟩ := mk_mem_lineSphereModuli_iff.1 (mk_mem_markedLineSphereModuli_iff.1 hy)
   have hzw : g⁻¹ • z = w := by
     apply (line_injective hA)
     rw [← hv, ← huv, ← hg, NonconstantMap.smul_apply]
-  refine Subtype.ext (Quotient.sound ⟨g, ?_⟩)
+  refine Subtype.ext (Quotient.sound (MulAction.orbitRel_apply.2 ⟨g, ?_⟩))
   simp [hg, ← hzw]
 
 private theorem markedLineMap_surjective (y : lineIncidence n) :
