@@ -119,20 +119,21 @@ the connection `-(u(∂_s σ) e⁰ + u(∂_t σ) e¹)` along the base with no se
 paired family is exactly the kernel field `E⁻¹ (2 ∂bar σ)`
 (`gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling`): `Η` solves the leading fast
 equation `L_x* Η = -(1 - Π) P`, `Π` the `L²` projection onto the kernel of `L_x`. Along the moving
-normalized vortices with a paired family `Η` whose slice over `w(y)` is the correction, the flat
+normalized vortices with a paired family `Η` whose slice over `w(y)` agrees with the correction
+near `z(y)`, the flat
 Dirac operator at `y` is `2 (K₂ + i K₃) c(e₀) u₀ + 2 (N₂ + i N₃) c(e₂) u₀` and the curvature side
 minus `ω / 8` pairs with `e₀ ∧ e₁`, `e₀ ∧ e₂`, `e₀ ∧ e₃` to `N₁`, `-K₀`, `-K₁`, where
 `K = E⁻¹ (2 ∂bar σ)` at `z(y)` and `N = normalBaseCoupling (D_w Η)`
 (`flatDirac_familyNormalModel_normalizedVortex_eq`,
 `inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one` and its companions). So the
 corrected family solves the flat equations at `y` exactly when `K` and `N₁, N₂, N₃` vanish there
-(`flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eq_gaugeVelocityCorrection`). When
+(`flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocityCorrection`). When
 `∂bar σ = 0` at `w(y)` only `N` remains
-(`flatDirac_eq_zero_and_flatCurvature_eq_iff_normalBaseCoupling_eq_zero`): it involves the base
-derivative of the correction, which is of second order in the derivatives of `σ`, while the gauge
-part of the uncorrected defect is of first order. The statements only ask that `Η` be
-differentiable at the point and agree with the correction over `w(y)`, so they apply to cut-off
-versions of the correction as well.
+(`flatDirac_eq_zero_and_flatCurvature_eq_iff_of_dbar_eq_zero`): it involves the base derivative of
+the correction, which is of second order in the derivatives of `σ`, while the gauge part of the
+uncorrected defect is of first order. The statements only ask that `Η` be differentiable at the
+point and agree with the correction over `w(y)` near `z(y)`, so they apply to versions of the
+correction cut off in the normal direction as well.
 
 ## Main results
 
@@ -179,11 +180,11 @@ versions of the correction as well.
 * `flatDirac_familyNormalModel_normalizedVortex_eq`,
   `inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one` and its companions, in the
   namespace `TauCeti.SeibergWitten`: the flat equations along the corrected moving vortices.
-* `TauCeti.SeibergWitten.flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eq_gaugeVelocityCorrection`,
-  `TauCeti.SeibergWitten.flatDirac_eq_zero_and_flatCurvature_eq_iff_normalBaseCoupling_eq_zero`:
-  the corrected moving vortices solve the flat equations at a point exactly when the slow defect
-  and the normal base coupling vanish there, and along a holomorphic divisor exactly when the
-  normal base coupling does.
+* `flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocityCorrection` and
+  `flatDirac_eq_zero_and_flatCurvature_eq_iff_of_dbar_eq_zero`, in the namespace
+  `TauCeti.SeibergWitten`: the corrected moving vortices solve the flat equations at a point
+  exactly when the slow defect and the normal base coupling vanish there, and along a holomorphic
+  divisor exactly when the normal base coupling does.
 
 ## References
 
@@ -200,7 +201,7 @@ open exteriorPower
 namespace TauCeti.SeibergWitten
 
 open CliffordAlgebra Module Complex TemperedDistribution
-open scoped RealInnerProductSpace InnerProductSpace
+open scoped RealInnerProductSpace InnerProductSpace Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
@@ -281,11 +282,6 @@ private theorem normalRow_sub_comp_snd (w₀ z₀ : ℂ) :
       normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, z₀)) w₀) := by
   rw [slice_sub_comp_snd_eq_zero, Vortex.gaugeFixedOperator_zero, Pi.zero_apply, zero_add]
 
-/-- The section of the zero paired family vanishes. -/
-private theorem sectionValue_zero_slice (w₀ z₀ : ℂ) :
-    Vortex.sectionValue (fun z ↦ (0 : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (w₀, z)) z₀ = 0 := by
-  simp [Vortex.sectionValue_apply]
-
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
@@ -350,7 +346,7 @@ theorem flatDirac_familyNormalModel_eq_add
             ℂ) + pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y))
               (baseCoord e y)) 3 * I)) • ρ (ι Q (e 0)) u₀ := by
   rw [flatDirac_familyNormalModel_eq_add_of_sectionValue_eq_zero hQ h₀ h₂ hu₀ hΦ
-    (differentiableAt_zero _) (sectionValue_zero_slice _ _)]
+    (differentiableAt_zero _) (Vortex.sectionValue_zero _)]
   simp
 
 /-- The flat curvature side on a family is that of the base-independent pullback of its slice
@@ -454,7 +450,7 @@ theorem inner_flatCurvature_familyNormalModel_zero_one (hu₀₁ : ‖u₀‖ = 
       ⟪flatCurvature o ρ hkl (normalModelConnection e (fun z ↦ Φ (baseCoord e y, z)) 0)
         (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) y, ιMulti ℝ 2 ![e 0, e 1]⟫ := by
   rw [inner_flatCurvature_familyNormalModel_zero_one_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ
-    hu₀ hu₀₁ hΦ (differentiableAt_zero _) (sectionValue_zero_slice _ _)]
+    hu₀ hu₀₁ hΦ (differentiableAt_zero _) (Vortex.sectionValue_zero _)]
   simp
 
 /-- **The flat curvature along a moving family, along `e₀ ∧ e₂`.** For a family `Φ` of plane fields
@@ -470,7 +466,7 @@ theorem inner_flatCurvature_familyNormalModel_zero_two (hu₀₁ : ‖u₀‖ = 
           (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) y, ιMulti ℝ 2 ![e 0, e 2]⟫ -
         pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y)) 0 := by
   rw [inner_flatCurvature_familyNormalModel_zero_two_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ
-    hu₀ hu₀₁ hΦ (differentiableAt_zero _) (sectionValue_zero_slice _ _)]
+    hu₀ hu₀₁ hΦ (differentiableAt_zero _) (Vortex.sectionValue_zero _)]
   simp
 
 /-- **The flat curvature along a moving family, along `e₀ ∧ e₃`.** For a family `Φ` of plane fields
@@ -486,7 +482,7 @@ theorem inner_flatCurvature_familyNormalModel_zero_three (hu₀₁ : ‖u₀‖ 
           (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) y, ιMulti ℝ 2 ![e 0, e 3]⟫ -
         pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y)) 1 := by
   rw [inner_flatCurvature_familyNormalModel_zero_three_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ
-    hu₀ hu₀₁ hΦ (differentiableAt_zero _) (sectionValue_zero_slice _ _)]
+    hu₀ hu₀₁ hΦ (differentiableAt_zero _) (Vortex.sectionValue_zero _)]
   simp
 
 omit hQ hkl he h₀ h₂ hρ hu₀
@@ -969,18 +965,30 @@ variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2
   {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
   (hm : 0 < m)
 
+omit [Fact (finrank ℝ V = 4)] in
+/-- The section of a paired family whose slice over `w(y)` agrees with that of the gauge-velocity
+correction near `z(y)` vanishes at `(w(y), z(y))`. -/
+private theorem sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    Vortex.sectionValue (fun z ↦ Η (baseCoord e y, z)) (normalCoord e y) = 0 := by
+  rw [Vortex.sectionValue_apply, hΗσ.eq_of_nhds]
+  simp
+
 include hQ h₀ h₂ hu₀ in
 /-- **The Dirac operator along the corrected moving vortices.** For `m ≥ 1` let `σ : ℂ → ℂᵐ` be
 real differentiable at the base point `w = w(y)` of `y`, let `Φ (w', z) = y_{σ w'} (z)` be the
 moving normalized vortices, and let `Η` be a paired family differentiable at `(w(y), z(y))` whose
-slice over `w` is that of the gauge-velocity correction (`gaugeVelocityCorrection`). The flat
+slice over `w` agrees near `z(y)` with that of the gauge-velocity correction
+(`gaugeVelocityCorrection`). The flat
 Dirac operator of the pullback of `(Φ, Η)` at `y` is
 `2 (K₂ + i K₃) c(e₀) u₀ + 2 (N₂ + i N₃) c(e₂) u₀`, where `K` is the kernel field
 `E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)` and `N = normalBaseCoupling (D_w Η)` at `(w(y), z(y))`. -/
 theorem flatDirac_familyNormalModel_normalizedVortex_eq
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
     flatDirac ρ (familyNormalModelConnection e (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η)
         (fun y' ↦ (familyNormalModelSpinor e u₀ (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η y' :
           W)) y =
@@ -994,26 +1002,16 @@ theorem flatDirac_familyNormalModel_normalizedVortex_eq
               ℂ) +
           normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 3 *
             I)) • ρ (ι Q (e 2)) u₀ := by
-  have hslice : (fun z ↦ Η (baseCoord e y, z)) =
-      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z) := funext hΗσ
   rw [flatDirac_familyNormalModel_eq_add_of_sectionValue_eq_zero hQ h₀ h₂ hu₀
     (differentiableAt_normalizedVortex_comp hσ) hΗ
-    (by rw [hslice]; exact sectionValue_gaugeVelocityCorrection hm σ _ _)]
+    (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
-  rw [hslice, gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling hm hσ,
+  rw [Vortex.gaugeFixedAdjoint_congr_nhds _ hΗσ,
+    gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling hm hσ,
     flatDirac_normalModel_eq hQ h₀ h₂ hu₀
       ((Vortex.contDiff_normalizedVortex _).differentiable (by simp) _),
     Vortex.equation_normalizedVortex hm]
   simp
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- The section of a paired family whose slice over `w(y)` is that of the gauge-velocity correction
-vanishes at `(w(y), z(y))`. -/
-private theorem sectionValue_slice_of_eq_gaugeVelocityCorrection
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
-    Vortex.sectionValue (fun z ↦ Η (baseCoord e y, z)) (normalCoord e y) = 0 := by
-  simp_rw [hΗσ]
-  exact sectionValue_gaugeVelocityCorrection hm σ _ _
 
 include hQ hkl he h₀ h₂ hρ hu₀ hm in
 /-- The curvature side of the flat limiting equations on the base-independent pullback of a
@@ -1029,14 +1027,15 @@ private theorem flatCurvature_normalModel_normalizedVortex
 include hQ hkl he h₀ h₂ hρ hu₀ in
 /-- **The flat curvature along the corrected moving vortices, along `e₀ ∧ e₁`.** For the moving
 normalized vortices `Φ (w', z) = y_{σ w'} (z)` with a paired family `Η`, differentiable at
-`(w(y), z(y))`, whose slice over `w = w(y)` is that of the gauge-velocity correction, the curvature
-side of the flat limiting equations on the pullback of `(Φ, Η)` minus `ω / 8` pairs with `e₀ ∧ e₁`
-at `y` to the component `N₁` of `N = normalBaseCoupling (D_w Η)`. -/
+`(w(y), z(y))`, whose slice over `w = w(y)` agrees near `z(y)` with that of the gauge-velocity
+correction, the curvature side of the flat limiting equations on the pullback of `(Φ, Η)` minus
+`ω / 8` pairs with `e₀ ∧ e₁` at `y` to the component `N₁` of `N = normalBaseCoupling (D_w Η)`. -/
 theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
     ⟪flatCurvature o ρ hkl
         (familyNormalModelConnection e (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η)
         (familyNormalModelSpinor e u₀ (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η) y -
@@ -1045,7 +1044,7 @@ theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one
   rw [inner_sub_left,
     inner_flatCurvature_familyNormalModel_zero_one_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀
       hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
-    (sectionValue_slice_of_eq_gaugeVelocityCorrection hm hΗσ)]
+    (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [flatCurvature_normalModel_normalizedVortex hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁]
   abel
@@ -1053,14 +1052,16 @@ theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one
 include hQ hkl he h₀ h₂ hρ hu₀ in
 /-- **The flat curvature along the corrected moving vortices, along `e₀ ∧ e₂`.** For the moving
 normalized vortices `Φ (w', z) = y_{σ w'} (z)` with a paired family `Η`, differentiable at
-`(w(y), z(y))`, whose slice over `w = w(y)` is that of the gauge-velocity correction, the curvature
-side of the flat limiting equations on the pullback of `(Φ, Η)` minus `ω / 8` pairs with `e₀ ∧ e₂`
-at `y` to minus the component `K₀` of the kernel field `K = E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)`. -/
+`(w(y), z(y))`, whose slice over `w = w(y)` agrees near `z(y)` with that of the gauge-velocity
+correction, the curvature side of the flat limiting equations on the pullback of `(Φ, Η)` minus
+`ω / 8` pairs with `e₀ ∧ e₂` at `y` to minus the component `K₀` of the kernel field
+`K = E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)`. -/
 theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_two
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
     ⟪flatCurvature o ρ hkl
         (familyNormalModelConnection e (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η)
         (familyNormalModelSpinor e u₀ (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η) y -
@@ -1071,23 +1072,26 @@ theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_two
   rw [inner_sub_left,
     inner_flatCurvature_familyNormalModel_zero_two_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀
       hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
-    (sectionValue_slice_of_eq_gaugeVelocityCorrection hm hΗσ)]
+    (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [flatCurvature_normalModel_normalizedVortex hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁]
-  rw [funext hΗσ, gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling hm hσ]
+  rw [Vortex.gaugeFixedAdjoint_congr_nhds _ hΗσ,
+    gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling hm hσ]
   abel
 
 include hQ hkl he h₀ h₂ hρ hu₀ in
 /-- **The flat curvature along the corrected moving vortices, along `e₀ ∧ e₃`.** For the moving
 normalized vortices `Φ (w', z) = y_{σ w'} (z)` with a paired family `Η`, differentiable at
-`(w(y), z(y))`, whose slice over `w = w(y)` is that of the gauge-velocity correction, the curvature
-side of the flat limiting equations on the pullback of `(Φ, Η)` minus `ω / 8` pairs with `e₀ ∧ e₃`
-at `y` to minus the component `K₁` of the kernel field `K = E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)`. -/
+`(w(y), z(y))`, whose slice over `w = w(y)` agrees near `z(y)` with that of the gauge-velocity
+correction, the curvature side of the flat limiting equations on the pullback of `(Φ, Η)` minus
+`ω / 8` pairs with `e₀ ∧ e₃` at `y` to minus the component `K₁` of the kernel field
+`K = E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)`. -/
 theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_three
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
     ⟪flatCurvature o ρ hkl
         (familyNormalModelConnection e (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η)
         (familyNormalModelSpinor e u₀ (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η) y -
@@ -1098,26 +1102,28 @@ theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_three
   rw [inner_sub_left,
     inner_flatCurvature_familyNormalModel_zero_three_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀
       hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
-    (sectionValue_slice_of_eq_gaugeVelocityCorrection hm hΗσ)]
+    (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [flatCurvature_normalModel_normalizedVortex hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁]
-  rw [funext hΗσ, gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling hm hσ]
+  rw [Vortex.gaugeFixedAdjoint_congr_nhds _ hΗσ,
+    gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling hm hσ]
   abel
 
 include hQ hkl he h₀ h₂ hρ hu₀ in
 /-- **The corrected moving vortices solve the flat equations exactly where the slow defect and the
 normal base coupling vanish.** For `m ≥ 1` let `σ : ℂ → ℂᵐ` be real differentiable at the base
 point `w = w(y)` of `y`, let `Φ (w', z) = y_{σ w'} (z)` be the moving normalized vortices, and let
-`Η` be a paired family differentiable at `(w(y), z(y))` whose slice over `w` is that of the
-gauge-velocity correction. The pullback of `(Φ, Η)` solves the flat limiting equations
-`D_b ψ = 0`, `F + ⋆F + q(ψ) / 2 = ω / 8` at `y` exactly when the kernel field
+`Η` be a paired family differentiable at `(w(y), z(y))` whose slice over `w` agrees near `z(y)`
+with that of the gauge-velocity correction. The pullback of `(Φ, Η)` solves the flat limiting
+equations `D_b ψ = 0`, `F + ⋆F + q(ψ) / 2 = ω / 8` at `y` exactly when the kernel field
 `K = E⁻¹ (∂_s σ + i ∂_t σ)` vanishes at `z(y)` and the last three components of
 `N = normalBaseCoupling (D_w Η)` vanish at `(w(y), z(y))`. -/
-theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eq_gaugeVelocityCorrection
+theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocityCorrection
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
     (flatDirac ρ (familyNormalModelConnection e (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η)
           (fun y' ↦ (familyNormalModelSpinor e u₀ (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η
             y' : W)) y = 0 ∧
@@ -1170,18 +1176,20 @@ include hQ hkl he h₀ h₂ hρ hu₀ in
 through the base derivative of the correction.** For `m ≥ 1` let `σ : ℂ → ℂᵐ` be real
 differentiable at the base point `w = w(y)` of `y` with `∂_s σ + i ∂_t σ = 0` there, let
 `Φ (w', z) = y_{σ w'} (z)` be the moving normalized vortices, and let `Η` be a paired family
-differentiable at `(w(y), z(y))` whose slice over `w` is that of the gauge-velocity correction.
-The pullback of `(Φ, Η)` solves the flat limiting equations at `y` exactly when the last three
-components of `N = normalBaseCoupling (D_w Η)` vanish at `(w(y), z(y))`. Without the correction,
+differentiable at `(w(y), z(y))` whose slice over `w` agrees near `z(y)` with that of the
+gauge-velocity correction. The pullback of `(Φ, Η)` solves the flat limiting equations at `y`
+exactly when the last three components of `N = normalBaseCoupling (D_w Η)` vanish at
+`(w(y), z(y))`. Without the correction,
 the defect of the moving vortices also contains the gauge part
 `d₀ u(∂_s σ) + J d₀ u(∂_t σ)`, which is first order in the derivative of `σ`
 (`pairedBaseCoupling_fderiv_normalizedVortex_eq`). -/
-theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_normalBaseCoupling_eq_zero
+theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_of_dbar_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hσ' : fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I = 0)
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
-    (hΗσ : ∀ z, Η (baseCoord e y, z) = gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
+    (hΗσ : (fun z ↦ Η (baseCoord e y, z)) =ᶠ[𝓝 (normalCoord e y)]
+      fun z ↦ gaugeVelocityCorrection hm σ (baseCoord e y, z)) :
     (flatDirac ρ (familyNormalModelConnection e (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η)
           (fun y' ↦ (familyNormalModelSpinor e u₀ (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) Η
             y' : W)) y = 0 ∧
@@ -1192,8 +1200,8 @@ theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_normalBaseCoupling_eq_zero
       normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 1 = 0 ∧
         normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 2 = 0 ∧
         normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 3 = 0 := by
-  rw [flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eq_gaugeVelocityCorrection hQ hkl he h₀ h₂ hρ
-    hu₀ hm hW hu₀₁ hσ hΗ hΗσ, hσ', map_zero]
+  rw [flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocityCorrection hQ hkl he
+    h₀ h₂ hρ hu₀ hm hW hu₀₁ hσ hΗ hΗσ, hσ', map_zero]
   simp
 
 end CorrectedFamily
