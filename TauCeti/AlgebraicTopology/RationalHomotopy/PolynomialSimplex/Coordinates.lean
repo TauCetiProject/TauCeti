@@ -16,6 +16,13 @@ n barycentric coordinates. The first coordinate is one minus their sum. The univ
 property below includes all n+1 coordinates, with their sum-one relation. This is the
 coefficient algebra for polynomial differential forms on simplices; differential forms
 and their simplicial structure are not constructed here.
+
+This implements the degree-zero presentation in Hess, Definition 1.19, by eliminating the
+zeroth coordinate using the sum-one relation.
+
+## References
+
+* K. Hess, *Rational homotopy theory: a brief introduction*, Definition 1.19.
 -/
 
 public section
@@ -42,6 +49,7 @@ theorem coordinate_succ (j : Fin n) : coordinate K n j.succ = MvPolynomial.X j :
   simp [coordinate]
 
 /-- Barycentric coordinates sum to one. -/
+@[simp]
 theorem sum_coordinate : ∑ i : Fin (n + 1), coordinate K n i = 1 := by
   rw [Fin.sum_univ_succ, coordinate_zero]
   simp only [coordinate_succ]
@@ -49,21 +57,33 @@ theorem sum_coordinate : ∑ i : Fin (n + 1), coordinate K n i = 1 := by
 
 variable {K n} {B : Type*} [CommSemiring B] [Algebra K B]
 
-/-- Any family summing to one uniquely specifies an algebra map on all barycentric coordinates. -/
-theorem existsUnique_map_coordinate (b : Fin (n + 1) → B) (hb : ∑ i, b i = 1) :
-    ∃! f : MvPolynomial (Fin n) K →ₐ[K] B, ∀ i, f (coordinate K n i) = b i := by
+/-- Evaluate the independent coordinates at the positive entries of a barycentric family. -/
+noncomputable def lift (b : Fin (n + 1) → B) : MvPolynomial (Fin n) K →ₐ[K] B :=
+  MvPolynomial.aeval fun j ↦ b j.succ
+
+/-- A family summing to one is the image of every barycentric coordinate under its lift. -/
+@[simp]
+theorem lift_coordinate (b : Fin (n + 1) → B) (hb : ∑ i, b i = 1) (i : Fin (n + 1)) :
+    lift b (coordinate K n i) = b i := by
   let : CommRing B := (algebraMap K B).commSemiringToCommRing
-  let f : MvPolynomial (Fin n) K →ₐ[K] B := MvPolynomial.aeval fun j ↦ b j.succ
   have hzero : 1 - ∑ j : Fin n, b j.succ = b 0 := by
     rw [Fin.sum_univ_succ] at hb
     exact sub_eq_iff_eq_add.mpr hb.symm
-  refine ⟨f, ?_, ?_⟩
-  · intro i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simpa [f, map_sub, map_sum] using hzero
-    · simp [f]
-  · intro g hg
-    ext j
-    simpa [f] using hg j.succ
+  refine Fin.cases ?_ (fun j ↦ ?_) i
+  · simpa [lift, map_sub, map_sum] using hzero
+  · simp [lift]
+
+/-- Algebra maps agreeing on all barycentric coordinates are equal. -/
+theorem algHom_ext_coordinate {f g : MvPolynomial (Fin n) K →ₐ[K] B}
+    (h : ∀ i, f (coordinate K n i) = g (coordinate K n i)) : f = g := by
+  ext j
+  simpa using h j.succ
+
+/-- Any family summing to one uniquely specifies an algebra map on all barycentric coordinates. -/
+theorem existsUnique_map_coordinate (b : Fin (n + 1) → B) (hb : ∑ i, b i = 1) :
+    ∃! f : MvPolynomial (Fin n) K →ₐ[K] B, ∀ i, f (coordinate K n i) = b i := by
+  refine ⟨lift b, lift_coordinate b hb, ?_⟩
+  intro g hg
+  exact algHom_ext_coordinate fun i ↦ (hg i).trans (lift_coordinate b hb i).symm
 
 end TauCeti.PolynomialSimplex
