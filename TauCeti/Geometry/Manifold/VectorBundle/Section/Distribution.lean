@@ -26,7 +26,8 @@ locally convex topology of their fixed-compact support stages
 (`TauCeti.BundleTest.instTopologicalSpace_eq_compactlySupportedTopology`), so this choice is
 only a normalization. The topology is Hausdorff and makes the bundle tests a locally convex
 real topological vector space. Over a Hausdorff Lindelöf manifold, for instance a σ-compact one,
-with Banach model fibre, the bundle tests form a barrelled space
+modelled on a locally compact space (e.g. a finite-dimensional one) and with Banach model fibre,
+the bundle tests form a barrelled space
 (`ContMDiffSection.barrelledSpace_compactlySupportedTopology`), so the Banach–Steinhaus theorem
 applies to continuous linear maps out of them.
 

@@ -46,7 +46,8 @@ this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuo
 * `LinearMap.continuous_uncurry_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a first countable barrelled space and a first countable space is continuous.
 * `LinearMap.continuous_of_barrelledSpace`: a separately continuous bilinear map on the
-  product of a barrelled space and a topological vector space is hypocontinuous.
+  product of a barrelled space and a topological vector space, with values in a locally convex
+  (polynormable) space, is hypocontinuous.
 
 ## References
 
