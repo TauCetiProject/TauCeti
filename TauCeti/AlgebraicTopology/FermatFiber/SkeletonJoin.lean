@@ -71,6 +71,11 @@ namespace TauCeti
 
 variable {n : ℕ} {k : Fin n → ℕ}
 
+/-- The exponents are nonzero, in the form of the instances that make the groups `μ_{kᵢ}` finite
+and the realization of their join compact. -/
+private theorem neZero_of_ne_zero (hk : ∀ i, k i ≠ 0) (i : Fin n) : NeZero (k i) :=
+  ⟨hk i⟩
+
 /-! ### Phases of skeleton coordinates -/
 
 /-- The skeleton condition on a power, stated with the order of `ℂ`. -/
@@ -135,7 +140,7 @@ private theorem joinToSkeleton_val_val (hk : ∀ i, k i ≠ 0)
 
 private theorem continuous_joinToSkeleton (hk : ∀ i, k i ≠ 0) :
     Continuous (joinToSkeleton (k := k) hk) := by
-  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  have := neZero_of_ne_zero hk
   let : ∀ i, Fintype (rootsOfUnity (k i) ℂ) := fun _ => Fintype.ofFinite _
   refine ((continuous_pi fun i => ?_).subtype_mk _).subtype_mk _
   have hsum : (fun x => joinCoord x i) = fun x => ∑ ζ : rootsOfUnity (k i) ℂ,
@@ -181,29 +186,37 @@ private theorem skeletonWeight_eq_zero_of_ne (hk : ∀ i, k i ≠ 0) (s : phamSk
     · exact absurd (rootsOfUnity_eq_of_mul_eq_mul (norm_ne_zero_iff.2 hz) (h.symm.trans h₀)) hζ
   · rfl
 
+/-- The weights of a skeleton point are the barycentric coordinates of a point of the join: they
+are nonnegative, sum to `1`, and over each index vanish away from the phase of the coordinate. -/
+private theorem skeletonWeight_mem_realization (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k)
+    (hfin : (Function.support (skeletonWeight s)).Finite) :
+    Finsupp.ofSupportFinite (skeletonWeight s) hfin ∈
+      (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).standardGeometricComplex.space := by
+  choose ζ₀ h₀ using exists_eq_norm_mul_of_phamSkeleton s
+  have hzero (i : Fin n) (ζ : rootsOfUnity (k i) ℂ) (hζ : ζ ≠ ζ₀ i) :
+      Finsupp.ofSupportFinite (skeletonWeight s) hfin ⟨i, ζ⟩ = 0 :=
+    skeletonWeight_eq_zero_of_ne hk s (h₀ i) hζ
+  rw [mem_indexedJoin_realization_iff]
+  refine ⟨fun v => ?_, ?_, ?_⟩
+  · rw [Finsupp.ofSupportFinite_coe, skeletonWeight]
+    split_ifs <;> positivity
+  · rw [Finsupp.sigma_sum_univ, Finset.sum_congr rfl fun i _ => by
+      rw [Finsupp.split_eq_single (hzero i), Finsupp.sum_single_index rfl]]
+    simp only [Finsupp.ofSupportFinite_coe, skeletonWeight_of_eq (h₀ _), norm_pow_eq_re_pow]
+    rw [← re_sum, s.val.property, one_re]
+  · rintro ⟨i, ζ⟩ ⟨j, ζ'⟩ hv hw (rfl : i = j)
+    by_cases hζ : ζ = ζ₀ i
+    · by_cases hζ' : ζ' = ζ₀ i
+      · rw [hζ, hζ']
+      · exact absurd (hzero i ζ' hζ') hw
+    · exact absurd (hzero i ζ hζ) hv
+
 /-- The point of the join corresponding to a point of the Pham skeleton. -/
 private def skeletonToJoin (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
     (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
-  haveI : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
-  ⟨Finsupp.ofSupportFinite (skeletonWeight s) (Set.toFinite _), by
-    choose ζ₀ h₀ using exists_eq_norm_mul_of_phamSkeleton s
-    have hzero (i : Fin n) (ζ : rootsOfUnity (k i) ℂ) (hζ : ζ ≠ ζ₀ i) :
-        Finsupp.ofSupportFinite (skeletonWeight s) (Set.toFinite _) ⟨i, ζ⟩ = 0 :=
-      skeletonWeight_eq_zero_of_ne hk s (h₀ i) hζ
-    rw [mem_indexedJoin_realization_iff]
-    refine ⟨fun v => ?_, ?_, ?_⟩
-    · rw [Finsupp.ofSupportFinite_coe, skeletonWeight]
-      split_ifs <;> positivity
-    · rw [Finsupp.sigma_sum_univ, Finset.sum_congr rfl fun i _ => by
-        rw [Finsupp.split_eq_single (hzero i), Finsupp.sum_single_index rfl]]
-      simp only [Finsupp.ofSupportFinite_coe, skeletonWeight_of_eq (h₀ _), norm_pow_eq_re_pow]
-      rw [← re_sum, s.val.property, one_re]
-    · rintro ⟨i, ζ⟩ ⟨j, ζ'⟩ hv hw (rfl : i = j)
-      by_cases hζ : ζ = ζ₀ i
-      · by_cases hζ' : ζ' = ζ₀ i
-        · rw [hζ, hζ']
-        · exact absurd (hzero i ζ' hζ') hw
-      · exact absurd (hzero i ζ hζ) hv⟩
+  haveI := neZero_of_ne_zero hk
+  ⟨Finsupp.ofSupportFinite (skeletonWeight s) (Set.toFinite _),
+    skeletonWeight_mem_realization hk s _⟩
 
 private theorem skeletonToJoin_val_apply (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k)
     (v : Σ i : Fin n, rootsOfUnity (k i) ℂ) :
@@ -222,7 +235,7 @@ private theorem joinToSkeleton_skeletonToJoin (hk : ∀ i, k i ≠ 0) (s : phamS
 private theorem skeletonToJoin_joinToSkeleton (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) :
     skeletonToJoin hk (joinToSkeleton hk x) = x := by
-  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  have := neZero_of_ne_zero hk
   refine Subtype.ext (Finsupp.ext fun ⟨i, ζ⟩ => ?_)
   obtain ⟨ζ₀, h⟩ := realization_exists_forall_ne_apply_eq_zero x i
   have hw : 0 ≤ x.val ⟨i, ζ₀⟩ ^ (k i : ℝ)⁻¹ := Real.rpow_nonneg (Realization.nonneg _ x _) _
@@ -264,7 +277,7 @@ point `z` has barycentric weight `zᵢ ^ kᵢ = ‖zᵢ‖ ^ kᵢ` at the vertex
 `zᵢ = ‖zᵢ‖ ζ`. -/
 def phamSkeletonHomeomorphJoin (hk : ∀ i, k i ≠ 0) :
     phamSkeleton k ≃ₜ (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
-  haveI : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  haveI := neZero_of_ne_zero hk
   (Continuous.homeoOfEquivCompactToT2 (f := joinEquivSkeleton hk)
     (continuous_joinEquivSkeleton hk)).symm
 
@@ -272,7 +285,7 @@ def phamSkeletonHomeomorphJoin (hk : ∀ i, k i ≠ 0) :
 `Continuous.homeoOfEquivCompactToT2` is `joinEquivSkeleton`, whose inverse is `skeletonToJoin`. -/
 private theorem phamSkeletonHomeomorphJoin_apply_eq (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
     phamSkeletonHomeomorphJoin k hk s = skeletonToJoin hk s := by
-  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  have := neZero_of_ne_zero hk
   rw [phamSkeletonHomeomorphJoin, ← Homeomorph.coe_symm_toEquiv,
     Continuous.toEquiv_homeoOfEquivCompactToT2, joinEquivSkeleton, Equiv.coe_fn_symm_mk]
 
@@ -282,7 +295,7 @@ equivalence of `Continuous.homeoOfEquivCompactToT2` is `joinEquivSkeleton`, whos
 private theorem phamSkeletonHomeomorphJoin_symm_apply_eq (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) :
     (phamSkeletonHomeomorphJoin k hk).symm x = joinToSkeleton hk x := by
-  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  have := neZero_of_ne_zero hk
   rw [phamSkeletonHomeomorphJoin, Homeomorph.symm_symm, ← Homeomorph.coe_toEquiv,
     Continuous.toEquiv_homeoOfEquivCompactToT2, joinEquivSkeleton, Equiv.coe_fn_mk]
 
@@ -342,7 +355,7 @@ theorem phamSkeletonHomeomorphJoin_mulRoots_apply_val (hk : ∀ i, k i ≠ 0)
         (s.mulRoots (fun i => ((u i : ℂˣ) : ℂ)) fun i =>
           (mem_rootsOfUnity' _ _).1 (u i).property)).val v =
       (phamSkeletonHomeomorphJoin k hk s).val ⟨v.1, (u v.1)⁻¹ * v.2⟩ := by
-  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  have := neZero_of_ne_zero hk
   obtain ⟨i, ζ⟩ := v
   have hu : ((u i : ℂˣ) : ℂ) ≠ 0 := Units.ne_zero _
   have hnorm : ‖((u i : ℂˣ) : ℂ) * s.val.val i‖ = ‖s.val.val i‖ := by
@@ -350,7 +363,9 @@ theorem phamSkeletonHomeomorphJoin_mulRoots_apply_val (hk : ∀ i, k i ≠ 0)
   simp only [phamSkeletonHomeomorphJoin_apply_val, phamSkeleton.mulRoots_val,
     fermatFiber.mulRoots_val, hnorm, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul,
     Units.val_inv_eq_inv_val]
-  congr 1
-  conv_rhs => rw [← mul_right_inj' hu, mul_left_comm, mul_inv_cancel_left₀ hu]
+  have hcond : ((u i : ℂˣ) : ℂ) * s.val.val i = ‖s.val.val i‖ * ((ζ : ℂˣ) : ℂ) ↔
+      s.val.val i = ‖s.val.val i‖ * (((u i : ℂˣ) : ℂ)⁻¹ * ((ζ : ℂˣ) : ℂ)) := by
+    rw [mul_left_comm (‖s.val.val i‖ : ℂ), eq_inv_mul_iff_mul_eq₀ hu]
+  rw [if_congr hcond rfl rfl]
 
 end TauCeti
