@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.GroupTheory.GroupAction.ConjAct
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The ordered commutator product of a tuple
@@ -29,8 +29,10 @@ group of a closed oriented surface of genus `g`.
   product.
 * `TauCeti.commutatorProduct_center_mul`: multiplying the entries by central elements does not
   change the commutator product.
-* `TauCeti.commutatorProduct_snoc`: appending a pair multiplies the commutator product by its
-  commutator.
+* `TauCeti.commutatorProduct_zero`, `TauCeti.commutatorProduct_one`: the commutator product of
+  the empty tuple and of the trivial tuple is `1`.
+* `TauCeti.commutatorProduct_cons`, `TauCeti.commutatorProduct_snoc`: prepending or appending a
+  pair multiplies the commutator product by its commutator on the left or on the right.
 -/
 
 public section
@@ -50,6 +52,24 @@ def commutatorProduct (g : ℕ) (x : Fin g → G × G) : G :=
 theorem commutatorProduct_apply (x : Fin g → G × G) :
     commutatorProduct g x = (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod :=
   (rfl)
+
+/-- The ordered commutator product of the empty tuple is `1`. -/
+@[simp]
+theorem commutatorProduct_zero (x : Fin 0 → G × G) : commutatorProduct 0 x = 1 :=
+  (rfl)
+
+/-- The ordered commutator product of the trivial tuple, all of whose entries are `1`, is `1`. -/
+@[simp]
+theorem commutatorProduct_one (g : ℕ) : commutatorProduct g (1 : Fin g → G × G) = 1 := by
+  simp [commutatorProduct_apply, List.ofFn_const]
+
+/-- Prepending a pair `(a, b)` to a tuple multiplies its ordered commutator product on the left
+by `⁅a, b⁆`. -/
+@[simp]
+theorem commutatorProduct_cons (a : G × G) (x : Fin g → G × G) :
+    commutatorProduct (g + 1) (Fin.cons a x) = ⁅a.1, a.2⁆ * commutatorProduct g x := by
+  rw [commutatorProduct_apply, commutatorProduct_apply, List.ofFn_succ, List.prod_cons]
+  simp
 
 /-- A group homomorphism carries the commutator product of a tuple to the commutator product of
 its entrywise image. -/

@@ -8,10 +8,11 @@ module
 public import Mathlib.Topology.Covering.Basic
 import Mathlib.Topology.Covering.Quotient
 
+public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 public import TauCeti.LinearAlgebra.Matrix.Pauli
 public import TauCeti.RepresentationTheory.SU2.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
@@ -62,6 +63,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
   map.
 * `TauCeti.pauliRotationHom`: the homomorphism `U(2) →* SO(3)`.
 * `TauCeti.SU2.toSO3`: its restriction `SU(2) →* SO(3)`, the double cover.
+* `TauCeti.SU2.toSO3Extension`: the double cover as a central extension of `SO(3)` by the center
+  `{1, -1}` of `SU(2)`.
 * `TauCeti.SU2.quotientKerToSO3`: the induced isomorphism `SU(2) ⧸ {±1} ≃ₜ* SO(3)`.
 
 ## Main results
@@ -523,6 +526,31 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
     Subtype.ext ((pauliRotation_eq_iff _).mpr fun x => ?_)⟩
   rw [Submonoid.coe_inclusion, pauli_eq_smul_toComplexMatrix, pauli_eq_smul_toComplexMatrix,
     ← hsx, realSpinThreeEquivSpecialUnitary_action, mul_smul_comm, smul_mul_assoc]
+
+/-- The double cover `SU(2) → SO(3)` as a group extension of `SO(3)` by the center `{1, -1}` of
+`SU(2)`: its kernel is the center (`TauCeti.SU2.ker_toSO3`), so the extension is central
+(`TauCeti.SU2.range_toSO3Extension_inl`). -/
+noncomputable def toSO3Extension :
+    GroupExtension (Subgroup.center SU2) SU2 (specialOrthogonalGroup (Fin 3) ℝ) :=
+  GroupExtension.ofMulEquivKer toSO3_surjective (MulEquiv.subgroupCongr ker_toSO3.symm)
+
+/-- The inclusion of the extension `SU(2) → SO(3)` is the inclusion of the center of `SU(2)`. -/
+@[simp]
+theorem toSO3Extension_inl_apply (c : Subgroup.center SU2) : toSO3Extension.inl c = c := by
+  simp [toSO3Extension]
+
+/-- The projection of the extension `SU(2) → SO(3)` is the double cover `toSO3`. -/
+@[simp]
+theorem toSO3Extension_rightHom : toSO3Extension.rightHom = toSO3 := by
+  simp [toSO3Extension]
+
+/-- The extension `SU(2) → SO(3)` is central: its kernel is the center of `SU(2)`. -/
+theorem range_toSO3Extension_inl : toSO3Extension.inl.range = Subgroup.center SU2 := by
+  ext g
+  refine ⟨?_, fun hg => ⟨⟨g, hg⟩, toSO3Extension_inl_apply _⟩⟩
+  rintro ⟨c, rfl⟩
+  rw [toSO3Extension_inl_apply]
+  exact c.property
 
 /-- **`SU(2)` moves every axis to the axis `e₃`**: for a nonzero vector `v` of `ℝ³` there is
 `u ∈ SU(2)` whose rotation sends `v` to a positive multiple of `e₃`. -/

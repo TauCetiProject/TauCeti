@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.GroupTheory.CommutatorProduct
+public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Irreducible
@@ -134,7 +134,7 @@ theorem mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
 theorem mem_relationSet_zero_iff {r : ℕ} {ζ : ℂ}
     {x : Fin 0 → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ} :
     x ∈ relationSet r ζ 0 ↔ (1 : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 := by
-  simp [mem_relationSet, commutatorProduct_apply]
+  simp [mem_relationSet]
 
 /-- Membership in the genus-one twisted relation set reduces to `⁅A, B⁆ = ζ • 1`. -/
 @[simp high]
@@ -151,10 +151,7 @@ always a solution. -/
 theorem one_mem_relationSet (r g : ℕ) :
     (1 : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ ×
       Matrix.specialUnitaryGroup (Fin r) ℂ) ∈ relationSet r 1 g := by
-  rw [mem_relationSet, one_smul]
-  have hprod : commutatorProduct (G := Matrix.specialUnitaryGroup (Fin r) ℂ) g 1 = 1 := by
-    simp [commutatorProduct_apply, List.ofFn_const]
-  exact congrArg Subtype.val hprod
+  simp [mem_relationSet]
 
 private theorem coe_conjAct_smul_eq_of_coe_eq {r : ℕ} {ζ : ℂ}
     (u : ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))

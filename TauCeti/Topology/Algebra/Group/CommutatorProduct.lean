@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Constructions
-public import TauCeti.GroupTheory.CommutatorProduct
+public import TauCeti.GroupTheory.Commutator.Product
 import Mathlib.Topology.Algebra.Monoid
 
 /-!

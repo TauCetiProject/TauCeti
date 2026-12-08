@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import TauCeti.GroupTheory.GroupExtension.Commutator
-import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GenusOne
 
@@ -214,22 +213,6 @@ section Stabilizer
 
 variable (x : Fin g → SU2 × SU2)
 
-/-- The double cover `SU(2) → SO(3)` as a central extension of `SO(3)` by `Z(SU(2))`. -/
-private noncomputable def doubleCover : GroupExtension (Subgroup.center SU2) SU2 SO3 :=
-  GroupExtension.ofMulEquivKer SU2.toSO3_surjective (MulEquiv.subgroupCongr SU2.ker_toSO3.symm)
-
-private theorem doubleCover_inl_apply (c : Subgroup.center SU2) : doubleCover.inl c = c := by
-  simp [doubleCover]
-
-private theorem doubleCover_rightHom_apply (a : SU2) : doubleCover.rightHom a = SU2.toSO3 a := by
-  simp [doubleCover]
-
-private theorem range_doubleCover_inl_le_center :
-    doubleCover.inl.range ≤ Subgroup.center SU2 := by
-  rintro _ ⟨c, rfl⟩
-  rw [doubleCover_inl_apply]
-  exact c.property
-
 /-- An element of the stabilizer of `toSO3Tuple g x` commutes with the images of all entries of
 `x`. -/
 private theorem commute_of_mem_stabilizer {R : ConjAct SO3}
@@ -247,20 +230,21 @@ private theorem commute_of_mem_stabilizer {R : ConjAct SO3}
 central and independent of the lift
 (`TauCeti.coe_fst_stabilizerCenterTwist_apply`, `TauCeti.coe_snd_stabilizerCenterTwist_apply`):
 they are the lift commutators (`GroupExtension.liftCommutator`) of the central extension
-`SU(2) → SO(3)`. This is the homomorphism `R ↦ (⁅u, A_j⁆, ⁅u, B_j⁆)_j` to the central-twist group,
-by which a lift of `R` acts on `x` (`TauCeti.conjAct_smul_eq_stabilizerCenterTwist`). -/
+`SU(2) → SO(3)` (`TauCeti.SU2.toSO3Extension`). This is the homomorphism
+`R ↦ (⁅u, A_j⁆, ⁅u, B_j⁆)_j` to the central-twist group, by which a lift of `R` acts on `x`
+(`TauCeti.conjAct_smul_eq_stabilizerCenterTwist`). -/
 noncomputable def stabilizerCenterTwist :
     MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x) →*
       (Fin g → Subgroup.center SU2 × Subgroup.center SU2) where
   toFun R j :=
-    (doubleCover.liftCommutator (commute_of_mem_stabilizer x R.property j).1,
-      doubleCover.liftCommutator (commute_of_mem_stabilizer x R.property j).2)
+    (SU2.toSO3Extension.liftCommutator (commute_of_mem_stabilizer x R.property j).1,
+      SU2.toSO3Extension.liftCommutator (commute_of_mem_stabilizer x R.property j).2)
   map_one' := funext fun _ ↦
-    Prod.ext (doubleCover.liftCommutator_one_left range_doubleCover_inl_le_center _)
-      (doubleCover.liftCommutator_one_left range_doubleCover_inl_le_center _)
+    Prod.ext (SU2.toSO3Extension.liftCommutator_one_left SU2.range_toSO3Extension_inl.le _)
+      (SU2.toSO3Extension.liftCommutator_one_left SU2.range_toSO3Extension_inl.le _)
   map_mul' _ _ := funext fun _ ↦
-    Prod.ext (doubleCover.liftCommutator_mul_left range_doubleCover_inl_le_center _ _)
-      (doubleCover.liftCommutator_mul_left range_doubleCover_inl_le_center _ _)
+    Prod.ext (SU2.toSO3Extension.liftCommutator_mul_left SU2.range_toSO3Extension_inl.le _ _)
+      (SU2.toSO3Extension.liftCommutator_mul_left SU2.range_toSO3Extension_inl.le _ _)
 
 variable {x}
 
@@ -289,9 +273,10 @@ theorem coe_fst_stabilizerCenterTwist_apply
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
     (hu : SU2.toSO3 u = ConjAct.ofConjAct (R : ConjAct SO3)) (j : Fin g) :
     ((stabilizerCenterTwist x R j).1 : SU2) = ⁅u, (x j).1⁆ := by
-  rw [← doubleCover_inl_apply]
-  exact doubleCover.inl_liftCommutator range_doubleCover_inl_le_center _
-    ((doubleCover_rightHom_apply u).trans hu) (doubleCover_rightHom_apply _)
+  rw [← SU2.toSO3Extension_inl_apply]
+  exact SU2.toSO3Extension.inl_liftCommutator SU2.range_toSO3Extension_inl.le _
+    ((DFunLike.congr_fun SU2.toSO3Extension_rightHom u).trans hu)
+    (DFunLike.congr_fun SU2.toSO3Extension_rightHom _)
 
 /-- The second coordinates of the central twist of `R` are the commutators of any lift of `R`
 with the entries `B_j`. -/
@@ -299,9 +284,10 @@ theorem coe_snd_stabilizerCenterTwist_apply
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
     (hu : SU2.toSO3 u = ConjAct.ofConjAct (R : ConjAct SO3)) (j : Fin g) :
     ((stabilizerCenterTwist x R j).2 : SU2) = ⁅u, (x j).2⁆ := by
-  rw [← doubleCover_inl_apply]
-  exact doubleCover.inl_liftCommutator range_doubleCover_inl_le_center _
-    ((doubleCover_rightHom_apply u).trans hu) (doubleCover_rightHom_apply _)
+  rw [← SU2.toSO3Extension_inl_apply]
+  exact SU2.toSO3Extension.inl_liftCommutator SU2.range_toSO3Extension_inl.le _
+    ((DFunLike.congr_fun SU2.toSO3Extension_rightHom u).trans hu)
+    (DFunLike.congr_fun SU2.toSO3Extension_rightHom _)
 
 /-- A lift `u` of an element `R` of the stabilizer of `toSO3Tuple g x` conjugates `x` to its
 central twist by `stabilizerCenterTwist x R`. -/
@@ -383,8 +369,7 @@ private theorem commutatorElement_quaternion_mem_center :
 
 private theorem quaternionTuple_mem_relationSet (g : ℕ) :
     quaternionTuple g ∈ relationSet 2 (-1) (g + 1) := by
-  rw [mem_relationSet, commutatorProduct_apply, List.ofFn_succ, List.prod_cons]
-  simp [quaternionTuple, List.ofFn_const, coe_commutatorElement_quaternion]
+  simp [quaternionTuple, Prod.mk_one_one, ← Pi.one_def, coe_commutatorElement_quaternion]
 
 /-- **A point of the class `w₂ ≠ 0` with stabilizer the Klein four-group.** In every genus
 `g + 1`, the image in `SO(3)` of the quaternion pair `(A, B) = (diag(i, -i), !![0, 1; -1, 0])`,
