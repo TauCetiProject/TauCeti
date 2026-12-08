@@ -447,8 +447,9 @@ theorem sub_averagedTaylorPolynomialLp_eq_integral_representationKernel
       (m ! : ℝ)⁻¹ * ∫ z in Ω, representationKernel ψ x z *
         iteratedFDeriv ℝ (m + 1) u z (fun _ ↦ x - z) ∂μ := by
   have hsΩ : tsupport ψ ⊆ Ω := fun y hy ↦ (hstar y hy).mem ⟨x, hx⟩
-  rw [averagedTaylorPolynomialLp_restrict_eq_integral_smul_taylorPolynomial p hψ hc hΩ hsΩ
-    (hu.of_le (by exact_mod_cast m.le_succ)) hf]
+  rw [averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial p hψ hc hsΩ
+    (fun y hy ↦ (hu.of_le (by exact_mod_cast m.le_succ)).contDiffAt (hΩ.mem_nhds (hsΩ hy))) hf]
+  simp_rw [mul_comm _ (ψ _), ← smul_eq_mul (ψ _)]
   have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := fun y hy t ht ↦
     (hstar y hy).add_smul_center_sub_mem hx ht.1 ht.2
   simpa only [smul_eq_mul] using

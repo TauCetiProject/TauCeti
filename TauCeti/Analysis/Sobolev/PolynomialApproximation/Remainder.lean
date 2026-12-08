@@ -193,8 +193,9 @@ theorem eNorm_sub_averagedTaylorPolynomialLp_le_rieszPotential
         rieszPotential (μ.restrict Ω) (m + 1) (iteratedFDeriv ℝ (m + 1) u) x := by
   have hne : Ω.Nonempty := ⟨x, hx⟩
   have hsΩ : tsupport ψ ⊆ Ω := fun y hy ↦ (hstar y hy).mem hne
-  rw [averagedTaylorPolynomialLp_restrict_eq_integral_smul_taylorPolynomial p hψ hc hΩ hsΩ
-    (hu.of_le (by exact_mod_cast m.le_succ)) hf]
+  rw [averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial p hψ hc hsΩ
+    (fun y hy ↦ (hu.of_le (by exact_mod_cast m.le_succ)).contDiffAt (hΩ.mem_nhds (hsΩ hy))) hf]
+  simp_rw [mul_comm _ (ψ _), ← smul_eq_mul (ψ _)]
   have hψS : (∫ y in tsupport ψ, ψ y ∂μ) = 1 := setIntegral_tsupport.trans hψ1
   have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := fun y hy t ht ↦
     (hstar y hy).add_smul_center_sub_mem hx ht.1 ht.2

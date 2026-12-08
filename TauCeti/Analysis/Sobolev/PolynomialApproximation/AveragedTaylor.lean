@@ -87,7 +87,6 @@ whenever `∫ y, φ y ∂μ = 1` (in particular for `(ballBump 0 hρ).normed μ`
   `TauCeti.averagedTaylorPolynomial_restrict_eq_integral_taylorPolynomial`,
   `TauCeti.averagedTaylorPolynomialLp_eq_integral_taylorPolynomial`,
   `TauCeti.averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial`,
-  `TauCeti.averagedTaylorPolynomialLp_restrict_eq_integral_smul_taylorPolynomial`,
   `TauCeti.averagedTaylorPolynomial_toLp_eq_self`,
   `TauCeti.averagedTaylorPolynomialLp_toLp_eq_self`:
   Haar-measure integration by parts and polynomial reproduction.
@@ -893,24 +892,6 @@ theorem averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial
   rw [averagedTaylorPolynomialLp_apply]
   exact setIntegral_mul_averagedTaylorKernel_eq_integral_taylorPolynomial_of_ae_eq
     hφ hsupp hΩ hu hf x
-
-/-- **The averaged Taylor polynomial of a class that is `C^m` on its domain.** If `u` is `C^m`
-on an open set `Ω` containing `tsupport φ` and `f =ᵐ[μ.restrict Ω] u`, then
-`averagedTaylorPolynomialLp (μ.restrict Ω)` evaluates to the `φ`-weighted average
-`∫ y, φ y • taylorPolynomial m u y x ∂μ` of the Taylor polynomials of `u`. -/
-theorem averagedTaylorPolynomialLp_restrict_eq_integral_smul_taylorPolynomial
-    {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] {Ω : Set (EuclideanSpace ℝ ι)}
-    {m : ℕ} {φ u : EuclideanSpace ℝ ι → ℝ}
-    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (hΩo : IsOpen Ω) (hΩ : tsupport φ ⊆ Ω)
-    (hu : ContDiffOn ℝ m u Ω)
-    {f : Lp ℝ p (μ.restrict Ω)} (hf : (f : EuclideanSpace ℝ ι → ℝ) =ᵐ[μ.restrict Ω] u)
-    (x : EuclideanSpace ℝ ι) :
-    (averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp f : EuclideanSpace ℝ ι → ℝ) x =
-      ∫ y, φ y • taylorPolynomial m u y x ∂μ := by
-  rw [averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial p hφ hsupp hΩ
-    (fun y hy ↦ hu.contDiffAt (hΩo.mem_nhds (hΩ hy))) hf]
-  simp_rw [smul_eq_mul, mul_comm (φ _)]
 
 /-- **Polynomial reproduction on `Lᵖ(Ω)`.** If `tsupport φ ⊆ Ω` and `∫ y, φ y ∂μ = 1` for an
 additive Haar measure `μ`, then `averagedTaylorPolynomialLp (μ.restrict Ω)` reproduces every
