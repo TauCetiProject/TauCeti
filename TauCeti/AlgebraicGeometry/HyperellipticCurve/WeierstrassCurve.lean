@@ -154,6 +154,12 @@ theorem map_ofWeierstrass (E : WeierstrassCurve R) (φ : R →+* S) :
     (ofWeierstrass E).map φ = ofWeierstrass (E.map φ) := by
   ext : 1 <;> simp
 
+/-- Reading off the Weierstrass curve of a genus-one model commutes with ring homomorphisms. -/
+@[simp]
+theorem map_toWeierstrass (W : Model R 1) (φ : R →+* S) :
+    (W.map φ).toWeierstrass = W.toWeierstrass.map φ := by
+  ext <;> simp
+
 /-! ### The Weierstrass form and the discriminant -/
 
 /-- The Weierstrass form `4f + h²` of the model of a Weierstrass curve is its 2-torsion polynomial
@@ -255,11 +261,9 @@ theorem ofVariableChange_injective :
     _ = γ'.u ^ 3 * (γ'.u ^ 2)⁻¹ := by rw [hu3, hu2]
     _ = γ'.u := by group
   have hs : γ.s * γ.u ^ 2 = γ'.s * γ'.u ^ 2 := by
-    simpa only [coeff_add, coeff_C_mul_X, coeff_C, ite_true, one_ne_zero, ite_false, add_zero] using
-      congrArg (fun p : R[X] ↦ p.coeff 1) ht
+    simpa [coeff_zero_eq_eval_zero] using congrArg (fun p : R[X] ↦ p.coeff 1) ht
   have htt : γ.t = γ'.t := by
-    simpa only [coeff_add, coeff_C_mul_X, coeff_C, zero_ne_one, ite_false, ite_true, zero_add] using
-      congrArg (fun p : R[X] ↦ p.coeff 0) ht
+    simpa using congrArg (fun p : R[X] ↦ p.coeff 0) ht
   refine VariableChange.ext hu hr ?_ htt
   rw [hu] at hs
   exact (γ'.u ^ 2).isUnit.mul_left_cancel (by simpa [mul_comm] using hs)
@@ -287,8 +291,12 @@ variable {R : Type*} [CommRing R]
 of `γ • E` is the image of the model of `E` under `CoordChange.ofVariableChange γ`. -/
 theorem ofWeierstrass_smul (γ : VariableChange R) (E : WeierstrassCurve R) :
     ofWeierstrass (γ • E) = CoordChange.ofVariableChange γ • ofWeierstrass E := by
-  have hk (k : ℕ) : C ((γ.u⁻¹ : Rˣ) : R) ^ k * C (γ.u : R) ^ k = 1 := by
-    rw [← mul_pow, ← C_mul, Units.inv_mul, C_1, one_pow]
+  -- Mathlib's `variableChange_aᵢ` scale the `i`-th coefficient by `u⁻ⁱ`, while the substitution
+  -- scales everything by `(u⁻³)² = u⁻⁶`. Rewriting `u⁻ⁱ = u⁻⁽ⁱ⁺ʲ⁾ uʲ` puts the factor `u⁻⁶` on both
+  -- sides, after which the two sides agree as polynomials in `u`.
+  have hv (i j : ℕ) :
+      C ((γ.u⁻¹ : Rˣ) : R) ^ i = C ((γ.u⁻¹ : Rˣ) : R) ^ (i + j) * C (γ.u : R) ^ j := by
+    rw [pow_add, mul_assoc, ← mul_pow, ← C_mul, Units.inv_mul, C_1, one_pow, mul_one]
   ext : 1
   · rw [CoordChange.smul_f, CoordChange.ofVariableChange_M,
       homogSubst_eq_comp _ (ofWeierstrass E).natDegree_f_le,
@@ -297,16 +305,14 @@ theorem ofWeierstrass_smul (γ : VariableChange R) (E : WeierstrassCurve R) :
       variableChange_a₆, CoordChange.ofVariableChange_t, CoordChange.ofVariableChange_e,
       add_comp, mul_comp, pow_comp, C_comp, X_comp, map_add, map_sub, map_mul, map_pow, map_ofNat,
       ← inv_pow, Units.val_pow_eq_pow_val]
-    linear_combination -X ^ 3 * hk 6 -
-      C ((γ.u⁻¹ : Rˣ) : R) ^ 2 * (C E.a₂ - C γ.s * C E.a₁ + 3 * C γ.r - C γ.s ^ 2) * X ^ 2 * hk 4 -
-      C ((γ.u⁻¹ : Rˣ) : R) ^ 4 * (C E.a₄ - C γ.s * C E.a₃ + 2 * C γ.r * C E.a₂ -
-        (C γ.t + C γ.r * C γ.s) * C E.a₁ + 3 * C γ.r ^ 2 - 2 * C γ.s * C γ.t) * X * hk 2
+    rw [hv 2 4, hv 4 2]
+    linear_combination X ^ 3 * hv 0 6
   · rw [CoordChange.smul_h, CoordChange.ofVariableChange_M,
       homogSubst_eq_comp _ (ofWeierstrass E).natDegree_h_le]
     simp only [ofWeierstrass_h, variableChange_a₁, variableChange_a₃,
       CoordChange.ofVariableChange_t, CoordChange.ofVariableChange_e, add_comp, mul_comp, C_comp,
       X_comp, map_add, map_mul, map_pow, map_ofNat, ← inv_pow, Units.val_pow_eq_pow_val]
-    linear_combination -(C E.a₁ + 2 * C γ.s) * X * C ((γ.u⁻¹ : Rˣ) : R) * hk 2
+    linear_combination (C E.a₁ + 2 * C γ.s) * X * hv 1 2
 
 end Model
 
