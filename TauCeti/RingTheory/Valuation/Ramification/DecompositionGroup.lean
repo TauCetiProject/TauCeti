@@ -213,6 +213,18 @@ theorem IsFrob.pow {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] {A : Valuat
     rw [pow_succ, pow_succ]
     exact ValuationSubring.IsFrob.mul Γ A ih hσ
 
+/-- Restricting scalars of a field automorphism preserves the Frobenius property at `A`. -/
+theorem IsFrob.restrictScalars {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω]
+    {A : ValuationSubring Ω} {q : ℕ} {σ : Ω ≃ₐ[S] Ω}
+    (hσ : A.IsFrob (Ω ≃ₐ[S] Ω) q σ) :
+    A.IsFrob (Ω ≃ₐ[R] Ω) q (σ.restrictScalars R) := by
+  refine ⟨?_, fun x hx ↦ hσ.2 x hx⟩
+  rw [mem_decompositionGroup_iff]
+  have hdecomp := (mem_decompositionGroup_iff (Γ := Ω ≃ₐ[S] Ω) A (σ := σ)).mp hσ.1
+  ext x
+  simpa [mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.mp hdecomp x
+
 /-- **The inertia group of a place of `Ω`.** The inertia group `A.inertiaGroup Γ` is
 the subgroup of `Γ` formed by the Frobenius elements for `q = 1` at `A`: the elements
 of the decomposition group acting trivially on the residue field of `A`. -/
