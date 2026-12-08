@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.OfArray3
-import TauCeti.Logic.Equiv.Fin.ProdFin
+public import TauCeti.Logic.Equiv.Fin.ProdFin
 
 /-!
 # Rectangular matrix multiplication tensors
@@ -37,6 +37,9 @@ Kronecker product `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` is equivalent, for restri
 
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_mmRect_mul`: `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` and
   `⟨a a', b b', c c'⟩` are restrictions of each other.
+* `TauCeti.CoordTensor.mmRect_rotate_eq`, `TauCeti.CoordTensor.mmRect_reverse_eq`: `⟨b, c, a⟩`
+  and `⟨c, b, a⟩` are `⟨a, b, c⟩` with its parties rotated, and with its first two parties
+  exchanged and the components of each index exchanged.
 * `TauCeti.CoordTensor.tensorRank_mmRect_rotate`, `TauCeti.CoordTensor.tensorRank_mmRect_reverse`:
   `⟨b, c, a⟩` and `⟨c, b, a⟩` have the tensor rank of `⟨a, b, c⟩`.
 
@@ -62,11 +65,16 @@ variable [Zero F] [One F]
 
 /-- The array of coordinates of the matrix multiplication tensor `⟨a, b, c⟩`: `1` at `(x, y, z)`
 when `x`, `y`, `z`, read as pairs by `Fin.divNat` and `Fin.modNat`, are `(i, j)`, `(j, k)`,
-`(k, i)`, and `0` otherwise. The body is exposed, as that of `mmRect` is, so that the coordinates
-of `mmRect` unfold to it. -/
-@[expose]
+`(k, i)`, and `0` otherwise. -/
 def mmRectArray (x : Fin (a * b)) (y : Fin (b * c)) (z : Fin (c * a)) : F :=
   if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat then 1 else 0
+
+/-- The coordinate of `mmRectArray` at `(x, y, z)`: `1` when `x`, `y`, `z` read as pairs are
+`(i, j)`, `(j, k)`, `(k, i)`, and `0` otherwise. -/
+theorem mmRectArray_apply (x : Fin (a * b)) (y : Fin (b * c)) (z : Fin (c * a)) :
+    mmRectArray F a b c x y z =
+      if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat then 1 else 0 := by
+  rw [mmRectArray]
 
 /-- The rectangular matrix multiplication tensor `⟨a, b, c⟩`: three parties of dimensions `a * b`,
 `b * c` and `c * a`, an index `x` of `Fin (u * v)` standing for the pair
@@ -94,7 +102,7 @@ theorem coeff_mmRect (x : ∀ p, Fin ((mmRect F a b c).dim p)) :
     (mmRect F a b c).coeff x =
       if (x 0).modNat = (x 1).divNat ∧ (x 1).modNat = (x 2).divNat ∧
           (x 2).modNat = (x 0).divNat then 1 else 0 :=
-  rfl
+  mmRectArray_apply F a b c (x 0) (x 1) (x 2)
 
 end Defs
 
@@ -102,7 +110,7 @@ variable [CommSemiring F]
 
 /-- `⟨b, c, a⟩` is `⟨a, b, c⟩` with its parties rotated: its coordinate at `(y, z, x)` is the
 coordinate of `⟨a, b, c⟩` at `(x, y, z)`. -/
-private theorem mmRect_rotate_eq :
+theorem mmRect_rotate_eq :
     mmRect F b c a = ofArray3 F (b * c) (c * a) (a * b) fun y z x => mmRectArray F a b c x y z := by
   rw [mmRect_eq_ofArray3]
   congr
@@ -118,7 +126,7 @@ theorem tensorRank_mmRect_rotate :
 /-- `⟨c, b, a⟩` is `⟨a, b, c⟩` with its first two parties exchanged and the two components of
 each index exchanged: as `(XY)ᵀ = YᵀXᵀ`, its coordinate at `(v, u, w)` is the coordinate of
 `⟨a, b, c⟩` at the exchanged indices of `(u, v, w)`. -/
-private theorem mmRect_reverse_eq :
+theorem mmRect_reverse_eq :
     mmRect F c b a = ofArray3 F (c * b) (b * a) (a * c) fun v u w =>
       mmRectArray F a b c (finMulCommEquiv u) (finMulCommEquiv v) (finMulCommEquiv w) := by
   rw [mmRect_eq_ofArray3]
