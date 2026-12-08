@@ -104,14 +104,8 @@ theorem commute_map_mkₐ_genericMatrix_centralizerHopfIdeal (A : Matrix (Fin n)
       ((genericMatrix k n).map (Ideal.Quotient.mkₐ k
         (centralizerHopfIdeal (coordinateHopfAlgebra k n)
           (cotangentDualMatrixEquiv.symm A)).toIdeal)) := by
-  set I := (centralizerHopfIdeal (coordinateHopfAlgebra k n)
-    (cotangentDualMatrixEquiv.symm A)).toIdeal
-  have h := (centralizerHopfIdeal_le_ker_iff_commute (cotangentDualMatrixEquiv.symm A)
-    (toConv (Ideal.Quotient.mkₐ k I))).mp
-    fun _ hx ↦ RingHom.mem_ker.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr hx)
-  rw [LinearEquiv.apply_symm_apply, pointsMulEquiv_apply,
-    ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
-  exact h.symm
+  exact (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix A _).mp
+    (Ideal.Quotient.mkₐ_ker k _).ge
 
 /-- The coordinate algebra of the group centralizer is the determinant localization of the
 affine commuting-matrix scheme. This includes matrices of size zero, and needs neither

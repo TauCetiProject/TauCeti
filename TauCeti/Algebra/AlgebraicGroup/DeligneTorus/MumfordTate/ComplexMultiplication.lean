@@ -122,16 +122,12 @@ private theorem commute_map_genericMatrix_rationalCoordinateMap
       ((genericMatrix ℚ 2).map (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom) := by
   let := tautologicalComodule
   -- the rational coordinate map kills the centralizer ideal, which contains the Mumford–Tate ideal
-  have h := (centralizerHopfIdeal_le_ker_iff_commute _
-    (toConv (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom)).mp fun x hx ↦ by
-      rw [RingHom.mem_ker, ofConv_toConv, RingHom.toRatAlgHom_apply, rationalCoordinateMap_apply]
-      exact mem_rationalCoordinateKernel.mp
-        (mumfordTateHopfIdeal_toIdeal_le_rationalCoordinateKernel _
-          (centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom b _
-            (map_mulLeft_comp_tautologicalComodule_coact α) A hA hx))
-  rw [LinearEquiv.apply_symm_apply, pointsMulEquiv_apply,
-    ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
-  exact h.symm
+  refine (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix A _).mp fun x hx ↦ ?_
+  rw [RingHom.mem_ker, RingHom.toRatAlgHom_apply, rationalCoordinateMap_apply]
+  exact mem_rationalCoordinateKernel.mp
+    (mumfordTateHopfIdeal_toIdeal_le_rationalCoordinateKernel _
+      (centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom b _
+        (map_mulLeft_comp_tautologicalComodule_coact α) A hA hx))
 
 /-- A polynomial killed by the lift `ℚ[x, y] → O(S)` of the coefficient matrix vanishes at every
 nonzero real point `(x₀, y₀)`: there it is the value of the real point `x₀ + y₀ α` of `S`. -/

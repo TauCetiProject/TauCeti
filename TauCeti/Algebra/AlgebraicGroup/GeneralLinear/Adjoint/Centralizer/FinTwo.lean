@@ -66,6 +66,7 @@ theorem pencil_apply (x y : R) (i j : Fin 2) :
   simp [pencil_def, Matrix.scalar_apply, Matrix.diagonal_apply]
 
 /-- Algebra maps commute with forming `x • 1 + y • A`. -/
+@[simp]
 theorem map_pencil (f : R →ₐ[k] R') (x y : R) :
     (pencil A x y).map f = pencil A (f x) (f y) := by
   ext i j
@@ -80,6 +81,18 @@ column. -/
 def pencilCoord (M : Matrix (Fin 2) (Fin 2) R) : Fin 2 → R :=
   ![M 0 0 - algebraMap k R (A 1 0)⁻¹ * M 1 0 * algebraMap k R (A 0 0),
     algebraMap k R (A 1 0)⁻¹ * M 1 0]
+
+/-- The coordinate `x` of a matrix `M` commuting with `A`. -/
+@[simp]
+theorem pencilCoord_zero (M : Matrix (Fin 2) (Fin 2) R) :
+    pencilCoord A M 0 = M 0 0 - algebraMap k R (A 1 0)⁻¹ * M 1 0 * algebraMap k R (A 0 0) := by
+  rw [pencilCoord, Matrix.cons_val_zero]
+
+/-- The coordinate `y` of a matrix `M` commuting with `A`. -/
+@[simp]
+theorem pencilCoord_one (M : Matrix (Fin 2) (Fin 2) R) :
+    pencilCoord A M 1 = algebraMap k R (A 1 0)⁻¹ * M 1 0 := by
+  rw [pencilCoord, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
 /-- Algebra maps commute with reading off the coordinates `(x, y)`. -/
 theorem map_pencilCoord (f : R →ₐ[k] R') (M : Matrix (Fin 2) (Fin 2) R) :
@@ -203,16 +216,7 @@ theorem ker_pencilPoint (hA : A 1 0 ≠ 0) :
       (RingHom.mem_ker.mp hf)
     rwa [← AlgHom.comp_apply, pencilLift_comp_pencilPoint, map_zero, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at h
-  · have h : Commute
-        ((pointsMulEquiv 2 (toConv (pencilPoint A)) :
-          Matrix.GeneralLinearGroup (Fin 2) (PencilRing A)) :
-            Matrix (Fin 2) (Fin 2) (PencilRing A))
-        ((cotangentDualMatrixEquiv (cotangentDualMatrixEquiv.symm A)).map
-          (algebraMap k (PencilRing A))) := by
-      rw [LinearEquiv.apply_symm_apply, pointsMulEquiv_apply,
-        ← map_genericMatrix_eq_coe_pointToGeneralLinear, map_genericMatrix_pencilPoint]
-      exact (commute_pencil A _ _).symm
-    exact (centralizerHopfIdeal_le_ker_iff_commute (A := PencilRing A) _
-      (toConv (pencilPoint A))).mpr h
+  · rw [centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix, map_genericMatrix_pencilPoint]
+    exact commute_pencil A _ _
 
 end TauCeti.GeneralLinear

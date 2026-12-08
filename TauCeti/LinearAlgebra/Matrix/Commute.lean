@@ -103,11 +103,10 @@ theorem commute_fin_two_iff_entries :
       by linear_combination h3, by linear_combination -h1⟩
 
 /-- A `2 × 2` matrix whose off-diagonal entries and diagonal difference are `b` times those of `M`
-is of the form `a • 1 + b • M`. -/
-private theorem exists_eq_scalar_add_smul_fin_two (b : R) (h01 : N 0 1 = b * M 0 1)
+is `a • 1 + b • M` with `a = N 0 0 - b * M 0 0`. -/
+private theorem eq_scalar_add_smul_fin_two (b : R) (h01 : N 0 1 = b * M 0 1)
     (h10 : N 1 0 = b * M 1 0) (hd : N 0 0 - N 1 1 = b * (M 0 0 - M 1 1)) :
-    ∃ a b : R, N = Matrix.scalar (Fin 2) a + b • M := by
-  refine ⟨N 0 0 - b * M 0 0, b, ?_⟩
+    N = Matrix.scalar (Fin 2) (N 0 0 - b * M 0 0) + b • M := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.scalar_apply, h01, h10]
   linear_combination -hd
@@ -139,14 +138,8 @@ for `M`, and `N` is determined by its first column. -/
 theorem eq_scalar_add_smul_of_commute_fin_two {u : R} (hu : u * M 1 0 = 1) (h : Commute M N) :
     N = Matrix.scalar (Fin 2) (N 0 0 - u * N 1 0 * M 0 0) + (u * N 1 0) • M := by
   obtain ⟨h1, -, h3⟩ := commute_fin_two_iff_entries.mp h
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, scalar_apply, Matrix.add_apply, ne_eq,
-      zero_ne_one, one_ne_zero, not_false_eq_true, diagonal_apply_eq, diagonal_apply_ne,
-      Matrix.smul_apply, smul_eq_mul, zero_add, sub_add_cancel]
-  · linear_combination (-N 0 1) * hu - u * h1
-  · linear_combination (-N 1 0) * hu
-  · linear_combination (N 0 0 - N 1 1) * hu - u * h3
+  exact eq_scalar_add_smul_fin_two (u * N 1 0) (by linear_combination (-N 0 1) * hu - u * h1)
+    (by linear_combination (-N 1 0) * hu) (by linear_combination (N 1 1 - N 0 0) * hu + u * h3)
 
 end CommRing
 
@@ -169,10 +162,10 @@ theorem commute_fin_two_iff (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
     by_cases h01 : M 0 1 = 0
     · by_cases h10 : M 1 0 = 0
       · have _ : M 0 0 - M 1 1 ≠ 0 := sub_ne_zero.mpr fun h => hM ⟨h01, h10, h⟩
-        refine exists_eq_scalar_add_smul_fin_two ((N 0 0 - N 1 1) / (M 0 0 - M 1 1)) ?_ ?_ ?_ <;>
+        refine ⟨_, _, eq_scalar_add_smul_fin_two ((N 0 0 - N 1 1) / (M 0 0 - M 1 1)) ?_ ?_ ?_⟩ <;>
           grind
-      · refine exists_eq_scalar_add_smul_fin_two (N 1 0 / M 1 0) ?_ ?_ ?_ <;> grind
-    · refine exists_eq_scalar_add_smul_fin_two (N 0 1 / M 0 1) ?_ ?_ ?_ <;> grind
+      · refine ⟨_, _, eq_scalar_add_smul_fin_two (N 1 0 / M 1 0) ?_ ?_ ?_⟩ <;> grind
+    · refine ⟨_, _, eq_scalar_add_smul_fin_two (N 0 1 / M 0 1) ?_ ?_ ?_⟩ <;> grind
   · rintro ⟨a, b, rfl⟩
     exact ((Matrix.scalar_commute a (Commute.all a) M).symm).add_right
       ((Commute.refl M).smul_right b)
