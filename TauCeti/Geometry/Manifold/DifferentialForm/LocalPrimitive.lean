@@ -509,10 +509,11 @@ theorem continuous_value_of_forall_exists_isPrimitiveOn [IsManifold I 1 M]
   exact ((hg.mdifferentiableOn.continuousOn.continuousAt (hgU.isOpen.mem_nhds hxU)).comp
     hproj.continuousAt).congr hev
 
-/-- When `M` is Hausdorff and `φ` has a primitive near every point, `PrimitiveSpace φ` is Hausdorff:
-it embeds continuously and injectively in `M × F` by the point and the value. -/
+/-- When `M` is Hausdorff and `φ` has a primitive near every point, `PrimitiveSpace φ` is
+Hausdorff. -/
 theorem t2Space_of_forall_exists_isPrimitiveOn [IsManifold I 1 M] [T2Space M]
     (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : T2Space (PrimitiveSpace φ) :=
+  -- it embeds continuously and injectively in `M × F` by the point and the value
   .of_injective_continuous (f := fun e ↦ (proj φ e, value φ e))
     (fun _ _ h ↦ ext congr($h.1) congr($h.2))
     ((isCoveringMap_proj_of_forall_exists_isPrimitiveOn hφ).continuous.prodMk

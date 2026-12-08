@@ -25,8 +25,8 @@ connected, the developing map is then a homeomorphism from each connected compon
 (`TauCeti.PrimitiveSpace.isHomeomorph_domRestrict_value_connectedComponent`). The fibres of a
 component over the points of `M` are discrete and their values are the translates of the periods,
 so the periods form a discrete subgroup of `F` (`TauCeti.discreteTopology_range_periodHom`). On a
-compact connected manifold finitely many translates of a bounded set cover `M`, so every vector of
-`F` lies within a bounded distance of a period
+compact connected manifold the projections of finitely many pieces of a component with bounded
+values cover `M`, so every vector of `F` lies within a bounded distance of a period
 (`TauCeti.exists_forall_exists_mem_range_periodHom_norm_sub_le`); for finite-dimensional `F` the
 periods then span `F`, and form a lattice (`TauCeti.isZLattice_range_periodHom`).
 
@@ -73,9 +73,7 @@ map of a closed `C¹` `1`-form is a covering map, two points of one connected co
 theorem injOn_value_connectedComponent (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0)
     (hv : IsCoveringMap (value φ)) (e : PrimitiveSpace φ) :
     InjOn (value φ) (connectedComponent e) := by
-  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  have : LocallyPathConnectedSpace (PrimitiveSpace φ) :=
-    (isCoveringMap_proj le_rfl hφ hclosed).isLocalHomeomorph.locallyPathConnectedSpace
+  have := locallyPathConnectedSpace hφ hclosed
   -- a path joining the two points develops to a loop in the simply connected space `F`
   intro a ha b hb hab
   rw [← pathComponent_eq_connectedComponent, mem_pathComponent_iff] at ha hb
@@ -87,9 +85,7 @@ homeomorphically onto `F`. -/
 theorem isHomeomorph_domRestrict_value_connectedComponent (hφ : IsSmoothForm I 1 φ)
     (hclosed : mextDeriv φ = 0) (hv : IsCoveringMap (value φ)) (e : PrimitiveSpace φ) :
     IsHomeomorph ((connectedComponent e).domRestrict (value φ)) := by
-  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  have : LocallyPathConnectedSpace (PrimitiveSpace φ) :=
-    (isCoveringMap_proj le_rfl hφ hclosed).isLocalHomeomorph.locallyPathConnectedSpace
+  have := locallyPathConnectedSpace hφ hclosed
   have : Nonempty (connectedComponent e) := ⟨⟨e, mem_connectedComponent⟩⟩
   have hres := hv.domRestrict_of_isClopen_of_locallyConnectedSpace
     (isClopen_connectedComponent (x := e))
@@ -104,10 +100,8 @@ open PrimitiveSpace
 map, its periods form a discrete subgroup of `F`. -/
 theorem discreteTopology_range_periodHom (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0)
     (hv : IsCoveringMap (value φ)) (x : M) : DiscreteTopology (periodHom φ x).range := by
-  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
   have hp := isCoveringMap_proj le_rfl hφ hclosed
-  have : LocallyPathConnectedSpace (PrimitiveSpace φ) :=
-    hp.isLocalHomeomorph.locallyPathConnectedSpace
+  have := locallyPathConnectedSpace hφ hclosed
   -- A period near `0` is the value of a point near the base point `e₀` over `x` with value `0`, in
   -- the component of `e₀`. That point is the translate of `e₀` by the period, so it lies over `x`;
   -- as the projection is injective near `e₀`, it is `e₀`, and the period is `0`.
@@ -151,6 +145,7 @@ theorem exists_forall_exists_mem_range_periodHom_norm_sub_le [CompactSpace M] [C
   have : Nonempty C := ⟨⟨_, hC⟩⟩
   set h :=
     (isHomeomorph_domRestrict_value_connectedComponent hφ hclosed hv (graph φ 0 x)).homeomorph
+  -- `h` is the restriction of the value map, by definition of `IsHomeomorph.homeomorph`
   have hh (a : C) : h a = value φ a := (rfl)
   have hpC := isCoveringMap_proj_connectedComponent hφ hclosed (graph φ 0 x)
   -- over each point `y`, a point of `C` and the piece of `C` of values within `1` of its value

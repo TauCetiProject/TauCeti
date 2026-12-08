@@ -38,15 +38,13 @@ subgroup of `ℂ`, and on a compact connected surface a lattice
 
 On a compact connected surface of genus one, a nonzero holomorphic `1`-form vanishes nowhere, so
 its periods form a lattice `Λ`
-(`TauCeti.RiemannSurface.isZLattice_range_periodHom_of_genus_eq_one`). This is the lattice of the
-complex torus `ℂ ⧸ Λ` to which integration of `ω` maps the surface.
+(`TauCeti.RiemannSurface.isZLattice_range_periodHom_of_genus_eq_one`). This is the lattice that
+integration of `ω` will use to map the surface to the complex torus `ℂ ⧸ Λ`.
 
 ## Main results
 
 * `TauCeti.RiemannSurface.OneForm.isPrimitiveOn_toRoughForm`: a holomorphic function with
   differential `ω` on an open set is a primitive of the real form of `ω` there.
-* `TauCeti.RiemannSurface.OneForm.exists_pos_forall_exists_mem_maximalAtlas_ball_subset_target`:
-  flat charts of uniform size on a compact surface.
 * `TauCeti.RiemannSurface.OneForm.isCoveringMap_value_toRoughForm`: the developing map of a
   nowhere vanishing holomorphic `1`-form on a compact surface is a covering map.
 * `TauCeti.RiemannSurface.OneForm.discreteTopology_range_periodHom_toRoughForm` and
@@ -90,38 +88,6 @@ theorem isPrimitiveOn_toRoughForm {f : X → ℂ} {U : Set X} (hU : IsOpen U)
 
 variable [IsManifold 𝓘(ℂ) 1 X]
 
-/-- **Flat charts of uniform size.** On a compact Riemann surface, a nowhere vanishing holomorphic
-`1`-form `ω` has flat charts of a uniform size: there is `r > 0` such that every point `x` lies in
-the domain of a chart `e` of the maximal atlas with `de = ω` on its domain, whose image contains
-the disc of radius `r` about `e x`. -/
-theorem exists_pos_forall_exists_mem_maximalAtlas_ball_subset_target [CompactSpace X]
-    (hω : ∀ x, ω.HolomorphicAt x) (hω₀ : ∀ x, ω x ≠ 0) :
-    ∃ r > 0, ∀ x, ∃ e : OpenPartialHomeomorph X ℂ, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧ x ∈ e.source ∧
-      ball (e x) r ⊆ e.target ∧ ∀ y ∈ e.source, mvfderiv 𝓘(ℂ) e y = ω y := by
-  -- a flat chart centred at each point, whose image contains a disc of radius `2 δ`
-  have h (x : X) : ∃ e : OpenPartialHomeomorph X ℂ, ∃ δ > 0, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧
-      x ∈ e.source ∧ e x = 0 ∧ ball 0 (2 * δ) ⊆ e.target ∧
-      ∀ y ∈ e.source, mvfderiv 𝓘(ℂ) e y = ω y := by
-    obtain ⟨e, he, hxe, he0, -, hde⟩ :=
-      (hω x).exists_mem_maximalAtlas_mvfderiv_eq (hω₀ x) univ_mem
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 e.open_target 0 (he0 ▸ e.map_source hxe)
-    exact ⟨e, ε / 2, half_pos hε, he, hxe, he0, by rwa [mul_div_cancel₀ _ two_ne_zero], hde⟩
-  choose e δ hδ he hxe he0 hball hde using h
-  -- finitely many of the sets where the centred chart is within `δ` of `0` cover `X`
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
-    (fun x ↦ (e x).source ∩ e x ⁻¹' ball 0 (δ x)) (fun x ↦ (e x).isOpen_inter_preimage isOpen_ball)
-    (fun x _ ↦ mem_iUnion.2 ⟨x, hxe x, by simp [he0 x, hδ x]⟩)
-  obtain ⟨r, hrt, hr⟩ := ((t.eventually_all.2 fun i _ ↦ eventually_nhdsWithin_of_eventually_nhds
-    (eventually_le_nhds (hδ i))).and self_mem_nhdsWithin).exists (f := 𝓝[>] (0 : ℝ))
-  refine ⟨r, hr, fun x ↦ ?_⟩
-  obtain ⟨i, hit, hxi, hxδ⟩ := mem_iUnion₂.1 (ht (mem_univ x))
-  refine ⟨e i, he i, hxi, fun z hz ↦ hball i ?_, hde i⟩
-  -- `‖z‖ ≤ dist z (e i x) + ‖e i x‖ < r + δ ≤ 2 δ`
-  rw [mem_preimage, mem_ball_zero_iff] at hxδ
-  rw [mem_ball_zero_iff]
-  rw [mem_ball, dist_eq_norm] at hz
-  linarith [norm_le_norm_sub_add z (e i x), hrt i hit]
-
 variable [T2Space X]
 
 /-- A complex curve is a smooth real surface (`IsManifold.restrictScalars_of_ne_zero`). -/
@@ -151,7 +117,7 @@ theorem isCoveringMap_value_toRoughForm [CompactSpace X] (hω : ∀ x, ω.Holomo
     (isPrimitiveOn_toRoughForm e.open_source
       (fun _ hy ↦ mdifferentiableAt_of_mem_maximalAtlas he hy) hde).add_const _
   have hmem (z : ℂ) (hz : z ∈ ball w r) : z - w + e x ∈ e.target :=
-    hball (by rw [mem_ball, dist_eq_norm, add_sub_cancel_right, ← dist_eq_norm]; exact hz)
+    hball (by simpa [dist_eq_norm] using hz)
   refine ⟨fun z ↦ PrimitiveSpace.graph _ (fun y ↦ e y + (w - e x)) (e.symm (z - w + e x)), ?_, ?_,
     fun z hz ↦ ?_⟩
   · exact (PrimitiveSpace.continuousOn_graph hg).comp
@@ -165,8 +131,7 @@ theorem isCoveringMap_value_toRoughForm [CompactSpace X] (hω : ∀ x, ω.Holomo
         ⟨x, ⟨hxe, mem_ball_self hr⟩, hq⟩) ?_
     rintro _ ⟨y, ⟨hy, hyb⟩, rfl⟩
     refine ⟨e y - e x + w, ?_, ?_⟩
-    · rw [mem_ball, dist_eq_norm, add_sub_cancel_right, ← dist_eq_norm]
-      exact hyb
+    · simpa [dist_eq_norm] using hyb
     · simp only [sub_add_cancel, add_sub_cancel_right, e.left_inv hy]
   · simp [e.right_inv (hmem z hz)]
 
@@ -208,7 +173,8 @@ theorem discreteTopology_range_periodHom_of_genus_eq_one (hg : genus X = 1) {ω 
     (OneForm.apply_ne_zero_of_genus_eq_one hg hω hω₀) x
 
 /-- **In genus one the periods form a lattice.** On a compact connected Riemann surface of genus
-one, the periods of a nonzero holomorphic `1`-form form a lattice in `ℂ`. -/
+one, the periods of a nonzero holomorphic `1`-form form a lattice in `ℂ`. Their discreteness is
+`TauCeti.RiemannSurface.discreteTopology_range_periodHom_of_genus_eq_one`. -/
 theorem isZLattice_range_periodHom_of_genus_eq_one (hg : genus X = 1) {ω : OneForm X}
     (hω : ω ∈ holomorphicOneForms X) (hω₀ : ω ≠ 0) (x : X)
     [DiscreteTopology (periodHom ω.toRoughForm x).range.toIntSubmodule] :
