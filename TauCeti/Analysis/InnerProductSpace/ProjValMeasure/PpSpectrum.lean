@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralType
-public import Mathlib.MeasureTheory.Measure.Support
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectrumOf
 
 /-!
 # The pure point spectrum of a projection-valued measure
@@ -30,10 +30,12 @@ range of a spectral projection, and the definition quantifies over them directly
 
 ## Main results
 
-* `TauCeti.ProjValMeasure.ppSpectrum`: the pure point spectrum.
+* `TauCeti.ProjValMeasure.ppSpectrum`: the pure point spectrum, an instance of
+  `TauCeti.ProjValMeasure.spectrumOf`. It is closed by
+  `TauCeti.ProjValMeasure.isClosed_spectrumOf`, and `Filter.HasBasis.mem_spectrumOf_iff` and
+  `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo` test membership on a neighbourhood basis.
 * `TauCeti.ProjValMeasure.ppSpectrum_eq_closure`: with measurable singletons, `σ_pp(P)` is the
   closure of the set of points `t` with `P({t}) ≠ 0`.
-* `TauCeti.ProjValMeasure.isClosed_ppSpectrum`: with measurable singletons, `σ_pp(P)` is closed.
 * `TauCeti.ProjValMeasure.ppSpectrum_eq_empty_iff` and
   `TauCeti.ProjValMeasure.ppSpectrum_eq_empty_iff_forall_proj_singleton_eq_zero`: `σ_pp(P)` is
   empty exactly when `0` is the only vector of pure point type, exactly when every `P({t})`
@@ -76,18 +78,7 @@ variable {X H : Type*} [MeasurableSpace X]
 
 section Singleton
 
-variable [MeasurableSingletonClass X] {P : ProjValMeasure X H} {t : X}
-
-/-- A point `t` with `P({t}) ≠ 0` is charged by the diagonal measure of a vector carried by
-`{t}`. -/
-theorem exists_diag_compl_singleton_eq_zero_and_ne_zero
-    (ht : P.proj {t} (measurableSet_singleton t) ≠ 0) :
-    ∃ f : H, P.diag f {t}ᶜ = 0 ∧ P.diag f {t} ≠ 0 := by
-  obtain ⟨g, hg⟩ : ∃ g : H, P.diag g {t} ≠ 0 := by
-    simpa using (P.proj_eq_zero_iff_forall_diag_apply_eq_zero _ _).not.1 ht
-  refine ⟨P.proj {t} (measurableSet_singleton t) g, ?_, ?_⟩
-  · rw [diag_proj, restrict_apply' (measurableSet_singleton t), compl_inter_self, measure_empty]
-  · rwa [diag_proj, restrict_apply' (measurableSet_singleton t), inter_self]
+variable [MeasurableSingletonClass X] {P : ProjValMeasure X H}
 
 /-- If the atomic part of a diagonal measure charges `U`, then `U` contains a point `s` with
 `P({s}) ≠ 0`. -/
@@ -108,32 +99,10 @@ variable [TopologicalSpace X]
 /-- The **pure point spectrum** of a projection-valued measure `P`: the points `t` every
 neighbourhood of which is charged by the diagonal measure `P.diag f` of some vector `f` whose
 diagonal measure is carried by a countable set. -/
-def ppSpectrum (P : ProjValMeasure X H) : Set X :=
-  {t | ∀ U ∈ 𝓝 t, ∃ f : H, (∃ S : Set X, S.Countable ∧ P.diag f Sᶜ = 0) ∧ 0 < P.diag f U}
+abbrev ppSpectrum (P : ProjValMeasure X H) : Set X :=
+  P.spectrumOf fun f ↦ ∃ S : Set X, S.Countable ∧ P.diag f Sᶜ = 0
 
 variable {P : ProjValMeasure X H} {t : X}
-
-/-- Unfolding lemma for `TauCeti.ProjValMeasure.ppSpectrum`. -/
-theorem mem_ppSpectrum_iff :
-    t ∈ P.ppSpectrum ↔
-      ∀ U ∈ 𝓝 t, ∃ f : H, (∃ S : Set X, S.Countable ∧ P.diag f Sᶜ = 0) ∧ 0 < P.diag f U :=
-  Iff.rfl
-
-/-- Membership in the pure point spectrum can be tested on a basis of neighbourhoods. -/
-theorem _root_.Filter.HasBasis.mem_ppSpectrum_iff {ι : Sort*} {p : ι → Prop} {s : ι → Set X}
-    (hs : (𝓝 t).HasBasis p s) :
-    t ∈ P.ppSpectrum ↔ ∀ i, p i →
-      ∃ f : H, (∃ S : Set X, S.Countable ∧ P.diag f Sᶜ = 0) ∧ 0 < P.diag f (s i) := by
-  refine ⟨fun h i hi ↦ h _ (hs.mem_of_mem hi), fun h U hU ↦ ?_⟩
-  obtain ⟨i, hi, hiU⟩ := hs.mem_iff.1 hU
-  obtain ⟨f, hf, hpos⟩ := h i hi
-  exact ⟨f, hf, hpos.trans_le (measure_mono hiU)⟩
-
-/-- The support of a diagonal measure carried by a countable set lies in the pure point
-spectrum. -/
-theorem support_diag_subset_ppSpectrum {f : H} {S : Set X} (hS : S.Countable)
-    (hf : P.diag f Sᶜ = 0) : (P.diag f).support ⊆ P.ppSpectrum :=
-  fun _ ht U hU ↦ ⟨f, ⟨S, hS, hf⟩, (mem_support_iff_forall _).1 ht U hU⟩
 
 /-! ### The closure characterisation -/
 
@@ -144,8 +113,8 @@ variable [MeasurableSingletonClass X]
 /-- A point `t` with `P({t}) ≠ 0` lies in the pure point spectrum. -/
 theorem mem_ppSpectrum_of_proj_singleton_ne_zero
     (ht : P.proj {t} (measurableSet_singleton t) ≠ 0) : t ∈ P.ppSpectrum := by
-  obtain ⟨f, hf, hft⟩ := exists_diag_compl_singleton_eq_zero_and_ne_zero ht
-  refine support_diag_subset_ppSpectrum (countable_singleton t) hf ?_
+  obtain ⟨f, hf, hft⟩ := P.exists_diag_compl_eq_zero_and_ne_zero (measurableSet_singleton t) ht
+  refine support_diag_subset_spectrumOf (f := f) ⟨{t}, countable_singleton t, hf⟩ ?_
   exact (mem_support_iff_forall t).2 fun U hU ↦
     (pos_iff_ne_zero.2 hft).trans_le (measure_mono (singleton_subset_iff.2 (mem_of_mem_nhds hU)))
 
@@ -155,17 +124,13 @@ theorem ppSpectrum_eq_closure :
     P.ppSpectrum = closure {t | P.proj {t} (measurableSet_singleton t) ≠ 0} := by
   ext t
   rw [mem_closure_iff_nhds]
-  refine ⟨fun ht U hU ↦ ?_, fun ht U hU ↦ ?_⟩
-  · obtain ⟨f, ⟨S, hS, hf⟩, hpos⟩ := ht U hU
+  refine ⟨fun ht U hU ↦ ?_, fun ht ↦ mem_spectrumOf_iff.2 fun U hU ↦ ?_⟩
+  · obtain ⟨f, ⟨S, hS, hf⟩, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
     rw [← atomicPart_eq_self_of_countable hS hf] at hpos
     exact exists_mem_proj_singleton_ne_zero_of_atomicPart_ne_zero hpos.ne'
   · obtain ⟨s, hsU, hs⟩ := ht (interior U) (interior_mem_nhds.2 hU)
-    exact mem_ppSpectrum_of_proj_singleton_ne_zero hs U (mem_interior_iff_mem_nhds.1 hsU)
-
-/-- With measurable singletons, the pure point spectrum is closed. -/
-theorem isClosed_ppSpectrum (P : ProjValMeasure X H) : IsClosed P.ppSpectrum := by
-  rw [ppSpectrum_eq_closure]
-  exact isClosed_closure
+    exact mem_spectrumOf_iff.1 (mem_ppSpectrum_of_proj_singleton_ne_zero hs) U
+      (mem_interior_iff_mem_nhds.1 hsU)
 
 /-- With measurable singletons, the pure point spectrum is empty exactly when every `P({t})`
 vanishes. -/
@@ -186,7 +151,7 @@ theorem ppSpectrum_eq_empty_iff :
     obtain ⟨s, -, hs⟩ := exists_mem_proj_singleton_ne_zero_of_atomicPart_ne_zero hpos
     exact hs (h s)
   · by_contra ht
-    obtain ⟨f, hf, hft⟩ := exists_diag_compl_singleton_eq_zero_and_ne_zero ht
+    obtain ⟨f, hf, hft⟩ := P.exists_diag_compl_eq_zero_and_ne_zero (measurableSet_singleton t) ht
     exact hft (by simp [h f {t} (countable_singleton t) hf])
 
 /-- With measurable singletons, the support of the atomic part of any diagonal measure lies in the
@@ -203,7 +168,7 @@ neighbourhood of it carries mass of the atomic part of some diagonal measure. -/
 theorem mem_ppSpectrum_iff_forall_exists_atomicPart :
     t ∈ P.ppSpectrum ↔ ∀ U ∈ 𝓝 t, ∃ f : H, 0 < atomicPart (P.diag f) U := by
   refine ⟨fun ht U hU ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨f, ⟨S, hS, hf⟩, hpos⟩ := ht U hU
+  · obtain ⟨f, ⟨S, hS, hf⟩, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
     exact ⟨f, by rwa [atomicPart_eq_self_of_countable hS hf]⟩
   · rw [ppSpectrum_eq_closure, mem_closure_iff_nhds]
     intro U hU
@@ -218,7 +183,7 @@ some `f` whose diagonal measure is carried by a countable set. -/
 theorem mem_ppSpectrum_iff_exists_mem_support [FirstCountableTopology X] :
     t ∈ P.ppSpectrum ↔
       ∃ f : H, (∃ S : Set X, S.Countable ∧ P.diag f Sᶜ = 0) ∧ t ∈ (P.diag f).support := by
-  refine ⟨fun ht ↦ ?_, fun ⟨f, ⟨S, hS, hf⟩, hft⟩ ↦ support_diag_subset_ppSpectrum hS hf hft⟩
+  refine ⟨fun ht ↦ ?_, fun ⟨f, hf, hft⟩ ↦ support_diag_subset_spectrumOf (f := f) hf hft⟩
   -- Each set `V n` of a countable basis at `t` contains a point `d n` with `P({d n}) ≠ 0`.
   obtain ⟨V, hV⟩ := (𝓝 t).exists_antitone_basis
   rw [ppSpectrum_eq_closure, mem_closure_iff_nhds] at ht
@@ -226,7 +191,7 @@ theorem mem_ppSpectrum_iff_exists_mem_support [FirstCountableTopology X] :
   -- Glue vectors charging the points `d n`; the result is carried by the range of `d`.
   have hg : ∀ x : range d, ∃ g : H, P.diag g {(x : X)} ≠ 0 := fun x ↦ by
     obtain ⟨n, hn⟩ := x.property
-    obtain ⟨g, -, hg⟩ := exists_diag_compl_singleton_eq_zero_and_ne_zero (hd n)
+    obtain ⟨g, -, hg⟩ := P.exists_diag_compl_eq_zero_and_ne_zero (measurableSet_singleton _) (hd n)
     exact ⟨g, hn ▸ hg⟩
   choose g hg using hg
   have := (countable_range d).to_subtype
@@ -252,21 +217,6 @@ theorem mem_ppSpectrum_iff_exists_mem_support_atomicPart [FirstCountableTopology
   exact ⟨f, by rwa [atomicPart_eq_self_of_countable hS hf]⟩
 
 end MeasurableSingletonClass
-
-/-! ### Spectral measures on the real line -/
-
-section Real
-
-variable {P : ProjValMeasure ℝ H}
-
-/-- On the real line, `t ∈ σ_pp(P)` exactly when for every `ε > 0` the interval
-`(t - ε, t + ε)` is charged by a diagonal measure carried by a countable set. -/
-theorem mem_ppSpectrum_iff_forall_Ioo {t : ℝ} :
-    t ∈ P.ppSpectrum ↔ ∀ ε > 0, ∃ f : H, (∃ S : Set ℝ, S.Countable ∧ P.diag f Sᶜ = 0) ∧
-      0 < P.diag f (Ioo (t - ε) (t + ε)) := by
-  simpa [Real.ball_eq_Ioo] using Metric.nhds_basis_ball.mem_ppSpectrum_iff (P := P)
-
-end Real
 
 end ProjValMeasure
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralType
-public import Mathlib.MeasureTheory.Measure.Support
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectrumOf
 public import Mathlib.Topology.Perfect
 
 /-!
@@ -27,10 +27,11 @@ quantifies over them directly.
 
 ## Main results
 
-* `TauCeti.ProjValMeasure.acSpectrum`: the absolutely continuous spectrum.
-* `TauCeti.ProjValMeasure.isClosed_acSpectrum`: `σ_ac(P)` is closed.
-* `TauCeti.ProjValMeasure.acSpectrum_eq_empty_iff`: on a hereditarily Lindelöf space, `σ_ac(P)`
-  is empty exactly when `0` is the only vector of absolutely continuous type.
+* `TauCeti.ProjValMeasure.acSpectrum`: the absolutely continuous spectrum, an instance of
+  `TauCeti.ProjValMeasure.spectrumOf`. Its closedness, emptiness criterion and neighbourhood
+  basis tests are the general `TauCeti.ProjValMeasure.isClosed_spectrumOf`,
+  `TauCeti.ProjValMeasure.spectrumOf_eq_empty_iff`, `Filter.HasBasis.mem_spectrumOf_iff` and
+  `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo`.
 * `TauCeti.ProjValMeasure.mem_acSpectrum_iff_forall_exists_withDensity_rnDeriv`: for `σ`-finite
   `ν`, `t ∈ σ_ac(P)` exactly when every neighbourhood of `t` carries absolutely continuous mass
   `ν.withDensity (μ_f.rnDeriv ν)` of some vector `f`.
@@ -79,55 +80,10 @@ variable {X H : Type*} [TopologicalSpace X] [MeasurableSpace X]
 reference measure `ν`: the points `t` every neighbourhood of which is charged by the diagonal
 measure `P.diag f` of some vector `f` whose diagonal measure is absolutely continuous with
 respect to `ν`. -/
-def acSpectrum (P : ProjValMeasure X H) (ν : Measure X) : Set X :=
-  {t | ∀ U ∈ 𝓝 t, ∃ f : H, P.diag f ≪ ν ∧ 0 < P.diag f U}
+abbrev acSpectrum (P : ProjValMeasure X H) (ν : Measure X) : Set X :=
+  P.spectrumOf fun f ↦ P.diag f ≪ ν
 
 variable {P : ProjValMeasure X H} {ν : Measure X} {t : X}
-
-/-- Unfolding lemma for `TauCeti.ProjValMeasure.acSpectrum`. -/
-theorem mem_acSpectrum_iff :
-    t ∈ P.acSpectrum ν ↔ ∀ U ∈ 𝓝 t, ∃ f : H, P.diag f ≪ ν ∧ 0 < P.diag f U :=
-  Iff.rfl
-
-/-- Membership in the absolutely continuous spectrum can be tested on a basis of
-neighbourhoods. -/
-theorem _root_.Filter.HasBasis.mem_acSpectrum_iff {ι : Sort*} {p : ι → Prop} {s : ι → Set X}
-    (hs : (𝓝 t).HasBasis p s) :
-    t ∈ P.acSpectrum ν ↔ ∀ i, p i → ∃ f : H, P.diag f ≪ ν ∧ 0 < P.diag f (s i) := by
-  refine ⟨fun h i hi ↦ h _ (hs.mem_of_mem hi), fun h U hU ↦ ?_⟩
-  obtain ⟨i, hi, hiU⟩ := hs.mem_iff.1 hU
-  obtain ⟨f, hf, hpos⟩ := h i hi
-  exact ⟨f, hf, hpos.trans_le (measure_mono hiU)⟩
-
-/-- The support of the diagonal measure of a vector of absolutely continuous type lies in the
-absolutely continuous spectrum. -/
-theorem support_diag_subset_acSpectrum {f : H} (hf : P.diag f ≪ ν) :
-    (P.diag f).support ⊆ P.acSpectrum ν :=
-  fun _ ht U hU ↦ ⟨f, hf, (mem_support_iff_forall _).1 ht U hU⟩
-
-/-- The absolutely continuous spectrum is closed. -/
-theorem isClosed_acSpectrum (P : ProjValMeasure X H) (ν : Measure X) :
-    IsClosed (P.acSpectrum ν) := by
-  refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun t ht ↦ ?_)
-  simp only [mem_compl_iff, mem_acSpectrum_iff, not_forall, not_exists, not_and, not_lt,
-    nonpos_iff_eq_zero] at ht
-  obtain ⟨U, hU, hU0⟩ := ht
-  filter_upwards [eventually_mem_nhds_iff.2 hU] with s hs hsσ
-  obtain ⟨f, hf, hpos⟩ := hsσ U hs
-  exact hpos.ne' (hU0 f hf)
-
-/-- On a hereditarily Lindelöf space, the absolutely continuous spectrum is empty exactly when
-`0` is the only vector whose diagonal measure is absolutely continuous. -/
-theorem acSpectrum_eq_empty_iff [HereditarilyLindelofSpace X] :
-    P.acSpectrum ν = ∅ ↔ ∀ f : H, P.diag f ≪ ν → f = 0 := by
-  refine ⟨fun h f hf ↦ ?_, fun h ↦ eq_empty_iff_forall_notMem.2 fun t ht ↦ ?_⟩
-  · by_contra hf0
-    have hdiag : P.diag f ≠ 0 := fun h0 ↦ hf0 <| by
-      simpa [h0] using (P.diag_univ f).symm
-    obtain ⟨t, ht⟩ := nonempty_support hdiag
-    exact (h ▸ support_diag_subset_acSpectrum hf ht : t ∈ (∅ : Set X))
-  · obtain ⟨f, hf, hpos⟩ := ht univ univ_mem
-    simp [h f hf] at hpos
 
 /-! ### Absolutely continuous parts -/
 
@@ -137,15 +93,15 @@ theorem support_withDensity_rnDeriv_diag_subset_acSpectrum (f : H) :
     (ν.withDensity ((P.diag f).rnDeriv ν)).support ⊆ P.acSpectrum ν := by
   obtain ⟨g, hg⟩ := P.exists_diag_eq_withDensity_rnDeriv ν f
   rw [← hg]
-  exact support_diag_subset_acSpectrum (hg ▸ withDensity_absolutelyContinuous _ _)
+  exact support_diag_subset_spectrumOf (hg ▸ withDensity_absolutelyContinuous _ _)
 
 /-- For `σ`-finite `ν`, a point lies in the absolutely continuous spectrum exactly when every
 neighbourhood of it carries absolutely continuous mass of some diagonal measure. -/
 theorem mem_acSpectrum_iff_forall_exists_withDensity_rnDeriv [SigmaFinite ν] :
     t ∈ P.acSpectrum ν ↔
       ∀ U ∈ 𝓝 t, ∃ f : H, 0 < ν.withDensity ((P.diag f).rnDeriv ν) U := by
-  refine ⟨fun h U hU ↦ ?_, fun h U hU ↦ ?_⟩
-  · obtain ⟨f, hf, hpos⟩ := h U hU
+  refine ⟨fun h U hU ↦ ?_, fun h ↦ mem_spectrumOf_iff.2 fun U hU ↦ ?_⟩
+  · obtain ⟨f, hf, hpos⟩ := mem_spectrumOf_iff.1 h U hU
     exact ⟨f, by rwa [Measure.withDensity_rnDeriv_eq _ _ hf]⟩
   · obtain ⟨f, hpos⟩ := h U hU
     obtain ⟨g, hg⟩ := P.exists_diag_eq_withDensity_rnDeriv ν f
@@ -157,12 +113,12 @@ theorem mem_acSpectrum_iff_forall_exists_withDensity_rnDeriv [SigmaFinite ν] :
 absolutely continuous spectrum is a perfect set: it is closed and has no isolated points. -/
 theorem perfect_acSpectrum [HereditarilyLindelofSpace X] [NullSingletonClass ν] :
     Perfect (P.acSpectrum ν) := by
-  refine ⟨isClosed_acSpectrum P ν, preperfect_iff_nhds.2 fun t ht U hU ↦ ?_⟩
-  obtain ⟨f, hf, hpos⟩ := ht U hU
+  refine ⟨isClosed_spectrumOf P _, preperfect_iff_nhds.2 fun t ht U hU ↦ ?_⟩
+  obtain ⟨f, hf, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
   have hdiff : 0 < P.diag f (U \ {t}) := by
     rwa [measure_sdiff_null (hf (measure_singleton t))]
   obtain ⟨y, ⟨hyU, hyt⟩, hy⟩ := nonempty_inter_support_of_pos hdiff
-  exact ⟨y, ⟨hyU, support_diag_subset_acSpectrum hf hy⟩, hyt⟩
+  exact ⟨y, ⟨hyU, support_diag_subset_spectrumOf (f := f) hf hy⟩, hyt⟩
 
 /-- For `σ`-finite `ν`, an open set lies in the absolutely continuous spectrum exactly when each
 of its nonempty open subsets carries absolutely continuous mass of some diagonal measure. -/
@@ -204,7 +160,7 @@ private theorem exists_lt_diag_sdiff_ne_zero [T1Space X] (ht : t ∈ P.acSpectru
     (hVo : ∀ n, IsOpen (V n)) (hV : (𝓝 t).HasAntitoneBasis V) (n : ℕ) :
     ∃ m, n < m ∧ ∃ g : H, P.diag g ≪ ν ∧ P.diag g (V n \ V m) ≠ 0 := by
   have hVinter : ⋂ n, V n = {t} := by simpa using biInter_basis_nhds hV.toHasBasis
-  obtain ⟨g, hg, hpos⟩ := ht (V n) (hV.mem n)
+  obtain ⟨g, hg, hpos⟩ := mem_spectrumOf_iff.1 ht (V n) (hV.mem n)
   have hlim : Tendsto (fun m ↦ P.diag g (V m)) atTop (𝓝 0) := by
     simpa [Function.comp_def, hVinter, hatom g hg] using
       tendsto_measure_iInter_atTop (μ := P.diag g)
@@ -220,7 +176,7 @@ absolutely continuous spectrum: `t ∈ σ_ac(P)` exactly when `t` lies in the su
 `P.diag f` for some `f` whose diagonal measure is absolutely continuous. -/
 theorem mem_acSpectrum_iff_exists_mem_support [FirstCountableTopology X] [T1Space X] :
     t ∈ P.acSpectrum ν ↔ ∃ f : H, P.diag f ≪ ν ∧ t ∈ (P.diag f).support := by
-  refine ⟨fun ht ↦ ?_, fun ⟨f, hf, hft⟩ ↦ support_diag_subset_acSpectrum hf hft⟩
+  refine ⟨fun ht ↦ ?_, fun ⟨f, hf, hft⟩ ↦ support_diag_subset_spectrumOf (f := f) hf hft⟩
   -- An atom at `t` of an absolutely continuous diagonal measure witnesses membership.
   by_cases hatom : ∃ g : H, P.diag g ≪ ν ∧ P.diag g {t} ≠ 0
   · obtain ⟨g, hg, hgt⟩ := hatom
@@ -266,13 +222,6 @@ section Real
 
 variable {P : ProjValMeasure ℝ H} {ν : Measure ℝ}
 
-/-- On the real line, `t ∈ σ_ac(P)` exactly when for every `ε > 0` the interval
-`(t - ε, t + ε)` is charged by an absolutely continuous diagonal measure. -/
-theorem mem_acSpectrum_iff_forall_Ioo {t : ℝ} :
-    t ∈ P.acSpectrum ν ↔
-      ∀ ε > 0, ∃ f : H, P.diag f ≪ ν ∧ 0 < P.diag f (Ioo (t - ε) (t + ε)) := by
-  simpa [Real.ball_eq_Ioo] using Metric.nhds_basis_ball.mem_acSpectrum_iff (P := P) (ν := ν)
-
 /-- The interval criterion: for `σ`-finite `ν` and `a < b`, the closed interval `[a, b]` lies in
 the absolutely continuous spectrum exactly when every nonempty open subset of `(a, b)` carries
 absolutely continuous mass of some diagonal measure. -/
@@ -280,7 +229,7 @@ theorem Icc_subset_acSpectrum_iff [SigmaFinite ν] {a b : ℝ} (hab : a < b) :
     Icc a b ⊆ P.acSpectrum ν ↔ ∀ J : Set ℝ, IsOpen J → J.Nonempty → J ⊆ Ioo a b →
       ∃ f : H, 0 < ν.withDensity ((P.diag f).rnDeriv ν) J := by
   rw [← subset_acSpectrum_iff_of_isOpen isOpen_Ioo, ← closure_Ioo hab.ne,
-    (isClosed_acSpectrum P ν).closure_subset_iff]
+    (isClosed_spectrumOf P _).closure_subset_iff]
 
 end Real
 
