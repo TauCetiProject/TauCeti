@@ -65,24 +65,18 @@ theorem exists_commutator_subset_pow [Finite (commutator G)] :
   exact Set.pow_subset_pow_right (one_mem_commutatorSet G)
     (Finset.le_sup (Finset.mem_univ (⟨x, hx⟩ : commutator G))) (hn ⟨x, hx⟩)
 
-/-- Any uniform commutator bound is an upper bound on the commutator length. -/
-theorem commutatorLength_le_of_subset_pow {n : ℕ}
-    (h : (commutator G : Set G) ⊆ commutatorSet G ^ n) : commutatorLength G ≤ n :=
-  Nat.sInf_le h
-
-/-- The defining minimum is attained whenever a uniform commutator bound exists. -/
-theorem commutator_subset_pow_commutatorLength
-    (h : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
+/-- A finite commutator subgroup attains its uniform commutator length. -/
+theorem commutator_subset_pow_commutatorLength [Finite (commutator G)] :
     (commutator G : Set G) ⊆ commutatorSet G ^ commutatorLength G :=
-  Nat.sInf_mem h
+  Nat.sInf_mem exists_commutator_subset_pow
 
 /-- When a uniform bound exists, a bound on the length is exactly a product bound. -/
 theorem commutatorLength_le_iff
     (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) {n : ℕ} :
     commutatorLength G ≤ n ↔ (commutator G : Set G) ⊆ commutatorSet G ^ n :=
-  ⟨fun h => (commutator_subset_pow_commutatorLength hbound).trans
+  ⟨fun h => (Nat.sInf_mem hbound).trans
     (Set.pow_subset_pow_right (one_mem_commutatorSet G) h),
-    commutatorLength_le_of_subset_pow⟩
+    Nat.sInf_le⟩
 
 /-- A group with uniformly bounded commutator length has length zero exactly when it is abelian. -/
 theorem commutatorLength_eq_zero_iff
@@ -93,12 +87,12 @@ theorem commutatorLength_eq_zero_iff
     apply (commutator_eq_bot_iff G).mp
     apply Subgroup.eq_bot_iff.mpr
     intro x hx
-    have hx' := commutator_subset_pow_commutatorLength hbound hx
+    have hx' : x ∈ commutatorSet G ^ commutatorLength G := Nat.sInf_mem hbound hx
     simpa only [h, pow_zero, Set.mem_one] using hx'
   · intro h
     letI := h
     apply Nat.eq_zero_of_le_zero
-    apply commutatorLength_le_of_subset_pow
+    apply Nat.sInf_le
     simpa only [commutator_eq_bot, Subgroup.coe_bot, pow_zero, Set.singleton_one] using
       (show ({1} : Set G) ⊆ {1} from fun _ hx => hx)
 
@@ -174,11 +168,11 @@ theorem commutatorLength_prod
   have hmax := (hbound (max (commutatorLength G) (commutatorLength H))).mpr
     ⟨(commutatorLength_le_iff hG).mp (Nat.le_max_left _ _),
       (commutatorLength_le_iff hH).mp (Nat.le_max_right _ _)⟩
-  apply le_antisymm (commutatorLength_le_of_subset_pow hmax)
+  apply le_antisymm (Nat.sInf_le hmax)
   have hmin : (commutator (G × H) : Set (G × H)) ⊆
       commutatorSet (G × H) ^ commutatorLength (G × H) :=
     Nat.sInf_mem ⟨_, hmax⟩
-  exact max_le (commutatorLength_le_of_subset_pow ((hbound _).mp hmin).1)
-    (commutatorLength_le_of_subset_pow ((hbound _).mp hmin).2)
+  exact max_le (Nat.sInf_le ((hbound _).mp hmin).1)
+    (Nat.sInf_le ((hbound _).mp hmin).2)
 
 end TauCeti
