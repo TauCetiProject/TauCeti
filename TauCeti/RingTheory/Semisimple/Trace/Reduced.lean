@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Semisimple.CenterDimension
 
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.RingTheory.SimpleModule.Isotypic
@@ -246,7 +247,8 @@ theorem trace_mulLeft_eq_finsum_idealTrace (b : B) :
   let _ : Fintype (isotypicComponents B B) := Fintype.ofFinite _
   have hint : DirectSum.IsInternal fun c : isotypicComponents B B ↦ c.val.restrictScalars F :=
     DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-      (iSupIndep_isotypicComponents_restrictScalars F) <| by
+      ((Submodule.iSupIndep_restrictScalars_iff F).mpr
+        ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents B B))) <| by
         rw [← Submodule.restrictScalars_iSup, ← sSup_eq_iSup', sSup_isotypicComponents,
           Submodule.restrictScalars_top]
   rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype,

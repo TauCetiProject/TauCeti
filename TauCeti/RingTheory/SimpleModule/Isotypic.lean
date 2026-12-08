@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.SimpleModule.Isotypic
-import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 
 /-!
@@ -25,14 +24,15 @@ Maps from a simple module `S` into `M` land in its `S`-isotypic component
 (`LinearMap.apply_mem_isotypicComponent`). Restricting the codomain therefore gives an
 equivalence of hom spaces, `Submodule.linearMapSubtypeEquiv` applied to that fact, without any
 semisimplicity or finiteness assumption on `M`; in particular it preserves `finrank`
-(`TauCeti.finrank_linearMap_isotypicComponent`). A map from a simple module into an isotypic
-module of a different type is zero (`IsIsotypicOfType.linearMap_eq_zero`). The isotypic
-components of pairwise non-isomorphic simple modules are independent
-(`TauCeti.iSupIndep_isotypicComponent`); this is the indexed form of Mathlib's
-`sSupIndep_isotypicComponents`, allowing types that do not occur in the module. In particular,
-the isotypic components of two non-isomorphic simple modules are disjoint
-(`TauCeti.disjoint_isotypicComponent`), and a Noetherian module receives nonzero maps from only
-finitely many of a family of pairwise non-isomorphic simple modules
+(`TauCeti.finrank_linearMap_isotypicComponent`). A map from a semisimple isotypic module into an
+isotypic module of a different type is zero (`IsIsotypicOfType.linearMap_eq_zero`), and arbitrary
+dependent products (hence direct sums of copies) preserve `IsIsotypicOfType`
+(`IsIsotypicOfType.pi`, `IsIsotypicOfType.finsupp`). The isotypic components of pairwise
+non-isomorphic simple modules are independent (`TauCeti.iSupIndep_isotypicComponent`); this is the
+indexed form of Mathlib's `sSupIndep_isotypicComponents`, allowing types that do not occur in the
+module. In particular, the isotypic components of two non-isomorphic simple modules are disjoint
+(`TauCeti.disjoint_isotypicComponent`), and a module with finitely many isotypic components receives
+nonzero maps from only finitely many of a family of pairwise non-isomorphic simple modules
 (`TauCeti.finite_setOf_nontrivial_linearMap`).
 
 ## Main definitions
@@ -45,9 +45,19 @@ finitely many of a family of pairwise non-isomorphic simple modules
 * `TauCeti.finrank_linearMap_isotypicComponent`: restricting the target to its isotypic
   component preserves the `finrank` of the hom space out of the simple module.
 
-* `IsSemisimpleModule.linearEquivIsotypicComponents_apply_coe` and
-  `IsSemisimpleModule.linearEquivIsotypicComponents_symm_single`: the equivalence and its
-  inverse on a single isotypic component.
+* `TauCeti.isotypicComponent_mem_isotypicComponents_iff`: the `S`-isotypic component of a module
+  belongs to `isotypicComponents R M` if and only if it is nonzero.
+
+* `IsIsotypicOfType.linearMap_eq_zero`: a linear map from a semisimple isotypic module into an
+  isotypic module of a different type is zero.
+
+* `IsIsotypicOfType.pi`: a dependent product of modules isotypic of type `N` is isotypic of type
+  `N`.
+
+* `IsSemisimpleModule.linearEquivIsotypicComponents_symm_apply`,
+  `IsSemisimpleModule.linearEquivIsotypicComponents_symm_single`, and
+  `IsSemisimpleModule.linearEquivIsotypicComponents_apply_coe`: the equivalence and its inverse
+  on general elements and on a single isotypic component.
 
 * `IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff`: an isotypic component is
   complementary to the sum of the other isotypic components.
@@ -56,14 +66,11 @@ finitely many of a family of pairwise non-isomorphic simple modules
   endomorphism ring, an element of the ring acts as the identity on the simple submodules of a
   given type and as zero on all the others, by Jacobson density.
 
-* `TauCeti.iSupIndep_isotypicComponents_restrictScalars`: the isotypic components of a module
-  stay independent after restricting scalars.
+* `IsSemisimpleModule.smul_eq_ite_of_injective`: such an element acts in the same way on every
+  simple module embedded in the semisimple module.
 
 * `IsIsotypic.isotypicComponents_eq_singleton_top`: a nonzero isotypic semisimple module is its
   only isotypic component.
-
-* `IsSemisimpleModule.smul_eq_ite_of_injective`: such an element acts in the same way on every
-  simple module embedded in the semisimple module.
 -/
 
 public section
@@ -100,45 +107,59 @@ theorem finrank_linearMap_isotypicComponent {k : Type*} [Semiring k] [SMul k R] 
   ((isotypicComponent R M S).linearMapSubtypeEquiv k
     LinearMap.apply_mem_isotypicComponent).finrank_eq
 
+/-- For a simple module `S`, the `S`-isotypic component of `M` belongs to `isotypicComponents R M`
+if and only if it is nonzero. -/
+theorem isotypicComponent_mem_isotypicComponents_iff :
+    isotypicComponent R M S ∈ isotypicComponents R M ↔ isotypicComponent R M S ≠ ⊥ :=
+  ⟨fun h ↦ (bot_lt_isotypicComponents h).ne', fun hne ↦ by_contra fun hc ↦
+    hne (sSup_eq_bot.mpr fun m ⟨e⟩ ↦ absurd ⟨m, .congr e, e.isotypicComponent_eq.symm⟩ hc)⟩
+
 end Hom
 
 end TauCeti
 
 namespace IsIsotypicOfType
 
-variable {R M N S : Type*} [Ring R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] [AddCommGroup S] [Module R S]
-  [IsSimpleModule R S]
+variable {R : Type*} [Ring R]
 
-/-- A map from a simple module into an isotypic module of a different type is zero. -/
-theorem linearMap_eq_zero (h : IsIsotypicOfType R M N)
-    (hne : ¬ Nonempty (S ≃ₗ[R] N)) (f : S →ₗ[R] M) : f = 0 := by
-  obtain hinj | hzero := f.injective_or_eq_zero
-  · let e := LinearEquiv.ofInjective f hinj
-    have : IsSimpleModule R (LinearMap.range f) := .congr e.symm
-    exact False.elim (hne ⟨e.trans (h (LinearMap.range f)).some⟩)
-  · exact hzero
+/-- A linear map from a semisimple isotypic module into an isotypic module of a different type is
+zero. Neither the target nor the indexing types need to be simple or semisimple. -/
+theorem linearMap_eq_zero {P M S N : Type*} [AddCommGroup P] [Module R P] [IsSemisimpleModule R P]
+    [AddCommGroup M] [Module R M] [AddCommGroup S] [Module R S] [AddCommGroup N] [Module R N]
+    (hP : IsIsotypicOfType R P S) (hM : IsIsotypicOfType R M N)
+    (hne : ¬ Nonempty (S ≃ₗ[R] N)) (f : P →ₗ[R] M) : f = 0 := by
+  rw [← LinearMap.ker_eq_top, eq_top_iff, ← IsSemisimpleModule.sSup_simples_eq_top, sSup_le_iff]
+  rintro T hT
+  have : IsSimpleModule R T := hT
+  obtain hinj | hzero := (f ∘ₗ T.subtype).injective_or_eq_zero
+  · let e := LinearEquiv.ofInjective _ hinj
+    have : IsSimpleModule R (LinearMap.range (f ∘ₗ T.subtype)) := .congr e.symm
+    exact False.elim (hne ⟨(hP T).some.symm.trans (e.trans (hM _).some)⟩)
+  · exact fun x hx ↦ LinearMap.congr_fun hzero ⟨x, hx⟩
+
+/-- An arbitrary dependent product of modules isotypic of type `N` is isotypic of type `N`.
+No semisimplicity or finiteness assumption on the factors or index type is required. -/
+theorem pi {ι : Type*} {M : ι → Type*} {N : Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    [AddCommGroup N] [Module R N] (h : ∀ i, IsIsotypicOfType R (M i) N) :
+    IsIsotypicOfType R (∀ i, M i) N := by
+  intro T _
+  by_contra hne
+  have := IsSimpleModule.nontrivial R T
+  obtain ⟨x, hx⟩ := exists_ne (0 : T)
+  exact hx (Subtype.ext (funext fun i ↦
+    LinearMap.congr_fun
+      ((of_isSimpleModule R T).linearMap_eq_zero (h i) hne ((LinearMap.proj i).comp T.subtype)) x))
 
 /-- A direct sum of copies of an isotypic module has the same simple type.
 No semisimplicity or finiteness assumption on the summands is required. -/
-theorem finsupp (h : IsIsotypicOfType R M N) (ι : Type*) :
-    IsIsotypicOfType R (ι →₀ M) N := by
-  classical
-  intro T hT
-  have := IsSimpleModule.nontrivial R T
-  obtain ⟨x, hx⟩ := exists_ne (0 : T)
-  obtain ⟨i, hi⟩ : ∃ i, (x : ι →₀ M) i ≠ 0 := by
-    by_contra! h
-    apply hx
-    exact Subtype.ext (Finsupp.ext h)
-  let f : T →ₗ[R] M := (Finsupp.lapply i).comp T.subtype
-  have hf : f ≠ 0 := by
-    intro hf
-    exact hi (LinearMap.congr_fun hf x)
-  have hinj := f.injective_or_eq_zero.resolve_right hf
-  let e := LinearEquiv.ofInjective f hinj
-  have : IsSimpleModule R (LinearMap.range f) := .congr e.symm
-  exact ⟨e.trans (h (LinearMap.range f)).some⟩
+theorem finsupp {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (h : IsIsotypicOfType R M N) (ι : Type*) :
+    IsIsotypicOfType R (ι →₀ M) N :=
+  (pi fun _ : ι ↦ h).of_injective
+    { toFun := DFunLike.coe
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+    DFunLike.coe_injective
 
 /-- **Schur's lemma for multiples of simple modules.** If direct sums of copies of the simple
 modules `V` and `V'` are isomorphic, with at least one copy of `V`, then `V ≅ V'`. -/
@@ -146,38 +167,45 @@ theorem _root_.LinearEquiv.nonempty_linearEquiv_of_finsupp {V V' ι ι' : Type*}
     [AddCommGroup V] [Module R V] [AddCommGroup V'] [Module R V'] [IsSimpleModule R V]
     [IsSimpleModule R V'] [Nonempty ι] (e : (ι →₀ V) ≃ₗ[R] (ι' →₀ V')) :
     Nonempty (V ≃ₗ[R] V') := by
-  -- The direct sum of copies of `V'` is isotypic of type `V'`, so a copy of `V` maps to zero in
-  -- it unless `V ≅ V'`.
   obtain ⟨j⟩ := ‹Nonempty ι›
-  by_contra hne
-  have h0 := ((IsIsotypicOfType.of_isSimpleModule R V').finsupp ι').linearMap_eq_zero hne
-    (e.toLinearMap ∘ₗ Finsupp.lsingle j)
-  have : Nontrivial V := IsSimpleModule.nontrivial R V
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  exact hv (by simpa using LinearMap.congr_fun h0 v)
+  have h : IsIsotypicOfType R V V' :=
+    ((IsIsotypicOfType.of_isSimpleModule R V').finsupp ι').of_injective
+      (e.toLinearMap ∘ₗ Finsupp.lsingle j) (e.injective.comp (Finsupp.single_injective j))
+  have : IsSimpleModule R (⊤ : Submodule R V) := .congr Submodule.topEquiv
+  exact ⟨Submodule.topEquiv.symm.trans (h ⊤).some⟩
 
 end IsIsotypicOfType
 
 namespace IsSemisimpleModule
 
+section DirectSum
+
 variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M] [IsSemisimpleModule R M]
-  [DecidableEq (isotypicComponents R M)]
 
 /-- **A semisimple module is the direct sum of its isotypic components.** The equivalence sends
 an element to its family of components, and its inverse adds the components up. This is the
 module-level counterpart of `IsSemisimpleModule.endAlgEquiv`. -/
-noncomputable def linearEquivIsotypicComponents : M ≃ₗ[R] Π₀ c : isotypicComponents R M, c.val :=
-  .symm <| ((sSupIndep_iff _).mp <| sSupIndep_isotypicComponents R M).linearEquiv <|
+noncomputable def linearEquivIsotypicComponents : M ≃ₗ[R] Π₀ c : isotypicComponents R M, c.val := by
+  classical
+  exact .symm <| ((sSupIndep_iff _).mp <| sSupIndep_isotypicComponents R M).linearEquiv <|
     (sSup_eq_iSup' _).symm.trans <| sSup_isotypicComponents R M
 
-variable {R M}
+variable {R M} [DecidableEq (isotypicComponents R M)]
+
+/-- The inverse of `linearEquivIsotypicComponents` sums the components in `M`. -/
+theorem linearEquivIsotypicComponents_symm_apply (f : Π₀ c : isotypicComponents R M, c.val) :
+    (linearEquivIsotypicComponents R M).symm f =
+      DFinsupp.lsum ℕ (fun c : isotypicComponents R M ↦ c.val.subtype) f := by
+  simp only [linearEquivIsotypicComponents, LinearEquiv.symm_symm, iSupIndep.linearEquiv_apply,
+    DFinsupp.lsum_apply_apply]
+  congr!
 
 /-- The inverse of `linearEquivIsotypicComponents` sends the family that is `x` at the isotypic
 component `c` and zero elsewhere to `x`, viewed as an element of `M`. -/
 @[simp]
 theorem linearEquivIsotypicComponents_symm_single (c : isotypicComponents R M) (x : c.val) :
     (linearEquivIsotypicComponents R M).symm (DFinsupp.single c x) = x := by
-  simp [linearEquivIsotypicComponents]
+  simp [linearEquivIsotypicComponents_symm_apply]
 
 /-- `linearEquivIsotypicComponents` sends an element `x` of an isotypic component `c`, viewed as an
 element of `M`, to the family that is `x` at `c` and zero elsewhere. -/
@@ -196,9 +224,7 @@ theorem linearEquivIsotypicComponents_apply_of_mem {c : isotypicComponents R M} 
     (hx : x ∈ c.val) : linearEquivIsotypicComponents R M x = DFinsupp.single c ⟨x, hx⟩ :=
   linearEquivIsotypicComponents_apply_coe ⟨x, hx⟩
 
-end IsSemisimpleModule
-
-namespace IsSemisimpleModule
+end DirectSum
 
 section Projection
 
@@ -212,65 +238,64 @@ theorem isCompl_isotypicComponent_sSup_sdiff [IsSemisimpleModule R M]
     IsCompl (isotypicComponent R M S)
       (sSup (isotypicComponents R M \ {isotypicComponent R M S})) := by
   constructor
-  · by_cases hc : isotypicComponent R M S ∈ isotypicComponents R M
-    · exact sSupIndep_isotypicComponents R M hc
-    · -- No submodule is isomorphic to `S`, so the isotypic component is zero.
-      have hbot : isotypicComponent R M S = ⊥ := sSup_eq_bot.mpr fun m ⟨e⟩ =>
-        absurd ⟨m, IsSimpleModule.congr e, e.isotypicComponent_eq.symm⟩ hc
-      rw [hbot]
-      exact disjoint_bot_left
+  · by_cases hbot : isotypicComponent R M S = ⊥
+    · simp [hbot]
+    · exact sSupIndep_isotypicComponents R M
+        (TauCeti.isotypicComponent_mem_isotypicComponents_iff.mpr hbot)
   · rw [codisjoint_iff, eq_top_iff, ← sSup_isotypicComponents R M]
-    refine sSup_le fun d hd => ?_
+    refine sSup_le fun d hd ↦ ?_
     by_cases h : d = isotypicComponent R M S
     · exact h ▸ le_sup_left
     · exact (le_sSup (Set.mem_sdiff_of_mem hd h)).trans le_sup_right
 
 open scoped Classical in
 /-- **Isotypic projections are actions of ring elements.** For a semisimple module `M` finite over
-its endomorphism ring and a simple module `S`, some `a : R` acts as the identity on every simple
-submodule of `M` isomorphic to `S` and as zero on every other simple submodule. Its action on `M`
-is the projection onto the `S`-isotypic component along the sum of the other isotypic
-components. -/
+its endomorphism ring and any module `S`, some `a : R` acts as the identity on every simple
+submodule of `M` isomorphic to `S` and as zero on every other simple submodule. When `S` is simple,
+its action on `M` is the projection onto the `S`-isotypic component along the sum of the other
+isotypic components; when `S` is not simple, `a = 0` works vacuously. -/
 theorem exists_forall_smul_eq_ite [IsSemisimpleModule R M] [Module.Finite (Module.End R M) M]
-    (S : Type*) [AddCommGroup S] [Module R S] [IsSimpleModule R S] :
+    (S : Type*) [AddCommGroup S] [Module R S] :
     ∃ a : R, ∀ T : Submodule R M, IsSimpleModule R T → ∀ x ∈ T,
       a • x = if Nonempty (T ≃ₗ[R] S) then x else 0 := by
   classical
-  set c := isotypicComponent R M S
-  set c' := sSup (isotypicComponents R M \ {c})
-  -- A simple submodule lies in `c` or in `c'`, according to whether it is isomorphic to `S`.
-  have hle (T : Submodule R M) (hT : IsSimpleModule R T) :
-      (Nonempty (T ≃ₗ[R] S) → T ≤ c) ∧ (¬ Nonempty (T ≃ₗ[R] S) → T ≤ c') := by
-    refine ⟨fun h => le_sSup h, fun h => T.le_isotypicComponent.trans (le_sSup ⟨⟨T, hT, rfl⟩, ?_⟩)⟩
-    intro hTc
-    exact h (isIsotypicOfType_submodule_iff.mp (IsIsotypicOfType.isotypicComponent R M S) T
-      (T.le_isotypicComponent.trans (Set.mem_singleton_iff.mp hTc).le))
-  have hcompl : IsCompl c c' := isCompl_isotypicComponent_sSup_sdiff S
-  -- Both summands are fully invariant, so the projection commutes with every endomorphism.
-  have hc : c.IsFullyInvariant := .isotypicComponent R M S
-  have hc' : c'.IsFullyInvariant :=
-    isFullyInvariant_iff_sSup_isotypicComponents.mpr ⟨_, Set.sdiff_subset, rfl⟩
-  let π := c.projection c' hcompl
-  have hcomm (f : Module.End R M) (x : M) : π (f x) = f (π x) := by
-    have hker : x - π x ∈ c' := by
-      rw [← Submodule.projection_apply_eq_zero_iff hcompl, map_sub,
-        Submodule.projection_apply_of_mem_left hcompl (Submodule.projection_apply_mem hcompl x),
-        sub_self]
-    have hx : f x = f (π x) + f (x - π x) := by rw [← map_add, add_sub_cancel]
-    rw [hx, map_add, Submodule.projection_apply_of_mem_left hcompl
-      (hc f (Submodule.projection_apply_mem hcompl x)),
-      Submodule.projection_apply_of_mem_right hcompl (hc' f hker), add_zero]
-  let F : Module.End (Module.End R M) M :=
-    { toFun := π
-      map_add' := π.map_add
-      map_smul' := fun f x => hcomm f x }
-  obtain ⟨a, ha⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M) F
-  refine ⟨a, fun T hT x hx => ?_⟩
-  have hax : a • x = π x := congrArg (fun t : Module.End (Module.End R M) M => t x) ha
-  rw [hax]
-  split_ifs with h
-  · exact Submodule.projection_apply_of_mem_left hcompl ((hle T hT).1 h hx)
-  · exact Submodule.projection_apply_of_mem_right hcompl ((hle T hT).2 h hx)
+  by_cases hS : IsSimpleModule R S
+  · set c := isotypicComponent R M S
+    set c' := sSup (isotypicComponents R M \ {c})
+    -- A simple submodule lies in `c` or in `c'`, according to whether it is isomorphic to `S`.
+    have hle (T : Submodule R M) (hT : IsSimpleModule R T) :
+        (Nonempty (T ≃ₗ[R] S) → T ≤ c) ∧ (¬ Nonempty (T ≃ₗ[R] S) → T ≤ c') := by
+      refine ⟨fun h ↦ le_sSup h, fun h ↦ T.le_isotypicComponent.trans (le_sSup ⟨⟨T, hT, rfl⟩, ?_⟩)⟩
+      intro hTc
+      exact h (isIsotypicOfType_submodule_iff.mp (IsIsotypicOfType.isotypicComponent R M S) T
+        (T.le_isotypicComponent.trans (Set.mem_singleton_iff.mp hTc).le))
+    have hcompl : IsCompl c c' := isCompl_isotypicComponent_sSup_sdiff S
+    -- Both summands are fully invariant, so the projection commutes with every endomorphism.
+    have hc : c.IsFullyInvariant := .isotypicComponent R M S
+    have hc' : c'.IsFullyInvariant :=
+      isFullyInvariant_iff_sSup_isotypicComponents.mpr ⟨_, Set.sdiff_subset, rfl⟩
+    let π := c.projection c' hcompl
+    have hcomm (f : Module.End R M) (x : M) : π (f x) = f (π x) := by
+      have hx : f x = f (π x) + f (x - π x) := by rw [← map_add, add_sub_cancel]
+      rw [hx, map_add, Submodule.projection_apply_of_mem_left hcompl
+        (hc f (Submodule.projection_apply_mem hcompl x)),
+        Submodule.projection_apply_of_mem_right hcompl
+          (hc' f (Submodule.sub_projection_mem hcompl x)),
+        add_zero]
+    let F : Module.End (Module.End R M) M :=
+      { toFun := π
+        map_add' := π.map_add
+        map_smul' := fun f x ↦ hcomm f x }
+    obtain ⟨a, ha⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M) F
+    refine ⟨a, fun T hT x hx ↦ ?_⟩
+    have hax : a • x = π x := congrArg (fun t : Module.End (Module.End R M) M ↦ t x) ha
+    rw [hax]
+    split_ifs with h
+    · exact Submodule.projection_apply_of_mem_left hcompl ((hle T hT).1 h hx)
+    · exact Submodule.projection_apply_of_mem_right hcompl ((hle T hT).2 h hx)
+  · refine ⟨0, fun T hT x _ ↦ ?_⟩
+    have hne : ¬ Nonempty (T ≃ₗ[R] S) := fun ⟨e⟩ ↦ hS (.congr e.symm)
+    simp [hne]
 
 open scoped Classical in
 /-- An element acting as in `IsSemisimpleModule.exists_forall_smul_eq_ite` on the simple
@@ -285,7 +310,7 @@ theorem smul_eq_ite_of_injective {X : Type*} [AddCommGroup X] [Module R X]
   let e := LinearEquiv.ofInjective f hf
   have hT : IsSimpleModule R (LinearMap.range f) := IsSimpleModule.congr e.symm
   have hiff : Nonempty (LinearMap.range f ≃ₗ[R] S) ↔ Nonempty (S ≃ₗ[R] Y) :=
-    ⟨fun ⟨e'⟩ => ⟨e'.symm.trans e.symm⟩, fun ⟨e'⟩ => ⟨(e'.trans e).symm⟩⟩
+    ⟨fun ⟨e'⟩ ↦ ⟨e'.symm.trans e.symm⟩, fun ⟨e'⟩ ↦ ⟨(e'.trans e).symm⟩⟩
   have hy := ha _ hT (f y) (LinearMap.mem_range_self f y)
   rw [← map_smul, hiff] at hy
   apply hf
@@ -299,71 +324,60 @@ namespace TauCeti
 
 variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
 
-/-- The isotypic components of a family of pairwise non-isomorphic simple modules are
-independent. -/
-theorem iSupIndep_isotypicComponent {κ : Type*} (S : κ → Type*) [∀ j, AddCommGroup (S j)]
-    [∀ j, Module R (S j)] [∀ j, IsSimpleModule R (S j)]
-    (hS : ∀ i j, Nonempty (S i ≃ₗ[R] S j) → i = j) :
-    iSupIndep fun j => isotypicComponent R M (S j) := by
-  -- Restricted to the nonzero components, the family is an injective reindexing of
-  -- `isotypicComponents R M`.
-  have hmem (j : κ) (hj : isotypicComponent R M (S j) ≠ ⊥) :
-      isotypicComponent R M (S j) ∈ isotypicComponents R M := by
-    obtain ⟨N, hN, _⟩ := (IsSemisimpleModule.eq_bot_or_exists_simple_le _).resolve_left hj
-    obtain ⟨e⟩ := isIsotypicOfType_submodule_iff.mp
-      (IsIsotypicOfType.isotypicComponent R M (S j)) N hN
-    exact ⟨N, ‹_›, e.isotypicComponent_eq.symm⟩
-  rw [← iSupIndep_ne_bot]
-  refine ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents R M)).comp
-    (f := fun j : {j // isotypicComponent R M (S j) ≠ ⊥} => ⟨_, hmem j.val j.property⟩) ?_
-  intro ⟨i, hi⟩ ⟨j, _⟩ hij
-  -- A simple submodule of the common component is a copy of both `S i` and `S j`.
-  obtain ⟨N, hN, _⟩ := (IsSemisimpleModule.eq_bot_or_exists_simple_le _).resolve_left hi
-  obtain ⟨e⟩ := isIsotypicOfType_submodule_iff.mp
-    (IsIsotypicOfType.isotypicComponent R M (S i)) N hN
-  obtain ⟨e'⟩ := isIsotypicOfType_submodule_iff.mp
-    (IsIsotypicOfType.isotypicComponent R M (S j)) N (hN.trans (congrArg Subtype.val hij).le)
-  exact Subtype.ext (hS i j ⟨e.symm.trans e'⟩)
-
-/-- A Noetherian module has a nonzero space of maps from only finitely many of a family of
-pairwise non-isomorphic simple modules: the isotypic components of the `S j` are independent, and
-a nonzero map out of `S j` takes a nonzero value in the `S j`-isotypic component. -/
-theorem finite_setOf_nontrivial_linearMap [IsNoetherian R M] {κ : Type*} (S : κ → Type*)
-    [∀ j, AddCommGroup (S j)] [∀ j, Module R (S j)] [∀ j, IsSimpleModule R (S j)]
-    (hS : ∀ i j, Nonempty (S i ≃ₗ[R] S j) → i = j) :
-    {j | Nontrivial (S j →ₗ[R] M)}.Finite := by
-  refine (Submodule.finite_ne_bot_of_iSupIndep (iSupIndep_isotypicComponent R M S hS)).subset
-    fun j (_ : Nontrivial (S j →ₗ[R] M)) hbot => ?_
-  obtain ⟨φ, hφ⟩ := exists_ne (0 : S j →ₗ[R] M)
-  obtain ⟨s, hs⟩ : ∃ s, φ s ≠ 0 := not_forall.mp fun h => hφ (LinearMap.ext h)
-  exact hs (by simpa [hbot] using φ.apply_mem_isotypicComponent s)
-
 /-- The isotypic components of two non-isomorphic simple modules are disjoint. -/
 theorem disjoint_isotypicComponent (S S' : Type*) [AddCommGroup S] [Module R S]
     [IsSimpleModule R S] [AddCommGroup S'] [Module R S'] [IsSimpleModule R S']
     (h : ¬ Nonempty (S ≃ₗ[R] S')) :
     Disjoint (isotypicComponent R M S) (isotypicComponent R M S') := by
-  rw [disjoint_iff]
-  by_contra hne
-  -- A simple submodule of the intersection is a copy of both `S` and `S'`.
+  rw [Submodule.disjoint_def]
+  intro x hx hx'
   have : IsSemisimpleModule R ↥(isotypicComponent R M S ⊓ isotypicComponent R M S') :=
     .of_injective _ (Submodule.inclusion_injective inf_le_left)
-  obtain ⟨N, hN, _⟩ := (IsSemisimpleModule.eq_bot_or_exists_simple_le _).resolve_left hne
-  obtain ⟨e⟩ := isIsotypicOfType_submodule_iff.mp
-    (IsIsotypicOfType.isotypicComponent R M S) N (hN.trans inf_le_left)
-  obtain ⟨e'⟩ := isIsotypicOfType_submodule_iff.mp
-    (IsIsotypicOfType.isotypicComponent R M S') N (hN.trans inf_le_right)
-  exact h ⟨e.symm.trans e'⟩
+  have h0 := ((IsIsotypicOfType.isotypicComponent R M S).of_injective _
+      (Submodule.inclusion_injective inf_le_left)).linearMap_eq_zero
+    (IsIsotypicOfType.isotypicComponent R M S') h (Submodule.inclusion inf_le_right)
+  exact congrArg Subtype.val (LinearMap.congr_fun h0 ⟨x, hx, hx'⟩)
 
-variable {R M} in
-/-- The isotypic components of an `R`-module `M` stay independent after restricting scalars to
-`k`. -/
-theorem iSupIndep_isotypicComponents_restrictScalars (k : Type*) [Semiring k] [Module k M]
-    [SMul k R] [IsScalarTower k R M] :
-    iSupIndep fun c : isotypicComponents R M ↦ c.val.restrictScalars k := by
-  intro c
-  simpa only [← Submodule.restrictScalars_iSup, Submodule.disjoint_restrictScalars_iff]
-    using (sSupIndep_iff _).mp (sSupIndep_isotypicComponents R M) c
+/-- The isotypic components of a family of pairwise non-isomorphic simple modules are
+independent. -/
+theorem iSupIndep_isotypicComponent {κ : Type*} (S : κ → Type*) [∀ j, AddCommGroup (S j)]
+    [∀ j, Module R (S j)] [∀ j, IsSimpleModule R (S j)]
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[R] S j) → i = j) :
+    iSupIndep fun j ↦ isotypicComponent R M (S j) := by
+  -- Restricted to the nonzero components, the family is an injective reindexing of
+  -- `isotypicComponents R M`.
+  rw [← iSupIndep_ne_bot]
+  refine ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents R M)).comp
+    (f := fun j : {j // isotypicComponent R M (S j) ≠ ⊥} ↦
+      ⟨_, isotypicComponent_mem_isotypicComponents_iff.mpr j.property⟩) ?_
+  intro ⟨i, hi⟩ ⟨j, _⟩ hij
+  have hij' : isotypicComponent R M (S i) = isotypicComponent R M (S j) := congrArg Subtype.val hij
+  refine Subtype.ext (hS i j (by_contra fun hne ↦ hi ?_))
+  have hdisj := disjoint_isotypicComponent R M (S i) (S j) hne
+  rw [← hij'] at hdisj
+  exact disjoint_self.mp hdisj
+
+/-- A module with finitely many isotypic components (for instance, a Noetherian module) has a
+nonzero space of maps from only finitely many of a family of pairwise non-isomorphic simple
+modules: each such `S j` yields a distinct nonzero element of `isotypicComponents R M`. -/
+theorem finite_setOf_nontrivial_linearMap [Finite (isotypicComponents R M)] {κ : Type*}
+    (S : κ → Type*) [∀ j, AddCommGroup (S j)] [∀ j, Module R (S j)] [∀ j, IsSimpleModule R (S j)]
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[R] S j) → i = j) :
+    {j | Nontrivial (S j →ₗ[R] M)}.Finite := by
+  have hne : ∀ j, Nontrivial (S j →ₗ[R] M) → isotypicComponent R M (S j) ≠ ⊥ := by
+    intro j _ hbot
+    obtain ⟨φ, hφ⟩ := exists_ne (0 : S j →ₗ[R] M)
+    obtain ⟨s, hs⟩ : ∃ s, φ s ≠ 0 := not_forall.mp fun h ↦ hφ (LinearMap.ext h)
+    exact hs (by simpa [hbot] using φ.apply_mem_isotypicComponent s)
+  refine Set.Finite.of_finite_image (f := fun j ↦ isotypicComponent R M (S j))
+    ((Set.finite_coe_iff.mp ‹Finite (isotypicComponents R M)›).subset fun _ ⟨j, hj, h⟩ ↦
+      h ▸ isotypicComponent_mem_isotypicComponents_iff.mpr (hne j hj)) ?_
+  intro i hi j _ hij
+  dsimp only at hij
+  refine hS i j (by_contra fun hne' ↦ hne i hi ?_)
+  have hdisj := disjoint_isotypicComponent R M (S i) (S j) hne'
+  rw [← hij] at hdisj
+  exact disjoint_self.mp hdisj
 
 end TauCeti
 

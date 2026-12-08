@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 public import TauCeti.RingTheory.SimpleModule.Isotypic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Module.Submodule.RestrictScalars
 
 /-!
 # Simple coefficient spaces are isotypic components
@@ -170,10 +171,8 @@ theorem iSupIndep_matrixCoefficientSubmodule {ι : Type*} (M : ι → Type*)
   have (i : ι) := IsSimpleModule.nontrivial (WithConv (C →ₗ[R] R)) (M i)
   have hind := iSupIndep_isotypicComponent (WithConv (C →ₗ[R] R)) C M fun i j he ↦
     by_contra fun hij ↦ not_nonempty_convolutionLinearEquiv (hM hij) he
-  intro i
-  simp_rw [matrixCoefficientSubmodule_eq_isotypicComponent,
-    ← Submodule.restrictScalars_iSup, Submodule.disjoint_restrictScalars_iff]
-  exact hind i
+  simpa only [matrixCoefficientSubmodule_eq_isotypicComponent,
+    Submodule.iSupIndep_restrictScalars_iff] using hind
 
 /-- **Coefficient spaces label simple comodules.** Two simple comodules which are projective
 over the ground ring, for instance any two simple comodules over a field, have the same
@@ -310,7 +309,8 @@ and does not require that the coalgebra be linearly reductive. -/
 theorem sSupIndep_simpleCoefficientSubmodules :
     sSupIndep (simpleCoefficientSubmodules k C) := by
   let D := WithConv (C →ₗ[k] k)
-  apply (iSupIndep_isotypicComponents_restrictScalars k (R := D) (M := C)).sSupIndep_range.mono
+  apply ((Submodule.iSupIndep_restrictScalars_iff k).mpr
+    ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents D C))).sSupIndep_range.mono
   rintro P ⟨M, hM, rfl⟩
   let := hM
   exact ⟨⟨_, isotypicComponent_convolution_mem_isotypicComponents (C := C) (M := M)⟩,
