@@ -101,11 +101,13 @@ private theorem num_and_denom_bubblingRatFunc {ε : ℂ} (hε : ε ≠ 0) :
   refine ((irreducible_X (R := ℂ)).coprime_iff_not_dvd.2 ?_).symm
   simpa [X_dvd_iff] using hε
 
-/-- The rational function `X⁻¹` has numerator `1` and denominator `X`. -/
-private theorem num_and_denom_X_inv :
-    (RatFunc.X⁻¹ : RatFunc ℂ).num = 1 ∧ (RatFunc.X⁻¹ : RatFunc ℂ).denom = X := by
-  refine (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div isCoprime_one_left monic_X).2 ?_
-  rw [map_one, RatFunc.algebraMap_X, one_div]
+/-- For `ε ≠ 0`, the rational function `(X² + ε) / X` has numerator `X² + ε`. -/
+theorem num_bubblingRatFunc {ε : ℂ} (hε : ε ≠ 0) : (bubblingRatFunc ε).num = X ^ 2 + C ε :=
+  (num_and_denom_bubblingRatFunc hε).1
+
+/-- For `ε ≠ 0`, the rational function `(X² + ε) / X` has denominator `X`. -/
+theorem denom_bubblingRatFunc {ε : ℂ} (hε : ε ≠ 0) : (bubblingRatFunc ε).denom = X :=
+  (num_and_denom_bubblingRatFunc hε).2
 
 /-- At `ε = 0` the map is the identity: `(z² + 0) / z = z`. -/
 @[simp]
@@ -120,17 +122,15 @@ theorem bubblingMap_zero : bubblingMap 0 = id := by
 theorem bubblingMap_coe (ε : ℂ) {z : ℂ} (hz : z ≠ 0) : bubblingMap ε z = ↑(z + ε / z) := by
   rcases eq_or_ne ε 0 with rfl | hε
   · simp
-  obtain ⟨hnum, hden⟩ := num_and_denom_bubblingRatFunc hε
-  rw [bubblingMap_def, ratFuncEquiv_apply_coe _ (by simpa [hden] using hz),
-    RatFunc.eval_id_eq_div, hnum, hden]
+  rw [bubblingMap_def, ratFuncEquiv_apply_coe _ (by simpa [denom_bubblingRatFunc hε] using hz),
+    RatFunc.eval_id_eq_div, num_bubblingRatFunc hε, denom_bubblingRatFunc hε]
   congr 1
   simp only [eval_add, eval_pow, eval_X, eval_C]
   field_simp
 
 /-- For `ε ≠ 0` the map `u_ε` has a pole at `0`. -/
 theorem bubblingMap_coe_zero {ε : ℂ} (hε : ε ≠ 0) : bubblingMap ε (0 : ℂ) = ∞ := by
-  rw [bubblingMap_def, ratFuncEquiv_apply_coe_eq_infty_iff,
-    (num_and_denom_bubblingRatFunc hε).2]
+  rw [bubblingMap_def, ratFuncEquiv_apply_coe_eq_infty_iff, denom_bubblingRatFunc hε]
   simp
 
 /-- The map `u_ε` fixes `∞`. -/
@@ -138,30 +138,27 @@ theorem bubblingMap_coe_zero {ε : ℂ} (hε : ε ≠ 0) : bubblingMap ε (0 : �
 theorem bubblingMap_infty (ε : ℂ) : bubblingMap ε ∞ = ∞ := by
   rcases eq_or_ne ε 0 with rfl | hε
   · simp
-  obtain ⟨hnum, hden⟩ := num_and_denom_bubblingRatFunc hε
-  rw [bubblingMap_def, ratFuncEquiv_apply_infty_eq_infty_iff, RatFunc.intDegree, hnum, hden,
-    natDegree_X_pow_add_C, natDegree_X]
+  rw [bubblingMap_def, ratFuncEquiv_apply_infty_eq_infty_iff, RatFunc.intDegree,
+    num_bubblingRatFunc hε, denom_bubblingRatFunc hε, natDegree_X_pow_add_C, natDegree_X]
   norm_num
 
 /-- The bubble takes the value `1 / w` at a finite nonzero point `w`. -/
 theorem bubble_coe {w : ℂ} (hw : w ≠ 0) : bubble w = ↑w⁻¹ := by
-  obtain ⟨hnum, hden⟩ := num_and_denom_X_inv
-  rw [bubble_def, ratFuncEquiv_apply_coe _ (by simpa [hden] using hw), RatFunc.eval_id_eq_div,
-    hnum, hden]
+  rw [bubble_def, ratFuncEquiv_apply_coe _ (by simpa using hw), RatFunc.eval_id_eq_div,
+    RatFunc.num_X_inv, RatFunc.denom_X_inv]
   simp
 
 /-- The bubble has a pole at `0`. -/
 @[simp]
 theorem bubble_coe_zero : bubble (0 : ℂ) = ∞ := by
-  rw [bubble_def, ratFuncEquiv_apply_coe_eq_infty_iff, num_and_denom_X_inv.2]
+  rw [bubble_def, ratFuncEquiv_apply_coe_eq_infty_iff, RatFunc.denom_X_inv]
   simp
 
 /-- The bubble vanishes at `∞`: this is the node at which it is attached to the line. -/
 @[simp]
 theorem bubble_infty : bubble ∞ = (0 : ℂ) := by
-  obtain ⟨hnum, hden⟩ := num_and_denom_X_inv
   refine ratFuncEquiv_apply_infty_of_intDegree_neg ?_
-  rw [RatFunc.intDegree, hnum, hden, natDegree_one, natDegree_X]
+  rw [RatFunc.intDegree, RatFunc.num_X_inv, RatFunc.denom_X_inv, natDegree_one, natDegree_X]
   norm_num
 
 /-- **The node matches**: the line `u₀` at its special point `0` and the bubble at its special
@@ -173,15 +170,15 @@ theorem bubblingMap_zero_coe_zero_eq_bubble_infty : bubblingMap 0 (0 : ℂ) = bu
 
 /-- **The maps `u_ε` have degree two** for `ε ≠ 0`. -/
 theorem degree_bubblingMap {ε : ℂ} (hε : ε ≠ 0) : RiemannSurface.degree (bubblingMap ε) = 2 := by
-  obtain ⟨hnum, hden⟩ := num_and_denom_bubblingRatFunc hε
-  rw [bubblingMap_def, degree_ratFuncEquiv, hnum, hden, natDegree_X_pow_add_C, natDegree_X]
+  rw [bubblingMap_def, degree_ratFuncEquiv, num_bubblingRatFunc hε, denom_bubblingRatFunc hε,
+    natDegree_X_pow_add_C, natDegree_X]
   rfl
 
 /-- The bubble has degree one. -/
 @[simp]
 theorem degree_bubble : RiemannSurface.degree bubble = 1 := by
-  obtain ⟨hnum, hden⟩ := num_and_denom_X_inv
-  rw [bubble_def, degree_ratFuncEquiv, hnum, hden, natDegree_one, natDegree_X]
+  rw [bubble_def, degree_ratFuncEquiv, RatFunc.num_X_inv, RatFunc.denom_X_inv, natDegree_one,
+    natDegree_X]
   rfl
 
 /-- **Conservation of the degree**: for `ε ≠ 0` the degree two of `u_ε` is the sum of the degrees
@@ -197,28 +194,12 @@ theorem degree_bubblingMap_eq_degree_add_degree_bubble {ε : ℂ} (hε : ε ≠ 
 /-! ### Areas -/
 
 /-- The maps `u_ε` are smooth as maps of real manifolds. -/
-theorem contMDiff_bubblingMap (ε : ℂ) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (bubblingMap ε) := by
-  rw [bubblingMap_def]
-  simpa only [modelWithCornersSelf_restrictScalars] using
-    ((ratFuncEquiv (bubblingRatFunc ε)).mdifferentiable.contMDiff (n := (⊤ : ℕ∞))).restrictScalars ℝ
+theorem contMDiff_bubblingMap (ε : ℂ) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (bubblingMap ε) :=
+  contMDiff_ratFuncEquiv _
 
 /-- The bubble is smooth as a map of real manifolds. -/
-theorem contMDiff_bubble : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) bubble := by
-  rw [bubble_def]
-  simpa only [modelWithCornersSelf_restrictScalars] using
-    ((ratFuncEquiv RatFunc.X⁻¹).mdifferentiable.contMDiff (n := (⊤ : ℕ∞))).restrictScalars ℝ
-
-/-- The area of a smooth self-map `f` of the sphere, for a closed two-form `σ`: the integral of `σ`
-over the class `f_*[S²]`. -/
-private theorem sphereIntegral_eq_degree_mul {σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)}
-    (hσ : σ.IsClosed) {f : OnePoint ℂ → OnePoint ℂ} (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) f)
-    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∃ x x', f x ≠ f x') :
-    sphereIntegral σ.val (f ∞) (HomotopyGroup.map ⟨f, hf.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
-      (RiemannSurface.degree f : ℝ) * sphereIntegral σ.val ∞
-        (HomotopyGroup.map ⟨id, continuous_id⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have h := SmoothTwoForm.sphereIntegral_comp_eq_degree_mul hσ contMDiff_id hf
-  rw [hhol.degree_reindex_complexManifoldOrientation_of_ne hne] at h
-  exact_mod_cast h
+theorem contMDiff_bubble : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) bubble :=
+  contMDiff_ratFuncEquiv _
 
 /-- **Conservation of the area.** For a closed two-form `σ` on the sphere and `ε ≠ 0`, the area of
 `u_ε`, the integral of `σ` over its class, is the sum of the areas of the line `u₀` and of the
@@ -234,16 +215,22 @@ theorem sphereIntegral_bubblingMap_eq_add (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (On
             ⟦riemannSphereSquare⟧) +
         sphereIntegral σ.val (bubble ∞)
           (HomotopyGroup.map ⟨bubble, contMDiff_bubble.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have hne (f : OnePoint ℂ → OnePoint ℂ) (h1 : f (1 : ℂ) ≠ f ∞) : ∃ x x', f x ≠ f x' :=
-    ⟨_, _, h1⟩
-  rw [sphereIntegral_eq_degree_mul hσ (contMDiff_bubblingMap ε)
-      (ratFuncEquiv (bubblingRatFunc ε)).mdifferentiable
-      (hne _ (by simp [bubblingMap_coe ε one_ne_zero])),
-    sphereIntegral_eq_degree_mul hσ (contMDiff_bubblingMap 0)
-      (ratFuncEquiv (bubblingRatFunc 0)).mdifferentiable
-      (hne _ (by simp)),
-    sphereIntegral_eq_degree_mul hσ contMDiff_bubble (ratFuncEquiv RatFunc.X⁻¹).mdifferentiable
-      (hne _ (by simp [bubble_coe one_ne_zero])),
+  -- The area of a nonconstant holomorphic self-map `f` of the sphere is its degree times the area
+  -- of the identity.
+  have harea (f : OnePoint ℂ → OnePoint ℂ) (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) f)
+      (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (h1 : f (1 : ℂ) ≠ f ∞) :
+      sphereIntegral σ.val (f ∞)
+          (HomotopyGroup.map ⟨f, hf.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+        (RiemannSurface.degree f : ℝ) * sphereIntegral σ.val ∞
+          (HomotopyGroup.map ⟨id, continuous_id⟩ rfl ⟦riemannSphereSquare⟧) :=
+    SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable hσ contMDiff_id hhol
+      ⟨_, _, h1⟩
+  rw [harea _ (contMDiff_bubblingMap ε) (ratFuncEquiv (bubblingRatFunc ε)).mdifferentiable
+      (by simp [bubblingMap_coe ε one_ne_zero]),
+    harea _ (contMDiff_bubblingMap 0) (ratFuncEquiv (bubblingRatFunc 0)).mdifferentiable
+      (by simp),
+    harea _ contMDiff_bubble (ratFuncEquiv RatFunc.X⁻¹).mdifferentiable
+      (by simp [bubble_coe one_ne_zero]),
     degree_bubblingMap_eq_degree_add_degree_bubble hε]
   push_cast
   ring

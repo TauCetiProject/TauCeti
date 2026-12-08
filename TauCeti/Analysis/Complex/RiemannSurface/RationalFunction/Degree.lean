@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction.Branch
+import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
 /-!
 # The degree of a rational map of the Riemann sphere
@@ -22,10 +24,15 @@ contribute `q`, since `ℂ` is algebraically closed. The point `∞` lies in the
 `p > q`, with local multiplicity `p - q`. In all cases the sum is `max p q`. For a constant `r`
 both sides are `0`.
 
+As a holomorphic map, a rational map of the sphere is also smooth for the underlying real
+structure (`TauCeti.RiemannSurface.contMDiff_ratFuncEquiv`).
+
 ## Main results
 
 * `TauCeti.RiemannSurface.degree_ratFuncEquiv`: the degree of the rational map of `r` is
   `max (deg r.num) (deg r.denom)`.
+* `TauCeti.RiemannSurface.contMDiff_ratFuncEquiv`: a rational map of the sphere is smooth as a map
+  of real manifolds.
 
 ## References
 
@@ -36,7 +43,7 @@ both sides are `0`.
 public section
 
 open Polynomial Set
-open scoped OnePoint
+open scoped OnePoint Manifold
 
 namespace TauCeti.RiemannSurface
 
@@ -85,7 +92,7 @@ theorem degree_ratFuncEquiv (r : RatFunc ℂ) :
   have himage : ∑ᶠ x ∈ (fun z : ℂ ↦ (z : OnePoint ℂ)) '' {z | r.denom.IsRoot z},
       localMultiplicity f x = r.denom.natDegree := by
     rw [finsum_mem_image OnePoint.coe_injective.injOn, ← hpoles, coe_sphereRatFunc]
-  have hdeg : r.intDegree = r.num.natDegree - r.denom.natDegree := rfl
+  have hdeg : r.intDegree = r.num.natDegree - r.denom.natDegree := by rw [RatFunc.intDegree]
   rw [hfib]
   split_ifs with h
   · rw [finsum_mem_union (by simp) (finite_singleton _) (hfinite.image _), himage,
@@ -94,5 +101,11 @@ theorem degree_ratFuncEquiv (r : RatFunc ℂ) :
     omega
   · rw [empty_union, himage]
     omega
+
+/-- A rational map of the Riemann sphere is smooth as a map of real manifolds. -/
+theorem contMDiff_ratFuncEquiv (r : RatFunc ℂ) :
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (ratFuncEquiv r) := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    ((ratFuncEquiv r).mdifferentiable.contMDiff (n := (⊤ : ℕ∞))).restrictScalars ℝ
 
 end TauCeti.RiemannSurface
