@@ -42,6 +42,8 @@ theorem bracket_generator_nested_eq_sum (A : FormalVertexAxioms 𝕜 V)
   rw [map_smul, bracket_generator_eq_sum A a (((A.field b)[[(j : ℤ)]]) c)
     m (k + l - j) (fun i hi ↦ habc i j hi), Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- Flatten the nested loop index to the common total-depth index of the pair sum.
+  -- These rewrites do not reassociate integer subtraction, so give that equality explicitly.
   rw [smul_smul, mul_comm, show m + (k + l - (j : ℤ)) - i =
     m + k + l - i - j by ring]
 
@@ -62,6 +64,8 @@ theorem bracket_generator_iterated_eq_sum (A : FormalVertexAxioms 𝕜 V)
     bracket_generator_eq_sum A (((A.field a)[[(t : ℤ)]]) b) c (m + k - t) l
       (fun p hp ↦ habc t p hp), Finset.smul_sum]
   exact Finset.sum_congr rfl fun p _ ↦ by
+    -- Move the iterated loop index to the same total-depth form used in the statement.
+    -- This explicit arithmetic equality aligns the generator after smul_smul.
     rw [smul_smul, show m + k - (t : ℤ) + l - p = m + k + l - t - p by ring]
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

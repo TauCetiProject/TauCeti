@@ -38,11 +38,15 @@ theorem sum_antidiagonal_neg_one_pow_choose_mul_choose (m k : R) (l : ℕ) :
       refine Finset.sum_congr rfl fun ij hij ↦ ?_
       have hl : ij.1 + ij.2 = l := Finset.mem_antidiagonal.mp hij
       rw [hn (m + k - ij.1) ij.2,
+        -- Cast the antidiagonal equation to make this upper argument independent of the pair.
+        -- The explicit equality gives Vandermonde the same fixed argument in every summand.
         show -(m + k - ij.1) + ij.2 - 1 = (l : R) - m - k - 1 by
           have h : (ij.1 : R) + ij.2 = l := by
             simpa only [Nat.cast_add] using congrArg (fun n : ℕ ↦ (n : R)) hl
           rw [← h]
           ring]
+      -- Put the two sign powers together so pow_add can replace them by the total depth.
+      -- This equality only reassociates the scalar factors before that rewrite.
       rw [show (-1 : R) ^ ij.1 * _root_.Ring.choose m ij.1 *
           ((-1 : R) ^ ij.2 * _root_.Ring.choose ((l : R) - m - k - 1) ij.2) =
           ((-1 : R) ^ ij.1 * (-1 : R) ^ ij.2) *
@@ -66,6 +70,8 @@ theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht 
   classical
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
     (fun i j ↦ _root_.Ring.choose m i * _root_.Ring.choose k j * _root_.Ring.choose (i : R) t) s]
+  -- Use t <= s to split the range at t, matching sum_range_add exactly.
+  -- The terms before t then vanish by the subset binomial coefficient.
   rw [show s.succ = t + (s - t + 1) by omega, Finset.sum_range_add]
   rw [Finset.sum_eq_zero (fun i hi ↦ by
     rw [_root_.Ring.choose_natCast, Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hi),
@@ -78,6 +84,8 @@ theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht 
     exact h
   rw [Finset.sum_congr rfl (fun i _ ↦ by
     have hsi : s - (t + i) = s - t - i := by omega
+    -- Group the two choose factors from he i so that its rewrite matches a subexpression.
+    -- The remaining factor is unchanged; the equality only rearranges multiplication.
     rw [hsi, show _root_.Ring.choose m (t + i) * _root_.Ring.choose k (s - t - i) *
       _root_.Ring.choose ((t + i : ℕ) : R) t =
         (_root_.Ring.choose m (t + i) * _root_.Ring.choose ((t + i : ℕ) : R) t) *

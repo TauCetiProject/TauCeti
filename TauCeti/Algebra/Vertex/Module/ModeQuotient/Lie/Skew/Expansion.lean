@@ -35,6 +35,8 @@ private theorem skew_translation_coefficient (i j : ℕ) (d : ℤ) :
       -(-1 : 𝕜) ^ i * Ring.choose (d : 𝕜) j := by
   have hs : ((Int.negOnePow ((i : ℤ) + j + 1) : ℤ) : 𝕜) =
       -(-1 : 𝕜) ^ i * (-1 : 𝕜) ^ j := by
+    -- Write the exponent as a natural-number cast to match cast_negOnePow_natCast.
+    -- This equality exposes the required cast shape without changing the exponent.
     rw [show (i : ℤ) + j + 1 = ((i + j + 1 : ℕ) : ℤ) by push_cast; ring,
       Int.cast_negOnePow_natCast, pow_succ, pow_add]
     ring
@@ -42,6 +44,8 @@ private theorem skew_translation_coefficient (i j : ℕ) (d : ℤ) :
   rw [hs]
   push_cast
   field_simp
+  -- Exchange the nested powers to expose (-1)^2 for neg_one_sq and then one_pow.
+  -- The explicit equality supplies the power shape required by those rewrites.
   rw [show ((-1 : 𝕜) ^ j) ^ 2 = ((-1 : 𝕜) ^ 2) ^ j by
     rw [← pow_mul, ← pow_mul, Nat.mul_comm], neg_one_sq, one_pow]
   ring

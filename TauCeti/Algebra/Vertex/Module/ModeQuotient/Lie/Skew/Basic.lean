@@ -48,6 +48,8 @@ private theorem skewPair_depth (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
   refine Finset.sum_congr rfl fun ij hij ↦ ?_
   have hij' := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
   dsimp only [skewPair]
+  -- Cast the antidiagonal sum to identify both loop indices with the same total depth.
+  -- The explicit subtraction equality lets rw replace the index of the generator.
   rw [hij', (show m + k - (ij.1 : ℤ) - ij.2 = m + k - l by
     have h : (ij.1 : ℤ) + ij.2 = l := by exact_mod_cast hij'
     rw [sub_sub, h])]
@@ -92,6 +94,8 @@ theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
         Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2) = Ring.choose (k : 𝕜) l := by
     simpa only [Int.cast_add, Int.cast_sub, Int.cast_natCast] using
       TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose (m : 𝕜) (k : 𝕜) l
+  -- Reorder the swapped bracket loop index to match the original generator exactly.
+  -- Once the indices agree, the remaining comparison uses only the scalar convolution.
   rw [show k + m - (l : ℤ) = m + k - l by omega, ← neg_smul]
   congr 1
   rw [← hc, ← Finset.sum_neg_distrib]

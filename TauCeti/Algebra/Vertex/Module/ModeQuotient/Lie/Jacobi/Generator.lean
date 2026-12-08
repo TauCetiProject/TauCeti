@@ -107,6 +107,8 @@ private theorem generator_jacobi_finite (A : FormalVertexAxioms 𝕜 V)
             (m + k + l - i - j) := by
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      -- Align the swapped loop index after sum_comm and the scalar factors after mul_comm.
+      -- The explicit arithmetic equality makes this term match jacobiDefectPair.
       rw [mul_comm, show k + m + l - (j : ℤ) - i = m + k + l - i - j by ring]
   rw [hr, ← sub_eq_zero, ← Finset.sum_add_distrib]
   simp_rw [← Finset.sum_add_distrib]

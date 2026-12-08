@@ -69,6 +69,8 @@ theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms �
     simpa only [sub_add_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
       Int.cast_sub, Int.cast_one] using
       TauCeti.Ring.add_one_nsmul_choose_add_one_add_one ((m : 𝕜) - 1) i
+  -- Match the loop index of the shifted translation sum before adding the two terms.
+  -- rw does not normalize these integer expressions, so the explicit equality aligns them.
   rw [show (m - 1) + k - (i : ℤ) = m + k - i - 1 by ring,
     smul_smul, ← add_smul, hc, neg_add_cancel, zero_smul]
 
