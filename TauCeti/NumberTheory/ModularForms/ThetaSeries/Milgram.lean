@@ -164,16 +164,9 @@ theorem finsum_discriminantQuadraticChar_orthSum_realModel_typeARootLattice_two 
       ⟨(isEven_realModel_iff _ (isPosDef_typeARootLattice 2)).mpr (isEven_typeARootLattice 2),
         (isEven_realModel_iff _ (isPosDef_typeARootLattice 2)).mpr
           (isEven_typeARootLattice 2)⟩).discriminantQuadraticChar γ = -3 := by
-  set L := (typeARootLattice 2).realModel (isPosDef_typeARootLattice 2)
-  have hL := isIntegral_realModel _ (isPosDef_typeARootLattice 2)
-  have := hL.finite_discriminantGroup
-  have := (ZLattice.isIntegral_orthSum_iff.mpr ⟨hL, hL⟩).finite_discriminantGroup
-  let _ := Fintype.ofFinite (ZLattice.DiscriminantGroup L)
-  let _ := Fintype.ofFinite (ZLattice.DiscriminantGroup (ZLattice.orthSum L L))
-  have h := finsum_discriminantQuadraticChar_realModel_typeARootLattice_two
-  rw [finsum_eq_sum_of_fintype] at h ⊢
-  rw [ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum, h, mul_mul_mul_comm, ← ofReal_mul,
-    Real.mul_self_sqrt (by norm_num)]
+  rw [ZLattice.IsEven.finsum_discriminantQuadraticChar_orthSum,
+    finsum_discriminantQuadraticChar_realModel_typeARootLattice_two, mul_mul_mul_comm,
+    ← ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   simp
 
 /-- **The discriminant Gauss sum of `D₄ ⊕ D₄`.** The Gauss sum of the discriminant form of the
@@ -185,15 +178,8 @@ theorem finsum_discriminantQuadraticChar_orthSum_realModel_checkerboardLattice_f
       ⟨(isEven_realModel_iff _ (isPosDef_checkerboardLattice 4)).mpr (isEven_checkerboardLattice 4),
         (isEven_realModel_iff _ (isPosDef_checkerboardLattice 4)).mpr
           (isEven_checkerboardLattice 4)⟩).discriminantQuadraticChar γ = 4 := by
-  set L := (checkerboardLattice 4).realModel (isPosDef_checkerboardLattice 4)
-  have hL := isIntegral_realModel _ (isPosDef_checkerboardLattice 4)
-  have := hL.finite_discriminantGroup
-  have := (ZLattice.isIntegral_orthSum_iff.mpr ⟨hL, hL⟩).finite_discriminantGroup
-  let _ := Fintype.ofFinite (ZLattice.DiscriminantGroup L)
-  let _ := Fintype.ofFinite (ZLattice.DiscriminantGroup (ZLattice.orthSum L L))
-  have h := finsum_discriminantQuadraticChar_realModel_checkerboardLattice_four
-  rw [finsum_eq_sum_of_fintype] at h ⊢
-  rw [ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum, h]
+  rw [ZLattice.IsEven.finsum_discriminantQuadraticChar_orthSum,
+    finsum_discriminantQuadraticChar_realModel_checkerboardLattice_four]
   norm_num
 
 end TauCeti.IntegralLattice

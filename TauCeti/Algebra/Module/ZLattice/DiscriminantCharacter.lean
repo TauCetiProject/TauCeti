@@ -44,7 +44,8 @@ acts on the coset theta series `θ_γ`.
   product and squared norm formulas for `WithLp 2`.
 * `ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum`: the Gauss sum
   `∑_γ e(q(γ))` of the discriminant form of an orthogonal sum is the product of the Gauss sums of
-  the two summands.
+  the two summands; `ZLattice.IsEven.finsum_discriminantQuadraticChar_orthSum` is its `finsum`
+  form, which needs no `Fintype` instances.
 * `ZLattice.IsEven.discriminantQuadraticChar_add`:
   `e(q_L(γ + δ)) = e(q_L(γ)) e(q_L(δ)) e(b_L(γ, δ))`.
 * `ZLattice.IsEven.discriminantQuadraticChar_nsmul`,
@@ -210,6 +211,21 @@ theorem sum_discriminantQuadraticChar_orthSum (h : IsEven (orthSum L M))
   rw [Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
   exact Fintype.sum_equiv (discriminantGroupOrthSumEquiv L M).toEquiv _ _
     (discriminantQuadraticChar_orthSum h)
+
+/-- The `finsum` form of `ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum`, which needs no
+`Fintype` instances: the discriminant groups of even lattices are finite. -/
+theorem finsum_discriminantQuadraticChar_orthSum (h : IsEven (orthSum L M)) :
+    ∑ᶠ γ, h.discriminantQuadraticChar γ =
+      (∑ᶠ γ, (isEven_orthSum_iff.mp h).1.discriminantQuadraticChar γ) *
+        ∑ᶠ δ, (isEven_orthSum_iff.mp h).2.discriminantQuadraticChar δ := by
+  have := h.isIntegral.finite_discriminantGroup
+  have := (isEven_orthSum_iff.mp h).1.isIntegral.finite_discriminantGroup
+  have := (isEven_orthSum_iff.mp h).2.isIntegral.finite_discriminantGroup
+  let _ := Fintype.ofFinite (DiscriminantGroup (orthSum L M))
+  let _ := Fintype.ofFinite (DiscriminantGroup L)
+  let _ := Fintype.ofFinite (DiscriminantGroup M)
+  simp only [finsum_eq_sum_of_fintype]
+  exact sum_discriminantQuadraticChar_orthSum h
 
 /-- At the zero class of `L^∨ ⧸ L`, the quadratic phase is `1`. -/
 @[simp]
