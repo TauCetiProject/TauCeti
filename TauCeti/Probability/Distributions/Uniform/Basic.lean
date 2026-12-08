@@ -13,6 +13,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Real
 
@@ -562,6 +563,14 @@ theorem uniformMeasure_zero_one_eq_restrict_Ioc :
   rw [uniformMeasure_eq_smul]
   norm_num
 
+/-- The distribution function of the uniform law on the open unit interval is the identity
+there. -/
+theorem cdf_volume_restrict_Ioo {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
+    cdf (volume.restrict (Set.Ioo (0 : ℝ) 1)) s = s := by
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+    ← uniformMeasure_zero_one_eq_restrict_Ioc]
+  simp [cdf_uniformMeasure zero_lt_one, hs.1.not_ge, hs.2.not_ge]
+
 /-- **Every uniform law is an affine image of the standard one.** -/
 theorem map_uniformMeasure_affine {a b : ℝ} (hab : a < b) :
     (uniformMeasure 0 1).map (fun x => a + (b - a) * x) = uniformMeasure a b := by
@@ -604,3 +613,16 @@ theorem measurable_uniformMeasure : Measurable fun p : ℝ × ℝ => uniformMeas
 end Probability
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- Almost every sample from the uniform law on the open unit interval has all its values in the
+open unit interval. -/
+theorem ae_forall_mem_Ioo_pi (κ : Type*) [Fintype κ] :
+    ∀ᵐ u ∂(Measure.pi fun _ : κ ↦ volume.restrict (Set.Ioo (0 : ℝ) 1)),
+      ∀ i, u i ∈ Set.Ioo (0 : ℝ) 1 := by
+  rw [← Measure.restrict_pi_pi]
+  exact (ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)).mono
+    fun u hu i ↦ hu i (Set.mem_univ i)
+
+end MeasureTheory

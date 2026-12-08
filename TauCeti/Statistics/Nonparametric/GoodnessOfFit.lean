@@ -37,8 +37,8 @@ of the transported sample into the statistic of `u` for the uniform law.
 * `TauCeti.ksTwoSample_eq_iSup_real`: the supremum over the rationals in `TauCeti.ksTwoSample` is
   the supremum over the reals, with `TauCeti.abs_empiricalCdf_sub_le_ksTwoSample`,
   `TauCeti.ksTwoSample_nonneg` and `TauCeti.ksTwoSample_le_one`.
-* `MeasureTheory.Measure.measurable_cvmStatistic`, `TauCeti.measurable_ksTwoSample`: the statistics
-  are measurable functions of the samples.
+* `MeasureTheory.Measure.measurable_cvmStatistic`, `TauCeti.measurable_uncurry_ksTwoSample`:
+  the statistics are measurable functions of the samples.
 * `MeasureTheory.Measure.cvmStatistic_quantile_comp`,
   `MeasureTheory.Measure.ksTwoSample_quantile_comp`: for continuous `F`, the statistics of samples
   transported by the quantile function of `P` are the statistics of the original samples in
@@ -74,43 +74,7 @@ open Filter MeasureTheory ProbabilityTheory Set Topology
 
 variable {κ κ' : Type*} [Fintype κ] [Fintype κ']
 
-namespace MeasureTheory.Measure
-
-open TauCeti
-
-/-! ### Inverse transform sampling of a sample -/
-
-/-- **Inverse transform sampling for a sample.** Applying the quantile function of a probability
-law `P` on `ℝ` to every coordinate pushes the product of uniform laws on the open unit interval
-forward to the product law `P ^ κ`. -/
-theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (κ : Type*)
-    [Fintype κ] :
-    (Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).map
-      (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
-  simp only [map_quantile_volume_Ioo P]
-
-/-- The empirical distribution function of a sample in `(0, 1)` transported by the quantile
-function of `P` is the empirical distribution function of the sample, evaluated along the
-distribution function of `P`. -/
-theorem empiricalCdf_quantile_comp (P : Measure ℝ) {u : κ → ℝ} (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1)
-    (t : ℝ) :
-    empiricalCdf (fun i ↦ P.quantile (u i)) t = empiricalCdf u (cdf P t) := by
-  rw [empiricalCdf_eq_card_filter_div, empiricalCdf_eq_card_filter_div]
-  simp only [quantile_le_iff P (hu _).1 (hu _).2]
-
-end MeasureTheory.Measure
-
 namespace TauCeti
-
-/-- Almost every sample from the uniform law on the open unit interval has all its values in the
-open unit interval. -/
-private theorem ae_forall_mem_Ioo_pi (κ : Type*) [Fintype κ] :
-    ∀ᵐ u ∂(Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)), ∀ i, u i ∈ Ioo (0 : ℝ) 1 := by
-  rw [← Measure.restrict_pi_pi]
-  exact (ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)).mono
-    fun u hu i ↦ hu i (mem_univ i)
 
 /-! ### The Cramér–von Mises statistic -/
 
@@ -150,12 +114,6 @@ def ksTwoSample (x : κ → ℝ) (y : κ' → ℝ) : ℝ :=
 /-- The defining formula of the two-sample Kolmogorov–Smirnov statistic. -/
 theorem ksTwoSample_def (x : κ → ℝ) (y : κ' → ℝ) :
     ksTwoSample x y = ⨆ t : ℚ, |empiricalCdf x t - empiricalCdf y t| := (rfl)
-
-/-- Two empirical distribution functions differ by at most `1`. -/
-theorem abs_empiricalCdf_sub_le_one (x : κ → ℝ) (y : κ' → ℝ) (t : ℝ) :
-    |empiricalCdf x t - empiricalCdf y t| ≤ 1 :=
-  abs_sub_le_iff.2 ⟨by linarith [empiricalCdf_le_one x t, empiricalCdf_nonneg y t],
-    by linarith [empiricalCdf_le_one y t, empiricalCdf_nonneg x t]⟩
 
 /-- The differences defining the two-sample Kolmogorov–Smirnov statistic are bounded above. -/
 private theorem bddAbove_range_abs_empiricalCdf_sub (x : κ → ℝ) (y : κ' → ℝ) :
@@ -198,20 +156,11 @@ theorem ksTwoSample_eq_iSup_real (x : κ → ℝ) (y : κ' → ℝ) :
     (ciSup_le fun t ↦ abs_empiricalCdf_sub_le_ksTwoSample x y t)
 
 /-- The two-sample Kolmogorov–Smirnov statistic is a measurable function of the two samples. -/
-theorem measurable_ksTwoSample :
-    Measurable fun z : (κ → ℝ) × (κ' → ℝ) ↦ ksTwoSample z.1 z.2 :=
+theorem measurable_uncurry_ksTwoSample :
+    Measurable (Function.uncurry (ksTwoSample : (κ → ℝ) → (κ' → ℝ) → ℝ)) :=
   Measurable.iSup fun t : ℚ ↦ continuous_abs.measurable.comp
     (((measurable_empiricalCdf (t : ℝ)).comp measurable_fst).sub
       ((measurable_empiricalCdf (t : ℝ)).comp measurable_snd))
-
-/-- Two samples with the same index type have the same empirical distribution function value at
-points above all their respective observations: the value is `1` for a nonempty index type and the
-junk value `0` for an empty one. -/
-theorem empiricalCdf_eq_of_forall_le {x x' : κ → ℝ} {t t' : ℝ} (h : ∀ i, x i ≤ t)
-    (h' : ∀ i, x' i ≤ t') : empiricalCdf x t = empiricalCdf x' t' := by
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · rw [empiricalCdf_of_isEmpty, empiricalCdf_of_isEmpty]
-  · rw [empiricalCdf_eq_one_iff.2 h, empiricalCdf_eq_one_iff.2 h']
 
 end TauCeti
 
@@ -228,15 +177,6 @@ theorem measurable_cvmStatistic (P : Measure ℝ) [SFinite P] :
     (measurable_uncurry_empiricalCdf.sub ((cdf P).mono.measurable.comp measurable_snd)).pow_const 2
   exact measurable_const.mul (h.stronglyMeasurable.integral_prod_right' (ν := P)).measurable
 
-/-- The distribution function of the uniform law on the open unit interval is the identity
-there. -/
-private theorem cdf_volume_restrict_Ioo {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :
-    cdf (volume.restrict (Ioo (0 : ℝ) 1)) s = s := by
-  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-    ← Probability.uniformMeasure_zero_one_eq_restrict_Ioc,
-    Probability.cdf_uniformMeasure zero_lt_one, ite_eq_right (not_le.2 hs.1),
-    ite_eq_right (not_le.2 hs.2), sub_zero, sub_zero, div_one]
-
 /-- For a probability law `P` with continuous distribution function, the Cramér–von Mises
 statistic for `P` of a sample in `(0, 1)` transported by the quantile function of `P` is the
 Cramér–von Mises statistic of the sample for the uniform law on the open unit interval. -/
@@ -249,11 +189,13 @@ theorem cvmStatistic_quantile_comp (P : Measure ℝ) [IsProbabilityMeasure P]
       (cdf P).mono.measurable).pow_const 2
   rw [cvmStatistic_def, cvmStatistic_def]
   congr 1
+  -- Rewrite only the integration measure, leaving the law in the integrand unchanged.
   nth_rewrite 1 [← map_quantile_volume_Ioo P]
   rw [integral_map (measurable_quantile P).aemeasurable hg.aestronglyMeasurable]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-  rw [empiricalCdf_quantile_comp P hu, cdf_quantile P hP hs.1 hs.2, cdf_volume_restrict_Ioo hs]
+  rw [empiricalCdf_quantile_comp P hu, cdf_quantile P hP hs.1 hs.2,
+    Probability.cdf_volume_restrict_Ioo hs]
 
 /-- For a law `P` with continuous distribution function, the two-sample Kolmogorov–Smirnov
 statistic of two samples in `(0, 1)` transported by the quantile function of `P` is the statistic
@@ -309,7 +251,8 @@ private theorem map_ksTwoSample_pi_eq_volume_Ioo (P : Measure ℝ) [IsProbabilit
   have hQ : Measurable fun (u : κ → ℝ) (i : κ) ↦ P.quantile (u i) := by fun_prop
   have hQ' : Measurable fun (u : κ' → ℝ) (i : κ') ↦ P.quantile (u i) := by fun_prop
   rw [← map_pi_quantile_volume_Ioo P κ, ← map_pi_quantile_volume_Ioo P κ',
-    Measure.map_prod_map _ _ hQ hQ', Measure.map_map measurable_ksTwoSample (hQ.prodMap hQ')]
+    Measure.map_prod_map _ _ hQ hQ', Measure.map_map (g := fun z ↦ ksTwoSample z.1 z.2)
+      measurable_uncurry_ksTwoSample (hQ.prodMap hQ')]
   exact Measure.map_congr (((Measure.quasiMeasurePreserving_fst.ae (ae_forall_mem_Ioo_pi κ)).and
     (Measure.quasiMeasurePreserving_snd.ae (ae_forall_mem_Ioo_pi κ'))).mono fun z hz ↦
       ksTwoSample_quantile_comp P (continuous_cdf_of_noAtoms P) hz.1 hz.2)
