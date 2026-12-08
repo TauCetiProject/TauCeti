@@ -53,7 +53,10 @@ Morse complex.
 
 * `TauCeti.hessianQuadraticForm`: the quadratic form defined by the Hessian at a point.
 * `TauCeti.morseIndex`: the negative index of inertia of the Hessian quadratic form.
-* `TauCeti.morseIndex_comp`: invariance under a change of coordinates.
+* `TauCeti.morseIndex_comp`, `TauCeti.morseIndex_comp_of_surjective`: invariance under a change of
+  coordinates, and more generally under precomposition with a submersion at a critical point.
+* `TauCeti.finrank_add_morseIndex_le`: a subspace on which the Hessian is positive semidefinite has
+  dimension at most the dimension of the space minus the Morse index.
 * `TauCeti.hessianQuadraticForm_eq_prod_slice_right`, `TauCeti.morseIndex_slice_right`: along a
   critical zero section of a function on a product, the Hessian is the vertical Hessian and the
   Morse index is the index of the restriction to the fibre.
@@ -427,6 +430,18 @@ theorem morseIndex_smul_of_neg {a : ℝ} (ha : a < 0) (f : E → ℝ) (x : E) :
   rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_smul, hessianQuadraticForm_neg,
     QuadraticForm.sigNeg_smul_of_neg _ ha, sigNeg_neg]
 
+/-- The Morse index is invariant under precomposition with a `C²` map whose derivative is
+surjective, such as a submersion onto the variables of a local model. At a critical point the
+Hessian of `f ∘ φ` is that of `f` pulled back along the derivative of `φ`, and pulling a quadratic
+form back along a surjective linear map preserves its negative index. -/
+theorem morseIndex_comp_of_surjective [FiniteDimensional ℝ F] {φ : F → E} {b : F}
+    (hf : ContDiffAt ℝ 2 f (φ b))
+    (hφ : ContDiffAt ℝ 2 φ b) (hcrit : fderiv ℝ f (φ b) = 0)
+    (hsurj : Surjective (fderiv ℝ φ b)) :
+    morseIndex (f ∘ φ) b = morseIndex f (φ b) := by
+  rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_comp hf hφ hcrit]
+  exact QuadraticForm.sigNeg_comp_of_surjective _ hsurj
+
 /-- The Morse index is invariant under a `C²` change of coordinates with invertible derivative.
 Criticality is needed because it removes the first-order term from the second-order chain rule. -/
 theorem morseIndex_comp {φ : F → E} {b : F} (hf : ContDiffAt ℝ 2 f (φ b))
@@ -565,6 +580,19 @@ theorem isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate
 /-- The Morse index is at most the dimension of the ambient space. -/
 theorem morseIndex_le_finrank : morseIndex f x ≤ Module.finrank ℝ E := by
   simpa only [morseIndex_def, sigPos_neg] using sigPos_le_finrank (-hessianQuadraticForm f x)
+
+/-- **Subspaces on which the Hessian is positive semidefinite.** Such a subspace meets every
+subspace on which the Hessian is negative definite only in `0`, so its dimension is at most the
+dimension of the space minus the Morse index. A subspace attaining this bound is a maximal one on
+which the Hessian is positive semidefinite. -/
+theorem finrank_add_morseIndex_le [FiniteDimensional ℝ E] {V : Submodule ℝ E}
+    (hV : ∀ v ∈ V, 0 ≤ hessianQuadraticForm f x v) :
+    Module.finrank ℝ V + morseIndex f x ≤ Module.finrank ℝ E := by
+  have h := QuadraticForm.sigPos_add_finrank_le_of_nonpos
+    (Q := -hessianQuadraticForm f x) (V := V) fun v hv ↦ by simpa using hV v hv
+  rw [sigPos_neg] at h
+  rw [morseIndex_def]
+  omega
 
 /-- In an infinite-dimensional space the Morse index is `0`, by the convention `finrank = 0`. -/
 theorem morseIndex_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :

@@ -35,6 +35,9 @@ source. `LinearMap.toContinuousLinearMap_comp` needs finite dimension on the sou
 intermediate space; the target may be any topological vector space.
 `Module.End.toContinuousLinearMap_apply` identifies the values of an endomorphism and its
 continuous version.
+A linear map `T` on the algebraic dual of a finite-dimensional normed space is read as the
+continuous linear map `LinearMap.compCoeStrongDual T` on the continuous dual
+(`LinearMap.compCoeStrongDual_apply`).
 
 Since every linear functional on a finite-dimensional Hausdorff topological vector space is
 continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`:
@@ -173,6 +176,31 @@ theorem toContinuousLinearMap_comp (g : F →ₗ[𝕜] G) (f : E →ₗ[𝕜] F)
     (g ∘ₗ f).toContinuousLinearMap =
       g.toContinuousLinearMap ∘L f.toContinuousLinearMap :=
   ContinuousLinearMap.ext fun _ ↦ rfl
+
+end LinearMap
+
+namespace LinearMap
+
+variable {𝕜 F V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [Module 𝕜 V] [ContinuousSMul 𝕜 V]
+
+/-- A linear map `T : F* → V` on the algebraic dual of a finite-dimensional normed space, read as a
+continuous linear map on the continuous dual `StrongDual 𝕜 F`: the composite of `T` with the
+inclusion of the continuous dual into the algebraic one. -/
+noncomputable def compCoeStrongDual (T : Module.Dual 𝕜 F →ₗ[𝕜] V) : StrongDual 𝕜 F →L[𝕜] V :=
+  LinearMap.toContinuousLinearMap (T ∘ₗ ContinuousLinearMap.coeLM 𝕜)
+
+@[simp]
+theorem compCoeStrongDual_apply (T : Module.Dual 𝕜 F →ₗ[𝕜] V) (ν : StrongDual 𝕜 F) :
+    T.compCoeStrongDual ν = T ν := by
+  simp [compCoeStrongDual]
+
+/-- On a linear form `φ` read in the continuous dual, `T.compCoeStrongDual` is `T φ`. -/
+theorem compCoeStrongDual_toContinuousLinearMap (T : Module.Dual 𝕜 F →ₗ[𝕜] V)
+    (φ : Module.Dual 𝕜 F) : T.compCoeStrongDual (LinearMap.toContinuousLinearMap φ) = T φ := by
+  rw [compCoeStrongDual_apply, LinearMap.coe_toContinuousLinearMap]
 
 end LinearMap
 

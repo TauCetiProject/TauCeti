@@ -107,6 +107,9 @@ All declarations except `TauCeti.localCone` and its membership lemmas are in the
 * `exists_weightChart_stabilizer`: the weight chart of the stabilizer at a point, a symplectic chart
   in which the stabilizer acts through characters, the restriction of `μ` to the isotropy algebra
   is the weight model and the derivative of `μ` is onto the annihilator of the isotropy algebra.
+* `exists_weightChart_comp_eq_weightMomentMap`: in that chart, the moment map read in the
+  continuous dual is smooth, reads as the weight model on the isotropy algebra, and has the
+  derivative of the local models of its norm square.
 * `exists_isConvexChart`: every point lies in a convexity chart of a moment map of a compact
   commutative Lie group.
 * `TauCeti.localCone`: the local cone `C_x` at `x`, described by the Hessians at `x` of the
@@ -614,6 +617,56 @@ theorem exists_weightChart_stabilizer [T2Space G]
     rw [h]
     simp [weightMomentMap_apply, β']
   · simp only [β', hk, ContinuousLinearMap.zero_comp]
+
+/-- **The moment map read in the weight chart of the stabilizer.** Let a compact commutative Lie
+group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`, and let `x ∈ M`, with isotropy algebra `𝔤_x`, given as a
+subspace `F` of the model space of `𝔤`. Then there are weights `βₖ ∈ F*` and a chart of `M` at `x`
+with values in `ℂⁿ = ℝⁿ × ℝⁿ`, sending `x` to `0`, in which `g = μ ∘ chart⁻¹`, read in the
+continuous dual `𝔤*`, is smooth at `0` and reads on `F` as the weight model near `0`,
+`g = g(0) + μ_β`; its derivative at `0` is onto the covectors vanishing on `F` and vanishes on the
+vectors whose coordinates of weight zero vanish. These are the hypotheses of the local models of
+the norm square of a moment map, such as
+`TauCeti.exists_eventuallyEq_norm_sq_comp_of_comp_eq_weightMomentMap`; the chart is the weight
+chart `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightChart_stabilizer`. -/
+theorem exists_weightChart_comp_eq_weightMomentMap
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
+    ∃ (n : ℕ) (F : Submodule ℝ E) (β : Fin n → StrongDual ℝ F)
+      (chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+        M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞),
+      (∀ ξ, ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ↔ ξ ∈ F) ∧
+      x ∈ chart.source ∧ chart x = 0 ∧
+      ContDiffAt ℝ ∞ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘
+        chart.symm) 0 ∧
+      (∀ᶠ v in 𝓝 0, (((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘
+        chart.symm) v - ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘
+          chart.symm) 0).comp F.subtypeL = weightMomentMap β v) ∧
+      (∀ a : StrongDual ℝ E, a.comp F.subtypeL = 0 → ∃ v, fderiv ℝ
+        ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0 v =
+          a) ∧
+      ∀ v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n),
+        (∀ k, β k = 0 → v.1 k = 0 ∧ v.2 k = 0) →
+        fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘
+          chart.symm) 0 v = 0 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨n, F, β, -, chart, hiso, -, hx, hcx, -, -, hμ, hrange, hvan⟩ :=
+    h.exists_weightChart_stabilizer hσ hG x
+  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
+    hcx ▸ chart.map_source hx
+  have hs0 : chart.symm 0 = x := hcx ▸ chart.left_inv hx
+  refine ⟨n, F, β, chart, hiso, hx, hcx, ((contMDiffOn_iff_contDiffOn.1
+      (h.contMDiff_toContinuousLinearMap.comp_contMDiffOn chart.symm.contMDiffOn_toFun)).contDiffAt
+        (chart.open_target.mem_nhds h0)),
+    eventually_of_mem (chart.open_target.mem_nhds h0) fun v hv ↦ ?_,
+    fun a ha ↦ hrange a fun ξ hξ ↦ by simpa using congr($ha ⟨ξ, (hiso ξ).1 hξ⟩), hvan⟩
+  simp only [comp_apply, hs0]
+  refine ContinuousLinearMap.ext fun η ↦ ?_
+  have hη := hμ _ (chart.map_target hv) η
+  rw [chart.right_inv hv] at hη
+  -- Both sides are values of the linear maps `μ y` at `η`.
+  exact sub_eq_iff_eq_add'.2 hη
 
 /-- Convexity charts and local cones of a torus moment map at a point `x`, from the weight chart
 of the stabilizer `G_x`. -/

@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lojasiewicz
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Łojasiewicz's inequality for the norm square of a torus moment map
@@ -91,32 +92,13 @@ private theorem exists_chart_mul_abs_sub_rpow_le_norm_fderiv
         c * |‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2 -
           ‖T (LinearMap.toContinuousLinearMap (μ x₀))‖ ^ 2| ^ (3 / 4 : ℝ) ≤
         ‖fderiv ℝ (fun v ↦ ‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2) v‖ := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨n, F, β, -, ψ, hiso, -, hx₀, hψ0, -, -, hμψ, hrange, hvan⟩ :=
-    h.exists_weightChart_stabilizer hσ hG x₀
+  obtain ⟨n, F, β, ψ, -, hx₀, hψ0, hg, hgF, hrange, hvan⟩ :=
+    h.exists_weightChart_comp_eq_weightMomentMap hσ hG x₀
   refine ⟨n, ψ, hx₀, hψ0, ?_⟩
-  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
-    hψ0 ▸ ψ.map_source hx₀
   have hs0 : ψ.symm 0 = x₀ := hψ0 ▸ ψ.left_inv hx₀
-  -- In the chart, `μ` is smooth and reads as the weight model on `F`.
-  set m : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
-  have hg : ContDiffOn ℝ ∞ (m ∘ ψ.symm) ψ.target :=
-    contMDiffOn_iff_contDiffOn.1
-      (h.contMDiff_toContinuousLinearMap.comp_contMDiffOn ψ.symm.contMDiffOn_toFun)
-  have hg0 : (m ∘ ψ.symm) 0 = m x₀ := by simp only [comp_apply, hs0]
-  have hgF : ∀ᶠ v in 𝓝 0,
-      ((m ∘ ψ.symm) v - (m ∘ ψ.symm) 0).comp F.subtypeL = weightMomentMap β v :=
-    eventually_of_mem (ψ.open_target.mem_nhds h0) fun v hv ↦ by
-      rw [hg0]
-      refine ContinuousLinearMap.ext fun η ↦ ?_
-      have hη := hμψ _ (ψ.map_target hv) η
-      rw [ψ.right_inv hv] at hη
-      -- Both sides are values of the linear maps `μ y` at `η`.
-      exact sub_eq_iff_eq_add'.2 hη
-  have h := exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap
-    ((hg.contDiffAt (ψ.open_target.mem_nhds h0)).of_le (by simp)) hgF
-    (fun a ha ↦ hrange a fun ξ hξ ↦ by simpa using congr($ha ⟨ξ, (hiso ξ).1 hξ⟩)) hvan T
-  rwa [hg0] at h
+  simpa only [comp_apply, hs0] using
+    exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap (hg.of_le (by simp)) hgF
+      hrange hvan T
 
 /-- **Łojasiewicz's gradient inequality for the norm square of a torus moment map.** Let a compact
 commutative Lie group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)`
@@ -135,16 +117,11 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm
     (T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] V) (x₀ : M) :
     ∃ c > 0, ∀ᶠ x in 𝓝 x₀, c * |‖T (μ x)‖ ^ 2 - ‖T (μ x₀)‖ ^ 2| ^ (3 / 4 : ℝ) ≤
       ‖fderiv ℝ ((fun y ↦ ‖T (μ y)‖ ^ 2) ∘ (extChartAt I' x₀).symm) (extChartAt I' x₀ x)‖ := by
-  -- Read `T` as a continuous linear map on the continuous dual `𝔤*`.
-  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.toContinuousLinearMap
-    { toFun := fun ν ↦ T (ν : E →ₗ[ℝ] ℝ)
-      map_add' := fun a b ↦ map_add T (a : E →ₗ[ℝ] ℝ) b
-      map_smul' := fun c a ↦ map_smul T c (a : E →ₗ[ℝ] ℝ) }
-  -- `T'` applied to `μ y`, read in `𝔤*`, is `T (μ y)`.
-  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ := by
-    simp only [T', LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk]
-    -- `𝔤` is the model space `E`, so `μ y` is a linear form on `E`.
-    exact congr_arg (‖T ·‖) (LinearMap.coe_toContinuousLinearMap (μ y))
+  -- Read `T` as a continuous linear map `T'` on the continuous dual `𝔤*`; `𝔤` is the model space
+  -- `E`, so `μ y` is a linear form on `E`.
+  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.compCoeStrongDual (F := E) T
+  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ :=
+    congr_arg (‖·‖) (T.compCoeStrongDual_toContinuousLinearMap (F := E) (μ y))
   simp only [← hT']
   set fM : M → ℝ := fun y ↦ ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ ^ 2
   have hfM : ContMDiff I' 𝓘(ℝ) ∞ fM :=
