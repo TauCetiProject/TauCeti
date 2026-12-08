@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Transport
 
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection
 
 /-!
 # The Duistermaat–Heckman variation for locally free reduction
@@ -28,9 +27,11 @@ This file proves the Duistermaat–Heckman variation in this setting, on the lev
 * **Connection forms.** A level `L` of regular values on which `σ` is nondegenerate carries a
   `𝔤`-valued one-form `A` with `A(ξ_L) = -ξ` and `(g • ·)^* A = Ad(g) ∘ A`
   (`exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`, in the namespace
-  `TauCeti.SmoothTwoForm.IsMomentMap`), a connection form for the principal right action
-  `z · g = g⁻¹ • z` in the convention `A(ξ^right) = ξ`. It is the connection form of a
-  `G`-invariant metric (`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm`).
+  `TauCeti.SmoothTwoForm.IsMomentMap` and the module
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection`), a connection form
+  for the principal right action `z · g = g⁻¹ • z` in the convention `A(ξ^right) = ξ`. It is the
+  connection form of a `G`-invariant metric
+  (`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm`).
 * **The variation.** The equivariant transport of levels along the segment
   (`TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_levels`) gives a
   `G`-equivariant diffeomorphism `e : L₀ ≃ L₁`, joined to the inclusion of `L₀` by an equivariant
@@ -54,10 +55,8 @@ nor nondegeneracy of `σ` is used for the variation; nondegeneracy only enters t
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+The result is in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`: a level of regular
-  values on which `σ` is nondegenerate carries a connection form for the locally free action.
 * `exists_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mextDerivₗ`: the Duistermaat–Heckman variation
   `e^* (ι₁^* σ) = ι₀^* σ + ⟨c₁ - c₀, d A⟩ + d β` on the levels, with `β` basic.
 
@@ -87,60 +86,20 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [CompactSpace G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [CompactSpace G] [T2Space G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
   {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M] [T2Space M]
-  [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I J ∞ G M]
+  [BoundarylessManifold J M] [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I J ∞ G M]
   {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-- **Regular levels carry connection forms.** Let a compact Lie group `G` act smoothly on a
-σ-compact Hausdorff manifold `M` with moment map `μ` for a two-form `σ`, and let the level
-`L = μ⁻¹(c)` carry a manifold structure for which its inclusion is an equivariant smooth embedding.
-If every point of `L` is a regular point of `μ` at which `σ` is nondegenerate, then `G` acts on `L`
-with trivial isotropy algebras, and `L` carries a `𝔤`-valued one-form `A` with
-`(g • ·)^* A = Ad(g) ∘ A` for every `g ∈ G` and `A(ξ_L) = -ξ` for every `ξ ∈ 𝔤`. -/
-theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
-    {c : Module.Dual ℝ (GroupLieAlgebra I G)} [ChartedSpace H' {x : M // μ x = c}]
-    [IsManifold I' ∞ {x : M // μ x = c}] [MulAction G {x : M // μ x = c}]
-    [ContMDiffSMul I I' ∞ G {x : M // μ x = c}]
-    (hL : Manifold.IsSmoothEmbedding I' J ∞ (Subtype.val : {x : M // μ x = c} → M))
-    (hG : ∀ (g : G) (z : {x : M // μ x = c}), ((g • z : {x : M // μ x = c}) : M) = g • (z : M))
-    (hreg : ∀ z : {x : M // μ x = c}, IsRegularPoint J 𝓘(ℝ, StrongDual ℝ E)
-      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) z)
-    (hσ : ∀ z : {x : M // μ x = c}, (σ.bilinFormAt z).Nondegenerate) :
-    ∃ A : SmoothForm I' {x : M // μ x = c} E 1,
-      (∀ g : G, SmoothForm.mpullback (fun z : {x : M // μ x = c} ↦ g • z)
-          (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
-        SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A) ∧
-      ∀ (z : {x : M // μ x = c}) (ξ : GroupLieAlgebra I G),
-        A.val z ![fundamentalVectorField I' ξ z] = -ξ := by
-  -- The level is closed, hence σ-compact.
-  have hclosed : IsClosed {x : M | μ x = c} := by
-    have hset : {x : M | μ x = c} = {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) =
-        LinearMap.toContinuousLinearMap c} := Set.ext fun x ↦
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
-    rw [hset]
-    exact isClosed_eq h.contMDiff_toContinuousLinearMap.continuous continuous_const
-  have : SigmaCompactSpace {x : M // μ x = c} := hclosed.sigmaCompactSpace
-  -- The isotropy algebras of the level lie in those of `M`, which vanish at regular points.
-  refine TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg
-    fun z ↦ eq_bot_iff.2 ?_
-  rw [← (h.surjective_mfderiv_toContinuousLinearMap_iff (hσ z)).1 (isRegularPoint_iff.1 (hreg z))]
-  exact isotropy_fundamental_le_of_map_smul
-    (hL.contMDiff.mdifferentiableAt (by simp)) fun g ↦ hG g z
-
-variable [T2Space G] [BoundarylessManifold J M] {U : Set (StrongDual ℝ E)}
-  {c₀ c₁ : Module.Dual ℝ (GroupLieAlgebra I G)}
+  {U : Set (StrongDual ℝ E)} {c₀ c₁ : Module.Dual ℝ (GroupLieAlgebra I G)}
   [ChartedSpace H' {x : M // μ x = c₀}] [IsManifold I' ∞ {x : M // μ x = c₀}]
   [MulAction G {x : M // μ x = c₀}] [ContMDiffSMul I I' ∞ G {x : M // μ x = c₀}]
   [ChartedSpace H' {x : M // μ x = c₁}] [IsManifold I' ∞ {x : M // μ x = c₁}]
   [MulAction G {x : M // μ x = c₁}]
 
-omit [FiniteDimensional ℝ E'] in
 /-- **The Duistermaat–Heckman variation for locally free reduction.** Let a compact Lie group `G`
 act smoothly on a σ-compact boundaryless manifold `M`, preserving a closed two-form `σ`, with a
 `G`-invariant moment map `μ` for the fundamental vector fields which is proper when read in the
@@ -204,28 +163,9 @@ theorem exists_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mextDerivₗ
   refine ⟨e, he, ⟨Φ, hΦ, hΦ0, hΦ1, hΦμ', hΦG⟩, fun A hAinv hA ↦ ?_⟩
   -- The pairing `α = ⟨c₁ - c₀, A⟩` is invariant, since `c₁ - c₀` is coadjoint-fixed, and pairs
   -- `ξ_{L₀}` with `-(c₁ - c₀)(ξ)`.
-  have hcAd (g : G) : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ).comp
-      (Lie.adjointContinuousLinearMap (I := I) g) = LinearMap.toContinuousLinearMap (c₁ - c₀) :=
-    ContinuousLinearMap.ext fun ξ ↦
-      (congrArg (fun k : G ↦ (c₁ - c₀) (Lie.adjointContinuousLinearMap (I := I) k ξ))
-        (inv_inv g)).symm.trans <| (Lie.coadjointRepresentation_apply g⁻¹ (c₁ - c₀) ξ).symm.trans <|
-          congrArg (fun ν : Module.Dual ℝ (GroupLieAlgebra I G) ↦ ν ξ) (hc g⁻¹)
-  have hαinv (g : G) : SmoothForm.mpullback (fun z : {x : M // μ x = c₀} ↦ g • z)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g)
-        (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀)) A) =
-      SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀)) A := by
-    rw [SmoothForm.mpullback_mapCoeff, hAinv, ← LinearMap.comp_apply,
-      ← SmoothForm.mapCoeff_comp (F := E) (G := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
-        (Lie.adjointContinuousLinearMap (I := I) g)]
-    exact congrArg (fun L : E →L[ℝ] ℝ ↦ SmoothForm.mapCoeff L A) (hcAd g)
-  have hα (z : {x : M // μ x = c₀}) (ξ : GroupLieAlgebra I G) :
-      (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀)) A).val z
-        ![fundamentalVectorField I' ξ z] = -(c₁ - c₀) ξ := by
-    rw [SmoothForm.coe_mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀)),
-      RoughForm.mapCoeff_apply, hA]
-    exact map_neg (c₁ - c₀) ξ
-  obtain ⟨β, hβinv, hβ, hΦβ⟩ :=
-    h.exists_mpullback_eq_add_mextDerivₗ_add_mextDerivₗ hσ hσinv hΦ hΦμ' hΦG hαinv hα
+  obtain ⟨β, hβinv, hβ, hΦβ⟩ := h.exists_mpullback_eq_add_mextDerivₗ_add_mextDerivₗ hσ hσinv hΦ
+    hΦμ' hΦG (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hc g))
+    fun z ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA z ξ) (c₁ - c₀)
   refine ⟨β, hβinv, hβ, ?_⟩
   -- The end slices of `Φ` are `ι₀` and `ι₁ ∘ e`, and `d ⟨c₁ - c₀, A⟩ = ⟨c₁ - c₀, d A⟩`.
   have hslice₁ : SmoothForm.mpullback e e.contMDiff
