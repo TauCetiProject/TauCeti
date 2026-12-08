@@ -39,9 +39,11 @@ local analysis of a simple group through the normalizers of its subgroups.
   subgroup.
 * `IsMulTorsion.isSimpleGroup_of_isConj_of_normalClosure_eq_top`: the certificate form, where the
   elements of prime order are covered up to conjugacy by a set of normal generators.
-* `TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard`: a single normal
-  generator `a` with `a ^ p = 1` suffices when the prime `p` divides the order of every nontrivial
-  normal subgroup and `p ^ 2` does not divide the group order.
+* `TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_pow_dvd_natCard`: a single normal
+  generator `a` of `p`-power order suffices when the prime power `p ^ k` divides the order of every
+  nontrivial normal subgroup and `p ^ (k + 1)` does not divide the group order.
+* `TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard`: the case `k = 1`
+  with `a ^ p = 1`.
 * `IsCoatom.normalizer_eq_self_of_not_normal`: in any group, a maximal subgroup that is not normal
   is its own normalizer.
 * `IsSimpleGroup.normalizer_eq_self_of_isCoatom`: in a nonabelian simple group, every maximal
@@ -118,6 +120,23 @@ theorem IsSimpleGroup.normalizer_eq_self_of_isCoatom [IsSimpleGroup G] (hG : ¬ 
 
 namespace TauCeti
 
+/-- **Simplicity from one normal generator of prime-power order.** Let `G` be a nontrivial group
+and `p` a prime such that `p ^ k` divides the order of every nontrivial normal subgroup of `G`,
+while `p ^ (k + 1)` does not divide the order of `G`. If an element `a` with `a ^ p ^ n = 1`
+generates `G` as a normal subgroup, then `G` is simple. -/
+theorem isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_pow_dvd_natCard [Nontrivial G]
+    {p k n : ℕ} (hp : p.Prime) (hcard : ¬ p ^ (k + 1) ∣ Nat.card G)
+    (hdvd : ∀ (N : Subgroup G) [N.Normal], N ≠ ⊥ → p ^ k ∣ Nat.card N)
+    (a : G) (ha : a ^ p ^ n = 1) (hgen : normalClosure ({a} : Set G) = ⊤) : IsSimpleGroup G := by
+  refine ⟨fun N _ ↦ or_iff_not_imp_left.mpr fun hN ↦ ?_⟩
+  -- The order of `N` is divisible by `p ^ k`, so its index is prime to `p`, and `a` lies in `N`.
+  have hindex : N.index.Coprime (p ^ n) := by
+    refine Nat.Coprime.pow_right n (Nat.Coprime.symm (hp.coprime_iff_not_dvd.mpr fun hi ↦ hcard ?_))
+    rw [← N.card_mul_index, pow_succ]
+    exact Nat.mul_dvd_mul (hdvd N hN) hi
+  exact top_unique (hgen ▸ normalClosure_le_normal (Set.singleton_subset_iff.mpr
+    (mem_of_pow_mem_of_coprime_index hindex (ha ▸ N.one_mem))))
+
 /-- **Simplicity from one normal generator of prime order.** Let `G` be a nontrivial group and `p`
 a prime whose square does not divide the order of `G`, and suppose that `p` divides the order of
 every nontrivial normal subgroup of `G`. If an element `a` with `a ^ p = 1` generates `G` as a
@@ -125,10 +144,8 @@ normal subgroup, then `G` is simple. -/
 theorem isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard [Nontrivial G]
     {p : ℕ} (hp : p.Prime) (hcard : ¬ p ^ 2 ∣ Nat.card G)
     (hdvd : ∀ (N : Subgroup G) [N.Normal], N ≠ ⊥ → p ∣ Nat.card N)
-    (a : G) (ha : a ^ p = 1) (hgen : normalClosure ({a} : Set G) = ⊤) : IsSimpleGroup G := by
-  refine ⟨fun N _ ↦ or_iff_not_imp_left.mpr fun hN ↦ ?_⟩
-  -- The order of `N` is divisible by `p`, so its index is not, and `a` lies in `N`.
-  exact top_unique (hgen ▸ normalClosure_le_normal (Set.singleton_subset_iff.mpr
-    (mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd hp ha (hdvd N hN) hcard)))
+    (a : G) (ha : a ^ p = 1) (hgen : normalClosure ({a} : Set G) = ⊤) : IsSimpleGroup G :=
+  isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_pow_dvd_natCard (k := 1) (n := 1) hp hcard
+    (fun N _ hN ↦ (pow_one p).symm ▸ hdvd N hN) a ((pow_one p).symm ▸ ha) hgen
 
 end TauCeti
