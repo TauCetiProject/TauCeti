@@ -89,17 +89,12 @@ theorem IsMeanRepresentation.interMap {u : ℝ → C.inter} {x : C.SumSpace}
     D.IsMeanRepresentation (fun t => C.interMap T₀ T₁ h (u t))
       (C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h x) := by
   let T := C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h
-  have heq (t : ℝ) : D.fstToSum (D.interFst (C.interMap T₀ T₁ h (u t))) =
-      T (C.fstToSum (C.interFst (u t))) := by
-    rw [interFst_apply, coe_interMap_fst]
-    simpa only [interFst_apply, ContinuousLinearMap.comp_apply] using
-      (C.sumLift_fstToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.interFst (u t))).symm
   rw [isMeanRepresentation_iff]
   refine ⟨(C.interMap T₀ T₁ h).continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable,
     ?_, ?_⟩
-  · simp_rw [heq]
+  · simp_rw [← C.sumLift_fstToSum_interFst_interMap T₀ T₁ h]
     exact (T.restrictScalars ℝ).integrable_comp hu.integrable
-  · simp_rw [heq]
+  · simp_rw [← C.sumLift_fstToSum_interFst_interMap T₀ T₁ h]
     simpa only [ContinuousLinearMap.coe_restrictScalars', hu.integral_eq] using
       (T.restrictScalars ℝ).integral_comp_comm hu.integrable
 

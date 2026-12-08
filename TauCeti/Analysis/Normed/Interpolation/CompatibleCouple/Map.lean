@@ -49,4 +49,24 @@ theorem coe_interMap_snd (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y
     (x : C.inter) : (C.interMap T₀ T₁ h x).val.2 = T₁ x.val.2 := by
   simp [interMap]
 
+variable [ContinuousAdd V]
+
+/-- The intersection map intertwines the first intersection-to-sum inclusion with the sum map. -/
+theorem sumLift_fstToSum_interFst_interMap (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)))
+    (x : C.inter) :
+    C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.fstToSum (C.interFst x)) =
+      D.fstToSum (D.interFst (C.interMap T₀ T₁ h x)) := by
+  simpa only [interFst_apply, coe_interMap_fst, ContinuousLinearMap.comp_apply] using
+    C.sumLift_fstToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.interFst x)
+
+/-- The intersection map intertwines the second intersection-to-sum inclusion with the sum map. -/
+theorem sumLift_sndToSum_interSnd_interMap (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)))
+    (x : C.inter) :
+    C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.sndToSum (C.interSnd x)) =
+      D.sndToSum (D.interSnd (C.interMap T₀ T₁ h x)) := by
+  simpa only [interSnd_apply, coe_interMap_snd, ContinuousLinearMap.comp_apply] using
+    C.sumLift_sndToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.interSnd x)
+
 end TauCeti.CompatibleCouple
