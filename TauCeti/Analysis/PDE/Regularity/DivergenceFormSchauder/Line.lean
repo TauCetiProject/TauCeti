@@ -153,11 +153,24 @@ private theorem energyFormH1_restrictL_eq_setIntegral_inner_sub_primitive
         ℓ (W1p.ofTestFunctionₗ volume (intervalDomain s₀ s₁) 2 φ) := by
     intro φ ψ hψ
     simp only [ℓ, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-    rw [htoLp, inner_sub_left, inner_toLp_gradient_ofTestFunctionₗ hGc φ,
-      inner_toLp_gradient_ofTestFunctionₗ hΦc φ, hu ψ, hfint ψ,
-      ψ.setIntegral_inner_gradient_eq_integral_inner_gradient G ψ.tsupport_subset, hψ,
-      ← hfint φ, ← φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset,
-      setIntegral_mul_eq_neg_setIntegral_inner_primitive hs hf φ, sub_eq_add_neg]
+    calc energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 ψ)
+        -- The equation, with both integrals moved to the whole line.
+        _ = (∫ x, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) + ∫ x, f x * ψ x := by
+          rw [hu ψ, hfint ψ,
+            ψ.setIntegral_inner_gradient_eq_integral_inner_gradient G ψ.tsupport_subset]
+        -- Since `ψ = φ`, both integrals live on `(s₀, s₁)`.
+        _ = (∫ x in intervalDomain s₀ s₁, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) +
+            ∫ x in intervalDomain s₀ s₁, f x * φ x := by
+          rw [hψ, ← hfint φ,
+            φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
+        -- Integration by parts against the primitive `Φ`.
+        _ = (∫ x in intervalDomain s₀ s₁, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) -
+            ∫ x in intervalDomain s₀ s₁, ⟪Φ x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ := by
+          rw [setIntegral_mul_eq_neg_setIntegral_inner_primitive hs hf φ, ← sub_eq_add_neg]
+        -- The pairing of `G - Φ` with `∇φ`, up to the constants `c` and `c'`.
+        _ = ⟪hGΦ.toLp, W1p.gradient (W1p.ofTestFunctionₗ volume (intervalDomain s₀ s₁) 2 φ)⟫_ℝ := by
+          rw [htoLp, inner_sub_left, inner_toLp_gradient_ofTestFunctionₗ hGc φ,
+            inner_toLp_gradient_ofTestFunctionₗ hΦc φ]
   refine (energyFormH1_restrictL_eq_of_forall_testFunction hB ha ℓ hℓ
     ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩).trans ?_
   simp only [ℓ, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
@@ -407,10 +420,9 @@ theorem
   intro Omega u a G f Ka KG x₀ r Mu h haK hGK hM hf hu hMu hr hball
   obtain ⟨hH, hsup⟩ := hmain h haK hGK hM hf hu hr hball
   obtain ⟨hMu0, hU⟩ := rpow_neg_mul_sqrt_setIntegral_le (n := 0) hr hball hMu
-  -- The scaled `L²` term is at most `c M_u`.
-  simp only [Nat.cast_zero, zero_add] at hU
-  have hU' : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤ c * Mu :=
-    hU
+  -- The scaled `L²` term is at most `c M_u`; `Fin (0 + 1)` in `hU` reduces to `Fin 1`.
+  have hU' : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤ c * Mu := by
+    simpa only [c, Nat.cast_zero, zero_add] using hU
   set X := r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal
   set Y := r ^ (1 + (α : ℝ)) * KG
   have hX : 0 ≤ X := by positivity
