@@ -40,8 +40,6 @@ basic examples of finite-slope decompositions: for `diag (p ^ i)` on `C₀(ℕ, 
 
 ## Main results
 
-* `ZeroAtInftyContinuousMap.isPrCompact_diagonalCLM`: over an ultrametric Tate ring, a diagonal
-  operator whose entries tend to zero is row compact in the sense of (Pr) modules.
 * `ZeroAtInftyContinuousMap.eq_finprod_of_isEntirePreparation_diagonalCLM`: the polynomial factor
   of the slope factorisation at `h` is `∏ᶠ i with v (d i) ≤ h, (1 - d i X)`.
 * `ZeroAtInftyContinuousMap.newtonSlopeMultiplicity_charPowerSeries_diagonalCLM`: slope
@@ -69,14 +67,6 @@ open scoped ZeroAtInfty BoundedContinuousFunction PowerSeries
 namespace ZeroAtInftyContinuousMap
 
 variable {ι K : Type*} [TopologicalSpace ι] [DiscreteTopology ι] [NontriviallyNormedField K]
-
-/-- Over an ultrametric Tate ring, a diagonal operator whose entries tend to zero is row compact
-in the sense of (Pr) modules. -/
-theorem isPrCompact_diagonalCLM {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
-    [TauCeti.NormedRing.IsTate R] {d : ι →ᵇ R} (hd : Tendsto d cofinite (𝓝 0)) :
-    (diagonalCLM d).IsPrCompact := by
-  classical
-  exact isPrCompact_iff_isRowCompact.2 (isRowCompact_diagonalCLM hd)
 
 section Block
 
@@ -199,15 +189,6 @@ variable [IsUltrametricDist K] [CompleteSpace K] (v : AddValuation K (WithTop �
 
 include hb hv
 
-omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] in
-/-- Only finitely many entries of a null family have valuation at most `h`. -/
-private theorem finite_setOf_le (hd : Tendsto d cofinite (𝓝 0)) (h : ℝ) :
-    {i | v (d i) ≤ h}.Finite := by
-  have hpos : 0 < b ^ (-h) := Real.rpow_pos_of_pos (zero_lt_one.trans hb) _
-  refine (eventually_cofinite.1 ((tendsto_zero_iff_norm_tendsto_zero.1 hd).eventually
-    (gt_mem_nhds hpos))).subset fun i hi ↦ ?_
-  simpa [v.le_coe_iff_rpow_neg_le_norm hb hv] using hi
-
 omit hb hv in
 /-- The Fredholm series of `diag (d i)` is the determinant of any finite block times the Fredholm
 series of the complementary block. -/
@@ -283,7 +264,7 @@ theorem eq_finprod_of_isEntirePreparation_diagonalCLM (hd : Tendsto d cofinite (
       (diagonalCLM d).charPowerSeries Q S) :
     Q = ∏ᶠ i ∈ {i | v (d i) ≤ h}, (1 - C (d i) * X) := by
   classical
-  have hfin := finite_setOf_le v hb hv hd h
+  have hfin := v.finite_setOf_le_of_tendsto_zero hb hv hd h
   rw [finprod_mem_eq_finite_toFinset_prod _ hfin]
   exact (eq_block_of_isEntirePreparation v hb hv hd hQS hfin.toFinset fun i ↦ by simp).1
 
@@ -293,7 +274,7 @@ theorem newtonSlopeMultiplicity_charPowerSeries_diagonalCLM (hd : Tendsto d cofi
     (σ : ℝ) :
     (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v σ = {i | v (d i) = σ}.ncard := by
   classical
-  have hfin := finite_setOf_le v hb hv hd σ
+  have hfin := v.finite_setOf_le_of_tendsto_zero hb hv hd σ
   set T := hfin.toFinset
   have hT0 : ∀ i ∈ T, d i ≠ 0 := fun i hi h0 ↦ by simp [T, h0] at hi
   have hQS := isEntirePreparation_block v hb hv hd σ T fun i ↦ by simp [T]
@@ -346,7 +327,7 @@ theorem eq_indicatorCLM_of_isEntirePreparation_diagonalCLM (hd : Tendsto d cofin
     (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
     E = indicatorCLM K {i | v (d i) ≤ h} := by
   classical
-  have hfin := finite_setOf_le v hb hv hd h
+  have hfin := v.finite_setOf_le_of_tendsto_zero hb hv hd h
   have hu := isPrCompact_diagonalCLM hd
   have hT := isEntirePreparation_block v hb hv hd h hfin.toFinset fun i ↦ by simp
   obtain ⟨rfl, rfl⟩ := eq_block_of_isEntirePreparation v hb hv hd hQS hfin.toFinset fun i ↦ by simp
@@ -456,7 +437,7 @@ theorem eq_indicatorCLM_of_dvd_diagonalCLM (hd : Tendsto d cofinite (𝓝 0)) {h
     (hE : IsRieszColemanProjection (diagonalCLM d) g E) :
     E = indicatorCLM K {i | v (d i) = σ} := by
   classical
-  have hfin := finite_setOf_le v hb hv hd h
+  have hfin := v.finite_setOf_le_of_tendsto_zero hb hv hd h
   set T := hfin.toFinset
   have hT0 : ∀ i ∈ T, d i ≠ 0 := fun i hi h0 ↦ by simp [T, h0] at hi
   have hT : ∀ i, i ∈ T ↔ v (d i) ≤ h := fun i ↦ by simp [T]
