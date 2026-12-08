@@ -56,11 +56,12 @@ theorem pointToPoint_asIdeal {σ k K : Type*} [Field k] [Field K] [Algebra k K] 
 polynomial `p` exactly when `p` does not vanish at `x`. -/
 theorem pointToPoint_mem_basicOpen {σ k K : Type*} [Field k] [Field K] [Algebra k K] (x : σ → K)
     (p : MvPolynomial σ k) : pointToPoint (k := k) x ∈ PrimeSpectrum.basicOpen p ↔ aeval x p ≠ 0 :=
-  (PrimeSpectrum.mem_basicOpen p _).trans (mem_vanishingIdeal_singleton_iff x p).not
+  by rw [PrimeSpectrum.mem_basicOpen, pointToPoint_asIdeal, mem_vanishingIdeal_singleton_iff]
 
 /-- Distinct rational points give distinct primes of the polynomial ring. -/
 theorem pointToPoint_injective {σ K : Type*} [Field K] :
     Function.Injective (pointToPoint (σ := σ) (k := K) (K := K)) :=
-  fun _ _ h ↦ vanishingIdeal_singleton_injective congr(($h).asIdeal)
+  fun _ _ h ↦ vanishingIdeal_singleton_injective <| by
+    simpa only [pointToPoint_asIdeal] using congr(($h).asIdeal)
 
 end MvPolynomial
