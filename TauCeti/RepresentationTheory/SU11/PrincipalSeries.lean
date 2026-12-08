@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Multiplier.Rep
 public import TauCeti.RepresentationTheory.SU11.CircleModel
-public import TauCeti.RepresentationTheory.SU11.Euler
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.UniformSpace.UniformApproximation
 
@@ -38,9 +37,6 @@ continuity to all of `L²`.
 
 ## Main results
 
-* `TauCeti.SU11.isQuasiInvariantWith_haarAddCircle`: the Haar probability measure of the circle
-  is quasi-invariant with density `|b e^{iθ} + conj a|⁻²`.
-* `TauCeti.SU11.norm_principalMultiplier`: `|α(g, θ)| = |u|^{2 Re τ}`.
 * `TauCeti.SU11.exists_principalSeries`: for every `τ` and `e` a realization exists.
 * `TauCeti.SU11.IsPrincipalSeriesRealization.eq_principalSeries`: the realization is unique.
 * `TauCeti.SU11.principalSeries_ae_eq`, `TauCeti.SU11.continuous_principalSeries_apply`:
@@ -78,61 +74,6 @@ local notation "𝕋" => AddCircle (2 * π)
 
 local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
-/-! ### Quasi-invariance of the Haar measure of the circle -/
-
-/-- **Quasi-invariance.** Under the left action `g • θ = circleAct g⁻¹ θ` the Haar probability
-measure of the circle is quasi-invariant, with density `|b e^{iθ} + conj a|⁻²`, where `(a, b)` is
-the top row of `g`. -/
-theorem isQuasiInvariantWith_haarAddCircle :
-    (haarAddCircle (T := 2 * π)).IsQuasiInvariantWith fun (g : SU11) (θ : 𝕋) ↦
-      ENNReal.ofReal (‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ := by
-  refine Measure.isQuasiInvariantWith_iff.2 fun g ↦ ?_
-  have hden (z : ℂ) : entryA g⁻¹ - entryB g⁻¹ * z = circleDenominator g z := by
-    rw [entryA_inv, entryB_inv, circleDenominator_def, neg_mul, sub_neg_eq_add, add_comm,
-      starRingEnd_apply]
-  rw [funext (circleMulAction_smul g), map_circleAct_haar]
-  simp only [hden]
-
-/-! ### The modulus of the multiplier -/
-
-/-- The modulus of the principal-series multiplier is `|u|^{2 Re τ}`,
-`u = b e^{iθ} + conj a`. -/
-theorem norm_principalMultiplier (τ : ℂ) (e : Fin 2) (g : SU11) (θ : 𝕋) :
-    ‖principalMultiplier τ e g θ‖ = ‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ (2 * τ.re) := by
-  have hn : 0 < ‖circleDenominator g (AddCircle.fourier 1 θ)‖ :=
-    norm_pos_iff.2 (circleDenominator_fourier_ne_zero g θ)
-  simp only [principalMultiplier_def, norm_mul, norm_pow, norm_div, Complex.norm_real,
-    Real.norm_of_nonneg hn.le, div_self hn.ne', one_pow, mul_one,
-    Complex.norm_cpow_eq_rpow_re_of_pos hn, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat,
-    zero_mul, sub_zero]
-
-/-- The squared modulus of the principal-series multiplier, as an extended nonnegative real. -/
-private theorem enorm_principalMultiplier_sq (τ : ℂ) (e : Fin 2) (g : SU11) (θ : 𝕋) :
-    ‖principalMultiplier τ e g θ‖ₑ ^ 2 =
-      ENNReal.ofReal (‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ (4 * τ.re)) := by
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_principalMultiplier,
-    ← Real.rpow_mul_natCast (norm_nonneg _)]
-  congr 2
-  push_cast
-  ring
-
-/-- The density of the Haar measure as a real power of the modulus of the denominator. -/
-private theorem inv_norm_circleDenominator_sq (g : SU11) (θ : 𝕋) :
-    (‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ =
-      ‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ (-2 : ℝ) := by
-  rw [Real.rpow_neg (norm_nonneg _), Real.rpow_ofNat]
-
-/-- The modulus `|b e^{iθ} + conj a|` is a continuous function of `θ`. -/
-private theorem continuous_norm_circleDenominator (g : SU11) :
-    Continuous fun θ : 𝕋 ↦ ‖circleDenominator g (AddCircle.fourier 1 θ)‖ :=
-  (continuous_circleDenominator_fourier.comp (Continuous.prodMk_right g)).norm
-
-/-- The density of the Haar measure under the action is measurable. -/
-private theorem aemeasurable_ofReal_inv_norm_circleDenominator_sq (g : SU11) :
-    AEMeasurable (fun θ : 𝕋 ↦ ENNReal.ofReal (‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹)
-      (haarAddCircle (T := 2 * π)) :=
-  ((continuous_norm_circleDenominator g).measurable.pow_const 2).inv.ennreal_ofReal.aemeasurable
-
 /-- On the line `Re τ = -1/2` the principal-series action has a unitary realization on `L²`. -/
 private theorem exists_isUnitary_ae_eq_principalAction {τ : ℂ} (hτ : τ.re = -1 / 2) (e : Fin 2) :
     ∃ U : ContRepresentation ℂ SU11 (Lp ℂ 2 (haarAddCircle (T := 2 * π))),
@@ -144,27 +85,6 @@ private theorem exists_isUnitary_ae_eq_principalAction {τ : ℂ} (hτ : τ.re =
   · exact aemeasurable_ofReal_inv_norm_circleDenominator_sq g
   · rw [enorm_principalMultiplier_sq, inv_norm_circleDenominator_sq, hτ]
     norm_num
-
-/-- For general `τ`, the modulus of the principal-series action is that of the action with
-parameter `-1/2` times `|u|^{2 Re τ + 1}`. -/
-private theorem norm_principalAction (τ : ℂ) (e : Fin 2) (g : SU11) (f : 𝕋 → ℂ) (θ : 𝕋) :
-    ‖principalAction τ e g f θ‖ = ‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ (2 * τ.re + 1) *
-      ‖principalAction (-1 / 2) e g f θ‖ := by
-  have hn : 0 < ‖circleDenominator g (AddCircle.fourier 1 θ)‖ :=
-    norm_pos_iff.2 (circleDenominator_fourier_ne_zero g θ)
-  have hre : (2 : ℝ) * (-1 / 2 : ℂ).re = -1 := by norm_num
-  rw [principalAction_def, principalAction_def, norm_mul, norm_mul, norm_principalMultiplier,
-    norm_principalMultiplier, hre, ← mul_assoc, ← Real.rpow_add hn, add_neg_cancel_right]
-
-/-- The factor `|u|^s` is bounded on the circle by a continuous function of `g`. -/
-private theorem exists_continuous_norm_circleDenominator_rpow_le (s : ℝ) :
-    ∃ C : SU11 → ℝ, Continuous C ∧
-      ∀ g (θ : 𝕋), ‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ s ≤ C g := by
-  let W : C(SU11 × 𝕋, ℝ) := ⟨fun p ↦ ‖circleDenominator p.1 (AddCircle.fourier 1 p.2)‖ ^ s,
-    continuous_circleDenominator_fourier.norm.rpow_const fun p ↦
-      .inl (norm_ne_zero_iff.2 (circleDenominator_fourier_ne_zero p.1 p.2))⟩
-  exact ⟨fun g ↦ ‖W.curry g‖, W.curry.continuous.norm,
-    fun g θ ↦ (le_abs_self _).trans ((W.curry g).norm_coe_le_norm θ)⟩
 
 /-! ### The principal series on `L²` -/
 
@@ -353,65 +273,6 @@ theorem isUnitary_principalSeries_iff (τ : ℂ) (e : Fin 2) :
 
 /-! ### The Hermitian adjoint -/
 
-/-- **Change of variables on the circle.** Translating the argument by `g` multiplies the Haar
-integral by the density `|b e^{iθ} + conj a|⁻²`. -/
-private theorem integral_comp_smul (g : SU11) (K : 𝕋 → ℂ) :
-    ∫ θ, K (g • θ) ∂(haarAddCircle (T := 2 * π)) =
-      ∫ θ, (‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ • K θ ∂haarAddCircle := by
-  have hmap := (MeasurableEquiv.smul g).measurableEmbedding.integral_map
-    (μ := haarAddCircle (T := 2 * π)) K
-  simp only [MeasurableEquiv.smul_apply] at hmap
-  rw [← hmap, isQuasiInvariantWith_haarAddCircle.map_smul g,
-    integral_withDensity_eq_integral_toReal_smul₀
-      (aemeasurable_ofReal_inv_norm_circleDenominator_sq g)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal (inv_nonneg.2 (sq_nonneg _))]
-
-/-- Along the inverse map, the multiplier is the reciprocal of the multiplier of the inverse. -/
-private theorem principalMultiplier_circleAct_inv (τ : ℂ) (e : Fin 2) (g : SU11) (θ : 𝕋) :
-    principalMultiplier τ e g (circleAct g⁻¹ θ) = (principalMultiplier τ e g⁻¹ θ)⁻¹ := by
-  have h := principalMultiplier_mul τ e g⁻¹ g θ
-  rw [inv_mul_cancel, principalMultiplier_one] at h
-  exact eq_inv_of_mul_eq_one_right h.symm
-
-/-- The density times the conjugate reciprocal multiplier is the multiplier with parameter
-`-conj τ - 1`. -/
-private theorem principalMultiplier_adjoint (τ : ℂ) (e : Fin 2) (g : SU11) (θ : 𝕋) :
-    (((‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ : ℝ) : ℂ) *
-        conj (principalMultiplier τ e g θ)⁻¹ = principalMultiplier (-conj τ - 1) e g θ := by
-  set u := circleDenominator g (AddCircle.fourier 1 θ)
-  have hn : 0 < ‖u‖ := norm_pos_iff.2 (circleDenominator_fourier_ne_zero g θ)
-  have hr : (‖u‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hn.ne'
-  have harg : Complex.arg (‖u‖ : ℂ) ≠ π := by
-    rw [Complex.arg_ofReal_of_nonneg hn.le]
-    exact Real.pi_ne_zero.symm
-  have hconj : conj ((‖u‖ : ℂ) ^ (2 * τ)) = (‖u‖ : ℂ) ^ (2 * conj τ) := by
-    have h := (Complex.cpow_conj (‖u‖ : ℂ) (2 * τ) harg).symm
-    rwa [Complex.conj_ofReal, map_mul, map_ofNat] at h
-  have hphase : u / (‖u‖ : ℂ) * conj (u / (‖u‖ : ℂ)) = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_div, Complex.norm_real,
-      Real.norm_of_nonneg hn.le, div_self hn.ne', one_pow, Complex.ofReal_one]
-  have hexp : 2 * (-conj τ - 1) + 2 * conj τ = -((2 : ℕ) : ℂ) := by
-    push_cast
-    ring
-  have hprod : principalMultiplier (-conj τ - 1) e g θ * conj (principalMultiplier τ e g θ) =
-      (((‖u‖ ^ 2)⁻¹ : ℝ) : ℂ) := by
-    calc principalMultiplier (-conj τ - 1) e g θ * conj (principalMultiplier τ e g θ)
-        = (‖u‖ : ℂ) ^ (2 * (-conj τ - 1)) * (u / (‖u‖ : ℂ)) ^ (e : ℕ) *
-            ((‖u‖ : ℂ) ^ (2 * conj τ) * conj (u / (‖u‖ : ℂ)) ^ (e : ℕ)) := by
-          rw [principalMultiplier_def, principalMultiplier_def, map_mul, map_pow, hconj]
-      _ = (‖u‖ : ℂ) ^ (2 * (-conj τ - 1) + 2 * conj τ) *
-            (u / (‖u‖ : ℂ) * conj (u / (‖u‖ : ℂ))) ^ (e : ℕ) := by
-          rw [Complex.cpow_add _ _ hr, mul_pow]
-          ring
-      _ = (((‖u‖ ^ 2)⁻¹ : ℝ) : ℂ) := by
-          rw [hexp, Complex.cpow_neg, Complex.cpow_natCast, hphase, one_pow, mul_one,
-            Complex.ofReal_inv, Complex.ofReal_pow]
-  have hm : principalMultiplier τ e g θ ≠ 0 := norm_ne_zero_iff.1 <| by
-    rw [norm_principalMultiplier]
-    exact (Real.rpow_pos_of_pos hn _).ne'
-  rw [← hprod, mul_assoc, ← map_mul, mul_inv_cancel₀ hm, map_one, mul_one]
-
 /-- **Hermitian adjoint.** The adjoint of `T_{(τ, e/2)}(g)` on `L²` of the circle is
 `T_{(-conj τ - 1, e/2)}(g⁻¹)`. -/
 theorem inner_principalSeries (τ : ℂ) (e : Fin 2) (g : SU11)
@@ -439,32 +300,6 @@ theorem inner_principalSeries (τ : ℂ) (e : Fin 2) (g : SU11)
         rw [hθ]
 
 /-! ### Weights -/
-
-/-- The rotation `k_α` translates the angle by `α`. -/
-theorem circleAct_rotation (α : ℝ) (θ : 𝕋) : circleAct (rotation α) θ = (α : 𝕋) + θ := by
-  refine injective_toCircle Real.two_pi_pos.ne' (Subtype.ext ?_)
-  rw [coe_toCircle_circleAct, diskAct_def, circleDenominator_def, entryA_rotation,
-    entryB_rotation, map_zero, add_zero, zero_mul, zero_add, ← Circle.coe_inv_eq_conj,
-    Circle.coe_inv, div_inv_eq_mul, toCircle_add, Circle.coe_mul, toCircle_apply_mk,
-    div_self Real.two_pi_pos.ne', one_mul, mul_right_comm, ← Circle.coe_mul, ← Circle.exp_add,
-    add_halves]
-
-/-- On a rotation `k_α` the principal-series multiplier is the constant `e^{-i e α / 2}`. -/
-theorem principalMultiplier_rotation (τ : ℂ) (e : Fin 2) (α : ℝ) (θ : 𝕋) :
-    principalMultiplier τ e (rotation α) θ = Complex.exp (-((e : ℂ) * α / 2) * Complex.I) := by
-  have hu : circleDenominator (rotation α) (AddCircle.fourier 1 θ) =
-      Complex.exp (-(α / 2 : ℝ) * Complex.I) := by
-    rw [circleDenominator_def, entryA_rotation, entryB_rotation, zero_mul, zero_add,
-      Circle.coe_exp, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I,
-      mul_neg, neg_mul]
-  have hnorm : ‖Complex.exp (-(α / 2 : ℝ) * Complex.I)‖ = 1 := by
-    rw [← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-  rw [principalMultiplier_def]
-  simp only [hu, hnorm, Complex.ofReal_one, Complex.one_cpow, one_mul, div_one,
-    ← Complex.exp_natCast_mul]
-  congr 1
-  push_cast
-  ring
 
 /-- **Weights.** The character `e_m = e^{inθ}`, `m = n - e/2`, is an eigenvector of the rotation
 `k_α` in the principal series: `T(k_α) e_m = e^{imα} e_m`. -/
