@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.Composition.Prod
-public import Mathlib.Probability.Kernel.Composition.Comp
-public import Mathlib.Probability.Kernel.Composition.MapComap
 public import Mathlib.Probability.Kernel.Invariance
 
 /-!
@@ -57,11 +55,13 @@ theorem auxiliaryVariable_def (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) :
 that `K` gives `B ×ˢ univ` from `(x, y)`. -/
 theorem auxiliaryVariable_apply' (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) [SFinite ρ]
     (x : X) {B : Set X} (hB : MeasurableSet B) :
-    K.auxiliaryVariable ρ x B = ∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ := by
-  rw [auxiliaryVariable_def, comp_apply' _ _ _ hB, prod_apply, id_apply, const_apply,
-    Measure.dirac_prod, MeasureTheory.lintegral_map _ measurable_prodMk_left]
-  · simp [map_apply' _ measurable_fst _ hB, prod_univ]
-  · exact (K.map Prod.fst).measurable_coe hB
+    K.auxiliaryVariable ρ x B = ∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ :=
+  calc K.auxiliaryVariable ρ x B = ∫⁻ z, K.map Prod.fst z B ∂(Measure.dirac x).prod ρ := by
+        rw [auxiliaryVariable_def, comp_apply' _ _ _ hB, prod_apply, id_apply, const_apply]
+    _ = ∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ := by
+        rw [Measure.dirac_prod,
+          MeasureTheory.lintegral_map ((K.map Prod.fst).measurable_coe hB) measurable_prodMk_left]
+        simp [map_apply' _ measurable_fst _ hB, prod_univ]
 
 /-- A Markov kernel on the product space and a probability measure as auxiliary law give a Markov
 kernel. -/

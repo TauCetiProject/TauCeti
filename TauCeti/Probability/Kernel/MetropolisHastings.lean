@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Probability.Kernel.WithDensity
 public import Mathlib.Probability.Kernel.Invariance
-public import Mathlib.MeasureTheory.Function.Jacobian
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Measure.WithDensity.Involutive
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.WithDensity
 
 /-!
 # Metropolis–Hastings kernels on measurable spaces
@@ -21,16 +20,20 @@ The result is Markov exactly when the accepted mass is at most one at each state
 is equivalent to reversibility of the accepted part for any reference measure. On disjoint
 source and destination sets the rejection part contributes no mass.
 
-With a deterministic proposal, `Kernel.deterministicMetropolisHastings f a` moves from `x` to `f x`
-with probability `a x` and otherwise stays at `x`. When `f` is a measurable involution, this kernel
-is reversible with respect to `π` exactly when `π.withDensity a` is invariant under `f`. If `f`
-maps a σ-finite reference measure `lam` to `lam.withDensity j`, the acceptance probability
-`min 1 (p (f x) * j x / p x)` makes the kernel reversible with respect to `lam.withDensity p` for
-every measurable `p` with finite values; no normalization of `p` is assumed. For a map preserving
-`lam` the Jacobian factor `j` is `1`, and for a differentiable involution of a finite-dimensional
-real normed space with an additive Haar measure it is the absolute value of the determinant of the
-derivative. These are the kernels of samplers built from a
-volume-preserving involution of phase space, such as Hamiltonian Monte Carlo.
+With a deterministic proposal `f` and acceptance weights `a`, the kernel
+`Kernel.deterministicMetropolisHastings f a` is the Metropolis–Hastings kernel of the proposal
+`Kernel.id.map f`. For a measurable `f` and measurable `a`, it puts the mass `a x` at `f x` and
+the truncated remaining mass `1 - a x` at `x`; if moreover `a ≤ 1`, it moves from `x` to `f x`
+with probability `a x` and otherwise stays at `x`. When `f` is a measurable
+involution and `a` is measurable, this kernel is reversible with respect to `π` exactly when
+`π.withDensity a` is invariant under `f`. If `f` maps a σ-finite reference measure `lam` to
+`lam.withDensity j`, the acceptance probability `min 1 (p (f x) * j x / p x)` makes the kernel
+reversible with respect to `lam.withDensity p` for every measurable `p` with finite values; no
+normalization of `p` is assumed. For a map preserving `lam` the Jacobian factor `j` is `1`; for a
+differentiable involution of a finite-dimensional real normed space with an additive Haar measure
+it is the absolute value of the determinant of the derivative, treated in
+`TauCeti.Probability.Kernel.MetropolisHastings.Jacobian`. These are the kernels of samplers built
+from a volume-preserving involution of phase space, such as Hamiltonian Monte Carlo.
 
 ## Main statements
 
@@ -40,9 +43,8 @@ volume-preserving involution of phase space, such as Hamiltonian Monte Carlo.
   proposal, reversibility is invariance of the target weighted by the acceptance probability.
 * `ProbabilityTheory.Kernel.isReversible_deterministicMetropolisHastings_of_map_eq_withDensity`:
   the acceptance probability with a Jacobian factor makes the kernel reversible.
-* `ProbabilityTheory.Kernel.isReversible_deterministicMetropolisHastings_of_measurePreserving` and
-  `ProbabilityTheory.Kernel.isReversible_deterministicMetropolisHastings_of_differentiable`: the
-  Jacobian factor for a measure-preserving involution and for a differentiable involution.
+* `ProbabilityTheory.Kernel.isReversible_deterministicMetropolisHastings_of_measurePreserving`:
+  the Jacobian factor `1` for a measure-preserving involution.
 
 ## References
 
@@ -172,9 +174,10 @@ theorem isReversible_metropolisHastings_iff (Q : Kernel X X) [IsSFiniteKernel Q]
 
 /-! ### Deterministic proposals -/
 
-/-- The Metropolis–Hastings kernel with the deterministic proposal `f`: from `x` it proposes
-`f x`, accepts it with weight `a x`, and otherwise stays at `x`. The intended proposals are
-measurable involutions, as in Hamiltonian Monte Carlo. -/
+/-- The Metropolis–Hastings kernel with the deterministic proposal `f` and acceptance weights `a`.
+For a measurable `f` and measurable `a` with `a ≤ 1`, from `x` it proposes `f x`, accepts it with
+probability `a x`, and otherwise stays at `x`. The intended proposals are measurable involutions, as
+in Hamiltonian Monte Carlo. -/
 noncomputable def deterministicMetropolisHastings (f : X → X) (a : X → ℝ≥0∞) : Kernel X X :=
   (Kernel.id.map f).metropolisHastings fun x _ ↦ a x
 
@@ -189,8 +192,7 @@ variable {f : X → X} {a : X → ℝ≥0∞}
 /-- The accepted part of the deterministic-proposal kernel puts the mass `a x` at `f x`. -/
 private theorem withDensity_id_map_apply (hf : Measurable f) (ha : Measurable a) (x : X) :
     (Kernel.id.map f).withDensity (fun x _ ↦ a x) x = a x • Measure.dirac (f x) := by
-  rw [Kernel.withDensity_apply (f := fun x (_ : X) ↦ a x) _ (ha.comp measurable_fst),
-    Kernel.id_map hf, deterministic_apply, withDensity_const]
+  rw [withDensity_apply_eq_smul _ ha, Kernel.id_map hf, deterministic_apply]
 
 /-- From `x`, the deterministic-proposal kernel moves to `f x` with weight `a x` and stays at `x`
 with the truncated remaining weight `1 - a x`. -/
@@ -260,8 +262,11 @@ private theorem isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one
       (hp.mul ha).aemeasurable]
   refine MeasureTheory.withDensity_congr_ae ?_
   filter_upwards [hjj] with x hx
+  -- The Jacobian factors cancel in the second argument of the minimum.
+  have hcancel : j x * (p x * j (f x)) = p x := by
+    rw [mul_left_comm, hx, mul_one]
   simp only [Pi.mul_apply, hpa]
-  rw [hff x, mul_min, mul_left_comm (j x) (p x), hx, mul_one, mul_comm (j x), min_comm]
+  rw [hff x, mul_min, hcancel, mul_comm (j x), min_comm]
 
 /-- **Involutive Metropolis–Hastings with a Jacobian factor.** Let a measurable involution `f`
 map the σ-finite measure `lam` to `lam.withDensity j`. For a measurable density `p` with finite
@@ -289,34 +294,5 @@ theorem isReversible_deterministicMetropolisHastings_of_measurePreserving {lam :
   simpa using isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one (j := 1)
     hf.measurable hff measurable_const (by rw [hf.map_eq, MeasureTheory.withDensity_one])
     (by simp) hp hp_top
-
-section Differentiable
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-
-/-- **Involutive Metropolis–Hastings for a differentiable involution.** Let `f` be a
-differentiable involution of a finite-dimensional real normed space and `μ` an additive Haar
-measure. For a measurable density `p` with finite values, accepting the proposal `f x` with
-probability `min 1 (p (f x) * |det (f' x)| / p x)`, where `f'` is the derivative of `f`, gives a
-kernel that is reversible with respect to `μ.withDensity p`. -/
-theorem isReversible_deterministicMetropolisHastings_of_differentiable (μ : Measure E)
-    [μ.IsAddHaarMeasure] {f : E → E} {p : E → ℝ≥0∞} (hfd : Differentiable ℝ f)
-    (hff : Function.Involutive f) (hp : Measurable p) (hp_top : ∀ x, p x ≠ ∞) :
-    (deterministicMetropolisHastings f fun x ↦
-      min 1 (p (f x) * ENNReal.ofReal |(fderiv ℝ f x).det| / p x)).IsReversible
-        (μ.withDensity p) := by
-  have hf : Measurable f := hfd.continuous.measurable
-  refine isReversible_deterministicMetropolisHastings_of_map_eq_withDensity hf hff
-    (ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp
-      (ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv ℝ f)))) ?_ hp hp_top
-  -- The change of variables formula gives `(μ.withDensity j).map f = μ`; apply `f` once more.
-  have h := map_withDensity_abs_det_fderiv_eq_addHaar μ nullMeasurableSet_univ
-    (fun x _ ↦ (hfd x).hasFDerivAt.hasFDerivWithinAt) hff.injective.injOn
-  rw [Measure.restrict_univ, image_univ, hff.surjective.range_eq, Measure.restrict_univ] at h
-  conv_lhs => rw [← h]
-  rw [Measure.map_map hf hf, hff.comp_self, Measure.map_id]
-
-end Differentiable
 
 end ProbabilityTheory.Kernel
