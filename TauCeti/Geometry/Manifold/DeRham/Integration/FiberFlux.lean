@@ -82,12 +82,16 @@ by de Rham theory on `M`.
   over a normal disc.
 * `TauCeti.SmoothForm.IsClosed.fiberFlux_eq_fiberFlux`: the flux of a closed form with compact
   support in the fibres is the same through every fibre.
+* `TauCeti.SmoothForm.IsClosed.integral_mpullback_eq`: the integral of a closed form over the
+  normal discs `w ↦ Φ (x, w)` of a tube does not depend on `x`.
 * `TauCeti.integralTopForm_wedge_mpullback_fst_of_tsupport_subset_chart`: `∫ T ∧ π^*θ = m ∫ θ`
   for `θ` supported in one chart of the base.
 * `TauCeti.integralTopForm_wedge_mpullback_fst`: `∫ T ∧ π^*β = m ∫_M β` for a compactly supported
   closed `T` of flux `m` and a compactly supported `β` over a preconnected base.
 * `TauCeti.integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ`: the taming pairing
   `∫ T ∧ (K π^*β + dη) = K m ∫_M β`.
+* `TauCeti.SmoothForm.IsClosed.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ`:
+  the taming pairing of a pullback `Φ^*θ` whose support has compact preimage.
 
 ## References
 
@@ -118,9 +122,9 @@ theorem RoughForm.fiberFlux_def (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ
   (rfl)
 
 /-- **The flux of a pullback is the integral over a normal disc.** For a map `Φ : M × ℂ → N`
-differentiable along the fibre `{x} × ℂ`, the flux of the pullback `Φ^*θ` of a two-form `θ`
-through that fibre is the integral over `ℂ` of the pullback of `θ` along the normal disc
-`w ↦ Φ (x, w)`. -/
+differentiable at each point of the fibre `{x} × ℂ`, the flux of the pullback `Φ^*θ` of a
+two-form `θ` through that fibre is the integral over `ℂ` of the pullback of `θ` along the normal
+disc `w ↦ Φ (x, w)`. -/
 theorem RoughForm.fiberFlux_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
     [ChartedSpace H' N] {Φ : M × ℂ → N} {x : M}
@@ -382,6 +386,28 @@ theorem SmoothForm.IsClosed.fiberFlux_eq_fiberFlux [PreconnectedSpace M]
       (fiberFlux_extChartAt_symm T.val x₀ (mem_extChartAt_target x₀)).symm
     _ = RoughForm.fiberFlux T.val x₀ := by rw [e.left_inv (mem_extChartAt_source x₀)]
 
+/-- **The flux of a closed form through the normal discs of a tube is constant.** Let `M` be a
+preconnected manifold without boundary, `θ` a closed smooth two-form on `N` and `Φ : M × ℂ → N` a
+smooth map such that the preimage `Φ⁻¹(supp θ)` lies over a compact set `K` of the fibre. Then the
+integral of `θ` over the normal disc `w ↦ Φ (x, w)` does not depend on `x`. -/
+theorem SmoothForm.IsClosed.integral_mpullback_eq [PreconnectedSpace M] {E' H' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+    {θ : SmoothForm I' N ℝ 2} (hθ : θ.IsClosed) {Φ : M × ℂ → N}
+    (hΦ : ContMDiff (I.prod 𝓘(ℝ, ℂ)) I' ∞ Φ) {K : Set ℂ} (hK : IsCompact K)
+    (hΦK : Φ ⁻¹' tsupport (α := E' [⋀^Fin 2]→L[ℝ] ℝ) θ.val ⊆ univ ×ˢ K) (x y : M) :
+    ∫ w : ℂ, TauCeti.mpullback 𝓘(ℝ, ℂ) I' (fun w ↦ Φ (x, w)) θ.val w ![(1 : ℂ), Complex.I] =
+      ∫ w : ℂ, TauCeti.mpullback 𝓘(ℝ, ℂ) I' (fun w ↦ Φ (y, w)) θ.val w ![(1 : ℂ), Complex.I] := by
+  have hd (x : M) (w : ℂ) : MDifferentiableAt (I.prod 𝓘(ℝ, ℂ)) I' Φ (x, w) :=
+    (hΦ.mdifferentiable (by simp)).mdifferentiableAt
+  -- Off `M × K` the map `Φ` lands outside the support of `θ`.
+  have hTK (x : M) (w : ℂ) (hw : w ∉ K) : (SmoothForm.mpullback Φ hΦ θ).val (x, w) = 0 := by
+    rw [SmoothForm.coe_mpullback]
+    exact mpullback_apply_eq_zero (image_eq_zero_of_notMem_tsupport fun h ↦ hw (hΦK h).2)
+  have h := (hθ.mpullback Φ hΦ).fiberFlux_eq_fiberFlux hK hTK x y
+  rwa [SmoothForm.coe_mpullback, RoughForm.fiberFlux_mpullback (hd x),
+    RoughForm.fiberFlux_mpullback (hd y)] at h
+
 end flux
 
 section global
@@ -478,6 +504,37 @@ theorem integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ [SigmaCompactS
     hY, integralTopForm_wedge_eq_zero_of_mem_exactForms _
       (by rw [exactForms_succ]; exact ⟨η, rfl⟩) hT]
   ring
+
+/-- **The taming pairing of a pulled-back closed form.** Let `M` be a σ-compact preconnected
+oriented surface, `θ` a closed smooth two-form on `N` and `Φ : M × ℂ → N` a smooth map such that
+the preimage `Φ⁻¹(supp θ)` is compact, so that `Φ^*θ` is a compactly supported closed two-form
+(`TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`). For a compactly supported
+two-form `β` on `M`, a one-form `η` on `M × ℂ` and a constant `K`,
+
+`∫_{M × ℂ} Φ^*θ ∧ (K π^*β + dη) = K m ∫_M β`,
+
+where `m` is the integral of `θ` over the normal disc `w ↦ Φ (x₀, w)` through any point `x₀`, for
+the product of the orientation of `M` and the standard orientation of `ℂ`. -/
+theorem SmoothForm.IsClosed.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
+    [SigmaCompactSpace M] [PreconnectedSpace M] {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I' ∞ N] {θ : SmoothForm I' N ℝ 2} (hθ : θ.IsClosed)
+    (o : Manifold.Orientation I M (Fin 2)) {Φ : M × ℂ → N}
+    (hΦ : ContMDiff (I.prod 𝓘(ℝ, ℂ)) I' ∞ Φ)
+    (hK : IsCompact (Φ ⁻¹' tsupport (α := E' [⋀^Fin 2]→L[ℝ] ℝ) θ.val)) (x₀ : M) (K : ℝ)
+    {β : SmoothForm I M ℝ 2} (hβ : β ∈ compactlySupportedForms I M 2)
+    (η : SmoothForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 1) :
+    integralTopForm (o.prod (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
+        (by simp [Complex.finrank_real_complex])))
+      (SmoothForm.wedge (SmoothForm.mpullback Φ hΦ θ)
+        (K • SmoothForm.mpullback Prod.fst contMDiff_fst β +
+          mextDerivₗ (I.prod 𝓘(ℝ, ℂ)) (F := ℝ) 1 η)).val =
+      K * (∫ w : ℂ, TauCeti.mpullback 𝓘(ℝ, ℂ) I' (fun w ↦ Φ (x₀, w)) θ.val w
+        ![(1 : ℂ), Complex.I]) * integralTopForm o β.val := by
+  rw [integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ o
+    (SmoothForm.mpullback_mem_compactlySupportedClosedForms hθ hΦ hK) x₀ K hβ η,
+    SmoothForm.coe_mpullback,
+    RoughForm.fiberFlux_mpullback fun w ↦ (hΦ.mdifferentiable (by simp)).mdifferentiableAt]
 
 end global
 

@@ -46,12 +46,13 @@ bound.
 
 **On a tube.** Near a pseudoholomorphic curve `S` the same pairing is read on `S × ℂ`, through a
 smooth map `Φ : S × ℂ → M` such as a tubular chart followed by a normal dilation; the current
-there is `Φ^*Θ`. If `χ = 1` above `c ≥ 0` and `Φ` meets `{|α|² ≤ c}` in a compact set, then
-`Φ^*Θ` is a compactly supported closed two-form, since `Θ` is closed and supported in
-`{|α|² ≤ c}`
-(`CovariantDerivative.IsHermitianLine.mpullback_cutoffCurrent_mem_compactlySupportedClosedForms`).
-Its flux through `{x} × ℂ`, the integral of `Θ` over the normal disc `w ↦ Φ (x, w)`, does not
-depend on `x` (`CovariantDerivative.IsHermitianLine.integral_mpullback_cutoffCurrent_eq`), and
+there is `Φ^*Θ`. If `χ = 1` above `c` and the preimage `Φ⁻¹{|α|² ≤ c}` is compact, then `Φ^*Θ`
+is a compactly supported closed two-form, since `Θ` is closed and supported in `{|α|² ≤ c}`
+(`CovariantDerivative.IsHermitianLine.mpullback_cutoffCurrent_mem_compactlySupportedClosedForms`,
+a case of `TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`). Its flux through
+`{x} × ℂ`, the integral of `Θ` over the normal disc `w ↦ Φ (x, w)`, does not depend on `x`
+(`CovariantDerivative.IsHermitianLine.integral_mpullback_cutoffCurrent_eq`, a case of
+`TauCeti.SmoothForm.IsClosed.integral_mpullback_eq`), and
 for the taming form `Ω = K π^*β + dη` of a compactly supported two-form `β` on an oriented surface
 `S`, `∫_{S × ℂ} Φ^*Θ ∧ Ω = K m ∫_S β` with `m` that flux
 (`IsHermitianLine.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ`, a case of
@@ -66,8 +67,8 @@ controls the mass of the dilated current.
 * `CovariantDerivative.IsHermitianLine.integralTopForm_cutoffCurrent_wedge_eq`: the pairing of the
   cutoff current does not depend on the section, the cutoff or the unitary connection.
 * `CovariantDerivative.IsHermitianLine.mpullback_cutoffCurrent_mem_compactlySupportedClosedForms`:
-  the cutoff current pulled back along a map meeting `{|α|² ≤ c}` in a compact set is compactly
-  supported and closed.
+  the cutoff current pulled back along a map `Φ` with compact preimage `Φ⁻¹{|α|² ≤ c}` is
+  compactly supported and closed.
 * `CovariantDerivative.IsHermitianLine.integral_mpullback_cutoffCurrent_eq`: the flux of the cutoff
   current through the normal discs of a tube is constant.
 * `IsHermitianLine.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ` (in the
@@ -164,66 +165,58 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The pulled-back cutoff current is compactly supported and closed.** Let `Θ` be the cutoff
 current of a smooth section `α` of a Hermitian line over `M`, for a smooth cutoff `χ` vanishing
-near `0` and equal to `1` above `c ≥ 0`. If a smooth map `Φ : N → M` meets the region
-`{|α|² ≤ c}` in a compact set, then `Φ^*Θ` is a compactly supported closed two-form on `N`. -/
+near `0` and equal to `1` above `c`. If `Φ : N → M` is a smooth map such that the preimage
+`Φ⁻¹{|α|² ≤ c}` is compact, then `Φ^*Θ` is a compactly supported closed two-form on `N`. This is
+`TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`, since `Θ` is closed and
+supported in `{|α|² ≤ c}`. -/
 theorem mpullback_cutoffCurrent_mem_compactlySupportedClosedForms
     {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
     {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold IN ∞ N]
     (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α)) (hχ : ContDiff ℝ ∞ χ)
-    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hc : 0 ≤ c) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c))
     (hΘ : Θ.val = cov.cutoffCurrent J χ α) {Φ : N → M} (hΦ : ContMDiff IN I ∞ Φ)
     (hK : IsCompact (Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c})) :
     SmoothForm.mpullback Φ hΦ Θ ∈ compactlySupportedClosedForms IN N 2 := by
-  refine (mem_compactlySupportedClosedForms IN).2 ⟨?_, ?_⟩
-  · rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
-    refine hK.of_isClosed_subset (isClosed_tsupport _)
-      ((RoughForm.tsupport_mpullback_subset_preimage hΦ.continuous _).trans
-        (Set.preimage_mono ?_))
-    rw [hΘ]
-    exact hL.tsupport_cutoffCurrent_subset hα hc hχ₁
-  · refine SmoothForm.mem_closedForms_iff_isClosed.2 (SmoothForm.IsClosed.mpullback ?_ Φ hΦ)
-    rw [SmoothForm.isClosed_def, hΘ]
-    exact hL.mextDeriv_cutoffCurrent hα hχ hχ₀
+  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
+  have hc : 0 ≤ c := le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h
+  refine SmoothForm.mpullback_mem_compactlySupportedClosedForms ?_ hΦ
+    (hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ.continuous)
+      (Set.preimage_mono (hΘ ▸ hL.tsupport_cutoffCurrent_subset hα hc hχ₁)))
+  rw [SmoothForm.isClosed_def, hΘ]
+  exact hL.mextDeriv_cutoffCurrent hα hχ hχ₀
 
 /-- **The flux of the cutoff current through the normal discs of a tube is constant.** Let `Θ` be
 the cutoff current of a smooth section `α` of a Hermitian line over `M`, for a smooth cutoff `χ`
-vanishing near `0` and equal to `1` above `c ≥ 0`, and let `Φ : S × ℂ → M` be a smooth map from a
-preconnected manifold `S` without boundary times `ℂ`, meeting `{|α|² ≤ c}` only over a compact set
-`K` of the fibre. Then the integral of `Θ` over the normal disc `w ↦ Φ (x, w)` does not depend on
-`x`. -/
+vanishing near `0` and equal to `1` above `c`, and let `Φ : S × ℂ → M` be a smooth map from a
+preconnected manifold `S` without boundary times `ℂ`, such that the preimage `Φ⁻¹{|α|² ≤ c}` lies
+over a compact set `K` of the fibre. Then the integral of `Θ` over the normal disc `w ↦ Φ (x, w)`
+does not depend on `x`. This is `TauCeti.SmoothForm.IsClosed.integral_mpullback_eq`, since `Θ` is
+closed and supported in `{|α|² ≤ c}`. -/
 theorem integral_mpullback_cutoffCurrent_eq
     {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [TopologicalSpace HS]
     {IS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S] [IsManifold IS ∞ S]
     [IS.Boundaryless] [PreconnectedSpace S]
     (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α)) (hχ : ContDiff ℝ ∞ χ)
-    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hc : 0 ≤ c) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c))
     {Φ : S × ℂ → M} (hΦ : ContMDiff (IS.prod 𝓘(ℝ, ℂ)) I ∞ Φ) {K : Set ℂ} (hK : IsCompact K)
     (hΦK : Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c} ⊆ Set.univ ×ˢ K) (x y : S) :
     ∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I (fun w ↦ Φ (x, w)) (cov.cutoffCurrent J χ α) w
         ![(1 : ℂ), Complex.I] =
       ∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I (fun w ↦ Φ (y, w)) (cov.cutoffCurrent J χ α) w
         ![(1 : ℂ), Complex.I] := by
+  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
+  have hc : 0 ≤ c := le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h
   let Θ : SmoothForm I M ℝ 2 :=
     ⟨_, (hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).mem_smoothBundleForms⟩
-  have hd (x : S) (w : ℂ) : MDifferentiableAt (IS.prod 𝓘(ℝ, ℂ)) I Φ (x, w) :=
-    (hΦ.mdifferentiable (by simp)).mdifferentiableAt
-  have hT : (SmoothForm.mpullback Φ hΦ Θ).IsClosed := by
-    refine SmoothForm.IsClosed.mpullback ?_ Φ hΦ
-    exact (SmoothForm.isClosed_def _).2 (hL.mextDeriv_cutoffCurrent hα hχ hχ₀)
-  -- Off `S × K` the map `Φ` lands where `|α|² > c`, outside the support of `Θ`.
-  have hTK (x : S) (w : ℂ) (hw : w ∉ K) : (SmoothForm.mpullback Φ hΦ Θ).val (x, w) = 0 := by
-    rw [SmoothForm.coe_mpullback]
-    refine mpullback_apply_eq_zero (image_eq_zero_of_notMem_tsupport fun h ↦ hw ?_)
-    exact (hΦK (hL.tsupport_cutoffCurrent_subset hα hc hχ₁ h)).2
-  have h := hT.fiberFlux_eq_fiberFlux hK hTK x y
-  rwa [SmoothForm.coe_mpullback, RoughForm.fiberFlux_mpullback (hd x),
-    RoughForm.fiberFlux_mpullback (hd y)] at h
+  exact SmoothForm.IsClosed.integral_mpullback_eq (θ := Θ)
+    ((SmoothForm.isClosed_def _).2 (hL.mextDeriv_cutoffCurrent hα hχ hχ₀)) hΦ hK
+    ((Set.preimage_mono (hL.tsupport_cutoffCurrent_subset hα hc hχ₁)).trans hΦK) x y
 
 /-- **The taming pairing of the cutoff current on a tube.** Let `Θ` be the cutoff current of a
 smooth section `α` of a Hermitian line over `M`, for a smooth cutoff `χ` vanishing near `0` and
-equal to `1` above `c ≥ 0`, and let `Φ : S × ℂ → M` be a smooth map from the product of a
-σ-compact preconnected oriented surface `S` with `ℂ`, meeting `{|α|² ≤ c}` in a compact set. For a
-compactly supported two-form `β` on `S`, a one-form `η` on `S × ℂ` and a constant `K`, the form
+equal to `1` above `c`, and let `Φ : S × ℂ → M` be a smooth map from the product of a σ-compact
+preconnected oriented surface `S` with `ℂ`, such that the preimage `Φ⁻¹{|α|² ≤ c}` is compact. For
+a compactly supported two-form `β` on `S`, a one-form `η` on `S × ℂ` and a constant `K`, the form
 `Ω = K π^*β + dη` pairs with `Φ^*Θ` to
 
 `∫_{S × ℂ} Φ^*Θ ∧ (K π^*β + dη) = K m ∫_S β`,
@@ -236,7 +229,7 @@ theorem integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
     [IsManifold IS ∞ S] [IS.Boundaryless] [T2Space S] [SigmaCompactSpace S] [PreconnectedSpace S]
     (o : Manifold.Orientation IS S (Fin 2))
     (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α)) (hχ : ContDiff ℝ ∞ χ)
-    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hc : 0 ≤ c) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c))
     (hΘ : Θ.val = cov.cutoffCurrent J χ α) {Φ : S × ℂ → M}
     (hΦ : ContMDiff (IS.prod 𝓘(ℝ, ℂ)) I ∞ Φ) (hK : IsCompact (Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c}))
     (x₀ : S) (K : ℝ) {β : SmoothForm IS S ℝ 2} (hβ : β ∈ compactlySupportedForms IS S 2)
@@ -249,7 +242,7 @@ theorem integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
       K * (∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I (fun w ↦ Φ (x₀, w)) (cov.cutoffCurrent J χ α) w
         ![(1 : ℂ), Complex.I]) * integralTopForm o β.val := by
   rw [integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ o
-    (mpullback_cutoffCurrent_mem_compactlySupportedClosedForms hL hα hχ hχ₀ hc hχ₁ hΘ hΦ hK)
+    (mpullback_cutoffCurrent_mem_compactlySupportedClosedForms hL hα hχ hχ₀ hχ₁ hΘ hΦ hK)
     x₀ K hβ η, SmoothForm.coe_mpullback, hΘ,
     RoughForm.fiberFlux_mpullback fun w ↦ (hΦ.mdifferentiable (by simp)).mdifferentiableAt]
 
