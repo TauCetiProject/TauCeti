@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Modular.CongruenceAction
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.Pow
+import TauCeti.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
@@ -266,11 +267,6 @@ section SL
 
 variable {A : Type*} [CommRing A]
 
-/-- Two `2 × 2` matrices written entrywise are equal exactly when their entries are. -/
-private theorem of_fin_two_eq_iff {α : Type*} {a b c d a' b' c' d' : α} :
-    !![a, b; c, d] = !![a', b'; c', d'] ↔ a = a' ∧ b = b' ∧ c = c' ∧ d = d' := by
-  simp [and_assoc]
-
 /-- The word `T T′⁻¹ T` is `!![0, 1; -1, 0]`, of trace `0`. -/
 private theorem coe_X :
     ((transvection (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : A) *
@@ -323,7 +319,7 @@ private theorem S_eq {u : ℕ} (hu : 5 * (u : A) = 1) :
   refine Subtype.ext ?_
   simp only [transvection_pow, transvection_inv, coe_mul, coe_transvection_one_zero,
     coe_transvection_zero_one, Matrix.mul_fin_two, nsmul_eq_mul, mul_one, coe_mk,
-    of_fin_two_eq_iff]
+    Matrix.of_fin_two_eq_iff]
   exact ⟨by linear_combination 20 * hu, by linear_combination -16 * hu, by linear_combination hu,
     by linear_combination -hu⟩
 
@@ -337,12 +333,12 @@ private theorem hsuTwoPowerRelations_transvection (hu : 5 * (((5 : ZMod N)⁻¹)
     refine Subtype.ext ?_
     simp only [coe_mul, coe_inv, coe_mk, transvection_inv, coe_transvection_zero_one,
       coe_transvection_one_zero, Matrix.adjugate_fin_two_of, coe_one, Matrix.one_fin_two,
-      Matrix.mul_fin_two, of_fin_two_eq_iff]
+      Matrix.mul_fin_two, Matrix.of_fin_two_eq_iff]
     exact ⟨by linear_combination hu, by ring, by ring, by linear_combination hu⟩
   · rw [S_eq hu]
     refine Subtype.ext ?_
     simp only [coe_mul, coe_inv, coe_mk, transvection_pow, coe_transvection_one_zero,
-      Matrix.adjugate_fin_two_of, Matrix.mul_fin_two, of_fin_two_eq_iff]
+      Matrix.adjugate_fin_two_of, Matrix.mul_fin_two, Matrix.of_fin_two_eq_iff]
     exact ⟨by linear_combination hu, by ring, by ring, by linear_combination hu⟩
   · rw [X_sq, S_eq hu]
     refine pow_three_eq_neg_one_of_trace_eq_one ?_
