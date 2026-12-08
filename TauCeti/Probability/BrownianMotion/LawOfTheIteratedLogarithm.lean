@@ -197,9 +197,7 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
   set T : ℝ := (θ : ℝ) ^ (n + 1)
   have hT : 0 < T := by positivity
   have hLT : log (log T) = L := by
-    simp only [T, L, log_pow]
-    push_cast
-    rfl
+    simp only [T, L, log_pow, Nat.cast_add, Nat.cast_one]
   rw [hB.measure_le_sub_eq hθ n, hLT]
   refine ENNReal.ofReal_le_ofReal ?_
   -- The standardized level `r` satisfies `r ^ 2 = 2 q log ((n + 1) log θ)`.
