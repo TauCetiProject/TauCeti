@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.UnitaryGroupOf
 
 /-!
 # The open orbit of `U(diag ε)` on flags
@@ -20,8 +20,9 @@ matrices upper triangular for `o`. The set `G B` of products `g * b`
 (`TauCeti.DiscreteSeries.openFlagOrbit ε o`) is the preimage in `GL_n(ℂ)` of an open orbit of `G`
 on the flags `GL_n(ℂ) / B`. This file proves:
 
-* each point of `G B` is `g * b` with `b` having positive diagonal entries, and this factorisation
-  is unique;
+* `G B` is invariant under `G` on the left and `B` on the right, and each of its points is
+  `g * b` with `b` having positive diagonal entries, a factorisation that is unique by
+  `TauCeti.unitaryFactor_eq_of_mul_eq_mul_of_posDiag`;
 * `G B` is open, and the unitary factor `y ↦ g` of this factorisation is differentiable on it,
   with derivative `Z ↦ g * L (g⁻¹ * Z * b⁻¹)` for `L = lowerLiePart ε 1 o 2⁻¹`;
 * for `ε = 1` the set `G B = U(n) B` contains every invertible matrix (Gram–Schmidt).
@@ -31,12 +32,14 @@ on the flags `GL_n(ℂ) / B`. This file proves:
 * `TauCeti.DiscreteSeries.openFlagOrbit ε o`: the set `G B` of matrices, with
   `TauCeti.DiscreteSeries.mem_openFlagOrbit_iff` and
   `TauCeti.DiscreteSeries.coe_mul_mem_openFlagOrbit`.
-* `TauCeti.DiscreteSeries.eq_of_mul_eq_mul_of_mem_unitaryGroup_of_mem_blockTriangularGroup`:
-  uniqueness of the factorisation `g * b` with `b` of positive diagonal.
-* `TauCeti.DiscreteSeries.exists_eq_mul_of_mem_openFlagOrbit`: existence of such a factorisation.
+* `TauCeti.DiscreteSeries.mul_mem_openFlagOrbit_cancel_left`,
+  `TauCeti.DiscreteSeries.mul_mem_openFlagOrbit_cancel_right`: `G B` is invariant under left
+  multiplication by `G` and right multiplication by `B`.
+* `TauCeti.DiscreteSeries.exists_eq_mul_of_mem_openFlagOrbit`: each point of `G B` is `g * b`
+  with `b` of positive diagonal; the factor `g` is unique by
+  `TauCeti.unitaryFactor_eq_of_mul_eq_mul_of_posDiag`.
 * `TauCeti.DiscreteSeries.exists_eventually_eq_exp_lowerLiePart_mul`: a chart for the
-  factorisation at `1`, carried to a point `g * c` by
-  `TauCeti.DiscreteSeries.eventually_exists_eq_mul_expU_lowerLiePart_mul`.
+  factorisation at `1`.
 * `TauCeti.DiscreteSeries.isOpen_openFlagOrbit`: `G B` is open.
 * `TauCeti.DiscreteSeries.hasFDerivAt_unitaryFactor`: the derivative of the unitary factor.
 * `TauCeti.DiscreteSeries.coe_mem_openFlagOrbit_one`: every invertible matrix lies in `U(n) B`.
@@ -46,11 +49,12 @@ on the flags `GL_n(ℂ) / B`. This file proves:
 Ported from leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
 lsernau/grh-lean), file `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean`:
-`New.openOrbit` (here `openFlagOrbit`), `New.IsBorelMatrix.unitary_eq_of_mul_eq`,
-`New.exists_mul_isBorelMatrix_of_mem_openOrbit`, `New.exists_chart_exp_lowerLiePart_mul_borel`,
-`New.openOrbit_mem_nhds`, `New.isOpen_openOrbit`,
-`New.hasFDerivAt_unitary_factor_of_mem_openOrbit` and `New.mem_openOrbit_one`. There the factors
-are matrices satisfying `New.IsBorelMatrix`; here they are elements of
+`New.openOrbit` (here `openFlagOrbit`), `New.exists_mul_isBorelMatrix_of_mem_openOrbit`,
+`New.exists_chart_exp_lowerLiePart_mul_borel`, `New.openOrbit_mem_nhds`, `New.isOpen_openOrbit`,
+`New.hasFDerivAt_unitary_factor_of_mem_openOrbit` and `New.mem_openOrbit_one`; the uniqueness
+`New.IsBorelMatrix.unitary_eq_of_mul_eq` is ported in
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/UpperTriangular/UnitaryGroupOf.lean`. There the
+factors are matrices satisfying `New.IsBorelMatrix`; here they are elements of
 `TauCeti.Fock.unitaryGroup ε` and `TauCeti.blockTriangularGroup ℂ o`, the chart comes from
 `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`, and the unitary factor
 of the chart is `TauCeti.expU` of a value of `lowerLiePart`.
@@ -85,70 +89,22 @@ theorem coe_mul_mem_openFlagOrbit {g b : GL n ℂ} (hg : g ∈ Fock.unitaryGroup
     (hb : b ∈ blockTriangularGroup ℂ o) : ((g * b : GL n ℂ) : Matrix n n ℂ) ∈ openFlagOrbit ε o :=
   ⟨g, hg, b, hb, rfl⟩
 
-/-- For an injective order `o`, an element of `U(diag ε)` that is upper triangular for `o` is
-diagonal. -/
-theorem apply_eq_zero_of_mem_unitaryGroup_of_mem_blockTriangularGroup (ho : o.Injective)
-    {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε) (hb : g ∈ blockTriangularGroup ℂ o) {i j : n}
-    (hij : i ≠ j) : (g : Matrix n n ℂ) i j = 0 := by
-  rcases lt_or_gt_of_ne (ho.ne hij) with h | h
-  · -- The inverse `J gᴴ J` is also triangular, and its entry `(j, i)` is `± conj (g i j)`.
-    have h_inv := mem_blockTriangularGroup_iff.1 (inv_mem hb) h
-    rw [val_inv_of_mem_unitaryGroupOf Fock.isUnit_signMatrix hg, Fock.inv_signMatrix] at h_inv
-    simpa [Fock.signMatrix_eq_diagonal, star_eq_conjTranspose] using h_inv
-  · exact mem_blockTriangularGroup_iff.1 hb h
+/-- Left multiplication by an element of `U(diag ε)` preserves `G B` and its complement. -/
+theorem mul_mem_openFlagOrbit_cancel_left {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε)
+    {y : Matrix n n ℂ} : (g : Matrix n n ℂ) * y ∈ openFlagOrbit ε o ↔ y ∈ openFlagOrbit ε o := by
+  refine ⟨fun ⟨g', hg', b, hb, h⟩ ↦ ⟨g⁻¹ * g', mul_mem (inv_mem hg) hg', b, hb, ?_⟩,
+    fun ⟨g', hg', b, hb, h⟩ ↦ ⟨g * g', mul_mem hg hg', b, hb, by simp [h, mul_assoc]⟩⟩
+  calc y = (↑g⁻¹ : Matrix n n ℂ) * ((g : Matrix n n ℂ) * y) := by simp [← Matrix.mul_assoc]
+    _ = _ := by simp [h, mul_assoc]
 
-/-- For an injective order `o`, the diagonal entries of an element of `U(diag ε)` that is upper
-triangular for `o` have norm one. -/
-theorem norm_apply_self_of_mem_unitaryGroup_of_mem_blockTriangularGroup (ho : o.Injective)
-    {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε) (hb : g ∈ blockTriangularGroup ℂ o) (i : n) :
-    ‖(g : Matrix n n ℂ) i i‖ = 1 := by
-  -- The entry `(i, i)` of `gᴴ J g = J` is `conj (g i i) * ε i * g i i = ε i`.
-  have h := congrFun₂ (mem_unitaryGroupOf_iff.1 hg) i i
-  rw [Matrix.mul_apply, Finset.sum_eq_single i (fun k _ hk ↦ by
-      simp [apply_eq_zero_of_mem_unitaryGroup_of_mem_blockTriangularGroup ho hg hb hk])
-      (by simp)] at h
-  simp only [Fock.signMatrix_eq_diagonal, mul_diagonal, star_apply, diagonal_apply_eq,
-    Complex.star_def] at h
-  have h_sq : ((‖(g : Matrix n n ℂ) i i‖ ^ 2 : ℝ) : ℂ) = 1 := by
-    rw [Complex.ofReal_pow, ← Complex.conj_mul']
-    exact mul_right_cancel₀ (b := ((ε i : ℤ) : ℂ)) (by simp) (by linear_combination h)
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast h_sq)
-
-/-- **Uniqueness of the factorisation `y = g * b`.** Let `o` be injective. If `g * b = g' * c`
-with `g`, `g'` in `U(diag ε)` and `b`, `c` invertible, upper triangular for `o` and with positive
-diagonal entries, then `g = g'`. -/
-theorem eq_of_mul_eq_mul_of_mem_unitaryGroup_of_mem_blockTriangularGroup (ho : o.Injective)
-    {g g' b c : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε) (hg' : g' ∈ Fock.unitaryGroup ε)
-    (hb : b ∈ blockTriangularGroup ℂ o) (hc : c ∈ blockTriangularGroup ℂ o)
-    (h_pos_b : ∀ i, 0 < (b : Matrix n n ℂ) i i)
-    (h_pos_c : ∀ i, 0 < (c : Matrix n n ℂ) i i) (h : g * b = g' * c) : g = g' := by
-  -- `t = g'⁻¹ g = c b⁻¹` is unitary and triangular, so diagonal with entries of norm one; its
-  -- entries `c i i / b i i` are positive, hence equal to one.
-  set t : GL n ℂ := g'⁻¹ * g with ht_def
-  have ht_eq : t = c * b⁻¹ := by
-    rw [ht_def, eq_mul_inv_iff_mul_eq, mul_assoc, h, inv_mul_cancel_left]
-  have ht_G : t ∈ Fock.unitaryGroup ε := mul_mem (inv_mem hg') hg
-  have ht_B : t ∈ blockTriangularGroup ℂ o := by
-    rw [ht_eq]
-    exact mul_mem hc (inv_mem hb)
-  have h_diag (i : n) : (t : Matrix n n ℂ) i i = 1 := by
-    have h_inv : (↑b⁻¹ : Matrix n n ℂ) i i = ((b : Matrix n n ℂ) i i)⁻¹ := by
-      refine eq_inv_of_mul_eq_one_right ?_
-      rw [← (mem_blockTriangularGroup_iff.1 hb).mul_apply_self
-        (mem_blockTriangularGroup_iff.1 (inv_mem hb)) ho]
-      simp
-    have h_t_pos : 0 < (t : Matrix n n ℂ) i i := by
-      rw [ht_eq, Units.val_mul, (mem_blockTriangularGroup_iff.1 hc).mul_apply_self
-        (mem_blockTriangularGroup_iff.1 (inv_mem hb)) ho, h_inv]
-      exact mul_pos (h_pos_c i) (inv_pos.2 (h_pos_b i))
-    rw [Complex.eq_coe_norm_of_nonneg h_t_pos.le,
-      norm_apply_self_of_mem_unitaryGroup_of_mem_blockTriangularGroup ho ht_G ht_B,
-      Complex.ofReal_one]
-  have ht_one : t = 1 := Units.ext <| Matrix.ext fun i j ↦ by
-    rcases eq_or_ne i j with rfl | hij
-    · simp [h_diag]
-    · simp [apply_eq_zero_of_mem_unitaryGroup_of_mem_blockTriangularGroup ho ht_G ht_B hij, hij]
-  rwa [ht_def, inv_mul_eq_one, eq_comm] at ht_one
+/-- Right multiplication by an invertible matrix upper triangular for `o` preserves `G B` and its
+complement. -/
+theorem mul_mem_openFlagOrbit_cancel_right {b : GL n ℂ} (hb : b ∈ blockTriangularGroup ℂ o)
+    {y : Matrix n n ℂ} : y * (b : Matrix n n ℂ) ∈ openFlagOrbit ε o ↔ y ∈ openFlagOrbit ε o := by
+  refine ⟨fun ⟨g, hg, c, hc, h⟩ ↦ ⟨g, hg, c * b⁻¹, mul_mem hc (inv_mem hb), ?_⟩,
+    fun ⟨g, hg, c, hc, h⟩ ↦ ⟨g, hg, c * b, mul_mem hc hb, by simp [h, mul_assoc]⟩⟩
+  calc y = y * (b : Matrix n n ℂ) * (↑b⁻¹ : Matrix n n ℂ) := by simp [Matrix.mul_assoc]
+    _ = _ := by simp [h, mul_assoc]
 
 /-- Let `o` be injective. Every point of `G B` is a product `g * b` with `g` in `U(diag ε)` and `b`
 upper triangular for `o` with positive diagonal entries. -/
@@ -182,19 +138,12 @@ theorem exists_eventually_eq_exp_lowerLiePart_mul (ε : n → ℤˣ) (o : n → 
       HasFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 ∧ ψ 1 = 0 ∧
       ∀ᶠ x in 𝓝 1, ∃ b ∈ blockTriangularGroup ℂ o, (∀ i, 0 < (b : Matrix n n ℂ) i i) ∧
         x = NormedSpace.exp (lowerLiePart ε 1 o 2⁻¹ (ψ x)) * b := by
-  set L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := lowerLiePart ε 1 o 2⁻¹
-  have L_lower (Z : Matrix n n ℂ) : lowerMask 1 o (L Z) = lowerMask 1 o Z := by
-    ext i j
-    by_cases h : o j < o i
-    · have h_ne : i ≠ j := fun h_eq ↦ h.ne (by rw [h_eq])
-      simp [L, lowerLiePart_apply, h, h.not_gt, h_ne, h_ne.symm, Fock.signMatrix_eq_diagonal,
-        mul_diagonal, diagonal_mul]
-    · simp [h]
   -- The scoped operator norm induces the native topology and module structure of the matrices,
   -- so the derivative of `exp` is accepted for the latter up to definitional unfolding.
-  obtain ⟨ψ, ⟨ψ_deriv, ψ_one⟩, chart⟩ := exists_eventually_eq_mul_blockTriangularGroup 1 o L
-    (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix n n ℂ))
-    NormedSpace.exp_zero (fun Z ↦ by simp [Fock.blockDiagonalSubalgebra_one]) L_lower
+  obtain ⟨ψ, ⟨ψ_deriv, ψ_one⟩, chart⟩ := exists_eventually_eq_mul_blockTriangularGroup 1 o
+    (lowerLiePart ε 1 o 2⁻¹) (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix n n ℂ))
+    NormedSpace.exp_zero (fun Z ↦ by simp [Fock.blockDiagonalSubalgebra_one])
+    (lowerMask_lowerLiePart ε 1 o 2⁻¹)
   -- Near `1`, the diagonal entries `1 + re (ψ x i i)` of the triangular factor are positive.
   have h_pos : ∀ᶠ x in 𝓝 (1 : Matrix n n ℂ), ∀ i, 0 < 1 + (ψ x i i).re := by
     have h_open : IsOpen {X : Matrix n n ℂ | ∀ i, 0 < 1 + (X i i).re} := by
@@ -216,7 +165,7 @@ in `exists_eventually_eq_exp_lowerLiePart_mul`. Then every matrix `x` near `g * 
 `(g * u) * (b * c)`, where `u = expU (L (ψ (g⁻¹ * x * c⁻¹)))` lies in `U(diag ε)` for
 `L = lowerLiePart ε 1 o 2⁻¹`, and `b` is upper triangular for `o` with positive diagonal
 entries. -/
-theorem eventually_exists_eq_mul_expU_lowerLiePart_mul {ψ : Matrix n n ℂ → Matrix n n ℂ}
+private theorem eventually_exists_eq_mul_expU_lowerLiePart_mul {ψ : Matrix n n ℂ → Matrix n n ℂ}
     (chart : ∀ᶠ x in 𝓝 1, ∃ b ∈ blockTriangularGroup ℂ o, (∀ i, 0 < (b : Matrix n n ℂ) i i) ∧
       x = NormedSpace.exp (lowerLiePart ε 1 o 2⁻¹ (ψ x)) * b)
     (g c : GL n ℂ) :
@@ -300,8 +249,13 @@ theorem hasFDerivAt_unitaryFactor (ho : o.Injective) {Φ B : Matrix n n ℂ → 
       rw [Units.val_mul, (mem_blockTriangularGroup_iff.1 hb).mul_apply_self
         (mem_blockTriangularGroup_iff.1 (hB y hy)) ho]
       exact mul_pos (hb_pos i) (h_pos y hy i)
-    rw [eq_of_mul_eq_mul_of_mem_unitaryGroup_of_mem_blockTriangularGroup ho (hΦ x hx_mem)
-      (mul_mem (hΦ y hy) (expU _).property) (hB x hx_mem) (mul_mem hb (hB y hy))
+    -- `Fock.unitaryGroup ε` is `unitaryGroupOf (diagonal w)` for the signs `w` of `ε`.
+    have h_mem {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε) :
+        g ∈ unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) := by
+      rwa [Fock.unitaryGroup, Fock.signMatrix_eq_diagonal] at hg
+    rw [unitaryFactor_eq_of_mul_eq_mul_of_posDiag
+      (fun i ↦ left_ne_zero_of_mul_eq_one (Fock.sign_mul_sign i)) ho (h_mem (hΦ x hx_mem))
+      (h_mem (mul_mem (hΦ y hy) (expU _).property)) (hB x hx_mem) (mul_mem hb (hB y hy))
       (h_pos x hx_mem) h_pos_prod (Units.ext ((h_factor x hx_mem).trans x_eq))]
     simp [L, A_apply]
   -- Differentiate `x ↦ Φ y * exp (L (ψ (A x)))`.
