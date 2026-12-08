@@ -49,9 +49,10 @@ theorem sampleDFT_eq_sum (N : ℕ) [NeZero N] (f : ℝ → ℂ) (k : ℤ) :
   rw [sampleDFT_def, ZMod.dft_apply, ← ZMod.sum_val_eq_sum_range fun j ↦
     f (2 * π * j / N) * cexp (-(k * (2 * π * j / N : ℝ) * I))]
   refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
-  simpa only [smul_eq_mul, Int.cast_neg, mul_neg, neg_mul, mul_comm] using
-    congrArg (fun z : ℂ ↦ z * f (2 * π * j.val / N))
-      (ZMod.stdAddChar_mul_intCast_eq_exp j (-k))
+  rw [smul_eq_mul, mul_comm (ZMod.stdAddChar _) (f _)]
+  congr 1
+  simpa only [Int.cast_neg, mul_neg, neg_mul] using
+    ZMod.stdAddChar_mul_intCast_eq_exp j (-k)
 
 /-- The values of a finite trigonometric polynomial at sampling nodes are the inverse DFT
 of its coefficients grouped by residue, scaled by the sample count. -/

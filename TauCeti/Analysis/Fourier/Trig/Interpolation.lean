@@ -59,6 +59,23 @@ open Complex Real Finset
 
 namespace TauCeti
 
+/-! ### The band as a residue system -/
+
+/-- Distinct frequencies in the interpolation band remain distinct modulo `2N`. -/
+theorem injOn_intCast_band (N : ℕ) :
+    Set.InjOn (Int.cast : ℤ → ZMod (2 * N)) ↑(band N) := by
+  by_cases hN : N = 0
+  · simp [hN, band_def]
+  · have : NeZero N := ⟨hN⟩
+    simpa only [band_def, coe_Ico] using
+      (CharP.intCast_injOn_Ico_iff (ZMod (2 * N)) (2 * N) (-(N : ℤ)) N).2 (by omega)
+
+/-- Summing a function of the residue over the interpolation band sums each residue once. -/
+theorem sum_band_intCast_eq_sum_zmod (N : ℕ) [NeZero N] {M : Type*} [AddCommMonoid M]
+    (f : ZMod (2 * N) → M) : ∑ k ∈ band N, f k = ∑ r : ZMod (2 * N), f r := by
+  have h : -(N : ℤ) + (2 * N : ℕ) = N := by omega
+  simpa only [band_def, h] using Int.sum_Ico_intCast_eq_sum_zmod (-(N : ℤ)) f
+
 /-! ### The interpolant -/
 
 /-- The trigonometric interpolant `I_N u = ∑_{k ∈ band N} cₖ exp (ikx)` of `u` at the `2N` nodes
@@ -123,9 +140,7 @@ theorem sampleDFT_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) {k : ℤ} 
   rw [sum_eq_single_of_mem k hk]
   · simp
   · intro l hl hlk
-    have hinj := (CharP.intCast_injOn_Ico_iff (ZMod (2 * N)) (2 * N) (-(N : ℤ)) N).2
-      (by omega)
-    exact ite_eq_right fun h ↦ hlk (hinj (mem_band.1 hl) (mem_band.1 hk) h)
+    exact ite_eq_right fun h ↦ hlk (injOn_intCast_band N hl hk h)
 
 /-- Interpolation reproduces every trigonometric polynomial on the band. -/
 @[simp]
@@ -147,19 +162,14 @@ the samples, that is the samples. -/
 private theorem trigInterp_node (N : ℕ) [NeZero N] (u : ℝ → ℂ) (j : ZMod (2 * N)) :
     trigInterp N u (π * j.val / N) = u (π * j.val / N) := by
   set Φ : ZMod (2 * N) → ℂ := fun i ↦ u (2 * π * i.val / ((2 * N : ℕ) : ℝ)) with hΦ
-  have hband : band N = Ico (-(N : ℤ)) (-(N : ℤ) + ((2 * N : ℕ) : ℤ)) := by
-    rw [band_def]
-    congr 1
-    push_cast
-    ring
   have hcoeff : (fun r : ZMod (2 * N) ↦ ∑ l ∈ band N,
       if (l : ZMod (2 * N)) = r then sampleDFT (2 * N) u l else 0) =
       ((2 * N : ℕ) : ℂ)⁻¹ • ZMod.dft Φ := by
     funext r
-    simp only [hband, sampleDFT_def, ← hΦ]
-    rw [Int.sum_Ico_intCast_eq_sum_zmod (-(N : ℤ))
-      (fun x : ZMod (2 * N) ↦ if x = r then ((2 * N : ℕ) : ℂ)⁻¹ * ZMod.dft Φ x else 0)]
-    simp
+    simp only [sampleDFT_def, ← hΦ]
+    simpa +contextual [Pi.single_apply, eq_comm, smul_eq_mul] using
+      sum_band_intCast_eq_sum_zmod N
+        (Pi.single r (((2 * N : ℕ) : ℂ)⁻¹ * ZMod.dft Φ r))
   rw [trigInterp_def, bandTrigPoly_def, ← node_eq, trigPoly_apply_node, hcoeff]
   simp [map_smul, smul_eq_mul, mul_assoc, hΦ, NeZero.ne]
 
