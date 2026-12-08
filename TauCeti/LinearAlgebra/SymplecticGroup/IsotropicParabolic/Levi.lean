@@ -52,7 +52,8 @@ semidirect-product equivalence, together with their names, follows the Levi deco
   stabilizer monoid.
 * `TauCeti.IsotropicParabolic.leviProjection` and `TauCeti.IsotropicParabolic.leviSection`: the
   split projection of the group of units of the stabilizer onto `GL_ι(R) × Sp(J₀)`.
-* `TauCeti.IsotropicParabolic.unipotentSubgroup`: its kernel.
+* `TauCeti.IsotropicParabolic.unipotentSubgroup`: its kernel, with the elements
+  `TauCeti.IsotropicParabolic.unipotentSubgroupMk` given by coordinates `(Y, Z)`.
 * `TauCeti.IsotropicParabolic.leviGroupExtension` and
   `TauCeti.IsotropicParabolic.leviGroupExtensionSplitting`: the split extension
   `1 → U_P → P → GL_ι(R) × Sp(J₀) → 1`.
@@ -215,6 +216,28 @@ theorem mem_unipotentSubgroup_iff {g : (stabilizer ι J₀)ˣ} :
     exact ⟨_, _, h⟩
   · rintro ⟨Y, Z, h⟩
     simp [← h, unipotent_def]
+
+/-- The unipotent matrix `u(Y, Z)` with `Z - Zᵀ = Yᵀ J₀ Y`, as an element of the unipotent kernel,
+with inverse `u(-Y, -Zᵀ)`. -/
+def unipotentSubgroupMk (hJ₀ : J₀ᵀ = -J₀) {Y : Matrix κ ι R} {Z : Matrix ι ι R}
+    (hYZ : Z - Zᵀ = Yᵀ * J₀ * Y) : unipotentSubgroup ι J₀ :=
+  ⟨{ val := ⟨unipotent J₀ Y Z, (unipotent_mem_stabilizer_iff hJ₀).2 hYZ⟩
+     inv := ⟨unipotent J₀ (-Y) (-Zᵀ), (unipotent_mem_stabilizer_iff hJ₀).2 <| by
+        simp only [transpose_neg, transpose_transpose, Matrix.neg_mul, Matrix.mul_neg, neg_neg,
+          ← hYZ]
+        abel⟩
+     val_inv := Subtype.ext (unipotent_mul_unipotent_neg_transpose hYZ)
+     inv_val := Subtype.ext (unipotent_neg_transpose_mul_unipotent hYZ) },
+    mem_unipotentSubgroup_iff.2 ⟨Y, Z, rfl⟩⟩
+
+/-- The element `TauCeti.IsotropicParabolic.unipotentSubgroupMk` of the unipotent kernel is the
+unipotent matrix `u(Y, Z)`. -/
+@[simp]
+theorem coe_unipotentSubgroupMk (hJ₀ : J₀ᵀ = -J₀) {Y : Matrix κ ι R} {Z : Matrix ι ι R}
+    (hYZ : Z - Zᵀ = Yᵀ * J₀ * Y) :
+    (((unipotentSubgroupMk hJ₀ hYZ : (stabilizer ι J₀)ˣ) : stabilizer ι J₀) :
+      Matrix (ι ⊕ κ ⊕ ι) (ι ⊕ κ ⊕ ι) R) = unipotent J₀ Y Z :=
+  (rfl)
 
 /-! ### The split extension and the Levi decomposition -/
 
