@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Gradings of type `AA` bimodules and of their box tensor products with type `D` structures
@@ -39,7 +40,7 @@ through different types, `S` can carry both actions when `G_A = G_B`.
   degree `c` (`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous`) when `f_{i,1,j}` has degree
   `c λ^{i+j}`, and a homotopy between such morphisms is homogeneous
   (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous`) when `h_{i,1,j}` has degree
-  `l⁻¹ c λ^{i+j}`. Strict morphisms of graded bimodules, in particular identities, are homogeneous
+  `c λ^{i+j+1}`. Strict morphisms of graded bimodules, in particular identities, are homogeneous
   of degree `1`.
 * **Box tensor products.** Let `N` be a type `D` structure over `A` with generators graded by a
   left `G_A`-set `T` and structure map of central degree `l_A`, the degree of the differentials of
@@ -68,7 +69,7 @@ through different types, `S` can carry both actions when `G_A = G_B`.
 * `TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous`: a morphism of graded bimodules
   homogeneous of degree `c`, with `f_{i,1,j}` of degree `c λ^{i+j}`.
 * `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous`: a homotopy with `h_{i,1,j}` of
-  degree `l⁻¹ c λ^{i+j}`.
+  degree `c λ^{i+j+1}`.
 
 ## Main results
 
@@ -240,7 +241,7 @@ theorem IsHomogeneous.toRightModuleHom {f : UngradedAInfinityBimoduleHom Mm Mm'}
     simpa using hf.map_mem (h := Fin.elim0) (b := Fin.elim0) (fun k ↦ k.elim0) ha hm
 
 /-- A homotopy `H` between two morphisms of graded type `AA` bimodules homogeneous of degree `c`
-is **homogeneous** when its component `h_{i,1,j}` has degree `l⁻¹ c λ^{i+j} = l⁻¹ c l^{-i-j}`,
+is **homogeneous** when its component `h_{i,1,j}` has degree `c λ^{i+j+1} = c l^{-i-j-1}`,
 one `l` below the components of the morphisms. This is the degree that the homotopy relation
 requires. -/
 def Homotopy.IsHomogeneous {f f' : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f f')
@@ -262,7 +263,7 @@ theorem Homotopy.isHomogeneous_iff {f f' : UngradedAInfinityBimoduleHom Mm Mm'}
   Iff.rfl
 
 /-- The component `h_{i,1,j}` of a homogeneous homotopy between morphisms of degree `c` has
-degree `l⁻¹ c l^{-i-j}`. -/
+degree `c l^{-i-j-1}`. -/
 theorem Homotopy.IsHomogeneous.map_mem {f f' : UngradedAInfinityBimoduleHom Mm Mm'}
     {H : Homotopy f f'} {l c : GA} (hH : H.IsHomogeneous Bg Ag Mg Mg' l c) {i j : ℕ}
     {h : Fin i → GB} {g : Fin j → GA} {b : Fin i → B} {a : Fin j → A} {s : S} {m : M}
@@ -305,35 +306,13 @@ private theorem sum_ite_mem_iSup {M' : Type*} [AddCommGroup M'] [Module R M']
     (hφ : φ ∈ boxGradedPartAlong Mg π gr v) (z : X) :
     (∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
         Φ (fun j ↦ F j (x j.castSucc) (x j.succ)) (φ (x 0)) else 0) ∈
-      ⨆ s : {s : S // π s (gr z) = hB • kB • v}, Mg' s := by
-  rw [mem_boxGradedPartAlong_iff] at hφ
-  refine Submodule.sum_mem _ fun x _ ↦ ?_
-  split_ifs with hz
-  swap
-  · exact zero_mem _
-  refine Submodule.iSup_induction _
-    (motive := fun m ↦ Φ (fun j ↦ F j (x j.castSucc) (x j.succ)) m ∈ _) (hφ (x 0)) ?_
-    (by rw [map_zero]; exact zero_mem _) fun m m' hm hm' ↦ by rw [map_add]; exact add_mem hm hm'
-  rintro ⟨s, hs⟩ m hm
-  -- The entries along the path are sums of homogeneous elements; by multilinearity it suffices to
-  -- treat homogeneous entries.
-  refine ((LinearMap.applyₗ m).compMultilinearMap Φ).map_mem_of_mem_homogeneousMatrices hF x
-    fun g a hg ha ↦ Submodule.mem_iSup_of_mem ⟨_, ?_⟩ (hΦ g a s m ha hm)
-  -- Along the path the degrees of the entries multiply to `l_A^n`.
-  have hpath : (List.ofFn g).prod • gr (x (Fin.last n)) = (lA : GA) ^ n • gr (x 0) :=
-    prod_ofFn_smul_eq_pow_smul (a := fun j ↦ gr (x j))
-      (fun j ↦ Subgroup.mem_center_iff.mp lA.property (g j)) hg
-  rw [← hz, hπB, hπA, inv_inv, hpath, hπA, inv_smul_smul, hπk, hs]
-
-omit [MulAction GBᵐᵒᵖ S] in
-/-- **Translating the grading set by powers of `l_A`.** If `π` is balanced for `G_A` and turns
-`l_A` on the second factor into `l_B⁻¹`, then translating the first factor by `l_A ^ m` translates
-the image by `l_B ^ m`. -/
-private theorem apply_zpow_smul_left {lA : GA} {lB : GBᵐᵒᵖ}
-    (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
-    (hπl : ∀ s t, π s (lA • t) = lB⁻¹ • π s t) (m : ℤ) (s : S) (t : T) :
-    π (lA ^ m • s) t = lB ^ m • π s t := by
-  rw [hπA, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg]
+      ⨆ s : {s : S // π s (gr z) = hB • kB • v}, Mg' s :=
+  sum_ite_mem_iSup_of_homogeneousMatrices hΦ hF (fun g x s hg hs ↦ by
+    -- Along the path the degrees of the entries multiply to `l_A^n`.
+    have hpath : (List.ofFn g).prod • gr (x (Fin.last n)) = (lA : GA) ^ n • gr (x 0) :=
+      prod_ofFn_smul_eq_pow_smul (a := fun j ↦ gr (x j))
+        (fun j ↦ Subgroup.mem_center_iff.mp lA.property (g j)) hg
+    rw [hπB, hπA, inv_inv, hpath, hπA, inv_smul_smul, hπk, hs]) hφ z
 
 namespace UngradedAInfinityBimodule
 
@@ -345,7 +324,7 @@ homogeneous of degree `l_A`. Let `π : S → T → V` into a `G_Bᵐᵒᵖ`-set 
 `π (g • s) t = π s (g⁻¹ • t)`, equivariant for `G_Bᵐᵒᵖ`, and turn `l_A` into `l_B⁻¹`,
 `π s (l_A • t) = l_B⁻¹ • π s t`. Then, for left inputs `bₖ` of degrees `hₖ`,
 `m_{i,1,n}(b₁, …, bᵢ, ·, F₁, …, Fₙ)` maps row vectors of degree `v` along `π` to row vectors of
-degree `h₁ ⋯ hᵢ · v · l_B^{i-1}`: the operation has degree `l_A^{1-i-n}` and the matrices
+degree `h₁ ⋯ hᵢ · v · l_B^{1-i}`: the operation has degree `l_A^{1-i-n}` and the matrices
 contribute `l_A^n`. -/
 theorem IsGraded.matrixAct_mem_boxGradedPartAlong {lA : Subgroup.center GA} {lB : GBᵐᵒᵖ}
     (hMm : Mm.IsGraded Bg Ag Mg lA) (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
@@ -380,7 +359,7 @@ variable {K : Type*} {ι : K → A} {Mm : UngradedAInfinityBimodule dB dA M}
 `TauCeti.UngradedAInfinityBimodule.IsGraded.matrixAct_mem_boxGradedPartAlong`. Then, for left
 inputs `bₖ` of degrees `hₖ`, the operation
 `m_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (m_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))` maps row vectors of
-degree `v` along `π` to row vectors of degree `h₁ ⋯ hᵢ · v · l_B^{i-1}`. No boundedness is needed:
+degree `v` along `π` to row vectors of degree `h₁ ⋯ hᵢ · v · l_B^{1-i}`. No boundedness is needed:
 an infinite sum is `0` by the convention of `TauCeti.UngradedAInfinityBimodule.twistedLeftAct`. -/
 theorem typeAABoxAct_mem_boxGradedPartAlong {lA : Subgroup.center GA} {lB : GBᵐᵒᵖ}
     (hMm : Mm.IsGraded Bg Ag Mg lA) {N : TypeDStructure dA ι X} {gr : X → T}
@@ -416,21 +395,21 @@ variable {M' : Type*} [AddCommGroup M'] [Module R M'] {Mg' : S → Submodule R M
 
 /-- **Maps induced by homogeneous morphisms of graded type `AA` bimodules.** Let the structure map
 of `N` have central degree `l_A`, let the morphism `f` of graded bimodules be homogeneous of
-central degree `c`, and let `π` be as in
+degree `c`, and let `π` be as in
 `TauCeti.UngradedAInfinityBimodule.IsGraded.matrixAct_mem_boxGradedPartAlong`, turning moreover
 `c` into `c_B⁻¹`. Then, for left inputs `bₖ` of degrees `hₖ`, the component
 `f_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (f_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))` of the induced morphism
 from `M ⊠ N` to `M' ⊠ N` maps row vectors of degree `v` along `π` to row vectors of degree
 `h₁ ⋯ hᵢ · v · c_B l_B^{-i}`. Only the components of `f` enter, so no grading of the operations of
 `M` and `M'` is needed. -/
-theorem typeAABoxMap_mem_boxGradedPartAlong {lA c : Subgroup.center GA} {lB cB : GBᵐᵒᵖ}
+theorem typeAABoxMap_mem_boxGradedPartAlong {lA : Subgroup.center GA} {c : GA} {lB cB : GBᵐᵒᵖ}
     {f : UngradedAInfinityBimoduleHom Mm Mm'} (hf : f.IsHomogeneous Bg Ag Mg Mg' lA c)
     {N : TypeDStructure dA ι X} {gr : X → T}
     (hN : N.coeff ∈ homogeneousMatrices Ag gr gr (lA : GA))
     (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
     (hπB : ∀ (h : GBᵐᵒᵖ) s t, π (h • s) t = h • π s t)
     (hπl : ∀ s t, π s ((lA : GA) • t) = lB⁻¹ • π s t)
-    (hπc : ∀ s t, π s ((c : GA) • t) = cB⁻¹ • π s t) {i : ℕ} {h : Fin i → GB} {b : Fin i → B}
+    (hπc : ∀ s t, π s (c • t) = cB⁻¹ • π s t) {i : ℕ} {h : Fin i → GB} {b : Fin i → B}
     (hb : ∀ k, b k ∈ Bg (h k)) {v : V} {φ : X → M} (hφ : φ ∈ boxGradedPartAlong Mg π gr v) :
     N.typeAABoxMap f i b φ ∈
       boxGradedPartAlong Mg' π gr ((op (List.ofFn h).prod)⁻¹ • lB ^ i • cB⁻¹ • v) := by
@@ -443,7 +422,7 @@ theorem typeAABoxMap_mem_boxGradedPartAlong {lA c : Subgroup.center GA} {lB cB :
   rw [mem_boxGradedPartAlong_iff]
   intro z
   rw [UngradedAInfinityBimoduleHom.matrix_map_apply]
-  refine sum_ite_mem_iSup (k := (lA : GA) ^ i * (c : GA)⁻¹) (fun g a s m ha hm ↦ ?_) hπA hπB
+  refine sum_ite_mem_iSup (k := (lA : GA) ^ i * c⁻¹) (fun g a s m ha hm ↦ ?_) hπA hπB
     (apply_pow_mul_inv_smul_left hπA hπl hπc i) (fun _ ↦ hN) hφ z
   -- The component has degree `c l_A^{-i-n} = l_A^{-n} (c l_A^{-i})`.
   convert hf.map_mem hb ha hm using 4
@@ -451,13 +430,13 @@ theorem typeAABoxMap_mem_boxGradedPartAlong {lA c : Subgroup.center GA} {lB cB :
 
 /-- **Homotopies induced by homogeneous homotopies of graded type `AA` bimodules.** Let the
 structure map of `N` have central degree `l_A`, let `H` be a homogeneous homotopy between two
-morphisms of graded bimodules homogeneous of central degree `c`, and let `π` be as in
+morphisms of graded bimodules homogeneous of degree `c`, and let `π` be as in
 `TauCeti.TypeDStructure.typeAABoxMap_mem_boxGradedPartAlong`. Then, for left inputs `bₖ` of
 degrees `hₖ`, the component
 `h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))` of the induced homotopy
 maps row vectors of degree `v` along `π` to row vectors of degree `h₁ ⋯ hᵢ · v · c_B l_B^{-i-1}`,
 one `l_B` below the components of the induced morphisms. -/
-theorem typeAABoxHomotopyMap_mem_boxGradedPartAlong {lA c : Subgroup.center GA}
+theorem typeAABoxHomotopyMap_mem_boxGradedPartAlong {lA : Subgroup.center GA} {c : GA}
     {lB cB : GBᵐᵒᵖ} {f f' : UngradedAInfinityBimoduleHom Mm Mm'}
     {H : UngradedAInfinityBimoduleHom.Homotopy f f'} (hH : H.IsHomogeneous Bg Ag Mg Mg' lA c)
     {N : TypeDStructure dA ι X} {gr : X → T}
@@ -465,7 +444,7 @@ theorem typeAABoxHomotopyMap_mem_boxGradedPartAlong {lA c : Subgroup.center GA}
     (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
     (hπB : ∀ (h : GBᵐᵒᵖ) s t, π (h • s) t = h • π s t)
     (hπl : ∀ s t, π s ((lA : GA) • t) = lB⁻¹ • π s t)
-    (hπc : ∀ s t, π s ((c : GA) • t) = cB⁻¹ • π s t) {i : ℕ} {h : Fin i → GB} {b : Fin i → B}
+    (hπc : ∀ s t, π s (c • t) = cB⁻¹ • π s t) {i : ℕ} {h : Fin i → GB} {b : Fin i → B}
     (hb : ∀ k, b k ∈ Bg (h k)) {v : V} {φ : X → M} (hφ : φ ∈ boxGradedPartAlong Mg π gr v) :
     N.typeAABoxHomotopyMap H i b φ ∈
       boxGradedPartAlong Mg' π gr ((op (List.ofFn h).prod)⁻¹ • lB ^ (i + 1) • cB⁻¹ • v) := by
@@ -479,26 +458,15 @@ theorem typeAABoxHomotopyMap_mem_boxGradedPartAlong {lA c : Subgroup.center GA}
   rw [mem_boxGradedPartAlong_iff]
   intro z
   rw [UngradedAInfinityBimoduleHom.Homotopy.matrix_map_apply]
-  refine sum_ite_mem_iSup (k := (lA : GA) ^ (i + 1) * (c : GA)⁻¹) (fun g a s m ha hm ↦ ?_) hπA
+  refine sum_ite_mem_iSup (k := (lA : GA) ^ (i + 1) * c⁻¹) (fun g a s m ha hm ↦ ?_) hπA
     hπB (apply_pow_mul_inv_smul_left hπA hπl hπc (i + 1)) (fun _ ↦ hN) hφ z
-  -- The component has degree `l_A⁻¹ c l_A^{-i-n} = l_A^{-n} (c l_A^{-i-1})`.
+  -- The component has degree `c l_A^{-i-n-1} = l_A^{-n} (c l_A^{-i-1})`.
   convert hH.map_mem hb ha hm using 4
   rw [show i + n + 1 = n + (i + 1) by omega, pow_add _ n (i + 1), mul_smul, mul_smul]
 
 end Hom
 
 end TypeDStructure
-
-/-- Reading `n` elements of `Gᵐᵒᵖ` backwards in `G` and multiplying them reverses the order of
-multiplication: `op (unop gₙ ⋯ unop g₁) = g₁ ⋯ gₙ`. -/
-private theorem op_prod_ofFn_unop_rev {G : Type*} [Monoid G] {n : ℕ} (g : Fin n → Gᵐᵒᵖ) :
-    op (List.ofFn fun l ↦ unop (g (Fin.rev l))).prod = (List.ofFn g).prod := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.ofFn_succ, List.prod_cons, op_mul, List.ofFn_succ', List.prod_concat]
-    simp only [Fin.rev_zero, Fin.rev_succ, op_unop]
-    rw [ih (fun i ↦ g i.castSucc)]
 
 namespace UngradedAInfinityBimodule
 
@@ -529,7 +497,7 @@ theorem IsGraded.typeAABoxModule {lA : Subgroup.center GA} {lB : GBᵐᵒᵖ}
   rw [TypeDStructure.typeAABoxModule_act]
   have := TypeDStructure.typeAABoxAct_mem_boxGradedPartAlong hMm hN hπA hπB hπl
     (h := fun l ↦ unop (g (Fin.rev l))) (fun l ↦ hBg (hc _)) hφ
-  rwa [op_prod_ofFn_unop_rev] at this
+  rwa [List.op_prod_ofFn_unop_rev] at this
 
 /-- **The box tensor product over the idempotents is graded.** For a strictly unital graded type
 `AA` bimodule over a ring of characteristic two, whose idempotents of `A` are cycles, the box
@@ -567,7 +535,7 @@ hypotheses of `TauCeti.TypeDStructure.typeAABoxMap_mem_boxGradedPartAlong`, the 
 `A∞` modules over `Bᵐᵒᵖ` from `M ⊠ N` to `M' ⊠ N` induced by a morphism `f` of type `AA`
 bimodules homogeneous of degree `c` is homogeneous of degree `c_B`, for the gradings of
 `TauCeti.UngradedAInfinityBimodule.IsGraded.typeAABoxModule`. -/
-theorem IsHomogeneous.typeAABoxModuleHom {lA c : Subgroup.center GA} {lB cB : GBᵐᵒᵖ}
+theorem IsHomogeneous.typeAABoxModuleHom {lA : Subgroup.center GA} {c : GA} {lB cB : GBᵐᵒᵖ}
     {f : UngradedAInfinityBimoduleHom Mm Mm'} (hf : f.IsHomogeneous Bg Ag Mg Mg' lA c)
     {Bg' : GBᵐᵒᵖ → Submodule R Bᵐᵒᵖ}
     (hBg : ∀ {g : GBᵐᵒᵖ} {c : Bᵐᵒᵖ}, c ∈ Bg' g → unop c ∈ Bg (unop g))
@@ -579,20 +547,20 @@ theorem IsHomogeneous.typeAABoxModuleHom {lA c : Subgroup.center GA} {lB cB : GB
     (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
     (hπB : ∀ (h : GBᵐᵒᵖ) s t, π (h • s) t = h • π s t)
     (hπl : ∀ s t, π s ((lA : GA) • t) = lB⁻¹ • π s t)
-    (hπc : ∀ s t, π s ((c : GA) • t) = cB⁻¹ • π s t) :
+    (hπc : ∀ s t, π s (c • t) = cB⁻¹ • π s t) :
     (N.typeAABoxModuleHom f h h' hfb).IsHomogeneous Bg' (boxGradedPartAlong Mg π gr)
       (boxGradedPartAlong Mg' π gr) lB cB := by
   refine UngradedAInfinityRightModuleHom.isHomogeneous_iff.2 fun n g c' v φ hc hφ ↦ ?_
   rw [TypeDStructure.typeAABoxModuleHom_map]
   have := TypeDStructure.typeAABoxMap_mem_boxGradedPartAlong hf hN hπA hπB hπl hπc
     (h := fun l ↦ unop (g (Fin.rev l))) (fun l ↦ hBg (hc _)) hφ
-  rwa [op_prod_ofFn_unop_rev] at this
+  rwa [List.op_prod_ofFn_unop_rev] at this
 
 /-- **Homotopies induced by homogeneous homotopies of graded bimodules are homogeneous.** Under
 the hypotheses of `TauCeti.TypeDStructure.typeAABoxHomotopyMap_mem_boxGradedPartAlong`, the
 homotopy over `Bᵐᵒᵖ` between the morphisms from `M ⊠ N` to `M' ⊠ N` induced by a homogeneous
 homotopy `H` between morphisms of degree `c` is homogeneous, between morphisms of degree `c_B`. -/
-theorem Homotopy.IsHomogeneous.typeAABoxModuleHomotopy {lA c : Subgroup.center GA}
+theorem Homotopy.IsHomogeneous.typeAABoxModuleHomotopy {lA : Subgroup.center GA} {c : GA}
     {lB cB : GBᵐᵒᵖ} {f f' : UngradedAInfinityBimoduleHom Mm Mm'} {H : Homotopy f f'}
     (hH : H.IsHomogeneous Bg Ag Mg Mg' lA c) {Bg' : GBᵐᵒᵖ → Submodule R Bᵐᵒᵖ}
     (hBg : ∀ {g : GBᵐᵒᵖ} {c : Bᵐᵒᵖ}, c ∈ Bg' g → unop c ∈ Bg (unop g))
@@ -606,7 +574,7 @@ theorem Homotopy.IsHomogeneous.typeAABoxModuleHomotopy {lA c : Subgroup.center G
     (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
     (hπB : ∀ (h : GBᵐᵒᵖ) s t, π (h • s) t = h • π s t)
     (hπl : ∀ s t, π s ((lA : GA) • t) = lB⁻¹ • π s t)
-    (hπc : ∀ s t, π s ((c : GA) • t) = cB⁻¹ • π s t) :
+    (hπc : ∀ s t, π s (c • t) = cB⁻¹ • π s t) :
     (N.typeAABoxModuleHomotopy H h h' hfb hfb' hHb).IsHomogeneous Bg'
       (boxGradedPartAlong Mg π gr) (boxGradedPartAlong Mg' π gr) lB cB := by
   refine UngradedAInfinityRightModuleHom.Homotopy.isHomogeneous_iff.2
@@ -614,7 +582,7 @@ theorem Homotopy.IsHomogeneous.typeAABoxModuleHomotopy {lA c : Subgroup.center G
   rw [TypeDStructure.typeAABoxModuleHomotopy_map]
   have := TypeDStructure.typeAABoxHomotopyMap_mem_boxGradedPartAlong hH hN hπA hπB hπl hπc
     (h := fun l ↦ unop (g (Fin.rev l))) (fun l ↦ hBg (hc _)) hφ
-  rwa [op_prod_ofFn_unop_rev] at this
+  rwa [List.op_prod_ofFn_unop_rev] at this
 
 end UngradedAInfinityBimoduleHom
 
