@@ -33,12 +33,14 @@ weighted simplices of `TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic`, wi
 any of these, whose relation is again single, with other weights.
 
 * **The level is a weighted sphere.** The zero level is `∑ j, W j |z_j|² = -2 ∑ j, W j c j`
-  (`TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton`,
+  (`TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton` in
+  `TauCeti.Geometry.Toric.Delzant.Level`, and in complex coordinates
   `TauCeti.Toric.mem_delzantLevel_iff_sum_norm_sq_of_ker_eq_span_singleton`): the moment map of
   the kernel torus is the component `⟨μ(z), W⟩` of the moment map of the torus `(ℝ / 2πℤ)^ι`.
 * **The kernel torus is the weighted circle.** When the normals generate the lattice, the kernel
   torus consists of the angles `(W j • φ)_j` for `φ ∈ ℝ / 2πℤ`
-  (`TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton`). The element of angle `φ`
+  (`TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton` in
+  `TauCeti.Geometry.Toric.Delzant.Torus`). The element of angle `φ`
   acts on `ℂ^ι` by `z_j ↦ e^(-i W j φ) z_j`, the weighted scaling by `e^(-iφ)`.
 * **The quotient is `ℙ(W)`.** When moreover the weights are positive and `∑ j, W j c j < 0`, so
   that the weighted sphere is nonempty, two points of the level have the same class exactly when
@@ -65,9 +67,8 @@ The convention is the one of `TauCeti.Toric.DelzantQuotient`: the torus acts by
 
 ## Main results
 
-* `TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton`: the level is a weighted sphere.
-* `TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton`: the kernel torus is the
-  weighted circle.
+* `TauCeti.Toric.mem_delzantLevel_iff_sum_norm_sq_of_ker_eq_span_singleton`: the level is a
+  weighted sphere in `ℂ^ι`.
 * `TauCeti.Toric.DelzantQuotient.mk_eq_mk_iff_weightedProjectiveSpace_mk_eq`: two points of the
   level have the same class exactly when they span the same weighted line.
 * `TauCeti.Toric.DelzantQuotient.weightedProjectiveSpaceHomeomorph`: the Delzant quotient is
@@ -92,39 +93,6 @@ namespace TauCeti.Toric
 
 variable {ι N : Type*} [Fintype ι] [AddCommGroup N] {u : ι → N} {W : ι → ℕ}
 
-/-! ### The kernel torus -/
-
-section KernelTorus
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] {i : N →+ V}
-
-variable (hW : LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
-  ℝ ∙ fun j ↦ (W j : ℝ))
-include hW
-
-/-- **The kernel torus of a simplex is the weighted circle.** If the normals generate the lattice
-and the relations between the real normals are the multiples of `W`, an angle `θ ∈ (ℝ / pℤ)^ι`
-lies in the kernel of `facetTorusHom` exactly when `θ = (W j • φ)_j` for some `φ ∈ ℝ / pℤ`. -/
-theorem mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton
-    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) {p : ℝ}
-    {θ : ι → AddCircle p} :
-    θ ∈ (facetTorusHom i u p).ker ↔ ∃ φ : AddCircle p, θ = fun j ↦ W j • φ := by
-  have hcoe (s : ℝ) : (fun j ↦ ((s • fun j ↦ (W j : ℝ)) j : AddCircle p)) =
-      fun j ↦ W j • (s : AddCircle p) := by
-    funext j
-    rw [Pi.smul_apply, smul_eq_mul, mul_comm, ← nsmul_eq_mul, AddCircle.coe_nsmul]
-  rw [← SetLike.mem_coe, coe_ker_facetTorusHom hu, hW]
-  constructor
-  · rintro ⟨t, ht, rfl⟩
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
-    exact ⟨s, hcoe s⟩
-  · rintro ⟨φ, rfl⟩
-    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective φ
-    exact ⟨s • fun j ↦ (W j : ℝ), Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
-      hcoe s⟩
-
-end KernelTorus
-
 /-! ### The level -/
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V}
@@ -132,26 +100,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V}
 variable (hW : LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
   ℝ ∙ fun j ↦ (W j : ℝ))
 include hW
-
-/-- **The level of a simplex is a weighted sphere.** If the relations between the real normals are
-the multiples of `W`, a point `z = q + i p` of `ℂ^ι` lies on the zero level of the moment map of the
-kernel torus exactly when `∑ j, W j |z_j|² = -2 ∑ j, W j c j`. -/
-theorem mem_delzantLevel_iff_of_ker_eq_span_singleton {c : ι → ℝ}
-    {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
-    x ∈ delzantLevel i u c ↔
-      ∑ j, (W j : ℝ) * (x.1 j ^ 2 + x.2 j ^ 2) = -2 * ∑ j, (W j : ℝ) * c j := by
-  have hμ : delzantMomentMap c x (fun j ↦ (W j : ℝ)) =
-      (∑ j, (W j : ℝ) * (x.1 j ^ 2 + x.2 j ^ 2)) / 2 + ∑ j, (W j : ℝ) * c j := by
-    rw [delzantMomentMap_apply, Finset.sum_div, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [mem_delzantLevel, hW]
-  constructor
-  · intro h
-    linarith [hμ.symm.trans (h _ (Submodule.mem_span_singleton_self _))]
-  · intro h t ht
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
-    rw [map_smul, hμ, smul_eq_mul, h]
-    ring
 
 /-- **The level of a simplex in complex coordinates.** If the relations between the real normals are
 the multiples of `W`, a point `z = q + i p` of `ℂ^ι` lies on the level exactly when

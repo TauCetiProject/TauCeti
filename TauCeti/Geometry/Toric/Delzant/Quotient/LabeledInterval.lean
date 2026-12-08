@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Basic
 
 import TauCeti.Geometry.Toric.Delzant.Isotropy
-import TauCeti.Geometry.Toric.Delzant.Quotient.WeightedProjectiveSpace
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
