@@ -219,20 +219,18 @@ theorem gaussReduced_apply_eq_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i j
 
 /-- One stage in the accumulated form: below row `m`, stage `m` subtracts the multiplier of row
 `i` times row `m` of the final matrix. -/
-private theorem gaussReduced_succ_apply_eq_sub (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
-    {i : Fin n} (hmi : m < (i : ℕ)) (h : ∀ j : Fin n, (j : ℕ) < m → gaussPivot A j ≠ 0)
-    (c : Fin n) :
+private theorem gaussReduced_succ_apply_eq_sub (A : Matrix (Fin n) (Fin n) K) {m i : Fin n}
+    (hmi : m < i) (h : ∀ j : Fin n, (j : ℕ) < m → gaussPivot A j ≠ 0) (c : Fin n) :
     gaussReduced A (m + 1) i c = gaussReduced A m i c -
-      gaussLower A i ⟨m, hmi.trans i.isLt⟩ * gaussReduced A n ⟨m, hmi.trans i.isLt⟩ c := by
-  have hmn : m < n := hmi.trans i.isLt
-  have hpi : (⟨m, hmn⟩ : Fin n) < i := Fin.lt_def.2 hmi
+      gaussLower A i m * gaussReduced A n m c := by
   rcases lt_or_ge (c : ℕ) m with hc | hc
   · rw [gaussReduced_succ_apply_of_lt A hc,
-      gaussReduced_apply_eq_zero A (Fin.lt_def.2 hc : c < ⟨m, hmn⟩) c.isLt (h c hc)]
+      gaussReduced_apply_eq_zero A (Fin.lt_def.2 hc : c < m) c.isLt (h c hc)]
     simp
-  · rw [gaussReduced_succ A hmn, gaussStep_apply_of_lt_of_le _ hpi (Fin.le_def.2 hc),
-      gaussLower_apply_of_lt A hpi, gaussPivot_def,
-      gaussReduced_apply_of_le A (m := n) (i := ⟨m, hmn⟩) hmn.le]
+  · rw [gaussReduced_succ A m.isLt, Fin.eta,
+      gaussStep_apply_of_lt_of_le _ hmi (Fin.le_def.2 hc),
+      gaussLower_apply_of_lt A hmi, gaussPivot_def,
+      gaussReduced_apply_of_le A (m := n) (i := m) m.isLt.le]
 
 /-- **Accumulated elimination.** If the pivots of the stages `j` with `j + 1 < m` are nonzero,
 then for every row `i ≥ m`, `A i c` is the entry of the matrix after `m` stages plus the sum over
@@ -246,8 +244,12 @@ theorem apply_eq_gaussReduced_add_prefixSum (A : Matrix (Fin n) (Fin n) K) {m : 
       gaussLower A i (Fin.castLE (hm.trans i.isLt.le) j) *
           gaussReduced A n (Fin.castLE (hm.trans i.isLt.le) j) c =
         gaussReduced A j i c - gaussReduced A (j + 1) i c := by
-    rw [gaussReduced_succ_apply_eq_sub A (by have := j.isLt; omega)
-      (fun l hl ↦ h l (by have := j.isLt; omega)) c]
+    have hstage := gaussReduced_succ_apply_eq_sub A
+      (m := Fin.castLE (hm.trans i.isLt.le) j) (i := i)
+      (Fin.lt_def.2 (by simp only [Fin.val_castLE]; have := j.isLt; omega))
+      (fun l hl ↦ h l (by simp only [Fin.val_castLE] at hl; have := j.isLt; omega)) c
+    simp only [Fin.val_castLE] at hstage
+    rw [hstage]
     abel
   rw [Finset.sum_congr rfl fun j _ ↦ hstep j, Fin.sum_univ_eq_sum_range
     (fun t ↦ gaussReduced A t i c - gaussReduced A (t + 1) i c),
@@ -261,12 +263,12 @@ theorem apply_eq_gaussLower_mul_gaussReduced_apply (A : Matrix (Fin n) (Fin n) K
     A i c = (gaussLower A * gaussReduced A n) i c := by
   have htrunc : (gaussLower A * gaussReduced A n) i c =
       TauCeti.prefixSum (i + 1) fun j ↦ gaussLower A i j * gaussReduced A n j c := by
-    rw [Matrix.mul_apply, TauCeti.prefixSum_def]
-    exact (Finset.sum_filter_of_ne fun j _ hne ↦ by
-      by_contra hj
-      exact hne (by
-        rw [isLowerTriangular_iff.mp (isLowerTriangular_gaussLower A) i j
-          (Fin.lt_def.2 (by omega)), zero_mul])).symm
+    have hprod := congrArg (fun M ↦ M (Fin.last i) c)
+      ((isLowerTriangular_gaussLower A).submatrix_mul (gaussReduced A n)
+        (Fin.castLE_injective i.isLt) (Fin.isLowerSet_range_castLE i.isLt) id)
+    have hlast : Fin.castLE i.isLt (Fin.last i) = i := Fin.ext (by simp)
+    rw [TauCeti.prefixSum_eq_sum_castLE i.isLt]
+    simpa only [Matrix.mul_apply, submatrix_apply, id_eq, hlast] using hprod
   rw [htrunc, TauCeti.prefixSum_succ i.isLt]
   simp only [Fin.eta, gaussLower_apply_self, one_mul]
   rw [apply_eq_gaussReduced_add_prefixSum A le_rfl h c, gaussReduced_apply_of_le A i.isLt.le]
@@ -393,7 +395,9 @@ theorem gaussReduced_eq_schurComplement (A : Matrix (Fin n) (Fin n) K) (k : ℕ)
       ((isLowerTriangular_gaussLower A).submatrix_mul (gaussReduced A n)
         (Fin.castLE_injective hk) (Fin.isLowerSet_range_castLE hk) id)
     -- `y` is exactly the restricted column, by its definition.
-    have hy : ((gaussReduced A n).submatrix (Fin.castLE hk) id).col j = y := rfl
+    have hy : ((gaussReduced A n).submatrix (Fin.castLE hk) id).col j = y := by
+      simpa only [y, id_eq, Function.comp_def, col_apply'] using
+        col_submatrix_eq_comp (gaussReduced A n) (Fin.castLE hk) id j
     rw [col_mul_eq_mulVec_col, hy, ← leadingBlock_eq_submatrix] at hprod
     have hrestricted : (gaussLower A * gaussReduced A n).col j ∘ Fin.castLE hk = L *ᵥ y := by
       simpa only [col_submatrix_eq_comp, id_eq] using hprod
