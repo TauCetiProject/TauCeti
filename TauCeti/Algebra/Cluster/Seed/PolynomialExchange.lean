@@ -274,6 +274,16 @@ theorem exchangePowerMonomial_mem_units {S : Type*} [SetLike S (I →₀ ℤ)]
     exact ⟨s.chart.monomial_mem_subalgebra (nsmul_mem hα n),
       s.chart.monomial_mem_subalgebra (neg_mem (nsmul_mem hα n))⟩
 
+/-- The exchange power monomial is a unit of the coordinate subalgebra on `S` if `S`
+contains the support of the divided column. -/
+theorem exchangePowerMonomial_mem_units_of_support_subset (n : ℕ) {S : Set I}
+    (hS : ((s.state.dividedColumnVector k).support : Set I) ⊆ S) :
+    s.exchangePowerMonomial k n ∈
+      (s.chart.subalgebra (Finsupp.supported ℤ ℤ S)).toSubmonoid.units := by
+  apply s.exchangePowerMonomial_mem_units k n
+  exact (Finsupp.mem_supported ℤ _).mpr fun _ hi ↦
+    hS (s.state.support_exchangeExponent_zero_add_single_subset k hi)
+
 /-- The exchange power polynomial has a unit constant coefficient. -/
 theorem isUnit_exchangePowerPolynomial_coeff_zero (n : ℕ) :
     IsUnit ((s.exchangePowerPolynomial k n).coeff 0) := by
@@ -297,5 +307,22 @@ theorem isUnit_exchangePowerPolynomial_leadingCoeff (n : ℕ) :
       exact ExchangePolynomial.isUnit_coeff_degree _
   rw [exchangePowerPolynomial_def, Polynomial.leadingCoeff_prod' _ _ h.ne_zero]
   exact h
+
+/-- Over a nontrivial coefficient semiring, the exchange power polynomial has degree
+`n` times the degree of the exchange polynomial. -/
+@[simp]
+theorem natDegree_exchangePowerPolynomial [Nontrivial R] (n : ℕ) :
+    (s.exchangePowerPolynomial k n).natDegree = n * (s.state.polynomial k).degree := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    let p := (H).dilate (u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k))
+    have h : IsUnit p.toPolynomial.leadingCoeff := by
+      rw [ExchangePolynomial.leadingCoeff_toPolynomial]
+      exact p.isUnit_coeff_degree
+    rw [exchangePowerPolynomial_succ,
+      Polynomial.natDegree_mul' ((s.isUnit_exchangePowerPolynomial_leadingCoeff k n).mul h).ne_zero]
+    simp only [ih, ExchangePolynomial.natDegree_toPolynomial, p, ExchangePolynomial.degree_dilate,
+      ExchangePolynomial.degree_map, Nat.succ_mul]
 
 end TauCeti.Seed
