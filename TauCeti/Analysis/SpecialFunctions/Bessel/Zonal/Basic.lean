@@ -281,6 +281,7 @@ theorem deriv_deriv_besselZonal_zero (n : ℕ) (lam : ℂ) :
 
 /-- For `n ≥ 1` the zonal Bessel function determines its parameter up to sign:
 `Ω_n(λ, ·) = Ω_n(μ, ·)` exactly when `λ² = μ²`. -/
+@[simp]
 theorem besselZonal_eq_besselZonal_iff {n : ℕ} (hn : 1 ≤ n) {lam mu : ℂ} :
     besselZonal n lam = besselZonal n mu ↔ lam ^ 2 = mu ^ 2 := by
   refine ⟨fun h => ?_, besselZonal_congr_sq n⟩

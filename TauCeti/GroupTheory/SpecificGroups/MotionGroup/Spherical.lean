@@ -135,6 +135,7 @@ theorem motionSphericalFunction_inr {n : ℕ} (hn : 1 ≤ n) (lam : ℂ)
 
 /-- **The parameter is determined up to sign**: for `n ≥ 1`, `φ_λ = φ_μ` exactly when
 `λ² = μ²`. -/
+@[simp]
 theorem motionSphericalFunction_inj {n : ℕ} (hn : 1 ≤ n) (lam μ : ℂ) :
     motionSphericalFunction n lam = motionSphericalFunction n μ ↔ lam ^ 2 = μ ^ 2 := by
   refine ⟨fun h => ?_, fun h => funext fun g => by
