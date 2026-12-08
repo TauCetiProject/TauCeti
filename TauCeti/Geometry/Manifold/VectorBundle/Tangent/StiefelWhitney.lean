@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
-import TauCeti.AlgebraicTopology.Cohomology.Point
 
 /-!
 # Stiefel–Whitney classes of the tangent bundle
@@ -32,8 +31,8 @@ no comparison of metrics:
   for a manifold of dimension at most one;
 * `wᵢ(TM) = 0` in positive degrees when the tangent bundle has a continuous orthonormal frame for
   `g`, that is, continuous linear isometries `T_x M ≃ F` onto a fixed inner product space
-  (`TauCeti.tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`): the classes of a bundle
-  isometric to a trivial bundle are those of the trivial bundle, which vanish.
+  (`TauCeti.tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`), the case of the tangent
+  bundle of `TauCeti.stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`.
 
 ## Main definitions
 
@@ -103,20 +102,7 @@ theorem tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv {F : Type}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     (Φ : ∀ x : M, WithFiberMetric g x ≃ₗᵢ[ℝ] F)
     (hΦ : Continuous fun v : TotalSpace E (WithFiberMetric g) ↦ Φ v.proj v.snd)
-    {i : ℕ} (hi : i ≠ 0) : tangentStiefelWhitneyClass g i = 0 := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
-  · exact (ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
-      (R := 𝟙_ (ModuleCat.{0} (ZMod 2))) (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2)))
-      (TopCat.of M) i)).elim _ _
-  -- The fibres of the tangent bundle have the dimension of the model space.
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) = finrank ℝ F) :=
-    ⟨finrank_euclideanSpace_fin.trans (Φ x).toLinearEquiv.finrank_eq⟩
-  have hΦ' : Continuous fun v : TotalSpace E (WithFiberMetric g) ↦
-      TotalSpace.mk' F (E := Trivial M F) v.proj (Φ v.proj v.snd) :=
-    (Trivial.isInducing_toProd M F).continuous_iff.2
-      ((FiberBundle.continuous_proj E (WithFiberMetric g)).prodMk hΦ)
-  rw [tangentStiefelWhitneyClass_def,
-    stiefelWhitneyClass_eq_of_linearIsometryEquiv (E := Trivial M F) (Φ := Φ) hΦ' i,
-    stiefelWhitneyClass_trivial_eq_zero M F hi]
+    {i : ℕ} (hi : i ≠ 0) : tangentStiefelWhitneyClass g i = 0 :=
+  stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv Φ hΦ hi
 
 end TauCeti
