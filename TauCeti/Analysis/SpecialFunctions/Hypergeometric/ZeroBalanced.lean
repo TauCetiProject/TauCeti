@@ -130,7 +130,10 @@ private theorem zeroBalancedTerm_eq (a x : ℂ) (k : ℕ) :
 private theorem norm_two_mul_digamma_sub_le (a : ℂ) :
     ∃ C : ℝ, ∀ᶠ k : ℕ in atTop, ‖2 * (digamma (k + 1) - digamma (k + a))‖ ≤ 4 * k + C := by
   -- Far to the right, `ψ(k + b)` is at most logarithmic in `‖k + b‖`, hence linear in `k`.
-  have hlin (b : ℂ) : ∀ᶠ k : ℕ in atTop, ‖digamma (k + b)‖ ≤ k + ‖b‖ + (5 + Real.pi / 2) := by
+  -- Only the existence of the additive constant `c` in that logarithmic bound matters.
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ s : ℂ, 0 ≤ s.re → 1 ≤ ‖s‖ → ‖digamma s‖ ≤ Real.log ‖s‖ + c :=
+    ⟨_, fun _ hs hn ↦ norm_digamma_le_log_norm_add_const hs hn⟩
+  have hlin (b : ℂ) : ∀ᶠ k : ℕ in atTop, ‖digamma (k + b)‖ ≤ k + ‖b‖ + c := by
     filter_upwards [eventually_ge_atTop ⌈‖b‖ + 1⌉₊] with k hk
     have hk' : ‖b‖ + 1 ≤ k := Nat.ceil_le.mp hk
     have hre : 1 ≤ ((k : ℂ) + b).re := by
@@ -138,9 +141,8 @@ private theorem norm_two_mul_digamma_sub_le (a : ℂ) :
       linarith [neg_abs_le b.re, abs_re_le_norm b]
     have hlog : Real.log ‖(k : ℂ) + b‖ ≤ k + ‖b‖ :=
       (Real.log_le_self (norm_nonneg _)).trans ((norm_add_le _ _).trans (by simp))
-    linarith [norm_digamma_le_log_norm_add_const (zero_le_one.trans hre)
-      (hre.trans (re_le_norm _))]
-  refine ⟨2 * (1 + ‖a‖ + 2 * (5 + Real.pi / 2)), ?_⟩
+    linarith [hc _ (zero_le_one.trans hre) (hre.trans (re_le_norm _))]
+  refine ⟨2 * (1 + ‖a‖ + 2 * c), ?_⟩
   filter_upwards [hlin 1, hlin a] with k h1 ha
   rw [norm_mul, Complex.norm_two]
   have := norm_sub_le (digamma (k + 1)) (digamma (k + a))

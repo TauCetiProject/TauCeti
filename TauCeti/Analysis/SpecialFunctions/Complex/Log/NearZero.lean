@@ -14,8 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 The principal logarithm has real part `Real.log ‖z‖` and imaginary part `arg z ∈ (-π, π]`, so
 `‖log z‖ ≤ |Real.log ‖z‖| + π` everywhere. Combined with the real limit `t log t → 0` as `t → 0`,
 this shows that `z log z → 0` as `z → 0` in `ℂ`, from every direction, including along the branch
-cut. This is the estimate that makes a logarithmic singularity `log z · f(z)` negligible when `f`
-vanishes at `0`.
+cut. This is the estimate that makes a logarithmic singularity `log z · f(z)` negligible when
+`f(z) = O(z)` near `0` (for instance when `f` is differentiable at `0` with `f 0 = 0`).
 
 ## Main results
 
