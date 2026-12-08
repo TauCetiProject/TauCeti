@@ -28,6 +28,13 @@ time traces, including both endpoints, and it is injective when `ι` is injectiv
 space in which energy solutions of parabolic equations have a meaningful initial value.
 The energy identity is stated for the canonical representative.
 
+The time-trace map has operator norm between `‖ι‖ / √(b - a)` and `√(1 + ‖ι‖² / (b - a))`
+(`TauCeti.EvolutionSpace.opNorm_le_sqrt_mul_opNorm_toContinuousMap` and
+`TauCeti.EvolutionSpace.opNorm_toContinuousMap_le`), the lower bound being witnessed by functions
+constant in time. Hence no bound of `sup_t ‖u(t)‖` by the energy norm is uniform in the length of
+the interval
+(`TauCeti.EvolutionSpace.not_exists_forall_opNorm_toContinuousMap_le`).
+
 The construction reuses `WeakDerivStep` for the closed graph and
 `HasWeakLineDerivOn.exists_continuousOn_ae_eq_of_gelfandDual` for the continuous representative.
 Time derivatives are identified with linear maps from `ℝ` using Mathlib's
@@ -370,6 +377,119 @@ theorem norm_sq_sub_norm_sq_eq_integral (hab : a < b) (u : EvolutionSpace ι a b
       (Lp.memLp (value u)) (Lp.memLp (timeDeriv u))
       ((toContinuousMap hab u).continuous.comp continuous_projIcc).continuousOn
       (value_ae_eq_toContinuousMap hab u) s.property t.property
+
+/-- **The `C([a, b]; H)` bound at each time.** The continuous representative of an element `u` of
+the energy space satisfies `‖u(t)‖² ≤ (1 + ‖ι‖² / (b - a)) ‖u‖²_{L²(a,b;V)} + ‖u'‖²_{L²(a,b;V*)}`
+at every `t ∈ [a, b]`. -/
+theorem norm_toContinuousMap_apply_sq_le (hab : a < b) (u : EvolutionSpace ι a b)
+    (t : Icc a b) :
+    ‖toContinuousMap hab u t‖ ^ 2 ≤
+      (1 + ‖ι‖ ^ 2 / (b - a)) * ‖value u‖ ^ 2 + ‖timeDeriv u‖ ^ 2 := by
+  have hval := Lp.memLp (value u)
+  have hder := Lp.memLp (timeDeriv u)
+  have h := (hasWeakLineDerivOn u).norm_sq_le_of_gelfandDual hab hval hder
+    ((toContinuousMap hab u).continuous.comp continuous_projIcc).continuousOn
+    (value_ae_eq_toContinuousMap hab u) t.property
+  simp only [Function.comp_apply, projIcc_of_mem hab.le t.property] at h
+  -- The average of `‖ι u‖²` is at most `‖ι‖² / (b - a)` times `‖u‖²_{L²(a,b;V)}`.
+  have havg : ⨍ s in Ioo a b, ‖ι (value u s)‖ ^ 2 ≤ ‖ι‖ ^ 2 / (b - a) * ‖value u‖ ^ 2 := by
+    rw [setAverage_eq, smul_eq_mul, Real.volume_real_Ioo_of_le hab.le,
+      ← Lp.integral_norm_sq_eq_norm_sq, div_mul_eq_mul_div, inv_mul_eq_div]
+    gcongr
+    exact integral_norm_sq_le_sq_mul_of_norm_le (ι.comp_memLp' hval) hval
+      (.of_forall fun s ↦ ι.le_opNorm _)
+  -- Pointwise `2 |u'(u)| ≤ ‖u'‖² + ‖u‖²`, integrated.
+  have hpair : 2 * ∫ s in Ioo a b, |timeDeriv u s (value u s)| ≤
+      ‖timeDeriv u‖ ^ 2 + ‖value u‖ ^ 2 := by
+    have hival := (memLp_two_iff_integrable_sq_norm hval.aestronglyMeasurable).1 hval
+    have hider := (memLp_two_iff_integrable_sq_norm hder.aestronglyMeasurable).1 hder
+    have hp : Integrable (fun s ↦ |timeDeriv u s (value u s)|) (volume.restrict (Ioo a b)) :=
+      (memLp_one_iff_integrable.1
+        ((ContinuousLinearMap.id ℝ (StrongDual ℝ V)).memLp_of_bilin 1 hder hval)).abs
+    rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq,
+      ← integral_add hider hival, ← integral_const_mul]
+    refine integral_mono (hp.const_mul 2) (hider.add hival) fun s ↦ ?_
+    have h₁ := (timeDeriv u s).le_opNorm (value u s)
+    rw [Real.norm_eq_abs] at h₁
+    dsimp only
+    nlinarith [sq_nonneg (‖timeDeriv u s‖ - ‖value u s‖), norm_nonneg (timeDeriv u s),
+      norm_nonneg (value u s)]
+  linarith
+
+/-- **The Lions–Magenes embedding with an explicit constant.** The continuous representative of an
+element `u` of the energy space `L²(a, b; V) ∩ H¹(a, b; V*)` satisfies
+`sup_{t ∈ [a, b]} ‖u(t)‖ ≤ √(1 + ‖ι‖² / (b - a)) ‖u‖`. -/
+theorem norm_toContinuousMap_le (hab : a < b) (u : EvolutionSpace ι a b) :
+    ‖toContinuousMap hab u‖ ≤ √(1 + ‖ι‖ ^ 2 / (b - a)) * ‖u‖ := by
+  have hC : 1 ≤ 1 + ‖ι‖ ^ 2 / (b - a) :=
+    le_add_of_nonneg_right (div_nonneg (sq_nonneg _) (sub_pos.2 hab).le)
+  refine (ContinuousMap.norm_le _ (by positivity)).2 fun t ↦ ?_
+  rw [← Real.sqrt_sq (norm_nonneg u), ← Real.sqrt_mul (by linarith)]
+  refine Real.le_sqrt_of_sq_le ((norm_toContinuousMap_apply_sq_le hab u t).trans ?_)
+  rw [norm_sq_eq_norm_value_sq_add_norm_timeDeriv_sq, mul_add]
+  gcongr
+  exact le_mul_of_one_le_left (sq_nonneg _) hC
+
+/-- **The norm of the time-trace map.** The map `L²(a, b; V) ∩ H¹(a, b; V*) → C([a, b]; H)` has
+operator norm at most `√(1 + ‖ι‖² / (b - a))`. The dependence on `b - a` cannot be removed: the
+norm is at least `‖ι‖ / √(b - a)`
+(`TauCeti.EvolutionSpace.opNorm_le_sqrt_mul_opNorm_toContinuousMap`). -/
+theorem opNorm_toContinuousMap_le (hab : a < b) :
+    ‖toContinuousMap (ι := ι) hab‖ ≤ √(1 + ‖ι‖ ^ 2 / (b - a)) :=
+  ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) (norm_toContinuousMap_le hab)
+
+/-- The constant-in-time function `t ↦ v` is an element of the energy space whose continuous
+representative is `ι v` at every time, with energy norm at most `√(b - a) ‖v‖`. -/
+private theorem exists_toContinuousMap_eq_const_and_norm_le (hab : a < b) (v : V) :
+    ∃ u : EvolutionSpace ι a b, (∀ t, toContinuousMap hab u t = ι v) ∧
+      ‖u‖ ≤ √(b - a) * ‖v‖ := by
+  have hconst : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ ι.gelfandDual (ι (Lp.const 2 (volume.restrict (Ioo a b)) v t)))
+      (0 : Lp (StrongDual ℝ V) 2 (volume.restrict (Ioo a b))) 1 := by
+    refine ((hasWeakLineDerivOn_const (ι.gelfandDual (ι v))).congr_ae ?_).congr_ae_deriv ?_
+    · filter_upwards [Lp.coeFn_const 2 (volume.restrict (Ioo a b)) v] with t ht
+      rw [ht, Function.const_apply]
+    · filter_upwards [Lp.coeFn_zero (StrongDual ℝ V) 2 (volume.restrict (Ioo a b))] with t ht
+      rw [ht, Pi.zero_apply]
+  set u : EvolutionSpace ι a b := mk _ 0 hconst
+  refine ⟨u, fun t ↦ ?_, ?_⟩
+  · have hu : toContinuousMap hab u = ContinuousMap.const _ (ι v) := by
+      refine (toContinuousMap_eq_iff hab u _).2 ?_
+      filter_upwards [Lp.coeFn_const 2 (volume.restrict (Ioo a b)) v] with s hs
+      simp only [u, value_mk, hs, Function.const_apply, ContinuousMap.const_apply]
+    simp [hu]
+  · calc ‖u‖ ≤ ‖value u‖ + ‖timeDeriv u‖ := norm_le_norm_value_add_norm_timeDeriv u
+      _ = ‖Lp.const 2 (volume.restrict (Ioo a b)) v‖ := by simp [u]
+      _ ≤ √(b - a) * ‖v‖ := (Lp.norm_const_le _ _ _).trans_eq <| by
+        rw [measureReal_restrict_apply_univ, Real.volume_real_Ioo_of_le hab.le,
+          Real.sqrt_eq_rpow, mul_comm]
+        norm_num
+
+/-- **The time-trace constant blows up for short intervals.** The operator norm of the map
+`L²(a, b; V) ∩ H¹(a, b; V*) → C([a, b]; H)` is at least `‖ι‖ / √(b - a)`, as functions constant in
+time show. -/
+theorem opNorm_le_sqrt_mul_opNorm_toContinuousMap (hab : a < b) :
+    ‖ι‖ ≤ √(b - a) * ‖toContinuousMap (ι := ι) hab‖ := by
+  refine ι.opNorm_le_bound (by positivity) fun v ↦ ?_
+  obtain ⟨u, hu, hnorm⟩ := exists_toContinuousMap_eq_const_and_norm_le (ι := ι) hab v
+  calc ‖ι v‖ = ‖toContinuousMap hab u ⟨a, left_mem_Icc.2 hab.le⟩‖ := by rw [hu]
+    _ ≤ ‖toContinuousMap hab u‖ := ContinuousMap.norm_coe_le_norm _ _
+    _ ≤ ‖toContinuousMap (ι := ι) hab‖ * (√(b - a) * ‖v‖) :=
+      (toContinuousMap hab).le_opNorm_of_le hnorm
+    _ = √(b - a) * ‖toContinuousMap (ι := ι) hab‖ * ‖v‖ := by ring
+
+/-- **No time-trace constant is uniform in the interval.** Unless `ι = 0`, there is no `C` with
+`sup_{t ∈ [a, b]} ‖u(t)‖ ≤ C ‖u‖` for every `b > a` and every `u` in the energy space on `(a, b)`:
+the operator norm of the time-trace map tends to infinity as `b → a`. -/
+theorem not_exists_forall_opNorm_toContinuousMap_le (hι : ι ≠ 0) (a : ℝ) :
+    ¬ ∃ C, ∀ b (hab : a < b), ‖toContinuousMap (ι := ι) hab‖ ≤ C := by
+  rintro ⟨C, hC⟩
+  have hlim : Tendsto (fun b ↦ √(b - a) * C) (𝓝[>] a) (𝓝 0) := by
+    have : Continuous fun b ↦ √(b - a) * C := by fun_prop
+    simpa using (this.tendsto a).mono_left nhdsWithin_le_nhds
+  have hle : ‖ι‖ ≤ 0 := ge_of_tendsto hlim <| eventually_mem_nhdsWithin.mono fun b (hb : a < b) ↦
+    (opNorm_le_sqrt_mul_opNorm_toContinuousMap hb).trans (by gcongr; exact hC b hb)
+  exact hι (norm_le_zero_iff.1 hle)
 
 end EvolutionSpace
 
