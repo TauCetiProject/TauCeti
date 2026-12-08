@@ -72,15 +72,11 @@ theorem toMatrix_eq_blockDiagonal'_jordanBlock (b : Basis (Σ k, Fin (m k)) R M)
   by_cases hk : k = k'
   · subst hk
     rw [blockDiagonal'_apply_eq]
-    split_ifs with hj
-    · simp only [Finsupp.smul_single, smul_eq_mul, mul_one, repr_self, Finsupp.coe_add,
-        Pi.add_apply, Finsupp.single_apply, Sigma.mk.injEq, heq_eq_eq, Fin.ext_iff, true_and,
-        TauCeti.jordanBlock_apply, eq_comm (a := i)]
-      split_ifs <;> first | omega | simp
-    · simp only [Finsupp.smul_single, smul_eq_mul, mul_one, map_zero, add_zero,
-        Finsupp.single_apply, Sigma.mk.injEq, heq_eq_eq, Fin.ext_iff, true_and,
-        TauCeti.jordanBlock_apply, eq_comm (a := i)]
-      split_ifs <;> first | omega | rfl
+    split_ifs with hj <;>
+      simp only [Finsupp.smul_single, smul_eq_mul, mul_one, repr_self, map_zero, add_zero,
+        Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, Sigma.mk.injEq, heq_eq_eq,
+        Fin.ext_iff, true_and, TauCeti.jordanBlock_apply, eq_comm (a := i)] <;>
+      split_ifs <;> simp_all <;> omega
   · rw [blockDiagonal'_apply_ne _ _ _ hk]
     split_ifs <;> simp [hk]
 
@@ -101,6 +97,7 @@ theorem aeval_blockDiagonal'_jordanBlock_eq_zero_iff (m : ι → ℕ) (μ : ι �
 
 /-- The index of `ν` for a block diagonal matrix of Jordan blocks `J_{m k}(μ k)` is the largest
 order `m k` of a block with `μ k = ν`, and `0` when there is none. -/
+@[simp]
 theorem jordanIndex_blockDiagonal'_jordanBlock [DecidableEq K] (m : ι → ℕ) (μ : ι → K) (ν : K) :
     jordanIndex (blockDiagonal' fun k => jordanBlock (m k) (μ k)) ν =
       (Finset.univ.filter fun k => μ k = ν).sup m := by
@@ -195,9 +192,13 @@ theorem exists_basis_toMatrix_eq_blockDiagonal'_jordanBlock [IsAlgClosed K] (f :
       fun k k' h => congrArg Sigma.fst h
   let _ : Fintype κ := Fintype.ofFinite κ
   let σ := (Fintype.equivFin κ).symm
+  -- `Equiv.sigmaAssoc` has no simp lemmas: its inverse regroups `⟨k, j⟩` as `⟨k.1, ⟨k.2, j⟩⟩`.
+  have hB (k : κ) (j : Fin (len k)) : B ⟨k, j⟩ = (b k.1 ⟨k.2, j⟩ : V) := by
+    simp [B, Equiv.sigmaAssoc]
   refine ⟨_, fun k => len (σ k), fun k => (σ k).1, B.reindex (Equiv.sigmaCongrLeft σ).symm,
     fun k => hm _ _, Basis.toMatrix_eq_blockDiagonal'_jordanBlock _ _ fun k j => ?_⟩
-  simpa [B, Equiv.sigmaAssoc] using hb (σ k).1 (σ k).2 j
+  simp only [Basis.reindex_apply, Equiv.symm_symm, Equiv.sigmaCongrLeft_apply, hB]
+  exact hb (σ k).1 (σ k).2 j
 
 end Module.End
 
