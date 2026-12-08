@@ -78,10 +78,6 @@ end J2
 /-- The canonical 100-point permutation model of the second Janko group is simple. -/
 instance isSimpleGroup_J2 : IsSimpleGroup J2 := by
   have hgen := Subgroup.closure_pair_eq_top_of_eq_closure J2.a_mem J2.b_mem J2_def
-  have ha : (⟨J2.a, J2.a_mem⟩ : J2) ^ 2 = 1 := by
-    apply Subtype.ext
-    rw [Subgroup.coe_pow, Subgroup.coe_one, ← J2.orderOf_a]
-    exact pow_orderOf_eq_one _
   have hu : (⟨J2.s * J2.a * J2.s, J2.s_mul_a_mul_s_mem⟩ : J2) ^ 7 = 1 := by
     apply Subtype.ext
     rw [Subgroup.coe_pow, Subgroup.coe_one]
@@ -93,6 +89,7 @@ instance isSimpleGroup_J2 : IsSimpleGroup J2 := by
     exact J2.a_mul_s_mul_a_mul_s_pow_five
   exact isSimpleGroup_of_normalClosure_eq_top_of_prime_pow_dvd_card (X := Fin 100) (k := 2)
     Nat.prime_five (by simp) (by rw [card_J2]; norm_num) _ hpow
-    (Subgroup.normalClosure_singleton_mul_eq_top_of_coprime hgen ha hu (by norm_num))
+    (Subgroup.normalClosure_singleton_mul_eq_top_of_coprime hgen J2.mk_a_pow_two hu
+      (by norm_num))
 
 end TauCeti.Sporadic

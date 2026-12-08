@@ -36,17 +36,28 @@ public section
 
 namespace TauCeti.Sporadic
 
+namespace J2
+
+/-- The copy of `a` in the carrier of the model has square `1`. -/
+theorem mk_a_pow_two : (⟨a, a_mem⟩ : J2) ^ 2 = 1 :=
+  orderOf_dvd_iff_pow_eq_one.mp (by rw [Subgroup.orderOf_mk, orderOf_a])
+
+/-- The copy of `b` in the carrier of the model has cube `1`. -/
+theorem mk_b_pow_three : (⟨b, b_mem⟩ : J2) ^ 3 = 1 :=
+  orderOf_dvd_iff_pow_eq_one.mp (by rw [Subgroup.orderOf_mk, orderOf_b])
+
+/-- The product of the copies of `a` and `b` in the carrier of the model has seventh power `1`. -/
+theorem mk_a_mul_mk_b_pow_seven : ((⟨a, a_mem⟩ : J2) * ⟨b, b_mem⟩) ^ 7 = 1 :=
+  orderOf_dvd_iff_pow_eq_one.mp
+    (by rw [MulMemClass.mk_mul_mk, Subgroup.orderOf_mk, orderOf_a_mul_b])
+
+end J2
+
 /-- The canonical ATLAS permutation model of the second Janko group is perfect. -/
-instance isPerfect_J2 : Group.IsPerfect J2 := by
-  refine isPerfect_of_coprime_pow_eq_one (x := ⟨J2.a, J2.a_mem⟩) (y := ⟨J2.b, J2.b_mem⟩)
-    (a := 2) (b := 3) (c := 7)
+instance isPerfect_J2 : Group.IsPerfect J2 :=
+  isPerfect_of_coprime_pow_eq_one
     (Subgroup.closure_pair_eq_top_of_eq_closure J2.a_mem J2.b_mem J2_def)
-    (Subtype.ext ?_) (Subtype.ext ?_) (Subtype.ext ?_) (by norm_num) (by norm_num) (by norm_num)
-  · rw [Subgroup.coe_pow, Subgroup.coe_one, ← J2.orderOf_a]
-    exact pow_orderOf_eq_one _
-  · rw [Subgroup.coe_pow, Subgroup.coe_one, ← J2.orderOf_b]
-    exact pow_orderOf_eq_one _
-  · rw [Subgroup.coe_pow, Subgroup.coe_mul, Subgroup.coe_one, ← J2.orderOf_a_mul_b]
-    exact pow_orderOf_eq_one _
+    J2.mk_a_pow_two J2.mk_b_pow_three J2.mk_a_mul_mk_b_pow_seven
+    (by norm_num) (by norm_num) (by norm_num)
 
 end TauCeti.Sporadic
