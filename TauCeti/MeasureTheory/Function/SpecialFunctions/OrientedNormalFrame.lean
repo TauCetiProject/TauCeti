@@ -20,8 +20,6 @@ normal flux into the signed frame-current integrand.
 
 The unsigned frame is selected in `TauCeti.MeasureTheory.Function.SpecialFunctions.NormalFrame`.
 The signs use `TauCeti.frameSign` relative to a fixed positively oriented orthonormal basis.
-The contraction identity `Orientation.volumeForm_cons_succ_orthonormalBasis` isolates the
-basis-evaluation step of `TauCeti.volumeForm_cons_mfderiv_subtypeVal_boundary`.
 -/
 
 public section
@@ -37,9 +35,7 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductS
 
 /-- A measurable normal field admits a jointly selected measurable tangent frame and measurable
 integer signs. Where the normal has norm one, the frame spans its perpendicular hyperplane and
-the signed normal-first volume equals inner product with the normal, including an empty frame.
-The volume calculation uses the basis-evaluation step of
-`TauCeti.volumeForm_cons_mfderiv_subtypeVal_boundary`. -/
+the signed normal-first volume equals inner product with the normal, including an empty frame. -/
 theorem exists_measurable_oriented_frame_orthogonal
     (o : Orientation ℝ E (Fin (k + 1))) [Fact (finrank ℝ E = k + 1)]
     {ν : X → E} (hν : Measurable ν) :

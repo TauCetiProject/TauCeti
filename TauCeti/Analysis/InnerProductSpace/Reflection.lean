@@ -18,7 +18,6 @@ import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Reflections in inner product spaces
@@ -47,9 +46,7 @@ instance in finite dimension) is the reflection in that hyperplane
 (`LinearMap.reflection_fixedSubmodule_apply`).
 
 The remaining lemmas describe reflection across the hyperplane perpendicular to a vector; the
-half-space comparisons among them need a real inner product space. Evaluation on measurable normal
-and input fields is measurable (`Measurable.reflection_orthogonal_singleton_apply`), even at a
-zero normal. They supply the reflection
+half-space comparisons among them need a real inner product space. They supply the reflection
 identities used by the half-space Green kernel, and the splitting of the squared distance from a
 point of the hyperplane into the squared distance to the foot of a point and its squared height
 (`TauCeti.norm_sub_sq_eq_of_inner_eq_zero`). For a
@@ -392,16 +389,6 @@ theorem reflection_orthogonal_singleton_apply_div_norm_sq (u x : F) :
     (ℝ ∙ u)ᗮ.reflection x = x - (2 * (⟪u, x⟫_ℝ / ‖u‖ ^ 2)) • u := by
   rw [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply]
   simp only [RCLike.ofReal_real_eq_id, id_eq, two_smul, neg_sub, two_mul, add_smul]
-
-/-- Reflecting a measurable vector field across the hyperplane perpendicular to another
-measurable field is measurable, including where the normal vanishes. -/
-@[fun_prop]
-theorem _root_.Measurable.reflection_orthogonal_singleton_apply {X : Type*}
-    [MeasurableSpace X] [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
-    {c y : X → F} (hc : Measurable c) (hy : Measurable y) :
-    Measurable (fun x ↦ (ℝ ∙ c x)ᗮ.reflection (y x)) := by
-  simp only [reflection_orthogonal_singleton_apply_div_norm_sq]
-  fun_prop
 
 /-- The squared distance to the image pole exceeds the squared distance to the pole by
 four times the product of the two signed distances to the boundary. -/

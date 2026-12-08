@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.BlockSucc
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Topology.Algebra.UnitaryGroup
-import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Reflection
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere

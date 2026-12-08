@@ -74,12 +74,13 @@ theorem volumeFormL_apply (o : Orientation ℝ E (Fin n)) (v : Fin n → E) :
     o.volumeFormL v = o.volumeForm v := (rfl)
 
 /-- Replacing the head of an orthonormal basis multiplies its oriented volume by the inner
-product with that head. This isolates the basis-evaluation step used in
-`TauCeti.volumeForm_cons_mfderiv_subtypeVal_boundary`. -/
+product with that head. -/
 theorem volumeForm_cons_succ_orthonormalBasis {k : ℕ}
     [Fact (Module.finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
     (b : OrthonormalBasis (Fin (k + 1)) ℝ E) (v : E) :
     o.volumeForm (Fin.cons v (fun i ↦ b i.succ)) = ⟪v, b 0⟫ * o.volumeForm b := by
+  -- This calculation follows the basis evaluation in
+  -- TauCeti.volumeForm_cons_mfderiv_subtypeVal_boundary.
   have hcons : Fin.cons v (fun i ↦ b i.succ) =
       Matrix.vecCons v ((0 : Fin (k + 1)).removeNth b.toBasis) := by
     rw [Fin.removeNth_zero]

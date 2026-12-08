@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Analysis.InnerProductSpace.BasisSpan
-import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Reflection
 
 /-!
 # Measurable orthonormal frames perpendicular to a normal
