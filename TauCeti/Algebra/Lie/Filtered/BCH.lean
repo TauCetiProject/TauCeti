@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.Action
 public import TauCeti.Algebra.Lie.Filtered.Exponential
 public import TauCeti.Algebra.Lie.Filtered.Module
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
-public import TauCeti.Algebra.Lie.Graded.RestrictScalars
-public import TauCeti.Algebra.Lie.UniversalEnveloping.BCH.Representation
 public import TauCeti.RingTheory.FilteredAlgebra.Action.Algebra
 
 /-!
@@ -64,46 +62,11 @@ local notation "Gₜ" => d.bchTower ℒℚ
 local notation "logₖ" => fun k g =>
   d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k (BCHGroup.log g)
 
-private theorem truncationMap_bchLog {k l : ℕ} (h : k ≤ l) (g : BCHGroup (d.truncatedLie ℒℚ l)) :
-    d.truncationMap ℒ h (logₖ l g) =
-      logₖ k (BCHGroup.truncationMap d ℒℚ h g) := by
-  simpa only [BCHGroup.log_truncationMap, LieHom.comp_apply, LieHom.restrictScalars_apply,
-    LieEquiv.coe_toLieHom] using
-    (LieHom.congr_fun (d.truncatedRestrictScalarsEquiv_comp_truncationMap ℒ h)
-      (BCHGroup.log g)).symm
-
 namespace PositiveDegrees
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
   (F : ℕ → Submodule R M) (hF : Antitone F) (hF0 : F 0 = ⊤)
   [IsFiltrationRaising d ℒ F]
-
-omit [Algebra ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] in
-include hF0 in
-private theorem pow_range_quotientLieAction_subset_zero (k : ℕ) :
-    Set.range (d.quotientLieAction ℒ F hF k) ^ (k + 1) ⊆ {0} := by
-  have step (n b : ℕ) (u : Module.End R (M ⧸ F (k + 1)))
-      (hu : u ∈ Set.range (d.quotientLieAction ℒ F hF k) ^ n) {m : M} (hm : m ∈ F b) :
-      ∃ m' ∈ F (b + n), u (Submodule.Quotient.mk m) = Submodule.Quotient.mk m' := by
-    induction n generalizing b u m with
-    | zero =>
-      rw [pow_zero, Set.mem_one] at hu
-      exact ⟨m, by simpa using hm, by simp [hu]⟩
-    | succ n ih =>
-      rw [pow_succ', Set.mem_mul] at hu
-      obtain ⟨_, ⟨x, rfl⟩, v, hv, rfl⟩ := hu
-      obtain ⟨m', hm', he⟩ := ih b v hv hm
-      refine ⟨⁅x, m'⁆, ?_, ?_⟩
-      · simpa only [Nat.add_succ] using d.lie_mem_succ ℒ F x hm'
-      · rw [mul_apply_eq_comp, he, quotientLieAction_mk]
-  intro u hu
-  rw [Set.mem_singleton_iff]
-  apply LinearMap.ext
-  intro q
-  obtain ⟨m, rfl⟩ := (F (k + 1)).mkQ_surjective q
-  obtain ⟨m', hm', he⟩ := step (k + 1) 0 u hu (by simp [hF0] : m ∈ F 0)
-  rw [Submodule.mkQ_apply, he, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-  simpa using hm'
 
 /-- The endomorphism algebra uses the rational scalars from the coefficient ring. -/
 local instance endRatAlgebra (k : ℕ) : Algebra ℚ (Module.End R (M ⧸ F (k + 1))) :=
@@ -154,7 +117,7 @@ theorem factor_truncatedBCHAction {k l : ℕ} (h : k ≤ l)
       d.truncatedBCHAction ℒ F hF hF0 k (BCHGroup.truncationMap d ℒℚ h g)
         (Submodule.factor (hF (Nat.add_le_add_right h 1)) m) := by
   rw [truncatedBCHAction_apply, truncatedBCHAction_apply, factor_truncatedExpLieAction _ _ _ _ _ h,
-    truncationMap_bchLog]
+    d.truncationMap_bchLog]
 
 local notation "J" => (fun k : ℕ => F (k + 1))
 local notation "hJ" => (hF.comp_monotone (monotone_id.add_const 1))
@@ -227,7 +190,7 @@ private theorem mkQ_eq_bchLog_of_le {k l : ℕ} (h : k ≤ l) (g : d.completedBC
       (d.truncationMap_mk ℒ h x).symm
     _ = d.truncationMap ℒ h (logₖ l (CompletedGroup.projection l g)) :=
       congrArg (d.truncationMap ℒ h) hx
-    _ = _ := (truncationMap_bchLog d ℒ h _).trans
+    _ = _ := (d.truncationMap_bchLog ℒ h _).trans
       (congrArg (logₖ k) (BCHGroup.truncationMap_projection d ℒℚ h g))
 
 private theorem quotientLieAction_eq_zero_of_truncatedBCHAction_eq_one (k : ℕ)
@@ -309,36 +272,6 @@ variable {A : Type*} [Ring A] [Algebra R A] [Module ℚ A]
 local notation "qA" => (fun k : ℕ => (Submodule.Quotient.restrictScalarsEquiv R (F.ideal (k + 1)) :
   (A ⧸ F.toSubmodule R (k + 1)) ≃ₗ[R] A ⧸ F.ideal (k + 1)))
 
-/-- The rational module structure on the coefficient module quotient comes from
-the coefficient ring, as in the module exponential. -/
-local instance moduleQuotientRatModule (k : ℕ) : Module ℚ (A ⧸ F.toSubmodule R (k + 1)) :=
-  Module.compHom _ (algebraMap ℚ R)
-
-omit [LieAlgebra ℚ L] [IsScalarTower ℚ R L] in
-private theorem truncatedExpLieAction_quotientEquiv (k : ℕ) (x : d.truncatedLie ℒ k)
-    (m : A ⧸ F.toSubmodule R (k + 1)) :
-    F.truncatedExpLieAction d ℒ k x ((qA) k m) =
-      (qA) k
-        (d.truncatedExpLieAction ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
-          (F.toSubmodule_zero R) k x m) := by
-  let f := d.truncatedLieAction ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
-    (F.toSubmodule_zero R) k x
-  have hn : IsNilpotent f := ⟨k + 1, d.truncatedLieAction_pow_eq_zero ℒ _ _ _ k x⟩
-  have he : Function.Semiconj ((qA) k) f
-      (F.truncatedLieAction d ℒ k x) := by
-    intro a
-    let e := (qA) k
-    have hc := LinearMap.congr_fun (F.truncatedLieAction_eq_conjAlgEquiv d ℒ k x) (e a)
-    exact (hc.trans ((LinearEquiv.conjAlgEquiv_apply_apply R e f (e a)).trans
-      (congrArg (fun z => e (f z)) (e.symm_apply_apply a)))).symm
-  let e := (qA) k
-  have h := Module.End.map_exp f hn (F.isNilpotent_truncatedLieAction d ℒ k x) e he m
-  have hm := LinearMap.congr_fun
-    (d.truncatedExpLieAction_toLinearMap ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
-      (F.toSubmodule_zero R) k x) m
-  exact (F.truncatedExpLieAction_apply d ℒ k x (e m)).trans
-    (h.symm.trans (congrArg e hm.symm))
-
 /-- The finite BCH group acts on the matching coefficient quotient by algebra automorphisms. -/
 def truncatedBCHAction (k : ℕ) :
     BCHGroup (d.truncatedLie ℒℚ k) →* ((A ⧸ F.ideal (k + 1)) ≃ₐ[R] (A ⧸ F.ideal (k + 1))) where
@@ -353,10 +286,9 @@ def truncatedBCHAction (k : ℕ) :
       (F.toSubmodule_zero R) k
     obtain ⟨m, rfl⟩ := e.surjective a
     have he (u : BCHGroup (d.truncatedLie ℒℚ k)) (z : A ⧸ F.toSubmodule R (k + 1)) :
-        F.truncatedExpLieAction d ℒ k (logₖ k u) (e z) = e (ρ u z) :=
-      (F.truncatedExpLieAction_quotientEquiv d ℒ k (logₖ k u) z).trans
-        (congrArg e (d.truncatedBCHAction_apply ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
-          (F.toSubmodule_zero R) k u z).symm)
+        F.truncatedExpLieAction d ℒ k (logₖ k u) (e z) = e (ρ u z) := by
+      simpa only [ρ, e, PositiveDegrees.truncatedBCHAction_apply] using
+        F.truncatedExpLieAction_quotientEquiv d ℒ k (logₖ k u) z
     rw [AlgEquiv.mul_apply, he, he h, he g, map_mul, mul_apply_eq_comp]
 
 /-- The finite algebra action is the exponential of the logarithm on the coefficient quotient. -/
@@ -373,7 +305,7 @@ theorem factor_truncatedBCHAction {k l : ℕ} (h : k ≤ l)
       F.truncatedBCHAction d ℒ k (BCHGroup.truncationMap d ℒℚ h g)
         (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) := by
   rw [truncatedBCHAction_apply, truncatedBCHAction_apply, F.factor_truncatedExpLieAction d ℒ h,
-    truncationMap_bchLog]
+    d.truncationMap_bchLog]
 
 private theorem truncatedBCHAction_compatible {k l : ℕ} (h : k ≤ l) (g : (Gₜ).obj (op l))
     (a : A ⧸ F.ideal (l + 1)) :
@@ -414,17 +346,20 @@ theorem completedBCHAction_injective [IsFiltrationDetected d ℒ (F.toSubmodule 
     (F.toSubmodule_zero R) g
   intro k
   ext m : 1
-  let e := (qA) k
+  let e : (A ⧸ F.toSubmodule R (k + 1)) ≃ₗ[R] A ⧸ F.ideal (k + 1) := (qA) k
   apply e.injective
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (e m)
   have he := congrArg (fun σ : F.completion ≃ₐ[R] F.completion =>
     F.projection k (σ (F.toCompletion a))) hg
   rw [projection_completedBCHAction, AlgEquiv.one_apply, projection_toCompletion, ha] at he
   let gk : BCHGroup (d.truncatedLie ℒℚ k) := CompletedGroup.projection k g
-  have he' := (F.truncatedBCHAction_apply d ℒ k gk (e m)).symm.trans he
-  have hx := F.truncatedExpLieAction_quotientEquiv d ℒ k (logₖ k gk) m
-  exact (congrArg e (d.truncatedBCHAction_apply ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
-    (F.toSubmodule_zero R) k gk m)).trans (hx.symm.trans he')
+  have hq : F.truncatedBCHAction d ℒ k gk (e m) = e m := he
+  rw [F.truncatedBCHAction_apply d ℒ k gk (e m),
+    F.truncatedExpLieAction_quotientEquiv d ℒ k (logₖ k gk) m] at hq
+  rw [d.truncatedBCHAction_apply ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
+    (F.toSubmodule_zero R) k (CompletedGroup.projection k g) m,
+    LinearEquiv.one_eq_refl, LinearEquiv.refl_apply]
+  exact hq
 
 section RestrictScalars
 
@@ -433,21 +368,17 @@ variable {S : Type*} [CommRing S] [Algebra ℚ S] [Algebra S R] [Algebra S A]
 
 local notation "ℒₛ" => (fun n => Submodule.restrictScalars S (ℒ n))
 
-local instance restrictedRaising : IsFiltrationRaising d ℒₛ (F.toSubmodule S) where
-  lie_mem {a b x m} hx hm := by
-    have hx' : x ∈ d.degreeSubmodule ℒ a := by
-      simpa only [PositiveDegrees.degreeSubmodule_restrictScalars, Submodule.restrictScalars_mem]
-        using hx
-    exact IsFiltrationRaising.lie_mem (d := d) (ℒ := ℒ) (F := F.toSubmodule R) hx' hm
-
 /-- At each finite order, restricting the scalars of the Lie action restricts the scalars
-of the integrated algebra automorphism. -/
+of the integrated algebra automorphism. Restricting the grading to `ℚ` directly or
+via `S` gives definitionally the same degree ideals and hence the same BCH group. -/
 theorem truncatedBCHAction_restrictScalars (k : ℕ) (g : BCHGroup (d.truncatedLie ℒℚ k)) :
     let _ : LieModule S L A := LieModule.restrictScalars S R L A
     F.truncatedBCHAction d ℒₛ k g = (F.truncatedBCHAction d ℒ k g).restrictScalars S := by
   let _ : LieModule S L A := LieModule.restrictScalars S R L A
   apply AlgEquiv.ext
   intro a
+  -- Submodule.restrictScalars keeps the carrier, and the degree ideals and BCH types
+  -- agree definitionally for the direct and iterated restrictions to ℚ.
   let ℒₛℚ := fun n => Submodule.restrictScalars ℚ (ℒₛ n)
   let g' : BCHGroup (d.truncatedLie ℒₛℚ k) := g
   obtain ⟨x, hx⟩ := (d.degreeIdeal ℒℚ k).surjective_mkQ (BCHGroup.log g)
@@ -472,7 +403,9 @@ theorem truncatedBCHAction_restrictScalars (k : ℕ) (g : BCHGroup (d.truncatedL
   exact Module.End.map_exp _ (F.isNilpotent_quotientLieAction d ℒₛ k x)
     (F.isNilpotent_quotientLieAction d ℒ k x) (AddMonoidHom.id _) h a
 
-/-- Restricting scalars in the completed derivation action commutes with integration. -/
+/-- Restricting scalars in the completed derivation action commutes with integration.
+The two completed BCH groups are definitionally identified through their rational
+degree truncations. -/
 theorem completedBCHAction_restrictScalars (g : d.completedBCHGroup ℒℚ) :
     let _ : LieModule S L A := LieModule.restrictScalars S R L A
     F.completedBCHAction d ℒₛ g = (F.completedBCHAction d ℒ g).restrictScalars S := by
@@ -482,6 +415,7 @@ theorem completedBCHAction_restrictScalars (g : d.completedBCHGroup ℒℚ) :
   apply F.completion_ext
   intro k
   rw [AlgEquiv.restrictScalars_apply]
+  -- The rational truncation towers agree definitionally, as in the finite-order comparison.
   let g' : d.completedBCHGroup (fun n => Submodule.restrictScalars ℚ (ℒₛ n)) := g
   have hS := F.projection_completedBCHAction d ℒₛ g' a k
   have hR := F.projection_completedBCHAction d ℒ g a k

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Lie.Graded.Truncation
+public import TauCeti.Algebra.PositiveDegrees.RestrictScalars
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 
 /-!
@@ -63,6 +64,17 @@ instance IsFiltrationRaising.lieSubalgebra (d : PositiveDegrees N)
       rw [d.degreeSubmodule_def]
       exact iSup_le fun n => Submodule.comap_mono (d.le_degreeSubmodule ℒ n.property)
     exact IsFiltrationRaising.lie_mem (d := d) (ℒ := ℒ) (F := F) (hle hx) hm
+
+/-- Restricting scalars of both filtrations preserves the filtration-raising property. -/
+instance IsFiltrationRaising.restrictScalars {S : Type*} [CommRing S] [SMul S R]
+    [LieAlgebra S L] [IsScalarTower S R L] [Module S M] [IsScalarTower S R M]
+    (d : PositiveDegrees N) (ℒ : N → Submodule R L) (F : ℕ → Submodule R M)
+    [IsFiltrationRaising d ℒ F] :
+    IsFiltrationRaising d (fun n => (ℒ n).restrictScalars S)
+      (fun b => (F b).restrictScalars S) where
+  lie_mem {a b x m} hx hm := by
+    rw [PositiveDegrees.degreeSubmodule_restrictScalars, Submodule.restrictScalars_mem] at hx
+    exact IsFiltrationRaising.lie_mem (d := d) (ℒ := ℒ) (F := F) hx hm
 
 /-- Bracketing raises the degree filtration on the Lie algebra itself. At positive
 order `b`, the family retains degrees at least `b`. For a positive grading its
@@ -155,6 +167,33 @@ theorem quotientLieAction_pow_eq_zero (hF0 : F 0 = ⊤) (k : ℕ) (x : L) :
     Module.End.pow_apply_mem_of_map_le
       (fun b => Submodule.map_le_iff_le_comap.mpr (hf b))
       (by simp [hF0] : m ∈ F 0) (k + 1)
+
+open scoped Pointwise in
+/-- At order `k`, every product of `k + 1` acting endomorphisms vanishes. -/
+theorem pow_range_quotientLieAction_subset_zero (hF0 : F 0 = ⊤) (k : ℕ) :
+    Set.range (d.quotientLieAction ℒ F hF k) ^ (k + 1) ⊆ {0} := by
+  have step (n b : ℕ) (u : Module.End R (M ⧸ F (k + 1)))
+      (hu : u ∈ Set.range (d.quotientLieAction ℒ F hF k) ^ n) {m : M} (hm : m ∈ F b) :
+      ∃ m' ∈ F (b + n), u (Submodule.Quotient.mk m) = Submodule.Quotient.mk m' := by
+    induction n generalizing b u m with
+    | zero =>
+      rw [pow_zero, Set.mem_one] at hu
+      exact ⟨m, by simpa using hm, by simp [hu]⟩
+    | succ n ih =>
+      rw [pow_succ', Set.mem_mul] at hu
+      obtain ⟨_, ⟨x, rfl⟩, v, hv, rfl⟩ := hu
+      obtain ⟨m', hm', he⟩ := ih b v hv hm
+      refine ⟨⁅x, m'⁆, ?_, ?_⟩
+      · simpa only [Nat.add_succ] using d.lie_mem_succ ℒ F x hm'
+      · rw [mul_apply_eq_comp, he, quotientLieAction_mk]
+  intro u hu
+  rw [Set.mem_singleton_iff]
+  apply LinearMap.ext
+  intro q
+  obtain ⟨m, rfl⟩ := (F (k + 1)).mkQ_surjective q
+  obtain ⟨m', hm', he⟩ := step (k + 1) 0 u hu (by simp [hF0] : m ∈ F 0)
+  rw [Submodule.mkQ_apply, he, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
+  simpa using hm'
 
 /-- Every finite-order acting endomorphism is nilpotent, over any commutative ring. -/
 theorem isNilpotent_quotientLieAction (hF0 : F 0 = ⊤) (k : ℕ) (x : L) :
