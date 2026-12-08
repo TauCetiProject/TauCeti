@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.MapBase
 
 /-!
-# Change of bimodule generators in relative quadratic presentations
+# Maps of relative quadratic presentations over different base algebras
 
-An equivariant linear map carrying degree-two relations to relations induces a map of
-quadratic algebras under the base. An invertible change of generators identifying the
-two relation spaces induces an algebra equivalence.
+A map on the base and a compatible map on the generators induce a map of quadratic
+quotients when they carry relations to relations. Simultaneous equivalences identifying
+the relation subbimodules give an equivalence of the presentations.
 
-## Source
-
-Adapted from the unpublished `DGAInfinity-11.1-remaining-milestones` formalisation
-by The Tau Ceti contributors, stage 06 (`06-direct-left-quadratic-dual.patch`,
-Git tree `d66d6bb4e5d6d32f0975552067654e80128a4989`).
+Adapted from stage 10 of the unpublished `DGAInfinity-11.1-remaining-milestones`
+formalisation, Git tree `f7de1d35fcd0a6f2f1e400fa35db1af8b3be6e0f`.
 -/
 
 public section
@@ -29,85 +27,106 @@ open MulOpposite
 
 namespace TauCeti.RelativeQuadraticAlgebra
 
-universe v uS uV uW
-
-variable {k : Type v} {S : Type uS} {V : Type uV} {W : Type uW}
-  [CommRing k] [Ring S] [Algebra k S]
+variable {k S B V W : Type*} [CommRing k] [Ring S] [Ring B] [Algebra k S] [Algebra k B]
   [AddCommGroup V] [Module k V] [Module S V] [Module Sᵐᵒᵖ V]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
-  [AddCommGroup W] [Module k W] [Module S W] [Module Sᵐᵒᵖ W]
-  [IsScalarTower k S W] [IsScalarTower k Sᵐᵒᵖ W] [SMulCommClass S Sᵐᵒᵖ W]
-  (R : Relations k S V) (Q : Relations k S W)
+  [AddCommGroup W] [Module k W] [Module B W] [Module Bᵐᵒᵖ W]
+  [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W] [SMulCommClass B Bᵐᵒᵖ W]
+  (R : Relations k S V) (P : Relations k B W)
 
 section Map
 
-variable (f : V →ₗ[k] W) (hl : ∀ (s : S) v, f (s • v) = s • f v)
-  (hr : ∀ (s : S) v, f (op s • v) = op s • f v)
-  (h : ∀ z ∈ R, BalancedTensorProduct.map f f hr hl z ∈ Q)
+variable (b : S →ₐ[k] B) (f : V →ₗ[k] W)
+  (hl : ∀ (s : S) v, f (s • v) = b s • f v)
+  (hr : ∀ (s : S) v, f (op s • v) = op (b s) • f v)
+  (h : ∀ z ∈ R, BalancedTensorProduct.mapBase b.toRingHom f f hr hl z ∈ P)
 
-/-- The quotient homomorphism induced by an equivariant change of generators. -/
-def mapGenerators : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAlgebra Q := by
-  let g := (ι Q).comp f
-  have gl (s : S) (v : V) : g (s • v) = base Q s * g v := by simp [g, hl]
-  have gr (s : S) (v : V) : g (op s • v) = g v * base Q s := by simp [g, hr]
-  apply lift R (base Q) g gl gr
+/-- Maps on the base and generators carrying relations to relations induce a quotient map. -/
+def mapBase : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAlgebra P := by
+  let g := (ι P).comp f
+  let j := (base P).comp b
+  have gl (s : S) (v : V) : g (s • v) = j s * g v := by simp [g, hl, j]
+  have gr (s : S) (v : V) : g (op s • v) = g v * j s := by simp [g, hr, j]
+  apply lift R j g gl gr
   intro z hz
-  have he :
-      eval₂ (base Q) g gl gr =
-        (eval₂ (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)).comp
-          (BalancedTensorProduct.map f f hr hl) :=
+  have he : eval₂ j g gl gr =
+      (eval₂ (base P) (ι P) (ι_smul P) (ι_op_smul P)).comp
+        (BalancedTensorProduct.mapBase b.toRingHom f f hr hl) :=
     BalancedTensorProduct.hom_ext fun v w ↦ by simp [g]
   rw [he, LinearMap.comp_apply]
-  exact eval₂_eq_zero_of_hom Q _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) (h z hz)
+  exact eval₂_eq_zero_of_hom P _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) (h z hz)
 
-/-- The induced homomorphism fixes the specified copy of the base. -/
+/-- The induced quotient map acts on the base by the specified algebra map. -/
 @[simp]
-theorem mapGenerators_base (s : S) : mapGenerators R Q f hl hr h (base R s) = base Q s := by
-  unfold mapGenerators
+theorem mapBase_base (s : S) : mapBase R P b f hl hr h (base R s) = base P (b s) := by
+  unfold mapBase
   apply lift_base
 
-/-- The induced homomorphism applies the generator map to a degree-one class. -/
+/-- The induced quotient map applies the specified generator map. -/
 @[simp]
-theorem mapGenerators_ι (v : V) : mapGenerators R Q f hl hr h (ι R v) = ι Q (f v) := by
-  unfold mapGenerators
+theorem mapBase_ι (v : V) : mapBase R P b f hl hr h (ι R v) = ι P (f v) := by
+  unfold mapBase
   apply lift_ι
 
 end Map
 
-variable (e : V ≃ₗ[k] W) (hl : ∀ (s : S) v, e (s • v) = s • e v)
-  (hr : ∀ (s : S) v, e (op s • v) = op s • e v)
-  (h : ∀ z, BalancedTensorProduct.congr e e hr hl z ∈ Q ↔ z ∈ R)
+variable (b : S ≃ₐ[k] B) (e : V ≃ₗ[k] W)
+  (hl : ∀ (s : S) v, e (s • v) = b s • e v)
+  (hr : ∀ (s : S) v, e (op s • v) = op (b s) • e v)
+  (h : ∀ z, BalancedTensorProduct.congrBase b.toRingEquiv e e hr hl z ∈ P ↔ z ∈ R)
 
-/-- A change of generators identifying the relation spaces induces an equivalence of
-quadratic algebras under the base. -/
-def congrGenerators : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlgebra Q := by
-  have il (s : S) (w : W) : e.symm (s • w) = s • e.symm w := e.injective (by simp [hl])
-  have ir (s : S) (w : W) : e.symm (op s • w) = op s • e.symm w := e.injective (by simp [hr])
-  let t := BalancedTensorProduct.congr e e hr hl
-  have hf (z) (hz : z ∈ R) : BalancedTensorProduct.map e.toLinearMap e.toLinearMap hr hl z ∈ Q :=
-    (BalancedTensorProduct.congr_apply e e hr hl z) ▸ (h z).2 hz
-  have he : BalancedTensorProduct.map e.symm.toLinearMap e.symm.toLinearMap ir il =
-      t.symm.toLinearMap :=
-    BalancedTensorProduct.hom_ext fun v w ↦ by simp [t]
-  have hg (z) (hz : z ∈ Q) :
-      BalancedTensorProduct.map e.symm.toLinearMap e.symm.toLinearMap ir il z ∈ R := by
+/-- Equivalent bases and generators identifying the relations give equivalent presentations. -/
+def congrBase : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlgebra P := by
+  let c := BalancedTensorProduct.congrBase b.toRingEquiv e e hr hl
+  have il (s : B) (w : W) : e.symm (s • w) = b.symm s • e.symm w := e.injective (by simp [hl])
+  have ir (s : B) (w : W) : e.symm (op s • w) = op (b.symm s) • e.symm w :=
+    e.injective (by simp [hr])
+  have hf (z) (hz : z ∈ R) :
+      BalancedTensorProduct.mapBase b.toRingHom e.toLinearMap e.toLinearMap hr hl z ∈ P :=
+    (BalancedTensorProduct.congrBase_apply b.toRingEquiv e e hr hl z) ▸ (h z).2 hz
+  have he : BalancedTensorProduct.mapBase b.symm.toRingHom e.symm.toLinearMap
+      e.symm.toLinearMap ir il = c.symm.toLinearMap :=
+    BalancedTensorProduct.hom_ext fun v w ↦ by simp [c]
+  have hg (z) (hz : z ∈ P) :
+      BalancedTensorProduct.mapBase b.symm.toRingHom e.symm.toLinearMap e.symm.toLinearMap
+        ir il z ∈ R := by
     rw [he, LinearEquiv.coe_toLinearMap]
-    exact (h (t.symm z)).1 ((t.apply_symm_apply z).symm ▸ hz)
-  apply AlgEquiv.ofAlgHom (mapGenerators R Q e.toLinearMap hl hr hf)
-    (mapGenerators Q R e.symm.toLinearMap il ir hg)
-  · apply hom_ext Q <;> simp
-  · apply hom_ext R <;> simp
+    exact (h (c.symm z)).1 ((c.apply_symm_apply z).symm ▸ hz)
+  apply AlgEquiv.ofAlgHom (mapBase R P b.toAlgHom e.toLinearMap hl hr hf)
+    (mapBase P R b.symm.toAlgHom e.symm.toLinearMap il ir hg)
+  · apply hom_ext P
+    · intro s
+      change mapBase _ _ _ _ _ _ _ (mapBase _ _ _ _ _ _ _ _) = _
+      rw [mapBase_base P R b.symm.toAlgHom e.symm.toLinearMap il ir hg,
+        mapBase_base R P b.toAlgHom e.toLinearMap hl hr hf]
+      simp
+    · intro v
+      change mapBase _ _ _ _ _ _ _ (mapBase _ _ _ _ _ _ _ _) = _
+      rw [mapBase_ι P R b.symm.toAlgHom e.symm.toLinearMap il ir hg,
+        mapBase_ι R P b.toAlgHom e.toLinearMap hl hr hf]
+      simp
+  · apply hom_ext R
+    · intro s
+      change mapBase _ _ _ _ _ _ _ (mapBase _ _ _ _ _ _ _ _) = _
+      rw [mapBase_base R P b.toAlgHom e.toLinearMap hl hr hf,
+        mapBase_base P R b.symm.toAlgHom e.symm.toLinearMap il ir hg]
+      simp
+    · intro v
+      change mapBase _ _ _ _ _ _ _ (mapBase _ _ _ _ _ _ _ _) = _
+      rw [mapBase_ι R P b.toAlgHom e.toLinearMap hl hr hf,
+        mapBase_ι P R b.symm.toAlgHom e.symm.toLinearMap il ir hg]
+      simp
 
-/-- The induced equivalence fixes the specified copy of the base. -/
+/-- The presentation equivalence acts on the base by the specified algebra equivalence. -/
 @[simp]
-theorem congrGenerators_base (s : S) : congrGenerators R Q e hl hr h (base R s) = base Q s := by
-  unfold congrGenerators
-  exact mapGenerators_base ..
+theorem congrBase_base (s : S) : congrBase R P b e hl hr h (base R s) = base P (b s) := by
+  unfold congrBase
+  exact mapBase_base ..
 
-/-- The induced equivalence applies the change of generators to a degree-one class. -/
+/-- The presentation equivalence applies the specified change of generators. -/
 @[simp]
-theorem congrGenerators_ι (v : V) : congrGenerators R Q e hl hr h (ι R v) = ι Q (e v) := by
-  unfold congrGenerators
-  exact mapGenerators_ι ..
+theorem congrBase_ι (v : V) : congrBase R P b e hl hr h (ι R v) = ι P (e v) := by
+  unfold congrBase
+  exact mapBase_ι ..
 
 end TauCeti.RelativeQuadraticAlgebra

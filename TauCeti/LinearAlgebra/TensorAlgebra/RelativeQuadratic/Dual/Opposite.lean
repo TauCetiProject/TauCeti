@@ -64,25 +64,30 @@ theorem leftDualTensorEquiv_mem_orthogonal_oppositeRelations_iff
 def leftQuadraticDualOpEquiv :
     (leftQuadraticDual R)ᵐᵒᵖ ≃ₐ[k] rightQuadraticDual (oppositeRelations R) := by
   refine (oppositeEquiv (leftDualRelations R)).symm.trans
-    (congrGenerators _ _ (leftDualEquiv k S V) (leftDualEquiv_smul k S V)
+    (congrBase _ _ (AlgEquiv.refl : Sᵐᵒᵖ ≃ₐ[k] Sᵐᵒᵖ) (leftDualEquiv k S V)
+      (leftDualEquiv_smul k S V)
       (leftDualEquiv_op_smul k S V) ?_)
-  simpa only [leftDualTensorEquiv_def] using
-    leftDualTensorEquiv_mem_orthogonal_oppositeRelations_iff R
+  intro p
+  change BalancedTensorProduct.congrBase (RingEquiv.refl Sᵐᵒᵖ)
+    (leftDualEquiv k S V) (leftDualEquiv k S V) _ _ p ∈ _ ↔ _
+  simpa only [BalancedTensorProduct.congrBase_refl, leftDualTensorEquiv_def] using
+    leftDualTensorEquiv_mem_orthogonal_oppositeRelations_iff R p
 
 /-- The equivalence sends the opposed left-dual generator to the form with opposed values. -/
 @[simp]
 theorem leftQuadraticDualOpEquiv_ι (f : L) :
     leftQuadraticDualOpEquiv R (op (ι (leftDualRelations R) f)) =
       ι (orthogonal (oppositeRelations R)) (leftDualEquiv k S V (OppositeBimodule.of k S L f)) := by
-  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_ι, congrGenerators_ι]
+  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_ι]
+  apply congrBase_ι
 
 /-- The equivalence respects the specified opposite base in both presentations. -/
 @[simp]
 theorem leftQuadraticDualOpEquiv_base (s : S) :
     leftQuadraticDualOpEquiv R (op (base (leftDualRelations R) s)) =
       base (orthogonal (oppositeRelations R)) (op s) := by
-  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_base,
-    congrGenerators_base]
+  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_base]
+  apply congrBase_base
 
 /-- The inverse sends a right-dual generator to the opposed generator of the corresponding left
 form. -/
