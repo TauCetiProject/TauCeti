@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
-import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
@@ -29,8 +29,9 @@ readings and for the structures `t ↦ J(±t)` of the positive end of `q`.
   any datum `K_t(s, t) dt` of class `C¹`, such as a continuation homotopy on a neck
   (`IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add_of_contMDiff`).
 * `TauCeti.Floer.exists_contMDiff_eventuallyEq_comp_positiveEndChart_add`: the reading of a map
-  smooth on `S` agrees above the height `2 - ρ` with a map smooth on the whole cylinder, obtained
-  by truncating the height smoothly below (`TauCeti.smoothLowerTruncation`).
+  smooth on `S` agrees above the height `2 - ρ` with a map smooth on the whole cylinder, the
+  extension of the reading from the half-cylinder `s > -ρ`
+  (`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod`).
 * `TauCeti.Floer.tendstoLocallyUniformlyOn_comp_positiveEndChart_add_of_eventuallyEq`: for heights
   `ρₖ → ∞`, readings and such smoothings have the same locally uniform limits.
 * `IsNondegenerate.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le`, in the
@@ -54,23 +55,23 @@ variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- **Smoothing a reading of an end.** The reading `z ↦ u(φ'_q(z + (ρ, 0)))` of a map `u` smooth on
 `S` agrees, near every point at a height above `2 - ρ`, with a map smooth on the whole cylinder
-and of period one in `t`: the reading at the height truncated smoothly below at `1`
-(`TauCeti.smoothLowerTruncation`). -/
+and of period one in `t`: the reading is smooth on the half-cylinder `s > -ρ`, where it lies in
+`S`, so it extends from there
+(`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod`). -/
 theorem exists_contMDiff_eventuallyEq_comp_positiveEndChart_add {q : Puncture}
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal)
     (ρ : ℝ) :
     ∃ w : ℝ × ℝ → M, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧ (∀ s t, w (s, t + 1) = w (s, t)) ∧
       ∀ z : ℝ × ℝ, 2 < z.1 + ρ → w =ᶠ[𝓝 z] fun z ↦ u (positiveEndChart q (z + (ρ, 0))) := by
-  refine ⟨fun z ↦ u (positiveEndChart q (smoothLowerTruncation 1 2 (z.1 + ρ), z.2)),
-    (hu.comp_contMDiff ((contDiff_positiveEndChart q _).comp
-      (((contDiff_smoothLowerTruncation 1 2).comp (contDiff_fst.add contDiff_const)).prodMk
-        contDiff_snd)).contMDiff fun z ↦ positiveEndChart_mem_thricePuncturedSphereReal
-          (zero_lt_one.trans_le (le_smoothLowerTruncation one_le_two _))),
-    fun s t ↦ by simp only [positiveEndChart_add_one], fun z hz ↦ ?_⟩
-  filter_upwards [(isOpen_lt continuous_const (continuous_fst.add continuous_const)).mem_nhds
-    (Set.mem_ofPred_eq.mpr hz)] with ⟨s, t⟩ hy
-  have hy' : 2 ≤ s + ρ := le_of_lt hy
-  simp only [smoothLowerTruncation_of_right_le one_lt_two hy', Prod.mk_add_mk, add_zero]
+  obtain ⟨w, hw, hwper, h⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod
+    (a := -ρ) (m := 2 - ρ)
+    (u := fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) (by linarith)
+    (hu.comp ((contDiff_positiveEndChart q _).comp
+      (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z hz ↦
+        positiveEndChart_mem_thricePuncturedSphereReal (by
+          simp only [Prod.fst_add]; linarith [mem_Ioi.1 hz.1]))
+    fun s t ↦ by simp only [Prod.mk_add_mk, add_zero, positiveEndChart_add_one]
+  exact ⟨w, hw, hwper, fun z hz ↦ eventuallyEq_nhds_of_forall_lt_fst h (by linarith)⟩
 
 omit [TopologicalSpace M] in
 /-- **Readings and their smoothings have the same locally uniform limits.** If maps `w k` agree near
