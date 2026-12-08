@@ -33,7 +33,9 @@ The **contracted product** `G ×^{H_x} U` (`MulAction.CleanContracted`) is the q
 identifying `(g, u)` with `(g * h⁻¹, h • u)` for `h ∈ H_x`; it maps to `X` by `[g, u] ↦ g • u`
 (`MulAction.cleanContractedMap`), with image `⋃ g, g • U`. An open neighbourhood of `x` is `G`-clean
 exactly when it is `H_x`-stable and this map is injective (`MulAction.isGClean_iff_injective`), so
-that the union of the translates of a clean neighbourhood is `G ×^{H_x} U`.
+that `[g, u] ↦ g • u` is a bijection from `G ×^{H_x} U` onto the union of the translates of a clean
+neighbourhood. Injectivity alone, for any set `U`, means that `U` is disjoint from its translates
+by the elements not fixing `x` (`MulAction.injective_cleanContractedMap_iff`).
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ that the union of the translates of a clean neighbourhood is `G ×^{H_x} U`.
 * `MulAction.IsGClean.smul_mem_iff`: for `y ∈ U`, `g • y ∈ U` exactly when `g • x = x`.
 * `MulAction.IsGClean.inter`, `MulAction.IsGClean.smul`: clean neighbourhoods of `x` are closed
   under intersection, and translating one by `g` gives a clean neighbourhood of `g • x`.
+* `MulAction.injective_cleanContractedMap_iff`: `[g, u] ↦ g • u` is injective exactly when `U` is
+  disjoint from its translates by the elements not fixing `x`.
 * `MulAction.isGClean_iff_injective`: the injectivity criterion through the contracted product.
 
 ## References
@@ -59,11 +63,11 @@ that the union of the translates of a clean neighbourhood is `G ×^{H_x} U`.
 
 public section
 
-open Function Set Topology
+open Function Set Topology MulAction
 
 open scoped Pointwise
 
-namespace MulAction
+namespace TauCeti.MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X] {x y : X} {U V : Set X}
 
@@ -244,6 +248,26 @@ theorem range_cleanContractedMap : range (cleanContractedMap G x U) = ⋃ g : G,
   · rintro ⟨g, u, hu, rfl⟩
     exact ⟨CleanContracted.mk g ⟨u, hu⟩, rfl⟩
 
+/-- The map `[g, u] ↦ g • u` is injective on the contracted product `G ×^{H_x} U` exactly when `U`
+is disjoint from its translates by the elements of `G` not fixing `x`. -/
+theorem injective_cleanContractedMap_iff :
+    Injective (cleanContractedMap G x U) ↔ ∀ g : G, g • x ≠ x → Disjoint U (g • U) := by
+  refine ⟨fun hinj g hg ↦ Set.disjoint_left.mpr ?_, fun hd c c' hcc' ↦ ?_⟩
+  · -- If `y = g • z` with `y, z ∈ U`, then `[1, y] = [g, z]`, which forces `g` to fix `x`.
+    rintro _ hy ⟨z, hz, rfl⟩
+    have := hinj (a₁ := CleanContracted.mk 1 ⟨_, hy⟩) (a₂ := CleanContracted.mk g ⟨z, hz⟩)
+      (by simp)
+    obtain ⟨h, hhx, rfl, -⟩ := CleanContracted.mk_eq_mk_iff.mp this
+    exact hg (by rw [one_mul, inv_smul_eq_iff, hhx])
+  · -- If `g • u = g' • u'`, then `g'⁻¹ * g` carries `u` to `u'` in `U`, so it fixes `x`.
+    obtain ⟨⟨g, u⟩, rfl⟩ := CleanContracted.mk_surjective c
+    obtain ⟨⟨g', u'⟩, rfl⟩ := CleanContracted.mk_surjective c'
+    simp only [cleanContractedMap_mk] at hcc'
+    have hu' : (g'⁻¹ * g) • (u : X) = u' := by rw [mul_smul, hcc', inv_smul_smul]
+    refine CleanContracted.mk_eq_mk_iff.mpr ⟨g'⁻¹ * g, ?_, by group, hu'.symm⟩
+    by_contra hne
+    exact Set.disjoint_left.mp (hd _ hne) (hu' ▸ u'.property) (smul_mem_smul_set u.property)
+
 variable [TopologicalSpace X]
 
 /-- **The injectivity criterion.** An open neighbourhood `U` of `x` is `G`-clean at `x` exactly
@@ -252,21 +276,8 @@ product `G ×^{H_x} U`. -/
 theorem isGClean_iff_injective (hU : IsOpen U) (hx : x ∈ U) :
     IsGClean G x U ↔
       (∀ h : G, h • x = x → h • U = U) ∧ Injective (cleanContractedMap G x U) := by
-  refine ⟨fun hc ↦ ⟨hc.smul_eq, fun c c' hcc' ↦ ?_⟩, fun ⟨hstab, hinj⟩ ↦ ⟨hU, hx, hstab, ?_⟩⟩
-  · -- If `g • u = g' • u'`, then `g'⁻¹ * g` carries `u` to `u'` in `U`, so it fixes `x`.
-    obtain ⟨⟨g, u⟩, rfl⟩ := CleanContracted.mk_surjective c
-    obtain ⟨⟨g', u'⟩, rfl⟩ := CleanContracted.mk_surjective c'
-    simp only [cleanContractedMap_mk] at hcc'
-    have hu' : (g'⁻¹ * g) • (u : X) = u' := by rw [mul_smul, hcc', inv_smul_smul]
-    exact CleanContracted.mk_eq_mk_iff.mpr
-      ⟨g'⁻¹ * g, (hc.smul_mem_iff u.property).mp (hu' ▸ u'.property), by group, hu'.symm⟩
-  · -- If `y = g • z` with `y, z ∈ U`, then `[1, y] = [g, z]`, which forces `g` to fix `x`.
-    refine fun g hg ↦ Set.disjoint_left.mpr ?_
-    rintro _ hy ⟨z, hz, rfl⟩
-    have := hinj (a₁ := CleanContracted.mk 1 ⟨_, hy⟩) (a₂ := CleanContracted.mk g ⟨z, hz⟩)
-      (by simp)
-    obtain ⟨h, hhx, rfl, -⟩ := CleanContracted.mk_eq_mk_iff.mp this
-    exact hg (by rw [one_mul, inv_smul_eq_iff, hhx])
+  rw [injective_cleanContractedMap_iff]
+  exact ⟨fun hc ↦ ⟨hc.smul_eq, hc.disjoint_smul⟩, fun ⟨hstab, hd⟩ ↦ ⟨hU, hx, hstab, hd⟩⟩
 
 /-! ### Examples -/
 
@@ -305,22 +316,14 @@ example (h : ∀ (g : G) (y : X), g • y = y) (hU : IsOpen U) (hx : x ∈ U) :
 -- stabiliser of `x` is nontrivial.
 example : Injective (cleanContractedMap G x {x}) ∧
     range (cleanContractedMap G x {x}) = orbit G x := by
-  refine ⟨fun c c' hcc' ↦ ?_, ?_⟩
-  · obtain ⟨⟨g, ⟨_, rfl⟩⟩, rfl⟩ := CleanContracted.mk_surjective c
-    obtain ⟨⟨g', ⟨_, rfl⟩⟩, rfl⟩ := CleanContracted.mk_surjective c'
-    simp only [cleanContractedMap_mk] at hcc'
-    exact CleanContracted.mk_eq_mk_iff.mpr
-      ⟨g'⁻¹ * g, by rw [mul_smul, hcc', inv_smul_smul], by group, by rw [mul_smul, hcc',
-        inv_smul_smul]⟩
+  refine ⟨injective_cleanContractedMap_iff.mpr fun g hg ↦ ?_, ?_⟩
+  · rw [smul_set_singleton, disjoint_singleton]
+    exact hg.symm
   · rw [range_cleanContractedMap]
     ext y
     simp [mem_orbit_iff, eq_comm]
 
 section NegReal
-
-/-- The action of `ℤˣ = {±1}` on `ℝ`: `-1` acts by negation. -/
-private theorem neg_one_units_smul (r : ℝ) : (-1 : ℤˣ) • r = -r := by
-  simp [Units.smul_def]
 
 -- For `ℤ/2 = ℤˣ` acting on `ℝ` by negation, `(1/2, 3/2)` is clean at `1`, whose stabiliser is
 -- trivial: its translate `(-3/2, -1/2)` is disjoint from it.
@@ -331,13 +334,13 @@ example : IsGClean ℤˣ (1 : ℝ) (Ioo (1 / 2) (3 / 2)) where
     obtain rfl | rfl := Int.units_eq_one_or g
     · ext y
       rw [mem_smul_set_iff_inv_smul_mem, inv_one, one_smul]
-    · norm_num [neg_one_units_smul] at hg
+    · norm_num [Units.neg_smul, one_smul] at hg
   disjoint_smul g hg := by
     obtain rfl | rfl := Int.units_eq_one_or g
     · exact absurd (one_smul ℤˣ _) hg
     · refine Set.disjoint_left.mpr ?_
       rintro _ hy ⟨z, hz, rfl⟩
-      simp only [neg_one_units_smul, mem_Ioo] at hy
+      simp only [Units.neg_smul, one_smul, mem_Ioo] at hy
       linarith [hy.1, hz.1]
 
 -- `(-1, 1)` is clean at `0`, whose stabiliser is all of `ℤˣ`: it is its own translate.
@@ -349,17 +352,17 @@ example : IsGClean ℤˣ (0 : ℝ) (Ioo (-1) 1) where
     · ext y
       rw [mem_smul_set_iff_inv_smul_mem, inv_one, one_smul]
     · ext y
-      rw [mem_smul_set_iff_inv_smul_mem, Int.units_inv_eq_self, neg_one_units_smul, mem_Ioo,
-        mem_Ioo]
+      rw [mem_smul_set_iff_inv_smul_mem, Int.units_inv_eq_self, Units.neg_smul, one_smul,
+        mem_Ioo, mem_Ioo]
       constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
   disjoint_smul g hg := absurd (smul_zero g) hg
 
 -- `(-1/2, 3/2)` is not clean at `1`: it contains both `1/4` and its translate `-1/4`.
 example : ¬IsGClean ℤˣ (1 : ℝ) (Ioo (-1 / 2) (3 / 2)) := fun h ↦ by
   have := (h.smul_mem_iff (y := 1 / 4) (g := -1) (by norm_num)).mp
-    (by norm_num [neg_one_units_smul])
-  norm_num [neg_one_units_smul] at this
+    (by norm_num [Units.neg_smul, one_smul])
+  norm_num [Units.neg_smul, one_smul] at this
 
 end NegReal
 
-end MulAction
+end TauCeti.MulAction
