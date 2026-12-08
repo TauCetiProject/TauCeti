@@ -385,21 +385,24 @@ private theorem iteratedDeriv_succ_of_gaussEquation {a b c : 𝕂} {w : 𝕂 →
       linear_combination hx
     rw [hev.iteratedDeriv_eq, iteratedDeriv_const]
     simp
-  rw [hR, iteratedDeriv_fun_sub, iteratedDeriv_fun_sub, iteratedDeriv_fun_add,
-    iteratedDeriv_fun_sub, iteratedDeriv_const_mul, iteratedDeriv_const_mul,
+  -- Distribute the derivative over the summands, which are smooth at `0` since `w`, `w'` and
+  -- `w''` are analytic there.
+  have c₀ : ContDiffAt 𝕂 n w 0 := hw.contDiffAt.of_le le_top
+  have c₁ : ContDiffAt 𝕂 n (iteratedDeriv 1 w) 0 := h₁.contDiffAt.of_le le_top
+  have c₂ : ContDiffAt 𝕂 n (iteratedDeriv 2 w) 0 := h₂.contDiffAt.of_le le_top
+  simp (disch := fun_prop) only [hR, iteratedDeriv_fun_sub, iteratedDeriv_fun_add,
     iteratedDeriv_const_mul, iteratedDeriv_pow_sub_smul_iteratedDeriv,
-    iteratedDeriv_pow_sub_smul_iteratedDeriv, iteratedDeriv_pow_sub_smul_iteratedDeriv,
     iteratedDeriv_iteratedDeriv] at hR0
-  · rcases n with _ | n
-    · simp at hR0 ⊢
-      linear_combination hR0
-    · simp only [Nat.descFactorial_one, Nat.succ_descFactorial_succ, Nat.descFactorial_zero,
-        nsmul_eq_mul, Nat.add_sub_cancel, show n + 1 + 2 - 1 = n + 2 by omega,
-        show n + 1 + 2 - 2 = n + 1 by omega] at hR0
-      push_cast at hR0 ⊢
-      linear_combination hR0
-  -- The side goals of the rewrites: each summand is smooth at `0`, being analytic there.
-  all_goals exact (AnalyticAt.contDiffAt (by fun_prop)).of_le le_top
+  rcases n with _ | n
+  · simp only [Nat.descFactorial_succ, tsub_self, Nat.descFactorial_zero, mul_one, zero_add,
+      Nat.add_one_sub_one, iteratedDeriv_one, zero_nsmul, zero_tsub, mul_zero, iteratedDeriv_zero,
+      sub_self, sub_zero, CharP.cast_eq_zero] at hR0 ⊢
+    linear_combination hR0
+  · simp only [Nat.descFactorial_one, Nat.succ_descFactorial_succ, Nat.descFactorial_zero,
+      nsmul_eq_mul, Nat.add_sub_cancel, show n + 1 + 2 - 1 = n + 2 by omega,
+      show n + 1 + 2 - 2 = n + 1 by omega] at hR0
+    push_cast at hR0 ⊢
+    linear_combination hR0
 
 /-- **The solution of Gauss's hypergeometric equation analytic at `0`.** If `c` is not a
 nonpositive integer and `w` is analytic at `0` and satisfies

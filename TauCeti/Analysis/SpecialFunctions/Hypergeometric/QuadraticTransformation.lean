@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Quadratic transformations of the Gauss function near the origin
@@ -152,36 +153,6 @@ end RCLike
 
 open Complex
 
-/-- The power `p(y) = (1 − κ y)^μ` and its first two derivatives at a point `z` with
-`1 − κ z ∈ slitPlane`, written through `Q = (1 − κ z)^{μ−2}`: `p = Q (1 − κ z)²`,
-`p′ = −κ μ Q (1 − κ z)` and `p′′ = κ² μ (μ − 1) Q`. -/
-private theorem one_sub_mul_cpow_derivs {κ μ z : ℂ} (hz : 1 - κ * z ∈ slitPlane) :
-    (1 - κ * z) ^ μ = (1 - κ * z) ^ (μ - 2) * (1 - κ * z) ^ 2 ∧
-    deriv (fun y => (1 - κ * y) ^ μ) z = -(κ * μ) * ((1 - κ * z) ^ (μ - 2) * (1 - κ * z)) ∧
-    deriv (deriv fun y => (1 - κ * y) ^ μ) z = κ ^ 2 * μ * (μ - 1) * (1 - κ * z) ^ (μ - 2) := by
-  have hne : 1 - κ * z ≠ 0 := slitPlane_ne_zero hz
-  have hd (y : ℂ) (hy : 1 - κ * y ∈ slitPlane) :
-      HasDerivAt (fun y => (1 - κ * y) ^ μ) (μ * (1 - κ * y) ^ (μ - 1) * -(κ * 1)) y :=
-    (((hasDerivAt_id' y).const_mul κ).const_sub 1).cpow_const hy
-  have hev : deriv (fun y => (1 - κ * y) ^ μ) =ᶠ[𝓝 z]
-      fun y => μ * (1 - κ * y) ^ (μ - 1) * -(κ * 1) := by
-    have hc : Continuous fun y : ℂ => 1 - κ * y := by fun_prop
-    filter_upwards [hc.continuousAt.eventually (isOpen_slitPlane.mem_nhds hz)] with y hy
-    exact (hd y hy).deriv
-  have hd2 : HasDerivAt (fun y => μ * (1 - κ * y) ^ (μ - 1) * -(κ * 1))
-      (μ * ((μ - 1) * (1 - κ * z) ^ (μ - 1 - 1) * -(κ * 1)) * -(κ * 1)) z :=
-    (((((hasDerivAt_id' z).const_mul κ).const_sub 1).cpow_const hz).const_mul μ).mul_const _
-  have h₁ : (1 - κ * z) ^ (μ - 1) = (1 - κ * z) ^ (μ - 2) * (1 - κ * z) := by
-    rw [show μ - 1 = (μ - 2) + 1 by ring, cpow_add _ _ hne, cpow_one]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [show μ = (μ - 1) + 1 by ring, cpow_add _ _ hne, cpow_one,
-      show μ - 1 + 1 - 2 = μ - 2 by ring, h₁]
-    ring
-  · rw [(hd z hz).deriv, h₁]
-    ring
-  · rw [(hd2.congr_of_eventuallyEq hev).deriv, show μ - 1 - 1 = μ - 2 by ring]
-    ring
-
 /-- **A quadratic transformation of the Gauss function** (DLMF 15.8.20), near `0`: if `c` is not
 a nonpositive integer, then
 `F(a, 1 − a; c; z) = (1 − z)^{c−1} F(c/2 − a/2, c/2 + a/2 − 1/2; c; 4z(1 − z))` for `z` near
@@ -199,10 +170,17 @@ theorem ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq {a c : ℂ}
   filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with z hz₁ hz
   rw [mem_ball_zero_iff] at hz₁
   have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a' b' c hc hz
-  obtain ⟨hp₀, hp₁, hp₂⟩ := one_sub_mul_cpow_derivs (κ := 1) (μ := c - 1) (z := z)
-    (by simpa using one_sub_mem_slitPlane_of_norm_lt_one hz₁)
-  simp only [one_mul] at hp₀ hp₁ hp₂
-  rw [hp₁, hp₂, hp₀, deriv_deriv_four_mul_mul_one_sub, deriv_four_mul_mul_one_sub]
+  have hs : 1 - 1 * z ∈ slitPlane := by simpa using one_sub_mem_slitPlane_of_norm_lt_one hz₁
+  have hp₁ := (hasDerivAt_one_sub_mul_cpow (μ := c - 1) hs).deriv
+  have hp₂ := deriv_deriv_one_sub_mul_cpow (μ := c - 1) hs
+  simp only [one_mul] at hs hp₁ hp₂
+  -- Write the powers of `1 - z` through `Q = (1 - z)^{c−3}`.
+  have hne : 1 - z ≠ 0 := slitPlane_ne_zero hs
+  have hq₁ : (1 - z) ^ (c - 1 - 1) = (1 - z) ^ (c - 1 - 2) * (1 - z) := by
+    rw [← cpow_add_one_of_ne_zero hne, show c - 1 - 2 + 1 = c - 1 - 1 by ring]
+  have hq₀ : (1 - z) ^ (c - 1) = (1 - z) ^ (c - 1 - 1) * (1 - z) := by
+    rw [← cpow_add_one_of_ne_zero hne, show c - 1 - 1 + 1 = c - 1 by ring]
+  rw [hp₁, hp₂, hq₀, hq₁, deriv_deriv_four_mul_mul_one_sub, deriv_four_mul_mul_one_sub]
   -- The equation of `F` at `w = 4z(1 − z)`, times `4 (1 − z)^{c−1}`.
   linear_combination 4 * (1 - z) ^ (c - 1 - 2) * (1 - z) ^ 2 * hF
 
@@ -250,10 +228,19 @@ theorem ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq {a b : ℂ}
   rw [mem_ball_zero_iff] at hz₁
   have h2 : 2 - z ≠ 0 := fun h => by norm_num [show z = 2 by linear_combination -h] at hz₁
   have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a' b' c' hc' hz
-  obtain ⟨hp₀, hp₁, hp₂⟩ := one_sub_mul_cpow_derivs (κ := 2⁻¹) (μ := -a) (z := z)
-    (one_sub_mem_slitPlane_of_norm_lt_one (by rw [norm_mul]; norm_num; linarith))
-  simp only [inv_mul_eq_div] at hp₀ hp₁ hp₂
-  rw [hp₁, hp₂, hp₀, deriv_deriv_div_two_sub_sq h2, (hasDerivAt_div_two_sub_sq h2).deriv]
+  have hs : 1 - 2⁻¹ * z ∈ slitPlane := one_sub_mem_slitPlane_of_norm_lt_one <| by
+    rw [norm_mul, norm_inv, Complex.norm_two]
+    linarith
+  have hp₁ := (hasDerivAt_one_sub_mul_cpow (μ := -a) hs).deriv
+  have hp₂ := deriv_deriv_one_sub_mul_cpow (μ := -a) hs
+  simp only [inv_mul_eq_div] at hs hp₁ hp₂
+  -- Write the powers of `1 - z/2` through `Q = (1 - z/2)^{−a−2}`.
+  have hne : 1 - z / 2 ≠ 0 := slitPlane_ne_zero hs
+  have hq₁ : (1 - z / 2) ^ (-a - 1) = (1 - z / 2) ^ (-a - 2) * (1 - z / 2) := by
+    rw [← cpow_add_one_of_ne_zero hne, show -a - 2 + 1 = -a - 1 by ring]
+  have hq₀ : (1 - z / 2) ^ (-a) = (1 - z / 2) ^ (-a - 1) * (1 - z / 2) := by
+    rw [← cpow_add_one_of_ne_zero hne, show -a - 1 + 1 = -a by ring]
+  rw [hp₁, hp₂, hq₀, hq₁, deriv_deriv_div_two_sub_sq h2, (hasDerivAt_div_two_sub_sq h2).deriv]
   -- The equation of `F` at `w = (z/(2 − z))²`, where `1 − w = 4(1 − z)/(2 − z)²`, times
   -- `z (1 − z/2)^{−a−2}`; the remainder is an identity of rational functions of `z`.
   linear_combination (norm := skip) z * (1 - z / 2) ^ (-a - 2) * hF
