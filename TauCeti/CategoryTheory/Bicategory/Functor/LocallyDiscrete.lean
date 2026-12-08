@@ -122,6 +122,20 @@ lemma comp_mapComp'_eq_mapComp' {a b c : B₀} (u : a ⟶ b) (v : b ⟶ c) (uv :
   subst huv
   rw [mapComp'_eq_mapComp, comp_mapComp_eq_mapComp']
 
+/-- If the composition comparisons of `F : LocallyDiscrete Γ ⥤ᵖ B` agree at each composite `g ≫ h`
+with a factorization-indexed family `c`, then its flexible comparisons `F.mapComp'` agree with `c`
+at every factorization `g ≫ h = k`. -/
+lemma mapComp'_eq_of_mapComp {Γ : Type*} [Category* Γ] {B : Type*} [Bicategory B]
+    (F : LocallyDiscrete Γ ⥤ᵖ B)
+    (c : ∀ {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r), g ≫ h = gh →
+      (F.map gh.toLoc ≅ F.map g.toLoc ≫ F.map h.toLoc))
+    (hc : ∀ {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r),
+      F.mapComp g.toLoc h.toLoc = c g h (g ≫ h) rfl)
+    {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (k : p ⟶ r) (hk : g ≫ h = k) :
+    F.mapComp' g.toLoc h.toLoc k.toLoc (Discrete.ext hk) = c g h k hk := by
+  subst hk
+  exact (F.mapComp'_eq_mapComp g.toLoc h.toLoc).trans (hc g h)
+
 /-! ### Pulling back along identities and composites of functors -/
 
 section ToPseudofunctor

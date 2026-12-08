@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
 public import TauCeti.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Discrete.Basic
+import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 import Mathlib.CategoryTheory.Equivalence
 
 /-!
@@ -520,7 +521,9 @@ open Pseudofunctor.StrongTrans
 
 /-- An adjoint equivalence in `Cat` yields an equivalence of categories with the same functor,
 inverse, unit, and counit (without adjointifying). -/
--- Exposed so that its functor, inverse, unit, and counit reduce directly to those of `e`.
+-- Exposed because Lean 4's `module` system requires `@[expose]` for `@[simps]` and to state the
+-- dependent `unitIso`/`counitIso` projections (whose types mention `functor` and `inverse`)
+-- without casts, as in `appEquivalence` below.
 @[expose, simps]
 def toEquivalence {C D : Cat.{v, w}} (e : Bicategory.Equivalence C D) :
     (C : Type w) ≌ D where
@@ -529,8 +532,7 @@ def toEquivalence {C D : Cat.{v, w}} (e : Bicategory.Equivalence C D) :
   unitIso := Cat.Hom.toNatIso e.unit
   counitIso := Cat.Hom.toNatIso e.counit
   functor_unitIso_comp X := by
-    have h := congrArg (fun α ↦ α.toNatTrans.app X) (congrArg Iso.hom e.left_triangle)
-    simpa [leftZigzagIso_hom, leftZigzag, bicategoricalComp] using h
+    exact (CategoryTheory.Adjunction.ofCat e.adj).left_triangle_components X
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
 

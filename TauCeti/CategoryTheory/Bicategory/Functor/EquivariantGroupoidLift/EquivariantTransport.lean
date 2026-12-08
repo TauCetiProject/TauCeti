@@ -330,14 +330,18 @@ lemma equivariantTransportEquivalence_unit {p q : Γ} (g : p ≅ q) :
     (N.equivariantTransportEquivalence g).unit =
       (N.transportStrongTransId p).symm ≪≫
         N.transportStrongTransComp g.hom g.inv (𝟙 p) g.hom_inv_id := by
-  have aux {k : (⟨p⟩ : LocallyDiscrete Γ) ⟶ ⟨p⟩} (hk : g.hom.toLoc ≫ g.inv.toLoc = k) :
-      N.equivariantTransport.map₂Iso (eqToIso hk.symm) ≪≫
-          N.equivariantTransport.mapComp g.hom.toLoc g.inv.toLoc =
-        N.transportStrongTransComp g.hom g.inv k.as (congrArg Discrete.as hk) := by
-    subst hk
-    rw [PrelaxFunctor.map₂Iso_eqToIso, eqToIso_refl, Iso.refl_trans]
-    rfl
-  exact congrArg ((N.transportStrongTransId p).symm ≪≫ ·) (aux (Discrete.ext g.hom_inv_id))
+  have hcomp :
+      N.equivariantTransport.mapComp' g.hom.toLoc g.inv.toLoc (𝟙 (⟨p⟩ : LocallyDiscrete Γ))
+          (Discrete.ext g.hom_inv_id) =
+        N.transportStrongTransComp g.hom g.inv (𝟙 p) g.hom_inv_id :=
+    N.equivariantTransport.mapComp'_eq_of_mapComp
+      (fun f h fh hfh ↦ N.transportStrongTransComp f h fh hfh)
+      (fun f h ↦ N.equivariantTransport_mapComp f.toLoc h.toLoc) g.hom g.inv (𝟙 p) g.hom_inv_id
+  dsimp only [equivariantTransportEquivalence]
+  simp only [Pseudofunctor.mapEquivalence_toLocEquivalence_unit, equivariantTransport_mapId, hcomp]
+  -- Both sides coincide up to the definitional identification of `N.equivariantTransport.obj ⟨p⟩`
+  -- with `actions p` in the `Iso.trans` endpoints.
+  rfl
 
 /-- The counit of `equivariantTransportEquivalence g` is built from `transportStrongTransComp` and
 `transportStrongTransId`. -/
@@ -345,22 +349,31 @@ lemma equivariantTransportEquivalence_counit {p q : Γ} (g : p ≅ q) :
     (N.equivariantTransportEquivalence g).counit =
       (N.transportStrongTransComp g.inv g.hom (𝟙 q) g.inv_hom_id).symm ≪≫
         N.transportStrongTransId q := by
-  have aux {k : (⟨q⟩ : LocallyDiscrete Γ) ⟶ ⟨q⟩} (hk : g.inv.toLoc ≫ g.hom.toLoc = k) :
-      (N.equivariantTransport.mapComp g.inv.toLoc g.hom.toLoc).symm ≪≫
-          N.equivariantTransport.map₂Iso (eqToIso hk) =
-        (N.transportStrongTransComp g.inv g.hom k.as (congrArg Discrete.as hk)).symm := by
-    subst hk
-    rw [PrelaxFunctor.map₂Iso_eqToIso, eqToIso_refl, Iso.trans_refl]
-    rfl
-  exact (Iso.trans_assoc _ _ _).symm.trans
-    (congrArg (· ≪≫ N.transportStrongTransId q) (aux (Discrete.ext g.inv_hom_id)))
+  have hcomp :
+      N.equivariantTransport.mapComp' g.inv.toLoc g.hom.toLoc (𝟙 (⟨q⟩ : LocallyDiscrete Γ))
+          (Discrete.ext g.inv_hom_id) =
+        N.transportStrongTransComp g.inv g.hom (𝟙 q) g.inv_hom_id :=
+    N.equivariantTransport.mapComp'_eq_of_mapComp
+      (fun f h fh hfh ↦ N.transportStrongTransComp f h fh hfh)
+      (fun f h ↦ N.equivariantTransport_mapComp f.toLoc h.toLoc) g.inv g.hom (𝟙 q) g.inv_hom_id
+  dsimp only [equivariantTransportEquivalence]
+  simp only [Pseudofunctor.mapEquivalence_toLocEquivalence_counit, equivariantTransport_mapId,
+    hcomp]
+  -- Both sides coincide up to the definitional identification of `N.equivariantTransport.obj ⟨q⟩`
+  -- with `actions q` in the `Iso.trans` endpoints.
+  rfl
 
 @[simp]
 lemma equivariantTransportEquivalence_unit_hom_as_app_toNatTrans_app {p q : Γ} (g : p ≅ q)
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
     ((N.equivariantTransportEquivalence g).unit.hom.as.app a).toNatTrans.app X =
       (N.transportId p).inv.app X ≫ (N.transportComp g.hom g.inv (𝟙 p) g.hom_inv_id).inv.app X := by
-  rw [equivariantTransportEquivalence_unit]
+  rw [equivariantTransportEquivalence_unit, Iso.trans_hom, Iso.symm_hom,
+    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    transportStrongTransId_inv_as_app_toNatTrans_app,
+    transportStrongTransComp_hom_as_app_toNatTrans_app]
+  -- Both sides agree up to the definitional equality of the category instances on
+  -- `(actions p).obj a` and `fiber actions p`.
   rfl
 
 @[simp]
@@ -368,7 +381,11 @@ lemma equivariantTransportEquivalence_unit_inv_as_app_toNatTrans_app {p q : Γ} 
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
     ((N.equivariantTransportEquivalence g).unit.inv.as.app a).toNatTrans.app X =
       (N.transportComp g.hom g.inv (𝟙 p) g.hom_inv_id).hom.app X ≫ (N.transportId p).hom.app X := by
-  rw [equivariantTransportEquivalence_unit]
+  rw [equivariantTransportEquivalence_unit, Iso.trans_inv, Iso.symm_inv,
+    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    transportStrongTransId_hom_as_app_toNatTrans_app,
+    transportStrongTransComp_inv_as_app_toNatTrans_app]
+  -- Both sides agree up to the definitional equality of `(actions p).obj a` and `fiber actions p`.
   rfl
 
 @[simp]
@@ -376,7 +393,11 @@ lemma equivariantTransportEquivalence_counit_hom_as_app_toNatTrans_app {p q : Γ
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions q) :
     ((N.equivariantTransportEquivalence g).counit.hom.as.app a).toNatTrans.app X =
       (N.transportComp g.inv g.hom (𝟙 q) g.inv_hom_id).hom.app X ≫ (N.transportId q).hom.app X := by
-  rw [equivariantTransportEquivalence_counit]
+  rw [equivariantTransportEquivalence_counit, Iso.trans_hom, Iso.symm_hom,
+    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    transportStrongTransId_hom_as_app_toNatTrans_app,
+    transportStrongTransComp_inv_as_app_toNatTrans_app]
+  -- Both sides agree up to the definitional equality of `(actions q).obj a` and `fiber actions q`.
   rfl
 
 @[simp]
@@ -384,7 +405,11 @@ lemma equivariantTransportEquivalence_counit_inv_as_app_toNatTrans_app {p q : Γ
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions q) :
     ((N.equivariantTransportEquivalence g).counit.inv.as.app a).toNatTrans.app X =
       (N.transportId q).inv.app X ≫ (N.transportComp g.inv g.hom (𝟙 q) g.inv_hom_id).inv.app X := by
-  rw [equivariantTransportEquivalence_counit]
+  rw [equivariantTransportEquivalence_counit, Iso.trans_inv, Iso.symm_inv,
+    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    transportStrongTransId_inv_as_app_toNatTrans_app,
+    transportStrongTransComp_hom_as_app_toNatTrans_app]
+  -- Both sides agree up to the definitional equality of `(actions q).obj a` and `fiber actions q`.
   rfl
 
 /-- The action of the endomorphism monoid `End p` on the prescribed categorical action
