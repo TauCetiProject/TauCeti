@@ -7,32 +7,20 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial
+public import TauCeti.Combinatorics.SimpleGraph.Contract
 
 import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Contraction and the deletion–contraction recurrence
 
-For vertices `u`, `v` of a simple graph `G`, the contraction `G.contract u v` is the graph on
-`{x // x ≠ v}` in which `v` is merged into `u`: `x` and `y` are adjacent when they are distinct
-and either adjacent in `G`, or one of them is `u` and the other is adjacent to `v` in `G`. The
-loop that arises when `u` and `v` are adjacent is discarded and parallel edges are merged.
-
 For an edge `uv` of a graph on a finite vertex type, the chromatic polynomial satisfies the
 deletion–contraction recurrence `P_G = P_{G - uv} - P_{G / uv}`: a proper colouring of `G - uv`
 either gives `u` and `v` different colours, and is then a proper colouring of `G`, or gives them
 the same colour, and is then a proper colouring of `G / uv`.
 
-## Main definitions
-
-* `SimpleGraph.contract`: the contraction of the pair `u`, `v`.
-
 ## Main statements
 
-* `SimpleGraph.contract_adj`: adjacency in the contraction.
-* `SimpleGraph.contract_adj_left`: for `u ≠ v`, the merged vertex `u` is adjacent to `y` exactly
-  when `y ≠ u` and `y` is a neighbour of `u` or of `v`.
-* `SimpleGraph.contract_adj_of_ne`: adjacencies between vertices other than `u` are those of `G`.
 * `SimpleGraph.chromaticPolynomial_eq_sub`: deletion–contraction for the chromatic polynomial.
 
 ## References
@@ -40,8 +28,8 @@ the same colour, and is then a proper colouring of `G / uv`.
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge Mathematical Library, Cambridge
   University Press, 1993, Proposition 9.3, p. 65.
 
-The definition and the proof of the recurrence are adapted from `contract`, `contract_adj_iff`
-and `chromaticPolynomial_eq_sub` of B. Braams, `lean-ASGT`, file
+The proof of the recurrence is adapted from `contract_adj_iff` and `chromaticPolynomial_eq_sub`
+of B. Braams, `lean-ASGT`, file
 `ASGT/GraphPolynomials/Chromatic.lean` (<https://github.com/bjbraams/lean-ASGT>).
 -/
 
@@ -51,56 +39,7 @@ open Polynomial
 
 namespace SimpleGraph
 
-variable {V : Type*} (G : SimpleGraph V) {u v : V}
-
-/-- The **contraction** of the pair `u`, `v` of a simple graph, on `{x // x ≠ v}`: `v` is merged
-into `u`, a loop is discarded and parallel edges are merged. For `u = v` it is the graph induced
-on the complement of `v`. -/
-def contract (u v : V) : SimpleGraph {x // x ≠ v} :=
-  fromRel fun x y ↦ G.Adj x y ∨ ((x : V) = u ∧ G.Adj v y)
-
-/-- The contraction is the graph of the relation `x ∼ y` in `G`, or `x = u` and `v ∼ y` in
-`G`. -/
-theorem contract_def (u v : V) :
-    G.contract u v = fromRel fun x y : {x // x ≠ v} ↦ G.Adj x y ∨ ((x : V) = u ∧ G.Adj v y) :=
-  (rfl)
-
-/-- Adjacency is decidable in a contraction. -/
-instance [DecidableEq V] [DecidableRel G.Adj] (u v : V) : DecidableRel (G.contract u v).Adj :=
-  fun x y ↦ by
-    rw [contract_def]
-    infer_instance
-
-variable {G}
-
-/-- **Adjacency in a contraction.** Two vertices are adjacent when they are distinct and either
-adjacent in `G`, or one of them is `u` and the other is adjacent to `v` in `G`. -/
-theorem contract_adj {x y : {x // x ≠ v}} :
-    (G.contract u v).Adj x y ↔
-      x ≠ y ∧ (G.Adj x y ∨ (x : V) = u ∧ G.Adj v y ∨ (y : V) = u ∧ G.Adj v x) := by
-  rw [contract_def, fromRel_adj, G.adj_comm y x]
-  tauto
-
-/-- For `u ≠ v`, the merged vertex `u` of the contraction is adjacent to `y` exactly when
-`y ≠ u` and `y` is a neighbour of `u` or of `v` in `G`. -/
-theorem contract_adj_left (huv : u ≠ v) (y : {x // x ≠ v}) :
-    (G.contract u v).Adj ⟨u, huv⟩ y ↔ (y : V) ≠ u ∧ (G.Adj u y ∨ G.Adj v y) := by
-  rw [contract_adj, ne_eq, ← Subtype.coe_inj, eq_comm]
-  constructor
-  · rintro ⟨hne, h | ⟨-, h⟩ | ⟨h, -⟩⟩
-    exacts [⟨hne, Or.inl h⟩, ⟨hne, Or.inr h⟩, absurd h hne]
-  · rintro ⟨hne, h | h⟩
-    exacts [⟨hne, Or.inl h⟩, ⟨hne, Or.inr (Or.inl ⟨rfl, h⟩)⟩]
-
-/-- Adjacencies in the contraction between vertices other than `u` are those of `G`. -/
-theorem contract_adj_of_ne {x y : {x // x ≠ v}} (hx : (x : V) ≠ u) (hy : (y : V) ≠ u) :
-    (G.contract u v).Adj x y ↔ G.Adj x y := by
-  rw [contract_adj]
-  refine ⟨?_, fun h ↦ ⟨fun e ↦ h.ne (congrArg Subtype.val e), Or.inl h⟩⟩
-  rintro ⟨-, h | ⟨h, -⟩ | ⟨h, -⟩⟩
-  exacts [h, absurd h hx, absurd h hy]
-
-/-! ### Deletion–contraction -/
+variable {V : Type*} {G : SimpleGraph V} {u v : V}
 
 open Classical in
 /-- The map `V → {x // x ≠ v}` sending `v` to `u` and fixing the other vertices. -/
@@ -169,6 +108,8 @@ correspond to the proper colourings of the contraction `G / uv`, by restriction.
 theorem natCard_coloring_deleteEdges_eq (huv : u ≠ v) (α : Type*) :
     Nat.card {c : (G.deleteEdges {s(u, v)}).Coloring α // c u = c v} =
       Nat.card ((G.contract u v).Coloring α) := by
+  -- `Coloring.mk` stores its function directly in a `RelHom`. Its coercion therefore reduces
+  -- definitionally, including through the nested constructors in the inverse laws below.
   refine Nat.card_congr
     { toFun c := Coloring.mk (fun x ↦ c.val x) fun h ↦ ne_of_contract_adj c.val c.property h
       invFun c := ⟨Coloring.mk (fun x ↦ c (collapse huv x)) fun h ↦
