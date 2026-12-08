@@ -16,6 +16,11 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 /-!
 # Characteristic polynomials and determinants of designs
 
+For a `2`-`(v, k, ℓ)` design with replication number `r`, the possibly rectangular incidence
+matrix `N` satisfies the Gram identity `N Nᵀ = (r - ℓ) I + ℓ J`. Over any commutative ring this
+gives `charpoly (N Nᵀ) = (X - r k) (X - (r - ℓ))^(v - 1)`
+(`TauCeti.Design.IsTwoDesign.charpoly_incMatrix_mul_transpose`).
+
 The incidence matrix `N` of a symmetric `2`-`(v, k, ℓ)` design is square once the blocks are
 indexed by the points through a bijection `e : P ≃ L`. Its Gram matrix is
 `N Nᵀ = (k - ℓ) I + ℓ J`, whose determinant is `(k - ℓ + v ℓ) (k - ℓ) ^ (v - 1)` by the matrix

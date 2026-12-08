@@ -203,8 +203,9 @@ theorem X_pow_mul_charpoly_eq_X_pow_mul_expand [NeZero f]
   rw [mul_comm, charpoly, ← det_cyclicColumnOp hM a, ← det_mul,
     det_charmatrix_mul_cyclicColumnOp hM a]
 
-/-- **Two-block determinant.** The characteristic polynomial of `[[0, B], [C, 0]]` is that of
-`B * C` with `X ^ 2` substituted for `X`, up to powers of `X` accounting for the block sizes. -/
+/-- **Two-block characteristic polynomial.** The characteristic polynomial of `[[0, B], [C, 0]]`
+is that of `B * C` with `X ^ 2` substituted for `X`, up to powers of `X` accounting for the block
+sizes. -/
 theorem X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂ {κ : Type*} [Fintype κ] [DecidableEq κ]
     (B : Matrix ι κ R) (C : Matrix κ ι R) :
     X ^ Fintype.card ι * (fromBlocks 0 B C 0).charpoly =
