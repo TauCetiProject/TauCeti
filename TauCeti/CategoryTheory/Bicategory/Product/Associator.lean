@@ -39,29 +39,31 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
           (a.1.1 ⟶ b.1.1) (a.1.2 ⟶ b.1.2) (a.2 ⟶ b.2))
       map₂_whisker_left := by
         intro a b c f g g' η
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.associator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change (f.1.1 ◁ η.1.1, (f.1.2 ◁ η.1.2, f.2 ◁ η.2)) =
+          𝟙 _ ≫ (f.1.1 ◁ η.1.1, (f.1.2 ◁ η.1.2, f.2 ◁ η.2)) ≫ 𝟙 _
+        simp
       map₂_whisker_right := by
         intro a b c f f' η g
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.associator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change (η.1.1 ▷ g.1.1, (η.1.2 ▷ g.1.2, η.2 ▷ g.2)) =
+          𝟙 _ ≫ (η.1.1 ▷ g.1.1, (η.1.2 ▷ g.1.2, η.2 ▷ g.2)) ≫ 𝟙 _
+        simp
       map₂_left_unitor := by
         intro a b f
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.associator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change ((λ_ f.1.1).hom, ((λ_ f.1.2).hom, (λ_ f.2).hom)) =
+          𝟙 _ ≫ ((λ_ f.1.1).hom, ((λ_ f.1.2).hom, (λ_ f.2).hom))
+        simp
       map₂_right_unitor := by
         intro a b f
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.associator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change ((ρ_ f.1.1).hom, ((ρ_ f.1.2).hom, (ρ_ f.2).hom)) =
+          𝟙 _ ≫ ((ρ_ f.1.1).hom, ((ρ_ f.1.2).hom, (ρ_ f.2).hom))
+        simp
       map₂_associator := by
         intro a b c d f g h
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.associator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id] }
+        change ((α_ f.1.1 g.1.1 h.1.1).hom,
+          ((α_ f.1.2 g.1.2 h.1.2).hom, (α_ f.2 g.2 h.2).hom)) =
+          𝟙 _ ≫ ((α_ f.1.1 g.1.1 h.1.1).hom,
+            ((α_ f.1.2 g.1.2 h.1.2).hom, (α_ f.2 g.2 h.2).hom)) ≫ 𝟙 _
+        simp }
 
 /-- Reassociate a triple product of bicategories to the left, preserving
 identity, composition and coherence by a strict 2-functor. -/
@@ -72,29 +74,31 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
           (a.1 ⟶ b.1) (a.2.1 ⟶ b.2.1) (a.2.2 ⟶ b.2.2))
       map₂_whisker_left := by
         intro a b c f g g' η
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.inverseAssociator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change ((f.1 ◁ η.1, f.2.1 ◁ η.2.1), f.2.2 ◁ η.2.2) =
+          𝟙 _ ≫ ((f.1 ◁ η.1, f.2.1 ◁ η.2.1), f.2.2 ◁ η.2.2) ≫ 𝟙 _
+        simp
       map₂_whisker_right := by
         intro a b c f f' η g
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.inverseAssociator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change ((η.1 ▷ g.1, η.2.1 ▷ g.2.1), η.2.2 ▷ g.2.2) =
+          𝟙 _ ≫ ((η.1 ▷ g.1, η.2.1 ▷ g.2.1), η.2.2 ▷ g.2.2) ≫ 𝟙 _
+        simp
       map₂_left_unitor := by
         intro a b f
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.inverseAssociator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change (((λ_ f.1).hom, (λ_ f.2.1).hom), (λ_ f.2.2).hom) =
+          𝟙 _ ≫ (((λ_ f.1).hom, (λ_ f.2.1).hom), (λ_ f.2.2).hom)
+        simp
       map₂_right_unitor := by
         intro a b f
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.inverseAssociator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        change (((ρ_ f.1).hom, (ρ_ f.2.1).hom), (ρ_ f.2.2).hom) =
+          𝟙 _ ≫ (((ρ_ f.1).hom, (ρ_ f.2.1).hom), (ρ_ f.2.2).hom)
+        simp
       map₂_associator := by
         intro a b c d f g h
-        dsimp [PrelaxFunctor.mkOfHomFunctors, PrelaxFunctorStruct.mkOfHomPrefunctors,
-          Functor.toPrefunctor, CategoryTheory.prod.inverseAssociator, Bicategory.prod]
-        simp only [eqToHom_refl, Category.id_comp, Category.comp_id] }
+        change (((α_ f.1 g.1 h.1).hom, (α_ f.2.1 g.2.1 h.2.1).hom),
+          (α_ f.2.2 g.2.2 h.2.2).hom) =
+          𝟙 _ ≫ (((α_ f.1 g.1 h.1).hom, (α_ f.2.1 g.2.1 h.2.1).hom),
+            (α_ f.2.2 g.2.2 h.2.2).hom) ≫ 𝟙 _
+        simp }
 
 /-- Right rebracketing acts on objects by the usual cartesian product associator. -/
 @[simp]
