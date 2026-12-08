@@ -21,9 +21,11 @@ which says that the sum `F` of all components is a chain map between the total c
 the two composites around each square of the induced cube of vertex maps, and so on. Over a ring
 of characteristic two, where signs play no role, a map of `n`-dimensional hypercubes is the same
 data as an `(n + 1)`-dimensional hypercube of Manolescu and Ozsváth whose arrows in the new
-direction are the components of the map, and composing two maps corresponds to compressing a
-hyperbox of length two in that direction. A
-homotopy `K` between two maps `F` and `G` has components `K_{S,T}` with
+direction are the components of the map, and compressing a hyperbox of length two in that
+direction gives the hypercube of the composite of the two maps read off it
+(`TauCeti.ChainHyperbox.cube_compress_eq_ofFaceMap`, which also keeps track of the signs over other
+rings). A homotopy `K` between two maps `F` and
+`G` has components `K_{S,T}` with
 `F_{S,T} - G_{S,T} = ∑_U D'_{U,T} ∘ K_{S,U} + ∑_U K_{U,T} ∘ D_{S,U}`, so that `K` is a chain
 homotopy between the total maps; these are the comparison homotopies of surgery hypercubes.
 
@@ -37,6 +39,8 @@ homotopy between the total maps; these are the comparison homotopies of surgery 
 * `TauCeti.ChainHypercube.Hom.id`, `TauCeti.ChainHypercube.Hom.comp`: the identity and the
   composite, the composite `G ∘ F` having the components `∑_U G_{U,T} ∘ F_{S,U}`
   (`TauCeti.ChainHypercube.Hom.arrow_comp`).
+* `TauCeti.ChainHypercube.Hom.negEquiv`: the maps from `-H` to `H'` are the maps from `H` to `-H'`,
+  with the same components.
 * `TauCeti.ChainHypercube.Hom.Homotopy F G`: the homotopies between two maps of hypercubes, with
   `Homotopy.refl`, `Homotopy.symm` and `Homotopy.trans`.
 
@@ -264,6 +268,48 @@ theorem comp_assoc (K : Hom H'' H''') (G : Hom H' H'') (F : Hom H H') :
   total_injective (by simp [LinearMap.comp_assoc])
 
 end Category
+
+/-! ### Negating the source and the target -/
+
+section Neg
+
+variable {R : Type*} [Semiring R] {C C' : Finset ι → Type*}
+  [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
+  [∀ S, AddCommGroup (C' S)] [∀ S, Module R (C' S)]
+  {H : ChainHypercube R C} {H' : ChainHypercube R C'}
+
+/-- **A map from `-H` to `H'` is a map from `H` to `-H'`** with the same components: both
+relations say `∑_U D'_{U,T} ∘ F_{S,U} = -∑_U F_{U,T} ∘ D_{S,U}`. Face maps of hypercubes
+(`TauCeti.ChainHypercube.faceMap`) go from the negative of a face, so this is how two consecutive
+ones are composed. -/
+def negEquiv : Hom (-H) H' ≃ Hom H (-H') where
+  toFun F :=
+    { arrow := F.arrow
+      arrow_eq_zero := F.arrow_eq_zero
+      sum_comp_arrow_eq_sum_arrow_comp_of_subset S T h := by
+        simpa [Finset.sum_neg_distrib, neg_eq_iff_eq_neg] using
+          F.sum_comp_arrow_eq_sum_arrow_comp_of_subset h }
+  invFun F :=
+    { arrow := F.arrow
+      arrow_eq_zero := F.arrow_eq_zero
+      sum_comp_arrow_eq_sum_arrow_comp_of_subset S T h := by
+        have h := F.sum_comp_arrow_eq_sum_arrow_comp_of_subset h
+        simp only [arrow_neg, LinearMap.neg_comp, LinearMap.comp_neg, Finset.sum_neg_distrib]
+          at h ⊢
+        rw [← h, neg_neg] }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem arrow_negEquiv (F : Hom (-H) H') (S T : Finset ι) : (negEquiv F).arrow S T = F.arrow S T :=
+  (rfl)
+
+@[simp]
+theorem arrow_negEquiv_symm (F : Hom H (-H')) (S T : Finset ι) :
+    (negEquiv.symm F).arrow S T = F.arrow S T :=
+  (rfl)
+
+end Neg
 
 /-! ### Homotopies -/
 
