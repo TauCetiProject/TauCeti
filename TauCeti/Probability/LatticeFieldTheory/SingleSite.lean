@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.GeneralizedNormal.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.GeneralizedNormal.Moments
 
@@ -31,10 +32,10 @@ exponential moments. That limit is what carries statements about φ⁴ systems o
 
 * `TauCeti.LatticeFieldTheory.phi4Measure lam b`: the tilt of Lebesgue measure by
   `φ ↦ -lam φ⁴ + b φ²`. The sign of `b` follows Aizenman–Duminil-Copin: `b > 0` is a double well.
-* `integrable_exp_neg_mul_pow_four_add_mul_sq_iff`: the weight is integrable exactly when
-  `0 < λ`, or `λ = 0` and `b < 0`. Accordingly `phi4Measure` is a probability measure in these
-  cases (`isProbabilityMeasure_phi4Measure_iff`, and `isProbabilityMeasure_phi4Measure` for
-  `0 < λ`) and the zero measure otherwise (`phi4Measure_eq_zero_iff`).
+* `isProbabilityMeasure_phi4Measure_iff`: since the weight is integrable exactly when `0 < λ`, or
+  `λ = 0` and `b < 0` (`TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq_iff`), `phi4Measure`
+  is a probability measure in these cases (and `isProbabilityMeasure_phi4Measure` for `0 < λ`)
+  and the zero measure otherwise (`phi4Measure_eq_zero_iff`).
 * `isNegInvariant_phi4Measure`: every `ρ_{λ,b}` is even.
 * `isAdmissible_phi4Measure_iff`: `ρ_{λ,b}` is admissible unless it is a Gaussian, `λ = 0 < -b`.
 * `phi4Measure_map_const_mul`: scaling, the image of `ρ_{λ,b}` under `φ ↦ s φ` is
@@ -99,60 +100,11 @@ theorem integral_phi4Measure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 
 /-! ### Integrability of the weight -/
 
-/-- The weight `exp (-λ φ⁴ + b φ²)` is Lebesgue integrable for `λ > 0`, since
-`-λ φ⁴ + b φ² ≤ (b + 1)² / (4 λ) - φ²`. -/
-theorem integrable_exp_neg_mul_pow_four_add_mul_sq (hlam : 0 < lam) (b : ℝ) :
-    Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2) := by
-  refine ((integrable_exp_neg_mul_sq one_pos).const_mul
-    (Real.exp ((b + 1) ^ 2 / (4 * lam)))).mono' (by fun_prop) (ae_of_all _ fun φ ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add, Real.exp_le_exp]
-  have key : (b + 1) ^ 2 / (4 * lam) + -1 * φ ^ 2 - (-lam * φ ^ 4 + b * φ ^ 2) =
-      (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by
-    field_simp
-    ring
-  have : 0 ≤ (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by positivity
-  linarith
-
 /-- For `λ > 0`, the weight `exp (-λ φ⁴ + b φ²)` times `exp (a φ²)` is integrable. -/
 private theorem integrable_exp_neg_mul_pow_four_add_mul_sq_mul_exp (hlam : 0 < lam) (b a : ℝ) :
     Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2) * Real.exp (a * φ ^ 2) :=
   (integrable_exp_neg_mul_pow_four_add_mul_sq hlam (b + a)).congr
     (ae_of_all _ fun φ ↦ by dsimp only; rw [← Real.exp_add]; ring_nf)
-
-/-- For `λ < 0`, and for `λ = 0` and `b ≥ 0`, the exponent `-λ φ⁴ + b φ²` is eventually
-nonnegative as `φ → ∞`. -/
-private theorem eventually_nonneg_neg_mul_pow_four_add_mul_sq (hlam : lam ≤ 0)
-    (hb : lam = 0 → 0 ≤ b) : ∀ᶠ φ in atTop, 0 ≤ -lam * φ ^ 4 + b * φ ^ 2 := by
-  rcases hlam.lt_or_eq with hlam | rfl
-  · -- For `φ ≥ |b| / (-λ) + 1 ≥ 1`, `-λ φ² ≥ -λ φ ≥ |b| ≥ -b`.
-    filter_upwards [eventually_ge_atTop (|b| / -lam + 1)] with φ hφ
-    have hl : 0 < -lam := neg_pos.mpr hlam
-    have hR : -lam * (|b| / -lam + 1) = |b| + -lam := by
-      rw [mul_add, mul_div_cancel₀ _ hl.ne', mul_one]
-    have h1 : 1 ≤ φ := by linarith [div_nonneg (abs_nonneg b) hl.le]
-    have h2 : |b| + -lam ≤ -lam * φ := hR ▸ mul_le_mul_of_nonneg_left hφ hl.le
-    have h3 : -lam * φ ≤ -lam * φ ^ 2 := mul_le_mul_of_nonneg_left (by nlinarith) hl.le
-    have h4 : 0 ≤ -lam * φ ^ 2 + b := by linarith [neg_abs_le b]
-    rw [show -lam * φ ^ 4 + b * φ ^ 2 = (-lam * φ ^ 2 + b) * φ ^ 2 by ring]
-    exact mul_nonneg h4 (sq_nonneg φ)
-  · exact Eventually.of_forall fun φ ↦ by simpa using mul_nonneg (hb rfl) (sq_nonneg φ)
-
-/-- The weight `exp (-λ φ⁴ + b φ²)` is Lebesgue integrable exactly when `0 < λ`, or `λ = 0` and
-`b < 0`. -/
-theorem integrable_exp_neg_mul_pow_four_add_mul_sq_iff :
-    (Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2)) ↔ 0 < lam ∨ lam = 0 ∧ b < 0 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · by_contra! hcon
-    obtain ⟨R, hR⟩ := eventually_atTop.mp (eventually_nonneg_neg_mul_pow_four_add_mul_sq
-      hcon.1 hcon.2)
-    -- Beyond `R` the weight is at least `1`, which is not integrable on `[R, ∞)`.
-    have h1 : IntegrableOn (fun _ : ℝ ↦ (1 : ℝ)) (Ici R) :=
-      h.integrableOn.mono' (by fun_prop) ((ae_restrict_iff' measurableSet_Ici).mpr
-        (ae_of_all _ fun φ hφ ↦ by simpa using Real.one_le_exp (hR φ hφ)))
-    simp [integrableOn_const_iff] at h1
-  · rintro (hlam | ⟨rfl, hb⟩)
-    · exact integrable_exp_neg_mul_pow_four_add_mul_sq hlam b
-    · simpa using integrable_exp_neg_mul_sq (neg_pos.mpr hb)
 
 /-! ### Total mass -/
 
