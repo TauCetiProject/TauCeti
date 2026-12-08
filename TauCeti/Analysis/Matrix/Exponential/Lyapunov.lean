@@ -40,8 +40,8 @@ has the value `0`.
   matrix is bijective.
 * `Matrix.lyapunovIntegral_spec`: for stable `A` the entries of the integrand are integrable, and
   `lyapunovIntegral A C` is the unique solution of `A * X + X * Aᴴ + C = 0`.
-* `Matrix.PosSemidef.lyapunovIntegral`, `Matrix.PosDef.lyapunovIntegral`,
-  `Matrix.posSemidef_lyapunovIntegral`: for stable `A`, a positive semidefinite (definite) `C`
+* `Matrix.PosSemidef.lyapunovIntegral`, `Matrix.PosDef.lyapunovIntegral`:
+  for stable `A`, a positive semidefinite (definite) `C`
   gives a positive semidefinite (definite) `lyapunovIntegral A C`.
 
 ## References
@@ -161,13 +161,5 @@ theorem PosDef.lyapunovIntegral {A C : Matrix n n ℂ} (hC : C.PosDef)
   rw [lyapunovIntegral_def]
   exact TauCeti.posDef_integral (ae_of_all _ fun t ↦ (hpos t).posSemidef)
     (lyapunovIntegral_spec hA C).1 hne
-
-/-- **Positivity of the Lyapunov solution.** For stable `A`, a positive semidefinite `C` gives a
-positive semidefinite Lyapunov integral, and a positive definite `C` a positive definite one. -/
-theorem posSemidef_lyapunovIntegral {A : Matrix n n ℂ} (hA : ∀ μ ∈ spectrum ℂ A, μ.re < 0)
-    {C : Matrix n n ℂ} :
-    (C.PosSemidef → (lyapunovIntegral A C).PosSemidef) ∧
-      (C.PosDef → (lyapunovIntegral A C).PosDef) :=
-  ⟨fun hC ↦ hC.lyapunovIntegral hA, fun hC ↦ hC.lyapunovIntegral hA⟩
 
 end Matrix

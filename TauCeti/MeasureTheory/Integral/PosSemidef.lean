@@ -64,14 +64,6 @@ theorem dotProduct_mulVec_integral {α ι κ 𝕜 : Type*} [MeasurableSpace α] 
     integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
   simp only [integral_mul_const_of_integrable (hint i _)]
 
-/-- The matrix of entrywise integrals commutes with passing to a submatrix. -/
-private theorem submatrix_integral {α ι κ 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
-    [RCLike 𝕜] (M : α → Matrix ι ι 𝕜) (e : κ → ι) :
-    (Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix e e =
-      Matrix.of fun i j => ∫ x, (M x).submatrix e e i j ∂μ := by
-  ext i j
-  simp only [Matrix.submatrix_apply, Matrix.of_apply]
-
 /-- The **entrywise integral of positive-semidefinite matrices** is positive semidefinite: if
 `M x` is positive semidefinite for almost every `x` and every entry of `M` is integrable, then the
 matrix of entrywise integrals is positive semidefinite. The index type may be infinite. -/
@@ -81,7 +73,14 @@ theorem posSemidef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Meas
     (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosSemidef := by
   -- It suffices to treat the finite principal submatrices.
   refine Matrix.posSemidef_iff_submatrix_finset.mpr fun s => ?_
-  rw [submatrix_integral]
+  -- State the entrywise form of `submatrix_map` for the subsequent integral rewrites.
+  have hsub :
+      (Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (fun i : s => (i : ι))
+          (fun i : s => (i : ι)) =
+        (Matrix.of fun i j => ∫ x, (M x).submatrix (↑) (↑) i j ∂μ : Matrix s s 𝕜) :=
+    Matrix.submatrix_map (fun f : α → 𝕜 => ∫ x, f x ∂μ) _ _
+      (Matrix.of fun i j x => M x i j)
+  rw [hsub]
   replace hM : ∀ᵐ x ∂μ, ((M x).submatrix (↑) (↑) : Matrix s s 𝕜).PosSemidef :=
     hM.mono fun x hx => hx.submatrix _
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun c => ?_
@@ -105,7 +104,14 @@ theorem posDef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure 
   refine Matrix.posDef_iff_submatrix_finset.mpr fun s => ?_
   refine Matrix.PosDef.of_dotProduct_mulVec_pos (hsemi.submatrix _).isHermitian fun c hc => ?_
   refine lt_of_le_of_ne ((hsemi.submatrix _).dotProduct_mulVec_nonneg c) fun h => ?_
-  rw [submatrix_integral] at h
+  -- State the entrywise form of `submatrix_map` for the subsequent integral rewrites.
+  have hsub :
+      (Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (fun i : s => (i : ι))
+          (fun i : s => (i : ι)) =
+        (Matrix.of fun i j => ∫ x, (M x).submatrix (↑) (↑) i j ∂μ : Matrix s s 𝕜) :=
+    Matrix.submatrix_map (fun f : α → 𝕜 => ∫ x, f x ∂μ) _ _
+      (Matrix.of fun i j x => M x i j)
+  rw [hsub] at h
   have hint' (i j : s) : Integrable (fun x => (M x).submatrix (↑) (↑) i j) μ := hint i j
   have hg := integrable_dotProduct_mulVec hint' (star c) c
   -- The real part of the quadratic form is nonnegative, and positive where `M x` is definite.
