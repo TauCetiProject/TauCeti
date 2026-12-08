@@ -203,7 +203,10 @@ private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1
   rw [hd, alternatingFormInner_alternatizeUncurryFin b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hf : f (b i) = ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
-      (innerSL ℝ (leviCivitaConnection I M Y x (b i))) := rfl
+      (innerSL ℝ (leviCivitaConnection I M Y x (b i))) := by
+    simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      ContinuousAlternatingMap.ofSubsingletonLIE_apply]
   rw [hf, alternatingFormInner_ofSubsingleton_innerSL,
     ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
     ContinuousAlternatingMap.curryLeft_apply_apply]
