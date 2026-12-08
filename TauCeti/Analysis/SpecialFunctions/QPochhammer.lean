@@ -942,12 +942,12 @@ section LocallyUniform
 
 variable {q w : ℂ → ℂ} {U : Set ℂ}
 
-/-- For `q` and `w` continuous on an open set `U` with `‖q‖ < 1` on `U`, the product
-`∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`. -/
-theorem hasProdLocallyUniformlyOn_one_sub_pow_mul (hU : IsOpen U) (hq : ContinuousOn q U)
-    (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) (hw : ContinuousOn w U) :
-    HasProdLocallyUniformlyOn (fun (n : ℕ) τ ↦ 1 - q τ ^ (n + 1) * w τ)
-      (fun τ ↦ ∏' n : ℕ, (1 - q τ ^ (n + 1) * w τ)) U := by
+/-- For `a` and `q` continuous on an open set `U` with `‖q‖ < 1` on `U`, the product
+`(a(τ); q(τ))_∞ = ∏_{n ≥ 0} (1 - a(τ) q(τ)ⁿ)` converges locally uniformly on `U`. -/
+theorem hasProdLocallyUniformlyOn_one_sub_mul_pow {a : ℂ → ℂ} (hU : IsOpen U)
+    (ha : ContinuousOn a U) (hq : ContinuousOn q U) (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) :
+    HasProdLocallyUniformlyOn (fun (n : ℕ) τ ↦ 1 - a τ * q τ ^ n)
+      (fun τ ↦ ∏' n : ℕ, (1 - a τ * q τ ^ n)) U := by
   simp_rw [sub_eq_add_neg]
   refine hasProdLocallyUniformlyOn_of_forall_compact hU fun S hSU hS ↦ ?_
   obtain ⟨ρ, hρ₀, hρ₁, hρ⟩ : ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ τ ∈ S, ‖q τ‖ ≤ ρ := by
@@ -955,18 +955,36 @@ theorem hasProdLocallyUniformlyOn_one_sub_pow_mul (hU : IsOpen U) (hq : Continuo
     · exact ⟨0, le_rfl, one_pos, by simp⟩
     obtain ⟨τ₀, hτ₀, hmax⟩ := hS.exists_isMaxOn hne (hq.mono hSU).norm
     exact ⟨_, norm_nonneg _, hq₁ τ₀ (hSU hτ₀), hmax⟩
-  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (hw.mono hSU)
-  refine ((summable_geometric_of_lt_one hρ₀ hρ₁).mul_left (ρ * M)).hasProdUniformlyOn_nat_one_add
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (ha.mono hSU)
+  refine ((summable_geometric_of_lt_one hρ₀ hρ₁).mul_left M).hasProdUniformlyOn_nat_one_add
     hS (.of_forall fun n τ hτ ↦ ?_) fun n ↦ by
       have := hq.mono hSU
-      have := hw.mono hSU
+      have := ha.mono hSU
       fun_prop
-  calc ‖-(q τ ^ (n + 1) * w τ)‖
-      = ‖q τ‖ ^ (n + 1) * ‖w τ‖ := by simp [norm_pow]
-    _ ≤ ρ ^ (n + 1) * M :=
-      mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (hρ τ hτ) _) (hM τ hτ) (norm_nonneg _)
-        (pow_nonneg hρ₀ _)
-    _ = ρ * M * ρ ^ n := by ring
+  calc ‖-(a τ * q τ ^ n)‖
+      = ‖a τ‖ * ‖q τ‖ ^ n := by simp [norm_pow]
+    _ ≤ M * ρ ^ n :=
+      mul_le_mul (hM τ hτ) (pow_le_pow_left₀ (norm_nonneg _) (hρ τ hτ) _)
+        (pow_nonneg (norm_nonneg _) _) ((norm_nonneg _).trans (hM τ hτ))
+
+/-- For `a` and `q` continuous on an open set `U` with `‖q‖ < 1` on `U`, the finite
+q-Pochhammer products `(a(τ); q(τ))_N` tend to `(a(τ); q(τ))_∞` locally uniformly on `U`. -/
+theorem tendstoLocallyUniformlyOn_qPochhammer {a : ℂ → ℂ} (hU : IsOpen U)
+    (ha : ContinuousOn a U) (hq : ContinuousOn q U) (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) :
+    TendstoLocallyUniformlyOn (fun N τ ↦ qPochhammer (a τ) (q τ) N)
+      (fun τ ↦ ∏' n : ℕ, (1 - a τ * q τ ^ n)) Filter.atTop U := by
+  simpa only [qPochhammer_def] using
+    (hasProdLocallyUniformlyOn_one_sub_mul_pow hU ha hq hq₁).tendstoLocallyUniformlyOn_finsetRange
+
+/-- For `q` and `w` continuous on an open set `U` with `‖q‖ < 1` on `U`, the product
+`∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`. -/
+theorem hasProdLocallyUniformlyOn_one_sub_pow_mul (hU : IsOpen U) (hq : ContinuousOn q U)
+    (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) (hw : ContinuousOn w U) :
+    HasProdLocallyUniformlyOn (fun (n : ℕ) τ ↦ 1 - q τ ^ (n + 1) * w τ)
+      (fun τ ↦ ∏' n : ℕ, (1 - q τ ^ (n + 1) * w τ)) U := by
+  have h (n : ℕ) (τ : ℂ) : q τ ^ (n + 1) * w τ = q τ * w τ * q τ ^ n := by ring
+  simp_rw [h]
+  exact hasProdLocallyUniformlyOn_one_sub_mul_pow (a := fun τ ↦ q τ * w τ) hU (hq.mul hw) hq hq₁
 
 /-- For `q` and `w` holomorphic on an open set `U` with `‖q‖ < 1` on `U`, the product
 `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` is holomorphic on `U`. -/
