@@ -54,10 +54,8 @@ noncomputable def principal (B : ExchangeMatrix (Function.Embedding.refl K)) (u 
       degree_dvd := (B.dvd_degreePrincipalExtension_iff _).2 hcol }
   isNormalized := ExchangeData.isNormalized_trivial _
   form := Matrix.toBilin Finsupp.basisSingleOne (B.degreePrincipalForm (fun k ↦ (H k).degree))
-  isAlt := by
-    intro a
-    simpa [Matrix.toBilin_apply, Matrix.toBilin'_apply] using
-      (B.isAlt_degreePrincipalForm _ hcol hd) (a : K ⊕ K → ℤ)
+  isAlt := (Matrix.isAlt_toBilin_iff Finsupp.basisSingleOne _).2
+    (B.isAlt_degreePrincipalForm _ hcol hd)
   weights := B.symmetrizer
   compatibility := by simpa using B.isColumnCompatible_degreePrincipalExtension _ hcol hd
   chart := BasedChart.oreLocalization u _
@@ -98,8 +96,8 @@ theorem val_principal_monomial (a : K ⊕ K →₀ ℤ) :
     ((principal B u H hcol hd).chart.monomial a).val =
       OreLocalization.numeratorHom (QuantumTorus.monomial u
         (Matrix.toBilin Finsupp.basisSingleOne (B.degreePrincipalForm (fun k ↦ (H k).degree)))
-        a) := by
-  simp [principal]
+        a) :=
+  BasedChart.val_oreLocalization_monomial a
 
 /-- Every direction of a principal polynomial seed admits a unique mutation. -/
 theorem principal_existsUnique_isMutation (k : K) :
@@ -113,6 +111,13 @@ theorem principal_existsUnique_isMutation (k : K) :
 noncomputable def principalQuantum (B : ExchangeMatrix (Function.Embedding.refl K)) :=
   principal B (LaurentPolynomial.genericUnit ℤ) (fun _ ↦ ExchangePolynomial.binary)
     (by simp) (by simp)
+
+/-- The principal quantum seed specializes the principal polynomial seed to binary
+exchange and the generic Laurent parameter. -/
+theorem principalQuantum_def :
+    principalQuantum B = principal B (LaurentPolynomial.genericUnit ℤ)
+      (fun _ ↦ ExchangePolynomial.binary) (by simp) (by simp) :=
+  (rfl)
 
 /-- Binary degrees put an identity matrix in the frozen block. -/
 @[simp]
@@ -130,17 +135,11 @@ theorem principalQuantum_formMatrix :
   simp only [principalQuantum, principal_formMatrix, ExchangePolynomial.degree_binary, Nat.cast_one]
   exact B.degreePrincipalForm_one
 
-/-- The ordinary principal weights are the positive symmetrizer of the mutable matrix. -/
-@[simp]
-theorem principalQuantum_weights :
-    (principalQuantum B).weights = B.symmetrizer := by
-  simp [principalQuantum]
-
 /-- The principal quantum seed satisfies the ordinary quantum conditions. -/
 @[simp]
 theorem isOrdinaryQuantum_principalQuantum : (principalQuantum B).IsOrdinaryQuantum := by
-  rw [isOrdinaryQuantum_iff, principalQuantum_state, principalQuantum_weights]
-  exact ⟨ExchangeData.isBinary_binary _, by simp⟩
+  rw [isOrdinaryQuantum_iff, principalQuantum_state]
+  exact ⟨ExchangeData.isBinary_binary _, by simp [principalQuantum_def]⟩
 
 end Principal
 

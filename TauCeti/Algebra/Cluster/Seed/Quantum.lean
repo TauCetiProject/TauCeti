@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.Compatibility
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Data.Rat.Cast.CharZero
@@ -28,7 +27,7 @@ public section
 
 namespace TauCeti.Seed
 
-variable {I K D : Type*} [Fintype I] [DecidableEq I] [DivisionRing D]
+variable {I K D : Type*} [Fintype I] [DecidableEq I] [Semiring D]
   [Algebra (LaurentPolynomial ℤ) D] {row : K ↪ I}
 
 variable {s t : Seed (CoefficientSystem.trivial (LaurentPolynomial ℤ)) row
