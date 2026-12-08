@@ -32,9 +32,9 @@ parameter `l = 2λ` of the rows with a doubled parameter `m` of the columns. Wit
 A matched row has one partner (`TauCeti.DiscreteSeries.IsMatching.col_eq_of_isMatchedPair`), and
 the weights of the lowest `K`-types relative to the vacuum
 (`TauCeti.fockRelWeight`) of matched rows and columns agree
-(`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`). Outside the inner block the weight of a
-row has the sign of its centred parameter
-(`TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`).
+(`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`). If the gap of the matching is at least
+the number of rows, then outside the inner block the weight of a row has the sign of its centred
+parameter or vanishes (`TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`).
 
 A **joint harmonic** (`TauCeti.IsJointHarmonic`) is a nonzero polynomial, termwise harmonic for
 the rows and for the columns, that is `K`-highest for the rows in the order of `l` and for the
@@ -196,12 +196,12 @@ theorem exists_isMatchedPair_or_abs_lt' (c : I') :
 /-- For matching parameters a row is matched with at most one column. -/
 theorem col_eq_of_isMatchedPair {r : I} {c d : I'} (hc : IsMatchedPair ε ε' γ γ' l m r c)
     (hd : IsMatchedPair ε ε' γ γ' l m r d) : c = d :=
-  hm.left.injective (by simpa [shiftedEntry_def] using hc.1.symm.trans hd.1)
+  shiftedEntry_injective hm.left.injective (hc.1.symm.trans hd.1)
 
 /-- For matching parameters a column is matched with at most one row. -/
 theorem row_eq_of_isMatchedPair {r s : I} {c : I'} (hr : IsMatchedPair ε ε' γ γ' l m r c)
     (hs : IsMatchedPair ε ε' γ γ' l m s c) : r = s :=
-  hm.right.injective (by simpa [shiftedEntry_def] using hr.1.trans hs.1.symm)
+  shiftedEntry_injective hm.right.injective (hr.1.trans hs.1.symm)
 
 /-- **Comparison of sums along the matching.** For matching parameters, `∑ c, G c ≤ ∑ r, F r`
 provided that `G c ≤ F r` for every matched pair `(r, c)`, `0 ≤ F r` for every row `r` in the
@@ -442,10 +442,11 @@ theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m
   have h_param := hrc.1
   linarith
 
-/-- **The sign of a relative weight.** For matching parameters whose rows of different signs have
-entries at least `2n` apart, `n` the number of rows, let `s = ±1` and let the centred entry
-`L r = l r - 2γ + n'` of the row `r` satisfy `n' - n < s L r`. Then the weight of the lowest
-`K`-type at `r` relative to the vacuum has the sign `s` or vanishes. -/
+/-- **The sign of a relative weight.** For matching parameters whose gap is at least the number
+`n` of rows, so that entries of different signs on either side are at least `2n` apart, let
+`s = ±1` and let the centred entry `L r = l r - 2γ + n'` of the row `r` satisfy `n' - n < s L r`.
+Then the weight of the lowest `K`-type at `r` relative to the vacuum has the sign `s` or
+vanishes. -/
 theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ)
     (hr : (card I' : ℤ) - card I < s * shiftedEntry γ (card I') l r) :
     0 ≤ s * fockRelWeight ε ε' γ l r := by
