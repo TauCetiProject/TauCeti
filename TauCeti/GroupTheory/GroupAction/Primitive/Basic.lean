@@ -60,7 +60,10 @@ block other than the whole type.
 
 Finally, a block containing `a` is a union of stabilizer-`a` orbits. For a finite transitive
 action covered by `a` and two such orbits, this gives primitivity when neither orbit size
-plus one divides the degree.
+plus one divides the degree. More generally, if the other points are labelled so that points with
+a common label lie in one stabilizer-`a` orbit, a block containing `a` is `a` together with the
+points carrying some set of labels, and divisibility rules out every set but the empty and the
+full one.
 
 ## Main results
 
@@ -95,6 +98,8 @@ plus one divides the degree.
   it is nontrivial and the centralizer acts faithfully.
 * `MulAction.IsPreprimitive.of_two_orbit_stabilizer`: a divisibility criterion for primitivity
   of finite transitive actions covered by two non-base-point suborbits.
+* `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer`: the divisibility criterion for a
+  labelling of the non-base points by sets contained in stabilizer orbits.
 * `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton`: a nontrivial point stabilizer in a
   faithful primitive action fixes exactly its base point.
 * `TauCeti.MulAction.exists_mem_stabilizer_smul_ne`: such a stabilizer moves every other point.
@@ -453,6 +458,57 @@ theorem _root_.MulAction.IsPreprimitive.of_two_orbit_stabilizer [Finite X]
     · simp
     · exact (hbB (hB.orbit_stabilizer_subset ha hx (mem_orbit_symm.mp hxb))).elim
     · exact Set.mem_insert_of_mem a hxc
+
+/-- A transitive action is primitive if the points other than a base point `a` carry labels
+such that two points with the same label lie in one orbit of the stabilizer of `a`, and for every
+finite set `s` of labels, one more than the number of points other than `a` with a label in `s`
+divides the degree only when no such point or every such point has its label in `s`.
+
+A block containing `a` consists of `a` and the points whose labels it meets, so its size is one
+more than such a number. The points with a given label need not form a whole orbit of the
+stabilizer: orbits known only from below suffice. -/
+theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer [IsPretransitive G X]
+    {ι : Type*} (a : X) (f : X → ι)
+    (hf : ∀ x y, x ≠ a → y ≠ a → f x = f y → y ∈ orbit (stabilizer G a) x)
+    (hdvd : ∀ s : Finset ι, (1 + {x | x ≠ a ∧ f x ∈ s}.ncard) ∣ Nat.card X →
+      (∀ x, x ≠ a → f x ∉ s) ∨ ∀ x, x ≠ a → f x ∈ s) :
+    IsPreprimitive G X := by
+  apply IsPreprimitive.of_isTrivialBlock_base a
+  intro B ha hB
+  have hmem {x y : X} (hx : x ∈ B) (hxa : x ≠ a) (hya : y ≠ a) (hxy : f x = f y) : y ∈ B :=
+    hB.orbit_stabilizer_subset ha hx (hf x y hxa hya hxy)
+  rcases finite_or_infinite X with hX | hX
+  · -- `B` is `a` together with the points carrying a label that `B` meets away from `a`.
+    let s := ((B \ {a}).toFinite.image f).toFinset
+    have hB_eq : B = insert a {x | x ≠ a ∧ f x ∈ s} := by
+      ext x
+      simp only [s, Set.Finite.mem_toFinset, Set.mem_image, Set.mem_sdiff, Set.mem_singleton_iff,
+        Set.mem_insert_iff, Set.mem_ofPred_eq]
+      refine ⟨fun hx ↦ or_iff_not_imp_left.2 fun hxa ↦ ⟨hxa, x, ⟨hx, hxa⟩, rfl⟩, ?_⟩
+      rintro (rfl | ⟨hxa, y, ⟨hyB, hya⟩, hyx⟩)
+      · exact ha
+      · exact hmem hyB hya hxa hyx
+    have ha' : a ∉ {x | x ≠ a ∧ f x ∈ s} := fun h ↦ h.1 rfl
+    have hcard := hB.ncard_dvd_card ⟨a, ha⟩
+    rw [hB_eq, Set.ncard_insert_of_notMem ha', Nat.add_comm] at hcard
+    rcases hdvd s hcard with h | h
+    · refine Or.inl (Set.subsingleton_of_subset_singleton (a := a) fun x hx ↦ ?_)
+      rw [hB_eq] at hx
+      exact hx.resolve_right fun hx ↦ h x hx.1 hx.2
+    · refine Or.inr (Set.eq_univ_of_forall fun x ↦ ?_)
+      rw [hB_eq]
+      exact or_iff_not_imp_left.2 fun hxa ↦ ⟨hxa, h x hxa⟩
+  · -- The degree is `0`, so a point `c ≠ a` of `B` forces every label to be the label of `c`.
+    by_cases hsub : B ⊆ {a}
+    · exact Or.inl (Set.subsingleton_of_subset_singleton hsub)
+    obtain ⟨c, hcB, hca⟩ : ∃ c ∈ B, c ≠ a := by
+      simpa [Set.subset_def] using hsub
+    rcases hdvd {f c} (by rw [Nat.card_eq_zero_of_infinite]; exact dvd_zero _) with h | h
+    · exact (h c hca (Finset.mem_singleton_self _)).elim
+    · refine Or.inr (Set.eq_univ_of_forall fun x ↦ ?_)
+      by_cases hxa : x = a
+      · exact hxa ▸ ha
+      · exact hmem hcB hca hxa (Finset.mem_singleton.mp (h x hxa)).symm
 
 end Suborbits
 
