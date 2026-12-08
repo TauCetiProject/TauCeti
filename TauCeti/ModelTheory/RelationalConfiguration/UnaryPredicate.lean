@@ -99,13 +99,19 @@ theorem mem_codeSet {P : L.Relations 1} {c : RelationalConfiguration L V} {v : V
     v ∈ codeSet P c ↔ c.eval (atom P ![v]) = true :=
   Iff.rfl
 
+/-- An element lies in the subset coded by the relabelled configuration `σ • c` exactly when its
+preimage under `σ` lies in the subset coded by `c`. -/
+theorem mem_codeSet_perm_smul {P : L.Relations 1} {σ : Equiv.Perm V}
+    {c : RelationalConfiguration L V} {v : V} : v ∈ codeSet P (σ • c) ↔ σ.symm v ∈ codeSet P c := by
+  rw [mem_codeSet, mem_codeSet, eval_perm_smul, Atom.map_atom_unary]
+
 /-- Relabelling by `σ` moves the coded subset along `σ`. -/
 @[simp]
 theorem codeSet_perm_smul (P : L.Relations 1) (σ : Equiv.Perm V)
-    (c : RelationalConfiguration L V) : codeSet P (σ • c) = σ • codeSet P c := by
-  ext v
-  rw [mem_smul_set_iff_inv_smul_mem, mem_codeSet, mem_codeSet, eval_perm_smul, Atom.map_atom_unary,
-    Equiv.Perm.smul_def, Equiv.Perm.inv_def]
+    (c : RelationalConfiguration L V) : codeSet P (σ • c) = σ • codeSet P c :=
+  Set.ext fun _ => by
+    rw [mem_codeSet_perm_smul, mem_smul_set_iff_inv_smul_mem, Equiv.Perm.smul_def,
+      Equiv.Perm.inv_def]
 
 /-! ### Finitely many elements in a unary predicate -/
 
@@ -144,24 +150,28 @@ theorem isGδ_setOf_infinite_codeSet (P : L.Relations 1) :
   exact IsGδ.iInter_of_isOpen fun n => isOpen_iUnion fun t => isOpen_iUnion fun _ =>
     isOpen_biInter_finset fun v _ => (isClopen_setOf_eval (atom P ![v]) true).isOpen
 
-/-- Distinct elements give distinct atoms `P(v)`. -/
-theorem atom_unary_injective (P : L.Relations 1) :
-    Function.Injective fun v : V => atom P ![v] := fun v w h => by
-  simpa using congrFun (eq_of_heq (atom_eq_atom_iff.1 h).2) 0
+/-- Every basic cylinder, prescribing the atoms of `s` by `f`, contains a configuration in which
+`v` belongs to the subset coded by `P` exactly when `b` is true, for every `v` whose atom `P(v)` is
+outside `s`. -/
+private theorem exists_mem_cylinder_codeSet (P : L.Relations 1) (s : Finset (Atom L V))
+    (f : Atom L V → Bool) (b : Bool) :
+    ∃ c : RelationalConfiguration L V, (∀ a ∈ s, c.eval a = f a) ∧
+      ∀ v, atom P ![v] ∉ s → (v ∈ codeSet P c ↔ b = true) := by
+  classical
+  -- Answer the cylinder's atoms as prescribed and every other atom `b`.
+  refine ⟨mk (s.piecewise f fun _ => b), fun a ha => by rw [eval_mk, s.piecewise_eq_of_mem _ _ ha],
+    fun v hv => ?_⟩
+  rw [mem_codeSet, eval_mk, s.piecewise_eq_of_notMem _ _ hv]
 
 /-- The configurations in which `P` holds of only finitely many elements are dense. -/
 theorem dense_setOf_finite_codeSet (P : L.Relations 1) :
     Dense {c : RelationalConfiguration L V | (codeSet P c).Finite} := by
   refine isTopologicalBasis_setOf_forall_eval.dense_iff.2 ?_
   rintro _ ⟨⟨s, f⟩, rfl⟩ -
-  classical
-  -- Answer the cylinder's atoms as prescribed and every other atom `false`.
-  refine ⟨mk (s.piecewise f fun _ => false),
-    fun a ha => by rw [eval_mk, s.piecewise_eq_of_mem _ _ ha],
-    (s.finite_toSet.preimage (atom_unary_injective P).injOn).subset fun v hv => ?_⟩
+  obtain ⟨c, hc, hP⟩ := exists_mem_cylinder_codeSet P s f false
+  refine ⟨c, hc, (s.finite_toSet.preimage (atom_unary_injective P).injOn).subset fun v hv => ?_⟩
   by_contra hvs
-  rw [mem_codeSet, eval_mk, s.piecewise_eq_of_notMem _ _ hvs] at hv
-  exact Bool.false_ne_true hv
+  exact Bool.false_ne_true ((hP v hvs).1 hv)
 
 /-- On an infinite carrier, the configurations in which `P` holds of infinitely many elements are
 dense. -/
@@ -169,12 +179,9 @@ theorem dense_setOf_infinite_codeSet [Infinite V] (P : L.Relations 1) :
     Dense {c : RelationalConfiguration L V | (codeSet P c).Infinite} := by
   refine isTopologicalBasis_setOf_forall_eval.dense_iff.2 ?_
   rintro _ ⟨⟨s, f⟩, rfl⟩ -
-  classical
-  -- Answer the cylinder's atoms as prescribed and every other atom `true`.
-  refine ⟨mk (s.piecewise f fun _ => true),
-    fun a ha => by rw [eval_mk, s.piecewise_eq_of_mem _ _ ha],
-    (s.finite_toSet.preimage (atom_unary_injective P).injOn).infinite_compl.mono fun v hv => ?_⟩
-  rw [mem_codeSet, eval_mk, s.piecewise_eq_of_notMem _ _ hv]
+  obtain ⟨c, hc, hP⟩ := exists_mem_cylinder_codeSet P s f true
+  exact ⟨c, hc, (s.finite_toSet.preimage (atom_unary_injective P).injOn).infinite_compl.mono
+    fun v hv => (hP v hv).2 rfl⟩
 
 /-- **The configurations with finitely many elements in a unary predicate do not form a Gδ set**
 on an infinite carrier: they and their complement would be disjoint dense Gδ sets in a compact
@@ -225,13 +232,10 @@ inductive UnaryPredicateRel : ℕ → Type
 /-- The unary relation symbol of `unaryPredicateLanguage`. -/
 def unaryPredicateSymb : unaryPredicateLanguage.Relations 1 := UnaryPredicateRel.pred
 
-/-- `unaryPredicateLanguage` has at most one relation symbol of each arity. -/
+/-- `unaryPredicateLanguage` has at most one relation symbol of each arity. In particular it has
+countably many, so its coding space on a countable carrier is Polish. -/
 instance (n : ℕ) : Subsingleton (unaryPredicateLanguage.Relations n) :=
   ⟨fun R S => by cases R; cases S; rfl⟩
-
-/-- `unaryPredicateLanguage` has countably many relation symbols of each arity, so its coding space
-on a countable carrier is Polish. -/
-instance (n : ℕ) : Countable (unaryPredicateLanguage.Relations n) := inferInstance
 
 end TauCeti
 
@@ -322,17 +326,18 @@ theorem isoSetoid_unaryPredicateLanguage_iff
     obtain ⟨e₁⟩ := Cardinal.eq.1 h₁
     obtain ⟨e₂⟩ := Cardinal.eq.1 h₂
     -- Glue the bijection between the subsets with the one between their complements.
-    let σ : Equiv.Perm V :=
-      (Equiv.Set.sumCompl s).symm.trans ((e₁.sumCongr e₂).trans (Equiv.Set.sumCompl t))
+    let σ : Equiv.Perm V := Equiv.subtypeCongr e₁ e₂
     have hs : ∀ v ∈ s, σ v ∈ t := fun v hv => by
-      simp [σ, Equiv.Set.sumCompl_symm_apply_of_mem hv]
+      simp only [σ, Equiv.subtypeCongr, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hv,
+        Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
+      exact (e₁ ⟨v, hv⟩).property
     have hsc : ∀ v ∉ s, σ v ∉ t := fun v hv => by
-      simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_notMem hv,
-        Equiv.sumCongr_apply, Sum.map_inr, Equiv.Set.sumCompl_apply_inr]
+      simp only [σ, Equiv.subtypeCongr, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_neg hv,
+        Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr]
       exact (e₂ ⟨v, hv⟩).property
     refine ⟨σ, codeSet_unaryPredicateSymb_injective ?_⟩
     ext w
-    rw [codeSet_perm_smul, mem_smul_set_iff_inv_smul_mem, Equiv.Perm.smul_def, Equiv.Perm.inv_def]
+    rw [mem_codeSet_perm_smul]
     refine ⟨fun hu => σ.apply_symm_apply w ▸ hs _ hu, fun hw => ?_⟩
     by_contra hu
     exact hsc _ hu (by rwa [σ.apply_symm_apply])
