@@ -23,8 +23,10 @@ common end. Its unbroken part is a copy of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`
 This file proves that the unbroken part is dense, in every dimension, when the configurations are
 recorded on levels containing no critical point
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.dense_compl_morseContinuationSpaceBoundary`):
-every broken configuration is a limit of unbroken ones. So `N(p, r)` is the compactification of
-`W^u_{X₀}(p) ∩ W^s_{X₁}(r)` by the broken configurations. This density is one ingredient of the
+every broken configuration is a limit of unbroken ones. For countably many levels `N(p, r)` is
+also compact (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseContinuationSpace`),
+so it is then a compactification of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` by the broken configurations.
+This density is one ingredient of the
 hypothesis `hU`, that the interiors of the faces are dense in the boundary, of the existence
 theorem for representing continuation chain systems
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`), through which
