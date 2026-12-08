@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.PFilter
 public import TauCeti.Order.PrimeIdeal
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
@@ -44,7 +43,8 @@ statement quantifies over.
   condition `q`, the dense set of conditions that strengthen `q` or are incompatible with `q`. On
   the side of `B` they are the filters with the local range condition meeting, for all conditions
   `p` and `q`, the images of the *pair test* of conditions that strengthen both `p` and `q` or are
-  incompatible with one of them; the pair tests are dense. The inverse again takes `U` to the
+  incompatible with one of them; the pair tests are dense
+  (`isCoinitial_setOf_le_and_le_or_not_compatible`). The inverse again takes `U` to the
   filter `e ⁻¹' U`. The pair tests are what makes `e ⁻¹' U` directed: without separativity, the
   local range condition only provides a condition `r` with `e r ≤ e p ⊓ e q`, which says that
   every strengthening of `r` is compatible with `p` and with `q`, not that `r ≤ p` and `r ≤ q`.
@@ -67,7 +67,6 @@ statement quantifies over.
   conditions they pull back to.
 * `TauCeti.Forcing.CompletionMap.exists_generatedFilter_eq_iff`: for a separative `P`, the
   filters of the form `U_G` are those with the local range condition.
-* `TauCeti.Forcing.isCoinitial_setOf_le_and_le_or_not_compatible`: the pair tests are dense.
 * `TauCeti.Forcing.CompletionMap.isPFilter_preimage_of_forall_exists`: for an arbitrary `P`, the
   conditions whose image lies in a proper filter `U` meeting the pair tests form a filter.
 * `TauCeti.Forcing.CompletionMap.generatedFilterOrderIso`: for an arbitrary `P`, the order
@@ -90,34 +89,6 @@ namespace TauCeti.Forcing
 open Order
 
 variable {P : Type*} [Preorder P]
-
-/-! ### Pair tests -/
-
-/-- The *pair test* of two conditions `p` and `q`, the conditions that strengthen both `p` and `q`
-or are incompatible with one of them, is dense. For `p = q` it consists of the conditions that
-strengthen `q` or are incompatible with `q`. -/
-theorem isCoinitial_setOf_le_and_le_or_not_compatible (p q : P) :
-    IsCoinitial {r | (r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q} := fun t ↦ by
-  by_cases hp : ∃ s, s ≤ t ∧ s ≤ p
-  · obtain ⟨s, hst, hsp⟩ := hp
-    by_cases hq : ∃ u, u ≤ s ∧ u ≤ q
-    · obtain ⟨u, hus, huq⟩ := hq
-      exact ⟨u, .inl ⟨hus.trans hsp, huq⟩, hus.trans hst⟩
-    · exact ⟨s, .inr (.inr hq), hst⟩
-  · exact ⟨t, .inr (.inl hp), le_rfl⟩
-
-/-- A filter of conditions meeting, for every condition `q`, the conditions that strengthen `q` or
-are incompatible with `q` meets every pair test: for all `p` and `q` it contains a condition that
-strengthens both or is incompatible with one of them. -/
-theorem exists_mem_le_and_le_or_not_compatible {G : PFilter P}
-    (hG : ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q) (p q : P) :
-    ∃ r ∈ G, (r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q := by
-  obtain ⟨a, ha, hap | hap⟩ := hG p
-  · obtain ⟨b, hb, hbq | hbq⟩ := hG q
-    · obtain ⟨r, hr, hrp, hrq⟩ := G.directed p (G.mem_of_le hap ha) q (G.mem_of_le hbq hb)
-      exact ⟨r, hr, .inl ⟨hrp, hrq⟩⟩
-    · exact ⟨b, hb, .inr (.inr hbq)⟩
-  · exact ⟨a, ha, .inr (.inl hap)⟩
 
 namespace CompletionMap
 
@@ -287,7 +258,7 @@ theorem isCoinitial_preimage_lowerClosure {D : Set B} (hD : ∀ b ≠ ⊥, ∃ d
 /-- If the conditions whose image lies in a proper filter `U` of `B` meet every pair test, that
 is, if for all conditions `p` and `q` some condition `r` with `e r ∈ U` strengthens both `p` and `q`
 or is incompatible with one of them, then they form a filter. The pair tests are dense
-(`TauCeti.Forcing.isCoinitial_setOf_le_and_le_or_not_compatible`); `P` need not be separative. -/
+(`isCoinitial_setOf_le_and_le_or_not_compatible`); `P` need not be separative. -/
 theorem isPFilter_preimage_of_forall_exists (hU : ⊥ ∉ U)
     (hUt : ∀ p q, ∃ r, e r ∈ U ∧
       ((r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q)) :
@@ -317,7 +288,7 @@ def generatedFilterOrderIso :
       {U : PFilter B // (∀ b ∈ U, ∃ p, e p ∈ U ∧ e p ≤ b) ∧ ∀ p q, ∃ r, e r ∈ U ∧
         ((r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q)} where
   toFun G := ⟨e.generatedFilter G, fun _ ↦ e.exists_apply_mem_generatedFilter_le, fun p q ↦
-    let ⟨r, hr, h⟩ := exists_mem_le_and_le_or_not_compatible G.property p q
+    let ⟨r, hr, h⟩ := PFilter.exists_mem_le_and_le_or_not_compatible G.property p q
     ⟨r, e.apply_mem_generatedFilter hr, h⟩⟩
   invFun U := ⟨(e.isPFilter_preimage_of_forall_exists
       (e.bot_notMem_of_forall_exists_apply_mem_le U.property.1) U.property.2).toPFilter, fun q ↦

@@ -15,7 +15,10 @@ image in the order dual be an ideal. This file unfolds that predicate into the t
 of a filter in the original order: it is nonempty, downward directed and upward closed
 (`Order.isPFilter_iff`). The converse direction is Mathlib's `Order.IsPFilter.of_def`. It also
 characterizes the filter `Order.IsPFilter.toPFilter` built from such a set: its members are the
-members of the set (`Order.IsPFilter.mem_toPFilter`). Finally, it records that in a Heyting
+members of the set (`Order.IsPFilter.mem_toPFilter`). It shows that a filter containing, for
+every `q`, an element below `q` or with no common lower bound with `q` also contains, for all `p`
+and `q`, an element below both or with no common lower bound with one of them
+(`Order.PFilter.exists_mem_le_and_le_or_not_compatible`). Finally, it records that in a Heyting
 algebra a filter not containing `⊥` omits the complement of each of its members
 (`Order.PFilter.compl_notMem`).
 -/
@@ -44,6 +47,20 @@ set. -/
 theorem isPFilter_iff : IsPFilter F ↔ F.Nonempty ∧ DirectedOn (· ≥ ·) F ∧ IsUpperSet F :=
   ⟨fun h ↦ ⟨h.Nonempty, h.Directed, fun _ _ hab ha ↦ h.IsLowerSet hab ha⟩,
     fun ⟨hne, hdir, hup⟩ ↦ .of_def hne hdir fun hab ha ↦ hup hab ha⟩
+
+/-- If a filter `G` contains, for every `q`, an element below `q` or with no common lower bound
+with `q`, then for all `p` and `q` it contains an element below both `p` and `q` or with no common
+lower bound with one of them. In forcing: a filter meeting the single tests meets every pair
+test. -/
+theorem PFilter.exists_mem_le_and_le_or_not_compatible {G : PFilter P}
+    (hG : ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q) (p q : P) :
+    ∃ r ∈ G, (r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q := by
+  obtain ⟨a, ha, hap | hap⟩ := hG p
+  · obtain ⟨b, hb, hbq | hbq⟩ := hG q
+    · obtain ⟨r, hr, hrp, hrq⟩ := G.directed p (G.mem_of_le hap ha) q (G.mem_of_le hbq hb)
+      exact ⟨r, hr, .inl ⟨hrp, hrq⟩⟩
+    · exact ⟨b, hb, .inr (.inr hbq)⟩
+  · exact ⟨a, ha, .inr (.inl hap)⟩
 
 end Preorder
 
