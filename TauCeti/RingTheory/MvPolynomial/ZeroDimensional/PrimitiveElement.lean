@@ -33,8 +33,10 @@ Each point `a` gives the `k`-algebra homomorphism `A →ₐ[k] K` evaluating at 
 Neither hypothesis of `Ideal.exists_surjective_aeval_linearForm`, that `k` is infinite and that
 `I` has at least `dim A` points, can be dropped in general. Over `𝔽₂` the ideal
 `(x² - x, y² - y)` has the four points of `𝔽₂²` and `dim A = 4`, while every linear form `ℓ`
-satisfies `ℓ² = ℓ` in `A`. Over `ℚ` every linear form in `ℚ[x, y] ⧸ (x², y²)` has `ℓ³ = 0`,
-while `dim A = 4`.
+satisfies `ℓ² = ℓ` in `A`; more generally, for at least two variables the conclusion holds for
+every such ideal exactly when `k` is infinite
+(`TauCeti.infinite_iff_forall_exists_surjective_aeval_linearForm`). Over `ℚ` every linear form in
+`ℚ[x, y] ⧸ (x², y²)` has `ℓ³ = 0`, while `dim A = 4`.
 -/
 
 public section
