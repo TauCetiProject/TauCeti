@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ConsumerTheoryDuality.Roy
 public import TauCeti.ConsumerTheoryDuality.Slutsky
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -30,8 +29,8 @@ differentiability of the utility. At prices `p` with positive coordinates, write
   nonnegative prices.
 * `hasFDerivAt_expenditure_leontief`: Shephard's lemma applies with no differentiability of
   `leontief`, and the gradient of `e(·, ū)` is the Hicksian bundle `(ū, …, ū)`.
-* `fderiv_indirectUtility_leontief`: at income `m > 0` the indirect utility is differentiable in
-  prices and income jointly, with `∂v/∂pⱼ = -m / P²` and `∂v/∂m = 1 / P`; so
+* `fderiv_indirectUtility_leontief_apply`: at income `m > 0` the indirect utility is
+  differentiable in prices and income jointly, with `∂v/∂pⱼ = -m / P²` and `∂v/∂m = 1 / P`; so
   `-(∂v/∂pⱼ)/(∂v/∂m) = m / P` recovers the demand, as Roy's identity says.
 * `slutskyMatrix_leontiefDemand`: the Slutsky matrix of the demand function `leontiefDemand` is
   `0`, matching the Hicksian demand `(ū, …, ū)`, which does not depend on the prices. For one good
@@ -97,7 +96,7 @@ private theorem exists_hasFDerivAt_div_sum (hP : ∑ i, p i ≠ 0) (m : ℝ) :
 /-- Where the total price is nonzero, the Leontief demand function is differentiable in prices
 and income jointly, and its derivative sends `(w, s)` to the bundle with every coordinate
 `s / P - m (∑ i, w i) / P²`. -/
-theorem fderiv_leontiefDemand (hP : ∑ i, p i ≠ 0) (m : ℝ) (w : ι → ℝ) (s : ℝ) (i : ι) :
+theorem fderiv_leontiefDemand_apply (hP : ∑ i, p i ≠ 0) (m : ℝ) (w : ι → ℝ) (s : ℝ) (i : ι) :
     fderiv ℝ (Function.uncurry leontiefDemand) (p, m) (w, s) i =
       s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by
   obtain ⟨L, hL, hLws⟩ := exists_hasFDerivAt_div_sum hP m
@@ -114,7 +113,7 @@ Slutsky matrix of `leontiefDemand` is `0`: perfect complements have no substitut
 theorem slutskyMatrix_leontiefDemand [DecidableEq ι] (hP : ∑ i, p i ≠ 0) (m : ℝ) :
     slutskyMatrix leontiefDemand p m = 0 := by
   ext i j
-  rw [slutskyMatrix_apply, fderiv_leontiefDemand hP, fderiv_leontiefDemand hP,
+  rw [slutskyMatrix_apply, fderiv_leontiefDemand_apply hP, fderiv_leontiefDemand_apply hP,
     leontiefDemand_apply]
   simp only [Finset.sum_pi_single', Finset.mem_univ, ite_true, Pi.zero_apply, Finset.sum_const_zero,
     Matrix.zero_apply]
@@ -160,19 +159,19 @@ theorem marshallianDemand_leontief (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 ≤ m
     rw [leontiefDemand_def, dotProduct_const, mul_div_cancel₀ m hP.ne']
   have hmem : leontiefDemand p m ∈ budgetSet p m :=
     mem_budgetSet_iff.2 ⟨fun _ => div_nonneg hm hP.le, hcost.le⟩
-  refine Set.eq_singleton_iff_unique_mem.2 ⟨mem_marshallianDemand_iff.2 ⟨hmem, fun y hy => ?_⟩,
-    fun x hx => ?_⟩
+  refine Set.eq_singleton_iff_unique_mem.2
+    ⟨mem_marshallianDemand_iff.2 ⟨hmem, isMaxOn_iff.2 fun y hy => ?_⟩, fun x hx => ?_⟩
   · -- Every affordable bundle `y` has `P · leontief y ≤ p ⬝ᵥ y ≤ m`.
     obtain ⟨-, hym⟩ := mem_budgetSet_iff.1 hy
     have hcy := dotProduct_le_dotProduct_of_nonneg_left (leontief_le y) fun i => (hp i).le
     rw [dotProduct_const] at hcy
-    rw [mem_ofPred_eq, leontiefDemand_def, leontief_const, le_div_iff₀' hP]
+    rw [leontiefDemand_def, leontief_const, le_div_iff₀' hP]
     linarith
   · -- A demanded bundle is worth at least `m / P` in every coordinate and costs at most `m`.
     obtain ⟨hxb, hmax⟩ := mem_marshallianDemand_iff.1 hx
     have hle : leontiefDemand p m ≤ x := by
-      have h := hmax hmem
-      rw [mem_ofPred_eq, leontiefDemand_def, leontief_const] at h
+      have h := isMaxOn_iff.1 hmax _ hmem
+      rw [leontiefDemand_def, leontief_const] at h
       exact le_leontief_iff.1 h
     exact eq_of_le_of_dotProduct_le hp hle ((mem_budgetSet_iff.1 hxb).2.trans hcost.ge)
 
@@ -222,7 +221,7 @@ income `m > 0`, the indirect utility is differentiable in prices and income join
 derivative sends `(w, s)` to `s / P - m (∑ i, w i) / P²`. In particular `∂v/∂pⱼ = -m / P²` and
 `∂v/∂m = 1 / P`, so `-(∂v/∂pⱼ)/(∂v/∂m) = m / P` is the demanded amount of good `j`, as Roy's
 identity says. -/
-theorem fderiv_indirectUtility_leontief (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) (w : ι → ℝ)
+theorem fderiv_indirectUtility_leontief_apply (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) (w : ι → ℝ)
     (s : ℝ) :
     fderiv ℝ (Function.uncurry (indirectUtility leontief)) (p, m) (w, s) =
       s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by

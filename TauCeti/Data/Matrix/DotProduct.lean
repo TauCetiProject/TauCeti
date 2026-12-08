@@ -59,6 +59,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   pairing is at most that of `y` is `y`.
 * `TauCeti.dotProduct_const`: the pairing with a constant vector `t` is the sum of the entries
   times `t`.
+* `TauCeti.inf'_mul_sum_le_dotProduct`: a nonnegative vector pairs with `v` to at least the least
+  entry of `v` times the sum of its entries.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
@@ -200,6 +202,15 @@ theorem eq_of_le_of_dotProduct_le {n R : Type*} [Fintype n] [Ring R] [PartialOrd
 theorem dotProduct_const {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] (v : n → R)
     (t : R) : (v ⬝ᵥ fun _ => t) = (∑ i, v i) * t := by
   simp [dotProduct, Finset.sum_mul]
+
+/-- A nonnegative vector `y` pairs with `v` to at least the least entry of `v` times the sum of the
+entries of `y`. -/
+theorem inf'_mul_sum_le_dotProduct {n R : Type*} [Fintype n] [Nonempty n] [Semiring R]
+    [LinearOrder R] [IsOrderedRing R] (v : n → R) {y : n → R} (hy : 0 ≤ y) :
+    Finset.univ.inf' Finset.univ_nonempty v * ∑ i, y i ≤ v ⬝ᵥ y := by
+  rw [Finset.mul_sum, dotProduct]
+  exact Finset.sum_le_sum fun i _ =>
+    mul_le_mul_of_nonneg_right (Finset.inf'_le _ (Finset.mem_univ i)) (hy i)
 
 /-- For weights `p` of total weight `1`, the `p`-average of the differences `v i - c` is
 `p ⬝ᵥ v - c`. -/

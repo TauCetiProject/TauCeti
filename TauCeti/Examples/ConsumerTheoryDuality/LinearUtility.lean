@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ConsumerTheoryDuality.Marshallian
 public import TauCeti.ConsumerTheoryDuality.Shephard
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Worked example: linear utility
@@ -20,7 +21,7 @@ consumer buys only the cheapest goods. Write `c = min(p₁, …, p_ℓ)` for the
 * `expenditure_sum`: at nonnegative prices and a level `ū ≥ 0`, `e(p, ū) = ū c`. For two goods this
   is `ū min(p₁, p₂)`: concave in the prices, as every expenditure function is, but not linear.
 * `hicksianDemand_sum_const`: when every good costs `c > 0`, the Hicksian demand at `ū ≥ 0` is the
-  whole face `{x | 0 ≤ x ∧ ∑ i, x i = ū}` of the orthant, a segment for two goods.
+  whole simplex `{x | 0 ≤ x ∧ ∑ i, x i = ū}`, a segment for two goods.
 * `not_differentiableAt_expenditure_sum`: with at least two goods, at equal prices and a level
   `ū > 0`, the expenditure function is not differentiable. So the hypothesis of Shephard's lemma
   that the Hicksian demand be a single bundle cannot be dropped.
@@ -39,13 +40,6 @@ namespace TauCeti.ConsumerTheoryDuality.Examples
 
 variable {ι : Type*} [Fintype ι] [Nonempty ι] {p : ι → ℝ}
 
-/-- A nonnegative bundle costs at least the least price times its total quantity. -/
-private theorem inf'_mul_sum_le_dotProduct (p : ι → ℝ) {y : ι → ℝ} (hy : 0 ≤ y) :
-    Finset.univ.inf' Finset.univ_nonempty p * ∑ i, y i ≤ p ⬝ᵥ y := by
-  rw [Finset.mul_sum, dotProduct]
-  exact Finset.sum_le_sum fun i _ =>
-    mul_le_mul_of_nonneg_right (Finset.inf'_le _ (Finset.mem_univ i)) (hy i)
-
 /-- At prices with positive coordinates and nonnegative income, the indirect utility of the
 linear utility `x ↦ ∑ i, x i` is the income divided by the least price. -/
 theorem indirectUtility_sum (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 ≤ m) :
@@ -56,12 +50,11 @@ theorem indirectUtility_sum (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 ≤ m) :
   -- Spending the whole income on a cheapest good is optimal.
   have hmem : Pi.single i₀ (m / Finset.univ.inf' Finset.univ_nonempty p) ∈
       marshallianDemand (fun x => ∑ i, x i) p m := by
-    refine mem_marshallianDemand_iff.2 ⟨mem_budgetSet_iff.2 ⟨?_, ?_⟩, fun y hy => ?_⟩
+    refine mem_marshallianDemand_iff.2
+      ⟨mem_budgetSet_iff.2 ⟨?_, ?_⟩, isMaxOn_iff.2 fun y hy => ?_⟩
     · exact Pi.single_nonneg.2 (div_nonneg hm hc.le)
     · rw [dotProduct_single, ← hi₀, mul_div_cancel₀ m hc.ne']
     · obtain ⟨hy, hym⟩ := mem_budgetSet_iff.1 hy
-      rw [mem_ofPred_eq]
-      beta_reduce
       rw [Fintype.sum_pi_single', le_div_iff₀ hc, mul_comm]
       exact (inf'_mul_sum_le_dotProduct p hy).trans hym
   rw [indirectUtility_eq_of_mem_marshallianDemand hmem, Fintype.sum_pi_single']
@@ -86,7 +79,8 @@ level `ū ≥ 0` consists of all nonnegative bundles of total quantity `ū`. -/
 theorem hicksianDemand_sum_const {c : ℝ} (hc : 0 < c) {ū : ℝ} (hū : 0 ≤ ū) :
     hicksianDemand (fun x => ∑ i, x i) (fun _ : ι => c) ū = {x | 0 ≤ x ∧ ∑ i, x i = ū} := by
   ext x
-  have hcost : (fun _ : ι => c) ⬝ᵥ x = c * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
+  have hcost : (fun _ : ι => c) ⬝ᵥ x = c * ∑ i, x i := by
+    rw [dotProduct_comm, dotProduct_const, mul_comm]
   rw [mem_hicksianDemand_iff_dotProduct_eq fun _ => hc.le, expenditure_sum (fun _ => hc.le) hū,
     Finset.inf'_const, hcost, mem_ofPred_eq, mul_comm ū, mul_right_inj' hc.ne']
   exact ⟨fun ⟨hx, _, hsum⟩ => ⟨hx, hsum⟩, fun ⟨hx, hsum⟩ => ⟨hx, hsum.ge, hsum⟩⟩
