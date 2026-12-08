@@ -97,6 +97,12 @@ theorem graphVolume_def (W : Matrix V V ℝ) (S : Finset V) :
     graphVolume W univ = ∑ i, degree W i := by
   simp [graphVolume_def]
 
+/-- For nonnegative weights the volume is monotone in the set of vertices. -/
+theorem graphVolume_mono {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) {S T : Finset V}
+    (h : S ⊆ T) : graphVolume W S ≤ graphVolume W T := by
+  rw [graphVolume_def, graphVolume_def]
+  exact sum_le_sum_of_subset_of_nonneg h fun i _ _ ↦ degree_nonneg (hW i)
+
 variable [DecidableEq V]
 
 /-- The volumes of a set and its complement sum to the total degree. -/
