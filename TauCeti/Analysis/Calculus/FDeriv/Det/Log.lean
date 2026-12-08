@@ -25,9 +25,8 @@ For an endomorphism `A` of a finite-dimensional real normed space, `det (1 + h A
 (`ContinuousLinearMap.hasDerivAt_log_abs_det_one_add_smul`). This file records this expansion and
 its integrated form: for a finite measure `μ` and an essentially bounded family `A x`, the function
 `h ↦ ∫ log |det (1 + h A x)| dμ(x)` has derivative `∫ tr (A x) dμ(x)` at `0`
-(`TauCeti.hasDerivAt_integral_log_abs_det_one_add_smul`). It also shows that an endomorphism
-within operator-norm distance `1` of the identity has nonzero determinant
-(`ContinuousLinearMap.det_one_add_ne_zero`), so the logarithm is smooth there.
+(`TauCeti.hasDerivAt_integral_log_abs_det_one_add_smul`). For small `h` the determinant stays
+away from zero by `ContinuousLinearMap.det_one_add_ne_zero`, so the logarithm is smooth there.
 
 The integrated expansion is the linearization of the Jacobian of a perturbation `x ↦ x + h v(x)`
 of the identity by a vector field with bounded derivative `A = Dv`: by the change of variables
@@ -36,7 +35,6 @@ derivative at `h = 0` is minus the integral of the divergence `tr Dv`.
 
 ## Main results
 
-* `ContinuousLinearMap.det_one_add_ne_zero`: `det (1 + T) ≠ 0` when `‖T‖ < 1`.
 * `ContinuousLinearMap.hasDerivAt_log_abs_det_one_add_smul`: the derivative of
   `h ↦ log |det (1 + h A)|` at `0` is `tr A`.
 * `TauCeti.hasDerivAt_integral_log_abs_det_one_add_smul`: the integrated form, for a finite
@@ -49,24 +47,6 @@ open MeasureTheory Filter Set
 open scoped Topology
 
 namespace ContinuousLinearMap
-
-section NormLtOne
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [FiniteDimensional 𝕜 E]
-
-/-- An endomorphism within operator-norm distance `1` of the identity has nonzero determinant: if
-`‖T‖ < 1`, then `1 + T` is injective, since `x + T x = 0` forces `‖x‖ ≤ ‖T‖ ‖x‖`. -/
-theorem det_one_add_ne_zero {T : E →L[𝕜] E} (hT : ‖T‖ < 1) : (1 + T).det ≠ 0 := by
-  rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot']
-  intro x hx
-  have hTx : T x = -x := eq_neg_of_add_eq_zero_right (by simpa using hx)
-  by_contra hne
-  have h := T.le_opNorm x
-  rw [hTx, norm_neg] at h
-  exact (h.trans_lt (mul_lt_of_lt_one_left (norm_pos_iff.2 hne) hT)).false
-
-end NormLtOne
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 

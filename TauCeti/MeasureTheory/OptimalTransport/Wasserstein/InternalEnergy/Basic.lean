@@ -434,7 +434,8 @@ theorem boltzmannEntropy_smul_left [SigmaFinite m] [IsFiniteMeasure μ] {c : ℝ
 /-- **Change of reference for the Boltzmann entropy.** If `exp f` is integrable against `m`, so
 that the tilted measure `m.tilted f = Z⁻¹ exp(f) m` with `Z = ∫ exp f dm` is a finite reference
 measure, then for every finite measure `μ` against which `f` is integrable,
-`Ent_{m.tilted f}(μ) = Ent_m(μ) - ∫ f dμ + μ(X) log Z`. The reference `m` may be infinite. -/
+`Ent_{m.tilted f}(μ) = Ent_m(μ) - ∫ f dμ + μ(X) log Z`. The reference `m` may be infinite. For
+`m ≠ 0` this is `TauCeti.boltzmannEntropy_withDensity_ofReal_left` with the density `exp f / Z`. -/
 theorem boltzmannEntropy_tilted [IsFiniteMeasure μ] {f : X → ℝ}
     (hf : Integrable (fun x ↦ Real.exp (f x)) m) (hfμ : Integrable f μ) :
     boltzmannEntropy (m.tilted f) μ = boltzmannEntropy m μ - ((∫ x, f x ∂μ : ℝ) : EReal) +
@@ -448,22 +449,30 @@ theorem boltzmannEntropy_tilted [IsFiniteMeasure μ] {f : X → ℝ}
       SigmaFinite.withDensity_of_ne_top' fun x ↦ ENNReal.inv_ne_top.2 (hne x)
     rwa [withDensity_inv_same₀ hf.1.aemeasurable.ennreal_ofReal (Filter.Eventually.of_forall hne)
       (Filter.Eventually.of_forall fun x ↦ ENNReal.ofReal_ne_top)] at hs
-  by_cases hac : μ ≪ m
-  swap
-  · have hac' : ¬ μ ≪ m.tilted f := fun h ↦ hac (h.trans (tilted_absolutelyContinuous m f))
-    rw [boltzmannEntropy_of_not_absolutelyContinuous hac,
-      boltzmannEntropy_of_not_absolutelyContinuous hac', EReal.top_sub_coe, EReal.top_add_coe]
-  have hac' : μ ≪ m.tilted f := hac.trans (absolutelyContinuous_tilted hf)
-  have hfun : (fun x ↦ -f x + Real.log (∫ z, Real.exp (f z) ∂m) + llr μ m x) =
-      fun x ↦ llr μ m x + (-f x + Real.log (∫ z, Real.exp (f z) ∂m)) := by
+  -- A zero reference has zero tilt, and only the zero measure is absolutely continuous to it.
+  rcases eq_zero_or_neZero m with rfl | hm
+  · rcases eq_zero_or_neZero μ with rfl | hμ
+    · simp
+    have hac : ¬ μ ≪ (0 : Measure X) :=
+      fun h ↦ hμ.out (Measure.absolutelyContinuous_zero_iff.1 h)
+    rw [tilted_zero_measure, boltzmannEntropy_of_not_absolutelyContinuous hac, EReal.top_sub_coe,
+      EReal.top_add_coe]
+  -- Otherwise the tilt is the positive density `exp f / Z`, whose logarithm is `f - log Z`.
+  have hZ := integral_exp_pos hf
+  have hlog : (fun x ↦ Real.log (Real.exp (f x) / ∫ z, Real.exp (f z) ∂m)) =
+      fun x ↦ f x - Real.log (∫ z, Real.exp (f z) ∂m) := by
     ext x
-    ring
-  rw [boltzmannEntropy_eq_potentialEnergy_llr hac', boltzmannEntropy_eq_potentialEnergy_llr hac,
-    potentialEnergy_congr_ae (llr_tilted_right hac hf), hfun,
-    potentialEnergy_add_of_integrable (W := fun x ↦ -f x + Real.log (∫ z, Real.exp (f z) ∂m))
-      (measurable_llr μ m).aestronglyMeasurable (hfμ.neg.add (integrable_const _)),
-    integral_add (f := fun x ↦ -f x) hfμ.neg (integrable_const _), integral_neg, integral_const,
-    smul_eq_mul, EReal.coe_add, ← add_assoc, EReal.coe_neg, ← sub_eq_add_neg]
+    rw [Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
+  have h := boltzmannEntropy_withDensity_ofReal_left (μ := μ)
+    (g := fun x ↦ Real.exp (f x) / ∫ z, Real.exp (f z) ∂m) (hf.1.aemeasurable.div_const _)
+    (.of_forall fun x ↦ div_pos (Real.exp_pos _) hZ)
+    (by rw [hlog]; exact hfμ.sub (integrable_const _))
+  rw [hlog, integral_sub hfμ (integrable_const _), integral_const, smul_eq_mul] at h
+  rw [Measure.tilted, h, sub_eq_add_neg (boltzmannEntropy m μ),
+    sub_eq_add_neg (boltzmannEntropy m μ), add_assoc, ← EReal.coe_neg, ← EReal.coe_neg,
+    ← EReal.coe_add]
+  congr 2
+  ring
 
 /-- **Change of reference to a Gibbs measure.** If `exp f` is integrable against a nonzero
 σ-finite reference `m`, then the tilted measure `m.tilted f = Z⁻¹ exp(f) m`, with
