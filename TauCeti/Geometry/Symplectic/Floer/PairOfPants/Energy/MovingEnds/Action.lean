@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds
 import TauCeti.Geometry.Symplectic.Area.ThricePuncturedSphere
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Topology.Separation.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The energy of a sphere with moving input ends in terms of the actions of its ends
@@ -53,9 +53,10 @@ nonnegative, which gives the action bound
 on every truncation
 (`SymplecticForm.hamiltonianAction_le_sum_add_sum_add_of_puncturedSpherePerturbation`), and its
 limit `a_∞ ≤ ∑ i, a_i + (∑ i, B_i + Bout)` when the actions of the end loops converge to `a_i` and
-`a_∞` (`SymplecticForm.le_sum_add_sum_add_of_tendsto_hamiltonianAction_puncturedSphere`). This is
-the potential bound that the counts of such solutions need as the coefficients of a kernel of
-completed Novikov combinations, as for the pair of pants
+`a_∞`
+(`le_sum_add_sum_add_of_tendsto_hamiltonianAction_puncturedSpherePerturbation`, in the same
+namespace). This is the potential bound that the counts of such solutions need as the coefficients
+of a kernel of completed Novikov combinations, as for the pair of pants
 (`SymplecticForm.le_add_add_sum_of_tendsto_hamiltonianAction`).
 
 For a solution on the whole sphere minus its punctures, the points of the plane other than the
@@ -93,16 +94,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
 
-omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [Fintype ι] in
-/-- The truncation `Σ_R` of a sphere with moving input ends is the disc `‖w‖ ≤ 2 exp (2πR)` with
-the holes `‖w - c i‖ < ‖a i‖ exp (-2πR) / 2` removed. -/
-private theorem closedBall_sdiff_iUnion_ball_eq_puncturedSphereTruncation (R : ℝ) :
-    Metric.closedBall (0 : ℂ) (2 * Real.exp (2 * π * R)) \
-        ⋃ i, Metric.ball (c i) (‖a i‖ * Real.exp (-(2 * π * R)) / 2) =
-      puncturedSphereTruncation c a R := by
-  ext w
-  simp [mem_puncturedSphereTruncation, dist_eq_norm, and_comm]
-
 /-- **Stokes' formula on the truncated sphere with moving input ends, in real coordinates.** For a
 map `u` which is `C²` on an open set containing the truncation `Σ_R`, `R ≥ 1`, the symplectic area
 of `u` over `Σ_R` is the sum of the loop areas of the input end loops minus the loop area of the
@@ -127,20 +118,10 @@ private theorem integral_symplecticForm_fderiv_puncturedSphereTruncation (ω : S
       exact (hu.contDiffAt (hUo.mem_nhds hwU)).comp w
         Complex.equivRealProdCLM.contDiff.contDiffAt
   rw [closedBall_sdiff_iUnion_ball_eq_puncturedSphereTruncation] at h
-  simp only [Function.comp_apply] at h
-  simp only [Complex.ofReal_neg]
-  rw [← h]
-  simp only [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, equivRealProdCLM_one, equivRealProdCLM_I]
-  have hpre : Complex.measurableEquivRealProd ⁻¹'
-      (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R) =
-        puncturedSphereTruncation c a R := by
-    ext w
-    simp [Complex.measurableEquivRealProd]
-  rw [← Complex.volume_preserving_equiv_real_prod.setIntegral_preimage_emb
-    Complex.measurableEquivRealProd.measurableEmbedding _ _, hpre]
-  -- `Complex.measurableEquivRealProd` is `Complex.equivRealProdCLM` as a measurable equivalence.
-  rfl
+  simp only [Function.comp_apply, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, equivRealProdCLM_one,
+    equivRealProdCLM_I] at h
+  rw [Complex.setIntegral_preimage_equivRealProdCLM_symm, Complex.ofReal_neg, ← h]
 
 /-- **The energy identity on the truncated sphere with moving input ends, in terms of actions.**
 Let `K` be the datum `puncturedSpherePerturbation c a H Hout` of input ends with centers `c i`,
@@ -268,8 +249,8 @@ on the Hamiltonians and the configuration. If the actions of the input loops
 
 This is the limit `R → ∞` of
 `SymplecticForm.hamiltonianAction_le_sum_add_sum_add_of_puncturedSpherePerturbation`. -/
-theorem le_sum_add_sum_add_of_tendsto_hamiltonianAction_puncturedSphere (ω : SymplecticForm V)
-    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
+theorem le_sum_add_sum_add_of_tendsto_hamiltonianAction_puncturedSpherePerturbation
+    (ω : SymplecticForm V) (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
     (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {B : ι → ℝ} {Bout : ℝ}
@@ -289,9 +270,7 @@ theorem le_sum_add_sum_add_of_tendsto_hamiltonianAction_puncturedSphere (ω : Sy
     (haout : Tendsto (fun R : ℝ ↦ ω.hamiltonianAction Hout (fun t ↦ u (Complex.equivRealProdCLM
       (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) atTop (𝓝 aout)) :
     aout ≤ ∑ i, a' i + (∑ i, B i + Bout) := by
-  have hTS (R : ℝ) : Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
-    fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
+  have hTS := preimage_puncturedSphereTruncation_subset (c := c) ha
   exact le_of_tendsto_of_tendsto haout
     ((tendsto_finsetSum _ fun i _ ↦ ha' i).add_const _) <| eventually_atTop.2
       ⟨2, fun R hR ↦ hamiltonianAction_le_sum_add_sum_add_of_puncturedSpherePerturbation ω hH hHs
@@ -323,28 +302,13 @@ private theorem tendsto_ofReal_integral_floerEnergyDensity_puncturedSphereTrunca
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z))) := by
-  set S := {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-  set T : ℝ → Set (ℝ × ℝ) :=
-    fun R ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R
-  set e := ω.floerEnergyDensity
-    (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
-      Complex.I) u
-  have hSo : IsOpen S := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
-  have hTm (R : ℝ) : MeasurableSet (T R) :=
-    (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
-  have hTsub (R : ℝ) : T R ⊆ S := fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
-  have hTS : ⋃ R, T R = S := by
-    rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
-  -- Continuity from below of the measure with density `ofReal ∘ e`.
-  have hlim := tendsto_measure_iUnion_atTop (μ := volume.withDensity fun z ↦ ENNReal.ofReal (e z))
-    (fun _ _ h ↦ preimage_mono (puncturedSphereTruncation_mono h) : Monotone T)
-  rw [hTS, withDensity_apply _ hSo.measurableSet] at hlim
-  refine hlim.congr fun R ↦ ?_
-  rw [comp_apply, withDensity_apply _ (hTm R), ofReal_integral_eq_lintegral_ofReal
+  have hTsub := preimage_puncturedSphereTruncation_subset (c := c) ha
+  refine (tendsto_setLIntegral_puncturedSphereTruncation ha volume _).congr fun R ↦ ?_
+  have hTm := (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
+  rw [ofReal_integral_eq_lintegral_ofReal
     (ω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout hHouts
-      hSo (hTsub R) hu)
-    ((ae_restrict_iff' (hTm R)).2 (Eventually.of_forall fun z hz ↦ he z (hTsub R hz)))]
+      (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous) (hTsub R) hu)
+    ((ae_restrict_iff' hTm).2 (Eventually.of_forall fun z hz ↦ he z (hTsub R hz)))]
 
 /-- **The energy of a sphere with moving input ends.** Let `u` be a map which is `C²` on the sphere
 minus its punctures, the points of the plane other than the centers `c i`, and solves the Floer
@@ -396,9 +360,8 @@ theorem lintegral_floerEnergyDensity_puncturedSpherePerturbation_eq (ω : Symple
   have hSo : IsOpen S := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
   have hTm (R : ℝ) : MeasurableSet (T R) :=
     (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
-  have hTsub (R : ℝ) : T R ⊆ S := fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
-  have hTS : ⋃ R, T R = S := by
-    rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
+  have hTsub : ∀ R, T R ⊆ S := preimage_puncturedSphereTruncation_subset ha
+  have hTS : ⋃ R, T R = S := iUnion_preimage_puncturedSphereTruncation ha
   -- The curvature is integrable over `S`, so its integrals over the truncations converge.
   have hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -458,9 +421,7 @@ theorem lintegral_floerEnergyDensity_puncturedSpherePerturbation_le (ω : Symple
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z) ≤
       ENNReal.ofReal ((∑ i, a' i) - aout + (∑ i, B i + Bout)) := by
-  have hTsub (R : ℝ) : Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
-    fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
+  have hTsub := preimage_puncturedSphereTruncation_subset (c := c) ha
   -- The energy over each truncation is at most the signed sum of the actions plus the bound.
   refine le_of_tendsto_of_tendsto
     (tendsto_ofReal_integral_floerEnergyDensity_puncturedSphereTruncation ω hH hHs hHout hHouts ha
