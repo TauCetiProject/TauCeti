@@ -13,8 +13,8 @@ public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 The class sum `S_{Γ,K}(f) = ∑_{Γ g K} f(g) / #Γ_g` (`TauCeti.doubleCosetClassSum`) has the
 stabiliser orders `#Γ_g = #(Γ ∩ g K g⁻¹)` as denominators. If `A` is a common multiple of all of
 them, then `A • S_{Γ,K}(f)` is a sum of natural multiples of values of `f`, so it lies in every
-additive submonoid containing those values (`TauCeti.nsmul_doubleCosetClassSum_mem`). Classes with
-infinite stabiliser have weight `0`, so no finiteness assumption is needed.
+additive submonoid containing those values (`AddSubmonoid.nsmul_doubleCosetClassSum_mem`).
+Classes with infinite stabiliser have weight `0`, so no finiteness assumption is needed.
 
 ## Provenance
 
@@ -26,7 +26,9 @@ https://github.com/lsernau/grh-lean), used there for `New.Rows.weylGauge_classSu
 
 public section
 
-namespace TauCeti
+open TauCeti
+
+namespace AddSubmonoid
 
 variable {G W : Type*} [Group G] [AddCommGroup W] [Module ℚ W] {Γ K : Subgroup G}
 
@@ -49,4 +51,4 @@ theorem nsmul_doubleCosetClassSum_mem (S : AddSubmonoid W) {f : G → W} {A : �
     rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hq, Nat.cast_smul_eq_nsmul]
     exact S.nsmul_mem (hf _) m
 
-end TauCeti
+end AddSubmonoid

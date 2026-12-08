@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
@@ -44,6 +45,9 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
   translation-invariant partial order satisfying `0 < star x * x` for `x ≠ 0`.
 * `TauCeti.DualWeylModule.prodGramMatrix_mul_kroneckerPi_schurMatrix`: transpose adjointness
   `G * S(g) = S(gᵀ)ᵀ * G` for rectangular families `g`.
+* `TauCeti.DualWeylModule.prodGramMatrix_mul_prodSchurRep`: transpose adjointness
+  `G * ρ(a) = ρ(b)ᵀ * G` for the determinant-twisted product representation
+  `ρ = prodSchurRep μ e` when `b τ = (a τ)ᵀ`.
 * `TauCeti.DualWeylModule.prodWeylKernel_def`,
   `TauCeti.DualWeylModule.prodWeylKernel_map`,
   `TauCeti.DualWeylModule.prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec`,
@@ -65,6 +69,10 @@ Adapted from `src/Lib/GLn/SchurModule/Basic.lean`
 (`New.fillingMatrix_transpose_mul_self`, `New.weylGram_isSymm`, `New.weylGramOver_posDef`,
 `New.weylGramOver_mul_schur`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`TauCeti.DualWeylModule.prodGramMatrix_mul_prodSchurRep` is ported from
+`New.weylGramOver_mul_weylRep` in `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; it descends from
+https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -138,6 +146,19 @@ theorem prodGramMatrix_mul_kroneckerPi_schurMatrix [DecidableEq Φ] (μ : Φ →
     prodGramMatrix R N' μ * kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)) =
       (kroneckerPi fun τ ↦ schurMatrix (μ τ) (g τ)ᵀ)ᵀ * prodGramMatrix R N μ := by
   simp only [prodGramMatrix, transpose_kroneckerPi, ← kroneckerPi_mul, gramMatrix_mul_schurMatrix]
+
+/-- **Transpose adjointness for the twisted product representation.** If `b τ` is the transpose
+of `a τ` for every `τ`, then `G * ρ(a) = ρ(b)ᵀ * G` for the product Gram matrix `G` and
+`ρ = prodSchurRep μ e`. -/
+theorem prodGramMatrix_mul_prodSchurRep [DecidableEq Φ] {μ : Φ → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] {e : Φ → ℤ} {a b : ∀ τ, GL (Fin (N τ)) R}
+    (hab : ∀ τ, (b τ).val = (a τ).valᵀ) :
+    prodGramMatrix R N μ * (prodSchurRep μ e a).val =
+      (prodSchurRep μ e b).valᵀ * prodGramMatrix R N μ := by
+  have hdet (τ : Φ) : GeneralLinearGroup.det (b τ) = GeneralLinearGroup.det (a τ) :=
+    Units.ext (by simp [hab τ])
+  simp only [coe_prodSchurRep_apply, hdet, Matrix.mul_smul, Matrix.transpose_smul,
+    Matrix.smul_mul, prodSchurMatrix_def, hab, prodGramMatrix_mul_kroneckerPi_schurMatrix]
 
 /-- The multi-place Weyl kernel `K(x, y)`, defined as the product over `τ` of the one-place Weyl
 kernels `weylKernel (μ τ) (hμ τ) (x τ) (y τ)`. -/

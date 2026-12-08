@@ -51,8 +51,8 @@ so that the bounds for delta forms in nonarchimedean point-dependent seminorms a
 
 Ported from `New.weylGauge` in `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` and
 `New.weylGauge_embFin`, `New.weylGauge_mul_of_mem_integralAbove`, `New.weylGauge_smul`,
-`New.weylGauge_add_le_max`, `New.weylGauge_le_one_iff`, `New.weylGramOver_mul_weylRep`,
-`New.gramForm_mem_embValRing` and `New.Rows.weylGauge_classSum_le_one` in
+`New.weylGauge_add_le_max`, `New.weylGauge_le_one_iff`, `New.gramForm_mem_embValRing` and
+`New.Rows.weylGauge_classSum_le_one` in
 `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of leanprover-community/riemann-hypothesis at
 bc0e48a9c6 (Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the group is
 the finite adelic unitary group of the standard definite space and `π` is the extension of the
@@ -81,14 +81,12 @@ weight `(μ, e)`: the sup norm `‖ρ(π(g⁻¹)) *ᵥ ι(ξ)‖` of the coordin
 `g⁻¹`, where `ρ = prodSchurRep μ e`. -/
 noncomputable def weylGauge (g : G) : AddGroupSeminorm ((∀ τ, BoundedSSYT (N τ) (μ τ)) → S) where
   toFun ξ := ‖(prodSchurRep μ e (π g⁻¹)).val *ᵥ (ι ∘ ξ)‖
-  map_zero' := by
-    rw [show ι ∘ (0 : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) = 0 from funext fun _ ↦ map_zero ι,
-      mulVec_zero, norm_zero]
+  map_zero' := by simp [Function.comp_def, ← Pi.zero_def]
   add_le' ξ η := by
-    rw [show ι ∘ (ξ + η) = ι ∘ ξ + ι ∘ η from funext fun _ ↦ map_add ι _ _, mulVec_add]
+    simp only [Function.comp_def, Pi.add_apply, map_add, ← Pi.add_def, mulVec_add]
     exact norm_add_le _ _
   neg' ξ := by
-    rw [show ι ∘ (-ξ) = -(ι ∘ ξ) from funext fun _ ↦ map_neg ι _, mulVec_neg, norm_neg]
+    simp only [Function.comp_def, Pi.neg_apply, map_neg, ← Pi.neg_def, mulVec_neg, norm_neg]
 
 variable {ι μ e π}
 
@@ -98,6 +96,7 @@ theorem weylGauge_apply (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S
   (rfl)
 
 /-- At `1`, the gauge is the sup norm of `ι(ξ)`. -/
+@[simp]
 theorem weylGauge_one_apply (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
     weylGauge ι μ e π 1 ξ = ‖ι ∘ ξ‖ := by
   simp [weylGauge_apply]
@@ -136,8 +135,7 @@ theorem weylGauge_smul (g : G) (c : S) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)
 theorem isNonarchimedean_weylGauge [IsUltrametricDist R] (g : G) :
     IsNonarchimedean (weylGauge ι μ e π g) := by
   intro ξ η
-  rw [weylGauge_apply, weylGauge_apply, weylGauge_apply,
-    show ι ∘ (ξ + η) = ι ∘ ξ + ι ∘ η from funext fun _ ↦ map_add ι _ _, mulVec_add]
+  simp only [weylGauge_apply, Function.comp_def, Pi.add_apply, map_add, ← Pi.add_def, mulVec_add]
   exact norm_add_le_max _ _
 
 /-- At a point `k` whose image under `π` is integral together with its inverse, the gauge is the
@@ -164,18 +162,6 @@ end Gauge
 section Gram
 
 variable {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] {e : Φ → ℤ}
-
-/-- **Transpose adjointness for the twisted product representation.** If `b τ` is the transpose
-of `a τ` for every `τ`, then `G * ρ(a) = ρ(b)ᵀ * G` for the product Gram matrix `G` and
-`ρ = prodSchurRep μ e`. -/
-theorem prodGramMatrix_mul_prodSchurRep {a b : ∀ τ, GL (Fin (N τ)) R}
-    (hab : ∀ τ, (b τ).val = (a τ).valᵀ) :
-    prodGramMatrix R N μ * (prodSchurRep μ e a).val =
-      (prodSchurRep μ e b).valᵀ * prodGramMatrix R N μ := by
-  have hdet (τ : Φ) : GeneralLinearGroup.det (b τ) = GeneralLinearGroup.det (a τ) :=
-    Units.ext (by simp [hab τ])
-  simp only [coe_prodSchurRep_apply, hdet, Matrix.mul_smul, Matrix.transpose_smul,
-    Matrix.smul_mul, prodSchurMatrix_def, hab, prodGramMatrix_mul_kroneckerPi_schurMatrix]
 
 /-- **Integrality of the Gram pairing.** Let `π₁(g⁻¹)` be the transpose of `π₂(g)` (for unitary
 points, `π₁` is read through `ι ∘ conj` and `π₂` through `ι`). If `u` has gauge at most `1` at
@@ -236,7 +222,7 @@ theorem weylGauge_natCast_mul_smul_doubleCosetClassSum_le_one (g : G) {A : ℕ}
           (isNonarchimedean_weylGauge g (c • ξ) (c • η)).trans (max_le hξ hη)
       zero_mem' := by simp }
   rw [mul_comm, mul_smul, Nat.cast_smul_eq_nsmul]
-  exact nsmul_doubleCosetClassSum_mem T hA hf
+  exact T.nsmul_doubleCosetClassSum_mem hA hf
 
 end ClassSum
 
