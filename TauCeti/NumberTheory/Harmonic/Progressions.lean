@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Data.ZMod.SignClasses
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -19,7 +20,8 @@ loss charged at each prime is amplified by the modulus on just a few residue cla
 ## Sign classes
 
 Above `1`, a finite set in the residue classes `±1` has at most two terms per
-block of length the modulus, when the blocks are indexed by the quotient of `p + 1`.
+block of length the modulus, when the blocks are indexed by the quotient of `p + 1`
+(`TauCeti.sum_le_two_nsmul_sum_Ioc_of_natCast_eq_one_or_neg_one`).
 This bounds the sum of `log p / p` without any prime-counting estimate.
 -/
 
@@ -67,50 +69,6 @@ theorem sum_natCast_div_le_two_mul_harmonic_of_dvd_add {S : Finset ℕ} {m B : �
     have hc' : 0 < (c p : ℝ) := by exact_mod_cast hcpos p hp
     rw [← div_eq_mul_inv, div_le_div_iff₀ hp' hc']
     exact_mod_cast h
-
-/-- Each block indexed by `(p + 1) / q` contains at most two integers in the sign classes
-modulo `q`. For `p ≥ 2` the block index is positive, so a nonnegative block weight `g`
-majorizing the individual weights `f` bounds their sum by twice the sum of the block weights. -/
-theorem sum_le_two_nsmul_sum_Ioc_of_natCast_eq_one_or_neg_one
-    {α : Type*} [AddCommMonoid α] [Preorder α] [AddLeftMono α]
-    {s : Finset ℕ} {q X : ℕ} {f g : ℕ → α}
-    (hs : ∀ p ∈ s, 2 ≤ p ∧ (p + 1) / q ≤ X ∧ ((p : ZMod q) = 1 ∨ (p : ZMod q) = -1))
-    (hg : ∀ j ∈ Ioc 0 X, 0 ≤ g j)
-    (hfg : ∀ p ∈ s, 0 < (p + 1) / q → f p ≤ g ((p + 1) / q)) :
-    ∑ p ∈ s, f p ≤ 2 • ∑ j ∈ Ioc 0 X, g j := by
-  let e (p : ℕ) := ((p + 1) / q, (p + 1) % q)
-  have he (p : ℕ) : q * (e p).1 + (e p).2 = p + 1 := Nat.div_add_mod _ _
-  have hmem (p : ℕ) (hp : p ∈ s) : e p ∈ Ioc 0 X ×ˢ ({0, 2} : Finset ℕ) := by
-    obtain ⟨hp₂, hpX, hpq⟩ := hs p hp
-    have hr : (e p).2 = 0 ∨ (e p).2 = 2 := by
-      rcases hpq with h | h
-      · have hcast : ((p + 1 : ℕ) : ZMod q) = (2 : ℕ) := by
-          simp [Nat.cast_succ, h, one_add_one_eq_two]
-        have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
-        suffices 2 % q = 0 ∨ 2 % q = 2 by simpa only [e, hmod]
-        by_cases hq : 2 < q
-        · exact Or.inr (Nat.mod_eq_of_lt hq)
-        · interval_cases q <;> decide
-      · have hcast : ((p + 1 : ℕ) : ZMod q) = 0 := by simp [Nat.cast_succ, h]
-        exact Or.inl (Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff _ _).mp hcast))
-    have hj : 0 < (e p).1 := Nat.pos_of_ne_zero fun hz ↦ by
-      have heq := he p
-      rw [hz, mul_zero, zero_add] at heq
-      omega
-    exact mem_product.mpr ⟨mem_Ioc.mpr ⟨hj, hpX⟩, by simpa only [mem_insert, mem_singleton]⟩
-  calc
-    _ ≤ ∑ i ∈ Ioc 0 X ×ˢ ({0, 2} : Finset ℕ), g i.1 := by
-      refine sum_le_sum_of_injOn e ?_ ?_ (fun p hp ↦ hfg p hp (mem_Ioc.mp (mem_product.mp
-        (hmem p hp)).1).1) (fun i hi _ ↦ hg i.1 (mem_product.mp hi).1)
-      · intro a _ b _ hab
-        have := congrArg (fun i : ℕ × ℕ ↦ q * i.1 + i.2) hab
-        simpa only [he, Nat.add_right_cancel_iff] using this
-      · intro i hi
-        obtain ⟨p, hp, rfl⟩ := mem_image.mp hi
-        exact hmem p hp
-    _ = _ := by
-      simp only [sum_product, sum_const, card_insert_of_notMem (by decide : 0 ∉ {2}),
-        card_singleton, Nat.reduceAdd, ← smul_sum]
 
 /-- A harmonic subsum above `1` in the two sign classes modulo `q` gains a factor `4/q`
 compared to the full harmonic sum up to the cutoff. -/

@@ -10,7 +10,8 @@ public import Mathlib.Data.ZMod.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
-import TauCeti.NumberTheory.Harmonic.Progressions
+import Mathlib.Tactic.IntervalCases
+import TauCeti.Data.ZMod.SignClasses
 
 /-!
 # Logarithmic power sums in the two sign classes
@@ -72,7 +73,8 @@ private theorem sum_log_div_cube_le_sign_classes {s : Finset ℕ} {t : ℕ}
           have ht : 0 < t := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hj
           exact log_div_cube_le_of_block ht hj (Nat.mul_div_le ..)
       _ = 2 * C * ∑ j ∈ Ioo 0 (s.sup id + 1 + 1), ((j : ℝ) ^ 2)⁻¹ := by
-        rw [← Ioo_add_one_right_eq_Ioc, ← mul_sum, two_nsmul, ← two_mul, mul_assoc]
+        rw [← Ioo_add_one_right_eq_Ioc, ← mul_sum, two_nsmul]
+        ring
       _ ≤ _ := by
         have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (s.sup id + 1 + 1)
         simp only [Nat.cast_zero, zero_add, div_one] at h

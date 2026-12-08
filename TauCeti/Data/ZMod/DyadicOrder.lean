@@ -13,6 +13,7 @@ import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.OrderOf
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.RingTheory.ZMod.UnitsTwoPow
 
 /-!
 # Orders modulo powers of two
@@ -155,20 +156,6 @@ theorem two_pow_sub_dvd_orderOf_intCast {a : ℤ} {e n : ℕ}
     (n := 2 ^ n) (by rw [Nat.add_sub_of_le (by omega : e ≤ n)]) hbminus hbplus
   simpa only [hb, neg_neg, show n - e + 1 = n + 1 - e by omega] using hd
 
--- The unit `5` has order `2 ^ m` modulo `2 ^ (m + 2)`.
-private theorem unitFive_pow_eq_one_iff {m i : ℕ} :
-    (unitFive : (ZMod (2 ^ (m + 2)))ˣ) ^ i = 1 ↔ 2 ^ m ∣ i := by
-  rw [← orderOf_dvd_iff_pow_eq_one, orderOf_unitFive, Nat.add_sub_cancel]
-
--- Dropping `k` dyadic levels kills a power of `5` exactly when raising it to `2 ^ k` does.
-private theorem unitsMap_unitFive_pow_eq_one_iff {n k j : ℕ} :
-    unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) (unitFive ^ j) = 1 ↔
-      ((unitFive : (ZMod (2 ^ (n + k + 2)))ˣ) ^ j) ^ 2 ^ k = 1 := by
-  have hcancel : 2 ^ n ∣ j ↔ 2 ^ (n + k) ∣ j * 2 ^ k := by
-    rw [pow_add, Nat.mul_dvd_mul_iff_right (by positivity)]
-  rw [map_pow, unitsMap_unitFive, ← pow_mul, unitFive_pow_eq_one_iff, unitFive_pow_eq_one_iff,
-    hcancel]
-
 /-- A unit reduces to a sign after dropping `k` dyadic levels exactly when it has a sign power
 with exponent not divisible by `2 ^ (k + 1)`. When it does, `2 ^ k` is such an exponent. -/
 theorem unitsMap_eq_one_or_neg_one_iff_exists_not_two_pow_dvd_and_pow_mem_zpowers_neg_one
@@ -188,12 +175,9 @@ theorem unitsMap_eq_one_or_neg_one_iff_exists_not_two_pow_dvd_and_pow_mem_zpower
     exact ⟨Subgroup.disjoint_def.mp hcomp.disjoint ((Subgroup.zpowers g).pow_mem ha r),
       fun h ↦ h.symm ▸ K.one_mem⟩
   have hb' : f b ∈ K' := by
-    rw [Subgroup.mem_zpowers_neg_one_iff] at hb ⊢
-    rcases hb with rfl | rfl <;> simp [f, unitsMap_neg]
+    simpa only [MonoidHom.map_zpowers, f, unitsMap_neg, map_one] using Subgroup.mem_map_of_mem f hb
   have ha' : f a ∈ Subgroup.zpowers (unitFive (n := n + 2)) := by
-    obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
-    rw [map_pow, unitsMap_unitFive]
-    exact Subgroup.npow_mem_zpowers _ _
+    simpa only [MonoidHom.map_zpowers, f, unitsMap_unitFive] using Subgroup.mem_map_of_mem f ha
   have hsign : f (a * b) ∈ K' ↔ f a = 1 := by
     rw [map_mul, K'.mul_mem_cancel_right hb']
     exact ⟨Subgroup.disjoint_def.mp (disjoint_zpowers_unitFive_neg_one _) ha',
@@ -202,7 +186,7 @@ theorem unitsMap_eq_one_or_neg_one_iff_exists_not_two_pow_dvd_and_pow_mem_zpower
   have horder : orderOf a ∣ 2 ^ (n + k) := hg ▸ orderOf_dvd_of_mem_zpowers ha
   have hlevel : f a = 1 ↔ a ^ 2 ^ k = 1 := by
     obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
-    exact unitsMap_unitFive_pow_eq_one_iff
+    exact TauCeti.ZMod.unitsMap_unitFive_pow_eq_one_iff _
   rw [← Subgroup.mem_zpowers_neg_one_iff, hsign, hlevel]
   refine ⟨fun h ↦ ⟨2 ^ k, ?_, (har _).mpr h⟩, fun ⟨r, hr, hir⟩ ↦ ?_⟩
   · exact fun h ↦ (Nat.not_succ_le_self k) ((Nat.pow_dvd_pow_iff_le_right (by decide)).mp h)

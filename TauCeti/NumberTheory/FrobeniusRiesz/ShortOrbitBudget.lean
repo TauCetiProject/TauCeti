@@ -20,10 +20,12 @@ set. This is the scale comparison in the short-orbit part of Levent Alpöge's
 `Formalism.RankGapBounds.WeightedMeanData.Data.LoP` in [`MeanBoundSecondForm.lean`][alpoege].
 
 For signed Artin orders on a host containing the real cyclotomic subfield of level
-`2 ^ (n + 2)`, the finite bound holds by
-`TauCeti.IsCyclotomicExtension.Rat.sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin`,
-so the `1 / x` budget needs no further input
-(`eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin`).
+`2 ^ (n + 2)`,
+`TauCeti.IsCyclotomicExtension.Rat.sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin`
+supplies the finite-sum hypothesis of the transfer theorem at every layer `n - j`. So
+`eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin` gives the `1 / x` budget for
+short or odd signed Artin orbits under the same exponent, layer, cutoff and orbit conditions, with
+no finite estimate assumed.
 
 [alpoege]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
 -/

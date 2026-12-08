@@ -27,6 +27,8 @@ two-power level from their values at `-1` and `5`.
 
 * `TauCeti.ZMod.unitsMap_unitFive_eq_one`: reduction modulo `4` sends `ZMod.unitFive` to `1`.
 * `TauCeti.ZMod.neg_one_notMem_zpowers_unitFive`: `-1` is not a power of `ZMod.unitFive`.
+* `TauCeti.ZMod.unitFive_pow_eq_one_iff`, `TauCeti.ZMod.unitsMap_unitFive_pow_eq_one_iff`: when a
+  power of `ZMod.unitFive` is `1`, at a given level and after reduction to a lower one.
 * `TauCeti.ZMod.unitsTwoPowEquiv`: the isomorphism with `ℤ/2 × ℤ/2^e`.
 * `TauCeti.ZMod.unitsTwoPowEquiv_symm_apply`, `TauCeti.ZMod.unitsTwoPowEquiv_symm_ofAdd_natCast`,
   `TauCeti.ZMod.unitsTwoPowEquiv_neg_one`, `TauCeti.ZMod.unitsTwoPowEquiv_five`: its values.
@@ -72,6 +74,23 @@ theorem neg_one_notMem_zpowers_unitFive :
   have h4 : 4 ∣ 2 ^ (e + 2) := ⟨2 ^ e, by ring⟩
   rcases hval with hval | hval <;> omega
 
+/-- A power `5 ^ i` is `1` modulo `2 ^ (m + 2)` exactly when `2 ^ m ∣ i`, since `5` has order
+`2 ^ m` there. -/
+@[simp]
+theorem unitFive_pow_eq_one_iff {m i : ℕ} :
+    (ZMod.unitFive : (ZMod (2 ^ (m + 2)))ˣ) ^ i = 1 ↔ 2 ^ m ∣ i := by
+  rw [← orderOf_dvd_iff_pow_eq_one, _root_.ZMod.orderOf_unitFive, Nat.add_sub_cancel]
+
+/-- Reducing from `2 ^ (n + k + 2)` to `2 ^ (n + 2)` kills a power of `5` exactly when raising
+it to the power `2 ^ k` does. -/
+theorem unitsMap_unitFive_pow_eq_one_iff {n k j : ℕ} (h : 2 ^ (n + 2) ∣ 2 ^ (n + k + 2)) :
+    ZMod.unitsMap h (ZMod.unitFive ^ j) = 1 ↔
+      ((ZMod.unitFive : (ZMod (2 ^ (n + k + 2)))ˣ) ^ j) ^ 2 ^ k = 1 := by
+  have hcancel : 2 ^ n ∣ j ↔ 2 ^ (n + k) ∣ j * 2 ^ k := by
+    rw [pow_add, Nat.mul_dvd_mul_iff_right (by positivity)]
+  simp only [map_pow, _root_.ZMod.unitsMap_unitFive, ← pow_mul, unitFive_pow_eq_one_iff]
+  exact hcancel
+
 /-- The homomorphism `(s, k) ↦ (-1) ^ s * 5 ^ k`, well defined since `(-1) ^ 2 = 1` and
 `5 ^ (2 ^ e) = 1`. -/
 private noncomputable def unitsTwoPowHom :
@@ -105,7 +124,7 @@ private theorem unitsTwoPowHom_injective : Function.Injective (unitsTwoPowHom e)
   obtain rfl | rfl := (by decide : ∀ t : ZMod 2, t = 0 ∨ t = 1) s
   · -- For `s = 0`, the order of `5` divides `k.val`, so `k = 0`.
     simp only [ZMod.val_zero, pow_zero, one_mul] at hx
-    rw [← orderOf_dvd_iff_pow_eq_one, ZMod.orderOf_unitFive, Nat.add_sub_cancel_right] at hx
+    rw [unitFive_pow_eq_one_iff] at hx
     simpa [← ZMod.natCast_eq_zero_iff] using hx
   · -- For `s = 1`, `-1` would be a power of `5`.
     rw [ZMod.val_one'' (by decide), pow_one] at hx
@@ -137,11 +156,8 @@ theorem unitsTwoPowEquiv_symm_apply (x : ZMod 2 × ZMod (2 ^ e)) :
 theorem unitsTwoPowEquiv_symm_ofAdd_natCast (s k : ℕ) :
     (unitsTwoPowEquiv e).symm (ofAdd ((s : ZMod 2), (k : ZMod (2 ^ e)))) =
       (-1) ^ s * ZMod.unitFive ^ k := by
-  have h5 : (ZMod.unitFive : (ZMod (2 ^ (e + 2)))ˣ) ^ 2 ^ e = 1 := by
-    have horder : orderOf (ZMod.unitFive : (ZMod (2 ^ (e + 2)))ˣ) = 2 ^ e := by
-      simpa using _root_.ZMod.orderOf_unitFive (e + 2)
-    rw [← horder]
-    exact pow_orderOf_eq_one _
+  have h5 : (ZMod.unitFive : (ZMod (2 ^ (e + 2)))ˣ) ^ 2 ^ e = 1 :=
+    unitFive_pow_eq_one_iff.mpr dvd_rfl
   rw [unitsTwoPowEquiv_symm_apply, pow_val_natCast neg_one_sq, pow_val_natCast h5]
 
 /-- `ZMod.unitsTwoPowEquiv` sends `-1` to `(1, 0)`. -/
