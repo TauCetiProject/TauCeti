@@ -10,8 +10,8 @@ public import Mathlib.Data.ENat.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Trunc
-import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Hasse–Schmidt derivations
@@ -22,10 +22,10 @@ For `R`-algebras `A` and `B` and `n ∈ ℕ ∪ {∞}`, a *Hasse–Schmidt deriv
 They are the coefficients of the `R`-algebra maps from `A` to the truncated polynomial ring
 `B[u]/(u^{m+1})` when `n = m` is finite, and to the power series ring `B⟦u⟧` when `n = ∞`:
 `a ↦ ∑ D k a • uᵏ`. So a Hasse–Schmidt derivation of order `m` is a `B[u]/(u^{m+1})`-point of
-`Spec A`, an `m`-jet, and one of infinite order is a `B⟦u⟧`-point, an arc; the algebra
-representing them is the jet algebra of `A`. Over a `ℚ`-algebra the divided powers `δᵏ / k!` of a
-derivation `δ` form one, but in general `D k` is not determined by `D 1`: Hasse–Schmidt derivations
-are the characteristic-free replacement for the divided powers of a derivation.
+`Spec A`, an `m`-jet, and one of infinite order is a `B⟦u⟧`-point, an arc. Over a `ℚ`-algebra
+the divided powers `δᵏ / k!` of a derivation `δ` form one, but in general `D k` is not determined
+by `D 1`: Hasse–Schmidt derivations are the characteristic-free replacement for the divided powers
+of a derivation.
 
 The component `D 0` is an `R`-algebra map. When `D 0 = algebraMap A B`, the component `D 1` is an
 `R`-derivation `A → B`, and the Hasse–Schmidt derivations of order one with `D 0 = algebraMap A B`
@@ -124,7 +124,7 @@ theorem zeroth_map_one : D 0 1 = 1 :=
   D.zeroth_map_one'
 
 /-- The **higher Leibniz rule** in degrees `k ≤ n`. -/
-theorem map_mul {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a b : A) :
+theorem leibniz {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a b : A) :
     D k (a * b) = ∑ p ∈ Finset.antidiagonal k, D p.1 a * D p.2 b :=
   D.map_mul' k hk a b
 
@@ -137,16 +137,17 @@ theorem apply_apply_eq_zero_of_lt {k : ℕ} (hk : n < k) (a : A) : D k a = 0 := 
 
 @[simp]
 theorem zeroth_map_mul (a b : A) : D 0 (a * b) = D 0 a * D 0 b := by
-  simp [D.map_mul (k := 0) (by simp)]
+  simp [D.leibniz (k := 0) (by simp)]
 
-/-- The components of positive index vanish on `1`: in the Leibniz rule for `D k (1 * 1)`, the two
-end terms give `2 • D k 1` and the interior terms vanish by induction. -/
+/-- The components of positive index vanish on `1`. -/
 theorem map_one_eq_zero_of_pos {k : ℕ} (hk : 0 < k) : D k 1 = 0 := by
+  -- In the Leibniz rule for `D k (1 * 1)`, the two end terms give `2 • D k 1` and the interior
+  -- terms vanish by induction.
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     rcases lt_or_ge n k with hnk | hkn
     · exact D.apply_apply_eq_zero_of_lt hnk 1
-    have h := D.map_mul hkn 1 1
+    have h := D.leibniz hkn 1 1
     rw [mul_one, Finset.sum_eq_add (0, k) (k, 0) (by simp [hk.ne]) ?_ (by simp) (by simp)] at h
     · simpa [zeroth_map_one] using h
     rintro ⟨i, j⟩ hij hne
@@ -165,7 +166,7 @@ theorem zeroth_map_algebraMap (r : R) : D 0 (algebraMap R A r) = algebraMap R B 
 
 /-- The value of a component on `1`: `D 0 1 = 1`, and `D k 1 = 0` for `k > 0`. -/
 @[simp]
-theorem map_one (k : ℕ) : D k 1 = if k = 0 then 1 else 0 := by
+theorem map_one_eq_ite (k : ℕ) : D k 1 = if k = 0 then 1 else 0 := by
   split_ifs with hk
   · rw [hk, zeroth_map_one]
   · exact D.map_one_eq_zero_of_pos (Nat.pos_of_ne_zero hk)
@@ -201,7 +202,7 @@ def restrict {n' : ℕ∞} (h : n' ≤ n) : HasseSchmidtDerivation R A B n' wher
   toFun k := if (k : ℕ∞) ≤ n' then D k else 0
   zeroth_map_one' := by simp
   map_mul' k hk a b := by
-    simp only [hk, ite_true, D.map_mul (hk.trans h)]
+    simp only [hk, ite_true, D.leibniz (hk.trans h)]
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have hp := Finset.mem_antidiagonal.1 hp
     have h₁ : (p.1 : ℕ∞) ≤ n' := (Nat.cast_le.2 (by omega)).trans hk
@@ -213,7 +214,7 @@ def restrict {n' : ℕ∞} (h : n' ≤ n) : HasseSchmidtDerivation R A B n' wher
 theorem restrict_apply {n' : ℕ∞} (h : n' ≤ n) (k : ℕ) (a : A) :
     D.restrict h k a = if (k : ℕ∞) ≤ n' then D k a else 0 := by
   simp only [restrict, coe_mk]
-  split_ifs <;> rfl
+  split_ifs <;> simp
 
 theorem restrict_apply_of_le {n' : ℕ∞} (h : n' ≤ n) {k : ℕ} (hk : (k : ℕ∞) ≤ n') :
     D.restrict h k = D k := by
@@ -243,7 +244,7 @@ def compAlgHom {A' : Type*} [CommSemiring A'] [Algebra R A'] (f : A' →ₐ[R] A
     HasseSchmidtDerivation R A' B n where
   toFun k := D k ∘ₗ f.toLinearMap
   zeroth_map_one' := by simp
-  map_mul' k hk a b := by simp [D.map_mul hk]
+  map_mul' k hk a b := by simp [D.leibniz hk]
   eq_zero_of_lt' k hk := by rw [D.apply_eq_zero_of_lt hk, LinearMap.zero_comp]
 
 @[simp]
@@ -256,7 +257,7 @@ def _root_.AlgHom.compHasseSchmidtDerivation {B' : Type*} [CommRing B'] [Algebra
     (g : B →ₐ[R] B') (D : HasseSchmidtDerivation R A B n) : HasseSchmidtDerivation R A B' n where
   toFun k := g.toLinearMap ∘ₗ D k
   zeroth_map_one' := by simp
-  map_mul' k hk a b := by simp [D.map_mul hk]
+  map_mul' k hk a b := by simp [D.leibniz hk]
   eq_zero_of_lt' k hk := by rw [D.apply_eq_zero_of_lt hk, LinearMap.comp_zero]
 
 @[simp]
@@ -277,7 +278,7 @@ noncomputable def equivAlgHomPowerSeries :
       map_one' := by ext k; simp
       map_mul' a b := by
         ext k
-        simp [PowerSeries.coeff_mul, D.map_mul le_top]
+        simp [PowerSeries.coeff_mul, D.leibniz le_top]
       map_zero' := by ext; simp
       map_add' a b := by ext; simp
       commutes' r := by ext k; simp [PowerSeries.algebraMap_apply, PowerSeries.coeff_C] }
@@ -339,14 +340,14 @@ private noncomputable def toAlgHomAdjoinRoot (D : HasseSchmidtDerivation R A B m
     A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X]) where
   toFun a := AdjoinRoot.mk _ (jetPolynomial D a)
   map_one' := by
-    rw [← _root_.map_one (AdjoinRoot.mk (X ^ (m + 1) : B[X]))]
+    rw [← map_one (AdjoinRoot.mk (X ^ (m + 1) : B[X]))]
     congr 1
     ext k
     simp [coeff_jetPolynomial, coeff_one]
   map_mul' a b := by
-    rw [← _root_.map_mul, AdjoinRoot.mk_eq_mk, X_pow_dvd_iff]
+    rw [← map_mul, AdjoinRoot.mk_X_pow_eq_mk_iff]
     intro k hk
-    rw [coeff_sub, coeff_mul, coeff_jetPolynomial, D.map_mul (by exact_mod_cast (by omega))]
+    rw [coeff_mul, coeff_jetPolynomial, D.leibniz (by exact_mod_cast (by omega))]
     simp [coeff_jetPolynomial]
   map_zero' := by simp [jetPolynomial]
   map_add' a b := by simp [jetPolynomial, Finset.sum_add_distrib]
@@ -367,26 +368,29 @@ private noncomputable def ofAlgHomAdjoinRoot (φ : A →ₐ[R] AdjoinRoot (X ^ (
     R) ∘ₗ φ.toLinearMap
   zeroth_map_one' := by
     have h1 : φ 1 = AdjoinRoot.mk (X ^ (m + 1) : B[X]) 1 := by
-      rw [_root_.map_one, _root_.map_one]
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
-      LinearMap.coe_restrictScalars, h1, AdjoinRoot.modByMonicHom_mk, lcoeff_apply,
-      coeff_modByMonic_X_pow _ m.succ_pos, AddMonoidAlgebra.coeff_one_zero]
+      rw [map_one, map_one]
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply,
+      lcoeff_apply, h1, AdjoinRoot.coeff_modByMonicHom_mk_X_pow]
+    simp
   map_mul' k hk a b := by
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (φ a)
     obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective (φ b)
     have hk' : k < m + 1 := Nat.lt_succ_of_le (Nat.cast_le.1 hk)
     have hab : φ (a * b) = AdjoinRoot.mk _ (p * q) := by
-      rw [_root_.map_mul, _root_.map_mul, hp, hq]
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
-      LinearMap.coe_restrictScalars, hab, ← hp, ← hq, AdjoinRoot.modByMonicHom_mk,
-      lcoeff_apply, coeff_modByMonic_X_pow _ hk', coeff_mul]
+      rw [map_mul, map_mul, hp, hq]
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply,
+      lcoeff_apply, hab, ← hp, ← hq, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, hk', ite_true,
+      coeff_mul]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have := Finset.mem_antidiagonal.1 hi
-    rw [coeff_modByMonic_X_pow _ (by omega), coeff_modByMonic_X_pow _ (by omega)]
+    rw [ite_eq_left (by omega), ite_eq_left (by omega)]
   eq_zero_of_lt' k hk := by
     ext a
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (φ a)
-    simp [← hp, coeff_modByMonic_X_pow_of_le p (show m + 1 ≤ k by exact_mod_cast hk)]
+    have hk' : ¬k < m + 1 := not_lt.2 (by exact_mod_cast Order.add_one_le_of_lt hk)
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply,
+      lcoeff_apply, ← hp, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, hk', ite_false,
+      LinearMap.zero_apply]
 
 private theorem ofAlgHomAdjoinRoot_apply (φ : A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X])) (k : ℕ)
     (a : A) : ofAlgHomAdjoinRoot φ k a =
@@ -400,17 +404,16 @@ noncomputable def equivAlgHomAdjoinRoot :
   invFun := ofAlgHomAdjoinRoot
   left_inv D := by
     ext k a
-    rw [ofAlgHomAdjoinRoot_apply, toAlgHomAdjoinRoot_apply, AdjoinRoot.modByMonicHom_mk]
-    rcases lt_or_ge k (m + 1) with hk | hk
-    · rw [coeff_modByMonic_X_pow _ hk, coeff_jetPolynomial]
-    · rw [coeff_modByMonic_X_pow_of_le _ hk, D.apply_apply_eq_zero_of_lt (by exact_mod_cast hk)]
+    rw [ofAlgHomAdjoinRoot_apply, toAlgHomAdjoinRoot_apply,
+      AdjoinRoot.coeff_modByMonicHom_mk_X_pow, coeff_jetPolynomial, ite_eq_left_iff]
+    exact fun hk ↦ (D.apply_apply_eq_zero_of_lt (by exact_mod_cast not_lt.1 hk) a).symm
   right_inv φ := by
     ext a
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (φ a)
-    rw [toAlgHomAdjoinRoot_apply, ← hp, AdjoinRoot.mk_eq_mk, X_pow_dvd_iff]
+    rw [toAlgHomAdjoinRoot_apply, ← hp, AdjoinRoot.mk_X_pow_eq_mk_iff]
     intro k hk
-    rw [coeff_sub, coeff_jetPolynomial, ofAlgHomAdjoinRoot_apply, ← hp,
-      AdjoinRoot.modByMonicHom_mk, coeff_modByMonic_X_pow _ hk, sub_self]
+    rw [coeff_jetPolynomial, ofAlgHomAdjoinRoot_apply, ← hp,
+      AdjoinRoot.coeff_modByMonicHom_mk_X_pow, ite_eq_left hk]
 
 private theorem equivAlgHomAdjoinRoot_apply_eq_mk (D : HasseSchmidtDerivation R A B m) (a : A) :
     equivAlgHomAdjoinRoot D a = AdjoinRoot.mk _ (jetPolynomial D a) := rfl
@@ -437,10 +440,10 @@ theorem equivAlgHomAdjoinRoot_restrict_apply {m' : ℕ} (D : HasseSchmidtDerivat
       AdjoinRoot.algHomOfDvd B (X ^ (m' + 1) : B[X]) (X ^ (m + 1)) (pow_dvd_pow X (by omega))
         (equivAlgHomAdjoinRoot D a) := by
   rw [equivAlgHomAdjoinRoot_apply_eq_mk, equivAlgHomAdjoinRoot_apply_eq_mk,
-    AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_mk, X_pow_dvd_iff]
+    AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_X_pow_eq_mk_iff]
   intro k hk
-  rw [coeff_sub, coeff_jetPolynomial, coeff_jetPolynomial,
-    restrict_apply_of_le _ _ (by exact_mod_cast (by omega : k ≤ m)), sub_self]
+  rw [coeff_jetPolynomial, coeff_jetPolynomial,
+    restrict_apply_of_le _ _ (by exact_mod_cast (by omega : k ≤ m))]
 
 /-- **Restriction from infinite order is truncation of arcs**: restricting a Hasse–Schmidt
 derivation of infinite order to order `m` corresponds, under
@@ -509,7 +512,7 @@ def toDerivation (D : HasseSchmidtDerivation R A B n) (h₀ : ∀ a, D 0 a = alg
   leibniz' a b := by
     rcases lt_or_ge n 1 with hn | hn
     · simp [D.apply_apply_eq_zero_of_lt (k := 1) (by exact_mod_cast hn)]
-    · rw [D.map_mul (by exact_mod_cast hn), Finset.Nat.antidiagonal_succ]
+    · rw [D.leibniz (by exact_mod_cast hn), Finset.Nat.antidiagonal_succ]
       simp [h₀, Algebra.smul_def, mul_comm]
 
 @[simp]
