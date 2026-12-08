@@ -264,15 +264,8 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
       fun x => (f : LocallyConstant K ℂ) ((a⁻¹ : Kˣ) * x) := by
     ext x
     rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
-  -- `|a⁻¹| ^ (-s) = |a| ^ s`, through the character `ω_(-s)`.
-  have ha : (((normalizedAbsoluteValue K ((a⁻¹ : Kˣ) : K) : ℚ≥0) : ℝ) : ℂ) ^ (-s) =
-      (((normalizedAbsoluteValue K (a : K) : ℚ≥0) : ℝ) : ℂ) ^ s := by
-    rw [← coe_normalizedAbsCpowCharacter_apply, map_inv]
-    simp [Complex.cpow_neg]
-  rw [localZetaFunctional_apply, localZetaFunctional_apply, hf,
-    localZetaIntegral_comp_mul_left ν _ ω (fun x ↦ coe_normalizedAbsoluteValue_pos x)
-      (fun x y ↦ by simp), ha]
-  simp [map_inv, Units.val_inv_eq_inv_val, coe_normalizedAbsCpowCharacter_apply]
+  rw [localZetaFunctional_apply, localZetaFunctional_apply, hf, localZetaIntegral_comp_inv_mul,
+    MonoidHom.coe_ofClass]
 
 /-- **The zeta distribution is nonzero**: it takes the value `ν(U(K, c(ω))) ≠ 0` on Tate's test
 vector, the indicator of the unit subgroup on which `ω` is trivial. -/
