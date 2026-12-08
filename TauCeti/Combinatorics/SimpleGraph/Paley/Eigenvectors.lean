@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 public import TauCeti.NumberTheory.GaussSum.Canonical
 import TauCeti.Combinatorics.SimpleGraph.Cayley.AddChar
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
+import TauCeti.Data.Nat.ModEq
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
@@ -38,11 +39,12 @@ be even. Hence `x ↦ ψ_F(a x)` has eigenvalue `(η(a) σ √q - 1)/2`.
 
 ## Main results
 
-* `TauCeti.adjMatrix_mulVec_addChar_eq_sum`: when `-1` is a square, every additive character `ψ`
-  satisfies the eigenvector equation for the Paley graph with eigenvalue `∑_{s ∈ Q} ψ(s)`.
-* `TauCeti.adjMatrix_mulVec_addChar`: when `-1` is a square, a nontrivial additive character `ψ`
-  with values in a field of characteristic other than `2` is an eigenvector of the adjacency
-  matrix of the Paley graph, with eigenvalue `(g(η, ψ) - 1)/2`.
+* `TauCeti.adjMatrix_paleyGraph_mulVec_addChar_eq_sum`: when `-1` is a square, every additive
+  character `ψ` satisfies the eigenvector equation for the Paley graph with eigenvalue
+  `∑_{s ∈ Q} ψ(s)`.
+* `TauCeti.adjMatrix_paleyGraph_mulVec_addChar`: when `-1` is a square, a nontrivial additive
+  character `ψ` with values in a field of characteristic other than `2` is an eigenvector of the
+  adjacency matrix of the Paley graph, with eigenvalue `(g(η, ψ) - 1)/2`.
 * `TauCeti.gauss_quadraticChar_eq_paleySign_mul_sqrt`: for `q = p ^ f ≡ 1 (mod 4)`, the canonical
   quadratic Gauss sum is `σ √q`.
 * `TauCeti.adjMatrix_mulVec_stdAddChar`: for `q = p ^ f ≡ 1 (mod 4)` and `a ≠ 0`, the function
@@ -83,7 +85,7 @@ attribute [local instance] Fintype.ofFinite
 commutative semiring satisfies the eigenvector equation for the adjacency matrix of the Paley
 graph, with eigenvalue the sum of `ψ` over the elements `s` with `η(s) = 1`, the nonzero squares:
 the Paley graph is the Cayley graph of the nonzero squares. -/
-theorem adjMatrix_mulVec_addChar_eq_sum {R : Type*} [CommSemiring R]
+theorem adjMatrix_paleyGraph_mulVec_addChar_eq_sum {R : Type*} [CommSemiring R]
     (hsq : IsSquare (-1 : F)) (ψ : AddChar F R) :
     (paleyGraph F).adjMatrix R *ᵥ ⇑ψ = (∑ s with quadraticChar F s = 1, ψ s) • ⇑ψ := by
   set S : Finset F := {s | quadraticChar F s = 1}
@@ -107,12 +109,12 @@ is a square, for instance one with `q ≡ 1 (mod 4)` elements, a nontrivial addi
 with values in a field `K` of characteristic other than `2` is an eigenvector of the adjacency
 matrix of the Paley graph over `K`, with eigenvalue `(g(η, ψ) - 1)/2`, where `g(η, ψ)` is the Gauss
 sum of the quadratic character `η` read in `K`. -/
-theorem adjMatrix_mulVec_addChar (hsq : IsSquare (-1 : F)) {K : Type*} [Field K] [NeZero (2 : K)]
-    {ψ : AddChar F K} (hψ : ψ ≠ 1) :
+theorem adjMatrix_paleyGraph_mulVec_addChar (hsq : IsSquare (-1 : F)) {K : Type*} [Field K]
+    [NeZero (2 : K)] {ψ : AddChar F K} (hψ : ψ ≠ 1) :
     (paleyGraph F).adjMatrix K *ᵥ ⇑ψ =
       ((gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ - 1) / 2) • ⇑ψ := by
-  rw [adjMatrix_mulVec_addChar_eq_sum hsq, ← two_mul_sum_filter_quadraticChar_eq_one_addChar hψ,
-    mul_div_cancel_left₀ _ two_ne_zero]
+  rw [adjMatrix_paleyGraph_mulVec_addChar_eq_sum hsq,
+    ← two_mul_sum_filter_quadraticChar_eq_one_addChar hψ, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- **The sign of the quadratic Gauss sum.** For a finite field with `q = p ^ f` elements, `p`
 prime and `q ≡ 1 (mod 4)`, the canonical Gauss sum of the quadratic character is `σ √q` with
@@ -144,15 +146,9 @@ theorem gauss_quadraticChar_eq_paleySign_mul_sqrt (hF : Nat.card F % 4 = 1) {p f
       omega
     · have := Nat.odd_iff.mp hodd
       omega
-  obtain ⟨k, rfl⟩ : Even f := by
-    by_contra hodd
-    obtain ⟨k, rfl⟩ := Nat.not_even_iff_odd.mp hodd
-    have h3 : p ^ (2 * k + 1) % 4 = 3 := by
-      rw [Nat.pow_mod, hp3, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
-      norm_num
-    omega
-  rw [← two_mul, Nat.mul_div_cancel_left _ two_pos, Odd.neg_one_pow ⟨k - 1, by omega⟩,
-    mul_pow, pow_mul, pow_mul, Complex.I_sq]
+  obtain ⟨k, rfl⟩ := (Nat.pow_mod_four_eq_one_iff_even hp3).mp hF
+  have hneg : (-1 : ℂ) ^ (2 * k - 1) = -1 := Odd.neg_one_pow ⟨k - 1, by omega⟩
+  simp only [← two_mul, hneg, mul_pow, pow_mul, Complex.I_sq, Nat.mul_div_cancel_left _ two_pos]
   push_cast
   ring
 
@@ -174,7 +170,7 @@ theorem adjMatrix_mulVec_stdAddChar (hF : Nat.card F % 4 = 1) {p f : ℕ} [Fact 
   have hfun : (fun x ↦ stdAddChar F (a * x)) = ⇑((stdAddChar F).mulShift a) :=
     funext fun x ↦ AddChar.mulShift_apply.symm
   have hsq := (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega)
-  rw [hfun, adjMatrix_mulVec_addChar hsq (isPrimitive_stdAddChar F ha), hg,
+  rw [hfun, adjMatrix_paleyGraph_mulVec_addChar hsq (isPrimitive_stdAddChar F ha), hg,
     gauss_quadraticChar_eq_paleySign_mul_sqrt hF hq, mul_assoc]
 
 end TauCeti

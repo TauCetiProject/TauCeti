@@ -160,13 +160,14 @@ theorem two_mul_sum_filter_quadraticChar_eq_one_addChar {ψ : AddChar F R} (hψ 
       gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ - 1 := by
   -- Twice the indicator of `χ(s) = 1` is `1 + χ(s) - [s = 0]`, and `ψ` sums to zero.
   have hterm (s : F) : 2 * (if quadraticChar F s = 1 then ψ s else 0) =
-      ψ s + quadraticChar F s * ψ s - if s = 0 then 1 else 0 := by
-    rcases eq_or_ne s 0 with rfl | hs
-    · simp
-    rcases quadraticChar_dichotomy hs with h | h <;> simp [h, hs, two_mul]
+      ψ s + quadraticChar F s * ψ s - if s = 0 then ψ s else 0 := by
+    have h := congrArg (fun z : ℤ ↦ (z : R) * ψ s) (two_mul_ite_quadraticChar_eq_one s)
+    push_cast [ite_mul, add_mul, sub_mul, mul_assoc] at h
+    simpa using h
   rw [sum_filter, mul_sum]
   simp only [hterm, sum_sub_distrib, sum_add_distrib, AddChar.sum_eq_zero_of_ne_one hψ, zero_add,
-    sum_ite_eq', mem_univ, ite_true, gaussSum, MulChar.ringHomComp_apply, eq_intCast]
+    sum_ite_eq', mem_univ, ite_true, AddChar.map_zero_eq_one, gaussSum, MulChar.ringHomComp_apply,
+    eq_intCast]
 
 end QuadraticExpSum
 
