@@ -531,9 +531,14 @@ section Product
 
 variable {N : Type*} [AddCommGroup N] [Module S N] (e : N →ₗ[S] N)
 
+/-- The product of two square-zero endomorphisms squares to zero. -/
+theorem prodMap_comp_prodMap_eq_zero {d : M →ₗ[S] M} {e : N →ₗ[S] N} (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) : d.prodMap e ∘ₗ d.prodMap e = 0 := by
+  rw [prodMap_comp, hd, he, prodMap_zero]
+
 /-- Homology of a product differential is the product of the two homologies. -/
 noncomputable def homologyProdEquiv (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0) :
-    (d.prodMap e).homology (by rw [prodMap_comp, hd, he]; ext <;> simp) ≃ₗ[S]
+    (d.prodMap e).homology (prodMap_comp_prodMap_eq_zero hd he) ≃ₗ[S]
       d.homology hd × e.homology he := by
   let E := kerProdMapEquiv d e
   refine (Submodule.Quotient.equiv (d.prodMap e).boundariesInKer

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.GradedModule.Connecting
+public import TauCeti.Algebra.Module.GradedModule.EulerCharacteristic
 public import TauCeti.LowDimTopology.Heegaard.Flavor.LongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Tower
 
@@ -75,6 +76,8 @@ of domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   differentials of degree `-1`.
 * `TauCeti.HeegaardRegionSystem.exists_mem_homology_piece_homologyHatToPlus_eq`: exactness at the
   source of `U` on `H(dp)`, degree by degree, for any coefficients and any such differentials.
+* `IsMaslovGrading.finrank_hatHomologyGrading_piece_of_hatDifferential_eq_zero`: when the hat
+  differential vanishes, `HF̂_q` has dimension the number of generators of degree `q`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.minusToHat_mem_hatHomologyGrading_piece`: the map
   `HF⁻ → HF̂` has degree `0`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_hatToMinus`: the Bockstein map
@@ -289,6 +292,19 @@ theorem mem_hatHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr)
         (c : H.Generator →₀ ZMod 2) ∈ (H.hatGrading (ZMod 2) gr).piece q ∧
           (H.hatDifferential χ).homologyπ hd c = y :=
   InternalGrading.mem_homology_piece_iff _ _ _
+
+/-- **`HF̂` of a diagram whose hat differential vanishes**: its degree-`q` piece has dimension the
+number of generators of degree `q`. -/
+theorem finrank_hatHomologyGrading_piece_of_hatDifferential_eq_zero (h : H.IsMaslovGrading χ gr)
+    (h₀ : H.hatDifferential χ = 0) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    (q : ℚ) :
+    Module.finrank (ZMod 2) ((h.hatHomologyGrading hd).piece q) = Nat.card {x // gr x = q} := by
+  have hq := (H.hatGrading (ZMod 2) gr).finrank_piece_eq_finrank_homology_piece_add
+    h.isHomogeneous_hatDifferential hd q
+  have hr : LinearMap.range (H.hatDifferential χ) = ⊥ := by rw [h₀, LinearMap.range_zero]
+  rw [hr, inf_bot_eq, inf_bot_eq, finrank_bot, add_zero, add_zero,
+    InternalGrading.finrank_finsupp_piece] at hq
+  rw [hatHomologyGrading_def, ← hq]
 
 end HatGrading
 
