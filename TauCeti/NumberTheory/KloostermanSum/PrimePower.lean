@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.NumberTheory.KloostermanSum.StationaryPhase
-import Mathlib.Data.Nat.Totient
-import Mathlib.Data.ZMod.Units
-import Mathlib.GroupTheory.Index
 import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.Data.ZMod.ReductionFiber
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Untwisted Kloosterman sums modulo a prime power
@@ -55,58 +55,6 @@ namespace TauCeti
 
 variable {R' : Type*} [CommRing R']
 
-/-- In `ZMod (r * r)`, `r w = 0` if and only if `w` reduces to zero modulo `r`. -/
-private theorem natCast_mul_eq_zero_iff {r c : ℕ} (hr : r ≠ 0) (hc : c = r * r) (hrc : r ∣ c)
-    (w : ZMod c) : (r : ZMod c) * w = 0 ↔ ZMod.castHom hrc (ZMod r) w = 0 := by
-  subst hc
-  obtain ⟨j, rfl⟩ := ZMod.intCast_surjective w
-  have hcast : (r : ZMod (r * r)) * (j : ZMod (r * r)) = ((r * j : ℤ) : ZMod (r * r)) := by
-    push_cast; ring
-  rw [hcast, map_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd, ZMod.intCast_zmod_eq_zero_iff_dvd,
-    Nat.cast_mul]
-  exact mul_dvd_mul_iff_left (by exact_mod_cast hr)
-
-/-- In `ZMod c` with `c ∣ r * r`, an element that reduces to zero modulo `r` has square zero. -/
-private theorem mul_self_eq_zero_of_castHom_eq_zero {r c : ℕ} (hc : c ∣ r * r) (hrc : r ∣ c)
-    {w : ZMod c} (hw : ZMod.castHom hrc (ZMod r) w = 0) : w * w = 0 := by
-  obtain ⟨k, rfl⟩ := ZMod.intCast_surjective w
-  rw [map_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd] at hw
-  obtain ⟨j, rfl⟩ := hw
-  rw [← Int.cast_mul, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  exact (Int.natCast_dvd_natCast.2 hc).trans ⟨j * j, by push_cast; ring⟩
-
-/-- Each fibre of the reduction `(ZMod (r * r))ˣ → (ZMod r)ˣ` has `r` elements. -/
-private theorem card_filter_unitsMap_eq {r c : ℕ} [NeZero r] [NeZero c] (hc : c = r * r)
-    (hrc : r ∣ c) (y : (ZMod r)ˣ) : #{x : (ZMod c)ˣ | ZMod.unitsMap hrc x = y} = r := by
-  have hfib (z : (ZMod r)ˣ) : #{x : (ZMod c)ˣ | ZMod.unitsMap hrc x = z} =
-      #{x : (ZMod c)ˣ | ZMod.unitsMap hrc x = y} :=
-    MonoidHom.card_fiber_eq_of_mem_range _ (ZMod.unitsMap_surjective hrc z)
-      (ZMod.unitsMap_surjective hrc y)
-  have hsum := card_eq_sum_card_fiberwise (s := (univ : Finset (ZMod c)ˣ)) (t := univ)
-    (f := ZMod.unitsMap hrc) fun _ _ ↦ mem_coe.2 (mem_univ _)
-  simp only [hfib, sum_const, card_univ, smul_eq_mul, ZMod.card_units_eq_totient, hc] at hsum
-  have htot := Nat.totient_gcd_mul_totient_mul r r
-  rw [Nat.gcd_self, hsum] at htot
-  have hpos : 0 < r.totient * r.totient := by
-    have := Nat.totient_pos.2 (NeZero.pos r)
-    positivity
-  exact Nat.eq_of_mul_eq_mul_left hpos (by rw [← htot]; ring)
-
-/-- For an odd prime `p` and `h ≠ 0`, the square roots of one in `ZMod (p ^ h)` are `1` and
-`-1`. -/
-private theorem eq_one_or_eq_neg_one_of_mul_self_eq_one {p h : ℕ} [Fact p.Prime] (hp : p ≠ 2)
-    (hh : h ≠ 0) {z : ZMod (p ^ h)} (hz : z * z = 1) : z = 1 ∨ z = -1 := by
-  have : NeZero h := ⟨hh⟩
-  have h2 : IsUnit ((z + 1) + -(z - 1)) := by
-    rw [show (z + 1) + -(z - 1) = ((2 : ℕ) : ZMod (p ^ h)) by push_cast; ring,
-      ZMod.isUnit_iff_coprime]
-    exact Nat.Coprime.pow_right _ ((Nat.coprime_primes Nat.prime_two Fact.out).2 (Ne.symm hp))
-  have hprod : (z + 1) * (z - 1) = 0 := by linear_combination hz
-  rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add h2 with hu | hu
-  · exact Or.inl (sub_eq_zero.1 (hu.mul_right_eq_zero.1 hprod))
-  · have hu' : IsUnit (z - 1) := by simpa using hu.neg
-    exact Or.inr (eq_neg_of_add_eq_zero_left (hu'.mul_left_eq_zero.1 hprod))
-
 /-- For an odd prime `p`, `h ≠ 0` and a unit `ℓ`, a unit `x` of `ZMod (p ^ (2 h))` satisfies
 `p ^ h (ℓ x - ℓ x⁻¹) = 0` if and only if `x ≡ ±1 (mod p ^ h)`. -/
 private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp : p ≠ 2)
@@ -114,43 +62,52 @@ private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp 
     (x : (ZMod (p ^ (2 * h)))ˣ) :
     ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) * (ℓ * x - ℓ * ((x⁻¹ : (ZMod (p ^ (2 * h)))ˣ) : _)) = 0 ↔
       ZMod.unitsMap hrc x = 1 ∨ ZMod.unitsMap hrc x = -1 := by
-  rw [natCast_mul_eq_zero_iff (pow_ne_zero h (Fact.out : p.Prime).ne_zero)
-    (by rw [two_mul, pow_add]) hrc]
+  have : NeZero h := ⟨hh⟩
+  rw [ZMod.natCast_mul_eq_zero_iff (p ^ h) (by rw [two_mul, pow_add])
+    (pow_ne_zero h (Fact.out : p.Prime).ne_zero)]
   have hval (y : (ZMod (p ^ (2 * h)))ˣ) :
       ZMod.castHom hrc (ZMod (p ^ h)) y = ZMod.unitsMap hrc y := by
     rw [ZMod.castHom_apply, ZMod.unitsMap_val]
+  -- `2` is a unit modulo `p ^ h` because `p` is odd.
+  have h2 : IsUnit (2 : ZMod (p ^ h)) := by
+    rw [← Nat.cast_two, ZMod.isUnit_iff_coprime]
+    exact Nat.Coprime.pow_right _ ((Nat.coprime_primes Nat.prime_two Fact.out).2 (Ne.symm hp))
   rw [map_sub, map_mul, map_mul, hval, hval, map_inv, ← mul_sub,
-    (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one]
-  constructor
-  · intro hy
-    rcases eq_one_or_eq_neg_one_of_mul_self_eq_one hp hh
-      (z := (ZMod.unitsMap hrc x : ZMod (p ^ h))) (by rw [← Units.val_mul, hy, Units.val_one])
-      with h1 | h1
-    · exact Or.inl (Units.ext h1)
-    · exact Or.inr (Units.ext (by rw [h1, Units.val_neg, Units.val_one]))
-  · rintro (h1 | h1) <;> rw [h1] <;> simp
+    (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one,
+    Units.ext_iff, Units.val_mul, Units.val_one, IsLocalRing.mul_self_eq_one_iff h2,
+    Units.ext_iff, Units.ext_iff, Units.val_one, Units.val_neg, Units.val_one]
 
 /-- For `E * E = 1` in `(ZMod (r * r))ˣ`, the sum of `ψ(ℓ x + ℓ x⁻¹)` over the units `x` with
 `x ≡ E (mod r)` is `r ψ(2 E ℓ)`: each such `x` has `x + x⁻¹ = 2 E`. -/
-private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero r] [NeZero c] (hc : c = r * r)
+private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero r] [NeZero c] (hc : r * r = c)
     (hrc : r ∣ c) (ψ : AddChar (ZMod c) R') (ℓ : ZMod c) (E : (ZMod c)ˣ) (hE : E * E = 1) :
     ∑ x : (ZMod c)ˣ with ZMod.unitsMap hrc x = ZMod.unitsMap hrc E,
       ψ (ℓ * x + ℓ * ((x⁻¹ : (ZMod c)ˣ) : ZMod c)) = r * ψ (2 * E * ℓ) := by
   have hterm : ∀ x ∈ ({x : (ZMod c)ˣ | ZMod.unitsMap hrc x = ZMod.unitsMap hrc E} : Finset _),
       ψ (ℓ * x + ℓ * ((x⁻¹ : (ZMod c)ˣ) : ZMod c)) = ψ (2 * E * ℓ) := fun x hx ↦ by
     have hx' := (mem_filter.1 hx).2
-    have hw : ZMod.castHom hrc (ZMod r) (E * x - 1) = 0 := by
-      rw [map_sub, map_mul, map_one, ZMod.castHom_apply, ZMod.castHom_apply,
+    have hw : (E : ZMod c) * x - 1 ∈ RingHom.ker (ZMod.castHom hrc (ZMod r)) := by
+      rw [RingHom.mem_ker, map_sub, map_mul, map_one, ZMod.castHom_apply, ZMod.castHom_apply,
         ← ZMod.unitsMap_val hrc, ← ZMod.unitsMap_val hrc, hx', ← Units.val_mul, ← map_mul, hE,
         map_one, Units.val_one, sub_self]
-    have hsq := mul_self_eq_zero_of_castHom_eq_zero (by rw [hc]) hrc hw
+    -- The kernel of the reduction modulo `r` squares to zero.
+    have hsq : ((E : ZMod c) * x - 1) * ((E : ZMod c) * x - 1) = 0 := by
+      have hmem := Ideal.mul_mem_mul hw hw
+      rwa [← sq, ZMod.ker_castHom_sq_eq_bot r hc dvd_rfl, Ideal.mem_bot] at hmem
     have hxi : (x : ZMod c) * ((x⁻¹ : (ZMod c)ˣ) : ZMod c) = 1 := Units.mul_inv x
     have hE' : (E : ZMod c) * E = 1 := by rw [← Units.val_mul, hE, Units.val_one]
     -- From `(E x - 1)² = 0`, `E² = 1` and `x x⁻¹ = 1`: `x + x⁻¹ = 2 E`.
     congr 1
     linear_combination ℓ * (((x⁻¹ : (ZMod c)ˣ) : ZMod c) * hsq - (x : ZMod c) * hE' +
       (2 * E - x * E * E) * hxi)
-  rw [sum_congr rfl hterm, sum_const, card_filter_unitsMap_eq hc hrc, nsmul_eq_mul]
+  -- Each fibre of the reduction `(ZMod (r * r))ˣ → (ZMod r)ˣ` has `r` elements.
+  have hcard : #{x : (ZMod c)ˣ | ZMod.unitsMap hrc x = ZMod.unitsMap hrc E} = r := by
+    have hs : c.primeFactors ⊆ r.primeFactors := by
+      rw [← hc, Nat.primeFactors_mul (NeZero.ne r) (NeZero.ne r), union_self]
+    have := ZMod.card_unitsMap_fiber_of_primeFactors_subset hrc hs (ZMod.unitsMap hrc E)
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at this
+    rw [this, ← hc, Nat.mul_div_cancel _ (NeZero.pos r)]
+  rw [sum_congr rfl hterm, sum_const, hcard, nsmul_eq_mul]
 
 /-- **Salié's evaluation for an even exponent.** For an odd prime `p`, `h ≥ 1`, a primitive
 additive character `ψ` of `ZMod (p ^ (2 h))`, and `m, n, ℓ ∈ ZMod (p ^ (2 h))` with `m n` a unit
@@ -162,7 +119,7 @@ theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prim
     kloostermanSum 1 ψ m n = p ^ h * (ψ (2 * ℓ) + ψ (-(2 * ℓ))) := by
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   have hrc : p ^ h ∣ p ^ (2 * h) := pow_dvd_pow p (by omega)
-  have hc : p ^ (2 * h) = p ^ h * p ^ h := by rw [two_mul, pow_add]
+  have hc : p ^ h * p ^ h = p ^ (2 * h) := by rw [two_mul, pow_add]
   have hm : IsUnit m := isUnit_of_mul_isUnit_left hmn
   have hl : IsUnit ℓ := (isUnit_pow_iff two_ne_zero).1 (hℓ ▸ hmn)
   -- The substitution `x ↦ ℓ m⁻¹ x` turns `(m, n)` into `(ℓ, ℓ)`.
@@ -178,7 +135,7 @@ theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prim
     · simp only [mul_inv_rev, inv_inv, Units.val_mul, IsUnit.unit_spec]
       linear_combination (-(↑hl.unit⁻¹ : ZMod (p ^ (2 * h)))) * hℓ + ℓ * hli
   have ht : ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) * ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) = 0 := by
-    rw [← Nat.cast_mul, ← hc, ZMod.natCast_self]
+    rw [← Nat.cast_mul, hc, ZMod.natCast_self]
   have h1 : ZMod.unitsMap hrc 1 = 1 := map_one _
   have hneg : ZMod.unitsMap hrc (-1) = -1 := Units.ext (by
     simp only [ZMod.unitsMap_val, Units.val_neg, Units.val_one, ZMod.cast_neg hrc,
@@ -207,22 +164,6 @@ theorem kloostermanSum_zmod_primePow_even_eq_re {p h : ℕ} [Fact p.Prime] (hp :
   push_cast
   ring
 
-/-- If `p ^ a w = 0` in `ZMod (p ^ k)` with `a < k`, then `w` reduces to zero modulo `p`. -/
-private theorem castHom_eq_zero_of_natCast_pow_mul_eq_zero {p k a : ℕ} (hp : p ≠ 0)
-    (hak : a < k) (hpk : p ∣ p ^ k) {w : ZMod (p ^ k)}
-    (hw : ((p ^ a : ℕ) : ZMod (p ^ k)) * w = 0) : ZMod.castHom hpk (ZMod p) w = 0 := by
-  obtain ⟨j, rfl⟩ := ZMod.intCast_surjective w
-  have hcast : ((p ^ a : ℕ) : ZMod (p ^ k)) * (j : ZMod (p ^ k)) =
-      ((((p ^ a : ℕ) : ℤ) * j : ℤ) : ZMod (p ^ k)) := by
-    push_cast; ring
-  rw [hcast, ZMod.intCast_zmod_eq_zero_iff_dvd] at hw
-  push_cast at hw
-  rw [map_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  have h1 : (p : ℤ) ^ a * p ∣ (p : ℤ) ^ a * j := by
-    rw [← pow_succ]
-    exact (pow_dvd_pow _ (by omega)).trans hw
-  exact (mul_dvd_mul_iff_left (pow_ne_zero a (by exact_mod_cast hp))).1 h1
-
 /-- **The non-square case.** For a prime `p`, `k ≥ 2`, a primitive additive character `ψ` of
 `ZMod (p ^ k)`, and `m, n ∈ ZMod (p ^ k)` with `m n` not a square modulo `p`:
 `K(1, ψ; m, n) = 0`. -/
@@ -231,8 +172,8 @@ theorem kloostermanSum_zmod_primePow_eq_zero [IsDomain R'] {p k : ℕ}
     {m n : ZMod (p ^ k)}
     (hmn : ¬ IsSquare ((m * n).cast : ZMod p)) :
     kloostermanSum 1 ψ m n = 0 := by
-  have hp0 := (Fact.out : p.Prime).ne_zero
   have hpk : p ∣ p ^ k := dvd_pow_self p (by omega)
+  have hsplit : p ^ (k - k / 2) * p ^ (k / 2) = p ^ k := by rw [← pow_add]; congr 1; omega
   have ht : ((p ^ (k - k / 2) : ℕ) : ZMod (p ^ k)) * ((p ^ (k - k / 2) : ℕ) : ZMod (p ^ k)) =
       0 := by
     rw [← Nat.cast_mul, ← pow_add, ZMod.natCast_eq_zero_iff]
@@ -240,9 +181,12 @@ theorem kloostermanSum_zmod_primePow_eq_zero [IsDomain R'] {p k : ℕ}
   rw [kloostermanSum_one_eq_sum_filter_of_mul_self_eq_zero ht hψ]
   refine sum_eq_zero fun x hx ↦ absurd ?_ hmn
   set φ := ZMod.castHom hpk (ZMod p)
-  have hw := castHom_eq_zero_of_natCast_pow_mul_eq_zero hp0 (by omega : k - k / 2 < k) hpk
-    (mem_filter.1 hx).2
-  rw [map_sub, map_mul, map_mul, sub_eq_zero] at hw
+  -- `p ^ (k - k / 2) w = 0` means that `w` vanishes modulo `p ^ (k / 2)`, so modulo `p`.
+  have hw0 := (ZMod.natCast_mul_eq_zero_iff (p ^ (k / 2)) hsplit
+    (pow_ne_zero _ (Fact.out : p.Prime).ne_zero) _).1 (mem_filter.1 hx).2
+  have hw := congrArg (ZMod.castHom (dvd_pow_self p (by omega : k / 2 ≠ 0)) (ZMod p)) hw0
+  rw [← RingHom.comp_apply, ZMod.castHom_comp, map_zero, map_sub, map_mul, map_mul,
+    sub_eq_zero] at hw
   have hxi : φ x * φ ((x⁻¹ : (ZMod (p ^ k))ˣ) : ZMod (p ^ k)) = 1 := by
     rw [← map_mul, Units.mul_inv, map_one]
   refine ⟨φ m * φ x, ?_⟩
