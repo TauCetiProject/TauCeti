@@ -55,13 +55,24 @@ theorem norm_alternatization_le
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul,
         mul_assoc]
 
+end ContinuousMultilinearMap
+
+section Normalized
+
+variable {𝕜 E F ι : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+
 /-- Normalized alternatization recovers an alternating map when the arity factorial
 is nonzero in the scalar field. -/
-theorem _root_.ContinuousAlternatingMap.inv_factorial_smul_alternatizationL
+theorem ContinuousAlternatingMap.inv_factorial_smul_alternatizationL
     [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
-    ((Fintype.card ι).factorial : 𝕜)⁻¹ • alternatizationL φ.toContinuousMultilinearMap = φ := by
-  change ((Fintype.card ι).factorial : 𝕜)⁻¹ • alternatization φ.toContinuousMultilinearMap = φ
-  rw [ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
+    ((Fintype.card ι).factorial : 𝕜)⁻¹ •
+      ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap = φ := by
+  -- The bundled map `alternatizationL` has `alternatization` as its underlying function.
+  have h : ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap =
+      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap := rfl
+  rw [h, ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
     ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
 
-end ContinuousMultilinearMap
+end Normalized
