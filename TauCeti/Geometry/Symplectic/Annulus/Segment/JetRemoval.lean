@@ -521,13 +521,12 @@ theorem exists_stripSegmentJetCorrection_weight {w : ℝ → ℝ} (hw : ContDiff
     rwa [show ε * (deriv w (u / ε) * (1 / ε)) = deriv w (u / ε) by field_simp] at this
   refine ⟨fun x ↦ g (x - round x),
     contDiff_comp_sub_round (contDiff_const.mul (hw.comp (contDiff_id.div_const ε))) hr hgR,
-    fun x ↦ ?_, by simp [hg, hw0],
+    periodic_comp_sub_round g, by simp [hg, hw0],
     by simpa [hw1] using hasDerivAt_comp_sub_round (x₀ := 0) (hg' _) hr hgR,
     fun x ↦ ?_, fun x ↦ ⟨_, (hasDerivAt_comp_sub_round (hg' _) hr hgR).deriv⟩,
     fun x hx ↦ hgR _ (by linarith [min_le_left η (1 / 2)])⟩
-  · simp [round_add_one]
-  · rw [hg, abs_mul, abs_of_pos hε0]
-    exact (mul_le_mul_of_nonneg_left (by simpa using hW _) hε0.le).trans hεW
+  rw [hg, abs_mul, abs_of_pos hε0]
+  exact (mul_le_mul_of_nonneg_left (by simpa using hW _) hε0.le).trans hεW
 
 /-! ### The segment jet correction is an isotopy of the strip -/
 

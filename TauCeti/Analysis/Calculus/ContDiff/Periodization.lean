@@ -36,7 +36,8 @@ periodic near the seam; summing translates produces periodic maps from arbitrary
 a band, for instance from mollifications of sections of the strip.
 
 A function `g : ℝ → W` vanishing off `(-r, r)` with `r < 1 / 2` is periodized without sums as
-`x ↦ g (x - round x)`. Near each `x₀` this is the translate `x ↦ g (x - round x₀)`
+`x ↦ g (x - round x)`, which has period one for any `g` (`TauCeti.periodic_comp_sub_round`).
+Near each `x₀` this is the translate `x ↦ g (x - round x₀)`
 (`TauCeti.comp_sub_round_eventuallyEq`), so it is `C^n` when `g` is
 (`TauCeti.contDiff_comp_sub_round`), and its derivative at `x₀` is that of `g` at
 `x₀ - round x₀` (`TauCeti.hasDerivAt_comp_sub_round`).
@@ -145,6 +146,11 @@ theorem exists_contDiff_eqOn_prod_univ_of_periodic {E W : Type*} [NormedAddCommG
 section Round
 
 variable {r : ℝ}
+
+/-- The periodization `x ↦ g (x - round x)` has period one, for any `g`. -/
+theorem periodic_comp_sub_round {Y : Type*} (g : ℝ → Y) :
+    Function.Periodic (fun x ↦ g (x - round x)) 1 :=
+  fun x ↦ by simp [round_add_one]
 
 /-- If `g` vanishes off `(-r, r)` with `r < 1 / 2`, then near each `x₀` the periodization
 `x ↦ g (x - round x)` agrees with the translate `x ↦ g (x - round x₀)`. -/
