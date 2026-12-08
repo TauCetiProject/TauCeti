@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.SchurAlgebra
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
-import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Sym.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -41,13 +40,6 @@ namespace SchurAlgebra
 open MatrixMonoid
 
 variable (R : Type*) [CommRing R] (d n : ℕ)
-
-private theorem mul_wordMonomial (f g : SchurAlgebra R (Fin d) n)
-    (I J : Fin n → Fin d) :
-    (f * g) (wordMonomial R I J) =
-      ∑ K, f (wordMonomial R I K) * g (wordMonomial R K J) := by
-  rw [LinearMap.convMul_apply, comul_wordMonomial]
-  simp
 
 /-- The matrix of the Schur action in the word basis: output indices precede input indices. -/
 private noncomputable def wordMatrix :
@@ -84,6 +76,15 @@ theorem tensorAction_repr (f : SchurAlgebra R (Fin d) n) (I J : Fin n → Fin d)
   simp only [tensorAction, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     ← LinearMap.toMatrixAlgEquiv_symm, AlgEquiv.apply_symm_apply, wordMatrix_apply]
 
+/-- A Schur functional sends a basis word to the sum with its word-monomial coefficients. -/
+theorem tensorAction_tensorPowerBasis (f : SchurAlgebra R (Fin d) n)
+    (J : Fin n → Fin d) :
+    tensorAction R d n f (tensorPowerBasis R d n J) =
+      ∑ I, f (wordMonomial R I J) • tensorPowerBasis R d n I := by
+  simpa only [tensorAction_repr] using
+    ((tensorPowerBasis R d n).sum_repr
+      (tensorAction R d n f (tensorPowerBasis R d n J))).symm
+
 /-- A dual monomial acts by the indicator matrix of its letter-pair multiplicities. -/
 theorem tensorAction_basis_repr (m : {s : (Fin d × Fin d) →₀ ℕ // s.degree = n})
     (I J : Fin n → Fin d) :
@@ -106,13 +107,6 @@ theorem commute_tensorAction_permTensorAction (f : SchurAlgebra R (Fin d) n)
   exact congrArg f.ofConv (by
     simpa [Function.comp_def] using
       (wordMonomial_comp_perm R I (J ∘ σ.symm) σ).symm)
-
-private theorem exists_word_pair
-    (m : {s : (Fin d × Fin d) →₀ ℕ // s.degree = n}) :
-    ∃ I J : Fin n → Fin d, ∑ t, Finsupp.single (I t, J t) 1 = m.val := by
-  obtain ⟨f, hf⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin n) m.val).2
-    (by simpa using m.property)
-  exact ⟨fun t => (f t).1, fun t => (f t).2, hf⟩
 
 /-- The action on tensor space is faithful in every dimension and tensor degree. -/
 theorem tensorAction_injective : Function.Injective (tensorAction R d n) := by
@@ -227,13 +221,14 @@ theorem range_tensorAction :
     (tensorAction R d n).range = Subalgebra.centralizer R
       ((permTensorActionAlgHom R d n).range :
         Set (Module.End R (⨂[R] _ : Fin n, Fin d → R))) := by
-  ext T
-  constructor
-  · rintro ⟨f, rfl⟩
-    exact (toCentralizer R d n f).property
-  · intro hT
-    obtain ⟨f, hf⟩ := (equivCentralizer R d n).surjective ⟨T, hT⟩
-    exact ⟨f, congrArg Subtype.val hf⟩
+  have h : tensorAction R d n =
+      (Subalgebra.centralizer R
+        ((permTensorActionAlgHom R d n).range :
+          Set (Module.End R (⨂[R] _ : Fin n, Fin d → R)))).val.comp
+        (toCentralizer R d n) := by
+    rw [toCentralizer, AlgHom.val_comp_codRestrict]
+  rw [h, AlgHom.range_comp, (AlgHom.range_eq_top _).2 (toCentralizer_surjective R d n),
+    Algebra.map_top, Subalgebra.range_val]
 
 end SchurAlgebra
 end TauCeti

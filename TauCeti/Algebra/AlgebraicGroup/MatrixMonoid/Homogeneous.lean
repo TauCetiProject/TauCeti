@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Bialgebra
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -232,6 +233,14 @@ theorem wordMonomial_def (I J : Fin n → Fin d) :
     wordMonomial R I J = homogeneousSubcoalgebraBasis R (Fin d) n
       ⟨∑ t, Finsupp.single (I t, J t) 1, by simp⟩ := (rfl)
 
+/-- Every degree-`n` matrix exponent vector is the letter-pair count of two words. -/
+theorem exists_word_pair (d n : ℕ)
+    (m : {s : (Fin d × Fin d) →₀ ℕ // s.degree = n}) :
+    ∃ I J : Fin n → Fin d, ∑ t, Finsupp.single (I t, J t) 1 = m.val := by
+  obtain ⟨f, hf⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin n) m.val).2
+    (by simpa using m.property)
+  exact ⟨fun t => (f t).1, fun t => (f t).2, hf⟩
+
 /-- The word coefficient is the product of the indicated generic matrix entries. -/
 @[simp]
 theorem coe_wordMonomial (I J : Fin n → Fin d) :
@@ -259,9 +268,8 @@ theorem comul_wordMonomial (I J : Fin n → Fin d) :
     Subtype.val_injective Subtype.val_injective
   simp only [Subcoalgebra.comul_apply, Subcoalgebra.map_subtype_comulLinearMap,
     map_sum, TensorProduct.map_tmul, Submodule.subtype_apply, coe_wordMonomial]
-  simp only [← Bialgebra.toLinearMap_comulAlgHom, AlgHom.toLinearMap_apply, map_prod]
-  simp only [← AlgHom.toLinearMap_apply, Bialgebra.toLinearMap_comulAlgHom,
-    coordinateBialgebra_comul_X]
+  rw [← Bialgebra.comulAlgHom_apply, map_prod]
+  simp only [Bialgebra.comulAlgHom_apply, coordinateBialgebra_comul_X]
   rw [Fintype.prod_sum]
   apply Finset.sum_congr rfl
   intro K _
@@ -275,15 +283,10 @@ theorem counit_wordMonomial (I J : Fin n → Fin d) :
     Coalgebra.counit (R := R) (wordMonomial R I J) = if I = J then 1 else 0 := by
   let : Module.Free R (coordinateBialgebra R (Fin d)) :=
     Module.Free.of_equiv (coordinateBialgebraAlgEquiv R (Fin d)).toLinearEquiv
-  simp only [Subcoalgebra.counit_apply, coe_wordMonomial,
-    ← Bialgebra.toLinearMap_counitAlgHom, AlgHom.toLinearMap_apply, map_prod]
-  simp only [← AlgHom.toLinearMap_apply, Bialgebra.toLinearMap_counitAlgHom,
-    coordinateBialgebra_counit_X]
-  by_cases h : I = J
-  · simp [h]
-  · obtain ⟨t, ht⟩ := Function.ne_iff.mp h
-    rw [ite_eq_right h]
-    exact Finset.prod_eq_zero (Finset.mem_univ t) (ite_eq_right ht)
+  simp only [Subcoalgebra.counit_apply, coe_wordMonomial]
+  rw [← Bialgebra.counitAlgHom_apply, map_prod]
+  simp only [Bialgebra.counitAlgHom_apply, coordinateBialgebra_counit_X,
+    Fintype.prod_boole, ← funext_iff]
 
 end WordMonomials
 
