@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import TauCeti.Combinatorics.SimpleGraph.Walk.Counting
 
-import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.Data.Set.Card
 
 /-!
 # Counting paths in a graph of bounded degree
@@ -41,13 +41,6 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- A union of at most `a` sets, each with at most `b` elements, has at most `a * b` elements. -/
-private theorem encard_biUnion_le_mul {ι α : Type*} {t : Finset ι} {s : ι → Set α} {a b : ℕ}
-    (ht : #t ≤ a) (hs : ∀ i ∈ t, (s i).encard ≤ b) : (⋃ i ∈ t, s i).encard ≤ (a * b : ℕ) :=
-  (set_encard_biUnion_le t s).trans <| (sum_le_card_nsmul t _ _ hs).trans <| by
-    rw [nsmul_eq_mul, Nat.cast_mul]
-    exact mul_le_mul_left (Nat.cast_le.2 ht) _
-
 /-- A path of length `n + 1` from `x` with second vertex `y` is the step from `x` to `y` followed
 by a path of length `n` from `y` that avoids `x`, so there are at most as many of the first kind as
 of the second. -/
@@ -68,10 +61,11 @@ private theorem encard_setOfPred_isPath_getVert_one_le_encard (x y : V) (n : ℕ
 
 /-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ n` paths of length
 `n + 1` start at `x` and have second vertex `y`. -/
-private theorem encard_setOfPred_isPath_length_succ_getVert_one_le [G.LocallyFinite] {k : ℕ}
+private theorem encard_setOfPred_isPath_length_succ_getVert_one_le {k : ℕ}
     (hdeg : ∀ v, (G.neighborSet v).encard ≤ k) (n : ℕ) (x y : V) :
     {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = y}.encard ≤
       ((k - 1) ^ n : ℕ) := by
+  let : G.LocallyFinite := fun v => (Set.finite_of_encard_le_coe (hdeg v)).fintype
   classical
   induction n generalizing x y with
   | zero =>
@@ -101,7 +95,7 @@ private theorem encard_setOfPred_isPath_length_succ_getVert_one_le [G.LocallyFin
       simpa [encard_neighborSet] using hdeg y
     rw [pow_succ']
     exact (encard_setOfPred_isPath_getVert_one_le_encard x y (n + 1)).trans <|
-      (Set.encard_le_encard hsub).trans <| encard_biUnion_le_mul hcard fun z _ => ih y z
+      (Set.encard_le_encard hsub).trans <| set_encard_biUnion_le_mul hcard fun z _ => ih y z
 
 /-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ (n - 1)` paths of length
 `n` start at `x` and have second vertex `y`. For `n = 0` the only such path is the empty walk,
@@ -115,9 +109,7 @@ theorem encard_setOfPred_isPath_length_getVert_one_le {k : ℕ}
     have hsub : {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = 0 ∧ q.2.getVert 1 = y} ⊆
         {⟨x, .nil⟩} := fun q hq => (Walk.setOfPred_sigma_length_eq_zero x).subset hq.2.1
     exact (Set.encard_le_encard hsub).trans (by simp)
-  | succ n =>
-    let : G.LocallyFinite := fun v => (Set.finite_of_encard_le_coe (hdeg v)).fintype
-    exact encard_setOfPred_isPath_length_succ_getVert_one_le hdeg n x y
+  | succ n => exact encard_setOfPred_isPath_length_succ_getVert_one_le hdeg n x y
 
 /-- If all vertices have at most `k` neighbours, then for `n ≠ 0` at most `k (k - 1) ^ (n - 1)`
 paths of length `n` start at `x`. -/
@@ -130,7 +122,7 @@ theorem encard_setOfPred_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSe
     simpa [encard_neighborSet] using hdeg x
   exact (Set.encard_le_encard <| (Walk.setOfPred_sigma_length_eq_add_one x _ n).subset.trans <|
     Set.iUnion₂_mono' fun y hy => ⟨y, (G.mem_neighborFinset x y).2 hy, le_rfl⟩).trans <|
-      encard_biUnion_le_mul hcard fun y _ =>
+      set_encard_biUnion_le_mul hcard fun y _ =>
         encard_setOfPred_isPath_length_succ_getVert_one_le hdeg n x y
 
 end SimpleGraph

@@ -116,7 +116,8 @@ The preimage of a finite set `S` with finite fibres is counted fibrewise as
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
-`Finset.set_encard_biUnion_le`.
+`Finset.set_encard_biUnion_le`. A union of at most `a` sets indexed by a finset, each with at most
+`b` elements, has at most `a * b` elements (`Finset.set_encard_biUnion_le_mul`).
 
 When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
 element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
@@ -642,6 +643,14 @@ namespace Finset
 theorem set_encard_biUnion {ι α : Type*} (t : Finset ι) {s : ι → Set α}
     (hs : (t : Set ι).PairwiseDisjoint s) : (⋃ i ∈ t, s i).encard = ∑ i ∈ t, (s i).encard := by
   rw [← set_biUnion_coe, t.finite_toSet.encard_biUnion hs, finsum_mem_coe_finset]
+
+/-- A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements. -/
+theorem set_encard_biUnion_le_mul {ι α : Type*} {t : Finset ι} {s : ι → Set α} {a b : ℕ}
+    (ht : #t ≤ a) (hs : ∀ i ∈ t, (s i).encard ≤ b) : (⋃ i ∈ t, s i).encard ≤ (a * b : ℕ) :=
+  (set_encard_biUnion_le t s).trans <| (sum_le_card_nsmul t _ _ hs).trans <| by
+    rw [nsmul_eq_mul, Nat.cast_mul]
+    exact mul_le_mul_left (Nat.cast_le.2 ht) _
 
 /-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
 has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
