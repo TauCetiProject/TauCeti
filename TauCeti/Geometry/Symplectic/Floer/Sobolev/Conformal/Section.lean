@@ -36,6 +36,11 @@ zeroth-order coefficient `ρ^(-1/2) G` (`TauCeti.SymplecticForm.floerConformalZe
 `TauCeti.SymplecticForm.floerConformalSection`, the map to which the implicit function and
 Sard–Smale theorems are applied for Floer solutions on surfaces with cylindrical ends.
 
+* **The zeroth-order term.** In the orthonormal frame it is `ρ^(-1/2) G`
+  (`TauCeti.SymplecticForm.floerConformalZerothOrder`), and like `G` it is affine in the
+  perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
+  (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_apply`,
+  `TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`).
 * **The section.** It is defined on any space `X` of `Lᵖ(μ)` jets whose values have continuous
   representatives `e`, as `TauCeti.SymplecticForm.floerSection` is, and for the flat weight `ρ = 1`
   it is that section (`TauCeti.SymplecticForm.floerConformalSection_one`). Under bounds on the
@@ -159,6 +164,33 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
     (hρc.comp continuousOn_fst fun _ (hq : _ ∈ U ×ˢ Set.univ) ↦ hq.1).sqrt.inv₀
       fun _ hq ↦ (Real.sqrt_pos.2 (hρ _ hq.1)).ne'
   exact (hρ'.smul hG).congr fun q _ ↦ ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+
+/-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
+operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/
+theorem floerConformalZerothOrder_add_apply (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ)
+    {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {y : V} (hKs : DifferentiableAt ℝ (Ks z) y)
+    (hδK : DifferentiableAt ℝ (δK z) y) :
+    ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK z y) Kt z y =
+      ω.floerConformalZerothOrder ρ J Ks Kt z y -
+        (√(ρ z))⁻¹ • ω.hamiltonianVectorField (δK z) y := by
+  rw [floerConformalZerothOrder_def, floerConformalZerothOrder_def,
+    ω.floerZerothOrder_add_apply J Kt hKs hδK, smul_sub]
+
+/-- **The zeroth-order term in the orthonormal frame is affine in the perturbation.** For
+variations `δKᵢ` of `K_s` and weights `cᵢ`, the zeroth-order term `ρ^(-1/2) G` of the data
+`(J, K_s + ∑ cᵢ δKᵢ, K_t)` is that of `(J, K_s, K_t)` plus `∑ cᵢ` times the changes caused by the
+single variations. -/
+theorem floerConformalZerothOrder_add_sum_mul {ι : Type*} [Fintype ι] (ω : SymplecticForm V)
+    (ρ : ℝ × ℝ → ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ)
+    {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ) {z : ℝ × ℝ} {y : V}
+    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i, DifferentiableAt ℝ (δK i z) y) :
+    ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z y =
+      ω.floerConformalZerothOrder ρ J Ks Kt z y + ∑ i, c i •
+        (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z y -
+          ω.floerConformalZerothOrder ρ J Ks Kt z y) := by
+  simp only [floerConformalZerothOrder_def, ω.floerZerothOrder_add_sum_mul J Kt c hKs hδK,
+    smul_add, Finset.smul_sum, ← smul_sub, smul_comm (√(ρ z))⁻¹ (c _)]
 
 /-! ### The section -/
 
