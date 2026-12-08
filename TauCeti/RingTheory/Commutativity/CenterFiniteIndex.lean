@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.GroupTheory.Index
-public import Mathlib.RingTheory.LittleWedderburn
+import Mathlib.RingTheory.LittleWedderburn
 import Mathlib.Data.Fintype.Option
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Tactic.LinearCombination
