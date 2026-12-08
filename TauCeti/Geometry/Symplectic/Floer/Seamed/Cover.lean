@@ -306,10 +306,10 @@ abbrev referenceCylinderCoverProj : ReferenceCylinderCover γ₀ Iω Ic → path
 
 /-- **The reference-cylinder cover is the path component** when the period group vanishes: its
 projection is bijective. -/
-theorem bijective_referenceCylinderCoverProj_of_seamedPeriodGroup_eq_bot
+theorem referenceCylinderCoverProj_bijective_of_seamedPeriodGroup_eq_bot
     (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) :
     Function.Bijective (referenceCylinderCoverProj γ₀ Iω Ic) :=
-  bijective_subgroupQuotientProj_of_eq_top _ ((referenceCylinderCoverSubgroup_eq_top_iff _).2 h)
+  subgroupQuotientProj_bijective_of_eq_top _ ((referenceCylinderCoverSubgroup_eq_top_iff _).2 h)
 
 section Covering
 

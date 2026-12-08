@@ -224,7 +224,7 @@ def subgroupQuotientHomeomorphOfEqTop [LocallyPathConnectedSpace X] [PathConnect
     [SemilocallySimplyConnectedSpace X] (x₀ : X) {H : Subgroup (FundamentalGroup X x₀)}
     (hH : H = ⊤) : SubgroupQuotient x₀ H ≃ₜ X :=
   (Equiv.ofBijective (subgroupQuotientProj x₀ H)
-    (bijective_subgroupQuotientProj_of_eq_top x₀ hH)).toHomeomorphOfContinuousOpen
+    (subgroupQuotientProj_bijective_of_eq_top x₀ hH)).toHomeomorphOfContinuousOpen
       (continuous_subgroupQuotientProj x₀ H)
       (isCoveringMap_subgroupQuotientProj x₀ H).isLocalHomeomorph.isOpenMap
 

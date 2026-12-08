@@ -28,16 +28,18 @@ are exactly the Hurewicz classes of `π₂(F, x)`
 (`TauCeti.Floer.map_seamedTorusClassGroup_const_refl`). So the period group of `C` is the image of
 the Hurewicz classes under `(ω, c)` (`TauCeti.Floer.seamedPeriodGroup_const_refl`), and when `F`
 is path-connected it is the image of `Γ` under its injective period map
-(`TauCeti.Floer.seamedPeriodGroup_const_refl_eq_range_periods`): the deck group of the
-reference-cylinder cover of the constant-loop sector is `Γ`
-(`TauCeti.Floer.sphericalPeriodGroupEquivSeamedPeriodGroupConstRefl`).
+(`TauCeti.Floer.seamedPeriodGroup_const_refl_eq_range_periods`): the period group of the
+constant-loop sector is isomorphic to `Γ`
+(`TauCeti.Floer.sphericalPeriodGroupEquivSeamedPeriodGroupConstRefl`). So when the sector is
+locally path-connected and semilocally simply connected, `Γ` is the deck group of its
+reference-cylinder cover (`TauCeti.Floer.referenceCylinderCoverDeckEquiv`).
 
 In particular, when `ω` and `c` vanish on spherical classes, so that `Γ = 0`, the period group of
 the constant-loop sector is zero (`TauCeti.Floer.seamedPeriodGroup_const_refl_eq_bot_iff`), every
 loop of the sector lies in the subgroup of the cover
 (`TauCeti.Floer.referenceCylinderCoverSubgroup_const_refl_eq_top`), and the reference-cylinder
 cover is the sector itself: its projection is bijective
-(`TauCeti.Floer.bijective_referenceCylinderCoverProj_const_refl`), and a homeomorphism when the
+(`TauCeti.Floer.referenceCylinderCoverProj_bijective_const_refl`), and a homeomorphism when the
 sector is locally path-connected and semilocally simply connected
 (`TauCeti.Floer.referenceCylinderCoverConstReflHomeomorph`). These are the general vanishing
 results of `TauCeti.Floer.referenceCylinderCoverSubgroup_eq_top_iff` and
@@ -65,7 +67,7 @@ the tori swept out in other components. For the torus `F = ℝ² / ℤ²` with `
 * `TauCeti.Floer.seamedPeriodGroup_const_refl_eq_bot_iff`: it is zero exactly when `ω` and `c`
   vanish on the Hurewicz classes of `π₂(F, x)`.
 * `TauCeti.Floer.referenceCylinderCoverSubgroup_const_refl_eq_top`,
-  `TauCeti.Floer.bijective_referenceCylinderCoverProj_const_refl`: then the cover is trivial.
+  `TauCeti.Floer.referenceCylinderCoverProj_bijective_const_refl`: then the cover is trivial.
 
 ## References
 
@@ -146,10 +148,12 @@ theorem seamedPeriodGroup_const_refl_eq_range_periods [PathConnectedSpace F] :
       simp [← hγ]
 
 variable (ω c) in
-/-- **The deck group of the constant-loop sector of the identity is the spherical period
+/-- **The period group of the constant-loop sector of the identity is the spherical period
 group.** On a path-connected space `F`, the period group `Γ` of the spherical classes is
 isomorphic, through its period map, to the period group of the path component of the constant path
-at `x`, for transgressions read on `F`. -/
+at `x`, for transgressions read on `F`. When that component is locally path-connected and
+semilocally simply connected, `TauCeti.Floer.referenceCylinderCoverDeckEquiv` then identifies `Γ`
+with the deck group of its reference-cylinder cover. -/
 def sphericalPeriodGroupEquivSeamedPeriodGroupConstRefl [PathConnectedSpace F] :
     SphericalPeriodGroup ω c ≃+
       seamedPeriodGroup (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl)
@@ -204,14 +208,14 @@ theorem referenceCylinderCoverSubgroup_const_refl_eq_top :
 
 /-- **The reference-cylinder cover of the constant-loop sector is the sector** when `ω` and `c`
 vanish on the Hurewicz classes of `π₂(F, x)`: its projection is bijective. -/
-theorem bijective_referenceCylinderCoverProj_const_refl :
+theorem referenceCylinderCoverProj_bijective_const_refl :
     Function.Bijective (referenceCylinderCoverProj
       (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl)
         (ω.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom)
         (c.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom)) :=
-  bijective_referenceCylinderCoverProj_of_seamedPeriodGroup_eq_bot _
+  referenceCylinderCoverProj_bijective_of_seamedPeriodGroup_eq_bot _
     ((seamedPeriodGroup_const_refl_eq_bot_iff x).2 hωc)
 
 variable [LocallyPathConnectedSpace

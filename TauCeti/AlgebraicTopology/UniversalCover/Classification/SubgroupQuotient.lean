@@ -193,7 +193,7 @@ theorem subgroupQuotientProj_top_injective :
 
 /-- The descended endpoint projection is bijective for a subgroup equal to the whole fundamental
 group, when the base is path connected. -/
-theorem bijective_subgroupQuotientProj_of_eq_top [PathConnectedSpace X]
+theorem subgroupQuotientProj_bijective_of_eq_top [PathConnectedSpace X]
     {H : Subgroup (FundamentalGroup X x₀)} (hH : H = ⊤) :
     Function.Bijective (subgroupQuotientProj x₀ H) := by
   subst hH
