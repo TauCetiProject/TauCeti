@@ -21,7 +21,8 @@ it defines (`Matrix.spectrum_mulVecLin`), and the spectrum of an endomorphism of
 finite-dimensional vector space with its eigenvalues
 (`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
-when the matrix has a nonzero eigenvector for it. Over a domain, the roots of the characteristic
+when the matrix has a nonzero eigenvector for it; in particular a diagonal entry whose column
+vanishes off the diagonal is an eigenvalue. Over a domain, the roots of the characteristic
 polynomial are exactly the scalars with a nonzero eigenvector, and exactly those with a nonzero
 left eigenvector. Since the characteristic polynomial commutes with `algebraMap`, a scalar `r`
 lies in the spectrum of a matrix `A` over a field `K` exactly when `algebraMap K L r` lies in the
@@ -38,6 +39,8 @@ integral over `A`.
 
 * `Matrix.mem_spectrum_iff_exists_mulVec_eq_smul`: `μ ∈ spectrum K A` if and only if
   `A *ᵥ v = μ • v` for some nonzero vector `v`.
+* `Matrix.diag_mem_spectrum_of_forall_ne_eq_zero`: a diagonal entry whose column vanishes off the
+  diagonal is an eigenvalue.
 * `Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul`,
   `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
   characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
@@ -76,6 +79,18 @@ theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, and_comm]
+
+/-- If column `i` of a square matrix `A` over a field vanishes off the diagonal, the diagonal entry
+`A i i` is an eigenvalue of `A`, with eigenvector the `i`-th standard basis vector. -/
+theorem diag_mem_spectrum_of_forall_ne_eq_zero {A : Matrix n n K} {i : n}
+    (h : ∀ p, p ≠ i → A p i = 0) : A i i ∈ spectrum K A := by
+  refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨Pi.single i 1, by simp, ?_⟩
+  ext p
+  rw [mulVec_single_one]
+  by_cases hp : p = i
+  · subst hp
+    simp
+  · simp [hp, h p hp]
 
 /-- If `A - μ • 1` is invertible, the eigenspace of the square matrix `A` at `μ` is trivial. -/
 theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUnit (A - μ • 1)) :

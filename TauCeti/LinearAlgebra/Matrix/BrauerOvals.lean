@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
-public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Matrix.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -26,6 +26,13 @@ Each oval of Cassini is contained in the union of the corresponding two Geršgor
 `A.brauerSet` refines the Geršgorin union. Brauer's theorem states that when `n` has at least two
 elements, every eigenvalue of a square matrix over a normed field lies in `A.brauerSet`.
 
+Brauer's theorem is sharp. Over a normed field that is a normed `ℝ`-algebra (such as `ℝ` or `ℂ`),
+`A.brauerSet` is exactly the set of eigenvalues of the matrices `B` with the diagonal of `A` and
+deleted row sums at most those of `A`, and when `n` has at least three elements the deleted row
+sums of `B` can even be taken equal to those of `A`. Each point of an oval is realised by an
+explicit matrix with few nonzero off-diagonal entries and an eigenvector supported on the two
+indices `i`, `j` of the oval.
+
 ## Main definitions
 
 * `Matrix.brauerSet`: the union of Brauer's ovals of Cassini of a square matrix `A`.
@@ -40,13 +47,21 @@ elements, every eigenvalue of a square matrix over a normed field lies in `A.bra
   eigenvector `A *ᵥ x = μ • x`.
 * `Matrix.spectrum_subset_brauerSet`: **Brauer's theorem** — for `[Nontrivial n]` over a normed
   field `K`, `spectrum K A ⊆ A.brauerSet`.
+* `Matrix.setOf_mem_spectrum_rowRadius_le_eq_brauerSet`: for `[Nontrivial n]`, `A.brauerSet` is
+  the set of eigenvalues of the matrices with the diagonal of `A` and deleted row sums at most
+  those of `A`.
+* `Matrix.setOf_mem_spectrum_rowRadius_eq_eq_brauerSet`: if `n` has at least three elements,
+  `A.brauerSet` is the set of eigenvalues of the matrices with the diagonal and the deleted row
+  sums of `A`.
 
 ## References
 
 * A. Brauer, *Limits for the characteristic roots of a matrix. II*, Duke Math. J. 14 (1947),
   21–26.
 * R. S. Varga, *Geršgorin-type eigenvalue inclusion theorems and their sharpness*,
-  Electron. Trans. Numer. Anal. 12 (2001), 113–133, (1.3)–(1.4).
+  Electron. Trans. Numer. Anal. 12 (2001), 113–133, (1.3)–(1.4) and Theorem B.
+* R. S. Varga and A. Krautstengl, *On Geršgorin-type problems and ovals of Cassini*,
+  Electron. Trans. Numer. Anal. 8 (1999), 15–20, Theorem 2.1.
 -/
 
 public section
@@ -174,6 +189,224 @@ theorem spectrum_subset_brauerSet [Nontrivial n] (A : Matrix n n K) :
       linarith
     exact le_of_mul_le_mul_right hprod (mul_pos hxi (norm_pos_iff.mpr hxj))
 
+/-- The matrix with the diagonal of `A`, the entry `s` at `(i, j)`, the entry `t` at `(j, i)` and
+no other nonzero off-diagonal entry. -/
+private def pairMatrix (A : Matrix n n K) (i j : n) (s t : K) : Matrix n n K :=
+  of fun p q ↦ if p = q then A p p else if p = i ∧ q = j then s else if p = j ∧ q = i then t else 0
+
+/-- The deleted row sums of `pairMatrix A i j s t` are at most `R` when `‖s‖ ≤ R i` and
+`‖t‖ ≤ R j`. -/
+private theorem pairMatrix_rowSum_le {A : Matrix n n K} {i j : n} (hij : i ≠ j) {s t : K}
+    {R : n → ℝ} (hR : ∀ p, 0 ≤ R p) (hs : ‖s‖ ≤ R i) (ht : ‖t‖ ≤ R j) (p : n) :
+    ∑ k ∈ univ.erase p, ‖pairMatrix A i j s t p k‖ ≤ R p := by
+  by_cases hpi : p = i
+  · subst hpi
+    rw [sum_eq_single_of_mem j (mem_erase.mpr ⟨hij.symm, mem_univ j⟩) fun k hk hkj ↦ by
+      simp [pairMatrix, (ne_of_mem_erase hk).symm, hkj, hij]]
+    simpa [pairMatrix, hij] using hs
+  by_cases hpj : p = j
+  · subst hpj
+    rw [sum_eq_single_of_mem i (mem_erase.mpr ⟨hij, mem_univ i⟩) fun k hk hki ↦ by
+      simp [pairMatrix, (ne_of_mem_erase hk).symm, hki, hpi]]
+    simpa [pairMatrix, hpi, Ne.symm hpi] using ht
+  · rw [sum_eq_zero fun k hk ↦ by simp [pairMatrix, (ne_of_mem_erase hk).symm, hpi, hpj]]
+    exact hR p
+
+/-- If `s * t = (z - A i i) * (z - A j j)`, then `z` is an eigenvalue of `pairMatrix A i j s t`;
+for `z = A i i` this needs `t = 0`. -/
+private theorem mem_spectrum_pairMatrix {A : Matrix n n K} {i j : n} (hij : i ≠ j) {s t z : K}
+    (hst : s * t = (z - A i i) * (z - A j j)) (ht : z = A i i → t = 0) :
+    z ∈ spectrum K (pairMatrix A i j s t) := by
+  by_cases hzi : z = A i i
+  · -- column `i` vanishes off the diagonal
+    have hBi : pairMatrix A i j s t i i = z := by simp [pairMatrix, hzi]
+    rw [← hBi]
+    refine diag_mem_spectrum_of_forall_ne_eq_zero fun p hp ↦ ?_
+    by_cases hpj : p = j
+    · subst hpj
+      simp [pairMatrix, hp, ht hzi]
+    · simp [pairMatrix, hp, hpj]
+  · -- otherwise `s • e i + (z - A i i) • e j` is an eigenvector
+    refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr
+      ⟨Pi.single i s + Pi.single j (z - A i i), fun h ↦ hzi ?_, ?_⟩
+    · simpa [hij.symm, sub_eq_zero] using congrFun h j
+    ext p
+    by_cases hpi : p = i
+    · subst hpi
+      simp [pairMatrix, mulVec_add, mulVec_single, hij]
+      ring_nf
+    by_cases hpj : p = j
+    · subst hpj
+      simp [pairMatrix, mulVec_add, mulVec_single, hpi, hst]
+      ring_nf
+    · simp [pairMatrix, mulVec_add, mulVec_single, hpi, hpj]
+
 end NormedField
+
+section NormedAlgebra
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [NormedField K] [NormedAlgebra ℝ K]
+
+/-- Every point `z` of an oval of Cassini of `A` is an eigenvalue of a matrix with the diagonal of
+`A` and deleted row sums at most those of `A`: for `z` in the oval of `i ≠ j`, the matrix with the
+off-diagonal entries `r i` at `(i, j)` and `(z - A i i) * (z - A j j) / r i` at `(j, i)`. -/
+private theorem exists_mem_spectrum_rowRadius_le_of_mem_brauerSet {A : Matrix n n K} {z : K}
+    (hz : z ∈ A.brauerSet) :
+    ∃ B : Matrix n n K, (∀ i, B i i = A i i) ∧
+      (∀ i, ∑ k ∈ univ.erase i, ‖B i k‖ ≤ ∑ k ∈ univ.erase i, ‖A i k‖) ∧ z ∈ spectrum K B := by
+  obtain ⟨i, j, hij, hz⟩ := hz
+  set r : n → ℝ := fun p ↦ ∑ k ∈ univ.erase p, ‖A p k‖
+  have hr0 (p : n) : 0 ≤ r p := by positivity
+  set w := (z - A i i) * (z - A j j) with hw
+  set s : K := algebraMap ℝ K (r i) with hs
+  have hns : ‖s‖ = r i := by rw [hs, norm_algebraMap', Real.norm_of_nonneg (hr0 i)]
+  have hwle : ‖w‖ ≤ r i * r j := by rw [hw, norm_mul]; exact hz
+  have hst : s * (w / s) = w := by
+    by_cases hs0 : s = 0
+    · have hri : r i = 0 := by rw [← hns, hs0, norm_zero]
+      rw [hs0, zero_mul, eq_comm, ← norm_le_zero_iff]
+      simpa [hri] using hwle
+    · rw [mul_div_cancel₀ _ hs0]
+  have hnt : ‖w / s‖ ≤ r j := by
+    rw [norm_div, hns]
+    exact div_le_of_le_mul₀ (hr0 i) (hr0 j) (by linarith [mul_comm (r i) (r j)])
+  refine ⟨pairMatrix A i j s (w / s), fun p ↦ by simp [pairMatrix],
+    pairMatrix_rowSum_le hij hr0 hns.le hnt, mem_spectrum_pairMatrix hij hst fun hzi ↦ ?_⟩
+  rw [hw, hzi, sub_self, zero_mul, zero_div]
+
+/-- **Sharpness of Brauer's theorem** (Varga, Theorem B): if `n` has at least two elements,
+`A.brauerSet` is exactly the set of eigenvalues of the matrices `B` with the diagonal of `A` and
+deleted row sums at most those of `A`. -/
+theorem setOf_mem_spectrum_rowRadius_le_eq_brauerSet [Nontrivial n] (A : Matrix n n K) :
+    {z | ∃ B : Matrix n n K, (∀ i, B i i = A i i) ∧
+      (∀ i, ∑ k ∈ univ.erase i, ‖B i k‖ ≤ ∑ k ∈ univ.erase i, ‖A i k‖) ∧
+      z ∈ spectrum K B} = A.brauerSet := by
+  ext z
+  exact ⟨fun ⟨B, hdiag, hrow, hz⟩ ↦ brauerSet_mono hdiag hrow (spectrum_subset_brauerSet B hz),
+    exists_mem_spectrum_rowRadius_le_of_mem_brauerSet⟩
+
+/-- With at least three indices, every diagonal entry `A i i` is an eigenvalue of a matrix with the
+diagonal and the deleted row sums of `A`: each row `p` puts its whole deleted row sum in a column
+other than `p` and `i`. -/
+private theorem exists_mem_spectrum_rowRadius_eq_diag (A : Matrix n n K)
+    (hn : 3 ≤ Fintype.card n) (i : n) :
+    ∃ B : Matrix n n K, (∀ p, B p p = A p p) ∧
+      (∀ p, ∑ k ∈ univ.erase p, ‖B p k‖ = ∑ k ∈ univ.erase p, ‖A p k‖) ∧
+      A i i ∈ spectrum K B := by
+  have hm (p : n) : ∃ m, m ≠ p ∧ m ≠ i :=
+    ENat.exists_ne_ne_of_three_le (by simpa [ENat.card_eq_coe_fintype_card] using hn) p i
+  choose m hmp hmi using hm
+  let B : Matrix n n K := of fun p q ↦
+    if p = q then A p p else if q = m p then algebraMap ℝ K (∑ k ∈ univ.erase p, ‖A p k‖) else 0
+  have hBii : B i i = A i i := by simp [B]
+  refine ⟨B, fun p ↦ by simp [B], fun p ↦ ?_,
+    hBii ▸ diag_mem_spectrum_of_forall_ne_eq_zero fun p hp ↦ ?_⟩
+  · rw [sum_eq_single_of_mem (m p) (mem_erase.mpr ⟨hmp p, mem_univ _⟩) fun k hk hkm ↦ by
+      simp [B, (ne_of_mem_erase hk).symm, hkm]]
+    have hBm : B p (m p) = algebraMap ℝ K (∑ k ∈ univ.erase p, ‖A p k‖) := by
+      simp [B, (hmp p).symm]
+    rw [hBm, norm_algebraMap', Real.norm_of_nonneg (by positivity)]
+  · simp [B, hp, (hmi p).symm]
+
+/-- The matrix realising a point `z` of the oval of `i ≠ j` with prescribed deleted row sums `R`,
+using a third index `k`, for the eigenvector `t • e i + e j`. It has the diagonal of `A`; row `i`
+has the entries `(z - A i i) * t` at `j` and `R i - ‖z - A i i‖ * t` at `k`; row `j` has the entry
+`(z - A j j) / t` at `i`; every other row `p` has the entries `c` at `i` and `-c * t` at `j`, with
+`c = R p / (1 + t)`. -/
+private noncomputable def fillMatrix (A : Matrix n n K) (R : n → ℝ) (i j k : n) (z : K) (t : ℝ) :
+    Matrix n n K :=
+  of fun p q ↦
+    if p = q then A p p
+    else if p = i then
+      (if q = j then (z - A i i) * algebraMap ℝ K t
+        else if q = k then algebraMap ℝ K (R i - ‖z - A i i‖ * t) else 0)
+    else if p = j then (if q = i then (z - A j j) / algebraMap ℝ K t else 0)
+    else if q = i then algebraMap ℝ K (R p / (1 + t))
+    else if q = j then -(algebraMap ℝ K (R p / (1 + t)) * algebraMap ℝ K t) else 0
+
+/-- The deleted row sums of `fillMatrix A R i j k z t` are exactly `R` when
+`‖z - A i i‖ * t ≤ R i` and `‖z - A j j‖ = t * R j`. -/
+private theorem fillMatrix_rowSum {A : Matrix n n K} {R : n → ℝ} {i j k : n} {z : K} {t : ℝ}
+    (hij : i ≠ j) (hki : k ≠ i) (hkj : k ≠ j) (hR : ∀ p, 0 ≤ R p) (ht : 0 < t)
+    (hti : ‖z - A i i‖ * t ≤ R i) (htj : ‖z - A j j‖ = t * R j) (p : n) :
+    ∑ q ∈ univ.erase p, ‖fillMatrix A R i j k z t p q‖ = R p := by
+  have hnt : ‖algebraMap ℝ K t‖ = t := by rw [norm_algebraMap', Real.norm_of_nonneg ht.le]
+  by_cases hpi : p = i
+  · subst hpi
+    rw [sum_eq_add_of_mem j k (mem_erase.mpr ⟨hij.symm, mem_univ j⟩)
+      (mem_erase.mpr ⟨hki, mem_univ k⟩) hkj.symm fun q hq hqjk ↦ by
+        simp [fillMatrix, (ne_of_mem_erase hq).symm, hqjk.1, hqjk.2]]
+    simp only [fillMatrix, of_apply, hij, hki.symm, hkj, ite_true, ite_false, norm_mul, hnt,
+      norm_algebraMap', Real.norm_of_nonneg (sub_nonneg.mpr hti)]
+    ring
+  by_cases hpj : p = j
+  · subst hpj
+    rw [sum_eq_single_of_mem i (mem_erase.mpr ⟨hij, mem_univ i⟩) fun q hq hqi ↦ by
+      simp [fillMatrix, (ne_of_mem_erase hq).symm, hqi, hpi]]
+    simp only [fillMatrix, of_apply, hpi, Ne.symm hpi, ite_true, ite_false, norm_div, hnt, htj]
+    field_simp
+  · rw [sum_eq_add_of_mem i j (mem_erase.mpr ⟨Ne.symm hpi, mem_univ i⟩)
+      (mem_erase.mpr ⟨Ne.symm hpj, mem_univ j⟩) hij fun q hq hqij ↦ by
+        simp [fillMatrix, (ne_of_mem_erase hq).symm, hqij.1, hqij.2, hpi, hpj]]
+    simp only [fillMatrix, of_apply, hpi, hpj, hij.symm, ite_true, ite_false, norm_neg, norm_mul,
+      hnt, norm_algebraMap',
+      Real.norm_of_nonneg (div_nonneg (hR p) (by positivity : (0 : ℝ) ≤ 1 + t))]
+    field_simp
+
+/-- For `t ≠ 0`, `t • e i + e j` is an eigenvector of `fillMatrix A R i j k z t` for `z`. -/
+private theorem mem_spectrum_fillMatrix {A : Matrix n n K} {R : n → ℝ} {i j k : n} {z : K}
+    {t : ℝ} (hij : i ≠ j) (ht : t ≠ 0) : z ∈ spectrum K (fillMatrix A R i j k z t) := by
+  have hT : algebraMap ℝ K t ≠ 0 := (map_ne_zero _).mpr ht
+  refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr
+    ⟨Pi.single i (algebraMap ℝ K t) + Pi.single j 1,
+      fun h ↦ by simpa [hij.symm] using congrFun h j, ?_⟩
+  ext p
+  by_cases hpi : p = i
+  · subst hpi
+    simp [fillMatrix, mulVec_add, mulVec_single, hij, Function.swap, Algebra.smul_def]
+    ring_nf
+  by_cases hpj : p = j
+  · subst hpj
+    simp [fillMatrix, mulVec_add, mulVec_single, hpi, Function.swap, Algebra.smul_def]
+    field
+  · simp [fillMatrix, mulVec_add, mulVec_single, hpi, hpj, hij.symm, Function.swap,
+      Algebra.smul_def]
+    ring_nf
+
+/-- **Sharpness of Brauer's theorem with prescribed row sums** (Varga–Krautstengl): if `n` has at
+least three elements, `A.brauerSet` is exactly the set of eigenvalues of the matrices `B` with the
+diagonal and the deleted row sums of `A`. -/
+theorem setOf_mem_spectrum_rowRadius_eq_eq_brauerSet (A : Matrix n n K)
+    (hn : 3 ≤ Fintype.card n) :
+    {z | ∃ B : Matrix n n K, (∀ i, B i i = A i i) ∧
+      (∀ i, ∑ k ∈ univ.erase i, ‖B i k‖ = ∑ k ∈ univ.erase i, ‖A i k‖) ∧
+      z ∈ spectrum K B} = A.brauerSet := by
+  have : Nontrivial n := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  ext z
+  refine ⟨fun ⟨B, hdiag, hrow, hz⟩ ↦
+    brauerSet_mono hdiag (fun i ↦ (hrow i).le) (spectrum_subset_brauerSet B hz), fun hz ↦ ?_⟩
+  obtain ⟨i, j, hij, hz⟩ := hz
+  by_cases hzi : z = A i i
+  · rw [hzi]
+    exact exists_mem_spectrum_rowRadius_eq_diag A hn i
+  by_cases hzj : z = A j j
+  · rw [hzj]
+    exact exists_mem_spectrum_rowRadius_eq_diag A hn j
+  obtain ⟨k, hki, hkj⟩ := ENat.exists_ne_ne_of_three_le
+    (by simpa [ENat.card_eq_coe_fintype_card] using hn) i j
+  -- the ratio `x i / x j = t` of the eigenvector, chosen so that row `j` is filled exactly
+  set r : n → ℝ := fun p ↦ ∑ k ∈ univ.erase p, ‖A p k‖
+  have hr0 (p : n) : 0 ≤ r p := by positivity
+  have hdi : 0 < ‖z - A i i‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hzi)
+  have hdj : 0 < ‖z - A j j‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hzj)
+  have hrj : 0 < r j := pos_of_mul_pos_right ((mul_pos hdi hdj).trans_le hz) (hr0 i)
+  have ht : 0 < ‖z - A j j‖ / r j := div_pos hdj hrj
+  refine ⟨fillMatrix A r i j k z (‖z - A j j‖ / r j), fun p ↦ by simp [fillMatrix],
+    fillMatrix_rowSum hij hki hkj hr0 ht ?_ ?_, mem_spectrum_fillMatrix hij ht.ne'⟩
+  · rw [mul_div_assoc', div_le_iff₀ hrj]
+    exact hz
+  · rw [div_mul_cancel₀ _ hrj.ne']
+
+end NormedAlgebra
 
 end Matrix
