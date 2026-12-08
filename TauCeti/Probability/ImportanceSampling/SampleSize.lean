@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Importance sampling: the sample size and the Kullback–Leibler divergence
@@ -163,23 +164,6 @@ private theorem integral_abs_isEstimator_indicator_le_sub_le [IsFiniteMeasure p]
         · rw [show f₁ x = 0 from Set.indicator_of_notMem (s := {x | w x ≤ a}) hx f,
             zero_pow two_ne_zero]
           positivity
-
-/-- Cauchy–Schwarz on a set of finite measure: for `f ∈ L²(μ)` and a measurable set `s` with
-`μ s < ∞`, the integral of `|f|` over `s` is at most `√(∫ f² dμ) √(μ s)`. -/
-private theorem integral_abs_indicator_le_sqrt_mul {μ : Measure α} (hf : MemLp f 2 μ) {s : Set α}
-    (hs : MeasurableSet s) (hμs : μ s ≠ ⊤) :
-    ∫ x, |s.indicator f x| ∂μ ≤ √(∫ x, f x ^ 2 ∂μ) * √(μ.real s) := by
-  have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := μ) (fun x ↦ |f x|) s hμs
-    (by simpa only [sq_abs] using hf.integrable_sq.integrableOn)
-  have hsq : ∫ x in s, |f x| ^ 2 ∂μ ≤ ∫ x, f x ^ 2 ∂μ := by
-    simpa only [sq_abs] using
-      setIntegral_le_integral hf.integrable_sq (ae_of_all _ fun x ↦ sq_nonneg (f x))
-  have heq : ∫ x, |s.indicator f x| ∂μ = ∫ x in s, |f x| ∂μ := by
-    rw [← integral_indicator hs]
-    congr 1 with x
-    by_cases hx : x ∈ s <;> simp [hx]
-  rw [heq, mul_comm, ← Real.sqrt_mul measureReal_nonneg]
-  exact Real.le_sqrt_of_sq_le (hcs.trans (by gcongr))
 
 /-- **Mean absolute error of importance sampling at a truncation level.** Under the support
 condition, for `f ∈ L²(p)`, `n ≠ 0` pairwise independent samples of law `q` and any level `a`, the
