@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Topology.MetricSpace.ProperSpace
 
 /-!
 # Colliding marked points and constant ghost components
@@ -33,12 +33,13 @@ describe it.
 * **Rescaling by the spread of the marks separates them.** Let finitely many marks `z k n`
   converge to `z₀`, two of them, `z k₀ n` and `z k₁ n`, distinct for every `n`. Rescale at the
   centre `z k₀ n` by the spread `ε n = max_k ‖z k n - z k₀ n‖ > 0`, which tends to `0`. The
-  rescaled marks `(ε n)⁻¹ • (z k n - z k₀ n)` lie in the closed unit ball, and, in a finite
-  dimensional domain, along a subsequence they converge to points `ζ k` with `ζ k₀ = 0` and
-  `‖ζ k‖ = 1` for some `k` (`TauCeti.exists_strictMono_tendsto_smul_sub`). So the limit marks
-  occupy at least two distinct points of the ghost component, which with its node at infinity
-  has at least three special points and is stable. Marks with equal limits `ζ k` collide again
-  on the ghost component, and the construction repeats there, giving a tree of ghost components.
+  rescaled marks `(ε n)⁻¹ • (z k n - z k₀ n)` lie in the closed unit ball, and, in a proper (for
+  instance finite dimensional) domain, along a subsequence they converge to points `ζ k` with
+  `ζ k₀ = 0` and `‖ζ k‖ = 1` for some `k` (`TauCeti.exists_strictMono_tendsto_smul_sub`). So the
+  limit marks occupy at least two distinct points of the ghost component, which with its node at
+  infinity has at least three special points and is stable. Marks with equal limits `ζ k` collide
+  again on the ghost component, and the construction repeats there, giving a tree of ghost
+  components.
 
 Both together give one level of the ghost tree at a collision point
 (`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_smul`). This is
@@ -104,12 +105,12 @@ end Field
 variable [NormedSpace ℝ E]
 
 /-- **Colliding marks rescaled by their spread.** Let finitely many sequences of points `z k n` of
-a finite dimensional space converge to the same point `z₀`, with `z k₁ n ≠ z k₀ n` for every `n`.
-Let `ε n > 0` be their spread `max_k ‖z k n - z k₀ n‖`, which tends to `0`. Then along a
-subsequence the rescaled points `(ε n)⁻¹ • (z k n - z k₀ n)` converge to points `ζ k` of the
-closed unit ball with `ζ k₀ = 0` and `‖ζ k‖ = 1` for some `k`. So the rescaled points do not all
-come together in the limit. -/
-theorem exists_strictMono_tendsto_smul_sub [FiniteDimensional ℝ E] {κ : Type*} [Finite κ]
+a proper (for instance finite dimensional) space converge to the same point `z₀`, with
+`z k₁ n ≠ z k₀ n` for every `n`. Let `ε n > 0` be their spread `max_k ‖z k n - z k₀ n‖`, which
+tends to `0`. Then along a subsequence the rescaled points `(ε n)⁻¹ • (z k n - z k₀ n)` converge
+to points `ζ k` of the closed unit ball with `ζ k₀ = 0` and `‖ζ k‖ = 1` for some `k`. So the
+rescaled points do not all come together in the limit. -/
+theorem exists_strictMono_tendsto_smul_sub [ProperSpace E] {κ : Type*} [Finite κ]
     {z : κ → ℕ → E} {k₀ k₁ : κ} (hz : ∀ k, Tendsto (z k) atTop (𝓝 z₀))
     (hne : ∀ n, z k₁ n ≠ z k₀ n) :
     ∃ ε : ℕ → ℝ, (∀ n, 0 < ε n) ∧ Tendsto ε atTop (𝓝 0) ∧
@@ -159,8 +160,8 @@ variable {X : Type*} [UniformSpace X] [NormedSpace ℝ E] {v : E → X} {U : Set
 
 /-- **The ghost component at colliding marks.** Let `u n` converge locally uniformly on a
 neighbourhood `U` of `z₀` to a map `v` continuous at `z₀`, and let finitely many marks `z k n` of a
-finite dimensional domain converge to `z₀`, with `z k₁ n ≠ z k₀ n` for every `n`. Then there are
-scales `ε n > 0` tending to `0` and a subsequence along which
+proper (for instance finite dimensional) domain converge to `z₀`, with `z k₁ n ≠ z k₀ n` for
+every `n`. Then there are scales `ε n > 0` tending to `0` and a subsequence along which
 
 * the marks rescaled at `z k₀ n` by `ε n` converge to points `ζ k` of the closed unit ball, with
   `ζ k₀ = 0` and `‖ζ k‖ = 1` for some `k`, so at least two distinct points;
@@ -168,7 +169,7 @@ scales `ε n > 0` tending to `0` and a subsequence along which
   the constant map at `v z₀`.
 
 So the limit is a constant ghost component carrying the marks at at least two distinct points. -/
-theorem exists_strictMono_tendstoLocallyUniformly_comp_add_smul [FiniteDimensional ℝ E]
+theorem exists_strictMono_tendstoLocallyUniformly_comp_add_smul [ProperSpace E]
     {u : ℕ → E → X} {κ : Type*} [Finite κ] {z : κ → ℕ → E} {k₀ k₁ : κ}
     (hu : TendstoLocallyUniformlyOn u v atTop U) (hU : U ∈ 𝓝 z₀) (hv : ContinuousAt v z₀)
     (hz : ∀ k, Tendsto (z k) atTop (𝓝 z₀)) (hne : ∀ n, z k₁ n ≠ z k₀ n) :
