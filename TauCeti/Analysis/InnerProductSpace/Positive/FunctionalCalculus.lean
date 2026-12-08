@@ -18,6 +18,10 @@ dimension zero. They permit smooth changes of fibre metrics without choosing smo
 eigenbases. Over `ℂ` the smoothness is complex, and `ContDiffOn.restrict_scalars` gives the real
 statement.
 
+In finite dimension an endomorphism is strictly positive exactly when it is positive and injective
+(`LinearMap.isStrictlyPositive_toContinuousLinearMap_iff`), which is how strict positivity of a
+family of linear maps is usually checked.
+
 The proof transports `Matrix.contDiffOn_rpow` through an orthonormal basis. See B. C. Hall,
 *Lie Groups, Lie Algebras, and Representations*, second edition, §§2.3 and 2.5, for the
 exponential and logarithm description of positive matrix powers.
@@ -77,5 +81,15 @@ theorem contDiffOn_sqrt {n : ℕ∞ω} :
     ContDiffOn 𝕜 n (CFC.sqrt : (E →L[𝕜] E) → (E →L[𝕜] E))
       {A | IsStrictlyPositive A} := by
   exact (contDiffOn_rpow (𝕜 := 𝕜) (E := E) (n := n) (1 / 2)).congr fun A _ ↦ CFC.sqrt_eq_rpow
+
+omit [NormedAlgebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
+/-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
+injective. -/
+theorem _root_.LinearMap.isStrictlyPositive_toContinuousLinearMap_iff {a : E →ₗ[𝕜] E} :
+    IsStrictlyPositive (LinearMap.toContinuousLinearMap a) ↔
+      a.IsPositive ∧ Function.Injective a := by
+  rw [IsStrictlyPositive.iff_of_unital, ContinuousLinearMap.nonneg_iff_isPositive,
+    ContinuousLinearMap.isUnit_iff_bijective]
+  exact and_congr Iff.rfl ⟨fun h ↦ h.1, fun h ↦ ⟨h, LinearMap.injective_iff_surjective.mp h⟩⟩
 
 end ContinuousLinearMap

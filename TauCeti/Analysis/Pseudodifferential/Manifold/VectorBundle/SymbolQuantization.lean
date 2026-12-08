@@ -109,6 +109,10 @@ Neumann series.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
   `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
   in a chart and trivializations are linear in the symbol.
+* `TauCeti.apply_smul_covector_of_mul_ne_zero`: a smooth homogeneous symbol is positively
+  homogeneous at every point where the cutoffs of some reading do not vanish.
+* `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
+  pair of frames by a smooth family of matrices.
 * `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
   smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
@@ -322,10 +326,12 @@ private theorem inverseSymbol_smul_covector {x : M}
 
 variable [FiniteDimensional ℂ W]
 
+/-! ### Pointwise homogeneity and frame matrices -/
+
 /-- **Pointwise homogeneity.** At a point `x` where cutoffs `ψ` and `χ`, supported in the base sets
 of trivializations `t` of `E` and `t'` of `F`, do not vanish, a smooth homogeneous symbol `s` of
 degree `m` satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`: its readings in `t` and `t'` are. -/
-private theorem apply_smul_covector_of_mul_ne_zero
+theorem apply_smul_covector_of_mul_ne_zero
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     {t : Trivialization V (π V E)} [MemTrivializationAtlas t]
     {ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
@@ -347,18 +353,16 @@ private theorem apply_smul_covector_of_mul_ne_zero
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The matrix of a symbol in a pair of frames.** Let `s` be a smooth homogeneous symbol that is
-bijective at nonzero covectors. In a chart `e` of the maximal atlas, let `φ` be a smooth function
-supported in the common base set of trivializations `t'` of `E` and `t` of `F`. There is a smooth
-family `A(y, η) : V → W` over `e.target × {η ≠ 0}` which, wherever `φ(x) = 1` with `x = e⁻¹ y` and
-`ξ = ⟪η, ·⟫ ∘ de_x`, reads `s(x, ξ)` in these frames; so `A(y, η)` is invertible there and its
-inverse reads `s(x, ξ)⁻¹`.
+/-- **The matrix of a symbol in a pair of frames.** Let `s` be a smooth homogeneous symbol. In a
+chart `e` of the maximal atlas, let `φ` be a smooth function supported in the common base set of
+trivializations `t'` of `E` and `t` of `F`. There is a smooth family `A(y, η) : V → W` over
+`e.target × {η ≠ 0}` which, wherever `φ(x) = 1` with `x = e⁻¹ y` and `ξ = ⟪η, ·⟫ ∘ de_x`, reads
+`s(x, ξ)` in these frames: `A(y, η) v = tₓ (s(x, ξ) (t'ₓ⁻¹ v))`.
 
 Its entries are the readings of `s` through `φ`, which are smooth since `s` is a smooth homogeneous
 symbol. -/
-private theorem exists_contDiffOn_frameMatrix
+theorem exists_contDiffOn_frameMatrix
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
-    (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ))
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
@@ -366,10 +370,10 @@ private theorem exists_contDiffOn_frameMatrix
     {φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hφU : tsupport φ ⊆ t'.baseSet ∩ t.baseSet) :
     ∃ A : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
       ContDiffOn ℝ ∞ A (e.target ×ˢ {η | η ≠ 0}) ∧
-      ∀ q ∈ e.target ×ˢ {η | η ≠ 0}, φ (e.symm q.1) = 1 → (A q).IsInvertible ∧ ∀ w,
-        (A q).inverse w = t'.continuousLinearMapAt ℂ (e.symm q.1)
-          (inverseSymbol s (e.symm q.1) ((innerSL ℝ q.2).comp
-            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w)) := by
+      ∀ q : CoordinateSpace n × CoordinateSpace n, φ (e.symm q.1) = 1 → ∀ v,
+        A q v = t.continuousLinearMapAt ℂ (e.symm q.1) (s (e.symm q.1)
+          ((innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
+          (t'.symm (e.symm q.1) v)) := by
   set b := finBasis ℂ V
   set c := finBasis ℂ W
   set G := fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V))
@@ -384,28 +388,48 @@ private theorem exists_contDiffOn_frameMatrix
           t' φ (hφU.trans inter_subset_left) (b k) t φ (hφU.trans inter_subset_right)
           (c.coord j).toContinuousLinearMap)).2.2 e he).congr
         fun q _ ↦ by rw [chartCotangentSymbol_apply]) contDiffOn_const,
-    fun q hq hφq ↦ ?_⟩
+    fun q hφq v ↦ ?_⟩
+  have hqU : e.symm q.1 ∈ t'.baseSet ∩ t.baseSet :=
+    hφU (subset_tsupport _ (by simp [hφq]))
+  -- Where `φ = 1`, the matrix entries are those of `s` read in the frames.
+  rw [← t'.symmL_apply (R := ℂ) hqU.1]
+  set L : V →ₗ[ℂ] W := (t.continuousLinearMapAt ℂ (e.symm q.1)).toLinearMap ∘ₗ
+    s (e.symm q.1) ((innerSL ℝ q.2).comp
+      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) ∘ₗ
+    (t'.symmL ℂ (e.symm q.1)).toLinearMap
+  have hL : ((∑ j, ∑ k, G j k q • (b.coord k).toContinuousLinearMap.smulRight (c j) :
+      V →L[ℂ] W) : V →ₗ[ℂ] W) = L := b.ext fun k ↦ by
+    simp [G, hφq, L, t'.symmL_apply hqU.1, Finsupp.single_apply, c.sum_repr]
+  exact congr($hL v)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The matrix of a bijective symbol is invertible.** In the situation of
+`TauCeti.exists_contDiffOn_frameMatrix`, if `s` is bijective at nonzero covectors, then wherever
+`φ(x) = 1` the matrix `A(y, η)` is invertible and its inverse reads `s(x, ξ)⁻¹`. -/
+private theorem exists_contDiffOn_inverse_frameMatrix
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ))
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
+    {t : Trivialization W (π W F)} [MemTrivializationAtlas t]
+    {φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hφU : tsupport φ ⊆ t'.baseSet ∩ t.baseSet) :
+    ∃ A : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
+      ContDiffOn ℝ ∞ A (e.target ×ˢ {η | η ≠ 0}) ∧
+      ∀ q ∈ e.target ×ˢ {η | η ≠ 0}, φ (e.symm q.1) = 1 → (A q).IsInvertible ∧ ∀ w,
+        (A q).inverse w = t'.continuousLinearMapAt ℂ (e.symm q.1)
+          (inverseSymbol s (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w)) := by
+  obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφU
+  refine ⟨A, hA, fun q hq hφq ↦ ?_⟩
   have hqU : e.symm q.1 ∈ t'.baseSet ∩ t.baseSet :=
     hφU (subset_tsupport _ (by simp [hφq]))
   have hξ := (innerSL_comp_mvfderiv_eq_zero_iff
     (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1)).not.2 hq.2
   have hbq := hb _ _ hξ
-  -- Where `φ = 1`, the matrix entries are those of `s` read in the frames.
-  have hA : ∀ v, (∑ j, ∑ k, G j k q • (b.coord k).toContinuousLinearMap.smulRight (c j) :
-      V →L[ℂ] W) v = t.continuousLinearMapAt ℂ (e.symm q.1) (s (e.symm q.1)
-        ((innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
-        (t'.symm (e.symm q.1) v)) := fun v ↦ by
-    rw [← t'.symmL_apply (R := ℂ) hqU.1]
-    set L : V →ₗ[ℂ] W := (t.continuousLinearMapAt ℂ (e.symm q.1)).toLinearMap ∘ₗ
-      s (e.symm q.1) ((innerSL ℝ q.2).comp
-        (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) ∘ₗ
-      (t'.symmL ℂ (e.symm q.1)).toLinearMap
-    have hL : ((∑ j, ∑ k, G j k q • (b.coord k).toContinuousLinearMap.smulRight (c j) :
-        V →L[ℂ] W) : V →ₗ[ℂ] W) = L := b.ext fun k ↦ by
-      simp [G, hφq, L, t'.symmL_apply hqU.1, Finsupp.single_apply, c.sum_repr]
-    exact congr($hL v)
-  exact ⟨t'.isInvertible_of_bijective_conj hqU.1 hqU.2 hbq hA,
-    t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_inverseSymbol_apply hξ hbq) hA⟩
+  exact ⟨t'.isInvertible_of_bijective_conj hqU.1 hqU.2 hbq (hAs q hφq),
+    t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_inverseSymbol_apply hξ hbq)
+      (hAs q hφq)⟩
 
 /-- **Smoothness of the inverse reading at a point of the support.** Let `s` be a smooth
 homogeneous symbol that is bijective at nonzero covectors. In a chart `e` of the maximal atlas, let
@@ -434,7 +458,7 @@ private theorem contDiffWithinAt_inverseSymbol_reading
   obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     ((t'.open_baseSet.inter t.open_baseSet).mem_nhds (hgt hpg))
-  obtain ⟨A, hA, hAinv⟩ := exists_contDiffOn_frameMatrix hs hb he hφU
+  obtain ⟨A, hA, hAinv⟩ := exists_contDiffOn_inverse_frameMatrix hs hb he hφU
   have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
     Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
   -- So the reading agrees near `p` with `g(x) ℓ(A⁻¹ w)`, which is smooth at `p`.
