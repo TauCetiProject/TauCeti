@@ -39,7 +39,9 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 
 ## Main declarations
 
-* `TauCeti.egf`: the exponential generating function of a sequence.
+* `TauCeti.egf`: the exponential generating function of a sequence. It is linear
+  (`TauCeti.egf_add`, `TauCeti.egf_smul`), and sends the constant sequence `1` to
+  `PowerSeries.exp` (`TauCeti.egf_one`).
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -106,7 +108,35 @@ theorem egf_injective : Function.Injective (egf : (ℕ → R) → R⟦X⟧) := f
 theorem egf_inj {a b : ℕ → R} : egf a = egf b ↔ a = b :=
   egf_injective.eq_iff
 
+@[simp]
+theorem egf_zero : egf (0 : ℕ → R) = 0 := by
+  ext n
+  simp
+
+@[simp]
+theorem egf_add (a b : ℕ → R) : egf (a + b) = egf a + egf b := by
+  ext n
+  simp [mul_add]
+
+@[simp]
+theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s : S)
+    (a : ℕ → R) : egf (s • a) = s • egf a := by
+  ext n
+  simp [mul_smul_comm]
+
 end Semiring
+
+section Ring
+
+variable [Ring R] [Algebra ℚ R]
+
+/-- The exponential generating function of the constant sequence `1` is `PowerSeries.exp`. -/
+@[simp]
+theorem egf_one : egf (1 : ℕ → R) = exp R := by
+  ext n
+  simp
+
+end Ring
 
 section CommSemiring
 
@@ -182,8 +212,10 @@ theorem blockProductSum_def [CommSemiring R] (c : ℕ → R) (n : ℕ) :
 /-- The empty set has exactly one partition, with no blocks. -/
 @[simp]
 theorem blockProductSum_zero [CommSemiring R] (c : ℕ → R) : blockProductSum c 0 = 1 := by
+  -- `Finpartition ⊥` is a `Unique` type whose element is the partition with no blocks.
   rw [blockProductSum, univ_eq_empty, ← bot_eq_empty, Fintype.sum_unique,
-    Finpartition.default_eq_empty, Finpartition.empty_parts, prod_empty]
+    Finpartition.default_eq_empty]
+  simp
 
 /-- **The exponential formula** (Flajolet–Sedgewick, Theorem II.1; Wilf, Theorem 3.4.1). If
 `c 0 = 0`, the exponential generating function of the block-product sum of `c` is the

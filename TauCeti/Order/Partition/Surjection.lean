@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Surjections and labelled finite partitions
@@ -22,6 +23,10 @@ partitions in the exponential formula of enumerative combinatorics.
 
 ## Main declarations
 
+* `Finpartition.labelMap`: the map `α → ι` sending each point to the label of its block, for a
+  labelling of the blocks of a partition of `α` by `ι`.
+* `Finpartition.labelledEquivSurjective`: partitions of `α` with a labelling of their blocks by
+  `ι` correspond to surjections `α → ι`.
 * `Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`: for a weight `w` on finsets of
   `α` with `w ∅ = 0`, the sum over the partitions `P` of `α` into `#ι` blocks of
   `∏ B ∈ P.parts, w B`, multiplied by `#ι!`, is the sum over all maps `f : α → ι` of
@@ -43,19 +48,26 @@ variable {α ι : Type*} [Fintype α] [DecidableEq α]
 
 /-- The map `α → ι` sending each point to the label of its block, for a labelling `e` of the
 blocks of a partition by `ι`. -/
-private def labelMap {P : Finpartition (univ : Finset α)} (e : P.parts ≃ ι) (a : α) : ι :=
+def labelMap {P : Finpartition (univ : Finset α)} (e : P.parts ≃ ι) (a : α) : ι :=
   e ⟨P.part a, P.part_mem.2 (mem_univ a)⟩
 
 /-- The fibre of the labelling map over a label is the block carrying that label. -/
-private theorem filter_labelMap_eq [DecidableEq ι] {P : Finpartition (univ : Finset α)}
+theorem filter_labelMap_eq [DecidableEq ι] {P : Finpartition (univ : Finset α)}
     (e : P.parts ≃ ι) (i : ι) :
     ({a | labelMap e a = i} : Finset α) = (e.symm i : Finset α) := by
   ext a
   rw [mem_filter, labelMap, ← Equiv.eq_symm_apply, ← Subtype.coe_inj]
   simpa using P.part_eq_iff_mem (e.symm i).property
 
+/-- Every label is hit by the labelling map, since blocks are nonempty. -/
+theorem labelMap_surjective {P : Finpartition (univ : Finset α)} (e : P.parts ≃ ι) :
+    Function.Surjective (labelMap e) := fun i => by
+  classical
+  obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts (e.symm i).property
+  exact ⟨a, by simpa [← filter_labelMap_eq] using ha⟩
+
 /-- A partition of `α` into blocks labelled by `ι` is determined by its labelling map. -/
-private theorem labelMap_injective {P Q : Finpartition (univ : Finset α)} (e : P.parts ≃ ι)
+theorem labelMap_injective {P Q : Finpartition (univ : Finset α)} (e : P.parts ≃ ι)
     (e' : Q.parts ≃ ι) (h : labelMap e = labelMap e') :
     (⟨P, e⟩ : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) = ⟨Q, e'⟩ := by
   classical
@@ -66,6 +78,13 @@ private theorem labelMap_injective {P Q : Finpartition (univ : Finset α)} (e : 
       fun hB => by simpa [hblock] using (e.symm (e' ⟨B, hB⟩)).property⟩
   have : e = e' := Equiv.symm_bijective.injective <| Equiv.ext fun i => Subtype.ext (hblock i)
   rw [this]
+
+/-- The block of a point in the partition of `α` into the fibres of `f` is its fibre. -/
+theorem part_ofSetoid_ker [DecidableEq ι] (f : α → ι) (a : α) :
+    (ofSetoid (Setoid.ker f)).part a = ({b | f b = f a} : Finset α) := by
+  ext b
+  rw [mem_part_ofSetoid_iff_rel, Setoid.ker_def]
+  simp [eq_comm]
 
 /-- Every surjection `α → ι` is the labelling map of a partition of `α` labelled by `ι`, namely
 of the partition into its fibres. -/
@@ -80,10 +99,7 @@ private theorem exists_labelMap_eq {f : α → ι} (hf : Function.Surjective f) 
     simpa [fib] using this
   -- The partition of `α` into the fibres of `f`.
   let P := ofSetoid (Setoid.ker f)
-  have hpart (a : α) : P.part a = fib (f a) := by
-    ext b
-    rw [mem_part_ofSetoid_iff_rel, Setoid.ker_def]
-    simp [fib, eq_comm]
+  have hpart (a : α) : P.part a = fib (f a) := part_ofSetoid_ker f a
   have hmem (i : ι) : fib i ∈ P.parts := by
     obtain ⟨a, rfl⟩ := hf i
     exact hpart a ▸ P.part_mem.2 (mem_univ a)
@@ -95,6 +111,26 @@ private theorem exists_labelMap_eq {f : α → ι} (hf : Function.Surjective f) 
   refine ⟨P, (Equiv.ofBijective g hg).symm, funext fun a => ?_⟩
   rw [labelMap, Equiv.symm_apply_eq, Equiv.ofBijective_apply]
   exact Subtype.ext (hpart a)
+
+/-- The labelling map is a bijection from labelled partitions onto surjections. -/
+private theorem bijective_labelMap :
+    Function.Bijective fun x : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι =>
+      (⟨labelMap x.2, labelMap_surjective x.2⟩ : {f : α → ι // Function.Surjective f}) := by
+  refine ⟨fun x y h => labelMap_injective x.2 y.2 (congrArg Subtype.val h), fun f => ?_⟩
+  obtain ⟨P, e, h⟩ := exists_labelMap_eq f.property
+  exact ⟨⟨P, e⟩, Subtype.ext h⟩
+
+/-- Partitions of `α` with a labelling of their blocks by `ι` correspond to surjections
+`α → ι`, by sending a labelled partition to its labelling map. The inverse sends a surjection to
+the partition into its fibres, each labelled by its value. -/
+noncomputable def labelledEquivSurjective :
+    (Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) ≃ {f : α → ι // Function.Surjective f} :=
+  Equiv.ofBijective _ bijective_labelMap
+
+@[simp]
+theorem labelledEquivSurjective_apply_coe (x : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) :
+    (labelledEquivSurjective x : α → ι) = labelMap x.2 := by
+  rw [labelledEquivSurjective, Equiv.ofBijective_apply]
 
 /-- **Ordered versus unordered set partitions.** Let `w` be a weight on the finsets of `α`
 vanishing on `∅`. The sum over the partitions of `α` into `#ι` blocks of the product of the
@@ -113,25 +149,23 @@ theorem factorial_mul_sum_prod_parts_eq_sum_prod_fiber [Fintype ι] [DecidableEq
     rw [sum_const, card_univ, nsmul_eq_mul,
       Fintype.card_equiv (Fintype.equivOfCardEq (by rw [Fintype.card_coe, hP])),
       Fintype.card_coe, hP]
-  rw [mul_sum, sum_congr rfl fun P hP => hlabel P (mem_filter.1 hP).2, sum_sigma']
+  rw [mul_sum, sum_congr rfl fun P hP => hlabel P (mem_filter.1 hP).2]
+  -- Partitions with a different number of blocks have no labelling by `ι`.
+  rw [sum_filter_of_ne fun P _ hP => by
+    obtain ⟨e, -, -⟩ := exists_ne_zero_of_sum_ne_zero hP
+    rw [← Fintype.card_coe, Fintype.card_congr e],
+    ← Fintype.sum_sigma' fun (P : Finpartition (univ : Finset α)) (_ : P.parts ≃ ι) =>
+      ∏ B ∈ P.parts, w B]
   -- Maps that are not surjective have an empty fibre, so they contribute zero.
   rw [← sum_filter_of_ne (p := Function.Surjective) fun f _ hf => by
     by_contra hsurj
     obtain ⟨i, hi⟩ := not_forall.1 hsurj
     exact hf <| prod_eq_zero (mem_univ i) <| by
       rw [filter_eq_empty_iff.2 fun a _ hai => hi ⟨a, hai⟩, hw]]
-  -- The labelling map is a bijection onto the surjections.
-  refine sum_bij (fun x _ => labelMap x.2) (fun x _ => ?_) (fun x _ y _ h => ?_) (fun f hf => ?_)
-    (fun x _ => ?_)
-  · refine mem_filter.2 ⟨mem_univ _, fun i => ?_⟩
-    obtain ⟨a, ha⟩ := x.1.nonempty_of_mem_parts (x.2.symm i).property
-    exact ⟨a, by simpa [← filter_labelMap_eq] using ha⟩
-  · exact labelMap_injective x.2 y.2 h
-  · obtain ⟨P, e, rfl⟩ := exists_labelMap_eq (mem_filter.1 hf).2
-    have hP : #P.parts = Fintype.card ι := by
-      rw [← Fintype.card_coe, Fintype.card_congr e]
-    exact ⟨⟨P, e⟩, mem_sigma.2 ⟨mem_filter.2 ⟨mem_univ _, hP⟩, mem_univ _⟩, rfl⟩
-  · simp only [filter_labelMap_eq]
-    rw [← prod_coe_sort, ← x.2.symm.prod_comp]
+  -- Labelled partitions correspond to surjections, the blocks becoming the fibres.
+  rw [sum_subtype (p := Function.Surjective) _ (by simp) fun f : α → ι => ∏ i, w {a | f a = i}]
+  refine Fintype.sum_equiv labelledEquivSurjective _ _ fun x => ?_
+  simp only [labelledEquivSurjective_apply_coe, filter_labelMap_eq]
+  rw [← prod_coe_sort, ← x.2.symm.prod_comp]
 
 end Finpartition
