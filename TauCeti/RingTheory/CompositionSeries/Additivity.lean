@@ -59,9 +59,9 @@ analogues of `Module.length_le_of_injective`, `Module.length_le_of_surjective` a
 `Module.length_prod`.  What is new is that the transports are shown to preserve each factor's
 isomorphism class and not merely the number of factors: the identification of the subquotients is
 `LinearMap.mapSubquotientEquivOfInjective` and `LinearMap.comapSubquotientEquivOfSurjective` of
-`TauCeti/Algebra/Module/Submodule/Quotient.lean`, and the resulting factor-by-factor comparison is
-`TauCeti.isCompositionFactorAt_mapCompositionSeriesOfInjective_iff` and its surjective counterpart
-in `TauCeti/RingTheory/CompositionSeries/Multiplicity.lean`;
+`TauCeti/Algebra/Module/Submodule/Quotient/Basic.lean`, and the resulting factor-by-factor
+comparison is `TauCeti.isCompositionFactorAt_mapCompositionSeriesOfInjective_iff` and its surjective
+counterpart in `TauCeti/RingTheory/CompositionSeries/Multiplicity.lean`;
 `TauCeti/RingTheory/CompositionSeries/Basic.lean` supplies the transports themselves.
 
 The additivity of `[Pᵢ : Sⱼ]` is what makes the Cartan matrix of a finite-dimensional algebra

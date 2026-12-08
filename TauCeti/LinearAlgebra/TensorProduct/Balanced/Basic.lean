@@ -319,6 +319,13 @@ theorem congr_symm_tmul (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     (hg : ∀ (a : A) n, g (a • n) = a • g n) (m : M') (n : N') :
     (congr f g hf hg).symm (tmul k A m n) = tmul k A (f.symm m) (g.symm n) := (rfl)
 
+/-- Tensoring an `Aᵐᵒᵖ`-linear equivalence on the right with `N` is injective, since it is the
+forward map of `congr`. -/
+theorem rTensor_injective [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+    (f : M ≃ₗ[Aᵐᵒᵖ] M') : Function.Injective (rTensor k N f.toLinearMap) :=
+  (congr (f.restrictScalars k) (LinearEquiv.refl k N) (fun a m ↦ f.map_smul (op a) m)
+    fun _ _ ↦ rfl).injective
+
 end Map
 
 end BalancedTensorProduct

@@ -646,8 +646,8 @@ theorem map_c_app_top_constRingHom (c : ℂ) :
   have hc : precomp I X f hf (op ⊤)
       (algebraMap ℂ ((holomorphicStructureSheaf I' Y).presheaf.obj (op ⊤)) c) =
       algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c :=
-    holomorphicStructureSheaf.ext fun x ↦ (precomp_apply I X f hf (op ⊤) _ x).trans
-      ((algebraMap_apply _ c _).trans (algebraMap_apply _ c _).symm)
+    (ConcreteCategory.congr_hom (locallyRingedSpaceHom_c_app f hf (op ⊤)) _).symm.trans
+      (locallyRingedSpaceHom_c_app_top_algebraMap f hf c)
   rw [constRingHom_apply, constRingHom_apply, ← hc]
   exact map_c_app_restrictRingHom hf h ⊤ _
 

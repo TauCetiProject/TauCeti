@@ -49,8 +49,9 @@ fields on a product manifold.
   the derivative of a continuous linear map applied to a vector-valued function of one factor.
 * `TauCeti.mvfderiv_comp_fst_mul_comp_snd_apply`: the product rule for a function of the first
   factor times a function of the second factor.
-* `TauCeti.mvfderiv_comp_snd_apply_eq_smul_deriv`: for a scalar second factor, the same in terms of
-  the one-variable derivative `deriv`.
+* `TauCeti.mvfderiv_comp_fst_apply_eq_smul_deriv` and
+  `TauCeti.mvfderiv_comp_snd_apply_eq_smul_deriv`: for a scalar first, respectively second, factor,
+  the derivative of a function of that factor in terms of the one-variable derivative `deriv`.
 * `TauCeti.mvfderiv_curry_left`, `TauCeti.mvfderiv_curry_right`: the derivative of a slice with
   fixed second, respectively first, coordinate.
 * `TauCeti.mvfderiv_diag_eq_add`: the derivative of `x ↦ S(x, x)` is the sum of the two
@@ -327,6 +328,15 @@ theorem mvfderiv_comp_fst_mul_comp_snd_apply {g : M → 𝕜} {h : N → 𝕜} {
     mvfderiv_comp_fst_apply, mvfderiv_comp_snd_apply, Function.comp_apply] at hv
   -- The product `(g ∘ Prod.fst) * (h ∘ Prod.snd)` is the function `(x, y) ↦ g x * h y`.
   exact hv.trans (by ring)
+
+/-- The derivative of a vector-valued function of a scalar first factor, read on a product: the
+scalar component `v.1` of a tangent vector is sent to `v.1 • g'(p.1)`. -/
+theorem mvfderiv_comp_fst_apply_eq_smul_deriv (g : 𝕜 → F) (p : 𝕜 × M)
+    (v : TangentSpace (𝓘(𝕜).prod I) p) :
+    mvfderiv (𝓘(𝕜).prod I) (g ∘ Prod.fst) p v = v.1 • deriv g p.1 := by
+  rw [mvfderiv_comp_fst_apply, mvfderiv_eq_fderiv]
+  -- `NormedSpace.fromTangentSpace` is the identity of `𝕜`.
+  exact fderiv_eq_smul_deriv (f := g) (x := p.1) (v.1 : 𝕜)
 
 /-- The derivative of a vector-valued function of a scalar second factor, read on a product: the
 scalar component `v.2` of a tangent vector is sent to `v.2 • g'(p.2)`. -/

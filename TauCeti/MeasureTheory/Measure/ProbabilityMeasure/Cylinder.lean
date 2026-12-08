@@ -43,13 +43,18 @@ traces of the cylinder events prescribing a single pattern converge
 
 For `S = Bool` the *correlation functions* `ρ_F(μ) = μ{x : x = 1 on F}`, `F ⊆ I` finite
 (`MeasureTheory.ProbabilityMeasure.correlationFunction`), determine `μ`
-(`TauCeti.ext_of_correlationFunction`), because the traces of the sets `{x : x = 1 on F}` generate
-the trace σ-algebra (`TauCeti.measurableSpace_eq_generateFrom_cylinder_true`), and for countable
+(`TauCeti.ext_of_correlationFunction`). This is the case of probability measures of
+`TauCeti.measure_ext_of_preimage_cylinder_true`, proved in
+`TauCeti.MeasureTheory.Constructions.Cylinder.FullShift`: a finite measure on `X` is determined by
+the masses of the traces of the sets `{x : x = 1 on F}`. These traces generate the trace
+σ-algebra (`TauCeti.measurableSpace_eq_generateFrom_cylinder_true`), because the sets
+`{x : x = 1 on F}` generate the product σ-algebra on `I → Bool`
+(`TauCeti.measurableSpace_pi_eq_generateFrom_cylinder_true`). For countable
 `I` weak convergence is convergence of all correlation functions,
-`TauCeti.tendsto_iff_forall_tendsto_correlationFunction`. The set of configurations that are `1`
-on `A` and `0` on `B` is the set `{x = 1 on A}` minus the finite union of the sets
-`{x = 1 on A ∪ {b}}`, `b ∈ B`, so its mass is a difference of masses of finite unions of elements
-of the π-system of the sets `{x = 1 on F}`. Correlation functions are affine in the measure
+`TauCeti.tendsto_iff_forall_tendsto_correlationFunction`. The set of
+configurations that are `1` on `A` and `0` on `B` is the set `{x = 1 on A}` minus the finite union
+of the sets `{x = 1 on A ∪ {b}}`, `b ∈ B`, so its mass is a difference of masses of finite unions of
+elements of the π-system of the sets `{x = 1 on F}`. Correlation functions are affine in the measure
 (`MeasureTheory.ProbabilityMeasure.correlationFunction_convexComb`), and the correlation function
 of the point mass at `x` is `1` or `0` according as `x = 1` on `F` or not
 (`MeasureTheory.ProbabilityMeasure.correlationFunction_diracProba`).
@@ -311,37 +316,19 @@ theorem tendsto_iff_forall_tendsto_correlationFunction [Countable I] {ι : Type*
 theorem measurableSpace_eq_generateFrom_cylinder_true :
     (inferInstance : MeasurableSpace X) = MeasurableSpace.generateFrom
       (range fun F : Finset I => (↑) ⁻¹' FullShift.cylinder F fun _ => true) := by
-  set C := range fun F : Finset I => ((↑) ⁻¹' FullShift.cylinder F fun _ => true : Set X)
-  refine le_antisymm (Measurable.comap_le ?_) (MeasurableSpace.generateFrom_le ?_)
-  · -- The set where a coordinate is `0` is the complement of the set where it is `1`.
-    let : MeasurableSpace X := MeasurableSpace.generateFrom C
-    refine measurable_pi_iff.mpr fun i => measurable_to_countable' fun b => ?_
-    have h1 := MeasurableSpace.measurableSet_generateFrom (s := C) ⟨{i}, rfl⟩
-    cases b
-    · convert h1.compl using 1
-      ext x
-      simp [FullShift.mem_cylinder]
-    · convert h1 using 1
-      ext x
-      simp [FullShift.mem_cylinder]
-  · rintro _ ⟨F, rfl⟩
-    exact measurableSet_preimage_fullShift_cylinder _ _
+  rw [range_comp' (preimage ((↑) : X → I → Bool)), ← MeasurableSpace.comap_generateFrom,
+    ← measurableSpace_pi_eq_generateFrom_cylinder_true]
+  -- The σ-algebra on `X` is by definition the pullback of the product σ-algebra.
+  rfl
 
 /-- **Correlation functions determine the measure.** Two probability measures on a set of
 `Bool`-valued configurations with the same correlation functions are equal. -/
 theorem ext_of_correlationFunction {μ ν : ProbabilityMeasure X}
-    (h : ∀ F : Finset I, μ.correlationFunction F = ν.correlationFunction F) : μ = ν := by
-  have hC : IsPiSystem
-      (range fun F : Finset I => ((↑) ⁻¹' FullShift.cylinder F fun _ => true : Set X)) := by
-    convert (FullShift.isPiSystem_cylinder_fixed fun _ => true).comap ((↑) : X → I → Bool) using 1
-    ext
-    simp [eq_comm]
-  refine ProbabilityMeasure.toMeasure_injective
-    (ext_of_generate_finite _ measurableSpace_eq_generateFrom_cylinder_true hC ?_ (by simp))
-  rintro _ ⟨F, rfl⟩
-  have := congrArg ((↑) : ℝ≥0 → ENNReal) (h F)
-  simpa only [ProbabilityMeasure.correlationFunction_def,
-    ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure] using this
+    (h : ∀ F : Finset I, μ.correlationFunction F = ν.correlationFunction F) : μ = ν :=
+  ProbabilityMeasure.toMeasure_injective <| measure_ext_of_preimage_cylinder_true fun F => by
+    simpa only [ProbabilityMeasure.correlationFunction_def,
+      ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure] using
+      congrArg ((↑) : ℝ≥0 → ENNReal) (h F)
 
 end Bool
 
