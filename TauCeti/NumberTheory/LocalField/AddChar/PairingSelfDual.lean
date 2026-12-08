@@ -11,8 +11,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Coordinates
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
-import TauCeti.NumberTheory.LocalField.Haar.Character
+import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -26,8 +25,8 @@ it by `|det G_b|^(1/2)`, where `G_b` is the Gram matrix of `B` in `b` and `|·|`
 absolute value of `F`. The result does not depend on `b`
 (`AddChar.pairingSelfDualMeasure_eq_smul_map`): changing the basis by a matrix `P` scales the
 product of copies of a Haar measure on `F` in the coordinates by `|det P|⁻¹`
-(`AddChar.map_equivFun_symm_eq_smul`) and the Gram determinant by `det P ^ 2`. It is the
-**self-dual measure** `AddChar.pairingSelfDualMeasure ψ B` of `(W, B)`.
+(`MeasureTheory.Measure.map_equivFun_symm_eq_smul`) and the Gram determinant by `det P ^ 2`. It is
+the **self-dual measure** `AddChar.pairingSelfDualMeasure ψ B` of `(W, B)`.
 
 For nondegenerate `B` with `B`-dual basis `c` of `b`, `B x y = ∑ᵢ xᵢ yᵢ` with `xᵢ` the coordinates
 of `x` in `c` and `yᵢ` those of `y` in `b` (`LinearMap.BilinForm.apply_eq_sum_equivFun_dualBasis`).
@@ -46,9 +45,6 @@ product on `F^ι` the self-dual measure is the product of the scalar ones
 
 ## Main results
 
-* `AddChar.map_equivFun_symm_eq_smul`: the product of copies of a Haar measure on `F` in the
-  coordinates of a basis `c` is `|det P|⁻¹` times that in the coordinates of `b`, for
-  `P = b.toMatrix c`.
 * `AddChar.pairingSelfDualMeasure_eq_smul_map`: in the coordinates of any basis `b`, the self-dual
   measure is `|det G_b|^(1/2)` times the product of the scalar self-dual measures.
 * `AddChar.isAddHaarMeasure_pairingSelfDualMeasure`: for nondegenerate `B` it is a Haar measure.
@@ -92,33 +88,6 @@ def pairingSelfDualMeasure [FiniteDimensional F W] (B : LinearMap.BilinForm F W)
   (NNReal.sqrt (normalizedAbsoluteValue F (B.toMatrix (finBasis F W)).det) : ℝ≥0∞) •
     (Measure.pi fun _ ↦ ψ.selfDualMeasure).map (finBasis F W).equivFun.symm
 
-omit [DecidableEq ι] in
-/-- The product of copies of an additive Haar measure on `F` in the coordinates of a basis is an
-additive Haar measure. -/
-instance isAddHaarMeasure_map_equivFun_symm (μ : Measure F) [μ.IsAddHaarMeasure]
-    (b : Basis ι F W) : ((Measure.pi fun _ ↦ μ).map b.equivFun.symm).IsAddHaarMeasure :=
-  have := IsModuleTopology.isTopologicalAddGroup F W
-  AddEquiv.isAddHaarMeasure_map _ b.equivFun.symm.toAddEquiv
-    (TauCeti.ModuleTopology.continuous_equivFun_symm _)
-    (TauCeti.ModuleTopology.continuous_equivFun _)
-
-omit [DecidableEq ι] in
-/-- Reindexing a basis does not change the product of copies of a measure on `F` in its
-coordinates. -/
-theorem map_equivFun_symm_reindex {ι' : Type*} [Fintype ι'] (μ : Measure F) [SigmaFinite μ]
-    (b : Basis ι F W) (e : ι ≃ ι') :
-    (Measure.pi fun _ ↦ μ).map (b.reindex e).equivFun.symm =
-      (Measure.pi fun _ ↦ μ).map b.equivFun.symm := by
-  have he : ⇑(b.reindex e).equivFun.symm =
-      b.equivFun.symm ∘ MeasurableEquiv.piCongrLeft (fun _ : ι ↦ F) e.symm := by
-    funext t
-    simp only [Function.comp_apply, Basis.equivFun_symm_apply, Basis.reindex_apply]
-    exact Fintype.sum_equiv e.symm _ _ fun j ↦ by
-      rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
-  rw [he, ← map_map (TauCeti.ModuleTopology.continuous_equivFun_symm b).measurable
-    (MeasurableEquiv.measurable _),
-    (measurePreserving_piCongrLeft (fun _ : ι ↦ μ) e.symm).map_eq]
-
 omit [MeasurableSpace F] [BorelSpace F] [TopologicalSpace W] [IsModuleTopology F W]
   [MeasurableSpace W] [BorelSpace W] in
 /-- **For a nondegenerate form the square root of the absolute Gram determinant is nonzero.** -/
@@ -129,33 +98,6 @@ theorem _root_.LinearMap.BilinForm.Nondegenerate.sqrt_normalizedAbsoluteValue_de
     (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).1 hB
 
 variable [FiniteDimensional F W]
-
-/-- **Changing the basis of a coordinate Haar measure**: for bases `b` and `c` of `W` and an
-additive Haar measure `μ` on `F`, the product of copies of `μ` in the coordinates of `c` is
-`|det P|⁻¹` times that in the coordinates of `b`, where `P = b.toMatrix c` is the change of basis
-matrix and `|·|` is the normalized absolute value of `F`. -/
-theorem map_equivFun_symm_eq_smul (μ : Measure F) [μ.IsAddHaarMeasure] (b c : Basis ι F W) :
-    (Measure.pi fun _ ↦ μ).map c.equivFun.symm =
-      (normalizedAbsoluteValue F (b.toMatrix c).det : ℝ≥0)⁻¹ •
-        (Measure.pi fun _ ↦ μ).map b.equivFun.symm := by
-  have := IsModuleTopology.isTopologicalAddGroup F W
-  -- The linear automorphism `T : b i ↦ c i` carries the coordinate measure of `b` to that of `c`.
-  set T : W ≃ₗ[F] W := b.equivFun.trans c.equivFun.symm
-  have hT : (Measure.pi fun _ ↦ μ).map c.equivFun.symm =
-      ((Measure.pi fun _ ↦ μ).map b.equivFun.symm).map T := by
-    rw [map_map (show Measurable T from
-      (IsModuleTopology.continuous_of_linearMap T.toLinearMap).measurable)
-      (TauCeti.ModuleTopology.continuous_equivFun_symm _).measurable]
-    congr 1
-    funext t
-    simp only [T, Function.comp_apply, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
-  have hdetT : (T.det : F) = (b.toMatrix c).det := by
-    rw [LinearEquiv.coe_det, ← LinearMap.det_toMatrix b]
-    congr 1
-    ext i j
-    rw [LinearMap.toMatrix_apply]
-    simp [T, Basis.toMatrix_apply, Finsupp.single_apply]
-  rw [hT, T.map_addHaar_eq_smul, map_inv, distribHaarChar_eq_normalizedAbsoluteValue, hdetT]
 
 /-- **The self-dual measure in coordinates**: for every basis `b` of `W`, the self-dual measure of
 `B` is `|det G_b|^(1/2)` times the product of the scalar self-dual measures in the coordinates of
