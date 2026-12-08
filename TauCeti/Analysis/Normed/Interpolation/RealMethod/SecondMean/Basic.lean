@@ -43,6 +43,9 @@ This file sets up the second mean and its basic properties.
   (`TauCeti.CompatibleCouple.integrable_fstToSum_of_meanENorm_lt_top`), and the sum norm is
   dominated by the second mean (`TauCeti.CompatibleCouple.eNorm_le_secondMean`). In particular
   the second mean is definite (`TauCeti.CompatibleCouple.secondMean_eq_zero_iff`).
+* A mean representation `u` of `x` splits along a measurable set `s` into a decomposition
+  `x = x₀ + x₁` with `‖x₀‖ ≤ ∫_s ‖u‖_{X₀} dt / t` and `‖x₁‖ ≤ ∫_{sᶜ} ‖u‖_{X₁} dt / t`
+  (`TauCeti.CompatibleCouple.IsMeanRepresentation.exists_decomposition_le`).
 * Every element of the intersection has finite second mean, at most `e` times its norm
   (`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le`).
 * For `0 < θ < 1`, `1 ≤ p₀, p₁` and at least one finite exponent, the intersection is dense for
@@ -106,6 +109,26 @@ theorem meanENormFst_def (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) :
 theorem meanENormSnd_def (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) :
     C.meanENormSnd θ p₁ u = eLpNorm (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar :=
   (rfl)
+
+/-- Express the first weighted norm using the extended norm in the first endpoint. -/
+theorem meanENormFst_eq_eLpNorm_eNorm (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ u =
+      eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-θ)) * ‖C.interFst (u t)‖ₑ) p₀ multHaar := by
+  symm
+  simp_rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
+  rw [meanENormFst_def]
+  exact eLpNorm_ofReal (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖)
+    (ae_pos_multHaar.mono fun t ht ↦ by positivity)
+
+/-- Express the second weighted norm using the extended norm in the second endpoint. -/
+theorem meanENormSnd_eq_eLpNorm_eNorm (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ u =
+      eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (1 - θ)) * ‖C.interSnd (u t)‖ₑ) p₁ multHaar := by
+  symm
+  simp_rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
+  rw [meanENormSnd_def]
+  exact eLpNorm_ofReal (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖)
+    (ae_pos_multHaar.mono fun t ht ↦ by positivity)
 
 theorem aestronglyMeasurable_rpow_mul_norm_interFst (hu : AEStronglyMeasurable u multHaar)
     (a : ℝ) : AEStronglyMeasurable (fun t ↦ t ^ a * ‖C.interFst (u t)‖) multHaar :=
@@ -426,6 +449,30 @@ theorem indicator (hu : C.IsMeanRepresentation u x) {s : Set ℝ}
     by_cases ht : t ∈ s <;> simp [ht]
   refine ⟨hu.aestronglyMeasurable.indicator hs, h ▸ hu.integrable.indicator hs, ?_⟩
   rw [h, integral_indicator hs]
+
+/-- **Splitting a mean representation.** If `u` represents `x` and `s` is measurable, then
+`x = x₀ + x₁` with `‖x₀‖_{X₀} ≤ ∫_s ‖u‖_{X₀} dt / t` and `‖x₁‖_{X₁} ≤ ∫_{sᶜ} ‖u‖_{X₁} dt / t`,
+provided both integrals are finite. -/
+theorem exists_decomposition_le [CompleteSpace X₀] [CompleteSpace X₁]
+    (hu : C.IsMeanRepresentation u x) {s : Set ℝ} (hs : MeasurableSet s)
+    (h₀ : ∫⁻ r in s, ‖C.interFst (u r)‖ₑ ∂multHaar ≠ ∞)
+    (h₁ : ∫⁻ r in sᶜ, ‖C.interSnd (u r)‖ₑ ∂multHaar ≠ ∞) :
+    ∃ x₀ x₁, C.fstToSum x₀ + C.sndToSum x₁ = x ∧
+      ‖x₀‖ₑ ≤ ∫⁻ r in s, ‖C.interFst (u r)‖ₑ ∂multHaar ∧
+      ‖x₁‖ₑ ≤ ∫⁻ r in sᶜ, ‖C.interSnd (u r)‖ₑ ∂multHaar := by
+  have hi₀ : IntegrableOn (fun r ↦ C.interFst (u r)) s multHaar :=
+    ⟨C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable.restrict,
+      hasFiniteIntegral_iff_eNorm.2 (lt_top_iff_ne_top.2 h₀)⟩
+  have hi₁ : IntegrableOn (fun r ↦ C.interSnd (u r)) sᶜ multHaar :=
+    ⟨C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable.restrict,
+      hasFiniteIntegral_iff_eNorm.2 (lt_top_iff_ne_top.2 h₁)⟩
+  refine ⟨∫ r in s, C.interFst (u r) ∂multHaar, ∫ r in sᶜ, C.interSnd (u r) ∂multHaar,
+    ?_, eNorm_integral_le_lintegral_eNorm _, eNorm_integral_le_lintegral_eNorm _⟩
+  have hfst := (C.fstToSum.restrictScalars ℝ).integral_comp_comm hi₀
+  have hsnd := (C.sndToSum.restrictScalars ℝ).integral_comp_comm hi₁
+  simp only [ContinuousLinearMap.coe_restrictScalars', ← C.fstToSum_interFst] at hfst hsnd
+  rw [← hfst, ← hsnd]
+  exact (integral_add_compl hs hu.integrable).trans hu.integral_eq
 
 end IsMeanRepresentation
 

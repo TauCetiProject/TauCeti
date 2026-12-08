@@ -83,13 +83,11 @@ theorem Monotone.lintegral_exp_mul_deriv_le (hf : Monotone f) (hc : ∀ u, c ≤
       measurable_const
   have hrow (u : ℝ) : ∫⁻ v, K u v = ENNReal.ofReal (deriv f u) * ∫⁻ v in Ioi u, g v := by
     rw [← lintegral_const_mul _ hg, ← lintegral_indicator measurableSet_Ioi]
-    refine lintegral_congr fun v ↦ ?_
-    by_cases huv : u < v <;> simp [K, huv]
+    simp only [K, indicator_apply, mem_Ioi]
   have hcol (v : ℝ) : ∫⁻ u, K u v = (∫⁻ u in Iio v, ENNReal.ofReal (deriv f u)) * g v := by
     rw [← lintegral_mul_const _ (measurable_deriv f).ennreal_ofReal,
       ← lintegral_indicator measurableSet_Iio]
-    refine lintegral_congr fun u ↦ ?_
-    by_cases huv : u < v <;> simp [K, huv]
+    simp only [K, indicator_apply, mem_Iio]
   calc ∫⁻ u, ENNReal.ofReal (Real.exp (-η * u) * deriv f u)
       = ∫⁻ u, ∫⁻ v, K u v := by
         refine lintegral_congr fun u ↦ ?_

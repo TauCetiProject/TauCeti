@@ -34,7 +34,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
 * `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`.
 * `TauCeti.mem_Icc_and_ne_top_of_inv_eq`: for `s₀ ≤ s₁`, `s₀ < ∞` and `0 < θ < 1`, `s` lies in
   `[s₀, s₁]` and is finite.
-* `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`.
+* `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`, and
+  `TauCeti.one_le_toReal_of_inv_eq` its real form `1 ≤ s.toReal` for `1 ≤ s₀ ≤ s₁ < ∞`.
 * `TauCeti.inv_conjExponent_eq_of_inv_eq`: the conjugate exponents interpolate in the same way.
 * `TauCeti.exists_slope_of_inv_eq`: for `0 < θ < 1`, the exponents `(1 - t) / s₀ + t / s₁` along
   `0 ≤ t ≤ 1` are `(1 + (t - θ) κ) / s` for a fixed slope `κ`, with nonnegative factor.
@@ -180,6 +181,15 @@ theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) 
 theorem one_le_of_inv_eq (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : 1 ≤ s :=
   (le_inf hs₀ hs₁).trans (mem_uIcc_of_inv_eq hθ hs).1
+
+/-- For `0 < θ < 1` and exponents `1 ≤ s₀ ≤ s₁ < ∞`, the interpolated exponent is a finite
+exponent `s ≥ 1`, so its real value is at least `1`. -/
+theorem one_le_toReal_of_inv_eq (hs₀ : 1 ≤ s₀) (h : s₀ ≤ s₁) (hs₁ : s₁ ≠ ∞)
+    (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : 1 ≤ s.toReal := by
+  have hs_top := (mem_Icc_and_ne_top_of_inv_eq h (ne_top_of_le_ne_top hs₁ h) hθ hs).2
+  simpa using ENNReal.toReal_mono hs_top
+    (one_le_of_inv_eq hs₀ (hs₀.trans h) (Set.Ioo_subset_Icc_self hθ) hs)
 
 /-- Conjugate exponents interpolate in the same way as the exponents themselves. -/
 theorem inv_conjExponent_eq_of_inv_eq (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁)

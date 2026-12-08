@@ -20,13 +20,15 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 
 `TauCeti.multHaar` is the measure `dt / t` on `ℝ`, concentrated on `(0, ∞)`: Lebesgue measure on
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
-(`TauCeti.map_volume_exp`); in particular `Real.exp` is quasi-measure-preserving from Lebesgue
+(`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
+integrals); in particular `Real.exp` is quasi-measure-preserving from Lebesgue
 measure to Lebesgue measure on `(0, ∞)` (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
 `TauCeti.eLpNorm_comp_mul_left_multHaar`), is invariant under
 inversion (`TauCeti.map_multHaar_inv`), and gives the interval `[1, e]` mass one. The power map
 `t ↦ t ^ γ`, `γ ≠ 0`, sends it to `|γ|⁻¹ dt / t` (`TauCeti.map_multHaar_rpow`), so it multiplies
-`L^q(dt / t)` seminorms by `|γ| ^ (-1 / q)` (`TauCeti.eLpNorm_comp_rpow_multHaar`).
+`L^q(dt / t)` seminorms by `|γ| ^ (-1 / q)` (`TauCeti.eLpNorm_comp_rpow_multHaar`) and lower
+integrals by `|γ|⁻¹` (`TauCeti.lintegral_comp_rpow_multHaar`).
 
 The map `t ↦ c / t` for `c > 0` preserves `dt / t`
 (`TauCeti.measurePreserving_div_left_multHaar`).
@@ -130,6 +132,12 @@ theorem map_volume_exp : volume.map Real.exp = multHaar := by
   refine setLIntegral_congr_fun (Real.measurable_exp hs) fun u _ ↦ ?_
   rw [abs_of_pos (Real.exp_pos u), ← ENNReal.ofReal_mul (Real.exp_pos u).le,
     mul_inv_cancel₀ (Real.exp_ne_zero u), ENNReal.ofReal_one]
+
+/-- The substitution `t = e ^ u`: a lower integral against `dt / t` is the Lebesgue lower integral
+of the integrand composed with the exponential. -/
+theorem lintegral_multHaar_eq_lintegral_exp (g : ℝ → ℝ≥0∞) :
+    ∫⁻ t, g t ∂multHaar = ∫⁻ u, g (Real.exp u) := by
+  rw [← map_volume_exp, (Real.continuous_exp.measurableEmbedding Real.exp_injective).lintegral_map]
 
 /-- The exponential is quasi-measure-preserving from Lebesgue measure to Lebesgue measure on
 `(0, ∞)`: preimages under `Real.exp` of null subsets of `(0, ∞)` are null. -/
@@ -285,6 +293,13 @@ theorem eLpNorm_comp_rpow_multHaar {ε : Type*} [TopologicalSpace ε] [Continuou
   rw [← Function.comp_def, ← eLpNorm_map_measure (hmap ▸ hg.smul_measure _)
     (measurable_id'.pow_const γ).aemeasurable, hmap, eLpNorm_smul_measure_of_ne_zero hc,
     smul_eq_mul]
+
+/-- The substitution `τ = t ^ γ`, `γ ≠ 0`, in a lower integral against `dt / t`:
+`∫ h(t ^ γ) dt / t = |γ|⁻¹ ∫ h(τ) dτ / τ`. -/
+theorem lintegral_comp_rpow_multHaar {h : ℝ → ℝ≥0∞} (hh : Measurable h) {γ : ℝ} (hγ : γ ≠ 0) :
+    ∫⁻ t, h (t ^ γ) ∂multHaar = ENNReal.ofReal |γ⁻¹| * ∫⁻ τ, h τ ∂multHaar := by
+  rw [← lintegral_map hh (measurable_id'.pow_const γ), map_multHaar_rpow hγ,
+    lintegral_smul_measure, smul_eq_mul]
 
 /-- `dt / t` is invariant under inversion on `(0, ∞)`. -/
 theorem map_multHaar_inv : multHaar.map Inv.inv = multHaar := by

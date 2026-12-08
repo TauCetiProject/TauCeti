@@ -27,7 +27,8 @@ Here `K` is Peetre's `K`-functional `CompatibleCouple.kFunctional` and `dt / t` 
 ## Main declarations
 
 * `CompatibleCouple.kMethodENorm θ q u`: the norm `‖t ^ (-θ) K(t, u)‖_{L^q(dt / t)}` in `[0, ∞]`
-  of an element of the sum space.
+  of an element of the sum space. For finite `q ≠ 0`, its `q`-th power is the Lebesgue integral
+  of `(e ^ (-θ v) K(e ^ v, u)) ^ q` (`CompatibleCouple.kMethodENorm_rpow_eq_lintegral`).
 * `CompatibleCouple.kMethod θ q`: the space `(X₀, X₁)_{θ,q}` as a submodule of the sum space.
 * `CompatibleCouple.KMethodSpace θ q`: the same space as a type, normed by `‖·‖_{θ,q}`. It is a
   normed space for `1 ≤ q` and a `T₁` ambient space, and a Banach space when `X₀` and `X₁` are.
@@ -270,6 +271,20 @@ theorem kMethodENorm_le_eLpNorm_of_le {u : C.SumSpace} {g : ℝ → ℝ}
   filter_upwards [ae_pos_multHaar] with t ht
   rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]
   exact h t ht
+
+/-- For a finite nonzero exponent `q`, the `q`-th power of the `K`-method norm in logarithmic
+variables `t = e ^ v`: `‖u‖_{θ,q} ^ q = ∫ (e ^ (-θ v) K(e ^ v, u)) ^ q dv`. -/
+theorem kMethodENorm_rpow_eq_lintegral (hq0 : q ≠ 0) (hq : q ≠ ∞) (u : C.SumSpace) :
+    C.kMethodENorm θ q u ^ q.toReal =
+      ∫⁻ v, ENNReal.ofReal ((Real.exp v ^ (-θ) * C.kFunctional (Real.exp v) u) ^ q.toReal) := by
+  rw [kMethodENorm_def,
+    eLpNorm_eq_eLpNorm' hq0 hq (aestronglyMeasurable_rpow_neg_mul_kFunctional θ u),
+    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hq0 hq),
+    lintegral_multHaar_eq_lintegral_exp]
+  refine lintegral_congr fun v => ?_
+  have h0 : 0 ≤ Real.exp v ^ (-θ) * C.kFunctional (Real.exp v) u :=
+    mul_nonneg (Real.rpow_nonneg (Real.exp_pos v).le _) (kFunctional_nonneg (Real.exp_pos v).le)
+  rw [Real.eNorm_of_nonneg h0, ENNReal.ofReal_rpow_of_nonneg h0 ENNReal.toReal_nonneg]
 
 private theorem kMethodENorm_add_le_eLpNorm (u v : C.SumSpace) :
     C.kMethodENorm θ q (u + v) ≤
