@@ -288,10 +288,6 @@ theorem _root_.AlgHom.fieldRange_eq_rayClassField_of_isAdmissibleModulus_of_finr
     (ι : L →ₐ[K] SeparableClosure K) (h𝔪 : IsAdmissibleModulus K L 𝔪)
     (hdeg : Module.finrank K L = Nat.card (RayClassGroup 𝔪)) :
     ι.fieldRange = rayClassField 𝔪 := by
-  have hpos : 0 < Module.finrank K L := by
-    rw [hdeg, ← finrank_rayClassField]
-    exact Module.finrank_pos
-  have : Module.Finite K L := Module.finite_of_finrank_pos hpos
   apply IntermediateField.eq_of_le_of_finrank_eq
     ((isAdmissibleModulus_iff_le_rayClassField 𝔪 ι).1 h𝔪)
   rw [← ι.equivFieldRange.toLinearEquiv.finrank_eq, finrank_rayClassField, hdeg]

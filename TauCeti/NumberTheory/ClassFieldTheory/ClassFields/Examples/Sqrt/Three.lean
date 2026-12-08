@@ -85,6 +85,7 @@ theorem finrank_narrowHilbertClassField_sqrt_three :
 
 /-- **The narrow Hilbert class field of `ℚ(√3)` is its prime-discriminant compositum.**
 The equality holds for every embedding over the quadratic base into its separable closure. -/
+@[simp]
 theorem fieldRange_candidateGenusField_three_eq_narrowHilbertClassField
     (ι : candidateGenusField hd →ₐ[candidateGenusFieldBase hd]
       SeparableClosure (candidateGenusFieldBase hd)) :
@@ -121,6 +122,7 @@ theorem narrowHilbertClassField_sqrt_three_ne_hilbertClassField :
 
 /-- **The narrow Hilbert class field of `ℚ(√3)` ramifies at infinity.** Thus finite-prime
 unramifiedness alone does not characterize the ordinary Hilbert class field. -/
+@[simp]
 theorem not_isUnramifiedAtInfinitePlaces_narrowHilbertClassField_sqrt_three :
     ¬ IsUnramifiedAtInfinitePlaces (candidateGenusFieldBase hd)
       (narrowHilbertClassField (candidateGenusFieldBase hd)) := by
