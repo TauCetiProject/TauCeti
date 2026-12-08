@@ -107,7 +107,7 @@ theorem not_salient_closedChamber_unitaryRoot [Nonempty ι] (X₀ : unitaryTorus
   have hz0 : z ≠ 0 := fun h ↦ by
     obtain ⟨i⟩ := ‹Nonempty ι›
     have h1 : (fun _ ↦ (1 : ℝ)) = 0 := unitaryTorusLieMap_injective (by
-      rw [map_zero (unitaryTorusLieMap ι)]; exact congrArg Subtype.val h)
+      rw [map_zero (unitaryTorusLieMap ι)]; exact Submodule.coe_eq_zero.mpr h)
     exact one_ne_zero (congrFun h1 i)
   exact fun hs ↦ hs z
     (mem_closedChamber_of_forall_eq_zero fun _ ↦ unitaryRoot_eq_zero_of_mem_center _ _ hz) hz0
