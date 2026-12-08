@@ -219,6 +219,12 @@ theorem preglue_sub (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ 
   rw [preglue]
   abel
 
+/-- Two pre-glued cylinders through the same loop agree at `z` when their first maps agree at the
+point `z + (R, 0)` that the pre-gluing reads. -/
+theorem preglue_congr_left {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
+    preglue x u v R z = preglue x u' v R z := by
+  rw [preglue, preglue, h]
+
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
   rw [preglue, pregluingCutoff_of_le_neg_one hz, pregluingCutoff_of_one_le (by linarith)]
