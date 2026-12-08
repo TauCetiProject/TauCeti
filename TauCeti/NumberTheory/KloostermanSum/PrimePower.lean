@@ -30,8 +30,6 @@ with `t = p ^ (k - ⌊k / 2⌋)`, so that `t * t = 0`.
   to it are the `x` with `x ≡ ±1 (mod p ^ h)`. For each of them `x + x⁻¹ = ±2`, and there are
   `p ^ h` of them in each of the two classes.
 
-The odd-exponent evaluation, with the quadratic Gauss sum, is not in this file.
-
 ## Main results
 
 * `TauCeti.kloostermanSum_zmod_pow_eq_zero`: `S(m, n; p ^ k) = 0` for `k ≥ 2` when `m n` is not
@@ -55,14 +53,23 @@ namespace TauCeti
 
 variable {R' : Type*} [CommRing R']
 
-/-- For an odd prime `p`, `h ≠ 0` and a unit `ℓ`, a unit `x` of `ZMod (p ^ (2 h))` satisfies
+/-- For an odd prime `p` and a unit `ℓ`, a unit `x` of `ZMod (p ^ (2 h))` satisfies
 `p ^ h (ℓ x - ℓ x⁻¹) = 0` if and only if `x ≡ ±1 (mod p ^ h)`. -/
 private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp : p ≠ 2)
-    (hh : h ≠ 0) (hrc : p ^ h ∣ p ^ (2 * h)) {ℓ : ZMod (p ^ (2 * h))} (hℓ : IsUnit ℓ)
+    (hrc : p ^ h ∣ p ^ (2 * h)) {ℓ : ZMod (p ^ (2 * h))} (hℓ : IsUnit ℓ)
     (x : (ZMod (p ^ (2 * h)))ˣ) :
     ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) * (ℓ * x - ℓ * ((x⁻¹ : (ZMod (p ^ (2 * h)))ˣ) : _)) = 0 ↔
       ZMod.unitsMap hrc x = 1 ∨ ZMod.unitsMap hrc x = -1 := by
-  have : NeZero h := ⟨hh⟩
+  rcases Nat.eq_zero_or_pos h with rfl | hpos
+  · -- For `h = 0` both rings are `ZMod 1`, and both sides hold.
+    have h1 : Subsingleton (ZMod (p ^ (2 * 0))) := by
+      rw [mul_zero, pow_zero]
+      infer_instance
+    have h2 : Subsingleton (ZMod (p ^ 0))ˣ := by
+      rw [pow_zero]
+      infer_instance
+    exact iff_of_true (Subsingleton.elim _ _) (Or.inl (Subsingleton.elim _ _))
+  have : NeZero h := ⟨hpos.ne'⟩
   rw [ZMod.natCast_mul_eq_zero_iff (p ^ h) (by rw [two_mul, pow_add])
     (pow_ne_zero h (Fact.out : p.Prime).ne_zero)]
   have hval (y : (ZMod (p ^ (2 * h)))ˣ) :
@@ -79,10 +86,11 @@ private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp 
 
 /-- For `E * E = 1` in `(ZMod (r * r))ˣ`, the sum of `ψ(ℓ x + ℓ x⁻¹)` over the units `x` with
 `x ≡ E (mod r)` is `r ψ(2 E ℓ)`: each such `x` has `x + x⁻¹ = 2 E`. -/
-private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero r] [NeZero c] (hc : r * r = c)
+private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero c] (hc : r * r = c)
     (hrc : r ∣ c) (ψ : AddChar (ZMod c) R') (ℓ : ZMod c) (E : (ZMod c)ˣ) (hE : E * E = 1) :
     ∑ x : (ZMod c)ˣ with ZMod.unitsMap hrc x = ZMod.unitsMap hrc E,
       ψ (ℓ * x + ℓ * ((x⁻¹ : (ZMod c)ˣ) : ZMod c)) = r * ψ (2 * E * ℓ) := by
+  have : NeZero r := ⟨fun hr ↦ NeZero.ne c (by rw [← hc, hr, zero_mul])⟩
   have hterm : ∀ x ∈ ({x : (ZMod c)ˣ | ZMod.unitsMap hrc x = ZMod.unitsMap hrc E} : Finset _),
       ψ (ℓ * x + ℓ * ((x⁻¹ : (ZMod c)ˣ) : ZMod c)) = ψ (2 * E * ℓ) := fun x hx ↦ by
     have hx' := (mem_filter.1 hx).2
@@ -142,7 +150,7 @@ theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prim
   have h2 : Fact (2 < p ^ h) := ⟨lt_of_lt_of_le (lt_of_le_of_ne (Fact.out : p.Prime).two_le
     (Ne.symm hp)) (Nat.le_self_pow hh p)⟩
   rw [hred, kloostermanSum_one_eq_sum_filter_of_mul_self_eq_zero ht hψ,
-    filter_congr fun x _ ↦ natCast_mul_eq_zero_iff_unitsMap hp hh hrc hl x, filter_or,
+    filter_congr fun x _ ↦ natCast_mul_eq_zero_iff_unitsMap hp hrc hl x, filter_or,
     sum_union (disjoint_filter.2 fun x _ hx1 hx2 ↦ ZMod.neg_one_ne_one
       (by simpa using congrArg Units.val (hx2.symm.trans hx1))),
     ← hneg, ← h1, sum_filter_unitsMap_eq hc hrc ψ ℓ 1 (mul_one 1),
