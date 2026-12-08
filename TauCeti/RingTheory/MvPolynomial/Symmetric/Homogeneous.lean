@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The symmetric homogeneous polynomials of a fixed degree
@@ -37,6 +38,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 * `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
+* `MvPolynomial.IsSymmetric.weightedHomogeneousComponent`: when every variable has the same
+  weight, the weighted homogeneous components of a symmetric polynomial are symmetric.
 -/
 
 public section
@@ -122,6 +125,17 @@ theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R)
   obtain ⟨hvu, hcard⟩ := Multiset.mem_powersetCard.mp hv
   rw [mem_homogeneousSubmodule, ← hcard]
   exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
+
+/-- When every variable has the same weight `c`, each weighted homogeneous component of a
+symmetric polynomial is symmetric: permuting the variables preserves weights, so it commutes with
+taking components. -/
+theorem IsSymmetric.weightedHomogeneousComponent {M : Type*} [AddCommMonoid M]
+    {p : MvPolynomial σ R} (hp : p.IsSymmetric) (c d : M) :
+    (weightedHomogeneousComponent (fun _ : σ ↦ c) d p).IsSymmetric := fun e ↦ by
+  have h := weightedHomogeneousComponent_aeval (w := fun _ : σ ↦ c) (v := fun _ : σ ↦ c)
+    (g := X ∘ e) (fun i ↦ isWeightedHomogeneous_X R _ (e i)) p d
+  rw [← rename_eq_aeval, hp e] at h
+  exact h.symm
 
 end MvPolynomial
 
