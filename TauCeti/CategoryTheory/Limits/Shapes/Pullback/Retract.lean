@@ -79,28 +79,12 @@ theorem inl_retractArrowOfRetract_i_right {Z : D} {h'' : Q ⟶ Z} {i'' : P' ⟶ 
   sq.inl_desc _ _ _
 
 @[reassoc (attr := simp)]
-theorem inr_retractArrowOfRetract_i_right {Z : D} {h'' : Q ⟶ Z} {i'' : P' ⟶ Z}
-    (sq : IsPushout i h h'' i'') (big : IsPushout a k k' a') (hQ : iQ ≫ rQ = 𝟙 Q)
-    (hP' : iP' ≫ rP' = 𝟙 P') (wi : i ≫ iQ = iP ≫ a) (wr : a ≫ rQ = rP ≫ i)
-    (wk : h ≫ iP' = iP ≫ k) (wk' : k ≫ rP' = rP ≫ h) :
-    i'' ≫ (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').i.right = iP' ≫ a' :=
-  sq.inr_desc _ _ _
-
-@[reassoc (attr := simp)]
 theorem inl_retractArrowOfRetract_r_right {Z : D} {h'' : Q ⟶ Z} {i'' : P' ⟶ Z}
     (sq : IsPushout i h h'' i'') (big : IsPushout a k k' a') (hQ : iQ ≫ rQ = 𝟙 Q)
     (hP' : iP' ≫ rP' = 𝟙 P') (wi : i ≫ iQ = iP ≫ a) (wr : a ≫ rQ = rP ≫ i)
     (wk : h ≫ iP' = iP ≫ k) (wk' : k ≫ rP' = rP ≫ h) :
     k' ≫ (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').r.right = rQ ≫ h'' :=
   big.inl_desc _ _ _
-
-@[reassoc (attr := simp)]
-theorem inr_retractArrowOfRetract_r_right {Z : D} {h'' : Q ⟶ Z} {i'' : P' ⟶ Z}
-    (sq : IsPushout i h h'' i'') (big : IsPushout a k k' a') (hQ : iQ ≫ rQ = 𝟙 Q)
-    (hP' : iP' ≫ rP' = 𝟙 P') (wi : i ≫ iQ = iP ≫ a) (wr : a ≫ rQ = rP ≫ i)
-    (wk : h ≫ iP' = iP ≫ k) (wk' : k ≫ rP' = rP ≫ h) :
-    a' ≫ (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').r.right = rP' ≫ i'' :=
-  big.inr_desc _ _ _
 
 /-- A retract of a pushout square is a pushout square. -/
 theorem of_retract {Z : D} {h'' : Q ⟶ Z} {i'' : P' ⟶ Z} {iZ : Z ⟶ W} {rZ : W ⟶ Z}
@@ -174,16 +158,16 @@ theorem retractArrowOfRetract_i_right {Z : D} {h'' : Z ⟶ Q} {i'' : Z ⟶ P'}
     (sq : IsPullback h'' i'' i h) (big : IsPullback k' a' a k) (hQ : iQ ≫ rQ = 𝟙 Q)
     (hP' : iP' ≫ rP' = 𝟙 P') (wi : iQ ≫ a = i ≫ iP) (wr : rQ ≫ i = a ≫ rP)
     (wk : iP' ≫ k = h ≫ iP) (wk' : rP' ≫ h = k ≫ rP) :
-    (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').i.right = iP' :=
-  (rfl)
+    (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').i.right = iP' := by
+  simp [retractArrowOfRetract]
 
 @[simp]
 theorem retractArrowOfRetract_r_right {Z : D} {h'' : Z ⟶ Q} {i'' : Z ⟶ P'}
     (sq : IsPullback h'' i'' i h) (big : IsPullback k' a' a k) (hQ : iQ ≫ rQ = 𝟙 Q)
     (hP' : iP' ≫ rP' = 𝟙 P') (wi : iQ ≫ a = i ≫ iP) (wr : rQ ≫ i = a ≫ rP)
     (wk : iP' ≫ k = h ≫ iP) (wk' : rP' ≫ h = k ≫ rP) :
-    (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').r.right = rP' :=
-  (rfl)
+    (sq.retractArrowOfRetract big hQ hP' wi wr wk wk').r.right = rP' := by
+  simp [retractArrowOfRetract]
 
 @[reassoc (attr := simp)]
 theorem retractArrowOfRetract_i_left_fst {Z : D} {h'' : Z ⟶ Q} {i'' : Z ⟶ P'}
