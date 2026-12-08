@@ -66,8 +66,10 @@ private lemma moduleFamily_isEquivalence_toDescentData_of_bijective_fin {n : ℕ
   have (i : Fin n) : Mono (π i).op :=
     have := ConcreteCategory.epi_of_surjective (π i) (hsurj i)
     inferInstance
-  have : (Functor.pi' fun i ↦ ((moduleFamily R).map (π i).op.op.toLoc).toFunctor).IsEquivalence :=
-    ModuleCat.isEquivalence_pi'_extendScalars hπ
+  have : (Functor.pi' fun i ↦
+      ((moduleFamily R).map (π i).op.op.toLoc).toFunctor).IsEquivalence := by
+    simp only [moduleFamily_map, Functor.toCatHom_toFunctor]
+    exact ModuleCat.isEquivalence_pi'_extendScalars hπ
   refine Pseudofunctor.isEquivalence_toDescentData_of_isEquivalence_pi'
     (fun i j hij Y a b hab M N ↦ ?_)
   -- The algebra `Y` receives maps from `Bᵢ` and `Bⱼ` agreeing on `C`. The element of `C` with
@@ -80,6 +82,7 @@ private lemma moduleFamily_isEquivalence_toDescentData_of_bijective_fin {n : ℕ
   have hcj : π j c = 0 := (congrFun hc j).trans (Pi.single_eq_of_ne' hij 1)
   rw [hci, hcj, map_one, map_zero] at hab'
   have : Subsingleton Y.unop := subsingleton_of_zero_eq_one hab'.symm
+  -- `N` lies in `(moduleFamily R).obj`, which is `ModuleCat Y.unop` by `moduleFamily_obj`.
   let N' : ModuleCat.{u} Y.unop := N
   have : Subsingleton N' := Module.subsingleton Y.unop N'
   exact ⟨(ModuleCat.isZero_of_subsingleton N').eq_of_tgt⟩

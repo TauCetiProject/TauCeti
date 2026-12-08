@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Pi.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Modules over a finite product of rings
@@ -53,29 +53,23 @@ theorem bijective_pi_extendScalars_one_tmul [Finite ι] (hπ : Function.Bijectiv
       ((1 : B i) ⊗ₜ[C, π i] m : (extendScalars (π i)).obj M) := by
   cases nonempty_fintype ι
   classical
-  -- `C ≅ ∀ i, Bᵢ` as `C`-modules, where `C` acts on `Bᵢ` through `πᵢ`.
-  let e : C ≃ₗ[C] ∀ i, (restrictScalars (π i)).obj (of (B i) (B i)) :=
-    LinearEquiv.ofBijective (LinearMap.pi fun i ↦
-      LinearMap.toSpanSingleton C ((restrictScalars (π i)).obj (of (B i) (B i))) (1 : B i))
-      (by
-        have h (c : C) : (LinearMap.pi fun i ↦ LinearMap.toSpanSingleton C
-            ((restrictScalars (π i)).obj (of (B i) (B i))) (1 : B i)) c = RingHom.pi π c :=
-          funext fun i ↦ mul_one (π i c)
-        exact ⟨fun a b hab ↦ hπ.1 ((h a).symm.trans (hab.trans (h b))),
-          fun t ↦ (hπ.2 t).imp fun c hc ↦ (h c).trans hc⟩)
+  -- `C ≅ ∀ i, Bᵢ` as `C`-modules, where `C` acts on `Bᵢ` through `πᵢ`: the map `c ↦ (c • 1)ᵢ` is
+  -- `RingHom.pi π`, since `c • 1 = πᵢ c * 1`.
+  let f : C →ₗ[C] ∀ i, (restrictScalars (π i)).obj (of (B i) (B i)) :=
+    LinearMap.pi fun i ↦ LinearMap.toSpanSingleton C _ (1 : B i)
+  have hf : ⇑f = ⇑(RingHom.pi π) := funext fun c ↦ funext fun i ↦ mul_one (π i c)
+  let e := LinearEquiv.ofBijective f (hf ▸ hπ)
   let u := (TensorProduct.lid C M).symm ≪≫ₗ e.rTensor M ≪≫ₗ
     TensorProduct.piLeft (R := C) (N := M)
       (M := fun i ↦ ↑((restrictScalars (π i)).obj (of (B i) (B i))))
   -- `e 1` is the unit of `∀ i, Bᵢ`: its components are `1 • 1 = πᵢ 1 * 1`.
   have he (i : ι) : e 1 i = (1 : B i) := (mul_one (π i 1)).trans (map_one (π i))
-  have hu (m : M) : u m = fun i ↦ (1 : B i) ⊗ₜ[C, π i] m := by
-    ext i
-    simp only [u, TensorProduct.piLeft, LinearEquiv.trans_apply, TensorProduct.lid_symm_apply,
-      LinearEquiv.rTensor_tmul, TensorProduct.comm_tmul, TensorProduct.piRight_apply,
-      TensorProduct.piRightHom_tmul, LinearEquiv.piCongrRight_apply]
-    exact congrArg (· ⊗ₜ[C] m) (he i)
-  exact ⟨fun m m' h ↦ u.injective ((hu m).trans (h.trans (hu m').symm)), fun t ↦
-    (u.surjective t).imp fun m hm ↦ (hu m).symm.trans hm⟩
+  have hu : ⇑u = fun (m : M) (i : ι) ↦ ((1 : B i) ⊗ₜ[C, π i] m : (extendScalars (π i)).obj M) :=
+    funext fun m ↦ funext fun i ↦ by
+      rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, TensorProduct.lid_symm_apply,
+        LinearEquiv.rTensor_tmul, TensorProduct.piLeft_tmul]
+      exact congrArg (· ⊗ₜ[C] m) (he i)
+  exact hu ▸ u.bijective
 
 /-- The bijection `m ↦ (1 ⊗ m)ᵢ` of `ModuleCat.bijective_pi_extendScalars_one_tmul`, as a linear
 equivalence from `M` to the product of the restrictions of scalars of `Bᵢ ⊗_C M`. Its components
@@ -85,13 +79,17 @@ noncomputable def piExtendScalarsLinearEquiv [Finite ι] (hπ : Function.Bijecti
     M ≃ₗ[C] ∀ i, (restrictScalars (π i)).obj ((extendScalars (π i)).obj M) :=
   LinearEquiv.ofBijective
     (LinearMap.pi fun i ↦ ((extendRestrictScalarsAdj (π i)).unit.app M).hom)
-    (bijective_pi_extendScalars_one_tmul hπ M)
+    (by
+      have h : (fun (m : M) (i : ι) ↦ ((1 : B i) ⊗ₜ[C, π i] m : (extendScalars (π i)).obj M)) =
+          ⇑(LinearMap.pi fun i ↦ ((extendRestrictScalarsAdj (π i)).unit.app M).hom) :=
+        funext fun m ↦ funext fun i ↦ (extendRestrictScalarsAdj_unit_app_apply (π i) M m).symm
+      exact h ▸ bijective_pi_extendScalars_one_tmul hπ M)
 
 @[simp]
 lemma piExtendScalarsLinearEquiv_apply [Finite ι] (hπ : Function.Bijective (RingHom.pi π))
     (M : ModuleCat.{max u w} C) (m : M) (i : ι) :
     piExtendScalarsLinearEquiv hπ M m i = (1 : B i) ⊗ₜ[C, π i] m :=
-  (rfl)
+  extendRestrictScalarsAdj_unit_app_apply (π i) M m
 
 variable (π) in
 /-- The functor sending a `C`-module `M` to the family of its extensions of scalars

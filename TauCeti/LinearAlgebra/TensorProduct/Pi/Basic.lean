@@ -52,6 +52,7 @@ equivalence and is compatible with identities, composition and inverses.
   left factor.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
+* `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
 * `TensorProduct.piRightHom_injective`: tensoring with a projective module maps injectively into
   an arbitrary product of tensor products.
 * `TensorProduct.piScalarRight_one_tmul`: `1 ⊗ x` corresponds to `algebraMap R N ∘ x`.
@@ -98,6 +99,11 @@ section CommSemiring
 
 variable [CommSemiring R] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
   {N N' : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
+
+/-- The distributivity `(∀ i, M i) ⊗[R] N ≃ ∀ i, M i ⊗[R] N` sends `x ⊗ n` to `(x i ⊗ n)ᵢ`. -/
+theorem piLeft_tmul [Fintype ι] [DecidableEq ι] (x : ∀ i, M i) (n : N) :
+    piLeft R N M (x ⊗ₜ n) = fun i ↦ x i ⊗ₜ n :=
+  rfl
 
 /-- The comparison map `N ⊗[R] (∀ i, M i) → ∀ i, N ⊗[R] M i` is natural in `N`. -/
 theorem piRightHom_comp_rTensor (f : N →ₗ[R] N') :
