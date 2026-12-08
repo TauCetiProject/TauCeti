@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.Algebra.Module.ZLattice.Covolume
@@ -21,6 +22,11 @@ field, the rank, and the dual index, not on the lattice itself. This lets an arg
 `L` by finitely many lattice vectors of bounded length: for instance, counting classes of
 Hermitian lattices of fixed rank and dual index reduces to counting bounded Gram matrices of
 such bases.
+
+When `L` contains its Hermitian dual the index is `1` and the bound is `[E : ℚ] * k² * rd(E)²`.
+This applies to the Hermitian dual `Lᵛ` of an integral full lattice `L`, which is a full lattice
+containing its own dual: `Lᵛ` contains a basis over `E` with squared trace lengths at most
+`[E : ℚ] * k² * rd(E)²` (`exists_basis_mem_gramDual_traceCoords_sq_le_rootDiscr`).
 
 ## Proof outline
 
@@ -149,6 +155,31 @@ theorem exists_basis_traceCoords_sq_le_discr_relIndex
   have hd' : finrank ℚ E = 2 := by rw [hk', mul_one] at h; omega
   simpa only [hd', hk', Nat.cast_ofNat, Nat.cast_one, one_pow, mul_one] using
     V.exists_basis_traceCoords_sq_le_of_degree_rank_one L hd' hk'
+
+/-- If the Hermitian dual `Lᵛ` of a full lattice `L` in a definite Hermitian space lies in `L`, then
+`L` contains a basis over the CM field with each squared trace length at most
+`[E : ℚ] * k² * rd(E)²`, where `k` is the Hermitian rank: the dual index `[Lᵛ : L ∩ Lᵛ]` is `1`. -/
+theorem exists_basis_traceCoords_sq_le_rootDiscr_of_gramDual_le
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
+    [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdual : V.gramDual L ≤ L) :
+    ∃ b : Basis ι E (ι → E), ∀ i, b i ∈ L ∧ ‖V.traceCoords (b i)‖ ^ 2 ≤
+      (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 * rootDiscr E ^ 2 := by
+  simpa only [V.discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq L hdual] using
+    V.exists_basis_traceCoords_sq_le_discr_relIndex L
+
+/-- **Short vectors of the dual of an integral lattice.** If `L` is an integral full lattice in a
+definite Hermitian space over a CM field `E`, so that `L ⊆ Lᵛ`, then its Hermitian dual `Lᵛ`
+contains a basis over `E` with each squared trace length at most `[E : ℚ] * k² * rd(E)²`, where `k`
+is the Hermitian rank. The dual `Lᵛ` is a full lattice containing its own dual `Lᵛᵛ ⊆ Lᵛ`. -/
+theorem exists_basis_mem_gramDual_traceCoords_sq_le_rootDiscr
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
+    [(L.restrictScalars ℤ).IsFullLattice ℚ] (hint : L ≤ V.gramDual L) :
+    ∃ b : Basis ι E (ι → E), ∀ i, b i ∈ V.gramDual L ∧ ‖V.traceCoords (b i)‖ ^ 2 ≤
+      (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 * rootDiscr E ^ 2 := by
+  have := V.isFullLattice_gramDual L hint
+  refine V.exists_basis_traceCoords_sq_le_rootDiscr_of_gramDual_le _ fun x hx ↦ ?_
+  rw [mem_gramDual_iff] at hx ⊢
+  exact fun y hy ↦ hx y (hint hy)
 
 /-- The explicit short-basis bound of `exists_basis_traceCoords_sq_le_discr_relIndex`,
 named for reference: `[E : ℚ] * k² * (|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])`. -/
