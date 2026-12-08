@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Manifold
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation
 import TauCeti.MeasureTheory.Integral.Rectangle
@@ -36,6 +37,7 @@ its limits at the two ends exactly once.
   continuation it agrees with `u` everywhere
   (`TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`). A map
   invariant under every small translation in `s` does not depend on `s`
+  (`Function.apply_eq_of_forall_periodic_Ioo`), so `u` is stationary
   (`TauCeti.SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_contractibleLoopAction_eq`). So the
   action is strictly antitone exactly when `u` is not stationary
   (`TauCeti.SmoothTwoForm.IsNondegenerate.strictAnti_contractibleLoopAction_iff`). Unique
@@ -179,19 +181,10 @@ theorem IsNondegenerate.forall_apply_eq_of_contractibleLoopAction_eq (hω : ω.I
     simp only [Prod.mk_add_mk, add_zero]
     exact hω.apply_eq_of_contractibleLoopAction_eq hωe hH hJt hu hper hfl hcap hA
       ⟨h₁.le, by linarith⟩ ⟨by linarith, by linarith⟩ (Ioo_subset_Icc_self ht)
-  -- Every translation is a multiple of a small one.
+  -- A map with every small period in `s` does not depend on `s`.
   intro s t
-  rcases eq_or_ne s 0 with rfl | hs0
-  · rfl
-  obtain ⟨n, hn⟩ := exists_nat_gt (|s| / (b - a))
-  have hn₀ : (0 : ℝ) < n := (div_nonneg (abs_nonneg s) (sub_pos.2 hab).le).trans_lt hn
-  have hP : Periodic u (|s|, 0) := by
-    have h := (hperiodic (div_pos (abs_pos.2 hs0) hn₀)
-      ((div_lt_iff₀ hn₀).2 (by rwa [div_lt_iff₀ (sub_pos.2 hab), mul_comm] at hn))).nsmul n
-    rwa [Prod.smul_mk, nsmul_eq_mul, mul_div_cancel₀ _ hn₀.ne', smul_zero] at h
-  rcases le_or_gt 0 s with h | h
-  · simpa [abs_of_nonneg h] using hP (0, t)
-  · simpa [abs_of_neg h] using hP.sub_eq (0, t)
+  exact Function.apply_eq_of_forall_periodic_Ioo (f := fun s ↦ u (s, t)) (sub_pos.2 hab)
+    (fun c hc s ↦ by simpa using hperiodic hc.1 hc.2 (s, t)) s 0
 
 /-- **The action is strictly antitone along a nonstationary Floer cylinder.** Under the hypotheses
 of `TauCeti.SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_contractibleLoopAction_eq`, the
