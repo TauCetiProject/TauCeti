@@ -78,6 +78,16 @@ private def HsBound (u : ℝ → SolenoidalW1p E 2 (volume : Measure E))
     ∫⁻ r in Ioo a b, besselEnergy (s + 1) (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))
       ≤ C
 
+/-- A property of the continuous representative `w` on `[a, b]` holds for `u` almost everywhere on
+`(a, b)`. -/
+private theorem ae_of_forall_mem_Icc
+    (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    {P : (solenoidalLp E 2 (volume : Measure E)).toSubmodule → Prop} (hP : ∀ t ∈ Icc a b, P (w t)) :
+    ∀ᵐ r ∂volume.restrict (Ioo a b), P (toLpL E 2 volume (u r)) := by
+  filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r hr hr'
+  rw [hr]
+  exact hP r (Ioo_subset_Icc_self hr')
+
 /-- The `Hˢ` bounds for the linear Stokes system with no force `f`, when the columns of the matrix
 force `F` lie in `L²(a, b; Hˢ)`. -/
 private theorem hsBound_of_lintegral_ne_top {F : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)}
@@ -105,10 +115,9 @@ private theorem hsBound_of_lintegral_ne_top {F : ℝ → Lp (E →L[ℝ] E) 2 (v
       (Or.inl ENNReal.ofReal_ne_top), mul_comm]
     exact le_add_self.trans (hest b (right_mem_Icc.2 hab))
   have hu : ∀ᵐ r ∂volume.restrict (Ioo a b),
-      besselEnergy s (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) ≤ A := by
-    filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r hr hr'
-    rw [hr]
-    exact hsup r (Ioo_subset_Icc_self hr')
+      besselEnergy s (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) ≤ A :=
+    ae_of_forall_mem_Icc hae (P := fun v ↦ besselEnergy s (v : Lp E 2 (volume : Measure E)) ≤ A)
+      hsup
   set c := ENNReal.ofReal ((2 * π) ^ 2)⁻¹
   set B := A + A * volume (Ioo a b) + c * (A / ENNReal.ofReal ν)
   have hB : B ≠ ∞ := ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨hA, ENNReal.mul_ne_top hA
@@ -155,7 +164,7 @@ private theorem exists_sum_besselEnergy_le (hE : finrank ℝ E = 2) {s σ : ℝ}
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
 
-/-- The `Hˢ` bounds from a bound `‖u‖²_{H^σ} ‖u‖²_{Hˢ} ≤ G` with `G` integrable, `1 < σ`, in the
+/-- The `Hˢ` bounds from a bound `‖u‖²_{H^σ} ‖u‖²_{Hˢ} ≤ C g` with `∫ g` finite, `1 < σ`, in the
 plane. -/
 private theorem hsBound_of_ae_le (hE : finrank ℝ E = 2) {U : ℝ → Lp E 4 (volume : Measure E)}
     (h : IsLinearStokesSolution ν 0 (fun t ↦ -tensorLpL 2 (U t) (U t)) a b u) (hν : 0 < ν)
@@ -165,12 +174,15 @@ private theorem hsBound_of_ae_le (hE : finrank ℝ E = 2) {U : ℝ → Lp E 4 (v
     (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
       ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t)
     {s σ : ℝ} (hs : 0 < s) (hσ : 1 < σ)
-    (h₀ : besselEnergy s (w a : Lp E 2 (volume : Measure E)) ≠ ∞) {G : ℝ → ℝ≥0∞}
+    (h₀ : besselEnergy s (w a : Lp E 2 (volume : Measure E)) ≠ ∞) {C D : ℝ≥0} {g : ℝ → ℝ≥0∞}
     (hG : ∀ᵐ r ∂volume.restrict (Ioo a b),
       besselEnergy σ (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) *
-          besselEnergy s (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) ≤ G r ∧
+          besselEnergy s (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) ≤ C * g r ∧
         besselEnergy σ (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) ≠ ∞)
-    (hGi : ∫⁻ r in Ioo a b, G r ≠ ∞) : HsBound u w a b s := by
+    (hg : ∫⁻ r in Ioo a b, g r ≤ D) : HsBound u w a b s := by
+  have hGi : ∫⁻ r in Ioo a b, C * g r ≠ ∞ := by
+    rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top hg)
   obtain ⟨K, hK, hKb⟩ := exists_sum_besselEnergy_le hE hs hσ
   refine hsBound_of_lintegral_ne_top h hν hab hF hw hae h₀
     (ne_top_of_le_ne_top (ENNReal.mul_ne_top hK hGi) ?_)
@@ -198,10 +210,9 @@ private theorem exists_bound_one_two {u₀ : (solenoidalLp E 2 (volume : Measure
     · exact this.ne
     · exact hS.memLp_weakFDerivL_top.aestronglyMeasurable
   have hu : ∀ᵐ r ∂volume.restrict (Ioo a b),
-      ‖(toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))‖ₑ ≤ ENNReal.ofReal M := by
-    filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r hr hr'
-    rw [hr, ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hM r (Ioo_subset_Icc_self hr'))
+      ‖(toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))‖ₑ ≤ ENNReal.ofReal M :=
+    ae_of_forall_mem_Icc hae (P := fun v ↦ ‖(v : Lp E 2 (volume : Measure E))‖ₑ ≤ ENNReal.ofReal M)
+      fun t ht ↦ by rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hM t ht)
   set I := ∫⁻ r in Ioo a b, ‖L r‖ₑ ^ 2
   have hI : I ≠ ∞ := by
     refine (lt_of_eq_of_lt (lintegral_congr fun r ↦ ?_) hLm.norm.integrable_sq.lintegral_lt_top).ne
@@ -258,20 +269,17 @@ private theorem hsBound_of_le (hE : finrank ℝ E = 2) {U : ℝ → Lp E 4 (volu
     intro s hs1 hs2 h₀
     have hs2' : s ≤ 3 / 2 := by simpa using hs2
     refine hsBound_of_ae_le hE h hν hab hF hw hae huU (s := s) (by linarith) (σ := 3 / 2)
-      (by norm_num) h₀
-      (G := fun r ↦ C₁ * besselEnergy 2 (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)))
-      ?_ ?_
-    · filter_upwards [h₁] with r hr
-      refine ⟨?_, ne_top_of_le_ne_top hr.2 (besselEnergy_mono (by norm_num) _)⟩
-      set f := (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))
-      calc besselEnergy (3 / 2) f * besselEnergy s f
-          ≤ besselEnergy (3 / 2) f * besselEnergy (3 / 2) f :=
-            mul_le_mul_right (besselEnergy_mono hs2' f) _
-        _ = besselEnergy ((1 + 2) / 2) f ^ 2 := by norm_num [sq]
-        _ ≤ besselEnergy 1 f * besselEnergy 2 f := besselEnergy_midpoint_sq_le 1 2 f
-        _ ≤ C₁ * besselEnergy 2 f := mul_le_mul_left hr.1 _
-    · rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-      exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top h₂)
+      (by norm_num) h₀ (C := C₁)
+      (g := fun r ↦ besselEnergy 2 (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) ?_ h₂
+    filter_upwards [h₁] with r hr
+    refine ⟨?_, ne_top_of_le_ne_top hr.2 (besselEnergy_mono (by norm_num) _)⟩
+    set f := (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))
+    calc besselEnergy (3 / 2) f * besselEnergy s f
+        ≤ besselEnergy (3 / 2) f * besselEnergy (3 / 2) f :=
+          mul_le_mul_right (besselEnergy_mono hs2' f) _
+      _ = besselEnergy ((1 + 2) / 2) f ^ 2 := by norm_num [sq]
+      _ ≤ besselEnergy 1 f * besselEnergy 2 f := besselEnergy_midpoint_sq_le 1 2 f
+      _ ≤ C₁ * besselEnergy 2 f := mul_le_mul_left hr.1 _
   | succ n ih =>
     intro s hs1 hs2 h₀
     by_cases hsn : s ≤ 3 / 2 + n
@@ -283,17 +291,12 @@ private theorem hsBound_of_le (hE : finrank ℝ E = 2) {U : ℝ → Lp E 4 (volu
     obtain ⟨C, hC, hCI⟩ := ih σ (le_max_of_le_left (by norm_num))
       (max_le (by linarith) (by linarith)) (ne_top_of_le_ne_top h₀ (besselEnergy_mono hσs _))
     refine hsBound_of_ae_le hE h hν hab hF hw hae huU (s := s) (by linarith) (σ := σ)
-      (lt_max_of_lt_left (by norm_num)) h₀
-      (G := fun r ↦ C * besselEnergy (σ + 1) (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)))
-      ?_ ?_
-    · filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r hr hr'
-      have hσr : besselEnergy σ (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) ≤ C := by
-        rw [hr]
-        exact hC r (Ioo_subset_Icc_self hr')
-      exact ⟨mul_le_mul' hσr (besselEnergy_mono hsσ _),
-        ne_top_of_le_ne_top ENNReal.coe_ne_top hσr⟩
-    · rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-      exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top hCI)
+      (lt_max_of_lt_left (by norm_num)) h₀ (C := C)
+      (g := fun r ↦ besselEnergy (σ + 1) (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)))
+      ?_ hCI
+    filter_upwards [ae_of_forall_mem_Icc hae
+      (P := fun v ↦ besselEnergy σ (v : Lp E 2 (volume : Measure E)) ≤ C) hC] with r hσr
+    exact ⟨mul_le_mul' hσr (besselEnergy_mono hsσ _), ne_top_of_le_ne_top ENNReal.coe_ne_top hσr⟩
 
 /-- **Persistence of `Hˢ` regularity in the plane.** In dimension two, let `ν > 0`, `a < b`, and
 let `u` be a weak solution of the Navier–Stokes equations on `(a, b)` with no force and initial
@@ -338,12 +341,14 @@ theorem IsNavierStokesWeakSolution.exists_memSobolev_of_finrank_eq_two
     {v₀ : SolenoidalW1p E 2 (volume : Measure E)}
     (h : IsNavierStokesWeakSolution ν 0 (toLpL E 2 volume v₀) a b u) {s : ℝ} (hs : 1 ≤ s)
     (h₀ : TemperedDistribution.MemSobolev s 2 (Lp.toTemperedDistribution
-      (complexificationLp E 2 volume (toLpL E 2 volume v₀ : Lp E 2 (volume : Measure E))))) :
+      ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
+        (toLpL E 2 volume v₀ : Lp E 2 (volume : Measure E))))) :
     ∃ w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule, ContinuousOn w (Icc a b) ∧
       (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w ∧
         w a = toLpL E 2 volume v₀ ∧ ∀ t ∈ Icc a b,
           TemperedDistribution.MemSobolev s 2 (Lp.toTemperedDistribution
-            (complexificationLp E 2 volume (w t : Lp E 2 (volume : Measure E)))) := by
+            ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
+              (w t : Lp E 2 (volume : Measure E)))) := by
   have hs0 : 0 ≤ s := by linarith
   obtain ⟨w, hw, hae, hw₀, C, hC, -⟩ := h.exists_besselEnergy_le_of_finrank_eq_two hE hν hab hs
     ((besselEnergy_ne_top_iff_memSobolev hs0 _).2 h₀)

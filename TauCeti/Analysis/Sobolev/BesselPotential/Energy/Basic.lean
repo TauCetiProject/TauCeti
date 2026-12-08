@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Postcomposition
 
 /-!
 # Smoothed Bessel kernels and the `Hˢ` energy of real fields
@@ -225,19 +226,20 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteS
 through its complexification. It is infinite when `f ∉ Hˢ`. -/
 def besselEnergy (s : ℝ) (f : Lp X 2 (volume : Measure E)) : ℝ≥0∞ :=
   ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
-    ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
-      (volume : Measure E)) ξ‖ₑ ^ 2
+    ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
+      Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2
 
 theorem besselEnergy_def (s : ℝ) (f : Lp X 2 (volume : Measure E)) :
     besselEnergy s f = ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
-      ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
-        (volume : Measure E)) ξ‖ₑ ^ 2 :=
+      ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
+        Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 :=
   (rfl)
 
 /-- The `H⁰` energy is the squared `L²` norm. -/
 theorem _root_.MeasureTheory.Lp.besselEnergy_zero (f : Lp X 2 (volume : Measure E)) :
     besselEnergy 0 f = ‖f‖ₑ ^ 2 := by
-  rw [besselEnergy_def, ← LinearIsometry.eNorm_map (complexificationLp X 2 volume) f,
+  rw [besselEnergy_def,
+    ← LinearIsometry.eNorm_map ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume) f,
     Lp.enorm_sq_eq_lintegral_fourier]
   simp
 
@@ -254,14 +256,14 @@ theorem ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ) (n : ℕ)
     ENNReal.ofReal
         (‖convolutionLp (p := 2) ENNReal.ofNat_ne_top (gaussBesselKernel s n) volume f‖ ^ 2) =
       ∫⁻ ξ, ENNReal.ofReal (gaussBesselSymbol s n ξ ^ 2) *
-        ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
-          (volume : Measure E)) ξ‖ₑ ^ 2 := by
+        ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
+          Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
-    ← LinearIsometry.eNorm_map (complexificationLp X 2 volume), complexificationLp_convolutionLp,
-    Lp.enorm_sq_eq_lintegral_fourier]
+    ← LinearIsometry.eNorm_map ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume),
+    complexificationLp_convolutionLp, Lp.enorm_sq_eq_lintegral_fourier]
   refine lintegral_congr_ae ?_
   filter_upwards [coeFn_fourier_convolutionLp (integrable_gaussBesselKernel (E := E) s n)
-    (complexificationLp X 2 volume f)] with ξ hξ
+    ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)] with ξ hξ
   rw [hξ, fourier_gaussBesselKernel, eNorm_smul, mul_pow, ← ofReal_norm, Complex.norm_real,
     Real.norm_of_nonneg (gaussBesselSymbol_nonneg s n ξ), ENNReal.ofReal_pow
       (gaussBesselSymbol_nonneg s n ξ)]
@@ -331,21 +333,18 @@ theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume :
 private theorem sum_enorm_fourier_complexificationLp_apply_sq_ae_eq {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) {f : Lp X 2 (volume : Measure E)}
     {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
-    (fun ξ ↦ ∑ i, ‖(𝓕 (complexificationLp X 2 volume
+    (fun ξ ↦ ∑ i, ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume
         ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
           Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
       fun ξ ↦ ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
-        ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
-          (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  set L : X →L[ℝ] WithLp 2 (Complexification X) :=
-    (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap
+        ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
+          Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
   refine Lp.sum_enorm_fourier_sq_ae_eq_of_lineDerivOp_eq b _ fun i ↦ ?_
   -- `∂ᵢ` of the complexification of `f` is the complexification of `D bᵢ`.
-  have h := hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L (b i)
-  rw [Lp.toLp_coeFn, ← ContinuousLinearMap.compLp_compLp] at h
-  simp only [← ContinuousLinearMap.compLpL_apply (p := 2),
-    ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ, LinearIsometry.coe_toContinuousLinearMap,
-    L] at h
+  have h := hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D)
+    (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap (b i)
+  rw [Lp.toLp_coeFn, ← ContinuousLinearMap.compLp_compLp,
+    LinearIsometry.toContinuousLinearMap_compLp, LinearIsometry.toContinuousLinearMap_compLp] at h
   exact h
 
 /-- **One derivative more.** For a real field with an `L²` gradient `D` and an orthonormal basis
@@ -357,8 +356,8 @@ theorem besselEnergy_add_one {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
       ∑ i, besselEnergy s ((ContinuousLinearMap.apply ℝ X (b i)).compLp D) := by
   have hsum : ∑ i, besselEnergy s ((ContinuousLinearMap.apply ℝ X (b i)).compLp D) =
       ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s * (2 * π * ‖ξ‖) ^ 2) *
-        ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
-          (volume : Measure E)) ξ‖ₑ ^ 2 := by
+        ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
+          Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
     simp only [besselEnergy_def]
     rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop]
     refine lintegral_congr_ae ?_
@@ -376,25 +375,27 @@ theorem besselEnergy_add_one {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
 inequality on the Fourier side. -/
 theorem besselEnergy_midpoint_sq_le (s t : ℝ) (f : Lp X 2 (volume : Measure E)) :
     besselEnergy ((s + t) / 2) f ^ 2 ≤ besselEnergy s f * besselEnergy t f := by
-  set e : E → ℝ≥0∞ := fun ξ ↦ ‖(𝓕 (complexificationLp X 2 volume f) :
+  set e : E → ℝ≥0∞ := fun ξ ↦ ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
     Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ
   have h12 : (0 : ℝ) ≤ 1 / 2 := by norm_num
   have hsq (x : ℝ≥0∞) : (x ^ (1 / 2 : ℝ)) ^ 2 = x := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+    norm_num
+  have hsqrt (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     norm_num
   have hAB (ξ : E) : (ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) * e ξ ^ 2) ^ (1 / 2 : ℝ) *
       (ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ t) * e ξ ^ 2) ^ (1 / 2 : ℝ) =
         ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ ((s + t) / 2)) * e ξ ^ 2 := by
     have hw : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
-    have he : (e ξ ^ 2) ^ (1 / 2 : ℝ) = e ξ := by
-      rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-      norm_num
-    rw [ENNReal.mul_rpow_of_nonneg _ _ h12, ENNReal.mul_rpow_of_nonneg _ _ h12, he,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) h12,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) h12, ← rpow_mul hw.le, ← rpow_mul hw.le,
-      mul_mul_mul_comm, ← ENNReal.ofReal_mul (by positivity), ← rpow_add hw, ← pow_two]
-    have hst : s * (1 / 2) + t * (1 / 2) = (s + t) / 2 := by ring
-    rw [hst]
+    -- The weights: `((1 + ‖ξ‖²)^s (1 + ‖ξ‖²)^t)^{1/2} = (1 + ‖ξ‖²)^{(s+t)/2}`.
+    have hweight : ((1 + ‖ξ‖ ^ 2) ^ s * (1 + ‖ξ‖ ^ 2) ^ t) ^ (1 / 2 : ℝ) =
+        (1 + ‖ξ‖ ^ 2) ^ ((s + t) / 2) := by
+      rw [← rpow_add hw, ← rpow_mul hw.le]
+      ring_nf
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ h12, mul_mul_mul_comm,
+      ← ENNReal.ofReal_mul (by positivity), ← sq, ENNReal.mul_rpow_of_nonneg _ _ h12,
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) h12, hweight, hsqrt]
   have h := ENNReal.lintegral_mul_norm_pow_le (μ := volume)
     (f := fun ξ ↦ ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) * e ξ ^ 2)
     (g := fun ξ ↦ ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ t) * e ξ ^ 2) (by fun_prop) (by fun_prop)
@@ -406,31 +407,6 @@ theorem besselEnergy_midpoint_sq_le (s t : ℝ) (f : Lp X 2 (volume : Measure E)
     _ = besselEnergy s f * besselEnergy t f := by rw [mul_pow, hsq, hsq]
 
 /-! ### Mathlib's `Hˢ` -/
-
-section Complex
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-
-/-- **Plancherel's formula for an `L²` function in `Hˢ`**, `s ≥ 0`: its squared norm in Mathlib's
-Bessel-potential space is `∫ (1 + ‖ξ‖²)^s ‖ĝ(ξ)‖² dξ`. -/
-theorem ofReal_norm_toBesselPotentialSpace_sq {s : ℝ} (hs : 0 ≤ s)
-    {g : Lp F 2 (volume : Measure E)} (hg : TemperedDistribution.MemSobolev s 2 (g : 𝓢'(E, F))) :
-    ENNReal.ofReal (‖hg.toBesselPotentialSpace‖ ^ 2) =
-      ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
-        ‖(𝓕 g : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  set u := hg.toBesselPotentialSpace
-  have hu : BesselPotentialSpace.inclusionLp hs u = g :=
-    (BesselPotentialSpace.inclusionLp_eq_iff hs).2 hg.toBesselPotentialSpace_toDistr.symm
-  rw [BesselPotentialSpace.norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq,
-    ofReal_integral_eq_lintegral_ofReal
-      (BesselPotentialSpace.integrable_one_add_norm_sq_rpow_mul_norm_fourierFun_sq u)
-      (.of_forall fun ξ ↦ by positivity)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [BesselPotentialSpace.coeFn_fourier_inclusionLp hs u] with ξ hξ
-  rw [hu] at hξ
-  rw [← hξ, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-
-end Complex
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- `(2π‖ξ‖)^{2s} ≤ (2π)^{2s} (1 + ‖ξ‖²)^s` for `s ≥ 0`. -/
@@ -446,22 +422,25 @@ private theorem two_pi_mul_norm_rpow_sq_le {s : ℝ} (hs : 0 ≤ s) (ξ : E) :
 /-- For `s ≥ 0`, the `Hˢ` energy of a real field is the squared norm of its complexification in
 Mathlib's Bessel-potential space. -/
 theorem besselEnergy_eq_ofReal_norm_sq {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (volume : Measure E)}
-    (hf : TemperedDistribution.MemSobolev s 2 ((complexificationLp X 2 volume f :
-      Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) :
-        𝓢'(E, WithLp 2 (Complexification X)))) :
+    (hf : TemperedDistribution.MemSobolev s 2
+      (((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f :
+        Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) :
+          𝓢'(E, WithLp 2 (Complexification X)))) :
     besselEnergy s f = ENNReal.ofReal (‖hf.toBesselPotentialSpace‖ ^ 2) :=
-  (ofReal_norm_toBesselPotentialSpace_sq hs hf).symm
+  (hf.ofReal_norm_toBesselPotentialSpace_sq hs).symm
 
 /-- **`Hˢ` and the energy.** For `s ≥ 0`, a real field `f ∈ L²` lies in `Hˢ`, that is, its
 complexification does, if and only if its `Hˢ` energy is finite. -/
 theorem besselEnergy_ne_top_iff_memSobolev {s : ℝ} (hs : 0 ≤ s)
     (f : Lp X 2 (volume : Measure E)) :
-    besselEnergy s f ≠ ∞ ↔ TemperedDistribution.MemSobolev s 2 ((complexificationLp X 2 volume f :
-      Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) :
-        𝓢'(E, WithLp 2 (Complexification X))) := by
+    besselEnergy s f ≠ ∞ ↔ TemperedDistribution.MemSobolev s 2
+      (((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f :
+        Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) :
+          𝓢'(E, WithLp 2 (Complexification X))) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev hs]
-    have hle : Lp.eHomogeneousSobolevNorm (complexificationLp X 2 volume f) s ^ 2 ≤
+    have hle : Lp.eHomogeneousSobolevNorm
+        ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) s ^ 2 ≤
         ENNReal.ofReal (((2 * π) ^ s) ^ 2) * besselEnergy s f := by
       rw [Lp.eHomogeneousSobolevNorm_sq_eq_lintegral, besselEnergy_def,
         ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

@@ -70,6 +70,7 @@ namespace TauCeti
 
 /-- `precompR` of the scalar multiplication of `F`, the bilinear map along which derivatives of
 convolutions with a scalar kernel are computed, is the scalar multiplication of `E →L[𝕜] F`. -/
+@[simp]
 theorem precompR_lsmul (𝕜 E F : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] :
     (lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F).precompR E = lsmul 𝕜 𝕜 := by

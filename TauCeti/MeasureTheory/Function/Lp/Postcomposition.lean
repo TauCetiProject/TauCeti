@@ -7,16 +7,19 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 
 /-!
 # Postcomposition of `Lᵖ` fields with continuous linear maps
 
-Two elementary facts about the postcomposition `ContinuousLinearMap.compLp` of `Lᵖ` classes.
+Elementary facts about the postcomposition `ContinuousLinearMap.compLp` of `Lᵖ` classes.
 
 * A finite sum `∑ᵢ Mᵢ ∘ W` of postcompositions with continuous semilinear maps is represented by
   the pointwise sum `x ↦ ∑ᵢ Mᵢ (W x)` (`TauCeti.coeFn_sum_compLp`).
 * The column `x ↦ D x e` of an `Lᵖ` field `D` of continuous linear maps, along a vector `e` of norm
   at most one, has `Lᵖ` norm at most that of `D` (`TauCeti.enorm_compLp_apply_le`).
+* Postcomposition with a linear isometry `L`, regarded as a continuous linear map, is the
+  isometry `L.compLpₗᵢ p μ` (`LinearIsometry.toContinuousLinearMap_compLp`).
 -/
 
 public section
@@ -51,3 +54,22 @@ theorem enorm_compLp_apply_le {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
   exact (T.le_opNorm e).trans (mul_le_of_le_one_right (norm_nonneg _) he)
 
 end TauCeti
+
+namespace LinearIsometry
+
+open MeasureTheory
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ENNReal}
+
+/-- Postcomposition with a linear isometry `L`, regarded as a continuous linear map, is the
+isometry `L.compLpₗᵢ p μ`. -/
+@[simp]
+theorem toContinuousLinearMap_compLp {𝕜 𝕜' G H : Type*} [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜'] {σ : 𝕜 →+* 𝕜'} [RingHomIsometric σ] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜' H] [Fact (1 ≤ p)]
+    (L : G →ₛₗᵢ[σ] H) (f : Lp G p μ) :
+    L.toContinuousLinearMap.compLp f = L.compLpₗᵢ p μ f :=
+  Lp.ext (Filter.EventuallyEq.trans (L.toContinuousLinearMap.coeFn_compLp f)
+    (L.coeFn_compLpₗᵢ f).symm)
+
+end LinearIsometry
