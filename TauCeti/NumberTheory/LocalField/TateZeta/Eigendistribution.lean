@@ -97,6 +97,13 @@ def eigendistributions (ω : G₀ˣ →* ℂˣ) :
     Submodule ℂ (Module.Dual ℂ (compactlySupported ℂ G₀ ℂ)) :=
   (compactlySupportedRep ℂ G₀ˣ G₀ ℂ).dual.charEigenspace ω⁻¹
 
+/-- Translating a test function by a unit `a` gives `x ↦ f(a⁻¹ x)`. -/
+theorem coe_compactlySupportedRep_units (a : G₀ˣ) (f : compactlySupported ℂ G₀ ℂ) :
+    ⇑(compactlySupportedRep ℂ G₀ˣ G₀ ℂ a f : LocallyConstant G₀ ℂ) =
+      fun x => (f : LocallyConstant G₀ ℂ) ((a⁻¹ : G₀ˣ) * x) := by
+  ext x
+  rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
+
 /-- A distribution `T` is an `ω`-eigendistribution exactly when `T(f(a⁻¹ ·)) = ω(a) T(f)` for every
 `a` and every test function `f`. -/
 theorem mem_eigendistributions_iff {ω : G₀ˣ →* ℂˣ}
@@ -260,12 +267,8 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
     localZetaFunctional ν ω hs ∈
       eigendistributions ((ω * normalizedAbsCpowCharacter K s : Kˣ →ₜ* ℂˣ) : Kˣ →* ℂˣ) := by
   refine mem_eigendistributions_iff.2 fun a f => ?_
-  have hf : ⇑(compactlySupportedRep ℂ Kˣ K ℂ a f : LocallyConstant K ℂ) =
-      fun x => (f : LocallyConstant K ℂ) ((a⁻¹ : Kˣ) * x) := by
-    ext x
-    rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
-  rw [localZetaFunctional_apply, localZetaFunctional_apply, hf, localZetaIntegral_comp_inv_mul,
-    MonoidHom.coe_ofClass]
+  rw [localZetaFunctional_apply, localZetaFunctional_apply, coe_compactlySupportedRep_units,
+    localZetaIntegral_comp_inv_mul, MonoidHom.coe_ofClass]
 
 /-- **The zeta distribution is nonzero**: it takes the value `ν(U(K, c(ω))) ≠ 0` on Tate's test
 vector, the indicator of the unit subgroup on which `ω` is trivial. -/

@@ -57,9 +57,11 @@ quasi-character `ω` has a nonzero eigendistribution `z₀(0, ω) ∈ S′(ω)`.
 
 * `TauCeti.TateZeta.localZetaFunctional_eq_regularizedZetaFunctional_add`:
   `z(s, ω) = R_s + z(s, ω; 1_𝒪) δ₀` on `re s + r > 0`.
-* `TauCeti.TateZeta.regularizedZetaFunctional_apply_rep_of_mem_unitFiltration_zero`,
-  `TauCeti.TateZeta.regularizedZetaFunctional_apply_rep_of_isUniformizer`: the translation laws
-  (3.13) of the regularized distribution.
+* `TauCeti.TateZeta.regularizedZetaFunctional_compactlySupportedRep`: the translation law
+  `R_s(f(a⁻¹ ·)) = ω(a) |a| ^ s R_s(f) + f(0) R_s(1_𝒪(a⁻¹ ·))` of the regularized distribution.
+* `TauCeti.TateZeta.regularizedZetaFunctional_compactlySupportedRep_of_mem_unitFiltration_zero`,
+  `TauCeti.TateZeta.regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer`: its
+  special cases (3.13) under units and uniformizers.
 * `TauCeti.TateZeta.exists_apply_extendByZeroUnits_ne_integral`: no invariant distribution
   restricts to the Haar measure on `Kˣ`.
 * `TauCeti.TateZeta.normalizedZetaFunctional_of_unramified`,
@@ -119,6 +121,14 @@ theorem compactlySupportedRep_indicatorInteger_of_mem_unitFiltration_zero {u : K
   simp only [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul, coe_indicatorInteger,
     Set.indicator, SetLike.mem_coe, mem_integer_iff_normalizedAbsoluteValue_le_one, map_mul,
     normalizedAbsoluteValue_of_mem_unitFiltration_zero (inv_mem hu), one_mul, Pi.one_apply]
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- `f - f(a⁻¹ ·)` vanishes at `0`. -/
+private theorem sub_compactlySupportedRep_apply_zero (a : Kˣ) (f : compactlySupported ℂ K ℂ) :
+    ((f - compactlySupportedRep ℂ Kˣ K ℂ a f : compactlySupported ℂ K ℂ) :
+      LocallyConstant K ℂ) 0 = 0 := by
+  simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
+    compactlySupportedRep_apply_coe, smul_zero, sub_self]
 
 omit [MeasurableSpace K] [BorelSpace K] in
 /-- On units, `1_𝒪 - 1_𝒪(ϖ⁻¹ ·)` is the indicator of `𝒪[K]ˣ`, for a uniformizer `ϖ`. -/
@@ -240,23 +250,20 @@ theorem localZetaFunctional_eq_regularizedZetaFunctional_add {s : ℂ}
 
 /-- On test functions vanishing at `0`, the regularized distribution is an `ω ω_s`-eigenvector:
 `R_s(f(a⁻¹ ·)) = ω(a) |a| ^ s R_s(f)`. -/
-private theorem regularizedZetaFunctional_apply_rep_of_apply_zero (a : Kˣ)
+theorem regularizedZetaFunctional_compactlySupportedRep_of_apply_zero (a : Kˣ)
     {f : compactlySupported ℂ K ℂ} (hf : (f : LocallyConstant K ℂ) 0 = 0) :
     regularizedZetaFunctional ν ω s (compactlySupportedRep ℂ Kˣ K ℂ a f) =
       ((ω * normalizedAbsCpowCharacter K s) a : ℂ) * regularizedZetaFunctional ν ω s f := by
   have hf' : (compactlySupportedRep ℂ Kˣ K ℂ a f : LocallyConstant K ℂ) 0 = 0 := by
     rw [compactlySupportedRep_apply_coe, smul_zero]
     exact hf
-  have hcomp : ⇑(compactlySupportedRep ℂ Kˣ K ℂ a f : LocallyConstant K ℂ) =
-      fun x ↦ (f : LocallyConstant K ℂ) ((a⁻¹ : Kˣ) * x) := by
-    ext x
-    rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
   rw [regularizedZetaFunctional_apply_of_apply_zero _ _ _ hf',
-    regularizedZetaFunctional_apply_of_apply_zero _ _ _ hf, hcomp, localZetaIntegral_comp_inv_mul]
+    regularizedZetaFunctional_apply_of_apply_zero _ _ _ hf, coe_compactlySupportedRep_units,
+    localZetaIntegral_comp_inv_mul]
 
 /-- **The translation law of `R_s`.** Translating a test function `f` by `a ∈ Kˣ` multiplies
 `R_s(f)` by `ω(a) |a| ^ s`, up to the defect `f(0) R_s(1_𝒪(a⁻¹ ·))`. -/
-private theorem regularizedZetaFunctional_apply_rep (a : Kˣ) (f : compactlySupported ℂ K ℂ) :
+theorem regularizedZetaFunctional_compactlySupportedRep (a : Kˣ) (f : compactlySupported ℂ K ℂ) :
     regularizedZetaFunctional ν ω s (compactlySupportedRep ℂ Kˣ K ℂ a f) =
       ((ω * normalizedAbsCpowCharacter K s) a : ℂ) * regularizedZetaFunctional ν ω s f +
         (f : LocallyConstant K ℂ) 0 * regularizedZetaFunctional ν ω s
@@ -272,23 +279,23 @@ private theorem regularizedZetaFunctional_apply_rep (a : Kˣ) (f : compactlySupp
     conv_lhs => rw [hf]
     rw [map_add, map_smul, regularizedZetaFunctional_indicatorInteger, smul_zero, add_zero]
   conv_lhs => rw [hf]
-  rw [map_add, map_smul, map_add, map_smul, regularizedZetaFunctional_apply_rep_of_apply_zero _ _ _
-    a hk, smul_eq_mul, hRf]
+  rw [map_add, map_smul, map_add, map_smul,
+    regularizedZetaFunctional_compactlySupportedRep_of_apply_zero _ _ _ a hk, smul_eq_mul, hRf]
 
 /-- **`R_s` under units.** Translating by `u ∈ 𝒪[K]ˣ` multiplies `R_s` by `ω(u)`: for `ω = 1` the
 lift `λ₀` is `𝒪[K]ˣ`-invariant. -/
-theorem regularizedZetaFunctional_apply_rep_of_mem_unitFiltration_zero {u : Kˣ}
+theorem regularizedZetaFunctional_compactlySupportedRep_of_mem_unitFiltration_zero {u : Kˣ}
     (hu : u ∈ unitFiltration K 0) (f : compactlySupported ℂ K ℂ) :
     regularizedZetaFunctional ν ω s (compactlySupportedRep ℂ Kˣ K ℂ u f) =
       ω u * regularizedZetaFunctional ν ω s f := by
-  rw [regularizedZetaFunctional_apply_rep,
+  rw [regularizedZetaFunctional_compactlySupportedRep,
     compactlySupportedRep_indicatorInteger_of_mem_unitFiltration_zero hu,
     regularizedZetaFunctional_indicatorInteger, mul_zero, add_zero]
   simp [coe_normalizedAbsCpowCharacter_apply, normalizedAbsoluteValue_of_mem_unitFiltration_zero hu]
 
 /-- `R_s(1_𝒪(ϖ⁻¹ ·)) = -∫_{𝒪[K]ˣ} ω dν` for a uniformizer `ϖ`. -/
-private theorem regularizedZetaFunctional_rep_indicatorInteger_of_isUniformizer {ϖ : Kˣ}
-    (hϖ : IsUniformizer K ϖ) :
+private theorem regularizedZetaFunctional_compactlySupportedRep_indicatorInteger_of_isUniformizer
+    {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
     regularizedZetaFunctional ν ω s (compactlySupportedRep ℂ Kˣ K ℂ ϖ (indicatorInteger K)) =
       -∫ x in (unitFiltration K 0 : Set Kˣ), (ω x : ℂ) ∂ν := by
   rw [regularizedZetaFunctional_apply, localZetaIntegral_def, ← integral_neg,
@@ -307,7 +314,7 @@ private theorem regularizedZetaFunctional_rep_indicatorInteger_of_isUniformizer 
 /-- **Kudla's (3.13).** For unramified `ω` and a uniformizer `ϖ`, translating by `ϖ` gives
 `R_s(f(ϖ⁻¹ ·)) = ω(ϖ) q ^ (-s) R_s(f) - ν(𝒪[K]ˣ) f(0)`. For `ω = 1` and `s = 0` this is
 `r′(ϖ) λ₀ = λ₀ - ν(𝒪[K]ˣ) δ₀`: the lift `λ₀` of the Haar measure is not invariant. -/
-theorem regularizedZetaFunctional_apply_rep_of_isUniformizer
+theorem regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer
     {ω : Kˣ →ₜ* ℂˣ} (hω : unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ)
     (f : compactlySupported ℂ K ℂ) :
     regularizedZetaFunctional ν ω s (compactlySupportedRep ℂ Kˣ K ℂ ϖ f) =
@@ -316,15 +323,15 @@ theorem regularizedZetaFunctional_apply_rep_of_isUniformizer
   have h1 (x : Kˣ) (hx : x ∈ (unitFiltration K 0 : Set Kˣ)) : (ω x : ℂ) = 1 := by
     have hωx : ω x = 1 := hω hx
     rw [hωx, Units.val_one]
-  rw [regularizedZetaFunctional_apply_rep,
-    regularizedZetaFunctional_rep_indicatorInteger_of_isUniformizer _ _ _ hϖ,
+  rw [regularizedZetaFunctional_compactlySupportedRep,
+    regularizedZetaFunctional_compactlySupportedRep_indicatorInteger_of_isUniformizer _ _ _ hϖ,
     setIntegral_congr_fun (isOpen_unitFiltration 0).measurableSet h1, setIntegral_const,
     ContinuousMonoidHom.mul_apply, Units.val_mul,
     coe_normalizedAbsCpowCharacter_apply_of_isUniformizer s hϖ, Complex.real_smul, mul_one]
   ring
 
 /-- For ramified `ω`, `R_s` vanishes on every translate of `1_𝒪`. -/
-private theorem regularizedZetaFunctional_rep_indicatorInteger_of_ramified
+private theorem regularizedZetaFunctional_compactlySupportedRep_indicatorInteger_of_ramified
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) (a : Kˣ) :
     regularizedZetaFunctional ν ω s
       (compactlySupportedRep ℂ Kˣ K ℂ a (indicatorInteger K)) = 0 := by
@@ -342,9 +349,9 @@ theorem regularizedZetaFunctional_mem_eigendistributions_of_ramified
     regularizedZetaFunctional ν ω s ∈
       eigendistributions ((ω * normalizedAbsCpowCharacter K s : Kˣ →ₜ* ℂˣ) : Kˣ →* ℂˣ) := by
   refine mem_eigendistributions_iff.2 fun a f ↦ ?_
-  rw [regularizedZetaFunctional_apply_rep,
-    regularizedZetaFunctional_rep_indicatorInteger_of_ramified ν s hω, mul_zero, add_zero,
-    MonoidHom.coe_ofClass]
+  rw [regularizedZetaFunctional_compactlySupportedRep,
+    regularizedZetaFunctional_compactlySupportedRep_indicatorInteger_of_ramified ν s hω, mul_zero,
+    add_zero, MonoidHom.coe_ofClass]
 
 /-! ### The Haar measure on `Kˣ` does not extend to an invariant distribution -/
 
@@ -358,7 +365,10 @@ theorem exists_apply_extendByZeroUnits_ne_integral {T : Module.Dual ℂ (compact
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   set U : TopologicalSpace.CompactOpens Kˣ :=
     ⟨⟨unitFiltration K 0, isCompact_unitFiltration 0⟩, isOpen_unitFiltration 0⟩
-  have hUmem (x : Kˣ) : x ∈ U ↔ x ∈ unitFiltration K 0 := Iff.rfl
+  have hU1 : ⇑(compactOpenIndicator U (1 : ℂ)) = (unitFiltration K 0 : Set Kˣ).indicator 1 := by
+    simp only [U, coe_compactOpenIndicator, TopologicalSpace.CompactOpens.coe_mk,
+      TopologicalSpace.Compacts.coe_mk]
+    rfl
   refine ⟨⟨compactOpenIndicator U (1 : ℂ), compactOpenIndicator_mem_compactlySupported U 1⟩, ?_⟩
   have hext : extendByZeroUnits ℂ K ℂ
       ⟨compactOpenIndicator U (1 : ℂ), compactOpenIndicator_mem_compactlySupported U 1⟩ =
@@ -374,23 +384,13 @@ theorem exists_apply_extendByZeroUnits_ne_integral {T : Module.Dual ℂ (compact
         compactlySupportedRep_apply_coe,
         Units.smul_def, smul_eq_mul, coe_indicatorInteger]
       rw [indicator_integer_sub_indicator_integer_inv_mul hϖ]
-      by_cases hxU : x ∈ unitFiltration K 0
-      · rw [compactOpenIndicator_of_mem ((hUmem x).2 hxU), Set.indicator_of_mem hxU,
-          Pi.one_apply]
-      · rw [compactOpenIndicator_of_notMem (mt (hUmem x).1 hxU), Set.indicator_of_notMem hxU]
+      exact congrFun hU1 x
   rw [hext, map_sub, (mem_eigendistributions_iff.1 hT) ϖ, MonoidHom.one_apply, Units.val_one,
     one_mul, sub_self]
   have hU : ∫ x, (compactOpenIndicator U (1 : ℂ)) x ∂ν =
       ν.real (unitFiltration K 0 : Set Kˣ) := by
-    rw [← integral_indicator_one (isOpen_unitFiltration 0).measurableSet,
-      ← integral_complex_ofReal]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    dsimp only
-    by_cases hxU : x ∈ unitFiltration K 0
-    · rw [compactOpenIndicator_of_mem ((hUmem x).2 hxU), Set.indicator_of_mem hxU,
-        Pi.one_apply, ofReal_one]
-    · rw [compactOpenIndicator_of_notMem (mt (hUmem x).1 hxU), Set.indicator_of_notMem hxU,
-        ofReal_zero]
+    rw [hU1, integral_indicator (isOpen_unitFiltration 0).measurableSet]
+    simp [Complex.real_smul]
   rw [hU]
   exact fun h ↦ (measureReal_unitFiltration_pos ν 0).ne' (ofReal_eq_zero.1 h.symm)
 
@@ -432,7 +432,7 @@ theorem normalizedZetaFunctional_of_unramified (hω : unitFiltration K 0 ≤ ω.
   ext f
   simp only [normalizedZetaFunctional, hω, ↓reduceIte]
   rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, map_sub,
-    regularizedZetaFunctional_apply_rep_of_isUniformizer ν s hω hϖ₀, hωϖ]
+    regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer ν s hω hϖ₀, hωϖ]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, compactlySupported.evalₗ_apply,
     smul_eq_mul]
   ring
@@ -443,18 +443,14 @@ theorem normalizedZetaFunctional_apply_of_unramified (hω : unitFiltration K 0 �
     {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (f : compactlySupported ℂ K ℂ) :
     normalizedZetaFunctional ν ω s f = 𝔷[ν] ω (fun x ↦ (f : LocallyConstant K ℂ) x -
       (f : LocallyConstant K ℂ) ((ϖ⁻¹ : Kˣ) * x)) s := by
-  have h0 : ((f - compactlySupportedRep ℂ Kˣ K ℂ ϖ f : compactlySupported ℂ K ℂ) :
-      LocallyConstant K ℂ) 0 = 0 := by
-    simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
-      compactlySupportedRep_apply_coe, smul_zero, sub_self]
   have hfun : ⇑((f - compactlySupportedRep ℂ Kˣ K ℂ ϖ f : compactlySupported ℂ K ℂ) :
       LocallyConstant K ℂ) = fun x ↦ (f : LocallyConstant K ℂ) x -
         (f : LocallyConstant K ℂ) ((ϖ⁻¹ : Kˣ) * x) := by
-    ext x
-    simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
-      compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
-  rw [← hfun, ← regularizedZetaFunctional_apply_of_apply_zero ν ω s h0, map_sub,
-    regularizedZetaFunctional_apply_rep_of_isUniformizer ν s hω hϖ,
+    rw [Submodule.coe_sub, LocallyConstant.coe_sub, coe_compactlySupportedRep_units]
+    rfl
+  rw [← hfun, ← regularizedZetaFunctional_apply_of_apply_zero ν ω s
+    (sub_compactlySupportedRep_apply_zero ϖ f), map_sub,
+    regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer ν s hω hϖ,
     normalizedZetaFunctional_of_unramified ν s hω hϖ]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, compactlySupported.evalₗ_apply,
     smul_eq_mul]
@@ -469,10 +465,6 @@ theorem normalizedZetaFunctional_mem_eigendistributions (ω : Kˣ →ₜ* ℂˣ)
     set ϖ₀ := (exists_isUniformizer K).choose
     -- `f ↦ f - f(ϖ₀⁻¹ ·)` commutes with translation and lands in the test functions vanishing
     -- at `0`, on which `R_s` is an eigenvector.
-    have hk : ((f - compactlySupportedRep ℂ Kˣ K ℂ ϖ₀ f : compactlySupported ℂ K ℂ) :
-        LocallyConstant K ℂ) 0 = 0 := by
-      simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
-        compactlySupportedRep_apply_coe, smul_zero, sub_self]
     have hcomm : compactlySupportedRep ℂ Kˣ K ℂ ϖ₀ (compactlySupportedRep ℂ Kˣ K ℂ a f) =
         compactlySupportedRep ℂ Kˣ K ℂ a (compactlySupportedRep ℂ Kˣ K ℂ ϖ₀ f) :=
       compactlySupported.ext fun x ↦ by
@@ -480,8 +472,8 @@ theorem normalizedZetaFunctional_mem_eigendistributions (ω : Kˣ →ₜ* ℂˣ)
     simp only [normalizedZetaFunctional, hω, ↓reduceIte]
     rw [LinearMap.comp_apply, LinearMap.comp_apply,
       LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.id_apply, hcomm,
-      ← map_sub, regularizedZetaFunctional_apply_rep_of_apply_zero ν ω s a hk,
-      MonoidHom.coe_ofClass]
+      ← map_sub, regularizedZetaFunctional_compactlySupportedRep_of_apply_zero ν ω s a
+        (sub_compactlySupportedRep_apply_zero ϖ₀ f), MonoidHom.coe_ofClass]
   · rw [normalizedZetaFunctional_of_ramified ν s hω]
     exact regularizedZetaFunctional_mem_eigendistributions_of_ramified ν s hω
 

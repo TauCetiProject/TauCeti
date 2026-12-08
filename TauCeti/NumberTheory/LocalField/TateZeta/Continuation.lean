@@ -97,6 +97,16 @@ local notation "𝔷[" ν "]" => localZetaIntegral ν (fun x ↦ (normalizedAbso
 /-- The Fourier transform `f ↦ ∫ ψ(x y) f(x) dμ(x)` with Tate's kernel. -/
 local notation "𝓕[" ψ ", " μ "]" => Fourier.fourierIntegral ψ⁻¹ μ
 
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- A function vanishing on the valuation shells outside `[a, b)` vanishes off their union. -/
+private theorem apply_eq_zero_of_notMem_biUnion_valuationShell {g : K → ℂ} {a b : ℤ}
+    (hgab : ∀ n, n < a ∨ b ≤ n → ∀ x ∈ valuationShell K n, g x = 0) {x : Kˣ}
+    (hx : x ∉ ⋃ n ∈ Finset.Ico a b, valuationShell K n) : g x = 0 := by
+  have hn : (normalizedValuation K x).toAdd < a ∨ b ≤ (normalizedValuation K x).toAdd := by
+    by_contra! h
+    exact hx (mem_biUnion (Finset.mem_Ico.2 h) (mem_valuationShell.2 rfl))
+  exact hgab _ hn x (mem_valuationShell.2 rfl)
+
 /-- **Absolute convergence away from `0`.** If a continuous `g` vanishes on the valuation shells
 `v_K(x) = n` for `n < a` and for `n ≥ b`, the integrand `g(x) ω(x) |x| ^ s` of `z(s, ω; g)` is
 integrable for every `s`. -/
@@ -111,10 +121,7 @@ theorem integrable_of_forall_valuationShell (ν : Measure Kˣ) [IsFiniteMeasureO
       (Units.continuous_val.comp (normalizedAbsCpowCharacter K s).continuous)
   refine hF.integrable_of_hasCompactSupport (HasCompactSupport.intro
     ((Finset.Ico a b).isCompact_biUnion fun n _ ↦ isCompact_valuationShell n) fun x hx ↦ ?_)
-  have hn : (normalizedValuation K x).toAdd < a ∨ b ≤ (normalizedValuation K x).toAdd := by
-    by_contra! h
-    exact hx (mem_biUnion (Finset.mem_Ico.2 h) (mem_valuationShell.2 rfl))
-  rw [hgab _ hn x (mem_valuationShell.2 rfl), zero_mul, zero_mul]
+  rw [apply_eq_zero_of_notMem_biUnion_valuationShell hgab hx, zero_mul, zero_mul]
 
 /-- **Finite shell expansion.** If a continuous `g` vanishes on the valuation shells `v_K(x) = n`
 for `n < a` and for `n ≥ b`, then for every `s`,
@@ -128,11 +135,8 @@ theorem localZetaIntegral_eq_sum_of_forall_valuationShell (ν : Measure Kˣ) [ν
   have hF : Integrable F ν := integrable_of_forall_valuationShell ν ω hg hgab s
   set S := ⋃ n ∈ Finset.Ico a b, valuationShell K n
   have hS : ∀ x ∉ S, F x = 0 := fun x hx ↦ by
-    have hn : (normalizedValuation K x).toAdd < a ∨ b ≤ (normalizedValuation K x).toAdd := by
-      by_contra! h
-      exact hx (mem_biUnion (Finset.mem_Ico.2 h) (mem_valuationShell.2 rfl))
     simp only [F]
-    rw [hgab _ hn x (mem_valuationShell.2 rfl), zero_mul, zero_mul]
+    rw [apply_eq_zero_of_notMem_biUnion_valuationShell hgab hx, zero_mul, zero_mul]
   rw [localZetaIntegral_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero hS,
     integral_biUnion_finset _ (fun n _ ↦ measurableSet_valuationShell n)
       (fun m _ n _ hmn ↦ pairwise_disjoint_valuationShell hmn)
