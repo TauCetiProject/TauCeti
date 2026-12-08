@@ -36,7 +36,7 @@ short complexes, of the images of conflations of `E` under `toKaroubi`.
 A retract of the image of an inflation `a` is an inflation: its cokernel is the image of the
 idempotent induced on the cokernel of `a`. Composition uses
 `CategoryTheory.Idempotents.Karoubi.exists_retractArrow_comp_of_retracts`, and (co)base change
-uses `CategoryTheory.IsPushout.nonempty_retractArrow_of_retract` and
+uses `CategoryTheory.IsPushout.retractArrowOfRetract` and
 `CategoryTheory.IsPushout.hasPushout_of_retract` with their pullback duals. No complements of
 short complexes are formed.
 
@@ -247,11 +247,10 @@ private theorem karoubiConflations_isInflation_of_isPushout {P Q P' Z : Karoubi 
   obtain ⟨k, wk, wk'⟩ := Karoubi.exists_span_retract r h
   have : HasPushout a k := E.hasPushouts_inflations.hasPushout k ha
   have hpo := IsPushout.of_hasPushout a k
-  obtain ⟨r'⟩ := sq.flip.nonempty_retractArrow_of_retract ((toKaroubi C).map_isPushout hpo)
-    r.retract_right
-    (Karoubi.decompId P').symm r.i_w.symm r.r_w.symm wk wk'
   exact E.karoubiConflations_isInflation_of_retract
-    (E.isStableUnderCobaseChange_inflations.of_isPushout hpo.flip ha) r'
+    (E.isStableUnderCobaseChange_inflations.of_isPushout hpo.flip ha)
+    (sq.flip.retractArrowOfRetract ((toKaroubi C).map_isPushout hpo) r.retract_right
+      (Karoubi.decompId P').symm r.i_w.symm r.r_w.symm wk wk')
 
 /-- Pullbacks of deflations of the idempotent completion exist; dual to
 `karoubiConflations_hasPushout`. -/
@@ -273,11 +272,10 @@ private theorem karoubiConflations_isDeflation_of_isPullback {Q P P' Z : Karoubi
   obtain ⟨k, wk, wk'⟩ := Karoubi.exists_cospan_retract r h
   have : HasPullback d k := E.hasPullbacks_deflations.hasPullback k hd
   have hpb := IsPullback.of_hasPullback d k
-  obtain ⟨r'⟩ := sq.nonempty_retractArrow_of_retract ((toKaroubi C).map_isPullback hpb)
-    r.retract_left
-    (Karoubi.decompId P').symm r.i_w r.r_w wk wk'
   exact E.karoubiConflations_isDeflation_of_retract
-    (E.isStableUnderBaseChange_deflations.of_isPullback hpb hd) r'
+    (E.isStableUnderBaseChange_deflations.of_isPullback hpb hd)
+    (sq.retractArrowOfRetract ((toKaroubi C).map_isPullback hpb) r.retract_left
+      (Karoubi.decompId P').symm r.i_w r.r_w wk wk')
 
 /-- The exact structure on the idempotent completion (Bühler, Proposition 6.13). Its conflations
 are the retracts, in the category of short complexes, of images of conflations of `E`. -/
