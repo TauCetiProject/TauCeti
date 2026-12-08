@@ -217,10 +217,9 @@ private theorem directMap_eq_id_of_ν_eq (M : BrownModel B b H R P ind)
   simp only [mapRange.linearEquiv_apply, mapRange.linearMap_apply, mapRange_apply]
   exact DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply R 𝓕 _
 
-/-- **A lift of the identity.** A Brown model `M` at `b` carries a lift `(ν, 0)` of the identity of
-`B` from `M` to itself, with the rows of the identity continuation cocycle, whose direct map is the
-identity, read on `𝓕` through the identification `id^* 𝓕 = 𝓕`
-(`TauCeti.DGLocalSystem.pullbackId`), for every DG local system `𝓕` on `(B, b)`. -/
+/-- **A lift of the identity.** A Brown model `M` at `b` carries a lift `(ν, k)` of the identity of
+`B` from `M` to itself whose direct map is the identity, read on `𝓕` through the identification
+`id^* 𝓕 = 𝓕` (`TauCeti.DGLocalSystem.pullbackId`), for every DG local system `𝓕` on `(B, b)`. -/
 theorem exists_rowFiniteContinuationCocycle_map_homotopy_id (M : BrownModel B b H R P ind) :
     ∃ (ν : RowFiniteContinuationCocycle
         (M.cocycle.map (loopChainMap R (.id B) (ContinuousMap.id_apply b))) M.cocycle)
@@ -377,10 +376,9 @@ private theorem directMap_comp_eq_of_ν_eq (M : BrownModel B b H R P ind)
 /-- **A lift of a composite map.** Let `M`, `N` and `O` be Brown models at `b`, `b'` and `b''`, and
 `φ : B → B'` and `ψ : B' → B''` maps with `φ b = b'` and `ψ b' = b''`. Given a lift `(ν_φ, k_φ)` of
 `φ` from `M` to `N` and a lift `(ν_ψ, k_ψ)` of `ψ` from `N` to `O`, there is a lift `(ν, k)` of
-`ψ ∘ φ` from `M` to `O`, namely `ν_ψ` composed with `C_*(Ωψ) ∘ ν_φ`, whose direct map is the
-composite of the direct maps along `ν_φ` and `ν_ψ`: for every DG local system `𝓕` on `(B'', b'')`,
-read through the identification `φ^* ψ^* 𝓕 = (ψ ∘ φ)^* 𝓕`
-(`TauCeti.DGLocalSystem.pullbackComp`). -/
+`ψ ∘ φ` from `M` to `O` whose direct map is the composite of the direct maps along `ν_φ` and
+`ν_ψ`: for every DG local system `𝓕` on `(B'', b'')`, read through the identification
+`φ^* ψ^* 𝓕 = (ψ ∘ φ)^* 𝓕` (`TauCeti.DGLocalSystem.pullbackComp`). -/
 theorem exists_rowFiniteContinuationCocycle_map_homotopy_comp (M : BrownModel B b H R P ind)
     (N : BrownModel B' b' H R Q indQ) (O : BrownModel B'' b'' H R S indS) {φ : C(B, B')}
     {hb : φ b = b'} {ψ : C(B', B'')} {hb' : ψ b' = b''}
