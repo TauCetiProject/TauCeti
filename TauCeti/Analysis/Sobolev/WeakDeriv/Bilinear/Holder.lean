@@ -128,7 +128,8 @@ private theorem hasWeakLineDerivOn_bilin_of_memLp (B : F →L[ℝ] G →L[ℝ] H
   have hlim := ((B.memLp_of_bilin r hfp hgq).mono_measure hle).integrable (Fact.out : 1 ≤ r)
   have hlim₁ := ((B.memLp_of_bilin r₁ hf'p hgq).mono_measure hle).integrable (Fact.out : 1 ≤ r₁)
   have hlim₂ := ((B.memLp_of_bilin r₂ hfp hg'q).mono_measure hle).integrable (Fact.out : 1 ≤ r₂)
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc Ω.isOpen hWΩ
   let u := fun n => (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
   let u' := fun n => (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U'
   let w := fun n => (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] V
@@ -136,7 +137,8 @@ private theorem hasWeakLineDerivOn_bilin_of_memLp (B : F →L[ℝ] G →L[ℝ] H
   have hweak (n : ℕ) : HasWeakLineDerivOn μ W (fun x => B (u n x) (w n x))
       (fun x => B (u' n x) (w n x) + B (u n x) (w' n x)) v :=
     hasWeakLineDerivOn_bilin_convolution B hf.indicator hg.indicator
-      hUloc hU'loc hVloc hV'loc (φ n).contDiff_normed (φ n).hasCompactSupport_normed (hsupp n)
+      hUloc hU'loc hVloc hV'loc (φ n).contDiff_normed (φ n).hasCompactSupport_normed
+      (fun x hx ↦ hsupp n x (subset_closure hx))
   have hUae := hU.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'
   have hU'ae := hU'.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'
   have hVae := hV.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'

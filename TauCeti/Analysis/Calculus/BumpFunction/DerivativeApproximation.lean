@@ -54,7 +54,10 @@ theorem HasCompactSupport.tendstoUniformly_iteratedFDeriv_normed_convolution
     (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) {k : ℕ} (hk : k ≤ N) :
     TendstoUniformly (fun i ↦ iteratedFDeriv ℝ k ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] f))
       (iteratedFDeriv ℝ k f) l := by
-  simp_rw [hfc.iteratedFDeriv_normed_convolution hf _ hk]
+  have hD (i : ι) : iteratedFDeriv ℝ k ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] f) =
+      (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] iteratedFDeriv ℝ k f :=
+    (ρ i).iteratedFDeriv_normed_convolution hf (by exact_mod_cast hk)
+  simp_rw [hD]
   exact ContDiffBump.tendstoUniformly_normed_convolution hρ
     ((hfc.iteratedFDeriv k).uniformContinuous_of_continuous
       (hf.continuous_iteratedFDeriv (by exact_mod_cast hk)))

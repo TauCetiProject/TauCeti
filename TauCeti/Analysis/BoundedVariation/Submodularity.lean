@@ -133,12 +133,13 @@ private theorem totalVariationOn_mul_add_le_liminf_normed_convolution {Ω' : Ope
   have hlsc₁ := totalVariationOn_le_liminf (Ω := Ω') (l := atTop)
     (.of_forall fun n => hli ((hsmooth hu n).mul (hsmooth hv n))) (huv.locallyIntegrableOn _)
     fun K hK _ => hlim₂ (fun n x => eNorm_mul_sub_mul_le (hnorm hu01 x)
-      (hnorm (hmem (φ n) hv hv01) x)) hK
+      (hnorm (hmem (φ n) hv (.of_forall hv01)) x)) hK
   have hlsc₂ := totalVariationOn_le_liminf (Ω := Ω') (l := atTop)
     (.of_forall fun n => hli (((hsmooth hu n).add (hsmooth hv n)).sub
       ((hsmooth hu n).mul (hsmooth hv n))))
     (((hu.add hv).sub huv).locallyIntegrableOn _) fun K hK _ =>
-      hlim₂ (fun n x => enorm_add_sub_mul_sub_le_of_mem_Icc (hmem (φ n) hu hu01 x) (hv01 x)) hK
+      hlim₂ (fun n x => enorm_add_sub_mul_sub_le_of_mem_Icc
+        (hmem (φ n) hu (.of_forall hu01) x) (hv01 x)) hK
   exact (add_le_add hlsc₁ hlsc₂).trans (ENNReal.le_liminf_add _ _)
 
 /-- The inequality with the variations of `u v` and `u + v - u v` taken on an open set `Ω'` whose
@@ -165,7 +166,7 @@ private theorem totalVariationOn_mul_add_le_of_closedBall_subset {Ω' : Opens E}
   have hball (x : E) (hx : x ∈ Ω') : closedBall x (φ n).rOut ⊆ Ω :=
     (closedBall_subset_closedBall hn).trans (hΩ x hx)
   exact (totalVariationOn_mul_add_le_of_contDiff (hsmooth hu n) (hsmooth hv n)
-    (hmem (φ n) hu hu01) (hmem (φ n) hv hv01)).trans (add_le_add
+    (hmem (φ n) hu (.of_forall hu01)) (hmem (φ n) hv (.of_forall hv01))).trans (add_le_add
       ((φ n).totalVariationOn_normed_convolution_le (hu.locallyIntegrableOn _) hball)
       ((φ n).totalVariationOn_normed_convolution_le (hv.locallyIntegrableOn _) hball))
 

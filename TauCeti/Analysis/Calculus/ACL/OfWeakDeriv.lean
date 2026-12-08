@@ -55,7 +55,7 @@ antiderivatives of the differences `ρ_k(s - ·) - ρ_k(s' - ·)` of normalized 
 (`ContDiff.exists_contDiff_deriv_eq_of_integral_eq_zero`). On a line where all of them satisfy
 the identity, the continuous function `w = u(·, y) - ∫_{aᵢ}^· g(·, y)` has
 `∫ (ρ_k(s - ·) - ρ_k(s' - ·)) w = 0`, and letting `k → ∞`
-(`ContDiffBump.tendsto_integral_shrinking_normed_sub_smul`) gives `w(s) = w(s')`, so `w` is
+(`ContDiffBump.tendsto_integral_normed_sub_smul`) gives `w(s) = w(s')`, so `w` is
 constant on `[aᵢ, bᵢ]`. The primitive is absolutely continuous, which gives `ACL`, and
 differentiable almost everywhere with derivative `g(·, y)` by Lebesgue's differentiation theorem,
 which identifies `g` with `∂ᵢu` after a second application of Fubini's theorem.
@@ -72,7 +72,7 @@ public section
 
 open MeasureTheory Set Filter TopologicalSpace
 open scoped ENNReal Topology ContDiff
-open ContDiffBump (shrinking tendsto_rOut_shrinking tendsto_integral_shrinking_normed_sub_smul)
+open ContDiffBump (shrinking tendsto_rOut_shrinking tendsto_integral_normed_sub_smul)
 
 noncomputable section
 
@@ -156,8 +156,9 @@ private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {�
     ∀ t ∈ Icc α β, w t = w α := by
   -- `w` takes the same value at any two rational points of `(α, β)`.
   have hrat (s s' : ℚ) (hs : (s : ℝ) ∈ Ioo α β) (hs' : (s' : ℝ) ∈ Ioo α β) : w s = w s' := by
-    have hc (r : ℚ) (hr : (r : ℝ) ∈ Ioo α β) := tendsto_integral_shrinking_normed_sub_smul one_pos
-      hwi ((hw.mono Ioo_subset_Icc_self).continuousAt (Ioo_mem_nhds hr.1 hr.2))
+    have hc (r : ℚ) (hr : (r : ℝ) ∈ Ioo α β) := tendsto_integral_normed_sub_smul
+      (tendsto_rOut_shrinking one_pos) hwi.aestronglyMeasurable
+      ((hw.mono Ioo_subset_Icc_self).continuousAt (Ioo_mem_nhds hr.1 hr.2))
     have hint (c : ℝ) (k : ℕ) :
         Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t :=
       hwi.integrable_smul_left_of_hasCompactSupport

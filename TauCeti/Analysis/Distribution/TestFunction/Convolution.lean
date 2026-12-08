@@ -97,7 +97,7 @@ theorem iteratedFDeriv_mollify (φ : 𝓓(Ω, F)) (μ : Measure E) [μ.IsAddHaar
     iteratedFDeriv ℝ n (mollify φ μ ρ h : E → F) =
       ρ.normed μ ⋆[lsmul ℝ ℝ, μ] iteratedFDeriv ℝ n (φ : E → F) := by
   rw [coe_mollify]
-  exact φ.hasCompactSupport.iteratedFDeriv_normed_convolution φ.contDiff ρ (by simp)
+  exact ρ.iteratedFDeriv_normed_convolution φ.contDiff (by simp)
 
 variable [CompleteSpace F]
 

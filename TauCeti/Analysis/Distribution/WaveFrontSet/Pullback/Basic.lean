@@ -113,7 +113,7 @@ limit is continuous by the Banach–Steinhaus theorem (`continuousLinearMapOfTen
 
 For a continuous function `F`, Fubini's theorem writes `∫ (ψ ⊗ ρ_n) F` as the convolution
 `(ρ_n ⋆ g) (0)` of the function `g y = ∫ ψ (x) F (x, -y) dx`, which is continuous near `0`, so it
-tends to `g 0 = ∫ ψ (x) F (x, 0) dx` (`ContDiffBump.tendsto_integral_shrinking_normed_smul`).
+tends to `g 0 = ∫ ψ (x) F (x, 0) dx` (`ContDiffBump.tendsto_integral_prod_normed_smul`).
 
 For a smooth multiplier `h`, write `h (x, y) - h (x, 0) = ∑ᵢ ℓᵢ y Hᵢ (x, y)` near `supp ψ × {0}`
 by Hadamard's lemma (`ContDiff.exists_contDiff_sub_eq_sum_smul`), for the coordinate forms `ℓᵢ`
@@ -267,7 +267,8 @@ theorem tendsto_integral_tensorBump_smul [FiniteDimensional ℝ E] [MeasurableSp
       filter_upwards [continuous_fst.continuousAt.eventually
         (notMem_tsupport_iff_eventuallyEq.1 hx)] with q hq
       simp [H, hq]
-  refine (ContDiffBump.tendsto_integral_shrinking_normed_smul (μ := volume) (ν := volume)
+  refine (ContDiffBump.tendsto_integral_prod_normed_smul (μ := volume) (ν := volume)
+    (ContDiffBump.tendsto_rOut_shrinking (half_pos hr))
     ψ.hasCompactSupport.isCompact (fun x y hx ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx])
     hr hH).congr fun n ↦ ?_
   rw [← (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
@@ -851,7 +852,8 @@ theorem pullbackInl_ofFun [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D]
       filter_upwards [continuous_fst.continuousAt.eventually
         (notMem_tsupport_iff_eventuallyEq.1 hx)] with q hq
       simp [H, hq]
-  refine (ContDiffBump.tendsto_integral_shrinking_normed_smul (μ := volume) (ν := volume)
+  refine (ContDiffBump.tendsto_integral_prod_normed_smul (μ := volume) (ν := volume)
+    (ContDiffBump.tendsto_rOut_shrinking (half_pos hδ))
     ψ.hasCompactSupport.isCompact
     (fun x y hx ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx]) hδ hH).congr fun n ↦ ?_
   rw [← (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp']
