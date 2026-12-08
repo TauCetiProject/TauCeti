@@ -156,22 +156,6 @@ theorem le_top (Q : PreAbstractSimplicialComplex ι) :
   fun _ hσ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
     (Q.isRelLowerSet_faces.prop_of_mem hσ)
 
-/-- Changing the ambient abstract complex does not change the polyhedron of a precomplex. -/
-noncomputable def topRealizationHomeomorph
-    (P : PreAbstractSimplicialComplex ι)
-    {A : AbstractSimplicialComplex ι}
-    (hA : P ≤ A.toPreAbstractSimplicialComplex) :
-    {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ P} ≃ₜ
-      {x : Realization A // x.val.support ∈ P} := by
-  classical
-  have hid : P.map (Function.Embedding.refl ι) = P := by
-    simpa only [Function.Embedding.coe_refl] using (map_id (K := P))
-  exact (P.relabelingHomeomorph (Function.Embedding.refl ι) (le_top P)
-    (by rw [hid]; exact hA)).trans
-    (Homeomorph.setCongr
-      (s := {x : Realization A | x.val.support ∈ P.map (Function.Embedding.refl ι)})
-      (t := {x : Realization A | x.val.support ∈ P}) (by rw [hid]))
-
 /-- An injective relabeling carrying the underlying precomplex of `K` onto `R` identifies the
 realization of `K` with the polyhedron of `R`, inside any ambient weak realization containing
 `R`. -/
@@ -194,29 +178,6 @@ theorem relabelingHomeomorph_val
     (x : {x : Realization K // x.val.support ∈ P}) :
     (P.relabelingHomeomorph f hK hL x).val.val = Finsupp.mapDomain f x.val.val :=
   relabelingForward_val P f hL x
-
-/-- Changing the ambient complex leaves the barycentric coordinate vector unchanged. -/
-@[simp]
-theorem topRealizationHomeomorph_val
-    (P : PreAbstractSimplicialComplex α) {A : AbstractSimplicialComplex α}
-    (hA : P ≤ A.toPreAbstractSimplicialComplex)
-    (x : {x : Realization (⊤ : AbstractSimplicialComplex α) // x.val.support ∈ P}) :
-    ((P.topRealizationHomeomorph hA x).val.val : α → ℝ) = (x.val.val : α → ℝ) := by
-  classical
-  rw [topRealizationHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
-    relabelingHomeomorph_val]
-  ext i
-  simp
-
-/-- The inverse change of ambient complex also preserves barycentric coordinates. -/
-@[simp]
-theorem topRealizationHomeomorph_symm_val
-    (P : PreAbstractSimplicialComplex α) {A : AbstractSimplicialComplex α}
-    (hA : P ≤ A.toPreAbstractSimplicialComplex)
-    (x : {x : Realization A // x.val.support ∈ P}) :
-    (((P.topRealizationHomeomorph hA).symm x).val.val : α → ℝ) = (x.val.val : α → ℝ) := by
-  rw [← P.topRealizationHomeomorph_val hA ((P.topRealizationHomeomorph hA).symm x),
-    (P.topRealizationHomeomorph hA).apply_symm_apply]
 
 /-- Inverse relabeling pulls back the barycentric coordinate vector. -/
 @[simp]
@@ -281,6 +242,37 @@ theorem ambientHomeomorph_val
   simp
 
 end Ambient
+
+/-- Changing the ambient abstract complex does not change the polyhedron of a precomplex: the
+case `K' = ⊤` of `ambientHomeomorph`. -/
+noncomputable def topRealizationHomeomorph
+    (P : PreAbstractSimplicialComplex ι)
+    {A : AbstractSimplicialComplex ι}
+    (hA : P ≤ A.toPreAbstractSimplicialComplex) :
+    {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ P} ≃ₜ
+      {x : Realization A // x.val.support ∈ P} := by
+  classical
+  exact P.ambientHomeomorph (le_top P) hA
+
+/-- Changing the ambient complex leaves the barycentric coordinate vector unchanged. -/
+@[simp]
+theorem topRealizationHomeomorph_val
+    (P : PreAbstractSimplicialComplex α) {A : AbstractSimplicialComplex α}
+    (hA : P ≤ A.toPreAbstractSimplicialComplex)
+    (x : {x : Realization (⊤ : AbstractSimplicialComplex α) // x.val.support ∈ P}) :
+    ((P.topRealizationHomeomorph hA x).val.val : α → ℝ) = (x.val.val : α → ℝ) := by
+  classical
+  exact congrArg _ (P.ambientHomeomorph_val (le_top P) hA x)
+
+/-- The inverse change of ambient complex also preserves barycentric coordinates. -/
+@[simp]
+theorem topRealizationHomeomorph_symm_val
+    (P : PreAbstractSimplicialComplex α) {A : AbstractSimplicialComplex α}
+    (hA : P ≤ A.toPreAbstractSimplicialComplex)
+    (x : {x : Realization A // x.val.support ∈ P}) :
+    (((P.topRealizationHomeomorph hA).symm x).val.val : α → ℝ) = (x.val.val : α → ℝ) := by
+  rw [← P.topRealizationHomeomorph_val hA ((P.topRealizationHomeomorph hA).symm x),
+    (P.topRealizationHomeomorph hA).apply_symm_apply]
 
 end PreAbstractSimplicialComplex
 
