@@ -63,6 +63,8 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
   factors of a squarefree polynomial add up to its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
+* `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
+  domain over the base field, are roots of `g`.
 * `Polynomial.filter_aroots_eq_count_normalizedFactors_nsmul_aroots`: the roots of `g` in an
   extension field at which a monic irreducible `p` vanishes are the roots of `p`, repeated with the
   multiplicity of `p` in the normalized factorization of `g`.
@@ -358,6 +360,13 @@ polynomial which splits over `L`.
 section Roots
 
 variable {L : Type*} [Field L] [Algebra K L] [DecidableEq L]
+
+/-- The roots of a normalized irreducible factor `p` of `g`, in any domain over `K`, are roots of
+`g`, with multiplicity. -/
+theorem aroots_le_of_mem_normalizedFactors {S : Type*} [CommRing S] [IsDomain S] [Algebra K S]
+    {g p : K[X]} (hp : p ∈ normalizedFactors g) : p.aroots S ≤ g.aroots S := by
+  have hg : g ≠ 0 := by rintro rfl; simp at hp
+  exact roots.le_of_dvd (map_ne_zero hg) (Polynomial.map_dvd _ (dvd_of_mem_normalizedFactors hp))
 
 /-- The roots in `L` of `g`, counted with multiplicity, at which a monic irreducible `p` vanishes
 are the roots of `p`, each repeated as often as `p` occurs in the normalized factorization of

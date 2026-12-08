@@ -21,6 +21,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.AlgebraicClosure
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Weil numbers
@@ -54,6 +55,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 * `TauCeti.IsWeilNumber.of_aeval_minpoly_eq_zero`, `TauCeti.IsWeilNumber.of_irreducible`: Galois
   conjugates of a Weil number, over `ℚ` or over any coefficient field, are Weil numbers of the
   same weight.
+* `TauCeti.isWeilNumber_iff_of_irreducible`: a root of an irreducible polynomial is a Weil number
+  of weight `n` exactly when all its roots in an algebraically closed field are.
 * `TauCeti.IsWeilNumber.of_aeval_eq_zero`: a root of a nonzero rational polynomial all of whose
   complex roots have absolute value `q ^ (n / 2)` is a Weil `q`-number of weight `n`.
 * `TauCeti.IsWeilNumber.ne_zero`, `TauCeti.IsWeilNumber.unique`: a Weil number is nonzero and
@@ -186,6 +189,17 @@ theorem IsWeilNumber.of_irreducible {E : Type*} [Field E] [Algebra E K] [Algebra
   refine h.of_aeval_minpoly_eq_zero ?_
   rw [← aeval_map_algebraMap E]
   exact aeval_eq_zero_of_dvd_aeval_eq_zero hdvd hβ
+
+/-- Let `p` be an irreducible polynomial over a field `E` and `L` an algebraically closed field
+over `E`. A root of `p` in a field over `E` is a Weil `q`-number of weight `n` exactly when every
+root of `p` in `L` is. -/
+theorem isWeilNumber_iff_of_irreducible {E : Type*} [Field E] [Algebra E K] [Algebra E L]
+    [IsAlgClosed L] {p : E[X]} (hp : Irreducible p) (hα : α ∈ p.aroots K) :
+    IsWeilNumber q n α ↔ ∀ γ ∈ p.aroots L, IsWeilNumber q n γ := by
+  have hα' := (mem_aroots.1 hα).2
+  refine ⟨fun h γ hγ ↦ h.of_irreducible hp hα' (mem_aroots.1 hγ).2, fun h ↦ ?_⟩
+  obtain ⟨γ, hγ⟩ := exists_mem_aroots_of_degree_pos (Ω := L) (degree_pos_of_irreducible hp)
+  exact (h γ hγ).of_irreducible hp (mem_aroots.1 hγ).2 hα'
 
 /-- Over a field algebraic over `ℚ`, an element is a Weil `q`-number of weight `n` if and only
 if `1 < q` and every field embedding into `ℂ` sends it to a complex number of absolute value
