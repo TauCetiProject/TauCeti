@@ -88,6 +88,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
+* `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
@@ -364,6 +365,13 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   ext i j
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
+
+omit [Fintype n] in
+/-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
+theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [FunLike F R S] [RingHomClass F R S] [Fintype m] (B : Matrix n m R) {A : Matrix m n R}
+    (f : F) (h : B * A = 1) : B.map f * A.map f = 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/
