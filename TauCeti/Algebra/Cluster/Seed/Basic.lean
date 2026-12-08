@@ -203,6 +203,11 @@ theorem map_state (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Inject
 theorem map_form (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).form = s.form := (rfl)
 
+/-- The chart of a transported seed is the transported chart, over the same integral form. -/
+theorem map_chart (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    HEq (s.map f hf).chart (s.chart.map f hf) :=
+  (HEq.rfl)
+
 @[simp]
 theorem map_weights (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).weights = s.weights := (rfl)

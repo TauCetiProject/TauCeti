@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
+public import TauCeti.Algebra.Cluster.Seed.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
 import TauCeti.Algebra.Ring.Subsemiring.Basic
@@ -130,5 +130,29 @@ theorem chartAlgebra_inf_le_of_prime_exchangeElement {D : Type*} [CommSemiring D
   obtain ⟨m, hmmem⟩ := hj.exists_mul_exchangeElement_pow_mem_chartAlgebra S hv
   exact (s.chartAlgebra S).toSubsemiring.mem_of_mul_prime_pow_mem_of_mul_mem hp
     (hk.isUnit_exchangeElement.isRegular.right) (fun hd ↦ hn (hp.dvd_of_dvd_pow hd)) hnmem hmmem
+
+/-- A Laurent expansion supported off the mutated coordinate is valid in the adjacent chart
+with the same coefficients and the same selection of frozen inverses. -/
+theorem IsMutation.exists_repr_laurentExpansion_eq_of_support (h : s.IsMutation k t)
+    {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S)
+    (hoff : ∀ a ∈ ((QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)).support,
+      a (row k) = 0) :
+    ∃ hx : (x : B) ∈ t.chartAlgebra S,
+      (QuantumTorus.basis u t.form).repr (t.laurentExpansion S ⟨x, hx⟩) =
+        (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x) := by
+  let p := (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)
+  let q := (QuantumTorus.basis u t.form).repr.symm p
+  have he : t.chart.eval q = (x : B) := by
+    have hc := s.chart.eval_repr_symm_eq_of_eqOn t.chart p
+      (fun a ha ↦ (h.monomial_eq_of_apply_eq_zero (hoff a ha)).symm)
+    simpa only [p, q, LinearEquiv.symm_apply_apply, s.eval_laurentExpansion] using hc.symm
+  have hx : (x : B) ∈ t.chartAlgebra S := by
+    rw [← he, t.eval_mem_chartAlgebra_iff]
+    simpa only [q, LinearEquiv.apply_symm_apply, p, ← s.eval_mem_chartAlgebra_iff,
+      s.eval_laurentExpansion] using x.property
+  refine ⟨hx, ?_⟩
+  have hq : t.laurentExpansion S ⟨x, hx⟩ = q := t.laurentExpansion_eq_iff.mpr he
+  rw [hq]
+  exact (QuantumTorus.basis u t.form).repr.apply_symm_apply p
 
 end TauCeti.Seed

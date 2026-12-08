@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
-public import TauCeti.Algebra.Cluster.Seed.Exchange
 
 /-!
 # Laurent expansions in seed charts
@@ -15,8 +14,6 @@ public import TauCeti.Algebra.Cluster.Seed.Exchange
 Elements of a seed chart with selected frozen inverses have unique finite representatives in
 its based quantum torus. The coefficient support detects exactly which frozen coordinates
 must be inverted. The representative of a one-step replacement is the exchange sum.
-For an element supported away from a mutation direction, the old and new representatives
-have the same normalized monomial coefficients.
 -/
 
 public section
@@ -37,8 +34,9 @@ noncomputable def laurentExpansion (s : Seed c row u B)
 @[simp]
 theorem eval_laurentExpansion (s : Seed c row u B)
     {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
-    s.chart.eval (s.laurentExpansion S x) = (x : B) :=
-  s.chart.eval_laurentExpansion (Subalgebra.inclusion (s.chartAlgebra_le_range S) x)
+    s.chart.eval (s.laurentExpansion S x) = (x : B) := by
+  rw [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+    s.chart.eval_laurentExpansion, Subalgebra.coe_inclusion]
 
 /-- A polynomial is the Laurent representative of a chart element exactly when it
 evaluates to that element. -/
@@ -46,16 +44,17 @@ theorem laurentExpansion_eq_iff (s : Seed c row u B)
     {S : Set {i : I // i ∉ Set.range row}} {x : s.chartAlgebra S}
     {p : QuantumTorus R (I →₀ ℤ) u s.form} :
     s.laurentExpansion S x = p ↔ s.chart.eval p = (x : B) := by
-  rw [← s.chart.eval_inj, s.eval_laurentExpansion, eq_comm]
+  simpa only [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+    Subalgebra.coe_inclusion] using
+    s.chart.laurentExpansion_eq_iff (x := Subalgebra.inclusion (s.chartAlgebra_le_range S) x)
 
-/-- Evaluation lands in the chosen seed chart exactly when every supported exponent is
-nonnegative at the frozen coordinates kept polynomial. -/
-theorem eval_mem_chartAlgebra_iff (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (p : QuantumTorus R (I →₀ ℤ) u s.form) :
-    s.chart.eval p ∈ s.chartAlgebra S ↔
-      ↑((QuantumTorus.basis u s.form).repr p).support ⊆
-        (chartExponents row S : Set (I →₀ ℤ)) := by
-  rw [s.chartAlgebra_eq_subalgebra, s.chart.eval_mem_subalgebra_iff]
+/-- Expanding the evaluation of a polynomial in the selected chart recovers the polynomial. -/
+@[simp]
+theorem laurentExpansion_eval (s : Seed c row u B)
+    {S : Set {i : I // i ∉ Set.range row}} (p : QuantumTorus R (I →₀ ℤ) u s.form)
+    (hp : s.chart.eval p ∈ s.chartAlgebra S) :
+    s.laurentExpansion S ⟨s.chart.eval p, hp⟩ = p :=
+  s.laurentExpansion_eq_iff.mpr rfl
 
 /-- The coefficient families obtained from the chosen seed chart are exactly those with
 allowed exponents. -/
@@ -66,15 +65,37 @@ theorem mem_range_laurentExpansion_iff (s : Seed c row u B)
         (chartExponents row S : Set (I →₀ ℤ)) := by
   rw [← s.eval_mem_chartAlgebra_iff, AlgHom.mem_range]
   exact ⟨fun ⟨x, h⟩ ↦ (s.laurentExpansion_eq_iff.mp h).symm ▸ x.property,
-    fun hp ↦ ⟨⟨s.chart.eval p, hp⟩, s.laurentExpansion_eq_iff.mpr rfl⟩⟩
+    fun hp ↦ ⟨⟨s.chart.eval p, hp⟩, s.laurentExpansion_eval p hp⟩⟩
 
 /-- Expansion commutes with the inclusion for a larger set of inverted frozen coordinates. -/
 @[simp]
 theorem laurentExpansion_inclusion (s : Seed c row u B)
     {S T : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T) (x : s.chartAlgebra S) :
     s.laurentExpansion T (Subalgebra.inclusion (s.chartAlgebra_mono hST) x) =
-      s.laurentExpansion S x :=
-  s.laurentExpansion_eq_iff.mpr (s.eval_laurentExpansion x)
+      s.laurentExpansion S x := by
+  rw [s.laurentExpansion_eq_iff, Subalgebra.coe_inclusion, s.eval_laurentExpansion]
+
+/-- An injective ambient algebra map preserves the Laurent polynomial after identifying the
+quantum tori by the equality of the seed forms. -/
+@[simp]
+theorem laurentExpansion_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
+    {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
+    (s.map_form f hf ▸ (s.map f hf).laurentExpansion S ⟨f x, by
+      rw [s.chartAlgebra_map S f hf]
+      exact ⟨x, x.property, rfl⟩⟩ : QuantumTorus R (I →₀ ℤ) u s.form) =
+      s.laurentExpansion S x := by
+  have transport {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ C)
+      (hΛ : Λ = s.form) (hM : HEq M (s.chart.map f hf)) (y : M.eval.range) (hy : (y : C) = f x) :
+      (hΛ ▸ M.laurentExpansion y : QuantumTorus R (I →₀ ℤ) u s.form) =
+        s.laurentExpansion S x := by
+    subst Λ
+    have hchart := eq_of_heq hM
+    subst M
+    rw [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+    exact (congrArg (s.chart.map f hf).laurentExpansion (Subtype.ext hy)).trans
+      (s.chart.laurentExpansion_map f hf (Subalgebra.inclusion (s.chartAlgebra_le_range S) x))
+  rw [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  exact transport _ (s.map_form f hf) (s.map_chart f hf) _ (Subalgebra.coe_inclusion _ _)
 
 /-- An injective ambient algebra map preserves each coefficient of the Laurent expansion. -/
 @[simp]
@@ -85,16 +106,13 @@ theorem repr_laurentExpansion_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf :
           rw [s.chartAlgebra_map S f hf]
           exact ⟨x, x.property, rfl⟩⟩) =
       (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x) := by
-  let p := (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)
-  apply (QuantumTorus.basis u (s.map f hf).form).repr.symm.injective
-  rw [LinearEquiv.symm_apply_apply, (s.map f hf).laurentExpansion_eq_iff]
-  calc
-    (s.map f hf).chart.eval ((QuantumTorus.basis u (s.map f hf).form).repr.symm p) =
-        f (s.chart.eval ((QuantumTorus.basis u s.form).repr.symm p)) := by
-      simp only [BasedChart.eval_repr_symm, ← Finsupp.linearCombination_apply,
-        s.map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom]
-      exact (Finsupp.apply_linearCombination R f.toLinearMap _ _).symm
-    _ = f x := by simp only [p, LinearEquiv.symm_apply_apply, s.eval_laurentExpansion]
+  have repr_transport {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (hΛ : Λ = s.form)
+      (p : QuantumTorus R (I →₀ ℤ) u Λ) :
+      (QuantumTorus.basis u Λ).repr p =
+        (QuantumTorus.basis u s.form).repr (hΛ ▸ p) := by
+    subst Λ
+    rfl
+  rw [repr_transport (s.map_form f hf), s.laurentExpansion_map]
 
 /-- In its own chart, a normalized monomial is represented by the same formal monomial. -/
 @[simp]
@@ -112,31 +130,5 @@ theorem laurentExpansion_exchangeElement (s : Seed c row u B)
         c.toScalar ((s.state.polynomial k).coeff l) •
           QuantumTorus.monomial u s.form (s.state.exchangeExponent k l) :=
   s.laurentExpansion_eq_iff.mpr (s.exchangeElement_eq_eval k).symm
-
-variable [DecidableEq K] {s t : Seed c row u B} {k : K}
-
-/-- A Laurent expansion supported off the mutated coordinate is valid in the adjacent chart
-with the same coefficients and the same selection of frozen inverses. -/
-theorem IsMutation.exists_repr_laurentExpansion_eq_of_support (h : s.IsMutation k t)
-    {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S)
-    (hoff : ∀ a ∈ ((QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)).support,
-      a (row k) = 0) :
-    ∃ hx : (x : B) ∈ t.chartAlgebra S,
-      (QuantumTorus.basis u t.form).repr (t.laurentExpansion S ⟨x, hx⟩) =
-        (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x) := by
-  let p := (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)
-  let q := (QuantumTorus.basis u t.form).repr.symm p
-  have he : t.chart.eval q = (x : B) := by
-    have hc := s.chart.eval_repr_symm_eq_of_eqOn t.chart p
-      (fun a ha ↦ (h.monomial_eq_of_apply_eq_zero (hoff a ha)).symm)
-    simpa only [p, q, LinearEquiv.symm_apply_apply, s.eval_laurentExpansion] using hc.symm
-  have hx : (x : B) ∈ t.chartAlgebra S := by
-    rw [← he, t.eval_mem_chartAlgebra_iff]
-    simpa only [q, LinearEquiv.apply_symm_apply, p, ← s.eval_mem_chartAlgebra_iff,
-      s.eval_laurentExpansion] using x.property
-  refine ⟨hx, ?_⟩
-  have hq : t.laurentExpansion S ⟨x, hx⟩ = q := t.laurentExpansion_eq_iff.mpr he
-  rw [hq]
-  exact (QuantumTorus.basis u t.form).repr.apply_symm_apply p
 
 end TauCeti.Seed

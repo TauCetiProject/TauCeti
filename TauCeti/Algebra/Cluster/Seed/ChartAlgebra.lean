@@ -242,6 +242,16 @@ theorem mem_chartAlgebra_iff_existsUnique_expansion (s : Seed c row u B)
     (linearIndependent_iff_injective_finsuppLinearCombination.mp s.chart.linearIndependent)
       (hq.2.trans he.symm)⟩, fun ⟨p, hp, _⟩ ↦ ⟨p, hp.1, hp.2⟩⟩
 
+/-- Evaluation lands in the chosen seed chart exactly when every supported exponent is
+nonnegative at the frozen coordinates kept polynomial. This expresses the support condition
+of `mem_chartAlgebra_iff_existsUnique_expansion` using the quantum torus basis. -/
+theorem eval_mem_chartAlgebra_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (p : QuantumTorus R (I →₀ ℤ) u s.form) :
+    s.chart.eval p ∈ s.chartAlgebra S ↔
+      ↑((QuantumTorus.basis u s.form).repr p).support ⊆
+        (chartExponents row S : Set (I →₀ ℤ)) := by
+  rw [s.chartAlgebra_eq_subalgebra, s.chart.eval_mem_subalgebra_iff]
+
 /-- Over a nontrivial coefficient semiring, a normalized monomial belongs to a chart precisely
 when its exponent is allowed. -/
 theorem monomial_mem_chartAlgebra_iff [Nontrivial R] (s : Seed c row u B)
