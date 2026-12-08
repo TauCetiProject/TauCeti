@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
@@ -46,12 +46,20 @@ systems.
 * `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`:
   the strong transformations, with identity components, between the pullback along `𝟭 Γ` and
   the original pseudofunctor;
-* `CategoryTheory.Pseudofunctor.pullbackCompHom`, `CategoryTheory.Pseudofunctor.pullbackCompInv`:
-  the strong transformations, with identity components, between the pullback along `f ⋙ g` and
-  the pullback along `g` and then along `f`;
-* `CategoryTheory.Pseudofunctor.restrictFiberPullback`: the strong transformation, with identity
-  components, comparing the strict fiber restriction of a pullback along `ψ × 𝟭` with the strict
-  fiber restriction at `ψ l`.
+* `CategoryTheory.Pseudofunctor.pullbackCompHom`, `CategoryTheory.Pseudofunctor.pullbackCompInv`,
+  `CategoryTheory.Pseudofunctor.pullbackCompEquiv`: the strong transformations, with identity
+  components, and adjoint equivalence between the pullback along `f ⋙ g` and the pullback along
+  `g` and then along `f`;
+* `CategoryTheory.Pseudofunctor.pullbackCompOfEqHom`,
+  `CategoryTheory.Pseudofunctor.pullbackCompOfEqInv`,
+  `CategoryTheory.Pseudofunctor.pullbackCompOfEqEquiv`: the strong transformations and adjoint
+  equivalence between the pullback along `h` and the iterated pullback along `g` then `f`, given
+  `f ⋙ g = h`;
+* `CategoryTheory.Pseudofunctor.restrictFiberPullback`,
+  `CategoryTheory.Pseudofunctor.restrictFiberPullbackInv`,
+  `CategoryTheory.Pseudofunctor.restrictFiberPullbackEquiv`: the strong transformations, with
+  identity components, and adjoint equivalence comparing the strict fiber restriction of a
+  pullback along `ψ × 𝟭` with the strict fiber restriction at `ψ l`.
 
 ## References
 
@@ -287,100 +295,265 @@ def pullbackCompInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' �
     exact (StrongTrans.id
       (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_comp φ ψ
 
+/-- The adjoint equivalence between the pullback along `f ⋙ g` and the pullback along `g` and then
+along `f`, with `1`-morphisms `pullbackCompHom` and `pullbackCompInv`. -/
+-- The body is exposed so that `hom` and `inv` reduce to `pullbackCompHom` and `pullbackCompInv`
+-- in downstream statements.
+@[expose] def pullbackCompEquiv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    Bicategory.Equivalence ((f ⋙ g).toPseudofunctor.comp F)
+      (f.toPseudofunctor.comp (g.toPseudofunctor.comp F)) where
+  hom := pullbackCompHom f g F
+  inv := pullbackCompInv f g F
+  unit := isoMk (fun x ↦ (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).symm) (fun {x y} φ ↦ by
+    have key {X Y : B} (u : X ⟶ Y) :
+        u ◁ (λ_ (𝟙 Y)).inv ≫
+          ((α_ u (𝟙 Y) (𝟙 Y)).inv ≫ (ρ_ u ≪≫ (λ_ u).symm).hom ▷ 𝟙 Y ≫
+            (α_ (𝟙 X) u (𝟙 Y)).hom ≫ 𝟙 X ◁ (ρ_ u ≪≫ (λ_ u).symm).hom ≫
+              (α_ (𝟙 X) (𝟙 X) u).inv) =
+          (ρ_ u ≪≫ (λ_ u).symm).hom ≫ (λ_ (𝟙 X)).inv ▷ u := by
+      dsimp only [Iso.trans_hom, Iso.symm_hom]
+      bicategory
+    exact key (F.map (g.map (f.map φ.as)).toLoc))
+  counit := isoMk (fun x ↦ λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))) (fun {x y} φ ↦ by
+    have key {X Y : B} (u : X ⟶ Y) :
+        u ◁ (λ_ (𝟙 Y)).hom ≫ (ρ_ u ≪≫ (λ_ u).symm).hom =
+          ((α_ u (𝟙 Y) (𝟙 Y)).inv ≫ (ρ_ u ≪≫ (λ_ u).symm).hom ▷ 𝟙 Y ≫
+            (α_ (𝟙 X) u (𝟙 Y)).hom ≫ 𝟙 X ◁ (ρ_ u ≪≫ (λ_ u).symm).hom ≫
+              (α_ (𝟙 X) (𝟙 X) u).inv) ≫ (λ_ (𝟙 X)).hom ▷ u := by
+      dsimp only [Iso.trans_hom, Iso.symm_hom]
+      bicategory
+    exact key (F.map (g.map (f.map φ.as)).toLoc))
+  left_triangle := by
+    apply Iso.ext
+    apply homCategory.ext
+    intro x
+    have key {X : B} :
+        (λ_ (𝟙 X)).inv ▷ 𝟙 X ≫ (α_ (𝟙 X) (𝟙 X) (𝟙 X)).hom ≫ 𝟙 X ◁ (λ_ (𝟙 X)).hom =
+          (λ_ (𝟙 X)).hom ≫ (ρ_ (𝟙 X)).inv := by
+      bicategory
+    simp only [leftZigzagIso_hom, leftZigzag_eq, Iso.trans_hom, Iso.symm_hom,
+      homCategory_comp_as_app, whiskerRight_as_app, associator_hom_as_app, whiskerLeft_as_app,
+      leftUnitor_hom_as_app, rightUnitor_inv_as_app]
+    exact key
+
+@[simp]
+lemma pullbackCompEquiv_hom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    (pullbackCompEquiv f g F).hom = pullbackCompHom f g F :=
+  rfl
+
+@[simp]
+lemma pullbackCompEquiv_inv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    (pullbackCompEquiv f g F).inv = pullbackCompInv f g F :=
+  rfl
+
+@[simp]
+lemma pullbackCompEquiv_unit_hom_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B)
+    (x : LocallyDiscrete Γ) :
+    (pullbackCompEquiv f g F).unit.hom.as.app x =
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).inv :=
+  (rfl)
+
+@[simp]
+lemma pullbackCompEquiv_unit_inv_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B)
+    (x : LocallyDiscrete Γ) :
+    (pullbackCompEquiv f g F).unit.inv.as.app x =
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom :=
+  (rfl)
+
+@[simp]
+lemma pullbackCompEquiv_counit_hom_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B)
+    (x : LocallyDiscrete Γ) :
+    (pullbackCompEquiv f g F).counit.hom.as.app x =
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom :=
+  (rfl)
+
+@[simp]
+lemma pullbackCompEquiv_counit_inv_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B)
+    (x : LocallyDiscrete Γ) :
+    (pullbackCompEquiv f g F).counit.inv.as.app x =
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).inv :=
+  (rfl)
+
+/-- The strong transformation from the pullback along `h` to the pullback along `g` and then along
+`f`, given `he : f ⋙ g = h`. Its components are `eqToHom` along `he.symm` (which reduces
+definitionally to the identity when `h.obj` is definitionally `(f ⋙ g).obj`), and its naturality
+and coherence are inherited from `pullbackCompHom`. -/
+-- The body is exposed so that the components reduce to `eqToHom` (and to `𝟙 _` when `h.obj` is
+-- definitionally `(f ⋙ g).obj`).
+@[expose] def pullbackCompOfEqHom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    h.toPseudofunctor.comp F ⟶ f.toPseudofunctor.comp (g.toPseudofunctor.comp F) where
+  app x := eqToHom (congrArg (fun k : Γ ⥤ Λ' ↦ F.obj ⟨k.obj x.as⟩) he.symm)
+  naturality φ := by subst he; exact (pullbackCompHom f g F).naturality φ
+  naturality_naturality η := by subst he; exact (pullbackCompHom f g F).naturality_naturality η
+  naturality_id x := by subst he; exact (pullbackCompHom f g F).naturality_id x
+  naturality_comp φ ψ := by subst he; exact (pullbackCompHom f g F).naturality_comp φ ψ
+
+/-- The strong transformation from the pullback along `g` and then along `f` to the pullback along
+`h`, given `he : f ⋙ g = h`. Its components are `eqToHom` along `he` (which reduces definitionally
+to the identity when `h.obj` is definitionally `(f ⋙ g).obj`), and its naturality and coherence
+are inherited from `pullbackCompInv`. -/
+-- The body is exposed so that the components reduce to `eqToHom` (and to `𝟙 _` when `h.obj` is
+-- definitionally `(f ⋙ g).obj`).
+@[expose] def pullbackCompOfEqInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ h.toPseudofunctor.comp F where
+  app x := eqToHom (congrArg (fun k : Γ ⥤ Λ' ↦ F.obj ⟨k.obj x.as⟩) he)
+  naturality φ := by subst he; exact (pullbackCompInv f g F).naturality φ
+  naturality_naturality η := by subst he; exact (pullbackCompInv f g F).naturality_naturality η
+  naturality_id x := by subst he; exact (pullbackCompInv f g F).naturality_id x
+  naturality_comp φ ψ := by subst he; exact (pullbackCompInv f g F).naturality_comp φ ψ
+
+@[simp]
+lemma pullbackCompOfEqHom_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    (pullbackCompOfEqHom f g h he F).app x =
+      eqToHom (congrArg (fun k : Γ ⥤ Λ' ↦ F.obj ⟨k.obj x.as⟩) he.symm) :=
+  rfl
+
+@[simp]
+lemma pullbackCompOfEqInv_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    (pullbackCompOfEqInv f g h he F).app x =
+      eqToHom (congrArg (fun k : Γ ⥤ Λ' ↦ F.obj ⟨k.obj x.as⟩) he) :=
+  rfl
+
+/-- The naturality isomorphism of `pullbackCompOfEqHom` agrees heterogeneously with that of
+`pullbackCompHom`. -/
+lemma pullbackCompOfEqHom_naturality_heq (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
+    HEq ((pullbackCompOfEqHom f g h he F).naturality φ)
+      ((pullbackCompHom f g F).naturality φ) := by
+  subst he
+  rfl
+
+/-- The naturality isomorphism of `pullbackCompOfEqInv` agrees heterogeneously with that of
+`pullbackCompInv`. -/
+lemma pullbackCompOfEqInv_naturality_heq (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
+    HEq ((pullbackCompOfEqInv f g h he F).naturality φ)
+      ((pullbackCompInv f g F).naturality φ) := by
+  subst he
+  rfl
+
+/-- The adjoint equivalence between the pullback along `h` and the pullback along `g` and then
+along `f`, given `he : f ⋙ g = h`, with `1`-morphisms `pullbackCompOfEqHom` and
+`pullbackCompOfEqInv`. -/
+-- The body is exposed so that `hom` and `inv` reduce to `pullbackCompOfEqHom` and
+-- `pullbackCompOfEqInv` in downstream statements.
+@[expose] def pullbackCompOfEqEquiv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    Bicategory.Equivalence (h.toPseudofunctor.comp F)
+      (f.toPseudofunctor.comp (g.toPseudofunctor.comp F)) where
+  hom := pullbackCompOfEqHom f g h he F
+  inv := pullbackCompOfEqInv f g h he F
+  unit := by subst he; exact (pullbackCompEquiv f g F).unit
+  counit := by subst he; exact (pullbackCompEquiv f g F).counit
+  left_triangle := by subst he; exact (pullbackCompEquiv f g F).left_triangle
+
+@[simp]
+lemma pullbackCompOfEqEquiv_hom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    (pullbackCompOfEqEquiv f g h he F).hom = pullbackCompOfEqHom f g h he F :=
+  rfl
+
+@[simp]
+lemma pullbackCompOfEqEquiv_inv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ') (he : f ⋙ g = h)
+    (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    (pullbackCompOfEqEquiv f g h he F).inv = pullbackCompOfEqInv f g h he F :=
+  rfl
+
+/-- The forward unit component of `pullbackCompOfEqEquiv` agrees heterogeneously with the inverse
+left unitor on `𝟙`. -/
+lemma pullbackCompOfEqEquiv_unit_hom_as_app_heq (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ')
+    (he : f ⋙ g = h) (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    HEq ((pullbackCompOfEqEquiv f g h he F).unit.hom.as.app x)
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).inv := by
+  subst he
+  rfl
+
+/-- The inverse unit component of `pullbackCompOfEqEquiv` agrees heterogeneously with the left
+unitor on `𝟙`. -/
+lemma pullbackCompOfEqEquiv_unit_inv_as_app_heq (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ')
+    (he : f ⋙ g = h) (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    HEq ((pullbackCompOfEqEquiv f g h he F).unit.inv.as.app x)
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom := by
+  subst he
+  rfl
+
+/-- The forward counit component of `pullbackCompOfEqEquiv` agrees heterogeneously with the left
+unitor on `𝟙`. -/
+lemma pullbackCompOfEqEquiv_counit_hom_as_app_heq (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ')
+    (he : f ⋙ g = h) (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    HEq ((pullbackCompOfEqEquiv f g h he F).counit.hom.as.app x)
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom := by
+  subst he
+  rfl
+
+/-- The inverse counit component of `pullbackCompOfEqEquiv` agrees heterogeneously with the inverse
+left unitor on `𝟙`. -/
+lemma pullbackCompOfEqEquiv_counit_inv_as_app_heq (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (h : Γ ⥤ Λ')
+    (he : f ⋙ g = h) (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    HEq ((pullbackCompOfEqEquiv f g h he F).counit.inv.as.app x)
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).inv := by
+  subst he
+  rfl
+
 /-! ### Comparing strict fiber restrictions under pullback -/
-
-private lemma restrictFiberPullback_naturality_id {D : Type*} [Category* D]
-    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
-    (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l (𝟙 a)) ≪≫ (λ_ _).symm).hom ≫
-        𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ◁ ((F.restrictFiber (ψ.obj l)).mapId a).hom =
-      ((((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).mapId a).hom ▷
-          𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ≫
-        (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).hom ≫ (ρ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).inv := by
-  have h {o : LocallyDiscrete (Γ × D)} {u₁ u₂ u₃ : o ⟶ o}
-      (e : F.map u₁ = F.map u₂) (η₁ : u₂ ⟶ 𝟙 o) (η₂ : u₁ ⟶ u₃) (η₃ : u₃ ⟶ 𝟙 o) :
-      (ρ_ (F.map u₁) ≪≫ eqToIso e ≪≫ (λ_ (F.map u₂)).symm).hom ≫
-          𝟙 (F.obj o) ◁ (F.map₂ η₁ ≫ (F.mapId o).hom) =
-        (F.map₂ η₂ ≫ F.map₂ η₃ ≫ (F.mapId o).hom) ▷ 𝟙 (F.obj o) ≫
-          (λ_ (𝟙 (F.obj o))).hom ≫ (ρ_ (𝟙 (F.obj o))).inv := by
-    obtain rfl := obj_ext_of_isDiscrete η₂
-    obtain rfl := obj_ext_of_isDiscrete η₃
-    obtain rfl := obj_ext_of_isDiscrete η₁
-    obtain rfl := Subsingleton.elim η₂ (𝟙 _)
-    obtain rfl := Subsingleton.elim η₃ η₁
-    simp
-  exact h _ _ _ _
-
-private lemma restrictFiberPullback_naturality_comp {D : Type*} [Category* D]
-    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
-    {a b c : LocallyDiscrete D} (f : a ⟶ b) (g : b ⟶ c) :
-    (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l (f ≫ g)) ≪≫ (λ_ _).symm).hom ≫
-        𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ◁ ((F.restrictFiber (ψ.obj l)).mapComp f g).hom =
-      ((((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).mapComp f g).hom ▷
-          𝟙 (F.obj ⟨(ψ.obj l, c.as)⟩) ≫
-        (α_ _ _ _).hom ≫
-          (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).map f ◁
-            (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l g) ≪≫ (λ_ _).symm).hom ≫
-          (α_ _ _ _).inv ≫
-            (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm).hom ▷
-              (F.restrictFiber (ψ.obj l)).map g ≫
-            (α_ _ _ _).hom := by
-  have hmap {x y : LocallyDiscrete D} (k : x ⟶ y) :
-      (ψ.prod (𝟭 D)).toPseudofunctor.map ((Prod.sectR l D).toPseudofunctor.map k) =
-        (Prod.sectR (ψ.obj l) D).toPseudofunctor.map k := by
-    obtain ⟨k⟩ := k
-    exact congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl)
-  have h {o₁ o₂ o₃ : LocallyDiscrete (Γ × D)} {u₁ u₂ u₃ : o₁ ⟶ o₃}
-      {f₁ f₂ : o₁ ⟶ o₂} {g₁ g₂ : o₂ ⟶ o₃}
-      (e₁ : F.map u₁ = F.map u₂) (e₂ : F.map f₁ = F.map f₂) (e₃ : F.map g₁ = F.map g₂)
-      (η₁ : u₂ ⟶ f₂ ≫ g₂) (η₂ : u₁ ⟶ u₃) (η₃ : u₃ ⟶ f₁ ≫ g₁)
-      (hf : f₁ = f₂) (hg : g₁ = g₂) :
-      (ρ_ (F.map u₁) ≪≫ eqToIso e₁ ≪≫ (λ_ (F.map u₂)).symm).hom ≫
-          𝟙 (F.obj o₁) ◁ (F.map₂ η₁ ≫ (F.mapComp f₂ g₂).hom) =
-        (F.map₂ η₂ ≫ F.map₂ η₃ ≫ (F.mapComp f₁ g₁).hom) ▷ 𝟙 (F.obj o₃) ≫
-          (α_ _ _ _).hom ≫
-            F.map f₁ ◁ (ρ_ (F.map g₁) ≪≫ eqToIso e₃ ≪≫ (λ_ (F.map g₂)).symm).hom ≫
-              (α_ _ _ _).inv ≫
-                (ρ_ (F.map f₁) ≪≫ eqToIso e₂ ≪≫ (λ_ (F.map f₂)).symm).hom ▷ F.map g₂ ≫
-                  (α_ _ _ _).hom := by
-    subst hf hg
-    obtain rfl := obj_ext_of_isDiscrete η₂
-    obtain rfl := obj_ext_of_isDiscrete η₃
-    obtain rfl := obj_ext_of_isDiscrete η₁
-    obtain rfl := Subsingleton.elim η₂ (𝟙 _)
-    obtain rfl := Subsingleton.elim η₃ η₁
-    simp
-  exact h _ _ _ _ _ _ (hmap f) (hmap g)
 
 /-- The comparison of the restriction to the strict fiber at `l` of the composite of `F` with
 `ψ × 𝟭 : Λ × D ⥤ Γ × D` with the restriction of `F` to the strict fiber at `ψ l`. The two
 restrictions have the same value `F (ψ l, d)` on objects, and their values
 `F (ψ.map (𝟙 l) ×ₘ f).toLoc` and `F (𝟙 (ψ l) ×ₘ f).toLoc` on arrows are equal by `ψ.map_id`. The
-components are identities, and the naturality isomorphisms are induced by these equalities and the
-unitors. -/
--- The body is exposed so that the component of a composite with this transformation is
--- definitionally the component of the other factor, as used by `EquivariantGroupoidLift.pullback`.
+components are definitionally identities, and the naturality isomorphisms are induced by these
+equalities and the unitors. -/
+-- The body is exposed so that the component reduces definitionally to
+-- `𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩)`. In `Cat` (as used by `EquivariantGroupoidLift.pullback`),
+-- precomposing with this identity component yields definitionally the other factor's component;
+-- in an arbitrary bicategory, the composite component is identified with the other component by
+-- a unitor.
 @[expose] def restrictFiberPullback {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) :
     StrongTrans (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l)
-      (F.restrictFiber (ψ.obj l)) where
-  app a := 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩)
-  naturality f := ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm
-  naturality_naturality η := by
-    obtain rfl := LocallyDiscrete.eq_of_hom η
-    rw [Subsingleton.elim η (𝟙 _), PrelaxFunctor.map₂_id, PrelaxFunctor.map₂_id]
-    have key {X Y : B} {u v : X ⟶ Y} (h : u = v) :
-        𝟙 u ▷ 𝟙 Y ≫ (ρ_ u ≪≫ eqToIso h ≪≫ (λ_ v).symm).hom =
-          (ρ_ u ≪≫ eqToIso h ≪≫ (λ_ v).symm).hom ≫ 𝟙 X ◁ 𝟙 v := by
-      subst h; simp
-    exact key _
-  naturality_id a := by exact restrictFiberPullback_naturality_id F ψ l a
-  naturality_comp f g := by exact restrictFiberPullback_naturality_comp F ψ l f g
+      (F.restrictFiber (ψ.obj l)) :=
+  pullbackCompOfEqInv (Prod.sectR l D) (ψ.prod (𝟭 D)) (Prod.sectR (ψ.obj l) D)
+    (Prod.sectR_comp_prod_id_eq ψ l) F
+
+/-- The inverse comparison to `restrictFiberPullback`, from the strict fiber restriction of `F` at
+`ψ l` to the strict fiber restriction at `l` of the pullback of `F` along `ψ × 𝟭`. -/
+-- The body is exposed so that the component reduces definitionally to
+-- `𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩)`, matching `restrictFiberPullback`.
+@[expose] def restrictFiberPullbackInv {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) :
+    StrongTrans (F.restrictFiber (ψ.obj l))
+      (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l) :=
+  pullbackCompOfEqHom (Prod.sectR l D) (ψ.prod (𝟭 D)) (Prod.sectR (ψ.obj l) D)
+    (Prod.sectR_comp_prod_id_eq ψ l) F
+
+/-- The adjoint equivalence between the strict fiber restriction at `l` of the pullback of `F`
+along `ψ × 𝟭` and the strict fiber restriction of `F` at `ψ l`, with forward arrow
+`restrictFiberPullback` and reverse arrow `restrictFiberPullbackInv`. -/
+-- The body is exposed so that `hom` and `inv` reduce definitionally to `restrictFiberPullback`
+-- and `restrictFiberPullbackInv`.
+@[expose] def restrictFiberPullbackEquiv {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) :
+    Bicategory.Equivalence (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l)
+      (F.restrictFiber (ψ.obj l)) :=
+  (pullbackCompOfEqEquiv (Prod.sectR l D) (ψ.prod (𝟭 D)) (Prod.sectR (ψ.obj l) D)
+    (Prod.sectR_comp_prod_id_eq ψ l) F).symm
 
 /-- The components of `restrictFiberPullback` are identities. -/
 @[simp]
 lemma restrictFiberPullback_app {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
     (restrictFiberPullback F ψ l).app a = 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) :=
+  rfl
+
+/-- The components of `restrictFiberPullbackInv` are identities. -/
+@[simp]
+lemma restrictFiberPullbackInv_app {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (restrictFiberPullbackInv F ψ l).app a = 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) :=
   rfl
 
 /-- The naturality isomorphisms of `restrictFiberPullback` are induced by
@@ -390,8 +563,76 @@ lemma restrictFiberPullback_naturality {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
     {a b : LocallyDiscrete D} (f : a ⟶ b) :
     (restrictFiberPullback F ψ l).naturality f =
-      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm :=
+      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm := by
+  apply eq_of_heq
+  refine (pullbackCompOfEqInv_naturality_heq (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f).trans ?_
+  have key {X Y : B} {u v : X ⟶ Y} (e : u = v) :
+      HEq (ρ_ u ≪≫ (λ_ u).symm) (ρ_ u ≪≫ eqToIso e ≪≫ (λ_ v).symm) := by
+    subst e
+    simp
+  exact key (restrictFiber_comp_prod_map F ψ l f)
+
+/-- The naturality isomorphisms of `restrictFiberPullbackInv` are induced by
+`(restrictFiber_comp_prod_map).symm` and the unitors. -/
+@[simp]
+lemma restrictFiberPullbackInv_naturality {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
+    {a b : LocallyDiscrete D} (f : a ⟶ b) :
+    (restrictFiberPullbackInv F ψ l).naturality f =
+      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f).symm ≪≫ (λ_ _).symm := by
+  apply eq_of_heq
+  refine (pullbackCompOfEqHom_naturality_heq (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f).trans ?_
+  have key {X Y : B} {u v : X ⟶ Y} (e : u = v) :
+      HEq (ρ_ u ≪≫ (λ_ u).symm) (ρ_ v ≪≫ eqToIso e.symm ≪≫ (λ_ u).symm) := by
+    subst e
+    simp
+  exact key (restrictFiber_comp_prod_map F ψ l f)
+
+@[simp]
+lemma restrictFiberPullbackEquiv_hom {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) :
+    (restrictFiberPullbackEquiv F ψ l).hom = restrictFiberPullback F ψ l :=
   rfl
+
+@[simp]
+lemma restrictFiberPullbackEquiv_inv {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) :
+    (restrictFiberPullbackEquiv F ψ l).inv = restrictFiberPullbackInv F ψ l :=
+  rfl
+
+@[simp]
+lemma restrictFiberPullbackEquiv_unit_hom_as_app {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (restrictFiberPullbackEquiv F ψ l).unit.hom.as.app a =
+      (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).inv :=
+  eq_of_heq (pullbackCompOfEqEquiv_counit_inv_as_app_heq (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a)
+
+@[simp]
+lemma restrictFiberPullbackEquiv_unit_inv_as_app {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (restrictFiberPullbackEquiv F ψ l).unit.inv.as.app a =
+      (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).hom :=
+  eq_of_heq (pullbackCompOfEqEquiv_counit_hom_as_app_heq (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a)
+
+@[simp]
+lemma restrictFiberPullbackEquiv_counit_hom_as_app {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (restrictFiberPullbackEquiv F ψ l).counit.hom.as.app a =
+      (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).hom :=
+  eq_of_heq (pullbackCompOfEqEquiv_unit_inv_as_app_heq (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a)
+
+@[simp]
+lemma restrictFiberPullbackEquiv_counit_inv_as_app {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (restrictFiberPullbackEquiv F ψ l).counit.inv.as.app a =
+      (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).inv :=
+  eq_of_heq (pullbackCompOfEqEquiv_unit_hom_as_app_heq (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a)
 
 end CategoryTheory.Pseudofunctor
 

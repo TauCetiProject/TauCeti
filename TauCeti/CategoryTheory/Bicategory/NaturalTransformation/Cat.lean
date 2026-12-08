@@ -22,10 +22,13 @@ isomorphism `e : T ≅ U` between the two functors `T` and `U` that the pseudofu
 `f`, as the composite `ρ_ T ≪≫ e ≪≫ (λ_ U).symm : T ≫ 𝟙 _ ≅ 𝟙 _ ≫ U`.
 
 This file reduces the conditions on such data to componentwise identities between the natural
-isomorphisms `e`: the unit and composition conditions
-(`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
-`Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), and the condition on an invertible
-modification with unitor components from a composite of two such transformations to the identity
+isomorphisms `e`: the component formulas (including for `e = eqToIso _`, via
+`Cat.rightUnitor_trans_leftUnitor_symm_eqToIso_hom_app` and `_inv_app`), the unit and composition
+conditions (`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
+`Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), pasting a modification square with
+equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), and the
+condition on an invertible modification with unitor components from a composite of two such
+transformations to the identity
 (`Cat.rightUnitor_trans_leftUnitor_symm_comp_modification`). The statements quantify over
 arbitrary `1`-morphisms, so that they apply by unification to goals whose `1`-morphisms are values
 of composite pseudofunctors, which `simp` and `rw` do not see through. The same reduction
@@ -52,10 +55,13 @@ equivalences, for an arbitrary source bicategory. Specializing `StrongTrans.equi
 the chosen component quasi-inverses, units, and counits gives
 `StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
 those counits; the component equations allow callers to use the equivalence without unfolding
-its construction. Conversely, the components of an equivalence in the bicategory of
-pseudofunctors into `Cat` form equivalences of categories (`Bicategory.Equivalence.appEquivalence`),
-so its component functors and those of its inverse are equivalences of categories
-(`Bicategory.Equivalence.isEquivalence_hom_app`, `Bicategory.Equivalence.isEquivalence_inv_app`).
+its construction. Conversely, an adjoint equivalence in `Cat` directly yields an equivalence of
+categories with the same functor, inverse, unit, and counit
+(`Bicategory.Equivalence.toEquivalence`), and the components of an equivalence in the bicategory
+of pseudofunctors into `Cat` form equivalences of categories
+(`Bicategory.Equivalence.appEquivalence`), so its component functors and those of its inverse are
+equivalences of categories (`Bicategory.Equivalence.isEquivalence_hom_app`,
+`Bicategory.Equivalence.isEquivalence_inv_app`).
 -/
 
 public section
@@ -80,6 +86,24 @@ of the inverse of `e`. -/
 lemma rightUnitor_trans_leftUnitor_symm_inv_app {D D' : Cat.{v, w}} {T U : D ⟶ D'} (e : T ≅ U)
     (X : D) :
     (ρ_ T ≪≫ e ≪≫ (λ_ U).symm).inv.toNatTrans.app X = e.inv.toNatTrans.app X := by
+  simp
+
+/-- The components of `ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm` are `eqToHom` along the induced object
+equality. -/
+lemma rightUnitor_trans_leftUnitor_symm_eqToIso_hom_app {D D' : Cat.{v, w}} {T U : D ⟶ D'}
+    (e : T = U) (X : D) :
+    (ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm).hom.toNatTrans.app X =
+      eqToHom (congrArg (fun F : D ⟶ D' ↦ F.toFunctor.obj X) e) := by
+  subst e
+  simp
+
+/-- The components of the inverse of `ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm` are `eqToHom` along the
+symmetric object equality. -/
+lemma rightUnitor_trans_leftUnitor_symm_eqToIso_inv_app {D D' : Cat.{v, w}} {T U : D ⟶ D'}
+    (e : T = U) (X : D) :
+    (ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm).inv.toNatTrans.app X =
+      eqToHom (congrArg (fun F : D ⟶ D' ↦ F.toFunctor.obj X) e.symm) := by
+  subst e
   simp
 
 /-- The unit condition for a strong transformation with identity component and naturality
@@ -140,6 +164,31 @@ lemma rightUnitor_trans_leftUnitor_symm_trans_modification {D D' : Cat.{v, w}}
       (ρ_ T ≪≫ e'' ≪≫ (λ_ V).symm).hom ≫ (λ_ (𝟙 D)).inv ▷ V := by
   ext X
   simpa using h X
+
+/-- Pasting a modification naturality square in `Cat` with identity-component equality-transport
+cells `ρ_ _ ≪≫ eqToIso _ ≪≫ (λ_ _).symm` preserves commutativity after replacing an index `x` by
+an equal index `y`. -/
+lemma pasting_rightUnitor_trans_leftUnitor_symm_eqToIso {I : Type*}
+    {A A' B B' C C' : Cat.{v, w}} {x y : I} (hxy : x = y)
+    (F : I → (A ⟶ A')) (G : I → (B ⟶ B')) (T : C ⟶ C')
+    (s : A ⟶ B) (s' : A' ⟶ B') (e : A ⟶ C) (e_ : A' ⟶ C') (e' : B ⟶ C) (e'_ : B' ⟶ C')
+    (m : s ≫ e' ⟶ e) (m' : s' ≫ e'_ ⟶ e_) (n : ∀ i, F i ≫ s' ⟶ s ≫ G i)
+    (c : F y ≫ e_ ⟶ e ≫ T) (c' : G y ≫ e'_ ⟶ e' ≫ T)
+    (hm : F y ◁ m' ≫ c =
+      ((α_ _ _ _).inv ≫ n y ▷ e'_ ≫ (α_ _ _ _).hom ≫
+        s ◁ c' ≫ (α_ _ _ _).inv) ≫ m ▷ T) :
+    F x ◁ m' ≫ ((α_ (F x) (𝟙 A') e_).inv ≫
+      (ρ_ (F x) ≪≫ eqToIso (congrArg F hxy) ≪≫ (λ_ (F y)).symm).hom ▷ e_ ≫
+      (α_ (𝟙 A) (F y) e_).hom ≫ 𝟙 A ◁ c ≫ (α_ (𝟙 A) e T).inv) =
+    ((α_ (F x) s' (𝟙 B' ≫ e'_)).inv ≫ n x ▷ (𝟙 B' ≫ e'_) ≫
+      (α_ s (G x) (𝟙 B' ≫ e'_)).hom ≫ s ◁
+        ((α_ (G x) (𝟙 B') e'_).inv ≫
+          (ρ_ (G x) ≪≫ eqToIso (congrArg G hxy) ≪≫ (λ_ (G y)).symm).hom ▷ e'_ ≫
+          (α_ (𝟙 B) (G y) e'_).hom ≫ 𝟙 B ◁ c' ≫ (α_ (𝟙 B) e' T).inv) ≫
+      (α_ s (𝟙 B ≫ e') T).inv) ≫ m ▷ T := by
+  subst hxy
+  ext X
+  simpa using congrArg (fun t ↦ t.toNatTrans.app X) hm
 
 end Cat
 
@@ -468,6 +517,20 @@ end CategoryTheory.Pseudofunctor.StrongTrans
 namespace CategoryTheory.Bicategory.Equivalence
 
 open Pseudofunctor.StrongTrans
+
+/-- An adjoint equivalence in `Cat` yields an equivalence of categories with the same functor,
+inverse, unit, and counit (without adjointifying). -/
+-- Exposed so that its functor, inverse, unit, and counit reduce directly to those of `e`.
+@[expose, simps]
+def toEquivalence {C D : Cat.{v, w}} (e : Bicategory.Equivalence C D) :
+    (C : Type w) ≌ D where
+  functor := e.hom.toFunctor
+  inverse := e.inv.toFunctor
+  unitIso := Cat.Hom.toNatIso e.unit
+  counitIso := Cat.Hom.toNatIso e.counit
+  functor_unitIso_comp X := by
+    have h := congrArg (fun α ↦ α.toNatTrans.app X) (congrArg Iso.hom e.left_triangle)
+    simpa [leftZigzagIso_hom, leftZigzag, bicategoricalComp] using h
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
 
