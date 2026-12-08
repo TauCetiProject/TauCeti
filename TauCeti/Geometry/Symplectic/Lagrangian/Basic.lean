@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -68,6 +69,9 @@ dimension count but no isotropic/Lagrangian vocabulary, which this file supplies
   `IsCoisotropic.isLagrangian_of_finrank` are the converses for an isotropic or coisotropic subspace
   of half the dimension. Isotropic subspaces have at most and coisotropic subspaces at least half
   the dimension (`IsIsotropic.two_mul_finrank_le`, `IsCoisotropic.finrank_le_two_mul_finrank`).
+* `TauCeti.SymplecticForm.isCoisotropic_of_finrank_le_finrank_add_one`: a subspace of codimension
+  at most one is coisotropic, since its symplectic orthogonal has dimension at most one and every
+  such subspace is isotropic (`isIsotropic_of_finrank_le_one`).
 * `TauCeti.SymplecticForm.isLagrangian_bot_iff` and `isLagrangian_top_iff`: the zero subspace, or
   the whole space, is Lagrangian exactly when the ambient space is zero.
 * `TauCeti.SymplecticForm.isLagrangian_prod_top_bot` and `isLagrangian_prod_bot_top`: the two
@@ -110,6 +114,12 @@ lemma mem_orthogonal_iff' {x : V} : x ∈ ω.orthogonal L ↔ ∀ y ∈ L, ω x 
 /-- The symplectic complement is antitone: a larger subspace has a smaller complement. -/
 lemma orthogonal_le (h : L ≤ L') : ω.orthogonal L' ≤ ω.orthogonal L :=
   ω.toBilinForm.orthogonal_le h
+
+/-- The complement of a sum is the intersection of the complements: a vector is `ω`-orthogonal
+to `L ⊔ L'` exactly when it is `ω`-orthogonal to `L` and to `L'`. -/
+lemma orthogonal_sup (ω : SymplecticForm V) (L L' : Submodule ℝ V) :
+    ω.orthogonal (L ⊔ L') = ω.orthogonal L ⊓ ω.orthogonal L' :=
+  Submodule.orthogonalBilin_sup L L'
 
 /-- A subspace is contained in the complement of its complement. -/
 lemma le_orthogonal_orthogonal : L ≤ ω.orthogonal (ω.orthogonal L) :=
@@ -233,7 +243,7 @@ lemma isLagrangian_top_iff : ω.IsLagrangian ⊤ ↔ Subsingleton V := by
 isotropic. -/
 lemma IsIsotropic.sup_span_singleton (h : ω.IsIsotropic L) {v : V} (hv : v ∈ ω.orthogonal L) :
     ω.IsIsotropic (L ⊔ ℝ ∙ v) :=
-  ω.isAlt.sup_span_singleton_le_orthogonal h hv
+  ω.isAlt.isRefl.sup_span_singleton_le_orthogonal h hv (ω.isAlt v)
 
 /-- An isotropic subspace contained in no strictly larger isotropic subspace is coisotropic. -/
 lemma isCoisotropic_of_maximal_isIsotropic (h : Maximal ω.IsIsotropic L) :
@@ -303,6 +313,25 @@ theorem iSupIndep_of_pairwise_apply_eq_zero {ι : Type*} {G : ι → Submodule �
   (isSymplectic_iff_disjoint.1 (hG j)).mono_right <| iSup₂_le fun _ hk w hw ↦
     mem_orthogonal_iff.2 fun y hy ↦ horth (Ne.symm hk) y hy w hw
 
+/-- A graph is isotropic exactly when its defining map is symmetric for a pairing whose
+associated product symplectic form is specified by the hypothesis. -/
+theorem isIsotropic_graph_iff_of_pairing
+    {V D : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup D] [Module ℝ D]
+    (ω : SymplecticForm (V × D)) (pair : D → V → ℝ)
+    (hω : ∀ x y, ω x y = pair y.2 x.1 - pair x.2 y.1)
+    (A : V →ₗ[ℝ] D) :
+    ω.IsIsotropic A.graph ↔ ∀ v w, pair (A v) w = pair (A w) v := by
+  rw [isIsotropic_iff]
+  constructor
+  · intro h v w
+    have hzero := h (v, A v) (by simp) (w, A w) (by simp)
+    rw [hω] at hzero
+    exact (sub_eq_zero.mp hzero).symm
+  · intro hsym v hv w hw
+    rw [LinearMap.mem_graph_iff] at hv hw
+    rw [hω]
+    simp [hv, hw, hsym]
+
 /-- A graph is Lagrangian exactly when its defining map is symmetric for a pairing whose
 associated product symplectic form is specified by the hypothesis. -/
 theorem isLagrangian_graph_iff_of_pairing
@@ -312,19 +341,11 @@ theorem isLagrangian_graph_iff_of_pairing
     (A : V →ₗ[ℝ] D) :
     ω.IsLagrangian A.graph ↔ ∀ v w, pair (A v) w = pair (A w) v := by
   constructor
-  · intro h v w
-    have hzero := (isIsotropic_iff.mp h.isIsotropic)
-      (v, A v) (by simp) (w, A w) (by simp)
-    rw [hω] at hzero
-    exact (sub_eq_zero.mp hzero).symm
+  · exact fun h ↦ (isIsotropic_graph_iff_of_pairing ω pair hω A).1 h.isIsotropic
   · intro hsym
     apply isLagrangian_iff.mpr
     constructor
-    · apply isIsotropic_iff.mpr
-      intro v hv w hw
-      rw [LinearMap.mem_graph_iff] at hv hw
-      rw [hω]
-      simp [hv, hw, hsym]
+    · exact (isIsotropic_graph_iff_of_pairing ω pair hω A).2 hsym
     · apply isCoisotropic_iff.mpr
       intro x hx
       rw [LinearMap.mem_graph_iff, ← sub_eq_zero]
@@ -376,6 +397,16 @@ lemma finrank_orthogonal (ω : SymplecticForm V) (L : Submodule ℝ V) :
 lemma orthogonal_orthogonal (ω : SymplecticForm V) (L : Submodule ℝ V) :
     ω.orthogonal (ω.orthogonal L) = L :=
   ω.toBilinForm.orthogonal_orthogonal ω.nondegenerate ω.isRefl L
+
+/-- **A subspace of codimension at most one is coisotropic.** Its symplectic orthogonal has
+dimension at most one, so it is isotropic, and is therefore contained in its own symplectic
+orthogonal, which is the subspace itself. -/
+theorem isCoisotropic_of_finrank_le_finrank_add_one (hL : finrank ℝ V ≤ finrank ℝ L + 1) :
+    ω.IsCoisotropic L := by
+  have h : ω.IsIsotropic (ω.orthogonal L) :=
+    isIsotropic_of_finrank_le_one (by rw [finrank_orthogonal]; omega)
+  rw [isCoisotropic_iff_le]
+  exact (isIsotropic_iff_le.1 h).trans (ω.orthogonal_orthogonal L).le
 
 /-- The complement of an intersection is the sum of the complements. -/
 lemma orthogonal_inf (ω : SymplecticForm V) (L L' : Submodule ℝ V) :

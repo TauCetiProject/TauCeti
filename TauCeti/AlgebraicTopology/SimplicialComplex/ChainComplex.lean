@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.Single
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.RingTheory.Finiteness.Finsupp
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
 
@@ -28,7 +30,13 @@ signs are central, so the coefficient ring need not be commutative.
 The comparison with the cellular chain complex of the realization is separate.  Both complexes
 are indexed by `RealizationCell`, so that comparison reduces to computing the cellular incidence
 coefficients in these ordered coordinates.  The support of each simplicial cell boundary is
-identified explicitly with its codimension-one faces.
+identified explicitly with its codimension-one faces; in particular the boundary of a multiple of
+a positive-dimensional cell vanishes only when the coefficient does
+(`TauCeti.OrderedSimplicialChain.boundary_single_eq_zero_iff`).
+
+On a finite vertex type the chain modules are finitely generated. Over a ring with the strong
+rank condition, the rank of the `n`-chains is the number of faces with `n + 1` vertices
+(`TauCeti.finrank_orderedSimplicialChainComplex_X`).
 
 ## Main definitions
 
@@ -172,6 +180,17 @@ theorem boundary_single {n : ℕ}
   simp only [boundary, linearCombination_single, boundaryCell, Finset.smul_sum, smul_single,
     smul_eq_mul, mul_one, hc]
 
+/-- The boundary of a multiple of a positive-dimensional cell vanishes only when the coefficient
+does: the face opposite the first vertex carries that coefficient. -/
+theorem boundary_single_eq_zero_iff {n : ℕ}
+    (c : _root_.AbstractSimplicialComplex.RealizationCell K (n + 1)) (a : R) :
+    boundary R n (single c a) = 0 ↔ a = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, single_zero, map_zero]⟩
+  have h0 := congrArg (fun z ↦ z (c.face 0)) h
+  simpa only [boundary_single, Finsupp.finsetSum_apply, Finsupp.smul_apply, single_apply,
+    c.face_injective.eq_iff, smul_ite, smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    Fin.val_zero, pow_zero, one_smul, Finsupp.coe_zero, Pi.zero_apply] using h0
+
 variable {R} in
 /-- Every cell in the support of the image, under a linear map, of the boundary of a cell lies in
 the support of the image of one of its codimension-one faces. -/
@@ -239,6 +258,29 @@ theorem orderedSimplicialChainComplex_d (n : ℕ) :
           eqToHom (orderedSimplicialChainComplex_X R n).symm := by
   simp only [orderedSimplicialChainComplex, ChainComplex.of_d]
   rfl
+
+/-- The ordered `n`-chains vanish when every face of `K` has at most `n` vertices: an `n`-cell has
+`n + 1` vertices. -/
+theorem isZero_orderedSimplicialChainComplex_X {n : ℕ} (h : ∀ σ ∈ K, σ.card ≤ n) :
+    Limits.IsZero ((orderedSimplicialChainComplex K R).X n) := by
+  have : IsEmpty (_root_.AbstractSimplicialComplex.RealizationCell K n) :=
+    ⟨fun c ↦ by have := h _ c.val.property; have := c.property; omega⟩
+  rw [orderedSimplicialChainComplex_X, ModuleCat.isZero_iff_subsingleton]
+  infer_instance
+
+/-- The ordered `n`-chains of a complex on a finite vertex type form a finitely generated
+module. -/
+instance [Finite ι] (n : ℕ) : Module.Finite R ((orderedSimplicialChainComplex K R).X n) := by
+  rw [orderedSimplicialChainComplex_X]
+  exact inferInstanceAs (Module.Finite R (OrderedSimplicialChain K R n))
+
+/-- The ordered `n`-chains of a complex are a free module whose rank is the number of faces with
+`n + 1` vertices. When there are infinitely many such faces, both sides are the junk value `0`. -/
+theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition R] (n : ℕ) :
+    Module.finrank R ((orderedSimplicialChainComplex K R).X n) =
+      {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
+  rw [orderedSimplicialChainComplex_X, ← _root_.AbstractSimplicialComplex.card_realizationCell]
+  exact Module.finrank_eq_nat_card_basis Finsupp.basisSingleOne
 
 /-- A short complex of modules whose first map is the differential `X (n + 1) ⟶ X n` of the
 ordered chain complex is exact exactly when every `n`-chain killed by its second map is a

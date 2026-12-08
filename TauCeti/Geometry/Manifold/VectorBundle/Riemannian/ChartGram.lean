@@ -45,6 +45,8 @@ API replace them.
   basis of the tangent space given by the trivialization.
 * `Riemannian.Tensor.chartLocalFrame_eq_symmL`: the frame is the inverse trivialization applied to
   the basis of the model space.
+* `Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame`: the
+  derivative of the inverse chart sends the reindexed basis of the model space to the frame.
 * `Riemannian.Tensor.mvfderiv_chartLocalFrame`: on a boundaryless manifold, differentiating along
   the frame is taking coordinate partial derivatives in the chart.
 * `Riemannian.Tensor.contMDiffAt_chartLocalFrame` and
@@ -55,6 +57,10 @@ API replace them.
   inner product in the basis given by the trivialization.
 * `Riemannian.Tensor.gram_basisAt_finBasis_reindex`: it is the Gram matrix of the basis of the
   tangent space given by the trivialization and a reindexing of the basis of the model space.
+* `Riemannian.Tensor.chartMetricForm`, `Riemannian.Tensor.chartMetricForm_apply` and
+  `Riemannian.Tensor.toMatrix_chartMetricForm`: the
+  metric read in the chart as a bilinear form on the model space, whose matrix in
+  `Module.finBasis ℝ E` is the chart Gram matrix at every point.
 * `Riemannian.Tensor.posDef_chartGramMatrix`: positive-definiteness on the base set.
 * `Riemannian.Tensor.chartGramMatrix_det_pos`: strict positivity of its determinant there.
 * `Riemannian.Tensor.contMDiffOn_chartGramMatrix_entry`: smoothness of Gram-matrix entries.
@@ -149,6 +155,21 @@ theorem chartLocalFrame_eq_symmL (α x : M) (i : Fin (Module.finrank ℝ E)) :
   · rw [chartLocalFrame_def, Trivialization.localFrame_apply_of_notMem _ _ hx,
       Trivialization.symmL_apply_of_notMem _ hx]
 
+/-- In the chart at `α`, the derivative of the inverse chart sends the reindexed
+`Module.finBasis` basis of the model space to the reindexed chart-local frame. -/
+theorem mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame {ι : Type*}
+    (σ : Fin (Module.finrank ℝ E) ≃ ι) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target)
+    (i : ι) :
+    mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y
+        ((Module.finBasis ℝ E).reindex σ i) =
+      chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
+  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
+    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
+  rw [chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
+    (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
+  -- The two sides differ only in the base point named in the type of the tangent space.
+  rfl
+
 /-- Each member of `chartLocalFrame` is `C^n` on the tangent-trivialization base set. -/
 theorem contMDiffOn_chartLocalFrame {n : ℕ∞ω} [IsManifold I (n + 1) M]
     (α : M) (i : Fin (Module.finrank ℝ E)) :
@@ -205,6 +226,30 @@ theorem chartGramMatrix_eq_toMatrix (α : M) {x : M}
     simpa only [TangentBundle.trivializationAt_baseSet] using hx
   simp only [chartGramMatrix_apply, chartLocalFrame_apply_of_mem_chart_source α hx',
     LinearMap.BilinForm.toMatrix_apply, innerₗ_apply_apply]
+
+/-- The metric at `x`, read in the coordinates of the tangent trivialization at `α`: the bilinear
+form on the model space `E` pulled back along the inverse trivialization at `x`. -/
+def chartMetricForm (α x : M) : LinearMap.BilinForm ℝ E :=
+  (innerₗ (TangentSpace I x)).compl₁₂
+    ((trivializationAt E (TangentSpace I) α).symmL ℝ x).toLinearMap
+    ((trivializationAt E (TangentSpace I) α).symmL ℝ x).toLinearMap
+
+omit [FiniteDimensional ℝ E] in
+/-- The metric read in the chart pairs two vectors of the model space through the inner product of
+their images under the inverse trivialization. -/
+@[simp]
+theorem chartMetricForm_apply (α x : M) (u v : E) :
+    chartMetricForm (I := I) α x u v =
+      inner ℝ ((trivializationAt E (TangentSpace I) α).symmL ℝ x u)
+        ((trivializationAt E (TangentSpace I) α).symmL ℝ x v) := (rfl)
+
+/-- At every point, including outside the chart domain, the chart Gram matrix is the matrix of
+the metric read in the chart, in the basis `Module.finBasis ℝ E`. -/
+theorem toMatrix_chartMetricForm (α x : M) :
+    LinearMap.BilinForm.toMatrix (Module.finBasis ℝ E) (chartMetricForm (I := I) α x) =
+      chartGramMatrix (I := I) α x := by
+  ext i j
+  simp [chartLocalFrame_eq_symmL, LinearMap.BilinForm.toMatrix_apply]
 
 /-- The Gram matrix of the chart-local frame is positive-definite on the tangent-trivialization
 base set. -/

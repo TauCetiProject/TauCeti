@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.LinearFactor
 
 /-!
@@ -50,6 +51,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 
 * `Polynomial.coeff_taylor_eq_sum`: the coefficients of the Taylor expansion as finite sums of
   binomial multiples of the coefficients of `p` times powers of `r`.
+* `Polynomial.coeff_taylor_eq_coeff_of_natDegree_le`: for `p.natDegree ≤ d`, the degree-`d`
+  coefficient of `taylor r p` equals `p.coeff d`.
 * `Polynomial.taylor_mul_X_sub_C`, `Polynomial.taylor_mul_X_sub_C_pow`,
   `Polynomial.taylor_X_sub_C_pow`: the Taylor expansion at `r` of `p * (X - C r) ^ m` is
   `taylor r p * X ^ m`, and that of `(X - C r) ^ m` is `X ^ m`, over any ring.
@@ -76,6 +79,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   and those of order less than `m` vanish on multiples of `g ^ m` when `g(ζ) = 0`.
 * `Polynomial.eval_hasseDeriv_X_sub_C_pow`: the Hasse derivatives of `(X - r) ^ m` at `r`, over any
   ring.
+* `Polynomial.exists_taylor_X_pow_sub_C_eq_C_mul_add_X_pow`: Taylor expansion of `X ^ p - C b` at
+  `a` modulo `p` when `p ∣ a ^ p - b`.
 * `Polynomial.taylor_comp_C_mul_X`, `Polynomial.eval_hasseDeriv_comp_C_mul_X`: the Taylor
   expansion and the Hasse derivatives of a rescaled polynomial `p(a X)`.
 * `Polynomial.nextCoeff_taylor`: the subleading coefficient of the Taylor expansion of `p` at `r`
@@ -103,6 +108,14 @@ theorem coeff_taylor_eq_sum {R : Type*} [Semiring R] {p : R[X]} {N : ℕ} (hN : 
     ((Nat.sub_le _ _).trans_lt hN))]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [hasseDeriv_coeff, nsmul_eq_mul, mul_assoc]
+
+/-- If `p.natDegree ≤ d`, the degree-`d` coefficient of `taylor r p` equals `p.coeff d`. -/
+theorem coeff_taylor_eq_coeff_of_natDegree_le {R : Type*} [Semiring R] {p : R[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (r : R) : (taylor r p).coeff d = p.coeff d := by
+  rcases hp.eq_or_lt with rfl | hlt
+  · rw [coeff_taylor_natDegree, coeff_natDegree]
+  · rw [coeff_eq_zero_of_natDegree_lt ((natDegree_taylor _ _).trans_lt hlt),
+      coeff_eq_zero_of_natDegree_lt hlt]
 
 /-- Translating `p * (X - r)` by `r` gives `taylor r p * X`. Unlike `Polynomial.taylor_mul`, this
 does not need commutativity: the coefficients of `X - C r` commute with `X + C r`. -/
@@ -255,6 +268,21 @@ derivative of `p` of order less than `n` vanishes at `r`. -/
 theorem le_rootMultiplicity_iff_forall_eval_hasseDeriv_eq_zero {p : R[X]} (hp : p ≠ 0) {r : R}
     {n : ℕ} : n ≤ p.rootMultiplicity r ↔ ∀ i < n, (hasseDeriv i p).eval r = 0 := by
   rw [le_rootMultiplicity_iff hp, X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
+
+/-- For a prime `p` and elements `a, b : R` of a commutative ring with `(p : R) ∣ a ^ p - b`,
+the Taylor expansion `(X + C a) ^ p - C b` agrees with `X ^ p` modulo `C (p : R)`. -/
+theorem exists_taylor_X_pow_sub_C_eq_C_mul_add_X_pow {p : ℕ} (hp : p.Prime) {a b : R}
+    (hab : (p : R) ∣ a ^ p - b) :
+    ∃ A : R[X], taylor a (X ^ p - C b) = C (p : R) * A + X ^ p := by
+  obtain ⟨γ, hγ⟩ := hab
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp X (C a)
+  refine ⟨X * C a * r + C γ, ?_⟩
+  have hcb : C (a ^ p) - C b = C (p : R) * C γ := by
+    rw [← C_sub, hγ, C_mul, C_eq_natCast]
+  rw [map_sub, taylor_X_pow, taylor_C, hr, ← C_pow]
+  calc X ^ p + C (a ^ p) + (p : R[X]) * X * C a * r - C b
+      = X ^ p + (p : R[X]) * X * C a * r + (C (a ^ p) - C b) := by ring
+    _ = C (p : R) * (X * C a * r + C γ) + X ^ p := by rw [hcb, C_eq_natCast]; ring
 
 end Polynomial
 

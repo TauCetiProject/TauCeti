@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.MetricSpace.ProperSpace.Real
+public import Mathlib.Topology.Instances.NNReal.Lemmas
 
 /-!
 # Moore paths and the Moore loop space
@@ -42,6 +43,7 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
 * `TauCeti.MoorePath.symm`: the reversal of a Moore path.
 * `TauCeti.MoorePath.rescale γ ℓ`: the Moore path `γ` reparametrized to the length `ℓ`.
 * `TauCeti.MoorePath.map`: the image of a Moore path under a continuous map.
+* `TauCeti.MoorePath.extend`: a Moore path as a function on `ℝ`, constant before time `0`.
 * `TauCeti.MoorePath.pathsBetween A B`: the Moore paths from `A` to `B`, the path space
   `P_{A→B} X`.
 * `TauCeti.MoorePath.pathsBetweenSymm A B`: reversal of paths `P_{A→B} X → P_{B→A} X`.
@@ -63,7 +65,8 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
 * `Continuous.moorePath_trans`: concatenation is continuous.
 * `TauCeti.MoorePath.isClosed_pathsBetween`: the paths between closed subsets form a closed
   subspace.
-* `TauCeti.MooreLoopSpace.instContinuousMul`: the Moore loop space is a topological monoid.
+* `TauCeti.MooreLoopSpace.instContinuousMul`: the Moore loop space is a topological monoid; it
+  is left cancellative, and Hausdorff when `X` is.
 * `TauCeti.MooreLoopSpace.lengthHomeomorph`: the Moore loop space of a point is `[0, ∞)`.
 
 ## References
@@ -145,6 +148,10 @@ theorem isEmbedding_length_toContinuousMap :
   eq_induced := rfl
   injective _ _ h := ext (Prod.ext_iff.1 h).1 fun t ↦ congr($((Prod.ext_iff.1 h).2) t)
 
+/-- The Moore paths in a Hausdorff space form a Hausdorff space. -/
+instance [T2Space X] : T2Space (MoorePath X) :=
+  isEmbedding_length_toContinuousMap.t2Space
+
 @[fun_prop]
 theorem continuous_length : Continuous (length : MoorePath X → ℝ≥0) :=
   continuous_fst.comp isEmbedding_length_toContinuousMap.continuous
@@ -181,6 +188,29 @@ theorem continuous_source : Continuous (source : MoorePath X → X) :=
 @[fun_prop]
 theorem continuous_target : Continuous (target : MoorePath X → X) :=
   continuous_eval.comp (continuous_id.prodMk continuous_length)
+
+/-! ### Moore paths on `ℝ` -/
+
+/-- A Moore path as a function on `ℝ`: `t ↦ γ t` for `t ≥ 0`, constant at the source for `t ≤ 0`.
+-/
+def extend (γ : MoorePath X) : C(ℝ, X) :=
+  γ.toContinuousMap.comp ContinuousMap.realToNNReal
+
+@[simp]
+theorem extend_apply (γ : MoorePath X) (t : ℝ) : γ.extend t = γ t.toNNReal :=
+  (rfl)
+
+theorem extend_coe (γ : MoorePath X) (t : ℝ≥0) : γ.extend t = γ t := by
+  rw [extend_apply, Real.toNNReal_coe]
+
+/-- A Moore path read on `ℝ` is at its source at non-positive times. -/
+theorem extend_of_nonpos (γ : MoorePath X) {t : ℝ} (ht : t ≤ 0) : γ.extend t = γ.source := by
+  rw [extend_apply, Real.toNNReal_of_nonpos ht, source_def]
+
+/-- A Moore path read on `ℝ` is at its target from time `length` on. -/
+theorem extend_of_length_le (γ : MoorePath X) {t : ℝ} (ht : (γ.length : ℝ) ≤ t) :
+    γ.extend t = γ.target := by
+  rw [extend_apply, γ.apply_of_length_le (by simpa using Real.toNNReal_le_toNNReal ht)]
 
 /-! ### Constant paths -/
 
@@ -585,9 +615,25 @@ theorem map_const (y : Y) (γ : MoorePath X) :
 theorem map_symm (f : C(X, Y)) (γ : MoorePath X) : γ.symm.map f = (γ.map f).symm :=
   (rfl)
 
+/-- The image of a rescaled path is the rescaled image. -/
+@[simp]
+theorem map_rescale (f : C(X, Y)) (γ : MoorePath X) (ℓ : ℝ≥0) :
+    (γ.rescale ℓ).map f = (γ.map f).rescale ℓ :=
+  (rfl)
+
 @[fun_prop]
 theorem continuous_map (f : C(X, Y)) : Continuous (map f : MoorePath X → MoorePath Y) :=
   continuous_iff.2 ⟨continuous_length, f.continuous.comp continuous_eval⟩
+
+/-- **Images of Moore paths under a continuous family of maps** depend continuously on the
+parameter and the path: if `(t, x) ↦ φ t x` is continuous, so is `(t, γ) ↦ φ t ∘ γ`. -/
+theorem continuous_map_of_continuous_uncurry {T : Type*} [TopologicalSpace T]
+    {φ : T → C(X, Y)} (hφ : Continuous fun p : T × X ↦ φ p.1 p.2) :
+    Continuous fun p : T × MoorePath X ↦ p.2.map (φ p.1) :=
+  continuous_iff.2
+    ⟨(continuous_length.comp continuous_snd).congr fun p ↦ by simp,
+      (hφ.comp <| (continuous_fst.comp continuous_fst).prodMk <|
+        (continuous_snd.comp continuous_fst).moorePath_eval continuous_snd).congr fun p ↦ by simp⟩
 
 /-! ### Paths between subsets -/
 
@@ -712,6 +758,10 @@ theorem isEmbedding_toMoorePath :
 theorem continuous_toMoorePath : Continuous (toMoorePath : MooreLoopSpace X x → MoorePath X) :=
   isEmbedding_toMoorePath.continuous
 
+/-- The Moore loop space of a Hausdorff space is Hausdorff. -/
+instance [T2Space X] : T2Space (MooreLoopSpace X x) :=
+  isEmbedding_toMoorePath.t2Space
+
 instance : One (MooreLoopSpace X x) :=
   ⟨⟨MoorePath.refl x, MoorePath.source_refl x, MoorePath.target_refl x⟩⟩
 
@@ -733,6 +783,19 @@ instance : Monoid (MooreLoopSpace X x) where
   mul_assoc γ δ ε := ext (MoorePath.trans_assoc _ _ _ _ _)
   one_mul γ := ext (MoorePath.refl_trans _ _)
   mul_one γ := ext (MoorePath.trans_refl _ _)
+
+/-- Moore loops can be cancelled on the left: the loop `δ` is read off `γ * δ` after time
+`γ.length`. -/
+instance : IsLeftCancelMul (MooreLoopSpace X x) where
+  mul_left_cancel γ δ δ' h := by
+    have h' : γ.toMoorePath.trans δ.toMoorePath (by simp) =
+        γ.toMoorePath.trans δ'.toMoorePath (by simp) := by
+      simpa only [toMoorePath_mul] using congrArg toMoorePath h
+    have hL := congrArg MoorePath.length h'
+    rw [MoorePath.length_trans, MoorePath.length_trans] at hL
+    refine ext (MoorePath.ext (add_left_cancel hL) fun t ↦ ?_)
+    rw [← MoorePath.trans_apply_length_add γ.toMoorePath δ.toMoorePath (by simp), h',
+      MoorePath.trans_apply_length_add]
 
 /-- The Moore loop space is a topological monoid. -/
 instance instContinuousMul : ContinuousMul (MooreLoopSpace X x) where
@@ -759,6 +822,12 @@ theorem toMoorePath_apply_zero (γ : MooreLoopSpace X x) : γ.toMoorePath 0 = x 
 @[simp]
 theorem toMoorePath_apply_length (γ : MooreLoopSpace X x) : γ.toMoorePath γ.length = x :=
   γ.target_eq
+
+/-- Up to the length of `γ`, the loop `γ * δ` runs through `γ`. -/
+theorem toMoorePath_mul_apply_of_le (γ δ : MooreLoopSpace X x) {t : ℝ≥0} (ht : t ≤ γ.length) :
+    (γ * δ).toMoorePath t = γ.toMoorePath t := by
+  rw [toMoorePath_mul]
+  exact MoorePath.trans_apply_of_le _ _ (by simp) ht
 
 @[simp]
 theorem length_one : (1 : MooreLoopSpace X x).length = 0 :=
@@ -864,6 +933,19 @@ theorem lengthHomeomorph_apply [Subsingleton X] (γ : MooreLoopSpace X x) :
 theorem lengthHomeomorph_symm_apply [Subsingleton X] (L : ℝ≥0) :
     (lengthHomeomorph x).symm L = constOfLength x L :=
   (rfl)
+
+/-- When `X` is a point, every Moore loop is the constant loop of its duration. -/
+@[simp]
+theorem constOfLength_length [Subsingleton X] (γ : MooreLoopSpace X x) :
+    constOfLength x γ.length = γ :=
+  (lengthHomeomorph x).symm_apply_apply γ
+
+/-- When `X` is a point, the constant loops are a two-sided inverse of the length: every Moore
+loop is the constant loop of its length. -/
+theorem constOfLengthHom_comp_lengthHom [Subsingleton X] :
+    (constOfLengthHom x).comp (lengthHom x) = ContinuousMonoidHom.id (MooreLoopSpace X x) :=
+  ContinuousMonoidHom.ext fun γ ↦ by
+    simp [lengthHom_apply, constOfLengthHom_apply]
 
 variable {x}
 

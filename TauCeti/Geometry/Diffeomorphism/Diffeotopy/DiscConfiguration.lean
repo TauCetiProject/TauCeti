@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Configuration
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Disjoint
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.RadialContraction
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Orientation
+import TauCeti.Data.Set.Pairwise
 
 /-!
 # Moving finite ordered configurations of discs
@@ -118,11 +119,9 @@ theorem exists_diffeotopy_eqOn_of_pairwise_disjoint [T2Space M] [Finite ι]
   classical
   cases nonempty_fintype ι
   -- Step 1: match the centres, which are distinct because the images are disjoint.
-  have hcentre {h : ι → SmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ E M}
-      (hd : Pairwise (Disjoint on fun i ↦ range (h i))) : Injective fun i ↦ h i 0 :=
-    fun i j hij ↦ by_contra fun hne ↦ (hd hne).ne_of_mem (mem_range_self 0) (mem_range_self 0) hij
   obtain ⟨Φ₀, K₀, hK₀, hK₀U, hΦ₀K₀, hΦ₀⟩ := exists_diffeotopy_final_comp_eq_of_isPreconnected
-    (n := ∞) (m := ⊤) hdim le_top le_rfl hU hUc (hcentre hfd) (hcentre hgd)
+    (n := ∞) (m := ⊤) hdim le_top le_rfl hU hUc (hfd.injective_apply_of_disjoint_range fun _ ↦ 0)
+    (hgd.injective_apply_of_disjoint_range fun _ ↦ 0)
     (fun i ↦ hfU i (mem_range_self 0)) (fun i ↦ hgU i (mem_range_self 0))
   let f' (i : ι) := (f i).transDiffeomorph Φ₀.final
   have hf'0 (i : ι) : f' i 0 = g i 0 := by
@@ -168,10 +167,11 @@ theorem exists_diffeotopy_eqOn_of_pairwise_disjoint [T2Space M] [Finite ι]
     ((hKf.union hK₀).union hKL).union hKg,
     union_subset (union_subset (union_subset (hKfU.trans (iUnion_subset hfU)) hK₀U) hKLU')
       (hKgU.trans (iUnion_subset hgU)), fun t y hy ↦ ?_, fun i x hx ↦ ?_⟩
-  · simp only [mem_union, not_or] at hy
-    rw [Diffeotopy.trans_apply, hSfK t y hy.1.1.1, Diffeotopy.trans_apply,
-      hΦ₀K₀ t hy.1.1.2, id_eq, Diffeotopy.trans_apply, hLK t y hy.1.2,
-      Diffeotopy.symm_apply_eq_self_iff, hSgK t y hy.2]
+  · have hfix := Diffeotopy.eqOn_id_trans (fun t _ h ↦ hSfK t _ h)
+      (fun t ↦ Diffeotopy.eqOn_id_trans hΦ₀K₀
+        (fun t ↦ Diffeotopy.eqOn_id_trans (fun t _ h ↦ hLK t _ h)
+          (Diffeotopy.eqOn_id_symm (fun t _ h ↦ hSgK t _ h)) t) t) t
+    exact hfix (by simpa only [union_assoc, mem_compl_iff] using hy)
   · have hSfi := hSf i hx
     have hLi := hL i (Finset.mem_univ i) hx
     have hSgi := hSg i hx

@@ -12,6 +12,8 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.Topology.Sober
 
@@ -51,11 +53,16 @@ comparison with `IsAlteration` requires an irreducible source.
 * `AlgebraicGeometry.Scheme.Hom.isFiniteOverGenericPoints_iff_forall_finite_preimage_singleton`:
   for morphisms locally of finite type, it says that the fibres over the component-generic
   points are finite sets.
+* `Scheme.Hom.IsFiniteOverGenericPoints.pullback_fst_comp_comp`: if `f ≫ c` and `g ≫ c` are
+  finite over the generic points of `W`, so is `X ×_Z Y ⟶ W`; nothing is assumed of `c : Z ⟶ W`.
 * `Scheme.Hom.isFiniteOverGenericPoints_of_isFinite_morphismRestrict`: a morphism finite over an
   open subscheme containing the component-generic points is finite over the generic points.
 * `Scheme.Hom.isFiniteOverGenericPoints_iff_exists_isFinite_morphismRestrict`:
   a proper morphism is finite over the generic points exactly when it is finite over an open
   subscheme containing them.
+* `AlgebraicGeometry.Scheme.Hom.IsNoetherianAlteration.residueDegree_pos`: the generic degrees
+  `[κ(x) : κ(f x)]` of a noetherian alteration, at the component-generic points `x` of its source,
+  are positive.
 * `AlgebraicGeometry.Scheme.Hom.IsNoetherianAlteration.comp`: noetherian alterations compose.
 * `AlgebraicGeometry.Scheme.Hom.isNoetherianAlteration_iff_isAlteration`: from an irreducible
   source, noetherian alterations are the alterations of `TauCeti.AlgebraicGeometry.IsAlteration`.
@@ -141,6 +148,16 @@ theorem IsFiniteOverGenericPoints.mem_genericPoints {f : X ⟶ Y}
   exact congrArg Subtype.val
     (((subtype_specializes_iff (p := (· ∈ f ⁻¹' {f x})) ⟨x', hfx'⟩ ⟨x, rfl⟩).mpr hx').eq)
 
+/-- **Generic degrees are positive.** If a morphism locally of finite type is finite over the
+generic points of its target, its residue degree `[κ(x) : κ(f x)]` is positive at every point `x`
+lying over a component-generic point of the target: the residue field extension is finite. -/
+theorem IsFiniteOverGenericPoints.residueDegree_pos {f : X ⟶ Y} [LocallyOfFiniteType f]
+    (hf : f.IsFiniteOverGenericPoints) {x : X} (hx : f x ∈ genericPoints Y) :
+    0 < f.residueDegree x := by
+  have := (f.isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField.mp hf) _ hx
+  exact (f.residueDegree_pos_iff x).mpr
+    (f.quasiFiniteAt_of_isFinite_fiberToSpecResidueField (x := x)).finite_residueField
+
 /-- A composite of morphisms locally of finite type that are finite over the generic points of
 their targets is finite over the generic points of its target. -/
 theorem IsFiniteOverGenericPoints.comp {f : X ⟶ Y} {g : Y ⟶ Z} [LocallyOfFiniteType f]
@@ -152,6 +169,79 @@ theorem IsFiniteOverGenericPoints.comp {f : X ⟶ Y} {g : Y ⟶ Z} [LocallyOfFin
   intro z hz
   rw [comp_base, TopCat.coe_comp, preimage_comp]
   exact (hg' z hz).preimage' fun y hy ↦ hf y (hg.mem_genericPoints (by rwa [hy]))
+
+/-- If a composite is maximally dominating and its second map is finite over generic points,
+then its first map is maximally dominating. -/
+theorem IsMaximallyDominating.of_comp_of_isFiniteOverGenericPoints {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : (f ≫ g).IsMaximallyDominating) (hg : g.IsFiniteOverGenericPoints) :
+    f.IsMaximallyDominating := by
+  rw [isMaximallyDominating_iff] at hfg ⊢
+  exact fun x hx ↦ hg.mem_genericPoints (hfg x hx)
+
+/-- If `f ≫ g` is finite over the generic points and `g` is maximally dominating, then `f`
+is finite over the generic points. -/
+theorem IsFiniteOverGenericPoints.of_comp_of_isMaximallyDominating
+    {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : (f ≫ g).IsFiniteOverGenericPoints) (hg : g.IsMaximallyDominating) :
+    f.IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField]
+  intro y hy
+  have := ((f ≫ g).isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField.mp
+    hfg) (g y) (g.isMaximallyDominating_iff.mp hg y hy)
+  exact f.isFinite_fiberToSpecResidueField_of_comp g y
+
+/-- An immersion is finite over the generic points of its target: being injective, it has at
+most one point over each point of its target. -/
+theorem isFiniteOverGenericPoints_of_isImmersion (f : X ⟶ Y) [IsImmersion f] :
+    f.IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff_forall_finite_preimage_singleton]
+  exact fun y _ ↦ (Set.subsingleton_singleton.preimage f.isEmbedding.injective).finite
+
+/-- An immersion followed by a morphism finite over the generic points is finite over the
+generic points: over each component-generic point the fibre of the target is finite over a field,
+hence discrete, so the immersion becomes a closed immersion there. -/
+theorem IsFiniteOverGenericPoints.comp_of_isImmersion {i : X ⟶ Y} {g : Y ⟶ Z} [IsImmersion i]
+    (hg : g.IsFiniteOverGenericPoints) : (i ≫ g).IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField] at hg ⊢
+  intro z hz
+  let p := Z.fromSpecResidueField z
+  -- `fiberToSpecResidueField` is by definition the second projection of the fibre product.
+  have : IsFinite (pullback.snd g p) := hg z hz
+  have : IsLocallyArtinian (pullback g p) := .of_locallyQuasiFinite (pullback.snd g p)
+  have : IsClosedImmersion (pullback.snd i (pullback.fst g p)) :=
+    .of_isPreimmersion _ (isClosed_discrete _)
+  simp only [fiberToSpecResidueField, fiber]
+  rw [← pullbackRightPullbackFstIso_inv_snd_snd,
+    MorphismProperty.cancel_left_of_respectsIso @IsFinite]
+  infer_instance
+
+/-- **Fibre products.** If `f : X ⟶ Z` and `g : Y ⟶ Z` are finite over the generic points of
+`Z`, so is the fibre product `X ×_Z Y ⟶ Z`. -/
+theorem IsFiniteOverGenericPoints.pullback_fst_comp {f : X ⟶ Z} {g : Y ⟶ Z}
+    (hf : f.IsFiniteOverGenericPoints) (hg : g.IsFiniteOverGenericPoints) :
+    (pullback.fst f g ≫ f).IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff] at hf hg ⊢
+  have hX := IsPullback.of_hasPullback f Z.fromGenericPointScheme
+  -- Over the generic points, `X ×_Z Y` maps to the base change of `X` by the base change of `g`.
+  have hM := (IsPullback.of_bot'
+    (IsPullback.of_hasPullback (pullback.fst f g ≫ f) Z.fromGenericPointScheme) hX).paste_horiz
+    (IsPullback.of_hasPullback f g).flip
+  rw [hX.w] at hM
+  have hu := MorphismProperty.of_isPullback
+    (IsPullback.of_right' hM (IsPullback.of_hasPullback g Z.fromGenericPointScheme)) hg
+  have h := MorphismProperty.comp_mem _ _ _ hu hf
+  rwa [IsPullback.lift_snd] at h
+
+/-- **Relative fibre products.** Let `f : X ⟶ Z` and `g : Y ⟶ Z` be morphisms over `c : Z ⟶ W`
+such that `f ≫ c` and `g ≫ c` are finite over the generic points of `W`. Then the fibre product
+`X ×_Z Y ⟶ W` is finite over the generic points of `W`. No condition on `c` is needed, since
+`X ×_Z Y ⟶ X ×_W Y` is an immersion. -/
+theorem IsFiniteOverGenericPoints.pullback_fst_comp_comp {W : Scheme.{u}} {f : X ⟶ Z}
+    {g : Y ⟶ Z} {c : Z ⟶ W}
+    (hf : (f ≫ c).IsFiniteOverGenericPoints) (hg : (g ≫ c).IsFiniteOverGenericPoints) :
+    (pullback.fst f g ≫ f ≫ c).IsFiniteOverGenericPoints := by
+  have h := (hf.pullback_fst_comp hg).comp_of_isImmersion (i := pullback.mapDesc f g c)
+  rwa [pullback.mapDesc, pullback.lift_fst_assoc] at h
 
 /-- A morphism that is finite over an open subscheme of its target containing every
 component-generic point is finite over the generic points of its target. -/
@@ -208,6 +298,15 @@ theorem IsNoetherianAlteration.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hg : g.IsNoethe
   have := hg.surjective
   exact ⟨inferInstance, inferInstance, hg.isMaximallyDominating.comp hf.isMaximallyDominating,
     hg.isFiniteOverGenericPoints.comp hf.isFiniteOverGenericPoints⟩
+
+/-- **Generic degrees of a noetherian alteration are positive.** At every component-generic point
+`x` of the source of a noetherian alteration `f`, the residue field extension `κ(f x) ⟶ κ(x)` is
+finite, so the generic degree `[κ(x) : κ(f x)]` is positive. -/
+theorem IsNoetherianAlteration.residueDegree_pos {f : X ⟶ Y} (hf : f.IsNoetherianAlteration)
+    {x : X} (hx : x ∈ genericPoints X) : 0 < f.residueDegree x :=
+  have := hf.isProper
+  hf.isFiniteOverGenericPoints.residueDegree_pos
+    (f.isMaximallyDominating_iff.mp hf.isMaximallyDominating x hx)
 
 /-- A finite surjective maximally dominating morphism is a noetherian alteration. -/
 theorem isNoetherianAlteration_of_isFinite (f : X ⟶ Y) [IsFinite f] [Surjective f]

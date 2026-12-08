@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.AEEq
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Exponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Sobolev.Local.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -171,6 +172,12 @@ def HasContinuousRepresentatives (A : FiniteBundleAtlas E M F V) (μ : Measure E
     [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ) : Prop :=
   ∀ w : SobolevSection A μ p k, ∃ s : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
     ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+theorem hasContinuousRepresentatives_iff : HasContinuousRepresentatives A μ p k ↔
+    ∀ w : SobolevSection A μ p k, ∃ s : ∀ x, V x,
+      Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
+        ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s :=
+  Iff.rfl
 
 /-- The continuous representative of an element of `W^{k,p}(V)`: a continuous section whose chart
 expressions agree almost everywhere with the chart data, whenever there is one. It is then unique
@@ -475,6 +482,14 @@ theorem toSectionL_apply (h : HasContinuousRepresentatives A μ p k)
 theorem toSection_zero (h : HasContinuousRepresentatives A μ p k) :
     toSection (0 : SobolevSection A μ p k) = 0 :=
   map_zero (toSectionL h)
+
+/-- An element of `W^{k,p}(V)` with continuous representatives is zero exactly when its continuous
+representative is the zero section. -/
+@[simp]
+theorem toSection_eq_zero_iff (h : HasContinuousRepresentatives A μ p k)
+    {w : SobolevSection A μ p k} : toSection w = 0 ↔ w = 0 :=
+  ⟨fun hw ↦ toSection_injective h (hw.trans (toSection_zero h).symm),
+    fun hw ↦ hw ▸ toSection_zero h⟩
 
 /-- Taking continuous representatives commutes with negation. -/
 @[simp]

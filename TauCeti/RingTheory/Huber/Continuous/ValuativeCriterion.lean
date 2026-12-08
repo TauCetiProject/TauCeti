@@ -301,7 +301,7 @@ theorem PairOfDefinition.exists_continuous_coarsened_extension_of_valuation
   · intro w₀ hw₀ y
     rw [vle_ofValuation, map_one]
     obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hsnil
-      P.isOpen_ringOfDefinition y
+      (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) y
     rw [mul_comm] at hk
     rw [hvext, P.extendValuation_apply vr hsA₀ hsnil hvrsne y hk, hinvpow k]
     have hvals : v₀ (t₀ ^ k) = w₀ ((t₀ : P.ringOfDefinition) : R) ^ k := by

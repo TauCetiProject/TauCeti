@@ -5,20 +5,29 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
+public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
-# Birkhoff sums of iterates and of coboundaries
+# Birkhoff sums of iterates, scalar multiples and coboundaries
 
 The Birkhoff sums of `birkhoffSum f g k` along the iterate `f^[k]` are the Birkhoff sums of `g`
-along `f` at the times `k * n`, and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at
-time `n` and point `x` they equal `ψ (T^[n] x) - ψ x`.
+along `f` at the times `k * n`, Birkhoff sums commute with scalar multiplication of the observable,
+and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and point `x` they equal
+`ψ (T^[n] x) - ψ x`.
 
 ## Main results
 
 * `TauCeti.birkhoffSum_iterate_birkhoffSum`:
   `birkhoffSum (f^[k]) (birkhoffSum f g k) n x = birkhoffSum f g (k * n) x`.
+* `TauCeti.birkhoffSum_smul_apply` and `TauCeti.birkhoffSum_smul`:
+  `birkhoffSum f (c • g) = c • birkhoffSum f g`.
 * `TauCeti.birkhoffSum_comp_sub_self_apply`: `birkhoffSum T (ψ ∘ T - ψ) n x = ψ (T^[n] x) - ψ x`.
+* `TauCeti.sum_Ico_iterate_eq_birkhoffSum`:
+  `∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x)`.
 -/
 
 public section
@@ -38,6 +47,18 @@ theorem birkhoffSum_iterate_birkhoffSum (f : α → α) (g : α → M) (k n : �
     rw [birkhoffSum_succ_apply, ih, ← Function.iterate_mul, Nat.mul_succ,
       birkhoffSum_add_right_apply]
 
+/-- The Birkhoff sums of a scalar multiple `c • g` are the scalar multiples of the Birkhoff sums of
+`g`. -/
+theorem birkhoffSum_smul_apply {R : Type*} [DistribSMul R M] (f : α → α) (c : R) (g : α → M)
+    (n : ℕ) (x : α) : birkhoffSum f (c • g) n x = c • birkhoffSum f g n x := by
+  simp [birkhoffSum, Finset.smul_sum]
+
+/-- The Birkhoff sums of a scalar multiple `c • g` are the scalar multiples of the Birkhoff sums of
+`g`. -/
+theorem birkhoffSum_smul {R : Type*} [DistribSMul R M] (f : α → α) (c : R) (g : α → M) :
+    birkhoffSum f (c • g) = c • birkhoffSum f g :=
+  funext₂ <| birkhoffSum_smul_apply f c g
+
 /-- The Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` they equal
 `ψ (T^[n] x) - ψ x`. -/
 @[simp]
@@ -45,5 +66,12 @@ theorem birkhoffSum_comp_sub_self_apply {X G : Type*} [AddCommGroup G] (T : X �
     (n : ℕ) (x : X) :
     birkhoffSum T (ψ ∘ T - ψ) n x = ψ (T^[n] x) - ψ x := by
   rw [birkhoffSum_sub_apply, birkhoffSum_comp_apply, birkhoffSum_apply_sub_birkhoffSum]
+
+/-- A sum of `g (f^[s] x)` over `s ∈ Finset.Ico a b` equals the Birkhoff sum of length `b - a`
+starting at `f^[a] x`. -/
+theorem sum_Ico_iterate_eq_birkhoffSum (f : α → α) (g : α → M) (a b : ℕ) (x : α) :
+    ∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x) := by
+  rw [Finset.sum_Ico_eq_sum_range, birkhoffSum]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [Nat.add_comm a i, Function.iterate_add_apply]
 
 end TauCeti

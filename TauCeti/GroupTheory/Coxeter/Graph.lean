@@ -105,8 +105,7 @@ def artinGroupLift (f : V → H)
     (commute : ∀ {i j}, i ≠ j → ¬ G.Adj i j → f i * f j = f j * f i)
     (braid : ∀ {i j}, G.Adj i j → f i * f j * f i = f j * f i * f j) :
     ArtinGroup G.coxeterMatrix →* H :=
-  ArtinGroup.lift G.coxeterMatrix f (by
-    intro i j
+  ArtinGroup.lift G.coxeterMatrix ⟨f, (ArtinGroup.isLiftable_iff G.coxeterMatrix f).2 fun i j ↦ by
     by_cases hij : i = j
     · subst j
       rfl
@@ -117,13 +116,13 @@ def artinGroupLift (f : V → H)
       · have hji : ¬ G.Adj j i := fun h' ↦ h h'.symm
         simpa only [CoxeterSystem.braidWord, G.coxeterMatrix_apply_of_not_adj hij h,
           G.coxeterMatrix_apply_of_not_adj (Ne.symm hij) hji, prod_map_alternatingWord_two] using
-          commute hij h)
+          commute hij h⟩
 
 /-- The graph-presentation extension sends each standard generator to its supplied element. -/
 @[simp]
 theorem artinGroupLift_gen (f : V → H) (commute braid) (i : V) :
-    artinGroupLift G f commute braid (ArtinGroup.gen G.coxeterMatrix i) = f i := by
-  simp only [artinGroupLift, ArtinGroup.lift_gen]
+    artinGroupLift G f commute braid (ArtinGroup.gen G.coxeterMatrix i) = f i :=
+  ArtinGroup.lift_apply_gen _ _ i
 
 end SimpleGraph
 
@@ -141,6 +140,13 @@ def graph : SimpleGraph B where
 
 @[simp]
 theorem graph_adj {i j : B} : M.graph.Adj i j ↔ i ≠ j ∧ M i j ≠ 2 := Iff.rfl
+
+/-- Adjacency in the Coxeter graph is decided by the matrix entry alone: off-diagonal entries are
+never `1`, so `i ≠ j` holds exactly when `M i j ≠ 1`. -/
+instance : DecidableRel M.graph.Adj := fun i j ↦
+  decidable_of_iff (M i j ≠ 1 ∧ M i j ≠ 2) <| .trans
+    (and_congr_left' ⟨fun h ↦ by rintro rfl; exact h (M.diagonal i), M.off_diagonal i j⟩)
+    M.graph_adj.symm
 
 /-- A bijection `e : B ≃ B'` of index types carrying the Coxeter matrix `M` to `M'`,
 `M' (e i) (e i') = M i i'`, is an isomorphism of Coxeter graphs. For `M' = M`, this is the graph

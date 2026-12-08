@@ -229,42 +229,27 @@ theorem unitaryFrameWedge_ne_zero {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ 
 include hJc in
 variable (hJ hJ₂ hJ₀ hF e) in
 /-- The complex linear map `[p, w] ↦ w (p e₀ ∧ p e₂)` from `P ×_{det_ℂ} ℂ` to `Λ²_ℂ (E x, J x)`,
-read through an arbitrary unitary frame `p₀` (`unitaryFrameDetLinearMap_mk`). -/
+descended from the unitary frames (`unitaryFrameDetLinearMap_mk`). -/
 private def unitaryFrameDetLinearMap (x : X) :
     AssociatedBundle (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P
         (SpinCStructure.LiftDeterminantModel (unitarySpinCLiftContinuousMonoidHom hJ₀ e h₀ h₂)) x
       →ₗ[ℂ] DetBundle ℂ G Jc.Fiber x :=
-  let p₀ : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x := Classical.arbitrary _
-  (LinearMap.toSpanSingleton ℂ _ (unitaryFrameWedge (G := G) h₀ h₂ hJc p₀)) ∘ₗ
-    (SpinCStructure.LiftDeterminantModel.toComplex.toLinearEquiv.toLinearMap ∘ₗ
-      (AssociatedBundle.mkContinuousLinearEquiv ℂ (Subgroup.centralizer {J₀}) p₀).symm.toLinearMap)
-
-include hJc in
-/-- The comparison read through the frame `q` sends `[p, w]` to `w (p e₀ ∧ p e₂)`. -/
-private theorem unitaryFrameDetLinearMap_mk_aux {x : X}
-    (q p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x)
-    (w : SpinCStructure.LiftDeterminantModel (unitarySpinCLiftContinuousMonoidHom hJ₀ e h₀ h₂)) :
-    LinearMap.toSpanSingleton ℂ _ (unitaryFrameWedge (G := G) h₀ h₂ hJc q)
-        (SpinCStructure.LiftDeterminantModel.toComplex
-          ((AssociatedBundle.mkContinuousLinearEquiv ℂ (Subgroup.centralizer {J₀}) q).symm
-            (AssociatedBundle.mk _ p w))) =
-      SpinCStructure.LiftDeterminantModel.toComplex w • unitaryFrameWedge (G := G) h₀ h₂ hJc p := by
-  have hp : op (PrincipalBundle.division (Subgroup.centralizer {J₀}) q p) • q = p :=
-    PrincipalBundle.smul_division (G := Subgroup.centralizer {J₀}) q p
-  rw [AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk, LinearMap.toSpanSingleton_apply,
-    toComplex_smul_unitarySpinCLiftContinuousMonoidHom, mul_comm, mul_smul,
-    ← unitaryFrameWedge_smul, hp]
+  AssociatedBundle.descendLinearMap ℂ (Subgroup.centralizer {J₀}) _ fun p ↦
+    LinearMap.toSpanSingleton ℂ _ (unitaryFrameWedge (G := G) h₀ h₂ hJc p) ∘ₗ
+      SpinCStructure.LiftDeterminantModel.toComplex.toLinearEquiv.toLinearMap
 
 include hJc in
 /-- The comparison sends `[p, w]` to `w (p e₀ ∧ p e₂)`, in every unitary frame `p`. -/
 private theorem unitaryFrameDetLinearMap_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x)
     (w : SpinCStructure.LiftDeterminantModel (unitarySpinCLiftContinuousMonoidHom hJ₀ e h₀ h₂)) :
     unitaryFrameDetLinearMap (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc x (AssociatedBundle.mk _ p w) =
-      SpinCStructure.LiftDeterminantModel.toComplex w • unitaryFrameWedge (G := G) h₀ h₂ hJc p :=
-  -- By definition, `unitaryFrameDetLinearMap` applies as the left side of
-  -- `unitaryFrameDetLinearMap_mk_aux` for the frame `q := Classical.arbitrary _`; unfolding it
-  -- with `rw [unitaryFrameDetLinearMap]` instead exceeds the heartbeat limit.
-  unitaryFrameDetLinearMap_mk_aux h₀ h₂ hJc _ p w
+      SpinCStructure.LiftDeterminantModel.toComplex w • unitaryFrameWedge (G := G) h₀ h₂ hJc p := by
+  refine AssociatedBundle.descendLinearMap_mk (fun q g w ↦ ?_) p w
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv,
+    LinearMap.toSpanSingleton_apply]
+  rw [toComplex_smul_unitarySpinCLiftContinuousMonoidHom, mul_comm, mul_smul,
+    ← unitaryFrameWedge_smul]
 
 include hJc in
 /-- The anticanonical comparison is injective: the wedge of a unitary frame does not vanish. -/

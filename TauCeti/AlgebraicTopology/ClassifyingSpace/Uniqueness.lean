@@ -30,7 +30,7 @@ with the identifications of both fundamental groups with `G`
 defined up to homotopy equivalence among spaces of CW type.
 
 When `X` and `Y` carry actual Hausdorff CW structures (possibly in different universes), Hatcher's
-Proposition 1B.9 (`TauCeti.exists_mapOfEq_of_cwComplex` and
+Proposition 1B.9 (`TauCeti.exists_mapOfEq_of_cwType` and
 `TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`) strengthens this to a *based* homotopy
 equivalence (`TauCeti.IsAspherical.exists_basedHomotopyEquiv`): `φ` and `φ⁻¹` are realized on the
 nose by basepoint-preserving maps whose two composites are homotopic to the identity relative to
@@ -224,9 +224,9 @@ theorem IsAspherical.exists_basedHomotopyEquiv {X : Type u} {Y : Type v}
       mapOfEq F.invFun hFinv = φ.symm.toMonoidHom := by
   have : PathConnectedSpace X := hX.pathConnectedSpace
   have : PathConnectedSpace Y := hY.pathConnectedSpace
-  obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwComplex hY.subsingleton_homotopyGroup φ.toMonoidHom
+  obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwType hY.subsingleton_homotopyGroup φ.toMonoidHom
   obtain ⟨g, hg, hgφ⟩ :=
-    exists_mapOfEq_of_cwComplex hX.subsingleton_homotopyGroup φ.symm.toMonoidHom
+    exists_mapOfEq_of_cwType hX.subsingleton_homotopyGroup φ.symm.toMonoidHom
   have hgf₀ : (g.comp f) x = x := (congrArg g hf).trans hg
   have hfg₀ : (f.comp g) y = y := (congrArg f hg).trans hf
   have hgf_rel : (g.comp f).HomotopicRel (.id X) {x} :=

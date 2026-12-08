@@ -106,8 +106,13 @@ whenever `L/K` is Galois and `𝔪` is invariant under `Gal(L/K)`-transport
   `TauCeti.ClassFieldTheory.finrank_hilbertClassField` and
   `TauCeti.ClassFieldTheory.finrank_narrowHilbertClassField`: the degrees are the order of the ray
   class group, the class number and the order of the narrow class group.
+* `TauCeti.ClassFieldTheory.isArithFrobAt_hilbertClassArtinEquiv_mk0`: the Artin symbol of the
+  class of a prime of `K` is an arithmetic Frobenius at every prime of the Hilbert class field
+  above it.
 * `TauCeti.ClassFieldTheory.hilbertClassField_eq_bot_iff`: the Hilbert class field is `K` itself
   exactly when `K` has class number one.
+* `TauCeti.ClassFieldTheory.exists_notMem_range_ideleClassNormMap_hilbertClassField`: when the
+  class group is nontrivial, not every idele class is a norm from the Hilbert class field.
 * `TauCeti.ClassFieldTheory.fieldRange_le_hilbertClassField_iff`: the Hilbert class field is the
   maximal abelian extension unramified at every finite and every infinite place.
 * `TauCeti.ClassFieldTheory.fieldRange_le_narrowHilbertClassField_iff`: the narrow Hilbert class
@@ -338,6 +343,21 @@ theorem hilbertClassArtinEquiv_symm_apply (σ : Gal(hilbertClassField K/K)) :
       oneEquivClassGroup ((rayClassArtinEquiv (Modulus.one K)).symm σ) :=
   (rfl)
 
+variable {K} in
+/-- **The splitting law for the Hilbert class field**: the Artin symbol of the class of a nonzero
+ideal `I` of `𝓞 K` is an arithmetic Frobenius at every prime of the Hilbert class field above `I`
+(such a prime exists only when `I` is prime). -/
+theorem isArithFrobAt_hilbertClassArtinEquiv_mk0 (I : (Ideal (𝓞 K))⁰)
+    (Q : Ideal (𝓞 (hilbertClassField K))) [Q.IsPrime] [Q.LiesOver (I : Ideal (𝓞 K))] :
+    IsArithFrobAt (𝓞 K) (hilbertClassArtinEquiv K (ClassGroup.mk0 I)) Q := by
+  let J := integralIdealsPrimeToOneEquiv.symm I
+  have hJ : ClassGroup.mk0 I = oneEquivClassGroup (idealClass (Modulus.one K) J) := by
+    rw [oneEquivClassGroup_idealClass, Equiv.apply_symm_apply]
+  have : Q.LiesOver (J : Ideal (𝓞 K)) := by
+    rwa [integralIdealsPrimeToOneEquiv_symm_apply_coe]
+  rw [hJ, hilbertClassArtinEquiv_oneEquivClassGroup, rayClassArtinEquiv_apply]
+  exact isArithFrobAt_rayClassArtinMap_idealClass _ J Q
+
 /-- The Galois group of the Hilbert class field is the class group, through the inverse of
 `hilbertClassArtinEquiv K`. -/
 theorem gal_hilbertClassField_equiv_classGroup :
@@ -353,6 +373,22 @@ theorem finrank_hilbertClassField : Module.finrank K (hilbertClassField K) = cla
 /-- **The Hilbert class field is trivial exactly in class number one.** -/
 theorem hilbertClassField_eq_bot_iff : hilbertClassField K = ⊥ ↔ classNumber K = 1 := by
   rw [← IntermediateField.finrank_eq_one_iff, finrank_hilbertClassField]
+
+/-- **Not every idele class is a norm from a nontrivial Hilbert class field.** The norm group of
+the Hilbert class field is the trivial-modulus ray subgroup, the kernel of the quotient onto the
+class group, so any nontrivial ideal class lifts to an idele class outside it. -/
+theorem exists_notMem_range_ideleClassNormMap_hilbertClassField
+    [Nontrivial (ClassGroup (𝓞 K))] :
+    ∃ c : IdeleClassGroup (𝓞 K) K,
+      c ∉ (ideleClassNormMap K (hilbertClassField K) :
+        IdeleClassGroup (𝓞 (hilbertClassField K)) (hilbertClassField K) →*
+          IdeleClassGroup (𝓞 K) K).range := by
+  rw [range_ideleClassNormMap_rayClassField, ← ker_rayClassQuotient]
+  obtain ⟨x, hx⟩ := exists_ne (1 : ClassGroup (𝓞 K))
+  obtain ⟨c, hc⟩ := rayClassQuotient_surjective _ (oneEquivClassGroup.symm x)
+  refine ⟨c, fun h => hx ?_⟩
+  rw [MonoidHom.mem_ker, hc] at h
+  simpa using congrArg oneEquivClassGroup h
 
 /-- **Reciprocity for the narrow Hilbert class field**: the Artin map identifies the narrow class
 group of `K` with the Galois group of the narrow Hilbert class field: `rayClassArtinEquiv` at the
@@ -541,8 +577,8 @@ def rayClassFieldOverEquivOfAlgHom (ι : rayClassField 𝔪 →ₐ[L] SeparableC
     [Algebra L (rayClassFieldOver K 𝔪)]
     [IsScalarTower L (rayClassFieldOver K 𝔪) (SeparableClosure K)] :
     rayClassField 𝔪 ≃ₐ[L] rayClassFieldOver K 𝔪 :=
-  AlgEquiv.ofRingEquiv
-    (f := ι.equivFieldRange.toRingEquiv.trans <|
+  AlgEquiv.ofCommutes
+    (e := ι.equivFieldRange.toRingEquiv.trans <|
       (IntermediateField.restrictScalarsAlgEquiv K ι.fieldRange).symm.toRingEquiv.trans
         (IntermediateField.equivOfEq (rayClassFieldOver_eq_fieldRange K 𝔪 ι).symm).toRingEquiv)
     fun a ↦ Subtype.ext <| by

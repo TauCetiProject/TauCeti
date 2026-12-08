@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 public import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.LinearAlgebra.Projection
+import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
 # The positive and negative normal spaces of a Morse–Bott critical submanifold
@@ -26,9 +28,12 @@ The normal Hessian is negative definite on the negative normal space and positiv
 positive one, and the two spaces are orthogonal both for `g` and for the normal Hessian. For a
 Morse–Bott submanifold the normal Hessian is nondegenerate, so the two spaces are complementary,
 and their dimensions are the Morse indices of `f` and of `-f` at `i s`. In particular these
-dimensions do not depend on the metric `g`, although the subspaces themselves do, and they are
-locally constant along `S`. These are the fibres of the negative and positive normal bundles
-`ν⁻` and `ν⁺`, whose disc bundles are attached when a Morse–Bott critical level is crossed.
+dimensions do not depend on the metric `g`, and they are locally constant along `S`. The subspaces
+themselves do depend on `g`: as `g` varies, the negative normal space at `s` runs through all
+subspaces of dimension the Morse index on which the normal Hessian is negative definite, so it
+changes with `g` unless one of the Morse indices of `f` and `-f` at `i s` vanishes. These are the
+fibres of the negative and positive normal bundles `ν⁻` and `ν⁺`, whose disc bundles are attached
+when a Morse–Bott critical level is crossed.
 
 The complementarity holds across metrics: the negative normal space for one fibre metric `g` and
 the positive normal space for another metric `g'` are complementary as well, because the normal
@@ -50,6 +55,11 @@ In the namespace `TauCeti.SmoothEmbedding`:
   `IsCriticalSubmanifold.normalHessian_apply_self_pos_of_mem_positiveNormalSpace`: the normal
   Hessian is negative definite on the negative normal space and positive definite on the positive
   normal space.
+* `IsCriticalSubmanifold.exists_negativeNormalSpace_eq_iff` and
+  `IsCriticalSubmanifold.exists_positiveNormalSpace_eq_iff`: the families of negative normal
+  spaces of fibre metrics are the families of subspaces of dimension the Morse index on which the
+  normal Hessian is negative definite, and likewise for the positive ones with the Morse index of
+  `-f`.
 * `IsCriticalSubmanifold.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace` and
   `IsCriticalSubmanifold.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace`: the
   corresponding semidefiniteness, including the zero vector.
@@ -60,11 +70,19 @@ In the namespace `TauCeti.SmoothEmbedding`:
   Morse–Bott submanifold the normal space is the direct sum of the negative normal space for one
   fibre metric and the positive normal space for any other.
 * `IsNondegenerateCriticalSubmanifold.negativeNormalProjection`: the projection onto the negative
-  normal space along the positive one, along which the normal Hessian splits
-  (`normalHessian_apply_eq_normalHessian_negativeNormalProjection_add`, in the same namespace).
+  normal space along the positive one, along which the normal Hessian and the fibre metric split
+  (`normalHessian_apply_eq_normalHessian_negativeNormalProjection_add` and
+  `inner_eq_inner_negativeNormalProjection_add`, in the same namespace). Shrinking the positive
+  component of a normal vector, in particular projecting it onto the negative normal space, does
+  not raise the normal Hessian (`normalHessian_negativeNormalProjection_add_smul_apply_self_le`
+  and `normalHessian_negativeNormalProjection_apply_self_le`).
 * `IsNondegenerateCriticalSubmanifold.finrank_negativeNormalSpace` and
   `IsNondegenerateCriticalSubmanifold.finrank_positiveNormalSpace`: their dimensions are the
   Morse indices of `f` and of `-f`.
+* `IsNondegenerateCriticalSubmanifold.exists_negativeNormalSpace_ne_iff` and
+  `IsNondegenerateCriticalSubmanifold.exists_positiveNormalSpace_ne_iff`: the negative,
+  respectively positive, normal space at `s` depends on the fibre metric exactly when the Morse
+  indices of `f` and of `-f` at `i s` are both positive.
 * `IsNondegenerateCriticalSubmanifold.negativeNormalSpaceEquiv` and
   `IsNondegenerateCriticalSubmanifold.positiveNormalSpaceEquiv`: the negative, respectively
   positive, normal spaces for two fibre metrics are identified by projection along the positive,
@@ -176,6 +194,43 @@ theorem normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace
   · simp
   · exact (h.normalHessian_apply_self_pos_of_mem_positiveNormalSpace hn g hv hv0).le
 
+/-- **The negative normal spaces of all fibre metrics.** A family of subspaces `A s` of the normal
+spaces is the family of negative normal spaces of some fibre metric exactly when the normal Hessian
+is negative definite on each `A s` and the dimension of `A s` is the Morse index of `f` at `i s`.
+So the negative normal space at `s` can be any maximal subspace on which the normal Hessian is
+negative definite. A fibre metric here is a family of inner products on the normal spaces, as in
+`negativeNormalSpace`, with no regularity along `S`. -/
+theorem exists_negativeNormalSpace_eq_iff
+    {A : ∀ s, Submodule ℝ (i.isImmersion.NormalSpace s hn)} :
+    (∃ g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn,
+        h.negativeNormalSpace hn g = A) ↔
+      ∀ s, (∀ v ∈ A s, v ≠ 0 → h.normalHessian hn s v v < 0) ∧
+        Module.finrank ℝ (A s) = manifoldMorseIndex I f (i s) := by
+  simp only [funext_iff, negativeNormalSpace_def]
+  refine (RiemannianMetric.exists_forall_toBilinForm_inner_iff fun s φ ↦
+    φ.relativeSpectralSubspace (h.normalHessian hn s) (Iio 0) = A s).trans
+      (forall_congr' fun s ↦ ?_)
+  rw [LinearMap.BilinForm.exists_relativeSpectralSubspace_Iio_eq_iff (h.isSymm_normalHessian hn s),
+    h.sigNeg_normalHessian hn s]
+
+/-- **The positive normal spaces of all fibre metrics.** A family of subspaces `A s` of the normal
+spaces is the family of positive normal spaces of some fibre metric exactly when the normal Hessian
+is positive definite on each `A s` and the dimension of `A s` is the Morse index of `-f` at `i s`.
+A fibre metric here is a family of inner products on the normal spaces, as in
+`positiveNormalSpace`, with no regularity along `S`. -/
+theorem exists_positiveNormalSpace_eq_iff
+    {A : ∀ s, Submodule ℝ (i.isImmersion.NormalSpace s hn)} :
+    (∃ g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn,
+        h.positiveNormalSpace hn g = A) ↔
+      ∀ s, (∀ v ∈ A s, v ≠ 0 → 0 < h.normalHessian hn s v v) ∧
+        Module.finrank ℝ (A s) = manifoldMorseIndex I (-f) (i s) := by
+  simp only [funext_iff, positiveNormalSpace_def]
+  refine (RiemannianMetric.exists_forall_toBilinForm_inner_iff fun s φ ↦
+    φ.relativeSpectralSubspace (h.normalHessian hn s) (Ioi 0) = A s).trans
+      (forall_congr' fun s ↦ ?_)
+  rw [LinearMap.BilinForm.exists_relativeSpectralSubspace_Ioi_eq_iff (h.isSymm_normalHessian hn s),
+    h.sigPos_normalHessian hn s]
+
 end IsCriticalSubmanifold
 
 namespace IsNondegenerateCriticalSubmanifold
@@ -280,6 +335,20 @@ theorem negativeNormalProjection_apply_eq_zero_iff {s : S} {v : i.isImmersion.No
     h.negativeNormalProjection hn g s v = 0 ↔ v ∈ h.positiveNormalSpace hn g s :=
   Submodule.projection_apply_eq_zero_iff _
 
+/-- **The projection is injective on a negative definite subspace.** If the normal Hessian is
+negative definite on the image of a linear map `L` into the normal space, then `L` followed by the
+projection onto the negative normal space is injective: the kernel of the projection is the
+positive normal space, on which the normal Hessian is nonnegative. -/
+theorem injective_negativeNormalProjection_comp {V : Type*} [AddCommGroup V] [Module ℝ V] {s : S}
+    (L : V →ₗ[ℝ] i.isImmersion.NormalSpace s hn)
+    (hL : ∀ v ≠ 0, h.normalHessian hn s (L v) (L v) < 0) :
+    Function.Injective (h.negativeNormalProjection hn g s ∘ₗ L) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro v hv
+  by_contra hv0
+  exact (hL v hv0).not_ge (h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
+    ((h.negativeNormalProjection_apply_eq_zero_iff hn g).1 hv))
+
 /-- The projection kills the positive normal space. -/
 @[simp]
 theorem negativeNormalProjection_apply_eq_zero_of_mem {s : S} {v : i.isImmersion.NormalSpace s hn}
@@ -311,10 +380,8 @@ positive normal space. -/
 theorem negativeNormalProjection_apply_eq_of_mem_of_sub_mem {s : S}
     {v x : i.isImmersion.NormalSpace s hn}
     (hx : x ∈ h.negativeNormalSpace hn g s) (hvx : v - x ∈ h.positiveNormalSpace hn g s) :
-    h.negativeNormalProjection hn g s v = x := by
-  conv_lhs => rw [← add_sub_cancel x v]
-  rw [map_add, h.negativeNormalProjection_apply_of_mem hn g hx,
-    h.negativeNormalProjection_apply_eq_zero_of_mem hn g hvx, add_zero]
+    h.negativeNormalProjection hn g s v = x :=
+  Submodule.projection_apply_eq_of_mem_of_sub_mem _ hx hvx
 
 /-- **The normal Hessian splits along the negative and positive normal spaces**: it is the sum of
 its values on the negative components and on the positive components, the cross terms vanishing
@@ -334,6 +401,90 @@ theorem normalHessian_apply_eq_normalHessian_negativeNormalProjection_add {s : S
   set P := h.negativeNormalProjection hn g s
   conv_lhs => rw [← add_sub_cancel (P v) v, ← add_sub_cancel (P w) w]
   simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  ring
+
+/-- **Shrinking the positive component does not raise the normal Hessian.** For every normal
+vector `w` and every `τ` with `τ² ≤ 1`, the vector `P⁻ w + τ (w - P⁻ w)`, whose negative component
+is that of `w` and whose positive component is `τ` times that of `w`, has normal Hessian at most
+`Hessₛ (w, w)`. -/
+theorem normalHessian_negativeNormalProjection_add_smul_apply_self_le {s : S} {τ : ℝ}
+    (hτ : τ ^ 2 ≤ 1) (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s
+        (h.negativeNormalProjection hn g s w + τ • (w - h.negativeNormalProjection hn g s w))
+        (h.negativeNormalProjection hn g s w + τ • (w - h.negativeNormalProjection hn g s w)) ≤
+      h.normalHessian hn s w w := by
+  set a := h.negativeNormalProjection hn g s w
+  -- The cross terms vanish: the two components are orthogonal for the normal Hessian.
+  have h₁ : h.normalHessian hn s a (w - a) = 0 :=
+    h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g
+      (h.negativeNormalProjection_apply_mem hn g w)
+      (h.sub_negativeNormalProjection_apply_mem hn g w)
+  have h₂ : h.normalHessian hn s (w - a) a = 0 := by
+    rw [(h.isSymm_normalHessian hn s).eq]
+    exact h₁
+  have hpos : 0 ≤ h.normalHessian hn s (w - a) (w - a) :=
+    h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
+      (h.sub_negativeNormalProjection_apply_mem hn g w)
+  have hsplit := h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂,
+    mul_zero, add_zero, zero_add]
+  nlinarith
+
+/-- **Projecting onto the negative normal space does not raise the normal Hessian.** -/
+theorem normalHessian_negativeNormalProjection_apply_self_le {s : S}
+    (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+        (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
+  simpa using h.normalHessian_negativeNormalProjection_add_smul_apply_self_le hn g
+    (τ := 0) (by norm_num) w
+
+/-- Rescaling the negative and positive components of a normal vector by `a` and `b` rescales
+their normal Hessians by `a ^ 2` and `b ^ 2`, and these add up to the normal Hessian of the
+rescaled vector. -/
+theorem normalHessian_smul_add_smul {s : S} (a b : ℝ) (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (a • h.negativeNormalProjection hn g s w +
+        b • (w - h.negativeNormalProjection hn g s w))
+      (a • h.negativeNormalProjection hn g s w + b • (w - h.negativeNormalProjection hn g s w)) =
+      a ^ 2 * h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+          (h.negativeNormalProjection hn g s w) +
+        b ^ 2 * h.normalHessian hn s (w - h.negativeNormalProjection hn g s w)
+          (w - h.negativeNormalProjection hn g s w) := by
+  have hu := h.negativeNormalProjection_apply_mem hn g w
+  have hr := h.sub_negativeNormalProjection_apply_mem hn g w
+  have h₁ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
+  have h₂ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
+  rw [(h.isSymm_normalHessian hn s).eq] at h₂
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂]
+  ring
+
+/-- The normal Hessian of the negative component of a normal vector is at most that of the
+vector: the components are orthogonal for the normal Hessian, which is nonnegative on the positive
+normal space. -/
+theorem normalHessian_apply_self_negativeNormalProjection_le {s : S}
+    (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+      (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
+  rw [h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w]
+  linarith [h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
+    (h.sub_negativeNormalProjection_apply_mem hn g w)]
+
+/-- **The fibre metric splits along the negative and positive normal spaces**: it is the sum of
+its values on the negative components and on the positive components, the cross terms vanishing
+by `IsCriticalSubmanifold.inner_eq_zero_of_mem_negativeNormalSpace`. -/
+theorem inner_eq_inner_negativeNormalProjection_add {s : S}
+    (v w : i.isImmersion.NormalSpace s hn) :
+    g.inner s v w =
+      g.inner s (h.negativeNormalProjection hn g s v) (h.negativeNormalProjection hn g s w) +
+        g.inner s (v - h.negativeNormalProjection hn g s v)
+          (w - h.negativeNormalProjection hn g s w) := by
+  have h₁ := h.inner_eq_zero_of_mem_negativeNormalSpace hn g
+    (h.negativeNormalProjection_apply_mem hn g v) (h.sub_negativeNormalProjection_apply_mem hn g w)
+  have h₂ := h.inner_eq_zero_of_mem_negativeNormalSpace hn g
+    (h.negativeNormalProjection_apply_mem hn g w) (h.sub_negativeNormalProjection_apply_mem hn g v)
+  rw [g.symm] at h₂
+  set P := h.negativeNormalProjection hn g s
+  conv_lhs => rw [← add_sub_cancel (P v) v, ← add_sub_cancel (P w) w]
+  simp only [map_add, add_apply, h₁, h₂]
   ring
 
 /-- **The negative normal spaces for two fibre metrics are isomorphic.** The negative normal
@@ -409,6 +560,46 @@ theorem isLocallyConstant_finrank_positiveNormalSpace :
     IsLocallyConstant fun s ↦ Module.finrank ℝ (h.positiveNormalSpace hn g s) := by
   simpa only [h.finrank_positiveNormalSpace hn g] using
     h.neg.isLocallyConstant_manifoldMorseIndex hn
+
+/-- **The negative normal space depends on the fibre metric** exactly when both the Morse index of
+`f` and that of `-f` are positive. If `f` has Morse index `0` at `i s`, the negative normal space at
+`s` is `0` for every fibre metric, and if `-f` does, it is the whole normal space; otherwise some
+fibre metric `g'` has a negative normal space at `s` different from that of `g`. A fibre metric
+here is a family of inner products on the normal spaces, as in
+`IsCriticalSubmanifold.negativeNormalSpace`, with no regularity along `S`. -/
+theorem exists_negativeNormalSpace_ne_iff (s : S) :
+    (∃ g' : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn,
+        h.negativeNormalSpace hn g' s ≠ h.negativeNormalSpace hn g s) ↔
+      manifoldMorseIndex I f (i s) ≠ 0 ∧ manifoldMorseIndex I (-f) (i s) ≠ 0 := by
+  have : Nonempty (RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) := ⟨g⟩
+  simp only [IsCriticalSubmanifold.negativeNormalSpace_def]
+  refine (RiemannianMetric.exists_toBilinForm_inner_iff (E := (i.isImmersion.NormalSpace · hn)) s
+    fun φ ↦ φ.relativeSpectralSubspace (h.normalHessian hn s) (Iio 0) ≠
+      (g.inner s).toBilinForm.relativeSpectralSubspace (h.normalHessian hn s) (Iio 0)).trans ?_
+  rw [LinearMap.BilinForm.exists_relativeSpectralSubspace_Iio_ne_iff (g.isSymm_toBilinForm_inner s)
+      (g.pos s) (h.isSymm_normalHessian hn s), h.sigNeg_normalHessian hn s,
+      ← h.manifoldMorseIndex_add_manifoldMorseIndex_neg hn s]
+  omega
+
+/-- **The positive normal space depends on the fibre metric** exactly when both the Morse index of
+`f` and that of `-f` are positive. If `-f` has Morse index `0` at `i s`, the positive normal space
+at `s` is `0` for every fibre metric, and if `f` does, it is the whole normal space; otherwise some
+fibre metric `g'` has a positive normal space at `s` different from that of `g`. A fibre metric
+here is a family of inner products on the normal spaces, as in
+`IsCriticalSubmanifold.positiveNormalSpace`, with no regularity along `S`. -/
+theorem exists_positiveNormalSpace_ne_iff (s : S) :
+    (∃ g' : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn,
+        h.positiveNormalSpace hn g' s ≠ h.positiveNormalSpace hn g s) ↔
+      manifoldMorseIndex I f (i s) ≠ 0 ∧ manifoldMorseIndex I (-f) (i s) ≠ 0 := by
+  have : Nonempty (RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) := ⟨g⟩
+  simp only [IsCriticalSubmanifold.positiveNormalSpace_def]
+  refine (RiemannianMetric.exists_toBilinForm_inner_iff (E := (i.isImmersion.NormalSpace · hn)) s
+    fun φ ↦ φ.relativeSpectralSubspace (h.normalHessian hn s) (Ioi 0) ≠
+      (g.inner s).toBilinForm.relativeSpectralSubspace (h.normalHessian hn s) (Ioi 0)).trans ?_
+  rw [LinearMap.BilinForm.exists_relativeSpectralSubspace_Ioi_ne_iff (g.isSymm_toBilinForm_inner s)
+      (g.pos s) (h.isSymm_normalHessian hn s), h.sigPos_normalHessian hn s,
+      ← h.manifoldMorseIndex_add_manifoldMorseIndex_neg hn s]
+  omega
 
 /-- **The negative normal space is Euclidean for minus half the normal Hessian.** There is a linear
 equivalence onto the negative normal space at `s` from the Euclidean space whose dimension is the

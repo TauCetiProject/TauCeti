@@ -12,6 +12,7 @@ import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Geometry.Manifold.Morse.Bott.NormalSubbundle
 import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 
@@ -41,8 +42,10 @@ the negative normal bundles of the pieces relative to given smooth fibre metrics
 complex structures, and when the pieces are simply connected, over which every vector bundle is
 orientable (the `_of_simplyConnectedSpace` versions). In characteristic two, when no two
 consecutive `cⱼ` are both nonzero the inequalities force `bⱼ = cⱼ`, the lacunary principle: the
-function is perfect over `K`. For a Morse function every piece is a point of index the Morse index,
-so `cⱼ` is the number of critical points of index `j`
+function is perfect over `K`. This happens when every piece has even index and vanishing odd Betti
+numbers over `K`, for then `cⱼ` vanishes in odd degrees; the same holds over every field when the
+pieces are moreover simply connected. For a Morse function every piece is a point of index the
+Morse index, so `cⱼ` is the number of critical points of index `j`
 (`TauCeti.IsMorseBottFamily.morseBottCount_eq_criticalCount`). A point is simply connected, so the
 `_of_simplyConnectedSpace` versions apply to the family of critical points of a Morse function
 (`TauCeti.IsMorse.exists_isMorseBottFamily`) over every field, where they are the Morse
@@ -77,11 +80,10 @@ its companions), once the homology of each band is computed:
 
 Summing over the bands counts every piece once.
 
-The homology Thom isomorphism (`TauCeti.homologyThomIso`) needs the model fibre
-`Fin r → ℝ` of the negative normal bundle in the universe of its base, so the manifolds, their
-models and the coefficient field here live in `Type`, except in the cut of the values of `f`
-(`TauCeti.IsMorseBottFamily.exists_cut_sum_finrank_sublevelPair_eq_sum`), which takes every
-universe.
+The statements hold in every universe `u` containing the manifolds, their models and the
+coefficient field, although the model fibre `Fin r → ℝ` of the negative normal bundle lies in
+`Type`: the homology Thom isomorphism (`TauCeti.homologyThomIso`) and the existence of Thom classes
+accept a model fibre in any universe.
 
 ## Main results
 
@@ -117,6 +119,9 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `𝔽₂`, for every Morse–Bott function.
 * `bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero`: the lacunary principle in characteristic two,
   `bₙ = cₙ` when no two consecutive `cₙ` are both nonzero.
+* `bettiNumber_eq_sum_of_even` and `bettiNumber_eq_zero_of_odd_of_even`: if every piece has even
+  index and vanishing odd Betti numbers over a field `K` of characteristic two, then `cₙ = 0` for
+  odd `n`, so the Morse–Bott function is perfect over `K` and the odd Betti numbers of `M` vanish.
 * `finrank_singularHomology_sublevelPair_eq_sum_of_orientation`,
   `bettiNumber_le_sum_of_orientation`,
   `sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_orientation`,
@@ -124,12 +129,20 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `exists_sum_range_monomial_sum_eq_add_mul_of_orientation`: the same over every field, when the
   negative normal bundles are oriented
   (`SmoothEmbedding.IsNondegenerateCriticalSubmanifold.NegativeNormalBundleOrientation`).
+* `bettiNumber_eq_sum_of_orientation_of_even` and
+  `bettiNumber_eq_zero_of_odd_of_orientation_of_even`: perfection over every field, and vanishing
+  of the odd Betti numbers of `M`, when the negative normal bundles are oriented and the pieces
+  have even index and vanishing odd Betti numbers.
 * `finrank_singularHomology_sublevelPair_eq_sum_of_simplyConnectedSpace`,
   `bettiNumber_le_sum_of_simplyConnectedSpace`,
   `sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_simplyConnectedSpace`,
   `sum_range_neg_one_pow_mul_bettiNumber_eq_sum_of_simplyConnectedSpace` and
   `exists_sum_range_monomial_sum_eq_add_mul_of_simplyConnectedSpace`: the same over every field,
   when the pieces are simply connected, for instance points.
+* `bettiNumber_eq_sum_of_simplyConnectedSpace_of_even` and
+  `bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace_of_even`: perfection over every field, and
+  vanishing of the odd Betti numbers of `M`, when the pieces are simply connected of even index and
+  have vanishing odd Betti numbers.
 
 ## References
 
@@ -148,18 +161,20 @@ open Bundle CategoryTheory Function Limits Module Set Topology
 open Polynomial (monomial)
 open scoped ContDiff Manifold Polynomial
 
+universe u
+
 namespace TauCeti
 
 /-! ### The contribution of one Morse–Bott submanifold -/
 
 namespace SmoothEmbedding.IsCriticalSubmanifold
 
-variable {E : Type} {H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' : Type*} {S : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
-  [IsManifold J 1 S] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
-  [I.Boundaryless] [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f)
+variable {E : Type u} {H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+  [ChartedSpace H M] {E' H' : Type*} {S : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S]
+  [ChartedSpace H' S] [IsManifold J 1 S] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M}
+  (hn : n ≠ 0) [I.Boundaryless] [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f)
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)
   (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E') {r : ℕ}
@@ -174,7 +189,7 @@ negative disc bundle `D_ε`, relative to the negative sphere bundle `S_ε`, has
 theorem finrank_singularHomology_negativeDiscSpherePair_of_isThomClass
     (hV : letI := i.normalSpaceFiberBundle hn hdim
       HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g))
-    {ε : ℝ} (hε : 0 < ε) {K : Type} [CommRing K] [Nontrivial K]
+    {ε : ℝ} (hε : 0 < ε) {K : Type u} [CommRing K] [Nontrivial K]
     (u : letI := i.normalSpaceFiberBundle hn hdim
       haveI := i.normalSpaceVectorBundle hn hdim
       letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
@@ -206,7 +221,7 @@ end SmoothEmbedding.IsCriticalSubmanifold
 
 namespace SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
-variable {E : Type} {H M E' H' P : Type*} {S : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type u} {H M E' H' P : Type*} {S : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
@@ -228,7 +243,7 @@ theorem finrank_singularHomology_negativeDiscSpherePair
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
       ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) {ε : ℝ} (hε : 0 < ε) (K : Type) [CommRing K]
+    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) {ε : ℝ} (hε : 0 < ε) (K : Type u) [CommRing K]
     [Nontrivial K] (h2 : (2 : K) = 0) (n : ℕ) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
@@ -252,7 +267,7 @@ negative normal bundle relative to some smooth fibre metric has a Thom class wit
 private theorem exists_isThomClass_negativeNormalSpace_of_two_eq_zero
     (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     [T2Space M] [SigmaCompactSpace S] (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
-    {r : ℕ} (hr : ∀ s, manifoldMorseIndex I f (i s) = r) (K : Type) [Field K]
+    {r : ℕ} (hr : ∀ s, manifoldMorseIndex I f (i s) = r) (K : Type u) [Field K]
     (h2 : (2 : K) = 0) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
@@ -275,8 +290,6 @@ private theorem exists_isThomClass_negativeNormalSpace_of_two_eq_zero
 end SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
 section Cut
-
-universe u
 
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M]
@@ -350,10 +363,10 @@ end Cut
 
 section Level
 
-variable {E : Type} {H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type u} {H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {ι : Type*} {E' H' P : ι → Type*} {S : ι → Type}
+  {ι : Type*} {E' H' P : ι → Type*} {S : ι → Type u}
   [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)] [∀ j, FiniteDimensional ℝ (E' j)]
   [∀ j, TopologicalSpace (H' j)] {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)}
   [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (H' j) (S j)] [∀ j, IsManifold (J j) ∞ (S j)]
@@ -363,7 +376,7 @@ variable {E : Type} {H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace �
 namespace IsMorseBottFamily
 
 variable [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
-  [∀ j, (J j).Boundaryless] (h : IsMorseBottFamily i f) {r : ι → ℕ} (K : Type) [Field K]
+  [∀ j, (J j).Boundaryless] (h : IsMorseBottFamily i f) {r : ι → ℕ} (K : Type u) [Field K]
 
 /-! #### The homology of a band from the Thom pairs of its pieces -/
 
@@ -601,6 +614,33 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass {n : ℕ}
 
 end ThomClass
 
+/-! #### Pieces of even index -/
+
+section Even
+
+variable (heven : ∀ j, Even (r j)) (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0)
+
+include heven hodd
+
+/-- If every piece `S j` of a Morse–Bott family has even index `r j` and vanishing odd Betti numbers
+over `K`, then the Morse–Bott count `cₖ = ∑ b_{k - r j}(S j; K)`, over the pieces of index at most
+`k`, vanishes for every odd `k`. -/
+private theorem sum_bettiNumber_eq_zero_of_odd {k : ℕ} (hk : Odd k) :
+    ∑ p with r p ≤ k, bettiNumber K (S p) (k - r p) = 0 :=
+  Finset.sum_eq_zero fun p hp ↦
+    hodd p _ (Nat.Odd.sub_even (Finset.mem_filter.1 hp).2 hk (heven p))
+
+/-- If every piece `S j` of a Morse–Bott family has even index `r j` and vanishing odd Betti numbers
+over `K`, then of any two consecutive Morse–Bott counts `cₖ` and `cₖ₊₁` one vanishes. -/
+private theorem sum_bettiNumber_eq_zero_or_eq_zero_of_even (k : ℕ) :
+    ∑ p with r p ≤ k, bettiNumber K (S p) (k - r p) = 0 ∨
+      ∑ p with r p ≤ k + 1, bettiNumber K (S p) (k + 1 - r p) = 0 := by
+  rcases k.even_or_odd with hk | hk
+  · exact .inr (sum_bettiNumber_eq_zero_of_odd K heven hodd hk.add_one)
+  · exact .inl (sum_bettiNumber_eq_zero_of_odd K heven hodd hk)
+
+end Even
+
 /-! #### Coefficients of characteristic two -/
 
 section TwoEqZero
@@ -706,6 +746,30 @@ theorem bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero
   congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
     (h.sum_range_neg_one_pow_mul_bettiNumber_le_sum K h2 hr) hlac) n
 
+/-- **A Morse–Bott function with pieces of even index is perfect in characteristic two.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the
+piece `S j` having even index `r j`, and let `K` be a field of characteristic two, such as
+`ZMod 2`. If the odd Betti numbers of every piece over `K` vanish, then
+`bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces of index at most `n`. -/
+theorem bettiNumber_eq_sum_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  h.bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero K h2 hr
+    (sum_bettiNumber_eq_zero_or_eq_zero_of_even K heven hodd) n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers in characteristic two vanish for pieces of even index.** Let the family
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the piece
+`S j` having even index `r j`, and let `K` be a field of characteristic two. If the odd Betti
+numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {n : ℕ} (hn' : Odd n) :
+    bettiNumber K M n = 0 := by
+  have : Finite ι := h.finite
+  have := Fintype.ofFinite ι
+  rw [h.bettiNumber_eq_sum_of_even K h2 hr heven hodd n,
+    sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
+
 end TwoEqZero
 
 /-! #### Oriented negative normal bundles -/
@@ -723,26 +787,6 @@ variable (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))
     h.contMDiff (hdim j) (g j) (hr j))
 
 include h o
-
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
-  [∀ j, (J j).Boundaryless] in
-/-- When the negative normal bundles of the pieces relative to the metrics `g j` are oriented, they
-have Thom classes with coefficients in every field `K`. -/
-private theorem exists_isThomClass_of_orientation (j : ι) :
-    letI := (i j).normalSpaceFiberBundle hn (hdim j)
-    letI := (i j).normalSpaceVectorBundle hn (hdim j)
-    ∃ (g' : ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
-      (hV : HasLocalSubbundleFrames (P j) (Fin (r j))
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn g'.toRiemannianMetric)),
-      letI := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn g'.toRiemannianMetric)
-      letI := hV.fiberBundle
-      ∃ u, IsThomClass (R := ModuleCat.of K K) (k := K) (M := ModuleCat.of K K) (Fin (r j) → ℝ)
-        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          g'.toRiemannianMetric s) u :=
-  have hN := h.isNondegenerateCriticalSubmanifold j
-  ⟨g j, _, (hN.hasNegativeNormalThomClass_iff hn h.contMDiff (hdim j) (g j) (hr j) K).1
-    (hN.hasNegativeNormalThomClass_of_orientation hn h.contMDiff (hdim j) (g j) (hr j) (o j) K)⟩
 
 open scoped Classical in
 /-- **The homology of a critical band of a Morse–Bott function with oriented negative normal
@@ -810,6 +854,34 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_orientation {n : ℕ}
       ∑ k ∈ Finset.range (n + 1), monomial k (bettiNumber K M k) + (1 + Polynomial.X) * Q :=
   h.exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass hn K hdim
     (h.exists_isThomClass_of_orientation hn K hdim g hr o) hdimn
+
+/-- **A Morse–Bott function with oriented negative normal bundles and pieces of even index is
+perfect.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact
+boundaryless manifold, the piece `S j` having even index `r j`, let `g j` be smooth fibre metrics on
+the normal bundles of the pieces, and suppose that the negative normal bundle of every piece
+relative to `g j` is oriented. Let `K` be any field, such as `ℚ`. If the odd Betti numbers of every
+piece over `K` vanish, then `bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces of
+index at most `n`. -/
+theorem bettiNumber_eq_sum_of_orientation_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
+    (h.sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_orientation hn K hdim g hr o)
+    (sum_bettiNumber_eq_zero_or_eq_zero_of_even K heven hodd)) n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers vanish for oriented negative normal bundles and pieces of even index.**
+Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless
+manifold, the piece `S j` having even index `r j`, and suppose that the negative normal bundle of
+every piece relative to smooth fibre metrics `g j` is oriented. Let `K` be any field. If the odd
+Betti numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_orientation_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {n : ℕ} (hn' : Odd n) :
+    bettiNumber K M n = 0 := by
+  have : Finite ι := h.finite
+  have := Fintype.ofFinite ι
+  rw [h.bettiNumber_eq_sum_of_orientation_of_even hn K hdim g hr o heven hodd n,
+    sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
 
 end Orientation
 
@@ -917,6 +989,31 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_simplyConnectedSpace {n : �
   h.exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass (by simp) K
     (fun _ ↦ finrank_euclideanSpace_fin) (h.exists_isThomClass_of_simplyConnectedSpace _ K hr)
     hdimn
+
+/-- **A Morse–Bott function with simply connected pieces of even index is perfect.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the
+piece `S j` being simply connected of even index `r j`, and let `K` be any field, such as `ℚ`. If
+the odd Betti numbers of every piece over `K` vanish, then `bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the
+sum running over the pieces of index at most `n`. -/
+theorem bettiNumber_eq_sum_of_simplyConnectedSpace_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
+    (h.sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_simplyConnectedSpace K hr)
+    (sum_bettiNumber_eq_zero_or_eq_zero_of_even K heven hodd)) n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers vanish for simply connected pieces of even index.** Let the family
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the piece
+`S j` being simply connected of even index `r j`, and let `K` be any field. If the odd Betti
+numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {n : ℕ} (hn' : Odd n) :
+    bettiNumber K M n = 0 := by
+  have : Finite ι := h.finite
+  have := Fintype.ofFinite ι
+  rw [h.bettiNumber_eq_sum_of_simplyConnectedSpace_of_even K hr heven hodd n,
+    sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
 
 end SimplyConnected
 

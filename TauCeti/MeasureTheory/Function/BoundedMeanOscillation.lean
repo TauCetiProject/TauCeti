@@ -11,6 +11,8 @@ import TauCeti.Analysis.Normed.Group.Basic
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Functions of bounded and of vanishing mean oscillation
@@ -71,6 +73,10 @@ easy half of Sarason's characterization.
 * `LipschitzWith.bmoSeminorm_comp_le`, `LipschitzWith.vmoModulus_comp_le`: Lipschitz
   postcomposition bounds for the BMO seminorm and VMO modulus, and
   `TauCeti.MemBMO.comp_lipschitz`, `TauCeti.MemVMO.comp_lipschitz`: preservation of BMO and VMO.
+* `LinearIsometry.bmoSeminorm_comp`, `LinearIsometry.vmoModulus_comp`: postcomposition with a
+  real linear isometry preserves the BMO seminorm and the VMO modulus.
+* `LinearIsometry.memBMO_comp_iff`, `LinearIsometry.memVMO_comp_iff`: postcomposition with a
+  real linear isometry preserves bounded and vanishing mean oscillation.
 * `TauCeti.memVMO_of_tendsto_bmoSeminorm`: VMO is closed in BMO.
 * `UniformContinuous.memVMO`, `Continuous.memVMO_of_hasCompactSupport`: uniformly continuous
   functions of bounded mean oscillation, and continuous functions with compact support, have
@@ -400,7 +406,7 @@ theorem _root_.LipschitzWith.vmoModulus_comp_le
     _ = K * ⨍⁻ x in ball c s, ⨍⁻ y in ball c s, ‖f x - f y‖ₑ ∂μ ∂μ := by
       simp_rw [laverage_const_mul ENNReal.coe_ne_top]
     _ ≤ K * (2 * ⨍⁻ x in ball c s, ‖f x - ⨍ y in ball c s, f y ∂μ‖ₑ ∂μ) :=
-      mul_le_mul_right setLAverage_setLAverage_enorm_sub_le _
+      mul_le_mul_right (setLAverage_setLAverage_enorm_sub_le _) _
     _ ≤ 2 * K * vmoModulus f μ r := by
       rw [mul_left_comm, ← mul_assoc]
       exact mul_le_mul_right (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c hs) _
@@ -414,6 +420,33 @@ theorem _root_.LipschitzWith.bmoSeminorm_comp_le
   rw [← iSup_vmoModulus, ← iSup_vmoModulus, ENNReal.mul_iSup]
   exact iSup_le fun r => (hφ.vmoModulus_comp_le hf r).trans
     (le_iSup (fun s => 2 * (K : ℝ≥0∞) * vmoModulus f μ s) r)
+
+/-- Postcomposition with a real linear isometry does not change the VMO modulus: it commutes
+with averages and preserves the distance of each value to the average. -/
+@[simp]
+theorem _root_.LinearIsometry.vmoModulus_comp [CompleteSpace F]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    (L : F →ₗᵢ[ℝ] G) (r : ℝ) : vmoModulus (L ∘ f) μ r = vmoModulus f μ r := by
+  have h (s : Set X) : ⨍ z in s, L (f z) ∂μ = L (⨍ z in s, f z ∂μ) := L.integral_comp_comm _
+  simp only [vmoModulus, Function.comp_apply, h, ← map_sub, L.eNorm_map]
+
+/-- Postcomposition with a real linear isometry does not change the BMO seminorm. -/
+@[simp]
+theorem _root_.LinearIsometry.bmoSeminorm_comp [CompleteSpace F]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    (L : F →ₗᵢ[ℝ] G) : bmoSeminorm (L ∘ f) μ = bmoSeminorm f μ := by
+  simp only [← iSup_vmoModulus, L.vmoModulus_comp]
+
+/-- Postcomposition with a real linear isometry does not change whether a function has bounded
+mean oscillation: it preserves local integrability and the BMO seminorm. -/
+@[simp]
+theorem _root_.LinearIsometry.memBMO_comp_iff [CompleteSpace F]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    (L : F →ₗᵢ[ℝ] G) : MemBMO (L ∘ f) μ ↔ MemBMO f μ := by
+  have hint (ν : Measure X) : Integrable (L ∘ f) ν ↔ Integrable f ν :=
+    L.lipschitzWith.integrable_comp_iff_of_antilipschitz L.antilipschitzWith L.map_zero
+  simp only [memBMO_iff, LocallyIntegrable, IntegrableAtFilter, IntegrableOn, hint,
+    L.bmoSeminorm_comp]
 
 /-- A Lipschitz function of a BMO function is again BMO. -/
 theorem MemBMO.comp_lipschitz [SecondCountableTopology X] [IsLocallyFiniteMeasure μ]
@@ -530,6 +563,15 @@ theorem MemVMO.comp_lipschitz [SecondCountableTopology X] [IsLocallyFiniteMeasur
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using hlim) (fun _ => zero_le)
   exact fun r => hφ.vmoModulus_comp_le hf.1.1.aestronglyMeasurable r
+
+/-- Postcomposition with a real linear isometry does not change whether a function has vanishing
+mean oscillation: it preserves bounded mean oscillation and the VMO modulus. -/
+@[simp]
+theorem _root_.LinearIsometry.memVMO_comp_iff [CompleteSpace F]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    (L : F →ₗᵢ[ℝ] G) : MemVMO (L ∘ f) μ ↔ MemVMO f μ := by
+  rw [memVMO_iff_tendsto, memVMO_iff_tendsto, L.memBMO_comp_iff,
+    show vmoModulus (L ∘ f) μ = vmoModulus f μ from funext L.vmoModulus_comp]
 
 /-- **VMO is closed in BMO.** A locally integrable function that is a limit, in the BMO seminorm,
 of functions of vanishing mean oscillation has vanishing mean oscillation. -/

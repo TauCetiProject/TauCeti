@@ -298,7 +298,7 @@ def swapHomeomorph (f : C(A, B)) (g : C(C, B)) : HomotopyPullback f g ≃ₜ Hom
   continuous_invFun := (swap g f).continuous
 
 @[simp] theorem coe_swapHomeomorph (f : C(A, B)) (g : C(C, B)) :
-    (swapHomeomorph f g : C(HomotopyPullback f g, HomotopyPullback g f)) = swap f g := (rfl)
+    (swapHomeomorph f g).toContinuousMap = swap f g := (rfl)
 
 @[simp] theorem swapHomeomorph_apply (f : C(A, B)) (g : C(C, B)) (p : HomotopyPullback f g) :
     swapHomeomorph f g p = swap f g p := (rfl)
@@ -322,11 +322,11 @@ def swapHomeomorph (f : C(A, B)) (g : C(C, B)) : HomotopyPullback f g ≃ₜ Hom
 
 @[simp] theorem swap_comp_ofPullback (f : C(A, B)) (g : C(C, B)) :
     (swap f g).comp (ofPullback f g) =
-      (ofPullback g f).comp (Homeomorph.pullbackComm ⇑f ⇑g : C(_, _)) := by
+      (ofPullback g f).comp (Homeomorph.pullbackComm ⇑f ⇑g).toContinuousMap := by
   ext x : 1; exact ext (by simp) (by simp) fun _ ↦ by simpa using x.property
 
 @[simp] theorem swap_comp_ofPullback_comp_pullbackComm (f : C(A, B)) (g : C(C, B)) :
-    (swap g f).comp ((ofPullback g f).comp (Homeomorph.pullbackComm ⇑f ⇑g : C(_, _))) =
+    (swap g f).comp ((ofPullback g f).comp (Homeomorph.pullbackComm ⇑f ⇑g).toContinuousMap) =
       ofPullback f g := by
   rw [← ContinuousMap.comp_assoc, swap_comp_ofPullback, ContinuousMap.comp_assoc,
     ContinuousMap.pullbackComm_comp_pullbackComm, ContinuousMap.comp_id]
@@ -360,8 +360,7 @@ def pullbackEndpointLeftHomeomorph (f : C(A, B)) (g : C(C, B)) :
 
 @[simp] theorem pullbackFst_comp_pullbackEndpointLeftHomeomorph (f : C(A, B)) (g : C(C, B)) :
     (ContinuousMap.pullbackFst (⇑g) ⇑(MappingPathSpace.endpoint f)).comp
-      (pullbackEndpointLeftHomeomorph f g :
-        C(HomotopyPullback f g, (⇑g).Pullback ⇑(MappingPathSpace.endpoint f))) = snd f g := by
+      (pullbackEndpointLeftHomeomorph f g).toContinuousMap = snd f g := by
   ext p : 1; simp [Function.Pullback.fst]
 
 /-- **The second projection of any homotopy pullback is a Hurewicz fibration** in every lifting
@@ -440,10 +439,10 @@ def idRightHomeomorph (f : C(A, B)) : HomotopyPullback f (.id B) ≃ₜ MappingP
 /-- For any map `f : C(A, B)`, the strict comparison of the horizontal-identity square
 `f ∘ id = id ∘ f` identifies under `idRightHomeomorph f` with `MappingPathSpace.incl f`. -/
 @[simp] theorem idRightHomeomorph_comp_liftStrict_id (f : C(A, B)) :
-    (idRightHomeomorph f : C(_, _)).comp (liftStrict (f.comp_id.trans f.id_comp.symm)) =
+    (idRightHomeomorph f).toContinuousMap.comp (liftStrict (f.comp_id.trans f.id_comp.symm)) =
       MappingPathSpace.incl f := by
   ext x : 1; apply Subtype.ext
-  rw [ContinuousMap.comp_apply, ContinuousMap.coe_apply, idRightHomeomorph_val]; simp
+  rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, idRightHomeomorph_val]; simp
 
 /-- `HomotopyPullback (.id B) g` is homeomorphic to `MappingPathSpace g` via path reversal. -/
 def idLeftHomeomorph (g : C(C, B)) : HomotopyPullback (.id B) g ≃ₜ MappingPathSpace g :=
@@ -507,10 +506,10 @@ inclusion `MappingPathFiber.ofFiber f (g default)`. -/
 @[simp] theorem uniqueRightHomeomorph_comp_liftStrict_eq_ofFiber [Unique C]
     {f : C(A, B)} {g : C(C, B)} {p' : C(↥(f ⁻¹' {g default}), C)}
     (hcomm : f.comp ⟨Subtype.val, continuous_subtypeVal⟩ = g.comp p') :
-    (uniqueRightHomeomorph f g : C(_, _)).comp (liftStrict hcomm) =
+    (uniqueRightHomeomorph f g).toContinuousMap.comp (liftStrict hcomm) =
       MappingPathFiber.ofFiber f (g default) := by
   ext x : 1; apply Subtype.ext
-  rw [ContinuousMap.comp_apply, ContinuousMap.coe_apply, uniqueRightHomeomorph_val]
+  rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, uniqueRightHomeomorph_val]
   simp [Set.mem_singleton_iff.mp x.property]
 
 /-- Over a one-point left corner `A`, `HomotopyPullback f g` is canonically homeomorphic to

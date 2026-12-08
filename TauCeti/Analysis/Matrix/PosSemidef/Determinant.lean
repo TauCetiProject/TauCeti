@@ -7,21 +7,29 @@ module
 
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.Sqrt
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
 
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Determinant inequalities for positive-semidefinite matrices
 
 The determinant is monotone on the positive-semidefinite cone. Hadamard--Fischer
-bounds a block determinant by the product of its diagonal-block determinants.
-For equal-sized blocks `fromBlocks A B Bᴴ D`, the off-diagonal determinant satisfies
-the Cauchy--Schwarz bound `‖det B‖² ≤ ‖det A‖ · ‖det D‖`
+bounds a block determinant by the product of its diagonal-block determinants, including
+for the Gram matrix of concatenated columns; in the other direction, adding a
+positive-semidefinite `T` to the lower-right block of `fromBlocks A B Bᴴ D` gives a
+determinant at least `det A * det T` (`Matrix.PosSemidef.det_mul_det_le_det_fromBlocks_add`).
+For equal-sized blocks `fromBlocks A B Bᴴ D`,
+the off-diagonal determinant satisfies the Cauchy--Schwarz bound `‖det B‖² ≤ ‖det A‖ · ‖det D‖`
 (`Matrix.PosSemidef.norm_det_sq_le_of_fromBlocks`), specializing to Gram pairings
 in matrix (`Matrix.PosSemidef.norm_det_conjTranspose_mul_mul_sq_le`) and vector-family
 (`Matrix.PosSemidef.norm_det_pairing_sq_le`) forms.
@@ -39,7 +47,10 @@ form `n * (Re (det A * det B)) ^ (1 / n) ≤ Re tr (A * B)`, applied to `√A * 
 positive-definite `A` equality holds exactly when `B` is a real multiple of `A⁻¹`. The mixed
 bound turns a lower bound on `det A * det B` into a lower bound on the trace pairing
 `Re tr (A * B)`, as in the complex Hessian equation estimates. Determinants and traces of
-Hermitian matrices are real; the statements take their real parts. Over `ℝ` the power forms
+Hermitian matrices are real; the statements take their real parts. With
+`(1 + x / n) ^ n ≤ exp x`, the determinant–trace inequality gives the exponential form
+`Re det A ≤ exp (Re tr A - n)`
+(`Matrix.PosSemidef.re_det_le_exp_re_trace_sub_card`). Over `ℝ` the power forms
 `det A ≤ (tr A / n) ^ n` and `det A * det B ≤ (tr (A * B) / n) ^ n` follow; the latter is the
 pointwise step of the Aleksandrov–Bakelman–Pucci maximum principle. Read through the standard
 basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / n)ⁿ` for a positive operator `T`
@@ -57,6 +68,12 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
 * Gram-determinant Cauchy--Schwarz theorems adapted from `New.norm_det_pairing_sq_le` in
   `src/Lib/General/LinearAlgebra/GramDeterminant.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* Block, principal-submatrix, and diagonal Hadamard inequalities (`det_le_det_toBlocks`,
+  `det_toBlock_le_mul`, their norm forms, and `norm_det_le_prod_norm_diag`) adapted from
+  `New.fischer_det_inequality`, `New.fischer_inequality`, and `New.hadamard_det_inequality` in
+  `grh/src/Lib/General/LinearAlgebra/MinorProducts.lean` of `grh-lean`
+  (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -70,6 +87,18 @@ variable {𝕜 m n p : Type*} [RCLike 𝕜]
 section Monotonicity
 
 variable [Fintype n] [DecidableEq n] {A B : Matrix n n 𝕜}
+
+/-- For a positive-semidefinite matrix, one plus its trace is at most the determinant of
+its sum with the identity, taking real parts. -/
+theorem PosSemidef.one_add_re_trace_le_re_det_one_add (hB : B.PosSemidef) :
+    1 + RCLike.re B.trace ≤ RCLike.re (1 + B).det := by
+  have hpencil : 1 + B = 1 - (-1 : 𝕜) • B := by simp
+  rw [hpencil, hB.isHermitian.det_one_sub_smul, hB.isHermitian.re_trace_eq_sum_eigenvalues]
+  have hprod : (∏ j, (1 - (-1 : 𝕜) * (hB.isHermitian.eigenvalues j : 𝕜))) =
+      ((∏ j, (1 + hB.isHermitian.eigenvalues j) : ℝ) : 𝕜) := by
+    simp [RCLike.ofReal_add]
+  rw [hprod, RCLike.ofReal_re]
+  exact Finset.one_add_sum_le_prod Finset.univ _ fun i _ ↦ hB.eigenvalues_nonneg i
 
 /-- Adding a positive-semidefinite matrix to the identity cannot decrease its determinant. -/
 theorem PosSemidef.one_le_det_one_add (hB : B.PosSemidef) : 1 ≤ (1 + B).det := by
@@ -134,6 +163,88 @@ theorem PosSemidef.det_fromBlocks_le {A : Matrix m m 𝕜} {B : Matrix m n 𝕜}
   rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv]
   exact mul_le_mul_of_nonneg_left hbound hA.det_nonneg
 
+/-- Adding a positive-semidefinite matrix `T` to the lower-right block of a positive-semidefinite
+block matrix `fromBlocks A B Bᴴ D` gives a determinant at least `A.det * T.det`, including when
+`A` is singular. -/
+theorem PosSemidef.det_mul_det_le_det_fromBlocks_add {A : Matrix m m 𝕜} {B : Matrix m n 𝕜}
+    {D T : Matrix n n 𝕜} (h : (fromBlocks A B Bᴴ D).PosSemidef) (hT : T.PosSemidef) :
+    A.det * T.det ≤ (fromBlocks A B Bᴴ (D + T)).det := by
+  have hA : A.PosSemidef := by simpa using h.toBlocks₁₁
+  have hsum : (fromBlocks A B Bᴴ (D + T)).PosSemidef := by
+    simpa [fromBlocks_add] using h.add (PosSemidef.zero.fromBlocks_zero_zero hT)
+  by_cases hdet : A.det = 0
+  · rw [hdet, zero_mul]
+    exact hsum.det_nonneg
+  have hA' : A.PosDef := hA.posDef_iff_det_ne_zero.2 hdet
+  cases hA'.isUnit.nonempty_invertible
+  have hS : (D - Bᴴ * A⁻¹ * B).PosSemidef := (PosDef.fromBlocks₁₁ _ _ hA').1 h
+  rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv]
+  refine mul_le_mul_of_nonneg_left ?_ hA.det_nonneg
+  rw [add_sub_right_comm, add_comm]
+  exact hT.det_le_det_add hS
+
+/-- **Fischer's inequality** for a `2 × 2` block positive-semidefinite matrix over `ℝ` or `ℂ`:
+`z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det`. -/
+theorem PosSemidef.det_le_det_toBlocks {z : Matrix (m ⊕ n) (m ⊕ n) 𝕜} (hz : z.PosSemidef) :
+    z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det := by
+  have hblk := hz.isHermitian.fromBlocks_toBlocks
+  rw [← hblk] at hz ⊢
+  exact hz.det_fromBlocks_le
+
+omit [Fintype m] [DecidableEq m] in
+/-- **Fischer's inequality** for principal submatrices: if `r` is the disjoint union of `p` and `q`,
+then `(z.toBlock r r).det ≤ (z.toBlock p p).det * (z.toBlock q q).det`
+for any positive-semidefinite matrix `z` over `ℝ` or `ℂ`. -/
+theorem PosSemidef.det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemidef)
+    {p q r : n → Prop} [DecidablePred p] [DecidablePred q] [DecidablePred r]
+    (hdisj : ∀ i : n, p i → ¬q i) (hunion : ∀ i : n, r i ↔ p i ∨ q i) :
+    (z.toBlock r r).det ≤
+      (z.toBlock p p).det * (z.toBlock q q).det := by
+  let σ : {i // r i} ≃ {i // p i} ⊕ {i // q i} :=
+    (Equiv.subtypeEquivRight hunion).trans
+      (subtypeOrEquiv p q (Pi.disjoint_iff.mpr fun i ↦ by simpa using hdisj i))
+  have hre : (reindex σ σ (z.toBlock r r)).PosSemidef := hz.submatrix _
+  have h1 : (reindex σ σ (z.toBlock r r)).toBlocks₁₁ = z.toBlock p p := by
+    ext i j; simp [σ, Matrix.toBlocks₁₁, subtypeOrEquiv_symm_inl]
+  have h2 : (reindex σ σ (z.toBlock r r)).toBlocks₂₂ = z.toBlock q q := by
+    ext i j; simp [σ, Matrix.toBlocks₂₂, subtypeOrEquiv_symm_inr]
+  rw [← det_reindex_self σ (z.toBlock r r), ← h1, ← h2]
+  exact hre.det_le_det_toBlocks
+
+/-- Norm form of `Matrix.PosSemidef.det_le_det_toBlocks`:
+`‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖`. -/
+theorem PosSemidef.norm_det_le_norm_det_toBlocks {z : Matrix (m ⊕ n) (m ⊕ n) 𝕜}
+    (hz : z.PosSemidef) : ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul,
+    RCLike.norm_of_nonneg' hz.det_nonneg,
+    RCLike.norm_of_nonneg' hz.toBlocks₁₁.det_nonneg,
+    RCLike.norm_of_nonneg' hz.toBlocks₂₂.det_nonneg]
+  exact hz.det_le_det_toBlocks
+
+omit [Fintype m] [DecidableEq m] in
+/-- Norm form of `Matrix.PosSemidef.det_toBlock_le_mul`:
+`‖(z.toBlock r r).det‖ ≤ ‖(z.toBlock p p).det‖ * ‖(z.toBlock q q).det‖`. -/
+theorem PosSemidef.norm_det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemidef)
+    {p q r : n → Prop} [DecidablePred p] [DecidablePred q] [DecidablePred r]
+    (hdisj : ∀ i : n, p i → ¬q i) (hunion : ∀ i : n, r i ↔ p i ∨ q i) :
+    ‖(z.toBlock r r).det‖ ≤
+      ‖(z.toBlock p p).det‖ * ‖(z.toBlock q q).det‖ := by
+  have hsub (s : n → Prop) : (z.toBlock s s).PosSemidef := hz.submatrix Subtype.val
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul,
+    RCLike.norm_of_nonneg' (hsub r).det_nonneg,
+    RCLike.norm_of_nonneg' (hsub p).det_nonneg,
+    RCLike.norm_of_nonneg' (hsub q).det_nonneg]
+  exact hz.det_toBlock_le_mul hdisj hunion
+
+omit [Fintype m] [DecidableEq m] in
+/-- Norm form of `Matrix.PosSemidef.det_le_prod_diag`:
+`‖z.det‖ ≤ ∏ i, ‖z i i‖`. -/
+theorem PosSemidef.norm_det_le_prod_norm_diag {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
+    ‖z.det‖ ≤ ∏ i : n, ‖z i i‖ := by
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_prod,
+    RCLike.norm_of_nonneg' hz.det_nonneg]
+  simpa only [RCLike.norm_of_nonneg' hz.diag_nonneg] using hz.det_le_prod_diag
+
 omit [Fintype m] [DecidableEq m] in
 /-- **Off-diagonal determinant Cauchy--Schwarz inequality.** For a positive-semidefinite `2 × 2`
 block matrix `fromBlocks A B Bᴴ D` with square blocks of the same size over `ℝ` or `ℂ`,
@@ -172,12 +283,9 @@ matrix `G : Matrix m m 𝕜` and matrices `A B : Matrix m n 𝕜` over `ℝ` or 
 theorem PosSemidef.norm_det_conjTranspose_mul_mul_sq_le {G : Matrix m m 𝕜} (hG : G.PosSemidef)
     (A B : Matrix m n 𝕜) :
     ‖(Aᴴ * G * B).det‖ ^ 2 ≤ ‖(Aᴴ * G * A).det‖ * ‖(Bᴴ * G * B).det‖ := by
-  have hblock :
-      fromBlocks (Aᴴ * G * A) (Aᴴ * G * B) (Aᴴ * G * B)ᴴ (Bᴴ * G * B) =
-        (fromCols A B)ᴴ * G * fromCols A B := by
-    rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols]
-    simp only [conjTranspose_mul, conjTranspose_conjTranspose, hG.isHermitian.eq, Matrix.mul_assoc]
-  exact (hblock ▸ hG.conjTranspose_mul_mul_same (fromCols A B)).norm_det_sq_le_of_fromBlocks
+  have h := hG.conjTranspose_mul_mul_same (fromCols A B)
+  rw [hG.isHermitian.conjTranspose_fromCols_mul_mul_fromCols A B] at h
+  exact h.norm_det_sq_le_of_fromBlocks
 
 omit [DecidableEq m] in
 /-- **Cauchy--Schwarz inequality for Gram determinants (vector-family form).** For a
@@ -191,12 +299,29 @@ theorem PosSemidef.norm_det_pairing_sq_le {G : Matrix m m 𝕜} (hG : G.PosSemid
         ‖(of fun i k : n ↦ star (w i) ⬝ᵥ G *ᵥ w k).det‖ := by
   have h_eq (x y : n → m → 𝕜) :
       (of x)ᵀᴴ * G * (of y)ᵀ = of fun i k : n ↦ star (x i) ⬝ᵥ G *ᵥ y k := by
-    rw [Matrix.mul_assoc]
     ext i k
-    simp [Matrix.mul_apply, dotProduct, mulVec]
+    rw [Matrix.conjTranspose_mul_mul_apply]
+    rfl
   simpa only [h_eq] using hG.norm_det_conjTranspose_mul_mul_sq_le (of v)ᵀ (of w)ᵀ
 
 variable [Fintype p] [DecidableEq p]
+
+omit [DecidableEq m] in
+/-- **Fischer's inequality for concatenated columns.** For a positive-semidefinite form `G`,
+the Gram determinant norm of the concatenation is at most the product of the two individual
+Gram determinant norms. -/
+theorem PosSemidef.norm_det_conjTranspose_fromCols_mul_mul_fromCols_le {G : Matrix m m 𝕜}
+    (hG : G.PosSemidef) (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) :
+    ‖((fromCols A B)ᴴ * G * fromCols A B).det‖ ≤
+      ‖(Aᴴ * G * A).det‖ * ‖(Bᴴ * G * B).det‖ := by
+  have hAB := hG.conjTranspose_mul_mul_same (fromCols A B)
+  have hblock := hG.isHermitian.conjTranspose_fromCols_mul_mul_fromCols A B
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul,
+    RCLike.norm_of_nonneg' hAB.det_nonneg,
+    RCLike.norm_of_nonneg' (hG.conjTranspose_mul_mul_same A).det_nonneg,
+    RCLike.norm_of_nonneg' (hG.conjTranspose_mul_mul_same B).det_nonneg, hblock]
+  rw [hblock] at hAB
+  exact hAB.det_fromBlocks_le
 
 /-- **Koteljanskii's inequality for overlapping blocks.** The product of the
 principal minors on the common block and on all three blocks is bounded by the
@@ -220,11 +345,9 @@ theorem PosSemidef.det_mul_det_fromBlocks_le
   have hblock : fromBlocks D E Eᴴ F - (fromCols B C)ᴴ * A⁻¹ * fromCols B C =
       fromBlocks (D - Bᴴ * A⁻¹ * B) (E - Bᴴ * A⁻¹ * C)
         (E - Bᴴ * A⁻¹ * C)ᴴ (F - Cᴴ * A⁻¹ * C) := by
-    simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
-      conjTranspose_sub, conjTranspose_mul,
-      conjTranspose_conjTranspose, hA.inv.isHermitian.eq]
-    ext i j
-    cases i <;> cases j <;> simp [Matrix.mul_assoc]
+    rw [hA.inv.isHermitian.conjTranspose_fromCols_mul_mul_fromCols B C, conjTranspose_sub,
+      sub_eq_add_neg, fromBlocks_neg, fromBlocks_add]
+    simp only [sub_eq_add_neg]
   rw [hblock] at hS
   have hbound := hS.det_fromBlocks_le
   rw [det_fromBlocks₁₁, det_fromBlocks₁₁, det_fromBlocks₁₁,
@@ -262,6 +385,30 @@ theorem PosSemidef.card_mul_re_det_rpow_le_re_trace {N : Matrix n n 𝕜} (hN : 
   calc (Fintype.card n : ℝ) * (∏ i, μ i) ^ (Fintype.card n : ℝ)⁻¹
       ≤ Fintype.card n * ((Fintype.card n : ℝ)⁻¹ * ∑ i, μ i) := by gcongr
     _ = ∑ i, μ i := by field_simp
+
+/-- **The exponential determinant–trace inequality.** For a positive-semidefinite `n × n` matrix
+`N`, `Re det N ≤ exp (Re tr N - n)`. For `n = 0` both sides are `1`.
+
+It follows from the power form `Re det N ≤ (Re tr N / n) ^ n` of the determinant–trace
+inequality and `(1 + x / n) ^ n ≤ exp x`.
+
+This generalizes `New.DiscreteSeries.norm_det_sq_le_exp`, stated there for Gram matrices `Yᴴ * Y`
+over `ℂ` and proved through their eigenvalues, in the formal proof of the Riemann hypothesis for
+Dirichlet `L`-functions (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), file
+https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Appendix/DiscreteSeries/OneMinor.lean -/
+theorem PosSemidef.re_det_le_exp_re_trace_sub_card {N : Matrix n n 𝕜} (hN : N.PosSemidef) :
+    RCLike.re N.det ≤ Real.exp (RCLike.re N.trace - Fintype.card n) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  have hcard : (Fintype.card n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  refine (Real.le_div_pow_of_mul_rpow_inv_le Fintype.card_ne_zero
+    (RCLike.nonneg_iff.mp hN.det_nonneg).1 hN.card_mul_re_det_rpow_le_re_trace).trans ?_
+  convert Real.one_add_div_pow_le_exp (m := Fintype.card n)
+    (x := RCLike.re N.trace - Fintype.card n) ?_ using 2
+  · field_simp
+    ring
+  · linarith [(RCLike.nonneg_iff.mp hN.trace_nonneg).1]
 
 /-- **The equality case of the determinant–trace inequality.** For a positive-semidefinite
 `n × n` matrix `N`, `n * (Re det N) ^ (1 / n) = Re tr N` exactly when `N` is a real multiple

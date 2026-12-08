@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.Gibbs.Dimer.Basic
 public import TauCeti.Probability.Gibbs.Closed
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
+import TauCeti.MeasureTheory.Constructions.Cylinder.Partition
 import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -57,6 +57,23 @@ mass of a cylinder (`SimpleGraph.dimerBoltzmann_setOf_forall_mem_eq`),
 `μ[ω]_E = ∫_{[ω]_{E ∖ F}} w(ω ∩ F) / Z^w_F dν`. For dimer configurations `ω`, `ω'` agreeing off
 `F` the domains of integration agree, so `w(ω' ∩ F) · μ[ω]_E = w(ω ∩ F) · μ[ω']_E`: the
 push-forward is dimer Gibbs in cylinder form (`SimpleGraph.isDimerGibbs_map_val`).
+
+**Dimer Gibbs measures come from Gibbs measures.** Conversely, a dimer Gibbs measure `μ` is carried
+by `𝔛(G)`, so it is the push-forward of its pull-back `ν` to `𝔛(G)`
+(`SimpleGraph.IsDimerGibbs.map_comap_val`). By the DLR equations on cylinder events, and splitting
+a cylinder into the cylinders of the patterns on a window `E` containing every edge that shares a
+vertex with an edge of `F`, it suffices to show `∫ γ^w_F([ω]_E | η) dμ(η) = μ[ω]_E` for dimer
+configurations `ω`. The partition function `Z^w_F(η)` only depends on `η` near `F`
+(`SimpleGraph.dimerPartitionFunction_congr_of_isDimerConfiguration`), so the integrand is the
+constant `w(ω ∩ F) / Z^w_F(ω)` on `[ω]_{E ∖ F}` and `0` off it, and the cylinder identities summed
+over the completion set `Ω_F(ω)` give `w(ω ∩ F) / Z^w_F(ω) · μ[ω]_{E ∖ F} = μ[ω]_E`
+(`SimpleGraph.IsDimerGibbs.ofReal_mul_measure_setOf_forall_mem_notMem_eq`,
+`SimpleGraph.IsDimerGibbs.lintegral_dimerBoltzmann_setOf_forall_mem_eq`). Hence `ν` is Gibbs
+(`SimpleGraph.IsDimerGibbs.isGibbs_comap_val`), and a measure is dimer Gibbs iff it is the
+push-forward of a Gibbs probability measure of `γ^w`
+(`SimpleGraph.isDimerGibbs_iff_exists_isGibbs`). As the push-forward is weakly continuous, the
+dimer Gibbs probability measures form a weakly compact set
+(`SimpleGraph.isCompact_setOf_isDimerGibbs`).
 
 ## References
 
@@ -113,29 +130,22 @@ configuration `ω`, as a measure on `𝔛(G)`, measurable in `ω` for the exteri
 `F`. -/
 def dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) :
     Kernel[(G.dimerSubshift Γ hΓ).exterior F] (G.dimerSubshift Γ hΓ) (G.dimerSubshift Γ hΓ) :=
-  @Kernel.mk _ _ ((G.dimerSubshift Γ hΓ).exterior F) _
-    (fun ω => (G.dimerBoltzmann w F ω.val).comap Subtype.val) <| by
-    refine Measure.measurable_of_measurable_coe (mα := Subtype.instMeasurableSpace)
-      (mβ := (G.dimerSubshift Γ hΓ).exterior F) _ fun C hC => ?_
-    have hemb : MeasurableEmbedding (Subtype.val : G.dimerSubshift Γ hΓ → _) :=
-      .subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe
-    simp_rw [hemb.comap_apply]
-    exact measurable_dimerBoltzmann_apply Γ hΓ w F (hemb.measurableSet_image' hC)
+  (G.dimerSubshift Γ hΓ).comapValKernel (G.dimerSubshift Γ hΓ).measurableSet_coe F
+    (G.dimerBoltzmann w F) fun _ hs => measurable_dimerBoltzmann_apply Γ hΓ w F hs
 
 /-- The measure `γ^w_F(· | ω)` on `𝔛(G)` is the pullback of the Boltzmann law along the inclusion
 of `𝔛(G)` into the configurations. This holds by definition of `SimpleGraph.dimerKernel`. -/
 theorem dimerKernel_apply_eq_comap (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.dimerSubshift Γ hΓ) :
     dimerKernel Γ hΓ w F ω = (G.dimerBoltzmann w F ω.val).comap Subtype.val :=
-  (rfl)
+  TauCeti.Subshift.comapValKernel_apply_eq_comap ω
 
 /-- The kernel `γ^w_F` gives a set `C ⊆ 𝔛(G)` the Boltzmann mass of its image. -/
 @[simp]
 theorem dimerKernel_apply (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω : G.dimerSubshift Γ hΓ)
     (C : Set (G.dimerSubshift Γ hΓ)) :
-    dimerKernel Γ hΓ w F ω C = G.dimerBoltzmann w F ω.val (Subtype.val '' C) := by
-  rw [dimerKernel_apply_eq_comap]
-  exact (MeasurableEmbedding.subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe).comap_apply _ _
+    dimerKernel Γ hΓ w F ω C = G.dimerBoltzmann w F ω.val (Subtype.val '' C) :=
+  TauCeti.Subshift.comapValKernel_apply ω C
 
 /-- The Boltzmann law `γ^w_F(· | ω)` is carried by the dimer configurations: restricting it to
 `𝔛(G)` does not change it. -/
@@ -150,19 +160,16 @@ theorem restrict_dimerSubshift_dimerBoltzmann (w : G.edgeSet → ℝ) (F : Finse
 the Boltzmann law. -/
 theorem map_val_dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.dimerSubshift Γ hΓ) :
-    (dimerKernel Γ hΓ w F ω).map Subtype.val = G.dimerBoltzmann w F ω.val := by
-  have hemb : MeasurableEmbedding (Subtype.val : G.dimerSubshift Γ hΓ → _) :=
-    .subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe
-  rw [dimerKernel_apply_eq_comap, hemb.map_comap, Subtype.range_coe,
-    restrict_dimerSubshift_dimerBoltzmann]
+    (dimerKernel Γ hΓ w F ω).map Subtype.val = G.dimerBoltzmann w F ω.val :=
+  TauCeti.Subshift.map_val_comapValKernel <| ae_iff.2 <| by
+    simpa using dimerBoltzmann_setOf_not_isDimerConfiguration w F ω.val
 
 /-- Integrating against `γ^w_F(· | ω)` on `𝔛(G)` is integrating against the Boltzmann law. -/
 theorem lintegral_dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.dimerSubshift Γ hΓ) (f : (G.edgeSet → Bool) → ℝ≥0∞) :
-    ∫⁻ x, f x.val ∂dimerKernel Γ hΓ w F ω = ∫⁻ x, f x ∂G.dimerBoltzmann w F ω.val := by
-  have h := lintegral_subtype_comap (μ := G.dimerBoltzmann w F ω.val)
-    (G.dimerSubshift Γ hΓ).measurableSet_coe f
-  rwa [restrict_dimerSubshift_dimerBoltzmann] at h
+    ∫⁻ x, f x.val ∂dimerKernel Γ hΓ w F ω = ∫⁻ x, f x ∂G.dimerBoltzmann w F ω.val :=
+  TauCeti.Subshift.lintegral_comapValKernel (ae_iff.2 <| by
+    simpa using dimerBoltzmann_setOf_not_isDimerConfiguration w F ω.val) f
 
 variable (Γ hΓ) in
 /-- For a positive weight, the kernel `γ^w_F` is Markov. -/
@@ -179,30 +186,10 @@ variable (Γ hΓ) in
 /-- The kernel `γ^w_F` is proper: every member of the completion set agrees with `ω` off `F`, so
 an event of the exterior σ-algebra of `F` holds for it exactly when it holds for `ω`. -/
 theorem isProper_dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) :
-    (dimerKernel Γ hΓ w F).IsProper := by
-  have hemb := MeasurableEmbedding.subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe
-  refine (Kernel.isProper_iff_inter_eq_indicator_mul
-    ((G.dimerSubshift Γ hΓ).exterior_le F)).2 fun A hA B hB ω => ?_
-  rw [TauCeti.Subshift.exterior_def, MeasurableSpace.measurableSet_comap] at hB
-  obtain ⟨B', hB', rfl⟩ := hB
-  have hdep := hB'.dependsOn_of_cylinderEvents
-  have hA' := hemb.measurableSet_image' hA
-  rw [dimerKernel_apply, dimerKernel_apply, image_inter_preimage,
-    dimerBoltzmann_apply w F _ (s := Subtype.val '' A ∩ B')
-      (by exact hA'.inter (cylinderEvents_le_pi _ hB')),
-    dimerBoltzmann_apply w F _ (s := Subtype.val '' A) (by exact hA'), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun ω' hω' => ?_
-  simp only [Finite.mem_toFinset, mem_dimerCompletionSet] at hω'
-  have hiff : (ω' ∈ B') = (ω.val ∈ B') := hdep fun e he => hω'.2 e he
-  by_cases hωB : ω.val ∈ B'
-  · have hω'B : ω' ∈ B' := hiff ▸ hωB
-    rw [indicator_of_mem (mem_preimage.2 hωB), Pi.one_apply, one_mul]
-    by_cases hω'A : ω' ∈ Subtype.val '' A
-    · rw [indicator_of_mem hω'A, indicator_of_mem (mem_inter hω'A hω'B)]
-    · rw [indicator_of_notMem hω'A, indicator_of_notMem fun h => hω'A (mem_of_mem_inter_left h)]
-  · have hω'B : ω' ∉ B' := hiff ▸ hωB
-    rw [indicator_of_notMem (fun h => hωB (mem_preimage.1 h)), zero_mul,
-      indicator_of_notMem fun h => hω'B (mem_of_mem_inter_right h)]
+    (dimerKernel Γ hΓ w F).IsProper :=
+  TauCeti.Subshift.isProper_comapValKernel fun ω => measure_mono_null
+    (compl_subset_compl.2 fun _ h => (mem_dimerCompletionSet.1 h).2)
+    (by rw [dimerBoltzmann_def]; exact TauCeti.finiteBoltzmannMeasure_compl_eq_zero _ _)
 
 variable (Γ hΓ) in
 /-- **Consistency of the dimer kernels**: `γ^w_Λ ∘ γ^w_Δ = γ^w_Δ` for `Λ ⊆ Δ`. -/
@@ -255,17 +242,7 @@ theorem dimerBoltzmann_cylinder_congr (w : G.edgeSet → ℝ) (F s : Finset G.ed
     (hs : ∀ e ∈ s, e ∉ F → ω₁ e = ω₂ e) :
     G.dimerBoltzmann w F ω₁ (cylinder s t) = G.dimerBoltzmann w F ω₂ (cylinder s t) := by
   classical
-  have hD (η : F → Bool) : G.IsDimerConfiguration (updateFinset ω₁ F η) ↔
-      G.IsDimerConfiguration (updateFinset ω₂ F η) := by
-    rw [isDimerConfiguration_updateFinset_iff, isDimerConfiguration_updateFinset_iff,
-      image_restrict_dimerCompletionSet_eq h₁ h₂ hF]
-  have hW (η : F → Bool) :
-      G.dimerWeight w F (updateFinset ω₁ F η) = G.dimerWeight w F (updateFinset ω₂ F η) :=
-    dimerWeight_congr w fun e he => by
-      rw [updateFinset_apply_of_mem he, updateFinset_apply_of_mem he]
-  have hZ : G.dimerPartitionFunction w F ω₁ = G.dimerPartitionFunction w F ω₂ := by
-    rw [dimerPartitionFunction_eq_sum_updateFinset, dimerPartitionFunction_eq_sum_updateFinset]
-    exact Finset.sum_congr (Finset.filter_congr fun η _ => hD η) fun η _ => hW η
+  have hZ := dimerPartitionFunction_congr_of_isDimerConfiguration w F h₁ h₂ hF
   have hC (η : F → Bool) :
       s.restrict (updateFinset ω₁ F η) = s.restrict (updateFinset ω₂ F η) := by
     funext ⟨e, he⟩
@@ -274,8 +251,10 @@ theorem dimerBoltzmann_cylinder_congr (w : G.edgeSet → ℝ) (F s : Finset G.ed
     · simp only [Finset.restrict_def, updateFinset_apply_of_notMem heF, hs e he heF]
   rw [dimerBoltzmann_apply_eq_sum_updateFinset w F ω₁ (.cylinder s ht),
     dimerBoltzmann_apply_eq_sum_updateFinset w F ω₂ (.cylinder s ht)]
-  refine Finset.sum_congr (Finset.filter_congr fun η _ => hD η) fun η _ => ?_
-  simp only [indicator_apply, mem_cylinder, hC η, hW η, hZ]
+  refine Finset.sum_congr
+    (Finset.filter_congr fun η _ => isDimerConfiguration_updateFinset_congr h₁ h₂ hF η)
+    fun η _ => ?_
+  simp only [indicator_apply, mem_cylinder, hC η, dimerWeight_updateFinset_congr w F ω₁ ω₂ η, hZ]
 
 variable (Γ hΓ) in
 /-- The mass of a set under `γ^w_F(· | ω)` on `𝔛(G)` is the Boltzmann mass of the set of
@@ -377,6 +356,141 @@ theorem isDimerGibbs_map_val {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e)
     congr 1
     ring
   · simp only [indicator_of_notMem hη, mul_zero]
+
+omit [Countable G.edgeSet] in
+variable (Γ hΓ) in
+/-- A dimer Gibbs measure is carried by `𝔛(G)`. -/
+theorem IsDimerGibbs.ae_mem_dimerSubshift {w : G.edgeSet → ℝ} {μ : Measure (G.edgeSet → Bool)}
+    (hμ : G.IsDimerGibbs w μ) : ∀ᵐ ω ∂μ, ω ∈ G.dimerSubshift Γ hΓ :=
+  hμ.ae_isDimerConfiguration.mono fun _ => mem_dimerSubshift.2
+
+variable (Γ hΓ) in
+/-- A dimer Gibbs measure is carried by `𝔛(G)`: pulling it back to `𝔛(G)` and pushing forward
+along the inclusion gives it back. -/
+theorem IsDimerGibbs.map_comap_val {w : G.edgeSet → ℝ} {μ : Measure (G.edgeSet → Bool)}
+    (hμ : G.IsDimerGibbs w μ) :
+    (μ.comap (Subtype.val : G.dimerSubshift Γ hΓ → _)).map Subtype.val = μ :=
+  TauCeti.Subshift.map_comap_val_of_ae_mem (hμ.ae_mem_dimerSubshift Γ hΓ)
+
+variable (Γ hΓ) in
+/-- The pull-back to `𝔛(G)` of a dimer Gibbs measure is a probability measure. -/
+theorem IsDimerGibbs.isProbabilityMeasure_comap_val {w : G.edgeSet → ℝ}
+    {μ : Measure (G.edgeSet → Bool)} (hμ : G.IsDimerGibbs w μ) :
+    IsProbabilityMeasure (μ.comap (Subtype.val : G.dimerSubshift Γ hΓ → _)) := by
+  have := hμ.isProbabilityMeasure
+  exact TauCeti.Subshift.isProbabilityMeasure_comap_val_of_ae_mem (hμ.ae_mem_dimerSubshift Γ hΓ)
+
+variable (Γ hΓ) in
+/-- **The DLR equation on a cylinder.** Let `μ` be dimer Gibbs for a positive `w`, `ω` a dimer
+configuration and `E` a finite set containing every edge sharing a vertex with an edge of `F`.
+Then integrating `γ^w_F([ω]_E | η)` against the pull-back of `μ` to `𝔛(G)` gives `μ[ω]_E`. -/
+theorem IsDimerGibbs.lintegral_dimerBoltzmann_setOf_forall_mem_eq {w : G.edgeSet → ℝ}
+    (hw : ∀ e, 0 < w e) {μ : Measure (G.edgeSet → Bool)} (hμ : G.IsDimerGibbs w μ)
+    {F E : Finset G.edgeSet}
+    (hE : ∀ e ∈ F, ∀ e' : G.edgeSet, (∃ v, v ∈ (e : Sym2 V) ∧ v ∈ (e' : Sym2 V)) → e' ∈ E)
+    {ω : G.edgeSet → Bool} (hω : G.IsDimerConfiguration ω) :
+    ∫⁻ η, G.dimerBoltzmann w F η.val {ζ | ∀ e ∈ E, ζ e = ω e}
+        ∂μ.comap (Subtype.val : G.dimerSubshift Γ hΓ → _) =
+      μ {η | ∀ e ∈ E, η e = ω e} := by
+  classical
+  have hC : MeasurableSet {θ : G.edgeSet → Bool | ∀ e ∈ E, e ∉ F → θ e = ω e} := by
+    convert SymbolicDynamics.FullShift.measurableSet_cylinder (E \ F) ω using 1
+    ext θ
+    simp [SymbolicDynamics.FullShift.mem_cylinder, Finset.mem_sdiff]
+  calc ∫⁻ η, G.dimerBoltzmann w F η.val {ζ | ∀ e ∈ E, ζ e = ω e} ∂μ.comap Subtype.val
+      = ∫⁻ η, {θ : G.edgeSet → Bool | ∀ e ∈ E, e ∉ F → θ e = ω e}.indicator
+          (fun _ => ENNReal.ofReal (G.dimerWeight w F ω / G.dimerPartitionFunction w F ω))
+          η.val ∂μ.comap Subtype.val := by
+        refine lintegral_congr fun η => ?_
+        rw [dimerBoltzmann_setOf_forall_mem_eq w hE hω (mem_dimerSubshift.1 η.property)]
+        by_cases hη : η.val ∈ {θ : G.edgeSet → Bool | ∀ e ∈ E, e ∉ F → θ e = ω e}
+        · rw [indicator_of_mem hη, indicator_of_mem hη,
+            dimerPartitionFunction_congr_of_isDimerConfiguration w F
+              (mem_dimerSubshift.1 η.property) hω
+              fun e he ⟨f, hf, v, hve, hvf⟩ => hη e (hE f hf e ⟨v, hvf, hve⟩) he]
+        · rw [indicator_of_notMem hη, indicator_of_notMem hη]
+    _ = ∫⁻ θ, {θ : G.edgeSet → Bool | ∀ e ∈ E, e ∉ F → θ e = ω e}.indicator
+          (fun _ => ENNReal.ofReal (G.dimerWeight w F ω / G.dimerPartitionFunction w F ω))
+          θ ∂μ := by
+        rw [← lintegral_map (measurable_const.indicator hC) measurable_subtypeVal,
+          hμ.map_comap_val Γ hΓ]
+    _ = μ {η | ∀ e ∈ E, η e = ω e} := by
+        rw [lintegral_indicator_const hC,
+          hμ.ofReal_mul_measure_setOf_forall_mem_notMem_eq hw hE hω]
+
+variable (Γ hΓ) in
+/-- **Dimer Gibbs measures come from Gibbs measures.** The pull-back to `𝔛(G)` of a dimer Gibbs
+measure `μ` is a Gibbs measure of `γ^w`. -/
+theorem IsDimerGibbs.isGibbs_comap_val {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e)
+    {μ : Measure (G.edgeSet → Bool)} (hμ : G.IsDimerGibbs w μ) :
+    (dimerSpecification Γ hΓ hw).IsGibbs (μ.comap (Subtype.val : G.dimerSubshift Γ hΓ → _)) := by
+  classical
+  have := hμ.isProbabilityMeasure_comap_val Γ hΓ
+  refine TauCeti.Specification.isGibbs_iff_forall_lintegral_eq.2 fun F A hA => ?_
+  simp only [dimerSpecification_kernel, dimerKernel_apply_preimage_val]
+  rw [← Measure.map_apply measurable_subtypeVal (MeasurableSet.of_mem_measurableCylinders hA),
+    hμ.map_comap_val Γ hΓ]
+  obtain ⟨s, t, -, rfl⟩ := (mem_measurableCylinders A).1 hA
+  -- enlarge the window to contain every edge sharing a vertex with an edge of `F`
+  set E : Finset G.edgeSet := s ∪ (G.finite_setOf_exists_mem_and_mem F).toFinset
+  have hE : ∀ e ∈ F, ∀ e' : G.edgeSet, (∃ v, v ∈ (e : Sym2 V) ∧ v ∈ (e' : Sym2 V)) → e' ∈ E :=
+    fun e he e' ⟨v, hve, hve'⟩ =>
+      Finset.mem_union_right _ ((Finite.mem_toFinset _).2 ⟨e, he, v, hve', hve⟩)
+  have hsE : s ⊆ E := Finset.subset_union_left
+  -- split the cylinder into the cylinders of the patterns on `E`
+  simp_rw [TauCeti.MeasureTheory.measure_cylinder_eq_sum_measure_cylinder_singleton
+    (α := fun _ => Bool) hsE t]
+  rw [lintegral_finsetSum _ fun p _ => (measurable_dimerBoltzmann_apply Γ hΓ w F
+    (MeasurableSet.cylinder E (measurableSet_singleton p))).mono
+    ((G.dimerSubshift Γ hΓ).exterior_le F) le_rfl]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  by_cases hp : ∃ ω, G.IsDimerConfiguration ω ∧ E.restrict ω = p
+  · obtain ⟨ω, hω, rfl⟩ := hp
+    have hcyl : SymbolicDynamics.FullShift.cylinder E ω = {ζ | ∀ e ∈ E, ζ e = ω e} :=
+      Set.ext fun _ => SymbolicDynamics.FullShift.mem_cylinder
+    rw [← SymbolicDynamics.FullShift.cylinder_eq_cylinder_singleton, hcyl]
+    exact hμ.lintegral_dimerBoltzmann_setOf_forall_mem_eq Γ hΓ hw hE hω
+  · -- no dimer configuration has the pattern `p`: both sides vanish
+    have hnull : MeasureTheory.cylinder (α := fun _ : G.edgeSet => Bool) E {p} ⊆
+        {ω | ¬ G.IsDimerConfiguration ω} :=
+      fun η hη hD => hp ⟨η, hD, by simpa [mem_cylinder] using hη⟩
+    rw [measure_mono_null hnull hμ.measure_setOf_not_isDimerConfiguration]
+    exact (lintegral_congr fun η : G.dimerSubshift Γ hΓ => measure_mono_null hnull
+      (dimerBoltzmann_setOf_not_isDimerConfiguration w F η.val)).trans lintegral_zero
+
+variable (Γ hΓ) in
+/-- **Dimer Gibbs measures are the push-forwards of Gibbs measures.** A measure on configurations
+is dimer Gibbs for a positive weight `w` iff it is the push-forward along the inclusion of a
+Gibbs probability measure of the dimer specification `γ^w` on `𝔛(G)`. -/
+theorem isDimerGibbs_iff_exists_isGibbs {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e)
+    {μ : Measure (G.edgeSet → Bool)} :
+    G.IsDimerGibbs w μ ↔ ∃ ν : Measure (G.dimerSubshift Γ hΓ), IsProbabilityMeasure ν ∧
+      (dimerSpecification Γ hΓ hw).IsGibbs ν ∧ ν.map Subtype.val = μ := by
+  refine ⟨fun hμ => ⟨_, hμ.isProbabilityMeasure_comap_val Γ hΓ, hμ.isGibbs_comap_val Γ hΓ hw,
+    hμ.map_comap_val Γ hΓ⟩, ?_⟩
+  rintro ⟨ν, _, hν, rfl⟩
+  exact isDimerGibbs_map_val hw hν
+
+/-- **Dimer Gibbs measures form a weakly compact set.** For a positive weight, the dimer Gibbs
+probability measures on configurations form a weakly compact set. -/
+theorem isCompact_setOf_isDimerGibbs {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e) :
+    IsCompact {μ : ProbabilityMeasure (G.edgeSet → Bool) | G.IsDimerGibbs w μ} := by
+  have hΓ := Iso.exists_smul_eq_mapEdgeSet (G := G)
+  have key : {μ : ProbabilityMeasure (G.edgeSet → Bool) | G.IsDimerGibbs w μ} =
+      (fun ν : ProbabilityMeasure (G.dimerSubshift (G ≃g G) hΓ) =>
+        ν.map Subtype.val) ''
+        {ν | (dimerSpecification (G ≃g G) hΓ hw).IsGibbs (ν : Measure _)} := by
+    ext μ
+    simp only [mem_ofPred_eq, mem_image]
+    rw [isDimerGibbs_iff_exists_isGibbs (G ≃g G) hΓ hw]
+    constructor
+    · rintro ⟨ν, hν, hG, hmap⟩
+      exact ⟨⟨ν, hν⟩, hG, Subtype.ext hmap⟩
+    · rintro ⟨ν, hG, rfl⟩
+      exact ⟨ν, inferInstance, hG, rfl⟩
+  rw [key]
+  exact (isCompact_setOf_isGibbs_dimerSpecification _ hΓ hw).image
+    (ProbabilityMeasure.continuous_map continuous_subtypeVal)
 
 end IsGibbs
 

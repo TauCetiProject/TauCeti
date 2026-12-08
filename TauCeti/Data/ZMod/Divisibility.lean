@@ -42,6 +42,8 @@ and the name places the divisibility in Mathlib's operand order.
 ## Main results
 
 * `ZMod.natCast_eq_neg_of_dvd_add`: if `n ∣ b + b'`, then `b' = -b` in `ZMod n`.
+* `ZMod.dvd_val_intCast_iff`: divisibility of an integer by a divisor of the modulus can be read
+  off the representative of its residue.
 * `ZMod.natCast_val_div_eq_intCast_div`: division of a residue representative agrees with
   division of the original integer modulo the corresponding divisor of the residue modulus.
 * `ZMod.exists_dvd_sub_val_mul`: the congruence `j b ≡ a (mod n)` has a solution `j : ZMod n`
@@ -71,6 +73,16 @@ namespace ZMod
 theorem natCast_eq_neg_of_dvd_add {n b b' : ℕ} (h : n ∣ b + b') : (b' : ZMod n) = -b := by
   rw [eq_neg_iff_add_eq_zero, add_comm, ← Nat.cast_add, ZMod.natCast_eq_zero_iff]
   exact h
+
+/-- Divisibility of an integer `x` by a divisor `d` of the modulus `N` can be read off the
+representative of its residue modulo `N`. -/
+theorem dvd_val_intCast_iff {N d : ℕ} (hd : d ∣ N) (x : ℤ) :
+    d ∣ (x : ZMod N).val ↔ (d : ℤ) ∣ x := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact Int.natCast_dvd.symm
+  · have : NeZero N := ⟨hN⟩
+    rw [← Int.natCast_dvd_natCast, ZMod.val_intCast, Int.emod_def,
+      dvd_sub_left (dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr hd) _)]
 
 /-- Dividing a residue representative by `d` agrees modulo `m` with dividing the original
 integer, when `m * d` divides the residue modulus. -/

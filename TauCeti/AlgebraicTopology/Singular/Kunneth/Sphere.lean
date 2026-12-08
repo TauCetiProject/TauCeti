@@ -48,6 +48,7 @@ with a sphere, such as the loop space of a quaternionic projective space, is com
   isomorphism if and only if `Hₙ(B) = 0`.
 * `TauCeti.isZero_singularHomology_sphere_prod_iff`: `H_{n+d}(S × B) = 0` if and only if
   `H_{n+d}(B) = 0` and `Hₙ(B) = 0`.
+* `TauCeti.not_isZero_singularHomology_sphere_prod`: `H_{n+d}(S × B) ≠ 0` when `Hₙ(B) ≠ 0`.
 * `TauCeti.singularHomologySphereProdIso`: `H_{n+d}(S × B) ≅ Hₙ(B)` when `H_{n+d}(B) = 0`.
 
 ## References
@@ -174,6 +175,16 @@ theorem isZero_singularHomology_sphere_prod_iff_of_lt (hE : finrank ℝ E = d + 
   have := Module.nontrivial_of_finrank_eq_succ hE
   rw [isZero_singularHomology_sphere_prod_iff_isZero,
     and_iff_left (isZero_singularHomology_prodThomPair R B E (by omega))]
+
+/-- **`H_{n+d}(S × B)` does not vanish when `Hₙ(B)` does not**, for `S` the unit sphere of a real
+normed space of dimension `d + 1`. With `n = 0`, `B` nonempty and nonzero coefficients
+(`TauCeti.not_isZero_singularHomology_zero`), for `B = S¹ = S` this is the nonvanishing of the
+first homology of the torus. -/
+theorem not_isZero_singularHomology_sphere_prod (hE : finrank ℝ E = d + 1) {n m : ℕ}
+    (h : n + d = m) (hB : ¬IsZero (((singularHomologyFunctor A n).obj R).obj (TopCat.of B))) :
+    ¬IsZero (((singularHomologyFunctor A m).obj R).obj (TopCat.of (sphere (0 : E) 1 × B))) := by
+  rw [isZero_singularHomology_sphere_prod_iff R hE h]
+  exact fun h' ↦ hB h'.2
 
 /-- **`H_{n+d}(S × B) ≅ Hₙ(B)` when `H_{n+d}(B)` vanishes**, for `S` the unit sphere of a real
 normed space `E` of dimension `d + 1`, with coefficients in any abelian category with coproducts.

@@ -26,10 +26,10 @@ equivalence exactly when it induces a bijection on homotopy classes of maps into
 (`SSet.isWeakHomotopyEquivalence_iff_homotopy`).
 
 Weak homotopy equivalences contain the isomorphisms, are stable under composition and satisfy
-two out of three. Every simplicial homotopy equivalence is a weak homotopy equivalence, and between
-Kan complexes the converse holds. A simplicial set `K` is weakly contractible in the sense of
-`SSet.IsWeaklyContractible` exactly when its map to `Δ[0]` is a weak homotopy equivalence, which is
-Kerodon's definition of weak contractibility.
+two out of three and two out of six. Every simplicial homotopy equivalence is a weak homotopy
+equivalence, and between Kan complexes the converse holds. A simplicial set `K` is weakly
+contractible in the sense of `SSet.IsWeaklyContractible` exactly when its map to `Δ[0]` is a weak
+homotopy equivalence, which is Kerodon's definition of weak contractibility.
 
 ## Main declarations
 
@@ -39,10 +39,12 @@ Kerodon's definition of weak contractibility.
   equivalences, and `SSet.isWeakHomotopyEquivalence_iff_exists_homotopy_inverse`: between Kan
   complexes, weak homotopy equivalences are homotopy equivalences.
 * `SSet.IsWeakHomotopyEquivalence.of_precomp`, `SSet.IsWeakHomotopyEquivalence.of_postcomp`:
-  two out of three.
+  two out of three, and `SSet.IsWeakHomotopyEquivalence.of_comp_of_comp`: two out of six.
 * `SSet.isWeaklyContractible_op_iff`: opposite preserves and reflects weak contractibility.
 * `SSet.isWeaklyContractible_iff_isWeakHomotopyEquivalence`: `K` is weakly contractible exactly
   when `K ⟶ Δ[0]` is a weak homotopy equivalence.
+* `SSet.isWeaklyContractible_iff_of_isWeakHomotopyEquivalence`: weak homotopy equivalences
+  preserve and reflect weak contractibility.
 
 ## References
 
@@ -144,6 +146,18 @@ lemma of_postcomp (g : Y ⟶ Z) [IsWeakHomotopyEquivalence g]
     have h := bijective_mapπ₀_pre_app (f := f ≫ g) W
     rwa [mapπ₀_pre_app_comp, Function.Bijective.of_comp_iff _ (bijective_mapπ₀_pre_app W)] at h
 
+/-- **Two out of six**: if `f ≫ g` and `g ≫ h` are weak homotopy equivalences, then so is `g`.
+On homotopy classes of maps into a Kan complex, the first composite makes precomposition with `g`
+injective and the second makes it surjective. -/
+lemma of_comp_of_comp {W : SSet.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z)
+    [IsWeakHomotopyEquivalence (f ≫ g)] [IsWeakHomotopyEquivalence (g ≫ h)] :
+    IsWeakHomotopyEquivalence g where
+  bijective_mapπ₀_pre_app V _ := by
+    have h₁ := bijective_mapπ₀_pre_app (f := f ≫ g) V
+    have h₂ := bijective_mapπ₀_pre_app (f := g ≫ h) V
+    rw [mapπ₀_pre_app_comp] at h₁ h₂
+    exact ⟨h₁.injective.of_comp, h₂.surjective.of_comp⟩
+
 /-- A simplicial homotopy equivalence is a weak homotopy equivalence. -/
 lemma of_homotopy {g : Y ⟶ X} (H₁ : Homotopy (f ≫ g) (𝟙 X)) (H₂ : Homotopy (g ≫ f) (𝟙 Y)) :
     IsWeakHomotopyEquivalence f := by
@@ -169,6 +183,17 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
   exact (h.app _ y).elim
 
 end IsWeakHomotopyEquivalence
+
+/-- A section of a weak homotopy equivalence can be cancelled when testing whether a
+composite with an arbitrary target map is a weak homotopy equivalence. -/
+lemma isWeakHomotopyEquivalence_section_comp_iff {A B D : SSet.{u}} {s : A ⟶ B}
+    [IsWeakHomotopyEquivalence s] (t : A ⟶ D) (σ : B ⟶ A) (hσ : σ ≫ s = 𝟙 B) :
+    IsWeakHomotopyEquivalence (σ ≫ t) ↔ IsWeakHomotopyEquivalence t := by
+  have : IsWeakHomotopyEquivalence (σ ≫ s) := by
+    rw [hσ]
+    infer_instance
+  have := IsWeakHomotopyEquivalence.of_postcomp σ s
+  exact ⟨fun _ ↦ IsWeakHomotopyEquivalence.of_precomp σ t, fun _ ↦ inferInstance⟩
 
 /-- A map between Kan complexes is a weak homotopy equivalence exactly when it is a simplicial
 homotopy equivalence. -/
@@ -226,6 +251,15 @@ lemma isWeaklyContractible_iff_isWeakHomotopyEquivalence {K : SSet.{u}} (p : K �
 instance {K : SSet.{u}} [IsWeaklyContractible K] (p : K ⟶ Δ[0]) :
     IsWeakHomotopyEquivalence p :=
   (isWeaklyContractible_iff_isWeakHomotopyEquivalence p).1 ‹_›
+
+/-- Weakly contractible simplicial sets are preserved and reflected by weak homotopy
+equivalences. -/
+lemma isWeaklyContractible_iff_of_isWeakHomotopyEquivalence {X Y : SSet.{u}} (f : X ⟶ Y)
+    [IsWeakHomotopyEquivalence f] : IsWeaklyContractible X ↔ IsWeaklyContractible Y := by
+  let q := stdSimplex.isTerminalObj₀.from Y
+  rw [isWeaklyContractible_iff_isWeakHomotopyEquivalence (f ≫ q),
+    isWeaklyContractible_iff_isWeakHomotopyEquivalence q]
+  exact ⟨fun _ ↦ IsWeakHomotopyEquivalence.of_precomp f q, fun _ ↦ inferInstance⟩
 
 /-- Opposite preserves weak contractibility, by testing homotopy classes of maps into Kan
 complexes and reversing their homotopies. -/

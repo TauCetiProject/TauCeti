@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -73,18 +73,19 @@ variable {K : Type*} [CommRing K]
 homogenization of `p` of degree `n = natDegree p`. When `p` annihilates `u`, it is divisible by
 `1 - s + s u`. -/
 private noncomputable def pathPolynomial (p : K[X]) : K[X] :=
-  MvPolynomial.aeval ![X - 1, X] (p.homogenize p.natDegree)
+  p.homogSubst p.natDegree !![1, -1; 1, 0]
 
 private theorem eval₂_pathPolynomial {S : Type*} [CommRing S] (κ : K →+* S) (p : K[X]) (s : S) :
     (pathPolynomial p).eval₂ κ s =
       MvPolynomial.eval ![s - 1, s] ((p.map κ).homogenize p.natDegree) := by
-  simp only [pathPolynomial, homogenize_map, MvPolynomial.eval_map, MvPolynomial.aeval_def,
+  simp only [pathPolynomial, homogSubst_eq_aeval, homogenize_map,
+    MvPolynomial.eval_map, MvPolynomial.aeval_def,
     ← coe_eval₂RingHom, MvPolynomial.eval₂_comp_left]
   congr 1
   · ext a
     simp
   · ext i
-    fin_cases i <;> simp
+    fin_cases i <;> simp [sub_eq_add_neg]
 
 /-- If `p` annihilates `u`, then `1 - s + s u` divides `ρ(s)`. -/
 private theorem dvd_eval₂_pathPolynomial {S : Type*} [CommRing S] (κ : K →+* S) (p : K[X])

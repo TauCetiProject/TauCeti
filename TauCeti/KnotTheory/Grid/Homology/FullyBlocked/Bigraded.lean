@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Grading.Complex
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Homology.Basic
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -49,6 +51,9 @@ two-dimensional bigraded space `W`. So the Poincaré series is the object on whi
   internal direct sum of its homogeneous pieces.
 * `TauCeti.OddComponentGridDiagram.totalDim_bigradedFullyBlockedHomologyPoincareSeries`: the
   total dimension of the Poincaré series is the dimension of `GH~`.
+* `TauCeti.OddComponentGridDiagram.coeff_bigradedFullyBlockedHomologyPoincareSeries_of_linearEquiv`:
+  a linear equivalence of fully blocked homologies carrying the homogeneous projections in
+  bidegree `g` to those in bidegree `φ g` identifies the coefficients at `g` and at `φ g`.
 * `TauCeti.OddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries_eq_of_linearEquiv`:
   a linear equivalence of fully blocked homologies commuting with the homogeneous projections
   identifies the Poincaré series.
@@ -234,21 +239,11 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
 /-- **Fully blocked grid homology is bigraded**: it is the internal direct sum of its
 homogeneous pieces. -/
 theorem isInternal_bigradedFullyBlockedHomologyPiece :
-    DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun g => ?_) ?_
-  · rw [Submodule.disjoint_def]
-    intro y hy hy'
-    have hle : (⨆ (h) (_ : h ≠ g), G.bigradedFullyBlockedHomologyPiece h) ≤
-        LinearMap.ker (G.bigradedFullyBlockedHomologyProjection g) :=
-      iSup₂_le fun h hne _ hy =>
-        G.bigradedFullyBlockedHomologyProjection_eq_zero_of_mem (Ne.symm hne) hy
-    rw [← (mem_bigradedFullyBlockedHomologyPiece_iff G).mp hy]
-    exact LinearMap.mem_ker.mp (hle hy')
-  · rw [eq_top_iff]
-    intro y _
-    rw [← G.sum_bigradedFullyBlockedHomologyProjection y]
-    exact Submodule.sum_mem _ fun g _ => Submodule.mem_iSup_of_mem g
-      (G.bigradedFullyBlockedHomologyProjection_mem g y)
+    DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece :=
+  DirectSum.isInternal_range_of_sum_eq G.bidegreeSupport
+    G.bigradedFullyBlockedHomologyProjection_apply_self
+    (fun _ _ => G.bigradedFullyBlockedHomologyProjection_apply_of_ne)
+    G.sum_bigradedFullyBlockedHomologyProjection
 
 /-- The internal `(O-Maslov, Alexander)` grading of fully blocked grid homology. -/
 noncomputable def bigradedFullyBlockedHomologyGrading :
@@ -270,7 +265,7 @@ theorem coe_decompose_bigradedFullyBlockedHomologyGrading (y : G.val.fullyBlocke
         G.val.fullyBlockedHomology) =
       G.bigradedFullyBlockedHomologyProjection g y := by
   conv_lhs => rw [← G.sum_bigradedFullyBlockedHomologyProjection y]
-  rw [DirectSum.decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
+  rw [DirectSum.coe_decompose_sum]
   refine (Finset.sum_eq_single g (fun h _ hhg => DirectSum.decompose_of_mem_ne
     G.bigradedFullyBlockedHomologyGrading.piece
     (G.bigradedFullyBlockedHomologyProjection_mem h y) hhg) fun hg => ?_).trans
@@ -322,32 +317,45 @@ theorem totalDim_bigradedFullyBlockedHomologyPoincareSeries :
     AddMonoidAlgebra.coeff_ofCoeff, Finsupp.onFinset_sum _ fun _ => rfl,
     sum_finrank_bigradedFullyBlockedHomologyPiece]
 
-/-- A linear equivalence of fully blocked homologies that commutes with the homogeneous
-projections carries each homogeneous piece onto the piece of the same bidegree. -/
+/-- A linear equivalence of fully blocked homologies that carries the homogeneous projection onto
+each bidegree `g` to the projection onto bidegree `φ g` carries the bidegree-`g` piece onto the
+bidegree-`φ g` piece. -/
 theorem map_bigradedFullyBlockedHomologyPiece {m : ℕ} {G' : OddComponentGridDiagram m}
-    (e : G.val.fullyBlockedHomology ≃ₗ[F] G'.val.fullyBlockedHomology)
+    (e : G.val.fullyBlockedHomology ≃ₗ[F] G'.val.fullyBlockedHomology) (φ : ℤ × ℤ → ℤ × ℤ)
     (he : ∀ g y, e (G.bigradedFullyBlockedHomologyProjection g y) =
-      G'.bigradedFullyBlockedHomologyProjection g (e y)) (g : ℤ × ℤ) :
+      G'.bigradedFullyBlockedHomologyProjection (φ g) (e y)) (g : ℤ × ℤ) :
     (G.bigradedFullyBlockedHomologyPiece g).map e.toLinearMap =
-      G'.bigradedFullyBlockedHomologyPiece g := by
+      G'.bigradedFullyBlockedHomologyPiece (φ g) := by
   have h : e.toLinearMap ∘ₗ G.bigradedFullyBlockedHomologyProjection g =
-      G'.bigradedFullyBlockedHomologyProjection g ∘ₗ e.toLinearMap :=
+      G'.bigradedFullyBlockedHomologyProjection (φ g) ∘ₗ e.toLinearMap :=
     LinearMap.ext (he g)
   rw [bigradedFullyBlockedHomologyPiece, bigradedFullyBlockedHomologyPiece,
     ← LinearMap.range_comp, h, LinearMap.range_comp_of_range_eq_top _ e.range]
 
+/-- A linear equivalence of fully blocked homologies that carries the homogeneous projection onto
+each bidegree `g` to the projection onto bidegree `φ g` identifies the coefficient of the Poincaré
+series in bidegree `g` with the coefficient of the target series in bidegree `φ g`. -/
+theorem coeff_bigradedFullyBlockedHomologyPoincareSeries_of_linearEquiv {m : ℕ}
+    {G' : OddComponentGridDiagram m}
+    (e : G.val.fullyBlockedHomology ≃ₗ[F] G'.val.fullyBlockedHomology) (φ : ℤ × ℤ → ℤ × ℤ)
+    (he : ∀ g y, e (G.bigradedFullyBlockedHomologyProjection g y) =
+      G'.bigradedFullyBlockedHomologyProjection (φ g) (e y)) (g : ℤ × ℤ) :
+    G'.bigradedFullyBlockedHomologyPoincareSeries.coeff (φ g) =
+      G.bigradedFullyBlockedHomologyPoincareSeries.coeff g := by
+  rw [coeff_bigradedFullyBlockedHomologyPoincareSeries,
+    coeff_bigradedFullyBlockedHomologyPoincareSeries,
+    ← G.map_bigradedFullyBlockedHomologyPiece e φ he g, LinearEquiv.finrank_map_eq]
+
 /-- A linear equivalence of fully blocked homologies that commutes with the homogeneous
-projections identifies their Poincaré series. -/
+projections identifies the Poincaré series. -/
 theorem bigradedFullyBlockedHomologyPoincareSeries_eq_of_linearEquiv {m : ℕ}
     {G' : OddComponentGridDiagram m}
     (e : G.val.fullyBlockedHomology ≃ₗ[F] G'.val.fullyBlockedHomology)
     (he : ∀ g y, e (G.bigradedFullyBlockedHomologyProjection g y) =
       G'.bigradedFullyBlockedHomologyProjection g (e y)) :
     G.bigradedFullyBlockedHomologyPoincareSeries =
-      G'.bigradedFullyBlockedHomologyPoincareSeries := by
-  refine AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g => ?_)
-  rw [coeff_bigradedFullyBlockedHomologyPoincareSeries,
-    coeff_bigradedFullyBlockedHomologyPoincareSeries,
-    ← G.map_bigradedFullyBlockedHomologyPiece e he g, LinearEquiv.finrank_map_eq]
+      G'.bigradedFullyBlockedHomologyPoincareSeries :=
+  AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g =>
+    (G.coeff_bigradedFullyBlockedHomologyPoincareSeries_of_linearEquiv e id he g).symm)
 
 end TauCeti.OddComponentGridDiagram

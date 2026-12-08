@@ -27,7 +27,8 @@ smooth functions.
 
 ## Main results
 
-* `ContMDiffMap.coe_sum`: the coercion of a finite sum of smooth maps is the sum of the coercions.
+* `ContMDiffMap.coe_sum`, `ContMDiffMap.coe_prod`, `ContMDiffMap.coe_zpow`: the coercion of a
+  finite sum or product, or of an integer power, of smooth maps is computed pointwise.
 * `ContMDiffMap.coe_smul'`: the coercion of a scalar-valued smooth map multiplying a vector-valued
   one is the pointwise scalar product of their coercions.
 * `ContMDiffMap.restrictMonoidHom_apply` and `ContMDiffMap.restrictAddMonoidHom_apply`: pointwise
@@ -40,6 +41,8 @@ smooth functions.
   homomorphism `C^n⟮I, M; 𝓘(𝕜, A), A⟯ →ₐ[𝕜] C^n⟮J, N; 𝓘(𝕜, A), A⟯`.
 * `ContMDiffMap.evalAlgHom`: evaluation at a point, as an algebra homomorphism
   `C^n⟮I, M; 𝓘(𝕜, A), A⟯ →ₐ[𝕜] A`.
+* `ContMDiffMap.evalUnitsHom`: evaluation at a point of the units of `C^n⟮I, M; 𝓘(𝕜, A), A⟯`,
+  as a group homomorphism to `Aˣ`.
 * `ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top`: the points of `M` separate the
   scalar `C^n` functions.
 * `ContMDiffMap.instIsReduced`, `ContMDiffMap.instHasUniqueDiv`: the `C^n` maps into a reduced
@@ -70,6 +73,33 @@ theorem coe_sum {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {ι : Type*} (s : Finset ι) (f : ι → C^n⟮I, N; I', G⟯) :
     ⇑(∑ i ∈ s, f i) = ∑ i ∈ s, ⇑(f i) :=
   map_sum coeFnAddMonoidHom f s
+
+/-- The coercion of a finite product of smooth maps into a commutative Lie group is the pointwise
+product. -/
+@[simp]
+theorem coe_prod {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {n : ℕ∞ω}
+    {G : Type*} [CommMonoid G] [TopologicalSpace G] [ChartedSpace H' G] [ContMDiffMul I' n G]
+    {ι : Type*} (s : Finset ι) (f : ι → C^n⟮I, N; I', G⟯) :
+    ⇑(∏ i ∈ s, f i) = ∏ i ∈ s, ⇑(f i) :=
+  map_prod coeFnMonoidHom f s
+
+/-- The coercion of an integer power of a smooth map into a Lie group is the pointwise power. -/
+@[simp]
+theorem coe_zpow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {n : ℕ∞ω}
+    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H' G] [LieGroup I' n G]
+    (f : C^n⟮I, N; I', G⟯) (k : ℤ) :
+    ⇑(f ^ k) = ⇑f ^ k :=
+  map_zpow coeFnMonoidHom f k
 
 /-- Coercion to a function for a scalar-valued `C^n` map multiplying a vector-valued one (as
 opposed to `ContMDiffMap.coe_smul`, which is multiplication by a constant scalar). -/
@@ -174,6 +204,38 @@ def evalAlgHom (x : M) : C^n⟮I, M; 𝓘(𝕜, A), A⟯ →ₐ[𝕜] A where
 @[simp]
 theorem evalAlgHom_apply (x : M) (f : C^n⟮I, M; 𝓘(𝕜, A), A⟯) : evalAlgHom x f = f x :=
   (rfl)
+
+variable {A} in
+/-- Evaluation at a point `x : M` of the units of the `C^n` functions, as a group homomorphism to
+the units of their values: the value at `x` of an invertible function is invertible, with inverse
+the value at `x` of the inverse function. -/
+def evalUnitsHom (x : M) : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ →* Aˣ :=
+  Units.map (evalAlgHom x : C^n⟮I, M; 𝓘(𝕜, A), A⟯ →ₐ[𝕜] A).toMonoidHom
+
+variable {A} in
+/-- The value of `evalUnitsHom x g` is the value of `g` at `x`. -/
+@[simp]
+theorem coe_evalUnitsHom_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) :
+    (evalUnitsHom x g : A) = (g : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x :=
+  (rfl)
+
+variable {A} in
+/-- The value at `x` of the inverse of an invertible `C^n` function is a left inverse of the value
+of the function: `g⁻¹ x * g x = 1`. -/
+@[simp]
+theorem coe_inv_mul_coe_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) :
+    ((g⁻¹ : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x *
+      (g : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x = 1 := by
+  rw [← coe_evalUnitsHom_apply, ← coe_evalUnitsHom_apply, map_inv, Units.inv_mul]
+
+variable {A} in
+/-- The value at `x` of the inverse of an invertible `C^n` function is a right inverse of the value
+of the function: `g x * g⁻¹ x = 1`. -/
+@[simp]
+theorem coe_mul_coe_inv_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) :
+    (g : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x *
+      ((g⁻¹ : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x = 1 := by
+  rw [← coe_evalUnitsHom_apply, ← coe_evalUnitsHom_apply, map_inv, Units.mul_inv]
 
 end AlgHom
 

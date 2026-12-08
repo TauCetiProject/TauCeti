@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Congruence
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.RingTheory.DedekindDomain.Ideal.UnitsAway
+import TauCeti.RingTheory.DedekindDomain.SInteger.Quotient
 
 /-!
 # Moduli of a number field and multiplicative congruence
@@ -25,7 +28,8 @@ divisors, and `x` is positive at each real place selected by the infinite part.
 This file builds that vocabulary:
 
 * the carrier `Modulus K`, its divisibility relation, its finite support and exponent function, the
-  trivial modulus and the modulus with unit finite part and every real place;
+  trivial modulus, purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat`, and the modulus
+  with unit finite part and every real place;
 * the predicate `IsCongrOne` and the subgroup `congruenceSubgroup` of `Kˣ` it cuts out, together
   with the larger subgroup `primeToSubgroup` of elements that are units at the primes dividing the
   finite part, and the subgroup `unitsCongruenceSubgroup` of `(𝓞 K)ˣ` obtained by restriction;
@@ -40,11 +44,14 @@ away from a finite set of primes.
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.Modulus`: the carrier, with `Modulus.support`, `Modulus.exponent`,
-  `Modulus.one` and `TauCeti.GlobalNumberFields.narrowModulus`.
+  `Modulus.one`, `Modulus.ofIdeal`, `Modulus.spanNat`, and
+  `TauCeti.GlobalNumberFields.narrowModulus`.
 * `TauCeti.GlobalNumberFields.IsCongrOne`: multiplicative congruence to one modulo a modulus.
 * `TauCeti.GlobalNumberFields.congruenceSubgroup`, `TauCeti.GlobalNumberFields.primeToSubgroup`,
   `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup`: the subgroups of `Kˣ` and `(𝓞 K)ˣ` these
   conditions define.
+* `TauCeti.GlobalNumberFields.unitsCongruenceTorsion`: the roots of unity congruent to one
+  modulo a modulus.
 * `TauCeti.GlobalNumberFields.unitsToPrimeToSubgroup`: the inclusion of `(𝓞 K)ˣ` into
   `primeToSubgroup 𝔪`.
 * `TauCeti.GlobalNumberFields.idealsPrimeTo`,
@@ -71,6 +78,8 @@ away from a finite set of primes.
 * `TauCeti.GlobalNumberFields.congruenceSubgroup_le_primeToSubgroup`: an element congruent to one
   is a unit at every prime dividing the finite part.  This is what makes the ray a subgroup of the
   prime-to ideals.
+* `TauCeti.GlobalNumberFields.exists_primeToSubgroup_eq_mul`: every fraction prime to `𝔪` is a
+  quotient of two algebraic integers prime to `𝔪`.
 * `TauCeti.GlobalNumberFields.IsCongrOne.mono` and
   `TauCeti.GlobalNumberFields.congruenceSubgroup_antitone`: congruence to one is antitone in the
   modulus, which is what makes the transition maps between ray class groups run from a larger
@@ -173,9 +182,9 @@ theorem wellFounded_dvd_and_ne : WellFounded fun 𝔪 𝔫 : Modulus K ↦ 𝔪 
   obtain ⟨⟨⟨L, hL⟩, hinf⟩, hne⟩ := h
   have hnorm : Ideal.absNorm 𝔫.finitePart = Ideal.absNorm 𝔪.finitePart * Ideal.absNorm L := by
     rw [hL, map_mul]
-  have h𝔫 : Ideal.absNorm 𝔫.finitePart ≠ 0 := Ideal.absNorm_eq_zero_iff.not.mpr 𝔫.finitePart_ne_bot
+  have h𝔫 : Ideal.absNorm 𝔫.finitePart ≠ 0 := NeZero.ne _
   have hL0 : Ideal.absNorm L ≠ 0 := fun h0 ↦ h𝔫 (by rw [hnorm, h0, mul_zero])
-  have h𝔪 : Ideal.absNorm 𝔪.finitePart ≠ 0 := fun h0 ↦ h𝔫 (by rw [hnorm, h0, zero_mul])
+  have h𝔪 : Ideal.absNorm 𝔪.finitePart ≠ 0 := NeZero.ne _
   have hcard := Finset.card_le_card hinf
   have hle : Ideal.absNorm 𝔪.finitePart ≤ Ideal.absNorm 𝔫.finitePart :=
     hnorm ▸ Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hL0)
@@ -246,7 +255,8 @@ theorem mem_finitePart_of_forall_mem_pow_exponent (𝔪 : Modulus K) {y : 𝓞 K
   rw [← Ideal.iInf_maxPowDividing_eq 𝔪.finitePart_ne_zero, Submodule.mem_iInf]
   intro v
   -- `maxPowDividing` is, by definition, the prime power recorded by `exponent`.
-  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := rfl
+  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := by
+    rw [maxPowDividing, exponent_def, Ideal.count_associates_factors_eq_multiplicity]
   rw [hmax]
   by_cases hv : v.asIdeal ∣ 𝔪.finitePart
   · exact h v hv
@@ -261,14 +271,13 @@ Mathlib's `multiplicity`, which `Ideal.finprod_heightOneSpectrum_pow_multiplicit
 an ideal from its prime factors. -/
 theorem exponent_eq_multiplicity (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     𝔪.exponent v = multiplicity v.asIdeal 𝔪.finitePart := by
-  rw [exponent_def, Ideal.count_associates_factors_eq 𝔪.finitePart_ne_zero v.isPrime v.ne_bot,
-    v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_def, Ideal.count_associates_factors_eq_multiplicity]
 
 /-- **The exponent counts the prime in the factorization of the finite part**: it is the number of
 times `v` occurs in Mathlib's `normalizedFactors` of the finite part. -/
 theorem count_normalizedFactors_finitePart (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     (UniqueFactorizationMonoid.normalizedFactors 𝔪.finitePart).count v.asIdeal = 𝔪.exponent v := by
-  rw [exponent_eq_multiplicity, v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_eq_multiplicity, Ideal.count_normalizedFactors_eq_multiplicity]
 
 /-- **Changing the exponent at one place.** For a modulus `𝔪`, a finite place `v` and `n : ℕ`,
 there is a modulus with the infinite part of `𝔪`, with exponent `n` at `v`, and with the exponents
@@ -347,6 +356,70 @@ theorem one_dvd (𝔪 : Modulus K) : one K ∣ 𝔪 :=
 /-- The trivial modulus is the only divisor of itself. -/
 theorem eq_one_of_dvd_one {𝔪 : Modulus K} (h : 𝔪 ∣ one K) : 𝔪 = one K :=
   dvd_antisymm h (one_dvd 𝔪)
+
+/-- Over a totally complex number field, every modulus has empty infinite part because there are no
+real places. -/
+@[simp]
+theorem infinitePart_eq_empty [IsTotallyComplex K] (𝔪 : Modulus K) :
+    𝔪.infinitePart = ∅ := by
+  ext w
+  exact (not_isReal_of_isTotallyComplex w.val w.property).elim
+
+/-- The modulus of `K` with prescribed nonzero finite part `I` and empty infinite part.
+Exposed so `(ofIdeal I hI).finitePart` reduces in dependent carriers `(𝓞 K ⧸ 𝔪.finitePart)ˣ`. -/
+@[expose] def ofIdeal (I : Ideal (𝓞 K)) (hI : I ≠ ⊥) : Modulus K where
+  finitePart := I
+  finitePart_ne_bot := hI
+  infinitePart := ∅
+
+/-- The finite part of `ofIdeal I hI` is `I`. -/
+@[simp]
+theorem ofIdeal_finitePart (I : Ideal (𝓞 K)) (hI : I ≠ ⊥) : (ofIdeal I hI).finitePart = I := (rfl)
+
+/-- The infinite part of `ofIdeal I hI` is empty. -/
+@[simp]
+theorem ofIdeal_infinitePart (I : Ideal (𝓞 K)) (hI : I ≠ ⊥) :
+    (ofIdeal I hI).infinitePart = ∅ := (rfl)
+
+/-- The purely finite modulus attached to the unit ideal `⊤` is `Modulus.one K`. -/
+@[simp]
+theorem ofIdeal_top : ofIdeal (⊤ : Ideal (𝓞 K)) top_ne_bot = one K := by ext <;> simp
+
+/-- Divisibility between purely finite moduli is divisibility of their underlying ideals. -/
+theorem ofIdeal_dvd_ofIdeal_iff {I J : Ideal (𝓞 K)} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
+    ofIdeal I hI ∣ ofIdeal J hJ ↔ I ∣ J := by simp [dvd_iff]
+
+variable (K) in
+/-- The modulus `(n)` of `K` generated by a nonzero natural number `n`, with empty infinite part.
+Exposed so `(spanNat K n).finitePart` reduces to `Ideal.span {(n : 𝓞 K)}` in dependent types. -/
+@[expose] def spanNat (n : ℕ) [NeZero n] : Modulus K :=
+  ofIdeal (Ideal.span {(n : 𝓞 K)}) <| by
+    rw [Ne, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero]; exact NeZero.ne n
+
+/-- Unfolding lemma for `Modulus.spanNat`. -/
+theorem spanNat_def (n : ℕ) [NeZero n] :
+    spanNat K n = ofIdeal (Ideal.span {(n : 𝓞 K)}) (by
+      rw [Ne, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero]; exact NeZero.ne n) := (rfl)
+
+/-- The finite part of `spanNat K n` is the principal ideal `(n)`. -/
+@[simp]
+theorem spanNat_finitePart (n : ℕ) [NeZero n] :
+    (spanNat K n).finitePart = Ideal.span {(n : 𝓞 K)} := (rfl)
+
+/-- The infinite part of `spanNat K n` is empty. -/
+@[simp]
+theorem spanNat_infinitePart (n : ℕ) [NeZero n] : (spanNat K n).infinitePart = ∅ := (rfl)
+
+/-- At `n = 1`, `spanNat K 1` is the trivial modulus `Modulus.one K`. -/
+@[simp]
+theorem spanNat_one : spanNat K 1 = one K := by ext <;> simp
+
+/-- Divisibility of natural-number moduli `(m)` and `(n)` in `K` is `m ∣ n`. -/
+theorem spanNat_dvd_spanNat_iff {m n : ℕ} [NeZero m] [NeZero n] :
+    spanNat K m ∣ spanNat K n ↔ m ∣ n := by
+  rw [dvd_iff, spanNat_finitePart, spanNat_finitePart, spanNat_infinitePart, Ideal.dvd_iff_le,
+    Ideal.span_singleton_le_span_singleton, NumberField.RingOfIntegers.natCast_dvd_natCast]
+  simp
 
 end Modulus
 
@@ -503,6 +576,39 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
     u ∈ unitsCongruenceSubgroup 𝔪 ↔
       IsCongrOne 𝔪 (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) := Iff.rfl
 
+/-- The roots of unity congruent to one modulo `𝔪`. -/
+def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
+  unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
+
+/-- The congruence torsion subgroup is the intersection of the congruence units and the roots of
+unity. -/
+theorem unitsCongruenceTorsion_def (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 = unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K := (rfl)
+
+/-- A unit belongs to `unitsCongruenceTorsion 𝔪` if it is congruent to one modulo `𝔪` and
+is a root of unity. -/
+@[simp]
+theorem mem_unitsCongruenceTorsion {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
+    u ∈ unitsCongruenceTorsion 𝔪 ↔
+      u ∈ unitsCongruenceSubgroup 𝔪 ∧ u ∈ NumberField.Units.torsion K :=
+  Iff.rfl
+
+/-- Congruence roots of unity form a subgroup of all roots of unity. -/
+theorem unitsCongruenceTorsion_le_torsion (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_right
+
+/-- Congruence roots of unity form a subgroup of the congruence units. -/
+theorem unitsCongruenceTorsion_le_unitsCongruenceSubgroup (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ unitsCongruenceSubgroup 𝔪 := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_left
+
+/-- `unitsCongruenceTorsion 𝔪` is finite, being a subgroup of the roots of unity. -/
+instance (𝔪 : Modulus K) : Finite (unitsCongruenceTorsion 𝔪) :=
+  Finite.of_injective _ (Subgroup.inclusion_injective (unitsCongruenceTorsion_le_torsion 𝔪))
+
 /-- The image of an integer unit is a unit at every finite place, hence lies in
 `primeToSubgroup 𝔪`. -/
 theorem unitsMap_mem_primeToSubgroup (𝔪 : Modulus K) (u : (𝓞 K)ˣ) :
@@ -525,6 +631,22 @@ noncomputable def unitsToPrimeToSubgroup (𝔪 : Modulus K) :
       Units.map (algebraMap (𝓞 K) K).toMonoidHom u := by
   rw [unitsToPrimeToSubgroup, MonoidHom.codRestrict_apply]
 
+/-- Every element of `primeToSubgroup 𝔪` is a quotient of two algebraic integers in
+`primeToSubgroup 𝔪`. -/
+theorem exists_primeToSubgroup_eq_mul {𝔪 : Modulus K} (x : primeToSubgroup 𝔪) :
+    ∃ (a b : 𝓞 K) (xa xb : primeToSubgroup 𝔪),
+      algebraMap (𝓞 K) K a = ((xa : Kˣ) : K) ∧ algebraMap (𝓞 K) K b = ((xb : Kˣ) : K) ∧
+        xa = xb * x := by
+  have hx : (x : Kˣ) ∈ ({v : HeightOneSpectrum (𝓞 K) | v.asIdeal ∣ 𝔪.finitePart}ᶜ).unit K :=
+    fun v hv ↦ mem_primeToSubgroup.mp x.property v (by simpa using hv)
+  obtain ⟨a, b, xa, xb, ha, hb, hxeq⟩ := 𝔪.finitePart.exists_unit_eq_mul (K := K) ⟨(x : Kˣ), hx⟩
+  have hmem (y : ({v : HeightOneSpectrum (𝓞 K) | v.asIdeal ∣ 𝔪.finitePart}ᶜ).unit K) :
+      (y : Kˣ) ∈ primeToSubgroup 𝔪 :=
+    mem_primeToSubgroup.mpr fun v hv ↦ y.property v (by simpa using hv)
+  exact ⟨a, b, ⟨xa, hmem xa⟩, ⟨xb, hmem xb⟩, ha, hb,
+    Subtype.ext (congrArg (Subtype.val :
+      ({v : HeightOneSpectrum (𝓞 K) | v.asIdeal ∣ 𝔪.finitePart}ᶜ).unit K → Kˣ) hxeq)⟩
+
 /-- **The trivial modulus imposes no condition.**  Its finite part is the unit ideal, which no
 prime divides, and its infinite part is empty. -/
 @[simp] theorem isCongrOne_one (x : Kˣ) : IsCongrOne (Modulus.one K) x :=
@@ -539,6 +661,11 @@ prime divides, and its infinite part is empty. -/
 @[simp] theorem unitsCongruenceSubgroup_one :
     unitsCongruenceSubgroup (Modulus.one K) = ⊤ := by
   rw [unitsCongruenceSubgroup, congruenceSubgroup_one, Subgroup.comap_top]
+
+/-- Every root of unity is congruent to one for the trivial modulus. -/
+@[simp] theorem unitsCongruenceTorsion_one :
+    unitsCongruenceTorsion (Modulus.one K) = NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def, unitsCongruenceSubgroup_one, top_inf_eq]
 
 /-- **Congruence to one modulo the narrow modulus is total positivity.**  The finite part of
 `narrowModulus K` is the unit ideal, so only the sign conditions survive, and they are imposed at

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -28,8 +29,16 @@ the field.
 * `IsMIntegralCurveOn.map_of_mfderiv_eq`: a map differentiable along an integral curve whose
   derivative intertwines the vector fields there sends it to an integral curve of the second field.
 * `IsMIntegralCurveAt.map_of_mfderiv_eq`: the corresponding result for local integral curves.
+* `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
+  map with injective differential is a local integral curve of a related field is itself a local
+  integral curve; `IsMIntegralCurve.of_comp_of_injective_mfderiv` is its global form.
 * `IsMIntegralCurveOn.congr`: being an integral curve on a set only depends on the values of the
-  curve on that set.
+  curve on that set, and `IsMIntegralCurveOn.of_forall_mem_nhdsWithin`: it is a local property of
+  the set.
+* `IsMIntegralCurveOn.union_of_isClosed`: integral curves on two closed sets of times glue to an
+  integral curve on their union.
+* `IsMIntegralCurveOn.comp_neg`: running an integral curve of `v` on `s` backwards gives an
+  integral curve of `-v` on `-s`.
 * `isMIntegralCurve_const_iff`: a constant curve is an integral curve exactly at a zero of the
   field.
 * `IsMIntegralCurve.comp_neg`: running an integral curve of `v` backwards gives an integral curve
@@ -38,6 +47,11 @@ the field.
   of the vector field along the curve.
 * `TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn`: in a vector space, integral curves of a
   vector field are the solutions of the autonomous differential equation it defines.
+* `IsIntegralCurve.eq_of_contDiff`: two solutions of the autonomous differential equation of a
+  continuously differentiable vector field on a vector space which agree at one time are equal.
+* `IsIntegralCurve.exists_ne_zero`: a solution of the autonomous differential equation of a vector
+  field which tends to distinct limits at `-∞` and `+∞` passes through a point where the field
+  does not vanish.
 * `IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt`: a coordinate solution on an
   arbitrary set of times, which may meet the boundary of the model, gives a manifold integral
   curve. `IsMIntegralCurveAt.of_extChartAt_symm` is its form on a neighbourhood of a time.
@@ -59,7 +73,7 @@ the field.
 public section
 
 open Bundle Function Manifold Set
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Pointwise Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -103,6 +117,42 @@ theorem congr {V : (x : M) → TangentSpace I x} {γ γ' : ℝ → M} {s : Set �
   rw [h ht]
   rfl
 
+/-- **Gluing along closed sets of times.** A curve which is an integral curve of `v` on two
+closed sets of times is an integral curve on their union. -/
+theorem union_of_isClosed {V : (x : M) → TangentSpace I x} {γ : ℝ → M} {s t : Set ℝ}
+    (hs : IsMIntegralCurveOn γ V s) (ht : IsMIntegralCurveOn γ V t) (hsc : IsClosed s)
+    (htc : IsClosed t) : IsMIntegralCurveOn γ V (s ∪ t) := by
+  intro r hr
+  by_cases hrs : r ∈ s <;> by_cases hrt : r ∈ t
+  · exact (hs r hrs).union (ht r hrt)
+  -- Away from the other closed set, each set is a neighbourhood of `r` within the union.
+  · exact (hs r hrs).mono_of_mem_nhdsWithin
+      (mem_nhdsWithin.2 ⟨tᶜ, htc.isOpen_compl, hrt, fun x hx ↦ hx.2.resolve_right hx.1⟩)
+  · exact (ht r hrt).mono_of_mem_nhdsWithin
+      (mem_nhdsWithin.2 ⟨sᶜ, hsc.isOpen_compl, hrs, fun x hx ↦ hx.2.resolve_left hx.1⟩)
+  · exact absurd hr (by simp [hrs, hrt])
+
+/-- **Being an integral curve is local in the set of times.** If every time `t` of `s` has a
+neighbourhood within `s` on which `γ` is an integral curve of `v`, then `γ` is an integral curve
+of `v` on `s`. -/
+theorem of_forall_mem_nhdsWithin {V : (x : M) → TangentSpace I x} {γ : ℝ → M} {s : Set ℝ}
+    (h : ∀ t ∈ s, ∃ u ∈ 𝓝[s] t, t ∈ u ∧ IsMIntegralCurveOn γ V u) :
+    IsMIntegralCurveOn γ V s := fun t ht ↦ by
+  obtain ⟨u, hu, htu, hγ⟩ := h t ht
+  exact (hγ t htu).mono_of_mem_nhdsWithin hu
+
+/-- **Time reversal on a set of times.** Running an integral curve of `v` on `s` backwards gives
+an integral curve of `-v` on `-s`. -/
+theorem comp_neg {V : (x : M) → TangentSpace I x} {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ V s) : IsMIntegralCurveOn (fun t ↦ γ (-t)) (-V) (-s) := by
+  convert hγ.comp_mul (-1) using 1
+  · ext t
+    rw [comp_apply, mul_neg_one]
+  · ext y
+    rw [Pi.neg_apply, Pi.smul_apply, neg_smul, one_smul]
+  · ext t
+    simp only [Set.mem_neg, mem_ofPred_eq, mul_neg_one]
+
 end IsMIntegralCurveOn
 
 /-- **Constant integral curves are the zeros of the field.** The constant curve at `x` is an
@@ -123,11 +173,8 @@ theorem isMIntegralCurve_const_iff {M : Type*} [TopologicalSpace M] [ChartedSpac
 theorem IsMIntegralCurve.comp_neg {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
     {v : (x : M) → TangentSpace I x} {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) :
     IsMIntegralCurve (fun t ↦ γ (-t)) (-v) := by
-  convert hγ.comp_mul (-1) using 1
-  · ext t
-    rw [comp_apply, mul_neg_one]
-  · ext y
-    rw [Pi.neg_apply, Pi.smul_apply, neg_smul, one_smul]
+  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ ⊢
+  simpa using hγ.comp_neg
 
 namespace IsMIntegralCurveAt
 
@@ -152,7 +199,48 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
   exact (hγs.mono (Set.inter_subset_left.trans Set.inter_subset_left)).map_of_mfderiv_eq
     (fun t ht ↦ hf t ht.1.2) (fun t ht ↦ hVW t ht.2)
 
+/-- **Local integral curves lift through maps with injective differential.** Let `γ` be
+differentiable near `t₀`, and let `f` have injective differential at the points of `γ` near `t₀`
+and carry the vector field `V` to `W` there. If `f ∘ γ` is a local integral curve of `W` at `t₀`,
+then `γ` is a local integral curve of `V` at `t₀`. This is the converse of `map_of_mfderiv_eq`, for
+instance for the inclusion of an immersed submanifold to which `W` is tangent. -/
+theorem of_comp_of_injective_mfderiv {f : M → M'} {V : (x : M) → TangentSpace I x}
+    {W : (x : M') → TangentSpace I' x} {γ : ℝ → M} {t₀ : ℝ}
+    (hγ : ∀ᶠ t in 𝓝 t₀, MDifferentiableAt 𝓘(ℝ) I γ t)
+    (hf : ∀ᶠ t in 𝓝 t₀, Injective (mfderiv I I' f (γ t)))
+    (hVW : ∀ᶠ t in 𝓝 t₀, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (h : IsMIntegralCurveAt (f ∘ γ) W t₀) : IsMIntegralCurveAt γ V t₀ := by
+  filter_upwards [hγ, hf, hVW, h] with t hγd hft hVWt ht
+  have hγt := hγd.hasMFDerivAt
+  have hder : (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
+      (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
+    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.comp_toSpanSingleton, hVWt]
+  -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
+  -- the differential of `f` identifies the velocity of `γ` with `V`.
+  have heq := ((mdifferentiableAt_of_mfderiv_injective hft).hasMFDerivAt.comp t
+    hγt).mfderiv.symm.trans (ht.mfderiv.trans hder.symm)
+  exact hγt.congr_mfderiv
+    (ContinuousLinearMap.ext_ring (hft (ContinuousLinearMap.ext_iff.1 heq (1 : ℝ))))
+
 end IsMIntegralCurveAt
+
+/-- **Integral curves lift through maps with injective differential.** Let `γ` be a
+differentiable curve, and let `f` have injective differential at every point of `γ` and carry the
+vector field `V` to `W` there. If `f ∘ γ` is an integral curve of `W`, then `γ` is an integral
+curve of `V`. This is the global form of `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`. -/
+theorem IsMIntegralCurve.of_comp_of_injective_mfderiv {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x} {γ : ℝ → M}
+    (hγ : MDifferentiable 𝓘(ℝ) I γ) (hf : ∀ t, Injective (mfderiv I I' f (γ t)))
+    (hVW : ∀ t, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (h : IsMIntegralCurve (f ∘ γ) W) : IsMIntegralCurve γ V :=
+  isMIntegralCurve_iff_isMIntegralCurveAt.2 fun t₀ ↦
+    IsMIntegralCurveAt.of_comp_of_injective_mfderiv (.of_forall hγ) (.of_forall hf)
+      (.of_forall hVW) (h.isMIntegralCurveAt t₀)
 
 namespace TauCeti
 
@@ -175,6 +263,36 @@ theorem isMIntegralCurveOn_iff_isIntegralCurveOn {γ : ℝ → E}
     (hasDerivWithinAt_iff_hasFDerivWithinAt (f := γ) (f' := (v (γ t) : E))).symm
 
 end TauCeti
+
+/-- **Uniqueness of integral curves of a `C¹` autonomous field.** Two solutions of the autonomous
+differential equation `γ' = v ∘ γ` of a continuously differentiable vector field `v` on a vector
+space which agree at one time agree at all times. -/
+theorem IsIntegralCurve.eq_of_contDiff {v : E → E} (hv : ContDiff ℝ 1 v) {γ γ' : ℝ → E}
+    (hγ : IsIntegralCurve γ (fun _ ↦ v)) (hγ' : IsIntegralCurve γ' (fun _ ↦ v)) {t₀ : ℝ}
+    (h : γ t₀ = γ' t₀) : γ = γ' := by
+  -- Read the vector space as a manifold modelled on itself, where integral curves of a smooth
+  -- field are unique.
+  have hM : ∀ c : ℝ → E, IsIntegralCurve c (fun _ ↦ v) →
+      IsMIntegralCurve c (fun x ↦ (v x : TangentSpace 𝓘(ℝ, E) x)) := fun c hc ↦
+    isMIntegralCurve_iff_isMIntegralCurveOn.2
+      (TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn.2 (hc.isIntegralCurveOn _))
+  exact isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (contMDiff_vectorSpace_iff_contDiff.2 hv)
+    (hM γ hγ) (hM γ' hγ') h
+
+/-- **An integral curve between distinct limits is not stationary.** If a solution of the
+autonomous differential equation `γ' = v ∘ γ` on a vector space tends to different limits at
+`-∞` and `+∞`, then the field `v` does not vanish identically along it. -/
+theorem IsIntegralCurve.exists_ne_zero {v : E → E} {γ : ℝ → E}
+    (hγ : IsIntegralCurve γ (fun _ ↦ v)) {p q : E} (hbot : Filter.Tendsto γ Filter.atBot (𝓝 p))
+    (htop : Filter.Tendsto γ Filter.atTop (𝓝 q)) (hpq : p ≠ q) :
+    ∃ t, v (γ t) ≠ 0 := by
+  by_contra! h
+  have hconst : γ = fun _ ↦ γ 0 :=
+    funext fun t ↦ is_const_of_deriv_eq_zero (fun t ↦ (hγ t).differentiableAt)
+      (fun t ↦ by simp only [(hγ t).deriv, h t]) t 0
+  rw [hconst] at hbot htop
+  exact hpq ((tendsto_nhds_unique tendsto_const_nhds hbot).symm.trans
+    (tendsto_nhds_unique tendsto_const_nhds htop))
 
 /-- A curve in the extended chart at `x₀` that stays in the chart target on a set `s` of times and
 whose derivative within `s` is the coordinate expression of a vector field is an integral curve of

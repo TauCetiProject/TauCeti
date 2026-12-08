@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Field.LinearFractional
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.NumberTheory.NumberField.Units.Balanced
 public import Mathlib.NumberTheory.Height.NumberField
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import Mathlib.Analysis.Normed.Ring.Units
 
 /-!
 # Bounded operators on a finite-dimensional space
@@ -19,10 +21,17 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 
 ## Main results
 
+* `Finset.exists_norm_apply_le_of_mem_span`: a bound `M` at finitely many generators gives a
+  uniform bound `‖T x‖ ≤ C * M * ‖x‖` on their span, without completeness of the field.
 * `ContinuousLinearMap.denseRange_comp`: on operators out of a finite-dimensional space,
   postcomposition with an operator of dense range has dense range.
 * `ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero`: on a finite-dimensional
   domain, pointwise convergence to zero gives operator-norm convergence to zero.
+* `ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional`: on a
+  finite-dimensional domain, pointwise convergence is equivalent to convergence in the
+  operator-norm topology.
+* `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
+  operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
   every nonzero vector of a finite-dimensional domain over a locally compact field.
 * `IsCompact.isCompact_setOfPred_mapsTo`: out of a finite-dimensional space over a complete field,
@@ -33,11 +42,118 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   `LinearMap.norm_toContinuousLinearMap_comp_linearIsometryEquiv`: the operator norm of a linear
   map out of a finite-dimensional space is unchanged by a linear isometry on the left and an
   isometric isomorphism on the right.
+* `TauCeti.exists_tendsto_and_eventually_apply_eq_zero`: every vector of the kernel of the limit
+  of convergent maps onto a finite-dimensional space is a limit of vectors of their kernels.
 -/
 
 public section
 
+/-- There is a constant `C > 0` such that if a `ContinuousLinearMap` satisfies `‖T x‖ ≤ M`
+for every generator `x ∈ s`, then `‖T x‖ ≤ C * M * ‖x‖` for every `x` in the span of `s`.
+No completeness of the field is needed. -/
+theorem Finset.exists_norm_apply_le_of_mem_span {𝕜 E F : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (s : Finset E) :
+    ∃ C > (0 : ℝ), ∀ {T : E →L[𝕜] F} {M : ℝ}, (∀ x ∈ s, ‖T x‖ ≤ M) →
+      ∀ x ∈ Submodule.span 𝕜 (s : Set E), ‖T x‖ ≤ C * M * ‖x‖ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    refine ⟨1, one_pos, fun {_ _} _ x hx ↦ ?_⟩
+    simp_all
+  | @insert y s _ ih =>
+    obtain ⟨C, hC, hbound⟩ := ih
+    let V := Submodule.span 𝕜 (s : Set E)
+    by_cases hy : y ∈ closure (V : Set E)
+    · refine ⟨C, hC, fun {T M} hT x hx ↦ ?_⟩
+      have hcl : closure (V : Set E) ⊆ {z : E | ‖T z‖ ≤ C * M * ‖z‖} :=
+        closure_minimal (fun _ hz ↦ hbound (T := T)
+          (fun z hz ↦ hT z (Finset.mem_insert_of_mem hz)) _ hz)
+          (isClosed_le (by fun_prop) (by fun_prop))
+      have hspan : Submodule.span 𝕜 (↑(insert y s) : Set E) ≤ V.topologicalClosure := by
+        rw [Finset.coe_insert]
+        exact Submodule.span_le.mpr (Set.insert_subset hy fun _ hz ↦
+          Submodule.le_topologicalClosure V (Submodule.subset_span hz))
+      exact hcl (hspan hx)
+    · let d := Metric.infDist y (V : Set E)
+      have hd : 0 < d := (Metric.infDist_pos_iff_notMem_closure ⟨0, V.zero_mem⟩).1 hy
+      refine ⟨d⁻¹ + C * (1 + d⁻¹ * ‖y‖), by positivity, fun {T M} hT x hx ↦ ?_⟩
+      have hM : 0 ≤ M := (norm_nonneg _).trans (hT y (Finset.mem_insert_self _ _))
+      rw [Finset.coe_insert, Submodule.mem_span_insert] at hx
+      obtain ⟨a, z, hz, rfl⟩ := hx
+      have ha : ‖a‖ ≤ d⁻¹ * ‖a • y + z‖ := by
+        by_cases ha : a = 0
+        · simp only [ha, norm_zero]; positivity
+        have hdist : d ≤ ‖y + a⁻¹ • z‖ := by
+          simpa only [dist_eq_norm, neg_smul, sub_neg_eq_add] using
+            (Metric.infDist_le_dist_of_mem (x := y) (V.smul_mem (-a⁻¹) hz))
+        have hnorm : ‖a‖ * ‖y + a⁻¹ • z‖ = ‖a • y + z‖ := by
+          rw [← norm_smul, smul_add, smul_smul, mul_inv_cancel₀ ha, one_smul]
+        rw [← div_eq_inv_mul, le_div_iff₀ hd, ← hnorm]
+        exact mul_le_mul_of_nonneg_left hdist (norm_nonneg _)
+      have hz' : ‖z‖ ≤ (1 + d⁻¹ * ‖y‖) * ‖a • y + z‖ := calc
+        ‖z‖ ≤ ‖a • y + z‖ + ‖a‖ * ‖y‖ := by
+          simpa only [add_sub_cancel_left, norm_smul] using norm_sub_le (a • y + z) (a • y)
+        _ ≤ ‖a • y + z‖ + (d⁻¹ * ‖a • y + z‖) * ‖y‖ := by gcongr
+        _ = _ := by ring
+      calc
+        ‖T (a • y + z)‖ ≤ ‖a‖ * ‖T y‖ + ‖T z‖ := by
+          simpa only [map_add, map_smul, norm_smul] using norm_add_le (a • T y) (T z)
+        _ ≤ ‖a‖ * M + C * M * ‖z‖ := by
+          gcongr
+          · exact hT y (Finset.mem_insert_self _ _)
+          · exact hbound (T := T) (fun w hw ↦ hT w (Finset.mem_insert_of_mem hw)) z hz
+        _ ≤ (d⁻¹ * ‖a • y + z‖) * M + C * M * ((1 + d⁻¹ * ‖y‖) * ‖a • y + z‖) := by
+          gcongr
+        _ = _ := by ring
+
 namespace ContinuousLinearMap
+
+open Filter Topology in
+/-- On a finite-dimensional domain, pointwise convergence to zero implies convergence to zero
+in operator norm, for any filter and without completeness of the scalar field. -/
+theorem tendsto_opNorm_zero_of_forall_tendsto_zero {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+    {F ι : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} {T : ι → V →L[𝕜] F} (h : ∀ x, Tendsto (fun i ↦ T i x) l (𝓝 0)) :
+    Tendsto (fun i ↦ ‖T i‖) l (𝓝 0) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := 𝕜) (M := V)
+  obtain ⟨C, hC, hbound⟩ := s.exists_norm_apply_le_of_mem_span (𝕜 := 𝕜) (F := F)
+  have hsum : Tendsto (fun i ↦ C * ∑ x ∈ s, ‖T i x‖) l (𝓝 0) := by
+    simpa using (tendsto_finsetSum s fun x _ ↦ (h x).norm).const_mul C
+  have hle (i : ι) : ‖T i‖ ≤ C * ∑ x ∈ s, ‖T i x‖ := by
+    have hnonneg : 0 ≤ ∑ x ∈ s, ‖T i x‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+    refine (T i).opNorm_le_bound (mul_nonneg hC.le hnonneg) fun x ↦
+      hbound (T := T i) (fun y hy ↦ Finset.single_le_sum (fun z _ ↦ norm_nonneg (T i z)) hy)
+        x (hs ▸ Submodule.mem_top)
+  exact squeeze_zero (fun _ ↦ norm_nonneg _) hle hsum
+
+open Filter Topology in
+/-- For a finite-dimensional domain, pointwise convergence of `ContinuousLinearMap`s is
+equivalent to convergence in the operator-norm topology. -/
+theorem tendsto_pointwise_iff_tendsto_of_finiteDimensional {𝕜 E F ι : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} {T : ι → E →L[𝕜] F} {T₀ : E →L[𝕜] F} :
+    (∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (T₀ x))) ↔ Tendsto T l (𝓝 T₀) := by
+  constructor
+  · intro h
+    have hzero (x : E) : Tendsto (fun i ↦ (T i - T₀) x) l (𝓝 0) := by
+      simpa only [sub_apply, sub_self] using (h x).sub (tendsto_const_nhds (x := T₀ x))
+    exact tendsto_iff_norm_sub_tendsto_zero.2 (tendsto_opNorm_zero_of_forall_tendsto_zero hzero)
+  · intro h x
+    simpa only [Function.comp_def, apply_apply] using
+      ((ContinuousLinearMap.apply 𝕜 F x).continuous.tendsto T₀).comp h
+
+/-- On a space of dimension one, the operator norm of a continuous linear map is the norm of its
+value at any unit vector. -/
+theorem opNorm_eq_norm_apply_of_finrank_eq_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (hE : Module.finrank 𝕜 E = 1) (T : E →L[𝕜] F) {e : E} (he : ‖e‖ = 1) : ‖T‖ = ‖T e‖ := by
+  have hspan := (finrank_eq_one_iff_of_ne_zero' e (by rintro rfl; simp at he)).1 hE
+  refine T.opNorm_eq_of_bounds (norm_nonneg _) (fun v ↦ ?_) fun N _ hN ↦ by simpa [he] using hN e
+  obtain ⟨c, rfl⟩ := hspan v
+  rw [map_smul, norm_smul, norm_smul, he, mul_one, mul_comm]
 
 variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
@@ -62,23 +178,6 @@ theorem denseRange_comp {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
           simpa [Module.Basis.constrL_basis, ← dist_eq_norm] using (hy i).le
     _ = r / 2 := by field_simp
     _ < r := half_lt_self hr
-
-open Filter Topology in
-/-- On a finite-dimensional space, operators that tend to zero at every point tend to zero in
-operator norm: pointwise smallness at the finitely many vectors of a basis is uniform smallness on
-the unit ball (`Module.Basis.exists_opNorm_le`). -/
-theorem tendsto_opNorm_zero_of_forall_tendsto_zero {F ι : Type*} [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {l : Filter ι} {T : ι → V →L[𝕜] F}
-    (h : ∀ x, Tendsto (fun i ↦ T i x) l (𝓝 0)) :
-    Tendsto (fun i ↦ ‖T i‖) l (𝓝 0) := by
-  set v := Module.finBasis 𝕜 V
-  obtain ⟨C, -, hC⟩ := v.exists_opNorm_le (F := F)
-  have hsum : Tendsto (fun i ↦ C * ∑ j, ‖T i (v j)‖) l (𝓝 0) := by
-    simpa using (tendsto_finsetSum _ fun j _ ↦ (h (v j)).norm).const_mul C
-  refine squeeze_zero (fun i ↦ norm_nonneg _)
-    (fun i ↦ hC (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) fun j ↦ ?_) hsum
-  exact Finset.single_le_sum (f := fun j ↦ ‖T i (v j)‖) (fun _ _ ↦ norm_nonneg _)
-    (Finset.mem_univ j)
 
 section StrictNorm
 
@@ -189,3 +288,46 @@ theorem norm_toContinuousLinearMap_comp_linearIsometryEquiv [FiniteDimensional �
   rw [h, (toContinuousLinearMap A).opNorm_comp_linearIsometryEquiv]
 
 end LinearMap
+
+namespace TauCeti
+
+open Filter Topology
+
+/-- **Kernel vectors of convergent maps.** If continuous linear maps `C n` into a
+finite-dimensional space tend to a surjection `L`, then every vector `k` of the kernel of `L` is
+a limit of vectors `v n` of the kernels of the `C n`. -/
+theorem exists_tendsto_and_eventually_apply_eq_zero {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W] {ι : Type*} {l : Filter ι}
+    {C : ι → V →L[𝕜] W} {L : V →L[𝕜] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
+    {k : V}
+    (hk : L k = 0) : ∃ v : ι → V, Tendsto v l (𝓝 k) ∧ ∀ᶠ n in l, C n (v n) = 0 := by
+  have := FiniteDimensional.completeSpace 𝕜 W
+  obtain ⟨s, hs⟩ := L.toLinearMap.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hL)
+  set R : W →L[𝕜] V := LinearMap.toContinuousLinearMap s
+  have hLR : L.comp R = 1 := by
+    ext w
+    simpa [R] using LinearMap.congr_fun hs w
+  -- `C n ∘ R` tends to the identity, so it is eventually invertible; correct `k` by its inverse.
+  have hA : Tendsto (fun n ↦ (C n).comp R) l (𝓝 1) := by
+    rw [← hLR]
+    exact ((ContinuousLinearMap.compL 𝕜 W V W).flip R).continuous.tendsto L |>.comp hC
+  refine ⟨fun n ↦ k - R (Ring.inverse ((C n).comp R) (C n k)), ?_, ?_⟩
+  · have hinv : Tendsto (fun n ↦ Ring.inverse ((C n).comp R)) l (𝓝 1) := by
+      simpa [Function.comp_def] using
+        (NormedRing.inverse_continuousAt (1 : (W →L[𝕜] W)ˣ)).tendsto.comp hA
+    have hCk : Tendsto (fun n ↦ C n k) l (𝓝 0) := by
+      simpa [hk, Function.comp_def] using
+        (ContinuousLinearMap.apply 𝕜 W k).continuous.tendsto L |>.comp hC
+    have := (isBoundedBilinearMap_apply.continuous.tendsto ((1 : W →L[𝕜] W), (0 : W))).comp
+      (hinv.prodMk_nhds hCk)
+    simpa using tendsto_const_nhds.sub ((R.continuous.tendsto 0).comp this)
+  · filter_upwards [hA.eventually (Units.isOpen.mem_nhds isUnit_one)] with n ⟨u, hu⟩
+    have : (C n).comp R * Ring.inverse ((C n).comp R) = 1 := by
+      rw [← hu, Ring.inverse_unit, Units.mul_inv]
+    have h' := congrArg (fun T : W →L[𝕜] W ↦ T (C n k)) this
+    simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
+      one_apply_eq_self] at h'
+    rw [map_sub, h', sub_self]
+
+end TauCeti

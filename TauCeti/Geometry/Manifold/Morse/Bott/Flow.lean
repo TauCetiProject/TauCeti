@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Dynamics.Flow.Stable
+public import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
 # The flow of a Morse–Bott pseudo-gradient and its local stable sets
@@ -45,7 +48,11 @@ These estimates make every orbit converge, forward and backward in time, to a si
 isolated. The ω-limit set of an orbit consists of critical points at one level `c`. Once the orbit
 comes close to one of them, it cannot cross the level `c`, so it lies on the stable slice of a
 Morse–Bott chart and converges along the linear flow. These limits are the endpoint maps of the
-trajectories between critical submanifolds of a Morse–Bott function.
+trajectories between critical submanifolds of a Morse–Bott function. Since `f` does not increase
+along orbits, it is at least `f y` at the backward endpoint of `y` and at most `f y` at its forward
+endpoint. So, when `f` takes its values in `[a, b]` and its only critical values are `a` and `b`,
+every point off the level `a` flows backward from the level `b`, and every point off the level `b`
+flows forward to the level `a`.
 
 A pseudo-gradient adapted to a Morse function is adapted in the Morse–Bott sense, with no weight
 `0`; the corresponding statements for Morse charts, in
@@ -55,8 +62,13 @@ critical point `p` is the centre of the chart.
 ## Main declarations
 
 * `TauCeti.IsBottAdaptedPseudoGradient.flow`: the flow of an adapted pseudo-gradient on a compact
-  manifold, with `TauCeti.IsBottAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed
-  flow.
+  manifold, which depends only on the field (`TauCeti.IsBottAdaptedPseudoGradient.flow_congr`),
+  with `TauCeti.IsBottAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed flow.
+* `TauCeti.IsBottAdaptedPseudoGradient.isSliceChart_flowDiffeomorph_trans_restr`,
+  `TauCeti.IsBottAdaptedPseudoGradient.exists_isSliceChart_of_flow_mem`: a chart composed with a
+  time-`T` map of the flow is a slice chart for every flow-invariant set it flattens, used for the
+  stable manifolds in `TauCeti.Geometry.Manifold.Morse.Bott.StableManifold` and
+  `TauCeti.Geometry.Manifold.Morse.Stable.Manifold`.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc`: in a Morse–Bott
   chart the flow is the linear flow while the linear orbit stays in the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.tendsto_flow_of_forall_coord_eq_zero`: points of the stable
@@ -72,6 +84,22 @@ critical point `p` is the centre of the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atTop`,
   `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atBot`: every orbit converges to a critical
   point forward, and backward, in time.
+* `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint`,
+  `TauCeti.IsBottAdaptedPseudoGradient.unstableEndpoint`: the endpoint maps, sending a point to
+  the limit of its orbit forward, and backward, in time, characterised by
+  `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_eq_iff_mem_stableSet` and
+  `TauCeti.IsBottAdaptedPseudoGradient.unstableEndpoint_eq_iff_mem_unstableSet`, constant along
+  orbits (`TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_flow`) and fixing the critical
+  points.
+* `TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage_singleton_eq_setOf_lt`,
+  `TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_singleton_eq_setOf_lt`: for a
+  function whose critical points lie at the levels `a < b`, the unstable set of the level `b` is
+  `{a < f}` and the stable set of the level `a` is `{f < b}`.
+* `TauCeti.IsBottAdaptedPseudoGradient.flow_zero`,
+  `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
+  `TauCeti.IsBottAdaptedPseudoGradient.stableSet_zero` and
+  `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_zero`, with their unstable counterparts: the
+  zero field, adapted to a constant function, has the identity flow and endpoint maps.
 
 ## References
 
@@ -122,9 +150,66 @@ variable (hX : IsBottAdaptedPseudoGradient f X)
 theorem flow_apply (t : ℝ) (y : M) : hX.flow t y = maximalIntegralCurve X y t := by
   rw [flow, globalFlow_apply]
 
+/-- The flow depends only on the field: two proofs that `X` is adapted, possibly to different
+functions, give the same flow. -/
+theorem flow_congr {f' : M → ℝ} (hX' : IsBottAdaptedPseudoGradient f' X) : hX.flow = hX'.flow :=
+  Flow.ext fun t y ↦ by rw [hX.flow_apply, hX'.flow_apply]
+
 /-- The orbits of the flow are integral curves of the pseudo-gradient. -/
 theorem isMIntegralCurve_flow (y : M) : IsMIntegralCurve (fun t ↦ hX.flow t y) X :=
   isMIntegralCurve_globalFlow _ hX.isCompleteVectorField y
+
+/-- For a fixed time `t`, the time-`t` map of the flow is smooth. -/
+theorem contMDiff_flow_apply (t : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (hX.flow t) :=
+  contMDiff_globalFlow_apply hX.isCompleteVectorField (n := ⊤) le_top hX.contMDiff t
+
+/-- The time-`t` map of the flow, as a diffeomorphism. Its inverse is the time-`(-t)` map. -/
+noncomputable def flowDiffeomorph (t : ℝ) : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M :=
+  globalFlowDiffeomorph hX.isCompleteVectorField (n := ⊤) le_top hX.contMDiff t
+
+/-- The diffeomorphism `flowDiffeomorph t` is the time-`t` map of the flow. -/
+@[simp]
+theorem flowDiffeomorph_apply (t : ℝ) (y : M) : hX.flowDiffeomorph t y = hX.flow t y := by
+  rw [flowDiffeomorph, globalFlowDiffeomorph_apply, hX.flow_apply, globalFlow_apply]
+
+/-- The inverse of `flowDiffeomorph t` is the time-`(-t)` map of the flow. -/
+@[simp]
+theorem flowDiffeomorph_symm_apply (t : ℝ) (y : M) :
+    (hX.flowDiffeomorph t).symm y = hX.flow (-t) y := by
+  rw [flowDiffeomorph, globalFlowDiffeomorph_symm_apply, hX.flow_apply, globalFlow_apply]
+
+/-- **Slice charts along the flow.** Let `W` be a set invariant under the flow, and `D` an open
+set on which a chart `e` flattens `W` onto a set `L`: a point of `D` lies in `W` exactly when its
+image under `e` lies in `L`. For every time `T`, the chart `e` restricted to `D`, composed with the
+time-`T` map of the flow, flattens `W` onto `L`. -/
+theorem isSliceChart_flowDiffeomorph_trans_restr {e : OpenPartialHomeomorph M E} {L : Set E}
+    {W D : Set M} (hW : ∀ t y, hX.flow t y ∈ W ↔ y ∈ W) (hD : IsOpen D)
+    (hDW : ∀ y ∈ D, y ∈ W ↔ e y ∈ L) (T : ℝ) :
+    IsSliceChart ((hX.flowDiffeomorph T).toHomeomorph.transOpenPartialHomeomorph
+      (e.restr D)) L W := by
+  refine isSliceChart_iff.2 fun z hz ↦ ?_
+  simp only [Homeomorph.transOpenPartialHomeomorph_source, OpenPartialHomeomorph.restr_source,
+    hD.interior_eq, mem_preimage, Diffeomorph.coe_toHomeomorph, flowDiffeomorph_apply] at hz
+  simp only [Homeomorph.transOpenPartialHomeomorph_apply, OpenPartialHomeomorph.restr_apply,
+    Diffeomorph.coe_toHomeomorph, comp_apply, flowDiffeomorph_apply]
+  rw [← hDW _ hz.2, hW]
+
+/-- **A slice chart at a point whose orbit enters `D`.** If the chart `e` of the maximal atlas,
+restricted to an open subset `D` of its source and composed with the time-`T` map of the flow, is a
+slice chart for `W`, then this chart is a chart of the maximal atlas at every point `y` whose orbit
+is in `D` at time `T`. -/
+theorem exists_isSliceChart_of_flow_mem {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) {L : Set E} {W D : Set M} (hD : IsOpen D)
+    (hDs : D ⊆ e.source) {T : ℝ}
+    (hslice : IsSliceChart ((hX.flowDiffeomorph T).toHomeomorph.transOpenPartialHomeomorph
+      (e.restr D)) L W) {y : M} (hT : hX.flow T y ∈ D) :
+    ∃ q : OpenPartialHomeomorph M E, y ∈ q.source ∧
+      q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧ IsSliceChart q L W := by
+  refine ⟨_, ?_, (hX.flowDiffeomorph T).transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
+    (restr_mem_maximalAtlas _ he hD), hslice⟩
+  rw [Homeomorph.transOpenPartialHomeomorph_source, OpenPartialHomeomorph.restr_source,
+    hD.interior_eq, mem_preimage, Diffeomorph.coe_toHomeomorph, flowDiffeomorph_apply]
+  exact ⟨hDs hT, hT⟩
 
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
@@ -145,6 +230,16 @@ theorem mfderiv_eq_zero_of_forall_eq {z : M}
     |>.mfderiv_apply_eq_zero_of_eventuallyEq_const (hX.mdifferentiable _) (.of_forall hz)
   rw [Flow.map_zero_apply] at h
   exact (hX.mvfderiv_apply_lt_zero z hcrit).ne h
+
+/-- A point with a nonempty stable set is a critical point of `f`: it is fixed by the flow. -/
+theorem mfderiv_eq_zero_of_mem_stableSet {a y : M} (hy : y ∈ hX.flow.stableSet a) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f a = 0 :=
+  hX.mfderiv_eq_zero_of_forall_eq fun t ↦ by rw [Flow.fixed_of_mem_stableSet hy t]
+
+/-- A point with a nonempty unstable set is a critical point of `f`: it is fixed by the flow. -/
+theorem mfderiv_eq_zero_of_mem_unstableSet {a y : M} (hy : y ∈ hX.flow.unstableSet a) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f a = 0 :=
+  hX.mfderiv_eq_zero_of_forall_eq fun t ↦ by rw [Flow.fixed_of_mem_unstableSet hy t]
 
 /-- The flow of `-X`, adapted to `-f`, is the flow of `X` run backwards. -/
 theorem neg_flow : hX.neg.flow = hX.flow.reverse := by
@@ -467,6 +562,196 @@ theorem exists_mem_unstableSet (y : M) :
     ∃ p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 ∧ y ∈ hX.flow.unstableSet p :=
   let ⟨p, hp, hlim⟩ := hX.exists_tendsto_atBot y
   ⟨p, hp, Flow.mem_unstableSet.2 hlim⟩
+
+/-- The **forward endpoint** of the orbit of `y`: the critical point to which `hX.flow t y`
+converges as `t → ∞` (`TauCeti.IsBottAdaptedPseudoGradient.tendsto_flow_stableEndpoint`), that is,
+the critical point whose stable set contains `y`. -/
+noncomputable def stableEndpoint (y : M) : M :=
+  letI : Nonempty M := ⟨y⟩
+  limUnder atTop fun t ↦ hX.flow t y
+
+/-- The **backward endpoint** of the orbit of `y`: the critical point to which `hX.flow t y`
+converges as `t → -∞` (`TauCeti.IsBottAdaptedPseudoGradient.tendsto_flow_unstableEndpoint`), that
+is, the critical point whose unstable set contains `y`. -/
+noncomputable def unstableEndpoint (y : M) : M :=
+  letI : Nonempty M := ⟨y⟩
+  limUnder atBot fun t ↦ hX.flow t y
+
+/-- The orbit of `y` converges to its forward endpoint as `t → ∞`. -/
+theorem tendsto_flow_stableEndpoint (y : M) :
+    Tendsto (fun t ↦ hX.flow t y) atTop (𝓝 (hX.stableEndpoint y)) :=
+  let ⟨_, _, hlim⟩ := hX.exists_tendsto_atTop y
+  tendsto_nhds_limUnder ⟨_, hlim⟩
+
+/-- The orbit of `y` converges to its backward endpoint as `t → -∞`. -/
+theorem tendsto_flow_unstableEndpoint (y : M) :
+    Tendsto (fun t ↦ hX.flow t y) atBot (𝓝 (hX.unstableEndpoint y)) :=
+  let ⟨_, _, hlim⟩ := hX.exists_tendsto_atBot y
+  tendsto_nhds_limUnder ⟨_, hlim⟩
+
+/-- The forward endpoint of `y` is `p` exactly when `y` lies in the stable set of `p`. -/
+theorem stableEndpoint_eq_iff_mem_stableSet {p y : M} :
+    hX.stableEndpoint y = p ↔ y ∈ hX.flow.stableSet p :=
+  ⟨fun h ↦ h ▸ Flow.mem_stableSet.2 (hX.tendsto_flow_stableEndpoint y),
+    fun hy ↦ tendsto_nhds_unique (hX.tendsto_flow_stableEndpoint y) (Flow.mem_stableSet.1 hy)⟩
+
+/-- The backward endpoint of `y` is `p` exactly when `y` lies in the unstable set of `p`. -/
+theorem unstableEndpoint_eq_iff_mem_unstableSet {p y : M} :
+    hX.unstableEndpoint y = p ↔ y ∈ hX.flow.unstableSet p :=
+  ⟨fun h ↦ h ▸ Flow.mem_unstableSet.2 (hX.tendsto_flow_unstableEndpoint y),
+    fun hy ↦
+      tendsto_nhds_unique (hX.tendsto_flow_unstableEndpoint y) (Flow.mem_unstableSet.1 hy)⟩
+
+/-- The forward endpoint of every orbit is a critical point of `f`. -/
+theorem mfderiv_stableEndpoint_eq_zero (y : M) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.stableEndpoint y) = 0 :=
+  hX.mfderiv_eq_zero_of_mem_stableSet (Flow.mem_stableSet.2 (hX.tendsto_flow_stableEndpoint y))
+
+/-- The backward endpoint of every orbit is a critical point of `f`. -/
+theorem mfderiv_unstableEndpoint_eq_zero (y : M) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.unstableEndpoint y) = 0 :=
+  hX.mfderiv_eq_zero_of_mem_unstableSet
+    (Flow.mem_unstableSet.2 (hX.tendsto_flow_unstableEndpoint y))
+
+/-- The forward endpoint is constant along orbits. -/
+@[simp]
+theorem stableEndpoint_flow (t : ℝ) (y : M) :
+    hX.stableEndpoint (hX.flow t y) = hX.stableEndpoint y :=
+  hX.stableEndpoint_eq_iff_mem_stableSet.2 <|
+    (Flow.apply_mem_stableSet_iff _ t).2 (hX.stableEndpoint_eq_iff_mem_stableSet.1 rfl)
+
+/-- The backward endpoint is constant along orbits. -/
+@[simp]
+theorem unstableEndpoint_flow (t : ℝ) (y : M) :
+    hX.unstableEndpoint (hX.flow t y) = hX.unstableEndpoint y :=
+  hX.unstableEndpoint_eq_iff_mem_unstableSet.2 <|
+    (Flow.apply_mem_unstableSet_iff _ t).2 (hX.unstableEndpoint_eq_iff_mem_unstableSet.1 rfl)
+
+/-- A critical point of `f` is its own forward endpoint. -/
+theorem stableEndpoint_eq_self_of_mfderiv_eq_zero {p : M}
+    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) : hX.stableEndpoint p = p :=
+  hX.stableEndpoint_eq_iff_mem_stableSet.2
+    (Flow.self_mem_stableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hp))
+
+/-- A critical point of `f` is its own backward endpoint. -/
+theorem unstableEndpoint_eq_self_of_mfderiv_eq_zero {p : M}
+    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) : hX.unstableEndpoint p = p :=
+  hX.unstableEndpoint_eq_iff_mem_unstableSet.2
+    (Flow.self_mem_unstableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hp))
+
+/-- The stable set of a set `S` of critical points is the preimage of `S` under the forward endpoint
+map. -/
+theorem mem_biUnion_stableSet_iff {S : Set M} {y : M} :
+    y ∈ ⋃ p ∈ S, hX.flow.stableSet p ↔ hX.stableEndpoint y ∈ S := by
+  simp only [mem_iUnion₂, exists_prop, ← hX.stableEndpoint_eq_iff_mem_stableSet, exists_eq_right']
+
+/-- The unstable set of a set `S` of critical points is the preimage of `S` under the backward
+endpoint map. -/
+theorem mem_biUnion_unstableSet_iff {S : Set M} {y : M} :
+    y ∈ ⋃ p ∈ S, hX.flow.unstableSet p ↔ hX.unstableEndpoint y ∈ S := by
+  simp only [mem_iUnion₂, exists_prop, ← hX.unstableEndpoint_eq_iff_mem_unstableSet,
+    exists_eq_right']
+
+/-- `f` at the forward endpoint of `y` is at most `f y`, since `f` does not increase along
+orbits. -/
+theorem apply_stableEndpoint_le (y : M) : f (hX.stableEndpoint y) ≤ f y :=
+  le_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
+    (hX.tendsto_flow_stableEndpoint y)) <| (eventually_ge_atTop 0).mono fun t ht ↦ by
+      simpa using hX.antitone_flow y ht
+
+/-- `f` at the backward endpoint of `y` is at least `f y`, since `f` does not increase along
+orbits. -/
+theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
+  ge_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
+    (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
+      simpa using hX.antitone_flow y ht
+
+/-- **The unstable manifold of the top level** of a function with two critical values. If `a < b`
+and every critical point of `f` lies at the level `a` or `b`, then the unstable set of the level
+`f = b` is the complement `{a < f}` of the level `f = a`. -/
+theorem biUnion_unstableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
+    ⋃ p ∈ f ⁻¹' {b}, hX.flow.unstableSet p = {y | a < f y} := by
+  -- `f` is bounded below by its value at the forward endpoint, a critical value `a` or `b`.
+  have hf (y : M) : a ≤ f y :=
+    ((hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)).elim (hab.le.trans_eq ·.symm) (·.ge)).trans
+      (hX.apply_stableEndpoint_le y)
+  ext y
+  rw [hX.mem_biUnion_unstableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
+  have hp := hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)
+  refine ⟨fun h ↦ (hf y).lt_of_ne fun hy ↦ ?_,
+    fun hy ↦ hp.resolve_right fun h ↦ (hy.trans_le (hX.le_apply_unstableEndpoint y)).ne' h⟩
+  -- A point at the level `a` is a global minimum, hence critical and its own backward endpoint.
+  have hmin : IsLocalMin f y := .of_forall fun z ↦ hy.symm.trans_le (hf z)
+  rw [hX.unstableEndpoint_eq_self_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), ← hy] at h
+  exact hab.ne h
+
+/-- **The stable manifold of the bottom level** of a function with two critical values. If `a < b`
+and every critical point of `f` lies at the level `a` or `b`, then the stable set of the level
+`f = a` is the complement `{f < b}` of the level `f = b`. -/
+theorem biUnion_stableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
+    ⋃ r ∈ f ⁻¹' {a}, hX.flow.stableSet r = {y | f y < b} := by
+  -- `f` is bounded above by its value at the backward endpoint, a critical value `a` or `b`.
+  have hf (y : M) : f y ≤ b :=
+    (hX.le_apply_unstableEndpoint y).trans
+      ((hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)).elim (·.le) (·.trans_le hab.le))
+  ext y
+  rw [hX.mem_biUnion_stableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
+  have hp := hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)
+  refine ⟨fun h ↦ (hf y).lt_of_ne fun hy ↦ ?_,
+    fun hy ↦ hp.resolve_left fun h ↦ ((hX.apply_stableEndpoint_le y).trans_lt hy).ne h⟩
+  -- A point at the level `b` is a global maximum, hence critical and its own forward endpoint.
+  have hmax : IsLocalMax f y := .of_forall fun z ↦ (hf z).trans_eq hy.symm
+  rw [hX.stableEndpoint_eq_self_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (hmax.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), hy] at h
+  exact hab.ne' h
+
+/-- The forward endpoint map of `-X`, adapted to `-f`, is the backward endpoint map of `X`. -/
+@[simp]
+theorem neg_stableEndpoint : hX.neg.stableEndpoint = hX.unstableEndpoint := by
+  ext y
+  rw [stableEndpoint_eq_iff_mem_stableSet, hX.neg_flow, Flow.stableSet_reverse]
+  exact Flow.mem_unstableSet.2 (hX.tendsto_flow_unstableEndpoint y)
+
+/-- The backward endpoint map of `-X`, adapted to `-f`, is the forward endpoint map of `X`. -/
+@[simp]
+theorem neg_unstableEndpoint : hX.neg.unstableEndpoint = hX.stableEndpoint := by
+  ext y
+  rw [unstableEndpoint_eq_iff_mem_unstableSet, hX.neg_flow, Flow.unstableSet_reverse]
+  exact Flow.mem_stableSet.2 (hX.tendsto_flow_stableEndpoint y)
+
+/-! ### The zero field -/
+
+/-- The flow of the zero field is the identity. -/
+@[simp]
+theorem flow_zero_apply (c t : ℝ) (y : M) : (zero E M c).flow t y = y :=
+  (zero E M c).flow_apply_of_mfderiv_eq_zero (mfderiv_const ..) t
+
+/-- The flow of the zero field is the identity flow. -/
+theorem flow_zero (c : ℝ) : (zero E M c).flow = _root_.Flow.id ℝ M :=
+  _root_.Flow.ext fun t y ↦ flow_zero_apply c t y
+
+/-- The stable set of a point for the zero field is the point itself. -/
+@[simp]
+theorem stableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.stableSet y = {y} := by
+  rw [flow_zero, Flow.stableSet_id]
+
+/-- The unstable set of a point for the zero field is the point itself. -/
+@[simp]
+theorem unstableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.unstableSet y = {y} := by
+  rw [flow_zero, Flow.unstableSet_id]
+
+/-- The forward endpoint map of the zero field is the identity. -/
+@[simp]
+theorem stableEndpoint_zero (c : ℝ) (y : M) : (zero E M c).stableEndpoint y = y :=
+  (zero E M c).stableEndpoint_eq_self_of_mfderiv_eq_zero (mfderiv_const ..)
+
+/-- The backward endpoint map of the zero field is the identity. -/
+@[simp]
+theorem unstableEndpoint_zero (c : ℝ) (y : M) : (zero E M c).unstableEndpoint y = y :=
+  (zero E M c).unstableEndpoint_eq_self_of_mfderiv_eq_zero (mfderiv_const ..)
 
 end IsBottAdaptedPseudoGradient
 

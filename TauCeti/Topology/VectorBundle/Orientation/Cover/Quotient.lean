@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Covering.Quotient
-public import TauCeti.Topology.FiberBundle.Pullback
-public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.Topology.VectorBundle.Orientation.Cover
+public import TauCeti.Topology.VectorBundle.Orientation.Cover.Fiberwise
+public import TauCeti.Topology.VectorBundle.Thom.QuotientCovering.Basic
 
 /-!
 # The orientation double cover as a quotient by `ℤˣ`
@@ -21,7 +20,10 @@ involution is continuous. The projection `B' → B` is then
 the quotient map of this action in the strong sense of Mathlib's `IsQuotientCoveringMap`: its
 fibres are the orbits, and every point has a neighbourhood disjoint from its image under the deck
 involution, namely its sheet in a trivialization
-(`TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_proj`).
+(`TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_proj`). The map of orientation double
+covers induced by a fibrewise isomorphism of bundles (`TauCeti.VectorBundleOrientationCover.map`)
+commutes with the deck involutions, so it is equivariant for these actions
+(`TauCeti.VectorBundleOrientationCover.map_units_smul`).
 
 Pull `E` back to `B'`. A point of the total space `E'` of the pullback is a point `p` of the cover
 and a vector of the fibre of `E` over the base point of `p`; since the action fixes base points,
@@ -30,9 +32,10 @@ and a vector of the fibre of `E` over the base point of `p`; since the action fi
 and fixes the image of each point in the total space of `E`, so the canonical map `E' → E` is again
 the quotient map of a free action of `ℤˣ`
 (`TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_lift`), by the general statement for
-pullbacks of quotient covering maps (`Bundle.Pullback.isQuotientCoveringMap_lift`). This map
-preserves vectors, so the preimage of the nonzero vectors `E₀` of `E` is the set of nonzero vectors
-`E'₀` of `E'` (`TauCeti.preimage_pullbackLift_zeroSectionCompl`). So the Thom pair `(E', E'₀)` of
+pullbacks of quotient covering maps (`Bundle.Pullback.isQuotientCoveringMap_lift`), in the form of
+`Bundle.Pullback.totalSpaceMulAction_isQuotientCoveringMap_lift`. This map preserves vectors, so
+the preimage of the nonzero vectors `E₀` of `E` is the set of nonzero vectors `E'₀` of `E'`
+(`TauCeti.preimage_pullbackLift_zeroSectionCompl`). So the Thom pair `(E', E'₀)` of
 the pulled-back bundle is a double cover of the Thom pair `(E, E₀)` of `E`, as the quotient of a
 free action of `ℤˣ` preserving `E'₀`. In the form of a quotient of topological pairs: `ℤˣ` acts on
 both spaces of the Thom pair `(E', E'₀)`
@@ -63,6 +66,8 @@ homology of `(E', E'₀)` fixed by `ℤˣ`, by the transfer of a finite quotient
 
 * `TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_proj`: the orientation double cover
   is the quotient of a free action of `ℤˣ` by deck transformations.
+* `TauCeti.VectorBundleOrientationCover.map_units_smul`: the map of orientation double covers
+  induced by a fibrewise isomorphism is equivariant.
 * `Bundle.Pullback.isQuotientCoveringMap_lift` (in `TauCeti.Topology.FiberBundle.Pullback`): the
   pullback of a quotient covering map along the projection of a bundle is a quotient covering map.
 * `TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_lift`: the total space of the bundle
@@ -168,28 +173,46 @@ theorem isQuotientCoveringMap_proj [Fintype ι] [FiniteDimensional ℝ F]
   · rintro ⟨u, rfl⟩
     exact proj_smul u q
 
+section Map
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {E' : B' → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)]
+  [∀ b, Module ℝ (E' b)] [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  [Fintype ι] {g : C(B', B)} {φ : ∀ b', E' b' ≃L[ℝ] E (g b')} (hι : Fintype.card ι = finrank ℝ F')
+  (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (g v.proj) (φ v.proj v.snd))
+
+/-- The map of orientation double covers induced by a fibrewise isomorphism is equivariant for the
+actions of `ℤˣ`: it commutes with the deck involutions (`map_deck`). -/
+@[simp]
+theorem map_units_smul (u : ℤˣ) (p : VectorBundleOrientationCover F' E' ι) :
+    map hι hφ (u • p) = u • map hι hφ p := by
+  rcases Int.units_eq_one_or u with rfl | rfl
+  · rw [one_smul, one_smul]
+  · rw [neg_one_smul_eq_deck, neg_one_smul_eq_deck, map_deck]
+
+end Map
+
 /-- The units `ℤˣ` act on the total space of the bundle pulled back to the orientation double
 cover through their action on the cover, keeping the vector: the fibre over `u • p` is the fibre
 over `p`, since both are the fibre of the original bundle over the base point of `p`.
 
 This is not a global instance: when the fibres are additive groups, the total space already
 carries the fibrewise action `Bundle.TotalSpace.instMulAction` of `ℤˣ` by `v ↦ ±v`, which keeps
-the base point instead. The statements below use this action as a local instance. -/
+the base point instead. The statements below use this action as a local instance. It is the
+action `Bundle.Pullback.totalSpaceMulAction` of the invariant projection. -/
 abbrev pullbackMulAction :
-    MulAction ℤˣ (TotalSpace F ((projection : VectorBundleOrientationCover F E ι → B) *ᵖ E)) where
-  smul u z := ⟨u • z.proj, z.snd⟩
-  one_smul z := Pullback.totalSpace_ext (one_smul ℤˣ z.proj) rfl
-  mul_smul u v z := Pullback.totalSpace_ext (mul_smul u v z.proj) rfl
+    MulAction ℤˣ (TotalSpace F ((projection : VectorBundleOrientationCover F E ι → B) *ᵖ E)) :=
+  Pullback.totalSpaceMulAction proj_smul
 
 attribute [local instance] pullbackMulAction
 
+-- Not a simp lemma: simp proves it with `Bundle.Pullback.totalSpaceMulAction_proj_smul`.
 /-- The action `pullbackMulAction` of `ℤˣ` on the total space of the pulled-back bundle covers its
 action on the orientation double cover. -/
-@[simp]
 theorem proj_smul_totalSpace (u : ℤˣ)
     (z : TotalSpace F ((projection : VectorBundleOrientationCover F E ι → B) *ᵖ E)) :
     (u • z).proj = u • z.proj :=
-  (rfl)
+  Pullback.totalSpaceMulAction_proj_smul proj_smul u z
 
 -- Not a simp lemma: simplifying the coercion of the bundled projection rewrites the left-hand
 -- side, as for `TauCeti.VectorBundleOrientationCover.tautologicalOrientation_apply`.
@@ -199,7 +222,7 @@ theorem lift_smul (u : ℤˣ)
     (z : TotalSpace F ((projection : VectorBundleOrientationCover F E ι → B) *ᵖ E)) :
     Pullback.lift (projection : VectorBundleOrientationCover F E ι → B) (u • z) =
       Pullback.lift (projection : VectorBundleOrientationCover F E ι → B) z :=
-  (rfl)
+  Pullback.totalSpaceMulAction_lift_smul proj_smul u z
 
 /-- **The pulled-back total space is a double cover of the original one.** If `ι` has cardinality
 the rank of the bundle, the canonical map from the total space of the bundle pulled back to its
@@ -212,8 +235,8 @@ theorem isQuotientCoveringMap_lift [Fintype ι] [FiniteDimensional ℝ F]
     IsQuotientCoveringMap (Pullback.lift (projection : VectorBundleOrientationCover F E ι → B) :
       TotalSpace F ((projection : VectorBundleOrientationCover F E ι → B) *ᵖ E) →
         TotalSpace F E) ℤˣ :=
-  Pullback.isQuotientCoveringMap_lift (isQuotientCoveringMap_proj hι)
-    (FiberBundle.continuous_proj F E) proj_smul_totalSpace lift_smul
+  Pullback.totalSpaceMulAction_isQuotientCoveringMap_lift (isQuotientCoveringMap_proj hι)
+    (FiberBundle.continuous_proj F E)
 
 section ThomPair
 
@@ -235,22 +258,17 @@ Like `pullbackMulAction`, it is not a global instance; the statements below use 
 instance. -/
 abbrev thomPairFstMulAction :
     MulAction ℤˣ (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  pullbackMulAction
+  pullbackThomPairFstMulAction F E projection ℤˣ
 
 /-- The action `pullbackMulAction` of `ℤˣ` keeps the vector, so it preserves the nonzero vectors
 `E'₀` of the bundle pulled back to the orientation double cover, the subspace of its Thom pair:
-this is the restricted action.
+this is the restricted action (`TauCeti.pullbackThomPairSndMulAction`).
 
 Like `pullbackMulAction`, it is not a global instance; the statements below use it as a local
 instance. -/
 abbrev thomPairSndMulAction :
-    MulAction ℤˣ (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd
-    where
-  smul u v := ⟨u • v.val, (preimage_pullbackLift_zeroSectionCompl _).subset <| by
-    rw [Set.mem_preimage, lift_smul]
-    exact (preimage_pullbackLift_zeroSectionCompl (F := F) (E := E) projection).superset v.property⟩
-  one_smul v := Subtype.ext (one_smul ℤˣ v.val)
-  mul_smul u u' v := Subtype.ext (mul_smul u u' v.val)
+    MulAction ℤˣ (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
+  pullbackThomPairSndMulAction (E := E) lift_smul
 
 attribute [local instance] thomPairFstMulAction thomPairSndMulAction
 
@@ -260,15 +278,14 @@ to the orientation double cover is the action `pullbackMulAction` on the underly
 theorem coe_thomPairSnd_smul (u : ℤˣ)
     (v : (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd) :
     (u • v).val = u • v.val :=
-  (rfl)
+  pullbackThomPairSndMulAction_coe_smul (E := E) lift_smul u v
 
 /-- The embedding `E'₀ → E'` of the Thom pair of the bundle pulled back to the orientation double
 cover commutes with the actions `thomPairSndMulAction` and `thomPairFstMulAction` of `ℤˣ`. -/
 theorem thomPair_map_smul (u : ℤˣ)
     (v : (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd) :
-    (thomPair F _).map (u • v) = u • (thomPair F _).map v := by
-  rw [TopPair.ofSubset_map]
-  exact coe_thomPairSnd_smul u v
+    (thomPair F _).map (u • v) = u • (thomPair F _).map v :=
+  pullbackThomPairSndMulAction_thomPair_map_smul (E := E) lift_smul u v
 
 /-- The projection `E' → B'` of the bundle pulled back to the orientation double cover commutes
 with the action `thomPairFstMulAction` of `ℤˣ` on the total space of its Thom pair and the action
@@ -277,8 +294,7 @@ theorem thomPairProj_smul (u : ℤˣ)
     (v : (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst) :
     thomPairProj F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) (u • v) =
       u • thomPairProj F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) v :=
-  (thomPairProj_apply F _ (u • v)).trans
-    ((proj_smul_totalSpace u v).trans (congrArg (u • ·) (thomPairProj_apply F _ v).symm))
+  pullbackThomPairFstMulAction_thomPairProj_smul (E := E) proj_smul_totalSpace u v
 
 /-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the bundle
 pulled back to the orientation double cover is continuous: it acts continuously on the cover and
@@ -287,12 +303,10 @@ fixes the image of each point in the total space of the original bundle.
 Like `thomPairFstMulAction`, it is not a global instance; statements using the action use it as a
 local instance. -/
 theorem thomPairFstMulAction_continuousConstSMul : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst where
-  continuous_const_smul u :=
-    Pullback.continuous_iff.2 ⟨(continuous_const_smul u).comp (Pullback.continuous_proj F E _),
-      Pullback.continuous_lift F E _⟩
-
-attribute [local instance] thomPairFstMulAction_continuousConstSMul
+    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
+  haveI := Pullback.totalSpaceMulAction_continuousConstSMul (F := F) (E := E)
+    (proj_smul (F := F) (E := E) (ι := ι))
+  pullbackThomPairFstMulAction_continuousConstSMul
 
 /-- The action `thomPairSndMulAction` of `ℤˣ` on the nonzero vectors of the Thom pair of the bundle
 pulled back to the orientation double cover is continuous, as on the total space.
@@ -300,11 +314,10 @@ pulled back to the orientation double cover is continuous, as on the total space
 Like `thomPairSndMulAction`, it is not a global instance; statements using the action use it as a
 local instance. -/
 theorem thomPairSndMulAction_continuousConstSMul : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd where
-  continuous_const_smul u :=
-    ((continuous_const_smul u : Continuous fun v : (thomPair F
-      ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst ↦ u • v).comp
-        continuous_subtypeVal).subtype_mk _
+    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
+  haveI := Pullback.totalSpaceMulAction_continuousConstSMul (F := F) (E := E)
+    (proj_smul (F := F) (E := E) (ι := ι))
+  pullbackThomPairSndMulAction_continuousConstSMul (E := E) lift_smul
 
 variable [Fintype ι] [FiniteDimensional ℝ F] (hι : Fintype.card ι = finrank ℝ F)
 
@@ -316,10 +329,9 @@ cardinality the rank of the bundle, the map of total spaces underlying the map o
 covering map of the action `thomPairFstMulAction` of `ℤˣ`. -/
 theorem isQuotientCoveringMap_pullbackThomPairMap_fst :
     IsQuotientCoveringMap
-      (TopPair.Hom.fst (pullbackThomPairMap F E (projection (F := F) (E := E) (ι := ι)))) ℤˣ := by
-  rw [show ⇑(TopPair.Hom.fst (pullbackThomPairMap F E projection)) = Pullback.lift _ from
-    funext (pullbackThomPairMap_fst_apply F E _)]
-  exact isQuotientCoveringMap_lift (F := F) (E := E) hι
+      (TopPair.Hom.fst (pullbackThomPairMap F E (projection (F := F) (E := E) (ι := ι)))) ℤˣ :=
+  TauCeti.isQuotientCoveringMap_pullbackThomPairMap_fst (E := E) (isQuotientCoveringMap_proj hι)
+    proj_smul_totalSpace lift_smul
 
 /-- **The Thom pair of the pulled-back bundle covers the Thom pair: nonzero vectors.** If `ι` has
 cardinality the rank of the bundle, the map of nonzero vectors underlying the map of Thom pairs
@@ -329,22 +341,9 @@ covering map of the action `thomPairSndMulAction` of `ℤˣ`. With
 `(E, E₀)` as the quotient of the pair `(E', E'₀)` by a free action of `ℤˣ`. -/
 theorem isQuotientCoveringMap_pullbackThomPairMap_snd :
     IsQuotientCoveringMap
-      (TopPair.Hom.snd (pullbackThomPairMap F E (projection (F := F) (E := E) (ι := ι)))) ℤˣ := by
-  -- `IsQuotientCoveringMap.restrict` asks for the action on the subtype of nonzero vectors, which
-  -- `(thomPair F _).snd` unfolds to (`thomPair` is `TopPair.ofSubset` of `zeroSectionCompl`), so
-  -- `thomPairSndMulAction` and its lemma `coe_thomPairSnd_smul` are used on that subtype.
-  let : MulAction ℤˣ
-      (zeroSectionCompl F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)) :=
-    thomPairSndMulAction
-  -- The nonzero vectors of the pull-back are the preimage of those of `E`, so the map they
-  -- underlie is the restriction of `Pullback.lift`.
-  have h : Set.MapsTo (Pullback.lift (projection : C(VectorBundleOrientationCover F E ι, B)))
-      (zeroSectionCompl F (_ *ᵖ E)) (zeroSectionCompl F E) :=
-    Set.mapsTo_iff_subset_preimage.2 (preimage_pullbackLift_zeroSectionCompl _).superset
-  rw [show ⇑(TopPair.Hom.snd (pullbackThomPairMap F E projection)) = h.restrict _ _ _ from
-    funext fun v ↦ Subtype.ext (pullbackThomPairMap_snd_apply F E _ v)]
-  exact (isQuotientCoveringMap_lift (F := F) (E := E) hι).restrict coe_thomPairSnd_smul h
-    (preimage_pullbackLift_zeroSectionCompl _).subset
+      (TopPair.Hom.snd (pullbackThomPairMap F E (projection (F := F) (E := E) (ι := ι)))) ℤˣ :=
+  TauCeti.isQuotientCoveringMap_pullbackThomPairMap_snd (E := E) (isQuotientCoveringMap_proj hι)
+    proj_smul_totalSpace lift_smul
 
 end ThomPair
 

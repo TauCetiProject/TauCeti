@@ -41,7 +41,7 @@ theorem IsDemushkin.of_equiv (hG : IsDemushkin p G) (e : G ≃ₜ* H) :
   have hcup (a b : cohomFp p G 1) :
       cupFp p H (e₁ a) (e₁ b) = e₂ (cupFp p G a b) := by
     simpa only [e₁, e₂, cohomFpLinearEquiv_apply] using
-      (cupFp_map p G (ContinuousMonoidHom.toContinuousMonoidHom e.symm) a b).symm
+      (cupFp_map p G (ContinuousMonoidHom.ofClass e.symm) a b).symm
   have hfin : Module.Finite (ZMod p) (cohomFp p H 1) := by
     exact @Module.Finite.equiv (ZMod p) (cohomFp p G 1) (cohomFp p H 1)
       _ _ _ _ _ hG.finite_cohomFp_one e₁

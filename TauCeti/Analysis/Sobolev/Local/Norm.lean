@@ -29,8 +29,8 @@ that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ`
 norm of a `W^{k,p}_loc` function on relatively compact subsets, the extraction of a weak
 derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
 zero norm, monotonicity in the set and in the derivative order, invariance under
-almost-everywhere change, the triangle inequality (also over finite sums) and the operator-norm
-bound under a continuous linear map of the codomain. An upper bound of the form
+almost-everywhere change, the triangle inequality (also over finite sums and for pairs) and the
+operator-norm bound under a continuous linear map of the codomain. An upper bound of the form
 `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
 checked through each weak derivative of `f` separately. A chain bound
 `TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`,
@@ -312,6 +312,26 @@ theorem eLpNormWkp_clm_comp_le [CompleteSpace G] (A : F →L[ℝ] G) :
         ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun B => A.opNorm_comp_le B
       exact eNorm_le_iff_norm_le.2 hle
 
+/-- The recursive Sobolev norm of a finite-dimensional reading is bounded by the sum of the
+norms of its scalar coordinate readings, weighted by the norms of the corresponding basis
+vectors. This permits quantitative bounds on scalar readings to be combined in any finite
+basis of the target. -/
+theorem eLpNormWkp_le_sum_basis_coord {ι : Type*} [Fintype ι] [FiniteDimensional ℝ F]
+    (b : Module.Basis ι ℝ F) (hp : 1 ≤ p) :
+    eLpNormWkp p U k f ≤
+      ∑ j, ‖b j‖ₑ * eLpNormWkp p U k (LinearMap.toContinuousLinearMap (b.coord j) ∘ f) := by
+  let _ : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  let L := fun j ↦ ContinuousLinearMap.toSpanSingleton ℝ (b j)
+  let c := fun j ↦ LinearMap.toContinuousLinearMap (b.coord j)
+  have hsum : f = ∑ j, L j ∘ c j ∘ f := by
+    funext x
+    simp [L, c, Finset.sum_apply, Module.Basis.coord_apply, b.sum_repr]
+  calc
+    _ = eLpNormWkp p U k (∑ j, L j ∘ c j ∘ f) := congrArg (eLpNormWkp p U k) hsum
+    _ ≤ ∑ j, eLpNormWkp p U k (L j ∘ c j ∘ f) := eLpNormWkp_sum_le hp
+    _ ≤ _ := Finset.sum_le_sum fun j _ ↦ (eLpNormWkp_clm_comp_le (L j)).trans_eq <| by
+      rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ContinuousLinearMap.nnNorm_toSpanSingleton]
+
 /-- A linear isometric equivalence does not increase the `W^{k,p}` size. -/
 private theorem eLpNormWkp_linearIsometryEquiv_comp_le [CompleteSpace G] (e : F ≃ₗᵢ[ℝ] G)
     (f : ℂ → F) : eLpNormWkp p U k (fun z => e (f z)) ≤ eLpNormWkp p U k f := by
@@ -326,11 +346,13 @@ private theorem eLpNormWkp_linearIsometryEquiv_comp_le [CompleteSpace G] (e : F 
     _ = _ := one_mul _
 
 /-- **Linear isometric equivalences preserve the `W^{k,p}` size.** For a linear isometric
-equivalence `e : F ≃ₗᵢ[ℝ] G` between complete spaces, `‖e ∘ f‖_{W^{k,p}(U)} = ‖f‖_{W^{k,p}(U)}`. -/
+equivalence `e : F ≃ₗᵢ[ℝ] G` onto a complete space `G` (so `F` is complete too),
+`‖e ∘ f‖_{W^{k,p}(U)} = ‖f‖_{W^{k,p}(U)}`. -/
 @[simp]
-theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace F] [CompleteSpace G]
+theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace G]
     (e : F ≃ₗᵢ[ℝ] G) (f : ℂ → F) :
     eLpNormWkp p U k (fun z => e (f z)) = eLpNormWkp p U k f := by
+  have : CompleteSpace F := e.toIsometryEquiv.completeSpace_iff.mpr ‹_›
   refine le_antisymm (eLpNormWkp_linearIsometryEquiv_comp_le e f) ?_
   calc
     _ = eLpNormWkp p U k (fun z => e.symm (e (f z))) := by simp
@@ -344,6 +366,19 @@ theorem eLpNormWkp_clm_comp_le_of_norm_le_one [CompleteSpace G] (A : F →L[ℝ]
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 hA))
 
+/-- The `W^{k,p}` norm of a pair of functions is at most the sum of the norms of its
+components. -/
+theorem eLpNormWkp_prodMk_le [CompleteSpace F] [CompleteSpace G] (hp : 1 ≤ p) {v : ℂ → G} :
+    eLpNormWkp p U k (fun z => (f z, v z)) ≤ eLpNormWkp p U k f + eLpNormWkp p U k v := by
+  have h : (fun z => (f z, v z)) = (fun z => ContinuousLinearMap.inl ℝ F G (f z)) +
+      fun z => ContinuousLinearMap.inr ℝ F G (v z) := by
+    ext1 z
+    simp
+  rw [h]
+  exact (eLpNormWkp_add_le hp).trans (add_le_add
+    (eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inl_le_one ℝ F G))
+    (eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inr_le_one ℝ F G)))
+
 /-- Evaluating a field of linear maps at a vector `v` with `‖v‖ ≤ 1` does not increase the
 `W^{k,p}` norm. -/
 theorem eLpNormWkp_apply_le_of_norm_le_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -355,11 +390,23 @@ theorem eLpNormWkp_apply_le_of_norm_le_one {E : Type*} [NormedAddCommGroup E] [N
 
 /-- On an open set, a partial derivative `z ↦ D z v`, `‖v‖ ≤ 1`, of a weak derivative `D` of `f`
 has `W^{k,p}` norm at most the `W^{k+1,p}` norm of `f`. -/
-theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn [CompleteSpace F] {Ω : Opens ℂ}
+theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn {Ω : Opens ℂ}
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) {v : ℂ} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p Ω k (fun z => D z v) ≤ eLpNormWkp p Ω (k + 1) f :=
+  have := hD.completeSpace
   (eLpNormWkp_apply_le_of_norm_le_one D hv).trans
     (eLpNormWkp_le_eLpNormWkp_succ_of_hasWeakFDerivOn hD)
+
+/-- On a set `U` almost everywhere equal to its interior, a partial derivative `z ↦ D z v`,
+`‖v‖ ≤ 1`, of a weak derivative `D` of `f` on the interior has `W^{k,p}(U)` norm at most the
+`W^{k+1,p}(U)` norm of `f`. -/
+theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior
+    (hU : U =ᵐ[volume] (Opens.interior U : Set ℂ)) {D : ℂ → ℂ →L[ℝ] F}
+    (hD : HasWeakFDerivOn volume (Opens.interior U) f D) {v : ℂ} (hv : ‖v‖ ≤ 1) :
+    eLpNormWkp p U k (fun z => D z v) ≤ eLpNormWkp p U (k + 1) f := by
+  have := hD.completeSpace
+  rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn_interior hU hD]
+  exact (eLpNormWkp_apply_le_of_norm_le_one D hv).trans le_add_self
 
 /-- Negation preserves the `W^{k,p}` norm. -/
 @[simp]
@@ -404,13 +451,14 @@ interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm pl
 of the maps `L₁`, `L₂` that reassemble `D` from them
 (`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). This is the norm form of
 `TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`. -/
-theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I [CompleteSpace F] (hp : 1 ≤ p)
+theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I (hp : 1 ≤ p)
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume (Opens.interior U) f D) :
     eLpNormWkp p U (k + 1) f ≤ eLpNorm f p (volume.restrict U) +
       (‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.reCLM‖ₑ *
           eLpNormWkp p U k (fun z => D z 1) +
         ‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.imCLM‖ₑ *
           eLpNormWkp p U k (fun z => D z Complex.I)) := by
+  have := hD.completeSpace
   refine (eLpNormWkp_succ_le hD).trans ?_
   gcongr
   conv_lhs => rw [ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM D]

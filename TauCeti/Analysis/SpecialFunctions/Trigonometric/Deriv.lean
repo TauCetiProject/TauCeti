@@ -14,15 +14,27 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Derivatives of trigonometric expressions
 
 The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`). The first and
 second derivatives of `t ↦ cos (c t)` are `-c sin (c t)` and `-c² cos (c t)`
-(`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`).
+(`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`). For a `C²` function `ζ`, the second
+derivative of `t ↦ ζ(t) cos(k t + θ)` is
+`ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ) - k² ζ cos(k t + θ)` (`TauCeti.iteratedDeriv_two_mul_cos`).
+The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have derivatives
+`c cos (c (t - a))` and `-c sin (c (t - a))` (`TauCeti.hasDerivAt_sin_mul_sub`,
+`TauCeti.hasDerivAt_cos_mul_sub`).
 Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan t` and
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
+
+The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
+(`Complex.deriv_sin_pi_mul_intCast`).
+
+The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
+(`Complex.hasDerivAt_cot`).
 
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
@@ -41,6 +53,26 @@ Mathlib's `HasDerivAt.arctan`.
 -/
 
 public section
+
+namespace Complex
+
+open scoped Real
+
+/-- The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`. -/
+theorem deriv_sin_pi_mul_intCast (n : ℤ) :
+    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n := by
+  rw [deriv_csin (by fun_prop), deriv_const_mul_id,
+    mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi, mul_comm]
+
+/-- The derivative of the complex cotangent at a point where the sine is nonzero. -/
+theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z ^ 2) z := by
+  have hcot : cot = (fun w ↦ cos w / sin w) := funext cot_eq_cos_div_sin
+  rw [hcot]
+  refine ((hasDerivAt_cos z).fun_div (hasDerivAt_sin z) hz).congr_deriv ?_
+  congr 1
+  linear_combination -(sin_sq_add_cos_sq z)
+
+end Complex
 
 open Real
 open scoped Topology
@@ -63,6 +95,18 @@ theorem deriv_sin_mul (c t : ℝ) : deriv (fun s ↦ sin (c * s)) t = c * cos (c
 theorem deriv_cos_mul (c t : ℝ) : deriv (fun s ↦ cos (c * s)) t = -(c * sin (c * t)) := by
   rw [deriv_comp_mul_left (f := cos), Real.deriv_cos, smul_eq_mul, mul_neg]
 
+/-- `t ↦ sin (c (t - a))` has derivative `c cos (c (t - a))`. -/
+theorem hasDerivAt_sin_mul_sub (c a t : ℝ) :
+    HasDerivAt (fun s ↦ sin (c * (s - a))) (c * cos (c * (t - a))) t := by
+  convert (((hasDerivAt_id' t).sub_const a).const_mul c).sin using 1
+  ring
+
+/-- `t ↦ cos (c (t - a))` has derivative `-c sin (c (t - a))`. -/
+theorem hasDerivAt_cos_mul_sub (c a t : ℝ) :
+    HasDerivAt (fun s ↦ cos (c * (s - a))) (-c * sin (c * (t - a))) t := by
+  convert (((hasDerivAt_id' t).sub_const a).const_mul c).cos using 1
+  ring
+
 /-- The second derivative of `t ↦ cos (c t)` is `-c² cos (c t)`. -/
 theorem deriv_deriv_cos_mul (c t : ℝ) :
     deriv (deriv fun s ↦ cos (c * s)) t = -(c ^ 2 * cos (c * t)) := by
@@ -70,6 +114,28 @@ theorem deriv_deriv_cos_mul (c t : ℝ) :
     funext (deriv_cos_mul c)
   rw [hderiv, deriv.fun_neg, deriv_const_mul _ (by fun_prop), deriv_comp_mul_left (f := sin),
     Real.deriv_sin, smul_eq_mul]
+  ring
+
+/-- The second derivative of a `C²` function modulated by a cosine, `t ↦ ζ(t) cos(k t + θ)`, is
+`ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ) - k² ζ cos(k t + θ)`. -/
+theorem iteratedDeriv_two_mul_cos {ζ : ℝ → ℝ} (hζ : ContDiff ℝ 2 ζ) (k θ t : ℝ) :
+    iteratedDeriv 2 (fun t => ζ t * cos (k * t + θ)) t =
+      iteratedDeriv 2 ζ t * cos (k * t + θ) -
+        2 * k * (deriv ζ t * sin (k * t + θ)) - k ^ 2 * (ζ t * cos (k * t + θ)) := by
+  have hζ1 : Differentiable ℝ ζ := hζ.differentiable two_ne_zero
+  have hζ2 : Differentiable ℝ (deriv ζ) :=
+    (hζ.iterate_deriv' 1 1).differentiable one_ne_zero
+  have hc (t : ℝ) : HasDerivAt (fun t => k * t + θ) k t := by
+    simpa using ((hasDerivAt_id' t).const_mul k).add_const θ
+  have hd : deriv (fun t => ζ t * cos (k * t + θ)) =
+      fun t => deriv ζ t * cos (k * t + θ) - k * (ζ t * sin (k * t + θ)) := by
+    ext t
+    refine ((hζ1 t).hasDerivAt.mul (hc t).cos).deriv.trans ?_
+    ring
+  have hd2 := ((hζ2 t).hasDerivAt.mul (hc t).cos).sub
+    (((hζ1 t).hasDerivAt.mul (hc t).sin).const_mul k)
+  rw [iteratedDeriv_succ, iteratedDeriv_one, hd, iteratedDeriv_succ, iteratedDeriv_one]
+  refine hd2.deriv.trans ?_
   ring
 
 /-- For `k ^ 2 < 1` and every real exponent `p`, the derivative in `k` of

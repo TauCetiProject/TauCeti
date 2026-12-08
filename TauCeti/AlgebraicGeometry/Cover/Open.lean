@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Cover.Open
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Limits
+public import Mathlib.AlgebraicGeometry.Morphisms.Basic
 public import Mathlib.CategoryTheory.EquivalenceRelation
 
 /-!
@@ -21,7 +22,9 @@ of `Spec R`, stated with the localization maps `R → R[1/a]`. For a morphism fr
 to any scheme, the elements whose basic opens map into affine opens generate the unit ideal.
 
 A morphism into a binary coproduct `A ⨿ B` factors through `A` or through `B` on the members of an
-open cover of its source. Lifts along a jointly monic pair glue along an open cover.
+open cover of its source. Lifts along a jointly monic pair glue along an open cover. Morphisms of
+`S`-schemes, and of their base changes, are determined by their restrictions to an open cover of
+`S`.
 
 ## Main results
 
@@ -33,13 +36,19 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
   through `A` or through `B` on each member of an open cover of `T`.
 * `AlgebraicGeometry.Scheme.OpenCover.exists_lift_of_jointlyMono₂`: for a jointly monic pair
   `t, s : R ⟶ U`, a pair of morphisms `T ⟶ U` lifts to `R` once it lifts on an open cover of `T`.
+* `AlgebraicGeometry.Scheme.OpenCover.pullback₁_f_eq_counit_app_left`: the inclusions of the
+  pulled-back open cover `𝒰.pullback₁ Y.hom` are the counit components `Y ×_S 𝒰.X i ⟶ Y`.
+* `AlgebraicGeometry.Scheme.OpenCover.hom_ext_of_counit`: two `S`-morphisms out of an `S`-scheme
+  `Y` agree once they agree on the restrictions `Y ×_S 𝒰.X i ⟶ Y` to an open cover `𝒰` of `S`.
+* `AlgebraicGeometry.Scheme.OpenCover.pullback_hom_ext_of_counit`: the same for morphisms out of
+  a base change `Y ×_S η`, tested on the base changes of the restrictions of `Y`.
 -/
 
 public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
-universe u
+universe v u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -83,6 +92,18 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.OpenCover
 
+/-- A target-local property holds if it holds on explicit pullback models over a cover. -/
+theorem of_forall_isPullback {X Y : Scheme.{u}} (𝒰 : Y.OpenCover.{v}) {f : X ⟶ Y}
+    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    (h : ∀ i, ∃ (Z : Scheme.{u}) (a : Z ⟶ X) (b : Z ⟶ 𝒰.X i),
+      IsPullback a b f (𝒰.f i) ∧ P b) : P f := by
+  rw [IsZariskiLocalAtTarget.iff_of_openCover (P := P) 𝒰]
+  intro i
+  obtain ⟨Z, a, b, H, hb⟩ := h i
+  simp only [Scheme.Cover.pullbackHom]
+  apply (MorphismProperty.cancel_left_of_respectsIso (P := P) H.isoPullback.hom _).mp
+  exact H.isoPullback_hom_snd.symm ▸ hb
+
 /-- For a jointly monic pair `t, s : R ⟶ U`, the pair `(a, c)` of morphisms `T ⟶ U` lifts to `R`
 as soon as it does on the members of an open cover of `T`. -/
 theorem exists_lift_of_jointlyMono₂ {T R U : Scheme.{u}} {t s : R ⟶ U} [JointlyMono₂ t s]
@@ -96,6 +117,48 @@ theorem exists_lift_of_jointlyMono₂ {T R U : Scheme.{u}} {t s : R ⟶ U} [Join
       (by simp [hs, pullback.condition_assoc])
   exact ⟨𝒰.glueMorphisms r hr, 𝒰.hom_ext _ _ fun i ↦ by simp [ht],
     𝒰.hom_ext _ _ fun i ↦ by simp [hs]⟩
+
+/-- The `i`-th inclusion `Y ×_S 𝒰.X i ⟶ Y` of the open cover of an `S`-scheme `Y` pulled back from
+an open cover `𝒰` of `S` is the underlying morphism of the counit of
+`Over.map (𝒰.f i) ⊣ Over.pullback (𝒰.f i)` at `Y`. -/
+theorem pullback₁_f_eq_counit_app_left {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) (Y : Over S)
+    (i : 𝒰.I₀) :
+    (𝒰.pullback₁ Y.hom).f i = ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y).left :=
+  rfl
+
+/-- Two `S`-morphisms out of an `S`-scheme `Y` agree once they agree on the restrictions
+`Y ×_S 𝒰.X i ⟶ Y` of `Y` to the members of an open cover `𝒰` of `S`. -/
+theorem hom_ext_of_counit {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {Y T : Over S} {f₁ f₂ : Y ⟶ T}
+    (h : ∀ i, (Over.mapPullbackAdj (𝒰.f i)).counit.app Y ≫ f₁ =
+      (Over.mapPullbackAdj (𝒰.f i)).counit.app Y ≫ f₂) : f₁ = f₂ := by
+  ext1
+  refine Scheme.Cover.hom_ext (𝒰.pullback₁ Y.hom) _ _ fun (i : 𝒰.I₀) ↦ ?_
+  rw [pullback₁_f_eq_counit_app_left]
+  exact congr($(h i).left)
+
+/-- Two `η`-morphisms out of the base change `Y ×_S η` of an `S`-scheme `Y` along `j : η ⟶ S`
+agree once they agree on the base changes along `j` of the restrictions of `Y` to the members of
+an open cover `𝒰` of `S`. -/
+theorem pullback_hom_ext_of_counit {η S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) (j : η ⟶ S)
+    {Y : Over S} {T : Over η} {φ₁ φ₂ : (Over.pullback j).obj Y ⟶ T}
+    (h : ∀ i, (Over.pullback j).map ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y) ≫ φ₁ =
+      (Over.pullback j).map ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y) ≫ φ₂) : φ₁ = φ₂ := by
+  ext1
+  refine Scheme.Cover.hom_ext ((𝒰.pullback₁ Y.hom).pullback₁ (pullback.fst Y.hom j)) _ _
+    fun (i : 𝒰.I₀) ↦ ?_
+  -- As in `hom_ext_of_counit`, the `i`-th member of the doubly pulled back cover is restated by
+  -- its definition, since rewriting the cover would also change the type of the index `i`.
+  change pullback.fst (pullback.fst Y.hom j) (pullback.fst Y.hom (𝒰.f i)) ≫ φ₁.left =
+      pullback.fst (pullback.fst Y.hom j) (pullback.fst Y.hom (𝒰.f i)) ≫ φ₂.left
+  -- The `i`-th member of the cover factors through the base change of the `i`-th restriction
+  -- of `Y`.
+  obtain ⟨m, hm⟩ : ∃ m, m ≫
+      ((Over.pullback j).map ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y)).left =
+        pullback.fst (pullback.fst Y.hom j) (pullback.fst Y.hom (𝒰.f i)) :=
+    ⟨(pullbackSymmetry _ _).hom ≫ (pullbackRightPullbackFstIso Y.hom j _).hom ≫
+      (pullback.congrHom pullback.condition rfl).hom, by
+        apply pullback.hom_ext <;> simp [pullback.condition]⟩
+  rw [← hm, Category.assoc, Category.assoc, ← Over.comp_left, ← Over.comp_left, h i]
 
 end AlgebraicGeometry.Scheme.OpenCover
 

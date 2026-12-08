@@ -49,6 +49,9 @@ Forster, Theorem 17.3.
   `exact_principalPartsConnecting_cohomologyMap`: exactness of the six-term sequence.
 * `principalPartsSequenceMap`: the morphism of principal-parts sequences induced by `D ≤ D'` and
   `E ≤ E'`, and the naturality of the connecting maps `principalPartsConnecting_naturality`.
+* `principalPartsSequenceMeromorphicMul`: the morphism of principal-parts sequences given by
+  multiplication by a meromorphic function `f` with `ord f ≥ D - D'` and `ord f ≥ E - E'`, and the
+  naturality of the connecting maps `principalPartsConnecting_meromorphicMul`.
 
 ## References
 
@@ -428,6 +431,98 @@ theorem principalPartsSequenceMap_τ₃ (hDE : D ≤ E) (hDE' : D' ≤ E') (hD :
 
 end Functoriality
 
+section MeromorphicMul
+
+variable [IsManifold 𝓘(ℂ) 1 X] [ConnectedSpace X] {D' E' : WeilDivisor X}
+  {f : MeromorphicFunction X}
+
+/-- The map of sections over `U` underlying `principalPartsSheafMeromorphicMul`. -/
+private def principalPartsSheafMeromorphicMulApp (f : MeromorphicFunction X)
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) (U : Opens X) :
+    (principalPartsSheaf D E).obj.obj (op U) →ₗ[ℂ] (principalPartsSheaf D' E').obj.obj (op U) :=
+  (principalPartsSheafSectionsEquiv D' E' U).symm.toLinearMap ∘ₗ
+    LinearMap.piMap (fun x : U ↦ boundedByMeromorphicMul f (hD x.val) (hE x.val)) ∘ₗ
+      (principalPartsSheafSectionsEquiv D E U).toLinearMap
+
+/-- The morphism of principal-parts sheaves `𝒫_{D,E} ⟶ 𝒫_{D',E'}` given by multiplying each local
+principal part by a meromorphic function `f` with `ord f ≥ D - D'` and `ord f ≥ E - E'`. -/
+def principalPartsSheafMeromorphicMul (f : MeromorphicFunction X)
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    principalPartsSheaf D E ⟶ principalPartsSheaf D' E' where
+  hom.app U := ModuleCat.ofHom (principalPartsSheafMeromorphicMulApp f hD hE U.unop)
+  hom.naturality {U V} h := by
+    ext s
+    rfl
+
+@[simp]
+theorem principalPartsSheafMeromorphicMul_app_apply
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) (U : Opens X)
+    (s : (principalPartsSheaf D E).obj.obj (op U)) (x : U) :
+    (principalPartsSheafSectionsEquiv D' E' U
+        ((principalPartsSheafMeromorphicMul f hD hE).hom.app (op U) s) x :
+        LocalPrincipalPart D' x.val) =
+      LocalPrincipalPart.meromorphicMul f x.val (hD x.val)
+        (principalPartsSheafSectionsEquiv D E U s x) :=
+  coe_boundedByMeromorphicMul_apply (hD x.val) (hE x.val)
+    (principalPartsSheafSectionsEquiv D E U s x)
+
+/-- Taking principal parts commutes with multiplication by `f`. -/
+@[reassoc]
+theorem principalPartsMap_comp_principalPartsSheafMeromorphicMul
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    principalPartsMap D E ≫ principalPartsSheafMeromorphicMul f hD hE =
+      divisorSheafMeromorphicMul f hE ≫ principalPartsMap D' E' := by
+  apply CategoryTheory.Sheaf.hom_ext
+  ext ⟨U⟩ s
+  apply (principalPartsSheafSectionsEquiv D' E' U).injective
+  funext x
+  apply Subtype.ext
+  exact (principalPartsSheafMeromorphicMul_app_apply hD hE U _ x).trans <|
+    (meromorphicMul_mk f x.val (hD x.val) _).trans <| congrArg Submodule.Quotient.mk
+      (divisorSections.toChartGerm_divisorSheafMeromorphicMul f hE s x).symm
+
+/-- The **morphism of principal-parts sequences** given by multiplication by a meromorphic
+function `f` with `ord f ≥ D - D'` and `ord f ≥ E - E'`, on `𝒪_D`, on `𝒪_E` and on principal
+parts. -/
+def principalPartsSequenceMeromorphicMul (hDE : D ≤ E) (hDE' : D' ≤ E')
+    (f : MeromorphicFunction X)
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    principalPartsSequence hDE ⟶ principalPartsSequence hDE' where
+  τ₁ := divisorSheafMeromorphicMul f hD
+  τ₂ := divisorSheafMeromorphicMul f hE
+  τ₃ := principalPartsSheafMeromorphicMul f hD hE
+  comm₁₂ := (divisorSheafMeromorphicMul_comp_divisorSheafMapOfLE f hD hDE').trans
+    (divisorSheafMapOfLE_comp_divisorSheafMeromorphicMul hDE f hE).symm
+  comm₂₃ := (principalPartsMap_comp_principalPartsSheafMeromorphicMul hD hE).symm
+
+@[simp]
+theorem principalPartsSequenceMeromorphicMul_τ₁ (hDE : D ≤ E) (hDE' : D' ≤ E')
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    (principalPartsSequenceMeromorphicMul hDE hDE' f hD hE).τ₁ =
+      divisorSheafMeromorphicMul f hD := (rfl)
+
+@[simp]
+theorem principalPartsSequenceMeromorphicMul_τ₂ (hDE : D ≤ E) (hDE' : D' ≤ E')
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    (principalPartsSequenceMeromorphicMul hDE hDE' f hD hE).τ₂ =
+      divisorSheafMeromorphicMul f hE := (rfl)
+
+@[simp]
+theorem principalPartsSequenceMeromorphicMul_τ₃ (hDE : D ≤ E) (hDE' : D' ≤ E')
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    (principalPartsSequenceMeromorphicMul hDE hDE' f hD hE).τ₃ =
+      principalPartsSheafMeromorphicMul f hD hE := (rfl)
+
+end MeromorphicMul
+
 end Sheaf
 
 section Cohomology
@@ -466,22 +561,23 @@ theorem principalPartsCechIso_def :
 
 variable {D' E' : WeilDivisor X}
 
-/-- The identification of families of principal parts with degree-zero cohomology is natural in
-`D ≤ D'` and `E ≤ E'`. -/
-private theorem principalPartsCechIso_naturality (hD : D ≤ D') (hE : E ≤ E')
+/-- The identification of families of principal parts with degree-zero cohomology is natural
+for a sheaf morphism compatible with a map of families. -/
+private theorem principalPartsCechIso_naturality
+    (φ : principalPartsSheaf D E ⟶ principalPartsSheaf D' E')
+    (g : (∀ x : X, boundedBy D E x) → ∀ x : X, boundedBy D' E' x)
+    (hφ : ∀ s x, principalPartsSheafSectionsEquiv D' E' ⊤ (φ.hom.app (op ⊤) s)
+        ⟨x, trivial⟩ = g (fun y ↦ principalPartsSheafSectionsEquiv D E ⊤ s ⟨y, trivial⟩) x)
     (c : ∀ x : X, boundedBy D E x) :
-    ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 0).map
-        (principalPartsSheafMap hD hE).hom).hom ((principalPartsCechIso D E).hom.hom c) =
-      (principalPartsCechIso D' E').hom.hom (PrincipalParts.boundedFamilyMap hD hE c) := by
+    ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 0).map φ.hom).hom
+        ((principalPartsCechIso D E).hom.hom c) =
+      (principalPartsCechIso D' E').hom.hom (g c) := by
   obtain ⟨s, hs⟩ := (principalPartsSheafSectionsEquiv D E ⊤).surjective
     ((principalPartsTopEquiv D E).symm c)
   rw [principalPartsCechIso_hom_apply c s fun x ↦ by rw [hs, principalPartsTopEquiv_symm_apply],
-    principalPartsCechIso_hom_apply _ ((principalPartsSheafMap hD hE).hom.app (op ⊤) s)
-      fun x ↦ Subtype.ext (by
-        rw [principalPartsSheafMap_app_apply, hs, principalPartsTopEquiv_symm_apply,
-          PrincipalParts.coe_boundedFamilyMap_apply])]
-  exact (congrArg (fun g ↦ g.hom s) (cechCohomologyZeroIso_hom_naturality _
-    (principalPartsSheafMap hD hE))).symm
+    principalPartsCechIso_hom_apply _ (φ.hom.app (op ⊤) s) fun x ↦ by
+      simpa only [hs, principalPartsTopEquiv_symm_apply] using hφ s x]
+  exact (congrArg (fun g ↦ g.hom s) (cechCohomologyZeroIso_hom_naturality _ φ)).symm
 
 variable [IsManifold 𝓘(ℂ) 1 X]
 
@@ -534,17 +630,35 @@ theorem exact_principalPartsConnecting_cohomologyMap (h : D ≤ E) :
   exact (LinearEquiv.precomp_exact_iff_exact (N := divisorCechCohomology D 1)
     (e := (principalPartsCechIso D E).toLinearEquiv)).mpr he
 
+/-- The connecting map is natural for a morphism of principal-parts sequences compatible
+with a map of families. -/
+private theorem principalPartsConnecting_naturality_of_hom (hDE : D ≤ E) (hDE' : D' ≤ E')
+    (φ : principalPartsSequence hDE ⟶ principalPartsSequence hDE')
+    (g : (∀ x : X, boundedBy D E x) → ∀ x : X, boundedBy D' E' x)
+    (hφ : ∀ s x, principalPartsSheafSectionsEquiv D' E' ⊤ (φ.τ₃.hom.app (op ⊤) s)
+        ⟨x, trivial⟩ = g (fun y ↦ principalPartsSheafSectionsEquiv D E ⊤ s ⟨y, trivial⟩) x)
+    (c : ∀ x : X, boundedBy D E x) :
+    principalPartsConnecting hDE' (g c) =
+      ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 1).map φ.τ₁.hom).hom
+        (principalPartsConnecting hDE c) := by
+  have h := congrArg (fun g ↦ g.hom ((principalPartsCechIso D E).hom.hom c))
+    ((principalPartsSequence_shortExact hDE).cechCohomologyδ_naturality
+      (principalPartsSequence_shortExact hDE') φ 0)
+  rw [principalPartsConnecting_def, principalPartsConnecting_def]
+  exact (congrArg ((principalPartsSequence_shortExact hDE').cechCohomologyδ 0).hom
+    (principalPartsCechIso_naturality φ.τ₃ g hφ c).symm).trans h.symm
+
 /-- **Naturality of the principal-parts connecting maps** in `D ≤ D'` and `E ≤ E'`. -/
 theorem principalPartsConnecting_naturality (hDE : D ≤ E) (hDE' : D' ≤ E') (hD : D ≤ D')
     (hE : E ≤ E') (c : ∀ x : X, boundedBy D E x) :
     principalPartsConnecting hDE' (PrincipalParts.boundedFamilyMap hD hE c) =
       divisorCechCohomologyMapOfLE hD 1 (principalPartsConnecting hDE c) := by
-  have h := congrArg (fun g ↦ g.hom ((principalPartsCechIso D E).hom.hom c))
-    ((principalPartsSequence_shortExact hDE).cechCohomologyδ_naturality
-      (principalPartsSequence_shortExact hDE') (principalPartsSequenceMap hDE hDE' hD hE) 0)
-  rw [principalPartsConnecting_def, principalPartsConnecting_def, divisorCechCohomologyMapOfLE_def]
-  exact (congrArg ((principalPartsSequence_shortExact hDE').cechCohomologyδ 0).hom
-    (principalPartsCechIso_naturality hD hE c).symm).trans h.symm
+  rw [divisorCechCohomologyMapOfLE_def]
+  exact principalPartsConnecting_naturality_of_hom hDE hDE'
+    (principalPartsSequenceMap hDE hDE' hD hE) (PrincipalParts.boundedFamilyMap hD hE)
+    (fun s x ↦ Subtype.ext <| (principalPartsSheafMap_app_apply hD hE ⊤ s ⟨x, trivial⟩).trans
+      (PrincipalParts.coe_boundedFamilyMap_apply hD hE
+        (fun y ↦ principalPartsSheafSectionsEquiv D E ⊤ s ⟨y, trivial⟩) x).symm) c
 
 /-- The finite-level connecting map does not depend on the bounding divisor. -/
 theorem principalPartsConnecting_boundedFamilyMap_refl (hDE : D ≤ E) (hEE' : E ≤ E')
@@ -553,6 +667,24 @@ theorem principalPartsConnecting_boundedFamilyMap_refl (hDE : D ≤ E) (hEE' : E
       principalPartsConnecting hDE c := by
   rw [principalPartsConnecting_naturality hDE (hDE.trans hEE') le_rfl hEE',
     divisorCechCohomologyMapOfLE_refl, LinearMap.id_apply]
+
+/-- **Naturality of the principal-parts connecting maps under multiplication** by a meromorphic
+function `f` with `ord f ≥ D - D'` and `ord f ≥ E - E'`. -/
+theorem principalPartsConnecting_meromorphicMul [ConnectedSpace X] (hDE : D ≤ E) (hDE' : D' ≤ E')
+    {f : MeromorphicFunction X}
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (c : ∀ x : X, boundedBy D E x) :
+    principalPartsConnecting hDE' (PrincipalParts.boundedFamilyMeromorphicMul f hD hE c) =
+      divisorCechCohomologyMeromorphicMul f hD 1 (principalPartsConnecting hDE c) := by
+  rw [divisorCechCohomologyMeromorphicMul_def]
+  exact principalPartsConnecting_naturality_of_hom hDE hDE'
+    (principalPartsSequenceMeromorphicMul hDE hDE' f hD hE)
+    (PrincipalParts.boundedFamilyMeromorphicMul f hD hE)
+    (fun s x ↦ Subtype.ext <|
+      (principalPartsSheafMeromorphicMul_app_apply hD hE ⊤ s ⟨x, trivial⟩).trans
+        (PrincipalParts.coe_boundedFamilyMeromorphicMul_apply hD hE
+          (fun y ↦ principalPartsSheafSectionsEquiv D E ⊤ s ⟨y, trivial⟩) x).symm) c
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
 /-- The principal-parts sheaf has no first Čech cohomology, so the sequence ends with the

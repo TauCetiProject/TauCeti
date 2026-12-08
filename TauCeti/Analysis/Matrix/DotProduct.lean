@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Analysis.Matrix.Hermitian
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -18,11 +20,14 @@ For a square matrix `A : Matrix n n 𝕜` over an `RCLike` field `𝕜`, the ses
 `star v ⬝ᵥ A *ᵥ v` splits into the weighted squared-norm sum `∑ i, A i i * ‖v i‖ ^ 2` and the
 off-diagonal form `star v ⬝ᵥ (A - diagonal A.diag) *ᵥ v`
 (`Matrix.star_dotProduct_mulVec_eq_sum_diag_add`), with real-part counterpart
-`Matrix.re_star_dotProduct_mulVec_eq_sum_diag_add`.
+`Matrix.re_star_dotProduct_mulVec_eq_sum_diag_add`. For a symmetric real matrix and a
+vector with unit coordinate norms, `Matrix.IsSymm.dotProduct_mulVec_sub_trace_eq_sum_lt`
+expresses the form minus the trace as an upper-triangle sum.
 
 The form of a diagonal matrix is the weighted sum `∑ i, d i * ‖v i‖ ^ 2`
-(`Matrix.star_dotProduct_diagonal_mulVec`), and the form of `B * diagonal d * Bᴴ` is the same
-sum for the coordinates of `Bᴴ *ᵥ v`
+(`Matrix.star_dotProduct_diagonal_mulVec`), so isotropy of `v` for a real diagonal Hermitian form
+gives `∑ k, d k * ‖v k‖ ^ 2 = 0` (`Matrix.sum_mul_norm_sq_eq_zero_of_isotropic`), and the form of
+`B * diagonal d * Bᴴ` is the same sum for the coordinates of `Bᴴ *ᵥ v`
 (`Matrix.star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec`). With `B` the eigenvector
 unitary of a Hermitian matrix, the latter expands a quadratic form over the eigenbasis.
 
@@ -50,6 +55,35 @@ theorem star_dotProduct_diagonal_mulVec (d v : n → 𝕜) :
   simp only [dotProduct, mulVec_diagonal, Pi.star_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mul_left_comm, RCLike.star_def, RCLike.conj_mul]; norm_cast
+
+/-- Isotropy of `v : n → 𝕜` for a real diagonal Hermitian form `diagonal (fun i ↦ (d i : 𝕜))`
+translates to the real sum identity `∑ k, d k * ‖v k‖ ^ 2 = 0`. -/
+theorem sum_mul_norm_sq_eq_zero_of_isotropic {d : n → ℝ} {v : n → 𝕜}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : 𝕜)) *ᵥ v = 0) :
+    ∑ k : n, d k * ‖v k‖ ^ 2 = 0 :=
+  RCLike.ofReal_eq_zero.mp <| by
+    rw [star_dotProduct_diagonal_mulVec] at hv
+    simpa only [RCLike.ofReal_sum, RCLike.ofReal_mul] using hv
+
+/-- An isotropic vector `v : n → 𝕜` for a `±1` diagonal Hermitian form with `0 < ∑ i, ‖v i‖ ^ 2`
+forces both signs `+1` and `-1` to occur among `s`. -/
+theorem exists_sign_eq_one_and_neg_one_of_isotropic {s : n → ℤˣ} {v : n → 𝕜}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (s i : 𝕜)) *ᵥ v = 0)
+    (hsum_pos : 0 < ∑ i : n, ‖v i‖ ^ 2) :
+    (∃ i : n, s i = 1) ∧ (∃ j : n, s j = -1) := by
+  have hsum_sign : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = 0 :=
+    sum_mul_norm_sq_eq_zero_of_isotropic (by simpa using hv)
+  refine ⟨?_, ?_⟩
+  · by_contra hno
+    have hall : ∀ k : n, s k = -1 := fun k ↦ Int.units_ne_iff_eq_neg.mp fun hk ↦ hno ⟨k, hk⟩
+    have hneg : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = -(∑ k : n, ‖v k‖ ^ 2) := by
+      simp [hall, Finset.sum_neg_distrib]
+    linarith
+  · by_contra hno
+    have hall : ∀ k : n, s k = 1 := fun k ↦ by
+      by_contra hk; exact hno ⟨k, Int.units_ne_iff_eq_neg.mp hk⟩
+    have hpos : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = ∑ k : n, ‖v k‖ ^ 2 := by simp [hall]
+    linarith
 
 /-- The form of `B * diagonal d * Bᴴ` at `v` is the weighted sum of the squared moduli of the
 coordinates of `Bᴴ *ᵥ v`. -/
@@ -79,6 +113,24 @@ theorem star_dotProduct_mulVec_sub_sum_diag_eq (A : Matrix n n 𝕜) (v : n → 
     A.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag, add_comm, add_sub_assoc,
     ← Finset.sum_sub_distrib]
   simp only [RCLike.ofReal_sub, mul_sub, Pi.star_apply, mul_assoc, mul_left_comm (star _) (A _ _)]
+
+omit [DecidableEq n] in
+/-- For a symmetric real matrix `A` and a vector with unit coordinate norms, subtracting
+the trace from the quadratic form leaves twice the contribution of the strictly upper triangle. -/
+theorem IsSymm.dotProduct_mulVec_sub_trace_eq_sum_lt [LinearOrder n] {A : Matrix n n ℝ}
+    (hA : A.IsSymm) {v : n → ℝ} (hv : ∀ i, ‖v i‖ = 1) :
+    v ⬝ᵥ (A *ᵥ v) - A.trace =
+      ∑ p ∈ (Finset.univ : Finset (n × n)) with p.1 < p.2, (2 • A) p.1 p.2 * (v p.1 * v p.2) := by
+  calc
+    _ = ∑ p ∈ (Finset.univ : Finset n).offDiag, A p.1 p.2 * (v p.1 * v p.2) := by
+      simpa [Matrix.trace, hv] using A.star_dotProduct_mulVec_sub_sum_diag_eq v (fun _ ↦ 1)
+    _ = _ := by
+      rw [TauCeti.sum_offDiag_eq_sum_lt_add_swap, Finset.univ_product_univ]
+      refine Finset.sum_congr rfl fun p _ ↦ ?_
+      calc
+        _ = A p.1 p.2 * (v p.1 * v p.2) + A p.1 p.2 * (v p.1 * v p.2) := by
+          simp only [Prod.fst_swap, Prod.snd_swap, hA.apply p.1 p.2, mul_comm (v p.2)]
+        _ = _ := by simp only [Matrix.smul_apply, two_nsmul, add_mul]
 
 /-- Real part of the diagonal/off-diagonal decomposition of `star v ⬝ᵥ A *ᵥ v`. -/
 theorem re_star_dotProduct_mulVec_eq_sum_diag_add (A : Matrix n n 𝕜) (v : n → 𝕜) :

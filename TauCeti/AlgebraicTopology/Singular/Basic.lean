@@ -33,7 +33,8 @@ It also records the degree-zero component of Mathlib's identification of the sin
 a totally disconnected space with an alternating constant complex
 (`TauCeti.ιChainComplex_singularChainComplexFunctorIsoOfTotallyDisconnectedSpace_hom_f_zero`),
 and the vanishing of the singular homology of the empty space
-(`TauCeti.isZero_singularHomology_of_isEmpty`).
+(`TauCeti.isZero_singularHomology_of_isEmpty`), so that a space with nonzero singular homology is
+nonempty (`TauCeti.nonempty_of_not_isZero_singularHomology`).
 Applied to a class, the homology map induced by a composite of continuous maps is the composite of
 the homology maps (`ContinuousMap.homologyMap_comp_apply`).
 A commuting square of continuous maps gives a commuting square of homology maps
@@ -110,6 +111,23 @@ lemma singularHomologyFunctor_obj_map [CategoryWithHomology C] (n : ℕ) {X Y : 
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map f =
       SSet.homologyMap (TopCat.toSSet.map f) R n := rfl
 
+/-- The singular homology functor with coefficients in `R` sends a continuous map `f` to the map in
+homology of its singular chain map. -/
+lemma singularHomologyFunctor_obj_map_eq_homologyMap [CategoryWithHomology C] (n : ℕ)
+    {X Y : TopCat.{w}} (f : X ⟶ Y) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map f =
+      HomologicalComplex.homologyMap
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map f) n := rfl
+
+/-- A coefficient morphism acts on singular homology by the map in homology of its simplicial chain
+map evaluated at the singular simplicial set. -/
+lemma singularHomologyFunctor_map_app [CategoryWithHomology C] {R R' : C} (g : R ⟶ R') (n : ℕ)
+    (X : TopCat.{w}) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).map g).app X =
+      HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor C).map g).app (TopCat.toSSet.obj X)) n :=
+  (rfl)
+
 /-- The map of the singular homology functor applied to a class `μ` typed in `SSet.homology` of
 the singular simplicial set, rewritten as the simplicial homology map. The left side applies a
 map out of the homology functor's object to `μ`, which agrees with `SSet.homology` only after
@@ -181,6 +199,14 @@ theorem isZero_singularHomology_of_isEmpty [CategoryWithHomology C] (X : TopCat.
       isEmptyElim (TopCat.toSSetObj₀Equiv σ)
   exact (HomologicalComplex.homologyFunctor _ _ n).map_isZero
     ((TopCat.toSSet.obj X).isZero_chainComplex R)
+
+variable {R} in
+/-- **A space with nonzero singular homology is nonempty**, for arbitrary coefficients and in any
+degree, since the singular homology of the empty space vanishes
+(`TauCeti.isZero_singularHomology_of_isEmpty`). -/
+theorem nonempty_of_not_isZero_singularHomology [CategoryWithHomology C] {X : TopCat.{w}} {n : ℕ}
+    (h : ¬IsZero (((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj X)) : Nonempty X :=
+  not_isEmpty_iff.1 fun _ ↦ h (isZero_singularHomology_of_isEmpty R X n)
 
 section ModuleCat
 
