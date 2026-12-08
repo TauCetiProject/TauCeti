@@ -55,6 +55,7 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
+* `IsPrimitiveRoot.coprime_of_natCast`: a primitive root `b` modulo `n ≠ 0` is prime to `n`.
 * `IsPrimitiveRoot.exists_pow_modEq_of_coprime`: every `c` prime to `n` is congruent to a power of
   a primitive root modulo `n`.
 * `IsPrimitiveRoot.pow_totient_div_two_eq_neg_one`: for `n ≠ 0`, a primitive root `b` modulo `n`
@@ -231,6 +232,12 @@ private theorem exists_pow_eq_of_isUnit {n : ℕ} [NeZero n] {b x : ZMod n}
       rw [← orderOf_units, hu.unit_spec, ← hb.eq_orderOf]
   obtain ⟨k, hk⟩ := mem_powers_iff_mem_zpowers.2 (htop ▸ Subgroup.mem_top hx.unit)
   exact ⟨k, by simpa using congrArg Units.val hk⟩
+
+/-- A primitive root modulo `n ≠ 0` is prime to `n`: if the class of `b` is a primitive
+`φ(n)`-th root of unity in `ZMod n`, then `b` and `n` are coprime. -/
+theorem coprime_of_natCast {n b : ℕ} [NeZero n] (hb : IsPrimitiveRoot (b : ZMod n) n.totient) :
+    b.Coprime n :=
+  (ZMod.isUnit_iff_coprime b n).1 (hb.isUnit (Nat.totient_pos.2 (NeZero.pos n)).ne')
 
 /-- **A primitive root modulo `n` generates `(ℤ/n)ˣ`.** If the class of `b` is a primitive
 `φ(n)`-th root of unity in `ZMod n`, every `c` prime to `n` is congruent to a power of `b`
