@@ -220,6 +220,22 @@ theorem tensorPowerBasis_apply (f : Fin d → Fin n) :
   rw [tensorPowerBasis, Basis.piTensorProduct_apply]
   simp
 
+/-- A diagonal tensor operator can take a distinct-letter basis tensor to any basis tensor. -/
+theorem exists_map_tensorPowerBasis_eq {w : Fin d → Fin n} (hw : Function.Injective w)
+    (J : Fin d → Fin n) :
+    ∃ f : (Fin n → R) →ₗ[R] (Fin n → R),
+      PiTensorProduct.map (fun _ : Fin d => f) (tensorPowerBasis R n d w) =
+        tensorPowerBasis R n d J := by
+  classical
+  let f := (Pi.basisFun R (Fin n)).constr R
+    (Function.extend w (fun i => (Pi.basisFun R (Fin n)) (J i)) (fun _ => 0))
+  have hf (i : Fin d) : f (Pi.single (w i) 1) = Pi.single (J i) 1 := by
+    rw [← Pi.basisFun_apply R (Fin n), Module.Basis.constr_basis]
+    simpa only [Pi.basisFun_apply] using
+      hw.extend_apply (fun i => (Pi.basisFun R (Fin n)) (J i)) (fun _ => 0) i
+  refine ⟨f, ?_⟩
+  simp only [tensorPowerBasis_apply, PiTensorProduct.map_tprod, hf]
+
 /-- **The dimension of `(Rⁿ)^{⊗d}` is `nᵈ`**, read off the monomial basis
 `TauCeti.tensorPowerBasis`, whose index type is `Fin d → Fin n`. -/
 theorem finrank_tensorPower [StrongRankCondition R] :
