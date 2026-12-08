@@ -64,16 +64,21 @@ theorem metricSpace_dist (f g : holomorphicFunctions U) :
       U.isOpen.filledCompactExhaustion.compactConvergenceDist f.val g.val := by
   rw [← CompactExhaustion.compactConvergencePseudoMetricSpace_dist,
     ← CompactExhaustion.compactConvergenceMetricSpace_toPseudoMetricSpace]
+  -- Mathlib has no lemma for the distance of `MetricSpace.induced`: by definition it is the
+  -- ambient distance of the images under `Subtype.val`.
   rfl
 
 /-- The metric `metricSpace U` induces the uniformity of compact convergence of
 `holomorphicFunctions U`. -/
 theorem metricSpace_toUniformSpace :
     (metricSpace U).toUniformSpace = (inferInstance : UniformSpace (holomorphicFunctions U)) := by
+  -- Mathlib has no lemma for the uniform structure of `MetricSpace.induced`: by definition it is
+  -- the pullback of the ambient one along `Subtype.val`.
   have h : (metricSpace U).toUniformSpace = UniformSpace.comap Subtype.val
       U.isOpen.filledCompactExhaustion.compactConvergenceMetricSpace.toUniformSpace := (rfl)
   rw [h, CompactExhaustion.compactConvergenceMetricSpace_toPseudoMetricSpace,
     CompactExhaustion.compactConvergencePseudoMetricSpace_toUniformSpace]
+  -- The subtype uniformity `instUniformSpaceSubtype` is defined as this pullback.
   rfl
 
 /-- The metric `metricSpace U` is complete. -/

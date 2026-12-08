@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Topology.FilledIn
+import TauCeti.Topology.Compactness.SigmaCompact
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -280,23 +281,17 @@ variable {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E] {Ω : Set E}
 
 /-- The stages `filledExhaustion Ω n` of an open set `Ω` in a proper space, as a compact exhaustion
 of the subtype `Ω`. -/
-noncomputable def IsOpen.filledCompactExhaustion (hΩ : IsOpen Ω) : CompactExhaustion Ω where
-  toFun n := Subtype.val ⁻¹' filledExhaustion Ω n
-  isCompact' n := Subtype.isCompact_iff.mpr <| by
-    rw [Subtype.image_preimage_coe, inter_eq_right.mpr (filledExhaustion_subset Ω n)]
-    exact isCompact_filledExhaustion Ω n
-  subset_interior_succ' n :=
-    (preimage_mono (filledExhaustion_subset_interior_succ Ω n)).trans
-      (preimage_interior_subset_interior_preimage continuous_subtypeVal)
-  iUnion_eq' := by
-    rw [← preimage_iUnion, hΩ.iUnion_filledExhaustion, Subtype.coe_preimage_self]
+noncomputable def IsOpen.filledCompactExhaustion (hΩ : IsOpen Ω) : CompactExhaustion Ω :=
+  CompactExhaustion.subtype Ω (filledExhaustion Ω) (isCompact_filledExhaustion Ω)
+    (filledExhaustion_subset Ω) (filledExhaustion_subset_interior_succ Ω)
+    hΩ.iUnion_filledExhaustion.superset
 
 /-- A point of `Ω` lies in the `n`-th stage of `hΩ.filledCompactExhaustion` exactly when it lies in
 `filledExhaustion Ω n`. -/
 @[simp]
 theorem IsOpen.mem_filledCompactExhaustion_iff (hΩ : IsOpen Ω) {n : ℕ} {x : Ω} :
-    x ∈ hΩ.filledCompactExhaustion n ↔ (x : E) ∈ filledExhaustion Ω n :=
-  Iff.rfl
+    x ∈ hΩ.filledCompactExhaustion n ↔ (x : E) ∈ filledExhaustion Ω n := by
+  rw [IsOpen.filledCompactExhaustion, CompactExhaustion.subtype_apply, mem_preimage]
 
 end CompactExhaustion
 

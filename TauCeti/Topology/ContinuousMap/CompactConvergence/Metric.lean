@@ -8,7 +8,8 @@ module
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.UniformSpace.CompactConvergence
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Algebra.Order.Field.DivOneAdd
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecificLimits.HalfPowSucc
 
 /-!
 # An explicit metric for compact convergence
@@ -38,7 +39,8 @@ Finally `d` is comparable with the variant using `min 1 s_n` in place of `s_n / 
 ## Main declarations
 
 * `CompactExhaustion.stageDist`: the sup-distance on the stage `K n`.
-* `CompactExhaustion.compactConvergenceDist`: the comparison distance `d`.
+* `CompactExhaustion.compactConvergenceDist`: the comparison distance `d`, with value given by
+  `CompactExhaustion.hasSum_compactConvergenceDist`.
 * `CompactExhaustion.hasBasis_uniformity_compactConvergenceDist`: the sets `{d < ε}`, `ε > 0`,
   form a basis of the uniformity of compact convergence.
 * `CompactExhaustion.compactConvergencePseudoMetricSpace`,
@@ -64,6 +66,10 @@ variable {X β : Type*} [TopologicalSpace X] [PseudoMetricSpace β] (K : Compact
 
 /-! ### Sup-distances on the stages -/
 
+/-- The stages of a compact exhaustion are compact spaces. -/
+private local instance compactSpace_stage (n : ℕ) : CompactSpace (K n) :=
+  isCompact_iff_compactSpace.mp (K.isCompact n)
+
 /-- The sup-distance `sup_{x ∈ K n} dist (f x) (g x)` of two continuous maps on the stage `K n`
 of a compact exhaustion; it is `0` when `K n` is empty. -/
 noncomputable def stageDist (n : ℕ) (f g : C(X, β)) : ℝ :=
@@ -73,8 +79,7 @@ noncomputable def stageDist (n : ℕ) (f g : C(X, β)) : ℝ :=
 continuous maps from the compact stage. -/
 theorem stageDist_eq_dist_restrict (n : ℕ) [CompactSpace (K n)] (f g : C(X, β)) :
     K.stageDist n f g = dist (f.restrict (K n)) (g.restrict (K n)) := by
-  rw [ContinuousMap.dist_eq_iSup]
-  rfl
+  simp only [stageDist, ContinuousMap.dist_eq_iSup, ContinuousMap.restrict_apply]
 
 variable {K} {m n : ℕ} {f g h : C(X, β)}
 
@@ -93,13 +98,11 @@ theorem stageDist_comm : K.stageDist n f g = K.stageDist n g f := by
 
 /-- The sup-distance on a stage satisfies the triangle inequality. -/
 theorem stageDist_triangle : K.stageDist n f h ≤ K.stageDist n f g + K.stageDist n g h := by
-  have := isCompact_iff_compactSpace.mp (K.isCompact n)
   simp only [stageDist_eq_dist_restrict]
   exact dist_triangle _ _ _
 
 /-- The pointwise distance on `K n` is bounded by the sup-distance on `K n`. -/
 theorem dist_le_stageDist {x : X} (hx : x ∈ K n) : dist (f x) (g x) ≤ K.stageDist n f g := by
-  have := isCompact_iff_compactSpace.mp (K.isCompact n)
   rw [stageDist_eq_dist_restrict]
   exact ContinuousMap.dist_apply_le_dist (f := f.restrict (K n)) (g := g.restrict (K n)) ⟨x, hx⟩
 
@@ -107,7 +110,6 @@ theorem dist_le_stageDist {x : X} (hx : x ∈ K n) : dist (f x) (g x) ≤ K.stag
 `K n` is. -/
 theorem stageDist_le_iff {δ : ℝ} (hδ : 0 ≤ δ) :
     K.stageDist n f g ≤ δ ↔ ∀ x ∈ K n, dist (f x) (g x) ≤ δ := by
-  have := isCompact_iff_compactSpace.mp (K.isCompact n)
   rw [stageDist_eq_dist_restrict, ContinuousMap.dist_le hδ]
   exact ⟨fun h x hx ↦ h ⟨x, hx⟩, fun h x ↦ h x x.property⟩
 
@@ -123,10 +125,7 @@ theorem stageDist_const (hn : (K n).Nonempty) (a b : β) :
 
 /-! ### The comparison distance -/
 
-/-- The weights `2^{-(n+1)}` add up to `1`: Mathlib's `hasSum_geometric_two'` in the form used
-here. -/
-private theorem hasSum_two_inv_pow_succ : HasSum (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1)) 1 := by
-  simpa [pow_succ', div_eq_mul_inv, mul_comm] using hasSum_geometric_two' 1
+open TauCeti (hasSum_two_inv_pow_succ)
 
 variable (K) in
 /-- The comparison distance of compact convergence along the exhaustion `K`:
@@ -141,13 +140,20 @@ private theorem term_nonneg (n : ℕ) :
 
 private theorem term_le (n : ℕ) :
     (2⁻¹ : ℝ) ^ (n + 1) * (K.stageDist n f g / (1 + K.stageDist n f g)) ≤ 2⁻¹ ^ (n + 1) :=
-  mul_le_of_le_one_right (by positivity) (TauCeti.div_one_add_lt_one stageDist_nonneg).le
+  mul_le_of_le_one_right (by positivity) (TauCeti.div_one_add_le_one stageDist_nonneg)
 
 variable (K f g) in
 /-- The series defining `compactConvergenceDist` converges. -/
 theorem summable_compactConvergenceDist :
     Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * (K.stageDist n f g / (1 + K.stageDist n f g)) :=
   hasSum_two_inv_pow_succ.summable.of_nonneg_of_le term_nonneg term_le
+
+variable (K f g) in
+/-- The series defining `compactConvergenceDist` sums to the comparison distance. -/
+theorem hasSum_compactConvergenceDist :
+    HasSum (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * (K.stageDist n f g / (1 + K.stageDist n f g)))
+      (K.compactConvergenceDist f g) :=
+  (summable_compactConvergenceDist K f g).hasSum
 
 /-- The comparison distance is nonnegative. -/
 theorem compactConvergenceDist_nonneg : 0 ≤ K.compactConvergenceDist f g :=
@@ -182,7 +188,7 @@ theorem compactConvergenceDist_triangle :
       ≤ (K.stageDist n f g + K.stageDist n g h) / (1 + (K.stageDist n f g + K.stageDist n g h)) :=
         (TauCeti.div_one_add_le_div_one_add_iff stageDist_nonneg
           (add_nonneg stageDist_nonneg stageDist_nonneg)).mpr stageDist_triangle
-    _ ≤ _ := TauCeti.add_div_one_add_le stageDist_nonneg stageDist_nonneg
+    _ ≤ _ := TauCeti.div_one_add_add_le stageDist_nonneg stageDist_nonneg
 
 /-- Each term of the series is bounded by the comparison distance. -/
 theorem two_inv_pow_mul_le_compactConvergenceDist (n : ℕ) :
@@ -331,8 +337,8 @@ theorem tendsto_iff_compactConvergenceDist_tendsto_zero {ι : Type*} {p : Filter
     Tendsto F p (𝓝 f) ↔ Tendsto (fun i ↦ K.compactConvergenceDist (F i) f) p (𝓝 0) := by
   rw [(nhds_basis_uniformity (hasBasis_uniformity_compactConvergenceDist K)).tendsto_right_iff,
     Metric.tendsto_nhds]
-  simp only [Real.dist_eq, sub_zero, abs_of_nonneg compactConvergenceDist_nonneg]
-  rfl
+  simp only [Real.dist_eq, sub_zero, abs_of_nonneg compactConvergenceDist_nonneg,
+    SetRel.mem_ball, mem_ofPred_eq]
 
 /-- The comparison distance tends to zero exactly when the maps converge uniformly on every
 compact set. -/
@@ -353,10 +359,10 @@ theorem cauchySeq_iff_compactConvergenceDist {F : ℕ → C(X, β)} :
 uniformly equivalent. -/
 theorem exists_pos_compactConvergenceDist_lt_imp (L : CompactExhaustion X) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ f g : C(X, β), K.compactConvergenceDist f g < δ →
-      L.compactConvergenceDist f g < ε :=
-  (hasBasis_uniformity_compactConvergenceDist K).mem_iff.mp
-    ((hasBasis_uniformity_compactConvergenceDist L).mem_of_mem hε) |>.imp
-      fun _ ⟨hδ, h⟩ ↦ ⟨hδ, fun f g hfg ↦ h (show (f, g) ∈ _ from hfg)⟩
+      L.compactConvergenceDist f g < ε := by
+  obtain ⟨δ, hδ, h⟩ := (hasBasis_uniformity_compactConvergenceDist (β := β) K).mem_iff.mp
+    ((hasBasis_uniformity_compactConvergenceDist L).mem_of_mem hε)
+  exact ⟨δ, hδ, fun f g ↦ by simpa only [mem_ofPred_eq] using @h (f, g)⟩
 
 /-- **Restriction to a stage is uniformly continuous.** If `C ⊆ K n` is compact and
 `d(f, g) < 2^{-(n+1)} ε / (1 + ε)`, the restrictions of `f` and `g` to `C` are at distance less
