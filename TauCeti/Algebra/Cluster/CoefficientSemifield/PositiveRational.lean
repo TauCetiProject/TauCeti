@@ -234,7 +234,7 @@ theorem rename_algebraMap (r : I → J) (p : MvPolynomial I (MonoidAlgebra ℕ P
 
 @[simp]
 theorem rename_id : rename (P := P) (id : I → I) = RingHom.id (PosZero P I) :=
-  TotalQuotient.polynomial_hom_ext (fun a ↦ by simp [rename]) (fun i ↦ by simp [rename])
+  TotalQuotient.polynomialRename_id
 
 /-- Evaluating after renaming is evaluation at the pulled-back coordinate family. -/
 @[simp]
@@ -253,13 +253,13 @@ theorem eval_comp_rename {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
 /-- Renaming respects composition of index maps. -/
 theorem rename_comp_rename {L : Type*} (r : I → J) (s : J → L) :
     (rename s : PosZero P J →+* _).comp (rename r) = rename (s ∘ r) :=
-  TotalQuotient.polynomial_hom_ext (fun a ↦ by simp [rename]) (fun i ↦ by simp [rename])
+  TotalQuotient.polynomialRename_comp_polynomialRename r s
 
 /-- Renaming twice composes the index maps. -/
 @[simp]
 theorem rename_rename {L : Type*} (r : I → J) (s : J → L) (a : PosZero P I) :
-    rename s (rename r a) = rename (s ∘ r) a := by
-  rw [← RingHom.comp_apply, rename_comp_rename]
+    rename s (rename r a) = rename (s ∘ r) a :=
+  TotalQuotient.polynomialRename_polynomialRename r s a
 
 end Rename
 
@@ -382,12 +382,8 @@ theorem toFractionRing_coefficient {P : Type*} [CommGroup P] [UniqueProds P] (p 
     toFractionRing P I (coefficient I p) =
       algebraMap (MonoidAlgebra ℤ P) (FractionRing (LaurentRing (MonoidAlgebra ℤ P) I))
         (MonoidAlgebra.of ℤ P p) := by
-  rw [val_coefficient, ← laurentChart.commutes, toFractionRing_laurentChart,
-    IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) I)]
-  congr 1
-  rw [LaurentRing.natCoeffMap_def, ← RingHom.comp_apply,
-    AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
-  simp [MonoidAlgebra.of_apply]
+  rw [IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) I)]
+  simp [val_coefficient, ← laurentChart.commutes, MonoidAlgebra.of_apply]
 
 end FractionRing
 
@@ -407,12 +403,34 @@ def equivQsfZero : PosZero P I ≃+* QsfZero I :=
       rw [he]
       exact map_regulars e)
 
+/-- On polynomials, the one-element coefficient comparison applies the trivial monoid
+algebra equivalence to the coefficients. -/
+@[simp]
+theorem equivQsfZero_algebraMap (p : MvPolynomial I (MonoidAlgebra ℕ P)) :
+    equivQsfZero (algebraMap (MvPolynomial I (MonoidAlgebra ℕ P)) (PosZero P I) p) =
+      algebraMap (MvPolynomial I ℕ) (QsfZero I)
+        (MvPolynomial.map (MonoidAlgebra.uniqueRingEquiv (R := ℕ) P) p) := by
+  rw [equivQsfZero, IsLocalization.ringEquivOfRingEquiv_eq, MvPolynomial.mapEquiv_apply]
+
 /-- The one-element coefficient comparison preserves the initial variables. -/
 @[simp]
 theorem equivQsfZero_X (i : I) :
     equivQsfZero ((X i : Pos P I) : PosZero P I) = QsfZero.X i := by
-  rw [val_X, equivQsfZero, IsLocalization.ringEquivOfRingEquiv_eq]
-  simp
+  simp [val_X]
+
+/-- Evaluating after the one-element coefficient comparison is specialization with trivial
+coefficient values. -/
+@[simp]
+theorem eval_equivQsfZero {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
+    (x : I → Sˣ) (a : PosZero P I) :
+    QsfZero.eval x (equivQsfZero a) = eval 1 x a := by
+  have h : (QsfZero.eval x).comp equivQsfZero.toRingHom = eval (1 : P →* Sˣ) x := by
+    apply hom_ext_of
+    · intro p
+      simp only [Subsingleton.elim p 1, map_one]
+    · intro i
+      simp
+  exact RingHom.congr_fun h a
 
 end Subsingleton
 
@@ -438,6 +456,17 @@ theorem val_rename (r : I → J) (a : Pos P I) :
 @[simp]
 theorem rename_X (r : I → J) (i : I) :
     rename (P := P) r (PosZero.X i) = PosZero.X (r i) :=
+  Units.ext <| by simp
+
+/-- Renaming by the identity leaves every nonzero rational function unchanged. -/
+@[simp]
+theorem rename_id : rename (P := P) (id : I → I) = CoefficientSemifieldHom.id (Pos P I) :=
+  CoefficientSemifieldHom.ext fun a ↦ Units.ext <| by simp [CoefficientSemifieldHom.id_apply]
+
+/-- Two successive renamings act by the composite variable map on nonzero rational functions. -/
+@[simp]
+theorem rename_rename {K : Type*} (r : I → J) (s : J → K) (a : Pos P I) :
+    rename s (rename r a) = rename (s ∘ r) a :=
   Units.ext <| by simp
 
 end Rename
@@ -471,6 +500,20 @@ theorem eval_rename (r : I → J) (φ : P →* Q) (x : J → Q) (a : Pos P I) :
   apply WithZero.coe_injective
   simp [coe_eval_apply, Function.comp_def]
 
+/-- A homomorphism applied to an evaluation specializes the coefficients and variables
+to their images under that homomorphism. -/
+@[simp]
+theorem map_eval {T : Type*} [CoefficientSemifield T] (f : CoefficientSemifieldHom Q T)
+    (φ : P →* Q) (x : I → Q) (a : Pos P I) :
+    f (eval φ x a) = eval (f.toMonoidHom.comp φ) (f ∘ x) a := by
+  have h (q : Q) : Units.map f.withZeroMap.toMonoidHom (unitsWithZeroRingEquiv.symm q) =
+      unitsWithZeroRingEquiv.symm (f q) := Units.ext <| by simp
+  apply WithZero.coe_injective
+  rw [← CoefficientSemifieldHom.withZeroMap_coe, coe_eval_apply, coe_eval_apply, PosZero.map_eval]
+  congr 2
+  · exact MonoidHom.ext fun p ↦ h (φ p)
+  · exact funext fun i ↦ h (x i)
+
 end Monoid
 
 section Group
@@ -501,6 +544,18 @@ theorem hom_ext {f g : CoefficientSemifieldHom (Pos P I) Q}
       (fun i ↦ by simpa using congrArg WithZero.coe (hX i))
   simpa [RingHom.comp_assoc] using
     congrArg (·.comp (withZeroUnitsRingEquiv (PosZero P I)).toRingHom) h
+
+/-- Evaluation at the original formal coefficient units and variables is the identity. -/
+@[simp]
+theorem eval_self :
+    eval (PosZero.coefficient (P := P) I) (PosZero.X : I → Pos P I) =
+      CoefficientSemifieldHom.id (Pos P I) := by
+  apply hom_ext <;> simp
+
+/-- Renaming is evaluation at the renamed variables with the formal coefficients fixed. -/
+theorem rename_eq_eval (r : I → J) :
+    rename (P := P) r = eval (PosZero.coefficient (P := P) J) (fun i ↦ PosZero.X (r i)) := by
+  apply hom_ext <;> simp
 
 end Group
 

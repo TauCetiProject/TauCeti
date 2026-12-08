@@ -64,6 +64,11 @@ theorem positive_state : (positive d hd).state = d :=
 theorem positive_form : (positive d hd).form = 0 :=
   (rfl)
 
+/-- The initial positive seed has zero weights. -/
+@[simp]
+theorem positive_weights : (positive d hd).weights = 0 :=
+  (rfl)
+
 /-- The normalized monomials in the initial positive seed are its formal Laurent monomials. -/
 theorem val_positive_chart_monomial (a : I →₀ ℤ) :
     ((positive d hd).chart.monomial a : PosZero P I) =

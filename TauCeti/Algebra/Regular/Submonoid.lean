@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Regular
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 import Mathlib.Algebra.Group.Equiv.Opposite
+import Mathlib.Algebra.Regular.Opposite
 import TauCeti.Algebra.Regular.SMul
 
 /-!
@@ -64,7 +65,8 @@ theorem map_regulars {M N F : Type*} [Monoid M] [Monoid N]
   simp only [Submonoid.map_equiv_eq_comap_symm, Submonoid.mem_comap, mem_regulars, isRegular_iff]
   refine and_congr ?_ ?_
   · simpa only [isLeftRegular_iff] using isSMulRegular_map_iff e'.symm b
-  · simpa [MulEquiv.op, ← isLeftRegular_iff] using
+  · rw [← isLeftRegular_op, ← isLeftRegular_op, isLeftRegular_iff, isLeftRegular_iff]
+    simpa only [MulEquiv.op_apply_apply, Function.comp_apply, MulOpposite.unop_op] using
       isSMulRegular_map_iff (MulEquiv.op e'.symm) (MulOpposite.op b)
 
 end TauCeti

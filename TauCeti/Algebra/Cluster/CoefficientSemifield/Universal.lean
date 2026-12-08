@@ -187,19 +187,17 @@ theorem rename_algebraMap (r : K → L) (p : MvPolynomial K ℕ) :
   TotalQuotient.polynomialRename_algebraMap r p
 
 @[simp]
-theorem rename_id : rename (id : K → K) = RingHom.id (QsfZero K) := by
-  ext
-  simp
+theorem rename_id : rename (id : K → K) = RingHom.id (QsfZero K) :=
+  TotalQuotient.polynomialRename_id
 
 @[simp]
 theorem rename_rename (r : K → L) (s : L → M) (a : QsfZero K) :
-    rename s (rename r a) = rename (s ∘ r) a := by
-  rw [← RingHom.comp_apply]
-  exact DFunLike.congr_fun (hom_ext (g := rename _) fun i ↦ by simp) a
+    rename s (rename r a) = rename (s ∘ r) a :=
+  TotalQuotient.polynomialRename_polynomialRename r s a
 
 theorem rename_comp_rename (r : K → L) (s : L → M) :
     (rename s).comp (rename r) = rename (s ∘ r) :=
-  RingHom.ext (rename_rename r s)
+  TotalQuotient.polynomialRename_comp_polynomialRename r s
 
 variable {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
 

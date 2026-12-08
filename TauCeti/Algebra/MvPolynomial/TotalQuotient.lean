@@ -27,7 +27,7 @@ noncomputable section
 
 namespace TauCeti.TotalQuotient
 
-variable {R S T I J : Type*} [CommSemiring R]
+variable {R S T I J K : Type*} [CommSemiring R]
 
 /-- The unit of the total quotient corresponding to a polynomial variable. -/
 def polynomialX (i : I) : (TotalQuotient (MvPolynomial I R))ˣ :=
@@ -125,6 +125,24 @@ theorem polynomialRename_algebraMap (r : I → J) (p : MvPolynomial I R) :
         polynomialRename_algebraMap_C]) fun i ↦ by
       simp [← val_polynomialX]
   exact RingHom.congr_fun h p
+
+/-- Renaming by the identity leaves every polynomial fraction unchanged. -/
+@[simp]
+theorem polynomialRename_id :
+    polynomialRename (R := R) (id : I → I) = RingHom.id (TotalQuotient (MvPolynomial I R)) :=
+  polynomial_hom_ext (fun a ↦ by simp) (fun i ↦ by simp)
+
+/-- Renaming respects composition of variable maps. -/
+theorem polynomialRename_comp_polynomialRename (r : I → J) (s : J → K) :
+    (polynomialRename (R := R) s).comp (polynomialRename r) = polynomialRename (s ∘ r) :=
+  polynomial_hom_ext (fun a ↦ by simp) (fun i ↦ by simp)
+
+/-- Two successive renamings act by the composite variable map. -/
+@[simp]
+theorem polynomialRename_polynomialRename (r : I → J) (s : J → K)
+    (a : TotalQuotient (MvPolynomial I R)) :
+    polynomialRename s (polynomialRename r a) = polynomialRename (s ∘ r) a :=
+  RingHom.congr_fun (polynomialRename_comp_polynomialRename r s) a
 
 /-- After renaming, evaluation uses the coordinate family pulled back along the renaming map. -/
 @[simp]
