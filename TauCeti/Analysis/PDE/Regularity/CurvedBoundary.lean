@@ -23,6 +23,7 @@ import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -649,14 +650,6 @@ private theorem le_mul_add_of_le_mul_add_of_le_div_mul {X U A B C lam κ : ℝ} 
     _ = C * (1 + 2 / lam + 2 * κ / lam) * (B + A) -
         C * ((1 + 2 / lam) * B + 2 * κ / lam * A) := by ring
     _ ≤ C * (1 + 2 / lam + 2 * κ / lam) * (B + A) := sub_le_self _ (by positivity)
-
-/-- An almost everywhere bound `‖g‖ ≤ β` bounds the real `L^∞` norm of `g` by `max β 0`. -/
-private theorem toReal_eLpNorm_top_le_max_of_ae_bound {α F : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup F] {μ : Measure α} {g : α → F} (hg : AEStronglyMeasurable g μ) {β : ℝ}
-    (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) : (eLpNorm g ⊤ μ).toReal ≤ max β 0 := by
-  rw [eLpNorm_exponent_top hg]
-  exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
-    ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
 section Estimate
 
