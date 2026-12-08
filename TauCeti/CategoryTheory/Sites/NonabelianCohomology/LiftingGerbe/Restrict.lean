@@ -141,6 +141,9 @@ lemma restrict_mapAut_kernelTranslation :
         (φ := (u.sheafPushforwardContinuous GrpCat.{w} K J).map φ)
         (fun U ↦ hle (u.op.obj U)) ((restrict K u φ P).obj L)
         (GrpCat.sectionsPrecomp u.op a) :=
+  -- `simp`/`rw` with `kernelTranslation_asIso_hom` does not fire on the restricted lift, since
+  -- `(u.sheafPushforwardContinuous _ K J).map i` only definitionally equals `whiskerLeft u.op i`;
+  -- the lemma is therefore instantiated explicitly and applied by unification.
   Aut.ext <| Iso.ext <|
     (congrArg (restrict K u φ P).map (kernelTranslation_asIso_hom hle L a)).trans <|
     (restrict_map_kernelTranslationHom K u hle L a).trans
@@ -158,6 +161,9 @@ lemma restrict_mapAut_kernelTranslationEquiv :
         (fun U ↦ hi (u.op.obj U)) (fun U ↦ hker (u.op.obj U)) ((restrict K u φ P).obj L)
         (GrpCat.sectionsPrecomp u.op a) := by
   rw [kernelTranslationEquiv_apply, restrict_mapAut_kernelTranslation]
+  -- `rw [kernelTranslationEquiv_apply]` cannot rewrite the right side: its `i` and `φ` are the
+  -- pushforwards, which only definitionally equal `whiskerLeft u.op i` and `whiskerLeft u.op φ`.
+  -- The lemma is therefore instantiated explicitly and closes the goal by unification.
   exact (kernelTranslationEquiv_apply (i := (u.sheafPushforwardContinuous GrpCat.{w} K J).map i)
     (φ := (u.sheafPushforwardContinuous GrpCat.{w} K J).map φ)
     (fun U ↦ hi (u.op.obj U)) (fun U ↦ hker (u.op.obj U)) ((restrict K u φ P).obj L)
