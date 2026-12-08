@@ -145,11 +145,11 @@ theorem not_isSumSq_motzkin [IsFormallyReal R] [Nontrivial R] : ¬ IsSumSq (motz
   intro h
   obtain ⟨m, q, hq⟩ := isSumSq_iff_exists_eq_sum_sq.1 h
   -- In the triangle of `mem_triangle_of_motzkin_eq`, `(2, 2)` is only `(1, 1) + (1, 1)`.
-  have hc := coeff_sum_sq_of_forall_add_eq Finset.univ q
-    (S := {α | α 1 ≤ 2 * α 0 ∧ α 0 ≤ 2 * α 1 ∧ α 0 + α 1 ≤ 3})
-    (fun _ hi _ hγ ↦ mem_triangle_of_motzkin_eq hq hi hγ) (β := single 0 1 + single 1 1)
+  have hc := coeff_sum_sq_of_forall_add_eq Finset.univ q (β := single 0 1 + single 1 1)
     (by
-      rintro a ⟨ha₁, ha₂, ha₃⟩ b ⟨hb₁, hb₂, hb₃⟩ he
+      intro i hi a ha b hb he
+      obtain ⟨ha₁, ha₂, ha₃⟩ := mem_triangle_of_motzkin_eq hq hi ha
+      obtain ⟨hb₁, hb₂, hb₃⟩ := mem_triangle_of_motzkin_eq hq hi hb
       have h₀ := congr($he 0)
       have h₁ := congr($he 1)
       simp only [coe_add, Pi.add_apply, single_apply] at h₀ h₁
@@ -198,8 +198,14 @@ theorem isHomogeneous_motzkinForm : (motzkinForm R).IsHomogeneous 6 := by
 /-- Setting `z = 1` in the Motzkin form gives the Motzkin polynomial. -/
 @[simp]
 theorem dehomogenize_motzkinForm : dehomogenize 2 (motzkinForm R) = motzkin R := by
-  have h₀ : Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (2 : Fin 3) 1 X 0 = X 0 := rfl
-  have h₁ : Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (2 : Fin 3) 1 X 1 = X 1 := rfl
+  -- The variables `x` and `y` are `(Fin.last 2).succAbove j` for `j = 0, 1`, and are kept.
+  have h (j : Fin 2) :
+      Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (Fin.last 2) 1 X j.castSucc = X j := by
+    rw [← Fin.succAbove_last_apply, Fin.insertNth_apply_succAbove]
+  have h₀ : Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (2 : Fin 3) 1 X 0 = X 0 := by
+    simpa using h 0
+  have h₁ : Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (2 : Fin 3) 1 X 1 = X 1 := by
+    simpa using h 1
   simp only [motzkinForm_def, motzkin, map_add, map_sub, map_mul, map_pow, map_ofNat,
     dehomogenize_X, h₀, h₁, Fin.insertNth_apply_same]
   ring
@@ -214,8 +220,7 @@ theorem eval_motzkinForm_nonneg [LinearOrder R] [IsOrderedRing R] (x : Fin 3 →
   -- `t = |x| |y|`, the form is `t² (|x| − |y|)² + (t − z²)² (2t + z²)`.
   have key : eval x (motzkinForm R) = (|x 0| * |x 1|) ^ 2 * (|x 0| - |x 1|) ^ 2 +
       (|x 0| * |x 1| - x 2 ^ 2) ^ 2 * (2 * (|x 0| * |x 1|) + x 2 ^ 2) := by
-    rw [eval_motzkinForm, show x 0 ^ 4 = (x 0 ^ 2) ^ 2 by ring,
-      show x 1 ^ 4 = (x 1 ^ 2) ^ 2 by ring, ← sq_abs (x 0), ← sq_abs (x 1)]
+    rw [eval_motzkinForm, pow_mul (x 0) 2 2, pow_mul (x 1) 2 2, ← sq_abs (x 0), ← sq_abs (x 1)]
     ring
   have ht : 0 ≤ |x 0| * |x 1| := mul_nonneg (abs_nonneg _) (abs_nonneg _)
   rw [key]

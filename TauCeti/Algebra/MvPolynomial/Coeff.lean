@@ -56,7 +56,7 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
 * `MvPolynomial.coeff_sum_monomial_of_injOn`:
   `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
 * `MvPolynomial.coeff_sum_sq_of_forall_add_eq`: the coefficient of `x^(β + β)` in a sum of
-  squares, when `β + β` is the sum of no other pair of exponents of the summands.
+  squares, when `β + β` is the sum of no other pair of exponents of the same summand.
 * `MvPolynomial.coeff_sum_sq_eq_zero_of_forall_add_ne`: the coefficient of `x^γ` in a sum of
   squares is `0` when `γ` is the sum of no pair of exponents of the same summand.
 * `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
@@ -195,20 +195,18 @@ theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {
     fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
   simp
 
-/-- Let the set `S` contain the exponents of all the polynomials `q i`, `i ∈ s`, and suppose that
-the only pair of elements of `S` adding up to `β + β` is `(β, β)`. Then the monomial `x^(β + β)`
-arises in `∑ i ∈ s, q i ^ 2` only as the square of the monomials `x^β`: its coefficient is
-`∑ i ∈ s, (q i).coeff β ^ 2`. -/
-theorem coeff_sum_sq_of_forall_add_eq (s : Finset ι) (q : ι → MvPolynomial σ R)
-    {S : Set (σ →₀ ℕ)} (hS : ∀ i ∈ s, ∀ γ ∈ (q i).support, γ ∈ S) {β : σ →₀ ℕ}
-    (hβ : ∀ a ∈ S, ∀ b ∈ S, a + b = β + β → a = β ∧ b = β) :
+/-- Suppose that, for each `i ∈ s`, the only pair of exponents of `q i` adding up to `β + β` is
+`(β, β)`. Then the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the square of the
+monomials `x^β`: its coefficient is `∑ i ∈ s, (q i).coeff β ^ 2`. -/
+theorem coeff_sum_sq_of_forall_add_eq (s : Finset ι) (q : ι → MvPolynomial σ R) {β : σ →₀ ℕ}
+    (hβ : ∀ i ∈ s, ∀ a ∈ (q i).support, ∀ b ∈ (q i).support, a + b = β + β → a = β ∧ b = β) :
     (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
   rw [coeff_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [sq, sq]
   refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun ⦃a b⦄ ha hb he ↦ ?_
   rw [finsupp_support_eq_support] at ha hb
-  exact hβ a (hS i hi a ha) b (hS i hi b hb) he
+  exact hβ i hi a ha b hb he
 
 /-- If no two exponents of the same polynomial `q i`, `i ∈ s`, add up to `γ`, the monomial `x^γ`
 does not arise in `∑ i ∈ s, q i ^ 2`: its coefficient is `0`. -/

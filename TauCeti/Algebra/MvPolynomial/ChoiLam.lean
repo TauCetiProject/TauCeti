@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.NewtonPolytope
+import TauCeti.Algebra.MvPolynomial.Support
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.SumsOfSquares
 
@@ -104,10 +105,12 @@ theorem support_choiLamQ_subset :
         single 0 1 + single 1 1 + single 2 1 + single 3 1} := by
   classical
   rw [choiLamQ_eq_monomial_add]
-  refine MvPolynomial.support_add.trans (Finset.union_subset (MvPolynomial.support_add.trans
-    (Finset.union_subset (MvPolynomial.support_add.trans (Finset.union_subset
-      (MvPolynomial.support_add.trans (Finset.union_subset ?_ ?_)) ?_)) ?_)) ?_) <;>
-    exact MvPolynomial.support_monomial_subset.trans (by simp)
+  refine (Eq.subset ?_).trans ((support_sum_monomial_subset Finset.univ
+    ![single 0 2 + single 1 2, single 0 2 + single 2 2, single 1 2 + single 2 2, single 3 4,
+      single 0 1 + single 1 1 + single 2 1 + single 3 1] ![(1 : R), 1, 1, 1, -4]).trans
+    (Eq.subset ?_))
+  · simp [Fin.sum_univ_five]
+  · simp [Fin.univ_succ]
 
 /-- The coefficient of `xyzw` in the Choi–Lam quartic is `−4`. -/
 theorem coeff_choiLamQ_one_one_one_one :
@@ -130,7 +133,7 @@ theorem eval_choiLamQ_nonneg [LinearOrder R] [IsOrderedRing R] (x : Fin 4 → R)
   have key : eval x (choiLamQ R) = |x 2| ^ 2 * (|x 0| - |x 1|) ^ 2 +
       (|x 0| * |x 1| - |x 3| ^ 2) ^ 2 + 2 * (|x 0| * |x 1|) * (|x 2| - |x 3|) ^ 2 +
       4 * (|x 0| * |x 1| * |x 2| * |x 3| - x 0 * x 1 * x 2 * x 3) := by
-    rw [eval_choiLamQ, show x 3 ^ 4 = (x 3 ^ 2) ^ 2 by ring, ← sq_abs (x 0), ← sq_abs (x 1),
+    rw [eval_choiLamQ, pow_mul (x 3) 2 2, ← sq_abs (x 0), ← sq_abs (x 1),
       ← sq_abs (x 2), ← sq_abs (x 3)]
     ring
   have ht : 0 ≤ |x 0| * |x 1| := mul_nonneg (abs_nonneg _) (abs_nonneg _)
@@ -152,10 +155,11 @@ private theorem add_ne_of_choiLamQ_eq_sum_sq {ι : Type*} {s : Finset ι}
   set C : Set (Fin 4 → ℝ) := {v | v 0 - v 1 - v 2 ≤ 0} ∩ {v | v 1 - v 0 - v 2 ≤ 0} ∩
     {v | v 2 - v 0 - v 1 ≤ 0} ∩ {v | v 0 + v 1 + v 2 + v 3 = 4}
   have hC : Convex ℝ C := by
-    refine (((convex_halfSpace_le ?_ 0).inter (convex_halfSpace_le ?_ 0)).inter
-      (convex_halfSpace_le ?_ 0)).inter (convex_hyperplane ?_ 4) <;>
-    exact ⟨fun _ _ ↦ by simp only [Pi.add_apply]; ring,
-      fun _ _ ↦ by simp only [Pi.smul_apply, smul_eq_mul]; ring⟩
+    let ℓ (i : Fin 4) : (Fin 4 → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i
+    exact (((convex_halfSpace_le (ℓ 0 - ℓ 1 - ℓ 2).isLinear 0).inter
+      (convex_halfSpace_le (ℓ 1 - ℓ 0 - ℓ 2).isLinear 0)).inter
+      (convex_halfSpace_le (ℓ 2 - ℓ 0 - ℓ 1).isLinear 0)).inter
+      (convex_hyperplane (ℓ 0 + ℓ 1 + ℓ 2 + ℓ 3).isLinear 4)
   have hN : newtonPolytope (choiLamQ R) ⊆ C := by
     refine (newtonPolytope_subset_iff hC).2 fun β hβ ↦ ?_
     have := support_choiLamQ_subset R hβ

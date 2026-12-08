@@ -12,7 +12,6 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Data.Finsupp.ExponentVector
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.MvPolynomial.Coeff
@@ -128,13 +127,13 @@ theorem coeff_sum_sq_of_mem_extremePoints {ι : Type*} (s : Finset ι) (q : ι �
     {T : Set (σ → ℝ)} (hT : ∀ i ∈ s, ∀ γ ∈ (q i).support, exponentVector γ ∈ T) {β : σ →₀ ℕ}
     (hβ : exponentVector β ∈ T.extremePoints ℝ) :
     (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
-  refine coeff_sum_sq_of_forall_add_eq s q (S := exponentVector ⁻¹' T) hT fun a ha b hb he ↦ ?_
+  refine coeff_sum_sq_of_forall_add_eq s q fun i hi a ha b hb he ↦ ?_
   -- A pair of exponents in `T` adding up to `β + β` has `β` as its midpoint, so it is `(β, β)`.
   have hmid : exponentVector β ∈ openSegment ℝ (exponentVector a) (exponentVector b) := by
     convert midpoint_mem_openSegment (𝕜 := ℝ) (exponentVector a) (exponentVector b)
     rw [midpoint_eq_smul_add, ← map_add, he, map_add]
     simp [← two_smul ℝ]
-  obtain ⟨ha', hb'⟩ := (mem_extremePoints.1 hβ).2 _ ha _ hb hmid
+  obtain ⟨ha', hb'⟩ := (mem_extremePoints.1 hβ).2 _ (hT i hi a ha) _ (hT i hi b hb) hmid
   exact ⟨exponentVector_injective ha', exponentVector_injective hb'⟩
 
 /-- **Reznick's theorem on Newton polytopes.** Over a formally real coefficient semiring, such as
@@ -186,6 +185,7 @@ theorem two_smul_newtonPolytope_subset [IsFormallyReal R] {ι : Type*} (s : Fins
 
 /-- Over a formally real coefficient semiring, such as `ℝ`, `(x^α)² g` is a sum of squares exactly
 when `g` is. -/
+@[simp]
 theorem isSumSq_monomial_sq_mul_iff [IsFormallyReal R] {α : σ →₀ ℕ} {g : MvPolynomial σ R} :
     IsSumSq (monomial α (1 : R) ^ 2 * g) ↔ IsSumSq g := by
   classical
