@@ -190,10 +190,12 @@ theorem IsPrimitive.natCast_card_ne_zero {R S : Type*} [CommRing R] [Finite R] [
   have hr0 : r ≠ 0 := by
     rintro rfl
     exact (Fact.out : (ringChar S).Prime).one_lt.ne (by rw [← hr, addOrderOf_zero])
+  have hqr : ringChar S • r = 0 := hr ▸ addOrderOf_nsmul_eq_zero r
   refine hψ hr0 (DFunLike.ext _ _ fun y ↦ frobenius_inj S (ringChar S) ?_)
   -- `ψ (r y) ^ q = ψ (q • r * y) = ψ 0 = 1`, where `q = ringChar S` is the additive order of `r`.
-  rw [mulShift_apply, _root_.one_apply, map_one, frobenius_def, ← map_nsmul_eq_pow,
-    ← smul_mul_assoc, ← hr, addOrderOf_nsmul_eq_zero, zero_mul, map_zero_eq_one]
+  have hpow : ψ (r * y) ^ ringChar S = 1 := by
+    simp only [← map_nsmul_eq_pow, ← smul_mul_assoc, hqr, zero_mul, map_zero_eq_one]
+  simpa only [mulShift_apply, _root_.one_apply, map_one, frobenius_def] using hpow
 
 /-- The level of a primitive additive character of `ZMod n` with values in a domain is nonzero in
 that domain. This is the level hypothesis needed to show that Gauss sums against primitive

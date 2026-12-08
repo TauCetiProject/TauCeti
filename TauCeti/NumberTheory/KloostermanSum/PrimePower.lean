@@ -57,29 +57,21 @@ variable {R' : Type*} [CommRing R']
 
 /-- For an odd prime `p` and a unit `ℓ`, a unit `x` of `ZMod (p ^ (2 h))` satisfies
 `p ^ h (ℓ x - ℓ x⁻¹) = 0` if and only if `x ≡ ±1 (mod p ^ h)`. -/
-private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp : p ≠ 2)
+private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] [NeZero h] (hp : p ≠ 2)
     (hrc : p ^ h ∣ p ^ (2 * h)) {ℓ : ZMod (p ^ (2 * h))} (hℓ : IsUnit ℓ)
     (x : (ZMod (p ^ (2 * h)))ˣ) :
     ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) * (ℓ * x - ℓ * ((x⁻¹ : (ZMod (p ^ (2 * h)))ˣ) : _)) = 0 ↔
       ZMod.unitsMap hrc x = 1 ∨ ZMod.unitsMap hrc x = -1 := by
-  rcases Nat.eq_zero_or_pos h with rfl | hpos
-  · -- For `h = 0` both rings are `ZMod 1`, and both sides hold.
-    have h1 : Subsingleton (ZMod (p ^ (2 * 0))) := by
-      rw [mul_zero, pow_zero]
-      infer_instance
-    have h2 : Subsingleton (ZMod (p ^ 0))ˣ := by
-      rw [pow_zero]
-      infer_instance
-    exact iff_of_true (Subsingleton.elim _ _) (Or.inl (Subsingleton.elim _ _))
-  have : NeZero h := ⟨hpos.ne'⟩
   rw [ZMod.natCast_mul_eq_zero_iff (p ^ h) (by rw [two_mul, pow_add])
     (pow_ne_zero h (Fact.out : p.Prime).ne_zero)]
   -- `2` is a unit modulo `p ^ h` because `p` is odd.
   have h2 : IsUnit (2 : ZMod (p ^ h)) := by
     rw [← Nat.cast_two, ZMod.isUnit_iff_coprime]
     exact Nat.Coprime.pow_right _ ((Nat.coprime_primes Nat.prime_two Fact.out).2 (Ne.symm hp))
-  rw [map_sub, map_mul, map_mul, ZMod.castHom_unit_val, ZMod.castHom_unit_val, map_inv,
-    ← mul_sub, (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one]
+  simp only [map_sub, map_mul, map_inv, ZMod.castHom_unit_val]
+  -- Cancel the unit `ℓ`, then turn `y = y⁻¹` into `y * y = 1`.
+  rw [← mul_sub, (hℓ.map _).mul_right_eq_zero]
+  rw [sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one]
   simpa only [Units.ext_iff, Units.val_mul, Units.val_one, Units.val_neg] using
     IsLocalRing.mul_self_eq_one_iff h2
 
@@ -95,7 +87,7 @@ private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero c] (hc : r * r = c)
     have hx' := (mem_filter.1 hx).2
     have hEx : ZMod.unitsMap hrc (E * x) = 1 := by rw [map_mul, hx', ← map_mul, hE, map_one]
     have hw : (E : ZMod c) * x - 1 ∈ RingHom.ker (ZMod.castHom hrc (ZMod r)) := by
-      rw [RingHom.mem_ker, map_sub, map_one, ← Units.val_mul, ZMod.castHom_unit_val, hEx,
+      simp only [RingHom.mem_ker, map_sub, map_one, ← Units.val_mul, ZMod.castHom_unit_val, hEx,
         Units.val_one, sub_self]
     -- The kernel of the reduction modulo `r` squares to zero.
     have hsq : ((E : ZMod c) * x - 1) * ((E : ZMod c) * x - 1) = 0 := by
@@ -143,16 +135,16 @@ theorem kloostermanSum_one_zmod_prime_pow_two_mul [IsDomain R'] {p h : ℕ} [Fac
   have ht : ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) * ((p ^ h : ℕ) : ZMod (p ^ (2 * h))) = 0 := by
     rw [← Nat.cast_mul, hc, ZMod.natCast_self]
   have h1 : ZMod.unitsMap hrc 1 = 1 := map_one _
-  have hneg : ZMod.unitsMap hrc (-1) = -1 := Units.ext (by
-    simp only [ZMod.unitsMap_val, Units.val_neg, Units.val_one, ZMod.cast_neg hrc,
-      ZMod.cast_one hrc])
+  have hneg : ZMod.unitsMap hrc (-1) = -1 := by rw [ZMod.unitsMap_neg, map_one]
+  have : NeZero h := ⟨hh⟩
   have h2 : Fact (2 < p ^ h) := ⟨lt_of_lt_of_le (lt_of_le_of_ne (Fact.out : p.Prime).two_le
     (Ne.symm hp)) (Nat.le_self_pow hh p)⟩
   rw [hred, kloostermanSum_one_eq_sum_filter_of_mul_self_eq_zero ht hψ,
-    filter_congr fun x _ ↦ natCast_mul_eq_zero_iff_unitsMap hp hrc hl x, filter_or,
-    sum_union (disjoint_filter.2 fun x _ hx1 hx2 ↦ ZMod.neg_one_ne_one
-      (by simpa using congrArg Units.val (hx2.symm.trans hx1))),
-    ← hneg, ← h1, sum_filter_unitsMap_eq hc hrc ψ ℓ 1 (mul_one 1),
+    filter_congr fun x _ ↦ natCast_mul_eq_zero_iff_unitsMap hp hrc hl x, filter_or]
+  rw [sum_union (disjoint_filter.2 fun x _ hx1 hx2 ↦ ZMod.neg_one_ne_one
+    (by simpa using congrArg Units.val (hx2.symm.trans hx1)))]
+  -- The classes `x ≡ 1` and `x ≡ -1 (mod p ^ h)` are the fibres over the images of `1` and `-1`.
+  rw [← hneg, ← h1, sum_filter_unitsMap_eq hc hrc ψ ℓ 1 (mul_one 1),
     sum_filter_unitsMap_eq hc hrc ψ ℓ (-1) (by simp)]
   simp only [Units.val_one, Units.val_neg, mul_one, mul_neg, neg_mul, Nat.cast_pow]
   ring
@@ -189,8 +181,8 @@ theorem kloostermanSum_one_zmod_pow_eq_zero_of_not_isSquare [IsDomain R'] {p k :
   have hw0 := (ZMod.natCast_mul_eq_zero_iff (p ^ (k / 2)) hsplit
     (pow_ne_zero _ (NeZero.ne p)) _).1 (mem_filter.1 hx).2
   have hw := congrArg (ZMod.castHom (dvd_pow_self p (by omega : k / 2 ≠ 0)) (ZMod p)) hw0
-  rw [← RingHom.comp_apply, ZMod.castHom_comp, map_zero, map_sub, map_mul, map_mul,
-    sub_eq_zero] at hw
+  rw [← RingHom.comp_apply, ZMod.castHom_comp] at hw
+  simp only [map_zero, map_sub, map_mul, sub_eq_zero] at hw
   have hxi : φ x * φ ((x⁻¹ : (ZMod (p ^ k))ˣ) : ZMod (p ^ k)) = 1 := by
     rw [← map_mul, Units.mul_inv, map_one]
   refine ⟨φ m * φ x, ?_⟩
