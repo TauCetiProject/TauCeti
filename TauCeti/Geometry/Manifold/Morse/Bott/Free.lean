@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Free
 public import TauCeti.Geometry.Manifold.Morse.Bott.Vanishing
 
@@ -203,17 +203,13 @@ theorem free_singularHomology_sublevelPair_of_forall_free_twistedHomology {a : �
     have : Finite {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n} :=
       h.finite_subtype_of_forall_apply_eq (ha.isCriticalBand p).isCompact
         (Ioo_subset_Icc_self hc) fun _ ↦ And.left
-    have := Fintype.ofFinite {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n}
     have (j : {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n}) :=
       hfree j.val (hband j.val fun s ↦ by
         rw [j.property.1 s]
         exact ⟨hc.1, hc.2.le⟩) j.property.2
-    -- A finite coproduct of modules is their product, which is free; the summands are reindexed by
-    -- `Fin _` because `ModuleCat.biproductIsoPi` takes an index type in `Type`.
-    let σ := Fintype.equivFin {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n}
-    exact .of_equiv (e ≪≫ (biproduct.isoCoproduct _).symm ≪≫
-      (biproduct.whiskerEquiv σ.symm fun _ ↦ Iso.refl _).symm ≪≫
-      ModuleCat.biproductIsoPi _).symm.toLinearEquiv
+    -- A finite coproduct of modules is their direct sum, which is free.
+    exact .of_equiv ((e ≪≫ (biproduct.isoCoproduct _).symm).toLinearEquiv ≪≫ₗ
+      TauCeti.biproductDirectSumEquiv _).symm
   · -- In degree `n + 1` the band homology vanishes.
     exact h.isZero_singularHomology_sublevelPair_of_forall_isZero_twistedHomology hn hdim g hV K ha
       (lt_add_one p).le (n + 1) fun j hj hcard ↦ hz j (hband j hj) hcard
