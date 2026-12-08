@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # The QR algorithm as an exact iteration of unitary similarities
@@ -49,6 +50,10 @@ needs commutative entries.
   `B k = star (P k) * B 0 * P k` by the accumulated product.
 * `TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul`: a shifted QR step `R * Q + s • 1` from
   `H - s • 1 = Q * R` with unitary `Q` is the unitary similarity `Qᴴ * H * Q`.
+* `TauCeti.shiftedQRStep_eq_mul_mul_inv`: with nonsingular `R`, the shifted step is
+  `R * (H - s • 1) * R⁻¹ + s • 1`, without a unitarity assumption.
+* `Matrix.IsHermitian.shiftedQRStep`: a shifted QR step with unitary `Q` preserves Hermitian
+  matrices, without a triangularity assumption.
 * `TauCeti.IsShiftedQRIteration.eq_conjTranspose_mul_mul`: `B k = (P k)ᴴ * A * P k`.
 * `TauCeti.IsShiftedQRIteration.accumulatedR_sub_smul_one_eq_mul`:
   `(A - s (k - 1) • 1) * ⋯ * (A - s 0 • 1) = P k * U k`.
@@ -156,7 +161,16 @@ variable {n α : Type*} [Fintype n] [DecidableEq n]
 
 section Step
 
-variable [CommRing α] [StarRing α]
+variable [CommRing α]
+
+/-- A shifted QR step with nonsingular `R` is a similarity by `R`: if `H - s • 1 = Q * R`,
+then `R * Q + s • 1 = R * (H - s • 1) * R⁻¹ + s • 1`. No triangularity or unitarity is needed. -/
+theorem shiftedQRStep_eq_mul_mul_inv {H Q R : Matrix n n α} (s : α)
+    (hQR : H - s • 1 = Q * R) (hdet : IsUnit R.det) :
+    R * Q + s • 1 = R * (H - s • 1) * R⁻¹ + s • 1 := by
+  rw [Matrix.mul_assoc, hQR, mul_nonsing_inv_cancel_right _ _ hdet]
+
+variable [StarRing α]
 
 /-- A shifted QR step is a unitary similarity: if `H - s • 1 = Q * R` with `Q` unitary, then
 `R * Q + s • 1 = Qᴴ * H * Q`. No triangularity of `R` is needed. -/
@@ -322,3 +336,18 @@ theorem IsShiftedQRIteration.isUpperTriangular_accumulatedR [LinearOrder n] [Com
   accumulatedR_mem (s := blockTriangularSubsemiring α id) fun j _ ↦ h.isUpperTriangular j
 
 end TauCeti
+
+namespace Matrix
+
+variable {m K : Type*} [Fintype m] [CommRing K] {H Q R : Matrix m m K}
+
+/-- **A shifted QR step keeps Hermitian matrices Hermitian.** If `H` is Hermitian and
+`H - k • 1 = Q * R` with `Q` unitary, then `R * Q + k • 1 = Qᴴ * H * Q` is Hermitian. No
+triangularity of `R` is needed. -/
+theorem IsHermitian.shiftedQRStep [DecidableEq m] [StarRing K] (hH : H.IsHermitian) (k : K)
+    (hQ : Q ∈ unitary (Matrix m m K)) (hQR : H - k • 1 = Q * R) :
+    (R * Q + k • 1).IsHermitian := by
+  rw [TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul k hQ hQR]
+  exact isHermitian_conjTranspose_mul_mul Q hH
+
+end Matrix
