@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.Probability.Determinantal.PointProcess
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
