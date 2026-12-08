@@ -10,12 +10,15 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -124,10 +127,6 @@ theorem hypergeometricLogSolution_def (a b : ℂ) (n : ℕ) (z : ℂ) :
 
 /-! ### The power series part -/
 
-/-- A positive integer is not a nonpositive integer. -/
-private theorem natCast_ne_neg_natCast {n : ℕ} (hn : n ≠ 0) (m : ℕ) : (n : ℂ) ≠ -m :=
-  ne_neg_natCast_of_re_pos (by simpa using Nat.pos_of_ne_zero hn) m
-
 /-- The hypothesis `a ∉ {n − 1, n − 2, …}` of DLMF 15.10.8 excludes the poles of `ψ` at
 `a ∈ {0, −1, −2, …}`. -/
 private theorem ne_neg_natCast_of_forall_lt {a : ℂ} {n : ℕ} (hn : n ≠ 0)
@@ -170,8 +169,8 @@ private theorem exists_norm_digammaBracket_le {a b : ℂ} {n : ℕ} (hn : n ≠ 
   obtain ⟨A₁, B₁, h₁⟩ := exists_norm_digamma_add_natCast_le ha
   obtain ⟨A₂, B₂, h₂⟩ := exists_norm_digamma_add_natCast_le hb
   obtain ⟨A₃, B₃, h₃⟩ := exists_norm_digamma_add_natCast_le (a := 1)
-    (by simpa using natCast_ne_neg_natCast one_ne_zero)
-  obtain ⟨A₄, B₄, h₄⟩ := exists_norm_digamma_add_natCast_le (natCast_ne_neg_natCast hn)
+    (by simpa using TauCeti.natCast_ne_neg_natCast one_ne_zero)
+  obtain ⟨A₄, B₄, h₄⟩ := exists_norm_digamma_add_natCast_le (TauCeti.natCast_ne_neg_natCast hn)
   refine ⟨A₁ + A₂ + A₃ + A₄, B₁ + B₂ + B₃ + B₄, fun k ↦ ?_⟩
   have := norm_sub_le (digamma (a + k) + digamma (b + k) - digamma (1 + k)) (digamma (n + k))
   have := norm_sub_le (digamma (a + k) + digamma (b + k)) (digamma (1 + k))
@@ -229,8 +228,8 @@ private theorem logSeriesCoeff_recurrence {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
   have h1 : (1 : ℂ) + k ≠ 0 := by rw [add_comm]; exact hk1
   have hψa := hψ a ha
   have hψb := hψ b hb
-  have hψ1 := hψ 1 (by simpa using natCast_ne_neg_natCast one_ne_zero)
-  have hψn := hψ n (natCast_ne_neg_natCast hn)
+  have hψ1 := hψ 1 (by simpa using TauCeti.natCast_ne_neg_natCast one_ne_zero)
+  have hψn := hψ n (TauCeti.natCast_ne_neg_natCast hn)
   -- the recurrence of the Gauss coefficients
   have hrec := TauCeti.ordinaryHypergeometricCoefficient_add_one a b (n : ℂ) k
   simp only [logSeriesCoeff, digammaBracket]
@@ -253,19 +252,12 @@ private theorem mul_hypergeometricOperator_neg_zpow (a b c : ℂ) (m : ℤ) {z :
   field_simp
   ring
 
-/-- The derivatives of `(−z)^m`. -/
-private theorem hasDerivAt_neg_zpow (m : ℤ) {z : ℂ} (hz : z ≠ 0) :
-    HasDerivAt (fun w : ℂ ↦ (-w) ^ m) (-(m * (-z) ^ (m - 1))) z := by
-  have h := (hasDerivAt_zpow m (-z) (Or.inl (neg_ne_zero.mpr hz))).comp z (hasDerivAt_neg z)
-  rw [mul_neg_one] at h
-  exact h
-
 private theorem hasDerivAt_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     HasDerivAt (logLaurent a b n)
       (∑ k ∈ Ico 1 n,
         logLaurentCoeff a b n k * -(((-(k : ℤ) : ℤ) : ℂ) * (-z) ^ (-(k : ℤ) - 1))) z := by
   unfold logLaurent
-  exact HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_neg_zpow _ hz).const_mul _
+  exact HasDerivAt.fun_sum fun k _ ↦ (TauCeti.hasDerivAt_neg_zpow _ (Or.inl hz)).const_mul _
 
 private theorem hasDerivAt_deriv_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     HasDerivAt (deriv (logLaurent a b n))
@@ -277,8 +269,8 @@ private theorem hasDerivAt_deriv_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz 
     exact (hasDerivAt_logLaurent a b n hw).deriv
   refine HasDerivAt.congr_of_eventuallyEq ?_ hev
   exact HasDerivAt.fun_sum fun k _ ↦
-    (((hasDerivAt_neg_zpow (-(k : ℤ) - 1) hz).const_mul (((-(k : ℤ) : ℤ) : ℂ))).neg).const_mul
-      (logLaurentCoeff a b n k)
+    (((TauCeti.hasDerivAt_neg_zpow (-(k : ℤ) - 1) (Or.inl hz)).const_mul
+      (((-(k : ℤ) : ℤ) : ℂ))).neg).const_mul (logLaurentCoeff a b n k)
 
 /-- For `x ∉ {n − 1, n − 2, …}`, the Pochhammer symbol `(1 − x)ₖ` does not vanish for `k < n`. -/
 private theorem ascPochhammer_eval_one_sub_ne_zero_of_lt {x : ℂ} {n : ℕ}
@@ -503,7 +495,7 @@ theorem hypergeometricLogSolution_ode {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
         hg.deriv.differentiableAt.hasDerivAt)
   -- the three parts under the operator
   have hFode := TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one a b (n : ℂ)
-    (fun k h ↦ natCast_ne_neg_natCast hn k (by linear_combination h)) hz₁
+    (fun k h ↦ TauCeti.natCast_ne_neg_natCast hn k (by linear_combination h)) hz₁
   have hPode := mul_hypergeometricOperator_logLaurent hn ha hb hz₀
   have hgode := mul_hypergeometricOperator_logSeries hn ha' hb' hz₁
   rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, hd₂.deriv,
@@ -515,20 +507,13 @@ theorem hypergeometricLogSolution_ode {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
 
 /-! ### The Wronskian -/
 
-/-- `zⁿ (−z)^{−j} = (−1)ʲ z^{n−j}` for `j ≤ n` and `z ≠ 0`. -/
-private theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : ℂ} (hz : z ≠ 0) :
-    z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
-  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv, ← inv_pow, inv_neg_one, ← pow_sub_mul_pow z hj]
-  have hzj : z ^ j ≠ 0 := pow_ne_zero j hz
-  field_simp
-
 /-- The finite sum of DLMF 15.10.8 times `zⁿ` is a polynomial. -/
 private theorem pow_mul_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     z ^ n * logLaurent a b n z =
       ∑ k ∈ Ico 1 n, logLaurentCoeff a b n k * (-1) ^ k * z ^ (n - k) := by
   rw [logLaurent, mul_sum]
   refine sum_congr rfl fun k hk ↦ ?_
-  rw [mul_left_comm, pow_mul_neg_zpow_neg (mem_Ico.mp hk).2.le hz, mul_assoc]
+  rw [mul_left_comm, TauCeti.pow_mul_neg_zpow_neg (mem_Ico.mp hk).2.le hz, mul_assoc]
 
 /-- The derivative of the finite sum of DLMF 15.10.8 times `zⁿ` is a polynomial. -/
 private theorem pow_mul_deriv_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
@@ -536,7 +521,7 @@ private theorem pow_mul_deriv_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z
       ∑ k ∈ Ico 1 n, logLaurentCoeff a b n k * k * (-1) ^ (k + 1) * z ^ (n - (k + 1)) := by
   rw [(hasDerivAt_logLaurent a b n hz).deriv, mul_sum]
   refine sum_congr rfl fun k hk ↦ ?_
-  have h := pow_mul_neg_zpow_neg (j := k + 1) (n := n) (mem_Ico.mp hk).2 hz
+  have h := TauCeti.pow_mul_neg_zpow_neg (j := k + 1) (n := n) (mem_Ico.mp hk).2 hz
   rw [show (-(k : ℤ) - 1) = -((k + 1 : ℕ) : ℤ) by push_cast; ring]
   push_cast at h ⊢
   linear_combination logLaurentCoeff a b n k * k * h
@@ -620,7 +605,7 @@ theorem wronskian_ordinaryHypergeometric_hypergeometricLogSolution {a b : ℂ} {
   have ha' := ne_neg_natCast_of_forall_lt hn ha
   have hb' := ne_neg_natCast_of_forall_lt hn hb
   have hcn (k : ℕ) : (k : ℂ) ≠ -(n : ℂ) := fun h ↦
-    natCast_ne_neg_natCast hn k (by linear_combination h)
+    TauCeti.natCast_ne_neg_natCast hn k (by linear_combination h)
   set U : Set ℂ := slitPlane ∩ Metric.ball 0 1
   -- Abel's identity: the Wronskian is `C z^{−n} (1 − z)^{n−a−b−1}` on the slit unit disk
   have hUo : IsOpen U := isOpen_slitPlane.inter Metric.isOpen_ball
