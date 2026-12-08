@@ -330,19 +330,11 @@ open TauCeti
 
 variable {R : Type*} [CommRing R]
 
-/-- The matrix of `TauCeti.diagGL ![1, d]` is `diag(1, d)`. -/
-private theorem coe_diagGL_one (d : Rˣ) :
-    (diagGL ![1, d] : Matrix (Fin 2) (Fin 2) R) = diagonal ![1, (d : R)] := by
-  rw [diagGL_coe]
-  congr 1
-  ext i
-  fin_cases i <;> rfl
-
 /-- The matrix of `(TauCeti.diagGL ![1, d])⁻¹` is `diag(1, d⁻¹)`. -/
 private theorem coe_diagGL_one_inv (d : Rˣ) :
     (((diagGL ![1, d])⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
       diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
-  rw [← map_inv, ← coe_diagGL_one]
+  rw [← map_inv, ← Units.val_one (α := R), ← diagGL_coe_fin_two]
   congr 3
   ext i
   fin_cases i <;> simp
@@ -368,7 +360,8 @@ def conjDiagonal (d : Rˣ) : SL(2, R) →* SL(2, R) where
 theorem coe_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
     (conjDiagonal d g : Matrix (Fin 2) (Fin 2) R) =
       diagonal ![1, (d : R)] * g * diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
-  rw [conjDiagonal, MonoidHom.coe_mk, OneHom.coe_mk, coe_mk, coe_diagGL_one, coe_diagGL_one_inv]
+  rw [conjDiagonal, MonoidHom.coe_mk, OneHom.coe_mk, coe_mk, diagGL_coe_fin_two, Units.val_one,
+    coe_diagGL_one_inv]
 
 /-- In `GL(2, R)`, `conjDiagonal d g` is the conjugate of `g` by `TauCeti.diagGL ![1, d]`. -/
 theorem toGL_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
@@ -389,7 +382,8 @@ theorem conjDiagonal_eq_iff (d : Rˣ) {g g' : SL(2, R)} :
     conjDiagonal d g = g' ↔
       (g' : Matrix (Fin 2) (Fin 2) R) * diagonal ![1, (d : R)] = diagonal ![1, (d : R)] * g := by
   rw [← toGL_inj, toGL_conjDiagonal, mul_inv_eq_iff_eq_mul, eq_comm, Units.ext_iff,
-    Units.val_mul, Units.val_mul, coe_diagGL_one, coe_GL_coe_matrix, coe_GL_coe_matrix]
+    Units.val_mul, Units.val_mul, diagGL_coe_fin_two, Units.val_one, coe_GL_coe_matrix,
+    coe_GL_coe_matrix]
 
 /-- Conjugation by `diag(1, d)⁻¹` undoes conjugation by `diag(1, d)`. -/
 @[simp]
