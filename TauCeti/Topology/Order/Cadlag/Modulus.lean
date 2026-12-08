@@ -185,7 +185,8 @@ theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
   have hq {k : ℕ} (hk : k ≤ v) : q k = p ⟨k, by omega⟩ := by simp [q, min_eq_left hk]
   have hv : 0 < v := Nat.pos_of_ne_zero fun hv ↦ by
     subst hv
-    exact hT.ne' (hpT.symm.trans hp0)
+    rw [Fin.last_zero, hp0, bot_eq_zero] at hpT
+    exact hT.ne' hpT.symm
   have hgap : ∀ i < v, q i < q (i + 1) := fun i hi ↦ by
     rw [hq hi.le, hq hi]
     exact hmono (Fin.mk_lt_mk.2 i.lt_succ_self)
@@ -196,7 +197,8 @@ theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
     (fun i hi ↦ hδ i (Finset.mem_range.2 hi)) ?_ ?_).trans (iSup₂_le fun i hi ↦ ?_)
   · rw [hq (by omega), ← hpT]
     exact hmono (Fin.mk_lt_mk.2 (by omega))
-  · rw [hq le_rfl, ← hpT, ← Fin.last]
+  · rw [hq le_rfl, ← hpT]
+    exact (congrArg p (Fin.ext (Fin.val_last v).symm)).le
   · refine ediam_image_le_iff.2 fun s hs r' hr' ↦ ?_
     rw [hq hi.le, hq hi] at hs hr'
     have hosci := hosc ⟨i, hi⟩
