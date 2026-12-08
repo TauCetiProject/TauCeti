@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Dynamics.Flow.OrbitIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Order.IntermediateValue
 
@@ -171,36 +172,6 @@ end IsSection
 
 /-! ### Existence of sections -/
 
-/-- Along an orbit, the change of the average `θ y = ∫ s in 0..T, u (φ s y)` from time `a` to time
-`b` is the integral of `u ∘ φ T - u` along the orbit from `a` to `b`. -/
-private theorem integral_sub_integral_eq {u : X → ℝ} (hu : Continuous u) (T a b : ℝ) (y : X) :
-    (∫ s in 0..T, u (φ s (φ b y))) - ∫ s in 0..T, u (φ s (φ a y)) =
-      ∫ s in a..b, (u (φ T (φ s y)) - u (φ s y)) := by
-  have hc : Continuous fun s ↦ u (φ s y) := by fun_prop
-  -- Both averages are integrals of `u` along the orbit of `y` over intervals of length `T`.
-  have hshift : ∀ c, ∫ s in 0..T, u (φ s (φ c y)) = ∫ s in c..c + T, u (φ s y) := by
-    intro c
-    simp_rw [← map_add]
-    rw [intervalIntegral.integral_comp_add_right (fun s ↦ u (φ s y)) c, zero_add, add_comm]
-  have hT : ∫ s in a..b, u (φ T (φ s y)) = ∫ s in a + T..b + T, u (φ s y) := by
-    simp_rw [← map_add, add_comm T]
-    exact intervalIntegral.integral_comp_add_right (fun s ↦ u (φ s y)) T
-  rw [hshift b, hshift a, intervalIntegral.integral_interval_sub_interval_comm'
-    (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _),
-    intervalIntegral.integral_sub (f := fun s ↦ u (φ T (φ s y)))
-      ((by fun_prop : Continuous fun s ↦ u (φ T (φ s y))).intervalIntegrable _ _)
-      (hc.intervalIntegrable _ _), hT]
-
-/-- The average `θ y = ∫ s in 0..T, u (φ s y)` strictly increases along an orbit on every time
-interval on which `u ∘ φ T > u` along the orbit. -/
-private theorem integral_lt_integral {u : X → ℝ} (hu : Continuous u) (T : ℝ) {a b : ℝ} (y : X)
-    (hab : a < b) (hpos : ∀ s ∈ Icc a b, u (φ s y) < u (φ T (φ s y))) :
-    ∫ s in 0..T, u (φ s (φ a y)) < ∫ s in 0..T, u (φ s (φ b y)) := by
-  rw [← sub_pos, integral_sub_integral_eq hu]
-  exact intervalIntegral.intervalIntegral_pos_of_pos_on
-    (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (fun s hs ↦ sub_pos.2 (hpos s (Ioo_subset_Icc_self hs))) hab
-
 /-- **Local surjectivity of the flow box map.** Let `θ` be continuous and strictly increasing on
 the time interval `(-δ, δ)` along the orbit of every point of `W₀`, let `s₀ ∈ W₀`, `B` a
 neighbourhood of `s₀` and `t₀ ∈ (l, r)`. Every point `y` near `φ t₀ s₀` is `φ t z` for a time
@@ -321,7 +292,7 @@ private theorem exists_isSection_of_lt {u : X → ℝ} (hu : Continuous u) {T : 
   have hmono : ∀ z ∈ interior Q, ∀ a ∈ Ioo (-δ) δ, ∀ b ∈ Ioo (-δ) δ, a < b →
       θ (φ a z) < θ (φ b z) := by
     intro z hz a ha b hb hab
-    refine integral_lt_integral hu T z hab fun s hs ↦
+    refine φ.intervalIntegral_phase_lt_intervalIntegral_phase hu T z hab fun s hs ↦
       hPQ (mk_mem_prod (hδP ?_) (interior_subset hz))
     rw [Real.ball_eq_Ioo]
     exact ⟨by linarith [hs.1, ha.1], by linarith [hs.2, hb.2]⟩
