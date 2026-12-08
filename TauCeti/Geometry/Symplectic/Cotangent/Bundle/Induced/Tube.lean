@@ -238,9 +238,9 @@ private theorem mfderiv_localModelTangentEquiv (hj : ∀ m, P (j m) = m) (hP𝔮
   simp
 
 /-- **The tubular comparison of the local model with a neighbourhood of an orbit.** Let `G` act
-smoothly and properly on `M`, preserving a two-form `σ`, let `K = G_p`, modelled on a space of
-the dimension of the isotropy algebra `𝔤_p`, and let `Y = G ×_K (𝔪* × V)` be the local model with
-its induced form `Ω`, for a section `j` of
+smoothly and properly on `M`, preserving a two-form `σ`, let `K = G_p`, with a Lie group
+structure, and let `Y = G ×_K (𝔪* × V)` be the local model with its induced form `Ω`, for a
+section `j` of
 `P : 𝔤 → 𝔪` with `j(𝔪)` in the coadjoint stabilizer of `ν` and a subspace `𝔮 ⊆ ker P` such that
 `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`. Let `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` be a linear normal form of `σ` at `p`:
 
@@ -259,7 +259,6 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -304,7 +303,7 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
     exact MulAction.mem_stabilizer_iff.1 hk
   -- The fibre directions of `e` are a linear slice, realized by a tube with that differential.
   obtain ⟨ι, U, Φ, hι, hι0, -, hU, h0U, hUK, hΦ, hsource, -, -, hdΦ⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK hF
+    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK
       (localModelSlice e) (localModelSlice_injective e)
       (isCompl_orbitTangent_range_localModelSlice hp hC e he𝔪 he𝔮) fun k z ↦ heK k z.1 z.2
   have hequiv (g : G) (y) : Φ (g • y) = g • Φ y := by

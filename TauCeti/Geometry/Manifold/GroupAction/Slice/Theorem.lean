@@ -22,19 +22,10 @@ subgroup of `G` acting smoothly on a manifold `Z`, and let `ι : Z → M` be a s
 map. The action map `[g, z] ↦ g • ι z` descends from `G × Z` to the balanced product `G ×_K Z`
 (`TauCeti.BalancedProduct.liftRightTranslation`). This file proves that the descended map is a
 local diffeomorphism at `[g, z]` when the differential of `(g, z) ↦ g • ι z` is onto there and the
-dimensions match, and in particular at the identity coset `[1, z₀]` when `ι` is a transverse slice
-at `z₀`: its differential at `z₀` is injective with range a complement of the orbit tangent space
-`𝔤 · ι z₀`, and `dim K = dim 𝔤_{ι z₀}`. This is the local half of the slice theorem
-`G ×_K S ≅ G • S` for proper actions (Meinrenken, Theorem 1.25), with `K` the stabilizer of `ι z₀`,
-whose Lie algebra is the isotropy algebra `𝔤_{ι z₀}`
-(`TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer`). The linear slice data at a point of a
-proper action are `ProperSMul.exists_equivariant_slice`.
-
-The differential of `(g, z) ↦ g • ι z` at `(1, z₀)` is `(ξ, v) ↦ ξ_M(ι z₀) + dι v`, which is onto
-`T_{ι z₀} M` because the orbit tangent space and the range of `dι` together span it. The
-projection `G × Z → G ×_K Z` is a submersion, so the differential of the descended map at
-`[1, z₀]` is onto too. Since `dim G + dim Z - dim K = dim (𝔤 · ι z₀) + dim Z = dim M`, it is
-bijective, and the inverse function theorem applies.
+dimensions match. The projection `G × Z → G ×_K Z` is a submersion, so the differential of the
+descended map at `[g, z]` is onto too; since `dim G + dim Z - dim K = dim M`, it is bijective, and
+the inverse function theorem applies. At the identity coset `[1, z₀]` the differential of the
+descended map, composed with that of the projection, is `(ξ, v) ↦ ξ_M(ι z₀) + dι v`.
 
 The descended map is `G`-equivariant: left translation by `g` on the `G` factor intertwines
 `(h, z) ↦ h • ι z` with the diffeomorphism `g • ·` of `M`. So surjectivity of the differential at
@@ -53,8 +44,6 @@ diffeomorphism on all of `G ×_K Z`.
 * `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation`: the descended action map
   is a local diffeomorphism at `[g, z]` when the differential of `(g, z) ↦ g • ι z` is onto there
   and `dim G + dim Z = dim M + dim K`.
-* `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_one`: the slice theorem at
-  the identity coset, for a transverse slice `ι`.
 * `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one` and
   `TauCeti.BalancedProduct.isLocalDiffeomorph_liftRightTranslation`: the descended action map is a
   local diffeomorphism along the orbit of `[1, z]`, and everywhere when this holds for every `z`.
@@ -184,45 +173,6 @@ theorem mfderiv_liftRightTranslation_mfderiv_quotientMk_one [CompleteSpace EM]
   rw [InfinitesimalAction.fundamental_apply]
   exact (DFunLike.congr_fun h (ξ, v)).trans
     (mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)) ξ v)
-
-/-- **The slice theorem at the identity coset.** Let `ι : Z → M` be a smooth `K`-equivariant map
-whose differential at `z₀` is injective with range a complement of the orbit tangent space
-`𝔤 · ι z₀`, and let `dim K = dim 𝔤_{ι z₀}`, as for the stabilizer `K = G_{ι z₀}` with its
-closed-subgroup structure. Then `[g, z] ↦ g • ι z` is a local diffeomorphism from `G ×_K Z` at
-`[1, z₀]`. -/
-theorem isLocalDiffeomorphAt_liftRightTranslation_one [CompleteSpace EM] (hι : ContMDiff IZ IM ∞ ι)
-    {z₀ : Z} (hinj : Injective (mfderiv IZ IM ι z₀))
-    (hcompl : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent (ι z₀))
-      (LinearMap.range (mfderiv IZ IM ι z₀).toLinearMap))
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy (ι z₀))) :
-    letI := rightTranslationChartedSpace K Z I IZ F
-    IsLocalDiffeomorphAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞
-      (liftRightTranslation ι) (mk K (K.toRightTranslation 1) z₀) := by
-  -- Every tangent vector at `ι z₀` is `ξ_M(ι z₀) + dι v`, the differential at `(1, z₀)`.
-  have hsurj : Surjective (mfderiv (I.prod IZ) IM (fun p : G × Z ↦ p.1 • ι p.2) (1, z₀)) := by
-    intro (w : TangentSpace IM (ι z₀))
-    have hw : w ∈ (InfinitesimalAction.fundamental I G IM M).orbitTangent (ι z₀) ⊔
-        LinearMap.range (mfderiv IZ IM ι z₀).toLinearMap := by
-      rw [hcompl.sup_eq_top]
-      trivial
-    obtain ⟨a, ha, b, ⟨v, rfl⟩, hab⟩ := Submodule.mem_sup.1 hw
-    obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 ha
-    refine ⟨(ξ, v), ?_⟩
-    rw [mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)), ← hab,
-      InfinitesimalAction.fundamental_apply, ContinuousLinearMap.coe_coe]
-  -- `M` is finite-dimensional, as the onto image of the tangent space `E × EZ` of `G × Z`.
-  have : FiniteDimensional ℝ (TangentSpace (I.prod IZ) ((1 : G), z₀)) :=
-    inferInstanceAs (FiniteDimensional ℝ (E × EZ))
-  have : FiniteDimensional ℝ (TangentSpace IM (ι z₀)) := Module.Finite.of_surjective _ hsurj
-  refine isLocalDiffeomorphAt_liftRightTranslation hι hsurj ?_
-  have h₁ := Submodule.finrank_add_eq_of_isCompl hcompl
-  have h₂ := (InfinitesimalAction.fundamental I G IM M).finrank_orbitTangent_add_finrank_isotropy
-    (ι z₀)
-  have h₃ := LinearMap.finrank_range_of_inj hinj
-  have h₄ : finrank ℝ (TangentSpace IM (ι z₀)) = finrank ℝ EM := rfl
-  have h₅ : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
-  have h₆ : finrank ℝ (TangentSpace IZ z₀) = finrank ℝ EZ := rfl
-  omega
 
 /-- **The descended action map is a local diffeomorphism along the orbit of `[1, z]`.** If the
 differential of `(h, z) ↦ h • ι z` at `(1, z)` is onto and `dim G + dim Z = dim M + dim K`, then

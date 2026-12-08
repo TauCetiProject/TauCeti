@@ -122,14 +122,12 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le (x : M)
   have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) 𝓘(ℝ, V) ∞
       K V := ⟨ρV.contMDiff_apply hρV⟩
   -- The slice theorem for the linear slice `V ⊆ T_x M`.
-  have hF : finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule =
-      finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x) :=
-    Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x
   let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
     (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
   obtain ⟨ι, W, Φ, -, hι0, -, -, h0W, -, hΦ, hsource, htarget, -, -⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
-      (K := K) (p := x) rfl hF V.subtypeL Subtype.val_injective
+      (K := K) (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) (p := x) rfl
+      V.subtypeL Subtype.val_injective
       ((Submodule.range_subtype V).symm ▸ hVc) fun k z ↦ hρVk k z
   refine ⟨Φ.target, Φ.open_target, ?_, ?_, ?_⟩
   · rw [htarget]
