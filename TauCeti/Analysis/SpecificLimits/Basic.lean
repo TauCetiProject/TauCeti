@@ -19,9 +19,9 @@ below, with the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with 
 `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞` of a power series whose
 coefficients are nonnegative from some index `m` onward and whose coefficient at `m` is
 positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
-`n / m`, and with the bound `c / (1 - q)` on the limsup of a sequence with eventual
+`n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
-large `i`.
+large `i`, and with series dominated by a geometric sequence `b / x ^ e`.
 
 ## Main results
 
@@ -48,6 +48,10 @@ large `i`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
   arbitrarily large `i`.
+* `TauCeti.summable_of_le_div_pow`: a nonnegative series with terms at most `b / x ^ e`, where
+  `1 < x`, is summable.
+* `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
+  `(1 - x⁻¹)⁻¹ b / x ^ n`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -233,5 +237,25 @@ theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
     filter_upwards [eventually_ge_atTop N] with i hNi
     simpa only [Nat.add_sub_of_le hNi] using hbound (i - N)
   exact (limsup_le_limsup hcmp ha hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
+
+/-- A nonnegative series whose terms are at most `b / x ^ e`, where `x > 1`, is summable. -/
+theorem summable_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ} (ht : ∀ e, 0 ≤ t e)
+    (htb : ∀ e, t e ≤ b / x ^ e) : Summable t :=
+  ((summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hx)).mul_left
+    b).of_nonneg_of_le ht fun e ↦ by simpa [div_eq_mul_inv] using htb e
+
+/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x > 1`, then its tail
+from `n` adds up to at most `(1 - x⁻¹)⁻¹ b / x ^ n`. -/
+theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ}
+    (ht : ∀ e, 0 ≤ t e) (htb : ∀ e, t e ≤ b / x ^ e) (n : ℕ) :
+    ∑' e, t (e + n) ≤ (1 - x⁻¹)⁻¹ * b / x ^ n := by
+  have hx' : x⁻¹ < 1 := inv_lt_one_of_one_lt₀ hx
+  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * x⁻¹ ^ e :=
+    (htb _).trans_eq <| by rw [pow_add, inv_pow, mul_comm, ← div_div, div_eq_mul_inv _ (x ^ e)]
+  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * x⁻¹ ^ e :=
+        ((summable_nat_add_iff n).2 (summable_of_le_div_pow hx ht htb)).tsum_le_tsum
+          h_geom ((summable_geometric_of_lt_one (by positivity) hx').mul_left _)
+    _ = (1 - x⁻¹)⁻¹ * b / x ^ n := by
+        rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx']; ring
 
 end TauCeti
