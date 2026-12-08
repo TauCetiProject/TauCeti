@@ -41,8 +41,8 @@ ingredients below hold in general and are proved in `TauCeti.Topology.Compactnes
   (`TauCeti.eq_smul_of_hasGradientAt_of_lt_norm`).
 * **The image bound.** A solution of `u_s + i u_t = G(z, u)` whose forcing `G` is a constant `a`
   where `‖w‖ > C`, with boundary values of norm at most `C`, satisfies `‖u‖ ≤ C` on the whole disc
-  (`TauCeti.norm_le_of_fderiv_add_I_smul_eq_of_norm_le_sphere`): where `‖u‖ > C` it solves
-  `u_s + i u_t = a`, so it is harmonic there, and the weak maximum principle applies.
+  (`TauCeti.norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere`): where `‖u‖ > C` it
+  solves `u_s + i u_t = a`, so it is harmonic there, and the weak maximum principle applies.
 * **The exclusion at `λ = 1`.** There the forcing is `a` everywhere, and a solution of
   `u_s + i u_t = a` on the disc of radius `r` with boundary values of norm at most `R` has
   `r ‖a‖ ≤ 2 R` (`TauCeti.mul_norm_le_two_mul_of_hasGradientAt`), by Cauchy's theorem
@@ -53,9 +53,9 @@ ingredients below hold in general and are proved in `TauCeti.Topology.Compactnes
   `H₁(L; ℤ)` vanishes, as for a disc in the class of the constant discs, its symplectic area is
   zero, so its energy is `(1/2) ∫_D ‖G(z, u)‖²`. A forcing of norm at most `M` along the solution
   therefore bounds the energy by `π r² M² / 2`
-  (`TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_add_I_smul_eq`), and without forcing such a
-  disc is constant, at a point of `i(L)` (`TauCeti.exists_eqOn_const_of_fderiv_add_I_smul_eq_zero`),
-  as at `λ = 0`.
+  (`TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq`), and without
+  forcing such a disc is constant, at a point of `i(L)`
+  (`TauCeti.exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero`), as at `λ = 0`.
 * **The family.** Together: for a Hamiltonian family whose gradient is continuous in `(λ, z, w)`,
   one constant bounds the energy of every solution with boundary on `L` in the class of the
   constant discs, for every `λ ∈ [0, 1]`, and every such solution has image in the ball of radius
@@ -69,8 +69,9 @@ about gradients use it as a local instance, as in
 ## Main results
 
 * `TauCeti.mul_norm_le_two_mul_of_hasGradientAt`: the exclusion estimate.
-* `TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_add_I_smul_eq`: the energy bound.
-* `TauCeti.exists_eqOn_const_of_fderiv_add_I_smul_eq_zero`: the discs without forcing are constant.
+* `TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq`: the energy bound.
+* `TauCeti.exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero`: the discs without forcing
+  are constant.
 * `TauCeti.exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt`: the uniform
   bounds on the family.
 
@@ -132,7 +133,7 @@ theorem mul_norm_le_two_mul_of_hasGradientAt {H : ℂ → E → ℝ} {G : ℂ �
     r * ‖a‖ ≤ 2 * R := by
   -- The forcing is `a` everywhere, so `\bar∂u = a / 2` and the mean identity bounds `r ‖a‖ / 2`.
   have hb (z : ℂ) (hz : z ∈ ball c r) : conjWirtingerDeriv u z 1 = (2 : ℂ)⁻¹ • a := by
-    refine conjWirtingerDeriv_apply_one_eq_of_fderiv_add_I_smul_eq ?_
+    refine conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq ?_
     rw [hu z hz, eq_smul_of_hasGradientAt_of_lt_norm (a := a) (t := 1) (C := -1)
       (fun v _ ↦ by rw [hH z hz, one_mul]; exact (real_inner_eq_re_inner ℂ a v).symm)
       (hgrad z hz (u z))
@@ -160,7 +161,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
 with `‖G(z, u(z))‖ ≤ M`. If its boundary loop lifts along a smooth isotropic map `i : L → E` to a
 `C¹` curve tracing a loop whose class in `H₁(L; ℤ)` vanishes, then the energy of `u` on `D` for the
 standard structure of `E` is at most `π r² M² / 2`. -/
-theorem stdComplexLineEnergy_ball_le_of_fderiv_add_I_smul_eq {G : ℂ → E → E} {M : ℝ}
+theorem stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq {G : ℂ → E → E}
+    {M : ℝ}
     (hu₂ : ∀ z ∈ ball c r, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall c r))
     (hu : ∀ z ∈ ball c r, fderiv ℝ u z 1 + I • fderiv ℝ u z I = G z (u z))
     (hM : ∀ z ∈ ball c r, ‖G z (u z)‖ ≤ M) (hi : ContMDiff I' 𝓘(ℝ, E) ∞ i)
@@ -186,7 +188,7 @@ theorem stdComplexLineEnergy_ball_le_of_fderiv_add_I_smul_eq {G : ℂ → E → 
 boundary loop lifts along a smooth isotropic map `i : L → E` to a `C¹` curve tracing a loop whose
 class in `H₁(L; ℤ)` vanishes, then `u` is constant on the closed disc, with value a point of
 `i(L)`. -/
-theorem exists_eqOn_const_of_fderiv_add_I_smul_eq_zero
+theorem exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero
     (hu₂ : ∀ z ∈ ball c r, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall c r))
     (hu : ∀ z ∈ ball c r, fderiv ℝ u z 1 + I • fderiv ℝ u z I = 0)
     (hi : ContMDiff I' 𝓘(ℝ, E) ∞ i)
@@ -250,11 +252,11 @@ theorem exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt
   -- The image bound: far out the forcing is the constant `t a`, and the boundary lies on `i(L)`.
   -- The local real inner product is `Re ⟪·, ·⟫_ℂ` by definition (`real_inner_eq_re_inner`).
   have himage : ∀ z ∈ closedBall c r, ‖u z‖ ≤ C :=
-    norm_le_of_fderiv_add_I_smul_eq_of_norm_le_sphere hr hu₁.continuousOn
+    norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere hr hu₁.continuousOn
       (fun z hz _ ↦ (hu₂ z hz).differentiableAt (by norm_num)) (fun z hz _ ↦ hu z hz)
       (fun z hz w hw ↦ eq_smul_of_hasGradientAt_of_lt_norm (hH t ht z hz) (hgrad t ht z hz w) hw)
       fun z hz ↦ (norm_le_of_forall_circleMap_eq hR hbd hr.le z hz).trans hRC
-  refine ⟨himage, stdComplexLineEnergy_ball_le_of_fderiv_add_I_smul_eq hu₂ hu₁ hu
+  refine ⟨himage, stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq hu₂ hu₁ hu
     (fun z hz ↦ ?_) hi hiso hγ hbd hℓ h0⟩
   -- Along the solution, the forcing is bounded by its maximum on the compact set.
   exact hM (t, z, u z) ⟨ht, ball_subset_closedBall hz,
