@@ -28,8 +28,8 @@ weaker assumption `G x ≤ G y` on the shadowing point.
 
 * `TauCeti.isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt`: the set of shadowed points is open.
 * `TauCeti.isMaxOn_Icc_of_forall_exists_mem_Ioc_le`: if `G` is continuous on `[c, d]`, every
-  point `x` of `(c, d)` has a point `y ∈ (x, b]` with `G x ≤ G y`, and no point of `(d, b]` has a
-  value larger than `G d`, then `G` attains its maximum over `[c, d]` at `d`.
+  point `x` of `(c, d)` has a point `y ∈ (x, b]` with `G x ≤ G y`, and `G y ≤ G d` for every
+  `y ∈ (d, b]`, then `G` attains its maximum over `[c, d]` at `d`.
 * `TauCeti.risingSun`: **the rising sun lemma**.
 
 ## References
@@ -67,7 +67,7 @@ variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology �
   [CompactIccSpace α] [TopologicalSpace β]
 
 /-- If `G` is continuous on `[c, d]`, every point `x` of `(c, d)` has a point `y ∈ (x, b]` with
-`G x ≤ G y`, and no point of `(d, b]` has a value larger than `G d`, then `G ≤ G d` on
+`G x ≤ G y`, and `G y ≤ G d` for every `y ∈ (d, b]`, then `G ≤ G d` on
 `[c, d]`. -/
 theorem isMaxOn_Icc_of_forall_exists_mem_Ioc_le [Preorder β] [ClosedIicTopology β]
     [ClosedIciTopology β] {G : α → β} {b c d : α} (hG : ContinuousOn G (Icc c d))
@@ -114,15 +114,11 @@ theorem risingSun [LinearOrder β] [ClosedIicTopology β] [ClosedIciTopology β]
   subst hE
   refine ⟨isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt (hG.mono Ioo_subset_Icc_self),
     fun c d hcd hsub hc hd => ?_⟩
-  have hIcc : Icc c d ⊆ Icc a b := by
-    rw [← closure_Ioo hcd.ne]
-    exact closure_minimal (fun x hx => Ioo_subset_Icc_self (hsub hx).1) isClosed_Icc
-  have hac : a ≤ c := (hIcc (left_mem_Icc.2 hcd.le)).1
-  have hdb : d ≤ b := (hIcc (right_mem_Icc.2 hcd.le)).2
+  obtain ⟨hac, hdb⟩ := (Ioo_subset_Ioo_iff hcd).1 fun x hx => (hsub hx).1
   -- As `d` is not shadowed, nothing in `(d, b]` rises above `G d`.
   have hd' : ∀ y ∈ Ioc d b, G y ≤ G d := fun y hy => not_lt.1 fun hlt =>
     hd ⟨⟨hac.trans_lt hcd, hy.1.trans_le hy.2⟩, y, hy, hlt⟩
-  have hmax := isMaxOn_Icc_of_forall_exists_mem_Ioc_le (hG.mono hIcc)
+  have hmax := isMaxOn_Icc_of_forall_exists_mem_Ioc_le (hG.mono (Icc_subset_Icc hac hdb))
     (fun x hx => (hsub hx).2.imp fun y hy => ⟨hy.1, hy.2.le⟩) hd'
   have hcd' : G c ≤ G d := isMaxOn_iff.1 hmax c (left_mem_Icc.2 hcd.le)
   -- If `a < c`, then `c ∈ (a, b)` is not shadowed, in particular not by `d`.
