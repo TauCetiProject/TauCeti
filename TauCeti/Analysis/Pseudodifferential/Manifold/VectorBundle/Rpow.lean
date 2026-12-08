@@ -16,8 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 
 /-!
 # Real powers of positive principal symbols on a Hermitian bundle
@@ -41,7 +40,8 @@ Homogeneity is that of the real powers, `(c ^ m a) ^ z = c ^ (m z) a ^ z` for `c
 self-adjoint matrices unless the frame is orthonormal, so their powers are not the readings of
 the powers of `s`. Near a point, read `s` in a local trivialization `t` of `E` through an
 identification of the model fibre with `ℂʳ`, giving `T : E_x ≃ ℂʳ`. With the Gram operator
-`G = (T⁻¹)† T⁻¹` of the frame, which depends smoothly on `x` since the metric does,
+`G = (T⁻¹)† T⁻¹` of the frame, which depends smoothly on `x` since the metric does
+(`Bundle.Trivialization.exists_contMDiffOn_gram`),
 
 `T s(x, ξ) ^ z T⁻¹ = G ^ (-1/2) (G ^ (1/2) (T s(x, ξ) T⁻¹) G ^ (-1/2)) ^ z G ^ (1/2)`
 
@@ -122,6 +122,36 @@ theorem sectionSymbolRpow_of_ne_zero (z : ℝ) {x : M}
       (LinearMap.toContinuousLinearMap (s x ξ) ^ z : E x →L[ℂ] E x) := by
   simp [sectionSymbolRpow, hξ]
 
+/-- The zeroth power of a symbol that is positive at a nonzero covector is the identity there. -/
+theorem sectionSymbolRpow_zero {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hξ : ξ ≠ 0) (hs : (s x ξ).IsPositive) : sectionSymbolRpow V s 0 x ξ = LinearMap.id := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  rw [sectionSymbolRpow_of_ne_zero 0 hξ,
+    CFC.rpow_zero _ (ContinuousLinearMap.nonneg_iff_isPositive.mpr
+      ((LinearMap.isPositive_toContinuousLinearMap_iff _).mpr hs)),
+    ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id]
+
+/-- The first power of a symbol that is positive at a nonzero covector is the symbol itself
+there. -/
+theorem sectionSymbolRpow_one {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hξ : ξ ≠ 0) (hs : (s x ξ).IsPositive) : sectionSymbolRpow V s 1 x ξ = s x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  rw [sectionSymbolRpow_of_ne_zero 1 hξ,
+    CFC.rpow_one _ (ContinuousLinearMap.nonneg_iff_isPositive.mpr
+      ((LinearMap.isPositive_toContinuousLinearMap_iff _).mpr hs)),
+    LinearMap.coe_toContinuousLinearMap]
+
+/-- The real powers of a symbol are positive at every covector: real powers are nonnegative, and
+the junk value `0` is positive. -/
+theorem isPositive_sectionSymbolRpow (z : ℝ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    (sectionSymbolRpow V s z x ξ).IsPositive := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  by_cases hξ : ξ = 0
+  · simp [hξ]
+  rw [sectionSymbolRpow_of_ne_zero z hξ]
+  exact (ContinuousLinearMap.nonneg_iff_isPositive.mp CFC.rpow_nonneg).toLinearMap
+
 variable (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
 include hpos
 
@@ -144,22 +174,6 @@ private theorem isStrictlyPositive_toContinuousLinearMap_sectionSymbolRpow (z : 
   rw [h]
   exact (isStrictlyPositive_toContinuousLinearMap hpos hξ).rpow _ z
 
-/-- The zeroth power of a positive injective symbol is the identity at nonzero covectors. -/
-theorem sectionSymbolRpow_zero {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
-    (hξ : ξ ≠ 0) : sectionSymbolRpow V s 0 x ξ = LinearMap.id := by
-  have := VectorBundle.finiteDimensional ℂ V E x
-  rw [sectionSymbolRpow_of_ne_zero 0 hξ,
-    CFC.rpow_zero _ (isStrictlyPositive_toContinuousLinearMap hpos hξ).nonneg,
-    ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id]
-
-/-- The first power of a positive injective symbol is the symbol itself at nonzero covectors. -/
-theorem sectionSymbolRpow_one {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
-    (hξ : ξ ≠ 0) : sectionSymbolRpow V s 1 x ξ = s x ξ := by
-  have := VectorBundle.finiteDimensional ℂ V E x
-  rw [sectionSymbolRpow_of_ne_zero 1 hξ,
-    CFC.rpow_one _ (isStrictlyPositive_toContinuousLinearMap hpos hξ).nonneg,
-    LinearMap.coe_toContinuousLinearMap]
-
 /-- **Powers add under composition**: `s ^ z ∘ s ^ w = s ^ (z + w)`. -/
 theorem sectionSymbolRpow_comp_sectionSymbolRpow (z w : ℝ) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
@@ -172,16 +186,6 @@ theorem sectionSymbolRpow_comp_sectionSymbolRpow (z w : ℝ) (x : M)
     sectionSymbolRpow_of_ne_zero (z + w) hξ,
     CFC.rpow_add (isStrictlyPositive_toContinuousLinearMap hpos hξ).isUnit,
     ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp]
-
-/-- The real powers of a positive injective symbol are positive at every covector. -/
-theorem isPositive_sectionSymbolRpow (z : ℝ) (x : M)
-    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-    (sectionSymbolRpow V s z x ξ).IsPositive := by
-  have := VectorBundle.finiteDimensional ℂ V E x
-  by_cases hξ : ξ = 0
-  · simp [hξ]
-  exact (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mp
-    (isStrictlyPositive_toContinuousLinearMap_sectionSymbolRpow hpos z hξ)).1
 
 /-- The real powers of a positive injective symbol are injective at nonzero covectors. -/
 theorem sectionSymbolRpow_injective (z : ℝ) {x : M}
@@ -218,54 +222,6 @@ section Smooth
 
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℝ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-
-omit [FiniteDimensional ℂ V] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The Gram operator of a frame in a chart.** For a trivialization `t` of `E` in its atlas, a
-smooth cutoff `φ` supported in its base set, an identification `L` of the model fibre with `ℂʳ` and
-a chart `e` of the maximal atlas, there is a smooth family `K(y)` of operators on `ℂʳ` over
-`e.target` which, wherever `φ(x) = 1` with `x = e⁻¹ y`, is the Gram operator of the frame
-`a ↦ tₓ⁻¹ (L⁻¹ a)`: `⟪a, K(y) b⟫ = ⟪tₓ⁻¹ (L⁻¹ a), tₓ⁻¹ (L⁻¹ b)⟫`. Its matrix entries in the
-standard basis are the inner products of cut-off frame sections, which are smooth since the metric
-is (`ContMDiffOn.extendRCLike_innerₗ_bundle`). -/
-private theorem exists_contDiffOn_gram
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-    {φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hφ : tsupport φ ⊆ t.baseSet) {r : ℕ}
-    (L : V ≃L[ℂ] EuclideanSpace ℂ (Fin r)) :
-    ∃ K : CoordinateSpace n → EuclideanSpace ℂ (Fin r) →L[ℂ] EuclideanSpace ℂ (Fin r),
-      ContDiffOn ℝ ∞ K e.target ∧ ∀ y, φ (e.symm y) = 1 → ∀ a b,
-        inner ℂ a (K y b) =
-          inner ℂ (t.symm (e.symm y) (L.symm a)) (t.symm (e.symm y) (L.symm b)) := by
-  set B := EuclideanSpace.basisFun (Fin r) ℂ
-  set F := fun (j k : Fin r) (y : CoordinateSpace n) ↦ inner ℂ
-    (φ (e.symm y) • t.symm (e.symm y) (L.symm (B j)))
-    (φ (e.symm y) • t.symm (e.symm y) (L.symm (B k)))
-  have hF : ∀ j k, ContDiffOn ℝ ∞ (F j k) e.target := fun j k ↦ by
-    -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
-    let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
-    refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_univ.1
-      ((t.cutoffFrameSection φ hφ (L.symm (B j))).contMDiff.contMDiffOn.extendRCLike_innerₗ_bundle
-        (t.cutoffFrameSection φ hφ (L.symm (B k))).contMDiff.contMDiffOn)).comp_contMDiffOn
-      (contMDiffOn_symm_of_mem_maximalAtlas he) |>.congr fun y _ ↦ ?_)
-    simp only [F, Function.comp_apply, extendRCLike_innerₗ_eq_inner,
-      Trivialization.cutoffFrameSection_apply]
-  refine ⟨fun y ↦ ∑ j, ∑ k, F j k y • (innerSL ℂ (B k)).smulRight (B j),
-    ContDiffOn.sum fun j _ ↦ ContDiffOn.sum fun k _ ↦ (hF j k).smul contDiffOn_const,
-    fun y hy a b ↦ ?_⟩
-  have hx : e.symm y ∈ t.baseSet := hφ (subset_tsupport _ (by simp [hy]))
-  simp only [F, hy, one_smul, ← t.symmL_apply (R := ℂ) hx]
-  -- Expand `a` and `b` in the standard orthonormal basis.
-  conv_rhs => rw [← B.sum_repr' a, ← B.sum_repr' b]
-  simp only [map_sum, map_smul, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
-    sum_apply, smul_apply,
-    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_conj_symm, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  ring
 
 omit [FiniteDimensional ℂ V] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℝ V E]
@@ -325,40 +281,42 @@ private theorem exists_contDiffOn_rpow_frameMatrix
   have hfin : ∀ x, FiniteDimensional ℂ (E x) := fun x ↦ VectorBundle.finiteDimensional ℂ V E x
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he (t' := t) (t := t)
     (by simpa using hφ)
-  obtain ⟨K, hK, hKs⟩ := exists_contDiffOn_gram hE he t hφ L
+  obtain ⟨K, hK, hKs⟩ := t.exists_contMDiffOn_gram hE L
+  have hOt : ∀ q ∈ O, e.symm q.1 ∈ t.baseSet := fun q hq ↦
+    hφ (subset_tsupport _ (by simp [hU _ hq.1.2]))
   -- At a point of `O`, the frame `T = L ∘ tₓ` turns `K` into its Gram operator and `B` into `s`.
   have hT : ∀ q ∈ O, ∃ T : E (e.symm q.1) ≃L[ℂ] EuclideanSpace ℂ (Fin r),
       (∀ w, T.symm w = t.symm (e.symm q.1) (L.symm w)) ∧
       (∀ v, T v = L (t.continuousLinearMapAt ℂ (e.symm q.1) v)) ∧
-      K q.1 = T.symm.gram ∧ (L.arrowCongr L) (A q) = (T : E (e.symm q.1) →L[ℂ] _) ∘L
+      K (e.symm q.1) = T.symm.gram ∧ (L.arrowCongr L) (A q) = (T : E (e.symm q.1) →L[ℂ] _) ∘L
         LinearMap.toContinuousLinearMap (s (e.symm q.1) ((innerSL ℝ q.2).comp
           (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))) ∘L
-        (T.symm : _ →L[ℂ] E (e.symm q.1)) := fun q hq ↦ by
-    have hφq : φ (e.symm q.1) = 1 := hU _ hq.1.2
-    exact exists_frame (hφ (subset_tsupport _ (by simp [hφq]))) L (hKs q.1 hφq) (hAs q hφq)
+        (T.symm : _ →L[ℂ] E (e.symm q.1)) := fun q hq ↦
+    exists_frame (hOt q hq) L (hKs _ (hOt q hq)) (hAs q (hU _ hq.1.2))
   have hξ : ∀ q ∈ O, (innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)) ≠ 0 :=
     fun q hq ↦ (innerSL_comp_mvfderiv_eq_zero_iff
       (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2
-  have hKpos : ∀ q ∈ O, IsStrictlyPositive (K q.1) := fun q hq ↦ by
+  have hKpos : ∀ q ∈ O, IsStrictlyPositive (K (e.symm q.1)) := fun q hq ↦ by
     obtain ⟨T, -, -, hK, -⟩ := hT q hq
     exact hK ▸ T.symm.isStrictlyPositive_gram
-  have hK' : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ K q.1) O :=
-    hK.comp contDiffOn_fst fun q hq ↦ hq.1.1
+  have hK' : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ K (e.symm q.1)) O :=
+    (contMDiffOn_iff_contDiffOn.1 (hK.comp ((contMDiffOn_symm_of_mem_maximalAtlas he).mono
+      inter_subset_left) fun y hy ↦ hy.2)).comp contDiffOn_fst fun q hq ↦ ⟨hq.1.1, hOt q hq⟩
   have hpow : ∀ y : ℝ, ContDiffOn ℝ ∞
-      (fun q : CoordinateSpace n × CoordinateSpace n ↦ K q.1 ^ y) O := fun y ↦
+      (fun q : CoordinateSpace n × CoordinateSpace n ↦ K (e.symm q.1) ^ y) O := fun y ↦
     ((ContinuousLinearMap.contDiffOn_rpow y).restrict_scalars ℝ).comp hK' hKpos
   set B := fun q ↦ (L.arrowCongr L) (A q)
   have hB : ContDiffOn ℝ ∞ B O :=
     ((L.arrowCongr L).toContinuousLinearMap.restrictScalars ℝ).contDiff.comp_contDiffOn
       (hA.mono (prod_mono inter_subset_left subset_rfl))
-  set H := fun q ↦ K q.1 ^ (1 / 2 : ℝ) * B q * K q.1 ^ (-(1 / 2) : ℝ)
+  set H := fun q ↦ K (e.symm q.1) ^ (1 / 2 : ℝ) * B q * K (e.symm q.1) ^ (-(1 / 2) : ℝ)
   have hHpos : ∀ q ∈ O, IsStrictlyPositive (H q) := fun q hq ↦ by
     obtain ⟨T, -, -, hK, hBq⟩ := hT q hq
     simp only [H, B, hBq, hK]
     exact T.isStrictlyPositive_rpow_mul_comp_mul_rpow
       (isStrictlyPositive_toContinuousLinearMap hpos (hξ q hq))
   have hH : ContDiffOn ℝ ∞ H O := ((hpow _).mul hB).mul (hpow _)
-  refine ⟨fun q ↦ K q.1 ^ (-(1 / 2) : ℝ) * H q ^ z * K q.1 ^ (1 / 2 : ℝ),
+  refine ⟨fun q ↦ K (e.symm q.1) ^ (-(1 / 2) : ℝ) * H q ^ z * K (e.symm q.1) ^ (1 / 2 : ℝ),
     ((hpow _).mul (((ContinuousLinearMap.contDiffOn_rpow z).restrict_scalars ℝ).comp hH
       hHpos)).mul (hpow _), fun q hq w ↦ ?_⟩
   obtain ⟨T, hTs, hTa, hK, hBq⟩ := hT q hq
