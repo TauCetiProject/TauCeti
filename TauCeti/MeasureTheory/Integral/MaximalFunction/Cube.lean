@@ -25,8 +25,11 @@ over axis-parallel cubes.
 For an additive Haar measure on a space of dimension `d`, both are comparable with the
 corresponding maximal functions over balls (`TauCeti.maximalFunction` and
 `TauCeti.uncenteredMaximalFunction`), with the constant `√d ^ d` in each direction and for every
-orientation. A cube of half-side `r` contains the ball of radius `r` about its centre and lies in
-the concentric ball of radius `√d r`, whose measure is `√d ^ d` times that of the smaller ball.
+orientation. In positive dimension a cube of half-side `r` contains the open ball of radius `r`
+about its centre and lies in the concentric open ball of radius `√d r`, whose measure is at most
+`√d ^ d` times that of the smaller ball (`TauCeti.setLAverage_cube_le_mul_setLAverage_ball`,
+`TauCeti.setLAverage_ball_le_mul_setLAverage_cube`). In dimension zero every cube and every ball of
+positive size is the whole space, so the maximal functions over cubes and over balls coincide.
 A cube containing `x` lies in the cube of twice the half-side centred at `x`, which gives the
 comparison `M_u f ≤ 2ᵈ M f` between the two cube maximal functions, exactly as for balls
 (`TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`).
@@ -37,10 +40,8 @@ and strong type `(p, p)` inequalities, be used for cubes, at the cost of a dimen
 ## Main declarations
 
 * `TauCeti.cubeMaximalFunction`, `TauCeti.uncenteredCubeMaximalFunction`: the two maximal
-  functions over cubes with edges parallel to `b`.
-* `TauCeti.setLAverage_cube_le_mul_setLAverage_ball`,
-  `TauCeti.setLAverage_ball_le_mul_setLAverage_cube`: an average over a cube and an average over a
-  concentric ball bound each other, up to the factor `√d ^ d`.
+  functions over cubes with edges parallel to `b`, with `TauCeti.lt_cubeMaximalFunction_iff` and
+  `TauCeti.lt_uncenteredCubeMaximalFunction_iff`.
 * `TauCeti.cubeMaximalFunction_le_mul_maximalFunction`,
   `TauCeti.maximalFunction_le_mul_cubeMaximalFunction`: the centred comparisons.
 * `TauCeti.uncenteredCubeMaximalFunction_le_mul_uncenteredMaximalFunction`,
@@ -92,6 +93,12 @@ theorem cubeMaximalFunction_le (h : ∀ r > 0, ⨍⁻ z in b.cube x r, ‖f z‖
     cubeMaximalFunction μ b f x ≤ a := by
   rw [cubeMaximalFunction_def]
   exact iSup₂_le h
+
+/-- The centred cube maximal function exceeds `t` at `x` exactly when the average over some cube
+centred at `x` does. -/
+theorem lt_cubeMaximalFunction_iff :
+    t < cubeMaximalFunction μ b f x ↔ ∃ r > 0, t < ⨍⁻ z in b.cube x r, ‖f z‖ₑ ∂μ := by
+  simp only [cubeMaximalFunction_def, lt_iSup_iff, exists_prop]
 
 /-- The **uncentred cube maximal function** of `f` with respect to `μ`, for cubes with edges
 parallel to the orthonormal basis `b`: the supremum of the averages of `‖f‖ₑ` over the cubes
@@ -151,69 +158,9 @@ theorem cubeMaximalFunction_le_uncenteredCubeMaximalFunction (μ : Measure E)
 
 end Defs
 
-omit [MeasurableSpace E] in
-/-- In dimension zero every cube of positive half-side and every ball of positive radius is the
-whole space. -/
-private theorem cube_eq_ball_of_isEmpty [IsEmpty ι] (b : OrthonormalBasis ι ℝ E) (y x : E)
-    {s : ℝ} (hr : 0 < r) (hs : 0 < s) : b.cube y r = ball x s := by
-  have : Subsingleton E := ⟨fun u v => by rw [← b.sum_repr' u, ← b.sum_repr' v]; simp⟩
-  ext z
-  simp [OrthonormalBasis.mem_cube, hr, hs, Subsingleton.elim z x]
-
-omit [MeasurableSpace E] in
-private theorem sqrt_finrank_pos [Nonempty ι] (b : OrthonormalBasis ι ℝ E) :
-    0 < √(finrank ℝ E : ℝ) := by
-  rw [finrank_eq_card_basis b.toBasis]
-  exact Real.sqrt_pos.2 (by exact_mod_cast Fintype.card_pos)
-
 section Haar
 
 variable [BorelSpace E]
-
-/-- **An average over a cube is at most `√d ^ d` times the average over the concentric ball of
-radius `√d` times its half-side**, for an additive Haar measure on a space of positive dimension
-`d`. -/
-theorem setLAverage_cube_le_mul_setLAverage_ball [Nonempty ι] (μ : Measure E) [μ.IsAddHaarMeasure]
-    (b : OrthonormalBasis ι ℝ E) (g : E → ℝ≥0∞) (c : E) (r : ℝ) :
-    ⨍⁻ z in b.cube c r, g z ∂μ ≤ ENNReal.ofReal (√(finrank ℝ E)) ^ finrank ℝ E *
-      ⨍⁻ z in ball c (√(finrank ℝ E) * r), g z ∂μ := by
-  have := Module.Finite.of_basis b.toBasis
-  rcases le_or_gt r 0 with hr | hr
-  · simp [b.cube_eq_empty.2 hr]
-  have hsub : b.cube c r ⊆ ball c (√(finrank ℝ E) * r) := by
-    rw [finrank_eq_card_basis b.toBasis]; exact b.cube_subset_ball c r
-  have hd := sqrt_finrank_pos b
-  have hvol : μ (ball c (√(finrank ℝ E) * r)) =
-      ENNReal.ofReal (√(finrank ℝ E)) ^ finrank ℝ E * μ (ball c r) := by
-    rw [Measure.addHaar_ball_of_pos μ c (mul_pos hd hr), Measure.addHaar_ball_of_pos μ c hr,
-      mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hd.le, mul_assoc]
-  calc ⨍⁻ z in b.cube c r, g z ∂μ
-      ≤ μ (ball c (√(finrank ℝ E) * r)) / μ (b.cube c r) *
-          ⨍⁻ z in ball c (√(finrank ℝ E) * r), g z ∂μ :=
-        setLAverage_le_div_mul_setLAverage_of_subset hsub measure_ball_lt_top.ne
-    _ ≤ μ (ball c (√(finrank ℝ E) * r)) / μ (ball c r) *
-          ⨍⁻ z in ball c (√(finrank ℝ E) * r), g z ∂μ := by
-        gcongr
-        exact b.ball_subset_cube c r
-    _ = _ := by
-        rw [hvol, ENNReal.mul_div_cancel_right (measure_ball_pos μ c hr).ne'
-          measure_ball_lt_top.ne]
-
-/-- **An average over a ball is at most `√d ^ d` times the average over a concentric cube of
-half-side equal to its radius**, in any orientation, for an additive Haar measure on a space of
-dimension `d`. -/
-theorem setLAverage_ball_le_mul_setLAverage_cube (μ : Measure E) [μ.IsAddHaarMeasure]
-    (b : OrthonormalBasis ι ℝ E) (g : E → ℝ≥0∞) (c : E) (r : ℝ) :
-    ⨍⁻ z in ball c r, g z ∂μ ≤
-      ENNReal.ofReal (√(finrank ℝ E)) ^ finrank ℝ E * ⨍⁻ z in b.cube c r, g z ∂μ := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  calc ⨍⁻ z in ball c r, g z ∂μ ≤ μ (b.cube c r) / μ (ball c r) * ⨍⁻ z in b.cube c r, g z ∂μ :=
-        setLAverage_le_div_mul_setLAverage_of_subset (b.ball_subset_cube c r)
-          (b.measure_cube_lt_top (μ := μ) c r).ne
-    _ ≤ _ := by
-        gcongr
-        exact ENNReal.div_le_of_le_mul (b.addHaar_cube_le_mul_addHaar_ball μ c hr)
 
 /-- **The centred cube maximal function is at most `√d ^ d` times the centred maximal function**,
 for an additive Haar measure on a space of dimension `d` and cubes of any orientation. -/
@@ -222,15 +169,15 @@ theorem cubeMaximalFunction_le_mul_maximalFunction (μ : Measure E) [μ.IsAddHaa
     cubeMaximalFunction μ b f x ≤
       ENNReal.ofReal (√(finrank ℝ E)) ^ finrank ℝ E * maximalFunction μ f x := by
   refine cubeMaximalFunction_le fun r hr => ?_
-  cases isEmpty_or_nonempty ι with
-  | inl _ =>
-    have hd : finrank ℝ E = 0 := by rw [finrank_eq_card_basis b.toBasis, Fintype.card_eq_zero]
-    rw [hd, pow_zero, one_mul, cube_eq_ball_of_isEmpty b x x hr hr]
+  rcases subsingleton_or_nontrivial E with _ | _
+  · rw [finrank_zero_of_subsingleton, pow_zero, one_mul, b.cube_eq_univ x hr,
+      ← Subsingleton.eq_univ_of_nonempty ⟨x, mem_ball_self hr⟩]
     exact setLAverage_le_maximalFunction μ f x hr
-  | inr _ =>
+  · have := Module.Finite.of_basis b.toBasis
+    have hd : 0 < √(finrank ℝ E : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast finrank_pos)
     exact (setLAverage_cube_le_mul_setLAverage_ball μ b _ x r).trans (by
       gcongr
-      exact setLAverage_le_maximalFunction μ f x (mul_pos (sqrt_finrank_pos b) hr))
+      exact setLAverage_le_maximalFunction μ f x (mul_pos hd hr))
 
 /-- **The centred maximal function is at most `√d ^ d` times the centred cube maximal function**,
 for an additive Haar measure on a space of dimension `d` and cubes of any orientation. -/
@@ -249,16 +196,12 @@ theorem uncenteredCubeMaximalFunction_le_mul_uncenteredMaximalFunction (μ : Mea
     uncenteredCubeMaximalFunction μ b f x ≤
       ENNReal.ofReal (√(finrank ℝ E)) ^ finrank ℝ E * uncenteredMaximalFunction μ f x := by
   refine uncenteredCubeMaximalFunction_le fun y r hx => ?_
-  cases isEmpty_or_nonempty ι with
-  | inl _ =>
-    have hd : finrank ℝ E = 0 := by rw [finrank_eq_card_basis b.toBasis, Fintype.card_eq_zero]
-    rw [hd, pow_zero, one_mul, cube_eq_ball_of_isEmpty b y x (b.pos_of_mem_cube hx) one_pos]
+  rcases subsingleton_or_nontrivial E with _ | _
+  · rw [finrank_zero_of_subsingleton, pow_zero, one_mul, b.cube_eq_univ y (b.pos_of_mem_cube hx),
+      ← Subsingleton.eq_univ_of_nonempty ⟨x, mem_ball_self one_pos⟩]
     exact setLAverage_le_uncenteredMaximalFunction μ f (mem_ball_self one_pos)
-  | inr _ =>
-    have hx' : x ∈ ball y (√(finrank ℝ E) * r) := by
-      rw [finrank_eq_card_basis b.toBasis]; exact b.cube_subset_ball y r hx
-    exact (setLAverage_cube_le_mul_setLAverage_ball μ b _ y r).trans
-      (by gcongr; exact setLAverage_le_uncenteredMaximalFunction μ f hx')
+  · exact (setLAverage_cube_le_mul_setLAverage_ball μ b _ y r).trans
+      (by gcongr; exact setLAverage_le_uncenteredMaximalFunction μ f (b.cube_subset_ball y r hx))
 
 /-- **The uncentred maximal function is at most `√d ^ d` times the uncentred cube maximal
 function**, for an additive Haar measure on a space of dimension `d` and cubes of any
