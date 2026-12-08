@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -29,11 +30,11 @@ limit configuration to be a broken continuation cylinder, these pieces must be j
 This file proves the matching conditions, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 assuming that every one-periodic orbit of the end Hamiltonian is nondegenerate.
 
-* **Consecutive levels meet.** Along the positive end, for two levels read at heights `σₖ ≥ 1` and
-  `σ'ₖ` with `σ'ₖ - σₖ → ∞`, and no energy lost between them, the lower level ends at a loop `x`
-  exactly when the upper level starts at `x`
+* **Consecutive levels meet.** Along the positive end, for two levels read at heights `σₖ`,
+  eventually at least `1`, and `σ'ₖ` with `σ'ₖ - σₖ → ∞`, and no energy lost between them, the
+  lower level ends at a loop `x` exactly when the upper level starts at `x`
   (`tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomotopy_of_one_le`). The
-  same holds along the negative end, for heights `σ'ₖ ≤ 0`
+  same holds along the negative end, for heights `σ'ₖ` eventually at most `0`
   (`tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomotopy_of_nonpos`).
 * **The limit meets the levels next to it.** If no energy is lost between the heights `ρ` and
   `Rₖ - ρ`, with `Rₖ → ∞`, the limit `v` ends at a loop `x` exactly when the level at the heights
@@ -123,28 +124,6 @@ private theorem endData (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
     hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq (hH.of_le (by norm_num))
       hx (hnd x hx)⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- On `s ≥ 1` a continuation cylinder solves the Floer equation of `H₁(t) dt` and `J(1, t)`. -/
-private theorem isComplexLinearMap_continuationHomotopy_of_one_le
-    (hJ₁ : ∀ s t, 1 ≤ s → J (s, t) = J (1, t)) {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hz : 1 ≤ z.1)
-    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, z.2) (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u z).toLinearMap := by
-  rwa [ω.perturbedMFDeriv_congr_perturbation (Kt' := fun w ↦ H₁ w.2) u rfl
-    (funext (continuationHomotopy_of_one_le hz)), show J z = J (1, z.2) from hJ₁ z.1 z.2 hz] at hfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- On `s ≤ 0` a continuation cylinder solves the Floer equation of `H₀(t) dt` and `J(0, t)`. -/
-private theorem isComplexLinearMap_continuationHomotopy_of_nonpos
-    (hJ₀ : ∀ s t, s ≤ 0 → J (s, t) = J (0, t)) {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hz : z.1 ≤ 0)
-    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, z.2) (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₀ w.2) u z).toLinearMap := by
-  rwa [ω.perturbedMFDeriv_congr_perturbation (Kt' := fun w ↦ H₀ w.2) u rfl
-    (funext (continuationHomotopy_of_nonpos hz)), show J z = J (0, z.2) from hJ₀ z.1 z.2 hz] at hfl
-
 /-! ### The positive end -/
 
 /-- **Consecutive levels along the positive end of continuation cylinders meet.** Let `ω` be a
@@ -154,12 +133,12 @@ one-periodic orbit nondegenerate, and let the structures `J(s, t)` be equal to `
 be an injective `C¹` map with injective differential into a finite-dimensional normed space.
 
 Let `uₖ` be `C³` continuation cylinders from `H₀` to `H₁`, of period one in `t`, and read them at
-heights `σₖ ≥ 1` and `σ'ₖ` with `σ'ₖ - σₖ → ∞`, with no energy lost between them: for every `δ > 0`
-there is `ρ` such that the energy of `uₖ` for `H₁(t) dt` over `(σₖ + ρ, σ'ₖ - ρ) × [0, 1]` is
-eventually less than `δ`. Let `e(uₖ(s + σₖ, t)) → e(g(s, t))` for all large `s`, and
-`e(uₖ(s + σ'ₖ, t)) → e(g'(s, t))` for all `s` close enough to `-∞`, for `t ∈ [0, 1]`. Then the
-loops of the lower level `g` converge uniformly to `e ∘ x` as `s → ∞` exactly when the loops of the
-upper level `g'` converge uniformly to `e ∘ x` as `s → -∞`. -/
+heights `σₖ`, eventually at least `1`, and `σ'ₖ` with `σ'ₖ - σₖ → ∞`, with no energy lost between
+them: for every `δ > 0` there is `ρ` such that the energy of `uₖ` for `H₁(t) dt` over
+`(σₖ + ρ, σ'ₖ - ρ) × [0, 1]` is eventually less than `δ`. Let `e(uₖ(s + σₖ, t)) → e(g(s, t))` for
+all large `s`, and `e(uₖ(s + σ'ₖ, t)) → e(g'(s, t))` for all `s` close enough to `-∞`, for
+`t ∈ [0, 1]`. Then the loops of the lower level `g` converge uniformly to `e ∘ x` as `s → ∞` exactly
+when the loops of the upper level `g'` converge uniformly to `e ∘ x` as `s → -∞`. -/
 theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomotopy_of_one_le
     (hω : ω.IsNondegenerate) (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H₁))
     (hH₁per : Periodic H₁ 1)
@@ -175,7 +154,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomoto
     (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) (u k) z).toLinearMap)
-    {σ σ' : ℕ → ℝ} (hσ₁ : ∀ k, 1 ≤ σ k) (hσ : Tendsto (fun k ↦ σ' k - σ k) atTop atTop)
+    {σ σ' : ℕ → ℝ} (hσ₁ : ∀ᶠ k in atTop, 1 ≤ σ k) (hσ : Tendsto (fun k ↦ σ' k - σ k) atTop atTop)
     (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioo (σ k + ρ) (σ' k - ρ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (u k) z) <
         ENNReal.ofReal δ)
@@ -189,15 +168,28 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomoto
       TendstoUniformlyOn (fun s t ↦ e (g' (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   obtain ⟨hH₂, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     endData hω hH₁ hJ₁s hJ₁t hJ₁per he he_inj hnd
-  -- Between the heights `σₖ ≥ 1` and `σ'ₖ` the cylinders are Floer cylinders of `H₁`.
-  have hfl₁ (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ioo (σ k) (σ' k) ×ˢ (univ : Set ℝ)) :=
-    isComplexLinearMap_continuationHomotopy_of_one_le hJ₁ ((hσ₁ k).trans hz.1.1.le) (hfl k z)
+  -- The heights `max σₖ 1` lie in the part `s ≥ 1`, and are eventually the heights `σₖ`.
+  have hσσ : ∀ᶠ k in atTop, max (σ k) 1 = σ k := hσ₁.mono fun _ hk ↦ max_eq_left hk
+  -- Between the heights `max σₖ 1` and `σ'ₖ` the cylinders are Floer cylinders of `H₁`.
+  have hfl₁ (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ioo (max (σ k) 1) (σ' k) ×ˢ (univ : Set ℝ)) :=
+    ω.isComplexLinearMap_continuationHomotopy_of_one_le hJ₁
+      ((le_max_right _ _).trans hz.1.1.le) (hfl k z)
+  have hσ₂ : Tendsto (fun k ↦ σ' k - max (σ k) 1) atTop atTop :=
+    hσ.congr' (hσσ.mono fun k hk ↦ by simp only [hk])
+  have hE₂ (δ : ℝ) (hδ : 0 < δ) : ∃ ρ, ∀ᶠ k in atTop,
+      ∫⁻ z in Ioo (max (σ k) 1 + ρ) (σ' k - ρ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (u k) z) <
+          ENNReal.ofReal δ :=
+    (hE δ hδ).imp fun _ hρ ↦ (hρ.and hσσ).mono fun k hk ↦ by simpa only [hk.2] using hk.1
+  have hg₂ : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun k ↦ e (u k (s + max (σ k) 1, t))) atTop (𝓝 (e (g (s, t)))) :=
+    hg.mono fun s hs t ht ↦ (hs t ht).congr' (hσσ.mono fun k hk ↦ by simp only [hk])
   exact ⟨tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hH₁per
       (J := fun t ↦ J (1, t)) hJ₁s hX he he_inj hde hc hJc hiso (fun k ↦ (hu k).contMDiffOn)
-      (fun k s _ t ↦ hper k s t) hfl₁ hσ hE hg hg',
+      (fun k s _ t ↦ hper k s t) hfl₁ hσ₂ hE₂ hg₂ hg',
     tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hH₁per
       (J := fun t ↦ J (1, t)) hJ₁s hX he he_inj hde hc hJc hiso (fun k ↦ (hu k).contMDiffOn)
-      (fun k s _ t ↦ hper k s t) hfl₁ hσ hE hg hg'⟩
+      (fun k s _ t ↦ hper k s t) hfl₁ hσ₂ hE₂ hg₂ hg'⟩
 
 /-- **The limit of continuation cylinders ends where the first level along the positive end
 starts.** Under the hypotheses on the data of
@@ -240,8 +232,9 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomoto
     fun h ↦ ?_⟩
     (tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomotopy_of_one_le
       hω hH₁ hH₁per hJ₁s hJ₁t hJ₁per hJ₁ he he_inj hde hnd hu hper hfl (σ := fun _ ↦ 1) (σ' := R)
-      (fun _ ↦ le_rfl) (by simpa only [sub_eq_add_neg] using
-        tendsto_atTop_add_const_right atTop (-1) hR) (fun δ hδ ↦ ?_)
+      (Eventually.of_forall fun _ ↦ le_rfl)
+      (by simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-1) hR)
+      (fun δ hδ ↦ ?_)
       (g := fun z ↦ v (z.1 + 1, z.2))
       ((tendsto_atTop_add_const_right atTop 1 tendsto_id).eventually hv) hg)
   · simpa only [comp_def, id_eq, neg_add_cancel_right] using
@@ -292,7 +285,7 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_atTop_continuation
   refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hH₁per
     (J := fun t ↦ J (1, t)) hJ₁s hX he he_inj hde hc hJc hiso (σ' := fun k ↦ max (σ' k) 1)
     (fun k ↦ (hu k).contMDiffOn) (fun k s _ t ↦ hper k s t)
-    (fun k z hz ↦ isComplexLinearMap_continuationHomotopy_of_one_le hJ₁
+    (fun k z hz ↦ ω.isComplexLinearMap_continuationHomotopy_of_one_le hJ₁
       ((le_max_right _ _).trans hz.1.le) (hfl k z)) (fun δ hδ ↦ ?_) hux
     (hg.mono fun s hs t ht ↦ (hs t ht).congr' (hσσ.mono fun k hk ↦ by simp only [hk]))
   -- No energy is lost beyond the heights, which are eventually `σ'ₖ`.
@@ -308,12 +301,12 @@ one-periodic orbit nondegenerate, and let the structures `J(s, t)` be equal to `
 be an injective `C¹` map with injective differential into a finite-dimensional normed space.
 
 Let `uₖ` be `C³` continuation cylinders from `H₀` to `H₁`, of period one in `t`, and read them at
-heights `σₖ` and `σ'ₖ ≤ 0` with `σ'ₖ - σₖ → ∞`, with no energy lost between them: for every `δ > 0`
-there is `ρ` such that the energy of `uₖ` for `H₀(t) dt` over `(σₖ + ρ, σ'ₖ - ρ) × [0, 1]` is
-eventually less than `δ`. Let `e(uₖ(s + σₖ, t)) → e(g(s, t))` for all large `s`, and
-`e(uₖ(s + σ'ₖ, t)) → e(g'(s, t))` for all `s` close enough to `-∞`, for `t ∈ [0, 1]`. Then the
-loops of the lower level `g` converge uniformly to `e ∘ x` as `s → ∞` exactly when the loops of the
-upper level `g'` converge uniformly to `e ∘ x` as `s → -∞`. -/
+heights `σₖ` and `σ'ₖ`, eventually at most `0`, with `σ'ₖ - σₖ → ∞`, with no energy lost between
+them: for every `δ > 0` there is `ρ` such that the energy of `uₖ` for `H₀(t) dt` over
+`(σₖ + ρ, σ'ₖ - ρ) × [0, 1]` is eventually less than `δ`. Let `e(uₖ(s + σₖ, t)) → e(g(s, t))` for
+all large `s`, and `e(uₖ(s + σ'ₖ, t)) → e(g'(s, t))` for all `s` close enough to `-∞`, for
+`t ∈ [0, 1]`. Then the loops of the lower level `g` converge uniformly to `e ∘ x` as `s → ∞` exactly
+when the loops of the upper level `g'` converge uniformly to `e ∘ x` as `s → -∞`. -/
 theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomotopy_of_nonpos
     (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H₀))
     (hH₀per : Periodic H₀ 1)
@@ -329,7 +322,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomoto
     (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) (u k) z).toLinearMap)
-    {σ σ' : ℕ → ℝ} (hσ'₀ : ∀ k, σ' k ≤ 0) (hσ : Tendsto (fun k ↦ σ' k - σ k) atTop atTop)
+    {σ σ' : ℕ → ℝ} (hσ'₀ : ∀ᶠ k in atTop, σ' k ≤ 0) (hσ : Tendsto (fun k ↦ σ' k - σ k) atTop atTop)
     (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioo (σ k + ρ) (σ' k - ρ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₀ w.2) (u k) z) <
         ENNReal.ofReal δ)
@@ -343,15 +336,28 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomoto
       TendstoUniformlyOn (fun s t ↦ e (g' (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   obtain ⟨hH₂, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     endData hω hH₀ hJ₀s hJ₀t hJ₀per he he_inj hnd
-  -- Between the heights `σₖ` and `σ'ₖ ≤ 0` the cylinders are Floer cylinders of `H₀`.
-  have hfl₀ (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ioo (σ k) (σ' k) ×ˢ (univ : Set ℝ)) :=
-    isComplexLinearMap_continuationHomotopy_of_nonpos hJ₀ (hz.1.2.le.trans (hσ'₀ k)) (hfl k z)
+  -- The heights `min σ'ₖ 0` lie in the part `s ≤ 0`, and are eventually the heights `σ'ₖ`.
+  have hσσ : ∀ᶠ k in atTop, min (σ' k) 0 = σ' k := hσ'₀.mono fun _ hk ↦ min_eq_left hk
+  -- Between the heights `σₖ` and `min σ'ₖ 0` the cylinders are Floer cylinders of `H₀`.
+  have hfl₀ (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ioo (σ k) (min (σ' k) 0) ×ˢ (univ : Set ℝ)) :=
+    ω.isComplexLinearMap_continuationHomotopy_of_nonpos hJ₀
+      (hz.1.2.le.trans (min_le_right _ _)) (hfl k z)
+  have hσ₂ : Tendsto (fun k ↦ min (σ' k) 0 - σ k) atTop atTop :=
+    hσ.congr' (hσσ.mono fun k hk ↦ by simp only [hk])
+  have hE₂ (δ : ℝ) (hδ : 0 < δ) : ∃ ρ, ∀ᶠ k in atTop,
+      ∫⁻ z in Ioo (σ k + ρ) (min (σ' k) 0 - ρ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₀ w.2) (u k) z) <
+          ENNReal.ofReal δ :=
+    (hE δ hδ).imp fun _ hρ ↦ (hρ.and hσσ).mono fun k hk ↦ by simpa only [hk.2] using hk.1
+  have hg'₂ : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun k ↦ e (u k (s + min (σ' k) 0, t))) atTop (𝓝 (e (g' (s, t)))) :=
+    hg'.mono fun s hs t ht ↦ (hs t ht).congr' (hσσ.mono fun k hk ↦ by simp only [hk])
   exact ⟨tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hH₀per
       (J := fun t ↦ J (0, t)) hJ₀s hX he he_inj hde hc hJc hiso (fun k ↦ (hu k).contMDiffOn)
-      (fun k s _ t ↦ hper k s t) hfl₀ hσ hE hg hg',
+      (fun k s _ t ↦ hper k s t) hfl₀ hσ₂ hE₂ hg hg'₂,
     tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hH₀per
       (J := fun t ↦ J (0, t)) hJ₀s hX he he_inj hde hc hJc hiso (fun k ↦ (hu k).contMDiffOn)
-      (fun k s _ t ↦ hper k s t) hfl₀ hσ hE hg hg'⟩
+      (fun k s _ t ↦ hper k s t) hfl₀ hσ₂ hE₂ hg hg'₂⟩
 
 /-- **The last level along the negative end of continuation cylinders ends where their limit
 starts.** Under the hypotheses on the data of
@@ -392,7 +398,8 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomoto
   -- The limit is the level at the constant heights `0`.
   tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationHomotopy_of_nonpos hω hH₀
     hH₀per hJ₀s hJ₀t hJ₀per hJ₀ he he_inj hde hnd hu hper hfl (σ := R) (σ' := fun _ ↦ 0)
-    (fun _ ↦ le_rfl) (by simpa only [zero_sub, comp_def] using tendsto_neg_atBot_atTop.comp hR)
+    (Eventually.of_forall fun _ ↦ le_rfl)
+    (by simpa only [zero_sub, comp_def] using tendsto_neg_atBot_atTop.comp hR)
     (by simpa only [zero_sub] using hE) hg (by simpa only [add_zero] using hv)
 
 /-- **The first level along the negative end of continuation cylinders starts at their end orbit.**
@@ -438,7 +445,7 @@ theorem tendstoUniformlyOn_atBot_of_forall_tendstoUniformlyOn_atBot_continuation
   refine tendstoUniformlyOn_atBot_of_floer_of_forall_tendstoUniformlyOn_atBot hω hH₂ hH₀per
     (J := fun t ↦ J (0, t)) hJ₀s hX he he_inj hde hc hJc hiso (σ := fun k ↦ min (σ k) 0)
     (fun k ↦ (hu k).contMDiffOn) (fun k s _ t ↦ hper k s t)
-    (fun k z hz ↦ isComplexLinearMap_continuationHomotopy_of_nonpos hJ₀
+    (fun k z hz ↦ ω.isComplexLinearMap_continuationHomotopy_of_nonpos hJ₀
       (hz.1.le.trans (min_le_right _ _)) (hfl k z)) (fun δ hδ ↦ ?_) hux
     (hg.mono fun s hs t ht ↦ (hs t ht).congr' (hσσ.mono fun k hk ↦ by simp only [hk]))
   -- No energy is lost below the heights, which are eventually `σₖ`.
