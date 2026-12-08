@@ -120,14 +120,17 @@ theorem percolationProb_le_mul_pow (d n : ℕ) (p : I) :
         rw [Finset.sum_const, nsmul_eq_mul]
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast hA) (pow_nonneg p.property.1 _)
 
+/-- For `d ≥ 1`, the real number `2d - 1` is at least `1`. -/
+private theorem one_le_two_mul_sub_one (hd : 0 < d) : (1 : ℝ) ≤ 2 * d - 1 := by
+  have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  linarith
+
 /-- **No percolation for small `p`.** If `(2d - 1) p < 1`, then `θ(p) = 0`. -/
 theorem percolationProb_eq_zero_of_mul_lt_one {p : I} (h : (2 * (d : ℝ) - 1) * p < 1) :
     percolationProb d p = 0 := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · exact percolationProb_zero_left p
-  have hd' : (1 : ℝ) ≤ 2 * d - 1 := by
-    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    linarith
+  have hd' := one_le_two_mul_sub_one hd
   have hlim : Tendsto (fun n : ℕ => (2 * d * p : ℝ) * ((2 * d - 1 : ℝ) * p) ^ n) atTop (𝓝 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one
       (mul_nonneg (by linarith) p.property.1) h).const_mul (2 * d * p : ℝ)
@@ -142,9 +145,7 @@ being taken in `ℝ`; for `d = 0` the left side is `-1`. -/
 theorem one_div_le_criticalProb (d : ℕ) : 1 / (2 * (d : ℝ) - 1) ≤ criticalProb d := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · norm_num
-  have hd' : (1 : ℝ) ≤ 2 * d - 1 := by
-    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    linarith
+  have hd' := one_le_two_mul_sub_one hd
   refine le_of_forall_lt_imp_le_of_dense fun c hc => ?_
   rcases lt_or_ge c 0 with hc0 | hc0
   · exact hc0.le.trans (criticalProb_nonneg d)
