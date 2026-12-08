@@ -23,7 +23,7 @@ The multigrid iteration matrix is defined by the recursion `M₀ = 0` and
 error propagation matrix of the cycle: if the fine level matrices are invertible, one cycle maps
 the error `x - A_ℓ⁻¹ b` to `M_ℓ (x - A_ℓ⁻¹ b)`. It also writes `M_{ℓ+1}` as the two-grid matrix
 plus a perturbation through the coarse iteration matrix, the identity behind the convergence
-proofs of the W-cycle and the V-cycle by perturbation of the two-grid bound.
+proof of the W-cycle (`γ ≥ 2`) by perturbation of the two-grid bound.
 
 Everything here is algebraic. The smoothing steps make sense over any ring, and the cycle over any
 commutative ring; `A⁻¹` is Mathlib's `Matrix.inv`, which is `0` at a singular matrix.
@@ -85,13 +85,11 @@ theorem smooth_succ (ℓ ν : ℕ) (b x : Fin (H.size ℓ) → R) :
 smoothing iteration matrix: `smooth ℓ ν b x - z = S_ℓ^ν (x - z)`. -/
 theorem smooth_sub_eq (ℓ ν : ℕ) {b z : Fin (H.size ℓ) → R} (hz : H.A ℓ *ᵥ z = b)
     (x : Fin (H.size ℓ) → R) : H.smooth ℓ ν b x - z = H.smoother ℓ ^ ν *ᵥ (x - z) := by
-  induction ν with
-  | zero => simp
-  | succ ν ih =>
-    rw [smooth_succ, pow_succ', ← Matrix.mulVec_mulVec, ← ih, smoother_def, Matrix.sub_mulVec,
-      Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
-    simp only [Matrix.mulVec_sub, hz]
-    abel
+  -- One smoothing step multiplies the error by `S_ℓ`.
+  refine Matrix.iterate_sub_eq_pow_mulVec (fun y ↦ ?_) ν x
+  simp only [smoother_def, Matrix.sub_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec,
+    Matrix.mulVec_sub, hz]
+  abel
 
 end Ring
 
@@ -182,16 +180,16 @@ theorem multigridIterate_sub_eq (ν₁ ν₂ γ : ℕ) (hunit : ∀ ℓ, IsUnit 
     -- `γ` coarse cycles from `0` return `(I - M_ℓ^γ) A_ℓ⁻¹ d`.
     have hcoarse : (H.multigridIterate ν₁ ν₂ γ ℓ d)^[γ] 0 =
         (1 - H.multigridMatrix ν₁ ν₂ γ ℓ ^ γ) *ᵥ ((H.A ℓ)⁻¹ *ᵥ d) := by
-      have h := (Function.Semiconj.iterate_right (f := (· - (H.A ℓ)⁻¹ *ᵥ d)) (ih d) γ 0).trans
-        (Matrix.mulVec_iterate_apply _ _ _)
-      dsimp only at h
+      have h := Matrix.iterate_sub_eq_pow_mulVec (ih d) γ 0
       rw [zero_sub, Matrix.mulVec_neg, sub_eq_iff_eq_add] at h
       rw [h, Matrix.sub_mulVec, Matrix.one_mulVec]
       abel
     -- The restricted residual is `-r_ℓ A_{ℓ+1} S^ν₁ (x - z)`.
     have hd : d = -((H.restr ℓ * H.A (ℓ + 1) * H.smoother (ℓ + 1) ^ ν₁) *ᵥ (x - z)) := by
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← H.smooth_sub_eq (ℓ + 1) ν₁ hz x,
-        Matrix.mulVec_sub (H.A (ℓ + 1)) x₁ z, hz, ← Matrix.mulVec_neg, neg_sub]
+      have hx₁ : x₁ = z + H.smoother (ℓ + 1) ^ ν₁ *ᵥ (x - z) :=
+        eq_add_of_sub_eq' (H.smooth_sub_eq (ℓ + 1) ν₁ hz x)
+      simp only [d, hx₁, Matrix.mulVec_add, hz, sub_add_cancel_left, Matrix.mulVec_neg,
+        ← Matrix.mulVec_mulVec]
     -- After the coarse-grid correction the error is `(I - p_ℓ (I - M_ℓ^γ) A_ℓ⁻¹ r_ℓ A_{ℓ+1}) S^ν₁`
     -- applied to `x - z`.
     have hcorr : x₁ + H.prol ℓ *ᵥ (H.multigridIterate ν₁ ν₂ γ ℓ d)^[γ] 0 - z =
@@ -210,8 +208,7 @@ theorem iterate_multigridIterate_sub_eq (ν₁ ν₂ γ : ℕ) (hunit : ∀ ℓ,
     (ℓ k : ℕ) (b x : Fin (H.size ℓ) → R) :
     (H.multigridIterate ν₁ ν₂ γ ℓ b)^[k] x - (H.A ℓ)⁻¹ *ᵥ b =
       H.multigridMatrix ν₁ ν₂ γ ℓ ^ k *ᵥ (x - (H.A ℓ)⁻¹ *ᵥ b) :=
-  (Function.Semiconj.iterate_right (f := (· - (H.A ℓ)⁻¹ *ᵥ b))
-    (H.multigridIterate_sub_eq ν₁ ν₂ γ hunit ℓ b) k x).trans (Matrix.mulVec_iterate_apply _ _ _)
+  Matrix.iterate_sub_eq_pow_mulVec (H.multigridIterate_sub_eq ν₁ ν₂ γ hunit ℓ b) k x
 
 end CommRing
 
