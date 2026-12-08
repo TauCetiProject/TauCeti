@@ -48,6 +48,11 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
+* `TauCeti.ordinaryHypergeometricCoefficient_one_add_one`,
+  `TauCeti.hasSum_ordinaryHypergeometric_one_add_one`: the coefficients and series of
+  `₂F₁(a, 1; a + 1; z)`.
+* `TauCeti.ordinaryHypergeometric_neg_natCast_neg_natCast`: with equal nonpositive integer
+  first and third parameters, `₂F₁(−m, b; −m; z)` is the first `m + 1` binomial-series terms.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
@@ -104,6 +109,27 @@ theorem ordinaryHypergeometricCoefficient_add_one {K : Type*} [Field K] (a b c :
   simp only [ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
     Nat.cast_one, ascPochhammer_succ_eval, div_eq_mul_inv, mul_inv]
   ring
+
+/-- The `n`-th coefficient of `₂F₁(a, 1; a + 1; ·)` is `a / (a + n)`, when `a` is none of
+`0, -1, …, -n`. -/
+theorem ordinaryHypergeometricCoefficient_one_add_one {K : Type*} [Field K] [CharZero K] {a : K}
+    {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) :
+    ordinaryHypergeometricCoefficient a 1 (a + 1) n = a / (a + n) := by
+  induction n with
+  | zero =>
+    have h₀ : a ≠ 0 := by simpa using ha 0 le_rfl
+    simp [ordinaryHypergeometricCoefficient, h₀]
+  | succ n ih =>
+    have han (k : ℕ) (hk : k ≤ n + 1) : a + k ≠ 0 := fun h =>
+      ha k hk (eq_neg_of_add_eq_zero_left h)
+    have h₁ := han n n.le_succ
+    have h₂ : a + ((n : K) + 1) ≠ 0 := mod_cast han (n + 1) le_rfl
+    have h₂' : a + 1 + (n : K) ≠ 0 := by rwa [add_assoc, add_comm 1]
+    have h₃ : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    rw [ordinaryHypergeometricCoefficient_add_one, ih fun k hk => ha k (hk.trans n.le_succ)]
+    push_cast
+    field_simp
+    ring
 
 /-- With lower parameter `1`, the hypergeometric coefficient `(a)ₙ (b)ₙ / ((1)ₙ n!)` is the product
 of the generalized multichoose numbers `(a)ₙ / n!` and `(b)ₙ / n!`. -/
@@ -165,6 +191,15 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
     (mem_eball_ordinaryHypergeometricSeries_radius a b c hx)
   rw [ordinaryHypergeometricSeries_apply_eq'] at h
   exact h
+
+/-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
+nonpositive integer. -/
+theorem hasSum_ordinaryHypergeometric_one_add_one {𝕂 𝔸 : Type*} [RCLike 𝕂]
+    [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a : 𝕂} (ha : ∀ k : ℕ, a ≠ -k)
+    {x : 𝔸} (hx : ‖x‖ < 1) :
+    HasSum (fun n : ℕ => (a / (a + n)) • x ^ n) (₂F₁ a 1 (a + 1) x) := by
+  simpa only [ordinaryHypergeometricCoefficient_one_add_one fun k _ => ha k] using
+    hasSum_ordinaryHypergeometric a 1 (a + 1) hx
 
 variable {𝔸} in
 /-- Inside the open unit ball, the hypergeometric series `∑ (a)ₙ (b)ₙ / ((c)ₙ n!) xⁿ` converges
@@ -249,6 +284,23 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   refine tsum_eq_sum fun k hk => ?_
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
+
+/-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
+the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
+theorem ordinaryHypergeometric_neg_natCast_neg_natCast {𝕂 𝔸 : Type*} [Field 𝕂] [CharZero 𝕂]
+    [Ring 𝔸] [Algebra 𝕂 𝔸] [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] (m : ℕ) (b : 𝕂) (z : 𝔸) :
+    ₂F₁ (-m : 𝕂) b (-m : 𝕂) z =
+      ∑ k ∈ Finset.range (m + 1), ((k ! : 𝕂)⁻¹ * (ascPochhammer 𝕂 k).eval b) • z ^ k := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hne : (ascPochhammer 𝕂 k).eval (-(m : 𝕂)) ≠ 0 := by
+    rw [Ne, ascPochhammer_eval_eq_zero_iff]
+    rintro ⟨l, hl, h⟩
+    have hlm : l = m := by exact_mod_cast h.trans (neg_neg (m : 𝕂))
+    have := Finset.mem_range.1 hk
+    omega
+  congr 1
+  field_simp
 
 end Terminating
 

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.SpecialFunctions.Complex.LogAddSqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -42,9 +42,6 @@ and the fourth are the third and the fifth at `-i z` and `i z`.
 
 ## Main results
 
-* `TauCeti.ordinaryHypergeometricCoefficient_one_add_one`,
-  `TauCeti.hasSum_ordinaryHypergeometric_one_add_one`: the series of `F(a, 1; a + 1; z)`.
-* `TauCeti.ordinaryHypergeometric_neg_natCast_neg_natCast`: `₂F₁ (-m) b (-m) z` as a finite sum.
 * `Complex.mul_ordinaryHypergeometric_one_one_two`: DLMF 15.4.1.
 * `Complex.two_mul_mul_ordinaryHypergeometric_one_half_one_three_halves_sq`: DLMF 15.4.2.
 * `Complex.mul_ordinaryHypergeometric_one_half_one_three_halves_neg_sq`: DLMF 15.4.3.
@@ -66,59 +63,6 @@ The proofs of 15.4.1, 15.4.3 and 15.4.5 are adapted from B. Braams, `lean-DLMF`,
 -/
 
 public section
-
-open scoped Nat
-
-namespace TauCeti
-
-/-- The `n`-th coefficient of `₂F₁(a, 1; a + 1; ·)` is `a / (a + n)`, when `a` is none of
-`0, -1, …, -n`. -/
-theorem ordinaryHypergeometricCoefficient_one_add_one {K : Type*} [Field K] [CharZero K] {a : K}
-    {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) :
-    ordinaryHypergeometricCoefficient a 1 (a + 1) n = a / (a + n) := by
-  induction n with
-  | zero =>
-    have h₀ : a ≠ 0 := by simpa using ha 0 le_rfl
-    simp [ordinaryHypergeometricCoefficient, h₀]
-  | succ n ih =>
-    have han (k : ℕ) (hk : k ≤ n + 1) : a + k ≠ 0 := fun h =>
-      ha k hk (eq_neg_of_add_eq_zero_left h)
-    have h₁ := han n n.le_succ
-    have h₂ : a + ((n : K) + 1) ≠ 0 := mod_cast han (n + 1) le_rfl
-    have h₂' : a + 1 + (n : K) ≠ 0 := by rwa [add_assoc, add_comm 1]
-    have h₃ : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
-    rw [ordinaryHypergeometricCoefficient_add_one, ih fun k hk => ha k (hk.trans n.le_succ)]
-    push_cast
-    field_simp
-    ring
-
-/-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
-nonpositive integer. -/
-theorem hasSum_ordinaryHypergeometric_one_add_one {𝕂 𝔸 : Type*} [RCLike 𝕂]
-    [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a : 𝕂} (ha : ∀ k : ℕ, a ≠ -k)
-    {x : 𝔸} (hx : ‖x‖ < 1) :
-    HasSum (fun n : ℕ => (a / (a + n)) • x ^ n) (₂F₁ a 1 (a + 1) x) := by
-  simpa only [ordinaryHypergeometricCoefficient_one_add_one fun k _ => ha k] using
-    hasSum_ordinaryHypergeometric a 1 (a + 1) hx
-
-/-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
-the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
-theorem ordinaryHypergeometric_neg_natCast_neg_natCast {𝕂 𝔸 : Type*} [Field 𝕂] [CharZero 𝕂]
-    [Ring 𝔸] [Algebra 𝕂 𝔸] [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] (m : ℕ) (b : 𝕂) (z : 𝔸) :
-    ₂F₁ (-m : 𝕂) b (-m : 𝕂) z =
-      ∑ k ∈ Finset.range (m + 1), ((k ! : 𝕂)⁻¹ * (ascPochhammer 𝕂 k).eval b) • z ^ k := by
-  rw [ordinaryHypergeometric_neg_nat_eq_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hne : (ascPochhammer 𝕂 k).eval (-(m : 𝕂)) ≠ 0 := by
-    rw [Ne, ascPochhammer_eval_eq_zero_iff]
-    rintro ⟨l, hl, h⟩
-    have hlm : l = m := by exact_mod_cast h.trans (neg_neg (m : 𝕂))
-    have := Finset.mem_range.1 hk
-    omega
-  congr 1
-  field_simp
-
-end TauCeti
 
 namespace Complex
 
@@ -150,13 +94,13 @@ theorem mul_ordinaryHypergeometric_one_half_one_three_halves_neg_sq {z : ℂ} (h
     exact pow_lt_one₀ (norm_nonneg z) hz two_ne_zero
   have h := (hasSum_ordinaryHypergeometric_one_add_one (a := (1 / 2 : ℂ))
     (ne_neg_natCast_of_re_pos (by norm_num)) hz2).mul_left z
-  rw [show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num] at h
+  norm_num at h
   refine h.unique ?_
   convert hasSum_arctan hz using 1
   funext n
   have hn : (2 * (n : ℂ) + 1) ≠ 0 := mod_cast (2 * n).succ_ne_zero
   have hn' : (1 + 2 * (n : ℂ)) ≠ 0 := by rwa [add_comm]
-  rw [smul_eq_mul, neg_pow, ← pow_mul, pow_succ]
+  rw [neg_pow, ← pow_mul, pow_succ]
   push_cast
   field_simp
   ring
@@ -225,8 +169,8 @@ private theorem hasDerivAt_mul_ordinaryHypergeometric_neg_sq {w : ℂ} (hw : ‖
   have h := (hasDerivAt_id' w).mul ((hR.comp w hsq).const_mul (Gamma (3 / 2)))
   -- the contiguous relation, with `𝐅(1/2, 1/2; 1/2; u) = (1 - u) ^ (-1/2) / Γ(1/2)`
   have h₁ := mul_deriv_regularizedGaussHGFun_add_mul_eq (1 / 2) (1 / 2) (1 / 2) hu
-  rw [show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num,
-    regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma _ _ hu, sub_neg_eq_add, cpow_neg, hs,
+  norm_num at h₁
+  rw [regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma _ _ hu, sub_neg_eq_add, cpow_neg, hs,
     eq_div_iff hΓ] at h₁
   simp only [← Gamma_mul_regularizedGaussHGFun hc]
   -- `h` is for the pointwise product with a composition, which unfolds to the function here
