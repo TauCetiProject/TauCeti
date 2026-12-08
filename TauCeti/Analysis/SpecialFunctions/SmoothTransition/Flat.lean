@@ -14,21 +14,25 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 The function `e = expNegInvGlue`, equal to `exp (-1 / x)` for `x > 0` and to `0` for `x ≤ 0`,
 vanishes at `0` together with all its derivatives, faster than every power of `x`. Precisely:
 
-* every derivative of `e` is a polynomial in `x⁻¹` times `e`
+* every derivative of `x ↦ p(x⁻¹) e(x)`, for a polynomial `p`, is of the same form
+  (`expNegInvGlue.exists_iteratedDeriv_polynomial_eval_inv_mul`); in particular every derivative
+  of `e` is a polynomial in `x⁻¹` times `e`
   (`expNegInvGlue.exists_iteratedDeriv_eq_polynomial_eval_inv_mul`), so it vanishes on `(-∞, 0]`
-  (`expNegInvGlue.iteratedDeriv_of_nonpos`);
+  (`expNegInvGlue.iteratedDeriv_eq_zero_of_nonpos`);
 * `x⁻ᵐ e⁽ʲ⁾(x) → 0` as `x → 0`, for every `m` and `j`
-  (`expNegInvGlue.tendsto_inv_pow_mul_iteratedDeriv`);
+  (`expNegInvGlue.tendsto_inv_pow_mul_iteratedDeriv`), and `x ↦ x⁻ᵐ e⁽ʲ⁾(x)` is continuous
+  (`expNegInvGlue.continuous_inv_pow_mul_iteratedDeriv`);
 * on every bounded interval, `|e⁽ʲ⁾(x)| ≤ C |x|ᵐ`
   (`expNegInvGlue.exists_abs_iteratedDeriv_le_mul_pow`);
 * so for a weight `G` of polynomial growth `G(x) ≤ c x⁻ᵏ` on a collar `(0, x₀]` of the face
   `x = 0`, every weighted supremum `sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|` is finite
-  (`expNegInvGlue.iSup_mul_inv_pow_mul_iteratedDeriv_ne_top`).
+  (`expNegInvGlue.biSup_mul_inv_pow_mul_eNorm_iteratedDeriv_ne_top`).
 
 This is the model of a perturbation that is flat on a true face in the sense of Floer's spaces
-`C_ε`: it belongs to every weighted space whose weights blow up at the face like a power of the
-collar coordinate (`TauCeti.FaceFlatCarrier`). Vanishing on the face is not enough for this. The
-identity `x ↦ x` vanishes at `0`, but `x⁻ᵐ · x = x¹⁻ᵐ` is unbounded on `(0, x₀]` for `m ≥ 2`.
+`C_ε`: every weighted collar supremum `sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|` is finite, the kind of
+bound that the weights of the face-flat carrier `TauCeti.FaceFlatCarrier` impose on its elements.
+Vanishing on the face is not enough for this. The identity `x ↦ x` vanishes at `0`, but
+`x⁻ᵐ · x = x¹⁻ᵐ` is unbounded on `(0, x₀]` for `m ≥ 2`.
 
 Mathlib proves the smoothness of `expNegInvGlue` by showing that `x ↦ p(x⁻¹) e(x)` has derivative
 `x ↦ q(x⁻¹) e(x)` for the polynomial `q = X² (p - p')`
@@ -49,7 +53,7 @@ open scoped ENNReal Topology
 namespace expNegInvGlue
 
 /-- The derivatives of `x ↦ p(x⁻¹) expNegInvGlue x` are of the same form. -/
-private theorem exists_iteratedDeriv_polynomial_eval_inv_mul_eq (j : ℕ) (p : ℝ[X]) :
+theorem exists_iteratedDeriv_polynomial_eval_inv_mul (j : ℕ) (p : ℝ[X]) :
     ∃ q : ℝ[X], iteratedDeriv j (fun x ↦ p.eval x⁻¹ * expNegInvGlue x) =
       fun x ↦ q.eval x⁻¹ * expNegInvGlue x := by
   induction j generalizing p with
@@ -64,10 +68,11 @@ private theorem exists_iteratedDeriv_polynomial_eval_inv_mul_eq (j : ℕ) (p : �
 /-- Every derivative of `expNegInvGlue` is a polynomial in `x⁻¹` times `expNegInvGlue`. -/
 theorem exists_iteratedDeriv_eq_polynomial_eval_inv_mul (j : ℕ) :
     ∃ q : ℝ[X], iteratedDeriv j expNegInvGlue = fun x ↦ q.eval x⁻¹ * expNegInvGlue x := by
-  simpa using exists_iteratedDeriv_polynomial_eval_inv_mul_eq j 1
+  simpa using exists_iteratedDeriv_polynomial_eval_inv_mul j 1
 
 /-- Every derivative of `expNegInvGlue` vanishes on `(-∞, 0]`, the point `0` included. -/
-theorem iteratedDeriv_of_nonpos {x : ℝ} (hx : x ≤ 0) (j : ℕ) :
+@[simp]
+theorem iteratedDeriv_eq_zero_of_nonpos {x : ℝ} (hx : x ≤ 0) (j : ℕ) :
     iteratedDeriv j expNegInvGlue x = 0 := by
   obtain ⟨q, hq⟩ := exists_iteratedDeriv_eq_polynomial_eval_inv_mul j
   simp [hq, zero_of_nonpos hx]
@@ -81,7 +86,7 @@ theorem tendsto_inv_pow_mul_iteratedDeriv (m j : ℕ) :
   simp [hq, mul_assoc]
 
 /-- The function `x ↦ x⁻ᵐ e⁽ʲ⁾(x)`, extended by its limit `0` at `0`, is continuous. -/
-private theorem continuous_inv_pow_mul_iteratedDeriv (m j : ℕ) :
+theorem continuous_inv_pow_mul_iteratedDeriv (m j : ℕ) :
     Continuous fun x ↦ x⁻¹ ^ m * iteratedDeriv j expNegInvGlue x := by
   obtain ⟨q, hq⟩ := exists_iteratedDeriv_eq_polynomial_eval_inv_mul j
   convert continuous_polynomial_eval_inv_mul (X ^ m * q) using 2 with x
@@ -96,7 +101,7 @@ theorem exists_abs_iteratedDeriv_le_mul_pow (m j : ℕ) (r : ℝ) :
   refine ⟨C, fun x hx ↦ ?_⟩
   rcases eq_or_ne x 0 with rfl | hx0
   · have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (abs_le.1 hx))
-    simp only [iteratedDeriv_of_nonpos le_rfl, abs_zero]
+    simp only [iteratedDeriv_eq_zero_of_nonpos le_rfl, abs_zero]
     positivity
   have h := hC x (abs_le.1 hx)
   rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_inv] at h
@@ -111,7 +116,7 @@ theorem exists_abs_iteratedDeriv_le_mul_pow (m j : ℕ) (r : ℝ) :
 growth `G(x) ≤ c x⁻ᵏ` on the collar `(0, x₀]` of the face `x = 0`, the weighted supremum
 `sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|` of every derivative of `e = expNegInvGlue` is finite, for
 every power `m`. A weight bounded up to the face is the case `k = 0`. -/
-theorem iSup_mul_inv_pow_mul_iteratedDeriv_ne_top {G : ℝ → ℝ≥0∞} {x₀ : ℝ} {c : ℝ≥0∞} {k : ℕ}
+theorem biSup_mul_inv_pow_mul_eNorm_iteratedDeriv_ne_top {G : ℝ → ℝ≥0∞} {x₀ : ℝ} {c : ℝ≥0∞} {k : ℕ}
     (hc : c ≠ ∞) (hG : ∀ x ∈ Ioc 0 x₀, G x ≤ c * (ENNReal.ofReal x)⁻¹ ^ k) (m j : ℕ) :
     ⨆ x ∈ Ioc 0 x₀, G x * (ENNReal.ofReal x)⁻¹ ^ m * ‖iteratedDeriv j expNegInvGlue x‖ₑ ≠ ∞ := by
   obtain ⟨C, hC⟩ := exists_abs_iteratedDeriv_le_mul_pow (k + m) j x₀
@@ -125,14 +130,16 @@ theorem iSup_mul_inv_pow_mul_iteratedDeriv_ne_top {G : ℝ → ℝ≥0∞} {x₀
     have := hC x (by rw [abs_of_pos hx0]; exact hx.2)
     rwa [abs_of_pos hx0] at this
   have hx' : ENNReal.ofReal x ^ (k + m) ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hx0).ne'
-  have hx'' : ENNReal.ofReal x ^ (k + m) ≠ ∞ := by finiteness
+  have hcancel : (ENNReal.ofReal x)⁻¹ ^ (k + m) * ENNReal.ofReal x ^ (k + m) = 1 := by
+    rw [← ENNReal.inv_pow]
+    exact ENNReal.inv_mul_cancel hx' (by finiteness)
   calc G x * (ENNReal.ofReal x)⁻¹ ^ m * ‖iteratedDeriv j expNegInvGlue x‖ₑ
       ≤ c * (ENNReal.ofReal x)⁻¹ ^ k * (ENNReal.ofReal x)⁻¹ ^ m *
           (ENNReal.ofReal C * ENNReal.ofReal x ^ (k + m)) := by
         gcongr
         exact hG x hx
-    _ = c * ENNReal.ofReal C := by
-        rw [mul_assoc c, ← pow_add, ← ENNReal.inv_pow, mul_comm (ENNReal.ofReal C), ← mul_assoc,
-          mul_assoc c, ENNReal.inv_mul_cancel hx' hx'', mul_one]
+    _ = c * ENNReal.ofReal C *
+          ((ENNReal.ofReal x)⁻¹ ^ (k + m) * ENNReal.ofReal x ^ (k + m)) := by ring
+    _ = c * ENNReal.ofReal C := by rw [hcancel, mul_one]
 
 end expNegInvGlue

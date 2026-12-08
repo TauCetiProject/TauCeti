@@ -38,9 +38,10 @@ carrier, and it dominates `ρ⁻ᵐ` (`TauCeti.inv_pow_le_collarWeight`), so the
 carrier are `O(ρᵐ)` at the faces (`TauCeti.exists_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`).
 On the closed outer subcollar it is `G ρ⁻ᵐ`, and the elements `f` of the carrier satisfy the
 collar estimate `G ρ⁻ᵐ |∇ʲ f| ≤ C ‖f‖` there
-(`TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`). A function such as
-`exp (-1 / x)`, flat at the face `x = 0`, has finite collar suprema for every `G` of polynomial
-growth at the face (`expNegInvGlue.iSup_mul_inv_pow_mul_iteratedDeriv_ne_top`).
+(`TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le_of_eq_collarWeight`), a case of
+the pointwise weighted bound `TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`. A
+function such as `exp (-1 / x)`, flat at the face `x = 0`, has finite collar suprema for every `G`
+of polynomial growth at the face (`expNegInvGlue.biSup_mul_inv_pow_mul_eNorm_iteratedDeriv_ne_top`).
 
 ## Main definitions
 
@@ -51,8 +52,8 @@ growth at the face (`expNegInvGlue.iSup_mul_inv_pow_mul_iteratedDeriv_ne_top`).
 
 * `IsCompact.exists_collarWeightExtension_le`, `IsCompact.exists_collarWeight_le`: the global
   extension and the collar weight are bounded on compact subsets of the free interior.
-* `TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`: the collar estimate on the
-  closed outer subcollar for the elements of the face-flat carrier.
+* `TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le_of_eq_collarWeight`: the collar
+  estimate on the closed outer subcollar for the elements of the face-flat carrier.
 
 ## References
 
@@ -89,10 +90,12 @@ theorem collarWeightExtension_eq_sub_add_mul (ϑ G : X → ℝ) (x : X) :
   ring
 
 /-- Where the cut-off is `1`, the global extension is the collar weight. -/
+@[simp]
 theorem collarWeightExtension_of_eq_one (h : ϑ x = 1) : collarWeightExtension ϑ G x = G x := by
   simp [collarWeightExtension_apply, h]
 
 /-- Where the cut-off vanishes, in particular off its support, the global extension is `1`. -/
+@[simp]
 theorem collarWeightExtension_of_eq_zero (h : ϑ x = 0) : collarWeightExtension ϑ G x = 1 := by
   simp [collarWeightExtension_apply, h]
 
@@ -136,7 +139,7 @@ variable {X : Type*} {ϑ G : X → ℝ} {ρ : X → ℝ≥0∞} {m : ℕ} {x : X
 
 /-- The **collar weight** `G' ρ⁻ᵐ` in `ℝ≥0∞`, for the global extension `G' = 1 + ϑ (G - 1)` of a
 weight `G` defined on a collar (`TauCeti.collarWeightExtension`) and a function `ρ` measuring the
-distance to the faces. It is infinite where `ρ` vanishes and `G'` is positive. -/
+distance to the faces. It is infinite where `ρ` vanishes, `G'` is positive and `m ≥ 1`. -/
 noncomputable def collarWeight (ϑ G : X → ℝ) (ρ : X → ℝ≥0∞) (m : ℕ) (x : X) : ℝ≥0∞ :=
   ENNReal.ofReal (collarWeightExtension ϑ G x) * (ρ x)⁻¹ ^ m
 
@@ -144,11 +147,13 @@ theorem collarWeight_apply (ϑ G : X → ℝ) (ρ : X → ℝ≥0∞) (m : ℕ) 
     collarWeight ϑ G ρ m x = ENNReal.ofReal (collarWeightExtension ϑ G x) * (ρ x)⁻¹ ^ m := (rfl)
 
 /-- Where the cut-off is `1`, on the closed outer subcollar, the collar weight is `G ρ⁻ᵐ`. -/
+@[simp]
 theorem collarWeight_of_eq_one (h : ϑ x = 1) :
     collarWeight ϑ G ρ m x = ENNReal.ofReal (G x) * (ρ x)⁻¹ ^ m := by
   rw [collarWeight_apply, collarWeightExtension_of_eq_one h]
 
 /-- Where the cut-off vanishes, in particular off its support, the collar weight is `ρ⁻ᵐ`. -/
+@[simp]
 theorem collarWeight_of_eq_zero (h : ϑ x = 0) : collarWeight ϑ G ρ m x = (ρ x)⁻¹ ^ m := by
   rw [collarWeight_apply, collarWeightExtension_of_eq_zero h, ENNReal.ofReal_one, one_mul]
 
@@ -193,19 +198,19 @@ compact subsets of `V`, and of a function `ρ` whose inverse is bounded on the c
 `U`. The cut-off may equal `1` up to the faces, where `G` may blow up. Then for
 every order `j ≤ n`, on the closed outer subcollar `{ϑ = 1}` the elements `f` of the carrier
 satisfy `G ρ⁻ᵐ |∇ʲ f| ≤ C ‖f‖ₑ`, with `C` independent of `f`. -/
-theorem exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le
+theorem exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le_of_eq_collarWeight
     (hWi : W i = collarWeight ϑ G ρ m) (hϑ₀ : ∀ x, 0 ≤ ϑ x) (hϑ₁ : ∀ x, ϑ x ≤ 1)
     (hϑV : tsupport ϑ ∩ U ⊆ V) (hG : ∀ L, IsCompact L → L ⊆ V → ∃ C, ∀ x ∈ L, G x ≤ C)
     (hρ : ∀ L, IsCompact L → L ⊆ U → ∃ C : ℝ≥0, ∀ x ∈ L, (ρ x)⁻¹ ≤ C) (hj : j ≤ n) :
     ∃ C : ℝ≥0, ∀ (f : FaceFlatCarrier E F n K U W) (y : E), ϑ y = 1 →
       ENNReal.ofReal (G y) * (ρ y)⁻¹ ^ m *
         ‖iteratedFDeriv ℝ j (faceFlatCarrierMap E F n K U W f) y‖ₑ ≤ C * ‖f‖ₑ := by
-  obtain ⟨C, hC⟩ := exists_weightedENorm_faceFlatCarrierMap_le (F := F) (n := n) (K := K)
+  obtain ⟨C, hC⟩ := exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le (F := F) (K := K)
     (W := W) (i := i) (fun L hL hLU ↦ hWi ▸
-      hL.exists_collarWeight_le hLU hϑ₀ hϑ₁ hϑV hG (hρ L hL hLU) m) j
+      hL.exists_collarWeight_le hLU hϑ₀ hϑ₁ hϑV hG (hρ L hL hLU) m) hj
   refine ⟨C, fun f y hy ↦ ?_⟩
   rw [← collarWeight_of_eq_one hy, ← hWi]
-  exact (ContDiffMapSupportedIn.mul_eNorm_iteratedFDeriv_le_weightedENorm hj _ _ y).trans (hC f)
+  exact hC f y
 
 end Carrier
 
