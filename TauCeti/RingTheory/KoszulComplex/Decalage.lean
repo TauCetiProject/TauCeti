@@ -61,12 +61,6 @@ namespace TauCeti
 variable {R : Type u} [CommRing R] {ι : Type w} [LinearOrder ι] {M : Type v} [AddCommGroup M]
   [Module R M] {f : R} (hM : IsSMulRegular M f)
 
-omit [LinearOrder ι] in
-/-- Multiplications by scalars commute with each other. -/
-theorem pairwise_commute_smul_one (g : ι → R) :
-    Pairwise fun i j ↦ Commute (g i • (1 : Module.End R M)) (g j • 1) :=
-  fun _ _ _ ↦ (Commute.one_left _).smul_left _
-
 variable (D : ι → Module.End R M) (hD : Pairwise fun i j ↦ Commute (D i) (D j))
 
 section Acyclic
@@ -107,9 +101,9 @@ theorem decalageSubmodule_koszulCochainComplex_eq_top (n : ℤ) :
   refine eq_top_iff.2 fun ω _ ↦ CochainComplex.mem_decalageSubmodule_of_smul_eq
     (y := ⟨koszulCochainDifferential D' ω.val,
       koszulCochainDifferential_mem_koszulCochainsInt D' ω.property⟩) (Subtype.ext ?_)
-  rw [koszulCochainComplex_d_apply _ hD rfl, koszulCochainDifferential_smul]
-  -- `↑(f • y) = f • ↑y` holds by definition of the scalar action on the term of the complex.
-  rfl
+  rw [koszulCochainComplex_d_apply _ hD rfl, koszulCochainDifferential_smul,
+    LinearMap.smul_apply]
+  exact (koszulCochainComplex_X_smul_val _ hD f _).symm
 
 variable (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j))
 

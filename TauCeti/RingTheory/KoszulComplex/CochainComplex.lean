@@ -64,39 +64,43 @@ section Cochains
 
 variable (R ι M : Type*) [Semiring R] [AddCommGroup M] [Module R M]
 
-/-- The **Koszul cochains of integer degree `n`**: the families `ω : Finset ι → M` supported on
-index sets of cardinality `n`. For `n < 0` there are no nonzero ones. -/
-def koszulCochainsInt (n : ℤ) : Submodule R (Finset ι → M) where
-  carrier := {ω | ∀ J : Finset ι, (#J : ℤ) ≠ n → ω J = 0}
-  add_mem' hω hω' J hJ := by simp [hω J hJ, hω' J hJ]
-  zero_mem' _ _ := rfl
-  smul_mem' r ω hω J hJ := by simp [hω J hJ]
+/-- The **Koszul cochains of integer degree `n`**: in a natural number degree `q` these are the
+Koszul cochains `koszulCochains R ι M q`, and in negative degrees there are none. -/
+def koszulCochainsInt : ℤ → Submodule R (Finset ι → M)
+  | (q : ℕ) => koszulCochains R ι M q
+  | Int.negSucc _ => ⊥
 
 variable {R ι M}
-
-@[simp]
-theorem mem_koszulCochainsInt {n : ℤ} {ω : Finset ι → M} :
-    ω ∈ koszulCochainsInt R ι M n ↔ ∀ J : Finset ι, (#J : ℤ) ≠ n → ω J = 0 :=
-  Iff.rfl
 
 /-- In a natural number degree, the integer-degree Koszul cochains are the Koszul cochains. -/
 @[simp]
 theorem koszulCochainsInt_natCast (q : ℕ) :
-    koszulCochainsInt R ι M q = koszulCochains R ι M q := by
-  ext ω
-  simp
+    koszulCochainsInt R ι M q = koszulCochains R ι M q :=
+  (rfl)
 
 /-- In negative degrees there are no nonzero Koszul cochains. -/
-theorem koszulCochainsInt_eq_bot {n : ℤ} (hn : n < 0) : koszulCochainsInt R ι M n = ⊥ :=
-  eq_bot_iff.2 fun ω hω ↦ (Submodule.mem_bot R).2 <| funext fun J ↦
-    hω J (by omega)
+theorem koszulCochainsInt_eq_bot {n : ℤ} (hn : n < 0) : koszulCochainsInt R ι M n = ⊥ := by
+  obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn.le
+  cases k with
+  | zero => omega
+  | succ k => rfl
+
+@[simp]
+theorem mem_koszulCochainsInt {n : ℤ} {ω : Finset ι → M} :
+    ω ∈ koszulCochainsInt R ι M n ↔ ∀ J : Finset ι, (#J : ℤ) ≠ n → ω J = 0 := by
+  rcases lt_or_ge n 0 with hn | hn
+  · rw [koszulCochainsInt_eq_bot hn, Submodule.mem_bot, funext_iff]
+    exact forall_congr' fun J ↦ ⟨fun h _ ↦ h, fun h ↦ h (by omega)⟩
+  · lift n to ℕ using hn
+    simp
 
 /-- Applying a zero-preserving map to the coefficients preserves the degree of a Koszul
 cochain. -/
 theorem comp_mem_koszulCochainsInt {N F : Type*} [AddCommGroup N] [Module R N] [FunLike F M N]
     [ZeroHomClass F M N] (E : F) {n : ℤ} {ω : Finset ι → M} (hω : ω ∈ koszulCochainsInt R ι M n) :
-    E ∘ ω ∈ koszulCochainsInt R ι N n := fun J hJ ↦ by
-  simp [hω J hJ]
+    E ∘ ω ∈ koszulCochainsInt R ι N n := by
+  rw [mem_koszulCochainsInt] at hω ⊢
+  exact fun J hJ ↦ by simp [hω J hJ]
 
 variable [LinearOrder ι]
 
@@ -104,23 +108,40 @@ variable [LinearOrder ι]
 theorem koszulCochainDifferential_mem_koszulCochainsInt (D : ι → Module.End R M) {n : ℤ}
     {ω : Finset ι → M} (hω : ω ∈ koszulCochainsInt R ι M n) :
     koszulCochainDifferential D ω ∈ koszulCochainsInt R ι M (n + 1) := by
-  intro J hJ
-  rw [koszulCochainDifferential_apply]
-  refine sum_eq_zero fun j hj ↦ ?_
-  have := card_pos.2 ⟨j, hj⟩
-  rw [hω (J.erase j) (by rw [card_erase_of_mem hj]; omega), map_zero, smul_zero]
+  rcases lt_or_ge n 0 with hn | hn
+  · rw [koszulCochainsInt_eq_bot hn, Submodule.mem_bot] at hω
+    rw [hω, map_zero]
+    exact zero_mem _
+  · lift n to ℕ using hn
+    rw [koszulCochainsInt_natCast] at hω
+    rw [← Nat.cast_succ, koszulCochainsInt_natCast]
+    exact koszulCochainDifferential_mem_koszulCochains D hω
 
 /-- The Koszul contraction lowers the integer degree of a cochain by one. -/
 theorem koszulCochainContraction_mem_koszulCochainsInt (i : ι) {n : ℤ} {ω : Finset ι → M}
     (hω : ω ∈ koszulCochainsInt R ι M n) :
     koszulCochainContraction R i ω ∈ koszulCochainsInt R ι M (n - 1) := by
-  intro J hJ
-  rw [koszulCochainContraction_apply]
-  split_ifs with hi
-  · rfl
-  · rw [hω _ (by rw [card_insert_of_notMem hi]; omega), smul_zero]
+  rcases lt_or_ge n 0 with hn | hn
+  · rw [koszulCochainsInt_eq_bot hn, Submodule.mem_bot] at hω
+    rw [hω, map_zero]
+    exact zero_mem _
+  · lift n to ℕ using hn
+    rw [koszulCochainsInt_natCast] at hω
+    cases n with
+    | zero =>
+      rw [koszulCochainContraction_eq_zero_of_mem_koszulCochains_zero i hω]
+      exact zero_mem _
+    | succ q =>
+      rw [Nat.cast_succ, add_sub_cancel_right, koszulCochainsInt_natCast]
+      exact koszulCochainContraction_mem_koszulCochains i hω
 
 end Cochains
+
+/-- Multiplications by scalars commute with each other. -/
+theorem pairwise_commute_smul_one {R ι A : Type*} [MulOneClass A] [SMul R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] (g : ι → R) :
+    Pairwise fun i j ↦ Commute (g i • (1 : A)) (g j • 1) :=
+  fun _ _ _ ↦ (Commute.one_left _).smul_left _
 
 section Complex
 
@@ -155,12 +176,20 @@ theorem koszulCochainComplex_d_apply {i j : ℤ} (hij : i + 1 = j)
       koszulCochainDifferential D (Subtype.val ω) := by
   subst hij
   simp only [koszulCochainComplex, CochainComplex.of_d, ModuleCat.hom_ofHom]
+  exact LinearMap.coe_restrict_apply _ _
+
+/-- The scalar action on a term of `K_M(D)` is the scalar action on the underlying cochains. -/
+@[simp]
+theorem koszulCochainComplex_X_smul_val (r : R) {n : ℤ} (ω : (koszulCochainComplex D hD).X n) :
+    Subtype.val (r • ω) = r • Subtype.val ω :=
   rfl
 
 /-- If `f` is a nonzerodivisor on `M`, it is a nonzerodivisor on every term of `K_M(D)`. -/
 theorem isSMulRegular_koszulCochainComplex_X {f : R} (hM : IsSMulRegular M f) (n : ℤ) :
-    IsSMulRegular ((koszulCochainComplex D hD).X n) f := fun _ _ h ↦
-  Subtype.ext <| funext fun J ↦ hM congr($(congrArg Subtype.val h) J)
+    IsSMulRegular ((koszulCochainComplex D hD).X n) f := fun ω ω' h ↦ by
+  have h' := congrArg Subtype.val h
+  rw [koszulCochainComplex_X_smul_val, koszulCochainComplex_X_smul_val] at h'
+  exact Subtype.ext <| funext fun J ↦ hM (congr_fun h' J)
 
 end Complex
 
@@ -187,14 +216,8 @@ theorem smul_homology_koszulCochainComplex_eq_zero {f : R} (i : ι) (E : Module.
   refine ⟨⟨E ∘ koszulCochainContraction R i ω, comp_mem_koszulCochainsInt E
     (koszulCochainContraction_mem_koszulCochainsInt i hω)⟩,
     Subtype.ext ((koszulCochainComplex_d_apply D hD (sub_add_cancel n 1) _).trans ?_)⟩
-  rw [map_smul]
-  -- The term `(koszulCochainComplex D hD).X n` is the submodule `koszulCochainsInt R ι M n`, so
-  -- the underlying cochain of `f • z` is `f • ω`; `Submodule.coe_smul` cannot be rewritten
-  -- because the scalar multiplication is stated on the term of the complex.
-  change koszulCochainDifferential D (E ∘ koszulCochainContraction R i ω) = f • ω
-  rw [koszulCochainDifferential_comp_of_commute D hE, ← add_zero (koszulCochainDifferential D _),
-    ← map_zero (koszulCochainContraction R i), ← hdω,
-    koszulCochainDifferential_koszulCochainContraction_add]
+  rw [map_smul, koszulCochainComplex_X_smul_val, koszulCochainDifferential_comp_of_commute D hE,
+    koszulCochainDifferential_koszulCochainContraction_of_eq_zero D i hdω]
   funext J
   simpa using congr($hEf (ω J))
 
