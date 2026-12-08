@@ -339,8 +339,10 @@ theorem linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add {α m n : Type*}
     (b : m → α) {K : NNReal} :
     ‖A‖₊ ≤ K ↔ LipschitzWith K fun x : n → α ↦ A *ᵥ x + b := by
   have h : (fun x : n → α ↦ A *ᵥ x + b) =
-      (· + b) ∘ ContinuousLinearMap.mk A.mulVecLin (continuous_const.matrix_mulVec continuous_id) :=
-    rfl
+      (· + b) ∘ ContinuousLinearMap.mk A.mulVecLin
+        (continuous_const.matrix_mulVec continuous_id) := by
+    ext x : 1
+    simp [← ContinuousLinearMap.coe_coe]
   rw [h, (isometry_add_right b).lipschitzWith_iff,
     ← ContinuousLinearMap.opNorm_le_iff_lipschitzWith, linfty_opNNNorm_eq_opNNNorm]
   exact NNReal.coe_le_coe.symm

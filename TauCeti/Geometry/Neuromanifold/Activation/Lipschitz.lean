@@ -89,7 +89,7 @@ theorem lipschitzWith_withLpMap_tanhActivation {q : ℝ≥0∞} [Fact (1 ≤ q)]
   tanhActivation_def (ι := ι) ▸ lipschitzWith_withLpMap_activation Real.lipschitzWith_tanh
 
 /-- The scalar ReLU is not `k`-Lipschitz for any `k < 1`: it moves `0` to `1` when its input
-moves from `0` to `1`. So the constant `1` of the ReLU layer is optimal. -/
+moves from `0` to `1`. So the constant `1` of the ReLU layer is optimal when `ι` is nonempty. -/
 example {k : ℝ≥0} (h : LipschitzWith k fun t : ℝ ↦ max 0 t) : 1 ≤ k := by
   simpa using h.dist_le_mul 1 0
 
