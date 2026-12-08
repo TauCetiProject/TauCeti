@@ -49,7 +49,7 @@ the meridian has infinite order.
 `ψ ∘ toCurveHomology` to a Seifert class gives a Seifert class, and any two Seifert classes differ
 by `ψ ∘ toCurveHomology` for a unique `ψ`. So two normalizations of the Alexander grading differ
 by `ψ(ε(x, y))` with `ε(x, y) ∈ CurveHomology`, and when `CurveHomology` is torsion, as for a
-rational homology sphere, the Seifert class is unique.
+rational homology sphere, there is at most one Seifert class.
 
 ## Main definitions
 
@@ -75,7 +75,7 @@ rational homology sphere, the Seifert class is unique.
   Seifert classes differ by a unique homomorphism `CurveHomology →+ ℤ`.
 * `TauCeti.HeegaardRegionSystem.IsSeifertClass.exists_forall_apply_knotEpsilon_eq_add`: the
   change-of-choice law `φ'(ε(x, y)) = φ(ε(x, y)) + ψ(ε(x, y))`.
-* `TauCeti.HeegaardRegionSystem.IsSeifertClass.eq_of_isAddTorsion`: uniqueness of the Seifert
+* `TauCeti.HeegaardRegionSystem.IsSeifertClass.eq_of_isAddTorsion`: there is at most one Seifert
   class when `CurveHomology` is torsion.
 
 The trefoil diagram has a unique Seifert class
