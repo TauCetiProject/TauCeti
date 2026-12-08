@@ -92,7 +92,8 @@ theorem apply_mem_domainPow {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ d
 
 variable {S F : Type*} [Ring S] [AddCommGroup F] [Module S F]
 
-/-- A domain-preserving intertwiner maps each natural iterated domain into the corresponding target iterated domain. -/
+/-- A domain-preserving intertwiner maps each natural iterated domain
+into the corresponding target iterated domain. -/
 theorem map_mem_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ.[S] F) (T : E → F)
     (hD : ∀ x (_hx : x ∈ A.domain), T x ∈ B.domain)
     (hT : ∀ x (hx : x ∈ A.domain), B ⟨T x, hD x hx⟩ = T (A ⟨x, hx⟩))
@@ -116,6 +117,7 @@ theorem map_mem_iInf_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ
 /-- The intersection of all natural iterated domains is invariant under the original action. -/
 theorem isInvariant_iInf_domainPow (A : E →ₗ.[R] E) :
     A.IsInvariant (⨅ n : ℕ, A.domainPow n) := by
+  rw [isInvariant_iff]
   intro x hx
   exact (Submodule.mem_iInf _).mpr fun n =>
     apply_mem_domainPow (A := A) ((Submodule.mem_iInf _).mp hx (n + 1))
