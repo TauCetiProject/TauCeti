@@ -113,6 +113,19 @@ namespace IsSmoothReferenceCylinder
 variable {E HM M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace HM]
   {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
 
+/-- For a seamed strip `u` from `γ = u (a, ·)` to `γ' = u (b, ·)` and a reference cylinder `r'`
+from `γ'`, the start of `r'` is the end `u (b, ·)` of the strip for all times `t`: both are the
+seamed extension of `γ'`. -/
+private theorem apply_zero_eq_of_comp_prodMap_affine {ψ : M ≃ₜ M} {γ γ' γ₀ : SeamedPath ψ}
+    {u r' : ℝ × ℝ → M} {a b : ℝ} (hr' : IsSmoothReferenceCylinder I ψ γ' γ₀ r')
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u) (hseam : ∀ s t, u (s, t + 1) = ψ (u (s, t)))
+    (h₀ : ∀ t : unitInterval, u (a, t) = γ.val t) (h₁ : ∀ t : unitInterval, u (b, t) = γ'.val t)
+    (t : ℝ) : r' (0, t) = u (b, t) := by
+  -- The rescaled strip is a reference cylinder ending at `γ'`, whose end at `s = 1` is `u (b, ·)`.
+  simpa using
+    ((isSmoothReferenceCylinder_comp_prodMap_affine hu hseam h₀ h₁).apply_one_eq_apply_zero hr'
+      t).symm
+
 /-! ### Transport along a reference cylinder -/
 
 section Transport
@@ -262,7 +275,7 @@ theorem integral_floerEnergyDensity_eq_referenceCylinderCoverAction_sub_sub_inte
   have hv := isSmoothReferenceCylinder_comp_prodMap_affine hu hseam h₀ h₁
   rw [hω.integral_floerEnergyDensity_eq_cylinderAction_sub_sub_integral hG (hu.of_le (by simp)) hab
       (hr'.contMDiff.of_le (by simp))
-      fun t ↦ by simpa using (hv.apply_one_eq_apply_zero hr' t).symm,
+      (hr'.apply_zero_eq_of_comp_prodMap_affine hu hseam h₀ h₁),
     ← referenceCylinderCoverAction_referenceCylinderCoverTransport_sub hσ hσc Ic hv hr hr']
 
 /-- **The energy of a seamed strip is the drop of the action on the reference-cylinder cover.**
@@ -321,7 +334,7 @@ theorem referenceCylinderCoverAction_le_referenceCylinderCoverAction_sub_integra
   have h := referenceCylinderCoverAction_referenceCylinderCoverTransport_sub hσ hσc Ic hv hr hr'
     (fun t ↦ G (a, t)) (fun t ↦ G (b, t)) e
   have hle := hω.cylinderAction_le_cylinderAction_sub_integral hG (hu.of_le (by simp)) hab
-    (hr'.contMDiff.of_le (by simp)) (fun t ↦ by simpa using (hv.apply_one_eq_apply_zero hr' t).symm)
+    (hr'.contMDiff.of_le (by simp)) (hr'.apply_zero_eq_of_comp_prodMap_affine hu hseam h₀ h₁)
     J hJ hfloer
   linarith
 
@@ -354,7 +367,7 @@ theorem referenceCylinderCoverAction_le_referenceCylinderCoverAction (hω : σ.I
   have h := referenceCylinderCoverAction_referenceCylinderCoverTransport_sub hσ hσc Ic hv hr hr'
     H H e
   have hle := hω.cylinderAction_le_cylinderAction hH (hu.of_le (by simp)) hab
-    (hr'.contMDiff.of_le (by simp)) (fun t ↦ by simpa using (hv.apply_one_eq_apply_zero hr' t).symm)
+    (hr'.contMDiff.of_le (by simp)) (hr'.apply_zero_eq_of_comp_prodMap_affine hu hseam h₀ h₁)
     J hJ hfloer
   linarith
 
@@ -387,7 +400,7 @@ theorem referenceCylinderCoverAction_le_referenceCylinderCoverAction_of_monotone
   have h := referenceCylinderCoverAction_referenceCylinderCoverTransport_sub hσ hσc Ic hv hr hr'
     (fun t ↦ G (a, t)) (fun t ↦ G (b, t)) e
   have hle := hω.cylinderAction_le_cylinderAction_of_monotone hG hmono (hu.of_le (by simp)) hab
-    (hr'.contMDiff.of_le (by simp)) (fun t ↦ by simpa using (hv.apply_one_eq_apply_zero hr' t).symm)
+    (hr'.contMDiff.of_le (by simp)) (hr'.apply_zero_eq_of_comp_prodMap_affine hu hseam h₀ h₁)
     J hJ hfloer
   linarith
 
@@ -427,7 +440,7 @@ theorem
     H₀ H₁ e
   have hle := hω.cylinderAction_le_cylinderAction_add_of_continuationHomotopy hH₀ hH₁
     (hu.of_le (by simp)) ha hb (hr'.contMDiff.of_le (by simp))
-    (fun t ↦ by simpa using (hv.apply_one_eq_apply_zero hr' t).symm) J hJ hfloer hh hhi
+    (hr'.apply_zero_eq_of_comp_prodMap_affine hu hseam h₀ h₁) J hJ hfloer hh hhi
   linarith
 
 end Energy
