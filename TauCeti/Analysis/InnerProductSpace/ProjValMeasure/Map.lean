@@ -6,6 +6,7 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 
 /-!
 # Measurable reindexing of projection-valued measures
@@ -63,6 +64,14 @@ theorem map_proj (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f)
 theorem map_diag (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) (ξ : H) :
     (P.map f hf).diag ξ = Measure.map f (P.diag ξ) :=
   (rfl)
+
+/-- Measurable maps agreeing PVM-almost everywhere transport the same PVM. -/
+theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
+    (hf : Measurable f) (hg : Measurable g) (hfg : f =ᶠ[P.ae] g) :
+    P.map f hf = P.map g hg := by
+  apply ext_of_diag
+  intro x
+  exact Measure.map_congr (P.ae_diag_of_ae x hfg)
 
 /-- Transport along the identity measurable map leaves the PVM unchanged. -/
 @[simp]
