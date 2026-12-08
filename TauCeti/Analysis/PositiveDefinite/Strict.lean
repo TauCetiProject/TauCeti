@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Analysis.PositiveDefinite.FourierAtom
 public import TauCeti.Analysis.InnerProductSpace.FiniteSeparation
-public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+public import TauCeti.LinearAlgebra.Matrix.OfReal
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Bochner.Fourier.Convention
 
@@ -29,12 +29,8 @@ on every nonempty open set.
 
 ## Main results
 
-* `TauCeti.Matrix.posDef_map_ofReal_iff`: a real matrix is positive definite exactly when it is
-  positive definite as a complex matrix.
 * `TauCeti.posDef_ofReal_iff`: a real function is strictly positive definite with complex
   coefficients exactly when it is with real ones.
-* `TauCeti.exists_injective_inner_right`: finitely many distinct vectors have distinct inner
-  products with some vector.
 * `TauCeti.eq_zero_of_sum_fourierAtom_eq_zero`: Fourier atoms at distinct points are linearly
   independent on every nonempty open set.
 * `MeasureTheory.Measure.posDef_of_interior_support_nonempty`: the strict form of the
@@ -119,7 +115,10 @@ theorem eq_zero_of_sum_fourierAtom_eq_zero {ι : Type*} [Fintype ι] {x : ι →
   obtain ⟨v, hv⟩ := exists_injective_inner_right hx'
   obtain ⟨δ, hδ, harg, hsample⟩ := exists_sample_step (fun i ↦ inner ℝ v (x' i)) v w hε
   have hz : Function.Injective fun i ↦ fourierAtom (x' i) (δ • v) := fun i j hij ↦
-    hv (inner_eq_of_fourierAtom_smul_eq hδ (harg i) (harg j) hij)
+    hv (mul_left_cancel₀ hδ.ne' (by
+      simpa only [real_inner_smul_left] using
+        inner_eq_of_fourierAtom_eq (by simpa only [real_inner_smul_left] using harg i)
+          (by simpa only [real_inner_smul_left] using harg j) hij))
   have hb : (Matrix.vandermonde fun i ↦ fourierAtom (x' i) (δ • v))ᵀ *ᵥ
       (fun i ↦ (c ∘ e) i * fourierAtom (x' i) w) = 0 := by
     funext k

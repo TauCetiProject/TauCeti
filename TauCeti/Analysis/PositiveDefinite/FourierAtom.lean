@@ -47,6 +47,11 @@ It uses Mathlib's `2π` Fourier convention.
 * `TauCeti.integrable_fourierAtom`: Fourier atoms are integrable against a finite measure.
 * `TauCeti.fourierAtom_add_left` and `TauCeti.fourierAtom_add_right`: a Fourier atom is an
   additive character of each argument.
+* `TauCeti.fourierAtom_neg_left` and `TauCeti.fourierAtom_sub_left`: negating or subtracting
+  frequencies conjugates the atom or multiplies it by a conjugate atom.
+* `TauCeti.fourierAtom_nsmul_right`: natural multiples of the spatial argument give powers.
+* `TauCeti.inner_eq_of_fourierAtom_eq`: atoms with phases in `(-1/2, 1/2)` agree only when
+  the phases agree.
 * `TauCeti.fourierAtom_zero_left` and `TauCeti.fourierAtom_zero_right`: a Fourier atom is `1`
   when either argument is `0`.
 -/
@@ -119,23 +124,21 @@ theorem fourierAtom_nsmul_right (q v : V) (k : ℕ) :
   | succ k hk => rw [succ_nsmul, fourierAtom_add_right, hk, pow_succ]
 
 /-- Two Fourier atoms with phases in `(-1/2, 1/2)` agree only when the phases agree. -/
-theorem inner_eq_of_fourierAtom_smul_eq {q r v : V} {δ : ℝ} (hδ : 0 < δ)
-    (hq : |δ * inner ℝ v q| < 1 / 2) (hr : |δ * inner ℝ v r| < 1 / 2)
-    (h : fourierAtom q (δ • v) = fourierAtom r (δ • v)) : inner ℝ v q = inner ℝ v r := by
+theorem inner_eq_of_fourierAtom_eq {q r v : V}
+    (hq : |inner ℝ v q| < 1 / 2) (hr : |inner ℝ v r| < 1 / 2)
+    (h : fourierAtom q v = fourierAtom r v) : inner ℝ v q = inner ℝ v r := by
   rw [fourierAtom_apply, fourierAtom_apply] at h
-  have bounds (t : ℝ) (ht : |δ * t| < 1 / 2) :
-      -Real.pi < (-2 * (Real.pi : ℂ) * I * (δ * t)).im ∧
-        (-2 * (Real.pi : ℂ) * I * (δ * t)).im ≤ Real.pi := by
+  have bounds (t : ℝ) (ht : |t| < 1 / 2) :
+      -Real.pi < (-2 * (Real.pi : ℂ) * I * t).im ∧
+        (-2 * (Real.pi : ℂ) * I * t).im ≤ Real.pi := by
     norm_num [mul_im, mul_re]
     constructor <;> nlinarith [mul_lt_mul_of_pos_left (abs_lt.mp ht).1 Real.pi_pos,
       mul_lt_mul_of_pos_left (abs_lt.mp ht).2 Real.pi_pos]
-  simp only [real_inner_smul_left, Complex.ofReal_mul] at h
   have he := Complex.exp_inj_of_neg_pi_lt_of_le_pi
     (bounds _ hq).1 (bounds _ hq).2 (bounds _ hr).1 (bounds _ hr).2 h
-  have hi : -2 * Real.pi * (δ * inner ℝ v q) = -2 * Real.pi * (δ * inner ℝ v r) := by
+  have hi : -2 * Real.pi * inner ℝ v q = -2 * Real.pi * inner ℝ v r := by
     simpa using congrArg Complex.im he
-  exact mul_left_cancel₀ hδ.ne'
-    (mul_left_cancel₀ (mul_ne_zero (by norm_num) Real.pi_ne_zero) hi)
+  exact mul_left_cancel₀ (mul_ne_zero (by norm_num) Real.pi_ne_zero) hi
 
 /-- Fourier atoms turn spatial subtraction into a rank-one positive-definite kernel. -/
 theorem fourierAtom_sub (q v w : V) :

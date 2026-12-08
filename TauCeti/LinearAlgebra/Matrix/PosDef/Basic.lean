@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -14,7 +13,6 @@ import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Positive definiteness over the rationals
@@ -65,7 +63,6 @@ its diagonal entries and order-two principal minors are positive.
 * `TauCeti.Matrix.posDef_map_intCast_iff`: positive definiteness over `ℤ` and over `ℚ` agree.
 * `TauCeti.Matrix.posDef_map_ratCast_iff`: positive definiteness over `ℚ` and over `ℝ` agree, and
   more generally over any linearly ordered field with the star order.
-* `TauCeti.Matrix.posDef_map_ofReal_iff`: positive definiteness over `ℝ` and over `ℂ` agree.
 * `TauCeti.Matrix.posDef_conjTranspose_mul_self_of_isUnit`: an invertible rational matrix of the
   form `Bᴴ * B` is positive definite.
 * `Matrix.PosDef.trivialStar`: over a linearly ordered field, a positive definite matrix on a
@@ -84,7 +81,7 @@ its diagonal entries and order-two principal minors are positive.
 
 public section
 
-open scoped Matrix ComplexOrder
+open scoped Matrix
 
 namespace Matrix
 
@@ -399,17 +396,6 @@ theorem posDef_map_ratCast_iff {K : Type*} [Field K] [LinearOrder K] [StarRing K
       simpa using h.isHermitian.apply i j
     · ext i j
       simpa using h.isHermitian.apply i j
-
-/-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
-Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
-theorem posDef_map_ofReal_iff {A : Matrix n n ℝ} :
-    (A.map ((↑) : ℝ → ℂ)).PosDef ↔ A.PosDef := by
-  rw [_root_.Matrix.posDef_iff_submatrix_finset, _root_.Matrix.posDef_iff_submatrix_finset]
-  refine forall_congr' fun s ↦ ?_
-  rw [_root_.Matrix.submatrix_map]
-  exact ⟨fun h ↦ by simpa only [_root_.Matrix.map_map, Function.comp_def, Complex.ofReal_re,
-    _root_.Matrix.map_id'] using h.map_re,
-    fun h ↦ h.map_ofReal⟩
 
 /-- **An invertible rational matrix of the form `Bᴴ * B` is positive definite.** Being of that
 form gives positive *semi*definiteness for free; invertibility upgrades it, by way of the
