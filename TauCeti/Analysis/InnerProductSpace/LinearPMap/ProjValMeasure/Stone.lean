@@ -92,7 +92,7 @@ theorem spectralPVM_proj_apply_comm (hA : IsSelfAdjoint A)
     (hUA : U.complexGenerator hU = Complex.I • A) {B : Set ℝ} (hB : MeasurableSet B) (t : ℝ)
     (x : H) :
     (A.spectralPVM hA).proj B hB (U t x) = U t ((A.spectralPVM hA).proj B hB x) := by
-  rw [hA.eq_expGroup_spectralPVM hU hUA, ProjValMeasure.proj_expGroup_apply]
+  rw [hA.eq_expGroup_spectralPVM hU hUA, ProjValMeasure.proj_expGroup_apply_comm]
 
 /-- **Spectral representation of a bounded exponential group.** For a bounded self-adjoint operator
 `T`, `⟪ξ, exp(i t T) ξ⟫ = ∫ exp(i t s) dμ_ξ(s)` for the diagonal measures `μ_ξ` of the spectral

@@ -155,7 +155,7 @@ theorem inner_expGroup_apply (t : ℝ) (ξ : H) :
   simp only [expGroup_apply, ← P.integral_diag_eq_inner_integral, expSymbol_apply]
 
 /-- The spectral projections of `P` commute with the exponential group. -/
-theorem proj_expGroup_apply {B : Set ℝ} (hB : MeasurableSet B) (t : ℝ) (x : H) :
+theorem proj_expGroup_apply_comm {B : Set ℝ} (hB : MeasurableSet B) (t : ℝ) (x : H) :
     P.proj B hB (P.expGroup t x) = P.expGroup t (P.proj B hB x) := by
   rw [expGroup_apply, expGroup_apply, P.proj_integral_apply, P.integral_proj_apply]
 
