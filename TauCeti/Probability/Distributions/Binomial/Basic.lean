@@ -10,7 +10,9 @@ public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -37,6 +39,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
 * `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
   Bernoulli variables with a binomial law.
+* `TauCeti.Probability.map_sum_range_infinitePi_bernoulliMeasure` gives the law `Bin(n, p)` of the
+  sum of the first `n` coordinates of the product of countably many Bernoulli laws.
 * `ProbabilityTheory.HasLaw.pgf_binomial` computes the probability-generating function of a
   natural-valued binomial random variable;
 * `ProbabilityTheory.HasLaw.integral_sq_map_cast_binomial` gives the second raw moment;
@@ -197,6 +201,18 @@ theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterv
     simp
   rw [hcomp]
   exact hsumCast
+
+/-- On the product of countably many Bernoulli laws `Ber(p)` on `ℕ`, the sum of the first `n`
+coordinates has the binomial law `Bin(n, p)`. -/
+theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
+    (Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)).map
+      (fun ω ↦ ∑ i ∈ Finset.range n, ω i) = Bin(n, p) := by
+  have hindep : iIndepFun (fun (i : Fin n) (ω : ℕ → ℕ) ↦ ω i)
+      (Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) :=
+    (iIndepFun_infinitePi (X := fun _ b ↦ b) fun _ ↦ measurable_id).precomp Fin.val_injective
+  have hlaw := iIndepFun.hasLaw_sum_bernoulli hindep fun i ↦
+    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
+  simpa only [Fintype.card_fin, Fin.sum_univ_eq_sum_range] using hlaw.map_eq
 
 /-! ### Variance -/
 
