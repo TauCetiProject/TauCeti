@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Valuation.Basic
 
 import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # The valuation of a difference of powers
@@ -22,10 +23,12 @@ commutativity, and the ultrametric inequality give
 This estimate controls the nonlinear terms of a power series on sufficiently deep inputs; for
 instance, it shows that the logarithm is an isometry on the deep units of a local field.
 
-The exact formulas here say that powers whose exponent has valuation one preserve the distance
-of a principal unit from one (natural powers over any ring, integer powers over any division
-ring), and compute differences of integer powers in a field after translation by an element of
-smaller valuation. These give the displacement orders of explicit
+The exact formulas here say that the `n`-th power of a principal unit `1 + x` with
+`v x < v n` has distance `v n * v x` from one, so that powers whose exponent has valuation one
+preserve the distance of a principal unit from one (natural powers over any ring, integer powers
+over any division ring). Conversely, the distance of `x ^ n` from one bounds that of `x` once `x`
+is close enough to one. The formulas also compute differences of integer powers in a field after
+translation by an element of smaller valuation. These give the displacement orders of explicit
 uniformizers in wildly ramified Artin--Schreier extensions.
 -/
 
@@ -66,26 +69,48 @@ theorem map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1) (n :
     v (x ^ n - 1) ≤ v (x - 1) := by
   simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hx v.map_one.le n
 
+/-- **The distance from one of a power of a principal unit.** If `v x < v n`, raising `1 + x` to
+the `n`-th power multiplies its distance from one by `v n`. -/
+theorem map_one_add_pow_sub_one_of_lt (v : Valuation R Γ₀) {x : R} {n : ℕ}
+    (hx : v x < v (n : R)) : v ((1 + x) ^ n - 1) = v (n : R) * v x := by
+  have ha : v (1 + x) = 1 := v.map_one_add_of_lt (hx.trans_le (v.map_natCast_le_one n))
+  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation one.
+  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
+    rw [← geom_sum_mul, add_sub_cancel_left]
+  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) ≤ v x := by
+    have hcast : (∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R) =
+        ∑ i ∈ Finset.range n, ((1 + x) ^ i - 1) := by
+      simp [Finset.sum_sub_distrib]
+    rw [hcast]
+    refine v.map_sum_le fun i _ ↦ ?_
+    rw [hgeom, map_mul]
+    exact mul_le_of_le_one_left' (v.map_sum_le fun j _ ↦ by simp [ha])
+  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := by
+    simpa using v.map_add_eq_of_lt_left (hsum.trans_lt hx)
+  rw [hgeom, map_mul, hs]
+
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
 @[simp] theorem map_one_add_pow_sub_one (v : Valuation R Γ₀) {x : R} (hx : v x < 1)
     (n : ℕ) (hn : v (n : R) = 1) : v ((1 + x) ^ n - 1) = v x := by
-  have : Nontrivial Γ₀ := ⟨⟨v x, 1, hx.ne⟩⟩
-  have ha : v (1 + x) = 1 := v.map_one_add_of_lt hx
-  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation one.
-  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
-    rw [← geom_sum_mul, add_sub_cancel_left]
-  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) < 1 := by
-    have hcast : (n : R) = ∑ _i ∈ Finset.range n, (1 : R) := by simp
-    rw [hcast, ← Finset.sum_sub_distrib]
-    refine v.map_sum_lt one_ne_zero fun i _ => ?_
-    rw [hgeom, map_mul]
-    exact (mul_le_of_le_one_left' (v.map_sum_le fun j _ => by simp [ha])).trans_lt hx
-  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = 1 := by
-    simpa [hn] using v.map_add_eq_of_lt_left (hsum.trans_eq hn.symm)
-  rw [hgeom, map_mul, hs, one_mul]
+  rw [v.map_one_add_pow_sub_one_of_lt (hx.trans_eq hn.symm), hn, one_mul]
 
 end Ring
+
+section GroupWithZero
+
+variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- **Distance from one of an `n`-th root.** If `c ≤ v n` and `v (x - 1) < c`, then a bound
+`v (x ^ n - 1) ≤ c * γ` for the distance of `x ^ n` from one gives the bound `v (x - 1) ≤ γ`. -/
+theorem map_sub_one_le_of_map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} {n : ℕ} {c γ : Γ₀}
+    (hc : c ≤ v (n : R)) (hx : v (x - 1) < c) (h : v (x ^ n - 1) ≤ c * γ) : v (x - 1) ≤ γ := by
+  have hpow := v.map_one_add_pow_sub_one_of_lt (hx.trans_le hc)
+  rw [add_sub_cancel] at hpow
+  rw [hpow] at h
+  exact le_of_mul_le_mul_left ((mul_le_mul_left hc _).trans h) (zero_le.trans_lt hx)
+
+end GroupWithZero
 
 section DivisionRing
 
