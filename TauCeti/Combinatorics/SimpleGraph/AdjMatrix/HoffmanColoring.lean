@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Interlacing
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 
@@ -23,12 +24,12 @@ Let `G` be a finite simple graph on `n` vertices with adjacency eigenvalues
 `λ₁ + (k - 1) λₙ ≤ 0`; for a graph with an edge `λₙ < 0`, and this is Hoffman's bound
 `χ(G) ≥ 1 - λ₁ / λₙ`.
 
-The proof compresses the adjacency matrix `A` along the colour classes. Let `u` be a unit
+The proof compresses the adjacency matrix `A` along the colour classes. Let `u ≠ 0` be an
 eigenvector for `λ₁`, and let `S` be the matrix whose columns are the normalized restrictions of
 `u` to the `m ≤ k` colour classes on which `u` does not vanish. Then `Sᵀ S = 1`, the
 compression `B = Sᵀ A S` has zero diagonal because each colour class is independent, and the
-vector `y` of the norms of the restrictions satisfies `S y = u`, so `yᵀ B y = λ₁` with
-`‖y‖ = 1`. Hence the largest eigenvalue of `B` is at least `λ₁`. Cauchy interlacing for the
+vector `y` of the norms of the restrictions satisfies `S y = u`, so `yᵀ B y = λ₁ ‖y‖²`.
+Hence the largest eigenvalue of `B` is at least `λ₁`. Cauchy interlacing for the
 compression bounds its other eigenvalues below by the `m - 1` smallest eigenvalues of `A`, and
 the eigenvalues of `B` sum to its trace `0`. This proves the bound for `m`. Since the
 eigenvalues of `A` sum to `0`, the bound for `t` says `λ₂ + ⋯ + λ_(n-t+1) ≥ 0`, and this sum
@@ -71,6 +72,7 @@ private noncomputable def classMatrix (c : V → α) (u : V → ℝ) :
   Matrix.of fun v j ↦ if c v = j then u v / classNorm c u j else 0
 
 omit [DecidableEq V] in
+/-- The entries of `classMatrix c u`. -/
 private theorem classMatrix_apply (c : V → α) (u : V → ℝ) (v : V)
     (j : {j // classNorm c u j ≠ 0}) :
     classMatrix c u v j = if c v = j then u v / classNorm c u j else 0 :=
@@ -133,9 +135,56 @@ private theorem transpose_classMatrix_mul_adjMatrix_mul_classMatrix_apply_self
     · simp [hv]
   · simp [hvw]
 
+omit [DecidableEq V] in
+/-- If `u ≠ 0`, then `u` does not vanish on some colour class. -/
+private theorem nonempty_classNorm_ne_zero [Finite α] (c : V → α) {u : V → ℝ} (hu : u ≠ 0) :
+    Nonempty {j // classNorm c u j ≠ 0} := by
+  have := Fintype.ofFinite α
+  by_contra h
+  rw [not_nonempty_iff] at h
+  exact hu (by rw [← classMatrix_mulVec c u]; ext; simp [mulVec, dotProduct])
+
 end ClassCompression
 
 variable [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- For an eigenvector `u ≠ 0` of `λ₁` and any `c : V → α`, the largest eigenvalue of the
+compression of the adjacency matrix along `classMatrix c u` is at least `λ₁`. -/
+private theorem largestEigenvalue_le_eigenvalues₀_classMatrix {α : Type*} [Fintype α]
+    [DecidableEq α] (c : V → α) {u : V → ℝ} (hu0 : u ≠ 0)
+    (hu : G.adjMatrix ℝ *ᵥ u = G.largestEigenvalue • u) [Nonempty {j // classNorm c u j ≠ 0}] :
+    G.largestEigenvalue ≤ (isHermitian_conjTranspose_mul_mul (classMatrix c u)
+      (G.isHermitian_adjMatrix ℝ)).eigenvalues₀ ⟨0, Fintype.card_pos⟩ := by
+  set S := classMatrix c u
+  set y : {j // classNorm c u j ≠ 0} → ℝ := fun j ↦ classNorm c u j
+  have hSy : S *ᵥ y = u := classMatrix_mulVec _ _
+  have hyy : y ⬝ᵥ y = u ⬝ᵥ u := by
+    have h : (S *ᵥ y) ⬝ᵥ (S *ᵥ y) = y ⬝ᵥ y := by
+      rw [dotProduct_mulVec, vecMul_mulVec, transpose_classMatrix_mul_classMatrix, vecMul_one]
+    rw [← h, hSy]
+  have hpos : 0 < y ⬝ᵥ y := hyy ▸ lt_of_le_of_ne (sum_nonneg fun _ _ ↦ mul_self_nonneg _)
+    (Ne.symm (dotProduct_self_eq_zero.not.mpr hu0))
+  -- `yᵀ (Sᵀ A S) y = uᵀ A u = λ₁ ‖u‖² = λ₁ ‖y‖²`, and the Rayleigh bound for `Sᵀ A S`.
+  have hform : y ⬝ᵥ (Sᴴ * G.adjMatrix ℝ * S) *ᵥ y = G.largestEigenvalue * (y ⬝ᵥ y) := by
+    have h : (S *ᵥ y) ⬝ᵥ (G.adjMatrix ℝ *ᵥ (S *ᵥ y)) = y ⬝ᵥ (Sᴴ * G.adjMatrix ℝ * S) *ᵥ y := by
+      rw [conjTranspose_eq_transpose_of_trivial]
+      simp only [dotProduct_mulVec, vecMul_mulVec, vecMul_vecMul, Matrix.mul_assoc]
+    rw [← h, hSy, hu, dotProduct_smul, smul_eq_mul, hyy]
+  have hray := ((isHermitian_conjTranspose_mul_mul S
+    (G.isHermitian_adjMatrix ℝ)).re_star_dotProduct_mulVec_mem_Icc y).2
+  simp only [star_trivial, RCLike.re_to_real, hform] at hray
+  exact le_of_mul_le_mul_right hray hpos
+
+omit [DecidableEq V] [Nonempty V] in
+/-- For a proper colouring `c`, the eigenvalues of the compression of the adjacency matrix along
+`classMatrix c u` sum to `0`. -/
+private theorem sum_eigenvalues₀_classMatrix {α : Type*} [Fintype α] [DecidableEq α]
+    (c : G.Coloring α) (u : V → ℝ) :
+    ∑ i, (isHermitian_conjTranspose_mul_mul (classMatrix c u)
+      (G.isHermitian_adjMatrix ℝ)).eigenvalues₀ i = 0 := by
+  rw [IsHermitian.sum_eigenvalues₀_eq_re_trace, conjTranspose_eq_transpose_of_trivial,
+    Matrix.trace, sum_eq_zero fun j _ ↦ ?_, map_zero]
+  exact transpose_classMatrix_mul_adjMatrix_mul_classMatrix_apply_self G c u j
 
 /-- Hoffman's bound for the number `m` of colour classes on which a top eigenvector does not
 vanish: a `k`-colourable graph satisfies `λ₁ + ∑_{n < j + m} λ_(j+1) ≤ 0` for some
@@ -146,62 +195,32 @@ private theorem exists_largestEigenvalue_add_sum_le_zero {k : ℕ} (hk : G.Color
           Fintype.card V < (j : ℕ) + m),
         G.adjEigenvalues j ≤ 0 := by
   obtain ⟨c⟩ := hk
-  obtain ⟨b, hb⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  set u : V → ℝ := ⇑(b ⟨0, Fintype.card_pos⟩)
-  have huu : u ⬝ᵥ u = 1 := by
-    simpa only [dotProduct, pow_two, u, b.norm_eq_one, one_mul] using
-      (EuclideanSpace.real_norm_sq_eq (b ⟨0, Fintype.card_pos⟩)).symm
-  have hAu : u ⬝ᵥ (G.adjMatrix ℝ *ᵥ u) = G.largestEigenvalue := by
-    have hAu' : G.adjMatrix ℝ *ᵥ u = G.largestEigenvalue • u := by
-      rw [largestEigenvalue_def, adjEigenvalues_def]
-      exact hb _
-    rw [hAu', dotProduct_smul, smul_eq_mul, huu, mul_one]
-  set S := classMatrix c u
-  have hS' : Sᵀ * S = 1 := transpose_classMatrix_mul_classMatrix _ _
-  have hS : Sᴴ * S = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
-  set y : {j // classNorm c u j ≠ 0} → ℝ := fun j ↦ classNorm c u j
-  have hSy : S *ᵥ y = u := classMatrix_mulVec _ _
-  have hyy : y ⬝ᵥ y = 1 := by
-    have h : (S *ᵥ y) ⬝ᵥ (S *ᵥ y) = y ⬝ᵥ y := by
-      rw [dotProduct_mulVec, vecMul_mulVec, hS', vecMul_one]
-    rw [← h, hSy, huu]
-  have : Nonempty {j // classNorm c u j ≠ 0} := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    simp [dotProduct] at hyy
-  have hB := isHermitian_conjTranspose_mul_mul S (G.isHermitian_adjMatrix ℝ)
-  -- Rayleigh: the largest eigenvalue of the compression is at least `yᵀ B y = uᵀ A u = λ₁`.
-  have hray := (hB.re_star_dotProduct_mulVec_mem_Icc y).2
-  simp only [star_trivial, RCLike.re_to_real, hyy, mul_one] at hray
-  have hform : y ⬝ᵥ (Sᴴ * G.adjMatrix ℝ * S) *ᵥ y = G.largestEigenvalue := by
-    have h : (S *ᵥ y) ⬝ᵥ (G.adjMatrix ℝ *ᵥ (S *ᵥ y)) = y ⬝ᵥ (Sᴴ * G.adjMatrix ℝ * S) *ᵥ y := by
-      rw [conjTranspose_eq_transpose_of_trivial]
-      simp only [dotProduct_mulVec, vecMul_mulVec, vecMul_vecMul, Matrix.mul_assoc]
-    rw [← h, hSy, hAu]
-  rw [hform] at hray
-  -- The eigenvalues of the compression sum to its trace, which is `0`.
-  have htr : ∑ i, hB.eigenvalues₀ i = 0 := by
-    rw [hB.sum_eigenvalues₀_eq_re_trace, conjTranspose_eq_transpose_of_trivial, Matrix.trace,
-      sum_eq_zero fun j _ ↦ ?_, map_zero]
-    exact transpose_classMatrix_mul_adjMatrix_mul_classMatrix_apply_self G c u j
+  obtain ⟨u, -, hu0, hu⟩ := G.exists_nonneg_mulVec_eq_largestEigenvalue_smul
+  have := nonempty_classNorm_ne_zero c hu0
+  have hS : (classMatrix c u)ᴴ * classMatrix c u = 1 := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_classMatrix_mul_classMatrix]
+  have hlam := G.largestEigenvalue_le_eigenvalues₀_classMatrix c hu0 hu
+  have htr := G.sum_eigenvalues₀_classMatrix c u
+  set μ := (isHermitian_conjTranspose_mul_mul (classMatrix c u)
+    (G.isHermitian_adjMatrix ℝ)).eigenvalues₀
   have hint := (G.isHermitian_adjMatrix ℝ).interlaces_eigenvalues₀_conjTranspose_mul_mul hS
   have hlow := hint.sum_filter_le_sum_filter 1
+  -- Split off the largest eigenvalue `μ 0` of the compression.
   have h0 : ∑ i ∈ univ.filter (fun i : Fin (Fintype.card {j // classNorm c u j ≠ 0}) ↦
-      ¬1 ≤ (i : ℕ)),
-      hB.eigenvalues₀ i = hB.eigenvalues₀ ⟨0, Fintype.card_pos⟩ :=
+      ¬1 ≤ (i : ℕ)), μ i = μ ⟨0, Fintype.card_pos⟩ :=
     sum_eq_single_of_mem _ (by simp) fun i hi hne ↦
       absurd (Fin.ext (by
         simp only [mem_filter, mem_univ, true_and, not_le] at hi
         exact Nat.lt_one_iff.mp hi)) hne
   have hsplit := sum_filter_add_sum_filter_not univ
-    (fun i : Fin (Fintype.card {j // classNorm c u j ≠ 0}) ↦ 1 ≤ (i : ℕ)) hB.eigenvalues₀
+    (fun i : Fin (Fintype.card {j // classNorm c u j ≠ 0}) ↦ 1 ≤ (i : ℕ)) μ
   refine ⟨_, Fintype.card_pos, ?_, (TauCeti.interlaces_iff.mp hint).1, ?_⟩
   · exact (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin k)
   · simp only [Nat.lt_iff_add_one_le, adjEigenvalues_def]
     linarith
 
-/-- For `0 < t ≤ n`, the eigenvalues split as `λ₁`, the `t - 1` smallest ones, and
-`λ₂, …, λ_(n-t+1)`; since they sum to `0`, so do these three parts. -/
+/-- For `t ≤ n`, the indices split into `0`, the indices `j` with `n < j + t`, and the indices `j`
+with `0 < j` and `j + t ≤ n`. Since the eigenvalues sum to `0`, so do the three partial sums. -/
 private theorem largestEigenvalue_add_sum_add_sum {t : ℕ}
     (htn : t ≤ Fintype.card V) :
     G.largestEigenvalue + ∑ j ∈ univ.filter (fun j : Fin (Fintype.card V) ↦

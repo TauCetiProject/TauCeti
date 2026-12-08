@@ -25,7 +25,8 @@ bound on the chromatic number.
 
 ## References
 
-* A. E. Brouwer, W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012, §2.5, p. 26.
+* A. E. Brouwer, W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
+  Theorem 2.5.1, p. 26.
 -/
 
 public section
@@ -34,7 +35,7 @@ namespace TauCeti
 
 open Finset
 
-variable {α : Type*} [AddCommMonoid α] [PartialOrder α] [IsOrderedAddMonoid α] {m n : ℕ}
+variable {α : Type*} [AddCommMonoid α] [Preorder α] [IsOrderedAddMonoid α] {m n : ℕ}
   {η : Fin m → α} {θ : Fin n → α}
 
 /-- If `η` interlaces `θ`, then for every `a`, the sum of the terms `θⱼ` with `n + a ≤ j + m`
