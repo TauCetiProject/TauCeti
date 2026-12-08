@@ -11,6 +11,7 @@ import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Data.ZMod.ChineseRemainder
 
 /-!
 # Exponential sums of sequences that avoid residue classes
@@ -136,42 +137,33 @@ section CoprimeModuli
 
 variable {q₁ q₂ : ℕ} [NeZero q₁] [NeZero q₂]
 
-/-- A unit modulo `q₁ q₂` as a pair of units modulo `q₁` and `q₂`: its two reductions, multiplied
-by `q₂⁻¹` modulo `q₁` and by `q₁⁻¹` modulo `q₂`. This normalisation makes the standard character of
-the unit the product of the standard characters of the two components
+/-- A unit modulo `q₁ q₂` as a pair of units modulo `q₁` and `q₂`: its two Chinese remainder
+components, multiplied by `q₂⁻¹` modulo `q₁` and by `q₁⁻¹` modulo `q₂`. This normalisation makes
+the standard character of the unit the product of the standard characters of the two components
 (`ZMod.stdAddChar_eq_mul_of_coprime`). -/
-private def crtUnits (h : q₁.Coprime q₂) (w : (ZMod (q₁ * q₂))ˣ) : (ZMod q₁)ˣ × (ZMod q₂)ˣ :=
-  ((unitOfCoprime q₂ h.symm)⁻¹ * Units.map (castHom (dvd_mul_right q₁ q₂) (ZMod q₁)) w,
-    (unitOfCoprime q₁ h)⁻¹ * Units.map (castHom (dvd_mul_left q₂ q₁) (ZMod q₂)) w)
-
-private theorem bijective_crtUnits (h : q₁.Coprime q₂) : Function.Bijective (crtUnits h) := by
-  refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun w w' hw ↦ ?_, ?_⟩
-  · -- the components of the Chinese remainder map are the reductions modulo `q₁` and `q₂`
-    have hcast (x : ZMod (q₁ * q₂)) : chineseRemainder h x =
-        (castHom (dvd_mul_right q₁ q₂) _ x, castHom (dvd_mul_left q₂ q₁) _ x) :=
-      DFunLike.congr_fun (RingHom.ext_zmod (chineseRemainder h).toRingHom
-        ((castHom (dvd_mul_right q₁ q₂) _).prod (castHom (dvd_mul_left q₂ q₁) _))) x
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hw
-    refine Units.ext ((chineseRemainder h).injective ?_)
-    rw [hcast, hcast, Prod.mk.injEq]
-    exact ⟨congrArg Units.val (mul_left_cancel h₁), congrArg Units.val (mul_left_cancel h₂)⟩
-  · rw [Fintype.card_prod, ZMod.card_units_eq_totient, ZMod.card_units_eq_totient,
-      ZMod.card_units_eq_totient, Nat.totient_mul h]
+private def crtUnits (h : q₁.Coprime q₂) : (ZMod (q₁ * q₂))ˣ ≃ (ZMod q₁)ˣ × (ZMod q₂)ˣ :=
+  ((Units.mapEquiv (chineseRemainder h).toMulEquiv).trans MulEquiv.prodUnits).toEquiv.trans
+    ((Equiv.mulLeft (unitOfCoprime q₂ h.symm)⁻¹).prodCongr
+      (Equiv.mulLeft (unitOfCoprime q₁ h)⁻¹))
 
 /-- `e(w m / (q₁ q₂)) = e(u m / q₁) e(v m / q₂)` for `(u, v) = crtUnits h w`. -/
 private theorem stdAddChar_mul_eq_mul_crtUnits (h : q₁.Coprime q₂) (w : (ZMod (q₁ * q₂))ˣ)
     (m : ℤ) : stdAddChar ((w : ZMod (q₁ * q₂)) * (m : ZMod (q₁ * q₂))) =
       stdAddChar (((crtUnits h w).1 : ZMod q₁) * (m : ZMod q₁)) *
         stdAddChar (((crtUnits h w).2 : ZMod q₂) * (m : ZMod q₂)) := by
-  simp only [crtUnits, Units.val_mul, ← inv_coe_unit, coe_unitOfCoprime, Units.coe_map,
-    MonoidHom.coe_ofClass]
+  simp only [crtUnits, MulEquiv.toEquiv_eq_coe, Equiv.trans_apply, MulEquiv.coe_toEquiv,
+    MulEquiv.trans_apply, Equiv.prodCongr_apply, Prod.map, Equiv.coe_mulLeft, Units.val_mul,
+    ← inv_coe_unit, coe_unitOfCoprime, MulEquiv.prodUnits, MulEquiv.coe_mk, Equiv.coe_fn_mk,
+    MonoidHom.prod_apply, Units.coe_map, MonoidHom.coe_fst, MonoidHom.coe_snd,
+    Units.coe_mapEquiv, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+    chineseRemainder_apply_eq_castHom]
   rw [stdAddChar_eq_mul_of_coprime h, map_mul (castHom _ _), map_mul (castHom _ _), map_intCast,
     map_intCast, mul_assoc, mul_assoc]
 
 /-- **The Chinese remainder factorisation over coprime moduli.** For coprime `q₁` and `q₂`, the
-reduced fractions modulo `q₁ q₂` are the sums `u / q₁ + v / q₂` of reduced fractions, so the mean
-square of an exponential sum over the units modulo `q₁ q₂` is the sum over the units `v` modulo `q₂`
-of the mean squares modulo `q₁` of the twisted sums with coefficients `a_m e(v m / q₂)`. -/
+reduced fractions modulo `q₁ q₂` are the sums `u / q₁ + v / q₂` of reduced fractions, so the sum
+of `|S(w)| ^ 2` over the units `w` modulo `q₁ q₂` is the sum over the units `v` modulo `q₂` of the
+corresponding sums over the units modulo `q₁` for the twisted coefficients `a_m e(v m / q₂)`. -/
 theorem sum_units_norm_sum_mul_stdAddChar_sq_of_coprime (a : ℤ → ℂ) (s : Finset ℤ)
     (h : q₁.Coprime q₂) :
     ∑ w : (ZMod (q₁ * q₂))ˣ,
@@ -179,7 +171,7 @@ theorem sum_units_norm_sum_mul_stdAddChar_sq_of_coprime (a : ℤ → ℂ) (s : F
       ∑ v : (ZMod q₂)ˣ, ∑ u : (ZMod q₁)ˣ,
         ‖∑ m ∈ s, a m * stdAddChar ((v : ZMod q₂) * (m : ZMod q₂)) *
           stdAddChar ((u : ZMod q₁) * (m : ZMod q₁))‖ ^ 2 := by
-  rw [Fintype.sum_bijective (crtUnits h) (bijective_crtUnits h) _
+  rw [Fintype.sum_equiv (crtUnits h) _
     (fun x ↦ ‖∑ m ∈ s, a m * stdAddChar ((x.2 : ZMod q₂) * (m : ZMod q₂)) *
       stdAddChar ((x.1 : ZMod q₁) * (m : ZMod q₁))‖ ^ 2) fun w ↦ ?_, Fintype.sum_prod_type,
     sum_comm]
