@@ -147,6 +147,19 @@ theorem isoOfEquiv_inv_apply (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι) :
     (isoOfEquiv e).inv a = (e a).symm.toPEquiv.toMatrix :=
   (rfl)
 
+/-- The identity bijections give the identity isomorphism. -/
+@[simp]
+theorem isoOfEquiv_refl (X : Model P) :
+    isoOfEquiv (fun a ↦ Equiv.refl (X.basis a)) = Iso.refl X := by
+  ext a : 2
+  simp
+
+/-- Composing bijections composes the isomorphisms they give. -/
+theorem isoOfEquiv_trans (e : ∀ a, X.basis a ≃ Y.basis a) (e' : ∀ a, Y.basis a ≃ Z.basis a) :
+    isoOfEquiv (fun a ↦ (e a).trans (e' a)) = isoOfEquiv e ≪≫ isoOfEquiv e' := by
+  ext a : 2
+  simp [Equiv.toPEquiv_trans, PEquiv.toMatrix_trans]
+
 /-- Over the zero ring, every morphism of the model is `0`. -/
 instance [Subsingleton R] (X Y : Model P) : Subsingleton (X ⟶ Y) :=
   inferInstanceAs <| Subsingleton (∀ a, Matrix (X.basis a) (Y.basis a) R)
