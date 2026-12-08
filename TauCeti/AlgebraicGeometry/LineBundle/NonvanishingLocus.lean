@@ -878,8 +878,7 @@ theorem nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one (hX : IsField
   · exact Or.inl (X.basicOpen_zero ⊤)
   · exact Or.inr (X.basicOpen_of_isUnit hr₀.isUnit)
 
-/-- A line bundle of trivial class on a nonempty scheme has a nonzero global section, one that
-vanishes nowhere. -/
+/-- A line bundle of trivial class on a nonempty scheme has a nonzero global section. -/
 theorem exists_ne_zero_of_mk_eq_one [Nonempty X] {L : InvertibleSheaf X}
     (hL : LineBundleClass.mk L = 1) : ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
   obtain ⟨s, hs⟩ : X.basicOpen (1 : Γ(X, ⊤)) ∈ Set.range (L.obj.nonvanishingLocus (U := ⊤)) := by
