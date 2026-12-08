@@ -47,7 +47,7 @@ def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
   simpa only [coe_phase] using Complex.normalize_eq_div_norm (f x)
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
-@[simp] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
+@[simp↓] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     ‖phase hf x‖ = if f x = 0 then 0 else 1 := by
   rw [phase_apply]
   exact Complex.norm_div_ofReal_norm (f x)
