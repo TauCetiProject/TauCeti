@@ -145,7 +145,8 @@ theorem dimension_of_mem_support_dropNoneChain_single {C : PlumbingCube (Option 
 
 /-! ### The section -/
 
-open PlumbingGraph (blowUpVertexEquiv)
+open PlumbingGraph (blowUpVertexEquiv blowUpVertexEquiv_add_single_of_ne
+  blowUpVertexEquiv_add_single_self blowUpVertexEquiv_comp_some)
 
 -- The section of a single cube.
 private noncomputable def blowUpSectionCube (v : V) (c : ℤ) (D : PlumbingCube V) :
@@ -204,24 +205,6 @@ theorem dimension_of_mem_support_blowUpSection_single (v : V) (c : ℤ) {D : Plu
     · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hE)]
       simp [Finset.card_erase_of_mem hv, Nat.sub_add_cancel (Finset.card_pos.mpr ⟨v, hv⟩)]
     · simp at hE
-
--- The lift of a translate along an old direction other than `v`.
-private theorem blowUpVertexEquiv_add_single_of_ne {v w : V} (h : w ≠ v) (x : V → ℤ) (c : ℤ) :
-    blowUpVertexEquiv v (x + Pi.single w 1, c) =
-      blowUpVertexEquiv v (x, c) + Pi.single (some w) 1 := by
-  funext a
-  cases a with
-  | none => simp [Ne.symm h]
-  | some u => simp [Pi.single_apply]
-
--- The lift of a translate along `v` moves along both `v` and `none`.
-private theorem blowUpVertexEquiv_add_single_self (v : V) (x : V → ℤ) (c : ℤ) :
-    blowUpVertexEquiv v (x + Pi.single v 1, c) =
-      blowUpVertexEquiv v (x, c) + Pi.single (some v) 1 + Pi.single none 1 := by
-  funext a
-  cases a with
-  | none => simp; ring
-  | some u => simp [Pi.single_apply]
 
 /-- **The section is a cubical chain map.** -/
 theorem blowUpSection_comp_cubicalBoundary (v : V) (c : ℤ) :
@@ -294,12 +277,6 @@ theorem dimension_of_mem_support_blowUpHomotopy_single (v : V) (c : ℤ)
     obtain ⟨j, _, hj⟩ := Finsupp.mem_support_finsetSum D hD
     rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hj)]
     exact Finset.card_insert_of_notMem h
-
--- The section point over the projection of `y` is `y` moved to the section level in its fibre.
-private theorem blowUpVertexEquiv_comp_some (v : V) (y : Option V → ℤ) (c : ℤ) :
-    blowUpVertexEquiv v (fun w => y (some w), c) = Function.update y none (y (some v) + c) := by
-  funext a
-  cases a <;> simp
 
 -- The faces in an old direction `a` of the strip of a cube `(y, J)`, added to the strips of the
 -- faces of `(y, J)` in that direction, leave only the cube at the section level when `a = v`.

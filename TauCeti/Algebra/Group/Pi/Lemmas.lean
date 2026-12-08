@@ -109,7 +109,8 @@ namespace Function
 variable {ι M : Type*} [DecidableEq ι] [MulOneClass M]
 
 /-- Updating `f * Pi.mulSingle i b` at `i` forgets the one-point family. -/
-@[to_additive /-- Updating `f + Pi.single i b` at `i` forgets the one-point family. -/]
+@[to_additive (attr := simp) /-- Updating `f + Pi.single i b` at `i` forgets the one-point
+family. -/]
 theorem update_mul_mulSingle_self (f : ι → M) (i : ι) (b x : M) :
     update (f * Pi.mulSingle i b) i x = update f i x := by
   funext j
@@ -124,8 +125,8 @@ theorem update_mul_mulSingle_of_ne (f : ι → M) {i j : ι} (h : j ≠ i) (b x 
   rcases eq_or_ne k i with rfl | hk <;> simp [*, Pi.mulSingle_apply, h.symm]
 
 /-- Multiplying an update at `i` by a one-point family at `i` multiplies the updated value. -/
-@[to_additive /-- Adding a one-point family at `i` to an update at `i` adds to the updated
-value. -/]
+@[to_additive (attr := simp) /-- Adding a one-point family at `i` to an update at `i` adds to
+the updated value. -/]
 theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
     update f i x * Pi.mulSingle i b = update f i (x * b) := by
   funext j

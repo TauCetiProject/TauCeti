@@ -91,17 +91,20 @@ section Erase
 variable {α : Type*} [DecidableEq α]
 
 /-- Erasing `some a` and then forgetting `none` is forgetting `none` and then erasing `a`. -/
+@[simp]
 theorem eraseNone_erase_some (s : Finset (Option α)) (a : α) :
     (s.erase (some a)).eraseNone = s.eraseNone.erase a := by
   ext b
   simp
 
 /-- Erasing `some a` from `insertNone s` is inserting `none` into `s.erase a`. -/
+@[simp]
 theorem insertNone_erase_some (s : Finset α) (a : α) :
     (insertNone s).erase (some a) = insertNone (s.erase a) := by
   ext (_ | b) <;> simp
 
 /-- Erasing `none` from `insertNone s` leaves the image of `s` under `some`. -/
+@[simp]
 theorem insertNone_erase_none (s : Finset α) :
     (insertNone s).erase none = s.map Function.Embedding.some := by
   ext (_ | b) <;> simp

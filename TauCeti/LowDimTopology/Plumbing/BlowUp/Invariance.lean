@@ -29,7 +29,8 @@ of the projection this is a convex function of `s`, minimal, with value `-κ` fo
 `κ = m (m + 1) / 2`, exactly at the two multiplicities `m` and `m + 1`. Hence:
 
 * the cubical projection `TauCeti.PlumbingCube.dropNoneChain` raises weights by at most `κ`
-  (`TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex_add`);
+  (`TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex_add`,
+  `TauCeti.PlumbingGraph.dropNoneChain_single_mem_sublevelCubeChains`);
 * the cubical section `TauCeti.PlumbingCube.blowUpSection v (m + 1)`, which lifts to the
   multiplicities `m` and `m + 1`, lowers weights by `κ`
   (`TauCeti.PlumbingGraph.blowUpSection_single_mem_sublevelCubeChains`);
@@ -193,11 +194,10 @@ theorem blowUpHomotopy_single_mem_sublevelCubeChains (C : PlumbingCube (Option V
   simp only [cubeVertex_apply, Function.update_of_ne (Option.some_ne_none v)] at hw hw' key ⊢
   linarith
 
-/-! ### The homotopy equivalence of lattice complexes -/
-
--- The projection sends a cube `C` of the blow-up into the sublevel set of `P` at level
--- `w(C) + m (m + 1) / 2`.
-private theorem dropNoneChain_single_mem_sublevelCubeChains (C : PlumbingCube (Option V)) :
+/-- **The projection raises weights by at most `m (m + 1) / 2`.** The projection sends a cube `C`
+of the blow-up into the sublevel set of `P` at level `w(C) + m (m + 1) / 2`, for the exceptional
+value `2 m + 1`. -/
+theorem dropNoneChain_single_mem_sublevelCubeChains (C : PlumbingCube (Option V)) :
     dropNoneChain V (Finsupp.single C 1) ∈ P.sublevelCubeChains k
       (C.characteristicWeight (P.blowUpVertex v)
         (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) + m * (m + 1) / 2) := by
@@ -207,6 +207,8 @@ private theorem dropNoneChain_single_mem_sublevelCubeChains (C : PlumbingCube (O
   · rw [dropNoneChain_single_of_none_notMem h]
     exact single_mem_sublevelCubeChains
       (P.characteristicWeight_dropNone_le_blowUpVertex_add v k m C) 1
+
+/-! ### The homotopy equivalence of lattice complexes -/
 
 -- The projection, lifted to the lattice complexes.
 private noncomputable def blowUpProjection :
