@@ -106,14 +106,6 @@ namespace Orientation
 variable [FiniteDimensional K X] [FiniteDimensional K Y] [FiniteDimensional K T]
   {α : X →ₗ[K] T} {β : Y →ₗ[K] T} {x y t q : ℕ}
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K T] in
-/-- `LinearMap.finrank_ker_coprod_neg_add` in terms of the dimensions `x`, `y`, `t` and `q`. -/
-private theorem finrank_ker_coprod_neg (h : Function.Surjective (α.coprod (-β)))
-    (hx : finrank K X = x) (hy : finrank K Y = y) (ht : finrank K T = t) (hq : q + t = x + y) :
-    finrank K (LinearMap.ker (α.coprod (-β))) = q := by
-  have := LinearMap.finrank_ker_coprod_neg_add h
-  omega
-
 /-- The orientation of the fibre product `Q = {(ξ, η) | α ξ = β η}` of two transverse linear maps
 `α : X → T` and `β : Y → T`, induced by orientations of `X`, `Y` and `T` through the convention
 `[X][Y] = (-1) ^ (dim Y · dim T) [Q][T]` for the short exact sequence
@@ -124,7 +116,7 @@ def fiberProduct (h : Function.Surjective (α.coprod (-β))) (ox : Orientation K
     (hy : finrank K Y = y) (ht : finrank K T = t) (hq : q + t = x + y) :
     Orientation K (LinearMap.ker (α.coprod (-β))) (Fin q) :=
   shortExactLeft (Submodule.injective_subtype _) (LinearMap.exact_subtype_ker_map _) h
-    (finrank_ker_coprod_neg h hx hy ht hq) ht
+    (LinearMap.finrank_ker_coprod_neg h hx hy ht hq) ht
     (reindex K (X × Y) (finCongr hq.symm) ((-1 : Kˣ) ^ (y * t) • prod ox oy hx hy)) ot
 
 variable (h : Function.Surjective (α.coprod (-β))) (ox : Orientation K X (Fin x))
@@ -204,9 +196,9 @@ theorem map_fiberProduct_comm :
           (hq.trans (add_comm x y)) := by
   set h' := LinearMap.surjective_coprod_neg_comm α β h
   set σ := (LinearEquiv.prodComm K X Y).ofSubmodules _ _ (LinearMap.map_prodComm_ker_coprod_neg α β)
-  have hQ := finrank_ker_coprod_neg h hx hy ht hq
+  have hQ := LinearMap.finrank_ker_coprod_neg h hx hy ht hq
   have hQ' : finrank K (LinearMap.ker (β.coprod (-α))) = q :=
-    finrank_ker_coprod_neg h' hy hx ht (hq.trans (add_comm x y))
+    LinearMap.finrank_ker_coprod_neg h' hy hx ht (hq.trans (add_comm x y))
   set oq := fiberProduct h ox oy ot hx hy ht hq
   set oq' := fiberProduct h' oy ox ot hy hx ht (hq.trans (add_comm x y))
   -- Naturality of the subspace-first orientation along the exchange of factors, which restricts
@@ -258,18 +250,18 @@ theorem map_fiberProduct_assoc (h₁ : Function.Surjective (α.coprod (-β)))
     (hr₂ : r + t = x + q₂) :
     map (Fin r) (fiberProductAssoc α β γ δ)
         (fiberProduct h₁₂ (fiberProduct h₁ ox oy ot hx hy ht hq₁) oz os
-          (by have := finrank_ker_coprod_neg_add h₁; omega) hz hs hr₁) =
+          (LinearMap.finrank_ker_coprod_neg h₁ hx hy ht hq₁) hz hs hr₁) =
       fiberProduct (β := β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)
         (surjective_coprod_neg_assoc_outer h₁ h₁₂) ox
         (fiberProduct (surjective_coprod_of_comp_left h₁₂) oy oz os hy hz hs hq₂) ot hx
-        (by have := finrank_ker_coprod_neg_add (surjective_coprod_of_comp_left h₁₂); omega) ht
+        (LinearMap.finrank_ker_coprod_neg (surjective_coprod_of_comp_left h₁₂) hy hz hs hq₂) ht
         hr₂ := by
   have h₂ := surjective_coprod_of_comp_left h₁₂
   have h₂₂ := surjective_coprod_neg_assoc_outer h₁ h₁₂
-  have hQ₁ := finrank_ker_coprod_neg h₁ hx hy ht hq₁
-  have hQ₂ := finrank_ker_coprod_neg h₂ hy hz hs hq₂
-  have hR₁ := finrank_ker_coprod_neg h₁₂ hQ₁ hz hs hr₁
-  have hR₂ := finrank_ker_coprod_neg h₂₂ hx hQ₂ ht hr₂
+  have hQ₁ := LinearMap.finrank_ker_coprod_neg h₁ hx hy ht hq₁
+  have hQ₂ := LinearMap.finrank_ker_coprod_neg h₂ hy hz hs hq₂
+  have hR₁ := LinearMap.finrank_ker_coprod_neg h₁₂ hQ₁ hz hs hr₁
+  have hR₂ := LinearMap.finrank_ker_coprod_neg h₂₂ hx hQ₂ ht hr₂
   set oQ₁ := fiberProduct h₁ ox oy ot hx hy ht hq₁
   set oQ₂ := fiberProduct h₂ oy oz os hy hz hs hq₂
   set oR₁ := fiberProduct h₁₂ oQ₁ oz os hQ₁ hz hs hr₁
@@ -372,9 +364,8 @@ theorem transverse_fiberProduct_left {p : Submodule K X}
   have ho : fp.transverse hQ hW hv = map (Fin q) eι o := (Equiv.apply_symm_apply _ _).symm
   rw [ho]
   congr 1
-  have hQ' : finrank K (ker ((α ∘ₗ p.subtype).coprod (-β))) = q := by
-    have := finrank_ker_coprod_neg_add h
-    omega
+  have hQ' : finrank K (ker ((α ∘ₗ p.subtype).coprod (-β))) = q :=
+    LinearMap.finrank_ker_coprod_neg h hp hy ht hq
   refine ((fiberProduct_eq_iff h _ oy ot hp hy ht hq hQ' o).2 ?_).symm
   have hV : finrank K (X × Y) = q + t + 1 := by rw [Module.finrank_prod]; omega
   have hVJ : finrank K (range J) = q + t := by
@@ -428,9 +419,8 @@ theorem transverse_fiberProduct_right {p : Submodule K Y}
   have ho : fp.transverse hQ hW hv = map (Fin q) eι o := (Equiv.apply_symm_apply _ _).symm
   rw [ho, ← map_units_smul, ← fiberProduct_units_smul_base]
   congr 1
-  have hQ' : finrank K (ker (α.coprod (-(β ∘ₗ p.subtype)))) = q := by
-    have := finrank_ker_coprod_neg_add h
-    omega
+  have hQ' : finrank K (ker (α.coprod (-(β ∘ₗ p.subtype)))) = q :=
+    LinearMap.finrank_ker_coprod_neg h hx hp ht hq
   refine ((fiberProduct_eq_iff h ox _ _ hx hp ht hq hQ' o).2 ?_).symm
   have hV : finrank K (X × Y) = q + t + 1 := by rw [Module.finrank_prod]; omega
   have hVJ : finrank K (range J) = q + t := by
