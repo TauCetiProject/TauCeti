@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.FermatFiber.PhamSkeleton
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Indexed
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 import Mathlib.Analysis.Complex.Order
+import TauCeti.Data.Finsupp.Sigma
+import TauCeti.RingTheory.RootsOfUnity.Complex.Polar
 
 /-!
 # The Pham skeleton of a Fermat fibre is a finite join
@@ -48,8 +50,9 @@ of the Fermat fibre with that of the join of the `μ_{kᵢ}`, which for `n ≥ 2
   point of a join point are `wᵢ ^ (1 / kᵢ) ζᵢ`.
 * `TauCeti.phamSkeletonHomeomorphJoin_symm_vertex`: the vertex `⟨i, ζ⟩` of the join is the point
   of the skeleton with coordinate `ζ` at `i` and `0` elsewhere.
-* `TauCeti.phamSkeletonHomeomorphJoin_mulRoots`: the homeomorphism intertwines multiplication of
-  the coordinates by roots of unity with the corresponding relabelling of the join.
+* `TauCeti.phamSkeletonHomeomorphJoin_mulRoots_apply_val`: the homeomorphism intertwines
+  multiplication of the coordinates by roots of unity with the corresponding relabelling of the
+  join.
 
 ## References
 
@@ -77,31 +80,17 @@ private theorem zero_le_pow_of_phamSkeleton (s : phamSkeleton k) (i : Fin n) :
 
 /-- Each coordinate of a point of the Pham skeleton is its norm times a `kᵢ`-th root of unity,
 since its `kᵢ`-th power is real and nonnegative. -/
-private theorem exists_eq_norm_mul_of_phamSkeleton (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k)
-    (i : Fin n) : ∃ ζ : rootsOfUnity (k i) ℂ, s.val.val i = ‖s.val.val i‖ * ((ζ : ℂˣ) : ℂ) := by
-  have : NeZero (k i) := ⟨hk i⟩
-  rcases eq_or_ne (s.val.val i) 0 with hz | hz
-  · exact ⟨1, by simp [hz]⟩
-  have hnorm : (‖s.val.val i‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)
-  refine ⟨rootsOfUnity.mkOfPowEq (s.val.val i / ‖s.val.val i‖) ?_, ?_⟩
-  · rw [div_pow, ← ofReal_pow, ← norm_pow,
-      ← eq_coe_norm_of_nonneg (zero_le_pow_of_phamSkeleton s i), div_self (pow_ne_zero _ hz)]
-  · rw [rootsOfUnity.coe_mkOfPowEq, mul_div_cancel₀ _ hnorm]
+private theorem exists_eq_norm_mul_of_phamSkeleton (s : phamSkeleton k) (i : Fin n) :
+    ∃ ζ : rootsOfUnity (k i) ℂ, s.val.val i = ‖s.val.val i‖ * ((ζ : ℂˣ) : ℂ) :=
+  exists_rootsOfUnity_eq_norm_mul_of_pow_nonneg (zero_le_pow_of_phamSkeleton s i)
+
+/-- A nonzero real multiple of a root of unity determines the root of unity. This is why a
+nonzero skeleton coordinate has only one phase. -/
+private theorem rootsOfUnity_eq_of_mul_eq_mul {m : ℕ} {r : ℝ} (hr : r ≠ 0)
+    {ζ ζ' : rootsOfUnity m ℂ} (h : (r : ℂ) * ((ζ : ℂˣ) : ℂ) = r * ((ζ' : ℂˣ) : ℂ)) : ζ = ζ' :=
+  Subtype.ext (Units.ext (mul_left_cancel₀ (ofReal_ne_zero.2 hr) h))
 
 /-! ### From the join to the skeleton -/
-
-/-- Over each index, a point of the join has nonzero barycentric weight at most at one root of
-unity. -/
-private theorem exists_forall_ne_apply_eq_zero
-    (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) (i : Fin n) :
-    ∃ ζ₀ : rootsOfUnity (k i) ℂ, ∀ ζ, ζ ≠ ζ₀ → x.val ⟨i, ζ⟩ = 0 := by
-  by_cases h : ∃ ζ₀, x.val ⟨i, ζ₀⟩ ≠ 0
-  · obtain ⟨ζ₀, h₀⟩ := h
-    refine ⟨ζ₀, fun ζ hζ => ?_⟩
-    exact (realization_apply_eq_zero_of_fst_eq (x := x) (v := ⟨i, ζ⟩) (w := ⟨i, ζ₀⟩) rfl
-      (by simpa using hζ)).resolve_right h₀
-  · simp only [not_exists, not_not] at h
-    exact ⟨1, fun ζ _ => h ζ⟩
 
 /-- The `i`-th coordinate of the skeleton point of a join point: the sum of `w ^ (1 / kᵢ) ζ` over
 the barycentric weights `w` at the vertices `⟨i, ζ⟩`, of which at most one is nonzero. -/
@@ -116,31 +105,14 @@ private theorem joinCoord_eq (hk : ∀ i, k i ≠ 0)
   have h0 : ∀ ζ : rootsOfUnity (k i) ℂ,
       (((0 : ℝ) ^ (k i : ℝ)⁻¹ : ℝ) : ℂ) * ((ζ : ℂˣ) : ℂ) = 0 := fun ζ => by
     rw [Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.2 (hk i))), ofReal_zero, zero_mul]
-  rw [joinCoord, Finsupp.sum_eq_single ζ₀ (fun ζ _ hζ => by rw [Finsupp.split_apply, h ζ hζ, h0])
-    (fun _ => h0 ζ₀), Finsupp.split_apply]
-
-/-- The total weight over an index of barycentric coordinates vanishing away from one vertex
-is the weight at that vertex. -/
-private theorem sum_split_eq {f : (Σ i : Fin n, rootsOfUnity (k i) ℂ) →₀ ℝ} {i : Fin n}
-    {ζ₀ : rootsOfUnity (k i) ℂ} (h : ∀ ζ, ζ ≠ ζ₀ → f ⟨i, ζ⟩ = 0) :
-    ((f.split i).sum fun _ r => r) = f ⟨i, ζ₀⟩ := by
-  rw [Finsupp.sum_eq_single ζ₀ (fun ζ _ hζ => by rw [Finsupp.split_apply, h ζ hζ])
-    (fun _ => rfl), Finsupp.split_apply]
-
-/-- The sum of barycentric coordinates is the sum over the indices of their total weights. -/
-private theorem sum_eq_sum_sum_split (f : (Σ i : Fin n, rootsOfUnity (k i) ℂ) →₀ ℝ) :
-    (f.sum fun _ r => r) = ∑ i, ((f.split i).sum fun _ r => r) := by
-  rw [Finsupp.sigma_sum]
-  refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi => ?_
-  rw [Finsupp.mem_splitSupport_iff_ne_zero, not_not] at hi
-  rw [hi, Finsupp.sum_zero_index]
+  rw [joinCoord, Finsupp.split_eq_single h, Finsupp.sum_single_index (h0 ζ₀)]
 
 private theorem joinCoord_pow (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) (i : Fin n) :
     joinCoord x i ^ k i = (((x.val.split i).sum fun _ r => r : ℝ) : ℂ) := by
-  obtain ⟨ζ₀, h⟩ := exists_forall_ne_apply_eq_zero x i
-  rw [joinCoord_eq hk h, sum_split_eq h, mul_pow, ← ofReal_pow,
-    Real.rpow_inv_natCast_pow (Realization.nonneg _ x _) (hk i),
+  obtain ⟨ζ₀, h⟩ := realization_exists_forall_ne_apply_eq_zero x i
+  rw [joinCoord_eq hk h, Finsupp.split_eq_single h, Finsupp.sum_single_index rfl, mul_pow,
+    ← ofReal_pow, Real.rpow_inv_natCast_pow (Realization.nonneg _ x _) (hk i),
     (mem_rootsOfUnity' _ _).1 ζ₀.property, mul_one]
 
 /-- The point of the Pham skeleton corresponding to a point of the join. -/
@@ -148,7 +120,7 @@ private def joinToSkeleton (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) : phamSkeleton k :=
   ⟨⟨joinCoord x, by
       simp_rw [joinCoord_pow hk x]
-      rw [← ofReal_sum, ← sum_eq_sum_sum_split, Realization.sum_eq_one, ofReal_one]⟩,
+      rw [← ofReal_sum, ← ofReal_one, ← Realization.sum_eq_one _ x, Finsupp.sigma_sum_univ]⟩,
     fun i => by
       rw [joinCoord_pow hk x i, ofReal_im, ofReal_re]
       exact ⟨rfl, Finsupp.sum_nonneg fun _ _ => Realization.nonneg _ x _⟩⟩
@@ -204,8 +176,7 @@ private theorem skeletonWeight_eq_zero_of_ne (hk : ∀ i, k i ≠ 0) (s : phamSk
   split_ifs with h
   · rcases eq_or_ne (s.val.val i) 0 with hz | hz
     · rw [hz, norm_zero, zero_pow (hk i)]
-    · refine absurd (Subtype.ext (Units.ext (mul_left_cancel₀ ?_ (h.symm.trans h₀)))) hζ
-      exact ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)
+    · exact absurd (rootsOfUnity_eq_of_mul_eq_mul (norm_ne_zero_iff.2 hz) (h.symm.trans h₀)) hζ
   · rfl
 
 /-- The point of the join corresponding to a point of the Pham skeleton. -/
@@ -213,7 +184,7 @@ private def skeletonToJoin (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
     (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
   haveI : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
   ⟨Finsupp.ofSupportFinite (skeletonWeight s) (Set.toFinite _), by
-    choose ζ₀ h₀ using exists_eq_norm_mul_of_phamSkeleton hk s
+    choose ζ₀ h₀ using exists_eq_norm_mul_of_phamSkeleton s
     have hzero (i : Fin n) (ζ : rootsOfUnity (k i) ℂ) (hζ : ζ ≠ ζ₀ i) :
         Finsupp.ofSupportFinite (skeletonWeight s) (Set.toFinite _) ⟨i, ζ⟩ = 0 :=
       skeletonWeight_eq_zero_of_ne hk s (h₀ i) hζ
@@ -221,7 +192,8 @@ private def skeletonToJoin (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
     refine ⟨fun v => ?_, ?_, ?_⟩
     · rw [Finsupp.ofSupportFinite_coe, skeletonWeight]
       split_ifs <;> positivity
-    · rw [sum_eq_sum_sum_split, Finset.sum_congr rfl fun i _ => sum_split_eq (hzero i)]
+    · rw [Finsupp.sigma_sum_univ, Finset.sum_congr rfl fun i _ => by
+        rw [Finsupp.split_eq_single (hzero i), Finsupp.sum_single_index rfl]]
       simp only [Finsupp.ofSupportFinite_coe, skeletonWeight_of_eq (h₀ _), norm_pow_eq_re_pow]
       rw [← re_sum, s.val.property, one_re]
     · rintro ⟨i, ζ⟩ ⟨j, ζ'⟩ hv hw (rfl : i = j)
@@ -233,13 +205,13 @@ private def skeletonToJoin (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
 
 private theorem skeletonToJoin_val_apply (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k)
     (v : Σ i : Fin n, rootsOfUnity (k i) ℂ) :
-    (skeletonToJoin hk s).val v = skeletonWeight s v :=
-  (rfl)
+    (skeletonToJoin hk s).val v = skeletonWeight s v := by
+  simp only [skeletonToJoin, Finsupp.ofSupportFinite_coe]
 
 private theorem joinToSkeleton_skeletonToJoin (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
     joinToSkeleton hk (skeletonToJoin hk s) = s := by
   refine Subtype.ext (Subtype.ext (funext fun i => ?_))
-  obtain ⟨ζ₀, h₀⟩ := exists_eq_norm_mul_of_phamSkeleton hk s i
+  obtain ⟨ζ₀, h₀⟩ := exists_eq_norm_mul_of_phamSkeleton s i
   rw [joinToSkeleton_val_val, joinCoord_eq hk (ζ₀ := ζ₀) fun ζ hζ => by
     rw [skeletonToJoin_val_apply, skeletonWeight_eq_zero_of_ne hk s h₀ hζ],
     skeletonToJoin_val_apply, skeletonWeight_of_eq h₀,
@@ -250,7 +222,7 @@ private theorem skeletonToJoin_joinToSkeleton (hk : ∀ i, k i ≠ 0)
     skeletonToJoin hk (joinToSkeleton hk x) = x := by
   have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
   refine Subtype.ext (Finsupp.ext fun ⟨i, ζ⟩ => ?_)
-  obtain ⟨ζ₀, h⟩ := exists_forall_ne_apply_eq_zero x i
+  obtain ⟨ζ₀, h⟩ := realization_exists_forall_ne_apply_eq_zero x i
   have hw : 0 ≤ x.val ⟨i, ζ₀⟩ ^ (k i : ℝ)⁻¹ := Real.rpow_nonneg (Realization.nonneg _ x _) _
   have hz := joinCoord_eq hk h
   rw [← joinToSkeleton_val_val hk] at hz
@@ -266,14 +238,21 @@ private theorem skeletonToJoin_joinToSkeleton (hk : ∀ i, k i ≠ 0)
     · rfl
     rcases eq_or_ne (x.val ⟨i, ζ₀⟩) 0 with h0 | h0
     · rw [h0, h ζ hζ]
-    · refine absurd (Subtype.ext (Units.ext (mul_left_cancel₀ ?_ hc))).symm hζ
-      exact ofReal_ne_zero.2 (Real.rpow_pos_of_pos
-        ((Realization.nonneg _ x _).lt_of_ne' h0) _).ne'
+    · exact absurd (rootsOfUnity_eq_of_mul_eq_mul (Real.rpow_pos_of_pos
+        ((Realization.nonneg _ x _).lt_of_ne' h0) _).ne' hc).symm hζ
   · rcases eq_or_ne ζ ζ₀ with rfl | hζ
     · exact absurd rfl hc
     · exact (h ζ hζ).symm
 
 /-! ### The homeomorphism -/
+
+/-- The bijection between the join and the Pham skeleton. -/
+private def joinEquivSkeleton (hk : ∀ i, k i ≠ 0) :
+    (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization ≃ phamSkeleton k where
+  toFun := joinToSkeleton hk
+  invFun := skeletonToJoin hk
+  left_inv := skeletonToJoin_joinToSkeleton hk
+  right_inv := joinToSkeleton_skeletonToJoin hk
 
 variable (k)
 
@@ -285,12 +264,24 @@ point `z` has barycentric weight `zᵢ ^ kᵢ = ‖zᵢ‖ ^ kᵢ` at the vertex
 def phamSkeletonHomeomorphJoin (hk : ∀ i, k i ≠ 0) :
     phamSkeleton k ≃ₜ (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
   haveI : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
-  (Continuous.homeoOfEquivCompactToT2 (f :=
-    { toFun := joinToSkeleton hk
-      invFun := skeletonToJoin hk
-      left_inv := skeletonToJoin_joinToSkeleton hk
-      right_inv := joinToSkeleton_skeletonToJoin hk })
+  (Continuous.homeoOfEquivCompactToT2 (f := joinEquivSkeleton hk)
     (continuous_joinToSkeleton hk)).symm
+
+/-- The homeomorphism sends a skeleton point to `skeletonToJoin`. This unfolds
+`Homeomorph.symm` and `Continuous.homeoOfEquivCompactToT2`, whose underlying equivalence is
+`joinEquivSkeleton`, whose inverse is `skeletonToJoin` by definition. -/
+private theorem phamSkeletonHomeomorphJoin_apply_eq (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
+    phamSkeletonHomeomorphJoin k hk s = skeletonToJoin hk s :=
+  (rfl)
+
+/-- The inverse of the homeomorphism sends a join point to `joinToSkeleton`. After
+`Homeomorph.symm_symm`, this unfolds `Continuous.homeoOfEquivCompactToT2`, whose underlying
+function is that of `joinEquivSkeleton`, namely `joinToSkeleton` by definition. -/
+private theorem phamSkeletonHomeomorphJoin_symm_apply_eq (hk : ∀ i, k i ≠ 0)
+    (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) :
+    (phamSkeletonHomeomorphJoin k hk).symm x = joinToSkeleton hk x := by
+  rw [phamSkeletonHomeomorphJoin, Homeomorph.symm_symm]
+  rfl
 
 /-- The barycentric coordinate of a point `z` of the Pham skeleton at the vertex `⟨i, ζ⟩` of the
 join is `‖zᵢ‖ ^ kᵢ` when `zᵢ = ‖zᵢ‖ ζ`, and `0` otherwise. -/
@@ -299,16 +290,16 @@ theorem phamSkeletonHomeomorphJoin_apply_val (hk : ∀ i, k i ≠ 0) (s : phamSk
     (v : Σ i : Fin n, rootsOfUnity (k i) ℂ) :
     (phamSkeletonHomeomorphJoin k hk s).val v =
       if s.val.val v.1 = ‖s.val.val v.1‖ * ((v.2 : ℂˣ) : ℂ) then ‖s.val.val v.1‖ ^ k v.1
-      else 0 :=
-  (rfl)
+      else 0 := by
+  rw [phamSkeletonHomeomorphJoin_apply_eq, skeletonToJoin_val_apply, skeletonWeight]
 
 /-- The `kᵢ`-th power of the `i`-th coordinate of the skeleton point of a join point is the total
 barycentric weight of the join point over the index `i`. -/
 theorem phamSkeletonHomeomorphJoin_symm_apply_pow (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) (i : Fin n) :
     ((phamSkeletonHomeomorphJoin k hk).symm x).val.val i ^ k i =
-      (((x.val.split i).sum fun _ r => r : ℝ) : ℂ) :=
-  joinCoord_pow hk x i
+      (((x.val.split i).sum fun _ r => r : ℝ) : ℂ) := by
+  rw [phamSkeletonHomeomorphJoin_symm_apply_eq, joinToSkeleton_val_val, joinCoord_pow hk x i]
 
 /-- If the barycentric coordinates of a join point over the index `i` vanish away from the vertex
 `⟨i, ζ⟩`, the `i`-th coordinate of its skeleton point is `w ^ (1 / kᵢ) ζ`, where `w` is the
@@ -317,8 +308,8 @@ theorem phamSkeletonHomeomorphJoin_symm_apply_of_forall_ne (hk : ∀ i, k i ≠ 
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) {i : Fin n}
     {ζ : rootsOfUnity (k i) ℂ} (h : ∀ ζ', ζ' ≠ ζ → x.val ⟨i, ζ'⟩ = 0) :
     ((phamSkeletonHomeomorphJoin k hk).symm x).val.val i =
-      ((x.val ⟨i, ζ⟩ ^ (k i : ℝ)⁻¹ : ℝ) : ℂ) * ((ζ : ℂˣ) : ℂ) :=
-  joinCoord_eq hk h
+      ((x.val ⟨i, ζ⟩ ^ (k i : ℝ)⁻¹ : ℝ) : ℂ) * ((ζ : ℂˣ) : ℂ) := by
+  rw [phamSkeletonHomeomorphJoin_symm_apply_eq, joinToSkeleton_val_val, joinCoord_eq hk h]
 
 /-- The vertex `⟨i, ζ⟩` of the join is the point of the Pham skeleton with `i`-th coordinate `ζ`
 and all other coordinates `0`. -/
