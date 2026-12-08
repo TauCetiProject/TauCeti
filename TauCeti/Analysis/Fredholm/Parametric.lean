@@ -122,6 +122,11 @@ spaces or of the scalar field is required.
   `ContinuousLinearMap.exact_parameterProj_comp_parameterToCoker`,
   `ContinuousLinearMap.surjective_symm_comp_kerCoprodHom_iff` and
   `ContinuousLinearMap.parameterToCoker_injective_iff`.
+* `ContinuousLinearMap.parameterProj_eq_zero_iff`, `ContinuousLinearMap.kerCoprodHom_bijective_iff`
+  and `ContinuousLinearMap.parameterToCoker_bijective_iff`: for exact stabilizers, injective with
+  range meeting `range D₁` only in `0`, the projection vanishes and `ker D₁` is the kernel of the
+  total linearization; if the range of `D₂` also complements `range D₁`, then `Λ` is the cokernel
+  of `D₁`.
 * `ContinuousLinearMap.quotientRangeParameterProjEquiv`: for a surjective total linearization, the
   cokernel of the projection is the cokernel of `D₁`.
 * `ContinuousLinearMap.parameterProj_surjective_iff`: for a surjective total linearization, the
@@ -407,6 +412,51 @@ theorem exact_of_linearEquiv_ker_coprod (e : X ≃ₗ[𝕜] (D₁.coprod D₂).k
         (parameterToCoker_injective_iff D₁ D₂ e.surjective).2 h, hc⟩⟩
 
 end KernelIdentification
+
+/-! ### Exact stabilizers -/
+
+/-- **The parameter projection vanishes exactly for exact stabilizers.** Every vector in the kernel
+of the total linearization has zero parameter component exactly when `D₂` is injective and its
+range meets that of `D₁` only in `0`. -/
+theorem parameterProj_eq_zero_iff :
+    parameterProj D₁ D₂ = 0 ↔ Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
+  rw [← coe_inj, toLinearMap_zero, ← LinearMap.range_eq_bot, range_parameterProj]
+  constructor
+  · intro h
+    have hl0 : ∀ l, D₂ l ∈ D₁.range → l = 0 := fun l hl ↦ by
+      have hl' : l ∈ D₁.range.comap (D₂ : Λ →ₗ[𝕜] F) := hl
+      rwa [h, Submodule.mem_bot] at hl'
+    refine ⟨Submodule.disjoint_def.2 fun y hy ⟨l, (hl : D₂ l = y)⟩ ↦ ?_,
+      (injective_iff_map_eq_zero D₂).2 fun l hl ↦ hl0 l (by rw [hl]; exact D₁.range.zero_mem)⟩
+    rw [← hl, hl0 l (by rwa [hl]), map_zero]
+  · rintro ⟨hd, hk⟩
+    refine eq_bot_iff.2 fun l hl ↦ (injective_iff_map_eq_zero D₂).1 hk l ?_
+    exact Submodule.disjoint_def.1 hd _ (Submodule.mem_comap.1 hl) ⟨l, rfl⟩
+
+/-- **The kernel of a total linearization with exact stabilizers.** The embedding `x ↦ (x, 0)`
+identifies `ker D₁` with the kernel of `D₁.coprod D₂` exactly when `D₂` is injective and its range
+meets that of `D₁` only in `0`. -/
+theorem kerCoprodHom_bijective_iff :
+    Function.Bijective (kerCoprodHom D₁ D₂) ↔
+      Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
+  rw [← parameterProj_eq_zero_iff, ← coe_inj, toLinearMap_zero, ← LinearMap.ker_eq_top,
+    ← range_kerCoprodHom, LinearMap.range_eq_top]
+  exact and_iff_right (kerCoprodHom_injective D₁ D₂)
+
+/-- **The stabilizers of a complement of the range.** The map `Λ → F ⧸ range D₁` induced by `D₂`
+is an isomorphism exactly when `D₂` is injective with range a complement of the range of `D₁`. -/
+theorem parameterToCoker_bijective_iff :
+    Function.Bijective (parameterToCoker D₁ D₂) ↔
+      IsCompl D₁.range D₂.range ∧ Function.Injective D₂ := by
+  -- As in `parameterToCoker_surjective_iff_coprod_surjective`, a typed `have` bridges the
+  -- coercion of `D₁.coprod D₂` to a plain linear map.
+  have hs : Function.Surjective (D₁.coprod D₂) ↔ D₁.range ⊔ D₂.range = ⊤ := by
+    rw [← range_coprod]
+    exact (LinearMap.range_eq_top (f := (D₁.coprod D₂ : E × Λ →ₗ[𝕜] F))).symm
+  rw [Function.Bijective, parameterToCoker_surjective_iff_coprod_surjective, hs,
+    ← LinearMap.ker_eq_bot, ker_parameterToCoker, LinearMap.range_eq_bot, ← toLinearMap_zero,
+    coe_inj, parameterProj_eq_zero_iff, isCompl_iff, codisjoint_iff]
+  tauto
 
 /-! ### Exactness at the original cokernel -/
 
