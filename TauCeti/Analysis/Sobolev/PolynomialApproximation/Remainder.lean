@@ -28,8 +28,6 @@ that ball and `diam Ω ≤ γ ρ`, the coefficient is bounded by
 
 ## Main declarations
 
-* `TauCeti.sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub`: the error of averaging
-  Taylor polynomials against a weight of integral one is the average of the Taylor remainders.
 * `TauCeti.eNorm_sub_averagedTaylorPolynomialLp_le_rieszPotential`: pointwise domination of the
   averaged Taylor remainder by a Riesz potential.
 * `TauCeti.eLpNorm_sub_averagedTaylorPolynomialLp_le`: the `Lᵖ` error bound for a general cutoff.
@@ -115,24 +113,6 @@ theorem setLIntegral_eNorm_sub_taylorPolynomial_le [Nontrivial E] {m : ℕ}
       gcongr
       exact setLIntegral_closedBall_lintegral_segment_le hg x D
     _ = _ := by rw [hkernel, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- **The averaged Taylor error is the average of the Taylor remainders.** For a compact set `S`
-of centres inside an open domain where `u` is `C^m`, and a weight `ψ` continuous on `S` with
-`∫ y in S, ψ y ∂μ = 1`, the error at `x` of averaging the degree-`m` Taylor polynomials against
-`ψ` is the `ψ`-weighted average of the Taylor remainders. -/
-theorem sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub [OpensMeasurableSpace E]
-    [IsFiniteMeasureOnCompacts μ] {m : ℕ} {ψ : E → ℝ}
-    (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ m u Ω) (hS : IsCompact S) (hSΩ : S ⊆ Ω)
-    (hψ : ContinuousOn ψ S) (hψ1 : ∫ y in S, ψ y ∂μ = 1) :
-    u x - ∫ y in S, ψ y • taylorPolynomial m u y x ∂μ =
-      ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := by
-  have hi : IntegrableOn (fun y ↦ ψ y • taylorPolynomial m u y x) S μ :=
-    (hψ.smul ((continuousOn_taylorPolynomial_center hΩ hu x).mono hSΩ)).integrableOn_compact hS
-  have hc : IntegrableOn (fun y ↦ ψ y • u x) S μ :=
-    (hψ.smul (continuousOn_const (c := u x))).integrableOn_compact hS
-  simp_rw [smul_sub]
-  rw [integral_sub hc hi, integral_smul_const, hψ1, one_smul]
 
 /-- For a compact set of centres contained in an open domain, with every segment to the
 evaluation point `x` lying in the domain and of length at most `D`, averaging the degree-`m`

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.PolynomialApproximation.AveragedTaylor
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Convex.Star
-import TauCeti.Analysis.Sobolev.PolynomialApproximation.Remainder
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.OpenPos
 

@@ -62,8 +62,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
 * `MeasureTheory.Measure.integral_pow_finrank_smul_comp_add_smul_sub`: for `t > 0`, the
   substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
-* `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the same law for the affine map
-  `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
+  affine map `y ↦ c + r • y`, on the preimage of any set.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
