@@ -23,14 +23,6 @@ The jet coefficient of the transfer along the translated chart, for a weight `ρ
 is the one along `Φ` for the translated weight `ρ(· + v)` and cutoff `β(· + v)`
 (`TauCeti.ConformalBandChart.transferCoeff_translate`).
 
-The weight enters the jet coefficient of the transfer only through the factor `r √ρ` in front of
-the value of a jet, and the coefficient field of a first-order operator on the conformal jets
-`(√ρ ξ, ∂s ξ, ∂t ξ)` of `ρ` only through the factor `ρ^(-1/2)` in front of its zeroth-order part.
-So the coefficient field read along the chart, composed with the jet coefficient of the transfer,
-does not depend on the weight
-(`TauCeti.ConformalBandChart.firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq`): it
-is the coefficient field of the same operator read in the cylindrical coordinates of the chart.
-
 ## Main definitions
 
 * `TauCeti.ConformalBandChart.translate`: a conformal band chart moved by a translation.
@@ -114,24 +106,6 @@ theorem transferCoeff_translate (v : ℝ × ℝ) (ρ β : ℝ × ℝ → ℝ) (�
   refine ContinuousLinearMap.ext fun x ↦ ?_
   simp only [transferCoeff_apply, translate_chart, translate_scale, fderiv_translate_chart,
     fderiv_comp_add_right]
-
-/-- **Changing the weight does not change an operator read along the chart.** Let `w = φ(ζ)`. The
-coefficient field `∂s + A ∂t + k L` of a first-order operator on conformal jets, composed with the
-jet coefficient of the transfer for the weight `ρ`, only sees the weight through the product
-`k √ρ(w)`: for two weights `ρ₁`, `ρ₂` and scalars with `k₁ √ρ₁(w) = k₂ √ρ₂(w)` the composites
-agree. With `kᵢ = ρᵢ(w)^(-1/2)`, as for the coefficient fields on the conformal jets of `ρᵢ`, this
-is the statement that the operator read in the cylindrical coordinates of the chart does not depend
-on the weight. -/
-theorem firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq (A L : V →L[ℝ] V)
-    {ρ₁ ρ₂ β : ℝ × ℝ → ℝ} {k₁ k₂ : ℝ} {ζ : ℝ × ℝ}
-    (hk : k₁ * √(ρ₁ (Φ.chart ζ)) = k₂ * √(ρ₂ (Φ.chart ζ))) :
-    (firstOrderJetCoeff A (k₁ • L)).comp (Φ.transferCoeff ρ₁ β ζ) =
-      (firstOrderJetCoeff A (k₂ • L)).comp (Φ.transferCoeff ρ₂ β ζ) := by
-  refine ContinuousLinearMap.ext fun x ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply, firstOrderJetCoeff_apply, transferCoeff_apply,
-    smul_apply, map_smul, smul_smul]
-  congr 2
-  linear_combination (Φ.scale ζ * β (Φ.chart ζ)) * hk
 
 end Jet
 

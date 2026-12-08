@@ -229,23 +229,6 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- If a continuous function `β` vanishes near every point of the plane outside `S` other than the
-center of the end `q`, then `√ρ β` is continuous away from that center. -/
-theorem continuousAt_sqrt_cylindricalWeight_mul {q : Puncture} {β : ℝ × ℝ → ℝ}
-    (hβ : Continuous β)
-    (hβS : ∀ z ∈ tsupport β, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
-      z ∈ thricePuncturedSphereReal)
-    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ContinuousAt (fun z ↦ √(cylindricalWeight z) * β z) z := by
-  by_cases hzS : z ∈ thricePuncturedSphereReal
-  · exact (Real.continuous_sqrt.continuousAt.comp
-      (isWeight_cylindricalWeight.continuousOn.continuousAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds hzS))).mul hβ.continuousAt
-  · have hzβ : z ∉ tsupport β := fun h ↦ hzS (hβS z h hz)
-    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hzβ] with y hy
-    simp [hy]
-
 /-- For a band chart of `S` and a continuous cutoff `β` supported in `S` away from the center of the
 chart, `√ρ β` read along the chart is continuous, for the cylindrical weight `ρ`. -/
 theorem continuous_sqrt_cylindricalWeight_chart_mul
@@ -302,10 +285,8 @@ theorem memLp_transferCoeff_positiveEndBandChart (q : Puncture) {β : ℝ × ℝ
     MemLp ((positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β) ∞
       StripSobolev.stripMeasure :=
   memLp_top_of_bound ((positiveEndBandChart q).continuous_transferCoeff hβ
-    (continuous_iff_continuousAt.2 fun ζ ↦
-      (continuousAt_sqrt_cylindricalWeight_mul hβ.continuous hβS
-        (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)).comp
-        (positiveEndBandChart q).continuous_chart.continuousAt)).aestronglyMeasurable _
+    (continuous_sqrt_cylindricalWeight_chart_mul (positiveEndBandChart q) hβ.continuous
+      fun z hz hzc ↦ hβS z hz (ne_positiveEndBandChart_center_iff.1 hzc))).aestronglyMeasurable _
     (ae_of_all _ (norm_transferCoeff_positiveEndBandChart_le_of_bound q hB))
 
 /-- **The transfer along an end chart maps `W^{1,2}` of the cylinder into `W^{1,2}_0(S)`.** For a
