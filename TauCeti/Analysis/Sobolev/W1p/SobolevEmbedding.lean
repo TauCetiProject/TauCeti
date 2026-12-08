@@ -35,9 +35,11 @@ As `V` has finite measure, Hölder's inequality also gives the bound in `L^q(V)`
 `q ≤ p⋆`. No boundedness or regularity of `Ω` itself is assumed.
 
 Where the boundary is regular enough, the estimate reaches it: if `Ω` carries a bounded linear
-extension operator `T : W^{1,p}(Ω) → W^{1,p}(E)`, as bounded Lipschitz domains do, then
-`‖u‖_{L^{p⋆}(Ω)} ≤ C ‖T‖ ‖u‖_{W^{1,p}(Ω)}` with the whole-space constant `C`. So the constant of
-the embedding of `W^{1,p}(Ω)` depends on `Ω` only through the extension constant `‖T‖`.
+extension operator `T : W^{1,p}(Ω) → W^{1,p}(E)`, as bounded Lipschitz domains do, then inclusion
+is a bounded linear map `W^{1,p}(Ω) → L^{p⋆}(Ω)` of norm at most `‖T‖` times that of the
+whole-space embedding, and `‖u‖_{L^{p⋆}(Ω)} ≤ C ‖T‖ ‖u‖_{W^{1,p}(Ω)}` with the whole-space
+constant `C`. So the constant of the embedding of `W^{1,p}(Ω)` depends on `Ω` only through the
+extension constant `‖T‖`.
 
 For arbitrary finite source exponents, the interior inclusion into finite `L^s` is also bounded
 whenever the source exponent `q` satisfies `q ≤ s` and `1/q - 1/s < 1/n`.
@@ -49,7 +51,11 @@ the native Morrey embedding also gives a bounded interior inclusion into `L^∞`
 
 * `TauCeti.W1p.sobolevEmbeddingTopL`: the embedding `W^{1,p}(E) →L[ℝ] L^{p⋆}(E)`, with
   `TauCeti.W1p.coeFn_sobolevEmbeddingTopL` (it does not change the function) and
-  `TauCeti.W1p.norm_sobolevEmbeddingTopL_le` (the Gagliardo--Nirenberg--Sobolev bound).
+  `TauCeti.W1p.norm_sobolevEmbeddingTopL_le` (the Gagliardo--Nirenberg--Sobolev bound), whose
+  operator norm is bounded by `TauCeti.W1p.opNorm_sobolevEmbeddingTopL_le`.
+* `TauCeti.W1p.exists_sobolevEmbeddingL_of_restrictL_comp_eq_id`: the embedding
+  `W^{1,p}(Ω) →L[ℝ] L^{p⋆}(Ω)` for an extension operator `T`, of norm at most `‖T‖` times that
+  of `TauCeti.W1p.sobolevEmbeddingTopL`.
 * `TauCeti.W1p.eLpNorm_value_le_of_restrictL_comp_eq_id`: the estimate
   `‖u‖_{L^{p⋆}(Ω)} ≤ C ‖T‖ ‖u‖_{W^{1,p}(Ω)}` for an extension operator `T`.
 * `TauCeti.W1p.exists_eLpNorm_value_le_of_ae_eq`: a bounded linear map into `L^{p⋆}(V)`
@@ -149,6 +155,52 @@ theorem W1p.sobolevEmbeddingTopL_injective (hpstar : pstar ≠ ∞)
 
 /-! ### Extension domains -/
 
+/-- The operator norm of the whole-space Sobolev embedding is at most Mathlib's
+Gagliardo--Nirenberg--Sobolev constant `MeasureTheory.SNormLESNormFDerivOfEqConst`. -/
+theorem W1p.opNorm_sobolevEmbeddingTopL_le (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    ‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ ≤
+      SNormLESNormFDerivOfEqConst ℝ mu p.toReal :=
+  letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  ContinuousLinearMap.opNorm_le_bound _ NNReal.zero_le_coe fun u =>
+    (W1p.norm_sobolevEmbeddingTopL_le hpstar hexp u).trans <| by
+      gcongr
+      exact W1p.norm_gradient_le u
+
+/-- **The Sobolev embedding on an extension domain.** Let `T : W^{1,p}(Ω) → W^{1,p}(E)` be a
+bounded linear extension operator, a right inverse of restriction to the open set `Ω`. For `1 ≤ p`
+and `1/p⋆ + 1/n = 1/p` with `p⋆ < ∞`, inclusion is a bounded linear map
+`S : W^{1,p}(Ω) → L^{p⋆}(Ω)` with `‖S‖ ≤ C ‖T‖`, where `C` is the norm of the whole-space
+embedding `TauCeti.W1p.sobolevEmbeddingTopL`. So `C` depends only on the dimension, `p` and `mu`,
+and `Ω` enters only through the extension constant `‖T‖`. -/
+theorem W1p.exists_sobolevEmbeddingL_of_restrictL_comp_eq_id (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {T : W1p mu Omega p →L[ℝ] W1p mu ⊤ p}
+    (hT : (W1p.restrictL le_top).comp T = ContinuousLinearMap.id ℝ (W1p mu Omega p)) :
+    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    ∃ S : W1p mu Omega p →L[ℝ] Lp ℝ pstar (mu.restrict Omega),
+      ‖S‖ ≤ ‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖ ∧
+        ∀ u, S u =ᵐ[mu.restrict Omega] W1p.value u := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  have hle : mu.restrict Omega ≤ (1 : ℝ≥0∞) • mu.restrict ((⊤ : Opens E) : Set E) := by
+    rw [one_smul]
+    exact Measure.restrict_mono_set mu (by simp)
+  let R := Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := pstar) ENNReal.one_ne_top hle
+  refine ⟨R.comp ((W1p.sobolevEmbeddingTopL hpstar hexp).comp T), ?_, fun u => ?_⟩
+  · calc ‖R.comp ((W1p.sobolevEmbeddingTopL hpstar hexp).comp T)‖
+        ≤ ‖R‖ * (‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖) :=
+          (R.opNorm_comp_le _).trans (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ 1 * (‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖) := by
+          gcongr
+          simpa using Lp.norm_LpToLpOfMeasureLeSMul_le (E := ℝ) ENNReal.one_ne_top hle
+      _ = ‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖ := one_mul _
+  · filter_upwards [Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.one_ne_top hle
+        (W1p.sobolevEmbeddingTopL hpstar hexp (T u)),
+      ae_restrict_of_ae_restrict_of_subset (by simp)
+        (W1p.coeFn_sobolevEmbeddingTopL hpstar hexp (T u)),
+      W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u] with x h1 h2 h3
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h1, h2, h3]
+
 /-- **The Sobolev inequality on an extension domain.** Let `T : W^{1,p}(Ω) → W^{1,p}(E)` be a
 bounded linear extension operator, a right inverse of restriction to the open set `Ω`. For `1 ≤ p`
 and `1/p⋆ + 1/n = 1/p` with `p⋆ < ∞`, every `u ∈ W^{1,p}(Ω)` satisfies
@@ -163,26 +215,13 @@ theorem W1p.eLpNorm_value_le_of_restrictL_comp_eq_id (hpstar : pstar ≠ ∞)
     eLpNorm (W1p.value u) pstar (mu.restrict Omega) ≤
       SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖T‖₊ * ‖u‖ₑ := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  have hgrad : ‖W1p.sobolevEmbeddingTopL hpstar hexp (T u)‖ₑ ≤
-      SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient (T u)‖ₑ := by
-    simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
-      NNReal.coe_mul, coe_nnNorm] using W1p.norm_sobolevEmbeddingTopL_le hpstar hexp (T u)
-  calc eLpNorm (W1p.value u) pstar (mu.restrict Omega)
-      = eLpNorm (W1p.sobolevEmbeddingTopL hpstar hexp (T u)) pstar (mu.restrict Omega) := by
-        refine eLpNorm_congr_ae ?_
-        filter_upwards [(W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u).symm,
-          ae_restrict_of_ae_restrict_of_subset (by simp)
-            (W1p.coeFn_sobolevEmbeddingTopL hpstar hexp (T u))] with x h₁ h₂
-        rw [h₁, h₂]
-    _ ≤ ‖W1p.sobolevEmbeddingTopL hpstar hexp (T u)‖ₑ := by
-        rw [Lp.eNorm_def]
-        exact eLpNorm_mono_measure _ (Measure.restrict_mono_set mu (by simp))
-    _ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖T u‖ₑ := by
-        grw [hgrad, W1p.enorm_gradient_le]
-    _ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖T‖₊ * ‖u‖ₑ := by
-        rw [mul_assoc, ← eNorm_eq_nnNorm]
-        gcongr
-        exact T.le_opENorm u
+  obtain ⟨S, hSn, hS⟩ := W1p.exists_sobolevEmbeddingL_of_restrictL_comp_eq_id hpstar hexp hT
+  have hS' : ‖S‖ₑ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖T‖₊ := by
+    have h : ‖S‖ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖T‖ :=
+      hSn.trans (by grw [W1p.opNorm_sobolevEmbeddingTopL_le hpstar hexp])
+    exact_mod_cast h
+  rw [← eLpNorm_congr_ae (hS u), ← Lp.eNorm_def]
+  exact (S.le_opENorm u).trans (by gcongr)
 
 /-! ### Lower exponents on a set of finite measure -/
 
