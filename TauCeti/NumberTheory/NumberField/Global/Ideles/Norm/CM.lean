@@ -37,7 +37,15 @@ Since the relative norm preserves the idele norm, the ideles of this kernel have
 For a CM field `L`, the finite part of the norm `N_{L/L⁺}(y)` of an idele `y`, read in `L`, is
 `y_f · conj y_f`
 (`NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap`), where `conj` is the star
-structure on the finite adeles.
+structure on the finite adeles. This is the finite part of
+`TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_complexConj_smul`: the full norm,
+read in `L`, is `y · conj y`.
+
+At a finite place `w`, the coordinate of `conj x` has the valuation of the coordinate of `x` at
+`conj w` (`IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul`). If
+`conj w = w`, then `w` is the only place above the place `v` of `L⁺` below it, so an idele of `L⁺`
+concentrated at `v` extends to an idele concentrated at `w`
+(`TauCeti.GlobalNumberFields.ideleExtension_ofAdicCompletion_under`).
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
@@ -111,6 +119,14 @@ theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E)
   have h := (ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) x).mpr hx
   rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
 
+/-- **Idele norms of a CM field.** For an idele `y` of a CM field `L`, the idele norm
+`N_{L/L⁺}(y)`, extended to `L`, is `y · conj y`. -/
+theorem ideleExtension_ideleNormMap_eq_mul_complexConj_smul {L : Type*} [Field L] [NumberField L]
+    [IsCMField L] (y : IdeleGroup (𝓞 L) L) :
+    ideleExtension (maximalRealSubfield L) L (ideleNormMap (maximalRealSubfield L) L y) =
+      y * complexConj L • y :=
+  ideleExtension_ideleNormMap_eq_mul_smul (complexConj_ne_one L) y
+
 /-- **The finite part of a CM idele norm.** For an idele `y` of a CM field `L`, the finite part of
 the idele norm `N_{L/L⁺}(y)`, extended to `L`, is `y_f · conj y_f`: the Galois group of `L / L⁺` is
 `{1, conj}`. -/
@@ -121,12 +137,8 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
         FiniteAdeleRing (𝓞 L) L) =
       IdeleGroup.toFiniteIdele (𝓞 L) L y *
         star (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) := by
-  classical
-  have hc := complexConj_ne_one L
-  rw [ideleExtension_ideleNormMap,
-    Algebra.IsQuadraticExtension.univ_eq_pair (maximalRealSubfield L) L hc,
-    Finset.prod_pair hc.symm, ← idele_smul_def, ← idele_smul_def, one_smul, map_mul,
-    toFiniteIdele_smul, Units.val_mul, Units.coe_map]
+  rw [ideleExtension_ideleNormMap_eq_mul_complexConj_smul, map_mul, toFiniteIdele_smul,
+    Units.val_mul, Units.coe_map]
   simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
 
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
@@ -152,6 +164,44 @@ theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_c
   simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
   rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
   exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
+
+/-- At a finite place `w`, the coordinate of the conjugate of an idele `x` has the valuation of
+the coordinate of `x` at the conjugate place `conj w`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul
+    (w : HeightOneSpectrum (𝓞 E)) (x : IdeleGroup (𝓞 E) E) :
+    Valued.v (w.ideleFiniteCoord (complexConj E • x) : w.adicCompletion E) =
+      Valued.v (w.conjPlace.ideleFiniteCoord x : w.conjPlace.adicCompletion E) := by
+  have h : (IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x) : FiniteAdeleRing (𝓞 E) E) =
+      star (IdeleGroup.toFiniteIdele (𝓞 E) E x : FiniteAdeleRing (𝓞 E) E) := by
+    simp [toFiniteIdele_smul, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+  rw [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord,
+    ← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, h,
+    FiniteAdeleRing.valued_star_apply]
+
+open HeightOneSpectrum in
+/-- **Ideles at a place fixed by conjugation.** Let `w` be a finite place of the CM field `E` with
+`conj w = w`, over the place `v` of `E⁺`. Extended to `E`, the idele of `E⁺` with coordinate `u` at
+`v` and `1` elsewhere is the idele with coordinate `u` at `w` and `1` elsewhere. -/
+theorem ideleExtension_ofAdicCompletion_under {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace = w) (u : ((w.under (𝓞 (maximalRealSubfield E))).adicCompletion
+      (maximalRealSubfield E))ˣ) :
+    ideleExtension (maximalRealSubfield E) E
+        (IdeleGroup.ofAdicCompletion _ _ (w.under (𝓞 (maximalRealSubfield E))) u) =
+      IdeleGroup.ofAdicCompletion (𝓞 E) E w (Units.map (adicCompletionExtension
+        (maximalRealSubfield E) E (w.under (𝓞 (maximalRealSubfield E))) w).toMonoidHom u) := by
+  -- `w` is the only place of `E` above `v`, since the other candidate `conj w` is `w`
+  let : Unique {w' : HeightOneSpectrum (𝓞 E) //
+      w'.asIdeal.LiesOver (w.under (𝓞 (maximalRealSubfield E))).asIdeal} :=
+    { default := ⟨w, inferInstance⟩
+      uniq := fun ⟨w', hw'⟩ ↦ Subtype.ext <| HeightOneSpectrum.ext <| by
+        have : w'.asIdeal.LiesOver (w.asIdeal.under (𝓞 (maximalRealSubfield E))) := hw'
+        rcases eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield w (Q := w'.asIdeal) with
+          h | h
+        · exact h
+        · rw [h, hw] }
+  rw [ideleExtension_ofAdicCompletion, finprod_unique]
+  -- the unique place above `v` is `w` by construction
+  rfl
 
 /-- At a complex place, division by conjugation squares the unit-modulus part of the idele
 coordinate. The complex coordinate is oriented by the place's chosen embedding. -/
