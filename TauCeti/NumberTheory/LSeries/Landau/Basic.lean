@@ -86,7 +86,7 @@ lemma term_logPowMul (f : ℕ → ℂ) (s : ℂ) (k n : ℕ) :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn, LSeries.logMul_iterate_apply,
-      mul_div_assoc]
+      Complex.natCast_log, mul_div_assoc]
 
 private lemma logPowMul_eq_alternating {s : ℂ}
     (hs : LSeries.abscissaOfAbsConv a < s.re) (k : ℕ) :

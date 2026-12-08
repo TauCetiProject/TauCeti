@@ -26,11 +26,12 @@ theorem differentiable_sum_term (c : ℕ → ℂ) (S : Finset ℕ) :
   Differentiable.fun_sum fun n _ s ↦ (LSeries.hasDerivAt_term c n s).differentiableAt
 
 /-- Evaluation of an iterated logarithmic weighting: the weight is the `m`-th power of
-`Real.log n`. -/
+`Complex.log n`. -/
+@[simp]
 theorem logMul_iterate_apply (f : ℕ → ℂ) (m n : ℕ) :
-    logMul^[m] f n = (Real.log n : ℂ) ^ m * f n := by
+    logMul^[m] f n = Complex.log n ^ m * f n := by
   induction m with
   | zero => simp
-  | succ m ih => rw [Function.iterate_succ_apply', logMul, ih, Complex.natCast_log]; ring
+  | succ m ih => rw [Function.iterate_succ_apply', logMul, ih]; ring
 
 end LSeries
