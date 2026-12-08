@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.DifferentialForm.Relative.Homotopy
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -33,7 +34,7 @@ invariant neighbourhood of that orbit
 (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq`). The model
 case is the associated bundle `Y = G ×_K Z` of a linear representation `Z` of a closed subgroup
 `K`, with `y₀ = [1, 0]` and the fibre scaling `[g, z] ↦ [g, t • z]` of
-`TauCeti.BalancedProduct.smulFiber`.
+`TauCeti.BalancedProduct.fiberScaling`.
 
 Combined with the equivariant tubes `G ×_K Z ≅ G • ι(V)` of proper actions
 (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`), this shows
@@ -52,15 +53,15 @@ moreover prescribes the differential at `x₁`. Here neither averaging nor a cut
   On an invariant open neighbourhood `W` of the orbit stable under `S`, its homotopy operator
   `β = h (S^* Δ)` (`TauCeti.homotopyOperator`) of the closed invariant form `Δ = Ψ^* σ₂ - θ` is a
   primitive of `Δ`, since `Δ` vanishes along the orbit, onto which `S` retracts. It vanishes along
-  the orbit, where `S` is stationary in time
-  (`TauCeti.homotopyOperator_mpullback_apply_eq_zero`), and it is invariant because `S` is
-  equivariant (`TauCeti.mpullback_homotopyOperator_mpullback_of_comp_eq`).
+  the orbit, where `S` is stationary in time, and it is invariant because `S` is equivariant
+  (`TauCeti.exists_relative_primitive_of_homotopy`).
 * **The flow domain.** Moser's argument then runs on the domain of the uncut Moser flow
   (`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_opens`), which is open,
   contains the zeros of `β` and is invariant under every symmetry of the data. The neighbourhood
   `W` is chosen inside the region where the path `θ + s Δ`, `s ∈ [0, 1]`, is nondegenerate, as the
-  saturation `G • W₀` of a small neighbourhood `W₀` of `y₀`: this uses no uniform radius around
-  the noncompact orbit.
+  saturation `G • W₀` of a small neighbourhood `W₀` of `y₀`
+  (`TauCeti.isOpen_setOf_exists_smul_mem`): this uses no uniform radius around the noncompact
+  orbit.
 
 ## Main results
 
@@ -103,57 +104,33 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
   [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
 
-/-- A form preserved by a map `f'` vanishes at `f x` when it vanishes at `x = f' (f x)`. -/
-private theorem apply_eq_zero_of_mpullback_eq {EM HM M : Type*} [NormedAddCommGroup EM]
-    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M]
-    [ChartedSpace HM M] {k : ℕ} {f f' : M → M} {η : RoughForm IM M ℝ k}
-    (hf' : mpullback IM IM f' η = η) {x : M} (hff' : f' (f x) = x) (hx : η x = 0) :
-    η (f x) = 0 := by
-  rw [← hf']
-  ext v
-  rw [mpullback_apply, hff', hx]
-  rfl
-
-omit [FiniteDimensional ℝ EY] [J.Boundaryless] in
-/-- **The homotopy-operator primitive on an open set.** Let `S` be a smooth homotopy of an open set
-`W` of `X`, from `S (·, 0)` to the identity, and let `Δ` be a closed two-form on `X` vanishing at
-every point of the image of `S (·, 0)`. Then `β = h (S^* Δ)` is a smooth primitive of `Δ` on `W`.
-It vanishes at every point which `S` fixes at all times, and it is invariant under every
-diffeomorphism of `X` preserving `W` and `Δ` and commuting with `S`. -/
-private theorem exists_primitive_homotopyOperator {X : Type*} [TopologicalSpace X]
-    [ChartedSpace HY X] [IsManifold J ∞ X] (W : Opens X) {Δ : SmoothTwoForm J X}
-    (hΔ : Δ.IsClosed) (SW : W × Icc (0 : ℝ) 1 → W) (hSW : ContMDiff (J.prod (𝓡∂ 1)) J ∞ SW)
-    (hS1 : ∀ x, SW (x, 1) = x) (hS0 : ∀ x, Δ.val (SW (x, 0) : X) = 0) :
-    ∃ β : SmoothForm J W ℝ 1, mextDeriv β.val = mpullback J J (Subtype.val : W → X) Δ.val ∧
-      (∀ x, (∀ t, SW (x, t) = x) → β.val x = 0) ∧
-      ∀ (g : X ≃ₘ⟮J, J⟯ X) (hgW : ∀ x, x ∈ W ↔ g x ∈ W), mpullback J J g Δ.val = Δ.val →
-        (∀ x t, SW (g.subtype hgW x, t) = g.subtype hgW (SW (x, t))) →
-          mpullback J J (g.subtype hgW) β.val = β.val := by
-  set η := SmoothForm.mpullback (Subtype.val : W → X) contMDiff_subtypeVal Δ
-  have hηv : η.val = mpullback J J (Subtype.val : W → X) Δ.val := SmoothForm.coe_mpullback _ _ _
-  have hηc : mextDeriv η.val = 0 := (SmoothForm.isClosed_def _).1 (hΔ.mpullback _ _)
-  -- `IsSmoothForm.homotopyOperator` at `r = ⊤` is stated for a `C^(⊤ + 1)` manifold.
-  have : IsManifold J ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) W := IsManifold.of_le (n := ∞) (by simp)
-  refine ⟨⟨homotopyOperator (mpullback (J.prod (𝓡∂ 1)) J SW η.val),
-    (IsSmoothForm.homotopyOperator (r := ⊤)
-      (η.isSmoothForm.mpullback hSW)).mem_smoothBundleForms⟩, ?_, fun x hx ↦ ?_,
-    fun g hgW hgΔ hgS ↦ ?_⟩
-  · -- `d β = S (·, 1)^* η - S (·, 0)^* η`, the first term is `η` and the second vanishes.
-    rw [mextDeriv_homotopyOperator_mpullback (hSW.of_le (by simp))
-      (η.isSmoothForm.of_le (by simp)) hηc]
-    have h1 : (fun x ↦ SW (x, 1)) = id := funext hS1
-    have h0 : mpullback J J (fun x ↦ SW (x, 0)) η.val = 0 := by
-      funext x
-      ext v
-      rw [mpullback_apply, SmoothForm.coe_mpullback_subtype_val_apply, hS0]
-      rfl
-    rw [h1, mpullback_id, h0, sub_zero, hηv]
-  · exact homotopyOperator_mpullback_apply_eq_zero hx η.val
-  · -- The homotopy is equivariant and `η` is invariant, so the homotopy operator is invariant.
-    refine mpullback_homotopyOperator_mpullback_of_comp_eq (hSW.mdifferentiable (by simp))
-      ((η.isSmoothForm.mpullback hSW).of_le (by simp)) ((g.subtype hgW).mdifferentiable (by simp))
-      ((g.subtype hgW).mdifferentiable (by simp)) ?_ hgS
-    rw [hηv, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hgΔ]
+omit [FiniteDimensional ℝ EY] [J.Boundaryless] [T2Space Y] in
+/-- **The forms on an invariant source are invariant.** Let `Ψ` be a partial diffeomorphism from
+`Y` to `M₂`, commuting with the action on its invariant source. Each `g ∈ G` acts on the open
+submanifold `Ψ.source` of `Y` by a diffeomorphism preserving the restriction of an invariant form
+`θ` on `Y` and the pullback `Ψ^* σ₂` of an invariant form `σ₂` on `M₂`. -/
+private theorem mpullback_smul_subtype_source {θ : SmoothTwoForm J Y}
+    (hθG : ∀ g : G, mpullback J J (g • ·) θ.val = θ.val) {σ₂ : SmoothTwoForm I₂ M₂}
+    (hσ₂G : ∀ g : G, mpullback I₂ I₂ (g • ·) σ₂.val = σ₂.val) (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞)
+    (hΨS : ContMDiff J I₂ ∞ (Ψ ∘ (Subtype.val : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) → Y)))
+    (hΨG : ∀ (g : G), ∀ y ∈ Ψ.source, Ψ (g • y) = g • Ψ y) (g : G)
+    (hg : ∀ y, y ∈ (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ↔
+      Diffeomorph.smul I J ∞ g y ∈ (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) :
+    mpullback J J ((Diffeomorph.smul I J ∞ g).subtype hg)
+        (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val =
+      (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val ∧
+    mpullback J J ((Diffeomorph.smul I J ∞ g).subtype hg) (SmoothForm.mpullback _ hΨS σ₂).val =
+      (SmoothForm.mpullback _ hΨS σ₂).val := by
+  refine ⟨?_, ?_⟩
+  · rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val _ (by simp) hg]
+    exact congrArg _ (hθG g)
+  · have hcomp : (Ψ ∘ Subtype.val) ∘ (Diffeomorph.smul I J ∞ g).subtype hg =
+        (g • ·) ∘ (Ψ ∘ Subtype.val) :=
+      funext fun x ↦ by simp [hΨG g x x.property]
+    rw [SmoothForm.coe_mpullback, ← mpullback_comp
+      (((Diffeomorph.smul I J ∞ g).subtype hg).mdifferentiable (by simp))
+      (hΨS.mdifferentiable (by simp)), hcomp, mpullback_comp (hΨS.mdifferentiable (by simp))
+      ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiable (by simp)), hσ₂G g]
 
 omit [FiniteDimensional ℝ EY] [J.Boundaryless] [T2Space Y] in
 /-- **Reading a partial diffeomorphism of the source of `Ψ` in `Y`.** Let `Φ'` be a partial
@@ -188,18 +165,20 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
   have hΨx : Λ x ∈ Ψ.source := by
     rw [hΛ]
     exact (Φ' x).property
-  rw [PartialDiffeomorph.coe_trans, mfderiv_comp (x : Y) (Ψ.mdifferentiableAt (by simp) hΨx)
-    (Λ.mdifferentiableAt (by simp) (hsrcΦ.1 hy)), ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, Function.comp_apply,
-    PartialDiffeomorph.mfderiv_liftOpens_apply_coe,
-    PartialDiffeomorph.mfderiv_liftOpens_apply_coe, hΛ,
-    ← eval₂_mpullback_comp_subtype_val hΨS σ₂ (Φ' x)]
-  -- The tangent spaces of `Y` at `x` and of `Ψ.source` at `x` are both the model space.
-  have h : (SmoothForm.mpullback _ hΨS σ₂).val (Φ' x) ![mfderiv J J Φ' x v, mfderiv J J Φ' x w] =
-      (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val x ![v, w] :=
-    (mpullback_apply_pair _ _ x v w).symm.trans (by rw [hΦ'σ x hx])
-  exact ((SmoothBundleForm.eval₂_apply _ _ _ _).trans h).trans
-    ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (eval₂_mpullback_subtype_val x v w))
+  -- Restricted to `Ψ.source`, the pullback of `σ₂` along `Ψ` is `Ψ^* σ₂`.
+  have hσΨ : mpullback J J (Subtype.val : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) → Y)
+      (mpullback J I₂ Ψ σ₂.val) = (SmoothForm.mpullback _ hΨS σ₂).val := by
+    funext z
+    rw [SmoothForm.coe_mpullback, mpullback_comp_at
+      (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
+      (Ψ.mdifferentiableAt (by simp) z.property)]
+  -- So `Ψ ∘ Λ` pulls `σ₂` back as `Φ'` pulls back `Ψ^* σ₂`, which is `θ`.
+  have h : mpullback J I₂ (Λ.trans Ψ) σ₂.val x = θ.val x := by
+    rw [PartialDiffeomorph.coe_trans, mpullback_comp_at
+      (Λ.mdifferentiableAt (by simp) (hsrcΦ.1 hy)) (Ψ.mdifferentiableAt (by simp) hΨx),
+      mpullback_liftOpens_apply_coe Φ' (by simp) _ _ _ hx, hσΨ, hΦ'σ x hx,
+      SmoothForm.coe_mpullback_subtype_val_apply]
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair, h]
 
 include I in
 /-- **Moser's argument along an orbit with an equivariant fibre-scaling homotopy.** Let a Lie group
@@ -243,15 +222,10 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     ⟨fun h ↦ hsrc g y h, fun h ↦ (by simpa using hsrc g⁻¹ _ h : y ∈ Ψ.source)⟩
   set gS : G → S₀ ≃ₘ⟮J, J⟯ S₀ := fun g ↦ (Diffeomorph.smul I J ∞ g).subtype (hS₀ g)
   have hgS (g : G) (x : S₀) : (gS g x : Y) = g • (x : Y) := Diffeomorph.subtype_apply_coe _ _ x
-  have hθSG (g : G) : mpullback J J (gS g) θS.val = θS.val := by
-    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val _ (by simp) (hS₀ g)]
-    exact congrArg _ (hθG g)
-  have hσSG (g : G) : mpullback J J (gS g) σS.val = σS.val := by
-    have hcomp : (Ψ ∘ (Subtype.val : S₀ → Y)) ∘ gS g = (g • ·) ∘ (Ψ ∘ Subtype.val) :=
-      funext fun x ↦ by simp [hgS, hΨG g x x.property]
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp ((gS g).mdifferentiable (by simp))
-      (hΨS.mdifferentiable (by simp)), hcomp, mpullback_comp (hΨS.mdifferentiable (by simp))
-      ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiable (by simp)), hσ₂G g]
+  have hθSG (g : G) : mpullback J J (gS g) θS.val = θS.val :=
+    (mpullback_smul_subtype_source hθG hσ₂G Ψ hΨS hΨG g (hS₀ g)).1
+  have hσSG (g : G) : mpullback J J (gS g) σS.val = σS.val :=
+    (mpullback_smul_subtype_source hθG hσ₂G Ψ hΨS hΨG g (hS₀ g)).2
   have hθSG' (g : G) : SmoothForm.mpullback (gS g) (gS g).contMDiff θS = θS :=
     Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hθSG g))
   have hσSG' (g : G) : SmoothForm.mpullback (gS g) (gS g).contMDiff σS = σS :=
@@ -285,13 +259,8 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   -- Its saturation `W` is open, invariant, stable under the homotopy and inside the source of `Ψ`.
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
   set W : Set Y := {y | ∃ g : G, g • y ∈ W₀}
-  have hWo : IsOpen W := by
-    have hW : W = ⋃ g : G, (fun y ↦ g • y) ⁻¹' W₀ := by ext; simp [W]
-    rw [hW]
-    exact isOpen_iUnion fun g ↦ hW₀.preimage (continuous_const_smul g)
-  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W :=
-    ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, by rwa [mul_smul]⟩,
-      fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, by rwa [smul_smul, inv_mul_cancel_right]⟩⟩
+  have hWo : IsOpen W := isOpen_setOf_exists_smul_mem hW₀
+  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W := smul_mem_setOf_exists_smul_mem_iff g
   have hWS (y : Y) (hy : y ∈ W) : y ∈ S₀ := by
     obtain ⟨g, hg⟩ := hy
     obtain ⟨x, -, hx⟩ := hW₀N hg
@@ -300,22 +269,24 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hWt (y : Y) (hy : y ∈ W) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : S t y ∈ W := by
     obtain ⟨g, hg⟩ := hy
     exact ⟨g, by rw [← hSG]; exact hW₀S _ hg t ht⟩
-  have hy₀W (g : G) : g • y₀ ∈ W := (hWG g y₀).2 ⟨1, by rwa [one_smul]⟩
-  -- On the open subset `W'` of `S₀` corresponding to `W`, the path is nondegenerate.
+  -- On the open subset `W'` of `S₀` corresponding to `W`, the path is nondegenerate. By the
+  -- definition of `W'`, a point of `S₀` lies in `W'` exactly when the underlying point lies in `W`.
   set W' : Opens S₀ := ⟨Subtype.val ⁻¹' W, hWo.preimage continuous_subtypeVal⟩
+  have hW' (x : S₀) : x ∈ W' ↔ (x : Y) ∈ W := Iff.rfl
   have hgW' (g : G) (x : S₀) : x ∈ W' ↔ gS g x ∈ W' := by
-    change (x : Y) ∈ W ↔ (gS g x : Y) ∈ W
-    rw [hgS, hWG]
+    rw [hW', hW', hgS, hWG]
   have hnd' (x : S₀) (hx : x ∈ W') (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
       ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate := by
     obtain ⟨g, hg⟩ := hx
     obtain ⟨x', hx', hxx'⟩ := hW₀N hg
     have h : x' = gS g x := Subtype.ext (by rw [hxx', hgS])
     exact (hndG g x s).1 (h ▸ hndNS x' hx' s hs)
-  -- The homotopy restricts to `W'`, where it gives an invariant primitive of `Ψ^* σ₂ - θ`.
+  -- The homotopy restricts to `W'`, where it gives an invariant primitive of `Ψ^* σ₂ - θ`. By its
+  -- definition, the value of `SW` is `S t` of the underlying point of `Y`.
   let SW : W' × Icc (0 : ℝ) 1 → W' := fun p ↦
     ⟨⟨S p.2 p.1.val.val, hWS _ (hWt _ p.1.property _ p.2.property)⟩,
       hWt _ p.1.property _ p.2.property⟩
+  have hSWv (p : W' × Icc (0 : ℝ) 1) : ((SW p : S₀) : Y) = S p.2 ((p.1 : S₀) : Y) := rfl
   have hSW : ContMDiff (J.prod (𝓡∂ 1)) J ∞ SW := by
     refine (ContMDiff.subtypeVal_comp_iff W' SW).1 ((ContMDiff.subtypeVal_comp_iff S₀ _).1 ?_)
     exact hS.comp (((contMDiff_subtypeVal.comp contMDiff_subtypeVal).comp contMDiff_fst).prodMk
@@ -323,22 +294,18 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hΔ₀ : (σS - θS).val x₀ = 0 := by simp [hσθ₀]
   have hΔG (g : G) : mpullback J J (gS g) (σS - θS).val = (σS - θS).val := by
     rw [AddSubgroupClass.coe_sub, map_sub, hσSG, hθSG]
-  obtain ⟨β, hdβ, hβ0, hβG⟩ := exists_primitive_homotopyOperator W' (Δ := σS - θS)
+  obtain ⟨β, hdβ, hβ0, hβG⟩ := exists_relative_primitive_of_homotopy (Δ := σS - θS)
     (hσSc.sub hθSc) SW hSW (fun x ↦ Subtype.ext (Subtype.ext (hS1 _))) fun x ↦ by
       obtain ⟨g, hg⟩ := hS0 x.val.val
       have hx : (SW (x, 0) : S₀) = gS g x₀ := Subtype.ext (by rw [hgS]; exact hg)
-      rw [hx]
-      exact apply_eq_zero_of_mpullback_eq (hΔG g⁻¹) (hgg g x₀) hΔ₀
+      rw [hx, ← hΔG g⁻¹]
+      exact mpullback_apply_eq_zero (by rw [hgg]; exact hΔ₀)
   -- The points of the orbit of `y₀`, as points of `W'`, are fixed by the homotopy.
-  -- (`change` reads membership in `W'` as membership in `W`.)
   have hxg (g : G) : gS g x₀ ∈ W' := by
-    change (gS g x₀ : Y) ∈ W
-    rw [hgS]
-    exact hy₀W g
+    rw [hW', hgS]
+    exact (hWG g y₀).2 ⟨1, by rwa [one_smul]⟩
   have hβxg (g : G) : β.val ⟨gS g x₀, hxg g⟩ = 0 :=
-    hβ0 _ fun t ↦ Subtype.ext (Subtype.ext (by
-      change S t (gS g x₀ : Y) = (gS g x₀ : Y)
-      rw [hgS, hSG, hSy₀]))
+    hβ0 _ fun t ↦ Subtype.ext (Subtype.ext (by rw [hSWv, hgS, hSG, hSy₀]))
   -- Moser's argument on the domain of the flow, in `W'`.
   obtain ⟨Φ', -, -, hΦ'K, hΦ'σ, -, hΦ'G⟩ :=
     exists_partialDiffeomorph_fix_mpullback_eq_of_opens W' hθSc (β := β) hdβ hnd'
@@ -355,10 +322,8 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     have hcomm (z : W') (t : Icc (0 : ℝ) 1) :
         SW ((gS g).subtype (hgW' g) z, t) = (gS g).subtype (hgW' g) (SW (z, t)) :=
       Subtype.ext (Subtype.ext (by
-        rw [Diffeomorph.subtype_apply_coe, hgS]
-        -- The value of `SW` is `S t` of the underlying point of `Y`.
-        change S t (((gS g).subtype (hgW' g) z : S₀) : Y) = g • S t ((z : S₀) : Y)
-        rw [Diffeomorph.subtype_apply_coe, hgS, hSG]))
+        rw [Diffeomorph.subtype_apply_coe, hgS, hSWv, hSWv, Diffeomorph.subtype_apply_coe, hgS,
+          hSG]))
     obtain ⟨hgx, hΦg⟩ := hΦ'G (gS g) (hgW' g) (hθSG g) (hσSG g)
       (hβG (gS g) (hgW' g) (hΔG g) hcomm) x hx
     have hgx' : g • (x : Y) = (gS g x : Y) := (hgS g x).symm
@@ -432,11 +397,12 @@ theorem exists_partialDiffeomorph_of_eval₂_eq_of_fiberScaling {σ₁ : SmoothT
   have h0 := hΨ0 1
   rw [one_smul] at h0
   -- Glue `Ψ ∘ Φ₁⁻¹` on the invariant open set `Ψ.source ∩ Φ₁.source`.
-  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, -⟩ := exists_partialDiffeomorph_symm_trans (σ₁ := σ₁)
-    (σ₂ := σ₂) Φ₁ Ψ (Ψ.open_source.inter Φ₁.open_source) inter_subset_right inter_subset_left
-    (fun g y hy ↦ ⟨⟨(hΨG g y hy.1).1, hs₁ g y hy.2⟩, hΦ₁G g y, (hΨG g y hy.1).2⟩)
-    (fun y hy a b ↦ (hΨσ.apply hy.1 a b).trans (SmoothForm.eval₂_mpullback _ _ _ _ _ _))
-    (y₀ := y₀) ⟨h0.1, h₁⟩
+  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, -⟩ :=
+    exists_equivariant_partialDiffeomorph_eval₂_eq_of_eval₂_eq_on (σ₁ := σ₁) (σ₂ := σ₂) Φ₁ Ψ
+      (Ψ.open_source.inter Φ₁.open_source) inter_subset_right inter_subset_left
+      (fun g y hy ↦ ⟨⟨(hΨG g y hy.1).1, hs₁ g y hy.2⟩, hΦ₁G g y, (hΨG g y hy.1).2⟩)
+      (fun y hy a b ↦ (hΨσ.apply hy.1 a b).trans (SmoothForm.eval₂_mpullback _ _ _ _ _ _))
+      (y₀ := y₀) ⟨h0.1, h₁⟩
   exact ⟨Φ, hx, hΦx.trans h0.2, hΦG, isSymplecticMapOn_iff.2 hΦσ⟩
 
 omit [FiniteDimensional ℝ EY] [J.Boundaryless] [IsManifold J ∞ Y] [T2Space Y]
@@ -525,7 +491,7 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
     have h : InfinitesimalAction.fundamental I G I₂ M₂ ξ x₂ + A (L z) =
         A (InfinitesimalAction.fundamental I G I₁ M₁ ξ x₁ + L z) := by rw [map_add, hAG ξ]
     exact (hd₂ ξ z).trans (h.trans (congrArg A (hd₁ ξ z).symm))
-  -- The pulled back form `θ = Φ₁^* σ₁` on `Y` is closed, invariant and nondegenerate at `y₀`.
+  -- The tube `Φ₁` is smooth, as the lift of the smooth `ι₁` (`contMDiff_liftRightTranslation`).
   have hΦ₁s : ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₁ ∞ Φ₁ := by
     rw [hΦ₁]
     exact BalancedProduct.contMDiff_liftRightTranslation hι₁
@@ -538,10 +504,11 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
     (fun g y hy ↦ by rw [hs₂] at hy ⊢; exact hsrcG V₂ g y hy)
     (by simpa using h₁ 1) (by simpa using h₂ 1) (hx₁ ▸ hnd)
     (fun a b ↦ by rw [hdA, hdA, hx₁, hx₂]; exact hA _ _)
-    (fun t ↦ BalancedProduct.smulFiber K t) BalancedProduct.contMDiff_uncurry_smulFiber
-    (fun y ↦ congrFun BalancedProduct.smulFiber_one y) BalancedProduct.smulFiber_zero_eq_smul
-    BalancedProduct.smulFiber_smul (fun t ↦ BalancedProduct.smulFiber_mk_zero t _)
-    fun U hU ↦ BalancedProduct.exists_isOpen_subset_smulFiber_mem hU
+    (fun t ↦ BalancedProduct.fiberScaling K t) BalancedProduct.contMDiff_uncurry_fiberScaling
+    (fun y ↦ congrFun BalancedProduct.fiberScaling_one y)
+    BalancedProduct.exists_fiberScaling_zero_eq_smul BalancedProduct.fiberScaling_smul
+    (fun t ↦ BalancedProduct.fiberScaling_mk_zero t _)
+    fun U hU ↦ BalancedProduct.exists_isOpen_subset_fiberScaling_mem hU
   exact ⟨Φ, hx₁ ▸ hx, by rw [← hx₁, hΦx, hx₂], hΦG, hΦσ⟩
 
 end Proper
