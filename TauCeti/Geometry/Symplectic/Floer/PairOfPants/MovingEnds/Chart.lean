@@ -36,7 +36,6 @@ the other ends and the bubbling points of a limit of Floer solutions.
 
 In the namespace `TauCeti.Floer`:
 
-* `isConnected_setOf_forall_equivRealProdCLM_symm_ne`: the plane minus the centers is connected.
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
@@ -85,20 +84,6 @@ open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_
 namespace TauCeti.Floer
 
 variable {ι : Type*} {c a : ι → ℂ}
-
-/-- The plane minus finitely many centers, the domain of a sphere with moving input ends, is
-connected. -/
-theorem isConnected_setOf_forall_equivRealProdCLM_symm_ne (c : ι → ℂ) [Finite ι] :
-    IsConnected {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
-  have hS : {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} =
-      (range fun i ↦ Complex.equivRealProdCLM (c i))ᶜ := by
-    ext z
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_range, not_exists]
-    exact forall_congr' fun i ↦ not_congr (by rw [ContinuousLinearEquiv.symm_apply_eq, eq_comm])
-  rw [hS]
-  refine (finite_range _).countable.isConnected_compl_of_one_lt_rank ?_
-  rw [rank_prod', Module.rank_self, one_add_one_eq_two]
-  exact Cardinal.one_lt_two
 
 /-! ### The ends of a sphere with moving input ends -/
 

@@ -21,9 +21,10 @@ vanishing to order `n` at the corresponding point in the complex coordinate
 (`TauCeti.isBigO_comp_equivRealProdCLM`). Translating by the real coordinates of `c` is
 subtracting `c` (`TauCeti.norm_equivRealProdCLM_symm_sub_equivRealProdCLM`). The discs
 `‖w‖ ≤ r`, read in the real coordinates, are compact
-(`TauCeti.isCompact_setOf_norm_equivRealProdCLM_symm_le`), and the plane punctured at a point is
-connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean norm
-`‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
+(`TauCeti.isCompact_setOf_norm_equivRealProdCLM_symm_le`), the plane punctured at a point is
+connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`), and so is the plane minus
+finitely many points (`TauCeti.isConnected_setOf_forall_equivRealProdCLM_symm_ne`). The
+Euclidean norm `‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
 (`TauCeti.sq_norm_equivRealProdCLM_symm`) and lies between the sup norm `‖z‖`
 (`TauCeti.norm_le_norm_equivRealProdCLM_symm`) and twice it
 (`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so the disc `‖w‖ ≤ r` lies in the square
@@ -85,6 +86,20 @@ theorem isConnected_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
     simp [ContinuousLinearEquiv.symm_apply_eq]
   rw [hS]
   refine isConnected_compl_singleton_of_one_lt_rank ?_ _
+  rw [rank_prod', Module.rank_self, one_add_one_eq_two]
+  exact Cardinal.one_lt_two
+
+/-- The plane minus finitely many points `c i`, read in the real coordinates `ℝ × ℝ`, is
+connected. -/
+theorem isConnected_setOf_forall_equivRealProdCLM_symm_ne {ι : Type*} [Finite ι] (c : ι → ℂ) :
+    IsConnected {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  have hS : {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} =
+      (range fun i ↦ Complex.equivRealProdCLM (c i))ᶜ := by
+    ext z
+    simp only [mem_ofPred_eq, mem_compl_iff, mem_range, not_exists]
+    exact forall_congr' fun i ↦ not_congr (by rw [ContinuousLinearEquiv.symm_apply_eq, eq_comm])
+  rw [hS]
+  refine (finite_range _).countable.isConnected_compl_of_one_lt_rank ?_
   rw [rank_prod', Module.rank_self, one_add_one_eq_two]
   exact Cardinal.one_lt_two
 

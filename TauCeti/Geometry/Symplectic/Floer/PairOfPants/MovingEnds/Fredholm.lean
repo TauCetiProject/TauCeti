@@ -464,10 +464,7 @@ private theorem
     hJout.continuous hJeq hJoutq
     (fun z hz ↦ ((hJ z hz).comp₂ contDiffAt_id (hu z hz)).continuousAt) hux huxout
   obtain ⟨M, hM⟩ := exists_cutoff_puncturedPlaneHeight
-    (fun i j h ↦ by_contra fun hij ↦ by
-      have : ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖ := hsep hij
-      rw [h, sub_self, norm_zero] at this
-      linarith [half_pos (norm_pos_iff.2 (ha i)), half_pos (norm_pos_iff.2 (ha j))])
+    (injective_of_pairwise_add_le_norm_sub ha hsep)
     (inv_sqrt_movingEndsWeight_le c) fun z i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz
   have hY (i : ι) : 0 < ‖a i‖ * Real.exp (-(2 * π * (T + 1))) / 2 :=
     half_pos (mul_pos (norm_pos_iff.2 (ha i)) (Real.exp_pos _))

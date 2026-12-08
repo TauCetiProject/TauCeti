@@ -51,6 +51,8 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   angular coordinate.
 * `add_mul_cylindricalEndLift_mem_puncturedSphereTruncation` and
   `cylindricalEndLift_inf_mem_puncturedSphereTruncation`: the end pieces lie in `Σ_R`.
+* `injective_of_pairwise_add_le_norm_sub`: if the discs are pairwise disjoint and the scales
+  nonzero, the centers are distinct.
 * `nonempty_interior_puncturedSphereTruncation`: under the same hypotheses, `Σ_R` has nonempty
   interior for `R ≥ 1`.
 * `exists_add_mul_cylindricalEndLift_eq`: the converse for the input ends; for the output end it
@@ -232,6 +234,15 @@ theorem cylindricalEndLift_inf_mem_puncturedSphereTruncation
   · rw [hd]
     gcongr
     nlinarith
+
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends are pairwise disjoint and the scales
+`a i` are nonzero, then the centers `c i` are distinct. -/
+theorem injective_of_pairwise_add_le_norm_sub (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) : Function.Injective c :=
+  Function.injective_iff_pairwise_ne.2 fun i j hij (h : c i = c j) ↦ by
+    have : ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖ := hsep hij
+    rw [h, sub_self, norm_zero] at this
+    linarith [norm_pos_iff.2 (ha i), norm_pos_iff.2 (ha j)]
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` of finitely many input ends with nonzero scales are
 pairwise disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, then for `R ≥ 1` the truncation `Σ_R` has
