@@ -26,6 +26,8 @@ and `0` otherwise (`NumberField.FiniteAdeleRing.genIndex`). It is multiplicative
 ## Main declarations
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
+* `NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles`: a positive integer
+  multiple of finitely many finite adeles is integral.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
 * `NumberField.FiniteAdeleRing.genIndex_eq_cardQuot`: `[g] = [Ô : gÔ]`.
 * `NumberField.FiniteAdeleRing.cardQuot_span_singleton_ne_zero`: `[Ô : gÔ] ≠ 0` for `g` a unit
@@ -156,6 +158,18 @@ theorem exists_natCast_mul_mem_integralAdeles (a : 𝔸ᶠ[K]) :
     ring
   rw [h_eq]
   exact mul_mem ((integralAdeles (𝓞 K) K).algebraMap_mem c) hab
+
+/-- Some positive integer multiple of each of finitely many finite adeles is integral, with one
+integer for all of them. -/
+theorem exists_natCast_mul_forall_mem_integralAdeles {κ : Type*} [Finite κ] (a : κ → 𝔸ᶠ[K]) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ k, (m : 𝔸ᶠ[K]) * a k ∈ integralAdeles (𝓞 K) K := by
+  classical
+  cases nonempty_fintype κ
+  choose m hm hma using fun k ↦ exists_natCast_mul_mem_integralAdeles (a k)
+  refine ⟨∏ k, m k, Finset.prod_ne_zero_iff.2 fun k _ ↦ hm k, fun k ↦ ?_⟩
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem m (Finset.mem_univ k)
+  rw [hc, Nat.cast_mul, mul_comm (m k : 𝔸ᶠ[K]), mul_assoc]
+  exact mul_mem ((integralAdeles (𝓞 K) K).natCast_mem c) (hma k)
 
 /-- The generalised index is invariant under a ring automorphism `σ` of the finite adeles that
 preserves the integral finite adeles. -/
