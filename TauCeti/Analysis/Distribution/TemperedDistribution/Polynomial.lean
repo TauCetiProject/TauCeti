@@ -211,9 +211,7 @@ theorem fourierInv_postcomp_toSpanSingleton_iteratedLineDerivOp_delta_zero {n : 
       PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (ContinuousLinearMap.toSpanSingleton ℂ c)
         (smulLeftCLM ℂ (fun x : E ↦ ∏ i, (⟪x, m i⟫ : ℂ))
           (volume : Measure E).toTemperedDistribution) := by
-  rw [← map_smul, ← fourierInv_iteratedLineDerivOp_delta_zero]
-  ext g
-  simp only [fourierInv_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
+  rw [fourierInv_postcomp, fourierInv_iteratedLineDerivOp_delta_zero, map_smul]
 
 /-- **The polynomial functions are the inverse Fourier transforms of the distributions supported
 at the origin**: the image under `𝓕⁻` of the span of the distributions
