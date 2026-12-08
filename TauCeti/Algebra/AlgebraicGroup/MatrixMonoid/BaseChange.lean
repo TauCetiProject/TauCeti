@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Homogeneous
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Hom
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 
@@ -115,79 +116,64 @@ private def homogeneousBaseChangeCoalgHom (d : ℕ) :
       (homogeneousSubcoalgebra R ι d).toSubmodule.subtype.baseChange S := by
     ext p
     simp [J, jR]
-  have he (z : S ⊗[R] (homogeneousSubcoalgebra R ι d).toSubmodule) :
-      jS (homogeneousBaseChangeLinearEquiv R S ι d z) = baseChangeBialgEquiv R S ι (J z) := by
-    simpa [jS, ← hJ]
-      using DFunLike.congr_fun (subtype_homogeneousBaseChangeLinearEquiv R S ι d) z
-  refine
-    { (homogeneousBaseChangeLinearEquiv R S ι d).toLinearMap with
-      counit_comp := ?_
-      map_comp_comul := ?_ }
-  · apply LinearMap.ext
-    intro z
-    calc
-      Coalgebra.counit (homogeneousBaseChangeLinearEquiv R S ι d z) =
-          Coalgebra.counit (jS (homogeneousBaseChangeLinearEquiv R S ι d z)) := by simp
-      _ = Coalgebra.counit z := by rw [he]; simp
-  · apply LinearMap.ext
-    intro z
-    have hjS : Function.Injective jS.toLinearMap := by
-      intro x y h
-      exact Subtype.ext (by simpa [jS] using h)
-    apply TensorProduct.map_injective_of_flat_flat jS.toLinearMap jS.toLinearMap hjS hjS
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    have hcomp : jS.toLinearMap ∘ₗ (homogeneousBaseChangeLinearEquiv R S ι d).toLinearMap =
-        (baseChangeBialgEquiv R S ι).toLinearMap ∘ₗ J.toLinearMap := LinearMap.ext he
-    -- Check comultiplication after the injective tensor square of the inclusion.
-    rw [TensorProduct.map_map, hcomp, TensorProduct.map_comp, LinearMap.comp_apply]
-    have hJc := DFunLike.congr_fun J.map_comp_comul z
-    have hSc := DFunLike.congr_fun jS.map_comp_comul
-      (homogeneousBaseChangeLinearEquiv R S ι d z)
-    have hEc := DFunLike.congr_fun
-      (baseChangeBialgEquiv R S ι).toCoalgEquiv.map_comp_comul (J z)
-    simp only [LinearMap.comp_apply, CoalgHom.coe_toLinearMap] at hJc hSc hEc
-    rw [hJc, hSc, hEc]
-    simpa using congrArg (Coalgebra.comul (R := S)) (he z).symm
+  have hjS : Function.Injective jS.toLinearMap := by
+    intro x y h
+    exact Subtype.ext (by simpa [jS] using h)
+  refine jS.ofComp (homogeneousBaseChangeLinearEquiv R S ι d).toLinearMap
+    ((baseChangeBialgEquiv R S ι).toCoalgEquiv.toCoalgHom.comp J)
+    (TensorProduct.map_injective_of_flat_flat _ _ hjS hjS) ?_
+  apply LinearMap.ext
+  intro z
+  simpa [jS, ← hJ]
+    using DFunLike.congr_fun (subtype_homogeneousBaseChangeLinearEquiv R S ι d) z
+
+private theorem homogeneousBaseChangeCoalgHom_toLinearMap (d : ℕ) :
+    (homogeneousBaseChangeCoalgHom R S ι d).toLinearMap =
+      (homogeneousBaseChangeLinearEquiv R S ι d).toLinearMap := by
+  simp only [homogeneousBaseChangeCoalgHom, CoalgHom.toLinearMap_eq_ofClass,
+    CoalgHom.ofComp_toLinearMap]
 
 /-- Homogeneous matrix-coordinate coalgebras commute with arbitrary extension of scalars. -/
-def homogeneousBaseChangeEquiv (d : ℕ) :
+def homogeneousSubcoalgebraBaseChangeEquiv (d : ℕ) :
     S ⊗[R] (homogeneousSubcoalgebra R ι d).toSubmodule ≃ₗc[S]
       (homogeneousSubcoalgebra S ι d).toSubmodule :=
   CoalgEquiv.ofBijective (f := homogeneousBaseChangeCoalgHom R S ι d)
-    (homogeneousBaseChangeLinearEquiv R S ι d).bijective
+    (by simpa only [← CoalgHom.coe_toLinearMap, homogeneousBaseChangeCoalgHom_toLinearMap,
+      LinearEquiv.coe_toLinearMap] using (homogeneousBaseChangeLinearEquiv R S ι d).bijective)
 
-private theorem homogeneousBaseChangeEquiv_toLinearEquiv (d : ℕ) :
-    (homogeneousBaseChangeEquiv R S ι d).toLinearEquiv =
+private theorem homogeneousSubcoalgebraBaseChangeEquiv_toLinearEquiv (d : ℕ) :
+    (homogeneousSubcoalgebraBaseChangeEquiv R S ι d).toLinearEquiv =
       homogeneousBaseChangeLinearEquiv R S ι d := by
-  ext z
-  rfl
+  apply LinearEquiv.ext
+  intro z
+  exact LinearMap.congr_fun (homogeneousBaseChangeCoalgHom_toLinearMap R S ι d) z
 
 /-- The homogeneous comparison commutes with inclusion into all matrix coordinates. -/
 @[simp]
-theorem coe_homogeneousBaseChangeEquiv (d : ℕ)
+theorem coe_homogeneousSubcoalgebraBaseChangeEquiv (d : ℕ)
     (z : S ⊗[R] (homogeneousSubcoalgebra R ι d).toSubmodule) :
-    (homogeneousBaseChangeEquiv R S ι d z : coordinateBialgebra S ι) =
+    (homogeneousSubcoalgebraBaseChangeEquiv R S ι d z : coordinateBialgebra S ι) =
       baseChangeBialgEquiv R S ι
         ((homogeneousSubcoalgebra R ι d).toSubmodule.subtype.baseChange S z) := by
-  simpa [← homogeneousBaseChangeEquiv_toLinearEquiv]
+  simpa [← homogeneousSubcoalgebraBaseChangeEquiv_toLinearEquiv]
     using DFunLike.congr_fun (subtype_homogeneousBaseChangeLinearEquiv R S ι d) z
 
 /-- A scalar-extended homogeneous monomial is the corresponding monomial over the new ring. -/
 @[simp]
-theorem homogeneousBaseChangeEquiv_one_tmul_basis (d : ℕ)
+theorem homogeneousSubcoalgebraBaseChangeEquiv_one_tmul_basis (d : ℕ)
     (m : {m : (ι × ι) →₀ ℕ // m.degree = d}) :
-    homogeneousBaseChangeEquiv R S ι d (1 ⊗ₜ[R] homogeneousSubcoalgebraBasis R ι d m) =
+    homogeneousSubcoalgebraBaseChangeEquiv R S ι d (1 ⊗ₜ[R] homogeneousSubcoalgebraBasis R ι d m) =
       homogeneousSubcoalgebraBasis S ι d m := by
   apply Subtype.ext
   simp
 
 /-- The inverse homogeneous comparison returns the scalar-extended monomial. -/
 @[simp]
-theorem homogeneousBaseChangeEquiv_symm_basis (d : ℕ)
+theorem homogeneousSubcoalgebraBaseChangeEquiv_symm_basis (d : ℕ)
     (m : {m : (ι × ι) →₀ ℕ // m.degree = d}) :
-    (homogeneousBaseChangeEquiv R S ι d).symm (homogeneousSubcoalgebraBasis S ι d m) =
+    (homogeneousSubcoalgebraBaseChangeEquiv R S ι d).symm (homogeneousSubcoalgebraBasis S ι d m) =
       1 ⊗ₜ[R] homogeneousSubcoalgebraBasis R ι d m := by
-  apply (homogeneousBaseChangeEquiv R S ι d).injective
+  apply (homogeneousSubcoalgebraBaseChangeEquiv R S ι d).injective
   simp
 
 /-- On a pure tensor of homogeneous coordinates, change the polynomial coefficients and
@@ -195,13 +181,13 @@ multiply by the tensor's scalar.
 
 Use this as an explicit rewrite: the generic inclusion simp rule first moves the left-hand
 side into the ambient coordinate bialgebra. -/
-theorem coe_homogeneousBaseChangeEquiv_tmul (d : ℕ) (s : S)
+theorem coe_homogeneousSubcoalgebraBaseChangeEquiv_tmul (d : ℕ) (s : S)
     (p : (homogeneousSubcoalgebra R ι d).toSubmodule) :
-    (homogeneousBaseChangeEquiv R S ι d (s ⊗ₜ[R] p) : coordinateBialgebra S ι) =
+    (homogeneousSubcoalgebraBaseChangeEquiv R S ι d (s ⊗ₜ[R] p) : coordinateBialgebra S ι) =
       s • coordinateBialgebraAlgEquiv S ι
         (MvPolynomial.map (algebraMap R S)
           ((coordinateBialgebraAlgEquiv R ι).symm (p : coordinateBialgebra R ι))) := by
-  rw [coe_homogeneousBaseChangeEquiv, LinearMap.baseChange_tmul]
+  rw [coe_homogeneousSubcoalgebraBaseChangeEquiv, LinearMap.baseChange_tmul]
   simpa using baseChangeBialgEquiv_tmul R S ι s
     ((coordinateBialgebraAlgEquiv R ι).symm (p : coordinateBialgebra R ι))
 
