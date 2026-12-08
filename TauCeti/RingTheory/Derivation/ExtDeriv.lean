@@ -38,7 +38,7 @@ connection.
 * `Derivation.IsExtDeriv.leibniz_involute`: the graded Leibniz rule
   `D (x * y) = D x * y + involute x * D y` for all `x`, not only homogeneous ones.
 * `Derivation.IsExtDeriv.map_mem_exteriorPower`: `D` maps `⋀ⁿΩ` into `⋀ⁿ⁺¹Ω`.
-* `Derivation.IsExtDeriv.map_ι_apply`: `D` kills the exact `1`-forms `d a`.
+* `Derivation.IsExtDeriv.map_ι_d`: `D` kills the exact `1`-forms `d a`.
 * `Derivation.IsExtDeriv.leibniz_smul`: the Leibniz rule `D (a • x) = da ∧ x + a • D x` for a
   function `a`.
 -/
@@ -112,7 +112,7 @@ theorem map_mem_exteriorPower (hD : d.IsExtDeriv D) {n : ℕ} {x : ExteriorAlgeb
   rwa [mem_restrictScalarsIntegerGrading_iff, ← Nat.cast_succ, integerGrading_natCast] at h
 
 /-- An exterior derivative kills the exact `1`-forms `d a`. -/
-theorem map_ι_apply (hD : d.IsExtDeriv D) (a : A) : D (ExteriorAlgebra.ι A (d a)) = 0 := by
+theorem map_ι_d (hD : d.IsExtDeriv D) (a : A) : D (ExteriorAlgebra.ι A (d a)) = 0 := by
   rw [← hD.map_algebraMap_eq_ι, hD.sq_zero]
 
 /-- The Leibniz rule for multiplication by a function: `D (a • x) = da ∧ x + a • D x`. -/

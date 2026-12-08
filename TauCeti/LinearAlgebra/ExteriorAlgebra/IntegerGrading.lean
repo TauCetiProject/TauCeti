@@ -159,6 +159,11 @@ noncomputable instance : GradedAlgebra (restrictScalarsIntegerGrading S R M) :=
 
 variable {S R M}
 
+/-- The restricted integer grading in degree `p` is the integer grading viewed over `S`. -/
+theorem restrictScalarsIntegerGrading_def (p : ℤ) :
+    restrictScalarsIntegerGrading S R M p = (integerGrading R M p).restrictScalars S :=
+  (rfl)
+
 /-- Membership in the restricted integer grading is membership in the integer grading. -/
 @[simp]
 theorem mem_restrictScalarsIntegerGrading_iff {p : ℤ} {x : ExteriorAlgebra R M} :

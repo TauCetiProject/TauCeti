@@ -158,10 +158,8 @@ def extDeriv (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
   map_smul' r x := by
     induction x using TensorProduct.inductionOn with
     | tmul m ξ =>
-      have hc := c.toLinearMap.map_smul r m
-      rw [toLinearMap_apply, toLinearMap_apply] at hc
-      simp only [smul_tmul', liftAddHom_tmul, extDerivPair_apply, RingHom.id_apply, smul_add, hc,
-        LinearMap.map_smul_of_tower]
+      simp only [smul_tmul', liftAddHom_tmul, extDerivPair_apply, RingHom.id_apply, smul_add,
+        c.map_smul_of_tower, LinearMap.map_smul_of_tower]
     | add x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 /-- The exterior derivative of a connection on `m ⊗ ξ` is `∇m ∧ ξ + m ⊗ D ξ`. -/
@@ -170,7 +168,7 @@ theorem extDeriv_tmul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M)
     (ξ : ExteriorAlgebra A Ω) :
     c.extDeriv hD (m ⊗ₜ ξ) =
       (LinearMap.mulRight A ξ).lTensor M ((ExteriorAlgebra.ι A).lTensor M (c m)) + m ⊗ₜ D ξ :=
-  (rfl)
+  (liftAddHom_tmul _ (extDerivPair_smul c hD) m ξ).trans (extDerivPair_apply c m ξ)
 
 /-- In degree zero the exterior derivative of a connection is the connection itself. -/
 theorem extDeriv_tmul_one (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M) :
@@ -219,10 +217,9 @@ def curvature (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
     -- `d∇ (a • ∇m) = a • K m - ∇m ∧ da` cancels against `d∇ (m ⊗ da) = ∇m ∧ da`.
     simp only [c.leibniz, map_add, LinearMap.map_smul, extDeriv_smul,
       ExteriorAlgebra.involute_lTensor_ι_lTensor, LinearMap.lTensor_tmul, extDeriv_tmul,
-      hD.map_ι_apply, tmul_zero, add_zero, map_neg, RingHom.id_apply]
+      hD.map_ι_d, tmul_zero, add_zero, map_neg, RingHom.id_apply]
     abel
 
-@[simp]
 theorem curvature_apply (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M) :
     c.curvature hD m = c.extDeriv hD ((ExteriorAlgebra.ι A).lTensor M (c m)) :=
   (rfl)
@@ -354,6 +351,6 @@ theorem isIntegrable_moduleConnection (hD : d.IsExtDeriv D) :
     d.moduleConnection.IsIntegrable hD := by
   rw [isIntegrable_iff]
   intro a
-  simp [hD.map_ι_apply]
+  simp [curvature_apply, hD.map_ι_d]
 
 end TauCeti.ModuleConnection
