@@ -70,6 +70,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The Maurer–Cartan equation on left-invariant vector fields.** The exterior derivative of the
 left Maurer–Cartan form on the left-invariant vector fields of `ξ` and `η` is `-[ξ, η]`. -/
+@[simp]
 theorem mextDeriv_leftMaurerCartanForm_apply_mulInvariantVectorField (ξ η : GroupLieAlgebra I G)
     (g : G) :
     mextDeriv (leftMaurerCartanForm I G).val g
@@ -81,11 +82,7 @@ theorem mextDeriv_leftMaurerCartanForm_apply_mulInvariantVectorField (ξ η : Gr
   rw [leftMaurerCartanForm_def, leftInvariantSmoothForm_val, mextDeriv_leftInvariantForm, hX,
     leftInvariantForm_apply_mulInvariantVectorField, LieModule.Cohomology.trivialD_succ_apply]
   -- The Chevalley–Eilenberg sum has the single term `(-1) • id (![⁅ξ, η⁆])`.
-  simp only [Nat.reduceAdd, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, Int.reduceNeg,
-    Fin.val_eq_zero, add_zero, zero_add, pow_one, Nat.succ_eq_add_one, Matrix.cons_val_succ,
-    Matrix.cons_val_fin_one, neg_smul, one_smul, Finset.sum_neg_distrib, Finset.sum_singleton,
-    Finset.Ici_zero_eq_univ, Fin.castSucc_zero, Matrix.cons_val_zero, Fin.removeNth_zero,
-    Fin.tail_vecCons]
+  simp [-lie_skew]
   -- The identity of the Lie algebra, read as a one-form, returns its argument; as in
   -- `TauCeti.leftMaurerCartanForm_apply`, `ofSubsingleton_apply_apply` does not fire syntactically.
   rfl
@@ -103,6 +100,8 @@ theorem mextDeriv_leftMaurerCartanForm_apply (hβ : ∀ a b : GroupLieAlgebra I 
   rw [mextDeriv_leftMaurerCartanForm_apply_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField, hβ]
+  -- The two sides are `-⁅ξ, η⁆`, negated once in `GroupLieAlgebra I G` and once in `E`. The Lie
+  -- algebra is the model space `E` by definition, so the two negations agree up to unfolding.
   rfl
 
 /-- **The Maurer–Cartan form is flat.** For the bracket `β` of the Lie algebra, the curvature
