@@ -237,6 +237,7 @@ theorem standardMonomial_mul_standardMonomial
       rw [hs, Multiset.map_cons, Multiset.sum_cons]
       rw [(smul_eq_iff_eq_inv_smul _).1 (mul_standardMonomial hy i s.toFinsupp).symm,
         smul_mul_assoc, mul_assoc, ih, mul_smul_comm, mul_standardMonomial hy]
+      -- Re-fold the local abbreviation W after the generator-product rewrites.
       change (W s.toFinsupp i).negOnePow⁻¹ •
         (((s.map (W g)).sum).negOnePow •
           ((W (s.toFinsupp + g) i).negOnePow •
