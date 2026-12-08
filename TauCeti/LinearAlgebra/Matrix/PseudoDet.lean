@@ -26,23 +26,24 @@ open Finset Polynomial
 
 namespace Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 
 /-- The **generalized determinant** `|Q|*`, the product of the nonzero eigenvalues for a
-symmetric matrix: up to sign, the lowest nonzero coefficient of the characteristic polynomial.
+real symmetric matrix: up to sign, the lowest nonzero coefficient of the characteristic polynomial.
 It is `1` for the zero matrix. -/
-def pseudoDet (Q : Matrix ι ι ℝ) : ℝ :=
+def pseudoDet (Q : Matrix ι ι R) : R :=
   (-1) ^ (Fintype.card ι - Q.charpoly.natTrailingDegree) * Q.charpoly.trailingCoeff
 
 /-- Unfolding `pseudoDet`. -/
-theorem pseudoDet_def (Q : Matrix ι ι ℝ) :
+theorem pseudoDet_def (Q : Matrix ι ι R) :
     pseudoDet Q =
       (-1) ^ (Fintype.card ι - Q.charpoly.natTrailingDegree) * Q.charpoly.trailingCoeff :=
   (rfl)
 
 /-- The generalized determinant of the zero matrix is `1`. -/
 @[simp]
-theorem pseudoDet_zero : pseudoDet (0 : Matrix ι ι ℝ) = 1 := by
+theorem pseudoDet_zero : pseudoDet (0 : Matrix ι ι R) = 1 := by
+  nontriviality R
   simp [pseudoDet_def, charpoly_zero, natTrailingDegree_X_pow, trailingCoeff_X_pow]
 
 /-- For symmetric `Q`, the generalized determinant is the product of the nonzero eigenvalues. -/
@@ -82,7 +83,7 @@ theorem PosSemidef.pseudoDet_pos {Q : Matrix ι ι ℝ} (hQ : Q.PosSemidef) : 0 
   exact prod_pos fun i hi ↦ (hQ.eigenvalues_nonneg i).lt_of_ne (mem_filter.1 hi).2.symm
 
 /-- The generalized determinant agrees with the determinant on nonsingular matrices. -/
-theorem pseudoDet_eq_det {Q : Matrix ι ι ℝ} (hQ : Q.det ≠ 0) : pseudoDet Q = Q.det := by
+theorem pseudoDet_eq_det {Q : Matrix ι ι R} (hQ : Q.det ≠ 0) : pseudoDet Q = Q.det := by
   have hc : Q.charpoly.coeff 0 ≠ 0 := by
     intro h
     apply hQ

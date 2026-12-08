@@ -30,8 +30,9 @@ It is defined as `Matrix.pseudoDet` in `TauCeti.LinearAlgebra.Matrix.PseudoDet`.
 ## Main results
 
 * `TauCeti.fullConditional_improperDensity`: for positive semidefinite `Q`, the full conditional
-  at `i` is the density of `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)` (both sides
-  are `0` if `Q_{ii} = 0`).
+  at `i` with `Q_{ii} > 0` is the density of
+  `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)`. If `Q_{ii} = 0`, the
+  normalizer is infinite and both functions return zero by convention.
 * `TauCeti.improperDensity_add_of_mulVec_eq_zero`: for symmetric `Q` and `Q v = 0`, the improper
   density is invariant under `x ↦ x + v`.
 
@@ -78,9 +79,10 @@ theorem improperDensity_add_of_mulVec_eq_zero (μ : ι → ℝ) {Q : Matrix ι �
   rw [improperDensity_def, improperDensity_def, h]
 
 /-- **Full conditionals of an improper density**: for positive semidefinite `Q`, the full
-conditional at `i` is the density of `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)`.
-If `Q_{ii} = 0`, both sides are `0`: column `i` of `Q` vanishes, the normalizer is `∞`, and
-Mathlib's Gaussian density of variance `0` is `0`. -/
+conditional at `i` with `Q_{ii} > 0` is the density of
+`N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)`.
+If `Q_{ii} = 0`, column `i` of `Q` vanishes and the normalizer is infinite. Both
+`fullConditional` and Mathlib's `gaussianPDF` of variance `0` return zero by convention. -/
 theorem fullConditional_improperDensity (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : Q.PosSemidef)
     {i : ι} (x : ι → ℝ) :
     fullConditional (E := fun _ ↦ ℝ) (fun _ ↦ volume) (improperDensity μ Q) i x =
