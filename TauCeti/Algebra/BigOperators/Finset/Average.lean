@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.Group.Invertible.Defs
 public import Mathlib.Algebra.Order.BigOperators.Expect
@@ -14,7 +15,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Algebra.GroupWithZero.Invertible
 import Mathlib.Algebra.Module.NatInt
-import Mathlib.Data.Fintype.Order
+import Mathlib.Order.ConditionallyCompleteLattice.Finset
 
 /-!
 # Algebra of finite averages
@@ -24,7 +25,8 @@ family is the usual normalised sum. Averaging a constant family returns the cons
 step that closes averaging arguments (Reynolds operators, Bochner averages, Maschke-type
 projections) once the averaged terms have been shown to coincide.
 
-The mean of a nonempty finite family in an ordered `ℚ≥0`-module is at most its supremum.
+The mean of a nonempty finite family in an ordered `ℚ≥0`-module with finite joins is at most its
+supremum.
 
 Over any ring in which `#s` is invertible, the squared deviation from an average expands into the
 double sum of centered products. This identity is useful for second-moment calculations without any
@@ -35,6 +37,7 @@ independence assumptions.
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
 * `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
+* `Finset.expect_le_sup'`: the mean over a nonempty finset is at most its `Finset.sup'`.
 * `Fintype.expect_le_ciSup`: the mean of a nonempty finite family is at most its supremum.
 * `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
   `#s` is invertible.
@@ -70,12 +73,21 @@ theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [Ad
     [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
 
+/-- The mean over a nonempty finset in an ordered `ℚ≥0`-module with finite joins is at most its
+supremum. -/
+theorem Finset.expect_le_sup' {ι α : Type*} [SemilatticeSup α] [AddCommMonoid α]
+    [IsOrderedAddMonoid α] [Module ℚ≥0 α] [PosSMulMono ℚ≥0 α]
+    (s : Finset ι) (hs : s.Nonempty) (f : ι → α) :
+    𝔼 i ∈ s, f i ≤ s.sup' hs f :=
+  Finset.expect_le hs fun _ hi ↦ Finset.le_sup' f hi
+
 /-- The mean of a nonempty finite family in an ordered `ℚ≥0`-module is at most its supremum. -/
 theorem Fintype.expect_le_ciSup {ι α : Type*} [Fintype ι] [Nonempty ι]
     [ConditionallyCompleteLattice α] [AddCommMonoid α] [IsOrderedAddMonoid α]
     [Module ℚ≥0 α] [PosSMulMono ℚ≥0 α] (f : ι → α) :
-    𝔼 i, f i ≤ ⨆ i, f i :=
-  Finset.expect_le Finset.univ_nonempty fun i _ ↦ Finite.le_ciSup f i
+    𝔼 i, f i ≤ ⨆ i, f i := by
+  simpa only [Finset.sup'_univ_eq_ciSup] using
+    Finset.expect_le_sup' Finset.univ Finset.univ_nonempty f
 
 end Expect
 
