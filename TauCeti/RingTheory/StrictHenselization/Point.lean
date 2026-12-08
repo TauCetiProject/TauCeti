@@ -115,14 +115,9 @@ noncomputable def tripleNeighbourhoodEquiv :
   left_inv := TripleNeighbourhood.toNeighbourhood_toTriple R Ω
   right_inv := by
     intro point
-    apply Neighbourhood.ext R Ω _ point
-    · rfl
-    · apply heq_of_eq
-      ext element
-      have h := DFunLike.congr_fun (eq_of_heq (Neighbourhood.toTriple_point R Ω point)) element
-      rw [← TripleNeighbourhood.toNeighbourhood_point] at h
-      -- `point` is not exposed, so `h` (stated for `point`) must be converted to the `.down` form.
-      exact (Neighbourhood.point_apply _ _).symm.trans (h.trans (Neighbourhood.point_apply _ _))
+    refine Neighbourhood.ext rfl ?_
+    exact (heq_of_eq (TripleNeighbourhood.toNeighbourhood_point R Ω _)).trans
+      (Neighbourhood.toTriple_point R Ω point)
 
 /-- Extracting a triple and then forgetting its prime/residue presentation recovers the point. -/
 @[simp]

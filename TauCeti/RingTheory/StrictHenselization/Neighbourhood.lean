@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.RingTheory.Etale.StandardEtale
+import TauCeti.RingTheory.Etale.JacobianOpen
 
 /-!
 # Pointed étale neighbourhoods
@@ -22,8 +22,8 @@ neighbourhood therefore lands in `ULift Ω`, and `Neighbourhood.point` is the co
 `R`-algebra map to `Ω`.
 
 Localizing a neighbourhood at an element whose point is a unit gives a refinement in which that
-element is a unit. A monic polynomial with a simple root at the point has a root with that same
-image in a further neighbourhood.
+element is a unit. A polynomial with a simple root at the point has a root with that same image in
+a further neighbourhood.
 
 This file records the underlying `R`-algebra map to `Ω` (`Neighbourhood.point`), constructors
 `Neighbourhood.mk'` and `Neighbourhood.homMk'` from algebra maps compatible with the points, an
@@ -33,7 +33,8 @@ inverting an element that is a unit at the point.
 ## References
 
 * Stacks Project, Tags 04GP and 04GW.
-* Mathlib's `StandardEtalePair`, for adjoining a root and inverting its derivative.
+* `TauCeti.JacobianOpenAlgebra`, for adjoining a root and inverting its derivative without a
+  monicness assumption.
 * Taylor Dupuy, Thomas Tucker, and Zhuoran Wang, pcfawd-formalization at `9a20b3f`,
   `StrictHenselizationConstruction.lean`, `PointedEtaleNeighborhood`.
 -/
@@ -61,34 +62,13 @@ theorem isPointedNeighbourhood_iff (point : Over (CommAlgCat.of R (ULift.{u} Ω)
     IsPointedNeighbourhood R Ω point ↔ Algebra.Etale R point.left :=
   Iff.rfl
 
-/-- The source algebra of a pointed neighbourhood is étale over the base. -/
-instance Neighbourhood.etale (B : Neighbourhood R Ω) : Algebra.Etale R B.obj.left :=
-  (isPointedNeighbourhood_iff R Ω B.obj).mp B.property
-
-/-- Pointed neighbourhoods agree when their source algebras and point maps agree. -/
-@[ext]
-theorem Neighbourhood.ext (first second : Neighbourhood R Ω)
-    (hleft : first.obj.left = second.obj.left)
-    (hpoint : HEq first.obj.hom.hom second.obj.hom.hom) : first = second := by
-  cases first with
-  | mk firstObj firstProperty =>
-    cases second with
-    | mk secondObj secondProperty =>
-      cases firstObj with
-      | mk firstLeft firstRight firstHom =>
-        cases secondObj with
-        | mk secondLeft secondRight secondHom =>
-          have hright : firstRight = secondRight := Subsingleton.elim _ _
-          cases hright
-          cases hleft
-          have hmap : firstHom.hom = secondHom.hom := eq_of_heq hpoint
-          have hhom : firstHom = secondHom := CommAlgCat.hom_ext hmap
-          cases hhom
-          rfl
-
 namespace Neighbourhood
 
 variable {R Ω}
+
+/-- The source algebra of a pointed neighbourhood is étale over the base. -/
+instance etale (B : Neighbourhood R Ω) : Algebra.Etale R B.obj.left :=
+  (isPointedNeighbourhood_iff R Ω B.obj).mp B.property
 
 /-- The `R`-algebra map to `Ω` underlying the point of a pointed neighbourhood. -/
 def point (B : Neighbourhood R Ω) : B.obj.left →ₐ[R] Ω :=
@@ -98,6 +78,22 @@ def point (B : Neighbourhood R Ω) : B.obj.left →ₐ[R] Ω :=
 theorem point_apply (B : Neighbourhood R Ω) (x : B.obj.left) :
     B.point x = (B.obj.hom.hom x).down :=
   (rfl)
+
+/-- Pointed neighbourhoods agree when their source algebras and point maps agree. -/
+@[ext]
+theorem ext {B C : Neighbourhood R Ω}
+    (hleft : B.obj.left = C.obj.left)
+    (hpoint : HEq B.point C.point) : B = C := by
+  rcases B with ⟨⟨Bleft, ⟨⟩, Bhom⟩, Bprop⟩
+  rcases C with ⟨⟨Cleft, ⟨⟩, Chom⟩, Cprop⟩
+  cases hleft
+  have hhom : Bhom = Chom := by
+    apply CommAlgCat.hom_ext
+    apply AlgHom.ext
+    intro x
+    exact ULift.ext (DFunLike.congr_fun (eq_of_heq hpoint) x)
+  cases hhom
+  rfl
 
 /-- Morphisms of pointed neighbourhoods are determined by their underlying algebra maps. -/
 @[ext]
@@ -184,35 +180,33 @@ theorem isUnit_awayHom (B : Neighbourhood R Ω) (y : B.obj.left) (hy : IsUnit (B
   exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away y) y
 
 /-- The universal property of `away`: a morphism `f : B ⟶ C` that sends `y` to a unit factors
-through `awayHom B y hy`. -/
-noncomputable def awayLift {B C : Neighbourhood R Ω} (y : B.obj.left) (hy : IsUnit (B.point y))
-    (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) : away B y hy ⟶ C :=
+through `awayHom B y _`. -/
+noncomputable def awayLift {B C : Neighbourhood R Ω} (y : B.obj.left)
+    (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
+    away B y (point_hom_apply f y ▸ hf.map C.point) ⟶ C :=
   homMk' (IsLocalization.Away.liftAlgHom y (f := f.hom.left.hom) hf :
       Localization.Away y →ₐ[R] C.obj.left) (by
     rw [point_away]
-    refine Localization.algHom_ext (Submonoid.powers y) ?_
-    ext x
-    simp only [AlgHom.comp_apply, IsLocalization.Away.coe_liftAlgHom]
-    -- `simp` leaves `Algebra.algHom R _ _ x` unreduced to `algebraMap _ _ x`, so `lift_eq` does
-    -- not fire; the two forms agree by `rfl`, which the `exact` below uses.
+    refine Localization.algHom_ext (Submonoid.powers y) (AlgHom.ext fun x ↦ ?_)
     exact (congrArg C.point (IsLocalization.Away.lift_eq (S := Localization.Away y) y hf x)).trans
       ((point_hom_apply f x).trans
-        (IsLocalization.Away.lift_eq (S := Localization.Away y) y hy x).symm))
+        (IsLocalization.Away.lift_eq (S := Localization.Away y) y
+          (point_hom_apply f y ▸ hf.map C.point) x).symm))
 
 /-- The underlying algebra map of `awayLift` is the localization lift of the underlying map of
 `f`. -/
 @[simp]
 theorem awayLift_hom_left_hom {B C : Neighbourhood R Ω} (y : B.obj.left)
-    (hy : IsUnit (B.point y)) (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
-    (awayLift y hy f hf).hom.left.hom =
+    (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
+    (awayLift y f hf).hom.left.hom =
       IsLocalization.Away.liftAlgHom (S := Localization.Away y) y (f := f.hom.left.hom) hf :=
   (rfl)
 
 /-- The factorization `awayLift` composed with `awayHom` is the original morphism. -/
 @[simp]
 theorem awayHom_comp_awayLift {B C : Neighbourhood R Ω} (y : B.obj.left)
-    (hy : IsUnit (B.point y)) (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
-    awayHom B y hy ≫ awayLift y hy f hf = f := by
+    (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
+    awayHom B y (point_hom_apply f y ▸ hf.map C.point) ≫ awayLift y f hf = f := by
   apply hom_ext
   ext x
   exact IsLocalization.Away.lift_eq (S := Localization.Away y) y hf x
@@ -230,43 +224,42 @@ theorem exists_refinement_isUnit (B : Neighbourhood R Ω) (b : B.obj.left)
       IsUnit (refinement.hom.left.hom b) :=
   ⟨away B b hpoint, awayHom B b hpoint, isUnit_awayHom B b hpoint⟩
 
-end Neighbourhood
-
 /-- A simple root at the point of a pointed étale neighbourhood lifts to a root in a further
 pointed étale neighbourhood, with exactly the prescribed image under its point. -/
-theorem Neighbourhood.exists_refinement_isRoot (B : Neighbourhood R Ω)
-    (p : Polynomial B.obj.left) (hp : p.Monic) (a : ULift.{u} Ω)
-    (ha : p.eval₂ B.obj.hom.hom.toRingHom a = 0)
-    (hderiv : IsUnit (p.derivative.eval₂ B.obj.hom.hom.toRingHom a)) :
+theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
+    (p : Polynomial B.obj.left) (a : Ω)
+    (ha : p.eval₂ B.point.toRingHom a = 0)
+    (hderiv : IsUnit (p.derivative.eval₂ B.point.toRingHom a)) :
     ∃ (C : Neighbourhood R Ω) (f : B ⟶ C) (c : C.obj.left),
-      (p.map f.hom.left.hom.toRingHom).IsRoot c ∧ C.obj.hom.hom c = a := by
-  -- Adjoin a root and invert the derivative. Its prescribed image supplies the pointing.
-  let _ : Algebra B.obj.left (ULift.{u} Ω) := B.obj.hom.hom.toRingHom.toAlgebra
-  let P : StandardEtalePair B.obj.left :=
-    { f := p, monic_f := hp, g := p.derivative, cond := ⟨1, 0, 1, by simp⟩ }
-  have hpoint : P.HasMap a := ⟨ha, hderiv⟩
-  let point := P.lift a hpoint
-  let _ : Algebra R P.Ring :=
-    ((algebraMap B.obj.left P.Ring).comp (algebraMap R B.obj.left)).toAlgebra
-  have : IsScalarTower R B.obj.left P.Ring := IsScalarTower.of_algebraMap_eq' rfl
-  have : Algebra.Etale R B.obj.left := (isPointedNeighbourhood_iff R Ω _).mp B.property
-  have : Algebra.Etale R P.Ring := Algebra.Etale.comp R B.obj.left P.Ring
-  let C : Neighbourhood R Ω :=
-    ⟨Over.mk (CommAlgCat.ofHom (point.restrictScalars R)),
-      (isPointedNeighbourhood_iff R Ω _).mpr
-        (inferInstanceAs (Algebra.Etale R P.Ring))⟩
-  let inclusion : B.obj.left →ₐ[R] P.Ring := IsScalarTower.toAlgHom R B.obj.left P.Ring
-  have hcomm : CommAlgCat.ofHom inclusion ≫ C.obj.hom = B.obj.hom := by
-    apply CommAlgCat.hom_ext
-    apply AlgHom.ext
-    intro b
-    exact point.commutes b
-  refine ⟨C, ObjectProperty.homMk (Over.homMk (CommAlgCat.ofHom inclusion) hcomm),
-    P.X, ?_, P.lift_X a hpoint⟩
-  -- Normalize the underlying maps of the full-subcategory and over-category constructors.
-  simpa only [Polynomial.IsRoot, Polynomial.eval_map, Polynomial.aeval_def,
-    ObjectProperty.homMk, CommAlgCat.hom_ofHom, Over.homMk_left, inclusion,
-    IsScalarTower.toAlgHom, P] using
-    P.hasMap_X.1
+      (p.map f.hom.left.hom.toRingHom).IsRoot c ∧ C.point c = a := by
+  -- Adjoin a root and invert the derivative via the 1-variable Jacobian-open algebra.
+  let _ : Algebra B.obj.left Ω := B.point.toRingHom.toAlgebra
+  have : IsScalarTower R B.obj.left Ω := .of_algebraMap_eq fun r ↦ (B.point.commutes r).symm
+  let q : Unit → MvPolynomial Unit B.obj.left := fun _ ↦ Polynomial.aeval (MvPolynomial.X ()) p
+  have hq_eval : ∀ i, MvPolynomial.aeval (fun _ : Unit ↦ a) (q i) = 0 := fun _ ↦ by
+    rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.aeval_def]
+    exact ha
+  have hq_jac : IsUnit (MvPolynomial.aeval (fun _ : Unit ↦ a) (TauCeti.jacobian q)) := by
+    rw [TauCeti.aeval_jacobian, Matrix.det_unique]
+    simp only [q, Matrix.of_apply, Derivation.map_aeval, MvPolynomial.pderiv_X_self, smul_eq_mul,
+      mul_one]
+    rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.aeval_def]
+    exact hderiv
+  let A := TauCeti.JacobianOpenAlgebra q
+  have : Algebra.Etale R A := Algebra.Etale.comp R B.obj.left A
+  let pt : A →ₐ[B.obj.left] Ω := TauCeti.JacobianOpenAlgebra.lift (fun _ ↦ a) hq_eval hq_jac
+  have hroot : (p.map (algebraMap B.obj.left A)).IsRoot
+      (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) := by
+    rw [Polynomial.IsRoot.def, Polynomial.eval_map, ← Polynomial.aeval_def,
+      Polynomial.aeval_algHom_apply]
+    exact TauCeti.JacobianOpenAlgebra.ofMvPolynomial_apply_self q ()
+  have hpt : pt (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) = a :=
+    (TauCeti.JacobianOpenAlgebra.lift_ofMvPolynomial (fun _ ↦ a) hq_eval hq_jac
+      (MvPolynomial.X ())).trans (MvPolynomial.aeval_X _ ())
+  exact ⟨mk' A (pt.restrictScalars R),
+    homMk' (IsScalarTower.toAlgHom R B.obj.left A) (AlgHom.ext pt.commutes),
+    TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ()), hroot, hpt⟩
+
+end Neighbourhood
 
 end TauCeti.StrictHenselization
