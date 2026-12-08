@@ -21,10 +21,10 @@ ring at `o`, or to a further quotient of it).
 
 ## Main results
 
-* `TauCeti.pow_card_dvd_of_sections`: if `O` is a domain, `S` is of finite type over `O`, the
-  sections through `o` are pairwise distinct, `T` has nonzero derivative along every nonzero
-  tangent vector at `o`, and `g` divides every `χ (θ j T - T)`, then `g ^ #s` divides `χ a` for
-  every `a` vanishing along the sections `θ j`, `j ∈ s`.
+* `TauCeti.pow_card_dvd_of_sections`: if `O` is a domain, `S` is of finite type over `O`, all
+  sections `θ j` pass through `o` and are pairwise distinct, `T` has nonzero derivative along
+  every nonzero tangent vector at `o`, and `g` divides every `χ (θ j T - T)`, then `g ^ #s`
+  divides `χ a` for every `a` vanishing along the sections `θ j`, `j ∈ s`.
 * `TauCeti.exists_dvd_pow_card_of_sections`: if each `χ (θ j T - T)` with `θ j` through `o`
   divides `g`, then some function vanishing along all the sections has image dividing `g ^ N`,
   where `N` is the number of sections through `o`.
