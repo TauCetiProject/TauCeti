@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Co
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
 public import Mathlib.CategoryTheory.Bicategory.Opposites
 public import Mathlib.CategoryTheory.InducedCategory
@@ -31,6 +32,10 @@ A pseudo double category `D` admits two fundamental duals:
 * `TauCeti.TightOp.instPseudoDoubleCategory`: the tight-opposite pseudo double category on `Dᵒᵖ`.
 * `TauCeti.TightOp.looseHomEquivOp`: the equivalence `LooseHom a b ≌ (LooseHom a.unop b.unop)ᵒᵖ`
   for `a b : Dᵒᵖ`.
+* `TauCeti.TightOp.looseBicatToCo` and `TauCeti.TightOp.looseBicatOfCo`: mutually inverse strict
+  pseudofunctors identifying `LooseBicat Dᵒᵖ` with the 2-cell dual `Bicategory.Co (LooseBicat D)`.
+  Their local functors are `looseHomToOp` and `looseHomOfOp`, so bicategorical constructions
+  involving globular cells can be transported through tight duality.
 * `TauCeti.LooseOp`: the object wrapper for the loose opposite `Dˡᵒᵖ`, with its category structure
   and equivalence `TauCeti.LooseOp.categoryEquivalence : Dˡᵒᵖ ≌ D`.
 * `TauCeti.LooseOp.instPseudoDoubleCategory`: the loose-opposite pseudo double category on `Dˡᵒᵖ`.
@@ -43,6 +48,8 @@ A pseudo double category `D` admits two fundamental duals:
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §2.
 * M. Grandis and R. Paré, *Limits in double categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques **40** (1999), no. 3, 162–220, §1.
+* G. M. Kelly and R. Street, *Review of the elements of 2-categories*, Category Seminar,
+  Lecture Notes in Mathematics **420** (1974), 75–103: 2-cell duality.
 -/
 
 public section
@@ -499,6 +506,133 @@ theorem looseHomEquivOp_functor (a b : Dᵒᵖ) :
 @[simp]
 theorem looseHomEquivOp_inverse (a b : Dᵒᵖ) :
     (looseHomEquivOp a b).inverse = looseHomOfOp a b := (rfl)
+
+/-- The loose bicategory of the tight opposite maps strictly to the 2-cell dual of
+the original loose bicategory. The object and arrow maps are exposed to compute the
+dependent types of the cell-map formulas. -/
+@[expose]
+def looseBicatToCo : StrictPseudofunctor (LooseBicat Dᵒᵖ) (Bicategory.Co (LooseBicat D)) :=
+  StrictPseudofunctor.mk'
+    { obj a := Bicategory.Co.co ⟨a.obj.unop⟩
+      map := fun {a b} m ↦ op (Loose.unop (m : TightOp.Loose a.obj b.obj))
+      map₂ := fun {a b _ _} α ↦
+        Quiver.Hom.op (V := LooseHom a.obj.unop b.obj.unop)
+          (Cell.unop (α : TightOp.Cell _ _ _ _))
+      map_id _ := rfl
+      map_comp _ _ := rfl
+      map₂_id := fun {a b} m ↦ (looseHomToOp a.obj b.obj).map_id m
+      map₂_comp := fun {a b _ _ _} α β ↦ (looseHomToOp a.obj b.obj).map_comp α β
+      map₂_whisker_left := fun {a b c} _ _ _ _ ↦ by
+        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+        rw [← Bicategory.Co.op_whiskerLeft (a := (⟨a.obj.unop⟩ : LooseBicat D))
+          (b := ⟨b.obj.unop⟩) (c := ⟨c.obj.unop⟩)]
+        simp
+      map₂_whisker_right := fun {a b c _ _} _ _ ↦ by
+        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+        rw [← Bicategory.Co.op_whiskerRight (a := (⟨a.obj.unop⟩ : LooseBicat D))
+          (b := ⟨b.obj.unop⟩) (c := ⟨c.obj.unop⟩)]
+        simp
+      map₂_left_unitor := fun {a b} _ ↦ by
+        simp only [eqToHom_refl, Category.id_comp]
+        rw [← Bicategory.Co.op_leftUnitor_inv (a := (⟨a.obj.unop⟩ : LooseBicat D))
+          (b := ⟨b.obj.unop⟩)]
+        simp
+      map₂_right_unitor := fun {a b} _ ↦ by
+        simp only [eqToHom_refl, Category.id_comp]
+        rw [← Bicategory.Co.op_rightUnitor_inv (a := (⟨a.obj.unop⟩ : LooseBicat D))
+          (b := ⟨b.obj.unop⟩)]
+        simp
+      map₂_associator := fun {a b c d} _ _ _ ↦ by
+        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+        rw [← Bicategory.Co.op_associator_inv (a := (⟨a.obj.unop⟩ : LooseBicat D))
+          (b := ⟨b.obj.unop⟩) (c := ⟨c.obj.unop⟩) (d := ⟨d.obj.unop⟩)]
+        simp }
+
+/-- The inverse comparison from the 2-cell dual to the loose bicategory of the tight
+opposite. Its object and arrow maps compute in the dependent cell-map formulas. -/
+@[expose]
+def looseBicatOfCo : StrictPseudofunctor (Bicategory.Co (LooseBicat D)) (LooseBicat Dᵒᵖ) :=
+  StrictPseudofunctor.mk'
+    { obj a := ⟨op a.unco.obj⟩
+      map := fun {a b} m ↦
+        (Loose.op (unop m : PseudoDoubleCategoryStruct.Loose a.unco.obj b.unco.obj) :
+          PseudoDoubleCategoryStruct.Loose (op a.unco.obj) (op b.unco.obj))
+      map₂ := fun {a b _ _} α ↦
+        (looseHomOfOp (op a.unco.obj) (op b.unco.obj)).map α
+      map_id _ := rfl
+      map_comp _ _ := rfl
+      map₂_id := fun {a b} m ↦ (looseHomOfOp (op a.unco.obj) (op b.unco.obj)).map_id m
+      map₂_comp := fun {a b _ _ _} α β ↦
+        (looseHomOfOp (op a.unco.obj) (op b.unco.obj)).map_comp α β
+      map₂_whisker_left := fun {a b c} _ _ _ _ ↦ by
+        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+        exact Cell.ext (by
+          simp [looseHomOfOp, Bicategory.Co.unop_whiskerLeft (a := a) (b := b) (c := c)])
+      map₂_whisker_right := fun {a b c _ _} _ _ ↦ by
+        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+        exact Cell.ext (by
+          simp [looseHomOfOp, Bicategory.Co.unop_whiskerRight (a := a) (b := b) (c := c)])
+      map₂_left_unitor := fun {a b} _ ↦ by
+        simp only [eqToHom_refl, Category.id_comp]
+        exact Cell.ext (by
+          simp [looseHomOfOp, Bicategory.Co.unop_leftUnitor_hom (a := a) (b := b)])
+      map₂_right_unitor := fun {a b} _ ↦ by
+        simp only [eqToHom_refl, Category.id_comp]
+        exact Cell.ext (by
+          simp [looseHomOfOp, Bicategory.Co.unop_rightUnitor_hom (a := a) (b := b)])
+      map₂_associator := fun {a b c d} _ _ _ ↦ by
+        simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+        exact Cell.ext (by
+          simp [looseHomOfOp,
+            Bicategory.Co.unop_associator_hom (a := a) (b := b) (c := c) (d := d)]) }
+
+@[simp]
+theorem looseBicatToCo_obj (a : LooseBicat Dᵒᵖ) :
+    (looseBicatToCo (D := D)).obj a = Bicategory.Co.co ⟨a.obj.unop⟩ := (rfl)
+
+@[simp]
+theorem looseBicatToCo_map {a b : LooseBicat Dᵒᵖ} (m : a ⟶ b) :
+    (looseBicatToCo (D := D)).map m = op (Loose.unop (m : TightOp.Loose a.obj b.obj)) := (rfl)
+
+@[simp]
+theorem looseBicatToCo_map₂ {a b : LooseBicat Dᵒᵖ} {m n : a ⟶ b} (α : m ⟶ n) :
+    (looseBicatToCo (D := D)).map₂ α =
+      Quiver.Hom.op (V := LooseHom a.obj.unop b.obj.unop)
+        (Cell.unop (α : TightOp.Cell _ _ _ _)) := (rfl)
+
+@[simp]
+theorem looseBicatOfCo_obj (a : Bicategory.Co (LooseBicat D)) :
+    (looseBicatOfCo (D := D)).obj a = ⟨op a.unco.obj⟩ := (rfl)
+
+@[simp]
+theorem looseBicatOfCo_map {a b : Bicategory.Co (LooseBicat D)} (m : a ⟶ b) :
+    (looseBicatOfCo (D := D)).map m = Loose.op (unop m) := (rfl)
+
+@[simp]
+theorem looseBicatOfCo_map₂ {a b : Bicategory.Co (LooseBicat D)} {m n : a ⟶ b} (α : m ⟶ n) :
+    (looseBicatOfCo (D := D)).map₂ α = Cell.op α.unop := (rfl)
+
+/-- The two comparisons compose to the identity on the tight-opposite loose bicategory. -/
+@[simp]
+theorem looseBicatToCo_comp_looseBicatOfCo :
+    (looseBicatToCo (D := D)).comp looseBicatOfCo = StrictPseudofunctor.id _ :=
+  StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+
+/-- The two comparisons compose to the identity on the 2-cell dual. -/
+@[simp]
+theorem looseBicatOfCo_comp_looseBicatToCo :
+    (looseBicatOfCo (D := D)).comp looseBicatToCo = StrictPseudofunctor.id _ :=
+  StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+
+/-- The local comparison is the canonical opposite hom-category functor. -/
+@[simp]
+theorem looseBicatToCo_mapFunctor (a b : LooseBicat Dᵒᵖ) :
+    looseBicatToCo.mapFunctor a b = looseHomToOp a.obj b.obj := (rfl)
+
+/-- The inverse local comparison is the inverse opposite hom-category functor. -/
+@[simp]
+theorem looseBicatOfCo_mapFunctor (a b : Bicategory.Co (LooseBicat D)) :
+    looseBicatOfCo.mapFunctor a b = looseHomOfOp (op a.unco.obj) (op b.unco.obj) := (rfl)
 
 end Lawful
 
