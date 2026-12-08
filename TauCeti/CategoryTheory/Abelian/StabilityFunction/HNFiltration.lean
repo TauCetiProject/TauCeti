@@ -152,16 +152,12 @@ theorem factors_chain_comp_of_phase_lt (F : Z.HNFiltration E) (G : Z.HNFiltratio
       -- phase, so `f` maps `F.chain (k + 1)` into the kernel `G.chain j` of the projection.
       let P := SubquotientPresentation.quotient _ _ (F.monotone_chain k.le_succ)
       let P' := SubquotientPresentation.quotient _ _ (G.monotone_chain j.le_succ)
-      have exists_le {S : Subobject E} {T : Subobject E'} (hST : T.Factors (S.arrow ≫ f)) :
-          (Subobject.exists f).obj S ≤ T :=
-        (Subobject.exists_eq_imageSubobject f S).trans_le
-          ((imageSubobject_le_iff_factors _ _).2 hST)
       have hZ : (Subobject.exists f).obj P.Z ≤ P'.Z := by
         simp only [P, P', SubquotientPresentation.quotient_Z]
-        exact exists_le (ihd (j + 1) (by omega) (by omega))
+        exact Subobject.exists_le_of_factors (ihd (j + 1) (by omega) (by omega))
       have hB : (Subobject.exists f).obj P.B ≤ P'.B := by
         simp only [P, P', SubquotientPresentation.quotient_B]
-        exact exists_le (Subobject.factors_of_le _ (G.monotone_chain hlj) hk)
+        exact Subobject.exists_le_of_factors (Subobject.factors_of_le _ (G.monotone_chain hlj) hk)
       have hπ : P.liftZ P' f hZ ≫ P'.π = 0 := by
         rw [← P.π_mapInduced P' f hZ hB,
           (F.isSemistable_factor k hkn).hom_eq_zero_of_phase_lt (G.isSemistable_factor j hjn)
@@ -242,8 +238,6 @@ instance instSubsingleton : Subsingleton (Z.HNFiltration E) := by
   · rw [F.chain_eq_top i hi.le, G.chain_eq_top i (hn ▸ hi.le)]
 
 /-- The Harder–Narasimhan filtration of a zero object, with no factors. -/
--- Exposed so that the `simps` lemmas, proved by `rfl`, can be exported.
-@[expose, simps n chain]
 noncomputable def ofIsZero (hE : IsZero E) : Z.HNFiltration E where
   n := 0
   chain _ := ⊤
@@ -255,9 +249,23 @@ noncomputable def ofIsZero (hE : IsZero E) : Z.HNFiltration E where
   isSemistable_factor _ hi := absurd hi (Nat.not_lt_zero _)
   phase_factor_lt _ _ _ hj := absurd hj (Nat.not_lt_zero _)
 
+/-- The filtration of a zero object has no factors. -/
+@[simp]
+lemma ofIsZero_n (hE : IsZero E) : (ofIsZero (Z := Z) hE).n = 0 := (rfl)
+
+/-- Every step of the filtration of a zero object is `⊤`. -/
+@[simp]
+lemma ofIsZero_chain (hE : IsZero E) (i : ℕ) : (ofIsZero (Z := Z) hE).chain i = ⊤ := (rfl)
+
+/-- A quotient `T / B` of subobjects of `E` with `B = ⊥` and `T = ⊤` is semistable exactly when
+`E` is. -/
+private lemma isSemistable_cokernel_ofLE_iff {B T : Subobject E} (hB : B = ⊥) (hT : T = ⊤)
+    (h : B ≤ T) : Z.IsSemistable (cokernel (Subobject.ofLE B T h)) ↔ Z.IsSemistable E :=
+  Z.isSemistable_iff_of_iso (Subobject.cokernelOfLEIsoOfEq
+    (hB.trans SubquotientPresentation.refl_B.symm) (hT.trans SubquotientPresentation.refl_Z.symm) _
+    (SubquotientPresentation.refl E).le ≪≫ (SubquotientPresentation.refl E).iso)
+
 /-- The Harder–Narasimhan filtration `0 ≤ E` of a semistable object `E`, with one factor. -/
--- Exposed so that `single_n` and `single_chain_succ`, proved by `rfl`, can be exported.
-@[expose, simps n]
 noncomputable def single (hE : Z.IsSemistable E) : Z.HNFiltration E where
   n := 1
   chain i := if i = 0 then ⊥ else ⊤
@@ -269,9 +277,12 @@ noncomputable def single (hE : Z.IsSemistable E) : Z.HNFiltration E where
   chain_eq_top i hi := by simp [show i ≠ 0 by omega]
   isSemistable_factor i hi := by
     obtain rfl : i = 0 := by omega
-    exact (Z.isSemistable_iff_of_iso (Subobject.cokernelOfLEIsoOfEq (by simp) (by simp) _
-      (SubquotientPresentation.refl E).le ≪≫ (SubquotientPresentation.refl E).iso)).2 hE
+    exact (isSemistable_cokernel_ofLE_iff (by simp) (by simp) _).2 hE
   phase_factor_lt _ _ _ hj := by omega
+
+/-- The filtration of a semistable object has one factor. -/
+@[simp]
+lemma single_n (hE : Z.IsSemistable E) : (single hE).n = 1 := (rfl)
 
 /-- The filtration of a semistable object reaches `⊤` after one step. -/
 @[simp]
@@ -288,10 +299,7 @@ theorem n_eq_zero_iff (F : Z.HNFiltration E) : F.n = 0 ↔ IsZero E := by
 semistable. -/
 theorem n_eq_one_iff (F : Z.HNFiltration E) : F.n = 1 ↔ Z.IsSemistable E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
-  exact (Z.isSemistable_iff_of_iso (Subobject.cokernelOfLEIsoOfEq
-    (F.chain_zero.trans SubquotientPresentation.refl_B.symm)
-    ((F.chain_eq_top 1 h.le).trans SubquotientPresentation.refl_Z.symm) _
-    (SubquotientPresentation.refl E).le ≪≫ (SubquotientPresentation.refl E).iso)).1
+  exact (isSemistable_cokernel_ofLE_iff F.chain_zero (F.chain_eq_top 1 h.le) _).1
     (F.isSemistable_factor 0 (by omega))
 
 end HNFiltration
