@@ -125,15 +125,6 @@ theorem periodic_trivializedCoeff {Φ : ℝ → F →L[ℝ] V} {S : ℝ → V �
     (hΦ : Periodic Φ T) (hS : Periodic S T) : Periodic (trivializedCoeff Φ S) T := fun t ↦ by
   simp only [trivializedCoeff_def, hΦ t, hS t, hΦ.deriv t]
 
-/-- Differentiating a seam identity `P Φ(t + d) = G(t)` gives `P Φ'(t + d) = G'(t)`. -/
-theorem comp_deriv_add_eq {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {d t : ℝ} {G : ℝ → F →L[ℝ] V}
-    {G' : F →L[ℝ] V} (hΦd : DifferentiableAt ℝ Φ (t + d)) (hG : HasDerivAt G G' t)
-    (hseam : ∀ t, P ∘L Φ (t + d) = G t) : P ∘L deriv Φ (t + d) = G' := by
-  have h : HasDerivAt (fun s => P ∘L Φ (s + d)) (P ∘L deriv Φ (t + d)) t := by
-    simpa using (hasDerivAt_const t P).clm_comp (hΦd.hasDerivAt.comp_add_const t d)
-  rw [funext hseam] at h
-  exact h.unique hG
-
 /-- **Periodicity of the trivialized coefficient for a frame that is periodic up to a constant
 map.** Let `Φ` be a differentiable frame with invertible values with `P ∘ Φ(t + T) = Φ(t)` for a
 fixed map `P`, as for a frame along a periodic orbit written relative to the linearized flow, and

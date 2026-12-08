@@ -130,11 +130,11 @@ theorem floerLinearization_mfderiv_timeDependentFlowOf_comp_apply {F : Type*}
       (ζ := fun w ↦ Ψ w.2 (ζ w)) h hs.differentiableAt ht.differentiableAt,
     hs.deriv, ht.deriv, add_comm (deriv Ψ t (ζ (s, t)))]
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- **The linearization at a stationary cylinder in a unitary frame.** In the setting of
 `TauCeti.SmoothTwoForm.floerLinearization_mfderiv_timeDependentFlowOf_comp_apply`, let `F` be a
-complex inner product space and suppose that `Ψ_t` is invertible and that the frame
+finite-dimensional complex normed space and suppose that `Ψ_t` is invertible and that the frame
 `Φ_t = dφ_{s₀, t}(x) ∘ Ψ_t` carries `i` to `J` at `z = (s, t)`. Then the linearized Floer operator
 read in the frame is the stationary cylinder operator `∂s + i (∂t - S_t)`
 (`TauCeti.Floer.stationaryJetCoeff`), for the loop `S_t = -Ψ_t⁻¹ Ψ'_t`, the trivialized coefficient
@@ -192,7 +192,7 @@ open StripSobolev (stripMeasure)
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] [T2Space M]
   [BoundarylessManifold I M]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
