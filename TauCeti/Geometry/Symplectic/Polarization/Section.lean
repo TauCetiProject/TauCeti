@@ -23,7 +23,9 @@ vector fields preserve `P`.
 
 * The condition is tested on local vector fields, but for a smooth distribution it is equivalent to
   the pointwise condition `∇_v s = 0` for every `v ∈ P x`, since each such `v` extends to a local
-  smooth field tangent to `P` (`CovariantDerivative.isPolarizedSection_iff_forall_mem`).
+  smooth field tangent to `P` (`CovariantDerivative.isPolarizedSection_iff_forall_mem`). For a
+  constant submodule of a normed model space this holds in any dimension
+  (`CovariantDerivative.IsPolarizedSection.apply_eq_zero_of_mem_const`).
 * Polarized differentiable sections are closed under addition, negation, subtraction, constant
   scalar multiplication and multiplication by the basic functions of `P`
   (`CovariantDerivative.IsPolarizedSection.add`, `CovariantDerivative.IsPolarizedSection.neg`,
@@ -185,6 +187,28 @@ theorem mem_polarizedSections_iff :
   Iff.rfl
 
 end General
+
+section NormedSpace
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {W : E → Type*} [TopologicalSpace (TotalSpace F W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module 𝕜 (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+  [∀ x, ContinuousSMul 𝕜 (W x)] [FiberBundle F W]
+  {cov : _root_.CovariantDerivative 𝓘(𝕜, E) F W} {S : Submodule 𝕜 E} {s : Π x, W x}
+
+/-- A section polarized along a constant submodule of a normed model space has zero covariant
+derivative on every vector of that submodule, without a finite-dimensionality assumption. -/
+theorem IsPolarizedSection.apply_eq_zero_of_mem_const
+    (hs : cov.IsPolarizedSection (fun _ ↦ S) s) {x : E} {v : TangentSpace 𝓘(𝕜, E) x}
+    (hv : v ∈ S) : cov s x v = 0 :=
+  -- Every vector in the submodule extends to a constant smooth field tangent to it.
+  hs.apply_eq_zero (Z := fun _ ↦ v) isOpen_univ
+    (contMDiffOn_vectorSpace_iff_contDiffOn.2 contDiffOn_const) (fun _ _ ↦ hv) (Set.mem_univ x)
+
+end NormedSpace
 
 end CovariantDerivative
 

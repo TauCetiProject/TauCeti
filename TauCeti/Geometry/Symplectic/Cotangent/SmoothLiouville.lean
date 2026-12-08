@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Liouville
-public import TauCeti.Geometry.Symplectic.Cotangent.Reflexive
-import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
-import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 /-!
 # The Liouville form of `V × V*` as a smooth form
@@ -25,6 +22,8 @@ prequantization of the canonical form. The Liouville form vanishes on the vertic
 
 ## Main declarations
 
+* `TauCeti.strongDualCotangentSmoothForm`: the canonical smooth two-form.
+* `TauCeti.isSymplectic_strongDualCotangentSmoothForm`: closedness and weak nondegeneracy.
 * `TauCeti.cotangentLiouvilleSmoothForm`: the Liouville form as a smooth one-form.
 * `TauCeti.mextDeriv_cotangentLiouvilleSmoothForm`: `dλ = -ω`.
 
@@ -41,6 +40,70 @@ open scoped Manifold
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-! ### The canonical form as a constant smooth two-form -/
+
+variable (V) in
+/-- The canonical symplectic form `((q, α), (q', β)) ↦ β(q) - α(q')` on `V × V*`, as a constant
+smooth two-form on the model manifold `V × V*`. In finite dimension it is
+`strongDualCotangentSymplecticForm.constSmooth`
+(`TauCeti.strongDualCotangentSmoothForm_eq_constSmooth`). -/
+def strongDualCotangentSmoothForm :
+    SmoothTwoForm 𝓘(ℝ, V × StrongDual ℝ V) (V × StrongDual ℝ V) :=
+  SmoothTwoForm.const (strongDualCotangentSymplecticFormL V)
+
+/-- The canonical smooth two-form evaluates as the canonical form on `V × V*`, after the
+identification of each tangent space of the model manifold with `V × V*`. -/
+theorem eval₂_strongDualCotangentSmoothForm (x : V × StrongDual ℝ V)
+    (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
+    SmoothBundleForm.eval₂ (strongDualCotangentSmoothForm V) x v w =
+      strongDualCotangentSymplecticForm (fromTangentSpace x v) (fromTangentSpace x w) :=
+  (SmoothTwoForm.const_apply _ (fun _ ↦ by simp) x v w).trans
+    (strongDualCotangentSymplecticFormL_apply _ _)
+
+/-- The simp normal form of `TauCeti.eval₂_strongDualCotangentSmoothForm`, with `eval₂`
+unfolded. -/
+@[simp]
+theorem strongDualCotangentSmoothForm_apply (x : V × StrongDual ℝ V)
+    (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
+    (strongDualCotangentSmoothForm V).val x ![v, w] =
+      strongDualCotangentSymplecticForm (fromTangentSpace x v) (fromTangentSpace x w) :=
+  (SmoothBundleForm.eval₂_apply _ x v w).symm.trans (eval₂_strongDualCotangentSmoothForm x v w)
+
+/-- The flat map of the canonical smooth two-form, after the identification of each tangent space
+of the model manifold with `V × V*`. -/
+theorem flat_strongDualCotangentSmoothForm_apply (x : V × StrongDual ℝ V)
+    (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
+    (strongDualCotangentSmoothForm V).flat x v w =
+      (fromTangentSpace x w).2 (fromTangentSpace x v).1 -
+        (fromTangentSpace x v).2 (fromTangentSpace x w).1 := by
+  rw [SmoothTwoForm.flat_apply, eval₂_strongDualCotangentSmoothForm,
+    strongDualCotangentSymplecticForm_apply]
+
+/-- In finite dimension, the canonical smooth two-form is the constant smooth two-form
+`SymplecticForm.constSmooth` of the canonical symplectic form. -/
+theorem strongDualCotangentSmoothForm_eq_constSmooth [FiniteDimensional ℝ V] :
+    strongDualCotangentSmoothForm V = strongDualCotangentSymplecticForm.constSmooth :=
+  SmoothBundleForm.ext_eval₂ fun x v w ↦ by
+    rw [eval₂_strongDualCotangentSmoothForm, SymplecticForm.fromTangentSpace_constSmooth_apply]
+
+/-- **The canonical form is weakly nondegenerate** on `V × V*` for every normed space `V`, by the
+Hahn–Banach theorem. -/
+theorem isNondegenerate_strongDualCotangentSmoothForm :
+    (strongDualCotangentSmoothForm V).IsNondegenerate :=
+  SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x v hv ↦
+    (fromTangentSpace x).injective <| by
+      rw [map_zero]
+      refine strongDualCotangentSymplecticForm.separatingLeft _ fun w ↦ ?_
+      simpa using hv ((fromTangentSpace x).symm w)
+
+/-- **The canonical form on `V × V*` is symplectic**: closed and weakly nondegenerate, for every
+normed space `V`. -/
+theorem isSymplectic_strongDualCotangentSmoothForm :
+    (strongDualCotangentSmoothForm V).IsSymplectic :=
+  ⟨SmoothTwoForm.isClosed_const _, isNondegenerate_strongDualCotangentSmoothForm⟩
+
+/-! ### The smooth Liouville form -/
 
 variable (V) in
 /-- The Liouville form `λ_(q, α)(δq, δα) = α(δq)` (`TauCeti.cotangentLiouvilleForm`) as a smooth

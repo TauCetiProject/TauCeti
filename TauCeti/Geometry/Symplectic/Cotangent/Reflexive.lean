@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-public import TauCeti.Geometry.Manifold.TwoForm.Closed
-public import TauCeti.Geometry.Symplectic.Cotangent.StrongDual
+public import TauCeti.Geometry.Symplectic.Cotangent.SmoothLiouville
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Reflexive
-
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Weak and strong nondegeneracy of the canonical form on `V × V*`
@@ -106,68 +103,6 @@ open scoped Manifold ZeroAtInfty
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-! ### The canonical form as a constant smooth two-form -/
-
-variable (V) in
-/-- The canonical symplectic form `((q, α), (q', β)) ↦ β(q) - α(q')` on `V × V*`, as a constant
-smooth two-form on the model manifold `V × V*`. In finite dimension it is
-`strongDualCotangentSymplecticForm.constSmooth`
-(`TauCeti.strongDualCotangentSmoothForm_eq_constSmooth`). -/
-def strongDualCotangentSmoothForm :
-    SmoothTwoForm 𝓘(ℝ, V × StrongDual ℝ V) (V × StrongDual ℝ V) :=
-  SmoothTwoForm.const (strongDualCotangentSymplecticFormL V)
-
-/-- The canonical smooth two-form evaluates as the canonical form on `V × V*`, after the
-identification of each tangent space of the model manifold with `V × V*`. -/
-theorem eval₂_strongDualCotangentSmoothForm (x : V × StrongDual ℝ V)
-    (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
-    SmoothBundleForm.eval₂ (strongDualCotangentSmoothForm V) x v w =
-      strongDualCotangentSymplecticForm (fromTangentSpace x v) (fromTangentSpace x w) :=
-  (SmoothTwoForm.const_apply _ (fun _ ↦ by simp) x v w).trans
-    (strongDualCotangentSymplecticFormL_apply _ _)
-
-/-- The simp normal form of `TauCeti.eval₂_strongDualCotangentSmoothForm`, with `eval₂`
-unfolded. -/
-@[simp]
-theorem strongDualCotangentSmoothForm_apply (x : V × StrongDual ℝ V)
-    (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
-    (strongDualCotangentSmoothForm V).val x ![v, w] =
-      strongDualCotangentSymplecticForm (fromTangentSpace x v) (fromTangentSpace x w) :=
-  (SmoothBundleForm.eval₂_apply _ x v w).symm.trans (eval₂_strongDualCotangentSmoothForm x v w)
-
-/-- The flat map of the canonical smooth two-form, after the identification of each tangent space
-of the model manifold with `V × V*`. -/
-theorem flat_strongDualCotangentSmoothForm_apply (x : V × StrongDual ℝ V)
-    (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
-    (strongDualCotangentSmoothForm V).flat x v w =
-      (fromTangentSpace x w).2 (fromTangentSpace x v).1 -
-        (fromTangentSpace x v).2 (fromTangentSpace x w).1 := by
-  rw [SmoothTwoForm.flat_apply, eval₂_strongDualCotangentSmoothForm,
-    strongDualCotangentSymplecticForm_apply]
-
-/-- In finite dimension, the canonical smooth two-form is the constant smooth two-form
-`SymplecticForm.constSmooth` of the canonical symplectic form. -/
-theorem strongDualCotangentSmoothForm_eq_constSmooth [FiniteDimensional ℝ V] :
-    strongDualCotangentSmoothForm V = strongDualCotangentSymplecticForm.constSmooth :=
-  SmoothBundleForm.ext_eval₂ fun x v w ↦ by
-    rw [eval₂_strongDualCotangentSmoothForm, SymplecticForm.fromTangentSpace_constSmooth_apply]
-
-/-- **The canonical form is weakly nondegenerate** on `V × V*` for every normed space `V`, by the
-Hahn–Banach theorem. -/
-theorem isNondegenerate_strongDualCotangentSmoothForm :
-    (strongDualCotangentSmoothForm V).IsNondegenerate :=
-  SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x v hv ↦
-    (fromTangentSpace x).injective <| by
-      rw [map_zero]
-      refine strongDualCotangentSymplecticForm.separatingLeft _ fun w ↦ ?_
-      simpa using hv ((fromTangentSpace x).symm w)
-
-/-- **The canonical form on `V × V*` is symplectic**: closed and weakly nondegenerate, for every
-normed space `V`. -/
-theorem isSymplectic_strongDualCotangentSmoothForm :
-    (strongDualCotangentSmoothForm V).IsSymplectic :=
-  ⟨SmoothTwoForm.isClosed_const _, isNondegenerate_strongDualCotangentSmoothForm⟩
 
 /-! ### Strong nondegeneracy and reflexivity -/
 
@@ -306,6 +241,18 @@ theorem hamiltonianVectorField_strongDualCotangentSmoothForm_eq_zero
     (strongDualCotangentSmoothForm V).hamiltonianVectorField f = 0 :=
   funext fun x ↦ SmoothTwoForm.hamiltonianVectorField_eq_zero_of_not_isInvertible_flat
     (mt (isInvertible_flat_strongDualCotangentSmoothForm_iff x).1 hV) f
+
+/-- The Hamiltonian vector field of a position coordinate is vertical, even on a non-reflexive
+space, where the chosen Hamiltonian vector field is zero. -/
+theorem hamiltonianVectorField_strongDualCotangentSmoothForm_position_mem
+    (a : StrongDual ℝ V) (x : V × StrongDual ℝ V) :
+    (strongDualCotangentSmoothForm V).hamiltonianVectorField (fun y ↦ a y.1) x ∈
+      strongDualCotangentFiber := by
+  by_cases hV : Surjective (inclusionInDoubleDual ℝ V)
+  · rw [hamiltonianVectorField_strongDualCotangentSmoothForm_position hV]
+    exact (mem_strongDualCotangentFiber_iff _).2 (by rw [fromTangentSpace_symm_apply])
+  · rw [hamiltonianVectorField_strongDualCotangentSmoothForm_eq_zero hV, Pi.zero_apply]
+    exact zero_mem _
 
 /-- On a non-reflexive space, **the Poisson bracket `ω(X_f, X_g)` of the fields `(ω♭)⁻¹ df` and
 `(ω♭)⁻¹ dg` vanishes for all functions `f` and `g`**, although the Hamiltonian vector fields of

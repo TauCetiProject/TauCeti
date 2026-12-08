@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.SmoothLiouville
+public import TauCeti.Geometry.Symplectic.Cotangent.Reflexive
 public import TauCeti.Geometry.Symplectic.Prequantization.Operator
 
 /-!
@@ -30,6 +30,7 @@ constant fields `(0, -a)` and `(b, 0)`
 
 ## Main declarations
 
+* `TauCeti.prequantumOperator_linear_apply`: the operator of `a(q) + α(b)`.
 * `TauCeti.prequantumOperator_position_apply`, `TauCeti.prequantumOperator_momentum_apply`: the
   position and momentum operators.
 * `TauCeti.prequantumOperator_position_momentum_commutator`: the canonical commutation relation.
@@ -64,6 +65,25 @@ theorem exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem (ℏ
 variable (hV : Surjective (inclusionInDoubleDual ℝ V))
 include hV
 
+/-- **Linear observables.** On a reflexive space and for `ℏ ≠ 0`, the prequantum operator of
+`a(q) + α(b)` is `iℏ ∂_{(b, -a)} + a(q)`: the Liouville term cancels the momentum term. -/
+theorem prequantumOperator_linear_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (a : StrongDual ℝ V) (b : V)
+    (s : V × StrongDual ℝ V → ℂ) (x : V × StrongDual ℝ V) :
+    (strongDualCotangentSmoothForm V).prequantumOperator
+        (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ
+        (fun y ↦ a y.1 + y.2 b) s x =
+      Complex.I * ℏ * fderiv ℝ s x (b, -a) + a x.1 * s x := by
+  rw [SmoothTwoForm.prequantumOperator_def,
+    hamiltonianVectorField_strongDualCotangentSmoothForm hV,
+    exactPrequantumConnection_apply, cotangentLiouvilleSmoothForm_apply, mvfderiv_eq_fderiv_apply]
+  -- Cancel the tangent-space equivalence inside the Liouville form before simplifying the
+  -- derivative's tangent vector, to keep both applications well typed.
+  simp only [Matrix.cons_val_zero, ContinuousLinearEquiv.apply_symm_apply]
+  simp only [fromTangentSpace_symm_apply, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_add]
+  -- The connection contributes `-α(b) s`, cancelling the momentum part of the observable.
+  field_simp
+  linear_combination (x.2 b : ℂ) * s x * Complex.I_sq
+
 /-- **The position operator.** On a reflexive space, the prequantum operator of the position
 coordinate `a(q)` is `iℏ ∂_{(0, -a)} + a(q)`. -/
 @[simp]
@@ -72,12 +92,12 @@ theorem prequantumOperator_position_apply (ℏ : ℝ) (a : StrongDual ℝ V)
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1) s x =
       Complex.I * ℏ * fderiv ℝ s x (0, -a) + a x.1 * s x := by
-  have hv : (fromTangentSpace (𝕜 := ℝ) x).symm (0, -a) ∈ strongDualCotangentFiber :=
-    (mem_strongDualCotangentFiber_iff _).2 (by rw [fromTangentSpace_symm_apply])
-  rw [SmoothTwoForm.prequantumOperator_def,
-    hamiltonianVectorField_strongDualCotangentSmoothForm_position hV,
-    exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem ℏ s hv,
-    fromTangentSpace_symm_apply]
+  rcases eq_or_ne ℏ 0 with rfl | hℏ
+  · rw [SmoothTwoForm.prequantumOperator_def,
+      exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem _ s
+        (hamiltonianVectorField_strongDualCotangentSmoothForm_position_mem a x)]
+    simp
+  · simpa using prequantumOperator_linear_apply hV hℏ a 0 s x
 
 /-- **Momentum acts by differentiation.** On a reflexive space and for `ℏ ≠ 0`, the prequantum
 operator of the momentum coordinate `α(b)` is `iℏ ∂_{(b, 0)}`: the Liouville term of the
@@ -88,16 +108,7 @@ theorem prequantumOperator_momentum_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (b : V)
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b) s x =
       Complex.I * ℏ * fderiv ℝ s x (b, 0) := by
-  rw [SmoothTwoForm.prequantumOperator_def,
-    hamiltonianVectorField_strongDualCotangentSmoothForm_momentum hV,
-    exactPrequantumConnection_apply, cotangentLiouvilleSmoothForm_apply, mvfderiv_eq_fderiv_apply]
-  -- Read the field `(b, 0)` in coordinates: first through the Liouville form, which applies
-  -- `fromTangentSpace` to it, then in the derivative.
-  simp only [Matrix.cons_val_zero, ContinuousLinearEquiv.apply_symm_apply]
-  simp only [fromTangentSpace_symm_apply, Complex.real_smul, Complex.ofReal_div]
-  -- `iℏ · (α(b)/ℏ) · i s = -α(b) s` cancels the function term `α(b) s`.
-  field_simp
-  linear_combination (x.2 b : ℂ) * s x * Complex.I_sq
+  simpa using prequantumOperator_linear_apply hV hℏ 0 b s x
 
 /-- **The canonical commutation relation.** On a reflexive space, at a point near which a section
 `s` of the exact prequantum line of the Liouville form is `C²`, the prequantum operators of the

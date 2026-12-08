@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-public import TauCeti.Geometry.Symplectic.Cotangent.StrongDual
+public import TauCeti.Geometry.Symplectic.Cotangent.SmoothLiouville
+public import TauCeti.Geometry.Symplectic.Polarization.Basic
 public import TauCeti.Geometry.Symplectic.Polarization.Observable
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.AffineAlong
@@ -54,6 +55,24 @@ open VectorField
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-! ### The vertical polarization -/
+
+/-- **The vertical polarization.** On a finite-dimensional space `V`, the cotangent fibre `0 × V*`,
+taken at every point of `V × V*`, is a real polarization of the canonical symplectic form. -/
+theorem isRealPolarization_strongDualCotangentFiber [FiniteDimensional ℝ V] :
+    (isNondegenerate_strongDualCotangentSmoothForm (V := V)).IsRealPolarization
+      fun _ ↦ strongDualCotangentFiber := by
+  have h := SymplecticForm.isRealPolarization_const (V := V × StrongDual ℝ V)
+    (isLagrangian_strongDualCotangentFiber (V := V))
+  -- The canonical form is the constant form, and the polarization predicate depends on the
+  -- nondegeneracy proof only through the form.
+  generalize isNondegenerate_strongDualCotangentSmoothForm (V := V) = hσ
+  revert hσ
+  rw [strongDualCotangentSmoothForm_eq_constSmooth]
+  exact fun _ ↦ h
 
 namespace SymplecticForm
 
