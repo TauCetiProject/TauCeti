@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.Coxeter.Poincare
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Height
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Identity
-import TauCeti.LinearAlgebra.RootSystem.DominantCone
 
 /-!
 # Macdonald's formula for the Poincaré polynomial of a Weyl group
@@ -84,62 +83,11 @@ open TauCeti AddMonoidAlgebra
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N) [Finite ι] (b : P.Base)
 
-/-! ### Sums of half systems of roots -/
+/-! ### Half systems of roots -/
 
 section HalfSystem
 
 variable [CharZero R]
-
-/-- If `p` holds for exactly one of `β`, `-β` for every root `β`, the roots satisfying `p` add up
-to `2ρ - 2 ∑_{β > 0, ¬ p β} β`. -/
-private lemma sum_root_filter_of_neg_iff [Fintype ι] (p : ι → Prop) [DecidablePred p]
-    (hp : ∀ j, p (P.reflectionPerm j j) ↔ ¬ p j) :
-    ∑ j ∈ Finset.univ.filter p, P.root j =
-      twoWeylVector P b - (2 : R) • ∑ j ∈ (posRootsFinset P b).filter (fun j ↦ ¬ p j),
-        P.root j := by
-  classical
-  let := P.indexNeg
-  have hinv := reflectionPerm_self_involutive P
-  -- The negative roots satisfying `p` are the negatives of the positive roots failing it.
-  have hneg : ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ b.IsPos j), (if p j then P.root j else 0) =
-      ∑ j ∈ posRootsFinset P b, (if p (-j) then P.root (-j) else 0) := by
-    refine Finset.sum_equiv hinv.toPerm (fun j ↦ ?_) fun j _ ↦ ?_
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_posRootsFinset, mem_posRoots,
-        Function.Involutive.coe_toPerm, ← indexNeg_neg, RootPairing.Base.IsPos.neg_iff_not]
-    · simp only [Function.Involutive.coe_toPerm, ← indexNeg_neg, neg_neg]
-  have hpos : Finset.univ.filter (fun j ↦ b.IsPos j) = posRootsFinset P b := by
-    ext j
-    simp [mem_posRoots]
-  calc ∑ j ∈ Finset.univ.filter p, P.root j
-      = ∑ j ∈ Finset.univ.filter (fun j ↦ b.IsPos j), (if p j then P.root j else 0) +
-          ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ b.IsPos j), (if p j then P.root j else 0) := by
-        rw [Finset.sum_filter_add_sum_filter_not, Finset.sum_filter]
-    _ = ∑ j ∈ posRootsFinset P b,
-          (P.root j - (2 : R) • if ¬ p j then P.root j else 0) := by
-        rw [hpos, hneg, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hpj := hp j
-        rw [← indexNeg_neg] at hpj
-        by_cases h : p j
-        · have h' : ¬ p (-j) := fun h'' ↦ hpj.mp h'' h
-          simp only [h, h', ↓reduceIte, not_true_eq_false, smul_zero, sub_zero, add_zero]
-        · have h' : p (-j) := hpj.mpr h
-          simp only [h, h', ↓reduceIte, not_false_eq_true, zero_add, root_neg_index]
-          module
-    _ = _ := by
-        rw [Finset.sum_sub_distrib, ← Finset.smul_sum, ← Finset.sum_filter, twoWeylVector_def]
-
-omit [Finite ι] [CharZero R] in
-/-- A Weyl-group element carries the roots satisfying `p` onto those whose image under its
-inverse satisfies `p`. -/
-private lemma smul_sum_root_filter [Fintype ι] (w : P.weylGroup) (p : ι → Prop)
-    [DecidablePred p] :
-    w • ∑ j ∈ Finset.univ.filter p, P.root j =
-      ∑ j ∈ Finset.univ.filter (fun j ↦ p (P.weylGroupToPerm w⁻¹ j)), P.root j := by
-  rw [Finset.smul_sum]
-  simp_rw [weylGroup_apply_root]
-  refine Finset.sum_equiv (P.weylGroupToPerm w) (fun j ↦ ?_) fun j _ ↦ rfl
-  simp [map_inv, Equiv.Perm.inv_def]
 
 /-- The half system of roots made of the positive roots outside `S` and the negatives of the
 positive roots in `S`. -/
@@ -233,8 +181,6 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
   set A := (posRootsFinset P b).filter
     (fun j ↦ ¬ halfSystem P b S (P.weylGroupToPerm w⁻¹ j))
   have hA : A ⊆ posRootsFinset P b := Finset.filter_subset _ _
-  have hposA {i : ι} (hi : i ∈ A) : 0 < b.height i :=
-    show b.IsPos i by simpa using hA hi
   have hdot : dotAction P b w (-∑ i ∈ S, P.root i) = -∑ i ∈ A, P.root i := by
     rw [dotAction_def, neg_add_eq_sub, smul_weylVector_sub_sum_root P b w hS]
     abel
@@ -242,7 +188,6 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
   refine eq_inversionsFinset_of_forall_halfSystem P b hS w fun j hj ↦ ?_
   by_contra hcon
   have hjA : j ∈ A := Finset.mem_filter.mpr ⟨by simpa using hj, hcon⟩
-  suffices A = ∅ by simp [this] at hjA
   have hcone : ∑ i ∈ A, P.root i ∈ posRootCone P b :=
     AddSubmonoid.sum_mem _ fun i hi ↦
       root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp (hA hi))
@@ -250,12 +195,8 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
   have hzero : ∑ i ∈ A, P.root i = 0 := by
     simpa using eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber P b
       (by simpa using hcone) h
-  -- A set of positive roots with sum `0` is empty, since heights are positive.
-  have hheight := sum_mul_height_eq_zero_of_sum_zsmul_root_eq_zero P b (s := A) (e := fun _ ↦ 1)
-    (by simpa using hzero)
-  simp only [one_mul] at hheight
-  rw [Finset.sum_eq_zero_iff_of_nonneg fun i hi ↦ (hposA hi).le] at hheight
-  exact Finset.eq_empty_of_forall_notMem fun i hi ↦ (hposA hi).ne' (hheight i hi)
+  exact sum_root_ne_zero_of_mem_posRoots P b (f := id) ⟨j, hjA⟩
+    (fun i hi ↦ (mem_posRootsFinset P b i).mp (hA hi)) hzero
 
 variable [P.IsRootSystem] [Fintype P.weylGroup]
 
@@ -384,7 +325,7 @@ theorem poincarePolynomial_weylCoxeterSystem_mul_prod_eq_prod :
     simp [ψ, single_pow]
   have hht (i : ι) (hi : i ∈ posRootsFinset P b) :
       heightLinearMap P b (P.root i) = ((b.height i).toNat : R) := by
-    have hpos : 0 < b.height i := show b.IsPos i by simpa using hi
+    have hpos : 0 < b.height i := b.isPos_iff.mp (by simpa using hi)
     rw [heightLinearMap_root, ← Int.cast_natCast, Int.toNat_of_nonneg hpos.le]
   have key := sum_weylSign_smul_map_mul_prod_eq P b φ (single (1 : R) 1)
   -- Every term but that of the identity has a vanishing factor.
