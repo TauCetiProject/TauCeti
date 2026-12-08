@@ -19,9 +19,10 @@ probability measures on `X` (`TauCeti.localConvergence X`) is the coarsest topol
 mass `μ (X ∩ C)` of every measurable cylinder event `C` is a continuous function of `μ`. So a
 family of probability measures converges locally exactly when the masses of all cylinder events
 converge (`TauCeti.tendsto_localConvergence_iff`). It is the topology in which infinite-volume
-Gibbs measures are obtained as limits of finite-volume ones. Since `E` carries no topology of its
-own here, it is a topology on `ProbabilityMeasure X` but not an instance, and statements use it
-through `Continuous[_, _]`, `@nhds` or `@IsCompact`.
+Gibbs measures are obtained as limits of finite-volume ones. It is not an instance: when `E` is
+topological, `ProbabilityMeasure X` already carries the weak topology, from which local
+convergence differs in general (`TauCeti.localConvergence_real_ne`). So statements use it through
+`Continuous[_, _]`, `@nhds` or `@IsCompact`.
 
 * The topology of local convergence is Hausdorff (`TauCeti.t2Space_localConvergence`), because a
   probability measure on `X` is determined by its masses of cylinder events.
