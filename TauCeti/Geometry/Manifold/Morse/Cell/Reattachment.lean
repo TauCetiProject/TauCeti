@@ -75,21 +75,22 @@ the band or charts around its critical points.
   `Φ₁` relative to the lower sublevel.
 * `TauCeti.homotopicRel_morseCellReattachment_of_homotopicRel_comp`: for a left homotopy inverse
   `g₀` of `Φ₀`, `E` is homotopic to `g₀ ∘ Φ₁` relative to the lower sublevel.
-* `TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment`: two reattachment maps
-  between the same attachments are homotopic relative to the lower sublevel, provided `Φ₀` has a
-  left homotopy inverse.
-* `TauCeti.homotopicRel_morseCellReattachment_comp_morseCellReattachment`: reattachment maps
-  compose up to homotopy relative to the lower sublevel, provided `Φ₀` has a left homotopy inverse.
+* `TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment_of_homotopicRel_comp`: two
+  reattachment maps between the same attachments are homotopic relative to the lower sublevel,
+  provided `Φ₀` has a left homotopy inverse.
+* `TauCeti.homotopicRel_morseCellReattachment_comp_morseCellReattachment_of_homotopicRel_comp`:
+  reattachment maps compose up to homotopy relative to the lower sublevel, provided `Φ₀` has a left
+  homotopy inverse.
 * `TauCeti.exists_homotopicRel_morseCellReattachment_comp`: **Milnor's Lemma 3.6 for Morse
   cells.** For chart families at an admissible width, the reattachment map is a homotopy
   equivalence relative to the lower sublevel.
 * `TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_linearIsometryEquiv`: when the
   self-maps of the discs are linear isometries, the reattachment map is a homotopy equivalence
   relative to the lower sublevel, with no hypothesis on the comparison maps.
-* `TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment_of_contMDiff`: for chart
+* `TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment`: for chart
   families at an admissible width, the relative homotopy class of the reattachment map does not
   depend on the homotopies of characteristic maps.
-* `TauCeti.homotopicRel_morseCellReattachment_comp_morseCellReattachment_of_contMDiff`: for chart
+* `TauCeti.homotopicRel_morseCellReattachment_comp_morseCellReattachment`: for chart
   families at an admissible width, reattachment maps compose up to homotopy relative to the lower
   sublevel.
 
@@ -505,7 +506,7 @@ theorem homotopicRel_morseCellReattachment_of_homotopicRel_comp
 reattachment maps between the same attachments, built from any self-maps of the disc pairs and any
 homotopies of maps of pairs, are homotopic relative to the lower sublevel, provided the target
 handle-to-cell comparison `Φ₀` has a left homotopy inverse relative to the lower sublevel. -/
-theorem homotopicRel_morseCellReattachment_morseCellReattachment
+theorem homotopicRel_morseCellReattachment_morseCellReattachment_of_homotopicRel_comp
     (h' : ∀ i, TopCat.disk.{u} (k i) ⟶ TopCat.disk.{u} (k i))
     (hh' : ∀ i, MapsTo (h' i) (range (TopCat.diskBoundaryInclusion (k i)))
       (range (TopCat.diskBoundaryInclusion (k i))))
@@ -570,7 +571,7 @@ private theorem homotopicRel_comp_morseCellComparison_comp
 reattachment maps `E₀₁`, `E₁₂`, `E₀₂` between their attachments, `E₀₁ ∘ E₁₂` is homotopic to `E₀₂`
 relative to the lower sublevel, provided `Φ₀` has a left homotopy inverse relative to the lower
 sublevel. -/
-theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment
+theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment_of_homotopicRel_comp
     (φ₂ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (hdisc₂ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₂ i).target)
     (hf₂ : ∀ i, ∀ y ∈ (φ₂ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₂ i y j ^ 2)
@@ -844,7 +845,7 @@ between the characteristic maps of the cells, are homotopic relative to the lowe
 the comparison map of `ψ₀` that this needs; for a general cell attachment, whose comparison map
 need not have one, the conclusion can fail
 (`TauCeti.exists_not_homotopicRel_fiberwiseCellReattachment_fiberwiseCellReattachment`). -/
-theorem homotopicRel_morseCellReattachment_morseCellReattachment_of_contMDiff [Finite ι]
+theorem homotopicRel_morseCellReattachment_morseCellReattachment [Finite ι]
     (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (ψ₀ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
     (hψ₀ : Pairwise (Disjoint on fun i ↦ (ψ₀ i).source))
@@ -880,8 +881,8 @@ theorem homotopicRel_morseCellReattachment_morseCellReattachment_of_contMDiff [F
       (range (morseCellAttachmentIncl φ₁ k hk hε.le hdisc₁ hf₁)) := by
   obtain ⟨g₀, -, hg₀, -⟩ :=
     exists_morseCellAttachment_homotopyEquiv hfs ψ₀ hψ₀ k hk hε hdisc₀ hf₀ hcompact hcrit₀
-  exact homotopicRel_morseCellReattachment_morseCellReattachment _ φ₁ k hk hε.le _ hdisc₁ hf₀ hf₁
-    h _ K hK h' _ K' hK' g₀ hg₀
+  exact homotopicRel_morseCellReattachment_morseCellReattachment_of_homotopicRel_comp _ φ₁ k hk
+    hε.le _ hdisc₁ hf₀ hf₁ h _ K hK h' _ K' hK' g₀ hg₀
 
 /-- **Milnor's reattachment maps compose up to homotopy.** Let `f` be smooth and let `ψ₀` be a
 family of normal-form charts with pairwise disjoint sources, targets containing the closed
@@ -891,7 +892,7 @@ indices whose targets contain that disc. For reattachment maps `E₀₁`, `E₁�
 cell attachments of these families, each built from self-maps of the discs and homotopies of maps
 of pairs between the characteristic maps of the cells, `E₀₁ ∘ E₁₂` is homotopic to `E₀₂` relative to
 the lower sublevel `M_{c-ε}`. -/
-theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment_of_contMDiff [Finite ι]
+theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment [Finite ι]
     (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (ψ₀ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
     (hψ₀ : Pairwise (Disjoint on fun i ↦ (ψ₀ i).source))
@@ -937,8 +938,8 @@ theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment_of_contMDi
       (range (morseCellAttachmentIncl φ₂ k hk hε.le hdisc₂ hf₂)) := by
   obtain ⟨g₀, -, hg₀, -⟩ :=
     exists_morseCellAttachment_homotopyEquiv hfs ψ₀ hψ₀ k hk hε hdisc₀ hf₀ hcompact hcrit₀
-  exact homotopicRel_morseCellReattachment_comp_morseCellReattachment _ φ₁ k hk hε.le _ hdisc₁ hf₀
-    hf₁ φ₂ hdisc₂ hf₂ h₀₁ _ K₀₁ hK₀₁ h₁₂ _ K₁₂ hK₁₂ h₀₂ _ K₀₂ hK₀₂ g₀ hg₀
+  exact homotopicRel_morseCellReattachment_comp_morseCellReattachment_of_homotopicRel_comp _ φ₁ k
+    hk hε.le _ hdisc₁ hf₀ hf₁ φ₂ hdisc₂ hf₂ h₀₁ _ K₀₁ hK₀₁ h₁₂ _ K₁₂ hK₁₂ h₀₂ _ K₀₂ hK₀₂ g₀ hg₀
 
 end Smooth
 
