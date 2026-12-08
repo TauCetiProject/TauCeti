@@ -153,9 +153,8 @@ theorem mul_mem_parityPiece [LinearOrder Γ] {i j : ZMod 2}
     exact zero_mem _
 
 instance [LinearOrder Γ] : SetLike.GradedMonoid (parityPiece par 𝒬) where
-  one_mem := by
-    have h := monomial_mem_parityPiece (par := par) (SetLike.GradedOne.one_mem (A := 𝒬)) 0
-    rwa [map_zero, Nat.cast_zero, add_zero, ← one_def] at h
+  one_mem := map_one (C par (gradeInvolution 𝒬 : Q →ₐ[R] Q)) ▸
+    C_mem_parityPiece (SetLike.GradedOne.one_mem (A := 𝒬))
   mul_mem _ _ _ _ := mul_mem_parityPiece
 
 /-! ### The parity decomposition -/
@@ -166,14 +165,15 @@ the parity-`(i - |J|₁)` component of the original coefficient. -/
 private def parityProj (i : ZMod 2) :
     SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q) →ₗ[R]
       SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q) where
-  toFun x := ⟨fun J => GradedAlgebra.proj 𝒬 (i - oddDegree par J) (x.coeff J), fun hJ => by
-    rw [x.coeff_eq_zero_of_not_oddSquarefree hJ, map_zero]⟩
+  toFun x := ⟨fun J => (decompose 𝒬 (x.coeff J) (i - oddDegree par J) : Q), fun hJ => by
+    rw [x.coeff_eq_zero_of_not_oddSquarefree hJ, decompose_zero, DirectSum.zero_apply,
+      ZeroMemClass.coe_zero]⟩
   map_add' x y := by
     ext J
     simp
   map_smul' r x := by
     ext J
-    simp
+    simp [DirectSum.smul_apply]
 
 private theorem coeff_parityProj (i : ZMod 2)
     (x : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)) (J : Γ →₀ ℕ) :
@@ -242,9 +242,8 @@ variable (par 𝒬) in
 /-- **The parity pieces form an internal direct sum**: every power series is uniquely the sum of an
 even and an odd one, obtained by splitting each coefficient into its parity components. -/
 theorem isInternal_parityPiece : IsInternal (parityPiece par 𝒬) :=
-  Function.bijective_iff_has_inverse.mpr ⟨parityDecompose par 𝒬,
-    LinearMap.congr_fun parityDecompose_comp_coeLinearMap,
-    LinearMap.congr_fun coeLinearMap_comp_parityDecompose⟩
+  (Decomposition.ofLinearMap _ (parityDecompose par 𝒬) coeLinearMap_comp_parityDecompose
+    parityDecompose_comp_coeLinearMap).isInternal
 
 instance [LinearOrder Γ] : GradedAlgebra (parityPiece par 𝒬) :=
   { (inferInstance : SetLike.GradedMonoid (parityPiece par 𝒬)),
