@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Generalized Airy functions: reflections and rotations
@@ -49,56 +50,36 @@ open scoped Real
 
 namespace TauCeti
 
-/-- The powers of the order: `p^{1/2} p^{1/2} = p`, `p^{1−p} = p p^{−p}` and
-`p^{1+p} = p p^{p}`, for every real `p`. -/
-theorem ofReal_cpow_order (p : ℝ) :
-    (p : ℂ) ^ (1 / 2 : ℂ) * (p : ℂ) ^ (1 / 2 : ℂ) = p ∧
-      (p : ℂ) ^ (1 - (p : ℂ)) = p * (p : ℂ) ^ (-(p : ℂ)) ∧
-      (p : ℂ) ^ (1 + (p : ℂ)) = p * (p : ℂ) ^ (p : ℂ) := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  have hp0 : (p : ℂ) ≠ 0 := ofReal_ne_zero.2 hp
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← cpow_add _ _ hp0]
-    norm_num
-  · rw [sub_eq_add_neg, cpow_add _ _ hp0, cpow_one]
-  · rw [cpow_add _ _ hp0, cpow_one]
-
 /-- For `ε^{n+2} = 1`: `A_n(εz) = ((1 + ε) A_n(z) + (1 − ε) p^{1/2} B_n(z))/2`. -/
 theorem generalizedAiryA_mul_of_pow_eq_one {n : ℕ} {ε : ℂ} (hε : ε ^ (n + 2) = 1) (z : ℂ) :
     generalizedAiryA n (ε * z) = ((1 + ε) * generalizedAiryA n z +
       (1 - ε) * ((generalizedAiryOrder n : ℂ) ^ (1 / 2 : ℂ) * generalizedAiryB n z)) / 2 := by
-  obtain ⟨h0, h1, h2⟩ := ofReal_cpow_order (generalizedAiryOrder n)
-  simp only [generalizedAiryA_def, generalizedAiryB_def, mul_pow, hε, one_mul, h1, h2]
-  linear_combination (ε - 1) / 2 *
-    ((generalizedAiryOrder n : ℂ) ^ (-(generalizedAiryOrder n : ℂ)) *
-        regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
-          ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)) +
-      (generalizedAiryOrder n : ℂ) ^ (generalizedAiryOrder n : ℂ) * z *
-        regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
-          ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2))) * h0
+  have hp : (generalizedAiryOrder n : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (generalizedAiryOrder_pos n).ne'
+  have hpow : (ε * z) ^ (n + 2) = z ^ (n + 2) := by rw [mul_pow, hε, one_mul]
+  simp only [generalizedAiryA_def, generalizedAiryB_def, hpow, sub_eq_add_neg,
+    cpow_add _ _ hp, cpow_one]
+  set p := (generalizedAiryOrder n : ℂ)
+  set F := regularizedHGFun 0 {1 + -p} (p ^ 2 * z ^ (n + 2))
+  set G := regularizedHGFun 0 {1 + p} (p ^ 2 * z ^ (n + 2))
+  have hhalf : p ^ (1 / 2 : ℂ) * p ^ (1 / 2 : ℂ) = p := by
+    simpa only [one_div, sq] using cpow_ofNat_inv_pow p 2
+  linear_combination (ε - 1) / 2 * (p ^ (-p) * F + p ^ p * z * G) * hhalf
 
 /-- For `ε^{n+2} = 1`: `B_n(εz) = ((1 + ε) B_n(z) + (1 − ε) p^{−1/2} A_n(z))/2`. -/
 theorem generalizedAiryB_mul_of_pow_eq_one {n : ℕ} {ε : ℂ} (hε : ε ^ (n + 2) = 1) (z : ℂ) :
     generalizedAiryB n (ε * z) = ((1 + ε) * generalizedAiryB n z +
       (1 - ε) * ((generalizedAiryOrder n : ℂ) ^ (-(1 / 2) : ℂ) * generalizedAiryA n z)) / 2 := by
-  obtain ⟨h0, h1, h2⟩ := ofReal_cpow_order (generalizedAiryOrder n)
-  have hq : (generalizedAiryOrder n : ℂ) ^ (1 / 2 : ℂ) ≠ 0 :=
-    (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2
-      (ofReal_ne_zero.2 (generalizedAiryOrder_pos n).ne')
-  have hinv : ((generalizedAiryOrder n : ℂ) ^ (1 / 2 : ℂ))⁻¹ * generalizedAiryOrder n =
-      (generalizedAiryOrder n : ℂ) ^ (1 / 2 : ℂ) := by
-    rw [inv_mul_eq_iff_eq_mul₀ hq]
-    exact h0.symm
-  simp only [generalizedAiryA_def, generalizedAiryB_def, mul_pow, hε, one_mul, h1, h2,
-    cpow_neg (generalizedAiryOrder n : ℂ) (1 / 2)]
-  linear_combination -(1 - ε) / 2 *
-    ((generalizedAiryOrder n : ℂ) ^ (-(generalizedAiryOrder n : ℂ)) *
-        regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
-          ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)) -
-      (generalizedAiryOrder n : ℂ) ^ (generalizedAiryOrder n : ℂ) * z *
-        regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
-          ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2))) * hinv
+  have hp : (generalizedAiryOrder n : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (generalizedAiryOrder_pos n).ne'
+  have hpow : (ε * z) ^ (n + 2) = z ^ (n + 2) := by rw [mul_pow, hε, one_mul]
+  simp only [generalizedAiryA_def, generalizedAiryB_def, hpow, sub_eq_add_neg,
+    cpow_add _ _ hp, cpow_one]
+  set p := (generalizedAiryOrder n : ℂ)
+  set F := regularizedHGFun 0 {1 + -p} (p ^ 2 * z ^ (n + 2))
+  set G := regularizedHGFun 0 {1 + p} (p ^ 2 * z ^ (n + 2))
+  linear_combination -(1 - ε) / 2 * (p ^ (-p) * F - p ^ p * z * G) *
+    cpow_neg_half_mul_eq_cpow_half p
 
 /-- **DLMF 9.13.6**: for even `n`, `A_n(−z) = p^{1/2} B_n(z)`. -/
 theorem generalizedAiryA_neg_of_even {n : ℕ} (hn : Even n) (z : ℂ) :
@@ -127,7 +108,7 @@ theorem generalizedAiryB_ode_comp_mul_left {n : ℕ} {ε : ℂ} (hε : ε ^ (n +
 /-- The rotation `ω = e^{2πip}` and its integer powers are `(n + 2)`-th roots of unity. -/
 theorem exp_two_mul_generalizedAiryOrder_mul_pi_mul_I_zpow_pow (n : ℕ) (j : ℤ) :
     (exp (2 * (generalizedAiryOrder n * π * I)) ^ j) ^ (n + 2) = 1 := by
-  have hp := generalizedAiryOrder_mul n
+  have hp := ofReal_generalizedAiryOrder_mul n
   rw [← exp_intCast_mul, ← exp_natCast_mul]
   refine exp_eq_one_iff.2 ⟨j, ?_⟩
   push_cast
@@ -167,12 +148,14 @@ private theorem generalizedAiryA_rotation_pair (n : ℕ) (z : ℂ) :
   have hu : exp (-(generalizedAiryOrder n * π * I)) *
       exp (2 * (generalizedAiryOrder n * π * I)) = exp (generalizedAiryOrder n * π * I) := by
     rw [← exp_add]
-    ring_nf
+    congr 1
+    ring
   have hv : exp (generalizedAiryOrder n * π * I) *
       (exp (2 * (generalizedAiryOrder n * π * I)))⁻¹ =
         exp (-(generalizedAiryOrder n * π * I)) := by
     rw [← exp_neg, ← exp_add]
-    ring_nf
+    congr 1
+    ring
   rw [generalizedAiryA_mul_of_pow_eq_one h₁, generalizedAiryA_mul_of_pow_eq_one h₂]
   constructor
   · linear_combination (generalizedAiryA n z -

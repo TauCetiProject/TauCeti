@@ -121,15 +121,15 @@ theorem generalizedAiryB_def (n : ℕ) (z : ℂ) :
               ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2))) := (rfl)
 
 /-- `p (n + 2) = 1` for the real order `p`. -/
-theorem generalizedAiryOrder_mul_real (n : ℕ) :
+theorem generalizedAiryOrder_mul (n : ℕ) :
     generalizedAiryOrder n * ((n : ℝ) + 2) = 1 := by
   rw [generalizedAiryOrder_def]
   exact one_div_mul_cancel (by positivity)
 
 /-- `p (n + 2) = 1` for the complex order `p`. -/
-theorem generalizedAiryOrder_mul (n : ℕ) :
+theorem ofReal_generalizedAiryOrder_mul (n : ℕ) :
     (generalizedAiryOrder n : ℂ) * ((n : ℂ) + 2) = 1 := by
-  exact_mod_cast generalizedAiryOrder_mul_real n
+  exact_mod_cast generalizedAiryOrder_mul n
 
 /-- The complex order `p` is nonzero. -/
 private theorem generalizedAiryOrder_ne_zero (n : ℕ) : (generalizedAiryOrder n : ℂ) ≠ 0 :=
@@ -199,7 +199,7 @@ private theorem deriv_eq_and_hasDerivAt_deriv_of_eq_combination {n : ℕ} {f : �
             regularizedHGFun 0 {2 + (generalizedAiryOrder n : ℂ)}
               ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)))) ∧
       ∀ z, HasDerivAt (deriv f) (z ^ n * f z) z := by
-  have h := hasDerivAt_generalizedAiry_combination (generalizedAiryOrder_mul n) a b
+  have h := hasDerivAt_generalizedAiry_combination (ofReal_generalizedAiryOrder_mul n) a b
   subst hf
   refine ⟨fun z => (h z).1.differentiableAt, fun z => (h z).1.deriv, fun z => ?_⟩
   rw [funext fun z => (h z).1.deriv]

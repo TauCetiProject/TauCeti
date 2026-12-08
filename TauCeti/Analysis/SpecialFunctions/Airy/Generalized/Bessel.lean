@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Connection
+public import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -53,36 +53,46 @@ open scoped Real
 
 namespace TauCeti
 
-/-- The coefficients of the two series in the Bessel forms: with `H = p z^r`, `r p = 1/2` and
-`ph z · r ∈ (−π, π]`, the powers `H^{±p}` are `p^{±p} z^{±1/2}`. -/
-private theorem generalizedAiry_coefficients {p r : ℝ} (hp : 0 ≤ p) (hr : r * p = 1 / 2) {z : ℂ}
-    (hz : z ≠ 0) (harg : arg z * r ∈ Set.Ioc (-π) π) (F G ε : ℂ) :
-    ((p : ℂ) ^ (1 - (p : ℂ)) * F + ε * ((p : ℂ) ^ (1 + (p : ℂ)) * z * G) =
+/-- The coefficients of the two series in the Bessel form of `A_n`. -/
+private theorem generalizedAiryA_coefficients {p r : ℝ} (hp : 0 ≤ p) (hr : r * p = 1 / 2)
+    {z : ℂ} (hz : z ≠ 0) (harg : arg z * r ∈ Set.Ioc (-π) π) {F G ε : ℂ} :
+    (p : ℂ) ^ (1 - (p : ℂ)) * F + ε * ((p : ℂ) ^ (1 + (p : ℂ)) * z * G) =
       p * z ^ (1 / 2 : ℂ) * (((p : ℂ) * z ^ (r : ℂ)) ^ (-(p : ℂ)) * F +
-        ε * (((p : ℂ) * z ^ (r : ℂ)) ^ (p : ℂ) * G))) ∧
-    ((p : ℂ) ^ (1 / 2 : ℂ) * ((p : ℂ) ^ (-(p : ℂ)) * F + ε * ((p : ℂ) ^ (p : ℂ) * z * G)) =
-      ((p : ℂ) * z) ^ (1 / 2 : ℂ) * (((p : ℂ) * z ^ (r : ℂ)) ^ (-(p : ℂ)) * F +
-        ε * (((p : ℂ) * z ^ (r : ℂ)) ^ (p : ℂ) * G))) := by
-  obtain ⟨-, h1, h2⟩ := ofReal_cpow_order p
+        ε * (((p : ℂ) * z ^ (r : ℂ)) ^ (p : ℂ) * G)) := by
+  have hp0 : (p : ℂ) ≠ 0 := ofReal_ne_zero.2 (by rintro rfl; norm_num at hr)
   have hr' : (r : ℂ) * (p : ℂ) = 1 / 2 := by
     rw [← ofReal_mul, hr]
     norm_num
   have hs : z ^ (1 / 2 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz
   have hzz : z ^ (1 / 2 : ℂ) * z ^ (1 / 2 : ℂ) = z := by
-    rw [← cpow_add _ _ hz]
-    norm_num
+    simpa only [one_div, sq] using cpow_ofNat_inv_pow z 2
   rw [ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc hp harg (-(p : ℂ)),
-    ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc hp harg (p : ℂ), ofReal_mul_cpow hp z, h1, h2,
+    ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc hp harg (p : ℂ), sub_eq_add_neg,
+    cpow_add _ _ hp0, cpow_add _ _ hp0, cpow_one, mul_neg, hr', cpow_neg z (1 / 2)]
+  generalize z ^ (1 / 2 : ℂ) = s at hs hzz
+  linear_combination -((p : ℂ) * (p : ℂ) ^ (-(p : ℂ)) * F) * mul_inv_cancel₀ hs -
+    ε * (p : ℂ) * (p : ℂ) ^ (p : ℂ) * G * hzz
+
+/-- The coefficients of the two series in the Bessel form of `B_n`. -/
+private theorem generalizedAiryB_coefficients {p r : ℝ} (hp : 0 ≤ p) (hr : r * p = 1 / 2)
+    {z : ℂ} (hz : z ≠ 0) (harg : arg z * r ∈ Set.Ioc (-π) π) {F G ε : ℂ} :
+    (p : ℂ) ^ (1 / 2 : ℂ) * ((p : ℂ) ^ (-(p : ℂ)) * F + ε * ((p : ℂ) ^ (p : ℂ) * z * G)) =
+      ((p : ℂ) * z) ^ (1 / 2 : ℂ) * (((p : ℂ) * z ^ (r : ℂ)) ^ (-(p : ℂ)) * F +
+        ε * (((p : ℂ) * z ^ (r : ℂ)) ^ (p : ℂ) * G)) := by
+  have hr' : (r : ℂ) * (p : ℂ) = 1 / 2 := by
+    rw [← ofReal_mul, hr]
+    norm_num
+  have hs : z ^ (1 / 2 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz
+  have hzz : z ^ (1 / 2 : ℂ) * z ^ (1 / 2 : ℂ) = z := by
+    simpa only [one_div, sq] using cpow_ofNat_inv_pow z 2
+  rw [ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc hp harg (-(p : ℂ)),
+    ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc hp harg (p : ℂ), ofReal_mul_cpow hp z,
     mul_neg, hr', cpow_neg z (1 / 2)]
   generalize z ^ (1 / 2 : ℂ) = s at hs hzz
-  have hs' : s * s⁻¹ = 1 := mul_inv_cancel₀ hs
-  constructor
-  · linear_combination -((p : ℂ) * (p : ℂ) ^ (-(p : ℂ)) * F) * hs' -
-      ε * (p : ℂ) * (p : ℂ) ^ (p : ℂ) * G * hzz
-  · linear_combination -((p : ℂ) ^ (1 / 2 : ℂ) * (p : ℂ) ^ (-(p : ℂ)) * F) * hs' -
-      ε * (p : ℂ) ^ (1 / 2 : ℂ) * (p : ℂ) ^ (p : ℂ) * G * hzz
+  linear_combination -((p : ℂ) ^ (1 / 2 : ℂ) * (p : ℂ) ^ (-(p : ℂ)) * F) * mul_inv_cancel₀ hs -
+    ε * (p : ℂ) ^ (1 / 2 : ℂ) * (p : ℂ) ^ (p : ℂ) * G * hzz
 
-/-- Half of `ζ = 2p z^{(n+2)/2}` in the form used by `generalizedAiry_coefficients`. -/
+/-- Half of `ζ = 2p z^{(n+2)/2}` in the form used by the coefficient lemmas. -/
 private theorem generalizedAiryZeta_half (n : ℕ) (z : ℂ) :
     2 * (generalizedAiryOrder n : ℂ) * z ^ (((n : ℂ) + 2) / 2) / 2 =
       (generalizedAiryOrder n : ℂ) * z ^ ((((n : ℝ) + 2) / 2 : ℝ) : ℂ) := by
@@ -100,12 +110,12 @@ private theorem generalizedAiryZeta_half_sq (n : ℕ) (z : ℂ) :
   push_cast
   ring
 
-/-- The sector `−2pπ < ph z ≤ 2pπ` in the form used by `generalizedAiry_coefficients`. -/
+/-- The sector `−2pπ < ph z ≤ 2pπ` in the form used by the coefficient lemmas. -/
 private theorem arg_mul_mem_Ioc_of_generalizedAirySector {n : ℕ} {z : ℂ}
     (hz₁ : -(2 * generalizedAiryOrder n * π) < arg z)
     (hz₂ : arg z ≤ 2 * generalizedAiryOrder n * π) :
     arg z * (((n : ℝ) + 2) / 2) ∈ Set.Ioc (-π) π := by
-  have hp := generalizedAiryOrder_mul_real n
+  have hp := generalizedAiryOrder_mul n
   constructor
   · nlinarith [Real.pi_pos]
   · nlinarith [Real.pi_pos]
@@ -113,7 +123,7 @@ private theorem arg_mul_mem_Ioc_of_generalizedAirySector {n : ℕ} {z : ℂ}
 /-- `p · (n + 2)/2 = 1/2`. -/
 private theorem generalizedAiryOrder_half_mul (n : ℕ) :
     ((n : ℝ) + 2) / 2 * generalizedAiryOrder n = 1 / 2 := by
-  linear_combination generalizedAiryOrder_mul_real n / 2
+  linear_combination generalizedAiryOrder_mul n / 2
 
 /-- `I_ν(ζ) = (ζ/2)^ν 𝐅(ν + 1; p² z^{n+2})` for `ζ = 2p z^{(n+2)/2}`. -/
 private theorem besselI_generalizedAiryZeta (n : ℕ) (ν z : ℂ) :
@@ -142,10 +152,10 @@ theorem generalizedAiryA_eq_besselI {n : ℕ} {z : ℂ} (hz : z ≠ 0)
           (2 * (generalizedAiryOrder n : ℂ) * z ^ (((n : ℂ) + 2) / 2))) := by
   rw [besselI_generalizedAiryZeta, besselI_generalizedAiryZeta, generalizedAiryA_def,
     neg_add_eq_sub, add_comm (generalizedAiryOrder n : ℂ) 1]
-  linear_combination (generalizedAiry_coefficients (generalizedAiryOrder_pos n).le
-    (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
-    (regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)} _)
-    (regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)} _) (-1)).1
+  simpa only [neg_one_mul, one_mul, sub_eq_add_neg, mul_neg, neg_mul, neg_neg] using
+    (generalizedAiryA_coefficients (generalizedAiryOrder_pos n).le
+      (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
+      (ε := -1))
 
 /-- **DLMF 9.13.4**: `B_n(z) = (pz)^{1/2} (I_{−p}(ζ) + I_p(ζ))` with `ζ = 2p z^{(n+2)/2}`, for
 `z ≠ 0` with `−2pπ < ph z ≤ 2pπ`. -/
@@ -159,10 +169,10 @@ theorem generalizedAiryB_eq_besselI {n : ℕ} {z : ℂ} (hz : z ≠ 0)
           (2 * (generalizedAiryOrder n : ℂ) * z ^ (((n : ℂ) + 2) / 2))) := by
   rw [besselI_generalizedAiryZeta, besselI_generalizedAiryZeta, generalizedAiryB_def,
     neg_add_eq_sub, add_comm (generalizedAiryOrder n : ℂ) 1]
-  linear_combination (generalizedAiry_coefficients (generalizedAiryOrder_pos n).le
-    (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
-    (regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)} _)
-    (regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)} _) 1).2
+  simpa only [neg_one_mul, one_mul, sub_eq_add_neg, mul_neg, neg_mul, neg_neg] using
+    (generalizedAiryB_coefficients (generalizedAiryOrder_pos n).le
+      (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
+      (ε := 1))
 
 /-- **DLMF 9.13.6**: for odd `n`, `A_n(−z) = p z^{1/2} (J_{−p}(ζ) + J_p(ζ))` with
 `ζ = 2p z^{(n+2)/2}`, for `z ≠ 0` with `−2pπ < ph z ≤ 2pπ`. -/
@@ -177,10 +187,10 @@ theorem generalizedAiryA_neg_eq_besselJ {n : ℕ} (hn : Odd n) {z : ℂ} (hz : z
   rw [besselJ_generalizedAiryZeta, besselJ_generalizedAiryZeta, generalizedAiryA_def,
     neg_add_eq_sub, add_comm (generalizedAiryOrder n : ℂ) 1, (hn.add_even even_two).neg_pow,
     mul_neg]
-  linear_combination (generalizedAiry_coefficients (generalizedAiryOrder_pos n).le
-    (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
-    (regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)} _)
-    (regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)} _) 1).1
+  simpa only [neg_one_mul, one_mul, sub_eq_add_neg, mul_neg, neg_mul, neg_neg] using
+    (generalizedAiryA_coefficients (generalizedAiryOrder_pos n).le
+      (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
+      (ε := 1))
 
 /-- **DLMF 9.13.7**: for odd `n`, `B_n(−z) = (pz)^{1/2} (J_{−p}(ζ) − J_p(ζ))` with
 `ζ = 2p z^{(n+2)/2}`, for `z ≠ 0` with `−2pπ < ph z ≤ 2pπ`. -/
@@ -195,10 +205,10 @@ theorem generalizedAiryB_neg_eq_besselJ {n : ℕ} (hn : Odd n) {z : ℂ} (hz : z
   rw [besselJ_generalizedAiryZeta, besselJ_generalizedAiryZeta, generalizedAiryB_def,
     neg_add_eq_sub, add_comm (generalizedAiryOrder n : ℂ) 1, (hn.add_even even_two).neg_pow,
     mul_neg]
-  linear_combination (generalizedAiry_coefficients (generalizedAiryOrder_pos n).le
-    (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
-    (regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)} _)
-    (regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)} _) (-1)).2
+  simpa only [neg_one_mul, one_mul, sub_eq_add_neg, mul_neg, neg_mul, neg_neg] using
+    (generalizedAiryB_coefficients (generalizedAiryOrder_pos n).le
+      (generalizedAiryOrder_half_mul n) hz (arg_mul_mem_Ioc_of_generalizedAirySector hz₁ hz₂)
+      (ε := -1))
 
 /-- For `x ≥ 0`, `ζ = 2p x^{(n+2)/2}` is real and the complex `I_ν(ζ)` is the real
 modified Bessel function. -/
