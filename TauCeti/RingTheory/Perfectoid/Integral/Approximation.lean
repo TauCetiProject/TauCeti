@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.WittVector.Teichmuller.Valuation
-import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The integral approximation lemma
@@ -63,21 +62,6 @@ namespace TauCeti.Perfectoid.IsIntegralPerfectoid
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfectoid p A]
   [Fact ¬IsUnit (p : A)]
 
-/-- `ker θ` contains `[P] + p u` for a unit `u` of `W(A♭)`; equivalently `P♯ = -p θ(u)`. -/
-private theorem exists_untilt_eq_neg_mul :
-    ∃ (P : PreTilt A p) (u : WittVector p (PreTilt A p)), IsUnit u ∧
-      P.untilt = -(p * fontaineTheta A p u) := by
-  obtain ⟨ξ, hξ, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  obtain ⟨u, hξu, hu⟩ := exists_eq_teichmuller_add_natCast_mul ξ
-  refine ⟨ξ.teichmullerCoeff 0, u, isUnit_iff_isUnit_coeff_zero.mpr ?_, ?_⟩
-  · -- `u₀ = ξ₁`, whose `p`-th power is the unit `ξ.coeff 1`
-    rw [← teichmullerCoeff_zero, hu, ← isUnit_pow_iff (pow_ne_zero 1 hp.out.ne_zero),
-      teichmullerCoeff_pow]
-    simpa using isDistinguished_iff.mp hξ
-  · have h0 : fontaineTheta A p ξ = 0 := RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)
-    rw [hξu, fontaineTheta_teichmuller_add_natCast_mul] at h0
-    exact eq_neg_of_add_eq_zero_left h0
-
 /-- One step of the approximation: from a lift `z = [x] + p s` of an element of `A`, the lift
 `z' = [x] - [P] u⁻¹ s` has Teichmüller coordinates bounded by `max(v♭(x), v(p) γ)` whenever those
 of `z` are bounded by `γ`, and its zeroth coordinate differs from `x` by at most `v(p) γ`. -/
@@ -89,22 +73,23 @@ private theorem exists_fontaineTheta_eq (z : WittVector p (PreTilt A p)) :
           (∀ n, v.preTilt hv (z'.teichmullerCoeff n) ≤
             max (v.preTilt hv (z.teichmullerCoeff 0)) (v p * γ)) ∧
           v.preTilt hv (z'.teichmullerCoeff 0 - z.teichmullerCoeff 0) ≤ v p * γ := by
-  obtain ⟨P, u, hu, hP⟩ := exists_untilt_eq_neg_mul (p := p) (A := A)
+  obtain ⟨ξ, hξ, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  obtain ⟨u, hu⟩ := isDistinguished_iff_exists_unit.mp hξ
+  set P := ξ.coeff 0
+  have hξker : ξ ∈ RingHom.ker (fontaineTheta A p) := hker ▸ mem_span_singleton_self ξ
   obtain ⟨s, hzs, hs⟩ := exists_eq_teichmuller_add_natCast_mul z
-  set t := -(↑hu.unit⁻¹ : WittVector p (PreTilt A p)) * s
+  set t := -(↑u⁻¹ : WittVector p (PreTilt A p)) * s
   refine ⟨teichmuller p (z.teichmullerCoeff 0) + teichmuller p P * t, ?_,
     fun Γ₀ _ v hv hle γ hz ↦ ?_⟩
-  · have hinv : fontaineTheta A p u * fontaineTheta A p ↑hu.unit⁻¹ = 1 := by
-      rw [← map_mul, hu.mul_val_inv, map_one]
-    have hθz : fontaineTheta A p z = (z.teichmullerCoeff 0).untilt + p * fontaineTheta A p s := by
-      rw [← fontaineTheta_teichmuller_add_natCast_mul, ← hzs]
-    simp only [t, map_add, map_mul, map_neg, fontaineTheta_teichmuller, hP, hθz]
-    linear_combination (p * fontaineTheta A p s) * hinv
+  · -- the new lift is `z - ξ u⁻¹ s`, and `θ ξ = 0`
+    have hz' : teichmuller p (z.teichmullerCoeff 0) + teichmuller p P * t =
+        z - ξ * (↑u⁻¹ * s) := by
+      linear_combination -hzs + (↑u⁻¹ * s) * hu + (↑p * s) * u.mul_inv
+    rw [hz', map_sub, map_mul, RingHom.mem_ker.mp hξker, zero_mul, sub_zero]
   set w := v.preTilt hv
   -- `P♯` is a unit multiple of `p`, so `v♭(P) = v(p)`
   have hwP : w P = v p := Valuation.preTilt_eq_of_associated hle
-    (Associated.symm ⟨(hu.map (fontaineTheta A p)).neg.unit, by
-      rw [IsUnit.unit_spec, hP, mul_neg]⟩)
+    (associated_untilt_coeff_zero_of_isDistinguished hξker hξ)
   have hs' (n : ℕ) : w (s.teichmullerCoeff n) ≤ γ := hs n ▸ hz (n + 1)
   have ht (n : ℕ) : w (t.teichmullerCoeff n) ≤ 1 * γ :=
     valuation_teichmullerCoeff_mul_le w (fun i _ ↦ Valuation.preTilt_le_one hle _)

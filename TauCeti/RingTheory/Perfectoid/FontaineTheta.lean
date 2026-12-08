@@ -228,7 +228,7 @@ theorem associated_untilt_coeff_zero_of_isDistinguished {ξ : WittVector p (PreT
     Associated (ξ.coeff 0).untilt (p : A) := by
   obtain ⟨u, hu⟩ := isDistinguished_iff_exists_unit.mp hd
   have h := RingHom.mem_ker.mp hξ
-  rw [hu, map_add, map_mul, map_natCast, fontaineTheta_teichmuller] at h
+  rw [hu, fontaineTheta_teichmuller_add_natCast_mul] at h
   have hθu : IsUnit (fontaineTheta A p u) := u.isUnit.map _
   refine Associated.symm ⟨-hθu.unit, ?_⟩
   rw [Units.val_neg, hθu.unit_spec]
