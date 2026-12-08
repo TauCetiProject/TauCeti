@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Combinatorics.Quiver.Subquiver
-public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.RepresentationTheory.Basic
@@ -30,7 +29,7 @@ map from a neighbourhood of `a₀` into `F →L F`.
 Every arrow is kept, so the fibre at an object `x` is a representation of its whole isotropy monoid
 `End x`, the **isotropy representation** (`TauCeti.Orbibundle.isotropyRepresentation`), and on a
 presentation with ineffective isotropy this representation is in general nontrivial on the arrows
-that act trivially on the objects. In a groupoid every arrow acts by an isomorphism
+that act trivially on the objects. Every isomorphism acts by an isomorphism
 (`TauCeti.Orbibundle.actEquiv`). The action is jointly `C^n` on smooth families: applied to a smooth
 section along the source, it gives a `C^n` map from the total arrows into the total space of `V`
 (`TauCeti.Orbibundle.contMDiff_act_apply`).
@@ -58,7 +57,7 @@ the category is a proper étale presentation.
 
 * `TauCeti.Orbibundle`: an action of the arrows of `C` on a vector bundle over its objects, linear
   on fibres, functorial and `C^n` in the total arrow.
-* `TauCeti.Orbibundle.actEquiv`: in a groupoid, the action of an arrow as a continuous linear
+* `TauCeti.Orbibundle.actEquiv`: the action of an isomorphism as a continuous linear
   equivalence of fibres.
 * `TauCeti.Orbibundle.isotropyRepresentation`: the representation of `End x` on the fibre at `x`.
 * `TauCeti.Orbibundle.invariantSections`: the submodule of invariant `C^n` sections.
@@ -123,33 +122,29 @@ theorem act_comp_apply {x y z : C} (a : x ⟶ y) (b : y ⟶ z) (v : V x) :
     ρ.act (a ≫ b) v = ρ.act b (ρ.act a v) := by
   simp [ρ.act_comp]
 
-section Groupoid
-
-variable [IsGroupoid C]
-
 @[simp]
-theorem act_inv_apply_act {x y : C} (a : x ⟶ y) (v : V x) : ρ.act (inv a) (ρ.act a v) = v := by
+theorem act_inv_apply_act {x y : C} (a : x ⟶ y) [IsIso a] (v : V x) :
+    ρ.act (inv a) (ρ.act a v) = v := by
   rw [← act_comp_apply, IsIso.hom_inv_id, act_id_apply]
 
 @[simp]
-theorem act_apply_act_inv {x y : C} (a : x ⟶ y) (v : V y) : ρ.act a (ρ.act (inv a) v) = v := by
+theorem act_apply_act_inv {x y : C} (a : x ⟶ y) [IsIso a] (v : V y) :
+    ρ.act a (ρ.act (inv a) v) = v := by
   rw [← act_comp_apply, IsIso.inv_hom_id, act_id_apply]
 
-/-- In a groupoid, an arrow `a : x ⟶ y` acts by a continuous linear equivalence `V x ≃L V y`, with
+/-- An isomorphism `a : x ⟶ y` acts by a continuous linear equivalence `V x ≃L V y`, with
 inverse the action of `inv a`. -/
-noncomputable def actEquiv {x y : C} (a : x ⟶ y) : V x ≃L[𝕜] V y :=
+noncomputable def actEquiv {x y : C} (a : x ⟶ y) [IsIso a] : V x ≃L[𝕜] V y :=
   .ofContinuousLinearMap (ρ.act a) (ρ.act (inv a)) (by ext; simp) (by ext; simp)
 
 @[simp]
-theorem actEquiv_apply {x y : C} (a : x ⟶ y) (v : V x) : ρ.actEquiv a v = ρ.act a v :=
+theorem actEquiv_apply {x y : C} (a : x ⟶ y) [IsIso a] (v : V x) : ρ.actEquiv a v = ρ.act a v :=
   (rfl)
 
 @[simp]
-theorem actEquiv_symm_apply {x y : C} (a : x ⟶ y) (v : V y) :
+theorem actEquiv_symm_apply {x y : C} (a : x ⟶ y) [IsIso a] (v : V y) :
     (ρ.actEquiv a).symm v = ρ.act (inv a) v :=
   (rfl)
-
-end Groupoid
 
 /-- The **isotropy representation** of an orbibundle at an object `x`: the monoid `End x` of
 arrows `x ⟶ x` acts on the fibre `V x`. Every arrow is kept, including those that act trivially on
