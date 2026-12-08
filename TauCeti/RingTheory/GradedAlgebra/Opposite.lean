@@ -303,6 +303,16 @@ theorem unop_smul (G : InternalGrading R A ℤ) (r : R) (a : GradedOpposite G) :
     unop G (r • a) = r • unop G a :=
   (opLinearEquiv G).symm.map_smul r a
 
+/-- The graded opposite map `op` commutes with multiplication by a unit sign. -/
+theorem op_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : A) :
+    op G (u • a) = u • op G a :=
+  map_zsmul_unit (opLinearEquiv G) u a
+
+/-- The inverse map `unop` commutes with multiplication by a unit sign. -/
+theorem unop_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : GradedOpposite G) :
+    unop G (u • a) = u • unop G a :=
+  map_zsmul_unit (opLinearEquiv G).symm u a
+
 end NonUnital
 
 section Unital

@@ -144,10 +144,13 @@ theorem cubicalChainReverseAlgHom_lof (φ : G →ₜ* G'ᵐᵒᵖ) (n : ℕ)
     cubicalChainReverseAlgHom R φ (cubicalChainLof G R n y) =
       GradedOpposite.op (cubicalChainInternalGrading G' R)
         (cubicalChainLof G' R n (map R φ.unopContinuousMap n (reverse G R n y))) := by
-  simp only [cubicalChainReverseAlgHom, lof_eq_of, toAlgebra_apply, toSemiring, RingHom.coe_mk,
-    MonoidHom.coe_mk, OneHom.coe_mk, toAddMonoid_of, LinearMap.toAddMonoidHom_coe,
-    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    GradedOpposite.opLinearEquiv_apply]
+  rw [lof_eq_of, cubicalChainReverseAlgHom, toAlgebra_apply]
+  -- The summands carry an explicitly supplied additive structure, so `toSemiring_of` matches
+  -- only up to unfolding instances and is applied rather than rewritten with.
+  refine (toSemiring_of (R := GradedOpposite (cubicalChainInternalGrading G' R))
+    _ _ _ n y).trans ?_
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap, GradedOpposite.opLinearEquiv_apply]
 
 /-- The induced algebra homomorphism preserves the cohomological degree. -/
 theorem cubicalChainReverseAlgHom_mem (φ : G →ₜ* G'ᵐᵒᵖ) {i : ℤ}

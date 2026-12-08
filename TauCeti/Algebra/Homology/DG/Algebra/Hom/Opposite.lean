@@ -125,8 +125,7 @@ noncomputable def unopGradedOpposite (hB : IsDGAlgebra H.piece dB)
           Graded.map_mem f ((GradedOpposite.mem_piece_iff G _ _).1 y.property)
         -- The Koszul signs of the two opposite products cancel.
         rw [GradedOpposite.unop_mul G x.property y.property, map_zsmul_unit, _root_.map_mul,
-          ← GradedOpposite.opLinearEquiv_symm_apply, map_zsmul_unit,
-          GradedOpposite.opLinearEquiv_symm_apply, GradedOpposite.unop_mul H hfy hfx]
+          GradedOpposite.unop_units_smul, GradedOpposite.unop_mul H hfy hfx]
         simp [smul_smul, mul_comm, Int.units_mul_self]
   map_mem hx := (GradedOpposite.mem_piece_iff H _ _).1
     (Graded.map_mem f ((GradedOpposite.mem_piece_iff G _ _).1 hx))
