@@ -146,7 +146,7 @@ theorem spectralIntegral_inv_apply_spectralIntegral_apply (P : ProjValMeasure X 
         P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf x⟩ = x := by
   rw [P.spectralIntegral_inv_apply_spectralIntegral_apply_eq_proj hf,
     P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero,
-    ContinuousLinearMap.one_apply]
+    ContinuousLinearMap.id_apply]
 
 /-- If the zero-set projection vanishes, original after reciprocal is a left inverse. -/
 theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X H)
@@ -158,7 +158,7 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
         P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x⟩ = x := by
   rw [P.spectralIntegral_apply_spectralIntegral_inv_apply_eq_proj hf,
     P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero,
-    ContinuousLinearMap.one_apply]
+    ContinuousLinearMap.id_apply]
 
 /-- If the zero-set projection vanishes, the reciprocal composite is the restricted identity. -/
 theorem spectralIntegral_inv_comp_spectralIntegral (P : ProjValMeasure X H)
@@ -169,7 +169,6 @@ theorem spectralIntegral_inv_comp_spectralIntegral (P : ProjValMeasure X H)
       (ContinuousLinearMap.id ℂ H).toPMap (P.spectralIntegral f hf).domain := by
   rw [P.spectralIntegral_inv_comp_spectralIntegral_eq_proj hf,
     P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero]
-  rfl
 
 /-- If the zero-set projection vanishes, the reverse composite is the restricted identity. -/
 theorem spectralIntegral_comp_spectralIntegral_inv (P : ProjValMeasure X H)
@@ -180,7 +179,6 @@ theorem spectralIntegral_comp_spectralIntegral_inv (P : ProjValMeasure X H)
       (ContinuousLinearMap.id ℂ H).toPMap (P.spectralIntegral f⁻¹ hf.inv).domain := by
   rw [P.spectralIntegral_comp_spectralIntegral_inv_eq_proj hf,
     P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero]
-  rfl
 
 /-- If the zero-set projection vanishes, the range is the reciprocal full domain. -/
 theorem range_spectralIntegral_eq_spectralIntegral_inv_domain (P : ProjValMeasure X H)
