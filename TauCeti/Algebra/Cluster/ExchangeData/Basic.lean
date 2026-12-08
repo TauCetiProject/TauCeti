@@ -70,6 +70,15 @@ def dividedColumn (d : ExchangeData 𝕂 row) (k : K) (i : I) : ℤ :=
 theorem dividedColumn_def (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumn k i = d.exchange.matrix i k / ((d.polynomial k).degree : ℤ) := (rfl)
 
+/-- Equal exchange matrices and equal degrees in direction `k` give equal divided columns. -/
+theorem dividedColumn_congr {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    (d : ExchangeData 𝕂 row) {d' : ExchangeData 𝕂' row} {k : K}
+    (hm : d.exchange.matrix = d'.exchange.matrix)
+    (hd : (d.polynomial k).degree = (d'.polynomial k).degree) :
+    d.dividedColumn k = d'.dividedColumn k := by
+  funext i
+  simp only [dividedColumn_def, hm, hd]
+
 theorem degree_pos_int (d : ExchangeData 𝕂 row) (k : K) : (0 : ℤ) < (d.polynomial k).degree :=
   Nat.cast_pos.mpr (d.polynomial k).degree_pos
 
@@ -484,6 +493,21 @@ theorem map_mutation_of_normalize [DecidableEq I] [DecidableEq K]
   obtain rfl | hj := eq_or_ne j k
   · simp [mutatedPolynomial_self]
   · simp [mutatedPolynomial_of_ne _ _ hj, hf]
+
+/-- Mapping a mutated exchange polynomial in a different direction along `ψ : 𝕂 →*₀ 𝕂'` dilates
+`(d.polynomial j).map ψ` by the dilation factor of `(d.polynomial k).map ψ` and scales by the
+image of the normalizer. -/
+theorem map_mutatedPolynomial_of_ne [DecidableEq K] (ψ : 𝕂 →*₀ 𝕂')
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k j : K} (hj : j ≠ k) :
+    (d.mutatedPolynomial c k j).map ψ =
+      (((d.polynomial j).map ψ).dilate
+        (((d.polynomial k).map ψ).dilationFactor (d.dividedColumn j (row k)))).scale
+        (Units.map ψ.toMonoidHom
+          (c.normalizer ((d.polynomial j).dilate
+            ((d.polynomial k).dilationFactor (d.dividedColumn j (row k)))))) := by
+  rw [mutatedPolynomial_of_ne c d hj, CoefficientSystem.normalize_def,
+    ExchangePolynomial.map_scale, ExchangePolynomial.map_dilate,
+    ExchangePolynomial.dilationFactor_map]
 
 /-- Homomorphisms of coefficient systems commute with state mutation. -/
 @[simp]
