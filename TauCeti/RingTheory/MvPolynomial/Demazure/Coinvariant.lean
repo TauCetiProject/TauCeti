@@ -47,9 +47,9 @@ on the restrictions of the coinvariant module to `NHₙ₋ₘ ⊗ NHₘ`.
   `x^δ`.
 * `TauCeti.PolynomialCoinvariant.forall_mk_X_mul_eq_zero_iff`: the classes killed by every
   variable are the multiples of the class of `x^δ`.
-* `TauCeti.PolynomialCoinvariant.staircase_mem_of_ne_bot`: over a field, every nonzero ideal
+* `TauCeti.PolynomialCoinvariant.mk_staircase_mem_of_ne_bot`: over a field, every nonzero ideal
   contains the class of `x^δ`.
-* `TauCeti.PolynomialCoinvariant.staircase_mem_of_forall_mk_X_mul_mem`: over a field, every
+* `TauCeti.PolynomialCoinvariant.mk_staircase_mem_of_forall_mk_X_mul_mem`: over a field, every
   nonzero subspace stable under multiplication by the variables contains the class of `x^δ`.
 
 ## References
@@ -201,7 +201,7 @@ variable {K : Type*} [Field K]
 
 /-- **The socle of the coinvariant algebra over a field is simple.** Every nonzero ideal of the
 coinvariant algebra over a field contains the class of the descending staircase monomial. -/
-theorem staircase_mem_of_ne_bot {J : Ideal (PolynomialCoinvariant K (Fin n))} (hJ : J ≠ ⊥) :
+theorem mk_staircase_mem_of_ne_bot {J : Ideal (PolynomialCoinvariant K (Fin n))} (hJ : J ≠ ⊥) :
     mk K (Fin n) (∏ i : Fin n, X i ^ (n - (i.val + 1))) ∈ J := by
   have : IsArtinianRing (PolynomialCoinvariant K (Fin n)) :=
     .of_finite K (PolynomialCoinvariant K (Fin n))
@@ -223,12 +223,12 @@ theorem staircase_mem_of_ne_bot {J : Ideal (PolynomialCoinvariant K (Fin n))} (h
 by the variables contains the class of the descending staircase monomial. For the nilHecke
 action on the coinvariants, whose dots act by the variables, this says that the socle of the
 coinvariant module over every subalgebra containing the dots is simple. -/
-theorem staircase_mem_of_forall_mk_X_mul_mem {p : Submodule K (PolynomialCoinvariant K (Fin n))}
+theorem mk_staircase_mem_of_forall_mk_X_mul_mem {p : Submodule K (PolynomialCoinvariant K (Fin n))}
     (hp : ∀ r, ∀ v ∈ p, mk K (Fin n) (X r) * v ∈ p) (hp₀ : p ≠ ⊥) :
     mk K (Fin n) (∏ i : Fin n, X i ^ (n - (i.val + 1))) ∈ p := by
   let J : Ideal (PolynomialCoinvariant K (Fin n)) :=
     { p.toAddSubmonoid with smul_mem' := fun g v hv ↦ mul_mem_of_forall_mk_X_mul_mem hp g v hv }
-  refine staircase_mem_of_ne_bot (J := J) fun h ↦ hp₀ (eq_bot_iff.2 fun v hv ↦ ?_)
+  refine mk_staircase_mem_of_ne_bot (J := J) fun h ↦ hp₀ (eq_bot_iff.2 fun v hv ↦ ?_)
   have hvJ : v ∈ J := hv
   rw [h, Ideal.mem_bot] at hvJ
   exact (Submodule.mem_bot K).2 hvJ
