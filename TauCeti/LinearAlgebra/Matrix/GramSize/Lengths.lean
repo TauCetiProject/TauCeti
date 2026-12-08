@@ -67,6 +67,11 @@ The third holds for any invertible Gram matrix `J` and self-adjoint unit `ρ`:
   unitary group, then `(x - 1) / ρ` has size `i + 4`
   (`TauCeti.GramSize.LengthsDifferLe.smul_sub_one_mem_matsOfSize`): `x` is close to `1`.
 
+The third statement rests on the estimate that `J⁻¹ Mᴴ J` has size `i + 4` when `M` has size `i`
+(`TauCeti.GramSize.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize`), which also shows that the
+inverse of an isometry of size `i` has size `i + 4`
+(`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
+
 The proof of the first statement splits a vector `ω` orthogonal below `a` as
 `ω = ω₀ + ⟨e_a, ω⟩ ζ` along the dual `ζ`, with `ω₀` orthogonal below `a + 1`. The component `ω₀`
 is compared by hypothesis; its lift `ω₀'` is congruent to `ω₀` only below `a + 1`, and its
@@ -273,6 +278,28 @@ theorem IsHead.star {j : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) : S.IsHead j 
   rw [hprod, ← star_inv, Units.coe_star, S.star_mem_iff]
   exact h l hl
 
+/-! ### Inverses of isometries -/
+
+section Unitary
+
+variable (S)
+
+/-- For a matrix `M` of size `i`, the matrix `J⁻¹ Mᴴ J` has size `i + 4`. -/
+theorem gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize {M : Matrix ι ι A} {i : ℕ}
+    (hM : M ∈ S.matsOfSize i) : J⁻¹ * Mᴴ * J ∈ S.matsOfSize (i + 4) := by
+  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
+    ((S.conjTranspose_mem_matsOfSize_iff).mpr hM)
+  exact S.mem_matsOfSize_of_le (S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize) (by omega)
+
+/-- The inverse of an isometry of size `i` of an invertible Gram matrix has size `i + 4`. -/
+theorem inv_mem_matsOfSize_of_mem_unitaryGroupOf (hJ : IsUnit J) {x : GL ι A}
+    (hx : x ∈ unitaryGroupOf J) {i : ℕ} (h : (x : Matrix ι ι A) ∈ S.matsOfSize i) :
+    ((x⁻¹ : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize (i + 4) := by
+  rw [val_inv_of_mem_unitaryGroupOf hJ hx]
+  exact S.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize h
+
+end Unitary
+
 /-! ### Comparing the lengths at two points -/
 
 variable {e : ℕ → ι → A} {ρ : Aˣ} {g g' : GL ι A}
@@ -464,10 +491,7 @@ theorem LengthsDifferLe.smul_sub_one_mem_matsOfSize (hJ : IsUnit J) {x : GL ι A
     rw [hxJ]
     simp [hM, hρ', Matrix.mul_sub, Matrix.sub_mul, hJJ, star_eq_conjTranspose, smul_sub]
   rw [hkey, neg_mem_matsOfSize_iff]
-  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
-    ((S.conjTranspose_mem_matsOfSize_iff).mpr hMS)
-  have h₂ := S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize
-  exact S.mem_matsOfSize_of_le h₂ (by omega)
+  exact S.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize hMS
 
 end GramSize
 
