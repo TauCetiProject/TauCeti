@@ -209,6 +209,21 @@ theorem unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest)
     F.unitRoundoff .towardZero = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) :=
   F.unitRoundoff_of_ne_nearest (by decide)
 
+/-- The unit roundoff is positive. -/
+theorem unitRoundoff_pos (mode : RoundingMode) : 0 < F.unitRoundoff mode := by
+  rw [unitRoundoff_def]
+  exact div_pos (zpow_pos F.radix_pos _) (by split_ifs <;> norm_num)
+
+/-- The unit roundoff of binary64 for rounding to nearest is `2 ^ (-53)`. -/
+theorem binary64_unitRoundoff : binary64.unitRoundoff .nearest = 2 ^ (-53 : ℤ) := by
+  rw [unitRoundoff_nearest]
+  norm_num [zpow_sub₀]
+
+/-- The unit roundoff of binary32 for rounding to nearest is `2 ^ (-24)`. -/
+theorem binary32_unitRoundoff : binary32.unitRoundoff .nearest = 2 ^ (-24 : ℤ) := by
+  rw [unitRoundoff_nearest]
+  norm_num [zpow_sub₀]
+
 /-- A real-valued round-to-nearest function is a rounding function for `.nearest`. -/
 theorem isRounding_nearest_coe {r : ℝ → ℝ} (h : F.IsRoundToNearest r) :
     F.IsRounding .nearest (fun x ↦ (r x : EReal)) :=
