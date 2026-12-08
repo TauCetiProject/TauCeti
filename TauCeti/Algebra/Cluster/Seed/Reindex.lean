@@ -51,6 +51,37 @@ def frozenEquiv :
 theorem frozenEquiv_apply_val (j : {i : I // i ∉ Set.range row}) :
     (frozenEquiv eI eK hr j).val = eI j.val := (rfl)
 
+/-- The inverse frozen-label bijection uses the inverse equivalences on rows and directions. -/
+@[simp]
+theorem frozenEquiv_symm :
+    (frozenEquiv eI eK hr).symm =
+      frozenEquiv eI.symm eK.symm (fun k ↦ by simp [Equiv.symm_apply_eq, hr]) :=
+  (rfl)
+
+/-- The identity relabelling induces the identity bijection on frozen labels. -/
+@[simp]
+theorem frozenEquiv_refl :
+    frozenEquiv (Equiv.refl I) (Equiv.refl K) (fun _ ↦ rfl) =
+      Equiv.refl {i : I // i ∉ Set.range row} :=
+  Equiv.ext fun _ ↦ Subtype.ext rfl
+
+/-- Composing two compatible relabellings composes the induced frozen-label bijections. -/
+@[simp]
+theorem frozenEquiv_trans {I'' K'' : Type*} {row'' : K'' ↪ I''}
+    (fI : I' ≃ I'') (fK : K' ≃ K'') (hf : ∀ k, fI (row' k) = row'' (fK k)) :
+    (frozenEquiv eI eK hr).trans (frozenEquiv fI fK hf) =
+      frozenEquiv (eI.trans fI) (eK.trans fK) (fun k ↦ by simp [hr, hf]) :=
+  (rfl)
+
+/-- Applying successive frozen-label bijections is the same as applying their composite. -/
+@[simp]
+theorem frozenEquiv_frozenEquiv {I'' K'' : Type*} {row'' : K'' ↪ I''}
+    (fI : I' ≃ I'') (fK : K' ≃ K'') (hf : ∀ k, fI (row' k) = row'' (fK k))
+    (j : {i : I // i ∉ Set.range row}) :
+    frozenEquiv fI fK hf (frozenEquiv eI eK hr j) =
+      frozenEquiv (eI.trans fI) (eK.trans fK) (fun k ↦ by simp [hr, hf]) j :=
+  (rfl)
+
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
   [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I']
   {c : CoefficientSystem 𝕂 R} {u : Rˣ}
@@ -236,14 +267,22 @@ end Mutation
 
 /-! ### The frozen inverse set -/
 
-/-- Relabelling preserves the chart algebra when the frozen inverse set is transported
-by the same relabelling. -/
+/-- Relabelling pulls back the frozen inverse set of a chart algebra along `frozenEquiv`. -/
 @[simp]
-theorem chartAlgebra_reindex (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) :
-    (reindex eI eK hr s).chartAlgebra (frozenEquiv eI eK hr '' S) = s.chartAlgebra S := by
+theorem chartAlgebra_reindex (s : Seed c row u B)
+    (S' : Set {i : I' // i ∉ Set.range row'}) :
+    (reindex eI eK hr s).chartAlgebra S' = s.chartAlgebra (frozenEquiv eI eK hr ⁻¹' S') := by
   refine eq_of_forall_ge_iff fun A ↦ ?_
   simp only [chartAlgebra_le_iff, eI.forall_congr_left, eK.forall_congr_left,
-    Set.forall_mem_image, reindex_monomial, Finsupp.domLCongr_single, frozenEquiv_apply_val,
-    symm_row eI eK hr, Equiv.symm_apply_apply]
+    (frozenEquiv eI eK hr).forall_congr_left, Set.mem_preimage, reindex_monomial,
+    Finsupp.domLCongr_single, symm_row eI eK hr, Equiv.apply_symm_apply]
+  simp only [frozenEquiv_symm, frozenEquiv_apply_val]
+
+/-- Relabelling preserves the chart algebra when the frozen inverse set is transported
+by the same relabelling. -/
+theorem chartAlgebra_reindex_image (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    (reindex eI eK hr s).chartAlgebra (frozenEquiv eI eK hr '' S) = s.chartAlgebra S := by
+  rw [chartAlgebra_reindex, Equiv.preimage_image]
 
 end TauCeti.Seed
