@@ -151,6 +151,7 @@ theorem models_eliminate_iff :
       ((CNF.derivable_of_mem_eliminate hD).entails.satisfies h)
 
 /-- Davis–Putnam elimination preserves satisfiability. -/
+@[simp]
 theorem satisfiable_eliminate_iff :
     Satisfiable (F.eliminate v : Set (Clause V)) ↔ Satisfiable (F : Set (Clause V)) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
