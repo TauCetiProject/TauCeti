@@ -90,6 +90,7 @@ theorem IsEigenpair.exists_saturated_walk (h : A.IsEigenpair μ x) {l : n} (hl :
   have hp : s ∈ Function.periodicPts f := Function.iterate_mem_periodicPts_of_card_le hN.le _
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero
     (Function.minimalPeriod_pos_of_mem_periodicPts hp).ne'
+  -- Both ends hold by definition: `f^[0] s₀ = s₀`, and `s` is the iterate `f^[N + 1] s₀`.
   refine ⟨N, fun t ↦ (f^[t.val] s₀).val, k, fun t ↦ (f^[t.val] s).val, rfl, rfl, fun t ↦ ?_,
     fun t ↦ (f^[t.val] s).property, fun t ↦ ?_⟩
   · simpa only [Fin.val_castSucc, Fin.val_succ, Function.iterate_succ_apply'] using hf _
