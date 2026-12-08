@@ -71,7 +71,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 * `OnePoint.instIsMultiplyPretransitiveGL`: `GL(2, K)` acts 2-transitively on `OnePoint K`, and
   `OnePoint.exists_smul_zero_infty_eq`: any two distinct points are the images of `0` and `∞`
   under a matrix of determinant one, and so (`OnePoint.exists_psl_smul_zero_infty_eq`) under an
-  element of `PSL(2, K)`.
+  element of `PSL(2, K)`; hence (`OnePoint.range_psl_smul_prod`) the orbit of a pair of distinct
+  points under `PSL(2, K)` is the set of all pairs of distinct points.
 * `Matrix.ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff`,
   `mk_smul_infty_eq_infty_iff`, `mk_smul_zero_eq_coe_iff`, `mk_smul_infty_eq_coe_iff`: where the
   class of `!![a, b; c, d]` sends the points `0` and `∞`, in terms of its entries, and
@@ -403,6 +404,20 @@ theorem exists_psl_smul_zero_infty_eq {a b : OnePoint K} (h : a ≠ b) :
   let A : SL(2, K) := ⟨g, hdet⟩
   have hA : (A : GL (Fin 2) K) = g := Units.ext (SpecialLinearGroup.coe_GL_coe_matrix A)
   exact ⟨A, by rw [pslMk_smul, hA, h0], by rw [pslMk_smul, hA, hinf]⟩
+
+/-- **The image of the two-point orbit map.** For distinct `x` and `y`, the pairs
+`(g • x, g • y)` for `g ∈ PSL(2, K)` are exactly the pairs of distinct points of the projective
+line. -/
+theorem range_psl_smul_prod {x y : OnePoint K} (hxy : x ≠ y) :
+    Set.range (fun g : PSL(2, K) ↦ g • (x, y)) = {p : OnePoint K × OnePoint K | p.1 ≠ p.2} := by
+  ext ⟨p, q⟩
+  refine ⟨?_, fun hpq ↦ ?_⟩
+  · rintro ⟨g, hg⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq] at hg
+    simpa [← hg.1, ← hg.2] using hxy
+  · obtain ⟨h, h0, hinf⟩ := exists_psl_smul_zero_infty_eq hxy
+    obtain ⟨k, k0, kinf⟩ := exists_psl_smul_zero_infty_eq (show p ≠ q from hpq)
+    exact ⟨k * h⁻¹, by simp [Prod.smul_mk, mul_smul, ← h0, ← hinf, k0, kinf]⟩
 
 end OnePoint
 

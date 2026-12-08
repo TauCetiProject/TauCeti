@@ -22,16 +22,18 @@ given by first jets.
 
 * **The two-point orbit map.** For distinct `x` and `y`, the orbit map `g ↦ (g • x, g • y)` of
   `PSL(2, 𝕜)` on `OnePoint 𝕜 × OnePoint 𝕜` has image the pairs of distinct points
-  (`OnePoint.range_psl_smul_prod`). It is trivial, with fibre the stabilizer of `(x, y)`, over the
-  open set of the pairs `(p, q)` of distinct points both different from a third point `r`
-  (`OnePoint.pslPairOrbitMapTrivialization`). This is the chart `TauCeti.orbitMapTrivialization` of
-  the section `(p, q) ↦ k⁻¹ τ_a λ_(b - a)⁻¹ h⁻¹`, where `h` carries `0` and `∞` to `x` and `y`, `k`
-  carries `r` to `∞`, `a` and `b` are the finite points `k • p` and `k • q`, `τ_a` is the
-  translation by `a` and `λ_c` is the lower transvection `z ↦ z / (c z + 1)`. No square root is
-  chosen. Every pair of distinct points avoids some third point, so these trivializations cover
-  the pairs of distinct points (`OnePoint.exists_mem_pslPairOrbitMapTrivialization_baseSet`). Over
-  an algebraically closed field, the stabilizer of `(0, ∞)` is the group `𝕜ˣ` of dilations, as a
-  topological group (`OnePoint.pslStabilizerZeroInftyContinuousMulEquiv`).
+  (`OnePoint.range_psl_smul_prod`, over any field, from
+  `TauCeti.Topology.Compactification.OnePoint.ProjectiveLine`). It is trivial, with fibre the
+  stabilizer of `(x, y)`, over the open set of the pairs `(p, q)` of distinct points both different
+  from a third point `r` (`OnePoint.pslPairOrbitMapTrivialization`). This is the chart
+  `TauCeti.orbitMapTrivialization` of the section `(p, q) ↦ k⁻¹ τ_a λ_(b - a)⁻¹ h⁻¹`, where `h`
+  carries `0` and `∞` to `x` and `y`, `k` carries `r` to `∞`, `a` and `b` are the finite points
+  `k • p` and `k • q`, `τ_a` is the translation by `a` and `λ_c` is the lower transvection
+  `z ↦ z / (c z + 1)`. No square root is chosen. Every pair of distinct points avoids some third
+  point, so these trivializations cover the pairs of distinct points
+  (`OnePoint.exists_mem_pslPairOrbitMapTrivialization_baseSet`). Over an algebraically closed
+  field, the stabilizer of `(0, ∞)` is the group `𝕜ˣ` of dilations, as a topological group
+  (`OnePoint.pslStabilizerZeroInftyContinuousMulEquiv`).
 * **The first-jet chart.** A Möbius transformation `g` sending `0` to a finite point `p` is
   determined by `p`, its derivative `v` at `0` and the image `q = g • ∞ ≠ p`
   (`OnePoint.existsUnique_pgl_smul_zero_infty_mfderiv_eq`). On the open set of such `g`, the map
@@ -69,7 +71,6 @@ points form the group `ℂˣ`, which acts on the first jet at `0` by scaling the
 
 ## Main results
 
-* `OnePoint.range_psl_smul_prod`: the two-point orbit map is onto the pairs of distinct points.
 * `OnePoint.exists_mem_pslPairOrbitMapTrivialization_baseSet`: the trivializations cover the pairs
   of distinct points.
 
@@ -95,21 +96,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜] [Decid
 section PairOrbitMap
 
 variable {x y : OnePoint 𝕜}
-
-omit [ProperSpace 𝕜] in
-/-- **The image of the two-point orbit map.** For distinct `x` and `y`, the pairs
-`(g • x, g • y)` for `g ∈ PSL(2, 𝕜)` are exactly the pairs of distinct points of the projective
-line. -/
-theorem range_psl_smul_prod (hxy : x ≠ y) :
-    Set.range (fun g : PSL(2, 𝕜) ↦ g • (x, y)) = {p : OnePoint 𝕜 × OnePoint 𝕜 | p.1 ≠ p.2} := by
-  ext ⟨p, q⟩
-  refine ⟨?_, fun hpq ↦ ?_⟩
-  · rintro ⟨g, hg⟩
-    simp only [Prod.smul_mk, Prod.mk.injEq] at hg
-    simpa [← hg.1, ← hg.2] using hxy
-  · obtain ⟨h, h0, hinf⟩ := exists_psl_smul_zero_infty_eq hxy
-    obtain ⟨k, k0, kinf⟩ := exists_psl_smul_zero_infty_eq (show p ≠ q from hpq)
-    exact ⟨k * h⁻¹, by simp [Prod.smul_mk, mul_smul, ← h0, ← hinf, k0, kinf]⟩
 
 omit [DecidableEq 𝕜] in
 /-- The pairs of distinct points of the projective line both different from `r` form an open set,
