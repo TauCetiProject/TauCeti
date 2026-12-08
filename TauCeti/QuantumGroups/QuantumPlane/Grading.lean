@@ -107,9 +107,14 @@ private theorem homogeneousDecompose_comp_subtype (n : ℕ) :
   rw [LinearMap.comp_apply]
   change homogeneousDecompose q (homogeneousBasis q n j : QuantumPlane q) =
     DirectSum.of (fun n => homogeneousSubmodule q n) n (homogeneousBasis q n j)
-  rw [hb, homogeneousDecompose_basis, hj]
-  congr 1
-  exact Subtype.ext hb.symm
+  rw [hb, homogeneousDecompose_basis]
+  have hof (s : ℕ) (v : homogeneousSubmodule q s) (hs : s = n)
+      (hv : (v : QuantumPlane q) = homogeneousBasis q n j) :
+      DirectSum.of (fun n => homogeneousSubmodule q n) s v =
+        DirectSum.of (fun n => homogeneousSubmodule q n) n (homogeneousBasis q n j) := by
+    subst s
+    exact congrArg (DirectSum.of (fun n => homogeneousSubmodule q n) n) (Subtype.ext hv)
+  exact hof _ _ hj hb.symm
 
 private theorem homogeneousDecompose_leftInverse :
     (DirectSum.coeLinearMap (homogeneousSubmodule q)).comp (homogeneousDecompose q) =
