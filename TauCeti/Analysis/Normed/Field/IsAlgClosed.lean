@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Instances
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Topology.Algebra.Field
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
@@ -38,6 +39,8 @@ algebraic closure is not complete.
   dense algebraically closed subfield is algebraically closed.
 * `UniformSpace.Completion.instIsAlgClosed`: the completion of an algebraically closed
   nonarchimedean normed field is algebraically closed.
+* `Subfield.isAlgClosed_topologicalClosure`: the closure of an algebraically closed subfield of a
+  complete nonarchimedean normed field is algebraically closed.
 
 ## References
 
@@ -106,3 +109,16 @@ instance instIsAlgClosed {K : Type*} [NormedField K] [IsUltrametricDist K] [IsAl
   IsAlgClosed.of_isAlgClosed_of_denseRange (K := K) denseRange_coe
 
 end UniformSpace.Completion
+
+namespace Subfield
+
+/-- **The closure of an algebraically closed subfield of a complete nonarchimedean normed field is
+algebraically closed**, in every characteristic. -/
+theorem isAlgClosed_topologicalClosure {L : Type*} [NormedField L] [CompleteSpace L]
+    [IsUltrametricDist L] (s : Subfield L) [IsAlgClosed s] : IsAlgClosed s.topologicalClosure := by
+  have : CompleteSpace s.topologicalClosure := s.isClosed_topologicalClosure.completeSpace_coe
+  let := (inclusion s.le_topologicalClosure).toAlgebra
+  exact IsAlgClosed.of_isAlgClosed_of_denseRange (K := s)
+    ((denseRange_inclusion_iff (s.le_topologicalClosure : (s : Set L) ⊆ _)).2 subset_rfl)
+
+end Subfield
