@@ -132,14 +132,17 @@ theorem sum_inv_natCast_le_div_mul_harmonic_of_natCast_eq_one_or_neg_one {s : Fi
         refine ⟨hp₂, ?_, hsign⟩
         rcases Nat.eq_zero_or_pos q with rfl | hq₀
         · simp
-        · have hmul : p + 1 < (p + 1) * q :=
-            (show p + 1 < (p + 1) * 2 by omega).trans_le
-              (Nat.mul_le_mul_left (p + 1) (by omega))
+        · -- Since `q ≠ 1`, here `2 ≤ q`, so the quotient `(p + 1) / q` is below `p + 1`.
+          have hdouble : p + 1 < (p + 1) * 2 := by omega
+          have hmul : p + 1 < (p + 1) * q :=
+            hdouble.trans_le (Nat.mul_le_mul_left (p + 1) (by omega))
           exact (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hq₀).mpr hmul)).trans hpX
       · intro p hp hj
         have hp₂ := (hs p hp).1
         have hq₀ : 0 < q := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hj
-        have hmul := (Nat.mul_div_le (p + 1) q).trans (show p + 1 ≤ 2 * p by omega)
+        -- For `p ≥ 2`, the block start `q * ((p + 1) / q)` is at most `2 * p`.
+        have hsucc : p + 1 ≤ 2 * p := by omega
+        have hmul := (Nat.mul_div_le (p + 1) q).trans hsucc
         have hmul' : (q : ℝ) * ((p + 1) / q : ℕ) ≤ 2 * p := by exact_mod_cast hmul
         rw [← div_eq_mul_inv, div_div, ← one_div, div_le_div_iff₀ (by positivity) (by positivity)]
         simpa [mul_comm] using hmul'

@@ -71,11 +71,10 @@ private theorem sum_log_div_cube_le_sign_classes {s : Finset ℕ} {t : ℕ}
         · intro p _ hj
           have ht : 0 < t := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hj
           exact log_div_cube_le_of_block ht hj (Nat.mul_div_le ..)
-      _ = 2 * C * ∑ j ∈ Ioo 0 (s.sup id + 2), ((j : ℝ) ^ 2)⁻¹ := by
+      _ = 2 * C * ∑ j ∈ Ioo 0 (s.sup id + 1 + 1), ((j : ℝ) ^ 2)⁻¹ := by
         rw [← Ioo_add_one_right_eq_Ioc, ← mul_sum, two_nsmul, ← two_mul, mul_assoc]
-        congr 3
       _ ≤ _ := by
-        have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (s.sup id + 2)
+        have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (s.sup id + 1 + 1)
         simp only [Nat.cast_zero, zero_add, div_one] at h
         calc
           _ ≤ 2 * C * 2 := mul_le_mul_of_nonneg_left h (mul_nonneg (by norm_num) hC)

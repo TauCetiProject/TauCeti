@@ -113,10 +113,11 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_bound (A α δ : ℝ)
     _ = 1 / x := by rw [rpow_one]; field_simp
 
 /-- The discarded short or odd signed Artin orbits have total `log p / p` weight at most `1 / x`.
-Here the host `E` contains the real cyclotomic subfield of level `2 ^ (n + 2)`, and each index
-`p ≥ 2` is at most `X`, coprime to `N`, and has signed Artin order on `E` either at most
-`x ^ α`, or odd. The threshold is independent of the layer, cutoff, host, and discarded
-set. -/
+Let the exponents satisfy `max α 0 + 2 * max δ 0 < 1`. For all large `x`, take a layer `n` with
+`x ^ 2 ≤ 2 ^ n` and a cutoff `X` with `log (2 * X) ≤ A * x ^ δ`. Let the host `E` contain the real
+cyclotomic subfield of level `2 ^ (n + 2)`, and let each index `p ≥ 2` be at most `X`, coprime to
+`N`, and have signed Artin order on `E` either at most `x ^ α`, or odd. The threshold is
+independent of the layer, cutoff, host, and discarded set. -/
 theorem eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin (A α δ : ℝ)
     (hsmall : max α 0 + 2 * max δ 0 < 1) :
     ∀ᶠ x : ℝ in atTop,

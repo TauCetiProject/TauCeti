@@ -18,6 +18,13 @@ classes at a lower layer. Summing `log p / p` over these classes bounds the
 cost of discarding the short orbits in a theta-chain loss estimate. The restriction
 argument is the dyadic cyclotomic one (Washington, *Introduction to Cyclotomic Fields*,
 Chapter 3).
+
+This adapts the formalization by @sqrt-of-2 in
+https://github.com/TauCetiProject/TauCeti/pull/48077: the finite estimate
+`sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin` here, the dyadic sign-power
+criterion in `TauCeti.Data.ZMod.DyadicOrder`, the restriction argument for signed Artin orders
+in `TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield`, and the sign-class sum bounds in
+`TauCeti.NumberTheory.Harmonic.Progressions`.
 -/
 
 public section

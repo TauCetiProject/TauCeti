@@ -199,9 +199,10 @@ theorem unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n
     {a : (ZMod N)ˣ} (hord : ¬ 2 ^ (k + 1) ∣ orderOf (E.cyclotomicArtin N a)) :
     ZMod.unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h) a = 1 ∨
       ZMod.unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h) a = -1 := by
-  have hsign := (ZMod.unitsMap_eq_one_or_neg_one_iff_exists_pow_mem_zpowers_neg_one
-    (ZMod.unitsMap h a)).mpr
-      ⟨_, hord, unitsMap_pow_orderOf_cyclotomicArtin_mem_zpowers_neg_one h E hE a⟩
+  have hsign :=
+    (ZMod.unitsMap_eq_one_or_neg_one_iff_exists_not_two_pow_dvd_and_pow_mem_zpowers_neg_one
+      (ZMod.unitsMap h a)).mpr
+        ⟨_, hord, unitsMap_pow_orderOf_cyclotomicArtin_mem_zpowers_neg_one h E hE a⟩
   rwa [← MonoidHom.comp_apply, ZMod.unitsMap_comp] at hsign
 
 /-- If the order of the Artin image of `-p` on `E` is not divisible by `2 ^ (k + 1)` (for
