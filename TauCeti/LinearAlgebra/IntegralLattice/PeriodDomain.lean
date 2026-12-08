@@ -31,7 +31,8 @@ action is functorial, carries `Ω_L` onto `Ω_M`, and carries `H_δ` onto `H_{e 
 * `TauCeti.IntegralLattice.Isometry.baseChange_map_app_tmul_tmul`: the complexified real scalar
   extension of an isometry preserves the forms against pure tensors.
 * `TauCeti.IntegralLattice.Isometry.mapProjectivization_refl`,
-  `TauCeti.IntegralLattice.Isometry.mapProjectivization_mapProjectivization` and
+  `TauCeti.IntegralLattice.Isometry.mapProjectivization_mapProjectivization`,
+  `TauCeti.IntegralLattice.Isometry.mapProjectivization_trans` and
   `TauCeti.IntegralLattice.Isometry.mapProjectivization_symm`: isometries act functorially.
 * `TauCeti.IntegralLattice.Isometry.mapProjectivization_mem_periodDomain_iff`: isometries carry
   `Ω_L` onto `Ω_M`.
@@ -113,6 +114,13 @@ theorem mapProjectivization_mapProjectivization (e : Isometry L M) (f : Isometry
   simp only [mapProjectivization_def, LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange,
     toLinearEquiv_trans, LinearEquiv.baseChange_trans,
     LinearEquiv.mapProjectivization_mapProjectivization]
+
+/-- The bijection by which a composed isometry acts is the composite of the bijections by which
+its factors act. -/
+@[simp]
+theorem mapProjectivization_trans (e : Isometry L M) (f : Isometry M N) :
+    e.mapProjectivization.trans f.mapProjectivization = (e.trans f).mapProjectivization :=
+  Equiv.ext (mapProjectivization_mapProjectivization e f)
 
 /-- The action of the inverse isometry is the inverse action. -/
 @[simp]

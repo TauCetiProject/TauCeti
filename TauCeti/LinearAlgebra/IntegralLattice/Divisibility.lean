@@ -115,11 +115,7 @@ theorem divisibility_neg (v : L) : L.divisibility (-v) = L.divisibility v := by
   refine L.divisibility_eq_divisibility_of_range_eq ?_
   ext n
   simp only [LinearMap.mem_range, map_neg, LinearMap.neg_apply]
-  constructor
-  · rintro ⟨w, rfl⟩
-    exact ⟨-w, by simp⟩
-  · rintro ⟨w, rfl⟩
-    exact ⟨-w, by simp⟩
+  constructor <;> rintro ⟨w, rfl⟩ <;> exact ⟨-w, by simp⟩
 
 /-- **Isometries preserve divisibility.** -/
 @[simp]

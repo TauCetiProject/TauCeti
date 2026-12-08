@@ -128,11 +128,8 @@ theorem mk_one_tmul_add_I_tmul_mem_periodDomain_iff (hB : B.IsSymm) {x y : W}
     Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.zero_re, Complex.add_im,
     Complex.mul_im, zero_add, Complex.zero_im, sub_eq_zero, mul_eq_zero, OfNat.ofNat_ne_zero,
     false_or]
-  constructor
-  · rintro ⟨⟨hxy, h0⟩, hpos⟩
-    exact ⟨hxy, h0, by linarith⟩
-  · rintro ⟨hxy, h0, hpos⟩
-    exact ⟨⟨hxy, h0⟩, by linarith⟩
+  rw [and_assoc]
+  exact and_congr_right fun hxy ↦ and_congr_right fun _ ↦ by constructor <;> intro <;> linarith
 
 /-- **The real description of the period domain**, on the real and imaginary parts of the chosen
 representative. -/
@@ -231,12 +228,6 @@ theorem mapProjectivization_baseChange_mem_periodHyperplane_iff (e : B.IsometryE
     ((e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W').mapProjectivization p ∈ B'.periodHyperplane (e δ) ↔
       p ∈ B.periodHyperplane δ := by
   induction p using Projectivization.ind with
-  | h z hz =>
-    rw [LinearEquiv.mapProjectivization_mk, mk_mem_periodHyperplane_iff,
-      mk_mem_periodHyperplane_iff, ← LinearEquiv.mapProjectivization_mk _ z hz,
-      mapProjectivization_baseChange_mem_periodDomain_iff e]
-    congr! 1
-    rw [← IsometryEquiv.coe_toLinearEquiv, ← LinearEquiv.baseChange_tmul,
-      IsometryEquiv.baseChange_map_app]
+  | h z hz => simp
 
 end LinearMap.BilinForm
