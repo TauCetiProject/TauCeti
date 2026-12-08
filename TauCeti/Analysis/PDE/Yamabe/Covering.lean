@@ -101,9 +101,13 @@ theorem yamabeQuotient_comp_of_isQuotientCoveringMap (hn : finrank ℝ E ≠ 0)
     exact hq.integral_comp_riemannianVolume hf.inner_mfderiv
       (f := fun y ↦ |u y| ^ criticalExponent (finrank ℝ E))
       ((continuous_abs.comp hu.continuous).measurable.pow_const _).aestronglyMeasurable
+  -- and `|G| / |G| ^ (2 / pₙ) = |G| ^ (2 / n)`
+  have hexp : (Nat.card G : ℝ) ^ (2 / (finrank ℝ E : ℝ)) =
+      Nat.card G / (Nat.card G : ℝ) ^ (2 / criticalExponent (finrank ℝ E)) := by
+    rw [← one_sub_two_div_criticalExponent hn, Real.rpow_sub hG, Real.rpow_one]
   rw [yamabeQuotient_def, yamabeQuotient_def, hnum, hden,
-    Real.mul_rpow hG.le (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _),
-    mul_div_mul_comm, ← one_sub_two_div_criticalExponent hn, Real.rpow_sub hG, Real.rpow_one]
+    Real.mul_rpow hG.le (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _), hexp]
+  ring
 
 end Smooth
 
@@ -166,19 +170,22 @@ theorem weakYamabeQuotient_normalizedPullback (hn : 2 < finrank ℝ E)
       hq.integral_comp_riemannianVolume hf.inner_mfderiv
         (f := fun y ↦ |SobolevH1.toLp w y| ^ criticalExponent (finrank ℝ E))
         (((Real.continuous_rpow_const hp.le).comp continuous_abs).comp_aestronglyMeasurable
-          (Lp.aestronglyMeasurable _)), nsmul_eq_mul, ← mul_assoc,
-      sub_eq_add_neg, Real.rpow_add hG, Real.rpow_one, mul_comm (Nat.card G : ℝ)]
-  -- and `(1 - pₙ / 2) (2 / pₙ) = -(2 / n)`
-  have hexp : (1 - criticalExponent (finrank ℝ E) / 2) * (2 / criticalExponent (finrank ℝ E)) =
-      -(2 / (finrank ℝ E : ℝ)) := by
-    rw [← one_sub_two_div_criticalExponent (by omega)]
+          (Lp.aestronglyMeasurable _)), nsmul_eq_mul, Real.rpow_sub hG, Real.rpow_one,
+      Real.rpow_neg hG.le]
+    ring
+  -- and `(|G| ^ (1 - pₙ / 2)) ^ (2 / pₙ) = (|G| ^ (2 / n))⁻¹`, since
+  -- `(1 - pₙ / 2) (2 / pₙ) = -(2 / n)`
+  have hexp : ((Nat.card G : ℝ) ^ (1 - criticalExponent (finrank ℝ E) / 2)) ^
+      (2 / criticalExponent (finrank ℝ E)) = ((Nat.card G : ℝ) ^ (2 / (finrank ℝ E : ℝ)))⁻¹ := by
+    rw [← Real.rpow_mul hG.le, ← Real.rpow_neg hG.le,
+      ← one_sub_two_div_criticalExponent (by omega)]
+    congr 1
     field_simp
     ring
   rw [weakYamabeQuotient_def, weakYamabeQuotient_def, energyForm_normalizedPullback, hden,
     Real.mul_rpow (Real.rpow_nonneg hG.le _)
-      (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _),
-    ← Real.rpow_mul hG.le, hexp, Real.rpow_neg hG.le, div_mul_eq_div_div_swap, div_inv_eq_mul]
-  exact mul_comm _ _
+      (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _), hexp]
+  field_simp
 
 /-- **The Yamabe invariant under a finite covering.** On compact manifolds of dimension `n > 2`,
 with `M` boundaryless,
@@ -200,8 +207,7 @@ theorem sInf_weakYamabeQuotient_le_of_isQuotientCoveringMap [I.Boundaryless] (hn
       mul_zero]
   have : Nonempty N := ⟨q (Classical.arbitrary M)⟩
   have hne : (weakYamabeQuotient I' '' {w : SobolevH1 I' N | w ≠ 0}).Nonempty :=
-    ⟨_, SobolevH1.ofSmooth 1, (SobolevH1.ofSmooth_eq_zero_iff.not).2 fun h ↦ by
-      simpa using DFunLike.congr_fun h (Classical.arbitrary N), rfl⟩
+    ⟨_, SobolevH1.ofSmooth 1, SobolevH1.ofSmooth_one_ne_zero, rfl⟩
   rw [← div_le_iff₀' (Real.rpow_pos_of_pos hG _)]
   refine le_csInf hne ?_
   rintro _ ⟨w, hw, rfl⟩

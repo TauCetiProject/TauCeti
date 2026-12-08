@@ -1042,8 +1042,7 @@ theorem isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq [Nonempty M]
     (hS : ∀ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x = c) :
     IsLeast (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0})
       (c * riemannianTotalVolume I M ^ (2 / (finrank ℝ E : ℝ))) := by
-  refine ⟨⟨SobolevH1.ofSmooth 1, (SobolevH1.ofSmooth_eq_zero_iff.not).2 fun h ↦ by
-    simpa using DFunLike.congr_fun h (Classical.arbitrary M), ?_⟩, ?_⟩
+  refine ⟨⟨SobolevH1.ofSmooth 1, SobolevH1.ofSmooth_one_ne_zero, ?_⟩, ?_⟩
   · rw [weakYamabeQuotient_ofSmooth]
     exact yamabeQuotient_one_of_scalarCurvature_eq (by omega) hS
   · have hle := (isLeast_image_yamabeQuotient_of_scalarCurvature_eq (I := I) hn hc hS).2
