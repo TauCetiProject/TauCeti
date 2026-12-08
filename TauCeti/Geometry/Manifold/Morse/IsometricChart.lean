@@ -98,6 +98,31 @@ def euclideanCoordChart :
     OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
   φ.toChart.transHomeomorph φ.euclideanCoord.toHomeomorph
 
+/-- The source of the Euclidean coordinate chart is that of the chart. -/
+@[simp]
+theorem euclideanCoordChart_source : φ.euclideanCoordChart.source = φ.toChart.source :=
+  (rfl)
+
+/-- The target of the Euclidean coordinate chart: the points whose inverse coordinates lie in the
+target of the chart. -/
+@[simp]
+theorem euclideanCoordChart_target :
+    φ.euclideanCoordChart.target = φ.euclideanCoord.symm ⁻¹' φ.toChart.target :=
+  (rfl)
+
+/-- The Euclidean coordinate chart is the chart followed by the Euclidean coordinates. -/
+@[simp]
+theorem euclideanCoordChart_apply (z : M) :
+    φ.euclideanCoordChart z = φ.euclideanCoord (φ.toChart z) :=
+  (rfl)
+
+/-- The inverse of the Euclidean coordinate chart is the inverse coordinates followed by the
+inverse chart. -/
+@[simp]
+theorem euclideanCoordChart_symm_apply (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :
+    φ.euclideanCoordChart.symm y = φ.toChart.symm (φ.euclideanCoord.symm y) :=
+  (rfl)
+
 /-- The **domain of the Euclidean chart**: the open subset of `ℝⁿ` formed by the Euclidean
 coordinates of the points of the chart. -/
 def euclideanChartDomain : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
@@ -200,8 +225,8 @@ theorem contMDiff_euclideanChart :
     (φ.euclideanCoord.symm.contDiff.contMDiff.comp contMDiff_subtypeVal)
     fun y ↦ φ.mem_euclideanChartDomain.1 y.property
 
-/-- The differential of the Euclidean chart is that of the inverse chart, precomposed with the
-inverse coordinates. -/
+/-- The differential of the Euclidean chart is that of the inverse chart, applied to the inverse
+coordinates. -/
 theorem mfderiv_euclideanChart_apply (y : φ.euclideanChartDomain)
     (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) y) :
     mfderiv 𝓘(ℝ, EuclideanSpace ℝ _) 𝓘(ℝ, E) φ.euclideanChart y v =
@@ -213,6 +238,16 @@ theorem mfderiv_euclideanChart_apply (y : φ.euclideanChartDomain)
   rw [euclideanChart_eq_comp, Manifold.mfderiv_comp_subtype_val_apply, mfderiv_comp _ hψ
     φ.euclideanCoord.symm.mdifferentiableAt, ContinuousLinearEquiv.mfderiv_eq]
   exact ContinuousLinearMap.comp_apply _ _ _
+
+/-- The differential of the Euclidean chart is that of the inverse chart, precomposed with the
+inverse coordinates. -/
+theorem mfderiv_euclideanChart (y : φ.euclideanChartDomain) :
+    mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 𝓘(ℝ, E) φ.euclideanChart y =
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart.symm (φ.euclideanCoord.symm y)).comp
+        (φ.euclideanCoord.symm : EuclideanSpace ℝ _ →L[ℝ] E) := by
+  ext v
+  -- The right side applied to `v` is `ContinuousLinearMap.comp_apply`, which holds by `rfl`.
+  exact φ.mfderiv_euclideanChart_apply y v
 
 /-- The differential of the chart inverts that of the Euclidean chart, read in Euclidean
 coordinates. -/
@@ -238,23 +273,13 @@ theorem coord_mfderiv_toChart_mfderiv_euclideanChart (y : φ.euclideanChartDomai
   (φ.ofLp_euclideanCoord _).symm.trans
     (congrArg WithLp.ofLp (φ.euclideanCoord_mfderiv_toChart_mfderiv_euclideanChart y v))
 
-/-- The differential of the Euclidean chart is injective: the differential of the chart, read in
-Euclidean coordinates, is a left inverse. -/
-theorem mfderiv_euclideanChart_injective (y : φ.euclideanChartDomain) :
-    Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 𝓘(ℝ, E)
-      φ.euclideanChart y) := fun v w h ↦ by
-  rw [← φ.euclideanCoord_mfderiv_toChart_mfderiv_euclideanChart y v, h,
-    φ.euclideanCoord_mfderiv_toChart_mfderiv_euclideanChart]
-
 /-- The differential of the Euclidean chart is invertible at every point. -/
 theorem isInvertible_mfderiv_euclideanChart (y : φ.euclideanChartDomain) :
     (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 𝓘(ℝ, E)
       φ.euclideanChart y).IsInvertible := by
-  have := φ.finiteDimensional
-  -- An injective linear map between spaces of the same finite dimension is an isomorphism.
-  refine ⟨(LinearMap.linearEquivOfInjective _ (φ.mfderiv_euclideanChart_injective y)
-    ?_).toContinuousLinearEquiv, rfl⟩
-  exact finrank_euclideanSpace_fin
+  rw [mfderiv_euclideanChart]
+  exact (isInvertible_mfderiv_chart_symm φ.mem_maximalAtlas_one
+    (φ.mem_euclideanChartDomain.1 y.property)).comp ⟨φ.euclideanCoord.symm, rfl⟩
 
 /-- The differential of the Euclidean chart inverts that of the chart, read in Euclidean
 coordinates. -/
