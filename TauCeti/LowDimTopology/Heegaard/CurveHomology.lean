@@ -45,6 +45,8 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
 * `TauCeti.HeegaardRegionSystem.curveCycles`: the `1`-chains that are combinations of whole
   `α`- and `β`-curves.
 * `TauCeti.HeegaardRegionSystem.arcRelations`: boundaries of domains plus whole curves.
+* `TauCeti.HeegaardRegionSystem.inlChain`: old `1`-chains, extended by zero on the new arcs of
+  a diagram whose intersection points are the old ones plus new ones.
 * `TauCeti.HeegaardRegionSystem.CurveHomology`: the `1`-cycles modulo `arcRelations`, with
   its class map `CurveHomology.mk` and universal property `CurveHomology.lift`.
 * `TauCeti.HeegaardRegionSystem.CurveHomology.map`: the homomorphism of curve homology groups
@@ -185,6 +187,29 @@ theorem one_zero_mem_arcCycles : ((1, 0) : (Point → ℤ) × (Point → ℤ)) �
 theorem zero_one_mem_arcCycles : ((0, 1) : (Point → ℤ) × (Point → ℤ)) ∈ H.arcCycles :=
   H.arcRelations_le_arcCycles <| H.curveCycles_le_arcRelations <|
     mem_curveCycles_iff_exists.mpr ⟨⟨0, fun _ ↦ rfl⟩, ⟨1, fun _ ↦ rfl⟩⟩
+
+/-- **Old `1`-chains in a diagram with new arcs.** When a move keeps the old intersection points
+as `Sum.inl` and adds new ones indexed by `ι`, a `1`-chain on `α ∪ β`, given by its coefficients
+on the `α`-arcs and on the `β`-arcs indexed by their starting points, becomes the chain with the
+same coefficients on the old arcs and zero on the new arcs. Stabilization and adding a basepoint
+both use it. -/
+def inlChain {ι : Type*} :
+    (Point → ℤ) × (Point → ℤ) →+ (Point ⊕ ι → ℤ) × (Point ⊕ ι → ℤ) where
+  toFun c := (Sum.elim c.1 0, Sum.elim c.2 0)
+  map_zero' := by
+    ext (q | i) <;> rfl
+  map_add' c d := by
+    ext (q | i) <;> simp
+
+@[simp]
+theorem inlChain_fst {ι : Type*} (c : (Point → ℤ) × (Point → ℤ)) :
+    (inlChain (ι := ι) c).1 = Sum.elim c.1 0 :=
+  (rfl)
+
+@[simp]
+theorem inlChain_snd {ι : Type*} (c : (Point → ℤ) × (Point → ℤ)) :
+    (inlChain (ι := ι) c).2 = Sum.elim c.2 0 :=
+  (rfl)
 
 end Chains
 

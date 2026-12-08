@@ -21,15 +21,15 @@ of generators.
 
 **Curve homology.** Each new curve is a single arc from `x₀` back to itself, with the region `r₀`
 on both of its sides. Extending a `1`-chain on `α ∪ β` by zero on the two new arcs
-(`TauCeti.HeegaardRegionSystem.stabilizeChain`) keeps its boundary, so it carries cycles to cycles.
+(`TauCeti.HeegaardRegionSystem.inlChain`) keeps its boundary, so it carries cycles to cycles.
 The regions are unchanged and the new arcs contribute nothing to the boundary of a domain, so the
 boundary of a domain in the stabilized diagram is the extension of its old boundary
 (`TauCeti.HeegaardRegionSystem.domainBoundary_stabilize`); hence extension by zero carries
 relations to relations and reflects them
-(`TauCeti.HeegaardRegionSystem.stabilizeChain_mem_arcRelations_iff`). Every `1`-chain of the
+(`TauCeti.HeegaardRegionSystem.inlChain_mem_arcRelations_stabilize_iff`). Every `1`-chain of the
 stabilized diagram differs from the extension of its restriction to the old arcs by a chain on the
 two new arcs, that is, by a combination of the two new whole curves
-(`TauCeti.HeegaardRegionSystem.sub_stabilizeChain_mem_curveCycles`). So extension by zero
+(`TauCeti.HeegaardRegionSystem.sub_inlChain_mem_curveCycles_stabilize`). So extension by zero
 identifies the two curve homology groups
 (`TauCeti.HeegaardRegionSystem.stabilizeCurveHomologyEquiv`).
 
@@ -48,7 +48,6 @@ represented by generators, and these statements are their incidence-level form.
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.stabilizeChain`: old `1`-chains, extended by zero on the new arcs.
 * `TauCeti.HeegaardRegionSystem.stabilizeCurveHomologyEquiv`: the identification of the curve
   homology groups of a diagram and of its stabilization.
 * `TauCeti.HeegaardRegionSystem.stabilizeEpsilonClassEquiv`: the identification of the
@@ -56,10 +55,10 @@ represented by generators, and these statements are their incidence-level form.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.stabilizeChain_mem_arcRelations_iff`: an old chain is a relation
-  of the stabilized diagram exactly when it is one of the old diagram.
-* `TauCeti.HeegaardRegionSystem.sub_stabilizeChain_mem_curveCycles`: every chain of the stabilized
-  diagram is an old one up to whole new curves.
+* `TauCeti.HeegaardRegionSystem.inlChain_mem_arcRelations_stabilize_iff`: an old chain is a
+  relation of the stabilized diagram exactly when it is one of the old diagram.
+* `TauCeti.HeegaardRegionSystem.sub_inlChain_mem_curveCycles_stabilize`: every chain of the
+  stabilized diagram is an old one up to whole new curves.
 * `TauCeti.HeegaardRegionSystem.epsilon_stabilizeGenerator`: `ε(x ∪ {x₀}, y ∪ {x₀})` is the image
   of `ε(x, y)`.
 * `TauCeti.HeegaardRegionSystem.epsilonClass_stabilizeGenerator_eq_iff`: stabilization preserves
@@ -92,45 +91,23 @@ section Chain
 
 variable (r₀ : Region)
 
-/-- **Old `1`-chains in the stabilized diagram.** A `1`-chain on `α ∪ β`, given by its
-coefficients on the `α`-arcs and on the `β`-arcs indexed by their starting points, becomes the
-chain with the same coefficients on the old arcs and zero on the two new arcs, whatever the region
-of the stabilization. -/
-def stabilizeChain :
-    (Point → ℤ) × (Point → ℤ) →+ (Point ⊕ Unit → ℤ) × (Point ⊕ Unit → ℤ) where
-  toFun c := (Sum.elim c.1 0, Sum.elim c.2 0)
-  map_zero' := by
-    ext (q | u) <;> rfl
-  map_add' c d := by
-    ext (q | u) <;> simp
-
-@[simp]
-theorem stabilizeChain_fst (c : (Point → ℤ) × (Point → ℤ)) :
-    (stabilizeChain c).1 = Sum.elim c.1 0 :=
-  (rfl)
-
-@[simp]
-theorem stabilizeChain_snd (c : (Point → ℤ) × (Point → ℤ)) :
-    (stabilizeChain c).2 = Sum.elim c.2 0 :=
-  (rfl)
-
 /-- The boundary of an old chain in the stabilized diagram is its old boundary, with no
 coefficient at the new point. -/
-theorem arcBoundary_stabilize_stabilizeChain (c : (Point → ℤ) × (Point → ℤ)) :
-    (H.stabilize r₀).arcBoundary (stabilizeChain c) = Sum.elim (H.arcBoundary c) 0 := by
+theorem arcBoundary_stabilize_inlChain (c : (Point → ℤ) × (Point → ℤ)) :
+    (H.stabilize r₀).arcBoundary (inlChain c) = Sum.elim (H.arcBoundary c) 0 := by
   ext (q | u) <;> simp
 
 /-- The boundary of a domain in the stabilized diagram is its old boundary, extended by zero on
 the new arcs, which have `r₀` on both sides. -/
 theorem domainBoundary_stabilize (D : Region → ℤ) :
-    (H.stabilize r₀).domainBoundary D = stabilizeChain (H.domainBoundary D) := by
+    (H.stabilize r₀).domainBoundary D = inlChain (H.domainBoundary D) := by
   simp [Prod.ext_iff]
 
 variable {r₀} in
 /-- An old chain is a cycle of the stabilized diagram exactly when it is a cycle of the old
 diagram. -/
-theorem stabilizeChain_mem_arcCycles_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    stabilizeChain c ∈ (H.stabilize r₀).arcCycles ↔ c ∈ H.arcCycles := by
+theorem inlChain_mem_arcCycles_stabilize_iff {c : (Point → ℤ) × (Point → ℤ)} :
+    inlChain c ∈ (H.stabilize r₀).arcCycles ↔ c ∈ H.arcCycles := by
   simp [funext_iff, Sum.forall]
 
 variable {r₀} in
@@ -145,24 +122,24 @@ theorem comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize
 variable {r₀} in
 /-- An old chain is a combination of whole curves of the stabilized diagram exactly when it is a
 combination of whole old curves, the new curves being taken with coefficient zero. -/
-theorem stabilizeChain_mem_curveCycles_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    stabilizeChain c ∈ (H.stabilize r₀).curveCycles ↔ c ∈ H.curveCycles := by
+theorem inlChain_mem_curveCycles_stabilize_iff {c : (Point → ℤ) × (Point → ℤ)} :
+    inlChain c ∈ (H.stabilize r₀).curveCycles ↔ c ∈ H.curveCycles := by
   simp [funext_iff, Sum.forall]
 
 variable {r₀} in
 /-- An old chain is a relation of the stabilized diagram exactly when it is a relation of the old
 diagram: the regions, and the boundaries of domains on the old arcs, are the same. -/
 @[simp]
-theorem stabilizeChain_mem_arcRelations_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    stabilizeChain c ∈ (H.stabilize r₀).arcRelations ↔ c ∈ H.arcRelations := by
+theorem inlChain_mem_arcRelations_stabilize_iff {c : (Point → ℤ) × (Point → ℤ)} :
+    inlChain c ∈ (H.stabilize r₀).arcRelations ↔ c ∈ H.arcRelations := by
   simp only [mem_arcRelations_iff, domainBoundary_stabilize, ← map_sub,
-    stabilizeChain_mem_curveCycles_iff]
+    inlChain_mem_curveCycles_stabilize_iff]
 
 /-- **Every chain of the stabilized diagram is an old one up to whole new curves**: it differs
 from the extension of its restriction to the old arcs by a chain on the two new arcs, each of which
 is a whole curve. -/
-theorem sub_stabilizeChain_mem_curveCycles (e : (Point ⊕ Unit → ℤ) × (Point ⊕ Unit → ℤ)) :
-    e - stabilizeChain (e.1 ∘ Sum.inl, e.2 ∘ Sum.inl) ∈ (H.stabilize r₀).curveCycles := by
+theorem sub_inlChain_mem_curveCycles_stabilize (e : (Point ⊕ Unit → ℤ) × (Point ⊕ Unit → ℤ)) :
+    e - inlChain (e.1 ∘ Sum.inl, e.2 ∘ Sum.inl) ∈ (H.stabilize r₀).curveCycles := by
   refine mem_curveCycles_iff_exists.mpr
     ⟨⟨Fin.lastCases (e.1 (Sum.inr ())) 0, ?_⟩, ⟨Fin.lastCases (e.2 (Sum.inr ())) 0, ?_⟩⟩ <;>
     rintro (p | u) <;> simp
@@ -174,30 +151,30 @@ section CurveHomology
 variable (r₀ : Region)
 
 /-- **Stabilization does not change curve homology.** Extending old cycles by zero on the two new
-arcs (`TauCeti.HeegaardRegionSystem.stabilizeChain`) identifies the group of the old diagram in
+arcs (`TauCeti.HeegaardRegionSystem.inlChain`) identifies the group of the old diagram in
 which the classes `ε` live with that of its stabilization. -/
 noncomputable def stabilizeCurveHomologyEquiv :
     H.CurveHomology ≃+ (H.stabilize r₀).CurveHomology :=
   AddEquiv.ofBijective
-    (CurveHomology.map H (H.stabilize r₀) stabilizeChain
-      (fun _ hc => (H.stabilizeChain_mem_arcCycles_iff).mpr hc)
-      (fun _ hc => (H.stabilizeChain_mem_arcRelations_iff).mpr hc))
+    (CurveHomology.map H (H.stabilize r₀) inlChain
+      (fun _ hc => (H.inlChain_mem_arcCycles_stabilize_iff).mpr hc)
+      (fun _ hc => (H.inlChain_mem_arcRelations_stabilize_iff).mpr hc))
     ⟨CurveHomology.map_injective _ _ _ _ _ fun _ _ h =>
-      (H.stabilizeChain_mem_arcRelations_iff).mp h,
+      (H.inlChain_mem_arcRelations_stabilize_iff).mp h,
     fun a => by
       obtain ⟨e, rfl⟩ := CurveHomology.mk_surjective _ a
       refine ⟨CurveHomology.mk H ⟨_, H.comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize
         e.property⟩, ?_⟩
       rw [CurveHomology.map_mk, CurveHomology.mk_eq_mk_iff]
       exact (H.stabilize r₀).curveCycles_le_arcRelations
-        (by simpa using neg_mem (H.sub_stabilizeChain_mem_curveCycles r₀ e))⟩
+        (by simpa using neg_mem (H.sub_inlChain_mem_curveCycles_stabilize r₀ e))⟩
 
 /-- The identification sends the class of a cycle to the class of its extension by zero. -/
 @[simp]
 theorem stabilizeCurveHomologyEquiv_mk (c : H.arcCycles) :
     H.stabilizeCurveHomologyEquiv r₀ (CurveHomology.mk H c) =
       CurveHomology.mk (H.stabilize r₀)
-        ⟨stabilizeChain c, (H.stabilizeChain_mem_arcCycles_iff).mpr c.property⟩ :=
+        ⟨inlChain c, (H.inlChain_mem_arcCycles_stabilize_iff).mpr c.property⟩ :=
   CurveHomology.map_mk _ _ _ _ _ c
 
 /-- The inverse identification sends the class of a cycle of the stabilized diagram to the class
@@ -209,7 +186,7 @@ theorem stabilizeCurveHomologyEquiv_symm_mk (e : (H.stabilize r₀).arcCycles) :
         ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl),
           H.comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize e.property⟩ := by
   rw [AddEquiv.symm_apply_eq, stabilizeCurveHomologyEquiv_mk, CurveHomology.mk_eq_mk_iff]
-  exact (H.stabilize r₀).curveCycles_le_arcRelations (H.sub_stabilizeChain_mem_curveCycles r₀ e)
+  exact (H.stabilize r₀).curveCycles_le_arcRelations (H.sub_inlChain_mem_curveCycles_stabilize r₀ e)
 
 variable {H r₀} in
 /-- A chain connecting two generators, extended by zero on the new arcs, connects the
@@ -217,7 +194,7 @@ corresponding generators of the stabilized diagram, which share the new point. -
 theorem IsConnectingChain.stabilize {x y : H.Generator} {c : (Point → ℤ) × (Point → ℤ)}
     (hc : H.IsConnectingChain x y c) :
     (H.stabilize r₀).IsConnectingChain (H.stabilizeGenerator r₀ x) (H.stabilizeGenerator r₀ y)
-      (stabilizeChain c) := by
+      (inlChain c) := by
   obtain ⟨hα, hβ⟩ := isConnectingChain_iff.mp hc
   rw [isConnectingChain_iff]
   constructor <;> ext (q | u)
