@@ -124,6 +124,7 @@ theorem formEquiv_testFunctionEquiv_symm_apply (φ : 𝓓(Ω, E [⋀^Fin k]→L[
 
 /-- **The identification commutes with the exterior derivative.** The test function of the
 exterior derivative of a test form is the exterior derivative of its test function. -/
+@[simp]
 theorem testFunctionEquiv_extDerivCLM (s : TestForm 𝓘(ℝ, E) Ω k) :
     testFunctionEquiv Ω (k + 1) (extDerivCLM s) =
       TestFunction.extDerivCLM (testFunctionEquiv Ω k s) := by
@@ -139,6 +140,7 @@ theorem testFunctionEquiv_extDerivCLM (s : TestForm 𝓘(ℝ, E) Ω k) :
 
 /-- **The inverse identification commutes with the exterior derivative.** The test form of the
 exterior derivative of a test function is the exterior derivative of its test form. -/
+@[simp]
 theorem testFunctionEquiv_symm_extDerivCLM (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
     (testFunctionEquiv Ω (k + 1)).symm (TestFunction.extDerivCLM φ) =
       extDerivCLM ((testFunctionEquiv Ω k).symm φ) :=
@@ -172,7 +174,7 @@ theorem existsUnique_apply_eq_mul_integrationCurrent_of_boundaryCLM_eq_zero
   -- It has zero boundary, since the identification commutes with the exterior derivative.
   have hT' : T' ∘L TestFunction.extDerivCLM = 0 := by
     ext φ
-    simpa [hT'_apply, e, testFunctionEquiv_symm_extDerivCLM] using
+    simpa [hT'_apply, e] using
       congr($hT ((testFunctionEquiv Ω k).symm φ))
   refine (existsUnique_congr fun c ↦ ⟨fun h s ↦ ?_, fun h ↦ ?_⟩).1
     (o.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero hE hΩ hT')
