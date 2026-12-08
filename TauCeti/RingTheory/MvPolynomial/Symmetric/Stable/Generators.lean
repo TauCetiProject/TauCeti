@@ -44,6 +44,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
   `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
   functions of `d` values into the polynomial representing a symmetric function `x` evaluates the
   specialization of `x` to `d` variables.
+* `TauCeti.SymmetricFunction.eq_of_forall_aeval_esymm`: a polynomial is determined by its values
+  at the elementary symmetric polynomials in every finite number of variables.
 * `TauCeti.SymmetricFunction.algHom_ext`: algebra homomorphisms out of `Λ_R` are determined by
   their values on the elementary symmetric functions.
 
@@ -267,6 +269,16 @@ theorem esymmAlgHom_injective : Function.Injective (esymmAlgHom R) := by
   have : q = 0 := MvPolynomial.esymmAlgHom_injective R (σ := Fin N) (by simp)
     (Subtype.ext <| (esymmAlgHom_apply _).trans <| hq.trans <| by simp)
   rw [this, map_zero]
+
+variable {R} in
+/-- **A polynomial in the elementary symmetric functions is determined by its values at the
+elementary symmetric polynomials**: two polynomials that agree after substituting `e₁, e₂, …` in
+`d` variables for `X 0, X 1, …`, for every `d`, are equal. -/
+theorem eq_of_forall_aeval_esymm {p q : MvPolynomial ℕ R}
+    (h : ∀ d, aeval (fun r => esymm (Fin d) R (r + 1)) p =
+      aeval (fun r => esymm (Fin d) R (r + 1)) q) : p = q :=
+  esymmAlgHom_injective R <| ext_specialization fun d => by
+    rw [specialization_esymmAlgHom, specialization_esymmAlgHom, h]
 
 /-- A symmetric function of degree `n` is a polynomial in the elementary symmetric functions. -/
 private theorem of_mem_range_esymmAlgHom {n : ℕ} (f : stableSymmetricSubmodule R n) :
