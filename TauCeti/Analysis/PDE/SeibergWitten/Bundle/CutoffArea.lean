@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Pairing
 public import TauCeti.Geometry.Manifold.DeRham.Integration.FiberFlux
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
 # Pairings of the cutoff current with closed forms
@@ -166,13 +167,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **Support of the cutoff current, for a cutoff vanishing near `0`.** If `χ` vanishes near `0`
 and `χ = 1` on `(c, ∞)`, the cutoff current is supported in `{|α|² ≤ c}`. This is
 `CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`, since such a cutoff forces
-`c ≥ 0`. -/
+`c ≥ 0` (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`). -/
 theorem tsupport_cutoffCurrent_subset_of_eventuallyEq_zero (hL : cov.IsHermitianLine J)
     (hα : CMDiff ∞ (T% α)) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c)) :
     tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α) ⊆ {x | ‖α x‖ ^ 2 ≤ c} :=
-  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
   hL.tsupport_cutoffCurrent_subset hα
-    (le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h) hχ₁
+    (TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hχ₁
 
 /-- If `χ` vanishes near `0` and `χ = 1` on `(c, ∞)`, and `Φ : N → M` is a continuous map such
 that the preimage `Φ⁻¹{|α|² ≤ c}` is compact, then the preimage under `Φ` of the support of the
