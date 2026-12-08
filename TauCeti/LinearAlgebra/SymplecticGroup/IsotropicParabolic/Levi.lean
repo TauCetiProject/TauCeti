@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
+public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 public import TauCeti.LinearAlgebra.SymplecticGroup.IsotropicParabolic.Basic
 import TauCeti.Data.Matrix.Block
 
@@ -27,17 +28,22 @@ of `P` they give the **Levi projection**
 `(A, D) ↦ l(A, D) = diag(A, D, A⁻ᵀ)` (`TauCeti.IsotropicParabolic.leviSection`). Its kernel
 `TauCeti.IsotropicParabolic.unipotentSubgroup` consists exactly of the unipotent matrices
 `u(Y, Z)` (`TauCeti.IsotropicParabolic.mem_unipotentSubgroup_iff`). Mathlib's theorem on split
-group extensions then gives the Levi decomposition as a semidirect product
+group extensions, `GroupExtension.Splitting.semidirectProductMulEquiv`, then gives the Levi
+decomposition as a semidirect product
 
 `U_P ⋊ (GL_ι(R) × Sp(J₀)) ≃* P`
 
 (`TauCeti.IsotropicParabolic.leviDecompositionMulEquiv`), where the Levi factor acts on the
 unipotent matrices by `(A, D) · u(Y, Z) = u(D Y Aᵀ, A Z Aᵀ)`
-(`TauCeti.IsotropicParabolic.coe_leviConjugation_apply_eq_unipotent`). For `J₀` alternating with
-`J₀ᵀ = -J₀`, for instance the standard symplectic form, and of non-zero-divisor determinant, every
-element of `P` is a unit (`TauCeti.IsotropicParabolic.isUnit_of_isRegular_det`), so this describes
-the whole stabilizer. As in the companion file, no division by `2` occurs, so all of this holds in
-characteristic `2`.
+(`TauCeti.IsotropicParabolic.coe_leviConjugation_apply_eq_unipotent`). For `J₀` of non-zero-divisor
+determinant, for instance the standard symplectic form, every element of `P` is a unit
+(`TauCeti.IsotropicParabolic.isUnit_of_isRegular_det`), so this describes the whole stabilizer. As
+in the companion file, no division by `2` occurs, so all of this holds in characteristic `2`.
+
+The packaging as a split group extension, its splitting, the conjugation action and the
+semidirect-product equivalence, together with their names, follows the Levi decomposition
+`TauCeti.Cocharacter.leviDecompositionMulEquiv` of the parabolic subgroup of a cocharacter, in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic`.
 
 ## Main definitions
 
@@ -143,6 +149,13 @@ private theorem coe_mul_coe_inv (D : (isometryMatrices J₀)ˣ) :
       (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
   rw [← Submonoid.coe_mul, Units.mul_inv, OneMemClass.coe_one]
 
+/-- The matrices of the inverse of an invertible element of `Sp(J₀)` and of the element itself
+multiply to `1`. -/
+private theorem coe_inv_mul_coe (D : (isometryMatrices J₀)ˣ) :
+    (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) *
+      ((D : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
+  rw [← Submonoid.coe_mul, Units.inv_mul, OneMemClass.coe_one]
+
 /-- A Levi matrix `l(A, D)` with `D` invertible in `Sp(J₀)`, as a unit of the stabilizer. -/
 private noncomputable def leviUnit (x : GL ι R × (isometryMatrices J₀)ˣ) :
     (stabilizer ι J₀)ˣ where
@@ -155,8 +168,8 @@ private noncomputable def leviUnit (x : GL ι R × (isometryMatrices J₀)ˣ) :
     simp only [Submonoid.mk_mul_mk, levi_mul_levi, mul_inv_cancel, coe_mul_coe_inv, levi_one_one,
       OneMemClass.coe_one]
   inv_val := Subtype.ext <| by
-    simpa only [Submonoid.mk_mul_mk, levi_mul_levi, inv_mul_cancel, inv_inv, levi_one_one,
-      OneMemClass.coe_one] using congrArg (levi (1 : GL ι R)) (coe_mul_coe_inv x.2⁻¹)
+    simp only [Submonoid.mk_mul_mk, levi_mul_levi, inv_mul_cancel, coe_inv_mul_coe, levi_one_one,
+      OneMemClass.coe_one]
 
 variable (ι J₀) in
 /-- **The Levi section** `GL_ι(R) × Sp(J₀) → P`, `(A, D) ↦ l(A, D) = diag(A, D, A⁻ᵀ)`, a right
@@ -222,30 +235,27 @@ variable (ι J₀) in
 kernel: `1 → U_P → P → GL_ι(R) × Sp(J₀) → 1`. -/
 noncomputable def leviGroupExtension :
     GroupExtension (unipotentSubgroup ι J₀) (stabilizer ι J₀)ˣ
-      (GL ι R × (isometryMatrices J₀)ˣ) where
-  inl := (unipotentSubgroup ι J₀).subtype
-  rightHom := leviProjection ι J₀
-  inl_injective := (unipotentSubgroup ι J₀).subtype_injective
-  range_inl_eq_ker_rightHom := (unipotentSubgroup ι J₀).range_subtype
-  rightHom_surjective := leviProjection_surjective
+      (GL ι R × (isometryMatrices J₀)ˣ) :=
+  GroupExtension.ofSurjective leviProjection_surjective
 
 /-- The kernel inclusion of the Levi extension is the subgroup inclusion. -/
 @[simp]
 theorem leviGroupExtension_inl_apply (u : unipotentSubgroup ι J₀) :
     (leviGroupExtension ι J₀).inl u = u :=
-  (rfl)
+  DFunLike.congr_fun (GroupExtension.ofSurjective_inl leviProjection_surjective) u
 
 /-- The projection of the Levi extension is the Levi projection. -/
 @[simp]
 theorem leviGroupExtension_rightHom_apply (g : (stabilizer ι J₀)ˣ) :
     (leviGroupExtension ι J₀).rightHom g = leviProjection ι J₀ g :=
-  (rfl)
+  DFunLike.congr_fun (GroupExtension.ofSurjective_rightHom leviProjection_surjective) g
 
 variable (ι J₀) in
 /-- The Levi section splits the Levi extension. -/
 noncomputable def leviGroupExtensionSplitting : (leviGroupExtension ι J₀).Splitting where
   __ := leviSection ι J₀
-  rightInverse_rightHom := leviProjection_leviSection
+  rightInverse_rightHom x :=
+    (leviGroupExtension_rightHom_apply _).trans (leviProjection_leviSection x)
 
 /-- The splitting of the Levi extension is the Levi section. -/
 @[simp]
@@ -265,8 +275,9 @@ noncomputable def leviConjugation :
 theorem coe_leviConjugation_apply (x : GL ι R × (isometryMatrices J₀)ˣ)
     (u : unipotentSubgroup ι J₀) :
     (leviConjugation ι J₀ x u : (stabilizer ι J₀)ˣ) =
-      leviSection ι J₀ x * u * (leviSection ι J₀ x)⁻¹ :=
-  (leviGroupExtension ι J₀).inl_conjAct_comm
+      leviSection ι J₀ x * u * (leviSection ι J₀ x)⁻¹ := by
+  rw [← leviGroupExtension_inl_apply (leviConjugation ι J₀ x u), ← leviGroupExtension_inl_apply u]
+  exact (leviGroupExtension ι J₀).inl_conjAct_comm
 
 /-- **The Levi action in coordinates**: `(A, D)` acts on the unipotent matrices by
 `u(Y, Z) ↦ u(D Y Aᵀ, A Z Aᵀ)`. -/
@@ -304,13 +315,13 @@ noncomputable def leviDecompositionMulEquiv :
 theorem leviDecompositionMulEquiv_apply
     (x : unipotentSubgroup ι J₀ ⋊[leviConjugation ι J₀] (GL ι R × (isometryMatrices J₀)ˣ)) :
     leviDecompositionMulEquiv ι J₀ x = x.left * leviSection ι J₀ x.right :=
-  (rfl)
+  congrArg (· * leviSection ι J₀ x.right) (leviGroupExtension_inl_apply x.left)
 
 /-- The Levi coordinate of an element is its Levi projection. -/
 @[simp]
 theorem leviDecompositionMulEquiv_symm_apply_right (g : (stabilizer ι J₀)ˣ) :
     ((leviDecompositionMulEquiv ι J₀).symm g).right = leviProjection ι J₀ g :=
-  (rfl)
+  leviGroupExtension_rightHom_apply g
 
 /-- The unipotent coordinate of an element `g` is `g · l(A, D)⁻¹`, where `(A, D)` is the Levi
 projection of `g`. -/
@@ -324,30 +335,31 @@ theorem coe_leviDecompositionMulEquiv_symm_apply_left (g : (stabilizer ι J₀)�
 
 /-! ### Every element of the stabilizer is a unit -/
 
-/-- If `J₀ᵀ = -J₀` and the determinant of `J₀` is a non-zero-divisor, as for the standard
-symplectic form, every element of the stabilizer is invertible in it. So the stabilizer monoid is
-a group, and `TauCeti.IsotropicParabolic.leviDecompositionMulEquiv` describes all of it. -/
-theorem isUnit_of_isRegular_det (hJ₀ : J₀ᵀ = -J₀) (hdet : IsRegular J₀.det)
-    (g : stabilizer ι J₀) : IsUnit g := by
-  obtain ⟨Y, Z, A, D, hYZ, hD, hg⟩ :=
-    (mem_stabilizer_iff_exists_unipotent_mul_levi hJ₀).1 g.property
-  have hYZ' : -Zᵀ - (-Zᵀ)ᵀ = (-Y)ᵀ * J₀ * -Y := by
-    simp only [transpose_neg, transpose_transpose, Matrix.neg_mul, Matrix.mul_neg, neg_neg, ← hYZ]
-    abel
-  have hu : IsUnit (⟨unipotent J₀ Y Z, (unipotent_mem_stabilizer_iff hJ₀).2 hYZ⟩ :
-      stabilizer ι J₀) :=
-    isUnit_iff_exists.2 ⟨⟨unipotent J₀ (-Y) (-Zᵀ), (unipotent_mem_stabilizer_iff hJ₀).2 hYZ'⟩,
-      Subtype.ext (unipotent_mul_unipotent_neg_transpose hYZ),
-      Subtype.ext (unipotent_neg_transpose_mul_unipotent hYZ)⟩
-  obtain ⟨D', hD'⟩ := isUnit_isometryMatrices_of_isRegular_det hdet ⟨D, mem_isometryMatrices.2 hD⟩
-  have hl : (leviSection ι J₀ (A, D') : stabilizer ι J₀) =
-      ⟨levi A D, levi_mem_stabilizer_iff.2 hD⟩ :=
-    Subtype.ext (by rw [coe_leviSection_apply, hD'])
-  have : g = ⟨unipotent J₀ Y Z, (unipotent_mem_stabilizer_iff hJ₀).2 hYZ⟩ *
-      (leviSection ι J₀ (A, D') : stabilizer ι J₀) := by
-    rw [hl]
-    exact Subtype.ext hg.symm
-  rw [this]
-  exact hu.mul (Units.isUnit _)
+/-- If the determinant of `J₀` is a non-zero-divisor, as for the standard symplectic form, every
+element of the stabilizer is invertible in it. So the stabilizer monoid is a group, and
+`TauCeti.IsotropicParabolic.leviDecompositionMulEquiv` describes all of it. -/
+theorem isUnit_of_isRegular_det (hdet : IsRegular J₀.det) (g : stabilizer ι J₀) : IsUnit g := by
+  obtain ⟨g, hg⟩ := g
+  obtain ⟨A, hA⟩ := isUnit_toBlocks₁₁ hg
+  obtain ⟨D, hD⟩ := isUnit_isometryMatrices_of_isRegular_det hdet
+    ⟨_, toBlocks₂₂_toBlocks₁₁_mem_isometryMatrices hg⟩
+  -- `g = u(Y, Z) l(A, D)`, where `u(Y, Z)` has determinant `1` and `l(A, D)` is invertible
+  have hl : levi A g.toBlocks₂₂.toBlocks₁₁ * levi A⁻¹
+      (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
+    rw [levi_mul_levi, mul_inv_cancel, ← show ((D : isometryMatrices J₀) : Matrix κ κ R) =
+      g.toBlocks₂₂.toBlocks₁₁ from congrArg Subtype.val hD, coe_mul_coe_inv, levi_one_one]
+  have hdetg : IsUnit g.det := by
+    rw [← unipotent_mul_levi_eq hg A hA, det_mul]
+    refine IsUnit.mul ?_ (isUnit_det_of_right_inverse hl)
+    simp [unipotent_def, det_fromBlocks_zero₂₁]
+  -- the inverse of `g` is block upper triangular, because the block `A` of `g` is invertible
+  have h₂₁ := congrArg toBlocks₂₁ (nonsing_inv_mul g hdetg)
+  rw [toBlocks₂₁_mul, (mem_stabilizer_iff.1 hg).2, Matrix.mul_zero, add_zero, toBlocks₂₁_one,
+    ← hA] at h₂₁
+  have hinv : g⁻¹ ∈ stabilizer ι J₀ := mem_stabilizer_iff.2
+    ⟨nonsing_inv_mem_isometryMatrices (mem_stabilizer_iff.1 hg).1 hdetg, by
+      simpa [Matrix.mul_assoc] using congrArg (· * ((A⁻¹ : (Matrix ι ι R)ˣ) : Matrix ι ι R)) h₂₁⟩
+  exact ⟨⟨⟨g, hg⟩, ⟨g⁻¹, hinv⟩, Subtype.ext (mul_nonsing_inv g hdetg),
+    Subtype.ext (nonsing_inv_mul g hdetg)⟩, rfl⟩
 
 end TauCeti.IsotropicParabolic
