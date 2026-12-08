@@ -214,6 +214,18 @@ theorem partitionFunctionWith_ne_zero [Countable I] [SigmaFinite ρ] [NeZero ρ]
 
 end IsAdmissible
 
+/-- The total mass of a Gibbs distribution is `Z_Λ(ω)⁻¹ Z_Λ(ω)`, which is `0` or `1`, whatever the
+potential and the a priori measure. -/
+instance isZeroOrProbabilityMeasure_gibbsDistributionWith (Λ : Finset I) (ω : I → E) :
+    IsZeroOrProbabilityMeasure (Φ.gibbsDistributionWith ρ Λ ω) := by
+  rw [isZeroOrProbabilityMeasure_iff, Φ.gibbsDistributionWith_apply ρ Λ ω MeasurableSet.univ]
+  simp only [indicator_univ, ← partitionFunctionWith_def]
+  obtain h₀ | h₀ := eq_or_ne (Φ.partitionFunctionWith ρ Λ ω) 0
+  · simp [h₀]
+  obtain h | h := eq_or_ne (Φ.partitionFunctionWith ρ Λ ω) ∞
+  · simp [h]
+  · exact Or.inr (ENNReal.inv_mul_cancel h₀ h)
+
 /-- **Gibbs distributions are probability measures.** For a σ-finite nonzero a priori measure,
 the Gibbs distributions of an admissible potential on countably many sites are probability
 measures. -/

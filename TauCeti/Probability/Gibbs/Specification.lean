@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.SymbolicDynamics.Subshift
 public import TauCeti.MeasureTheory.Group.ErgodicExtreme
 public import Mathlib.Probability.Kernel.Proper
 public import TauCeti.Probability.Kernel.Invariance
+public import TauCeti.Probability.Gibbs.Quasilocal
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Dynamics.Ergodic.Action.Map
@@ -54,7 +55,14 @@ the configurations equal to `ω` off `Λ` (`TauCeti.Subshift.isProper_comapValKe
 For an equivariant specification the action of `Γ` preserves the Gibbs measures
 (`TauCeti.Specification.IsGibbs.map_smul`).
 A specification is quasilocal (`TauCeti.Specification.IsQuasilocal`) when the mass
-`γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`.
+`γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`. A specification on the
+full shift is uniformly quasilocal (`TauCeti.Specification.IsUniformlyQuasilocal`) when each such
+mass is a quasilocal function of `ω` (`TauCeti.IsQuasilocalFun`): it is determined up to `ε` by
+the spins of `ω` in a finite set. This notion needs no topology on the spin space; over a finite
+discrete spin space it is quasilocality
+(`TauCeti.Specification.isUniformlyQuasilocal_iff_isQuasilocal`), by compactness of the
+configuration space. This is Georgii's quasilocality of a specification, Definition (2.23),
+read on cylinder events.
 Reweighting a Gibbs measure by a density measurable for every exterior σ-algebra, such as a
 tail-measurable density, gives a Gibbs measure (`TauCeti.Specification.IsGibbs.withDensity`);
 this is the step of the face property of invariant Gibbs measures that involves the
@@ -455,6 +463,48 @@ theorem isQuasilocal_iff :
     γ.IsQuasilocal ↔ ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
       Continuous fun ω : X => γ.kernel Λ ω ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) :=
   Iff.rfl
+
+end Specification
+
+/-! ### Uniform quasilocality on the full shift -/
+
+namespace Specification
+
+variable (γ : Specification (⊤ : Subshift Γ I S))
+
+/-- A specification on the full shift is uniformly quasilocal when the mass `γ_Λ(C | ω)` of every
+measurable cylinder event `C` is a quasilocal function of the boundary condition `ω`. -/
+def IsUniformlyQuasilocal : Prop :=
+  ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
+    IsQuasilocalFun fun ω : I → S ↦
+      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal
+
+variable {γ}
+
+theorem isUniformlyQuasilocal_iff :
+    γ.IsUniformlyQuasilocal ↔ ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
+      IsQuasilocalFun fun ω : I → S ↦
+        (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal :=
+  Iff.rfl
+
+/-- **Agreement with continuity.** Over a finite discrete spin space, a specification on the full
+shift is uniformly quasilocal if and only if it is quasilocal, that is, the mass `γ_Λ(C | ω)` of
+every measurable cylinder event `C` is continuous in `ω`. -/
+theorem isUniformlyQuasilocal_iff_isQuasilocal [Finite S] [DiscreteTopology S] :
+    γ.IsUniformlyQuasilocal ↔ γ.IsQuasilocal := by
+  rw [isUniformlyQuasilocal_iff, isQuasilocal_iff]
+  refine forall₄_congr fun Λ s t _ ↦ ?_
+  rw [isQuasilocalFun_iff_continuous]
+  set C : Set (⊤ : Subshift Γ I S) := (↑) ⁻¹' cylinder (α := fun _ : I => S) s t
+  -- the masses are finite, and `ω ↦ ⟨ω, _⟩` identifies the configurations with the full shift
+  have hfin (ω : (⊤ : Subshift Γ I S)) : γ.kernel Λ ω C ≠ ∞ := measure_ne_top _ _
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hc : Continuous fun ω : (⊤ : Subshift Γ I S) ↦ (γ.kernel Λ ω C).toReal :=
+      h.comp continuous_subtypeVal
+    refine (ENNReal.continuous_ofReal.comp hc).congr fun ω ↦ ?_
+    exact ENNReal.ofReal_toReal (hfin ω)
+  · exact (ENNReal.continuousOn_toReal.comp_continuous h hfin).comp
+      (continuous_id.subtype_mk Subshift.mem_top)
 
 end Specification
 
