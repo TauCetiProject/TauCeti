@@ -28,9 +28,9 @@ Let `F` be a module over a commutative ring `R`. This file relates the ideals of
 * Taking `N = ⊥` shows that if a submodule is contained in the span of fewer than `p` vectors, its
   `p × p` minors ideal vanishes (`Submodule.minorsIdeal_span_range_eq_bot_of_lt`,
   `Submodule.minorsIdeal_eq_bot_of_le_span_range`).
-* Adjoining `I • F` to `N` multiplies the minors of `N` of size `p - j` by `I ^ j`: a determinant
-  whose `j` rows outside `N` are multiples `a • x` with `a ∈ I` is the product of those `j`
-  elements of `I` and a determinant with `p - j` rows in `N`
+* The `p × p` minors of `N ⊔ I • F` lie in `∑_{j ≤ p} I ^ j · (minors of N of size p - j)`: a
+  determinant whose `j` rows outside `N` are multiples `a • x` with `a ∈ I` is the product of
+  those `j` elements of `I` and a determinant with `p - j` rows in `N`
   (`Submodule.minorsIdeal_sup_smul_top_le_iSup`).
 * Adjoining a generator `x` costs a factor from the colon ideal `N : x`, without shift:
   `N.colon {x} * (N ⊔ R ∙ x).minorsIdeal p ≤ N.minorsIdeal p`

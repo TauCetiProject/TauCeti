@@ -73,7 +73,8 @@ private theorem det_cons_of_apply_eq_zero {p : ℕ} (φ : Dual R F) (f : Fin p �
   rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
   simp only [Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, hx, mul_zero, zero_mul,
     Finset.sum_const_zero, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero]
-  rfl
+  refine congrArg (φ x * Matrix.det ·) (Matrix.ext fun i j ↦ ?_)
+  simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
 
 /-- **Bordering a minor.** Let `F` be free of finite rank greater than `p` and `J` an ideal with
 `J • F ≤ N`. Then `J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1)`. -/
