@@ -8,11 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 import TauCeti.Topology.Separation.Basic
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Matching the levels along the ends of the associativity family with its end orbits
@@ -38,31 +36,35 @@ Hamiltonian is nondegenerate.
   - If no energy is lost along the neck between the heights `ρ` and `Rₖ - ρ` and the loops of `v`
     converge to an orbit `x` as `s → ∞`, then the loops of the level `g` at the heights `Rₖ`
     converge to `x` as `s → -∞`
-    (`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_associativityPerturbation`), and
-    conversely
-    (`tendstoUniformlyOn_realChart_associativityPerturbation_of_tendstoUniformlyOn_atBot`).
+    (`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_realChart`),
+    and conversely
+    (`tendstoUniformlyOn_atTop_of_tendstoUniformlyOn_atBot_of_associativityPerturbation_realChart`).
   - If every `uₖ` converges along the end to the same orbit `x`, and no energy is lost beyond the
     heights `Rₖ`, then the loops of `g` converge to `x` as `s → ∞`
-    (`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_realChart_associativityPerturbation`).
+    (`tendstoUniformlyOn_atTop_of_tendsto_atTop_of_associativityPerturbation_realChart`).
   - If every `uₖ` converges along the end to the same orbit `x`, and no energy is lost along the
     whole end, then the loops of `v` converge to `x`
-    (`tendstoUniformlyOn_realChart_associativityPerturbation_of_forall_tendstoUniformlyOn`).
+    (`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_associativityPerturbation_realChart`).
 * **The output end.** Read in its positive end chart `φ'_∞(ζ) = φ_∞(-ζ)`, the output end is a
   Floer half-cylinder of the reversed Hamiltonian `-Hout(-t)` and the structures `J_∞(-t)` beyond
   `max T₀ 2`, and the same four conditions hold
-  (`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_associativityPerturbation`,
-  `tendstoUniformlyOn_endChart_associativityPerturbation_of_tendstoUniformlyOn_atBot`,
-  `tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_associativityPerturbation`
+  (`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_endChart`,
+  `tendstoUniformlyOn_atTop_of_tendstoUniformlyOn_atBot_of_associativityPerturbation_endChart`,
+  `tendstoUniformlyOn_atTop_of_tendsto_atTop_of_associativityPerturbation_endChart`
   and
-  `tendstoUniformlyOn_endChart_associativityPerturbation_of_forall_tendstoUniformlyOn`).
+  `tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_associativityPerturbation_endChart`).
 
 Convergence is uniform in `t ∈ [0, 1]` after applying an injective immersion `e : M → F` into a
 finite-dimensional normed space, such as a Whitney embedding, and the convergence of the solutions
 to `v` and to `g` is only assumed pointwise at heights far enough out, as for the limits of
 Gromov–Floer compactness off their finitely many bubbling points. These are the matching conditions
-for Floer cylinders of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied
-to the readings of the end. Neither the parameters `τₖ` nor the energies of the solutions need to
-be bounded: beyond the height `max T₀ 2` every member of the family is the end datum.
+for half-cylinders with cylindrical data of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching`, applied to the readings
+of the end, which solve the Floer equation of the end
+(`contMDiffOn_and_periodic_and_isComplexLinearMap_comp_realChart_add_mul_positiveEndChart`, in
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Neither the parameters `τₖ` nor the
+energies of the solutions need to be bounded: beyond the height `max T₀ 2` every member of the
+family is the end datum.
 
 ## References
 
@@ -88,100 +90,6 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace E' M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
-
-/-! ### Ends read through affine maps -/
-
-omit [FiniteDimensional ℝ F] in
-/-- The data `H'(t) dt` and `J_q(t)` of a cylindrical end satisfy the hypotheses of the matching
-conditions for Floer cylinders: `H'` is `C²`, the data read on the cylinder are `C²` in the charts
-of `M`, the structures are uniformly tame through `e`, and the one-periodic orbits of `H'` are
-isolated. -/
-private theorem cylinderData (hω : ω.IsNondegenerate)
-    {H' : ℝ → M → ℝ} (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H'))
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
-    (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H' t)) 0 1) (x 0)) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H') ∧
-      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H' z.2)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq t x v)) ∧
-      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
-        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
-          x' 0 = y → x' = x := by
-  have hcyl (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
-      hHs hJq α
-  -- The structures `J_q(t)` are uniformly tame, by periodicity in `t`.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJqp
-    isCompact_univ (fun α _ ↦ (hJq α).continuousOn.mono fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t _ x _ ↦ hJqt t x) he
-  -- Nondegenerate orbits are isolated.
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  exact ⟨hHs.of_le (by norm_num), fun α ↦ (hcyl α).1, fun α ↦ (hcyl α).2,
-    ⟨c, hc, fun t x v ↦ hJc t x (mem_univ x) v⟩, fun x hx ↦
-      hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-        (hHs.of_le (by norm_num)) hx (hnd x hx)⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- An end of `q` read through an affine map `A(w) = c + a w`, `a ≠ 0`, and the positive end chart
-`φ'_q`. If the datum `w ↦ K(A w) ∘ (a ·)` is `H_q(t) dt` beyond `T`, `A` sends the part `s > T` of
-`φ'_q` into an open set `U`, `u` is a `C³` solution of the Floer equation for `K` and `J` on `U`,
-and `J` is `J_q(t)` beyond `T` on the end read through `A`, then the reading `u ∘ A ∘ φ'_q` is `C³`
-on `s > T`, of period one in `t`, and solves the Floer equation of the end Hamiltonian `H'_q(t) dt`
-and the structures `J_q(t)` there. -/
-private theorem reading {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
-    {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
-    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
-      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ s t x, T ≤ s → J (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))) x =
-      Jq t x)
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q)
-        (Ioi T ×ˢ univ) ∧
-      (∀ s, Periodic
-        (fun t ↦ ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) (s, t)) 1) ∧
-      ∀ z : ℝ × ℝ, T < z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Jq z.2 (((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-          ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z).toLinearMap := by
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  obtain ⟨hmaps, hd, hcomp⟩ :=
-    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul ha hHd hKH hU hUq
-      (by norm_num) hu
-  refine ⟨hcomp.comp (contDiff_positiveEndChart q 3).contMDiff.contMDiffOn
-    fun z hz ↦ positiveEndChart_mem_endRegion q hz.1,
-    fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one], fun z hz ↦ ?_⟩
-  -- Read through `A`, `u` solves the Floer equation for the datum read through `A` on the end,
-  -- and read through the positive end chart, the half-cylinder equation.
-  have hmem := positiveEndChart_mem_endRegion q hz
-  obtain ⟨hvz, hK1, hKI⟩ := hd _ (mem_image_of_mem _ hmem)
-  have hsymm := TauCeti.Complex.equivRealProdCLM_symm_realChart (fun w ↦ c + a * w)
-    (positiveEndChart q z)
-  have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd hz.le
-    ((hcomp.contMDiffAt ((isOpen_endRegion q T).mem_nhds hmem)).mdifferentiableAt
-      (by norm_num))
-    (isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul hvz
-      (by simpa only [hsymm] using hK1) (by simpa only [hsymm] using hKI) (hfl _ (hmaps hmem)))
-  have hJz : J (realChart (fun w ↦ c + a * w) (positiveEndChart q z)) = Jq z.2 :=
-    funext fun x ↦ by simpa only [Prod.mk.eta] using hJq z.1 z.2 x hz.le
-  rwa [hJz] at h
 
 /-! ### The ends of the associativity family -/
 
@@ -247,10 +155,12 @@ private theorem inputReading {i : Fin 3} (hH : Periodic (H i) 1)
           (positiveEndChart .zero (s, t))) x = Jin t x := by
     rw [realChart_add_mul_positiveEndChart_zero]
     exact hJe s t x ((le_max_left T₀ 2).trans hs)
-  have h := reading (H := fun _ ↦ H i) (q := .zero) (ha i)
+  have h := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_realChart_add_mul_positiveEndChart
+    (H := fun _ ↦ H i) (q := .zero) (ha i)
     (fun w x hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (G := G)
       (G' := G') (Hout := Hout) hL τ hH ((le_max_right T₀ 2).trans hw) x)
-    hH hHs (isOpen_forall_ne equivRealProdCLM.symm.continuous) hUq hu hJq hfl
+    hH (fun t ↦ (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
+    (isOpen_forall_ne equivRealProdCLM.symm.continuous) hUq (by norm_num) hu hJq hfl
   -- Read through `w ↦ c τ i + a τ i w` and the positive end chart of `0`, the end is read
   -- through its end lift, and the end Hamiltonian of the input end `0` is `H_i`.
   have hF : (u ∘ realChart fun w ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
@@ -315,10 +225,12 @@ private theorem outputReading (hHout : Periodic Hout 1)
     rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
       neg_one_mul, neg_one_mul]
     exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)
-  have h := reading (H := fun _ ↦ Hout) (q := .inf) (c := 0) one_ne_zero
+  have h := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_realChart_add_mul_positiveEndChart
+    (H := fun _ ↦ Hout) (q := .inf) (c := 0) one_ne_zero
     (fun w x hw ↦ associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf
       (H := H) (G := G) (G' := G') hL τ hHout ((le_max_right T₀ 2).trans hw) x)
-    hHout hHouts (isOpen_forall_ne equivRealProdCLM.symm.continuous) hUq hu hJq hfl
+    hHout (fun t ↦ (hHouts.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
+    (isOpen_forall_ne equivRealProdCLM.symm.continuous) hUq (by norm_num) hu hJq hfl
   -- Read through the identity, the end is read in its positive end chart, and the end
   -- Hamiltonian of the output end is `-Hout(-t)`.
   have hF : (u ∘ realChart fun w ↦ 0 + 1 * w) ∘ positiveEndChart .inf =
@@ -328,42 +240,30 @@ private theorem outputReading (hHout : Periodic Hout 1)
   rw [hF, positiveEndHamiltonian_of_endSign_eq_neg_one (fun _ ↦ Hout) Puncture.endSign_inf] at h
   exact h
 
-omit [FiniteDimensional ℝ F] in
+omit [I.Boundaryless] [CompactSpace M] in
 /-- The end data `-Hout(-t) dt` and `J_∞(-t)` of the output end, read in its positive end chart,
-satisfy the hypotheses of the matching conditions for Floer cylinders, when `Hout` is `C³` and of
-period one and `J_∞(t)` is of period one, tamed by `ω` and `C²` in the charts of `M`. -/
-private theorem outputCylinderData (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
+are of period one, `C³` and `C²` in the charts of `M`, and the structures are tamed by `ω`, when
+`Hout` is `C³` and of period one and `J_∞(t)` is of period one, tamed by `ω` and `C²` in the charts
+of `M`. -/
+private theorem outputData (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout))
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJout : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jout)
       (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jout t x)) (hJper : Periodic Jout 1)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 0 1) (x 0)) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry fun t y ↦ -Hout (-t) y) ∧
-      Periodic (fun t y ↦ -Hout (-t) y) 1 ∧
-      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jout (-z.2))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jout t x)) (hJper : Periodic Jout 1) :
+    Periodic (fun t y ↦ -Hout (-t) y) 1 ∧
+      ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry fun t y ↦ -Hout (-t) y) ∧
+      (∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun t ↦ Jout (-t))
         (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 2
-        (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ fun y ↦ -Hout (-z.2) y)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jout (-t) x v)) ∧
-      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1,
-        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1, x' 0 = y → x' = x := by
+      (∀ t x, (hω.symplecticFormAt x).Tames (Jout (-t) x)) ∧ Periodic (fun t ↦ Jout (-t)) 1 :=
   -- The reversed Hamiltonian is the end Hamiltonian of the output end, and the reversed structures
   -- are the structures `J_∞` composed with `t ↦ -t`.
-  obtain ⟨hH₂, hJ, hX, hc, hiso⟩ := cylinderData hω (H' := fun t y ↦ -Hout (-t) y)
-    (Jq := fun t ↦ Jout (-t)) (by
-      simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one (fun _ ↦ Hout) Puncture.endSign_inf]
-        using contMDiff_uncurry_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := .inf) hHouts)
-    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJout α) contDiff_neg
-      fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t x ↦ hJt (-t) x) hJper.comp_neg he he_inj hnd
-  exact ⟨hH₂, fun t ↦ funext fun y ↦ by simp only [neg_add, ← sub_eq_add_neg, hHout.sub_eq], hJ,
-    hX, hc, hiso⟩
+  ⟨fun t ↦ funext fun y ↦ by simp only [neg_add, ← sub_eq_add_neg, hHout.sub_eq],
+    by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one (fun _ ↦ Hout) Puncture.endSign_inf]
+      using contMDiff_uncurry_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := .inf) hHouts,
+    fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJout α) contDiff_neg
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩,
+    fun t x ↦ hJt (-t) x, hJper.comp_neg⟩
 
 /-! ### The input ends -/
 
@@ -382,7 +282,7 @@ energy of `uₖ ∘ ψₖ` for the datum `H_i(t) dt` over `(ρ, Rₖ - ρ) × [0
 `δ`. Let `e(uₖ(ψₖ(s, t))) → e(v(s, t))` for all large `s`, and `e(uₖ(ψₖ(s + Rₖ, t))) → e(g(s, t))`
 for all `s` close enough to `-∞`, for `t ∈ [0, 1]`. If the loops of `v` converge uniformly to
 `e ∘ x` as `s → ∞`, then the loops of the level `g` converge uniformly to `e ∘ x` as `s → -∞`. -/
-theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_associativityPerturbation
+theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_realChart
     (hω : ω.IsNondegenerate) {i : Fin 3} (hH : Periodic (H i) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hL : 2 < L)
     {Jin : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -431,32 +331,18 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_associativityPe
     {x : ℝ → M}
     (hvx : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  obtain ⟨hH₂, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ := cylinderData hω hHs hJin hJt hJper he he_inj hnd
   have hr (k : ℕ) := inputReading (G := G) (G' := G') hH (hHs.of_le (by norm_num)) hL (τ k)
     (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  have hT₁0 : 0 ≤ T₁ := zero_le_two.trans (le_max_right _ _)
-  -- Beyond `T₁` the readings are Floer cylinders of the end data, and the limit along the end is
-  -- the level at the constant shift `T₁`.
-  refine tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hH hJ hX he he_inj hde hc
-    hJc hiso (σ := fun _ ↦ T₁) (σ' := R)
-    (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hs.1) subset_rfl))
-    (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1)
-    (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
-    (g := fun z ↦ v (z.1 + T₁, z.2))
-    ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg
-    (hvx.comp_tendsto (tendsto_atTop_add_const_right atTop T₁ tendsto_id))
-  -- No energy is lost on the neck past the height `T₁`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
+  exact tendstoUniformlyOn_atBot_of_floer_Ioi_of_tendstoUniformlyOn_atTop
+    hω hH hHs hJin hJt hJper he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hR hE hv hg hvx
 
 /-- **The limit along an input end of the associativity family ends at the start of the first
 level.** Under the hypotheses of
-`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_associativityPerturbation`, if the loops
-of the level `g` converge uniformly to `e ∘ x` as `s → -∞`, then the loops of the limit `v` of the
-readings `uₖ ∘ ψₖ` along the end converge uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_realChart_associativityPerturbation_of_tendstoUniformlyOn_atBot
+`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_realChart`, if
+the loops of the level `g` converge uniformly to `e ∘ x` as `s → -∞`, then the loops of the limit
+`v` of the readings `uₖ ∘ ψₖ` along the end converge uniformly to `e ∘ x` as `s → ∞`. -/
+theorem tendstoUniformlyOn_atTop_of_tendstoUniformlyOn_atBot_of_associativityPerturbation_realChart
     (hω : ω.IsNondegenerate) {i : Fin 3} (hH : Periodic (H i) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hL : 2 < L)
     {Jin : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -505,36 +391,21 @@ theorem tendstoUniformlyOn_realChart_associativityPerturbation_of_tendstoUniform
     {x : ℝ → M}
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ := cylinderData hω hHs hJin hJt hJper he he_inj hnd
   have hr (k : ℕ) := inputReading (G := G) (G' := G') hH (hHs.of_le (by norm_num)) hL (τ k)
     (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  have hT₁0 : 0 ≤ T₁ := zero_le_two.trans (le_max_right _ _)
-  -- The limit along the end is the lower level at the constant shift `T₁`, shifted back.
-  have hlev : TendstoUniformlyOn (fun s t ↦ e (v (s + T₁, t))) (fun t ↦ e (x t)) atTop
-      (Icc 0 1) := by
-    refine tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hH hJ hX he he_inj hde
-      hc hJc hiso (σ := fun _ ↦ T₁) (σ' := R)
-      (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hs.1) subset_rfl))
-      (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1)
-      (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
-      (g := fun z ↦ v (z.1 + T₁, z.2))
-      ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg hgx
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  exact tendstoUniformlyOn_atTop_of_floer_Ioi_of_tendstoUniformlyOn_atBot
+    hω hH hHs hJin hJt hJper he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hR hE hv hg hgx
 
 /-- **The last level along an input end of the associativity family ends at the end orbit of the
 solutions.** Under the hypotheses on the data of
-`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_associativityPerturbation`, let `uₖ` be
-`C³` solutions whose loops `t ↦ uₖ(ψₖ(s, t))` along the input end `i` all converge uniformly to
-`e ∘ x` as `s → ∞`. Let `Rₖ → ∞`, and suppose that no energy is lost beyond the heights `Rₖ`: for
+`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_realChart`, let
+`uₖ` be `C³` solutions whose loops `t ↦ uₖ(ψₖ(s, t))` along the input end `i` all converge uniformly
+to `e ∘ x` as `s → ∞`. Let `Rₖ → ∞`, and suppose that no energy is lost beyond the heights `Rₖ`: for
 every `δ > 0` there is `ρ` such that the energy of `uₖ ∘ ψₖ` over `(Rₖ + ρ, ∞) × [0, 1]` is
-eventually less than `δ`. If `e(uₖ(ψₖ(s + Rₖ, t))) → e(g(s, t))` for all large `s` and
-`t ∈ [0, 1]`, then the loops of the level `g` converge uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_realChart_associativityPerturbation
+eventually less than `δ`. If `e(uₖ(ψₖ(s + Rₖ, t))) → e(g(s, t))` for all large `s` and `t ∈ [0, 1]`,
+then the loops of the level `g` converge uniformly to `e ∘ x` as `s → ∞`. -/
+theorem tendstoUniformlyOn_atTop_of_tendsto_atTop_of_associativityPerturbation_realChart
     (hω : ω.IsNondegenerate) {i : Fin 3} (hH : Periodic (H i) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hL : 2 < L)
     {Jin : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -580,32 +451,21 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_realChart_associat
             (s + R k, t)))) atTop
         (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ := cylinderData hω hHs hJin hJt hJper he he_inj hnd
   have hr (k : ℕ) := inputReading (G := G) (G' := G') hH (hHs.of_le (by norm_num)) hL (τ k)
     (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  -- The shifts `max Rₖ T₁` lie beyond the height `T₁`, and are eventually the heights `Rₖ`.
-  have hRT : ∀ᶠ k in atTop, max (R k) T₁ = R k := (hR.eventually_ge_atTop T₁).mono fun _ hk ↦
-    max_eq_left hk
-  refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hH hJ hX
-    he he_inj hde hc hJc hiso (σ' := fun k ↦ max (R k) T₁)
-    (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ (le_max_right _ _).trans_lt hs) subset_rfl))
-    (fun k s _ ↦ (hr k).2.1 s)
-    (fun k z hz ↦ (hr k).2.2 z ((le_max_right _ _).trans_lt hz.1)) (fun δ hδ ↦ ?_) hux
-    (hg.mono fun s hs t ht ↦ (hs t ht).congr' (hRT.mono fun k hk ↦ by simp only [hk]))
-  -- No energy is lost beyond the shifts, which are eventually the heights `Rₖ`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, (hρ.and hRT).mono fun k hk ↦ by simpa only [hk.2] using hk.1⟩
+  exact tendstoUniformlyOn_atTop_of_floer_Ioi_of_forall_tendstoUniformlyOn_atTop_of_eventually_le
+    hω hH hHs hJin hJt hJper he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hux (hR.eventually_ge_atTop _) hE hg
 
 /-- **Without breaking along an input end, the limit of the associativity family keeps the end
 orbit.** Under the hypotheses on the data of
-`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_associativityPerturbation`, let `uₖ` be
-`C³` solutions whose loops `t ↦ uₖ(ψₖ(s, t))` along the input end `i` all converge uniformly to
-`e ∘ x` as `s → ∞`. Suppose that no energy is lost along the end: for every `δ > 0` there is `ρ`
-such that the energy of `uₖ ∘ ψₖ` over `(ρ, ∞) × [0, 1]` is eventually less than `δ`. If
-`e(uₖ(ψₖ(s, t))) → e(v(s, t))` for all large `s` and `t ∈ [0, 1]`, then the loops of `v` converge
-uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_realChart_associativityPerturbation_of_forall_tendstoUniformlyOn
+`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_realChart`, let
+`uₖ` be `C³` solutions whose loops `t ↦ uₖ(ψₖ(s, t))` along the input end `i` all converge uniformly
+to `e ∘ x` as `s → ∞`. Suppose that no energy is lost along the end: for every `δ > 0` there is `ρ`
+such that the energy of `uₖ ∘ ψₖ` over `(ρ, ∞) × [0, 1]` is eventually less than `δ`. If `e(uₖ(ψₖ(s,
+t))) → e(v(s, t))` for all large `s` and `t ∈ [0, 1]`, then the loops of `v` converge uniformly to
+`e ∘ x` as `s → ∞`. -/
+theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_associativityPerturbation_realChart
     (hω : ω.IsNondegenerate) {i : Fin 3} (hH : Periodic (H i) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hL : 2 < L)
     {Jin : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -650,22 +510,11 @@ theorem tendstoUniformlyOn_realChart_associativityPerturbation_of_forall_tendsto
             (s, t)))) atTop
         (𝓝 (e (v (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ := cylinderData hω hHs hJin hJt hJper he he_inj hnd
   have hr (k : ℕ) := inputReading (G := G) (G' := G') hH (hHs.of_le (by norm_num)) hL (τ k)
     (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  -- The limit along the end is the level at the constant shift `T₁`, shifted back.
-  have hlev : TendstoUniformlyOn (fun s t ↦ e (v (s + T₁, t))) (fun t ↦ e (x t)) atTop
-      (Icc 0 1) := by
-    refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hH hJ hX
-      he he_inj hde hc hJc hiso (σ' := fun _ ↦ T₁) (fun k ↦ (hr k).1)
-      (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1) (fun δ hδ ↦ ?_) hux
-      (g' := fun z ↦ v (z.1 + T₁, z.2))
-      ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv)
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ - T₁, by simpa only [add_sub_cancel] using hρ⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  exact tendstoUniformlyOn_atTop_of_floer_Ioi_of_forall_tendstoUniformlyOn_atTop
+    hω hH hHs hJin hJt hJper he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hux hE hv
 
 /-! ### The output end -/
 
@@ -685,7 +534,7 @@ for every `δ > 0` there is `ρ` such that the energy of `uₖ ∘ φ'_∞` for 
 large `s`, and `e(uₖ(φ'_∞(s + Rₖ, t))) → e(g(s, t))` for all `s` close enough to `-∞`, for
 `t ∈ [0, 1]`. If the loops of `v` converge uniformly to `e ∘ x` as `s → ∞`, then the loops of the
 level `g` converge uniformly to `e ∘ x` as `s → -∞`. -/
-theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_associativityPerturbation
+theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_endChart
     (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hL : 2 < L)
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -720,33 +569,19 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_associativityPer
     {x : ℝ → M}
     (hvx : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    outputCylinderData hω hHout hHouts hJout hJt hJper he he_inj hnd
+  obtain ⟨hH', hHs', hJ', hJt', hJp'⟩ := outputData hω hHout hHouts hJout hJt hJper
   have hr (k : ℕ) := outputReading (H := H) (G := G) (G' := G') hHout (hHouts.of_le (by norm_num))
     hL (τ k) (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  have hT₁0 : 0 ≤ T₁ := zero_le_two.trans (le_max_right _ _)
-  -- Beyond `T₁` the readings are Floer cylinders of the end data, and the limit along the end is
-  -- the level at the constant shift `T₁`.
-  refine tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJ hX he he_inj hde hc
-    hJc hiso (σ := fun _ ↦ T₁) (σ' := R)
-    (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hs.1) subset_rfl))
-    (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1)
-    (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
-    (g := fun z ↦ v (z.1 + T₁, z.2))
-    ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg
-    (hvx.comp_tendsto (tendsto_atTop_add_const_right atTop T₁ tendsto_id))
-  -- No energy is lost on the neck past the height `T₁`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
+  exact tendstoUniformlyOn_atBot_of_floer_Ioi_of_tendstoUniformlyOn_atTop
+    hω hH' hHs' hJ' hJt' hJp' he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hR hE hv hg hvx
 
 /-- **The limit along the output end of the associativity family ends at the start of the first
 level.** Under the hypotheses of
-`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_associativityPerturbation`, if the
+`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_endChart`, if the
 loops of the level `g` converge uniformly to `e ∘ x` as `s → -∞`, then the loops of the limit `v`
 of the readings `uₖ ∘ φ'_∞` along the output end converge uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_endChart_associativityPerturbation_of_tendstoUniformlyOn_atBot
+theorem tendstoUniformlyOn_atTop_of_tendstoUniformlyOn_atBot_of_associativityPerturbation_endChart
     (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hL : 2 < L)
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -781,37 +616,22 @@ theorem tendstoUniformlyOn_endChart_associativityPerturbation_of_tendstoUniforml
     {x : ℝ → M}
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    outputCylinderData hω hHout hHouts hJout hJt hJper he he_inj hnd
+  obtain ⟨hH', hHs', hJ', hJt', hJp'⟩ := outputData hω hHout hHouts hJout hJt hJper
   have hr (k : ℕ) := outputReading (H := H) (G := G) (G' := G') hHout (hHouts.of_le (by norm_num))
     hL (τ k) (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  have hT₁0 : 0 ≤ T₁ := zero_le_two.trans (le_max_right _ _)
-  -- The limit along the end is the lower level at the constant shift `T₁`, shifted back.
-  have hlev : TendstoUniformlyOn (fun s t ↦ e (v (s + T₁, t))) (fun t ↦ e (x t)) atTop
-      (Icc 0 1) := by
-    refine tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJ hX he he_inj hde
-      hc hJc hiso (σ := fun _ ↦ T₁) (σ' := R)
-      (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hs.1) subset_rfl))
-      (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1)
-      (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
-      (g := fun z ↦ v (z.1 + T₁, z.2))
-      ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg hgx
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  exact tendstoUniformlyOn_atTop_of_floer_Ioi_of_tendstoUniformlyOn_atBot
+    hω hH' hHs' hJ' hJt' hJp' he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hR hE hv hg hgx
 
 /-- **The last level along the output end of the associativity family ends at the end orbit of the
 solutions.** Under the hypotheses on the data of
-`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_associativityPerturbation`, let
+`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_endChart`, let
 `uₖ` be `C³` solutions whose loops `t ↦ uₖ(φ'_∞(s, t))` along the output end all converge uniformly
 to `e ∘ x` as `s → ∞`. Let `Rₖ → ∞`, and suppose that no energy is lost beyond the heights `Rₖ`:
 for every `δ > 0` there is `ρ` such that the energy of `uₖ ∘ φ'_∞` over `(Rₖ + ρ, ∞) × [0, 1]` is
 eventually less than `δ`. If `e(uₖ(φ'_∞(s + Rₖ, t))) → e(g(s, t))` for all large `s` and
 `t ∈ [0, 1]`, then the loops of the level `g` converge uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_associativityPerturbation
+theorem tendstoUniformlyOn_atTop_of_tendsto_atTop_of_associativityPerturbation_endChart
     (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hL : 2 < L)
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -844,33 +664,22 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_associati
     (hg : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       Tendsto (fun k ↦ e (u k (endChart .inf (-(s + R k, t))))) atTop (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    outputCylinderData hω hHout hHouts hJout hJt hJper he he_inj hnd
+  obtain ⟨hH', hHs', hJ', hJt', hJp'⟩ := outputData hω hHout hHouts hJout hJt hJper
   have hr (k : ℕ) := outputReading (H := H) (G := G) (G' := G') hHout (hHouts.of_le (by norm_num))
     hL (τ k) (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  -- The shifts `max Rₖ T₁` lie beyond the height `T₁`, and are eventually the heights `Rₖ`.
-  have hRT : ∀ᶠ k in atTop, max (R k) T₁ = R k := (hR.eventually_ge_atTop T₁).mono fun _ hk ↦
-    max_eq_left hk
-  refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hHper hJ hX
-    he he_inj hde hc hJc hiso (σ' := fun k ↦ max (R k) T₁)
-    (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ (le_max_right _ _).trans_lt hs) subset_rfl))
-    (fun k s _ ↦ (hr k).2.1 s)
-    (fun k z hz ↦ (hr k).2.2 z ((le_max_right _ _).trans_lt hz.1)) (fun δ hδ ↦ ?_) hux
-    (hg.mono fun s hs t ht ↦ (hs t ht).congr' (hRT.mono fun k hk ↦ by simp only [hk]))
-  -- No energy is lost beyond the shifts, which are eventually the heights `Rₖ`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, (hρ.and hRT).mono fun k hk ↦ by simpa only [hk.2] using hk.1⟩
+  exact tendstoUniformlyOn_atTop_of_floer_Ioi_of_forall_tendstoUniformlyOn_atTop_of_eventually_le
+    hω hH' hHs' hJ' hJt' hJp' he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hux (hR.eventually_ge_atTop _) hE hg
 
 /-- **Without breaking along the output end, the limit of the associativity family keeps the end
 orbit.** Under the hypotheses on the data of
-`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_associativityPerturbation`, let
+`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_atTop_of_associativityPerturbation_endChart`, let
 `uₖ` be `C³` solutions whose loops `t ↦ uₖ(φ'_∞(s, t))` along the output end all converge uniformly
 to `e ∘ x` as `s → ∞`. Suppose that no energy is lost along the end: for every `δ > 0` there is `ρ`
 such that the energy of `uₖ ∘ φ'_∞` over `(ρ, ∞) × [0, 1]` is eventually less than `δ`. If
 `e(uₖ(φ'_∞(s, t))) → e(v(s, t))` for all large `s` and `t ∈ [0, 1]`, then the loops of `v` converge
 uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_endChart_associativityPerturbation_of_forall_tendstoUniformlyOn
+theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_associativityPerturbation_endChart
     (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hL : 2 < L)
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -902,22 +711,11 @@ theorem tendstoUniformlyOn_endChart_associativityPerturbation_of_forall_tendstoU
     (hv : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       Tendsto (fun k ↦ e (u k (endChart .inf (-(s, t))))) atTop (𝓝 (e (v (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    outputCylinderData hω hHout hHouts hJout hJt hJper he he_inj hnd
+  obtain ⟨hH', hHs', hJ', hJt', hJp'⟩ := outputData hω hHout hHouts hJout hJt hJper
   have hr (k : ℕ) := outputReading (H := H) (G := G) (G' := G') hHout (hHouts.of_le (by norm_num))
     hL (τ k) (hJe k) (hu k) (hfl k)
-  set T₁ := max T₀ 2
-  -- The limit along the end is the level at the constant shift `T₁`, shifted back.
-  have hlev : TendstoUniformlyOn (fun s t ↦ e (v (s + T₁, t))) (fun t ↦ e (x t)) atTop
-      (Icc 0 1) := by
-    refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hHper hJ hX
-      he he_inj hde hc hJc hiso (σ' := fun _ ↦ T₁) (fun k ↦ (hr k).1)
-      (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1) (fun δ hδ ↦ ?_) hux
-      (g' := fun z ↦ v (z.1 + T₁, z.2))
-      ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv)
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ - T₁, by simpa only [add_sub_cancel] using hρ⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  exact tendstoUniformlyOn_atTop_of_floer_Ioi_of_forall_tendstoUniformlyOn_atTop
+    hω hH' hHs' hJ' hJt' hJp' he he_inj hde hnd (fun k ↦ (hr k).1) (fun k ↦ (hr k).2.1)
+    (fun k ↦ (hr k).2.2) hux hE hv
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
