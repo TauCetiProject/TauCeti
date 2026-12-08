@@ -29,9 +29,7 @@ Floer operator between two such orbits, at every pair of non-resonant rates `c�
 
 for any compatible Floer data cylindrical near the ends with the end Hamiltonians
 `(c± / 2) ‖y‖²` and any map `u` asymptotic to the origin at both ends
-(`TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq` and, in the namespace
-`TauCeti.SymplecticForm`,
-`index_floerSobolevOperator_div_two_mul_norm_sq_eq_orbitConleyZehnderIndex_sub`).
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq`).
 Equivalently, the Cauchy–Riemann operator `∂s + i ∂t - c(s)` on `W^{1,2}(ℝ × S¹, F)`, with `c`
 equal to `c₋` near `-∞` and to `c₊` near `+∞`, has index `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`
 (`TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`). The index changes by `2 n` each time
@@ -56,9 +54,6 @@ shifting `c` by `2π k`: reading `∂s + i ∂t - c(s)` in the loop of frames `t
 * `TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq`: the index of the
   linearized Floer operator between the origins of `(c₋ / 2) ‖y‖²` and `(c₊ / 2) ‖y‖²` is
   `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`.
-* `index_floerSobolevOperator_div_two_mul_norm_sq_eq_orbitConleyZehnderIndex_sub`, in the
-  namespace `TauCeti.SymplecticForm`: this index is the difference of the Conley–Zehnder indices
-  of the two orbits.
 * `TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`: the index of `∂s + i ∂t - c(s)`.
 
 ## References
@@ -286,44 +281,6 @@ theorem index_floerSobolevOperator_div_two_mul_norm_sq {cm cp : ℝ}
     push_cast at em ep ⊢
     linear_combination h + ep - em
   exact_mod_cast key
-
-/-- **The index of the linearized Floer operator between quadratic Hamiltonians is a difference
-of Conley–Zehnder indices.** Under the hypotheses of
-`TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq`, the index of
-`D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` is `CZ(c₊) - CZ(c₋)`, the Conley–Zehnder index of the
-origin for `(c₊ / 2) ‖y‖²` minus that for `(c₋ / 2) ‖y‖²`, read in symplectic bases in which
-`Im ⟪·, ·⟫` has the matrix `J`. -/
-theorem index_floerSobolevOperator_div_two_mul_norm_sq_eq_orbitConleyZehnderIndex_sub {cm cp : ℝ}
-    (hcm : ∀ k : ℤ, cm ≠ 2 * π * k) (hcp : ∀ k : ℤ, cp ≠ 2 * π * k)
-    (hHm : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ cm / 2 * ‖y‖ ^ 2))
-    (hHp : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ cp / 2 * ‖y‖ ^ 2))
-    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
-    {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp (fun _ y ↦ cm / 2 * ‖y‖ ^ 2)
-      (fun _ y ↦ cp / 2 * ‖y‖ ^ 2) R u)
-    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
-    (hJc : ∀ z y, (imInnerSymplecticForm F).Compatible (J z y)) (hu : ContDiff ℝ 1 u)
-    (hum : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ 0) atBot (Icc 0 1))
-    (hδm : TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ cm / 2 * ‖y‖ ^ 2) u
-        (s, t)) 0 atBot (Icc 0 1))
-    (hup : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ 0) atTop (Icc 0 1))
-    (hδp : TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ cp / 2 * ‖y‖ ^ 2) u
-        (s, t)) 0 atTop (Icc 0 1)) :
-    (((imInnerSymplecticForm F).floerSobolevOperator 2
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) =
-      (imInnerSymplecticForm F).orbitConleyZehnderIndex hHp
-          (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) -
-        (imInnerSymplecticForm F).orbitConleyZehnderIndex hHm
-          (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) := by
-  rw [index_floerSobolevOperator_div_two_mul_norm_sq hcm hcp hcyl hJ hKs hKt hJc hu hum hδm hup
-    hδp, orbitConleyZehnderIndex_mul_norm_sq, orbitConleyZehnderIndex_mul_norm_sq,
-    div_div, div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcm,
-    ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcp]
-  push_cast
-  ring
 
 end Quadratic
 
