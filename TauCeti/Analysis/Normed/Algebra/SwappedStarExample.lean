@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.Order.Hom.GroupNorm
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 import Mathlib.Algebra.Star.Prod
 import Mathlib.Analysis.Complex.Order
@@ -31,11 +32,13 @@ and sum to one, so `star e₁ * e₁ = 0` although `e₁ ≠ 0`. Consequently:
   of `S` is zero.
 * `map_eq_zero_of_isProperStar`: every star algebra homomorphism, unital or not, from `S`
   into a star algebra with proper star (`star y * y = 0` only for `y = 0`), in particular into
-  any C⋆-algebra, vanishes. No continuity is assumed. So `S` has no faithful Hilbert-space
+  any C⋆-algebra, vanishes (`eq_zero_of_isProperStar` for bundled non-unital star algebra
+  homomorphisms). No continuity is assumed. So `S` has no faithful Hilbert-space
   representation (`not_injective`), and the zero map into the zero algebra has the universal
   property of the C⋆-envelope of `S` (`existsUnique_comp_zero`).
 * `apply_eq_zero_of_map_star_mul_self_eq_sq`: every additive seminorm `q` on `S` with
-  `q (star a * a) = q a ^ 2`, in particular every C⋆-seminorm, vanishes. So `S` carries no
+  `q (star a * a) = q a ^ 2`, in particular every C⋆-seminorm, vanishes
+  (`ringSeminorm_eq_zero` for bundled ring seminorms). So `S` carries no
   C⋆-norm (`exists_map_star_mul_self_ne_sq`, `not_cStarRing`).
 
 ## References
@@ -67,6 +70,11 @@ theorem norm_prodEquiv (x : S) : ‖prodEquiv x‖ = ‖x‖ :=
   -- `S` is defined to carry the norm of `ℂ × ℂ`, and `prodEquiv` is the identity.
   (rfl)
 
+/-- An element of `S` given by its coordinates has the norm of those coordinates in `ℂ × ℂ`. -/
+@[simp]
+theorem norm_prodEquiv_symm (p : ℂ × ℂ) : ‖prodEquiv.symm p‖ = ‖p‖ := by
+  rw [← norm_prodEquiv, prodEquiv.apply_symm_apply]
+
 /-- The norm of `S` is the maximum of the moduli of the coordinates. -/
 theorem norm_eq_max (x : S) : ‖x‖ = max ‖(prodEquiv x).1‖ ‖(prodEquiv x).2‖ := by
   rw [← norm_prodEquiv, Prod.norm_def]
@@ -82,6 +90,13 @@ theorem prodEquiv_star (x : S) :
   rw [show Star.star x = prodEquiv.symm (Prod.swap (Star.star (prodEquiv x))) from rfl,
     prodEquiv.apply_symm_apply]
   exact Prod.ext (Prod.snd_star _) (Prod.fst_star _)
+
+/-- The star of an element of `S` given by its coordinates swaps the conjugate coordinates. -/
+@[simp]
+theorem star_prodEquiv_symm (p : ℂ × ℂ) :
+    Star.star (prodEquiv.symm p) = prodEquiv.symm (Star.star p.2, Star.star p.1) := by
+  apply prodEquiv.injective
+  simp
 
 instance : StarRing S where
   star_involutive x := by
@@ -144,6 +159,7 @@ theorem e₁_mul_e₂ : e₁ * e₂ = 0 := by
 theorem e₂_mul_e₁ : e₂ * e₁ = 0 := by
   rw [mul_comm, e₁_mul_e₂]
 
+@[simp]
 theorem e₁_add_e₂ : e₁ + e₂ = 1 := by
   apply prodEquiv.injective
   ext <;> simp
@@ -156,9 +172,11 @@ theorem norm_e₁ : ‖e₁‖ = 1 := by
 theorem norm_e₂ : ‖e₂‖ = 1 := by
   simp [norm_eq_max]
 
+@[simp]
 theorem e₁_ne_zero : e₁ ≠ 0 :=
   norm_ne_zero_iff.1 (by simp)
 
+@[simp]
 theorem e₂_ne_zero : e₂ ≠ 0 :=
   norm_ne_zero_iff.1 (by simp)
 
@@ -211,6 +229,12 @@ algebra of bounded operators on a Hilbert space, is never injective. -/
 theorem not_injective (π : F) : ¬ Function.Injective π := fun h =>
   e₁_ne_zero (h (show π e₁ = π 0 by simp))
 
+/-- Every bundled non-unital star algebra homomorphism from `S` into a star algebra with
+proper star is zero. -/
+theorem eq_zero_of_isProperStar {B : Type*} [NonUnitalNonAssocSemiring B]
+    [DistribMulAction ℂ B] [StarAddMonoid B] [IsProperStar B] (π : S →⋆ₙₐ[ℂ] B) : π = 0 :=
+  NonUnitalStarAlgHom.ext (map_eq_zero_of_isProperStar π)
+
 end StarHom
 
 /-- The zero map from `S` into a zero star algebra `E` has the universal property of the
@@ -249,6 +273,12 @@ theorem exists_map_star_mul_self_ne_sq [AddGroupNormClass F S ℝ] (q : F) :
   by_contra! hq
   exact one_ne_zero ((map_eq_zero_iff_eq_zero q).1
     (apply_eq_zero_of_map_star_mul_self_eq_sq q hq 1))
+
+/-- Every ring seminorm `q` on `S` satisfying the C⋆-identity `q (star a * a) = q a ^ 2` is
+zero. -/
+theorem ringSeminorm_eq_zero (q : RingSeminorm S) (hq : ∀ a, q (star a * a) = q a ^ 2) :
+    q = 0 :=
+  RingSeminorm.eq_zero_iff.2 (apply_eq_zero_of_map_star_mul_self_eq_sq q hq)
 
 end Seminorm
 
