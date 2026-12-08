@@ -8,13 +8,13 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.DirectSum.Component
@@ -59,8 +59,8 @@ elements of `M`, on which such structure is defined. The image is represented in
   with `f ∘ d = e ∘ f`.
 * `LinearMap.homologyPiEquiv`: the homology of a product of square-zero endomorphisms, over an
   arbitrary index type, is the product of their homologies.
-* `LinearMap.homologyRTensorProdEquiv`: the homology of `d ⊗ 1` on `M ⊗ (S × S)` is the homology
-  of `d` tensored with `S × S`.
+* `LinearMap.homologyRTensorEquiv`: for a flat module `N`, the homology of `d ⊗ 1` on `M ⊗ N` is
+  the homology of `d` tensored with `N`.
 * `LinearEquiv.conjHomologyEquiv`: the equivalence from the homology of `d` to that of its
   conjugate `f ∘ d ∘ f⁻¹` by a semilinear equivalence `f`.
 * `LinearMap.mappingCone`: the mapping cone `(m, n) ↦ (-d m, f m + e n)` of a linear chain map
@@ -986,22 +986,94 @@ theorem lTensor_comp_lTensor_eq_zero (W : Type*) [AddCommGroup W] [Module S W]
     (hd : d ∘ₗ d = 0) : d.lTensor W ∘ₗ d.lTensor W = 0 := by
   rw [← lTensor_comp, hd, lTensor_zero]
 
-/-- **Homology commutes with tensoring by `S × S`.** For a square-zero endomorphism `d` of `M`,
-the homology of `d ⊗ 1` on `M ⊗ (S × S)` is the homology of `d` tensored with `S × S`: both are
-two copies of the homology of `d` (`TensorProduct.prodScalarRight`). -/
-noncomputable def homologyRTensorProdEquiv (hd : d ∘ₗ d = 0) :
-    (d.rTensor (S × S)).homology (d.rTensor_comp_rTensor_eq_zero (S × S) hd) ≃ₗ[S]
-      d.homology hd ⊗[S] (S × S) :=
-  ((prodScalarRight S S M).homologyEquiv _ _ (by ext m <;> simp)).trans
-    ((d.homologyProdEquiv d hd hd).trans (prodScalarRight S S _).symm)
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` induced by the inclusion of the cycles of `d`. -/
+private noncomputable def kerTensorToKerRTensor (N : Type*) [AddCommGroup N] [Module S N] :
+    ker d ⊗[S] N →ₗ[S] ker (d.rTensor N) :=
+  ((ker d).subtype.rTensor N).codRestrict (ker (d.rTensor N)) fun x => by
+    rw [mem_ker, ← comp_apply, ← rTensor_comp, comp_ker_subtype, rTensor_zero,
+      LinearMap.zero_apply]
 
-/-- The inverse of `homologyRTensorProdEquiv` sends the class of a cycle `z` of `d`, tensored with
-`w`, to the class of the cycle `z ⊗ w` of `d ⊗ 1`. -/
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` is the inclusion `ker d ⊗ N → M ⊗ N` followed by
+corestriction. -/
+private theorem coe_kerTensorToKerRTensor (N : Type*) [AddCommGroup N] [Module S N]
+    (x : ker d ⊗[S] N) :
+    (d.kerTensorToKerRTensor N x : M ⊗[S] N) = (ker d).subtype.rTensor N x :=
+  codRestrict_apply _ _ _
+
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` sends `z ⊗ n` to the cycle `z ⊗ n` of `d ⊗ 1`. -/
 @[simp]
-theorem homologyRTensorProdEquiv_symm_mk_tmul (hd : d ∘ₗ d = 0) (z : ker d) (w : S × S) :
-    (d.homologyRTensorProdEquiv hd).symm (Submodule.Quotient.mk z ⊗ₜ w) =
-      Submodule.Quotient.mk ⟨(z : M) ⊗ₜ w, tmul_mem_ker_rTensor z.property w⟩ := by
-  simp [homologyRTensorProdEquiv, LinearEquiv.symm_apply_eq, ← Submodule.Quotient.mk_smul]
+private theorem kerTensorToKerRTensor_tmul (N : Type*) [AddCommGroup N] [Module S N]
+    (z : ker d) (n : N) :
+    d.kerTensorToKerRTensor N (z ⊗ₜ n) = ⟨(z : M) ⊗ₜ n, tmul_mem_ker_rTensor z.property n⟩ :=
+  Subtype.ext <| by rw [coe_kerTensorToKerRTensor, rTensor_tmul, Submodule.coe_subtype]
+
+/-- The map `H(d) ⊗ N → H(d ⊗ 1)` sending the class of a cycle `z` of `d`, tensored with `n`, to
+the class of the cycle `z ⊗ n` of `d ⊗ 1`; a bijection when `N` is flat
+(`LinearMap.homologyRTensorEquiv`). -/
+private noncomputable def homologyTensorToHomologyRTensor (N : Type*) [AddCommGroup N]
+    [Module S N] (hd : d ∘ₗ d = 0) :
+    d.homology hd ⊗[S] N →ₗ[S] (d.rTensor N).homology (d.rTensor_comp_rTensor_eq_zero N hd) :=
+  TensorProduct.lift (d.boundariesInKer.liftQ ((TensorProduct.mk S (ker d) N).compr₂
+    ((d.rTensor N).boundariesInKer.mkQ ∘ₗ d.kerTensorToKerRTensor N))
+    fun b ⟨m, hm⟩ => by
+      ext n
+      simp only [compr₂_apply, mk_apply, comp_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
+        Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, kerTensorToKerRTensor_tmul]
+      exact ⟨m ⊗ₜ n, by rw [rTensor_tmul, hm, Submodule.coe_subtype]⟩)
+
+/-- On `ker d ⊗ N`, the map `H(d) ⊗ N → H(d ⊗ 1)` is the class of the image in `ker (d ⊗ 1)`. -/
+private theorem homologyTensorToHomologyRTensor_comp_rTensor_mkQ (N : Type*) [AddCommGroup N]
+    [Module S N] (hd : d ∘ₗ d = 0) :
+    d.homologyTensorToHomologyRTensor N hd ∘ₗ d.boundariesInKer.mkQ.rTensor N =
+      (d.rTensor N).boundariesInKer.mkQ ∘ₗ d.kerTensorToKerRTensor N := by
+  ext z n
+  simp [homologyTensorToHomologyRTensor]
+
+/-- For a flat module `N`, the map `H(d) ⊗ N → H(d ⊗ 1)` is bijective: flatness identifies the
+cycles of `d ⊗ 1` with `ker d ⊗ N`, and its boundaries with the image of the boundaries of `d`. -/
+private theorem bijective_homologyTensorToHomologyRTensor (N : Type*) [AddCommGroup N]
+    [Module S N] [Module.Flat S N] (hd : d ∘ₗ d = 0) :
+    Function.Bijective (d.homologyTensorToHomologyRTensor N hd) := by
+  have hcomp := d.homologyTensorToHomologyRTensor_comp_rTensor_mkQ N hd
+  have hinj : Function.Injective ((ker d).subtype.rTensor N) :=
+    Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun t ht => ?_, fun q => ?_⟩
+  · obtain ⟨x, rfl⟩ := rTensor_surjective N (Submodule.mkQ_surjective d.boundariesInKer) t
+    have hx := congr($hcomp x)
+    rw [comp_apply, ht, comp_apply, eq_comm, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, coe_kerTensorToKerRTensor] at hx
+    obtain ⟨y, hy⟩ := hx
+    -- `d` factors through the boundaries of `d`, so `x` is the image of a tensor of boundaries.
+    let d' : M →ₗ[S] d.boundariesInKer :=
+      (d.codRestrict (ker d) fun m => by rw [mem_ker, ← comp_apply, hd, LinearMap.zero_apply]
+        ).codRestrict d.boundariesInKer fun m => ⟨m, rfl⟩
+    have hy' := congrArg (rTensor N · y)
+      (show (ker d).subtype ∘ₗ d.boundariesInKer.subtype ∘ₗ d' = d from rfl)
+    simp only [rTensor_comp, comp_apply] at hy'
+    rw [← hinj (hy'.trans hy), ← comp_apply, ← rTensor_comp,
+      (exact_subtype_mkQ _).linearMap_comp_eq_zero, rTensor_zero, LinearMap.zero_apply]
+  · obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ q
+    obtain ⟨x, hx⟩ := (Module.Flat.rTensor_exact N (exact_subtype_ker_map d) y).mp y.property
+    exact ⟨d.boundariesInKer.mkQ.rTensor N x, by
+      rw [← comp_apply, hcomp, comp_apply]
+      exact congrArg _ (Subtype.ext ((d.coe_kerTensorToKerRTensor N x).trans hx))⟩
+
+/-- **Homology commutes with tensoring by a flat module.** For a square-zero endomorphism `d` of
+`M` and a flat module `N`, the homology of `d ⊗ 1` on `M ⊗ N` is the homology of `d` tensored with
+`N`. -/
+noncomputable def homologyRTensorEquiv (N : Type*) [AddCommGroup N] [Module S N]
+    [Module.Flat S N] (hd : d ∘ₗ d = 0) :
+    (d.rTensor N).homology (d.rTensor_comp_rTensor_eq_zero N hd) ≃ₗ[S] d.homology hd ⊗[S] N :=
+  (LinearEquiv.ofBijective _ (d.bijective_homologyTensorToHomologyRTensor N hd)).symm
+
+/-- The inverse of `homologyRTensorEquiv` sends the class of a cycle `z` of `d`, tensored with
+`n`, to the class of the cycle `z ⊗ n` of `d ⊗ 1`. -/
+@[simp]
+theorem homologyRTensorEquiv_symm_mk_tmul (N : Type*) [AddCommGroup N] [Module S N]
+    [Module.Flat S N] (hd : d ∘ₗ d = 0) (z : ker d) (n : N) :
+    (d.homologyRTensorEquiv N hd).symm (Submodule.Quotient.mk z ⊗ₜ n) =
+      Submodule.Quotient.mk ⟨(z : M) ⊗ₜ n, tmul_mem_ker_rTensor z.property n⟩ := by
+  simp [homologyRTensorEquiv, homologyTensorToHomologyRTensor]
 
 end Tensor
 
