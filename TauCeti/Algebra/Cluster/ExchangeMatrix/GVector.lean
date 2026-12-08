@@ -34,21 +34,28 @@ variable {K : Type*} [Fintype K] [DecidableEq K]
 /-- The grading map at a word in the principal pattern, initiated by the block row
 `(1 | -B)` on the mutable and frozen exponents. -/
 noncomputable def principalDegree (w : List K) : (K ⊕ K →₀ ℤ) →ₗ[ℤ] (K → ℤ) :=
-  B.principalExtension.mutateDegreeWord
+  B.principalExtension.degreeMutationWord
     (Matrix.toLin Finsupp.basisSingleOne (Pi.basisFun ℤ K)
       (fromCols (1 : Matrix K K ℤ) (-B.matrix))) w
+
+/-- The initial degree map is represented by the block row `(1 | -B)`. -/
+@[simp]
+theorem principalDegree_nil :
+    B.principalDegree [] = Matrix.toLin Finsupp.basisSingleOne (Pi.basisFun ℤ K)
+      (fromCols (1 : Matrix K K ℤ) (-B.matrix)) := by
+  rw [principalDegree, degreeMutationWord_nil]
 
 /-- Adjoining a direction to a word transports the grading through that last mutation. -/
 theorem principalDegree_append_singleton (w : List K) (k : K) :
     B.principalDegree (w ++ [k]) =
-      (B.principalExtension.mutationWord w).mutateDegree k (B.principalDegree w) := by
-  simp [principalDegree, mutateDegreeWord_append]
+      (B.principalExtension.mutationWord w).degreeMutation k (B.principalDegree w) := by
+  simp [principalDegree, degreeMutationWord_append]
 
 /-- At every word the degree of a principal frozen coordinate is its original degree. -/
 @[simp]
 theorem principalDegree_single_inr (w : List K) (j : K) :
     B.principalDegree w (Finsupp.single (Sum.inr j) 1) = -(B.matrix.col j) := by
-  rw [principalDegree, mutateDegreeWord_single_of_notMem_range]
+  rw [principalDegree, degreeMutationWord_single_of_notMem_range]
   · ext i
     have h := congrFun (Matrix.repr_toLin Finsupp.basisSingleOne (Pi.basisFun ℤ K)
       (fromCols (1 : Matrix K K ℤ) (-B.matrix)) (Finsupp.single (Sum.inr j) 1)) i
@@ -67,7 +74,13 @@ noncomputable def gMatrix (w : List K) : Matrix K K ℤ :=
 def cMatrix (w : List K) : Matrix K K ℤ :=
   (B.principalExtension.mutationWord w).matrix.submatrix Sum.inr id
 
+/-- Read a g-matrix entry from the degree assigned to the corresponding mutable exponent. -/
+theorem gMatrix_apply (w : List K) (i j : K) :
+    B.gMatrix w i j = B.principalDegree w (Finsupp.single (Sum.inl j) 1) i :=
+  (rfl)
+
 /-- A g-matrix column is the degree assigned to its mutable basis exponent. -/
+@[simp]
 theorem gMatrix_col (w : List K) (j : K) :
     (B.gMatrix w).col j = B.principalDegree w (Finsupp.single (Sum.inl j) 1) :=
   (rfl)
@@ -85,14 +98,14 @@ theorem toMatrix_principalDegree (w : List K) :
     LinearMap.toMatrix Finsupp.basisSingleOne (Pi.basisFun ℤ K) (B.principalDegree w) =
       fromCols (B.gMatrix w) (-B.matrix) := by
   ext i (j | j)
-  · simp [LinearMap.toMatrix_apply, Finsupp.coe_basisSingleOne, gMatrix]
+  · simp [LinearMap.toMatrix_apply, Finsupp.coe_basisSingleOne, gMatrix_apply]
   · simp [LinearMap.toMatrix_apply, Finsupp.coe_basisSingleOne, Matrix.col_apply]
 
 /-- The initial g-vectors form the standard basis. -/
 @[simp]
 theorem gMatrix_nil : B.gMatrix [] = 1 := by
   have h := B.toMatrix_principalDegree []
-  simp only [principalDegree, mutateDegreeWord_nil, LinearMap.toMatrix_toLin] at h
+  simp only [principalDegree_nil, LinearMap.toMatrix_toLin] at h
   exact congrArg (fun M : Matrix K (K ⊕ K) ℤ ↦ M.submatrix id Sum.inl) h.symm
 
 omit [Fintype K] in
@@ -101,6 +114,16 @@ omit [Fintype K] in
 theorem cMatrix_nil : B.cMatrix [] = 1 := by
   ext i j
   simp
+
+/-- Evaluate the principal degree of an exponent by multiplying by the full degree matrix. -/
+theorem principalDegree_apply_equivFunOnFinite_symm (w : List K) (v : K ⊕ K → ℤ) :
+    B.principalDegree w (Finsupp.equivFunOnFinite.symm v) =
+      fromCols (B.gMatrix w) (-B.matrix) *ᵥ v := by
+  funext i
+  simpa only [B.toMatrix_principalDegree, Pi.basisFun_repr, Finsupp.basisSingleOne_repr,
+    LinearEquiv.refl_apply, Finsupp.coe_equivFunOnFinite_symm] using
+    (congrFun (LinearMap.toMatrix_mulVec_repr Finsupp.basisSingleOne (Pi.basisFun ℤ K)
+      (B.principalDegree w) (Finsupp.equivFunOnFinite.symm v)) i).symm
 
 /-- The principal degree map annihilates each extended exchange column at every word. -/
 theorem principalDegree_column_eq_zero (w : List K) (j : K) :
@@ -111,37 +134,22 @@ theorem principalDegree_column_eq_zero (w : List K) (j : K) :
     have hmul : fromCols (1 : Matrix K K ℤ) (-B.matrix) * B.principalExtension.matrix = 0 := by
       rw [principalExtension_matrix, Matrix.fromCols_mul_fromRows]
       simp
-    ext a
-    have h := congrFun (LinearMap.toMatrix_mulVec_repr Finsupp.basisSingleOne (Pi.basisFun ℤ K)
-      (B.principalDegree []) (Finsupp.equivFunOnFinite.symm (B.principalExtension.matrix.col i))) a
-    rw [B.toMatrix_principalDegree, B.gMatrix_nil] at h
-    simpa only [Pi.basisFun_repr, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply,
-      Finsupp.coe_equivFunOnFinite_symm, ← Matrix.col_mul_eq_mulVec_col, hmul, Matrix.col_apply,
-      Matrix.zero_apply, Pi.zero_apply] using h.symm
-  have hcols (i : K) : B.principalDegree [] (Finsupp.equivFunOnFinite.symm
-      (fun a ↦ B.principalExtension.matrix a i / (1 : ℤ))) = 0 := by
-    have hc : (fun a ↦ B.principalExtension.matrix a i / (1 : ℤ)) =
-        B.principalExtension.matrix.col i := funext fun a ↦ by
-      rw [Int.ediv_one, Matrix.col_apply]
-    rw [hc]
-    exact hinit i
-  have h := B.principalExtension.mutateDegreeWord_dividedColumn_eq_zero (B.principalDegree [])
-    (1 : K → ℤ) (fun _ ↦ zero_lt_one) (fun _ _ ↦ one_dvd _) hcols w j
-  have hc : (fun i ↦ (B.principalExtension.mutationWord w).matrix i j / (1 : ℤ)) =
-      (B.principalExtension.mutationWord w).matrix.col j := funext fun i ↦ by
-    rw [Int.ediv_one, Matrix.col_apply]
-  simpa only [principalDegree, mutateDegreeWord_nil, Pi.one_apply, hc] using h
+    rw [B.principalDegree_apply_equivFunOnFinite_symm, B.gMatrix_nil,
+      ← Matrix.col_mul_eq_mulVec_col, hmul, Matrix.col_zero, Pi.zero_apply]
+  simpa only [principalDegree, degreeMutationWord_nil] using
+    B.principalExtension.degreeMutationWord_column_eq_zero (B.principalDegree []) hinit w j
 
 omit [Fintype K] in
-private theorem principalExtension_mutationWord_matrix (w : List K) :
+/-- The mutated principal extension has the mutated exchange matrix above the c-matrix. -/
+theorem principalExtension_mutationWord_matrix_eq_fromRows (w : List K) :
     (B.principalExtension.mutationWord w).matrix =
       fromRows (B.mutationWord w).matrix (B.cMatrix w) := by
   have hm := congrArg ExchangeMatrix.matrix
     (B.principalExtension.principal_mutationWord w)
   rw [principal_principalExtension] at hm
   ext (i | i) j
-  · have hin : (Function.Embedding.inl : K ↪ K ⊕ K) i = Sum.inl i := rfl
-    simpa only [principal_matrix, submatrix_apply, id_eq, fromRows_apply_inl, hin] using
+  · simpa only [principal_matrix, submatrix_apply, id_eq, fromRows_apply_inl,
+      Function.Embedding.inl_apply] using
       congrArg (fun M : Matrix K K ℤ ↦ M i j) hm
   · simp
 
@@ -151,22 +159,19 @@ theorem gMatrix_mul_mutationWord_eq (w : List K) :
     B.gMatrix w * (B.mutationWord w).matrix = B.matrix * B.cMatrix w := by
   have hzero : fromCols (B.gMatrix w) (-B.matrix) *
       (B.principalExtension.mutationWord w).matrix = 0 := by
-    ext i j
-    have h := congrFun (LinearMap.toMatrix_mulVec_repr Finsupp.basisSingleOne (Pi.basisFun ℤ K)
-      (B.principalDegree w) (Finsupp.equivFunOnFinite.symm
-        ((B.principalExtension.mutationWord w).matrix.col j))) i
-    simpa only [B.toMatrix_principalDegree, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply,
-      Finsupp.coe_equivFunOnFinite_symm, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply,
-      B.principalDegree_column_eq_zero, map_zero, Finsupp.zero_apply, Matrix.zero_apply] using h
-  rw [B.principalExtension_mutationWord_matrix, Matrix.fromCols_mul_fromRows, Matrix.neg_mul,
-    ← sub_eq_add_neg, sub_eq_zero] at hzero
+    apply Matrix.ext_col
+    intro j
+    rw [Matrix.col_mul_eq_mulVec_col, ← B.principalDegree_apply_equivFunOnFinite_symm,
+      B.principalDegree_column_eq_zero, Matrix.col_zero, Pi.zero_apply]
+  rw [B.principalExtension_mutationWord_matrix_eq_fromRows, Matrix.fromCols_mul_fromRows,
+    Matrix.neg_mul, ← sub_eq_add_neg, sub_eq_zero] at hzero
   exact hzero
 
 /-- Mutating in direction `k` leaves every other g-vector unchanged. -/
-@[simp]
+@[simp↓]
 theorem gMatrix_col_append_singleton_of_ne (w : List K) {j k : K} (h : j ≠ k) :
     (B.gMatrix (w ++ [k])).col j = (B.gMatrix w).col j := by
-  simp [gMatrix_col, principalDegree_append_singleton, mutateDegree_single_of_ne, h]
+  simp [gMatrix_col, principalDegree_append_singleton, degreeMutation_single_of_ne, h]
 
 /-- The principal g-vector recurrence. The mutable positive column is weighted by the
 current g-matrix and the frozen positive column by the negative initial exchange matrix. -/
@@ -174,22 +179,20 @@ theorem gMatrix_col_append_singleton_self (w : List K) (k : K) :
     (B.gMatrix (w ++ [k])).col k =
       B.gMatrix w *ᵥ (fun i ↦ ((B.mutationWord w).matrix i k)⁺) -
         B.matrix *ᵥ (fun i ↦ (B.cMatrix w i k)⁺) - (B.gMatrix w).col k := by
-  have hin : (Function.Embedding.inl : K ↪ K ⊕ K) k = Sum.inl k := rfl
-  have hdpos := mutateDegree_single_self_of_column_eq_zero _ _ _
+  have hdpos := degreeMutation_single_self_of_column_eq_zero _ _ _
     (B.principalDegree_column_eq_zero w k)
-  rw [hin] at hdpos
+  rw [Function.Embedding.inl_apply] at hdpos
   rw [gMatrix_col, principalDegree_append_singleton, hdpos, ← gMatrix_col]
   congr 1
   let a : K ⊕ K → ℤ := fun i ↦ ((B.principalExtension.mutationWord w).matrix i k)⁺
   have hs : a ∘ Sum.inl = fun i ↦ ((B.mutationWord w).matrix i k)⁺ := by
     funext i
-    simp only [Function.comp_apply, a, B.principalExtension_mutationWord_matrix, fromRows_apply_inl]
-  have hd := LinearMap.toMatrix_mulVec_repr Finsupp.basisSingleOne (Pi.basisFun ℤ K)
-    (B.principalDegree w) (Finsupp.equivFunOnFinite.symm a)
-  ext i
-  have hf : a ∘ Sum.inr = fun j ↦ (B.cMatrix w j k)⁺ := rfl
-  simpa only [toMatrix_principalDegree, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply,
-    Finsupp.coe_equivFunOnFinite_symm, Matrix.fromCols_mulVec, hs, hf, Matrix.neg_mulVec,
-    ← sub_eq_add_neg, Pi.basisFun_repr, a] using (congrFun hd i).symm
+    simp only [Function.comp_apply, a, B.principalExtension_mutationWord_matrix_eq_fromRows,
+      fromRows_apply_inl]
+  have hf : a ∘ Sum.inr = fun i ↦ (B.cMatrix w i k)⁺ := by
+    funext i
+    simp only [Function.comp_apply, a, cMatrix_apply]
+  rw [B.principalDegree_apply_equivFunOnFinite_symm w a, Matrix.fromCols_mulVec, hs, hf,
+    Matrix.neg_mulVec, ← sub_eq_add_neg]
 
 end TauCeti.ExchangeMatrix
