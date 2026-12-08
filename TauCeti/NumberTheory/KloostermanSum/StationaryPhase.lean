@@ -63,7 +63,8 @@ Kloosterman sum `K(1, ψ; a, b)` is the sum of `ψ(a x + b x⁻¹)` over the uni
 theorem kloostermanSum_one_eq_sum_filter_of_mul_self_eq_zero [Fintype R] [DecidableEq R]
     {t : R} (ht : t * t = 0) {ψ : AddChar R R'} (hψ : ψ.IsPrimitive) (a b : R) :
     kloostermanSum 1 ψ a b =
-      ∑ x : Rˣ with t * (a * x - b * ((x⁻¹ : Rˣ) : R)) = 0, ψ (a * x + b * ((x⁻¹ : Rˣ) : R)) := by
+      ∑ x : Rˣ with t * (a * x - b * ((x⁻¹ : Rˣ) : R)) = 0,
+        ψ (a * x + b * ((x⁻¹ : Rˣ) : R)) := by
   set g : Rˣ → R' := fun x ↦ ψ (a * x + b * ↑x⁻¹)
   set w : Rˣ → R := fun x ↦ t * (a * x - b * ↑x⁻¹)
   have hS : kloostermanSum 1 ψ a b = ∑ x, g x := by
