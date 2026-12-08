@@ -141,7 +141,7 @@ theorem tendsto_one_sub_iterate_pgf_zero_add_div (hm0 : ν.offspringMean ≠ 0)
     rw [pow_succ']
     refine hlim.congr' (.of_forall fun n ↦ ?_)
     simp only [Function.comp_def]
-    rw [show n + (k + 1) = n + k + 1 by omega,
+    rw [← Nat.add_assoc,
       div_mul_div_cancel₀ (one_sub_iterate_pgf_zero_pos hm0 (n + k)).ne']
 
 end TauCeti.Probability
