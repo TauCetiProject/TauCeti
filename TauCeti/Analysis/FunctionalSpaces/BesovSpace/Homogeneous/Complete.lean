@@ -154,7 +154,7 @@ private theorem exists_tendsto_blockSum_atBot_and_norm_le (hs : RealizationCondi
       (Lp.toTemperedDistributionCLM F volume ∞).continuous
     simp only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, ← hg] at hlow
     simpa only [blockSum_apply, Lp.toTemperedDistributionCLM_apply] using
-      hlow.tendsto_sum_Ioc_atBot
+      TauCeti.tendsto_sum_Ioc_atBot_iff.2 (by simpa only [zero_sub] using hlow.tendsto_sum_nat)
   · refine (hw.norm_le_of_bounded ((hK u).1.mul_left C₀).hasSum hgn').trans ?_
     rw [tsum_mul_left, mul_assoc]
     exact mul_le_mul_of_nonneg_left (hK u).2 hC₀
@@ -187,7 +187,8 @@ private theorem exists_tendsto_blockSum_atTop_and_norm_le :
       show s - 1 + (1 - s) = 0 by ring, besselPotential_zero, ContinuousLinearMap.id_apply,
       hΔ, coe_block] at hhigh
     simpa only [blockSum_apply, ContinuousLinearMap.comp_apply,
-      Lp.toTemperedDistributionCLM_apply] using hhigh.tendsto_sum_Ioc_atTop
+      Lp.toTemperedDistributionCLM_apply] using
+      TauCeti.tendsto_sum_Ioc_atTop_iff.2 (by simpa only [zero_add] using hhigh.tendsto_sum_nat)
 
 variable (F φ s p q) in
 /-- The low-frequency part `∑_{j ≤ 0} Pⱼ u` of the realisation, as a bounded linear map into

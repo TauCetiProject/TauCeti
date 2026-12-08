@@ -77,7 +77,7 @@ private theorem jacobiTheta_two_div_add (N : ℕ) [NeZero N] {δ : ℂ} (hδ : 0
     rw [add_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, zero_add]
     exact hδ
   rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂,
-    tsum_int_eq_sum_fin_tsum ((summable_jacobiTheta₂_term_iff _ _).2 hτ) N, Finset.mul_sum]
+    ((summable_jacobiTheta₂_term_iff _ _).2 hτ).tsum_int_eq_sum_fin_tsum N, Finset.mul_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   set a : ℂ := (r : ℕ) / N with ha
   -- Each residue class is a shifted theta series in `T`, to which the functional equation applies.
