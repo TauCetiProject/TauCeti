@@ -151,8 +151,8 @@ theorem vecMulVec_single_sub_single_mulVec {R : Type*} [CommRing R] [DecidableEq
     (i j : n) (z : n → R) :
     vecMulVec (Pi.single i 1 - Pi.single j 1) (Pi.single i 1 - Pi.single j 1) *ᵥ z =
       (z i - z j) • (Pi.single i 1 - Pi.single j 1 : n → R) := by
-  rw [vecMulVec_mulVec, sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
-  exact funext fun k ↦ mul_comm _ _
+  rw [vecMulVec_mulVec, sub_dotProduct, single_one_dotProduct, single_one_dotProduct,
+    op_smul_eq_smul]
 
 /-- A square-zero matrix annihilates every vector in two multiplications. -/
 theorem mulVec_mulVec_eq_zero_of_sq_eq_zero [DecidableEq n] {R : Type*} [Semiring R]
