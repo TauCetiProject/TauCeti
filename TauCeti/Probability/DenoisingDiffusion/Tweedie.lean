@@ -298,8 +298,8 @@ theorem memLp_noisyScore (hX : HasLaw X μ₀ P)
   refine (((hZ.memLp IsGaussian.memLp_two_id).condExp
     (m := MeasurableSpace.comap (fun ω ↦ c • X ω + s • Z ω) inferInstance)
     one_le_two).const_smul (-s⁻¹)).ae_eq ?_
-  filter_upwards [tweedie_noise hX hZ hXZ hXm hZm hs] with ω hω
-  rw [Pi.smul_apply, hω, smul_smul, neg_mul_neg, inv_mul_cancel₀ hs, one_smul]
+  filter_upwards [tweedie_noise (c := c) hX hZ hXZ hXm hZm hs] with ω hω
+  simp [hω, smul_smul, hs]
 
 /-- **Tweedie's formula.** If `X` is integrable with law `μ₀`, `Z` is a standard Gaussian vector
 independent of `X`, both are measurable, `c ≠ 0` and `s ≠ 0`, then the conditional expectation of

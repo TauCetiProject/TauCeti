@@ -15,7 +15,7 @@ public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -485,13 +485,8 @@ theorem noisyScore_eq_zero_of_not_isFiniteMeasure {R : ℝ}
 /-- The score is measurable, for every measure and every signal and noise level. -/
 @[fun_prop]
 theorem measurable_noisyScore (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) :
-    Measurable (noisyScore μ₀ c s) := by
-  have h : noisyScore μ₀ c s =
-      (toDual ℝ _).symm ∘ fderiv ℝ fun y ↦ Real.log (smoothedDensity μ₀ c s y) := by
-    funext y
-    rw [noisyScore_apply, gradient, Function.comp_apply]
-  rw [h]
-  exact (toDual ℝ _).symm.continuous.measurable.comp (measurable_fderiv ℝ _)
+    Measurable (noisyScore μ₀ c s) :=
+  measurable_gradient fun y ↦ Real.log (smoothedDensity μ₀ c s y)
 
 /-- **The score is `∇p / p`.** -/
 theorem noisyScore_eq_inv_smul_gradient [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)

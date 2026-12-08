@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
 # Orthogonality of the conditional expectation in `L²`
@@ -46,28 +46,13 @@ variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 /-- **Orthogonality of the conditional-expectation residual.** If `f` is a.e. `m`-measurable and
 `g` is integrable, with values in a real inner product space, then the residual `g - μ[g | m]` is
 orthogonal to `f`: `∫ ⟪f, g - μ[g | m]⟫ = 0`. No integrability of the inner product is assumed:
-without it the integral is `0` by convention. For real-valued functions this is
-`TauCeti.MeasureTheory.integral_mul_sub_condExp`. -/
+without it the integral is `0` by convention. This is
+`TauCeti.MeasureTheory.integral_bilin_sub_condExp` for the inner product; for real-valued
+functions it is `TauCeti.MeasureTheory.integral_mul_sub_condExp`. -/
 theorem integral_inner_sub_condExp (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {f g : Ω → E}
     (hf : AEStronglyMeasurable[m] f μ) (hg : Integrable g μ) :
-    ∫ ω, inner ℝ (f ω) (g ω - μ[g | m] ω) ∂μ = 0 := by
-  by_cases hfg : Integrable (fun ω ↦ inner ℝ (f ω) (g ω - μ[g | m] ω)) μ
-  swap
-  · exact integral_undef hfg
-  -- The residual has conditional expectation `0`.
-  have hres : μ[g - μ[g | m] | m] =ᵐ[μ] 0 := by
-    refine (condExp_sub hg integrable_condExp m).trans ?_
-    rw [condExp_of_stronglyMeasurable hm stronglyMeasurable_condExp integrable_condExp, sub_self]
-  have hpull := condExp_bilin_of_aestronglyMeasurable_left (innerSL ℝ) hf
-    (g := g - μ[g | m]) hfg (hg.sub integrable_condExp)
-  have hzero : μ[fun ω ↦ inner ℝ (f ω) (g ω - μ[g | m] ω) | m] =ᵐ[μ] 0 := by
-    filter_upwards [hpull, hres] with ω h1 h2
-    refine h1.trans ?_
-    rw [h2, Pi.zero_apply, map_zero, Pi.zero_apply]
-  calc ∫ ω, inner ℝ (f ω) (g ω - μ[g | m] ω) ∂μ
-      = ∫ ω, μ[fun ω ↦ inner ℝ (f ω) (g ω - μ[g | m] ω) | m] ω ∂μ :=
-        (integral_condExp hm).symm
-    _ = 0 := by simp [integral_congr_ae hzero]
+    ∫ ω, inner ℝ (f ω) (g ω - μ[g | m] ω) ∂μ = 0 :=
+  integral_bilin_sub_condExp (innerSL ℝ) hm hf hg
 
 /-- **Pythagoras for the conditional expectation.** For a finite measure, a square integrable `g`
 and a square integrable a.e. `m`-measurable `f`, with values in a real inner product space,

@@ -11,7 +11,6 @@ public import TauCeti.Probability.DenoisingDiffusion.Tweedie
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 import TauCeti.Probability.Distributions.Chi.Gaussian
-import TauCeti.Probability.Distributions.ChiSquared.Basic
 
 /-!
 # Denoising score matching
@@ -136,17 +135,19 @@ private theorem integral_norm_noisyScore_add_sq (hX : HasLaw X μ₀ P)
   have := hZ.isProbabilityMeasure
   -- The second moment of the noise is the dimension.
   have hZ₂ : ∫ ω, ‖Z ω‖ ^ 2 ∂P = Fintype.card ι := by
-    have h := integral_map (μ := stdGaussian (EuclideanSpace ℝ ι))
-      (φ := fun z ↦ ‖z‖ ^ 2) (f := id) (by fun_prop) aestronglyMeasurable_id
-    simp only [id_eq] at h
-    rw [stdGaussian_map_norm_sq, integral_id_chiSquaredMeasure (Nat.cast_nonneg _),
-      finrank_euclideanSpace] at h
-    rw [← Function.comp_def (fun z ↦ ‖z‖ ^ 2) Z, hZ.integral_comp (by fun_prop), h]
+    rw [← Function.comp_def (fun z ↦ ‖z‖ ^ 2) Z, hZ.integral_comp (by fun_prop),
+      integral_norm_sq_stdGaussian, finrank_euclideanSpace]
   have h := integral_norm_sub_smul_noise_sq (c := c) hX hZ hXZ hXm hZm hs (-s⁻¹) measurable_const
     (memLp_const (0 : EuclideanSpace ℝ ι))
-  simp only [zero_sub, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, neg_mul,
-    inv_mul_cancel₀ hs, neg_smul, one_smul, ← sub_eq_add_neg] at h
-  simp_rw [integral_const_mul, hZ₂, ← neg_add', norm_neg, inv_pow, ← div_eq_inv_mul] at h
+  have hneg (ω : Ω) : ‖(-s⁻¹ * s) • noisyScore μ₀ c s (c • X ω + s • Z ω) + -s⁻¹ • Z ω‖ =
+      ‖noisyScore μ₀ c s (c • X ω + s • Z ω) + s⁻¹ • Z ω‖ := by
+    rw [← norm_neg]
+    congr 1
+    simp [inv_mul_cancel₀ hs]
+    abel
+  simp only [hneg, zero_sub, zero_add, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    integral_const_mul, hZ₂] at h
+  field_simp at h ⊢
   linarith
 
 /-- **The score of the observation has second moment at most `d / s²`.** If `X` has law `μ₀`, `Z`
@@ -180,7 +181,11 @@ theorem dsm_eq_esm_add (hX : HasLaw X μ₀ P)
     ← sub_eq_add_neg] at h
   rw [h, ← integral_norm_noisyScore_add_sq (c := c) hX hZ hXZ hXm hZm hs]
   congr 1
-  simp_rw [← norm_neg (-noisyScore μ₀ c s _ - _), neg_sub', sub_neg_eq_add, neg_neg]
+  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+  dsimp only
+  rw [← norm_neg]
+  congr 2
+  abel
 
 /-- **The score minimizes the denoising objective, and only the score does.** Under the
 hypotheses of `TauCeti.Probability.dsm_eq_esm_add`, a measurable `f` with `f(Y)` square integrable
