@@ -667,8 +667,9 @@ theorem IsRestricted.evalAtHom_apply (hb : ‖b‖ ≤ c) (f : IsRestricted.subr
 
 /-- Evaluation at a point of norm at most `c` commutes with powers of a series restricted at `c`. -/
 theorem IsRestricted.evalAt_pow (hf : f.IsRestricted c) (n : ℕ) (hb : ‖b‖ ≤ c) :
-    (f ^ n).evalAt b = f.evalAt b ^ n :=
-  map_pow (IsRestricted.evalAtHom R hb) ⟨f, hf⟩ n
+    (f ^ n).evalAt b = f.evalAt b ^ n := by
+  simpa only [IsRestricted.evalAtHom_apply, SubmonoidClass.coe_pow] using
+    map_pow (IsRestricted.evalAtHom R hb) ⟨f, hf⟩ n
 
 end Restricted
 
