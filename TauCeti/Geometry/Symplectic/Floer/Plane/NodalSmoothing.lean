@@ -268,14 +268,14 @@ theorem contDiff_nodalSmoothingCoeff {n : ℕ∞} :
 /-- **The neck parameter is at most `c` exactly below the threshold `exp (2π c)`.** For a gluing
 parameter `τ > 0`, the neck parameter `log τ / (2π)` is at most `c` exactly when
 `τ ≤ exp (2π c)`. -/
-theorem log_div_two_pi_le_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
+private theorem log_div_two_pi_le_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
     Real.log τ / (2 * π) ≤ c ↔ τ ≤ Real.exp (2 * π * c) := by
   rw [div_le_iff₀ Real.two_pi_pos, mul_comm c, Real.log_le_iff_le_exp hτ]
 
 /-- **The neck parameter is at least `c` exactly above the threshold `exp (2π c)`.** For a
 gluing parameter `τ > 0`, the neck parameter `log τ / (2π)` is at least `c` exactly when
 `exp (2π c) ≤ τ`. -/
-theorem le_log_div_two_pi_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
+private theorem le_log_div_two_pi_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
     c ≤ Real.log τ / (2 * π) ↔ Real.exp (2 * π * c) ≤ τ := by
   rw [le_div_iff₀ Real.two_pi_pos, mul_comm c, Real.le_log_iff_exp_le hτ]
 
