@@ -71,6 +71,15 @@ theorem two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q :
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
       mul_le_mul_of_nonneg_left hρ (by positivity)
 
+/-- The product `r √ρ(w)` of the conformal scale of the end chart at `ζ` and the square root of the
+cylindrical weight at `w = φ'_q(ζ)` is at least `1`, since it is at least `2π`
+(`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`). -/
+theorem one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q : Puncture)
+    (ζ : ℝ × ℝ) :
+    1 ≤ (positiveEndBandChart q).scale ζ *
+      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) := by
+  linarith [Real.two_le_pi, two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]
+
 /-- **The `t`-derivative in the cylindrical metric, read in an end chart.** At the point
 `φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the
 cylindrical metric `ρ (ds² + dt²)` of the pair of pants, is at most `1 / 2π` times the derivative

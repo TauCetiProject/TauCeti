@@ -133,59 +133,6 @@ private theorem norm_sub_le_of_floerJetCoeff (ω : SymplecticForm V) {H : ℝ �
     (J' := (Je z.2 (g z')).toLinearMap.toContinuousLinearMap) (ω.floerJetCoeff_def _ _ _ _ _)
     (by rw [floerJetCoeff_def, hz]) (norm_endRotation_comp_sub_comp_le _ _ z.2 _ _) hX hY hδ hη hB
 
-/-- The stationary cylinder operator of a continuous loop `x`, for a jointly `C²` Hamiltonian `H`
-and a `C¹` family `J_e(t)` of structures, is bounded on `[0, 1]`. -/
-private theorem exists_forall_mem_Icc_norm_stationaryJetCoeff_le (ω : SymplecticForm V)
-    {H : ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry H)) {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {x : ℝ → V} (hxc : Continuous x) :
-    ∃ Bst, ∀ t ∈ Icc (0 : ℝ) 1, ‖stationaryJetCoeff (fun t ↦ Je t (x t))
-      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t)‖ ≤ Bst := by
-  have hS : Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
-    (continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t))
-      (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hHs)).comp (continuous_id.prodMk hxc)
-  obtain ⟨Bst, hBst⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    ((continuous_stationaryJetCoeff (hJe.continuous.comp (continuous_id.prodMk hxc)) hS).comp
-      (continuous_const.prodMk continuous_id) (f := fun t : ℝ ↦ ((0 : ℝ), t))).continuousOn
-  exact ⟨Bst, fun t ht ↦ by simpa only [Function.comp_apply, id_eq] using hBst t ht⟩
-
-/-- Along a map `v` along which the coefficient field on jets of the end datum `H(t) dt` is
-bounded by `B_v`, the structures `J_e(t, v)` are bounded by `B_v`: they are its leading
-coefficient. -/
-private theorem norm_le_of_forall_norm_floerJetCoeff_le (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    {Je : ℝ → V → AlmostComplexStructure V} {v : ℝ × ℝ → V} {Bv : ℝ}
-    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
-    ‖(Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-  (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
-
-/-- **Bounded coefficients along a map converging to an orbit.** If `f(s, ·)` converges in `C¹` to
-an orbit `x` of `H` along `l`, uniformly in `t`, then the coefficient field on jets of the end datum
-`H(t) dt` along `f` is eventually bounded along `l`, uniformly in `t ∈ [0, 1]`. -/
-private theorem exists_eventually_forall_norm_floerJetCoeff_le (ω : SymplecticForm V)
-    {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
-    {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJep : Periodic Je 1) {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
-    {l : Filter ℝ} {f : ℝ × ℝ → V} (hfx : TendstoUniformly (fun s t ↦ f (s, t)) x l)
-    (hdfx : TendstoUniformly (fun s t ↦ fderiv ℝ f (s, t))
-      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l) :
-    ∃ B, ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) f (s, t)‖ ≤ B := by
-  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJe hxc
-  refine ⟨Bst + 1, ?_⟩
-  filter_upwards [Metric.tendstoUniformly_iff.1
-    (tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJe hJep hHs hH hxc hxp hfx hdfx) 1
-      one_pos] with s hs t ht
-  have h := hs t
-  rw [dist_comm, dist_eq_norm] at h
-  have hb := hBst t ht
-  linarith [norm_le_norm_add_norm_sub' (ω.floerJetCoeff
-    (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) f
-      (s, t)) (stationaryJetCoeff (fun t ↦ Je t (x t))
-        (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t))]
-
 /-- **The plane solves the end equation far out.** If beyond the height `T₀ ≥ 2` of the end lift `φ`
 the structures are `J_e(t)` and a `C¹` map `u` of the plane solves the Floer equation of the
 perturbation of the plane, then `u ∘ φ` solves the Floer equation of the end datum `H(t) dt` there.
