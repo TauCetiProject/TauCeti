@@ -6,22 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Trace
 public import TauCeti.RepresentationTheory.BaseChange
 
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapEquiv
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # Rational Galois descent of Mordell–Weil spaces
 
 Let `W` be a Weierstrass curve and `L/K` a field extension. The automorphisms `σ ∈ Gal(L/K)` act
 on the points of `W` over `L` by group automorphisms; this is the integral representation
-`galoisRepresentation`, and its scalar extension `Representation.baseChange` is the action on the
-rational space `ℚ ⊗[ℤ] W(L)`. Base change of points
-`W(K) → W(L)` induces a `ℚ`-linear map `baseChangeRat : ℚ ⊗[ℤ] W(K) → ℚ ⊗[ℤ] W(L)` with image in
-the invariants.
+`WeierstrassCurve.Affine.Point.galoisRepresentation` (in
+`TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic`), and its scalar extension
+`Representation.baseChange` is the action on the rational space `ℚ ⊗[ℤ] W(L)`. Base change of
+points `W(K) → W(L)` induces a `ℚ`-linear map `baseChangeRat : ℚ ⊗[ℤ] W(K) → ℚ ⊗[ℤ] W(L)` with
+image in the invariants.
 
 When `L/K` is finite Galois of degree `h = [L : K]`, this map is an isomorphism onto the
 invariants:
@@ -37,9 +37,9 @@ invariants of `ℚ ⊗[ℤ] W(L)`; the point of the construction here is the exp
 how averaged Heegner points are written.
 
 The descent is a statement about rational vector spaces, not about points: a point `P ∈ W(L)`
-whose conjugates `σ P` differ from `P` by torsion gives an invariant vector `1 ⊗ P` without being
-the base change of a point over `K`. The vector it does come from is the average of `P`, whose
-`h`-th multiple is `1 ⊗ Tr_{L/K}(P)`.
+whose conjugates `σ P` differ from `P` by torsion gives an invariant vector `1 ⊗ P` even though
+`P` need not be the base change of a point over `K`. The vector it does come from is the average
+of `P`, whose `h`-th multiple is `1 ⊗ Tr_{L/K}(P)`.
 
 This is the form in which Heegner points enter the Gross–Zagier formula: a combination of
 Galois-conjugate points over a ring class field which is invariant under the Galois group is
@@ -47,8 +47,6 @@ read as a vector of `ℚ ⊗[ℤ] E(K)`.
 
 ## Main definitions
 
-* `WeierstrassCurve.Affine.Point.galoisRepresentation`: the representation of `Gal(L/K)` on
-  `W(L)`, viewed as a `ℤ`-module.
 * `WeierstrassCurve.Affine.Point.baseChangeRat`: the base change `ℚ ⊗[ℤ] W(K) →ₗ[ℚ] ℚ ⊗[ℤ] W(L)`.
 * `WeierstrassCurve.Affine.Point.averageRat`: the normalised average
   `ℚ ⊗[ℤ] W(L) →ₗ[ℚ] ℚ ⊗[ℤ] W(K)`.
@@ -79,24 +77,6 @@ namespace WeierstrassCurve.Affine.Point
 
 variable {R : Type*} [CommRing R] {W : WeierstrassCurve R} (K L : Type*) [Field K] [Field L]
   [DecidableEq K] [DecidableEq L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
-
-omit [DecidableEq K] in
-/-- **The Galois representation on points** of `W` over `L/K`: an automorphism `σ ∈ Gal(L/K)`
-acts on the group `W(L)`, viewed as a `ℤ`-module, by applying `σ` to the coordinates of the
-points. Its scalar extension `Representation.baseChange ℚ` is the action on the rational space
-`ℚ ⊗[ℤ] W(L)`. -/
-noncomputable def galoisRepresentation :
-    Representation ℤ Gal(L/K) (W⁄L).toAffine.Point where
-  toFun σ := (map (W' := W) σ.toAlgHom).toIntLinearMap
-  map_one' := LinearMap.ext map_id
-  map_mul' σ τ := LinearMap.ext (map_toAlgHom_mul K L σ τ)
-
-omit [DecidableEq K] in
-/-- The Galois representation on points applies `σ` to the coordinates. -/
-@[simp]
-theorem galoisRepresentation_apply (σ : Gal(L/K)) (P : (W⁄L).toAffine.Point) :
-    galoisRepresentation K L σ P = map σ.toAlgHom P :=
-  (rfl)
 
 /-- **Base change of rational points**: the `ℚ`-linear map `ℚ ⊗[ℤ] W(K) → ℚ ⊗[ℤ] W(L)` induced
 by the inclusion `W(K) → W(L)`. -/
@@ -138,9 +118,7 @@ omit [DecidableEq K] in
 theorem one_tmul_mem_invariants_iff (P : (W⁄L).toAffine.Point) :
     (1 : ℚ) ⊗ₜ[ℤ] P ∈ ((galoisRepresentation (W := W) K L).baseChange ℚ).invariants ↔
       ∀ σ : Gal(L/K), IsOfFinAddOrder (map σ.toAlgHom P - P) := by
-  simp only [Representation.mem_invariants, Representation.baseChange_apply,
-    LinearMap.baseChange_tmul, galoisRepresentation_apply,
-    ← TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder (A := ℚ), TensorProduct.tmul_sub, sub_eq_zero]
+  simp only [Representation.one_tmul_mem_invariants_baseChange_iff, galoisRepresentation_apply]
 
 variable [FiniteDimensional K L] [IsGalois K L]
 
