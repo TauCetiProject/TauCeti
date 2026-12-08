@@ -156,6 +156,12 @@ theorem spin_eq_one_sub_two_mul_bit (x : ι → Bool) (i : ι) : spin x i = 1 - 
 theorem bit_eq_one_sub_spin_div_two (x : ι → Bool) (i : ι) : bit x i = (1 - spin x i) / 2 := by
   cases h : x i <;> norm_num [h]
 
+/-- Summing the bits of `x` over `s` counts the elements of `s` where `x` is `true`. -/
+@[simp]
+theorem sum_bit_eq_card_filter (s : Finset ι) (x : ι → Bool) :
+    ∑ i ∈ s, bit x i = #{i ∈ s | x i} := by
+  simp [bit_def, sum_boole]
+
 /-- The total spin of a configuration is the number of sites minus twice the number of spins
 `-1`, that is, of the sites where the configuration is `true`. -/
 theorem sum_spin_eq_card_sub_two_mul_card [Fintype ι] (x : ι → Bool) :
