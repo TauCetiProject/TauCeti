@@ -23,9 +23,8 @@ products, `Finsupp.coeFnNonUnitalAlgHom`.
 
 Functions `s : ι → ℕ` act on exponents `μ : ι →₀ ℕ` by the pointwise product
 `(s • μ) i = s i * μ i` (`Finsupp.pointwiseScalarSemiring`). For nonzero entries `s i` this
-action is injective, and dividing each entry `α i` by `s i` with remainder writes every exponent
-`α` as `s • μ + ν` with `ν i < s i`. This is the exponent arithmetic of the substitution
-`X i ↦ X i ^ s i` in power series.
+action is injective; this is the exponent arithmetic of the substitution `X i ↦ X i ^ s i` in
+power series. Entrywise division by `s` with remainder is in `TauCeti.Data.Finsupp.DivMod`.
 
 ## Main results
 
@@ -33,9 +32,6 @@ action is injective, and dividing each entry `α i` by `s i` with remainder writ
   scalar action of `b`.
 * `Finsupp.support_pointwise_smul_subset`: the support of `s • μ` lies in that of `μ`.
 * `Finsupp.pointwise_smul_right_injective`: for nonzero `s i`, `μ ↦ s • μ` is injective.
-* `Finsupp.exists_pointwise_smul_add_eq`: every exponent is `s • μ + ν` with `ν i < s i`.
-* `Finsupp.exists_pointwise_smul_eq_of_forall_dvd`: an exponent whose entries are divisible by
-  the entries of `s` is `s • μ`.
 -/
 
 public section
@@ -101,27 +97,6 @@ theorem pointwise_smul_right_injective (hs : ∀ i, s i ≠ 0) :
     Function.Injective fun μ : ι →₀ ℕ ↦ s • μ := fun μ μ' h ↦
   Finsupp.ext fun i ↦ Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (hs i))
     (by simpa using DFunLike.congr_fun h i)
-
-/-- The exponent `i ↦ f (α i) (s i)` for an operation `f` with `f 0 n = 0`, such as the entrywise
-quotient or remainder of `α` by `s`; it is supported in the support of `α`. -/
-private noncomputable def entrywise (f : ℕ → ℕ → ℕ) (hf : ∀ n, f 0 n = 0) (s : ι → ℕ) (α : ι →₀ ℕ) :
-    ι →₀ ℕ :=
-  onFinset α.support (fun i ↦ f (α i) (s i)) fun i h ↦
-    mem_support_iff.mpr fun h0 ↦ h (by simp [h0, hf])
-
-/-- Every exponent `α` is `s • μ + ν` with `ν i < s i` for all `i`, for the entrywise quotients
-`μ i = α i / s i` and remainders `ν i = α i % s i`. -/
-theorem exists_pointwise_smul_add_eq (hs : ∀ i, s i ≠ 0) (α : ι →₀ ℕ) :
-    ∃ μ ν : ι →₀ ℕ, (∀ i, ν i < s i) ∧ s • μ + ν = α :=
-  ⟨entrywise (· / ·) Nat.zero_div s α, entrywise (· % ·) Nat.zero_mod s α,
-    fun i ↦ by simpa [entrywise] using Nat.mod_lt _ (Nat.pos_of_ne_zero (hs i)),
-    Finsupp.ext fun i ↦ by simp [entrywise, Nat.div_add_mod]⟩
-
-/-- An exponent `α` with `s i ∣ α i` for all `i` is `s • μ` for its entrywise quotients `μ`. -/
-theorem exists_pointwise_smul_eq_of_forall_dvd {α : ι →₀ ℕ} (h : ∀ i, s i ∣ α i) :
-    ∃ μ : ι →₀ ℕ, s • μ = α :=
-  ⟨entrywise (· / ·) Nat.zero_div s α,
-    Finsupp.ext fun i ↦ by simp [entrywise, Nat.mul_div_cancel' (h i)]⟩
 
 end PointwiseSMulExponent
 

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Expand
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Rescale
 
+import TauCeti.Data.Finsupp.DivMod
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map

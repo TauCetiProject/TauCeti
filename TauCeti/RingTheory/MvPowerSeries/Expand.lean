@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.MvPowerSeries.Expand
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import TauCeti.Data.Nat.ModEq
 -- Proof-only: entrywise division of exponents by the exponents of an expansion.
+import TauCeti.Data.Finsupp.DivMod
+-- Proof-only: the pointwise action of the exponents of an expansion.
 import TauCeti.Data.Finsupp.Pointwise
 -- Proof-only: the quotient by `p` has characteristic `p`.
 import Mathlib.Algebra.CharP.Quotient
