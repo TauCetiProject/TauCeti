@@ -142,12 +142,17 @@ theorem coe_atkinLehner :
       !![0, -1; (ℓ : ℚ_[ℓ]), 0] :=
   (rfl)
 
+/-- `ℓ` times an `ℓ`-adic integer has norm less than `1`. -/
+private theorem norm_natCast_mul_lt_one {x : ℚ_[ℓ]} (hx : ‖x‖ ≤ 1) : ‖(ℓ : ℚ_[ℓ]) * x‖ < 1 := by
+  rw [norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg _) hx).trans_lt Padic.norm_p_lt_one
+
 /-- The underlying matrix of `w_ℓ⁻¹` is `!![0, ℓ⁻¹; -1, 0]`. -/
 -- Not a simp lemma: `simp` first rewrites the coercion of an inverse by `Matrix.coe_units_inv`.
 theorem coe_atkinLehner_inv :
     (((atkinLehner ℓ)⁻¹ : GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![0, (ℓ : ℚ_[ℓ])⁻¹; -1, 0] := by
-  have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero
+  have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := NeZero.ne _
   rw [Matrix.coe_units_inv, coe_atkinLehner]
   refine Matrix.inv_eq_left_inv ?_
   simp [hℓ, Matrix.one_fin_two]
@@ -172,7 +177,7 @@ theorem coe_atkinLehner_mul_mul_inv (g : GL (Fin 2) ℚ_[ℓ]) :
         Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![(g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 1 1, -(g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 1 0 / ℓ;
         -ℓ * (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 0 1, (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 0 0] := by
-  have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero
+  have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := NeZero.ne _
   rw [Units.val_mul, Units.val_mul, coe_atkinLehner_inv, coe_atkinLehner,
     Matrix.eta_fin_two (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ])]
   ext i j
@@ -181,9 +186,7 @@ theorem coe_atkinLehner_mul_mul_inv (g : GL (Fin 2) ℚ_[ℓ]) :
 /-- **`w_ℓ` normalises `U₀(ℓ)`**: conjugation by `w_ℓ` maps `U₀(ℓ)` into itself. -/
 theorem atkinLehner_mul_mul_inv_mem {g : GL (Fin 2) ℚ_[ℓ]} (hg : g ∈ GL2Iwahori ℓ) :
     atkinLehner ℓ * g * (atkinLehner ℓ)⁻¹ ∈ GL2Iwahori ℓ := by
-  have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero
-  have hℓn : ‖(ℓ : ℚ_[ℓ])‖ = (ℓ : ℝ)⁻¹ := Padic.norm_p
-  have hℓpos : (0 : ℝ) < ℓ := by exact_mod_cast (Fact.out : ℓ.Prime).pos
+  have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := NeZero.ne _
   obtain ⟨hgK, hg10⟩ := mem_iff.mp hg
   obtain ⟨hent, hdet⟩ := GLPadicInt.mem_iff.mp hgK
   -- The norm takes values in `ℓ ^ ℤ`, so `‖g₁₀‖ < 1` means `‖g₁₀‖ ≤ ℓ⁻¹`.
@@ -194,16 +197,12 @@ theorem atkinLehner_mul_mul_inv_mem {g : GL (Fin 2) ℚ_[ℓ]} (hg : g ∈ GL2Iw
     fin_cases i <;> fin_cases j
     · simpa using hent 1 1
     · have : ‖-(g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 1 0 / ℓ‖ ≤ 1 := by
-        rw [norm_div, norm_neg, hℓn, div_le_one (inv_pos.mpr hℓpos)]
+        rw [norm_div, norm_neg, div_le_one (norm_pos_iff.mpr hℓ), Padic.norm_p]
         exact h10
       simpa using this
     · have : ‖-ℓ * (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 0 1‖ ≤ 1 := by
-        rw [norm_mul, norm_neg, hℓn]
-        calc (ℓ : ℝ)⁻¹ * ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 0 1‖ ≤ (ℓ : ℝ)⁻¹ * 1 :=
-              mul_le_mul_of_nonneg_left (hent 0 1) (by positivity)
-          _ ≤ 1 := by
-              rw [mul_one]
-              exact inv_le_one_of_one_le₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_le)
+        rw [neg_mul, norm_neg]
+        exact (norm_natCast_mul_lt_one (hent 0 1)).le
       simpa using this
     · simpa using hent 0 0
   · rw [coe_atkinLehner_mul_mul_inv, Matrix.det_fin_two_of, ← hdet,
@@ -212,12 +211,8 @@ theorem atkinLehner_mul_mul_inv_mem {g : GL (Fin 2) ℚ_[ℓ]} (hg : g ∈ GL2Iw
     field_simp
   · rw [coe_atkinLehner_mul_mul_inv]
     simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
-      norm_neg, norm_mul, hℓn]
-    calc (ℓ : ℝ)⁻¹ * ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) 0 1‖ ≤ (ℓ : ℝ)⁻¹ * 1 :=
-          mul_le_mul_of_nonneg_left (hent 0 1) (by positivity)
-      _ < 1 := by
-          rw [mul_one]
-          exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_lt)
+      neg_mul, norm_neg]
+    exact norm_natCast_mul_lt_one (hent 0 1)
 
 end GL2Iwahori
 
@@ -247,12 +242,6 @@ theorem atkinLehner_mem_normalizer : atkinLehner ℓ ∈ GL2IwahoriNormalizer �
 theorem val_det_atkinLehner : (GeneralLinearGroup.det (atkinLehner ℓ) : ℚ_[ℓ]) = ℓ := by
   simp [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two_of]
 
-/-- A matrix `X` with `X g = g h` is the conjugate `g h g⁻¹`. -/
-private theorem coe_mul_mul_inv_eq {g h : GL (Fin 2) ℚ_[ℓ]} {X : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]}
-    (hX : X * (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) = g * h) :
-    ((g * h * g⁻¹ : GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) = X := by
-  rw [Units.val_mul, Units.val_mul, ← hX, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
-
 /-- The unipotent matrix `!![1, 1; 0, 1]`, an element of `U₀(ℓ)`. -/
 private noncomputable def upperUnipotent : GL (Fin 2) ℚ_[ℓ] :=
   GeneralLinearGroup.mkOfDetNeZero !![1, 1; 0, 1] (by simp [Matrix.det_fin_two_of])
@@ -268,14 +257,11 @@ private theorem upperUnipotent_mem : upperUnipotent (ℓ := ℓ) ∈ GL2Iwahori 
   · simp [upperUnipotent]
 
 private theorem lowerUnipotent_mem : lowerUnipotent (ℓ := ℓ) ∈ GL2Iwahori ℓ := by
-  have hℓ : ‖(ℓ : ℚ_[ℓ])‖ < 1 := by
-    rw [Padic.norm_p]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_lt)
   refine mem_iff.mpr ⟨GLPadicInt.mem_iff.mpr ⟨fun i j ↦ ?_, ?_⟩, ?_⟩
   · fin_cases i <;> fin_cases j <;> simp [lowerUnipotent,
       inv_le_one_of_one_le₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_le : (1 : ℝ) ≤ ℓ)]
   · simp [lowerUnipotent, Matrix.det_fin_two_of]
-  · simpa [lowerUnipotent] using hℓ
+  · simpa [lowerUnipotent] using Padic.norm_p_lt_one (p := ℓ)
 
 /-- The entries of an element `g = !![a, b; c, d]` of the normaliser with `‖det g‖ = 1` satisfy
 `‖a‖² ≤ 1`, `‖c‖² < 1`, `‖b‖² ≤ ℓ` and `‖d‖² ≤ ℓ`. Conjugating `!![1, 1; 0, 1] ∈ U₀(ℓ)` by `g`
@@ -286,7 +272,6 @@ private theorem norm_entries_of_mem_normalizer {g : GL (Fin 2) ℚ_[ℓ]}
     (hg : g ∈ GL2IwahoriNormalizer ℓ) {a b c d : ℚ_[ℓ]}
     (hA : (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) = !![a, b; c, d]) (hdet : ‖a * d - b * c‖ = 1) :
     ‖a‖ ^ 2 ≤ 1 ∧ ‖c‖ ^ 2 < 1 ∧ ‖b‖ ^ 2 ≤ ℓ ∧ ‖d‖ ^ 2 ≤ ℓ := by
-  have hℓn : ‖(ℓ : ℚ_[ℓ])‖ = (ℓ : ℝ)⁻¹ := Padic.norm_p
   have hℓpos : (0 : ℝ) < ℓ := by exact_mod_cast (Fact.out : ℓ.Prime).pos
   obtain ⟨D, hDdef⟩ : ∃ D, D = a * d - b * c := ⟨_, rfl⟩
   rw [← hDdef] at hdet
@@ -296,15 +281,13 @@ private theorem norm_entries_of_mem_normalizer {g : GL (Fin 2) ℚ_[ℓ]}
   -- The two conjugates.
   have hu : ((g * upperUnipotent * g⁻¹ : GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![1 - a * c / D, a ^ 2 / D; -(c ^ 2 / D), 1 + a * c / D] := by
-    refine coe_mul_mul_inv_eq ?_
-    rw [hA]
+    rw [Units.val_mul, Units.val_mul, eq_comm, Units.eq_mul_inv_iff_mul_eq, hA]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [upperUnipotent] <;> field_simp <;>
       subst hDdef <;> ring
   have hl : ((g * lowerUnipotent * g⁻¹ : GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![1 + ℓ * b * d / D, -(ℓ * b ^ 2 / D); ℓ * d ^ 2 / D, 1 - ℓ * b * d / D] := by
-    refine coe_mul_mul_inv_eq ?_
-    rw [hA]
+    rw [Units.val_mul, Units.val_mul, eq_comm, Units.eq_mul_inv_iff_mul_eq, hA]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [lowerUnipotent] <;> field_simp <;>
       subst hDdef <;> ring
@@ -315,23 +298,24 @@ private theorem norm_entries_of_mem_normalizer {g : GL (Fin 2) ℚ_[ℓ]}
   rw [hu] at ha hu10
   rw [hl] at hb hl10
   simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
-    norm_neg, norm_div, norm_mul, norm_pow, hdet, div_one, hℓn] at ha hb hu10 hl10
+    norm_neg, norm_div, norm_mul, norm_pow, hdet, div_one, Padic.norm_p] at ha hb hu10 hl10
   rw [inv_mul_le_iff₀ hℓpos, mul_one] at hb
   rw [inv_mul_lt_iff₀ hℓpos, mul_one] at hl10
   exact ⟨ha, hu10, hb, hl10.le⟩
 
-/-- **An element of the normaliser with unit determinant lies in `U₀(ℓ)`.** For
-`g = !![a, b; c, d]`, the conjugates of `!![1, 1; 0, 1]` and `!![1, 0; ℓ, 1]` by `g` lie in
-`U₀(ℓ)`, which bounds `‖a‖² ≤ 1`, `‖c‖² < 1` and `‖b‖², ‖d‖² ≤ ℓ`. Since the norm takes values
-in `ℓ ^ ℤ` and `ℓ < ℓ ^ 2`, the entries `a, b, d` are integral and `‖c‖ < 1`. -/
+/-- **An element of the normaliser with unit determinant lies in `U₀(ℓ)`**: an element of
+`N(U₀(ℓ))` whose determinant has norm `1` lies in `U₀(ℓ)`. -/
 theorem mem_of_mem_normalizer_of_norm_det_eq_one {g : GL (Fin 2) ℚ_[ℓ]}
     (hg : g ∈ GL2IwahoriNormalizer ℓ) (hdet : ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]).det‖ = 1) :
     g ∈ GL2Iwahori ℓ := by
   obtain ⟨a, b, c, d, hA⟩ : ∃ a b c d : ℚ_[ℓ],
       (g : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) = !![a, b; c, d] := ⟨_, _, _, _, Matrix.eta_fin_two _⟩
   have hdet' : ‖a * d - b * c‖ = 1 := by rwa [hA, Matrix.det_fin_two_of] at hdet
+  -- Conjugating `!![1, 1; 0, 1]` and `!![1, 0; ℓ, 1]` by `g` stays in `U₀(ℓ)`, which bounds
+  -- `‖a‖² ≤ 1`, `‖c‖² < 1` and `‖b‖², ‖d‖² ≤ ℓ`.
   obtain ⟨ha, hc, hb, hd⟩ := norm_entries_of_mem_normalizer hg hA hdet'
-  -- A `ℓ`-adic number `x` with `‖x‖² ≤ ℓ` is integral: otherwise `‖x‖ ≥ ℓ`.
+  -- A `ℓ`-adic number `x` with `‖x‖² ≤ ℓ` is integral: the norm takes values in `ℓ ^ ℤ`, so
+  -- otherwise `‖x‖ ≥ ℓ` and `‖x‖² ≥ ℓ² > ℓ`.
   have hint (x : ℚ_[ℓ]) (hx : ‖x‖ ^ 2 ≤ ℓ) : ‖x‖ ≤ 1 := by
     have hℓ : (1 : ℝ) < ℓ := by exact_mod_cast (Fact.out : ℓ.Prime).one_lt
     have h := Padic.norm_le_pow_iff_norm_lt_pow_add_one x 0
@@ -348,6 +332,11 @@ theorem mem_of_mem_normalizer_of_norm_det_eq_one {g : GL (Fin 2) ℚ_[ℓ]}
   · rw [hA]
     exact (pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp hc
 
+/-- The determinant of `w_ℓⁿ` has norm `ℓ⁻ⁿ`. -/
+theorem norm_val_det_atkinLehner_zpow (n : ℤ) :
+    ‖(GeneralLinearGroup.det (atkinLehner ℓ ^ n) : ℚ_[ℓ])‖ = (ℓ : ℝ) ^ (-n) := by
+  simp
+
 /-- **`N(U₀(ℓ))` is generated by `U₀(ℓ)` and `w_ℓ`**: an element of `GL₂(ℚ_ℓ)` normalises `U₀(ℓ)`
 exactly when it is `u w_ℓⁿ` for some `u ∈ U₀(ℓ)` and `n ∈ ℤ`. One can take `n` to be the valuation
 of the determinant. -/
@@ -357,10 +346,11 @@ theorem mem_normalizer_iff {g : GL (Fin 2) ℚ_[ℓ]} :
   · set n := (GeneralLinearGroup.det g : ℚ_[ℓ]).valuation
     refine ⟨g * atkinLehner ℓ ^ (-n), mem_of_mem_normalizer_of_norm_det_eq_one
       (mul_mem hg (zpow_mem (atkinLehner_mem_normalizer ℓ) _)) ?_, n, by group⟩
-    rw [← GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, map_zpow,
-      Units.val_zpow_eq_zpow_val, val_det_atkinLehner, norm_mul, Padic.norm_p_zpow,
-      Padic.norm_eq_zpow_neg_valuation (GeneralLinearGroup.det g).ne_zero, neg_neg,
-      ← zpow_add₀ (by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero), neg_add_cancel, zpow_zero]
+    rw [← GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, norm_mul,
+      norm_val_det_atkinLehner_zpow,
+      Padic.norm_eq_zpow_neg_valuation (GeneralLinearGroup.det g).ne_zero,
+      ← zpow_add₀ (by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero)]
+    simp [n]
   · rintro ⟨u, hu, n, rfl⟩
     exact mul_mem (Subgroup.le_normalizer hu) (zpow_mem (atkinLehner_mem_normalizer ℓ) _)
 
@@ -402,10 +392,8 @@ private theorem normalizerHom_bijective : Function.Bijective (normalizerHom (ℓ
     -- Taking norms of determinants, `‖ℓ ^ n‖ = 1`, so `n = 0`.
     have hn : x.right.toAdd = 0 := by
       have h := congrArg (fun g : GL (Fin 2) ℚ_[ℓ] ↦ ‖(GeneralLinearGroup.det g : ℚ_[ℓ])‖) hx'
-      simp only [map_mul, map_zpow, Units.val_mul, Units.val_zpow_eq_zpow_val, norm_mul,
-        val_det_atkinLehner, norm_val_det_eq_one x.left.property, one_mul, Padic.norm_p_zpow,
-        map_one,
-        Units.val_one, norm_one] at h
+      simp only [map_mul, Units.val_mul, norm_mul, norm_val_det_atkinLehner_zpow,
+        norm_val_det_eq_one x.left.property, one_mul, map_one, Units.val_one, norm_one] at h
       exact neg_eq_zero.mp ((zpow_eq_one_iff_right₀ (by positivity)
         (by exact_mod_cast (Fact.out : ℓ.Prime).ne_one)).mp h)
     rw [hn, zpow_zero, mul_one] at hx'
@@ -429,7 +417,7 @@ theorem coe_normalizerEquiv_apply (x : GL2Iwahori ℓ ⋊[atkinLehnerConj ℓ] M
 /-- The isomorphism `U₀(ℓ) ⋊ ℤ ≃* N(U₀(ℓ))` sends `(u, 0)` to `u`. -/
 @[simp]
 theorem normalizerEquiv_inl (u : GL2Iwahori ℓ) :
-    normalizerEquiv ℓ (SemidirectProduct.inl u) = ⟨u, Subgroup.le_normalizer u.property⟩ :=
+    normalizerEquiv ℓ (SemidirectProduct.inl u) = Subgroup.inclusion Subgroup.le_normalizer u :=
   Subtype.ext (by simp)
 
 /-- The isomorphism `U₀(ℓ) ⋊ ℤ ≃* N(U₀(ℓ))` sends `(1, n)` to `w_ℓⁿ`. -/
@@ -440,8 +428,10 @@ theorem normalizerEquiv_inr (n : Multiplicative ℤ) :
   Subtype.ext (by simp)
 
 /-- The isomorphism `N(U₀(ℓ)) ≃* U₀(ℓ) ⋊ ℤ` sends `u ∈ U₀(ℓ)` to `(u, 0)`. -/
-theorem normalizerEquiv_symm_apply_of_mem {g : GL (Fin 2) ℚ_[ℓ]} (hg : g ∈ GL2Iwahori ℓ) :
-    (normalizerEquiv ℓ).symm ⟨g, Subgroup.le_normalizer hg⟩ = SemidirectProduct.inl ⟨g, hg⟩ := by
+@[simp]
+theorem normalizerEquiv_symm_inclusion (u : GL2Iwahori ℓ) :
+    (normalizerEquiv ℓ).symm (Subgroup.inclusion Subgroup.le_normalizer u) =
+      SemidirectProduct.inl u := by
   rw [MulEquiv.symm_apply_eq, normalizerEquiv_inl]
 
 /-- The isomorphism `N(U₀(ℓ)) ≃* U₀(ℓ) ⋊ ℤ` sends `w_ℓ` to `(1, 1)`. -/
@@ -472,9 +462,8 @@ private theorem lift_compat {H : Type*} [Group H] (f : GL2Iwahori ℓ →* H) (M
   -- Conjugation by `w_ℓ⁻¹` is inverse to conjugation by `w_ℓ`.
   have h₂ (u : GL2Iwahori ℓ) : f (atkinLehnerConj ℓ (.ofAdd (-1)) u) = M⁻¹ * f u * M := by
     have h := h₁ (atkinLehnerConj ℓ (.ofAdd (-1)) u)
-    rw [← MulAut.mul_apply, ← map_mul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one,
-      MulAut.one_apply] at h
-    rw [h]
+    rw [ofAdd_neg, map_inv, MulAut.apply_inv_self] at h
+    rw [ofAdd_neg, map_inv, h]
     group
   ext u
   obtain ⟨m, rfl⟩ : ∃ m : ℤ, Multiplicative.ofAdd m = n := ⟨n.toAdd, rfl⟩
@@ -492,7 +481,7 @@ private theorem lift_compat {H : Type*} [Group H] (f : GL2Iwahori ℓ →* H) (M
 
 /-- **The universal property of `N(U₀(ℓ))`**: a homomorphism `f` out of `U₀(ℓ)` and an element `M`
 with `f (w_ℓ u w_ℓ⁻¹) = M f(u) M⁻¹` extend to a homomorphism out of `N(U₀(ℓ))` sending `w_ℓ` to `M`
-(`TauCeti.GL2Iwahori.normalizerLift_apply_of_mem`,
+(`TauCeti.GL2Iwahori.normalizerLift_inclusion`,
 `TauCeti.GL2Iwahori.normalizerLift_atkinLehner`). It is the only one
 (`TauCeti.GL2Iwahori.normalizer_hom_ext`). -/
 noncomputable def normalizerLift {H : Type*} [Group H] (f : GL2Iwahori ℓ →* H) (M : H)
@@ -511,10 +500,11 @@ variable {H : Type*} [Group H] {f : GL2Iwahori ℓ →* H} {M : H}
       M * f u * M⁻¹}
 
 /-- `TauCeti.GL2Iwahori.normalizerLift` extends `f`. -/
-theorem normalizerLift_apply_of_mem {g : GL (Fin 2) ℚ_[ℓ]} (hg : g ∈ GL2Iwahori ℓ) :
-    normalizerLift f M hf ⟨g, Subgroup.le_normalizer hg⟩ = f ⟨g, hg⟩ := by
+@[simp]
+theorem normalizerLift_inclusion (u : GL2Iwahori ℓ) :
+    normalizerLift f M hf (Subgroup.inclusion Subgroup.le_normalizer u) = f u := by
   rw [normalizerLift, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    normalizerEquiv_symm_apply_of_mem hg, SemidirectProduct.lift_inl]
+    normalizerEquiv_symm_inclusion, SemidirectProduct.lift_inl]
 
 /-- `TauCeti.GL2Iwahori.normalizerLift` sends `w_ℓ` to `M`. -/
 @[simp]
@@ -529,15 +519,16 @@ end normalizerLift
 /-- **Homomorphisms out of `N(U₀(ℓ))` are determined by their restriction to `U₀(ℓ)` and their value
 at `w_ℓ`.** -/
 theorem normalizer_hom_ext {H : Type*} [Group H] {F₁ F₂ : GL2IwahoriNormalizer ℓ →* H}
-    (h₁ : ∀ (g : GL (Fin 2) ℚ_[ℓ]) (hg : g ∈ GL2Iwahori ℓ),
-      F₁ ⟨g, Subgroup.le_normalizer hg⟩ = F₂ ⟨g, Subgroup.le_normalizer hg⟩)
+    (h₁ : ∀ u : GL2Iwahori ℓ,
+      F₁ (Subgroup.inclusion Subgroup.le_normalizer u) =
+        F₂ (Subgroup.inclusion Subgroup.le_normalizer u))
     (h₂ : F₁ ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ =
       F₂ ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩) :
     F₁ = F₂ := by
   have h : F₁.comp (normalizerEquiv ℓ).toMonoidHom = F₂.comp (normalizerEquiv ℓ).toMonoidHom := by
     refine SemidirectProduct.hom_ext (MonoidHom.ext fun u ↦ ?_) (MonoidHom.ext_mint ?_)
     · simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, normalizerEquiv_inl] using
-        h₁ u u.property
+        h₁ u
     · simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, normalizerEquiv_inr,
         toAdd_ofAdd, zpow_one] using h₂
   ext g

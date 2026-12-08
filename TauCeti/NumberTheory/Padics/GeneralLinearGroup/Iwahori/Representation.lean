@@ -26,8 +26,9 @@ this file constructs the representations of `N(U₀(ℓ))` over `k` built from t
 * For any exponents and `a ∈ kˣ`, the representation `TauCeti.GL2Iwahori.normalizerRep` on `k²`
   in which `U₀(ℓ)` acts by `diag(χ_{m₁,m₂}, χ_{m₂,m₁})` and `w_ℓ` by `!![0, a; 1, 0]`. The central
   element `-ℓ = w_ℓ²` acts by the scalar `a`. When `m₁ ≢ m₂` modulo `ℓ - 1`, the two characters
-  are distinct and the representation is absolutely irreducible
-  (`TauCeti.GL2Iwahori.isIrreducible_ofGL_normalizerRep`); exchanging `m₁` and `m₂` gives a
+  are distinct and the representation is irreducible
+  (`TauCeti.GL2Iwahori.isIrreducible_ofGL_normalizerRep`); its matrices then span `M₂(k)`
+  (`TauCeti.GL2Iwahori.span_range_normalizerRep_eq_top`). Exchanging `m₁` and `m₂` gives a
   conjugate representation (`TauCeti.GL2Iwahori.normalizerRep_swap`), so it is indexed by the
   unordered pair `{m₁, m₂}` and `a`.
 
@@ -52,7 +53,7 @@ Over an algebraic closure of `𝔽_ℓ`, these are all the irreducible smooth re
   exchanges `χ_{m₁,m₂}` and `χ_{m₂,m₁}`.
 * `TauCeti.GL2Iwahori.normalizerCharacter_atkinLehner_sq`: `-ℓ = w_ℓ²` acts on the extension of
   `χ_{m,m}` by `a²`.
-* `TauCeti.GL2Iwahori.coe_normalizerRep_apply_of_mem`: the restriction of `normalizerRep` to
+* `TauCeti.GL2Iwahori.coe_normalizerRep_inclusion`: the restriction of `normalizerRep` to
   `U₀(ℓ)` is the sum of `χ_{m₁,m₂}` and `χ_{m₂,m₁}`.
 * `TauCeti.GL2Iwahori.normalizerRep_atkinLehner_sq`: `-ℓ = w_ℓ²` acts on `normalizerRep` by `a`.
 * `TauCeti.GL2Iwahori.isIrreducible_ofGL_normalizerRep`: for `m₁ ≢ m₂` modulo `ℓ - 1`,
@@ -95,11 +96,11 @@ noncomputable def normalizerCharacter (m : ℤ) (a : kˣ) : GL2IwahoriNormalizer
     simp [iwahoriCharacter_mulEquiv_symm_atkinLehner_conj, mul_inv_cancel_comm]
 
 /-- The extension of `χ_{m,m}` restricts to `χ_{m,m}` on `U₀(ℓ)`. -/
-theorem normalizerCharacter_apply_of_mem {m : ℤ} {a : kˣ} {g : GL (Fin 2) ℚ_[ℓ]}
-    (hg : g ∈ GL2Iwahori ℓ) :
-    normalizerCharacter ℓ k m a ⟨g, Subgroup.le_normalizer hg⟩ =
-      iwahoriCharacter ℓ k m m ((mulEquiv ℓ).symm ⟨g, hg⟩) := by
-  rw [normalizerCharacter, normalizerLift_apply_of_mem, MonoidHom.comp_apply,
+@[simp]
+theorem normalizerCharacter_inclusion {m : ℤ} {a : kˣ} (u : GL2Iwahori ℓ) :
+    normalizerCharacter ℓ k m a (Subgroup.inclusion Subgroup.le_normalizer u) =
+      iwahoriCharacter ℓ k m m ((mulEquiv ℓ).symm u) := by
+  rw [normalizerCharacter, normalizerLift_inclusion, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom]
 
 /-- The extension of `χ_{m,m}` sends `w_ℓ` to `a`. -/
@@ -154,12 +155,13 @@ noncomputable def normalizerRep (m₁ m₂ : ℤ) (a : kˣ) : GL2IwahoriNormaliz
 
 /-- **The restriction formula**: on `U₀(ℓ)`, `normalizerRep` is the sum of the two Iwahori
 characters `χ_{m₁,m₂}` and `χ_{m₂,m₁}`, acting on the two coordinate lines. -/
-theorem coe_normalizerRep_apply_of_mem {m₁ m₂ : ℤ} {a : kˣ} {g : GL (Fin 2) ℚ_[ℓ]}
-    (hg : g ∈ GL2Iwahori ℓ) :
-    (normalizerRep ℓ k m₁ m₂ a ⟨g, Subgroup.le_normalizer hg⟩ : Matrix (Fin 2) (Fin 2) k) =
-      diagonal ![(iwahoriCharacter ℓ k m₁ m₂ ((mulEquiv ℓ).symm ⟨g, hg⟩) : k),
-        (iwahoriCharacter ℓ k m₂ m₁ ((mulEquiv ℓ).symm ⟨g, hg⟩) : k)] := by
-  rw [normalizerRep, normalizerLift_apply_of_mem, coe_diagRep_apply]
+@[simp]
+theorem coe_normalizerRep_inclusion {m₁ m₂ : ℤ} {a : kˣ} (u : GL2Iwahori ℓ) :
+    (normalizerRep ℓ k m₁ m₂ a (Subgroup.inclusion Subgroup.le_normalizer u) :
+        Matrix (Fin 2) (Fin 2) k) =
+      diagonal ![(iwahoriCharacter ℓ k m₁ m₂ ((mulEquiv ℓ).symm u) : k),
+        (iwahoriCharacter ℓ k m₂ m₁ ((mulEquiv ℓ).symm u) : k)] := by
+  rw [normalizerRep, normalizerLift_inclusion, coe_diagRep_apply]
 
 /-- `w_ℓ` acts in `normalizerRep` by `!![0, a; 1, 0]`. -/
 @[simp]
@@ -190,13 +192,13 @@ theorem normalizerRep_swap (m₁ m₂ : ℤ) (a : kˣ) (g : GL2IwahoriNormalizer
   have hM : (M : Matrix (Fin 2) (Fin 2) k) = !![0, (a : k); 1, 0] := coe_normalizerRep_atkinLehner
   -- Both sides are homomorphisms out of `N(U₀(ℓ))`; compare them on `U₀(ℓ)` and at `w_ℓ`.
   have h := normalizer_hom_ext (F₁ := normalizerRep ℓ k m₂ m₁ a)
-    (F₂ := (MulAut.conj M⁻¹).toMonoidHom.comp (normalizerRep ℓ k m₁ m₂ a)) (fun g hg ↦ ?_) ?_
+    (F₂ := (MulAut.conj M⁻¹).toMonoidHom.comp (normalizerRep ℓ k m₁ m₂ a)) (fun u ↦ ?_) ?_
   · simpa using congrArg (fun F ↦ F g) h
   · rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv, mul_assoc,
       eq_inv_mul_iff_mul_eq]
     ext i j
-    rw [Units.val_mul, Units.val_mul, coe_normalizerRep_apply_of_mem hg,
-      coe_normalizerRep_apply_of_mem hg, hM]
+    rw [Units.val_mul, Units.val_mul, coe_normalizerRep_inclusion, coe_normalizerRep_inclusion,
+      hM]
     fin_cases i <;> fin_cases j <;> simp [mul_comm]
   · rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv, mul_assoc,
       eq_inv_mul_iff_mul_eq]
@@ -213,13 +215,14 @@ private theorem exists_iwahoriCharacter_ne_swap {m₁ m₂ : ℤ} (h : ¬m₁ �
     (MonoidHom.ext fun γ ↦ ?_))
   simpa using Units.ext (hx (mulEquiv ℓ γ))
 
-/-- **The matrices of `normalizerRep` span `M₂(k)` when its two Iwahori characters differ.** For
-`m₁ ≢ m₂` modulo `ℓ - 1`, some `u ∈ U₀(ℓ)` acts by `diag(p, q)` with `p ≠ q`; together with `1`,
-the image `!![0, a; 1, 0]` of `w_ℓ` and the image of `w_ℓ u`, this spans all `2 × 2` matrices. -/
+/-- **The matrices of `normalizerRep` span `M₂(k)` when its two Iwahori characters differ**: for
+`m₁ ≢ m₂` modulo `ℓ - 1`, the matrices `normalizerRep ℓ k m₁ m₂ a g` span all `2 × 2` matrices. -/
 theorem span_range_normalizerRep_eq_top {m₁ m₂ : ℤ} (h : ¬m₁ ≡ m₂ [ZMOD (ℓ - 1 : ℕ)]) (a : kˣ) :
     Submodule.span k (Set.range fun g ↦ (normalizerRep ℓ k m₁ m₂ a g : Matrix (Fin 2) (Fin 2) k)) =
       ⊤ := by
   set ρ := normalizerRep ℓ k m₁ m₂ a
+  -- Some `x ∈ U₀(ℓ)` acts by `diag(p, q)` with `p ≠ q`; together with `1`, the image
+  -- `!![0, a; 1, 0]` of `w_ℓ` and the image of `w_ℓ x`, this spans all `2 × 2` matrices.
   obtain ⟨x, hx⟩ := exists_iwahoriCharacter_ne_swap (k := k) h
   set p := (iwahoriCharacter ℓ k m₁ m₂ ((mulEquiv ℓ).symm x) : k)
   set q := (iwahoriCharacter ℓ k m₂ m₁ ((mulEquiv ℓ).symm x) : k)
@@ -227,12 +230,12 @@ theorem span_range_normalizerRep_eq_top {m₁ m₂ : ℤ} (h : ¬m₁ ≡ m₂ [
   set S := Submodule.span k (Set.range fun g ↦ (ρ g : Matrix (Fin 2) (Fin 2) k))
   have hmem (g : GL2IwahoriNormalizer ℓ) : (ρ g : Matrix (Fin 2) (Fin 2) k) ∈ S :=
     Submodule.subset_span ⟨g, rfl⟩
-  set xN : GL2IwahoriNormalizer ℓ := ⟨x, Subgroup.le_normalizer x.property⟩
+  set xN : GL2IwahoriNormalizer ℓ := Subgroup.inclusion Subgroup.le_normalizer x
   set wN : GL2IwahoriNormalizer ℓ := ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩
   -- The four matrices `1`, `ρ(x) = diag(p, q)`, `ρ(w_ℓ) = !![0, a; 1, 0]` and `ρ(w_ℓ x)`.
   have h1 : ((ρ 1 : GL (Fin 2) k) : Matrix (Fin 2) (Fin 2) k) = 1 := by simp
   have hD : (ρ xN : Matrix (Fin 2) (Fin 2) k) =
-      diagonal ![p, q] := coe_normalizerRep_apply_of_mem x.property
+      diagonal ![p, q] := coe_normalizerRep_inclusion x
   have hW : (ρ wN : Matrix (Fin 2) (Fin 2) k) =
       !![0, (a : k); 1, 0] := coe_normalizerRep_atkinLehner
   have hWD : (ρ (wN * xN) : Matrix (Fin 2) (Fin 2) k) =
@@ -268,9 +271,7 @@ theorem span_range_normalizerRep_eq_top {m₁ m₂ : ℤ} (h : ¬m₁ ≡ m₂ [
   exact S.smul_mem _ (hsingle i j)
 
 /-- **`normalizerRep` is irreducible when its two Iwahori characters differ**: for
-`m₁ ≢ m₂` modulo `ℓ - 1`, the representation of `N(U₀(ℓ))` on `k²` is irreducible. Its matrices span
-all of `M₂(k)` (`TauCeti.GL2Iwahori.span_range_normalizerRep_eq_top`), so it stays irreducible over
-every extension of `k`. -/
+`m₁ ≢ m₂` modulo `ℓ - 1`, the representation of `N(U₀(ℓ))` on `k²` is irreducible. -/
 theorem isIrreducible_ofGL_normalizerRep {m₁ m₂ : ℤ} (h : ¬m₁ ≡ m₂ [ZMOD (ℓ - 1 : ℕ)])
     (a : kˣ) : (Representation.ofGL (normalizerRep ℓ k m₁ m₂ a)).IsIrreducible := by
   convert MonoidHom.isIrreducible_ofGL_map_of_span_range_eq_top _
