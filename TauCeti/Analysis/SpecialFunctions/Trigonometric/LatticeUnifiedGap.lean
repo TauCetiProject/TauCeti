@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 Eduardo Nava-Hernández. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
+/-!
+# Lattice spectral gap, dimensionless mass constant, and unified lattice gap
+
+On the open `N`-site tight-binding chain the two lowest levels of `H = -t · A(P_N)` (`t > 0`)
+are `-2 t cos (π / (N + 1))` and `-2 t cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra of Graphs*,
+Springer Universitext (2012), §1.4.4, p. 9), so their difference in units of `t` is
+`chainSpectralGap N`. The dimensionless mass constant is `massConstantSq d = C_N(d)² - 1`, where
+`coherenceConstantSq d` is the closed form of the squared energy–position uncertainty ratio of the
+maximal-current state on the `d`-site open chain, and the unified lattice gap is the smaller of
+the two.
+
+The bounds `1 < coherenceConstantSq d < π² / 3 - 2` for `4 ≤ d` are proved over Mathlib in
+`leanprover-community/physlib`, `PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/`
+(`UncertaintyRatio.lean`, `TightBindingChain.one_lt_uncertaintyRatio`, and
+`LongChainMonotonicity.lean`, `TightBindingChain.uncertaintyRatio_lt_sqrt_pi_sq_div_three_sub_two`).
+The general statements here take them as hypotheses; the values at `d = 2, 3, 4` are proved.
+
+## Main results
+
+* `chainSpectralGap_pos`, `chainSpectralGap_four`: positive for `2 ≤ N`, `= 1` at `N = 4`.
+* `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
+  `(94 - 42 √5) / 5`.
+* `massConstantSq_pos`, `massConstantSq_lt`: from `1 < C_N(d)²` and `C_N(d)² < π² / 3 - 2`.
+* `latticeUnifiedGap_pos`, `latticeUnifiedGap_four_four`.
+-/
+
+@[expose] public section
+
+namespace TauCeti.TightBinding
+
+open Real
+
+/-- The angle `θ_d = π / (d + 1)`. -/
+noncomputable def theta (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
+
+/-- Closed form of `C_N(d)²`, the squared energy–position uncertainty ratio of the
+maximal-current state on the `d`-site open chain. -/
+noncomputable def coherenceConstantSq (d : ℕ) : ℝ :=
+  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * cos (theta d) ^ 2) *
+    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * sin (theta d) ^ 2 - 1)
+
+/-- Dimensionless spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the open chain,
+in units of the hopping `|t|`. -/
+noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
+  2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
+
+/-- Dimensionless mass constant `C_N(d)² - 1`. -/
+noncomputable def massConstantSq (d : ℕ) : ℝ := coherenceConstantSq d - 1
+
+/-- Unified lattice gap: the smaller of the chain spectral gap and the mass constant. -/
+noncomputable def latticeUnifiedGap (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
+
+/-- The open-chain spectral gap is positive for `2 ≤ N`. -/
+theorem chainSpectralGap_pos {N : ℕ} (hN : 2 ≤ N) : 0 < chainSpectralGap N := by
+  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have hle : (2 : ℝ) ≤ (N : ℝ) + 1 := by
+    have : (2 : ℝ) ≤ N := by exact_mod_cast hN
+    linarith
+  have h := cos_lt_cos_of_nonneg_of_le_pi (x := π / (N + 1)) (y := 2 * π / (N + 1))
+    (by positivity) ((div_le_iff₀ hN1).mpr (by nlinarith [pi_pos]))
+    (div_lt_div_of_pos_right (by linarith [pi_pos]) hN1)
+  unfold chainSpectralGap
+  linarith
+
+/-- At `N = 4` the spectral gap is `φ - (φ - 1) = 1`. -/
+theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
+  have h5 : ((4 : ℕ) : ℝ) + 1 = 5 := by norm_num
+  have h2 : cos (2 * π / 5) = 2 * cos (π / 5) ^ 2 - 1 := by
+    rw [← cos_two_mul]; ring_nf
+  unfold chainSpectralGap
+  rw [h5, h2, cos_pi_div_five]
+  have hs : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  nlinarith [hs]
+
+/-- The mass constant vanishes at `d = 2`. -/
+theorem massConstantSq_two : massConstantSq 2 = 0 := by
+  simp only [massConstantSq, coherenceConstantSq, theta, Nat.cast_ofNat]
+  rw [show (2 : ℝ) + 1 = 3 by norm_num, show (2 : ℝ) - 1 = 1 by norm_num]
+  rw [cos_pi_div_three, sin_pi_div_three]
+  have h3 : (√3) ^ 2 = (3 : ℝ) := sq_sqrt (by norm_num)
+  have hs : (√3 / 2) ^ 2 = (3 : ℝ) / 4 := by rw [div_pow, h3]; norm_num
+  simp [hs]; norm_num
+
+/-- The mass constant vanishes at `d = 3`. -/
+theorem massConstantSq_three : massConstantSq 3 = 0 := by
+  simp only [massConstantSq, coherenceConstantSq, theta, Nat.cast_ofNat]
+  rw [show (3 : ℝ) + 1 = 4 by norm_num, show (3 : ℝ) - 1 = 2 by norm_num]
+  rw [cos_pi_div_four, sin_pi_div_four]
+  have h2 : (√2) ^ 2 = (2 : ℝ) := sq_sqrt (by norm_num)
+  have hs : (√2 / 2) ^ 2 = (2 : ℝ) / 4 := by rw [div_pow, h2]; norm_num
+  simp [hs]; norm_num
+
+/-- Closed form of the mass constant at `d = 4`. -/
+theorem massConstantSq_four_eq : massConstantSq 4 = (94 - 42 * √5) / 5 := by
+  simp only [massConstantSq, coherenceConstantSq, theta, Nat.cast_ofNat]
+  rw [show (4 : ℝ) + 1 = 5 by norm_num, show (4 : ℝ) - 1 = 3 by norm_num]
+  have hc0 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
+  have hs5 : (√5) ^ 2 = (5 : ℝ) := sq_sqrt (by norm_num)
+  have hcos2 : cos (π / 5) ^ 2 = (3 + √5) / 8 := by
+    rw [hc0]; ring_nf; simp [hs5]; ring
+  have hsin2 : sin (π / 5) ^ 2 = (5 - √5) / 8 := by
+    have : sin (π / 5) ^ 2 = 1 - cos (π / 5) ^ 2 := by
+      rw [← sin_sq_add_cos_sq (π / 5)]; ring
+    rw [this, hcos2]; ring
+  rw [hcos2, hsin2]
+  ring_nf; field_simp; ring_nf; simp [hs5]; ring
+
+/-- If `1 < C_N(d)²` (physlib `TightBindingChain.one_lt_uncertaintyRatio`, `4 ≤ d`), the mass
+constant is positive. -/
+theorem massConstantSq_pos {d : ℕ} (hC : 1 < coherenceConstantSq d) : 0 < massConstantSq d :=
+  sub_pos.mpr hC
+
+/-- If `C_N(d)² < π² / 3 - 2` (physlib
+`TightBindingChain.uncertaintyRatio_lt_sqrt_pi_sq_div_three_sub_two`, `4 ≤ d`), the mass constant
+is below `π² / 3 - 3`. -/
+theorem massConstantSq_lt {d : ℕ} (hC : coherenceConstantSq d < π ^ 2 / 3 - 2) :
+    massConstantSq d < π ^ 2 / 3 - 3 := by
+  unfold massConstantSq
+  linarith
+
+/-- The unified lattice gap is positive for `2 ≤ N` once `1 < C_N(d)²`
+(physlib `TightBindingChain.one_lt_uncertaintyRatio`, `4 ≤ d`). -/
+theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 2 ≤ N) (hC : 1 < coherenceConstantSq d) :
+    0 < latticeUnifiedGap N d :=
+  lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hC)
+
+/-- At `N = d = 4` the mass constant is the smaller gap, and the unified gap is positive. -/
+theorem latticeUnifiedGap_four_four :
+    latticeUnifiedGap 4 4 = massConstantSq 4 ∧ 0 < latticeUnifiedGap 4 4 := by
+  have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
+  have h6 : √5 < (2.237 : ℝ) := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have hm : latticeUnifiedGap 4 4 = massConstantSq 4 := by
+    rw [latticeUnifiedGap, chainSpectralGap_four]
+    refine min_eq_right ?_
+    rw [massConstantSq_four_eq]
+    linarith
+  refine ⟨hm, ?_⟩
+  rw [hm, massConstantSq_four_eq]
+  linarith
+
+end TauCeti.TightBinding
