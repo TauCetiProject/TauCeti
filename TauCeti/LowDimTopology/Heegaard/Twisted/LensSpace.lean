@@ -126,6 +126,17 @@ theorem twistedHatDifferential_lensSpace_comp_self_eq_zero :
       0 := by
   simp
 
+/-- The twisted hat differential of the twice-pointed diagram of `L(p, q)` squares to zero
+(`TauCeti.HeegaardRegionSystem.twistedHatDifferential_addBasepoint_comp_self_eq_zero`). -/
+theorem twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero :
+    ((lensSpace p q s).addBasepoint s).twistedHatDifferential
+        (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s) ∘ₗ
+      ((lensSpace p q s).addBasepoint s).twistedHatDifferential
+        (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s) = 0 :=
+  (lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero
+    mem_range_basepoint_lensSpace (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
+    (twistedHatDifferential_lensSpace_comp_self_eq_zero r)
+
 /-- **Every twisted class of the twice-pointed diagram of a lens space is the Bockstein of a hat
 class.** After adding a basepoint to the genus-one diagram of `L(p, q)`, the Bockstein map from the
 hat homology to the twisted homology is surjective
@@ -137,10 +148,7 @@ theorem twistedHatBockstein_addBasepoint_lensSpace_surjective :
       (zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr
         periodicDomains_lensSpace)
       ((lensSpace p q s).addBasepointPeriodicDomainsEquiv_zero_one_ne_zero s)
-      ((lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero (r := r) (χ := 1)
-        mem_range_basepoint_lensSpace
-        (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
-        (twistedHatDifferential_lensSpace_comp_self_eq_zero r))) :=
+      (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r)) :=
   twistedHatBockstein_addBasepoint_surjective mem_range_basepoint_lensSpace
     (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
     (twistedHatDifferential_lensSpace_comp_self_eq_zero r) periodicDomains_lensSpace
@@ -153,15 +161,9 @@ twisted homology embeds in the hat homology, as the classes at the generators `(
 theorem homologyMap_augmentationChainMap_addBasepoint_lensSpace_injective :
     Function.Injective
       (LinearMap.homologyMap ((lensSpace p q s).addBasepoint s).augmentationChainMap
-        ((lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero (r := r) (χ := 1)
-          mem_range_basepoint_lensSpace
-          (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
-          (twistedHatDifferential_lensSpace_comp_self_eq_zero r))
+        (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r)
         (hatDifferential_comp_self_eq_zero_of_twisted
-          ((lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero (r := r) (χ := 1)
-            mem_range_basepoint_lensSpace
-            (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
-            (twistedHatDifferential_lensSpace_comp_self_eq_zero r)))
+          (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r))
         augmentationChainMap_comp_twistedHatDifferential) :=
   homologyMap_augmentationChainMap_addBasepoint_injective mem_range_basepoint_lensSpace
     (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
