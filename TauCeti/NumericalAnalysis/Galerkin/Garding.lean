@@ -38,14 +38,6 @@ tests `B v` almost as well as `Θ v` does.
 
 ## Main results
 
-* `ContinuousLinearMap.norm_sub_le_of_le_norm_starProjection`: under the discrete inf-sup
-  condition `γ ‖v‖ ≤ ‖P B v‖` on a subspace `X` with orthogonal projection `P`, an element
-  `u_h ∈ X` with `P B (u - u_h) = 0` satisfies `‖u - u_h‖ ≤ (1 + ‖B‖ / γ) dist(u, X)`.
-* `ContinuousLinearMap.existsUnique_starProjection_apply_sub_eq_zero`: under that condition on a
-  finite-dimensional `X`, for every `u` there is exactly one `u_h ∈ X` with `P B (u - u_h) = 0`.
-* `ContinuousLinearMap.sub_mul_norm_le_norm_starProjection_of_le_re_inner`: if
-  `α ‖v‖² ≤ re ⟪v - C v, B v⟫` for all `v`, then
-  `(α - ‖(P - 1) C‖ ‖B‖) ‖v‖ ≤ ‖1 - C‖ ‖P B v‖` for `v ∈ X`.
 * `TauCeti.exists_eventually_mul_norm_le_norm_starProjection_of_garding`: the uniform discrete
   inf-sup condition for all large `n`.
 * `ContinuousLinearMap.eventually_galerkin_quasiOptimal_of_garding`: bijectivity, the uniform
