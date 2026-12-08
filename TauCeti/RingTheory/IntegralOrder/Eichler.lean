@@ -300,8 +300,8 @@ variable {A K : Type*} [CommRing A] [Field K] [Algebra A K]
 private theorem diagGL_inv_mul_mul_diagGL_eq (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
     (((diagGL ![1, u])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * x * diagGL ![1, u] =
       !![x 0 0, x 0 1 * u; (u : K)⁻¹ * x 1 0, x 1 1] := by
-  rw [← map_inv, diagGL_coe, diagGL_coe]
   ext i j
+  rw [coe_diagGL_inv_mul_mul_apply]
   fin_cases i <;> fin_cases j <;> simp [mul_comm]
 
 /-- **`O₀(r)` is the intersection of two conjugates of `M₂(A)`.** For `r ≠ 0` the standard order
