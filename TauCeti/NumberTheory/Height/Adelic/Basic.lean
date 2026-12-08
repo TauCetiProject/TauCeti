@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.Analysis.Matrix.Ultra.Mul
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
@@ -314,20 +315,14 @@ theorem adelicHeight_smul_one_of_unique {σ : Type*} [Unique σ] [DecidableEq σ
   simp only [Fintype.sum_unique, ha, Pi.one_apply, map_one, mul_one, ciSup_unique,
     InfinitePlace.completionNormalizedAbsValue_apply, InfinitePlace.coe_ideleInfiniteCoord,
     HeightOneSpectrum.coe_ideleFiniteCoord, GlobalNumberFields.coe_ideleExtension, x]
-  -- Distribute the root over the product: the finite product is a product over a finite set
-  -- outside which every factor is `1`.
+  -- Distribute the root over the product, with finitely many factors at the finite places.
   have hs : Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 L) ↦
       ‖(adeleExtension (𝓞 K) K (𝓞 L) L a).2 v‖ := by
     simpa only [HeightOneSpectrum.coe_ideleFiniteCoord, GlobalNumberFields.coe_ideleExtension, x]
       using GlobalNumberFields.hasFiniteMulSupport_norm_ideleFiniteCoord x
-  have hsub (r : ℝ) : (Function.mulSupport fun v : HeightOneSpectrum (𝓞 L) ↦
-      ‖(adeleExtension (𝓞 K) K (𝓞 L) L a).2 v‖ ^ r) ⊆ hs.toFinset := fun v hv ↦
-    hs.mem_toFinset.mpr fun h ↦ hv (by simp only [h, Real.one_rpow])
   rw [Real.mul_rpow (by positivity) (finprod_nonneg fun _ ↦ norm_nonneg _),
     ← Real.finsetProd_rpow _ _ fun _ _ ↦ by positivity,
-    finprod_eq_prod_of_mulSupport_subset _ (hsub _),
-    finprod_eq_prod_of_mulSupport_subset _ hs.coe_toFinset.ge,
-    ← Real.finsetProd_rpow _ _ fun _ _ ↦ norm_nonneg _]
+    Real.finprod_rpow hs fun _ ↦ norm_nonneg _]
   simp only [one_div]
   congr 1
   refine Finset.prod_congr rfl fun w _ ↦ ?_

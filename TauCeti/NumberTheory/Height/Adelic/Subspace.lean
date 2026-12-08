@@ -30,8 +30,8 @@ subbundle of a Hermitian vector bundle over `𝓞 K` is read.
 
 The elementary properties of these heights are proved here. At `A = 1` the adelic height of a
 subspace of `L^ι` is its absolute Euclidean height `Submodule.subspaceHeight`, also when the
-subspace is defined over `K`. The zero subspace has height `1`, a line has the height of a vector
-spanning it, and the height transforms under a change of basis `g ∈ GL_n(K)` by
+subspace is defined over `K`. The zero subspace has height `1`. For invertible `A`, a line has the
+height of a vector spanning it, and the height transforms under a change of basis `g ∈ GL_n(K)` by
 `H_{A g}(U) = H_A(g U)`. The whole space has height
 `|det A|_𝔸 = ∏_v |det A_v|_v ^ (w_v)`, the idele norm of `det A` raised to the power `1 / [K : ℚ]`,
 whatever `L`.
@@ -50,10 +50,10 @@ whatever `L`.
   `A = 1` the height is the absolute Euclidean height `Submodule.subspaceHeight`, over `L` and for
   subspaces defined over `K`.
 * `Matrix.adelicSubspaceHeight_bot`: the zero subspace has height `1`.
-* `Matrix.adelicSubspaceHeight_span_singleton`: the line spanned by `x ≠ 0` has height
-  `Matrix.adelicHeight A x`.
+* `Matrix.adelicSubspaceHeight_span_singleton`: for `A` invertible the line spanned by `x ≠ 0` has
+  height `Matrix.adelicHeight A x`.
 * `Matrix.adelicSubspaceHeight_mul_map_algebraMap`: change of basis, `H_{A g}(U) = H_A(g U)` for
-  `g ∈ GL_n(K)`.
+  `A` invertible and `g ∈ GL_n(K)`.
 * `Matrix.GeneralLinearGroup.adelicSubspaceHeight_top`: the whole space has height `|det A|_𝔸`.
 
 ## References
@@ -103,21 +103,11 @@ theorem adelicSubspaceHeight_eq_adelicHeight_plucker {A : Matrix ι ι (AdeleRin
   obtain ⟨C, hCA⟩ := hA.exists_left_inv
   have hC : C.compound (finrank L U) * A.compound (finrank L U) = 1 := by
     rw [← compound_mul, hCA, compound_one]
-  -- The Plücker coordinates of `finBasis L U` are those of `b` times the determinant of the
-  -- matrix expressing the first basis in the second.
-  set M : Matrix (Fin (finrank L U)) (Fin (finrank L U)) L :=
-    of fun i k ↦ b.repr (finBasis L U i) k
-  have hM : plucker (fun i ↦ (finBasis L U i : ι → L)) = M.det • plucker fun i ↦ (b i : ι → L) := by
-    ext s
-    rw [Pi.smul_apply, smul_eq_mul, ← plucker_sum_smul]
-    congr 1
-    ext i : 1
-    simp only [M, of_apply]
-    conv_lhs => rw [← b.sum_repr (finBasis L U i)]
-    simp only [Submodule.coe_sum, Submodule.coe_smul]
-  have hdet : M.det ≠ 0 := fun h ↦
-    (plucker_ne_zero_iff _).2 (finBasis L U).linearIndependent_coe_basis (by rw [hM, h, zero_smul])
-  rw [adelicSubspaceHeight_def, hM, adelicHeight_smul_of_mul_eq_one hC _ hdet]
+  -- The Plücker coordinates of `finBasis L U` and of `b` are proportional.
+  obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff ..).1
+    ((relativePluckerPoint_eq_mk (finBasis L U)).symm.trans (relativePluckerPoint_eq_mk b))
+  rw [adelicSubspaceHeight_def, ← ha, Units.smul_def,
+    adelicHeight_smul_of_mul_eq_one hC _ a.ne_zero]
 
 /-- For an invertible adelic matrix `A`, the adelic height of the span of a linearly independent
 family `x` of `p` vectors is the adelic height of the Plücker coordinates of `x` for the `p`-th
