@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
@@ -13,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -56,9 +56,11 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
-* `TauCeti.mem_parahoricSubgroup_twoBlockLabel_iff_mem_stabilizer`: for the two-block labelling
-  `τ_r`, the parahoric subgroup modulo `I` is the stabilizer of the module of vectors in `Rᵏ`
-  whose coordinates below `r` lie in `I`.
+* `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g` maps the vectors with coordinates in `I` on
+  `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
+* `TauCeti.parahoricSubgroup_eq_stabilizer_pi` and
+  `TauCeti.parahoricSubgroup_twoBlockLabel_eq_stabilizer`: a two-block parahoric subgroup modulo
+  `I` is the stabilizer of the vectors whose coordinates in the first block lie in `I`.
 
 ## References
 
@@ -256,57 +258,91 @@ theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
 
 end Parahoric
 
-/-! ### The two-block parahoric subgroup as a stabilizer -/
+end TauCeti
 
-section TwoBlock
+/-! ### Two-block parahoric subgroups as stabilizers
+
+For a set `s` of indices and an ideal `I`, write `L_s(I) = Submodule.pi s (fun _ ↦ I)` for the
+module of vectors in `Rⁿ` whose coordinates in `s` lie in `I`. The parahoric subgroup modulo `I`
+of the labelling that is `false` on `s` and `true` off `s` is the stabilizer of `L_s(I)`; for the
+two-block labelling `τ_r` and the maximal ideal `𝔪` of `W` this is the description of `P_{τ_r}(W)`
+as the stabilizer of `{v ∈ Wᵏ : v_b ∈ 𝔪 for b < r}` in the docstring of `New.ParahoricCosets` of
+grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). An
+earlier Tau Ceti proof over a discrete valuation ring, by reduction to the residue field, is
+`mem_stabilizer_standardResidueSubspace_iff` in Tau Ceti PR #51046 by sqrt-of-2; the proof here
+is direct, for any commutative ring and ideal. -/
+
+namespace Matrix.GeneralLinearGroup
+
+open scoped Pointwise
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- `g • L_s(I) ≤ L_t(I)` exactly when `g_{ab} ∈ I` for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the
+module of vectors whose coordinates in `s` lie in `I`. -/
+theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
+    g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
+        Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
+      ∀ a ∈ t, ∀ b ∉ s, (g : Matrix n n R) a b ∈ I := by
+  constructor
+  · -- The basis vector `e_b` (`b ∉ s`) lies in `L_s(I)`; `g e_b` is the column `b` of `g`.
+    intro h a ha b hb
+    have hmem : (Pi.single b 1 : n → R) ∈ Submodule.pi s (fun _ ↦ (I : Submodule R R)) :=
+      Submodule.mem_pi.mpr fun c hc ↦ by
+        rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hc hb)]
+        exact zero_mem _
+    have := Submodule.mem_pi.mp (h (Submodule.smul_mem_pointwise_smul _ g _ hmem)) a ha
+    rw [Units.smul_def, Matrix.smul_eq_mulVec, mulVec_single_one, col_apply] at this
+    exact this
+  · -- `(g v)_a = ∑_b g_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
+    rintro h _ ⟨v, hv, rfl⟩
+    refine Submodule.mem_pi.mpr fun a ha ↦ ?_
+    simp only [DistribSMul.toLinearMap_apply, Matrix.smul_eq_mulVec, mulVec, dotProduct]
+    refine Submodule.sum_mem I fun b _ ↦ ?_
+    by_cases hb : b ∈ s
+    · exact I.mul_mem_left _ (Submodule.mem_pi.mp hv b hb)
+    · exact I.mul_mem_right _ (h a ha b hb)
+
+end Matrix.GeneralLinearGroup
+
+namespace TauCeti
 
 open scoped Pointwise
 open GeneralLinear
 
-variable (I : Ideal R) {k : ℕ} (r : ℕ)
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
-/-- An element of the parahoric subgroup of `τ_r` modulo `I` maps the module of vectors whose
-coordinates below `r` lie in `I` into itself. -/
-theorem smul_pi_le_of_mem_parahoricSubgroup_twoBlockLabel {g : GL (Fin k) R}
-    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) I) :
-    g • Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R)) ≤
-      Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R)) := by
-  rintro _ ⟨v, hv, rfl⟩ a (ha : (a : ℕ) < r)
-  -- `(g v)_a = ∑_b g_{ab} v_b`: `v_b ∈ I` for `b < r`, and `g_{ab} ∈ I` for `a < r ≤ b`.
-  change ((g : Matrix (Fin k) (Fin k) R) *ᵥ v) a ∈ I -- `g • v = g *ᵥ v` by definition
-  simp only [mulVec, dotProduct]
-  refine Submodule.sum_mem I fun b _ ↦ ?_
-  by_cases hb : (b : ℕ) < r
-  · exact I.mul_mem_left _ (hv b hb)
-  · exact I.mul_mem_right _ ((mem_parahoricSubgroup _ I).mp hg a b
-      ((twoBlockLabel_lt_iff r a b).mpr ⟨ha, not_lt.mp hb⟩))
+/-- The parahoric subgroup modulo `I` of the labelling that is `false` on `s` and `true` off `s`
+is the stabilizer of the module of vectors whose coordinates in `s` lie in `I`. -/
+theorem parahoricSubgroup_eq_stabilizer_pi {s : Set n} [DecidablePred (· ∈ s)] {I : Ideal R} :
+    parahoricSubgroup (fun i ↦ decide (i ∉ s)) I =
+      MulAction.stabilizer (GL n R) (Submodule.pi s fun _ ↦ (I : Submodule R R)) := by
+  have key (g : GL n R) : g ∈ parahoricSubgroup (fun i ↦ decide (i ∉ s)) I ↔
+      g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
+        Submodule.pi s (fun _ ↦ (I : Submodule R R)) := by
+    rw [mem_parahoricSubgroup, Matrix.GeneralLinearGroup.smul_pi_le_pi_iff]
+    refine ⟨fun h a ha b hb ↦ h a b (by simp [ha, hb]), fun h a b hab ↦ ?_⟩
+    -- `decide (a ∉ s) < decide (b ∉ s)` means `a ∈ s` and `b ∉ s`.
+    rw [Bool.lt_iff, decide_eq_false_iff_not, not_not, decide_eq_true_iff] at hab
+    exact h a hab.1 b hab.2
+  ext g
+  refine (key g).trans ⟨fun h ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
+    ⟨h, (key g⁻¹).mp (inv_mem ((key g).mpr h))⟩,
+    fun h ↦ (Submodule.mem_stabilizer_iff_smul_le.mp h).1⟩
 
-/-- For the two-block labelling `τ_r`, the parahoric subgroup modulo `I` is the stabilizer in
-`GL_k(R)` of the module of vectors whose coordinates below `r` lie in `I`. For the maximal ideal
-of a local ring this is the lattice `{v : v_b ∈ 𝔪 for b < r}`. -/
-theorem mem_parahoricSubgroup_twoBlockLabel_iff_mem_stabilizer {g : GL (Fin k) R} :
-    g ∈ parahoricSubgroup (twoBlockLabel r) I ↔
-      g ∈ MulAction.stabilizer (GL (Fin k) R)
-        (Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R))) := by
-  set L := Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R))
-  rw [MulAction.mem_stabilizer_iff]
-  constructor
-  · intro hg
-    refine le_antisymm (smul_pi_le_of_mem_parahoricSubgroup_twoBlockLabel I r hg) fun x hx ↦ ?_
-    have h := smul_pi_le_of_mem_parahoricSubgroup_twoBlockLabel I r
-      ((parahoricSubgroup _ I).inv_mem hg)
-    exact ⟨g⁻¹ • x, h (Submodule.smul_mem_pointwise_smul x g⁻¹ L hx), smul_inv_smul g x⟩
-  · intro hg
-    refine (mem_parahoricSubgroup _ I).mpr fun a b hab ↦ ?_
-    obtain ⟨ha, hb⟩ := (twoBlockLabel_lt_iff r a b).mp hab
-    -- The basis vector `e_b` lies in `L`, so `g e_b`, the column `b` of `g`, does too.
-    have hmem : (Pi.single b 1 : Fin k → R) ∈ L := fun c (hc : (c : ℕ) < r) ↦ by
-      have hcb : c ≠ b := by rintro rfl; exact hb.not_gt hc
-      simp [hcb]
-    have := (hg ▸ Submodule.smul_mem_pointwise_smul _ g _ hmem) a ha
-    rw [Units.smul_def, smul_eq_mulVec, mulVec_single_one, col_apply] at this
-    exact this
-
-end TwoBlock
+/-- For the two-block labelling `τ_r`, the parahoric subgroup modulo `I` is the stabilizer of the
+module of vectors in `Rᵏ` whose coordinates below `r` lie in `I`; for `I` the maximal ideal `𝔪`
+of a local ring this module is `{v : v_b ∈ 𝔪 for b < r}`. -/
+theorem parahoricSubgroup_twoBlockLabel_eq_stabilizer {k r : ℕ} {I : Ideal R} :
+    parahoricSubgroup (twoBlockLabel r) I =
+      MulAction.stabilizer (GL (Fin k) R)
+        (Submodule.pi {b : Fin k | (b : ℕ) < r} fun _ ↦ (I : Submodule R R)) := by
+  rw [← parahoricSubgroup_eq_stabilizer_pi]
+  refine le_antisymm (parahoricSubgroup_le_of_lt_imp_lt (fun i j h ↦ ?_) I)
+    (parahoricSubgroup_le_of_lt_imp_lt (fun i j h ↦ ?_) I)
+  · rw [Bool.lt_iff, decide_eq_false_iff_not, not_not, decide_eq_true_iff] at h
+    exact (twoBlockLabel_lt_iff r i j).mpr ⟨h.1, not_lt.mp h.2⟩
+  · obtain ⟨hi, hj⟩ := (twoBlockLabel_lt_iff r i j).mp h
+    simp [hi, not_lt.mpr hj]
 
 end TauCeti
