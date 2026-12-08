@@ -1024,37 +1024,6 @@ theorem sum_complexCutoffPullback_one_eq_one {ι : Type*} [Fintype ι]
   ext x
   simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum, hψ x]
 
-/-- **Chart cutoffs whose squares sum to one.** A Hausdorff σ-compact manifold modelled on a
-finite-dimensional space has points `cᵢ` and cutoffs `χᵢ` with compact supports in the targets of
-the preferred charts at the `cᵢ`, such that the chart preimages `(chartAt cᵢ)⁻¹(supp χᵢ)` form a
-locally finite family and the squares of the functions `χᵢ ∘ chartAt cᵢ`, extended by `0` off the
-chart sources (`OpenPartialHomeomorph.cutoffPullback`), add up to `1` everywhere. Such cutoffs
-glue operators `Pᵢ` in the charts symmetrically, as `∑ᵢ χᵢ Pᵢ χᵢ`. -/
-theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one [SigmaCompactSpace M] :
-    ∃ (ι : Type u) (c : ι → M)
-      (χ : ∀ i, 𝓓(⟨(chartAt E (c i)).target, (chartAt E (c i)).open_target⟩, ℝ)),
-      (LocallyFinite fun i ↦ (chartAt E (c i)).symm '' tsupport (χ i)) ∧
-        ∀ y, ∑ᶠ i, (chartAt E (c i)).cutoffPullback (IsManifold.chart_mem_maximalAtlas (c i))
-          (χ i) 1 y ^ 2 = 1 := by
-  obtain ⟨ι, fs, -⟩ := SmoothBumpCovering.exists_isSubordinate 𝓘(ℝ, E)
-    (isClosed_univ : IsClosed (univ : Set M)) (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  -- Normalize the partition of unity of the bump covering to a square partition `gᵢ`. Each `gᵢ`
-  -- is supported in the compact support of the bump function at `cᵢ`, inside the chart source.
-  set g := fs.toSmoothPartitionOfUnity.sqrtNormalized
-  have hg (i : ι) : tsupport (g i) ⊆ tsupport (fs i) := by
-    rw [SmoothPartitionOfUnity.tsupport_sqrtNormalized]
-    exact closure_mono (fs.support_toSmoothPartitionOfUnity_subset i)
-  choose χ hχ using fun i ↦ (chartAt E (fs.c i)).exists_cutoffPullback_one_eq
-    (IsManifold.chart_mem_maximalAtlas (fs.c i))
-    ((fs i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _) (hg i))
-    ((hg i).trans (fs i).tsupport_subset_chartAt_source)
-  refine ⟨ι, fs.c, χ, fs.locallyFinite.closure.subset fun i ↦ ?_, fun y ↦ ?_⟩
-  · rw [← OpenPartialHomeomorph.tsupport_cutoffPullback_one
-      (IsManifold.chart_mem_maximalAtlas (fs.c i)), hχ i]
-    exact hg i
-  · simp_rw [hχ]
-    exact fs.toSmoothPartitionOfUnity.sum_sq_sqrtNormalized_eq_one (mem_univ y)
-
 omit [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- Smooth functions `gᵢ` supported in the supports of the bump functions of a bump covering
 subordinate to the sources of prescribed charts `eₓ` are pullbacks of cutoffs `ρᵢ` in the charts at
@@ -1149,6 +1118,23 @@ theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source [Sigm
   refine ⟨ι, fs.c, ρ, W, hW, hWf, fun y ↦ ?_⟩
   simp_rw [hρ]
   exact f.sum_sq_sqrtNormalized_eq_one (mem_univ y)
+
+/-- **Chart cutoffs whose squares sum to one.** A Hausdorff σ-compact manifold modelled on a
+finite-dimensional space has points `cᵢ` and cutoffs `χᵢ` with compact supports in the targets of
+the preferred charts at the `cᵢ`, such that the chart preimages `(chartAt cᵢ)⁻¹(supp χᵢ)` form a
+locally finite family and the squares of the functions `χᵢ ∘ chartAt cᵢ`, extended by `0` off the
+chart sources (`OpenPartialHomeomorph.cutoffPullback`), add up to `1` everywhere. Such cutoffs
+glue operators `Pᵢ` in the charts symmetrically, as `∑ᵢ χᵢ Pᵢ χᵢ`. -/
+theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one [SigmaCompactSpace M] :
+    ∃ (ι : Type u) (c : ι → M)
+      (χ : ∀ i, 𝓓(⟨(chartAt E (c i)).target, (chartAt E (c i)).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (chartAt E (c i)).symm '' tsupport (χ i)) ∧
+        ∀ y, ∑ᶠ i, (chartAt E (c i)).cutoffPullback (IsManifold.chart_mem_maximalAtlas (c i))
+          (χ i) 1 y ^ 2 = 1 := by
+  obtain ⟨ι, c, χ, W, hW, hWf, h⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source (M := M) (chartAt E)
+      IsManifold.chart_mem_maximalAtlas (mem_chart_source E)
+  exact ⟨ι, c, χ, hWf.subset fun i ↦ image_mono (hW i).2.1, h⟩
 
 /-- **Chart cutoffs summing to one, with locally finite envelopes.** A Hausdorff σ-compact manifold
 modelled on a finite-dimensional space has points `cᵢ` and cutoffs `ρᵢ` with compact supports in

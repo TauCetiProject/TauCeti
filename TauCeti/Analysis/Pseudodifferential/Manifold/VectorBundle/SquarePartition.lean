@@ -233,19 +233,15 @@ theorem smul_sum_smul_comp_smul_sub_mem_sectionClassicalPseudodifferentialOperat
     rw [hid]
     simp only [two_smul, smul_sub, smul_add, smul_smul θ h, hθh]
     abel
-  have hC : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      sectionClassicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_sectionClassicalPseudodifferentialOperators
-          (smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP (g i)) (g i)
   have hmem : (2 : ℂ) • (θ • (∑ i ∈ s, g i • (P ∘ₗ (g i • LinearMap.id)) - P)) ∈
       sectionClassicalPseudodifferentialOperators (m - 2) := by
     rw [h2]
     exact sub_mem (neg_mem
       (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
         (smul_sub_smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hP hθ)))
-      (smul_mem_sectionClassicalPseudodifferentialOperators hC θ)
+      (smul_mem_sectionClassicalPseudodifferentialOperators
+        (sum_smulCommutator_smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP s g)
+        θ)
   simpa [smul_smul] using Submodule.smul_mem _ (2⁻¹ : ℂ) hmem
 
 /-! ### Locally finite square partitions -/
@@ -403,7 +399,7 @@ end LocallyFinite
 
 /-- **On a σ-compact manifold, operators between bundles are symmetric patched quantizations
 modulo order `m - 2`.** If `M` is σ-compact, there are points `cᵢ`, charts `eₓ` of the maximal
-atlas at every `x` whose sources lie in the base sets of the trivializations of `E` and `F` at `x`,
+atlas whose sources lie in the base sets of the trivializations of `E` and `F` at `x`,
 cutoffs `ρᵢ` in the targets of the charts `e_{cᵢ}` whose squares, read on `M`, add up to `1`, and
 cutoffs `φᵢ` equal to `1` on the supports of the `ρᵢ`, whose chart preimages form a locally finite
 family, such that every classical pseudodifferential operator `P` of any order `m` from the
