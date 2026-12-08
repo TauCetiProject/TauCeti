@@ -286,8 +286,8 @@ private theorem vecMul_birthDeathGenerator_apply (π : Fin (N + 1) → R) (j : F
     Finset.sum_sub_distrib, Finset.sum_add_distrib, sum_ite_val_eq, sum_ite_val_add _ _ 1,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, edgeFlux]
   have hN : (j : ℕ) ≤ N := Nat.lt_succ_iff.mp j.isLt
-  have hb : (j : ℕ) + 1 ≤ N ↔ (j : ℕ) < N := Iff.rfl
-  have hd : 1 ≤ (j : ℕ) ↔ 0 < (j : ℕ) := Iff.rfl
+  have hb : (j : ℕ) + 1 ≤ N ↔ (j : ℕ) < N := by omega
+  have hd : 1 ≤ (j : ℕ) ↔ 0 < (j : ℕ) := by omega
   by_cases h₁ : (j : ℕ) < N <;> by_cases h₂ : 0 < (j : ℕ)
   · -- At an interior state both neighbours contribute.
     simp [h₁, h₂, hN, hb, hd]
