@@ -60,8 +60,6 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
   `Spa(A, A⁺)` by a proper convex subgroup stays in `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.mem_spa_of_specializes_of_supp_eq` : a vertical generization of a
   point of `Spa(A, A⁺)` that is not a trivial valuation lies in `Spa(A, A⁺)`.
-* `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits` : a continuous analytic point
-  has a vertical generization given by a coarsening with nontrivial archimedean quotient.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic` :
   **Wedhorn Remark 7.42(2)**, an analytic point has a height-one vertical generization in every
   adic spectrum containing it.
@@ -280,18 +278,6 @@ theorem mem_spa_of_specializes_of_supp_eq [IsHuberRing A] {Aplus : Subring A} {v
   exact ofValuation_coarsenByUnits_restrict_mem_spa hv
     ((ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff _ H).not.mp ha)
 
-/-- **The height-one coarsening of an analytic point** (Wedhorn, Remark 7.42(2)). A continuous
-analytic point `v` of a Huber ring has a vertical generization obtained by coarsening `v` by a
-proper convex subgroup whose quotient is nontrivial and archimedean. -/
-theorem IsAnalyticPoint.exists_coarsenByUnits [IsHuberRing A] {v : Spv A}
-    (hana : IsAnalyticPoint v) (hcont : v.IsContinuous) :
-    ∃ H : TauCeti.ConvexSubgroup (v.valuation.ValueGroup₀)ˣ, H ≠ ⊤ ∧
-      Nontrivial ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
-      MulArchimedean ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
-      (ofValuation (v.valuation.restrict.coarsenByUnits H)).supp = v.supp ∧
-      ofValuation (v.valuation.restrict.coarsenByUnits H) ⤳ v :=
-  exists_coarsenByUnits_of_isMicrobial (hana.isMicrobial hcont)
-
 /-- **Wedhorn Remark 7.42(2).** A continuous analytic point has a height-one vertical
 generization in `Spa(A, A⁺)` whenever `A⁺` consists of power-bounded elements; in particular,
 this applies to every ring of integral elements. -/
@@ -306,7 +292,8 @@ theorem IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic [IsHuberRing A]
           ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
         ofValuation (v.valuation.restrict.coarsenByUnits H) ∈ spaAnalytic Aplus ∧
         (ofValuation (v.valuation.restrict.coarsenByUnits H)).supp = v.supp := by
-  obtain ⟨H, hH, hHnontrivial, hHarch, hsupp, -⟩ := hana.exists_coarsenByUnits hcont
+  obtain ⟨H, hH, hHnontrivial, hHarch, hsupp, -⟩ :=
+    exists_coarsenByUnits_of_isMicrobial (hana.isMicrobial hcont)
   let w := v.valuation.restrict.coarsenByUnits H
   have hwcont : w.IsContinuous :=
     ((isContinuous_def v).mp hcont).coarsenByUnits_restrict hH
