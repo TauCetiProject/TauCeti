@@ -40,6 +40,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 
 * `TauCeti.laurentEval`: evaluation of a Laurent polynomial at a unit of an `R`-algebra.
 * `TauCeti.laurentEvalEquiv`: the units of `A` are the `R`-algebra maps `R[T;T⁻¹] →ₐ[R] A`.
+* `TauCeti.separatedLaurentEquiv`: the `R`-algebra equivalence identifying
+  `A[T;T⁻¹][T;T⁻¹]` with `MonoidAlgebra A (Multiplicative (ℤ × ℤ))`.
 * `LaurentPolynomial.genericUnit`: the Laurent variable as a unit, with its value, inverse,
   integer powers, and behavior under Laurent algebra maps.
 * `TauCeti.laurentTAut`: the action of `T` as an additive automorphism under a
@@ -459,6 +461,59 @@ lemma laurentTAut_symm_apply (x : N) :
     val_inv_unitOfInvertible, invOf_T]
 
 end TAut
+
+section SeparatedLaurent
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- **Two-variable Laurent polynomials as the group algebra of `ℤ × ℤ`.** Iterated Laurent
+polynomials `A[T;T⁻¹][T;T⁻¹]` are `R`-algebra isomorphic to
+`MonoidAlgebra A (Multiplicative (ℤ × ℤ))`, sending the outer variable to the first coordinate
+and the inner variable to the second. -/
+noncomputable def separatedLaurentEquiv :
+    LaurentPolynomial (LaurentPolynomial A) ≃ₐ[R] MonoidAlgebra A (Multiplicative (ℤ × ℤ)) :=
+  (AddMonoidAlgebra.curryAlgEquiv (M := ℤ) (N := ℤ) R).symm.trans
+    (AddMonoidAlgebra.toMultiplicativeAlgEquiv R A (ℤ × ℤ))
+
+variable {R A}
+
+/-- The two-variable Laurent equivalence sends nested singletons to the product-exponent
+monomial.
+
+Not `@[simp]`: Mathlib's `LaurentPolynomial.single_eq_C_mul_T` rewrites `AddMonoidAlgebra.single`
+on `LaurentPolynomial` to `C _ * T _`, so the `simp`-normal forms are `separatedLaurentEquiv_T`,
+`separatedLaurentEquiv_C_T`, and `separatedLaurentEquiv_C_C`. -/
+theorem separatedLaurentEquiv_single (m n : ℤ) (a : A) :
+    separatedLaurentEquiv R A (AddMonoidAlgebra.single m (AddMonoidAlgebra.single n a)) =
+      MonoidAlgebra.single (Multiplicative.ofAdd (m, n)) a := by
+  simp only [separatedLaurentEquiv, AlgEquiv.trans_apply,
+    AddMonoidAlgebra.curryAlgEquiv_symm_single, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single]
+
+/-- The two-variable Laurent equivalence sends an outer Laurent monomial `T m` to `(m, 0)`. -/
+@[simp]
+theorem separatedLaurentEquiv_T (m : ℤ) :
+    separatedLaurentEquiv R A (T m) =
+      MonoidAlgebra.single (Multiplicative.ofAdd (m, (0 : ℤ))) (1 : A) := by
+  simpa only [LaurentPolynomial.T, AddMonoidAlgebra.one_def] using
+    separatedLaurentEquiv_single (R := R) m 0 (1 : A)
+
+/-- The two-variable Laurent equivalence sends an inner Laurent monomial `C (T n)` to `(0, n)`. -/
+@[simp]
+theorem separatedLaurentEquiv_C_T (n : ℤ) :
+    separatedLaurentEquiv R A (C (T n)) =
+      MonoidAlgebra.single (Multiplicative.ofAdd ((0 : ℤ), n)) (1 : A) := by
+  simpa only [← LaurentPolynomial.single_eq_C, LaurentPolynomial.T] using
+    separatedLaurentEquiv_single (R := R) 0 n (1 : A)
+
+/-- The two-variable Laurent equivalence sends a nested constant `C (C a)` to the identity
+monomial. -/
+@[simp]
+theorem separatedLaurentEquiv_C_C (a : A) :
+    separatedLaurentEquiv R A (C (C a)) = MonoidAlgebra.single 1 a := by
+  simpa only [← LaurentPolynomial.single_eq_C, Prod.mk_zero_zero, ofAdd_zero] using
+    separatedLaurentEquiv_single (R := R) 0 0 a
+
+end SeparatedLaurent
 
 end TauCeti
 

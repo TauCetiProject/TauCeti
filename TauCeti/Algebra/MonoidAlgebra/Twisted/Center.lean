@@ -21,6 +21,11 @@ For a commutative index monoid, `centralIndices` is the submonoid of central bas
 restricted twisted algebra has image exactly the central elements supported on this submonoid,
 with no cancellation needed. When the index monoid is cancellative and nonzero scalar
 coefficients cancel, `centerEquiv` identifies the restricted algebra with the whole center.
+
+A monoid homomorphism `p : H →* G` whose image has trivial mixed twists embeds
+`MonoidAlgebra R H` into the center via `centralMonoidAlgHom`, and when `H` is commutative
+equips `twistedMonoidAlgebra R G α` with the `MonoidAlgebra R H`-algebra structure
+`centralMonoidAlgebra`.
 -/
 
 public section
@@ -249,6 +254,83 @@ theorem mem_range_centerHom_iff (f : Subalgebra.center R (twistedMonoidAlgebra R
     refine ⟨(basis R (centralIndices α) _).repr.symm v, Subtype.ext ?_⟩
     apply (basis R G α).repr.injective
     rw [repr_centerHom, LinearEquiv.apply_symm_apply, hv]
+
+/-- The inclusion into the center sends ordinary monomials to normalized monomials
+when both mixed twists are trivial. -/
+noncomputable def centralMonoidAlgHom {H : Type*} [Monoid H] (p : H →* G)
+    (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) :
+    MonoidAlgebra R H →ₐ[R] Subalgebra.center R (twistedMonoidAlgebra R G α) :=
+  MonoidAlgebra.lift R _ H
+    { toFun := fun a ↦ ⟨of (p a), (of_mem_center_iff _).2 fun b ↦ (hl a b).trans (hr a b).symm⟩
+      map_one' := Subtype.ext (by simp)
+      map_mul' := fun a b ↦ Subtype.ext (by simp [of_mul_of, hl a (p b)]) }
+
+/-- In the ambient algebra, the central monoid-algebra inclusion sends a singleton to the
+corresponding scalar multiple of the normalized monomial. -/
+@[simp]
+theorem coe_centralMonoidAlgHom_single {H : Type*} [Monoid H] (p : H →* G)
+    (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) (a : H) (r : R) :
+    (centralMonoidAlgHom p hl hr (MonoidAlgebra.single a r) : twistedMonoidAlgebra R G α) =
+      r • of (p a) := by
+  simp [centralMonoidAlgHom, MonoidAlgebra.lift_single]
+
+/-- In ambient basis coordinates, the central monoid-algebra inclusion maps coefficients along
+the monoid homomorphism. -/
+theorem repr_centralMonoidAlgHom {H : Type*} [Monoid H] (p : H →* G)
+    (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) (x : MonoidAlgebra R H) :
+    (basis R G α).repr (centralMonoidAlgHom p hl hr x : twistedMonoidAlgebra R G α) =
+      Finsupp.mapDomain p x.coeff := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy, Finsupp.mapDomain_add]
+  | single a r =>
+    simp [coe_centralMonoidAlgHom_single, Finsupp.mapDomain_single, Finsupp.smul_single]
+
+/-- The central monoid-algebra inclusion is injective whenever the exponent map is injective. -/
+theorem centralMonoidAlgHom_injective {H : Type*} [Monoid H] (p : H →* G)
+    (hp : Function.Injective p) (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) :
+    Function.Injective (centralMonoidAlgHom p hl hr) := by
+  intro a b hab
+  apply MonoidAlgebra.coeff_injective
+  apply Finsupp.mapDomain_injective hp
+  have he := congrArg (fun x : Subalgebra.center R (twistedMonoidAlgebra R G α) ↦
+    (basis R G α).repr (x : twistedMonoidAlgebra R G α)) hab
+  simpa only [repr_centralMonoidAlgHom] using he
+
+/-- The central submonoid inclusion equips the twisted algebra with an algebra structure
+over the ordinary submonoid algebra. -/
+@[instance_reducible]
+noncomputable def centralMonoidAlgebra {H : Type*} [CommMonoid H] (p : H →* G)
+    (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) :
+    Algebra (MonoidAlgebra R H) (twistedMonoidAlgebra R G α) :=
+  let f := centralMonoidAlgHom p hl hr
+  ((Subalgebra.center R _).val.comp f).toRingHom.toAlgebra' fun a b ↦
+    ((Subalgebra.mem_center_iff.mp (f a).property) b).symm
+
+/-- The scalar map is the ambient value of the central submonoid inclusion. -/
+theorem algebraMap_centralMonoidAlgebra {H : Type*} [CommMonoid H] (p : H →* G)
+    (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) (x : MonoidAlgebra R H) :
+    letI := centralMonoidAlgebra p hl hr
+    algebraMap (MonoidAlgebra R H) (twistedMonoidAlgebra R G α) x =
+      (centralMonoidAlgHom p hl hr x).val :=
+  (rfl)
+
+/-- The central scalar map sends a single coefficient to that coefficient times the
+included normalized monomial. -/
+@[simp]
+theorem algebraMap_centralMonoidAlgebra_single {H : Type*} [CommMonoid H] (p : H →* G)
+    (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) (a : H) (r : R) :
+    letI := centralMonoidAlgebra p hl hr
+    algebraMap (MonoidAlgebra R H) (twistedMonoidAlgebra R G α) (MonoidAlgebra.single a r) =
+      r • of (p a) :=
+  coe_centralMonoidAlgHom_single p hl hr a r
+
+/-- The central scalar map is injective when the exponent map is injective. -/
+theorem algebraMap_centralMonoidAlgebra_injective {H : Type*} [CommMonoid H] (p : H →* G)
+    (hp : Function.Injective p) (hl : ∀ a b, α (p a) b = 1) (hr : ∀ a b, α b (p a) = 1) :
+    letI := centralMonoidAlgebra p hl hr
+    Function.Injective (algebraMap (MonoidAlgebra R H) (twistedMonoidAlgebra R G α)) :=
+  fun _ _ hab ↦ centralMonoidAlgHom_injective p hp hl hr (Subtype.ext hab)
 
 end CommMonoid
 

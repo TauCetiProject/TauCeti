@@ -41,33 +41,22 @@ open TwistedMonoidAlgebra
 variable {R L : Type*} [CommRing R] [AddCommGroup L]
   {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L}
 
-private noncomputable def separatedLaurentEquiv (R : Type*) [CommRing R] :
-    LaurentPolynomial (LaurentPolynomial R) ≃ₐ[R] MonoidAlgebra R (Multiplicative (ℤ × ℤ)) :=
-  (AddMonoidAlgebra.curryAlgEquiv (M := ℤ) (N := ℤ) R).symm.trans
-    (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (ℤ × ℤ))
-
-private theorem separatedLaurentEquiv_single (m n : ℤ) (r : R) :
-    separatedLaurentEquiv R (AddMonoidAlgebra.single m (AddMonoidAlgebra.single n r)) =
-      MonoidAlgebra.single (Multiplicative.ofAdd (m, n)) r := by
-  simp only [separatedLaurentEquiv, AlgEquiv.trans_apply,
-    AddMonoidAlgebra.curryAlgEquiv_symm_single, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single]
-
 private noncomputable def separatedLaurentHom (p : ℤ × ℤ →+ L)
     (hl : ∀ a b, factorSet u Λ (p.toMultiplicative a) b = 1)
     (hr : ∀ a b, factorSet u Λ b (p.toMultiplicative a) = 1) :
     LaurentPolynomial (LaurentPolynomial R) →ₐ[R] QuantumTorus R L u Λ :=
   (Subalgebra.center R (QuantumTorus R L u Λ)).val.comp
-    ((centralGroupAlgHom p.toMultiplicative hl hr).comp (separatedLaurentEquiv R).toAlgHom)
+    ((centralMonoidAlgHom p.toMultiplicative hl hr).comp (separatedLaurentEquiv R R).toAlgHom)
 
 private theorem separatedLaurentHom_single (p : ℤ × ℤ →+ L)
     (hl : ∀ a b, factorSet u Λ (p.toMultiplicative a) b = 1)
     (hr : ∀ a b, factorSet u Λ b (p.toMultiplicative a) = 1) (m n : ℤ) (r : R) :
     separatedLaurentHom p hl hr (AddMonoidAlgebra.single m (AddMonoidAlgebra.single n r)) =
       r • monomial u Λ (p (m, n)) := by
-  let := centralGroupAlgebra p.toMultiplicative hl hr
+  let := centralMonoidAlgebra p.toMultiplicative hl hr
   simp only [separatedLaurentHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     separatedLaurentEquiv_single, Subalgebra.val_apply]
-  rw [← algebraMap_centralGroupAlgebra, algebraMap_centralGroupAlgebra_single, monomial_def]
+  rw [← algebraMap_centralMonoidAlgebra, algebraMap_centralMonoidAlgebra_single, monomial_def]
   rfl
 
 private theorem separatedLaurentHom_C (p : ℤ × ℤ →+ L)
@@ -116,18 +105,18 @@ theorem span_laurentEval_inf_span_laurentEval (hΛ : Λ.IsAlt) (p : ℤ × ℤ �
   have hr (a : Multiplicative (ℤ × ℤ)) (b : Multiplicative L) :
       factorSet u Λ b (p.toMultiplicative a) = 1 := by
     rw [factorSet_apply, ← hΛ.neg_eq, zpow_neg, ← factorSet_apply, hl, inv_one]
-  let := centralGroupAlgebra p.toMultiplicative hl hr
+  let := centralMonoidAlgebra p.toMultiplicative hl hr
   have : Module.Free (MonoidAlgebra R (Multiplicative (ℤ × ℤ))) (QuantumTorus R L u Λ) :=
-    free_centralGroupAlgebra p.toMultiplicative hp hl hr
-  have h := congrArg (separatedLaurentEquiv R).toRingEquiv.idealComapOrderIso.symm
+    free_centralMonoidAlgebra p.toMultiplicative hp hl hr
+  have h := congrArg (separatedLaurentEquiv R R).toRingEquiv.idealComapOrderIso.symm
     (span_C_inf_span_mapRingHom_eq_span_mul (C (R := R)) f hg)
   simp only [OrderIso.map_inf, RingEquiv.idealComapOrderIso_symm_apply, Ideal.map_span,
     Set.image_singleton, map_mul, AlgEquiv.coe_toRingEquiv] at h
   have hi := Module.Flat.span_algebraMap_inf_span_algebraMap (A := QuantumTorus R L u Λ) h
   have hmap (x : LaurentPolynomial (LaurentPolynomial R)) :
-      algebraMap _ (QuantumTorus R L u Λ) (separatedLaurentEquiv R x) =
+      algebraMap _ (QuantumTorus R L u Λ) (separatedLaurentEquiv R R x) =
         separatedLaurentHom p hl hr x :=
-    algebraMap_centralGroupAlgebra p.toMultiplicative hl hr _
+    algebraMap_centralMonoidAlgebra p.toMultiplicative hl hr _
   simpa only [map_mul, hmap, separatedLaurentHom_C, separatedLaurentHom_mapRingHom_C] using hi
 
 end TauCeti.QuantumTorus
