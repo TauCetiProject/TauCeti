@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Contact.Flow
 public import TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 public import TauCeti.Geometry.Manifold.VectorField.AddCircle
-public import TauCeti.Geometry.Manifold.Flow.Monodromy
 
 /-!
 # Closed Reeb orbits
@@ -27,15 +26,13 @@ a closed Reeb orbit `γ : Flow.ClosedOrbit (hα.reebFlow hc)` is nondegenerate w
 type of `γ`. The action of a closed Reeb orbit is the contact action, and equals its period
 (`TauCeti.SmoothForm.IsStableHamiltonian.pathIntegral_periodicTrajectory`).
 
+The comparison of the linearized Reeb return map with the normal return derivative of a
+Poincaré section is likewise the general
+`IsStableHamiltonian.kerSectionEquivKerDistribution_conj_normalReturnDerivative`, applied to
+`hα.isStableHamiltonian`.
+
 This file adds what is specific to contact forms.
 
-* **Comparison with Poincaré sections**
-  (`IsContactForm.kerSectionEquivKerDistribution_conj_normalReturnDerivative`): projection along
-  `R_α` conjugates the normal return derivative of any transverse section to the linearized Reeb
-  return map for the branch at the specified return time `T`, including covered periods. This is
-  the contact case of
-  `IsStableHamiltonian.kerSectionEquivKerDistribution_conj_normalReturnDerivative`, stated for
-  the contact projection `IsContactForm.kerSectionEquivKerDistribution`.
 * **Circle witness** (`AddCircle.isContactForm_timeForm`,
   `AddCircle.isNondegenerateOrbit_timeForm`, `AddCircle.multiplicity_mk_primitiveTrajectory`): on
   the `1`-dimensional circle `AddCircle p` (`p > 0`), `AddCircle.timeForm p` is a contact form with
@@ -169,52 +166,3 @@ theorem multiplicity_mk_primitiveTrajectory :
   exact PNat.coe_injective (by exact_mod_cast hcast)
 
 end AddCircle
-
-/-! ### The linearized Reeb return map -/
-
-namespace TauCeti.SmoothForm
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  {α : SmoothForm I M ℝ 1}
-
-namespace IsContactForm
-
-section ReturnMap
-
-variable (hα : α.IsContactForm)
-
-/-! ### Comparison with Poincaré sections and monodromy -/
-
-section SectionComparison
-
-variable {g : M → ℝ} {T : ℝ} {x : M}
-
-/-- **The linearized Reeb return map on `ξ` is conjugate to the normal return derivative.**
-For any local transverse section `{g = g x}`, the projection along `R_α(x)` conjugates
-`TauCeti.normalReturnDerivative` to `TauCeti.SmoothForm.IsContactForm.linearizedReebReturn`
-for the branch at the specified return time `T`, including covered periods. -/
-theorem kerSectionEquivKerDistribution_conj_normalReturnDerivative
-    (hT : (T, x) ∈ flowDomain α.reebVectorField)
-    (hfix : flowOf α.reebVectorField T x = x)
-    (hg : ContMDiffAt I 𝓘(ℝ) 1 g x)
-    (hgv : mvfderiv I g x (α.reebVectorField x) ≠ 0)
-    {h : LinearMap.range (returnDerivative α.reebVectorField g T x) ≤
-      LinearMap.ker (mvfderiv I g x : TangentSpace I x →ₗ[ℝ] ℝ)} :
-    (hα.kerSectionEquivKerDistribution hgv).conj
-        (normalReturnDerivative α.reebVectorField g T x h) =
-      hα.linearizedReebReturn hT hfix := by
-  rw [hα.kerSectionEquivKerDistribution_def hgv]
-  exact equivOfIsCompl_conj_normalReturnDerivative
-    (hα.contMDiff_reebVectorField.of_le (by simp)) hT hfix hg hgv
-    (hα.isCompl_kerDistribution_span_reebVectorField x)
-    (hα.coe_linearizedReebReturn_apply hT hfix)
-
-end SectionComparison
-
-end ReturnMap
-
-end IsContactForm
-
-end TauCeti.SmoothForm
