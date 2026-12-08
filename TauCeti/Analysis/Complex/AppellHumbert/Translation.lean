@@ -72,7 +72,9 @@ factors of Birkenhake–Lange, Section 3.1, the multiplier `exp (πi E_B (b x, x
 If `b` satisfies `E (b u, w) + E (u, b w) = E (u, w)` and `E (b l, m)` is an integer for
 `l, m ∈ L` (for instance if `b` maps `L` into itself), then the Heisenberg phase vanishes on `L`:
 `N_l N_m = N_(l + m)` for `l, m ∈ L`
-(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`). For every `b`, the
+(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`). If instead `b a` lies
+in the dual of `L`, then on functions fixed by every `N_l`, `l ∈ L`, `N_y` only depends on the coset
+`y + L` (`TauCeti.AppellHumbertData.normalizedTranslate_eq_of_sub_mem`). For every `b`, the
 normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTranslate_injective`)
 and, like the twisted translations
 (`TauCeti.AppellHumbertData.differentiable_twistedTranslate`), preserve entire functions
@@ -98,6 +100,7 @@ each `N_l`, `l ∈ L`, acts by `ψ (l)` for a unitary character `ψ` of `L` is a
   Heisenberg law `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate`.
 * `TauCeti.AppellHumbertData.normalizedTranslate_zero`,
   `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`,
+  `TauCeti.AppellHumbertData.normalizedTranslate_eq_of_sub_mem`,
   `TauCeti.AppellHumbertData.normalizedTranslate_injective`,
   `TauCeti.AppellHumbertData.differentiable_twistedTranslate`,
   `TauCeti.AppellHumbertData.differentiable_normalizedTranslate`.
@@ -698,6 +701,20 @@ theorem normalizedTranslate_normalizedTranslate_of_mem {b : V →L[ℂ] V}
     rw [D.riemannForm_swap, hn, ← Int.cast_neg]
     exact Circle.exp_two_pi_mul_int (-n)
   rw [D.normalizedTranslate_normalizedTranslate hadj, h1, Circle.coe_one, one_smul]
+
+/-- If `E (b u, w) + E (u, b w) = E (u, w)`, `b a` lies in the dual of `L` and `f` is fixed by the
+normalised translations `N_l`, `l ∈ L`, then `N_y f = N_a f` for every `y ∈ a + L`: by the
+Heisenberg law `N_a N_(y - a) = exp (2πi E (y - a, b a)) N_y`, and the phase is `1`. -/
+theorem normalizedTranslate_eq_of_sub_mem {b : V →L[ℂ] V}
+    (hadj : ∀ u w, D.riemannForm (b u) w + D.riemannForm u (b w) = D.riemannForm u w)
+    {a y : V} (ha : b a ∈ D.riemannForm.dualSubmodule L) (hy : y - a ∈ L) {f : V → ℂ}
+    (hf : ∀ l : L, D.normalizedTranslate b l f = f) :
+    D.normalizedTranslate b y f = D.normalizedTranslate b a f := by
+  have hcomp := D.normalizedTranslate_normalizedTranslate hadj a (y - a) f
+  rw [add_sub_cancel, hf ⟨y - a, hy⟩, D.riemannForm_swap, mul_neg, Circle.exp_neg,
+    D.exp_riemannForm_eq_one_of_mem_dualSubmodule ha hy, inv_one, Circle.coe_one,
+    one_smul] at hcomp
+  exact hcomp.symm
 
 /-- The normalised translations are injective: `N_x` is a nonzero multiple of `T_x`, and
 `T_(-x)` is a left inverse of `T_x`. -/
