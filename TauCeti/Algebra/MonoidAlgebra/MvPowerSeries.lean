@@ -23,8 +23,9 @@ monoid algebra `A[M]` by collecting, for each monomial exponent `n : σ →₀ �
 This is an `R`-algebra homomorphism `MonoidAlgebra.toMvPowerSeries`, characterised by
 `coeff_coeff_toMvPowerSeries`: the coefficient at `m` of the coefficient of `Xⁿ` of the image is
 the coefficient of `Xⁿ` of the coefficient at `m` of the argument. It is always injective, and
-for a finite monoid `M` it is an isomorphism `MonoidAlgebra.mvPowerSeriesAlgEquiv`. This is the
-multivariable form of `MonoidAlgebra.powerSeriesAlgEquiv`.
+for a finite monoid `M` it is an isomorphism `MonoidAlgebra.mvPowerSeriesAlgEquiv`. The
+one-variable maps `MonoidAlgebra.toPowerSeries` and `MonoidAlgebra.powerSeriesAlgEquiv` are the
+case `σ = Unit`.
 
 The finite case writes the ring `ℤ_p⟦X₀, X₁⟧[C]` attached to a finite group `C` as the
 power-series ring `ℤ_p[C]⟦X₀, X₁⟧` over the group ring `ℤ_p[C]`; this is how the completed group
@@ -174,5 +175,14 @@ theorem mvPowerSeriesAlgEquiv_symm_C_single (m : M) (a : A) :
 theorem mvPowerSeriesAlgEquiv_symm_X (s : σ) :
     (mvPowerSeriesAlgEquiv R A M σ).symm (MvPowerSeries.X s) = single 1 (MvPowerSeries.X s) :=
   (mvPowerSeriesAlgEquiv R A M σ).symm_apply_eq.mpr (toMvPowerSeries_single_one_X R A M σ s).symm
+
+/-- The inverse of `mvPowerSeriesAlgEquiv` sends a power series `φ` with coefficients in `A`, read
+in `A[M]⟦σ⟧` along `singleOneRingHom`, to `φ` placed at `1 ∈ M`. -/
+@[simp]
+theorem mvPowerSeriesAlgEquiv_symm_map_singleOneRingHom (φ : MvPowerSeries σ A) :
+    (mvPowerSeriesAlgEquiv R A M σ).symm
+        (MvPowerSeries.map (singleOneRingHom : A →+* MonoidAlgebra A M) φ) =
+      single 1 φ :=
+  (mvPowerSeriesAlgEquiv R A M σ).symm_apply_eq.mpr (toMvPowerSeries_single_one R A M σ φ).symm
 
 end MonoidAlgebra

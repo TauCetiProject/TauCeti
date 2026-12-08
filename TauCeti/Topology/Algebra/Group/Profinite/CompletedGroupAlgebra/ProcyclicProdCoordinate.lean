@@ -245,18 +245,7 @@ theorem prodPowerSeriesCoordinateProd_map_singleOneRingHom (φ : MvPowerSeries (
         (MvPowerSeries.map (MonoidAlgebra.singleOneRingHom : ℤ_[p] →+* MonoidAlgebra ℤ_[p] C) φ) =
       map ℤ_[p] (MonoidHom.inr C (G × H)) (continuous_inr C (G × H))
         (powerSeriesCoordinateProd hG hH ha hb φ) := by
-  have h : (MonoidAlgebra.mvPowerSeriesAlgEquiv ℤ_[p] ℤ_[p] C (Fin 2)).symm
-      (MvPowerSeries.map (MonoidAlgebra.singleOneRingHom : ℤ_[p] →+* MonoidAlgebra ℤ_[p] C) φ) =
-        MonoidAlgebra.single 1 φ :=
-    AlgEquiv.symm_apply_eq _ |>.mpr <| by
-      rw [MonoidAlgebra.coe_mvPowerSeriesAlgEquiv, MonoidAlgebra.toMvPowerSeries_single_one]
-  -- `mapAlgEquiv` is `mapAlgHom` on the underlying map, so Mathlib's `mapAlgHom_single` applies.
-  have hm : MonoidAlgebra.mapAlgEquiv ℤ_[p] C (powerSeriesCoordinateProd hG hH ha hb)
-      (MonoidAlgebra.single 1 φ) =
-        MonoidAlgebra.single 1 (powerSeriesCoordinateProd hG hH ha hb φ) :=
-    MonoidAlgebra.mapAlgHom_single (powerSeriesCoordinateProd hG hH ha hb).toAlgHom 1 φ
-  rw [prodPowerSeriesCoordinateProd_def, AlgEquiv.trans_apply, AlgEquiv.trans_apply, h, hm,
-    coe_monoidAlgebraProdEquiv, monoidAlgebraProdHom_single_one]
+  simp [prodPowerSeriesCoordinateProd_def]
 
 /-- A variable maps to its embedded generator `(1, prodGenerator a b i)` minus one. -/
 @[simp]
@@ -281,15 +270,8 @@ theorem prodPowerSeriesCoordinateProd_C_single (c : C) (a' : ℤ_[p]) :
     prodPowerSeriesCoordinateProd C hG hH ha hb (MvPowerSeries.C (MonoidAlgebra.single c a')) =
       algebraMap ℤ_[p] (completedGroupAlgebra ℤ_[p] (C × (G × H))) a' *
         of ℤ_[p] (C × (G × H)) (c, 1) := by
-  -- `mapAlgEquiv` is `mapAlgHom` on the underlying map, so Mathlib's `mapAlgHom_single` applies.
-  have hm : MonoidAlgebra.mapAlgEquiv ℤ_[p] C (powerSeriesCoordinateProd hG hH ha hb)
-      (MonoidAlgebra.single c (MvPowerSeries.C a')) =
-        MonoidAlgebra.single c (powerSeriesCoordinateProd hG hH ha hb (MvPowerSeries.C a')) :=
-    MonoidAlgebra.mapAlgHom_single (powerSeriesCoordinateProd hG hH ha hb).toAlgHom c
-      (MvPowerSeries.C a')
-  rw [prodPowerSeriesCoordinateProd_def, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-    MonoidAlgebra.mvPowerSeriesAlgEquiv_symm_C_single, hm, MvPowerSeries.c_eq_algebraMap,
-    AlgEquiv.commutes, coe_monoidAlgebraProdEquiv, monoidAlgebraProdHom_single, AlgHom.commutes]
+  simp [prodPowerSeriesCoordinateProd_def, MvPowerSeries.c_eq_algebraMap,
+    monoidAlgebraProdHom_single]
 
 /-- The coordinate sends the group element `c` of the group ring to the group element `(c, 1)`. -/
 theorem prodPowerSeriesCoordinateProd_C_single_one (c : C) :

@@ -65,6 +65,8 @@ none of the further theory built on it.
   `TauCeti.MonoidAlgebra.mem_nonZeroDivisors_of_single`, holds for every index of every monoid.
 * `MonoidAlgebra.addSubgroupClosure_range_of`: the basis monomials generate `ℤ[M]` as an additive
   group.
+* `MonoidAlgebra.mapAlgEquiv_single`: the coefficientwise algebra isomorphism along `e` sends the
+  monomial `a · m` to `e a · m`.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -630,6 +632,16 @@ theorem coeff_coeff_curryAlgEquiv {R A M N : Type*} [CommSemiring R] [Semiring A
     [Monoid M] [Monoid N] (x : A[M × N]) (m : M) (n : N) :
     ((curryAlgEquiv R x).coeff m).coeff n = x.coeff (m, n) := by
   simpa using (coeff_curryAlgEquiv_symm (R := R) (curryAlgEquiv R x) m n).symm
+
+/-- The coefficientwise algebra isomorphism `mapAlgEquiv R M e` sends the monomial `a · m` to
+`e a · m`. -/
+@[to_additive (dont_translate := R A B)
+/-- The coefficientwise algebra isomorphism `mapAlgEquiv R M e` sends the monomial `a · m` to
+`e a · m`. -/]
+theorem mapAlgEquiv_single {R A B M : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] [Monoid M] (e : A ≃ₐ[R] B) (m : M) (a : A) :
+    mapAlgEquiv R M e (single m a) = single m (e a) :=
+  mapAlgHom_single e.toAlgHom m a
 
 end MonoidAlgebra
 
