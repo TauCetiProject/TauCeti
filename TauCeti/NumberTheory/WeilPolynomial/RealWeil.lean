@@ -20,9 +20,12 @@ root of `h_P`, and for a root `u` of `h_P`, the roots of `z ^ 2 - u z + q` are r
 
 ## Main statements
 
-* `TauCeti.IsWeilSymmetric.isWeilPolynomial_iff`: for `0 < q` and a monic `q`-symmetric `P` of
+* `TauCeti.isWeilPolynomial_iff_realWeilPolynomial`: for `0 < q` and a monic `q`-symmetric `P` of
   genus `g`, `IsWeilPolynomial q P` holds if and only if every
   `z ∈ (realWeilPolynomial q g P).aroots ℂ` has `z.im = 0` and `|z.re| ≤ 2 * √q`.
+* `TauCeti.IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots`: for `0 < q` and a `q`-symmetric `P` of
+  genus `g`, not necessarily monic, if every complex root of `realWeilPolynomial q g P` is real in
+  `[-2 √q, 2 √q]`, then every complex root of `P` has absolute value `√q`.
 
 ## References
 
@@ -38,9 +41,10 @@ open Polynomial ComplexConjugate
 
 variable {q g : ℕ} {P : ℤ[X]}
 
-/-- If every complex root of `h_P` is real in `[-2 √q, 2 √q]`, every complex root of `P` has
-absolute value `√q`. -/
-private theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
+/-- For `0 < q` and a `q`-symmetric polynomial `P` of genus `g`, not necessarily monic: if every
+complex root of the real Weil polynomial `h_P` is a real number in `[-2 √q, 2 √q]`, then every
+complex root of `P` has absolute value `√q`. -/
+theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
     (hP : IsWeilSymmetric q g P)
     (H : ∀ u ∈ (realWeilPolynomial q g P).aroots ℂ, u.im = 0 ∧ |u.re| ≤ 2 * √q) {z : ℂ}
     (hz : z ∈ P.aroots ℂ) : ‖z‖ = √q := by
@@ -64,7 +68,7 @@ private theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
   obtain ⟨him, hre⟩ := H _ hu
   -- `z` is a root of `X ^ 2 - t X + q` with `t = Re u` and `t ^ 2 ≤ 4 q`
   set t := (z + q / z).re
-  have ht : ((t : ℂ)) = z + q / z := Complex.ext rfl (by simp [him])
+  have ht : ((t : ℂ)) = z + q / z := Complex.ext (Complex.ofReal_re _) (by simp [him])
   have hq' : (2 * √(q : ℝ)) ^ 2 = 4 * q := by
     rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
     norm_num
@@ -78,7 +82,7 @@ private theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
 /-- **The real Weil polynomial criterion.** For `0 < q`, a monic `q`-symmetric polynomial `P` of
 genus `g` is a Weil `q`-polynomial if and only if every complex root of its real Weil polynomial
 is a real number in `[-2 √q, 2 √q]`. -/
-theorem IsWeilSymmetric.isWeilPolynomial_iff (hq : 0 < q) (hP : IsWeilSymmetric q g P)
+theorem isWeilPolynomial_iff_realWeilPolynomial (hq : 0 < q) (hP : IsWeilSymmetric q g P)
     (hm : P.Monic) : IsWeilPolynomial q P ↔
       ∀ z ∈ (realWeilPolynomial q g P).aroots ℂ, z.im = 0 ∧ |z.re| ≤ 2 * √q := by
   refine ⟨fun hW u hu ↦ ?_, fun H ↦ ⟨hm, fun _ hz ↦ hP.norm_eq_sqrt_of_mem_aroots hq H hz⟩⟩
