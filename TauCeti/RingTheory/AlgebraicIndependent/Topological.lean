@@ -261,9 +261,10 @@ theorem topologicalTrdeg_le_iff_exists_encard_le {m : ℕ∞} :
       have := ht.isAlgebraic
       rw [Subtype.range_coe] at this
       exact Algebra.IsAlgebraic.isAlgebraic a
-    have := ha.ringHom_of_comp_eq (S := (Algebra.adjoin K t).map (A.val : A →ₐ[K] L))
-      (f := (A.val.subalgebraMap (Algebra.adjoin K t)).toRingHom) (g := A.val.toRingHom)
-      (fun x y hxy ↦ by ext; simpa using congrArg Subtype.val hxy) (RingHom.ext fun _ ↦ rfl)
+    -- `K[t] ≃ K[val '' t]` along the injective inclusion, compatibly with `A → L`.
+    let e := Subalgebra.equivMapOfInjective (Algebra.adjoin K t) A.val A.val.injective
+    have := ha.ringHom_of_comp_eq e A.val e.injective
+      (RingHom.ext (Subalgebra.coe_equivMapOfInjective_apply _ _ A.val.injective))
     rw [← Algebra.adjoin_image] at this
     exact IntermediateField.isAlgebraic_adjoin_iff.mpr this
   · -- The elements algebraic over `K(s)` form a dense intermediate field, algebraic over `K(s)`.
