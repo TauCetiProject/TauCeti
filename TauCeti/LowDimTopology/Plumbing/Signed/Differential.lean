@@ -190,13 +190,9 @@ theorem mapRange_signedLatticeDifferentialOnGenerator
     Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f)
         (P.signedLatticeDifferentialOnGenerator R k C) =
       P.signedLatticeDifferentialOnGenerator S k C := by
-  classical
-  refine Finsupp.ext fun D => ?_
-  simp only [Finsupp.mapRange_apply, signedLatticeDifferentialOnGenerator_def,
-    Finsupp.finsetSum_apply, Polynomial.map_sum, Finsupp.smul_apply, Finsupp.sub_apply,
-    smul_eq_mul, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_neg,
-    Polynomial.map_one, Finsupp.single_apply, apply_ite (Polynomial.map f), Polynomial.map_X,
-    Polynomial.map_zero]
+  rw [signedLatticeDifferentialOnGenerator_eq_signedWeightedBoundaryOnGenerator,
+    signedLatticeDifferentialOnGenerator_eq_signedWeightedBoundaryOnGenerator,
+    PlumbingCube.mapRange_signedWeightedBoundaryOnGenerator]
 
 /-- Applying a ring homomorphism to all coefficients intertwines the oriented lattice
 differentials over the two coefficient rings. In particular the oriented complex over `ℤ[U]`
@@ -208,15 +204,9 @@ theorem signedLatticeDifferential_mapRange
         (Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f) c) =
       Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f)
         (P.signedLatticeDifferential R k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c d hc hd =>
-    rw [Finsupp.mapRange_add (fun _ _ => Polynomial.map_add f), map_add, hc, hd, map_add,
-      Finsupp.mapRange_add (fun _ _ => Polynomial.map_add f)]
-  | single C a =>
-    rw [Finsupp.mapRange_single, signedLatticeDifferential_single,
-      signedLatticeDifferential_single, Finsupp.mapRange_smul' a (Polynomial.map f a) _
-        (fun x => Polynomial.map_mul f), mapRange_signedLatticeDifferentialOnGenerator]
+  rw [signedLatticeDifferential_eq_signedWeightedBoundary,
+    signedLatticeDifferential_eq_signedWeightedBoundary,
+    PlumbingCube.signedWeightedBoundary_mapRange]
 
 end ChangeOfCoefficients
 

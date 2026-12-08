@@ -53,6 +53,7 @@ isomorphic complexes (`TauCeti.PlumbingCube.signedWeightedBoundary_comp_dimensio
   squares to zero.
 * `TauCeti.PlumbingCube.signedWeightedBoundary_comp_dimensionSign`: the boundary anticommutes with
   `dimensionSign`.
+* `TauCeti.PlumbingCube.signedWeightedBoundary_mapRange`: naturality in the coefficient ring.
 
 ## References
 
@@ -375,6 +376,46 @@ theorem signedWeightedBoundary_comp_dimensionSign (w : PlumbingCube V → ℤ) :
   simp only [Finsupp.smul_apply, Finsupp.sub_apply, Finsupp.neg_apply, Finsupp.single_apply,
     smul_eq_mul]
   split_ifs <;> ring
+
+/-! ### Change of coefficients -/
+
+section ChangeOfCoefficients
+
+variable {R} {S : Type*} [CommRing S] (f : R →+* S)
+
+/-- Applying a ring homomorphism to the coefficients of the weighted boundary of a cube gives its
+weighted boundary over the target ring. -/
+@[simp]
+theorem mapRange_signedWeightedBoundaryOnGenerator (w : PlumbingCube V → ℤ) (C : PlumbingCube V) :
+    Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f)
+        (signedWeightedBoundaryOnGenerator R w C) =
+      signedWeightedBoundaryOnGenerator S w C := by
+  classical
+  refine Finsupp.ext fun D => ?_
+  simp only [Finsupp.mapRange_apply, signedWeightedBoundaryOnGenerator_def,
+    Finsupp.finsetSum_apply, Polynomial.map_sum, Finsupp.smul_apply, Finsupp.sub_apply,
+    smul_eq_mul, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_neg,
+    Polynomial.map_one, Finsupp.single_apply, apply_ite (Polynomial.map f), Polynomial.map_X,
+    Polynomial.map_zero]
+
+/-- Applying a ring homomorphism to all coefficients intertwines the weighted boundaries over the
+two coefficient rings. -/
+@[simp]
+theorem signedWeightedBoundary_mapRange (w : PlumbingCube V → ℤ) (c : PlumbingCube V →₀ R[X]) :
+    signedWeightedBoundary S w (Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f) c) =
+      Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f)
+        (signedWeightedBoundary R w c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd =>
+    rw [Finsupp.mapRange_add (fun _ _ => Polynomial.map_add f), map_add, hc, hd, map_add,
+      Finsupp.mapRange_add (fun _ _ => Polynomial.map_add f)]
+  | single C a =>
+    rw [Finsupp.mapRange_single, signedWeightedBoundary_single, signedWeightedBoundary_single,
+      Finsupp.mapRange_smul' a (Polynomial.map f a) _ (fun x => Polynomial.map_mul f),
+      mapRange_signedWeightedBoundaryOnGenerator]
+
+end ChangeOfCoefficients
 
 end PlumbingCube
 

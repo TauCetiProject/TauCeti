@@ -75,6 +75,7 @@ domain and is not claimed here.
   its base point and of the weights of its edges.
 * `TauCeti.PlumbingGraph.isFaceMonotone_genusCubeWeight`: faces weigh at most the cube.
 * `TauCeti.PlumbingGraph.genusLatticeDifferential_comp_self`: the differential squares to zero.
+* `TauCeti.PlumbingGraph.genusLatticeDifferential_mapRange`: naturality in the coefficient ring.
 * `TauCeti.PlumbingGraph.genusCubeWeight_zero` and
   `TauCeti.PlumbingGraph.genusLatticeDifferential_zero`: in genus zero the weights and the
   differential are the characteristic ones.
@@ -332,6 +333,18 @@ theorem genusLatticeDifferential_zero :
     P.genusLatticeDifferential k 0 R = P.signedLatticeDifferential R k := by
   rw [genusLatticeDifferential_def, genusCubeWeight_zero,
     signedLatticeDifferential_eq_signedWeightedBoundary]
+
+variable {R} {S : Type*} [CommRing S] (f : R →+* S) in
+/-- Applying a ring homomorphism to all coefficients intertwines the genus-corrected lattice
+differentials over the two coefficient rings. In particular the complex over `ℤ[U]` reduces
+modulo two to the complex over `𝔽₂[U]`. -/
+@[simp]
+theorem genusLatticeDifferential_mapRange (c : PlumbingCube V →₀ R[X]) :
+    P.genusLatticeDifferential k g S
+        (Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f) c) =
+      Finsupp.mapRange (Polynomial.map f) (Polynomial.map_zero f)
+        (P.genusLatticeDifferential k g R c) :=
+  PlumbingCube.signedWeightedBoundary_mapRange f _ c
 
 end PlumbingGraph
 
