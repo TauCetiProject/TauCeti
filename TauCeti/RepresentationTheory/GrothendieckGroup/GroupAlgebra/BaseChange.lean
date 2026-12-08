@@ -119,7 +119,7 @@ theorem groupAlgebraBaseChangeK0_comp_resK0 (φ : H →* G) :
   intro V
   rw [← fdRepK0RingEquiv_of]
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AddMonoidHom.coe_ofClass,
     resK0_fdRepK0RingEquiv_of,
     groupAlgebraBaseChangeK0_fdRepK0RingEquiv, baseChangeK0_of]
   apply congrArg (fdRepK0RingEquiv K H)
@@ -154,7 +154,7 @@ theorem groupAlgebraBaseChangeK0_comp_indK0 :
   intro V
   rw [← fdRepK0RingEquiv_of]
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AddMonoidHom.coe_ofClass,
     indK0_fdRepK0RingEquiv_of,
     groupAlgebraBaseChangeK0_fdRepK0RingEquiv, baseChangeK0_of]
   apply congrArg (fdRepK0RingEquiv K G)
