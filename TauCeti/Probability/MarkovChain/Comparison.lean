@@ -84,7 +84,7 @@ theorem isChainPath_cons_cons (κ : Kernel S S) (π : Measure S) (x z u v : S)
     (t : List S) :
     IsChainPath κ π x z (u :: v :: t) ↔ u = x ∧
       0 < π.real {u} * (κ u).real {v} ∧ IsChainPath κ π v z (v :: t) := by
-  simp [isChainPath_iff, List.isChain_cons_cons, and_assoc, and_left_comm]
+  simp [isChainPath_iff, List.isChain_cons_cons, and_left_comm]
 
 /-- A singleton is a path from its vertex to itself, with no transition conditions. -/
 theorem IsChainPath.singleton (κ : Kernel S S) (π : Measure S) (x : S) :
@@ -323,8 +323,10 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have henergy (κ₀ : Kernel S S) (π₀ : Measure S) :
       (∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f y - f x) ^ 2) =
         2 * κ₀.dirichletForm π₀ f := by
-    simpa only [sq_sub_comm] using
-      sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ₀ π₀ f
+    calc
+      _ = ∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f x - f y) ^ 2 := by
+        exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+      _ = _ := sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ₀ π₀ f
   have hload : (∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w) ≤
       B * (∑ z, ∑ w, π.real {z} * (κ z).real {w} * (f w - f z) ^ 2) := by
     simp only [Finset.mul_sum]
