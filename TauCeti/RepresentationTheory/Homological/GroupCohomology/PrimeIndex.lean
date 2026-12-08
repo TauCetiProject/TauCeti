@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Solvable
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sylow
 import Mathlib.GroupTheory.Nilpotent
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 
 /-!
