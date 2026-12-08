@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
@@ -160,8 +161,9 @@ noncomputable def matrix (σ : Perm (Fin 6)) : Matrix (Fin 4) (Fin 4) (ZMod 2) :
 /-- `matrix σ` acts on coordinates by lifting to `U⁰`, permuting and taking coordinates again. -/
 theorem matrix_mulVec (σ : Perm (Fin 6)) (u : Fin 4 → ZMod 2) :
     matrix σ *ᵥ u = coord (lift u ∘ ⇑σ⁻¹) := by
-  rw [matrix, LinearMap.toMatrix'_mulVec]
-  rfl
+  have h : LinearMap.funLeft (ZMod 2) (ZMod 2) ⇑σ⁻¹ (lift u) = lift u ∘ ⇑σ⁻¹ :=
+    funext fun k ↦ LinearMap.funLeft_apply _ _ _ _ _
+  rw [matrix, LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearMap.comp_apply, h]
 
 /-- The characterization of `TauCeti.EvenSubset.matrix`: on the sum-zero hyperplane, taking
 coordinates intertwines the permutation action on `U` with `matrix σ`. -/
@@ -192,6 +194,9 @@ the antidiagonal `2 × 2` identity. -/
 def form : Matrix (Fin 4) (Fin 4) (ZMod 2) :=
   !![0, 0, 0, 1; 0, 0, 1, 0; 0, 1, 0, 0; 1, 0, 0, 0]
 
+theorem form_def : form = !![0, 0, 0, 1; 0, 0, 1, 0; 0, 1, 0, 0; 1, 0, 0, 0] :=
+  (rfl)
+
 /-- The dot product of two lifted vectors is computed by `TauCeti.EvenSubset.form`. -/
 theorem lift_dotProduct_lift (u v : Fin 4 → ZMod 2) : lift u ⬝ᵥ lift v = u ⬝ᵥ (form *ᵥ v) := by
   simp [lift_apply, form, dotProduct, Fin.sum_univ_six, Fin.sum_univ_four, mulVec]
@@ -216,16 +221,19 @@ theorem dotProduct_eq_coord_dotProduct {x y : Fin 6 → ZMod 2} (hx : ∑ k, x k
 /-- The matrices `TauCeti.EvenSubset.matrix σ` preserve the alternating form of `W`. -/
 theorem transpose_matrix_mul_form_mul_matrix (σ : Perm (Fin 6)) :
     (matrix σ)ᵀ * form * matrix σ = form := by
+  -- Compare the bilinear forms `u, v ↦ uᵀ M v` of both sides, lifting the coordinates to `U⁰`.
   refine LinearEquiv.injective Matrix.toBilin' (LinearMap.ext₂ fun u v ↦ ?_)
+  have h := dotProduct_eq_coord_dotProduct (sum_lift_comp u σ⁻¹) (sum_lift_comp v σ⁻¹)
+  rw [comp_equiv_dotProduct_comp_equiv, lift_dotProduct_lift, ← matrix_mulVec, ← matrix_mulVec] at h
   rw [Matrix.toBilin'_apply', Matrix.toBilin'_apply', ← mulVec_mulVec, ← mulVec_mulVec,
-    dotProduct_mulVec, vecMul_transpose, matrix_mulVec, matrix_mulVec,
-    ← dotProduct_eq_coord_dotProduct (sum_lift_comp u _) (sum_lift_comp v _), Perm.inv_def,
-    dotProduct_comp_equiv_symm, Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id,
-    lift_dotProduct_lift]
+    dotProduct_mulVec, vecMul_transpose, ← h]
 
 /-- The coordinates in `W` of the class of the even subset `{i, j}`, that is of `rᵢ + rⱼ`. -/
 def pair (i j : Fin 6) : Fin 4 → ZMod 2 :=
   coord (Pi.single i 1 + Pi.single j 1)
+
+theorem pair_def (i j : Fin 6) : pair i j = coord (Pi.single i 1 + Pi.single j 1) :=
+  (rfl)
 
 /-- The classes of distinct two-element subsets are nonzero. -/
 theorem pair_ne_zero {i j : Fin 6} (hij : i ≠ j) : pair i j ≠ 0 := by
@@ -252,9 +260,10 @@ private theorem sum_single_add_single (i j : Fin 6) :
   decide
 
 /-- A permutation maps the class of `{i, j}` to the class of `{σ i, σ j}`. -/
+@[simp]
 theorem matrix_mulVec_pair (σ : Perm (Fin 6)) (i j : Fin 6) :
     matrix σ *ᵥ pair i j = pair (σ i) (σ j) := by
-  rw [pair, ← coord_comp_inv (sum_single_add_single i j), pair, Pi.add_comp,
+  rw [pair_def, ← coord_comp_inv (sum_single_add_single i j), pair_def, Pi.add_comp,
     Pi.single_comp_equiv, Pi.single_comp_equiv, Perm.inv_def, symm_symm]
 
 /-- **Transpositions act by symplectic transvections.** The transposition `(i j)` acts on `W` by
@@ -271,9 +280,9 @@ theorem matrix_swap (i j : Fin 6) :
       swap_apply_def]
     split_ifs <;> subst_vars <;> ring_nf <;> reduce_mod_char
   have hpair : pair i j ⬝ᵥ (form *ᵥ u) = lift u i + lift u j := by
-    rw [pair, ← coord_lift u, ← dotProduct_eq_coord_dotProduct (sum_single_add_single i j)
+    rw [pair_def, ← coord_lift u, ← dotProduct_eq_coord_dotProduct (sum_single_add_single i j)
       (sum_lift _), coord_lift, add_dotProduct, single_one_dotProduct, single_one_dotProduct]
-  rw [matrix_mulVec, swap_inv, hswap, map_add, map_smul, coord_lift, hpair, pair]
+  rw [matrix_mulVec, swap_inv, hswap, map_add, map_smul, coord_lift, hpair, pair_def]
 
 /-- A permutation acting trivially on `W` fixes every two-element subset, hence every letter. -/
 private theorem eq_one_of_matrix_eq_one {ρ : Perm (Fin 6)} (hρ : matrix ρ = 1) : ρ = 1 := by
@@ -282,11 +291,12 @@ private theorem eq_one_of_matrix_eq_one {ρ : Perm (Fin 6)} (hρ : matrix ρ = 1
     have := matrix_mulVec_pair ρ i j
     rw [hρ, one_mulVec, eq_comm, pair_eq_pair_iff (ρ.injective.ne hij) hij] at this
     tauto
-  ext i
+  refine Equiv.ext fun i ↦ ?_
+  rw [Perm.one_apply]
   rcases h i (i + 1) (by fin_cases i <;> decide) with h1 | h1
-  · exact congrArg Fin.val h1
+  · exact h1
   rcases h i (i + 2) (by fin_cases i <;> decide) with h2 | h2
-  · exact congrArg Fin.val h2
+  · exact h2
   exact absurd (h1.symm.trans h2) (by fin_cases i <;> decide)
 
 /-- `S₆` acts faithfully on `W`. -/
@@ -318,6 +328,22 @@ theorem matrix_cycleRange_four :
 def symplecticIndex : Fin 4 ≃ Fin 2 ⊕ Fin 2 :=
   (swap (2 : Fin 4) 3).trans (finSumFinEquiv (m := 2) (n := 2)).symm
 
+@[simp]
+theorem symplecticIndex_symm_inl_zero : symplecticIndex.symm (.inl 0) = 0 := by
+  decide
+
+@[simp]
+theorem symplecticIndex_symm_inl_one : symplecticIndex.symm (.inl 1) = 1 := by
+  decide
+
+@[simp]
+theorem symplecticIndex_symm_inr_zero : symplecticIndex.symm (.inr 0) = 3 := by
+  decide
+
+@[simp]
+theorem symplecticIndex_symm_inr_one : symplecticIndex.symm (.inr 1) = 2 := by
+  decide
+
 /-- Reordering the basis carries `TauCeti.EvenSubset.form` to the standard alternating form
 `Matrix.J (Fin 2) (ZMod 2)`. -/
 theorem reindex_form : reindex symplecticIndex symplecticIndex form = J (Fin 2) (ZMod 2) := by
@@ -327,19 +353,20 @@ theorem reindex_form : reindex symplecticIndex symplecticIndex form = J (Fin 2) 
 /-- In the reordered basis the matrices `TauCeti.EvenSubset.matrix σ` are symplectic. -/
 theorem reindex_matrix_mem (σ : Perm (Fin 6)) :
     reindex symplecticIndex symplecticIndex (matrix σ) ∈ symplecticGroup (Fin 2) (ZMod 2) := by
-  have := congrArg (reindexAlgEquiv (ZMod 2) (ZMod 2) symplecticIndex)
-    (transpose_matrix_mul_form_mul_matrix σ)
-  rw [map_mul, map_mul, coe_reindexAlgEquiv, reindex_form, ← transpose_reindex] at this
-  exact SymplecticGroup.mem_iff'.mpr this
+  have hform : form = reindex symplecticIndex.symm symplecticIndex.symm (J (Fin 2) (ZMod 2)) := by
+    rw [← reindex_form, ← reindex_symm, Equiv.symm_apply_apply]
+  have := transpose_matrix_mul_form_mul_matrix σ
+  rw [hform, transpose_mul_reindex_J_mul_eq_iff, Equiv.symm_symm] at this
+  exact this
 
 /-- The action of `S₆` on `W` as a homomorphism to Mathlib's `Sp₄(𝔽₂)`. -/
 private noncomputable def toSymplecticGroup : Perm (Fin 6) →* symplecticGroup (Fin 2) (ZMod 2) where
   toFun σ := ⟨reindex symplecticIndex symplecticIndex (matrix σ), reindex_matrix_mem σ⟩
-  map_one' := Subtype.ext <|
-    (congrArg (reindex symplecticIndex symplecticIndex) matrix_one).trans (submatrix_one_equiv _)
-  map_mul' σ τ := Subtype.ext <|
-    (congrArg (reindex symplecticIndex symplecticIndex) (matrix_mul σ τ)).trans
-      ((reindexAlgEquiv (ZMod 2) (ZMod 2) symplecticIndex).map_mul _ _)
+  map_one' := Subtype.ext <| by
+    rw [Subtype.coe_mk, matrix_one, reindex_apply, submatrix_one_equiv, Submonoid.coe_one]
+  map_mul' σ τ := Subtype.ext <| by
+    rw [Subtype.coe_mk, Submonoid.coe_mul, Subtype.coe_mk, Subtype.coe_mk, matrix_mul,
+      ← coe_reindexAlgEquiv (ZMod 2) (ZMod 2), map_mul]
 
 /-- The action of `S₆` on `W` is injective, and `|S₆| = 720 = |Sp₄(𝔽₂)|`. -/
 private theorem toSymplecticGroup_bijective : Function.Bijective toSymplecticGroup := by
