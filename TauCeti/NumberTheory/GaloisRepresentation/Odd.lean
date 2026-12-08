@@ -56,7 +56,9 @@ in `GL₂(F₂)`, is irreducible over `F₂`, trivial on complex conjugation, an
 * `TauCeti.ContinuousRep.isOdd_of_isTotallyComplex`: over a totally complex field every
   representation is odd.
 * `TauCeti.ContinuousRep.isOddAt_twist_iff`, `TauCeti.ContinuousRep.IsOddAt.baseChange`: oddness
-  in even constant rank is unchanged by twisting, and is preserved by extension of coefficients.
+  in even constant rank is unchanged by twisting, and is preserved by extension of coefficients;
+  `TauCeti.ContinuousRep.isOdd_twist_iff` and `TauCeti.ContinuousRep.IsOdd.baseChange` are the
+  same statements at all real places at once.
 * `TauCeti.ContinuousRep.isOddAt_iff_trace_eq_zero`: in rank two, oddness is tracelessness of
   complex conjugation.
 * `TauCeti.ContinuousRep.isOdd_trivial_prod_cyclotomicLine` and
@@ -180,6 +182,12 @@ theorem Iso.isOddAt_iff {N : Type*} [AddCommGroup N] [Module A N] [TopologicalSp
     ρ.IsOddAt v ↔ σ.IsOddAt v := by
   simp only [IsOddAt, e.det_eq]
 
+/-- Oddness is invariant under isomorphism. -/
+theorem Iso.isOdd_iff {N : Type*} [AddCommGroup N] [Module A N] [TopologicalSpace N]
+    [Module.Finite A N] [Module.Projective A N]
+    {σ : ContinuousRep (Field.absoluteGaloisGroup F) A N} (e : Iso ρ σ) : ρ.IsOdd ↔ σ.IsOdd :=
+  forall₂_congr fun _ _ ↦ e.isOddAt_iff
+
 /-- An odd representation is nontrivial at the place when `2 ≠ 0` in the coefficients: a trivial
 operator has determinant `1 ≠ -1`. -/
 theorem IsOddAt.isNontrivialAt (h : ρ.IsOddAt v) (h2 : (2 : A) ≠ 0) : ρ.IsNontrivialAt v := by
@@ -199,12 +207,25 @@ theorem isOddAt_twist_iff [TopologicalSpace A] [ContinuousSMul A M] {d : ℕ}
   simp only [det_twist hd, MonoidHom.mul_apply, MonoidHom.pow_apply, MonoidHom.coe_ofClass, hχ,
     mul_one]
 
+/-- **Oddness is unchanged by twisting** in even constant rank `d`, at every real place. -/
+theorem isOdd_twist_iff [TopologicalSpace A] [ContinuousSMul A M] {d : ℕ}
+    (hd : ∀ p, rankAtStalk (R := A) M p = d) (hd2 : Even d)
+    (χ : Field.absoluteGaloisGroup F →ₜ* Aˣ) : (ρ.twist χ).IsOdd ↔ ρ.IsOdd :=
+  forall₂_congr fun _ _ ↦ isOddAt_twist_iff hd hd2 χ
+
 /-- **Oddness passes to every extension of the coefficients** `A → B`. -/
 theorem IsOddAt.baseChange [TopologicalSpace A] [IsModuleTopology A M] (B : Type*) [CommRing B]
     [TopologicalSpace B] [IsTopologicalSemiring B] [Algebra A B] [ContinuousSMul A B]
     [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)] (h : ρ.IsOddAt v) :
     (ρ.baseChange B).IsOddAt v := fun c hc ↦
   Units.ext <| by rw [coe_det_baseChange_apply, h c hc]; simp
+
+/-- **Odd representations stay odd under every extension of the coefficients** `A → B`. -/
+theorem IsOdd.baseChange [TopologicalSpace A] [IsModuleTopology A M] (B : Type*) [CommRing B]
+    [TopologicalSpace B] [IsTopologicalSemiring B] [Algebra A B] [ContinuousSMul A B]
+    [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)] (h : ρ.IsOdd) :
+    (ρ.baseChange B).IsOdd :=
+  fun v hv ↦ (h v hv).baseChange B
 
 /-- **A trivial representation is odd at no real place** when `2 ≠ 0` in the coefficients. -/
 theorem not_isOddAt_trivial (hv : v.IsReal) (h2 : (2 : A) ≠ 0) :
