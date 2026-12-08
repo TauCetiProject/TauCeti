@@ -143,6 +143,14 @@ theorem formHodgeStar_apply {k l : ℕ} (hkl : k + l = finrank ℝ V) (α : V [�
   rw [formHodgeStar_alternatingFormEquiv, alternatingFormEquiv_apply, inner_hodgeStar_apply,
     LinearEquiv.symm_apply_apply]
 
+/-- The Hodge star does not depend on how its target degree is written: for `l = l'`, the star
+into `l`-forms is the star into `l'`-forms with its arguments reindexed by `Fin.cast`. -/
+theorem formHodgeStar_apply_comp_cast {k l l' : ℕ} (h : l = l') (hkl : k + l = finrank ℝ V)
+    (hkl' : k + l' = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℝ) (v : Fin l' → V) :
+    o.formHodgeStar hkl α (v ∘ Fin.cast h) = o.formHodgeStar hkl' α v := by
+  subst h
+  rfl
+
 /-- A top-degree inner product with a wedge of vectors, read in any degree `d = finrank ℝ V`: it
 is the volume of the element times the volume form of the vectors. -/
 private theorem inner_ιMulti_eq_volumeEquiv_mul_volumeForm {d : ℕ} (hd : d = finrank ℝ V)

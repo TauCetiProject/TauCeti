@@ -45,6 +45,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
 
 ## Main results
 
+* `TauCeti.ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti`: it carries a vector `u` to
+  the covector `⟪u, ·⟫`.
 * `TauCeti.alternatingFormEquiv_wedge`: the identification carries `x ∧ y` to the wedge of forms.
 * `TauCeti.alternatingFormEquiv_koszulDifferential`: it carries the contraction by `⟪u, ·⟫` to
   the interior product by `u`.
@@ -117,6 +119,13 @@ determinant normalization: its value on `(v₁, …, vₖ)` is `det ⟪uⱼ, v�
 theorem alternatingFormEquiv_ιMulti_apply {k : ℕ} (u v : Fin k → V) :
     alternatingFormEquiv V k (ιMulti ℝ k u) v = (Matrix.of fun i j ↦ ⟪u j, v i⟫).det := by
   rw [alternatingFormEquiv_apply, inner_ιMulti_ιMulti]
+
+/-- **The covector of a vector** `⟪u, ·⟫`, as a one-form, is the form of `u ∈ ⋀¹ V`. -/
+theorem ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (u : V) :
+    ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
+      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
+  ext v
+  simp [inner_ιMulti_ιMulti]
 
 /-- The form of a wedge of vectors `u₁ ∧ ⋯ ∧ uₖ` vanishes on every frame `v` having a vector `vᵢ`
 orthogonal to every `uⱼ`. -/
@@ -199,11 +208,8 @@ theorem alternatingFormEquiv_wedgeLeft_apply (u : V) {k : ℕ} (x : ⋀[ℝ]^k V
     alternatingFormEquiv V (k + 1) (ExteriorAlgebra.wedgeLeft u k x) v =
       (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
         (alternatingFormEquiv V k x) (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
-  have hu : ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
-      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
-    ext v
-    simp [inner_ιMulti_ιMulti]
-  rw [hu, ← alternatingFormEquiv_wedge, alternatingFormEquiv_apply_comp_cast]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, ← alternatingFormEquiv_wedge,
+    alternatingFormEquiv_apply_comp_cast]
   simp [ExteriorAlgebra.ιMulti_apply]
 
 /-- **The interior product of a two-form**: the interior product by `u` of the form of
@@ -409,26 +415,8 @@ theorem ofSubsingleton_innerSL_wedge_apply (u : V) {k : ℕ} (α : V [⋀^Fin k]
     (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)).wedge α v =
       wedgeCovector u k α (v ∘ Fin.cast (Nat.add_comm k 1)) := by
   obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
-  have hu : ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
-      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
-    ext w
-    rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, alternatingFormEquiv_ιMulti_apply,
-      Matrix.det_unique, Matrix.of_apply, Fin.default_eq_zero, Matrix.cons_val_zero,
-      innerSL_apply_apply]
-  -- Both sides pair the element `u ∧ x` of the exterior algebra with a wedge of vectors, in the
-  -- exterior powers of degrees `1 + k` and `k + 1`.
-  have key : ∀ {N N' : ℕ} (hN : N = N') (z : ⋀[ℝ]^N V) (z' : ⋀[ℝ]^N' V),
-      (z : ExteriorAlgebra ℝ V) = z' → ∀ w : Fin N → V,
-        ⟪z, ιMulti ℝ N w⟫ = ⟪z', ιMulti ℝ N' (w ∘ Fin.cast hN.symm)⟫ := by
-    rintro N _ rfl z z' hz w
-    rw [Subtype.ext hz]
-    rfl
-  rw [hu, ← alternatingFormEquiv_wedge, wedgeCovector_alternatingFormEquiv,
-    alternatingFormEquiv_apply, alternatingFormEquiv_apply]
-  exact key (Nat.add_comm 1 k) _ _ (by
-    rw [coe_wedge, ExteriorAlgebra.coe_wedgeLeft_apply, ιMulti_apply_coe,
-      ExteriorAlgebra.ιMulti_apply]
-    simp) v
+  rw [wedgeCovector_alternatingFormEquiv, alternatingFormEquiv_wedgeLeft_apply]
+  simp [Function.comp_def, Fin.cast_cast]
 
 end WedgeCovector
 
@@ -517,14 +505,8 @@ theorem alternatingFormInner_zero_apply (α β : V [⋀^Fin 0]→L[ℝ] ℝ) (v 
 theorem alternatingFormInner_ofSubsingleton_innerSL (u : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ) :
     alternatingFormInner V 1
       (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)) α = α ![u] := by
-  have hu : ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
-      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
-    ext w
-    rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, alternatingFormEquiv_ιMulti_apply,
-      Matrix.det_unique, Matrix.of_apply, Fin.default_eq_zero, Matrix.cons_val_zero,
-      innerSL_apply_apply]
-  rw [hu, alternatingFormInner_apply, LinearEquiv.symm_apply_apply, real_inner_comm,
-    inner_alternatingFormEquiv_symm_ιMulti]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, alternatingFormInner_apply,
+    LinearEquiv.symm_apply_apply, real_inner_comm, inner_alternatingFormEquiv_symm_ιMulti]
 
 /-- **Alternation is adjoint to the interior product**: for a linear map `f` from `V` to `k`-forms
 and a `(k + 1)`-form `β`, `⟨Alt f, β⟩ = ∑ᵢ ⟨f(eᵢ), ι_{eᵢ} β⟩` in every orthonormal basis `(eᵢ)`,

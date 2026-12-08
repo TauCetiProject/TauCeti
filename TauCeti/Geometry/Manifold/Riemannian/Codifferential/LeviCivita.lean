@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Divergence.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -37,11 +38,12 @@ The proof uses no local coordinates. Let `σ` be a smooth one-form with metric d
 
 * Pointwise `σ ∧ ⋆F = ε_Y ⋆F = -⋆(ι_Y F)` (`Orientation.wedgeCovector_formHodgeStar`), and the
   star of the one-form `ι_Y F` is the contraction `ι_Z vol` of the volume form with its metric
-  dual `Z`. So the left side is `-(div Z) vol`
-  (`TauCeti.mextDeriv_interior_riemannianVolumeForm_apply`).
+  dual `Z` (`TauCeti.RoughForm.hodgeStar_eq_interior_metricDual`). So the left side is
+  `-(div Z) vol` (`TauCeti.mextDeriv_interior_riemannianVolumeForm_apply`).
 * The Levi-Civita connection is metric and torsion free. Metric compatibility identifies the
   covariant derivative of a one-form with that of its metric dual
-  (`TauCeti.SmoothForm.inner_leviCivitaConnection_metricDual`). Hence
+  (`CovariantDerivative.IsMetricCompatible.hom_trivial_innerSL`, specialized in
+  `TauCeti.SmoothForm.inner_leviCivitaConnection_metricDual`). Hence
   `div Z = ∑ᵢ (∇_{eᵢ} F)(Y, eᵢ) + ∑ᵢ F(∇_{eᵢ} Y, eᵢ)` by the Leibniz rule. Torsion freeness makes
   `dσ` the alternation of `∇σ` (`CovariantDerivative.mextDeriv_ofSubsingleton_of_torsion_eq_zero`),
   so `⟨dσ, F⟩ = ∑ᵢ F(eᵢ, ∇_{eᵢ} Y)` because alternation is adjoint to the interior product
@@ -96,25 +98,14 @@ theorem inner_leviCivitaConnection_metricDual (σ : SmoothForm I M ℝ 1) (x : M
     (u w : TangentSpace I x) :
     ⟪leviCivitaConnection I M (RoughForm.metricDual σ.val) x u, w⟫ =
       (leviCivitaConnection I M).hom (trivial ℝ) (degreeOneEquiv σ) x u w := by
-  set W := FiberBundle.extend E w
-  have hWx : W x = w := FiberBundle.extend_apply_self _ _
   have hY : MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
     (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
-  have hWd : MDiffAt (T% W) x := mdifferentiableAt_extend I E w
-  have hσ := ((degreeOneEquiv σ).contMDiff x).mdifferentiableAt (by simp)
-  -- `(∇_u σ)(W) = u ⟪σ♯, W⟫ - ⟪σ♯, ∇_u W⟫`, and the Levi-Civita connection is metric.
-  have hS := hom_apply (leviCivitaConnection I M) (trivial ℝ) hσ hWd u
-  have hLC := (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq
-    (FiberBundle.extend E u) hY hWd
-  simp only [FiberBundle.extend_apply_self] at hLC
-  have hfun : (fun y ↦ degreeOneEquiv σ y (W y)) =
-      fun y ↦ ⟪RoughForm.metricDual σ.val y, W y⟫ := by
+  have hσ : ⇑(degreeOneEquiv σ) = fun y ↦ innerSL ℝ (RoughForm.metricDual σ.val y) := by
     funext y
-    rw [RoughForm.inner_metricDual, degreeOneEquiv_apply_apply_vec]
-  rw [hfun, trivial_apply, hWx] at hS
-  rw [hWx] at hLC
-  rw [hS, hLC, degreeOneEquiv_apply_apply_vec, ← RoughForm.inner_metricDual]
-  ring
+    ext a
+    rw [innerSL_apply_apply, RoughForm.inner_metricDual, degreeOneEquiv_apply_apply_vec]
+  rw [hσ, (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY u,
+    innerSL_apply_apply]
 
 /-- The contraction `ι_{σ♯} F` of a smooth two-form `F` with the metric dual of a smooth one-form
 `σ`, as a smooth one-form. -/
@@ -162,48 +153,30 @@ private theorem covariantDerivative_interiorMetricDual (F : SmoothForm I M ℝ 2
   rw [hS]
   linarith
 
-/-- Pointwise `σ ∧ ⋆F = -ι_Z vol`, where `Z` is the metric dual of `ι_{σ♯} F`. -/
-private theorem wedge_hodgeStar_eq_neg_interior {l : ℕ}
+/-- Pointwise `σ ∧ ⋆F = ε_{σ♯} ⋆F = -⋆(ι_{σ♯} F)`. -/
+private theorem wedge_hodgeStar_eq_neg_hodgeStar_interiorMetricDual {l : ℕ}
     (o : Manifold.Orientation I M (Fin (1 + l + 1))) (F : SmoothForm I M ℝ 2)
     (σ : SmoothForm I M ℝ 1) :
     RoughForm.wedge σ.val (hodgeStar o (add_right_comm 1 1 l) F).val =
-      -(riemannianVolumeForm o).interior
-        (RoughForm.metricDual (interiorMetricDual F σ).val) := by
+      -RoughForm.hodgeStar o (Nat.add_comm 1 (1 + l)) (interiorMetricDual F σ).val := by
   funext y
   let := o.fact_finrank_tangentSpace y
   ext v
-  -- `σ ∧ ⋆F = ε_{σ♯} ⋆F = -⋆(ι_{σ♯} F)`.
+  have hval : ContinuousAlternatingMap.curryLeftFlipL (RoughForm.metricDual σ.val y)
+      (F.val y) = (interiorMetricDual F σ).val y := by
+    simp only [interiorMetricDual, RoughForm.interior_apply_eq_curryLeft,
+      ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
+    -- The two currying operations differ only in the name `TangentSpace I y = E` of the fibre.
+    rfl
+  -- `σ ∧ ⋆F` is the wedge `⟪σ♯, ·⟫ ∧ ⋆F`, that is `ε_{σ♯} ⋆F`.
   rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
     RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := σ.val),
-    ofSubsingleton_innerSL_wedge_apply,
-    coe_hodgeStar, RoughForm.hodgeStar_apply,
-    (o.orientationAt y).wedgeCovector_formHodgeStar _ _
-      (by rw [(o.fact_finrank_tangentSpace y).out]; omega), pow_one, _root_.smul_apply,
-    smul_eq_mul, neg_one_mul]
-  -- The one-form `ι_{σ♯} F` is the form of its metric dual `Z`, whose star is `ι_Z vol`.
-  have hβ : ContinuousAlternatingMap.curryLeftFlipL (RoughForm.metricDual σ.val y) (F.val y) =
-      alternatingFormEquiv (TangentSpace I y) 1
-        (exteriorPower.ιMulti ℝ 1 ![RoughForm.metricDual (interiorMetricDual F σ).val y]) := by
-    have hval : ContinuousAlternatingMap.curryLeftFlipL (RoughForm.metricDual σ.val y)
-        (F.val y) = (interiorMetricDual F σ).val y := by
-      simp only [interiorMetricDual, RoughForm.interior_apply_eq_curryLeft,
-        ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
-      -- The two currying operations differ only in the name `TangentSpace I y = E` of the fibre.
-      rfl
-    rw [hval,
-      RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := (interiorMetricDual F σ).val)]
-    ext w
-    rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, alternatingFormEquiv_ιMulti_apply,
-      Matrix.det_unique, Matrix.of_apply, Fin.default_eq_zero, Matrix.cons_val_zero,
-      innerSL_apply_apply]
-  rw [hβ, Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply, Pi.neg_apply,
-    _root_.neg_apply, RoughForm.interior_apply, riemannianVolumeForm_apply,
-    Fin.append_left_eq_cons]
-  congr 2
-  funext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i
-  · rfl
-  · simp [Function.comp_def, Fin.cast_cast]
+    ofSubsingleton_innerSL_wedge_apply, coe_hodgeStar, RoughForm.hodgeStar_apply]
+  -- `ε_{σ♯} ⋆F = -⋆(ι_{σ♯} F)`, read in degree `1 + l` rather than `l + 1`.
+  rw [(o.orientationAt y).wedgeCovector_formHodgeStar _ _
+      (by rw [(o.fact_finrank_tangentSpace y).out]; omega), hval, pow_one,
+    _root_.smul_apply, smul_eq_mul, neg_one_mul, Orientation.formHodgeStar_apply_comp_cast,
+    Pi.neg_apply, _root_.neg_apply, RoughForm.hodgeStar_apply]
 
 /-- `⟨dσ, F⟩ = ∑ᵢ F(eᵢ, ∇_{eᵢ} σ♯)` in every orthonormal basis `(eᵢ)`. -/
 private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1)
@@ -217,25 +190,27 @@ private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1
     (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := TangentSpace I x) (F := ℝ)
       (ι := Fin 1) 0).toContinuousLinearEquiv.toContinuousLinearMap ∘L
         (innerSL ℝ (E := TangentSpace I x)) ∘L (leviCivitaConnection I M Y x)
-  have hσ' : σ.val = fun y ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ
-      (0 : Fin 1) (degreeOneEquiv σ y) := by
-    funext y; ext v
-    rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, degreeOneEquiv_apply_apply]
-    congr 1
-    funext i; fin_cases i; rfl
-  have hσd := ((degreeOneEquiv σ).contMDiff x).mdifferentiableAt (by simp)
-  -- `dσ` is the alternation of `∇σ`, and `∇σ` is `u ↦ ⟪∇_u Y, ·⟫`.
+  have hσ : σ.val = fun y ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ
+      (0 : Fin 1) (innerSL ℝ (Y y)) :=
+    funext fun y ↦ RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := σ.val)
+  have hY : MDiffAt (T% Y) x := (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+  -- `dσ` is the alternation of `∇σ`, and metric compatibility makes `∇σ` be `u ↦ ⟪∇_u Y, ·⟫`.
   have hd : (mextDerivₗ I 1 σ).val x = ContinuousAlternatingMap.alternatizeUncurryFin f := by
     ext v
     have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-    rw [mextDerivₗ_apply, hσ', hv,
+    rw [mextDerivₗ_apply, hσ, hv,
       (leviCivitaConnection I M).mextDeriv_ofSubsingleton_of_torsion_eq_zero
-        (by rw [torsion_leviCivitaConnection_eq_zero]; rfl) hσd,
-      ContinuousAlternatingMap.alternatizeUncurryFin_apply, Fin.sum_univ_two,
-      ← inner_leviCivitaConnection_metricDual, ← inner_leviCivitaConnection_metricDual]
-    simp [f, Fin.removeNth, sub_eq_add_neg, Y]
-    -- `innerSL ℝ a b` is `⟪a, b⟫` on the fibre `TangentSpace I x`, which unfolds to `E`.
-    rfl
+        (by rw [torsion_leviCivitaConnection_eq_zero]; rfl) (MDifferentiableAt.innerSL_bundle hY),
+      (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY,
+      (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY,
+      ContinuousAlternatingMap.alternatizeUncurryFin_apply, Fin.sum_univ_two]
+    simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      ContinuousAlternatingMap.ofSubsingletonLIE_apply,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Fin.removeNth, Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul,
+      neg_one_smul, sub_eq_add_neg, Fin.succAbove_zero, Fin.succ_zero_eq_one,
+      Fin.one_succAbove_zero]
   rw [hd, alternatingFormInner_alternatizeUncurryFin b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hf : f (b i) = ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
@@ -259,7 +234,8 @@ private theorem codifferential_apply_metricDual {l : ℕ}
     ((interiorMetricDual F σ).contMDiff_metricDual x).mdifferentiableAt (by simp)
   -- Green's formula `d (σ ∧ ⋆F) = ⟨dσ, F⟩ vol - ⟨σ, d*F⟩ vol`, with `σ ∧ ⋆F = -ι_Z vol`.
   have hG := congrFun (mextDeriv_wedge_hodgeStar o σ F) x
-  rw [wedge_hodgeStar_eq_neg_interior, mextDeriv_neg, Pi.neg_apply,
+  rw [wedge_hodgeStar_eq_neg_hodgeStar_interiorMetricDual,
+    RoughForm.hodgeStar_eq_interior_metricDual, mextDeriv_neg, Pi.neg_apply,
     mextDeriv_interior_riemannianVolumeForm_apply o hZ, Pi.sub_apply] at hG
   obtain ⟨w, hw⟩ : ∃ w, riemannianVolumeForm o x w ≠ 0 := by
     by_contra! h
