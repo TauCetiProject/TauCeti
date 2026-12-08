@@ -497,10 +497,10 @@ theorem exists_signedFullDifferential_mul_sign_signEquiv_mapRange
     LinearEquiv.conj_apply_apply, Finsupp.signEquiv_symm, Finsupp.signEquiv_signEquiv,
     signedFullDifferential_mul_sign_extendFamily_one_mapRange hA hA']
 
-/-- **The square-zero condition does not depend on the coherent orientations.** Under the
-hypotheses of `exists_signedFullDifferential_mul_sign_signEquiv_mapRange`, the signed full
-differential for the signs `ε * t.sign` squares to zero exactly when the one for `ε * s.sign`
-does. -/
+/-- **The square-zero condition depends on the coherent orientations only through the character
+of their restriction.** Under the hypotheses of
+`exists_signedFullDifferential_mul_sign_signEquiv_mapRange`, the signed full differential for the
+signs `ε * t.sign` squares to zero exactly when the one for `ε * s.sign` does. -/
 theorem signedFullDifferential_mul_sign_comp_self_eq_zero_iff {s t : H.unpointed.CoherentSigns}
     (h : ∀ x, character x (restrict s) = character x (restrict t)) (x₀ : H.Generator)
     (hx : ∀ y, ∃ D, H.IsDomainBetween x₀ y D) :
