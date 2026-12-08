@@ -595,9 +595,10 @@ lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y
   ext x
   rw [LocallyConstant.comapₗ_apply_apply, LocallyConstant.coe_comap_apply]
 
+variable {R X M} in
 /-- **Degree-zero cohomology of a nonempty space is nontrivial**: for nontrivial coefficients,
 the class of a nonzero constant function is a nonzero element of `H⁰(X; M)`. -/
-theorem nontrivial_cohomology_zero [Nonempty X] [Nontrivial M] :
+instance nontrivial_cohomology_zero [Nonempty X] [Nontrivial M] :
     Nontrivial (cohomology R X M 0) := by
   have : Nontrivial (LocallyConstant X M) := by
     obtain ⟨m, hm⟩ := exists_ne (0 : M)
@@ -686,11 +687,10 @@ theorem subsingleton_cohomology [Subsingleton X] {n : ℕ} (hn : n ≠ 0) :
       Set.eq_univ_of_forall fun y ↦ Subsingleton.elim x y ▸ mem_of_mem_nhds hU
     exact (cohomologyMap_subtypeVal_univ_apply_eq_zero_iff R M).1 hc
 
-variable (R M) in
 /-- **The Alexander–Spanier cohomology of the empty space vanishes** in every degree. In degree
 zero it is the module of locally constant functions on the empty space; in positive degree this is
 `TauCeti.AlexanderSpanier.subsingleton_cohomology`. -/
-theorem subsingleton_cohomology_of_isEmpty [IsEmpty X] (n : ℕ) :
+instance subsingleton_cohomology_of_isEmpty [IsEmpty X] {n : ℕ} :
     Subsingleton (cohomology R X M n) := by
   rcases eq_or_ne n 0 with rfl | hn
   · have : Subsingleton (LocallyConstant X M) := ⟨fun _ _ ↦ LocallyConstant.ext isEmptyElim⟩

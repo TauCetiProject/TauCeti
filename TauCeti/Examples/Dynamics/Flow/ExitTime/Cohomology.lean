@@ -138,23 +138,12 @@ for the flow of `∂_y`, the upper circle, vanishes in every degree and for all 
 theorem subsingleton_relativeCohomology_verticalFlow {R : Type*} [Ring R] {M : Type*}
     [AddCommGroup M] [Module R M] {L : Set cylinder}
     (hL : ∀ x : cylinder, x ∈ L ↔ verticalFlow.exitTime cylinder x = 0) (K : ℕ) :
-    Subsingleton (relativeCohomology R M L K) := by
-  -- Every point of the cylinder leaves it by time `1`, so the flow stopped at the exit after
-  -- time `1` makes `H^K(P, L)` a quotient of `H^K(P, P) = 0`.
-  have hE : {x : cylinder | verticalFlow.exitTime cylinder x ≤ (1 : ℝ≥0)} = univ :=
-    eq_univ_of_forall fun x ↦ by
-      rw [mem_ofPred_eq, exitTime_verticalFlow x.property, ENNReal.coe_one]
-      exact ENNReal.ofReal_le_one.2 (by linarith [(mem_cylinder.1 x.property).1])
-  have hsurj := Flow.surjective_homologyMap_relativeCochainComplexMap_id (R := R) (M := M)
-    isClosed_cylinder isCompact_cylinder continuousOn_exitTime_verticalFlow hL 1
-    (hE ▸ mapsTo_univ _ _) K
-  -- The set of points leaving by time `1` is `univ` only propositionally; generalize it to
-  -- substitute `univ` in the dependent type of `hsurj`.
-  revert hsurj
-  generalize {x : cylinder | verticalFlow.exitTime cylinder x ≤ (1 : ℝ≥0)} = E at hE ⊢
-  subst hE
-  have := subsingleton_relativeCohomology_univ R M (X := cylinder) K
-  exact fun hsurj ↦ hsurj.subsingleton
+    Subsingleton (relativeCohomology R M L K) :=
+  -- Every point of the cylinder leaves it by time `1`.
+  Flow.subsingleton_relativeCohomology_of_exitTime_le isClosed_cylinder isCompact_cylinder
+    continuousOn_exitTime_verticalFlow hL 1 (fun x ↦ by
+      rw [exitTime_verticalFlow x.property, ENNReal.coe_one]
+      exact ENNReal.ofReal_le_one.2 (by linarith [(mem_cylinder.1 x.property).1])) K
 
 private instance : Nonempty cylinder :=
   ⟨⟨(0, 0), mem_cylinder.2 ⟨le_rfl, zero_le_one⟩⟩⟩
@@ -169,7 +158,6 @@ theorem not_injective_relativeCohomologyCup_verticalFlow {R : Type*} [CommRing R
     ¬Function.Injective fun v : cohomology R cylinder Λ 0 ↦
       relativeCohomologyCup R Λ L 0 K (0 + K) rfl v u := by
   have := subsingleton_relativeCohomology_verticalFlow (R := R) (M := Λ) hL (0 + K)
-  have := nontrivial_cohomology_zero R cylinder Λ
   exact fun h ↦ not_subsingleton _ h.subsingleton
 
 /-- **Check.** The conclusion of the injectivity lemma fails for the flow of `∂_y` on the cylinder
@@ -182,9 +170,6 @@ theorem not_injective_cohomologyMap_subtypeVal_verticalFlow {R : Type*} [Ring R]
   have : IsEmpty {x : cylinder | ∀ t, verticalFlow t x ∈ cylinder} :=
     ⟨fun x ↦ (setOf_forall_verticalFlow_mem_cylinder_eq_empty.subset x.property :
       (x : AddCircle (1 : ℝ) × ℝ) ∈ (∅ : Set _))⟩
-  have := subsingleton_cohomology_of_isEmpty R M
-    (X := {x : cylinder | ∀ t, verticalFlow t x ∈ cylinder}) 0
-  have := nontrivial_cohomology_zero R cylinder M
   exact fun h ↦ not_subsingleton _ h.subsingleton
 
 end TauCeti.Examples.VerticalFlow

@@ -315,8 +315,9 @@ instance isIso_relativeCochainComplexι_empty : IsIso (relativeCochainComplexι 
     rw [← hφ, show φ = 0 from funext fun y ↦ ((y 0).property : _ ∈ (∅ : Set X)).elim, map_zero]
   exact HomologicalComplex.Hom.isIso_of_components _
 
+variable {R M} in
 /-- Over the whole space there are no nonzero relative cochains: `C^n(X, X; M) = 0`. -/
-lemma subsingleton_relativeCochainComplex_X_univ (n : ℕ) :
+instance subsingleton_relativeCochainComplex_X_univ {n : ℕ} :
     Subsingleton ((relativeCochainComplex R M (Set.univ : Set X)).X n) := by
   have h (c : (relativeCochainComplex R M (Set.univ : Set X)).X n) :
       ((relativeCochainComplexι R M _).f n).hom c = 0 := by
@@ -331,10 +332,10 @@ lemma subsingleton_relativeCochainComplex_X_univ (n : ℕ) :
       (by fun_prop)
   exact ⟨fun c c' ↦ relativeCochainComplexι_f_injective R M _ n (by rw [h, h])⟩
 
+variable {R M} in
 /-- **The cohomology of the pair `(X, X)` vanishes** in every degree. -/
-theorem subsingleton_relativeCohomology_univ (n : ℕ) :
+instance subsingleton_relativeCohomology_univ {n : ℕ} :
     Subsingleton (relativeCohomology R M (Set.univ : Set X) n) := by
-  have := subsingleton_relativeCochainComplex_X_univ R M (X := X) n
   have : Subsingleton ((relativeCochainComplex R M (Set.univ : Set X)).cycles n) :=
     (HomologicalComplex.moduleCat_iCycles_injective _ n).subsingleton
   exact (HomologicalComplex.moduleCat_homologyπ_surjective _ n).subsingleton
