@@ -108,10 +108,10 @@ theorem fderivWithin_apply_eq_christoffelSecondKindWithin_add {s : Set E}
     (isSymm_toBilinForm_iff.1 (hsymm.self_of_nhdsWithin hx))
     (fderivWithin_apply_apply_comm hs hx (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v w
 
-/-- **Regularity of the Christoffel symbols within a set.** On a Banach space, if a field of
-bilinear forms `g` is `C^m` within a set `s` with unique derivatives at a point `x` of `s` where
-`g x` is invertible, then its Christoffel symbols within `s` are `C^n` within `s` at `x`, for
-`n + 1 ≤ m`. -/
+/-- **Regularity of the Christoffel symbols within a set.** On a Banach space, if a set `s` has
+unique derivatives at each of its points and a field of bilinear forms `g` is `C^m` within `s` at a
+point `x ∈ s` where `g x` is invertible, then its Christoffel symbols within `s` are `C^n` within
+`s` at `x`, for `n + 1 ≤ m`. -/
 theorem _root_.ContDiffWithinAt.christoffelSecondKindWithin [CompleteSpace E] {s : Set E}
     {m n : WithTop ℕ∞} (hg : ContDiffWithinAt ℝ m g s x) (hs : UniqueDiffOn ℝ s) (hx : x ∈ s)
     (hnm : n + 1 ≤ m) (hinv : (g x).IsInvertible) :

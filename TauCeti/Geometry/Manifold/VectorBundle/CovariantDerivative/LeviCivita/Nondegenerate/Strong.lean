@@ -174,6 +174,55 @@ theorem apply_eventuallyEq_chartMetric (Y Z : Π x : M, TangentSpace I x) {a : M
   exact ((g.chartMetric_extChartAt_apply hy _ _).trans
     (congrArg₂ (fun a b ↦ g y a b) (hrep Y) (hrep Z))).symm
 
+/-- The chart metric at `a` is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, within `range I` at the
+chart image of any point of the chart domain. -/
+private theorem contDiffWithinAt_chartMetric {a : M} {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
+    (hx : x ∈ (extChartAt I a).source) :
+    ContDiffWithinAt ℝ n (g.chartMetric a) (range I) (extChartAt I a x) :=
+  g.chartMetric_ofLE hnk a ▸ ((g.ofLE hnk).contDiffOn_chartMetric a _
+    ((extChartAt I a).map_source hx)).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin' hx)
+
+/-- **The product rule in the chart at `a`.** At a point `x` of the domain of the extended chart
+at `a`, let `T` be the trivialization of the tangent bundle at `a` over `x`, `G` the chart metric
+at `a`, and `Vₐ`, `Wₐ` the representatives of `V`, `W` in the chart, differentiable within
+`range I` at the chart image of `x`. Then the derivative of `g(V, W)` along `v` is
+`G(Vₐ, D Wₐ(T v)) + G(D Vₐ(T v), Wₐ) + D G(T v)(Vₐ, Wₐ)`, for `g` of class `C^k`, `k ≥ 1`. -/
+private theorem mvfderiv_apply_eq_chartMetric (hk : 1 ≤ k) {a : M}
+    (hx : x ∈ (extChartAt I a).source) {V W : Π y : M, TangentSpace I y}
+    (hV : DifferentiableWithinAt ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I))
+      (range I) (extChartAt I a x))
+    (hW : DifferentiableWithinAt ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I))
+      (range I) (extChartAt I a x))
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ g y (V y) (W y)) x v =
+      g.chartMetric a (extChartAt I a x)
+          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I) (extChartAt I a x))
+          (fderivWithin ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I))
+            (range I) (extChartAt I a x)
+            ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x v)) +
+        (g.chartMetric a (extChartAt I a x)
+          (fderivWithin ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I))
+            (range I) (extChartAt I a x)
+            ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x v))
+          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I) (extChartAt I a x)) +
+        fderivWithin ℝ (g.chartMetric a) (range I) (extChartAt I a x)
+          ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x v)
+          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I) (extChartAt I a x))
+          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I) (extChartAt I a x))) := by
+  have hG := (g.contDiffWithinAt_chartMetric hk hx).differentiableWithinAt one_ne_zero
+  -- The product rule for `z ↦ G z (Vₐ z) (Wₐ z)` within `range I`, composed with the chart.
+  have hderiv := ((((hG.hasFDerivWithinAt.clm_apply hV.hasFDerivWithinAt).clm_apply
+      hW.hasFDerivWithinAt).hasMFDerivWithinAt.comp x
+      (mdifferentiableAt_extChartAt (by simpa using hx)).hasMFDerivAt.hasMFDerivWithinAt
+      (fun _ hz ↦ extChartAt_target_subset_range a ((extChartAt I a).map_source hz))).hasMFDerivAt
+        ((isOpen_extChartAt_source a).mem_nhds hx)
+      |>.congr_of_eventuallyEq (g.apply_eventuallyEq_chartMetric V W hx)).mfderiv
+  rw [mvfderiv, hderiv, ← TangentBundle.continuousLinearMapAt_trivializationAt
+    (by simpa using hx)]
+  -- The identifications of the tangent spaces of `ℝ` with `ℝ` in `mvfderiv` are definitionally
+  -- identities, so the derivative is the sum of the three terms of the product rule.
+  rfl
+
 /-! ### The connection -/
 
 /-- The covariant derivative `∇_v Y = D Yₓ(v) + Γ(v, Y x)` of the metric `g`: the derivative of
@@ -207,30 +256,21 @@ variable {g}
 theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsStrong) :
     g.IsMetricCompatible g.chartLeviCivitaConnection := by
   refine (isMetricCompatible_def g).2 fun x Y Z hY hZ v ↦ ?_
-  -- Lowering the regularity to `C¹` does not change the chart metric, which is then `C¹`.
-  have hG : DifferentiableWithinAt ℝ (g.chartMetric x) (range I) (extChartAt I x x) :=
-    g.chartMetric_ofLE hk x ▸ (((g.ofLE hk).contDiffOn_chartMetric x _
-      (mem_extChartAt_target x)).differentiableWithinAt one_ne_zero).mono_of_mem_nhdsWithin
-      (extChartAt_target_mem_nhdsWithin x)
-  have hY' := hY.differentiableWithinAt_mpullbackWithin_extChartAt_symm
-  have hZ' := hZ.differentiableWithinAt_mpullbackWithin_extChartAt_symm
-  -- The product rule for `z ↦ G z (Yₓ z) (Zₓ z)` within `range I`, composed with the chart.
-  have hderiv := ((((hG.hasFDerivWithinAt.clm_apply hY'.hasFDerivWithinAt).clm_apply
-      hZ'.hasFDerivWithinAt).hasMFDerivWithinAt.comp x
-      (mdifferentiableAt_extChartAt (mem_chart_source H x)).hasMFDerivAt.hasMFDerivWithinAt
-      (fun _ hz ↦ extChartAt_target_subset_range x ((extChartAt I x).map_source hz))).hasMFDerivAt
-        ((isOpen_extChartAt_source x).mem_nhds (mem_extChartAt_source x))
-      |>.congr_of_eventuallyEq
-        (g.apply_eventuallyEq_chartMetric Y Z (mem_extChartAt_source x))).mfderiv
   have hcomp := g.fderivWithin_chartMetric_apply_eq_chartChristoffel_add
     (hg.isInvertible x) v (Y x) (Z x)
-  rw [mvfderiv, hderiv, mfderiv_extChartAt_self, g.chartLeviCivitaConnection_apply,
-    g.chartLeviCivitaConnection_apply, chartCovariantDerivative_apply,
-    chartCovariantDerivative_apply]
+  -- In the chart at `x` itself, the trivialization at `x` is the identity over `x`.
+  have hT : (trivializationAt E (TangentSpace I) x).continuousLinearMapAt ℝ x v = v := by
+    rw [TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H x),
+      mfderiv_extChartAt_self]
+    rfl
+  rw [g.mvfderiv_apply_eq_chartMetric hk (mem_extChartAt_source x)
+      hY.differentiableWithinAt_mpullbackWithin_extChartAt_symm
+      hZ.differentiableWithinAt_mpullbackWithin_extChartAt_symm, hT,
+    g.chartLeviCivitaConnection_apply, g.chartLeviCivitaConnection_apply,
+    chartCovariantDerivative_apply, chartCovariantDerivative_apply]
   simp only [g.chartMetric_extChartAt_self, mpullbackWithin_extChartAt_symm_self]
-  -- The identifications of the tangent spaces of `ℝ` with `ℝ` and of `T_x M` with the model
-  -- space are definitionally identities, so the derivative is the sum of the three terms of the
-  -- product rule.
+  -- The identification of `T_x M` with the model space is definitionally the identity, so the
+  -- vectors read in the chart are the vectors themselves.
   change g x (Y x) (fderivWithin ℝ
         (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm Z (range I) : E → E)
         (range I) (extChartAt I x x) v) +
@@ -335,37 +375,10 @@ private theorem mvfderiv_apply_eq_chartFormula (hk : 1 ≤ k) (hg : g.IsStrong)
     mvfderiv I (fun y ↦ g y (V y) (W y)) x v =
       g x (chartFormula g a x V v) (W x) + g x (V x) (chartFormula g a x W v) := by
   have hzt : extChartAt I a x ∈ (extChartAt I a).target := (extChartAt I a).map_source hx
-  set T := (trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x
   set Γ := christoffelSecondKindWithin (g.chartMetric a) (range I) (extChartAt I a x)
-  have hG : DifferentiableWithinAt ℝ (g.chartMetric a) (range I) (extChartAt I a x) :=
-    g.chartMetric_ofLE hk a ▸ (((g.ofLE hk).contDiffOn_chartMetric a _ hzt).differentiableWithinAt
-      one_ne_zero).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin' hx)
-  have hV' := hV.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem hx
-  have hW' := hW.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem hx
-  -- The product rule for `z ↦ G z (Vₐ z) (Wₐ z)` within `range I`, composed with the chart.
-  have hderiv := ((((hG.hasFDerivWithinAt.clm_apply hV'.hasFDerivWithinAt).clm_apply
-      hW'.hasFDerivWithinAt).hasMFDerivWithinAt.comp x
-      (mdifferentiableAt_extChartAt (by simpa using hx)).hasMFDerivAt.hasMFDerivWithinAt
-      (fun _ hz ↦ extChartAt_target_subset_range a ((extChartAt I a).map_source hz))).hasMFDerivAt
-        ((isOpen_extChartAt_source a).mem_nhds hx)
-      |>.congr_of_eventuallyEq (g.apply_eventuallyEq_chartMetric V W hx)).mfderiv
-  -- The identifications of the tangent spaces of `ℝ` with `ℝ` in `mvfderiv` are definitionally
-  -- identities, so the derivative is the sum of the three terms of the product rule.
-  have hprod : mvfderiv I (fun y ↦ g y (V y) (W y)) x v =
-      g.chartMetric a (extChartAt I a x)
-          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I) (extChartAt I a x))
-          (fderivWithin ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I))
-            (range I) (extChartAt I a x) (T v)) +
-        (g.chartMetric a (extChartAt I a x)
-          (fderivWithin ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I))
-            (range I) (extChartAt I a x) (T v))
-          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I) (extChartAt I a x)) +
-        fderivWithin ℝ (g.chartMetric a) (range I) (extChartAt I a x) (T v)
-          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I) (extChartAt I a x))
-          (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm W (range I) (extChartAt I a x))) := by
-    rw [mvfderiv, hderiv, ← TangentBundle.continuousLinearMapAt_trivializationAt
-      (by simpa using hx)]
-    rfl
+  have hprod := g.mvfderiv_apply_eq_chartMetric hk hx
+    (hV.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem hx)
+    (hW.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem hx) v
   -- The derivative of the chart metric is absorbed by the Christoffel symbols.
   have key (u p q dp dq : E) :
       g.chartMetric a (extChartAt I a x) p dq +
@@ -438,9 +451,7 @@ theorem contMDiffCovariantDerivative_chartLeviCivitaConnection [CompleteSpace E]
       (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm σ (range I)) (range I)
       (extChartAt I x₀ x₀) := by
     simpa using (hσ x₀ (mem_univ _)).contDiffWithinAt_mpullbackWithin_extChartAt_symm
-  have hG : ContDiffWithinAt ℝ (l + 1) (g.chartMetric x₀) (range I) (extChartAt I x₀ x₀) :=
-    g.chartMetric_ofLE hlk x₀ ▸ ((g.ofLE hlk).contDiffOn_chartMetric x₀ _
-      (mem_extChartAt_target x₀)).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin x₀)
+  have hG := g.contDiffWithinAt_chartMetric hlk (mem_extChartAt_source x₀)
   -- The connection read in the chart at `x₀` (`continuousLinearMapAt_chartLeviCivitaConnection`)
   -- is the derivative of the representative of `σ` plus the Christoffel symbols of the chart
   -- metric, which are `C^l` within `range I` by the smoothness of operator inversion.
