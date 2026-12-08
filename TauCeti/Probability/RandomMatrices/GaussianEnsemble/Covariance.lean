@@ -216,8 +216,9 @@ theorem sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one (hβ
       (2 * n : ℝ)⁻¹ * ((X * Y).trace + (X * Yᴴ).trace).re := by
   rw [sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul,
     sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one hβ,
-    sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one hβ, ← mul_add,
-    ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.re_ofReal_mul, mul_inv, mul_assoc]
+    sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one hβ]
+  simp only [Complex.add_re, inv_mul_eq_div, Complex.div_natCast_re]
+  ring
 
 /-- **Real trace covariances of the real symmetric ensemble.** For `β = 1` and all complex
 matrices `X` and `Y`, the sum over the directions `E ab = gaussianEnsemble 1 n (Pi.single ab 1)`
@@ -233,9 +234,9 @@ theorem sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul
         ((X * Y).trace + (X * Yᵀ).trace + (X * Yᴴ).trace + (X * Yᴴᵀ).trace).re := by
   rw [sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul,
     sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul,
-    sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul, ← mul_add,
-    ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.re_ofReal_mul, mul_inv, mul_assoc,
-    ← add_assoc]
+    sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul]
+  simp only [Complex.add_re, inv_mul_eq_div, Complex.div_natCast_re]
+  ring
 
 /-- **Bilinear forms of the complex Hermitian directions.** For `β ≠ 1` and all vectors, the sum
 over the directions `E ab = gaussianEnsemble β n (Pi.single ab 1)` of

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Probability.Process.QuadraticVariation
-public import TauCeti.Probability.RandomMatrices.MatrixBrownian
+public import TauCeti.Probability.RandomMatrices.MatrixBrownian.Basic
 import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Covariance
 
@@ -62,9 +62,11 @@ combination of the coordinates with the coefficients `Re tr (X E ab)`. -/
 private theorem re_trace_mul_matrixBrownian (X : Matrix (Fin n) (Fin n) ℂ) (t : ℝ≥0) (ω : Ω) :
     (X * matrixBrownian β n H₀ B t ω).trace.re = (X * H₀).trace.re +
       ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re * B ab t ω := by
-  rw [matrixBrownian_def, gaussianEnsemble_eq_sum_smul_single, mul_add, trace_add,
-    Complex.add_re, Finset.mul_sum, trace_sum, Complex.re_sum]
-  simp only [mul_smul_comm, trace_smul, Complex.smul_re, smul_eq_mul, mul_comm]
+  -- `gaussianEnsemble_eq_sum_smul_single` mentions `gaussianEnsemble` on both sides, so it is
+  -- used once by `rw`; the rest is linearity.
+  rw [matrixBrownian_def, gaussianEnsemble_eq_sum_smul_single]
+  simp only [mul_add, trace_add, Complex.add_re, Finset.mul_sum, trace_sum, Complex.re_sum,
+    mul_smul_comm, trace_smul, Complex.smul_re, smul_eq_mul, mul_comm]
 
 variable [MeasurableSpace Ω] {P : Measure Ω} {ι : Type*} {l : Filter ι} {N : ι → ℕ}
     {grid : ∀ k, Fin (N k + 1) → ℝ≥0} {a b : ℝ≥0} {δ : ι → ℝ}
