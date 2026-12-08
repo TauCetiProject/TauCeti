@@ -46,10 +46,11 @@ on a fixed lattice whose concentration probability is large.
 * `TauCeti.Probability.exists_smallBallProb_le_mul_ofReal_exp_mul_concentrationProb_cond_add`: the
   same reduction at the radius `β / s` for `s > 0`: the lattice vector lies within `h` of
   `s v / (2 β)`, at the cost of a factor `(1 + 2 s)²` in front of the bound. With `s = 50`, a
-  `24`-net of the lattice vectors gives a `β`-net of the weights when `h ≤ 1`.
+  `24`-net of the lattice vectors gives a `β`-net of the weights when `h ≤ 1` and `β > 0`.
 * `TauCeti.Probability.HasControlledSecondMoment.exists_div_le_concentrationProb_cond`: for steps
-  with `κ`-controlled second moment, `T n h ≤ 1 / 2` and `2 (1 + 2 s)² n κ ≤ p T²`, a walk with
-  `p_{β,x}(v) ≥ p` has such a lattice vector `V` with `P_1(V) ≥ p / (2 (1 + 2 s)² exp π)`.
+  with `κ`-controlled second moment, `T > 0`, `h > 0`, `s > 0`, `T n h ≤ 1 / 2` and
+  `2 (1 + 2 s)² n κ ≤ p T²`, a walk with `p_{β,x}(v) ≥ p` has such a lattice vector `V` with
+  `P_1(V) ≥ p / (2 (1 + 2 s)² exp π)`.
 
 ## References
 
@@ -149,16 +150,20 @@ theorem exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add (ν : 
     β).trans (ENNReal.ofReal_le_ofReal ?_)
   exact mul_le_mul_of_nonneg_right (exp_le_exp.2 hexp) (concentrationProb_nonneg _ _ _)
 
-/-- **Reduction at the radius `β / s`.** Let `ν` be a probability measure on `ℂ`, let `h > 0`,
-`β > 0` and `s > 0`, and let `n` be the number of weights. Some vector `V` of the Gaussian lattice
-`h (ℤ + ℤ i)ⁿ`, with coordinates `Vᵢ = h gᵢ` for Gaussian integers `gᵢ`, lies within `h` of
-`s v / (2 β)` in every coordinate and satisfies
+/-- **Reduction at the radius `β / s`.** Let `ν` be a probability measure on `ℂ`, let `h > 0` and
+`s > 0`, let `β` be any real number, and let `n` be the number of weights. Some vector `V` of the
+Gaussian lattice `h (ℤ + ℤ i)ⁿ`, with coordinates `Vᵢ = h gᵢ` for Gaussian integers `gᵢ`, lies
+within `h` of `s v / (2 β)` in every coordinate and satisfies
 `p_{β,x}(v) ≤ (1 + 2 s)² (exp(π (1 / 2 + T n h)²) P_1(V) + n P(|x| > T))`, where `P_1(V)` is the
 concentration probability for the conditional measure `ν[|closedBall 0 T]` (the zero measure if
-the disc `|x| ≤ T` is null). For `s = 1` this is the rescaling by `(2 β)⁻¹` of
-`TauCeti.Probability.exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add`, up to the
-factor `(1 + 2 s)²`. A larger `s` makes nets of lattice vectors at a fixed scale useful: if
-`‖Vᵢ - V'ᵢ‖ ≤ s / 2 - h` for every `i`, then `‖vᵢ - (2 β / s) V'ᵢ‖ ≤ β`, so a net of the lattice
+the disc `|x| ≤ T` is null). For `β > 0` the disc of radius `β` is covered by at most `(1 + 2 s)²`
+discs of radius `β / s`, at which the weights are rounded. For `β < 0` the bound is trivial, since
+`p_{β,x}(v) = 0`. For `β = 0` the vector `s v / (2 β)` is `0` by the convention `x / 0 = 0`, and
+the bound is the radius-`0` case of
+`TauCeti.Probability.exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add`, weakened
+by the factor `(1 + 2 s)² ≥ 1`. For `s = 1` the statement is that theorem weakened by the factor
+`(1 + 2 s)² = 9`. For `β > 0`, a larger `s` makes nets of lattice vectors at a fixed scale useful:
+if `‖Vᵢ - V'ᵢ‖ ≤ s / 2 - h` for every `i`, then `‖vᵢ - (2 β / s) V'ᵢ‖ ≤ β`, so a net of the lattice
 vectors at the scale `s / 2 - h` yields a `β`-net of the weights, while the factor `(1 + 2 s)²`
 does not depend on the number of weights. -/
 theorem exists_smallBallProb_le_mul_ofReal_exp_mul_concentrationProb_cond_add (ν : Measure ℂ)
@@ -191,14 +196,16 @@ theorem exists_smallBallProb_le_mul_ofReal_exp_mul_concentrationProb_cond_add (�
           gcongr
 
 /-- **Lattice weights with a large concentration probability.** Let the steps have a law `ν` with
-`κ`-controlled second moment, let `n` be the number of weights, and let `T > 0`, `h > 0`, `β > 0`,
-`s > 0` and `p` satisfy `T n h ≤ 1 / 2` and `2 (1 + 2 s)² n κ ≤ p T²`. If the walk with weights `v`
-has small ball probability `p_{β,x}(v) ≥ p`, then some vector `V` of the Gaussian lattice
-`h (ℤ + ℤ i)ⁿ`, with coordinates `Vᵢ = h gᵢ`, lies within `h` of `s v / (2 β)` in every coordinate
-and has concentration probability `P_1(V) ≥ p / (2 (1 + 2 s)² exp π)` for the steps conditioned on
-`|x| ≤ T`. This is the reduction with which Tao and Vu open the proof of their inverse
-Littlewood–Offord theorem, at the radius `β / s` and with the truncation level `T` large enough
-for the tail `n P(|x| > T) ≤ n κ / T²` to be at most `p / (2 (1 + 2 s)²)`. -/
+`κ`-controlled second moment, let `n` be the number of weights, let `β` be any real number, and
+let `T > 0`, `h > 0`, `s > 0` and `p` satisfy `T n h ≤ 1 / 2` and `2 (1 + 2 s)² n κ ≤ p T²`. If
+the walk with weights `v` has small ball probability `p_{β,x}(v) ≥ p`, then some vector `V` of the
+Gaussian lattice `h (ℤ + ℤ i)ⁿ`, with coordinates `Vᵢ = h gᵢ`, lies within `h` of `s v / (2 β)` in
+every coordinate and has concentration probability `P_1(V) ≥ p / (2 (1 + 2 s)² exp π)` for the
+steps conditioned on `|x| ≤ T`. For `β > 0` this is the reduction with which Tao and Vu open the
+proof of their inverse Littlewood–Offord theorem, at the radius `β / s` and with the truncation
+level `T` large enough for the tail `n P(|x| > T) ≤ n κ / T²` to be at most `p / (2 (1 + 2 s)²)`.
+For `β < 0`, `p_{β,x}(v) = 0`, so the hypothesis forces `p ≤ 0` and the bound on `P_1(V)` is
+trivial. For `β = 0` the vector `s v / (2 β)` is `0` by the convention `x / 0 = 0`. -/
 theorem HasControlledSecondMoment.exists_div_le_concentrationProb_cond {ν : Measure ℂ}
     [IsProbabilityMeasure ν] {κ : ℝ} (hν : HasControlledSecondMoment ν κ) {T h β s p : ℝ}
     (hT : 0 < T) (hh : 0 < h) (hTh : T * Fintype.card ι * h ≤ 1 / 2) (hs : 0 < s)

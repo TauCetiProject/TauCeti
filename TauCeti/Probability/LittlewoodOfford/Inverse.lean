@@ -16,44 +16,55 @@ import TauCeti.Topology.MetricSpace.CoveringNumbers
 # Nets of weight vectors with a large concentration probability
 
 Tao and Vu's inverse Littlewood–Offord theorem (Theorem 3.2 of *Random matrices: the circular
-law*) counts the weight vectors `v` whose random walk `∑ᵢ vᵢ xᵢ` is concentrated: the set of such
-vectors has a small net. Their proof (§10) first rounds the weights to a lattice
-(`TauCeti.Probability.HasControlledSecondMoment.exists_div_le_concentrationProb_cond`), which
-turns a large small ball probability into a large concentration probability
-`P_1(V) = E exp(-π |W(V)|²)`, and then describes the structure of the lattice vectors `V` with
-`P_1(V) ≥ q`.
+law*) counts the weight vectors `v` whose random walk `W_x(v) = ∑ᵢ vᵢ xᵢ`, with independent steps
+`xᵢ` of law `ν`, is concentrated: the set of such vectors has a small net. Their proof (§10) first
+truncates the steps to `|x| ≤ T` and rounds the weights to a lattice
+(`TauCeti.Probability.HasControlledSecondMoment.exists_div_le_concentrationProb_cond`), which turns
+a large small ball probability into a large concentration probability
+`P_1(V) = E exp(-π |W_{x(1)}(V)|²)`. Here `W_{x(1)}(V)` is the walk with weights `V` whose steps
+are the lazy symmetrization `x(1)` of the conditioned steps, the difference of two independent
+copies kept with probability `1 / 2` and replaced by `0` otherwise
+(`TauCeti.Probability.concentrationProb`). The proof then describes the structure of the lattice
+vectors `V` with `P_1(V) ≥ q`.
 
-This file carries out both steps for a fixed number `n` of weights. Fix the rank cap `d`,
-a dimension `k`, a multiplicity `m ≥ k²` and a threshold `l > 0` for weak elements. For each
-weight vector `V` with `P_1(V) ≥ q`, the generator selection
+This file carries out both steps for a fixed number `n` of weights, under the hypotheses of the
+theorems listed below. Let the steps have a probability law with `κ`-controlled second moment, and
+fix the rank cap `d`, an exponent `0 < ε ≤ 1`, a dimension `k`, a multiplicity `m > 0` with
+`k² ≤ m`, a threshold `l > 0` for weak elements and a dispersion bound `D > 0`, and let
+`q > C (l ^ d) ^ (ε - 1)` and `q > C D ^ (ε - 1)`, where `C ≥ 0` depends only on `d`, `κ` and `ε`.
+For each weight vector `V` with `P_1(V) ≥ q`, the generator selection
 (`TauCeti.Probability.exists_concentrationProb_le_mul_rpow_and_forall_notMem_lt`) finds `r < d`
 generators among the coordinates of `V`, whose symmetric progression `Q` of dimensions `k` has
-dispersion `D(Q) = #Q / #(Q ∩ B(0, 1))` at most a prescribed `D` by the forward
-Littlewood–Offord theorem, and fewer than `d m` exceptional coordinates; every other coordinate is
-weak for `Q`. By Tao and Vu's Lemma 9.1
-(`TauCeti.exists_finset_isCover_setOf_symmetricGAP_card_div_le`), the weak elements of `Q` have a
-`24`-net with at most `⌊1 + O_d(l⁴ D / k)⌋` points. A coordinate-wise count
+dispersion `D(Q) = #Q / #(Q ∩ B(0, 1))` at most `D` by the forward Littlewood–Offord theorem, and
+fewer than `d m` exceptional coordinates; every other coordinate is weak for `Q`. When
+`8 · 24 ^ d · 17² · l ≤ 2 k + 1`, Tao and Vu's Lemma 9.1
+(`TauCeti.exists_finset_isCover_setOf_symmetricGAP_card_div_le`) gives the weak elements of `Q` a
+`24`-net with at most `⌊1 + O_d(l⁴ D / (2 k + 1))⌋` points. A coordinate-wise count
 (`TauCeti.exists_finset_isCover_pi_card_le_sum_choose`) then gives a `24`-net of all such `V`.
 
-Finally, rounding at the radius `β / 50` places `25 v / β` within `h ≤ 1` of a lattice vector `V`
-with a large `P_1(V)`, so rescaling a `24`-net of these lattice vectors by `β / 25` gives a
-`β`-net, of the same size, of the weight vectors `v` with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p`. What
-remains of Theorem 3.2 is the choice of the parameters as powers of `n`.
+Finally, for `T > 0`, `h > 0` and `β > 0` with `T n h ≤ 1 / 2` and `T` large enough, rounding at
+the radius `β / 50` places `25 v / β` within `h ≤ 1` of a lattice vector `V` with a large `P_1(V)`,
+so rescaling a `24`-net of these lattice vectors by `β / 25` gives a `β`-net, with at most as many
+points, of the weight vectors `v` with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p`. These statements hold for
+fixed `n` and arbitrary parameters; Tao and Vu obtain Theorem 3.2 by choosing the parameters as
+powers of `n`.
 
 ## Main results
 
 * `TauCeti.Probability.exists_finset_isCover_setOf_le_concentrationProb`: for each rank cap `d`,
-  law constant `κ` and exponent `0 < ε ≤ 1` there is a constant `C ≥ 0` such that, for every law
-  `ν` with `κ`-controlled second moment and every finite set `G` of possible weights, the weight
-  vectors `V ∈ Gⁿ` with `P_1(V) ≥ q` have a `24`-net of at most
-  `(∑_{r < d} #G ^ r) ∑_{i ≤ d m} (n choose i) #G ^ i a ^ (n - i)` points, provided
-  `C (l ^ d) ^ (ε - 1) < q`, `C D ^ (ε - 1) < q`, `8 · 24 ^ d · 17² · l ≤ 2 k + 1` and
+  law constant `κ` and exponent `0 < ε ≤ 1` there is a constant `C ≥ 0` such that, for every
+  probability law `ν` with `κ`-controlled second moment and every finite set `G` of possible
+  weights, the weight vectors `V ∈ Gⁿ` with `P_1(V) ≥ q` have a `24`-net of at most
+  `(∑_{r < d} #G ^ r) ∑_{i ≤ d m} (n choose i) #G ^ i a ^ (n - i)` points, provided `m > 0`,
+  `k² ≤ m`, `l > 0`, `D > 0`, `C (l ^ d) ^ (ε - 1) < q`, `C D ^ (ε - 1) < q`,
+  `8 · 24 ^ d · 17² · l ≤ 2 k + 1` and
   `⌊1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1)⌋ ≤ a`.
 * `TauCeti.Probability.HasControlledSecondMoment.exists_finset_isCover_setOf_le_smallBallProb`:
-  for steps with `κ`-controlled second moment, `T n h ≤ 1 / 2` and `2 · 101² n κ ≤ p T²`, every
-  `24`-net `T'` of the lattice vectors with coordinates in `G ⊇ h (ℤ + ℤ i) ∩ B(0, 25 / β + h)`
-  and `P_1(V) ≥ p / (2 · 101² exp π)`, for the steps conditioned on `|x| ≤ T`, yields a `β`-net of
-  at most `#T'` points of the weight vectors `v` with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p`.
+  for steps with `κ`-controlled second moment, `T > 0`, `h > 0`, `β > 0`, `T n h ≤ 1 / 2` and
+  `2 · 101² n κ ≤ p T²`, every `24`-net `T'` of the lattice vectors with coordinates in
+  `G ⊇ h (ℤ + ℤ i) ∩ B(0, 25 / β + h)` and `P_1(V) ≥ p / (2 · 101² exp π)`, for the steps
+  conditioned on `|x| ≤ T`, yields a `β`-net of at most `#T'` points of the weight vectors `v`
+  with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p`.
 
 ## References
 
