@@ -49,6 +49,13 @@ Over a Tate ring no point is discrete, `h` is a bijection, and each analytic loc
 preimage of the open set `⋃ₙ {z : |b₁ⁿ| ≤ |ϖ b₂ⁿ| ≠ 0}` of `Spa(A, A⁺)` for a pseudouniformizer
 `ϖ`; hence `h` is a homeomorphism (Gleason, Proposition 2.13).
 
+A point is *bounded* when `|A|ᵃ ≤ 1`, and *formal* when it is bounded and d-analytic. Discrete
+points are bounded, so the bounded locus consists of the discrete and the formal points. Whether
+formal points exist depends on the pair. When every element of `A` is integral, as for the formal
+Huber pairs `(A, A)`, the whole olivine spectrum is bounded, so over a Huber ring every analytic
+point of `Spa(A, A)` carries a formal point. In the presence of a pseudouniformizer `ϖ` the bounded
+locus is empty, since `|ϖ⁻¹|ᵃ > 1`; in particular a Tate pair has no formal points.
+
 ## Main definitions
 
 * `TauCeti.OlivineSpectrum`: the olivine spectrum `Spo(A, A⁺)`, with its topology.
@@ -57,6 +64,7 @@ preimage of the open set `⋃ₙ {z : |b₁ⁿ| ≤ |ϖ b₂ⁿ| ≠ 0}` of `Spa
   the generating open sets.
 * `TauCeti.OlivineSpectrum.IsDiscrete`: the rank-at-most-one component is trivial.
 * `TauCeti.OlivineSpectrum.boundedLocus`: the points with `|A|ᵃ ≤ 1`.
+* `TauCeti.OlivineSpectrum.IsFormal`: a bounded point that is not discrete.
 * `TauCeti.OlivineSpectrum.comap`: functoriality along continuous ring maps respecting the plus
   rings.
 * `TauCeti.OlivineSpectrum.toSpaHomeomorph`: over a Tate ring, `h` as a homeomorphism.
@@ -73,6 +81,12 @@ preimage of the open set `⋃ₙ {z : |b₁ⁿ| ≤ |ϖ b₂ⁿ| ≠ 0}` of `Spa
   d-analytic point lies over every microbial point, in particular over every analytic point.
 * `TauCeti.OlivineSpectrum.isClosed_boundedLocus`: the bounded locus is closed, the complement of
   the analytic localizations `N(1 ≪ b)`.
+* `TauCeti.OlivineSpectrum.mem_boundedLocus_iff_isDiscrete_or_isFormal`: the bounded locus
+  consists of the discrete and the formal points.
+* `TauCeti.OlivineSpectrum.exists_isFormal_of_isAnalyticPoint`: if `A⁺ = A`, every analytic point
+  of the adic spectrum of a Huber ring carries a formal point.
+* `TauCeti.OlivineSpectrum.boundedLocus_eq_empty`: with a pseudouniformizer the bounded locus is
+  empty.
 * `TauCeti.OlivineSpectrum.continuous_comap`: functoriality is continuous.
 * `TauCeti.OlivineSpectrum.analyticLocalization_eq_preimage`: over a Tate ring, analytic
   localizations are pulled back from `Spa(A, A⁺)`.
@@ -189,6 +203,13 @@ theorem continuous_toSpa : Continuous (toSpa : OlivineSpectrum Aplus → spa Apl
   rintro _ ⟨b₁, b₂, rfl⟩
   exact isOpen_classicalLocalization b₁ b₂
 
+/-- The rank-at-most-one component of a point is below `1` on every topologically nilpotent
+element, since it is continuous. -/
+theorem generization_valuation_lt_one_of_isTopologicallyNilpotent (x : OlivineSpectrum Aplus)
+    {b : A} (hb : IsTopologicallyNilpotent b) : x.generization.valuation b < 1 :=
+  ((isContinuous_def _).mp ((mem_spa_iff Aplus _).mp
+    x.generization_mem_spa).1).lt_one_of_isTopologicallyNilpotent hb
+
 /-! ### Discrete points and the fibres of the projection -/
 
 /-- A point of the olivine spectrum is *discrete* when its rank-at-most-one component is a
@@ -210,6 +231,15 @@ theorem isDiscrete_iff_generization_eq (x : OlivineSpectrum Aplus) :
   congr 1
   ext1
   rw [suppFun_asIdeal, ← x.supp_generization, ← hp, supp_trivialSection]
+
+/-- A point is discrete exactly when its rank-at-most-one component takes only the values `0`
+and `1`. -/
+theorem isDiscrete_iff_generization_valuation_eq_zero_or_eq_one (x : OlivineSpectrum Aplus) :
+    x.IsDiscrete ↔
+      ∀ b : A, x.generization.valuation b = 0 ∨ x.generization.valuation b = 1 := by
+  simp only [isDiscrete_iff, mem_range_trivialSection_iff, ← valuation_le_iff, map_zero, map_one,
+    nonpos_iff_eq_zero]
+  exact forall_congr' fun b ↦ or_congr_right ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ ⟨h.ge, h.le⟩⟩
 
 /-- **The points of a fibre are told apart by discreteness.** Two points of the olivine spectrum
 with the same image in `Spa(A, A⁺)` are equal if both are discrete or both are d-analytic, so each
@@ -302,7 +332,7 @@ theorem toSpa_surjective : Function.Surjective (toSpa : OlivineSpectrum Aplus �
 
 end Huber
 
-/-! ### The bounded locus -/
+/-! ### The bounded locus and formal points -/
 
 variable (Aplus) in
 /-- The *bounded locus* `Spo(A, A⁺)†`: the points whose rank-at-most-one component is bounded by
@@ -325,6 +355,51 @@ theorem compl_boundedLocus :
 theorem isClosed_boundedLocus : IsClosed (boundedLocus Aplus) := by
   rw [← isOpen_compl_iff, compl_boundedLocus]
   exact isOpen_iUnion fun b ↦ isOpen_analyticLocalization 1 b
+
+/-- A discrete point is bounded: its rank-at-most-one component takes only the values `0`
+and `1`. -/
+theorem IsDiscrete.mem_boundedLocus {x : OlivineSpectrum Aplus} (hx : x.IsDiscrete) :
+    x ∈ boundedLocus Aplus := mem_boundedLocus_iff.mpr fun b ↦ by
+  rcases (isDiscrete_iff_generization_valuation_eq_zero_or_eq_one x).mp hx b with h | h
+  exacts [h ▸ zero_le, h.le]
+
+/-- A point of the olivine spectrum is **formal** when it is bounded, `|A|ᵃ ≤ 1`, and d-analytic,
+that is, not discrete (Gleason, Definition 2.4). -/
+def IsFormal (x : OlivineSpectrum Aplus) : Prop :=
+  x ∈ boundedLocus Aplus ∧ ¬ x.IsDiscrete
+
+/-- A point is formal exactly when it is bounded and not discrete. -/
+theorem isFormal_iff (x : OlivineSpectrum Aplus) :
+    x.IsFormal ↔ x ∈ boundedLocus Aplus ∧ ¬ x.IsDiscrete :=
+  Iff.rfl
+
+/-- **The bounded locus consists of the discrete and the formal points.** -/
+theorem mem_boundedLocus_iff_isDiscrete_or_isFormal (x : OlivineSpectrum Aplus) :
+    x ∈ boundedLocus Aplus ↔ x.IsDiscrete ∨ x.IsFormal := by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · by_cases hd : x.IsDiscrete
+    exacts [.inl hd, .inr ⟨hx, hd⟩]
+  · rintro (hd | hf)
+    exacts [hd.mem_boundedLocus, hf.1]
+
+/-- If every element of `A` is integral, as for a formal Huber pair `(A, A)`, the whole olivine
+spectrum is bounded: the vertical generization `|·|ᵃ` inherits `|b|ʰ ≤ 1`. -/
+theorem boundedLocus_eq_univ (hplus : Aplus = ⊤) : boundedLocus Aplus = Set.univ := by
+  refine Set.eq_univ_of_forall fun x ↦ mem_boundedLocus_iff.mpr fun b ↦ ?_
+  have hb : x.point.valuation b ≤ x.point.valuation 1 := by
+    rw [map_one]
+    exact valuation_le_one_of_mem_spa x.point_mem_spa (hplus ▸ Subring.mem_top b)
+  simpa using valuation_le_of_specializes_of_supp_eq x.generization_specializes
+    x.supp_generization hb
+
+/-- **Formal points over analytic points.** If every element of `A` is integral, every analytic
+point of the adic spectrum of a Huber ring is the image of a formal point. -/
+theorem exists_isFormal_of_isAnalyticPoint [IsTopologicalRing A] [IsHuberRing A]
+    (hplus : Aplus = ⊤) (z : spa Aplus) (hz : IsAnalyticPoint z.val) :
+    ∃ x : OlivineSpectrum Aplus, x.toSpa = z ∧ x.IsFormal := by
+  obtain ⟨x, rfl⟩ := toSpa_surjective z
+  exact ⟨x, rfl, (boundedLocus_eq_univ hplus).symm ▸ Set.mem_univ x,
+    fun hd ↦ hd.not_isAnalyticPoint (coe_toSpa x ▸ hz)⟩
 
 /-! ### Functoriality -/
 
@@ -356,6 +431,13 @@ theorem comap_generization (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a
     (y : OlivineSpectrum Bplus) :
     (comap φ hφ hplus y).generization = ValuationSpectrum.comap φ y.generization :=
   (rfl)
+
+/-- Pulling back along a continuous ring map preserves boundedness. -/
+theorem comap_mem_boundedLocus (φ : A →+* B) (hφ : Continuous φ)
+    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) {y : OlivineSpectrum Bplus} (hy : y ∈ boundedLocus Bplus) :
+    comap φ hφ hplus y ∈ boundedLocus Aplus := mem_boundedLocus_iff.mpr fun a ↦ by
+  rw [comap_generization, ← valuation_map_le_one_iff rfl]
+  exact mem_boundedLocus_iff.mp hy (φ a)
 
 /-- The projection to the adic spectrum is natural. -/
 @[simp]
@@ -418,12 +500,10 @@ theorem analyticLocalization_eq_preimage {ϖ : A} (hϖ : Huber.IsPseudoUniformiz
   set h := x.point
   have hspec := x.generization_specializes
   have hsupp := x.supp_generization
-  have hcont := (ValuationSpectrum.isContinuous_def a).mp
-    ((mem_spa_iff Aplus a).mp x.generization_mem_spa).1
   -- `0 < |ϖ|ᵃ < 1`
   have hϖ0 : a.valuation ϖ ≠ 0 := (hϖ.isUnit.map a.valuation).ne_zero
   have hϖ1 : a.valuation ϖ < 1 :=
-    hcont.lt_one_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+    x.generization_valuation_lt_one_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
   constructor
   · intro hlt
     have hb₂ : a.valuation b₂ ≠ 0 := (zero_le.trans_lt hlt).ne'
@@ -450,6 +530,19 @@ theorem analyticLocalization_eq_preimage {ϖ : A} (hϖ : Huber.IsPseudoUniformiz
     rw [map_mul, map_pow, map_pow] at hle'
     exact lt_of_pow_lt_pow_left₀ n zero_le
       (hle'.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.mpr hb₂) hϖ1))
+
+/-- **With a pseudouniformizer the bounded locus is empty**: a topologically nilpotent unit `ϖ`
+has `|ϖ|ᵃ < 1`, so `|ϖ⁻¹|ᵃ > 1`. In particular a Tate pair has no formal points. -/
+theorem boundedLocus_eq_empty {ϖ : A} (hϖ : Huber.IsPseudoUniformizer ϖ) :
+    boundedLocus Aplus = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
+  obtain ⟨u, rfl⟩ := hϖ.isUnit
+  have hlt :=
+    x.generization_valuation_lt_one_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+  have h1 : x.generization.valuation (u * u⁻¹ : Aˣ) = 1 := by
+    rw [mul_inv_cancel, Units.val_one, map_one]
+  rw [Units.val_mul, map_mul] at h1
+  exact (mul_lt_one_of_lt_of_le hlt (mem_boundedLocus_iff.mp hx _)).ne h1
 
 section Tate
 
