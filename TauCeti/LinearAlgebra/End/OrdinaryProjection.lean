@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Dynamics.PeriodicPts.Finite
 public import TauCeti.LinearAlgebra.End.Idempotent
 public import TauCeti.LinearAlgebra.End.RangePow
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Hida's ordinary projector on a finite module
@@ -290,8 +291,7 @@ theorem ordinaryProjection_prodMap [Finite N] (U₁ : Module.End R M) (U₂ : Mo
     rw [Nat.card_prod]
     exact Nat.le_mul_of_pos_left _ Nat.card_pos
   rw [ordinaryProjection_eq_pow_factorial hM, ordinaryProjection_eq_pow_factorial hN,
-    ordinaryProjection_def]
-  exact (map_pow (LinearMap.prodMapRingHom R M N) (U₁, U₂) _).symm
+    ordinaryProjection_def, Module.End.prodMap_pow]
 
 /-- An intertwining map sends ordinary parts into ordinary parts. -/
 theorem map_range_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}

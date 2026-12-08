@@ -118,6 +118,15 @@ theorem maxGenEigenspaceProjection_mem {S : Subalgebra R (Module.End R M)} {T : 
   rw [maxGenEigenspaceProjection_def, ordinaryProjection_def]
   exact S.sub_mem S.one_mem (S.pow_mem (S.sub_mem hT (S.algebraMap_mem c)) _)
 
+/-- A linear map intertwining `T` and `T'` intertwines `T - c` and `T' - c`. -/
+private theorem sub_algebraMap_comp_eq_comp_sub {T : Module.End R M} {T' : Module.End R N}
+    {f : M →ₗ[R] N} (h : T' ∘ₗ f = f ∘ₗ T) (c : R) :
+    (T' - algebraMap R (Module.End R N) c) ∘ₗ f = f ∘ₗ (T - algebraMap R (Module.End R M) c) := by
+  rw [sub_comp, comp_sub, h]
+  congr 1
+  ext x
+  simp
+
 section Finite
 
 variable [Finite M] {T : Module.End R M} {c : R}
@@ -189,14 +198,9 @@ projections onto maximal generalized eigenspaces. -/
 theorem maxGenEigenspaceProjection_comp_eq_comp_maxGenEigenspaceProjection [Finite N]
     {T' : Module.End R N} {f : M →ₗ[R] N} (h : T' ∘ₗ f = f ∘ₗ T) (c : R) :
     T'.maxGenEigenspaceProjection c ∘ₗ f = f ∘ₗ T.maxGenEigenspaceProjection c := by
-  have hc : (T' - algebraMap R (Module.End R N) c) ∘ₗ f =
-      f ∘ₗ (T - algebraMap R (Module.End R M) c) := by
-    rw [sub_comp, comp_sub, h]
-    congr 1
-    ext x
-    simp
   rw [maxGenEigenspaceProjection_def, maxGenEigenspaceProjection_def, sub_comp, comp_sub,
-    ordinaryProjection_comp_eq_comp_ordinaryProjection hc, Module.End.one_eq_id,
+    ordinaryProjection_comp_eq_comp_ordinaryProjection
+      (sub_algebraMap_comp_eq_comp_sub h c), Module.End.one_eq_id,
     Module.End.one_eq_id, LinearMap.id_comp, LinearMap.comp_id]
 
 /-- A surjection between finite modules intertwining `T` and `T'` carries the maximal generalized
@@ -206,14 +210,8 @@ theorem map_maxGenEigenspace_of_surjective {T' : Module.End R N} {g : M →ₗ[R
     (hg : Surjective g) (h : T' ∘ₗ g = g ∘ₗ T) (c : R) :
     (T.maxGenEigenspace c).map g = T'.maxGenEigenspace c := by
   have : Finite N := .of_surjective g hg
-  have hc : (T' - algebraMap R (Module.End R N) c) ∘ₗ g =
-      g ∘ₗ (T - algebraMap R (Module.End R M) c) := by
-    rw [sub_comp, comp_sub, h]
-    congr 1
-    ext x
-    simp
   rw [← ker_ordinaryProjection_sub_algebraMap, ← ker_ordinaryProjection_sub_algebraMap,
-    map_ker_ordinaryProjection_of_surjective hg hc]
+    map_ker_ordinaryProjection_of_surjective hg (sub_algebraMap_comp_eq_comp_sub h c)]
 
 /-- The projection of a componentwise endomorphism of `M × N` onto a maximal generalized
 eigenspace is the componentwise product of the projections. -/
