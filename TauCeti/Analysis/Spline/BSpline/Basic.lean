@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Ring
 
@@ -30,8 +29,8 @@ term drops out, as it should, since then `N_{i,k}` or `N_{i+1,k}` has empty supp
 ## Main definitions
 
 * `TauCeti.bSpline t k i`: the B-spline of degree `k` with first knot `t i`.
-* `TauCeti.bSplinePoly t k i l`: its polynomial piece on the knot interval `[t l, t (l + 1))`,
-  by the same recurrence with polynomial coefficients.
+* `TauCeti.bSplinePoly t k i l`: a polynomial defined by the same recurrence with polynomial
+  coefficients. For nondecreasing `t`, it agrees with the B-spline on `[t l, t (l + 1))`.
 
 ## Main results
 
@@ -77,7 +76,7 @@ def bSpline (t : ℕ → ℝ) : ℕ → ℕ → ℝ → ℝ
 
 /-- The B-spline of degree `0` is the indicator function of the knot interval
 `[t i, t (i + 1))`. -/
-theorem bSpline_zero (t : ℕ → ℝ) (i : ℕ) (x : ℝ) :
+@[simp] theorem bSpline_zero (t : ℕ → ℝ) (i : ℕ) (x : ℝ) :
     bSpline t 0 i x = if t i ≤ x ∧ x < t (i + 1) then 1 else 0 := (rfl)
 
 /-- The Cox–de Boor recurrence for B-splines. -/
@@ -86,17 +85,17 @@ theorem bSpline_succ (t : ℕ → ℝ) (k i : ℕ) (x : ℝ) :
       (x - t i) / (t (i + k + 1) - t i) * bSpline t k i x +
         (t (i + k + 2) - x) / (t (i + k + 2) - t (i + 1)) * bSpline t k (i + 1) x := (rfl)
 
-/-- The polynomial piece of `bSpline t k i` on the knot interval `[t l, t (l + 1))`, by the
-Cox–de Boor recurrence with polynomial coefficients. -/
+/-- The polynomial defined by the Cox–de Boor recurrence with polynomial coefficients.
+For nondecreasing `t`, it agrees with `bSpline t k i` on `[t l, t (l + 1))`. -/
 def bSplinePoly (t : ℕ → ℝ) : ℕ → ℕ → ℕ → ℝ[X]
   | 0, i, l => if i = l then 1 else 0
   | k + 1, i, l =>
     C (t (i + k + 1) - t i)⁻¹ * (X - C (t i)) * bSplinePoly t k i l +
       C (t (i + k + 2) - t (i + 1))⁻¹ * (C (t (i + k + 2)) - X) * bSplinePoly t k (i + 1) l
 
-/-- The polynomial piece of degree `0` on `[t l, t (l + 1))` is `1` for `i = l` and `0`
+/-- The degree-zero base case of the polynomial recurrence is `1` for `i = l` and `0`
 otherwise. -/
-theorem bSplinePoly_zero (t : ℕ → ℝ) (i l : ℕ) :
+@[simp] theorem bSplinePoly_zero (t : ℕ → ℝ) (i l : ℕ) :
     bSplinePoly t 0 i l = if i = l then 1 else 0 := (rfl)
 
 /-- The Cox–de Boor recurrence for the polynomial pieces of B-splines. -/
@@ -151,7 +150,8 @@ theorem bSpline_eq_zero_of_notMem {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ
     have hright : t (i + k + 1) ≤ t (i + (k + 1) + 1) := ht (by omega)
     have h₀ : x ∉ Ico (t i) (t (i + k + 1)) := fun hi => hx ⟨hi.1, hi.2.trans_le hright⟩
     have h₁ : x ∉ Ico (t (i + 1)) (t (i + 1 + k + 1)) := by
-      rw [show i + 1 + k + 1 = i + (k + 1) + 1 by omega]
+      have hindex : i + 1 + k + 1 = i + (k + 1) + 1 := by omega
+      rw [hindex]
       exact fun hi => hx ⟨(ht (Nat.le_succ _)).trans hi.1, hi.2⟩
     rw [bSpline_succ, ih i h₀, ih (i + 1) h₁, mul_zero, mul_zero, add_zero]
 
@@ -168,15 +168,16 @@ theorem bSpline_nonneg {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) (x : ℝ)
       · exact mul_nonneg (div_nonneg (sub_nonneg.2 hi.1) (sub_nonneg.2 (ht (by omega)))) (ih i)
       · rw [bSpline_eq_zero_of_notMem ht k i hi, mul_zero]
     · by_cases hi : x ∈ Ico (t (i + 1)) (t (i + 1 + k + 1))
-      · rw [show i + 1 + k + 1 = i + k + 2 by omega] at hi
+      · have hindex : i + 1 + k + 1 = i + k + 2 := by omega
+        rw [hindex] at hi
         exact mul_nonneg (div_nonneg (sub_nonneg.2 hi.2.le) (sub_nonneg.2 (ht (by omega))))
           (ih (i + 1))
       · rw [bSpline_eq_zero_of_notMem ht k (i + 1) hi, mul_zero]
 
-/-- Positivity of a B-spline to the left of its last knot, at a point that is to the right of
-its first knot or not to the left of its last but one knot. This form passes through the
-Cox–de Boor recurrence. -/
-private theorem bSpline_pos_of_lt_or_le {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+/-- A B-spline with nondecreasing knots is positive to the left of its last knot, at a point
+to the right of its first knot or at or to the right of its penultimate knot. In particular,
+this includes the first knot when the first `k + 1` knots coincide. -/
+theorem bSpline_pos_of_lt_or_le {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
     (hx : x < t (i + k + 1)) (h : t i < x ∨ t (i + k) ≤ x) : 0 < bSpline t k i x := by
   induction k generalizing i with
   | zero =>
@@ -184,15 +185,18 @@ private theorem bSpline_pos_of_lt_or_le {t : ℕ → ℝ} (ht : Monotone t) (k i
     simp [bSpline_zero, hi, hx]
   | succ k ih =>
     rw [bSpline_succ]
-    rw [show i + (k + 1) + 1 = i + k + 2 by omega] at hx
+    have hindex : i + (k + 1) + 1 = i + k + 2 := by omega
+    rw [hindex] at hx
     rcases lt_or_ge x (t (i + k + 1)) with hlt | hge
     · have hi : t i < x := h.elim id fun h' => absurd h' (not_le.2 hlt)
       refine add_pos_of_pos_of_nonneg (mul_pos (div_pos (sub_pos.2 hi) (sub_pos.2 (hi.trans hlt)))
         (ih i hlt (Or.inl hi))) ?_
       exact mul_nonneg (div_nonneg (sub_nonneg.2 hx.le) (sub_nonneg.2 (ht (by omega))))
         (bSpline_nonneg ht k (i + 1) x)
-    · have hx' : x < t (i + 1 + k + 1) := by rwa [show i + 1 + k + 1 = i + k + 2 by omega]
-      have hge' : t (i + 1 + k) ≤ x := by rwa [show i + 1 + k = i + k + 1 by omega]
+    · have hx' : x < t (i + 1 + k + 1) := by
+        simpa only [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using hx
+      have hge' : t (i + 1 + k) ≤ x := by
+        simpa only [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using hge
       have hi₁ : t (i + 1) < t (i + k + 2) := ((ht (by omega)).trans hge).trans_lt hx
       refine add_pos_of_nonneg_of_pos ?_ (mul_pos (div_pos (sub_pos.2 hx) (sub_pos.2 hi₁))
         (ih (i + 1) hx' (Or.inr hge')))
@@ -235,7 +239,8 @@ theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : 
     have hFG (i : ℕ) : F i + G i = bSpline t k i x := by
       dsimp only [F, G]
       by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
-      · rw [← add_mul, ← add_div, show x - t i + (t (i + k + 1) - x) = t (i + k + 1) - t i by ring,
+      · have hcoeff : x - t i + (t (i + k + 1) - x) = t (i + k + 1) - t i := by ring
+        rw [← add_mul, ← add_div, hcoeff,
           div_self (sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'), one_mul]
       · rw [bSpline_eq_zero_of_notMem ht k i hi, mul_zero, mul_zero, add_zero]
     have hG0 : G 0 = 0 := by
@@ -251,7 +256,8 @@ theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : 
     calc
       _ = ∑ i ∈ Finset.range n, (F i + G (i + 1)) := by
         refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [bSpline_succ, F, G, show i + 1 + k + 1 = i + k + 2 by omega]
+        have hindex : i + 1 + k + 1 = i + k + 2 := by omega
+        simp only [bSpline_succ, F, G, hindex]
       _ = ∑ i ∈ Finset.range n, (F i + G i) := by
         rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsum]
       _ = ∑ i ∈ Finset.range n, bSpline t k i x := Finset.sum_congr rfl fun i _ => hFG i
