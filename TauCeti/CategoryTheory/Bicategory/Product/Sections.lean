@@ -32,8 +32,9 @@ universe w₁ w₂ v₁ v₂ u₁ u₂
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
-/-- A normalized fixed right identity and left unitor make the left section's
-composition comparison an equality transport. -/
+/-- If the fixed object's identity composed with itself equals the identity,
+and its left unitor is the isomorphism induced by this equality, the left
+section's compositor is the corresponding equality transport. -/
 theorem sectL_mapComp_eqToIso (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 c)
     (h : (λ_ (𝟙 c)).hom = (eqToIso p).hom) {a b d : B}
     (f : a ⟶ b) (g : b ⟶ d) :
@@ -41,22 +42,18 @@ theorem sectL_mapComp_eqToIso (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 
       apply _root_.Prod.ext
       · rfl
       · exact p.symm) := by
-  have hp : ((f ≫ g, 𝟙 c) : (a ⟶ d) × (c ⟶ c)) =
-      (f ≫ g, 𝟙 c ≫ 𝟙 c) := _root_.Prod.ext rfl p.symm
   apply Iso.ext
-  apply _root_.Prod.ext
-  · change 𝟙 (f ≫ g) =
-      (CategoryTheory.Prod.fst (a ⟶ d) (c ⟶ c)).map (eqToHom hp)
-    rw [CategoryTheory.eqToHom_map]
-    simp
-  · change (λ_ (𝟙 c)).inv =
-      (CategoryTheory.Prod.snd (a ⟶ d) (c ⟶ c)).map (eqToHom hp)
-    rw [CategoryTheory.eqToHom_map]
+  rw [sectL_mapComp_hom, eqToIso.hom]
+  apply CategoryTheory.Prod.hom_ext
+  · rw [CategoryTheory.eqToHom_fst]
+    rfl
+  · rw [CategoryTheory.eqToHom_snd]
     have unitor : (λ_ (𝟙 c)) = eqToIso p := Iso.ext h
     rw [unitor, eqToIso.inv]
 
-/-- A normalized fixed left identity and right unitor make the right section's
-composition comparison an equality transport. -/
+/-- If the fixed object's identity composed with itself equals the identity,
+and its right unitor is the isomorphism induced by this equality, the right
+section's compositor is the corresponding equality transport. -/
 theorem sectR_mapComp_eqToIso (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 a)
     (h : (ρ_ (𝟙 a)).hom = (eqToIso p).hom) {b c d : C}
     (f : b ⟶ c) (g : c ⟶ d) :
@@ -64,50 +61,59 @@ theorem sectR_mapComp_eqToIso (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 
       apply _root_.Prod.ext
       · exact p.symm
       · rfl) := by
-  have hp : ((𝟙 a, f ≫ g) : (a ⟶ a) × (b ⟶ d)) =
-      (𝟙 a ≫ 𝟙 a, f ≫ g) := _root_.Prod.ext p.symm rfl
   apply Iso.ext
-  apply _root_.Prod.ext
-  · change (ρ_ (𝟙 a)).inv =
-      (CategoryTheory.Prod.fst (a ⟶ a) (b ⟶ d)).map (eqToHom hp)
-    rw [CategoryTheory.eqToHom_map]
+  rw [sectR_mapComp_hom, eqToIso.hom]
+  apply CategoryTheory.Prod.hom_ext
+  · rw [CategoryTheory.eqToHom_fst]
     have unitor : (ρ_ (𝟙 a)) = eqToIso p := Iso.ext h
     rw [unitor, eqToIso.inv]
-  · change 𝟙 (f ≫ g) =
-      (CategoryTheory.Prod.snd (a ⟶ a) (b ⟶ d)).map (eqToHom hp)
-    rw [CategoryTheory.eqToHom_map]
-    simp
+  · rw [CategoryTheory.eqToHom_snd]
+    rfl
 
-/-- The canonical left product section, strict when the fixed object's identity
-composite and left unitor are equality transports. -/
+/-- The canonical left section is strict when the fixed object's identity
+composite equals its identity and its left unitor is the equality isomorphism
+induced by this equality. -/
 def sectLStrict (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 c)
     (h : (λ_ (𝟙 c)).hom = (eqToIso p).hom) : StrictPseudofunctor B (B × C) where
-  toPseudofunctor := (sectL B c).toPseudofunctor
-  map_id _ := rfl
+  toStrictlyUnitaryPseudofunctor := sectL B c
   map_comp _ _ := _root_.Prod.ext rfl p.symm
-  mapId_eq_eqToIso _ := rfl
   mapComp_eq_eqToIso f g := sectL_mapComp_eqToIso c p h f g
 
-/-- The canonical right product section, strict when the fixed object's identity
-composite and right unitor are equality transports. -/
+/-- The canonical right section is strict when the fixed object's identity
+composite equals its identity and its right unitor is the equality isomorphism
+induced by this equality. -/
 def sectRStrict (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 a)
     (h : (ρ_ (𝟙 a)).hom = (eqToIso p).hom) : StrictPseudofunctor C (B × C) where
-  toPseudofunctor := (sectR a C).toPseudofunctor
-  map_id _ := rfl
+  toStrictlyUnitaryPseudofunctor := sectR a C
   map_comp _ _ := _root_.Prod.ext p.symm rfl
-  mapId_eq_eqToIso _ := rfl
   mapComp_eq_eqToIso f g := sectR_mapComp_eqToIso a p h f g
 
-/-- The strict left section retains Mathlib's entire canonical pseudofunctor. -/
+/-- The strict left section retains Mathlib's entire strictly unitary section. -/
 @[simp]
+theorem sectLStrict_toStrictlyUnitaryPseudofunctor
+    (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 c)
+    (h : (λ_ (𝟙 c)).hom = (eqToIso p).hom) :
+    (sectLStrict (B := B) c p h).toStrictlyUnitaryPseudofunctor = sectL B c := (rfl)
+
+/-- Forgetting the strict left section also retains the canonical pseudofunctor. -/
 theorem sectLStrict_toPseudofunctor (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 c)
     (h : (λ_ (𝟙 c)).hom = (eqToIso p).hom) :
-    (sectLStrict (B := B) c p h).toPseudofunctor = (sectL B c).toPseudofunctor := (rfl)
+    (sectLStrict (B := B) c p h).toPseudofunctor = (sectL B c).toPseudofunctor :=
+  congrArg StrictlyUnitaryPseudofunctor.toPseudofunctor
+    (sectLStrict_toStrictlyUnitaryPseudofunctor c p h)
 
-/-- The strict right section retains Mathlib's entire canonical pseudofunctor. -/
+/-- The strict right section retains Mathlib's entire strictly unitary section. -/
 @[simp]
+theorem sectRStrict_toStrictlyUnitaryPseudofunctor
+    (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 a)
+    (h : (ρ_ (𝟙 a)).hom = (eqToIso p).hom) :
+    (sectRStrict (C := C) a p h).toStrictlyUnitaryPseudofunctor = sectR a C := (rfl)
+
+/-- Forgetting the strict right section also retains the canonical pseudofunctor. -/
 theorem sectRStrict_toPseudofunctor (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 a)
     (h : (ρ_ (𝟙 a)).hom = (eqToIso p).hom) :
-    (sectRStrict (C := C) a p h).toPseudofunctor = (sectR a C).toPseudofunctor := (rfl)
+    (sectRStrict (C := C) a p h).toPseudofunctor = (sectR a C).toPseudofunctor :=
+  congrArg StrictlyUnitaryPseudofunctor.toPseudofunctor
+    (sectRStrict_toStrictlyUnitaryPseudofunctor a p h)
 
 end CategoryTheory.Bicategory.Prod
