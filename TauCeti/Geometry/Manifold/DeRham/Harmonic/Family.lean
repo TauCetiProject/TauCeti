@@ -37,9 +37,9 @@ of closed forms has constant de Rham class if and only if every velocity `∂_t 
 (`TauCeti.mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv`). This is a primitive of the
 velocity at each fixed time `t`. Moser's argument for a path of cohomologous symplectic forms needs
 primitives that depend smoothly on `t`; smoothness of `t ↦ S (∂_t σ_t)` is not proved here, so this
-file alone does not give the Moser vector field. The result needs the whole path to be
-cohomologous: two cohomologous forms joined by a smooth path of closed forms whose class moves have
-velocities that are not all exact.
+file alone does not give the Moser vector field. Cohomologous endpoints are not enough: if a smooth
+path of closed forms joins two cohomologous forms but its de Rham class moves in between, then some
+of its velocities are not exact.
 
 The statements are in the intermediate degrees `0 < k + 1 < m`, where the harmonic projection and
 the primitive selector are defined.
