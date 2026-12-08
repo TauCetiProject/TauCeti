@@ -7,14 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.NormSq
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
-import TauCeti.Analysis.Sobolev.BesselPotential.Laplacian.Inner
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # `Hˢ` solutions of the Navier–Stokes equations: uniqueness, stability and the inviscid rate
@@ -50,8 +48,8 @@ the transport term `⟪w, (u·∇)w⟫` and the pressure term vanishing as in th
   (`TauCeti.IsNavierStokesHsSolution.eLpNorm_sub_le`), hence **uniqueness**
   (`TauCeti.IsNavierStokesHsSolution.eqOn`); comparing with the zero solution gives the energy
   inequality `‖u(t)‖₂ ≤ ‖u(a)‖₂` (`TauCeti.IsNavierStokesHsSolution.eLpNorm_le`).
-* For an `Hˢ` solution `u⁰` of the Euler equations and `ν' = 0` this is the **inviscid rate**
-  check of the roadmap, `½ d/dt ‖w‖₂² ≤ ‖∇u⁰‖_∞ ‖w‖₂² + ν ‖Δu⁰‖₂ ‖w‖₂`
+* For an `Hˢ` solution `u⁰` of the Euler equations and `ν' = 0` this gives the differential
+  inequality of the inviscid limit, `½ d/dt ‖w‖₂² ≤ ‖∇u⁰‖_∞ ‖w‖₂² + ν ‖Δu⁰‖₂ ‖w‖₂`
   (`TauCeti.IsNavierStokesHsSolution.exists_hasDerivWithinAt_eLpNorm_sub_sq_le`). A comparison
   argument for `y = ‖w‖₂` with the integrating factor `exp (-∫ₐᵗ ‖∇u⁰‖_∞)` then gives
   `‖u^ν(t) - u⁰(t)‖₂ ≤ (‖u^ν(a) - u⁰(a)‖₂ + ν (t - a) M) exp (∫ₐᵗ ‖∇u⁰‖_∞)`, where `M` bounds
@@ -94,9 +92,11 @@ open InnerProductSpace MeasureTheory Module Set WithLp
 open scoped BesselPotentialSpace ENNReal Gradient InnerProductSpace Laplacian
 open BesselPotentialSpace (coeFn_inclusionLp_ae_eq_complexificationOfReal
   contDiff_of_toZeroAtInfty_eq_complexificationOfReal
+  continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
   eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
-  inner_inclusionLp_eq_integral_inner memLp_two_of_toZeroAtInfty_eq_complexificationOfReal
-  toZeroAtInfty_sub_eq_complexificationOfReal)
+  hasDerivWithinAt_inclusionLp inner_inclusionLp_eq_integral_inner
+  memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+  memLp_two_of_toZeroAtInfty_eq_complexificationOfReal toZeroAtInfty_sub_eq_complexificationOfReal)
 
 namespace TauCeti
 
@@ -154,10 +154,8 @@ theorem IsEulerHsSolution.isNavierStokesHsSolution (h : IsEulerHsSolution hs a b
 variable (hs ν a b) in
 /-- The zero velocity with zero pressure is an `Hˢ` solution of the Navier–Stokes equations. -/
 theorem isNavierStokesHsSolution_zero : IsNavierStokesHsSolution hs ν a b 0 0 := by
-  have hc : (0 : H^{s}(E, WithLp 2 (Complexification E))).copy (s - 2 + 2) (by ring) = 0 :=
-    BesselPotentialSpace.toDistrCLM_injective (by simp [BesselPotentialSpace.toDistr_copy])
   refine ⟨⟨0, 0, 0, continuousOn_const, continuousOn_const, fun t _ ↦ ?_, fun t _ x ↦ by simp,
-    fun t _ x ↦ by simp, fun t _ ↦ by simp [hc]⟩, fun t _ x ↦ by simp, fun t _ ↦ ?_⟩
+    fun t _ x ↦ by simp, fun t _ ↦ by simp⟩, fun t _ x ↦ by simp, fun t _ ↦ ?_⟩
   · simpa using hasDerivWithinAt_const t (Icc a b)
       (0 : H^{s - 2}(E, WithLp 2 (Complexification E)))
   · exact differentiable_const 0
@@ -195,29 +193,16 @@ theorem memLp_two (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ} (ht : t
 theorem memLp_top_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
     (ht : t ∈ Icc a b) : MemLp (fderiv ℝ (u t)) ∞ volume := by
   obtain ⟨w, -, -, -, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hu t ht)
+  exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (hu t ht)
 
 /-- **The sup norm of the gradient is continuous in time.** For an `Hˢ` solution of the
 Navier–Stokes equations, `t ↦ ‖∇u(t)‖_∞` is continuous on `[a, b]`. -/
 theorem continuousOn_lpNorm_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) :
     ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (u t)) ∞ volume) (Icc a b) := by
   obtain ⟨w, -, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs hw hu
+  exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) hw hu
 
 /-! ### The energy method for a difference -/
-
-/-- A `C¹` path in `H^{s-2}`, `s ≥ 2`, is a `C¹` path in `L²`. -/
-private theorem hasDerivWithinAt_inclusionLp (hs2 : 2 ≤ s)
-    {w : ℝ → H^{s}(E, WithLp 2 (Complexification E))}
-    {w₀' : H^{s - 2}(E, WithLp 2 (Complexification E))} {I : Set ℝ} {t : ℝ}
-    (hd : HasDerivWithinAt (fun τ ↦ BesselPotentialSpace.inclusion (by linarith) (w τ)) w₀' I t) :
-    HasDerivWithinAt
-      (fun τ ↦ BesselPotentialSpace.inclusionLp (p := 2) (by linarith : (0 : ℝ) ≤ s) (w τ))
-      (BesselPotentialSpace.inclusionLp (by linarith : (0 : ℝ) ≤ s - 2) w₀') I t := by
-  have := ((BesselPotentialSpace.inclusionLp (E := E) (G := WithLp 2 (Complexification E))
-    (p := 2) (by linarith : (0 : ℝ) ≤ s - 2)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivWithinAt
-      t hd
-  simpa [Function.comp_def, BesselPotentialSpace.inclusionLp_inclusion] using this
 
 /-- The time derivative of the `L²` path of the difference of two solutions, split into the
 nonlinear term, the viscous term of the difference and the viscous term of `v`. -/
@@ -234,10 +219,8 @@ private theorem inclusionLp_sub_eq {ν' : ℝ} (hs2 : 2 ≤ s)
           (BesselPotentialSpace.laplacianCLM (s - 2) ((w₁ - w₂).copy (s - 2 + 2) (by ring))) +
         ((ν - ν' : ℝ) : ℂ) • BesselPotentialSpace.inclusionLp (by linarith : (0 : ℝ) ≤ s - 2)
           (BesselPotentialSpace.laplacianCLM (s - 2) (w₂.copy (s - 2 + 2) (by ring))) := by
-  have hc : (w₁ - w₂).copy (s - 2 + 2) (by ring) =
-      w₁.copy (s - 2 + 2) (by ring) - w₂.copy (s - 2 + 2) (by ring) :=
-    BesselPotentialSpace.toDistrCLM_injective (by simp [BesselPotentialSpace.toDistr_copy])
-  simp only [map_add, map_sub, map_smul, BesselPotentialSpace.inclusionLp_inclusion, hc]
+  simp only [map_add, map_sub, map_smul, BesselPotentialSpace.inclusionLp_inclusion,
+    BesselPotentialSpace.copy_sub]
   push_cast
   module
 
@@ -280,13 +263,10 @@ private theorem re_inner_le {ν' : ℝ} (hν : 0 ≤ ν) (hs2 : 2 ≤ s)
   -- The nonlinear term: `-∫ ⟪W, (W·∇)V⟫ ≤ ‖∇V‖_∞ ‖W‖²`.
   have hN := inner_inclusionLp_sub_eq_neg_integral_inner hs hw₁ hw₂ hn₁ hn₂ hdiv₁ hdiv₂ hq₁ hq₂
   have hg2 : ‖g‖ ^ 2 = ∫ x, ‖U x - V x‖ ^ 2 := by
-    have h := inner_inclusionLp_eq_integral_inner hs₀
+    have h : ⟪g, g⟫_ℂ = _ := inner_inclusionLp_eq_integral_inner hs₀
       (coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ hrep) hrep
-    have h' : (⟪g, g⟫_ℂ).re = ∫ x, ‖U x - V x‖ ^ 2 := by
-      rw [show ⟪g, g⟫_ℂ = _ from h, Complex.ofReal_re]
-      simp only [Pi.sub_apply, real_inner_self_eq_norm_sq]
-    rw [← h']
-    exact (inner_self_eq_norm_sq (𝕜 := ℂ) g).symm
+    rw [← inner_self_eq_norm_sq (𝕜 := ℂ), h]
+    simp only [RCLike.re_to_complex, Complex.ofReal_re, Pi.sub_apply, real_inner_self_eq_norm_sq]
   have hW2 : MemLp (fun x ↦ U x - V x) 2 volume :=
     (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw₁).sub
       (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw₂)
@@ -341,17 +321,11 @@ private theorem exists_hasDerivWithinAt_sq_le (hν : 0 ≤ ν) (hs2 : 2 ≤ s) {
     fun τ hτ ↦ ⟨?_, ?_, fun hC ↦ ?_⟩⟩
   · -- `‖g‖²` has derivative `2 Re ⟪g, g'⟫`.
     have hg : HasDerivWithinAt g (g' τ) (Icc a b) τ := by
-      convert (hasDerivWithinAt_inclusionLp hs2 (hd₁ τ hτ)).sub
-        (hasDerivWithinAt_inclusionLp hs2 (hd₂ τ hτ)) using 1
+      convert (hasDerivWithinAt_inclusionLp _ h₀ (hd₁ τ hτ)).sub
+        (hasDerivWithinAt_inclusionLp _ h₀ (hd₂ τ hτ)) using 1
       · exact funext fun σ ↦ map_sub _ _ _
       · exact map_sub _ _ _
-    have hφ : HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a b) τ := by
-      have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt τ (hg.inner ℂ hg)
-      convert this using 1
-      · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (g σ)).symm
-      · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (g' τ) (g τ), Complex.conj_re]
-        ring
-    exact hφ.congr (fun σ hσ ↦ by rw [hnorm σ hσ]) (by rw [hnorm τ hτ])
+    exact (hg.norm_sq_re_inner ℂ).congr (fun σ hσ ↦ by rw [hnorm σ hσ]) (by rw [hnorm τ hτ])
   · rw [hnorm τ hτ]
     have h := re_inner_le (hs := hs) (ν' := ν') hν hs2 (hu₁ τ hτ) (hv₂ τ hτ) (hn₁ τ hτ)
       (hn₂ τ hτ) (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ)
@@ -364,7 +338,7 @@ private theorem exists_hasDerivWithinAt_sq_le (hν : 0 ≤ ν) (hs2 : 2 ≤ s) {
       (complexificationOfRealₗᵢ E).contDiff.comp hC
     refine (BesselPotentialSpace.coeFn_inclusionLp_laplacianCLM_ae_eq_laplacian h₀ hcplx ?_).trans
       (.of_forall fun x ↦ ?_)
-    · rw [BesselPotentialSpace.inclusionLp_copy (by linarith : (0 : ℝ) ≤ s)]
+    · rw [BesselPotentialSpace.inclusionLp_copy]
       exact coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ (hv₂ τ hτ)
     · exact (hC.contDiffAt (x := x)).laplacian_CLM_comp_left
         (l := (complexificationOfRealₗᵢ E).toContinuousLinearMap)
@@ -428,8 +402,7 @@ theorem eLpNorm_le (hν : 0 ≤ ν) (hs2 : 2 ≤ s) (hu : IsNavierStokesHsSoluti
 /-- **The inviscid rate, differential form.** Let `u` be an `Hˢ` solution of the Navier–Stokes
 equations with viscosity `ν ≥ 0` and `v` an `Hˢ` solution of the Euler equations on `[a, b]`,
 `s ≥ 2`, with `v` of class `C²` in space. Then `y = ‖u - v‖₂²` has a derivative `y'` within
-`[a, b]` with `½ y' ≤ ‖∇v‖_∞ y + ν ‖Δv‖₂ √y`. This is the computation
-`½ d/dt ‖w‖² = -∫ ⟪w, (w·∇)v⟫ + ν ⟪Δu, w⟫` with `⟪Δu, w⟫ = ⟪Δw, w⟫ + ⟪Δv, w⟫ ≤ ⟪Δv, w⟫`. -/
+`[a, b]` with `½ y' ≤ ‖∇v‖_∞ y + ν ‖Δv‖₂ √y`. -/
 theorem exists_hasDerivWithinAt_eLpNorm_sub_sq_le (hν : 0 ≤ ν) (hs2 : 2 ≤ s) {v : ℝ → E → E}
     {q : ℝ → E → ℝ} (hu : IsNavierStokesHsSolution hs ν a b u p) (hv : IsEulerHsSolution hs a b v q)
     (hv2 : ∀ τ ∈ Icc a b, ContDiff ℝ 2 (v τ)) :
@@ -437,6 +410,7 @@ theorem exists_hasDerivWithinAt_eLpNorm_sub_sq_le (hν : 0 ≤ ν) (hs2 : 2 ≤ 
       HasDerivWithinAt (fun τ ↦ (eLpNorm (u τ - v τ) 2 volume).toReal ^ 2) (y' τ) (Icc a b) τ ∧
       y' τ ≤ 2 * lpNorm (fderiv ℝ (v τ)) ∞ volume * (eLpNorm (u τ - v τ) 2 volume).toReal ^ 2 +
         2 * ν * (eLpNorm (Δ (v τ)) 2 volume).toReal * (eLpNorm (u τ - v τ) 2 volume).toReal := by
+  -- `½ d/dt ‖w‖² = -∫ ⟪w, (w·∇)v⟫ + ν ⟪Δu, w⟫`, with `⟪Δu, w⟫ = ⟪Δw, w⟫ + ⟪Δv, w⟫ ≤ ⟪Δv, w⟫`.
   obtain ⟨y', Λ, hy'⟩ := exists_hasDerivWithinAt_sq_le hν hs2 hu hv.isNavierStokesHsSolution
   refine ⟨y', fun τ hτ ↦ ⟨(hy' τ hτ).1, ?_⟩⟩
   have hΛ : ‖Λ τ‖ = (eLpNorm (Δ (v τ)) 2 volume).toReal := by
@@ -446,77 +420,6 @@ theorem exists_hasDerivWithinAt_eLpNorm_sub_sq_le (hν : 0 ≤ ν) (hs2 : 2 ≤ 
     rw [Lp.norm_def, ← eLpNorm_norm _ (Lp.aestronglyMeasurable _), eLpNorm_congr_ae hae,
       eLpNorm_norm _ (hv2 τ hτ).continuous_laplacian.aestronglyMeasurable]
   simpa only [sub_zero, abs_of_nonneg hν, hΛ] using (hy' τ hτ).2.1
-
-/-- Freezing the integrating factor: a continuous comparison function `R` with
-`R' = (c + ε) exp (∫ₐ K) + R K` stays above `Y` as long as `(Y²)' ≤ 2 K Y² + 2 c Y`. -/
-private theorem sq_le_of_deriv_sq_le_aux {a t c ε : ℝ} {Y y' K : ℝ → ℝ} (hε : 0 < ε) (hc : 0 ≤ c)
-    (hK : Continuous K) (hK₀ : ∀ τ ∈ Icc a t, 0 ≤ K τ) (hY₀ : ∀ τ ∈ Icc a t, 0 ≤ Y τ)
-    (hd : ∀ τ ∈ Icc a t, HasDerivWithinAt (fun τ ↦ Y τ ^ 2) (y' τ) (Icc a t) τ)
-    (hle : ∀ τ ∈ Icc a t, y' τ ≤ 2 * K τ * Y τ ^ 2 + 2 * c * Y τ) {τ : ℝ} (hτ : τ ∈ Icc a t) :
-    Y τ ^ 2 ≤ ((Y a + ε + (c + ε) * (τ - a)) * Real.exp (∫ σ in a..τ, K σ)) ^ 2 := by
-  set R : ℝ → ℝ := fun τ ↦ (Y a + ε + (c + ε) * (τ - a)) * Real.exp (∫ σ in a..τ, K σ)
-  have hR (x : ℝ) : HasDerivAt R ((c + ε) * Real.exp (∫ σ in a..x, K σ) + R x * K x) x := by
-    have h := ((((hasDerivAt_id x).sub_const a).const_mul (c + ε)).const_add (Y a + ε)).mul
-      ((hK.integral_hasStrictDerivAt a x).hasDerivAt.exp)
-    convert h using 1 <;> first | rfl | (simp only [R, id]; ring)
-  have hexp (x : ℝ) (hx : x ∈ Icc a t) : 1 ≤ Real.exp (∫ σ in a..x, K σ) :=
-    Real.one_le_exp (intervalIntegral.integral_nonneg hx.1 fun σ hσ ↦
-      hK₀ σ ⟨hσ.1, hσ.2.trans hx.2⟩)
-  have hRpos (x : ℝ) (hx : x ∈ Icc a t) : 0 < R x :=
-    mul_pos (by nlinarith [hY₀ a (left_mem_Icc.2 (hx.1.trans hx.2)), hx.1])
-      (Real.exp_pos _)
-  refine image_le_of_deriv_right_lt_deriv_boundary' (f := fun τ ↦ Y τ ^ 2)
-    (B := fun τ ↦ R τ ^ 2) (fun x hx ↦ (hd x hx).continuousWithinAt)
-    (fun x hx ↦ (hd x (Ico_subset_Icc_self hx)).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGE_of_mem hx)) ?_
-    (Continuous.continuousOn (continuous_iff_continuousAt.2 fun x ↦ ((hR x).pow 2).continuousAt))
-    (fun x _ ↦ ((hR x).pow 2).hasDerivWithinAt) (fun x hx hYR ↦ ?_) hτ
-  · have hYa := hY₀ a (left_mem_Icc.2 (hτ.1.trans hτ.2))
-    simp only [R, sub_self, mul_zero, add_zero, intervalIntegral.integral_same, Real.exp_zero,
-      mul_one]
-    nlinarith
-  · have hx := Ico_subset_Icc_self hx
-    have hY : Y x = R x := (sq_eq_sq₀ (hY₀ x hx) (hRpos x hx).le).1 hYR
-    have h1 := hexp x hx
-    have h2 := hRpos x hx
-    have h3 := hle x hx
-    rw [hY] at h3
-    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-    nlinarith [mul_pos h2 (by nlinarith : 0 < (c + ε) * Real.exp (∫ σ in a..x, K σ) - c)]
-
-/-- **A comparison lemma for `y = ‖w‖`.** If `Y ≥ 0` on `[a, t]`, `K ≥ 0` is continuous, `c ≥ 0`
-and `(Y²)' ≤ 2 K Y² + 2 c Y` within `[a, t]`, then `Y t ≤ (Y a + c (t - a)) exp (∫ₐᵗ K)`. -/
-private theorem le_mul_exp_of_deriv_sq_le {a t c : ℝ} (hat : a ≤ t) {Y y' K : ℝ → ℝ}
-    (hY₀ : ∀ τ ∈ Icc a t, 0 ≤ Y τ) (hK : ContinuousOn K (Icc a t))
-    (hK₀ : ∀ τ ∈ Icc a t, 0 ≤ K τ) (hc : 0 ≤ c)
-    (hd : ∀ τ ∈ Icc a t, HasDerivWithinAt (fun τ ↦ Y τ ^ 2) (y' τ) (Icc a t) τ)
-    (hle : ∀ τ ∈ Icc a t, y' τ ≤ 2 * K τ * Y τ ^ 2 + 2 * c * Y τ) :
-    Y t ≤ (Y a + c * (t - a)) * Real.exp (∫ τ in a..t, K τ) := by
-  -- Extend `K` continuously to the whole line.
-  obtain ⟨r, hr, hmem, hfix⟩ := exists_continuous_retraction_Icc hat
-  have hK' : Continuous fun τ ↦ K (r τ) := hK.comp_continuous hr hmem
-  have hint : ∫ τ in a..t, K (r τ) = ∫ τ in a..t, K τ := intervalIntegral.integral_congr
-    fun τ hτ ↦ by simp only [hfix (by rwa [uIcc_of_le hat] at hτ)]
-  have ht : t ∈ Icc a t := right_mem_Icc.2 hat
-  have hYa := hY₀ a (left_mem_Icc.2 hat)
-  have hta := sub_nonneg.2 hat
-  set e := Real.exp (∫ τ in a..t, K τ)
-  have he : 0 < e := Real.exp_pos _
-  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  set ε := δ / ((1 + (t - a)) * e)
-  have hε : 0 < ε := div_pos hδ (mul_pos (by linarith) he)
-  have h := sq_le_of_deriv_sq_le_aux hε hc hK' (fun τ hτ ↦ by simpa only [hfix hτ] using hK₀ τ hτ)
-    hY₀ hd (fun τ hτ ↦ by simpa only [hfix hτ] using hle τ hτ) ht
-  rw [hint] at h
-  have h' := (pow_le_pow_iff_left₀ (hY₀ t ht)
-    (mul_nonneg (by nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ c + ε) hta]) he.le)
-    two_ne_zero).1 h
-  calc Y t ≤ (Y a + ε + (c + ε) * (t - a)) * e := h'
-    _ = (Y a + c * (t - a)) * e + δ := by
-      have h1 : 1 + (t - a) ≠ 0 := by linarith
-      simp only [ε]
-      field_simp
-      ring
 
 /-- **The rate of the inviscid limit.** Let `u` be an `Hˢ` solution of the Navier–Stokes
 equations with viscosity `ν ≥ 0` and `v` an `Hˢ` solution of the Euler equations on `[a, b]`,
@@ -537,7 +440,7 @@ theorem eLpNorm_sub_le_of_isEulerHsSolution (hν : 0 ≤ ν) (hs2 : 2 ≤ s) {v 
   have hm (τ : ℝ) (hτ : τ ∈ Icc a t) : (eLpNorm (Δ (v τ)) 2 volume).toReal ≤ max M 0 :=
     ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
       ((hM τ hτ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
-  have hreal := le_mul_exp_of_deriv_sq_le ht.1
+  have hreal := le_mul_exp_integral_of_deriv_sq_le ht.1
     (Y := fun τ ↦ (eLpNorm (u τ - v τ) 2 volume).toReal) (fun _ _ ↦ ENNReal.toReal_nonneg)
     hv.continuousOn_lpNorm_fderiv (fun _ _ ↦ lpNorm_nonneg) hM₀ (fun τ hτ ↦ (hy' τ hτ).1)
     (fun τ hτ ↦ (hy' τ hτ).2.trans <| by

@@ -15,6 +15,7 @@ public import TauCeti.Analysis.PDE.Incompressible.PressureOperator
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Calculus.Deriv.NormSq
 import TauCeti.Analysis.Calculus.FDeriv.RankOne
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
@@ -95,10 +96,6 @@ need an interval `a < b`: at a single time the derivative within `{a}` is arbitr
   chosen as `Π(u ⊗ u)`.
 * `TauCeti.IsEulerHsSolution.integral_laplacian_mul_eq_neg_integral_mul_trace`: the pressure
   Poisson equation `-Δp = tr ((∇u)²)`.
-* `TauCeti.memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`,
-  `TauCeti.continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`: the gradient of
-  a real field represented in `Hˢ` is bounded, and its sup norm is continuous along a continuous
-  `Hˢ` path.
 * `TauCeti.IsEulerHsSolution.memLp_top_fderiv`: `∇u(t)` is bounded.
 * `TauCeti.IsEulerHsSolution.continuousOn_lpNorm_fderiv`: `‖∇u(t)‖_∞` is continuous in `t`.
 * `TauCeti.IsEulerHsSolution.eLpNorm_sub_le`: **`L²` stability**,
@@ -126,8 +123,9 @@ open scoped BesselPotentialSpace Distributions ENNReal Gradient InnerProductSpac
 open BesselPotentialSpace (contDiff_of_toZeroAtInfty_eq_complexificationOfReal
   coeFn_inclusionLp_ae_eq_complexificationOfReal
   eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
-  exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
-  inner_inclusionLp_eq_integral_inner memLp_two_of_toZeroAtInfty_eq_complexificationOfReal
+  continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+  inner_inclusionLp_eq_integral_inner memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+  memLp_two_of_toZeroAtInfty_eq_complexificationOfReal
   norm_le_of_toZeroAtInfty_eq_complexificationOfReal toZeroAtInfty_sub_eq_complexificationOfReal)
 
 namespace TauCeti
@@ -260,66 +258,6 @@ private theorem contDiff_and_memLp_gradient (hs : (finrank ℝ E : ℝ) / 2 + 1 
   rw [hfd, hG]
   exact (toDual ℝ E).continuous.comp
     (hVc.neg.sub ((hU1.continuous_fderiv one_ne_zero).clm_apply hU1.continuous))
-
-/-! ### The gradient of a field represented in `Hˢ` -/
-
-section Gradient
-
-variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
-
-/-- The gradient of a real field represented by an element of `Hˢ`, `s > d / 2 + 1`, is
-bounded. -/
-theorem memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
-    (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) {w : H^{s}(E, WithLp 2 (Complexification X))}
-    {U : E → X} (hw : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w x =
-      complexificationOfRealₗᵢ X (U x)) :
-    MemLp (fderiv ℝ U) ∞ volume := by
-  obtain ⟨C, -, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := X)
-    (s := s) (by linarith)
-  exact memLp_top_of_bound ((contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1)
-    (by push_cast; linarith) hw).continuous_fderiv one_ne_zero).aestronglyMeasurable _
-    (.of_forall (hC hw))
-
-/-- **The sup norm of the gradient along a continuous `Hˢ` path is continuous.** If `w` is a
-path in `Hˢ`, `s > d / 2 + 1`, continuous on `I`, and `w t` represents the real field `U t` for
-`t ∈ I`, then `t ↦ ‖∇U(t)‖_∞` is continuous on `I`. -/
-theorem continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
-    (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) {w : ℝ → H^{s}(E, WithLp 2 (Complexification X))}
-    {U : ℝ → E → X} {I : Set ℝ} (hw : ContinuousOn w I)
-    (hU : ∀ t ∈ I, ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) (w t) x =
-      complexificationOfRealₗᵢ X (U t x)) :
-    ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (U t)) ∞ volume) I := by
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
-    (X := X) (s := s) (by linarith)
-  have hd (t : ℝ) (ht : t ∈ I) : Differentiable ℝ (U t) :=
-    (contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1) (by push_cast; linarith)
-      (hU t ht)).differentiable one_ne_zero
-  -- The gradients at two times differ by at most `C` times the distance of the `Hˢ` paths.
-  have hdist {t t' : ℝ} (ht : t ∈ I) (ht' : t' ∈ I) :
-      lpNorm (fderiv ℝ (U t) - fderiv ℝ (U t')) ∞ volume ≤ C * ‖w t - w t'‖ := by
-    have hrep (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w t - w t') x =
-        complexificationOfRealₗᵢ X ((U t - U t') x) :=
-      toZeroAtInfty_sub_eq_complexificationOfReal _ (hU t ht) (hU t' ht') x
-    refine (lpNorm_mono_real (memLp_top_const (C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
-    · rw [Pi.sub_apply, ← fderiv_sub (hd t ht x) (hd t' ht' x)]
-      exact hC hrep x
-    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
-  intro t ht
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (g := fun t' ↦ C * ‖w t' - w t‖) (.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
-  · rw [Real.norm_eq_abs, abs_sub_le_iff]
-    constructor
-    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (U t'))
-        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hU t ht)) le_top,
-        hdist ht' ht]
-    · rw [← norm_sub_rev]
-      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (U t))
-        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hU t' ht')) le_top,
-        hdist ht ht']
-  · simpa using (((hw t ht).sub_const (w t)).norm.const_mul C)
-
-end Gradient
 
 /-! ### The energy identity at one time -/
 
@@ -655,10 +593,8 @@ theorem eLpNorm_eq (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc 
   set g : ℝ → Lp (WithLp 2 (Complexification E)) 2 volume :=
     fun τ ↦ BesselPotentialSpace.inclusionLp (h₀.trans (sub_le_self s zero_le_one)) (w τ)
   have hg (τ : ℝ) (hτ : τ ∈ Icc a b) :
-      HasDerivWithinAt g (BesselPotentialSpace.inclusionLp h₀ (w' τ)) (Icc a b) τ := by
-    have := ((BesselPotentialSpace.inclusionLp (E := E) (G := WithLp 2 (Complexification E))
-      (p := 2) h₀).restrictScalars ℝ).hasFDerivAt.comp_hasDerivWithinAt τ (hd τ hτ)
-    simpa [Function.comp_def, BesselPotentialSpace.inclusionLp_inclusion] using this
+      HasDerivWithinAt g (BesselPotentialSpace.inclusionLp h₀ (w' τ)) (Icc a b) τ :=
+    BesselPotentialSpace.hasDerivWithinAt_inclusionLp _ h₀ (hd τ hτ)
   -- Its squared norm has derivative `2 Re ⟪w, w'⟫ = 0`.
   have hφ (τ : ℝ) (hτ : τ ∈ Icc a b) :
       HasDerivWithinAt (fun τ ↦ ⟪g τ, g τ⟫_ℂ) 0 (Icc a b) τ := by
@@ -695,10 +631,8 @@ theorem isSolenoidalOn_neg_fderiv_apply_add_gradient (h : IsEulerHsSolution hs a
   -- The path `g τ = w τ` in `L²` has derivative `w' t`.
   set g : ℝ → Lp (WithLp 2 (Complexification E)) 2 volume :=
     fun τ ↦ BesselPotentialSpace.inclusionLp (h₀.trans (sub_le_self s zero_le_one)) (w τ)
-  have hg : HasDerivWithinAt g (BesselPotentialSpace.inclusionLp h₀ (w' t)) (Icc a b) t := by
-    have := ((BesselPotentialSpace.inclusionLp (E := E) (G := WithLp 2 (Complexification E))
-      (p := 2) h₀).restrictScalars ℝ).hasFDerivAt.comp_hasDerivWithinAt t (hd t ht)
-    simpa [Function.comp_def, BesselPotentialSpace.inclusionLp_inclusion] using this
+  have hg : HasDerivWithinAt g (BesselPotentialSpace.inclusionLp h₀ (w' t)) (Icc a b) t :=
+    BesselPotentialSpace.hasDerivWithinAt_inclusionLp _ h₀ (hd t ht)
   -- Pairing with the test gradient `∇φ` vanishes along the path.
   have hΦ : MemLp (fun x ↦ complexificationOfRealₗᵢ E (∇ (φ : E → ℝ) x)) 2 volume := by
     have hc := (complexificationOfRealₗᵢ E).continuous.comp (TestFunction.gradientCLM φ).continuous
@@ -793,14 +727,14 @@ theorem integral_laplacian_mul_eq_neg_integral_mul_trace (h : IsEulerHsSolution 
 theorem memLp_top_fderiv (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc a b) :
     MemLp (fderiv ℝ (u t)) ∞ volume := by
   obtain ⟨w, -, -, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hu t ht)
+  exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (hu t ht)
 
 /-- **The sup norm of the gradient is continuous in time.** For an `Hˢ` solution of the Euler
 equations, `t ↦ ‖∇u(t)‖_∞` is continuous on `[a, b]`. -/
 theorem continuousOn_lpNorm_fderiv (h : IsEulerHsSolution hs a b u p) :
     ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (u t)) ∞ volume) (Icc a b) := by
   obtain ⟨w, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs hw hu
+  exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) hw hu
 
 /-- **`L²` stability of `Hˢ` solutions.** If `u` and `v` are `Hˢ` solutions of the Euler
 equations on `[a, b]`, with pressures `p` and `q`, then for every `t ∈ [a, b]`
@@ -827,18 +761,14 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
   set g' : ℝ → Lp (WithLp 2 (Complexification E)) 2 volume := fun τ ↦
     BesselPotentialSpace.inclusionLp h₀ (w₁' τ - w₂' τ)
   have hg (τ : ℝ) (hτ : τ ∈ Icc a t) : HasDerivWithinAt g (g' τ) (Icc a t) τ := by
-    have := ((BesselPotentialSpace.inclusionLp (E := E) (G := WithLp 2 (Complexification E))
-      (p := 2) h₀).restrictScalars ℝ).hasFDerivAt.comp_hasDerivWithinAt τ
-        ((hd₁ τ hτ).sub (hd₂ τ hτ))
-    simpa [g, g', Function.comp_def, BesselPotentialSpace.inclusionLp_inclusion] using this
+    convert (BesselPotentialSpace.hasDerivWithinAt_inclusionLp _ h₀ (hd₁ τ hτ)).sub
+      (BesselPotentialSpace.hasDerivWithinAt_inclusionLp _ h₀ (hd₂ τ hτ)) using 1
+    · exact funext fun σ ↦ map_sub _ _ _
+    · exact map_sub _ _ _
   -- `‖g‖²` has derivative `2 Re ⟪g, g'⟫ ≤ 2 ‖∇v‖_∞ ‖g‖²`.
   have hφ (τ : ℝ) (hτ : τ ∈ Icc a t) :
-      HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a t) τ := by
-    have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt τ ((hg τ hτ).inner ℂ (hg τ hτ))
-    convert this using 1
-    · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (g σ)).symm
-    · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (g' τ) (g τ), Complex.conj_re]
-      ring
+      HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a t) τ :=
+    (hg τ hτ).norm_sq_re_inner ℂ
   have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
       2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * lpNorm (fderiv ℝ (v τ)) ∞ volume * ‖g τ‖ ^ 2 := by
     rw [inner_inclusionLp_sub_eq_neg_integral_inner hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ)

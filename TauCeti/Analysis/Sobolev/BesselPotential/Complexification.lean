@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
@@ -44,6 +45,11 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
   elements representing real fields `U` and `V` represents `U - V`;
 * `BesselPotentialSpace.exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal`: for
   `s > dim E / 2 + 1`, the derivative of `U` is bounded by a constant times the `Hˢ` norm.
+* `BesselPotentialSpace.memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > dim E / 2 + 1`, the derivative of `U` is bounded;
+* `BesselPotentialSpace.continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`:
+  for `s > dim E / 2 + 1`, the sup norm of the derivative is continuous along a continuous path
+  in `Hˢ`.
 -/
 
 public section
@@ -51,7 +57,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module WithLp
-open scoped BesselPotentialSpace InnerProductSpace
+open scoped BesselPotentialSpace ENNReal InnerProductSpace
 
 namespace BesselPotentialSpace
 
@@ -214,5 +220,56 @@ theorem exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
   have h := hC w 1 le_rfl x
   rwa [norm_iteratedFDeriv_one, hrep, hd.fderiv,
     LinearIsometry.norm_toContinuousLinearMap_comp] at h
+
+
+/-- The derivative of a real field represented by an element of `Hˢ`, `s > dim E / 2 + 1`, is
+bounded. -/
+theorem memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
+    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ X (U x)) :
+    MemLp (fderiv ℝ U) ∞ volume := by
+  obtain ⟨C, -, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := X) hs
+  exact memLp_top_of_bound ((contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1)
+    (by push_cast; linarith) hw).continuous_fderiv one_ne_zero).aestronglyMeasurable _
+    (.of_forall (hC hw))
+
+/-- **The sup norm of the derivative along a continuous `Hˢ` path is continuous.** If `W` is a
+path in `Hˢ`, `s > dim E / 2 + 1`, continuous on `I`, and `W t` represents the real field `V t`
+for `t ∈ I`, then `t ↦ ‖DV(t)‖_∞` is continuous on `I`. -/
+theorem continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) {W : ℝ → H^{s}(E, WithLp 2 (Complexification X))}
+    {V : ℝ → E → X} {I : Set ℝ} (hW : ContinuousOn W I)
+    (hV : ∀ t ∈ I, ∀ x, toZeroAtInfty (by linarith) (W t) x =
+      complexificationOfRealₗᵢ X (V t x)) :
+    ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (V t)) ∞ volume) I := by
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
+    (X := X) hs
+  have hd (t : ℝ) (ht : t ∈ I) : Differentiable ℝ (V t) :=
+    (contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1) (by push_cast; linarith)
+      (hV t ht)).differentiable one_ne_zero
+  -- The derivatives at two times differ by at most `C` times the distance of the `Hˢ` paths.
+  have hdist {t t' : ℝ} (ht : t ∈ I) (ht' : t' ∈ I) :
+      lpNorm (fderiv ℝ (V t) - fderiv ℝ (V t')) ∞ volume ≤ C * ‖W t - W t'‖ := by
+    have hrep (x : E) : toZeroAtInfty (by linarith) (W t - W t') x =
+        complexificationOfRealₗᵢ X ((V t - V t') x) :=
+      toZeroAtInfty_sub_eq_complexificationOfReal _ (hV t ht) (hV t' ht') x
+    refine (lpNorm_mono_real (memLp_top_const (C * ‖W t - W t'‖)) fun x ↦ ?_).trans ?_
+    · rw [Pi.sub_apply, ← fderiv_sub (hd t ht x) (hd t' ht' x)]
+      exact hC hrep x
+    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
+  intro t ht
+  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (g := fun t' ↦ C * ‖W t' - W t‖) (.of_forall fun _ ↦ norm_nonneg _)
+    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
+  · rw [Real.norm_eq_abs, abs_sub_le_iff]
+    constructor
+    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (V t'))
+        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hV t ht)) le_top,
+        hdist ht' ht]
+    · rw [← norm_sub_rev]
+      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (V t))
+        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hV t' ht')) le_top,
+        hdist ht ht']
+  · simpa using (((hW t ht).sub_const (W t)).norm.const_mul C)
 
 end BesselPotentialSpace
