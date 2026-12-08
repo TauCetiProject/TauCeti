@@ -31,10 +31,10 @@ of `x` in `c` and `yᵢ` those of `y` in `b` (`LinearMap.BilinForm.apply_eq_sum_
 So the transform `f̂ (y) = ∫ ψ (-B x y) f x dx` for the self-dual measure, read in the coordinates
 of `b`, is `|det G_b|^(-1/2)` times the dot-product transform on `F^ι` of `f` read in the
 coordinates of `c` (`AddChar.fourierIntegral_pairingSelfDualMeasure_equivFun_symm`). With this
-constant the transforms for `B` and for `B.flip` are inverse to each other up to `x ↦ -x` on
-locally constant compactly supported functions
-(`AddChar.fourierIntegral_flip_fourierIntegral_pairingSelfDualMeasure`). For the dot product on
-`F^ι` the self-dual measure is the product of the scalar ones
+constant, for a continuous nontrivial character `ψ : F → Circle`, the transforms for `B` and for
+`B.flip` are inverse to each other up to `x ↦ -x` on locally constant compactly supported
+functions (`AddChar.fourierIntegral_flip_fourierIntegral_pairingSelfDualMeasure`). For the dot
+product on `F^ι` the self-dual measure is the product of the scalar ones
 (`AddChar.pairingSelfDualMeasure_dotProductBilin`).
 
 ## Main definitions
@@ -48,7 +48,8 @@ locally constant compactly supported functions
 * `AddChar.isAddHaarMeasure_pairingSelfDualMeasure`: for nondegenerate `B` it is a Haar measure.
 * `AddChar.fourierIntegral_pairingSelfDualMeasure_equivFun_symm`: the transform in the
   coordinates of a basis and its dual basis.
-* `AddChar.fourierIntegral_flip_fourierIntegral_pairingSelfDualMeasure`: Fourier inversion.
+* `AddChar.fourierIntegral_flip_fourierIntegral_pairingSelfDualMeasure`: Fourier inversion for a
+  continuous nontrivial `ψ : F → Circle`.
 
 ## References
 
@@ -110,8 +111,8 @@ variable (ψ : AddChar F M) in
 a nonarchimedean local field, for the character `ψ`: `|det G|^(1/2)` times the product of the
 scalar self-dual measures `ψ.selfDualMeasure` in the coordinates of a basis, where `G` is the Gram
 matrix of `B` in that basis. It does not depend on the basis
-(`pairingSelfDualMeasure_eq_smul_map`), and for nondegenerate `B` the transforms for `B` and
-`B.flip` are inverse up to `x ↦ -x`
+(`pairingSelfDualMeasure_eq_smul_map`), and for nondegenerate `B` and a continuous nontrivial
+character `ψ : F → Circle` the transforms for `B` and `B.flip` are inverse up to `x ↦ -x`
 (`fourierIntegral_flip_fourierIntegral_pairingSelfDualMeasure`). -/
 def pairingSelfDualMeasure [FiniteDimensional F W] (B : LinearMap.BilinForm F W) : Measure W :=
   (NNReal.sqrt (normalizedAbsoluteValue F (B.toMatrix (finBasis F W)).det) : ℝ≥0∞) •

@@ -465,18 +465,14 @@ section Tensor
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {V : Type*} [AddCommGroup V] [Module K V]
 
 variable [FiniteDimensional K V]
-  [∀ v : HeightOneSpectrum (𝓞 K), TopologicalSpace (v.adicCompletion K ⊗[K] V)]
-  [∀ v : HeightOneSpectrum (𝓞 K),
-    IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
-  [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K ⊗[K] V)]
-  [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K ⊗[K] V)]
 
 variable (K) in
 /-- **The self-dual Fourier transform on `K_v ⊗[K] V`**: for a bilinear form `B` on `V`, the
 transform `𝓕_v f (y) = ∫ ψ_v (-B_v x y) f (x) dx` for the base change `B_v` of `B` to `K_v` and
 the self-dual measure of `B_v` for `ψ_v` (`AddChar.pairingSelfDualMeasure`). -/
 def adicCompletionTensorSelfDualFourier (B : LinearMap.BilinForm K V)
-    (v : HeightOneSpectrum (𝓞 K)) (f : v.adicCompletion K ⊗[K] V → ℂ) :
+    (v : HeightOneSpectrum (𝓞 K)) [MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    (f : v.adicCompletion K ⊗[K] V → ℂ) :
     v.adicCompletion K ⊗[K] V → ℂ :=
   VectorFourier.fourierIntegral (adicCompletionAddChar K v)
     (AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v) (B.baseChange (v.adicCompletion K)))
@@ -486,7 +482,9 @@ def adicCompletionTensorSelfDualFourier (B : LinearMap.BilinForm K V)
 self-dual measure of `B_v` is `|det G_b|_v^(1/2)` times the product of the self-dual measures of
 `K_v` in the coordinates of `b`, where `G_b` is the Gram matrix of `B` in `b`. -/
 theorem pairingSelfDualMeasure_baseChange_adicCompletion (B : LinearMap.BilinForm K V)
-    (b : Basis ι K V) (v : HeightOneSpectrum (𝓞 K)) :
+    (b : Basis ι K V) (v : HeightOneSpectrum (𝓞 K)) [TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [MeasurableSpace (v.adicCompletion K ⊗[K] V)] [BorelSpace (v.adicCompletion K ⊗[K] V)] :
     AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v)
         (B.baseChange (v.adicCompletion K)) =
       (NNReal.sqrt (normalizedAbsoluteValue (v.adicCompletion K)
@@ -501,6 +499,11 @@ omit [DecidableEq ι] in
 `B` and a basis `b` of `V`, for all but finitely many `v` the self-dual measure of `B_v` is the
 product of the self-dual measures of `K_v` in the coordinates of `b`. -/
 theorem eventually_pairingSelfDualMeasure_baseChange_adicCompletion
+    [∀ v : HeightOneSpectrum (𝓞 K), TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K),
+      IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K ⊗[K] V)]
     {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) (b : Basis ι K V) :
     ∀ᶠ v in cofinite, AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v)
         (B.baseChange (v.adicCompletion K)) =
@@ -519,6 +522,9 @@ the coordinates of `b`, is `|det G_b|_v^(-1/2)` times the self-dual transform on
 product of `f` read in the coordinates of `c`. -/
 theorem adicCompletionTensorSelfDualFourier_comp_equivFun_symm {B : LinearMap.BilinForm K V}
     (hB : B.Nondegenerate) (b : Basis ι K V) (v : HeightOneSpectrum (𝓞 K))
+    [TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [MeasurableSpace (v.adicCompletion K ⊗[K] V)] [BorelSpace (v.adicCompletion K ⊗[K] V)]
     (f : v.adicCompletion K ⊗[K] V → ℂ) :
     adicCompletionTensorSelfDualFourier K B v f ∘
         (b.baseChange (v.adicCompletion K)).equivFun.symm =
@@ -538,6 +544,11 @@ nondegenerate `B`, a basis `b` of `V` and its `B`-dual basis `c`, for all but fi
 and every `f`, the self-dual transform of `f` on `K_v ⊗[K] V`, read in the coordinates of `b`, is
 the self-dual transform on `K_v^ι` of `f` read in the coordinates of `c`. -/
 theorem eventually_adicCompletionTensorSelfDualFourier_comp_equivFun_symm
+    [∀ v : HeightOneSpectrum (𝓞 K), TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K),
+      IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K ⊗[K] V)]
     {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) (b : Basis ι K V) :
     ∀ᶠ v in cofinite, ∀ f : v.adicCompletion K ⊗[K] V → ℂ,
       adicCompletionTensorSelfDualFourier K B v f ∘
