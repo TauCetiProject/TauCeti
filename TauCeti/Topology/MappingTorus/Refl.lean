@@ -26,6 +26,7 @@ a circle.
 
 * `TauCeti.MappingTorus.reflHomeomorph`: the homeomorphism
   `MappingTorus (Homeomorph.refl F) ≃ₜ F × UnitAddCircle`.
+* `TauCeti.MappingTorus.reflFiberProj`: its first coordinate, the projection onto `F`.
 * `TauCeti.MappingTorus.reflCircleHomeomorph`: the homeomorphism
   `MappingTorus (Homeomorph.refl F) ≃ₜ Circle × F`.
 -/
@@ -112,6 +113,15 @@ theorem snd_reflHomeomorph (z : MappingTorus (Homeomorph.refl F)) :
     (reflHomeomorph z).2 = proj _ z := by
   obtain ⟨⟨x, t⟩, rfl⟩ := mk_surjective _ z
   simp
+
+/-- The projection `[x, t] ↦ x` of the mapping torus of the identity onto its fibre `F`: the first
+coordinate of `reflHomeomorph`. -/
+def reflFiberProj : C(MappingTorus (Homeomorph.refl F), F) :=
+  ContinuousMap.fst.comp reflHomeomorph.toContinuousMap
+
+@[simp]
+theorem reflFiberProj_mk (x : F) (t : ℝ) : reflFiberProj (mk (Homeomorph.refl F) x t) = x := by
+  simp [reflFiberProj]
 
 /-- `reflHomeomorph` sends the fibre inclusion to the inclusion of `F` at `0`. -/
 theorem reflHomeomorph_incl (x : F) : reflHomeomorph (incl (Homeomorph.refl F) x) = (x, 0) := by
