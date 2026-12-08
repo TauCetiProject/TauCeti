@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Smooth approximation in the graph norms of constant-coefficient operators
@@ -111,7 +112,6 @@ private theorem tendsto_eLpNorm_sum_iteratedFDeriv_sub [CompleteSpace Y] {p : �
     (hp1 : 1 ≤ p) (hp : p ≠ ⊤) {f : E → X} (hf : LocallyIntegrable f μ)
     {φ : ℕ → ContDiffBump (0 : E)}
     (hφ : Tendsto (fun k ↦ (φ k).rOut) atTop (𝓝 0)) {u : ℕ → E → X}
-    (hu : ∀ k, ContDiff ℝ ∞ (u k))
     (herr : ∀ i, Tendsto (fun k ↦ eLpNorm (iteratedFDeriv ℝ i (u k) -
       iteratedFDeriv ℝ i ((φ k).normed μ ⋆[lsmul ℝ ℝ, μ] f)) p μ) atTop (𝓝 0))
     {N : ℕ} (n : Fin N → ℕ) (v : (j : Fin N) → Fin (n j) → E) (c : Fin N → X →L[ℝ] Y)
@@ -123,8 +123,6 @@ private theorem tendsto_eLpNorm_sum_iteratedFDeriv_sub [CompleteSpace Y] {p : �
       ((fun x => ∑ j, c j (iteratedFDeriv ℝ (n j) (u k) x (v j))) - g) p μ) atTop (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp1⟩
   set F : ℕ → E → X := fun k ↦ (φ k).normed μ ⋆[lsmul ℝ ℝ, μ] f
-  have hF (k : ℕ) : ContDiff ℝ ∞ (F k) :=
-    (φ k).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (φ k).contDiff_normed hf
   -- `L j` evaluates a multilinear map at `v j` and then applies `c j`.
   let L : (j : Fin N) → ContinuousMultilinearMap ℝ (fun _ : Fin (n j) => E) X →L[ℝ] Y :=
     fun j ↦ (c j).comp (ContinuousMultilinearMap.apply ℝ _ X (v j))
@@ -143,10 +141,7 @@ private theorem tendsto_eLpNorm_sum_iteratedFDeriv_sub [CompleteSpace Y] {p : �
       eLpNorm (fun x => L j ((iteratedFDeriv ℝ (n j) (u k) - iteratedFDeriv ℝ (n j) (F k)) x))
         p μ ≤ ‖L j‖ₑ *
           eLpNorm (iteratedFDeriv ℝ (n j) (u k) - iteratedFDeriv ℝ (n j) (F k)) p μ :=
-    eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p ((L j).continuous.comp
-      (((hu k).continuous_iteratedFDeriv (by exact_mod_cast le_top)).sub
-        ((hF k).continuous_iteratedFDeriv (by exact_mod_cast le_top)))).aestronglyMeasurable
-      (.of_forall fun x ↦ (L j).le_opENorm _)
+    (L j).eLpNorm_comp_le
   have hlim : Tendsto (fun k ↦ ∑ j, ‖L j‖ₑ *
       eLpNorm (iteratedFDeriv ℝ (n j) (u k) - iteratedFDeriv ℝ (n j) (F k)) p μ +
         eLpNorm ((φ k).normed μ ⋆[lsmul ℝ ℝ, μ] g - g) p μ) atTop (𝓝 0) := by
@@ -189,9 +184,9 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_graph [CompleteSpace X] [C
     (fun k i ↦ (φ k).hasCompactSupport_normed.memLp_iteratedFDeriv_convolution_left _
       (φ k).contDiff_normed (by exact_mod_cast le_top) hp1 hf)
   refine ⟨u, hu, ?_, fun n v c g hg hw ↦
-    tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hfl hφ (fun k ↦ (hu k).1) herr n v c hg hw⟩
+    tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hfl hφ herr n v c hg hw⟩
   -- Convergence in `Lᵖ` is the case of the identity operator.
-  simpa using tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hfl hφ (fun k ↦ (hu k).1) herr
+  simpa using tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hfl hφ herr
     (N := 1) (fun _ ↦ 0) (fun _ ↦ isEmptyElim) (fun _ ↦ ContinuousLinearMap.id ℝ X) hf
     (fun ψ _ _ ↦ by simp)
 
