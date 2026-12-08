@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Algebra.AutomorphismGroup
 public import TauCeti.Algebra.Octonion.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
 /-!
@@ -362,14 +363,10 @@ section VectorAut
 
 /- The vector simp set of `TauCeti.Algebra.Octonion.Derivation`: dot and cross products are pushed
 through the linear combinations that make up an entry, and the iterated products are reduced by
-Mathlib's identities. The triple products that remain are rotated by hand. -/
+Mathlib's identities. The triple products that remain are rotated by
+`TauCeti.dotProduct_cross_eq_neg`. -/
 attribute [local simp] LinearMap.map_add₂ LinearMap.map_sub₂ LinearMap.map_smul₂
   dotProduct_comm cross_dot_cross cross_cross_eq_smul_sub_smul cross_cross_eq_smul_sub_smul'
-
-/-- Rotating the triple product `x ⬝ᵥ (u ⨯₃ y)` to put `u` first changes its sign. -/
-private theorem dotProduct_cross_eq_neg (x u y : Fin 3 → R) :
-    x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y)) := by
-  rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
 
 /-- The linear equivalence underlying `TauCeti.Octonion.upperAut u`. Its inverse is the same
 formula for `-u`. -/

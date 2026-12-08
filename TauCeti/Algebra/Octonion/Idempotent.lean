@@ -184,8 +184,8 @@ theorem orbit_diagIdempotent [IsLocalRing R] :
   ext <;> simp
 
 /-- **The stabilizer of an idempotent of trace one is a conjugate of the long-root `SL₃`**, over a
-local ring: it is the conjugate of `TauCeti.Octonion.specialLinearAut`'s range by an automorphism
-sending `⟨1, 0, 0, 0⟩` to the idempotent. -/
+local ring: it is the conjugate of `TauCeti.Octonion.specialLinearAut`'s range by some
+automorphism. -/
 theorem exists_stabilizer_eq_map_range_specialLinearAut [IsLocalRing R] {e : Octonion R}
     (he : IsIdempotentElem e) (ht : trace e = 1) :
     ∃ g : automorphismGroup R (Octonion R),
