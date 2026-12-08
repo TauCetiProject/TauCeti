@@ -209,14 +209,16 @@ theorem IsIntegralLattice.isLatticeRational_realCharacter_iff (h : IsIntegralLat
   constructor
   · -- Every integral character of the characters is evaluation at a lattice vector.
     rintro ⟨u, rfl⟩
-    choose n hn using h.exists_eval_eq
-    refine ⟨u.image n, ?_⟩
+    let := h.free
+    let := h.finite
+    let e : N ≃+ ((N →+ ℤ) →+ ℤ) := AddMonoidHom.evalAddEquiv
+    refine ⟨u.image e.symm, ?_⟩
     ext w
     simp only [PointedCone.mem_dual, Finset.coe_image, Set.forall_mem_image, LinearMap.id_coe,
       id_eq, Module.Dual.eval_apply]
     refine forall₂_congr fun φ _ ↦ ?_
-    have hφ := h.dual_realCharacter_eval (n φ)
-    rw [hn φ] at hφ
+    have hφ := h.dual_realCharacter_eval (e.symm φ)
+    rw [← AddMonoidHom.evalAddEquiv_apply, e.apply_symm_apply] at hφ
     rw [hφ, Module.Dual.eval_apply]
   · rintro ⟨t, rfl⟩
     refine ⟨t.image AddMonoidHom.eval, ?_⟩

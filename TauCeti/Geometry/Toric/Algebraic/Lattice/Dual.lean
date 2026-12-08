@@ -13,8 +13,8 @@ public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 The real extensions of integral characters form an actual integral lattice in the real dual
 space: `TauCeti.Toric.IsIntegralLattice.realCharacter` is the lattice map of the dual. Evaluation
 at a lattice vector `i n` is then the real extension, for the dual lattice, of integral evaluation
-at `n`, and every integral character of the integral characters is such an evaluation
-(`TauCeti.Toric.IsIntegralLattice.exists_eval_eq`). This is the double-dual compatibility used to
+at `n`, and `AddMonoidHom.evalAddEquiv` identifies a reflexive abelian group with its additive
+double dual. This is the double-dual compatibility used to
 pass between a cone and its dual cone in lattice terms.
 
 ## Attribution
@@ -27,6 +27,24 @@ Source: https://github.com/yuma-mizuno-lean/Mei/blob/3d2e9c869ee44c41ae9c7b5c6e2
 -/
 
 public section
+
+namespace AddMonoidHom
+
+variable {N : Type*} [AddCommGroup N] [Module.IsReflexive ℤ N]
+
+/-- Evaluation identifies a reflexive abelian group with the additive dual of its integral dual. -/
+noncomputable def evalAddEquiv : N ≃+ ((N →+ ℤ) →+ ℤ) :=
+  (Module.evalEquiv ℤ N).toAddEquiv.trans
+    ((addMonoidHomLequivInt (A := Module.Dual ℤ N) (B := ℤ) ℤ).symm.toAddEquiv.trans
+      (addMonoidHomLequivInt (A := N) (B := ℤ) ℤ).symm.toAddEquiv.addMonoidHomCongrLeft)
+
+/-- The double-dual equivalence sends a vector to evaluation at that vector. -/
+@[simp]
+theorem evalAddEquiv_apply (n : N) : evalAddEquiv n = AddMonoidHom.eval n := by
+  ext m
+  simp [evalAddEquiv, Module.Dual.eval_apply]
+
+end AddMonoidHom
 
 namespace TauCeti.Toric.IsIntegralLattice
 
@@ -50,21 +68,5 @@ theorem dual_realCharacter_eval (h : IsIntegralLattice i) (n : N) :
   apply h.dual.eq_realCharacter
   intro m
   simp
-
-/-- Every integral character of the integral characters of `N` is integral evaluation at a lattice
-vector: a free finitely generated abelian group is reflexive. -/
-theorem exists_eval_eq (h : IsIntegralLattice i) (φ : (N →+ ℤ) →+ ℤ) :
-    ∃ n : N, AddMonoidHom.eval n = φ := by
-  let _ := h.free
-  let _ := h.finite
-  let φ' : Module.Dual ℤ (Module.Dual ℤ N) :=
-    φ.toIntLinearMap ∘ₗ (addMonoidHomLequivInt (A := N) (B := ℤ) ℤ).symm.toLinearMap
-  refine ⟨(Module.evalEquiv ℤ N).symm φ', AddMonoidHom.ext fun m ↦ ?_⟩
-  rw [AddMonoidHom.eval_apply_apply, ← AddMonoidHom.coe_toIntLinearMap,
-    Module.apply_evalEquiv_symm_apply]
-  -- `φ' m.toIntLinearMap` unfolds to `φ m.toIntLinearMap.toAddMonoidHom`, through
-  -- `(addMonoidHomLequivInt ℤ).symm`, which sends a `ℤ`-linear map to its underlying additive
-  -- map, and `AddMonoidHom.toIntLinearMap`, which keeps the same function: both are `φ m`.
-  rfl
 
 end TauCeti.Toric.IsIntegralLattice

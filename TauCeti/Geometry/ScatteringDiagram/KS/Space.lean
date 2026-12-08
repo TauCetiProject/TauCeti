@@ -65,21 +65,17 @@ theorem normal_eq_realCharacter (n : N) :
     s.normal n = h.realCharacter (AddMonoidHom.eval n) :=
   h.eq_realCharacter (s.evaluation_lattice · n)
 
-/-- An integral dual lattice of a finite free degree group determines a real dual model. -/
-def ofLattice [Module.Free ℤ N] [Module.Finite ℤ N]
+/-- The integral dual lattice determines the real dual model uniquely. -/
+instance : Subsingleton (KSSpace h) where
+  allEq a b := by
+    ext x n
+    rw [← normal_apply, ← normal_apply, normal_eq_realCharacter, normal_eq_realCharacter]
+
+/-- An integral dual lattice of a reflexive degree group determines a real dual model. -/
+def ofLattice [Module.IsReflexive ℤ N]
     (h : Toric.IsIntegralLattice i) : KSSpace h := by
   letI := h.finiteDimensional
-  let ev : N ≃+ ((N →+ ℤ) →+ ℤ) := AddEquiv.ofBijective AddMonoidHom.eval (by
-    constructor
-    · intro a b hab
-      apply (Module.evalEquiv ℤ N).injective
-      ext φ
-      exact DFunLike.congr_fun hab φ.toAddMonoidHom
-    · intro φ
-      let ψ : Module.Dual ℤ (Module.Dual ℤ N) :=
-        φ.toIntLinearMap.comp (addMonoidHomLequivInt ℤ).symm.toLinearMap
-      refine ⟨(Module.evalEquiv ℤ N).symm ψ, AddMonoidHom.ext fun m => ?_⟩
-      exact Module.apply_evalEquiv_symm_apply ℤ N m.toIntLinearMap ψ)
+  let ev : N ≃+ ((N →+ ℤ) →+ ℤ) := AddMonoidHom.evalAddEquiv
   let f : V →ₗ[ℝ] (N →+ ℝ) :=
     { toFun := fun x =>
         { toFun := fun n => h.realCharacter (ev n) x
@@ -87,7 +83,8 @@ def ofLattice [Module.Free ℤ N] [Module.Finite ℤ N]
           map_add' := by intros; simp }
       map_add' := by intros; ext; simp
       map_smul' := by intros; ext; simp }
-  refine ⟨LinearEquiv.ofBijective f ⟨?_, ?_⟩, fun m n => h.realCharacter_apply _ _⟩
+  refine ⟨LinearEquiv.ofBijective f ⟨?_, ?_⟩,
+    fun m n => (h.realCharacter_apply (ev n) m).trans (by simp [ev])⟩
   · intro x y hxy
     apply (Module.evalEquiv ℝ V).injective
     apply h.dual.isBaseChange.algHom_ext
@@ -97,6 +94,11 @@ def ofLattice [Module.Free ℤ N] [Module.Finite ℤ N]
   · intro φ
     obtain ⟨x, hx⟩ := h.exists_realCharacter_apply_eq (φ.comp ev.symm.toAddMonoidHom)
     exact ⟨x, AddMonoidHom.ext fun n => (hx (ev n)).trans (by simp)⟩
+
+/-- A reflexive degree group gives a unique real dual model for its integral dual lattice. -/
+instance [Module.IsReflexive ℤ N] : Unique (KSSpace h) where
+  default := ofLattice h
+  uniq _ := Subsingleton.elim _ _
 
 /-- The point corresponding to the cutoff functional, viewed as a real character. -/
 def degreePoint (d : PositiveDegrees N) : V :=

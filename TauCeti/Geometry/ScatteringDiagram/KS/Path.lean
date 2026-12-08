@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Path products of KS complexes
@@ -45,6 +46,25 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   {C : FinitePolyhedralComplex h} {k l : ℕ} (D : KSComplex s d ℒ C k)
 
 variable {x y z : WallComplement (fun P : C.walls => (P : Set V))}
+
+/-- The signed crossing word is independent of the choice of coorienting positive degrees. -/
+theorem crossingWord_eq_of_degrees (p : AdmissiblePLPath x y)
+    (n : C.walls → {a : N // a ∈ d.monoid ∧ a ≠ 0})
+    (hn : ∀ (P : C.walls) x, x ∈ (P : Set V) → s.normal (n P) x = 0) :
+    p.crossingWord (fun P => s.normal (n P)) = p.crossingWord (fun P => s.normal (D.degree P)) := by
+  have hscale (P : C.walls) : ∃ r : ℝ, 0 < r ∧ r • s.normal (D.degree P) = s.normal (n P) := by
+    have hle : LinearMap.ker (s.normal (D.degree P)) ≤ LinearMap.ker (s.normal (n P)) := by
+      rw [D.ker_normal P, ← Submodule.toAffineSubspace_direction (LinearMap.ker _)]
+      exact AffineSubspace.direction_le (affineSpan_le.mpr fun x hx =>
+        LinearMap.mem_ker.mpr (hn P x hx))
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
+      (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
+    refine ⟨r, ?_, hr⟩
+    have hp := s.normal_degreePoint_pos d (n P).property.1 (n P).property.2
+    rw [← hr, LinearMap.smul_apply, smul_eq_mul] at hp
+    exact pos_of_mul_pos_left hp (D.normal_degreePoint_pos P).le
+  choose r hr he using hscale
+  simpa only [he] using p.crossingWord_smul (fun P => s.normal (D.degree P)) r hr
 
 /-- The product obtained by evaluating a path's signed crossing word in the order-`k`
 BCH group. The first crossing contributes the rightmost factor. -/

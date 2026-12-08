@@ -10,14 +10,15 @@ public import TauCeti.Algebra.Lie.Graded.Orthogonal
 public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.KS.Space
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Finite Kontsevich–Soibelman complexes
 
 At order `k` a KS complex is a finite rational conical complex in the real dual of a degree
-lattice. Each wall has a coorienting positive degree whose evaluation vanishes on the wall and a
-BCH label. The logarithm of the label lies in the sum of the retained homogeneous pieces whose
-degrees annihilate the entire wall.
+lattice. Each wall admits a coorienting positive degree whose evaluation vanishes on the wall
+and carries a BCH label. The logarithm of the label lies in the sum of the retained homogeneous
+pieces whose degrees annihilate the entire wall.
 
 Truncation preserves the cells and coorientations and applies the canonical BCH quotient to
 the labels.
@@ -111,10 +112,8 @@ end KSSpace
 structure KSComplex (C : FinitePolyhedralComplex h) (k : ℕ) where
   /-- All cells are cones with apex zero. -/
   isConical : C.IsConical
-  /-- The coorienting degree of each wall belongs to the positive monoid and is nonzero. -/
-  degree : C.walls → {n : N // n ∈ d.monoid ∧ n ≠ 0}
-  /-- Each wall is contained in the hyperplane of its coorienting degree. -/
-  normal_eq_zero (P : C.walls) (x : V) (hx : x ∈ (P : Set V)) : s.normal (degree P) x = 0
+  /-- Each wall admits a nonzero positive degree whose normal vanishes on the wall. -/
+  exists_degree (P : C.walls) : ∃ n ∈ d.monoid, n ≠ 0 ∧ ∀ x ∈ (P : Set V), s.normal n x = 0
   /-- The order-`k` BCH label of each wall. -/
   label : C.walls → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
   /-- Each label is supported on homogeneous degrees annihilated by every point of the wall. -/
@@ -123,6 +122,16 @@ structure KSComplex (C : FinitePolyhedralComplex h) (k : ℕ) where
 namespace KSComplex
 
 variable {s d ℒ} {C : FinitePolyhedralComplex h} {k l m : ℕ} (D : KSComplex s d ℒ C k)
+
+/-- A choice of nonzero positive degree coorienting the wall. -/
+def degree (P : C.walls) : {n : N // n ∈ d.monoid ∧ n ≠ 0} :=
+  ⟨(D.exists_degree P).choose, (D.exists_degree P).choose_spec.1,
+    (D.exists_degree P).choose_spec.2.1⟩
+
+/-- The chosen coorienting normal vanishes on the wall. -/
+theorem normal_eq_zero (P : C.walls) (x : V) (hx : x ∈ (P : Set V)) :
+    s.normal (D.degree P) x = 0 :=
+  (D.exists_degree P).choose_spec.2.2 x hx
 
 /-- The coorienting degree defines a normal that evaluates positively at the degree point. -/
 theorem normal_degreePoint_pos (P : C.walls) :
@@ -137,24 +146,20 @@ theorem normal_ne_zero (P : C.walls) : s.normal (D.degree P) ≠ 0 := by
 /-- The affine direction of each wall is the kernel of its coorienting normal. -/
 theorem ker_normal (P : C.walls) :
     LinearMap.ker (s.normal (D.degree P)) = (affineSpan ℝ (P : Set V)).direction := by
-  let := h.finiteDimensional
-  symm
-  apply Submodule.eq_of_le_of_finrank_le
-  · rw [← Submodule.toAffineSubspace_direction (LinearMap.ker _)]
-    apply AffineSubspace.direction_le (affineSpan_le.mpr _)
-    exact fun x hx => LinearMap.mem_ker.mpr (D.normal_eq_zero P x hx)
-  · have hker := Module.Dual.finrank_ker_add_one_of_ne_zero (D.normal_ne_zero P)
-    have hwall := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
-    omega
+  refine Module.Dual.ker_eq_of_le_of_finrank_add_one _ (D.normal_ne_zero P) ?_
+    (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
+  rw [← Submodule.toAffineSubspace_direction (LinearMap.ker _)]
+  exact AffineSubspace.direction_le (affineSpan_le.mpr fun x hx =>
+    LinearMap.mem_ker.mpr (D.normal_eq_zero P x hx))
 
 include D in
 /-- The positive degree point avoids every wall. -/
-theorem degreePoint_not_mem (P : C.walls) : s.degreePoint d ∉ (P : Set V) :=
+theorem degreePoint_notMem (P : C.walls) : s.degreePoint d ∉ (P : Set V) :=
   fun hx => (D.normal_degreePoint_pos P).ne' (D.normal_eq_zero P _ hx)
 
 include D in
 /-- The negative degree point avoids every wall. -/
-theorem neg_degreePoint_not_mem (P : C.walls) : -s.degreePoint d ∉ (P : Set V) := by
+theorem neg_degreePoint_notMem (P : C.walls) : -s.degreePoint d ∉ (P : Set V) := by
   intro hx
   have hz := D.normal_eq_zero P _ hx
   rw [map_neg, neg_eq_zero] at hz
@@ -163,8 +168,7 @@ theorem neg_degreePoint_not_mem (P : C.walls) : -s.degreePoint d ∉ (P : Set V)
 /-- Lower the cutoff without changing the underlying complex or the coorientations. -/
 def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k where
   isConical := D.isConical
-  degree := D.degree
-  normal_eq_zero := D.normal_eq_zero
+  exists_degree := D.exists_degree
   label P := BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.label P)
   label_mem P := by
     rw [← s.map_labelSubgroup d ℒ (P : Set V) hkl]
@@ -187,16 +191,14 @@ theorem truncate_label (D : KSComplex s d ℒ C l) (hkl : k ≤ l) (P : C.walls)
 @[simp]
 theorem truncate_refl : D.truncate le_rfl = D := by
   ext P
-  · simp
-  · simp
+  simp
 
 /-- Two successive truncations compose to the direct truncation. -/
 @[simp]
 theorem truncate_truncate (D : KSComplex s d ℒ C m) (hkl : k ≤ l) (hlm : l ≤ m) :
     (D.truncate hlm).truncate hkl = D.truncate (hkl.trans hlm) := by
   ext P
-  · simp
-  · simp only [truncate_label, ← MonoidHom.comp_apply, BCHGroup.truncationMap_comp]
+  simp only [truncate_label, ← MonoidHom.comp_apply, BCHGroup.truncationMap_comp]
 
 end KSComplex
 
