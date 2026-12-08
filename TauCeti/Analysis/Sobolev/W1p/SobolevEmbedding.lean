@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Whole-space and interior Sobolev embeddings
@@ -182,21 +183,18 @@ theorem W1p.exists_sobolevEmbeddingL_of_restrictL_comp_eq_id (hpstar : pstar ≠
       ‖S‖ ≤ ‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖ ∧
         ∀ u, S u =ᵐ[mu.restrict Omega] W1p.value u := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  have hle : mu.restrict Omega ≤ (1 : ℝ≥0∞) • mu.restrict ((⊤ : Opens E) : Set E) := by
-    rw [one_smul]
-    exact Measure.restrict_mono_set mu (by simp)
-  let R := Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := pstar) ENNReal.one_ne_top hle
+  have hsub : (Omega : Set E) ⊆ ((⊤ : Opens E) : Set E) := by simp
+  let R := Lp.restrictOfSubsetL (F := ℝ) (p := pstar) (μ := mu) hsub
   refine ⟨R.comp ((W1p.sobolevEmbeddingTopL hpstar hexp).comp T), ?_, fun u => ?_⟩
   · calc ‖R.comp ((W1p.sobolevEmbeddingTopL hpstar hexp).comp T)‖
         ≤ ‖R‖ * (‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖) :=
           (R.opNorm_comp_le _).trans (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
       _ ≤ 1 * (‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖) := by
           gcongr
-          simpa using Lp.norm_LpToLpOfMeasureLeSMul_le (E := ℝ) ENNReal.one_ne_top hle
+          exact Lp.norm_restrictOfSubsetL_le hsub
       _ = ‖W1p.sobolevEmbeddingTopL (mu := mu) hpstar hexp‖ * ‖T‖ := one_mul _
-  · filter_upwards [Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.one_ne_top hle
-        (W1p.sobolevEmbeddingTopL hpstar hexp (T u)),
-      ae_restrict_of_ae_restrict_of_subset (by simp)
+  · filter_upwards [Lp.coeFn_restrictOfSubsetL hsub (W1p.sobolevEmbeddingTopL hpstar hexp (T u)),
+      ae_restrict_of_ae_restrict_of_subset hsub
         (W1p.coeFn_sobolevEmbeddingTopL hpstar hexp (T u)),
       W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u] with x h1 h2 h3
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h1, h2, h3]
