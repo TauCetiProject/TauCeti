@@ -218,6 +218,16 @@ theorem integrableOn_mul_jacobiWeight {α : ℝ} (hα : -1 < α) (β : ℝ) {g :
   have hRt : R < t := not_le.mp fun h => ht.2 ⟨ht.1, h⟩
   simp [hR t hRt]
 
+/-- For `α > -1`, a continuous compactly supported function is integrable on `(0, ∞)` against the
+Jacobi weight. -/
+theorem integrableOn_mul_jacobiWeight_of_hasCompactSupport {α : ℝ} (hα : -1 < α) (β : ℝ)
+    {g : ℝ → ℂ} (hg : Continuous g) (hgs : HasCompactSupport g) :
+    IntegrableOn (fun t => g t * jacobiWeight α β t) (Ioi 0) := by
+  obtain ⟨R, hR⟩ := hgs.eventuallyEq_zero_atTop.exists_forall_of_atTop
+  obtain ⟨A, hA⟩ := hg.bounded_above_of_compact_support hgs
+  exact integrableOn_mul_jacobiWeight hα β hg.aestronglyMeasurable (fun t _ => hA t)
+    fun t ht => hR t ht.le
+
 /-- The **Jacobi transform** `𝒥f(λ) = ∫₀^∞ f(t) φ_λ(t) Δ(t) dt` of `f : ℝ → ℂ`, with the Jacobi
 function `φ_λ = φ_λ^{(α,β)}` and the Jacobi weight `Δ(t) = (2 sinh t)^{2α+1} (2 cosh t)^{2β+1}`
 (DLMF 15.9.12). It is the Bochner integral, so its value is `0` when the integrand is not
@@ -268,12 +278,8 @@ supported `f` is integrable on `(0, ∞)`. -/
 theorem integrableOn_mul_jacobiFunction_mul_jacobiWeight {α : ℝ} (hα : -1 < α) (β : ℝ)
     {f : ℝ → ℂ} (hf : Continuous f) (hfs : HasCompactSupport f) (lam : ℂ) :
     IntegrableOn (fun t => f t * jacobiFunction α β lam t * jacobiWeight α β t) (Ioi 0) := by
-  obtain ⟨R, hR⟩ := hfs.eventuallyEq_zero_atTop.exists_forall_of_atTop
-  have hg : Continuous fun t => f t * jacobiFunction α β lam t :=
-    hf.mul ((continuous_jacobiFunction (α : ℂ) β).comp (continuous_const.prodMk continuous_id))
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn hg.continuousOn
-  exact integrableOn_mul_jacobiWeight hα β hg.aestronglyMeasurable
-    (fun t ht => hB t (Ioc_subset_Icc_self ht)) fun t ht => by simp [hR t ht.le]
+  exact integrableOn_mul_jacobiWeight_of_hasCompactSupport hα β
+    (hf.mul (contDiff_jacobiFunction (n := 0) _ _ _).continuous) hfs.mul_right
 
 /-- **Holomorphy of the Jacobi transform**: for `α > -1` and `f` continuous with compact support,
 `λ ↦ 𝒥f(λ)` is entire. -/
@@ -281,16 +287,13 @@ theorem differentiable_jacobiTransform {α : ℝ} (hα : -1 < α) (β : ℝ) {f 
     (hf : Continuous f) (hfs : HasCompactSupport f) :
     Differentiable ℂ (jacobiTransform α β f) := by
   obtain ⟨R, hR⟩ := hfs.eventuallyEq_zero_atTop.exists_forall_of_atTop
-  obtain ⟨A, hA⟩ := hf.bounded_above_of_compact_support hfs
   have hφ := continuous_jacobiFunction (α : ℂ) β
-  have hfw : IntegrableOn (fun t => f t * jacobiWeight α β t) (Ioi 0) :=
-    integrableOn_mul_jacobiWeight hα β hf.aestronglyMeasurable (fun t _ => hA t)
-      fun t ht => hR t ht.le
+  have hfw := integrableOn_mul_jacobiWeight_of_hasCompactSupport hα β hf hfs
   rw [← differentiableOn_univ, funext (jacobiTransform_def α β f)]
   refine (analyticOnNhd_integral_of_dominated isOpen_univ (fun lam _ => ?_) (fun x _ => ?_)
     (ae_of_all _ fun t => (((differentiable_jacobiFunction (α : ℂ) β t).const_mul (f t)).mul_const
       _).differentiableOn)).differentiableOn
-  · exact (hf.mul (hφ.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable.mul
+  · exact (hf.mul (contDiff_jacobiFunction (n := 0) _ _ lam).continuous).aestronglyMeasurable.mul
       (Complex.measurable_ofReal.comp (measurable_jacobiWeight α β)).aestronglyMeasurable
   -- On `closedBall x 1 × [0, R]` the Jacobi function is bounded by compactness.
   obtain ⟨M, hM⟩ := ((isCompact_closedBall x 1).prod
@@ -313,11 +316,7 @@ theorem exists_norm_jacobiTransform_le {α β : ℝ} (hα : -1 / 2 ≤ α) (hρ 
     {f : ℝ → ℂ} (hf : Continuous f) {R : ℝ} (hR : tsupport f ⊆ Icc (-R) R) :
     ∃ C, ∀ lam : ℂ, ‖jacobiTransform α β f lam‖ ≤ C * Real.exp (R * |lam.im|) := by
   have hfs : HasCompactSupport f := isCompact_Icc.of_isClosed_subset (isClosed_tsupport f) hR
-  obtain ⟨A, hA⟩ := hf.bounded_above_of_compact_support hfs
-  have hfw : IntegrableOn (fun t => f t * jacobiWeight α β t) (Ioi 0) :=
-    integrableOn_mul_jacobiWeight (B := A) (R := R) (by linarith) β hf.aestronglyMeasurable
-      (fun t _ => hA t) fun t ht => image_eq_zero_of_notMem_tsupport fun h => by
-        linarith [(hR h).2]
+  have hfw := integrableOn_mul_jacobiWeight_of_hasCompactSupport (α := α) (by linarith) β hf hfs
   refine ⟨∫ t in Ioi 0, ‖f t * (jacobiWeight α β t : ℂ)‖, fun lam => ?_⟩
   rw [jacobiTransform_def, ← integral_mul_const]
   refine norm_integral_le_of_norm_le (hfw.norm.mul_const _)
