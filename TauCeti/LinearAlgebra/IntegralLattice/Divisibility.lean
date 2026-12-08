@@ -89,7 +89,7 @@ theorem exists_integralForm_eq_divisibility (v : L) :
   have h : (L.divisibility v : ℤ) ∈ LinearMap.range (L.integralForm v) := by
     rw [← span_natCast_divisibility]
     exact Ideal.mem_span_singleton_self _
-  exact h
+  exact LinearMap.mem_range.1 h
 
 /-- **A natural number generating the ideal of values is the divisibility.** -/
 theorem divisibility_eq_of_span_eq {v : L} {d : ℕ}

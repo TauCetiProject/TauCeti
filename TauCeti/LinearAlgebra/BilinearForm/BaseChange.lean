@@ -622,6 +622,13 @@ theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_tmul (f : B₁.Isome
     (a : A) (m : M₁) : f.baseChange A (a ⊗ₜ m) = a ⊗ₜ f m :=
   LinearEquiv.baseChange_tmul R A M₁ M₂ (e := (f : M₁ ≃ₗ[R] M₂)) a m
 
+/-- The linear equivalence underlying a base-changed isometric equivalence is the base change of
+the underlying linear equivalence. -/
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange
+    (f : B₁.IsometryEquiv B₂) :
+    (f.baseChange A).toLinearEquiv = (f : M₁ ≃ₗ[R] M₂).baseChange R A M₁ M₂ :=
+  (rfl)
+
 variable (A) in
 /-- Base change of a product of bilinear forms is isometric to the product of their base changes,
 via the canonical distribution of tensor products over products. -/

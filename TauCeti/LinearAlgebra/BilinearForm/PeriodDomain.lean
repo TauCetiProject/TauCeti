@@ -147,6 +147,16 @@ theorem mem_periodDomain_iff_realPart_imaginaryPart (hB : B.IsSymm) (p : ℙ ℂ
   rw [← mk_one_tmul_add_I_tmul_mem_periodDomain_iff hB hz, mk_mem_periodDomain_iff,
     mem_periodDomain_iff, one_tmul_realPart_add_I_tmul_imaginaryPart]
 
+/-- An isometric equivalence, read as a linear map, preserves the form. -/
+private theorem isometryEquiv_map_app (e : B.IsometryEquiv B') (v w : W) :
+    B' ((e : W →ₗ[ℝ] W') v) ((e : W →ₗ[ℝ] W') w) = B v w :=
+  e.map_app w v
+
+/-- The complexification of an isometric equivalence acts as the base change of its linear map. -/
+private theorem baseChange_isometryEquiv_apply (e : B.IsometryEquiv B') (z : ℂ ⊗[ℝ] W) :
+    (e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W' z = (e : W →ₗ[ℝ] W').baseChange ℂ z :=
+  LinearMap.congr_fun (LinearEquiv.coe_baseChange ℝ ℂ W W' (e : W ≃ₗ[ℝ] W')) z
+
 /-- **Isometries act on period domains**: an isometric equivalence `e` from `B` to `B'` carries
 the period domain of `B` onto that of `B'`, through its complexification. -/
 @[simp]
@@ -154,16 +164,11 @@ theorem mapProjectivization_baseChange_mem_periodDomain_iff (e : B.IsometryEquiv
     (p : ℙ ℂ (ℂ ⊗[ℝ] W)) :
     ((e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W').mapProjectivization p ∈ B'.periodDomain ↔
       p ∈ B.periodDomain := by
-  have he : ∀ v w, B' ((e : W →ₗ[ℝ] W') v) ((e : W →ₗ[ℝ] W') w) = B v w :=
-    fun v w ↦ e.map_app w v
-  have hbc (z : ℂ ⊗[ℝ] W) :
-      (e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W' z = (e : W →ₗ[ℝ] W').baseChange ℂ z :=
-    (rfl)
   induction p using Projectivization.ind with
   | h z hz =>
     rw [LinearEquiv.mapProjectivization_mk, mk_mem_periodDomain_iff, mk_mem_periodDomain_iff,
-      hbc, baseChange_baseChange_baseChange he,
-      sesqComplexification_baseChange_baseChange (B := B) he]
+      baseChange_isometryEquiv_apply, baseChange_baseChange_baseChange (isometryEquiv_map_app e),
+      sesqComplexification_baseChange_baseChange (B := B) (isometryEquiv_map_app e)]
 
 /-! ### Period hyperplanes -/
 
@@ -236,11 +241,6 @@ theorem mapProjectivization_baseChange_mem_periodHyperplane_iff (e : B.IsometryE
     (p : ℙ ℂ (ℂ ⊗[ℝ] W)) (δ : W) :
     ((e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W').mapProjectivization p ∈ B'.periodHyperplane (e δ) ↔
       p ∈ B.periodHyperplane δ := by
-  have he : ∀ v w, B' ((e : W →ₗ[ℝ] W') v) ((e : W →ₗ[ℝ] W') w) = B v w :=
-    fun v w ↦ e.map_app w v
-  have hbc (z : ℂ ⊗[ℝ] W) :
-      (e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W' z = (e : W →ₗ[ℝ] W').baseChange ℂ z :=
-    (rfl)
   induction p using Projectivization.ind with
   | h z hz =>
     rw [LinearEquiv.mapProjectivization_mk, mk_mem_periodHyperplane_iff,
@@ -249,6 +249,7 @@ theorem mapProjectivization_baseChange_mem_periodHyperplane_iff (e : B.IsometryE
     congr! 1
     have h1 : (1 : ℂ) ⊗ₜ[ℝ] e δ = (e : W →ₗ[ℝ] W').baseChange ℂ ((1 : ℂ) ⊗ₜ δ) := by
       rw [LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv]
-    rw [h1, hbc, baseChange_baseChange_baseChange he]
+    rw [h1, baseChange_isometryEquiv_apply,
+      baseChange_baseChange_baseChange (isometryEquiv_map_app e)]
 
 end LinearMap.BilinForm
