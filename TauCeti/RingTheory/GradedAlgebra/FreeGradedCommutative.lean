@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.Data.Multiset.Sort
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Basic
 import TauCeti.Algebra.DirectSum.Internal
@@ -409,6 +410,16 @@ theorem lift_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) (i : ι) :
     hx.lift b hb (x i) = b i := by
   rw [lift, AlgHom.ofLinearMap_apply, constr_x hx hb]
+
+/-- The graded universal property: over a commutative base ring in which `2` is invertible,
+homogeneous generator images in a graded-commutative target define a graded algebra map. -/
+theorem exists_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
+    {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
+    (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i)) :
+    ∃ L : 𝒜 →ₐᵍ[K] ℬ, ∀ i, L (x i) = b i :=
+  ⟨.ofAdjoinRangeEqTop (hx.lift b fun i j ↦ hBc (hb i) (hb j)) hx.adjoin_range_eq_top hx.mem
+    fun i ↦ by simpa only [lift_x] using hb i, by simp⟩
 
 /-- `lift` sends the family of generators `x` to the family `b`. -/
 @[simp]
