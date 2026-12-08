@@ -28,9 +28,6 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
 * `TauCeti.BesselNormOnePairOccursFrom`: norm-one pairs occur for `γ` from index `j`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq`: the shared vectors as combinations of the
   frame and of its image under `γ`.
-* `TauCeti.besselSubframe`: the indices of the subframe `e₀, …, e_{i-1}, z` in the frame.
-* `TauCeti.mem_range_besselSubframe_iff`, `TauCeti.range_besselSubframe`: the frame indices in the
-  subframe are those of the `e_b` with `b < i` and that of `z`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_of_notMem_range_besselSubframe`: the shared
   vectors at the frame indices outside the subframe.
 * `TauCeti.IsBesselNegativeFrame`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
@@ -97,39 +94,6 @@ end Pairs
 section Subframe
 
 variable {ϱ i : ℕ}
-
-/-- The indices of the subframe `e₀, …, e_{i-1}, z` among those of the frame
-`e₀, …, e_{ϱ-1}, z`. -/
-def besselSubframe (hi : i ≤ ϱ) : Fin (i + 1) → Fin (ϱ + 1) :=
-  Fin.snoc (fun l ↦ (Fin.castLE hi l).castSucc) (Fin.last ϱ)
-
-/-- The subframe index of `l.castSucc` is the index of `e_l` in the frame. -/
-@[simp] lemma besselSubframe_castSucc (hi : i ≤ ϱ) (l : Fin i) :
-    besselSubframe hi l.castSucc = (Fin.castLE hi l).castSucc := by
-  simp [besselSubframe]
-
-/-- The last subframe index is the index of `z` in the frame. -/
-@[simp] lemma besselSubframe_last (hi : i ≤ ϱ) : besselSubframe hi (Fin.last i) = Fin.last ϱ := by
-  simp [besselSubframe]
-
-/-- The indices of the subframe `e₀, …, e_{i-1}, z` are those of the vectors `e_b` with `b < i`
-and that of `z`. -/
-lemma mem_range_besselSubframe_iff (hi : i ≤ ϱ) {b : Fin (ϱ + 1)} :
-    b ∈ Set.range (besselSubframe hi) ↔ (b : ℕ) < i ∨ b = Fin.last ϱ := by
-  constructor
-  · rintro ⟨l, rfl⟩
-    induction l using Fin.lastCases with
-    | last => simp
-    | cast l => simp
-  · rintro (h | rfl)
-    · exact ⟨(⟨b, h⟩ : Fin i).castSucc, (besselSubframe_castSucc hi _).trans (by ext; simp)⟩
-    · exact ⟨Fin.last i, besselSubframe_last hi⟩
-
-/-- The indices of the subframe `e₀, …, e_{i-1}, z`, as a set: those of the vectors `e_b` with
-`b < i` and that of `z`. -/
-@[simp] lemma range_besselSubframe (hi : i ≤ ϱ) :
-    Set.range (besselSubframe hi) = {b : Fin (ϱ + 1) | (b : ℕ) < i ∨ b = Fin.last ϱ} :=
-  Set.ext fun _ ↦ mem_range_besselSubframe_iff hi
 
 /-- If norm-one pairs occur for `γ` from `j` and `min ϱ j ≤ i`, then for every index `b` of the
 frame outside the subframe `e₀, …, e_{i-1}, z`, a combination `x` of the frame `f` with no `z`
