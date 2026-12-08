@@ -148,6 +148,14 @@ theorem dataVacuum_apply (s : n → ℤˣ) (x : (n → InfiniteAdeleRing E) × (
     W.dataVacuum s x = W.adelicVacuum n x :=
   ReproducingModel.vacuum_apply x
 
+/-- The vacuum vector of the space of data is the reproducing model's vacuum vector:
+`dataVacuum` is defined to be it. -/
+theorem dataVacuum_eq (s : n → ℤˣ) :
+    W.dataVacuum s = ReproducingModel.vacuum
+      (β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s)
+      (μ := W.vacuumMeasure n) (e := W.adelicVacuum n) :=
+  (rfl)
+
 /-- The **Heisenberg representation** of the adelic Heisenberg datum on the space of data:
 `y ↦ ϱ(y)`. -/
 def dataHeisenbergRep (s : n → ℤˣ) :
