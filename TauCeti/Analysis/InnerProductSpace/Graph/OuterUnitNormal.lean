@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
 # The outer unit normal inside a graph patch
@@ -64,8 +64,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteS
 private theorem gradient_sub_ne_zero (hν : ν ≠ 0) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
     (y : F) : ∇ γ y - ν ≠ 0 := fun h ↦ by
   have := congrArg (fun v ↦ ⟪v, ν⟫) h
-  simp only [inner_sub_left, inner_gradient_left, fderiv_apply_eq_zero_of_forall_add_smul hγν,
-    zero_sub, inner_zero_left, neg_eq_zero] at this
+  simp only [inner_sub_left, inner_gradient_left,
+    fderiv_apply_eq_zero_of_forall_periodic_smul (fun t z ↦ hγν z t), zero_sub, inner_zero_left,
+    neg_eq_zero] at this
   exact hν (inner_self_eq_zero.1 this)
 
 /-- Along the line `s ↦ x + s v`, the function `γ - ⟪·, ν⟫` has derivative `⟪∇γ(x) - ν, v⟫` at
