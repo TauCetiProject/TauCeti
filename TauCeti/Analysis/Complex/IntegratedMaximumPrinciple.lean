@@ -11,11 +11,10 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.FDeriv.LevelSet
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
-import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Complex.OperatorNorm
 
 /-!
@@ -272,40 +271,6 @@ private theorem integral_imIntegrand_eq_zero (hG : ContDiff ℝ 1 G) (hθs : Con
 
 /-! ### The integrated maximum principle -/
 
-/-- If `G` exceeds `a` somewhere and is at most `a` at a point, some point of the band
-`a < G < b` has `dG ≠ 0`. Otherwise `G` is locally constant on the band and takes a value `c`
-strictly inside it, so the level set of `c` is open and closed. -/
-private theorem exists_fderiv_ne_zero (hG : ContDiff ℝ 1 G) (hab : a < b) {w₀ w₁ : ℂ}
-    (hw₀ : a < G w₀) (hw₁ : G w₁ ≤ a) : ∃ w, a < G w ∧ G w < b ∧ fderiv ℝ G w ≠ 0 := by
-  by_contra! h
-  set c := (a + min (G w₀) b) / 2
-  have hac : a < c := by
-    simp only [c]
-    linarith [lt_min hw₀ hab]
-  have hcb : c < b := by
-    simp only [c]
-    linarith [min_le_right (G w₀) b]
-  have hcw₀ : c < G w₀ := by
-    simp only [c]
-    linarith [min_le_left (G w₀) b]
-  obtain ⟨z, hz⟩ : c ∈ range G :=
-    intermediate_value_univ w₁ w₀ hG.continuous ⟨by linarith, hcw₀.le⟩
-  have hclopen : IsClopen (G ⁻¹' {c}) := by
-    refine ⟨isClosed_singleton.preimage hG.continuous, Metric.isOpen_iff.mpr fun x hx ↦ ?_⟩
-    have hx : G x = c := hx
-    have hU : IsOpen (G ⁻¹' Ioo a b) := isOpen_Ioo.preimage hG.continuous
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x (by simp [hx, hac, hcb])
-    refine ⟨r, hr, fun y hy ↦ ?_⟩
-    have hconst := (convex_ball x r).is_const_of_fderivWithin_eq_zero
-      (hG.differentiable one_ne_zero).differentiableOn (fun y hy ↦ by
-        rw [fderivWithin_of_isOpen Metric.isOpen_ball hy]
-        exact h y (hball hy).1 (hball hy).2) hy (Metric.mem_ball_self hr)
-    simp [hconst, hx]
-  rcases isClopen_iff.mp hclopen with h' | h'
-  · exact (Set.eq_empty_iff_forall_notMem.mp h' z) hz
-  · have : G w₁ = c := Set.eq_univ_iff_forall.mp h' w₁
-    linarith
-
 /-- The integrand is positive at a point of the band `a' < G < b'` at which `dG ≠ 0`. -/
 private theorem imIntegrand_pos {a' b' : ℝ} (ha' : a ≤ a')
     (hcurl : ∀ w, a < G w → 0 ≤ fderiv ℝ θt w 1 - fderiv ℝ θs w I) {w : ℂ} (h₁ : a' < G w)
@@ -339,7 +304,8 @@ theorem le_of_curl_nonneg_of_le_cylinder_ends (hG : ContDiff ℝ 1 G) (hθs : Co
   by_contra! hw
   -- A point `w₁` of the band at which `dG ≠ 0`, and a bump around `G w₁` inside the band.
   obtain ⟨w₁, h₁a, h₁b, h₁d⟩ :=
-    exists_fderiv_ne_zero hG hab hw (hS₀ ((|S₀| : ℝ) : ℂ) (by simp [le_abs_self]))
+    (hG.differentiable one_ne_zero).exists_fderiv_ne_zero_of_le_of_lt hab
+      (hS₀ ((|S₀| : ℝ) : ℂ) (by simp [le_abs_self])) hw
   set a' := (a + G w₁) / 2
   set b' := (G w₁ + b) / 2
   have ha' : a < a' := by simp only [a']; linarith

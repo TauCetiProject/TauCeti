@@ -525,11 +525,9 @@ field of a `C¹` function `K` for the exact form `dα`, `ι_Y dα = dK`, and `d�
 is a function of `ρ` there: `K = h ∘ ρ` and `Y = h'(ρ) X` for a `C¹` function `h`. If `u` maps the
 ends `|ℜ z| ≥ T` of the cylinder into `{ρ ≤ a}`, it maps the whole cylinder into `{ρ ≤ a}`.
 
-Nothing is assumed about `K`, `Y` or `J_w` beyond `ι_Y dα = dK` and tameness on `{ρ ≥ b}`: the band
-is a wall which Floer cylinders with ends in `{ρ ≤ a}` cannot cross. This is Lemma 7.2 of Abouzaid
-and Seidel for the closed one-form `dt` on the cylinder. The proof is
-`TauCeti.le_of_curl_nonneg_of_le_cylinder_ends` for the one-form `u^*α + K(u) dt`, whose curl is the
-energy density `dα(∂ₛu, J ∂ₛu)`. -/
+Beyond the Floer equation, `ι_Y dα = dK` and tameness, nothing is assumed about `K`, `Y` or `J_w`
+on `{ρ ≥ b}`: the band is a wall which Floer cylinders with ends in `{ρ ≤ a}` cannot cross. This is
+Lemma 7.2 of Abouzaid and Seidel for the closed one-form `dt` on the cylinder. -/
 theorem comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends {a b T : ℝ} (hab : a < b)
     (hper : Function.Periodic u Complex.I) (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hα : IsSmoothForm I 1 α) (hρ : ContMDiff I 𝓘(ℝ) 2 ρ) (hK : ContMDiff I 𝓘(ℝ) 1 K)
@@ -546,7 +544,8 @@ theorem comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends {a b T : ℝ} (hab : 
     (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ a) (z : ℂ) : ρ (u z) ≤ a := by
   have hu1 : ContMDiff 𝓘(ℝ, ℂ) I 1 u := hu.of_le one_le_two
   have hG : ContDiff ℝ 1 (ρ ∘ u) := contMDiff_iff_contDiff.mp ((hρ.of_le one_le_two).comp hu1)
-  -- The one-form `θ = u^*α + K(u) dt`, with coefficients `θₛ = α(∂ₛu)` and `θₜ = α(∂ₜu) + K(u)`.
+  -- Apply the analytic core to the one-form `θ = u^*α + K(u) dt`, with coefficients
+  -- `θₛ = α(∂ₛu)` and `θₜ = α(∂ₜu) + K(u)`; its curl is the energy density `dα(∂ₛu, J ∂ₛu)`.
   refine TauCeti.le_of_curl_nonneg_of_le_cylinder_ends (G := ρ ∘ u)
     (θs := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)])
     (θt := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + (K ∘ u) w)
