@@ -78,8 +78,8 @@ read from its normal operator.
 * **Differentiable sections.** Two smooth real Cauchy–Riemann operators agreeing on every section
   differentiable at the point of evaluation have the same realization, and so the same canonical
   orientation up to the identification of their determinant lines
-  (`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongr_canonicalDetLineOrientation_of_eq`) and
-  the same determinant sign
+  (`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq`),
+  and the same determinant sign
   (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_congr`).
 
 So the determinant sign is an invariant of the smooth operator `D` alone.
@@ -390,18 +390,21 @@ variable {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[
 Cauchy–Riemann operator on `V` agreeing with `D` on every section differentiable at the point of
 evaluation. Then `D` and `D'`, and their complex-linear parts, have the same realization
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`), and the identification of their
-determinant lines carries the canonical orientation of `D` to that of `D'`. -/
-theorem map_detLineCongr_canonicalDetLineOrientation_of_eq
+determinant lines (`LinearMap.detLineCongrOfEq`) carries the canonical orientation of `D` to that of
+`D'`. -/
+theorem map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq
     (hDD' : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄,
       MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (T% σ) x → D' σ x = D σ x) (hp : 1 < p)
     (hp_top : p ≠ ⊤) :
-    Module.Ray.map ((hD.sobolevL A hDs volume p :
-        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLineCongr
-        (LinearEquiv.refl ℝ _) (LinearEquiv.refl ℝ _) (LinearMap.ext fun w ↦ DFunLike.congr_fun
+    Module.Ray.map (LinearMap.detLineCongrOfEq
+        (congrArg ((↑) : (SobolevSection A volume p 1 →L[ℝ] zeroOneSobolevSections A volume p 0) →
+          SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)
           (sobolevL_congr volume p A hD hDs hD' hD's
-            (fun s ↦ funext fun x ↦ hDD' ((s.contMDiff x).mdifferentiableAt (by simp))) hp_top) w))
+            (fun s ↦ funext fun x ↦ hDD' ((s.contMDiff x).mdifferentiableAt (by simp)))
+            hp_top).symm))
       (hD.canonicalDetLineOrientation A hDs hp hp_top) =
       hD'.canonicalDetLineOrientation A hD's hp hp_top := by
+  rw [LinearMap.detLineCongrOfEq_eq_detLineCongr]
   have he := sobolevL_congr volume p A hD hDs hD' hD's
     (fun s ↦ funext fun x ↦ hDD' ((s.contMDiff x).mdifferentiableAt (by simp))) hp_top
   -- The complex-linear parts agree on differentiable sections as well, since `i • σ` is
@@ -429,8 +432,8 @@ theorem detLineSign_canonicalDetLineOrientation_congr
     (hp_top : p ≠ ⊤) :
     (hD'.canonicalDetLineOrientation A hD's hp hp_top).detLineSign =
       (hD.canonicalDetLineOrientation A hDs hp hp_top).detLineSign := by
-  rw [← hD.map_detLineCongr_canonicalDetLineOrientation_of_eq A hDs hD' hD's hDD' hp hp_top,
-    Module.Ray.detLineSign_map_detLineCongr]
+  rw [← hD.map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq A hDs hD' hD's hDD' hp hp_top,
+    Module.Ray.detLineSign_map_detLineCongrOfEq]
 
 end Congr
 

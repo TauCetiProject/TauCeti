@@ -25,7 +25,12 @@ one.
 **The coefficients.** Write `D c` for `D` applied to the constant function `c`. The values of
 `D 1` and `D i` at `x` on the tangent vector `1` determine the coefficients
 `ν x = (D 1 x 1 - i D i x 1) / 2` (`TauCeti.torusLinearCoeff`) and
-`μ x = (D 1 x 1 + i D i x 1) / 2` (`TauCeti.torusConjCoeff`). Then:
+`μ x = (D 1 x 1 + i D i x 1) / 2` (`TauCeti.torusConjCoeff`); these formulas are
+`TauCeti.torusLinearCoeff_apply` and `TauCeti.torusConjCoeff_apply`. They are the values on the
+constant `1` of the complex-linear part `D^ℂ` of `D` (`TauCeti.sectionComplexLinearPart`) and of its
+antilinear part (`TauCeti.IsRealCauchyRiemannOperator.antilinearPart`), at the tangent vector `1`
+(`TauCeti.torusLinearCoeff_eq_sectionComplexLinearPart`,
+`TauCeti.IsRealCauchyRiemannOperator.torusConjCoeff_eq_antilinearPart`). Then:
 
 * on functions differentiable at `x`, `D = ∂bar + ν + μ conj` at `x`
   (`TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`): `D - ∂bar` is a
@@ -64,7 +69,8 @@ unchanged (`TauCeti.torusTwistSign_eq_of_frame`).
 ## Main results
 
 * `TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`: a real
-  Cauchy–Riemann operator on the trivial line over a torus is `∂bar + ν + μ conj`.
+  Cauchy–Riemann operator on the trivial line over a torus agrees with `∂bar + ν + μ conj` on
+  functions differentiable at the point of evaluation.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_torusCauchyRiemannSobolevL`: its realization is
   the realization of the model operator.
 * in the namespace `TauCeti.IsRealCauchyRiemannOperator`,
@@ -95,19 +101,53 @@ variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
 /-- The **complex-linear coefficient** `ν` of an operator `D` from functions on `ℂ ⧸ Λ` to
 one-forms: `ν x = (D 1 x 1 - i D i x 1) / 2`, where `D c` is `D` applied to the constant function
 `c` and `D c x 1` its value at `x` on the tangent vector `1`. For a real Cauchy–Riemann operator,
-`D = ∂bar + ν + μ conj` (`TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`),
-and `ν` is the coefficient of the complex-linear zeroth-order term. -/
+on functions differentiable at `x`, `D = ∂bar + ν + μ conj` at `x`
+(`TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`), and `ν` is the
+coefficient of the complex-linear zeroth-order term. -/
 def torusLinearCoeff (D : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ)
     (x : ℂ ⧸ Λ) : ℂ :=
   (D (fun _ ↦ 1) x (1 : ℂ) - I * D (fun _ ↦ I) x (1 : ℂ)) / 2
 
 /-- The **antilinear coefficient** `μ` of an operator `D` from functions on `ℂ ⧸ Λ` to one-forms:
-`μ x = (D 1 x 1 + i D i x 1) / 2`. For a real Cauchy–Riemann operator,
-`D = ∂bar + ν + μ conj` (`TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`),
-and `μ` is the coefficient of the complex-antilinear zeroth-order term. -/
+`μ x = (D 1 x 1 + i D i x 1) / 2`. For a real Cauchy–Riemann operator, on functions
+differentiable at `x`, `D = ∂bar + ν + μ conj` at `x`
+(`TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`), and `μ` is the
+coefficient of the complex-antilinear zeroth-order term. -/
 def torusConjCoeff (D : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ)
     (x : ℂ ⧸ Λ) : ℂ :=
   (D (fun _ ↦ 1) x (1 : ℂ) + I * D (fun _ ↦ I) x (1 : ℂ)) / 2
+
+/-- The formula for the complex-linear coefficient: `ν x = (D 1 x 1 - i D i x 1) / 2`. -/
+theorem torusLinearCoeff_apply (D : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ)
+    (x : ℂ ⧸ Λ) :
+    torusLinearCoeff D x = (D (fun _ ↦ 1) x (1 : ℂ) - I * D (fun _ ↦ I) x (1 : ℂ)) / 2 :=
+  (rfl)
+
+/-- The formula for the antilinear coefficient: `μ x = (D 1 x 1 + i D i x 1) / 2`. -/
+theorem torusConjCoeff_apply (D : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ)
+    (x : ℂ ⧸ Λ) :
+    torusConjCoeff D x = (D (fun _ ↦ 1) x (1 : ℂ) + I * D (fun _ ↦ I) x (1 : ℂ)) / 2 :=
+  (rfl)
+
+omit [DiscreteTopology Λ] in
+/-- The constant function `i` is `i` times the constant function `1`. -/
+private theorem I_smul_const_one : (I • fun _ : ℂ ⧸ Λ ↦ (1 : ℂ)) = fun _ ↦ I :=
+  funext fun _ ↦ mul_one I
+
+/-- The complex-linear coefficient `ν x` is the complex-linear part `D^ℂ` of `D`
+(`TauCeti.sectionComplexLinearPart`) on the constant function `1`, at `x` and the tangent
+vector `1`. -/
+theorem torusLinearCoeff_eq_sectionComplexLinearPart
+    (D : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ) (x : ℂ ⧸ Λ) :
+    torusLinearCoeff D x =
+      sectionComplexLinearPart (V := Trivial (ℂ ⧸ Λ) ℂ) D (fun _ ↦ 1) x (1 : ℂ) := by
+  rw [sectionComplexLinearPart_apply, I_smul_const_one]
+  calc torusLinearCoeff D x
+      = (2⁻¹ : ℝ) • (D (fun _ ↦ 1) x (1 : ℂ) - I • D (fun _ ↦ I) x (1 : ℂ)) := by
+        rw [torusLinearCoeff_apply, Complex.real_smul, smul_eq_mul]
+        push_cast
+        ring
+    _ = _ := rfl
 
 variable {ν μ : ℂ ⧸ Λ → ℂ}
 
@@ -125,7 +165,7 @@ theorem torusCauchyRiemannOperator_const_apply_one (c : ℂ) (x : ℂ ⧸ Λ) :
 theorem torusLinearCoeff_torusCauchyRiemannOperator :
     torusLinearCoeff (torusCauchyRiemannOperator Λ ν μ) = ν := by
   funext x
-  rw [torusLinearCoeff, torusCauchyRiemannOperator_const_apply_one,
+  rw [torusLinearCoeff_apply, torusCauchyRiemannOperator_const_apply_one,
     torusCauchyRiemannOperator_const_apply_one, map_one, conj_I]
   linear_combination (μ x - ν x) / 2 * I_mul_I
 
@@ -134,7 +174,7 @@ theorem torusLinearCoeff_torusCauchyRiemannOperator :
 theorem torusConjCoeff_torusCauchyRiemannOperator :
     torusConjCoeff (torusCauchyRiemannOperator Λ ν μ) = μ := by
   funext x
-  rw [torusConjCoeff, torusCauchyRiemannOperator_const_apply_one,
+  rw [torusConjCoeff_apply, torusCauchyRiemannOperator_const_apply_one,
     torusCauchyRiemannOperator_const_apply_one, map_one, conj_I]
   linear_combination (ν x - μ x) / 2 * I_mul_I
 
@@ -146,7 +186,7 @@ theorem torusLinearCoeff_eq_of_apply_const
     torusLinearCoeff D = ν := by
   conv_rhs => rw [← torusLinearCoeff_torusCauchyRiemannOperator (ν := ν) (μ := μ)]
   funext x
-  rw [torusLinearCoeff, torusLinearCoeff, h, h]
+  rw [torusLinearCoeff_apply, torusLinearCoeff_apply, h, h]
 
 /-- **Uniqueness of the coefficients.** If an operator `D` on functions on `ℂ ⧸ Λ` agrees with
 `∂bar + ν + μ conj` on constant functions, then `μ` is its antilinear coefficient. -/
@@ -156,7 +196,7 @@ theorem torusConjCoeff_eq_of_apply_const
     torusConjCoeff D = μ := by
   conv_rhs => rw [← torusConjCoeff_torusCauchyRiemannOperator (ν := ν) (μ := μ)]
   funext x
-  rw [torusConjCoeff, torusConjCoeff, h, h]
+  rw [torusConjCoeff_apply, torusConjCoeff_apply, h, h]
 
 section Smooth
 
@@ -218,14 +258,29 @@ theorem apply_eq_torusCauchyRiemannOperator {σ : ℂ ⧸ Λ → ℂ} {x : ℂ �
       (RiemannSurface.apply_eq_conj_mul_apply_one (hD.isZeroOneForm_difference hT x c) v).trans
         (by rw [h1, mul_zero, zero_apply])
   have e1 : hD.difference hT x 1 = 0 := h0 1 <| by
-    rw [hc, torusLinearCoeff, torusConjCoeff, map_one]
+    rw [hc, torusLinearCoeff_apply, torusConjCoeff_apply, map_one]
     ring
   have eI : hD.difference hT x I = 0 := h0 I <| by
-    rw [hc, torusLinearCoeff, torusConjCoeff, conj_I]
+    rw [hc, torusLinearCoeff_apply, torusConjCoeff_apply, conj_I]
     linear_combination D (fun _ ↦ I) x (1 : ℂ) * I_mul_I
   ext c : 1
   rw [ContinuousLinearMap.apply_eq_re_smul_one_add_im_smul_I (hD.difference hT x) c, e1, eI,
     smul_zero, smul_zero, add_zero, zero_apply]
+
+include hD in
+/-- The antilinear coefficient `μ x` is the antilinear part of `D`
+(`TauCeti.IsRealCauchyRiemannOperator.antilinearPart`) at `x` on the value `1`, evaluated on the
+tangent vector `1`. -/
+theorem torusConjCoeff_eq_antilinearPart (x : ℂ ⧸ Λ) :
+    torusConjCoeff D x = hD.antilinearPart x (1 : ℂ) (1 : ℂ) := by
+  rw [hD.antilinearPart_apply (σ := fun _ ↦ (1 : ℂ)) (Trivial.mdifferentiableAt_mk_const 1),
+    I_smul_const_one]
+  calc torusConjCoeff D x
+      = (2⁻¹ : ℝ) • (D (fun _ ↦ 1) x (1 : ℂ) + I • D (fun _ ↦ I) x (1 : ℂ)) := by
+        rw [torusConjCoeff_apply, Complex.real_smul, smul_eq_mul]
+        push_cast
+        ring
+    _ = _ := rfl
 
 include hD in
 /-- **Complex-linear operators are those with no antilinear coefficient.** A real Cauchy–Riemann
@@ -236,15 +291,12 @@ theorem isComplexLinearOperator_iff_torusConjCoeff_eq_zero :
   constructor
   · intro hDc
     funext x
-    -- `D i = i D 1` on constants, so `μ = (D 1 + i D i) / 2 = (D 1 + i i D 1) / 2 = 0`.
-    have hI : (Complex.I • fun _ : ℂ ⧸ Λ ↦ (1 : ℂ)) = fun _ ↦ I := funext fun _ ↦ mul_one I
-    have h := hDc.complex_I_smul (σ := fun _ : ℂ ⧸ Λ ↦ (1 : ℂ)) (x := x)
-      (Trivial.mdifferentiableAt_mk_const 1)
-    rw [hI] at h
-    have h1 : D (fun _ ↦ I) x (1 : ℂ) = I * D (fun _ ↦ 1) x (1 : ℂ) :=
-      (DFunLike.congr_fun h (1 : ℂ)).trans (smul_apply _ _ _)
-    rw [torusConjCoeff, h1, Pi.zero_apply]
-    linear_combination D (fun _ ↦ 1) x (1 : ℂ) / 2 * I_mul_I
+    -- A complex-linear `D` is its own complex-linear part, so its antilinear part vanishes.
+    have h1 := Trivial.mdifferentiableAt_mk_const (I := 𝓘(ℝ, ℂ)) (B := ℂ ⧸ Λ) (1 : ℂ) (x := x)
+    have h := hD.sectionComplexLinearPart_add_antilinearPart h1
+    rw [hDc.sectionComplexLinearPart_eq h1, add_eq_left] at h
+    rw [hD.torusConjCoeff_eq_antilinearPart, Pi.zero_apply]
+    exact DFunLike.congr_fun h (1 : ℂ)
   · intro hμ
     have hT := isComplexLinearOperator_torusCauchyRiemannOperator (Λ := Λ) (torusLinearCoeff D)
     refine hD.isComplexLinearOperator fun σ x hσ ↦ ?_
