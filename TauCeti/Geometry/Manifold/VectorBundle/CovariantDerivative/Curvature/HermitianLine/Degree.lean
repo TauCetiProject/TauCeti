@@ -205,10 +205,8 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
         ((hu x hx hxr).mdifferentiableAt (by simp))
         (Filter.eventually_of_mem (hW.mem_nhds (hgW hx)) he₁) (hu₁ x hx hxr) (hθ (g x))
         (hη x hx hxr)
-  have hψc : HasCompactSupport ψ :=
-    ((isCompact_closedBall 0 b).image_of_continuousOn fun x hx ↦
-      (hg₂ x hx).continuousAt.continuousWithinAt).of_isClosed_subset (isClosed_tsupport ψ)
-        (hψb.trans (image_mono ball_subset_closedBall))
+  have hψc : HasCompactSupport ψ := hasCompactSupport_of_tsupport_subset_image_ball
+    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hψb
   have hc (β : RoughForm I M ℝ 1) : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ)
       ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β)) :=
     hψc.isCompact.of_isClosed_subset (isClosed_tsupport _)

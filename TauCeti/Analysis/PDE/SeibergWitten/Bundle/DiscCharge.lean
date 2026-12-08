@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
+import TauCeti.Topology.Circle.FreeLoop
 
 /-!
 # The disc charge of the cutoff current of a Hermitian line
@@ -132,10 +133,8 @@ theorem integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree
   obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J e hL.contMDiff he
   set τ := cov.cutoffPhaseForm J χ α
   have hτ : IsSmoothForm I ∞ τ := isSmoothForm_cutoffPhaseForm hL.contMDiff hα hχ hχ₀
-  have hψc : HasCompactSupport ψ :=
-    ((isCompact_closedBall 0 b).image_of_continuousOn fun x hx ↦
-      (hg₂ x hx).continuousAt.continuousWithinAt).of_isClosed_subset (isClosed_tsupport ψ)
-        (hψb.trans (image_mono ball_subset_closedBall))
+  have hψc : HasCompactSupport ψ := hasCompactSupport_of_tsupport_subset_image_ball
+    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hψb
   let b₂ : Module.Basis (Fin 2) ℝ E :=
     Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   have hi {φ : RoughForm I M ℝ 2} (hφ : IsSmoothForm I 0 φ) :
@@ -151,7 +150,6 @@ theorem integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree
       -integralTopForm o (fun x ↦ ψ x • mextDeriv τ x) :=
     TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg o
       (fun x _ ↦ (hτ.contMDiff x).of_le (by simp)) hψ hψc (hi hdτ)
-  -- On the annulus, `χ(|α|²) τ` is the phase form of the unit section `α / |α|`.
   have hdeg := integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree o hL hg ho
     hr hbU hg₂ hψ hψr hψb he hW hbW he₁ θ hθ
     (fun x hx hxr ↦
@@ -219,10 +217,7 @@ theorem integralTopForm_smul_cutoffCurrent_eq_zero_of_forall_ne_zero
   rw [integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree o hL hg ho hr hbU hg₂ hψ hψr hψb
     hα hχ hχ₀ hαr (hn.smul_section hα) hW (fun y hy ↦ haK y hy) hu₁
     (ContinuousMap.const Circle 1) ?_]
-  · have h0 : Circle.degree (ContinuousMap.const Circle (1 : Circle)).toBasedLoop = 0 :=
-      (Circle.degree_congr (ContinuousMap.const Circle (1 : Circle)).toBasedLoop (Path.refl 1)
-        fun t ↦ ContinuousMap.toBasedLoop_apply _ t).trans (Circle.degree_refl 1)
-    rw [h0, Int.cast_zero, mul_zero]
+  · rw [Circle.degree_toBasedLoop, ContinuousMap.circleDegree_const, Int.cast_zero, mul_zero]
   · -- In the frame `α / |α|` the coordinates of `α / |α|` are `(1, 0)`.
     rintro ζ y rfl
     have hyW : g (Complex.orthonormalBasisOneI.repr (r * ζ)) ∈ W := haK _ ⟨_, by
