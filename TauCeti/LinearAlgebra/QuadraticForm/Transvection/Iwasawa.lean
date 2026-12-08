@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAction.Iwasawa
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Subgroup
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # The Iwasawa structure of the elementary orthogonal group on singular points
@@ -36,7 +37,7 @@ Together with the fact that the elements of `EO(Q)` fixing every singular point 
 (`QuadraticMap.mem_center_of_forall_smul_eq`), this reduces the simplicity of the central quotient
 of `EO(Q)` to two statements, by Iwasawa's criterion: that `EO(Q)` is perfect, and that its action
 on the singular points is quasiprimitive
-(`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_commutator_eq_top`).
+(`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup`).
 Neither of the two is proved here; classically, the central quotient is simple when moreover `V`
 has finite dimension at least five (Taylor, Chapter 11).
 
@@ -52,7 +53,7 @@ has finite dimension at least five (Taylor, Chapter 11).
 * `QuadraticMap.isPretransitive_singularPointsSubMulAction`: a group of isometries containing
   `EO(Q)` is transitive on the singular points when the polar form is nondegenerate and `Q`
   vanishes on a plane.
-* `QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_commutator_eq_top`:
+* `QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup`:
   Iwasawa's criterion for `EO(Q)`: if `EO(Q)` is perfect and quasiprimitive on the singular
   points, its central quotient is simple.
 
@@ -78,13 +79,10 @@ theorem transvectionSubgroup_rep_mk {u : V} (hu : Q u = 0) (hu₀ : u ≠ 0) :
     transvectionSubgroup Q (u := (Projectivization.mk K u hu₀).rep)
         ((map_rep_mk_eq_zero_iff hu₀).mpr hu) =
       transvectionSubgroup Q hu := by
-  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K u hu₀
   -- The representative is a unit multiple of `u`.
-  have key : ∀ {x : V} (hx : Q x = 0), (a : K) • u = x →
-      transvectionSubgroup Q hx = transvectionSubgroup Q hu := by
-    rintro _ _ rfl
-    exact transvectionSubgroup_smul hu a.isUnit
-  exact key _ ha
+  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K u hu₀
+  rw [Units.smul_def] at ha
+  exact (transvectionSubgroup_congr ha.symm _ _).trans (transvectionSubgroup_smul hu a.isUnit)
 
 /-- **Conjugation moves the root subgroups of singular points along the action**: an isometry `g`
 conjugates the root subgroup of a singular point `p` onto the root subgroup of `g • p`. -/
@@ -97,15 +95,11 @@ theorem transvectionSubgroup_rep_smul {g : V ≃ₗ[K] V} (hg : g ∈ orthogonal
     rw [map_app_of_mem_orthogonalGroup hg, mem_singularPoints_iff.mp hp]
   have hgu₀ : g p.rep ≠ 0 := (LinearEquiv.map_ne_zero_iff g).mpr p.rep_ne_zero
   -- The point `g • p` is the class of `g u`, for the representative `u` of `p`.
-  have key : ∀ {q : ℙ K V} (hq : Q q.rep = 0), Projectivization.mk K (g p.rep) hgu₀ = q →
-      transvectionSubgroup Q hq = transvectionSubgroup Q hgu := by
-    rintro _ _ rfl
-    exact transvectionSubgroup_rep_mk hgu hgu₀
-  rw [conj_smul_transvectionSubgroup _ hg]
-  refine key _ ?_
-  -- This is `Projectivization.smul_mk` for the representative of `p`.
-  conv_rhs => rw [← p.mk_rep]
-  rfl
+  have hgp : g • p = Projectivization.mk K (g p.rep) hgu₀ := by
+    conv_lhs => rw [← p.mk_rep, Projectivization.smul_mk]
+    simp only [LinearEquiv.smul_def]
+  rw [conj_smul_transvectionSubgroup _ hg, ← transvectionSubgroup_rep_mk hgu hgu₀]
+  exact transvectionSubgroup_congr (congrArg Projectivization.rep hgp) _ _
 
 /-- **The conjugation law inside a group of isometries.** Let `H` be a group of isometries of `Q`.
 For `g` in `H` and a singular point `p`, the root subgroup of `g • p`, read inside `H`, is the
@@ -120,9 +114,8 @@ theorem transvectionSubgroup_subgroupOf_smul {H : Subgroup (V ≃ₗ[K] V)}
     transvectionSubgroup_rep_smul (hH g.property) ((mem_singularPointsSubMulAction_iff _).mp
       p.property),
     Subgroup.mem_pointwise_smul_iff_inv_smul_mem]
-  -- Both sides say that `g⁻¹ * x * g` lies in the root subgroup of `p`; the coercion to the linear
-  -- automorphisms commutes with the conjugation action.
-  rfl
+  -- Both sides say that `g⁻¹ * x * g` lies in the root subgroup of `p`.
+  simp only [← map_inv, MulAut.smul_def, MulAut.conj_apply, Subgroup.coe_mul, Subgroup.coe_inv]
 
 /-- **The root subgroups of the singular points generate the elementary orthogonal group.** -/
 theorem iSup_transvectionSubgroup_subgroupOf :
@@ -184,15 +177,11 @@ theorem isPretransitive_singularPointsSubMulAction
   obtain ⟨g, hg, hgpq⟩ := exists_mem_elementaryOrthogonalGroup_apply_eq hQ hW hW₂
     (map_rep_eq_zero p) (map_rep_eq_zero q) (p : ℙ K V).rep_ne_zero (q : ℙ K V).rep_ne_zero
   refine ⟨⟨g, hEH hg⟩, Subtype.ext ?_⟩
-  -- On representatives, `g` maps the representative of `p` to that of `q`.
-  calc ((⟨g, hEH hg⟩ : H) • p : ℙ K V)
-      = g • Projectivization.mk K (p : ℙ K V).rep (p : ℙ K V).rep_ne_zero := by
-        -- The action on the invariant subset is the action on projective space.
-        rw [Projectivization.mk_rep]
-        rfl
-    _ = (q : ℙ K V) := by
-        rw [Projectivization.smul_mk]
-        simp only [LinearEquiv.smul_def, hgpq, Projectivization.mk_rep]
+  -- The action on the invariant subset is the action on projective space; there, `g` maps the
+  -- representative of `p` to that of `q`.
+  rw [SubMulAction.val_smul, Subgroup.smul_def, Subgroup.coe_mk, ← (p : ℙ K V).mk_rep,
+    Projectivization.smul_mk]
+  simp only [LinearEquiv.smul_def, hgpq, Projectivization.mk_rep]
 
 /-- If the polar form of `Q` is nondegenerate and `Q` vanishes on a subspace of dimension at least
 two, then the elementary orthogonal group is nontrivial: for linearly independent vectors `e`, `e'`
@@ -201,33 +190,29 @@ theorem nontrivial_elementaryOrthogonalGroup (hQ : (polarBilin Q).Nondegenerate)
     {W : Submodule K V} (hW : Q.IsTotallyIsotropic W) (hW₂ : 2 ≤ finrank K W) :
     Nontrivial (elementaryOrthogonalGroup Q) := by
   -- Choose two linearly independent vectors `e`, `e'` of `W`.
-  have : FiniteDimensional K W := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨e, he₀⟩ : ∃ e : W, e ≠ 0 :=
-    (Module.finrank_pos_iff_exists_ne_zero (R := K)).mp (by omega)
-  obtain ⟨e', hee'⟩ := exists_linearIndependent_pair_of_one_lt_finrank (R := K) (by omega) he₀
-  have he : Q e = 0 := hW.apply_eq_zero e.property
-  have hee : polar Q e e' = 0 := hW.polar_eq_zero e.property e'.property
-  have hBe : Q.polarBilin e ≠ 0 := fun h =>
-    he₀ (Subtype.ext (hQ.1 e fun y => by rw [h, LinearMap.zero_apply]))
+  obtain ⟨e, heW, e', he'W, hee'⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
+  have he₀ : e ≠ 0 := hee'.ne_zero 0
+  have he : Q e = 0 := hW.apply_eq_zero heW
+  have hee : polar Q e e' = 0 := hW.polar_eq_zero heW he'W
+  have hBe : Q.polarBilin e ≠ 0 := fun h => he₀ (hQ.1 e fun y => by rw [h, LinearMap.zero_apply])
   refine ⟨⟨transvection Q he hee, transvection_mem_elementaryOrthogonalGroup he hee⟩, 1,
     fun h => ?_⟩
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
     ((transvection_eq_one_iff he hee hBe).mp (congrArg Subtype.val h))
-  exact (LinearIndependent.pair_iff' he₀).mp hee' a (Subtype.ext ha)
+  exact (LinearIndependent.pair_iff' he₀).mp hee' a ha
 
 /-- **Iwasawa's criterion for the elementary orthogonal group.** Let the polar form of `Q` be
 nondegenerate, and let `Q` vanish on a subspace of dimension at least two. If the elementary
 orthogonal group is perfect and its action on the singular points of `Q` is quasiprimitive, then
 its quotient by its centre is simple. -/
-theorem isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_commutator_eq_top
+theorem isSimpleGroup_quotient_center_elementaryOrthogonalGroup
+    [Group.IsPerfect (elementaryOrthogonalGroup Q)]
+    [MulAction.IsQuasiPreprimitive (elementaryOrthogonalGroup Q)
+      (singularPointsSubMulAction (elementaryOrthogonalGroup_le_orthogonalGroup (Q := Q)))]
     (hQ : (polarBilin Q).Nondegenerate) {W : Submodule K V} (hW : Q.IsTotallyIsotropic W)
-    (hW₂ : 2 ≤ finrank K W)
-    (hprim : MulAction.IsQuasiPreprimitive (elementaryOrthogonalGroup Q)
-      (singularPointsSubMulAction (elementaryOrthogonalGroup_le_orthogonalGroup (Q := Q))))
-    (hcomm : commutator (elementaryOrthogonalGroup Q) = ⊤) :
+    (hW₂ : 2 ≤ finrank K W) :
     IsSimpleGroup
       (elementaryOrthogonalGroup Q ⧸ Subgroup.center (elementaryOrthogonalGroup Q)) := by
-  have : Group.IsPerfect (elementaryOrthogonalGroup Q) := ⟨hcomm⟩
   have := nontrivial_elementaryOrthogonalGroup hQ hW hW₂
   exact (elementaryOrthogonalIwasawaStructure Q).isSimpleGroup_quotient_center fun _ hg =>
     mem_center_of_forall_smul_eq hQ hW hW₂ elementaryOrthogonalGroup_le_orthogonalGroup hg

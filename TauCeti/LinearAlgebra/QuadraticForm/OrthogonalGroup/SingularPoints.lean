@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
-import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Singular points of a quadratic map
@@ -52,8 +52,6 @@ difference of two vectors that are not.
 * `QuadraticMap.mk_mem_singularPoints_iff`: the point `[v]` is singular exactly when `Q v = 0`.
 * `QuadraticMap.smul_mem_singularPoints_iff`: an isometry preserves and reflects singularity of
   points.
-* `QuadraticMap.IsTotallyIsotropic.singular_induction`: induction over the nonzero singular
-  vectors along orthogonal linearly independent pairs, when `Q` vanishes on a plane.
 * `QuadraticMap.exists_forall_apply_eq_smul_of_forall_mem_span`: a linear map preserving every
   singular line is a scalar.
 * `QuadraticMap.mem_center_of_forall_smul_eq`: an element of a group of isometries that fixes
@@ -124,9 +122,8 @@ variable {H : Subgroup (V ≃ₗ[K] V)} (hH : H ≤ orthogonalGroup Q)
 /-- The carrier of the invariant subset of singular points is the set of singular points. -/
 @[simp]
 theorem coe_singularPointsSubMulAction :
-    (singularPointsSubMulAction hH : Set (ℙ K V)) = Q.singularPoints := by
-  simp only [singularPointsSubMulAction]
-  rfl
+    (singularPointsSubMulAction hH : Set (ℙ K V)) = Q.singularPoints :=
+  (rfl)
 
 /-- Membership in the invariant subset of singular points is singularity. -/
 @[simp]
@@ -162,51 +159,6 @@ private theorem eq_of_apply_eq_smul_of_polar_eq_zero {g : V →ₗ[K] V}
     (by linear_combination (norm := module) hc)
   exact (sub_eq_zero.mp h.1).symm.trans (sub_eq_zero.mp h.2)
 
-/-- **Induction along orthogonal singular vectors.** Let `Q` vanish on a plane `⟨e, e'⟩`. A
-property of vectors that holds for `e`, and that passes from a singular vector to every singular
-vector orthogonal to it and linearly independent of it, holds for all nonzero singular vectors.
-
-In other words, joining orthogonal linearly independent singular vectors makes the nonzero
-singular vectors into a connected graph. A nonzero singular `u` orthogonal to `e` is joined to
-`e` directly or, if it is a multiple of `e`, through `e'`; if `B e u ≠ 0`, the vector
-`e' - (B e' u / B e u) • e` of the plane is orthogonal to both `e` and `u`. -/
-theorem IsTotallyIsotropic.singular_induction {W : Submodule K V} (hW : Q.IsTotallyIsotropic W)
-    {e e' : V} (he : e ∈ W) (he' : e' ∈ W) (hee' : LinearIndependent K ![e, e']) {P : V → Prop}
-    (base : P e)
-    (step : ∀ {x y : V}, Q x = 0 → Q y = 0 → polar Q x y = 0 → LinearIndependent K ![x, y] →
-      P x → P y)
-    {u : V} (hu : Q u = 0) (hu₀ : u ≠ 0) : P u := by
-  have hQe := hW.apply_eq_zero he
-  have he₀ : e ≠ 0 := hee'.ne_zero 0
-  by_cases heu : polar Q e u = 0
-  · by_cases hli : LinearIndependent K ![e, u]
-    · exact step hQe hu heu hli base
-    -- Here `u = c • e` with `c ≠ 0`; pass through `e'`.
-    obtain ⟨c, rfl⟩ : ∃ c : K, c • e = u := by
-      simpa [LinearIndependent.pair_iff' he₀] using hli
-    have hc : c ≠ 0 := by rintro rfl; simp at hu₀
-    refine step (hW.apply_eq_zero he') hu
-      (by rw [polar_smul_right, hW.polar_eq_zero he' he, smul_zero]) ?_
-      (step hQe (hW.apply_eq_zero he') (hW.polar_eq_zero he he') hee' base)
-    rw [← LinearIndependent.pair_symm_iff]
-    simpa using (LinearIndependent.pair_smul_smul_iff (x := e) (y := e')
-      (isUnit_iff_ne_zero.mpr hc) isUnit_one).mpr hee'
-  -- Here `B e u ≠ 0`; the vector `x = e' - (B e' u / B e u) • e` of the plane is orthogonal to
-  -- both `e` and `u`, and serves as a stepping stone.
-  set x := -(polar Q e' u / polar Q e u) • e + e' with hx
-  have hxW : x ∈ W := W.add_mem (W.smul_mem _ he) he'
-  have hex : LinearIndependent K ![e, x] := by
-    rw [hx, LinearIndependent.pair_add_smul_right_iff]
-    exact hee'
-  have hxu : polar Q x u = 0 := by
-    rw [hx, polar_add_left, polar_smul_left, smul_eq_mul, neg_mul, div_mul_cancel₀ _ heu,
-      neg_add_cancel]
-  refine step (hW.apply_eq_zero hxW) hu hxu
-    ((LinearIndependent.pair_iff' (x := x) (hex.ne_zero 1)).mpr fun c hcu => ?_)
-    (step hQe (hW.apply_eq_zero hxW) (hW.polar_eq_zero he hxW) hex base)
-  -- A multiple of `x` is orthogonal to `e`, whereas `u` is not.
-  exact heu (by rw [← hcu, polar_smul_right, hW.polar_eq_zero he hxW, smul_zero])
-
 /-- **A linear map preserving every singular line is a scalar.** Let the polar form of `Q` be
 nondegenerate, and let `Q` vanish on a subspace of dimension at least two. If a linear map `g`
 maps every singular vector `u` into its line `K ∙ u`, then `g` is the multiplication by a
@@ -215,27 +167,22 @@ theorem exists_forall_apply_eq_smul_of_forall_mem_span (hQ : (polarBilin Q).Nond
     {W : Submodule K V} (hW : Q.IsTotallyIsotropic W) (hW₂ : 2 ≤ Module.finrank K W)
     {g : V →ₗ[K] V} (hg : ∀ u, Q u = 0 → g u ∈ K ∙ u) : ∃ a : K, ∀ x, g x = a • x := by
   -- Choose two linearly independent vectors `e`, `e'` of `W`.
-  have : FiniteDimensional K W := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨e, he₀⟩ : ∃ e : W, e ≠ 0 :=
-    (Module.finrank_pos_iff_exists_ne_zero (R := K)).mp (by omega)
-  obtain ⟨e', hee'⟩ := exists_linearIndependent_pair_of_one_lt_finrank (R := K) (by omega) he₀
-  have hli : LinearIndependent K ![(e : V), (e' : V)] :=
-    LinearIndependent.pair_iff.mpr fun s t h =>
-      LinearIndependent.pair_iff.mp hee' s t (Subtype.ext (by simpa using h))
-  have hQe : Q e = 0 := hW.apply_eq_zero e.property
+  obtain ⟨e, he, e', he', hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
+  have he₀ : e ≠ 0 := hli.ne_zero 0
+  have hQe : Q e = 0 := hW.apply_eq_zero he
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hg e hQe)
   -- The eigenvalue `a` of `e` propagates to every singular vector.
   have hsing {u : V} (hu : Q u = 0) : g u = a • u := by
     rcases eq_or_ne u 0 with rfl | hu₀
     · rw [map_zero, smul_zero]
-    refine hW.singular_induction (P := fun u => g u = a • u) e.property e'.property hli ha.symm
+    refine hW.singular_induction (P := fun u => g u = a • u) he he' hli ha.symm
       (fun {x y} hx hy hxy hxyli hgx => ?_) hu hu₀
     obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hg y hy)
     rw [← hb, eq_of_apply_eq_smul_of_polar_eq_zero hg hx hy hxy hxyli hgx hb.symm]
   refine ⟨a, ?_⟩
   -- A vector `x` not orthogonal to `e` is a combination of `e` and a singular vector.
   have hne {x : V} (hx : polar Q x e ≠ 0) : g x = a • x := by
-    have hs : Q (x + -(Q x / polar Q x e) • (e : V)) = 0 := by
+    have hs : Q (x + -(Q x / polar Q x e) • e) = 0 := by
       rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, hQe, polar_smul_right, smul_zero,
         add_zero, smul_eq_mul, neg_mul, div_mul_cancel₀ _ hx, add_neg_cancel]
     have h := hsing hs
@@ -246,7 +193,7 @@ theorem exists_forall_apply_eq_smul_of_forall_mem_span (hQ : (polarBilin Q).Nond
   · -- If `x` is orthogonal to `e`, add to it a vector `y` that is not.
     obtain ⟨y, hy⟩ : ∃ y, polar Q y e ≠ 0 := by
       by_contra! h
-      exact he₀ (Subtype.ext (hQ.1 e fun y => by simpa [polar_comm] using h y))
+      exact he₀ (hQ.1 e fun y => by simpa [polar_comm] using h y)
     have hxy : polar Q (x + y) e ≠ 0 := by rwa [polar_add_left, hx, zero_add]
     have h := hne hxy
     rw [map_add, hne hy, smul_add] at h
