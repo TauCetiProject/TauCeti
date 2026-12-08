@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenPartialHomeomorph
 
 /-!
 # Smooth trivializations and lifts of vector fields
@@ -67,7 +67,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E E' F : Type*} [NormedA
   [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
   [NormedSpace 𝕜 F] {B N Z : Type*} [TopologicalSpace B] [ChartedSpace E B] [TopologicalSpace N]
   [ChartedSpace E' N] [TopologicalSpace Z] [ChartedSpace F Z] {n : WithTop ℕ∞}
-  {proj : Z → B} {e : Trivialization N proj}
+  {proj : Z → B} {e : Trivialization N proj} {X : (b : B) → TangentSpace 𝓘(𝕜, E) b}
   (he : ContMDiffOn 𝓘(𝕜, F) 𝓘(𝕜, E × E') n e e.source)
   (he' : ContMDiffOn 𝓘(𝕜, E × E') 𝓘(𝕜, F) n e.toOpenPartialHomeomorph.symm e.target)
 
@@ -119,9 +119,53 @@ theorem isRegularPoint_proj_of_contMDiffOn (hn : n ≠ 0) {z : Z} (hz : z ∈ e.
   exact ⟨u, (DFunLike.congr_fun (mfderiv_proj_of_contMDiffOn he hn hz) u).trans
     (congrArg Prod.fst hu)⟩
 
+/-! ### The pullback of `(X, 0)` by a trivialization -/
+
+include he he' in
+/-- The derivative of a trivialization `e` which is `C^n`, `n ≠ 0`, with `C^n` inverse sends the
+pullback of `(X, 0)` by `e` to `(X, 0)`. -/
+theorem mfderiv_mpullback_prodVectorField (hn : n ≠ 0) {z : Z} (hz : z ∈ e.source) :
+    mfderiv 𝓘(𝕜, F) 𝓘(𝕜, E × E') e z (VectorField.mpullback 𝓘(𝕜, F) 𝓘(𝕜, E × E') e
+      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(𝕜, E') y)) z) =
+      (X (proj z), 0) := by
+  refine ((isInvertible_mfderiv_of_contMDiffOn he he' hn hz).self_apply_inverse _).trans ?_
+  exact Prod.ext ((Manifold.prodVectorField_fst X _ (e z)).trans (by rw [e.coe_fst hz]))
+    (Manifold.prodVectorField_snd X _ (e z))
+
+include he he' in
+/-- **The local lift of a vector field.** Over the source of a trivialization `e` which is `C^n`,
+`n ≠ 0`, with `C^n` inverse, the pullback of `(X, 0)` by `e` lifts `X`. -/
+theorem mfderiv_proj_mpullback_prodVectorField (hn : n ≠ 0) {z : Z} (hz : z ∈ e.source) :
+    mfderiv 𝓘(𝕜, F) 𝓘(𝕜, E) proj z (VectorField.mpullback 𝓘(𝕜, F) 𝓘(𝕜, E × E') e
+      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(𝕜, E') y)) z) = X (proj z) := by
+  have h := DFunLike.congr_fun (mfderiv_proj_of_contMDiffOn he hn hz)
+    (VectorField.mpullback 𝓘(𝕜, F) 𝓘(𝕜, E × E') e
+      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(𝕜, E') y)) z)
+  -- `(fst ∘ de) v` is `(de v).1` by `ContinuousLinearMap.comp_apply` and `coe_fst'`; `rw` cannot
+  -- see it, because `v` lives in a tangent space of `Z` rather than in the model space `F`.
+  exact h.trans (congrArg Prod.fst (mfderiv_mpullback_prodVectorField he he' hn hz))
+
+include he he' in
+/-- At a point `p w` of the source of `e`, with `p` the inverse of `e`, the pullback of `(X, 0)` is
+the image of `(X w.1, 0)` under the derivative of `p`. -/
+theorem mpullback_prodVectorField_symm_apply (hn : n ≠ 0) {w : B × N} (hw : w ∈ e.target) :
+    VectorField.mpullback 𝓘(𝕜, F) 𝓘(𝕜, E × E') e
+      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(𝕜, E') y))
+      (e.toOpenPartialHomeomorph.symm w) =
+      mfderiv 𝓘(𝕜, E × E') 𝓘(𝕜, F) e.toOpenPartialHomeomorph.symm w ((X w.1, 0) : E × E') := by
+  set p := e.toOpenPartialHomeomorph.symm
+  have hws : p w ∈ e.source := e.map_target hw
+  -- `de` sends both sides to `(X w.1, 0)`, and is injective.
+  refine (isInvertible_mfderiv_of_contMDiffOn he he' hn hws).injective ?_
+  have h₁ := mfderiv_mpullback_prodVectorField (X := X) he he' hn hws
+  rw [e.proj_symm_apply hw] at h₁
+  exact h₁.trans (e.toOpenPartialHomeomorph.mfderiv_apply_mfderiv_symm_apply hw
+    ((he.contMDiffAt (e.open_source.mem_nhds hws)).mdifferentiableAt hn)
+    ((he'.contMDiffAt (e.open_target.mem_nhds hw)).mdifferentiableAt hn) _).symm
+
 end Bundle.Trivialization
 
-/-! ### The pullback of `(X, 0)` by a trivialization -/
+/-! ### Smoothness of the pullback of `(X, 0)` -/
 
 variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -134,48 +178,6 @@ namespace Bundle.Trivialization
 variable {e : Trivialization N proj}
   (he : ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E × E') ∞ e e.source)
   (he' : ContMDiffOn 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ e.toOpenPartialHomeomorph.symm e.target)
-
-include he he' in
-/-- The derivative of a smooth trivialization `e` sends the pullback of `(X, 0)` by `e` to
-`(X, 0)`. -/
-theorem mfderiv_mpullback_prodVectorField {z : Z} (hz : z ∈ e.source) :
-    mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') e z (VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
-      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y)) z) =
-      (X (proj z), 0) := by
-  refine ((isInvertible_mfderiv_of_contMDiffOn he he' (by simp) hz).self_apply_inverse _).trans ?_
-  exact Prod.ext ((Manifold.prodVectorField_fst X _ (e z)).trans (by rw [e.coe_fst hz]))
-    (Manifold.prodVectorField_snd X _ (e z))
-
-include he he' in
-/-- **The local lift of a vector field.** Over the source of a smooth trivialization `e` with
-smooth inverse, the pullback of `(X, 0)` by `e` lifts `X`. -/
-theorem mfderiv_proj_mpullback_prodVectorField {z : Z} (hz : z ∈ e.source) :
-    mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) proj z (VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
-      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y)) z) = X (proj z) := by
-  have h := DFunLike.congr_fun (mfderiv_proj_of_contMDiffOn he (by simp) hz)
-    (VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
-      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y)) z)
-  -- `(fst ∘ de) v` is `(de v).1` by `ContinuousLinearMap.comp_apply` and `coe_fst'`; `rw` cannot
-  -- see it, because `v` lives in a tangent space of `Z` rather than in the model space `F`.
-  exact h.trans (congrArg Prod.fst (mfderiv_mpullback_prodVectorField he he' hz))
-
-include he he' in
-/-- At a point `p w` of the source of `e`, with `p` the inverse of `e`, the pullback of `(X, 0)` is
-the image of `(X w.1, 0)` under the derivative of `p`. -/
-theorem mpullback_prodVectorField_symm_apply {w : B × N} (hw : w ∈ e.target) :
-    VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
-      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y))
-      (e.toOpenPartialHomeomorph.symm w) =
-      mfderiv 𝓘(ℝ, E × E') 𝓘(ℝ, F) e.toOpenPartialHomeomorph.symm w ((X w.1, 0) : E × E') := by
-  set p := e.toOpenPartialHomeomorph.symm
-  have hws : p w ∈ e.source := e.map_target hw
-  -- `de` sends both sides to `(X w.1, 0)`, and is injective.
-  refine (isInvertible_mfderiv_of_contMDiffOn he he' (by simp) hws).injective ?_
-  have h₁ := mfderiv_mpullback_prodVectorField (X := X) he he' hws
-  rw [e.proj_symm_apply hw] at h₁
-  exact h₁.trans (e.toOpenPartialHomeomorph.mfderiv_apply_mfderiv_symm_apply hw
-    ((he.contMDiffAt (e.open_source.mem_nhds hws)).mdifferentiableAt (by simp))
-    ((he'.contMDiffAt (e.open_target.mem_nhds hw)).mdifferentiableAt (by simp)) _).symm
 
 variable [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z]
 
@@ -254,7 +256,7 @@ theorem exists_contMDiff_lift_eq_mpullback_prodVectorField [FiniteDimensional �
       ((e b).open_source.inter (hKc'.isOpen_compl.preimage hπc)).mem_nhds ⟨hb.1, ?_⟩,
       L b, ((e b).contMDiffOn_mpullback_prodVectorField (he b) (he' b) hX).mono
         inter_subset_left,
-      fun z hz ↦ ⟨(e b).mfderiv_proj_mpullback_prodVectorField (he b) (he' b) hz.1,
+      fun z hz ↦ ⟨(e b).mfderiv_proj_mpullback_prodVectorField (he b) (he' b) (by simp) hz.1,
         fun a ha hza ↦ ?_⟩⟩
     · simp only [mem_preimage, mem_compl_iff, mem_iUnion, not_exists]
       exact fun a ha hz ↦ ha.2 (hb.2 a ha.1 hz)

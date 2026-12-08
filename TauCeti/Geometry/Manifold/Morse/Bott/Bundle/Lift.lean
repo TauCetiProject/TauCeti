@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.FiberBundle.Trivialization
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenPartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Descent
 import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Prod
@@ -168,7 +168,7 @@ private theorem exists_morseBottChart_comp [FiniteDimensional ℝ E']
     intro w hw
     simp only [W]
     rw [hY _ (by rw [e.proj_symm_apply hw.1.1]; exact hw.1.2),
-      e.mpullback_prodVectorField_symm_apply he he' hw.1.1]
+      e.mpullback_prodVectorField_symm_apply he he' (by simp) hw.1.1]
     exact (hp.mfderiv_localInverse_apply_mfderiv_apply (by simp) hw.2 _).trans
       (Prod.ext (Manifold.prodVectorField_fst X _ w).symm
         (Manifold.prodVectorField_snd X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y) w).symm)
@@ -241,6 +241,7 @@ theorem IsBottAdaptedPseudoGradient.exists_isBottAdaptedPseudoGradient_comp
       (fun z' hz' ↦ hYK (π z) hcrit' z' (interior_subset hz'))
       (mem_interior_iff_mem_nhds.2 (hKn (π z))) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hcrit')
   · exact (congrArg (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') (e b) z) (hYK b hb z hz)).trans
-      ((e b).mfderiv_mpullback_prodVectorField (he b) (he' b) ((e b).mem_source.2 (hKU b hz).2))
+      ((e b).mfderiv_mpullback_prodVectorField (he b) (he' b) (by simp)
+        ((e b).mem_source.2 (hKU b hz).2))
 
 end TauCeti
