@@ -38,7 +38,7 @@ The Mahler derivation `∂ = (1 + X) d/dX` corresponds to `d/dX` under this subs
 constant coefficient of `∂ ^ k F_a` is `smoothingMoment a k`
 (`PowerSeries.constantCoeff_iterate_mahlerDerivation_smoothingSeries`). When `F_a` is the Amice
 transform of a measure on `ℤ_p`, these constant coefficients are the moments `∫ x ^ k`; the
-measure-theoretic statement is in `TauCeti.NumberTheory.Padics.Measure.SmoothingMoments`.
+measure-theoretic statement is in `TauCeti.NumberTheory.Padics.Measure.Smoothing.Moments`.
 
 The proof avoids every formal inverse of `X`: after substitution, `(exp X - 1) f_a (exp X - 1)` is
 `exp (a X) - 1`, which is `X` times a unit when `a` is a unit, so it can be cancelled. The
