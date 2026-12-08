@@ -233,12 +233,25 @@ noncomputable def indexPageXToPageXApp (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ
       (S.isZero_indexSpectralObject_H_bot hM hHk i r' pq (by omega)) ≫
     (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r' (hr.trans hrr') pq).inv
 
+/-- `indexPageXToPageXApp` is the map `spectralSequencePageXToPageX r r'` of the spectral object of
+the index filtration of the stage `i`, conjugated by `indexSpectralSequenceFunctorObjPageXIso`. -/
+theorem indexPageXToPageXApp_def (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (r' : ℤ) (hrr' : r ≤ r') (i : ι) :
+    S.indexPageXToPageXApp hM h𝒜 hHk r hr pq hrk r' hrr' i =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
+        (CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+            ((S.m i).twistedIndexSubobject_mono hM))).spectralSequencePageXToPageX
+          r r' (by omega) hrr' pq _ rfl (S.isZero_indexSpectralObject_H_bot hM hHk i r pq hrk)
+          (S.isZero_indexSpectralObject_H_bot hM hHk i r' pq (by omega)) ≫
+        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r' (hr.trans hrr') pq).inv :=
+  (rfl)
+
 /-- The canonical map from the page `r` to itself is the identity. -/
 @[simp]
 theorem indexPageXToPageXApp_self (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
     (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
     S.indexPageXToPageXApp hM h𝒜 hHk r hr pq hrk r le_rfl i = 𝟙 _ := by
-  simp [indexPageXToPageXApp]
+  simp [indexPageXToPageXApp_def]
 
 /-- The canonical map to the page `r' + 1` is the canonical map to the page `r'` followed by the
 quotient map `E_{r'} ↠ E_{r'+1}`. -/
@@ -247,7 +260,7 @@ theorem indexPageXToPageXApp_add_one (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
     S.indexPageXToPageXApp hM h𝒜 hHk r hr pq hrk (r' + 1) (by omega) i =
       S.indexPageXToPageXApp hM h𝒜 hHk r hr pq hrk r' hrr' i ≫
         (S.indexNextPageXNatTrans hM h𝒜 hHk r' (hr.trans hrr') pq (by omega)).app i := by
-  simp only [indexPageXToPageXApp, indexNextPageXNatTrans_app, Category.assoc,
+  simp only [indexPageXToPageXApp_def, indexNextPageXNatTrans_app, Category.assoc,
     Iso.inv_hom_id_assoc]
   rw [pageXToNextPageX_eq_spectralSequencePageXToPageX _ r' (r' + 1) rfl (by omega) pq _ _ _ _ rfl
     (S.isZero_indexSpectralObject_H_bot hM hHk i r' pq (by omega))
@@ -305,6 +318,21 @@ noncomputable def indexPageXToAbutmentGradedApp (r : ℤ) (hr : 3 ≤ r) (pq : �
         ((S.m i).twistedIndexSubobject_mono hM))).EInftyIsoCokernel
       pq.2 (pq.1 + pq.2)).hom
 
+/-- `indexPageXToAbutmentGradedApp` is the map `spectralSequencePageXToEInfty` of the spectral
+object of the index filtration of the stage `i`, read on the terms of
+`indexSpectralSequenceFunctor` and followed by `EInftyIsoCokernel`. -/
+theorem indexPageXToAbutmentGradedApp_def (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
+    S.indexPageXToAbutmentGradedApp hM h𝒜 hHk r hr pq hrk i =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
+        (CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+            ((S.m i).twistedIndexSubobject_mono hM))).spectralSequencePageXToEInfty
+          r (by omega) pq _ rfl (S.isZero_indexSpectralObject_H_bot hM hHk i r pq hrk) ≫
+        ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+            ((S.m i).twistedIndexSubobject_mono hM))).EInftyIsoCokernel
+          pq.2 (pq.1 + pq.2)).hom :=
+  (rfl)
+
 /-- The map onto the graded piece of the abutment is an epimorphism. -/
 theorem epi_indexPageXToAbutmentGradedApp (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
     (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
@@ -313,7 +341,7 @@ theorem epi_indexPageXToAbutmentGradedApp (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × 
       ((S.m i).twistedIndexSubobject_mono hM))).spectralSequencePageXToEInfty
         r (by omega) pq _ rfl (S.isZero_indexSpectralObject_H_bot hM hHk i r pq hrk)) :=
     inferInstance
-  rw [indexPageXToAbutmentGradedApp]
+  rw [indexPageXToAbutmentGradedApp_def]
   exact epi_comp _ _
 
 /-- On a page `r' ≥ r` with `b ≤ q + r' - 1`, where `b` bounds the indices of the generators of
@@ -333,7 +361,7 @@ theorem indexPageXToAbutmentGradedApp_eq (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × �
   rw [indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero_hom,
     TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero_eq,
     CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom]
-  rw [indexPageXToAbutmentGradedApp, indexPageXToPageXApp]
+  rw [indexPageXToAbutmentGradedApp_def, indexPageXToPageXApp_def]
   -- The pages of `indexSpectralSequence` are those of the spectral object of the filtration only
   -- after unfolding the abbreviations defining it, so `rw` cannot match the composites.
   erw [Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
