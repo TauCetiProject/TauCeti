@@ -144,7 +144,7 @@ theorem homwiseMapComp_associator {a b c d : B}
     ← comp_whiskerRight_assoc ((e a c).hom.app (f ≫ g)) ((e a c).inv.app (f ≫ g))]
   simp only [Iso.hom_inv_id_app, id_whiskerRight, Category.id_comp]
   erw [whisker_exchange_assoc (F.mapComp f g).hom ((e c d).hom.app h)]
-  simp only [Category.assoc, whisker_exchange_assoc, associator_naturality_left_assoc,
+  simp only [whisker_exchange_assoc, associator_naturality_left_assoc,
     associator_naturality_middle_assoc, associator_naturality_right]
 
 /-- Replace all local functors by naturally isomorphic ones, retaining weak coherence. -/
