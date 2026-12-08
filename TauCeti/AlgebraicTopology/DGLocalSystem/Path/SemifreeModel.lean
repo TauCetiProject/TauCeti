@@ -322,7 +322,8 @@ theorem exists_relSemifreeModel_pathFromChain (hC : pathComponent b ⊆ C) {P : 
   have hFmono : Monotone F := fun k l hkl ↦
     monotone_pathFromChainSkeleton b C H R (by simpa using hkl)
   -- The cells of dimension `n` are quasi-isomorphic to the `n`-th quotient of the filtration.
-  have hQ (n : ℕ) := exists_mapRange_eq_of_equiv (Equiv.sigmaSubtype n)
+  have hQ (n : ℕ) := exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_of_equiv
+    (Equiv.sigmaSubtype n)
     (d := cubicalChainDifferential (MooreLoopSpace B b) R)
     (dM := cubicalChainModuleDifferential (MoorePathFrom B b) H R)
     (c' := fun x : {x : Σ k, cell C k // x.1 = n} ↦ cellPathChain H R τ x.val.1 x.val.2)
