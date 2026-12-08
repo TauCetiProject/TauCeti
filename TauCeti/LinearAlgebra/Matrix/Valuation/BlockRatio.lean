@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.RingTheory.Valuation.Basic
 
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
+
 /-!
 # Integral block ratios and annihilating rows
 
@@ -32,11 +34,13 @@ whose entries outside `ι` have valuation less than `1` exists exactly when `x` 
 block ratio. The proof normalises a row of the left kernel of `x` by an entry of largest
 valuation: the row `(λ, 0)` with `λ x' = 0` if `x'` is singular, and otherwise a row
 `(x'' x'⁻¹)_a - e_a` of the matrix `(x'' x'⁻¹, -1)`. Annihilating rows produce elements
-`1 + u l` that fix `x` (`Matrix.one_add_vecMulVec_mul_eq_self`).
+`1 + u l` that fix `x` (`Matrix.one_add_vecMulVec_mul_eq_self` in
+`TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec`).
 
 ## Main definitions
 
-* `Matrix.HasIntegralBlockRatio`, `Matrix.HasSmallBlockRatio`: the two block ratio conditions.
+* `Matrix.HasIntegralBlockRatio`, `Matrix.HasSmallBlockRatio`: the two block ratio conditions,
+  unfolded by `Matrix.hasIntegralBlockRatio_iff` and `Matrix.hasSmallBlockRatio_iff`.
 * `Matrix.IsAnnihilatingRow`: an integral row annihilating `x` whose block `l ∘ ι` has an entry
   of valuation `1`.
 
@@ -47,8 +51,6 @@ valuation: the row `(λ, 0)` with `λ x' = 0` if `x'` is singular, and otherwise
 * `Matrix.exists_isAnnihilatingRow_iff_not_hasIntegralBlockRatio`: `x` has an annihilating row
   whose entries outside `ι` have valuation less than `1` if and only if it has no integral block
   ratio.
-* `Matrix.one_add_vecMulVec_mul_eq_self`: if `l x = 0`, then `(1 + u l) x = x` for every
-  column `u`.
 
 ## References
 
@@ -98,11 +100,30 @@ structure IsAnnihilatingRow (x : Matrix n r K) (l : n → K) : Prop where
 variable {v ι} {x : Matrix n r K}
 
 omit [Fintype n] in
-/-- If `x' = x.submatrix ι id` is invertible, the rows `ι` of `x * x'⁻¹` form the identity
-matrix. -/
-theorem submatrix_mul_nonsing_inv_submatrix (h : IsUnit (x.submatrix ι id).det) :
-    (x * (x.submatrix ι id)⁻¹).submatrix ι id = 1 := by
-  rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, mul_nonsing_inv _ h]
+/-- Unfolds `Matrix.HasIntegralBlockRatio`. -/
+theorem hasIntegralBlockRatio_iff :
+    HasIntegralBlockRatio v ι x ↔
+      IsUnit (x.submatrix ι id).det ∧ ∀ a b, v ((x * (x.submatrix ι id)⁻¹) a b) ≤ 1 :=
+  .rfl
+
+omit [Fintype n] in
+/-- Unfolds `Matrix.HasSmallBlockRatio`. -/
+theorem hasSmallBlockRatio_iff :
+    HasSmallBlockRatio v ι x ↔ IsUnit (x.submatrix ι id).det ∧
+      ∀ a ∉ Set.range ι, ∀ b, v ((x * (x.submatrix ι id)⁻¹) a b) < 1 :=
+  .rfl
+
+omit [Fintype n] in
+/-- A matrix with an integral block ratio has an invertible block `x.submatrix ι id`. -/
+theorem HasIntegralBlockRatio.isUnit_det (h : HasIntegralBlockRatio v ι x) :
+    IsUnit (x.submatrix ι id).det :=
+  h.1
+
+omit [Fintype n] in
+/-- A matrix with a small block ratio has an invertible block `x.submatrix ι id`. -/
+theorem HasSmallBlockRatio.isUnit_det (h : HasSmallBlockRatio v ι x) :
+    IsUnit (x.submatrix ι id).det :=
+  h.1
 
 omit [Fintype r] [DecidableEq r] in
 /-- **Normalising a row of the left kernel.** Let `μ x = 0`, and let `μ (ι b)` be a nonzero entry
@@ -158,7 +179,7 @@ theorem exists_isAnnihilatingRow_of_one_le {a : n}
   have h : IsUnit (x.submatrix ι id).det := by
     by_contra h
     simp [nonsing_inv_apply_not_isUnit _ h] at hge
-  set y := x * (x.submatrix ι id)⁻¹ with hy
+  set y := x * (x.submatrix ι id)⁻¹
   have : Nonempty r := ⟨b₀⟩
   obtain ⟨b, hb⟩ : ∃ b, ∀ c, v (y a c) ≤ v (y a b) := Finite.exists_max _
   -- The row `a` of the matrix `(x'' x'⁻¹, -1)` annihilates `x`.
@@ -169,9 +190,9 @@ theorem exists_isAnnihilatingRow_of_one_le {a : n}
     rw [show μ c = -(Pi.single a 1 : n → K) c by
       simp [μ, Function.extend_apply' _ _ _ fun ⟨d, hd⟩ ↦ hc ⟨d, hd⟩], Valuation.map_neg]
     by_cases hca : c = a <;> simp [hca]
+  have hyx : y * x.submatrix ι id = x := nonsing_inv_mul_cancel_right _ _ h
   have hμ : μ ᵥ* x = 0 := by
-    rw [sub_vecMul, extend_zero_vecMul ι.injective, single_one_vecMul, row, ← mul_apply_eq_vecMul,
-      hy, nonsing_inv_mul_cancel_right _ _ h, sub_self]
+    simp [μ, sub_vecMul, extend_zero_vecMul ι.injective, ← mul_apply_eq_vecMul, hyx, row_apply']
   obtain ⟨l, hl, hlt⟩ := exists_isAnnihilatingRow_of_le (ι := ι) hμ (b := b)
     (by simpa [μ_apply] using ((zero_lt_one.trans_le (hge.trans (hb b₀)))).ne') fun c ↦ by
       by_cases hc : c ∈ Set.range ι
@@ -194,9 +215,7 @@ theorem valuation_lt_one_of_vecMul_eq_zero {l : n → K} (hl : l ᵥ* x = 0)
   have hsum : l (ι b) + ∑ a ∈ (univ.map ι)ᶜ, l a * y a b = 0 := by
     have hb : (l ᵥ* y) b = 0 := by rw [hy, ← vecMul_vecMul, hl, zero_vecMul, Pi.zero_apply]
     rw [vecMul, dotProduct, ← sum_add_sum_compl (univ.map ι), sum_map] at hb
-    have hid (c : r) : y (ι c) b = (1 : Matrix r r K) c b :=
-      congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
-    simpa [hid, Matrix.one_apply] using hb
+    simpa [hy, mul_nonsing_inv_submatrix_apply_self h, Matrix.one_apply] using hb
   rw [eq_neg_of_add_eq_zero_left hsum, Valuation.map_neg]
   exact v.map_sum_lt one_ne_zero fun a ha ↦ hlt a (by simpa using ha) b
 
@@ -244,18 +263,9 @@ theorem exists_isAnnihilatingRow_iff_not_hasIntegralBlockRatio :
     -- The rows `ι` of `x * x'⁻¹` form the identity matrix, so `a` lies outside `ι`.
     have ha : a ∉ Set.range ι := by
       rintro ⟨c, rfl⟩
-      have hid : (x * (x.submatrix ι id)⁻¹) (ι c) b = (1 : Matrix r r K) c b :=
-        congrFun₂ (submatrix_mul_nonsing_inv_submatrix (Ne.isUnit hdet)) c b
-      rw [hid, Matrix.one_apply] at hgt
+      rw [mul_nonsing_inv_submatrix_apply_self (Ne.isUnit hdet), Matrix.one_apply] at hgt
       split_ifs at hgt <;> simp at hgt
     obtain ⟨l, hl, hlt⟩ := exists_isAnnihilatingRow_of_one_le ha hgt.le
     exact ⟨l, hl, hlt hgt⟩
-
-omit [Fintype r] [DecidableEq r] in
-/-- **Shears fixing `x`.** If the row `l` annihilates `x`, then `(1 + u l) x = x` for every
-column `u`. -/
-theorem one_add_vecMulVec_mul_eq_self [DecidableEq n] {l : n → K} (hl : l ᵥ* x = 0) (u : n → K) :
-    (1 + vecMulVec u l) * x = x := by
-  rw [Matrix.add_mul, Matrix.one_mul, vecMulVec_mul, hl, vecMulVec_zero, add_zero]
 
 end Matrix
