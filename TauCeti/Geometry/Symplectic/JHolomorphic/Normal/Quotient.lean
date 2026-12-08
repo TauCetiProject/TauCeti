@@ -49,8 +49,6 @@ and `p` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq`).
   class of `D_f ξ` is `D_N` of the normal class of `ξ`.
 * `TauCeti.SmoothEmbedding.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator`: the normal
   Cauchy–Riemann operator of a smooth pseudoholomorphic embedding is smooth.
-* `TauCeti.SmoothEmbedding.contMDiffVectorBundle_normalComplexStructure`: the complex normal bundle
-  is a smooth vector bundle.
 
 ## References
 
@@ -273,39 +271,6 @@ end Quotient
 
 section Smooth
 
-omit [I'.Boundaryless] [RiemannianBundle fun y : X ↦ TangentSpace I' y] in
-/-- The structure `J_N` is a smooth field of endomorphisms of the normal bundle of `f`. -/
-private theorem contMDiff_normalComplexStructure :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, P →L[ℝ] P)) ∞
-      (fun b ↦ TotalSpace.mk' (P →L[ℝ] P)
-        (E := fun b ↦ f.isImmersion.NormalSpace b hn →L[ℝ] f.isImmersion.NormalSpace b hn) b
-        ((JN).toFun b)) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := by simp
-  have : IsManifold 𝓘(ℝ, ℂ) (∞ + 1) S := by rw [show (∞ : ℕ∞ω) + 1 = ∞ by simp]; infer_instance
-  exact (f.contMDiff_normalComplexStructureAt_hom_bundle (m := ∞) hn J hm hdim hJ).congr fun b ↦
-    congrArg (TotalSpace.mk' _ b)
-      (ContinuousLinearMap.ext fun w ↦ normalComplexStructure_apply f hn J hdim hJ b w)
-
-omit [I'.Boundaryless] [RiemannianBundle fun y : X ↦ TangentSpace I' y] in
-/-- The normal bundle of a smooth embedding whose tangent spaces are `J`-invariant, viewed with the
-complex structure `J_N`, is a smooth vector bundle. -/
-theorem contMDiffVectorBundle_normalComplexStructure :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-    ContMDiffVectorBundle ∞ G (JN).Fiber 𝓘(ℝ, ℂ) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := by simp
-  have : IsManifold 𝓘(ℝ, ℂ) (∞ + 1) S := by rw [show (∞ : ℕ∞ω) + 1 = ∞ by simp]; infer_instance
-  have : IsManifold I' (∞ + 1) X := by rw [show (∞ : ℕ∞ω) + 1 = ∞ by simp]; infer_instance
-  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
-  exact (JN).contMDiffVectorBundle_fiber G (f.contMDiff_normalComplexStructure J hn hdim hJ)
-
 variable [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
 /-- **The normal Cauchy–Riemann operator is smooth.** For a smooth pseudoholomorphic embedding `f`
@@ -324,13 +289,12 @@ theorem contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   refine ⟨fun {ν} hν ↦ ?_⟩
-  have htop : (∞ : ℕ∞ω) + 1 = ∞ := by simp
-  have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := htop.le
-  have : IsManifold 𝓘(ℝ, ℂ) (∞ + 1) S := by rw [htop]; infer_instance
-  have : IsManifold I' (∞ + 1) X := by rw [htop]; infer_instance
+  have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := by simp
+  have : IsManifold 𝓘(ℝ, ℂ) (∞ + 1) S := .of_le hm
+  have : IsManifold I' (∞ + 1) X := .of_le hm
   let := f.normalSpaceContMDiffVectorBundle hn hm hdim
   -- `J_N` is a smooth field of endomorphisms of the normal bundle.
-  have hJN := f.contMDiff_normalComplexStructure J hn hdim hJ
+  have hJN := f.contMDiff_normalComplexStructure hn J hm hdim hJ
   -- The section `ν`, read in the real normal bundle, is smooth, and so is its orthogonal lift.
   have hν' := (JN).contMDiff_section_fiberEquiv G hJN
     ((contMDiffOn_univ.1 hν).of_le le_self_add)
