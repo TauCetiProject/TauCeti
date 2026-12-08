@@ -44,7 +44,7 @@ example (hv : ¬(v.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime) : ¬v.IsSpecialI
 
 /-- A prime of residue degree two over `ℤ` is not special inert. -/
 example (hv : v.inertiaDeg ℤ = 2) : ¬v.IsSpecialInert F := fun h ↦ by
-  rw [h.inertiaDeg_eq_one] at hv
+  rw [h.inertiaDeg_int_eq_one] at hv
   omega
 
 end Generic

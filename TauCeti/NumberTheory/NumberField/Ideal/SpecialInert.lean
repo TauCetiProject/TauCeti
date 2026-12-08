@@ -46,8 +46,9 @@ maps maximal real subfields to each other.
 
 ## Main results
 
-* `Ideal.IsSpecialInert.inertiaDeg_eq_one`, `Ideal.IsSpecialInert.ramificationIdx_eq_one`: a
-  special inert prime has residue degree one and is unramified over `ℤ`.
+* `Ideal.IsSpecialInert.inertiaDeg_int_eq_one`,
+  `Ideal.IsSpecialInert.ramificationIdx_int_eq_one`: a special inert prime has residue degree one
+  and is unramified over `ℤ`.
 * `Ideal.IsSpecialInert.inertiaDeg_map`, `Ideal.IsSpecialInert.ramificationIdx_map`: the prime
   `v 𝓞 F` has residue degree `[F : K]` and ramification index one over `v`.
 * `Ideal.IsSpecialInert.of_inertiaDeg_eq_finrank`: special inertness from a prime above `v` of
@@ -71,7 +72,7 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- A prime `v` of a number field `K` is *special inert* in an extension `F` of `K` if its
 absolute norm is an odd rational prime `p`, the prime `p` is unramified in `F`, and `v` stays
 prime in `𝓞 F`. Prime absolute norm makes `v` a nonzero prime of residue degree one over `p`
-(`Ideal.IsSpecialInert.isMaximal`, `Ideal.IsSpecialInert.inertiaDeg_eq_one`).
+(`Ideal.IsSpecialInert.isMaximal`, `Ideal.IsSpecialInert.inertiaDeg_int_eq_one`).
 
 For a CM field `F` over its maximal real subfield `F⁺ = K` these are the special inert places of
 Liu–Tian–Xiao–Zhang–Zhu, Definition 3.3.4: places of `F⁺` inert in `F`, over an odd prime `p`
@@ -107,7 +108,7 @@ theorem liesOver (h : v.IsSpecialInert F) : v.LiesOver (span {(absNorm v : ℤ)}
   liesOver_span_absNorm_of_prime h.prime_absNorm
 
 /-- A special inert prime has residue degree one over `ℤ`: its residue field is `𝔽_p`. -/
-theorem inertiaDeg_eq_one (h : v.IsSpecialInert F) : v.inertiaDeg ℤ = 1 :=
+theorem inertiaDeg_int_eq_one (h : v.IsSpecialInert F) : v.inertiaDeg ℤ = 1 :=
   inertiaDeg_int_eq_one_of_prime_absNorm h.prime_absNorm
 
 /-- The prime `v 𝓞 F` above a special inert prime `v` lies over `v`. -/
@@ -128,7 +129,7 @@ theorem ramificationIdx_int_map (h : v.IsSpecialInert F) :
     (LiesOver.trans (v.map (algebraMap (𝓞 K) (𝓞 F))) v _)
 
 /-- A special inert prime is unramified over `ℤ`. -/
-theorem ramificationIdx_eq_one (h : v.IsSpecialInert F) : v.ramificationIdx ℤ = 1 := by
+theorem ramificationIdx_int_eq_one (h : v.IsSpecialInert F) : v.ramificationIdx ℤ = 1 := by
   have := h.liesOver_map
   exact Nat.eq_one_of_mul_eq_one_right
     ((ramificationIdx_tower v (v.map (algebraMap (𝓞 K) (𝓞 F)))).symm.trans
@@ -155,7 +156,7 @@ theorem inertiaDeg_map (h : v.IsSpecialInert F) :
 theorem inertiaDeg_int_map (h : v.IsSpecialInert F) :
     (v.map (algebraMap (𝓞 K) (𝓞 F))).inertiaDeg ℤ = finrank K F := by
   have := h.liesOver_map
-  rw [inertiaDeg_tower v (v.map (algebraMap (𝓞 K) (𝓞 F))), h.inertiaDeg_eq_one, one_mul,
+  rw [inertiaDeg_tower v (v.map (algebraMap (𝓞 K) (𝓞 F))), h.inertiaDeg_int_eq_one, one_mul,
     h.inertiaDeg_map]
 
 /-- **Special inertness from residue degrees.** A prime `v` of odd prime absolute norm `p`, with
