@@ -1,0 +1,329 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Wkp.BrambleHilbert
+public import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Evaluation
+public import TauCeti.Analysis.Sobolev.Wkp.Polynomial
+public import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
+
+/-!
+# Lagrange interpolation error on shape-regular cells
+
+Let `K` be a `d`-simplex of `ℝᵈ` with diameter `h_K` and inscribed-ball diameter `ρ_K`, and let
+`h_K ≤ σ ρ_K`. For `1 ≤ k`, `r ≤ k + 1`, `m ≤ r` and `d < r p` (or `p = 1` and `d ≤ r`), this
+file proves the local error estimate of Lagrange interpolation of degree `k`
+(`TauCeti.exists_lagrangeInterpolation_error_le`): if `u ∈ W^{r,p}(int K)` is represented by a
+function `f` continuous on the closed cell and `q` is the Lagrange interpolant of `f`, then
+`f - q` is represented by some `e ∈ W^{r,p}(int K)` with
+
+`|e|_{m,p} ≤ C h_K ^ (r - m) |u|_{r,p}`,
+
+where `C` depends only on `d, k, r, m, p` and `σ`. On a mesh whose cells all satisfy
+`h_K ≤ σ ρ_K`, a function of the Lagrange space agreeing with `f` at the global nodes is the
+local interpolant on every cell, so the same bound holds cell by cell with one constant
+(`TauCeti.exists_globalInterpolation_error_le`). These are the interpolation estimates from
+which convergence rates of the finite element method follow.
+
+The estimate is proved on the cell itself. The open cell is star-shaped with respect to its
+inscribed ball, of radius `ρ_K / 2`, so its chunkiness is at most `2σ`, and the Bramble–Hilbert
+lemma `TauCeti.Wkp.exists_bramble_hilbert` gives a polynomial `q_b` of degree `r - 1 ≤ k` with
+`|u - q_b|_{j,p} ≤ C h_K ^ (r - j) |u|_{r,p}`. Interpolation reproduces `q_b`, so the error is
+`(u - q_b) - (q - q_b)`. The pointwise bound for continuous representatives
+(`TauCeti.Wkp.exists_abs_preciseRepresentative_le_sum_seminorm`) bounds the nodal values of
+`q - q_b` by `C h_K ^ (r - d/p) |u|_{r,p}`, and a polynomial with nodal values at most `B` has
+`|v|_{m,p} ≤ C h_K ^ (d/p - m) B` (`TauCeti.exists_seminorm_le_of_forall_abs_node_le`), by the
+bound `k ^ k` on the Lagrange basis functions (`Affine.Simplex.abs_lagrangeBasis_le`) and the
+local inverse estimate `TauCeti.exists_inverse_estimate` from `L^∞`.
+
+## Main results
+
+* `TauCeti.exists_seminorm_le_of_forall_abs_node_le`: the Sobolev seminorms of a polynomial on a
+  shape-regular cell are bounded by its values at the Lagrange nodes.
+* `TauCeti.exists_lagrangeInterpolation_error_le`: the local interpolation error estimate.
+* `TauCeti.exists_globalInterpolation_error_le`: the interpolation error on a shape-regular mesh,
+  cell by cell.
+
+## References
+
+* A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
+  2021, Theorem 11.13 and Corollary 19.8.
+* S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
+  Springer, 2008, (4.4.20).
+-/
+
+public section
+
+open Metric Set MeasureTheory Affine
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Stability of polynomials with bounded nodal values** on shape-regular cells. Let `m ≤ r`
+and `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such that for every `d`-simplex `K`
+of `ℝᵈ` with `h_K ≤ σ ρ_K`, every `v ∈ W^{r,p}(int K)` represented by a polynomial `q` of degree
+at most `k` whose values at the Lagrange nodes of degree `k` are at most `B` in absolute value
+satisfies `|v|_{m,p} ≤ C h_K ^ (d/p - m) B`. -/
+theorem exists_seminorm_le_of_forall_abs_node_le (σ : ℝ) (k m : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ {r : ℕ} (hm : m ≤ r) (v : Wkp volume K.cellOpen p r)
+        {q : EuclideanSpace ℝ (Fin d) → ℝ}, q ∈ polynomialsDegLE (Fin d) k →
+        ⇑(Wkp.value r v) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q →
+        ∀ {B : ℝ}, (∀ α, |q (K.node k α)| ≤ B) →
+          Wkp.seminorm r m hm v ≤ C * K.cellDiam ^ ((d : ℝ) / p.toReal - m) * B := by
+  obtain ⟨C₀, hC₀, hC₀K⟩ := exists_inverse_estimate (d := d) k (Nat.zero_le m) (p := ⊤) (q := p)
+    le_top Fact.out σ
+  set N : ℝ := Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k
+  refine ⟨C₀ * N, by positivity, fun K hK r hm v q hq hv B hB ↦ ?_⟩
+  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
+  have hB₀ : 0 ≤ B := by
+    have : Nonempty (LatticeIndex d k) := Fintype.card_pos_iff.mp
+      (by rw [LatticeIndex.card]; exact Nat.choose_pos (Nat.le_add_left d k))
+    exact (abs_nonneg _).trans (hB (Classical.arbitrary _))
+  -- On the closed cell, `q = ∑_α q(a_α) θ_α` is bounded by `N B`.
+  have hsup : ∀ x ∈ K.closedInterior, ‖iteratedFDeriv ℝ 0 q x‖ ≤ N * B := by
+    intro x hx
+    rw [norm_iteratedFDeriv_zero, ← K.sum_smul_lagrangeBasis_eq hspan hq, Finset.sum_apply,
+      Real.norm_eq_abs]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ α, |(q (K.node k α) • K.lagrangeBasis hspan k α) x|
+        ≤ ∑ _α : LatticeIndex d k, B * (k : ℝ) ^ k := Finset.sum_le_sum fun α _ ↦ by
+          rw [Pi.smul_apply, smul_eq_mul, abs_mul]
+          exact mul_le_mul (hB α) (K.abs_lagrangeBasis_le hspan α hx) (abs_nonneg _) hB₀
+      _ = N * B := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, N]; ring
+  have hcont : Continuous (iteratedFDeriv ℝ 0 q) :=
+    (contDiff_of_mem_polynomialsDegLE hq).continuous_iteratedFDeriv le_top
+  have hinf : eLpNorm (iteratedFDeriv ℝ 0 q) ⊤ (volume.restrict K.closedInterior) ≤
+      ENNReal.ofReal (N * B) := by
+    rw [eLpNorm_exponent_top hcont.aestronglyMeasurable]
+    exact eLpNormEssSup_le_of_ae_bound
+      ((ae_restrict_iff' K.isClosed_closedInterior.measurableSet).2 (.of_forall hsup))
+  have hexp : ((0 : ℕ) : ℝ) - m + d * (p⁻¹.toReal - (⊤ : ℝ≥0∞)⁻¹.toReal) =
+      (d : ℝ) / p.toReal - m := by
+    simp only [ENNReal.toReal_inv, ENNReal.inv_top, ENNReal.toReal_zero, Nat.cast_zero]
+    ring
+  rw [Wkp.seminorm_eq_lpNorm_of_contDiffOn hm v (contDiff_of_mem_polynomialsDegLE hq).contDiffOn
+    hv, ← toReal_eLpNorm]
+  have hh : 0 ≤ K.cellDiam ^ ((d : ℝ) / p.toReal - m) := Real.rpow_nonneg K.cellDiam_nonneg _
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  calc eLpNorm (iteratedFDeriv ℝ m q) p (volume.restrict (K.cellOpen : Set _))
+      ≤ eLpNorm (iteratedFDeriv ℝ m q) p (volume.restrict K.closedInterior) :=
+        eLpNorm_mono_measure _ (Measure.restrict_mono K.cellOpen_subset_closedInterior le_rfl)
+    _ ≤ _ := hC₀K K hK q hq
+    _ ≤ ENNReal.ofReal (C₀ * K.cellDiam ^ ((d : ℝ) / p.toReal - m)) * ENNReal.ofReal (N * B) := by
+        rw [hexp]
+        gcongr
+    _ = _ := by
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        ring_nf
+
+/-- On a cell with `h_K ≤ σ ρ_K`, the open cell has chunkiness at most `2σ` with respect to the
+inscribed ball, of radius `ρ_K / 2`. -/
+private theorem diam_cellOpen_le {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) :
+    diam (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) ≤ 2 * σ * K.inradius := by
+  rw [K.diam_cellOpen (K.affineSpan_eq_top finrank_euclideanSpace_fin), mul_comm 2 σ, mul_assoc,
+    ← Simplex.cellInball_def]
+  exact hK
+
+/-- The continuous representative of `w ∈ W^{r,p}(int K)` above the critical exponent is bounded
+on the closed cell, uniformly over shape-regular cells, by the diameter-weighted seminorms. -/
+private theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r : ℕ)
+    (hsob : (d : ℝ≥0∞) < r * p ∨ (p = 1 ∧ d ≤ r)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ (w : Wkp volume K.cellOpen p r)
+        {g : EuclideanSpace ℝ (Fin d) → ℝ}, ContinuousOn g K.closedInterior →
+        ⇑(Wkp.value r w) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] g →
+        ∀ x ∈ K.closedInterior, |g x| ≤ C * ∑ j : Fin (r + 1),
+          K.cellDiam ^ ((j : ℝ) - d / p.toReal) * Wkp.seminorm r j j.is_le w := by
+  obtain ⟨C, hC⟩ := Wkp.exists_abs_preciseRepresentative_le_sum_seminorm
+    (volume : Measure (EuclideanSpace ℝ (Fin d))) r p (2 * σ)
+    (by simpa only [Fintype.card_fin] using hsob)
+  refine ⟨|C|, abs_nonneg C, fun K hK w g hg hw x hx ↦ ?_⟩
+  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
+  set S := ∑ j : Fin (r + 1), K.cellDiam ^ ((j : ℝ) - d / p.toReal) * Wkp.seminorm r j j.is_le w
+  have hS : 0 ≤ S := Finset.sum_nonneg fun j _ ↦
+    mul_nonneg (Real.rpow_nonneg K.cellDiam_nonneg _) (apply_nonneg _ _)
+  have hopen : K.cellOpen.carrier ⊆ g ⁻¹' {t | |t| ≤ |C| * S} := by
+    intro y hy
+    have h := hC K.cellOpen K.incenter K.inradius
+      (K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior) K.inradius_pos
+      (fun z hz ↦ K.starConvex_cellOpen hspan hz)
+      (diam_cellOpen_le hK) w y hy
+    rw [MeasureTheory.eqOn_preciseRepresentative_of_continuousOn K.cellOpen.isOpen
+      (Lp.locallyIntegrableOn _ Fact.out) hw (hg.mono K.cellOpen_subset_closedInterior) hy,
+      K.diam_cellOpen hspan, Fintype.card_fin] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_abs_self C) hS)
+  -- The bound passes from the open cell to its closure, the closed cell.
+  rw [← K.closure_cellOpen hspan] at hx hg
+  exact closure_minimal (image_subset_iff.2 hopen)
+    (isClosed_le continuous_abs continuous_const) (hg.image_closure ⟨x, hx, rfl⟩)
+
+/-- The Bramble–Hilbert lemma on shape-regular cells, for every order `j ≤ s + 1`: some
+polynomial `q_b` of degree at most `s` has `|u - q_b|_{j,p} ≤ C h_K ^ (s + 1 - j) |u|_{s+1,p}`. -/
+private theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ u : Wkp volume K.cellOpen p (s + 1),
+        ∃ qb ∈ polynomialsDegLE (Fin d) s, ∃ w : Wkp volume K.cellOpen p (s + 1),
+          ⇑(Wkp.value (s + 1) w) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))]
+            (fun x ↦ Wkp.value (s + 1) u x - qb x) ∧
+          ∀ (j : ℕ) (hj : j ≤ s + 1), Wkp.seminorm (s + 1) j hj w ≤
+            C * K.cellDiam ^ (s + 1 - j) * Wkp.seminorm (s + 1) (s + 1) le_rfl u := by
+  obtain ⟨C, hC⟩ := Wkp.exists_bramble_hilbert (μ := volume) (p := p) (ι := Fin d) s (2 * σ)
+  refine ⟨max C 1, zero_le_one.trans (le_max_right _ _), fun K hK u ↦ ?_⟩
+  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
+  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) :=
+    K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+  obtain ⟨qb, hqb, w, hw, hwj⟩ := hC K.cellOpen K.incenter K.inradius hb K.inradius_pos
+    (fun z hz ↦ K.starConvex_cellOpen hspan hz)
+    (diam_cellOpen_le hK) u
+  refine ⟨qb, hqb, w, hw, fun j hj ↦ ?_⟩
+  rcases hj.lt_or_eq with hj | rfl
+  · rw [← K.diam_cellOpen hspan]
+    exact (hwj j (by omega)).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+      (le_max_left _ _) (pow_nonneg diam_nonneg _)) (apply_nonneg _ _))
+  -- At the top order, subtracting a polynomial of degree `s` leaves the seminorm unchanged.
+  have hwP : w = u - Wkp.polynomialL hb (s + 1) s ⟨qb, hqb⟩ :=
+    Wkp.ext (s + 1) <| Lp.ext <| hw.trans <| by
+      filter_upwards [Wkp.value_sub_ae (s + 1) u (Wkp.polynomialL hb (s + 1) s ⟨qb, hqb⟩),
+        Wkp.value_polynomialL_ae (mu := volume) (p := p) hb (s + 1) s ⟨qb, hqb⟩] with x h₁ h₂
+      rw [h₁, Pi.sub_apply, h₂]
+  rw [hwP, Wkp.seminorm_sub_polynomialL hb s.lt_succ_self le_rfl, Nat.sub_self, pow_zero, mul_one]
+  exact le_mul_of_one_le_left (apply_nonneg _ _) (le_max_right _ _)
+
+/-- Summing the diameter-weighted bounds `h ^ (j - a) c_j` with `c_j ≤ C h ^ (s + 1 - j) t` over
+`j ≤ s + 1` gives `(s + 2) C h ^ (s + 1 - a) t`. -/
+private theorem sum_rpow_mul_le {h C t a : ℝ} (hh : 0 < h) {s : ℕ} {c : Fin (s + 2) → ℝ}
+    (hc : ∀ j : Fin (s + 2), c j ≤ C * h ^ (s + 1 - (j : ℕ)) * t) :
+    ∑ j : Fin (s + 2), h ^ ((j : ℝ) - a) * c j ≤ (s + 2) * C * h ^ ((s + 1 : ℝ) - a) * t := by
+  calc _ ≤ ∑ _j : Fin (s + 2), C * h ^ ((s + 1 : ℝ) - a) * t :=
+        Finset.sum_le_sum fun j _ ↦ by
+          refine (mul_le_mul_of_nonneg_left (hc j) (Real.rpow_nonneg hh.le _)).trans_eq ?_
+          have hpow : h ^ ((j : ℝ) - a) * h ^ (s + 1 - (j : ℕ)) = h ^ ((s + 1 : ℝ) - a) := by
+            rw [← Real.rpow_natCast, ← Real.rpow_add hh, Nat.cast_sub j.is_le]
+            push_cast
+            ring_nf
+          rw [← hpow]
+          ring
+    _ = _ := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      push_cast
+      ring
+
+/-- **Local interpolation error** of Lagrange interpolation on shape-regular cells. Let `1 ≤ k`,
+`r ≤ k + 1`, `m ≤ r`, `1 ≤ p ≤ ∞`, and let `d < r p`, or `p = 1` and `d ≤ r`. For every real `σ`
+there is `C ≥ 0` such that for every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K`, every
+`u ∈ W^{r,p}(int K)` represented by a function `f` continuous on the closed cell, and every
+Lagrange interpolant `q` of degree `k` of `f` on `K`, the error `f - q` is represented by some
+`e ∈ W^{r,p}(int K)` with `|e|_{m,p} ≤ C h_K ^ (r - m) |u|_{r,p}`. -/
+theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 ≤ k) (hrk : r ≤ k + 1)
+    (hm : m ≤ r) (hsob : (d : ℝ≥0∞) < r * p ∨ (p = 1 ∧ d ≤ r)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball →
+      ∀ (u : Wkp volume K.cellOpen p r) (f q : EuclideanSpace ℝ (Fin d) → ℝ),
+        ContinuousOn f K.closedInterior →
+        ⇑(Wkp.value r u) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f →
+        K.IsLagrangeInterpolant k f q →
+        ∃ e : Wkp volume K.cellOpen p r,
+          ⇑(Wkp.value r e) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))]
+            f - q ∧
+          Wkp.seminorm r m hm e ≤ C * K.cellDiam ^ (r - m) * Wkp.seminorm r r le_rfl u := by
+  obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := Nat.exists_eq_add_one.2 <| by
+    rcases hsob with h | ⟨-, h⟩
+    · by_contra! h0
+      simp [Nat.le_zero.1 h0] at h
+    · exact (Nat.pos_of_neZero d).trans_le h
+  obtain ⟨C₁, hC₁, hC₁K⟩ := exists_bramble_hilbert_of_cellDiam_le (d := d) (p := p) σ s
+  obtain ⟨C₂, hC₂, hC₂K⟩ := exists_abs_le_sum_seminorm_of_mem_closedInterior σ (s + 1) hsob
+  obtain ⟨C₃, hC₃, hC₃K⟩ := exists_seminorm_le_of_forall_abs_node_le (d := d) (p := p) σ k m
+  refine ⟨C₁ + C₃ * (C₂ * ((s + 2) * C₁)), by positivity, fun K hK u f q hf hu hq ↦ ?_⟩
+  obtain ⟨hqk, hqn⟩ := K.isLagrangeInterpolant_iff.1 hq
+  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) :=
+    K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+  have hh : 0 < K.cellDiam := K.cellDiam_pos
+  set h := K.cellDiam
+  set t := Wkp.seminorm (s + 1) (s + 1) le_rfl u
+  -- The Bramble–Hilbert polynomial `q_b` of degree `s ≤ k` and the remainder `w = u - q_b`.
+  obtain ⟨qb, hqb, w, hw, hwj⟩ := hC₁K K hK u
+  have hqbk : qb ∈ polynomialsDegLE (Fin d) k := polynomialsDegLE_mono _ (by omega) hqb
+  set P := Wkp.polynomialL (mu := volume) (p := p) hb (s + 1) k
+  -- The nodal values of `q - q_b` are those of `f - q_b`, the continuous representative of `w`.
+  have hwg : ⇑(Wkp.value (s + 1) w) =ᵐ[volume.restrict (K.cellOpen : Set _)] f - qb := by
+    filter_upwards [hw, hu] with x h₁ h₂
+    rw [h₁, h₂, Pi.sub_apply]
+  have hnode (α : LatticeIndex d k) :
+      |(q - qb) (K.node k α)| ≤ C₂ * ((s + 2) * C₁ * h ^ ((s + 1 : ℝ) - d / p.toReal) * t) := by
+    rw [Pi.sub_apply, hqn α]
+    exact (hC₂K K hK w
+      (hf.sub (contDiff_of_mem_polynomialsDegLE hqb (n := 0)).continuous.continuousOn) hwg _
+      (K.node_mem_closedInterior hk α)).trans
+      (mul_le_mul_of_nonneg_left (sum_rpow_mul_le hh fun j ↦ hwj j j.is_le) hC₂)
+  -- The error is `e = w - (q - q_b)`, whose value is `(f - q_b) - (q - q_b) = f - q`.
+  refine ⟨w - P (⟨q, hqk⟩ - ⟨qb, hqbk⟩), ?_, ?_⟩
+  · filter_upwards [Wkp.value_sub_ae (s + 1) w (P (⟨q, hqk⟩ - ⟨qb, hqbk⟩)),
+      Wkp.value_polynomialL_ae (mu := volume) (p := p) hb (s + 1) k (⟨q, hqk⟩ - ⟨qb, hqbk⟩), hwg]
+      with x h₁ h₂ h₃
+    rw [h₁, Pi.sub_apply, h₂, h₃]
+    simp
+  have hpow :
+      h ^ ((d : ℝ) / p.toReal - m) * h ^ ((s + 1 : ℝ) - d / p.toReal) = h ^ (s + 1 - m) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add hh, Nat.cast_sub hm]
+    push_cast
+    ring_nf
+  calc _ ≤ Wkp.seminorm (s + 1) m hm w + Wkp.seminorm (s + 1) m hm (P (⟨q, hqk⟩ - ⟨qb, hqbk⟩)) :=
+        map_sub_le_add _ _ _
+    _ ≤ C₁ * h ^ (s + 1 - m) * t +
+          C₃ * h ^ ((d : ℝ) / p.toReal - m) *
+            (C₂ * ((s + 2) * C₁ * h ^ ((s + 1 : ℝ) - d / p.toReal) * t)) :=
+        add_le_add (hwj m hm) (hC₃K K hK hm (P (⟨q, hqk⟩ - ⟨qb, hqbk⟩)) (sub_mem hqk hqbk)
+          (Wkp.value_polynomialL_ae (mu := volume) (p := p) hb _ _ _) hnode)
+    _ = _ := by
+        rw [← hpow]
+        ring
+
+/-- **Global interpolation error** of Lagrange interpolation on shape-regular meshes, cell by
+cell. Under the hypotheses of `TauCeti.exists_lagrangeInterpolation_error_le`, there is `C ≥ 0`
+such that for every mesh whose cells satisfy `h_K ≤ σ ρ_K`, every `u ∈ W^{r,p}` of the open mesh
+domain represented by a function `f` continuous on the mesh region, and every `v` in the Lagrange
+space of degree `k` agreeing with `f` at the global nodes, the restriction of `f - v` to each open
+cell `K` is represented by some `e ∈ W^{r,p}(int K)` with
+`|e|_{m,p} ≤ C h_K ^ (r - m) |u|_{r,p,K}`. The error is stated cell by cell because a continuous
+piecewise polynomial is in general not in `W^{2,p}` of the mesh domain. -/
+theorem exists_globalInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 ≤ k)
+    (hrk : r ≤ k + 1) (hm : m ≤ r) (hsob : (d : ℝ≥0∞) < r * p ∨ (p = 1 ∧ d ≤ r)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ (u : Wkp volume M.domainOpens p r) (f v : EuclideanSpace ℝ (Fin d) → ℝ),
+        ContinuousOn f M.domain →
+        ⇑(Wkp.value r u) =ᵐ[volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))] f →
+        v ∈ M.lagrangeSpace k → (∀ x ∈ M.globalNodes k, v x = f x) →
+        ∀ i, ∃ e : Wkp volume (M.cell i).cellOpen p r,
+          ⇑(Wkp.value r e) =ᵐ[volume.restrict
+            ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f - v ∧
+          Wkp.seminorm r m hm e ≤ C * (M.cell i).cellDiam ^ (r - m) *
+            Wkp.seminorm r r le_rfl (Wkp.restrictL (M.cellOpen_le_domainOpens i) r u) := by
+  obtain ⟨C, hC, hCK⟩ := exists_lagrangeInterpolation_error_le (p := p) σ hk hrk hm hsob
+  refine ⟨C, hC, fun M hM u f v hf hu hv hvf i ↦ ?_⟩
+  -- On the cell, `v` is a polynomial that interpolates `f` at the nodes of the cell.
+  have hvq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
+  have hq : (M.cell i).IsLagrangeInterpolant k f (M.cellPolynomial k i ⟨v, hv⟩) :=
+    (M.cell i).isLagrangeInterpolant_iff.2 ⟨Submodule.coe_mem _, fun α ↦ by
+      rw [← hvq ((M.cell i).node_mem_closedInterior hk α)]
+      exact hvf _ (M.range_node_subset_globalNodes k i (mem_range_self α))⟩
+  have hu' : ⇑(Wkp.value r (Wkp.restrictL (M.cellOpen_le_domainOpens i) r u)) =ᵐ[volume.restrict
+      ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f :=
+    (Wkp.value_restrictL_ae _ r u).trans (ae_restrict_of_ae_restrict_of_subset
+      (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hu)
+  obtain ⟨e, he, heb⟩ := hCK (M.cell i) (hM i) _ f _
+    (hf.mono (M.closedInterior_subset_domain i)) hu' hq
+  refine ⟨e, he.trans ?_, heb⟩
+  filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
+  rw [Pi.sub_apply, Pi.sub_apply, ← hvq ((M.cell i).cellOpen_subset_closedInterior hx)]
+
+end TauCeti

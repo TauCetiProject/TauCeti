@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
@@ -157,6 +158,11 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
     interior (M.cell i).closedInterior ⊆ M.domainOpens := by
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
+
+/-- The open cell of each cell of a mesh lies in the open mesh domain. -/
+theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M.domainOpens := by
+  rw [← SetLike.coe_subset_coe, Affine.Simplex.coe_cellOpen]
+  exact M.interior_closedInterior_subset_domainOpens i
 
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :
