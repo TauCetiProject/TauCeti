@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
@@ -35,7 +36,7 @@ derivative `0 = P t * Q` at every time, but it is not constant.
 
 For the backward equation, every entry of `R s = exp (s • -Q) * P s` has right derivative
 `(exp (s • -Q) * -Q * P s + exp (s • -Q) * (Q * P s)) i j = 0` within `[0, ∞)`, so it is constant
-on `[0, ∞)` (`constant_of_has_deriv_right_zero`). Hence `R t = R 0 = 1`, and
+on `[0, ∞)` (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). Hence `R t = R 0 = 1`, and
 `P t = exp (t • Q) * R t = exp (t • Q)`. For the forward equation the same argument applies to
 `P s * exp (s • -Q)`, since `Q` commutes with `exp (s • -Q)`.
 
@@ -55,18 +56,6 @@ open NormedSpace Set
 namespace Matrix
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-/-- A matrix function equal to `1` at `0`, whose entries have derivative `0` within `[0, ∞)` at
-every time `t ≥ 0`, is `1` at every time `t ≥ 0`. -/
-private theorem eq_one_of_hasDerivWithinAt_zero {S E : Type*} [DecidableEq S]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [One E] {R : ℝ → Matrix S S E} (h0 : R 0 = 1)
-    (hR : ∀ t, 0 ≤ t → ∀ i j, HasDerivWithinAt (fun s => R s i j) 0 (Ici 0) t) {t : ℝ}
-    (ht : 0 ≤ t) : R t = 1 := by
-  ext i j
-  have hconst := constant_of_has_deriv_right_zero (f := fun s => R s i j)
-    (fun s hs => (hR s hs.1 i j).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun s hs => (hR s hs.1 i j).mono (Ici_subset_Ici.2 hs.1)) t ⟨ht, le_rfl⟩
-  rw [hconst, h0]
 
 variable {S 𝔸 : Type*} [Fintype S] [DecidableEq S]
   [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
@@ -90,8 +79,11 @@ theorem eq_exp_smul_of_backward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S �
     simp only [Matrix.mul_apply]
     exact h.congr_deriv (by simpa only [Matrix.mul_apply, Finset.sum_add_distrib] using hkey)
   intro t ht
-  have h1 := eq_one_of_hasDerivWithinAt_zero (R := fun s => exp (s • -Q) * P s)
-    (by rw [zero_smul, exp_zero, h0, Matrix.one_mul]) hR ht
+  have h1 : exp (t • -Q) * P t = 1 := by
+    ext i j
+    rw [isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun s => (exp (s • -Q) * P s) i j)
+      (fun s hs => hR s (mem_Ici.1 hs) i j) (mem_Ici.2 ht) self_mem_Ici, zero_smul, exp_zero, h0,
+      Matrix.one_mul]
   calc P t = exp (t • Q) * (exp (-(t • Q)) * P t) := (exp_mul_exp_neg_mul _ _).symm
     _ = exp (t • Q) := by rw [← smul_neg, h1, Matrix.mul_one]
 
@@ -115,8 +107,11 @@ theorem eq_exp_smul_of_forward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S �
     simp only [Matrix.mul_apply]
     exact h.congr_deriv (by simpa only [Matrix.mul_apply, Finset.sum_add_distrib] using hkey)
   intro t ht
-  have h1 := eq_one_of_hasDerivWithinAt_zero (R := fun s => P s * exp (s • -Q))
-    (by rw [zero_smul, exp_zero, h0, Matrix.one_mul]) hR ht
+  have h1 : P t * exp (t • -Q) = 1 := by
+    ext i j
+    rw [isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun s => (P s * exp (s • -Q)) i j)
+      (fun s hs => hR s (mem_Ici.1 hs) i j) (mem_Ici.2 ht) self_mem_Ici, zero_smul, exp_zero, h0,
+      Matrix.mul_one]
   calc P t = P t * exp (-(t • Q)) * exp (t • Q) := by
         rw [Matrix.mul_assoc, exp_neg_mul_exp, Matrix.mul_one]
     _ = exp (t • Q) := by rw [← smul_neg, h1, Matrix.one_mul]
