@@ -107,6 +107,12 @@ theorem natDegree_cyclicRelation [Nontrivial R] :
   (natDegree_cyclicRelation_le b v).antisymm
     (le_natDegree_of_ne_zero (by rw [coeff_cyclicRelation_self]; exact one_ne_zero))
 
+/-- Over a nontrivial ring, `cyclicRelation b v` is monic. -/
+@[simp]
+theorem leadingCoeff_cyclicRelation [Nontrivial R] :
+    (cyclicRelation (σ := σ) (δ := δ) b v).leadingCoeff = 1 := by
+  rw [leadingCoeff_def, natDegree_cyclicRelation, coeff_cyclicRelation_self]
+
 variable [IsScalarTower R (OreExtension σ δ) M]
 
 /-- An Ore polynomial of degree less than `n` acts on `v` as the combination of the iterates

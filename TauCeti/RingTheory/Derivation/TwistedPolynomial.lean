@@ -243,6 +243,11 @@ theorem natDegree_twistedRelation_le : (hv.twistedRelation hD).natDegree ≤ n :
 theorem natDegree_twistedRelation [Nontrivial R] : (hv.twistedRelation hD).natDegree = n :=
   natDegree_cyclicRelation _ _
 
+/-- Over a nontrivial ring, the relation is monic. -/
+@[simp]
+theorem leadingCoeff_twistedRelation [Nontrivial R] : (hv.twistedRelation hD).leadingCoeff = 1 :=
+  leadingCoeff_cyclicRelation _ _
+
 /-- The relation kills `v`: `Dⁿ v = ∑_{i < n} cᵢ Dⁱ v`. -/
 @[simp]
 theorem twistedRelation_smul : hv.twistedRelation hD • TwistedModule.of hD v = 0 :=
@@ -302,17 +307,18 @@ variable {F V : Type*} [Field F] [Differential F] [CharZero F] [AddCommGroup V] 
 zero with nonzero derivation, every finite-dimensional differential module is `F{T} ⧸ F{T} P` for a
 monic twisted polynomial `P` of degree `dim V`. -/
 theorem exists_twistedQuotientEquiv (hd : (Differential.deriv : Derivation ℤ F F) ≠ 0) :
-    ∃ P : TwistedPolynomial F, P.natDegree = finrank F V ∧ coeff P (finrank F V) = 1 ∧
+    ∃ P : TwistedPolynomial F, P.natDegree = finrank F V ∧ P.leadingCoeff = 1 ∧
       Nonempty ((TwistedPolynomial F ⧸ Submodule.span (TwistedPolynomial F) {P})
         ≃ₗ[TwistedPolynomial F] hD.TwistedModule) := by
   obtain ⟨v, hv⟩ := exists_cyclicVector F hd D hD
-  -- `IsCyclicVector` iterates `D` as an element of `AddMonoid.End V`, whose powers are by
-  -- definition the iterates of `D` (`AddMonoid.End.coe_pow` is proved by `rfl`).
+  -- `IsCyclicVector` takes the powers of `D` in `AddMonoid.End V`.
+  have hli : LinearIndependent F fun i : Fin (finrank F V) ↦
+      (@HPow.hPow (AddMonoid.End V) ℕ _ _ D i) v :=
+    (funext fun i : Fin (finrank F V) ↦ congrFun (AddMonoid.End.coe_pow V D i) v) ▸ hv
   have hv' : IsCyclicVector F D (finrank F V) v :=
-    isCyclicVector_iff.mpr
-      ⟨hv, LinearIndependent.span_eq_top_of_card_eq_finrank' hv (Fintype.card_fin _)⟩
+    isCyclicVector_iff.mpr ⟨hli, hli.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)⟩
   exact ⟨hv'.twistedRelation hD, hv'.natDegree_twistedRelation hD,
-    hv'.coeff_twistedRelation_self hD,
+    hv'.leadingCoeff_twistedRelation hD,
     ⟨hv'.twistedQuotientEquiv hD⟩⟩
 
 end IsDifferentialModuleMap
