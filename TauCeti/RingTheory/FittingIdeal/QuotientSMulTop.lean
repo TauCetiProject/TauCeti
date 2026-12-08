@@ -28,10 +28,10 @@ The two inclusions have different sources.
 
 * `⊆` holds at the level of minors, for a submodule `N` of any module `F`: each `p × p` minor of
   `N ⊔ I • F` lies in `∑_{j ≤ p} I ^ j · (N's minors of size p - j)`
-  (`Submodule.minorsIdeal_sup_smul_top_le_iSup`). Indeed `N ⊔ I • F` is spanned by `N` and the
-  vectors `a • x` with `a ∈ I`; a determinant whose rows are of these two kinds factors as a
-  product of `j` elements of `I` times a determinant with `p - j` rows in `N`. This refines the
-  bound by `N`'s minors of size `p` and `I` (`Submodule.minorsIdeal_sup_smul_top_le`).
+  (`Submodule.minorsIdeal_sup_smul_top_le_iSup`, in `TauCeti.RingTheory.FittingIdeal.Span`).
+  Indeed `N ⊔ I • F` is spanned by `N` and the vectors `a • x` with `a ∈ I`; a determinant whose
+  rows are of these two kinds factors as a product of `j` elements of `I` times a determinant
+  with `p - j` rows in `N`.
 * `⊇` holds because the annihilator lowers the index of the Fitting ideals:
   `Ann(M) · Fitt_{k + 1}(M) ⊆ Fitt_k(M)` (`TauCeti.annihilator_mul_fittingIdeal_succ_le`). If
   `a • F ⊆ N` for a free module `F` of finite rank, bordering a minor of `N` whose functionals
@@ -43,8 +43,6 @@ The two inclusions have different sources.
 
 ## Main results
 
-* `Submodule.minorsIdeal_sup_smul_top_le_iSup`: the minors of `N ⊔ I • F` lie in
-  `⨆ j ≤ p, I ^ j * N.minorsIdeal (p - j)`.
 * `Submodule.mul_minorsIdeal_le_minorsIdeal_succ`: if `J • F ≤ N`, for `F` free of rank greater
   than `p`, then `J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1)`.
 * `TauCeti.annihilator_mul_fittingIdeal_succ_le`: `Ann(M) · Fitt_{k + 1}(M) ≤ Fitt_k(M)`.
@@ -66,52 +64,19 @@ namespace Submodule
 
 variable {R F : Type*} [CommRing R] [AddCommGroup F] [Module R F]
 
-/-- **Minors of `N ⊔ I • F`.** Every `p × p` minor of `N ⊔ I • F` lies in
-`⨆ j ≤ p, I ^ j * N.minorsIdeal (p - j)`: a determinant whose `j` rows outside `N` are multiples
-`a • x` with `a ∈ I` is the product of those `j` elements of `I` and a determinant with `p - j`
-rows in `N`. -/
-theorem minorsIdeal_sup_smul_top_le_iSup (N : Submodule R F) (I : Ideal R) (p : ℕ) :
-    (N ⊔ I • (⊤ : Submodule R F)).minorsIdeal p ≤ ⨆ j ≤ p, I ^ j * N.minorsIdeal (p - j) := by
-  classical
-  set s : Set F := (N : Set F) ∪ {y | ∃ a ∈ I, ∃ x : F, a • x = y}
-  have hs : N ⊔ I • (⊤ : Submodule R F) ≤ span R s :=
-    sup_le (subset_span.trans (span_mono Set.subset_union_left)) <|
-      smul_le.2 fun a ha x _ ↦ subset_span (Set.mem_union_right _ ⟨a, ha, x, rfl⟩)
-  refine minorsIdeal_le_iff.2 fun f v hv ↦
-    TauCeti.det_mem_of_mem_span f (fun i ↦ hs (hv i)) fun w hw ↦ ?_
-  -- Each row `w i` outside `N` is `a i • x i` with `a i ∈ I`.
-  choose! a ha x hx using fun i (hi : w i ∉ N) ↦ (hw i).resolve_left hi
-  set S : Finset (Fin p) := Finset.univ.filter fun i ↦ w i ∉ N
-  set c : Fin p → R := fun i ↦ if w i ∉ N then a i else 1
-  set u : Fin p → F := fun i ↦ if w i ∉ N then x i else w i
-  have hcu (i : Fin p) : w i = c i • u i := by
-    by_cases hi : w i ∈ N <;> simp [c, u, hi, hx]
-  have hdet : (Matrix.of fun i j ↦ f j (w i)).det =
-      (∏ i, c i) * (Matrix.of fun i j ↦ f j (u i)).det := by
-    rw [← Matrix.det_mul_column]
-    simp only [hcu, map_smul, smul_eq_mul, Matrix.of_apply]
-  -- The scalars outside `N` contribute an element of `I ^ #S`.
-  have hc : ∏ i, c i ∈ I ^ S.card := by
-    rw [← Finset.prod_filter, ← Finset.prod_const]
-    exact Ideal.prod_mem_prod fun i hi ↦ ha i (Finset.mem_filter.1 hi).2
-  -- The remaining determinant has all rows but `#S` in `N`.
-  have hu : (Matrix.of fun i j ↦ f j (u i)).det ∈ N.minorsIdeal (p - S.card) := by
-    have hle := minorsIdeal_sup_span_range_add_le N (fun i : S ↦ x i) (p - S.card)
-    rw [Nat.card_eq_fintype_card, Fintype.card_coe,
-      Nat.sub_add_cancel (S.card_le_univ.trans_eq (Fintype.card_fin p))] at hle
-    refine hle (det_mem_minorsIdeal f fun i ↦ ?_)
-    by_cases hi : w i ∈ N
-    · simpa [u, hi] using mem_sup_left hi
-    · have hiS : i ∈ S := Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩
-      simpa [u, hi] using mem_sup_right (subset_span (Set.mem_range_self (⟨i, hiS⟩ : S)))
-  rw [hdet]
-  exact (le_iSup₂ (f := fun j (_ : j ≤ p) ↦ I ^ j * N.minorsIdeal (p - j)) S.card
-    (S.card_le_univ.trans_eq (Fintype.card_fin p))) (Ideal.mul_mem_mul hc hu)
+/-- A determinant `det (f j (v i))` bordered by a row `x` and a column `φ` with `f j x = 0` for
+all `j` is `φ x` times the original determinant. -/
+private theorem det_cons_of_apply_eq_zero {p : ℕ} (φ : Dual R F) (f : Fin p → Dual R F) (x : F)
+    (v : Fin p → F) (hx : ∀ j, f j x = 0) :
+    (Matrix.of fun i j ↦ (Fin.cons φ f : Fin (p + 1) → Dual R F) j
+      ((Fin.cons x v : Fin (p + 1) → F) i)).det = φ x * (Matrix.of fun i j ↦ f j (v i)).det := by
+  rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
+  simp only [Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, hx, mul_zero, zero_mul,
+    Finset.sum_const_zero, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero]
+  rfl
 
 /-- **Bordering a minor.** Let `F` be free of finite rank greater than `p` and `J` an ideal with
-`J • F ≤ N`. Then `J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1)`: for `a ∈ J`, a minor of `N`
-whose functionals are coordinates is multiplied by `a` when bordered by the row `a • e` and the
-coordinate of a basis vector `e` it does not use. -/
+`J • F ≤ N`. Then `J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1)`. -/
 theorem mul_minorsIdeal_le_minorsIdeal_succ [Free R F] [Module.Finite R F] {N : Submodule R F}
     {J : Ideal R} (hJ : J • (⊤ : Submodule R F) ≤ N) {p : ℕ} (hp : p < finrank R F) :
     J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1) := by
@@ -140,8 +105,8 @@ theorem mul_minorsIdeal_le_minorsIdeal_succ [Free R F] [Module.Finite R F] {N : 
     have hrow : a • b i₀ ∈ N := hJ (smul_mem_smul ha mem_top)
     convert det_mem_minorsIdeal (N := N) (Fin.cons (b.coord i₀) fun j ↦ b.coord (r j))
       (v := Fin.cons (a • b i₀) v) (Fin.cases hrow hv) using 1
-    rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ, ← Matrix.det_transpose]
-    simp [Matrix.submatrix, Matrix.transpose, hi₀, mul_comm]
+    rw [det_cons_of_apply_eq_zero _ _ _ _ fun j ↦ by simp [hi₀ j], ← Matrix.det_transpose]
+    simp [mul_comm]
   · -- Two equal coordinates give two equal columns.
     obtain ⟨j₁, j₂, hj, hne⟩ := Function.not_injective_iff.1 hinj
     rw [Matrix.det_zero_of_row_eq hne (by ext i; simp [hj]), zero_mul]
@@ -195,8 +160,8 @@ theorem fittingIdeal_quotient_smul_top (I : Ideal R) (k : ℕ) :
       (Submodule.mkQ_surjective _).comp hφ
     have hker : LinearMap.ker ((I • (⊤ : Submodule R M)).mkQ ∘ₗ φ) =
         LinearMap.ker φ ⊔ I • ⊤ := by
-      rw [LinearMap.ker_comp, Submodule.ker_mkQ, ← LinearMap.range_eq_top.2 hφ,
-        LinearMap.range_eq_map, ← Submodule.map_smul'', Submodule.comap_map_eq, sup_comm]
+      rw [LinearMap.ker_comp, Submodule.ker_mkQ, Submodule.comap_smul_top_of_surjective I φ hφ,
+        sup_comm]
     rw [fittingIdeal_eq_minorsIdeal_ker hψ, hker, finrank_fin_fun]
     refine (Submodule.minorsIdeal_sup_smul_top_le_iSup _ I _).trans <|
       iSup₂_le fun j _ ↦ le_iSup_of_le j ?_
