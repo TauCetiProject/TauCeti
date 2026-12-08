@@ -39,10 +39,11 @@ hyperplane fields which are jointly smooth, the subspaces `0 × ξ_t(x)` forming
 distribution on `ℝ × M`, and which are contact structures for `t ∈ [0, 1]`, but perhaps not at
 other times; let `K` be a set of points at which `ξ_t` agrees with `ξ_0` for `t ∈ [0, 1]`. On a
 σ-compact manifold, **relative Gray stability**
-(`TauCeti.exists_relative_isotopy_map_mfderiv_eq`) gives an open set `V ⊇ K` and a smooth map
-`φ : [0, 1] × V → M` with `φ_0 = id`, fixing `K`, each `φ_t` an injective local diffeomorphism
-on `V`, with `dφ_t(ξ_0) = ξ_t` on `V`. Near every time of `[0, 1]` and every point, `ξ` has local
-defining families, so its Gray vector field is smooth on an open set `Ω ⊇ [0, 1] × M`
+(`TauCeti.exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact`) gives an open set `V ⊇ K` and
+a smooth map `φ : [0, 1] × V → M` with `φ_0 = id`, fixing `K` at the times of `[0, 1]`, each
+`φ_t` an injective local diffeomorphism on `V`, with `dφ_t(ξ_0) = ξ_t` on `V`. Near every time
+of `[0, 1]` and every point, `ξ` has local defining families, so its Gray vector field is smooth
+on an open set `Ω ⊇ [0, 1] × M`
 (`TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`). Cut off by a
 smooth function on `ℝ × M` which is `1` near `[0, 1] × M` and supported in `Ω`, it becomes a
 smooth time-dependent vector field on all of `M`, and `φ` is its flow from time `0`. The flow
@@ -50,6 +51,8 @@ carries the hyperplanes along between times of `[0, 1]`
 (`TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem`), fixes `K`, where the field
 vanishes at the times of `[0, 1]`, and by compactness of `[0, 1]` it is defined up to time `1`
 on an open neighbourhood of `K`. The σ-compactness of `M` is used only for the cutoff function.
+As throughout this file, the model `I` is assumed boundaryless (`[I.Boundaryless]`), which is
+stronger than `M` having no boundary (`BoundarylessManifold I M`).
 
 The proof is local in time and space. Near a time `u₀` and a point `y₀`, the contact structures
 are the kernels of a local defining family `α_t` on an open set `U`, contact for the times of an
@@ -75,9 +78,9 @@ local statement along a whole trajectory, by connectedness of its interval of ti
   vector field carries `ξ_s` to `ξ_t`.
 * `TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq`: relative Gray
   stability near a set of points with stationary contact hyperplanes.
-* `TauCeti.exists_relative_isotopy_map_mfderiv_eq`: relative Gray stability for jointly smooth
-  hyperplane fields which are contact structures for `t ∈ [0, 1]`, by one isotopy on an open
-  neighbourhood of `K`, jointly smooth in time and point.
+* `TauCeti.exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact`: relative Gray stability on a
+  σ-compact manifold for jointly smooth hyperplane fields which are contact structures for
+  `t ∈ [0, 1]`, by one isotopy on an open neighbourhood of `K`, jointly smooth in time and point.
 * `TauCeti.IsContactDistributionFamily.map_mfderiv_grayDiffeomorph`,
   `TauCeti.IsContactDistributionFamily.exists_diffeomorph_map_mfderiv_eq`: Gray's stability
   theorem for contact structures on a compact manifold.
@@ -113,7 +116,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 near `(u₀, y₀)`, is the Gray vector field of a family of hyperplane fields `ξ` having a local
 defining family near `u₀` on an open set containing `y₀`. For all times `u` near `u₀`, the flow of
 `X` from `(u₀, y₀)` to time `u` and its differentials map `ξ_{u₀}` into `ξ_u` and `ξ_u` back into
-`ξ_{u₀}`. Nothing is assumed about `ξ` or `X` away from `(u₀, y₀)`. -/
+`ξ_{u₀}`. The field `X` must be smooth everywhere, but it is required to agree with the Gray vector
+field of `ξ` only near `(u₀, y₀)`. -/
 private theorem eventually_mfderiv_timeDependentFlowOf_mem_of_eventuallyEq
     {X : ℝ → (x : M) → TangentSpace I x}
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
@@ -477,17 +481,18 @@ private theorem exists_contMDiff_eventuallyEq_distributionGrayVectorField :
     simp [(hρ1 q).1 (subset_closure hq)]
 
 /-- **Relative Gray stability for jointly smooth hyperplane fields which are contact on
-`[0, 1]`.** Let `ξ_t`, `t ∈ ℝ`, be hyperplane fields on a σ-compact boundaryless manifold `M`,
-jointly smooth in the sense that the subspaces `0 × ξ_t(x)` form a smooth distribution on `ℝ × M`
-of rank `dim M - 1`, such that `ξ_t` is a contact structure for every `t ∈ [0, 1]`, and let `K`
+`[0, 1]`.** Let `ξ_t`, `t ∈ ℝ`, be hyperplane fields on a σ-compact manifold `M` modelled on a
+boundaryless model `I` (`[I.Boundaryless]`, stronger than `BoundarylessManifold I M`), jointly
+smooth in the sense that the subspaces `0 × ξ_t(x)` form a smooth distribution on `ℝ × M` of
+rank `dim M - 1`, such that `ξ_t` is a contact structure for every `t ∈ [0, 1]`, and let `K`
 be a set of points at which `ξ_t` agrees with `ξ_0` for every `t ∈ [0, 1]`. Then there are an
-open set `V ⊇ K` and a smooth map `φ : [0, 1] × V → M` with `φ_0 = id`, fixing `K` at all times,
-each `φ_t` an injective local diffeomorphism on `V` (so a diffeomorphism of `V` onto an open
-subset of `M`), whose differentials carry `ξ_0` onto `ξ_t`.
+open set `V ⊇ K` and a smooth map `φ : [0, 1] × V → M` with `φ_0 = id`, fixing `K` at all times
+`t ∈ [0, 1]`, each `φ_t` an injective local diffeomorphism on `V` (so a diffeomorphism of `V` onto
+an open subset of `M`), whose differentials carry `ξ_0` onto `ξ_t`.
 
 Nothing is assumed at times outside `[0, 1]`, neither `K` nor `M` need be compact, `K` need not
 be closed, and no global defining form or coorientation is needed. -/
-theorem exists_relative_isotopy_map_mfderiv_eq {K : Set M}
+theorem exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact {K : Set M}
     (hagree : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ K, ξ t x = ξ 0 x) :
     ∃ V : Set M, IsOpen V ∧ K ⊆ V ∧ ∃ φ : ℝ → M → M,
       ContMDiffOn (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry φ) (Set.Icc 0 1 ×ˢ V) ∧

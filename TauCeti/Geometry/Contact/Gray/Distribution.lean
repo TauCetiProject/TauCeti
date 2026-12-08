@@ -286,8 +286,8 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] {U : Opens M}
 /-- **The Gray vector field vanishes where the hyperplane is stationary within a set of times.**
 If `ξ` has a local defining family near `t₀` on an open set containing `x`, and the hyperplane
 `ξ_u` at `x` is the same for all times `u` of a set `S` near `t₀`, at which `S` has unique
-derivatives (for instance an interval `[a, b]` containing `t₀`), then the Gray vector field of `ξ`
-vanishes at `x` at time `t₀`. -/
+derivatives (for instance an interval `[a, b]` with `a < b` containing `t₀`), then the Gray vector
+field of `ξ` vanishes at `x` at time `t₀`. -/
 theorem distributionGrayVectorField_eq_zero_of_nhdsWithin
     (hα : IsLocalContactFormFamily ξ U α t₀) {x : M} (hx : x ∈ U) {S : Set ℝ}
     (hS : UniqueDiffWithinAt ℝ S t₀)
@@ -300,7 +300,8 @@ theorem distributionGrayVectorField_eq_zero_of_nhdsWithin
 
 /-- **The Gray vector field is smooth near a local defining family.** If `ξ` has a local defining
 family near `t₀` on an open set containing `x₀`, then the map `(t, x) ↦ (x, Y_t(x))` into the
-tangent bundle is smooth at `(t₀, x₀)`. Nothing is assumed about `ξ` away from `(t₀, x₀)`. -/
+tangent bundle is smooth at `(t₀, x₀)`. Nothing is assumed about `ξ` outside a neighbourhood of
+`t₀` in time and outside `U`. -/
 theorem contMDiffAt_distributionGrayVectorField (hα : IsLocalContactFormFamily ξ U α t₀)
     {x₀ : M} (hx₀ : x₀ ∈ U) :
     ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent ∞

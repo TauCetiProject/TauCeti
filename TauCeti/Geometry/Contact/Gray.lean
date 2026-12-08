@@ -221,8 +221,8 @@ theorem mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_grayVectorField :
 
 /-- **The Gray vector field vanishes where the hyperplane is stationary within a set of times.** If
 `α_t` is a contact form and the hyperplane `ker α_u` at `x` is the same for all times `u` of a set
-`S` near `t`, at which `S` has unique derivatives (for instance an interval `[a, b]` containing
-`t`), then `Y_t(x) = 0`: the velocity `∂_t α_t`, a derivative within `S`, annihilates the
+`S` near `t`, at which `S` has unique derivatives (for instance an interval `[a, b]` with `a < b`
+containing `t`), then `Y_t(x) = 0`: the velocity `∂_t α_t`, a derivative within `S`, annihilates the
 hyperplane at `x`, which the contact-Moser field then ignores. -/
 theorem grayVectorField_eq_zero_of_nhdsWithin [I.Boundaryless] {x : M} {S : Set ℝ}
     (hS : UniqueDiffWithinAt ℝ S t)
