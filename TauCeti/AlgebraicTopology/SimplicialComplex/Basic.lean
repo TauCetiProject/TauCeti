@@ -34,6 +34,11 @@ theorem face_le_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ
     σ ≤ τ ↔ (σ : Finset ι) ⊆ τ :=
   Iff.rfl
 
+/-- The strict order on bundled faces is strict inclusion of their underlying finite sets. -/
+theorem face_lt_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ : Face K} :
+    σ < τ ↔ (σ : Finset ι) ⊂ τ :=
+  Iff.rfl
+
 end TauCeti.SetLike
 
 namespace AbstractSimplicialComplex

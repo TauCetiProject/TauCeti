@@ -68,10 +68,6 @@ the closed simplex of `d` onto that of `c`.
 
 ## Main results
 
-* `TauCeti.OrderedSimplicialChain.exists_strictMono_of_mem_support_subdivision`: the cells of the
-  subdivision of a cell are spanned by the barycenters of full flags of its faces.
-* `TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul_of_mem_support`: a cell of the
-  subdivision of a chain gets its coefficient from a single cell of the chain.
 * `TauCeti.OrderedSimplicialChain.subdivision_single_apply_eq_sign_det`: the coefficient of a
   flag cell is the sign of the determinant of the barycentric coordinates of its vertices.
 * `TauCeti.OrderedSimplicialChain.subdivision_subdivisionBarycenter_single_apply_eq_sign_det`: the
@@ -102,89 +98,6 @@ variable {α ι : Type*} [LinearOrder α] [LinearOrder ι]
   {K : _root_.AbstractSimplicialComplex α} {L : _root_.AbstractSimplicialComplex ι}
   {R : Type*} [Ring R] {b : TauCeti.SetLike.Face K → ι}
 
-omit [LinearOrder α] in
-/-- In a strictly increasing chain of faces, the face of index `i` has at least `i + 1`
-vertices. -/
-private theorem add_one_le_card_of_strictMono {m : ℕ}
-    {τ : Fin (m + 1) → TauCeti.SetLike.Face K} (hτ : StrictMono τ) (i : Fin (m + 1)) :
-    (i : ℕ) + 1 ≤ (τ i).val.card := by
-  induction i using Fin.induction with
-  | zero => simpa using (K.isRelLowerSet_faces.prop_of_mem (τ 0).property).card_pos
-  | succ i ih =>
-    have h : (τ i.castSucc).val ⊂ (τ i.succ).val := hτ Fin.castSucc_lt_succ
-    have := Finset.card_lt_card h
-    simp only [Fin.val_castSucc, Fin.val_succ] at ih ⊢
-    omega
-
-/-- **The cells of the subdivision of a cell are spanned by the barycenters of full flags.**
-Every cell `d` in the support of the subdivision of an `n`-cell `c` has vertices
-`b τ₀ < ⋯ < b τₙ` for a strictly increasing chain of faces `τ₀ < ⋯ < τₙ = c`. -/
-theorem exists_strictMono_of_mem_support_subdivision {n : ℕ} (c : RealizationCell K n)
-    {d : RealizationCell L n} (hd : d ∈ (subdivision R b n (single c 1)).support) :
-    ∃ τ : Fin (n + 1) → TauCeti.SetLike.Face K, StrictMono τ ∧
-      (∀ i, b (τ i) = d.vertexEmbedding i) ∧ τ (Fin.last n) = c.val := by
-  classical
-  induction n with
-  | zero =>
-    rw [subdivision_zero_single] at hd
-    obtain rfl := Finset.mem_singleton.mp (Finsupp.support_single_subset hd)
-    exact ⟨fun _ ↦ c.val, Fin.strictMono_iff_lt_succ.mpr fun i ↦ i.elim0, fun i ↦ by simp, rfl⟩
-  | succ n ih =>
-    rw [subdivision_succ_single] at hd
-    obtain ⟨e, he, hlt, hL, rfl⟩ :=
-      exists_eq_cone_of_mem_support_cone (Finsupp.support_smul hd)
-    obtain ⟨j, he⟩ := exists_mem_support_face_of_mem_support_boundary _ c he
-    obtain ⟨τ, hτ, hbτ, hτc⟩ := ih (c.face j) he
-    refine ⟨Fin.lastCases c.val τ, Fin.strictMono_iff_lt_succ.mpr fun i ↦ ?_, fun i ↦ ?_, ?_⟩
-    · induction i using Fin.lastCases with
-      | last =>
-        rw [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc, hτc]
-        exact c.face_val_ssubset j
-      | cast i =>
-        rw [Fin.succ_castSucc, Fin.lastCases_castSucc, Fin.lastCases_castSucc]
-        exact hτ Fin.castSucc_lt_succ
-    · rw [congrFun (RealizationCell.vertexEmbedding_cone e _ hlt hL)]
-      induction i using Fin.lastCases with
-      | last => simp
-      | cast i => simp [hbτ]
-    · exact Fin.lastCases_last
-
-/-- Every cell in the support of the subdivision of a chain `z` lies in the support of the
-subdivision of a cell of `z`. -/
-theorem exists_mem_support_of_mem_support_subdivision {n : ℕ} {z : OrderedSimplicialChain K R n}
-    {d : RealizationCell L n} (hd : d ∈ (subdivision R b n z).support) :
-    ∃ e ∈ z.support, d ∈ (subdivision R b n (single e 1)).support := by
-  classical
-  rw [← z.sum_single, Finsupp.sum, map_sum] at hd
-  obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
-  rw [← Finsupp.smul_single_one, map_smul] at hd
-  exact ⟨e, he, Finsupp.support_smul hd⟩
-
-/-- **A cell of the subdivision comes from a single cell.** If the barycenters are distinct and
-the cell `d` occurs in the subdivision of the cell `e`, the coefficient of `d` in the subdivision of
-a chain `z` is the coefficient of `e` in `z` times that of `d` in `Sd e`: the last vertex of `d` is
-the barycenter of `e`, so no other cell contributes. -/
-theorem subdivision_apply_eq_mul_of_mem_support (hb : Function.Injective b) {n : ℕ}
-    (z : OrderedSimplicialChain K R n) {e : RealizationCell K n} {d : RealizationCell L n}
-    (hd : d ∈ (subdivision R b n (single e 1)).support) :
-    subdivision R b n z d = z e * subdivision R b n (single e 1) d := by
-  classical
-  obtain ⟨τ, -, hbτ, hτc⟩ := exists_strictMono_of_mem_support_subdivision e hd
-  induction z using Finsupp.induction_linear with
-  | zero => simp
-  | add z₁ z₂ h₁ h₂ => simp [h₁, h₂, add_mul]
-  | single e' a =>
-    rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul,
-      smul_eq_mul]
-    by_cases he : e' = e
-    · simp [he]
-    · rw [Finsupp.single_eq_of_ne (Ne.symm he), Finsupp.notMem_support_iff.mp fun hmem ↦ he ?_]
-      · simp
-      obtain ⟨τ', -, hbτ', hτc'⟩ := exists_strictMono_of_mem_support_subdivision e' hmem
-      have h := (hbτ' (Fin.last n)).trans (hbτ (Fin.last n)).symm
-      rw [hτc', hτc] at h
-      exact Subtype.ext (hb h)
-
 variable (P : TauCeti.SetLike.Face K → α → ℝ)
 
 /-- The determinant step: the matrix of the coordinates `P τᵢ cⱼ` of a full flag of an
@@ -203,7 +116,7 @@ private theorem sign_det_succ (hP₀ : ∀ τ v, v ∉ τ.val → P τ v = 0)
     refine hP₀ _ _ fun hv ↦ ?_
     have hle : τ i.castSucc ≤ τ (Fin.last n).castSucc :=
       hτ.monotone (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i))
-    have hv' := (hj₀ ▸ hle : τ i.castSucc ≤ (c.face j₀).val) hv
+    have hv' := SetLike.face_le_iff.mp (hj₀ ▸ hle) hv
     simp at hv'
   have hpos : 0 < P (τ (Fin.last (n + 1))) (c.vertexEmbedding j₀) :=
     hP _ _ (hτc ▸ c.vertexEmbedding_mem j₀)
@@ -237,12 +150,13 @@ private theorem subdivision_succ_single_apply (hb : Function.Injective b) {n : �
     exact d.val.property
   have hd : (d.face (Fin.last (n + 1))).cone (b c.val) hlt hL = d :=
     RealizationCell.ext (by rw [RealizationCell.cone_val, hbc, RealizationCell.insert_face_last])
-  rw [subdivision_succ_single, Finsupp.smul_apply, ← hd, cone_apply_cone, boundary_single_one,
-    boundaryCell_def, map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single j₀]
-  · rw [map_smul, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc,
-      RealizationCell.face_cone_last]
+  rw [subdivision_succ_single, ← hd, Finsupp.smul_apply, cone_apply_cone, boundary_single_one,
+    boundaryCell_def]
+  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single j₀]
+  · rw [mul_assoc, RealizationCell.face_cone_last]
   · intro j _ hj
-    rw [map_smul, Finsupp.smul_apply, Finsupp.notMem_support_iff.mp, smul_zero]
+    rw [Finsupp.notMem_support_iff.mp, mul_zero]
     intro hmem
     -- The vertex of `d` before the last is `b τₙ`, and it lies in the subdivision of `c.face j`.
     have hw : d.vertexEmbedding (Fin.last n).castSucc ∈ (d.face (Fin.last (n + 1))).val.val := by
@@ -252,7 +166,7 @@ private theorem subdivision_succ_single_apply (hb : Function.Injective b) {n : �
     obtain ⟨ρ, hρ, hρb⟩ := exists_le_eq_of_mem_support_subdivision _ hmem hw
     rw [← hbτ, hb.eq_iff] at hρb
     rw [hρb, ← hj₀] at hρ
-    have hsub : (c.face j₀).val.val ⊆ (c.face j).val.val := hρ
+    have hsub : (c.face j₀).val.val ⊆ (c.face j).val.val := SetLike.face_le_iff.mp hρ
     have heq := Finset.eq_of_subset_of_card_le hsub
       (by rw [(c.face j).property, (c.face j₀).property])
     exact hj (c.face_injective (RealizationCell.ext heq)).symm
@@ -282,14 +196,14 @@ theorem subdivision_single_apply_eq_sign_det (hb : Function.Injective b)
     -- The face `τₙ` has `n + 1` vertices, so it is the face of `c` opposite some vertex `c j₀`.
     have hcard : (τ (Fin.last n).castSucc).val.card = n + 1 := by
       have hlt : (τ (Fin.last n).castSucc).val ⊂ c.val.val :=
-        hτc ▸ hτ (Fin.castSucc_lt_last (Fin.last n))
+        SetLike.face_lt_iff.mp (hτc ▸ hτ (Fin.castSucc_lt_last (Fin.last n)))
       have h₁ := add_one_le_card_of_strictMono hτ (Fin.last n).castSucc
       have h₂ := Finset.card_lt_card hlt
       rw [c.property] at h₂
       simp only [Fin.val_castSucc, Fin.val_last] at h₁
       omega
     obtain ⟨j₀, hj₀⟩ := (c.exists_face_eq_iff_subset ⟨τ (Fin.last n).castSucc, hcard⟩).mpr
-      (hτc ▸ (hτ.monotone (Fin.le_last _) : τ (Fin.last n).castSucc ≤ τ (Fin.last (n + 1))))
+      (SetLike.face_le_iff.mp (hτc ▸ hτ.monotone (Fin.le_last _)))
     have hj₀' : (c.face j₀).val = τ (Fin.last n).castSucc := congrArg Subtype.val hj₀
     rw [subdivision_succ_single_apply hb c d hbτ hτc hj₀',
       ih (c.face j₀) (d.face (Fin.last (n + 1))) (τ := fun i ↦ τ i.castSucc)
@@ -315,7 +229,7 @@ theorem subdivision_subdivisionBarycenter_single_apply_eq_sign_det {n : ℕ}
     fun i ↦ ⟨subdivisionFace K (d.vertexEmbedding i), subdivisionFace_mem K _⟩
   have hτ : StrictMono τ := fun i j hij ↦ by
     have hlt := d.strictMono_vertexEmbedding hij
-    refine Subtype.coe_lt_coe.mp ?_
+    refine SetLike.face_lt_iff.mpr ?_
     rcases ((mem_orderedBarycentricSubdivision_iff K).mp d.val.property).2 _
         (d.vertexEmbedding_mem i) _ (d.vertexEmbedding_mem j) with h | h
     · exact Finset.ssubset_iff_subset_ne.mpr ⟨h, fun h' ↦ hlt.ne (subdivisionFace_injective K h')⟩
@@ -370,7 +284,7 @@ private theorem subdivision_apply_eq_sign_det_linearCombination {α : Type*} [Li
   -- The vertices of `d` are faces of `e₀`, so their images in `|K|` lie in the simplex of `e₀`.
   have hsub : ∀ i, subdivisionFace K (d.vertexEmbedding i) ⊆ e₀.val.val := fun i ↦ by
     rw [← hbτ i, subdivisionFace_subdivisionBarycenter, ← hτc]
-    exact hτ.monotone (Fin.le_last i)
+    exact SetLike.face_le_iff.mp (hτ.monotone (Fin.le_last i))
   have hsupp : ∀ i, (orderedBarycentricSubdivisionRealizationHomeomorph K
       (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ).support ⊆ e₀.val.val := fun i v hv ↦ by
     rw [orderedBarycentricSubdivisionRealizationHomeomorph_vertex, Finsupp.mem_support_iff,
