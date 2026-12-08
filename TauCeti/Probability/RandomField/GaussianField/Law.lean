@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomField.GaussianField
+public import TauCeti.Probability.RandomField.GaussianField.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.RandomField.Basic
@@ -122,17 +122,11 @@ theorem IsGaussianFieldLaw.posSemidef (h : IsGaussianFieldLaw m K μ) :
   rw [← hK]
   exact hZ.posSemidef_covariance
 
-/-- **Existence of the Gaussian field law**: for every mean and every positive semidefinite
-kernel there is a Gaussian field law. -/
-theorem exists_isGaussianFieldLaw (m : D → ℝ) (hK : (Matrix.of K).PosSemidef) :
-    ∃ μ, IsGaussianFieldLaw m K μ :=
-  exists_isGaussianProcess_coord m K hK
-
 /-- A Gaussian field law with mean `m` and covariance `K` exists exactly when `K` is positive
 semidefinite. -/
 theorem exists_isGaussianFieldLaw_iff (m : D → ℝ) :
     (∃ μ, IsGaussianFieldLaw m K μ) ↔ (Matrix.of K).PosSemidef :=
-  ⟨fun ⟨_, h⟩ ↦ h.posSemidef, exists_isGaussianFieldLaw m⟩
+  ⟨fun ⟨_, h⟩ ↦ h.posSemidef, fun hK ↦ exists_isGaussianProcess_coord m K hK⟩
 
 open Classical in
 /-- The law `G_D(m, K)` on `D → ℝ` of the Gaussian field with mean `m` and covariance `K`. It is
@@ -175,7 +169,7 @@ theorem IsGaussianFieldLaw.eq_gaussianFieldLaw (h : IsGaussianFieldLaw m K μ) :
 mean `m` and covariance `K`. -/
 theorem isGaussianFieldLaw_gaussianFieldLaw (m : D → ℝ) (hK : (Matrix.of K).PosSemidef) :
     IsGaussianFieldLaw m K (gaussianFieldLaw m K) :=
-  isGaussianFieldLaw_gaussianFieldLaw_of_exists (exists_isGaussianFieldLaw m hK)
+  isGaussianFieldLaw_gaussianFieldLaw_of_exists (exists_isGaussianProcess_coord m K hK)
 
 /-- `gaussianFieldLaw m K` is a Gaussian field law with mean `m` and covariance `K` exactly when
 `K` is positive semidefinite. -/

@@ -18,7 +18,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.RandomField.GaussianField
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # Isonormal Gaussian processes
