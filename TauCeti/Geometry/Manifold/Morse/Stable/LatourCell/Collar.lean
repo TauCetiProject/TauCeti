@@ -112,7 +112,7 @@ theorem morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero (hf : IsMorse
   | zero =>
     -- An unbroken half-trajectory leaving `z` stays at `z`.
     have hy' : yw.1 = z := by
-      rw [show Fin.last 0 = 0 from rfl, hx0, hU] at hy
+      rw [Fin.last_zero, hx0, hU] at hy
       exact hy
     refine Prod.ext hy' (funext fun i ↦ ?_)
     obtain ⟨-, ⟨j, -⟩ | ⟨t, ht⟩⟩ := hrec i
@@ -152,7 +152,8 @@ private theorem endPath_mem_morseUnstableRecords {x z p : M} (hp : p ∈ hX.flow
     {s : ℝ} (hs : s ≠ 0) :
     hX.endPath c x z p s ∈ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) := by
   rw [hX.endPath_of_ne_zero x z p hs]
-  exact hX.mk_mem_morseUnstableRecords ((Flow.apply_mem_unstableSet_iff _ _).2 hp) _
+  simpa only [Set.domRestrict_apply] using hX.mk_mem_morseUnstableRecords
+    ((Flow.apply_mem_unstableSet_iff _ _).2 hp) ((c ⁻¹' Iio (f x)).domRestrict c)
 
 /-- The start of the path of records does not depend on the point chosen on the trajectory. -/
 private theorem endPath_flow_zero {x z p : M} (hxz : x ≠ z)
@@ -207,11 +208,11 @@ private theorem continuousOn_endPath {x z p : M}
     rw [ContinuousWithinAt, hX.endPath_zero]
     refine hlim.congr' (eventually_nhdsWithin_of_forall fun s' hs' ↦ ?_)
     rw [hX.endPath_of_ne_zero x z p (ne_of_gt hs')]
-    rfl
+    simp only [Function.comp_apply]
   · refine ((hR.continuousAt.comp (Real.continuousAt_log hs0).neg).congr ?_).continuousWithinAt
     filter_upwards [eventually_ne_nhds hs0] with s' hs'
     rw [hX.endPath_of_ne_zero x z p hs']
-    rfl
+    simp only [Function.comp_apply, Pi.neg_apply]
 
 /-- **The path of records is injective on `[0, ∞)`**: the ends of its records lie at distinct
 levels. -/
@@ -299,10 +300,9 @@ theorem exists_eq_of_mem_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one
   by_cases hzi : f z < c i
   · -- Above `f z`, the record is the point of the trajectory on the level.
     obtain ⟨hai, t, ht⟩ := hap ⟨i, hzi, i.property⟩
-    have ht' : hX.flow t p = (a : c ⁻¹' Ioo (f z) (f x) → M) ⟨i, hzi, i.property⟩ := ht
+    rw [Set.domRestrict_apply, ← ht] at hai
     simp only [hzi, ↓reduceIte]
-    rw [concatUnstableRecords_of_lt _ _ _ hzi, ← ht',
-      hX.levelPoint_eq hxz hp (ht'.symm ▸ hai)]
+    rw [concatUnstableRecords_of_lt _ _ _ hzi, ← ht, hX.levelPoint_eq hxz hp hai]
   · simp only [hzi, ↓reduceIte]
     rw [concatUnstableRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 hzi) (hc i z))]
 
@@ -360,7 +360,7 @@ private theorem exists_isOpen_forall_mem_morseLatourCell
     -- It is the record at `s = exp (-t)`, a point of `(0, 1)`.
     refine ⟨Real.exp (-t), ⟨(Real.exp_pos _).le, Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht₀)⟩, ?_⟩
     rw [hX.endPath_of_ne_zero x z p (Real.exp_pos _).ne', Real.log_exp, neg_neg]
-    exact Prod.ext ht (funext fun i ↦ ((hwrec i).trans (by rw [← ht]; rfl)).symm)
+    exact Prod.ext ht (funext fun i ↦ ((hwrec i).trans (by rw [← ht, Set.domRestrict_apply])).symm)
 
 include h hf hc in
 /-- **Every boundary point of an index-one Latour cell starts a path of records**, along a
@@ -486,8 +486,7 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one [Countab
     ⟨hψ.comp (Homeomorph.uniqueProd _ (Ico (0 : ℝ) 1)).isOpenEmbedding, fun u ↦ ?_⟩,
     fun q ⟨w, hw⟩ ↦ hψb q.2 ?_⟩
   · rw [Function.comp_apply, hψ0, Function.comp_apply, Subsingleton.elim u ⟨b, rfl⟩]
-  rw [← Function.comp_apply (f := ψ) (g := Prod.snd), ← hw]
-  exact w.property
+  simpa only [hw, Function.comp_apply] using w.property
 
 end IsMorseSmale
 
