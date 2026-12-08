@@ -35,10 +35,15 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   it.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
+* `TauCeti.measurable_prod_config`: for a measurable diagonal and a measurable `g`, the product
+  `x ↦ ∏_{u ∈ x} g(u)` over the points of a configuration is measurable.
 * `TauCeti.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
   into a sum over mapped tuple measures without measurability of the integrand.
 * `TauCeti.lintegral_poissonConfigLaw`: integrals against the Poisson law are Poisson sums of
   integrals over tuples.
+* `TauCeti.poissonConfigLaw_congr`, `TauCeti.ae_subset_poissonConfigLaw`: the Poisson law on a
+  window depends only on the intensity measure restricted to the window, and its configurations lie
+  in the window almost surely.
 * `TauCeti.isProbabilityMeasure_poissonConfigLaw`: on a window of finite measure the Poisson law
   is a probability measure.
 * `TauCeti.lintegral_pow_card_poissonConfigLaw`: the generating function of the number of points,
@@ -313,6 +318,32 @@ theorem measurable_sum_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset 
     Measurable fun x : Finset S ↦ ∑ ξ ∈ x, g ξ (x.erase ξ) :=
   measurable_sum_erase_of_measurable_comp_toConfig hg.comp_toConfig_snd
 
+/-- For a measurable diagonal and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` over the
+points of a configuration is measurable. -/
+theorem measurable_prod_config [MeasurableEq S] {M : Type*} [CommMonoid M] [MeasurableSpace M]
+    [MeasurableMul₂ M] {g : S → M} (hg : Measurable g) :
+    Measurable fun x : Finset S ↦ ∏ u ∈ x, g u := by
+  classical
+  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have htail : Measurable fun x : Fin (n + 1) → S ↦ ∏ u ∈ toConfig (Fin.tail x), g u :=
+      ih.comp (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply i.succ)
+    have hmem : MeasurableSet {x : Fin (n + 1) → S | x 0 ∈ toConfig (Fin.tail x)} := by
+      simp only [mem_toConfig, Fin.tail]
+      exact measurableSet_setOfPred.2 <| Measurable.exists fun i ↦ measurableSet_setOfPred.1 <|
+        measurableSet_eq_fun (measurable_pi_apply i.succ) (measurable_pi_apply 0)
+    have h (x : Fin (n + 1) → S) : ∏ u ∈ toConfig x, g u =
+        if x 0 ∈ toConfig (Fin.tail x) then ∏ u ∈ toConfig (Fin.tail x), g u
+        else g (x 0) * ∏ u ∈ toConfig (Fin.tail x), g u := by
+      conv_lhs => rw [← Fin.cons_self_tail x, toConfig_cons]
+      split_ifs with hx
+      · rw [insert_eq_of_mem hx]
+      · rw [prod_insert hx]
+    simp_rw [h]
+    exact Measurable.ite hmem htail ((hg.comp (measurable_pi_apply 0)).mul htail)
+
 /-- The **Poisson reference law** on the window `W` with intensity measure `μ`: the sum of
 pushforward measures `∑ₙ e^{-μ(W)} / n! · toConfig_* (μ|W)ⁿ` on finite configurations.
 For finite `μ W` and `NullSingletonClass (μ.restrict W)`, it describes the Poisson process
@@ -365,6 +396,31 @@ theorem poissonConfigLaw_of_measure_eq_zero (μ : Measure S) {W : Set S}
 @[simp] theorem poissonConfigLaw_empty (μ : Measure S) :
     poissonConfigLaw μ ∅ = Measure.dirac ∅ :=
   poissonConfigLaw_of_measure_eq_zero _ (by simp)
+
+/-- The Poisson law on `W` depends on the intensity measure only through its restriction
+to `W`. -/
+theorem poissonConfigLaw_congr {μ ν : Measure S} {W : Set S} (h : μ.restrict W = ν.restrict W) :
+    poissonConfigLaw μ W = poissonConfigLaw ν W := by
+  have hW : μ W = ν W := by rw [← Measure.restrict_apply_self, h, Measure.restrict_apply_self]
+  simp only [poissonConfigLaw_def, hW, h]
+
+/-- Almost every configuration of the Poisson law on a measurable window lies in the window. -/
+theorem ae_subset_poissonConfigLaw (μ : Measure S) {W : Set S} (hW : MeasurableSet W) :
+    ∀ᵐ x : Finset S ∂poissonConfigLaw μ W, ↑x ⊆ W := by
+  have hm : MeasurableSet {x : Finset S | ¬(↑x : Set S) ⊆ W} := by
+    refine (measurableSet_configMeasurableSpace_iff
+      (s := {x : Finset S | (↑x : Set S) ⊆ W}).2 fun n ↦ ?_).compl
+    simp only [Set.preimage_ofPred_eq, coe_toConfig, Set.range_subset_iff, Set.ofPred_forall]
+    exact MeasurableSet.iInter fun i ↦ measurable_pi_apply i hW
+  by_cases hWt : μ W = ∞
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hWt]
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hWt
+  rw [ae_iff, poissonConfigLaw_apply μ W hm]
+  refine tsum_eq_zero_iff.2 fun n ↦ mul_eq_zero_of_right _ ?_
+  refine measure_mono_null (t := ⋃ i, eval i ⁻¹' Wᶜ) (fun y hy ↦ ?_)
+    (measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ ?_)
+  · simpa [Set.range_subset_iff] using hy
+  · simp [Measure.restrict_apply hW.compl]
 
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
