@@ -65,22 +65,12 @@ end Semiring
 theorem fixedSubmodule_baseChange_eq_ker {R M : Type*} [CommSemiring R] [AddCommGroup M]
     [Module R M] (f : M →ₗ[R] M) (A : Type*) [Semiring A] [Algebra R A] :
     (f.baseChange A).fixedSubmodule = ker ((f - 1).baseChange A) := by
+  -- With `A` only a semiring, `A ⊗[R] M` has no `AddCommGroup` instance (Mathlib's requires the
+  -- left factor to be an `AddCommGroup`), so pass to `M ⊗[R] A` via `TensorProduct.comm` to use
+  -- `rTensor_sub`.
   ext x
-  simp only [mem_fixedSubmodule_iff, mem_ker]
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · calc (f - 1).baseChange A x
-      _ = f.baseChange A x + (-1 : M →ₗ[R] M).baseChange A x := by
-        rw [sub_eq_add_neg, baseChange_add, LinearMap.add_apply]
-      _ = (1 : M →ₗ[R] M).baseChange A x + (-1 : M →ₗ[R] M).baseChange A x := by
-        rw [hx, baseChange_one, one_apply_eq_self]
-      _ = 0 := by
-        rw [← LinearMap.add_apply, ← baseChange_add, add_neg_cancel, baseChange_zero,
-          LinearMap.zero_apply]
-  · calc f.baseChange A x
-      _ = ((f - 1) + 1).baseChange A x := by rw [sub_add_cancel]
-      _ = (f - 1).baseChange A x + (1 : M →ₗ[R] M).baseChange A x := by
-        rw [baseChange_add, LinearMap.add_apply]
-      _ = x := by rw [hx, zero_add, baseChange_one, one_apply_eq_self]
+  simp [← (TensorProduct.comm R A M).injective.eq_iff, baseChange_eq_lTensor, ← rTensor_comm,
+    Module.End.one_eq_id, sub_eq_zero]
 
 end LinearMap
 
