@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.Solvable
+public import Mathlib.Order.SupClosed
 public import TauCeti.GroupTheory.Commutator
 import Mathlib.Data.SetLike.Fintype
 import Mathlib.GroupTheory.QuotientGroup.Simple
@@ -54,6 +55,10 @@ subgroup-valued definition of the derived series cannot be compared pointwise in
   which every element squares to one is solvable.
 * `MonoidHom.isSolvable_range_of_isSolvable_map`: a homomorphism whose image of a normal subgroup
   with solvable quotient is solvable has solvable image.
+* `Subgroup.isSolvable_sup_of_le_normalizer`: two solvable subgroups generate a solvable subgroup
+  when the first normalizes the second.
+* `MonoidHom.isSolvable_comap`: the preimage of a solvable subgroup under a homomorphism with
+  solvable kernel is solvable.
 * `TauCeti.DerivedWordArgs`: the recursively paired arguments of a derived word.
 * `TauCeti.derivedWord`: the balanced iterated commutator word.
 * `TauCeti.map_derivedWord`: derived words commute with group homomorphisms.
@@ -201,6 +206,45 @@ theorem _root_.MonoidHom.isSolvable_range_of_isSolvable_map {G H : Type*} [Group
     (QuotientGroup.map_surjective_of_surjective (N := N) M f.rangeRestrict
       (QuotientGroup.mk_surjective.comp f.rangeRestrict_surjective) (Subgroup.le_comap_map _ _))
   exact Group.isSolvable_of_subgroup_quotient M
+
+/-- Two solvable subgroups generate a solvable subgroup when the first normalizes the second. -/
+theorem _root_.Subgroup.isSolvable_sup_of_le_normalizer {G : Type*} [Group G]
+    (H N : Subgroup G) [Group.IsSolvable H] [Group.IsSolvable N]
+    (hHN : H ≤ Subgroup.normalizer N) : Group.IsSolvable (H ⊔ N : Subgroup G) := by
+  let := Subgroup.normal_subgroupOf_of_le_normalizer hHN
+  let := Subgroup.normal_subgroupOf_sup_of_le_normalizer hHN
+  have hN : N ≤ H ⊔ N := le_sup_right
+  let e := N.subgroupOfEquivOfLe hN
+  have : Group.IsSolvable (N.subgroupOf (H ⊔ N)) :=
+    e.isSolvable_congr.mpr inferInstance
+  have : Group.IsSolvable ((H ⊔ N : Subgroup G) ⧸ N.subgroupOf (H ⊔ N)) :=
+    (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).isSolvable_congr.mp
+      inferInstance
+  exact Group.isSolvable_of_subgroup_quotient (N.subgroupOf (H ⊔ N))
+
+/-- The preimage of a solvable subgroup under a homomorphism with solvable kernel is solvable. -/
+theorem _root_.MonoidHom.isSolvable_comap {G K : Type*} [Group G] [Group K] (f : G →* K)
+    [Group.IsSolvable f.ker] (N : Subgroup K) [Group.IsSolvable N] :
+    Group.IsSolvable (N.comap f) := by
+  let g := f.subgroupComap N
+  have hg : N.subtype.comp g = f.domRestrict (N.comap f) := rfl
+  have hgker : g.ker = f.ker.subgroupOf (N.comap f) := by
+    rw [← MonoidHom.ker_comp_of_injective g N.subtype N.subtype_injective,
+      hg, MonoidHom.ker_domRestrict]
+  have : Group.IsSolvable g.ker := hgker.symm ▸
+    (f.ker.subgroupOfEquivOfLe (f.ker_le_comap N)).isSolvable_congr.mpr inferInstance
+  exact Group.isSolvable_of_ker_le_range g.ker.subtype g (by simp)
+
+/-- Normal solvable subgroups are closed under binary joins. -/
+theorem _root_.Subgroup.supClosed_normal_isSolvable {G : Type*} [Group G] :
+    SupClosed {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := by
+  rintro H ⟨hHn, hHs⟩ N ⟨hNn, hNs⟩
+  let := hHn
+  let := hHs
+  let := hNn
+  let := hNs
+  exact ⟨inferInstance, Subgroup.isSolvable_sup_of_le_normalizer H N
+    Subgroup.le_normalizer_of_normal⟩
 
 universe u v
 
