@@ -30,7 +30,9 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
 A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
 disc automorphism applied after such a self-map (`isSchurFunction_unitDiscMoebiusFormula_comp`),
-are Schur functions.
+are Schur functions. The Schur step at a point of the disc depends only on the values on the disc
+(`eqOn_schurStep_of_eqOn`), and every iterate of the Schur step of a Schur function is a Schur
+function (`IsSchurFunction.iterate_schurStep`).
 -/
 
 public section
@@ -178,5 +180,30 @@ theorem IsSchurFunction.schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
   · have hzero : IsSchurFunction (0 : ℂ → ℂ) :=
       IsSchurFunction.const (c := 0) (by rw [norm_zero]; exact zero_le_one)
     exact hzero.congr (hf.eqOn_schurStep_zero_of_norm_apply_zero_eq_one h₀).symm
+
+/-- The Schur step at a point of the open unit disc depends only on the values of the function
+on the disc. -/
+theorem eqOn_schurStep_of_eqOn {f g : ℂ → ℂ} (h : EqOn f g (ball 0 1)) :
+    EqOn (schurStep f) (schurStep g) (ball 0 1) := by
+  have h₀ : f 0 = g 0 := h (mem_ball_self zero_lt_one)
+  intro z hz
+  rcases eq_or_ne z 0 with rfl | hne
+  · simp only [schurStep_apply_zero, h₀, (h.deriv isOpen_ball) hz]
+  · simp only [schurStep_apply_of_ne hne, h₀, h hz]
+
+/-- The Schur step of the zero function is zero. -/
+@[simp]
+theorem schurStep_zero : schurStep 0 = 0 := by
+  ext z
+  rcases eq_or_ne z 0 with rfl | hne
+  · simp
+  · simp [schurStep_apply_of_ne hne]
+
+/-- Every iterate of the Schur step of a Schur function is a Schur function. -/
+theorem IsSchurFunction.iterate_schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) (n : ℕ) :
+    IsSchurFunction (TauCeti.schurStep^[n] f) := by
+  induction n generalizing f with
+  | zero => exact hf
+  | succ _ ih => exact ih hf.schurStep
 
 end TauCeti
