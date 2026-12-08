@@ -8,6 +8,8 @@ module
 public import TauCeti.LowDimTopology.Heegaard.CoherentSigns.Multipointed
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Basic
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
+public import TauCeti.RingTheory.MvPolynomial.Rescale
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Finsupp.BaseChange
 
 /-!
@@ -47,14 +49,17 @@ system through the basepoints `s`, an element of `H.unpointed.CoherentSigns`
 periodic once the basepoints are forgotten, with multiplicity one at `z` and zero at the other
 basepoints, such as the components of `Σ - α` in a diagram whose basepoints lie in distinct
 components (`TauCeti.LowDimTopology.Heegaard.CoherentSigns.Multipointed`). There are two kinds of
-change that do not alter the complex up to isomorphism:
+change whose effect on the differential is undone by an invertible change of the chains, which is
+`ℤ[X_z : z]`-linear for the first and only semilinear for the second:
 
 * a **gauge transformation** `coboundary H.unpointed g` multiplies the coefficient from `x` to `y`
   by `g(x) g(y)`, so it conjugates the differential by the diagonal isomorphism `x ↦ g(x) x`
   (`signedFullDifferential_mul_coboundary`);
 * the system `extendFamily hA hA' (1, c)` which gives each `A z` the sign `c z` and is trivial on
   the domains avoiding the basepoints multiplies the term of a domain `D` by `∏_z (c z) ^ n_z(D)`,
-  so it **rescales the variables** `X_z ↦ c z • X_z`
+  so it **rescales the variables** `X_z ↦ c z • X_z` (`MvPolynomial.rescale`): the differential
+  changes only by this substitution of the variables, a ring automorphism of `ℤ[X_z : z]`, so the
+  two complexes are isomorphic semilinearly along it rather than `ℤ[X_z : z]`-linearly
   (`signedFullCoefficient_mul_sign_extendFamily_one`,
   `signedFullDifferential_mul_sign_extendFamily_one_mapRange`).
 
@@ -64,11 +69,11 @@ differ by a product of these two kinds of change. Hence their signed full differ
 intertwined by a gauge transformation following a
 rescaling of the variables (`exists_signedFullDifferential_mul_sign_signEquiv_mapRange`), and one
 squares to zero exactly when the other does
-(`signedFullDifferential_mul_sign_comp_self_eq_zero_iff`). So the signed full complex depends on
-the coherent orientations only through the class of their restriction, a character of the periodic
-domains with values in `ℤˣ` (`CoherentSigns.quotientRangeCoboundaryFamilySignEquiv`); the signs of
-the components `A z` are absorbed by the variables. For a balanced diagram this applies to the
-components of `Σ - α`
+(`signedFullDifferential_mul_sign_comp_self_eq_zero_iff`). So, up to this semilinear isomorphism,
+the signed full complex depends on the coherent orientations only through the class of their
+restriction, a character of the periodic domains with values in `ℤˣ`
+(`CoherentSigns.quotientRangeCoboundaryFamilySignEquiv`); the signs of the components `A z` are
+absorbed by the variables. For a balanced diagram this applies to the components of `Σ - α`
 (`exists_signedFullDifferential_mul_sign_signEquiv_mapRange_of_sameAlphaComponent`).
 
 As for the other signed differentials, no sign `ε` for which the signed full differential squares to
@@ -87,6 +92,8 @@ carry `∂ ∘ ∂ = 0` and the finiteness of the counts as hypotheses where the
 
 * `TauCeti.HeegaardRegionSystem.coeff_signedFullCoefficient`: the coefficients are signed counts of
   domains by their multiplicities at the basepoints.
+* `TauCeti.HeegaardRegionSystem.exists_mem_minusDomains_of_coeff_signedFullCoefficient_ne_zero`: a
+  nonzero coefficient comes from a counted domain with these multiplicities.
 * `TauCeti.HeegaardRegionSystem.mapRange_map_signedFullDifferential`,
   `TauCeti.HeegaardRegionSystem.mapRange_aeval_X_signedFullDifferential` and
   `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_signedFullDifferential`: the full, signed
@@ -97,7 +104,8 @@ carry `∂ ∘ ∂ = 0` and the finiteness of the counts as hypotheses where the
   signs of the family `A` rescale the variables.
 * `TauCeti.HeegaardRegionSystem.exists_signedFullDifferential_mul_sign_signEquiv_mapRange` and
   `TauCeti.HeegaardRegionSystem.signedFullDifferential_mul_sign_comp_self_eq_zero_iff`: coherent
-  sign systems whose restrictions have the same characters give isomorphic signed full complexes.
+  sign systems whose restrictions have the same characters give signed full complexes that are
+  isomorphic up to the rescaling `X_z ↦ c z • X_z` of the scalars (a semilinear isomorphism).
 
 ## References
 
@@ -178,6 +186,18 @@ theorem coeff_signedFullCoefficient (hfin : (H.minusDomains χ x y).Finite)
   simp only [Finsupp.indicator_apply, Finset.mem_univ, dite_true]
   have := hb z
   omega
+
+/-- A nonzero coefficient of the monomial `∏_z X_z ^ m z` in the signed full coefficient from `x` to
+`y` comes from a counted domain from `x` to `y` with multiplicity `m z` at each basepoint `z`. -/
+theorem exists_mem_minusDomains_of_coeff_signedFullCoefficient_ne_zero {m : Basepoint →₀ ℕ}
+    (h : (H.signedFullCoefficient ε χ x y).coeff m ≠ 0) :
+    ∃ D ∈ H.minusDomains χ x y, ∀ z, D (H.basepoint z) = m z := by
+  by_cases hfin : (H.minusDomains χ x y).Finite
+  · rw [coeff_signedFullCoefficient hfin] at h
+    obtain ⟨D, hD, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    rw [Finset.mem_filter, Set.Finite.mem_toFinset] at hD
+    exact ⟨D, hD⟩
+  · simp [signedFullCoefficient_eq_zero_of_infinite hfin] at h
 
 /-- **The signed full coefficient modulo two** is the full coefficient: every sign reduces to
 `1`. -/
@@ -405,7 +425,7 @@ substitutes `c z • X_z` for each variable `X_z` in the signed full coefficient
 theorem signedFullCoefficient_mul_sign_extendFamily_one (c : Basepoint → ℤˣ)
     (x y : H.Generator) :
     H.signedFullCoefficient (ε * (extendFamily hA hA' (1, c)).sign) χ x y =
-      aeval (fun z => C (c z : ℤ) * X z) (H.signedFullCoefficient ε χ x y) := by
+      rescale (fun z => (c z : ℤ)) (H.signedFullCoefficient ε χ x y) := by
   rcases (H.minusDomains χ x y).finite_or_infinite with hfin | hinf
   · rw [signedFullCoefficient_eq_sum hfin, signedFullCoefficient_eq_sum hfin, map_sum]
     refine Finset.sum_congr rfl fun D hD => ?_
@@ -418,7 +438,7 @@ theorem signedFullCoefficient_mul_sign_extendFamily_one (c : Basepoint → ℤˣ
     simp only [Pi.mul_apply]
     rw [sign_extendFamily_of_isDomainBetween hA hA' _ (mem_minusDomains_iff.mp hD).1]
     simp only [sign_one, Pi.one_apply, one_mul, hc, Units.val_mul, Units.coe_prod,
-      Units.val_pow_eq_pow_val, map_mul, map_prod, map_pow, aeval_X, eq_intCast, map_intCast,
+      Units.val_pow_eq_pow_val, map_mul, map_prod, map_pow, rescale_X, eq_intCast, map_intCast,
       mul_pow, Finset.prod_mul_distrib]
     ring
   · rw [signedFullCoefficient_eq_zero_of_infinite hinf, signedFullCoefficient_eq_zero_of_infinite
@@ -431,8 +451,8 @@ each domain `A z` the sign `c z` intertwines the signed full differentials throu
 theorem signedFullDifferential_mul_sign_extendFamily_one_mapRange (c : Basepoint → ℤˣ)
     (v : H.Generator →₀ MvPolynomial Basepoint ℤ) :
     H.signedFullDifferential (ε * (extendFamily hA hA' (1, c)).sign) χ
-        (Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _) v) =
-      Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _)
+        (Finsupp.mapRange (rescale fun z => (c z : ℤ)) (map_zero _) v) =
+      Finsupp.mapRange (rescale fun z => (c z : ℤ)) (map_zero _)
         (H.signedFullDifferential ε χ v) := by
   ext y
   rw [mapRange_signedFullDifferential_apply, signedFullDifferential_apply]
@@ -451,9 +471,9 @@ theorem exists_signedFullDifferential_mul_sign_signEquiv_mapRange
     (hx : ∀ y, ∃ D, H.IsDomainBetween x₀ y D) :
     ∃ (g : H.Generator → ℤˣ) (c : Basepoint → ℤˣ), ∀ v : H.Generator →₀ MvPolynomial Basepoint ℤ,
       H.signedFullDifferential (ε * t.sign) χ (Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g
-          (Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _) v)) =
+          (Finsupp.mapRange (rescale fun z => (c z : ℤ)) (map_zero _) v)) =
         Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g
-          (Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _)
+          (Finsupp.mapRange (rescale fun z => (c z : ℤ)) (map_zero _)
             (H.signedFullDifferential (ε * s.sign) χ v)) := by
   obtain ⟨g, hg⟩ := exists_eq_mul_coboundary h
   -- The change from `s` to `t` with the gauge transformation removed is trivial on the domains
@@ -488,33 +508,18 @@ theorem signedFullDifferential_mul_sign_comp_self_eq_zero_iff {s t : H.unpointed
       H.signedFullDifferential (ε * s.sign) χ ∘ₗ H.signedFullDifferential (ε * s.sign) χ = 0 := by
   obtain ⟨g, c, hgc⟩ := exists_signedFullDifferential_mul_sign_signEquiv_mapRange (ε := ε)
     (χ := χ) hA hA' h x₀ hx
-  -- The substitution `φ : X_z ↦ c z • X_z` is an involution, since `c z * c z = 1`.
-  have hφ : ∀ p : MvPolynomial Basepoint ℤ,
-      aeval (fun z => C (c z : ℤ) * X z) (aeval (fun z => C (c z : ℤ) * X z) p) = p := fun p => by
-    have hcomp : (aeval fun z => C (c z : ℤ) * X z).comp (aeval fun z => C (c z : ℤ) * X z) =
-        AlgHom.id ℤ (MvPolynomial Basepoint ℤ) :=
-      algHom_ext fun z => by
-        simp only [AlgHom.comp_apply, aeval_X, map_mul, eq_intCast, map_intCast, AlgHom.id_apply,
-          ← mul_assoc, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-          Int.cast_one, one_mul]
-    exact DFunLike.congr_fun hcomp p
-  -- So is the intertwining map `Ψ = signEquiv g ∘ mapRange φ`, since `φ` commutes with signs.
-  set Ψ : (H.Generator →₀ MvPolynomial Basepoint ℤ) → H.Generator →₀ MvPolynomial Basepoint ℤ :=
-    fun v => Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g
-      (Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _) v) with hΨ
-  have hΨΨ : ∀ v, Ψ (Ψ v) = v := fun v => Finsupp.ext fun y => by
-    simp only [hΨ, Finsupp.signEquiv_apply, Finsupp.mapRange_apply, map_zsmul, hφ, smul_smul,
-      ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
-  have hΨ0 : Ψ 0 = 0 := by simp [hΨ]
-  have hsq : ∀ v, H.signedFullDifferential (ε * t.sign) χ
-      (H.signedFullDifferential (ε * t.sign) χ (Ψ v)) =
-        Ψ (H.signedFullDifferential (ε * s.sign) χ (H.signedFullDifferential (ε * s.sign) χ v)) :=
-    fun v => by rw [hΨ, hgc, hgc]
-  refine ⟨fun h₂ => LinearMap.ext fun v => ?_, fun h₂ => LinearMap.ext fun v => ?_⟩
-  · rw [LinearMap.comp_apply, LinearMap.zero_apply, ← hΨΨ (H.signedFullDifferential _ χ _),
-      ← hsq, ← LinearMap.comp_apply, h₂, LinearMap.zero_apply, hΨ0]
-  · rw [LinearMap.comp_apply, LinearMap.zero_apply, ← hΨΨ v, hsq, ← LinearMap.comp_apply, h₂,
-      LinearMap.zero_apply, hΨ0]
+  -- The intertwining map is `signEquiv g` after the rescaling `X_z ↦ c z • X_z` of the
+  -- coefficients, a semilinear automorphism along the rescaling automorphism of `ℤ[X_z : z]`.
+  have := RingHomInvPair.of_ringEquiv (rescaleEquiv c).toRingEquiv
+  have := RingHomInvPair.of_ringEquiv_symm (rescaleEquiv c).toRingEquiv
+  have hφ : ⇑(rescaleEquiv c).toRingEquiv.toSemilinearEquiv = rescale fun z => (c z : ℤ) :=
+    funext (rescaleEquiv_apply c)
+  exact ((Finsupp.mapRange.linearEquiv (rescaleEquiv c).toRingEquiv.toSemilinearEquiv).trans
+    (Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g)).comp_self_eq_zero_iff_of_comp_eq
+      (LinearMap.ext fun v => by
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+          Finsupp.mapRange.linearEquiv_apply, hφ]
+        exact (hgc v).symm)
 
 end Family
 
@@ -531,9 +536,9 @@ theorem exists_signedFullDifferential_mul_sign_signEquiv_mapRange_of_sameAlphaCo
     (x₀ : H.Generator) (hx : ∀ y, ∃ D, H.IsDomainBetween x₀ y D) :
     ∃ (g : H.Generator → ℤˣ) (c : Basepoint → ℤˣ), ∀ v : H.Generator →₀ MvPolynomial Basepoint ℤ,
       H.signedFullDifferential (ε * t.sign) χ (Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g
-          (Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _) v)) =
+          (Finsupp.mapRange (rescale fun z => (c z : ℤ)) (map_zero _) v)) =
         Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g
-          (Finsupp.mapRange (aeval fun z => C (c z : ℤ) * X z) (map_zero _)
+          (Finsupp.mapRange (rescale fun z => (c z : ℤ)) (map_zero _)
             (H.signedFullDifferential (ε * s.sign) χ v)) := by
   classical
   exact exists_signedFullDifferential_mul_sign_signEquiv_mapRange
