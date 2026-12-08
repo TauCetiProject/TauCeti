@@ -81,8 +81,9 @@ unital and associative; strict composition is unital and associative on the nose
 
 * T. Ahsendorf, C. Cheng and T. Zink, *`O`-displays and `π`-divisible formal `O`-modules*,
   J. Algebra 457 (2016), §3.
-* A. Mihatsch, *Relative unitary RZ-spaces and the arithmetic fundamental lemma*, J. Inst. Math.
-  Jussieu (2022), Part III, §11.1, Definition 11.1 and the paragraph after it, pp. 41–42.
+* A. Mihatsch, *Relative unitary RZ-spaces and the arithmetic fundamental lemma*,
+  [arXiv:1611.06520v2](https://arxiv.org/pdf/1611.06520v2), Part III, §11.1,
+  Definition 11.1 and the paragraph after it, pp. 41–42.
 -/
 
 public section
