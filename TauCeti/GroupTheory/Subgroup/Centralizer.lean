@@ -37,6 +37,8 @@ elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphis
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
 * `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
   `H ⊓ C_G(H)`.
+* `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
+  `C_G(K) ∩ H`.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -102,6 +104,15 @@ theorem map_center_subtype (H : Subgroup G) :
     rw [Set.image_univ, ← MonoidHom.coe_range, range_subtype]
   rw [← centralizer_univ, ← comap_centralizer_image_of_injective H.subtype_injective Set.univ, him,
     map_comap_eq, range_subtype]
+
+/-- For `K ≤ H`, the centralizer of `K` inside `H` is the centralizer of `K` in `G`, viewed as a
+subgroup of `H`. -/
+@[to_additive /-- For `K ≤ H`, the centralizer of `K` inside `H` is the centralizer of `K` in `G`,
+viewed as an additive subgroup of `H`. -/]
+theorem centralizer_subgroupOf_of_le {K H : Subgroup G} (hK : K ≤ H) :
+    centralizer (K.subgroupOf H : Set H) = (centralizer (K : Set G)).subgroupOf H := by
+  rw [← comap_centralizer_image_of_injective H.subtype_injective, ← coe_map,
+    map_subgroupOf_eq_of_le hK, comap_subtype]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/
