@@ -398,6 +398,28 @@ theorem toQuotient_ν {i j : ι} (hij : i ≤ j) :
       (T.carrier j)ᶜ (T.compl_m_eq_zero j) (T.compl_ν_eq_zero hij) :=
   (rfl)
 
+/-- The entries of the twisting cocycles of the subcomplexes are those of the system. -/
+theorem toSub_m_apply (i : ι) (x y : T.toSub.P i) :
+    (T.toSub.m i).m x y = (S.m i).m (Subtype.val x) (Subtype.val y) :=
+  TwistingCocycle.restrict_m _ _ _ x y
+
+/-- The entries of the continuation cocycles of the subcomplexes are those of the system. -/
+theorem toSub_ν_apply {i j : ι} (hij : i ≤ j) (x : T.toSub.P i) (y : T.toSub.P j) :
+    (T.toSub.ν hij).ν x y = (S.ν hij).ν (Subtype.val x) (Subtype.val y) :=
+  ContinuationCocycle.restrictSubcomplex_ν _ _ _ _ _ _ x y
+
+/-- The entries of the twisting cocycles of the quotient complexes are those of the system. -/
+theorem toQuotient_m_apply (i : ι) (x y : T.toQuotient.P i) :
+    (T.toQuotient.m i).m x y = (S.m i).m (Subtype.val x) (Subtype.val y) :=
+  TwistingCocycle.restrict_m _ _ _ x y
+
+/-- The entries of the continuation cocycles of the quotient complexes are those of the
+system. -/
+theorem toQuotient_ν_apply {i j : ι} (hij : i ≤ j) (x : T.toQuotient.P i)
+    (y : T.toQuotient.P j) :
+    (T.toQuotient.ν hij).ν x y = (S.ν hij).ν (Subtype.val x) (Subtype.val y) :=
+  ContinuationCocycle.restrictQuotient_ν _ _ _ _ _ _ x y
+
 /-! ### The long exact sequence of a subsystem -/
 
 /-- The short exact sequence `0 → S i → P i → P i ∖ S i → 0` of twisted complexes at `i`. -/
