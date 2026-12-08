@@ -168,8 +168,8 @@ theorem hasSum_laurentQExpansion_natCast_sub (D : Γ.CuspDatum) (k : ℤ) (f : �
     D k f hq hq_norm]
   simp_rw [laurentQExpansion_coeff_natCast_sub]
   apply (hasSum_mul_zpow_natCast_sub_iff hq k).2
-  simpa only [zpow_neg, mul_comm (q ^ k)⁻¹, mul_assoc, mul_inv_cancel₀ (zpow_ne_zero k hq),
-    mul_one] using hasSum_twistedQExpansion D k f hf hhol hbound hq_norm
+  rw [mul_right_comm, zpow_neg, inv_mul_cancel₀ (zpow_ne_zero k hq), one_mul]
+  exact hasSum_twistedQExpansion D k f hf hhol hbound hq_norm
 
 /-- Reindex a Laurent q-expansion supported in exponents at least `-k` by `n - k'`, for any
 `k'` at least `k`. -/
@@ -255,8 +255,8 @@ theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ →
       simp only [F]
       rw [cuspTwist_inv_smul D k f z]
       simp only [smul_eq_mul]
-      simpa only [mul_comm] using
-        (hasSum_mul_zpow_natCast_sub_iff (Function.Periodic.qParam_ne_zero z) k).mp hreindexed
+      rw [mul_comm (Function.Periodic.qParam D.width z ^ k)]
+      exact (hasSum_mul_zpow_natCast_sub_iff (Function.Periodic.qParam_ne_zero z) k).mp hreindexed
 
 /-- Increasing a valid exponential growth rate does not change the Laurent q-expansion. -/
 theorem laurentQExpansion_eq_of_le (D : Γ.CuspDatum) {k k' : ℤ} (f : ℍ → ℂ)
