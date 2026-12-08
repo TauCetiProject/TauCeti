@@ -174,13 +174,9 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [CompactSpac
   · rw [Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq, coe_levelSubMulAction]
     exact h.toIsMomentMap.isClosed_preimage_singleton c
   · refine ⟨⟨g • (z : M), ?_⟩, rfl⟩
-    rw [mem_levelSubMulAction, h.apply_smul, (h.mem_levelSubMulAction).1 z.property, hc]
-  · -- Points of the level in one `G`-orbit lie in one `G_c`-orbit, since `G_c = G`.
-    have hg : g ∈ (Lie.coadjointRepresentation ℝ I G).stabilizer c := hc g
-    have : z' = (⟨g, hg⟩ : (Lie.coadjointRepresentation ℝ I G).stabilizer c) • z :=
-      Subtype.ext hzz'
-    rw [Function.comp_apply, Function.comp_apply, this]
-    exact congrArg f' (Quotient.sound (MulAction.orbitRel_apply.2 (MulAction.mem_orbit _ _)))
+    rw [mem_levelSubMulAction]
+    exact h.apply_smul_eq_of_mem_stabilizer (hc g) ((h.mem_levelSubMulAction).1 z.property)
+  · exact congrArg f' ((h.quotientMk_eq_quotientMk_iff_levelSubMulAction z' z).2 ⟨g, hzz'.symm⟩)
 
 end Descent
 

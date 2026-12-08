@@ -369,7 +369,7 @@ theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [CompactSpace G] [T2Sp
     h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective hreg hn d hc hσ hσG η hη hpi
   rw [← hker]
   exact ⟨ψ.quotKerEquivRange.trans
-    ((LieEquiv.ofEq _ _ (by simpa using hsurj.range_eq)).trans
+    ((LieEquiv.ofEq _ _ (congrArg SetLike.coe (ψ.range_eq_top.2 hsurj))).trans
       LieSubalgebra.topEquiv)⟩
 
 end IsEquivariantMomentMap
