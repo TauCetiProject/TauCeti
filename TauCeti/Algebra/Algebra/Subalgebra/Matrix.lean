@@ -8,29 +8,23 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 
 /-!
-# Matrices with entries in a subalgebra
+# Matrix subalgebras
 
-For a subalgebra `S` of an algebra `A`, Mathlib's `Subalgebra.matrix` is the subalgebra of square
-matrices over `A` with all entries in `S`. This file records that it acts on vectors with entries
-in `S`.
+This file complements the `Subalgebra.matrix` API of `Mathlib.Algebra.Algebra.Subalgebra.Matrix`.
 
 ## Main results
 
-* `Subalgebra.mulVec_apply_mem`: if `M` and `y` have entries in `S`, so does `M y`.
+* `Subalgebra.mem_matrix`: membership in the matrix subalgebra `S.matrix` is entrywise membership.
 -/
 
 public section
 
-open Matrix
-
 namespace Subalgebra
 
-variable {R A : Type*} {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The entries of `M y` lie in `S` when those of the square matrix `M` and of `y` do. -/
-theorem mulVec_apply_mem [CommSemiring R] [Semiring A] [Algebra R A] {S : Subalgebra R A}
-    {M : Matrix n n A} (hM : M ∈ S.matrix) {y : n → A} (hy : ∀ j, y j ∈ S) (i : n) :
-    (M *ᵥ y) i ∈ S :=
-  Subalgebra.sum_mem _ fun j _ ↦ S.mul_mem (hM i j) (hy j)
+/-- A matrix lies in the matrix subalgebra `S.matrix` exactly when all its entries lie in `S`. -/
+@[simp]
+theorem mem_matrix {n R A : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [Semiring A]
+    [Algebra R A] {S : Subalgebra R A} {M : Matrix n n A} : M ∈ S.matrix ↔ ∀ i j, M i j ∈ S :=
+  .rfl
 
 end Subalgebra

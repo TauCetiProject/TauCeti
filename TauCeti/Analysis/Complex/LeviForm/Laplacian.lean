@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Complex.LeviForm.Basic
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Basic
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 
 /-!
 # The trace of the Levi form is a quarter of the Laplacian
@@ -31,6 +32,8 @@ The real inner product structure `InnerProductSpace.complexToReal` is enabled lo
 * `TauCeti.sum_re_leviForm_apply_self`: the trace of the Levi form is `Δ f x / 4`.
 * `TauCeti.sum_relEigenvalues_two_smul_leviForm`: the relative eigenvalues of `2 L_f(x)` sum to
   `Δ f x / 2`.
+* `TauCeti.laplacian_norm_sq_nonneg`: the squared norm of a map that is complex `C²` at `x` has
+  nonnegative Laplacian at `x`.
 -/
 
 public section
@@ -69,5 +72,17 @@ theorem sum_relEigenvalues_two_smul_leviForm {n : ℕ} (hn : finrank ℂ E = n)
     im_ofNat, zero_mul, sub_zero]
   rw [← Finset.mul_sum, sum_re_leviForm_apply_self]
   ring
+
+/-- If `g`, with values in a complex inner product space, is complex `C²` at `x`, then the
+Laplacian of `‖g‖²` at `x` is nonnegative. -/
+theorem laplacian_norm_sq_nonneg {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    {g : E → V} (hg : ContDiffAt ℂ 2 g x) : 0 ≤ Δ (fun y ↦ ‖g y‖ ^ 2) x := by
+  have h := sum_re_leviForm_apply_self (f := fun y ↦ ‖g y‖ ^ 2) (x := x) (stdOrthonormalBasis ℂ E)
+  have hsum : 0 ≤ ∑ j, (leviForm (fun y ↦ ‖g y‖ ^ 2) x (stdOrthonormalBasis ℂ E j)
+      (stdOrthonormalBasis ℂ E j)).re := Finset.sum_nonneg fun j _ ↦ by
+    have hj := re_leviForm_norm_sq_sub_comp_apply_self (a := 0) hg (stdOrthonormalBasis ℂ E j)
+    simp only [sub_zero] at hj
+    exact hj ▸ sq_nonneg _
+  linarith
 
 end TauCeti

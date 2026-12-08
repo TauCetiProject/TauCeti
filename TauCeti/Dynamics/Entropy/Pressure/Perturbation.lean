@@ -168,6 +168,15 @@ theorem topologicalPressure_continuousMap_eq_top_iff (T : X → X) (φ : C(X, �
   topologicalPressure_eq_top_iff (c := ‖φ‖) fun x ↦ by
     simpa [Real.norm_eq_abs] using φ.norm_coe_le_norm x
 
+/-- A continuous potential on a nonempty compact space has pressure above `⊥`. -/
+theorem topologicalPressure_ne_bot_of_nonempty [Nonempty X] (T : X → X) (φ : C(X, ℝ)) :
+    topologicalPressure T φ ≠ ⊥ := by
+  apply topologicalPressure_ne_bot_of_abs_sub_le (ψ := (0 : X → ℝ)) (c := ‖φ‖)
+  · intro x
+    simpa only [Pi.zero_apply, sub_zero, ← Real.norm_eq_abs] using φ.norm_coe_le_norm x
+  · rw [topologicalPressure_zero]
+    exact (EReal.bot_lt_zero.trans_le (coverEntropy_nonneg T univ_nonempty)).ne'
+
 /-- Invariance of pressure under continuous coboundaries on a compact space:
 `P(T, φ + ψ ∘ T - ψ) = P(T, φ)`. -/
 theorem topologicalPressure_add_coboundary_continuousMap (T : X → X) (φ : X → ℝ)

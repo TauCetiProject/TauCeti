@@ -15,7 +15,8 @@ For every topological pair `(X, A)`, the connecting morphism `Hₖ₊₁(X, A) �
 exact sequence lands in the reduced homology of `A`. In degree zero, this follows because the
 connecting morphism is killed by the map to `H₀(X)`, which commutes with augmentation.
 The resulting morphism `TopPair.reducedSingularHomologyδ` is natural in maps of pairs and is an
-isomorphism when the reduced homology of `X` vanishes in degrees `k` and `k + 1`.  Dually, the
+isomorphism when the reduced homology of `X` vanishes in degrees `k` and `k + 1`. It is natural in
+the coefficients (`TopPair.reducedSingularHomologyδ_coefficient_naturality`).  Dually, the
 quotient map `Hₖ₊₁(X) ⟶ Hₖ₊₁(X, A)` is an isomorphism when the reduced homology of `A` vanishes in
 degrees `k` and `k + 1` (`TopPair.isIso_singularHomologyπ`). In degree zero, the class of a point
 of the subspace vanishes in relative homology
@@ -201,3 +202,16 @@ theorem isIso_singularHomologyπ {k : ℕ}
   exact isIso_of_mono_of_epi _
 
 end TopPair
+
+/-- **The reduced connecting morphism `Hₖ₊₁(X, A) ⟶ H~ₖ(A)` of a topological pair is natural in the
+coefficients.** -/
+@[reassoc]
+lemma TopPair.reducedSingularHomologyδ_coefficient_naturality {C : Type u} [Category.{v} C]
+    [HasCoproducts.{w} C] [Abelian C] {R R' : C} (φ : R ⟶ R') (P : TopPair.{w}) (k : ℕ) :
+    P.reducedSingularHomologyδ R k ≫
+        (TauCeti.reducedSingularHomologyCoefficientMap φ k).app P.snd =
+      P.singularHomologyCoefficientMap φ (k + 1) ≫ P.reducedSingularHomologyδ R' k := by
+  rw [← cancel_mono ((TauCeti.reducedSingularHomologyι R' k).app P.snd)]
+  simp only [Category.assoc, TauCeti.reducedSingularHomologyCoefficientMap_app_comp_ι,
+    reducedSingularHomologyδ_comp_ι_assoc, reducedSingularHomologyδ_comp_ι]
+  exact singularHomologyδ_coefficient_naturality φ P (k + 1) k rfl

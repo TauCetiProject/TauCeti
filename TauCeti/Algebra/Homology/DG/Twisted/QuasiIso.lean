@@ -84,12 +84,6 @@ section Subsingleton
 variable {P : Type uP} [Fintype P] [DecidableEq P] [Subsingleton P] {ind : P → ℤ}
   {m₁ m₂ : TwistingCocycle 𝒜 d P ind}
 
-omit [GradedAlgebra 𝒜] [DecidableEq P] in
-/-- On at most one generator a twisting cocycle vanishes, by one-sidedness. -/
-private theorem m_eq_zero_of_subsingleton (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
-    m.m x y = 0 :=
-  m.one_sided x y (congrArg ind (Subsingleton.elim x y)).le
-
 /-- On at most one generator, the continuation cocycle `m₂ → m₁` whose entry at `x` is a cycle
 `μ x` of degree `0`. -/
 private def ofSubsingleton (μ : P → A) (hμ : ∀ x, μ x ∈ 𝒜 0) (hdμ : ∀ x, d (μ x) = 0) :
@@ -99,7 +93,7 @@ private def ofSubsingleton (μ : P → A) (hμ : ∀ x, μ x ∈ 𝒜 0) (hdμ :
     obtain rfl := Subsingleton.elim x y
     simpa using hμ x
   continuation x y := by
-    simp [hdμ, m_eq_zero_of_subsingleton]
+    simp [hdμ, TwistingCocycle.m_eq_zero_of_subsingleton]
 
 /-- On at most one generator, a continuation cocycle whose entries are invertible up to homotopy
 makes its two ends homologous: the inverse is `ofSubsingleton μ`, and the homotopies between the
@@ -118,7 +112,7 @@ private def homologousOfSubsingleton (ν : ContinuationCocycle m₁ m₂) (μ : 
       parametrized := fun x y ↦ by
         obtain rfl := Subsingleton.elim x y
         simp [comp_ν, Matrix.mul_apply, Fintype.sum_subsingleton _ x, ofSubsingleton, hdk,
-          m_eq_zero_of_subsingleton] }
+          TwistingCocycle.m_eq_zero_of_subsingleton] }
   homQ :=
     { h := fun x _ ↦ k' x
       mem_graded := fun x y ↦ by
@@ -127,7 +121,7 @@ private def homologousOfSubsingleton (ν : ContinuationCocycle m₁ m₂) (μ : 
       parametrized := fun x y ↦ by
         obtain rfl := Subsingleton.elim x y
         simp [comp_ν, Matrix.mul_apply, Fintype.sum_subsingleton _ x, ofSubsingleton, hdk',
-          m_eq_zero_of_subsingleton] }
+          TwistingCocycle.m_eq_zero_of_subsingleton] }
 
 omit [DecidableEq P] in
 /-- On at most one generator, a continuation cocycle whose entries are invertible up to homotopy

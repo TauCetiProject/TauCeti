@@ -172,10 +172,7 @@ theorem map_surjective {f : A →+* B} (hf : Function.Surjective f) :
   -- Lift `y♯` to `a ∈ A` and `a` modulo `p` to `x ∈ A♭`; then `f♭ x ≡ y` modulo `f♭ g₀`, as the
   -- sharp map identifies `B♭ ⧸ (f♭ g₀)` with `B ⧸ ((f♭ g₀)♯)` and `(f♭ g₀)♯ ∣ p`.
   obtain ⟨a, ha⟩ := hf y.untilt
-  obtain ⟨x, hx⟩ :=
-    IsIntegralPerfectoid.coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) a)
-  have hpx : (p : A) ∣ x.untilt - a := by
-    rw [← mem_span_singleton, ← Ideal.Quotient.eq, mk_untilt_eq_coeff_zero, hx]
+  obtain ⟨x, hpx⟩ := IsIntegralPerfectoid.exists_natCast_dvd_sub_untilt (p := p) a
   have hdvdA := (IsIntegralPerfectoid.associated_untilt_coeff_zero hg).dvd
   have hdvd : (map p f (g.coeff 0)).untilt ∣ (p : B) := by
     simpa [untilt_natural] using map_dvd f hdvdA
@@ -184,7 +181,7 @@ theorem map_surjective {f : A →+* B} (hf : Function.Surjective f) :
   refine (quotientSpanEquiv hdvd).injective ?_
   rw [quotientSpanEquiv_mk, quotientSpanEquiv_mk, Ideal.Quotient.eq, mem_span_singleton,
     untilt_natural, untilt_natural, ← ha, ← map_sub]
-  exact map_dvd f (hdvdA.trans hpx)
+  exact map_dvd f (hdvdA.trans (dvd_sub_comm.mp hpx))
 
 end PreTilt
 

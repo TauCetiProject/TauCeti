@@ -259,7 +259,7 @@ theorem equivalent_of_equivalent_binaryQuadraticForm_zero_prod {Q₁ : Quadratic
     (LinearMap.BilinForm.orthogonal ((binaryQuadraticForm K 0 0).prod Q₁).polarBilin
       (Submodule.span K {(Pi.single 0 1, 0), (Pi.single 1 1, 0)}))
   rw [σ.map_orthogonal_polarBilin, Submodule.map_span, Set.image_pair] at hmap
-  simp only [LinearEquiv.coe_coe, IsometryEquiv.coe_toLinearEquiv] at hmap
+  simp only [LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv] at hmap
   refine (equivalent_restrict_orthogonal_span_pair_single Q₁).symm.trans (hmap.trans
     ((QuadraticForm.equivalent_restrict_orthogonal_span_pair ?_ ?_ ?_
       (prod_apply_single_zero Q₂ 0) (prod_apply_single_zero Q₂ 1)

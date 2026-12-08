@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
 public import TauCeti.Dynamics.Flow.Stable.Retraction
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Stable sets of a Łojasiewicz critical set of a negative gradient flow
@@ -77,13 +77,6 @@ theorem dist_apply_le_of_lojasiewicz (hφ : IsNegativeGradient φ f) (hf : Diffe
   gcongr
   exact sub_le_self _ (Real.rpow_nonneg (sub_nonneg.2 hb) _)
 
-/-- The length bound `e ↦ e ^ (1 - θ) / (c (1 - θ))` tends to `0` as `e → 0⁺`, the form taken by
-the results on flows with a Lyapunov function. -/
-private theorem tendsto_lengthBound (hθ : θ < 1) :
-    Tendsto (fun e : ℝ ↦ e ^ (1 - θ) / (c * (1 - θ))) (𝓝[≥] 0) (𝓝 0) := by
-  simpa using ((tendsto_id.rpow_const_nhds_zero (sub_pos.2 hθ)).div_const (c * (1 - θ))).mono_left
-    nhdsWithin_le_nhds
-
 variable (hφ : IsNegativeGradient φ f) (hf : Differentiable ℝ f) (hC : IsCompact C)
   (hCb : ∀ p ∈ C, f p = b) (hU : U ∈ 𝓝ˢ C) (hc : 0 < c) (hθ : θ < 1)
   (hL : ∀ y ∈ U, b ≤ f y → c * (f y - b) ^ θ ≤ ‖∇ f y‖)
@@ -104,7 +97,8 @@ theorem tendstoLocallyUniformlyOn_limUnder_of_lojasiewicz :
     TendstoLocallyUniformlyOn (fun t x ↦ φ t x) (fun x ↦ limUnder atTop fun t ↦ φ t x) atTop
       (⋃ p ∈ C, φ.stableSet p) :=
   tendstoLocallyUniformlyOn_limUnder_biUnion_stableSet hf.continuous
-    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU (tendsto_lengthBound hθ)
+    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU
+    ((TauCeti.tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
     (forall_dist_apply_le hφ hf hc hθ hL)
 
 /-- **Orbits converge uniformly on compact subsets of the stable set of a Łojasiewicz critical
@@ -116,7 +110,8 @@ theorem tendstoUniformlyOn_limUnder_of_lojasiewicz {K : Set E} (hK : IsCompact K
     (hKS : K ⊆ ⋃ p ∈ C, φ.stableSet p) :
     TendstoUniformlyOn (fun t x ↦ φ t x) (fun x ↦ limUnder atTop fun t ↦ φ t x) atTop K :=
   tendstoUniformlyOn_limUnder_of_subset_biUnion_stableSet hf.continuous
-    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU (tendsto_lengthBound hθ)
+    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU
+    ((TauCeti.tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
     (forall_dist_apply_le hφ hf hc hθ hL) hK hKS
 
 /-- **The limit map is continuous on the stable set of a Łojasiewicz critical set.** If `f`
@@ -126,7 +121,8 @@ flow is continuous on that stable set. -/
 theorem continuousOn_limUnder_of_lojasiewicz :
     ContinuousOn (fun x ↦ limUnder atTop fun t ↦ φ t x) (⋃ p ∈ C, φ.stableSet p) :=
   continuousOn_limUnder_biUnion_stableSet hf.continuous
-    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU (tendsto_lengthBound hθ)
+    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU
+    ((TauCeti.tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
     (forall_dist_apply_le hφ hf hc hθ hL)
 
 /-- **The stable set of a Łojasiewicz critical set deformation retracts onto it.** Let `C` be a
@@ -140,7 +136,8 @@ theorem exists_strong_deformation_retraction_of_lojasiewicz
       (ContinuousMap.id _).HomotopicRel
         ((ContinuousMap.inclusion (subset_biUnion_stableSet hfix)).comp r) {x | (x : E) ∈ C} :=
   exists_strong_deformation_retraction_biUnion_stableSet hf.continuous
-    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU (tendsto_lengthBound hθ)
+    (fun x ↦ hφ.orbit_antitone x fun _ ↦ hf _) hC hCb hU
+    ((TauCeti.tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
     (forall_dist_apply_le hφ hf hc hθ hL) hfix
 
 end Flow.IsNegativeGradient

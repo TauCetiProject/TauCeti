@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Saturating matrices
@@ -100,12 +100,12 @@ theorem IsSaturating.span_col_eq (h : IsSaturating S g u) :
   · intro hx
     -- `x = u (u⁻¹ x)` and `g x = (g u) (u⁻¹ x)`.
     refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
-    · simpa [mulVec_mulVec] using Subalgebra.mulVec_apply_mem h.val_mem hx i
-    · simpa [mulVec_mulVec, Matrix.mul_assoc] using Subalgebra.mulVec_apply_mem h.mul_val_mem hx i
+    · simpa [mulVec_mulVec] using Matrix.mulVec_apply_mem h.val_mem hx i
+    · simpa [mulVec_mulVec, Matrix.mul_assoc] using Matrix.mulVec_apply_mem h.mul_val_mem hx i
   · rintro ⟨hx, hgx⟩ i
     -- `u⁻¹ x = l x + m (g x)`.
     rw [hlm, add_mulVec, ← mulVec_mulVec]
-    exact S.add_mem (Subalgebra.mulVec_apply_mem hl hx i) (Subalgebra.mulVec_apply_mem hm hgx i)
+    exact S.add_mem (Matrix.mulVec_apply_mem hl hx i) (Matrix.mulVec_apply_mem hm hgx i)
 
 /-- **Uniqueness of saturating matrices.** Two saturating matrices `u`, `u'` of `g` differ by an
 element of `GL_n(S)`: `u' = u k`. -/
@@ -172,11 +172,11 @@ theorem isSaturating_iff_span_col_transpose_eq :
       (mem_span_col_iff.2 ⟨_, fun i ↦ hm j i, rfl⟩)
   · -- `w⁻¹ x = uᵀ x`.
     rw [mem_span_col_iff_mulVec_inv_mem, hw_inv]
-    exact Subalgebra.mulVec_apply_mem (fun i j ↦ hu j i) (mem_span_col_one_iff.1 hx)
+    exact Matrix.mulVec_apply_mem (fun i j ↦ hu j i) (mem_span_col_one_iff.1 hx)
   · -- `w⁻¹ gᵀ y = (g u)ᵀ y`.
     obtain ⟨y, hy, rfl⟩ := mem_span_col_iff.1 hx
     rw [mem_span_col_iff_mulVec_inv_mem, hw_inv, mulVec_mulVec, ← transpose_mul]
-    exact Subalgebra.mulVec_apply_mem (fun i j ↦ hgu j i) hy
+    exact Matrix.mulVec_apply_mem (fun i j ↦ hgu j i) hy
 
 /-- A matrix with entries in `S` has `1` as a saturating matrix. -/
 theorem isSaturating_one_of_mem (hg : (g : Matrix n n A) ∈ S.matrix) : IsSaturating S g 1 where

@@ -44,12 +44,14 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   commutators with each joined subgroup lie in that join.
 * `TauCeti.commutator_le_iff_map_mk'_eq_bot`: `⁅A, B⁆ ≤ N` for a normal `N` says that the images
   of `A` and `B` in `G ⧸ N` commute.
+* `Subgroup.commutator_sup_sup_le`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N` for a normal `N`.
 * `TauCeti.commutator_commutator_le_of_rotate`: the Three Subgroups Lemma relative to a normal
   subgroup `N`.
 * `TauCeti.le_centralizer_of_le_normalizer_of_inf_eq_bot`: two subgroups that normalize each
   other and meet trivially centralize each other;
-  `TauCeti.inf_normalizer_le_centralizer_of_inf_eq_bot` restricts this to the elements of `Z`
-  normalizing `U`.
+  `TauCeti.le_centralizer_normalClosure_of_le_normalizer_of_inf_eq_bot` extends this to the normal
+  closure of `U`, and `TauCeti.inf_normalizer_le_centralizer_of_inf_eq_bot` restricts it to the
+  elements of `Z` normalizing `U`.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
@@ -68,6 +70,10 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   splits into the product of their same-position commutators when the cross terms commute and
   `c * a` commutes with `⁅b, d⁆`; `TauCeti.commutatorElement_mul_mul_of_mem_center` is the case of
   central right factors, which do not change the commutator.
+* `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
+  commutes with `⁅b, c⁆`.
+* `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
+  when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
 * `TauCeti.commutatorElement_assoc_of_commute`: associativity `⁅x, ⁅y, z⁆⁆ = ⁅⁅x, y⁆, z⁆` of
   nested commutators deduced from the Hall–Witt identity.
 * `Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two`: the binomial formula
@@ -115,6 +121,21 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
     commutatorElement_mul_left_eq_conj_mul, had.commutator_eq]
   simpa only [mul_one, one_mul, mul_inv_cancel, mul_inv_rev, mul_assoc] using
     congrArg (⁅a, c⁆ * ·) hcabd.mul_inv_cancel
+
+/-- If `a` commutes with `⁅b, c⁆`, then `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆`. -/
+theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
+    ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
+  rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
+
+/-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
+`⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. So `a ↦ ⁅a, h⁆` is multiplicative on the elements that commute
+with `u` and whose commutator with `h` is a power of `u`. -/
+theorem commutatorElement_mul_left_eq_mul_of_mem_zpowers {u h a b : G} (hau : Commute a u)
+    (ha : ⁅a, h⁆ ∈ zpowers u) (hb : ⁅b, h⁆ ∈ zpowers u) : ⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆ := by
+  obtain ⟨i, hi⟩ := mem_zpowers_iff.mp ha
+  obtain ⟨j, hj⟩ := mem_zpowers_iff.mp hb
+  -- `a` commutes with `⁅b, h⁆ = u ^ j`, and the powers of `u` commute with each other.
+  rw [commutatorElement_mul_left_of_commute (hj ▸ hau.zpow_right j), ← hi, ← hj, zpow_mul_comm]
 
 /-- If `⁅a, b⁆ = e` and `e`, `b`, `c` commute pairwise, then conjugating `b` by `a` and multiplying
 by `c` gives `c * b * e`. -/
@@ -383,6 +404,18 @@ theorem commutator_le_iff_map_mk'_eq_bot {A B : Subgroup G} [N.Normal] :
     ⁅A, B⁆ ≤ N ↔ ⁅A.map (QuotientGroup.mk' N), B.map (QuotientGroup.mk' N)⁆ = ⊥ := by
   rw [← map_commutator, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
 
+/-- Enlarging both factors of a commutator by a normal subgroup `N` enlarges the commutator only
+by `N`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N`, since modulo `N` the factors `A ⊔ N` and `B ⊔ N` have the
+same images as `A` and `B`. -/
+theorem _root_.Subgroup.commutator_sup_sup_le (A B : Subgroup G) [N.Normal] :
+    ⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N := by
+  have hN : N.map (QuotientGroup.mk' N) = ⊥ := by
+    rw [Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
+  have h := comap_map_eq (QuotientGroup.mk' N) ⁅A, B⁆
+  rw [QuotientGroup.ker_mk'] at h
+  rw [← h, ← map_le_iff_le_comap]
+  simp [map_commutator, Subgroup.map_sup, hN]
+
 /-- **The Three Subgroups Lemma** relative to a normal subgroup: if `⁅⁅H₂, H₃⁆, H₁⁆` and
 `⁅⁅H₃, H₁⁆, H₂⁆` lie in a normal subgroup `N`, then so does `⁅⁅H₁, H₂⁆, H₃⁆`. Mathlib's
 `Subgroup.commutator_commutator_eq_bot_of_rotate` is the case `N = ⊥`. -/
@@ -401,6 +434,15 @@ theorem le_centralizer_of_le_normalizer_of_inf_eq_bot {Z U : Subgroup G}
     le_inf (le_normalizer_iff_commutator_le_left.mp hUZ)
       (le_normalizer_iff_commutator_le_right.mp hZU)
 
+/-- A normal subgroup `Z` that normalizes `U` and meets it trivially centralizes the normal
+closure of `U`: `Z` centralizes `U`, so `U` lies in the normal subgroup `centralizer Z`. -/
+theorem le_centralizer_normalClosure_of_le_normalizer_of_inf_eq_bot {Z U : Subgroup G}
+    [Z.Normal] (hZU : Z ≤ normalizer (U : Set G)) (hinf : Z ⊓ U = ⊥) :
+    Z ≤ centralizer (normalClosure (U : Set G) : Set G) :=
+  le_centralizer_iff.mpr (normalClosure_le_normal
+    (le_centralizer_iff.mp (le_centralizer_of_le_normalizer_of_inf_eq_bot hZU
+      le_normalizer_of_normal hinf)))
+
 /-- If `U` normalizes `Z` and `Z ⊓ U = ⊥`, then the elements of `Z` normalizing `U` centralize `U`.
 For a normal `Z`, the hypothesis `U ≤ normalizer (Z : Set G)` is
 `Subgroup.le_normalizer_of_normal`. -/
@@ -414,6 +456,13 @@ theorem inf_normalizer_le_centralizer_of_inf_eq_bot {Z U : Subgroup G}
   intro g
   exact and_congr ((mem_normalizer_iff (H := Z)).mp (hUZ hu) g)
     ((mem_normalizer_iff (H := normalizer (U : Set G))).mp (le_normalizer (le_normalizer hu)) g)
+
+/-- **A normal subgroup meeting the commutator subgroup trivially is central**: its commutators
+with the whole group lie both in it and in the commutator subgroup. -/
+theorem _root_.Subgroup.le_center_of_inf_commutator_eq_bot [N.Normal]
+    (h : N ⊓ _root_.commutator G = ⊥) : N ≤ center G := by
+  rw [← commutator_top_right_eq_bot_iff_le_center, eq_bot_iff, ← h]
+  exact le_inf ((commutator_le_inf N ⊤).trans inf_le_left) (commutator_mono le_top le_top)
 
 /-- The images of `a` and `b` under a homomorphism `f` into a monoid commute exactly when the
 commutator `⁅a, b⁆` lies in the kernel of `f`.  For `f` the quotient map this is

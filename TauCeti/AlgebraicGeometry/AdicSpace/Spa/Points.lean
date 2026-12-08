@@ -62,7 +62,7 @@ Wedhorn states the proposition for maximal ideals; the proof needs only primalit
 theorem exists_mem_spa_supp_eq (Aplus : Subring A) (𝔭 : Ideal A) [𝔭.IsPrime]
     (h𝔭 : IsOpen (𝔭 : Set A)) : ∃ v ∈ spa Aplus, supp v = 𝔭 := by
   refine ⟨trivialSection ⟨𝔭, ‹_›⟩, (trivialSection_mem_spa_iff Aplus _).mpr h𝔭, ?_⟩
-  rw [← suppFun_asIdeal, suppFun_trivialSection]
+  exact supp_trivialSection _
 
 /-- **A point of `Spa(A, A)` supported on a maximal ideal is the trivial valuation there.** Such
 a point is at most `1` on all of `A`, hence trivial on the residue field: an element outside the

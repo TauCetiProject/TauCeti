@@ -186,14 +186,9 @@ lemma ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom {X₁ X₂ Y :
     ((Tor C n).map f).app Y ≫ (P.isoLeftDerivedObj ((tensoringLeft C).obj X₂) n).hom =
       (P.isoLeftDerivedObj ((tensoringLeft C).obj X₁) n).hom ≫
         HomologicalComplex.homologyMap
-          ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) _).app P.complex) n := by
-  -- `Tor C n` is by definition `leftDerived` of `tensoringLeft` in the second variable; unfold
-  -- it so that `isoLeftDerivedObj` cancels
-  change (NatTrans.leftDerived ((tensoringLeft C).map f) n).app Y ≫
-    (P.isoLeftDerivedObj ((tensoringLeft C).obj X₂) n).hom = _
-  rw [P.leftDerived_app_eq, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  -- `homologyMap` is the action of the homology functor on morphisms by definition
-  rfl
+          ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) _).app P.complex) n :=
+  -- `(Tor C n).map f` is by definition `NatTrans.leftDerived ((tensoringLeft C).map f) n`.
+  P.leftDerived_app_comp_isoLeftDerivedObj_hom ((tensoringLeft C).map f) n
 
 /-- The functor sending `X` to the complex `X ⊗ P` for a projective resolution `P` of `Y`. -/
 private def tensorResolutionFunctor {Y : C} (P : ProjectiveResolution Y) :

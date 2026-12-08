@@ -405,17 +405,16 @@ theorem exists_norm_fderiv_normSq_le_mul_exp_of_forall_le_norm_sub (m : ℕ) {c 
   obtain ⟨K, R, hK₀, hK⟩ := exists_norm_fderiv_log_normSq_le_mul_exp_of_forall_le_norm_sub m hc₀ hc
   set L : ℝ := Real.sqrt (m * (16 * m + 1) / (1 / 2))
   refine ⟨K, max R L, hK₀, fun x D hx hsol hframe hD z ρ hR hρ ↦ ?_⟩
-  have hxi (i : Fin 4) : ContDiff ℝ ∞ fun w ↦ x w i := (contDiff_piLp 2).1 hx i
-  have hp : ContDiff ℝ 2 fun w ↦ x w 2 := (hxi 2).of_le (by simp)
-  have hq : ContDiff ℝ 2 fun w ↦ x w 3 := (hxi 3).of_le (by simp)
   have hpos : 1 / 2 < 4 * (x z 2 ^ 2 + x z 3 ^ 2) :=
     half_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD fun a ha ↦
       (le_max_right R L).trans (hR.trans (hρ a ha))
   have hs₁ := normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp))
     hsol hframe z
   -- Where `0 < |α|² ≤ 1`, `|∇ |α|²| ≤ |∇ log |α|²|`.
-  exact (norm_fderiv_le_norm_fderiv_log (((contDiff_normSq hp hq).differentiable (by norm_num)) z)
-    (by linarith) hs₁).trans (hK x D hx hsol hframe hD z ρ ((le_max_left R L).trans hR) hρ)
+  have hpos₀ : 0 < 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by linarith
+  exact (norm_fderiv_le_norm_fderiv_log (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z hpos₀.ne'
+    (by rwa [abs_of_pos hpos₀])).trans
+    (hK x D hx hsol hframe hD z ρ ((le_max_left R L).trans hR) hρ)
 
 /-- **Uniform exponential decay of the covariant derivative of plane vortices away from the
 zeros.** For every degree `m` and rate `0 ≤ c < 1 / 2` there are constants `K ≥ 0` and `R` such that

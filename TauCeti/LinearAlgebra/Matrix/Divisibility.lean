@@ -14,6 +14,8 @@ import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 -- `Fin.prod_castLE_dvd_prod_of_injective`, used only inside proofs below.
 import TauCeti.Algebra.BigOperators.Fin
+-- `Matrix.det_mul_eq_sum_prod_mul_det_submatrix` expands the minors of a product.
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Divisibility of matrix entries and minors under multiplication
@@ -65,8 +67,6 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
 * `Matrix.dvd_apply_mul_of_dvd_row`: if `a i * b i` divides row `i` of
   `σ * diagonal a * τ * diagonal b`, with `det τ` a unit and `b i` divisible by every `b j`,
   then `a i ∣ σ i k * a k` for every `k`.
-* `Matrix.det_mul_eq_sum_prod_mul_det_submatrix`: the expansion of `det (A * B)` for a
-  rectangular middle factor, as a sum over maps into the middle index type.
 * `Matrix.dvd_det_submatrix_mul_mul`: a common divisor of the minors of `A` divides every
   minor of `P * A * Q` of the same size.
 * `Matrix.prod_castLE_mul_prod_castLE_dvd_det_submatrix_diagonal_mul_diagonal`: the minors of
@@ -226,26 +226,6 @@ of `A` divides every `k × k` minor of `P * A * Q`. Entries are the `1 × 1` min
 section Minor
 
 variable {ι R : Type*} [CommRing R]
-
-/-- **The determinant of a product through a rectangular middle factor.** For `A : ι × m` and
-`B : m × ι`, the determinant of `A * B` is the sum, over all maps `f : ι → m`, of
-`∏ i, A i (f i)` times the minor of `B` on the rows `f`. This is multilinearity of the
-determinant in the rows of `A * B`; collecting the terms by the image of `f` gives the
-Cauchy–Binet formula. -/
-theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fintype m]
-    (A : Matrix ι m R) (B : Matrix m ι R) :
-    (A * B).det = ∑ f : ι → m, (∏ i, A i (f i)) * (B.submatrix f id).det := by
-  have hrows : (A * B : ι → ι → R) = fun i ↦ ∑ j, A i j • (B j : ι → R) := by
-    ext i k
-    simp [Matrix.mul_apply, Finset.sum_apply]
-  have hsum := (detRowAlternating (R := R) (n := ι)).toMultilinearMap.map_sum
-    (fun i j ↦ A i j • (B j : ι → R))
-  simp only [AlternatingMap.coe_multilinearMap, MultilinearMap.map_smul_univ] at hsum
-  rw [det, hrows, hsum]
-  refine Finset.sum_congr rfl fun f _ ↦ ?_
-  rw [smul_eq_mul, det]
-  -- `B.submatrix f id` is the matrix whose rows are the `B (f i)`
-  congr 2
 
 /-- **A common divisor of the minors survives left multiplication.** If `c` divides every
 `ι`-minor of `B`, then it divides every `ι`-minor of `A * B`, since each such minor is an

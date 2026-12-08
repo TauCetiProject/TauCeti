@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Dynamics.Ergodic.ReturnTime
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Measure.Count
+import TauCeti.Dynamics.Ergodic.InducedMap.Kac
 import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 import TauCeti.Examples.Dynamics.Ergodic.ReturnTime
 
@@ -46,10 +48,6 @@ theorem integral_positiveReturnTime_id_unit :
     ReturnTime.positiveReturnTime_id (mem_univ x)
   refine ⟨h, ?_⟩
   simp [h]
-
-/-- Each point has mass `1 / 2` under the fair bit. -/
-theorem fairBit_singleton (b : Bool) : fairBit {b} = 2⁻¹ := by
-  simp
 
 /-- The flip `not` of `Bool` as a measurable equivalence. -/
 def boolFlip : Bool ≃ᵐ Bool :=

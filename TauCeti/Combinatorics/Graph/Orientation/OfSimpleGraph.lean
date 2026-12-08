@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Quiver.ConnectedComponent
 public import TauCeti.Combinatorics.Graph.Orientation.Indegree
 public import TauCeti.Combinatorics.Network.Walk
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
+import TauCeti.Combinatorics.Graph.Simple
 
 /-!
 # Orientations of simple graphs as multigraph orientations
@@ -491,24 +492,25 @@ section Indegree
 
 /-- The edges of a simple graph correspond to the darts selected by an orientation, each edge
 going to the dart given by its ordered ends. -/
-def edgeSetEquivToDartOrientation (o : (Graph.ofSimpleGraph H).Orientation) :
-    (Graph.ofSimpleGraph H).edgeSet ≃ {d : H.Dart // d ∈ o.toDartOrientation} where
-  toFun e := ⟨o.dart e, o.dart_mem_toDartOrientation e⟩
-  invFun d := ⟨d.val.edge, d.val.edge_mem⟩
-  left_inv e := Subtype.ext (o.dart_edge e)
-  right_inv d := Subtype.ext (o.dart_of_mem_toDartOrientation d.property)
-
-@[simp]
-theorem coe_edgeSetEquivToDartOrientation_apply (o : (Graph.ofSimpleGraph H).Orientation)
-    (e : (Graph.ofSimpleGraph H).edgeSet) :
-    (o.edgeSetEquivToDartOrientation e : H.Dart) = o.dart e :=
-  (rfl)
+noncomputable def edgeSetEquivToDartOrientation (o : (Graph.ofSimpleGraph H).Orientation) :
+    (Graph.ofSimpleGraph H).edgeSet ≃ {d : H.Dart // d ∈ o.toDartOrientation} :=
+  (Graph.ofSimpleGraphEdgeSetEquiv H).trans o.toDartOrientation.edgeEquiv.symm
 
 @[simp]
 theorem coe_edgeSetEquivToDartOrientation_symm_apply (o : (Graph.ofSimpleGraph H).Orientation)
     (d : {d : H.Dart // d ∈ o.toDartOrientation}) :
-    (o.edgeSetEquivToDartOrientation.symm d : Sym2 V) = d.val.edge :=
-  (rfl)
+    (o.edgeSetEquivToDartOrientation.symm d : Sym2 V) = d.val.edge := by
+  simp only [edgeSetEquivToDartOrientation, Equiv.symm_trans_apply, Equiv.symm_symm,
+    Graph.coe_ofSimpleGraphEdgeSetEquiv_symm_apply]
+  exact o.toDartOrientation.coe_edgeEquiv_apply d
+
+@[simp]
+theorem coe_edgeSetEquivToDartOrientation_apply (o : (Graph.ofSimpleGraph H).Orientation)
+    (e : (Graph.ofSimpleGraph H).edgeSet) :
+    (o.edgeSetEquivToDartOrientation e : H.Dart) = o.dart e := by
+  have h : o.edgeSetEquivToDartOrientation.symm ⟨o.dart e, o.dart_mem_toDartOrientation e⟩ = e :=
+    Subtype.ext (by simp [o.dart_edge e])
+  exact congrArg Subtype.val ((Equiv.symm_apply_eq _).1 h).symm
 
 variable [Fintype (Graph.ofSimpleGraph H).edgeSet]
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
@@ -38,7 +39,8 @@ both real variational spectral/semigroup theory and complex/real closed-form rep
   `StrongDual 𝕜 V →L⋆[𝕜] V` of norm at most `c⁻¹` solving `B u v = ℓ v`;
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: for a
   continuous linear map `j : V →L[𝕜] H` into a seminormed inner-product space `H`, the `𝕜`-linear
-  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜` and the induced bounded operator
+  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜`, which has dense range on a Hilbert
+  space `H` whenever `j` is injective, and the induced bounded operator
   `j ∘ formSolutionMap : H →L[𝕜] H`, which is compact when `j` is compact, symmetric (and
   self-adjoint when `H` is a Hilbert space) when `B` is Hermitian, has nonnegative real quadratic
   form when `0 ≤ re (B u u)` (so `1 + S` is a unit on a Hilbert space `H`), has dense range on a
@@ -50,12 +52,6 @@ At `𝕜 = ℝ`, `IsCoercive.isUnit_continuousLinearMapOfBilin`,
 `IsCoercive.eq_zero_of_apply_self_eq_zero`, `IsCoercive.continuousLinearEquivOfBilin_eq`, and
 `IsCoercive.solutionOfFunctional_eq` bridge Mathlib's real `IsCoercive` API with the `RCLike`
 constructions.
-
-The same equation restricted to a subspace `S` has a Galerkin solution `w ∈ S`, characterised by
-`B (u - w) y = 0` for every `y ∈ S`. Céa's lemma bounds its error by the best approximation error
-in `S`, up to the factor `M / C`, where `M` bounds `B` and `C` is its coercivity constant; this is
-how solutions of the equation on an increasing family of subspaces with dense union are shown to
-converge.
 
 ## Main declarations
 
@@ -75,16 +71,12 @@ converge.
   under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form,
   kernel characterization `(range j)ᗮ`, nonvanishing and injectivity on normed `H`, and
   self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`.
-* `LinearMap.norm_sub_le_div_mul_norm_sub`: Céa's lemma, `‖u - w‖ ≤ M / C * ‖u - v‖` for the
-  Galerkin solution `w` and every `v` in the subspace, where `M` bounds `B`.
 
 ## References
 
 * P. D. Lax and A. N. Milgram, *Parabolic equations*, Contributions to the Theory of Partial
   Differential Equations, Annals of Mathematics Studies **33** (1954), 167--190.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1.
-* J. Céa, *Approximation variationnelle des problèmes aux limites*, Ann. Inst. Fourier 14 (1964),
-  345–444.
 -/
 
 public section
@@ -119,38 +111,6 @@ theorem isCoercive_innerSL {V : Type*} [NormedAddCommGroup V] [InnerProductSpace
   ⟨1, one_pos, fun u ↦ by rw [one_mul, innerSL_apply_apply, real_inner_self_eq_norm_mul_norm]⟩
 
 end TauCeti
-
-namespace LinearMap
-
-variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- **Céa's lemma.** Let `B` be a bilinear form with `B x y ≤ M ‖x‖ ‖y‖` and `C ‖x‖² ≤ B x x`
-for some `C > 0`, and let `w` be a Galerkin approximation of `u` in a subspace `S`: `w ∈ S` and
-`B (u - w) y = 0` for every `y ∈ S`. Then `w` is within the factor `M / C` of the best
-approximation of `u` in `S`: `‖u - w‖ ≤ M / C * ‖u - v‖` for every `v ∈ S`. -/
-theorem norm_sub_le_div_mul_norm_sub (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) {C M : ℝ} (hC : 0 < C)
-    (hle : ∀ x, C * ‖x‖ * ‖x‖ ≤ B x x) (hM : ∀ x y, B x y ≤ M * ‖x‖ * ‖y‖)
-    {S : Submodule ℝ V} {u w v : V} (hw : w ∈ S) (hv : v ∈ S)
-    (horth : ∀ y ∈ S, B (u - w) y = 0) : ‖u - w‖ ≤ M / C * ‖u - v‖ := by
-  -- Galerkin orthogonality: `B (u - w) (u - w) = B (u - w) (u - v)`, since `v - w ∈ S`.
-  have hsplit : B (u - w) (u - w) = B (u - w) (u - v) := by
-    conv_lhs => rw [← sub_add_sub_cancel u v w, map_add]
-    rw [sub_add_sub_cancel, horth _ (S.sub_mem hv hw), add_zero]
-  have key : C * ‖u - w‖ * ‖u - w‖ ≤ M * ‖u - w‖ * ‖u - v‖ :=
-    (hle _).trans (hsplit ▸ hM _ _)
-  -- Coercivity and the bound at `u - v` give `C ≤ M` unless `‖u - v‖ = 0`.
-  have hd : C * ‖u - v‖ * ‖u - v‖ ≤ M * ‖u - v‖ * ‖u - v‖ := (hle _).trans (hM _ _)
-  rw [div_mul_eq_mul_div, le_div_iff₀ hC]
-  rcases (norm_nonneg (u - w)).eq_or_lt with h | h
-  · rw [← h, zero_mul]
-    rcases (norm_nonneg (u - v)).eq_or_lt with h' | h'
-    · rw [← h', mul_zero]
-    · have hCM : C ≤ M := le_of_mul_le_mul_right (by simpa only [mul_assoc] using hd)
-        (mul_pos h' h')
-      exact mul_nonneg (hC.le.trans hCM) h'.le
-  · nlinarith
-
-end LinearMap
 
 namespace IsCoercive
 
@@ -663,40 +623,31 @@ theorem denseRange_formSolutionOperator [CompleteSpace H] (B : V →L⋆[𝕜] V
   exact formSolutionOperator_injective B hB hdef hdense <|
     ((inner_formSolutionOperator_self_eq_zero_iff B hB hdef j h).mp h0).trans (map_zero _).symm
 
+/-- On a Hilbert space `H`, the solution map `formSolutionMap B hB j : H →L[𝕜] V` has dense range
+whenever `j` is injective, without requiring dense range of `j` or Hermiticity of `B`. -/
+theorem denseRange_formSolutionMap [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : Function.Injective j) :
+    DenseRange (formSolutionMap B hB j) := by
+  -- The solution map is the inverse Lax--Milgram equivalence applied to the adjoint `j†`, and the
+  -- orthogonal complement of the range of `j†` is the kernel of `j`.
+  let e := continuousLinearEquivOfBilin B hB
+  have hMap : ⇑(formSolutionMap B hB j) = e.symm ∘ j.adjoint := funext fun g =>
+    (eq_formSolutionMap B hB j fun v => by
+      rw [Function.comp_apply, apply_continuousLinearEquivOfBilin_symm,
+        ContinuousLinearMap.adjoint_inner_left]).symm
+  have hadj : DenseRange j.adjoint :=
+    ContinuousLinearMap.adjoint_injective_iff_denseRange.1 <| by
+      rwa [ContinuousLinearMap.adjoint_adjoint]
+  rw [hMap]
+  exact e.symm.surjective.denseRange.comp hadj e.symm.continuous
+
 /-- On a Hilbert space `H`, `formSolutionOperator` has dense range whenever `j` is injective with
 dense range, without requiring diagonal nondegeneracy or Hermiticity of `B`. -/
 theorem denseRange_formSolutionOperator_of_injective [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H}
     (hj : Function.Injective j) (hdense : DenseRange j) :
-    DenseRange (formSolutionOperator B hB j) := by
-  rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
-    Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    Submodule.eq_bot_iff]
-  intro h hh
-  let e := continuousLinearEquivOfBilin B hB
-  have hMap : ∀ g : H, formSolutionMap B hB j g = (e.symm : V →L[𝕜] V) (j.adjoint g) := fun g =>
-    (eq_formSolutionMap B hB j fun v => by
-      rw [ContinuousLinearEquiv.coe_coe, apply_continuousLinearEquivOfBilin_symm,
-        ContinuousLinearMap.adjoint_inner_left]).symm
-  have hker : j (((e.symm : V →L[𝕜] V).adjoint) (j.adjoint h)) = 0 := by
-    refine ext_inner_left 𝕜 fun g => ?_
-    rw [inner_zero_right, ← ContinuousLinearMap.adjoint_inner_left,
-      ContinuousLinearMap.adjoint_inner_right, ← hMap g,
-      ContinuousLinearMap.adjoint_inner_right, ← formSolutionOperator_apply]
-    exact Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self _ g) hh
-  have hadj : ((e.symm : V →L[𝕜] V).adjoint) (j.adjoint h) = 0 :=
-    hj (hker.trans (map_zero j).symm)
-  have hjh : j.adjoint h = 0 := by
-    have hcomp : ((e : V →L[𝕜] V).adjoint).comp ((e.symm : V →L[𝕜] V).adjoint) =
-        ContinuousLinearMap.id 𝕜 V := by
-      rw [← ContinuousLinearMap.adjoint_comp, ContinuousLinearEquiv.comp_coe,
-        ContinuousLinearEquiv.self_trans_symm, ContinuousLinearEquiv.coe_refl,
-        ContinuousLinearMap.adjoint_id]
-    have := congrArg (fun f : V →L[𝕜] V => f (j.adjoint h)) hcomp
-    simpa only [ContinuousLinearMap.comp_apply, hadj, map_zero,
-      ContinuousLinearMap.id_apply] using this.symm
-  exact hdense.eq_zero_of_inner_left 𝕜 fun v => by
-    rw [← ContinuousLinearMap.adjoint_inner_left, hjh, inner_zero_left]
+    DenseRange (formSolutionOperator B hB j) :=
+  hdense.comp (denseRange_formSolutionMap B hB hj) j.continuous
 
 /-- On a complete Hilbert space `H`, the solution operator of an invertible Hermitian form is
 bounded self-adjoint. -/

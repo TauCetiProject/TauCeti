@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.Polar
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import TauCeti.Analysis.LocallyConvex.IsWeak
+public import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
 # The bipolar theorem
@@ -14,9 +17,18 @@ The bipolar of a nonempty absolutely convex set in a real or complex locally con
 space is its closure. Equivalently, continuous linear functionals bounded by one on
 the set characterize its closure. No completeness or Hausdorff hypothesis is needed.
 
+For submodules, `Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
+expresses the bipolar theorem as a double-annihilator identity in polynormable spaces.
+
 For an arbitrary set, the bipolar is the closed absolutely convex hull after adjoining
 zero. Adjoining zero matters for the empty set, since Mathlib's absolutely convex hull
 of the empty set is empty, whereas a bipolar always contains zero.
+
+The same holds for an arbitrary pairing `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜`, with no separation
+assumption (`LinearMap.flip_polar_polar`): when `E` carries the weak topology `σ(E, F)`
+(`LinearMap.IsWeak`), the bipolar `B.flip.polar (B.polar s)` is the closed absolutely convex
+hull of `insert 0 s`. This is the case of a locally convex space and its dual, since the
+continuous functionals of `σ(E, F)` are the `x ↦ B x y` (`LinearMap.IsWeak.eval_surjective`).
 
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced. The separation argument
@@ -26,6 +38,8 @@ by `RCLike.exists_norm_eq_mul_self` to pass from real-part bounds to absolute bo
 ## References
 
 * R. E. Megginson, *An Introduction to Banach Space Theory*, §2.6 (the bipolar theorem).
+* H. H. Schaefer, M. P. Wolff, *Topological Vector Spaces*, Ch. IV, 1.5 (the bipolar theorem
+  for a dual pair).
 * Christopher Hoskin, [Mathlib PR #26345](https://github.com/leanprover-community/mathlib4/pull/26345),
   for the formulation for bilinear pairings with their weak topology.
 -/
@@ -109,3 +123,61 @@ theorem mem_closedAbsConvexHull_iff {s : Set E} (hne : s.Nonempty) {x : E} :
   rfl
 
 end StrongDual
+
+namespace Submodule
+
+/-- Over real or complex scalars, the preannihilator of the continuous annihilator of `S`
+is its closure in a polynormable space. -/
+@[simp]
+theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+    {𝕜 V : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup V]
+    [TopologicalSpace V] [Module 𝕜 V] [PolynormableSpace 𝕜 V]
+    (S : Submodule 𝕜 V) :
+    (S.orthogonalBilin (topDualPairing 𝕜 V).flip).orthogonalBilin (topDualPairing 𝕜 V) =
+      @Submodule.topologicalClosure 𝕜 V _ _ _ _ _
+        (PolynormableSpace.isTopologicalAddGroup 𝕜 V).toContinuousAdd S := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : Module ℝ V := Module.restrictScalars ℝ 𝕜 V
+  let : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
+  let : IsTopologicalAddGroup V := PolynormableSpace.isTopologicalAddGroup 𝕜 V
+  let : LocallyConvexSpace ℝ V := (PolynormableSpace.withSeminorms 𝕜 V).toLocallyConvexSpace
+  have habs : AbsConvex 𝕜 (S : Set V) :=
+    ⟨fun c _ ↦ Set.smul_set_subset_iff.mpr fun x hx ↦ S.smul_mem c hx, S.convex⟩
+  have hp : StrongDual.polar 𝕜 (S : Set V) =
+      (S.orthogonalBilin (topDualPairing 𝕜 V).flip : Set (StrongDual 𝕜 V)) := by
+    ext f
+    simp only [StrongDual.polar, LinearMap.polar_subMulAction, Set.mem_ofPred_eq,
+      SetLike.mem_coe, mem_orthogonalBilin]
+  have hb := habs.bipolar_eq_closure ⟨0, S.zero_mem⟩
+  rw [hp, LinearMap.polar_subMulAction, ← S.topologicalClosure_coe] at hb
+  ext x
+  simpa only [mem_orthogonalBilin, Set.mem_ofPred_eq, SetLike.mem_coe] using
+    Set.ext_iff.mp hb x
+
+end Submodule
+
+namespace LinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+  [TopologicalSpace E]
+
+/-- **The bipolar theorem for a pairing.** Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a pairing and let `E`
+carry the weak topology `σ(E, F)` of `B` (`LinearMap.IsWeak`). For `s : Set E`, the bipolar
+`B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
+not be separating. For an arbitrary pairing `B`, apply this to `WeakBilin.pairing B`. -/
+theorem flip_polar_polar (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
+    B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) := by
+  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  have := IsWeak.isTopologicalAddGroup B
+  have := IsWeak.continuousSMul B
+  have : LocallyConvexSpace ℝ E := (IsWeak.withSeminorms B).toLocallyConvexSpace
+  rw [← StrongDual.bipolar_eq_closedAbsConvexHull 𝕜 s]
+  have hpolar (y : F) : IsWeak.eval B y ∈ StrongDual.polar 𝕜 s ↔ y ∈ B.polar s := by
+    simp [StrongDual.mem_polar_iff, polar_mem_iff]
+  ext x
+  refine ⟨fun hx f hf ↦ ?_, fun hx y hy ↦ by simpa using hx _ ((hpolar y).mpr hy)⟩
+  obtain ⟨y, rfl⟩ := IsWeak.eval_surjective B f
+  simpa using hx y ((hpolar y).mp hf)
+
+end LinearMap

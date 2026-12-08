@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.FiniteRange
+public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -20,12 +22,15 @@ module structure on `E` is needed.
 In particular, operator-norm limits of finite-rank maps into a Banach space are compact, by
 `isCompactOperator_of_tendsto`.
 
-Finiteness of the rank is spelled with Mathlib's `LinearMap.HasFiniteRange`.
+Finiteness of the rank is spelled with Mathlib's `LinearMap.HasFiniteRange`, or as a bound
+`T.rank ≤ k` by a natural number.
 
 ## Main declarations
 
 * `LinearMap.HasFiniteRange.isCompactOperator`: over a locally compact nontrivially normed field, a
   continuous linear map of finite rank is a compact operator.
+* `ContinuousLinearMap.isCompactOperator_of_rank_le`: the same conclusion from a bound
+  `T.rank ≤ k` with `k : ℕ`.
 
 ## Mathlib sources
 
@@ -53,5 +58,12 @@ theorem LinearMap.HasFiniteRange.isCompactOperator {T : E →L[𝕜] F}
     .of_finiteDimensional_of_complete 𝕜 _
   simpa only [← ContinuousLinearMap.coe_comp, ContinuousLinearMap.subtypeL_comp_codRestrict] using
     (isCompactOperator_of_locallyCompactSpace_dom T.rangeRestrict).clm_comp T.range.subtypeL
+
+/-- Over a locally compact nontrivially normed field, a continuous linear map whose rank is
+bounded by a natural number is a compact operator. -/
+theorem ContinuousLinearMap.isCompactOperator_of_rank_le {T : E →L[𝕜] F} {k : ℕ}
+    (h : T.rank ≤ k) : IsCompactOperator T :=
+  LinearMap.HasFiniteRange.isCompactOperator <| Module.Finite.iff_fg.mp <|
+    Module.rank_lt_aleph0_iff.mp (h.trans_lt (Cardinal.natCast_lt_aleph0))
 
 end
