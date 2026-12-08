@@ -50,6 +50,9 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   Chebyshev's bound, also at a real height with a real exponent.
 * `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`: conversely, a bound on
   `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
+* `TauCeti.eLpNorm_le_card_rpow_mul_eLorentzNorm_top`: conversely to `L^p ⊆ L^{p, ∞}`, a function
+  whose norm is nearly constant on each of `n` sets and vanishes off them has
+  `‖f‖_p ≤ n ^ (1 / p) r ‖f‖_{p, ∞}`, where `r` bounds the ratio of its values on each set.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
 * `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
@@ -938,6 +941,68 @@ end NormedSpace
 end SeminormedAddCommGroup
 
 end Algebraic
+
+/-! ### Reverse weak-type inequalities -/
+
+section Bands
+
+variable {α ε : Type*} {mα : MeasurableSpace α} [TopologicalSpace ε] [ENorm ε] {μ : Measure α}
+  {f : α → ε} {p : ℝ≥0∞}
+
+/-- **Reverse weak-type inequality on bands.** Let `0 < p < ∞`. Suppose that `‖f‖ₑ` vanishes
+outside the union of finitely many null-measurable sets `s i`, and that on each `s i` it takes
+values in `[a i, r * a i]`. Then `‖f‖_p ≤ n ^ (1 / p) * r * ‖f‖_{p, ∞}`, where `n` is the number
+of sets. -/
+theorem eLpNorm_le_card_rpow_mul_eLorentzNorm_top {ι : Type*} [Fintype ι] {s : ι → Set α}
+    (hs : ∀ i, NullMeasurableSet (s i) μ) {a : ι → ℝ≥0∞} {r : ℝ≥0∞} (hf : AEStronglyMeasurable f μ)
+    (hlow : ∀ i, ∀ x ∈ s i, a i ≤ ‖f x‖ₑ) (hup : ∀ i, ∀ x ∈ s i, ‖f x‖ₑ ≤ r * a i)
+    (hzero : ∀ x ∉ ⋃ i, s i, ‖f x‖ₑ = 0) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    eLpNorm f p μ ≤ (Fintype.card ι : ℝ≥0∞) ^ (p⁻¹).toReal * r * eLorentzNorm f p ∞ μ := by
+  set q := p.toReal
+  have hq : 0 < q := ENNReal.toReal_pos hp0 hptop
+  set W := eLorentzNorm f p ∞ μ
+  -- On each band, `f` dominates `a i 𝟙_{s i}`, whose weak norm is `a i μ(s i) ^ (1 / p)`.
+  have hband (i : ι) : a i ^ q * μ (s i) ≤ W ^ q := by
+    have hle : ∀ x, ‖(s i).indicator (fun _ ↦ a i) x‖ₑ ≤ ‖f x‖ₑ := fun x ↦ by
+      by_cases hx : x ∈ s i
+      · simpa [hx] using hlow i x hx
+      · simp [hx]
+    have h1 := eLorentzNorm_mono_eNorm_ae (p := p) (q := ∞) (μ := μ)
+      (aestronglyMeasurable_const.indicator₀ (hs i)) (Eventually.of_forall hle)
+    rw [eLorentzNorm_indicator_const_top (hs i) _ hp0 hptop, eNorm_eq_self] at h1
+    calc a i ^ q * μ (s i) = (a i * μ (s i) ^ (p⁻¹).toReal) ^ q := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.rpow_mul, ENNReal.toReal_inv,
+            inv_mul_cancel₀ hq.ne', ENNReal.rpow_one]
+      _ ≤ W ^ q := ENNReal.rpow_le_rpow h1 hq.le
+  have hpt (x : α) : ‖f x‖ₑ ^ q ≤ ∑ i, (s i).indicator (fun _ ↦ (r * a i) ^ q) x := by
+    by_cases hx : x ∈ ⋃ i, s i
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+      calc ‖f x‖ₑ ^ q ≤ (s i).indicator (fun _ ↦ (r * a i) ^ q) x := by
+            simpa [hi] using ENNReal.rpow_le_rpow (hup i x hi) hq.le
+        _ ≤ ∑ j, (s j).indicator (fun _ ↦ (r * a j) ^ q) x :=
+          Finset.single_le_sum (f := fun j ↦ (s j).indicator (fun _ ↦ (r * a j) ^ q) x)
+            (fun _ _ ↦ bot_le) (Finset.mem_univ i)
+    · simp [hzero x hx, ENNReal.zero_rpow_of_pos hq]
+  have hint : ∫⁻ x, ‖f x‖ₑ ^ q ∂μ ≤ Fintype.card ι * (r ^ q * W ^ q) :=
+    calc ∫⁻ x, ‖f x‖ₑ ^ q ∂μ ≤ ∫⁻ x, ∑ i, (s i).indicator (fun _ ↦ (r * a i) ^ q) x ∂μ :=
+          lintegral_mono hpt
+      _ = ∑ i, (r * a i) ^ q * μ (s i) := by
+          rw [lintegral_finsetSum' _ fun i _ ↦ aemeasurable_const.indicator₀ (hs i)]
+          simp [lintegral_indicator_const₀ (hs _)]
+      _ ≤ ∑ _i : ι, r ^ q * W ^ q := Finset.sum_le_sum fun i _ ↦ by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, mul_assoc]
+          exact mul_le_mul_right (hband i) _
+      _ = _ := by simp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf]
+  calc (∫⁻ x, ‖f x‖ₑ ^ q ∂μ) ^ (1 / q) ≤ (Fintype.card ι * (r ^ q * W ^ q)) ^ (1 / q) :=
+        ENNReal.rpow_le_rpow hint (one_div_nonneg.2 hq.le)
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hq.le),
+          ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hq.le), ← ENNReal.rpow_mul,
+          ← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one, ENNReal.rpow_one,
+          ENNReal.toReal_inv, one_div, mul_assoc]
+
+end Bands
 
 /-! ### Concrete checks: `L^p` vs. `L^{p, ∞}` and non-subadditivity of `‖·‖_{2, ∞}` -/
 
