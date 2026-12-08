@@ -955,8 +955,10 @@ theorem eval_derivative_hermiteCubic_left :
 /-- For `a ≠ b`, the cubic Hermite interpolant takes the value `yb` at `b`. -/
 theorem eval_hermiteCubic_right (hab : a ≠ b) : (hermiteCubic a b ya da yb db).eval b = yb := by
   have h : b - a ≠ 0 := sub_ne_zero.2 hab.symm
-  simp only [hermiteCubic, map_sub, eval_add, eval_C, eval_mul, eval_sub, eval_X, eval_pow,
-    sub_self, mul_zero, add_zero]
+  have e : (hermiteCubic a b ya da yb db).eval b =
+      ya + da * (b - a) + (yb - ya - da * (b - a)) / (b - a) ^ 2 * (b - a) ^ 2 := by
+    simp [hermiteCubic]
+  rw [e]
   field_simp
   ring
 
@@ -964,9 +966,11 @@ theorem eval_hermiteCubic_right (hab : a ≠ b) : (hermiteCubic a b ya da yb db)
 theorem eval_derivative_hermiteCubic_right (hab : a ≠ b) :
     (derivative (hermiteCubic a b ya da yb db)).eval b = db := by
   have h : b - a ≠ 0 := sub_ne_zero.2 hab.symm
-  simp only [hermiteCubic, map_sub, derivative_add, derivative_C, derivative_mul, zero_mul,
-    derivative_X, sub_zero, mul_one, zero_add, derivative_X_sub_C_sq, sub_self, eval_add, eval_C,
-    eval_mul, eval_sub, eval_X, mul_zero, eval_pow]
+  have e : (derivative (hermiteCubic a b ya da yb db)).eval b =
+      da + (yb - ya - da * (b - a)) / (b - a) ^ 2 * (2 * (b - a)) +
+        ((da + db) / (b - a) ^ 2 - 2 * (yb - ya) / (b - a) ^ 3) * (b - a) ^ 2 := by
+    simp [hermiteCubic, derivative_X_sub_C_sq]
+  rw [e]
   field_simp
   ring
 
