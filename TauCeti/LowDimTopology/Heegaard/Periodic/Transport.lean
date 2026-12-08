@@ -42,14 +42,16 @@ under stabilization; periodic transports along handle slides and stabilizations 
 `TauCeti.LowDimTopology.Heegaard.Periodic.Transport.HandleSlide` and
 `TauCeti.LowDimTopology.Heegaard.Periodic.Transport.Stabilization`.
 
-**Extensions.** A periodic transport `T'` extends a periodic transport `T` with the same source
-(`TauCeti.HeegaardRegionSystem.PeriodicTransport.Extends`) when every region of the target of `T`
-has a counterpart in the target of `T'` on which the transported periodic domains have the same
-multiplicities. The extensions along reversals, exchanges and finger moves extend the original
+**Extensions.** A periodic transport `T` is extended by a periodic transport `T'` with the same
+source (`TauCeti.HeegaardRegionSystem.PeriodicTransport.ExtendedBy`) when every region of the target
+of `T` has a counterpart in the target of `T'` on which the transported periodic domains have the
+same multiplicities. The extensions along reversals, exchanges and finger moves extend the original
 transport, the old regions keeping their labels
-(`TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_fingerMove`), and extensions compose. So a
-region on which the transported periodic domains have prescribed multiplicities persists along
-every sequence of moves (`TauCeti.HeegaardRegionSystem.PeriodicTransport.Extends.exists_apply_eq`).
+(`TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_fingerMove`), and extensions compose.
+So a region on which the transported periodic domains have prescribed multiplicities persists along
+every sequence of the moves that have such extensions (finger moves, reversals, exchanges, and the
+handle slides, stabilizations and destabilizations of the two files named above)
+(`TauCeti.HeegaardRegionSystem.PeriodicTransport.ExtendedBy.exists_apply_eq`).
 
 **The tip of a finger.** After a finger move along `F`, a transported periodic domain `P` has its
 old multiplicities on the old regions, and on the tip of the finger
@@ -91,8 +93,8 @@ in an actual diagram, is not made here.
 * `TauCeti.HeegaardRegionSystem.PeriodicTransport.fingerMove`,
   `TauCeti.HeegaardRegionSystem.PeriodicTransport.leftFingerMove`: the extension along a finger
   move.
-* `TauCeti.HeegaardRegionSystem.PeriodicTransport.Extends`: one periodic transport extends another,
-  keeping the multiplicities of the transported periodic domains on the old regions.
+* `TauCeti.HeegaardRegionSystem.PeriodicTransport.ExtendedBy`: one periodic transport is extended
+  by another, keeping the multiplicities of the transported periodic domains on the old regions.
 
 ## Main results
 
@@ -102,8 +104,8 @@ in an actual diagram, is not made here.
 * `TauCeti.HeegaardRegionSystem.PeriodicTransport.fingerMove_equiv_inr_one_eq_sub_mul` and
   `TauCeti.HeegaardRegionSystem.PeriodicTransport.leftFingerMove_equiv_inr_one_eq_sub_mul`: one step
   of winding.
-* `TauCeti.HeegaardRegionSystem.PeriodicTransport.Extends.exists_apply_eq`: regions with prescribed
-  multiplicities persist along extensions.
+* `TauCeti.HeegaardRegionSystem.PeriodicTransport.ExtendedBy.exists_apply_eq`: regions with
+  prescribed multiplicities persist along extensions.
 * `TauCeti.HeegaardRegionSystem.PeriodicTransport.exists_forall_weaklyAdmissible_of_winding`,
   `TauCeti.HeegaardRegionSystem.PeriodicTransport.exists_forall_weaklyAdmissibleAt_of_winding` and
   `TauCeti.HeegaardRegionSystem.PeriodicTransport.exists_forall_stronglyAdmissible_of_winding`:
@@ -199,25 +201,26 @@ variable {n'' : ℕ} {Point'' : Type u''} {Region'' : Type v''} {Basepoint'' : T
   [Fintype Point''] [Fintype Region''] [DecidableEq Region'']
   {H'' : HeegaardRegionSystem n'' Point'' Region'' Basepoint''} {χ'' : Region'' → ℤ}
 
-/-- A periodic transport `T'` from `H` to `H''` **extends** a periodic transport `T` from `H` to
-`H'` when every region of `H'` has a counterpart in `H''` on which every transported periodic
-domain has the multiplicity it has under `T`. The extension of a periodic transport along a move of
-its target diagram (a finger move, a handle slide, a stabilization) extends it, the old regions
-keeping their labels, so a region on which the transported periodic domains have prescribed
-multiplicities, such as a winding region of the admissibility criteria, persists along every
-sequence of moves (`TauCeti.HeegaardRegionSystem.PeriodicTransport.Extends.exists_apply_eq`). -/
-def Extends (T : PeriodicTransport H χ H' χ') (T' : PeriodicTransport H χ H'' χ'') : Prop :=
+/-- A periodic transport `T` from `H` to `H'` is **extended by** a periodic transport `T'` from `H`
+to `H''` when every region of `H'` has a counterpart in `H''` on which every transported periodic
+domain has the multiplicity it has under `T`. The extensions of a periodic transport along finger
+moves, reversals, exchanges, handle slides, stabilizations and destabilizations of its target
+diagram extend it, the old regions keeping their labels, so a region on which the transported
+periodic domains have prescribed multiplicities, such as a winding region of the admissibility
+criteria, persists along every sequence of these moves
+(`TauCeti.HeegaardRegionSystem.PeriodicTransport.ExtendedBy.exists_apply_eq`). -/
+def ExtendedBy (T : PeriodicTransport H χ H' χ') (T' : PeriodicTransport H χ H'' χ'') : Prop :=
   ∃ ι : Region' → Region'', ∀ P r, (T'.equiv P : Region'' → ℤ) (ι r) = (T.equiv P : Region' → ℤ) r
 
-theorem extends_iff {T : PeriodicTransport H χ H' χ'} {T' : PeriodicTransport H χ H'' χ''} :
-    T.Extends T' ↔ ∃ ι : Region' → Region'',
+theorem extendedBy_iff {T : PeriodicTransport H χ H' χ'} {T' : PeriodicTransport H χ H'' χ''} :
+    T.ExtendedBy T' ↔ ∃ ι : Region' → Region'',
       ∀ P r, (T'.equiv P : Region'' → ℤ) (ι r) = (T.equiv P : Region' → ℤ) r :=
   Iff.rfl
 
-/-- A periodic transport extends itself. -/
+/-- A periodic transport is extended by itself. -/
 @[refl]
-theorem Extends.refl (T : PeriodicTransport H χ H' χ') : T.Extends T :=
-  extends_iff.2 ⟨id, fun _ _ => rfl⟩
+theorem ExtendedBy.refl (T : PeriodicTransport H χ H' χ') : T.ExtendedBy T :=
+  extendedBy_iff.2 ⟨id, fun _ _ => rfl⟩
 
 variable {n''' : ℕ} {Point''' : Type u'''} {Region''' : Type v'''} {Basepoint''' : Type w'''}
   [Fintype Point'''] [Fintype Region'''] [DecidableEq Region''']
@@ -225,21 +228,21 @@ variable {n''' : ℕ} {Point''' : Type u'''} {Region''' : Type v'''} {Basepoint'
 
 /-- Extensions of periodic transports compose. -/
 @[trans]
-theorem Extends.trans {T : PeriodicTransport H χ H' χ'} {T' : PeriodicTransport H χ H'' χ''}
-    {T'' : PeriodicTransport H χ H''' χ'''} (h : T.Extends T') (h' : T'.Extends T'') :
-    T.Extends T'' := by
-  obtain ⟨ι, hι⟩ := extends_iff.1 h
-  obtain ⟨ι', hι'⟩ := extends_iff.1 h'
-  exact extends_iff.2 ⟨ι' ∘ ι, fun P r => (hι' P (ι r)).trans (hι P r)⟩
+theorem ExtendedBy.trans {T : PeriodicTransport H χ H' χ'} {T' : PeriodicTransport H χ H'' χ''}
+    {T'' : PeriodicTransport H χ H''' χ'''} (h : T.ExtendedBy T') (h' : T'.ExtendedBy T'') :
+    T.ExtendedBy T'' := by
+  obtain ⟨ι, hι⟩ := extendedBy_iff.1 h
+  obtain ⟨ι', hι'⟩ := extendedBy_iff.1 h'
+  exact extendedBy_iff.2 ⟨ι' ∘ ι, fun P r => (hι' P (ι r)).trans (hι P r)⟩
 
 /-- **Regions persist along extensions.** If some region of `H'` carries the multiplicity `f P` of
 every periodic domain `P` transported by `T`, then so does some region of the target of every
 extension of `T`. -/
-theorem Extends.exists_apply_eq {T : PeriodicTransport H χ H' χ'}
-    {T' : PeriodicTransport H χ H'' χ''} (h : T.Extends T') {f : H.periodicDomains → ℤ}
+theorem ExtendedBy.exists_apply_eq {T : PeriodicTransport H χ H' χ'}
+    {T' : PeriodicTransport H χ H'' χ''} (h : T.ExtendedBy T') {f : H.periodicDomains → ℤ}
     (hf : ∃ r, ∀ P, (T.equiv P : Region' → ℤ) r = f P) :
     ∃ r, ∀ P, (T'.equiv P : Region'' → ℤ) r = f P := by
-  obtain ⟨ι, hι⟩ := extends_iff.1 h
+  obtain ⟨ι, hι⟩ := extendedBy_iff.1 h
   obtain ⟨r, hr⟩ := hf
   exact ⟨ι r, fun P => (hι P r).trans (hr P)⟩
 
@@ -269,8 +272,8 @@ theorem reverseBeta_generator :
   (rfl)
 
 /-- Reversing the `β`-curves keeps the regions. -/
-theorem extends_reverseBeta : T.Extends T.reverseBeta :=
-  extends_iff.2 ⟨id, fun P r => by simp⟩
+theorem extendedBy_reverseBeta : T.ExtendedBy T.reverseBeta :=
+  extendedBy_iff.2 ⟨id, fun P r => by simp⟩
 
 /-- A periodic transport into `H'` is one into `H'.swap`, which has the same periodic domains and
 Maslov indices. -/
@@ -291,8 +294,8 @@ theorem swap_generator : T.swap.generator = H'.swapGeneratorEquiv ∘ T.generato
   (rfl)
 
 /-- Exchanging the two families of curves keeps the regions. -/
-theorem extends_swap : T.Extends T.swap :=
-  extends_iff.2 ⟨id, fun P r => by simp⟩
+theorem extendedBy_swap : T.ExtendedBy T.swap :=
+  extendedBy_iff.2 ⟨id, fun P r => by simp⟩
 
 end Reorientation
 
@@ -324,8 +327,8 @@ theorem fingerMove_generator :
   (rfl)
 
 /-- A finger move keeps the old regions, as the regions `Sum.inl r` of the new diagram. -/
-theorem extends_fingerMove : T.Extends (T.fingerMove hF e) :=
-  extends_iff.2 ⟨Sum.inl, fun P r => by simp⟩
+theorem extendedBy_fingerMove : T.ExtendedBy (T.fingerMove hF e) :=
+  extendedBy_iff.2 ⟨Sum.inl, fun P r => by simp⟩
 
 /-- **The tip of a finger.** After a finger move, a transported periodic domain has on the tip of
 the finger the multiplicity of the region beyond the `β`-arc, lowered by the coefficient of the
@@ -390,8 +393,8 @@ theorem leftFingerMove_generator :
 
 /-- A finger move across a `β`-arc having the finger on its left keeps the old regions, as the
 regions `Sum.inl r` of the new diagram. -/
-theorem extends_leftFingerMove : T.Extends (T.leftFingerMove hF e) :=
-  extends_iff.2 ⟨Sum.inl, fun P r => by simp⟩
+theorem extendedBy_leftFingerMove : T.ExtendedBy (T.leftFingerMove hF e) :=
+  extendedBy_iff.2 ⟨Sum.inl, fun P r => by simp⟩
 
 /-- **The tip of a finger across a `β`-arc having the finger on its left.** After the move, a
 transported periodic domain has on the tip of the finger the multiplicity of the region beyond the

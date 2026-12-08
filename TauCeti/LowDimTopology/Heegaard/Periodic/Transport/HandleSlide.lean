@@ -25,16 +25,18 @@ the bigon and the strips of the slide, the transport of a domain between old gen
 Maslov index (`TauCeti.HeegaardRegionSystem.maslovIndex_handleSlide_handleSlideDomain`). So a
 periodic transport into `H'` extends along the slide
 (`TauCeti.HeegaardRegionSystem.PeriodicTransport.handleSlide`), and the extension keeps the old
-regions (`TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_handleSlide`): a winding region,
+regions (`TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_handleSlide`): a winding region,
 on which the transported periodic domains have the multiplicities required by the admissibility
 criteria of `TauCeti.LowDimTopology.Heegaard.Periodic.Transport`, is still a winding region after
 the slide. The same holds for a slide over a curve oriented oppositely along the region of the
 slide (`TauCeti.HeegaardRegionSystem.PeriodicTransport.oppositeHandleSlide`).
 
-Together with the finger moves of `TauCeti.LowDimTopology.Heegaard.Periodic.Transport` and the
-stabilizations of `TauCeti.LowDimTopology.Heegaard.Periodic.Transport.Stabilization`, this lets
-windings made once, before a sequence of moves, serve every diagram of the sequence, with the single
-winding amount provided by those criteria.
+Together with the finger moves, reversals and exchanges of
+`TauCeti.LowDimTopology.Heegaard.Periodic.Transport` and the stabilizations and destabilizations of
+`TauCeti.LowDimTopology.Heegaard.Periodic.Transport.Stabilization`, this lets given winding regions,
+present before a sequence of these moves, serve every diagram of the sequence, with the single
+winding amount provided by those criteria. Placing the winding regions in a diagram is not done
+here.
 
 ## Main definitions
 
@@ -45,9 +47,9 @@ winding amount provided by those criteria.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_handleSlide` and
-  `TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_oppositeHandleSlide`: the extensions keep
-  the old regions.
+* `TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_handleSlide` and
+  `TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_oppositeHandleSlide`: the extensions
+  keep the old regions.
 
 ## References
 
@@ -100,8 +102,8 @@ theorem handleSlide_generator :
   (rfl)
 
 /-- A handle slide keeps the old regions, as the regions `Sum.inl r` of the new diagram. -/
-theorem extends_handleSlide : T.Extends (T.handleSlide h) :=
-  extends_iff.2 ⟨Sum.inl, fun P r => by simp⟩
+theorem extendedBy_handleSlide : T.ExtendedBy (T.handleSlide h) :=
+  extendedBy_iff.2 ⟨Sum.inl, fun P r => by simp⟩
 
 end HandleSlide
 
@@ -136,8 +138,8 @@ theorem oppositeHandleSlide_generator :
 
 /-- A handle slide over a curve oriented oppositely along the region of the slide keeps the old
 regions, as the regions `Sum.inl r` of the new diagram. -/
-theorem extends_oppositeHandleSlide : T.Extends (T.oppositeHandleSlide h) :=
-  extends_iff.2 ⟨Sum.inl, fun P r => by simp⟩
+theorem extendedBy_oppositeHandleSlide : T.ExtendedBy (T.oppositeHandleSlide h) :=
+  extendedBy_iff.2 ⟨Sum.inl, fun P r => by simp⟩
 
 end OppositeHandleSlide
 

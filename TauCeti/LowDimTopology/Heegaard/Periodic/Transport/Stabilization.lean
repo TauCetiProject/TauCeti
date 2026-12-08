@@ -28,11 +28,11 @@ the periodic transports into the stabilized diagram
 along the stabilization (`TauCeti.HeegaardRegionSystem.PeriodicTransport.stabilize`) and along the
 destabilization (`TauCeti.HeegaardRegionSystem.PeriodicTransport.destabilize`), the two operations
 being inverse to each other. Both keep the regions
-(`TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_stabilize`,
-`TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_destabilize`), so a winding region of the
-admissibility criteria of `TauCeti.LowDimTopology.Heegaard.Periodic.Transport` stays one. The
-transported periodic domains change only through the number of curves of the target, which a
-periodic transport is allowed to change.
+(`TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_stabilize`,
+`TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_destabilize`), so a winding region of
+the admissibility criteria of `TauCeti.LowDimTopology.Heegaard.Periodic.Transport` stays one. The
+transported periodic domains are unchanged; only the number of curves of the target diagram
+changes, which a periodic transport allows.
 
 ## Main definitions
 
@@ -45,8 +45,8 @@ periodic transport is allowed to change.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_stabilize` and
-  `TauCeti.HeegaardRegionSystem.PeriodicTransport.extends_destabilize`: both keep the regions.
+* `TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_stabilize` and
+  `TauCeti.HeegaardRegionSystem.PeriodicTransport.extendedBy_destabilize`: both keep the regions.
 
 ## References
 
@@ -102,7 +102,7 @@ noncomputable def destabilize (T : PeriodicTransport H χ (H'.stabilize r₀) (s
   maslovIndex_equiv x P := by
     rw [AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply, ← T.maslovIndex_equiv x P,
       ← H'.maslovIndex_stabilize r₀ χ']
-    simp only [Function.comp_apply, ← stabilizeGeneratorEquiv_apply, Equiv.apply_symm_apply]
+    simp
 
 @[simp]
 theorem coe_destabilize_equiv_apply
@@ -125,9 +125,7 @@ theorem destabilize_stabilize (T : PeriodicTransport H χ H' χ') :
 theorem stabilize_destabilize
     (T : PeriodicTransport H χ (H'.stabilize r₀) (stabilizeEuler χ' r₀)) :
     (T.destabilize r₀).stabilize r₀ = T :=
-  PeriodicTransport.ext (AddEquiv.ext fun P => Subtype.ext (by simp)) (funext fun x => by
-    rw [stabilize_generator, destabilize_generator, Function.comp_apply, Function.comp_apply,
-      ← stabilizeGeneratorEquiv_apply, Equiv.apply_symm_apply])
+  PeriodicTransport.ext (AddEquiv.ext fun P => Subtype.ext (by simp)) (funext fun x => by simp)
 
 /-- **The periodic transports into a diagram are those into its stabilization**, by extending along
 the stabilization in the region `r₀` and back along the destabilization. -/
@@ -151,13 +149,14 @@ theorem stabilizeEquiv_symm_apply
   (rfl)
 
 /-- A stabilization keeps the regions. -/
-theorem extends_stabilize (T : PeriodicTransport H χ H' χ') : T.Extends (T.stabilize r₀) :=
-  extends_iff.2 ⟨id, fun P r => by simp⟩
+theorem extendedBy_stabilize (T : PeriodicTransport H χ H' χ') : T.ExtendedBy (T.stabilize r₀) :=
+  extendedBy_iff.2 ⟨id, fun P r => by simp⟩
 
 /-- A destabilization keeps the regions. -/
-theorem extends_destabilize (T : PeriodicTransport H χ (H'.stabilize r₀) (stabilizeEuler χ' r₀)) :
-    T.Extends (T.destabilize r₀) :=
-  extends_iff.2 ⟨id, fun P r => by simp⟩
+theorem extendedBy_destabilize
+    (T : PeriodicTransport H χ (H'.stabilize r₀) (stabilizeEuler χ' r₀)) :
+    T.ExtendedBy (T.destabilize r₀) :=
+  extendedBy_iff.2 ⟨id, fun P r => by simp⟩
 
 end PeriodicTransport
 
