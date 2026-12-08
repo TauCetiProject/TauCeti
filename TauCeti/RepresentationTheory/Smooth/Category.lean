@@ -117,6 +117,11 @@ theorem mkIso_inv_hom_hom_apply {V W : SmoothRep.{w} A G} (e : V.obj.V ≃ₗ[A]
     (mkIso e he).inv.hom.hom w = e.symm w :=
   rfl
 
+/-- The intertwining map underlying a sum of morphisms of smooth representations is the sum of the
+underlying intertwining maps. -/
+theorem add_hom {V W : SmoothRep.{w} A G} (f g : V ⟶ W) : (f + g).hom = f.hom + g.hom :=
+  rfl
+
 /-- For a discrete group every representation is smooth, so the inclusion `SmoothRep A G ⥤ Rep A G`
 is an equivalence of categories. -/
 instance isEquivalence_ι [DiscreteTopology G] : (ι.{w} A G).IsEquivalence where
