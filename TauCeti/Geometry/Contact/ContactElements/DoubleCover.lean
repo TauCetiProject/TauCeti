@@ -319,26 +319,22 @@ theorem contactElementDoubleCover_eq_iff {z z' : (ℝ × ℝ) × AddCircle (2 * 
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨q, θ⟩ := z
     obtain ⟨q', θ'⟩ := z'
-    induction θ using QuotientAddGroup.induction_on with | H τ => ?_
-    induction θ' using QuotientAddGroup.induction_on with | H τ' => ?_
-    rw [contactElementDoubleCover_mk_coe, contactElementDoubleCover_mk_coe, Prod.mk.injEq] at h
-    obtain ⟨hq, hτ⟩ := h
-    obtain ⟨k, hk⟩ := (QuotientAddGroup.eq (s := AddSubgroup.zmultiples π)).1 hτ
-    simp only [zsmul_eq_mul] at hk
-    -- `τ' - τ = k π`: for even `k` the two angles agree modulo `2π`, for odd `k` they differ by
-    -- `π`.
+    obtain ⟨hq, hθ⟩ := Prod.ext_iff.1 h
+    -- `θ' - θ` lies in the kernel of the covering map, so it is `k • [π]` for some `k : ℤ`.
+    have hker : θ' - θ ∈ (AddCircle.coverMap two_pi_mem_zmultiples_pi).ker := by
+      rw [AddMonoidHom.mem_ker, map_sub, sub_eq_zero]
+      exact hθ.symm
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (AddCircle.ker_coverMap _ ▸ hker)
+    -- As `2 • [π] = [2π] = 0`, even `k` gives `θ' = θ` and odd `k` gives `θ' = θ + π`.
+    have h2 : (2 : ℤ) • ((π : ℝ) : AddCircle (2 * π)) = 0 := by
+      rw [two_zsmul, ← AddCircle.coe_add, ← two_mul, AddCircle.coe_period]
     rcases Int.even_or_odd' k with ⟨m, rfl | rfl⟩
-    · refine .inl (Prod.ext hq.symm ((QuotientAddGroup.eq
-        (s := AddSubgroup.zmultiples (2 * π))).2 ⟨-m, ?_⟩))
-      simp only [zsmul_eq_mul]
-      push_cast at hk ⊢
-      linarith
-    · refine .inr (Prod.ext hq.symm ?_)
-      rw [contactElementDeck_apply, ← AddCircle.coe_add]
-      refine (QuotientAddGroup.eq (s := AddSubgroup.zmultiples (2 * π))).2 ⟨-m, ?_⟩
-      simp only [zsmul_eq_mul]
-      push_cast at hk ⊢
-      linarith
+    · rw [mul_zsmul', h2, zsmul_zero, eq_comm, sub_eq_zero] at hk
+      exact .inl (Prod.ext hq.symm hk)
+    · rw [add_zsmul, mul_zsmul', h2, zsmul_zero, zero_add, one_zsmul,
+        eq_comm, sub_eq_iff_eq_add'] at hk
+      rw [contactElementDeck_apply]
+      exact .inr (Prod.ext hq.symm hk)
   · rintro (rfl | rfl)
     · rfl
     · exact (contactElementDoubleCover_contactElementDeck z).symm
