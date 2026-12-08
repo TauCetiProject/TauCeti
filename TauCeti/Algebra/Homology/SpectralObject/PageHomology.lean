@@ -265,9 +265,8 @@ lemma pageXToNextPageX_eq_spectralSequencePageXToPageX (r r' : ℤ) (hrr' : r + 
   have := ((X.spectralSequence coreE₂Cohomological).page r hr).isIso_iCycles pq pq' hpq' hd
   rw [← cancel_epi (((X.spectralSequence coreE₂Cohomological).page r hr).iCycles pq),
     X.iCycles_spectralSequencePageXToPageX r r' hrr' hr pq n hn h₀ h₀',
-    SpectralSequence.pageXToNextPageX_def, ← Category.assoc, ← Category.assoc,
-    ← HomologicalComplex.homology_π_ι, Category.assoc (HomologicalComplex.homologyπ _ _),
-    ← HomologicalComplex.isoHomologyι_hom _ pq pq' hpq' hd, Iso.hom_inv_id, Category.comp_id]
+    SpectralSequence.pageXToNextPageX_def, ← HomologicalComplex.homology_π_ι_assoc,
+    ← HomologicalComplex.isoHomologyι_hom _ pq pq' hpq' hd, Iso.hom_inv_id_assoc]
 
 /-- **Stabilization by degeneration.** Let `pq = (p, q)` and `n = p + q`, and `r ≤ r₁` two pages.
 Suppose that `H^{n+1}(⊥ ≤ q - r' + 2)` vanishes for `r ≤ r' ≤ r₁`, and that

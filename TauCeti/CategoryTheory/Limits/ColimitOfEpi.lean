@@ -23,7 +23,7 @@ change the colimit.
 * `CategoryTheory.Limits.IsColimit.ofEpiFac`: it is a colimit.
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory.Limits
 
@@ -31,7 +31,7 @@ variable {J C : Type*} [Category* J] [Category* C] {P G : J ⥤ C} {s : Cocone P
 
 /-- The cocone over `G` with the vertex of a cocone `s` over `P` and the legs `f j`, when
 `σ : P ⟶ G` has epimorphic components and `σ.app j ≫ f j` is the leg of `s` at `j`. -/
-@[simps]
+@[expose, simps]
 def Cocone.ofEpiFac (σ : P ⟶ G) (hσ : ∀ j, Epi (σ.app j)) (f : ∀ j, G.obj j ⟶ s.pt)
     (hf : ∀ j, σ.app j ≫ f j = s.ι.app j) : Cocone G where
   pt := s.pt
@@ -51,10 +51,11 @@ def IsColimit.ofEpiFac (σ : P ⟶ G) (hσ : ∀ j, Epi (σ.app j)) (f : ∀ j, 
   desc t := hs.desc ((Cocone.precompose σ).obj t)
   fac t j := by
     rw [← cancel_epi (σ.app j)]
-    exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) (hf j)).trans
-      (hs.fac ((Cocone.precompose σ).obj t) j))
-  uniq t m hm := hs.uniq ((Cocone.precompose σ).obj t) m fun j ↦
-    (congrArg (· ≫ m) (hf j)).symm.trans ((Category.assoc _ _ _).trans
-      (congrArg (σ.app j ≫ ·) (hm j)))
+    -- The vertex of `Cocone.ofEpiFac` is `s.pt` only after unfolding, so state the goal there.
+    change σ.app j ≫ f j ≫ hs.desc _ = _
+    simp [reassoc_of% hf]
+  uniq t (m : s.pt ⟶ t.pt) hm := hs.uniq ((Cocone.precompose σ).obj t) m fun j ↦ by
+    rw [← hf, Category.assoc]
+    exact σ.app j ≫= hm j
 
 end CategoryTheory.Limits

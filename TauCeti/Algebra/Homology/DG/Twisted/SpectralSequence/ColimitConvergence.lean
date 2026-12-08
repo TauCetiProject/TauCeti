@@ -405,6 +405,25 @@ theorem indexPageXToAbutmentGradedNatTrans_app (r : ℤ) (hr : 3 ≤ r) (pq : �
       S.indexPageXToAbutmentGradedApp hM h𝒜 hHk r hr pq hrk i :=
   (rfl)
 
+/-- A page `r' ≥ r` on which the index spectral sequence of the stage `i` has converged in the
+row `q`: `max r (bᵢ - q + 1)`, for a bound `bᵢ` on the indices of the generators of the stage `i`,
+so that these indices are at most `q + r' - 1` (`ind_le_indexConvergedPage`). -/
+noncomputable def indexConvergedPage (r q : ℤ) (i : ι) : ℤ :=
+  max r ((Finite.exists_le (S.ind i)).choose - q + 1)
+
+/-- The page `indexConvergedPage r q i` comes no earlier than the page `r`. -/
+theorem le_indexConvergedPage (r q : ℤ) (i : ι) : r ≤ S.indexConvergedPage r q i :=
+  le_max_left _ _
+
+/-- The indices of the generators of the stage `i` are at most `q + r' - 1` on the page
+`r' = indexConvergedPage r q i`. -/
+theorem ind_le_indexConvergedPage (r q : ℤ) (i : ι) (x : S.P i) :
+    S.ind i x ≤ q + S.indexConvergedPage r q i - 1 := by
+  have hx := (Finite.exists_le (S.ind i)).choose_spec x
+  have hr := le_max_right r ((Finite.exists_le (S.ind i)).choose - q + 1)
+  rw [indexConvergedPage]
+  omega
+
 section Colimit
 
 variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
@@ -481,17 +500,17 @@ noncomputable def indexAbutmentGradedToColimit (r : ℤ) (hr : 3 ≤ r) (pq : �
     (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)).obj i ⟶
       colimit (S.indexPageXFunctor hM h𝒜 r hr pq) :=
   haveI := S.isIso_colimMap_indexPageXToPageXNatTrans hM h𝒜 hHk r hr pq hrk hsrc
-    (max r ((Finite.exists_le (S.ind i)).choose - pq.2 + 1)) (le_max_left _ _)
+    (S.indexConvergedPage r pq.2 i) (S.le_indexConvergedPage r pq.2 i)
   (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i
-      (max r ((Finite.exists_le (S.ind i)).choose - pq.2 + 1)) (hr.trans (le_max_left _ _)) pq
+      (S.indexConvergedPage r pq.2 i) (hr.trans (S.le_indexConvergedPage r pq.2 i)) pq
       ((S.m i).isZero_homology_twistedIndexSubobject_of_cohomologyGrading_eq_bot hM
-        fun _ _ ↦ hHk _ (by omega))
-      fun _ _ ↦ (S.m i).isZero_homology_cokernel_twistedIndexSubobject_of_ind_le hM
-        (Finite.exists_le (S.ind i)).choose_spec (by omega) _).inv ≫
-    colimit.ι (S.indexPageXFunctor hM h𝒜 (max r ((Finite.exists_le (S.ind i)).choose - pq.2 + 1))
-      (hr.trans (le_max_left _ _)) pq) i ≫
+        fun _ _ ↦ hHk _ (by have := S.le_indexConvergedPage r pq.2 i; omega))
+      fun _ hj ↦ (S.m i).isZero_homology_cokernel_twistedIndexSubobject_of_ind_le hM
+        (S.ind_le_indexConvergedPage r pq.2 i) hj _).inv ≫
+    colimit.ι (S.indexPageXFunctor hM h𝒜 (S.indexConvergedPage r pq.2 i)
+      (hr.trans (S.le_indexConvergedPage r pq.2 i)) pq) i ≫
     inv (colimMap (S.indexPageXToPageXNatTrans hM h𝒜 hHk r hr pq hrk
-      (max r ((Finite.exists_le (S.ind i)).choose - pq.2 + 1)) (le_max_left _ _)))
+      (S.indexConvergedPage r pq.2 i) (S.le_indexConvergedPage r pq.2 i)))
 
 /-- The leg at `i` of the colimit of the pages `r` factors through the epimorphism onto the graded
 piece of the abutment of the stage `i`. -/
@@ -505,8 +524,8 @@ theorem indexPageXToAbutmentGradedNatTrans_app_comp_indexAbutmentGradedToColimit
       colimit.ι (S.indexPageXFunctor hM h𝒜 r hr pq) i := by
   rw [indexPageXToAbutmentGradedNatTrans_app,
     S.indexPageXToAbutmentGradedApp_eq hM h𝒜 hHk r hr pq hrk i
-      (Finite.exists_le (S.ind i)).choose_spec
-      (max r ((Finite.exists_le (S.ind i)).choose - pq.2 + 1)) (le_max_left _ _) (by omega),
+      (S.ind_le_indexConvergedPage r pq.2 i) (S.indexConvergedPage r pq.2 i)
+      (S.le_indexConvergedPage r pq.2 i) le_rfl,
     indexAbutmentGradedToColimit]
   -- The strong convergence isomorphism is typed by the explicit page objects and the colimit leg by
   -- the values of the functor, which agree only after unfolding `Functor.comp_obj`.
@@ -585,14 +604,15 @@ theorem ι_colimitPageXIsoCokernelColimMapOfCohomologyGradingEqBot_hom (r : ℤ)
             (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2))).hom :=
         (S.isColimitPageXMapCocone hM h𝒜 r hr pq).comp_coconePointUniqueUpToIso_hom_assoc
           (colimit.isColimit _) i _
-    _ = _ :=
-      (congrArg (· ≫ _)
-        (S.indexPageXToAbutmentGradedNatTrans_app_comp_indexAbutmentGradedToColimit hM h𝒜 hHk r hr
-          pq hrk hsrc i).symm).trans
-        ((Category.assoc _ _ _).trans
-          (congrArg _ (IsColimit.comp_coconePointUniqueUpToIso_hom
-            (S.isColimitIndexPageXAbutmentGradedCocone hM h𝒜 hHk r hr pq hrk hsrc)
-            (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)) i)))
+    _ = _ := by
+      rw [← S.indexPageXToAbutmentGradedNatTrans_app_comp_indexAbutmentGradedToColimit hM h𝒜 hHk
+        r hr pq hrk hsrc i]
+      -- The vertex of `Cocone.ofEpiFac` is `colimit _` only after unfolding it, so `rw` cannot
+      -- reassociate the composite.
+      erw [Category.assoc]
+      exact _ ≫= IsColimit.comp_coconePointUniqueUpToIso_hom
+        (S.isColimitIndexPageXAbutmentGradedCocone hM h𝒜 hHk r hr pq hrk hsrc)
+        (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)) i
 
 end Colimit
 
