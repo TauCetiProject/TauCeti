@@ -35,6 +35,11 @@ a subrepresentation. It is the natural target of the pullback of functions along
 
 * `TauCeti.Comodule.leftRegularCoact`: the left regular coaction `f ↦ ∑ f₍₂₎ ⊗ S(f₍₁₎)`.
 * `TauCeti.Comodule.leftRegular`: the left regular comodule structure on `H`.
+* `TauCeti.Comodule.comul_antipode_eq_rTensor_leftRegularCoact` and
+  `TauCeti.Comodule.leftRegularCoact_antipode`: the antipode intertwines the left regular coaction
+  with the comultiplication, in both directions when `H` is commutative.
+* `TauCeti.Comodule.leftRegularCoact_of_isGroupLikeElem`: the left regular coaction of a
+  group-like element `a` is `a ⊗ S a`.
 * `TauCeti.Comodule.leftRegularCoactAlgHom`: for commutative `H`, the coaction as an algebra
   homomorphism.
 * `TauCeti.Comodule.endOfPoint_leftRegular_tmul`: an algebra-valued point `g` acts by
@@ -135,6 +140,23 @@ theorem lTensor_counit_comp_leftRegularCoact :
         | add x y hx hy => simp only [map_add, hx, hy]
     _ = _ := by simp
 
+/-- The antipode intertwines the left regular coaction with the comultiplication:
+`Δ(S f) = ∑ S f₍₂₎ ⊗ S f₍₁₎` is the antipode applied to the first factor of the left regular
+coaction of `f`. On points, inversion turns left translation by the inverse into right
+translation. -/
+theorem comul_antipode_eq_rTensor_leftRegularCoact (f : H) :
+    Coalgebra.comul (HopfAlgebra.antipode R f) =
+      (HopfAlgebra.antipode R).rTensor H (leftRegularCoact R H f) := by
+  rw [TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, leftRegularCoact_apply,
+    ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor]
+
+/-- The left regular coaction of a group-like element `a` is `a ⊗ S a`: the function `a` has
+weight `a⁻¹` under left translation by the inverse. -/
+theorem leftRegularCoact_of_isGroupLikeElem {a : H} (ha : IsGroupLikeElem R a) :
+    leftRegularCoact R H a = a ⊗ₜ[R] HopfAlgebra.antipode R a := by
+  rw [leftRegularCoact_apply, ha.comul_eq_tmul_self, TensorProduct.comm_tmul,
+    LinearMap.lTensor_tmul]
+
 variable (R H) in
 /-- The left regular comodule structure on a Hopf algebra, with coaction
 `f ↦ ∑ f₍₂₎ ⊗ S(f₍₁₎)`.
@@ -185,6 +207,17 @@ theorem toLinearMap_leftRegularCoactAlgHom :
 theorem leftRegularCoactAlgHom_apply (f : H) :
     leftRegularCoactAlgHom R H f = leftRegularCoact R H f := by
   rw [← AlgHom.toLinearMap_apply, toLinearMap_leftRegularCoactAlgHom]
+
+/-- In a commutative Hopf algebra the antipode also intertwines the comultiplication with the
+left regular coaction: the left regular coaction of `S f` is `∑ S f₍₁₎ ⊗ f₍₂₎`. On points,
+inversion turns right translation into left translation by the inverse. -/
+theorem leftRegularCoact_antipode (f : H) :
+    leftRegularCoact R H (HopfAlgebra.antipode R f) =
+      (HopfAlgebra.antipode R).rTensor H (Coalgebra.comul f) := by
+  rw [leftRegularCoact_apply, TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply]
+  induction Coalgebra.comul (R := R) f using TensorProduct.inductionOn with
+  | tmul x y => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Commutative
 
