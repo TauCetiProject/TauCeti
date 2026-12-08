@@ -35,6 +35,7 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   it.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
+* `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
 * `TauCeti.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
   into a sum over mapped tuple measures without measurability of the integrand.
 * `TauCeti.lintegral_poissonConfigLaw`: integrals against the Poisson law are Poisson sums of
@@ -339,6 +340,16 @@ theorem poissonConfigLaw_apply (μ : Measure S) (W : Set S) {s : Set (Finset S)}
 theorem poissonConfigLaw_eq_zero_of_measure_eq_top (μ : Measure S) {W : Set S}
     (hW : μ W = ∞) : poissonConfigLaw μ W = 0 := by
   simp [poissonConfigLaw_def, hW]
+
+/-- A window can be replaced by a measurable hull: the reference law depends on the window only
+through the restriction of `μ` to it and through its mass. -/
+theorem poissonConfigLaw_toMeasurable (μ : Measure S) (W : Set S) :
+    poissonConfigLaw μ (toMeasurable μ W) = poissonConfigLaw μ W := by
+  by_cases hW : μ W = ∞
+  · rw [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW,
+      poissonConfigLaw_eq_zero_of_measure_eq_top μ ((measure_toMeasurable W).trans hW)]
+  · rw [poissonConfigLaw_def, poissonConfigLaw_def, Measure.restrict_toMeasurable hW,
+      measure_toMeasurable]
 
 /-- A zero-mass window gives the point mass at the empty configuration. -/
 theorem poissonConfigLaw_of_measure_eq_zero (μ : Measure S) {W : Set S}
