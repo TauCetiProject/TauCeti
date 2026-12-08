@@ -88,9 +88,31 @@ theorem IsAncestor.tail (huv : IsAncestor parent u v) (hw : parent w = some v) :
     IsAncestor parent u w :=
   Relation.ReflTransGen.tail huv hw
 
+/-- The parent of `v` is an ancestor of every descendant of `v`. -/
+theorem IsAncestor.head (hv : parent v = some u) (hvw : IsAncestor parent v w) :
+    IsAncestor parent u w :=
+  Relation.ReflTransGen.head hv hvw
+
 /-- The parent of a vertex is its ancestor. -/
 theorem isAncestor_of_parent_eq_some (h : parent v = some u) : IsAncestor parent u v :=
   Relation.ReflTransGen.single h
+
+/-- `u` is an ancestor of `v` exactly when `u = v` or `u` is an ancestor of the parent of `v`. -/
+theorem isAncestor_iff_eq_or_exists :
+    IsAncestor parent u v ↔ u = v ∨ ∃ p, parent v = some p ∧ IsAncestor parent u p := by
+  rw [isAncestor_def, Relation.ReflTransGen.cases_tail_iff, eq_comm]
+  simp only [isAncestor_def, and_comm]
+
+/-- Induction on the ancestors relation, adding one parent edge at the bottom at each step: to
+prove a property of every descendant of `u`, prove it for `u` and pass it from the parent of a
+vertex to the vertex. -/
+@[elab_as_elim]
+theorem IsAncestor.tail_induction_on {motive : ∀ v, IsAncestor parent u v → Prop}
+    (huv : IsAncestor parent u v) (refl : motive u .rfl)
+    (tail : ∀ {b c} (hub : IsAncestor parent u b) (hc : parent c = some b),
+      motive b hub → motive c (hub.tail hc)) :
+    motive v huv :=
+  Relation.ReflTransGen.rec refl (fun hub hc ih ↦ tail hub hc ih) huv
 
 end IsAncestor
 
@@ -180,8 +202,7 @@ time interval of `v` lies inside that of `u`. -/
 theorem isAncestor_iff (h : IsDFSForest r pre post parent) (u v : V) :
     IsAncestor parent u v ↔ pre u ≤ pre v ∧ post v ≤ post u := by
   refine ⟨fun huv ↦ ?_, ?_⟩
-  · rw [isAncestor_def] at huv
-    induction huv with
+  · induction huv using IsAncestor.tail_induction_on with
     | refl => exact ⟨le_rfl, le_rfl⟩
     | tail _ hbc ih =>
       exact ⟨ih.1.trans (h.pre_lt_pre_of_parent_eq_some hbc).le,
@@ -220,12 +241,10 @@ through vertices still undiscovered when `u` is discovered. -/
 theorem isAncestor_iff_reflTransGen (h : IsDFSForest r pre post parent) (u v : V) :
     IsAncestor parent u v ↔ Relation.ReflTransGen (fun a b ↦ r a b ∧ pre u ≤ pre b) u v := by
   refine ⟨fun huv ↦ ?_, fun huv ↦ (h.isAncestor_iff u v).2 ?_⟩
-  · rw [isAncestor_def] at huv
-    induction huv with
+  · induction huv using IsAncestor.tail_induction_on with
     | refl => rfl
     | @tail b c hb hbc ih =>
-      exact ih.tail ⟨h.rel_of_parent_eq_some b c hbc,
-        ((h.isAncestor_iff u c).1 (isAncestor_def.2 (hb.tail hbc))).1⟩
+      exact ih.tail ⟨h.rel_of_parent_eq_some b c hbc, ((h.isAncestor_iff u c).1 (hb.tail hbc)).1⟩
   -- Along the path, every vertex is discovered while `u` is open, so it is nested in `u`.
   induction huv with
   | refl => exact ⟨le_rfl, le_rfl⟩
