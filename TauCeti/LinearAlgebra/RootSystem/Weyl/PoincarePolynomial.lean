@@ -162,7 +162,7 @@ private lemma filter_not_halfSystem {S : Finset ι} (hS : S ⊆ posRootsFinset P
   by_cases hj : b.IsPos j
   · simp [halfSystem, hj, mem_posRoots]
   · simp only [Finset.mem_filter, mem_posRootsFinset, mem_posRoots, hj, false_and, false_iff]
-    exact fun hjS ↦ hj ((mem_posRoots P b j).mp ((mem_posRootsFinset P b j).mp (hS hjS)))
+    exact fun hjS ↦ hj (by simpa using hS hjS)
 
 /-- If the half system of `S`, moved by `w`, contains every positive root, then `S` is the
 inversion set of `w`. -/
@@ -177,7 +177,7 @@ private lemma eq_inversionsFinset_of_forall_halfSystem {S : Finset ι}
   rw [mem_inversionsFinset, mem_inversions]
   constructor
   · intro hi
-    have hipos : b.IsPos i := (mem_posRoots P b i).mp ((mem_posRootsFinset P b i).mp (hS hi))
+    have hipos : b.IsPos i := by simpa using hS hi
     refine ⟨hipos, fun hneg ↦ ?_⟩
     have := hall _ hneg
     simp only [hπ, halfSystem, hipos, true_and, not_true_eq_false, false_and, or_false] at this
@@ -214,11 +214,6 @@ private lemma smul_weylVector_sub_sum_root (w : P.weylGroup) {S : Finset ι}
       two_smul_weylVector]
   simpa only [smul_smul, invOf_mul_self, one_smul] using congrArg (⅟(2 : R) • ·) h2
 
-/-- Minus the sum of the inversion set of `w` is the dot translate `w⁻¹ ⬝ 0`. -/
-private lemma dotAction_inv_zero (w : P.weylGroup) :
-    dotAction P b w⁻¹ 0 = -∑ i ∈ inversionsFinset P b w, P.root i := by
-  rw [dotAction_def, zero_add, smul_weylVector_sub_weylVector, inv_inv]
-
 end HalfSystem
 
 /-! ### The Weyl numerator of minus a sum of positive roots -/
@@ -239,47 +234,28 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
     (fun j ↦ ¬ halfSystem P b S (P.weylGroupToPerm w⁻¹ j))
   have hA : A ⊆ posRootsFinset P b := Finset.filter_subset _ _
   have hposA {i : ι} (hi : i ∈ A) : 0 < b.height i :=
-    (mem_posRoots P b i).mp ((mem_posRootsFinset P b i).mp (hA hi))
+    show b.IsPos i by simpa using hA hi
   have hdot : dotAction P b w (-∑ i ∈ S, P.root i) = -∑ i ∈ A, P.root i := by
     rw [dotAction_def, neg_add_eq_sub, smul_weylVector_sub_sum_root P b w hS]
     abel
   rw [hdot] at h
   refine eq_inversionsFinset_of_forall_halfSystem P b hS w fun j hj ↦ ?_
   by_contra hcon
-  have hjA : j ∈ A := Finset.mem_filter.mpr
-    ⟨(mem_posRootsFinset P b j).mpr ((mem_posRoots P b j).mpr hj), hcon⟩
+  have hjA : j ∈ A := Finset.mem_filter.mpr ⟨by simpa using hj, hcon⟩
   suffices A = ∅ by simp [this] at hjA
   have hcone : ∑ i ∈ A, P.root i ∈ posRootCone P b :=
     AddSubmonoid.sum_mem _ fun i hi ↦
       root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp (hA hi))
   -- Minus a member of the positive root cone in the open dot chamber is `0`.
   have hzero : ∑ i ∈ A, P.root i = 0 := by
-    refine eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos b hcone fun i hi ↦ ?_
-    obtain ⟨m, hm⟩ := exists_intCast_eq_coroot'_of_mem_posRootCone P b hcone i
-    have hlt := (mem_openDotDominantChamber_iff_neg_one_lt_coroot' P b _).mp h i hi
-    rw [map_neg, hm] at hlt
-    rw [hm]
-    have hm1 : m < 1 := by
-      have : (m : R) < 1 := by linarith
-      exact_mod_cast this
-    exact_mod_cast (by omega : m ≤ 0)
+    simpa using eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber P b
+      (by simpa using hcone) h
   -- A set of positive roots with sum `0` is empty, since heights are positive.
   have hheight := sum_mul_height_eq_zero_of_sum_zsmul_root_eq_zero P b (s := A) (e := fun _ ↦ 1)
     (by simpa using hzero)
   simp only [one_mul] at hheight
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i hi ↦ (hposA hi).le] at hheight
   exact Finset.eq_empty_of_forall_notMem fun i hi ↦ (hposA hi).ne' (hheight i hi)
-
-/-- A Weyl-group element is determined by its inversion set. -/
-private lemma inversionsFinset_injective :
-    Function.Injective fun w : P.weylGroup ↦ inversionsFinset P b w := by
-  intro v w h
-  have := P.flip_isReduced
-  have hdot : dotAction P b v⁻¹ 0 = dotAction P b w⁻¹ 0 := by
-    have h' : inversionsFinset P b v = inversionsFinset P b w := h
-    rw [dotAction_inv_zero, dotAction_inv_zero, h']
-  exact inv_injective ((dotAction_eq_dotAction_iff_of_mem_dominantChamber P b
-    (zero_mem_dominantChamber P b) (zero_mem_dominantChamber P b)).mp hdot).2
 
 variable [P.IsRootSystem] [Fintype P.weylGroup]
 
@@ -318,19 +294,22 @@ private lemma prod_one_sub_mul_map_single [CharZero R] {A : Type*} [CommRing A]
   rw [Finset.prod_add]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [Finset.prod_const_one, mul_one, Finset.prod_mul_distrib, Finset.prod_const, ← map_prod,
-    prod_single, Finset.prod_const_one, Finset.smul_sum, ← Finset.sum_neg_distrib]
+    prod_single]
+  simp [Finset.smul_sum]
 
 section Macdonald
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCrystallographic]
   [P.IsReduced] [P.IsRootSystem]
 
-/-- **Macdonald's identity**: for every ring homomorphism `φ` out of `ℤ[M]` and every `t`,
+/-- **Macdonald's identity**: for every ring homomorphism `φ` out of `ℤ[M]` and every `q`,
 
-`∑_{w ∈ W} sgn(w) φ(e^{w ⬝ 0}) ∏_{α > 0} (1 - t φ(e^{-w α})) = (∑_{w ∈ W} t^{ℓ(w)}) φ(Δ)`,
+`∑_{w ∈ W} sgn(w) φ(e^{w ⬝ 0}) ∏_{α > 0} (1 - q φ(e^{-w α})) = (∑_{w ∈ W} q^{ℓ(w)}) φ(Δ)`,
 
 where `ℓ` is the length of the Coxeter system of the Weyl group and `Δ` the Weyl denominator.
-Dividing by `φ(Δ)` it reads `∑_w w(∏_{α>0} (1 - t e^{-α}) / (1 - e^{-α})) = ∑_w t^{ℓ(w)}`. -/
+Taking for `φ` the inclusion of `ℤ[M]` in the fraction field of `ℤ[M][q]`, on which `W` acts
+through `M`, and dividing by `Δ`, it reads
+`∑_w w(∏_{α>0} (1 - q e^{-α}) / (1 - e^{-α})) = ∑_w q^{ℓ(w)}`. -/
 theorem sum_weylSign_smul_map_mul_prod_eq [Fintype P.weylGroup] {A : Type*} [CommRing A]
     (φ : AddMonoidAlgebra ℤ M →+* A) (q : A) :
     ∑ w : P.weylGroup, (weylSign P b w : ℤ) • (φ (single (dotAction P b w 0) 1) *
@@ -349,8 +328,8 @@ theorem sum_weylSign_smul_map_mul_prod_eq [Fintype P.weylGroup] {A : Type*} [Com
         dotAction P b w (-∑ i ∈ S, P.root i) := by
       rw [dotAction_def, dotAction_def, zero_add, smul_add, smul_neg]
       abel
-    rw [mul_left_comm, ← map_mul, single_mul_single, mul_one, ← mul_smul_comm, ← map_zsmul,
-      smul_single, smul_eq_mul, mul_one, hdot]
+    rw [mul_left_comm, ← mul_smul_comm, ← map_mul, ← map_zsmul, single_mul_single, hdot]
+    simp [smul_single]
   simp_rw [hexpand]
   rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum, ← map_sum, ← weylNumerator_def]
@@ -366,14 +345,16 @@ theorem sum_weylSign_smul_map_mul_prod_eq [Fintype P.weylGroup] {A : Type*} [Com
     intro S hS hS'
     rw [weylNumerator_neg_sum_eq_zero P b (Finset.mem_powerset.mp hS)
       fun w hw ↦ hS' (Finset.mem_image.mpr ⟨w, Finset.mem_univ w, hw⟩), map_zero, mul_zero]
+  have := P.flip_isReduced
   rw [← Finset.sum_subset hsub hzero,
     Finset.sum_image (g := fun w ↦ inversionsFinset P b w)
       (inversionsFinset_injective P b).injOn, Finset.sum_mul]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [weylNumerator_neg_sum_inversionsFinset, map_zsmul, weylSign_apply,
-    length_weylCoxeterSystem_eq, card_inversionsFinset, Units.val_pow_eq_pow_val, Units.val_neg,
-    Units.val_one, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, ← mul_assoc,
-    ← mul_pow, neg_mul_neg, mul_one]
+    length_weylCoxeterSystem_eq, card_inversionsFinset]
+  simp only [zsmul_eq_mul]
+  push_cast
+  rw [← mul_assoc, ← mul_pow, mul_neg_one, neg_neg]
 
 /-- **Macdonald's product formula** for the Poincaré polynomial of a Weyl group: with `ht` the
 height relative to the base,
@@ -403,7 +384,7 @@ theorem poincarePolynomial_weylCoxeterSystem_mul_prod_eq_prod :
     simp [ψ, single_pow]
   have hht (i : ι) (hi : i ∈ posRootsFinset P b) :
       heightLinearMap P b (P.root i) = ((b.height i).toNat : R) := by
-    have hpos : 0 < b.height i := (mem_posRoots P b i).mp ((mem_posRootsFinset P b i).mp hi)
+    have hpos : 0 < b.height i := show b.IsPos i by simpa using hi
     rw [heightLinearMap_root, ← Int.cast_natCast, Int.toNat_of_nonneg hpos.le]
   have key := sum_weylSign_smul_map_mul_prod_eq P b φ (single (1 : R) 1)
   -- Every term but that of the identity has a vanishing factor.
@@ -430,9 +411,8 @@ theorem poincarePolynomial_weylCoxeterSystem_mul_prod_eq_prod :
       (i := -P.weylGroupToPerm w⁻¹ i) ?_ ?_))
     · rw [mem_posRootsFinset, mem_posRoots, RootPairing.Base.IsPos.neg_iff_not]
       exact hinv.2
-    · rw [root_neg_index, ← weylGroup_apply_root, smul_neg, smul_inv_smul, neg_neg, hφ,
-        single_mul_single, mul_one, heightLinearMap_root, b.height_one_of_mem_support hi,
-        Int.cast_one, add_neg_cancel, ← one_def, sub_self]
+    · rw [root_neg_index, ← weylGroup_apply_root, smul_neg, smul_inv_smul, neg_neg, hφ]
+      simp [single_mul_single, heightLinearMap_root, b.height_one_of_mem_support hi, ← one_def]
 
 end Macdonald
 
