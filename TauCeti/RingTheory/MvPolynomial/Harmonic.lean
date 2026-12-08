@@ -100,6 +100,11 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   `H_d` in at least three variables, after clearing denominators.
 * `MvPolynomial.finrank_harmonicSubmodule_succ`: the branching of dimensions
   `dim H_l(m + 1) = ∑_{k ≤ l} dim H_k(m)` for `m ≥ 1` variables.
+* `MvPolynomial.finrank_harmonicSubmodule_of_card_eq_two`,
+  `MvPolynomial.finrank_harmonicSubmodule_pos` and
+  `MvPolynomial.strictMono_finrank_harmonicSubmodule`: `dim H_d = 2` in two variables for
+  `d ≠ 0`, `dim H_d > 0` in at least two variables, and `dim H_d` is strictly increasing in `d`
+  in at least three variables.
 
 ## References
 
@@ -846,6 +851,48 @@ theorem finrank_harmonicSubmodule_succ {m : ℕ} (hm : 1 ≤ m) (l : ℕ) :
       have h1 := Nat.multichoose_succ_succ n (l + 1)
       have h2 := Nat.multichoose_succ_succ n l
       omega
+
+omit [Nonempty σ] in
+/-- In two variables over a field of characteristic zero, the harmonic homogeneous polynomials of
+a positive degree form a plane: `dim H_d = 2` for `d ≠ 0`. -/
+theorem finrank_harmonicSubmodule_of_card_eq_two (hσ : Fintype.card σ = 2) {d : ℕ} (hd : d ≠ 0) :
+    Module.finrank K (harmonicSubmodule σ K d) = 2 := by
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd
+  rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hσ, Nat.multichoose_one,
+    Nat.multichoose_one]
+
+omit [Nonempty σ] in
+/-- In at least two variables over a field of characteristic zero, there are nonzero harmonic
+homogeneous polynomials of every degree: `0 < dim H_d`. -/
+theorem finrank_harmonicSubmodule_pos (hσ : 2 ≤ Fintype.card σ) (d : ℕ) :
+    0 < Module.finrank K (harmonicSubmodule σ K d) := by
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 1 + 1 := ⟨Fintype.card σ - 2, by omega⟩
+  cases d with
+  | zero => rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Nat.multichoose_zero_right]; omega
+  | succ e =>
+    rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hm, Nat.multichoose_eq (m + 1) e]
+    exact Nat.add_pos_right _ (Nat.choose_pos (by omega))
+
+omit [Nonempty σ] in
+/-- In at least three variables over a field of characteristic zero, the dimension of the
+harmonic homogeneous polynomials of degree `d` is strictly increasing in `d`. -/
+theorem strictMono_finrank_harmonicSubmodule (hσ : 3 ≤ Fintype.card σ) :
+    StrictMono fun d ↦ Module.finrank K (harmonicSubmodule σ K d) := by
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 2 + 1 := ⟨Fintype.card σ - 3, by omega⟩
+  -- Pascal's rule `((m + 2) multichoose (j + 1)) = ((m + 1) multichoose (j + 1)) +
+  -- ((m + 2) multichoose j)`, whose first term is positive.
+  have hlt (j : ℕ) : (m + 2).multichoose j < (m + 2).multichoose (j + 1) := by
+    rw [Nat.multichoose_succ_succ (m + 1) j, Nat.multichoose_eq (m + 1) (j + 1)]
+    exact Nat.lt_add_of_pos_left (Nat.choose_pos (by omega))
+  refine strictMono_nat_of_lt_succ fun d ↦ ?_
+  cases d with
+  | zero =>
+    rw [finrank_harmonicSubmodule_of_le_one zero_le_one, finrank_harmonicSubmodule_of_le_one
+      le_rfl, Nat.multichoose_zero_right, Nat.multichoose_one_right]
+    omega
+  | succ e =>
+    simp only [finrank_harmonicSubmodule_succ_eq_multichoose_add hm]
+    exact Nat.add_lt_add (hlt (e + 1)) (hlt e)
 
 end Fischer
 
