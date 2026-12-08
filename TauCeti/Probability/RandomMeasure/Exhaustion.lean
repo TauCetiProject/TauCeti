@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.RandomMeasure.Law
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-import Mathlib.Topology.Compactness.SigmaCompact
 
 /-!
 # Relatively compact windows determine the law of a random measure
@@ -120,9 +119,11 @@ theorem map_eq_of_forall_map_eval_eq_of_exhaustion {K : ℕ → Set S}
   set c := (P univ)⁻¹
   have hc0 : c ≠ 0 := ENNReal.inv_ne_zero.2 (measure_ne_top P univ)
   have hct : c ≠ ⊤ := ENNReal.inv_ne_top.2 (measure_univ_ne_zero.2 (NeZero.ne P))
-  have : IsProbabilityMeasure (c • P') := ⟨by
-    rw [smul_apply, huniv, smul_eq_mul, ENNReal.inv_mul_cancel
-      (measure_univ_ne_zero.2 (NeZero.ne P)) (measure_ne_top P univ)]⟩
+  have : IsFiniteMeasure P' := ⟨by rw [huniv]; exact measure_lt_top P univ⟩
+  have : NeZero P' := ⟨fun hzero ↦ (measure_univ_ne_zero.2 (NeZero.ne P))
+    (by simpa [hzero] using huniv.symm)⟩
+  have : IsProbabilityMeasure (c • P') := by
+    simpa only [c, huniv] using (isProbabilityMeasureSMul (μ := P'))
   have hev {n : ℕ} {A : Fin n → Set S} (hA : ∀ i, MeasurableSet (A i)) :
       Measurable fun (μ : Measure S) i ↦ μ (A i) :=
     Measurable.of_eval fun i ↦ measurable_coe (hA i)
