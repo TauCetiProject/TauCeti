@@ -94,9 +94,7 @@ theorem eq_zero_of_isEntirePreparation {h : ℝ} (hh : h < 0) {Q : K[X]} {S : K�
 omit [IsUltrametricDist K] [CompleteSpace K] hb hv in
 private theorem valuation_inv_mul_pow {hϖ1 : ‖ϖ‖ < 1} (i : ℕ) :
     v ((ϖ⁻¹ • powEntries ϖ hϖ1 id) i) = (((i : ℝ) - 1 : ℝ) : WithTop ℝ) := by
-  rw [FunLike.coe_smul, Pi.smul_apply, powEntries_apply, smul_eq_mul, AddValuation.map_mul,
-    AddValuation.map_inv, id, valuation_pow v hϖ, hϖ, ← WithTop.LinearOrderedAddCommGroup.coe_neg,
-    ← WithTop.coe_add, neg_add_eq_sub]
+  simp [powEntries_apply, valuation_pow v hϖ, hϖ, sub_eq_neg_add]
 
 omit [IsUltrametricDist K] [CompleteSpace K] hb hv hϖ in
 private theorem tendsto_inv_smul_powEntries (hϖ1 : ‖ϖ‖ < 1) :
