@@ -112,6 +112,21 @@ theorem mapDomain_subtypeDomain_eq_self_iff {α M : Type*} [AddCommMonoid M] {s 
   rw [mapDomain_subtypeDomain_eq_filter, filter_eq_self_iff]
   exact ⟨fun h _ ha ↦ h _ (mem_support_iff.1 ha), fun h _ ha ↦ h (mem_support_iff.2 ha)⟩
 
+/-- Restricting to a predicate containing the support and pushing forward along its inclusion
+recovers the original finitely supported function. -/
+theorem mapDomain_subtypeDomain_of_support_subset {α M : Type*} [AddCommMonoid M]
+    (f : α →₀ M) (p : α → Prop) (hp : ∀ a ∈ f.support, p a) :
+    (f.subtypeDomain p).mapDomain Subtype.val = f := by
+  simpa only [← Set.eq_mem_ofPred p] using
+    (mapDomain_subtypeDomain_eq_self_iff (s := {a | p a})).mpr hp
+
+/-- Restricting a finitely supported function to a predicate containing its support preserves
+its degree. -/
+theorem degree_subtypeDomain_of_support_subset {α M : Type*} [AddCommMonoid M]
+    (f : α →₀ M) (p : α → Prop) (hp : ∀ a ∈ f.support, p a) :
+    (f.subtypeDomain p).degree = f.degree := by
+  rw [← degree_mapDomain Subtype.val, mapDomain_subtypeDomain_of_support_subset f p hp]
+
 /-- Restricting to the complement of a pair `{x, y}` of distinct indices and pushing forward along
 the inclusion subtracts the components at `x` and `y`. -/
 theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y : α} (hxy : x ≠ y)
