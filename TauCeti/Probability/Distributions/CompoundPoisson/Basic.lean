@@ -206,6 +206,7 @@ theorem compoundPoissonMeasure_conv_compoundPoissonMeasure [MeasurableAdd₂ α]
 
 /-- The `n`-th convolution power of the compound Poisson law with rate `r` and jump measure `μ`
 is the compound Poisson law with rate `n • r` and the same jump measure. -/
+@[simp]
 theorem convolutionPower_compoundPoissonMeasure [MeasurableAdd₂ α] (r : ℝ≥0) (μ : Measure α)
     (n : ℕ) :
     (compoundPoissonMeasure r μ).convolutionPower n = compoundPoissonMeasure (n • r) μ := by
