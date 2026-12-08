@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Removable
-import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.ExpWeighted
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
+public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.Analysis.Sobolev.Conformal.Regularity
 
 /-!
@@ -44,18 +43,19 @@ part is the angular form `dt_q` carrying the perturbation.
   `ξ` has a `C¹` representative on `S` solving `∂s ξ + i ∂t ξ = (∂s g + i ∂t g) ξ`
   (`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`), with
   `∫_S ρ ‖ξ‖² < ∞` for the weight `ρ(w) = |w|⁻² + |w - 1|⁻²`.
-* **The weighted components are holomorphic.** The field `θ = e^{-g} ξ` satisfies the
-  Cauchy–Riemann equation `∂s θ + i ∂t θ = 0`, so for every vector `v` the function
-  `w ↦ ⟪v, θ(w)⟫` is holomorphic on `ℂ ∖ {0, 1}`.
 * **They vanish.** On an input end the term `-c_q G(s_q - 1)` of `-g` is at most
-  `-log (2 |w - q|)` when `c_q ≥ -2π`, and it vanishes at distance at least `1/2` from the
-  puncture; the term of the output end is at most `0` when `c_∞ ≤ 0`. Hence
-  `e^{-2g} ≤ (1 + |w|)² ρ`, so `⟪v, θ⟫` is square integrable for the weight `(1 + |w|)⁻²`, and it
-  vanishes by Liouville's theorem in weighted `L²` off a finite set
-  (`TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq`). Hence
-  `ξ = 0`.
+  `-log (2 |w - q|)` when `c_q ≥ -2π`, so that `e^{-2 c_q G(s_q - 1)} ≤ |w - q|⁻²` near the puncture
+  (`TauCeti.Floer.exp_two_mul_neg_mul_smoothTransitionIntegral_le_inv_sq`),
+  and it vanishes at distance at least `1/2` from the puncture
+  (`TauCeti.Floer.smoothTransitionIntegral_re_endCoord_sub_one_eq_zero`);
+  the term of the output end is at most `0` when `c_∞ ≤ 0`. Hence `e^{-2g} ≤ (1 + |w|)² ρ`. The
+  field `θ = e^{-g} ξ` is holomorphic, and square integrable for the weight `(1 + |w|)⁻²`, so
+  `ξ = 0` by the vanishing theorem for `∂_{\bar z} ξ = (∂_{\bar z} g) ξ` in weighted `L²`
+  (`TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq`).
 
 The sign conditions on the slopes enter the proof only through the bound `e^{-2g} ≤ (1 + |w|)² ρ`.
+The two bounds on the input ends are stated for any end other than the output end, so that they
+also apply to input ends moved by affine maps, read in the end at `0`.
 
 ## References
 
@@ -72,6 +72,73 @@ noncomputable section
 
 open Complex Real Function Set Filter MeasureTheory
 open scoped Topology InnerProductSpace ENNReal
+
+namespace TauCeti.Floer
+
+open ThricePuncturedSphere ThricePuncturedSphere.Puncture
+
+/-! ### The exponent of the quadratic model on an input end -/
+
+/-- Beyond distance `1/2` from the center of an input end, the primitive `G` of the smooth
+transition vanishes at the longitudinal coordinate minus one: that coordinate is nonpositive
+there. -/
+theorem smoothTransitionIntegral_re_endCoord_sub_one_eq_zero {q : Puncture}
+    (hq : q ≠ inf) {w : ℂ} (hw : 1 / 2 ≤ ‖w - q.endCenter‖) :
+    smoothTransitionIntegral ((q.endCoord w).re - 1) = 0 :=
+  smoothTransitionIntegral_of_nonpos
+    (by linarith [re_endCoord_nonpos_of_le_norm_sub_endCenter hq hw])
+
+/-- **The weight on an input end.** Near the center of an input end, at distance `0 < r < 1/2`,
+the term `-c G(s - 1)` of `-g` is at most `-log (2 r)` when `c ≥ -2π`: there `2π s = -log (2 r)`
+and `0 ≤ G(s - 1) ≤ s`. -/
+private theorem neg_mul_smoothTransitionIntegral_le {q : Puncture} (hq : q ≠ inf) {c : ℝ}
+    (hc : -(2 * π) ≤ c) (w : ℂ) :
+    -(c * smoothTransitionIntegral ((q.endCoord w).re - 1)) ≤
+      max (-Real.log (2 * ‖w - q.endCenter‖)) 0 := by
+  -- `2π s = -log (2 r)`.
+  have hs : 2 * π * (q.endCoord w).re = -Real.log (2 * ‖w - q.endCenter‖) := by
+    rw [re_endCoord, norm_div, norm_endScale hq]
+    field_simp
+  set G := smoothTransitionIntegral ((q.endCoord w).re - 1)
+  have hG0 : 0 ≤ G := smoothTransitionIntegral_nonneg _
+  have hGs : G ≤ max ((q.endCoord w).re) 0 :=
+    (smoothTransitionIntegral_le_max _).trans (max_le_max (by linarith) le_rfl)
+  rcases le_total 0 c with hc0 | -
+  · exact (neg_nonpos.2 (mul_nonneg hc0 hG0)).trans (le_max_right _ _)
+  · calc -(c * G) ≤ 2 * π * G := by nlinarith [mul_le_mul_of_nonneg_right hc hG0]
+      _ ≤ 2 * π * max ((q.endCoord w).re) 0 := by gcongr
+      _ = max (-Real.log (2 * ‖w - q.endCenter‖)) 0 := by
+          rw [mul_max_of_nonneg _ _ (by positivity), mul_zero, hs]
+
+/-- On an input end, the bound `-c G(s - 1) ≤ max (-log (2 r)) 0` gives `e^{-2 c G(s - 1)} ≤ r⁻²`
+at distance `r < 1/2` from the center. -/
+private theorem exp_neg_two_mul_le_inv_sq {r a : ℝ} (hr0 : 0 < r) (hr : r < 1 / 2)
+    (ha : a ≤ max (-Real.log (2 * r)) 0) : Real.exp (2 * a) ≤ (r ^ 2)⁻¹ := by
+  have hlog : 0 ≤ -Real.log (2 * r) :=
+    neg_nonneg.2 (Real.log_nonpos (by positivity) (by linarith))
+  rw [max_eq_left hlog] at ha
+  have he : Real.exp (-Real.log (2 * r)) = (2 * r)⁻¹ := by
+    rw [Real.exp_neg, Real.exp_log (by positivity)]
+  calc Real.exp (2 * a) ≤ Real.exp (2 * -Real.log (2 * r)) := Real.exp_le_exp.2 (by linarith)
+    _ = ((2 * r) * (2 * r))⁻¹ := by
+        rw [two_mul, Real.exp_add, he]
+        ring
+    _ ≤ (r ^ 2)⁻¹ := by
+        gcongr
+        nlinarith
+
+/-- **The exponential weight on an input end.** At distance `0 < r < 1/2` from the center of an
+input end, the term `-c G(s - 1)` of a quadratic model exponent, for a slope `c ≥ -2π`, satisfies
+`e^{-2 c G(s - 1)} ≤ r⁻²`, where `s` is the longitudinal coordinate of the end and `G` the primitive
+of the smooth transition. -/
+theorem exp_two_mul_neg_mul_smoothTransitionIntegral_le_inv_sq {q : Puncture} (hq : q ≠ inf)
+    {c : ℝ} (hc : -(2 * π) ≤ c) {w : ℂ} (hw₀ : w ≠ q.endCenter) (hw : ‖w - q.endCenter‖ < 1 / 2) :
+    Real.exp (2 * -(c * smoothTransitionIntegral ((q.endCoord w).re - 1))) ≤
+      (‖w - q.endCenter‖ ^ 2)⁻¹ :=
+  exp_neg_two_mul_le_inv_sq (norm_pos_iff.2 (sub_ne_zero.2 hw₀)) hw
+    (neg_mul_smoothTransitionIntegral_le hq hc w)
+
+end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -122,53 +189,6 @@ private theorem hasFDerivAt_modelWeight (c : Puncture → ℝ) {w : ℂ} (hw : w
       q.endSign_mul_self
   exact HasFDerivAt.fun_sum fun q _ ↦ hq q
 
-/-- Beyond distance `1/2` from the center of an input end, its term of the exponent vanishes:
-the longitudinal coordinate is nonpositive there. -/
-private theorem smoothTransitionIntegral_re_endCoord_sub_one_eq_zero {q : Puncture}
-    (hq : q ≠ inf) {w : ℂ} (hw : 1 / 2 ≤ ‖w - q.endCenter‖) :
-    smoothTransitionIntegral ((q.endCoord w).re - 1) = 0 :=
-  smoothTransitionIntegral_of_nonpos
-    (by linarith [re_endCoord_nonpos_of_le_norm_sub_endCenter hq hw])
-
-/-- **The weight on an input end.** Near the center of an input end, at distance `0 < r < 1/2`,
-the term `-c G(s - 1)` of `-g` is at most `-log (2 r)` when `c ≥ -2π`: there `2π s = -log (2 r)`
-and `0 ≤ G(s - 1) ≤ s`. -/
-private theorem neg_mul_smoothTransitionIntegral_le {q : Puncture} (hq : q ≠ inf) {c : ℝ}
-    (hc : -(2 * π) ≤ c) (w : ℂ) :
-    -(c * smoothTransitionIntegral ((q.endCoord w).re - 1)) ≤
-      max (-Real.log (2 * ‖w - q.endCenter‖)) 0 := by
-  -- `2π s = -log (2 r)`.
-  have hs : 2 * π * (q.endCoord w).re = -Real.log (2 * ‖w - q.endCenter‖) := by
-    rw [re_endCoord, norm_div, norm_endScale hq]
-    field_simp
-  set G := smoothTransitionIntegral ((q.endCoord w).re - 1)
-  have hG0 : 0 ≤ G := smoothTransitionIntegral_nonneg _
-  have hGs : G ≤ max ((q.endCoord w).re) 0 :=
-    (smoothTransitionIntegral_le_max _).trans (max_le_max (by linarith) le_rfl)
-  rcases le_total 0 c with hc0 | -
-  · exact (neg_nonpos.2 (mul_nonneg hc0 hG0)).trans (le_max_right _ _)
-  · calc -(c * G) ≤ 2 * π * G := by nlinarith [mul_le_mul_of_nonneg_right hc hG0]
-      _ ≤ 2 * π * max ((q.endCoord w).re) 0 := by gcongr
-      _ = max (-Real.log (2 * ‖w - q.endCenter‖)) 0 := by
-          rw [mul_max_of_nonneg _ _ (by positivity), mul_zero, hs]
-
-/-- On an input end, the bound `-c G(s - 1) ≤ max (-log (2 r)) 0` gives `e^{-2 c G(s - 1)} ≤ r⁻²`
-at distance `r < 1/2` from the center. -/
-private theorem exp_neg_two_mul_le_inv_sq {r a : ℝ} (hr0 : 0 < r) (hr : r < 1 / 2)
-    (ha : a ≤ max (-Real.log (2 * r)) 0) : Real.exp (2 * a) ≤ (r ^ 2)⁻¹ := by
-  have hlog : 0 ≤ -Real.log (2 * r) :=
-    neg_nonneg.2 (Real.log_nonpos (by positivity) (by linarith))
-  rw [max_eq_left hlog] at ha
-  have he : Real.exp (-Real.log (2 * r)) = (2 * r)⁻¹ := by
-    rw [Real.exp_neg, Real.exp_log (by positivity)]
-  calc Real.exp (2 * a) ≤ Real.exp (2 * -Real.log (2 * r)) := Real.exp_le_exp.2 (by linarith)
-    _ = ((2 * r) * (2 * r))⁻¹ := by
-        rw [two_mul, Real.exp_add, he]
-        ring
-    _ ≤ (r ^ 2)⁻¹ := by
-        gcongr
-        nlinarith
-
 /-- If `c_∞ ≤ 0`, the output end contributes at most `0` to `-g`, so `-2g` is at most twice the
 sum of the terms `-c_q G(s_q - 1)` of the two input ends. -/
 private theorem neg_two_mul_modelWeight_le {c : Puncture → ℝ} (hc : c inf ≤ 0) (w : ℂ) :
@@ -190,13 +210,9 @@ private theorem exp_neg_two_mul_modelWeight_le {c : Puncture → ℝ} (hc₀ : -
     Real.exp (-(2 * modelWeight c w)) ≤
       (1 + ‖w‖) ^ 2 * cylindricalWeight (equivRealProdCLM w) := by
   have hw₀ : 0 < ‖w‖ := norm_pos_iff.2 hw.1
-  have hw₁ : 0 < ‖w - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 hw.2)
   rw [cylindricalWeight_apply, ContinuousLinearEquiv.symm_apply_apply, Complex.normSq_eq_norm_sq,
     Complex.normSq_eq_norm_sq]
   have hg := neg_two_mul_modelWeight_le hc w
-  have h₀ := neg_mul_smoothTransitionIntegral_le (q := zero) (by decide) hc₀ w
-  have h₁ := neg_mul_smoothTransitionIntegral_le (q := one) (by decide) hc₁ w
-  simp only [endCenter_zero, endCenter_one, sub_zero] at h₀ h₁
   have hρ₀ : (‖w‖ ^ 2)⁻¹ ≤ (1 + ‖w‖) ^ 2 * ((‖w‖ ^ 2)⁻¹ + (‖w - 1‖ ^ 2)⁻¹) := by
     nlinarith [inv_nonneg.2 (sq_nonneg ‖w‖), inv_nonneg.2 (sq_nonneg ‖w - 1‖), norm_nonneg w]
   have hρ₁ : (‖w - 1‖ ^ 2)⁻¹ ≤ (1 + ‖w‖) ^ 2 * ((‖w‖ ^ 2)⁻¹ + (‖w - 1‖ ^ 2)⁻¹) := by
@@ -207,21 +223,27 @@ private theorem exp_neg_two_mul_modelWeight_le {c : Puncture → ℝ} (hc₀ : -
     rwa [sub_sub_cancel, norm_one] at h
   rcases lt_or_ge ‖w‖ (1 / 2) with hn₀ | hn₀
   · have hz₁ : smoothTransitionIntegral ((one.endCoord w).re - 1) = 0 :=
-      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (by decide)
+      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (q := one) (by decide)
         (by simp only [endCenter_one]; linarith)
     rw [hz₁, mul_zero, neg_zero, mul_zero, add_zero] at hg
-    exact ((Real.exp_le_exp.2 hg).trans (exp_neg_two_mul_le_inv_sq hw₀ hn₀ h₀)).trans hρ₀
+    have he := exp_two_mul_neg_mul_smoothTransitionIntegral_le_inv_sq (q := zero) (by decide) hc₀
+      (by simpa using hw.1) (by simpa using hn₀)
+    rw [endCenter_zero, sub_zero] at he
+    exact ((Real.exp_le_exp.2 hg).trans he).trans hρ₀
   rcases lt_or_ge ‖w - 1‖ (1 / 2) with hn₁ | hn₁
   · have hz₀ : smoothTransitionIntegral ((zero.endCoord w).re - 1) = 0 :=
-      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (by decide)
+      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (q := zero) (by decide)
         (by simpa only [endCenter_zero, sub_zero] using hn₀)
     rw [hz₀, mul_zero, neg_zero, mul_zero, zero_add] at hg
-    exact ((Real.exp_le_exp.2 hg).trans (exp_neg_two_mul_le_inv_sq hw₁ hn₁ h₁)).trans hρ₁
+    have he := exp_two_mul_neg_mul_smoothTransitionIntegral_le_inv_sq (q := one) (by decide) hc₁
+      (by simpa using hw.2) (by simpa using hn₁)
+    rw [endCenter_one] at he
+    exact ((Real.exp_le_exp.2 hg).trans he).trans hρ₁
   · have hz₀ : smoothTransitionIntegral ((zero.endCoord w).re - 1) = 0 :=
-      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (by decide)
+      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (q := zero) (by decide)
         (by simpa only [endCenter_zero, sub_zero] using hn₀)
     have hz₁ : smoothTransitionIntegral ((one.endCoord w).re - 1) = 0 :=
-      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (by decide)
+      smoothTransitionIntegral_re_endCoord_sub_one_eq_zero (q := one) (by decide)
         (by simpa only [endCenter_one] using hn₁)
     rw [hz₀, hz₁] at hg
     simp only [mul_zero, neg_zero, add_zero] at hg
@@ -422,51 +444,11 @@ private theorem exists_contDiffOn_ae_eq_of_modelOperator_eq_zero (c : Puncture �
   linear_combination (norm := module) h
 
 omit [FiniteDimensional ℂ F] in
-/-- **The weighted components of a kernel element are holomorphic.** If `ξ` is `C¹` on `S` and
-solves `∂s ξ + i ∂t ξ = (∂s g + i ∂t g) ξ` there, then for every vector `v` the function
-`w ↦ e^{-g(w)} ⟪v, ξ(w)⟫` is holomorphic on `ℂ ∖ {0, 1}`. -/
-private theorem differentiableOn_exp_neg_mul_inner (c : Puncture → ℝ) {ξ : ℝ × ℝ → F}
-    (hξ : ContDiffOn ℝ 1 ξ thricePuncturedSphereReal)
-    (hD : ∀ z ∈ thricePuncturedSphereReal, fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
-      modelSlope c (equivRealProdCLM.symm z) 1 • ξ z +
-        modelSlope c (equivRealProdCLM.symm z) I • (I • ξ z)) (v : F) :
-    DifferentiableOn ℂ (fun w : ℂ ↦
-      (Real.exp (-modelWeight c w) : ℂ) * ⟪v, ξ (equivRealProdCLM w)⟫_ℂ) ({0, 1} : Set ℂ)ᶜ := by
-  intro w hw
-  have hw' : w ≠ 0 ∧ w ≠ 1 := by simpa [not_or] using hw
-  have hz : equivRealProdCLM w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM.symm_apply_apply]
-    exact hw'
-  have hξd : DifferentiableAt ℝ ξ (equivRealProdCLM w) :=
-    (hξ.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero
-  set L : F →L[ℝ] ℂ := (innerSL ℂ v).restrictScalars ℝ
-  -- The real derivative of `w ↦ e^{-g(w)} ⟪v, ξ(w)⟫`.
-  have hE : HasFDerivAt (fun w ↦ ((Real.exp (-modelWeight c w) : ℝ) : ℂ))
-      (ofRealCLM ∘L (Real.exp (-modelWeight c w) • -modelSlope c w)) w :=
-    ofRealCLM.hasFDerivAt.comp w (hasFDerivAt_modelWeight c hw').neg.exp
-  have hL : HasFDerivAt (fun w ↦ L (ξ (equivRealProdCLM w)))
-      (L ∘L fderiv ℝ ξ (equivRealProdCLM w) ∘L (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) w :=
-    L.hasFDerivAt.comp w (hξd.hasFDerivAt.comp w equivRealProdCLM.hasFDerivAt)
-  have hφ := hE.mul hL
-  refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-    hφ.differentiableAt).2 ?_).differentiableWithinAt
-  rw [conjWirtingerDeriv_apply, hφ.fderiv]
-  have he1 : (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) 1 = (1, 0) := by simp [equivRealProdCLM_apply]
-  have heI : (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) I = (0, 1) := by
-    simp [equivRealProdCLM_apply]
-  -- The Cauchy–Riemann equation of `e^{-g} ξ`, read through the complex linear form `⟪v, ·⟫`.
-  have h := congrArg (innerSL ℂ v) (hD _ hz)
-  simp only [equivRealProdCLM.symm_apply_apply, ← Complex.coe_smul, map_add, map_smul,
-    innerSL_apply_apply, smul_eq_mul] at h
-  simp only [add_apply, smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ofRealCLM_apply, mul_one, he1, heI, L, ContinuousLinearMap.coe_restrictScalars',
-    innerSL_apply_apply, smul_eq_mul, neg_apply, Complex.ofReal_mul, Complex.ofReal_neg]
-  linear_combination (2⁻¹ * (Real.exp (-modelWeight c w) : ℂ)) * h
-
-omit [FiniteDimensional ℂ F] in
 /-- **Square-integrable kernel fields vanish.** A `C¹` field on `S`, square integrable for the
 cylindrical weight and solving `∂s ξ + i ∂t ξ = (∂s g + i ∂t g) ξ` for the quadratic model with
-`c_q ≥ -2π` on the input ends and `c_∞ ≤ 0` on the output end, vanishes on `S`. -/
+`c_q ≥ -2π` on the input ends and `c_∞ ≤ 0` on the output end, vanishes on `S`: the weighted
+field `e^{-g} ξ` is holomorphic, and square integrable for the weight `(1 + |w|)⁻²` by
+`exp_neg_two_mul_modelWeight_le`. -/
 private theorem eqOn_zero_of_modelSlope {c : Puncture → ℝ} (hc₀ : -(2 * π) ≤ c zero)
     (hc₁ : -(2 * π) ≤ c one) (hc : c inf ≤ 0) {ξ : ℝ × ℝ → F}
     (hξ : ContDiffOn ℝ 1 ξ thricePuncturedSphereReal)
@@ -475,52 +457,38 @@ private theorem eqOn_zero_of_modelSlope {c : Puncture → ℝ} (hc₀ : -(2 * π
         modelSlope c (equivRealProdCLM.symm z) I • (I • ξ z))
     (hi : IntegrableOn (fun z ↦ cylindricalWeight z * ‖ξ z‖ ^ 2) thricePuncturedSphereReal) :
     EqOn ξ 0 thricePuncturedSphereReal := by
-  have hpre : equivRealProdCLM ⁻¹' thricePuncturedSphereReal = ({0, 1} : Set ℂ)ᶜ := by
-    ext w
-    rw [Set.mem_preimage, mem_thricePuncturedSphereReal_iff, equivRealProdCLM.symm_apply_apply]
-    simp [not_or]
-  have hiℂ : IntegrableOn (fun w : ℂ ↦ cylindricalWeight (equivRealProdCLM w) *
-      ‖ξ (equivRealProdCLM w)‖ ^ 2) ({0, 1} : Set ℂ)ᶜ := by
-    rw [← hpre]
-    exact (Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
-      equivRealProdCLM.toHomeomorph.measurableEmbedding).2 hi
-  have hm : MeasurableSet ({0, 1} : Set ℂ)ᶜ :=
-    ((Set.toFinite _).isClosed.isOpen_compl).measurableSet
-  intro z hz
-  set f := fun w : ℂ ↦ (Real.exp (-modelWeight c w) : ℂ) * ⟪ξ z, ξ (equivRealProdCLM w)⟫_ℂ
-  have hf := differentiableOn_exp_neg_mul_inner c hξ hD (ξ z)
-  -- `f` is square integrable for the weight `(1 + |w|)⁻²`.
-  have hint : IntegrableOn (fun w ↦ ‖f w‖ ^ 2 / (1 + ‖w‖) ^ 2) ({0, 1} : Set ℂ)ᶜ := by
-    refine (hiℂ.const_mul (‖ξ z‖ ^ 2)).mono'
-      (((hf.continuousOn.norm.pow 2).div
-        (by fun_prop : Continuous fun w : ℂ ↦ (1 + ‖w‖) ^ 2).continuousOn
-        fun w _ ↦ by positivity).aestronglyMeasurable hm) ?_
-    refine (ae_restrict_iff' hm).2 (Eventually.of_forall fun w hw ↦ ?_)
-    have hw' : w ≠ 0 ∧ w ≠ 1 := by simpa [not_or] using hw
-    have hb := exp_neg_two_mul_modelWeight_le hc₀ hc₁ hc hw'
-    have hf2 : ‖f w‖ ^ 2 ≤ Real.exp (-(2 * modelWeight c w)) * (‖ξ z‖ ^ 2 *
-        ‖ξ (equivRealProdCLM w)‖ ^ 2) := by
-      have hexp : Real.exp (-modelWeight c w) ^ 2 = Real.exp (-(2 * modelWeight c w)) := by
-        rw [← Real.exp_natCast_mul]
-        push_cast
-        ring_nf
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, hexp,
-        ← mul_pow]
-      gcongr
-      exact norm_inner_le_norm _ _
-    rw [Real.norm_of_nonneg (by positivity), div_le_iff₀ (by positivity)]
-    calc ‖f w‖ ^ 2 ≤ Real.exp (-(2 * modelWeight c w)) * (‖ξ z‖ ^ 2 *
-          ‖ξ (equivRealProdCLM w)‖ ^ 2) := hf2
-      _ ≤ (1 + ‖w‖) ^ 2 * cylindricalWeight (equivRealProdCLM w) * (‖ξ z‖ ^ 2 *
-          ‖ξ (equivRealProdCLM w)‖ ^ 2) := by gcongr
-      _ = ‖ξ z‖ ^ 2 * (cylindricalWeight (equivRealProdCLM w) *
-          ‖ξ (equivRealProdCLM w)‖ ^ 2) * (1 + ‖w‖) ^ 2 := by ring
-  have h0 := HolomorphicFunctions.eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq
-    (Set.toFinite _) hf hint (x := equivRealProdCLM.symm z)
-    (by rw [← hpre]; simpa using hz)
-  simp only [equivRealProdCLM.apply_symm_apply, Pi.zero_apply, mul_eq_zero,
-    Complex.ofReal_eq_zero, Real.exp_ne_zero, false_or, inner_self_eq_zero] at h0
-  exact h0
+  have hU : thricePuncturedSphereReal = equivRealProdCLM.symm ⁻¹' ({0, 1} : Set ℂ)ᶜ := by
+    ext z
+    simp [mem_thricePuncturedSphereReal_iff, not_or]
+  have hw (w : ℂ) (hw : w ∉ ({0, 1} : Set ℂ)) : w ≠ 0 ∧ w ≠ 1 := by simpa [not_or] using hw
+  have hzU (z : ℝ × ℝ) (hz : equivRealProdCLM.symm z ∉ ({0, 1} : Set ℂ)) :
+      z ∈ thricePuncturedSphereReal := by
+    rw [hU]
+    exact hz
+  rw [hU]
+  refine HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
+    (Set.toFinite _) (fun w hw' ↦ hasFDerivAt_modelWeight c (hw w hw'))
+    (fun z hz ↦ (hξ.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+      (hzU z hz))).differentiableAt one_ne_zero) (fun z hz ↦ hD z (hzU z hz)) ?_
+  -- `e^{-2g} ‖ξ‖² / (1 + |w|)² ≤ ρ ‖ξ‖²` on `S`.
+  have hg : ContinuousOn (fun z ↦ modelWeight c (equivRealProdCLM.symm z))
+      thricePuncturedSphereReal := fun z hz ↦
+    ((hasFDerivAt_modelWeight c (mem_thricePuncturedSphereReal_iff.1 hz)).continuousAt.comp
+      equivRealProdCLM.symm.continuous.continuousAt).continuousWithinAt
+  rw [← hU]
+  refine hi.mono' (((((hg.const_mul 2).neg).rexp.mul
+    (hξ.continuousOn.norm.pow 2)).div
+      (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + ‖equivRealProdCLM.symm z‖) ^ 2).continuousOn
+      fun _ _ ↦ by positivity).aestronglyMeasurable
+        isOpen_thricePuncturedSphereReal.measurableSet) ?_
+  refine (ae_restrict_iff' isOpen_thricePuncturedSphereReal.measurableSet).2
+    (Eventually.of_forall fun z hz ↦ ?_)
+  have hb := exp_neg_two_mul_modelWeight_le hc₀ hc₁ hc (mem_thricePuncturedSphereReal_iff.1 hz)
+  rw [ContinuousLinearEquiv.apply_symm_apply] at hb
+  rw [Real.norm_of_nonneg (by positivity), div_le_iff₀ (by positivity)]
+  calc Real.exp (-(2 * modelWeight c (equivRealProdCLM.symm z))) * ‖ξ z‖ ^ 2
+      ≤ (1 + ‖equivRealProdCLM.symm z‖) ^ 2 * cylindricalWeight z * ‖ξ z‖ ^ 2 := by gcongr
+    _ = cylindricalWeight z * ‖ξ z‖ ^ 2 * (1 + ‖equivRealProdCLM.symm z‖) ^ 2 := by ring
 
 /-! ### The model operator -/
 
