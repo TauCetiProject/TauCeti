@@ -52,7 +52,7 @@ theorem intertwines_spectralIntegral_of_commute (P : ProjValMeasure X H)
     apply (VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset hS).2
     rintro a ⟨B, hB, rfl⟩
     exact (hT B hB).eq.symm
-  exact (P.isAffiliated_spectralIntegral (VonNeumannAlgebra.adjoin S) hP hf)
-    .intertwines_of_mem_commutant hmem
+  exact LinearPMap.IsAffiliated.intertwines_of_mem_commutant
+    (P.isAffiliated_spectralIntegral (VonNeumannAlgebra.adjoin S) hP hf) hmem
 
 end TauCeti.ProjValMeasure
