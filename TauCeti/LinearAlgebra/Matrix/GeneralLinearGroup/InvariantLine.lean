@@ -23,9 +23,10 @@ determinant has nontrivial image, such as Caraiani–Newton, Lemma 5.6.5.
 The predicate is characterized through a nonzero vector whose span is preserved, equivalently a
 common eigenvector of all `ρ g`. It passes to every precomposition `ρ ∘ f`, in particular to the
 restriction to a subgroup, so a line invariant under the whole group is invariant under the
-determinant kernel; it is unchanged by conjugating `ρ` by an invertible matrix (a change of
-basis). Two invertible values of `ρ` that anticommute, `ρ g * ρ h = -(ρ h * ρ g)`, rule out an
-invariant line when `2 ≠ 0`, as for the quaternion matrices `i` and `j`.
+determinant kernel. It survives extension of scalars to a larger field, and it is unchanged by
+conjugating `ρ` by an invertible matrix (a change of basis). Two invertible values of `ρ` that
+anticommute, `ρ g * ρ h = -(ρ h * ρ g)`, rule out an invariant line when `2 ≠ 0`, as for the
+quaternion matrices `i` and `j`.
 
 ## Main declarations
 
@@ -36,6 +37,8 @@ invariant line when `2 ≠ 0`, as for the quaternion matrices `i` and `j`.
   `MonoidHom.hasInvariantLine_iff_exists_mulVec_eq_smul`: the line is spanned by a nonzero
   vector, a common eigenvector of all `ρ g`.
 * `MonoidHom.HasInvariantLine.comp`: an invariant line of `ρ` is invariant under `ρ ∘ f`.
+* `MonoidHom.HasInvariantLine.map`: an invariant line survives extension of scalars along a
+  homomorphism of fields.
 * `MonoidHom.hasInvariantLine_comp_ker_det_subtype_iff`: the restriction of `ρ` to the kernel of
   its determinant has an invariant line exactly when some line is invariant under every `ρ g` of
   determinant one.
@@ -107,6 +110,19 @@ theorem HasInvariantLine.comp (h : ρ.HasInvariantLine) {H : Type*} [Monoid H] (
     (ρ.comp f).HasInvariantLine := by
   obtain ⟨W, hW, hρ⟩ := hasInvariantLine_iff.1 h
   exact hasInvariantLine_iff.2 ⟨W, hW, fun g ↦ hρ (f g)⟩
+
+/-- **An invariant line survives extension of scalars.** If `ρ` has an invariant line, then so does
+its extension of scalars along any ring homomorphism `f : K →+* L` of fields. -/
+theorem HasInvariantLine.map {L : Type*} [Field L] (h : ρ.HasInvariantLine) (f : K →+* L) :
+    ((GeneralLinearGroup.map f).comp ρ).HasInvariantLine := by
+  obtain ⟨v, hv, hρ⟩ := hasInvariantLine_iff_exists_mulVec_eq_smul.1 h
+  refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨f ∘ v, ?_, fun g ↦ ?_⟩
+  · exact fun h0 ↦ hv (funext fun i ↦ f.injective (by simpa using congrFun h0 i))
+  · obtain ⟨c, hc⟩ := hρ g
+    refine ⟨f c, ?_⟩
+    ext i
+    rw [comp_apply, GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec, hc]
+    simp
 
 /-- The trivial representation has an invariant line, as soon as `n → K` is nonzero. -/
 theorem hasInvariantLine_one [Nonempty n] : (1 : G →* GL n K).HasInvariantLine := by
