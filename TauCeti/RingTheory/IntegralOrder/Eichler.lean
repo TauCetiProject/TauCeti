@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.L
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- Clearing the denominators of a matrix over the fraction field.
 import TauCeti.RingTheory.Localization.IntegerMultiple
--- Smith normal forms, and the projections onto the lines of a Smith basis.
+-- Idempotents preserving the column span of a matrix, from a Smith normal form.
 import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
 -- A finitely generated submodule of the fraction field of a principal ideal domain is principal.
 import Mathlib.RingTheory.FractionalIdeal.Operations
@@ -60,6 +60,9 @@ lies in `A`, and conjugation by `diag(1, β)` carries `Λ` onto `O₀(βγ)`.
 
 ## Main results
 
+* `TauCeti.IntegralOrder.isEichlerOrder_iff`: unfolds the definition.
+* `TauCeti.IntegralOrder.IsMaximalOrder.isEichlerOrder_inf`: the intersection of two maximal orders
+  is an Eichler order.
 * `TauCeti.IntegralOrder.isEichlerOrder_map_iff`: algebra isomorphisms carry Eichler orders to
   Eichler orders.
 * `TauCeti.IntegralOrder.IsEichlerOrder.isOrder`: over a noetherian ring with a fraction field, an
@@ -102,9 +105,19 @@ def IsEichlerOrder (Λ : Subalgebra R E) : Prop :=
 
 variable {F} {Λ : Subalgebra R E}
 
+/-- `Λ` is an Eichler order exactly when it is the intersection of two maximal orders. -/
+theorem isEichlerOrder_iff : IsEichlerOrder F Λ ↔
+    ∃ Λ₁ Λ₂ : Subalgebra R E, IsMaximalOrder F Λ₁ ∧ IsMaximalOrder F Λ₂ ∧ Λ₁ ⊓ Λ₂ = Λ :=
+  Iff.rfl
+
+/-- The intersection of two maximal orders is an Eichler order. -/
+theorem IsMaximalOrder.isEichlerOrder_inf {Λ₁ Λ₂ : Subalgebra R E} (h₁ : IsMaximalOrder F Λ₁)
+    (h₂ : IsMaximalOrder F Λ₂) : IsEichlerOrder F (Λ₁ ⊓ Λ₂) :=
+  ⟨Λ₁, Λ₂, h₁, h₂, rfl⟩
+
 /-- A maximal order is an Eichler order, the intersection of itself with itself. -/
 theorem IsMaximalOrder.isEichlerOrder (h : IsMaximalOrder F Λ) : IsEichlerOrder F Λ :=
-  ⟨Λ, Λ, h, h, inf_idem Λ⟩
+  inf_idem Λ ▸ h.isEichlerOrder_inf h
 
 variable [Algebra R F] [IsScalarTower R F E] {E' : Type*} [Ring E'] [Algebra F E'] [Algebra R E']
   [IsScalarTower R F E']
@@ -145,44 +158,6 @@ section Diagonal
 variable {A K : Type*} [CommRing A] [IsPrincipalIdealRing A] [Field K] [Algebra A K]
   [IsFractionRing A K] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Over a principal ideal domain, for every square matrix `N` there is `U ∈ GL_n(A)` whose
-conjugated idempotents `U eᵢᵢ U⁻¹` preserve the column span of `N`: `U eᵢᵢ U⁻¹ N = N Y` for an
-integral `Y`. The columns of `U` are a Smith normal form basis of `Aⁿ` adapted to that span. -/
-private theorem exists_forall_exists_mul_eq_mul_single_mul [IsDomain A] (N : Matrix n n A) :
-    ∃ U : GL n A, ∀ i, ∃ Y : Matrix n n A,
-      N * Y = (U : Matrix n n A) * single i i 1 * ((U⁻¹ : GL n A) : Matrix n n A) * N := by
-  classical
-  -- a Smith normal form basis `b` of `Aⁿ` adapted to the column span `L` of `N`
-  let L : Submodule A (n → A) := LinearMap.range N.mulVecLin
-  obtain ⟨m, snf⟩ := L.smithNormalForm (Pi.basisFun A n)
-  set b := snf.bM
-  let U : GL n A := ⟨(Pi.basisFun A n).toMatrix b, b.toMatrix (Pi.basisFun A n),
-    Basis.toMatrix_mul_toMatrix_flip _ _, Basis.toMatrix_mul_toMatrix_flip _ _⟩
-  refine ⟨U, fun i => ?_⟩
-  -- `p = U eᵢᵢ U⁻¹` is the projection onto the line `A bᵢ` along the other basis vectors
-  set p : Matrix n n A := (U : Matrix n n A) * single i i 1 * ((U⁻¹ : GL n A) : Matrix n n A)
-    with hpdef
-  have hp (v : n → A) : p *ᵥ v = b.repr v i • b i := by
-    have hU (w : n → A) : (U : Matrix n n A) *ᵥ w = ∑ j, w j • b j := by
-      ext k
-      simp [U, mulVec, dotProduct, Basis.toMatrix_apply, Finset.sum_apply, mul_comm]
-    have hU' : ((U⁻¹ : GL n A) : Matrix n n A) *ᵥ v = b.repr v := by
-      have := (Pi.basisFun A n).toMatrix_mulVec_repr b v
-      rwa [show ⇑((Pi.basisFun A n).repr v) = v from funext fun k => Pi.basisFun_repr ..] at this
-    rw [hpdef, ← mulVec_mulVec, ← mulVec_mulVec, hU', hU]
-    simp [single_mulVec_eq, Pi.single_apply]
-  -- `p` preserves `L`, so `p N = N Y` column by column
-  have hpL (j : n) : p *ᵥ (N *ᵥ Pi.single j 1) ∈ L := by
-    rw [hp]
-    exact snf.repr_smul_mem ⟨_, rfl⟩ i
-  choose y hy using fun j => LinearMap.mem_range.1 (hpL j)
-  refine ⟨Matrix.of fun k j => y j k, ?_⟩
-  ext k j
-  have := congrFun (hy j) k
-  rw [mulVecLin_apply, mulVec_mulVec, mulVec_single_one, col_apply] at this
-  rw [← this]
-  rfl
-
 /-- **Two maximal orders share a conjugate of the diagonal.** Over a principal ideal domain `A`,
 any two maximal orders `g₁ M_n(A) g₁⁻¹` and `g₂ M_n(A) g₂⁻¹` of `M_n(K)` both contain the conjugates
 `P eᵢᵢ P⁻¹` of the diagonal idempotents, for a common `P ∈ GL_n(K)`. -/
@@ -192,7 +167,7 @@ theorem exists_innerAut_single_mem_inf_map_innerAut_bot_matrix (g₁ g₂ : GL n
           ((innerAut g₁).restrictScalars A : Matrix n n K →ₐ[A] Matrix n n K) ⊓
         (⊥ : Subalgebra A K).matrix.map
           ((innerAut g₂).restrictScalars A : Matrix n n K →ₐ[A] Matrix n n K) := by
-  have : IsDomain A := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := IsDomain.of_faithfulSMul A K
   obtain ⟨h, rfl⟩ : ∃ h, g₂ = g₁ * h := ⟨g₁⁻¹ * g₂, by simp⟩
   -- clear the denominators of `h = g₁⁻¹ g₂`: `N = s h` has entries in `A`
   obtain ⟨⟨s, hs⟩, N, hN⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors A)
@@ -207,22 +182,23 @@ theorem exists_innerAut_single_mem_inf_map_innerAut_bot_matrix (g₁ g₂ : GL n
   have hX : innerAut (g₁ * GeneralLinearGroup.map (algebraMap A K) U) (single i i 1) =
       (g₁ : Matrix n n K) * p.map (algebraMap A K) * (↑g₁⁻¹ : Matrix n n K) := by
     have hc (g : GL n A) : ((GeneralLinearGroup.map (algebraMap A K) g : GL n K) : Matrix n n K) =
-        (g : Matrix n n A).map (algebraMap A K) := rfl
+        (g : Matrix n n A).map (algebraMap A K) := by
+      ext k l
+      rw [GeneralLinearGroup.map_apply, Matrix.map_apply]
     rw [innerAut_apply, _root_.mul_inv_rev, Units.val_mul, Units.val_mul, ← map_inv, hc, hc]
     simp [p, Matrix.map_mul, mul_assoc]
   have hbot (Z : Matrix n n A) : Z.map (algebraMap A K) ∈ (⊥ : Subalgebra A K).matrix :=
     fun k l => Algebra.mem_bot.2 ⟨Z k l, rfl⟩
   rw [hX]
-  refine ⟨(mem_map_innerAut_matrix_iff _ _).2 ?_, (mem_map_innerAut_matrix_iff _ _).2 ?_⟩
+  refine ⟨(mem_map_innerAut_iff _ _).2 ?_, (mem_map_innerAut_iff _ _).2 ?_⟩
   · simpa only [mul_assoc, Units.inv_mul_cancel_left, Units.inv_mul, mul_one] using hbot p
   · -- `h⁻¹ p h = Y`, because `p (s h) = p N = N Y = (s h) Y`
-    have hN' : N.map (algebraMap A K) = algebraMap A K s • (h : Matrix n n K) := hN
     have hNY' : p.map (algebraMap A K) * N.map (algebraMap A K) =
         N.map (algebraMap A K) * Y.map (algebraMap A K) := by
       rw [← Matrix.map_mul, ← Matrix.map_mul, hNY]
     have key : algebraMap A K s • ((↑h⁻¹ : Matrix n n K) * (p.map (algebraMap A K) * h)) =
         algebraMap A K s • Y.map (algebraMap A K) := by
-      rw [← Matrix.mul_smul, ← Matrix.mul_smul, ← hN', hNY', hN', Matrix.smul_mul,
+      rw [← Matrix.mul_smul, ← Matrix.mul_smul, ← hN, hNY', hN, Matrix.smul_mul,
         Matrix.mul_smul, ← mul_assoc, Units.inv_mul, one_mul]
     rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul]
     simp only [mul_assoc, Units.inv_mul_cancel_left]
@@ -245,7 +221,7 @@ integral over `A`. -/
 private theorem apply_self_mem_bot_of_single_mem {Λ : Subalgebra A (Matrix n n K)}
     (hΛ : IsOrder K Λ) (h : ∀ i, single i i (1 : K) ∈ Λ) {x : Matrix n n K} (hx : x ∈ Λ) (i : n) :
     x i i ∈ (⊥ : Subalgebra A K) := by
-  have : IsDomain A := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := IsDomain.of_faithfulSMul A K
   have hd : diagonalAlgHom A (Function.update 1 i (x i i)) ∈ Λ := by
     have : diagonalAlgHom A (Function.update 1 i (x i i)) =
         single i i 1 * x * single i i 1 + (1 - single i i 1) := by
@@ -273,7 +249,7 @@ order spans `M_n(K)`. -/
 private theorem IsOrder.exists_map_entryLinearMap_eq_span {Λ : Subalgebra A (Matrix n n K)}
     (hΛ : IsOrder K Λ) (i j : n) : ∃ β : K, β ≠ 0 ∧
       (Subalgebra.toSubmodule Λ).map (entryLinearMap A K i j) = Submodule.span A {β} := by
-  have : IsDomain A := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := IsDomain.of_faithfulSMul A K
   set M := (Subalgebra.toSubmodule Λ).map (entryLinearMap A K i j)
   have hM : M ≠ ⊥ := by
     intro hM
@@ -319,6 +295,15 @@ section Field
 
 variable {A K : Type*} [CommRing A] [Field K] [Algebra A K]
 
+/-- Conjugation by `d = diag(1, u)` scales the off-diagonal entries of a `2 × 2` matrix:
+`d⁻¹ (a b; c e) d = (a, b u; u⁻¹ c, e)`. -/
+private theorem diagGL_inv_mul_mul_diagGL_eq (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
+    (((diagGL ![1, u])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * x * diagGL ![1, u] =
+      !![x 0 0, x 0 1 * u; (u : K)⁻¹ * x 1 0, x 1 1] := by
+  rw [← map_inv, diagGL_coe, diagGL_coe]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [mul_comm]
+
 /-- **`O₀(r)` is the intersection of two conjugates of `M₂(A)`.** For `r ≠ 0` the standard order
 `O₀(r)` is `M₂(A) ∩ d M₂(A) d⁻¹` with `d = diag(1, r)`, the intersection of the endomorphism rings
 of the column lattices `A ⊕ A` and `A ⊕ rA`. -/
@@ -328,16 +313,9 @@ theorem map_M2O0_span_singleton_eq_inf {r : A} (hr : algebraMap A K r ≠ 0) :
         ((innerAut (diagGL ![1, Units.mk0 _ hr])).restrictScalars A :
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) := by
   ext x
-  rw [Algebra.mem_inf, mem_map_innerAut_matrix_iff, mem_map_M2O0_iff]
+  rw [Algebra.mem_inf, mem_map_innerAut_iff, mem_map_M2O0_iff, diagGL_inv_mul_mul_diagGL_eq,
+    Units.val_mk0]
   refine and_congr_right fun hx => ?_
-  have hd : (((diagGL ![1, Units.mk0 _ hr])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) *
-      x * (diagGL ![1, Units.mk0 _ hr] : GL (Fin 2) K) =
-        !![x 0 0, x 0 1 * algebraMap A K r; (algebraMap A K r)⁻¹ * x 1 0, x 1 1] := by
-    rw [← map_inv, diagGL_coe, diagGL_coe]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-    field_simp
-  rw [hd]
   constructor
   · rintro ⟨c, hc, hcx⟩ i j
     obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hc
@@ -345,9 +323,7 @@ theorem map_M2O0_span_singleton_eq_inf {r : A} (hr : algebraMap A K r ≠ 0) :
     · exact hx 0 0
     · exact Subalgebra.mul_mem _ (hx 0 1) (Subalgebra.algebraMap_mem _ r)
     · refine Algebra.mem_bot.2 ⟨a, ?_⟩
-      simp only [← hcx, Algebra.linearMap_apply, map_mul]
-      field_simp
-      rfl
+      simp [← hcx, mul_comm (algebraMap A K a), inv_mul_cancel_left₀ hr]
     · exact hx 1 1
   · intro h
     obtain ⟨a, ha⟩ := Algebra.mem_bot.1 (h 1 0)
@@ -366,13 +342,6 @@ private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) {r : A
           (M2O0 (Ideal.span {r})).map (Algebra.ofId A K).mapMatrix ↔
       x 0 0 ∈ (⊥ : Subalgebra A K) ∧ x 1 1 ∈ (⊥ : Subalgebra A K) ∧
         x 0 1 ∈ Submodule.span A {β} ∧ x 1 0 ∈ Submodule.span A {γ} := by
-  have hd : (((diagGL ![1, (Units.mk0 β hβ)⁻¹])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) *
-      x * (diagGL ![1, (Units.mk0 β hβ)⁻¹] : GL (Fin 2) K) =
-        !![x 0 0, x 0 1 * β⁻¹; β * x 1 0, x 1 1] := by
-    rw [← map_inv, diagGL_coe, diagGL_coe]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-    field_simp
   have hmat (y : Matrix (Fin 2) (Fin 2) K) : y ∈ (⊥ : Subalgebra A K).matrix ↔
       y 0 0 ∈ (⊥ : Subalgebra A K) ∧ y 0 1 ∈ (⊥ : Subalgebra A K) ∧
         y 1 0 ∈ (⊥ : Subalgebra A K) ∧ y 1 1 ∈ (⊥ : Subalgebra A K) := by
@@ -398,9 +367,9 @@ private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) {r : A
       rw [Algebra.linearMap_apply, map_mul, hr] at hcx
       rw [← hcx, Algebra.smul_def]
       ring
-  rw [hd, mem_map_M2O0_iff, hmat]
-  simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
-    cons_val_fin_one]
+  rw [diagGL_inv_mul_mul_diagGL_eq, mem_map_M2O0_iff, hmat]
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_inv, Fin.isValue, of_apply, cons_val',
+    cons_val_zero, cons_val_one, empty_val', cons_val_fin_one]
   rw [e1, e2]
   exact ⟨fun ⟨⟨h00, h01, _, h11⟩, h10⟩ => ⟨h00, h11, h01, h10⟩,
     fun ⟨h00, h11, h01, h10⟩ => ⟨⟨h00, h01, Algebra.mem_bot.2 (by
@@ -416,8 +385,8 @@ theorem isEichlerOrder_map_M2O0_span_singleton {r : A} (hr : r ≠ 0) :
       Subalgebra A (Matrix (Fin 2) (Fin 2) K)) := by
   have hr' : algebraMap A K r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hr
   rw [map_M2O0_span_singleton_eq_inf hr']
-  exact ⟨_, _, isMaximalOrder_bot_matrix, (isMaximalOrder_map_iff _).2 isMaximalOrder_bot_matrix,
-    rfl⟩
+  exact isMaximalOrder_bot_matrix.isEichlerOrder_inf
+    ((isMaximalOrder_map_iff _).2 isMaximalOrder_bot_matrix)
 
 end Field
 
@@ -431,7 +400,7 @@ Eichler order for every nonzero ideal `I`. -/
 theorem isEichlerOrder_map_M2O0 {I : Ideal A} (hI : I ≠ ⊥) :
     IsEichlerOrder K
       ((M2O0 I).map (Algebra.ofId A K).mapMatrix : Subalgebra A (Matrix (Fin 2) (Fin 2) K)) := by
-  have : IsDomain A := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := IsDomain.of_faithfulSMul A K
   obtain ⟨r, rfl⟩ := (IsPrincipalIdealRing.principal I).principal
   exact isEichlerOrder_map_M2O0_span_singleton fun hr => hI (by simp [hr])
 
@@ -522,7 +491,7 @@ theorem isEichlerOrder_iff_exists_eq_map_innerAut_map_M2O0 :
       Λ = ((M2O0 I).map (Algebra.ofId A K).mapMatrix).map
         ((innerAut g).restrictScalars A :
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) := by
-  have : IsDomain A := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := IsDomain.of_faithfulSMul A K
   refine ⟨fun h => ?_, fun ⟨g, I, hI, h⟩ => h ▸ (isEichlerOrder_map_M2O0 hI).map _⟩
   obtain ⟨P, hP⟩ := h.exists_innerAut_single_mem
   exact h.isOrder.exists_eq_map_innerAut_map_M2O0_of_innerAut_single_mem hP

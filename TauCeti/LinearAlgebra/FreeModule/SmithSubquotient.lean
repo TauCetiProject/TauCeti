@@ -35,7 +35,10 @@ The span `B` of the rescaled vectors is cut out by divisibility of the coordinat
 vanishing of the others (`Module.Basis.mem_span_range_smul_comp_iff`). A Smith normal form
 `Module.Basis.SmithNormalForm N ι n` in Mathlib's sense presents `N` in this way
 (`Module.Basis.SmithNormalForm.eq_span_range_smul`), so the projections onto the lines of the
-Smith basis preserve `N` (`Module.Basis.SmithNormalForm.repr_smul_mem`).
+Smith basis preserve `N` (`Module.Basis.SmithNormalForm.repr_smul_mem`). In matrix form, over a
+principal ideal domain every square matrix `N` has a `U ∈ GL_n(R)` whose conjugated idempotents
+`U eᵢᵢ U⁻¹` preserve the column span of `N`
+(`Matrix.exists_forall_exists_mul_eq_mul_single_mul`).
 
 **Cokernels.** For `Z = M`, a Smith normal form of `N` with diagonal coefficients `a j` gives
 `M ⧸ N ≃ (Π j, R ⧸ (a j)) × W` (`Module.Basis.SmithNormalForm.quotientEquiv`), with no assumption
@@ -57,6 +60,8 @@ instance of `1 - φ_*` on the homology of the fibre of a mapping torus.
 
 * `Module.Basis.SmithNormalForm.repr_smul_mem`: the projections onto the lines of a Smith normal
   form basis preserve `N`.
+* `Matrix.exists_forall_exists_mul_eq_mul_single_mul`: over a principal ideal domain, the
+  idempotents `U eᵢᵢ U⁻¹` for a suitable `U ∈ GL_n(R)` preserve the column span of a square matrix.
 * `Module.Basis.SmithNormalForm.natCard_torsion_quotient`: the order of the torsion of `M ⧸ N` is
   that of `Π j, R ⧸ (a j)`.
 
@@ -452,3 +457,47 @@ theorem natCard_torsion_quotient (snf : Basis.SmithNormalForm N ι n) :
   rw [Nat.card_congr snf.torsionQuotientEquiv.toEquiv, Nat.card_pi]
 
 end Module.Basis.SmithNormalForm
+
+namespace Matrix
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] {n : Type*} [Fintype n]
+  [DecidableEq n]
+
+/-- Over a principal ideal domain, for every square matrix `N` there is `U ∈ GL_n(R)` whose
+conjugated idempotents `U eᵢᵢ U⁻¹` preserve the column span of `N`: `U eᵢᵢ U⁻¹ N = N Y` for some
+`Y` over `R`. The columns of `U` are a Smith normal form basis of `Rⁿ` adapted to that span. -/
+theorem exists_forall_exists_mul_eq_mul_single_mul (N : Matrix n n R) :
+    ∃ U : GL n R, ∀ i, ∃ Y : Matrix n n R,
+      N * Y = (U : Matrix n n R) * single i i 1 * ((U⁻¹ : GL n R) : Matrix n n R) * N := by
+  classical
+  -- a Smith normal form basis `b` of `Rⁿ` adapted to the column span `L` of `N`
+  let L : Submodule R (n → R) := LinearMap.range N.mulVecLin
+  obtain ⟨m, snf⟩ := L.smithNormalForm (Pi.basisFun R n)
+  set b := snf.bM
+  let U : GL n R := ⟨(Pi.basisFun R n).toMatrix b, b.toMatrix (Pi.basisFun R n),
+    Basis.toMatrix_mul_toMatrix_flip _ _, Basis.toMatrix_mul_toMatrix_flip _ _⟩
+  refine ⟨U, fun i => ?_⟩
+  -- `p = U eᵢᵢ U⁻¹` is the projection onto the line `R bᵢ` along the other basis vectors
+  set p : Matrix n n R := (U : Matrix n n R) * single i i 1 * ((U⁻¹ : GL n R) : Matrix n n R)
+    with hpdef
+  have hp (v : n → R) : p *ᵥ v = b.repr v i • b i := by
+    have hU (w : n → R) : (U : Matrix n n R) *ᵥ w = ∑ j, w j • b j := by
+      ext k
+      simp [U, mulVec, dotProduct, Basis.toMatrix_apply, Finset.sum_apply, mul_comm]
+    have hU' : ((U⁻¹ : GL n R) : Matrix n n R) *ᵥ v = b.repr v := by
+      have := (Pi.basisFun R n).toMatrix_mulVec_repr b v
+      rwa [show ⇑((Pi.basisFun R n).repr v) = v from funext fun k => Pi.basisFun_repr ..] at this
+    rw [hpdef, ← mulVec_mulVec, ← mulVec_mulVec, hU', hU]
+    simp [single_mulVec_eq, Pi.single_apply]
+  -- `p` preserves `L`, so `p N = N Y` column by column
+  have hpL (j : n) : p *ᵥ (N *ᵥ Pi.single j 1) ∈ L := by
+    rw [hp]
+    exact snf.repr_smul_mem ⟨_, rfl⟩ i
+  choose y hy using fun j => LinearMap.mem_range.1 (hpL j)
+  refine ⟨(of y)ᵀ, Matrix.ext fun k j => ?_⟩
+  have := congrFun (hy j) k
+  rw [mulVecLin_apply, mulVec_mulVec, mulVec_single_one, col_apply] at this
+  rw [← this]
+  simp only [Matrix.mul_apply, transpose_apply, of_apply, mulVec, dotProduct]
+
+end Matrix

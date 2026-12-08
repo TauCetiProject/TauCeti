@@ -39,9 +39,8 @@ fppf quotient of `GLₙ` by its center.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
-* `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, and its
-  special case `Matrix.GeneralLinearGroup.mem_map_innerAut_matrix_iff`: `x ∈ g M_n(S) g⁻¹` iff
-  `g⁻¹ x g ∈ M_n(S)`.
+* `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
+  for `Λ = M_n(S)`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
@@ -117,14 +116,6 @@ theorem map_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra 
       Λ.map ((innerAut (b * a)).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) := by
   ext x
   simp only [mem_map_innerAut_iff, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
-
-/-- An element lies in the conjugate `g M_n(S) g⁻¹` of the matrices over a subalgebra `S` exactly
-when its conjugate `g⁻¹ x g` has entries in `S`. -/
-theorem mem_map_innerAut_matrix_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
-    (S : Subalgebra R K) (g : GL n K) {x : Matrix n n K} :
-    x ∈ S.matrix.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
-      (↑g⁻¹ : Matrix n n K) * x * g ∈ S.matrix :=
-  mem_map_innerAut_iff S.matrix g
 
 variable [CommRing R]
 

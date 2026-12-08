@@ -218,7 +218,7 @@ theorem isOrder_iff_isFullLattice {Λ : Subalgebra R E} :
 /-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
 theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)
     (hΓ : IsOrder F Γ) : IsOrder F (Λ ⊓ Γ) := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := F)).2 (Field.toIsField F)
+  have := IsDomain.of_faithfulSMul R F
   have := isOrder_iff_isFullLattice.1 hΛ
   have := isOrder_iff_isFullLattice.1 hΓ
   rw [isOrder_iff_isFullLattice, Algebra.inf_toSubmodule]
