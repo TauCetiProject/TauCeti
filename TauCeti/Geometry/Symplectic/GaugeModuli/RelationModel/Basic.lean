@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
+public import TauCeti.Topology.Algebra.Group.CommutatorProduct
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Homeomorph.Quotient
@@ -39,14 +40,13 @@ surface of genus `g` (Wehrheim–Woodward, *Floer field theory for coprime rank 
 
 ## Main results
 
-* `TauCeti.GaugeModuli.continuous_commutatorProduct`,
-  `TauCeti.GaugeModuli.relationSet_eq_preimage_commutatorProduct`,
+* `TauCeti.GaugeModuli.relationSet_eq_preimage_commutatorProduct`,
   `TauCeti.GaugeModuli.isClosed_relationSet`, `TauCeti.GaugeModuli.isCompact_relationSet`,
   `TauCeti.GaugeModuli.continuous_conjAct_smul_relationSet`, and
-  `T2Space (relationModuli r ζ g)`: `TauCeti.commutatorProduct` is continuous with
-  `relationSet r ζ g` as its coerced fiber, the relation set is compact, the simultaneous `SU(r)`
-  conjugation map and induced `PSU(r)` action are continuous (with the `PSU(r)` action proper),
-  and the quotient `relationModuli r ζ g` is compact Hausdorff.
+  `T2Space (relationModuli r ζ g)`: `relationSet r ζ g` is the coerced fiber of the continuous map
+  `TauCeti.commutatorProduct` (see `TauCeti.continuous_commutatorProduct`), the relation set is
+  compact, the simultaneous `SU(r)` conjugation map and induced `PSU(r)` action are continuous
+  (with the `PSU(r)` action proper), and the quotient `relationModuli r ζ g` is compact Hausdorff.
 * `TauCeti.GaugeModuli.isEmpty_relationModuli_zero`: the genus-zero moduli is empty for `r ≥ 2`
   and primitive `ζ`.
 * `TauCeti.GaugeModuli.nonempty_relationModuli_rank_one` and
@@ -109,24 +109,10 @@ theorem relationSet_eq_preimage_commutatorProduct (r : ℕ) (ζ : ℂ) (g : ℕ)
   ext x
   simp
 
-/-- The ordered commutator product `commutatorProduct g` is continuous. -/
-theorem continuous_commutatorProduct (r g : ℕ) :
-    Continuous (commutatorProduct (G := Matrix.specialUnitaryGroup (Fin r) ℂ) g) := by
-  simp_rw [funext (commutatorProduct_apply (G := Matrix.specialUnitaryGroup (Fin r) ℂ) (g := g)),
-    List.ofFn_eq_map]
-  refine continuous_list_prod (List.finRange g) fun j _ => ?_
-  have hA : Continuous fun x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ ×
-      Matrix.specialUnitaryGroup (Fin r) ℂ => (x j).1 :=
-    continuous_fst.comp (continuous_apply j)
-  have hB : Continuous fun x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ ×
-      Matrix.specialUnitaryGroup (Fin r) ℂ => (x j).2 :=
-    continuous_snd.comp (continuous_apply j)
-  exact ((hA.mul hB).mul hA.inv).mul hB.inv
-
 /-- The twisted relation set is closed in `(SU(r) × SU(r))^g`. -/
 theorem isClosed_relationSet (r : ℕ) (ζ : ℂ) (g : ℕ) : IsClosed (relationSet r ζ g) := by
   rw [relationSet_eq_preimage_commutatorProduct]
-  exact isClosed_singleton.preimage (continuous_subtypeVal.comp (continuous_commutatorProduct r g))
+  exact isClosed_singleton.preimage (continuous_subtypeVal.comp (continuous_commutatorProduct g))
 
 /-- The twisted relation set is compact. -/
 theorem isCompact_relationSet (r : ℕ) (ζ : ℂ) (g : ℕ) : IsCompact (relationSet r ζ g) :=
