@@ -22,15 +22,19 @@ Hamiltonian `H = h(I)` that depends on the actions alone moves the covector `κ(
 its invariant torus, with the frequencies `a = ∇h(I)`, `a_j = ∂h/∂I_j`
 (`TauCeti.CotangentBundle.isMIntegralCurve_actionAngleCover_add_smul`). This file describes the
 periodic orbits of `X_H` completely, for `h` of class `C²`: which orbits close up, in which free
-homotopy class, and with which action. These are the generators of the Floer complexes of such
-Hamiltonians, for instance of the radial Hamiltonians of a flat metric, from which the symplectic
-homology of `T*Tⁿ` is computed.
+homotopy class, and with which action. These orbits come in whole tori, so they are not yet the
+generators of a Floer complex: perturbing the Hamiltonian near each torus of orbits turns it into
+finitely many nondegenerate orbits, in the same free homotopy class and with nearly the same
+action, which are the generators. In this way the periodic orbits described here determine the
+Floer complexes of such Hamiltonians, for instance of the radial Hamiltonians of a flat metric,
+from which the symplectic homology of `T*Tⁿ` is computed.
 
 * Every orbit of `X_H` is a linear motion: the orbit through `κ(θ, I)` is
   `t ↦ κ(θ + t a, I)` (`TauCeti.CotangentBundle.eq_actionAngleCover_add_smul_of_isMIntegralCurve`,
   in `TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian`).
 * The linear motion with frequencies `a` is `T`-periodic exactly when `T a ∈ p ℤ^ι`
-  (`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`). So an orbit of `X_H` is
+  (`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`, in
+  `TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian`). So an orbit of `X_H` is
   `T`-periodic exactly when `T ∇h(I) ∈ p ℤ^ι` at its actions `I`
   (`TauCeti.CotangentBundle.periodic_iff_of_isMIntegralCurve`). This only depends on the actions,
   so the `T`-periodic orbits fill out the invariant tori `I⁻¹(I₀)` over the actions with
@@ -78,28 +82,6 @@ namespace CotangentBundle
 
 variable (p : ℝ) [Fact (0 < p)] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-! ### Periods of the linear motions -/
-
-omit [DecidableEq ι] in
-/-- **Periods of a linear motion on an invariant torus.** The motion `t ↦ κ(θ + t a, I)` with
-frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`, that is, when over the time `T` every
-angle turns a whole number of times around its circle. -/
-theorem periodic_actionAngleCover_add_smul_iff (θ I a : ι → ℝ) (T : ℝ) :
-    Periodic (fun t ↦ actionAngleCover p (θ + t • a, I)) T ↔
-      ∃ m : ι → ℤ, ∀ j, T * a j = m j * p := by
-  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ t ↦ ?_⟩
-  · have h0 : actionAngleCover p (θ + T • a, I) = actionAngleCover p (θ, I) := by
-      simpa using h 0
-    obtain ⟨-, m, hm⟩ := (actionAngleCover_eq_actionAngleCover_iff p).1 h0.symm
-    exact ⟨m, fun j ↦ by simpa using congrFun hm j⟩
-  · -- After the time `T` the angles have moved by `p m`, which the covering map does not see.
-    have : θ + (t + T) • a = (θ + t • a) + fun j ↦ m j * p := by
-      ext j
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hm j]
-      ring
-    simp only
-    rw [this, actionAngleCover_add_intCast_mul]
-
 /-! ### Periodic orbits of a function of the actions -/
 
 /-- **Periodic orbits of a function of the actions.** For `H = h(I)` with `h` of class `C²`, an
@@ -111,9 +93,9 @@ theorem periodic_iff_of_isMIntegralCurve {h : (ι → ℝ) → ℝ} (hh : ContDi
       (ι → AddCircle p)).hamiltonianVectorField (h ∘ torusActions p))) (T : ℝ) :
     Periodic γ T ↔ ∃ m : ι → ℤ, ∀ j,
       T * fderiv ℝ h (torusActions p (γ 0)) (Pi.single j 1) = m j * p := by
-  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
-  rw [eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ hz.symm]
-  simp only [zero_smul, add_zero, torusActions_actionAngleCover]
+  obtain ⟨θ, hγeq⟩ := exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ
+  generalize torusActions p (γ 0) = I at hγeq ⊢
+  rw [hγeq]
   exact periodic_actionAngleCover_add_smul_iff p θ I _ T
 
 /-- **The free homotopy class of a periodic orbit.** For `H = h(I)` with `h` of class `C²`, let `γ`
@@ -132,9 +114,8 @@ theorem windingNumber_loop_proj_mul_eq_of_isMIntegralCurve {h : (ι → ℝ) →
           ((continuous_apply j).comp ((FiberBundle.continuous_proj _ _).comp hγ.continuous)) s)))
         : ℝ) * p =
       T * fderiv ℝ h (torusActions p (γ 0)) (Pi.single j 1) := by
-  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
-  have hγeq := eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ hz.symm
-  rw [← hz, torusActions_actionAngleCover]
+  obtain ⟨θ, hγeq⟩ := exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ
+  generalize torusActions p (γ 0) = I at hγeq ⊢
   -- The angle `t ↦ θ_j + (s + t T) ∂h/∂I_j` lifts the loop to `ℝ`, and moves by `T ∂h/∂I_j`.
   set v : ℝ := fderiv ℝ h I (Pi.single j 1)
   rw [AddCircle.windingNumber_eq_div _ ⟨fun t ↦ θ j + (s + t * T) * v, by fun_prop⟩
@@ -158,9 +139,8 @@ theorem pathIntegral_sub_integral_of_isMIntegralCurve {h : (ι → ℝ) → ℝ}
         γ a b - ∫ t in a..b, (h ∘ torusActions p) (γ t) =
       (b - a) * (∑ j, torusActions p (γ 0) j * fderiv ℝ h (torusActions p (γ 0)) (Pi.single j 1) -
         h (torusActions p (γ 0))) := by
-  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
-  have hγeq := eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ hz.symm
-  rw [← hz, torusActions_actionAngleCover]
+  obtain ⟨θ, hγeq⟩ := exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ
+  generalize torusActions p (γ 0) = I at hγeq ⊢
   set v : ι → ℝ := fun j ↦ fderiv ℝ h I (Pi.single j 1)
   -- Along the orbit the Liouville form takes the constant value `⟨I, ∇h(I)⟩` on the velocity.
   have hlam (t : ℝ) :
@@ -171,11 +151,23 @@ theorem pathIntegral_sub_integral_of_isMIntegralCurve {h : (ι → ℝ) → ℝ}
       simpa using HasDerivAt.prodMk (((hasDerivAt_id t).smul_const v).const_add θ)
         (hasDerivAt_const t I)
     have hκ := (contMDiff_actionAngleCover (ι := ι) p (θ + t • v, I)).mdifferentiableAt (by simp)
-    have hvel := hκ.curveVelocity_comp_mfderiv hline
-    have key := mpullback_liouvilleForm_actionAngleCover_apply p (θ + t • v, I) fun _ ↦ (v, 0)
-    rw [hγeq]
-    refine (Eq.trans ?_ key).trans (by simp)
-    exact (congrArg _ (funext fun _ ↦ hvel)).trans (mpullback_apply _ _ _ _).symm
+    subst hγeq
+    -- The velocity of the orbit is the image of `(v, 0)` under the differential of `κ`.
+    have hvel : Manifold.curveVelocity ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
+        𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) (fun t ↦ actionAngleCover p (θ + t • v, I)) t =
+        mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
+          𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) (actionAngleCover p) (θ + t • v, I) (v, 0) :=
+      hκ.curveVelocity_comp_mfderiv hline
+    -- So `λ` on the velocity is the pullback `κ^* λ = ∑ j, I_j dθ_j` on `(v, 0)`.
+    calc _ = mpullback 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
+            ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
+            (actionAngleCover p)
+            (liouvilleForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)).val
+            (θ + t • v, I) (fun _ ↦ (v, 0)) := by
+          rw [hvel]
+          exact (mpullback_apply _ _ _ _).symm
+      _ = ∑ j, I j * v j :=
+          (mpullback_liouvilleForm_actionAngleCover_apply p _ _).trans (by simp)
   have hH (t : ℝ) : (h ∘ torusActions p) (γ t) = h I := by
     simp [hγeq, torusActions_actionAngleCover]
   rw [pathIntegral_def]

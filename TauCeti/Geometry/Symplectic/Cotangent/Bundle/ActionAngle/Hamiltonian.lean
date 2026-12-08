@@ -35,7 +35,10 @@ linear motions `t ↦ κ(θ + t ∇h(I), I)` on the invariant tori of constant a
 (`TauCeti.CotangentBundle.isMIntegralCurve_actionAngleCover_add_smul`); in particular the flow of
 `X_H` is complete. Only differentiability of `h` at the actions in question is needed. For `h` of
 class `C²` these are all the integral curves, by uniqueness of integral curves of the `C¹` field
-`X_H` (`TauCeti.CotangentBundle.eq_actionAngleCover_add_smul_of_isMIntegralCurve`). Over a
+`X_H` (`TauCeti.CotangentBundle.eq_actionAngleCover_add_smul_of_isMIntegralCurve`,
+`TauCeti.CotangentBundle.exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve`). A linear
+motion with frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`
+(`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`). Over a
 period `T` of such a motion each angle `θ_j` turns `T ∂h/∂I_j / p` times around its circle, so for
 `h` of class `C²` a periodic orbit that is contractible in `T*Tⁿ` has zero frequencies and is
 constant
@@ -157,6 +160,26 @@ theorem exists_isMIntegralCurve_hamiltonianVectorField_comp_torusActions {h : (�
   rw [torusActions_actionAngleCover] at hh
   exact ⟨_, by simp, isMIntegralCurve_actionAngleCover_add_smul p θ I hh⟩
 
+omit [DecidableEq ι] in
+/-- **Periods of a linear motion on an invariant torus.** The motion `t ↦ κ(θ + t a, I)` with
+frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`, that is, when over the time `T` every
+angle turns a whole number of times around its circle. -/
+theorem periodic_actionAngleCover_add_smul_iff (θ I a : ι → ℝ) (T : ℝ) :
+    Periodic (fun t ↦ actionAngleCover p (θ + t • a, I)) T ↔
+      ∃ m : ι → ℤ, ∀ j, T * a j = m j * p := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ t ↦ ?_⟩
+  · have h0 : actionAngleCover p (θ + T • a, I) = actionAngleCover p (θ, I) := by
+      simpa using h 0
+    obtain ⟨-, m, hm⟩ := (actionAngleCover_eq_actionAngleCover_iff p).1 h0.symm
+    exact ⟨m, fun j ↦ by simpa using congrFun hm j⟩
+  · -- After the time `T` the angles have moved by `p m`, which the covering map does not see.
+    have : θ + (t + T) • a = (θ + t • a) + fun j ↦ m j * p := by
+      ext j
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hm j]
+      ring
+    simp only
+    rw [this, actionAngleCover_add_intCast_mul]
+
 /-- **The orbits of a function of the actions are linear motions.** For `H = h(I)` with `h` of
 class `C²`, an integral curve of `X_H` starting at `κ(θ, I)` is the linear motion
 `t ↦ κ(θ + t ∇h(I), I)`. -/
@@ -178,6 +201,22 @@ theorem eq_actionAngleCover_add_smul_of_isMIntegralCurve {h : (ι → ℝ) → �
     (isMIntegralCurve_actionAngleCover_add_smul p θ I ((hh.differentiable (by norm_num)) I))
     (by simpa using h0)
 
+/-- **The orbits of a function of the actions are linear motions**, in terms of the curve alone.
+For `H = h(I)` with `h` of class `C²`, an integral curve `γ` of `X_H` is the linear motion
+`t ↦ κ(θ + t ∇h(I), I)` for some angles `θ`, where `I` are the actions of `γ 0`. -/
+theorem exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve {h : (ι → ℝ) → ℝ}
+    (hh : ContDiff ℝ 2 h)
+    {γ : ℝ → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
+    (hγ : IsMIntegralCurve γ ((symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (ι → AddCircle p)).hamiltonianVectorField (h ∘ torusActions p))) :
+    ∃ θ : ι → ℝ, γ = fun t ↦ actionAngleCover p
+      (θ + t • fun j ↦ fderiv ℝ h (torusActions p (γ 0)) (Pi.single j 1),
+        torusActions p (γ 0)) := by
+  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
+  refine ⟨θ, ?_⟩
+  rw [← hz, torusActions_actionAngleCover]
+  exact eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ hz.symm
+
 /-- **Contractible periodic orbits of a function of the actions are constant.** For `H = h(I)` with
 `h` of class `C²`, a `T`-periodic orbit of the Hamiltonian vector field, `T > 0`, whose loop
 `ℝ / Tℤ → T*Tⁿ` is null-homotopic is constant. Indeed the orbit through `κ(θ, I)` is the linear
@@ -194,19 +233,12 @@ theorem eq_of_isMIntegralCurve_hamiltonianVectorField_comp_torusActions {h : (ι
         CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)),
       g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t) (t : ℝ) :
     γ t = γ 0 := by
-  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
-  -- The orbit through `κ(θ, I)` turns the angles with the frequencies `a = ∇h(I)`.
-  obtain ⟨a, ha⟩ : ∃ a : ι → ℝ, a = fun j ↦ fderiv ℝ h I (Pi.single j 1) := ⟨_, rfl⟩
-  have hγc := eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ hz.symm
-  rw [← ha] at hγc
+  -- The orbit turns the angles with the frequencies `a = ∇h(I)` at its actions `I`.
+  obtain ⟨θ, hγc⟩ := exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ
+  generalize torusActions p (γ 0) = I at hγc
+  generalize (fun j ↦ fderiv ℝ h I (Pi.single j 1)) = a at hγc
   -- Over one period the angles advance by `T a ∈ p ℤ^ι`.
-  have hcT : actionAngleCover p (θ, I) = actionAngleCover p (θ + T • a, I) := by
-    have := hper 0
-    rw [zero_add, hγc] at this
-    simpa using this.symm
-  obtain ⟨-, m, hm⟩ := (actionAngleCover_eq_actionAngleCover_iff p).1 hcT
-  have hTa (j : ι) : T * a j = m j * p := by
-    simpa using congrFun hm j
+  obtain ⟨m, hTa⟩ := (periodic_actionAngleCover_add_smul_iff p θ I a T).1 (hγc ▸ hper)
   -- The `j`-th angle of `γ` is a loop of winding number `m j` in `AddCircle p`, which is
   -- null-homotopic, so `m j = 0`.
   obtain ⟨g, hg, hgγ⟩ := hnull
