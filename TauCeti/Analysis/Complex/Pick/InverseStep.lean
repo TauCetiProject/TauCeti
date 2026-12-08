@@ -28,7 +28,7 @@ Schur step `schurStep`: for `‖γ‖ < 1` and a Schur function `g`, it is a Sch
 * `TauCeti.schurUnstep_apply_zero`: its value at `0` is `γ`.
 * `TauCeti.schurStep_schurUnstep_apply`: for `g` continuous at `0`, its Schur step takes the
   value `g z` at each `z` with `z * g z` in the open unit disc.
-* `TauCeti.schurStep_schurUnstep_eventuallyEq`: for `g` continuous at `0`, its Schur step equals
+* `TauCeti.eventuallyEq_schurStep_schurUnstep`: for `g` continuous at `0`, its Schur step equals
   `g` near `0`.
 * `TauCeti.eqOn_schurStep_schurUnstep`: its Schur step is `g` on the open unit disc.
 * `TauCeti.eqOn_schurUnstep_schurStep`: conversely, `schurUnstep (f 0) (schurStep f)` equals `f`
@@ -116,7 +116,7 @@ theorem schurStep_schurUnstep_apply {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ →
 
 /-- For `‖γ‖ < 1` and a function `g` that is continuous at `0`, the Schur step of
 `schurUnstep γ g` equals `g` near `0`. -/
-theorem schurStep_schurUnstep_eventuallyEq {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
+theorem eventuallyEq_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
     (hg₀ : ContinuousAt g 0) : schurStep (schurUnstep γ g) =ᶠ[𝓝 0] g :=
   (eventually_mul_mem_ball hg₀).mono fun _ hz ↦ schurStep_schurUnstep_apply hγ hg₀ hz
 

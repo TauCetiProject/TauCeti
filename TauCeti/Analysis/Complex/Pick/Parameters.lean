@@ -97,7 +97,7 @@ theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam
 theorem schurParam_schurUnstep_succ {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ} (hg₀ : ContinuousAt g 0)
     (n : ℕ) : schurParam (schurUnstep γ g) (n + 1) = schurParam g n := by
   rw [schurParam_succ]
-  exact congrFun (schurParam_congr (schurStep_schurUnstep_eventuallyEq hγ hg₀)) n
+  exact congrFun (schurParam_congr (eventuallyEq_schurStep_schurUnstep hγ hg₀)) n
 
 /-- If `g 0 = 0` and near `0` every value of `g` is `0` or has norm at least one, then the Schur
 step of `g` has the same two properties. -/
