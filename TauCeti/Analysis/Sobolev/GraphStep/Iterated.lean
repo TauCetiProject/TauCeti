@@ -120,6 +120,50 @@ theorem MemWkp.exists_hasWeakIteratedLineDerivOn (h : MemWkp k p Ω u μ) {n : �
 theorem MemWkp.of_le (h : MemWkp k p Ω u μ) (hjk : j ≤ k) : MemWkp j p Ω u μ :=
   ⟨h.1, fun n hn => h.2 n (hn.trans hjk)⟩
 
+/-- A function and its weak Fréchet derivative in `Lᵖ` satisfy the global order-one Sobolev
+condition, without any restriction on the dimension of the domain. -/
+theorem HasWeakFDerivOn.memWkp_one {D : E → E →L[ℝ] X} (hD : HasWeakFDerivOn μ Ω u D)
+    (hu : MemLp u p (μ.restrict Ω)) (hDLp : MemLp D p (μ.restrict Ω)) :
+    MemWkp 1 p Ω u μ := by
+  have := hD.completeSpace
+  refine memWkp_iff.2 ⟨hu, fun n hn v => ?_⟩
+  interval_cases n
+  · exact ⟨u, hu, hasWeakIteratedLineDerivOn_self hD.locallyIntegrableOn v⟩
+  · exact ⟨fun x => D x (v 0), hDLp.continuousLinearMap_comp
+      (ContinuousLinearMap.apply ℝ X (v 0)),
+      (hasWeakIteratedLineDerivOn_one_iff v).2 (hD.hasWeakLineDerivOn _)⟩
+
+/-- The first global Sobolev class is characterized by an `Lᵖ` weak Fréchet derivative.
+The domain is finite-dimensional, while the fibre can be any real Banach space; completeness
+of the fibre is already part of the weak derivative condition. -/
+theorem memWkp_one_iff_exists_hasWeakFDerivOn
+    [FiniteDimensional ℝ E] [OpensMeasurableSpace E] :
+    MemWkp 1 p Ω u μ ↔ MemLp u p (μ.restrict Ω) ∧
+      ∃ D : E → E →L[ℝ] X, HasWeakFDerivOn μ Ω u D ∧ MemLp D p (μ.restrict Ω) := by
+  classical
+  constructor
+  · intro hu
+    have hzero := hu.exists_hasWeakIteratedLineDerivOn (n := 0) (by omega) Fin.elim0
+    obtain ⟨_, _, hzero⟩ := hzero
+    have := hzero.completeSpace
+    let b := Module.finBasis ℝ E
+    choose g hgLp hg using fun i =>
+      hu.exists_hasWeakIteratedLineDerivOn (n := 1) le_rfl (fun _ => b i)
+    let c : Fin (Module.finrank ℝ E) → E →L[ℝ] ℝ :=
+      fun i => (b.coord i).toContinuousLinearMap
+    let D : E → E →L[ℝ] X := fun x => ∑ i, (c i).smulRight (g i x)
+    have hD (i) (x) : D x (b i) = g i x := by
+      simp [D, c, b.coord_apply, b.repr_self, Finsupp.single_apply]
+    refine ⟨hu.memLp, D, b.hasWeakFDerivOn_of_forall hzero.locallyIntegrableOn
+      (fun i => ?_), ?_⟩
+    · simpa only [hD, hasWeakIteratedLineDerivOn_one_iff] using hg i
+    · have hLp := memLp_finsetSum Finset.univ fun i _ =>
+        (hgLp i).continuousLinearMap_comp (𝕜 := ℝ) (F := E →L[ℝ] X)
+          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i))
+      exact hLp
+  · rintro ⟨hu, D, hD, hDLp⟩
+    exact hD.memWkp_one hu hDLp
+
 end MemWkp
 
 /-! ### The iterated weak-derivative graph -/
