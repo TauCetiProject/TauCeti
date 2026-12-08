@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jin-Cheng Guu
 -/
 module
 
@@ -18,6 +18,8 @@ without unfolding the strictly unitary intermediate structure.
 A strict pseudofunctor is determined by its actions on objects, arrows and 2-cells:
 its comparison isomorphisms are forced by strictness. This lets strict inverse laws
 be proved from the underlying maps, without comparing redundant coherence data.
+In particular, composition of strict 2-functors is associative and has the
+identity strict 2-functor as its two-sided unit, even between weak bicategories.
 
 A prelax lift through a locally faithful strict 2-functor is itself strict when its
 arrow maps preserve identities and composition (`ofComp`).
@@ -75,6 +77,26 @@ theorem hext {F G : StrictPseudofunctor B C}
     (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
     F = G := by
   exact ext (PrelaxFunctor.hext h_obj h_map h_map₂)
+
+/-- The identity strict 2-functor is a left unit, including comparison data. -/
+@[simp]
+theorem id_comp (F : StrictPseudofunctor B C) : (id B).comp F = F :=
+  hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
+
+/-- The identity strict 2-functor is a right unit, including comparison data. -/
+@[simp]
+theorem comp_id (F : StrictPseudofunctor B C) : F.comp (id C) = F :=
+  hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
+
+universe w₄ v₄ u₄
+
+/-- Composition of strict 2-functors is associative, including comparison data.
+No source, intermediate, or target bicategory is required to be strict. -/
+theorem comp_assoc {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    {E : Type u₄} [Bicategory.{w₄, v₄} E]
+    (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C D)
+    (H : StrictPseudofunctor D E) : (F.comp G).comp H = F.comp (G.comp H) :=
+  hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
 open Bicategory
 
