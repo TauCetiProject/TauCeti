@@ -149,7 +149,7 @@ theorem deriv_pos_of_forall_apply_mk_eq {b : ℝ → ℝ} (hbm : Monotone b) {x 
     exact h.unique (hasDerivAt_const x c)
   refine hbm.deriv_nonneg.lt_of_ne fun h ↦ ?_
   -- If `b' x = 0`, the injective differential would kill `(1, 0)`.
-  have hv : v = 0 := Prod.ext (by rw [← hfst.deriv, ← h]; rfl) hsnd
+  have hv : v = 0 := Prod.ext (by rw [Prod.fst_zero, ← hfst.deriv, ← h]) hsnd
   have := hinv.injective (hv.trans (map_zero _).symm)
   simp at this
 
