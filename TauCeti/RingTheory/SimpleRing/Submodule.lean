@@ -19,8 +19,9 @@ A `K`-submodule `N` of `A` with `s * a * t ∈ N` for all `s, t ∈ S` and `a �
 multiplication by all of `A` on either side, hence a two-sided ideal, and so is `⊥` or `⊤`.
 
 For `A = End_K(V)` and `S` the operators by which a group acts on an absolutely irreducible
-representation `V`, this says that a subspace of `V ⊗ V^*` stable under the action of `G × G` by
-`T ↦ ρ(g₂) ∘ T ∘ ρ(g₁)` is `0` or everything: `V ⊗ V^*` is irreducible under `G × G`.
+representation `V`, this says that a subspace of `V ⊗ V^*` stable under `T ↦ ρ(g₂) ∘ T ∘ ρ(g₁)`
+for all `g₁, g₂ ∈ G` is `0` or everything: `V ⊗ V^*` is irreducible under the action of `G × G`
+by `T ↦ ρ(g₂) ∘ T ∘ ρ(g₁)⁻¹`.
 
 ## Main results
 

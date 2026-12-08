@@ -33,9 +33,12 @@ of degree at most `k`: the entries of the matrix of `Symᵏ(g)` are the coeffici
 
 For `n = 2` and `G` open, this file shows that for `k = m + 1` the matrix coefficients map
 isomorphically onto the graded piece `C^alg_{≤m+1} / C^alg_{≤m}` of the degree filtration of the
-algebraic functions (`TauCeti.symPowerMatrixCoeffEquiv`), compatibly with the two-sided translation
-action of `G × G`. So the graded pieces are the representations `W ⊗ W^*` of `G × G` with
-`W = Sym^{m+1}(K²)`: the graded form of the algebraic Peter–Weyl theorem for `G`.
+algebraic functions (`TauCeti.symPowerMatrixCoeffEquiv`), with `W = Sym^{m+1}(K²)`. The isomorphism
+intertwines `A ↦ Sym(g₂) ∘ A ∘ Sym(g₁)` with the translation `f ↦ (g ↦ f (g₁ * g * g₂))`. These
+maps are not an action of `G × G`, since they reverse the order in `g₁`; with `g₁⁻¹` in place of
+`g₁` they become the actions `A ↦ Sym(g₂) ∘ A ∘ Sym(g₁)⁻¹` and `f ↦ (g ↦ f (g₁⁻¹ * g * g₂))` of
+`G × G`, so the graded pieces are `W ⊗ W^*` as representations of `G × G`: the graded form of the
+algebraic Peter–Weyl theorem for `G`.
 
 The argument uses no weights. The `K`-subspace of those `A` whose matrix coefficient lies in a
 translation-stable subspace of `C(G, K)` is stable under multiplication on both sides by the
@@ -305,10 +308,10 @@ theorem span_range_symPowerSubgroupRep_eq_top
   ext g : 1
   rw [symPowerSubgroupRep_apply, RingHom.algebraMap_toAlgebra]
 
-/-- **`W ⊗ W^*` is irreducible under `G × G`.** On an open subgroup `G` of `SL₂(ℤ_p)`, the
-endomorphisms of `W = Symᵏ(K²)` whose matrix coefficients lie in a `K`-subspace of `C(G, K)` stable
-under two-sided translation form `0` or everything: they form a two-sided ideal of the simple
-algebra `End_K(W)`, which `G` spans. -/
+/-- **`W ⊗ W^*` is irreducible under two-sided translation.** On an open subgroup `G` of
+`SL₂(ℤ_p)`, the endomorphisms of `W = Symᵏ(K²)` whose matrix coefficients lie in a `K`-subspace of
+`C(G, K)` stable under two-sided translation form `0` or everything: they form a two-sided ideal of
+the simple algebra `End_K(W)`, which `G` spans. -/
 theorem comap_symPowerMatrixCoeff_eq_bot_or_eq_top
     (hG : IsOpen (G : Set (SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ℕ) (P : Submodule K C(G, K))
     (hP : ∀ g₁ g₂ : G, ∀ f ∈ P, f.comp
@@ -417,7 +420,8 @@ theorem symPowerMatrixCoeffEquiv_apply (hG : IsOpen (G : Set (SpecialLinearGroup
         symPowerMatrixCoeff_mem_algebraicFunctionsDegreeLE K G (m + 1) A⟩ :=
   (rfl)
 
-/-- **`symPowerMatrixCoeffEquiv` is `G × G`-equivariant.** Multiplying `A` on both sides,
+/-- **`symPowerMatrixCoeffEquiv` intertwines two-sided multiplication with two-sided
+translation.** Multiplying `A` on both sides,
 `A ↦ Sym^{m+1}(g₂) ∘ A ∘ Sym^{m+1}(g₁)`, corresponds to translating the class of its matrix
 coefficient `f` to the class of `g ↦ f (g₁ * g * g₂)`. -/
 theorem symPowerMatrixCoeffEquiv_mul_mul
