@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Reflection
 
 /-!
 # The Bloch–Wigner dilogarithm
@@ -43,6 +44,11 @@ twice Lobachevsky's function at `e^{2iθ}`. At `i` the series is Catalan's const
 `∑_{m ≥ 0} (-1)^m / (2m + 1)²`, which is positive. Off the cut `(1, ∞)` the function is odd under
 conjugation, `D(conj z) = -D(z)`, so `D(-i) = -D(i)`.
 
+Everywhere, `D` is odd under `z ↦ 1 - z` and `z ↦ 1 / z`: the first is the imaginary part of
+Euler's reflection formula, the second follows from the Lobachevsky form of Kummer's reduction.
+These two substitutions generate the six Möbius maps permuting `0, 1, ∞`, and `D` transforms under
+each by the sign of the permutation it induces (the sixfold symmetry).
+
 ## Main results
 
 * `TauCeti.Polylog.blochWigner`: the Bloch–Wigner dilogarithm.
@@ -65,6 +71,10 @@ conjugation, `D(conj z) = -D(z)`, so `D(-i) = -D(i)`.
 * `TauCeti.Polylog.blochWigner_lobachevsky`: for `Im z > 0`, `D(z) = Λ(α) + Λ(β) + Λ(γ)` with
   `α, β, γ` the angles of the triangle `0, 1, z`.
 * `TauCeti.Polylog.blochWigner_exp_pi_div_three_mul_I`: `D(e^{iπ/3}) = 3 Λ(π/3)`.
+* `TauCeti.Polylog.blochWigner_one_sub`, `TauCeti.Polylog.blochWigner_inv`: `D(1 - z) = -D(z)`
+  and `D(1 / z) = -D(z)`.
+* `TauCeti.Polylog.blochWigner_one_sub_inv`, `TauCeti.Polylog.blochWigner_inv_one_sub`,
+  `TauCeti.Polylog.blochWigner_div_sub_one`: the rest of the sixfold symmetry.
 
 ## References
 
@@ -417,5 +427,46 @@ theorem blochWigner_exp_pi_div_three_mul_I :
     ring
   rw [blochWigner_eq_lobachevsky_arg, h₁, h₂, harg]
   ring
+
+/-! ### The sixfold symmetry -/
+
+/-- **Reflection symmetry** of the Bloch–Wigner function: `D(1 - z) = -D(z)` for every `z`,
+including the cut `(1, ∞)` and its image `(-∞, 0)`. -/
+@[simp] theorem blochWigner_one_sub (z : ℂ) : blochWigner (1 - z) = -blochWigner z := by
+  have h := congrArg Complex.im (polylog_reflection z)
+  simp only [Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.log_re, Complex.log_im,
+    Complex.div_ofNat_im, ← Complex.ofReal_pow, Complex.ofReal_im, zero_div] at h
+  rw [blochWigner_def, blochWigner_def, sub_sub_cancel]
+  linarith
+
+/-- **Inversion symmetry** of the Bloch–Wigner function: `D(1 / z) = -D(z)` for every `z`; at
+`z = 0` both sides vanish. -/
+@[simp] theorem blochWigner_inv (z : ℂ) : blochWigner z⁻¹ = -blochWigner z := by
+  have h₁ : 1 / (1 - z⁻¹) = (1 - 1 / z)⁻¹ := by rw [one_div, one_div]
+  have h₂ : 1 - 1 / z⁻¹ = (1 / (1 - z))⁻¹ := by simp
+  rw [blochWigner_eq_lobachevsky_arg, blochWigner_eq_lobachevsky_arg, h₁, h₂,
+    lobachevsky_arg_inv, lobachevsky_arg_inv, lobachevsky_arg_inv]
+  ring
+
+/-- The Bloch–Wigner function is invariant under the order-three substitution `z ↦ 1 - 1 / z`:
+`D(1 - 1 / z) = D(z)` for every `z`. -/
+theorem blochWigner_one_sub_inv (z : ℂ) : blochWigner (1 - z⁻¹) = blochWigner z := by
+  rw [blochWigner_one_sub, blochWigner_inv, neg_neg]
+
+/-- The Bloch–Wigner function is invariant under the order-three substitution `z ↦ 1 / (1 - z)`:
+`D(1 / (1 - z)) = D(z)` for every `z`. -/
+theorem blochWigner_inv_one_sub (z : ℂ) : blochWigner (1 - z)⁻¹ = blochWigner z := by
+  rw [blochWigner_inv, blochWigner_one_sub, neg_neg]
+
+/-- The Bloch–Wigner function changes sign under the involution `z ↦ z / (z - 1)`:
+`D(z / (z - 1)) = -D(z)` for every `z`. Together with `TauCeti.Polylog.blochWigner_one_sub`,
+`TauCeti.Polylog.blochWigner_inv`, `TauCeti.Polylog.blochWigner_one_sub_inv` and
+`TauCeti.Polylog.blochWigner_inv_one_sub` this is the sixfold symmetry of `D`: the six
+substitutions permute `0, 1, ∞`, and `D` picks up the sign of that permutation. -/
+theorem blochWigner_div_sub_one (z : ℂ) : blochWigner (z / (z - 1)) = -blochWigner z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  have h : z / (z - 1) = (1 - z⁻¹)⁻¹ := by field_simp
+  rw [h, blochWigner_inv, blochWigner_one_sub_inv]
 
 end TauCeti.Polylog
