@@ -5,182 +5,103 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Dickson
-import Mathlib.Algebra.Order.Interval.Finset.SuccPred
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Data.Rat.Cast.Lemmas
+public import TauCeti.NumberTheory.WeilPolynomial.Basic
+public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
+import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
-# Symmetric Weil polynomials and the real Weil polynomial
+# The real Weil polynomial criterion
 
-The Weil polynomial `P = ∑ a_j T^j` of a curve of genus `g` over `𝔽_q` has degree `2 g` and
-satisfies the functional equation `q ^ j * a_j = q ^ g * a_{2g - j}` for all `j ≤ 2 g`. This file
-defines this symmetry condition and the real Weil polynomial
-`h_P = C a_g + ∑_{i=1}^{g} C a_{g+i} * dickson 1 q i`, built from Mathlib's Dickson polynomials of
-the first kind with parameter `q`, and proves that `P(T) = T ^ g * h_P(T + q / T)` for `0 < q`.
-
-## Main definitions
-
-* `TauCeti.IsWeilSymmetric q g P`: `P` has degree `2 g` and
-  `q ^ j * P.coeff j = q ^ g * P.coeff (2 g - j)` for all `j ≤ 2 g`.
-* `TauCeti.realWeilPolynomial q g P`: the real Weil polynomial
-  `C (P.coeff g) + ∑ i ∈ Icc 1 g, C (P.coeff (g + i)) * dickson 1 q i`.
+For `0 < q`, a monic `q`-symmetric polynomial `P` of genus `g` is a Weil `q`-polynomial exactly
+when every complex root of its real Weil polynomial `h_P` is a real number in
+`[-2 √q, 2 √q]`. The proof uses `P(z) = z ^ g * h_P(z + q / z)`
+(`TauCeti.IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`): a root `z` of `P` gives the root
+`z + q / z` of `h_P`, and a root `u` of `h_P` gives the roots of `z ^ 2 - u z + q` as roots of `P`.
 
 ## Main statements
 
-* `TauCeti.IsWeilSymmetric.coeff_zero_eq`: for symmetric `P`, `P.coeff 0 = q ^ g * leadingCoeff P`;
-  `TauCeti.IsWeilSymmetric.coeff_zero_of_monic`: a monic symmetric `P` has constant term `q ^ g`.
-* `TauCeti.IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`: for `0 < q`, symmetric `P` and `x * y = q`
-  in a commutative ring, `P(x) = x ^ g * h_P(x + y)`.
-* `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, the polynomial identity
-  `P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`.
-* `TauCeti.monic_realWeilPolynomial`, `TauCeti.natDegree_realWeilPolynomial`: for monic `P` of
-  degree `2 g`, `h_P` is monic of degree `g`.
+* `TauCeti.IsWeilSymmetric.isWeilPolynomial_iff`: for `0 < q` and a monic `q`-symmetric `P` of
+  genus `g`, `IsWeilPolynomial q P` holds if and only if every
+  `z ∈ (realWeilPolynomial q g P).aroots ℂ` has `z.im = 0` and `|z.re| ≤ 2 * √q`.
 
 ## References
 
-* The Tau Ceti roadmap `CurvesOverFiniteFields`, Layer 1, section 1.4 and conventions 7 and 8.
+* The Tau Ceti roadmap `CurvesOverFiniteFields`, Layer 1, section 1.4.
 -/
 
 public section
 
 namespace TauCeti
 
-open Polynomial Finset
-
-/-- A polynomial `P` over `ℤ` is **`q`-symmetric of genus `g`** if it has degree `2 g` and its
-coefficients satisfy the functional equation `q ^ j * P.coeff j = q ^ g * P.coeff (2 g - j)` for
-all `j ≤ 2 g`. The Weil polynomial of a curve of genus `g` over `𝔽_q` has this shape. -/
-def IsWeilSymmetric (q g : ℕ) (P : ℤ[X]) : Prop :=
-  P.natDegree = 2 * g ∧ ∀ j ≤ 2 * g, (q : ℤ) ^ j * P.coeff j = (q : ℤ) ^ g * P.coeff (2 * g - j)
-
-/-- The **real Weil polynomial** `h_P = C a_g + ∑_{i=1}^{g} C a_{g+i} * dickson 1 q i` of a
-polynomial `P = ∑ a_j T^j`, where `dickson 1 q i` is the Dickson polynomial of the first kind with
-parameter `q`. For `P` symmetric of genus `g` and `0 < q`, it satisfies
-`P(T) = T ^ g * h_P(T + q / T)` (`IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`,
-`realWeilPolynomial_spec`). -/
-noncomputable def realWeilPolynomial (q g : ℕ) (P : ℤ[X]) : ℤ[X] :=
-  C (P.coeff g) + ∑ i ∈ Finset.Icc 1 g, C (P.coeff (g + i)) * dickson 1 (q : ℤ) i
+open Polynomial ComplexConjugate
 
 variable {q g : ℕ} {P : ℤ[X]}
 
-/-- The defining condition of `IsWeilSymmetric`. -/
-theorem isWeilSymmetric_iff : IsWeilSymmetric q g P ↔ P.natDegree = 2 * g ∧
-    ∀ j ≤ 2 * g, (q : ℤ) ^ j * P.coeff j = (q : ℤ) ^ g * P.coeff (2 * g - j) :=
-  by rw [IsWeilSymmetric]
+/-- If `P` is a Weil polynomial, every complex root of `h_P` is real in `[-2 √q, 2 √q]`. -/
+private theorem IsWeilSymmetric.im_eq_zero_and_abs_re_le (hq : 0 < q)
+    (hP : IsWeilSymmetric q g P) (hW : IsWeilPolynomial q P) {u : ℂ}
+    (hu : u ∈ (realWeilPolynomial q g P).aroots ℂ) : u.im = 0 ∧ |u.re| ≤ 2 * √q := by
+  obtain ⟨-, hu⟩ := mem_aroots.1 hu
+  -- a root `z` of `z ^ 2 - u z + q` is a root of `P`, since `z * (u - z) = q`
+  obtain ⟨z, hz⟩ := exists_quadratic_eq_zero (a := (1 : ℂ)) (b := -u) (c := q) one_ne_zero
+    (IsAlgClosed.isSquare _)
+  have hzw : z * (u - z) = q := by linear_combination -hz
+  have hz' : ‖z‖ = √q := hW.norm_eq_of_mem_aroots <| mem_aroots.2 ⟨hW.monic.ne_zero, by
+    rw [hP.aeval_eq_pow_mul_aeval_add hq hzw, add_sub_cancel, hu, mul_zero]⟩
+  have hnorm : Complex.normSq z = q := by
+    rw [← Complex.sq_norm, hz', Real.sq_sqrt (Nat.cast_nonneg _)]
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    simp only [Complex.normSq_zero] at hnorm
+    exact hq.ne (by exact_mod_cast hnorm)
+  -- the other root `u - z = q / z` is `conj z`, so `u = 2 Re z`
+  have hu' : u = z + conj z := by
+    apply mul_left_cancel₀ hz0
+    rw [mul_add, Complex.mul_conj, hnorm]
+    linear_combination hzw
+  rw [hu', Complex.add_conj, Complex.ofReal_im, Complex.ofReal_re, abs_mul, abs_two, ← hz']
+  exact ⟨rfl, mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z) zero_le_two⟩
 
-/-- The defining formula of `realWeilPolynomial`. -/
-theorem realWeilPolynomial_def (q g : ℕ) (P : ℤ[X]) : realWeilPolynomial q g P =
-    C (P.coeff g) + ∑ i ∈ Finset.Icc 1 g, C (P.coeff (g + i)) * dickson 1 (q : ℤ) i := by
-  rw [realWeilPolynomial]
+/-- If every complex root of `h_P` is real in `[-2 √q, 2 √q]`, every complex root of `P` has
+absolute value `√q`. -/
+private theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
+    (hP : IsWeilSymmetric q g P) (hm : P.Monic)
+    (H : ∀ u ∈ (realWeilPolynomial q g P).aroots ℂ, u.im = 0 ∧ |u.re| ≤ 2 * √q) {z : ℂ}
+    (hz : z ∈ P.aroots ℂ) : ‖z‖ = √q := by
+  obtain ⟨-, hz⟩ := mem_aroots.1 hz
+  -- `z ≠ 0`, since the constant term of `P` is `q ^ g ≠ 0`
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    rw [← coeff_zero_eq_aeval_zero', hP.coeff_zero_of_monic hm] at hz
+    simp [hq.ne'] at hz
+  -- `u = z + q / z` is a root of `h_P`, hence real in `[-2 √q, 2 √q]`
+  have hzw : z * (q / z) = q := mul_div_cancel₀ _ hz0
+  have hu : z + q / z ∈ (realWeilPolynomial q g P).aroots ℂ := by
+    refine mem_aroots.2 ⟨(monic_realWeilPolynomial hP.natDegree_eq hm).ne_zero, ?_⟩
+    rw [hP.aeval_eq_pow_mul_aeval_add hq hzw] at hz
+    exact (mul_eq_zero.1 hz).resolve_left (pow_ne_zero g hz0)
+  obtain ⟨him, hre⟩ := H _ hu
+  -- `z` is a root of `X ^ 2 - t X + q` with `t = Re u` and `t ^ 2 ≤ 4 q`
+  set t := (z + q / z).re
+  have ht : ((t : ℂ)) = z + q / z := Complex.ext rfl (by simp [him])
+  have hq' : (2 * √(q : ℝ)) ^ 2 = 4 * q := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+    norm_num
+  refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := t) ?_ ?_
+  · rw [← hq', ← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg t) hre 2
+  · rw [ht, Complex.ofReal_natCast]
+    field_simp
+    ring
 
-/-- **The constant term of a symmetric polynomial** is `q ^ g` times its leading coefficient. -/
-theorem IsWeilSymmetric.coeff_zero_eq (hP : IsWeilSymmetric q g P) :
-    P.coeff 0 = (q : ℤ) ^ g * P.leadingCoeff := by
-  simpa [leadingCoeff, hP.1] using hP.2 0 (Nat.zero_le _)
-
-/-- **A monic symmetric polynomial has constant term `q ^ g`.** -/
-theorem IsWeilSymmetric.coeff_zero_of_monic (hP : IsWeilSymmetric q g P) (hm : P.Monic) :
-    P.coeff 0 = (q : ℤ) ^ g := by
-  rw [hP.coeff_zero_eq, hm.leadingCoeff, mul_one]
-
-/-- For `0 < q`, the coefficients of a symmetric polynomial below the middle degree `g` are
-determined by those above it: `P.coeff (g - i) = q ^ i * P.coeff (g + i)` for `i ≤ g`. -/
-theorem IsWeilSymmetric.coeff_sub_eq (hq : 0 < q) (hP : IsWeilSymmetric q g P) {i : ℕ}
-    (hi : i ≤ g) : P.coeff (g - i) = (q : ℤ) ^ i * P.coeff (g + i) := by
-  have h := hP.2 (g - i) (by omega)
-  rw [show 2 * g - (g - i) = g + i by omega, ← Nat.sub_add_cancel hi, pow_add, mul_assoc,
-    Nat.sub_add_cancel hi] at h
-  exact mul_left_cancel₀ (pow_ne_zero _ (by exact_mod_cast hq.ne')) h
-
-/-- **The real Weil polynomial has degree at most `g`.** -/
-theorem natDegree_realWeilPolynomial_le (q g : ℕ) (P : ℤ[X]) :
-    (realWeilPolynomial q g P).natDegree ≤ g := by
-  rw [realWeilPolynomial_def]
-  refine natDegree_add_le_of_degree_le ((natDegree_C _).trans_le (Nat.zero_le _))
-    (natDegree_sum_le_of_forall_le _ _ fun i hi ↦ ?_)
-  exact (natDegree_C_mul_le _ _).trans ((natDegree_dickson_le 1 _ i).trans (mem_Icc.1 hi).2)
-
-/-- **The coefficient of `X ^ g` in the real Weil polynomial** is `P.coeff (2 g)`, the leading
-coefficient of `P` when `P` has degree `2 g`. -/
-theorem coeff_realWeilPolynomial_self (q g : ℕ) (P : ℤ[X]) :
-    (realWeilPolynomial q g P).coeff g = P.coeff (2 * g) := by
-  rcases Nat.eq_zero_or_pos g with rfl | hg
-  · simp [realWeilPolynomial_def]
-  rw [realWeilPolynomial_def, coeff_add, coeff_C_of_ne_zero hg.ne', zero_add, finsetSum_coeff,
-    sum_eq_single_of_mem g (mem_Icc.2 ⟨hg, le_rfl⟩)]
-  · rw [coeff_C_mul, coeff_dickson_self 1 _ hg.ne', mul_one, two_mul]
-  · intro i hi hne
-    rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le 1 _ i).trans_lt
-      (lt_of_le_of_ne (mem_Icc.1 hi).2 hne)), mul_zero]
-
-/-- **The real Weil polynomial of a monic polynomial of degree `2 g` is monic.** -/
-theorem monic_realWeilPolynomial (hd : P.natDegree = 2 * g) (hm : P.Monic) :
-    (realWeilPolynomial q g P).Monic :=
-  monic_of_natDegree_le_of_coeff_eq_one g (natDegree_realWeilPolynomial_le q g P)
-    (by rw [coeff_realWeilPolynomial_self, ← hd]; exact hm)
-
-/-- **The real Weil polynomial of a monic polynomial of degree `2 g` has degree `g`.** -/
-theorem natDegree_realWeilPolynomial (hd : P.natDegree = 2 * g) (hm : P.Monic) :
-    (realWeilPolynomial q g P).natDegree = g :=
-  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_realWeilPolynomial_le q g P)
-    (by rw [coeff_realWeilPolynomial_self, ← hd, hm.coeff_natDegree]; exact one_ne_zero)
-
-/-- **`P(x) = x ^ g * h_P(x + y)` when `x * y = q`**: for `0 < q` and a symmetric polynomial `P`,
-the value of `P` at `x` is `x ^ g` times the value of its real Weil polynomial at `x + y`, in any
-commutative ring. With `y = q / x` this is `P(T) = T ^ g * h_P(T + q / T)`. -/
-theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq : 0 < q)
-    (hP : IsWeilSymmetric q g P) {x y : A} (hxy : x * y = q) :
-    aeval x P = x ^ g * aeval (x + y) (realWeilPolynomial q g P) := by
-  have hD (i : ℕ) : aeval (x + y) (dickson 1 (q : ℤ) i) = x ^ i + y ^ i := by
-    rw [aeval_def, eval₂_eq_eval_map, map_dickson, map_natCast, dickson_one_eval_add hxy]
-  -- each pair of coefficients `a_{g-(k+1)}`, `a_{g+(k+1)}` comes from one Dickson term
-  have hterm (k : ℕ) (hk : k ∈ range g) : x ^ g * ((P.coeff (g + (1 + k)) : A) *
-      (x ^ (1 + k) + y ^ (1 + k))) = (P.coeff (g - 1 - k) : A) * x ^ (g - 1 - k) +
-      (P.coeff (g + 1 + k) : A) * x ^ (g + 1 + k) := by
-    have hk : k + 1 ≤ g := mem_range.1 hk
-    rw [show g - 1 - k = g - (k + 1) by omega, show g + 1 + k = g + (1 + k) by omega,
-      hP.coeff_sub_eq hq hk, add_comm 1 k]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-    have hp : x ^ (k + 1) * y ^ (k + 1) = (q : A) ^ (k + 1) := by rw [← mul_pow, hxy]
-    rw [Nat.add_sub_cancel_left]
-    push_cast
-    linear_combination (P.coeff (k + 1 + m + (k + 1)) : A) * x ^ m * hp
-  rw [aeval_eq_sum_range, hP.1, realWeilPolynomial_def, ← Ico_add_one_right_eq_Icc,
-    sum_Ico_eq_sum_range, Nat.add_sub_cancel, show 2 * g + 1 = (g + 1) + g by omega,
-    sum_range_add, sum_range_succ, ← sum_range_reflect]
-  simp only [map_add, map_sum, map_mul, aeval_C, algebraMap_int_eq, Int.coe_castRingHom, hD,
-    zsmul_eq_mul]
-  rw [mul_add, mul_sum, sum_congr rfl hterm, sum_add_distrib]
-  ring
-
-/-- Evaluation of the homogenisation `∑ i ≤ n, C (f.coeff i) * (X ^ 2 + C q) ^ i * X ^ (n - i)` of
-a polynomial `f` of degree at most `n`: at `x` with `x * y = q` it is `x ^ n * f(x + y)`. -/
-private theorem aeval_sum_C_mul_pow {A : Type*} [CommRing A] {f : ℤ[X]} {n : ℕ}
-    (hf : f.natDegree ≤ n) {x y : A} (hxy : x * y = q) :
-    aeval x (∑ i ∈ range (n + 1), C (f.coeff i) * (X ^ 2 + C (q : ℤ)) ^ i * X ^ (n - i)) =
-      x ^ n * aeval (x + y) f := by
-  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hf), mul_sum, map_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hi : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
-  simp only [map_mul, map_pow, map_add, aeval_X, aeval_C, algebraMap_int_eq, Int.coe_castRingHom,
-    map_natCast, zsmul_eq_mul]
-  rw [← pow_sub_mul_pow x hi, ← hxy, show x ^ 2 + x * y = x * (x + y) by ring, mul_pow]
-  ring
-
-/-- **The defining identity of the real Weil polynomial**, as a polynomial identity: for `0 < q`
-and `P` symmetric of genus `g`,
-`P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`. This is
-`P(T) = T ^ g * h_P(T + q / T)` with the powers of `T` cleared. -/
-theorem realWeilPolynomial_spec (hq : 0 < q) (hP : IsWeilSymmetric q g P) :
-    P = ∑ i ∈ range (g + 1),
-      C ((realWeilPolynomial q g P).coeff i) * (X ^ 2 + C (q : ℤ)) ^ i * X ^ (g - i) := by
-  refine Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
-    (eq_of_infinite_eval_eq _ _ (Set.Infinite.mono (fun x (hx : x ∈ ({0}ᶜ : Set ℚ)) ↦ ?_)
-      (Set.finite_singleton (0 : ℚ)).infinite_compl))
-  have hxy : x * (q / x) = (q : ℚ) := mul_div_cancel₀ _ (Set.mem_compl_singleton_iff.1 hx)
-  simp only [Set.mem_ofPred_eq, eval_map_algebraMap]
-  rw [hP.aeval_eq_pow_mul_aeval_add hq hxy,
-    aeval_sum_C_mul_pow (natDegree_realWeilPolynomial_le q g P) hxy]
+/-- **The real Weil polynomial criterion.** For `0 < q`, a monic `q`-symmetric polynomial `P` of
+genus `g` is a Weil `q`-polynomial if and only if every complex root of its real Weil polynomial
+is a real number in `[-2 √q, 2 √q]`. -/
+theorem IsWeilSymmetric.isWeilPolynomial_iff (hq : 0 < q) (hP : IsWeilSymmetric q g P)
+    (hm : P.Monic) : IsWeilPolynomial q P ↔
+      ∀ z ∈ (realWeilPolynomial q g P).aroots ℂ, z.im = 0 ∧ |z.re| ≤ 2 * √q :=
+  ⟨fun hW _ hu ↦ hP.im_eq_zero_and_abs_re_le hq hW hu,
+    fun H ↦ ⟨hm, fun _ hz ↦ hP.norm_eq_sqrt_of_mem_aroots hq hm H hz⟩⟩
 
 end TauCeti
