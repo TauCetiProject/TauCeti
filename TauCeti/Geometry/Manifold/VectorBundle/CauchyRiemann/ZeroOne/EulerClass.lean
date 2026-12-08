@@ -85,8 +85,8 @@ local instance instVectorBundleRealZeroOneEulerClass : VectorBundle ℝ ℂ V :=
 
 /-- The model fibre `Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ` of the bundle of `(0,1)`-forms with
 values in a line bundle on a Riemann surface has complex dimension one. -/
-theorem finrank_zeroOneFormModel :
-    finrank ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) = 0 + 1 := by
+theorem SmoothAlmostComplexStructure.finrank_zeroOneFormSubmodule_model_eq_one :
+    finrank ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) = 1 := by
   simp [Complex.finrank_real_complex]
 
 omit [TopologicalSpace (TotalSpace ℂ V)] [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle ℂ V]
@@ -144,7 +144,7 @@ private theorem exists_zeroOneForm_equiv_of_ne_zero
     have := Module.nontrivial_of_finrank_eq_succ ((VectorBundle.finrank_eq ℂ
       (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
         (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) b).trans
-          finrank_zeroOneFormModel)
+          finrank_zeroOneFormSubmodule_model_eq_one)
     obtain ⟨η, hη⟩ := exists_ne (0 : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) b)
     exact fun h ↦ (((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff b _).1
       η.property).apply_ne_zero (fun h' ↦ hη (Subtype.ext h')) (w := X b) (hX₀ b hb)
@@ -155,7 +155,8 @@ private theorem exists_zeroOneForm_equiv_of_ne_zero
       TotalSpace.mk' (ℂ →L[ℝ] ℂ) (E := fun x ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) p.proj
         (p.snd : TangentSpace 𝓘(ℝ, ℂ) p.proj →L[ℝ] V p.proj) :=
     (isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) _ _).continuous
-  exact exists_continuousLinearEquiv_eq_of_ne_zero finrank_zeroOneFormModel (finrank_self ℂ)
+  exact exists_continuousLinearEquiv_eq_of_ne_zero finrank_zeroOneFormSubmodule_model_eq_one
+    (finrank_self ℂ)
     (f := fun b ↦ evalCLM (V := V) b (X b))
     (hincl.clm_bundle_apply (hX.comp (FiberBundle.continuous_proj _ _))).continuousOn hev
 
@@ -225,7 +226,7 @@ private theorem complexEulerClass_eq_add_conjugateBundle_of_disjoint
       complexEulerClass ℂ V (finrank_self ℂ) =
         complexEulerClass (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
           (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x)
-          finrank_zeroOneFormModel +
+          finrank_zeroOneFormSubmodule_model_eq_one +
         complexEulerClass (Conjugate ℂ) (ConjugateBundle (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
           (Conjugate.finrank_complex.trans (finrank_self ℂ)) := by
   let := subbundleTopology (ℂ →L[ℝ] ℂ) (F' := Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
@@ -249,7 +250,7 @@ private theorem complexEulerClass_eq_add_conjugateBundle_of_disjoint
   have hη₀X : Continuous fun x ↦
       TotalSpace.mk' ℂ x ((η₀ x : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) (X x)) :=
     ((isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) _ _).continuous.comp hη).clm_bundle_apply hX
-  exact complexEulerClass_eq_add_of_disjoint (r := 0) finrank_zeroOneFormModel
+  exact complexEulerClass_eq_add_of_disjoint (r := 0) finrank_zeroOneFormSubmodule_model_eq_one
     (Conjugate.finrank_complex.trans (finrank_self ℂ)) (finrank_self ℂ) hZ₁ hZ₂ hZ hη hη₀ hs₂
     (fun x hx h ↦ hX₀ x hx (Conjugate.toConj.injective h)) hη₀X hc₁
     (fun b hb ↦ hφ₁ b hb (η₀ b)) hc₂ (fun b hb ↦ hφ₂ b hb _)
@@ -267,7 +268,7 @@ theorem complexEulerClass_zeroOneFormSubmodule :
     letI := (ofComplexManifold ℂ M).zeroOneVectorBundle (F := ℂ) (V := V) ∞ le_rfl
     complexEulerClass (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
         (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x)
-        finrank_zeroOneFormModel =
+        finrank_zeroOneFormSubmodule_model_eq_one =
       complexEulerClass ℂ V (finrank_self ℂ) +
         complexEulerClass ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) (finrank_self ℂ) := by
   let := subbundleTopology (ℂ →L[ℝ] ℂ) (F' := Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
@@ -279,7 +280,7 @@ theorem complexEulerClass_zeroOneFormSubmodule :
   let := (ofComplexManifold ℂ M).zeroOneContMDiffVectorBundle (F := ℂ) (V := V) ∞ le_rfl
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars_of_ne_zero ∞ (m := ∞) (by simp) ‹_›
   have : Nontrivial (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) :=
-    Module.nontrivial_of_finrank_eq_succ finrank_zeroOneFormModel
+    Module.nontrivial_of_finrank_eq_succ finrank_zeroOneFormSubmodule_model_eq_one
   -- A vector field `X` with finitely many zeros, and a `(0,1)`-form `η₀` with finitely many zeros,
   -- none of them a zero of `X`.
   obtain ⟨X, -, hXfin, -⟩ := exists_contMDiffSection_regular_finite_zero_forall_mem_ne_zero
@@ -307,7 +308,7 @@ theorem evalFundamentalClass_complexEulerClass_zeroOneFormSubmodule :
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
           (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) (r := 0)
-          finrank_zeroOneFormModel)).down =
+          finrank_zeroOneFormSubmodule_model_eq_one)).down =
       ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ V (r := 0) (finrank_self ℂ))).down + eulerChar M := by
