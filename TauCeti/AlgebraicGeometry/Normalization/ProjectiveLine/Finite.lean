@@ -57,13 +57,7 @@ namespace TauCeti.AlgebraicGeometry.projectiveLineNormalization
 universe u v
 
 variable {R : Type u} {B : Type u} [CommRing R] [Field B] [Algebra R B] (K : Type v) [Field K]
-  [Algebra K B] {u : Bˣ}
-
-/-- The inverse of a unit generates the same field over `K`. -/
-private theorem adjoin_inv_eq (u : Bˣ) : K⟮((u⁻¹ : Bˣ) : B)⟯ = K⟮(u : B)⟯ := by
-  rw [Units.val_inv_eq_inv_val, IntermediateField.adjoin_simple_inv]
-
-variable [IsDomain R] [IsNoetherianRing R] [Algebra R K] [IsFractionRing R K]
+  [Algebra K B] {u : Bˣ} [IsDomain R] [IsNoetherianRing R] [Algebra R K] [IsFractionRing R K]
   [IsScalarTower R K B]
 
 /-- **The normalization of `ℙ¹_R` is finite over the finite chart** when `R` is a Noetherian
@@ -79,7 +73,9 @@ Japanese domain (for instance a Nagata domain) with fraction field `K`, `u` is t
 theorem finite_infinityChart_of_isJapanese [Ring.IsJapanese R] (hu : Transcendental R (u : B))
     [EssFiniteType K⟮(u : B)⟯ B] :
     Module.Finite (adjoin R {((u⁻¹ : Bˣ) : B)}) (infinityChart R u) :=
-  have : EssFiniteType K⟮((u⁻¹ : Bˣ) : B)⟯ B := adjoin_inv_eq K u ▸ ‹_›
+  -- `K⟮u⁻¹⟯ = K⟮u⟯` by `TauCeti.IntermediateField.adjoin_simple_inv`.
+  have h : K⟮((u⁻¹ : Bˣ) : B)⟯ = K⟮(u : B)⟯ := by simp
+  have : EssFiniteType K⟮((u⁻¹ : Bˣ) : B)⟯ B := h ▸ ‹_›
   IsIntegralClosure.finite_adjoin_of_isJapanese K (by simpa using hu.inv) _
 
 /-- **The normalization of `ℙ¹_R` is finite over the finite chart** when `R` is a Noetherian
@@ -97,8 +93,10 @@ theorem finite_infinityChart_of_isSeparable [IsIntegrallyClosed R]
     (hu : Transcendental R (u : B)) [FiniteDimensional K⟮(u : B)⟯ B]
     [Algebra.IsSeparable K⟮(u : B)⟯ B] :
     Module.Finite (adjoin R {((u⁻¹ : Bˣ) : B)}) (infinityChart R u) :=
-  have : FiniteDimensional K⟮((u⁻¹ : Bˣ) : B)⟯ B := adjoin_inv_eq K u ▸ ‹_›
-  have : Algebra.IsSeparable K⟮((u⁻¹ : Bˣ) : B)⟯ B := adjoin_inv_eq K u ▸ ‹_›
+  -- `K⟮u⁻¹⟯ = K⟮u⟯` by `TauCeti.IntermediateField.adjoin_simple_inv`.
+  have h : K⟮((u⁻¹ : Bˣ) : B)⟯ = K⟮(u : B)⟯ := by simp
+  have : FiniteDimensional K⟮((u⁻¹ : Bˣ) : B)⟯ B := h ▸ ‹_›
+  have : Algebra.IsSeparable K⟮((u⁻¹ : Bˣ) : B)⟯ B := h ▸ ‹_›
   IsIntegralClosure.finite_adjoin_of_isSeparable K (by simpa using hu.inv) _
 
 end TauCeti.AlgebraicGeometry.projectiveLineNormalization
