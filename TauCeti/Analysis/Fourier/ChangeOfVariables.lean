@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 
@@ -44,6 +45,9 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 * `ContinuousLinearEquiv.fourier_comp`: change of variables for the Fourier transform.
 * `ContinuousLinearEquiv.fourierInv_comp`: the corresponding inverse-transform formula.
 * `TauCeti.fourier_comp_smul`, `TauCeti.fourierInv_comp_smul`: the dilation formulas.
+* `TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul`,
+  `TauCeti.fourierInv_inv_pow_finrank_smul_comp_inv_smul`: for `c > 0`, the `L¹`-normalized
+  dilation `c⁻ⁿ f (c⁻¹ • ·)` has (inverse) Fourier transform `𝓕 f (c • ·)` (`𝓕⁻ f (c • ·)`).
 * `TauCeti.support_fourier_comp_smul`: for `c ≠ 0`, dilating a function by `c` dilates the
   support of its Fourier transform by `c`.
 * `TauCeti.integral_norm_rpow_mul_norm_fourierInv_comp_smul`,
@@ -148,6 +152,27 @@ theorem support_fourier_comp_smul (f : E → F) {c : ℝ} (hc : c ≠ 0) :
 theorem fourierInv_comp_smul (f : E → F) (c : ℝ) (y : E) :
     𝓕⁻ (fun x ↦ f (c • x)) y = |c ^ finrank ℝ E|⁻¹ • 𝓕⁻ f (c⁻¹ • y) := by
   simp only [Real.fourierInv_eq_fourier_neg, fourier_comp_smul f, smul_neg]
+
+/-- **Fourier transform of a normalized dilation**: for `c > 0`, the `L¹`-normalized dilation
+`c⁻ⁿ f (c⁻¹ • ·)` has Fourier transform `𝓕 f (c • ·)`, where `n` is the dimension. -/
+theorem fourier_inv_pow_finrank_smul_comp_inv_smul (f : E → F) {c : ℝ} (hc : 0 < c) (y : E) :
+    𝓕 (fun x ↦ (c ^ finrank ℝ E)⁻¹ • f (c⁻¹ • x)) y = 𝓕 f (c • y) := by
+  have hcn : 0 < c ^ finrank ℝ E := pow_pos hc _
+  -- The real normalization is a complex scalar, which commutes with `𝓕`.
+  have h : (fun x ↦ (c ^ finrank ℝ E)⁻¹ • f (c⁻¹ • x)) =
+      (((c ^ finrank ℝ E)⁻¹ : ℝ) : ℂ) • fun x ↦ f (c⁻¹ • x) := by
+    funext x
+    rw [Pi.smul_apply, Complex.coe_smul]
+  rw [h, Real.fourier_const_smul, Pi.smul_apply, fourier_comp_smul, inv_inv, inv_pow, abs_inv,
+    inv_inv, abs_of_pos hcn, Complex.coe_smul, smul_smul, inv_mul_cancel₀ hcn.ne', one_smul]
+
+/-- **Inverse Fourier transform of a normalized dilation**: for `c > 0`, the `L¹`-normalized
+dilation `c⁻ⁿ f (c⁻¹ • ·)` has inverse Fourier transform `𝓕⁻ f (c • ·)`, where `n` is the
+dimension. -/
+theorem fourierInv_inv_pow_finrank_smul_comp_inv_smul (f : E → F) {c : ℝ} (hc : 0 < c) (y : E) :
+    𝓕⁻ (fun x ↦ (c ^ finrank ℝ E)⁻¹ • f (c⁻¹ • x)) y = 𝓕⁻ f (c • y) := by
+  simp only [Real.fourierInv_eq_fourier_neg, fourier_inv_pow_finrank_smul_comp_inv_smul f hc,
+    smul_neg]
 
 /-- Dilating a function by `c ≠ 0` multiplies the moment of order `s` of its inverse Fourier
 transform by `|c| ^ s`: `∫ ‖y‖ ^ s ‖𝓕⁻ (f (c • ·)) y‖ = |c| ^ s ∫ ‖y‖ ^ s ‖𝓕⁻ f y‖`, for every
