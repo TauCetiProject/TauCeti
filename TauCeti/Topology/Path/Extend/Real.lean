@@ -28,6 +28,9 @@ The construction is `Path.ofContinuousOnIoo` on `(0, 1)` composed with the logit
 * `Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo`, `Path.ofTendstoAtBotAtTop_apply_sigmoid`: its values
   on the interior of the unit interval.
 * `Path.ofTendstoAtBotAtTop_eq_refl`: a constant curve traces the constant path.
+* `Path.range_ofTendstoAtBotAtTop`, `Path.injective_ofTendstoAtBotAtTop`: its range is the curve
+  together with its two ends, and it is injective, so its range is an arc, when the curve is
+  injective and its two ends are distinct and not on the curve.
 -/
 
 public section
@@ -76,5 +79,49 @@ theorem ofTendstoAtBotAtTop_eq_refl (hg : Continuous g) (ha : Tendsto g atBot (�
   · simp
   · simp
   rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, hga, refl_apply]
+
+/-- **The range of the path traced by `g`** consists of its two ends and the values of `g`. -/
+theorem range_ofTendstoAtBotAtTop (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) :
+    range (ofTendstoAtBotAtTop hg ha hb) = insert a (insert b (range g)) := by
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨s, rfl⟩
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+      with rfl | rfl | hs
+    · simp
+    · simp
+    rw [← unitInterval.range_sigmoid] at hs
+    obtain ⟨t, rfl⟩ := hs
+    simp
+  · rintro _ (rfl | rfl | ⟨t, rfl⟩)
+    · exact ⟨0, Path.source _⟩
+    · exact ⟨1, Path.target _⟩
+    · exact ⟨_, ofTendstoAtBotAtTop_apply_sigmoid hg ha hb t⟩
+
+/-- **The path traced by an injective curve is injective** when its two ends are distinct and are
+not values of the curve. -/
+theorem injective_ofTendstoAtBotAtTop (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) (hinj : Function.Injective g) (hag : a ∉ range g)
+    (hbg : b ∉ range g) (hab : a ≠ b) : Function.Injective (ofTendstoAtBotAtTop hg ha hb) := by
+  -- Every parameter is an end of the unit interval or the sigmoid of a real number.
+  have hparam (s : I) : s = 0 ∨ s = 1 ∨ ∃ t, unitInterval.sigmoid t = s := by
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+      with h | h | hs
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · rw [← unitInterval.range_sigmoid] at hs
+      exact Or.inr (Or.inr hs)
+  intro s s' h
+  rcases hparam s with rfl | rfl | ⟨t, rfl⟩ <;> rcases hparam s' with rfl | rfl | ⟨t', rfl⟩ <;>
+    simp only [Path.source, Path.target, ofTendstoAtBotAtTop_apply_sigmoid] at h
+  all_goals first
+    | rfl
+    | exact (hab h).elim
+    | exact (hab h.symm).elim
+    | exact (hag ⟨_, h.symm⟩).elim
+    | exact (hag ⟨_, h⟩).elim
+    | exact (hbg ⟨_, h.symm⟩).elim
+    | exact (hbg ⟨_, h⟩).elim
+    | rw [hinj h]
 
 end Path
