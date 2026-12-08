@@ -34,7 +34,7 @@ Banach spaces.
 Thus a Banach-valued function has weak derivatives in `Lᵖ` up to order `k` exactly when its
 components have, and complex-valued Sobolev spaces reduce to real-valued ones. At the level of
 functions the corresponding statements are `TauCeti.memWkp_prod_iff` and
-`TauCeti.memWkp_complex_iff`.
+`TauCeti.memWkp_re_im_iff`.
 
 ## Implementation notes
 
@@ -111,6 +111,7 @@ theorem sobolevGraph_value_sobolevGraphMapL (L : X →L[ℝ] Y) {k : ℕ}
   DFunLike.congr_fun (exists_sobolevGraphMapL μ Ω p L k).choose_spec.1 u
 
 /-- The highest field of `sobolevGraphMapL μ Ω p L k u` is that of `u` postcomposed with `L`. -/
+@[simp]
 theorem sobolevGraph_highest_sobolevGraphMapL (L : X →L[ℝ] Y) {k : ℕ}
     (u : (sobolevGraph μ Ω p X k).Carrier) :
     (sobolevGraph μ Ω p Y k).highest (sobolevGraphMapL μ Ω p L k u) =

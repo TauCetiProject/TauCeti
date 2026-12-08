@@ -45,7 +45,7 @@ then shown to be the weak derivative of the previous highest field.
 ## Main declarations
 
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
-* `TauCeti.MemWkp.clm_comp`, `TauCeti.memWkp_prod_iff`, `TauCeti.memWkp_complex_iff`: a continuous
+* `TauCeti.MemWkp.clm_comp`, `TauCeti.memWkp_prod_iff`, `TauCeti.memWkp_re_im_iff`: a continuous
   linear map of the fibre preserves membership, and a function with values in a product, or in
   `ℂ`, lies in `W^{k,p}` exactly when its components, or its real and imaginary parts, do.
 * `TauCeti.SobolevGraphStage`, `TauCeti.SobolevGraphStage.next`: a graph space carrying a value
@@ -153,7 +153,7 @@ theorem memWkp_prod_iff [CompleteSpace X] {u : E → X × Y} :
     (hd₂.clm_comp (ContinuousLinearMap.inr ℝ X Y)) using 1 <;> ext x <;> simp
 
 /-- A complex-valued function lies in `W^{k,p}` exactly when its real and imaginary parts do. -/
-theorem memWkp_complex_iff {u : E → ℂ} :
+theorem memWkp_re_im_iff {u : E → ℂ} :
     MemWkp k p Ω u μ ↔
       MemWkp k p Ω (fun x => (u x).re) μ ∧ MemWkp k p Ω (fun x => (u x).im) μ := by
   rw [← Complex.equivRealProdCLM.comp_memWkp_iff, memWkp_prod_iff]
