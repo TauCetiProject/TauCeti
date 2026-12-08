@@ -147,20 +147,25 @@ private theorem prod_spin_eq_prod_ite (S : Finset ι) (x : ι → Bool) :
   rw [prod_ite_mem, univ_inter]
   exact prod_congr rfl fun i _ ↦ by cases h : x i <;> simp [h]
 
+/-- A sum over the configurations of a function in product form times the spin product over `S`
+factors as a product over the qubits of one-bit sums. -/
+private theorem sum_prod_mul_prod_spin (g : ι → Bool → ℂ) (S : Finset ι) :
+    ∑ y : ι → Bool, (∏ i, g i (y i)) * ∏ i ∈ S, (spin y i : ℂ) =
+      ∏ i, ∑ b, g i b * if i ∈ S then (if b then -1 else 1) else 1 := by
+  simp only [prod_spin_eq_prod_ite, ← prod_mul_distrib]
+  exact (Fintype.prod_sum fun i b ↦ g i b * if i ∈ S then (if b then -1 else 1) else 1).symm
+
 /-- The spin products over two sets of qubits are orthogonal unless the sets are equal. -/
 private theorem dotProduct_prod_spin (S T : Finset ι) :
     (fun x ↦ ∏ i ∈ S, (spin x i : ℂ)) ⬝ᵥ (fun x ↦ ∏ i ∈ T, (spin x i : ℂ)) =
       if S = T then 2 ^ Fintype.card ι else 0 := by
-  let f (i : ι) (b : Bool) : ℂ :=
-    (if i ∈ S then (if b then -1 else 1) else 1) * if i ∈ T then (if b then -1 else 1) else 1
-  have hf (i : ι) : ∑ b, f i b = if (i ∈ S ↔ i ∈ T) then 2 else 0 := by
-    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [f, hS, hT]
-  calc (fun x ↦ ∏ i ∈ S, (spin x i : ℂ)) ⬝ᵥ (fun x ↦ ∏ i ∈ T, (spin x i : ℂ))
-      = ∑ x : ι → Bool, ∏ i, f i (x i) := by
-        simp only [dotProduct, prod_spin_eq_prod_ite, ← prod_mul_distrib, f]
-    _ = ∏ i, ∑ b, f i b := (Fintype.prod_sum f).symm
-    _ = if S = T then 2 ^ Fintype.card ι else 0 := by
-        simp only [hf, Fintype.prod_ite_zero, prod_const, card_univ, ← Finset.ext_iff]
+  have hf (i : ι) : ∑ b : Bool, (if i ∈ S then (if b then -1 else 1) else 1) *
+      (if i ∈ T then (if b then -1 else 1) else 1 : ℂ) = if (i ∈ S ↔ i ∈ T) then 2 else 0 := by
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hS, hT]
+  rw [dotProduct]
+  simp only [prod_spin_eq_prod_ite S]
+  rw [sum_prod_mul_prod_spin fun i b ↦ if i ∈ S then (if b then -1 else 1) else 1]
+  simp only [hf, Fintype.prod_ite_zero, prod_const, card_univ, ← Finset.ext_iff]
 
 variable (ι) in
 /-- The **eigenbasis of the mixer**: the `2 ^ n` vectors `x ↦ ∏ i ∈ S, spin x i`, one for each set
@@ -263,7 +268,7 @@ theorem isGreatest_spectrum_mixer : IsGreatest (spectrum ℝ (mixer ι)) (Fintyp
 /-- The smallest eigenvalue of the mixer is `-n`. -/
 theorem isLeast_spectrum_mixer : IsLeast (spectrum ℝ (mixer ι)) (-Fintype.card ι) := by
   rw [spectrum_mixer]
-  refine ⟨⟨univ, by simp; ring⟩, ?_⟩
+  refine ⟨⟨univ, by simp only [card_univ]; ring⟩, ?_⟩
   rintro _ ⟨S, rfl⟩
   have : (#S : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ S
   linarith
@@ -300,13 +305,9 @@ theorem mixer_mulVec_plusState : mixer ι *ᵥ plusState ι = (Fintype.card ι :
 
 /-- The uniform superposition is a unit vector. -/
 theorem star_plusState_dotProduct_plusState : star (plusState ι) ⬝ᵥ plusState ι = 1 := by
-  have h2 : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two]
-    norm_num
-  simp only [dotProduct, Pi.star_apply, plusState_apply, star_pow, star_inv₀, Complex.star_def,
-    Complex.conj_ofReal, ← mul_pow, h2, sum_const, card_univ, Fintype.card_fun,
-    Fintype.card_bool, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-  rw [mul_inv_cancel₀ two_ne_zero, one_pow]
+  have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two]; norm_num
+  simp [dotProduct, ← mul_inv, ← mul_pow, h2]
 
 /-- **The top eigenvalue of the mixer is simple**: its eigenspace for `n` is spanned by the uniform
 superposition. -/
@@ -344,24 +345,17 @@ private theorem prod_cosh_sinh_mulVec_mixerEigenbasis (z : ℂ) (S : Finset ι) 
         mixerEigenbasis ι S =
       Complex.exp (((Fintype.card ι : ℂ) - 2 * #S) * z) • mixerEigenbasis ι S := by
   ext x
-  let f (i : ι) (b : Bool) : ℂ :=
-    (if x i = b then Complex.cosh z else Complex.sinh z) *
-      if i ∈ S then (if b then -1 else 1) else 1
   -- each qubit contributes `exp z`, or `exp (-z)` times its spin when it lies in `S`
-  have hf (i : ι) : ∑ b, f i b =
+  have hf (i : ι) : ∑ b, (if x i = b then Complex.cosh z else Complex.sinh z) *
+      (if i ∈ S then (if b then -1 else 1) else 1) =
       Complex.exp (if i ∈ S then -z else z) * if i ∈ S then (if x i then -1 else 1) else 1 := by
     rw [Fintype.sum_bool]
     by_cases hi : i ∈ S <;> cases h : x i <;>
-      simp [f, hi, h, ← Complex.cosh_add_sinh] <;> ring
-  calc ((of fun x y : ι → Bool ↦ ∏ i, if x i = y i then Complex.cosh z else Complex.sinh z) *ᵥ
-        mixerEigenbasis ι S) x
-      = ∑ y : ι → Bool, ∏ i, f i (y i) := by
-        simp only [mulVec, dotProduct, of_apply, mixerEigenbasis_apply, prod_spin_eq_prod_ite,
-          ← prod_mul_distrib, f]
-    _ = ∏ i, ∑ b, f i b := (Fintype.prod_sum f).symm
-    _ = _ := by
-        rw [prod_congr rfl fun i _ ↦ hf i, prod_mul_distrib, ← Complex.exp_sum]
-        simp [sum_ite_mem_neg, prod_spin_eq_prod_ite]
+      simp [hi, ← Complex.cosh_add_sinh, add_comm]
+  simp only [mulVec, dotProduct, of_apply, mixerEigenbasis_apply]
+  rw [sum_prod_mul_prod_spin fun i b ↦ if x i = b then Complex.cosh z else Complex.sinh z,
+    prod_congr rfl fun i _ ↦ hf i, prod_mul_distrib, ← Complex.exp_sum]
+  simp [sum_ite_mem_neg, prod_spin_eq_prod_ite]
 
 /-- **The exponential of the mixer as a product over the qubits.** For complex `z`, the entry of
 `exp (z • mixer)` at `(x, y)` is the product over the qubits of `cosh z` where `x` and `y` agree
