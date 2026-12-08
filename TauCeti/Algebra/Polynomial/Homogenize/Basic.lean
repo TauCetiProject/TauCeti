@@ -411,6 +411,21 @@ theorem coeff_zero_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (F
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => fin_cases i <;> simp [hp]
 
+/-- If `natDegree g ≤ d` and `g` has as many roots as its degree, the homogenization of degree `d`
+of `g` is `lc(g) ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the explicit multiset of linear forms `X₀ - α X₁`
+for the roots `α` of `g` and `d - deg g` copies of `X₁`. -/
+private theorem homogenize_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [IsDomain R]
+    {g : Polynomial R} {d : ℕ} (hgd : g.natDegree ≤ d)
+    (hroots : Multiset.card g.roots = g.natDegree) :
+    g.homogenize d = C g.leadingCoeff *
+      ((g.roots.map (fun α ↦ ((1 : R), -α)) + Multiset.replicate (d - g.natDegree) (0, 1)).map
+        fun ℓ : R × R ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod := by
+  rw [g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots]
+  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_map, Multiset.map_replicate,
+    Multiset.prod_replicate, Function.comp_def, map_one, one_mul, map_zero, zero_mul, zero_add,
+    map_neg, neg_mul, ← sub_eq_add_neg]
+  ring
+
 /-- **Splitting of binary forms.** Let `F` be a binary form of degree `d` over a domain, with no
 squared linear factor (so `F ≠ 0`), whose dehomogenization `F(X, 1)` has as many roots as its
 degree (for instance, over an algebraically closed field). Then
@@ -443,7 +458,7 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
       ring
     rw [hG, ← e]
     exact hsq 1 (-α) (by simp)
-  have hfac := g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots
+  have hfac := homogenize_eq_C_mul_multiset_prod hgd hroots
   rw [hG] at hfac
   have hdk : g.natDegree + (d - g.natDegree) = d := Nat.add_sub_cancel' hgd
   generalize d - g.natDegree = k at hfac hdk hk
@@ -474,12 +489,7 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
     rcases hmem ℓ hℓ with ⟨α, hα, rfl⟩ | rfl
     · exact Or.inr ⟨α, hα, rfl⟩
     · exact Or.inl rfl
-  · rw [hfac, Finset.prod_eq_multiset_prod]
-    simp only [T, s, Multiset.map_add, Multiset.prod_add, Multiset.map_map,
-      Multiset.map_replicate, Multiset.prod_replicate, Function.comp_def]
-    simp only [map_one, one_mul, map_zero, zero_mul, zero_add, map_neg, neg_mul,
-      ← sub_eq_add_neg]
-    ring
+  · exact hfac
 
 /-- **Splitting of binary forms**, with multiplicity. Let `F` be a binary form of degree `d` over a
 domain whose dehomogenization `F(X, 1)` has as many roots as its degree (for instance, over an
@@ -490,18 +500,10 @@ theorem IsHomogeneous.exists_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [Is
     (hroots : Multiset.card (MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).roots =
       (MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).natDegree) :
     ∃ a : R, ∃ s : Multiset (R × R), Multiset.card s = d ∧
-      F = C a * (s.map fun ℓ ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod := by
-  set g : Polynomial R := MvPolynomial.aeval ![Polynomial.X, 1] F
-  have hgd : g.natDegree ≤ d := hF.natDegree_aeval_X_one_le
-  -- The linear forms `X₀ - α X₁` for the roots `α` of `g`, and `d - deg g` copies of `X₁`.
-  refine ⟨g.leadingCoeff, g.roots.map (fun α ↦ ((1 : R), -α)) +
-    Multiset.replicate (d - g.natDegree) (0, 1), by simp [hroots, Nat.add_sub_cancel' hgd], ?_⟩
-  rw [← Polynomial.homogenize_eq_of_isHomogeneous hF rfl,
-    g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots]
-  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_map, Multiset.map_replicate,
-    Multiset.prod_replicate, Function.comp_def, map_one, one_mul, map_zero, zero_mul, zero_add,
-    map_neg, neg_mul, ← sub_eq_add_neg]
-  ring
+      F = C a * (s.map fun ℓ ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod :=
+  ⟨_, _, by simp [hroots, Nat.add_sub_cancel' hF.natDegree_aeval_X_one_le],
+    (Polynomial.homogenize_eq_of_isHomogeneous hF rfl).symm.trans
+      (homogenize_eq_C_mul_multiset_prod hF.natDegree_aeval_X_one_le hroots)⟩
 
 
 open scoped Polynomial in
