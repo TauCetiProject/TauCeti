@@ -895,6 +895,15 @@ theorem coe_equivFilling_apply (hle : inner ≤ outer) (T : BoundedSkewSSYT n in
     (equivFilling hle T : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n) = toFilling T :=
   (rfl)
 
+/-- On a skew cell, the bounded skew tableau attached to a semistandard filling by
+`(equivFilling hle).symm` has the letter of the filling as its entry. -/
+@[simp]
+theorem equivFilling_symm_apply_val (hle : inner ≤ outer)
+    (f : {f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n // IsSemistandardFilling _ f})
+    {i j : ℕ} (h : (i, j) ∈ outer.cells \ inner.cells) :
+    ((equivFilling hle).symm f).val i j = f.val ⟨(i, j), h⟩ :=
+  fillingEntry_of_mem f.val h
+
 end BoundedSkewSSYT
 
 end Filling
