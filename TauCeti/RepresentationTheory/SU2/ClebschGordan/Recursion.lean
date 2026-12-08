@@ -67,6 +67,7 @@ vanishes for the same reason as the coefficient.
   1957, §§3.5–3.6. Equation numbers and pages refer to the 1957 printing.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §8.2.7.
+* NIST Digital Library of Mathematical Functions, §34.3, <https://dlmf.nist.gov/34.3>.
 
 The statements follow the prior formalization lean-SFVK of B. J. Braams
 (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file `SFVK/ClebschGordan/Coefficients.lean`,
@@ -729,7 +730,7 @@ private theorem racahSum_succ (L : ℕ) (a b c e : ℝ) :
   exact sum_congr rfl fun z _ ↦ by ring
 
 private theorem clebschGordanPrefactor_succ_succ_left {d₁ d₂ d i₁ i₂ i : ℕ} (hd : d ≤ d₁ + d₂)
-    (h₁ : i₁ ≤ d₁) (h₂ : i₂ ≤ d₂) :
+    (h₂ : i₂ ≤ d₂) :
     clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d (i₁ + 1) i₂ i *
         (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) =
       clebschGordanPrefactor d₁ d₂ d i₁ i₂ i *
@@ -746,7 +747,7 @@ private theorem clebschGordanPrefactor_succ_succ_left {d₁ d₂ d i₁ i₂ i :
   ring
 
 private theorem clebschGordanPrefactor_succ_succ_right {d₁ d₂ d i₁ i₂ i : ℕ} (hd : d ≤ d₁ + d₂)
-    (h₁ : i₁ ≤ d₁) (h₂ : i₂ ≤ d₂) :
+    (h₁ : i₁ ≤ d₁) :
     clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d i₁ (i₂ + 1) i *
         (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) =
       clebschGordanPrefactor d₁ d₂ d i₁ i₂ i *
@@ -782,7 +783,7 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_pred_left {d₁ d₂ d i₁ i₂
           rw [Nat.cast_sub (Nat.lt_succ_iff.1 (mem_range.1 hz))]; push_cast; ring)]
       simp
   rcases h₂.lt_or_eq with h₂ | rfl
-  · have hP := clebschGordanPrefactor_succ_succ_left (i := i) h.le_add (by omega : i₁ ≤ d₁)
+  · have hP := clebschGordanPrefactor_succ_succ_left (i₁ := i₁) (i := i) h.le_add
       (Nat.lt_succ_iff.1 h₂)
     rw [Nat.add_sub_cancel, clebschGordan_eq_sqrt_mul_racahSum h (by omega) (by omega) hi
       (by omega) (a := (d₁ : ℝ) + 1 - ((i₁ + 1 : ℕ) : ℝ))
@@ -818,8 +819,8 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_pred_right {d₁ d₂ d i₁ i�
     · rw [racahTerm, invFact_of_eq_neg (x := ((0 : ℕ) : ℝ) - 1 - z) (n := z) (by push_cast; ring)]
       simp
   rcases h₁.lt_or_eq with h₁ | rfl
-  · have hP := clebschGordanPrefactor_succ_succ_right (i := i) h.le_add (Nat.lt_succ_iff.1 h₁)
-      (by omega : i₂ ≤ d₂)
+  · have hP := clebschGordanPrefactor_succ_succ_right (i₂ := i₂) (i := i) h.le_add
+      (Nat.lt_succ_iff.1 h₁)
     rw [Nat.add_sub_cancel, clebschGordan_eq_sqrt_mul_racahSum h (by omega) (by omega) hi
       (by omega) (a := (d₁ : ℝ) + 1 - i₁ - 1) (b := ((i₂ + 1 : ℕ) : ℝ) - 1)
       (c := (i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1 + 1)
