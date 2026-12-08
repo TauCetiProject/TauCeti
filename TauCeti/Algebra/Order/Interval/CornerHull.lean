@@ -25,13 +25,15 @@ the junk value `x / 0 = 0`.
 
 The inclusion of products in the interval product holds in every ring with a linear order
 satisfying `IsOrderedRing`, not necessarily a field or strictly ordered, since multiplication by a
-fixed element is monotone or antitone there.
+fixed element is monotone or antitone there. Outside fields the inclusion can be strict: over `ℤ`,
+the corner hull for `[2, 3]` and `[2, 3]` is `[4, 9]`, while the products are `4`, `6` and `9`.
 
 ## Main results
 
 * `NonemptyInterval.mul_mem_cornerHull`: in a ring with a linear order satisfying `IsOrderedRing`,
   if `a ∈ X` and `b ∈ Y`, then `a * b` lies in the interval product of `X` and `Y`.
-* `NonemptyInterval.coe_cornerHull_mul`: the interval product is the set of products.
+* `NonemptyInterval.coe_cornerHull_mul`: in a linearly ordered field, the interval product is the
+  set of products.
 * `NonemptyInterval.coe_cornerHull_div`: if `0 ∉ Y`, the interval quotient is the set of
   quotients.
 

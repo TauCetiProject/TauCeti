@@ -84,9 +84,7 @@ strictly positive entries, then every complex eigenvalue `μ ≠ r` of `A` has `
 theorem IsPrimitive.norm_lt_of_mulVec_eq_smul (hA : A.IsPrimitive) (hv : ∀ i, 0 < v i)
     (hAv : A *ᵥ v = r • v) {z : n → ℂ} (hz : z ≠ 0) (hAz : A.map (↑) *ᵥ z = μ • z)
     (hμ : μ ≠ r) : ‖μ‖ < r :=
-  (norm_le_of_mulVec_le_smul (B := A)
-    (fun i j => by simp [Complex.norm_real, abs_of_nonneg (hA.nonneg i j)]) hv hAv.le hz
-    hAz).lt_of_ne
+  (norm_le_of_mulVec_le_smul hA.nonneg hv hAv.le hz hAz).lt_of_ne
     fun h => hμ (hA.eq_of_norm_eq_of_mulVec_eq_smul hv hAv hz hAz h)
 
 /-- **Perron–Frobenius**: if `A v = r v` for a primitive real matrix `A` and a vector `v` with

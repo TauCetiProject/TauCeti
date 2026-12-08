@@ -62,17 +62,13 @@ theorem coe_sub {α : Type*} [AddCommGroup α] [SemilatticeSup α] [IsOrderedAdd
 theorem sum_mem_sum {α : Type*} [AddCommMonoid α] [Preorder α] [IsOrderedAddMonoid α]
     {ι : Type*} {s : Finset ι} {f : ι → α} {I : ι → NonemptyInterval α}
     (h : ∀ j ∈ s, f j ∈ I j) : (∑ j ∈ s, f j) ∈ ∑ j ∈ s, I j := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact mem_def.mpr ⟨le_rfl, le_rfl⟩
-  | @insert a s ha ih =>
-    have ha' := mem_def.mp (h a (Finset.mem_insert_self a s))
-    have hs' := mem_def.mp (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact mem_def.mpr
-      ⟨by simpa only [fst_add] using add_le_add ha'.1 hs'.1,
-        by simpa only [snd_add] using add_le_add ha'.2 hs'.2⟩
+  -- Both endpoint projections are additive, so the endpoints of the sum are the sums of the
+  -- endpoints.
+  have hfst := map_sum (⟨⟨fun X ↦ X.fst, fst_zero⟩, fst_add⟩ : NonemptyInterval α →+ α) I s
+  have hsnd := map_sum (⟨⟨fun X ↦ X.snd, snd_zero⟩, snd_add⟩ : NonemptyInterval α →+ α) I s
+  simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hfst hsnd
+  rw [mem_def, hfst, hsnd]
+  exact ⟨Finset.sum_le_sum fun j hj ↦ (mem_def.mp (h j hj)).1,
+    Finset.sum_le_sum fun j hj ↦ (mem_def.mp (h j hj)).2⟩
 
 end NonemptyInterval

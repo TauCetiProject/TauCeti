@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Order.GroupWithZero.Pi
 public import TauCeti.Analysis.Matrix.MulVecNorm
 public import TauCeti.LinearAlgebra.Eigenspace.Matrix
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 import TauCeti.LinearAlgebra.Matrix.Connected
 
 /-!
@@ -27,19 +28,13 @@ the only one of modulus `r`.
 
 The comparison arguments work over any linearly ordered semifield; the eigenspace statement for
 vectors of arbitrary sign uses a linearly ordered field. Their heart is the Collatz–Wielandt
-bound: if `A` is entrywise nonnegative and `A v ≤ r v` with `v` strictly positive, then `t y ≤ A y`
-for a nonzero nonnegative `y` forces `t ≤ r`. This bound, and with it the spectral radius
-statement, needs only nonnegativity of `A` once a strictly positive eigenvector is given.
-Existence is specific to `ℝ`: the Perron root is the largest `t` for which some point `x` of the
-standard simplex (Mathlib's `Convexity.StdSimplex`) satisfies `t x ≤ A x`, and the maximum exists
-by compactness.
-
-Positive weights `w` also bound the spectral radius of a matrix `A` over any normed field. If
-`∑ j, ‖A i j‖ * w j ≤ r * w i` for every row, then the spectral radius is at most
-`ENNReal.ofReal r`; with a nonempty index type and `w = 1`, `r` can be the largest row sum
-`∑ j, ‖A i j‖`. Strict inequalities `∑ j, ‖A i j‖ * w j < w i` for nonnegative `w` imply that
-the spectral radius is less than `1`. On an empty index type these row hypotheses are vacuous, the
-spectral radius is zero, and `ENNReal.ofReal r` is also zero when `r` is negative.
+bound `Matrix.le_of_smul_le_mulVec`, from the module
+`TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt`: if `A` is entrywise nonnegative and
+`A v ≤ r v` with `v` strictly positive, then `t y ≤ A y` for a nonzero nonnegative `y` forces
+`t ≤ r`. This bound, and with it the spectral radius statement, needs only nonnegativity of `A`
+once a strictly positive eigenvector is given. Existence is specific to `ℝ`: the Perron root is the
+largest `t` for which some point `x` of the standard simplex (Mathlib's `Convexity.StdSimplex`)
+satisfies `t x ≤ A x`, and the maximum exists by compactness.
 
 These are the statements used to define the Frobenius–Perron dimension of a transitive based ring:
 there one applies them to the matrix of multiplication by the sum of all basis elements, which is
@@ -48,7 +43,6 @@ the other structure matrices act on the Perron eigenvector by scalars.
 
 ## Main results
 
-* `Matrix.le_of_smul_le_mulVec`: the Collatz–Wielandt bound against a positive vector.
 * `Matrix.exists_eq_smul_of_mulVec_eq_smul`: for a strictly positive matrix, the eigenspace of a
   strictly positive eigenvector is spanned by it.
 * `Matrix.eq_of_mulVec_eq_smul_of_nonneg` and `Matrix.exists_pos_eq_smul_of_mulVec_eq_smul`:
@@ -56,14 +50,6 @@ the other structure matrices act on the Perron eigenvector by scalars.
   eigenvalue, and is a positive multiple of the Perron eigenvector.
 * `Matrix.exists_mulVec_eq_smul_of_pos`: a strictly positive real matrix has a strictly positive
   eigenvector with positive eigenvalue.
-* `Matrix.spectralRadius_le_ofReal_of_sum_norm_mul_le`: `ρ(A) ≤ ENNReal.ofReal r` when positive
-  weights `w` satisfy `∑ j, ‖A i j‖ * w j ≤ r * w i` for every row `i`. For a nonempty index
-  type and unit weights, `r` can be the largest row sum `∑ j, ‖A i j‖`.
-* `Matrix.spectralRadius_lt_one_of_sum_norm_mul_lt`: `ρ(A) < 1` when nonnegative weights `w`
-  satisfy `∑ j, ‖A i j‖ * w j < w i` for every row `i`.
-* `Matrix.norm_le_of_mulVec_le_smul`: if a real matrix `B` dominates the entry norms of `A` and
-  `B v ≤ r v` for a strictly positive vector `v`, then every eigenvalue of `A` has modulus at
-  most `r`.
 * `Matrix.spectralRadius_eq_of_mulVec_eq_smul_of_forall_norm_le`: an eigenvalue of a
   real eigenvector that bounds the modulus of every complex eigenvalue is the spectral radius.
 * `Matrix.spectralRadius_eq_of_mulVec_eq_smul`: the eigenvalue of a strictly positive eigenvector
@@ -106,29 +92,7 @@ end StrictOrderedSemiring
 section OrderedSemifield
 
 variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] {A : Matrix n n K}
-  {v w y : n → K} {r μ t : K}
-
-/-- **Collatz–Wielandt bound.** Let `A` be entrywise nonnegative with `A v ≤ r v` for a vector `v`
-all of whose entries are strictly positive. If `t y ≤ A y` entrywise for some nonzero nonnegative
-vector `y`, then `t ≤ r`. -/
-theorem le_of_smul_le_mulVec (hA : ∀ i j, 0 ≤ A i j) (hv : ∀ i, 0 < v i)
-    (hAv : A *ᵥ v ≤ r • v) (hy : 0 ≤ y) (hy0 : y ≠ 0) (h : t • y ≤ A *ᵥ y) : t ≤ r := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  have : Nonempty n := ⟨j⟩
-  obtain ⟨i, hyc, hyi⟩ := TauCeti.exists_le_smul_of_pos hv y
-  set c := y i / v i
-  have hc : 0 < c := (mul_pos_iff_of_pos_right (hv j)).mp <| by
-    simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
-      ((hy j).lt_of_ne' hj).trans_le (hyc j)
-  have key : t * y i ≤ r * y i :=
-    calc t * y i = (t • y) i := by rw [Pi.smul_apply, smul_eq_mul]
-      _ ≤ (A *ᵥ y) i := h i
-      _ ≤ (A *ᵥ (c • v)) i := mulVec_mono hA hyc i
-      _ ≤ (c • (r • v)) i := by
-        rw [mulVec_smul]
-        exact smul_le_smul_of_nonneg_left hAv hc.le i
-      _ = r * y i := by simp [hyi, mul_left_comm]
-  exact le_of_mul_le_mul_right key (hyi ▸ mul_pos hc (hv i))
+  {v w : n → K} {r μ : K}
 
 /-- A nonzero nonnegative eigenvector of a strictly positive matrix has the same eigenvalue as any
 eigenvector with strictly positive entries. -/
@@ -285,51 +249,6 @@ theorem exists_mulVec_eq_smul_of_pos (hA : ∀ i j, 0 < A i j) :
   rw [heig] at h
   exact pos_of_mul_pos_left h (hx i₀)
 
-/-- If a real matrix `B` dominates a matrix `A` over a normed field entrywise,
-`‖A i j‖ ≤ B i j`, and `B v ≤ r v` for a vector `v` with strictly positive entries, then `r`
-bounds the modulus of every eigenvalue of `A`. -/
-theorem norm_le_of_mulVec_le_smul {𝕜 : Type*} [NormedField 𝕜] {A : Matrix n n 𝕜}
-    {B : Matrix n n ℝ} (hAB : ∀ i j, ‖A i j‖ ≤ B i j) (hv : ∀ i, 0 < v i)
-    (hBv : B *ᵥ v ≤ r • v) {μ : 𝕜} {z : n → 𝕜} (hz : z ≠ 0)
-    (hAz : A *ᵥ z = μ • z) : ‖μ‖ ≤ r :=
-  le_of_smul_le_mulVec (fun i j => (norm_nonneg _).trans (hAB i j)) hv hBv
-    (fun _ => norm_nonneg _) (fun h => hz (funext fun i => norm_eq_zero.1 (congrFun h i)))
-    (norm_smul_le_mulVec_norm_of_norm_le hAB hAz)
-
-/-- **Weighted row-sum bound on the spectral radius.** If positive weights `w` satisfy
-`∑ j, ‖A i j‖ * w j ≤ r * w i` for every row `i` of a square matrix `A` over a normed field `𝕜`,
-then the spectral radius of `A` over `𝕜` is at most `ENNReal.ofReal r`. For a real matrix `A`, its
-full spectral radius is bounded by taking `𝕜 = ℂ` and `A.map (↑)`. For a nonempty index type and
-`w = 1`, `r` can be the largest row sum `∑ j, ‖A i j‖`. If the index type is empty, the row
-hypotheses hold vacuously and the spectral radius is zero. -/
-theorem spectralRadius_le_ofReal_of_sum_norm_mul_le {𝕜 : Type*} [NormedField 𝕜]
-    {A : Matrix n n 𝕜} {w : n → ℝ} (hw : ∀ i, 0 < w i) {r : ℝ}
-    (h : ∀ i, ∑ j, ‖A i j‖ * w j ≤ r * w i) : spectralRadius 𝕜 A ≤ ENNReal.ofReal r := by
-  classical
-  rw [spectralRadius_eq_of_unital]
-  refine iSup₂_le fun μ hμ => ?_
-  obtain ⟨z, hz, hAz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal <| norm_le_of_mulVec_le_smul (B := A.map (‖·‖))
-    (fun i j => by simp) hw (fun i => by simpa [mulVec, dotProduct] using h i) hz hAz
-
-/-- If nonnegative weights `w` satisfy the strict inequalities `∑ j, ‖A i j‖ * w j < w i` for every
-row `i` of a square matrix `A` over a normed field `𝕜`, then the spectral radius of `A` over `𝕜` is
-less than `1`. -/
-theorem spectralRadius_lt_one_of_sum_norm_mul_lt {𝕜 : Type*} [NormedField 𝕜]
-    {A : Matrix n n 𝕜} {w : n → ℝ} (hw : ∀ i, 0 ≤ w i) (h : ∀ i, ∑ j, ‖A i j‖ * w j < w i) :
-    spectralRadius 𝕜 A < 1 := by
-  cases isEmpty_or_nonempty n
-  · simp [spectralRadius_of_subsingleton]
-  have hw' (i : n) : 0 < w i :=
-    (Finset.sum_nonneg fun j _ => mul_nonneg (norm_nonneg _) (hw j)).trans_lt (h i)
-  -- On a nonempty index type, the largest weighted row ratio is attained at some `i`.
-  obtain ⟨i, hi, -⟩ := TauCeti.exists_le_smul_of_pos hw' fun i => ∑ j, ‖A i j‖ * w j
-  refine (spectralRadius_le_ofReal_of_sum_norm_mul_le
-    (r := (∑ j, ‖A i j‖ * w j) / w i) hw' fun k => by simpa using hi k).trans_lt ?_
-  rw [ENNReal.ofReal_lt_one, div_lt_one (hw' i)]
-  exact h i
-
 /-- If `A v = r v` for a strictly positive real matrix `A` and a vector `v` with strictly positive
 entries, then the moduli of the entries of a complex eigenvector of `A` for an eigenvalue of
 modulus `r` form an eigenvector for `r`. -/
@@ -428,8 +347,7 @@ theorem spectralRadius_eq_of_mulVec_eq_smul [Nonempty n] (hA : ∀ i j, 0 ≤ A 
   obtain ⟨i₀⟩ := ‹Nonempty n›
   refine spectralRadius_eq_of_mulVec_eq_smul_of_forall_norm_le
     (fun h => (hv i₀).ne' (by simpa using congrFun h i₀)) hAv
-    fun μ z hz hAz => norm_le_of_mulVec_le_smul (B := A)
-      (fun i j => by simp [Complex.norm_real, abs_of_nonneg (hA i j)]) hv hAv.le hz hAz
+    fun μ z hz hAz => norm_le_of_mulVec_le_smul hA hv hAv.le hz hAz
 
 end Real
 

@@ -140,8 +140,7 @@ private theorem exists_spectralRadius_eq_aux [Nonempty n] (hA : ∀ i j, 0 ≤ A
     le_of_smul_le_mulVec hA hw hAw hv hv0 (by simpa using mulVec_nonneg hA hv)
   refine ⟨r, hr, spectralRadius_eq_of_mulVec_eq_smul_of_forall_norm_le hv0 hAv ?_,
     ⟨v, hv, hv0, hAv⟩, hmax⟩
-  exact fun μ z hz hAz => hmax _ fun w s hw hAw => norm_le_of_mulVec_le_smul (B := A)
-    (fun i j => by simp [Complex.norm_real, abs_of_nonneg (hA i j)]) hw hAw hz hAz
+  exact fun μ z hz hAz => hmax _ fun w s hw hAw => norm_le_of_mulVec_le_smul hA hw hAw hz hAz
 
 /-- **Perron–Frobenius theorem for nonnegative matrices**: an entrywise nonnegative real square
 matrix has its spectral radius `r`, viewed as a complex matrix, as an eigenvalue, with an

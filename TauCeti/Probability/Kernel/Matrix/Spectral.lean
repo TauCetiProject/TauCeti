@@ -255,10 +255,7 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
     (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 := by
   obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
   rw [Complex.coe_algebraMap] at hzv
-  exact Matrix.norm_le_of_mulVec_le_smul (B := κ.transitionMatrix) (v := fun _ ↦ 1)
-    (fun i j => by
-      rw [Matrix.map_apply, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg (transitionMatrix_nonneg κ i j)])
+  exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
 
 end ProbabilityTheory.Kernel

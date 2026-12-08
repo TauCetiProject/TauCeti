@@ -9,6 +9,7 @@ public import Mathlib.Data.List.Nodup
 public import Mathlib.Order.Interval.Basic
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
+public import TauCeti.Numerics.Interval.Box
 public import TauCeti.Topology.ContinuousOn.Image2
 
 /-!
@@ -38,68 +39,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- The Cartesian product of a family of nonempty real intervals. -/
-def box {ι : Type*} (X : ι → NonemptyInterval ℝ) : Set (ι → ℝ) :=
-  Set.univ.pi fun i ↦ (X i : Set ℝ)
-
-/-- A box is the product of its component intervals. -/
-theorem box_def {ι : Type*} (X : ι → NonemptyInterval ℝ) :
-    box X = Set.univ.pi fun i ↦ (X i : Set ℝ) := by
-  rw [box]
-
-@[simp]
-theorem mem_box {ι : Type*} {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} :
-    x ∈ box X ↔ ∀ i, x i ∈ X i := by
-  simp [box]
-
-/-- The lower endpoints form a point of the box. -/
-theorem fst_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
-    (fun i ↦ (X i).fst) ∈ box X :=
-  mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr ⟨le_rfl, (X i).fst_le_snd⟩
-
-/-- The midpoint of a box lies in the box. -/
-theorem mid_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
-    (fun i ↦ ((X i).fst + (X i).snd) / 2) ∈ box X :=
-  mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr
-    ⟨by linarith [(X i).fst_le_snd], by linarith [(X i).fst_le_snd]⟩
-
-/-- Containment of the component intervals gives containment of the boxes. -/
-theorem box_mono {ι : Type*} {X Y : ι → NonemptyInterval ℝ}
-    (hXY : ∀ i, X i ≤ Y i) : box X ⊆ box Y :=
-  fun _ hx ↦ mem_box.mpr fun i ↦ NonemptyInterval.coe_subset_coe.mpr (hXY i) (mem_box.mp hx i)
-
-/-- For real coefficients `c`, some two points `x` and `y` of a box `X` make the difference of the
-linear-form values `∑ j, c j * x j` and `∑ j, c j * y j` equal to
-`∑ j, |c j| * ((X j).snd - (X j).fst)`. -/
-theorem exists_mem_box_sum_abs_mul_eq_sub {ι : Type*} [Fintype ι] (c : ι → ℝ)
-    (X : ι → NonemptyInterval ℝ) :
-    ∃ x ∈ box X, ∃ y ∈ box X, ∑ j, |c j| * ((X j).snd - (X j).fst) =
-      (∑ j, c j * x j) - ∑ j, c j * y j := by
-  classical
-  let x : ι → ℝ := fun j ↦ if 0 ≤ c j then (X j).snd else (X j).fst
-  let y : ι → ℝ := fun j ↦ if 0 ≤ c j then (X j).fst else (X j).snd
-  have hx : x ∈ box X := mem_box.2 fun j ↦ by
-    simp only [x]
-    split_ifs <;> simp [NonemptyInterval.mem_def, (X j).fst_le_snd]
-  have hy : y ∈ box X := mem_box.2 fun j ↦ by
-    simp only [y]
-    split_ifs <;> simp [NonemptyInterval.mem_def, (X j).fst_le_snd]
-  refine ⟨x, hx, y, hy, ?_⟩
-  simp only [← Finset.sum_sub_distrib, ← mul_sub]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [x, y]
-  split_ifs with hj
-  · rw [abs_of_nonneg hj]
-  · rw [abs_of_neg (not_le.1 hj)]
-    ring
-
-/-- Over a finite index type, the interior of a box is the product of the open intervals between
-the endpoints. -/
-@[simp]
-theorem interior_box {ι : Type*} [Finite ι] (X : ι → NonemptyInterval ℝ) :
-    interior (box X) = Set.univ.pi fun i ↦ Set.Ioo (X i).fst (X i).snd := by
-  simp only [box_def, interior_pi_set Set.finite_univ, NonemptyInterval.coe_def, interior_Icc]
 
 /-- Real arithmetic expressions, with a specified domain for each unary function. -/
 inductive IntervalExpr (ι : Type*)
@@ -229,7 +168,9 @@ private theorem image2_enclosure_subset_image_eval {a b : IntervalExpr ι}
   obtain ⟨x, hx, rfl⟩ := ha hu
   obtain ⟨y, hy, rfl⟩ := hb hv
   let z := {i | i ∈ a.occurrences}.piecewise x y
-  have hz : z ∈ box X := Set.piecewise_mem_pi _ hx hy
+  have hz : z ∈ box X := by
+    rw [box_def] at hx hy ⊢
+    exact Set.piecewise_mem_pi _ hx hy
   have hza : a.eval z = a.eval x :=
     a.eval_congr fun i hi ↦ Set.piecewise_eq_of_mem _ _ _ hi
   have hzb : b.eval z = b.eval y := by
@@ -246,7 +187,9 @@ theorem enclosure_eq_image_of_nodup (e : IntervalExpr ι) (X : ι → NonemptyIn
   classical
   apply Set.Subset.antisymm _ (Set.image_subset_iff.mpr fun _ hx ↦ e.eval_mem_enclosure hx)
   induction e with
-  | var i => exact Set.subset_eval_image_pi ⟨_, fst_mem_box X⟩ i
+  | var i =>
+    rw [box_def]
+    exact Set.subset_eval_image_pi ⟨_, by simpa only [box_def] using fst_mem_box X⟩ i
   | const c =>
     rintro z (rfl : z = c)
     exact ⟨fun i ↦ (X i).fst, fst_mem_box X, rfl⟩

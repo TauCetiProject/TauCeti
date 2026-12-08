@@ -6,37 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import TauCeti.Numerics.Interval.Expression
 public import TauCeti.Numerics.Interval.Matrix
-import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
+import TauCeti.Algebra.Order.Interval.Basic
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
 /-!
 # Interior inclusion bounds the spectral radius
 
-If the affine map `x ↦ z + C x`, for a real square matrix `C`, sends a box `X` (a product of
-nonempty compact intervals) into its interior, then the spectral radius of `C`, viewed as a complex
-matrix, is less than one. More precisely, writing `w j` for the width of `X j`, strict inclusion
-implies `∑ j, |C i j| * w j < w i` for every row `i`. This is the inequality `|C| rad(X) < rad(X)`
-of Rump's proof of Lemma 10.5.
+If the affine map `x ↦ z + C₀ x`, for a real square matrix `C₀`, sends a box `X` (a product of
+nonempty compact intervals) into its interior, then the spectral radius of `C₀`, viewed as a
+complex matrix, is less than one. More precisely, writing `w j` for the width of `X j`, strict
+inclusion implies `∑ j, |C₀ i j| * w j < w i` for every row `i`. This is the inequality
+`|C| rad(X) < rad(X)` of Rump's proof of Lemma 10.5.
 
-The hypothesis is on the real affine image of the box. Interval arithmetic encloses this image in
-`Z + C X` whenever `z ∈ Z`, so the hypothesis is weaker than Rump's interval inclusion
-`Z + C X ⊆ int X`.
+The hypothesis is on the real affine image of the box. For an interval matrix `C` and an interval
+vector `Z`, interval arithmetic encloses this image in the box of `Z + C X` whenever `z ∈ box Z` and
+`C₀ ∈ matrixBox C`, so the hypothesis is weaker than Rump's interval inclusion `Z + C X ⊆ int X`.
 
 ## Main results
 
 * `TauCeti.sum_norm_mul_lt_of_mapsTo_interior`: strict affine inclusion of a finite-dimensional
-  box gives the strict inequality `∑ j, |C i j| * ((X j).snd - (X j).fst) < (X i).snd - (X i).fst`
+  box gives the strict inequality `∑ j, |C₀ i j| * ((X j).snd - (X j).fst) < (X i).snd - (X i).fst`
   for every row `i`.
 * `Matrix.spectralRadius_lt_one_of_mapsTo_interior_of_fintype`: over any finite index type, if
-  `x ↦ z + C x` maps `box X` into its interior, then
-  `spectralRadius ℂ (C.map (algebraMap ℝ ℂ)) < 1`.
+  `x ↦ z + C₀ x` maps `box X` into its interior, then
+  `spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1`.
 * `Matrix.spectralRadius_lt_one_of_mapsTo_interior`: the same spectral-radius bound for matrices
   indexed by `Fin n`.
-* `Matrix.spectralRadius_lt_one_of_intervalMulVec_of_fintype`: over any finite index type, if the
-  interval-arithmetic enclosure `Z + C X` is contained in the interior of `box X`, then every real
-  matrix `C₀` with entries in `C` has `spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1`.
-* `Matrix.spectralRadius_lt_one_of_intervalMulVec`: the same interval-data bound for matrices
+* `TauCeti.spectralRadius_lt_one_of_intervalMulVec_of_fintype`: over any finite index type, if the
+  box of the interval-arithmetic enclosure `Z + C X` is contained in the interior of `box X`, then
+  every real matrix `C₀ ∈ matrixBox C` has `spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1`.
+* `TauCeti.spectralRadius_lt_one_of_intervalMulVec`: the same interval-data bound for matrices
   indexed by `Fin n`.
 
 For an empty index type, each spectral theorem applies to the unique empty matrix, whose spectral
@@ -66,10 +66,10 @@ theorem sum_norm_mul_lt_of_mapsTo_interior {ι : Type*} [Fintype ι] {C : Matrix
     (h : ∀ x ∈ box X, z + C *ᵥ x ∈ interior (box X)) (i : ι) :
     ∑ j, ‖C i j‖ * ((X j).snd - (X j).fst) < (X i).snd - (X i).fst := by
   simp only [interior_box, Set.mem_univ_pi, Set.mem_Ioo, Pi.add_apply] at h
-  obtain ⟨x, hx, y, hy, hsum⟩ := exists_mem_box_sum_abs_mul_eq_sub (C i) X
+  obtain ⟨x, hx, y, hy, hsum⟩ := exists_forall_mem_sum_abs_mul_eq_sub (C i) X
   simp only [Real.norm_eq_abs, hsum]
-  have hx' := (h x hx i).2
-  have hy' := (h y hy i).1
+  have hx' := (h x (mem_box.mpr hx) i).2
+  have hy' := (h y (mem_box.mpr hy) i).1
   simp only [Matrix.mulVec, dotProduct] at hx' hy'
   linarith
 
@@ -100,29 +100,34 @@ theorem spectralRadius_lt_one_of_mapsTo_interior {n : ℕ} (C : Matrix (Fin n) (
     spectralRadius ℂ (C.map (algebraMap ℝ ℂ)) < 1 :=
   spectralRadius_lt_one_of_mapsTo_interior_of_fintype C z X h
 
-/-- **Interior inclusion for interval data.** Over any finite index type, if
-`Z + C X ⊆ int X` in interval arithmetic, then `ρ(C₀) < 1` for every `C₀ ∈ C`. -/
+end Matrix
+
+namespace TauCeti
+
+/-- **Interior inclusion for interval data.** Over any finite index type, if the box of the
+interval-arithmetic enclosure `Z + C X` is contained in the interior of `box X`, then every real
+matrix `C₀ ∈ matrixBox C`, viewed as a complex matrix, has spectral radius less than one. -/
 theorem spectralRadius_lt_one_of_intervalMulVec_of_fintype {ι : Type*} [Fintype ι]
     (C : ι → ι → NonemptyInterval ℝ) (Z X : ι → NonemptyInterval ℝ)
     (h : box (fun i ↦ Z i + intervalMulVec C X i) ⊆ interior (box X)) :
-    ∀ C₀ ∈ realIntervalMatrix C, spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1 := by
+    ∀ C₀ ∈ matrixBox C, spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1 := by
   intro C₀ hC₀
-  apply spectralRadius_lt_one_of_mapsTo_interior_of_fintype C₀ (fun i ↦ (Z i).fst) X
+  apply Matrix.spectralRadius_lt_one_of_mapsTo_interior_of_fintype C₀ (fun i ↦ (Z i).fst) X
   intro x hx
   apply h
   refine mem_box.mpr fun i ↦ ?_
   rw [Pi.add_apply, ← SetLike.mem_coe, NonemptyInterval.coe_add]
   exact Set.mem_image2_of_mem
     (SetLike.mem_coe.mpr (NonemptyInterval.mem_def.mpr ⟨le_rfl, (Z i).fst_le_snd⟩))
-    (SetLike.mem_coe.mpr
-      (mem_box.mp (mulVec_mem_box_intervalMulVec_of_fintype hC₀ hx) i))
+    (SetLike.mem_coe.mpr (mulVec_apply_mem_intervalMulVec hC₀ (mem_box.mp hx) i))
 
-/-- **Interior inclusion for interval data.** If `Z + C X ⊆ int X` in interval arithmetic, then
-`ρ(C₀) < 1` for every `C₀ ∈ C`. -/
+/-- **Interior inclusion for interval data.** If the box of the interval-arithmetic enclosure
+`Z + C X` is contained in the interior of `box X`, then every real matrix `C₀ ∈ matrixBox C`,
+viewed as a complex matrix, has spectral radius less than one. -/
 theorem spectralRadius_lt_one_of_intervalMulVec {n : ℕ}
     (C : Fin n → Fin n → NonemptyInterval ℝ) (Z X : Fin n → NonemptyInterval ℝ)
     (h : box (fun i ↦ Z i + intervalMulVec C X i) ⊆ interior (box X)) :
-    ∀ C₀ ∈ realIntervalMatrix C, spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1 :=
+    ∀ C₀ ∈ matrixBox C, spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1 :=
   spectralRadius_lt_one_of_intervalMulVec_of_fintype C Z X h
 
-end Matrix
+end TauCeti
