@@ -10,7 +10,7 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Translation
 
 /-!
@@ -74,9 +74,8 @@ private theorem exists_adeleSchwartzBruhat_bump {U : Set 𝔸[K]} (hU : U ∈ �
   obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp hU
   let e := ContinuousAddEquiv.symm (eMixed)
   have hVm : e ⁻¹' V ∈ 𝓝 (0 : mixedSpace K) := by
-    apply (e.continuous.continuousAt (x := 0)).preimage_mem_nhds
-    have he : e.toHomeomorph 0 = 0 := map_zero e
-    rwa [he]
+    have h0 : V ∈ 𝓝 (e 0) := by rwa [map_zero]
+    exact (map_continuous e).continuousAt.preimage_mem_nhds h0
   obtain ⟨r, hr, hrV⟩ := (Metric.mem_nhds_iff (α := mixedSpace K)).mp hVm
   obtain ⟨t, ht⟩ := FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero hW
   let I := FiniteAdeleRing.toFractionalIdeal t
@@ -103,7 +102,8 @@ private theorem exists_adeleSchwartzBruhat_bump {U : Set 𝔸[K]} (hU : U ∈ �
     refine ⟨?_, ht ?_⟩
     · have hφ : eMixed x.1 ∈ Metric.ball 0 r := by
         rw [← b.support_eq]
-        exact left_ne_zero_of_mul (by exact hx)
+        rw [Function.mem_support] at hx
+        exact left_ne_zero_of_mul hx
       have hm : e (eMixed x.1) ∈ V := hrV hφ
       simpa only [e, ContinuousAddEquiv.symm_apply_apply] using hm
     · by_contra hn
@@ -163,16 +163,12 @@ theorem integrable_and_integral_mul_tsum_eq {F k : 𝔸[K] → ℝ} (hF : Integr
       using H.tsum_eq
   have hI : Integrable (fun x ↦ F x * (∑' ξ : K, k (ιK ξ + x))) μ := by
     refine (hF.norm.const_mul (∑' ξ, ‖c ξ‖)).mono' ?_ (Eventually.of_forall fun x ↦ ?_)
-    · have hcP : Continuous (fun x ↦ ∑' ξ, c ξ * P ξ x) :=
-        continuous_tsum (fun ξ ↦ continuous_const.mul (hP ξ)) hc fun ξ x ↦ by
-          rw [norm_mul, hPn, mul_one]
-      have hh : Continuous (fun x ↦ ∑' ξ : K, k (ιK ξ + x)) := by
-        refine (Complex.continuous_re.comp hcP).congr fun x ↦ ?_
-        have H := (hasSum_adeleSelfDualFourier_mul_adeleAddChar hkS x).tsum_eq
-        have he : (↑(∑' ξ : K, k (ιK ξ + x)) : ℂ) = ∑' ξ : K, (k (ιK ξ + x) : ℂ) :=
-          Complex.ofReal_tsum _
-        rw [← he] at H
-        simpa only [c, P, Function.comp_apply, Complex.ofReal_re] using congrArg Complex.re H
+    · have hh : Continuous (fun x ↦ ∑' ξ : K, k (ιK ξ + x)) := by
+        have h := (continuous_tsum_comp_mul_add_algebraMap hkS).comp
+          ((continuous_const (y := (1 : IdeleGroup (𝓞 K) K))).prodMk continuous_id)
+        refine (Complex.continuous_re.comp h).congr fun x ↦ ?_
+        simp only [Function.comp_apply, id_eq, Units.val_one, one_mul, add_comm x,
+          ← Complex.ofReal_tsum, Complex.ofReal_re]
       exact hF.1.mul hh.aestronglyMeasurable
     · rw [← Complex.norm_real, ← hsum]
       have hs : Summable fun ξ ↦ ‖G ξ x‖ := by simpa only [hGc] using hc.mul_right ‖F x‖
@@ -181,7 +177,10 @@ theorem integrable_and_integral_mul_tsum_eq {F k : 𝔸[K] → ℝ} (hF : Integr
   rw [← integral_complex_ofReal]
   simp only [← hsum, ← integral_tsum_of_summable_integral_norm hG hGsum]
   refine tsum_congr fun ξ ↦ ?_
-  simp [G, P, c, adeleSelfDualFourier_apply, Circle.smul_def, integral_const_mul]
+  rw [integral_const_mul]
+  congr 1
+  simp only [P, adeleSelfDualFourier_apply, map_neg, mul_neg, neg_neg, Circle.smul_def,
+    smul_eq_mul]
 
 /-- The integral against a periodized nonnegative test function of mass one is bounded by the
 absolute sum of the Fourier samples of the integrable function being averaged. -/
@@ -219,8 +218,9 @@ private theorem integral_mul_tsum_le {F k : 𝔸[K] → ℝ} (hF : Integrable F 
 integrable function (nonnegative almost everywhere suffices) is bounded by a uniform bound for
 finite absolute sums of its Fourier transform at rational frequencies, provided the function is
 lower semicontinuous at the sample points. The transform uses the self-dual Haar measure. -/
-theorem sum_le_of_adelic_fourier {F : 𝔸[K] → ℝ} (T : Finset K) (hF : Integrable F μ)
-    (hF₀ : 0 ≤ᵐ[μ] F) (hcont : ∀ t ∈ T, LowerSemicontinuousAt F (ιK t)) {B : ℝ}
+theorem sum_le_of_sum_norm_adeleSelfDualFourier_le {F : 𝔸[K] → ℝ} (T : Finset K)
+    (hF : Integrable F μ) (hF₀ : 0 ≤ᵐ[μ] F) (hcont : ∀ t ∈ T, LowerSemicontinuousAt F (ιK t))
+    {B : ℝ}
     (hB : ∀ s : Finset K, ∑ ξ ∈ s, ‖adeleSelfDualFourier K (fun x ↦ (F x : ℂ)) (ιK ξ)‖ ≤ B) :
     ∑ t ∈ T, F (ιK t) ≤ B := by
   classical
