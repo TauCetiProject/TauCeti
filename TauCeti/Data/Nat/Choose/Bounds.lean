@@ -49,6 +49,9 @@ for nonnegative `u` and `v`.
   (m + A) ^ m` for `0 ≤ A` in an ordered commutative semiring.
 * `Nat.sum_range_factorial_mul_pow_le`: `∑_{k ≤ m} k! · A ^ k ≤ (1 + m A) ^ m` for `0 ≤ A` in an
   ordered commutative semiring.
+* `Nat.sum_range_choose_mul_descFactorial_mul_pow_mul_pow_le`: the Leibniz coefficient sum
+  `∑_{k ≤ m} C(m, k) n.descFactorial k · A ^ (n - k) · B ^ (m - k) ≤ (1 + B) ^ m (m + A) ^ n` for
+  `0 ≤ A` and `0 ≤ B`, bounding the iterated derivatives of `z ^ n e ^ (w z)`.
 * `Nat.pow_mul_sum_range_choose_mul_mul`: weighting the terms of a binomial sum
   `∑_{i ≤ n} C(n, i) aᵢ bₙ₋ᵢ` by the powers of `h` matching their indices, as in the Leibniz rule
   in scaled units.
@@ -175,6 +178,46 @@ theorem Nat.sum_range_factorial_mul_pow_le {α : Type*} [CommSemiring α] [Parti
   simpa only [one_pow, mul_one] using Nat.sum_range_mul_pow_mul_pow_le m
     (fun k hk ↦ (Nat.factorial_le_pow k).trans ((Nat.pow_le_pow_left hk k).trans
       (Nat.le_mul_of_pos_left _ (Nat.choose_pos hk)))) hA zero_le_one
+
+/-- The coefficient sum of the Leibniz rule for the `m`-th derivative of `z ^ n e ^ (w z)`:
+`∑_{k ≤ m} C(m, k) n (n - 1) ⋯ (n - k + 1) · A ^ (n - k) · B ^ (m - k) ≤ (1 + B) ^ m (m + A) ^ n`
+for `0 ≤ A` and `0 ≤ B`. Here `C(m, k) n (n - 1) ⋯ (n - k + 1) = C(n, k) m (m - 1) ⋯ (m - k + 1)
+≤ C(n, k) m ^ k`, the terms with `k > n` vanish, and the binomial theorem sums the rest. -/
+theorem Nat.sum_range_choose_mul_descFactorial_mul_pow_mul_pow_le {α : Type*} [CommSemiring α]
+    [PartialOrder α] [IsOrderedRing α] (m n : ℕ) {A B : α} (hA : 0 ≤ A) (hB : 0 ≤ B) :
+    ∑ k ∈ range (m + 1), (m.choose k * n.descFactorial k : α) * A ^ (n - k) * B ^ (m - k) ≤
+      (1 + B) ^ m * (m + A) ^ n := by
+  have hB1 : 1 ≤ 1 + B := le_add_of_nonneg_right hB
+  -- Bound the terms with `k ≤ m` by `(1 + B) ^ m` times the binomial terms of `(m + A) ^ n`.
+  have hterm (k : ℕ) :
+      (m.choose k * n.descFactorial k : α) * A ^ (n - k) * B ^ (m - k) ≤
+        (1 + B) ^ m * ((m : α) ^ k * A ^ (n - k) * n.choose k) := by
+    have hc : m.choose k * n.descFactorial k ≤ n.choose k * m ^ k :=
+      calc m.choose k * n.descFactorial k = n.choose k * m.descFactorial k := by
+            rw [Nat.descFactorial_eq_factorial_mul_choose,
+              Nat.descFactorial_eq_factorial_mul_choose]
+            ring
+        _ ≤ n.choose k * m ^ k := Nat.mul_le_mul_left _ (m.descFactorial_le_pow k)
+    have hc' : (m.choose k * n.descFactorial k : α) ≤ (n.choose k * m ^ k : ℕ) := by
+      simpa only [Nat.cast_mul] using Nat.mono_cast (α := α) hc
+    have hBm : B ^ (m - k) ≤ (1 + B) ^ m :=
+      (pow_le_pow_left₀ hB (le_add_of_nonneg_left zero_le_one) _).trans
+        (pow_le_pow_right₀ hB1 (Nat.sub_le m k))
+    calc (m.choose k * n.descFactorial k : α) * A ^ (n - k) * B ^ (m - k)
+        ≤ (n.choose k * m ^ k : ℕ) * A ^ (n - k) * (1 + B) ^ m := by gcongr
+      _ = _ := by push_cast; ring
+  -- The binomial terms of `(m + A) ^ n` with `k > n` vanish.
+  have hsum : ∑ k ∈ range (m + 1), (m : α) ^ k * A ^ (n - k) * n.choose k ≤ (m + A) ^ n := by
+    rw [add_pow]
+    rcases le_total (m + 1) (n + 1) with h | h
+    · exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 h) fun _ _ _ ↦ by positivity
+    · refine (sum_subset (range_subset_range.2 h) fun k _ hk ↦ ?_).ge
+      rw [Nat.choose_eq_zero_of_lt (by simpa using hk), Nat.cast_zero, mul_zero]
+  calc _ ≤ ∑ k ∈ range (m + 1), (1 + B) ^ m * ((m : α) ^ k * A ^ (n - k) * n.choose k) :=
+        sum_le_sum fun k _ ↦ hterm k
+    _ = (1 + B) ^ m * ∑ k ∈ range (m + 1), (m : α) ^ k * A ^ (n - k) * n.choose k := by
+        rw [mul_sum]
+    _ ≤ _ := mul_le_mul_of_nonneg_left hsum (pow_nonneg (zero_le_one.trans hB1) _)
 
 /-- Weighting the terms of a binomial sum by the powers of `h` matching their indices:
 `hⁿ ∑_{i ≤ n} C(n, i) aᵢ bₙ₋ᵢ = ∑_{i ≤ n} C(n, i) (hⁱ aᵢ) (hⁿ⁻ⁱ bₙ₋ᵢ)`. -/
