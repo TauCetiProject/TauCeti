@@ -10,6 +10,7 @@ public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Sequences
 public import TauCeti.Order.Filter.AtTopBot
 public import TauCeti.Topology.Semicontinuity.Basic
+public import TauCeti.Topology.Semicontinuity.Sequences
 
 /-!
 # Γ-convergence
@@ -56,6 +57,10 @@ subsequences on every topological space.
 * `TauCeti.TendstoGamma.add_tendsto` and `TauCeti.TendstoGamma.add_continuous`: Γ-convergence is
   stable under adding continuously converging real functions, in particular a fixed continuous
   one.
+* `TauCeti.SeqLowerSemicontinuous.tendstoGamma_of_le`: functionals lying above a sequentially
+  lower semicontinuous `f`, with recovery sequences, Γ-converge to `f`.
+* `TauCeti.TendstoGamma.isMinOn_and_tendsto_of_almostMinimizer`: a limit of almost minimizers
+  minimizes the Γ-limit, and the values converge.
 * `TauCeti.TendstoGamma.isMinOn_of_tendsto`: cluster points of minimizers are minimizers, on
   every topological space.
 * `TauCeti.TendstoGamma.tendsto_iInf` and `TauCeti.TendstoGamma.exists_isMinOn`: the
@@ -341,6 +346,17 @@ theorem _root_.LowerSemicontinuous.tendstoGamma_const {g : X → EReal}
     (hg.le_liminf x).trans (hu.liminf_le_liminf_comp (u := g))
   exists_tendsto_limsup_le x := ⟨fun _ ↦ x, tendsto_const_nhds, by simp⟩
 
+/-- Functionals `F n` that lie above a sequentially lower semicontinuous functional `f`
+Γ-converge to `f` as soon as every point has a recovery sequence: the liminf inequality is
+automatic. -/
+theorem _root_.TauCeti.SeqLowerSemicontinuous.tendstoGamma_of_le (hf : SeqLowerSemicontinuous f)
+    (hle : ∀ n, f ≤ F n)
+    (hrec : ∀ x, ∃ u : ℕ → X, Tendsto u atTop (𝓝 x) ∧ limsup (fun n ↦ F n (u n)) atTop ≤ f x) :
+    TendstoGamma F f where
+  le_liminf x u hu := (hf.le_liminf x hu).trans
+    (liminf_le_liminf (Eventually.of_forall fun n ↦ hle n (u n)))
+  exists_tendsto_limsup_le := hrec
+
 /-- The upper limit of the infima of a Γ-converging sequence is at most the infimum of the
 Γ-limit. -/
 theorem limsup_iInf_le (h : TendstoGamma F f) :
@@ -349,17 +365,37 @@ theorem limsup_iInf_le (h : TendstoGamma F f) :
     obtain ⟨u, -, hle⟩ := h.exists_tendsto_limsup_le x
     exact (limsup_le_limsup (Eventually.of_forall fun n ↦ iInf_le _ (u n))).trans hle
 
+/-- **Convergence of almost minimizers.** If `F n` Γ-converges to `f`, the points `u n` are
+eventually minimizers of `F n` up to an error `ε n` that tends to `0`, that is
+`F n (u n) ≤ (⨅ v, F n v) + ε n`, and `u n → x₀`, then `x₀` minimizes `f` and
+`F n (u n) → f x₀`. -/
+theorem isMinOn_and_tendsto_of_almostMinimizer (h : TendstoGamma F f) {ε : ℕ → ℝ}
+    (hε : Tendsto ε atTop (𝓝 0)) (hu : ∀ᶠ n in atTop, F n (u n) ≤ (⨅ v, F n v) + ε n)
+    {x₀ : X} (hx₀ : Tendsto u atTop (𝓝 x₀)) :
+    IsMinOn f univ x₀ ∧ Tendsto (fun n ↦ F n (u n)) atTop (𝓝 (f x₀)) := by
+  have hε' : Tendsto (fun n ↦ (ε n : EReal)) atTop (𝓝 0) :=
+    (continuous_coe_real_ereal.tendsto _).comp hε
+  -- The upper limit of the values is below `f y` for every `y`, by a recovery sequence for `y`.
+  have hsup (y : X) : limsup (fun n ↦ F n (u n)) atTop ≤ f y := by
+    obtain ⟨v, -, hle⟩ := h.exists_tendsto_limsup_le y
+    calc limsup (fun n ↦ F n (u n)) atTop ≤ limsup (fun n ↦ F n (v n) + ε n) atTop :=
+          limsup_le_limsup (hu.mono fun n hn ↦ hn.trans (by gcongr; exact iInf_le _ (v n)))
+      _ ≤ limsup (fun n ↦ F n (v n)) atTop + limsup (fun n ↦ (ε n : EReal)) atTop :=
+          EReal.limsup_add_le (.inr (by simp [hε'.limsup_eq])) (.inr (by simp [hε'.limsup_eq]))
+      _ ≤ f y := by rw [hε'.limsup_eq, add_zero]; exact hle
+  have hinf := h.le_liminf hx₀
+  exact ⟨fun y _ ↦ hinf.trans (le_trans liminf_le_limsup (hsup y)),
+    tendsto_of_le_liminf_of_limsup_le hinf (hsup x₀)⟩
+
 /-- Cluster points of minimizers are minimizers: if `u n` minimizes `F n` and `u (φ k) → x₀`
 along a subsequence, then `x₀` minimizes the Γ-limit `f`. -/
 theorem isMinOn_of_tendsto (h : TendstoGamma F f) (hu : ∀ n, IsMinOn (F n) univ (u n))
     {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) {x₀ : X} (hx₀ : Tendsto (u ∘ φ) atTop (𝓝 x₀)) :
-    IsMinOn f univ x₀ := fun y _ ↦ by
-  obtain ⟨v, _, hle⟩ := (h.comp hφ).exists_tendsto_limsup_le y
-  calc f x₀ ≤ liminf (fun k ↦ F (φ k) (u (φ k))) atTop := (h.comp hφ).le_liminf hx₀
-    _ ≤ liminf (fun k ↦ F (φ k) (v k)) atTop :=
-        liminf_le_liminf (Eventually.of_forall fun k ↦ hu (φ k) (mem_univ (v k)))
-    _ ≤ limsup (fun k ↦ F (φ k) (v k)) atTop := liminf_le_limsup
-    _ ≤ f y := hle
+    IsMinOn f univ x₀ :=
+  ((h.comp hφ).isMinOn_and_tendsto_of_almostMinimizer (ε := fun _ ↦ 0) tendsto_const_nhds
+    (Eventually.of_forall fun k ↦ by
+      rw [EReal.coe_zero, add_zero]
+      exact le_iInf fun v ↦ hu (φ k) (mem_univ v)) hx₀).1
 
 variable [FirstCountableTopology X]
 
