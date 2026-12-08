@@ -69,11 +69,7 @@ private theorem exists_toBlocks₂₁_eq_zero (A : Matrix n n K) (B : Matrix n m
   · ext a b
     rw [Matrix.mul_assoc, basis_toMatrix_basisFun_mul]
     refine Basis.sumQuot_repr_inr_of_mem _ _ _ ?_ a
-    have : (A * (Pi.basisFun K n).toMatrix v).col (Sum.inl b) = A *ᵥ v (Sum.inl b) := by
-      ext i
-      rw [col_apply, Matrix.mul_apply]
-      simp only [mulVec, dotProduct, Basis.toMatrix_apply, Pi.basisFun_repr]
-    rw [this]
+    rw [col_mul_eq_mulVec_col]
     exact mulVec_mem_reachableSubspace_of_mem (hv_inl b)
   · ext a j
     rw [basis_toMatrix_basisFun_mul]
@@ -136,14 +132,17 @@ theorem exists_kalmanDecomposition (A : Matrix n n K) (B : Matrix n m K) :
   let P : (Matrix n n K)ˣ :=
     ⟨Q.submatrix id e.symm, Q'.submatrix e.symm id,
       by rw [submatrix_mul_equiv, hQQ', submatrix_id_id],
-      by rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hQ'Q, submatrix_one_equiv]⟩
+      (submatrix_mul_equiv Q' Q e.symm (.refl n) e.symm).trans
+        (by rw [hQ'Q, submatrix_one_equiv])⟩
+  have hP : (P : Matrix n n K) = Q.submatrix id e.symm := rfl
+  have hPinv : (↑P⁻¹ : Matrix n n K) = Q'.submatrix e.symm id := rfl
   have hPA : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n K) * A * (P : Matrix n n K)) =
       Q' * A * Q := by
-    rw [Units.val_mk, Units.inv_mk, Units.val_mk, reindex_apply,
-      ← submatrix_mul_equiv _ _ _ (.refl n), ← submatrix_mul_equiv _ _ _ (.refl n)]
-    simp [P]
+    rw [hP, hPinv, reindex_apply, ← submatrix_mul_equiv _ _ _ (.refl n),
+      ← submatrix_mul_equiv _ _ _ (.refl n)]
+    simp
   have hPB : reindex e.symm (Equiv.refl m) ((↑P⁻¹ : Matrix n n K) * B) = Q' * B := by
-    rw [Units.inv_mk, Units.val_mk, reindex_apply, ← submatrix_mul_equiv _ _ _ (.refl n)]
+    rw [hPinv, reindex_apply, ← submatrix_mul_equiv _ _ _ (.refl n)]
     simp
   set M := Q' * A * Q
   have hblocks : fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ 0 M.toBlocks₂₂ = M := by
