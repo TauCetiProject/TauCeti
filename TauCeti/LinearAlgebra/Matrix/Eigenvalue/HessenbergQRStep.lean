@@ -71,6 +71,12 @@ namespace Matrix
 
 variable {K : Type*} [Field K] {n : ℕ}
 
+/-- Extending a vector by a last coordinate `0` drops the last column from the product. -/
+private theorem mulVec_snoc_zero {m : Type*} (A : Matrix m (Fin (n + 1)) K) (v : Fin n → K) :
+    A *ᵥ Fin.snoc v 0 = A.submatrix id Fin.castSucc *ᵥ v := by
+  ext i
+  simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
+
 /-- In a factorization `M = Q * R` of an unreduced Hessenberg matrix `M` of order `n + 1` with
 `R` upper triangular, the diagonal entries `R j j` with `j < n` are nonzero. The factor `Q` is
 arbitrary. -/
@@ -87,15 +93,16 @@ theorem IsUpperTriangular.apply_castSucc_castSucc_ne_zero_of_eq_mul
   set w : Fin (n + 1) → K := Fin.snoc v 0
   have hRw : R *ᵥ w = 0 := by
     have hRl (a : Fin n) : R (Fin.last n) a.castSucc = 0 := hR (Fin.castSucc_lt_last a)
+    rw [mulVec_snoc_zero]
     ext i
     induction i using Fin.lastCases with
-    | last => simp [w, mulVec, dotProduct, Fin.sum_univ_castSucc, hRl]
-    | cast i => simpa [w, T, mulVec, dotProduct, Fin.sum_univ_castSucc] using congr_fun hTv i
+    | last => simp [mulVec, hRl]
+    | cast i => exact congr_fun hTv i
   have hMw : M *ᵥ w = 0 := by rw [hQR, ← mulVec_mulVec, hRw, mulVec_zero]
   -- But the rows `1, …, n` of the columns `0, …, n - 1` of `M` form a nonsingular matrix.
-  refine hv (eq_zero_of_mulVec_eq_zero hM.det_submatrix_succ_castSucc_ne_zero ?_)
-  ext i
-  simpa [w, mulVec, dotProduct, Fin.sum_univ_castSucc] using congr_fun hMw i.succ
+  rw [mulVec_snoc_zero] at hMw
+  exact hv (eq_zero_of_mulVec_eq_zero hM.det_submatrix_succ_castSucc_ne_zero
+    (funext fun i ↦ congr_fun hMw i.succ))
 
 /-- If `Q * R` is upper Hessenberg of order `n + 1`, `R` is upper triangular and the diagonal
 entries `R j j` with `j < n` are nonzero, then `Q` is upper Hessenberg. -/
@@ -128,15 +135,24 @@ theorem IsUpperHessenberg.of_mul_isUpperTriangular {Q R : Matrix (Fin (n + 1)) (
   · rw [submatrix_apply, id, h _ _ (by simp at hji ⊢; omega), zero_mul]
   · rw [hTinv hjb, mul_zero]
 
+/-- In a factorization `H - k • 1 = Q * R` of an upper Hessenberg `H` of order `n + 1` with `R`
+upper triangular and nonzero diagonal entries `R j j`, `j < n`, the factor `Q` is upper
+Hessenberg. -/
+private theorem IsUpperHessenberg.isUpperHessenberg_of_sub_smul_one_eq_mul
+    {H Q R : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hH : H.IsUpperHessenberg) (k : K)
+    (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R)
+    (hd : ∀ j : Fin n, R j.castSucc j.castSucc ≠ 0) : Q.IsUpperHessenberg :=
+  (hQR ▸ hH.sub_smul_one k).of_mul_isUpperTriangular hR hd
+
 /-- The step `R * Q + k • 1` from `H - k • 1 = Q * R` is upper Hessenberg as soon as `H` is
 upper Hessenberg, `R` is upper triangular and the diagonal entries `R j j` with `j < n` are
 nonzero. -/
 theorem IsUpperHessenberg.shiftedQRStep_of_apply_castSucc_castSucc_ne_zero
     {H Q R : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hH : H.IsUpperHessenberg) (k : K)
     (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R)
-    (hd : ∀ j : Fin n, R j.castSucc j.castSucc ≠ 0) : (R * Q + k • 1).IsUpperHessenberg := by
-  have hQ : Q.IsUpperHessenberg := (hQR ▸ hH.sub_smul_one k).of_mul_isUpperTriangular hR hd
-  exact (hR.mul_isUpperHessenberg hQ).add_smul_one k
+    (hd : ∀ j : Fin n, R j.castSucc j.castSucc ≠ 0) : (R * Q + k • 1).IsUpperHessenberg :=
+  (hR.mul_isUpperHessenberg
+    (hH.isUpperHessenberg_of_sub_smul_one_eq_mul k hR hQR hd)).add_smul_one k
 
 /-- The subdiagonal of the step `R * Q + k • 1` from `H - k • 1 = Q * R`, for `H` upper
 Hessenberg and `R` upper triangular with nonzero diagonal entries `R j j`, `j < n`:
@@ -147,7 +163,7 @@ theorem IsUpperHessenberg.shiftedQRStep_apply_succ_castSucc_mul
     (hd : ∀ j : Fin n, R j.castSucc j.castSucc ≠ 0) (j : Fin n) :
     (R * Q + k • 1) j.succ j.castSucc * R j.castSucc j.castSucc =
       R j.succ j.succ * H j.succ j.castSucc := by
-  have hQ : Q.IsUpperHessenberg := (hQR ▸ hH.sub_smul_one k).of_mul_isUpperTriangular hR hd
+  have hQ := hH.isUpperHessenberg_of_sub_smul_one_eq_mul k hR hQR hd
   have hne : j.succ ≠ j.castSucc := (Fin.castSucc_lt_succ : j.castSucc < j.succ).ne'
   have hstep : (R * Q) j.succ j.castSucc = R j.succ j.succ * Q j.succ j.castSucc := by
     simpa using hR.mul_apply_succ hQ j.castSucc
@@ -158,6 +174,19 @@ theorem IsUpperHessenberg.shiftedQRStep_apply_succ_castSucc_mul
     simpa using hQ.mul_apply_succ hR (not_isMax_of_lt j.castSucc_lt_last)
   rw [Matrix.add_apply, Matrix.smul_apply, one_apply_ne hne, smul_zero, add_zero, hstep, hH',
     mul_assoc]
+
+/-- For an unreduced Hessenberg `H` of order `n + 1` and a factorization `H - k • 1 = Q * R` with
+`R` upper triangular, the subdiagonal entry `(R * Q + k • 1) (j + 1) j` of the shifted QR step is
+nonzero as soon as `R (j + 1) (j + 1)` is. -/
+theorem IsUnreducedHessenberg.shiftedQRStep_apply_succ_castSucc_ne_zero
+    {H Q R : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hH : H.IsUnreducedHessenberg) (k : K)
+    (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R) (j : Fin n)
+    (hj : R j.succ j.succ ≠ 0) : (R * Q + k • 1) j.succ j.castSucc ≠ 0 := by
+  intro h
+  have := hH.isUpperHessenberg.shiftedQRStep_apply_succ_castSucc_mul k hR hQR
+    (hR.apply_castSucc_castSucc_ne_zero_of_eq_mul (hH.sub_smul_one k) hQR) j
+  rw [h, zero_mul] at this
+  exact mul_ne_zero hj (hH.apply_succ_castSucc_ne_zero j) this.symm
 
 /-- **Hessenberg form is preserved.** If `H` is upper Hessenberg, `H - k • 1 = Q * R` with `R`
 upper triangular and `H - k • 1` is nonsingular, then the shifted QR step `R * Q + k • 1` is
@@ -196,11 +225,8 @@ theorem IsUnreducedHessenberg.shiftedQRStep {H Q R : Matrix (Fin n) (Fin n) K}
   | succ n =>
     rw [hQR, det_mul] at hk
     have hd : ∀ i, R i i ≠ 0 := hR.det_ne_zero_iff.1 (right_ne_zero_of_mul hk)
-    refine isUnreducedHessenberg_fin_succ_iff.2
-      ⟨hH.isUpperHessenberg_shiftedQRStep k hR hQR, fun j h ↦ ?_⟩
-    have := hH.isUpperHessenberg.shiftedQRStep_apply_succ_castSucc_mul k hR hQR (fun j ↦ hd _) j
-    rw [h, zero_mul] at this
-    exact mul_ne_zero (hd _) (hH.apply_succ_castSucc_ne_zero j) this.symm
+    exact isUnreducedHessenberg_fin_succ_iff.2 ⟨hH.isUpperHessenberg_shiftedQRStep k hR hQR,
+      fun j ↦ hH.shiftedQRStep_apply_succ_castSucc_ne_zero k hR hQR j (hd _)⟩
 
 /-- **Deflation.** If `H` is unreduced Hessenberg of order `n + 1`, `H - k • 1 = Q * R` with `Q`
 nonsingular and `R` upper triangular, and `k` is an eigenvalue of `H`, then the last row of the
@@ -239,13 +265,10 @@ theorem IsUnreducedHessenberg.isUnreducedHessenberg_submatrix_castSucc_shiftedQR
   | zero => exact isUnreducedHessenberg_fin_iff.2 ⟨fun i ↦ i.elim0, fun i ↦ i.elim0⟩
   | succ n =>
     refine isUnreducedHessenberg_fin_succ_iff.2 ⟨isUpperHessenberg_fin_iff.2 fun i j hji ↦
-      isUpperHessenberg_fin_iff.1 hHess _ _ (by simpa using hji), fun j h ↦ ?_⟩
-    have := hH.isUpperHessenberg.shiftedQRStep_apply_succ_castSucc_mul k hR hQR hd j.castSucc
-    have hHne := hH.apply_succ_castSucc_ne_zero j.castSucc
-    rw [show j.castSucc.succ = j.succ.castSucc from Fin.ext (by simp)] at this hHne
-    rw [Matrix.submatrix_apply] at h
-    rw [h, zero_mul] at this
-    exact mul_ne_zero (hd j.succ) hHne this.symm
+      isUpperHessenberg_fin_iff.1 hHess _ _ (by simpa using hji), fun j ↦ ?_⟩
+    have := hH.shiftedQRStep_apply_succ_castSucc_ne_zero k hR hQR j.castSucc
+    rw [Fin.succ_castSucc] at this
+    exact this (hd j.succ)
 
 /-- A shifted QR step `R * Q + k • 1` from `H - k • 1 = Q * R` with `Q` unitary is Hermitian
 when `H` is. When the step is also upper Hessenberg (for instance by
