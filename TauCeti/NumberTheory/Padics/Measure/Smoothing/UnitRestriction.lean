@@ -102,19 +102,22 @@ theorem psiSeries_smoothingSeries {a : ℕ} (ha : IsUnit (a : ℤ_[p])) :
   set S : ℤ_[p]⟦X⟧ := ∑ j ∈ range p, ((1 + X) ^ a) ^ j
   -- `(1 + T) ^ (p a) - 1 = S ((1 + T) ^ a - 1)`, hence `f_(p a) = S f_a`
   have hS : S * ((1 + X) ^ a - 1) = (1 + X) ^ (p * a) - 1 := by
-    rw [geom_sum_mul, ← pow_mul, mul_comm]
+    rw [geom_sum_mul, ← pow_mul, Nat.mul_comm a p]
   have hSf : S * cyclotomicSeries a = cyclotomicSeries (p * a) := X_mul_cancel <| by
     rw [mul_left_comm, X_mul_cyclotomicSeries, hS, X_mul_cyclotomicSeries]
-  rw [eq_smoothingSeries_iff, X_mul_cyclotomicSeries]
-  calc ((1 + X) ^ a - 1) * psiSeries p F
-      = psiSeries p (S * (X * cyclotomicSeries a * F)) := by
-        rw [sub_mul, one_mul, ← psiSeries_one_add_X_pow_mul_mul, ← map_sub, ← sub_one_mul, ← hS,
-          X_mul_cyclotomicSeries, mul_assoc]
-    _ = cyclotomicSeries a - C (a : ℤ_[p]) := by
-        rw [smoothingSeries_spec, mul_sub, hSf, map_sub, psiSeries_cyclotomicSeries_mul,
-          mul_comm, ← smul_eq_C_mul, map_smul,
-          psiSeries_sum_one_add_X_pow_mul (PadicInt.isUnit_natCast_iff.1 ha), smul_eq_C_mul,
-          mul_one]
+  -- semilinearity of `ψ`: `ψ (((1 + T) ^ (p a) - 1) G) = ((1 + T) ^ a - 1) ψ G`
+  have hψ (G : ℤ_[p]⟦X⟧) :
+      psiSeries p (((1 + X) ^ (p * a) - 1) * G) = ((1 + X) ^ a - 1) * psiSeries p G := by
+    rw [sub_one_mul, map_sub, psiSeries_one_add_X_pow_mul_mul, sub_one_mul]
+  -- `ψ S = 1`, as `ψ` kills `(1 + T) ^ (a j)` for `0 < j < p`
+  have hψS : psiSeries p S = 1 :=
+    psiSeries_sum_one_add_X_pow_mul (PadicInt.isUnit_natCast_iff.1 ha)
+  -- multiplying the defining equation of `F` by `S`
+  have hSF : ((1 + X) ^ (p * a) - 1) * F = cyclotomicSeries (p * a) - (a : ℤ_[p]) • S := by
+    rw [← hS, ← hSf, ← X_mul_cyclotomicSeries, smul_eq_C_mul]
+    linear_combination S * smoothingSeries_spec a ha
+  rw [eq_smoothingSeries_iff, X_mul_cyclotomicSeries, ← hψ, hSF, map_sub, map_smul,
+    psiSeries_cyclotomicSeries_mul, hψS, smul_eq_C_mul, mul_one]
 
 end TauCeti
 
