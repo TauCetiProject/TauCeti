@@ -101,14 +101,21 @@ theorem weylGauge_one_apply (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
     weylGauge ι μ e π 1 ξ = ‖ι ∘ ξ‖ := by
   simp [weylGauge_apply]
 
+/-- The translations by `x` and `y` compose to the translation by `x * y`:
+`ρ(π(x y)) = ρ(π(x)) ρ(π(y))` as matrices. -/
+theorem coe_prodSchurRep_map_mul (x y : G) :
+    (prodSchurRep μ e (π (x * y))).val =
+      (prodSchurRep μ e (π x)).val * (prodSchurRep μ e (π y)).val := by
+  rw [map_mul, map_mul, Units.val_mul]
+
 /-- **Invariance under rational points.** If `ι(ξ') = ρ(π(h)) ι(ξ)`, then the gauge of `ξ'` at
 `h g` is the gauge of `ξ` at `g`. -/
 theorem weylGauge_mul_apply_of_comp_eq (h g : G) {ξ ξ' : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S}
     (hξ : ι ∘ ξ' = (prodSchurRep μ e (π h)).val *ᵥ (ι ∘ ξ)) :
     weylGauge ι μ e π (h * g) ξ' = weylGauge ι μ e π g ξ := by
-  -- `(h g)⁻¹ = g⁻¹ h⁻¹`, and `ρ(π(h⁻¹))` cancels `ρ(π(h))`.
-  rw [weylGauge_apply, weylGauge_apply, hξ, mulVec_mulVec, ← Units.val_mul, ← map_mul,
-    ← map_mul, _root_.mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
+  -- `ρ(π((h g)⁻¹)) ρ(π(h)) = ρ(π(g⁻¹ h⁻¹ h)) = ρ(π(g⁻¹))`.
+  simp only [weylGauge_apply, hξ, mulVec_mulVec, ← coe_prodSchurRep_map_mul, _root_.mul_inv_rev,
+    inv_mul_cancel_right]
 
 /-- **Invariance under integral points.** If `π(k)` is the image of a family of invertible
 matrices over the closed unit ball `{x | ‖x‖ ≤ 1}` of `R`, then the gauge at `g k` is the gauge
@@ -128,7 +135,7 @@ theorem weylGauge_mul_of_integral [IsUltrametricDist R] (g : G) {k : G}
 /-- The gauge is homogeneous for the absolute value of scalars under `ι`. -/
 theorem weylGauge_smul (g : G) (c : S) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
     weylGauge ι μ e π g (c • ξ) = ‖ι c‖ * weylGauge ι μ e π g ξ := by
-  have hc : ι ∘ (c • ξ) = ι c • (ι ∘ ξ) := funext fun T ↦ map_mul ι c (ξ T)
+  have hc : ι ∘ (c • ξ) = ι c • (ι ∘ ξ) := funext fun T ↦ by simp
   rw [weylGauge_apply, weylGauge_apply, hc, mulVec_smul, norm_smul]
 
 /-- The gauge is ultrametric. -/
@@ -183,8 +190,8 @@ theorem norm_dotProduct_prodGramMatrix_mulVec_le_one [IsUltrametricDist R] {ι�
         rw [← vecMul_transpose B, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec,
           Matrix.mul_assoc]
       _ = (ι₁ ∘ u) ⬝ᵥ (prodGramMatrix R N μ *ᵥ (ι₂ ∘ v)) := by
-        rw [← prodGramMatrix_mul_prodSchurRep hπ, Matrix.mul_assoc, ← Units.val_mul, ← map_mul,
-          ← map_mul, mul_inv_cancel, map_one, map_one, Units.val_one, Matrix.mul_one]
+        simp only [B, A, ← prodGramMatrix_mul_prodSchurRep hπ, Matrix.mul_assoc,
+          ← coe_prodSchurRep_map_mul, mul_inv_cancel, map_one, Units.val_one, Matrix.mul_one]
   have hx : ‖B *ᵥ (ι₁ ∘ u)‖ ≤ 1 := by rwa [weylGauge_apply] at hu
   have hy : ‖A *ᵥ (ι₂ ∘ v)‖ ≤ 1 := by rwa [weylGauge_apply] at hv
   -- The Gram matrix has integer entries, so the pairing of `x` and `y` is integral.
