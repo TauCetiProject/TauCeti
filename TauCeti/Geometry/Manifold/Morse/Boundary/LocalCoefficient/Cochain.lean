@@ -388,6 +388,16 @@ theorem _root_.TauCeti.mem_twistedMorseCochainGrading_iff {k : ℤ}
       ∀ p : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ k → a p = 0 :=
   mem_piDegreePiece_iff
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+variable (f L) in
+/-- The Morse-index grading of the cochains is the grading of the product by the degree
+`p ↦ ind p`. -/
+theorem _root_.TauCeti.twistedMorseCochainGrading_eq_piDegreePiece :
+    twistedMorseCochainGrading f L =
+      piDegreePiece R _ fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
+  (rfl)
+
 /-- **The coboundary has degree one.** It raises the Morse index by one. -/
 theorem isHomogeneous_twistedMorseCoboundary :
     LinearMap.IsHomogeneous (hX.twistedMorseCoboundary 𝔬 L hf) (twistedMorseCochainGrading f L)
