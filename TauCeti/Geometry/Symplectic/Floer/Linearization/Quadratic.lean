@@ -19,8 +19,8 @@ the domain, the Hamiltonian vector fields `-2 A i y` and `-2 B i y` are complex 
 zeroth-order part of the linearized Floer operator is multiplication by the complex scalar
 `2 (A i - B)`, along every map
 (`TauCeti.SymplecticForm.floerLinearizationCoeff_imInnerSymplecticForm_mul_norm_sq`). The quadratic
-model operators on the pair of pants and on spheres with moving input ends, whose perturbations take
-this form, are computed from it.
+model operators on the plane, on the pair of pants and on spheres with moving input ends, whose
+perturbations take this form, are computed from it.
 
 ## References
 
