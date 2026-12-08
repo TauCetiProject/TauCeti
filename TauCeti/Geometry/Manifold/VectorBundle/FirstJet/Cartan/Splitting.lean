@@ -202,10 +202,20 @@ theorem splitCartanForm_surjective
   refine h.trans ?_
   -- Along `γ` the value component is the line `r ↦ v + r • w` in `Vₓ`, and the base point is
   -- constant.
-  have hπγ : mfderiv 𝓘(𝕜) I
-      (π (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ∘ γ) 0 (1 : 𝕜) = 0 :=
-    DFunLike.congr_fun (mfderiv_const (I := 𝓘(𝕜)) (I' := I) (c := x) (x := (0 : 𝕜))) (1 : 𝕜)
-  rw [hπγ, map_zero, sub_zero]
+  have hzγ : (fun q : TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ↦
+      TotalSpace.mk' F q.proj q.snd.1) ∘ γ = fun r ↦ TotalSpace.mk' F x (v + r • w) := by
+    funext r
+    simp only [hγ_def, Function.comp_apply, Prod.fst_add, Prod.smul_fst]
+  have hπγ : π (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ∘ γ =
+      fun _ ↦ x := by
+    funext r
+    simp only [hγ_def, Function.comp_apply]
+  have hdπγ : mfderiv 𝓘(𝕜) I
+      (π (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ∘ γ) 0 (1 : 𝕜) = 0 := by
+    rw [hπγ]
+    exact DFunLike.congr_fun (mfderiv_const (I := 𝓘(𝕜)) (I' := I) (c := x) (x := (0 : 𝕜))) (1 : 𝕜)
+  rw [hdπγ, map_zero, sub_zero, hzγ]
+  -- The connector's base point `⟨⟨x, (v, A)⟩.proj, ⟨x, (v, A)⟩.snd.1⟩` is `⟨x, v⟩` by projection.
   exact hcov.connector_mfderiv_add_smul x v w
 
 end Form
