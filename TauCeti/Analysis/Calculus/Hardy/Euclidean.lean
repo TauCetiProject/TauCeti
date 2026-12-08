@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.Calculus.Hardy.Radial.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Support
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.Analysis.Calculus.TaylorIntegral
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Hardy's inequality in a Euclidean space
@@ -23,13 +23,11 @@ compactly supported `C¹` function `ζ` on `E` and `n ≥ 3`,
 `((n - 2) / 2)² ∫ |x|⁻² ζ(x)² dx ≤ ∫ |Dζ(x)|² dx`,
 
 with the left side read as an extended integral. In polar coordinates `x = rω` this is the
-weighted radial Hardy inequality on each ray. In dimension at most two the inequality fails
-because the weighted integral is infinite as soon as `ζ(0) ≠ 0`.
+weighted radial Hardy inequality on each ray. In dimension at most two the weighted integral
+is infinite as soon as `ζ(0) ≠ 0`, ruling out any positive Hardy coefficient.
 
 ## Main results
 
-* `TauCeti.lintegral_eq_lintegral_sphere_lintegral_Ioi`: polar coordinates for extended integrals,
-  `∫ g dμ = ∫_{Sⁿ⁻¹} ∫_0^∞ r^(n-1) g(rω) dr dσ(ω)` with `σ = μ.toSphere`.
 * `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
   when `ζ(0) ≠ 0`.
@@ -50,33 +48,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
-
-/-- **Polar coordinates for extended integrals.** For an additive Haar measure `μ` on a
-nontrivial finite-dimensional real normed space, a measurable nonnegative function
-integrates as `∫ g dμ = ∫_{Sⁿ⁻¹} ∫_0^∞ r^(n-1) g(rω) dr dσ(ω)`, where `σ = μ.toSphere`. -/
-theorem lintegral_eq_lintegral_sphere_lintegral_Ioi (μ : Measure E) [μ.IsAddHaarMeasure]
-    {g : E → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ x, g x ∂μ = ∫⁻ ω : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
-      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * g (r • (ω : E))) ∂μ.toSphere := by
-  have hm := μ.measurePreserving_homeomorphUnitSphereProd
-  have h1 : ∫⁻ x, g x ∂μ = ∫⁻ x : ({0}ᶜ : Set E), g x ∂(μ.comap (↑)) := by
-    rw [lintegral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
-  have hG : Measurable fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g (p.2.val • (p.1 : E)) := by
-    fun_prop
-  have h2 := hm.lintegral_comp_emb (homeomorphUnitSphereProd E).measurableEmbedding
-    (fun p ↦ g (p.2.val • (p.1 : E)))
-  have h3 : ∫⁻ x : ({0}ᶜ : Set E), g x ∂(μ.comap (↑)) =
-      ∫⁻ x : ({0}ᶜ : Set E), g ((homeomorphUnitSphereProd E x).2.val •
-        ((homeomorphUnitSphereProd E x).1 : E)) ∂(μ.comap (↑)) := by
-    congr 1
-    ext x
-    rw [← homeomorphUnitSphereProd_symm_apply_coe, Homeomorph.symm_apply_apply]
-  rw [h1, h3, h2, lintegral_prod _ hG.aemeasurable]
-  congr 1
-  ext ω
-  rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop),
-    ← lintegral_subtype_comap measurableSet_Ioi]
-  rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
 private theorem radial_integral_inv_enorm_sq {ω : E} (hω : ‖ω‖ = 1) {n : ℕ} (hn : 3 ≤ n)
@@ -113,9 +84,8 @@ private theorem hardy_ray {ζ : E → ℝ} (hζ : ContDiff ℝ 1 ζ) (hc : HasCo
   have hf : ContDiff ℝ 1 f := hζ.comp (contDiff_id.smul contDiff_const)
   have hfc : HasCompactSupport f := hc.comp_isClosedEmbedding (isClosedEmbedding_smul_left hω0)
   have hderiv (r : ℝ) : deriv f r = fderiv ℝ ζ (r • ω) ω := by
-    have h1 : HasDerivAt (fun r : ℝ ↦ r • ω) ω r := by
-      simpa using (hasDerivAt_id r).smul_const ω
-    exact ((hζ.differentiable one_ne_zero (r • ω)).hasFDerivAt.comp_hasDerivAt r h1).deriv
+    simpa only [zero_add] using
+      (hζ.differentiable one_ne_zero (0 + r • ω)).deriv_comp_add_smul
   have hD : Integrable (fun r ↦ r ^ (n - 1) * deriv f r ^ 2) := by
     have hd : Continuous (fun r ↦ r ^ (n - 1) * deriv f r ^ 2) :=
       (continuous_id.pow (n - 1)).mul ((hf.continuous_deriv le_rfl).pow 2)
@@ -155,22 +125,10 @@ theorem ofReal_mul_lintegral_inv_enorm_sq_le (μ : Measure E) [μ.IsAddHaarMeasu
   have hζm : Measurable ζ := hζ.continuous.measurable
   have hgm : Measurable fun x ↦ ENNReal.ofReal (‖fderiv ℝ ζ x‖ ^ 2) :=
     ((hζ.continuous_fderiv one_ne_zero).norm.pow 2).measurable.ennreal_ofReal
-  rw [lintegral_eq_lintegral_sphere_lintegral_Ioi μ (by fun_prop),
-    lintegral_eq_lintegral_sphere_lintegral_Ioi μ hgm,
+  rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := μ) (by fun_prop),
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := μ) hgm,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact lintegral_mono fun ω ↦ hardy_ray hζ hc (norm_eq_of_mem_sphere ω) hn
-
-/-- The integral of `1 / x` over `(0, t)` diverges. -/
-private theorem lintegral_Ioo_ofReal_inv_eq_top {t : ℝ} (ht : 0 < t) :
-    ∫⁻ r in Ioo (0 : ℝ) t, ENNReal.ofReal r⁻¹ = ∞ := by
-  by_contra h
-  have hi : IntervalIntegrable (fun x : ℝ ↦ x⁻¹) volume 0 t := by
-    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le ht.le]
-    refine ⟨measurable_inv.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal ?_).2
-      (lt_top_iff_ne_top.2 h)⟩
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-    exact inv_nonneg.2 hx.1.le
-  simp [ht.ne] at hi
 
 private theorem lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial
     (μ : Measure E) [μ.IsAddHaarMeasure]
@@ -183,45 +141,25 @@ private theorem lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial
     have hlt : c < ζ 0 ^ 2 := by rw [hc_def]; linarith [pow_pos (abs_pos.2 h0) 2, sq_abs (ζ 0)]
     obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff_ball.1 (hlim.eventually (lt_mem_nhds hlt))
     exact ⟨δ, hδ, fun x hx ↦ (h x hx).le⟩
-  set t := min δ 1
-  have ht : 0 < t := lt_min hδ one_pos
-  let g : E → ℝ≥0∞ := (ball (0 : E) t).indicator fun x ↦ ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal c
-  have hg : Measurable g := (by fun_prop : Measurable fun x : E ↦ ‖x‖ₑ⁻¹ ^ 2 *
-    ENNReal.ofReal c).indicator measurableSet_ball
-  refine eq_top_mono (lintegral_mono (f := g) fun x ↦ ?_) ?_
-  · by_cases hx : x ∈ ball (0 : E) t
-    · simp only [g, indicator_of_mem hx]
-      gcongr
-      exact hball x (ball_subset_ball (min_le_left _ _) hx)
-    · simp [g, indicator_of_notMem hx]
-  rw [lintegral_eq_lintegral_sphere_lintegral_Ioi μ hg]
-  have hray (ω : sphere (0 : E) 1) : ∫⁻ r in Ioi (0 : ℝ),
-      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * g (r • (ω : E)) = ∞ := by
-    refine eq_top_mono ?_ (ENNReal.mul_eq_top.2 (Or.inr ⟨lintegral_Ioo_ofReal_inv_eq_top ht,
-      (ENNReal.ofReal_pos.2 hc).ne'⟩))
-    rw [← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
-    refine le_trans ?_ (lintegral_mono_set (Ioo_subset_Ioi_self : Ioo (0 : ℝ) t ⊆ Ioi 0))
-    refine setLIntegral_mono' measurableSet_Ioo fun r hr ↦ ?_
-    have hr0 : 0 < r := hr.1
-    have hrω : ‖r • (ω : E)‖ = r := by
-      rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr0.le]
-    have hmem : r • (ω : E) ∈ ball (0 : E) t := by rw [mem_ball_zero_iff, hrω]; exact hr.2
-    simp only [g, indicator_of_mem hmem, ← ofReal_norm, hrω]
-    rw [← ENNReal.ofReal_inv_of_pos hr0, ← ENNReal.ofReal_pow (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    rw [← mul_assoc]
-    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ hc.le)
-    have hr1 : r ≤ 1 := hr.2.le.trans (min_le_right _ _)
-    calc r⁻¹ = r ^ 1 * r⁻¹ ^ 2 := by field_simp
-      _ ≤ r ^ (finrank ℝ E - 1) * r⁻¹ ^ 2 :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0.le hr1 (by omega)) (by positivity)
-  simp only [hray, lintegral_const, ENNReal.top_mul (Measure.measure_univ_ne_zero.2
-    (Measure.toSphere_ne_zero μ))]
+  have hkernel : ∫⁻ x in ball (0 : E) δ, ‖x‖ₑ⁻¹ ^ 2 ∂μ = ∞ := by
+    have hs : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := by
+      have : (finrank ℝ E : ℝ) ≤ 2 := by exact_mod_cast hn
+      linarith
+    have h := setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ)
+      (Ω := ball (0 : E) δ) (x := 0) hs (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hδ)
+    simpa only [zero_sub, eNorm_neg, ENNReal.rpow_neg, ENNReal.rpow_two, ENNReal.inv_pow] using h
+  have htop : ∫⁻ x in ball (0 : E) δ, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal c ∂μ = ∞ := by
+    rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, hkernel,
+      ENNReal.top_mul (ENNReal.ofReal_pos.mpr hc).ne']
+  refine eq_top_mono ?_ htop
+  exact (setLIntegral_mono' measurableSet_ball fun x hx ↦
+    mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hball x hx))).trans
+      (setLIntegral_le_lintegral _ _)
 
 omit [Nontrivial E] in
-/-- **Failure of Hardy's inequality in dimension at most two.** If `ζ` is continuous at the
-origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension at most two. -/
+/-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is
+continuous at the origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension
+at most two. -/
 theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasure]
     (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
