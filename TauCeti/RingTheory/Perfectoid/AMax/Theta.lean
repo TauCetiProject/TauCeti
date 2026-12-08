@@ -11,6 +11,7 @@ import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.Ideal.ApproxKernel
+import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
 # Fontaine's map `θ` on `B⁺_max`: surjectivity and kernel
@@ -22,8 +23,6 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
 
 ## Main results
 
-* `TauCeti.Perfectoid.xi_dvd_of_xi_dvd_natCast_mul`: if `ξ` is regular modulo `p` in `W(S)`, then
-  `ξ ∣ p c` implies `ξ ∣ c`.
 * `TauCeti.Perfectoid.AMax.exists_eq_aeval_add_natCast_mul`: modulo `p`, every element of `A_max`
   is a polynomial in `ξ / p` with coefficients in `W(S)`.
 * `TauCeti.Perfectoid.AMax.exists_eq_algebraMap_add_xiDivP_sub_mul`:
@@ -32,10 +31,8 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
   then `p ^ n y ∈ W(S) + ν ^ n A_max` for every `y ∈ A_max`.
 * `TauCeti.Perfectoid.AMax.exists_natCast_sq_mul_eq_algebraMap_add_mu_mul`: `p ^ 2 A_max` lies in
   `W(S) + μ A_max`.
-* `TauCeti.Perfectoid.BMaxPlus.isUnit_natCast`,
-  `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul`: `p` is a unit of
-  `B⁺_max`, and every `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ B⁺_max`.
-* `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap_wittVector`: on `W(A♭)`, `θ` is Fontaine's map.
+* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul`: every
+  `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ B⁺_max`.
 * `TauCeti.Perfectoid.BMaxPlus.theta_surjective`: `θ : B⁺_max → A[1/p]` is surjective when
   Fontaine's map `W(A♭) → A` is.
 * `TauCeti.Perfectoid.BMaxPlus.ker_theta`: the kernel of `θ` on `B⁺_max` is `ξ B⁺_max` when the
@@ -69,20 +66,6 @@ open _root_.WittVector Polynomial
 namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
-
-/-- If `ξ` is regular modulo `p` in `W(S)`, then `ξ ∣ p c` implies `ξ ∣ c`. -/
-theorem xi_dvd_of_xi_dvd_natCast_mul {ε : S}
-    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε))
-    {c : WittVector p S} (h : xi p ε ∣ p * c) : xi p ε ∣ c := by
-  obtain ⟨d, hd⟩ := h
-  -- `ξ d ∈ (p)`, so `d = p d'` by `hξ`, and `p` cancels
-  have hd₀ : Ideal.Quotient.mk (Ideal.span {(p : WittVector p S)}) d = 0 := hξ (by
-    dsimp only
-    rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, ← hd,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))
-  obtain ⟨d', rfl⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hd₀)
-  exact ⟨d', WittVector.isRegular_natCast.left (by linear_combination hd)⟩
 
 namespace AMax
 
@@ -175,11 +158,6 @@ end AMax
 
 namespace BMaxPlus
 
-/-- `p` is a unit of `B⁺_max = A_max[1/p]`. -/
-theorem isUnit_natCast (ε : S) : IsUnit (p : BMaxPlus p ε) := by
-  simpa only [map_natCast] using IsLocalization.Away.algebraMap_isUnit (S := BMaxPlus p ε)
-    (p : AMax p ε)
-
 /-- Every `y ∈ B⁺_max` has a multiple `p ^ n y` of the form `a + μ z` with `a ∈ W(S)` and
 `z ∈ B⁺_max`. -/
 theorem exists_natCast_pow_mul_eq_algebraMap_add_mu_mul (ε : S) (y : BMaxPlus p ε) :
@@ -206,13 +184,6 @@ variable {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal
   (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
     (xi p ε))
   (hθ : fontaineTheta A p (xi p ε) = 0)
-
-/-- On `W(A♭)`, `BMaxPlus.theta` is Fontaine's map followed by `A → A[1/p]`. -/
-@[simp]
-theorem theta_algebraMap_wittVector (a : WittVector p (PreTilt A p)) :
-    theta p ε hξ hθ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
-      algebraMap A (Localization.Away (p : A)) (fontaineTheta A p a) := by
-  rw [IsScalarTower.algebraMap_apply _ (AMax p ε), theta_algebraMap, AMax.theta_algebraMap]
 
 /-- `θ : B⁺_max → A[1/p]` is surjective when Fontaine's map `W(A♭) → A` is. -/
 theorem theta_surjective (hsurj : Function.Surjective (fontaineTheta A p)) :
@@ -243,13 +214,8 @@ theorem ker_theta (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}
   · -- `θ a` dies in `A[1/p]`, so `p ^ k θ a = 0`, and `ξ ∣ p ^ k a` gives `ξ ∣ a`
     obtain ⟨⟨_, k, rfl⟩, hk⟩ :=
       (IsLocalization.map_eq_zero_iff (Submonoid.powers (p : A)) _ _).mp ha
-    have hdvd : xi p ε ∣ (p : WittVector p (PreTilt A p)) ^ k * a :=
-      (hker' _).mp (by simpa only [map_mul, map_pow, map_natCast] using hk)
-    clear hk
-    induction k with
-    | zero => simpa using hdvd
-    | succ k ih =>
-      exact ih (xi_dvd_of_xi_dvd_natCast_mul p hξ (by rwa [pow_succ', mul_assoc] at hdvd))
+    exact dvd_of_dvd_pow_mul_of_isSMulRegular_quotient WittVector.isRegular_natCast.left hξ
+      ((hker' _).mp (by simpa only [map_mul, map_pow, map_natCast] using hk))
   · rw [RingHom.comp_apply, (hker' a).mpr ha, map_zero]
 
 /-- Let `ν ∈ W(A♭)` divide every `a` with `θ (φ ^ s j a) = 0` for all `j`, where `φ` is the

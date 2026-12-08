@@ -38,6 +38,8 @@ it is not a unit.
   on `W(S) ⧸ (ξ)`.
 * `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
   if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
+* `TauCeti.Perfectoid.xi_dvd_of_xi_dvd_natCast_mul`: if `ξ` is regular modulo `p` in `W(S)`, then
+  `ξ ∣ p c` implies `ξ ∣ c`.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
@@ -112,6 +114,13 @@ theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRin
         rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
           Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
         exact h)))
+
+/-- If `ξ` is regular modulo `p` in `W(S)`, then `ξ ∣ p c` implies `ξ ∣ c`. -/
+theorem xi_dvd_of_xi_dvd_natCast_mul (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] {ε : S}
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε))
+    {c : WittVector p S} (h : xi p ε ∣ p * c) : xi p ε ∣ c :=
+  dvd_of_dvd_mul_of_isSMulRegular_quotient WittVector.isRegular_natCast.left hξ h
 
 end TauCeti.Perfectoid
 
