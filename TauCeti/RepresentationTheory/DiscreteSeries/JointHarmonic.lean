@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Data.Int.Interval
+import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # Matched parameters and joint harmonics on the Fock module
@@ -388,17 +389,6 @@ private theorem inner_summand_nonneg (s : ℤˣ) (ha : -k < s * a) (hb : |b| < k
     simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
     cases e₁ <;> cases e₂ <;> simp at ha hx hy hgap ⊢ <;> split_ifs <;> omega
 
-/-- A difference of entries is the difference of the centred entries. -/
-private theorem sub_eq_shiftedEntry_sub {ι : Type*} (γ : ℤ) (n : ℕ) (l : ι → ℤ) (i j : ι) :
-    l i - l j = DiscreteSeries.shiftedEntry γ n l i - DiscreteSeries.shiftedEntry γ n l j := by
-  simp only [DiscreteSeries.shiftedEntry_def]
-  ring
-
-/-- An injective map to `ℤ` takes at most `b + 1 - a` of its values in `[a, b]`. -/
-private theorem card_filter_mem_Icc_le {ι : Type*} [Fintype ι] {v : ι → ℤ} (hv : v.Injective)
-    (a b : ℤ) : #{j | v j ∈ Icc a b} ≤ (b + 1 - a).toNat :=
-  Int.card_Icc a b ▸ card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) hv.injOn
-
 end Summand
 
 namespace DiscreteSeries.IsMatching
@@ -422,13 +412,13 @@ theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m
     ((blockSign (ε r) * blockSign (ε' d) : ℤˣ) : ℤ)
   have h_sum : ∑ d, G d = ∑ j, F j := by
     refine hm.sum_eq_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d hd ↦ ?_)
-    · simp only [F, G, sub_eq_shiftedEntry_sub γ (card I') l, sub_eq_shiftedEntry_sub γ' (card I) m,
-        ← hrc.1, ← hjd.1]
+    · simp only [F, G, ← shiftedEntry_sub_shiftedEntry γ (card I') l,
+        ← shiftedEntry_sub_shiftedEntry γ' (card I) m, ← hrc.1, ← hjd.1]
       exact matched_summand_eq _ _ _ _ ((abs_nonneg _).trans_lt hrc.2)
         ((abs_nonneg _).trans_lt hjd.2)
-    · simp only [F, sub_eq_shiftedEntry_sub γ (card I') l]
+    · simp only [F, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
       exact inner_summand_eq_zero _ _ _ (hj.trans ((le_abs_self _).trans_lt hrc.2))
-    · simp only [G, sub_eq_shiftedEntry_sub γ' (card I) m]
+    · simp only [G, ← shiftedEntry_sub_shiftedEntry γ' (card I) m]
       exact inner_summand_eq_zero _ _ _ (hd.trans ((le_abs_self _).trans_lt hrc.symm.2))
   have h_row := two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ) hm.right.injective
     hm.right.parity r
@@ -466,7 +456,8 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
         have := h_odd j
         omega
   have h_card : (#{j | v j ∈ Icc 0 (v r)} : ℤ) ≤ v r + 1 := by
-    have := card_filter_mem_Icc_le hv_inj 0 (v r)
+    have := card_filter_mem_Icc_le_of_injOn (s := univ) hv_inj.injOn 0 (v r)
+    rw [Int.card_Icc] at this
     have := h_odd r
     omega
   have hr' : -((card I : ℤ) - card I') < s * shiftedEntry γ (card I') l r := by rwa [neg_sub]
@@ -476,12 +467,12 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
   let G (c : I') : ℤ := s * ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) - 1
   have h_le : ∑ c, G c ≤ ∑ j, F j := by
     refine hm.sum_le_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d _ ↦ ?_)
-    · simp only [F, G, sub_eq_shiftedEntry_sub γ (card I') l]
+    · simp only [F, G, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
       exact matched_summand_le _ _ _ s hr' hjd.2 (h_odd j) (h_odd r)
     · -- Rows of different signs are at least `2n` apart by the gap.
-      simp only [F, sub_eq_shiftedEntry_sub γ (card I') l]
+      simp only [F, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
       refine inner_summand_nonneg _ _ s hr' hj (fun h_ne ↦ ?_) (h_odd j) (h_odd r)
-      rw [← sub_eq_shiftedEntry_sub]
+      rw [shiftedEntry_sub_shiftedEntry]
       exact le_trans (by omega) (hm.right.gap_le j r fun h ↦ h_ne (blockSign_injective h).symm)
     · rcases Int.units_eq_one_or (s * (blockSign (ε r) * blockSign (ε' d))) with h | h <;>
         simp [G, ← Units.val_mul, h]

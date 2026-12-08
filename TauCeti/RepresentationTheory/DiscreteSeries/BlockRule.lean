@@ -25,7 +25,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 
 * `TauCeti.DiscreteSeries.doubledBlock`, `TauCeti.DiscreteSeries.centeredBlock`,
   `TauCeti.DiscreteSeries.shiftedEntry`: doubled symmetric/centered blocks and shifted parameter
-  entries.
+  entries; `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`: shifting preserves differences
+  of entries.
 * `TauCeti.DiscreteSeries.right_matched_or_central_and_left_matched_of_image_eq_union` and
   `TauCeti.DiscreteSeries.image_eq_union_and_signs_of_right_matched_or_central`: finite-set
   criteria relating block insertion and signed matching with central entries.
@@ -133,6 +134,12 @@ theorem shiftedEntry_def {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i :
 @[simp] theorem shiftedEntry_add {ι : Type*} (γ v : ℤ) (m : ℕ) (l : ι → ℤ) :
     shiftedEntry (γ + v) m (fun i ↦ l i + 2 * v) = shiftedEntry γ m l :=
   funext fun i ↦ by simp only [shiftedEntry_def]; omega
+
+/-- The difference of two shifted entries is the difference of the entries. -/
+theorem shiftedEntry_sub_shiftedEntry {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i j : ι) :
+    shiftedEntry γ m l i - shiftedEntry γ m l j = l i - l j := by
+  simp only [shiftedEntry_def]
+  omega
 
 /-- Shifting preserves injectivity. -/
 theorem shiftedEntry_injective {ι : Type*} {γ : ℤ} {m : ℕ} {l : ι → ℤ} (hl : l.Injective) :
