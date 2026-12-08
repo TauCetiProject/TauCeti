@@ -153,20 +153,13 @@ theorem covectorChainVertexEquiv_symm_single (S : Finset V) (K : P.characteristi
 
 /-! ### The hypercube -/
 
-/-- The differential of the lattice complex, read over the vertices of the cube. -/
-private def covectorVertexDifferential :
-    Module.End PlumbingCoefficient
-      ((S : Finset V) → P.characteristicVectors →₀ PlumbingCoefficient) :=
-  P.covectorChainVertexEquiv.toLinearMap ∘ₗ P.covectorDifferential ∘ₗ
-    P.covectorChainVertexEquiv.symm.toLinearMap
-
 /-- The component at the vertex `T` and the covector `K'` of the differential of the covector `K`
 at the vertex `S` is the coefficient of `[K', V ∖ T]` in the differential of `[K, V ∖ S]`. -/
-private theorem covectorVertexDifferential_single_apply (S T : Finset V)
+private theorem conj_covectorDifferential_single_apply (S T : Finset V)
     (K K' : P.characteristicVectors) (a : PlumbingCoefficient) :
-    P.covectorVertexDifferential (Pi.single S (Finsupp.single K a)) T K' =
+    P.covectorChainVertexEquiv.conj P.covectorDifferential (Pi.single S (Finsupp.single K a)) T K' =
       a * P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ := by
-  simp [covectorVertexDifferential, covectorChainVertexEquiv_symm_single]
+  simp [covectorChainVertexEquiv_symm_single]
 
 /-- If `[K', V ∖ T]` occurs in the differential of `[K, V ∖ S]`, then `T` is `S` with one vertex
 added. -/
@@ -182,14 +175,14 @@ private theorem covBy_of_covectorDifferentialOnGenerator_ne_zero {S T : Finset V
   exact this ▸ Finset.covBy_insert hv
 
 /-- The components of the differential over the vertices vanish off the edges of the cube. -/
-private theorem proj_comp_covectorVertexDifferential_comp_single_eq_zero {S T : Finset V}
+private theorem proj_comp_conj_covectorDifferential_comp_single_eq_zero {S T : Finset V}
     (h : ¬S ⋖ T) :
-    LinearMap.proj T ∘ₗ P.covectorVertexDifferential ∘ₗ
+    LinearMap.proj T ∘ₗ P.covectorChainVertexEquiv.conj P.covectorDifferential ∘ₗ
       LinearMap.single PlumbingCoefficient
         (fun _ : Finset V ↦ P.characteristicVectors →₀ PlumbingCoefficient) S = 0 := by
   refine Finsupp.lhom_ext fun K a ↦ Finsupp.ext fun K' ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.coe_single, LinearMap.coe_proj,
-    Function.eval, covectorVertexDifferential_single_apply, LinearMap.zero_apply,
+    Function.eval, conj_covectorDifferential_single_apply, LinearMap.zero_apply,
     Finsupp.zero_apply]
   by_cases hd : P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ = 0
   · rw [hd, mul_zero]
@@ -206,15 +199,15 @@ complex (`TauCeti.PlumbingGraph.total_covectorHypercube`). -/
 def covectorHypercube :
     ChainHypercube PlumbingCoefficient
       fun _ : Finset V ↦ P.characteristicVectors →₀ PlumbingCoefficient :=
-  ChainHypercube.ofTotal P.covectorVertexDifferential
-    (fun _ _ h ↦ P.proj_comp_covectorVertexDifferential_comp_single_eq_zero fun h' ↦ h h'.le)
-    (LinearMap.ext fun _ ↦ by simp [covectorVertexDifferential])
+  ChainHypercube.ofTotal (P.covectorChainVertexEquiv.conj P.covectorDifferential)
+    (fun _ _ h ↦ P.proj_comp_conj_covectorDifferential_comp_single_eq_zero fun h' ↦ h h'.le)
+    (LinearMap.ext fun _ ↦ by simp)
 
 /-- The arrows of the lattice hypercube are the components of the differential over the
 vertices. -/
 private theorem arrow_covectorHypercube (S T : Finset V) :
     P.covectorHypercube.arrow S T =
-      LinearMap.proj T ∘ₗ P.covectorVertexDifferential ∘ₗ
+      LinearMap.proj T ∘ₗ P.covectorChainVertexEquiv.conj P.covectorDifferential ∘ₗ
         LinearMap.single PlumbingCoefficient
           (fun _ : Finset V ↦ P.characteristicVectors →₀ PlumbingCoefficient) S := by
   rw [covectorHypercube, ChainHypercube.arrow_ofTotal]
@@ -223,9 +216,8 @@ private theorem arrow_covectorHypercube (S T : Finset V) :
 differential of the hypercube is the differential of the lattice complex. -/
 theorem total_covectorHypercube :
     P.covectorHypercube.total =
-      P.covectorChainVertexEquiv.toLinearMap ∘ₗ P.covectorDifferential ∘ₗ
-        P.covectorChainVertexEquiv.symm.toLinearMap := by
-  rw [covectorHypercube, ChainHypercube.total_ofTotal, covectorVertexDifferential]
+      P.covectorChainVertexEquiv.conj P.covectorDifferential := by
+  rw [covectorHypercube, ChainHypercube.total_ofTotal]
 
 /-- The total differential of the hypercube on a chain read over the vertices is the differential
 of the chain, read over the vertices. -/
@@ -242,14 +234,14 @@ theorem arrow_covectorHypercube_single_apply (S T : Finset V) (K K' : P.characte
     (a : PlumbingCoefficient) :
     P.covectorHypercube.arrow S T (Finsupp.single K a) K' =
       a * P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ := by
-  simpa [arrow_covectorHypercube] using P.covectorVertexDifferential_single_apply S T K K' a
+  simp [arrow_covectorHypercube]
 
 /-- **Only the edges carry arrows**: the arrow from `S` to `T` vanishes unless `T = S ∪ {v}` for
 some `v ∉ S`. So the vertex differentials and all the higher arrows of the lattice hypercube
 vanish. -/
 theorem arrow_covectorHypercube_eq_zero_of_not_covBy {S T : Finset V} (h : ¬S ⋖ T) :
     P.covectorHypercube.arrow S T = 0 := by
-  rw [arrow_covectorHypercube, P.proj_comp_covectorVertexDifferential_comp_single_eq_zero h]
+  rw [arrow_covectorHypercube, P.proj_comp_conj_covectorDifferential_comp_single_eq_zero h]
 
 /-- **The vertices have zero differential.** -/
 @[simp]
@@ -314,19 +306,12 @@ theorem completedCovectorChainVertexEquiv_symm_apply
     P.completedCovectorChainVertexEquiv.symm f C = f C.directionsᶜ C.covector :=
   (rfl)
 
-/-- The completed differential, read over the vertices of the cube. -/
-private def completedCovectorVertexDifferential :
-    Module.End (PowerSeries (ZMod 2))
-      ((S : Finset V) → P.characteristicVectors → PowerSeries (ZMod 2)) :=
-  P.completedCovectorChainVertexEquiv.toLinearMap ∘ₗ P.completedCovectorDifferential ∘ₗ
-    P.completedCovectorChainVertexEquiv.symm.toLinearMap
-
 /-- The component at the vertex `T` and the covector `K'` of the completed differential of a family
 `f` at the vertex `S` is the finite sum, over the covectors `K`, of the coefficient of `[K', V ∖ T]`
 in the differential of `[K, V ∖ S]` times `f K`. -/
-private theorem completedCovectorVertexDifferential_single_apply (S T : Finset V)
+private theorem conj_completedCovectorDifferential_single_apply (S T : Finset V)
     (f : P.characteristicVectors → PowerSeries (ZMod 2)) (K' : P.characteristicVectors) :
-    P.completedCovectorVertexDifferential (Pi.single S f) T K' =
+    P.completedCovectorChainVertexEquiv.conj P.completedCovectorDifferential (Pi.single S f) T K' =
       ∑ᶠ K, (P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ : PowerSeries (ZMod 2)) * f K := by
   set g : P.CovectorCube → PowerSeries (ZMod 2) := fun C ↦
     (P.covectorDifferentialOnGenerator C ⟨K', Tᶜ⟩ : PowerSeries (ZMod 2)) *
@@ -348,18 +333,19 @@ private theorem completedCovectorVertexDifferential_single_apply (S T : Finset V
       finsum_mem_range hinj]
     simp [g]
   rw [← key]
-  simp [completedCovectorVertexDifferential, completedCovectorDifferential_apply, g]
+  simp [completedCovectorDifferential_apply, g]
 
 /-- The components of the completed differential over the vertices vanish off the edges of the
 cube. -/
-private theorem proj_comp_completedCovectorVertexDifferential_comp_single_eq_zero
+private theorem proj_comp_conj_completedCovectorDifferential_comp_single_eq_zero
     {S T : Finset V} (h : ¬S ⋖ T) :
-    LinearMap.proj T ∘ₗ P.completedCovectorVertexDifferential ∘ₗ
+    LinearMap.proj T ∘ₗ
+      P.completedCovectorChainVertexEquiv.conj P.completedCovectorDifferential ∘ₗ
       LinearMap.single (PowerSeries (ZMod 2))
         (fun _ : Finset V ↦ P.characteristicVectors → PowerSeries (ZMod 2)) S = 0 := by
   refine LinearMap.ext fun f ↦ funext fun K' ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.coe_single, LinearMap.coe_proj, Function.eval,
-    completedCovectorVertexDifferential_single_apply, LinearMap.zero_apply, Pi.zero_apply]
+    conj_completedCovectorDifferential_single_apply, LinearMap.zero_apply, Pi.zero_apply]
   refine finsum_eq_zero_of_forall_eq_zero fun K ↦ ?_
   by_cases hd : P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ = 0
   · rw [hd, Polynomial.coe_zero, zero_mul]
@@ -377,16 +363,17 @@ the completed lattice complex (`TauCeti.PlumbingGraph.total_completedCovectorHyp
 def completedCovectorHypercube :
     ChainHypercube (PowerSeries (ZMod 2))
       fun _ : Finset V ↦ P.characteristicVectors → PowerSeries (ZMod 2) :=
-  ChainHypercube.ofTotal P.completedCovectorVertexDifferential
-    (fun _ _ h ↦ P.proj_comp_completedCovectorVertexDifferential_comp_single_eq_zero
+  ChainHypercube.ofTotal (P.completedCovectorChainVertexEquiv.conj P.completedCovectorDifferential)
+    (fun _ _ h ↦ P.proj_comp_conj_completedCovectorDifferential_comp_single_eq_zero
       fun h' ↦ h h'.le)
-    (LinearMap.ext fun _ ↦ by simp [completedCovectorVertexDifferential])
+    (LinearMap.ext fun _ ↦ by simp)
 
 /-- The arrows of the completed lattice hypercube are the components of the completed differential
 over the vertices. -/
 private theorem arrow_completedCovectorHypercube (S T : Finset V) :
     P.completedCovectorHypercube.arrow S T =
-      LinearMap.proj T ∘ₗ P.completedCovectorVertexDifferential ∘ₗ
+      LinearMap.proj T ∘ₗ
+        P.completedCovectorChainVertexEquiv.conj P.completedCovectorDifferential ∘ₗ
         LinearMap.single (PowerSeries (ZMod 2))
           (fun _ : Finset V ↦ P.characteristicVectors → PowerSeries (ZMod 2)) S := by
   rw [completedCovectorHypercube, ChainHypercube.arrow_ofTotal]
@@ -395,9 +382,8 @@ private theorem arrow_completedCovectorHypercube (S T : Finset V) :
 differential of the completed hypercube is the completed differential. -/
 theorem total_completedCovectorHypercube :
     P.completedCovectorHypercube.total =
-      P.completedCovectorChainVertexEquiv.toLinearMap ∘ₗ P.completedCovectorDifferential ∘ₗ
-        P.completedCovectorChainVertexEquiv.symm.toLinearMap := by
-  rw [completedCovectorHypercube, ChainHypercube.total_ofTotal, completedCovectorVertexDifferential]
+      P.completedCovectorChainVertexEquiv.conj P.completedCovectorDifferential := by
+  rw [completedCovectorHypercube, ChainHypercube.total_ofTotal]
 
 /-- The total differential of the completed hypercube on a completed chain read over the vertices is
 the completed differential of the chain, read over the vertices. -/
@@ -416,14 +402,14 @@ theorem arrow_completedCovectorHypercube_apply (S T : Finset V)
     P.completedCovectorHypercube.arrow S T f K' =
       ∑ᶠ K, (P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ : PowerSeries (ZMod 2)) * f K := by
   simpa [arrow_completedCovectorHypercube] using
-    P.completedCovectorVertexDifferential_single_apply S T f K'
+    P.conj_completedCovectorDifferential_single_apply S T f K'
 
 /-- **Only the edges carry arrows** in the completed lattice hypercube: the arrow from `S` to `T`
 vanishes unless `T = S ∪ {v}` for some `v ∉ S`. -/
 theorem arrow_completedCovectorHypercube_eq_zero_of_not_covBy {S T : Finset V} (h : ¬S ⋖ T) :
     P.completedCovectorHypercube.arrow S T = 0 := by
   rw [arrow_completedCovectorHypercube,
-    P.proj_comp_completedCovectorVertexDifferential_comp_single_eq_zero h]
+    P.proj_comp_conj_completedCovectorDifferential_comp_single_eq_zero h]
 
 /-- **The vertices of the completed lattice hypercube have zero differential.** -/
 @[simp]
