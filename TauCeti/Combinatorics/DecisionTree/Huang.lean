@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.DecisionTree.Sensitivity
+public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Huang's theorem on induced subgraphs of the cube
@@ -48,34 +50,33 @@ namespace TauCeti
 variable {n : ℕ}
 
 /-- The sign `(-1) ^ #{j < i | x j}` of the edge between `x` and its neighbour in direction `i`
-in the signed adjacency operator of the cube. -/
+in the signed adjacency operator of the cube, as a product of the spins `spin x j` for `j < i`. -/
 private noncomputable def cubeSign (i : Fin n) (x : Fin n → Bool) : ℝ :=
-  ∏ j ∈ Iio i, if x j then -1 else 1
+  ∏ j ∈ Iio i, spin x j
 
 /-- The square of a cube sign is `1`. -/
 private theorem cubeSign_mul_self (i : Fin n) (x : Fin n → Bool) :
     cubeSign i x * cubeSign i x = 1 := by
   rw [cubeSign, ← prod_mul_distrib]
-  exact prod_eq_one fun j _ ↦ by cases x j <;> norm_num
+  exact prod_eq_one fun j _ ↦ spin_mul_spin x j
 
 /-- A cube sign has absolute value `1`. -/
 private theorem abs_cubeSign (i : Fin n) (x : Fin n → Bool) : |cubeSign i x| = 1 := by
   rw [cubeSign, abs_prod]
-  exact prod_eq_one fun j _ ↦ by cases x j <;> norm_num
+  exact prod_eq_one fun j _ ↦ by cases h : x j <;> simp [h]
 
 /-- Flipping a variable `i ≥ k` does not change the sign in direction `k`. -/
 private theorem cubeSign_bitFlip_of_le {i k : Fin n} (h : k ≤ i) (x : Fin n → Bool) :
     cubeSign k (bitFlip i x) = cubeSign k x :=
   prod_congr rfl fun j hj ↦ by
-    rw [bitFlip_apply_of_ne ((mem_Iio.1 hj).trans_le h).ne]
+    rw [spin_bitFlip_of_ne ((mem_Iio.1 hj).trans_le h).ne]
 
 /-- Flipping a variable `i < k` changes the sign in direction `k`. -/
 private theorem cubeSign_bitFlip_of_lt {i k : Fin n} (h : i < k) (x : Fin n → Bool) :
     cubeSign k (bitFlip i x) = -cubeSign k x := by
   have hi : i ∈ Iio k := mem_Iio.2 h
-  rw [cubeSign, cubeSign, ← mul_prod_erase _ _ hi, ← mul_prod_erase _ _ hi, bitFlip_apply_self,
-    prod_congr rfl fun j hj ↦ by rw [bitFlip_apply_of_ne (ne_of_mem_erase hj)]]
-  cases x i <;> simp
+  rw [cubeSign, cubeSign, ← mul_prod_erase _ _ hi, ← mul_prod_erase _ _ hi, spin_bitFlip_self,
+    prod_congr rfl fun j hj ↦ spin_bitFlip_of_ne (ne_of_mem_erase hj) x, neg_mul]
 
 /-- The signed adjacency operator of the cube:
 `(A v) x = ∑ i, cubeSign i x * v (bitFlip i x)`. -/
@@ -104,46 +105,25 @@ private theorem cubeSign_mul_cubeSign_bitFlip_comm {i k : Fin n} (h : i ≠ k)
   · rw [cubeSign_bitFlip_of_lt h, cubeSign_bitFlip_of_le h.le]
     ring
 
-/-- A square array of reals with all diagonal entries `a` and with `t k i = -t i k` off the
-diagonal has sum `n * a`. -/
-private theorem sum_sum_eq_of_antisymm {t : Fin n → Fin n → ℝ} {a : ℝ}
-    (hdiag : ∀ i, t i i = a) (hanti : ∀ i k, i ≠ k → t k i = -t i k) :
-    ∑ i, ∑ k, t i k = n * a := by
-  have hsplit : ∀ i k, t i k = (if i = k then a else 0) + (if i = k then 0 else t i k) := by
-    intro i k
-    by_cases h : i = k
-    · subst h
-      simp [hdiag]
-    · simp [h]
-  have hoff : ∀ i k, (if i = k then 0 else t i k) = -(if k = i then 0 else t k i) := by
-    intro i k
-    by_cases h : i = k
-    · simp [h]
-    · simp [h, Ne.symm h, hanti i k h]
-  have hzero : ∑ i, ∑ k, (if i = k then 0 else t i k) = 0 := by
-    have h : ∑ i, ∑ k, (if i = k then 0 else t i k) =
-        -∑ i, ∑ k, (if i = k then 0 else t i k) := by
-      rw [← sum_neg_distrib]
-      conv_lhs => rw [sum_comm]
-      exact sum_congr rfl fun k _ ↦ by
-        rw [← sum_neg_distrib]
-        exact sum_congr rfl fun i _ ↦ hoff i k
-    linarith
-  rw [sum_congr rfl fun i _ ↦ sum_congr rfl fun k _ ↦ hsplit i k]
-  simp [sum_add_distrib, hzero]
-
 /-- The signed adjacency operator squares to `n`. -/
 private theorem signedAdj_signedAdj (v : (Fin n → Bool) → ℝ) :
     signedAdj n (signedAdj n v) = (n : ℝ) • v := by
   ext x
   simp only [signedAdj_apply, mul_sum, ← mul_assoc, Pi.smul_apply, smul_eq_mul]
-  refine sum_sum_eq_of_antisymm (fun i ↦ ?_) fun i k h ↦ ?_
-  · rw [cubeSign_bitFlip_of_le le_rfl, cubeSign_mul_self, one_mul, bitFlip_bitFlip]
-  · rw [cubeSign_mul_cubeSign_bitFlip_comm h, ← Equiv.Perm.mul_apply,
-      (commute_bitFlip i k).eq, Equiv.Perm.mul_apply]
-    ring
+  -- The terms of the two orders of a pair of distinct flips cancel.
+  have hoff := sum_sum_erase_eq_zero (M := ℝ) univ
+    (f := fun i k ↦ cubeSign i x * cubeSign k (bitFlip i x) * v (bitFlip k (bitFlip i x)))
+    fun i _ k _ h ↦ by
+      have hflip : bitFlip k (bitFlip i x) = bitFlip i (bitFlip k x) := by
+        rw [← Equiv.Perm.mul_apply, (commute_bitFlip k i).eq, Equiv.Perm.mul_apply]
+      rw [cubeSign_mul_cubeSign_bitFlip_comm h.symm, hflip]
+      ring
+  simp only [sum_erase_eq_sub (mem_univ _), sum_sub_distrib, sub_eq_zero] at hoff
+  rw [hoff]
+  simp [cubeSign_bitFlip_of_le le_rfl, cubeSign_mul_self]
 
-/-- One of the kernels of `A - √n` and of `A + √n` has dimension at least `2 ^ (n - 1)`. -/
+/-- For `c = √n` or `c = -√n`, the kernel of `A - c` has at least half the dimension `2 ^ n` of
+the space of real functions on the inputs. -/
 private theorem exists_two_pow_le_two_mul_finrank_ker :
     ∃ c : ℝ, |c| = √(n : ℝ) ∧
       2 ^ n ≤ 2 * finrank ℝ (LinearMap.ker (signedAdj n - c • LinearMap.id)) := by
