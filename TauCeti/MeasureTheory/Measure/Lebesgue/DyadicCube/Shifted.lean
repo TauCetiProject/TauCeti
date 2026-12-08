@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 
+import TauCeti.Algebra.Order.Floor.Ring
+
 /-!
 # Shifted dyadic grids
 
@@ -223,32 +225,6 @@ theorem monotone_shiftedDyadicIndex (a : ι → Fin 3) (k : ℤ) :
 theorem Icc_subset_shiftedDyadicCube (h : shiftedDyadicIndex a k x = shiftedDyadicIndex a k y) :
     Icc x y ⊆ shiftedDyadicCube a k (shiftedDyadicIndex a k x) := fun _ hz =>
   le_antisymm (h ▸ monotone_shiftedDyadicIndex a k hz.2) (monotone_shiftedDyadicIndex a k hz.1)
-
-/-- The one-dimensional one-third trick: if `U ≤ V ≤ U + 2/3`, one of the three shifts
-`ε b / 3`, `b ∈ {0, 1, 2}`, puts no integer translate in `(U, V]`, for either sign `ε`. -/
-private theorem exists_floor_sub_eq_floor_sub {U V : ℝ} (hUV : U ≤ V) (hV : V ≤ U + 2 / 3)
-    {ε : ℤ} (hε : ε * ε = 1) :
-    ∃ b : Fin 3, ⌊U - ε * (b : ℕ) / 3⌋ = ⌊V - ε * (b : ℕ) / 3⌋ := by
-  set n := ⌊3 * U⌋
-  have hn : (n : ℝ) ≤ 3 * U := Int.floor_le _
-  have hn' : 3 * U < n + 1 := Int.lt_floor_add_one _
-  have hr0 : 0 ≤ ε * n % 3 := Int.emod_nonneg _ (by norm_num)
-  have : ε * n % 3 < 3 := Int.emod_lt_of_pos _ (by norm_num)
-  refine ⟨⟨(ε * n % 3).toNat, by omega⟩, ?_⟩
-  have hb : (((ε * n % 3).toNat : ℕ) : ℝ) = ((ε * n % 3 : ℤ) : ℝ) := by
-    exact_mod_cast Int.toNat_of_nonneg hr0
-  -- `ε b = n - 3 ε q` with `q = ε n / 3`, so the shift is `n / 3` up to an integer.
-  have hεb : (ε : ℝ) * ((ε * n % 3 : ℤ) : ℝ) = n - 3 * ((ε * (ε * n / 3) : ℤ) : ℝ) := by
-    have h1 := Int.emod_add_mul_ediv (ε * n) 3
-    have : ε * (ε * n % 3) = n - 3 * (ε * (ε * n / 3)) := by
-      linear_combination ε * h1 + n * hε
-    exact_mod_cast this
-  have key : ∀ W : ℝ, U ≤ W → W ≤ U + 2 / 3 →
-      ⌊W - ε * (((ε * n % 3).toNat : ℕ) : ℝ) / 3⌋ = ε * (ε * n / 3) := fun W hUW hW => by
-    rw [Int.floor_eq_iff, hb, hεb]
-    push_cast
-    constructor <;> linarith
-  exact (key U le_rfl (by linarith)).trans (key V hUV hV).symm
 
 /-- **The one-third trick.** A box whose sides are all at most `2 · 2ᵏ / 3` lies in a cube of
 level `k` of one of the `3ⁿ` shifted dyadic grids. -/

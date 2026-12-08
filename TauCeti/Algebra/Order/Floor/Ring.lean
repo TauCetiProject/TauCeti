@@ -77,6 +77,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
   `δ` per entry.
 * `TauCeti.floor_div_eq_of_forall_intCast_mul_notMem_uIcc`: if no multiple of `δ > 0` lies
   between `a` and `b`, then `⌊a / δ⌋ = ⌊b / δ⌋`.
+* `TauCeti.exists_floor_sub_eq_floor_sub`: if `U ≤ V ≤ U + 2/3` and `ε = ±1`, then for some
+  `b ∈ {0, 1, 2}` the points `U - ε b / 3` and `V - ε b / 3` have the same floor.
 * `TauCeti.encard_setOf_intCast_mul_mem_Ioo_le`: an open interval of length `L` contains at most
   `⌈L / δ⌉₊` multiples of `δ > 0`.
 * `TauCeti.abs_sub_lt_one_div_of_natFloor_mul_eq`: for `t > 0`, nonnegative elements `a`, `b`
@@ -325,6 +327,33 @@ theorem floor_div_eq_of_forall_intCast_mul_notMem_uIcc (hδ : 0 < δ) {a b : K}
     exact (Int.lt_floor_add_one _).le
   · rw [← le_div_iff₀ hδ]
     exact (Int.cast_le.2 (Int.add_one_le_iff.2 hlt)).trans (Int.floor_le _)
+
+/-- **The one-dimensional one-third trick.** If `U ≤ V ≤ U + 2/3` and `ε = ±1`, one of the three
+shifts `ε b / 3` with `b ∈ {0, 1, 2}` puts no integer between the shifted points: `U - ε b / 3`
+and `V - ε b / 3` have the same floor. -/
+theorem exists_floor_sub_eq_floor_sub {U V : K} (hUV : U ≤ V) (hV : V ≤ U + 2 / 3)
+    {ε : ℤ} (hε : ε * ε = 1) :
+    ∃ b : Fin 3, ⌊U - ε * (b : ℕ) / 3⌋ = ⌊V - ε * (b : ℕ) / 3⌋ := by
+  set n := ⌊3 * U⌋
+  have hn : (n : K) ≤ 3 * U := Int.floor_le _
+  have hn' : 3 * U < n + 1 := Int.lt_floor_add_one _
+  have hr0 : 0 ≤ ε * n % 3 := Int.emod_nonneg _ (by norm_num)
+  have : ε * n % 3 < 3 := Int.emod_lt_of_pos _ (by norm_num)
+  refine ⟨⟨(ε * n % 3).toNat, by omega⟩, ?_⟩
+  have hb : (((ε * n % 3).toNat : ℕ) : K) = ((ε * n % 3 : ℤ) : K) := by
+    exact_mod_cast Int.toNat_of_nonneg hr0
+  -- `ε b = n - 3 ε q` with `q = ε n / 3`, so the shift is `n / 3` up to an integer.
+  have hεb : (ε : K) * ((ε * n % 3 : ℤ) : K) = n - 3 * ((ε * (ε * n / 3) : ℤ) : K) := by
+    have h1 := Int.emod_add_mul_ediv (ε * n) 3
+    have : ε * (ε * n % 3) = n - 3 * (ε * (ε * n / 3)) := by
+      linear_combination ε * h1 + n * hε
+    exact_mod_cast this
+  have key : ∀ W : K, U ≤ W → W ≤ U + 2 / 3 →
+      ⌊W - ε * (((ε * n % 3).toNat : ℕ) : K) / 3⌋ = ε * (ε * n / 3) := fun W hUW hW => by
+    rw [Int.floor_eq_iff, hb, hεb]
+    push_cast
+    constructor <;> linarith
+  exact (key U le_rfl (by linarith)).trans (key V hUV hV).symm
 
 /-- An open interval of length `L` contains at most `⌈L / δ⌉₊` multiples of a step `δ > 0`. -/
 theorem encard_setOf_intCast_mul_mem_Ioo_le (hδ : 0 < δ) (c L : K) :
