@@ -134,6 +134,12 @@ theorem maxRatio_lt_one [Finite ι] : F.maxRatio < 1 := by
     rw [maxRatio, ← hi]
     exact F.ratio_lt_one i
 
+/-- For finitely many maps, `F.maxRatio ^ n * c` tends to `0`. -/
+theorem tendsto_maxRatio_pow_mul [Finite ι] (c : ℝ) :
+    Tendsto (fun n : ℕ ↦ (F.maxRatio : ℝ) ^ n * c) atTop (𝓝 0) := by
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one F.maxRatio.coe_nonneg
+    (by exact_mod_cast F.maxRatio_lt_one)).mul_const c
+
 /-- For finitely many maps, the least ratio is positive. -/
 theorem iInf_ratio_pos [Finite ι] [Nonempty ι] : 0 < ⨅ i, F.ratio i :=
   Finite.lt_ciInf_iff.2 F.ratio_pos
@@ -352,10 +358,7 @@ theorem closure_range_wordMap [Finite ι] (hK : F.IsAttractor K) {p : X} (hp : p
   refine (closure_minimal (range_subset_iff.2 fun w ↦ hK.wordMap_image_subset w
     (mem_image_of_mem _ hp)) hK.isCompact.isClosed).antisymm fun x hx ↦ ?_
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
-  have hlim : Tendsto (fun n ↦ (F.maxRatio : ℝ) ^ n * diam K) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one F.maxRatio.coe_nonneg
-      F.maxRatio_lt_one).mul_const (diam K)
-  obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds hε)).exists
+  obtain ⟨n, hn⟩ := ((F.tendsto_maxRatio_pow_mul (diam K)).eventually (gt_mem_nhds hε)).exists
   obtain ⟨w, rfl, z, hz, rfl⟩ := hK.exists_mem_wordMap_image hx n
   refine ⟨_, mem_range_self w, lt_of_le_of_lt ?_ hn⟩
   calc dist (F.wordMap w z) (F.wordMap w p) ≤ F.wordRatio w * dist z p :=
