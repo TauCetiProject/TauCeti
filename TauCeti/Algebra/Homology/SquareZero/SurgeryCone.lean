@@ -9,6 +9,8 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
 public import TauCeti.Algebra.Homology.SquareZero.Triangular
 import Mathlib.Data.Int.Interval
+import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # Truncation of the integer surgery mapping cone
@@ -100,9 +102,10 @@ noncomputable def surgeryConeMap : (Π s, A s) →ₗ[S] Π s, B s :=
 /-- The coordinate of `𝔻 a` at `s + n` is `v_{s + n} (a_{s + n}) + h_s (a_s)`. -/
 theorem surgeryConeMap_apply_add (a : Π s, A s) (s : ℤ) :
     surgeryConeMap v h a (s + n) = v (s + n) (a (s + n)) + h s (a s) := by
-  rw [surgeryConeMap, LinearMap.add_apply, Pi.add_apply, LinearMap.comp_apply, coe_piMap,
-    Pi.map_apply, LinearEquiv.coe_toLinearMap, add_right_inj]
-  exact Equiv.piCongrLeft_apply_apply (P := B) (e := Equiv.addRight n) _ s
+  simp only [surgeryConeMap, LinearMap.add_apply, Pi.add_apply, coe_piMap, Pi.map_apply,
+    add_right_inj]
+  -- The second summand is the reindexing `e` applied to `piMap h a`, read at `e s = s + n`.
+  exact LinearEquiv.piCongrLeft_apply_apply (R := S) B (Equiv.addRight n) (piMap h a) s
 
 /-- Every index is of the form `s + n`. -/
 private theorem exists_eq_add (t : ℤ) : ∃ s, t = s + n := ⟨t - n, by ring⟩
@@ -124,11 +127,9 @@ theorem isTriangular_surgeryConeMap (hn : 0 ≤ n) :
   refine (isTriangular_iff _).mpr fun a t ha hat ↦ ?_
   obtain ⟨s, rfl⟩ := exists_eq_add (n := n) t
   have has : a s = 0 := by
-    rcases hn.lt_or_eq with hn | hn
+    rcases hn.lt_or_eq with hn | rfl
     · exact ha s (by omega)
-    · have hs : s = s + n := by omega
-      rw [hs]
-      exact hat
+    · rwa [add_zero] at hat
   rw [surgeryConeMap_apply_add, hat, has, map_zero, map_zero, add_zero]
 
 /-- For `n ≠ 0`, the diagonal block of `𝔻` at `t` is `v_t`. -/
@@ -146,9 +147,10 @@ private noncomputable def surgeryConeMapShift : (Π s, A s) →ₗ[S] Π s, B (s
 
 private theorem surgeryConeMapShift_apply (a : Π s, A s) (s : ℤ) :
     surgeryConeMapShift v h a s = h s (a s) + v (s + n) (a (s + n)) := by
-  have : surgeryConeMapShift v h a s = surgeryConeMap v h a (s + n) := (rfl)
-  rw [this, surgeryConeMap_apply_add]
-  exact add_comm _ _
+  -- `surgeryConeMapShift v h a` is `e.symm (surgeryConeMap v h a)` for the reindexing `e`, whose
+  -- coordinate at `s` is the coordinate of `surgeryConeMap v h a` at `s + n`.
+  rw [add_comm (h s (a s)), ← surgeryConeMap_apply_add]
+  exact LinearEquiv.piCongrLeft_symm_apply B (Equiv.addRight n) (surgeryConeMap v h a) s
 
 variable {v h} in
 private theorem surgeryConeMapShift_comp_piMap {dA : ∀ s, A s →ₗ[S] A s}
@@ -166,11 +168,9 @@ private theorem isTriangular_surgeryConeMapShift (hn : 0 ≤ n) :
     (surgeryConeMapShift v h).IsTriangular (· > ·) := by
   refine (isTriangular_iff _).mpr fun a t ha hat ↦ ?_
   have has : a (t + n) = 0 := by
-    rcases hn.lt_or_eq with hn | hn
-    · exact ha (t + n) (by simp; omega)
-    · have ht : t + n = t := by omega
-      rw [ht]
-      exact hat
+    rcases hn.lt_or_eq with hn | rfl
+    · exact ha (t + n) (show t + n > t by omega)
+    · rwa [add_zero]
   rw [surgeryConeMapShift_apply, hat, has, map_zero, map_zero, add_zero]
 
 private theorem diagonalBlock_surgeryConeMapShift (hn : n ≠ 0) (t : ℤ) :
@@ -186,30 +186,27 @@ section Cone
 variable {dA : ∀ s, A s →ₗ[S] A s} {dB : ∀ s, B s →ₗ[S] B s}
   {v : ∀ s, A s →ₗ[S] B s} {h : ∀ s, A s →ₗ[S] B (s + n)}
 
-/-- The coordinates of the mapping cone of `𝔻`. -/
-theorem mappingCone_surgeryConeMap_apply (x : (Π s, A s) × Π s, B s) (s : ℤ) :
-    (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) x).1 s = -dA s (x.1 s) ∧
-      (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) x).2 (s + n) =
-        v (s + n) (x.1 (s + n)) + h s (x.1 s) + dB (s + n) (x.2 (s + n)) := by
+/-- The coordinate of the first factor of the mapping cone of `𝔻` at `s` is `-dA_s (a_s)`. -/
+theorem mappingCone_surgeryConeMap_fst_apply (x : (Π s, A s) × Π s, B s) (s : ℤ) :
+    (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) x).1 s = -dA s (x.1 s) := by
+  simp
+
+/-- The coordinate of the second factor of the mapping cone of `𝔻` at `s + n` is
+`v_{s + n} (a_{s + n}) + h_s (a_s) + dB_{s + n} (b_{s + n})`. -/
+theorem mappingCone_surgeryConeMap_snd_apply_add (x : (Π s, A s) × Π s, B s) (s : ℤ) :
+    (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) x).2 (s + n) =
+      v (s + n) (x.1 (s + n)) + h s (x.1 s) + dB (s + n) (x.2 (s + n)) := by
   simp [surgeryConeMap_apply_add]
 
 variable (hdA : ∀ s, dA s ∘ₗ dA s = 0) (hdB : ∀ s, dB s ∘ₗ dB s = 0)
   (hv : ∀ s, v s ∘ₗ dA s = dB s ∘ₗ v s) (hh : ∀ s, h s ∘ₗ dA s = dB (s + n) ∘ₗ h s)
-
-include hdA in
-private theorem piMap_comp_piMap_dA : piMap dA ∘ₗ piMap dA = 0 :=
-  LinearMap.ext fun a ↦ funext fun s ↦ congr($(hdA s) (a s))
-
-include hdB in
-private theorem piMap_comp_piMap_dB : piMap dB ∘ₗ piMap dB = 0 :=
-  LinearMap.ext fun a ↦ funext fun s ↦ congr($(hdB s) (a s))
 
 include hdA hdB hv hh in
 /-- The mapping cone of `𝔻` squares to zero. -/
 theorem mappingCone_surgeryConeMap_comp_self :
     mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) ∘ₗ
       mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) = 0 :=
-  mappingCone_comp_self _ (piMap_comp_piMap_dA hdA) (piMap_comp_piMap_dB hdB)
+  mappingCone_comp_self _ (piMap_comp_piMap_eq_zero hdA) (piMap_comp_piMap_eq_zero hdB)
     (surgeryConeMap_comp_piMap hv hh)
 
 include hdA hdB hv hh in
@@ -226,7 +223,7 @@ theorem exists_mappingCone_surgeryConeMap_eq_of_upper (hn : 0 < n) (q : ℤ)
       mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) y = x := by
   obtain ⟨y, hyq, hy⟩ := (isTriangular_piMap (· < ·) dA).exists_mappingCone_eq
     (isTriangular_piMap _ dB) (isTriangular_surgeryConeMap v h hn.le)
-    (piMap_comp_piMap_dA hdA) (piMap_comp_piMap_dB hdB) (surgeryConeMap_comp_piMap hv hh)
+    (piMap_comp_piMap_eq_zero hdA) (piMap_comp_piMap_eq_zero hdB) (surgeryConeMap_comp_piMap hv hh)
     (T := Set.Ioi q) (fun _ _ hst hs ↦ lt_trans hs hst) bddBelow_Ioi.wellFoundedOn_lt
     (fun t ht ↦ by
       rw [diagonalBlock_piMap, diagonalBlock_piMap, diagonalBlock_surgeryConeMap v h hn.ne']
@@ -257,12 +254,15 @@ theorem exists_mappingCone_surgeryConeMap_eq_of_lower (hn : 0 < n) (p : ℤ)
         ((mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) z).1,
           e.symm (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) z).2) := by
     refine Prod.ext (by simp) (funext fun s ↦ ?_)
-    simp only [mappingCone_apply, Pi.add_apply, coe_piMap, D', dB', e]
-    -- The coordinate of `e.symm b` at `s` is `b (s + n)` by definition of `piCongrLeft`.
-    rfl
+    simp only [mappingCone_apply, Pi.add_apply, D', dB', e, map_add]
+    rw [surgeryConeMapShift_apply, add_comm (h s _), ← surgeryConeMap_apply_add]
+    simp only [LinearEquiv.piCongrLeft_symm_apply, coe_piMap]
+    -- What remains is the coordinate of `e.symm z.2` at `s`, which is that of `z.2` at `s + n`.
+    exact congrArg (surgeryConeMap v h z.1 (s + n) + ·)
+      (congrArg (dB (s + n)) (LinearEquiv.piCongrLeft_symm_apply B (Equiv.addRight n) z.2 s))
   obtain ⟨y', hy'p, hy'⟩ := (isTriangular_piMap (· > ·) dA).exists_mappingCone_eq
     (isTriangular_piMap _ dB') (isTriangular_surgeryConeMapShift v h hn.le)
-    (piMap_comp_piMap_dA hdA) (piMap_comp_piMap_dB (dB := dB') fun s ↦ hdB (s + n))
+    (piMap_comp_piMap_eq_zero hdA) (piMap_comp_piMap_eq_zero (g := dB') fun s ↦ hdB (s + n))
     (surgeryConeMapShift_comp_piMap hv hh)
     (T := Set.Iio p) (fun _ _ hst hs ↦ lt_trans hst hs) bddAbove_Iio.wellFoundedOn_gt
     (fun t ht ↦ by
@@ -272,7 +272,7 @@ theorem exists_mappingCone_surgeryConeMap_eq_of_lower (hn : 0 < n) (p : ℤ)
     (fun s hs ↦ hxp s (not_lt.mp hs))
   refine ⟨(y'.1, e y'.2), fun s hs ↦ ?_, ?_⟩
   · obtain ⟨h1, h2⟩ := hy'p s (not_lt.mpr hs)
-    exact ⟨h1, (Equiv.piCongrLeft_apply_apply (P := B) (e := Equiv.addRight n) y'.2 s).trans h2⟩
+    exact ⟨h1, (LinearEquiv.piCongrLeft_apply_apply B (Equiv.addRight n) y'.2 s).trans h2⟩
   · have := hcone (y'.1, e y'.2)
     dsimp only at this
     have he : e.symm (e y'.2) = y'.2 := e.symm_apply_apply y'.2
@@ -292,6 +292,7 @@ def surgeryConeTail (S : Type*) [Ring S] (A B : ℤ → Type*) [∀ s, AddCommGr
   smul_mem' c x hx := ⟨fun s hs hs' ↦ by simp [hx.1 s hs hs'],
     fun t ht ht' ↦ by simp [hx.2 t ht ht']⟩
 
+@[simp]
 theorem mem_surgeryConeTail {p q : ℤ} {x : (Π s, A s) × Π s, B s} :
     x ∈ surgeryConeTail S A B n p q ↔
       (∀ s, p ≤ s → s ≤ q → x.1 s = 0) ∧ ∀ t, p + n ≤ t → t ≤ q → x.2 t = 0 :=
@@ -304,9 +305,9 @@ theorem surgeryConeTail_le_comap (hn : 0 ≤ n) (p q : ℤ) :
   intro x hx
   rw [Submodule.mem_comap, mem_surgeryConeTail]
   refine ⟨fun s hs hs' ↦ ?_, fun t ht ht' ↦ ?_⟩
-  · rw [(mappingCone_surgeryConeMap_apply x s).1, hx.1 s hs hs', map_zero, neg_zero]
+  · rw [mappingCone_surgeryConeMap_fst_apply, hx.1 s hs hs', map_zero, neg_zero]
   · obtain ⟨s, rfl⟩ := exists_eq_add (n := n) t
-    rw [(mappingCone_surgeryConeMap_apply x s).2, hx.1 _ (by omega) ht', hx.1 s (by omega)
+    rw [mappingCone_surgeryConeMap_snd_apply_add, hx.1 _ (by omega) ht', hx.1 s (by omega)
       (by omega), hx.2 _ ht ht', map_zero, map_zero, map_zero, add_zero, add_zero]
 
 /-- The coordinates of `x` above `q`. -/
@@ -320,9 +321,9 @@ private theorem mappingCone_upperPart_of_le (hn : 0 ≤ n) {q : ℤ} (x : (Π s,
       (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) (upperPart q x)).2 s = 0 := by
   obtain ⟨r, rfl⟩ := exists_eq_add (n := n) s
   refine ⟨?_, ?_⟩
-  · rw [(mappingCone_surgeryConeMap_apply _ _).1]
+  · rw [mappingCone_surgeryConeMap_fst_apply]
     simp [upperPart, not_lt.mpr hs]
-  · rw [(mappingCone_surgeryConeMap_apply _ r).2]
+  · rw [mappingCone_surgeryConeMap_snd_apply_add]
     simp [upperPart, not_lt.mpr hs, not_lt.mpr (show r ≤ q by omega)]
 
 /-- For `p + n ≤ q + 1`, the boundary of an element whose coordinates `a_s` with `p ≤ s` and `b_t`
@@ -334,8 +335,8 @@ private theorem mappingCone_apply_of_lt (hn : 0 ≤ n) {p q : ℤ} (hpq : p + n 
       (mappingCone (piMap dA) (piMap dB) (surgeryConeMap v h) x).2 s = 0 := by
   obtain ⟨r, rfl⟩ := exists_eq_add (n := n) s
   refine ⟨?_, ?_⟩
-  · rw [(mappingCone_surgeryConeMap_apply x _).1, hx₁ _ (by omega), map_zero, neg_zero]
-  · rw [(mappingCone_surgeryConeMap_apply x r).2, hx₁ _ (by omega), hx₁ r (by omega),
+  · rw [mappingCone_surgeryConeMap_fst_apply, hx₁ _ (by omega), map_zero, neg_zero]
+  · rw [mappingCone_surgeryConeMap_snd_apply_add, hx₁ _ (by omega), hx₁ r (by omega),
       hx₂ _ (by omega), map_zero, map_zero, map_zero, add_zero, add_zero]
 
 include hdA hdB hv hh in

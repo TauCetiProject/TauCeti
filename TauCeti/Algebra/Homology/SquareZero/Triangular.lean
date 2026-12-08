@@ -312,15 +312,6 @@ variable {r : ι → ι → Prop} {A B : ι → Type*} [∀ i, AddCommGroup (A i
 
 variable [DecidableEq ι]
 
-private theorem arrowProdEquivProdArrow_single (t : ι) (a : A t) (b : B t) :
-    TauCeti.LinearEquiv.arrowProdEquivProdArrow S A B (Pi.single t (a, b)) =
-      (Pi.single t a, Pi.single t b) := by
-  refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
-    · by_cases hi : i = t
-      · subst hi
-        simp
-      · simp [hi]
-
 /-- **A triangular chain map with quasi-isomorphisms as diagonal blocks.** Let `r` be a strict
 order on the indices and `f` a chain map between products with square-zero differentials, all
 three triangular with respect to `r`, and let `T` be a set of indices, closed upwards under `r`
@@ -359,7 +350,7 @@ theorem IsTriangular.exists_mappingCone_eq [IsStrictOrder ι r] {dA : (Π i, A i
       mappingCone (dA.diagonalBlock t) (dB.diagonalBlock t) (f.diagonalBlock t) := by
     refine LinearMap.ext fun ⟨a, b⟩ ↦ ?_
     simp only [diagonalBlock_apply, δ, comp_apply, LinearEquiv.coe_toLinearMap, e]
-    rw [arrowProdEquivProdArrow_single]
+    rw [TauCeti.LinearEquiv.arrowProdEquivProdArrow_single]
     simp
   obtain ⟨w, hwT, hw⟩ := hδ.exists_apply_eq_of_ker_diagonalBlock_le_range hδδ hT hwf
     (fun t ht ↦ by simpa only [hblock] using hexact t ht) (z := e.symm x)
