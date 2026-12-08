@@ -90,7 +90,7 @@ theorem map_commutatorMap (e : G ≃* H) (x y : G ⧸ Subgroup.center G) :
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
   obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) y
   apply Subtype.ext
-  simp only [TauCeti.commutatorMap_mk, coe_commutatorCongr_apply,
+  simp only [QuotientGroup.mk'_apply, TauCeti.commutatorMap_mk, coe_commutatorCongr_apply,
     QuotientGroup.congr_mk, map_commutatorElement]
 
 end MulEquiv
