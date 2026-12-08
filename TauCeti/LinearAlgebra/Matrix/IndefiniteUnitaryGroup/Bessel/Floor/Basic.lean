@@ -490,7 +490,7 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype 
 
 /-- For `s ∈ Q_l` and `j ≤ l`, the column of `s` at each of the first `j` frame vectors `f_b` is
 that of `1` outside the rows `f_a` with `a < b`. -/
-private theorem apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup {l j : ℕ}
+theorem apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup {l j : ℕ}
     (hjϱ : j ≤ ϱ + 1) (hjl : j ≤ l) {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
     (k : BesselIndex ϱ κ) (b : Fin j) (hk : ∀ a, besselFrame (Fin.castLE hjϱ a) = k → b ≤ a) :
