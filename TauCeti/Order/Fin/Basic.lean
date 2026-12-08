@@ -35,6 +35,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   all previous coordinates preserves monotonicity (resp. strict monotonicity).
 * `Fin.strictMono_of_forall_mem_Ioo`: a tuple separated by a sequence, `a k < w k < a (k + 1)`,
   is strictly increasing.
+* `Fin.exists_apply_castSucc_le_and_le_apply_succ`: a discrete intermediate value theorem, every
+  value between `f 0` and `f (last n)` lies between two consecutive values of `f`.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
@@ -164,6 +166,19 @@ theorem strictMono_of_forall_mem_Ioo {α : Type*} [Preorder α] {n : ℕ} {w : F
   · exact fun i ↦ i.elim0
   · exact strictMono_iff_lt_succ.2 fun i ↦
       ((h i.castSucc).2.trans_le (le_of_eq (by simp))).trans (h i.succ).1
+
+/-- **Discrete intermediate value theorem.** If `n ≠ 0` and `f 0 ≤ x ≤ f (last n)`, then `x` lies
+between two consecutive values `f i.castSucc` and `f i.succ` of `f`. No monotonicity is needed;
+for a monotone `f` this says that the intervals `[f i.castSucc, f i.succ]` cover
+`[f 0, f (last n)]`. -/
+theorem exists_apply_castSucc_le_and_le_apply_succ {α : Type*} [LinearOrder α] {n : ℕ}
+    (hn : n ≠ 0) (f : Fin (n + 1) → α) {x : α} (h0 : f 0 ≤ x) (hlast : x ≤ f (last n)) :
+    ∃ i : Fin n, f i.castSucc ≤ x ∧ x ≤ f i.succ := by
+  by_contra! H
+  -- otherwise every value of `f` would lie below `x`, and so would `f (last n)`
+  have hle (j : Fin (n + 1)) : f j ≤ x := Fin.induction h0 (fun i hi ↦ (H i hi).le) j
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact (H (last m) (hle _)).not_ge (by simpa using hlast)
 
 /-- The image of `Fin.castLE` is an initial segment of `Fin l`. -/
 theorem isLowerSet_range_castLE {k l : ℕ} (h : k ≤ l) :
