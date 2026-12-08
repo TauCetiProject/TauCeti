@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Int.Units
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Data.Set.Card
 
 /-!
-# Finite products and sums of integer signs
+# Finite products and sums of integers
 
 A finite product of integers taking values in `{-1, 1}` differs from `1` exactly when
 it equals `-1`. The statement includes the empty product and imposes sign hypotheses
@@ -21,6 +22,9 @@ only on the factors in the indexing finset.
 A finite sum of integer units is the number of terms equal to `1` minus the number of terms
 equal to `-1`; over a finite type, it is the number of terms minus twice the number of terms
 equal to `-1`.
+
+The natural-number truncation `Int.toNat` of a finite sum of nonnegative integers is the sum of the
+truncations.
 -/
 
 public section
@@ -55,5 +59,12 @@ theorem sum_units_eq_card_sub_two_mul_card_filter {ι : Type*} [Fintype ι] (s :
   rw [Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_sub_distrib, ← Finset.mul_sum,
     Finset.sum_boole]
   simp
+
+/-- The natural-number truncation of a finite sum of nonnegative integers is the sum of the
+truncations. -/
+theorem toNat_sum_of_nonneg {ι : Type*} {s : Finset ι} {f : ι → ℤ} (hf : ∀ i ∈ s, 0 ≤ f i) :
+    (∑ i ∈ s, f i).toNat = ∑ i ∈ s, (f i).toNat := by
+  rw [← Int.ofNat_inj, Int.toNat_of_nonneg (Finset.sum_nonneg hf), Nat.cast_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ (Int.toNat_of_nonneg (hf i hi)).symm
 
 end Int
