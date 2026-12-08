@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.Data.Int.ModEq
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.NumberTheory.GaussSum.OrbitsOfOrderFour
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Signs of Gauss sums over finite modules at one place of a CM field
@@ -97,9 +96,9 @@ theorem isOfFinOrder_addChar [Finite Q]
     simp [hN, sq, nsmul_eq_mul, mul_assoc]
   rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, h_sq, ← h, Circle.coe_one]
 
-/-- If `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô` and `Ô` has a unit `ν` with
-`conj ν · ν = -1`, then the Gauss sum `∑_{q ∈ Q} ψ(γ(q))` is real: multiplication by `ν` permutes
-`Q` and conjugates the terms. -/
+/-- Let `Q` be a finite module over `Ô`. If `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô` and
+`Ô` has a unit `ν` with `conj ν · ν = -1`, then the Gauss sum `∑_{q ∈ Q} ψ(γ(q))` is real:
+multiplication by `ν` permutes `Q` and conjugates the terms. -/
 theorem isSelfAdjoint_sum_addChar [Fintype Q]
     (h_smul : ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
       ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q))
@@ -120,10 +119,11 @@ theorem addChar_eq_one_of_conjPlace_ne (hv : v.conjPlace ≠ v)
       (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles (𝓞 E) E) • q = 0)
     (q : Q) : ψ (γ q) = 1 := by
   -- The indicator `e` of `{v}` acts as the identity on `Q`, and `conj e · e = 0`.
+  -- As `conj v ≠ v`, the support `conj⁻¹ {v}` of `conj e` is disjoint from `{v}`.
+  have h_disj : HeightOneSpectrum.conjPlace ⁻¹' {v} ∩ {v} = ∅ := by simpa using hv
   have h_zero : star (indicatorOne {v}) * indicatorOne (K := E) {v} = 0 := by
-    rw [star_indicatorOne, indicatorOne_mul_indicatorOne,
-      show HeightOneSpectrum.conjPlace ⁻¹' {v} ∩ {v} = ∅ by simpa using hv, indicatorOne_empty]
-  rw [← indicatorOne_smul_eq_self h_kill q, h_smul, Subtype.coe_mk, h_zero, zero_mul,
+    rw [star_indicatorOne, indicatorOne_mul_indicatorOne, h_disj, indicatorOne_empty]
+  rw [← indicatorOne_smul_eq_self (h_kill q), h_smul, Subtype.coe_mk, h_zero, zero_mul,
     AddChar.map_zero_eq_one]
 
 /-- **The sign of a Gauss sum at a place moved by conjugation.** Let `v` be a finite place of the
@@ -140,9 +140,11 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne [Fintype Q] (hv : v.con
     (h_eq : c * m₁ * m₂ = (∑ q : Q, (ψ (γ q) : ℂ)) * m₃) :
     c = 1 := by
   -- Every term is `1`, so `c = #Q · m₃ / m₂ / m₁` is a nonnegative real of norm one.
+  have h_sum : ∑ q : Q, (ψ (γ q) : ℂ) = Fintype.card Q := by
+    simp [addChar_eq_one_of_conjPlace_ne hv h_smul h_kill]
   have h_quot : c = Fintype.card Q * (m₃ / m₂ / m₁) := by
-    simpa [addChar_eq_one_of_conjPlace_ne hv h_smul h_kill, field, hm₁, hm₂, mul_right_comm]
-      using h_eq
+    rw [← mul_div_assoc, ← mul_div_assoc, eq_div_iff hm₁, eq_div_iff hm₂, ← h_sum]
+    exact h_eq
   have hc_nonneg : 0 ≤ c := (mul_nonneg (Nat.cast_nonneg _) h_nonneg).trans_eq h_quot.symm
   exact (Complex.eq_coe_norm_of_nonneg hc_nonneg).trans (mod_cast hc)
 
@@ -164,8 +166,9 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
   have h2 : (2 : 𝓞 E) ∉ v.asIdeal := (two_notMem_and_exists_sub_notMem_of_isPrimitiveRoot h₄ h₇
     v.asIdeal (HeightOneSpectrum.map_asIdeal_of_conjPlace_eq hv)).1
   have h_tors (q : Q) (hq : -q = q) : q = 0 :=
-    eq_zero_of_algebraMap_smul_eq_zero h2 h_kill <| by
-      rw [map_ofNat, two_smul]
+    (bijective_algebraMap_smul h2 h_kill).1 <| by
+      dsimp only
+      rw [smul_zero, map_ofNat, two_smul]
       nth_rw 1 [← hq]
       exact neg_add_cancel q
   -- Multiplication by a square root `i` of `-1` has square `-1` and preserves the terms.
@@ -190,7 +193,7 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
   -- The sum is real, as `Ô` has a unit `ν` with `conj ν · ν = -1`.
   obtain ⟨ν, hν⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
   exact TauCeti.eq_one_of_apply_apply_eq_neg h_tors h_rot_sq h_rot_term
-    (isOfFinOrder_addChar h_smul) (by simp [addChar_apply_zero_eq_one h_smul])
-    (isSelfAdjoint_sum_addChar h_smul hν) hr hc h_eq
+    (fun q ↦ (isOfFinOrder_addChar h_smul q).isIntegral)
+    (by simp [addChar_apply_zero_eq_one h_smul]) (isSelfAdjoint_sum_addChar h_smul hν) hr hc h_eq
 
 end NumberField.IsCMField

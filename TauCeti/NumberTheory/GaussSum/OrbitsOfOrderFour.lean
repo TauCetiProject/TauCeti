@@ -8,19 +8,16 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Int.ModEq
-import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
-import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
-# Sums of roots of unity over orbits of order four
+# Sums of algebraic integers over orbits of order four
 
 Let `X` be a finite abelian group without `2`-torsion and `f : X → X` a map with `f (f x) = -x`.
 Then `f 0 = 0`, and off `0` the orbits `{x, f x, -x, -f x}` of `f` have four points. If
-`F : X → ℂ` is invariant under `f` and takes values of finite order, then `F` is constant on these
-orbits, so `∑_{x ≠ 0} F x` is `4` times a sum of roots of unity: `(∑_{x ≠ 0} F x) / 4` is an
-algebraic integer.
+`F : X → ℂ` is invariant under `f` and takes algebraic integer values, then `F` is constant on
+these orbits, so `∑_{x ≠ 0} F x` is `4` times a sum of algebraic integers: `(∑_{x ≠ 0} F x) / 4`
+is an algebraic integer.
 
 If moreover `F 0 = 1`, the full sum `∑ F` is `1 + 4 z` with `z` an algebraic integer. When that
 sum is real, this fixes a sign: an identity `c * r ^ a = (∑ F) * r ^ b` with `‖c‖ = 1` and
@@ -58,11 +55,11 @@ namespace TauCeti
 variable {X : Type*} [AddCommGroup X] [Fintype X]
 
 /-- Let `X` be a finite abelian group without `2`-torsion and `f : X → X` with `f (f x) = -x`. If
-`F : X → ℂ` is invariant under `f` and takes values of finite order, then
+`F : X → ℂ` is invariant under `f` and takes algebraic integer values, then
 `(∑_{x ≠ 0} F x) / 4` is an algebraic integer. -/
 theorem isIntegral_sum_erase_div_four [DecidableEq X] (h_tors : ∀ x : X, -x = x → x = 0)
     {f : X → X} (h_sq : ∀ x : X, f (f x) = -x) {F : X → ℂ} (h_inv : ∀ x : X, F (f x) = F x)
-    (h_order : ∀ x : X, IsOfFinOrder (F x)) :
+    (h_int : ∀ x : X, IsIntegral ℤ (F x)) :
     IsIntegral ℤ ((∑ x ∈ univ.erase (0 : X), F x) / 4) := by
   -- Group the sum along the orbits `{x, f x, -x, -f x}`; each contributes `4 F x`.
   let orbit (x : X) : Finset X := {x, f x, -x, -f x}
@@ -89,14 +86,14 @@ theorem isIntegral_sum_erase_div_four [DecidableEq X] (h_tors : ∀ x : X, -x = 
   have h_const : ∀ x ∈ orbit y, F x = F y := by simp [orbit, h_inv, h_neg]
   have fibre_sum : ∑ x ∈ orbit y, F x / 4 = F y := by
     simp [← sum_div, sum_congr rfl h_const, h_card]
-  simpa only [fibre, fibre_sum] using (h_order y).isIntegral
+  simpa only [fibre, fibre_sum] using h_int y
 
 /-- Let `X` be a finite abelian group without `2`-torsion and `f : X → X` with `f (f x) = -x`. Let
-`F : X → ℂ` be invariant under `f`, with values of finite order, `F 0 = 1` and real sum `∑ F`, and
+`F : X → ℂ` be invariant under `f`, with algebraic integer values, `F 0 = 1` and real sum `∑ F`, and
 let `r ≡ 1 (mod 4)`. If `‖c‖ = 1` and `c * r ^ a = (∑ F) * r ^ b`, then `c = 1`. -/
 theorem eq_one_of_apply_apply_eq_neg (h_tors : ∀ x : X, -x = x → x = 0) {f : X → X}
     (h_sq : ∀ x : X, f (f x) = -x) {F : X → ℂ} (h_inv : ∀ x : X, F (f x) = F x)
-    (h_order : ∀ x : X, IsOfFinOrder (F x)) (h_zero : F 0 = 1)
+    (h_int : ∀ x : X, IsIntegral ℤ (F x)) (h_zero : F 0 = 1)
     (h_real : IsSelfAdjoint (∑ x : X, F x)) {r : ℤ} (hr : r ≡ 1 [ZMOD 4]) {a b : ℕ} {c : ℂ}
     (hc : ‖c‖ = 1) (h_eq : c * r ^ a = (∑ x : X, F x) * r ^ b) :
     c = 1 := by
@@ -104,13 +101,15 @@ theorem eq_one_of_apply_apply_eq_neg (h_tors : ∀ x : X, -x = x → x = 0) {f :
   -- As `∑ F` is real, `c` is real, so `c = ±1`.
   by_contra hne
   have pow_mod (n : ℕ) : r ^ n % 4 = 1 := by simpa using (hr.pow n).eq
-  -- Conjugating `h_eq` replaces `c` by `conj c = c⁻¹` and fixes the rest, so `c⁻¹ = c`.
-  have conj_eq : c⁻¹ * (r : ℂ) ^ a = (∑ x : X, F x) * (r : ℂ) ^ b := by
-    simpa [star_mul', ← c.inv_eq_conj hc, h_real.star_eq, mul_comm] using congrArg star h_eq
+  -- Conjugating `h_eq` replaces `c` by `conj c` and fixes the rest, so `conj c = c`.
+  have conj_eq : star c * (r : ℂ) ^ a = (∑ x : X, F x) * (r : ℂ) ^ b := by
+    simpa [star_mul', h_real.star_eq, mul_comm] using congrArg star h_eq
   have r_ne : (r : ℂ) ≠ 0 := Int.cast_ne_zero.2 fun h ↦ by simp [h, Int.ModEq] at hr
-  have inv_eq : c⁻¹ = c := mul_right_cancel₀ (pow_ne_zero a r_ne) (conj_eq.trans h_eq.symm)
+  have star_eq : star c = c := mul_right_cancel₀ (pow_ne_zero a r_ne) (conj_eq.trans h_eq.symm)
   have c_sq : c * c = 1 := by
-    rw [← inv_mul_cancel₀ (norm_ne_zero_iff.1 (hc.trans_ne one_ne_zero)), inv_eq]
+    have h := Complex.conj_mul' c
+    rw [← Complex.star_def, star_eq, hc] at h
+    simpa using h
   have c_neg : c = -1 := (mul_self_eq_one_iff.1 c_sq).resolve_left hne
   -- With `z = (∑_{x ≠ 0} F x) / 4`, `c = -1` gives `r ^ b z = -(r ^ a + r ^ b) / 4`.
   set z : ℂ := (∑ x ∈ univ.erase (0 : X), F x) / 4 with hz
@@ -122,7 +121,7 @@ theorem eq_one_of_apply_apply_eq_neg (h_tors : ∀ x : X, -x = x → x = 0) {f :
     push_cast [zsmul_eq_mul]
     linear_combination (-1 / 4 : ℂ) * h_eq
   -- `z` is an algebraic integer, so the rational number `r ^ b z` is an integer.
-  have integral : IsIntegral ℤ z := isIntegral_sum_erase_div_four h_tors h_sq h_inv h_order
+  have integral : IsIntegral ℤ z := isIntegral_sum_erase_div_four h_tors h_sq h_inv h_int
   obtain ⟨k, hk⟩ : ∃ k : ℤ, k = r ^ b • z :=
     (integral.zsmul _).mem_range_ratCast_iff.1 ⟨_, rational.symm⟩
   have four_dvd : r ^ a + r ^ b = -4 * k := by
