@@ -33,9 +33,9 @@ the original family weighted by those multiplicities.
 A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
-then so do `x` and `∑ z`. A summable real family times a bounded one is summable. Mixing
-families `ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing
-to `A` gives a family summing to `A`.
+then so do `x` and `∑ z`. A summable real family times a bounded one is summable, so a
+summable real family is square summable. Mixing families `ν i`, each nonnegative and summing
+to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -54,6 +54,7 @@ analogue of the power-rule integral identity for tails.
 * `Summable.exists_tendsto_atTop_summable_mul`: weights `c n ≥ 1` with `c n → ∞` and
   `∑ n, c n * a n` summable.
 * `Summable.mul_of_abs_le`: a summable family times a bounded family is summable.
+* `Summable.sq`: a summable family is square summable.
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
@@ -184,6 +185,11 @@ theorem Summable.mul_of_abs_le {ι : Type*} {f g : ι → ℝ} {C : ℝ} (hf : S
   summable_abs_iff.1 <| (hf.abs.mul_right C).of_nonneg_of_le (fun i ↦ abs_nonneg _) fun i ↦ by
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hg i) (abs_nonneg _)
+
+/-- A summable real family is square summable. -/
+theorem Summable.sq {ι : Type*} {f : ι → ℝ} (hf : Summable f) : Summable fun i ↦ f i ^ 2 := by
+  -- `|f i| ≤ ∑' j, |f j|`, so `f i ^ 2 = f i * f i` is `f` times a bounded family
+  simpa only [pow_two] using hf.mul_of_abs_le fun i ↦ hf.abs.le_tsum i fun _ _ ↦ abs_nonneg _
 
 /-- Capping a summable real family by values that are nonnegative for all but finitely many
 indices keeps it summable. -/
