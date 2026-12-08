@@ -54,7 +54,7 @@ over the surface, `H¹_dR(M) / 2π H¹(M; ℤ) ≅ (ℝ / 2πℤ)^(2g)`.
 ## References
 
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in Mathematics
-  82, Springer, 1982, §5 (Poincaré duality) and §7 (the de Rham cohomology of surfaces).
+  82, Springer, 1982, §5 (the Mayer–Vietoris argument and Poincaré duality).
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Theorem 2.44 and §3.3.
 -/
 
