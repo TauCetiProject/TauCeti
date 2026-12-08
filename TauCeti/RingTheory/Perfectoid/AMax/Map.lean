@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.Uniqueness
 import TauCeti.RingTheory.AdicCompletion.Algebra
 
 /-!
-# Functoriality of `A_max` and `B⁺_max`, and the period ring `B_max`
+# Functoriality of `A_max` and `B⁺_max`
 
 Let `S`, `S'` be perfect rings of characteristic `p`, with `ε : S` and `ε' : S'`, and write
 `ξ = xi p ε`, `ξ' = xi p ε'`. A ring homomorphism `σ : W(S) →+* W(S')` with `σ(ξ) ∈ (p, ξ')`
@@ -18,8 +18,6 @@ carries `W(S)[ξ/p]` into `W(S')[ξ'/p]` inside `W(S)[1/p] → W(S')[1/p]`, sinc
 `σ` to `A_max` and to `B⁺_max`. This covers the Witt vector Frobenius, for which
 `φ(ξ) ∈ (p, ξ)` (`TauCeti.Perfectoid.frobenius_xi_mem_span`), and every `σ` with `ξ' ∣ σ(ξ)`, for
 instance the Galois action on `A_inf` once it is available.
-
-Finally `B_max` is `B⁺_max[1/μ]`, where `μ = [ε] - 1`.
 
 ## Main definitions and results
 
@@ -32,15 +30,14 @@ Finally `B_max` is `B⁺_max[1/μ]`, where `μ = [ε] - 1`.
 * `TauCeti.Perfectoid.AMaxPre.frobenius_eq_map`, `TauCeti.Perfectoid.AMax.frobenius_eq_map`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_eq_map`: the Frobenius endomorphisms are the extensions of
   the Witt vector Frobenius, so `map_comp` applies to composites with them.
-* `TauCeti.Perfectoid.BMax`, `TauCeti.Perfectoid.BMax.isUnit_algebraMap_mu`: Colmez's period ring
-  `B_max = B⁺_max[1/μ]`, in which `μ` is a unit.
 
 ## Provenance
 
-The definition of `B_max` follows `grh-lean` (https://github.com/lsernau/grh-lean at commit
+The extension step is the one behind the actions `New.Period.actAmax` and `New.Period.actBPlus` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` (`New.Period.Bmax`, the localization of
-`New.Period.BPlus` away from `μ`).
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`, stated here for a single ring map `σ` and
+generalized from `O_C♭` to arbitrary perfect rings; the proofs there were not consulted.
 
 ## References
 
@@ -264,15 +261,5 @@ theorem frobenius_eq_map (ε : S) :
   rw [frobenius_def, map_def, AMax.frobenius_eq_map]
 
 end BMaxPlus
-
-/-- Colmez's period ring `B_max = B⁺_max[1/μ]`, where `μ = [ε] - 1`. -/
-noncomputable abbrev BMax (ε : S) :=
-  Localization.Away (algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε))
-
-/-- The period `μ = [ε] - 1` is a unit of `B_max`. -/
-theorem BMax.isUnit_algebraMap_mu (ε : S) :
-    IsUnit (algebraMap (WittVector p S) (BMax p ε) (mu p ε)) := by
-  simpa only [← IsScalarTower.algebraMap_apply] using IsLocalization.Away.algebraMap_isUnit
-    (S := BMax p ε) (algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε))
 
 end TauCeti.Perfectoid
