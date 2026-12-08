@@ -201,6 +201,16 @@ theorem le_and_reparam_eq {K : ℝ × ℝ → X} {β : ℝ → ℝ} (hβ₀ : �
   have h := (hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl)
   norm_num at h
 
+/-- **The slices of a continuous homotopy are continuous.** If `G` is jointly continuous and
+`G(c, ·) = H`, then `H` is jointly continuous; in particular so are the ends `H₀ = G(a, ·)` and
+`H₁ = G(b, ·)` of a homotopy constant outside `[a, b]`. -/
+theorem continuous_uncurry_of_eq [TopologicalSpace X] {H : ℝ → X → ℝ} {c : ℝ}
+    (hG : Continuous (uncurry G)) (hc : ∀ t, G (c, t) = H t) : Continuous (uncurry H) := by
+  have h : uncurry H = fun p : ℝ × X ↦ uncurry G ((c, p.1), p.2) :=
+    funext fun ⟨t, y⟩ ↦ by simp [hc]
+  rw [h]
+  exact hG.comp (by fun_prop)
+
 end ConstantOutside
 
 /-- **The curvature of a homotopy constant outside `[a, b]` is integrable.** If `G` is a `C¹`

@@ -209,16 +209,10 @@ private theorem forall_exists_isCap_and_tendsto_contractibleLoopAction_of_eq
         (𝓝 (contractibleLoopAction ω.val H₀ x₀)) ∧
       Tendsto (fun s ↦ contractibleLoopAction ω.val (fun t ↦ G (s, t)) fun t ↦ u (s, t)) atTop
         (𝓝 (contractibleLoopAction ω.val H₁ x₁)) := by
-  -- The ends `H₀ = G(a, ·)` and `H₁ = G(b, ·)` of the homotopy are continuous.
-  have hH {c : ℝ} {H : ℝ → M → ℝ} (hc : ∀ t, G (c, t) = H t) : Continuous (uncurry H) := by
-    have h : uncurry H = fun p : ℝ × M ↦ uncurry G ((c, p.1), p.2) :=
-      funext fun ⟨t, y⟩ ↦ by simp [hc]
-    rw [h]
-    exact hG.comp (by fun_prop)
   obtain ⟨hcap, hbot, -⟩ := forall_exists_isCap_and_tendsto_contractibleLoopAction hωe
-    (hH (hG₀ a le_rfl)) hu hper hx₀ hx₀p hv hlim₀ hlim₁
+    (continuous_uncurry_of_eq hG (hG₀ a le_rfl)) hu hper hx₀ hx₀p hv hlim₀ hlim₁
   obtain ⟨-, -, htop⟩ := forall_exists_isCap_and_tendsto_contractibleLoopAction hωe
-    (hH (hG₁ b le_rfl)) hu hper hx₀ hx₀p hv hlim₀ hlim₁
+    (continuous_uncurry_of_eq hG (hG₁ b le_rfl)) hu hper hx₀ hx₀p hv hlim₀ hlim₁
   -- Beyond `a` and `b` the action for `G(s, ·)` is the action for the ends.
   exact ⟨hcap, hbot.congr' ((eventually_le_atBot a).mono fun s hs ↦ by simp only [hG₀ s hs]),
     htop.congr' ((eventually_ge_atTop b).mono fun s hs ↦ by simp only [hG₁ s hs])⟩

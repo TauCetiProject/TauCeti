@@ -101,14 +101,10 @@ private theorem tendsto_neg_pathIntegral_sub_integral_of_eventually_eq {l : Filt
     Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
       ∫ t in 0..1, G (s, t) (u (s, t))) l
       (𝓝 (-pathIntegral α.val x 0 1 - ∫ t in 0..1, H t (x t))) := by
-  have hH : Continuous (uncurry H) := by
-    have h : uncurry H = fun p : ℝ × M ↦ uncurry G ((c, p.1), p.2) :=
-      funext fun ⟨t, y⟩ ↦ by simp [hc]
-    rw [h]
-    exact hG.continuous.comp (by fun_prop)
   have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
     hu.comp (contDiff_const.prodMk contDiff_id).contMDiff
-  exact (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH
+  exact (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp))
+    (Floer.continuous_uncurry_of_eq hG.continuous hc)
     (.of_forall hloop) hlim).congr' (hGH.mono fun s hs ↦ by simp only [hs])
 
 /-- **The energy identity of a continuation cylinder for an exact form.** Let `ω = dα` be a
