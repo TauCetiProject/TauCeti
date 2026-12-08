@@ -124,10 +124,14 @@ theorem liouvilleSlopeProfile_def (s : ℝ) :
 
 /-- The derivative of the radial profile is `a ψ ((s - R₀) / (R - R₀))`, for the smooth transition
 function `ψ = Real.smoothTransition`. -/
-theorem hasDerivAt_liouvilleSlopeProfile (hR : R₀ < R) (s : ℝ) :
+theorem hasDerivAt_liouvilleSlopeProfile (s : ℝ) :
     HasDerivAt (liouvilleSlopeProfile R₀ R a)
       (a * Real.smoothTransition ((s - R₀) / (R - R₀))) s := by
-  have hR' : R - R₀ ≠ 0 := (sub_pos.2 hR).ne'
+  rcases eq_or_ne (R - R₀) 0 with hR | hR
+  · -- For `R = R₀` the profile vanishes identically.
+    have : liouvilleSlopeProfile R₀ R a = fun _ ↦ 0 :=
+      funext fun _ ↦ by simp [liouvilleSlopeProfile_def, hR]
+    simpa [this, hR] using hasDerivAt_const s (0 : ℝ)
   have h₁ : HasDerivAt (fun s ↦ (s - R₀) / (R - R₀)) (1 / (R - R₀)) s :=
     ((hasDerivAt_id' s).sub_const R₀).div_const (R - R₀)
   have : HasDerivAt (liouvilleSlopeProfile R₀ R a)
@@ -135,17 +139,16 @@ theorem hasDerivAt_liouvilleSlopeProfile (hR : R₀ < R) (s : ℝ) :
     (((hasDerivAt_smoothTransitionIntegral _).comp s h₁).const_mul (R - R₀)).const_mul a
   exact this.congr_deriv (by field_simp)
 
-theorem differentiable_liouvilleSlopeProfile (hR : R₀ < R) :
-    Differentiable ℝ (liouvilleSlopeProfile R₀ R a) :=
-  fun s ↦ (hasDerivAt_liouvilleSlopeProfile hR s).differentiableAt
-
-theorem deriv_liouvilleSlopeProfile (hR : R₀ < R) (s : ℝ) :
+theorem deriv_liouvilleSlopeProfile (s : ℝ) :
     deriv (liouvilleSlopeProfile R₀ R a) s = a * Real.smoothTransition ((s - R₀) / (R - R₀)) :=
-  (hasDerivAt_liouvilleSlopeProfile hR s).deriv
+  (hasDerivAt_liouvilleSlopeProfile s).deriv
 
 theorem contDiff_liouvilleSlopeProfile {n : ℕ∞} : ContDiff ℝ n (liouvilleSlopeProfile R₀ R a) :=
   contDiff_const.mul (contDiff_const.mul
     (contDiff_smoothTransitionIntegral.comp ((contDiff_id.sub contDiff_const).div_const _)))
+
+theorem differentiable_liouvilleSlopeProfile : Differentiable ℝ (liouvilleSlopeProfile R₀ R a) :=
+  contDiff_liouvilleSlopeProfile.differentiable one_ne_zero
 
 /-- The radial profile vanishes on `(-∞, R₀]`. -/
 theorem liouvilleSlopeProfile_of_le (hR : R₀ ≤ R) {s : ℝ} (hs : s ≤ R₀) :
@@ -273,17 +276,17 @@ theorem isLinearAtInfinity_liouvilleSlopeHamiltonian (h : IsLiouvilleCompletion 
 /-- **The Hamiltonian vector field of the slope Hamiltonian on the cylindrical end** is
 `a σ X_r` with `σ = smoothTransition ((r - R₀) / (R - R₀))`. -/
 theorem hamiltonianVectorField_liouvilleSlopeHamiltonian (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (hR : R₀ < R) (hx : x ∉ W) :
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ W) :
     ω.hamiltonianVectorField (liouvilleSlopeHamiltonian Z W R₀ R a) x =
       (a * Real.smoothTransition ((liouvilleRadialCoordinate Z W x - R₀) / (R - R₀))) •
         ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x := by
   rw [h.hamiltonianVectorField_eq_smul_of_eventuallyEq hZ hx
     (Eventually.of_forall fun _ ↦ congrFun liouvilleSlopeHamiltonian_eq_comp _)
-    ((differentiable_liouvilleSlopeProfile hR).differentiableAt), deriv_liouvilleSlopeProfile hR]
+    differentiable_liouvilleSlopeProfile.differentiableAt, deriv_liouvilleSlopeProfile]
 
 /-- **The Hamiltonian vector field of the slope Hamiltonian vanishes on `{r ≤ R₀}`.** -/
 theorem hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ < R)
+    (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ ≤ R)
     (hx : liouvilleRadialCoordinate Z W x ≤ R₀) :
     ω.hamiltonianVectorField (liouvilleSlopeHamiltonian Z W R₀ R a) x = 0 := by
   by_cases hxW : x ∈ W
@@ -293,11 +296,11 @@ theorem hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero (h : IsLiouvill
         rwa [(h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hxW]
       filter_upwards [(isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ)
         continuous_const).mem_nhds hxR₀] with y hy
-      exact liouvilleSlopeHamiltonian_eq_zero hR.le (le_of_lt hy)
+      exact liouvilleSlopeHamiltonian_eq_zero hR (le_of_lt hy)
     rw [hev.hamiltonianVectorField_eq ω, SmoothTwoForm.hamiltonianVectorField_const, Pi.zero_apply]
-  · rw [h.hamiltonianVectorField_liouvilleSlopeHamiltonian hZ hR hxW,
+  · rw [h.hamiltonianVectorField_liouvilleSlopeHamiltonian hZ hxW,
       Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx)
-        (sub_pos.2 hR).le), mul_zero, zero_smul]
+        (sub_nonneg.2 hR)), mul_zero, zero_smul]
 
 variable {γ : ℝ → M}
 
@@ -305,14 +308,14 @@ variable {γ : ℝ → M}
 the Hamiltonian vector field of the slope Hamiltonian stays on a level of `r` once it meets
 `{r > R₀}`, so an integral curve meeting `{r ≤ R₀}` stays there, where the field vanishes. -/
 theorem apply_eq_of_isMIntegralCurve_liouvilleSlopeHamiltonian (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ < R)
+    (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ ≤ R)
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField (liouvilleSlopeHamiltonian Z W R₀ R a)))
     {t₀ : ℝ} (ht₀ : liouvilleRadialCoordinate Z W (γ t₀) ≤ R₀) (t : ℝ) : γ t = γ t₀ := by
   have hle (s : ℝ) : liouvilleRadialCoordinate Z W (γ s) ≤ R₀ := by
     by_contra! hs
     have := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ h₁.le
       (fun _ _ ↦ congrFun liouvilleSlopeHamiltonian_eq_comp _)
-      (differentiable_liouvilleSlopeProfile hR).differentiableOn hγ hs t₀
+      differentiable_liouvilleSlopeProfile.differentiableOn hγ hs t₀
     linarith
   exact IsMIntegralCurve.apply_eq_of_forall_eq_zero hγ
     (fun s ↦ h.hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero hZ h₁ hR (hle s)) t₀ t
@@ -336,11 +339,11 @@ private theorem exists_periodic_of_isMIntegralCurve_liouvilleSlopeHamiltonian
   have hσ : 0 < Real.smoothTransition ((liouvilleRadialCoordinate Z W (γ t₀) - R₀) / (R - R₀)) :=
     Real.smoothTransition.pos_of_pos (div_pos (sub_pos.2 ht₀) (sub_pos.2 hR))
   have := (h.exists_periodic_hamiltonianVectorField_iff hZ h₁.le hF ht₀
-    ((differentiable_liouvilleSlopeProfile hR).differentiableAt)
-    (by rw [deriv_liouvilleSlopeProfile hR]; exact mul_ne_zero ha hσ.ne') hc').1
+    differentiable_liouvilleSlopeProfile.differentiableAt
+    (by rw [deriv_liouvilleSlopeProfile]; exact mul_ne_zero ha hσ.ne') hc').1
     ⟨γ, hγ, hγ1, h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ h₁.le hF
-      (differentiable_liouvilleSlopeProfile hR).differentiableOn hγ ht₀⟩
-  rwa [deriv_liouvilleSlopeProfile hR] at this
+      differentiable_liouvilleSlopeProfile.differentiableOn hγ ht₀⟩
+  rwa [deriv_liouvilleSlopeProfile] at this
 
 /-- **The nonconstant orbits of the slope Hamiltonian.** Let `γ` be a `1`-periodic orbit of the
 Hamiltonian vector field of the slope Hamiltonian of slope `a > 0` that meets `{r > R₀}`. Then
@@ -366,9 +369,9 @@ theorem exists_periodic_and_mul_le_neg_pathIntegral_sub_integral_liouvilleSlopeH
       hc', ?_⟩
   have := h.mul_deriv_sub_le_neg_pathIntegral_sub_integral hZ h₁.le
     (fun _ _ ↦ congrFun liouvilleSlopeHamiltonian_eq_comp _)
-    (differentiable_liouvilleSlopeProfile hR).differentiableOn
+    differentiable_liouvilleSlopeProfile.differentiableOn
     ((convexOn_liouvilleSlopeProfile hR.le ha.le).subset (subset_univ _) (convex_Ici _)) hγ ht₀
-  rwa [deriv_liouvilleSlopeProfile hR, liouvilleSlopeProfile_of_le hR.le le_rfl, sub_zero] at this
+  rwa [deriv_liouvilleSlopeProfile, liouvilleSlopeProfile_of_le hR.le le_rfl, sub_zero] at this
 
 /-- **The action windows of the slope Hamiltonian.** Let `ε` be such that `ε < R₀ T` for every
 period `T ∈ (0, a]` of a closed orbit of `X_r` on some level `c' > 1`, that is, of the Reeb flow
@@ -394,7 +397,7 @@ theorem neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian_eq_zero_or_gt
     exact Or.inr ((hper T hT hTa hδ).trans_le hle)
   · -- The orbit stays in `{r ≤ R₀}`, so it is constant at a zero of the Hamiltonian.
     simp only [not_exists, not_lt] at hend
-    have hc := h.apply_eq_of_isMIntegralCurve_liouvilleSlopeHamiltonian hZ h₁ hR hγ (hend 0)
+    have hc := h.apply_eq_of_isMIntegralCurve_liouvilleSlopeHamiltonian hZ h₁ hR.le hγ (hend 0)
     refine Or.inl ⟨hc, ?_⟩
     rw [show γ = fun _ ↦ γ 0 from funext hc, pathIntegral_const_curve]
     simp [liouvilleSlopeHamiltonian_eq_zero hR.le (hend 0)]
