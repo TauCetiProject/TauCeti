@@ -9,11 +9,14 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!
-# The second moment along a line of real square-integrable functions
+# Real square-integrable functions: affine combinations and second-moment comparisons
 
 For real functions `f` and `g` in `L²(μ)`, the second moment of `f + t g` is a quadratic
 polynomial in `t`. If `t = 0` minimises it, then `f` and `g` are orthogonal: this is the
-variational form of the normal equations of a least-squares problem.
+variational form of the normal equations of a least-squares problem. Comparing these quadratics
+under two measures gives Cleveland's inequality and ratio bounds, used for prediction under a
+misspecified second-order structure. Finite affine combinations and their residuals remain in
+`L²` under a finite measure; the closure lemmas here supply such lines in applications.
 
 ## Main results
 
@@ -21,11 +24,10 @@ variational form of the normal equations of a least-squares problem.
   `∫ (f + t g)² = ∫ f² + 2 t ∫ f g + t² ∫ g²`.
 * `MeasureTheory.MemLp.integral_mul_eq_zero_of_forall_integral_sq_le`: if
   `∫ f² ≤ ∫ (f + t g)²` for every `t`, then `∫ f g = 0`.
-
 * `MeasureTheory.MemLp.four_mul_mul_mul_integral_sq_le`: Cleveland's inequality for two
   comparable second moments.
 * `MeasureTheory.MemLp.integral_add_sq_div_bounds`: Pythagoras and the corresponding ratio
-  bounds, assuming a positive lower comparison factor and positive true error variance.
+  bounds, assuming `0 < a` and `0 < ∫ ω, e ω ^ 2 ∂P₀`.
 * `TauCeti.memLp_const_add_sum_mul`, `TauCeti.memLp_sub_sub_sum_mul`: square integrability
   of finite affine combinations and their residuals under a finite measure.
 

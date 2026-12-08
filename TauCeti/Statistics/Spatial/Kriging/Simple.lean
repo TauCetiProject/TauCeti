@@ -369,9 +369,9 @@ theorem integral_predictionError {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i
 omit [IsProbabilityMeasure P] in
 /-- The error of the best affine predictor chosen under any law `P'` is square integrable under
 `P`, for observations and predictand that are square integrable under `P`. -/
-theorem _root_.MeasureTheory.Measure.memLp_predictionError (P' : Measure Ω)
-    {P : Measure Ω} [IsFiniteMeasure P] {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
-    {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) : MemLp (predictionError P' Y ψ) 2 P :=
+theorem memLp_predictionError {P : Measure Ω} [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (P' : Measure Ω) :
+    MemLp (predictionError P' Y ψ) 2 P :=
   memLp_sub_sub_sum_mul hY hψ _ _
 
 omit [IsProbabilityMeasure P] in

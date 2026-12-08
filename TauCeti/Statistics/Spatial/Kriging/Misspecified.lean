@@ -81,11 +81,11 @@ theorem misspecified_prediction_bounds [IsProbabilityMeasure P₀] [IsProbabilit
     simp only [u, he₀, predictionError_apply_of_integral_eq_zero hY₁ hψ₁ hcY₁ hcψ₁,
       Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
     ring
-  have hLp₀ := P₀.memLp_predictionError hY₀ hψ₀
+  have hLp₀ := memLp_predictionError hY₀ hψ₀ P₀
   have hor₀ := integral_predictionError_mul hY₀ hψ₀ 0 u
   have hor₁ := integral_predictionError_mul hY₁ hψ₁ 0 u
   simp only [hrel] at hor₁
-  have key := hLp₀.integral_add_sq_div_bounds (b := b) (P₀.memLp_predictionError hY₁ hψ₁)
+  have key := hLp₀.integral_add_sq_div_bounds (b := b) (memLp_predictionError hY₁ hψ₁ P₀)
     (memLp_const_add_sum_mul hY₀ 0 u) (memLp_const_add_sum_mul hY₁ 0 u) hor₀ hor₁ ha he fun t ↦ ?_
   · simpa only [hrel, add_sub_cancel_left] using key
   · have hspan (ω : Ω) : predictionError P₀ Y ψ ω + t * (0 + ∑ i, u i * Y i ω) =
