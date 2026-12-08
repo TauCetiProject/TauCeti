@@ -146,14 +146,26 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
+/-- Under the standard Gaussian, the maximum of the coordinates is integrable. -/
+private theorem integrable_sup'_stdGaussian [Nonempty ι] :
+    Integrable (fun x : EuclideanSpace ℝ ι ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i)
+      (stdGaussian (EuclideanSpace ℝ ι)) :=
+  integrable_finset_sup' _ fun i _ ↦ integrable_eval_of_isGaussian i
+
+/-- Under the standard Gaussian, each coordinate has mean zero: the case `m = 0`, `S = 1` of
+`TauCeti.Probability.integral_eval_multivariateGaussian`, local to the proofs below. -/
+private theorem integral_eval_stdGaussian (i : ι) :
+    ∫ x, x i ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
+  classical
+  simpa using integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 i
+
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
     0 ≤ ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
       ∂stdGaussian (EuclideanSpace ℝ ι) := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  rw [← integral_apply_stdGaussian i]
-  exact integral_mono (integrable_apply_stdGaussian i)
-    (integrable_finset_sup' _ fun j _ ↦ integrable_apply_stdGaussian j)
+  rw [← integral_eval_stdGaussian i]
+  exact integral_mono (integrable_eval_of_isGaussian i) integrable_sup'_stdGaussian
     fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
 
 /-- Under the standard Gaussian, the expected maximum of the absolute values of the coordinates is
@@ -168,11 +180,11 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   let M (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i
   let N (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ -x i
-  have hM : Integrable M μ := integrable_finset_sup' _ fun i _ ↦ integrable_apply_stdGaussian i
+  have hM : Integrable M μ := integrable_sup'_stdGaussian
   have hN : Integrable N μ :=
-    integrable_finset_sup' _ fun i _ ↦ (integrable_apply_stdGaussian i).neg
+    integrable_finset_sup' _ fun i _ ↦ (integrable_eval_of_isGaussian i).neg
   have hA : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i₀|) μ :=
-    (integrable_apply_stdGaussian i₀).abs
+    (integrable_eval_of_isGaussian i₀).abs
   -- The maximum of `-x i` has the law of the maximum of `x i`, since `-x` is standard Gaussian.
   have hNM : ∫ x, N x ∂μ = ∫ x, M x ∂μ := by
     simpa [M, N] using (LinearIsometryEquiv.neg ℝ).integral_comp_stdGaussian M
@@ -180,6 +192,9 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
   have habs : ∫ x, |x i₀| ∂μ = √(2 / π) := by
     simpa [EuclideanSpace.inner_single_left] using
       integral_abs_inner_stdGaussian (EuclideanSpace.single i₀ (1 : ℝ))
+  have hsum : ∫ x, M x + N x + |x i₀| ∂μ = 2 * ∫ x, M x ∂μ + √(2 / π) := by
+    rw [integral_add (hM.fun_add hN) hA, integral_add hM hN, hNM, habs]
+    ring
   -- Pointwise, `|x i| ≤ M x + N x + |x i₀|`, because `M x + |x i₀|` and `N x + |x i₀|` are
   -- nonnegative.
   have hpt (x : EuclideanSpace ℝ ι) :
@@ -189,14 +204,9 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
     refine Finset.sup'_le _ _ fun i _ ↦ abs_le'.2 ⟨?_, ?_⟩
     · linarith [hM i, hN i₀, le_abs_self (x i₀)]
     · linarith [hN i, hM i₀, neg_le_abs (x i₀)]
-  calc ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |x i|) ∂μ
-        ≤ ∫ x, M x + N x + |x i₀| ∂μ :=
-        integral_mono (integrable_finset_sup' _ fun i _ ↦ (integrable_apply_stdGaussian i).abs)
-          ((hM.add hN).add hA) hpt
-    _ = 2 * ∫ x, M x ∂μ + √(2 / π) := by
-        rw [integral_add (f := fun x : EuclideanSpace ℝ ι ↦ M x + N x) (hM.add hN) hA,
-          integral_add hM hN, hNM, habs]
-        ring
+  rw [← hsum]
+  exact integral_mono (integrable_finset_sup' _ fun i _ ↦ (integrable_eval_of_isGaussian i).abs)
+    ((hM.add hN).add hA) hpt
 
 /-- **The expected maximum of two or more independent standard Gaussians** is at least `1 / √π`,
 the expected maximum of two of them. -/
@@ -212,15 +222,19 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
     simp only [v, inner_sub_left, inner_sub_right, EuclideanSpace.inner_single_left, map_one,
       one_mul, PiLp.single_apply, hij, hij.symm]
     norm_num
-  -- The increment `x i - x j` has law `N(0, 2)`, of mean absolute value `2 / √π`.
+  -- The increment `x i - x j` has law `N(0, 2)`, of mean absolute value `√(2 / π) * √2 = 2 / √π`.
   have habs : ∫ x, |x i - x j| ∂μ = 2 * (√π)⁻¹ := by
     have h := integral_abs_inner_stdGaussian v
     simp only [v, inner_sub_left, EuclideanSpace.inner_single_left, map_one, one_mul] at h
-    rw [h, hv, sqrt_div' 2 pi_pos.le]
-    field_simp
-    simp
-  have hi := integrable_apply_stdGaussian (ι := ι) i
-  have hj := integrable_apply_stdGaussian (ι := ι) j
+    rw [h, hv, sqrt_div' 2 pi_pos.le, div_mul_eq_mul_div, mul_self_sqrt zero_le_two,
+      div_eq_mul_inv]
+  have hi := integrable_eval_of_isGaussian (μ := μ) i
+  have hj := integrable_eval_of_isGaussian (μ := μ) j
+  have hd : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i - x j|) μ := (hi.sub hj).abs
+  -- Since `x i` and `x j` have mean zero, `𝔼 (x i + x j + |x i - x j|) = 2 / √π`.
+  have hsum : ∫ x, x i + x j + |x i - x j| ∂μ = 2 * (√π)⁻¹ := by
+    rw [integral_add (hi.fun_add hj) hd, integral_add hi hj, integral_eval_stdGaussian,
+      integral_eval_stdGaussian, habs, zero_add, zero_add]
   -- Pointwise, `x i + x j + |x i - x j| = 2 max (x i) (x j)` is at most twice the maximum.
   have hpt (x : EuclideanSpace ℝ ι) :
       x i + x j + |x i - x j| ≤ 2 * Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) := by
@@ -229,13 +243,11 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
     have hj : x j ≤ Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) :=
       Finset.le_sup' (fun k ↦ x k) (Finset.mem_univ j)
     rcases abs_cases (x i - x j) with ⟨h, -⟩ | ⟨h, -⟩ <;> linarith
-  have hmono := integral_mono (f := fun x ↦ x i + x j + |x i - x j|)
-    ((hi.add hj).add (hi.sub hj).abs)
-    ((integrable_finset_sup' _ fun k _ ↦ integrable_apply_stdGaussian k).const_mul 2) hpt
-  rw [integral_add (f := fun x : EuclideanSpace ℝ ι ↦ x i + x j)
-    (g := fun x : EuclideanSpace ℝ ι ↦ |x i - x j|) (hi.add hj)
-    (hi.sub hj).abs, integral_add hi hj, integral_apply_stdGaussian, integral_apply_stdGaussian,
-    habs, integral_const_mul] at hmono
+  have hmono : 2 * (√π)⁻¹ ≤
+      2 * ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) ∂μ := by
+    rw [← hsum, ← integral_const_mul]
+    exact integral_mono ((hi.add hj).add hd)
+      (integrable_sup'_stdGaussian.const_mul 2) hpt
   linarith
 
 /-- **The expected maximum of independent standard Gaussians.** For `n ≥ 1` coordinates, the
@@ -259,11 +271,18 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
       (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i).hasLaw)
   have hle := integral_sup'_abs_le_stdGaussian (ι := ι)
   have hpi := inv_sqrt_pi_le_integral_sup'_stdGaussian (ι := ι)
+  set M := ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
+    ∂stdGaussian (EuclideanSpace ℝ ι)
+  have hM : 0 ≤ M := (inv_nonneg.2 (sqrt_nonneg π)).trans hpi
   have hsqrt2 : √2 ≤ 23 / 16 := by
     rw [sqrt_le_left (by norm_num)]
     norm_num
-  have hinv : 0 ≤ (√π)⁻¹ := by positivity
-  rw [sqrt_div' _ pi_pos.le, div_eq_mul_inv] at hle
-  nlinarith [mul_le_mul_of_nonneg_left hpi (sqrt_nonneg 2)]
+  -- With `M = E maxᵢ xᵢ ≥ 1 / √π`, the summand `√(2 / π) = √2 / √π` is at most `(23 / 16) M`, so
+  -- `√(log n) / 32 ≤ E maxᵢ |xᵢ| ≤ 2 M + √(2 / π) ≤ (55 / 16) M`, and `32 * 55 / 16 = 110`.
+  have h2 : √(2 / π) ≤ 23 / 16 * M := by
+    rw [sqrt_div' _ pi_pos.le, div_eq_mul_inv]
+    calc √2 * (√π)⁻¹ ≤ √2 * M := mul_le_mul_of_nonneg_left hpi (sqrt_nonneg 2)
+      _ ≤ 23 / 16 * M := mul_le_mul_of_nonneg_right hsqrt2 hM
+  linarith
 
 end TauCeti.Probability

@@ -66,14 +66,15 @@ theorem Matrix.PosSemidef.sudakov_minoration [Nonempty ι] {S : Matrix ι ι ℝ
   have hsqrt2 : √2 ≤ 709 / 500 := by
     rw [sqrt_le_left (by norm_num)]
     norm_num
-  have hsqrt2' : 0 < √2 := by positivity
-  calc ε * √(Real.log (Fintype.card ι)) / 156 ≤ σ * (√(Real.log (Fintype.card ι)) / 110) := by
-        rw [hσ_def, div_mul_eq_mul_div, div_le_div_iff₀ (by norm_num) hsqrt2']
-        have h₁ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self ε) hL)
-          hsqrt2'.le
-        have h₀ := mul_nonneg (abs_nonneg ε) hL
-        have h₂ := mul_le_mul_of_nonneg_left hsqrt2 h₀
-        linarith
+  -- Since `110 √2 ≤ 110 * 709 / 500 < 156`, we have `ε / 156 ≤ |ε| / (110 √2) = σ / 110`.
+  have hεσ : ε / 156 ≤ σ / 110 := by
+    rw [hσ_def, div_div, div_le_div_iff₀ (by norm_num) (by positivity)]
+    linarith [mul_nonneg (sub_nonneg.2 (le_abs_self ε)) (sqrt_nonneg 2),
+      mul_nonneg (abs_nonneg ε) (sub_nonneg.2 hsqrt2), abs_nonneg ε]
+  calc ε * √(Real.log (Fintype.card ι)) / 156
+        = ε / 156 * √(Real.log (Fintype.card ι)) := by ring
+    _ ≤ σ / 110 * √(Real.log (Fintype.card ι)) := mul_le_mul_of_nonneg_right hεσ hL
+    _ = σ * (√(Real.log (Fintype.card ι)) / 110) := by ring
     _ ≤ σ * ∫ x, univ.sup' univ_nonempty (fun i ↦ x i) ∂stdGaussian (EuclideanSpace ℝ ι) :=
         mul_le_mul_of_nonneg_left sqrt_log_card_div_le_integral_sup'_stdGaussian hσ
     _ ≤ _ := hcomp

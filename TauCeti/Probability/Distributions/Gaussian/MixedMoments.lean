@@ -22,10 +22,8 @@ For a multivariate Gaussian this gives the coordinate identity
 The linear-observable result is proved for Gaussian measures on real Banach spaces, then
 specialized to the multivariate law and to standard Gaussian inner-product observables (mean
 zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and
-finite `Lᵖ` membership). In particular each coordinate of the standard Gaussian on
-`EuclideanSpace ℝ ι` is integrable with mean zero. Finite products of affine linear observables are
-integrable. Polarizing the existing scalar fourth-moment formula avoids any invertibility
-requirement.
+finite `Lᵖ` membership). Finite products of affine linear observables are integrable. Polarizing
+the existing scalar fourth-moment formula avoids any invertibility requirement.
 
 ## References
 
@@ -216,27 +214,6 @@ theorem integral_pow_four_inner_stdGaussian (x : E) :
   simpa [Nat.doubleFactorial, mul_comm] using integral_pow_two_mul_inner_stdGaussian x 2
 
 end StdGaussianInner
-
-section StdGaussianCoordinate
-
-variable {ι : Type*} [Fintype ι]
-
-/-- Under the standard Gaussian, each coordinate is integrable. -/
-theorem integrable_apply_stdGaussian (i : ι) :
-    Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) (stdGaussian (EuclideanSpace ℝ ι)) := by
-  classical
-  simpa [EuclideanSpace.inner_single_left] using
-    (memLp_inner_stdGaussian (EuclideanSpace.single i (1 : ℝ)) 1 ENNReal.one_ne_top).integrable
-      le_rfl
-
-/-- Under the standard Gaussian, each coordinate has mean zero. -/
-theorem integral_apply_stdGaussian (i : ι) :
-    ∫ x, x i ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
-  classical
-  simpa [EuclideanSpace.inner_single_left] using
-    integral_inner_stdGaussian (EuclideanSpace.single i (1 : ℝ))
-
-end StdGaussianCoordinate
 
 end TauCeti.Probability
 
