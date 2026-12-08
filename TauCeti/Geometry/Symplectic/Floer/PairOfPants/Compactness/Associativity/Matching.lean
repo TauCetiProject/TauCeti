@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Matching
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 import TauCeti.Topology.Separation.Basic
 
@@ -58,9 +58,8 @@ Convergence is uniform in `t ∈ [0, 1]` after applying an injective immersion `
 finite-dimensional normed space, such as a Whitney embedding, and the convergence of the solutions
 to `v` and to `g` is only assumed pointwise at heights far enough out, as for the limits of
 Gromov–Floer compactness off their finitely many bubbling points. These are the matching conditions
-for half-cylinders with cylindrical data of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching`, applied to the readings
-of the end, which solve the Floer equation of the end
+for half-cylinders of `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Matching`, applied to the
+readings of the end, which solve the Floer equation of the end
 (`contMDiffOn_and_periodic_and_isComplexLinearMap_comp_realChart_add_mul_positiveEndChart`, in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Neither the parameters `τₖ` nor the
 energies of the solutions need to be bounded: beyond the height `max T₀ 2` every member of the
