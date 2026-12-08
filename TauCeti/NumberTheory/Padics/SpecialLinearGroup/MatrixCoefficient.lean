@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.SpecialLinearGroup.AlgebraicFunctions
+public import TauCeti.NumberTheory.Padics.SpecialLinearGroup.SymmetricPower
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -15,7 +16,6 @@ import TauCeti.Algebra.CentralSimple.End
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
-import TauCeti.NumberTheory.Padics.SpecialLinearGroup.SymmetricPower
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixCoefficient
 import TauCeti.RingTheory.SimpleRing.Submodule
 
@@ -53,8 +53,6 @@ isomorphism.
 
 ## Main definitions
 
-* `TauCeti.symPowerSubgroupRep`: the representation `g ↦ Symᵏ(g)` of `G ≤ SL_n(ℤ_p)` on
-  `Symᵏ(Kⁿ)`.
 * `TauCeti.symPowerMatrixCoeff`: the matrix coefficients `End_K(Symᵏ(Kⁿ)) → C(G, K)`.
 * `TauCeti.symPowerMatrixCoeffEquiv`: for open `G ≤ SL₂(ℤ_p)`, the isomorphism
   `End_K(Sym^{m+1}(K²)) ≃ C^alg_{≤m+1} / C^alg_{≤m}`.
@@ -65,8 +63,6 @@ isomorphism.
   multiplies the endomorphism on both sides.
 * `TauCeti.symPowerMatrixCoeff_mem_algebraicFunctionsDegreeLE`: the matrix coefficients of
   `Symᵏ(Kⁿ)` are algebraic of degree at most `k`.
-* `TauCeti.span_range_symPowerSubgroupRep_eq_top`: on an open subgroup of `SL₂(ℤ_p)`, the
-  operators `Symᵏ(g)` span `End_K(Symᵏ(K²))`.
 * `TauCeti.comap_symPowerMatrixCoeff_eq_bot_or_eq_top`: on an open subgroup of `SL₂(ℤ_p)`,
   `End_K(Symᵏ(K²)) = W ⊗ W^*` is irreducible under two-sided translation: the endomorphisms whose
   matrix coefficients lie in a translation-stable subspace of `C(G, K)` are `0` or everything.
@@ -101,22 +97,6 @@ section MatrixCoeff
 
 variable (K : Type) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousSMul ℚ_[p] K] {n : ℕ} (G : Subgroup (SpecialLinearGroup (Fin n) ℤ_[p])) (k : ℕ)
-
-omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
-/-- The representation `g ↦ Symᵏ(g)` of a subgroup `G` of `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, through
-`SL_n(ℤ_p) → GL_n(K)`. -/
-noncomputable def symPowerSubgroupRep : Representation K G (Sym[K]^k(Fin n → K)) :=
-  (symPowerRep K n k).comp (SpecialLinearGroup.toGL.comp
-    ((SpecialLinearGroup.map ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom)).comp G.subtype))
-
-omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
-/-- `g ∈ G` acts on `Symᵏ(Kⁿ)` by `Symᵏ` of its image in `GL_n(K)`. -/
-@[simp]
-theorem symPowerSubgroupRep_apply (g : G) :
-    symPowerSubgroupRep K G k g = symPowerRep K n k (SpecialLinearGroup.toGL
-      (SpecialLinearGroup.map ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom)
-        (g : SpecialLinearGroup (Fin n) ℤ_[p]))) :=
-  (rfl)
 
 /-- The trace of `A ∘ Symᵏ(g)` depends continuously on `g`: in the basis of pure symmetric tensors
 of standard basis vectors, the matrix of `Symᵏ(g)` is the image of a continuous matrix over
@@ -293,20 +273,6 @@ private theorem symPowerMatrixCoeff_firstEntryPowEnd_ne_zero (k : ℕ) :
   rw [symPowerMatrixCoeff_firstEntryPowEnd]
   intro h
   simpa using congr($h 1)
-
-omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
-/-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup.** On an open subgroup `G` of
-`SL₂(ℤ_p)`, the operators `Symᵏ(g)`, `g ∈ G`, span `End_K(Symᵏ(K²))`. -/
-theorem span_range_symPowerSubgroupRep_eq_top
-    (hG : IsOpen (G : Set (SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ℕ) :
-    Submodule.span K (Set.range (symPowerSubgroupRep K G k)) = ⊤ := by
-  let : Algebra ℤ_[p] K := ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).toAlgebra
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  -- `symPowerSubgroupRep` acts through `ℤ_p → ℚ_p → K`, the algebra map of the local instance.
-  have h := span_range_symPowerRep_specialLinearGroupMap_eq_top (K := K) hG k
-  convert h using 3
-  ext g : 1
-  rw [symPowerSubgroupRep_apply, RingHom.algebraMap_toAlgebra]
 
 /-- **`W ⊗ W^*` is irreducible under two-sided translation.** On an open subgroup `G` of
 `SL₂(ℤ_p)`, the endomorphisms of `W = Symᵏ(K²)` whose matrix coefficients lie in a `K`-subspace of
