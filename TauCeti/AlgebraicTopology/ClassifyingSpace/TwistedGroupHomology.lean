@@ -112,6 +112,9 @@ theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk :
       (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv.app
         (FundamentalGroupoid.mk (c x)) := by
   ext a
+  simp only [ofRepresentationIsoPullbackClassifyingSpaceLocalSystem, Iso.trans_hom,
+    NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply, Functor.mapIso_hom,
+    pullback_map_app]
   -- The first two factors fix `a`: the first is the identity of `A`, and the second is the
   -- identity at `x` by `ofRepresentationPullbackIso_hom_app_mk_apply`.
   exact congrArg ((classifyingSpaceLocalSystemIsoOfRepresentation k A).inv.app _).hom
