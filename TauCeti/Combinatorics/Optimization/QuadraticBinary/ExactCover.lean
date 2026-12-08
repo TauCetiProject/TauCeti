@@ -178,10 +178,9 @@ private theorem sum_cast_card_filter_sq (S : ι → Finset α) (x : ι → Bool)
   refine sum_congr rfl fun i _ ↦ ?_
   rw [sum_comm]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [← filter_mem_eq_inter, ← filter_univ_mem (S i), filter_filter, natCast_card_filter,
-    sum_mul, sum_mul]
-  refine sum_congr rfl fun a _ ↦ ?_
-  by_cases ha : a ∈ S i <;> by_cases hb : a ∈ S j <;> simp [ha, hb, mul_comm]
+  rw [show (#(S i ∩ S j) : ℝ) = ∑ a, (if a ∈ S i then 1 else 0) * (if a ∈ S j then 1 else 0) by
+    simp [← ite_and, ← mem_inter, inter_comm], sum_mul, sum_mul]
+  exact sum_congr rfl fun a _ ↦ by ring
 
 /-- The exact cover energy is the quadratic pseudo-Boolean function whose coefficient matrix has
 the entries `A * #(S i ∩ S j)`, minus `2 * A * #(S i) - B` on the diagonal, plus the constant
@@ -246,22 +245,25 @@ theorem IsExactCover.exactCoverEnergy_lt {S : ι → Finset α} {x y : ι → Bo
   have : 0 ≤ B * #{i | y i} := mul_nonneg hB (Nat.cast_nonneg _)
   linarith
 
+/-- For `0 ≤ B` and `card α * B < A`, if an exact cover exists, every minimizer of the exact cover
+energy is an exact cover. -/
+theorem isExactCover_of_isMinOn_exactCoverEnergy {S : ι → Finset α} {A B : ℝ}
+    (hex : ∃ y, IsExactCover S y) (hB : 0 ≤ B) (hA : Fintype.card α * B < A) {x : ι → Bool}
+    (hx : IsMinOn (exactCoverEnergy S A B) Set.univ x) : IsExactCover S x := by
+  obtain ⟨y₀, hy₀⟩ := hex
+  obtain ⟨y, hy, -, hyα⟩ := hy₀.exists_card_le
+  by_contra h
+  exact (hy.exactCoverEnergy_lt hyα hB hA h).not_ge (isMinOn_univ_iff.1 hx y)
+
 /-- For `A > 0` and `B = 0`, if an exact cover exists, the minimizers of the exact cover energy
 are exactly the exact covers. -/
 theorem isMinOn_exactCoverEnergy_zero_iff {S : ι → Finset α} {A : ℝ}
     (hex : ∃ y, IsExactCover S y) (hA : 0 < A) {x : ι → Bool} :
     IsMinOn (exactCoverEnergy S A 0) Set.univ x ↔ IsExactCover S x := by
-  obtain ⟨y₀, hy₀⟩ := hex
-  obtain ⟨y, hy, -, hyα⟩ := hy₀.exists_card_le
-  have hpos {z : ι → Bool} (hz : ¬IsExactCover S z) : 0 < exactCoverEnergy S A 0 z := by
-    simpa [hy.exactCoverEnergy_eq] using hy.exactCoverEnergy_lt hyα le_rfl (by simpa using hA) hz
-  refine ⟨fun hx ↦ ?_, fun hx ↦ isMinOn_univ_iff.2 fun z ↦ ?_⟩
-  · by_contra h
-    exact (hpos h).not_ge (by simpa [hy.exactCoverEnergy_eq] using isMinOn_univ_iff.1 hx y)
-  · rw [hx.exactCoverEnergy_eq, zero_mul]
-    by_cases hz : IsExactCover S z
-    · rw [hz.exactCoverEnergy_eq, zero_mul]
-    · exact (hpos hz).le
+  refine ⟨isExactCover_of_isMinOn_exactCoverEnergy hex le_rfl (by simpa using hA),
+    fun hx ↦ isMinOn_univ_iff.2 fun z ↦ ?_⟩
+  rw [hx.exactCoverEnergy_eq, zero_mul, exactCoverEnergy_def, zero_mul, add_zero]
+  exact mul_nonneg hA.le (sum_nonneg fun _ _ ↦ sq_nonneg _)
 
 /-- For `A > card α * B > 0`, if an exact cover exists, the minimizers of the exact cover energy
 are exactly the exact covers with the fewest sets. -/
@@ -270,11 +272,7 @@ theorem isMinOn_exactCoverEnergy_iff {S : ι → Finset α} {A B : ℝ}
     IsMinOn (exactCoverEnergy S A B) Set.univ x ↔
       IsExactCover S x ∧ ∀ y, IsExactCover S y → #{i | x i} ≤ #{i | y i} := by
   refine ⟨fun hx ↦ ?_, fun ⟨hx, hmin⟩ ↦ isMinOn_univ_iff.2 fun z ↦ ?_⟩
-  · obtain ⟨y₀, hy₀⟩ := hex
-    obtain ⟨y, hy, -, hyα⟩ := hy₀.exists_card_le
-    have hxc : IsExactCover S x := by
-      by_contra h
-      exact (hy.exactCoverEnergy_lt hyα hB.le hA h).not_ge (isMinOn_univ_iff.1 hx y)
+  · have hxc := isExactCover_of_isMinOn_exactCoverEnergy hex hB.le hA hx
     refine ⟨hxc, fun y hy ↦ ?_⟩
     have := isMinOn_univ_iff.1 hx y
     rw [hxc.exactCoverEnergy_eq, hy.exactCoverEnergy_eq] at this
