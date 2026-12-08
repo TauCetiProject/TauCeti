@@ -43,6 +43,7 @@ with finiteness, gives such data with `M` itself as the lower bound
 * `TauCeti.MatchedFinitePresentation.card_eq`: `M` has as many elements as the presented module.
 * `TauCeti.MatchedFinitePresentation.isPresentation`: the generators and relations present `M`.
 * `TauCeti.MatchedFinitePresentation.lowerMap_bijective`: the lower bound map is bijective.
+* `TauCeti.MatchedFinitePresentation.subsingleton_of_isEmpty`: without generators, `M` is zero.
 
 ## References
 
@@ -50,7 +51,7 @@ with finiteness, gives such data with `M` itself as the lower bound
   Mathematics 145, American Mathematical Society (2013), III.5.2.2 and III.6.2.1.
 -/
 
-@[expose] public section
+public section
 
 universe w₀ w₁ u v v'
 
@@ -115,10 +116,19 @@ noncomputable def linearEquiv : P.Quotient ≃ₗ[A] M :=
 /-- The isomorphism `P.linearEquiv` is the map induced by the solution. -/
 @[simp]
 theorem linearEquiv_apply (x : P.Quotient) : P.linearEquiv x = P.fromQuotient x :=
-  rfl
+  (rfl)
 
+/-- The inverse of `P.linearEquiv` sends the value of a generator to the class of that generator. -/
+@[simp]
+theorem linearEquiv_symm_var (g : P.G) :
+    P.linearEquiv.symm (P.var g) = P.toQuotient (Finsupp.single g 1) :=
+  P.isPresentation.linearEquiv_symm_var g
+
+-- `toPresentation` and `ofIsPresentation` are exposed so that the generators, relations and
+-- solution of the structures they build are those of their input for every importer: for
+-- instance `P.toPresentation.G` is `P.G`, so `P.toPresentation.var g` makes sense for `g : P.G`.
 /-- The presentation of `M` by the generators and relations. -/
-@[simps! toRelations toSolution]
+@[expose, simps! toRelations toSolution]
 noncomputable def toPresentation : Presentation.{w₀, w₁} A M :=
   .ofIsPresentation P.isPresentation
 
@@ -127,9 +137,15 @@ theorem lowerMap_bijective : Function.Bijective P.lowerMap :=
   have := P.finite
   P.lowerMap_surjective.bijective_of_nat_card_le (P.card_eq.trans P.card_lower_eq.symm).le
 
+/-- Matched data without generators force `M` to be zero: the empty family spans only `0`. -/
+theorem subsingleton_of_isEmpty [IsEmpty P.G] : Subsingleton M := by
+  have h := P.span_var_eq_top
+  rw [Set.range_eq_empty, Submodule.span_empty] at h
+  exact (Submodule.subsingleton_iff A).1 (subsingleton_of_bot_eq_top h)
+
 /-- A presentation of a finite module `M` by finitely many generators and relations gives matched
 data, with `M` itself as the independent lower bound. -/
-@[simps toRelations toSolution lowerMap]
+@[expose, simps toRelations toSolution lowerMap]
 noncomputable def ofIsPresentation {relations : Relations.{w₀, w₁} A} [Finite relations.G]
     [Finite relations.R] {solution : relations.Solution M} (h : solution.IsPresentation)
     [Finite M] : MatchedFinitePresentation.{w₀, w₁} A M M where
