@@ -9,9 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Hermite (Gaussian) beta ensembles: densities, measures, and symmetries
@@ -249,8 +251,8 @@ def gaussianBetaPDF (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) : ℝ≥0∞ :=
 def gaussianBetaMeasure (β c : ℝ) (n : ℕ) : Measure (Fin n → ℝ) :=
   volume.withDensity (gaussianBetaPDF β c (n := n))
 
-/-- The real-valued ordered Gaussian beta density on the strictly decreasing Weyl chamber
-`{x : Fin n → ℝ | StrictAnti x}`, multiplied by `n!`. -/
+/-- The real-valued ordered Gaussian beta density is `n!` times the unordered density on the
+strictly decreasing Weyl chamber `{x : Fin n → ℝ | StrictAnti x}`, and zero elsewhere. -/
 def gaussianBetaOrderedPDFReal (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) : ℝ :=
   if StrictAnti x then (n.factorial : ℝ) * gaussianBetaPDFReal β c x else 0
 
@@ -289,9 +291,28 @@ theorem gaussianBetaPDFReal_of_pos {β c : ℝ} (hβ : 0 < β) (hc : 0 < c) {n :
   simp [gaussianBetaPDFReal, hβ, hc]
 
 /-- `gaussianBetaPDFReal` vanishes when parameters are not both positive. -/
+@[simp]
 theorem gaussianBetaPDFReal_of_not_pos {β c : ℝ} (h : ¬(0 < β ∧ 0 < c)) {n : ℕ} (x : Fin n → ℝ) :
     gaussianBetaPDFReal β c x = 0 := by
   simp [gaussianBetaPDFReal, h]
+
+/-- The unordered measure is zero when either parameter is nonpositive. -/
+@[simp]
+theorem gaussianBetaMeasure_of_not_pos {β c : ℝ} (h : ¬(0 < β ∧ 0 < c)) (n : ℕ) :
+    gaussianBetaMeasure β c n = 0 := by
+  have hzero : gaussianBetaPDF β c (n := n) = fun _ ↦ 0 := by
+    funext x
+    simp [gaussianBetaPDF, gaussianBetaPDFReal_of_not_pos h]
+  simp [gaussianBetaMeasure, hzero]
+
+/-- The ordered measure is zero when either parameter is nonpositive. -/
+@[simp]
+theorem gaussianBetaOrderedMeasure_of_not_pos {β c : ℝ} (h : ¬(0 < β ∧ 0 < c)) (n : ℕ) :
+    gaussianBetaOrderedMeasure β c n = 0 := by
+  have hzero : gaussianBetaOrderedPDF β c (n := n) = fun _ ↦ 0 := by
+    funext x
+    simp [gaussianBetaOrderedPDF, gaussianBetaOrderedPDFReal, gaussianBetaPDFReal_of_not_pos h]
+  simp [gaussianBetaOrderedMeasure, hzero]
 
 /-- `gaussianBetaPDFReal` is nonnegative everywhere. -/
 theorem gaussianBetaPDFReal_nonneg (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) :
@@ -333,23 +354,6 @@ theorem gaussianBetaOrderedPDFReal_nonneg (β c : ℝ) {n : ℕ} (x : Fin n → 
     exact mul_nonneg (Nat.cast_nonneg _) (gaussianBetaPDFReal_nonneg β c x)
   · simp [hx]
 
-/-- The strictly decreasing Weyl chamber `{x : Fin n → ℝ | StrictAnti x}` is open. -/
-theorem isOpen_strictAnti_fin (n : ℕ) : IsOpen {x : Fin n → ℝ | StrictAnti x} := by
-  cases n with
-  | zero =>
-      have heq : {x : Fin 0 → ℝ | StrictAnti x} = Set.univ := by
-        ext x; simp [StrictAnti]
-      rw [heq]
-      exact isOpen_univ
-  | succ m =>
-      have heq : {x : Fin (m + 1) → ℝ | StrictAnti x} =
-          ⋂ k : Fin m, {x | x k.succ < x k.castSucc} := by
-        ext x
-        simp only [Set.mem_ofPred_eq, Set.mem_iInter, Fin.strictAnti_iff_succ_lt]
-      rw [heq]
-      exact isOpen_iInter_of_finite fun k =>
-        isOpen_lt (continuous_apply k.succ) (continuous_apply k.castSucc)
-
 /-- `gaussianBetaPDFReal` is measurable. -/
 @[fun_prop]
 theorem measurable_gaussianBetaPDFReal (β c : ℝ) (n : ℕ) :
@@ -378,7 +382,7 @@ theorem measurable_gaussianBetaOrderedPDFReal (β c : ℝ) (n : ℕ) :
     by_cases hx : StrictAnti x <;> simp [gaussianBetaOrderedPDFReal, hx]
   rw [heq]
   exact ((measurable_gaussianBetaPDFReal β c n).const_mul _).indicator
-    (isOpen_strictAnti_fin n).measurableSet
+    (isOpen_setOf_strictAnti (ι := Fin n) (Y := ℝ)).measurableSet
 
 /-- `gaussianBetaOrderedPDF` is measurable. -/
 @[fun_prop]
@@ -387,6 +391,7 @@ theorem measurable_gaussianBetaOrderedPDF (β c : ℝ) (n : ℕ) :
   (measurable_gaussianBetaOrderedPDFReal β c n).ennreal_ofReal
 
 /-- `gaussianBetaPDFReal` is invariant under coordinate permutations. -/
+@[simp]
 theorem gaussianBetaPDFReal_comp_perm (β c : ℝ) {n : ℕ} (σ : Equiv.Perm (Fin n))
     (x : Fin n → ℝ) :
     gaussianBetaPDFReal β c (x ∘ σ) = gaussianBetaPDFReal β c x := by
@@ -399,6 +404,7 @@ theorem gaussianBetaPDFReal_comp_perm (β c : ℝ) {n : ℕ} (σ : Equiv.Perm (F
   · rw [gaussianBetaPDFReal_of_not_pos h, gaussianBetaPDFReal_of_not_pos h]
 
 /-- `gaussianBetaPDF` is invariant under coordinate permutations. -/
+@[simp]
 theorem gaussianBetaPDF_comp_perm (β c : ℝ) {n : ℕ} (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
     gaussianBetaPDF β c (x ∘ σ) = gaussianBetaPDF β c x := by
   rw [gaussianBetaPDF_eq_ofReal, gaussianBetaPDF_eq_ofReal, gaussianBetaPDFReal_comp_perm]
@@ -451,15 +457,7 @@ private theorem gaussianBetaPDFReal_smul_inv {β c s : ℝ} (hβ : 0 < β) (hc :
     simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
     ring
   have hcard : ((n * (n - 1) / 2 : ℕ) : ℝ) = (n : ℝ) * ((n : ℝ) - 1) / 2 := by
-    have hmul : (n * (n - 1) / 2) * 2 = n * (n - 1) := by
-      rw [← Finset.sum_range_id, Finset.sum_range_id_mul_two]
-    cases n with
-    | zero => simp
-    | succ m =>
-        have h := congrArg (Nat.cast (R := ℝ)) hmul
-        simp only [Nat.cast_mul, Nat.add_sub_cancel, Nat.cast_ofNat] at h
-        push_cast at h ⊢
-        linarith
+    rw [← Nat.choose_two_right, Nat.cast_choose_two]
   have hZ : gaussianBetaNormConst β (c / s ^ 2) n =
       s ^ ((n : ℝ) + β * n * ((n : ℝ) - 1) / 2) * gaussianBetaNormConst β c n := by
     unfold gaussianBetaNormConst
