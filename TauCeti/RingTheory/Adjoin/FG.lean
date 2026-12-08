@@ -77,3 +77,23 @@ theorem fg_adjoin_iff_exists_finset_subset_adjoin_eq {s : Set A} :
     exact ⟨t, ht⟩
 
 end TauCeti
+
+namespace TauCeti.Algebra
+
+/-- Membership in the adjoin of an indexed family uses only finitely many indices. -/
+theorem exists_finset_of_mem_adjoin_image {R A ι : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] {x : ι → A} {S : Set ι} {a : A}
+    (ha : a ∈ Algebra.adjoin R (x '' S)) :
+    ∃ F : Finset ι, (F : Set ι) ⊆ S ∧ a ∈ Algebra.adjoin R (x '' (F : Set ι)) := by
+  classical
+  obtain ⟨t, ht, ha⟩ := TauCeti.mem_adjoin_iff_exists_finset_subset.mp ha
+  choose y hy hxy using fun b : t ↦ ht b.property
+  refine ⟨t.attach.image y, ?_, Algebra.adjoin_mono ?_ ha⟩
+  · intro i hi
+    obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hi
+    exact hy b
+  · intro b hb
+    exact ⟨y ⟨b, hb⟩, Finset.mem_image.mpr ⟨⟨b, hb⟩, Finset.mem_attach _ _, rfl⟩,
+      hxy ⟨b, hb⟩⟩
+
+end TauCeti.Algebra

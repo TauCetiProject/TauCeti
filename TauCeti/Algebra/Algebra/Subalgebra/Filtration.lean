@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Adjoin.Basic
-public import Mathlib.Order.WellFounded
+public import TauCeti.RingTheory.Adjoin.FG
+public import TauCeti.Order.WellFounded.Basic
 
 /-!
 # Natural-number filtrations from well-founded adjoin conditions
@@ -18,46 +18,10 @@ provide finite dependency sets, and well-founded recursion assigns the levels.
 
 public section
 
-namespace Algebra
+namespace TauCeti.Algebra
 
 variable {K A ι : Type*} [CommSemiring K] [Semiring A] [Algebra K A]
 
-private theorem exists_finset_adjoin_image {x : ι → A} {S : Set ι} {a : A}
-    (ha : a ∈ Algebra.adjoin K (x '' S)) :
-    ∃ F : Finset ι, (F : Set ι) ⊆ S ∧ a ∈ Algebra.adjoin K (x '' (F : Set ι)) := by
-  classical
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha =>
-    obtain ⟨i, hi, rfl⟩ := ha
-    exact ⟨{i}, by simpa, Algebra.subset_adjoin ⟨i, by simp, rfl⟩⟩
-  | algebraMap r =>
-    exact ⟨∅, by simp, Subalgebra.algebraMap_mem _ r⟩
-  | add a b _ _ ha hb =>
-    obtain ⟨F, hF, ha⟩ := ha
-    obtain ⟨G, hG, hb⟩ := hb
-    refine ⟨F ∪ G, by simpa using Set.union_subset hF hG, add_mem ?_ ?_⟩
-    · exact Algebra.adjoin_mono (Set.image_mono (by intro i hi; simp_all)) ha
-    · exact Algebra.adjoin_mono (Set.image_mono (by intro i hi; simp_all)) hb
-  | mul a b _ _ ha hb =>
-    obtain ⟨F, hF, ha⟩ := ha
-    obtain ⟨G, hG, hb⟩ := hb
-    refine ⟨F ∪ G, by simpa using Set.union_subset hF hG, mul_mem ?_ ?_⟩
-    · exact Algebra.adjoin_mono (Set.image_mono (by intro i hi; simp_all)) ha
-    · exact Algebra.adjoin_mono (Set.image_mono (by intro i hi; simp_all)) hb
-
-private theorem exists_nat_level_of_finset [LT ι] [WellFoundedLT ι]
-    (D : ι → Finset ι) (hD : ∀ i j, j ∈ D i → j < i) :
-    ∃ level : ι → ℕ, ∀ i j, j ∈ D i → level j < level i := by
-  classical
-  let level : ι → ℕ := wellFounded_lt.fix fun i rec ↦
-    (D i).attach.sup fun j ↦ rec j.val (hD i j.val j.property) + 1
-  have hlevel (i : ι) : level i = (D i).attach.sup (fun j ↦ level j.val + 1) :=
-    wellFounded_lt.fix_eq _ i
-  refine ⟨level, fun i j hj ↦ ?_⟩
-  rw [hlevel i]
-  exact lt_of_lt_of_le (Nat.lt_succ_self (level j))
-    (Finset.le_sup (f := fun j : {j // j ∈ D i} ↦ level j.val + 1)
-      (Finset.mem_attach _ ⟨j, hj⟩))
 
 variable [LT ι] [WellFoundedLT ι] {x a : ι → A}
 
@@ -67,9 +31,9 @@ theorem exists_nat_level_of_mem_adjoin_lt
     ∃ level : ι → ℕ, ∀ i,
       a i ∈ Algebra.adjoin K (x '' {j | level j < level i}) := by
   classical
-  have hfinite (i : ι) := exists_finset_adjoin_image (ha i)
+  have hfinite (i : ι) := exists_finset_of_mem_adjoin_image (ha i)
   choose D hD hd using hfinite
-  obtain ⟨level, hlevel⟩ := exists_nat_level_of_finset D (fun i j hj ↦ hD i hj)
+  obtain ⟨level, hlevel⟩ := wellFounded_lt.exists_nat_level_of_finset D (fun i j hj ↦ hD i hj)
   exact ⟨level, fun i ↦ Algebra.adjoin_mono
     (Set.image_mono (fun j hj ↦ hlevel i j hj)) (hd i)⟩
 
@@ -91,4 +55,4 @@ theorem exists_nat_filtration_of_mem_adjoin_lt
     exact Algebra.adjoin_mono (Set.image_mono (fun j hj ↦
       lt_of_lt_of_le hj (Nat.lt_succ_iff.mp hi))) (hlevel i)
 
-end Algebra
+end TauCeti.Algebra
