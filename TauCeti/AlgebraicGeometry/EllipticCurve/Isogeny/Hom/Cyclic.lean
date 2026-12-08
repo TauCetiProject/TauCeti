@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 -- Proof-only: the dual of a nonzero morphism is nonzero.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 -- Proof-only: the group of morphisms is torsion-free.
@@ -31,7 +31,9 @@ needed: the dual isogeny exists over every field.
 The hypothesis on the endomorphisms of `W₂` cannot be dropped. When `F` contains a square root `i`
 of `-1`, the curve `y² = x³ + a₄x` has the automorphism `(x, y) ↦ (-x, iy)`, through which the
 Gaussian integers `ℤ[i]` act faithfully on it (`WeierstrassCurve.gaussianIntCMAction`). Its
-endomorphism group then contains a copy of `ℤ[i] ≅ ℤ²` and is not cyclic.
+endomorphism group then contains a copy of `ℤ[i] ≅ ℤ²` and is not cyclic
+(`WeierstrassCurve.not_isAddCyclic_hom_of_a₆_eq_zero`, in
+`TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication`).
 
 ## Main results
 
@@ -39,8 +41,6 @@ endomorphism group then contains a copy of `ℤ[i] ≅ ℤ²` and is not cyclic.
   integer, `Hom W₁ W₂` is cyclic.
 * `TauCeti.Isogeny.Hom.exists_generator_of_surjective_intCast`: if moreover some morphism
   `W₁ → W₂` is nonzero, there is a nonzero `f₀` with every morphism `n • f₀` for a unique `n : ℤ`.
-* `WeierstrassCurve.not_isAddCyclic_hom_of_a₆_eq_zero`: over a field containing a square root of
-  `-1`, the endomorphisms of `y² = x³ + a₄x` do not form a cyclic group.
 
 ## References
 
@@ -91,31 +91,3 @@ theorem exists_generator_of_surjective_intCast
   exact ⟨n, hn, fun m hm ↦ IsAddTorsionFree.zsmul_left_injective h0 (hm.trans hn.symm)⟩
 
 end TauCeti.Isogeny.Hom
-
-namespace WeierstrassCurve
-
-variable {K : Type*} [Field K] (W : WeierstrassCurve.Affine K) [W.IsShortNF] [W.IsElliptic]
-
-/-- **Complex multiplication by `ℤ[i]` makes the endomorphisms non-cyclic.** Over a field `K`
-containing a square root `i` of `-1`, the endomorphisms of `y² = x³ + a₄x` over `K` do not form a
-cyclic group: they contain the faithful image of the Gaussian integers, a free abelian group of
-rank two. So the hypothesis of `TauCeti.Isogeny.Hom.isAddCyclic_of_surjective_intCast` cannot be
-dropped. -/
-theorem not_isAddCyclic_hom_of_a₆_eq_zero (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1) :
-    ¬IsAddCyclic (TauCeti.Isogeny.Hom W W) := by
-  intro hW
-  let ι := W.gaussianIntCMAction ha₆ i hi
-  have : IsAddCyclic GaussianInt := isAddCyclic_of_injective
-    (ι : GaussianInt →+* TauCeti.Isogeny.Hom W W).toAddMonoidHom ι.injective
-  -- `1 = a • g` and `i = b • g` for a generator `g` give `b • 1 = a • i`, whose imaginary part
-  -- forces `a = 0`, and then `1 = 0 • g = 0`
-  obtain ⟨g, hg⟩ := IsAddCyclic.exists_generator (α := GaussianInt)
-  obtain ⟨a, ha⟩ := AddSubgroup.mem_zmultiples_iff.mp (hg 1)
-  obtain ⟨b, hb⟩ := AddSubgroup.mem_zmultiples_iff.mp (hg Zsqrtd.sqrtd)
-  have hab : b • (1 : GaussianInt) = a • Zsqrtd.sqrtd := by
-    rw [← ha, ← hb, smul_smul, smul_smul, mul_comm]
-  have him : 0 = a := by simpa using congrArg Zsqrtd.im hab
-  rw [← him, zero_smul] at ha
-  exact zero_ne_one ha
-
-end WeierstrassCurve

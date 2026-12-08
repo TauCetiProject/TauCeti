@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
@@ -72,6 +73,9 @@ ordinary curve has geometric complex multiplication through its Frobenius endomo
   multiplication over every field.
 * `WeierstrassCurve.pullbackDifferential_gaussianIntCMAction_invariantDifferential`: the Gaussian
   integer `a + bi` pulls the invariant differential `ω` back to `(a + bi) ω`.
+* `WeierstrassCurve.not_isAddCyclic_hom_of_a₆_eq_zero`: over a field containing a square root of
+  `-1`, the endomorphisms of `y² = x³ + a₄x` do not form a cyclic group, since `ℤ√d` is never
+  additively cyclic (`Zsqrtd.not_isAddCyclic`).
 
 ## References
 
@@ -239,6 +243,25 @@ end CMAction
 
 end TauCeti
 
+namespace Zsqrtd
+
+/-- **`ℤ√d` is not a cyclic group.** As an additive group `ℤ√d` is free of rank two, with basis
+`1` and `√d`. -/
+theorem not_isAddCyclic {d : ℤ} : ¬IsAddCyclic (ℤ√d) := by
+  intro h
+  -- `1 = a • g` and `√d = b • g` for a generator `g` give `b • 1 = a • √d`, whose imaginary part
+  -- forces `a = 0`, and then `1 = 0 • g = 0`
+  obtain ⟨g, hg⟩ := IsAddCyclic.exists_generator (α := ℤ√d)
+  obtain ⟨a, ha⟩ := AddSubgroup.mem_zmultiples_iff.mp (hg 1)
+  obtain ⟨b, hb⟩ := AddSubgroup.mem_zmultiples_iff.mp (hg sqrtd)
+  have hab : b • (1 : ℤ√d) = a • sqrtd := by
+    rw [← ha, ← hb, smul_smul, smul_smul, mul_comm]
+  have him : 0 = a := by simpa using congrArg im hab
+  rw [← him, zero_smul] at ha
+  exact zero_ne_one ha
+
+end Zsqrtd
+
 namespace WeierstrassCurve
 
 open scoped IsMulCommutative
@@ -386,6 +409,17 @@ theorem hasGeometricCM_of_a₆_eq_zero (ha₆ : W.a₆ = 0) : W.HasGeometricCM :
     (TauCeti.CMAction.apply_mem_range_intCast_iff _).not.mpr ?_⟩
   rintro ⟨n, hn⟩
   simpa using congrArg Zsqrtd.im hn
+
+/-- **Complex multiplication by `ℤ[i]` makes the endomorphisms non-cyclic.** Over a field `K`
+containing a square root `i` of `-1`, the endomorphisms of `y² = x³ + a₄x` over `K` do not form a
+cyclic group: they contain the faithful image of the Gaussian integers, a free abelian group of
+rank two. So the hypothesis of `TauCeti.Isogeny.Hom.isAddCyclic_of_surjective_intCast` cannot be
+dropped. -/
+theorem not_isAddCyclic_hom_of_a₆_eq_zero (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1) :
+    ¬IsAddCyclic (TauCeti.Isogeny.Hom W W) := fun _ ↦
+  Zsqrtd.not_isAddCyclic <| isAddCyclic_of_injective
+    (W.gaussianIntCMAction ha₆ i hi : GaussianInt →+* TauCeti.Isogeny.Hom W W).toAddMonoidHom
+    (W.gaussianIntCMAction ha₆ i hi).injective
 
 end WeierstrassCurve
 
