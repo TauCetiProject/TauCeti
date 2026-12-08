@@ -38,7 +38,7 @@ section Invariants
 
 variable (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U)
 
-private def smoothDualInvariantsEquivAlgebraic :
+private noncomputable def smoothDualInvariantsEquivAlgebraic :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]
       (dual (ρ.comp U.toSubgroup.subtype)).invariants :=
@@ -145,7 +145,7 @@ variable {W : Type*} [AddCommGroup W] [Module A W]
 /-- Over a commutative ring, fixed smooth functionals lift exactly when the algebraic dual
 of the map on fixed vectors is surjective. The subgroup is compact open of unit pro-order. -/
 theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_iff_dualMap_surjective
-    [IsSmooth ρ] [IsSmooth σ] [CompactSpace U] (f : IntertwiningMap ρ σ)
+    [IsSmooth σ] (f : IntertwiningMap ρ σ)
     (hU : TauCeti.HasUnitProOrder A U) :
     Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
       (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) ↔
