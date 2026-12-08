@@ -115,28 +115,30 @@ private theorem ordCompl_mul_baseCoeff (n : ℕ) :
     (ordCompl[p] n ! : IntAtPrime p) * baseCoeff p n = p ^ (n - (n !).factorization p) := by
   rw [baseCoeff, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
 
+/-- For `k ≠ 0`, the candidate value `pᵏ / k!` lies in `p ℤ₍ₚ₎`, because `(k !).factorization p < k`
+by Legendre's formula. -/
+private theorem baseCoeff_mem_span {k : ℕ} (hk : k ≠ 0) :
+    baseCoeff p k ∈ Ideal.span {(p : IntAtPrime p)} := by
+  have hlt : (k !).factorization p < k := by
+    rw [← multiplicity_eq_factorization hp.out]
+    exact multiplicity_factorial_lt_of_ne_zero p hk
+  exact Ideal.mul_mem_left _ _
+    (Ideal.pow_mem_of_mem _ (Ideal.mem_span_singleton_self _) _ (Nat.sub_pos_of_lt hlt))
+
 /-- The divided powers `x ↦ xⁿ / n!` on the ideal `p ℤ₍ₚ₎`. -/
 private noncomputable def baseDividedPowers :
     DividedPowers (Ideal.span {(p : IntAtPrime p)}) :=
   ofIsSMulRegularFactorial (fun n ↦ isSMulRegular_natCast_intAtPrime p (factorial_ne_zero n))
     fun _ hx _ hn ↦ (TauCeti.exists_factorial_mul_eq_pow_of_mem_span
-      (fun s hs k hk ↦ ⟨baseCoeff p k, by
+      (fun s hs k hk ↦ by
         rw [Set.mem_singleton_iff.mp hs]
-        exact ⟨Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ (Ideal.mem_span_singleton_self _) _
-          (Nat.sub_pos_of_lt (multiplicity_eq_factorization hp.out ▸
-            multiplicity_factorial_lt_of_ne_zero p hk))),
-          factorial_mul_eq_pow p (ordCompl_mul_baseCoeff p k)⟩⟩) hx _).imp
-      fun y hy ↦ ⟨hy.1 hn, hy.2⟩
+        exact ⟨baseCoeff p k, baseCoeff_mem_span p hk,
+          factorial_mul_eq_pow p (ordCompl_mul_baseCoeff p k)⟩) hx _).imp fun y hy ↦ ⟨hy.1 hn, hy.2⟩
 
 private theorem baseDividedPowers_dpow_natCast (n : ℕ) :
     (baseDividedPowers p).dpow n (p : IntAtPrime p) = baseCoeff p n :=
   (ofIsSMulRegularFactorial_dpow_eq_iff _ _ (Ideal.mem_span_singleton_self _)).mpr
     (factorial_mul_eq_pow p (ordCompl_mul_baseCoeff p n))
-
-private theorem dpow_cast {A : Type*} [CommSemiring A] {I J : Ideal A} (e : I = J)
-    (γ : DividedPowers I) : (e ▸ γ).dpow = γ.dpow := by
-  subst e
-  rfl
 
 variable {A : Type*} [CommRing A] (h : ∀ m : ℕ, p.Coprime m → IsUnit (m : A))
 include h
@@ -150,21 +152,17 @@ private noncomputable def intAtPrimeLift : IntAtPrime p →+* A :=
           hm (Ideal.mem_span_singleton.mpr (by simpa using Int.natCast_dvd_natCast.mpr hdvd))
         simpa using h k hk
 
-private theorem map_span_natCast_intAtPrimeLift :
-    (Ideal.span {(p : IntAtPrime p)}).map (intAtPrimeLift p h) = Ideal.span {(p : A)} := by
-  rw [Ideal.map_span, Set.image_singleton, map_natCast]
-
 /-- The **canonical divided powers on `p A`**, for a prime `p` and a commutative ring `A` in which
 every natural number coprime to `p` is a unit (a `ℤ₍ₚ₎`-algebra): the divided power structure
 with `γₙ(p * a) = cₙ * aⁿ`, where `cₙ` is the image in `A` of `pⁿ / n!`. The values `γₙ(p)` are
 characterized by `DividedPowers.spanNatCast_dpow_natCast_eq_iff`, and they determine the structure
 (`DividedPowers.eq_spanNatCast_iff`). -/
 noncomputable def spanNatCast : DividedPowers (Ideal.span {(p : A)}) :=
-  map_span_natCast_intAtPrimeLift p h ▸ (baseDividedPowers p).mapOfSpanSingleton _ rfl
+  Ideal.map_span_natCast (intAtPrimeLift p h) p ▸ (baseDividedPowers p).mapOfSpanSingleton _ rfl
 
 private theorem spanNatCast_dpow_natCast (n : ℕ) :
     (spanNatCast p h).dpow n (p : A) = intAtPrimeLift p h (baseCoeff p n) := by
-  rw [spanNatCast, dpow_cast, ← map_natCast (intAtPrimeLift p h) p,
+  rw [spanNatCast, eqRec_dpow, ← map_natCast (intAtPrimeLift p h) p,
     mapOfSpanSingleton_dpow_map _ _ _ _ (Ideal.mem_span_singleton_self _),
     baseDividedPowers_dpow_natCast]
 
@@ -205,13 +203,11 @@ theorem eq_spanNatCast_iff (θ : DividedPowers (Ideal.span {(p : A)})) :
 theorem isDPMorphism_spanNatCast {B : Type*} [CommRing B]
     (h' : ∀ m : ℕ, p.Coprime m → IsUnit (m : B)) (g : A →+* B) :
     IsDPMorphism (spanNatCast p h) (spanNatCast p h') g := by
-  refine ⟨by rw [Ideal.map_span, Set.image_singleton, map_natCast], fun {n} a ha ↦ ?_⟩
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-  have hγ : (spanNatCast p h').dpow n (p : B) = g ((spanNatCast p h).dpow n p) := by
-    rw [spanNatCast_dpow_natCast_eq_iff, ← map_natCast g, ← map_mul,
+  refine IsDPMorphism.on_span _ _ rfl (fun s hs ↦ ?_) fun {n} s hs ↦ ?_ <;>
+    rw [Set.mem_singleton_iff.mp hs, map_natCast]
+  · exact Ideal.mem_span_singleton_self _
+  · rw [eq_comm, spanNatCast_dpow_natCast_eq_iff, ← map_natCast g, ← map_mul,
       ordCompl_mul_spanNatCast_dpow_natCast, map_pow, map_natCast]
-  rw [map_mul, map_natCast, (spanNatCast p h').dpow_mul (Ideal.mem_span_singleton_self _),
-    (spanNatCast p h).dpow_mul (Ideal.mem_span_singleton_self _), hγ, map_mul, map_pow]
 
 /-- If `p` is a non-zero-divisor of `A`, then `DividedPowers.spanNatCast p h` is the only divided
 power structure on `p A`. -/
