@@ -184,16 +184,15 @@ theorem prod_neg_equivalent_dualProd {Q : QuadraticForm R M}
       exact Prod.ext (by simpa [hx2] using hd) hx2
     · obtain ⟨w, hw⟩ := hQ.2 (p.1 - B p.2)
       exact ⟨(w + p.2, w), Prod.ext (by simp [φ, d, hw]) (by simp [φ, d])⟩
-  -- The underlying function of `LinearEquiv.ofBijective φ hφ` is `φ` by definition.
-  refine ⟨⟨LinearEquiv.ofBijective φ hφ, fun x => (?_ : dualProd R M (φ x) = _)⟩⟩
+  refine ⟨⟨LinearEquiv.ofBijective φ hφ, fun x => ?_⟩⟩
+  rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
   have hφx : φ x = (Q.polarBilin x.2 + B (x.1 - x.2), x.1 - x.2) := rfl
   have hBQ : B (x.1 - x.2) (x.1 - x.2) = Q (x.1 - x.2) := by
     rw [← hB, LinearMap.BilinMap.toQuadraticMap_apply]
   have hpolar : QuadraticMap.polar Q x.2 (x.1 - x.2) = Q x.1 - Q x.2 - Q (x.1 - x.2) := by
     simp [QuadraticMap.polar]
-  rw [hφx, dualProd_apply, LinearMap.add_apply,
-    QuadraticMap.polarBilin_apply_apply, hBQ, hpolar, QuadraticMap.prod_apply,
-    neg_apply]
+  simp only [hφx, dualProd_apply, LinearMap.add_apply, QuadraticMap.polarBilin_apply_apply, hBQ,
+    hpolar, QuadraticMap.prod_apply, neg_apply]
   abel
 
 end Ring

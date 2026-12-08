@@ -22,7 +22,8 @@ It also develops roundness in every characteristic, as needed for quadratic Pfis
 quadratic algebra, and multiplication in that algebra shows that it is round. Tensoring with the
 binary bilinear Pfister form `⟨⟨a⟩⟩_b = ⟨1, -a⟩_b`, which sends `ρ` to `ρ ⊥ -a ρ`, preserves the
 property that every represented unit is a similarity factor. For such a `ρ` that is moreover
-nonsingular, `ρ ⊥ -a ρ` is isotropic exactly when it is hyperbolic, exactly when `ρ` represents `a`.
+nonzero, finite-dimensional and nonsingular, and for a unit `a`, `ρ ⊥ -a ρ` is isotropic exactly
+when it is hyperbolic, exactly when `ρ` represents `a`.
 These are the base case and the inductive step of the proof that quadratic Pfister forms of every
 fold are round.
 
@@ -37,8 +38,9 @@ fold are round.
   factor `1 - b` whenever `1 - b` is a unit.
 * `TauCeti.smul_prod_neg_smul_equivalent_of_represents`: the roundness step, from `ρ` to
   `ρ ⊥ -a ρ`.
-* `TauCeti.prod_neg_smul_tfae`: for a nonsingular `ρ` whose represented units are similarity
-  factors, `ρ ⊥ -a ρ` is isotropic, exactly when it is hyperbolic, exactly when `ρ` represents `a`.
+* `TauCeti.prod_neg_smul_tfae`: for a nonzero, finite-dimensional, nonsingular `ρ` whose
+  represented units are similarity factors, and for a unit `a`, `ρ ⊥ -a ρ` is isotropic, exactly
+  when it is hyperbolic, exactly when `ρ` represents `a`.
 
 ## References
 
@@ -140,16 +142,16 @@ theorem binaryQuadraticForm_one_smul_equivalent_iff (a₀ : R) (c : Rˣ) :
   have hz : IsUnit (e.symm v) :=
     QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (by rw [hnorm, hv]; exact c.isUnit)
   -- The similarity is `x ↦ e (e.symm v * e.symm x)`: left multiplication by `e.symm v`.
-  refine ⟨⟨e.symm ≪≫ₗ Units.mulLeftLinearEquiv R _ hz.unit ≪≫ₗ e, fun x =>
-    (?_ : binaryQuadraticForm R 1 a₀ (e (hz.unit * e.symm x)) = _)⟩⟩
-  rw [binaryQuadraticForm_one_linearEquivTuple, map_mul, hz.unit_spec, hnorm, hnorm, hv,
-    smul_apply, smul_eq_mul]
+  refine ⟨⟨e.symm ≪≫ₗ Units.mulLeftLinearEquiv R _ hz.unit ≪≫ₗ e, fun x => ?_⟩⟩
+  simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    Units.mulLeftLinearEquiv_apply, e, binaryQuadraticForm_one_linearEquivTuple, map_mul,
+    hz.unit_spec, hnorm, hv, smul_apply, smul_eq_mul]
 
 /-! ### The roundness step -/
 
-/-- **The binary bilinear Pfister form `⟨1, -b⟩` represents `1 - b`**, tensored with a quadratic
-map: if `1 - b` is a unit, then `Q ⊥ -b Q` is similar to itself with factor `1 - b`, through
-`(u, v) ↦ (u + b v, u + v)`. -/
+/-- **`Q ⊥ -b Q` is similar to itself with factor `1 - b`**: if `1 - b` is a unit, then
+`(1 - b)(Q ⊥ -b Q) ≅ Q ⊥ -b Q`, through `(u, v) ↦ (u + b v, u + v)`. This is the value `1 - b` of
+the binary bilinear Pfister form `⟨1, -b⟩`, tensored with `Q`. -/
 theorem _root_.QuadraticMap.one_sub_smul_prod_neg_smul_equivalent {M N : Type*}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (Q : QuadraticMap R M N) {b : R}
     (hb : IsUnit (1 - b)) :
@@ -163,19 +165,16 @@ theorem _root_.QuadraticMap.one_sub_smul_prod_neg_smul_equivalent {M N : Type*}
       (LinearMap.snd R M M - LinearMap.fst R M M)
   have hf (x : M × M) : f x = (x.1 + b • x.2, x.1 + x.2) := rfl
   have hg (x : M × M) : g x = (w • (x.1 - b • x.2), w • (x.2 - x.1)) := rfl
-  refine ⟨⟨LinearEquiv.ofLinearMap f g ?_ ?_, fun x =>
-    (?_ : Q.prod ((-b) • Q) (f x) = _)⟩⟩
-  · refine LinearMap.ext fun x => ?_
-    rw [LinearMap.comp_apply, hg, hf, LinearMap.id_apply]
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · linear_combination (norm := module) hw • x.1
-    · linear_combination (norm := module) hw • x.2
-  · refine LinearMap.ext fun x => ?_
-    rw [LinearMap.comp_apply, hf, hg, LinearMap.id_apply]
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · linear_combination (norm := module) hw • x.1
-    · linear_combination (norm := module) hw • x.2
-  · have h₁ : Q (x.1 + b • x.2) = Q x.1 + (b * b) • Q x.2 + b • polar Q x.1 x.2 := by
+  refine ⟨⟨LinearEquiv.ofLinearMap f g ?_ ?_, fun x => ?_⟩⟩
+  -- `f` and `g` are mutually inverse because `w (1 - b) = 1`.
+  iterate 2
+    refine LinearMap.ext fun x => Prod.ext ?_ ?_
+    · simp only [LinearMap.comp_apply, hf, hg, LinearMap.id_apply]
+      linear_combination (norm := module) hw • x.1
+    · simp only [LinearMap.comp_apply, hf, hg, LinearMap.id_apply]
+      linear_combination (norm := module) hw • x.2
+  · rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofLinearMap]
+    have h₁ : Q (x.1 + b • x.2) = Q x.1 + (b * b) • Q x.2 + b • polar Q x.1 x.2 := by
       rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_right]
     have h₂ : Q (x.1 + x.2) = Q x.1 + Q x.2 + polar Q x.1 x.2 := QuadraticMap.map_add Q _ _
     simp only [hf, QuadraticMap.prod_apply, smul_apply, h₁, h₂]
@@ -241,7 +240,8 @@ theorem smul_prod_neg_smul_equivalent_of_represents {ρ : QuadraticForm K V}
   have hinv := inv_smul_equivalent_of_represents hρ hx (hrep u)
   have hE : (ρ.prod ((-a) • ρ)).Equivalent (ρ.prod ((-b) • ρ)) := by
     refine (Equivalent.refl ρ).prod ?_
-    rw [show (-b) • ρ = (-a) • (ρ v • ((ρ u)⁻¹ • ρ)) by rw [smul_smul, smul_smul, hb]; ring_nf]
+    rw [show (-b) • ρ = (-a) • (ρ v • ((ρ u)⁻¹ • ρ)) by
+      rw [smul_smul, smul_smul, hb]; congr 1; ring]
     exact ((hinv.smul (ρ v)).trans hyρ).smul (-a) |>.symm
   refine (hE.smul (c : K)).trans (Equivalent.trans ?_ hE.symm)
   rw [hcb, ← smul_smul]
@@ -264,8 +264,9 @@ theorem prod_neg_smul_tfae [FiniteDimensional K V] [Nontrivial V] {ρ : Quadrati
       (ρ.prod ((-(a : K)) • ρ)).Equivalent (QuadraticForm.dualProd K V),
       ρ.Represents (a : K)].TFAE := by
   tfae_have 3 → 2 := fun h => by
-    have hneg := (hρ a h).smul (-1 : K)
-    rw [smul_smul, neg_one_mul, neg_smul (1 : K) ρ, one_smul] at hneg
+    have hneg : ((-(a : K)) • ρ).Equivalent (-ρ) := by
+      rw [← neg_one_smul K ρ, ← neg_one_mul, ← smul_smul]
+      exact (hρ a h).smul _
     exact ((Equivalent.refl ρ).prod hneg).trans
       (QuadraticForm.prod_neg_equivalent_dualProd_of_nondegenerate hρn)
   tfae_have 2 → 1 := fun h => by

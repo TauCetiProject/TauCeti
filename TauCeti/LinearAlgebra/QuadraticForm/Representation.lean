@@ -255,7 +255,7 @@ theorem represents_of_smul_equivalent {Q : QuadraticMap R M R} (h₁ : Represent
     (h : (c • Q).Equivalent Q) : Represents Q c := by
   obtain ⟨e⟩ := h
   obtain ⟨v, hv⟩ := h₁
-  exact (e.represents_iff c).mp ⟨v, by rw [smul_apply, hv, smul_eq_mul, mul_one]⟩
+  exact (e.represents_iff c).mp ⟨v, by simp [hv]⟩
 
 /-- The sum of a value represented by the first factor and a value represented by the second is
 represented by their orthogonal sum. -/
