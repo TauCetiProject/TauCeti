@@ -5,7 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
 # Lattice spectral gap, dimensionless mass constant, and unified lattice gap
@@ -26,7 +26,10 @@ The general statements here take them as hypotheses; the values at `d = 2, 3, 4`
 
 ## Main results
 
-* `chainSpectralGap_pos`, `chainSpectralGap_four`: positive for `2 ≤ N`, `= 1` at `N = 4`.
+* `two_mul_cos_two_pi_div_mem_adjSpectrum`, `chainSpectralGap_eq_largestEigenvalue_sub`: the gap is
+  `λ₁(P_N)` minus the second eigenvalue of `adjSpectrum_pathGraph`.
+* `chainSpectralGap_pos`, `chainSpectralGap_four`: positive for `2 ≤ N`, and `φ - (φ - 1) = 1` at
+  `N = 4` (`largestEigenvalue_pathGraph_four`).
 * `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
   `(94 - 42 √5) / 5`.
 * `massConstantSq_pos`, `massConstantSq_lt`: from `1 < C_N(d)²` and `C_N(d)² < π² / 3 - 2`.
@@ -71,15 +74,31 @@ theorem chainSpectralGap_pos {N : ℕ} (hN : 2 ≤ N) : 0 < chainSpectralGap N :
   unfold chainSpectralGap
   linarith
 
+/-- The second eigenvalue `2 cos (2π / (N + 1))` of `A(P_N)` lies in its spectrum for `2 ≤ N`
+(`adjSpectrum_pathGraph`, `j = 1`). -/
+theorem two_mul_cos_two_pi_div_mem_adjSpectrum {N : ℕ} (hN : 2 ≤ N) :
+    2 * cos (2 * π / (N + 1)) ∈ (SimpleGraph.pathGraph N).adjSpectrum := by
+  rw [SimpleGraph.adjSpectrum_pathGraph]
+  refine Multiset.mem_map.2 ⟨1, Multiset.mem_range.2 (by omega), ?_⟩
+  push_cast
+  ring_nf
+
+/-- The chain spectral gap is `λ₁(P_N)` minus the second eigenvalue. -/
+theorem chainSpectralGap_eq_largestEigenvalue_sub (N : ℕ) [Nonempty (Fin N)] :
+    chainSpectralGap N =
+      (SimpleGraph.pathGraph N).largestEigenvalue - 2 * cos (2 * π / (N + 1)) := by
+  rw [SimpleGraph.largestEigenvalue_pathGraph, chainSpectralGap]
+
 /-- At `N = 4` the spectral gap is `φ - (φ - 1) = 1`. -/
 theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
+  have hφ : 2 * cos (π / 5) = goldenRatio := by
+    rw [← SimpleGraph.largestEigenvalue_pathGraph_four, SimpleGraph.largestEigenvalue_pathGraph]
+    norm_num
+  have h2 : 2 * cos (2 * π / 5) = goldenRatio ^ 2 - 2 := by
+    rw [← hφ, show 2 * π / 5 = 2 * (π / 5) by ring, cos_two_mul]; ring
   have h5 : ((4 : ℕ) : ℝ) + 1 = 5 := by norm_num
-  have h2 : cos (2 * π / 5) = 2 * cos (π / 5) ^ 2 - 1 := by
-    rw [← cos_two_mul]; ring_nf
-  unfold chainSpectralGap
-  rw [h5, h2, cos_pi_div_five]
-  have hs : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  nlinarith [hs]
+  rw [chainSpectralGap, h5, h2, hφ, goldenRatio_sq]
+  ring
 
 /-- The mass constant vanishes at `d = 2`. -/
 theorem massConstantSq_two : massConstantSq 2 = 0 := by
