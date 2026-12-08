@@ -75,9 +75,7 @@ theorem isClosed_principalSubgroup :
   rw [hset]
   exact (TauCeti.GlobalNumberFields.isClosed_principalSubgroup K).preimage Units.continuous_val
 
-/-- The principal ideles form a discrete subgroup of the idele group: their underlying adeles lie
-in the discrete diagonal copy of the number field, and the inclusion of the ideles into the adeles
-is continuous. -/
+/-- The principal ideles form a discrete subgroup of the idele group. -/
 instance discreteTopology_principalSubgroup :
     DiscreteTopology (principalSubgroup (𝓞 K) K) := by
   let f : principalSubgroup (𝓞 K) K → AdeleRing.principalSubgroup (𝓞 K) K := fun x ↦
