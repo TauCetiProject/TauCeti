@@ -50,8 +50,9 @@ Ceti's filtered complexes are proved.
   `CochainComplex.SubmoduleFiltration.spectralSequencePageXIso_hom_comp_pageToCokernelHomology`).
 * **The differentials.** For `a ≤ b ≤ c`, the connecting map `Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)` sends
   the class of an almost cycle `x` to the class of `dx`
-  (`CochainComplex.SubmoduleFiltration.δ_toQuotientHomology`), and it is the connecting map of the
-  corresponding quotients of the filtration by subobjects
+  (`CochainComplex.SubmoduleFiltration.δ_toQuotientHomology`, in
+  `TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle`), and it is the connecting map
+  of the corresponding quotients of the filtration by subobjects
   (`CochainComplex.SubmoduleFiltration.δ_comp_homologyMap_cokernelExtendIso_hom`). The
   differential `d_r` of the spectral sequence sends the element represented by a class of
   `Hⁿ(F^s/F^{s+r})` to the element represented by its image under the connecting map
@@ -75,7 +76,6 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 In the namespace `CochainComplex.SubmoduleFiltration`:
 
-* `δ_toQuotientHomology`: the connecting maps of the quotient complexes on almost cycles.
 * `δ_comp_cokernelHomologyToPage`: the connecting map followed by the projection onto page `r` is
   the projection onto page `r` followed by `pageD`.
 * `spectralSequencePageXIso_hom_pageD`: under `spectralSequencePageXIso`, the differential `d_r`
@@ -180,28 +180,6 @@ theorem pageToQuotientHomology_comp_quotientHomologyToPage (a b c d : ℤ) (ha :
   rw [LinearMap.comp_apply, quotientHomologyToPage_toQuotientHomology, pageToQuotientHomology_mk,
     homologyMap_quotientMap_toQuotientHomology]
 
-/-- **The connecting map on almost cycles.** For `a ≤ b ≤ c`, the connecting map
-`Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)` of the short exact sequence `F^b/F^c ⟶ F^a/F^c ⟶ F^a/F^b` sends the
-class of an almost cycle `x` of filtration `s` and depth `r` to the class of `dx`, an almost cycle
-of filtration `s' = s + r`. -/
-theorem δ_toQuotientHomology {r s s' : ℤ} (hs : s + r = s') {a b c : ℤ} (hab : a ≤ b)
-    (hbc : b ≤ c) (ha : a ≤ s) (hb : b ≤ s') (hc : c ≤ s' + r) (n : ℕ)
-    (x : 𝓕.almostCycles r s n) :
-    ((𝓕.shortExact a b b c hab rfl hbc).δ n (n + 1) rfl).hom
-        (𝓕.toQuotientHomology a b ha (hb.trans hs.ge) n x) =
-      𝓕.toQuotientHomology b c hb hc (n + 1) (𝓕.almostCyclesD r s s' hs n x) := by
-  rw [toQuotientHomology_eq_quotientHomologyClass, quotientHomologyClass_apply,
-    toQuotientHomology_eq_quotientHomologyClass, quotientHomologyClass_apply]
-  -- Lift the class of `x` in `F^a/F^b` to the class of `x` in `F^a/F^c`, whose differential is the
-  -- image of the class of `dx` in `F^b/F^c`.
-  refine (𝓕.shortExact a b b c hab rfl hbc).moduleCat_δ_homologyπ n (n + 1) rfl _
-    (Submodule.Quotient.mk ⟨x, 𝓕.antitone n ha (𝓕.mem_F_of_mem_almostCycles x.property)⟩) ?_ _ ?_
-  · rw [iCycles_moduleCatCyclesMk, toQuotientX_apply, quotientMap_f_mk]
-    exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
-  · rw [iCycles_moduleCatCyclesMk, toQuotientX_apply, quotientMap_f_mk, quotient_d_mk]
-    exact congrArg _ (Subtype.ext (by
-      rw [Submodule.coe_inclusion, coe_almostCyclesD_apply, coe_restrictD_apply]))
-
 end Page
 
 /-! ### The filtration by subobjects -/
@@ -300,14 +278,12 @@ private noncomputable def cokernelCompSequenceToExtend {a b c : ℤ} (hab : a �
   ShortComplex.homMk (𝓕.cokernelExtendIso hab).hom
     (cokernel.map _ (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE (hab.trans hbc))) (𝟙 _)
       (𝟙 _) (by
-        rw [Category.comp_id, Category.id_comp, ← Functor.map_comp]
-        exact congrArg _ (Subsingleton.elim _ _)) ≫
+        rw [Category.comp_id, Category.id_comp, Functor.map_eIntHomOfLE_comp]) ≫
       (𝓕.cokernelExtendIso (hab.trans hbc)).hom)
     (𝓕.cokernelExtendIso hbc).hom
     (by
       have h := 𝓕.cokernel_map_comp_cokernelExtendIso_hom (le_refl a) hab (hab.trans hbc) hbc (by
-        rw [← Functor.map_comp, ← Functor.map_comp]
-        exact congrArg _ (Subsingleton.elim _ _))
+        rw [Functor.map_eIntHomOfLE_comp, Functor.map_eIntHomOfLE_comp])
       dsimp
       rw [← h, ← Category.assoc]
       congr 1
@@ -315,8 +291,7 @@ private noncomputable def cokernelCompSequenceToExtend {a b c : ℤ} (hab : a �
       simp)
     (by
       have h := 𝓕.cokernel_map_comp_cokernelExtendIso_hom hab (hab.trans hbc) hbc (le_refl c) (by
-        rw [← Functor.map_comp, ← Functor.map_comp]
-        exact congrArg _ (Subsingleton.elim _ _))
+        rw [Functor.map_eIntHomOfLE_comp, Functor.map_eIntHomOfLE_comp])
       dsimp
       rw [Category.assoc, ← h, ← Category.assoc]
       congr 1
@@ -431,13 +406,11 @@ theorem cokernelHomologyToPage_comp_pageToCokernelHomology :
         (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE (show -(s + r) ≤ -s - 1 by omega)))
         (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE (show -s ≤ -s - 1 + r by omega)))
         (by
-          rw [← Functor.map_comp, ← Functor.map_comp]
-          exact congrArg _ (Subsingleton.elim _ _))) (n : ℤ) := by
+          rw [Functor.map_eIntHomOfLE_comp, Functor.map_eIntHomOfLE_comp])) (n : ℤ) := by
   have hmap := 𝓕.cokernel_map_comp_cokernelExtendIso_hom (show -(s + r) ≤ -s - 1 by omega)
     (show -(s + r) ≤ -s by omega) (show -s - 1 ≤ -s - 1 + r by omega)
     (show -s ≤ -s - 1 + r by omega) (by
-      rw [← Functor.map_comp, ← Functor.map_comp]
-      exact congrArg _ (Subsingleton.elim _ _))
+      rw [Functor.map_eIntHomOfLE_comp, Functor.map_eIntHomOfLE_comp])
   rw [← Iso.eq_comp_inv] at hmap
   have hcomp := 𝓕.pageToQuotientHomology_comp_quotientHomologyToPage hr (-(-s)) (-(-(s + r)))
     (-(-s - 1 + r)) (-(-s - 1)) (neg_neg s) (neg_neg _) (by omega) (by omega) n
