@@ -29,9 +29,9 @@ its standard symplectic form `ω_T = ∑ j, dt_(inl j) ∧ dt_(inr j)`
   acting as the identity, preserves it (`TauCeti.Examples.TrivialTorusAction.eval₂_mfderiv_smul`).
 
 But every point of `T` is fixed (`TauCeti.Examples.TrivialTorusAction.fixedPoints_eq_univ`), so
-there is a single fixed component, `T` itself, and for `ι` nonempty no fixed point is isolated
-(`TauCeti.Examples.TrivialTorusAction.not_forall_eventually_eq_of_mem_fixedPoints`). And the first
-Betti number of `T` is `2 |ι|` over every nontrivial commutative ring
+there is a single fixed component, `T` itself, and for `ι` nonempty not every fixed point is
+isolated (`TauCeti.Examples.TrivialTorusAction.not_forall_mem_fixedPoints_eventually_eq`). And the
+first Betti number of `T` is `2 |ι|` over every nontrivial commutative ring
 (`TauCeti.Examples.TrivialTorusAction.bettiNumber_one`), in particular `2` for the two-torus, so it
 does not vanish (`TauCeti.Examples.TrivialTorusAction.bettiNumber_one_ne_zero`). The trivial
 action of any Lie group, for instance of the circle, is smooth
@@ -140,10 +140,11 @@ theorem fixedPoints_eq_univ (htriv : ∀ (g : G) (x : ∀ i, AddCircle (p i)), g
 
 /-! ### Isolation fails, and so does the conclusion -/
 
-/-- **The fixed points of a trivial action are not isolated.** If `G` acts trivially on a torus of
-positive dimension, no fixed point is isolated among the fixed points: they form the whole torus,
-which has no isolated points. -/
-theorem not_forall_eventually_eq_of_mem_fixedPoints [Nonempty ι] [∀ i, Fact (0 < p i)]
+/-- **The fixed points of a trivial action are not all isolated.** If `G` acts trivially on a torus
+of positive dimension, not every fixed point is isolated among the fixed points, so the isolation
+hypothesis of `TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_zero_of_odd` fails: the fixed
+points form the whole torus, which has no isolated points. -/
+theorem not_forall_mem_fixedPoints_eventually_eq [Nonempty ι] [∀ i, Fact (0 < p i)]
     (htriv : ∀ (g : G) (x : ∀ i, AddCircle (p i)), g • x = x) :
     ¬ ∀ x ∈ MulAction.fixedPoints G (∀ i, AddCircle (p i)),
       ∀ᶠ y in 𝓝 x, y ∈ MulAction.fixedPoints G (∀ i, AddCircle (p i)) → y = x := by
