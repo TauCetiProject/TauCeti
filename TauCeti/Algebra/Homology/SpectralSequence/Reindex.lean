@@ -19,7 +19,8 @@ equal to page `r + d` of `E`, with its object at `i : κ'` the object of `E` at 
 (`CategoryTheory.SpectralSequence.reindex_page_X`) and the same differentials
 (`CategoryTheory.SpectralSequence.reindex_page_d`; read through the identifications
 `CategoryTheory.SpectralSequence.reindexPageXIso` of the objects, this is
-`CategoryTheory.SpectralSequence.reindex_page_d_eq`). Morphisms of spectral sequences are
+`CategoryTheory.SpectralSequence.reindex_page_d_eq` and
+`CategoryTheory.SpectralSequence.reindexPageXIso_hom_d`). Morphisms of spectral sequences are
 reindexed componentwise (`CategoryTheory.SpectralSequence.reindexFunctor`).
 
 This is how one spectral sequence is written in the indexing conventions of different sources:
@@ -101,6 +102,17 @@ lemma reindex_page_d_eq (r r' : ℤ) (hr : r₀' ≤ r) (hr' : r + d = r') (i j 
   subst hr' ha hb
   rw [reindexPageXIso, reindexPageXIso, eqToIso.hom, eqToIso.inv]
   exact (conj_eqToHom_iff_heq' _ _ _ _).2 .rfl
+
+/-- The identifications `CategoryTheory.SpectralSequence.reindexPageXIso` commute with the
+differentials of the reindexed spectral sequence and of `E`. -/
+@[reassoc]
+lemma reindexPageXIso_hom_d (r r' : ℤ) (hr : r₀' ≤ r) (hr' : r + d = r') (i j : κ') (a b : κ)
+    (ha : f i = a) (hb : f j = b) :
+    (E.reindexPageXIso d f hf hd r r' hr hr' i a ha).hom ≫ (E.page r').d a b =
+      ((E.reindex d f hf hd).page r hr).d i j ≫
+        (E.reindexPageXIso d f hf hd r r' hr hr' j b hb).hom := by
+  rw [E.reindex_page_d_eq d f hf hd r r' hr hr' i j a b ha hb, Category.assoc, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
 
 /-- At the page `r + d` of `E` and the index `f j`, the identification `reindexPageXIso` of the
 object at `j` of page `r` of the reindexed spectral sequence is the identity. -/
