@@ -288,14 +288,17 @@ git clone --filter=blob:none --sparse --depth=1 --branch main-YYYY-MM-DD \
 cd TauCeti
 ```
 
-Check out the module and, transitively, every Tau Ceti file it imports:
+Check out the module and, transitively, every file of this repository that it imports, not only
+`TauCeti.*`: a module whose docstrings use the `{forward}` role imports `scripts.DocRoles`. The
+loop reads imports only below the top level, so the root `TauCeti.lean`, which building one module
+does not use, adds nothing:
 
 ```bash
 mod=TauCeti/Computability/Jump/Basic.lean
 git sparse-checkout set --no-cone /lakefile.toml /lake-manifest.json /lean-toolchain /TauCeti.lean "/$mod"
 prev=
-while missing=$(grep -rhoE '^(public )?(meta )?import (all )?TauCeti\.[A-Za-z0-9_.]+' TauCeti |
-    awk '{gsub(/\./, "/", $NF); print $NF ".lean"}' | sort -u |
+while missing=$(grep -rhoE --include='*.lean' '^(public )?(meta )?import (all )?[A-Za-z0-9_.]+' */ |
+    awk '{gsub(/\./, "/", $NF); print $NF ".lean"}' | sort -u | xargs -r git ls-files -- |
     while read -r f; do [ -e "$f" ] || echo "/$f"; done)
   [ -n "$missing" ] && [ "$missing" != "$prev" ]; do
   echo "$missing" | xargs git sparse-checkout add
