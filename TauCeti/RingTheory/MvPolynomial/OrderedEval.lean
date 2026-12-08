@@ -11,6 +11,8 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
 
@@ -18,7 +20,9 @@ A polynomial in finitely many numbered variables has a canonical linear evaluati
 algebra: evaluate each monomial with the variables in increasing order. This is useful for
 writing polynomial relations in a free associative algebra, before imposing commutation of
 its generators. It agrees with ordinary evaluation in commutative algebras, but is only a
-linear map in general. Rescaling the variables of the polynomial amounts to scaling the
+linear map in general. At a pairwise commuting family it is multiplicative, since it is then
+ordinary evaluation in the commutative subalgebra the family generates.
+Rescaling the variables of the polynomial amounts to scaling the
 evaluation points, without any commutation hypothesis. Next to an element `ε`, ordered evaluation
 only depends on the points next to `ε`, provided the points commute with `ε`.
 
@@ -146,6 +150,18 @@ theorem commute_orderedProdEval {x : Fin m → B} {c : B} (hc : ∀ t, Commute c
       obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hb
       exact (hc t).pow_right _).smul_right r
   | add p q hp hq => simpa only [map_add] using hp.add_right hq
+
+open scoped IsMulCommutative in
+/-- At a pairwise commuting family, ordered evaluation is multiplicative. -/
+theorem orderedProdEval_mul_of_pairwise_commute {x : Fin m → B}
+    (hx : Pairwise fun i j => Commute (x i) (x j)) (p q : MvPolynomial (Fin m) R) :
+    orderedProdEval x (p * q) = orderedProdEval x p * orderedProdEval x q := by
+  have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
+  let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
+  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := rfl
+  rw [hxz, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
+    ← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval, orderedProdEval_eq_aeval,
+    orderedProdEval_eq_aeval, map_mul, map_mul]
 
 /-- Ordered evaluations at two families of points agree next to `ε` if the points agree next
 to `ε` and the points of the second family commute with `ε`. -/
