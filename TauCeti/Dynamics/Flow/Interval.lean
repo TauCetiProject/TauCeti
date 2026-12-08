@@ -38,7 +38,8 @@ trajectory (`TauCeti.IsFlowOn.dist_le_integral_norm_sub`). Averaging this pathwi
 a weight `|f|` bounds the mean distance `∫ |f x| ‖φ t x - ψ t x‖ dμ` of the two flows by the time
 integral of the weighted mean difference of the velocities
 (`TauCeti.IsFlowOn.ofReal_integral_norm_mul_dist_le`). For fields bounded by `V`, each trajectory
-moves by at most `V (t - a)` (`TauCeti.IsFlowOn.norm_sub_le_mul`), so this mean distance is finite
+moves by at most `V (t - a)` (`TauCeti.IsFlowOn.norm_sub_le_mul`), and by at most `V |t - s|`
+between times `s` and `t` (`TauCeti.IsFlowOn.dist_le_mul_abs_sub`), so this mean distance is finite
 (`TauCeti.IsFlowOn.integrable_norm_mul_dist`) and continuous in time
 (`TauCeti.IsFlowOn.continuousOn_integral_norm_mul_dist`).
 
@@ -196,6 +197,18 @@ theorem norm_sub_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc 
   have h := norm_image_sub_le_of_norm_deriv_le_segment' (hφ.isIntegralCurveOn x)
     (fun s hs ↦ hV s (Ico_subset_Icc_self hs) _) t ht
   rwa [hφ.initial] at h
+
+/-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V |t - s|`
+between any two times `s, t ∈ [a, b]`. -/
+theorem dist_le_mul_abs_sub {V : ℝ} (hφ : IsFlowOn v φ a b)
+    (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V) {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b)
+    (x : E) : dist (φ t x) (φ s x) ≤ V * |t - s| := by
+  have hV0 : 0 ≤ V := (norm_nonneg _).trans (hV s hs x)
+  have h := (convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (C := V.toNNReal)
+    (fun r hr ↦ hφ.isIntegralCurveOn x r hr) fun r hr ↦ by
+      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hV0]
+      exact hV r hr _
+  simpa [Real.coe_toNNReal _ hV0, Real.dist_eq] using h.dist_le_mul t ht s hs
 
 section Measure
 
