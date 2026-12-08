@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -47,6 +48,8 @@ it is defined as the inverse of the factor by which multiplication scales a Haar
 properties `genIndex_eq_cardQuot`, `genIndex_det_map_eq_one` and `genIndex_map` are adapted from
 `New.genIndex_eq_card`, `New.genIndex_det_eq_one` and `New.genIndex_star` in the same file; here
 they come from the fractional ideal of a finite idele instead.
+`genIndex_units_eq_inv_finprod_norm` is adapted from
+https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
 public section
@@ -90,21 +93,15 @@ theorem genIndex_units (t : 𝔸ᶠ[K]ˣ) :
 components, `[t] = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
 theorem genIndex_units_eq_inv_finprod_norm (t : 𝔸ᶠ[K]ˣ) :
     (genIndex K t : ℝ) = (∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(t : 𝔸ᶠ[K]) v‖)⁻¹ := by
-  -- The absolute norm, as a homomorphism on the invertible fractional ideals.
-  let φ : (FractionalIdeal (𝓞 K)⁰ K)ˣ →* ℝ := (Rat.castHom ℝ).toMonoidHom.comp
-    ((FractionalIdeal.absNorm : FractionalIdeal (𝓞 K)⁰ K →*₀ ℚ).toMonoidHom.comp
-      (Units.coeHom _))
   have hnorm (v : HeightOneSpectrum (𝓞 K)) :
-      ‖(t : 𝔸ᶠ[K]) v‖ = ((Ideal.absNorm v.asIdeal : ℝ) ^ adicOrd t v)⁻¹ := by
+      ‖(t : 𝔸ᶠ[K]) v‖ = ((Nat.card (𝓞 K ⧸ v.asIdeal) : ℝ) ^ adicOrd t v)⁻¹ := by
     rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow v (coe_units_apply_ne_zero t v),
-      adicOrd_def, zpow_neg, inv_inv]
-  have hφ (v : HeightOneSpectrum (𝓞 K)) :
-      φ (v.unitOfPrime K ^ adicOrd t v) = (Ideal.absNorm v.asIdeal : ℝ) ^ adicOrd t v := by
-    rw [map_zpow]
-    simp [φ, HeightOneSpectrum.coe_unitOfPrime, FractionalIdeal.coeIdeal_absNorm]
-  rw [genIndex_units, toFractionalIdeal_apply, finprod_congr hnorm, finprod_inv_distrib, inv_inv,
-    ← finprod_congr hφ, ← MonoidHom.map_finprod _ (hasFiniteMulSupport_unitOfPrime_zpow_adicOrd t)]
-  simp [φ]
+      adicOrd_def, zpow_neg, inv_inv, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  rw [genIndex_units, ← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
+    ← Rat.coe_castHom,
+    map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
+    finprod_congr hnorm, finprod_inv_distrib, inv_inv]
+  simp
 
 /-- The generalised index of a finite adele that is not a unit is `0`. -/
 theorem genIndex_of_not_isUnit {a : 𝔸ᶠ[K]} (ha : ¬ IsUnit a) : genIndex K a = 0 := by

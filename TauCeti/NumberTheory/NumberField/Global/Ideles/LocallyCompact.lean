@@ -35,6 +35,11 @@ Consequently the idele class group is both locally compact and Hausdorff.
 
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §14.
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §1.
+* `NumberField.IdeleGroup.discreteTopology_principalSubgroup` is adapted from
+  https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213, a port of
+  `New.ZetaIntegral.discreteTopology_principalIdeles` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
+  `src/Lib/ClassField/HeckeL/IdelicThetaSum.lean` (Apache 2.0; it descends from lsernau/grh-lean).
 -/
 
 public section
