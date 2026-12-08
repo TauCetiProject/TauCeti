@@ -46,9 +46,8 @@ private lemma zpow_div_pullback_one (hc : cubeClass c = 1) (x : T ⟶ G) (n : �
   let r (k : ℤ) := q 1 ^ k * b ^ (k * (k - 1) / 2)
   have hq (k : ℤ) : q (k + 1) = q k * (q 1 * b ^ k) := by
     have hz : pairing c (x ^ k) x = b ^ k := by
-      simpa only [pairingHom_apply, MonoidHom.zpow_apply] using
-        congrArg (fun f : (T ⟶ G) →* LineBundleClass T.left ↦ f x)
-          (map_zpow (pairingHom hc T) x k)
+      simpa only [MonoidHom.flip_apply, pairingHom_apply] using
+        map_zpow ((pairingHom hc T).flip x) x k
     simpa only [q, zpow_add_one, zpow_one, hz, _root_.mul_assoc] using
       div_pullback_one_mul c (x ^ k) x
   have hr (k : ℤ) : r (k + 1) = r k * (q 1 * b ^ k) := by
