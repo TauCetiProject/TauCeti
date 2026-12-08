@@ -169,20 +169,20 @@ theorem span_range_cotangentMap_single_one_eq_top (G : Type*) [CommMonoid G] :
 /-- **A generator of a cyclic group spans the cotangent space of its group algebra.** If `g`
 generates the commutative group `G`, the class of `[g] - 1` spans the cotangent space of `R[G]`:
 for `μ_n`, the class of `t - 1` generates `ω_{μ_n}`. -/
-theorem span_singleton_cotangentMap_of_eq_top_of_forall_mem_zpowers {G : Type*} [CommGroup G]
-    (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
-    Submodule.span R {cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.of R G g)} = ⊤ := by
+theorem span_singleton_cotangentMap_single_one_eq_top_of_forall_mem_zpowers {G : Type*}
+    [CommGroup G] (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
+    Submodule.span R {cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single g 1)} = ⊤ := by
   let F : Additive G →+ CotangentSpace R (MonoidAlgebra R G) :=
     (groupLikeCotangentHom R (MonoidAlgebra R G)).comp
       (MonoidAlgebra.groupLikeOf R G).toAdditive
   have hF (h : G) : F (Additive.ofMul h) =
-      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.of R G h) := by
+      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single h 1) := by
     simp [F]
   rw [eq_top_iff, ← span_range_cotangentMap_single_one_eq_top R G, Submodule.span_le]
   rintro _ ⟨h, rfl⟩
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg h)
   dsimp only
-  rw [← MonoidAlgebra.of_apply, ← hF (g ^ k), ofMul_zpow, map_zsmul, hF]
+  rw [← hF (g ^ k), ofMul_zpow, map_zsmul, hF]
   exact Submodule.smul_of_tower_mem _ k (Submodule.mem_span_singleton_self _)
 
 /-- **A generator of a finite cyclic constant group spans `ω_{H^D}`.** For the constant group
@@ -192,13 +192,13 @@ theorem span_singleton_characterDifferential_toPoints_eq_top_of_forall_mem_zpowe
     (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
     Submodule.span R {(characterDifferential R (ConstantGroup.coordinateRing R G)
       (Additive.ofMul (ConstantGroup.toPoints R G g)))} = ⊤ := by
-  rw [characterDifferential_toPoints, Submodule.span_singleton_eq_top_iff]
+  rw [characterDifferential_toPoints, MonoidAlgebra.of_apply, Submodule.span_singleton_eq_top_iff]
   intro c
   let e : CotangentSpace R (MonoidAlgebra R G) ≃ₗ[R]
       CotangentSpace R (ConvolutionDual R (ConstantGroup.coordinateRing R G)) :=
     (ConvolutionDual.evalBialgEquiv R (MonoidAlgebra R G)).cotangentSpaceEquiv
   obtain ⟨r, hr⟩ := (Submodule.span_singleton_eq_top_iff R _).mp
-    (span_singleton_cotangentMap_of_eq_top_of_forall_mem_zpowers R g hg) (e.symm c)
+    (span_singleton_cotangentMap_single_one_eq_top_of_forall_mem_zpowers R g hg) (e.symm c)
   exact ⟨r, by rw [← map_smul, hr, LinearEquiv.apply_symm_apply]⟩
 
 end Examples
