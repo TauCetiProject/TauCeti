@@ -444,12 +444,8 @@ theorem forall_gaugeAdjoint_smul_left_eq_zero_iff (t : ℝ) (ψ : (x : M) → W 
     have hint := h g hg
     rw [integral_inner_gaugeDirection_eq_integral_mul_gaugeAdjoint_smul_left t ψ hg hX hφ]
       at hint
-    have hcont : Continuous fun x ↦ g x * g x := hg.continuous.mul hg.continuous
-    have hae : (fun x ↦ g x * g x) =ᵐ[riemannianVolume I M] 0 :=
-      (integral_eq_zero_iff_of_nonneg (fun x ↦ mul_self_nonneg (g x))
-        hcont.integrable_of_compactSpace).1 hint
-    have heq := (hcont.ae_eq_iff_eq (riemannianVolume I M) continuous_zero).1 hae
-    exact fun x ↦ mul_self_eq_zero.1 (congrFun heq x)
+    exact congrFun (hg.continuous.eq_zero_of_integral_inner_self_eq_zero (𝕜 := ℝ)
+      (μ := riemannianVolume I M) (by simpa [g, sq] using hint))
 
 end Integral
 
