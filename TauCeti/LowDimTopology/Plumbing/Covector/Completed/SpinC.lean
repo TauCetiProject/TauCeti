@@ -23,8 +23,9 @@ product of one summand for each orbit. This file constructs that splitting.
 * **The differential preserves the orbits.** A generator `D` occurs in the differential of a
   generator `C` only when the covectors of `C` and `D` lie in the same orbit
   (`characteristicOrbit_covector_eq_of_covectorDifferentialOnGenerator_apply_ne_zero`
-  in the namespace `TauCeti.PlumbingGraph`): the faces of `[K, E]` are `[K, E ∖ v]` and
-  `[K + 2 v*, E ∖ v]`.
+  in the namespace `TauCeti.PlumbingGraph`, proved with the finitely supported complex in
+  `TauCeti.LowDimTopology.Plumbing.Covector.Cube`): the faces of `[K, E]` are `[K, E ∖ v]` and
+  `[K + 2 v*, E ∖ v]`. This is the input of the splitting below.
 * **The summand of an orbit.** The completed chains of the orbit `o` are the arbitrary functions
   from the generators whose covector lies in `o` to `𝔽₂⟦U⟧`
   (`TauCeti.PlumbingGraph.CompletedCovectorOrbitChain`), with the restricted differential
@@ -82,21 +83,6 @@ namespace PlumbingGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V] (P : PlumbingGraph V)
 
-/-! ### The differential preserves the orbits -/
-
-/-- **The differential preserves the characteristic orbits.** If the generator `D` occurs in the
-differential of the generator `C`, then the covectors of `C` and `D` lie in the same orbit. -/
-theorem characteristicOrbit_covector_eq_of_covectorDifferentialOnGenerator_apply_ne_zero
-    {C D : P.CovectorCube} (h : P.covectorDifferentialOnGenerator C D ≠ 0) :
-    P.characteristicOrbit D.covector = P.characteristicOrbit C.covector := by
-  have hC : Finsupp.single C (1 : PlumbingCoefficient) ∈
-      P.covectorOrbitPart (P.characteristicOrbit C.covector) :=
-    P.mem_covectorOrbitPart_iff.mpr fun B hB => by
-      rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hB)]
-  have hD := P.mem_covectorOrbitPart_iff.mp (P.covectorDifferential_mem_covectorOrbitPart hC) D
-  rw [covectorDifferential_single, one_smul] at hD
-  exact hD (Finsupp.mem_support_iff.mpr h)
-
 /-! ### The completed chains of one orbit -/
 
 /-- The completed chains of the characteristic orbit `o`: the arbitrary functions to `𝔽₂⟦U⟧` from
@@ -119,16 +105,21 @@ noncomputable def completedCovectorChainEquivPi :
 theorem completedCovectorChainEquivPi_apply (c : P.CompletedCovectorChain)
     (o : P.characteristicOrbits)
     (C : {C : P.CovectorCube // P.characteristicOrbit C.covector = o}) :
-    P.completedCovectorChainEquivPi c o C = c C :=
-  (rfl)
+    P.completedCovectorChainEquivPi c o C = c C := by
+  simp only [completedCovectorChainEquivPi, LinearEquiv.trans_apply, LinearEquiv.piCongrLeft,
+    LinearEquiv.symm_symm, LinearEquiv.piCongrLeft'_apply, LinearEquiv.piCurry_apply,
+    Sigma.curry, Equiv.symm_symm, Equiv.sigmaFiberEquiv_apply]
 
 /-- A family of completed chains of the orbits is reassembled into the completed chain whose
 value at a generator is the value of the chain of its orbit. -/
 @[simp]
 theorem completedCovectorChainEquivPi_symm_apply (c : ∀ o, P.CompletedCovectorOrbitChain o)
     (C : P.CovectorCube) :
-    P.completedCovectorChainEquivPi.symm c C = c (P.characteristicOrbit C.covector) ⟨C, rfl⟩ :=
-  (rfl)
+    P.completedCovectorChainEquivPi.symm c C = c (P.characteristicOrbit C.covector) ⟨C, rfl⟩ := by
+  have h := P.completedCovectorChainEquivPi_apply (P.completedCovectorChainEquivPi.symm c)
+    (P.characteristicOrbit C.covector) ⟨C, rfl⟩
+  rw [LinearEquiv.apply_symm_apply] at h
+  exact h.symm
 
 /-- The completed differential of the orbit `o`: extend a completed chain of `o` by zero to the
 other orbits, apply the completed differential, and restrict to `o` again. Its components are the

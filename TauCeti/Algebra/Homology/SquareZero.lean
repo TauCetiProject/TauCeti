@@ -605,8 +605,7 @@ private theorem homologyPiMap_surjective (hf : ∀ i, f i ∘ₗ f i = 0) :
   choose z hz using fun i => (f i).homologyπ_surjective (hf i) (y i)
   refine ⟨⟨fun i => z i, mem_ker.mpr (funext fun i => mem_ker.mp (z i).property)⟩,
     funext fun i => ?_⟩
-  rw [homologyPiMap_apply, ← hz i]
-  rfl
+  rw [homologyPiMap_apply, ← hz i, homologyπ_apply]
 
 /-- A cycle of the product differential is a boundary exactly when each of its components is. -/
 private theorem ker_homologyPiMap (hf : ∀ i, f i ∘ₗ f i = 0) :
@@ -636,8 +635,9 @@ components. -/
 @[simp]
 theorem homologyPiEquiv_mk (hf : ∀ i, f i ∘ₗ f i = 0) (z : ker (piMap f)) (i : ι) :
     homologyPiEquiv f hf (Submodule.Quotient.mk z) i =
-      Submodule.Quotient.mk ⟨z.val i, congr_fun (mem_ker.mp z.property) i⟩ :=
-  (rfl)
+      Submodule.Quotient.mk ⟨z.val i, congr_fun (mem_ker.mp z.property) i⟩ := by
+  simp only [homologyPiEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, homologyPiMap_apply]
 
 /-- The inverse product-homology equivalence sends a family of classes of cycles to the class of
 the family of the cycles. -/
