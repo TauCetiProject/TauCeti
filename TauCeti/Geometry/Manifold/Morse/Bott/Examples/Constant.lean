@@ -34,8 +34,10 @@ and over a division ring `k` this is the sum of the `bⱼ(C; k)` over the compon
 (`TauCeti.finrank_singularHomology_sublevelPair_const`), as the Morse–Bott contribution of the
 critical submanifolds `C` is computed. Accordingly the Morse–Bott count of the components in degree
 `j`, the sum of the `bⱼ(C; k)`, is `bⱼ(M; k)` whenever `Hⱼ(M; k)` is finite-dimensional
-(`TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const`): the Morse–Bott polynomial of a constant
-function on a compact boundaryless manifold is the Poincaré polynomial of the manifold.
+(`TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const`), in particular on a compact
+boundaryless manifold (`TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const_of_compactSpace`):
+the Morse–Bott polynomial of a constant function on a compact boundaryless manifold is the Poincaré
+polynomial of the manifold.
 
 ## Main results
 
@@ -45,6 +47,8 @@ function on a compact boundaryless manifold is the Poincaré polynomial of the m
   is the sum of the Betti numbers of the components.
 * `TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const`: the Morse–Bott count of the components
   of `M` for a constant function is the Betti number of `M`.
+* `TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const_of_compactSpace`: the same on a compact
+  boundaryless manifold, with no finite-dimensionality hypothesis.
 
 ## References
 
@@ -120,5 +124,24 @@ theorem finrank_singularHomology_sublevelPair_const (k : Type u) [DivisionRing k
       ∑ C : ConnectedComponents M, bettiNumber k C.opens j := by
   rw [finrank_singularHomology_sublevelPair_const_eq_bettiNumber k ha hb,
     bettiNumber_eq_sum_connectedComponents_of_compactSpace I k j]
+
+omit [Fintype (ConnectedComponents M)] in
+/-- **The Morse–Bott count of a constant function on a compact manifold is the Betti number.** Let
+the inclusions of the connected components `C` of a compact boundaryless manifold `M` exhibit the
+constant function `f = c` as a Morse–Bott function (`TauCeti.isMorseBottFamily_ofOpens_const`), and
+let `k` be a division ring. Then the Morse–Bott count in degree `j` is `bⱼ(M; k)`: the Morse–Bott
+polynomial of `f` is the Poincaré polynomial of `M`. Unlike
+`TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const`, no finite-dimensionality hypothesis is
+needed, since the homology of a compact manifold is finite-dimensional. -/
+theorem IsMorseBottFamily.morseBottCount_ofOpens_const_of_compactSpace
+    [Finite (ConnectedComponents M)] {n : ℕ∞ω} [IsManifold I n M] {c : ℝ}
+    (h : IsMorseBottFamily
+      (fun C : ConnectedComponents M ↦ SmoothEmbedding.ofOpens (I := I) (n := n) C.opens)
+      fun _ ↦ c)
+    (k : Type u) [DivisionRing k] (j : ℕ) :
+    h.morseBottCount k j = bettiNumber k M j := by
+  have := Fintype.ofFinite (ConnectedComponents M)
+  rw [h.morseBottCount_const, bettiNumber_eq_sum_connectedComponents_of_compactSpace I k j,
+    Nat.cast_sum]
 
 end TauCeti
