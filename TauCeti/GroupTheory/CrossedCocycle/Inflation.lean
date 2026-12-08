@@ -60,6 +60,9 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
 
 * `TauCeti.CrossedCocycle.inflate_descend` and `TauCeti.CrossedCocycle.descend_inflate`:
   descent and inflation are inverse.
+* `TauCeti.CrossedCocycle.inflate_eq_comap` and
+  `TauCeti.CrossedCocycle.GaugeClass.inflate_eq_comap`: for the action
+  `α'.comp (QuotientGroup.mk' P)`, inflation is restriction along the quotient map.
 * `TauCeti.CrossedCocycle.eq_descend_iff`: the descent is the unique crossed cocycle of `Γ ⧸ P`
   whose inflation is the given cocycle.
 * `TauCeti.CrossedCocycle.inflate_smul` and `TauCeti.CrossedCocycle.descend_smul`: inflation and
@@ -126,6 +129,14 @@ theorem inflate_one : (1 : CrossedCocycle α').inflate hα = 1 :=
 @[simp]
 theorem inflate_smul (h : H) (d : CrossedCocycle α') : (h • d).inflate hα = h • d.inflate hα :=
   ext fun _ ↦ by simp [hα]
+
+/-- For the action `α'.comp (QuotientGroup.mk' P)`, inflation is restriction along the quotient
+map. -/
+@[simp]
+theorem inflate_eq_comap (d : CrossedCocycle α')
+    (hα' : ∀ γ : Γ, α' γ = α'.comp (QuotientGroup.mk' P) γ) :
+    d.inflate hα' = d.comap (QuotientGroup.mk' P) :=
+  ext fun γ ↦ by rw [inflate_apply, comap_apply, QuotientGroup.mk'_apply]
 
 /-- Inflation from `Γ ⧸ P` to `Γ` is injective. -/
 theorem inflate_injective : Function.Injective fun d : CrossedCocycle α' ↦ d.inflate hα :=
@@ -287,6 +298,15 @@ variable (hα : ∀ γ : Γ, α' γ = α γ)
 theorem inflate_mk (d : CrossedCocycle α') :
     inflate (Quotient.mk'' d) hα = Quotient.mk'' (d.inflate hα) :=
   MulActionHom.orbitRelQuotientMap_mk _ d
+
+/-- For the action `α'.comp (QuotientGroup.mk' P)`, inflation of gauge classes is restriction
+along the quotient map. -/
+@[simp]
+theorem inflate_eq_comap (x : GaugeClass α')
+    (hα' : ∀ γ : Γ, α' γ = α'.comp (QuotientGroup.mk' P) γ) :
+    x.inflate hα' = x.comap (QuotientGroup.mk' P) := by
+  induction x using Quotient.inductionOn with | h d =>
+  rw [inflate_mk, comap_mk, CrossedCocycle.inflate_eq_comap]
 
 /-- Inflation is injective on gauge classes: two crossed cocycles of `Γ ⧸ P` whose inflations are
 gauge equivalent are already gauge equivalent. -/
