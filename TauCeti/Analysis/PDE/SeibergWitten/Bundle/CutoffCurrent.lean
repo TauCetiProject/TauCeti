@@ -61,6 +61,8 @@ construction for a connection form on a trivial line over a vector space, with i
 
 ## Main results
 
+* `CovariantDerivative.cutoffPhaseForm_apply_eq_phaseForm`: where `χ(|α|²) = 1`, the cutoff phase
+  form is the phase form of `α / |α|`.
 * `CovariantDerivative.IsHermitianLine.cutoffCurrent_apply_pair`: the cutoff current on a pair of
   tangent vectors.
 
@@ -145,6 +147,28 @@ theorem isSmoothForm_cutoffPhaseForm
     rw [cutoffPhaseForm_apply, smul_apply, smul_eq_mul, ← hθ, hv]
   rw [h]
   exact θ.isSmoothForm.fun_smul (hg.comp_contMDiff ((contMDiff_norm_sq_bundle I ∞ F V).comp hα))
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V I] [ContMDiffCovariantDerivative cov ∞] in
+/-- **The cutoff phase form where `χ = 1`.** At a point `x` with `α x ≠ 0` and `χ(|α x|²) = 1`,
+for a smooth section `α` and a skew-adjoint `J x`, the cutoff phase form is the phase form
+`⟪J u, ∇u⟫` of the unit section `u = α / |α|`. -/
+theorem cutoffPhaseForm_apply_eq_phaseForm {x : M}
+    (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) {α : Π x : M, V x}
+    (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hx : α x ≠ 0) (hχ : χ (‖α x‖ ^ 2) = 1)
+    (v : TangentSpace I x) :
+    cov.cutoffPhaseForm J χ α x ![v] = cov.phaseForm J (fun y ↦ ‖α y‖⁻¹ • α y) x v := by
+  have hpos : 0 < ‖α x‖ ^ 2 := pow_pos (norm_pos_iff.2 hx) 2
+  obtain ⟨n, hn, hnα⟩ := VectorBundle.exists_contMDiff_eq_inv_norm hα (half_pos hpos)
+  -- Near `x`, `‖α‖⁻¹` agrees with the smooth function `n`.
+  have hev : (fun y ↦ ‖α y‖⁻¹) =ᶠ[𝓝 x] n :=
+    ((((contMDiff_norm_sq_bundle I ∞ F V).comp hα).continuous.continuousAt).eventually
+      (lt_mem_nhds (half_lt_self hpos))).mono fun y hy ↦ (hnα y hy.le).symm
+  have hps : cov.phaseForm J (fun y ↦ ‖α y‖⁻¹ • α y) x = ‖α x‖⁻¹ ^ 2 • cov.phaseForm J α x :=
+    phaseForm_smul cov J α hJ ((hn.mdifferentiableAt (by simp)).congr_of_eventuallyEq hev)
+      (hα.mdifferentiableAt (by simp))
+  rw [hps, cutoffPhaseForm_apply, hχ]
+  simp [div_eq_inv_mul, inv_pow]
 
 /-- The **cutoff current** `Θ = i F_∇ + d(χ(|α|²) τ)` of a section `α` of a Hermitian line, where
 `i F_∇ = -f` for the curvature form `f` (`CovariantDerivative.lineCurvatureForm`). It differs from
