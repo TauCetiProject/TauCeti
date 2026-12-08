@@ -24,8 +24,10 @@ transforms under `n ∈ U` has norm one, so `y ↦ W(y) ⊗ W(y)^*` is left `U`-
 integral over `U \ G` commutes with `π`. By Schur's lemma it is the scalar `‖W‖₂² / dim E`.
 Hence:
 
-* `TauCeti.IsBesselFunction.integral_inner_basis_mul_inner_eq_ite`: if `‖W‖₂² = dim E`, then the
-  coordinates of `W` in any orthonormal basis of `E` are orthonormal in `L²(U \ G)`;
+* `TauCeti.IsBesselFunction.integral_inner_basis_mul_inner_eq_ite`: if `‖W‖₂² = dim E`, then for
+  any orthonormal basis `b` of `E`, the Gram matrix `∫ ⟪b i, W⟫ ⟪W, b j⟫` over `U \ G` is the
+  identity. The coordinates `⟪b i, W⟫` themselves change by the phase `ψ(σ(n))` under `n ∈ U`, so
+  only their products are functions on `U \ G`;
 * `TauCeti.IsBesselFunction.exists_integral_rankOne_eq_smul_id`: if `‖W‖₂² ≤ dim E`, then
   `∫ W ⊗ W^*` over `U \ G` is `c` times the identity for some `c ∈ [0, 1]`;
 * `TauCeti.IsBesselFunction.integral_norm_inner_sq_le`: if `‖W‖₂² ≤ dim E`, then
@@ -42,7 +44,7 @@ The measure on `U` is a parameter here: no Haar measure on the full group `U` is
 ## Main definitions
 
 * `ContRepresentation.ofLinearIsometryEquiv`: a homomorphism to the linear isometric equivalences
-  of a normed space, as a continuous representation.
+  of a seminormed module, as a continuous representation.
 * `TauCeti.besselPhase`: the phase `ψ(σ(n))` of an element of `U`, as a point of the unit circle.
 
 ## References
@@ -65,20 +67,26 @@ open scoped InnerProductSpace
 
 namespace ContRepresentation
 
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+section
+
+variable {R G V : Type*} [Ring R] [Monoid G] [SeminormedAddCommGroup V] [Module R V]
 
 /-- A homomorphism `π` from `G` to the linear isometric equivalences of `V`, as a continuous
 representation of `G` on `V`. -/
-noncomputable def ofLinearIsometryEquiv (π : G →* (V ≃ₗᵢ[𝕜] V)) : ContRepresentation 𝕜 G V :=
+noncomputable def ofLinearIsometryEquiv (π : G →* (V ≃ₗᵢ[R] V)) : ContRepresentation R G V :=
   .ofMonoidHom
-    { toFun g := ((π g).toContinuousLinearEquiv : V →L[𝕜] V)
+    { toFun g := ((π g).toContinuousLinearEquiv : V →L[R] V)
       map_one' := by ext; simp
       map_mul' g h := by ext; simp }
 
 @[simp]
-theorem ofLinearIsometryEquiv_apply (π : G →* (V ≃ₗᵢ[𝕜] V)) (g : G) (v : V) :
+theorem ofLinearIsometryEquiv_apply (π : G →* (V ≃ₗᵢ[R] V)) (g : G) (v : V) :
     ofLinearIsometryEquiv π g v = π g v :=
   (rfl)
+
+end
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
 
 /-- A homomorphism to the linear isometric equivalences is a unitary representation. -/
 theorem isUnitary_ofLinearIsometryEquiv (π : G →* (V ≃ₗᵢ[𝕜] V)) :
@@ -151,7 +159,10 @@ variable [MeasurableSpace (Matrix.unitaryGroupOf (splitGram ϱ (middleGram (κ :
 /-- **The second moment of a Bessel function of irreducible type over `U \ G` is scalar.** Let
 `W` be a Bessel function whose type `π` is irreducible, `ν` a measure on `U` invariant under
 inversion and under conjugation by `ι(U(κ))` with an orbit cutoff, and `μ` a left invariant
-measure on `G`. Then `∫ W ⊗ W^*` over `U \ G` is `‖W‖₂² / dim E` times the identity. -/
+measure on `G`. Then `∫ W ⊗ W^*` over `U \ G` is `‖W‖₂² / dim E` times the identity.
+
+No integrability is assumed. If `‖W‖²` is not integrable, then neither is `W ⊗ W^*`, whose
+operator norm is `‖W‖²`, and both Bochner integrals are `0`, so the identity holds trivially. -/
 theorem integral_rankOne_eq_smul_id (hW : IsBesselFunction ϱ N π W)
     (hirr : (ofLinearIsometryEquiv π).toRepresentation.IsIrreducible)
     (hν : ∀ h, MeasurePreserving ((besselU ϱ (middleGram N)).semidirectGraphAction
@@ -184,7 +195,10 @@ theorem integral_inner_basis_mul_inner_eq_ite (hW : IsBesselFunction ϱ N π W)
 whose type `π` is irreducible, with `‖W‖₂² ≤ dim E` over `U \ G`, for a measure `ν` on `U`
 invariant under inversion and under conjugation by `ι(U(κ))` with an orbit cutoff and a left
 invariant measure `μ` on `G`. Then `∫ W ⊗ W^*` over `U \ G` is `c` times the identity for some
-`c ∈ [0, 1]`. -/
+`c ∈ [0, 1]`.
+
+No integrability is assumed: if `‖W‖²` is not integrable, both Bochner integrals are `0`, the
+bound `‖W‖₂² ≤ dim E` holds trivially and the conclusion holds with `c = 0`. -/
 theorem exists_integral_rankOne_eq_smul_id (hW : IsBesselFunction ϱ N π W)
     (hirr : (ofLinearIsometryEquiv π).toRepresentation.IsIrreducible)
     (hν : ∀ h, MeasurePreserving ((besselU ϱ (middleGram N)).semidirectGraphAction
