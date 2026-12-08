@@ -234,6 +234,14 @@ private theorem opD_single (n : ℤ) (j k : ℕ) :
       Finsupp.single (n - 1, j, k) 1 + dCoeff q n • Finsupp.single (n - 1, j + 1, k + 1) 1 := by
   simp [opD]
 
+/-- Two operators on the free vector space of indices agree once they agree on every basis
+vector. -/
+private theorem end_ext {f g : Module.End ℂ (ℤ × ℕ × ℕ →₀ ℂ)}
+    (h : ∀ (n : ℤ) (j k : ℕ), f (Finsupp.single (n, j, k) 1) = g (Finsupp.single (n, j, k) 1)) :
+    f = g :=
+  Finsupp.lhom_ext fun ⟨n, j, k⟩ r => by
+    rw [← Finsupp.smul_single_one, map_smul, map_smul, h]
+
 /-- Moving the first index by one multiplies the weight `q ^ (-n)` by `q`. -/
 private theorem zpow_neg_sub_one (hq : q ≠ 0) (n : ℤ) : q ^ (-(n - 1)) = q * q ^ (-n) := by
   rw [show -(n - 1) = 1 + -n by ring, zpow_add₀ hq, zpow_one]
@@ -264,18 +272,18 @@ private theorem aCoeff_mul_dCoeff_add_one (n : ℤ) : aCoeff q n * dCoeff q (n +
   split_ifs <;> first | omega | simp
 
 private theorem opA_mul_opD (hq : q ≠ 0) : opA q * opD q = 1 + q • (opB q * opC q) := by
-  ext ⟨n, j, k⟩ : 2
-  simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opD_single,
-    map_add, map_smul, opA_single, opC_single, opB_single, sub_add_cancel, LinearMap.add_apply,
-    one_apply_eq_self, LinearMap.smul_apply, smul_add, smul_smul]
+  refine end_ext fun n j k => ?_
+  simp only [mul_apply_eq_comp, opD_single, map_add, map_smul, opA_single, opC_single,
+    opB_single, sub_add_cancel, LinearMap.add_apply, one_apply_eq_self, LinearMap.smul_apply,
+    smul_add, smul_smul]
   rw [add_assoc, ← add_assoc (aCoeff q (n - 1) • _), ← add_smul, aCoeff_sub_one_add_dCoeff hq,
     dCoeff_mul_aCoeff_sub_one, zero_smul, add_zero, mul_assoc]
 
 private theorem opD_mul_opA (hq : q ≠ 0) : opD q * opA q = 1 + q⁻¹ • (opB q * opC q) := by
-  ext ⟨n, j, k⟩ : 2
-  simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opA_single,
-    map_add, map_smul, opD_single, opC_single, opB_single, add_sub_cancel_right,
-    LinearMap.add_apply, one_apply_eq_self, LinearMap.smul_apply, smul_add, smul_smul]
+  refine end_ext fun n j k => ?_
+  simp only [mul_apply_eq_comp, opA_single, map_add, map_smul, opD_single, opC_single,
+    opB_single, add_sub_cancel_right, LinearMap.add_apply, one_apply_eq_self,
+    LinearMap.smul_apply, smul_add, smul_smul]
   rw [add_assoc, ← add_assoc (dCoeff q (n + 1) • _), ← add_smul, dCoeff_add_one_add_aCoeff hq,
     aCoeff_mul_dCoeff_add_one, zero_smul, add_zero, mul_assoc]
 
@@ -286,34 +294,28 @@ private noncomputable def regularTuple (hq : q ≠ 0) :
   b := opB q
   c := opC q
   d := opD q
-  a_mul_b := by
-    ext ⟨n, j, k⟩ : 2
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opA_single,
-      opB_single, map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul]
+  a_mul_b := end_ext fun n j k => by
+    simp only [mul_apply_eq_comp, opA_single, opB_single, map_add, map_smul, LinearMap.smul_apply,
+      smul_add, smul_smul]
     rw [zpow_neg_add_one hq n]
     module
-  a_mul_c := by
-    ext ⟨n, j, k⟩ : 2
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opA_single,
-      opC_single, map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul]
+  a_mul_c := end_ext fun n j k => by
+    simp only [mul_apply_eq_comp, opA_single, opC_single, map_add, map_smul, LinearMap.smul_apply,
+      smul_add, smul_smul]
     rw [zpow_neg_add_one hq n]
     module
-  b_mul_d := by
-    ext ⟨n, j, k⟩ : 2
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opD_single,
-      opB_single, map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul]
+  b_mul_d := end_ext fun n j k => by
+    simp only [mul_apply_eq_comp, opD_single, opB_single, map_add, map_smul, LinearMap.smul_apply,
+      smul_add, smul_smul]
     rw [zpow_neg_sub_one hq n]
     module
-  c_mul_d := by
-    ext ⟨n, j, k⟩ : 2
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opD_single,
-      opC_single, map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul]
+  c_mul_d := end_ext fun n j k => by
+    simp only [mul_apply_eq_comp, opD_single, opC_single, map_add, map_smul, LinearMap.smul_apply,
+      smul_add, smul_smul]
     rw [zpow_neg_sub_one hq n]
     module
-  b_mul_c := by
-    ext ⟨n, j, k⟩ : 2
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, Finsupp.lsingle_apply, opB_single,
-      opC_single, map_smul, smul_smul]
+  b_mul_c := end_ext fun n j k => by
+    simp only [mul_apply_eq_comp, opB_single, opC_single, map_smul, smul_smul]
   a_mul_d_sub_d_mul_a := by
     rw [opA_mul_opD hq, opD_mul_opA hq]
     module
@@ -387,12 +389,12 @@ private theorem regularRep_monomial (hq : q ≠ 0) (x : ℤ × ℕ × ℕ) :
   obtain ⟨n, j, k⟩ := x
   have hc (i : ℕ) : (opC q ^ i) (Finsupp.single (0, 0, 0) 1) = Finsupp.single (0, 0, i) 1 := by
     induction i with
-    | zero => rfl
+    | zero => simp
     | succ i ih => rw [pow_succ', mul_apply_eq_comp, ih, opC_single, neg_zero, zpow_zero,
         one_smul]
   have hb (i : ℕ) : (opB q ^ i) (Finsupp.single (0, 0, k) 1) = Finsupp.single (0, i, k) 1 := by
     induction i with
-    | zero => rfl
+    | zero => simp
     | succ i ih => rw [pow_succ', mul_apply_eq_comp, ih, opB_single, neg_zero, zpow_zero,
         one_smul]
   have hd (i : ℕ) :
@@ -412,10 +414,10 @@ private theorem regularRep_monomial (hq : q ≠ 0) (x : ℤ × ℕ × ℕ) :
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg n
   · simp only [monomial_natCast, map_mul, map_pow, mul_apply_eq_comp, regularRep, lift_b,
       lift_c, lift_a, regularTuple]
-    rw [show (0 : ℤ × ℕ × ℕ) = (0, 0, 0) from rfl, hc, hb, ha]
+    rw [Prod.zero_eq_mk, Prod.zero_eq_mk, hc, hb, ha]
   · simp only [monomial_neg_natCast, map_mul, map_pow, mul_apply_eq_comp, regularRep, lift_b,
       lift_c, lift_d, regularTuple]
-    rw [show (0 : ℤ × ℕ × ℕ) = (0, 0, 0) from rfl, hc, hb, hd]
+    rw [Prod.zero_eq_mk, Prod.zero_eq_mk, hc, hb, hd]
 
 /-- The linear equivalence between `OqSL2 q` and the free vector space of monomial indices that
 sends each monomial to its basis vector. -/
@@ -423,6 +425,11 @@ private noncomputable def monomialEquiv (hq : q ≠ 0) : OqSL2 q ≃ₗ[ℂ] (�
   .ofLinearMap (LinearMap.applyₗ (Finsupp.single 0 1) ∘ₗ (regularRep hq).toLinearMap) (toAlg q)
     (Finsupp.lhom_ext fun x r => by simp [toAlg, regularRep_monomial hq])
     (LinearMap.ext fun x => by simpa [toAlg] using toAlg_regularRep hq x (Finsupp.single 0 1))
+
+/-- The inverse of `monomialEquiv` sends each basis vector to its monomial. -/
+private theorem monomialEquiv_symm_single (hq : q ≠ 0) (x : ℤ × ℕ × ℕ) :
+    (monomialEquiv hq).symm (Finsupp.single x 1) = monomial q x := by
+  simp [monomialEquiv, toAlg]
 
 variable (q) [Fact (q ≠ 0)]
 
@@ -434,14 +441,23 @@ noncomputable def monomialBasis : Module.Basis (ℤ × ℕ × ℕ) ℂ (OqSL2 q)
 /-- The basis vectors of `TauCeti.OqSL2.monomialBasis` are the ordered monomials. -/
 @[simp]
 theorem monomialBasis_apply (x : ℤ × ℕ × ℕ) : monomialBasis q x = monomial q x := by
-  simp [monomialBasis, Module.Basis.coe_ofRepr, monomialEquiv, toAlg]
+  rw [monomialBasis, Module.Basis.coe_ofRepr]
+  exact monomialEquiv_symm_single _ x
+
+/-- The coordinates of an ordered monomial in `TauCeti.OqSL2.monomialBasis`. -/
+@[simp]
+theorem monomialBasis_repr_monomial (x : ℤ × ℕ × ℕ) :
+    (monomialBasis q).repr (monomial q x) = Finsupp.single x 1 := by
+  rw [← monomialBasis_apply, Module.Basis.repr_self]
 
 /-- The ordered monomials of `OqSL2 q` are linearly independent for `q ≠ 0`. -/
-theorem linearIndependent_monomial : LinearIndependent ℂ (monomial q) :=
-  funext (monomialBasis_apply q) ▸ (monomialBasis q).linearIndependent
+theorem linearIndependent_monomial : LinearIndependent ℂ (monomial q) := by
+  rw [← funext (monomialBasis_apply q)]
+  exact (monomialBasis q).linearIndependent
 
 /-- The ordered monomials span `OqSL2 q` for `q ≠ 0`. -/
-theorem span_range_monomial : Submodule.span ℂ (Set.range (monomial q)) = ⊤ :=
-  funext (monomialBasis_apply q) ▸ (monomialBasis q).span_eq
+theorem span_range_monomial : Submodule.span ℂ (Set.range (monomial q)) = ⊤ := by
+  rw [← funext (monomialBasis_apply q)]
+  exact (monomialBasis q).span_eq
 
 end TauCeti.OqSL2
