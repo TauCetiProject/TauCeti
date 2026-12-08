@@ -101,22 +101,6 @@ variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
 
 /-! ### The pointwise inequalities -/
 
-omit [FiniteDimensional ℂ W] in
-/-- The flat Dirac operator of `∑ⱼ αⱼ wⱼ` for constant spinors `wⱼ` is
-`∑ₖ ∑ⱼ (∇_a αⱼ)(eₖ) c(eₖ) wⱼ`. -/
-private theorem flatDirac_sum_smul {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : Fin 2 → V → ℂ} {x : V}
-    (hα : ∀ j, DifferentiableAt ℝ (α j) x) :
-    flatDirac ρ b (fun y ↦ ((∑ j, α j y • w j : positiveHalfSpinors o ρ) : W)) x =
-      ∑ k, ∑ j, covariantDeriv b (α j) x (e k) • ρ (ι Q (e k)) (w j : W) := by
-  have hsum : (fun y ↦ ((∑ j, α j y • w j : positiveHalfSpinors o ρ) : W)) =
-      (fun y ↦ α 0 y • (w 0 : W)) + fun y ↦ α 1 y • (w 1 : W) := by
-    ext y
-    simp [Fin.sum_univ_two]
-  rw [hsum, flatDirac_add ρ ((hα 0).smul_const _) ((hα 1).smul_const _),
-    flatDirac_smul_const ρ (hα 0) _ e, flatDirac_smul_const ρ (hα 1) _ e,
-    ← Finset.sum_add_distrib]
-  simp [Fin.sum_univ_two]
-
 include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' in
 /-- **Taubes's projected Weitzenböck inequality for the canonical-line coefficient.** Let `e` be a
 positively oriented unitary frame of `V`, `J e₀ = e₁` and `J e₂ = e₃`, and let `u₀ = w 0` and
@@ -153,7 +137,8 @@ theorem abs_neg_laplacian_norm_sq_div_two_add_le_of_cliffordProjection_eq_zero
   have hαx : ∀ᶠ y in 𝓝 x, ∀ j, DifferentiableAt ℝ (α j) y := Filter.eventually_all.2 fun j ↦
     ((hα j).eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
   have hD' : flatDirac ρ b (fun y ↦ (χ y : W)) =ᶠ[𝓝 x] 0 :=
-    (hD.and hαx).mono fun y hy ↦ (flatDirac_sum_smul hy.2).trans hy.1
+    (hD.and hαx).mono fun y hy ↦ by
+      simpa [hχ_def] using (flatDirac_sum_smul_const ρ hy.2 (fun j ↦ (w j : W)) e).trans hy.1
   have hF' : (alternatingFormEquiv V 2).symm (-extDeriv b x) +
       o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b x)) =
       (r / 4) • J.kahlerForm - r • (quadraticTwoForm o ρ hkl (χ x) : ⋀[ℝ]^2 V) - η := by
