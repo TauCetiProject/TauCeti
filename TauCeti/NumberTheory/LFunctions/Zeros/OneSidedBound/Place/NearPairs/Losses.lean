@@ -21,9 +21,9 @@ terms with larger `e` add up to at most `2 b / p ^ (s + 1)`. So if a near pair a
 occur at one exponent, with a controlled term, then `R_v` is at most that term plus
 `l₀ s · c + 2 b / p ^ (s + 1)` (`localPrimeSum_min_le_of_isNearPair`).
 
-With the weights `b` on `S` and at most `x b / x₁` off `S`, the loss budget of the interval
-products `B_v(l_v)` of `FactorialLoss` absorbs these errors. For degrees `l_v` within `x ^ 42`
-above the weights and numbers `j_v` that are the floors `⌊l_v / p ^ e⌋` at the near pairs,
+With weights at most `b` everywhere and at most `x b / x₁` off `S`, the loss budget of the
+interval products `B_v(l_v)` of `FactorialLoss` absorbs these errors. For degrees `l_v` within
+`x ^ 42` above the weights and numbers `j_v` that are the floors `⌊l_v / p ^ e⌋` at the near pairs,
 `γ_p ∑ l_v - ∑ j_v + 3 |places| (log b + 2)` is at most the total local prime sum
 `S_p = ∑_v s_p(κ(v), v)` plus `∑_v v_p(B_v(l_v))`
 (`gammaPrime_mul_sum_sub_sum_add_le_sum_localPrimeSum_add`).
