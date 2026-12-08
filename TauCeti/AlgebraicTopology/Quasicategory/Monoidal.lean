@@ -137,6 +137,39 @@ abbrev LaxMonoidalFunctor.equivInert [InnerFibration p] [InnerFibration q] :
           (e.map f.val).IsCoCartesian q} :=
   InfinityOperad.HomOver.equivInert fun _ _ ↦ Assoc.isCoCartesian_of_inert
 
+variable {Z : SSet.{u}} {r : Z ⟶ nerve Assoc.{u}}
+
+/-- The identity monoidal functor has the identity as underlying functor. -/
+lemma MonoidalFunctor.underlying_id : underlying (CoCartesianFunctor.id p) = 𝟙 _ :=
+  CoCartesianFunctor.id_fiberMap p _
+
+/-- The underlying functor of a composite of monoidal functors is the composite of the underlying
+functors. -/
+lemma MonoidalFunctor.underlying_comp (F : MonoidalFunctor p q) (G : MonoidalFunctor q r) :
+    underlying (F.comp G) = F.underlying ≫ G.underlying :=
+  CoCartesianFunctor.comp_fiberMap F G _
+
+/-- The identity monoidal functor is the identity lax monoidal functor. -/
+lemma MonoidalFunctor.toLax_id [InnerFibration p] :
+    toLax (CoCartesianFunctor.id p) = InfinityOperad.HomOver.id _ p :=
+  CoCartesianFunctor.toHomOver_id _
+
+/-- Forgetting to lax monoidal functors preserves composites. -/
+lemma MonoidalFunctor.toLax_comp [InnerFibration p] [InnerFibration q] (F : MonoidalFunctor p q)
+    (G : MonoidalFunctor q r) : toLax (F.comp G) = F.toLax.comp G.toLax :=
+  CoCartesianFunctor.toHomOver_comp _ F G
+
+/-- The identity lax monoidal functor has the identity as underlying functor. -/
+lemma LaxMonoidalFunctor.underlying_id :
+    underlying (InfinityOperad.HomOver.id _ p : LaxMonoidalFunctor p p) = 𝟙 _ :=
+  InfinityOperad.HomOver.id_fiberMap _
+
+/-- The underlying functor of a composite of lax monoidal functors is the composite of the
+underlying functors. -/
+lemma LaxMonoidalFunctor.underlying_comp (F : LaxMonoidalFunctor p q)
+    (G : LaxMonoidalFunctor q r) : underlying (F.comp G) = F.underlying ≫ G.underlying :=
+  InfinityOperad.HomOver.comp_fiberMap F G _
+
 end Functors
 
 end SSet

@@ -145,7 +145,8 @@ lemma not_symmetricMonoidal_of_not_nonempty (hX : ¬ X.Nonempty) (p : X ⟶ nerv
 
 /-! ### Symmetric monoidal functors -/
 
-variable {p : X ⟶ nerve FinPointed.{u}} {q : Y ⟶ nerve FinPointed.{u}}
+variable {Z : SSet.{u}} {p : X ⟶ nerve FinPointed.{u}} {q : Y ⟶ nerve FinPointed.{u}}
+  {r : Z ⟶ nerve FinPointed.{u}}
 
 variable (p q) in
 /-- A symmetric monoidal functor from `p : C^⊗ ⟶ N(Fin_*)` to `q : D^⊗ ⟶ N(Fin_*)`: a map
@@ -169,6 +170,24 @@ lemma toOperadHom_hom (F : SymmetricMonoidalFunctor p q) : F.toOperadHom.hom = F
 abbrev underlying (F : SymmetricMonoidalFunctor p q) :
     (fiber p (FinPointed.mk 1).vertex : SSet) ⟶ (fiber q (FinPointed.mk 1).vertex : SSet) :=
   F.fiberMap _
+
+@[simp]
+lemma toOperadHom_id : toOperadHom (CoCartesianFunctor.id p) = InfinityOperad.Hom.id p :=
+  InfinityOperad.Hom.ext (by simp)
+
+@[simp]
+lemma toOperadHom_comp (F : SymmetricMonoidalFunctor p q) (G : SymmetricMonoidalFunctor q r) :
+    toOperadHom (F.comp G) = F.toOperadHom.comp G.toOperadHom :=
+  InfinityOperad.Hom.ext (by simp)
+
+/-- The identity symmetric monoidal functor has the identity as underlying functor. -/
+lemma underlying_id : underlying (CoCartesianFunctor.id p) = 𝟙 _ :=
+  CoCartesianFunctor.id_fiberMap p _
+
+/-- The underlying functor of a composite is the composite of the underlying functors. -/
+lemma underlying_comp (F : SymmetricMonoidalFunctor p q) (G : SymmetricMonoidalFunctor q r) :
+    underlying (F.comp G) = F.underlying ≫ G.underlying :=
+  CoCartesianFunctor.comp_fiberMap F G _
 
 end SymmetricMonoidalFunctor
 
