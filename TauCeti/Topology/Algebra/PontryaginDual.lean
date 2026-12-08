@@ -46,6 +46,14 @@ is contained in the image of a compact subset of the group. Its forward map is M
 
 * `TauCeti.circleEquivPontryaginDualInt`: the point `z` of the unit circle corresponds to the
   character `n ↦ zⁿ` of `ℤ`.
+* `Subgroup.pontryaginDualQuotientEquivAnnihilator`: the dual of a normal quotient identifies
+  with its annihilator when compact subsets of the quotient are covered by compact images.
+
+## Main results
+
+* `Subgroup.range_pontryaginDualMap_quotientMk`: quotient precomposition has range the annihilator.
+* `Subgroup.isClosedEmbedding_pontryaginDualMap_quotientMk`: the compact-cover condition makes
+  quotient precomposition a closed embedding.
 
 ## References
 
@@ -149,6 +157,11 @@ theorem mem_pontryaginAnnihilator {H : Subgroup G} {χ : PontryaginDual G} :
     intro x
     simpa using h x x.property
 
+/-- A character belongs to the annihilator exactly when its kernel contains the subgroup. -/
+theorem mem_pontryaginAnnihilator_iff_le_ker {H : Subgroup G} {χ : PontryaginDual G} :
+    χ ∈ H.pontryaginAnnihilator ↔ H ≤ (χ : G →* Circle).ker := by
+  simp only [mem_pontryaginAnnihilator, SetLike.le_def, MonoidHom.mem_ker]
+
 open Set in
 /-- A character is trivial on a subgroup exactly when it maps the subgroup into the half
 circle, since that arc contains no nontrivial subgroup of the circle. -/
@@ -170,18 +183,15 @@ theorem isOpen_pontryaginAnnihilator {H : Subgroup G} (hH : IsCompact (H : Set G
   rw [coe_pontryaginAnnihilator_eq_setOf_mapsTo]
   exact PontryaginDual.isOpen_setOfPred_mapsTo hH (Circle.isOpen_centeredArc _)
 
+/-- The annihilator of any subgroup is closed in the Pontryagin dual. -/
+theorem isClosed_pontryaginAnnihilator (H : Subgroup G) :
+    IsClosed (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+  rw [pontryaginAnnihilator_eq_ker]
+  exact (PontryaginDual.map (TauCeti.ContinuousMonoidHom.subgroupSubtype H)).isClosed_ker
+
 section Quotient
 
 variable (H : Subgroup G)
-
-private theorem le_ker_iff_mem_pontryaginAnnihilator (χ : PontryaginDual G) :
-    H ≤ (χ : G →* Circle).ker ↔ χ ∈ H.pontryaginAnnihilator := by
-  rw [mem_pontryaginAnnihilator]
-  constructor
-  · intro h x hx
-    exact MonoidHom.mem_ker.mp (h hx)
-  · intro h x hx
-    exact MonoidHom.mem_ker.mpr (h x hx)
 
 variable [H.Normal]
 
@@ -191,7 +201,8 @@ private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAn
     ((Equiv.cast (by rfl) : (G →ₜ* Circle) ≃ PontryaginDual G).subtypeEquiv
       (p := fun f : G →ₜ* Circle ↦ H ≤ (f : G →* Circle).ker)
       (q := fun f : PontryaginDual G ↦ f ∈ H.pontryaginAnnihilator) fun f ↦ by
-        exact le_ker_iff_mem_pontryaginAnnihilator H (show PontryaginDual G from f))
+        exact (mem_pontryaginAnnihilator_iff_le_ker
+          (H := H) (χ := show PontryaginDual G from f)).symm)
 
 private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
     (quotientCharacterEquiv H χ : PontryaginDual G) =
@@ -212,13 +223,13 @@ private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
 
 private theorem quotientCharacterEquiv_symm_transport (χ : H.pontryaginAnnihilator) :
     (quotientCharacterEquiv H).symm χ = (quotientContinuousMonoidHomEquiv H).symm
-      ⟨χ.val, (le_ker_iff_mem_pontryaginAnnihilator H χ.val).mpr χ.property⟩ := by
+      ⟨χ.val, (mem_pontryaginAnnihilator_iff_le_ker (H := H)).mp χ.property⟩ := by
   -- Inverting the cast and subtype transport preserves the character and replaces its witness.
   rfl
 
 private theorem quotientCharacterEquiv_symm (χ : H.pontryaginAnnihilator) :
     (quotientCharacterEquiv H).symm χ = ContinuousMonoidHom.quotientLift χ.val H
-      ((le_ker_iff_mem_pontryaginAnnihilator H χ.val).mpr χ.property) := by
+      ((mem_pontryaginAnnihilator_iff_le_ker (H := H)).mp χ.property) := by
   rw [quotientCharacterEquiv_symm_transport]
   exact quotientContinuousMonoidHomEquiv_symm_apply H _
 
@@ -316,15 +327,14 @@ theorem range_pontryaginDualMap_quotientMk :
     (H.pontryaginAnnihilator : Set (PontryaginDual G)) at h
   simpa only [quotientCharacterEquiv_coe] using h
 
-/-- Precomposition with a compact-lifting quotient projection is a closed embedding of duals. -/
+/-- Quotient precomposition is a closed embedding when each compact subset of the quotient
+is contained in the image of a compact subset of the source. -/
 theorem isClosedEmbedding_pontryaginDualMap_quotientMk
     (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
     Topology.IsClosedEmbedding (PontryaginDual.map (quotientMkContinuousMonoidHom H)) := by
   let e := Homeomorph.ofClass (H.pontryaginDualQuotientEquivAnnihilator hcompact)
-  have hc : IsClosed (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-    rw [pontryaginAnnihilator_eq_ker]
-    exact (PontryaginDual.map (TauCeti.ContinuousMonoidHom.subgroupSubtype H)).isClosed_ker
+  have hc := H.isClosed_pontryaginAnnihilator
   have he : Topology.IsClosedEmbedding ((Subtype.val : H.pontryaginAnnihilator →
       PontryaginDual G) ∘ e) :=
     (Topology.IsClosedEmbedding.subtypeVal hc).comp e.isClosedEmbedding
