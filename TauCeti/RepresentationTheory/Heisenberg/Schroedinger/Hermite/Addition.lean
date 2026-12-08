@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
-public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.HermiteMatrixElement
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Hermite.MatrixElement
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
@@ -37,10 +37,7 @@ The matrix elements `E_{mn}(x, y, z) = ⟪ψₘ, U(x, y, z) ψₙ⟫` of the Sch
 
 ## Main results
 
-* `TauCeti.hermiteMatrixElement_eq_integral_sub`: the integral formula with the operator moved to
-  the first slot, `E_{mn}(x, y, z) = ∫ ψₙ(v) e^{i(z - yx + yv)} ψₘ(v - x) dv`.
 * `TauCeti.hasSum_hermiteMatrixElement_mul`: the addition theorem.
-* `TauCeti.continuous_hermiteMatrixElement`: `E_{mn}` is continuous in `(x, y, z)`.
 * `TauCeti.memLp_two_hermiteMatrixElement`: `(x, y) ↦ E_{mn}(x, y, 0)` is square integrable.
 * `TauCeti.integral_hermiteMatrixElement`: the orthogonality relations.
 
@@ -66,18 +63,6 @@ open scoped Real ComplexConjugate FourierTransform SchwartzMap
 namespace TauCeti
 
 /-! ### The addition theorem -/
-
-/-- The Hermite matrix element with the Schrödinger operator moved to the first slot:
-`E_{mn}(x, y, z) = ∫ ψₙ(v) e^{i(z - yx + yv)} ψₘ(v - x) dv`. -/
-theorem hermiteMatrixElement_eq_integral_sub (m n : ℕ) (x y z : ℝ) :
-    hermiteMatrixElement m n x y z =
-      ∫ v : ℝ, (hermiteFunction n v : ℂ) *
-        (cexp (↑(z - y * x + y * v) * I) * hermiteFunction m (v - x)) := by
-  rw [hermiteMatrixElement_eq_integral, ← integral_sub_right_eq_self _ x]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
-  simp only [sub_add_cancel]
-  rw [show z + y * (v - x) = z - y * x + y * v by ring]
-  ring
 
 /-- **Addition theorem for the Hermite matrix elements.** For elements `g`, `h` of the real
 Heisenberg group, `∑ₖ E_{mk}(g) E_{kn}(h) = E_{mn}(g h)`. -/
@@ -105,10 +90,10 @@ theorem hasSum_hermiteMatrixElement_mul (m n : ℕ) (g h : HeisenbergGroup ℝ) 
     rw [hermiteMatrixElement_eq_integral, ← integral_sub_right_eq_self _ g.x]
     refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
     simp only [HeisenbergGroup.mul_x, HeisenbergGroup.mul_y, HeisenbergGroup.mul_z]
-    rw [show v - g.x + (g.x + h.x) = v + h.x by ring,
-      show g.z + h.z + g.x * h.y + (g.y + h.y) * (v - g.x) =
-        (g.z - g.y * g.x + g.y * v) + (h.z + h.y * v) by ring, ofReal_add, add_mul,
-      Complex.exp_add]
+    have hshift : v - g.x + (g.x + h.x) = v + h.x := by ring
+    have hphase : g.z + h.z + g.x * h.y + (g.y + h.y) * (v - g.x) =
+        (g.z - g.y * g.x + g.y * v) + (h.z + h.y * v) := by ring
+    rw [hshift, hphase, ofReal_add, add_mul, Complex.exp_add]
     ring
   rw [hmul]
   simp only [hk]
@@ -116,21 +101,12 @@ theorem hasSum_hermiteMatrixElement_mul (m n : ℕ) (g h : HeisenbergGroup ℝ) 
 
 /-! ### Orthogonality -/
 
-/-- The Hermite matrix elements are continuous functions of `(x, y, z)`. -/
-theorem continuous_hermiteMatrixElement (m n : ℕ) :
-    Continuous fun p : ℝ × ℝ × ℝ ↦ hermiteMatrixElement m n p.1 p.2.1 p.2.2 := by
-  simp only [hermiteMatrixElement_eq_sum]
-  fun_prop
-
 /-- The pointwise product `u ↦ ψₘ(u) ψₙ(u + x)` of a Hermite function and a translated Hermite
 function, as a complex Schwartz function. -/
 private noncomputable def hermiteProductSchwartz (m n : ℕ) (x : ℝ) : 𝓢(ℝ, ℂ) :=
   SchwartzMap.postcompCLM Complex.ofRealCLM
     (SchwartzMap.smulLeftCLM ℝ (hermiteFunction m)
-      (SchwartzMap.compCLMOfAntilipschitz ℝ
-        (Function.HasTemperateGrowth.id'.add (Function.HasTemperateGrowth.const x))
-        (isometry_add_right x).antilipschitzWith
-        (hermiteSchwartzMap n)))
+      ((hermiteSchwartzMap n).compSubConstCLM ℝ (-x)))
 
 /-- The values of `hermiteProductSchwartz m n x` are `ψₘ(t) ψₙ(t + x)`. -/
 private theorem hermiteProductSchwartz_apply (m n : ℕ) (x t : ℝ) :
@@ -139,8 +115,8 @@ private theorem hermiteProductSchwartz_apply (m n : ℕ) (x t : ℝ) :
   have hm : (hermiteFunction m).HasTemperateGrowth := by
     simpa only [coe_hermiteSchwartzMap] using (hermiteSchwartzMap m).hasTemperateGrowth
   simp only [hermiteProductSchwartz, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
-    SchwartzMap.smulLeftCLM_apply hm, SchwartzMap.compCLMOfAntilipschitz_apply,
-    Function.comp_apply, smul_eq_mul, hermiteSchwartzMap_apply, Pi.add_apply]
+    SchwartzMap.smulLeftCLM_apply hm, SchwartzMap.compSubConstCLM_apply,
+    sub_neg_eq_add, smul_eq_mul, hermiteSchwartzMap_apply]
 
 /-- At central coordinate `0`, the Hermite matrix element is the Fourier transform of
 `u ↦ ψₘ(u) ψₙ(u + x)` at the frequency `-y / (2π)`. -/
@@ -194,9 +170,8 @@ private theorem integral_hermiteMatrixElement_mul_conj (m n m' n' : ℕ) (x : �
 `0` is a square integrable function on the plane. -/
 theorem memLp_two_hermiteMatrixElement (m n : ℕ) :
     MemLp (fun p : ℝ × ℝ ↦ hermiteMatrixElement m n p.1 p.2 0) 2 volume := by
-  have hcont : Continuous fun p : ℝ × ℝ ↦ hermiteMatrixElement m n p.1 p.2 0 :=
-    (continuous_hermiteMatrixElement m n).comp
-      (continuous_fst.prodMk (continuous_snd.prodMk continuous_const))
+  have hcont : Continuous fun p : ℝ × ℝ ↦ hermiteMatrixElement m n p.1 p.2 0 := by
+    fun_prop
   refine (memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable).2 ?_
   refine (integrable_prod_iff (hcont.norm.pow 2).aestronglyMeasurable).2
     ⟨Filter.Eventually.of_forall fun x ↦ ?_, ?_⟩
