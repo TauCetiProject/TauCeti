@@ -271,7 +271,7 @@ theorem tendsto_zeroBalancedSeries_add_log (a : ℂ) :
       (𝓝 (Gamma (2 * a) / Gamma a ^ 2 *
         (-2 * Real.eulerMascheroniConstant - 2 * digamma a))) := by
   have h0 : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
-  let B : ℂ → ℂ := (FormalMultilinearSeries.ofScalars ℂ (digammaCoeff a)).sum
+  set B : ℂ → ℂ := (FormalMultilinearSeries.ofScalars ℂ (digammaCoeff a)).sum with hBdef
   -- `log x · (₂F₁(a, a; 1; x) - 1) = (x log x) · dslope ₂F₁(a, a; 1; ·) 0 x`, and the
   -- power-series part is continuous at `0` with value `2 (ψ(1) - ψ(a))`.
   have hF : Tendsto (fun x ↦ x * Complex.log x * dslope (ordinaryHypergeometric a a 1) 0 x)
@@ -282,7 +282,7 @@ theorem tendsto_zeroBalancedSeries_add_log (a : ℂ) :
   have hB0 : B 0 = 2 * (digamma 1 - digamma a) := by
     have h := hasSum_single (f := fun k ↦ digammaCoeff a k * (0 : ℂ) ^ k) 0 fun k hk ↦ by
       simp [zero_pow hk]
-    rw [show B 0 = _ from (hasSum_digammaCoeff a (x := 0) (by simp)).unique h]
+    rw [hBdef, (hasSum_digammaCoeff a (x := 0) (by simp)).unique h]
     simp [digammaCoeff, ordinaryHypergeometricCoefficient]
   have hlim := (hF.neg.add hB).const_mul (Gamma (2 * a) / Gamma a ^ 2)
   rw [zero_mul, neg_zero, zero_add, hB0, digamma_one] at hlim
