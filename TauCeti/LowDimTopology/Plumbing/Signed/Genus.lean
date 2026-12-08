@@ -337,18 +337,6 @@ end PlumbingGraph
 
 /-! ### A genus-one vertex -/
 
-/-- For the covector `1` on the `(-1)`-framed vertex the weight of the generator `E` is
-`χ(E) = -(1 + E · E) / 2 = 0`. -/
-private theorem characteristicWeight_oneVertexPlumbing_neg_one_single :
-    (oneVertexPlumbing (-1)).characteristicWeight
-      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (Pi.single 0 1) = 0 := by
-  have h := (oneVertexPlumbing (-1)).two_mul_characteristicWeight
-    ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (Pi.single 0 1)
-  rw [PlumbingGraph.characteristicWeightNumerator_def,
-    PlumbingGraph.intersectionForm_single] at h
-  simp at h
-  omega
-
 /-- On a `(-1)`-vertex of any genus `g` with `k(E) = 1`, both endpoints of the edge `[0, E]` have
 weight `0` and the jump of the weight along it is `0`, so the edge has the weight `M^g(0)` and its
 boundary is `-(U ^ M^g(0) · [0] - U ^ M^g(0) · [E])`, with the sign `(-1) ^ 1` of the only

@@ -71,6 +71,8 @@ vertex, whose boundary is the three-sphere, every characteristic covector is spi
   `k₀ = k 0`, the lattice correction term is `(p - k₀²) / (4 p)`.
 * `TauCeti.isCharacteristicVector_oneVertexPlumbing_neg_one_one`: the covector `1` is
   characteristic on the `(-1)`-framed vertex.
+* `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_single`: for that covector the
+  generator `E` has characteristic weight `0`.
 * `TauCeti.oneVertexPlumbing_neg_one_latticeCorrectionTerm`: for framing `-1` it is `0`.
 
 ## References
@@ -498,6 +500,13 @@ theorem isCharacteristicVector_oneVertexPlumbing_neg_one_one :
   ((oneVertexPlumbing (-1)).isCharacteristicVector_iff _).2 fun _ => by
     rw [oneVertexPlumbing_weight]
     decide
+
+/-- For the covector `1` on the `(-1)`-framed vertex the weight of the generator `E` is
+`χ(E) = -(1 + E · E) / 2 = 0`. -/
+theorem characteristicWeight_oneVertexPlumbing_neg_one_single :
+    (oneVertexPlumbing (-1)).characteristicWeight
+      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (Pi.single 0 1) = 0 := by
+  simp [PlumbingGraph.characteristicWeight_single, oneVertexPlumbing_weight]
 
 /-- **The `(-1)`-framed vertex.** The boundary of the `(-1)`-framed one-vertex plumbing is the
 three-sphere, and every characteristic covector has lattice correction term `0`. -/
