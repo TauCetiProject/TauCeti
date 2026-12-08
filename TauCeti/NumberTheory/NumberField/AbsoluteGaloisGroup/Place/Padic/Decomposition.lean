@@ -11,11 +11,10 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Group
-import TauCeti.Analysis.Normed.Field.Approximation
-import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 
 /-!
 # Decomposition groups of places above `p` as subgroups of `Gal(ℚ_pᵃˡᵍ/ℚ_p)`
@@ -47,8 +46,6 @@ as the absolute Galois group of the completion, compatibly with `e`.
 
 ## Main results
 
-* `PadicAlgCl.denseRange_ringHom`: an embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has
-  dense image.
 * `PadicAlgCl.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure`: an element of the
   decomposition group fixes every point whose image lies in the closure of `e(K)`.
 * `PadicAlgCl.range_restrictFixingSubgroup`: restriction is onto the decomposition group.
@@ -64,7 +61,7 @@ as the absolute Galois group of the completion, compatibly with `e`.
 
 The statements are the counterparts, for Mathlib's decomposition subgroups
 `ValuationSubring.decompositionSubgroup` and for any algebraic closure of any field, of
-`New.exists_inducesPlace`, `New.GaloisRep.InducesPlace`, `New.denseRange_emb_padicAlgCl` and
+`New.exists_inducesPlace`, `New.GaloisRep.InducesPlace` and
 `New.smul_eq_self_of_mem_decompGroup_of_mem_closure` in
 leanprover-community/riemann-hypothesis at commit bc0e48a9c6
 (`src/Lib/ClassField/Places/DecompositionCompletion.lean`), which descends from grh-lean
@@ -81,33 +78,6 @@ open IntermediateField Topology
 namespace PadicAlgCl
 
 variable {p : ℕ} [Fact p.Prime] {Ω : Type*} [Field Ω]
-
-/-- An automorphism of `ℚ_pᵃˡᵍ` over `ℚ_p` is continuous, being an isometry. -/
-theorem continuous_algEquiv (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) : Continuous g :=
-  (AddMonoidHomClass.isometry_of_norm g (AlgEquiv.norm_apply g)).continuous
-
-/-- The subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing a subextension is compact, being closed. -/
-instance compactSpace_fixingSubgroup (M : IntermediateField ℚ_[p] (PadicAlgCl p)) :
-    CompactSpace M.fixingSubgroup :=
-  isCompact_iff_compactSpace.mp (InfiniteGalois.fixingSubgroup_isClosed M).isCompact
-
-section Dense
-
-/-- **An embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.** The image
-contains every element of `ℚ_pᵃˡᵍ` algebraic over `ℚ`, and these are dense since `ℚ` is dense in
-`ℚ_p`. -/
-theorem denseRange_ringHom [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p) : DenseRange e := by
-  have : CharZero Ω := (RingHom.charZero_iff e.injective).mpr inferInstance
-  let := e.toAlgebra
-  have : IsScalarTower ℚ Ω (PadicAlgCl p) := .of_algebraMap_eq fun q ↦ by
-    simp [RingHom.algebraMap_toAlgebra]
-  have h_range : {y : PadicAlgCl p | IsAlgebraic ℚ y} ⊆ Set.range e := fun y hy ↦
-    (TauCeti.IsAlgClosed.isIntegral_iff_mem_range (K := Ω)).mp hy.isIntegral.tower_top
-  intro x
-  exact closure_mono h_range ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) x)
-    |>.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
-
-end Dense
 
 variable (K : Type*) [Field K] [Algebra K Ω]
 
@@ -151,16 +121,9 @@ end Closure
 pointwise. -/
 theorem mem_fixingSubgroup_adjoin_range_iff (e : Ω →+* PadicAlgCl p)
     {g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} :
-    g ∈ (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup ↔
+    g ∈ (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup ↔
       ∀ x : K, g (e (algebraMap K Ω x)) = e (algebraMap K Ω x) := by
-  refine ⟨fun h x ↦ (mem_fixingSubgroup_iff _ _).mp h _ (subset_adjoin _ _ ⟨x, rfl⟩), fun h ↦ ?_⟩
-  rw [← Subgroup.zpowers_le, ← le_fixedField_iff_le_fixingSubgroup, adjoin_le_iff]
-  rintro _ ⟨x, rfl⟩ f
-  have hf : (f : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ∈
-      MulAction.stabilizer _ (e.comp (algebraMap K Ω) x) :=
-    (Subgroup.zpowers_le (H := MulAction.stabilizer _ _)).mpr
-      (by rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]; exact h x) f.property
-  rwa [Subgroup.smul_def, ← MulAction.mem_stabilizer_iff]
+  simp [← AlgEquiv.smul_def, forall_mem_adjoin_smul_eq_self_iff]
 
 section Restrict
 
@@ -171,10 +134,10 @@ fixes `e(K)` pointwise maps `e(Ω)` to itself, because `Ω/K` is normal, and so 
 to an automorphism of `Ω` over `K`, with `e (restrictFixingSubgroup K e g x) = g (e x)`
 (`PadicAlgCl.restrictFixingSubgroup_apply`). -/
 noncomputable def restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
-    (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup →* Ω ≃ₐ[K] Ω :=
+    (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup →* Ω ≃ₐ[K] Ω :=
   letI : Algebra K (PadicAlgCl p) := (e.comp (algebraMap K Ω)).toAlgebra
   -- an element of the subgroup is a `K`-automorphism for this algebra structure
-  let toAlgEquiv : (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup →*
+  let toAlgEquiv : (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup →*
       PadicAlgCl p ≃ₐ[K] PadicAlgCl p :=
     { toFun g := AlgEquiv.ofCommutes (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p).toRingEquiv
         ((mem_fixingSubgroup_adjoin_range_iff K e).mp g.property)
@@ -183,8 +146,9 @@ noncomputable def restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
   (AlgHom.restrictNormalHom { e with commutes' := fun _ ↦ rfl }).comp toAlgEquiv
 
 /-- The restriction of `g` along `e` is intertwined with `g` by `e`. -/
+@[simp]
 theorem restrictFixingSubgroup_apply (e : Ω →+* PadicAlgCl p)
-    (g : (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup) (x : Ω) :
+    (g : (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup) (x : Ω) :
     e (restrictFixingSubgroup K e g x) = (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (e x) := by
   let : Algebra K (PadicAlgCl p) := (e.comp (algebraMap K Ω)).toAlgebra
   delta restrictFixingSubgroup
@@ -195,7 +159,7 @@ theorem restrictFixingSubgroup_apply (e : Ω →+* PadicAlgCl p)
 /-- The restriction of `g` along `e` lies in the decomposition group of the place induced by `e`,
 since `g` preserves the norm of `ℚ_pᵃˡᵍ`. -/
 theorem restrictFixingSubgroup_mem_decompositionSubgroup (e : Ω →+* PadicAlgCl p)
-    (g : (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup) :
+    (g : (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup) :
     restrictFixingSubgroup K e g ∈ ((integerValuationSubring p).comap e).decompositionSubgroup K :=
   (ValuationSubring.mem_decompositionSubgroup_iff _ _).mpr fun x ↦ by
     simp only [ValuationSubring.mem_comap, mem_integerValuationSubring,
@@ -205,8 +169,9 @@ theorem restrictFixingSubgroup_mem_decompositionSubgroup (e : Ω →+* PadicAlgC
 of the embedding is dense. -/
 theorem injective_restrictFixingSubgroup [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p) :
     Function.Injective (restrictFixingSubgroup K e) := fun g g' h ↦ by
-  refine Subtype.ext (AlgEquiv.ext fun y ↦ congrFun ((denseRange_ringHom e).equalizer
-    (continuous_algEquiv _) (continuous_algEquiv _) (funext fun x ↦ ?_)) y)
+  refine Subtype.ext (AlgEquiv.ext fun y ↦ congrFun ((RingHom.denseRange_padicAlgCl e).equalizer
+    (AlgEquiv.continuous_padicAlgCl _)
+    (AlgEquiv.continuous_padicAlgCl _) (funext fun x ↦ ?_)) y)
   simp only [Function.comp_apply, ← restrictFixingSubgroup_apply, h]
 
 /-- Restriction along `e` is continuous for the Krull topologies: an automorphism near `1` fixes
@@ -240,7 +205,7 @@ theorem range_restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
     (RingHom.charZero_iff (e.comp (algebraMap K Ω)).injective).mpr inferInstance
   have : IsGalois K Ω := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
   have : T2Space (Ω ≃ₐ[K] Ω) := krullTopology_t2
-  let M := adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))
+  let M := adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))
   -- the range is compact, hence closed, so it is the fixing subgroup of its fixed field
   have h_closed : IsClosed ((restrictFixingSubgroup K e).range : Set (Ω ≃ₐ[K] Ω)) := by
     rw [MonoidHom.coe_range]
@@ -280,7 +245,7 @@ isomorphism `j` satisfies `j(g)(e x) = e(g x)`
 `PadicAlgCl.restrictFixingSubgroup`. -/
 noncomputable def decompositionSubgroupEquiv (e : Ω →+* PadicAlgCl p) :
     ((integerValuationSubring p).comap e).decompositionSubgroup K ≃ₜ*
-      (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup :=
+      (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup :=
   have : T2Space (Ω ≃ₐ[K] Ω) := krullTopology_t2
   let f := (restrictFixingSubgroup K e).codRestrict _
     (restrictFixingSubgroup_mem_decompositionSubgroup K e)
@@ -298,13 +263,15 @@ noncomputable def decompositionSubgroupEquiv (e : Ω →+* PadicAlgCl p) :
       continuous_invFun := h.symm.continuous }
 
 /-- The inverse of `decompositionSubgroupEquiv K e` is restriction along `e`. -/
+@[simp]
 theorem coe_decompositionSubgroupEquiv_symm_apply (e : Ω →+* PadicAlgCl p)
-    (g : (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup) :
+    (g : (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup) :
     ((decompositionSubgroupEquiv K e).symm g : Ω ≃ₐ[K] Ω) = restrictFixingSubgroup K e g :=
   -- the inverse is the codomain restriction of `restrictFixingSubgroup K e`, by construction
   (rfl)
 
 /-- `decompositionSubgroupEquiv K e g` is intertwined with `g` by `e`. -/
+@[simp]
 theorem decompositionSubgroupEquiv_apply_apply (e : Ω →+* PadicAlgCl p)
     (g : ((integerValuationSubring p).comap e).decompositionSubgroup K) (x : Ω) :
     (decompositionSubgroupEquiv K e g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (e x) =
@@ -323,6 +290,9 @@ instance finiteDimensional_adjoin_range [NumberField K] (e : K →+* PadicAlgCl 
 theorem isOpenEmbedding_decompositionSubgroupEquiv [NumberField K] (e : Ω →+* PadicAlgCl p) :
     IsOpenEmbedding fun g ↦
       (decompositionSubgroupEquiv K e g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
+  -- `Set.range (e ∘ algebraMap K Ω)` is `Set.range (e.comp (algebraMap K Ω))` up to unfolding
+  have : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))) :=
+    finiteDimensional_adjoin_range K (e.comp (algebraMap K Ω))
   (fixingSubgroup_isOpen _).isOpenEmbedding_subtypeVal.comp
     (decompositionSubgroupEquiv K e).toHomeomorph.isOpenEmbedding
 
@@ -338,11 +308,11 @@ theorem mem_fixingSubgroup_adjoin_range_iff_of_denseRange (e : Ω →+* PadicAlg
     {X : Type*} [TopologicalSpace X] {i : K → X} (hi : DenseRange i) {φ : X → PadicAlgCl p}
     (hφ : Continuous φ) (hφi : ∀ x, φ (i x) = e (algebraMap K Ω x))
     {g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} :
-    g ∈ (adjoin ℚ_[p] (Set.range (e.comp (algebraMap K Ω)))).fixingSubgroup ↔
+    g ∈ (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup ↔
       ∀ y, g (φ y) = φ y := by
   rw [mem_fixingSubgroup_adjoin_range_iff K]
   refine ⟨fun h y ↦ ?_, fun h x ↦ by rw [← hφi, h]⟩
-  exact congrFun (hi.equalizer ((continuous_algEquiv g).comp hφ) hφ
+  exact congrFun (hi.equalizer ((AlgEquiv.continuous_padicAlgCl g).comp hφ) hφ
     (funext fun x ↦ by simp [hφi, h])) y
 
 end PadicAlgCl

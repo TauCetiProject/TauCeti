@@ -46,7 +46,7 @@ Copyright 2026 Anthropic, PBC. The proofs here are new.
 The action of the decomposition group of such a place on `PadicAlgCl p`, identifying it with the
 Galois group of `PadicAlgCl p` over the closure of the image of `K`, is
 `PadicAlgCl.decompositionSubgroupEquiv` in
-`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/PadicDecomposition.lean`. Not in
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Decomposition.lean`. Not in
 this file or there: the local field datum (uniformisers, normalised valuations, Frobenius
 elements) attached to a place of `AlgebraicClosure K`.
 -/
