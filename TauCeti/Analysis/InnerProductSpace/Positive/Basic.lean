@@ -50,7 +50,9 @@ positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_o
 monotone convergence theorem.
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
-(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`).
+(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`). For a symmetric endomorphism
+`p` and a positive endomorphism `q`, the kernels of `p * q * p` and `q * p` agree
+(`LinearMap.IsSymmetric.ker_mul_mul_of_isPositive`).
 -/
 
 public section
@@ -133,6 +135,16 @@ theorem IsPositive.apply_eq_zero_of_inner_map_self_eq_zero {T : E →ₗ[𝕜] E
   -- Evaluate `B x = 0` at `T x`.
   have : RCLike.re ⟪T x, T x⟫_𝕜 = 0 := LinearMap.congr_fun (LinearMap.mem_ker.mp hBx) (T x)
   rwa [inner_self_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero] at this
+
+/-- For symmetric `p` and positive `q`, left multiplication by `p` leaves the kernel of
+`q * p` unchanged. -/
+theorem IsSymmetric.ker_mul_mul_of_isPositive {p q : E →ₗ[𝕜] E}
+    (hp : p.IsSymmetric) (hq : q.IsPositive) :
+    (p * q * p).ker = (q * p).ker := by
+  ext x
+  simp only [mem_ker, _root_.mul_apply_eq_comp]
+  refine ⟨fun h ↦ hq.apply_eq_zero_of_inner_map_self_eq_zero ?_, fun h ↦ by rw [h, map_zero]⟩
+  rw [← hp, h, inner_zero_left]
 
 end LinearMap
 
