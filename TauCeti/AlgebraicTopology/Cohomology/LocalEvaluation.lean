@@ -233,14 +233,10 @@ theorem evalFundamentalClass_singularCohomologyπ_eq_sum_localEval [CompactSpace
   let α := TopPair.singularCohomologyMap (TopPair.ofSubsetMap _ hgA) n c
   -- Pulled back along `g`, the image of `c` is the image of the relative class `g^* c` of
   -- `(N, N ∖ g⁻¹(X ∖ A))`.
-  have hπ := TopPair.singularCohomologyπ_naturality (R := R) (k := ℤ) (M := V)
-    (TopPair.ofSubsetMap _ hgA) n
-  rw [TopPair.ofSubsetMap_fst] at hπ
   have h₁ : TopCat.singularCohomologyMap (TopCat.ofHom g) n
       ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ R ℤ V n c) =
       P.singularCohomologyπ R ℤ V n α :=
-    (ConcreteCategory.comp_apply _ _ _).symm.trans
-      ((ConcreteCategory.congr_hom hπ c).trans (ConcreteCategory.comp_apply _ _ _))
+    (TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap _ hgA n c).symm
   -- The Kronecker pairing with `[N]` is the relative pairing with the image of `[N]` in
   -- `Hₙ(N, N ∖ g⁻¹(X ∖ A))`, which is the fundamental class along `g⁻¹(X ∖ A)`.
   have h₂ : ((TopCat.of N).singularKronecker ℤ n (P.singularCohomologyπ R ℤ V n α)).hom

@@ -29,7 +29,8 @@ fundamental class of `M` is the sum of the local indices of `s` at its zeros
 (`TauCeti.VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex`):
 `⟨e(E), [M]⟩ = ∑_{s z = 0} ind_z(s)`. The zero section is homotopic to `s` through `t • s`
 (`TauCeti.zeroSectionHomotopy`), so the Euler class is the pull-back along `s` of the image of the
-Thom class in `Hⁿ⁺¹(E; ℤ)`, and the formula is the sum formula for local evaluations
+Thom class in `Hⁿ⁺¹(E; ℤ)` (`TauCeti.eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap`),
+and the formula is the sum formula for local evaluations
 (`TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval`), for
 the pair `(E, E₀)` and the map `s : M → E`, whose preimage of the zero section is the zero set of
 `s`.
@@ -175,9 +176,8 @@ theorem evalFundamentalClass_eulerClass_eq_sum_sectionIndex [CompactSpace M]
   have h₁ : o.eulerClass hF = TopCat.singularCohomologyMap (TopCat.ofHom ⟨_, hs⟩) (n + 1)
       ((thomPair F E).singularCohomologyπ R ℤ R (n + 1) (o.thomClass hF)) :=
     (eulerClass_def o hF).trans <| (ConcreteCategory.congr_hom
-      ((TauCeti.eulerClass_def (R := R) (k := ℤ) (M := R) (F := F) (E := E) (n := n + 1)).trans
-        (congrArg ((thomPair F E).singularCohomologyπ R ℤ R (n + 1) ≫ ·)
-          ((zeroSectionHomotopy hs).congr_singularCohomologyMap R ℤ R (n + 1))))
+      (eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap (R := R) (k := ℤ) (M := R) F E
+        hs (n + 1))
       (o.thomClass hF)).trans (ConcreteCategory.comp_apply _ _ _)
   -- The zeros of `s` are the points that `s` does not map into `E₀`.
   have hZ' : ((⟨_, hs⟩ : C(M, TotalSpace F E)) ⁻¹' (zeroSectionCompl F E)ᶜ).Finite :=
