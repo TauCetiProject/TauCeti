@@ -34,8 +34,9 @@ of their coordinates, its indices read as pairs by `Fin.divNat` and `Fin.modNat`
   with `r` terms is a triple of factor matrices with `r` columns.
 * `TauCeti.CoordTensor.tensorRank_ofArray3_rotate`, `TauCeti.CoordTensor.tensorRank_ofArray3_swap`:
   rotating the parties and exchanging the first two keep the tensor rank.
-* `TauCeti.CoordTensor.antisymmRel_ofArray3`, `TauCeti.CoordTensor.tensorRank_ofArray3_equiv`:
-  relabelling the indices by bijections gives an equivalent tensor, of the same tensor rank.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_ofArray3`,
+  `TauCeti.CoordTensor.tensorRank_ofArray3_equiv`: relabelling the indices by bijections gives an
+  equivalent tensor, of the same tensor rank.
 * `TauCeti.CoordTensor.ofArray3_mul_ofArray3`: the Kronecker product of two arrays.
 
 ## References
@@ -60,6 +61,7 @@ def ofArray3 (F : Type*) (a b c : ℕ) (T : Fin a → Fin b → Fin c → F) : C
   dim := ![a, b, c]
   coeff x := T (x 0) (x 1) (x 2)
 
+@[simp]
 theorem dim_ofArray3 (T : Fin a → Fin b → Fin c → F) : (ofArray3 F a b c T).dim = ![a, b, c] :=
   rfl
 
@@ -76,7 +78,10 @@ theorem ofArray3_mul_ofArray3 [Mul F] (T : Fin a → Fin b → Fin c → F)
     ofArray3 F a b c T * ofArray3 F a' b' c' T' =
       ofArray3 F (a * a') (b * b') (c * c') fun i j k =>
         T i.divNat j.divNat k.divNat * T' i.modNat j.modNat k.modNat :=
-  ext (funext fun p => by fin_cases p <;> rfl) fun _ => rfl
+  ext (funext fun p => by fin_cases p <;> rfl) fun x => by
+    simp only [coeff_mul, coeff_ofArray3]
+    -- `ext` reads the index of the right side through `Fin.cast`, which keeps the value.
+    rfl
 
 section CommSemiring
 
@@ -88,13 +93,15 @@ theorem hasDecomposition_ofArray3_iff {T : Fin a → Fin b → Fin c → F} {r :
     (ofArray3 F a b c T).HasDecomposition r ↔
       ∃ (A : Matrix (Fin a) (Fin r) F) (B : Matrix (Fin b) (Fin r) F)
         (C : Matrix (Fin c) (Fin r) F), ∀ i j k, T i j k = ∑ l, A i l * B j l * C k l := by
+  -- The family `Fin.cons A (Fin.cons B (Fin.cons C finZeroElim))` is dependent, as the factor
+  -- matrices have different numbers of rows, so `simp` cannot rewrite its values at `0`, `1`, `2`;
+  -- they are `A`, `B`, `C` by unfolding `Fin.cons`, and the same holds for index tuples.
   rw [hasDecomposition_iff]
   constructor
   · rintro ⟨A, hA⟩
-    refine ⟨A 0, A 1, A 2, fun i j k => ?_⟩
-    have := congrFun hA (Fin.cons i (Fin.cons j (Fin.cons k finZeroElim)))
-    simp only [Fin.prod_univ_three] at this
-    exact this
+    exact ⟨A 0, A 1, A 2, fun i j k =>
+      (congrFun hA (Fin.cons i (Fin.cons j (Fin.cons k finZeroElim)))).trans
+        (Finset.sum_congr rfl fun _ _ => Fin.prod_univ_three _)⟩
   · rintro ⟨A, B, C, h⟩
     refine ⟨Fin.cons A (Fin.cons B (Fin.cons C finZeroElim)),
       funext fun x => (h (x 0) (x 1) (x 2)).trans ?_⟩
@@ -139,10 +146,12 @@ theorem tensorRank_ofArray3_swap (T : Fin a → Fin b → Fin c → F) :
 /-- Relabelling the indices of the three parties of an array by bijections gives an equivalent
 tensor: if `T' i j k = T (e₀ i) (e₁ j) (e₂ k)`, then `ofArray3 F a' b' c' T'` and
 `ofArray3 F a b c T` are restrictions of each other. -/
-theorem antisymmRel_ofArray3 {T : Fin a → Fin b → Fin c → F}
+theorem antisymmRel_restrictLE_ofArray3 {T : Fin a → Fin b → Fin c → F}
     {T' : Fin a' → Fin b' → Fin c' → F} (e₀ : Fin a' ≃ Fin a) (e₁ : Fin b' ≃ Fin b)
     (e₂ : Fin c' ≃ Fin c) (h : ∀ i j k, T' i j k = T (e₀ i) (e₁ j) (e₂ k)) :
     AntisymmRel restrictLE (ofArray3 F a' b' c' T') (ofArray3 F a b c T) :=
+  -- As in `hasDecomposition_ofArray3_iff`, the dependent family `Fin.cons e₀ (…)` is `e₀`, `e₁`,
+  -- `e₂` at `0`, `1`, `2` by unfolding `Fin.cons`, so `h` gives the coordinate equation.
   antisymmRel_restrictLE_of_coeff_eq
     (Fin.cons e₀ (Fin.cons e₁ (Fin.cons e₂ finZeroElim)) :
       ∀ p : Fin 3, Fin (![a', b', c'] p) ≃ Fin (![a, b, c] p))
@@ -154,7 +163,7 @@ theorem tensorRank_ofArray3_equiv (T : Fin a → Fin b → Fin c → F) (e₀ : 
     (e₁ : Fin b' ≃ Fin b) (e₂ : Fin c' ≃ Fin c) :
     (ofArray3 F a' b' c' fun i j k => T (e₀ i) (e₁ j) (e₂ k)).tensorRank =
       (ofArray3 F a b c T).tensorRank :=
-  tensorRank_eq_of_antisymmRel (antisymmRel_ofArray3 e₀ e₁ e₂ fun _ _ _ => rfl)
+  tensorRank_eq_of_antisymmRel (antisymmRel_restrictLE_ofArray3 e₀ e₁ e₂ fun _ _ _ => rfl)
 
 end CommSemiring
 

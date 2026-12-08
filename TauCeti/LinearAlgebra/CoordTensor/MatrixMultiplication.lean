@@ -30,11 +30,12 @@ Kronecker product `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` is equivalent, for restri
 
 ## Main definitions
 
+* `TauCeti.CoordTensor.mmRectArray`: the array of coordinates of `⟨a, b, c⟩`.
 * `TauCeti.CoordTensor.mmRect`: the rectangular matrix multiplication tensor `⟨a, b, c⟩`.
 
 ## Main results
 
-* `TauCeti.CoordTensor.antisymmRel_mmRect_mul`: `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` and
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_mmRect_mul`: `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` and
   `⟨a a', b b', c c'⟩` are restrictions of each other.
 * `TauCeti.CoordTensor.tensorRank_mmRect_rotate`, `TauCeti.CoordTensor.tensorRank_mmRect_reverse`:
   `⟨b, c, a⟩` and `⟨c, b, a⟩` have the tensor rank of `⟨a, b, c⟩`.
@@ -59,6 +60,14 @@ section Defs
 
 variable [Zero F] [One F]
 
+/-- The array of coordinates of the matrix multiplication tensor `⟨a, b, c⟩`: `1` at `(x, y, z)`
+when `x`, `y`, `z`, read as pairs by `Fin.divNat` and `Fin.modNat`, are `(i, j)`, `(j, k)`,
+`(k, i)`, and `0` otherwise. The body is exposed, as that of `mmRect` is, so that the coordinates
+of `mmRect` unfold to it. -/
+@[expose]
+def mmRectArray (x : Fin (a * b)) (y : Fin (b * c)) (z : Fin (c * a)) : F :=
+  if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat then 1 else 0
+
 /-- The rectangular matrix multiplication tensor `⟨a, b, c⟩`: three parties of dimensions `a * b`,
 `b * c` and `c * a`, an index `x` of `Fin (u * v)` standing for the pair
 `(x.divNat, x.modNat)`, and coordinate `1` exactly at the index triples
@@ -67,15 +76,14 @@ exposed, as that of `ofArray3` is: statements about the coordinates read an inde
 `0` as an element of `Fin (a * b)`, and so on. -/
 @[expose]
 def mmRect : CoordTensor F (Fin 3) :=
-  ofArray3 F (a * b) (b * c) (c * a) fun x y z =>
-    if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat then 1 else 0
+  ofArray3 F (a * b) (b * c) (c * a) (mmRectArray F a b c)
 
 /-- `⟨a, b, c⟩` is the three-party tensor of its array of coordinates. -/
 theorem mmRect_eq_ofArray3 :
-    mmRect F a b c = ofArray3 F (a * b) (b * c) (c * a) fun x y z =>
-      if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat then 1 else 0 :=
+    mmRect F a b c = ofArray3 F (a * b) (b * c) (c * a) (mmRectArray F a b c) :=
   rfl
 
+@[simp]
 theorem dim_mmRect : (mmRect F a b c).dim = ![a * b, b * c, c * a] :=
   rfl
 
@@ -95,11 +103,11 @@ variable [CommSemiring F]
 /-- `⟨b, c, a⟩` is `⟨a, b, c⟩` with its parties rotated: its coordinate at `(y, z, x)` is the
 coordinate of `⟨a, b, c⟩` at `(x, y, z)`. -/
 private theorem mmRect_rotate_eq :
-    mmRect F b c a = ofArray3 F (b * c) (c * a) (a * b) fun y z x =>
-      if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat then 1 else 0 := by
+    mmRect F b c a = ofArray3 F (b * c) (c * a) (a * b) fun y z x => mmRectArray F a b c x y z := by
   rw [mmRect_eq_ofArray3]
   congr
   funext y z x
+  unfold mmRectArray
   exact if_congr (by tauto) rfl rfl
 
 /-- Rotating the sizes, `⟨b, c, a⟩` has the tensor rank of `⟨a, b, c⟩`. -/
@@ -112,33 +120,30 @@ each index exchanged: as `(XY)ᵀ = YᵀXᵀ`, its coordinate at `(v, u, w)` is 
 `⟨a, b, c⟩` at the exchanged indices of `(u, v, w)`. -/
 private theorem mmRect_reverse_eq :
     mmRect F c b a = ofArray3 F (c * b) (b * a) (a * c) fun v u w =>
-      if (finMulCommEquiv u).modNat = (finMulCommEquiv v).divNat ∧
-          (finMulCommEquiv v).modNat = (finMulCommEquiv w).divNat ∧
-          (finMulCommEquiv w).modNat = (finMulCommEquiv u).divNat then 1 else 0 := by
+      mmRectArray F a b c (finMulCommEquiv u) (finMulCommEquiv v) (finMulCommEquiv w) := by
   rw [mmRect_eq_ofArray3]
   congr
   funext v u w
-  simp only [Fin.divNat_finMulCommEquiv, Fin.modNat_finMulCommEquiv]
+  simp only [mmRectArray, Fin.divNat_finMulCommEquiv, Fin.modNat_finMulCommEquiv]
   exact if_congr (by tauto) rfl rfl
 
 /-- Reversing the sizes, `⟨c, b, a⟩` has the tensor rank of `⟨a, b, c⟩`. -/
 theorem tensorRank_mmRect_reverse :
     (mmRect F c b a).tensorRank = (mmRect F a b c).tensorRank := by
   rw [mmRect_reverse_eq]
-  exact (tensorRank_ofArray3_swap _).trans (tensorRank_ofArray3_equiv
-    (fun x y z => if x.modNat = y.divNat ∧ y.modNat = z.divNat ∧ z.modNat = x.divNat
-      then (1 : F) else 0) finMulCommEquiv finMulCommEquiv finMulCommEquiv)
+  exact (tensorRank_ofArray3_swap _).trans (tensorRank_ofArray3_equiv _ _ _ _)
 
-/-- The Kronecker product of matrix multiplication tensors is a matrix multiplication tensor:
+/-- The Kronecker product of matrix multiplication tensors is equivalent, for restriction, to a
+matrix multiplication tensor:
 `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` and `⟨a a', b b', c c'⟩` are restrictions of each other, by the
 regrouping of each index `((i₁, j₁), (i₂, j₂))` as `((i₁, i₂), (j₁, j₂))`. -/
-theorem antisymmRel_mmRect_mul (a' b' c' : ℕ) :
+theorem antisymmRel_restrictLE_mmRect_mul (a' b' c' : ℕ) :
     AntisymmRel restrictLE (mmRect F a b c * mmRect F a' b' c')
       (mmRect F (a * a') (b * b') (c * c')) := by
   rw [mmRect_eq_ofArray3, mmRect_eq_ofArray3, ofArray3_mul_ofArray3, mmRect_eq_ofArray3]
-  refine antisymmRel_ofArray3 finMulMulMulCommEquiv finMulMulMulCommEquiv finMulMulMulCommEquiv
-    fun x y z => ?_
-  simp only [Fin.divNat_finMulMulMulCommEquiv, Fin.modNat_finMulMulMulCommEquiv,
+  refine antisymmRel_restrictLE_ofArray3 finMulMulMulCommEquiv finMulMulMulCommEquiv
+    finMulMulMulCommEquiv fun x y z => ?_
+  simp only [mmRectArray, Fin.divNat_finMulMulMulCommEquiv, Fin.modNat_finMulMulMulCommEquiv,
     EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, ite_zero_mul_ite_zero, mul_one]
   exact if_congr (by tauto) rfl rfl
 

@@ -41,6 +41,21 @@ def finMulMulMulCommEquiv : Fin (m * n * (m' * n')) ≃ Fin (m * m' * (n * n')) 
       (Equiv.prodProdProdComm _ _ _ _).trans <|
         (Equiv.prodCongr finProdFinEquiv finProdFinEquiv).trans finProdFinEquiv
 
+/-- The exchange of the components is its own inverse, with the sizes exchanged. -/
+@[simp]
+theorem finMulCommEquiv_symm : (finMulCommEquiv : Fin (m * n) ≃ Fin (n * m)).symm =
+    finMulCommEquiv := by
+  ext x
+  simp [finMulCommEquiv]
+
+/-- The regrouping is its own inverse, with the middle sizes `n` and `m'` exchanged. -/
+@[simp]
+theorem finMulMulMulCommEquiv_symm :
+    (finMulMulMulCommEquiv : Fin (m * n * (m' * n')) ≃ Fin (m * m' * (n * n'))).symm =
+      finMulMulMulCommEquiv := by
+  ext x
+  simp [finMulMulMulCommEquiv]
+
 end TauCeti
 
 namespace Fin
