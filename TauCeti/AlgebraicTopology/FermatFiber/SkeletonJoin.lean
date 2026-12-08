@@ -89,12 +89,6 @@ private theorem exists_eq_norm_mul_of_phamSkeleton (s : phamSkeleton k) (i : Fin
     ∃ ζ : rootsOfUnity (k i) ℂ, s.val.val i = ‖s.val.val i‖ * ((ζ : ℂˣ) : ℂ) :=
   exists_rootsOfUnity_eq_norm_mul_of_pow_nonneg (zero_le_pow_of_phamSkeleton s i)
 
-/-- A nonzero real multiple of a root of unity determines the root of unity. This is why a
-nonzero skeleton coordinate has only one phase. -/
-private theorem rootsOfUnity_eq_of_mul_eq_mul {m : ℕ} {r : ℝ} (hr : r ≠ 0)
-    {ζ ζ' : rootsOfUnity m ℂ} (h : (r : ℂ) * ((ζ : ℂˣ) : ℂ) = r * ((ζ' : ℂˣ) : ℂ)) : ζ = ζ' :=
-  Subtype.ext (Units.ext (mul_left_cancel₀ (ofReal_ne_zero.2 hr) h))
-
 /-! ### From the join to the skeleton -/
 
 /-- A zero barycentric weight contributes nothing to a coordinate of the skeleton point. -/
@@ -183,7 +177,8 @@ private theorem skeletonWeight_eq_zero_of_ne (hk : ∀ i, k i ≠ 0) (s : phamSk
   split_ifs with h
   · rcases eq_or_ne (s.val.val i) 0 with hz | hz
     · rw [hz, norm_zero, zero_pow (hk i)]
-    · exact absurd (rootsOfUnity_eq_of_mul_eq_mul (norm_ne_zero_iff.2 hz) (h.symm.trans h₀)) hζ
+    · exact absurd (rootsOfUnity_eq_of_ofReal_mul_eq_ofReal_mul (norm_ne_zero_iff.2 hz)
+        (h.symm.trans h₀)) hζ
   · rfl
 
 /-- The weights of a skeleton point are the barycentric coordinates of a point of the join: they

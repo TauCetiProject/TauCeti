@@ -19,6 +19,8 @@ A complex number `z` whose `m`-th power is real and nonnegative has polar form `
 
 * `Complex.exists_rootsOfUnity_eq_norm_mul_of_pow_nonneg`: if `0 ≤ z ^ m`, then `z = ‖z‖ ζ` for
   some `ζ ∈ rootsOfUnity m ℂ`.
+* `Complex.rootsOfUnity_eq_of_ofReal_mul_eq_ofReal_mul`: this `ζ` is unique when `z ≠ 0`, since
+  a nonzero real multiple of a root of unity determines the root of unity.
 -/
 
 public section
@@ -38,5 +40,11 @@ theorem exists_rootsOfUnity_eq_norm_mul_of_pow_nonneg {m : ℕ} {z : ℂ} (h : 0
   · rw [Units.val_mk0, div_pow, ← ofReal_pow, ← norm_pow, ← eq_coe_norm_of_nonneg h,
       div_self (pow_ne_zero _ hz)]
   · rw [Units.val_mk0, mul_div_cancel₀ _ hnorm]
+
+/-- A nonzero real multiple of a root of unity determines the root of unity: the phase in the
+polar form of a nonzero complex number is unique. -/
+theorem rootsOfUnity_eq_of_ofReal_mul_eq_ofReal_mul {m : ℕ} {r : ℝ} (hr : r ≠ 0)
+    {ζ ζ' : rootsOfUnity m ℂ} (h : (r : ℂ) * ((ζ : ℂˣ) : ℂ) = r * ((ζ' : ℂˣ) : ℂ)) : ζ = ζ' :=
+  Subtype.ext (Units.ext (mul_left_cancel₀ (ofReal_ne_zero.2 hr) h))
 
 end Complex
