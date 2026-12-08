@@ -368,6 +368,32 @@ def mapDGHomotopyCategoryCompIso :
     exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (homologyMap_comp (F.map _ _)
       (G.map _ _) 0)) f
 
+/-- The components of the comparison for `H⁰` of the identity DG functor are identities. -/
+@[simp]
+theorem mapDGHomotopyCategoryIdIso_hom_app (X : DGHomotopyCategory R C) :
+    (mapDGHomotopyCategoryIdIso (R := R) (C := C)).hom.app X = 𝟙 X :=
+  (rfl)
+
+/-- The inverse components of the comparison for `H⁰` of the identity DG functor are
+identities. -/
+@[simp]
+theorem mapDGHomotopyCategoryIdIso_inv_app (X : DGHomotopyCategory R C) :
+    (mapDGHomotopyCategoryIdIso (R := R) (C := C)).inv.app X = 𝟙 X :=
+  (rfl)
+
+/-- The components of the comparison for `H⁰` of a composite DG functor are identities. -/
+@[simp]
+theorem mapDGHomotopyCategoryCompIso_hom_app (X : DGHomotopyCategory R C) :
+    (F.mapDGHomotopyCategoryCompIso G).hom.app X = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse components of the comparison for `H⁰` of a composite DG functor are
+identities. -/
+@[simp]
+theorem mapDGHomotopyCategoryCompIso_inv_app (X : DGHomotopyCategory R C) :
+    (F.mapDGHomotopyCategoryCompIso G).inv.app X = 𝟙 _ :=
+  (rfl)
+
 end
 
 end CategoryTheory.EnrichedFunctor

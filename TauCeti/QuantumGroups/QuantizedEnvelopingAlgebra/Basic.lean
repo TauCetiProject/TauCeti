@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
+public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 
 /-!
@@ -31,16 +33,22 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 
 ## Main definitions and results
 
-* `TauCeti.QuantizedEnvelopingAlgebra`, `Generator`, `Rel`: presentation and quotient algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra`, `Rel`: presentation and quotient algebra, on the generator
+  alphabet `TauCeti.QuantizedEnvelopingAlgebra.Generator`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e`, `f`, `k`, `simpleK`, `simpleKInv`, `normalizedE`,
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
+  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`, `serreSum_add`: quantum Serre combinations and
   additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
-  universal property and generator induction.
+  universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
+  without Serre relations by the two Serre relations.
+* `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
+  Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
+  mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `map`: diagonal rescaling,
   Chevalley involution, and functoriality along `CartanDatum.Hom`.
-* `TauCeti.cartanBraiding`: the symmetric bicharacter `χ i j = qᵢ^(aᵢⱼ)` on the simple roots.
 
 ## References
 
@@ -57,13 +65,6 @@ open Finset
 namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
-
-/-- The generator alphabet of a quantized enveloping algebra: raising generators `Eᵢ`, lowering
-generators `Fᵢ`, and a toral generator `K_y` for every `y ∈ Y`. -/
-inductive Generator (ι Y : Type*)
-  | e (i : ι)
-  | f (i : ι)
-  | k (y : Y)
 
 section SerreSum
 
@@ -82,6 +83,12 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
     serreSum D q x i j = ∑ r ∈ range (D.serreLength i j + 1), (-1 : K) ^ r •
       (quantumDividedPower (q ^ D.symmetrizer i) (x i) r * x j *
         quantumDividedPower (q ^ D.symmetrizer i) (x i) (D.serreLength i j - r)) := (rfl)
+
+/-- The quantum Serre combination `serreSum D q x i j` depends only on `x i` and `x j`. -/
+theorem serreSum_congr {A : Type*} [Semiring A] [Algebra K A] (D : CartanDatum ι X Y) (q : K)
+    {x y : ι → A} {i j : ι} (hi : x i = y i) (hj : x j = y j) :
+    serreSum D q x i j = serreSum D q y i j := by
+  simp [serreSum_def, hi, hj]
 
 @[simp] theorem map_serreSum {A B F : Type*} [Semiring A] [Algebra K A] [Semiring B] [Algebra K B]
     [FunLike F A B] [AlgHomClass F K A B] (φ : F)
@@ -275,33 +282,38 @@ theorem commute_of_serreSum_eq_zero {A : Type*} [Ring A] [Algebra K A]
   exact (sub_eq_zero.mp h).symm
 
 /-- The defining relations of the Drinfeld–Jimbo quantized enveloping algebra on
-`FreeAlgebra K (Generator ι Y)`. Splitting diagonal and off-diagonal commutators avoids requiring
-`DecidableEq ι`. -/
+`FreeAlgebra K (Generator ι Y)`: the torus and mixed relations `WithoutSerre.Rel D q`, and the
+positive and negative quantum Serre relations. -/
 inductive Rel (D : CartanDatum ι X Y) (q : K) :
     FreeAlgebra K (Generator ι Y) → FreeAlgebra K (Generator ι Y) → Prop
-  | k_zero : Rel D q (FreeAlgebra.ι K (.k 0)) 1
-  | k_mul_k (y z : Y) :
-      Rel D q (FreeAlgebra.ι K (.k y) * FreeAlgebra.ι K (.k z)) (FreeAlgebra.ι K (.k (y + z)))
-  | conjugate_e (y : Y) (i : ι) :
-      Rel D q (FreeAlgebra.ι K (.k y) * FreeAlgebra.ι K (.e i) * FreeAlgebra.ι K (.k (-y)))
-        (q ^ D.pairing (D.root i) y • FreeAlgebra.ι K (.e i))
-  | conjugate_f (y : Y) (i : ι) :
-      Rel D q (FreeAlgebra.ι K (.k y) * FreeAlgebra.ι K (.f i) * FreeAlgebra.ι K (.k (-y)))
-        (q ^ (-D.pairing (D.root i) y) • FreeAlgebra.ι K (.f i))
-  | commutator_self (i : ι) :
-      Rel D q
-        (FreeAlgebra.ι K (.e i) * FreeAlgebra.ι K (.f i) -
-          FreeAlgebra.ι K (.f i) * FreeAlgebra.ι K (.e i))
-        ((q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
-          (FreeAlgebra.ι K (.k (D.simpleTorus i)) - FreeAlgebra.ι K (.k (-D.simpleTorus i))))
-  | commutator_ne {i j : ι} (hij : i ≠ j) :
-      Rel D q
-        (FreeAlgebra.ι K (.e i) * FreeAlgebra.ι K (.f j) -
-          FreeAlgebra.ι K (.f j) * FreeAlgebra.ι K (.e i)) 0
+  | withoutSerre {a b : FreeAlgebra K (Generator ι Y)} :
+      WithoutSerre.Rel D q a b → Rel D q a b
   | serre_e {i j : ι} (hij : i ≠ j) :
       Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.e l)) i j) 0
   | serre_f {i j : ι} (hij : i ≠ j) :
       Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.f l)) i j) 0
+
+/-- The `q`-commutator string of length `serreLength i j` is `(-1)^(serreLength i j)` times the
+quantum Serre combination. For `i ≠ j` the length is `1 - aᵢⱼ`, at which the twist exponent
+`aᵢⱼ + r - 1` vanishes and the sum is the Serre sum reversed; for `i = j` the length is `0` and both
+sides are `xᵢ`. -/
+theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
+    qCommString (q ^ D.symmetrizer i) (D.cartan i j) (x i) (x j) (D.serreLength i j) =
+      (-1 : K) ^ D.serreLength i j • serreSum D q x i j := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp [serreSum_def]
+  have hsl := D.natCast_serreLength hij
+  rw [qCommString_def, serreSum_def, smul_sum, ← sum_range_reflect]
+  refine sum_congr rfl fun t ht => ?_
+  have ht : t ≤ D.serreLength i j := Nat.lt_succ_iff.mp (mem_range.mp ht)
+  rw [Nat.add_sub_cancel, Nat.sub_sub_self ht, smul_smul,
+    show (D.cartan i j + (D.serreLength i j : ℤ) - 1) = 0 by omega, mul_zero, zpow_zero, mul_one]
+  congr 1
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le ht
+  rw [hd, Nat.add_sub_cancel_left, pow_add, mul_comm ((-1 : K) ^ t), mul_assoc, ← pow_add,
+    ← two_mul, pow_mul]
+  simp
 
 end SerreSum
 
@@ -376,11 +388,50 @@ theorem normalizedF_def (i : ι) : normalizedF D q i = f D q i * simpleK D q i :
 @[simp] theorem generator_f (i : ι) : generator D q (.f i) = f D q i := (rfl)
 @[simp] theorem generator_k (y : Y) : generator D q (.k y) = k D q y := (rfl)
 
+/-! ### The quotient map from the algebra without Serre relations -/
+
+/-- The generators of `QuantizedEnvelopingAlgebra D q` satisfy the torus and mixed relations. -/
+private noncomputable def withoutSerreTuple :
+    WithoutSerre.GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
+  e := e D q
+  f := f D q
+  k := k D q
+  k_zero := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre .k_zero)
+  k_mul_k y z := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.k_mul_k y z))
+  conjugate_e y i := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.conjugate_e y i))
+  conjugate_f y i := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.conjugate_f y i))
+  commutator_self i := by
+    simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.commutator_self i))
+  commutator_ne hij := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.commutator_ne hij))
+
+/-- The quotient map `U' → U` from the algebra without Serre relations
+(`TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`), imposing the quantum Serre relations. -/
+noncomputable def ofWithoutSerre : WithoutSerre D q →ₐ[K] QuantizedEnvelopingAlgebra D q :=
+  WithoutSerre.lift (withoutSerreTuple D q)
+
+@[simp] theorem ofWithoutSerre_e (i : ι) : ofWithoutSerre D q (WithoutSerre.e D q i) = e D q i :=
+  WithoutSerre.lift_e _ i
+@[simp] theorem ofWithoutSerre_f (i : ι) : ofWithoutSerre D q (WithoutSerre.f D q i) = f D q i :=
+  WithoutSerre.lift_f _ i
+@[simp] theorem ofWithoutSerre_k (y : Y) : ofWithoutSerre D q (WithoutSerre.k D q y) = k D q y :=
+  WithoutSerre.lift_k _ y
+
+theorem ofWithoutSerre_comp_mkAlgHom :
+    (ofWithoutSerre D q).comp (WithoutSerre.mkAlgHom D q) = mkAlgHom D q := by
+  ext (i | i | y) <;> simp
+
+theorem ofWithoutSerre_surjective : Function.Surjective (ofWithoutSerre D q) := fun u => by
+  obtain ⟨x, rfl⟩ := mkAlgHom_surjective D q u
+  exact ⟨WithoutSerre.mkAlgHom D q x, by rw [← ofWithoutSerre_comp_mkAlgHom, AlgHom.comp_apply]⟩
+
 /-! ### Toral group structure -/
 
-@[simp] theorem k_zero : k D q 0 = 1 := by simpa using mkAlgHom_eq_of_rel D q Rel.k_zero
+@[simp] theorem k_zero : k D q 0 = 1 := by
+  simpa only [map_one, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.k_zero D q)
 @[simp] theorem k_mul_k (y z : Y) : k D q y * k D q z = k D q (y + z) := by
-  simpa using mkAlgHom_eq_of_rel D q (Rel.k_mul_k y z)
+  simpa only [map_mul, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_k D q y z)
 @[simp] theorem k_mul_k_assoc (y z : Y) (x : QuantizedEnvelopingAlgebra D q) :
     k D q y * (k D q z * x) = k D q (y + z) * x := by rw [← mul_assoc, k_mul_k]
 theorem k_add (y z : Y) : k D q (y + z) = k D q y * k D q z := (k_mul_k D q y z).symm
@@ -404,18 +455,18 @@ theorem commute_k_k (y z : Y) : Commute (k D q y) (k D q z) := by
 
 /-- The group homomorphism `Multiplicative Y →* (QuantizedEnvelopingAlgebra D q)ˣ` sending
 `ofAdd y` to the unit `K_y` with inverse `K_(-y)`. -/
-noncomputable def kUnitsHom : Multiplicative Y →* (QuantizedEnvelopingAlgebra D q)ˣ where
-  toFun y := ⟨k D q y.toAdd, k D q (-y.toAdd), k_mul_k_neg D q y.toAdd, k_neg_mul_k D q y.toAdd⟩
-  map_one' := Units.ext (k_zero D q)
-  map_mul' y z := Units.ext (k_add D q y.toAdd z.toAdd)
+noncomputable def kUnitsHom : Multiplicative Y →* (QuantizedEnvelopingAlgebra D q)ˣ :=
+  (Units.map (ofWithoutSerre D q).toMonoidHom).comp (WithoutSerre.kUnitsHom D q)
 
 @[simp] theorem val_kUnitsHom (y : Y) :
     ((kUnitsHom D q (.ofAdd y) : (QuantizedEnvelopingAlgebra D q)ˣ) :
-      QuantizedEnvelopingAlgebra D q) = k D q y := (rfl)
+      QuantizedEnvelopingAlgebra D q) = k D q y := by
+  simp [kUnitsHom]
 @[simp] theorem val_inv_kUnitsHom (y : Y) :
     (((kUnitsHom D q (.ofAdd y))⁻¹ : (QuantizedEnvelopingAlgebra D q)ˣ) :
-      QuantizedEnvelopingAlgebra D q) = k D q (-y) := (rfl)
-theorem isUnit_k (y : Y) : IsUnit (k D q y) := ⟨kUnitsHom D q (.ofAdd y), rfl⟩
+      QuantizedEnvelopingAlgebra D q) = k D q (-y) := by
+  simp [kUnitsHom]
+theorem isUnit_k (y : Y) : IsUnit (k D q y) := ⟨kUnitsHom D q (.ofAdd y), val_kUnitsHom D q y⟩
 @[simp] theorem k_pow (y : Y) (n : ℕ) : k D q y ^ n = k D q (n • y) := by
   have h := congrArg Units.val ((kUnitsHom D q).map_pow (.ofAdd y) n)
   simpa only [Units.val_pow_eq_pow_val, val_kUnitsHom, ← ofAdd_nsmul] using h.symm
@@ -431,10 +482,10 @@ theorem simpleKInv_pow (i : ι) (n : ℕ) :
 
 theorem k_mul_e_mul_k_neg (y : Y) (i : ι) :
     k D q y * e D q i * k D q (-y) = q ^ D.pairing (D.root i) y • e D q i := by
-  simpa using mkAlgHom_eq_of_rel D q (Rel.conjugate_e y i)
+  simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_e_mul_k_neg D q y i)
 theorem k_mul_f_mul_k_neg (y : Y) (i : ι) :
     k D q y * f D q i * k D q (-y) = q ^ (-D.pairing (D.root i) y) • f D q i := by
-  simpa using mkAlgHom_eq_of_rel D q (Rel.conjugate_f y i)
+  simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_f_mul_k_neg D q y i)
 
 /-- At `q = 0`, every raising generator `Eᵢ` and lowering generator `Fᵢ` vanishes. -/
 @[simp] theorem e_zero (i : ι) : e D (0 : K) i = 0 := by
@@ -448,28 +499,17 @@ theorem k_mul_f_mul_k_neg (y : Y) (i : ι) :
 
 theorem k_mul_e (y : Y) (i : ι) :
     k D q y * e D q i = q ^ D.pairing (D.root i) y • (e D q i * k D q y) := by
-  rw [← smul_mul_assoc, ← k_mul_e_mul_k_neg, mul_assoc, mul_assoc, k_neg_mul_k, mul_one]
+  simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_e D q y i)
 theorem k_mul_f (y : Y) (i : ι) :
     k D q y * f D q i = q ^ (-D.pairing (D.root i) y) • (f D q i * k D q y) := by
-  rw [← smul_mul_assoc, ← k_mul_f_mul_k_neg, mul_assoc, mul_assoc, k_neg_mul_k, mul_one]
+  simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_f D q y i)
 theorem e_mul_k (y : Y) (i : ι) :
     e D q i * k D q y = q ^ (-D.pairing (D.root i) y) • (k D q y * e D q i) := by
-  rw [← mul_smul_comm, ← map_neg (D.pairing (D.root i)), ← k_mul_e_mul_k_neg D q (-y) i, neg_neg,
-    ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
+  simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.e_mul_k D q y i)
 theorem f_mul_k (y : Y) (i : ι) :
     f D q i * k D q y = q ^ D.pairing (D.root i) y • (k D q y * f D q i) := by
-  rw [← mul_smul_comm, ← neg_neg (D.pairing (D.root i) y), ← map_neg (D.pairing (D.root i)),
-    ← k_mul_f_mul_k_neg D q (-y) i, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
+  simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.f_mul_k D q y i)
 
-/-- Symmetrizability in exponent form: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
-theorem zpow_symmetrizer_cartan_comm (i j : ι) :
-    (q ^ D.symmetrizer i) ^ D.cartan i j = (q ^ D.symmetrizer j) ^ D.cartan j i := by
-  simp only [← zpow_natCast, ← zpow_mul, D.symmetrizer_mul_cartan]
-
-/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Eⱼ` by `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`. -/
-theorem zpow_pairing_simpleTorus (i j : ι) :
-    q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
-  rw [D.pairing_root_simpleTorus, ← D.symmetrizer_mul_cartan, ← zpow_natCast, ← zpow_mul]
 private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
     q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
   rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
@@ -523,12 +563,15 @@ theorem e_mul_f_sub_f_mul_e_self (i : ι) :
     e D q i * f D q i - f D q i * e D q i =
       (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
         (simpleK D q i - simpleKInv D q i) := by
-  simpa [simpleK_def, simpleKInv_def] using mkAlgHom_eq_of_rel D q (Rel.commutator_self i)
+  classical
+  simpa [simpleK_def, simpleKInv_def] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.e_mul_f_sub_f_mul_e D q i i)
 
 /-- The off-diagonal commutator relation `Eᵢ Fⱼ - Fⱼ Eᵢ = 0` for `i ≠ j`. -/
 theorem e_mul_f_sub_f_mul_e_of_ne {i j : ι} (hij : i ≠ j) :
     e D q i * f D q j - f D q j * e D q i = 0 := by
-  simpa using mkAlgHom_eq_of_rel D q (Rel.commutator_ne hij)
+  classical
+  simpa [hij] using congrArg (ofWithoutSerre D q) (WithoutSerre.e_mul_f_sub_f_mul_e D q i j)
 
 theorem commute_e_f {i j : ι} (hij : i ≠ j) : Commute (e D q i) (f D q j) :=
   sub_eq_zero.mp (e_mul_f_sub_f_mul_e_of_ne D q hij)
@@ -543,6 +586,90 @@ theorem e_mul_f_sub_f_mul_e [DecidableEq ι] (i j : ι) :
   split_ifs with hij
   · exact hij ▸ e_mul_f_sub_f_mul_e_self D q i
   · exact e_mul_f_sub_f_mul_e_of_ne D q hij
+
+section RankOne
+
+variable {D q}
+
+/-- Moving `K_y` left past a divided power of `Eᵢ`:
+`Eᵢ^(n) K_y = (q^(-⟨αᵢ, y⟩))^n K_y Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * k D q y =
+      (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * quantumDividedPower q' (e D q i) n) :=
+  quantumDividedPower_mul_of_mul_eq_smul_mul q' (e_mul_k D q y i) n
+
+/-- `Kᵢ Eᵢ^(n) = qᵢ^(2n) Eᵢ^(n) Kᵢ`. -/
+theorem simpleK_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    simpleK D q i * quantumDividedPower q' (e D q i) n =
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n •
+        (quantumDividedPower q' (e D q i) n * simpleK D q i) := by
+  rw [simpleK_def, k_mul_quantumDividedPower_e, zpow_pairing_simpleTorus, D.cartan_apply_self]
+
+/-- `Kᵢ⁻¹ Eᵢ^(n) = qᵢ^(-2n) Eᵢ^(n) Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    simpleKInv D q i * quantumDividedPower q' (e D q i) n =
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n •
+        (quantumDividedPower q' (e D q i) n * simpleKInv D q i) := by
+  rw [simpleKInv_def, k_mul_quantumDividedPower_e, map_neg, zpow_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self, ← zpow_neg]
+
+/-- `Eᵢ^(n) Kᵢ = qᵢ^(-2n) Kᵢ Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_simpleK (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * simpleK D q i =
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n •
+        (simpleK D q i * quantumDividedPower q' (e D q i) n) := by
+  rw [simpleK_def, quantumDividedPower_e_mul_k, zpow_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self, ← zpow_neg]
+
+/-- `Eᵢ^(n) Kᵢ⁻¹ = qᵢ^(2n) Kᵢ⁻¹ Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_simpleKInv (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * simpleKInv D q i =
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n •
+        (simpleKInv D q i * quantumDividedPower q' (e D q i) n) := by
+  rw [simpleKInv_def, quantumDividedPower_e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self]
+
+/-- The rank-one commutator
+`Eᵢ^(m+1) Fᵢ - Fᵢ Eᵢ^(m+1) = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
+theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
+    (hm : quantumFactorial (q ^ D.symmetrizer i) (m + 1) ≠ 0) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m + 1) * f D q i -
+        f D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m + 1) =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m *
+          ((q ^ D.symmetrizer i) ^ (m : ℤ) • simpleK D q i -
+            (q ^ D.symmetrizer i) ^ (-(m : ℤ)) • simpleKInv D q i)) := by
+  set qi := q ^ D.symmetrizer i
+  induction m with
+  | zero =>
+    have hq : qi - qi⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero hm
+    simp [quantumDividedPower_one hq, e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def, qi]
+  | succ m ih =>
+    have h2 : quantumInteger qi ((m + 1 : ℕ) + 1) ≠ 0 := by
+      exact quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hm
+    have hE := mul_quantumDividedPower_self (e D q i) hm
+    have hE' := mul_quantumDividedPower_self (q := qi) (e D q i)
+      (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hm)
+    have hK := simpleK_mul_quantumDividedPower_e (D := D) (q := q) qi i (m + 1)
+    have hK' := simpleKInv_mul_quantumDividedPower_e (D := D) (q := q) qi i (m + 1)
+    have hq1 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hm
+    have hc1 := quantumInteger_succ_mul_zpow hq1 m
+    have hc2 := quantumInteger_succ_mul_zpow_neg hq1 m
+    have hcomm : ∀ x y z : QuantizedEnvelopingAlgebra D q,
+        (x * y) * z - z * (x * y) = x * (y * z - z * y) + (x * z - z * x) * y := fun x y z => by
+      simp only [mul_sub, sub_mul, mul_assoc]; abel
+    refine smul_right_injective _ h2 ?_
+    simp only
+    rw [smul_sub, ← smul_mul_assoc, ← mul_smul_comm, ← hE, hcomm, ih
+      (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hm), e_mul_f_sub_f_mul_e_self, mul_smul_comm,
+      ← mul_assoc, hE']
+    simp only [smul_mul_assoc, sub_mul, mul_sub, mul_smul_comm, hK, hK',
+      show q ^ D.symmetrizer i = qi from rfl]
+    linear_combination (norm := module)
+      -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
+      hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
+
+end RankOne
 
 /-- The positive quantum Serre relation in `QuantizedEnvelopingAlgebra D q` for `i ≠ j`. -/
 theorem serreE_eq_zero {i j : ι} (hij : i ≠ j) : serreSum D q (e D q) i j = 0 := by
@@ -571,48 +698,12 @@ theorem commute_f_f_of_cartan_eq_zero {i j : ι} (hcartan : D.cartan i j = 0)
 /-- A tuple of elements `(e, f, k)` in a `K`-algebra `A` satisfying the defining relations of
 `QuantizedEnvelopingAlgebra D q`. Extensional on `(e, f, k)`. -/
 @[ext]
-structure GeneratorTuple (A : Type*) [Ring A] [Algebra K A] where
-  /-- Proposed images of the raising generators `Eᵢ`. -/
-  e : ι → A
-  /-- Proposed images of the lowering generators `Fᵢ`. -/
-  f : ι → A
-  /-- Proposed images of the toral generators `K_y`. -/
-  k : Y → A
-  /-- `k 0 = 1`. -/
-  k_zero : k 0 = 1
-  /-- `k y * k z = k (y + z)`. -/
-  k_mul_k : ∀ y z : Y, k y * k z = k (y + z)
-  /-- `k y * e i * k (-y) = q^⟨αᵢ, y⟩ • e i`. -/
-  conjugate_e : ∀ (y : Y) (i : ι), k y * e i * k (-y) = q ^ D.pairing (D.root i) y • e i
-  /-- `k y * f i * k (-y) = q^(-⟨αᵢ, y⟩) • f i`. -/
-  conjugate_f : ∀ (y : Y) (i : ι), k y * f i * k (-y) = q ^ (-D.pairing (D.root i) y) • f i
-  /-- `e i * f i - f i * e i = (k (dᵢ hᵢ) - k (-dᵢ hᵢ)) / (qᵢ - qᵢ⁻¹)`. -/
-  commutator_self : ∀ i : ι,
-    e i * f i - f i * e i =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
-        (k (D.simpleTorus i) - k (-D.simpleTorus i))
-  /-- `e i * f j - f j * e i = 0` for `i ≠ j`. -/
-  commutator_ne : ∀ {i j : ι}, i ≠ j → e i * f j - f j * e i = 0
+structure GeneratorTuple (A : Type*) [Ring A] [Algebra K A]
+    extends WithoutSerre.GeneratorTuple D q A where
   /-- Positive quantum Serre relation for `i ≠ j`. -/
   serre_e : ∀ {i j : ι}, i ≠ j → serreSum D q e i j = 0
   /-- Negative quantum Serre relation for `i ≠ j`. -/
   serre_f : ∀ {i j : ι}, i ≠ j → serreSum D q f i j = 0
-
-namespace GeneratorTuple
-
-variable {D q} {A : Type*} [Ring A] [Algebra K A]
-
-/-- The function `Generator ι Y → A` underlying a `GeneratorTuple`. -/
-def toFun (T : GeneratorTuple D q A) : Generator ι Y → A
-  | .e i => T.e i
-  | .f i => T.f i
-  | .k y => T.k y
-
-@[simp] theorem toFun_e (T : GeneratorTuple D q A) (i : ι) : T.toFun (.e i) = T.e i := (rfl)
-@[simp] theorem toFun_f (T : GeneratorTuple D q A) (i : ι) : T.toFun (.f i) = T.f i := (rfl)
-@[simp] theorem toFun_k (T : GeneratorTuple D q A) (y : Y) : T.toFun (.k y) = T.k y := (rfl)
-
-end GeneratorTuple
 
 section Lift
 
@@ -624,12 +715,7 @@ noncomputable def lift (T : GeneratorTuple D q A) : QuantizedEnvelopingAlgebra D
   RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K T.toFun, by
     intro a b h
     cases h with
-    | k_zero => simpa using T.k_zero
-    | k_mul_k y z => simpa using T.k_mul_k y z
-    | conjugate_e y i => simpa using T.conjugate_e y i
-    | conjugate_f y i => simpa using T.conjugate_f y i
-    | commutator_self i => simpa using T.commutator_self i
-    | commutator_ne hij => simpa using T.commutator_ne hij
+    | withoutSerre h => exact T.toGeneratorTuple.lift_eq_of_rel h
     | serre_e hij => simpa using T.serre_e hij
     | serre_f hij => simpa using T.serre_f hij⟩
 
@@ -637,11 +723,11 @@ noncomputable def lift (T : GeneratorTuple D q A) : QuantizedEnvelopingAlgebra D
     lift T (generator D q g) = T.toFun g :=
   (RingQuot.liftAlgHom_mkAlgHom_apply K _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
 @[simp] theorem lift_e (T : GeneratorTuple D q A) (i : ι) : lift T (e D q i) = T.e i :=
-  lift_generator T (.e i)
+  (lift_generator T (.e i)).trans (WithoutSerre.GeneratorTuple.toFun_e _ i)
 @[simp] theorem lift_f (T : GeneratorTuple D q A) (i : ι) : lift T (f D q i) = T.f i :=
-  lift_generator T (.f i)
+  (lift_generator T (.f i)).trans (WithoutSerre.GeneratorTuple.toFun_f _ i)
 @[simp] theorem lift_k (T : GeneratorTuple D q A) (y : Y) : lift T (k D q y) = T.k y :=
-  lift_generator T (.k y)
+  (lift_generator T (.k y)).trans (WithoutSerre.GeneratorTuple.toFun_k _ y)
 @[simp] theorem lift_simpleK (T : GeneratorTuple D q A) (i : ι) :
     lift T (simpleK D q i) = T.k (D.simpleTorus i) := lift_k T (D.simpleTorus i)
 @[simp] theorem lift_simpleKInv (T : GeneratorTuple D q A) (i : ι) :
@@ -653,9 +739,16 @@ noncomputable def lift (T : GeneratorTuple D q A) : QuantizedEnvelopingAlgebra D
 theorem hom_ext {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
     (he : ∀ i, φ (e D q i) = ψ (e D q i)) (hf : ∀ i, φ (f D q i) = ψ (f D q i))
     (hk : ∀ y, φ (k D q y) = ψ (k D q y)) : φ = ψ := by
-  apply RingQuot.ringQuot_ext' K φ ψ
-  apply FreeAlgebra.hom_ext; funext g
-  rcases g with i | i | y; exacts [he i, hf i, hk y]
+  have h : φ.comp (ofWithoutSerre D q) = ψ.comp (ofWithoutSerre D q) :=
+    WithoutSerre.hom_ext (by simpa using he) (by simpa using hf) (by simpa using hk)
+  refine AlgHom.ext fun u => ?_
+  obtain ⟨v, rfl⟩ := ofWithoutSerre_surjective D q u
+  exact DFunLike.congr_fun h v
+
+/-- `lift T` restricts along the quotient map to the lift of the underlying tuple of `U'`. -/
+@[simp] theorem lift_comp_ofWithoutSerre (T : GeneratorTuple D q A) :
+    (lift T).comp (ofWithoutSerre D q) = WithoutSerre.lift T.toGeneratorTuple :=
+  WithoutSerre.hom_ext (by simp) (by simp) (by simp)
 
 /-- Equivalence between `K`-algebra maps `QuantizedEnvelopingAlgebra D q →ₐ[K] A` and
 `GeneratorTuple D q A`. -/
@@ -872,32 +965,5 @@ end Functoriality
 
 end QuantizedEnvelopingAlgebra
 
-/-! ### The bicharacter of a Cartan datum -/
-
-section CartanBraiding
-
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
-
-/-- The bicharacter `χ(αᵢ, αⱼ) = qᵢ^(aᵢⱼ) = q^(dᵢ aᵢⱼ)` on the simple roots of a Cartan datum.
-It is symmetric by symmetrizability (`TauCeti.cartanBraiding_symm`), and the positive part of the
-quantized enveloping algebra is the free algebra modulo the radical of Lusztig's form for it. -/
-def cartanBraiding (D : CartanDatum ι X Y) (q : K) (i j : ι) : K :=
-  (q ^ D.symmetrizer i) ^ D.cartan i j
-
-@[simp]
-theorem cartanBraiding_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
-    cartanBraiding D q i j = (q ^ D.symmetrizer i) ^ D.cartan i j := (rfl)
-
-/-- The bicharacter of a Cartan datum is symmetric: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
-theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :
-    cartanBraiding D q i j = cartanBraiding D q j i :=
-  QuantizedEnvelopingAlgebra.zpow_symmetrizer_cartan_comm D q i j
-
-/-- On the diagonal, the bicharacter of a Cartan datum is `qᵢ²`. -/
-theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
-    cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
-  simp
-
-end CartanBraiding
 
 end TauCeti

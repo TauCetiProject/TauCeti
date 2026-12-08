@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The action shift of continuation cylinders for arbitrary homotopies
@@ -47,7 +48,10 @@ the exact estimate and of the monotone case are also here; their contractible fo
 curvature along a map are `TauCeti.Floer.neg_setIntegral_fderiv_le_setIntegral`, also in
 `TauCeti.Geometry.Symplectic.Floer.CylinderAction`, and
 `TauCeti.Floer.neg_setIntegral_fderiv_reparam_le` and
-`TauCeti.Floer.neg_setIntegral_fderiv_reparam_le_integral_add`, here.
+`TauCeti.Floer.neg_setIntegral_fderiv_reparam_le_integral_add`, here. For a homotopy constant in
+`s` outside `[a, b]`, the curvature vanishes outside `[a, b] × ℝ`
+(`TauCeti.Floer.fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc`), so along a `C¹` map it is
+integrable over the strip `ℝ × [0, 1]`, with its integral over `[a, b] × [0, 1]`.
 
 The end `s = a` is the input of the continuation map and `s = b` its output. Barraud, Damian,
 Humilière and Oancea state the same estimates with the two ends exchanged, for continuation maps
@@ -55,6 +59,9 @@ running from the positive to the negative end.
 
 ## Main results
 
+* `TauCeti.Floer.setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod`,
+  `TauCeti.Floer.integrableOn_univ_prod_fderiv`: the curvature of a homotopy constant outside
+  `[a, b]` is integrable over the strip, with its integral over `[a, b] × [0, 1]`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_sub_integral`: the
   capped action at `s = b` is at most the capped action at `s = a` minus the integrated curvature.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_of_monotone`: monotone
@@ -151,6 +158,53 @@ theorem neg_setIntegral_fderiv_reparam_le_integral_add {K : ℝ × ℝ → M →
   simpa [hβa, hβb, integral_add hhi hε'] using
     neg_setIntegral_fderiv_reparam_le (k := fun t ↦ h t + ε) hK hβ hβm hu hab (hhi.add hε')
       fun z hz ↦ by linarith [hε z hz, hh z hz]
+
+section ConstantOutside
+
+variable {X : Type*} {G : ℝ × ℝ → X → ℝ} {H₀ H₁ : ℝ → X → ℝ}
+
+/-- **The curvature of a homotopy constant outside `[a, b]`.** If `G(s, ·) = H₀` for `s ≤ a` and
+`G(s, ·) = H₁` for `s ≥ b`, then the `s`-derivative `∂_s G(z, x)` vanishes at every `z = (s, t)`
+with `s ∉ [a, b]`. -/
+theorem fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
+    (hG₀ : ∀ s ≤ a, ∀ t, G (s, t) = H₀ t) (hG₁ : ∀ s ≥ b, ∀ t, G (s, t) = H₁ t) (x : X)
+    {z : ℝ × ℝ} (hz : z.1 ∉ Icc a b) :
+    fderiv ℝ (fun w ↦ G w x) z stdComplexLineReal = 0 := by
+  rcases not_and_or.mp hz with hz | hz
+  · -- Near `z` the homotopy is `H₀`, which does not depend on `s`.
+    rw [(eventuallyEq_comp_snd_of_lt (f := fun w ↦ G w x)
+      (fun s hs t ↦ congrFun (hG₀ s hs t) x) (not_le.mp hz)).fderiv_eq,
+      fderiv_cylindrical_apply_stdComplexLineReal]
+  · -- Near `z` the homotopy is `H₁`, which does not depend on `s`.
+    rw [(eventuallyEq_comp_snd_of_gt (f := fun w ↦ G w x)
+      (fun s hs t ↦ congrFun (hG₁ s hs t) x) (not_le.mp hz)).fderiv_eq,
+      fderiv_cylindrical_apply_stdComplexLineReal]
+
+/-- **The integrated curvature of a homotopy constant outside `[a, b]`.** If `G(s, ·) = H₀` for
+`s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`, the integral of `∂_s G` along a map `u` over the strip
+`ℝ × [0, 1]` is its integral over the rectangle `[a, b] × [0, 1]`. -/
+theorem setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod
+    (hG₀ : ∀ s ≤ a, ∀ t, G (s, t) = H₀ t) (hG₁ : ∀ s ≥ b, ∀ t, G (s, t) = H₁ t) (u : ℝ × ℝ → X) :
+    ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal =
+      ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal :=
+  setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
+    (prod_mono (subset_univ _) le_rfl) fun _ hz ↦
+      fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc hG₀ hG₁ _ fun h ↦ hz.2 ⟨h, hz.1.2⟩
+
+end ConstantOutside
+
+/-- **The curvature of a homotopy constant outside `[a, b]` is integrable.** If `G` is a `C¹`
+family of Hamiltonians with `G(s, ·) = H₀` for `s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`, then `∂_s G`
+along a `C¹` map `u` is integrable over the strip `ℝ × [0, 1]`. -/
+theorem integrableOn_univ_prod_fderiv {G : ℝ × ℝ → M → ℝ} {H₀ H₁ : ℝ → M → ℝ}
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hG₀ : ∀ s ≤ a, ∀ t, G (s, t) = H₀ t) (hG₁ : ∀ s ≥ b, ∀ t, G (s, t) = H₁ t) :
+    IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal)
+      ((univ : Set ℝ) ×ˢ Icc 0 1) :=
+  ((continuous_fderiv_of_contMDiff hu hG).clm_apply continuous_const).integrableOn_Icc_prod_Icc
+    |>.of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) fun _ hz ↦
+      fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc hG₀ hG₁ _ fun h ↦ hz.2 ⟨h, hz.1.2⟩
 
 end Floer
 

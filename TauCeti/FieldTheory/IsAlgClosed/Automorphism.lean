@@ -124,7 +124,7 @@ theorem exists_algEquiv_apply_algebraMap {K : Type*} [CommRing K] [Algebra K R] 
     [IsScalarTower K R Ω] [FaithfulSMul R Ω] (σ : R ≃ₐ[K] R) :
     ∃ τ : Ω ≃ₐ[K] Ω, ∀ r, τ (algebraMap R Ω r) = algebraMap R Ω (σ r) := by
   obtain ⟨τ, hτ⟩ := σ.toRingEquiv.exists_ringEquiv_apply_algebraMap (Ω := Ω)
-  refine ⟨AlgEquiv.ofRingEquiv (f := τ) fun k ↦ ?_, hτ⟩
+  refine ⟨AlgEquiv.ofCommutes (e := τ) fun k ↦ ?_, hτ⟩
   rw [IsScalarTower.algebraMap_apply K R Ω, hτ]
   exact congrArg (algebraMap R Ω) (σ.commutes k)
 
@@ -160,7 +160,7 @@ theorem exists_algEquiv_apply_eq_add_one {x : Ω} (hx : Transcendental R x) :
       (algHom_ext fun j ↦ by
         rcases eq_or_ne j i with rfl | hj <;> simp [Function.update_of_ne, *])
   obtain ⟨τ, hτ⟩ := hs.exists_ringEquiv_apply_aeval hs φ.toRingEquiv
-  refine ⟨AlgEquiv.ofRingEquiv (f := τ) fun r ↦ by simpa [φ] using hτ (C r), ?_⟩
+  refine ⟨AlgEquiv.ofCommutes (e := τ) fun r ↦ by simpa [φ] using hτ (C r), ?_⟩
   simpa [φ, i] using hτ (X i)
 
 end Transcendental

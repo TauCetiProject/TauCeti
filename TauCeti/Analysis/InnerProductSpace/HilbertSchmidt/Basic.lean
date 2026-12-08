@@ -93,6 +93,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional` and
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_right_of_finiteDimensional`: the triangle and
   one-sided ideal inequalities with no finiteness hypothesis, on a finite-dimensional source.
+* `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm`: on a finite-dimensional
+  source, `‖T‖_HS² ≤ d ‖T‖²` with `d` the dimension of the source.
 
 ## References
 
@@ -141,6 +143,13 @@ theorem hilbertSchmidtEnergy_zero (b : HilbertBasis ι 𝕜 E) :
 theorem hilbertSchmidtEnergy_smul (c : 𝕜) (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
     (c • T).hilbertSchmidtEnergy b = ‖c‖ₑ ^ 2 * T.hilbertSchmidtEnergy b := by
   simp [hilbertSchmidtEnergy_def, eNorm_smul, mul_pow, ENNReal.tsum_mul_left]
+
+/-- Negating an operator preserves its Hilbert–Schmidt energy in any Hilbert basis. -/
+@[simp]
+theorem hilbertSchmidtEnergy_neg (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
+    (-T).hilbertSchmidtEnergy b = T.hilbertSchmidtEnergy b := by
+  rw [← neg_one_smul 𝕜 T]
+  simp only [hilbertSchmidtEnergy_smul, eNorm_neg, eNorm_one, one_pow, one_mul]
 
 /-- **Rank-one operators.** The Hilbert–Schmidt energy of `rankOne 𝕜 x y = ⟪y, ·⟫ • x` is
 `‖x‖ₑ² ‖y‖ₑ²` in every Hilbert basis of the source. -/
@@ -402,6 +411,13 @@ theorem hilbertSchmidtNorm_smul (c : 𝕜) (T : E →L[𝕜] F) :
     (c • T).hilbertSchmidtNorm = ‖c‖ * T.hilbertSchmidtNorm := by
   simp [hilbertSchmidtNorm, ENNReal.toReal_mul, ENNReal.toReal_pow]
 
+/-- Negating an operator preserves its Hilbert–Schmidt norm. -/
+@[simp]
+theorem hilbertSchmidtNorm_neg (T : E →L[𝕜] F) :
+    (-T).hilbertSchmidtNorm = T.hilbertSchmidtNorm := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  rw [hilbertSchmidtNorm_eq_sqrt (-T) b, hilbertSchmidtNorm_eq_sqrt T b, hilbertSchmidtEnergy_neg]
+
 /-- **Rank-one operators.** The Hilbert–Schmidt norm of `rankOne 𝕜 x y = ⟪y, ·⟫ • x` is
 `‖x‖ ‖y‖`. -/
 @[simp]
@@ -434,8 +450,7 @@ theorem hilbertSchmidtNorm_add_le (S T : E →L[𝕜] F) (b : HilbertBasis ι �
     (absurd · hS') (not_imp_not.1 fun hST ↦ ?_)
   -- `T = (S + T) + (-S)`, so `T` has finite energy when `S + T` does.
   have h1 := rpow_hilbertSchmidtEnergy_add_le (S + T) (-S) b
-  rw [add_neg_cancel_comm, ← neg_one_smul 𝕜 S, hilbertSchmidtEnergy_smul, eNorm_neg, eNorm_one,
-    one_pow, one_mul] at h1
+  rw [add_neg_cancel_comm, hilbertSchmidtEnergy_neg] at h1
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hST, hS'⟩) h1
 
 /-- **Triangle inequality for the Hilbert–Schmidt norm** on a finite-dimensional source, where every
@@ -510,6 +525,15 @@ theorem hilbertSchmidtNorm_comp_le_left_of_finiteDimensional [FiniteDimensional 
     (A ∘L T).hilbertSchmidtNorm ≤ ‖A‖ * T.hilbertSchmidtNorm := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   exact hilbertSchmidtNorm_comp_le_left A T b (T.hilbertSchmidtEnergy_ne_top b)
+
+/-- On a finite-dimensional source, the Hilbert–Schmidt norm is controlled by the operator norm:
+`‖T‖_HS² ≤ d ‖T‖²`, where `d` is the dimension of the source. -/
+theorem sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
+    T.hilbertSchmidtNorm ^ 2 ≤ Module.finrank 𝕜 E * ‖T‖ ^ 2 := by
+  have h := T.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional (ContinuousLinearMap.id 𝕜 E)
+  rw [T.comp_id, hilbertSchmidtNorm_id] at h
+  refine (pow_le_pow_left₀ T.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
 
 section CompleteTarget
 

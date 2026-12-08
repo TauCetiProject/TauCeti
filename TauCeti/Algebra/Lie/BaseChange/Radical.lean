@@ -259,8 +259,7 @@ private theorem isNilpotent_galoisTranslate (σ : A ≃ₐ[R] A) (I : LieIdeal A
   refine Function.Injective.lieAlgebra_isNilpotent (f := f) fun y z h ↦ Subtype.ext ?_
   have h' : TensorProduct.map σ.symm.toLinearMap LinearMap.id (y : A ⊗[R] L) =
       TensorProduct.map σ.symm.toLinearMap LinearMap.id z := congrArg Subtype.val h
-  rwa [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul,
-    smul_left_cancel_iff] at h'
+  exact (TensorProduct.congr σ.symm.toLinearEquiv (LinearEquiv.refl R L)).injective h'
 
 /-- **The nilradical of an extension of scalars is stable under the scalar-factor action.** For
 every algebra automorphism `σ` of `A`, the map `σ ⊗ id` carries the nilradical of `A ⊗[R] L` into
@@ -270,8 +269,8 @@ theorem _root_.AlgEquiv.tensorProduct_map_mem_lieNilradical (σ : A ≃ₐ[R] A)
     TensorProduct.map σ.toLinearMap LinearMap.id x ∈ nilradical A (A ⊗[R] L) := by
   obtain ⟨I, hI, hxI⟩ := exists_isNilpotent_ideal_of_mem_nilradical hx
   refine LieIdeal.le_nilradical A _ (galoisTranslate σ I) (isNilpotent_galoisTranslate σ I) ?_
-  rwa [mem_galoisTranslate, TauCeti.ScalarAut.tensorProductMap_eq_smul,
-    TauCeti.ScalarAut.tensorProductMap_eq_smul, ← AlgEquiv.aut_inv, inv_smul_smul]
+  rw [mem_galoisTranslate, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
+  simpa using hxI
 
 end ScalarAction
 

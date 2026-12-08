@@ -69,9 +69,8 @@ theorem hasCauchyPV_halfDiscBoundary_of_simple_pole {f : ℂ → ℂ} (hR : 0 < 
     (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (halfDiscBoundary R) (-R) (R + Real.pi) f
       ((Real.pi : ℂ) * Complex.I * residue f 0) := by
-  simpa using
-    hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero (S := ∅) hR (by simp) (by simpa using hf)
-      (by simpa using hmero) h_simple
+  simpa using hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero (S := ∅) hR (by simp)
+    (by simpa using hf) hmero h_simple
 
 /-- **The motivating example**: the principal value of `∫ dz / z` along the half-disc
 boundary is `π i`. The pole sits *on* the contour, so the classical residue theorem does not
@@ -110,7 +109,7 @@ theorem hasCauchyPV_halfDiscBoundary_diameter {f : ℂ → ℂ} (hR : 0 < R)
       ((Real.pi : ℂ) * Complex.I * residue f 0 -
         ∫ θ in (0 : ℝ)..Real.pi, f (circleMap 0 R θ) * deriv (circleMap 0 R) θ) := by
   simpa using hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero (S := ∅) hR (by simp)
-    (by simpa using hf) (by simpa using hmero) h_simple
+    (by simpa using hf) hmero h_simple
 
 /-- **The identity along the real segment.** The diameter of the half-disc traces the straight
 line `t ↦ t`, so the principal value can be stated along that curve directly — the form the
@@ -124,7 +123,7 @@ theorem hasCauchyPV_realSegment_diameter {f : ℂ → ℂ} (hR : 0 < R)
       ((Real.pi : ℂ) * Complex.I * residue f 0 -
         ∫ θ in (0 : ℝ)..Real.pi, f (circleMap 0 R θ) * deriv (circleMap 0 R) θ) := by
   simpa using hasCauchyPV_realSegment_of_simple_pole_at_zero (S := ∅) hR (by simp)
-    (by simpa using hf) (by simpa using hmero) h_simple
+    (by simpa using hf) hmero h_simple
 
 end TauCeti.Contour
 

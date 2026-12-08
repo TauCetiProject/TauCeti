@@ -38,6 +38,12 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   land.
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
+* `Polynomial.divByMonic_divByMonic`: dividing by a monic `p` and then by `q` is dividing by
+  `p * q`.
+* `Polynomial.Monic.divByMonic_pow_eq_zero_of_div_lt`: `f /ₘ g ^ k = 0` once
+  `f.natDegree / g.natDegree < k`, for `g` monic of positive degree.
+* `LinearMap.forall_mem_degreeLT_map_eq_zero_iff`: vanishing on `R[X]_n` is vanishing on the
+  powers `X ^ i` for `i < n`.
 * `Polynomial.map_mem_degreeLT`: a change of coefficients preserves membership in `R[X]_n`.
 * `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
   `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
@@ -95,6 +101,16 @@ theorem mem_degreeLT_natDegree_iff (hg : g ≠ 0) :
 theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
+
+/-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
+on the powers `X ^ i` with `i < n`. -/
+theorem _root_.LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    {M : Type*} [AddCommMonoid M] [Module R M] (f : R[X] →ₗ[R] M) {n : ℕ} :
+    (∀ P ∈ degreeLT R n, f P = 0) ↔ ∀ i < n, f (X ^ i) = 0 := by
+  classical
+  simp only [← LinearMap.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
+  rw [degreeLT_eq_span_X_pow, Submodule.span_le]
+  simp [Set.subset_def]
 
 /-- A change of coefficients preserves the degree bound. -/
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}
@@ -254,6 +270,34 @@ theorem Monic.divByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
   refine (div_modByMonic_unique _ _ hg ⟨?_, degree_modByMonic_lt u hg⟩).1
   conv_rhs => rw [← modByMonic_add_div u g]
   ring
+
+/-- Dividing by a monic `p` and then by `q` is dividing by `p * q`. -/
+theorem divByMonic_divByMonic {p : R[X]} (hp : p.Monic) (q f : R[X]) :
+    f /ₘ p /ₘ q = f /ₘ (p * q) := by
+  nontriviality R
+  -- If `q` is not monic, neither is `p * q`, and both sides are `0`.
+  rcases (em q.Monic).symm with hq | hq
+  · rw [divByMonic_eq_of_not_monic _ hq,
+      divByMonic_eq_of_not_monic _ fun hpq ↦ hq (hp.of_mul_monic_left hpq)]
+  have hdeg : f %ₘ p + p * (f /ₘ p %ₘ q) ∈ degreeLT R (p * q).natDegree := by
+    rw [hp.natDegree_mul hq]
+    refine add_mem (degreeLT_mono (by omega) (modByMonic_mem_degreeLT hp f))
+      (mul_mem_degreeLT_of_natDegree_le le_rfl (by omega) ?_)
+    rw [Nat.add_sub_cancel_left]
+    exact modByMonic_mem_degreeLT hq _
+  refine (div_modByMonic_unique _ _ (hp.mul hq) ⟨?_,
+    (mem_degreeLT_natDegree_iff (hp.mul hq).ne_zero).1 hdeg⟩).1.symm
+  conv_rhs => rw [← modByMonic_add_div f p, ← modByMonic_add_div (f /ₘ p) q]
+  ring
+
+/-- For `g` monic of positive degree, the quotient of `f` by `g ^ k` is `0` once
+`f.natDegree / g.natDegree < k`. -/
+theorem Monic.divByMonic_pow_eq_zero_of_div_lt (hg : g.Monic) (hm : 0 < g.natDegree) {f : R[X]}
+    {k : ℕ} (hk : f.natDegree / g.natDegree < k) : f /ₘ g ^ k = 0 := by
+  nontriviality R
+  refine (divByMonic_eq_zero_iff (hg.pow k)).2 (degree_lt_degree ?_)
+  rw [hg.natDegree_pow]
+  exact (Nat.div_lt_iff_lt_mul hm).1 hk
 
 /-- **Bézout and division solve `g * b + h * a = c`.** If `u * g + v * h = 1` with `g` monic
 and `a` of degree `< g.natDegree`, then `g * b + h * a = c` holds exactly when `a` is the

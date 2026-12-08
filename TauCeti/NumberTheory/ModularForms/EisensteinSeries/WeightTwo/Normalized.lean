@@ -236,7 +236,7 @@ theorem normalizedCharG2MFRaise_eq_smul (htuv : t * (u * v) ∣ N) :
   let _ : NeZero t := NeZero.of_dvd (dvd_of_mul_right_dvd htuv)
   let _ : NeZero (u * v) := NeZero.of_dvd (dvd_of_mul_left_dvd htuv)
   rw [normalizedCharG2MFRaise_eq_levelRaise, normalizedCharG2MF_def, charG2MFRaise_eq_levelRaise,
-    ← ModularForm.levelRaiseₗ_apply, ← ModularForm.levelRaiseₗ_apply, _root_.map_smul]
+    ModularForm.levelRaise_smul]
 
 /-- The raised normalized series is the normalized series at its natural level evaluated at
 `t z`. -/

@@ -298,7 +298,7 @@ theorem extDeriv_stripMoserPrimitive (hg : ContDiff ℝ 1 g) (p : ℝ × ℝ) :
       ((contDiff_stripMoserPrimitive hg).differentiable one_ne_zero p),
     fderiv_stripMoserPrimitive_apply_apply hg, fderiv_stripMoserPrimitive_apply_apply hg,
     fderiv_stripMoserDyCoeff_apply hg p (v 0), fderiv_stripMoserDyCoeff_apply hg p (v 1)]
-  simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.wedge_apply_one_one,
+  simp only [smul_apply, ContinuousAlternatingMap.wedge_apply_one_one,
     Prod.realPlaneDx_apply, Prod.realPlaneDy_apply, Matrix.cons_val_zero, smul_eq_mul]
   ring
 
@@ -371,9 +371,9 @@ theorem curryLeft_stripMoserVectorField {t : ℝ} {p : ℝ × ℝ} (h : 1 + t * 
   ext v
   -- Write the single vector as the one-entry tuple `![v 0]` so the wedge evaluation applies.
   rw [← Matrix.cons_head_tail v, Matrix.empty_eq (Matrix.vecTail v)]
-  simp only [ContinuousAlternatingMap.curryLeft_apply_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.wedge_apply_one_one,
-    Prod.realPlaneDx_apply, Prod.realPlaneDy_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [ContinuousAlternatingMap.curryLeft_apply_apply, add_apply,
+    smul_apply, ContinuousAlternatingMap.wedge_apply_one_one,
+    Prod.realPlaneDx_apply, Prod.realPlaneDy_apply, neg_apply,
     stripMoserPrimitive_apply, stripMoserVectorField_fst, stripMoserVectorField_snd,
     Matrix.cons_val_zero, smul_eq_mul]
   field_simp

@@ -35,9 +35,11 @@ space to a manifold.
   derivative of the bump.
 * `ContDiffBump.fderiv_mul_comp_extChartAt_symm_eq_zero`: its derivative vanishes outside the
   closed support ball of the bump.
-* `OpenPartialHomeomorph.contMDiff_indicator_comp_extend`: for a chart `e` of the maximal atlas,
-  a `C^n` function on the model space with compact support in the target of the extended chart,
-  read in the chart and extended by zero outside the chart source, is `C^n`.
+* `OpenPartialHomeomorph.contMDiff_indicator_comp_extend_of_tsupport_subset`: for a chart `e` of
+  the maximal atlas, a `C^n` function on the model space, read in the chart and extended by zero
+  outside the chart source, is `C^n` when its support closes up inside the chart source.
+* `OpenPartialHomeomorph.contMDiff_indicator_comp_extend`: the same for a `C^n` function on the
+  model space with compact support in the target of the extended chart.
 * `OpenPartialHomeomorph.exists_contMDiff_eq_comp_prodMap`: the same through the product of two
   charts, giving a compactly supported `C^n` function on a product of manifolds.
 * `TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_eq`: a `C^n` function on the model
@@ -148,21 +150,30 @@ theorem tsupport_indicator_comp_extend_subset (hwc : HasCompactSupport w)
     exact ⟨e.extend I x, subset_tsupport _ hx, e.extend_left_inv hxs⟩
   · exact absurd (indicator_of_notMem hxs _) hx
 
+omit [T2Space M] in
 /-- **Transplanting a function through an arbitrary chart.** For a chart `e` of the maximal `C^n`
-atlas, and a `C^n` function `w` on the model space whose support is a compact subset of the target
-of the extended chart `e.extend I`, the function equal to `w ∘ e.extend I` on the chart source and
-to `0` elsewhere is `C^n`. -/
-theorem contMDiff_indicator_comp_extend (he : e ∈ IsManifold.maximalAtlas I n M)
-    (hw : ContDiff 𝕜 n w) (hwc : HasCompactSupport w) (hwe : tsupport w ⊆ (e.extend I).target) :
+atlas and a `C^n` function `w` on the model space, the function equal to `w ∘ e.extend I` on the
+chart source and to `0` elsewhere is `C^n` as soon as its support closes up inside the chart
+source. -/
+theorem contMDiff_indicator_comp_extend_of_tsupport_subset (he : e ∈ IsManifold.maximalAtlas I n M)
+    (hw : ContDiff 𝕜 n w) (hs : tsupport (e.source.indicator (w ∘ e.extend I)) ⊆ e.source) :
     ContMDiff I 𝓘(𝕜, F) n (e.source.indicator (w ∘ e.extend I)) := by
   refine contMDiff_of_tsupport fun x hx ↦ ?_
   -- On the chart source, the function is the coordinate expression `w ∘ e.extend I`.
-  obtain ⟨y, hy, rfl⟩ := tsupport_indicator_comp_extend_subset hwc hwe hx
-  have hys : (e.extend I).symm y ∈ e.source := by
-    simpa only [e.extend_source] using (e.extend I).map_target (hwe hy)
   refine ContMDiffAt.congr_of_eventuallyEq (f := w ∘ e.extend I) ?_
-    (Filter.eventually_of_mem (e.open_source.mem_nhds hys) fun z hz ↦ indicator_of_mem hz _)
-  exact hw.contMDiff.contMDiffAt.comp _ (e.contMDiffAt_extend he hys)
+    (Filter.eventually_of_mem (e.open_source.mem_nhds (hs hx)) fun z hz ↦ indicator_of_mem hz _)
+  exact hw.contMDiff.contMDiffAt.comp _ (e.contMDiffAt_extend he (hs hx))
+
+/-- **Transplanting a compactly supported function through an arbitrary chart.** For a chart `e`
+of the maximal `C^n` atlas, and a `C^n` function `w` on the model space whose support is a compact
+subset of the target of the extended chart `e.extend I`, the function equal to `w ∘ e.extend I` on
+the chart source and to `0` elsewhere is `C^n`. -/
+theorem contMDiff_indicator_comp_extend (he : e ∈ IsManifold.maximalAtlas I n M)
+    (hw : ContDiff 𝕜 n w) (hwc : HasCompactSupport w) (hwe : tsupport w ⊆ (e.extend I).target) :
+    ContMDiff I 𝓘(𝕜, F) n (e.source.indicator (w ∘ e.extend I)) :=
+  contMDiff_indicator_comp_extend_of_tsupport_subset he hw
+    ((tsupport_indicator_comp_extend_subset hwc hwe).trans (image_subset_iff.2 fun y hy ↦ by
+      simpa only [e.extend_source, mem_preimage] using (e.extend I).map_target (hwe hy)))
 
 omit [NormedSpace 𝕜 F] in
 /-- **Transplanting a function through a product chart.** For charts `e` of `M` and `e'` of `M'`

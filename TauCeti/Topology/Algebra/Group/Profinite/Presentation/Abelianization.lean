@@ -126,8 +126,7 @@ noncomputable def abelianizationHom :
     TopologicalAbelianization.continuous_map _ _⟩ :
     TopologicalAbelianization (freeProP p X) →ₜ*
       TopologicalAbelianization (presentedProP p X rels)).comp
-    ((freeProP.abelianizationEquiv p X).symm :
-      Multiplicative (X → ℤ_[p]) →ₜ* TopologicalAbelianization (freeProP p X))
+    ((freeProP.abelianizationEquiv p X).symm).toContinuousMonoidHom
 
 theorem abelianizationHom_apply (u : Multiplicative (X → ℤ_[p])) :
     abelianizationHom rels u =

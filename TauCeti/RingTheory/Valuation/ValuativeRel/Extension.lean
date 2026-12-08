@@ -258,9 +258,8 @@ noncomputable def integerAlgEquivOfMemInteger (σ : L ≃ₐ[K] L)
   right_inv x := Subtype.ext (σ.apply_symm_apply x.val)
   map_mul' x y := Subtype.ext (map_mul σ x.val y.val)
   map_add' x y := Subtype.ext (map_add σ x.val y.val)
-  commutes' r := Subtype.ext (by
-    simp only [Valuation.HasExtension.val_algebraMap]
-    exact σ.commutes (r : K))
+  map_smul' r x := Subtype.ext (by
+    simp [Algebra.smul_def, Valuation.HasExtension.val_algebraMap])
 
 @[simp]
 theorem coe_integerAlgEquivOfMemInteger_apply (σ : L ≃ₐ[K] L)

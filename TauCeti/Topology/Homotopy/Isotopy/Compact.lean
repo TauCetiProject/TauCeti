@@ -65,7 +65,7 @@ include E
 `Y` is a compact connected topological manifold without boundary, every time slice of an isotopy
 starting at a homeomorphism `f₀ : X ≃ₜ Y` is surjective: composed with `f₀⁻¹`, it is a continuous
 injection of `Y` into itself, which is onto by invariance of domain. -/
-theorem Isotopy.surjective_apply (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
+theorem Isotopy.surjective_apply (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy f₀.toContinuousMap f₁)
     (t : I) : Surjective fun x ↦ F (t, x) := by
   have hg : Surjective fun y ↦ F (t, f₀.symm y) :=
     Continuous.surjective_of_injective (E := E) (F := E) (F.continuous.comp (by fun_prop))
@@ -77,7 +77,7 @@ connected topological manifold without boundary, a map `f₁ : C(X, Y)` is isoto
 homeomorphism `f₀ : X ≃ₜ Y` exactly when it is ambient isotopic to `f₀`, that is `f₁ = Φ₁ ∘ f₀`
 for some ambient isotopy `Φ` of `Y`. -/
 theorem isotopic_iff_ambientIsotopic (f₀ : X ≃ₜ Y) (f₁ : C(X, Y)) :
-    Isotopic (f₀ : C(X, Y)) f₁ ↔ AmbientIsotopic (f₀ : C(X, Y)) f₁ := by
+    Isotopic f₀.toContinuousMap f₁ ↔ AmbientIsotopic f₀.toContinuousMap f₁ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isotopic f₀.isEmbedding⟩
   obtain ⟨F⟩ := isotopic_def.1 h
   exact F.ambientIsotopic_of_surjective (E := E) f₀ (F.surjective_apply (E := E) f₀)

@@ -13,7 +13,13 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Convex.Uniform.Rpow
 import TauCeti.Analysis.InnerProductSpace.Clarkson
+import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 
 /-!
 # Uniform convexity of `Lᵖ` spaces for `1 < p < ∞`
@@ -36,17 +42,40 @@ pointwise Clarkson inequality `TauCeti.norm_add_rpow_add_norm_sub_rpow_le` gives
 
 `‖f + g‖ ^ p + ‖f - g‖ ^ p ≤ 2 ^ (p - 1) * (‖f‖ ^ p + ‖g‖ ^ p)`,
 
-which yields an explicit modulus of convexity.
+which yields an explicit modulus of convexity. For `p ≤ 2`, integrating
+`TauCeti.norm_add_rpow_add_norm_sub_rpow_le_two_mul` gives instead
+`‖f + g‖ ^ p + ‖f - g‖ ^ p ≤ 2 * (‖f‖ ^ p + ‖g‖ ^ p)`. Both integrate a two-point bound
+(`MeasureTheory.Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall`), as does the uniform
+convexity estimate.
+
+For scalar `Lp` with Hölder conjugates `p` and `q` and `1 < p ≤ 2`, the pointwise complex
+inequality and two-coordinate Minkowski give the **second Clarkson inequality**:
+`‖f + g‖ ^ q + ‖f - g‖ ^ q ≤ 2 * (‖f‖ ^ p + ‖g‖ ^ p) ^ (q - 1)`.
+For `2 ≤ p < ∞` its dual is the **mixed Clarkson inequality**
+`‖f + g‖ ^ p + ‖f - g‖ ^ p ≤ 2 * (‖f‖ ^ q + ‖g‖ ^ q) ^ (p - 1)`: testing `f + g` and `f - g`
+against their extremal functions `‖u‖ ^ (p - 2) u` in `L^q` reduces it to the second Clarkson
+inequality in `L^q` and Hölder's inequality in `ℝ²`. In terms of `a = (‖f + g‖, ‖f - g‖)` and
+`b = (‖f‖, ‖g‖)` these give `‖a‖_p ≤ 2 ^ (1 / p) ‖b‖_p` for `p ≤ 2`, `‖a‖_q ≤ 2 ^ (1 / q) ‖b‖_p`
+for `1 < p ≤ 2` and `‖a‖_p ≤ 2 ^ (1 / p) ‖b‖_q` for `2 ≤ p < ∞`.
 
 ## Main statements
 
 * `MeasureTheory.Lp.norm_add_rpow_add_norm_sub_rpow_le`: Clarkson's inequality for `Lᵖ`,
   `2 ≤ p < ∞`.
+* `MeasureTheory.Lp.norm_add_rpow_add_norm_sub_rpow_le_two_mul`: Clarkson's inequality for
+  `Lᵖ`, `p ≤ 2`.
+* `MeasureTheory.Lp.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate`: the second
+  Clarkson inequality for scalar `Lᵖ`, `1 < p ≤ 2`.
+* `MeasureTheory.Lp.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le`: the mixed
+  Clarkson inequality for scalar `Lᵖ`, `2 ≤ p < ∞`.
 * `MeasureTheory.Lp.exists_forall_norm_add_rpow_add_mul_norm_sub_rpow_le`: the uniform convexity
   estimate for `Lᵖ`, `1 < p < ∞`, with values in a uniformly convex space.
 * `MeasureTheory.Lp.uniformConvexSpace`: `Lp E p μ` is uniformly convex for `1 < p < ∞`.
 * `MeasureTheory.Lp.surjective_inclusionInDoubleDual`: for complete uniformly convex `E`,
   `Lp E p μ` is reflexive for `1 < p < ∞`.
+* `MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_antilipschitz`: the same for a Banach space
+  `E` that embeds into a uniformly convex Banach space by an antilipschitz bounded linear map, for
+  example a Sobolev space with its graph norm.
 
 ## References
 
@@ -54,11 +83,14 @@ which yields an explicit modulus of convexity.
 * M. M. Day, *Some more uniformly convex spaces*, Bull. Amer. Math. Soc. 47 (1941), 504–507.
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
   Theorem 4.10.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I*,
+  Springer, 2016, §2.2, for Clarkson's inequalities as norm bounds of `(f, g) ↦ (f + g, f - g)`
+  and the duality between the two mixed forms.
 -/
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory.Lp
 
@@ -75,20 +107,121 @@ satisfies the parallelogram identity,
 theorem norm_add_rpow_add_norm_sub_rpow_le (hp : 2 ≤ p) (hp_top : p ≠ ∞) (f g : Lp E p μ) :
     ‖f + g‖ ^ p.toReal + ‖f - g‖ ^ p.toReal ≤
       2 ^ (p.toReal - 1) * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) := by
-  have hp0 : p ≠ 0 := (lt_of_lt_of_le (by norm_num) hp).ne'
   have hq : 2 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
-  have hint (h : Lp E p μ) : Integrable (fun x ↦ ‖h x‖ ^ p.toReal) μ :=
-    (Lp.memLp h).integrable_norm_rpow hp0 hp_top
-  rw [← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top, ← Lp.integral_norm_rpow_eq_norm_rpow hp0
-    hp_top, ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top f,
-    ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top g, ← integral_add (hint _) (hint _),
-    ← integral_add (hint _) (hint _), ← integral_const_mul]
-  refine integral_mono_ae ((hint _).add (hint _)) (((hint _).add (hint _)).const_mul _) ?_
-  filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g] with x hadd hsub
-  simpa only [hadd, hsub, Pi.add_apply, Pi.sub_apply] using
-    TauCeti.norm_add_rpow_add_norm_sub_rpow_le hq (f x) (g x)
+  simpa only [one_mul] using norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall (δ := 1)
+    (fun a b ↦ by simpa only [one_mul] using TauCeti.norm_add_rpow_add_norm_sub_rpow_le hq a b) f g
+
+/-- **Clarkson's inequality for `p ≤ 2`.** For `p ≤ 2` and `f g : Lp E p μ`, where the norm
+of `E` satisfies the parallelogram identity,
+`‖f + g‖ ^ p + ‖f - g‖ ^ p ≤ 2 * (‖f‖ ^ p + ‖g‖ ^ p)`. -/
+theorem norm_add_rpow_add_norm_sub_rpow_le_two_mul (hp : p ≤ 2) (f g : Lp E p μ) :
+    ‖f + g‖ ^ p.toReal + ‖f - g‖ ^ p.toReal ≤ 2 * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) := by
+  have hq : p.toReal ≤ 2 := by simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top hp
+  simpa only [one_mul] using norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall (δ := 1)
+    (fun a b ↦ by
+      simpa only [one_mul] using
+        TauCeti.norm_add_rpow_add_norm_sub_rpow_le_two_mul ENNReal.toReal_nonneg hq a b) f g
 
 end Clarkson
+
+/-- **Clarkson’s second inequality** for scalar `Lᵖ` over `ℝ` or `ℂ`: for Hölder conjugates
+`p.toReal` and `q` with `p.toReal ≤ 2`, the sum of the `q`-th powers of the norms of
+`f + g` and `f - g` is bounded by `2 * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) ^ (q - 1)`.
+See Clarkson, *Uniformly convex spaces* (1936), Theorem 2. -/
+theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate {𝕜 : Type*} [RCLike 𝕜] {q : ℝ}
+    (hpq : p.toReal.HolderConjugate q) (hp : p.toReal ≤ 2) (f g : Lp 𝕜 p μ) :
+    ‖f + g‖ ^ q + ‖f - g‖ ^ q ≤ 2 * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) ^ (q - 1) := by
+  obtain ⟨hp0, hpt⟩ := ENNReal.toReal_pos_iff.mp hpq.pos
+  have : Fact (1 ≤ p) := ⟨le_of_not_gt fun h ↦
+    hpq.lt.not_ge (by simpa using ENNReal.toReal_mono ENNReal.one_ne_top h.le)⟩
+  set r := q - 1 with hr_def
+  have hr : 1 ≤ r := by
+    rw [hr_def]
+    nlinarith [hpq.sub_one_mul_conj, mul_nonneg (sub_nonneg.mpr hp) hpq.symm.sub_one_pos.le]
+  have hpr : p.toReal * r = q := by rw [hr_def, mul_comm, hpq.symm.sub_one_mul_conj]
+  have hr₀ : 0 < r := zero_lt_one.trans_le hr
+  let u (f : Lp 𝕜 p μ) (x : α) := ‖f x‖ ^ p.toReal
+  have hu (f : Lp 𝕜 p μ) : Integrable (u f) μ := (Lp.memLp f).integrable_norm_rpow hp0.ne' hpt.ne
+  have hint (f : Lp 𝕜 p μ) : ∫ x, u f x ∂μ = ‖f‖ ^ p.toReal :=
+    integral_norm_rpow_eq_norm_rpow hp0.ne' hpt.ne f
+  have hpow (x : ℝ) (hx : 0 ≤ x) : |x ^ p.toReal| ^ r = x ^ q := by
+    rw [abs_of_nonneg (Real.rpow_nonneg hx _), ← Real.rpow_mul hx, hpr]
+  have hptwise : ∀ᵐ x ∂μ, (|u (f + g) x| ^ r + |u (f - g) x| ^ r) ^ r⁻¹ ≤
+      2 ^ r⁻¹ * (u f x + u g x) := by
+    filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g] with x hadd hsub
+    have he (a : 𝕜) : ‖RCLike.map 𝕜 ℂ a‖ = ‖a‖ := RCLike.norm_to_complex a
+    have hc := Complex.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate
+      hpq hp (RCLike.map 𝕜 ℂ (f x)) (RCLike.map 𝕜 ℂ (g x))
+    rw [← map_add, ← map_sub] at hc
+    have hs : ‖f x + g x‖ ^ q + ‖f x - g x‖ ^ q ≤ 2 * (u f x + u g x) ^ r := by
+      simpa only [he] using hc
+    simp only [Pi.add_apply, Pi.sub_apply] at hadd hsub
+    simp only [u, hpow _ (norm_nonneg _), hadd, hsub]
+    exact (Real.rpow_inv_le_mul_iff (by positivity) zero_le_two (by positivity) hr₀).2 hs
+  have h := TauCeti.abs_integral_pair_rpow_le_of_ae_le hr
+    (((hu f).add (hu g)).const_mul _) hptwise
+  simp only [integral_const_mul, Pi.add_apply, integral_add (hu f) (hu g), hint,
+    hpow _ (norm_nonneg (f + g)), hpow _ (norm_nonneg (f - g))] at h
+  exact (Real.rpow_inv_le_mul_iff (by positivity) zero_le_two (by positivity) hr₀).1 h
+
+/-- **Clarkson's mixed inequality** for scalar `Lᵖ`, `2 ≤ p < ∞`: for Hölder conjugates
+`p.toReal` and `q`,
+`‖f + g‖ ^ p + ‖f - g‖ ^ p ≤ 2 * (‖f‖ ^ q + ‖g‖ ^ q) ^ (p - 1)`.
+This is the inequality dual to the second Clarkson inequality in `L^q`,
+`MeasureTheory.Lp.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate`. -/
+theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le {𝕜 : Type*} [RCLike 𝕜]
+    {q : ℝ} (hpq : p.toReal.HolderConjugate q) (hp : 2 ≤ p.toReal) (f g : Lp 𝕜 p μ) :
+    ‖f + g‖ ^ p.toReal + ‖f - g‖ ^ p.toReal ≤ 2 * (‖f‖ ^ q + ‖g‖ ^ q) ^ (p.toReal - 1) := by
+  obtain ⟨hp0, hpt⟩ := ENNReal.toReal_pos_iff.mp hpq.pos
+  set r := p.toReal
+  set q' := ENNReal.ofReal q
+  have hq' : q'.toReal = q := ENNReal.toReal_ofReal hpq.symm.nonneg
+  have : p.HolderConjugate q' := ENNReal.HolderConjugate.of_toReal (by rwa [hq'])
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q'⟩
+  have : Fact (1 ≤ q') := ⟨ENNReal.HolderConjugate.one_le q' p⟩
+  have hq2 : q ≤ 2 := by nlinarith [hpq.sub_one_mul_conj, hpq.symm.lt]
+  -- Test `f + g` and `f - g` against their extremal functions `Φ` and `Ψ` in `L^q`.
+  have hext := exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul 𝕜 (H := 𝕜) (q := q') hpt.ne (μ := μ)
+  obtain ⟨Φ, hΦ, -, hΦu⟩ := hext (f + g)
+  obtain ⟨Ψ, hΨ, -, hΨv⟩ := hext (f - g)
+  have hpair : ∀ᵐ x ∂μ, ⟪f x, (Φ + Ψ) x⟫_𝕜 + ⟪g x, (Φ - Ψ) x⟫_𝕜 =
+      ((‖(f + g) x‖ ^ r : ℝ) : 𝕜) + ((‖(f - g) x‖ ^ r : ℝ) : 𝕜) := by
+    filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g, Lp.coeFn_add Φ Ψ, Lp.coeFn_sub Φ Ψ,
+      hΦu, hΨv] with x h₁ h₂ h₃ h₄ h₅ h₆
+    rw [← h₅, ← h₆, h₁, h₂, h₃, h₄]
+    simp only [Pi.add_apply, Pi.sub_apply, inner_add_left, inner_add_right, inner_sub_left,
+      inner_sub_right]; ring
+  have hint (h : Lp 𝕜 p μ) : Integrable (fun x => ((‖h x‖ ^ r : ℝ) : 𝕜)) μ :=
+    ((Lp.memLp h).integrable_norm_rpow hp0.ne' hpt.ne).ofReal
+  set S := ‖f + g‖ ^ r + ‖f - g‖ ^ r
+  -- Integrating `hpair` expresses `S` through the two pairings.
+  have hS : ((S : ℝ) : 𝕜) = ∫ x, ⟪f x, (Φ + Ψ) x⟫_𝕜 ∂μ + ∫ x, ⟪g x, (Φ - Ψ) x⟫_𝕜 ∂μ := by
+    rw [← integral_add ((Lp.memLp f).integrable_inner_of_holderConjugate (Lp.memLp _))
+      ((Lp.memLp g).integrable_inner_of_holderConjugate (Lp.memLp _)), integral_congr_ae hpair,
+      integral_add (hint _) (hint _)]
+    simp only [integral_ofReal, r, Lp.integral_norm_rpow_eq_norm_rpow hp0.ne' hpt.ne, S,
+      RCLike.ofReal_add]
+  -- Hölder's inequality for the pairing of `Lᵖ` with `L^q`.
+  have hH (u : Lp 𝕜 p μ) (v : Lp 𝕜 q' μ) : ‖∫ x, ⟪u x, v x⟫_𝕜 ∂μ‖ ≤ ‖u‖ * ‖v‖ := by
+    rw [← MemLp.innerLpCLM_apply (Lp.memLp u)]
+    exact ((Lp.memLp u).innerLpCLM 𝕜).le_of_opNorm_le (MemLp.norm_innerLpCLM_le _) v
+  -- Hölder's inequality in `ℝ²` and absorbing a power of `S` conclude.
+  have key := Real.le_mul_sum_rpow_rpow_of_le_sum_mul (s := Finset.univ) (a := ![‖f‖, ‖g‖])
+    (b := ![‖Φ + Ψ‖, ‖Φ - Ψ‖]) (S := S) hpq zero_le_two (by simp [Fin.forall_fin_two])
+    (by simp [Fin.forall_fin_two])
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at key
+  refine key ?_ ?_
+  · calc S = ‖((S : ℝ) : 𝕜)‖ := by rw [RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+      _ ≤ _ := by rw [hS]; exact (norm_add_le _ _).trans (add_le_add (hH _ _) (hH _ _))
+  -- The second Clarkson inequality in `L^q` bounds the test functions by `S`.
+  · have hc := norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate (p := q') (q := r)
+      (by rw [hq']; exact hpq.symm) (by rwa [hq']) Φ Ψ
+    rw [hq'] at hc
+    have hpow {u : Lp 𝕜 p μ} {v : Lp 𝕜 q' μ} (h : ‖v‖ ≤ ‖u‖ ^ (r - 1)) : ‖v‖ ^ q ≤ ‖u‖ ^ r := by
+      rw [← hpq.sub_one_mul_conj, Real.rpow_mul (norm_nonneg u)]
+      exact Real.rpow_le_rpow (norm_nonneg v) h hpq.symm.nonneg
+    exact hc.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity)
+      (add_le_add (hpow hΦ) (hpow hΨ)) (by linarith)) zero_le_two)
 
 section UniformConvex
 
@@ -102,21 +235,9 @@ theorem exists_forall_norm_add_rpow_add_mul_norm_sub_rpow_le (hp : 1 < p) (hp_to
     {η : ℝ} (hη : 0 < η) :
     ∃ δ, 0 < δ ∧ ∀ f g : Lp E p μ, ‖f + g‖ ^ p.toReal + δ * ‖f - g‖ ^ p.toReal ≤
       (2 ^ (p.toReal - 1) + δ * η) * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
   have hq : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp
   obtain ⟨δ, hδ, h⟩ := TauCeti.exists_forall_norm_add_rpow_add_mul_norm_sub_rpow_le (E := E) hq hη
-  refine ⟨δ, hδ, fun f g ↦ ?_⟩
-  have hint (h : Lp E p μ) : Integrable (fun x ↦ ‖h x‖ ^ p.toReal) μ :=
-    (Lp.memLp h).integrable_norm_rpow hp0 hp_top
-  have hnorm (h : Lp E p μ) : ‖h‖ ^ p.toReal = ∫ x, ‖h x‖ ^ p.toReal ∂μ :=
-    (Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top h).symm
-  rw [hnorm (f + g), hnorm (f - g), hnorm f, hnorm g, ← integral_const_mul,
-    ← integral_add (hint _) ((hint _).const_mul _), ← integral_add (hint _) (hint _),
-    ← integral_const_mul]
-  refine integral_mono_ae ((hint _).add ((hint _).const_mul _))
-    (((hint _).add (hint _)).const_mul _) ?_
-  filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g] with x hadd hsub
-  simpa only [hadd, hsub, Pi.add_apply, Pi.sub_apply] using h (f x) (g x)
+  exact ⟨δ, hδ, norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall h⟩
 
 /-- **`Lᵖ` is uniformly convex for `1 < p < ∞`** when `E` is a uniformly convex real normed
 space. -/
@@ -160,5 +281,21 @@ theorem surjective_inclusionInDoubleDual {𝕜 : Type*} [RCLike 𝕜] [Fact (1 �
   letI : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   have := uniformConvexSpace (E := E) (μ := μ) hp hp_top
   TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace
+
+/-- **`Lᵖ` is reflexive for `1 < p < ∞`** when `E` is a real or complex Banach space that embeds
+into a uniformly convex Banach space `F` by an antilipschitz bounded linear map `T`. The norm of `E`
+itself need not be uniformly convex: composition with `T` embeds `Lp E p μ` into the reflexive space
+`Lp F p μ`, again antilipschitz. -/
+theorem surjective_inclusionInDoubleDual_of_antilipschitz {𝕜 F : Type*} [RCLike 𝕜]
+    [Fact (1 ≤ p)] [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] [UniformConvexSpace F] (hp : 1 < p) (hp_top : p ≠ ∞) (T : E →L[𝕜] F)
+    {K : NNReal} (hT : AntilipschitzWith K T) :
+    Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 (Lp E p μ)) := by
+  refine (T.compLpL p μ).surjective_inclusionInDoubleDual_of_antilipschitz
+    ((T.compLpL p μ).antilipschitz_of_bound (K := K) fun f ↦ Lp.norm_le_mul_norm_of_ae_le_mul ?_)
+    (surjective_inclusionInDoubleDual hp hp_top)
+  filter_upwards [T.coeFn_compLpL f] with x hx
+  rw [hx]
+  exact T.bound_of_antilipschitz hT (f x)
 
 end MeasureTheory.Lp

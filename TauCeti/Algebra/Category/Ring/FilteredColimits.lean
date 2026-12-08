@@ -48,7 +48,7 @@ theorem exists_stage_finite_relation_matrix
   refine ⟨row, Matrix.toLin' (Matrix.of
     (fun rowIndex columnIndex ↦ entry (rowIndex, columnIndex))), ?_⟩
   intro rowIndex columnIndex
-  rw [Matrix.toLin'_apply, Matrix.mulVec_single_one]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
   exact hb (rowIndex, columnIndex)
 
 end TauCeti.CommRingCat

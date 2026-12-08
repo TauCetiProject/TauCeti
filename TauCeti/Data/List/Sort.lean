@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.List.Lex
+public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Interval.Set.Defs
@@ -18,7 +20,8 @@ entry, if any, is at most the new one.
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
-insertion sort (`List.Perm.insertionSort_eq`).
+insertion sort (`List.Perm.insertionSort_eq`). A decreasing list is lexicographically at least
+every subpermutation of itself (`List.SortedGE.lex_le_of_subperm`).
 
 ## Consecutive entries of a sorted list
 
@@ -51,6 +54,28 @@ theorem sortedLE_append_singleton {l : List α} {a : α} :
 section LinearOrder
 
 variable {β : Type*} [LinearOrder β]
+
+/-- A decreasing list is lexicographically at least every subpermutation of itself. -/
+theorem SortedGE.lex_le_of_subperm {l s : List β} (hs : s.SortedGE) (h : l <+~ s) :
+    l ≤ s := by
+  induction s generalizing l with
+  | nil =>
+    have hl := subperm_nil.mp h
+    subst l
+    exact le_rfl
+  | cons b s ih =>
+    cases l with
+    | nil =>
+      exact le_of_lt ((lt_iff_lex_lt _ _).mpr .nil)
+    | cons a l =>
+      have hs' := sortedGE_cons.mp hs
+      have hab : a ≤ b := by
+        rcases mem_cons.mp (h.subset mem_cons_self) with rfl | ha
+        · exact le_rfl
+        · exact hs'.1 a ha
+      rcases hab.lt_or_eq with hab | rfl
+      · exact le_of_lt ((lt_iff_lex_lt _ _).mpr (.rel hab))
+      · exact List.cons_le_cons a (ih hs'.2 ((subperm_cons _).mp h))
 
 /-- Inserting two entries into a list in either order gives the same list. -/
 theorem orderedInsert_comm (a b : β) (s : List β) :

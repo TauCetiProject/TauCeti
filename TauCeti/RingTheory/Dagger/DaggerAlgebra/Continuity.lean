@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Dagger.DaggerAlgebra.FaithfullyFlat
 import TauCeti.RingTheory.Dagger.QuotientCompletion
 import TauCeti.RingTheory.Dagger.Radius
 import TauCeti.RingTheory.Dagger.TateLift
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Automatic continuity and the canonical topology of dagger algebras

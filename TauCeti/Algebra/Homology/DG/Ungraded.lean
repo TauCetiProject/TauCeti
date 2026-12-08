@@ -124,6 +124,11 @@ theorem map_one (hd : IsUngradedDGAlgebra d) : d 1 = 0 := by
   simp only [mul_one, one_mul] at h
   simpa using h
 
+/-- The Leibniz rule of an ungraded differential algebra for its left action on itself:
+`d (a • x) = a • d x + d a • x`. -/
+theorem map_smul_left (hd : IsUngradedDGAlgebra d) (a x : A) : d (a • x) = a • d x + d a • x := by
+  rw [smul_eq_mul, smul_eq_mul, smul_eq_mul, hd.map_mul, add_comm]
+
 /-- An ungraded differential algebra is an ungraded differential right module over itself. -/
 theorem isUngradedDGRightModule (hd : IsUngradedDGAlgebra d) : IsUngradedDGRightModule d d where
   map_smul a b := by simp [hd.map_mul]

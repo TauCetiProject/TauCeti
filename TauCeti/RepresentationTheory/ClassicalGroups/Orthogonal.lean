@@ -63,7 +63,7 @@ theorem orthogonalGroupToGL_coe (g : Matrix.orthogonalGroup (Fin n) k) :
       LinearMap.congr_fun (Matrix.UnitaryGroup.coe_toGL g) v
     _ = (g : Matrix (Fin n) (Fin n) k) *ᵥ v := by
       simpa only [Matrix.UnitaryGroup.toLin'] using
-        Matrix.toLin'_apply (g : Matrix (Fin n) (Fin n) k) v
+        Matrix.mulVecLin_apply (g : Matrix (Fin n) (Fin n) k) v
 
 /-- The canonical inclusion of the orthogonal group into the general linear group is injective. -/
 theorem orthogonalGroupToGL_injective : Function.Injective (orthogonalGroupToGL k n) := by

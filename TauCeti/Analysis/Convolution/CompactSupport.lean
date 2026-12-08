@@ -22,14 +22,25 @@ functions. It still behaves like one locally:
   (`HasCompactSupport.ae_convolutionExistsAt_right`) and is locally integrable
   (`HasCompactSupport.locallyIntegrable_convolution_right`);
 * if `f ∈ Lᵖ`, `1 ≤ p`, then `K ⋆ f` lies in `Lᵖ` on every bounded set
-  (`HasCompactSupport.memLp_convolution_right_of_isBounded`).
+  (`HasCompactSupport.memLp_convolution_right_of_isBounded`); quantitatively, on `ball 0 R` and
+  for `f` vanishing off `ball 0 R'`, `‖K ⋆ f‖_{Lᵖ(ball 0 R)}` is at most `‖L‖` times the `L¹` norm
+  of `K` on `ball 0 (R + R')` times `‖f‖_{Lᵖ(ball 0 R')}`
+  (`MeasureTheory.eLpNorm_convolution_restrict_ball_le`), so `f ↦ K ⋆ f` is bounded from
+  `Lᵖ(ball 0 R')` to `Lᵖ(ball 0 R)`
+  (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le`);
+* `K ⋆ (f - f') = K ⋆ f - K ⋆ f'` almost everywhere for `f`, `f'` integrable with compact support
+  (`HasCompactSupport.ae_convolution_sub_right`).
 
-All three follow from one observation. At a point `x` of the closed ball `closedBall 0 R`, the
+All of these follow from one observation. At a point `x` of the closed ball `closedBall 0 R`, the
 convolution `(K ⋆ f) x = ∫ L (K t) (f (x - t)) dt` only sees `K` on the compact set of differences
 `closedBall 0 R - tsupport f`, so `K` may be replaced there by its indicator on that set
 (`MeasureTheory.indicator_convolution_eq_of_forall_sub_mem`), which is integrable. The convolution
 of two integrable functions exists almost everywhere and is integrable, and Young's inequality
 (`MeasureTheory.eLpNorm_convolution_le`) bounds it in `Lᵖ`.
+
+Finally, if the kernel `K` is continuous with compact support, the convolution `K ⋆ g p` is jointly
+continuous in the point and in a parameter `p` on which `g` depends continuously
+(`HasCompactSupport.continuousOn_uncurry_convolution_left`).
 
 ## References
 
@@ -90,6 +101,16 @@ theorem _root_.HasCompactSupport.ae_convolutionExistsAt_right (hfc : HasCompactS
   exact (convolutionExistsAt_indicator_iff_of_forall_sub_mem L
     (mem_image_sub_closedBall_prod (mem_closedBall_zero_iff.2 hxk))).1 (hx k)
 
+/-- **Convolution with a locally integrable kernel is additive almost everywhere** on compactly
+supported integrable functions: `K ⋆ (f - f') = K ⋆ f - K ⋆ f'` almost everywhere. -/
+theorem _root_.HasCompactSupport.ae_convolution_sub_right {f' : G → E'}
+    (hfc : HasCompactSupport f) (hfc' : HasCompactSupport f') (hK : LocallyIntegrable K μ)
+    (hf : Integrable f μ) (hf' : Integrable f' μ) :
+    ∀ᵐ x ∂μ, (K ⋆[L, μ] (f - f')) x = (K ⋆[L, μ] f) x - (K ⋆[L, μ] f') x := by
+  filter_upwards [hfc.ae_convolutionExistsAt_right L hK hf,
+    hfc'.ae_convolutionExistsAt_right L hK hf'] with x h h'
+  exact h.distrib_sub h'
+
 /-- **The convolution of a locally integrable kernel with a compactly supported integrable
 function is locally integrable.** -/
 theorem _root_.HasCompactSupport.locallyIntegrable_convolution_right (hfc : HasCompactSupport f)
@@ -121,6 +142,73 @@ theorem _root_.HasCompactSupport.memLp_convolution_right_of_isBounded (hfc : Has
   exact (ae_restrict_iff' measurableSet_closedBall).2 (.of_forall fun x hx ↦
     indicator_convolution_eq_of_forall_sub_mem L (mem_image_sub_closedBall_prod hx))
 
+/-- **Young's inequality on a ball.** On `ball 0 R`, the convolution of `K` with a function `f`
+vanishing off `ball 0 R'` only sees `K` on `ball 0 R''` for `R + R' ≤ R''`, so for `1 ≤ p`
+
+`‖K ⋆ f‖_{Lᵖ(ball 0 R)} ≤ ‖L‖ ‖1_{ball 0 R''} K‖₁ ‖f‖_{Lᵖ(ball 0 R')}`. -/
+theorem eLpNorm_convolution_restrict_ball_le {R R' R'' : ℝ} (hR : R + R' ≤ R'')
+    (hK : AEStronglyMeasurable K μ) (hf : AEStronglyMeasurable f μ)
+    (hfs : ∀ y ∉ ball (0 : G) R', f y = 0) {p : ENNReal} (hp : 1 ≤ p) :
+    eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) ≤
+      ‖L‖ₑ * eLpNorm ((ball (0 : G) R'').indicator K) 1 μ *
+        eLpNorm f p (μ.restrict (ball 0 R')) := by
+  have hsupp : Function.support f ⊆ ball 0 R' := fun y hy ↦ by_contra fun h ↦ hy (hfs y h)
+  calc eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R))
+      = eLpNorm ((ball (0 : G) R'').indicator K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) := by
+        refine eLpNorm_congr_ae ((ae_restrict_iff' measurableSet_ball).2 (ae_of_all _ fun x hx ↦
+          (indicator_convolution_eq_of_forall_sub_mem L fun t ht ↦ ?_).symm))
+        have hxt := mem_ball_zero_iff.1 (hsupp ht)
+        rw [mem_ball_zero_iff] at hx ⊢
+        calc ‖t‖ = ‖x - (x - t)‖ := by rw [sub_sub_cancel]
+          _ ≤ ‖x‖ + ‖x - t‖ := norm_sub_le _ _
+          _ < R'' := (add_lt_add hx hxt).trans_le hR
+    _ ≤ eLpNorm ((ball (0 : G) R'').indicator K ⋆[L, μ] f) p μ := eLpNorm_restrict_le _ _ _ _
+    _ ≤ _ := by
+        rw [eLpNorm_restrict_eq_of_support_subset hf hsupp]
+        exact eLpNorm_convolution_le L (hK.indicator measurableSet_ball) hf hp
+
+/-- **Convolution with a locally integrable kernel is bounded on `Lᵖ` of a ball.** For `1 ≤ p` there
+is a finite `C` with `‖K ⋆ f‖_{Lᵖ(ball 0 R)} ≤ C ‖f‖_{Lᵖ(ball 0 R')}` for every a.e.-strongly
+measurable `f` vanishing off `ball 0 R'`. -/
+theorem LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le (hK : LocallyIntegrable K μ)
+    (R R' : ℝ) {p : ENNReal} (hp : 1 ≤ p) :
+    ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ {f : G → E'}, AEStronglyMeasurable f μ →
+      (∀ y ∉ ball (0 : G) R', f y = 0) →
+      eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) ≤ C * eLpNorm f p (μ.restrict (ball 0 R')) :=
+  ⟨‖L‖ₑ * eLpNorm ((ball (0 : G) (R + R')).indicator K) 1 μ,
+    ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
+      (((hK.integrableOn_isCompact (isCompact_closedBall 0 (R + R'))).mono_set
+        ball_subset_closedBall).integrable_indicator measurableSet_ball)).eLpNorm_ne_top,
+    fun hf hfs ↦ eLpNorm_convolution_restrict_ball_le L le_rfl hK.aestronglyMeasurable hf hfs hp⟩
+
 end Proper
+
+section Parametric
+
+variable [TopologicalSpace G] [AddGroup G] [IsTopologicalAddGroup G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+
+/-- **Joint continuity of the convolutions of a fixed compactly supported kernel with a family of
+functions.** If `K` is continuous with compact support and `(p, x) ↦ g p x` is continuous on
+`s ×ˢ univ`, then so is `(p, x) ↦ (K ⋆ g p) x`. In
+`MeasureTheory.continuousOn_convolution_right_with_param` the family has compact support
+instead. -/
+theorem _root_.HasCompactSupport.continuousOn_uncurry_convolution_left {P : Type*}
+    [TopologicalSpace P] {g : P → G → E'} {s : Set P} (hKc : HasCompactSupport K)
+    (hK : Continuous K) (hg : ContinuousOn (Function.uncurry g) (s ×ˢ univ)) :
+    ContinuousOn (Function.uncurry fun p ↦ K ⋆[L, μ] g p) (s ×ˢ univ) := by
+  have hf : ContinuousOn (Function.uncurry fun (q : P × G) t ↦ L (K t) (g q.1 (q.2 - t)))
+      ((s ×ˢ univ) ×ˢ univ) := by
+    have h : ContinuousOn (fun r : (P × G) × G ↦ g r.1.1 (r.1.2 - r.2)) ((s ×ˢ univ) ×ˢ univ) :=
+      hg.comp (f := fun r : (P × G) × G ↦ (r.1.1, r.1.2 - r.2)) (by fun_prop)
+        fun r hr ↦ ⟨hr.1.1, mem_univ _⟩
+    exact (L.continuous.comp (hK.comp continuous_snd)).continuousOn.clm_apply h
+  have h := continuousOn_integral_bilinear_of_locally_integrable_of_compact_support
+    (μ := μ) (g := fun _ : G ↦ (1 : ℝ)) (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) hKc hf
+    (fun q t _ ht ↦ by simp [image_eq_zero_of_notMem_tsupport ht])
+    (integrableOn_const hKc.measure_lt_top.ne)
+  simpa [Function.uncurry_def, convolution_def] using h
+
+end Parametric
 
 end MeasureTheory

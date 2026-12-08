@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.OscillatoryIntegral
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -49,6 +50,10 @@ near the diagonal of properly supported operators.
 * `TauCeti.Amplitude.smulPositions`: the product `φ(x, y) a(x, y, ξ)` with a smooth function of the
   positions, an amplitude of the same order; cutoffs `φ(x, y) = χ(x - y)` localize the kernel near
   the diagonal.
+* `TauCeti.Amplitude.norm_iteratedFDeriv_slice_le` and
+  `TauCeti.Amplitude.exists_norm_iteratedFDeriv_slice_apply_le`: bounds `C ⟨ξ⟩^m` on the
+  derivatives of the input slices `y ↦ a(x, y, ξ)` from the mixed derivatives `∂_y^γ a`, and on
+  those of `y ↦ a(x, y, ξ) (u y)` for a Schwartz function `u` by the Leibniz rule.
 * `TauCeti.Amplitude.HasProperInputSupport`: for output positions in a compact set, the amplitude
   vanishes for input positions outside a compact set; then its estimates hold uniformly in `y`
   for `x` in a compact set (`TauCeti.Amplitude.HasProperInputSupport.exists_bound`). Amplitudes
@@ -399,38 +404,83 @@ theorem iteratedFDerivAlong_amplitudeDirections_nil_ofRight (b : Symbol n V W m)
 
 section BoundedFrequencySupport
 
-/-- A smooth coefficient vanishing at every frequency of norm at least `R` satisfies the
-amplitude estimates of every order. -/
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+/-- A family of coefficients `f p`, smooth in `(x, y, ξ)` and `p` together and vanishing at every
+frequency of norm at least `R`, satisfies the amplitude estimates of every order on a compact set
+`S` of positions and parameters, with constants independent of `p`. -/
 private theorem exists_bound_of_forall_le_norm_eq_zero
-    {f : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
-    (hf : ContDiff ℝ ∞ f) (R : ℝ) (hR : ∀ x y ξ, R ≤ ‖ξ‖ → f (x, y, ξ) = 0) (s : ℝ)
-    {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K)
+    {f : P → CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hf : ContDiff ℝ ∞
+      fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦ f s.2 s.1)
+    (R : ℝ) (hR : ∀ p x y ξ, R ≤ ‖ξ‖ → f p (x, y, ξ) = 0) (s : ℝ)
+    {S : Set ((CoordinateSpace n × CoordinateSpace n) × P)} (hS : IsCompact S)
     (ds : List (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x y, (x, y) ∈ K → ∀ ξ,
-      ‖iteratedFDerivAlong ℝ ds f (x, y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (s / 2) := by
-  -- On `K × closedBall 0 R` the continuous quotient of the derivative by the weight is bounded;
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p x y, ((x, y), p) ∈ S → ∀ ξ,
+      ‖iteratedFDerivAlong ℝ ds (f p) (x, y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (s / 2) := by
+  -- On `S × closedBall 0 R` the continuous quotient of the derivative by the weight is bounded;
   -- beyond the radius `R` the coefficient vanishes on a neighbourhood, and so do its derivatives.
-  have hw : Continuous fun q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n ↦
-      (1 + ‖q.2‖ ^ 2) ^ (s / 2) :=
-    (continuous_const.add (continuous_snd.norm.pow 2)).rpow_const fun q ↦
-      Or.inl (by positivity : (0 : ℝ) < 1 + ‖q.2‖ ^ 2).ne'
-  have hD : Continuous fun q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n ↦
-      ‖iteratedFDerivAlong ℝ ds f (q.1.1, q.1.2, q.2)‖ :=
-    ((hf.iteratedFDerivAlong (m := 0) ds (by simp)).continuous.comp (by fun_prop)).norm
-  obtain ⟨M, hM⟩ := (hK.prod (isCompact_closedBall (0 : CoordinateSpace n) R))
-    |>.exists_bound_of_continuousOn (hD.div hw fun q ↦ (rpow_weight_pos q.2 _).ne').continuousOn
-  refine ⟨max M 0, le_max_right _ _, fun x y hxy ξ ↦ ?_⟩
+  have hfp (p : P) : ContDiff ℝ ∞ (f p) := hf.comp (contDiff_prodMk_left p)
+  have e (p : P) (q : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) :
+      iteratedFDerivAlong ℝ ds (f p) q = iteratedFDeriv ℝ ds.length (f p) q ds.get := by
+    simpa only [List.ofFn_get] using
+      iteratedFDerivAlong_ofFn_eq_iteratedFDeriv ((hfp p).of_le (by simp)) ds.get q
+  have hw : Continuous fun t : ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n ↦
+      (1 + ‖t.2‖ ^ 2) ^ (s / 2) :=
+    (continuous_const.add (continuous_snd.norm.pow 2)).rpow_const fun t ↦
+      Or.inl (by positivity : (0 : ℝ) < 1 + ‖t.2‖ ^ 2).ne'
+  have hD : Continuous fun t : ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n ↦
+      ‖iteratedFDerivAlong ℝ ds (f t.1.2) (t.1.1.1, t.1.1.2, t.2)‖ := by
+    have h := (hf.contDiffOn (s := Set.univ)).continuousOn_iteratedFDeriv_partial isOpen_univ
+      (k := ds.length) (by exact_mod_cast le_top)
+    have hc : Continuous fun t : ((CoordinateSpace n × CoordinateSpace n) × P) ×
+        CoordinateSpace n ↦ iteratedFDeriv ℝ ds.length (f t.1.2) (t.1.1.1, t.1.1.2, t.2) :=
+      (continuousOn_univ.1 h).comp
+        (f := fun t : ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n ↦
+          ((t.1.1.1, t.1.1.2, t.2), t.1.2)) (by fun_prop)
+    simp only [e]
+    exact (hc.eval_const ds.get).norm
+  obtain ⟨B, hB⟩ := (hS.prod (isCompact_closedBall (0 : CoordinateSpace n) R))
+    |>.exists_bound_of_continuousOn (hD.div hw fun t ↦ (rpow_weight_pos t.2 _).ne').continuousOn
+  refine ⟨max B 0, le_max_right _ _, fun p x y hxy ξ ↦ ?_⟩
   rcases le_or_gt ‖ξ‖ R with hξ | hξ
-  · have h := hM ((x, y), ξ) ⟨hxy, mem_closedBall_zero_iff.2 hξ⟩
+  · have h := hB (((x, y), p), ξ) ⟨hxy, mem_closedBall_zero_iff.2 hξ⟩
     rw [Real.norm_eq_abs] at h
     rw [← div_le_iff₀ (rpow_weight_pos ξ _)]
-    exact (le_abs_self _).trans (h.trans (le_max_left M 0))
-  · have hzero : f =ᶠ[𝓝 (x, y, ξ)] 0 := by
+    exact (le_abs_self _).trans (h.trans (le_max_left B 0))
+  · have hzero : f p =ᶠ[𝓝 (x, y, ξ)] 0 := by
       filter_upwards [(isOpen_lt continuous_const
         (continuous_norm.comp (continuous_snd.comp continuous_snd))).mem_nhds hξ] with q hq
-      exact hR q.1 q.2.1 q.2.2 hq.le
+      exact hR p q.1 q.2.1 q.2.2 hq.le
     rw [iteratedFDerivAlong_eq_zero_of_eventuallyEq_zero hzero, norm_zero]
     exact mul_nonneg (le_max_right _ _) (rpow_weight_pos ξ _).le
+
+/-- A family of coefficients `f p`, smooth in `(x, y, ξ)` and `p` together, that vanishes at
+`(x, y, ξ)` whenever `((x, y), p)` lies outside a compact set `S` or `‖ξ‖ ≥ R`, satisfies the
+amplitude estimates of every order `s`, with constants independent of `p` and of the positions. -/
+theorem exists_bound_of_forall_notMem_or_le_norm_eq_zero
+    {f : P → CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hf : ContDiff ℝ ∞
+      fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦ f s.2 s.1)
+    {S : Set ((CoordinateSpace n × CoordinateSpace n) × P)} (hS : IsCompact S) (R : ℝ)
+    (hR : ∀ p x y ξ, ((x, y), p) ∉ S ∨ R ≤ ‖ξ‖ → f p (x, y, ξ) = 0) (s : ℝ)
+    (ds : List (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p x y ξ,
+      ‖iteratedFDerivAlong ℝ ds (f p) (x, y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (s / 2) := by
+  -- On `S` this is the bound for bounded frequency support; off `S` the coefficient `f p`
+  -- vanishes on a neighbourhood, and so do its derivatives.
+  obtain ⟨C, hC, hCS⟩ := exists_bound_of_forall_le_norm_eq_zero hf R
+    (fun p x y ξ hξ ↦ hR p x y ξ (Or.inr hξ)) s hS ds
+  refine ⟨C, hC, fun p x y ξ ↦ ?_⟩
+  by_cases hxy : ((x, y), p) ∈ S
+  · exact hCS p x y hxy ξ
+  · have hzero : f p =ᶠ[𝓝 (x, y, ξ)] 0 := by
+      filter_upwards [(hS.isClosed.isOpen_compl.preimage (by fun_prop :
+        Continuous fun q : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+          ((q.1, q.2.1), p))).mem_nhds hxy] with ⟨x', y', ξ'⟩ hq
+      exact hR p x' y' ξ' (Or.inl hq)
+    rw [iteratedFDerivAlong_eq_zero_of_eventuallyEq_zero hzero, norm_zero]
+    exact mul_nonneg hC (rpow_weight_pos ξ _).le
 
 /-- A smooth coefficient vanishing at every frequency of norm at least `R`, such as the difference
 of a coefficient and an amplitude agreeing at large frequencies, is an amplitude of every order
@@ -441,8 +491,11 @@ def ofBoundedFrequencySupport
     Amplitude n V W m where
   coefficient := f
   contDiff_coefficient := hf
-  exists_bound _ hK α γ β :=
-    exists_bound_of_forall_le_norm_eq_zero hf R hR _ hK (amplitudeDirections α γ β)
+  exists_bound _ hK α γ β := by
+    -- A single coefficient is the family over a one-point parameter space.
+    obtain ⟨C, hC, h⟩ := exists_bound_of_forall_le_norm_eq_zero (P := Unit) (f := fun _ ↦ f)
+      (hf.comp contDiff_fst) R (fun _ ↦ hR) _ (hK.prod isCompact_univ) (amplitudeDirections α γ β)
+    exact ⟨C, hC, fun x y hxy ξ ↦ h () x y ⟨hxy, trivial⟩ ξ⟩
 
 @[simp]
 theorem coefficient_ofBoundedFrequencySupport
@@ -670,7 +723,7 @@ private theorem fderiv_slice_snd_apply (a : Amplitude n V W m) (x y ξ v : Coord
 
 /-- The coordinate derivatives of the input-position slice `y ↦ a(x, y, ξ)` are the mixed
 derivatives `∂_y^γ a`. -/
-private theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fin n))
+theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fin n))
     (x y ξ : CoordinateSpace n) :
     coordinateDeriv γ (fun y ↦ a.coefficient (x, y, ξ)) y =
       iteratedFDerivAlong ℝ (amplitudeDirections [] γ []) a.coefficient (x, y, ξ) := by
@@ -681,6 +734,81 @@ private theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fi
   rw [coordinateDeriv_eq_iteratedFDerivAlong,
     iteratedFDerivAlong_comp_of_hasFDerivAt hφ a.contDiff_coefficient _ (by simp)]
   simp [amplitudeDirections_def, Function.comp_def]
+
+/-- The input-position slices `y ↦ a(x, y, ξ) (u y)` of an amplitude, applied to a Schwartz
+function, are smooth. -/
+theorem contDiff_coefficient_slice_apply (a : Amplitude n V W m) (x ξ : CoordinateSpace n)
+    (u : 𝓢(CoordinateSpace n, V)) : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) (u y) := by
+  have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
+    ℝ).isBoundedBilinearMap.contDiff.comp
+      ((a.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
+        fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
+  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.id_apply] using h
+
+/-- The `k`-th derivative of an input-position slice `y ↦ a(x, y, ξ)` at `y` is bounded by
+`(∑_r C_r) ⟨ξ⟩ ^ m` if each mixed derivative `∂_y^r a(x, y, ξ)` of order `k` is bounded by
+`C_r ⟨ξ⟩ ^ m`. -/
+theorem norm_iteratedFDeriv_slice_le (a : Amplitude n V W m) {k : ℕ}
+    {C : (Fin k → Fin n) → ℝ} {x y ξ : CoordinateSpace n}
+    (hC : ∀ r, ‖iteratedFDerivAlong ℝ (amplitudeDirections [] (List.ofFn r) []) a.coefficient
+      (x, y, ξ)‖ ≤ C r * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) :
+    ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
+      (∑ r, C r) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  have hsmooth : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
+    a.contDiff_coefficient.comp (by fun_prop)
+  rw [Finset.sum_mul]
+  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)) y).trans
+    (Finset.sum_le_sum fun r _ ↦ ?_)
+  rw [coordinateDeriv_slice_snd]
+  exact hC r
+
+/-- **Leibniz bound for the slices applied to a Schwartz function.** Given bounds `D l ≥ 0`, there
+is a constant `G`, depending only on `u`, `k` and the `D l`, such that for every amplitude `a`:
+if the derivatives of order `l ≤ k` of the slice `y ↦ a(x, y, ξ)` at `y` are bounded by
+`D l ⟨ξ⟩ ^ m`, then the `k`-th derivative of `y ↦ a(x, y, ξ) (u y)` at `y` is bounded by
+`G ⟨ξ⟩ ^ m`. -/
+theorem exists_norm_iteratedFDeriv_slice_apply_le (u : 𝓢(CoordinateSpace n, V)) (k : ℕ)
+    {D : ℕ → ℝ} (hD : ∀ l, 0 ≤ D l) :
+    ∃ G, 0 ≤ G ∧ ∀ (a : Amplitude n V W m) (x y ξ : CoordinateSpace n),
+      (∀ l ≤ k, ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
+        D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) →
+      ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ) (u y)) y‖ ≤
+        G * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
+    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
+  set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
+  refine ⟨‖P‖ * ∑ l ∈ Finset.range (k + 1), (k.choose l : ℝ) * D l * S (k - l),
+    mul_nonneg P.opNorm_nonneg (Finset.sum_nonneg fun l _ ↦
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hD l)) (apply_nonneg _ _)),
+    fun a x y ξ hDa ↦ ?_⟩
+  have hcs : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
+    a.contDiff_coefficient.comp (by fun_prop)
+  have hP : (fun y ↦ a.coefficient (x, y, ξ) (u y)) =
+      fun y ↦ P (a.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
+    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.id_apply]
+  rw [hP]
+  refine (P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' y (n := k) (by simp)).trans ?_
+  have hterm : ∀ l ∈ Finset.range (k + 1), (k.choose l : ℝ) *
+      ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ *
+        ‖iteratedFDeriv ℝ (k - l) u y‖ ≤
+      (k.choose l : ℝ) * D l * S (k - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+    intro l hl
+    have h1 := hDa l (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
+    have h2 := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ u (k - l) y
+    have h3 : 0 ≤ D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := mul_nonneg (hD l) (by positivity)
+    calc (k.choose l : ℝ) * ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ *
+          ‖iteratedFDeriv ℝ (k - l) u y‖
+        ≤ (k.choose l : ℝ) * (D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) * S (k - l) := by gcongr
+      _ = _ := by ring
+  calc ‖P‖ * ∑ l ∈ Finset.range (k + 1), (k.choose l : ℝ) *
+        ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ *
+          ‖iteratedFDeriv ℝ (k - l) u y‖
+      ≤ ‖P‖ * ∑ l ∈ Finset.range (k + 1),
+          (k.choose l : ℝ) * D l * S (k - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) P.opNorm_nonneg
+    _ = _ := by simp only [Finset.sum_mul, mul_assoc]
 
 /-! ### Proper input support -/
 
@@ -820,14 +948,8 @@ theorem HasProperInputSupport.exists_norm_iteratedFDeriv_slice_le {a : Amplitude
       ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
         D * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   choose C hC0 hC using fun r : Fin k → Fin n ↦ ha.exists_bound hK [] (List.ofFn r) []
-  refine ⟨∑ r, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun x hx y ξ ↦ ?_⟩
-  have hsmooth : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
-    a.contDiff_coefficient.comp (by fun_prop)
-  rw [Finset.sum_mul]
-  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)) y).trans
-    (Finset.sum_le_sum fun r _ ↦ ?_)
-  rw [coordinateDeriv_slice_snd]
-  simpa using hC r x hx y ξ
+  exact ⟨∑ r, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun x hx y ξ ↦
+    a.norm_iteratedFDeriv_slice_le fun r ↦ by simpa using hC r x hx y ξ⟩
 
 /-- The `L¹` norms of the derivatives of the input-position slices of an amplitude with proper
 input support grow at most like `⟨ξ⟩ ^ m`, uniformly for output positions in a compact set. -/
