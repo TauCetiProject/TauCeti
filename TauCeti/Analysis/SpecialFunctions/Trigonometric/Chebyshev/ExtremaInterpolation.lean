@@ -55,6 +55,13 @@ theorem chebyshevInterp_def {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : �
         f (Chebyshev.node n j) :=
   (rfl)
 
+/-- Every Chebyshev interpolant of the zero function is the zero function. -/
+@[simp]
+theorem chebyshevInterp_zero_fun {M : Type*} [AddCommMonoid M] [Module ℝ M] (n : ℕ) :
+    chebyshevInterp (0 : ℝ → M) n = 0 := by
+  funext x
+  simp [chebyshevInterp_def]
+
 /-- The degree-zero Chebyshev interpolant is the constant value at `1`. -/
 @[simp]
 theorem chebyshevInterp_zero {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M)

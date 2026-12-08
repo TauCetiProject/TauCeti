@@ -73,6 +73,11 @@ theorem chebyshevCoeff_def (f : ℝ → E) (k : ℕ) :
       ((if k = 0 then 1 else 2) / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ) :=
   (rfl)
 
+/-- Every Chebyshev coefficient of the zero function is zero. -/
+@[simp]
+theorem chebyshevCoeff_zero_fun (k : ℕ) : chebyshevCoeff (0 : ℝ → E) k = 0 := by
+  simp [chebyshevCoeff_def]
+
 /-- The coefficient `a₀ = π⁻¹ ∫₀^π f(cos θ) dθ`. When `E` is complete and `f ∘ cos` is
 interval integrable, this is its mean over `[0, π]`; otherwise it is defined to be `0`. -/
 theorem chebyshevCoeff_zero (f : ℝ → E) :
@@ -160,6 +165,12 @@ theorem chebyshevProj_def (f : ℝ → E) (n : ℕ) (x : ℝ) :
     chebyshevProj f n x =
       ∑ k ∈ Finset.range (n + 1), (Chebyshev.T ℝ k).eval x • chebyshevCoeff f k :=
   (rfl)
+
+/-- Every Chebyshev projection of the zero function is the zero function. -/
+@[simp]
+theorem chebyshevProj_zero_fun (n : ℕ) : chebyshevProj (0 : ℝ → E) n = 0 := by
+  funext x
+  simp [chebyshevProj_def]
 
 /-- The Chebyshev projection of degree `0` is the constant `a₀`. -/
 @[simp]
@@ -257,10 +268,8 @@ theorem chebyshevProj_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree �
     simp [chebyshevProj_def, chebyshevCoeff_def]
   · intro q r _ _ hq hr
     have h := chebyshevProj_add (f := fun x ↦ q.eval x) (g := fun x ↦ r.eval x) n
-      (show IntervalIntegrable (fun θ ↦ q.eval (Real.cos θ)) volume 0 π from
-        Continuous.intervalIntegrable (by fun_prop) _ _)
-      (show IntervalIntegrable (fun θ ↦ r.eval (Real.cos θ)) volume 0 π from
-        Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
     have heval : (fun x ↦ (q + r).eval x) =
         (fun x ↦ q.eval x) + fun x ↦ r.eval x := by
       funext x
