@@ -120,8 +120,8 @@ theorem IsExactCover.card_le {S : ι → Finset α} {x : ι → Bool} (h : IsExa
   obtain ⟨a, ha⟩ := hS i (mem_filter.1 hi).2
   exact ⟨a, mem_univ a, ha⟩
 
-/-- Every exact cover can be shrunk to an exact cover with at most `card α` sets, by dropping its
-empty sets. -/
+/-- Given an exact cover `x`, there is an exact cover with no more sets than `x` and with at most
+`card α` sets (for instance, `x` with its empty sets dropped). -/
 theorem IsExactCover.exists_card_le {S : ι → Finset α} {x : ι → Bool} (h : IsExactCover S x) :
     ∃ y, IsExactCover S y ∧ #{i | y i} ≤ #{i | x i} ∧ #{i | y i} ≤ Fintype.card α := by
   refine ⟨_, h.filter_nonempty, card_le_card fun i hi ↦ ?_,
@@ -196,10 +196,10 @@ theorem exactCoverEnergy_eq_qubo_add_const [DecidableEq ι] (S : ι → Finset �
         ∑ a, (#{i | x i ∧ a ∈ S i} : ℝ) ^ 2 := by
     simp [sub_sq, sum_add_distrib, sum_sub_distrib, mul_sum]
   have hlin : ∑ i, (2 * A * #(S i) - B) * bit x i =
-      2 * A * ∑ i, (#(S i) : ℝ) * bit x i - B * ∑ i, bit x i := by
-    simp [sub_mul, sum_sub_distrib, mul_sum, mul_assoc]
+      2 * A * ∑ i, (#(S i) : ℝ) * bit x i - B * #{i | x i} := by
+    simp [sub_mul, sum_sub_distrib, ← mul_sum, mul_assoc]
   rw [exactCoverEnergy_def, qubo_sub, qubo_smul, qubo_diagonal, hlin, hexp, sum_cast_card_filter,
-    sum_cast_card_filter_sq, sum_bit_eq_card_filter, qubo_def]
+    sum_cast_card_filter_sq, qubo_def]
   simp only [Matrix.of_apply]
   ring
 
@@ -213,10 +213,9 @@ theorem IsExactCover.exactCoverEnergy_eq {S : ι → Finset α} {x : ι → Bool
 covers. -/
 theorem exactCoverEnergy_eq_iff_isExactCover {S : ι → Finset α} {x : ι → Bool} {A : ℝ}
     (hA : A ≠ 0) (B : ℝ) : exactCoverEnergy S A B x = B * #{i | x i} ↔ IsExactCover S x := by
-  rw [exactCoverEnergy_def, add_eq_right, mul_eq_zero, or_iff_right hA,
-    sum_eq_zero_iff_of_nonneg fun a _ ↦ sq_nonneg _, isExactCover_iff_card_eq_one]
-  simp only [mem_univ, forall_const, sq_eq_zero_iff, sub_eq_zero]
-  exact forall_congr' fun a ↦ by rw [eq_comm, Nat.cast_eq_one]
+  rw [isExactCover_iff_card_eq_one]
+  simp [exactCoverEnergy_def, hA, sum_eq_zero_iff_of_nonneg, sq_nonneg, sub_eq_zero,
+    eq_comm (a := (1 : ℝ))]
 
 /-- Away from the exact covers the penalty term of the exact cover energy is at least `A`. -/
 theorem add_mul_card_le_exactCoverEnergy {S : ι → Finset α} {x : ι → Bool} {A : ℝ} (hA : 0 ≤ A)
@@ -232,25 +231,37 @@ theorem add_mul_card_le_exactCoverEnergy {S : ι → Finset α} {x : ι → Bool
   · have : (2 : ℝ) ≤ #{i | x i ∧ a ∈ S i} := by exact_mod_cast hgt
     nlinarith
 
+/-- For `0 ≤ B` and `card α * B < A`, an exact cover with at most `card α` sets has lower energy
+than every configuration that is not an exact cover. -/
+theorem IsExactCover.exactCoverEnergy_lt {S : ι → Finset α} {x y : ι → Bool} {A B : ℝ}
+    (hx : IsExactCover S x) (hcard : #{i | x i} ≤ Fintype.card α) (hB : 0 ≤ B)
+    (hA : Fintype.card α * B < A) (hy : ¬IsExactCover S y) :
+    exactCoverEnergy S A B x < exactCoverEnergy S A B y := by
+  have hA₀ : 0 ≤ A := (mul_nonneg (Nat.cast_nonneg _) hB).trans hA.le
+  rw [hx.exactCoverEnergy_eq]
+  have : B * #{i | x i} ≤ Fintype.card α * B := by
+    rw [mul_comm]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) hB
+  have := add_mul_card_le_exactCoverEnergy hA₀ B hy
+  have : 0 ≤ B * #{i | y i} := mul_nonneg hB (Nat.cast_nonneg _)
+  linarith
+
 /-- For `A > 0` and `B = 0`, if an exact cover exists, the minimizers of the exact cover energy
 are exactly the exact covers. -/
 theorem isMinOn_exactCoverEnergy_zero_iff {S : ι → Finset α} {A : ℝ}
     (hex : ∃ y, IsExactCover S y) (hA : 0 < A) {x : ι → Bool} :
     IsMinOn (exactCoverEnergy S A 0) Set.univ x ↔ IsExactCover S x := by
-  obtain ⟨y, hy⟩ := hex
+  obtain ⟨y₀, hy₀⟩ := hex
+  obtain ⟨y, hy, -, hyα⟩ := hy₀.exists_card_le
+  have hpos {z : ι → Bool} (hz : ¬IsExactCover S z) : 0 < exactCoverEnergy S A 0 z := by
+    simpa [hy.exactCoverEnergy_eq] using hy.exactCoverEnergy_lt hyα le_rfl (by simpa using hA) hz
   refine ⟨fun hx ↦ ?_, fun hx ↦ isMinOn_univ_iff.2 fun z ↦ ?_⟩
   · by_contra h
-    have h₁ := add_mul_card_le_exactCoverEnergy hA.le 0 h
-    have h₂ := isMinOn_univ_iff.1 hx y
-    rw [zero_mul, add_zero] at h₁
-    rw [hy.exactCoverEnergy_eq, zero_mul] at h₂
-    linarith
+    exact (hpos h).not_ge (by simpa [hy.exactCoverEnergy_eq] using isMinOn_univ_iff.1 hx y)
   · rw [hx.exactCoverEnergy_eq, zero_mul]
     by_cases hz : IsExactCover S z
     · rw [hz.exactCoverEnergy_eq, zero_mul]
-    · have := add_mul_card_le_exactCoverEnergy hA.le 0 hz
-      rw [zero_mul, add_zero] at this
-      exact hA.le.trans this
+    · exact (hpos hz).le
 
 /-- For `A > card α * B > 0`, if an exact cover exists, the minimizers of the exact cover energy
 are exactly the exact covers with the fewest sets. -/
@@ -258,24 +269,12 @@ theorem isMinOn_exactCoverEnergy_iff {S : ι → Finset α} {A B : ℝ}
     (hex : ∃ y, IsExactCover S y) (hB : 0 < B) (hA : Fintype.card α * B < A) {x : ι → Bool} :
     IsMinOn (exactCoverEnergy S A B) Set.univ x ↔
       IsExactCover S x ∧ ∀ y, IsExactCover S y → #{i | x i} ≤ #{i | y i} := by
-  have hA₀ : 0 ≤ A := (mul_nonneg (Nat.cast_nonneg _) hB.le).trans hA.le
-  -- An exact cover with at most `card α` sets has energy below that of every configuration
-  -- that is not an exact cover.
-  have key {y z : ι → Bool} (hy : IsExactCover S y) (hcard : #{i | y i} ≤ Fintype.card α)
-      (hz : ¬IsExactCover S z) : exactCoverEnergy S A B y < exactCoverEnergy S A B z := by
-    rw [hy.exactCoverEnergy_eq]
-    have : B * #{i | y i} ≤ Fintype.card α * B := by
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) hB.le
-    have := add_mul_card_le_exactCoverEnergy hA₀ B hz
-    have : 0 ≤ B * #{i | z i} := mul_nonneg hB.le (Nat.cast_nonneg _)
-    linarith
   refine ⟨fun hx ↦ ?_, fun ⟨hx, hmin⟩ ↦ isMinOn_univ_iff.2 fun z ↦ ?_⟩
   · obtain ⟨y₀, hy₀⟩ := hex
     obtain ⟨y, hy, -, hyα⟩ := hy₀.exists_card_le
     have hxc : IsExactCover S x := by
       by_contra h
-      exact (key hy hyα h).not_ge (isMinOn_univ_iff.1 hx y)
+      exact (hy.exactCoverEnergy_lt hyα hB.le hA h).not_ge (isMinOn_univ_iff.1 hx y)
     refine ⟨hxc, fun y hy ↦ ?_⟩
     have := isMinOn_univ_iff.1 hx y
     rw [hxc.exactCoverEnergy_eq, hy.exactCoverEnergy_eq] at this
@@ -283,6 +282,6 @@ theorem isMinOn_exactCoverEnergy_iff {S : ι → Finset α} {A B : ℝ}
   · by_cases hz : IsExactCover S z
     · rw [hx.exactCoverEnergy_eq, hz.exactCoverEnergy_eq]
       exact mul_le_mul_of_nonneg_left (by exact_mod_cast hmin z hz) hB.le
-    · exact (key hx (hx.card_le_of_forall_card_le hmin) hz).le
+    · exact (hx.exactCoverEnergy_lt (hx.card_le_of_forall_card_le hmin) hB.le hA hz).le
 
 end TauCeti
