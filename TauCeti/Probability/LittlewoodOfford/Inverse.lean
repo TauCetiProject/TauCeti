@@ -32,7 +32,7 @@ dispersion `D(Q) = #Q / #(Q ∩ B(0, 1))` at most a prescribed `D` by the forwar
 Littlewood–Offord theorem, and fewer than `d m` exceptional coordinates; every other coordinate is
 weak for `Q`. By Tao and Vu's Lemma 9.1
 (`TauCeti.exists_finset_isCover_setOf_symmetricGAP_card_div_le`), the weak elements of `Q` have a
-`24`-net with `1 + O_d(l⁴ D / k)` points. A coordinate-wise count
+`24`-net with at most `⌊1 + O_d(l⁴ D / k)⌋` points. A coordinate-wise count
 (`TauCeti.exists_finset_isCover_pi_card_le_sum_choose`) then gives a `24`-net of all such `V`.
 
 Finally, rounding at the radius `β / 50` places `25 v / β` within `h ≤ 1` of a lattice vector `V`
@@ -42,13 +42,13 @@ remains of Theorem 3.2 is the choice of the parameters as powers of `n`.
 
 ## Main results
 
-* `TauCeti.Probability.exists_finset_isCover_setOf_le_concentrationProb`: for each rank cap `d`
-  and exponent `0 < ε ≤ 1` there is a constant `C ≥ 0` such that, for every law `ν` with
-  `κ`-controlled second moment and every finite set `G` of possible weights, the weight vectors
-  `V ∈ Gⁿ` with `P_1(V) ≥ q` have a `24`-net of at most
+* `TauCeti.Probability.exists_finset_isCover_setOf_le_concentrationProb`: for each rank cap `d`,
+  law constant `κ` and exponent `0 < ε ≤ 1` there is a constant `C ≥ 0` such that, for every law
+  `ν` with `κ`-controlled second moment and every finite set `G` of possible weights, the weight
+  vectors `V ∈ Gⁿ` with `P_1(V) ≥ q` have a `24`-net of at most
   `(∑_{r < d} #G ^ r) ∑_{i ≤ d m} (n choose i) #G ^ i a ^ (n - i)` points, provided
   `C (l ^ d) ^ (ε - 1) < q`, `C D ^ (ε - 1) < q`, `8 · 24 ^ d · 17² · l ≤ 2 k + 1` and
-  `1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1) ≤ a`.
+  `⌊1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1)⌋ ≤ a`.
 * `TauCeti.Probability.HasControlledSecondMoment.exists_finset_isCover_setOf_le_smallBallProb`:
   for steps with `κ`-controlled second moment, `T n h ≤ 1 / 2` and `2 · 101² n κ ≤ p T²`, every
   `24`-net `T'` of the lattice vectors with coordinates in `G ⊇ h (ℤ + ℤ i) ∩ B(0, 25 / β + h)`
@@ -70,12 +70,13 @@ namespace TauCeti.Probability
 
 /-- Lemma 9.1 of Tao and Vu in the plane, for `r ≤ d` generators `w` whose symmetric progression
 `Q` of dimensions `k` has dispersion `D(Q) ≤ D`: if `8 · 24 ^ d · 17² · l ≤ 2 k + 1` and
-`1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1) ≤ a`, then the weak elements
+`⌊1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1)⌋ ≤ a`, then the weak elements
 `z`, those with `D(Q + {-k z, …, k z}) ≤ l D(Q)`, have a `24`-net of at most `a` points. -/
 private theorem exists_finset_isCover_weak_card_le {d r : ℕ} (hrd : r ≤ d) (w : Fin r → ℂ)
     (k : ℕ) {l D : ℝ} {a : ℕ} (hl : 0 < l) (hwD : symmetricGAPDispersion w k ≤ D)
     (hlk : 8 * 24 ^ d * 17 ^ 2 * l ≤ 2 * k + 1)
-    (ha : 1 + 2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2 * l) ^ 4 * D / (2 * k + 1) ≤ a) :
+    (ha : ⌊1 + 2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2 * l) ^ 4 * D / (2 * k + 1)⌋₊ ≤
+      a) :
     ∃ Y : Finset ℂ, IsCover 24 {z : ℂ |
         (#(symmetricGAP w (fun _ ↦ k) + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k) : ℝ) /
           #{x ∈ symmetricGAP w (fun _ ↦ k) + symmetricGAP (fun _ : Unit ↦ z) (fun _ ↦ k) |
@@ -87,7 +88,8 @@ private theorem exists_finset_isCover_weak_card_le {d r : ℕ} (hrd : r ≤ d) (
       exact le_trans (by gcongr) hlk)
   rw [Fintype.card_fin, Complex.finrank_real_complex] at hYcard
   refine ⟨Y, by simpa only [symmetricGAPDispersion_def] using hYcov, ?_⟩
-  have hYa : (#Y : ℝ) ≤ a := by
+  have hYa : (#Y : ℝ) ≤
+      1 + 2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2 * l) ^ 4 * D / (2 * k + 1) := by
     calc (#Y : ℝ)
         ≤ 1 + 2 * 4 ^ 3 * 21 ^ 2 * 11 ^ r * (2 * 24 ^ r * 17 ^ 2 * l) ^ 4 *
             #(symmetricGAP w fun _ ↦ k) /
@@ -102,8 +104,8 @@ private theorem exists_finset_isCover_weak_card_le {d r : ℕ} (hrd : r ≤ d) (
           · exact div_nonneg (zero_le_one.trans (one_le_symmetricGAPDispersion w k))
               (by positivity)
           · norm_num
-      _ ≤ a := by rwa [← mul_div_assoc]
-  exact_mod_cast hYa
+      _ = _ := by rw [← mul_div_assoc]
+  exact (Nat.le_floor hYa).trans ha
 
 /-- **Nets of lattice weight vectors with a large concentration probability** (Tao–Vu, the
 counting in the proof of Theorem 3.2, §10). Fix a rank cap `d`, a law constant `κ` and an exponent
@@ -112,13 +114,15 @@ with `κ`-controlled second moment, `G` a finite set of complex numbers, `k` a n
 `m > 0` with `k² ≤ m`, and `l > 0`, `q`, `D > 0` and `a ∈ ℕ` with
 * `C (l ^ d) ^ (ε - 1) < q` and `C D ^ (ε - 1) < q`,
 * `8 · 24 ^ d · 17² · l ≤ 2 k + 1`, and
-* `1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1) ≤ a`.
+* `⌊1 + 2 · 4³ · 21² · 11 ^ d · (2 · 24 ^ d · 17² · l)⁴ D / (2 k + 1)⌋ ≤ a`.
 
 Then the weight vectors `V ∈ Gⁿ` with concentration probability `P_1(V) ≥ q` have a `24`-net of
 at most `(∑_{r < d} #G ^ r) ∑_{i ≤ d m} (n choose i) #G ^ i a ^ (n - i)` points, where `n` is the
 number of weights. In this count, `∑_{r < d} #G ^ r` counts lists of fewer than `d` generators
 from `G`, `i ≤ d m` counts the exceptional coordinates, which lie in `G`, and `a` bounds the
-Lemma 9.1 net of the weak elements of the progression spanned by the generators. -/
+Lemma 9.1 net of the weak elements of the progression spanned by the generators. The floor matters
+when the Lemma 9.1 bound is below `2`: then `a = 1` is allowed, so the factor `a ^ (n - i)` of the
+weak coordinates is `1`. -/
 theorem exists_finset_isCover_setOf_le_concentrationProb (d : ℕ) (κ : ℝ) {ε : ℝ} (hε : 0 < ε)
     (hε₁ : ε ≤ 1) :
     ∃ C, 0 ≤ C ∧ ∀ {ι : Type*} [Fintype ι] {ν : MeasureTheory.Measure ℂ}
@@ -126,7 +130,7 @@ theorem exists_finset_isCover_setOf_le_concentrationProb (d : ℕ) (κ : ℝ) {�
       ∀ (G : Finset ℂ) (k : ℕ) {m : ℕ}, 0 < m → k ^ 2 ≤ m → ∀ {l q D : ℝ} {a : ℕ}, 0 < l →
       0 < D → 8 * 24 ^ d * 17 ^ 2 * l ≤ 2 * k + 1 → C * (l ^ d) ^ (ε - 1) < q →
       C * D ^ (ε - 1) < q →
-      1 + 2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2 * l) ^ 4 * D / (2 * k + 1) ≤ a →
+      ⌊1 + 2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2 * l) ^ 4 * D / (2 * k + 1)⌋₊ ≤ a →
       ∃ T : Finset (ι → ℂ),
         IsCover 24 {V : ι → ℂ | (∀ i, V i ∈ G) ∧ q ≤ concentrationProb ν 1 V} (T : Set (ι → ℂ)) ∧
         #T ≤ (∑ r ∈ range d, #G ^ r) * ∑ i ∈ range (d * m + 1),
