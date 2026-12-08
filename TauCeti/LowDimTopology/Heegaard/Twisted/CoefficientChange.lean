@@ -62,6 +62,11 @@ computation of `TauCeti.LowDimTopology.Heegaard.Twisted.CircleTimesSphere`: the 
 With several independent periodic domains the kernel of the augmentation is not principal, and the
 change of coefficients is not a single reduction modulo a regular element.
 
+At the other extreme, a diagram without periodic domains has group ring `𝔽₂`, and its twisted
+homology is its hat homology
+(`homologyMap_augmentationChainMap_bijective_of_periodicDomains_eq_bot`, in the namespace
+`TauCeti.HeegaardRegionSystem`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.augmentationChainMap`: the reduction of twisted chains along the
@@ -75,6 +80,10 @@ change of coefficients is not a single reduction modulo a regular element.
 
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero_of_twisted`: if the twisted hat
   differential squares to zero, so does the hat differential.
+* `twistedHatDifferential_mapRange_algebraMap_of_periodicDomains_eq_bot` and
+  `homologyMap_augmentationChainMap_bijective_of_periodicDomains_eq_bot`, in the namespace
+  `TauCeti.HeegaardRegionSystem`: without periodic domains the twisted hat differential is the hat
+  differential, and the two homologies agree.
 * `TauCeti.HeegaardRegionSystem.exact_smul_augmentationChainMap`: when the periodic domains are the
   multiples of `P`, the reduction along the augmentation is the reduction modulo `1 + t^P`, which is
   regular for `P ≠ 0` (`TauCeti.isSMulRegular_one_add_single`).
@@ -168,6 +177,63 @@ theorem hatDifferential_comp_self_eq_zero_of_twisted
     LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
 
 end Augmentation
+
+/-! ### Diagrams without periodic domains -/
+
+section NoPeriodicDomains
+
+variable (hper : H.periodicDomains = ⊥)
+include hper
+
+/-- Without periodic domains the group ring of the periodic domains is `𝔽₂`, and the reduction of
+twisted chains along the augmentation is inverse to the inclusion of the `𝔽₂`-chains. -/
+theorem mapRange_algebraMap_augmentationChainMap_of_periodicDomains_eq_bot
+    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    (H.augmentationChainMap c).mapRange (algebraMap (ZMod 2) _) (map_zero _) = c := by
+  have : Subsingleton H.periodicDomains := by
+    rw [hper]
+    infer_instance
+  ext x : 1
+  simpa using algebraMap_augmentation_of_subsingleton (c x)
+
+variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r : H.ReferenceDomains}
+  {χ : Region → ℤ}
+
+/-- **Without periodic domains the twisted hat differential is the hat differential**: it sends an
+`𝔽₂`-chain to its image under the hat differential. -/
+theorem twistedHatDifferential_mapRange_algebraMap_of_periodicDomains_eq_bot
+    (c : H.Generator →₀ ZMod 2) :
+    H.twistedHatDifferential r χ (c.mapRange (algebraMap (ZMod 2) _) (map_zero _)) =
+      (H.hatDifferential χ c).mapRange (algebraMap (ZMod 2) _) (map_zero _) := by
+  rw [← mapRange_algebraMap_augmentationChainMap_of_periodicDomains_eq_bot hper
+    (H.twistedHatDifferential r χ _), ← LinearMap.comp_apply,
+    augmentationChainMap_comp_twistedHatDifferential, LinearMap.comp_apply]
+  congr 2
+  ext x
+  simp [coe_algebraMap]
+
+/-- **Without periodic domains the twisted homology is the hat homology**: the reduction along the
+augmentation induces a bijection between them. -/
+theorem homologyMap_augmentationChainMap_bijective_of_periodicDomains_eq_bot
+    (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) :
+    Function.Bijective (LinearMap.homologyMap H.augmentationChainMap hd
+      (hatDifferential_comp_self_eq_zero_of_twisted hd)
+      augmentationChainMap_comp_twistedHatDifferential) := by
+  refine ⟨(LinearMap.homologyMap_injective_iff _ _ _ _).mpr fun c _ ⟨w, hw⟩ => ?_,
+    (LinearMap.homologyMap_surjective_iff _ _ _ _).mpr fun c hc => ?_⟩
+  · refine ⟨w.mapRange (algebraMap (ZMod 2) _) (map_zero _), ?_⟩
+    rw [twistedHatDifferential_mapRange_algebraMap_of_periodicDomains_eq_bot hper, hw,
+      mapRange_algebraMap_augmentationChainMap_of_periodicDomains_eq_bot hper]
+  · refine ⟨c.mapRange (algebraMap (ZMod 2) _) (map_zero _), ?_, ?_⟩
+    · rw [LinearMap.mem_ker,
+        twistedHatDifferential_mapRange_algebraMap_of_periodicDomains_eq_bot hper,
+        LinearMap.mem_ker.mp hc, Finsupp.mapRange_zero]
+    · convert (LinearMap.range (H.hatDifferential χ)).zero_mem
+      rw [sub_eq_zero]
+      ext x
+      simp [coe_algebraMap]
+
+end NoPeriodicDomains
 
 /-! ### A single generating periodic domain -/
 
