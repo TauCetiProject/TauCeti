@@ -427,15 +427,22 @@ private lemma fdRepReductionObj_tensorObj
   have hXY_eq : fdRepReductionObj (R := R) (k := k) (MonoidalCategoryStruct.tensorObj X Y) =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of (_root_.Representation.baseChange k
         (MonoidalCategoryStruct.tensorObj WX WY).ρ))) := by
-    rw [fdRepK0RingEquiv_of]
+    have hWX : WX.ρ = ρX := FDRep.of_ρ' ρX
+    have hWY : WY.ρ = ρY := FDRep.of_ρ' ρY
+    have hρ : (MonoidalCategoryStruct.tensorObj WX WY).ρ = ρX.tprod ρY := by
+      ext g : 1
+      rw [FDRep.tensor_ρ, _root_.Representation.tprod_apply, hWX, hWY]
+    rw [fdRepK0RingEquiv_of, hρ, FDRep.of_ρ', ← Representation.asModuleFG_def]
     exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker _ (ρX.tprod ρY) eXY
   have hX_eq : fdRepReductionObj (R := R) (k := k) X =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of (_root_.Representation.baseChange k WX.ρ))) := by
-    rw [fdRepK0RingEquiv_of]
+    have hWX : WX.ρ = ρX := FDRep.of_ρ' ρX
+    rw [fdRepK0RingEquiv_of, hWX, FDRep.of_ρ', ← Representation.asModuleFG_def]
     exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker X ρX eX
   have hY_eq : fdRepReductionObj (R := R) (k := k) Y =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of (_root_.Representation.baseChange k WY.ρ))) := by
-    rw [fdRepK0RingEquiv_of]
+    have hWY : WY.ρ = ρY := FDRep.of_ρ' ρY
+    rw [fdRepK0RingEquiv_of, hWY, FDRep.of_ρ', ← Representation.asModuleFG_def]
     exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker Y ρY eY
   rw [hXY_eq, hX_eq, hY_eq, ← map_mul, ExactK0.of_mul_of]
   exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr iso_k)
@@ -494,7 +501,7 @@ theorem decompositionMapK0_fdRepK0RingEquiv_of
     (e : (_root_.Representation.baseChange K ρL).Equiv V.ρ) :
     decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G (ExactK0.of V)) =
       ExactK0.of (_root_.Representation.asModuleFG (_root_.Representation.baseChange k ρL)) := by
-  rw [fdRepK0RingEquiv_of]
+  rw [fdRepK0RingEquiv_of, ← Representation.asModuleFG_def]
   exact decompositionMapK0_of_lattice hπ_surj hπ_ker V.ρ ρL e
 
 end ChosenLattice
