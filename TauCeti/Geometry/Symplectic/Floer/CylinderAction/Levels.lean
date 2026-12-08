@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Stationary
+import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation
 import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
@@ -24,10 +25,9 @@ tamed by `ω`, one loop of which has a cap. The action `A_H(u(s, ·))` of its lo
 antitone unless `u` is stationary, and that it then runs through every value strictly between
 its limits at the two ends exactly once.
 
-* **Continuity.** The drop of the action over `[a, b]` is the integral of the continuous energy
-  density over `[a, b] × [0, 1]`, so the action is locally Lipschitz in `s`, hence continuous
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction`). This needs neither
-  the Floer equation nor the almost complex structures.
+* **Continuity.** The action is differentiable, hence continuous, in `s` along any `C²` cylinder
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.differentiable_contractibleLoopAction`). This needs
+  neither the Floer equation nor the almost complex structures.
 * **Strictness.** If the action takes the same value at `a < b`, the energy of `u` over
   `[a, b] × [0, 1]` vanishes, so `∂_s u = 0` there
   (`TauCeti.SmoothTwoForm.IsNondegenerate.apply_eq_of_contractibleLoopAction_eq`) and
@@ -59,8 +59,6 @@ path in the free loop space of length `A_H(x₀) - A_H(x₁)`, independent of th
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `IsNondegenerate.continuous_contractibleLoopAction`: the action of the loops of a `C²` cylinder
-  is continuous in `s`.
 * `IsNondegenerate.apply_eq_of_contractibleLoopAction_eq`: a Floer cylinder does not depend on `s`
   over an interval at whose ends the action takes the same value.
 * `IsNondegenerate.forall_apply_eq_of_contractibleLoopAction_eq`: a Floer cylinder along which the
@@ -96,52 +94,6 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M}
   {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
-
-omit [I.Boundaryless] [T2Space M] in
-/-- **The action is continuous along a cylinder.** For a nondegenerate weakly exact two-form and a
-`C¹` time-dependent Hamiltonian, the actions of the loops `u(s, ·)` of a `C²` map `u`, `1`-periodic
-in `t`, one loop of which has a cap, depend continuously on `s`. No Floer equation is needed: the
-drop of the action over `[a, b]` is the integral of the continuous energy density over
-`[a, b] × [0, 1]`, which is at most a constant times `b - a` on bounded intervals. -/
-theorem IsNondegenerate.continuous_contractibleLoopAction (hω : ω.IsNondegenerate)
-    (hωe : IsWeaklyExact ω.val) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
-    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) :
-    Continuous fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t) := by
-  set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
-  set ρ : ℝ × ℝ → ℝ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u
-  have hper' (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
-  have hρ : Continuous ρ := hω.continuous_floerEnergyDensity_zero_left
-    (Floer.contMDiff_uncurry_comp_snd hH) (hu.of_le one_le_two)
-  refine continuous_iff_continuousAt.2 fun s₀ ↦ ?_
-  -- On the rectangle `[s₀ - 1, s₀ + 1] × [0, 1]` the energy density is bounded by some `C`.
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := s₀ - 1) (b := s₀ + 1)).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1)) |>.exists_bound_of_continuousOn hρ.continuousOn
-  -- So the action moves by at most `C (b - a)` over `[a, b] ⊆ [s₀ - 1, s₀ + 1]`.
-  have hbound {a b : ℝ} (ha : s₀ - 1 ≤ a) (hab : a ≤ b) (hb : b ≤ s₀ + 1) :
-      |A a - A b| ≤ C * (b - a) := by
-    have hvol : volume.real (Icc a b ×ˢ Icc (0 : ℝ) 1) = b - a := by
-      rw [Measure.real, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc,
-        Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one,
-        ENNReal.toReal_ofReal (sub_nonneg.2 hab)]
-    rw [← hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper' hab
-      (exists_isCap_of_exists_isCap hu hper' hcap b).choose_spec, ← Real.norm_eq_abs, ← hvol]
-    refine norm_setIntegral_le_of_norm_le_const ?_ fun z hz ↦
-      hC z ⟨⟨ha.trans hz.1.1, hz.1.2.trans hb⟩, hz.2⟩
-    rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
-  have hev : ∀ᶠ s in 𝓝 s₀, ‖A s - A s₀‖ ≤ C * |s - s₀| := by
-    filter_upwards [Icc_mem_nhds (sub_one_lt s₀) (lt_add_one s₀)] with s hs
-    rw [Real.norm_eq_abs]
-    rcases le_total s s₀ with h | h
-    · rw [abs_of_nonpos (sub_nonpos.2 h), neg_sub]
-      exact hbound hs.1 h (by linarith)
-    · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
-      exact hbound (by linarith) h hs.2
-  have h0 : Tendsto (fun s ↦ C * |s - s₀|) (𝓝 s₀) (𝓝 0) := by
-    simpa using ((continuous_id.sub (continuous_const (y := s₀))).abs.const_mul C).tendsto s₀
-  exact tendsto_iff_norm_sub_tendsto_zero.2
-    (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) hev h0)
 
 omit [I.Boundaryless] in
 /-- **A Floer cylinder does not move where the action is constant.** Let `ω` be a nondegenerate
@@ -296,7 +248,7 @@ theorem IsNondegenerate.range_contractibleLoopAction (hω : ω.IsNondegenerate)
   have hA := (hω.strictAnti_contractibleLoopAction_iff hωe hH hJt hJ hX hu hper hfl hcap).2 hns
   refine Subset.antisymm (range_subset_iff.2 fun s ↦ ⟨hA.lt_of_tendsto h₁ s, hA.gt_of_tendsto h₀ s⟩)
     fun y hy ↦ mem_range_of_exists_le_of_exists_ge
-      (hω.continuous_contractibleLoopAction hωe hH hu hper hcap)
+      (hω.differentiable_contractibleLoopAction hωe hH hu (fun z ↦ hper z.1 z.2) hcap).continuous
       ((h₁.eventually (gt_mem_nhds hy.1)).exists.imp fun _ ↦ le_of_lt)
       ((h₀.eventually (lt_mem_nhds hy.2)).exists.imp fun _ ↦ le_of_lt)
 
