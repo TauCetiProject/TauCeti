@@ -25,7 +25,8 @@ Every function field has an idele class of nonzero degree
 infinite index (`TauCeti.IdeleClassGroup.index_ker_degreeClass`).
 
 The unit idele classes `TauCeti.IdeleClassGroup.unitIdeleClasses`, the image in `C_F` of the unit
-ideles `U_F = ∏_P 𝒪_Pˣ`, have degree zero
+ideles `U_F = ∏_P 𝒪_Pˣ`, have preimage `U_F Fˣ` in `J_F`
+(`TauCeti.IdeleClassGroup.comap_mk'_unitIdeleClasses`) and degree zero
 (`TauCeti.IdeleClassGroup.unitIdeleClasses_le_ker_degreeClass`).
 
 See Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*,
@@ -91,8 +92,19 @@ theorem index_ker_degreeClass : (degreeClass hF).ker.index = 0 := by
   rw [index_ker, Nat.card_eq_zero_of_infinite]
 
 /-- **The unit idele classes**: the image in `C_F` of the unit ideles `U_F = ∏_P 𝒪_Pˣ`. -/
-@[expose] def unitIdeleClasses : Subgroup (IdeleClassGroup hF) :=
+def unitIdeleClasses : Subgroup (IdeleClassGroup hF) :=
   (unitIdeles k F).map (QuotientGroup.mk' (unitEmbedding hF).range)
+
+/-- The unit idele classes are the image of the unit ideles under the quotient map. -/
+theorem unitIdeleClasses_def :
+    unitIdeleClasses hF = (unitIdeles k F).map (QuotientGroup.mk' (unitEmbedding hF).range) :=
+  (rfl)
+
+/-- The preimage in `J_F` of the unit idele classes is `U_F Fˣ`. -/
+theorem comap_mk'_unitIdeleClasses :
+    (unitIdeleClasses hF).comap (QuotientGroup.mk' (unitEmbedding hF).range) =
+      unitIdeles k F ⊔ (unitEmbedding hF).range := by
+  rw [unitIdeleClasses_def, comap_map_eq, QuotientGroup.ker_mk']
 
 variable {hF} in
 /-- An idele class is a unit idele class when it is the class of a unit idele. -/

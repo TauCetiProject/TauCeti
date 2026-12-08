@@ -109,12 +109,10 @@ theorem relIndex_unitIdeleClasses_ker_degreeClass :
     (unitIdeleClasses hF).relIndex (degreeClass hF).ker = Divisor.classNumber hF := by
   set π := QuotientGroup.mk' (unitEmbedding hF).range
   -- Pull back to the idele group, where the two subgroups become `U_F Fˣ` and `ker deg`.
-  have hU : (unitIdeleClasses hF).comap π = unitIdeles k F ⊔ (unitEmbedding hF).range := by
-    rw [unitIdeleClasses, comap_map_eq, QuotientGroup.ker_mk']
   have hK : (degreeClass hF).ker.comap π = (degree : IdeleGroup k F →* Multiplicative ℤ).ker := by
     rw [MonoidHom.comap_ker, degreeClass_comp_mk']
   rw [← map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _) (degreeClass hF).ker,
-    ← relIndex_comap, hU, hK, ← ker_divisorClassHom]
+    ← relIndex_comap, comap_mk'_unitIdeleClasses, hK, ← ker_divisorClassHom]
   -- Restricted to `ker deg`, the divisor class map has kernel `U_F Fˣ` and image `Cl⁰(F)`.
   rw [relIndex, ← MonoidHom.ker_domRestrict, index_ker, MonoidHom.domRestrict_range,
     map_ker_degree_divisorClassHom, Divisor.classNumber_def]
@@ -209,8 +207,9 @@ on `J_F`, every compact open subgroup is such a `U`. -/
 theorem finiteIndex_map_sup (h : IsCentralLattice hF Ξ) (hker : Finite (Divisor.degreeClass hF).ker)
     {U : Subgroup (IdeleGroup k F)} (hfin : U.relIndex (unitIdeles k F) ≠ 0) :
     (U.map (QuotientGroup.mk' (unitEmbedding hF).range) ⊔ Ξ).FiniteIndex :=
-  h.finiteIndex_sup hker <| ne_zero_of_dvd_ne_zero hfin
-    (relIndex_map_map_dvd (QuotientGroup.mk' (unitEmbedding hF).range) U (unitIdeles k F))
+  h.finiteIndex_sup hker <| ne_zero_of_dvd_ne_zero hfin <| by
+    rw [unitIdeleClasses_def]
+    exact relIndex_map_map_dvd (QuotientGroup.mk' (unitEmbedding hF).range) U (unitIdeles k F)
 
 end IsCentralLattice
 
