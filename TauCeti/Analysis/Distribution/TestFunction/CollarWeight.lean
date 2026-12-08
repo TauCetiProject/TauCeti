@@ -24,9 +24,10 @@ supported in the larger collar, the **global extension** of `G`
 It equals `G` where `ϑ = 1` (`TauCeti.collarWeightExtension_of_eq_one`) and `1` where `ϑ = 0`
 (`TauCeti.collarWeightExtension_of_eq_zero`), in particular off the support of `ϑ`. It is at
 least `1` wherever `G` is (`TauCeti.one_le_collarWeightExtension`), and at most `max 1 G`
-(`TauCeti.collarWeightExtension_le_max`). So it is bounded on every compact set as soon as `G` is
-bounded on the compact subsets of an open collar containing the support of `ϑ`
-(`IsCompact.exists_collarWeightExtension_le`). The truncation `ϑ G` would not do: it vanishes off
+(`TauCeti.collarWeightExtension_le_max`). So it is bounded on every compact subset of the free
+interior `U` as soon as `G` is bounded on the compact subsets of an open collar `V` containing the
+part of the support of `ϑ` in `U` (`IsCompact.exists_collarWeightExtension_le`); `G` may blow up
+at the faces, where `ϑ = 1`. The truncation `ϑ G` would not do: it vanishes off
 the support of `ϑ`, where the weighted expression would then control nothing.
 
 The **collar weight** (`TauCeti.collarWeight`) is `G' ρ⁻ᵐ`, for a function `ρ` measuring the
@@ -38,8 +39,8 @@ carrier are `O(ρᵐ)` at the faces (`TauCeti.exists_eNorm_iteratedFDeriv_faceFl
 On the closed outer subcollar it is `G ρ⁻ᵐ`, and the elements `f` of the carrier satisfy the
 collar estimate `G ρ⁻ᵐ |∇ʲ f| ≤ C ‖f‖` there
 (`TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`). A function such as
-`exp (-1 / x)`, flat at the face `x = 0`, has finite collar suprema for every bounded `G`
-(`expNegInvGlue.iSup_mul_inv_pow_mul_iteratedDeriv_ne_top`).
+`exp (-1 / x)`, flat at the face `x = 0`, has finite collar suprema for every `G` of polynomial
+growth at the face (`expNegInvGlue.iSup_mul_inv_pow_mul_iteratedDeriv_ne_top`).
 
 ## Main definitions
 
@@ -49,8 +50,7 @@ collar estimate `G ρ⁻ᵐ |∇ʲ f| ≤ C ‖f‖` there
 ## Main results
 
 * `IsCompact.exists_collarWeightExtension_le`, `IsCompact.exists_collarWeight_le`: the global
-  extension is bounded on compact sets, and the collar weight on compact subsets of the free
-  interior.
+  extension and the collar weight are bounded on compact subsets of the free interior.
 * `TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`: the collar estimate on the
   closed outer subcollar for the elements of the face-flat carrier.
 
@@ -111,15 +111,18 @@ theorem collarWeightExtension_le_max (hϑ₀ : 0 ≤ ϑ x) (hϑ₁ : ϑ x ≤ 1)
 
 end Extension
 
-/-- **The global extension is bounded on compact sets.** Let `ϑ` be a cut-off valued in `[0, 1]`
-whose support lies in a set `V`, such as an open collar of the faces, and `G` a weight bounded on
-the compact subsets of `V`. Then the global extension `1 + ϑ (G - 1)` is bounded on every compact
-set. -/
+/-- **The global extension is bounded on compact subsets of the free interior.** Let `ϑ` be a
+cut-off valued in `[0, 1]` whose support meets the free interior `U` inside a set `V`, such as an
+open collar of the faces, and `G` a weight bounded on the compact subsets of `V`. Then the global
+extension `1 + ϑ (G - 1)` is bounded on every compact subset of `U`. The cut-off may equal `1` up
+to the faces, outside `U`, where `G` need not be bounded. -/
 theorem _root_.IsCompact.exists_collarWeightExtension_le {X : Type*} [TopologicalSpace X]
-    {ϑ G : X → ℝ} {L V : Set X} (hL : IsCompact L) (hϑ₀ : ∀ x, 0 ≤ ϑ x) (hϑ₁ : ∀ x, ϑ x ≤ 1)
-    (hϑV : tsupport ϑ ⊆ V) (hG : ∀ L', IsCompact L' → L' ⊆ V → ∃ C, ∀ x ∈ L', G x ≤ C) :
+    {ϑ G : X → ℝ} {L U V : Set X} (hL : IsCompact L) (hLU : L ⊆ U) (hϑ₀ : ∀ x, 0 ≤ ϑ x)
+    (hϑ₁ : ∀ x, ϑ x ≤ 1) (hϑV : tsupport ϑ ∩ U ⊆ V)
+    (hG : ∀ L', IsCompact L' → L' ⊆ V → ∃ C, ∀ x ∈ L', G x ≤ C) :
     ∃ C, ∀ x ∈ L, TauCeti.collarWeightExtension ϑ G x ≤ C := by
-  obtain ⟨C, hC⟩ := hG _ (hL.inter_right (isClosed_tsupport ϑ)) (inter_subset_right.trans hϑV)
+  obtain ⟨C, hC⟩ := hG _ (hL.inter_right (isClosed_tsupport ϑ))
+    (fun x hx ↦ hϑV ⟨hx.2, hLU hx.1⟩)
   refine ⟨max 1 C, fun x hx ↦ ?_⟩
   by_cases hxϑ : x ∈ tsupport ϑ
   · exact (TauCeti.collarWeightExtension_le_max (hϑ₀ x) (hϑ₁ x)).trans
@@ -159,16 +162,17 @@ theorem inv_pow_le_collarWeight (hϑ : 0 ≤ ϑ x) (hG : 1 ≤ G x) :
 end Weight
 
 /-- **The collar weight is bounded on compact subsets of the free interior.** Let `ϑ` be a cut-off
-valued in `[0, 1]` whose support lies in `V`, `G` a weight bounded on the compact subsets of `V`,
-and `L` a compact set on which `ρ⁻¹` is bounded, such as a compact subset of the free interior `U`
-for the distance `ρ = infEDist · Uᶜ` to the faces (`IsCompact.exists_forall_inv_infEDist_le`).
-Then the collar weight `G' ρ⁻ᵐ` is bounded on `L`. -/
+valued in `[0, 1]` whose support meets the free interior `U` inside `V`, `G` a weight bounded on
+the compact subsets of `V`, and `L ⊆ U` a compact set on which `ρ⁻¹` is bounded, as it is for the
+distance `ρ = infEDist · Uᶜ` to the faces (`IsCompact.exists_forall_inv_infEDist_le`). Then the
+collar weight `G' ρ⁻ᵐ` is bounded on `L`. -/
 theorem _root_.IsCompact.exists_collarWeight_le {X : Type*} [TopologicalSpace X] {ϑ G : X → ℝ}
-    {ρ : X → ℝ≥0∞} {L V : Set X} (hL : IsCompact L) (hϑ₀ : ∀ x, 0 ≤ ϑ x) (hϑ₁ : ∀ x, ϑ x ≤ 1)
-    (hϑV : tsupport ϑ ⊆ V) (hG : ∀ L', IsCompact L' → L' ⊆ V → ∃ C, ∀ x ∈ L', G x ≤ C)
+    {ρ : X → ℝ≥0∞} {L U V : Set X} (hL : IsCompact L) (hLU : L ⊆ U) (hϑ₀ : ∀ x, 0 ≤ ϑ x)
+    (hϑ₁ : ∀ x, ϑ x ≤ 1) (hϑV : tsupport ϑ ∩ U ⊆ V)
+    (hG : ∀ L', IsCompact L' → L' ⊆ V → ∃ C, ∀ x ∈ L', G x ≤ C)
     (hρ : ∃ C : ℝ≥0, ∀ x ∈ L, (ρ x)⁻¹ ≤ C) (m : ℕ) :
     ∃ C : ℝ≥0, ∀ x ∈ L, TauCeti.collarWeight ϑ G ρ m x ≤ C := by
-  obtain ⟨C₁, hC₁⟩ := hL.exists_collarWeightExtension_le hϑ₀ hϑ₁ hϑV hG
+  obtain ⟨C₁, hC₁⟩ := hL.exists_collarWeightExtension_le hLU hϑ₀ hϑ₁ hϑV hG
   obtain ⟨C₂, hC₂⟩ := hρ
   refine ⟨C₁.toNNReal * C₂ ^ m, fun x hx ↦ ?_⟩
   rw [TauCeti.collarWeight_apply, ENNReal.coe_mul, ENNReal.coe_pow]
@@ -184,20 +188,21 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 
 /-- **The collar estimate on the face-flat carrier.** Suppose that one of the weights of the
 face-flat carrier is the collar weight `G' ρ⁻ᵐ` (`TauCeti.collarWeight`) of a cut-off `ϑ` valued in
-`[0, 1]` and supported in `V`, of a weight `G` bounded on the compact subsets of `V`, and of a
-function `ρ` whose inverse is bounded on the compact subsets of the free interior `U`. Then for
+`[0, 1]` whose support meets the free interior `U` inside `V`, of a weight `G` bounded on the
+compact subsets of `V`, and of a function `ρ` whose inverse is bounded on the compact subsets of
+`U`. The cut-off may equal `1` up to the faces, where `G` may blow up. Then for
 every order `j ≤ n`, on the closed outer subcollar `{ϑ = 1}` the elements `f` of the carrier
 satisfy `G ρ⁻ᵐ |∇ʲ f| ≤ C ‖f‖ₑ`, with `C` independent of `f`. -/
 theorem exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le
     (hWi : W i = collarWeight ϑ G ρ m) (hϑ₀ : ∀ x, 0 ≤ ϑ x) (hϑ₁ : ∀ x, ϑ x ≤ 1)
-    (hϑV : tsupport ϑ ⊆ V) (hG : ∀ L, IsCompact L → L ⊆ V → ∃ C, ∀ x ∈ L, G x ≤ C)
+    (hϑV : tsupport ϑ ∩ U ⊆ V) (hG : ∀ L, IsCompact L → L ⊆ V → ∃ C, ∀ x ∈ L, G x ≤ C)
     (hρ : ∀ L, IsCompact L → L ⊆ U → ∃ C : ℝ≥0, ∀ x ∈ L, (ρ x)⁻¹ ≤ C) (hj : j ≤ n) :
     ∃ C : ℝ≥0, ∀ (f : FaceFlatCarrier E F n K U W) (y : E), ϑ y = 1 →
       ENNReal.ofReal (G y) * (ρ y)⁻¹ ^ m *
         ‖iteratedFDeriv ℝ j (faceFlatCarrierMap E F n K U W f) y‖ₑ ≤ C * ‖f‖ₑ := by
   obtain ⟨C, hC⟩ := exists_weightedENorm_faceFlatCarrierMap_le (F := F) (n := n) (K := K)
     (W := W) (i := i) (fun L hL hLU ↦ hWi ▸
-      hL.exists_collarWeight_le hϑ₀ hϑ₁ hϑV hG (hρ L hL hLU) m) j
+      hL.exists_collarWeight_le hLU hϑ₀ hϑ₁ hϑV hG (hρ L hL hLU) m) j
   refine ⟨C, fun f y hy ↦ ?_⟩
   rw [← collarWeight_of_eq_one hy, ← hWi]
   exact (ContDiffMapSupportedIn.mul_eNorm_iteratedFDeriv_le_weightedENorm hj _ _ y).trans (hC f)

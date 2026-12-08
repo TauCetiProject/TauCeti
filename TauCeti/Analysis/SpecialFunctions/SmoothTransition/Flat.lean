@@ -21,8 +21,8 @@ vanishes at `0` together with all its derivatives, faster than every power of `x
   (`expNegInvGlue.tendsto_inv_pow_mul_iteratedDeriv`);
 * on every bounded interval, `|e⁽ʲ⁾(x)| ≤ C |x|ᵐ`
   (`expNegInvGlue.exists_abs_iteratedDeriv_le_mul_pow`);
-* so for a weight `G` bounded on a collar `(0, x₀]` of the face `x = 0`, every weighted supremum
-  `sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|` is finite
+* so for a weight `G` of polynomial growth `G(x) ≤ c x⁻ᵏ` on a collar `(0, x₀]` of the face
+  `x = 0`, every weighted supremum `sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|` is finite
   (`expNegInvGlue.iSup_mul_inv_pow_mul_iteratedDeriv_ne_top`).
 
 This is the model of a perturbation that is flat on a true face in the sense of Floer's spaces
@@ -107,29 +107,32 @@ theorem exists_abs_iteratedDeriv_le_mul_pow (m j : ℕ) (r : ℝ) :
     _ ≤ |x| ^ m * C := mul_le_mul_of_nonneg_left h hpos.le
     _ = C * |x| ^ m := mul_comm _ _
 
-/-- **Weighted suprema of `exp (-1 / x)` on a collar are finite.** For a weight `G` bounded on the
-collar `(0, x₀]` of the face `x = 0`, the weighted supremum `sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|`
-of every derivative of `e = expNegInvGlue` is finite, for every power `m`. -/
-theorem iSup_mul_inv_pow_mul_iteratedDeriv_ne_top {G : ℝ → ℝ≥0∞} {x₀ : ℝ} {c : ℝ≥0∞}
-    (hc : c ≠ ∞) (hG : ∀ x ∈ Ioc 0 x₀, G x ≤ c) (m j : ℕ) :
+/-- **Weighted suprema of `exp (-1 / x)` on a collar are finite.** For a weight `G` of polynomial
+growth `G(x) ≤ c x⁻ᵏ` on the collar `(0, x₀]` of the face `x = 0`, the weighted supremum
+`sup_{0 < x ≤ x₀} G(x) x⁻ᵐ |e⁽ʲ⁾(x)|` of every derivative of `e = expNegInvGlue` is finite, for
+every power `m`. A weight bounded up to the face is the case `k = 0`. -/
+theorem iSup_mul_inv_pow_mul_iteratedDeriv_ne_top {G : ℝ → ℝ≥0∞} {x₀ : ℝ} {c : ℝ≥0∞} {k : ℕ}
+    (hc : c ≠ ∞) (hG : ∀ x ∈ Ioc 0 x₀, G x ≤ c * (ENNReal.ofReal x)⁻¹ ^ k) (m j : ℕ) :
     ⨆ x ∈ Ioc 0 x₀, G x * (ENNReal.ofReal x)⁻¹ ^ m * ‖iteratedDeriv j expNegInvGlue x‖ₑ ≠ ∞ := by
-  obtain ⟨C, hC⟩ := exists_abs_iteratedDeriv_le_mul_pow m j x₀
+  obtain ⟨C, hC⟩ := exists_abs_iteratedDeriv_le_mul_pow (k + m) j x₀
   refine ne_top_of_le_ne_top (b := c * ENNReal.ofReal C) (by finiteness) (iSup₂_le fun x hx ↦ ?_)
   have hx0 : 0 < x := hx.1
-  have hle : ‖iteratedDeriv j expNegInvGlue x‖ₑ ≤ ENNReal.ofReal C * ENNReal.ofReal x ^ m := by
+  have hle : ‖iteratedDeriv j expNegInvGlue x‖ₑ ≤
+      ENNReal.ofReal C * ENNReal.ofReal x ^ (k + m) := by
     rw [← ENNReal.ofReal_pow hx0.le, ← ENNReal.ofReal_mul' (by positivity),
       Real.eNorm_eq_ofReal_abs]
     refine ENNReal.ofReal_le_ofReal ?_
     have := hC x (by rw [abs_of_pos hx0]; exact hx.2)
     rwa [abs_of_pos hx0] at this
-  have hx' : ENNReal.ofReal x ^ m ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hx0).ne'
-  have hx'' : ENNReal.ofReal x ^ m ≠ ∞ := by finiteness
+  have hx' : ENNReal.ofReal x ^ (k + m) ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hx0).ne'
+  have hx'' : ENNReal.ofReal x ^ (k + m) ≠ ∞ := by finiteness
   calc G x * (ENNReal.ofReal x)⁻¹ ^ m * ‖iteratedDeriv j expNegInvGlue x‖ₑ
-      ≤ c * (ENNReal.ofReal x)⁻¹ ^ m * (ENNReal.ofReal C * ENNReal.ofReal x ^ m) := by
+      ≤ c * (ENNReal.ofReal x)⁻¹ ^ k * (ENNReal.ofReal x)⁻¹ ^ m *
+          (ENNReal.ofReal C * ENNReal.ofReal x ^ (k + m)) := by
         gcongr
         exact hG x hx
     _ = c * ENNReal.ofReal C := by
-        rw [← ENNReal.inv_pow, mul_comm (ENNReal.ofReal C), ← mul_assoc,
+        rw [mul_assoc c, ← pow_add, ← ENNReal.inv_pow, mul_comm (ENNReal.ofReal C), ← mul_assoc,
           mul_assoc c, ENNReal.inv_mul_cancel hx' hx'', mul_one]
 
 end expNegInvGlue
