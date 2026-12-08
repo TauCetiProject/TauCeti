@@ -69,6 +69,9 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
   `TauCeti.norm_factorial_le_mul_amiceRadius_succ_pow`: `r_hⁿ ≤ ‖⌊n / pʰ⌋!‖ ≤ p r_{h+1}ⁿ`.
 * `TauCeti.norm_factorial_pow_eq_mul_amiceRadius_pow`: along `n = p^(h + k)` the lower bound is
   sharp up to the factor `p ^ (1 / (p - 1))`.
+* `TauCeti.exists_rpow_length_digits_mul_norm_factorial_le`: for `r ≥ 0`, the digit weights
+  `p ^ (r ℓ(n))` are `O(p ^ (r h))` against the factorial weights: there is `B` with
+  `p ^ (r ℓ(n)) ‖⌊n / pʰ⌋!‖ ≤ B p ^ (r h)`, where `ℓ(n)` is the number of base-`p` digits of `n`.
 * `TauCeti.gaussNorm_amiceRadius_le_amiceDualNorm`: `S_h(F) ≤ D_h(F)`.
 * `TauCeti.amiceDualNorm_le_mul_gaussNorm_amiceRadius_succ`: `D_h(F) ≤ p S_{h+1}(F)`.
 * `TauCeti.onOpenDisc_iff_forall_hasGaussNorm_amiceRadius` and
@@ -295,6 +298,64 @@ theorem norm_factorial_pow_eq_mul_amiceRadius_pow (h k : ℕ) :
   rw [pow_add]
   field_simp
   ring
+
+variable (p) in
+/-- **Digit weights against factorial weights.** Write `ℓ(n)` for the number of base-`p` digits
+of `n`. For `r ≥ 0` there is a constant `B` with `p ^ (r ℓ(n)) ‖⌊n / pʰ⌋!‖ ≤ B p ^ (r h)` for all
+`n` and `h`. This is the weight comparison behind the description of the distributions of order
+`r` by their moments: a polynomial weight in `n` loses against the factorial weight, which decays
+geometrically. -/
+theorem exists_rpow_length_digits_mul_norm_factorial_le {r : ℝ} (hr : 0 ≤ r) :
+    ∃ B, ∀ n h : ℕ, (p : ℝ) ^ (r * (p.digits n).length) * ‖((n / p ^ h)! : ℚ_[p])‖ ≤
+      B * (p : ℝ) ^ (r * h) := by
+  have hp1 := one_lt_natCast_p (p := p)
+  have hp0 := natCast_pos (p := p)
+  -- First the case `h = 0`: `p ^ (r ℓ(m)) ≤ (p m) ^ N` with `N = ⌈r⌉₊`, and `‖m!‖ ≤ p r_1 ^ m`.
+  set N := ⌈r⌉₊
+  have hr₁ : |amiceRadius p 1| < 1 :=
+    abs_lt.mpr ⟨by linarith [amiceRadius_pos (p := p) 1], amiceRadius_lt_one (p := p) 1⟩
+  obtain ⟨B₀, hB₀⟩ := (tendsto_pow_const_mul_const_pow_of_abs_lt_one N hr₁).bddAbove_range
+  have hm (m : ℕ) : (p : ℝ) ^ (r * (p.digits m).length) * ‖(m ! : ℚ_[p])‖ ≤
+      max 1 ((p : ℝ) ^ (N + 1) * B₀) := by
+    rcases eq_or_ne m 0 with rfl | hm0
+    · simp
+    have hdig : (p : ℝ) ^ (r * (p.digits m).length) ≤ (p : ℝ) ^ N * (m : ℝ) ^ N := by
+      calc (p : ℝ) ^ (r * (p.digits m).length)
+          ≤ (p : ℝ) ^ ((N : ℝ) * (p.digits m).length) :=
+            Real.rpow_le_rpow_of_exponent_le hp1.le
+              (mul_le_mul_of_nonneg_right (Nat.le_ceil r) (Nat.cast_nonneg _))
+        _ = (((p ^ (p.digits m).length : ℕ) : ℝ)) ^ N := by
+            rw [mul_comm, Real.rpow_mul_natCast hp0.le, Real.rpow_natCast]
+            push_cast
+            ring
+        _ ≤ ((p * m : ℕ) : ℝ) ^ N := by
+            gcongr
+            exact Nat.base_pow_length_digits_le p m hp.out.one_lt hm0
+        _ = (p : ℝ) ^ N * (m : ℝ) ^ N := by push_cast; ring
+    have hfac : ‖(m ! : ℚ_[p])‖ ≤ p * amiceRadius p 1 ^ m := by
+      simpa using norm_factorial_le_mul_amiceRadius_succ_pow (p := p) 0 m
+    refine le_max_of_le_right ?_
+    calc (p : ℝ) ^ (r * (p.digits m).length) * ‖(m ! : ℚ_[p])‖
+        ≤ ((p : ℝ) ^ N * (m : ℝ) ^ N) * (p * amiceRadius p 1 ^ m) :=
+          mul_le_mul hdig hfac (norm_nonneg _) (by positivity)
+      _ = (p : ℝ) ^ (N + 1) * ((m : ℝ) ^ N * amiceRadius p 1 ^ m) := by ring
+      _ ≤ (p : ℝ) ^ (N + 1) * B₀ := by gcongr; exact hB₀ ⟨m, rfl⟩
+  -- In general `ℓ(n) ≤ h + ℓ(⌊n / pʰ⌋)`.
+  refine ⟨max 1 ((p : ℝ) ^ (N + 1) * B₀), fun n h ↦ ?_⟩
+  have hlen : (p.digits n).length ≤ h + (p.digits (n / p ^ h)).length := by
+    rw [Nat.digits_length_le_iff hp.out.one_lt, pow_add]
+    calc n < p ^ h * (n / p ^ h + 1) := Nat.lt_mul_div_succ n (pow_pos hp.out.pos h)
+      _ ≤ p ^ h * p ^ (p.digits (n / p ^ h)).length :=
+        Nat.mul_le_mul_left _ (Nat.lt_base_pow_length_digits hp.out.one_lt)
+  calc (p : ℝ) ^ (r * (p.digits n).length) * ‖((n / p ^ h)! : ℚ_[p])‖
+      ≤ (p : ℝ) ^ (r * h) * ((p : ℝ) ^ (r * (p.digits (n / p ^ h)).length) *
+          ‖((n / p ^ h)! : ℚ_[p])‖) := by
+        rw [← mul_assoc, ← Real.rpow_add hp0, ← mul_add]
+        gcongr
+        · exact hp1.le
+        · exact_mod_cast hlen
+    _ ≤ (p : ℝ) ^ (r * h) * max 1 ((p : ℝ) ^ (N + 1) * B₀) := by gcongr; exact hm _
+    _ = _ := mul_comm _ _
 
 /-! ### The dual stage norm and its comparison with the disc norms -/
 
