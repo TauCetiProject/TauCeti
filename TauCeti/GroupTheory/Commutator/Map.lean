@@ -44,14 +44,14 @@ theorem commutatorMap_mk (a b : G) :
     commutatorMap G (a : G ⧸ Subgroup.center G) (b : G ⧸ Subgroup.center G) =
       ⟨⁅a, b⁆, Subgroup.commutator_mem_commutator
         (Subgroup.mem_top a) (Subgroup.mem_top b)⟩ :=
-  rfl
+  (rfl)
 
 /-- On quotient constructors, coercing the commutator map gives the ambient commutator. -/
 @[simp]
 theorem coe_commutatorMap_mk (a b : G) :
     (commutatorMap G (a : G ⧸ Subgroup.center G) (b : G ⧸ Subgroup.center G) : G) =
       ⁅a, b⁆ :=
-  rfl
+  (rfl)
 
 /-- The commutator map is one when its first argument is one. -/
 @[simp]
