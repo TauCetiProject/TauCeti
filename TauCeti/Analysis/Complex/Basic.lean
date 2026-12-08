@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Topology.Order.Interval.Basic
@@ -1012,3 +1013,20 @@ end Complex
 theorem LinearIsometry.norm_map_I {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
     (ι : ℂ →ₗᵢ[ℝ] E) : ‖ι Complex.I‖ = 1 :=
   (ι.norm_map _).trans Complex.norm_I
+
+namespace Complex
+
+/-- Real normed-space normalization of a complex number is division by its modulus. -/
+theorem normalize_eq_div_norm (z : ℂ) :
+    NormedSpace.normalize z = z / (‖z‖ : ℂ) := by
+  simp [NormedSpace.normalize, Complex.real_smul, div_eq_mul_inv, mul_comm]
+
+/-- The quotient by the complex-valued modulus has norm zero at zero and one elsewhere. -/
+theorem norm_div_ofReal_norm (z : ℂ) :
+    ‖z / (‖z‖ : ℂ)‖ = if z = 0 then 0 else 1 := by
+  rw [← normalize_eq_div_norm]
+  by_cases hz : z = 0
+  · simp [hz]
+  · simpa only [if_neg hz] using NormedSpace.norm_normalize hz
+
+end Complex
