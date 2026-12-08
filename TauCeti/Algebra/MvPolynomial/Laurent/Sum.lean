@@ -47,6 +47,17 @@ theorem coeff_coeff_sumAlgEquiv (p : LaurentRing R (K ⊕ J)) (a : K →₀ ℤ)
       p.coeff (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b)) := by
   simp [sumAlgEquiv]
 
+/-- Inverse regrouping reads each coefficient at the two parts of its exponent. -/
+@[simp]
+theorem coeff_sumAlgEquiv_symm (q : LaurentRing (LaurentRing R J) K) (m : K ⊕ J →₀ ℤ) :
+    ((sumAlgEquiv R K J).symm q).coeff m =
+      (q.coeff (Finsupp.sumFinsuppAddEquivProdFinsupp m).1).coeff
+        (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 := by
+  simpa only [AlgEquiv.apply_symm_apply, Prod.mk.eta, AddEquiv.symm_apply_apply] using
+    (coeff_coeff_sumAlgEquiv ((sumAlgEquiv R K J).symm q)
+      (Finsupp.sumFinsuppAddEquivProdFinsupp m).1
+      (Finsupp.sumFinsuppAddEquivProdFinsupp m).2).symm
+
 /-- Regrouping a monomial gives a monomial whose coefficient is itself a monomial. -/
 @[simp]
 theorem sumAlgEquiv_single (m : K ⊕ J →₀ ℤ) (r : R) :
@@ -153,7 +164,18 @@ theorem mapAlgHom_partiallyLaurentSumAlgEquiv {S : Set J}
   simp only [partiallyLaurentSumAlgEquiv, AlgEquiv.trans_apply]
   rw [← AlgEquiv.ofInjective_apply _
     (AddMonoidAlgebra.mapRingHom_injective Subtype.val_injective), AlgEquiv.apply_symm_apply]
-  rfl
+  simp only [Subalgebra.equivOfEq_apply, AlgEquiv.subalgebraMap_apply_coe]
+
+/-- Inverse regrouping over partial Laurent coefficients agrees with inverse regrouping in the
+full Laurent ring after including the coefficients. -/
+@[simp]
+theorem coe_partiallyLaurentSumAlgEquiv_symm {S : Set J}
+    (q : LaurentRing (partiallyLaurent R S) K) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm q : LaurentRing R (K ⊕ J)) =
+      (sumAlgEquiv R K J).symm (mapAlgHom (K →₀ ℤ) (partiallyLaurent R S).val q) := by
+  apply (sumAlgEquiv R K J).injective
+  rw [AlgEquiv.apply_symm_apply, ← mapAlgHom_partiallyLaurentSumAlgEquiv,
+    AlgEquiv.apply_symm_apply]
 
 /-- The coefficient of a regrouped partial Laurent polynomial is read at the corresponding
 exponent of the original polynomial. -/
@@ -198,22 +220,26 @@ noncomputable def polynomialLaurentSumAlgEquiv :
     (partiallyLaurentSumAlgEquiv R K (∅ : Set J)).trans <|
       mapAlgEquiv R (K →₀ ℤ) partiallyLaurentEmptyEquiv.symm
 
+private theorem polynomialLaurentSumAlgEquiv_apply
+    (p : partiallyLaurent R (Set.range (Sum.inl : K → K ⊕ J))) :
+    polynomialLaurentSumAlgEquiv R K J p =
+      mapAlgHom (K →₀ ℤ) partiallyLaurentEmptyEquiv.symm.toAlgHom
+        (partiallyLaurentSumAlgEquiv R K (∅ : Set J) (Subalgebra.equivOfEq _ _ (by simp) p)) := by
+  simp only [polynomialLaurentSumAlgEquiv, AlgEquiv.trans_apply, mapAlgEquiv_apply,
+    RingHom.toFun_eq_coe, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
 /-- Reading the polynomial coefficients as Laurent polynomials commutes with regrouping. -/
 @[simp]
 theorem mapAlgHom_polynomialLaurentSumAlgEquiv
     (p : partiallyLaurent R (Set.range (Sum.inl : K → K ⊕ J))) :
     mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent (polynomialLaurentSumAlgEquiv R K J p) =
       sumAlgEquiv R K J (p : LaurentRing R (K ⊕ J)) := by
-  apply AddMonoidAlgebra.ext
-  apply Finsupp.ext
-  intro a
-  let e : partiallyLaurent R (Set.range (Sum.inl : K → K ⊕ J)) ≃ₐ[R]
-      partiallyLaurent R (Set.range Sum.inl ∪ Sum.inr '' (∅ : Set J)) :=
-    Subalgebra.equivOfEq _ _ (by simp)
-  have h := congrArg (fun q : LaurentRing (LaurentRing R J) K ↦ q.coeff a)
-    (mapAlgHom_partiallyLaurentSumAlgEquiv (e p))
-  simp only [coeff_mapAlgHom, Subalgebra.val_apply] at h
-  simpa [polynomialLaurentSumAlgEquiv, e] using h
+  have h : MvPolynomial.toLaurent.comp partiallyLaurentEmptyEquiv.symm.toAlgHom =
+      (partiallyLaurent R (∅ : Set J)).val := by
+    exact AlgHom.ext toLaurent_partiallyLaurentEmptyEquiv_symm
+  rw [polynomialLaurentSumAlgEquiv_apply, ← AlgHom.comp_apply, ← mapRangeAlgHom_comp, h,
+    mapAlgHom_partiallyLaurentSumAlgEquiv]
+  simp only [Subalgebra.equivOfEq_apply]
 
 /-- The coefficient at a nonnegative right exponent is the corresponding coefficient of
 the original polynomial, with the right exponent read in integers. -/
@@ -231,6 +257,7 @@ theorem coeff_coeff_polynomialLaurentSumAlgEquiv
 
 /-- Regrouping an ordinary polynomial through the mixed Laurent ring agrees with polynomial
 regrouping followed by the inclusion into the Laurent ring of the left variables. -/
+@[simp]
 theorem polynomialLaurentSumAlgEquiv_toPartiallyLaurent (p : MvPolynomial (K ⊕ J) R) :
     polynomialLaurentSumAlgEquiv R K J (toPartiallyLaurent p) =
       MvPolynomial.toLaurent (MvPolynomial.sumAlgEquiv R K J p) := by
@@ -248,5 +275,14 @@ theorem polynomialLaurentSumAlgEquiv_toPartiallyLaurent (p : MvPolynomial (K ⊕
     | inl i => simp [X_def, ← AddMonoidAlgebra.one_def]
     | inr j => simp
   exact DFunLike.congr_fun h p
+
+/-- Inverse regrouping of an ordinary polynomial included in the mixed Laurent ring recovers
+the original polynomial in the partially Laurent subalgebra. -/
+@[simp]
+theorem polynomialLaurentSumAlgEquiv_symm_toLaurent_sumAlgEquiv (p : MvPolynomial (K ⊕ J) R) :
+    (polynomialLaurentSumAlgEquiv R K J).symm
+        (MvPolynomial.toLaurent (MvPolynomial.sumAlgEquiv R K J p)) =
+      toPartiallyLaurent p := by
+  rw [AlgEquiv.symm_apply_eq, polynomialLaurentSumAlgEquiv_toPartiallyLaurent]
 
 end TauCeti.LaurentRing
