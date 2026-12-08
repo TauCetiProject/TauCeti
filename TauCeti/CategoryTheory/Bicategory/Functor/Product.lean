@@ -74,7 +74,6 @@ theorem prod_map₂ (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × 
     (F.prod G).map₂ η = (F.map₂ η.1, G.map₂ η.2) := (rfl)
 
 /-- The identity comparison is the product of the two identity comparisons. -/
-@[simp]
 theorem prod_mapId (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
     (F.prod G).mapId a = Iso.prod (F.mapId a.1) (G.mapId a.2) := (rfl)
 
@@ -89,7 +88,6 @@ theorem prod_mapId_inv (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B ×
     ((F.prod G).mapId a).inv = ((F.mapId a.1).inv, (G.mapId a.2).inv) := (rfl)
 
 /-- The composition comparison is the product of the two composition comparisons. -/
-@[simp]
 theorem prod_mapComp (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
     (f : a ⟶ b) (g : b ⟶ c) :
     (F.prod G).mapComp f g = Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2) := (rfl)
