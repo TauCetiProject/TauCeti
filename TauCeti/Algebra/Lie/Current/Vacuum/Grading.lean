@@ -73,17 +73,6 @@ theorem vacuumDegreePiece_zero_eq_span :
     Submodule.map_span, Set.image_singleton]
   simp only [LinearEquiv.coe_toLinearMap, vacuumPBWEquiv_one]
 
-/-- PBW left multiplication by a negative mode is the actual enveloping-current action. -/
-theorem vacuumPBWEquiv_ι_negativeMode_mul (n : ℕ) (x : L)
-    (u : _root_.UniversalEnvelopingAlgebra K (negativeLieSubalgebra Φ hΦ hΦs)) :
-    vacuumPBWEquiv Φ hΦ hΦs a
-      (_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x) * u) =
-      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
-        (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) •
-          vacuumPBWEquiv Φ hΦ hΦs a u := by
-  rw [vacuumPBWEquiv_mul]
-  simp only [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
-
 /-- A negative creation mode raises the degree of every homogeneous vacuum state. -/
 theorem envelopingι_single_smul_mem_vacuumDegreePiece (n d : ℕ) (x : L)
     {v : VacuumModule Φ hΦ hΦs a} (hv : v ∈ vacuumDegreePiece Φ hΦ hΦs a d) :
