@@ -35,6 +35,7 @@ variable (B : Type u₁) [Bicategory.{w₁, v₁} B]
 
 /-- Reassociate a triple product of bicategories to the right, preserving
 identity, composition and coherence by a strict 2-functor. -/
+@[expose]
 def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D)
@@ -89,6 +90,7 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
 
 /-- Reassociate a triple product of bicategories to the left, preserving
 identity, composition and coherence by a strict 2-functor. -/
+@[expose]
 def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D).symm
@@ -151,14 +153,14 @@ theorem associator_obj (a : (B × C) × D) :
 /-- Right rebracketing reassociates the three component 1-morphisms. -/
 @[simp]
 theorem associator_map {a b : (B × C) × D} (f : a ⟶ b) :
-    HEq ((associator B C D).map f) (f.1.1, (f.1.2, f.2)) := by
+    (associator B C D).map f = (f.1.1, (f.1.2, f.2)) := by
   unfold associator
   rfl
 
 /-- Right rebracketing reassociates the three component 2-morphisms. -/
 @[simp]
 theorem associator_map₂ {a b : (B × C) × D} {f g : a ⟶ b} (η : f ⟶ g) :
-    HEq ((associator B C D).map₂ η) (η.1.1, (η.1.2, η.2)) := by
+    (associator B C D).map₂ η = (η.1.1, (η.1.2, η.2)) := by
   unfold associator
   rfl
 
@@ -172,14 +174,14 @@ theorem inverseAssociator_obj (a : B × (C × D)) :
 /-- Left rebracketing reassociates the three component 1-morphisms. -/
 @[simp]
 theorem inverseAssociator_map {a b : B × (C × D)} (f : a ⟶ b) :
-    HEq ((inverseAssociator B C D).map f) ((f.1, f.2.1), f.2.2) := by
+    (inverseAssociator B C D).map f = ((f.1, f.2.1), f.2.2) := by
   unfold inverseAssociator
   rfl
 
 /-- Left rebracketing reassociates the three component 2-morphisms. -/
 @[simp]
 theorem inverseAssociator_map₂ {a b : B × (C × D)} {f g : a ⟶ b} (η : f ⟶ g) :
-    HEq ((inverseAssociator B C D).map₂ η) ((η.1, η.2.1), η.2.2) := by
+    (inverseAssociator B C D).map₂ η = ((η.1, η.2.1), η.2.2) := by
   unfold inverseAssociator
   rfl
 
@@ -188,62 +190,108 @@ theorem inverseAssociator_map₂ {a b : B × (C × D)} {f g : a ⟶ b} (η : f �
 theorem associator_comp_inverseAssociator :
     (associator B C D).comp (inverseAssociator B C D) =
       StrictPseudofunctor.id ((B × C) × D) := by
-  unfold associator inverseAssociator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, associator_obj, inverseAssociator_obj,
+      StrictPseudofunctor.id_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, associator_map, inverseAssociator_map,
+      StrictPseudofunctor.id_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, inverseAssociator_map₂,
+      StrictPseudofunctor.id_map₂]
 
 /-- Left and then right rebracketing is the identity, including comparison data. -/
 @[simp]
 theorem inverseAssociator_comp_associator :
     (inverseAssociator B C D).comp (associator B C D) =
       StrictPseudofunctor.id (B × (C × D)) := by
-  unfold inverseAssociator associator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, associator_obj,
+      StrictPseudofunctor.id_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, associator_map,
+      StrictPseudofunctor.id_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, associator_map₂,
+      StrictPseudofunctor.id_map₂]
 
 /-- The first component of rebracketing is the composite first projection. -/
 @[simp]
 theorem associator_comp_fst :
     (associator B C D).comp (fst B (C × D)) =
       (fst (B × C) D).comp (fst B C) := by
-  unfold associator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, associator_obj, fst_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, associator_map, fst_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, fst_map₂]
 
 /-- The middle component of rebracketing is the corresponding source projection. -/
 @[simp]
 theorem associator_comp_snd_comp_fst :
     ((associator B C D).comp (snd B (C × D))).comp (fst C D) =
       (fst (B × C) D).comp (snd B C) := by
-  unfold associator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, associator_obj, snd_obj, fst_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, associator_map, snd_map, fst_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂, fst_map₂]
 
 /-- The last component of rebracketing is the source's last projection. -/
 @[simp]
 theorem associator_comp_snd_comp_snd :
     ((associator B C D).comp (snd B (C × D))).comp (snd C D) = snd (B × C) D := by
-  unfold associator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, associator_obj, snd_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, associator_map, snd_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂]
 
 /-- The first component of left rebracketing is the source's first projection. -/
 @[simp]
 theorem inverseAssociator_comp_fst_comp_fst :
     ((inverseAssociator B C D).comp (fst (B × C) D)).comp (fst B C) =
       fst B (C × D) := by
-  unfold inverseAssociator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, fst_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂]
 
 /-- The middle component of left rebracketing is the corresponding source projection. -/
 @[simp]
 theorem inverseAssociator_comp_fst_comp_snd :
     ((inverseAssociator B C D).comp (fst (B × C) D)).comp (snd B C) =
       (snd B (C × D)).comp (fst C D) := by
-  unfold inverseAssociator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, fst_obj, snd_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map, snd_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂, snd_map₂]
 
 /-- The last component of left rebracketing is the source's composite last projection. -/
 @[simp]
 theorem inverseAssociator_comp_snd :
     (inverseAssociator B C D).comp (snd (B × C) D) =
       (snd B (C × D)).comp (snd C D) := by
-  unfold inverseAssociator
-  apply StrictPseudofunctor.hext <;> intros <;> rfl
+  apply StrictPseudofunctor.hext
+  · intro a
+    simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, snd_obj]
+  · intro a b f
+    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, snd_map]
+  · intro a b f g η
+    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, snd_map₂]
 
 end CategoryTheory.Bicategory.Prod
