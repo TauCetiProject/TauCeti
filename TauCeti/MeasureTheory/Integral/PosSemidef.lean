@@ -25,6 +25,12 @@ positive definite on a set of positive measure, the entrywise integral is positi
   matrices over an `RCLike` field with integrable entries is positive semidefinite.
 * `TauCeti.posDef_integral` — if the family is moreover positive definite on a set of nonzero
   measure, the entrywise integral is positive definite.
+
+## References
+
+The strict-positivity argument is adapted from B. Braams, `lean-NASC`
+(<https://github.com/bjbraams/lean-NASC>), file
+`NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean`, `posDef_integral_Ioi`.
 -/
 
 public section
@@ -64,16 +70,48 @@ theorem dotProduct_mulVec_integral {α ι κ 𝕜 : Type*} [MeasurableSpace α] 
     integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
   simp only [integral_mul_const_of_integrable (hint i _)]
 
-/-- The **entrywise integral of positive-semidefinite matrices** is positive semidefinite: if
-`M x` is positive semidefinite for almost every `x` and every entry of `M` is integrable, then the
-matrix of entrywise integrals is positive semidefinite. The index type may be infinite. -/
-theorem posSemidef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+-- Prove both positivity conclusions together so the finite-submatrix reduction below is shared.
+private theorem integral_positivity_of_finite {α ι 𝕜 : Type*} [MeasurableSpace α]
+    {μ : Measure α} [Finite ι] [RCLike 𝕜] {M : α → Matrix ι ι 𝕜}
+    (hM : ∀ᵐ x ∂μ, (M x).PosSemidef) (hint : ∀ i j, Integrable (fun x => M x i j) μ) :
+    (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosSemidef ∧
+      (μ {x | (M x).PosDef} ≠ 0 → (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosDef) := by
+  let := Fintype.ofFinite ι
+  have hsemi : (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosSemidef := by
+    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun c => ?_
+    · refine Matrix.IsHermitian.ext fun i j => ?_
+      rw [Matrix.of_apply, Matrix.of_apply, RCLike.star_def, ← integral_conj]
+      exact integral_congr_ae (hM.mono fun x hx => hx.isHermitian.apply i j)
+    · rw [dotProduct_mulVec_integral hint]
+      exact integral_nonneg_of_ae (hM.mono fun x hx => hx.dotProduct_mulVec_nonneg c)
+  refine ⟨hsemi, fun hpos => ?_⟩
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos hsemi.isHermitian fun c hc => ?_
+  refine lt_of_le_of_ne (hsemi.dotProduct_mulVec_nonneg c) fun h => ?_
+  have hg := integrable_dotProduct_mulVec hint (star c) c
+  -- The real quadratic form is nonnegative, and positive where the matrix is definite.
+  have hre : 0 < ∫ x, RCLike.re (star c ⬝ᵥ (M x *ᵥ c)) ∂μ := by
+    rw [integral_pos_iff_support_of_nonneg_ae (hM.mono fun x hx =>
+      (RCLike.nonneg_iff.mp (hx.dotProduct_mulVec_nonneg c)).1) hg.re]
+    refine (pos_iff_ne_zero.mpr hpos).trans_le (measure_mono fun x hx => ?_)
+    exact (RCLike.pos_iff.mp (hx.dotProduct_mulVec_pos hc)).1.ne'
+  rw [integral_re hg, ← dotProduct_mulVec_integral hint, ← h, map_zero] at hre
+  exact lt_irrefl 0 hre
+
+-- This joint proof is internal; the two public conclusions below are the canonical API.
+private theorem integral_positivity {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
     [RCLike 𝕜] {M : α → Matrix ι ι 𝕜} (hM : ∀ᵐ x ∂μ, (M x).PosSemidef)
     (hint : ∀ i j, Integrable (fun x => M x i j) μ) :
-    (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosSemidef := by
-  -- It suffices to treat the finite principal submatrices.
-  refine Matrix.posSemidef_iff_submatrix_finset.mpr fun s => ?_
-  -- State the entrywise form of `submatrix_map` for the subsequent integral rewrites.
+    (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosSemidef ∧
+      (μ {x | (M x).PosDef} ≠ 0 → (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosDef) := by
+  -- Both properties can be tested on the same finite principal submatrices.
+  suffices ∀ s : Finset ι,
+      ((Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (↑) (↑) : Matrix s s 𝕜).PosSemidef ∧
+        (μ {x | (M x).PosDef} ≠ 0 →
+          ((Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (↑) (↑) : Matrix s s 𝕜).PosDef) by
+    exact ⟨Matrix.posSemidef_iff_submatrix_finset.mpr fun s => (this s).1,
+      fun hpos => Matrix.posDef_iff_submatrix_finset.mpr fun s => (this s).2 hpos⟩
+  intro s
+  -- State the entrywise form of `submatrix_map` for the finite-matrix argument.
   have hsub :
       (Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (fun i : s => (i : ι))
           (fun i : s => (i : ι)) =
@@ -81,15 +119,22 @@ theorem posSemidef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Meas
     Matrix.submatrix_map (fun f : α → 𝕜 => ∫ x, f x ∂μ) _ _
       (Matrix.of fun i j x => M x i j)
   rw [hsub]
-  replace hM : ∀ᵐ x ∂μ, ((M x).submatrix (↑) (↑) : Matrix s s 𝕜).PosSemidef :=
-    hM.mono fun x hx => hx.submatrix _
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun c => ?_
-  · refine Matrix.IsHermitian.ext fun i j => ?_
-    rw [Matrix.of_apply, Matrix.of_apply, RCLike.star_def, ← integral_conj]
-    exact integral_congr_ae (hM.mono fun x hx => hx.isHermitian.apply i j)
-  · have hint' (i j : s) : Integrable (fun x => (M x).submatrix (↑) (↑) i j) μ := hint i j
-    rw [dotProduct_mulVec_integral hint']
-    exact integral_nonneg_of_ae (hM.mono fun x hx => hx.dotProduct_mulVec_nonneg c)
+  have hint' (i j : s) : Integrable (fun x => (M x).submatrix (↑) (↑) i j) μ := by
+    simpa only [Matrix.submatrix_apply] using hint i j
+  obtain ⟨hsemi, hdef⟩ := integral_positivity_of_finite
+    (hM.mono fun x hx => hx.submatrix ((↑) : s → ι)) hint'
+  refine ⟨hsemi, fun hpos => hdef ?_⟩
+  exact ne_zero_of_lt (lt_of_lt_of_le (pos_iff_ne_zero.mpr hpos)
+    (measure_mono fun x hx => hx.submatrix Subtype.coe_injective))
+
+/-- The **entrywise integral of positive-semidefinite matrices** is positive semidefinite: if
+`M x` is positive semidefinite for almost every `x` and every entry of `M` is integrable, then the
+matrix of entrywise integrals is positive semidefinite. The index type may be infinite. -/
+theorem posSemidef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+    [RCLike 𝕜] {M : α → Matrix ι ι 𝕜} (hM : ∀ᵐ x ∂μ, (M x).PosSemidef)
+    (hint : ∀ i j, Integrable (fun x => M x i j) μ) :
+    (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosSemidef :=
+  (integral_positivity hM hint).1
 
 /-- The **entrywise integral of positive-definite matrices** is positive definite: if `M x` is
 positive semidefinite for almost every `x`, positive definite for `x` in a set of nonzero measure,
@@ -98,30 +143,7 @@ definite. The index type may be infinite. -/
 theorem posDef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
     [RCLike 𝕜] {M : α → Matrix ι ι 𝕜} (hM : ∀ᵐ x ∂μ, (M x).PosSemidef)
     (hint : ∀ i j, Integrable (fun x => M x i j) μ) (hpos : μ {x | (M x).PosDef} ≠ 0) :
-    (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosDef := by
-  have hsemi := posSemidef_integral hM hint
-  -- It suffices to treat the finite principal submatrices.
-  refine Matrix.posDef_iff_submatrix_finset.mpr fun s => ?_
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos (hsemi.submatrix _).isHermitian fun c hc => ?_
-  refine lt_of_le_of_ne ((hsemi.submatrix _).dotProduct_mulVec_nonneg c) fun h => ?_
-  -- State the entrywise form of `submatrix_map` for the subsequent integral rewrites.
-  have hsub :
-      (Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (fun i : s => (i : ι))
-          (fun i : s => (i : ι)) =
-        (Matrix.of fun i j => ∫ x, (M x).submatrix (↑) (↑) i j ∂μ : Matrix s s 𝕜) :=
-    Matrix.submatrix_map (fun f : α → 𝕜 => ∫ x, f x ∂μ) _ _
-      (Matrix.of fun i j x => M x i j)
-  rw [hsub] at h
-  have hint' (i j : s) : Integrable (fun x => (M x).submatrix (↑) (↑) i j) μ := hint i j
-  have hg := integrable_dotProduct_mulVec hint' (star c) c
-  -- The real part of the quadratic form is nonnegative, and positive where `M x` is definite.
-  have hre : 0 < ∫ x, RCLike.re (star c ⬝ᵥ ((M x).submatrix (↑) (↑) *ᵥ c)) ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg_ae (hM.mono fun x hx =>
-      (RCLike.nonneg_iff.mp ((hx.submatrix _).dotProduct_mulVec_nonneg c)).1) hg.re]
-    refine (pos_iff_ne_zero.mpr hpos).trans_le (measure_mono fun x hx => ?_)
-    exact (RCLike.pos_iff.mp
-      ((hx.submatrix Subtype.coe_injective).dotProduct_mulVec_pos hc)).1.ne'
-  rw [integral_re hg, ← dotProduct_mulVec_integral hint', ← h, map_zero] at hre
-  exact lt_irrefl 0 hre
+    (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosDef :=
+  (integral_positivity hM hint).2 hpos
 
 end TauCeti
