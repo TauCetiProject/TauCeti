@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # Fourth mixed moments of Gaussian laws
@@ -21,8 +22,10 @@ For a multivariate Gaussian this gives the coordinate identity
 The linear-observable result is proved for Gaussian measures on real Banach spaces, then
 specialized to the multivariate law and to standard Gaussian inner-product observables (mean
 zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and
-finite `Lᵖ` membership). Finite products of affine linear observables are integrable. Polarizing
-the existing scalar fourth-moment formula avoids any invertibility requirement.
+finite `Lᵖ` membership). In particular each coordinate of the standard Gaussian on
+`EuclideanSpace ℝ ι` is integrable with mean zero. Finite products of affine linear observables are
+integrable. Polarizing the existing scalar fourth-moment formula avoids any invertibility
+requirement.
 
 ## References
 
@@ -186,14 +189,12 @@ theorem integral_inner_stdGaussian (x : E) : (∫ y, ⟪x, y⟫_ℝ ∂stdGaussi
 /-- The mean absolute value of a standard Gaussian linear observable. -/
 theorem integral_abs_inner_stdGaussian (x : E) :
     (∫ y, |(⟪x, y⟫_ℝ)| ∂stdGaussian E) = Real.sqrt (2 / Real.pi) * ‖x‖ := by
-  have h := IsGaussian.map_eq_gaussianReal (μ := stdGaussian E) (innerSL ℝ x)
-  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
-  have h' := integral_map (μ := stdGaussian E) (f := fun t : ℝ ↦ |t|)
-    (by fun_prop : AEMeasurable (innerSL ℝ x) _) (by fun_prop)
-  rw [h, integral_abs_gaussianReal, Real.coe_toNNReal _ (sq_nonneg _)] at h'
-  simp only [innerSL_apply_apply] at h'
-  rw [← h', mul_comm 2, mul_div_assoc, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
-    mul_comm]
+  have hsqrt : Real.sqrt (2 * ‖x‖ ^ 2 / Real.pi) = Real.sqrt (2 / Real.pi) * ‖x‖ := by
+    rw [mul_div_right_comm, Real.sqrt_mul (by positivity), Real.sqrt_sq (norm_nonneg x)]
+  simp_rw [real_inner_comm _ x]
+  rw [← integral_map (f := fun t : ℝ ↦ |t|) (by fun_prop) (by fun_prop), map_inner_stdGaussian,
+    integral_abs_gaussianReal]
+  simpa using hsqrt
 
 /-- The even moments of a standard Gaussian linear observable. -/
 theorem integral_pow_two_mul_inner_stdGaussian (x : E) (n : ℕ) :
@@ -215,6 +216,27 @@ theorem integral_pow_four_inner_stdGaussian (x : E) :
   simpa [Nat.doubleFactorial, mul_comm] using integral_pow_two_mul_inner_stdGaussian x 2
 
 end StdGaussianInner
+
+section StdGaussianCoordinate
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Under the standard Gaussian, each coordinate is integrable. -/
+theorem integrable_apply_stdGaussian (i : ι) :
+    Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) (stdGaussian (EuclideanSpace ℝ ι)) := by
+  classical
+  simpa [EuclideanSpace.inner_single_left] using
+    (memLp_inner_stdGaussian (EuclideanSpace.single i (1 : ℝ)) 1 ENNReal.one_ne_top).integrable
+      le_rfl
+
+/-- Under the standard Gaussian, each coordinate has mean zero. -/
+theorem integral_apply_stdGaussian (i : ι) :
+    ∫ x, x i ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
+  classical
+  simpa [EuclideanSpace.inner_single_left] using
+    integral_inner_stdGaussian (EuclideanSpace.single i (1 : ℝ))
+
+end StdGaussianCoordinate
 
 end TauCeti.Probability
 
