@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Span.NatIndexed
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -184,17 +185,20 @@ theorem mem_eimSpace_iff {g : C(X, ℝ)} :
 theorem apply_mem_eimSpace {j : ℕ} (hj : j < M) : ρ j ∈ eimSpace ρ M :=
   Submodule.subset_span ⟨j, Set.mem_Iio.2 hj, rfl⟩
 
+/-- `X_0` is the zero subspace. -/
+@[simp]
+theorem eimSpace_zero (ρ : ℕ → C(X, ℝ)) : eimSpace ρ 0 = ⊥ := by
+  simp [eimSpace_def]
+
 /-- `X_(M+1)` is spanned by `X_M` and `ρ_M`. -/
 theorem eimSpace_succ (ρ : ℕ → C(X, ℝ)) (M : ℕ) :
     eimSpace ρ (M + 1) = eimSpace ρ M ⊔ ℝ ∙ ρ M := by
-  rw [eimSpace_def, eimSpace_def, ← Order.succ_eq_add_one, Order.Iio_succ_eq_insert,
-    Set.image_insert_eq, Submodule.span_insert, sup_comm]
+  rw [eimSpace_def, eimSpace_def, Submodule.span_image_Iio_succ]
 
 /-- `X_M` has rank at most `M`. -/
 theorem rank_eimSpace_le (ρ : ℕ → C(X, ℝ)) (M : ℕ) : Module.rank ℝ (eimSpace ρ M) ≤ M := by
-  classical
-  rw [eimSpace_def, ← Finset.coe_range, ← Finset.coe_image]
-  exact (rank_span_finset_le _).trans (Nat.cast_le.2 (card_image_le.trans (card_range M).le))
+  rw [eimSpace_def]
+  exact Submodule.rank_span_image_Iio_le ρ M
 
 /-- The interpolation matrix with `M` terms depends only on the first `M` functions and
 points. -/
@@ -289,6 +293,11 @@ theorem isEIMData_congr {ρ' : ℕ → C(X, ℝ)} {t' : ℕ → X} (hρ : ∀ j 
   rw [hρ i hi, ht i hi]
   refine and_congr_right' (and_congr_right' (forall₂_congr fun j _ ↦ ?_))
   exact imp_congr_right fun hj ↦ by rw [hρ j hj]
+
+/-- Every pair of families is interpolation data with no terms. -/
+@[simp]
+theorem isEIMData_zero : IsEIMData ρ t 0 :=
+  isEIMData_iff.2 fun i hi ↦ absurd hi i.not_lt_zero
 
 /-- Interpolation data with `M + 1` terms are interpolation data with `M` terms together with a
 function `ρ_M` normalized at `t_M`, of norm at most `1`, and vanishing at `t₀, …, t_(M−1)`. -/
@@ -493,14 +502,13 @@ theorem exists_eim_greedy [Nonempty X] {G : Set C(X, ℝ)} (hG : IsCompact G) {M
         eimSpace ρ (m + 1) = Submodule.span ℝ (ξ '' Set.Iio (m + 1)) := by
   induction M with
   | zero =>
-    exact ⟨0, 0, fun _ ↦ Classical.arbitrary X, fun i hi ↦ absurd hi i.not_lt_zero,
-      fun m hm ↦ absurd hm m.not_lt_zero⟩
+    exact ⟨0, 0, fun _ ↦ Classical.arbitrary X, isEIMData_zero, fun m hm ↦ absurd hm m.not_lt_zero⟩
   | succ M ih =>
     obtain ⟨ξ, ρ, t, hd, hξ⟩ := ih ((Nat.cast_le.2 M.le_succ).trans hM)
     -- The first `M` snapshots span `X_M`, of rank at most `M`, so `G` is not contained in it.
     have hspan : eimSpace ρ M = eimSpace ξ M := by
       cases M with
-      | zero => simp [eimSpace_def]
+      | zero => rw [eimSpace_zero, eimSpace_zero]
       | succ M => exact (hξ M M.lt_succ_self).2.2.2.2.2
     have hGM : ¬G ⊆ eimSpace ρ M := fun hsub ↦ by
       have := hM.trans ((Submodule.rank_mono (Submodule.span_le.2 hsub)).trans
