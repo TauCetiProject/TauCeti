@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Removable
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 
 /-!
@@ -204,21 +205,17 @@ theorem floerLinearizationCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture �
       -((∑ q, ((c q * smoothTransition (q.endSign *
           (q.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((-(2 * π * (equivRealProdCLM.symm z - q.endCenter)))⁻¹)) • v) := by
-  set w := equivRealProdCLM.symm z
-  rw [floerLinearizationCoeff_apply, pairOfPantsPerturbation_div_two_mul_norm_sq c w 1,
-    pairOfPantsPerturbation_div_two_mul_norm_sq c w I,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-    fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id,
-    smul_apply, ContinuousLinearMap.id_apply,
-    LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply, smul_smul,
-    ← sub_smul, ← neg_smul]
+  have hK (u : ℂ) : (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (equivRealProdCLM.symm z) x u) = fun z (y : F) ↦
+        (∑ q, smoothTransition (q.endSign * (q.endCoord (equivRealProdCLM.symm z)).re - 1) *
+          (c q / 2) * q.endAngularForm (equivRealProdCLM.symm z) u) * ‖y‖ ^ 2 :=
+    funext fun z ↦ pairOfPantsPerturbation_div_two_mul_norm_sq c _ u
+  rw [hK 1, hK I, floerLinearizationCoeff_imInnerSymplecticForm_mul_norm_sq, ← Complex.coe_smul,
+    ← Complex.coe_smul, smul_smul, ← sub_smul, ← neg_smul]
   congr 1
-  have h (A B : ℂ) : -(-2 * A * I) - I * (-2 * B * I) = 2 * A * I - 2 * B := by
-    linear_combination (2 * B) * I_sq
+  set w := equivRealProdCLM.symm z
   push_cast
-  rw [h, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [endAngularForm_apply]
