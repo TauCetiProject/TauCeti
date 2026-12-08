@@ -153,7 +153,7 @@ theorem IsCore.card_dvd_card [Fintype U] [Fintype V] (hK : K.IsCore) (hG : G.IsV
 
 /-- **Godsil and Royle, Theorem 6.13.1.** If `G` is vertex-transitive and `K` is a core with
 homomorphisms `K → G` and `G → K`, then `K` is vertex-transitive. -/
-theorem IsCore.isVertexTransitive [Finite U] (hK : K.IsCore) (hG : G.IsVertexTransitive)
+theorem IsCore.isVertexTransitive [Finite K.edgeSet] (hK : K.IsCore) (hG : G.IsVertexTransitive)
     (ι : K →g G) (r : G →g K) : K.IsVertexTransitive := by
   rw [isVertexTransitive_iff] at hG ⊢
   intro u v
