@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 
 /-!
@@ -25,6 +26,9 @@ The construction reuses `PiTensorProduct.reindex`; the convention is
   and module.
 * `permTensorAction` specializes it to `(Fin n → R)^{⊗d}`.
 * `permTensorActionAlgHom` is its `Representation.asAlgebraHom` extension to `R[S_d]`.
+* `TauCeti.wordPermutationEquivTensorPower` identifies the permutation module on basis words
+  with the tensor power for any basis and finite factor index. Open the scope `TauCeti.TensorWord`
+  for the inverse-precomposition action on words.
 * `TauCeti.tensorPowerBasis` is the monomial basis of `(Rⁿ)^{⊗d}`, on which the action is a
   reindexing.
 
@@ -297,5 +301,67 @@ theorem permTensorActionAlgHom_apply_tensorPowerBasis
         a.coeff σ • tensorPowerBasis R n d fun i => f (σ.symm i) := by
   rw [tensorPowerBasis_apply, permTensorActionAlgHom_apply_tprod, Finsupp.sum]
   exact Finset.sum_congr rfl fun σ _ => by rw [tensorPowerBasis_apply]
+
+namespace TensorWord
+
+/-- Place permutations act on words by inverse precomposition. -/
+scoped instance mulAction (ι κ : Type*) : MulAction (Equiv.Perm ι) (ι → κ) :=
+  arrowAction
+
+/-- The letter at a given place of a permuted word. -/
+@[simp]
+theorem smul_apply {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) (t : ι) :
+    (σ • I) t = I (σ.symm t) := by
+  simpa only [Equiv.Perm.smul_def, Equiv.Perm.inv_def] using
+    arrowAction_smul_apply σ I t
+
+end TensorWord
+
+open scoped TensorWord
+
+section WordBasis
+
+variable {M κ : Type*} (ι : Type*) [Finite ι] [AddCommMonoid M] [Module R M]
+  (b : Module.Basis κ R M)
+
+private noncomputable def wordLinearEquiv :
+    MonoidAlgebra R (ι → κ) ≃ₗ[R] (⨂[R] _ : ι, M) :=
+  (MonoidAlgebra.coeffLinearEquiv R).trans (Basis.piTensorProduct fun _ : ι => b).repr.symm
+
+/-- A tensor power with a chosen basis is the permutation representation on basis words.
+Specialize to `ι := Fin d` and `b := Pi.basisFun R (Fin n)` for `permTensorAction R n d`. -/
+noncomputable def wordPermutationEquivTensorPower :
+    (Representation.ofMulAction R (Equiv.Perm ι) (ι → κ)).Equiv
+      (PiTensorProduct.reindexRepresentation R M ι) :=
+  .mk (wordLinearEquiv R ι b) fun σ ↦ by
+    apply MonoidAlgebra.lhom_ext'
+    intro I
+    apply LinearMap.ext_ring
+    simp [wordLinearEquiv, Basis.piTensorProduct_apply, Function.comp_def]
+
+/-- A word in the permutation module goes to its tensor basis vector, with its coefficient. -/
+@[simp]
+theorem wordPermutationEquivTensorPower_single (I : ι → κ) (r : R) :
+    wordPermutationEquivTensorPower R ι b (MonoidAlgebra.single I r) =
+      r • (Basis.piTensorProduct fun _ : ι => b) I := by
+  rw [wordPermutationEquivTensorPower, Representation.Equiv.mk_apply]
+  simp [wordLinearEquiv]
+
+/-- The forward word comparison has precisely the permutation-module coefficients. -/
+@[simp↓]
+theorem repr_wordPermutationEquivTensorPower (v : MonoidAlgebra R (ι → κ)) (I : ι → κ) :
+    (Basis.piTensorProduct fun _ : ι => b).repr (wordPermutationEquivTensorPower R ι b v) I =
+      v.coeff I := by
+  rw [wordPermutationEquivTensorPower, Representation.Equiv.mk_apply]
+  simp [wordLinearEquiv]
+
+/-- The inverse word comparison reads the tensor-basis coordinates. -/
+@[simp]
+theorem coeff_wordPermutationEquivTensorPower_symm (v : ⨂[R] _ : ι, M) (I : ι → κ) :
+    ((wordPermutationEquivTensorPower R ι b).symm v).coeff I =
+      (Basis.piTensorProduct fun _ : ι => b).repr v I := by
+  rw [← repr_wordPermutationEquivTensorPower R ι b, Representation.Equiv.apply_symm_apply]
+
+end WordBasis
 
 end TauCeti
