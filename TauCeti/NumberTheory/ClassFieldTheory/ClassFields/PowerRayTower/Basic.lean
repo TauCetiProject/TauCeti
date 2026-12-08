@@ -100,8 +100,8 @@ theorem rayTowerModulus_succ (𝔣 : Modulus K) (n : ℕ) :
 theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
     (rayTowerModulus p 𝔣 n).infinitePart = 𝔣.infinitePart := by
   rw [rayTowerModulus_def, Modulus.mul_infinitePart, Modulus.spanNat_infinitePart]
-  classical
-  exact Finset.empty_union 𝔣.infinitePart
+  -- The product of moduli forms this union with `Classical.decEq`, so we pass that instance.
+  exact @Finset.empty_union _ (Classical.decEq _) 𝔣.infinitePart
 
 /-- The exponent of a finite place `v` in `pⁿ 𝔣` is `n` times its exponent in `(p)` plus its
 exponent in `𝔣`. -/

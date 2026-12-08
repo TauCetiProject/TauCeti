@@ -48,7 +48,7 @@ that `(𝓞 K)ˣ` is finite is used only to find `m`.
   torsion-free.
 * `TauCeti.ClassFieldTheory.eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one`: the same for the
   kernel of restriction from `K(p^∞ 𝔣)` to `K(pᵐ 𝔣)`.
-* `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_lim` and
+* `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_rayTowerClassGroupTower_lim` and
   `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_rayTowerField`: when `(𝓞 K)ˣ` is finite, the
   torsion elements of `lim_n Cl_{pⁿ 𝔣}` and of `Gal(K(p^∞ 𝔣)/K)` form finite sets.
 
@@ -165,6 +165,8 @@ private theorem classMap_eq_one_of_pow_eq_one {m n ℓ : ℕ} (hm : 2 ≤ m) (h�
   -- congruent to one modulo `pᵐ 𝔣`, hence trivial.
   obtain ⟨u, hu⟩ := (FractionalIdeal.toPrincipalIdeal_eq_one_iff (y * (x ^ ℓ)⁻¹)).mp
     (by rw [map_mul, map_inv, map_pow, hyI, hxI, Subgroup.coe_pow, mul_inv_cancel])
+  -- `toPrincipalIdeal_eq_one_iff` states `hu` with the coercion `(algebraMap (𝓞 K) K : _ →* K)`,
+  -- while `mem_unitsCongruenceSubgroup` uses `.toMonoidHom`; the two are definitionally equal.
   have hu' : Units.map (algebraMap (𝓞 K) K).toMonoidHom u = y * (x ^ ℓ)⁻¹ := hu
   have hum : u ∈ unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) := by
     rw [mem_unitsCongruenceSubgroup, hu', ← mem_congruenceSubgroup]
@@ -193,9 +195,10 @@ private theorem eq_one_of_pow_eq_one_of_proj_eq_one {m ℓ : ℕ} (hm : 2 ≤ m)
     · rw [classMap_rayTowerClassGroupTower_lim p 𝔣 x (by omega), hxm]
     · rw [← Pi.pow_apply, ← Subgroup.coe_pow, hx, OneMemClass.coe_one, Pi.one_apply]
 
-/-- **A torsion-free subgroup of finite index of `lim_n Cl_{pⁿ 𝔣}`.** For `m ≥ 2` such that no
+/-- **The kernel of the projection to `Cl_{pᵐ 𝔣}` is torsion-free.** For `m ≥ 2` such that no
 unit `u ≠ 1` is congruent to one modulo `pᵐ 𝔣`, the kernel of the projection
-`lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` has no nontrivial element of finite order. -/
+`lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` has no nontrivial element of finite order. Since `Cl_{pᵐ 𝔣}` is
+finite, this kernel has finite index, but that is not part of this statement. -/
 theorem eq_one_of_isOfFinOrder_of_proj_eq_one {m : ℕ} (hm : 2 ≤ m)
     (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥)
     {x : (rayTowerClassGroupTower p 𝔣).lim} (hxm : (rayTowerClassGroupTower p 𝔣).proj m x = 1)
@@ -215,7 +218,8 @@ theorem eq_one_of_isOfFinOrder_of_proj_eq_one {m : ℕ} (hm : 2 ≤ m)
 
 variable (p 𝔣) in
 /-- **The torsion of `lim_n Cl_{pⁿ 𝔣}` is finite** when `𝓞 K` has finitely many units. -/
-theorem finite_setOf_isOfFinOrder_lim [Finite (𝓞 K)ˣ] (hp : p ≠ 1) :
+theorem finite_setOf_isOfFinOrder_rayTowerClassGroupTower_lim [Finite (𝓞 K)ˣ]
+    (hp : p ≠ 1) :
     {x : (rayTowerClassGroupTower p 𝔣).lim | IsOfFinOrder x}.Finite := by
   obtain ⟨m₀, hm₀⟩ := exists_unitsCongruenceSubgroup_rayTowerModulus_eq_bot p 𝔣 hp
   -- The projection to `Cl_{pᵐ 𝔣}` is injective on torsion elements, since its kernel is
@@ -229,9 +233,10 @@ theorem finite_setOf_isOfFinOrder_lim [Finite (𝓞 K)ˣ] (hp : p ≠ 1) :
 
 /-! ### Torsion in the Galois group of `K(p^∞ 𝔣)` -/
 
-/-- **A torsion-free open subgroup of `Gal(K(p^∞ 𝔣)/K)`.** For `m ≥ 2` such that no unit `u ≠ 1`
-is congruent to one modulo `pᵐ 𝔣`, an automorphism of finite order of `K(p^∞ 𝔣)` that is trivial
-on `K(pᵐ 𝔣)` is trivial. -/
+/-- **The kernel of restriction to `K(pᵐ 𝔣)` is torsion-free.** For `m ≥ 2` such that no unit
+`u ≠ 1` is congruent to one modulo `pᵐ 𝔣`, an automorphism of finite order of `K(p^∞ 𝔣)` that is
+trivial on `K(pᵐ 𝔣)` is trivial. That this kernel is a neighbourhood of the identity is the
+separate statement `hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField`. -/
 theorem eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one {m : ℕ} (hm : 2 ≤ m)
     (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) {σ : Gal(rayTowerField p 𝔣/K)}
     (hσm : (IntermediateField.inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom σ
@@ -247,7 +252,8 @@ variable (p 𝔣) in
 /-- **The torsion of `Gal(K(p^∞ 𝔣)/K)` is finite** when `𝓞 K` has finitely many units. -/
 theorem finite_setOf_isOfFinOrder_rayTowerField [Finite (𝓞 K)ˣ] (hp : p ≠ 1) :
     {σ : Gal(rayTowerField p 𝔣/K) | IsOfFinOrder σ}.Finite := by
-  refine ((finite_setOf_isOfFinOrder_lim p 𝔣 hp).image (rayTowerArtinEquiv p 𝔣)).subset
+  refine ((finite_setOf_isOfFinOrder_rayTowerClassGroupTower_lim p 𝔣 hp).image
+    (rayTowerArtinEquiv p 𝔣)).subset
     fun σ hσ ↦ ⟨(rayTowerArtinEquiv p 𝔣).symm σ, ?_, MulEquiv.apply_symm_apply _ σ⟩
   exact (rayTowerArtinEquiv p 𝔣).symm.toMonoidHom.isOfFinOrder hσ
 
@@ -258,10 +264,7 @@ order of `Gal(K(p^∞ 𝔣)/K)` form a finite set. -/
 theorem finite_setOf_isOfFinOrder_rayTowerField_of_isTotallyComplex [IsTotallyComplex K]
     (hK : Module.finrank ℚ K = 2) (hp : p ≠ 1) :
     {σ : Gal(rayTowerField p 𝔣/K) | IsOfFinOrder σ}.Finite := by
-  have htop := TauCeti.NumberField.Units.torsion_eq_top_of_isTotallyComplex hK
-  have : Finite (𝓞 K)ˣ := Finite.of_injective
-    (fun u : (𝓞 K)ˣ ↦ (⟨u, htop ▸ Subgroup.mem_top u⟩ : Units.torsion K))
-    fun _ _ h ↦ congrArg Subtype.val h
+  have := TauCeti.NumberField.Units.finite_units_of_isTotallyComplex hK
   exact finite_setOf_isOfFinOrder_rayTowerField p 𝔣 hp
 
 end TauCeti.ClassFieldTheory
