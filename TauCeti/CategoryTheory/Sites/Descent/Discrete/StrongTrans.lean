@@ -160,11 +160,14 @@ variable {P Q : Cᵒᵖ ⥤ Type w} {s t : Q ⟶ P} {h : ofPresheaf.{w'} P ⟶ H
 
 /-- The component of a modification `β : h ∘ s ⟶ h ∘ t` at a section `r` of `Q`, a morphism
 from `h (s r)` to `h (t r)`. -/
--- The body is exposed so that `cellApp` can be compared with the components of explicit
--- modifications.
-@[expose] def cellApp (r : Q.obj a.as) :
+def cellApp (r : Q.obj a.as) :
     objApp h (s.app a.as r) ⟶ objApp h (t.app a.as r) :=
   (β.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r)
+
+/-- The definition of `cellApp`, whose body is not exposed. -/
+lemma cellApp_def (r : Q.obj a.as) :
+    cellApp β r = (β.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r) :=
+  (rfl)
 
 /-- The morphism from `h x` to `h y` attached by a modification `β : h ∘ s ⟶ h ∘ t` to a
 section `r` of `Q` with `s r = x` and `t r = y`, regarded as an arrow from `x` to `y`. -/

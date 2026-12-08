@@ -273,7 +273,8 @@ lemma cellApp_whiskerArrowIso_hom (r : G.R.obj a.as) :
       StrongTrans.homCategory_comp_as_app, StrongTrans.associator_hom_as_app,
       StrongTrans.associator_inv_as_app, StrongTrans.whiskerRight_as_app]
     exact (Category.id_comp _).trans (Category.comp_id _)
-  exact congrArg (fun t ↦ t.toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r)) h
+  exact (cellApp_def _ r).trans
+    (congrArg (fun t ↦ t.toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r)) h)
 
 /-- The morphism attached to an arrow by `whiskerArrowIso ψ` is its image under `ψ`. -/
 lemma arrowApp_whiskerArrowIso_hom {x y : (toPseudofunctor.{w'} G).obj a} (φ : x ⟶ y) :

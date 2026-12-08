@@ -55,6 +55,12 @@ lemma toTwoFiberProduct_def :
 
 variable (a : LocallyDiscrete Cᵒᵖ)
 
+/-- The identification carried by the image of an arrow `r` is the image of `r` under `ψ`. -/
+private lemma toTwoFiberProduct_obj_iso_hom (r : G.R.obj a.as) :
+    (((toTwoFiberProduct ψ).app a).toFunctor.obj ((ofPresheaf.objEquiv a.as).symm r)).iso.hom =
+      (ψ.app a).toFunctor.map (arrowObjIso r).hom :=
+  (StrongTrans.cellApp_def _ r).symm.trans (Cocone.cellApp_whiskerArrowIso_hom ψ r)
+
 instance faithful_toTwoFiberProduct_app : ((toTwoFiberProduct ψ).app a).toFunctor.Faithful :=
   ⟨fun _ ↦ Subsingleton.elim _ _⟩
 
@@ -72,8 +78,8 @@ lemma full_toTwoFiberProduct_app [(ψ.app a).toFunctor.Faithful] :
         (ψ.app a).toFunctor.map ((arrowObjIso (ofPresheaf.objEquiv a.as r)).hom ≫
           (ofObjectsFunctor G a).map φ.snd) :=
       ((ψ.app a).toFunctor.map_comp _ _).trans <|
-        (congrArg (_ ≫ ·) (Cocone.cellApp_whiskerArrowIso_hom ψ _).symm).trans <| φ.w.trans <|
-          (congrArg (· ≫ _) (Cocone.cellApp_whiskerArrowIso_hom ψ _)).trans
+        (congrArg (_ ≫ ·) (toTwoFiberProduct_obj_iso_hom ψ a _).symm).trans <| φ.w.trans <|
+          (congrArg (· ≫ _) (toTwoFiberProduct_obj_iso_hom ψ a _)).trans
             ((ψ.app a).toFunctor.map_comp _ _).symm
     have h := congrArg Fiber.Hom.arr ((ψ.app a).toFunctor.map_injective key)
     exact ((toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).symm.trans
@@ -100,7 +106,7 @@ lemma essSurj_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full] :
     have hφ : (ψ.app a).toFunctor.map φ = z.iso.hom := (ψ.app a).toFunctor.map_preimage _
     exact (congrArg (_ ≫ ·) hφ.symm).trans <| ((ψ.app a).toFunctor.map_comp _ _).symm.trans <|
       (congrArg (ψ.app a).toFunctor.map h).trans <| ((ψ.app a).toFunctor.map_comp _ _).trans
-        (congrArg (· ≫ _) (Cocone.cellApp_whiskerArrowIso_hom ψ _).symm)
+        (congrArg (· ≫ _) (toTwoFiberProduct_obj_iso_hom ψ a _).symm)
 
 /-- **The arrows are the 2-fibre product of the objects**: the comparison `R ⟶ X ×_H X` is an
 equivalence on fibres if `ψ` is fully faithful. -/
