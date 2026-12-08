@@ -167,6 +167,11 @@ theorem mem_idealLattice {γ : n → E} :
     ← map_inv, GeneralLinearGroup.coe_scalar, finImage_def]
   simp [Units.smul_def, Matrix.scalar_apply, mulVec_diagonal]
 
+/-- The entries of the finite image of a vector of `𝔞₀ⁿ` are integral. -/
+theorem finImage_apply_mem_integralAdeles {γ : n → E} (hγ : γ ∈ W.idealLattice n) (i : n) :
+    W.finImage γ i ∈ integralAdeles (𝓞 E) E :=
+  mem_piIntegralAdeles.1 (W.mem_idealLattice.1 hγ) i
+
 /-- **`𝔞₀ⁿ` is self-dual for `ψ₀`**: `γ ∈ 𝔞₀ⁿ` exactly when `ψ₀((α⁻¹ γ)* (α⁻¹ y)) = 1` for every
 `y ∈ 𝔞₀ⁿ`. -/
 theorem mem_idealLattice_iff_forall_selfDualAddChar {γ : n → E} :
@@ -234,11 +239,24 @@ theorem mem_realLattice {x : InfinitePlace E × n → ℂ} :
   simp only [realLattice, Submodule.mem_map, Submodule.restrictScalars_mem,
     AddMonoidHom.coe_toIntLinearMap]
 
+/-- The real image of a vector of `𝔞₀ⁿ` lies in the lattice of real images. -/
+theorem realImage_mem_realLattice {γ : n → E} (hγ : γ ∈ W.idealLattice n) :
+    W.realImage γ ∈ W.realLattice n :=
+  W.mem_realLattice.2 ⟨γ, hγ, rfl⟩
+
 /-- The isomorphism of `𝔞₀ⁿ` with its lattice of real images is the real image. -/
 @[simp]
 theorem coe_realLatticeEquiv_apply (γ : (W.idealLattice n).restrictScalars ℤ) :
     (W.realLatticeEquiv n γ : InfinitePlace E × n → ℂ) = W.realImage γ :=
   Submodule.coe_equivMapOfInjective_apply ..
+
+/-- The inverse of the isomorphism of `𝔞₀ⁿ` with its lattice of real images sends the real image
+of `γ` to `γ`. -/
+@[simp]
+theorem coe_realLatticeEquiv_symm_apply {γ : n → E} (h : W.realImage γ ∈ W.realLattice n) :
+    ((W.realLatticeEquiv n).symm ⟨W.realImage γ, h⟩ : n → E) = γ := by
+  apply W.realImage_injective
+  rw [← coe_realLatticeEquiv_apply, LinearEquiv.apply_symm_apply]
 
 open scoped Classical in
 /-- The lattice of real images is the preimage of the mixed image of `𝔞₀ⁿ`. -/
@@ -283,9 +301,8 @@ theorem semichar_finImage_add {γ γ' : n → E} (hγ : γ ∈ W.idealLattice n)
     W.semichar (W.finImage (γ + γ')) = W.semichar (W.finImage γ) * W.semichar (W.finImage γ') *
       Circle.exp (π *
         (Fock.starDotProductForm _).riemannForm (W.realImage γ') (W.realImage γ)) := by
-  rw [finImage_add, W.semichar_add_of_forall_mem (mem_piIntegralAdeles.1 (W.mem_idealLattice.1 hγ))
-    (mem_piIntegralAdeles.1 (W.mem_idealLattice.1 hγ')),
-    selfDualAddChar_half_star_finImage_dotProduct]
+  rw [finImage_add, W.semichar_add_of_forall_mem (W.finImage_apply_mem_integralAdeles hγ)
+    (W.finImage_apply_mem_integralAdeles hγ'), selfDualAddChar_half_star_finImage_dotProduct]
 
 variable (n) in
 /-- The **theta datum** of `𝔞₀ⁿ`: the Appell–Humbert datum for the lattice of real images of
@@ -300,8 +317,11 @@ def thetaDatum : AppellHumbertData (W.realLattice n) where
     simp only [← map_add, LinearEquiv.symm_apply_apply, Submodule.coe_add,
       coe_realLatticeEquiv_apply, W.semichar_finImage_add γ.property γ'.property, mul_inv]
     rw [← Circle.exp_neg, ContinuousLinearMap.riemannForm_swap _ (W.realImage (γ : n → E)),
-      mul_neg, neg_neg, ContinuousLinearMap.riemannForm_apply, ← mul_div_assoc, mul_comm (2 : ℝ) π,
-      mul_div_mul_left _ _ Real.pi_ne_zero]
+      ContinuousLinearMap.riemannForm_apply]
+    -- The factor `π` cancels against the `2π` in the Riemann form `E (u, v) = Im (...) / (2π)`.
+    have h_pi (x : ℝ) : -(π * -(x / (2 * π))) = x / 2 := by
+      field_simp
+    rw [h_pi]
     ac_rfl
 
 /-- The form of the theta datum is `B (u, z) = u* z`. -/
@@ -316,12 +336,20 @@ theorem semichar_thetaDatum_realLatticeEquiv (γ : (W.idealLattice n).restrictSc
       (W.semichar (W.finImage (γ : n → E)))⁻¹ := by
   simp only [thetaDatum, LinearEquiv.symm_apply_apply]
 
+/-- The semicharacter of the theta datum at the real image `u_γ` of a vector `γ` is
+`semi(α⁻¹ γ)⁻¹`. -/
+@[simp]
+theorem semichar_thetaDatum_apply {γ : n → E} (h : W.realImage γ ∈ W.realLattice n) :
+    (W.thetaDatum n).semichar ⟨W.realImage γ, h⟩ = (W.semichar (W.finImage γ))⁻¹ := by
+  rw [← LinearEquiv.apply_symm_apply (W.realLatticeEquiv n) ⟨_, h⟩,
+    semichar_thetaDatum_realLatticeEquiv, coe_realLatticeEquiv_symm_apply]
+
 /-- The semicharacter of the theta datum takes the values `±1`. -/
 @[simp]
 theorem semichar_thetaDatum_sq (l : W.realLattice n) : (W.thetaDatum n).semichar l ^ 2 = 1 := by
   obtain ⟨γ, rfl⟩ := (W.realLatticeEquiv n).surjective l
   rw [semichar_thetaDatum_realLatticeEquiv, inv_pow,
-    W.semichar_sq_of_forall_mem (mem_piIntegralAdeles.1 (W.mem_idealLattice.1 γ.property)), inv_one]
+    W.semichar_sq_of_forall_mem (W.finImage_apply_mem_integralAdeles γ.property), inv_one]
 
 /-- The theta datum is positive: `E (i u, u) = |u|² / π`. -/
 theorem isPositive_thetaDatum : (W.thetaDatum n).IsPositive :=
@@ -367,10 +395,12 @@ theorem semichar_smul_twistedTranslate_add {γ γ' : n → E} (hγ : γ ∈ W.id
       (W.semichar (W.finImage γ) : ℂ) • (W.thetaDatum n).twistedTranslate (W.realImage γ)
         ((W.semichar (W.finImage γ') : ℂ) •
           (W.thetaDatum n).twistedTranslate (W.realImage γ') f) := by
-  rw [map_smul, AppellHumbertData.twistedTranslate_twistedTranslate, smul_smul, smul_smul,
-    ← map_add, W.semichar_finImage_add hγ hγ', AppellHumbertData.riemannForm_eq_form_riemannForm,
-    form_thetaDatum, ContinuousLinearMap.riemannForm_swap _ (W.realImage γ), Circle.coe_mul,
-    Circle.coe_mul, Circle.coe_exp]
+  rw [W.semichar_finImage_add hγ hγ', map_add, map_smul,
+    AppellHumbertData.twistedTranslate_twistedTranslate]
+  -- It remains to compare the scalars, using `E (u_γ', u_γ) = -E (u_γ, u_γ')`.
+  simp only [smul_smul, Circle.coe_mul, Circle.coe_exp,
+    AppellHumbertData.riemannForm_eq_form_riemannForm, form_thetaDatum,
+    ContinuousLinearMap.riemannForm_swap _ (W.realImage γ)]
   congr 1
   push_cast
   ring_nf
