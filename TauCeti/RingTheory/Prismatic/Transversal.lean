@@ -319,25 +319,6 @@ private theorem map_Ir_eq_span {S : Type*} [CommRing S] [Algebra B S] {e : ℕ �
     (Ir (frobenius p B) P.ideal r).map (algebraMap B S) = span {∏ s ∈ range r, e s} := by
   rw [Ir_def, map_finset_prod, prod_congr rfl fun s _ => hspan s, prod_span_singleton]
 
-/-- If `J` is a faithful ideal and `t J ⊆ (d)` for some `t ∉ m`, then `d` becomes a
-nonzerodivisor in `B_m`. This applies to a local generator of the ideal of a prism, which is
-invertible and hence faithful. -/
-private theorem eq_zero_of_algebraMap_mul_eq_zero (m : Ideal B) [m.IsMaximal] (J : Ideal B)
-    [FaithfulSMul B J] {d t : B} (ht : t ∉ m) (htd : ∀ x ∈ J, t * x ∈ span {d})
-    {z : Localization.AtPrime m} (hz : algebraMap B (Localization.AtPrime m) d * z = 0) :
-    z = 0 := by
-  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective m.primeCompl z
-  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_eq_zero_iff] at hz
-  obtain ⟨c, hc⟩ := hz
-  have hcta : (c : B) * t * a = 0 := by
-    refine FaithfulSMul.eq_of_smul_eq_smul (M := B) (α := J) (m₂ := 0) fun y => ?_
-    obtain ⟨f, hf⟩ := mem_span_singleton'.mp (htd y y.property)
-    ext1
-    simp only [Submodule.coe_smul, smul_eq_mul, zero_mul]
-    linear_combination (c * a : B) * hf.symm + f * hc
-  exact (IsLocalization.mk'_eq_zero_iff _ _).mpr
-    ⟨⟨c * t, m.primeCompl.mul_mem c.property ht⟩, hcta⟩
-
 /-- Near each maximal ideal `m` of a transversal prism, the images in `B_m` of the iterates
 `φ^k(d)` of a local generator `d` of the ideal form a transversal chain, and generate the ideals
 `φ^k(I) B_m`. Each `φ^k(d)` is a nonzerodivisor in `B_m` provided `φ^k(I) B` is faithful. -/
@@ -381,11 +362,15 @@ private theorem exists_isTransversalChain (hP : P.IsTransversal) (m : Ideal B) [
   · have : IsSMulRegular S (p : S) := map_natCast (algebraMap B S) p ▸
       hP.isLeftRegular_natCast.isSMulRegular.of_isLocalization S m.primeCompl
     exact IsSMulRegular.right_eq_zero_of_smul this hz
-  · exact eq_zero_of_algebraMap_mul_eq_zero m P.ideal ht htd (by simpa [e] using hz)
+  · exact mem_nonZeroDivisors_iff_left.mp
+      (algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton (S := S) m P.ideal ht htd) z
+      (by simpa [e] using hz)
   · exact (IsLocalization.AtPrime.isUnit_to_map_iff S m _).mpr
       ((frobenius_pow_mem_iff_of_natCast_mem hm hpm k).not.mpr hδ)
-  · refine eq_zero_of_algebraMap_mul_eq_zero m (frobeniusIdeal (frobenius p B) P.ideal k)
-      ((frobenius_pow_mem_iff_of_natCast_mem hm hpm k).not.mpr ht) (fun x hx => ?_) hz
+  · refine mem_nonZeroDivisors_iff_left.mp
+      (algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton (S := S) m
+        (frobeniusIdeal (frobenius p B) P.ideal k)
+        ((frobenius_pow_mem_iff_of_natCast_mem hm hpm k).not.mpr ht) fun x hx => ?_) z hz
     have := frobeniusIdeal_le_colon htd k hx
     rwa [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm] at this
 
@@ -541,7 +526,7 @@ noncomputable def cotangentTransition (r : ℕ) :
       (AlgHom.id B B) (Ir_succ_le _ _ r)).codRestrict _ fun x => by
       obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
         (range_mapCotangent_Ir_succ_le P.ideal (isFrobeniusLift_frobenius p B) r ⟨x, rfl⟩)
-      exact ⟨y, hy⟩
+      exact ⟨y, by rw [DistribSMul.toLinearMap_apply]; exact hy⟩
 
 /-- `p c_r(x)` is the image of `x` under the map `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2`
 induced by the inclusion. -/
@@ -554,7 +539,10 @@ theorem natCast_smul_cotangentTransition (r : ℕ)
   rw [cotangentTransition, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   set e := LinearEquiv.ofInjective (DistribSMul.toLinearMap B _ (p : B))
     (hP.isSMulRegular_cotangent_Ir r)
-  exact (LinearEquiv.ofInjective_apply _ _).symm.trans (congrArg Subtype.val (e.apply_symm_apply _))
+  rw [← DistribSMul.toLinearMap_apply B _ (p : B),
+    ← LinearEquiv.ofInjective_apply (f := DistribSMul.toLinearMap B _ (p : B))
+      (h := hP.isSMulRegular_cotangent_Ir r), e.apply_symm_apply]
+  exact LinearMap.codRestrict_apply _ _ x
 
 /-- `c_r(x)` is the unique `y` with `p y` equal to the image of `x` under the map induced by the
 inclusion `I_(r + 1) ⊆ I_r`. -/
