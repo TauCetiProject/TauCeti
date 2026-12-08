@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
@@ -175,6 +176,9 @@ so the cross product of two local orientations is a local orientation
 * `TauCeti.localHomologyCross_comp_localHomologyMap`,
   `TauCeti.localHomologyRestriction_localHomologyCross_localHomologyMap_tmul`: the local cross
   product is natural for maps of the factors.
+* `TauCeti.singularHomologyCrossBilinear_uliftIntHomologyIso_hom`: the integral singular cross
+  product, read with coefficients `ULift ℤ`, is the cross product along the multiplication
+  `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ`.
 * `TauCeti.localHomologyCross_singularHomologyπ_tmul`: on the images of absolute classes the local
   cross product is the singular cross product.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
@@ -951,6 +955,47 @@ theorem localHomologyRestriction_localHomologyCross_localHomologyMap_tmul {M' N'
     ((localHomologyMap_comp_localHomologyRestriction _ _ hP _ _).trans
       (localHomologyRestriction_comp_localHomologyMap _ _ _ hfg _).symm)
     (localHomologyCross {x} {y} m n (a ⊗ₜ b))
+
+/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
+lift. -/
+@[reassoc]
+theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
+    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
+      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+  simp only [ConcreteCategory.comp_apply]
+  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
+  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
+  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
+    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
+  exact smul_eq_mul _ _
+
+/-- The integral homology cross product of classes read with coefficients `ℤ` is the cross
+product with coefficients `ULift ℤ ⊗ ULift ℤ` followed by the multiplication
+`ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ`, read with coefficients `ℤ`. -/
+theorem singularHomologyCrossBilinear_uliftIntHomologyIso_hom (X Y : TopCat.{0})
+    {p q n : ℕ} (h : p + q = n)
+    (a : ((TopCat.toSSet.obj X).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) p : ModuleCat.{0} ℤ))
+    (b : ((TopCat.toSSet.obj Y).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) q : ModuleCat.{0} ℤ)) :
+    TopCat.singularHomologyCrossBilinear ℤ X Y p q n h ((uliftIntHomologyIso X p).hom a)
+        ((uliftIntHomologyIso Y q).hom b) =
+      (uliftIntHomologyIso (X ⊗ Y) n).hom
+        (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
+            (ModuleCat.uliftTensorSelfIso ℤ).hom).app (X ⊗ Y)
+          (TopCat.singularHomologyCross X Y (ModuleCat.of ℤ (ULift.{0} ℤ))
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) p q n h (a ⊗ₜ b))) := by
+  -- Both sides are the cross product with coefficients `ULift ℤ ⊗ ULift ℤ` followed by a change of
+  -- coefficients to `ℤ`, along `(ι ⊗ ι) ≫ λ` on the left and along `mult ≫ ι` on the right.
+  have hmor := TopCat.singularHomologyCross_coefficient_naturality X Y uliftIntIso.hom
+    uliftIntIso.hom p q n h =≫
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
+        (λ_ (ModuleCat.of ℤ ℤ)).hom).app (X ⊗ Y)
+  simp only [Category.assoc] at hmor
+  rw [← NatTrans.comp_app, ← Functor.map_comp, tensorHom_uliftIntIso_hom_comp_leftUnitor_hom,
+    Functor.map_comp, NatTrans.comp_app] at hmor
+  refine (TopCat.singularHomologyCrossBilinear_apply ℤ X Y p q n h _ _).trans ?_
+  rw [uliftIntHomologyIso_hom, uliftIntHomologyIso_hom, uliftIntHomologyIso_hom]
+  exact ConcreteCategory.congr_hom hmor (a ⊗ₜ b)
 
 /-- **The local cross product of the images of absolute classes.** For `S ⊆ M`, `T ⊆ N` and
 classes `a ∈ Hₘ(M; ℤ)` and `b ∈ Hₙ(N; ℤ)`, the local cross product of the images of `a` in

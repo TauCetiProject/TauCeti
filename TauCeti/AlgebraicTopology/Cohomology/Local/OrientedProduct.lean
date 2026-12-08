@@ -35,7 +35,7 @@ selected by orientations of `E` and `F`.
   (`TauCeti.localHomologyCross_singularHomologyπ_tmul`),
   and the Kronecker pairing of the cup product of pullbacks along the projections with `x × y` is
   the product of the pairings
-  (`TopCat.singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross`).
+  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross`).
 * **The sign.** For orientations `ω₁` of `E` and `ω₂` of `F`, of dimensions `m + 1` and `n + 1`, the
   product of the selected generators is `(-1) ^ ((m + 1) (n + 1))` times the generator selected by
   the product orientation `ω₁.prod ω₂`, which lists a basis of `E` before one of `F`
@@ -73,44 +73,6 @@ open CategoryTheory MonoidalCategory AlgebraicTopology Module Set
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
 namespace TauCeti
-
-/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
-lift. -/
-private theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
-    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
-      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  simp only [ConcreteCategory.comp_apply]
-  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
-  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
-  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
-  exact smul_eq_mul _ _
-
-/-- The integral homology cross product of classes read with coefficients `ℤ` is the cross
-product with coefficients `ULift ℤ ⊗ ULift ℤ` followed by the multiplication
-`ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ`, read with coefficients `ℤ`. -/
-private theorem singularHomologyCrossBilinear_uliftIntHomologyIso_hom (X Y : TopCat.{0})
-    {p q n : ℕ} (h : p + q = n)
-    (a : ((TopCat.toSSet.obj X).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) p : ModuleCat.{0} ℤ))
-    (b : ((TopCat.toSSet.obj Y).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) q : ModuleCat.{0} ℤ)) :
-    TopCat.singularHomologyCrossBilinear ℤ X Y p q n h ((uliftIntHomologyIso X p).hom a)
-        ((uliftIntHomologyIso Y q).hom b) =
-      (uliftIntHomologyIso (X ⊗ Y) n).hom (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
-          (ModuleCat.uliftTensorSelfIso ℤ).hom).app (X ⊗ Y)
-        (TopCat.singularHomologyCross X Y (ModuleCat.of ℤ (ULift.{0} ℤ))
-          (ModuleCat.of ℤ (ULift.{0} ℤ)) p q n h (a ⊗ₜ b))) := by
-  -- Both sides are the cross product with coefficients `ULift ℤ ⊗ ULift ℤ` followed by a change of
-  -- coefficients to `ℤ`, along `(ι ⊗ ι) ≫ λ` on the left and along `mult ≫ ι` on the right.
-  have hmor := TopCat.singularHomologyCross_coefficient_naturality X Y uliftIntIso.hom
-    uliftIntIso.hom p q n h =≫
-      ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map (λ_ (ModuleCat.of ℤ ℤ)).hom).app (X ⊗ Y)
-  simp only [Category.assoc] at hmor
-  rw [← NatTrans.comp_app, ← Functor.map_comp, tensorHom_uliftIntIso_hom_comp_leftUnitor_hom,
-    Functor.map_comp, NatTrans.comp_app] at hmor
-  refine (TopCat.singularHomologyCrossBilinear_apply ℤ X Y p q n h _ _).trans ?_
-  rw [uliftIntHomologyIso_hom, uliftIntHomologyIso_hom, uliftIntHomologyIso_hom]
-  exact ConcreteCategory.congr_hom hmor (a ⊗ₜ b)
 
 /-- A finite-dimensional real normed space `V` embeds openly into a Hausdorff space with a class of
 homology with coefficients `ULift ℤ`, in degree `dim V`, mapping to a generator of the local
@@ -169,105 +131,30 @@ private theorem singularKronecker_singularRelativeCupPullback_localHomologyCross
         (TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of M₂))).singularKronecker ℤ q b
           ((TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of M₂))).singularHomologyπ
             (ModuleCat.of ℤ (ULift.{0} ℤ)) q β)) := by
-  have hc : (uliftIntHomologyIso (TopCat.of (M₁ × M₂)) (p + q)).inv
-      (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M₁) (TopCat.of M₂) p q (p + q) rfl
-        ((uliftIntHomologyIso (TopCat.of M₁) p).hom α)
-        ((uliftIntHomologyIso (TopCat.of M₂) q).hom β)) =
-      ((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).map
-          (ModuleCat.uliftTensorSelfIso ℤ).hom).app (TopCat.of M₁ ⊗ TopCat.of M₂)
-        (TopCat.singularHomologyCross (TopCat.of M₁) (TopCat.of M₂) (ModuleCat.of ℤ (ULift.{0} ℤ))
-          (ModuleCat.of ℤ (ULift.{0} ℤ)) p q (p + q) rfl (α ⊗ₜ β)) := by
+  -- The local cross product of the images of `α` and `β` is the image of the class `c` below,
+  -- which the diagonal `ULift ℤ ⟶ ULift ℤ ⊗ ULift ℤ` carries to the cross product `α × β`.
+  have hc : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).map
+      (ModuleCat.uliftTensorSelfIso ℤ).inv).app (TopCat.of M₁ ⊗ TopCat.of M₂)
+      ((uliftIntHomologyIso (TopCat.of M₁ ⊗ TopCat.of M₂) (p + q)).inv
+        (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M₁) (TopCat.of M₂) p q (p + q) rfl
+          ((uliftIntHomologyIso (TopCat.of M₁) p).hom α)
+          ((uliftIntHomologyIso (TopCat.of M₂) q).hom β))) =
+      TopCat.singularHomologyCross (TopCat.of M₁) (TopCat.of M₂) (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) p q (p + q) rfl (α ⊗ₜ β) := by
     rw [singularHomologyCrossBilinear_uliftIntHomologyIso_hom]
-    exact Iso.hom_inv_id_apply _ _
-  have h1 : localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (singleton_prod_singleton.ge : ({(x₁, x₂)} : Set (M₁ × M₂)) ⊆ {x₁} ×ˢ {x₂}) (p + q)
-      (localHomologyCross {x₁} {x₂} p q
-        ((TopPair.ofSubset ({x₁}ᶜ : Set (TopCat.of M₁))).singularHomologyπ
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) p α ⊗ₜ
-          (TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of M₂))).singularHomologyπ
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) q β)) =
-      (TopPair.ofSubset ({(x₁, x₂)}ᶜ : Set (TopCat.of (M₁ × M₂)))).singularHomologyπ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + q)
-        ((uliftIntHomologyIso (TopCat.of (M₁ × M₂)) (p + q)).inv
-          (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M₁) (TopCat.of M₂) p q (p + q) rfl
-            ((uliftIntHomologyIso (TopCat.of M₁) p).hom α)
-            ((uliftIntHomologyIso (TopCat.of M₂) q).hom β))) := by
-    rw [localHomologyCross_singularHomologyπ_tmul]
-    exact singularHomologyπ_localHomologyRestriction_apply (M := M₁ × M₂) _
-      singleton_prod_singleton.ge (p + q) _
-  rw [h1]
-  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ ℤ (p + q) _ _).symm.trans ?_
-  have h2 := TopCat.singularCohomologyπ_singularRelativeCupPullback ℤ
-    (ModuleCat.uliftTensorSelfIso ℤ).inv μ
-    (CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂))
-    (CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂)) isOpen_compl_singleton
-    isOpen_compl_singleton (compl_singleton_prod_subset x₁ x₂) p q (p + q) rfl a b
-  erw [h2]
-  have h3 := TopCat.singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross
-    (TopCat.of M₁) (TopCat.of M₂) (ModuleCat.uliftTensorSelfIso ℤ).inv μ (rfl : p + q = p + q)
-    ((TopPair.ofSubset ({x₁}ᶜ : Set (TopCat.of M₁))).singularCohomologyπ _ ℤ A p a)
-    ((TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of M₂))).singularCohomologyπ _ ℤ B q b) α β
-    ((uliftIntHomologyIso (TopCat.of (M₁ × M₂)) (p + q)).inv
-          (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M₁) (TopCat.of M₂) p q (p + q) rfl
-            ((uliftIntHomologyIso (TopCat.of M₁) p).hom α)
-            ((uliftIntHomologyIso (TopCat.of M₂) q).hom β))) (by
-      rw [hc]
-      exact Iso.hom_inv_id_apply (((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).mapIso
-        (ModuleCat.uliftTensorSelfIso ℤ)).app (TopCat.of M₁ ⊗ TopCat.of M₂)) _)
-  refine h3.trans ?_
-  exact congrArg μ.hom (congrArg₂ (· ⊗ₜ ·)
-    (TopPair.singularKronecker_singularCohomologyπ_apply _ ℤ p a α)
-    (TopPair.singularKronecker_singularCohomologyπ_apply _ ℤ q b β))
-
-/-- **The local cross product along injective maps.** For injective continuous maps
-`e₁ : E → M₁` and `e₂ : F → M₂`, the map of local homology induced by `e₁ × e₂`, from the origin of
-`E × F` to `(e₁ 0, e₂ 0)`, carries the local cross product of `z` and `z'` to the local cross
-product of the images of `z` and `z'`. -/
-private theorem singularHomologyMap_prodMap_localHomologyCross {E F M₁ M₂ : Type}
-    [TopologicalSpace E] [Zero E] [TopologicalSpace F] [Zero F] [TopologicalSpace M₁]
-    [TopologicalSpace M₂] {e₁ : C(E, M₁)} {e₂ : C(F, M₂)} (he₁ : Function.Injective e₁)
-    (he₂ : Function.Injective e₂) {p q : ℕ}
-    (z : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set E) p)
-    (z' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set F) q) :
-    TopPair.singularHomologyMap (TopPair.ofSubsetMap (X := TopCat.of (E × F))
-      (Y := TopCat.of (M₁ × M₂)) (B := {0}ᶜ) (B' := {e₁.prodMap e₂ 0}ᶜ)
-      (TopCat.ofHom (e₁.prodMap e₂)) fun _ hy h ↦ hy ((he₁.prodMap he₂) h))
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + q)
-      (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_prod_singleton.ge : ({0} : Set (E × F)) ⊆ {0} ×ˢ {0}) _
-        (localHomologyCross {0} {0} _ _ (z ⊗ₜ z'))) =
-      localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_subset_iff.2 ⟨rfl, rfl⟩ : ({e₁.prodMap e₂ 0} : Set (M₁ × M₂)) ⊆
-          {e₁ 0} ×ˢ {e₂ 0}) _
-        (localHomologyCross {e₁ 0} {e₂ 0} _ _
-          (localHomologyMap (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) e₁
-              (S := {0}) (T := {e₁ 0}) (fun _ hv ↦ he₁ hv) _ z ⊗ₜ
-            localHomologyMap (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) e₂
-              (S := {0}) (T := {e₂ 0}) (fun _ hv ↦ he₂ hv) _ z')) := by
-  have hf₁ : e₁ ⁻¹' {e₁ 0} ⊆ {0} := fun _ hv ↦ he₁ hv
-  have hf₂ : e₂ ⁻¹' {e₂ 0} ⊆ {0} := fun _ hv ↦ he₂ hv
-  have hfg : ⇑(e₁.prodMap e₂) ⁻¹' {e₁.prodMap e₂ 0} ⊆ ({0} : Set (E × F)) :=
-    fun _ hv ↦ (he₁.prodMap he₂) hv
-  have hP : ({e₁.prodMap e₂ 0} : Set (M₁ × M₂)) ⊆ {e₁ 0} ×ˢ {e₂ 0} :=
-    singleton_subset_iff.2 ⟨rfl, rfl⟩
-  have h1 := ConcreteCategory.congr_hom (localHomologyCross_comp_localHomologyMap e₁ e₂ hf₁ hf₂
-    p q) (z ⊗ₜ z')
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul] at h1
-  -- Restricting to the origin and mapping by `e₁ × e₂` is mapping from `{0} × {0}` and restricting
-  -- to `(e₁ 0, e₂ 0)`.
-  have hmor : localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (singleton_prod_singleton.ge : ({0} : Set (E × F)) ⊆ {0} ×ˢ {0}) _ ≫
-        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e₁.prodMap e₂) hfg (p + q) =
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e₁.prodMap e₂)
-          (S := {0} ×ˢ {0}) (T := {e₁ 0} ×ˢ {e₂ 0}) (fun _ hv ↦ ⟨hf₁ hv.1, hf₂ hv.2⟩) _ ≫
-        localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hP _ :=
-    (localHomologyRestriction_comp_localHomologyMap _ _ _ hfg _).trans
-      (localHomologyMap_comp_localHomologyRestriction _ _ hP _ _).symm
-  rw [← localHomologyMap_def _ (e₁.prodMap e₂) hfg]
-  refine (ConcreteCategory.comp_apply _ _ _).symm.trans ?_
-  rw [hmor, ConcreteCategory.comp_apply]
-  exact congrArg _ h1
+    -- `erw`: the homology of `TopCat.of M₁ ⊗ TopCat.of M₂` with coefficients `ULift ℤ` is the
+    -- target of the singular cross product only after unfolding `singularHomologyFunctor`.
+    erw [Iso.hom_inv_id_apply]
+    exact Iso.hom_inv_id_apply (((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).mapIso
+      (ModuleCat.uliftTensorSelfIso ℤ)).app (TopCat.of M₁ ⊗ TopCat.of M₂)) _
+  refine Eq.trans ?_
+    (TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross
+      _ _ isOpen_compl_singleton isOpen_compl_singleton (compl_singleton_prod_subset x₁ x₂) _ μ rfl
+      a b α β _ hc)
+  rw [localHomologyCross_singularHomologyπ_tmul]
+  congr 1
+  exact singularHomologyπ_localHomologyRestriction_apply (M := M₁ × M₂) _
+    singleton_prod_singleton.ge (p + q) _
 
 /-- **The Kronecker pairing of a product of local classes with a local cross product.** Let `E` and
 `F` be finite-dimensional real normed spaces of dimensions `p` and `q`. For classes
@@ -321,7 +208,12 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
   obtain ⟨c₂, hc₂⟩ := Submodule.mem_span_singleton.1
     (hμ₂.ge (Submodule.mem_top (x := localHomologyMap (A := ModuleCat.{0} ℤ)
       (ModuleCat.of ℤ (ULift.{0} ℤ)) e₂ hf₂ (Module.finrank ℝ F) z')))
-  rw [singularHomologyMap_prodMap_localHomologyCross he₁.injective he₂.injective,
+  have hfg : ⇑(e₁.prodMap e₂) ⁻¹' {e₁.prodMap e₂ 0} ⊆ ({0} : Set (E × F)) :=
+    fun _ hv ↦ (he₁.injective.prodMap he₂.injective) hv
+  have hP : ({e₁.prodMap e₂ 0} : Set (M₁ × M₂)) ⊆ {e₁ 0} ×ˢ {e₂ 0} :=
+    singleton_subset_iff.2 ⟨rfl, rfl⟩
+  rw [← localHomologyMap_def _ (e₁.prodMap e₂) hfg,
+    ← localHomologyRestriction_localHomologyCross_localHomologyMap_tmul e₁ e₂ hf₁ hf₂ hP hfg,
     ← localHomologyMap_def _ e₁ hf₁, ← localHomologyMap_def _ e₂ hf₂]
   simp only [ConcreteCategory.comp_apply]
   rw [← hc₁, ← hc₂, TensorProduct.smul_tmul_smul, LinearMap.map_smul, LinearMap.map_smul]
@@ -367,6 +259,6 @@ theorem complZeroPairCross_localCohomologyClass {E F : Type} [NormedAddCommGroup
   refine congrArg _
     ((singularKronecker_complZeroPairCross_localHomologyCross _ hE hF _ _ _ _).trans ?_)
   rw [kronecker_localCohomologyClass, kronecker_localCohomologyClass]
-  exact (ModuleCat.uliftTensorSelfIso_hom_tmul ℤ 1 1).trans (by rw [ULift.one_down, mul_one]; rfl)
+  exact (ModuleCat.uliftTensorSelfIso_hom_tmul ℤ 1 1).trans (ULift.ext (mul_one _))
 
 end Orientation

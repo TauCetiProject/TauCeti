@@ -243,7 +243,7 @@ real vector bundles `E₁` and `E₂` of ranks `m + 1` and `n + 1` over a common
 of the direct sum `E₁ ⊕ E₂`, oriented by `o₁.prod o₂`, is the cup product `e(E₁) ⌣ e(E₂)` of the
 Euler classes (along the multiplication of `ULift ℤ`). The sign `(-1) ^ ((m + 1) (n + 1))` of the
 Thom classes (`TauCeti.VectorBundleOrientation.thomClass_prod`) does not survive: it is `-1` only
-when both ranks are odd, and then the Euler classes have order two
+when both ranks are odd, and then `2 e(E₁) = 0`
 (`TauCeti.VectorBundleOrientation.two_smul_eulerClass`). -/
 theorem eulerClass_prod (o₁ : VectorBundleOrientation F₁ E₁ (Fin (m + 1)))
     (o₂ : VectorBundleOrientation F₂ E₂ (Fin (n + 1))) (hm : finrank ℝ F₁ = m + 1)
@@ -256,7 +256,7 @@ theorem eulerClass_prod (o₁ : VectorBundleOrientation F₁ E₁ (Fin (m + 1)))
     ← eulerClass_def]
   rcases Nat.even_or_odd ((m + 1) * (n + 1)) with h | h
   · rw [h.neg_one_pow, one_zsmul]
-  · -- Both ranks are odd, so the Euler class of `E₁` has order two.
+  · -- Both ranks are odd, so `2 e(E₁) = 0`.
     obtain ⟨k, hk⟩ := (Nat.odd_mul.1 h).1
     have h2 := o₁.two_smul_eulerClass hm ⟨k, by omega⟩
     rw [two_nsmul] at h2
