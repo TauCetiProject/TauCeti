@@ -170,12 +170,9 @@ theorem IsRounding.abs_sub_of_abs_lt_minNormal (h : F.IsRounding mode rnd)
   rw [← F.minNormal_mul_radix_zpow, mul_comm] at hgap
   obtain ⟨hle, hlt, -⟩ := abs_sub_le_unitRoundoff_mul hlx hxr hylr hN hgap
   refine ⟨y, hy, fun hmode => ?_, fun hmode => ?_⟩
-  · rw [hmode, unitRoundoff_nearest, div_mul_eq_mul_div, mul_comm _ F.minNormal,
-      F.minNormal_mul_radix_zpow] at hle
-    exact hle
-  · have hlt' := hlt hmode
-    rw [F.unitRoundoff_of_ne_nearest hmode, mul_comm, F.minNormal_mul_radix_zpow] at hlt'
-    exact hlt'
+  · simpa only [hmode, mul_comm _ F.minNormal, F.minNormal_mul_unitRoundoff_nearest] using hle
+  · simpa only [mul_comm _ F.minNormal, F.minNormal_mul_unitRoundoff_of_ne_nearest hmode]
+      using hlt hmode
 
 /-- **Relative-plus-absolute model.** For `|x| ≤ Ω` the rounded value `y` is finite and
 `y = x (1 + ε) + η` with `|ε| ≤ u`, `|η| ≤ β ^ emin u` and `ε η = 0`: the error is relative on
@@ -193,9 +190,9 @@ theorem IsRounding.exists_relative_add_absolute (h : F.IsRounding mode rnd)
   · obtain ⟨y, hy, h1, h2⟩ := h.abs_sub_of_abs_lt_minNormal hn
     refine ⟨y, 0, y - x, hy, by ring, by rw [abs_zero]; exact hu.le, ?_, zero_mul _⟩
     by_cases hmode : mode = .nearest
-    · rw [hmode, unitRoundoff_nearest, ← mul_div_assoc, F.minNormal_mul_radix_zpow]
+    · rw [hmode, F.minNormal_mul_unitRoundoff_nearest]
       exact h1 hmode
-    · rw [F.unitRoundoff_of_ne_nearest hmode, F.minNormal_mul_radix_zpow]
+    · rw [F.minNormal_mul_unitRoundoff_of_ne_nearest hmode]
       exact (h2 hmode).le
 
 end FloatingPointFormat

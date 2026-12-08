@@ -216,6 +216,16 @@ theorem unitRoundoff_pos (mode : RoundingMode) : 0 < F.unitRoundoff mode := by
   rw [unitRoundoff_def]
   exact div_pos (zpow_pos F.radix_pos _) (by split_ifs <;> norm_num)
 
+/-- The least normal number times the nearest unit roundoff is half the subnormal spacing. -/
+theorem minNormal_mul_unitRoundoff_nearest :
+    F.minNormal * F.unitRoundoff .nearest = F.spacing / 2 := by
+  rw [unitRoundoff_nearest, ← mul_div_assoc, F.minNormal_mul_radix_zpow]
+
+/-- The least normal number times a directed unit roundoff is the subnormal spacing. -/
+theorem minNormal_mul_unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest) :
+    F.minNormal * F.unitRoundoff mode = F.spacing := by
+  rw [F.unitRoundoff_of_ne_nearest h, F.minNormal_mul_radix_zpow]
+
 /-- The unit roundoff of binary64 for rounding to nearest is `2 ^ (-53)`. -/
 theorem binary64_unitRoundoff : binary64.unitRoundoff .nearest = 2 ^ (-53 : ℤ) := by
   rw [unitRoundoff_nearest]
