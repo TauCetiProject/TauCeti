@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 
 /-!
 # The real Weil representation ring
@@ -78,6 +79,7 @@ def realWeilCharacterSubring : Subring (ℤ[T;T⁻¹] × ℤ) :=
 
 /-- Membership in `realWeilCharacterSubring`: invariance under `T ↦ T⁻¹` of the first component,
 and agreement mod `2` of its value at `T = 1` with the second component. -/
+@[simp]
 theorem mem_realWeilCharacterSubring {x : ℤ[T;T⁻¹] × ℤ} :
     x ∈ realWeilCharacterSubring ↔
       invert x.1 = x.1 ∧ eval₂ (Int.castRingHom (ZMod 2)) 1 x.1 = (x.2 : ZMod 2) := by
@@ -122,42 +124,13 @@ a parameter are symmetric under negation. -/
 theorem invert_character_fst (x : RealWeilRepRing) : invert (character x).1 = (character x).1 :=
   (mem_realWeilCharacterSubring.1 (character_mem x)).1
 
-private theorem eval₂_invert (f : ℤ[T;T⁻¹]) :
-    eval₂ (Int.castRingHom (ZMod 2)) 1 (invert f) = eval₂ (Int.castRingHom (ZMod 2)) 1 f := by
-  induction f using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | C_mul_T n a => simp
-
-/-- The part of `f` supported on positive exponents. -/
-private def posPart (f : ℤ[T;T⁻¹]) : ℤ[T;T⁻¹] :=
-  AddMonoidAlgebra.ofCoeff (f.coeff.filter (0 < ·))
-
-/-- A Laurent polynomial invariant under `T ↦ T⁻¹` is its constant term plus its positive part
-and the inverse of its positive part. -/
-private theorem eq_C_add_posPart_add_invert {f : ℤ[T;T⁻¹]} (hf : invert f = f) :
-    f = C (f.coeff 0) + posPart f + invert (posPart f) := by
-  have hs : ∀ n, f.coeff (-n) = f.coeff n := fun n ↦ by
-    simpa using congrArg (fun g : ℤ[T;T⁻¹] ↦ g.coeff n) hf
-  ext n
-  simp only [posPart, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, C_apply, invert_apply,
-    Finsupp.filter_apply]
-  rcases lt_trichotomy n 0 with h | rfl | h
-  · simp [h, h.ne, h.not_gt, hs]
-  · simp
-  · simp [h.ne', h, h.not_gt]
-
-private theorem eval₂_eq_coeff_zero {f : ℤ[T;T⁻¹]} (hf : invert f = f) :
-    eval₂ (Int.castRingHom (ZMod 2)) 1 f = (f.coeff 0 : ZMod 2) := by
-  conv_lhs => rw [eq_C_add_posPart_add_invert hf]
-  rw [map_add, map_add, eval₂_invert, add_assoc, CharTwo.add_self_eq_zero, add_zero, eval₂_C,
-    eq_intCast]
-
 /-- The constant term of the restriction to the circle and the trace of `j` have the same
 parity. -/
 private theorem two_dvd_coeff_zero_add (x : RealWeilRepRing) :
     2 ∣ (character x).1.coeff 0 + (character x).2 := by
   have h := mem_realWeilCharacterSubring.1 (character_mem x)
-  rw [eval₂_eq_coeff_zero h.1, ZMod.intCast_eq_intCast_iff_dvd_sub] at h
+  rw [eval₂_one_eq_coeff_zero_of_invert_eq_self _ h.1, eq_intCast,
+    ZMod.intCast_eq_intCast_iff_dvd_sub] at h
   have := h.2
   omega
 
@@ -205,6 +178,7 @@ theorem ind_neg (w : ℤ) : ind (-w) = ind w :=
   character_injective (by simp [add_comm])
 
 /-- `I₀ = 1 + e`: the induction of the trivial character of `ℂˣ`. -/
+@[simp]
 theorem ind_zero : ind 0 = 1 + sign :=
   character_injective (by simp [Prod.ext_iff])
 
@@ -322,17 +296,19 @@ private theorem exists_mem_span_character_eq (p : ℤ[T;T⁻¹]) :
 
 private theorem span_basisFun : ⊤ ≤ Submodule.span ℤ (Set.range basisFun) := by
   intro x _
-  obtain ⟨y, hy, hy'⟩ := exists_mem_span_character_eq (posPart (character x).1)
+  obtain ⟨y, hy, hy'⟩ := exists_mem_span_character_eq (trunc (character x).1).toLaurent
   have h2 := two_dvd_coeff_zero_add x
-  have hx : x = (((character x).1.coeff 0 + (character x).2) / 2) • 1 +
-      (((character x).1.coeff 0 - (character x).2) / 2) • sign + y := by
+  have hf := toLaurent_trunc_add_invert (character x).1
+  rw [invert_character_fst, sub_eq_iff_eq_add] at hf
+  have hx : x = (((character x).2 - (character x).1.coeff 0) / 2) • 1 +
+      ((-(character x).1.coeff 0 - (character x).2) / 2) • sign + y := by
     refine character_injective (Prod.ext ?_ ?_)
-    · conv_lhs => rw [eq_C_add_posPart_add_invert (invert_character_fst x)]
-      have hab : ((character x).1.coeff 0 + (character x).2) / 2 +
-          ((character x).1.coeff 0 - (character x).2) / 2 = (character x).1.coeff 0 := by omega
-      simp only [map_add, map_zsmul, map_one, character_sign, hy', Prod.fst_add, Prod.smul_fst,
+    · have hab : ((character x).2 - (character x).1.coeff 0) / 2 +
+          (-(character x).1.coeff 0 - (character x).2) / 2 = -(character x).1.coeff 0 := by omega
+      simp only [map_add, map_zsmul, map_one, character_sign, hy', hf, Prod.fst_add, Prod.smul_fst,
         Prod.fst_one]
-      rw [← add_smul, hab, smul_eq_C_mul, mul_one, add_assoc]
+      rw [← add_smul, hab, smul_eq_C_mul, mul_one, map_neg]
+      abel
     · simp only [map_add, map_zsmul, map_one, character_sign, hy', Prod.snd_add, Prod.smul_snd,
         Prod.snd_one, smul_eq_mul, mul_one, mul_neg, add_zero]
       omega
@@ -349,27 +325,25 @@ private theorem basis_eq_basisFun (i : Irr) : basis i = basisFun i :=
 
 /-- The basis vector labelled `one` is `1`. -/
 @[simp]
-theorem basis_one : basis .one = 1 := by
-  simp [basis, basisFun]
+theorem basis_one : basis .one = 1 :=
+  basis_eq_basisFun .one
 
 /-- The basis vector labelled `sign` is `e`. -/
 @[simp]
-theorem basis_sign : basis .sign = sign := by
-  simp [basis, basisFun]
+theorem basis_sign : basis .sign = sign :=
+  basis_eq_basisFun .sign
 
 /-- The basis vector labelled `ind w` is `I_w`. -/
 @[simp]
-theorem basis_ind (w : ℕ+) : basis (.ind w) = ind w := by
-  simp [basis, basisFun]
+theorem basis_ind (w : ℕ+) : basis (.ind w) = ind w :=
+  basis_eq_basisFun (.ind w)
 
 private theorem basis_repr_eq_coeffs (x : RealWeilRepRing) (i : Irr) :
     basis.repr x i = coeffs x i := by
   have : basis.coord i = LinearMap.proj i ∘ₗ coeffs.toIntLinearMap :=
     basis.ext fun j ↦ by
-      rw [Basis.coord_apply, Basis.repr_self, LinearMap.comp_apply, LinearMap.proj_apply,
-        AddMonoidHom.coe_toIntLinearMap, basis_eq_basisFun, coeffs_basisFun, Finsupp.single_apply,
-        Pi.single_apply]
-      simp only [eq_comm]
+      rw [Basis.coord_apply, Basis.repr_self]
+      simp [basis_eq_basisFun, coeffs_basisFun, Finsupp.single_apply, Pi.single_apply, eq_comm]
   simpa using LinearMap.congr_fun this x
 
 /-- The coefficient of `1` is the average of the constant term of the restriction to the circle
