@@ -281,6 +281,15 @@ theorem boxCochainComplex_d_eq_zero_iff {n n' : ℤ} (hn : n + 1 = n')
       N.boxDifferential dM (boxCochainComplexXEquiv n f) = 0 :=
   gradedCochainComplex_d_eq_zero_iff hn f
 
+/-- A term `f` of `M ⊠ N` is a coboundary as soon as its row vector is the box tensor
+differential of some row vector `v`, homogeneous or not: the component of `v` of the right total
+degree is then a preimage. -/
+theorem mem_range_boxCochainComplex_d_of_boxDifferential_eq [DirectSum.Decomposition ℳ]
+    {n n' : ℤ} (hn : n + 1 = n') (f : (N.boxCochainComplex ℳ ind hN hdM hM).X n') {v : X → M}
+    (hv : N.boxDifferential dM v = boxCochainComplexXEquiv n' f) :
+    f ∈ LinearMap.range ((N.boxCochainComplex ℳ ind hN hdM hM).d n n').hom :=
+  mem_range_gradedCochainComplex_d_of_eq hn f hv
+
 /-- **Homomorphisms induce cochain maps.** A homomorphism `F` of type `D` structures from `N` to
 `N'`, a cycle of the morphism differential with entries of degree `ind' y - ind x`, induces the
 cochain map `φ ↦ φ ⬝ F` from `M ⊠ N` to `M ⊠ N'`. -/
