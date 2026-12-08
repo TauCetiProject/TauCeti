@@ -177,7 +177,7 @@ def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X 
 `E → E'`, along a distinguished triangle `E → E' → A → E⟦1⟧` whose third vertex `A` is nonzero
 and lies in `P φ` for a phase `φ` smaller than every phase of the filtration: the filtration
 `0 = E₀ → ⋯ → Eₙ → E'` of `E'`, with the factors of `F` followed by `A`. -/
-@[simps n factor phase]
+@[simps n obj factor phase]
 def snoc (F : HNFiltration P E) {φ : ℝ} (f : E ⟶ E') (g : E' ⟶ A)
     (h : A ⟶ E⟦(1 : ℤ)⟧) (hT : Triangle.mk f g h ∈ distTriang C) (hA : P φ A)
     (hA' : ¬ IsZero A) (hφ : ∀ i, φ < F.phase i) : HNFiltration P E' where

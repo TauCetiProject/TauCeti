@@ -24,8 +24,9 @@ The slices satisfy the shift axiom and the hom-vanishing axiom of a slicing for 
 When `t` is bounded, every object `X` has a Harder–Narasimhan filtration with respect to them: the
 filtration by the truncations `τ_{< m} X`, whose nonzero factors are the shifted cohomology
 objects of `X`. So a bounded t-structure gives a slicing `t.slicing`, Bridgeland's slicing of a
-bounded heart. This is the slicing underlying the stability condition attached to a bounded heart
-and a stability function on it, and it needs no octahedral axiom.
+bounded heart, and it needs no octahedral axiom. The stability condition attached to a bounded
+heart and a stability function on it has a slicing that refines this one, splitting each slice
+`A⟦n - 1⟧` by phase into `(n - 1, n]`.
 
 ## Main definitions
 
