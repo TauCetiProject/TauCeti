@@ -155,7 +155,7 @@ private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero r] [NeZero c] (hc : c
 /-- **Salié's evaluation for an even exponent.** For an odd prime `p`, `h ≥ 1`, a primitive
 additive character `ψ` of `ZMod (p ^ (2 h))`, and `m, n, ℓ ∈ ZMod (p ^ (2 h))` with `m n` a unit
 and `ℓ² = m n`: `K(1, ψ; m, n) = p ^ h (ψ(2 ℓ) + ψ(-2 ℓ))`. -/
-theorem kloostermanSum_zmod_primePow_even [IsDomain R'] [CharZero R'] {p h : ℕ} [Fact p.Prime]
+theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prime]
     (hp : p ≠ 2) (hh : h ≠ 0) {ψ : AddChar (ZMod (p ^ (2 * h))) R'} (hψ : ψ.IsPrimitive)
     {m n ℓ : ZMod (p ^ (2 * h))}
     (hmn : IsUnit (m * n)) (hℓ : ℓ ^ 2 = m * n) :
@@ -226,7 +226,7 @@ private theorem castHom_eq_zero_of_natCast_pow_mul_eq_zero {p k a : ℕ} (hp : p
 /-- **The non-square case.** For a prime `p`, `k ≥ 2`, a primitive additive character `ψ` of
 `ZMod (p ^ k)`, and `m, n ∈ ZMod (p ^ k)` with `m n` not a square modulo `p`:
 `K(1, ψ; m, n) = 0`. -/
-theorem kloostermanSum_zmod_primePow_eq_zero [IsDomain R'] [CharZero R'] {p k : ℕ}
+theorem kloostermanSum_zmod_primePow_eq_zero [IsDomain R'] {p k : ℕ}
     [Fact p.Prime] (hk : 2 ≤ k) {ψ : AddChar (ZMod (p ^ k)) R'} (hψ : ψ.IsPrimitive)
     {m n : ZMod (p ^ k)}
     (hmn : ¬ IsSquare ((m * n).cast : ZMod p)) :

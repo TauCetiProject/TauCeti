@@ -7,13 +7,14 @@ module
 
 public import TauCeti.NumberTheory.KloostermanSum.Basic
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.NumberTheory.AddCharacter.Primitive
 
 /-!
 # Stationary phase for untwisted Kloosterman sums
 
 Let `R` be a finite commutative ring, `ψ` a primitive additive character of `R` with values in a
-domain of characteristic zero, and `t ∈ R` with `t * t = 0`. For every `j ∈ R`, the element
-`1 + t j` is a unit with inverse `1 - t j`, and the substitution `x ↦ x (1 + t j)` in the
+domain, and `t ∈ R` with `t * t = 0`. For every `j ∈ R`, the element `1 + t j` is a unit with
+inverse `1 - t j`, and the substitution `x ↦ x (1 + t j)` in the
 untwisted Kloosterman sum multiplies the term at `x` by `ψ(j t (a x - b x⁻¹))`. The average over
 `j ∈ R` of these factors is the indicator of `t (a x - b x⁻¹) = 0`, by the orthogonality of the
 primitive character `ψ`. So only the units `x` with `t (a x - b x⁻¹) = 0` contribute:
@@ -40,7 +41,7 @@ open Finset
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] {R' : Type*} [CommRing R'] [IsDomain R'] [CharZero R']
+variable {R : Type*} [CommRing R] {R' : Type*} [CommRing R'] [IsDomain R']
 
 /-- For `t * t = 0`, the unit `1 + t j` with inverse `1 - t j`. -/
 private def unitOneAddMul {t : R} (ht : t * t = 0) (j : R) : Rˣ where
@@ -86,6 +87,9 @@ theorem kloostermanSum_one_eq_sum_filter_of_mul_self_eq_zero [Fintype R] [Decida
           refine sum_congr rfl fun x _ ↦ ?_
           split_ifs <;> ring
   rw [hS]
-  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero) hcard
+  -- `#R` is nonzero in `R'` because `ψ` is primitive.
+  have hR : (Fintype.card R : R') ≠ 0 := by
+    simpa only [Nat.card_eq_fintype_card] using hψ.natCast_card_ne_zero
+  exact mul_left_cancel₀ hR hcard
 
 end TauCeti
