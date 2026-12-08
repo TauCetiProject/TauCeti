@@ -337,7 +337,7 @@ theorem range_pontryaginDualMap_quotientMk :
   intro χ
   constructor
   · rintro ⟨ψ, rfl⟩
-    exact quotientCharacterEquiv_coe H ψ ▸ (quotientCharacterEquiv H ψ).2
+    exact quotientCharacterEquiv_coe H ψ ▸ (quotientCharacterEquiv H ψ).property
   · intro h
     exact ⟨(quotientCharacterEquiv H).symm ⟨χ, h⟩, by
       rw [← quotientCharacterEquiv_coe, Equiv.apply_symm_apply]⟩
