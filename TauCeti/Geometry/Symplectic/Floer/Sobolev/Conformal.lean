@@ -101,7 +101,9 @@ Translating the data by `v` changes the coefficient field only through the point
 weight is read (`TauCeti.SymplecticForm.floerConformalJetCoeff_comp_add_right`), so at `w` with
 `w + v = z` it differs from the coefficient field at `z` by at most `|1 - √ρ(z) / √ρ(w)|` times
 the norm of the latter
-(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le`).
+(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le`); where
+that factor is at most `1`, the translated coefficient field is at most twice the original
+(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_comp_add_le_two_mul`).
 
 For a constant structure `J₀` and the zero perturbation the zeroth-order part vanishes, so along
 every map the coefficient field is that of the Cauchy–Riemann operator `∂s + J₀ ∂t`
@@ -210,6 +212,22 @@ theorem norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le
   calc _ ≤ ‖k • L - k' • L‖ := norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le _ _ _
     _ = |1 - √(ρ z) / √(ρ w)| * ‖k • L‖ := by rw [hkk, norm_smul, Real.norm_eq_abs, inv_div_inv]
     _ ≤ _ := mul_le_mul_of_nonneg_left (norm_le_norm_firstOrderJetCoeff_right _ _) (abs_nonneg _)
+
+/-- **Translating the data at most doubles the coefficient field** where the weights barely
+differ: if `w + v = z` and `|1 - √ρ(z) / √ρ(w)| ≤ 1`, the coefficient field on conformal jets at
+`w` of the data translated by `v` is at most twice that of the data at `z`. -/
+theorem norm_floerConformalJetCoeff_comp_add_le_two_mul (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {v z w : ℝ × ℝ}
+    (hwz : w + v = z) (hρz : 0 < √(ρ z)) (hr : |1 - √(ρ z) / √(ρ w)| ≤ 1) :
+    ‖ω.floerConformalJetCoeff ρ (fun z ↦ J (z + v)) (fun z ↦ Ks (z + v)) (fun z ↦ Kt (z + v))
+        (fun z ↦ u (z + v)) w‖ ≤ 2 * ‖ω.floerConformalJetCoeff ρ J Ks Kt u z‖ := by
+  have h := (ω.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le ρ J Ks Kt u
+    hwz hρz).trans (mul_le_of_le_one_left (norm_nonneg _) hr)
+  have h' := norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff ρ (fun z ↦ J (z + v))
+    (fun z ↦ Ks (z + v)) (fun z ↦ Kt (z + v)) (fun z ↦ u (z + v)) w)
+    (ω.floerConformalJetCoeff ρ J Ks Kt u z)
+  rw [norm_sub_rev] at h'
+  linarith
 
 /-- The coefficient field on conformal jets at `z` only depends on the germ of the map at `z`. -/
 theorem floerConformalJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)

@@ -122,22 +122,6 @@ section Data
 
 variable [FiniteDimensional ℝ V]
 
-/-- **Translating the data at most doubles the coefficient field** where the ratio
-`√ρ(z + v) / √ρ(z)` of the weights is within `1` of `1`. -/
-private theorem norm_floerConformalJetCoeff_comp_add_le_two_mul (ω : SymplecticForm V)
-    {ρ : ℝ × ℝ → ℝ} (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
-    {v z : ℝ × ℝ} (hρ : 0 < √(ρ (z + v))) (hr : |1 - √(ρ (z + v)) / √(ρ z)| ≤ 1) :
-    ‖ω.floerConformalJetCoeff ρ (fun z ↦ J (z + v)) (fun z ↦ Ks (z + v)) (fun z ↦ Kt (z + v))
-        (fun z ↦ u (z + v)) z‖ ≤ 2 * ‖ω.floerConformalJetCoeff ρ J Ks Kt u (z + v)‖ := by
-  have h := ω.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le ρ J Ks Kt u
-    (rfl : z + v = z + v) hρ
-  have h' := mul_le_of_le_one_left (norm_nonneg (ω.floerConformalJetCoeff ρ J Ks Kt u (z + v))) hr
-  have h'' := norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff ρ (fun z ↦ J (z + v))
-    (fun z ↦ Ks (z + v)) (fun z ↦ Kt (z + v)) (fun z ↦ u (z + v)) z)
-    (ω.floerConformalJetCoeff ρ J Ks Kt u (z + v))
-  rw [norm_sub_rev] at h''
-  linarith
-
 /-- Data and a map read through the cut-off translation `ψ = Φ_c`, `|c| ≤ 1`, have a coefficient
 field on conformal jets continuous on `S` when the data are smooth on `S` and the map is `C¹`. -/
 private theorem continuousOn_floerConformalJetCoeff_comp_exchangeMap (ω : SymplecticForm V)
@@ -181,7 +165,7 @@ private theorem norm_floerConformalJetCoeff_comp_exchangeMap_le_two_mul (ω : Sy
   have hψ := exchangeMap_eventuallyEq_add (c := c) h8
   rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq cylindricalWeight J Ks Kt
     (g := (· + (c, 0))) hψ.eq_of_nhds (hψ.fun_comp u)]
-  exact norm_floerConformalJetCoeff_comp_add_le_two_mul ω J Ks Kt u
+  exact ω.norm_floerConformalJetCoeff_comp_add_le_two_mul cylindricalWeight J Ks Kt u rfl
     (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos _ hzc)) hr
 
 /-- **Data read through the cut-off translation have an essentially bounded coefficient field.**
@@ -331,7 +315,7 @@ private theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff_two_sub 
     rw [ne_eq, map_eq_zero_iff _ Complex.equivRealProdCLM.symm.injective, sub_eq_zero]
     exact hzc
   have hc : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter := by rwa [endCenter_inf]
-  exact (mem_thricePuncturedSphereReal_and_pos_of_one_lt hc₀ hc₁
+  exact (mem_thricePuncturedSphereReal_and_pos_of_one_lt (abs_le.2 ⟨by linarith, hc₁⟩)
     (by linarith [sub_one_lt_fst_positiveEndCoord_of_mem_tsupport inf hw hc])).1
 
 /-- **The transfer along the recentred output end is bounded.** The jet coefficient of the transfer

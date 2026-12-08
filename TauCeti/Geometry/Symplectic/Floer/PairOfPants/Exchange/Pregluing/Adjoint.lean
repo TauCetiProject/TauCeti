@@ -247,7 +247,8 @@ private theorem adjointEnergy_le_of_tsupport_subset_of_recentered {J : ℝ × �
     (fun z hz ↦ (hθS hz).1) (contDiff_positiveEndChart_inf_add_add c)
     (fun ζ hζ ↦ le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ) (-1)
   rw [adjointEnergy_eq_setIntegral_of_tsupport_subset (fun _ hq ↦ update_of_ne hq _ _) J w hT
-    fun z hz ↦ lt_fst_positiveEndCoord_inf_of_add_one_lt hc₀ hc₁ hT (hθS hz).2, update_self,
+    fun z hz ↦ lt_fst_positiveEndCoord_inf_of_add_one_lt (abs_le.2 ⟨by linarith, hc₁⟩) hT
+      (hθS hz).2, update_self,
     ← setIntegral_sobolevDensity_covectorPullback_positiveEndChart_inf_add_add]
   exact setIntegral_mono_set hI (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl hx)
@@ -376,7 +377,7 @@ private theorem mul_integral_norm_sub_sq_le_of_recentered (ω : SymplecticForm V
       max C 0 * 20 * ∫ z, (cylindricalWeight z)⁻¹ *
         ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 :=
   ω.mul_integral_mul_norm_floerLinearizationAdjoint_sq_le (fun _ ↦ sq_nonneg _)
-    (fun _ hz ↦ (mem_thricePuncturedSphereReal_and_pos_of_one_lt hc₀ hc₁
+    (fun _ hz ↦ (mem_thricePuncturedSphereReal_and_pos_of_one_lt (abs_le.2 ⟨by linarith, hc₁⟩)
       (hr.trans_lt (hηR hz).2)).elim
         (norm_sub_ofReal_sq_le_mul_inv_cylindricalWeight_of_fst_positiveEndCoord_inf_pos hc₀ hc₁))
     (ω.integrable_mul_norm_floerLinearizationAdjoint_sq isOpen_thricePuncturedSphereReal hJ hKs
