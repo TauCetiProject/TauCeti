@@ -24,7 +24,6 @@ The bialgebra comparison is constructed from this algebra comparison in
 `TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Basic`.
 
 The underlying linear equivalence is `TauCeti.Module.Dual.baseChangeEvaluationEquiv`.
-The convolution argument extends the finite-bialgebra construction to coalgebras.
 
 ## References
 
@@ -64,12 +63,9 @@ private theorem baseChangeLinearEquiv_one :
     baseChangeLinearEquiv (k := k) (K := K) (H := H)
       (1 ⊗ₜ[k] (1 : ConvolutionDual k H)) = 1 := by
   apply WithConv.ext
-  ext x
-  simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.restrictScalars_apply]
+  refine TensorProduct.AlgebraTensorModule.ext fun c x => ?_
   rw [baseChangeLinearEquiv_tmul_apply_tmul]
-  simp only [LinearMap.convOne_apply, TensorProduct.counit_tmul,
-    CommSemiring.counit_apply, Algebra.algebraMap_self_apply, Algebra.smul_def, mul_one, one_mul]
+  simp [Algebra.smul_def, mul_comm]
 
 private theorem baseChangeLinearEquiv_mul (a b : K) (φ ψ : ConvolutionDual k H) :
     baseChangeLinearEquiv (k := k) (K := K) (H := H)
@@ -77,9 +73,7 @@ private theorem baseChangeLinearEquiv_mul (a b : K) (φ ψ : ConvolutionDual k H
       baseChangeLinearEquiv (k := k) (K := K) (H := H) (a ⊗ₜ[k] φ) *
         baseChangeLinearEquiv (k := k) (K := K) (H := H) (b ⊗ₜ[k] ψ) := by
   apply WithConv.ext
-  ext x
-  simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.restrictScalars_apply]
+  refine TensorProduct.AlgebraTensorModule.ext fun c x => ?_
   rw [baseChangeLinearEquiv_tmul_apply_tmul]
   rw [LinearMap.convMul_apply, LinearMap.convMul_apply]
   simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
@@ -128,13 +122,13 @@ theorem _root_.CoalgHom.convPrecomp_comp_baseChangeAlgEquiv
         (baseChangeAlgEquiv k K H').toAlgHom =
       (baseChangeAlgEquiv k K H).toAlgHom.comp
         (Algebra.TensorProduct.map (AlgHom.id K K) f.convPrecomp) := by
-  ext z x
+  apply AlgHom.ext
+  intro z
   induction z using TensorProduct.inductionOn with
-  | add z w hz hw =>
-      simpa only [map_add, WithConv.ofConv_add,
-        TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-        LinearMap.restrictScalars_apply, LinearMap.add_apply] using
-        congrArg₂ (fun a b => a + b) hz hw
-  | tmul a φ => simp
+  | add z w hz hw => simp only [map_add, hz, hw]
+  | tmul a φ =>
+      apply WithConv.ext
+      refine TensorProduct.AlgebraTensorModule.ext fun b x => ?_
+      simp
 
 end TauCeti.ConvolutionDual

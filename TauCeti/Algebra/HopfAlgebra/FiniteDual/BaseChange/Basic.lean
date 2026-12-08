@@ -134,6 +134,12 @@ noncomputable def baseChangeBialgEquiv (k : Type u) (K : Type v) (H : Type w)
     (baseChangeAlgEquiv k K H)
     baseChangeAlgEquiv_counit_comp baseChangeAlgEquiv_map_comp_comul
 
+/-- The algebra equivalence underlying finite-dual base change is the coalgebra-level
+convolution-dual comparison. -/
+@[simp]
+theorem baseChangeBialgEquiv_toAlgEquiv :
+    (baseChangeBialgEquiv k K H).toAlgEquiv = baseChangeAlgEquiv k K H := (rfl)
+
 /-- The base-change equivalence evaluates pure tensors by scalar-extended evaluation. -/
 @[simp, grind =]
 theorem baseChangeBialgEquiv_tmul_apply_tmul (a b : K)
@@ -150,13 +156,13 @@ theorem baseChangeBialgEquiv_naturality {H' : Type x} [Semiring H'] [Bialgebra k
         (baseChangeBialgEquiv k K H').toBialgHom =
       (baseChangeBialgEquiv k K H).toBialgHom.comp
         (Bialgebra.TensorProduct.map (BialgHom.id K K) (map k f)) := by
-  ext z x
+  apply BialgHom.ext
+  intro z
   induction z using TensorProduct.inductionOn with
-  | add z w hz hw =>
-      simpa only [map_add, WithConv.ofConv_add,
-        TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-        LinearMap.restrictScalars_apply, LinearMap.add_apply] using
-        congrArg₂ (fun a b => a + b) hz hw
-  | tmul a φ => simp
+  | add z w hz hw => simp only [map_add, hz, hw]
+  | tmul a φ =>
+      apply WithConv.ext
+      refine TensorProduct.AlgebraTensorModule.ext fun b x => ?_
+      simp
 
 end TauCeti.ConvolutionDual
