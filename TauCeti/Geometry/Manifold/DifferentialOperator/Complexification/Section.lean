@@ -20,7 +20,9 @@ complexification. For a complex multiplier, decompose it into its real part plus
 imaginary part and use complex linearity of the commutator in the multiplier.
 
 If the complexified operator has a finite-dimensional kernel, so does the original one
-(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`).
+(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`). A section lies in the kernel of
+the complexified operator exactly when its real and imaginary parts lie in the kernel of the
+original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`).
 -/
 
 public noncomputable section
@@ -126,6 +128,18 @@ theorem finiteDimensional_ker_of_complexifyLinearMap {D : Cₛ^r⟮I; F, V⟯ �
   · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
   · intro s t hst
     simpa using congrArg (realPartLinearMap I F r V ∘ Subtype.val) hst
+
+/-- A section of the complexified bundle lies in the kernel of the complexification of `D`
+exactly when its real and imaginary parts lie in the kernel of `D`. -/
+theorem mem_ker_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    {σ : Γℂ⟮F, V; r⟯} :
+    σ ∈ LinearMap.ker (complexifyLinearMap D) ↔
+      realPartLinearMap I F r V σ ∈ LinearMap.ker D ∧
+        imaginaryPartLinearMap I F r V σ ∈ LinearMap.ker D := by
+  simp only [LinearMap.mem_ker]
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ by simp [complexifyLinearMap_apply, h₁, h₂]⟩
+  · simpa using congrArg (realPartLinearMap I G r' W) h
+  · simpa using congrArg (imaginaryPartLinearMap I G r' W) h
 
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]

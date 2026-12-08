@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
-public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Abs
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -46,7 +46,7 @@ namespace TauCeti.Manifold
 
 open SobolevH1
 
-attribute [local instance] SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

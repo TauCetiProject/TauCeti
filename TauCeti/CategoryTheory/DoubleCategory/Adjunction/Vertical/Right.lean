@@ -207,15 +207,22 @@ theorem verticalPathEvaluation_mapComp
 theorem mates_verticalPathEvaluation :
     (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
       (verticalPathEvaluation B) =
-        leftAdjointDoubleCategory.verticalPathEvaluation B :=
-  Pseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
-    (fun α ↦ heq_of_eq (verticalEvaluation_mates_map B α))
+        leftAdjointDoubleCategory.verticalPathEvaluation B := by
+  refine Pseudofunctor.hext ?_
     (fun a ↦ (Pseudofunctor.comp_mapId_heq _ _
       (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).mapId_eq_eqToIso a)).trans
       (heq_of_eq (verticalPathEvaluation_mapId B _)))
     (fun p q ↦ (Pseudofunctor.comp_mapComp_heq _ _
       (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).mapComp_eq_eqToIso p q)).trans
       (heq_of_eq (verticalPathEvaluation_mapComp B _ _)))
+  -- The underlying prelax functors agree definitionally on objects and arrows, and on 2-cells
+  -- via `verticalEvaluation_mates_map`.
+  dsimp only [Pseudofunctor.comp, PrelaxFunctor.comp, PrelaxFunctorStruct.comp, Prefunctor.comp,
+    verticalPathEvaluation, leftAdjointDoubleCategory.verticalPathEvaluation]
+  congr 1
+  congr 1
+  funext a b p q α
+  exact verticalEvaluation_mates_map B α
 
 /-- Evaluating the right-adjoint vertical nullary comparison gives the identity conjugate pair. -/
 @[simp]
