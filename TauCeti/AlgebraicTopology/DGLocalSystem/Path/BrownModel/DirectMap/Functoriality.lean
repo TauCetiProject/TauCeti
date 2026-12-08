@@ -356,10 +356,12 @@ private theorem directMap_comp_eq_of_ν_eq (M : BrownModel B b H R P ind)
   ext n x
   apply (O.cocycle.coefficientCochainComplexXEquiv _ n).injective
   apply Subtype.ext
+  -- `simp` does not find the coefficients `ψ^* 𝓕` of the direct map along `νφ` by unification, so
+  -- `directMap_f_apply` is also given at them explicitly.
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
     RowFiniteContinuationCocycle.directMap_f_apply,
+    RowFiniteContinuationCocycle.directMap_f_apply (𝓕 := (DGLocalSystem.pullback R ψ hb').obj 𝓕),
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply]
-  rw [RowFiniteContinuationCocycle.directMap_f_apply]
   rw [ν.coefficientMap_eq_of_ν_eq _ hν, RowFiniteContinuationCocycle.coefficientMap_comp,
     LinearMap.comp_apply]
   congr 1
