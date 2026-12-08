@@ -296,8 +296,8 @@ noncomputable def baseChange : S ⊗[k] NahmCoordinateRing k A ε ≃ₐ[S] Nahm
 solution over `S`. -/
 theorem baseChange_tmul (s : S) (x : NahmCoordinateRing k A ε) :
     baseChange k A ε S (s ⊗ₜ x) = s • eval k (solution S A ε) x := by
-  rw [baseChange, AlgEquiv.ofAlgHom_apply, Algebra.TensorProduct.lift_tmul, Algebra.smul_def]
-  rfl
+  rw [baseChange, AlgEquiv.ofAlgHom_apply, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply,
+    Algebra.smul_def]
 
 /-- The inverse of base change is evaluation at the image of the universal solution over `k` in
 `S ⊗[k] NahmCoordinateRing k A ε`. -/
