@@ -30,7 +30,8 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
 A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
 disc automorphism applied after such a self-map (`isSchurFunction_unitDiscMoebiusFormula_comp`),
-are Schur functions.
+are Schur functions. Every iterate of the Schur step of a Schur function is a Schur function
+(`IsSchurFunction.iterate_schurStep`).
 -/
 
 public section
@@ -178,5 +179,10 @@ theorem IsSchurFunction.schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
   · have hzero : IsSchurFunction (0 : ℂ → ℂ) :=
       IsSchurFunction.const (c := 0) (by rw [norm_zero]; exact zero_le_one)
     exact hzero.congr (hf.eqOn_schurStep_zero_of_norm_apply_zero_eq_one h₀).symm
+
+/-- Every iterate of the Schur step of a Schur function is a Schur function. -/
+theorem IsSchurFunction.iterate_schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) (n : ℕ) :
+    IsSchurFunction (TauCeti.schurStep^[n] f) :=
+  Function.Iterate.rec IsSchurFunction hf (fun _ hg ↦ hg.schurStep) n
 
 end TauCeti
