@@ -69,8 +69,8 @@ private theorem monomial_mul_dPerm_mem (a : Fin n → ℕ) (w : Equiv.Perm (Fin 
       simp only [map_pow, polynomialMap_X]
       exact pow_eq_zero_of_le (Nat.le_of_not_gt hi) (mkAlgHom_x_pow i)
     rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ (X j : MvPolynomial (Fin n) R) ^ a j)
-      (Finset.mem_univ i), map_mul, map_mul, map_mul, hzero, zero_mul, zero_mul]
-    exact Submodule.zero_mem _
+      (Finset.mem_univ i)]
+    simp only [map_mul, hzero, zero_mul, Submodule.zero_mem]
 
 private theorem polynomial_mul_dPerm_mem (p : MvPolynomial (Fin n) R)
     (w : Equiv.Perm (Fin n)) :
@@ -80,8 +80,9 @@ private theorem polynomial_mul_dPerm_mem (p : MvPolynomial (Fin n) R)
   | monomial a r =>
     have he : monomial a r = r • ∏ i : Fin n, X i ^ a i := by
       rw [smul_eq_C_mul, monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
-    rw [he, map_smul, smul_mul_assoc, map_smul]
-    exact (boundedSpan (R := R)).smul_mem r (monomial_mul_dPerm_mem _ w)
+    rw [he]
+    simpa only [map_smul, smul_mul_assoc] using
+      (boundedSpan (R := R)).smul_mem r (monomial_mul_dPerm_mem _ w)
   | add p q hp hq =>
     simpa only [map_add, add_mul] using (boundedSpan (R := R)).add_mem hp hq
 
@@ -90,11 +91,7 @@ The exponents are indexed by `Fin ℓ` independently at every strand, including 
 tuple when there are no strands. No independence of this family is claimed. -/
 theorem span_range_boundedMonomialMulDPerm :
     Submodule.span R (Set.range (boundedMonomialMulDPerm R n ℓ)) = ⊤ := by
-  suffices h : ∀ a : NilHeckeAlgebra R n, mkAlgHom a ∈ boundedSpan (ℓ := ℓ) by
-    apply top_unique
-    intro z _
-    obtain ⟨a, rfl⟩ := mkAlgHom_surjective z
-    exact h a
+  rw [Submodule.eq_top_iff', mkAlgHom_surjective.forall]
   intro a
   have ha : a ∈ Submodule.span (Algebra.adjoin R (Set.range (x (R := R) (n := n))))
       (Set.range (dPerm (R := R) (n := n))) := by
@@ -103,14 +100,14 @@ theorem span_range_boundedMonomialMulDPerm :
   induction ha using Submodule.closure_induction with
   | zero => simp
   | add a b _ _ ha hb =>
-    simpa only [map_add] using (boundedSpan (R := R)).add_mem ha hb
+    simpa only [boundedSpan, map_add] using (boundedSpan (R := R)).add_mem ha hb
   | smul_mem c a ha =>
     obtain ⟨w, rfl⟩ := ha
     have hc : c.val ∈ (polynomialMap R n).range := by
       rw [range_polynomialMap]
       exact c.property
     obtain ⟨p, hp⟩ := (AlgHom.mem_range (polynomialMap R n)).mp hc
-    simpa only [Subalgebra.smul_def, smul_eq_mul, ← hp] using
+    simpa only [boundedSpan, Subalgebra.smul_def, smul_eq_mul, ← hp] using
       polynomial_mul_dPerm_mem (ℓ := ℓ) p w
 
 /-- Every cyclotomic nilHecke algebra is finite over its coefficient ring. -/
