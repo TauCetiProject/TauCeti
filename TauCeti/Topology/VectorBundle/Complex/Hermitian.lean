@@ -236,6 +236,15 @@ theorem inCoordinates_riemannianMetric_inner {b₀ b : B} (hb : b ∈ J.unitSet 
     LinearMap.id_coe, id_eq, J.apply_symm_trivializationAt hbV]
   rw [innerSL_apply_apply, innerSL_apply_apply]
 
+omit [FiniteDimensional ℝ F] in
+/-- Pulling a bilinear form on `F` back along a linear map `W →L[ℝ] F` is jointly continuous in
+the form and the map. -/
+private theorem continuous_bilinearComp_self {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] :
+    Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (W →L[ℝ] F) ↦ p.1.bilinearComp p.2 p.2 :=
+  (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
+    contDiffOn_snd)).continuous
+
 open scoped _root_.Bundle in
 /-- **The complex bundle `J.Fiber` is a continuous Riemannian bundle** when the inner products of
 `V` depend continuously on the base point: its fibre metric, the average of the inner product of
@@ -268,19 +277,11 @@ theorem isContinuousRiemannianBundle_fiber [IsContinuousRiemannianBundle F V] :
   have hT : ContinuousAt (fun b ↦ (J.complexLinearPart b₀ b).comp
       (J.modelEquiv G b₀ : G →L[ℝ] F)) b₀ :=
     hA.clm_comp continuousAt_const
-  -- Pulling a bilinear form back along a linear map is jointly continuous in the two.
-  have hPF : Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦
-      p.1.bilinearComp p.2 p.2 :=
-    (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
-      contDiffOn_snd)).continuous
-  have hPG : Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (G →L[ℝ] F) ↦
-      p.1.bilinearComp p.2 p.2 :=
-    (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
-      contDiffOn_snd)).continuous
   clear_value gc
   have hJg : ContinuousAt (fun b ↦ (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b)) b₀ :=
     ContinuousAt.comp' (g := fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦ p.1.bilinearComp p.2 p.2)
-      (f := fun b ↦ (gc b, J.coord b₀ b)) hPF.continuousAt (hg₀.prodMk hJ')
+      (f := fun b ↦ (gc b, J.coord b₀ b)) continuous_bilinearComp_self.continuousAt
+      (hg₀.prodMk hJ')
   have hG : ContinuousAt (fun b ↦ (2⁻¹ : ℝ) •
       (gc b + (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b))) b₀ := by
     fun_prop
@@ -288,7 +289,7 @@ theorem isContinuousRiemannianBundle_fiber [IsContinuousRiemannianBundle F V] :
     (g := fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (G →L[ℝ] F) ↦ p.1.bilinearComp p.2 p.2)
     (f := fun b ↦ ((2⁻¹ : ℝ) • (gc b + (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b)),
       (J.complexLinearPart b₀ b).comp (J.modelEquiv G b₀ : G →L[ℝ] F)))
-    hPG.continuousAt (hG.prodMk hT)).congr ?_
+    continuous_bilinearComp_self.continuousAt (hG.prodMk hT)).congr ?_
   filter_upwards [(J.isOpen_unitSet b₀).mem_nhds (J.mem_unitSet_self b₀)] with b hb
   rw [J.inCoordinates_riemannianMetric_inner G hb, hgc]
 
