@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Affine.Isometry
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # The pointwise outer unit normal of a set
@@ -66,22 +67,6 @@ noncomputable section
 
 open Filter Set Topology
 open scoped RealInnerProductSpace
-
-namespace TauCeti
-
-/-- A curve `c` with `(c s - x) / s → d` as `s → 0⁺` tends to `x`, since
-`c s - x = s • ((c s - x) / s)`. -/
-theorem tendsto_of_tendsto_inv_smul_sub {V : Type*} [AddCommGroup V] [TopologicalSpace V]
-    [IsTopologicalAddGroup V] [Module ℝ V] [ContinuousSMul ℝ V] {c : ℝ → V} {x d : V}
-    (hd : Tendsto (fun s ↦ s⁻¹ • (c s - x)) (𝓝[>] 0) (𝓝 d)) : Tendsto c (𝓝[>] 0) (𝓝 x) := by
-  have h0 : Tendsto (fun s : ℝ ↦ s • (s⁻¹ • (c s - x)) + x) (𝓝[>] 0) (𝓝 ((0 : ℝ) • d + x)) :=
-    ((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).smul hd).add_const x
-  rw [zero_smul, zero_add] at h0
-  refine h0.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-  rw [smul_inv_smul₀ hs.ne', sub_add_cancel]
-
-end TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]

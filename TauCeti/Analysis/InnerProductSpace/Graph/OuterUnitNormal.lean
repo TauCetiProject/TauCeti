@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # The outer unit normal inside a graph patch

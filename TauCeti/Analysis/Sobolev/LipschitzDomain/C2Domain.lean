@@ -41,7 +41,10 @@ whose outer unit normal is radial (`TauCeti.outerUnitNormal_ball`).
 * `TauCeti.isOuterUnitNormalAt_iff_of_symm_mem_iff`: the outer unit normal in a `C¹` boundary chart.
 * `TauCeti.continuousOn_outerUnitNormal_of_symm_mem_iff`: it is continuous inside the chart.
 * `Set.IsC2Domain.isOuterUnitNormalAt`: existence, uniqueness and continuity of the outer unit
-  normal of a `C²` domain.
+  normal of a `C²` domain, also available one fact at a time
+  (`Set.IsC2Domain.isOuterUnitNormalAt_outerUnitNormal`,
+  `Set.IsC2Domain.eq_outerUnitNormal_of_isOuterUnitNormalAt`,
+  `Set.IsC2Domain.norm_outerUnitNormal`, `Set.IsC2Domain.continuousOn_outerUnitNormal`).
 
 ## References
 
@@ -233,6 +236,28 @@ theorem IsC2Domain.isOuterUnitNormalAt [CompleteSpace E] {Ω : Set (WithLp 2 (�
     · rw [inter_comm]
       exact TauCeti.continuousOn_outerUnitNormal_of_symm_mem_iff (hφ.of_le (by norm_num)) hgraph
 
+variable [CompleteSpace E] {Ω : Set (WithLp 2 (ℝ × E))} {x n : WithLp 2 (ℝ × E)}
+
+/-- At a boundary point of a `C²` domain, `Set.outerUnitNormal Ω x` is an outer unit normal. -/
+theorem IsC2Domain.isOuterUnitNormalAt_outerUnitNormal (hΩ : Ω.IsC2Domain)
+    (hx : x ∈ frontier Ω) : Ω.IsOuterUnitNormalAt x (Ω.outerUnitNormal x) :=
+  (hΩ.isOuterUnitNormalAt.1 x hx).1
+
+/-- An outer unit normal of a `C²` domain is `Set.outerUnitNormal Ω x`. -/
+theorem IsC2Domain.eq_outerUnitNormal_of_isOuterUnitNormalAt (hΩ : Ω.IsC2Domain)
+    (hn : Ω.IsOuterUnitNormalAt x n) : n = Ω.outerUnitNormal x :=
+  (hΩ.isOuterUnitNormalAt.1 x hn.mem_frontier).2 n hn
+
+/-- At a boundary point of a `C²` domain, `Set.outerUnitNormal Ω x` is a unit vector. -/
+theorem IsC2Domain.norm_outerUnitNormal (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω) :
+    ‖Ω.outerUnitNormal x‖ = 1 :=
+  (hΩ.isOuterUnitNormalAt_outerUnitNormal hx).norm_eq_one
+
+/-- The outer unit normal of a `C²` domain is continuous on the boundary. -/
+theorem IsC2Domain.continuousOn_outerUnitNormal (hΩ : Ω.IsC2Domain) :
+    ContinuousOn Ω.outerUnitNormal (frontier Ω) :=
+  hΩ.isOuterUnitNormalAt.2
+
 end Set
 
 namespace TauCeti
@@ -248,7 +273,7 @@ theorem isC2Domain_ball (c : WithLp 2 (ℝ × E)) {r : ℝ} (hr : 0 < r) : (ball
 outer unit normal there. -/
 theorem outerUnitNormal_ball [CompleteSpace E] {c x : WithLp 2 (ℝ × E)} {r : ℝ} (hr : 0 < r)
     (hx : x ∈ sphere c r) : (ball c r).outerUnitNormal x = r⁻¹ • (x - c) :=
-  (((isC2Domain_ball c hr).isOuterUnitNormalAt.1 x (by rwa [frontier_ball c hr.ne'])).2 _
+  ((isC2Domain_ball c hr).eq_outerUnitNormal_of_isOuterUnitNormalAt
     (isOuterUnitNormalAt_ball hr hx)).symm
 
 end TauCeti
