@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.TwoBody.Reversal
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Volume
 import TauCeti.Dynamics.HardSphere.TwoBody.ExceptionalNull
-import TauCeti.MeasureTheory.Measure.Haar.ProdLinearEquiv
+import TauCeti.MeasureTheory.Measure.Haar.Prod.LinearEquiv
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!

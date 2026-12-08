@@ -105,7 +105,8 @@ variable {R : Type*} [CommRing R]
 
 /-- The shear along `f` has determinant one, including when `M₁ × M₂` has no finite basis. -/
 theorem det_shearEquiv (f : M₂ →L[R] M₁) :
-    LinearMap.det (f.shearEquiv : (M₁ × M₂) →ₗ[R] M₁ × M₂) = 1 :=
-  LinearMap.det_coe_shear _
+    LinearMap.det (f.shearEquiv : (M₁ × M₂) →ₗ[R] M₁ × M₂) = 1 := by
+  -- The coercion to a linear map goes through `toLinearEquiv`, which is `LinearMap.shear` of `f`.
+  rw [shearEquiv_toLinearEquiv, LinearMap.det_coe_shear]
 
 end ContinuousLinearMap
