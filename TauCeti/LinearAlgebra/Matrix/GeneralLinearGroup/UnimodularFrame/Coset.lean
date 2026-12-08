@@ -49,7 +49,8 @@ theorem mem_range_map_of_unimodularFrames (hf : Function.Injective f)
   -- a change of basis `c` from `P` to `Q` is recovered by a left inverse `N` of `P`
   have recover {P Q : Matrix n k R} {N : Matrix k n R} (hN : N * P = 1) {c : Matrix k k S}
       (hc : P.map f * c = Q.map f) : (N * Q).map f = c := by
-    rw [Matrix.map_mul, ← hc, ← Matrix.mul_assoc, N.map_mul_map_eq_one f hN, Matrix.one_mul]
+    rw [Matrix.map_mul, ← hc, ← Matrix.mul_assoc]
+    simp [N.map_mul_map_eq_one f hN]
   obtain ⟨L, hL⟩ := hA
   obtain ⟨M, hM⟩ := hB
   have hinv : B.map f * ((g⁻¹ : GL k S) : Matrix k k S) = A.map f := by
@@ -71,11 +72,12 @@ theorem exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk (hf : Function.Injec
   constructor
   · rintro ⟨B, hB, hB'⟩
     refine mem_range_map_of_unimodularFrames hf hA hB (g := g⁻¹ * g') ?_
-    rw [← hg, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel_left, hB']
+    rw [← hg]
+    simpa [Matrix.mul_assoc] using hB'
   · rintro ⟨u, hu⟩
     have hgu : g * GeneralLinearGroup.map f u = g' := by rw [hu, mul_inv_cancel_left]
     refine ⟨A * (u : Matrix k k R), mul_units_mem_unimodularFrames hA u, ?_⟩
-    rw [← hgu, Units.val_mul, ← Matrix.mul_assoc, hg, Matrix.map_mul]
-    exact congrArg _ (GeneralLinearGroup.val_map_apply f u).symm
+    rw [← hgu]
+    simp [Units.val_mul, ← Matrix.mul_assoc, hg, Matrix.map_mul, GeneralLinearGroup.val_map_apply]
 
 end TauCeti
