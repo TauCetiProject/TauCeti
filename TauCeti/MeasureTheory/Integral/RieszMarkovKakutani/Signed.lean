@@ -109,6 +109,7 @@ private lemma posPartAux_add (f₁ f₂ : C_c(X, ℝ≥0)) :
       · rw [min_eq_right h] at hx
         exact le_of_add_le_add_left (hx ▸ hgx)
     exact Set.mem_add.2 ⟨g ⊓ f₁, mem_Iic.2 inf_le_right, g₂, mem_Iic.2 hg₂f₂, hg₂⟩
+  -- Use the bundled additive map so that `Set.image_add` applies.
   change sSup (L '' (Iic (f₁ + f₂))) = sSup (L '' (Iic f₁)) + sSup (L '' (Iic f₂))
   rw [← hs, Set.image_add]
   exact csSup_add (nonempty_Iic.image L) (bddAbove_image_posPartAux hΛ f₁)
