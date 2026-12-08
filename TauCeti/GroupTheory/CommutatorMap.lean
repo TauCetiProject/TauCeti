@@ -16,9 +16,7 @@ defines a map from two copies of the central quotient to the derived subgroup. I
 the ambient group is exactly the set of commutators, and this image generates the derived
 subgroup. The map is natural under group isomorphisms.
 
-The descent uses the existing central-kernel theorem
-`MonoidHom.commutatorElement_eq_of_ker_le_center` for the quotient projection. The map is a
-function of two variables; no commutativity or finiteness assumption is needed.
+No commutativity or finiteness assumption is needed for the map.
 -/
 
 public section
