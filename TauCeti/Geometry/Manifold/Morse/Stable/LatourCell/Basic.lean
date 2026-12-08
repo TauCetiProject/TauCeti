@@ -93,8 +93,9 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   unbroken.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`: a broken half-trajectory
   is unbroken or a concatenation at its first breaking point.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`: the Latour cells of a
-  Morse–Smale pseudo-gradient are compact.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`,
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseLatourCell`: the Latour cells of
+  a Morse–Smale pseudo-gradient are compact.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp_assoc`: the composition maps are
   associative.
 * `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in
@@ -481,6 +482,13 @@ theorem IsMorseSmale.isCompact_morseLatourCell [Countable ι] (h : hX.IsMorseSma
     (hf : IsMorse 𝓘(ℝ, E) f) (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (x : M) :
     IsCompact (hX.morseLatourCell c x) :=
   h.isCompact_morseBrokenUnstableRecords hf (fun i y hy ↦ hreg i y hy) fun i ↦ i.property
+
+/-- **The Latour cells are compact spaces**, the `CompactSpace` form of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`. -/
+theorem IsMorseSmale.compactSpace_morseLatourCell [Countable ι] (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (x : M) :
+    CompactSpace (hX.morseLatourCell c x) :=
+  isCompact_iff_compactSpace.1 (h.isCompact_morseLatourCell hf hreg x)
 
 end Cells
 
