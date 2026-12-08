@@ -29,6 +29,12 @@ namespace Set
 
 variable {ι : Type*} {α : ι → Type*} {s : Set ι} {x y : ∀ i, α i}
 
+/-- Agreement with `x` off `i` is the box of singletons over the complement of `{i}`. -/
+theorem setOf_forall_ne_eq_pi_compl_singleton (i : ι) (x : ∀ j, α j) :
+    {y | ∀ j, j ≠ i → y j = x j} = ({i}ᶜ : Set ι).pi fun j ↦ {x j} := by
+  ext y
+  simp [mem_pi]
+
 /-- A family `y` agrees with `x` on `s` exactly when `x` agrees with `y` on `s`. -/
 theorem mem_pi_singleton_comm : (y ∈ s.pi fun i ↦ {x i}) ↔ x ∈ s.pi fun i ↦ {y i} := by
   simp only [mem_pi, mem_singleton_iff]

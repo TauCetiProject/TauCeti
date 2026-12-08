@@ -47,6 +47,9 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
   by a cutoff equal to `1` on the support of `τ`.
 * `OpenPartialHomeomorph.cutoffPushforwardSchwartz_complexCutoffPullback_apply_of_eq_one`: reading
   through `τ` the pullback of `G` by a cutoff equal to `1` on the support of `τ` gives `τ · G`.
+* `OpenPartialHomeomorph.complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one`: multiplying a
+  Schwartz function by a function equal to `1` on the support of `χ` does not change its pullback
+  through `χ`.
 * `OpenPartialHomeomorph.smul_complexChartCompression_smulLeftCLM`: cutting a chart compression
   down by a cutoff `φ`, on both sides, gives the chart compression by `φ` and `φ`.
 * `OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwardSchwartz_eq_zero`: a function is
@@ -173,6 +176,25 @@ theorem complexCutoffPullback_ofContDiff_smulLeftCLM {φ χ : 𝓓(⟨e.target, 
     by_cases hφq : φ (e q) = 0
     · simp [hφq]
     · rw [hχ _ (subset_tsupport _ hφq), one_smul]
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
+
+/-- **A multiplier equal to `1` near the cutoff is invisible.** If a function `θ` of temperate
+growth equals `1` on the support of `χ`, then reading the Schwartz function `θ u` on `M` through
+`χ` is reading `u` on `M` through `χ`. -/
+theorem complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one
+    {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {θ : CoordinateSpace n → ℝ}
+    (hθ : θ.HasTemperateGrowth) (hθχ : ∀ y ∈ tsupport χ, θ y = 1)
+    (u : 𝓢(CoordinateSpace n, ℂ)) :
+    e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff (SchwartzMap.smulLeftCLM ℂ θ u)
+        (SchwartzMap.smooth _ ⊤)) =
+      e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) := by
+  ext q
+  by_cases hq : q ∈ e.source
+  · simp only [complexCutoffPullback_apply_of_mem he _ _ hq, ContMDiffMap.coe_ofContDiff,
+      SchwartzMap.smulLeftCLM_apply_apply hθ]
+    by_cases hχq : χ (e q) = 0
+    · simp [hχq]
+    · rw [hθχ _ (subset_tsupport _ hχq), one_smul]
   · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
 
 /-- **Compressing a chart compression.** If `χ` and `χ₂` equal `1` on the support of `φ`, then

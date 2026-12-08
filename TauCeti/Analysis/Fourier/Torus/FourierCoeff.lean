@@ -27,6 +27,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `UnitAddTorus.mFourierCoeff_add`, `UnitAddTorus.mFourierCoeff_smul`,
   `UnitAddTorus.mFourierCoeff_sub` and `UnitAddTorus.mFourierCoeff_zero`: the coefficients are
   linear in the function.
+* `ContinuousLinearMap.map_mFourierCoeff`: a continuous linear map commutes with taking Fourier
+  coefficients.
 * `TauCeti.UnitAddTorus.mFourierCoeff_mFourier`: the Fourier coefficients of a monomial.
 * `TauCeti.UnitAddTorus.mFourierCoeff_tsum_mFourier_smul`: the Fourier coefficients of an
   absolutely convergent trigonometric series, with the scalar form
@@ -114,6 +116,16 @@ theorem mFourierCoeff_sub {f g : UnitAddTorus d → E} (hf : Integrable f) (hg :
 @[simp]
 theorem mFourierCoeff_zero (n : d → ℤ) : mFourierCoeff (0 : UnitAddTorus d → E) n = 0 := by
   simpa using mFourierCoeff_smul (0 : ℂ) (0 : UnitAddTorus d → E) n
+
+/-- A continuous linear map commutes with taking the Fourier coefficients of an integrable
+function. -/
+theorem _root_.ContinuousLinearMap.map_mFourierCoeff [CompleteSpace E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (L : E →L[ℂ] F)
+    {f : UnitAddTorus d → E} (hf : Integrable f) (n : d → ℤ) :
+    L (mFourierCoeff f n) = mFourierCoeff (fun t ↦ L (f t)) n := by
+  simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, ← L.map_smul]
+  exact (L.integral_comp_comm (hf.bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun z ↦ (norm_mFourier_apply _ z).le))).symm
 
 end UnitAddTorus
 

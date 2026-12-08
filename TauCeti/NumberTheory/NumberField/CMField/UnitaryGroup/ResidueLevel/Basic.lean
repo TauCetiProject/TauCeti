@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -52,6 +54,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   supported on the places and their conjugates. This follows from the lifting of local integral
   components (`TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`).
 * `TauCeti.relIndex_residueLevel`: under the same hypotheses, `[K₀ : K_H] = [∏ᵢ GL_n(k_{wᵢ}) : H]`.
+* `TauCeti.integralAdelicUnitaryGroup.ker_residuePi`: for a family with finite range, the kernel
+  of reduction is the principal level of the product of the distinct primes in the range.
 * `TauCeti.principalUnitaryLevel_le_residueLevel`: `K(N) ⊆ K_H` when `N ⊆ wᵢ` for every `i`.
 * `TauCeti.isUnitaryLevel_residueLevel`: for a family with finite range, `K_H` is a level.
 * `TauCeti.inf_supportedOn_compl_le_residueLevel`: `K_H` contains the elements of `K₀` trivial at
@@ -69,7 +73,9 @@ The reduction at a family of places and the levels it cuts out follow `New.level
 `New.isOpen_levelOf`, `New.exists_reduceFamily_eq`, `New.relIndex_levelOf` and
 `New.inf_trivialOn_le_levelOf` in the file `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
-formalization here is independent of that code.
+formalization here is independent of that code. Identifying the kernel with the principal level
+supports the action by lifts in `New.Data.principalRep` in
+[`New/UpperBound/Objects/Rows.lean` at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Rows.lean).
 -/
 
 public section
@@ -135,6 +141,27 @@ theorem residuePi_apply {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     residuePi E ι w g i = residueProj E ι (w i) g :=
   (rfl)
 
+open FiniteAdeleRing in
+/-- For a family with finite range, the kernel of reduction is the principal level of the product
+of the distinct primes in the range, viewed inside the integral adelic group. -/
+theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
+    (hw : (Set.range w).Finite) :
+    (residuePi E ι w).ker =
+      (principalUnitaryLevel E ι (∏ v ∈ hw.toFinset, v.asIdeal)).subgroupOf
+        (integralAdelicUnitaryGroup E ι) := by
+  ext g
+  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
+  rw [Subgroup.mem_subgroupOf, mem_principalUnitaryLevel_iff]
+  simp only [coe_integralAdelicUnitaryGroupEquiv, (integralGL_injective E ι).eq_iff,
+    exists_eq_left, MonoidHom.mem_ker, funext_iff, Pi.one_apply, residuePi_apply, residueProj_apply,
+    integralProj_integralAdelicUnitaryGroupEquiv, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp]
+  -- Both sides say that each entry of the difference from the identity vanishes at each place.
+  simp only [GeneralLinearGroup.map_eq_one_iff_mapMatrix_sub_one_eq_zero, ← Matrix.ext_iff,
+    RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.zero_apply,
+    RingHom.comp_apply, mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset, Set.forall_mem_range]
+  exact ⟨fun h j k i ↦ h i j k, fun h i j k ↦ h j k i⟩
+
 /-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
 and to the identity at every other specified place, provided neither split component occurs
 elsewhere in the family. -/
@@ -199,6 +226,14 @@ def residueLevel {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     (H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))) :
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
   (H.comap (residuePi E ι w)).map (integralAdelicUnitaryGroup E ι).subtype
+
+/-- The residue level is the inverse image of `H` under reduction, included into the finite
+adelic unitary group. -/
+theorem residueLevel_def {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
+    (H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))) :
+    residueLevel E ι w H =
+      (H.comap (residuePi E ι w)).map (integralAdelicUnitaryGroup E ι).subtype :=
+  (rfl)
 
 variable {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
   {H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))}

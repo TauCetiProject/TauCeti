@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 
 /-!
@@ -793,16 +794,13 @@ theorem hodgeStar_model_apply (hkl : k + l = n) (φ : RoughForm 𝓘(ℝ, V) V �
     ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)).fact_finrank_tangentSpace x
   -- The standard metric makes the identity of `V` an isometry onto the tangent space at `x`, and
   -- the Hodge star is natural under isometries.
-  let D : V ≃ₗᵢ[ℝ] TangentSpace 𝓘(ℝ, V) x :=
-    { toLinearEquiv := LinearEquiv.refl ℝ V, norm_map' := fun _ ↦ norm_tangentSpace_vectorSpace }
-  have h := o.formHodgeStar_compContinuousLinearMap D
+  have h := o.formHodgeStar_compContinuousLinearMap (fromTangentSpaceₗᵢ x).symm
     (hkl.trans (Fact.out : finrank ℝ V = n).symm) (hkl.trans hm.out.symm) (φ x)
-  have hmap : _root_.Orientation.map (Fin n) D.toLinearEquiv o = o :=
-    Equiv.ext_iff.1 (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
-  have hid {j : ℕ} (a : TangentSpace 𝓘(ℝ, V) x [⋀^Fin j]→L[ℝ] ℝ) :
-      a.compContinuousLinearMap D.toLinearIsometry.toContinuousLinearMap = a :=
-    ContinuousAlternatingMap.ext fun _ ↦ rfl
-  rw [hmap, hid, hid] at h
+  have hmap : _root_.Orientation.map (Fin n) (fromTangentSpaceₗᵢ x).symm.toLinearEquiv o = o := by
+    rw [fromTangentSpaceₗᵢ_symm_toLinearEquiv]
+    exact Equiv.ext_iff.1 (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
+  rw [hmap, compContinuousLinearMap_fromTangentSpaceₗᵢ_symm,
+    compContinuousLinearMap_fromTangentSpaceₗᵢ_symm] at h
   rw [hodgeStar_apply, Manifold.Orientation.orientationAt_model]
   exact h
 

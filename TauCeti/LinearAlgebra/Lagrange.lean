@@ -85,6 +85,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
   `interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - p`, so interpolating `x ↦ x ^ #s` at the nodes
   errs by exactly the nodal polynomial.
+* `Lagrange.modByMonic_nodal_eq_interpolate`: for `v` injective on `s`, the remainder
+  `f %ₘ nodal s v` is the interpolant of `f` at the nodes.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
@@ -473,6 +475,14 @@ theorem interpolate_pow_card (hv : Set.InjOn v s) :
   · refine (degree_sub_lt_left (by simp) (pow_ne_zero _ X_ne_zero) ?_).trans_eq (degree_X_pow _)
     rw [leadingCoeff_X_pow, nodal_monic.leadingCoeff]
   · simp [eval_nodal_at_node hi]
+
+/-- The remainder of `f` modulo the node polynomial is the interpolant of `f` at the nodes. -/
+theorem modByMonic_nodal_eq_interpolate (hv : Set.InjOn v s) (f : F[X]) :
+    f %ₘ nodal s v = interpolate s v fun i ↦ f.eval (v i) := by
+  refine eq_interpolate_of_eval_eq _ hv ((degree_modByMonic_lt _ nodal_monic).trans_eq
+    degree_nodal) fun i hi ↦ ?_
+  conv_rhs => rw [← modByMonic_add_div f (nodal s v)]
+  rw [eval_add, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero]
 
 end Interpolate
 

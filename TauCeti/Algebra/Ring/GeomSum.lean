@@ -52,6 +52,8 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
   commutative ring.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
+* `TauCeti.geom_sum_eq_one_add_mul_of_pow_eq_zero`: if `x ^ n = 0`, then `S = 1 + x S` for
+  `S = ∑_{i < n} x ^ i`, in any semiring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any commutative ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_of_coprime`: `[n]_x` divides `[n]_{x ^ c}` for `c` coprime
@@ -217,6 +219,14 @@ theorem geom_sum_range_mul {R : Type*} [Semiring R] (x : R) (m n : ℕ) :
   | succ n ih =>
     rw [Nat.mul_add_one, sum_range_add, ih, sum_range_succ, mul_add, ← pow_mul, sum_mul _ _ (x ^ _)]
     simp only [add_comm (m * n), pow_add]
+
+/-- If `x ^ n = 0`, the geometric sum `S = ∑_{i < n} x ^ i` satisfies `S = 1 + x * S`, in any
+semiring. -/
+theorem geom_sum_eq_one_add_mul_of_pow_eq_zero {R : Type*} [Semiring R] {x : R} {n : ℕ}
+    (hx : x ^ n = 0) : ∑ i ∈ range n, x ^ i = 1 + x * ∑ i ∈ range n, x ^ i := by
+  have h := geom_sum_succ' (x := x) (n := n)
+  rw [hx, zero_add, geom_sum_succ, add_comm] at h
+  exact h.symm
 
 /-- The `x`-integer `[m]_x` divides `[n]_{x ^ m} - n`, in any commutative ring. -/
 theorem geom_sum_dvd_geom_sum_pow_sub {R : Type*} [CommRing R] (x : R) (m n : ℕ) :
