@@ -116,7 +116,7 @@ theorem tendsto_integral_fourier_empiricalMeasure_nsmul_half {k : ℤ} (hk : Odd
       (𝓝 0) := by
   have hsum (N : ℕ) : ‖∑ n ∈ range (N + 1), (-1 : ℂ) ^ n‖ ≤ 1 := by
     rw [geom_sum_eq (by norm_num), norm_div]
-    have : ‖(-1 : ℂ) ^ (N + 1) - 1‖ ≤ 2 := (norm_sub_le _ _).trans (by simp; norm_num)
+    have : ‖(-1 : ℂ) ^ (N + 1) - 1‖ ≤ 2 := (norm_sub_le _ _).trans (by norm_num)
     have h2 : ‖(-1 : ℂ) - 1‖ = 2 := by norm_num
     rw [h2]
     linarith
@@ -252,9 +252,9 @@ theorem gaps_twoFifths : gaps (2 / 5) 4 = {1 / 5, 1 / 5, 2 / 5, 1 / 5} := by
     ((eq_returnPos_iff (by omega)).2 (by norm_num [etaPos_twoFifths, Int.fract_eq_iff])).symm
   have hrneg : returnNeg (2 / 5) 4 = 2 :=
     ((eq_returnNeg_iff (by omega)).2 (by norm_num [etaNeg_twoFifths, Int.fract_eq_iff])).symm
-  rw [gaps_eq_replicate_add (by omega), hcard, etaPos_twoFifths, etaNeg_twoFifths, hrpos, hrneg]
+  rw [gaps_eq_replicate_add (by omega), hcard, etaPos_twoFifths, etaNeg_twoFifths, hrpos, hrneg,
+    Multiset.pair_comm (2 / 5 : ℝ)]
   norm_num [Multiset.replicate_succ]
-  exact Multiset.pair_comm _ _
 
 /-- For `α = 2/5` and `N = 4` there are two gap lengths, `1/5` and `2/5`. -/
 example : (gaps (2 / 5) 4).toFinset = {1 / 5, 2 / 5} := by
