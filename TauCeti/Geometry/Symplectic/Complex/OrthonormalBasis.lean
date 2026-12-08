@@ -192,8 +192,7 @@ theorem exists_adapted_orthonormalBasis (J : AlmostComplexStructure V) (hJ : ∀
     ext j
     simp only [complexEuclideanRealLinearIsometryEquiv_symm_apply,
       PiLp.smul_apply, smul_eq_mul]
-    simp only [PiLp.single_apply, Fin.ext_iff, finProdFinEquiv, Equiv.coe_fn_mk,
-      Fin.cast_mk]
+    simp only [PiLp.single_apply, Fin.ext_iff, complexRealIndexEquiv_apply_val]
     split_ifs <;> first | omega | norm_num
   simp only [OrthonormalBasis.coe_ofRepr, e, LinearIsometryEquiv.symm_trans,
     LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_symm]
