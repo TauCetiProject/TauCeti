@@ -958,7 +958,7 @@ equation and `C = ∇_v Ψ`. -/
 private theorem sum_inner_quadraticTwoFormPolarL_ιMulti_eq {κ : Type*} [Fintype κ]
     (e : OrthonormalBasis κ ℝ V) (v : V) (A C : positiveHalfSpinors o ρ)
     {B : κ → positiveHalfSpinors o ρ} (hD : ∑ k, ρ (ι Q (e k)) (B k : W) = 0)
-    (hC : ∑ k, ⟪e k, v⟫ • (B k : W) = C) :
+    (hC : ∑ k, ⟪e k, v⟫ • B k = C) :
     ∑ k, ⟪quadraticTwoFormPolarL o ρ hkl A (B k), exteriorPower.ιMulti ℝ 2 ![e k, v]⟫ =
       (⟪A, C⟫_ℂ).im / 2 := by
   have h1 (k : κ) : ⟪quadraticTwoFormPolarL o ρ hkl A (B k),
@@ -969,6 +969,8 @@ private theorem sum_inner_quadraticTwoFormPolarL_ιMulti_eq {κ : Type*} [Fintyp
   -- `∑ₖ C(i (eₖ ∧ v)) Bₖ = i (-c(v) ∑ₖ c(eₖ) Bₖ - ∑ₖ ⟪eₖ, v⟫ Bₖ) = -i C`.
   have h2 : ∑ k, cliffordRestriction o ρ (exteriorPower.ιMulti ℝ 2 ![e k, v]) (B k) =
       -(I • C) := by
+    have hC : ∑ k, ⟪e k, v⟫ • (B k : W) = C := by
+      simp [← hC]
     apply Subtype.ext
     simp only [Submodule.coe_sum, coe_cliffordRestriction_apply, bivectorExterior_apply_ιMulti,
       ← Finset.smul_sum, CliffordAlgebra.sum_bivector_apply_eq ρ hQ e v, hD, hC, map_zero,
@@ -997,7 +999,8 @@ private theorem contDiffAt_of_add_hodgeStar_eq {x : V} (hb : ContDiffAt ℝ 3 b 
 
 /-- The flat Dirac equation `∑ₖ c(eₖ) ∇_{eₖ} Ψ = 0` near `x`, for a field `Ψ` of positive spinors
 of class `C²` at `x`, holds at `x` (`h.1`) together with its covariant derivative along every `u`,
-`∑ₖ c(eₖ) ∇_u ∇_{eₖ} Ψ = 0` (`h.2`). -/
+`∑ₖ c(eₖ) ∇_u ∇_{eₖ} Ψ = 0` (`h.2`). This reads `flatDirac_eq_sum` and
+`sum_ι_covariantDeriv_covariantDeriv_eq_zero_of_flatDirac_eq_zero` for `Ψ` in `W`. -/
 private theorem sum_ι_covariantDeriv_eq_zero_of_flatDirac_eq_zero {x : V}
     (hb : DifferentiableAt ℝ b x) {Ψ : V → positiveHalfSpinors o ρ} (hΨ : ContDiffAt ℝ 2 Ψ x)
     (hD : flatDirac ρ b (fun y ↦ (Ψ y : W)) =ᶠ[𝓝 x] 0) {κ : Type*} [Fintype κ]
@@ -1010,51 +1013,23 @@ private theorem sum_ι_covariantDeriv_eq_zero_of_flatDirac_eq_zero {x : V}
     (hΨ.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
   have hΨ₂ : DifferentiableAt ℝ (fderiv ℝ Ψ) x :=
     (hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have hψ : ContDiffAt ℝ 2 (fun y ↦ L (Ψ y)) x :=
+  have hψ : ContDiffAt ℝ 2 (fun y ↦ (Ψ y : W)) x :=
     (L.restrictScalars ℝ).contDiff.contDiffAt.comp x hΨ
-  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ fun y ↦ L (Ψ y)) x :=
-    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  -- The field `Ψ`, read in `W` through the inclusion `L`, solves the Dirac equation near `x`.
-  have hD' : flatDirac ρ b (fun y ↦ L (Ψ y)) =ᶠ[𝓝 x] 0 := hD
-  have hDf : flatDirac ρ b (fun y ↦ L (Ψ y)) =
-      fun y ↦ ∑ k, ρ (ι Q (e k)) (covariantDeriv b (fun z ↦ L (Ψ z)) y (e k)) :=
-    funext (flatDirac_eq_sum ρ e b _)
-  refine ⟨?_, fun u ↦ ?_⟩
-  · have h := congrFun hDf x
-    rw [Finset.sum_congr rfl fun k _ ↦ by
-      rw [covariantDeriv_continuousLinearMap_comp L hΨ₁.self_of_nhds]] at h
-    exact h.symm.trans hD'.self_of_nhds
-  · have h := covariantDeriv_sum_apply (b := b) (fun k ↦ ρ (ι Q (e k)))
-      (g := fun k y ↦ covariantDeriv b (fun z ↦ L (Ψ z)) y (e k))
-      (fun k ↦ differentiableAt_covariantDeriv_apply (hψ.differentiableAt (by norm_num)) hψ₂ hb
-        (e k)) u
-    rw [← hDf, covariantDeriv_eq_zero_of_eventuallyEq hD', Finset.sum_congr rfl fun k _ ↦ by
-      rw [covariantDeriv_covariantDeriv_continuousLinearMap_comp L hΨ₁ hΨ₂ hb]] at h
-    exact h.symm.trans rfl
-
-/-- Contracting the covariant derivatives along an orthonormal basis with a vector `w` gives the
-covariant derivative along `w`: `∑ₖ ⟪eₖ, w⟫ ∇_{eₖ} Ψ = ∇_w Ψ` (`h.1`) and
-`∑ₖ ⟪eₖ, w⟫ ∇_u ∇_{eₖ} Ψ = ∇_u ∇_w Ψ` (`h.2`), read in `W`. -/
-private theorem sum_inner_smul_covariantDeriv_eq {x : V} (hb : DifferentiableAt ℝ b x)
-    {Ψ : V → positiveHalfSpinors o ρ} (hΨ : ContDiffAt ℝ 2 Ψ x) {κ : Type*} [Fintype κ]
-    (e : OrthonormalBasis κ ℝ V) (w : V) :
-    ∑ k, ⟪e k, w⟫ • (covariantDeriv b Ψ x (e k) : W) = covariantDeriv b Ψ x w ∧
-      ∀ u, ∑ k, ⟪e k, w⟫ • (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y (e k)) x u : W) =
+  -- Covariant derivatives of `Ψ` read in `W` are those of the field `y ↦ (Ψ y : W)`.
+  have h₁ (w : V) : covariantDeriv b (fun y ↦ (Ψ y : W)) x w = covariantDeriv b Ψ x w := by
+    simpa only [L, Submodule.subtypeL_apply] using
+      covariantDeriv_continuousLinearMap_comp (b := b) L hΨ₁.self_of_nhds w
+  have h₂ (u w : V) :
+      covariantDeriv b (fun y ↦ covariantDeriv b (fun z ↦ (Ψ z : W)) y w) x u =
         covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x u := by
+    simpa only [L, Submodule.subtypeL_apply] using
+      covariantDeriv_covariantDeriv_continuousLinearMap_comp L hΨ₁ hΨ₂ hb u w
   refine ⟨?_, fun u ↦ ?_⟩
-  · conv_rhs => rw [← e.sum_repr' w]
-    simp [map_sum, map_smul]
-  · -- `y ↦ ∇_w Ψ (y)` is the combination `∑ₖ ⟪eₖ, w⟫ ∇_{eₖ} Ψ` with constant coefficients.
-    have h : (fun y ↦ covariantDeriv b Ψ y w) = fun y ↦ ∑ k,
-        ((⟪e k, w⟫ : ℂ) • (1 : Module.End ℂ (positiveHalfSpinors o ρ)))
-          (covariantDeriv b Ψ y (e k)) := by
-      funext y
-      conv_lhs => rw [← e.sum_repr' w]
-      simp [map_sum, map_smul, Complex.coe_smul]
-    rw [h, covariantDeriv_sum_apply _ (fun k ↦ differentiableAt_covariantDeriv_apply
-      (hΨ.differentiableAt (by norm_num))
-      ((hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) hb (e k)) u]
-    simp [Complex.coe_smul]
+  · simp only [← h₁, ← flatDirac_eq_sum ρ e, hD.self_of_nhds, Pi.zero_apply]
+  · simp only [← h₂]
+    exact sum_ι_covariantDeriv_covariantDeriv_eq_zero_of_flatDirac_eq_zero ρ
+      (hψ.differentiableAt (by norm_num))
+      ((hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) hb hD e u
 
 include hQ hρ in
 /-- **The barrier identity for solutions of the Dirac equation.** Let the field `Ψ` of positive
@@ -1083,6 +1058,11 @@ theorem laplacian_hermitianForm_apply_self_eq_of_flatDirac_eq_zero
   have hb₁ : DifferentiableAt ℝ b x := hb.differentiableAt (by norm_num)
   have hη := contDiffAt_of_add_hodgeStar_eq hkl hb hΨ hF
   obtain ⟨hD₀, hD₁⟩ := sum_ι_covariantDeriv_eq_zero_of_flatDirac_eq_zero hb₁ hΨ hD e
+  have hC₀ (w : V) : ∑ k, ⟪e k, w⟫ • covariantDeriv b Ψ x (e k) = covariantDeriv b Ψ x w := by
+    conv_rhs => rw [← e.sum_repr' w]
+    simp [map_sum, map_smul]
+  have hC₁ := sum_inner_smul_covariantDeriv_covariantDeriv (hΨ.differentiableAt (by norm_num))
+    ((hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) hb₁ e
   -- The forcing term in the frame.
   set A : ⋀[ℝ]^2 V →L[ℝ] V [⋀^Fin 2]→L[ℝ] ℝ :=
     (alternatingFormEquiv V 2).toContinuousLinearEquiv.toContinuousLinearMap
@@ -1100,14 +1080,10 @@ theorem laplacian_hermitianForm_apply_self_eq_of_flatDirac_eq_zero
   rw [laplacian_hermitianForm_apply_self_eq_sum hkl hkl' hb hΨ hη hF e v,
     J.hermitianForm_alternatingFormEquiv_symm_apply_self]
   simp only [inner_add_left, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e v _ _ hD₀
-      (sum_inner_smul_covariantDeriv_eq hb₁ hΨ e v).1,
-    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e (J v) _ _ hD₀
-      (sum_inner_smul_covariantDeriv_eq hb₁ hΨ e (J v)).1,
-    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e v _ _ (hD₁ (J v))
-      ((sum_inner_smul_covariantDeriv_eq hb₁ hΨ e v).2 (J v)),
-    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e (J v) _ _ (hD₁ v)
-      ((sum_inner_smul_covariantDeriv_eq hb₁ hΨ e (J v)).2 v)]
+    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e v _ _ hD₀ (hC₀ v),
+    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e (J v) _ _ hD₀ (hC₀ (J v)),
+    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e v _ _ (hD₁ (J v)) (hC₁ v (J v)),
+    sum_inner_quadraticTwoFormPolarL_ιMulti_eq hQ hkl hρ e (J v) _ _ (hD₁ v) (hC₁ (J v) v)]
   -- The commutator of the covariant derivatives is the curvature:
   -- `∇_v ∇_{J v} - ∇_{J v} ∇_v = i db(v, J v)`.
   have hc : covariantDeriv b (fun y ↦ covariantDeriv b Ψ y v) x (J v) =

@@ -162,17 +162,21 @@ private theorem codifferential_extDeriv_eq_neg_sum (b : OrthonormalBasis ι ℝ 
   simp only [fderiv_sum_comp_fderiv_apply (fun i ↦ wedgeCovector (b i) k) b hω,
     ← curryLeftFlipL_apply_apply, map_sum]
 
+/-- The codifferential as a field, in an orthonormal frame: `δ ω = -∑ᵢ ι_{eᵢ} ∂ᵢω`. -/
+private theorem codifferential_eq_fun_sum (b : OrthonormalBasis ι ℝ V)
+    (hkl : k + 1 + l = finrank ℝ V) (ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.codifferential hkl ω =
+      fun y ↦ ∑ i, (-curryLeftFlipL (n := k) (b i)) (fderiv ℝ ω y (b i)) := by
+  funext y
+  simp [o.codifferential_eq_neg_sum_curryLeft b, curryLeftFlipL_apply_apply]
+
 /-- `d δ ω` in an orthonormal frame: `d δ ω = -∑ᵢ ∑ⱼ eⁱ ∧ ι_{eⱼ} ∂ᵢ∂ⱼω`. -/
 private theorem extDeriv_codifferential_eq_neg_sum (b : OrthonormalBasis ι ℝ V)
     (hkl : k + 1 + l = finrank ℝ V) {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ}
     (hω : DifferentiableAt ℝ (fderiv ℝ ω) x) :
     extDeriv (o.codifferential hkl ω) x = -∑ i, ∑ j, wedgeCovector (b i) k
       (curryLeftFlipL (n := k) (b j) (fderiv ℝ (fderiv ℝ ω) x (b i) (b j))) := by
-  have hδ : o.codifferential hkl ω =
-      fun y ↦ ∑ i, (-curryLeftFlipL (n := k) (b i)) (fderiv ℝ ω y (b i)) := by
-    funext y
-    simp [o.codifferential_eq_neg_sum_curryLeft b, curryLeftFlipL_apply_apply]
-  rw [extDeriv_eq_sum_wedgeCovector b, hδ]
+  rw [extDeriv_eq_sum_wedgeCovector b, o.codifferential_eq_fun_sum b hkl]
   simp only [fderiv_sum_comp_fderiv_apply (fun j ↦ -curryLeftFlipL (n := k) (b j)) b hω]
   simp only [neg_apply, map_neg, map_sum, Finset.sum_neg_distrib]
 
@@ -185,13 +189,10 @@ theorem extDeriv_codifferential_apply_pair (b : OrthonormalBasis ι ℝ V)
     extDeriv (o.codifferential hkl ω) x ![u, w] =
       ∑ i, (fderiv ℝ (fderiv ℝ ω) x w (b i) ![b i, u] -
         fderiv ℝ (fderiv ℝ ω) x u (b i) ![b i, w]) := by
-  have hδ : o.codifferential hkl ω =
-      fun y ↦ ∑ i, (-curryLeftFlipL (n := 1) (b i)) (fderiv ℝ ω y (b i)) := by
-    funext y
-    simp [o.codifferential_eq_neg_sum_curryLeft b, curryLeftFlipL_apply_apply]
   have hcons (a v : V) : Matrix.vecCons a (fun _ : Fin 1 ↦ v) = ![a, v] := by
     rw [← Matrix.vec_single_eq_const]
-  rw [TauCeti.extDeriv_apply_pair, hδ, fderiv_sum_comp_fderiv_apply _ _ hω,
+  rw [TauCeti.extDeriv_apply_pair, o.codifferential_eq_fun_sum b hkl,
+    fderiv_sum_comp_fderiv_apply _ _ hω,
     fderiv_sum_comp_fderiv_apply _ _ hω]
   simp only [_root_.sum_apply, _root_.neg_apply, curryLeftFlipL_apply_apply,
     ContinuousAlternatingMap.curryLeft_apply_apply, hcons, Finset.sum_neg_distrib,
