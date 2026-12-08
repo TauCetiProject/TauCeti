@@ -68,7 +68,8 @@ theorem irreducible_X_pow_sub_C_of_coprime_natDegree {k : Type*} [Field k] {n : 
   rw [(monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map (K := RatFunc k),
     Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
   refine (Place.infty k).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn ?_
-  rw [Place.ord_valuation, Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg]
+  rw [Place.ord_valuation, Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
+    Int.gcd_natCast_natCast]
   exact hcop
 
 variable (k : Type*) [Field k] (n : ℕ) [NeZero n]

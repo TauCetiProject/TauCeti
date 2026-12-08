@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
+public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.RingTheory.DedekindDomain.Basic
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
@@ -26,7 +27,9 @@ of the complement of the unique point at infinity on the smooth projective curve
 this ring, which is the setting of descent by `1 - ζ` for Jacobians of such curves (Schaefer).
 
 The equation `y ^ n - f` is monic in `y`, so for `n ≠ 0` the ring is free of rank `n` over `K[x]`,
-with basis `1, y, …, y ^ (n - 1)`.
+with basis `1, y, …, y ^ (n - 1)`. The ring is also the standard tame cover
+`TauCeti.standardTameCover K[x] f n`, a reducible abbreviation of the same `AdjoinRoot`, so its
+`Module.Finite` instance and its rank (`TauCeti.standardTameCover_free`) apply here.
 
 If `n ≠ 0` is coprime to `deg f`, then `y ^ n - f` is irreducible over `K[x]`
 (`TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree`).
@@ -74,18 +77,14 @@ with `x` the variable of `K[x]` and `y` the adjoined root. -/
 abbrev CoordinateRing : Type _ :=
   rootChart K[X] f n
 
-instance [NeZero n] : Module.Finite K[X] (CoordinateRing K n f) :=
-  (monic_X_pow_sub_C f (NeZero.ne n)).finite_adjoinRoot
-
 instance [NeZero n] : Module.Free K[X] (CoordinateRing K n f) :=
-  (monic_X_pow_sub_C f (NeZero.ne n)).free_adjoinRoot
+  (standardTameCover_free K[X] f n NeZero.one_le).1
 
 /-- **The affine ring of `y ^ n = f(x)` has rank `n` over `K[x]`**, with basis
 `1, y, …, y ^ (n - 1)`. -/
 theorem finrank_coordinateRing [NeZero n] :
-    Module.finrank K[X] (CoordinateRing K n f) = n := by
-  rw [(AdjoinRoot.powerBasis' (monic_X_pow_sub_C f (NeZero.ne n))).finrank,
-    AdjoinRoot.powerBasis'_dim, natDegree_X_pow_sub_C]
+    Module.finrank K[X] (CoordinateRing K n f) = n :=
+  (standardTameCover_free K[X] f n NeZero.one_le).2
 
 variable {K n f}
 
