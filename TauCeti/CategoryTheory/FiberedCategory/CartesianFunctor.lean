@@ -108,9 +108,9 @@ lemma IsCartesian.of_cleavage (F : 𝒳 ⥤ᵇ 𝒴) (L : 𝒳.p.Cleavage)
     infer_instance
 
 /-- The functor between the fibres over `S` induced by a based functor, as the special case of
-`Functor.Fiber.map` over `𝟭 𝒮`. -/
+`Functor.Fiber.mapSquare` over `𝟭 𝒮`. -/
 abbrev fiberFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) : Fiber 𝒳.p S ⥤ Fiber 𝒴.p S :=
-  Fiber.map (f := 𝟭 𝒮) F.w S
+  Fiber.mapSquare (f := 𝟭 𝒮) F.w S
 
 variable (F : 𝒳 ⥤ᵇ 𝒴)
 
@@ -162,6 +162,7 @@ lemma fiberFunctor_map_pullback_map_mapCleavageHom {R S : 𝒮} (f : R ⟶ S) {a
   -- unfolding `fiberFunctor`, so the final step is `exact` rather than `simpa`.
   have := congrArg F.map (L.pullback_map_fac f φ)
   simp only [F.map_comp] at this
+  rw [Functor.Fiber.fiberInclusion_map_mapSquare_map (f := 𝟭 𝒮) F.w]
   simp only [mapCleavageHom_eq]
   exact this
 
@@ -184,6 +185,7 @@ lemma fiberFunctor_map_pullbackComp'_hom_app_mapCleavageHom [𝒳.p.IsFibered] {
   -- unfolding `fiberFunctor`, so the final step is `exact` rather than `simpa`.
   have := congrArg F.map (L.pullbackComp'_hom_app_fac f g fg h a)
   simp only [F.map_comp] at this
+  rw [Functor.Fiber.fiberInclusion_map_mapSquare_map (f := 𝟭 𝒮) F.w]
   simp only [mapCleavageHom_eq]
   exact this
 

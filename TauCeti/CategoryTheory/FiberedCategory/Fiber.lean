@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.CategoryTheory.Equivalence
 public import Mathlib.CategoryTheory.FiberedCategory.Cartesian
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
@@ -31,9 +30,9 @@ The section on opposite categories defines the mutually inverse functors `Fiber.
 `Fiber.opEquivalence : (Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)` between the opposite of a fiber of `p`
 and the corresponding fiber of `p.op`, together with its compatibility with `fiberInclusion`.
 
-The functoriality section defines `Fiber.map` for a strictly commuting square `w : F ⋙ q = p ⋙ f`
-together with its basic equations, functoriality, preservation of fullness and faithfulness, and
-compatibility with `Fiber.opFunctor`.
+The functoriality section defines `Fiber.mapSquare` for a strictly commuting square
+`w : F ⋙ q = p ⋙ f` together with its basic equations, functoriality, preservation of fullness
+and faithfulness, and compatibility with `Fiber.opFunctor`.
 
 The cartesian, opposite, and functoriality sections are not part of the adaptation below. The
 reflection of isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
@@ -89,7 +88,9 @@ lemma fiberInclusion_map_homOfLift {a b : Fiber p S}
 isomorphism in the fiber over `S`. -/
 noncomputable def isoOfIsHomLift {a b : Fiber p S}
     (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [p.IsHomLift (𝟙 S) e.hom] : a ≅ b :=
-  haveI : IsIso (fiberInclusion.map (homOfLift e.hom)) := inferInstanceAs (IsIso e.hom)
+  haveI : IsIso (fiberInclusion.map (homOfLift e.hom)) := by
+    rw [fiberInclusion_map_homOfLift]
+    infer_instance
   haveI : IsIso (homOfLift e.hom) := isIso_of_reflects_iso (homOfLift e.hom) fiberInclusion
   asIso (homOfLift e.hom)
 
@@ -118,11 +119,8 @@ lemma hom_ext_of_isCartesian {a b : Fiber p R} {c : 𝒳} (f : R ⟶ S)
 `f : R ⟶ S` with the same codomain. -/
 noncomputable def isoOfIsCartesian {a b : Fiber p R} {c : 𝒳} (f : R ⟶ S)
     (φ : fiberInclusion.obj a ⟶ c) (ψ : fiberInclusion.obj b ⟶ c) [IsCartesian p f φ]
-    [IsCartesian p f ψ] : a ≅ b where
-  hom := homOfLift (IsCartesian.domainUniqueUpToIso p f ψ φ).hom
-  inv := homOfLift (IsCartesian.domainUniqueUpToIso p f ψ φ).inv
-  hom_inv_id := hom_ext (IsCartesian.domainUniqueUpToIso p f ψ φ).hom_inv_id
-  inv_hom_id := hom_ext (IsCartesian.domainUniqueUpToIso p f ψ φ).inv_hom_id
+    [IsCartesian p f ψ] : a ≅ b :=
+  isoOfIsHomLift (IsCartesian.domainUniqueUpToIso p f ψ φ)
 
 section isoOfIsCartesian
 
@@ -130,12 +128,14 @@ variable {a b : Fiber p R} {c : 𝒳} (f : R ⟶ S) (φ : fiberInclusion.obj a �
   (ψ : fiberInclusion.obj b ⟶ c) [IsCartesian p f φ] [IsCartesian p f ψ]
 
 @[reassoc (attr := simp)]
-lemma isoOfIsCartesian_hom_fac : fiberInclusion.map (isoOfIsCartesian f φ ψ).hom ≫ ψ = φ :=
-  IsCartesian.fac p f ψ φ
+lemma isoOfIsCartesian_hom_fac : fiberInclusion.map (isoOfIsCartesian f φ ψ).hom ≫ ψ = φ := by
+  rw [isoOfIsCartesian, fiberInclusion_map_isoOfIsHomLift_hom]
+  exact IsCartesian.fac p f ψ φ
 
 @[reassoc (attr := simp)]
-lemma isoOfIsCartesian_inv_fac : fiberInclusion.map (isoOfIsCartesian f φ ψ).inv ≫ φ = ψ :=
-  IsCartesian.fac p f φ ψ
+lemma isoOfIsCartesian_inv_fac : fiberInclusion.map (isoOfIsCartesian f φ ψ).inv ≫ φ = ψ := by
+  rw [isoOfIsCartesian, fiberInclusion_map_isoOfIsHomLift_inv]
+  exact IsCartesian.fac p f φ ψ
 
 /-- A form of `isoOfIsCartesian_hom_fac` for a composite cartesian morphism, in the shape
 produced by reassociating. -/
@@ -257,7 +257,7 @@ lemma opEquivalence_counitIso (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
 
 end Opposite
 
-section Map
+section MapSquare
 
 open Category Opposite
 
@@ -266,11 +266,11 @@ variable {p : 𝒳 ⥤ 𝒮} {q : 𝒴 ⥤ 𝒯}
 
 /-- The functor `Fiber p S ⥤ Fiber q (f.obj S)` induced by a strictly commuting square
 `w : F ⋙ q = p ⋙ f`. -/
--- Exposed: `fiberInclusion_map_map_map` and downstream `BasedFunctor.fiberFunctor` consumers only
--- typecheck when `map` unfolds so that `fiberInclusion.obj ((Fiber.map w S).obj x)` is
--- definitionally `F.obj (fiberInclusion.obj x)`.
+-- Exposed: `fiberInclusion_map_mapSquare_map` and downstream `BasedFunctor.fiberFunctor` consumers
+-- only typecheck when `mapSquare` unfolds so that `fiberInclusion.obj ((mapSquare w S).obj x)`
+-- is definitionally `F.obj (fiberInclusion.obj x)`.
 @[expose, implicit_reducible]
-def map {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) :
+def mapSquare {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) :
     Fiber p S ⥤ Fiber q (f.obj S) :=
   Fiber.inducedFunctor (F := fiberInclusion ⋙ F)
     (by
@@ -279,41 +279,43 @@ def map {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : �
 
 variable {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮)
 
-/-- `Fiber.map w S` acts on underlying objects by `F`. -/
+/-- `Fiber.mapSquare w S` acts on underlying objects by `F`. -/
 @[simp]
-lemma fiberInclusion_obj_map_obj (x : Fiber p S) :
-    fiberInclusion.obj ((Fiber.map w S).obj x) = F.obj (fiberInclusion.obj x) :=
+lemma fiberInclusion_obj_mapSquare_obj (x : Fiber p S) :
+    fiberInclusion.obj ((Fiber.mapSquare w S).obj x) = F.obj (fiberInclusion.obj x) :=
   (rfl)
 
-/-- `Fiber.map w S` acts on underlying morphisms by `F`. -/
+/-- `Fiber.mapSquare w S` acts on underlying morphisms by `F`. -/
 @[simp]
-lemma fiberInclusion_map_map_map {x y : Fiber p S} (φ : x ⟶ y) :
-    fiberInclusion.map ((Fiber.map w S).map φ) = F.map (fiberInclusion.map φ) :=
+lemma fiberInclusion_map_mapSquare_map {x y : Fiber p S} (φ : x ⟶ y) :
+    fiberInclusion.map ((Fiber.mapSquare w S).map φ) = F.map (fiberInclusion.map φ) :=
   (rfl)
 
-/-- `Fiber.map w S` intertwines the fiber inclusions with `F`. -/
-lemma map_comp_fiberInclusion : Fiber.map w S ⋙ fiberInclusion = fiberInclusion ⋙ F :=
+/-- `Fiber.mapSquare w S` intertwines the fiber inclusions with `F`. -/
+lemma mapSquare_comp_fiberInclusion :
+    Fiber.mapSquare w S ⋙ fiberInclusion = fiberInclusion ⋙ F :=
   (rfl)
 
-/-- `Fiber.map` on the identity square is the identity functor on the fiber. -/
+/-- `Fiber.mapSquare` on the identity square is the identity functor on the fiber. -/
 @[simp]
-lemma map_id (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    Fiber.map (p := p) (q := p) (F := 𝟭 𝒳) (f := 𝟭 𝒮) rfl S = 𝟭 (Fiber p S) :=
+lemma mapSquare_id (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    Fiber.mapSquare (p := p) (q := p) (F := 𝟭 𝒳) (f := 𝟭 𝒮) rfl S = 𝟭 (Fiber p S) :=
   (rfl)
 
-/-- `Fiber.map` respects vertical composition of commuting squares. -/
-lemma map_comp {𝒵 𝒰 : Type*} [Category* 𝒵] [Category* 𝒰] {r : 𝒵 ⥤ 𝒰}
+/-- `Fiber.mapSquare` respects vertical composition of commuting squares. -/
+lemma mapSquare_comp {𝒵 𝒰 : Type*} [Category* 𝒵] [Category* 𝒰] {r : 𝒵 ⥤ 𝒰}
     {G : 𝒴 ⥤ 𝒵} {g : 𝒯 ⥤ 𝒰} (w₂ : G ⋙ r = q ⋙ g)
     (w₁₂ : (F ⋙ G) ⋙ r = p ⋙ (f ⋙ g)) :
-    Fiber.map w S ⋙ Fiber.map w₂ (f.obj S) = Fiber.map w₁₂ S :=
+    Fiber.mapSquare w S ⋙ Fiber.mapSquare w₂ (f.obj S) = Fiber.mapSquare w₁₂ S :=
   (rfl)
 
-/-- If `F` is faithful, every induced fiber functor `Fiber.map w S` is faithful. -/
-lemma map_faithful [F.Faithful] : (Fiber.map w S).Faithful where
-  map_injective h := Fiber.hom_ext <| F.map_injective <| congrArg fiberInclusion.map h
+/-- If `F` is faithful, every induced fiber functor `Fiber.mapSquare w S` is faithful. -/
+lemma faithful_mapSquare [F.Faithful] : (Fiber.mapSquare w S).Faithful :=
+  Functor.Faithful.of_comp_eq (mapSquare_comp_fiberInclusion w S)
 
-/-- If `F` is full and `f` is faithful, every induced fiber functor `Fiber.map w S` is full. -/
-lemma map_full [F.Full] [f.Faithful] : (Fiber.map w S).Full where
+/-- If `F` is full and `f` is faithful, every induced fiber functor `Fiber.mapSquare w S` is
+full. -/
+lemma full_mapSquare [F.Full] [f.Faithful] : (Fiber.mapSquare w S).Full where
   map_surjective {x y} ψ := by
     let ψ' : F.obj (fiberInclusion.obj x) ⟶ F.obj (fiberInclusion.obj y) :=
       fiberInclusion.map ψ
@@ -325,38 +327,38 @@ lemma map_full [F.Full] [f.Faithful] : (Fiber.map w S).Full where
     have hlift : p.IsHomLift (𝟙 S) (F.preimage ψ') :=
       _root_.CategoryTheory.IsHomLift.of_map_of_comp_eq w (𝟙 S) _ x.property y.property
     refine ⟨Fiber.homOfLift (F.preimage ψ'), Fiber.hom_ext ?_⟩
-    simp only [fiberInclusion_map_map_map, Fiber.fiberInclusion_map_homOfLift]
+    simp only [fiberInclusion_map_mapSquare_map, Fiber.fiberInclusion_map_homOfLift]
     rw [hpre]
 
-/-- Under `Fiber.opFunctor`, `Fiber.map` of the opposite square intertwines with
-`(Fiber.map w S).op`. -/
-lemma opFunctor_comp_map_op (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
-    opFunctor p S ⋙ Fiber.map wop (op S) =
-      (Fiber.map w S).op ⋙ opFunctor q (f.obj S) :=
+/-- Under `Fiber.opFunctor`, `Fiber.mapSquare` of the opposite square intertwines with
+`(Fiber.mapSquare w S).op`. -/
+lemma opFunctor_comp_mapSquare_op (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
+    opFunctor p S ⋙ Fiber.mapSquare wop (op S) =
+      (Fiber.mapSquare w S).op ⋙ opFunctor q (f.obj S) :=
   (rfl)
 
-/-- A fiber functor `Fiber.map w S` is an equivalence iff the opposite fiber functor is an
+/-- A fiber functor `Fiber.mapSquare w S` is an equivalence iff the opposite fiber functor is an
 equivalence. -/
-lemma isEquivalence_map_op_iff (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
-    (Fiber.map wop (op S)).IsEquivalence ↔ (Fiber.map w S).IsEquivalence := by
+lemma isEquivalence_mapSquare_op_iff (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
+    (Fiber.mapSquare wop (op S)).IsEquivalence ↔ (Fiber.mapSquare w S).IsEquivalence := by
   have hqop : (opFunctor q (f.obj S)).IsEquivalence :=
     (opEquivalence q (f.obj S)).isEquivalence_functor
   have hpop : (opFunctor p S).IsEquivalence :=
     (opEquivalence p S).isEquivalence_functor
   constructor
   · intro _
-    have h1 : ((Fiber.map w S).op ⋙ opFunctor q (f.obj S)).IsEquivalence :=
-      (opFunctor_comp_map_op w S wop) ▸ inferInstance
-    have h2 : (Fiber.map w S).op.IsEquivalence :=
-      Functor.isEquivalence_of_comp_right (Fiber.map w S).op (opFunctor q (f.obj S))
-    have h3 : (Fiber.map w S).op.unop.IsEquivalence :=
-      (Functor.asEquivalence (Fiber.map w S).op).unop.isEquivalence_functor
-    exact Functor.isEquivalence_of_iso (Functor.opUnopIso (Fiber.map w S))
+    have h1 : ((Fiber.mapSquare w S).op ⋙ opFunctor q (f.obj S)).IsEquivalence :=
+      (opFunctor_comp_mapSquare_op w S wop) ▸ inferInstance
+    have h2 : (Fiber.mapSquare w S).op.IsEquivalence :=
+      Functor.isEquivalence_of_comp_right (Fiber.mapSquare w S).op (opFunctor q (f.obj S))
+    have h3 : (Fiber.mapSquare w S).op.unop.IsEquivalence :=
+      (Functor.asEquivalence (Fiber.mapSquare w S).op).unop.isEquivalence_functor
+    exact Functor.isEquivalence_of_iso (Functor.opUnopIso (Fiber.mapSquare w S))
   · intro _
-    have h1 : (opFunctor p S ⋙ Fiber.map wop (op S)).IsEquivalence :=
-      (opFunctor_comp_map_op w S wop).symm ▸ inferInstance
-    exact Functor.isEquivalence_of_comp_left (opFunctor p S) (Fiber.map wop (op S))
+    have h1 : (opFunctor p S ⋙ Fiber.mapSquare wop (op S)).IsEquivalence :=
+      (opFunctor_comp_mapSquare_op w S wop).symm ▸ inferInstance
+    exact Functor.isEquivalence_of_comp_left (opFunctor p S) (Fiber.mapSquare wop (op S))
 
-end Map
+end MapSquare
 
 end CategoryTheory.Functor.Fiber

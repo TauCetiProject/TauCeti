@@ -52,8 +52,7 @@ lemma eq_ι_map_comp_cartesianLift {a b : ∫ᶜ F} (φ : a ⟶ b) :
     change φ.fiber = ((φ.fiber ≫ (F.mapId ⟨op a.base⟩).inv.toNatTrans.app _) ≫
       (F.map (𝟙 a.base).op.toLoc).toFunctor.map (𝟙 _) ≫
       (F.mapComp φ.base.op.toLoc (𝟙 a.base).op.toLoc).inv.toNatTrans.app _) ≫ eqToHom _
-    simp only [op_id, Quiver.Hom.id_toLoc, Cat.Hom.id_toFunctor, Functor.map_id,
-      Cat.Hom.comp_toFunctor,
+    simp only [op_id, Quiver.Hom.id_toLoc, Cat.Hom.id_toFunctor, map_id, Cat.Hom.comp_toFunctor,
       F.mapComp_id_right_inv_app, id_obj, Strict.rightUnitor_eqToIso, eqToIso.inv,
       PrelaxFunctor.map₂_eqToHom, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app, Category.comp_id,
       eqToHom_naturality, eqToHom_naturality_assoc, Category.id_comp, Category.assoc,
@@ -223,7 +222,7 @@ noncomputable def toPseudofunctorStrongTransCompIso :
     erw [Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_id, Category.comp_id,
       Category.assoc, Category.assoc, toFiberPullbackIso_hom_app_fac,
       BasedFunctor.fiberFunctorPullbackIso_inv_app_fac, BasedFunctor.mapCleavageHom_eq,
-      Functor.Fiber.fiberInclusion_map_map_map, ← Functor.map_comp,
+      Functor.Fiber.fiberInclusion_map_mapSquare_map, ← Functor.map_comp,
       toFiberPullbackIso_hom_app_fac]
     erw [eq_ι_map_comp_cartesianLift ((map α).map (toFiberLift F f.as.unop b)),
       map_map_cartesianLift_fiber]

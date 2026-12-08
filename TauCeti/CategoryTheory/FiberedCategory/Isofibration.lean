@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Products.Basic
-public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 
 /-!
@@ -25,8 +23,9 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
 
 * `CategoryTheory.Functor.IsIsofibration`: class asserting that base isomorphisms lift to
   isomorphisms in the total category.
-* `CategoryTheory.Functor.IsIsofibration.iff_exists_iso_lift_dom`: equivalent forward formulation
-  lifting isomorphisms out of `p.obj a`.
+* `CategoryTheory.Functor.IsIsofibration.iff_exists_iso_lift` and
+  `CategoryTheory.Functor.IsIsofibration.iff_exists_iso_lift_dom`: equivalent characterizations
+  lifting isomorphisms into and out of `p.obj a`.
 * `CategoryTheory.Functor.IsIsofibration.iff_exists_isStronglyCartesian_iso` and
   `CategoryTheory.Functor.IsIsofibration.iff_exists_isStronglyCocartesian_iso`: characterizations
   via strongly cartesian and strongly cocartesian lifts of isomorphisms.
@@ -67,6 +66,13 @@ lemma exists_iso_lift (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration] {a : 𝒳} {R S : �
   subst ha
   exact exists_iso_lift' e
 
+/-- A functor `p : 𝒳 ⥤ 𝒮` is an isofibration iff every isomorphism into `p.obj a` lifts to an
+isomorphism into `a`. -/
+lemma iff_exists_iso_lift (p : 𝒳 ⥤ 𝒮) :
+    p.IsIsofibration ↔
+      ∀ (a : 𝒳) (R : 𝒮) (e : R ≅ p.obj a), ∃ (b : 𝒳) (φ : b ≅ a), p.IsHomLift e.hom φ.hom :=
+  ⟨fun _ _ _ e => exists_iso_lift' e, fun h => ⟨fun e => h _ _ e⟩⟩
+
 /-- Lift an isomorphism `e : R ≅ S` along `ha : p.obj a = R` to an isomorphism `φ : a ≅ b`. -/
 lemma exists_iso_lift_dom (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration] {a : 𝒳} {R S : 𝒮} (ha : p.obj a = R)
     (e : R ≅ S) : ∃ (b : 𝒳) (φ : a ≅ b), p.IsHomLift e.hom φ.hom := by
@@ -105,33 +111,6 @@ lemma iff_exists_isStronglyCartesian_iso (p : 𝒳 ⥤ 𝒮) :
     have : p.IsHomLift e.hom (asIso φ).hom := inferInstanceAs (p.IsHomLift e.hom φ)
     exact ⟨b, asIso φ, inferInstance⟩
 
-/-- A functor is an isofibration iff every isomorphism out of `p.obj a` admits a strongly
-cocartesian lift. -/
-lemma iff_exists_isStronglyCocartesian_iso (p : 𝒳 ⥤ 𝒮) :
-    p.IsIsofibration ↔
-      ∀ (a : 𝒳) (S : 𝒮) (e : p.obj a ≅ S),
-        ∃ (b : 𝒳) (φ : a ⟶ b), p.IsStronglyCocartesian e.hom φ := by
-  constructor
-  · intro _ a S e
-    obtain ⟨b, φ, hφ⟩ := exists_iso_lift_dom p rfl e
-    exact ⟨b, φ.hom, IsStronglyCocartesian.of_iso p e.hom φ⟩
-  · intro h
-    refine of_exists_iso_lift_dom fun a S e => ?_
-    obtain ⟨b, φ, hφ⟩ := h a S e
-    have : IsIso φ := IsStronglyCocartesian.isIso_of_base_isIso p e.hom φ
-    have : p.IsHomLift e.hom (asIso φ).hom := inferInstanceAs (p.IsHomLift e.hom φ)
-    exact ⟨b, asIso φ, inferInstance⟩
-
-/-- Every fibered functor is an isofibration. -/
-instance of_isFibered (p : 𝒳 ⥤ 𝒮) [p.IsFibered] : p.IsIsofibration :=
-  (iff_exists_isStronglyCartesian_iso p).mpr fun a R e =>
-    (IsFibered.iff_exists_isStronglyCartesian p).mp inferInstance a R e.hom
-
-/-- Every opfibered functor (`p.op.IsFibered`) is an isofibration. -/
-instance of_isFibered_op (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered] : p.IsIsofibration :=
-  (iff_exists_isStronglyCocartesian_iso p).mpr fun _ _ e =>
-    IsFibered.exists_isStronglyCocartesian p rfl e.hom
-
 /-- The opposite of an isofibration is an isofibration. -/
 instance op (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration] : p.op.IsIsofibration where
   exists_iso_lift' {a R} e := by
@@ -150,6 +129,36 @@ lemma of_op (p : 𝒳 ⥤ 𝒮) [p.op.IsIsofibration] : p.IsIsofibration where
 @[simp]
 lemma op_iff (p : 𝒳 ⥤ 𝒮) : p.op.IsIsofibration ↔ p.IsIsofibration :=
   ⟨fun _ => of_op p, fun _ => inferInstance⟩
+
+/-- A functor is an isofibration iff every isomorphism out of `p.obj a` admits a strongly
+cocartesian lift. -/
+lemma iff_exists_isStronglyCocartesian_iso (p : 𝒳 ⥤ 𝒮) :
+    p.IsIsofibration ↔
+      ∀ (a : 𝒳) (S : 𝒮) (e : p.obj a ≅ S),
+        ∃ (b : 𝒳) (φ : a ⟶ b), p.IsStronglyCocartesian e.hom φ := by
+  rw [← op_iff, iff_exists_isStronglyCartesian_iso]
+  constructor
+  · intro h a S e
+    obtain ⟨b, φ, hφ⟩ := h (Opposite.op a) (Opposite.op S) e.op
+    have hφ' : p.op.IsStronglyCartesian e.hom.op φ := by
+      simpa only [Iso.op_hom] using hφ
+    exact ⟨b.unop, φ.unop, IsStronglyCocartesian.unop_of_isStronglyCartesian e.hom.op φ⟩
+  · intro h a R e
+    obtain ⟨b, φ, hφ⟩ := h a.unop R.unop e.unop
+    have hφ' : p.op.IsStronglyCartesian e.unop.hom.op φ.op :=
+      IsStronglyCartesian.op_of_isStronglyCocartesian e.unop.hom φ
+    refine ⟨Opposite.op b, φ.op, ?_⟩
+    simpa only [Iso.unop_hom, Quiver.Hom.op_unop] using hφ'
+
+/-- Every fibered functor is an isofibration. -/
+instance of_isFibered (p : 𝒳 ⥤ 𝒮) [p.IsFibered] : p.IsIsofibration :=
+  (iff_exists_isStronglyCartesian_iso p).mpr fun a R e =>
+    (IsFibered.iff_exists_isStronglyCartesian p).mp inferInstance a R e.hom
+
+/-- Every opfibered functor (`p.op.IsFibered`) is an isofibration. -/
+instance of_isFibered_op (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered] : p.IsIsofibration :=
+  (iff_exists_isStronglyCocartesian_iso p).mpr fun _ _ e =>
+    IsFibered.exists_isStronglyCocartesian p rfl e.hom
 
 /-- The identity functor is an isofibration. -/
 instance id (𝒮 : Type*) [Category* 𝒮] : (𝟭 𝒮).IsIsofibration where
