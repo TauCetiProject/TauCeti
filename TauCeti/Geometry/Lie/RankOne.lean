@@ -42,7 +42,7 @@ that `α∨` lies in the period lattice `Λ_ℤ = (2π)⁻¹ ker(exp_G)`: **the 
 cocharacter**. If `v ≠ 0`, then `φ` is not trivial, and its kernel lies in the center `{1, -1}` of
 `SU(2)` (`ContMDiffMonoidMorphism.ker_le_center_of_lieMap_ne_zero`, also in
 `TauCeti.RepresentationTheory.SU2.LieGroup`). This applies to every rank-one homomorphism, since
-`α(α∨) = 2` forces `α∨ ≠ 0`.
+`α(α∨) = 2` forces `α∨ ≠ 0` (`TauCeti.IsRankOneMorphism.ker_le_center`).
 
 ## Main results
 
@@ -52,6 +52,9 @@ cocharacter**. If `v ≠ 0`, then `φ` is not trivial, and its kernel lies in th
 * `LinearMap.BilinForm.exists_contMDiffMonoidMorphism_of_lie_eq_smul`,
   `TauCeti.IsRootPlane.exists_contMDiffMonoidMorphism`: the rank-one homomorphism of a root, with
   its coroot calibration.
+* `TauCeti.IsRankOneMorphism.lieMap_torusGenerator_ne_zero`, `TauCeti.IsRankOneMorphism.ne_one`,
+  `TauCeti.IsRankOneMorphism.ker_le_center`: the coroot of a rank-one homomorphism is nonzero, so
+  the homomorphism is not trivial and its kernel lies in the center `{1, -1}` of `SU(2)`.
 * `TauCeti.coroot_map_iff`, `TauCeti.IsRankOneMorphism.map`: a linear isomorphism `t ≃ t'` carrying
   `B` to `B'` transports the coroot conditions, and with them rank-one homomorphisms whose
   differentials it intertwines.
@@ -167,6 +170,29 @@ theorem map (hφ : IsRankOneMorphism B t α u w φ)
     hmem, hc ▸ h₂, fun H hH ↦ hψt ▸ hB' H hH, c, hc₀, ?_, ?_⟩
   · rw [hψ, h₀, map_smul]
   · rw [hψ, h₁, map_smul]
+
+/-- **The coroot is nonzero.** The image `α∨ = dφ(diag(i, -i))` of a rank-one homomorphism is
+nonzero, since `α(α∨) = 2`. -/
+theorem lieMap_torusGenerator_ne_zero (hφ : IsRankOneMorphism B t α u w φ) :
+    lieMap φ SU2.torusGenerator ≠ 0 := fun h ↦ by
+  have h₂ := hφ.apply_torusGenerator
+  rw [show (⟨_, hφ.torusGenerator_mem⟩ : t) = 0 from Subtype.ext h, map_zero] at h₂
+  norm_num at h₂
+
+/-- **A rank-one homomorphism is not trivial**: the trivial homomorphism has zero differential, so
+it sends `diag(i, -i)` to `0`, on which `α` takes the value `0 ≠ 2`. -/
+theorem ne_one (hφ : IsRankOneMorphism B t α u w φ) : φ ≠ 1 := by
+  rintro rfl
+  exact hφ.lieMap_torusGenerator_ne_zero (by rw [lieMap_one, zero_apply])
+
+/-- **The kernel bound.** The kernel of a rank-one homomorphism `SU(2) → G` lies in the center
+`{1, -1}` of `SU(2)`, read through the identification of the special unitary subgroup of
+`GL(2, ℂ)` with the matrix group `SU(2)`. Its differential is injective, so its kernel is a
+discrete normal subgroup of the connected group `SU(2)`, hence central. -/
+theorem ker_le_center (hφ : IsRankOneMorphism B t α u w φ) :
+    (φ.toMonoidHom.comp (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).symm.toMonoidHom).ker ≤
+      Subgroup.center SU2 :=
+  φ.ker_le_center_of_lieMap_ne_zero hφ.lieMap_torusGenerator_ne_zero
 
 end IsRankOneMorphism
 
