@@ -194,6 +194,10 @@ theorem isClosed_pontryaginAnnihilator (H : Subgroup G) :
   rw [pontryaginAnnihilator_eq_ker]
   exact (PontryaginDual.map (TauCeti.ContinuousMonoidHom.subgroupSubtype H)).isClosed_ker
 
+/-- Name the definitional carrier conversion once, before transporting subgroup predicates. -/
+private def characterCarrierEquiv : (G →ₜ* Circle) ≃ PontryaginDual G :=
+  Equiv.cast (by rfl)
+
 section Quotient
 
 variable (H : Subgroup G)
@@ -203,22 +207,22 @@ variable [H.Normal]
 /-- The native quotient homomorphism equivalence with the dual carrier made explicit. -/
 private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
   (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
-    ((Equiv.cast (by rfl) : (G →ₜ* Circle) ≃ PontryaginDual G).subtypeEquiv
+    (characterCarrierEquiv.subtypeEquiv
       (p := fun f : G →ₜ* Circle ↦ H ≤ (f : G →* Circle).ker)
       (q := fun f : PontryaginDual G ↦ f ∈ H.pontryaginAnnihilator) fun f ↦ by
         exact (mem_pontryaginAnnihilator_iff_le_ker
-          (H := H) (χ := show PontryaginDual G from f)).symm)
+          (H := H) (χ := characterCarrierEquiv f)).symm)
 
 private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
     (quotientCharacterEquiv H χ : PontryaginDual G) =
       PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
   calc
     (quotientCharacterEquiv H χ : PontryaginDual G) =
-        (show PontryaginDual G from (quotientContinuousMonoidHomEquiv H χ).val) := by
+        characterCarrierEquiv (quotientContinuousMonoidHomEquiv H χ).val := by
       -- The cast changes the carrier name and subtypeEquiv changes only the predicate proof.
       rfl
-    _ = (show PontryaginDual G from χ.comp (quotientMkContinuousMonoidHom H)) :=
-      congrArg (fun f : G →ₜ* Circle ↦ (show PontryaginDual G from f))
+    _ = characterCarrierEquiv (χ.comp (quotientMkContinuousMonoidHom H)) :=
+      congrArg characterCarrierEquiv
         (quotientContinuousMonoidHomEquiv_apply_coe H χ)
     _ = PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
       apply PontryaginDual.ext
@@ -241,7 +245,7 @@ private theorem quotientCharacterEquiv_symm (χ : H.pontryaginAnnihilator) :
 private theorem quotientCharacterEquiv_symm_apply_mk (χ : H.pontryaginAnnihilator) (x : G) :
     (quotientCharacterEquiv H).symm χ (x : G ⧸ H) = χ.val x := by
   rw [quotientCharacterEquiv_symm]
-  exact ContinuousMonoidHom.quotientLift_mk (show G →ₜ* Circle from χ.val) H _ x
+  exact ContinuousMonoidHom.quotientLift_mk (ContinuousMonoidHom.ofClass χ.val) H _ x
 
 open Set Filter Topology in
 private theorem continuous_quotientCharacterEquiv_symm_of_compactLifts
@@ -295,6 +299,14 @@ def pontryaginDualQuotientEquivAnnihilator
             fun χ ↦ Subtype.ext (quotientCharacterEquiv_coe H χ).symm
     continuous_invFun := continuous_quotientCharacterEquiv_symm_of_compactLifts H hcompact }
 
+private theorem pontryaginDualQuotientEquivAnnihilator_symm_coe
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
+    ⇑(H.pontryaginDualQuotientEquivAnnihilator hcompact).symm =
+      (quotientCharacterEquiv H).symm := by
+  -- Adding multiplication and topology fields preserves the underlying inverse function.
+  rfl
+
 /-- Applying the quotient-dual equivalence and coercing to the ambient dual is precomposition
 with the quotient projection. -/
 @[simp]
@@ -312,10 +324,10 @@ theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
     (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L)
     (χ : H.pontryaginAnnihilator) (x : G) :
-    (H.pontryaginDualQuotientEquivAnnihilator hcompact).symm χ (x : G ⧸ H) = χ.val x :=
-    by
-  change (quotientCharacterEquiv H).symm χ (x : G ⧸ H) = χ.val x
-  exact quotientCharacterEquiv_symm_apply_mk H χ x
+    (H.pontryaginDualQuotientEquivAnnihilator hcompact).symm χ (x : G ⧸ H) = χ.val x := by
+  exact (congrArg (fun ψ : PontryaginDual (G ⧸ H) ↦ ψ (x : G ⧸ H))
+    (congrFun (pontryaginDualQuotientEquivAnnihilator_symm_coe H hcompact) χ)).trans
+      (quotientCharacterEquiv_symm_apply_mk H χ x)
 
 end Quotient
 
