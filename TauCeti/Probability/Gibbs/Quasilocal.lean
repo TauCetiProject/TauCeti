@@ -16,9 +16,10 @@ A real function `f` of the configurations `I → S` is *quasilocal* (`TauCeti.Is
 when it is determined up to `ε` by finitely many spins: for every `ε > 0` there is a finite set
 `Δ` of sites such that `|f ω - f η| ≤ ε` whenever `ω` and `η` agree on `Δ`. No structure on the
 spin space `S` is needed. This is the regularity of Hamiltonians and of cylinder probabilities used
-for Gibbs measures over a general measurable spin space, where no topology on `S` is relevant; the
-uniformly quasilocal specifications (`TauCeti.Specification.IsUniformlyQuasilocal`) are those
-whose cylinder probabilities are quasilocal.
+for Gibbs measures over a general measurable spin space. The uniformly quasilocal specifications
+(`TauCeti.Specification.IsUniformlyQuasilocal`) are those whose cylinder probabilities are
+quasilocal; they are stated on the full shift, which uses an arbitrary topology on `S` only to be
+formed.
 
 ## Main statements
 
@@ -97,12 +98,11 @@ theorem _root_.Continuous.isQuasilocalFun [TopologicalSpace S] [DiscreteTopology
     rwa [mem_preimage, Metric.mem_ball, Real.dist_eq] at hmem
   choose Δ hΔ using hloc
   -- finitely many of the open sets `{η | ∀ i ∈ Δ ω, η i = ω i}` cover the compact space `I → S`
-  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun ω ↦ (Δ ω : Set I).pi fun i ↦ {ω i})
-    (fun ω ↦ isOpen_set_pi (Δ ω).finite_toSet fun i _ ↦ isOpen_discrete _) fun ω _ ↦
-      mem_iUnion.2 ⟨ω, fun i _ ↦ mem_singleton (ω i)⟩
+  obtain ⟨F, hF⟩ := exists_finset_forall_exists_mem_set_pi Δ (fun ω i ↦ {ω i})
+    fun ω i _ ↦ ⟨isOpen_discrete _, mem_singleton _⟩
   classical
   refine ⟨F.biUnion Δ, fun ω η h ↦ ?_⟩
-  obtain ⟨ω₀, hω₀F, hω₀⟩ := mem_iUnion₂.1 (hF (mem_univ ω))
+  obtain ⟨ω₀, hω₀F, hω₀⟩ := hF ω
   have hω : ∀ i ∈ Δ ω₀, ω i = ω₀ i := fun i hi ↦ mem_singleton_iff.1 (hω₀ i hi)
   have hη : ∀ i ∈ Δ ω₀, η i = ω₀ i := fun i hi ↦
     (h i (Finset.mem_biUnion.2 ⟨ω₀, hω₀F, hi⟩)).symm.trans (hω i hi)

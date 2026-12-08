@@ -27,6 +27,9 @@ most `1`, this gives
 
 ## Main statements
 
+The specifications live on the full shift, which needs a topology on `E` to be formed; the
+statements below hold for an arbitrary one, which plays no other role.
+
 * `TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith`: the Gibbsian specification of
   an admissible potential with quasilocal Hamiltonians, on countably many sites and for a
   σ-finite nonzero a priori measure, is uniformly quasilocal.
