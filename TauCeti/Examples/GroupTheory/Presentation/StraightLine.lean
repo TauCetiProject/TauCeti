@@ -32,8 +32,8 @@ def squaring : (k : ℕ) → StraightLineProgram Unit (k + 1)
   | k + 1 => .snoc (squaring k) (.mul (Fin.last k) (Fin.last k))
 
 /-- The last register of the squaring program is the `2 ^ k`-th power of the generator. This holds
-in every monoid: the inversion that evaluation takes is not used, as the program has no inverse
-instruction. -/
+in any monoid equipped with an `Inv` instance, which evaluation requires. The choice of inversion
+is irrelevant, as the program has no inverse instruction. -/
 theorem eval_squaring_last [Monoid G] [Inv G] (k : ℕ) (f : Unit → G) :
     (squaring k).eval f (Fin.last k) = f () ^ 2 ^ k := by
   induction k with
