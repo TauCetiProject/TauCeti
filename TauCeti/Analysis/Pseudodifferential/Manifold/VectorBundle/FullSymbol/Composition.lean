@@ -33,6 +33,12 @@ operators between bundles thus becomes the composition `#` of their full symbols
 `-∞` on both sides, keeping all the lower order terms of the expansion. This is the bundle form of
 `TauCeti.HasChartFullSymbol.comp`, and the proofs follow those of `Manifold/FullSymbol/Composition`.
 
+Applied to the two bracketings of a composition `R ∘ Q ∘ P` of three operators between bundles,
+this shows that the composition of full symbols is associative modulo order `-∞`: the two
+bracketings `(a # b) # c` and `a # (b # c)` of their full symbols are full symbols of the same
+operator, so they are compatible
+(`TauCeti.HasSectionChartFullSymbol.isSectionChartSymbolCompatible_sharpTerm_assoc`).
+
 ## Proof outline
 
 Fix cutoffs `φ`, `ψ` in the chart target, a cutoff `χ` equal to `1` near the support of `φ` and a
@@ -62,6 +68,8 @@ agrees with that of `c` modulo order `-∞`
 * `TauCeti.HasSectionChartFullSymbol.comp`: the full symbol of a composition in a chart and frames
   is an asymptotic sum of the terms of the composition expansion of the full symbols of the
   factors.
+* `TauCeti.HasSectionChartFullSymbol.isSectionChartSymbolCompatible_sharpTerm_assoc`:
+  **associativity** of the composition of full symbols in a chart and frames, modulo order `-∞`.
 
 ## References
 
@@ -312,5 +320,47 @@ theorem HasSectionChartFullSymbol.comp (hR : R ∈ sectionClassicalPseudodiffere
       (hasSectionChartFullSymbol_iff.1 hb χ ψ)))
     (e.sectionChartQuantization_sharp_smulLeft_sub_mem_sectionSmoothingPseudodifferentialOperators
       he tE tG _ _ hχ a b hc)
+
+/-- **Associativity of the composition of full symbols between bundles.** Let
+`P : Γ(E) → Γ(F)`, `Q : Γ(F) → Γ(G)` and `R : Γ(G) → Γ(H)` be classical pseudodifferential
+operators with full symbols `c`, `b` and `a` in the chart `e` and the frames `tE`, `tF`, `tG`,
+`tH`, and let `d ∼ ∑ₖ sharpTerm a b k` and `d' ∼ ∑ₖ sharpTerm b c k` be asymptotic sums of the
+composition expansions of `a` with `b` and of `b` with `c`. Then every asymptotic sum
+`f ∼ ∑ₖ sharpTerm d c k`, a bracketing `(a # b) # c`, is compatible in `e`, `tE`, `tH` with every
+asymptotic sum `f' ∼ ∑ₖ sharpTerm a d' k`, a bracketing `a # (b # c)`: their chart quantizations
+agree modulo order `-∞`. Both are full symbols of `R ∘ Q ∘ P`. -/
+theorem HasSectionChartFullSymbol.isSectionChartSymbolCompatible_sharpTerm_assoc
+    {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U'] [FiniteDimensional ℂ U']
+    {H : M → Type*} [TopologicalSpace (TotalSpace U' H)] [∀ x, AddCommGroup (H x)]
+    [∀ x, Module ℝ (H x)] [∀ x, Module ℂ (H x)] [∀ x, TopologicalSpace (H x)] [FiberBundle U' H]
+    [VectorBundle ℝ U' H] [VectorBundle ℂ U' H]
+    [ContMDiffVectorBundle ∞ U' H 𝓘(ℝ, CoordinateSpace n)]
+    {tH : Trivialization U' (π U' H)} [MemTrivializationAtlas tH] {hH : e.source ⊆ tH.baseSet}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U', H⟯}
+    {μ'' m'' : ℝ} (hR : R ∈ sectionClassicalPseudodifferentialOperators μ'')
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators μ')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators μ) {a : ClassicalSymbol n U U' m''}
+    {b : ClassicalSymbol n W U m'} {c : ClassicalSymbol n V W m}
+    {d : ClassicalSymbol n W U' (m'' + m')} {d' : ClassicalSymbol n V U (m' + m)}
+    {f : ClassicalSymbol n V U' (m'' + m' + m)} {f' : ClassicalSymbol n V U' (m'' + (m' + m))}
+    (ha : HasSectionChartFullSymbol R he tG hG tH hH a)
+    (hb : HasSectionChartFullSymbol Q he tF hF tG hG b)
+    (hc : HasSectionChartFullSymbol P he tE hE tF hF c)
+    (hd : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m'' + m' - k)
+      (Symbol.inclusion (by simp) d.toSymbol) (a.toSymbol.sharpTerm b.toSymbol))
+    (hd' : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k)
+      (Symbol.inclusion (by simp) d'.toSymbol) (b.toSymbol.sharpTerm c.toSymbol))
+    (hf : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m'' + m' + m - k)
+      (Symbol.inclusion (by simp) f.toSymbol) (d.toSymbol.sharpTerm c.toSymbol))
+    (hf' : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m'' + (m' + m) - k)
+      (Symbol.inclusion (by simp) f'.toSymbol) (a.toSymbol.sharpTerm d'.toSymbol)) :
+    IsSectionChartSymbolCompatible he tE hE tH hH f he tE hE tH hH f' := by
+  have hf₁ := (ha.comp hR hQ hb hd).comp
+    (comp_mem_sectionClassicalPseudodifferentialOperators hR hQ) hP hc hf
+  have hf₂ := ha.comp hR (comp_mem_sectionClassicalPseudodifferentialOperators hQ hP)
+    (hb.comp hQ hP hc hd') hf'
+  rw [LinearMap.comp_assoc] at hf₁
+  exact hf₁.isSectionChartSymbolCompatible hf₂
 
 end TauCeti
