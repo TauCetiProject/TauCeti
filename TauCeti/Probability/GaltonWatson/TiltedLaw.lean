@@ -76,10 +76,9 @@ theorem tiltedLaw_singleton (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) (k : ℕ) 
 theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
     (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
     IsProbabilityMeasure (tiltedLaw w t) := by
-  constructor
-  rw [← Measure.sum_smul_dirac (tiltedLaw w t), Measure.sum_apply _ MeasurableSet.univ]
-  simp only [tiltedLaw_singleton, smul_apply, Measure.dirac_apply' _ MeasurableSet.univ,
-    Set.indicator_univ, Pi.one_apply, smul_eq_mul, mul_one, div_eq_mul_inv]
+  apply HasSum.isProbabilityMeasure_sum_dirac_ennreal
+  apply CompleteLattice.summable.hasSum_iff.2
+  simp only [div_eq_mul_inv]
   rw [ENNReal.tsum_mul_right, ENNReal.mul_inv_cancel hΦ hΦ']
 
 /-- The mean of the tilted law is the series `Ψ(t) = ∑ k w_k t^k / Φ(t)` in `[0, ∞]`. It needs no
@@ -137,7 +136,7 @@ theorem tiltedLaw_eq_tilted (w : ℕ → ℝ≥0) {t : ℝ} (ht : 0 < t) :
     have htop : ∑' j, (f j : ℝ≥0∞) = ∞ :=
       ENNReal.tsum_coe_eq_top_iff_not_summable_coe.mpr hs'
     have hΦ : ∑' j, (w j : ℝ≥0∞) * ENNReal.ofReal t ^ j = ∞ := by
-      simpa [f, ENNReal.ofReal] using htop
+      simpa [f, ← ENNReal.ofNNReal_toNNReal, ENNReal.coe_mul, ENNReal.coe_pow] using htop
     rw [hΦ, tsum_eq_zero_of_not_summable hs]
     simp
 
