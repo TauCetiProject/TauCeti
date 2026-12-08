@@ -136,7 +136,8 @@ private theorem exists_map_diagIdempotent_eq_of_isUnit {e : Octonion R}
   have hc : c * e.a = 1 := ha.val_inv_mul
   -- `t ⬝ᵥ v = a⁻¹ * (a * b) = b` for `t = a⁻¹ • w`.
   have hdot : (c • e.w) ⬝ᵥ e.v = e.b := by
-    rw [smul_dotProduct, dotProduct_comm, ← hn, smul_eq_mul, ← mul_assoc, hc, one_mul]
+    rw [smul_dotProduct, dotProduct_comm, ← hn, smul_eq_mul]
+    linear_combination e.b * hc
   refine ⟨lowerAut (c • e.w) * upperAut e.v, ?_⟩
   rw [Subgroup.coe_mul, mul_apply_eq_comp, upperAut_apply_diagIdempotent]
   refine Octonion.ext ?_ ?_ ?_ ?_
@@ -216,19 +217,17 @@ theorem exists_map_diag_eq_of_norm_eq_neg_sq {x : Octonion R} (hx : x ∈ imagin
     rw [smul_mul_smul_comm, mul_self, hx, hn]
     linear_combination (norm := module) ((c * s + 1) * hc) • (1 : Octonion R)
   have he : IsIdempotentElem (⅟(2 : R) • (1 + c • x)) := by
-    rw [IsIdempotentElem, smul_mul_smul_comm, add_mul, mul_add, mul_add, one_mul, one_mul,
-      mul_one, hy]
+    simp only [IsIdempotentElem, smul_mul_smul_comm, add_mul, mul_add, one_mul, mul_one, hy]
     linear_combination (norm := module) (⅟(2 : R) * h2) • (1 + c • x)
   have ht : trace (⅟(2 : R) • (1 + c • x)) = 1 := by
-    rw [_root_.map_smul, map_add, _root_.map_smul, hx, trace_one, smul_zero, add_zero,
-      smul_eq_mul, invOf_mul_self]
+    simp only [_root_.map_smul, map_add, hx, trace_one, smul_eq_mul, mul_zero, add_zero,
+      invOf_mul_self]
   obtain ⟨g, hg⟩ := exists_map_diagIdempotent_eq he ht
   refine ⟨g, ?_⟩
   have hdiag : (⟨s, -s, 0, 0⟩ : Octonion R) = (2 * s) • ⟨1, 0, 0, 0⟩ - s • 1 := by
     ext <;> simp
     ring
-  rw [hdiag, map_sub, _root_.map_smul, _root_.map_smul, hg,
-    map_one_of_mem_automorphismGroup g.property]
+  simp only [hdiag, map_sub, _root_.map_smul, hg, map_one_of_mem_automorphismGroup g.property]
   linear_combination (norm := module) (s * h2) • (1 + c • x) + hc • x
 
 /-- **`Aut(𝕆)` acts transitively on the imaginary octonions of norm `-s ^ 2`**, for a unit `s`,
