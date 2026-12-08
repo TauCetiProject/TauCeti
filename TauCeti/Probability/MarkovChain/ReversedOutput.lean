@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # The reversed output condition and the discrete output theorem
@@ -66,6 +67,12 @@ namespace TauCeti.Probability
 
 variable {S C : Type*} [MeasurableSpace S]
 
+/-- On a countable space with measurable singletons, the masses of the points sum to the total
+mass. -/
+private theorem tsum_apply_singleton [Countable S] [MeasurableSingletonClass S] (μ : Measure S) :
+    ∑' x, μ {x} = μ Set.univ := by
+  simpa using Measure.tsum_indicator_apply_singleton μ Set.univ MeasurableSet.univ
+
 /-- The **reversed output condition**: for every class `c` and every state `x`, the flow
 `∑_y [mark y x = c] π {y} K y {x}` into `x` through steps of class `c` is `p c * π {x}`. In the
 chain read backwards from `x`, the next step has class `c` with probability `p c`, whatever `x`
@@ -102,27 +109,23 @@ condition sum to `1`: summing the condition over the classes and the states give
 `π univ = (∑' c, p c) * π univ`. -/
 theorem tsum_eq_one [Countable S] [MeasurableSingletonClass S] [IsFiniteMeasure π] [NeZero π]
     [IsMarkovKernel K] (h : IsReversedOutput π K mark p) : ∑' c, p c = 1 := by
-  have hsum (μ : Measure S) : ∑' x, μ {x} = μ Set.univ := by
-    simpa using Measure.tsum_indicator_apply_singleton μ Set.univ MeasurableSet.univ
   have key : (∑' c, p c) * π Set.univ = π Set.univ := by
     calc (∑' c, p c) * π Set.univ = ∑' x, ∑' y, π {y} * K y {x} := by
-          rw [← hsum π, ← ENNReal.tsum_mul_left]
+          rw [← tsum_apply_singleton π, ← ENNReal.tsum_mul_left]
           exact tsum_congr fun x ↦ (h.tsum_mul_apply_singleton x).symm
       _ = ∑' y, π {y} * ∑' x, K y {x} := by
           rw [tsum_comm]
           exact tsum_congr fun y ↦ ENNReal.tsum_mul_left
-      _ = π Set.univ := by simp_rw [hsum, measure_univ, mul_one, hsum]
+      _ = π Set.univ := by
+          simp_rw [tsum_apply_singleton, measure_univ, mul_one, tsum_apply_singleton]
   have h0 : π Set.univ ≠ 0 := by simpa using NeZero.ne π
   exact (ENNReal.mul_eq_right h0 (measure_ne_top π _)).mp key
 
 /-- If the class weights of the reversed output condition sum to `1`, then `π` is invariant for
 `K`. No finiteness of `π` is needed. -/
 theorem invariant [Countable S] [MeasurableSingletonClass S] (h : IsReversedOutput π K mark p)
-    (hp : ∑' c, p c = 1) : K.Invariant π := by
-  refine Measure.ext_of_singleton fun x ↦ ?_
-  rw [Measure.bind_apply (measurableSet_singleton x) (Kernel.aemeasurable _),
-    lintegral_countable', ← one_mul (π {x}), ← hp, ← h.tsum_mul_apply_singleton x]
-  exact tsum_congr fun y ↦ mul_comm _ _
+    (hp : ∑' c, p c = 1) : K.Invariant π :=
+  Kernel.invariant_iff_singleton.mpr fun x ↦ by rw [h.tsum_mul_apply_singleton x, hp, one_mul]
 
 end IsReversedOutput
 
@@ -242,8 +245,6 @@ theorem markovChainLaw_marks_eq_mul_univ [Countable S] [MeasurableSingletonClass
     fun x y hxy ↦ Set.disjoint_left.mpr fun ω hx hy ↦ hxy (hx.2.symm.trans hy.2)
   rw [hset, measure_iUnion hdisj hmeas]
   simp_rw [markovChainLaw_marks_eq h]
-  rw [ENNReal.tsum_mul_left]
-  congr 1
-  simpa using Measure.tsum_indicator_apply_singleton π Set.univ MeasurableSet.univ
+  rw [ENNReal.tsum_mul_left, tsum_apply_singleton]
 
 end TauCeti.Probability
