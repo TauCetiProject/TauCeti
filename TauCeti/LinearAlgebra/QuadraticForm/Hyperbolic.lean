@@ -361,6 +361,52 @@ theorem _root_.QuadraticForm.span_pair_eq_top_of_polar_eq_one {Q : QuadraticForm
   exact LinearIndependent.span_eq_top_of_card_eq_finrank
     (QuadraticForm.linearIndependent_pair_of_polar_eq_one he hf hef) (by simp [hV])
 
+/-- In the basis of a hyperbolic pair `e, f`, the form reads `Q (x e + y f) = x y`. -/
+private theorem apply_smul_add_smul_of_polar_eq_one {Q : QuadraticForm K V} {e f : V}
+    (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) (x y : K) :
+    Q (x • e + y • f) = x * y := by
+  simp [QuadraticMap.map_add, QuadraticMap.map_smul, polar_smul_left, polar_smul_right, he, hf,
+    hef, mul_comm y x]
+
+/-- In the basis of a hyperbolic pair `e, f`, the polar form reads
+`polar Q (x e + y f) (x' e + y' f) = x y' + y x'`. -/
+private theorem polar_smul_add_smul_of_polar_eq_one {Q : QuadraticForm K V} {e f : V}
+    (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) (x y x' y' : K) :
+    polar Q (x • e + y • f) (x' • e + y' • f) = x * y' + y * x' := by
+  simp [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right, polar_self,
+    polar_comm Q f e, he, hf, hef]
+  ring
+
+/-- **The hyperbolic pairs of a plane.** On a two-dimensional space containing a hyperbolic pair
+`e, f`, in every characteristic, every hyperbolic pair `e', f'` (isotropic vectors with
+`polar Q e' f' = 1`) is `a e, a⁻¹ f` or `a f, a⁻¹ e` for a unit `a`: the only isotropic lines
+are those of `e` and of `f`. -/
+theorem _root_.QuadraticForm.exists_eq_smul_of_polar_eq_one {Q : QuadraticForm K V}
+    (hV : Module.finrank K V = 2) {e f e' f' : V} (he : Q e = 0) (hf : Q f = 0)
+    (hef : polar Q e f = 1) (he' : Q e' = 0) (hf' : Q f' = 0) (hef' : polar Q e' f' = 1) :
+    ∃ a : Kˣ, (e' = (a : K) • e ∧ f' = ((a⁻¹ : Kˣ) : K) • f) ∨
+      (e' = (a : K) • f ∧ f' = ((a⁻¹ : Kˣ) : K) • e) := by
+  have hspan := QuadraticForm.span_pair_eq_top_of_polar_eq_one hV he hf hef
+  obtain ⟨x, y, rfl⟩ := Submodule.mem_span_pair.mp (hspan ▸ Submodule.mem_top (x := e'))
+  obtain ⟨x', y', rfl⟩ := Submodule.mem_span_pair.mp (hspan ▸ Submodule.mem_top (x := f'))
+  rw [apply_smul_add_smul_of_polar_eq_one he hf hef] at he' hf'
+  rw [polar_smul_add_smul_of_polar_eq_one he hf hef] at hef'
+  rcases mul_eq_zero.mp he' with rfl | rfl
+  · -- `e'` is on the line of `f`, so `f'` is on the line of `e`.
+    have hy : y ≠ 0 := by rintro rfl; simp at hef'
+    have hx' : x' ≠ 0 := by rintro rfl; simp at hef'
+    obtain rfl : y' = 0 := (mul_eq_zero.mp hf').resolve_left hx'
+    refine ⟨Units.mk0 y hy, .inr ⟨by simp, ?_⟩⟩
+    simp only [zero_add, mul_zero] at hef'
+    simp [eq_inv_of_mul_eq_one_right hef']
+  · -- `e'` is on the line of `e`, so `f'` is on the line of `f`.
+    have hx : x ≠ 0 := by rintro rfl; simp at hef'
+    have hy' : y' ≠ 0 := by rintro rfl; simp at hef'
+    obtain rfl : x' = 0 := (mul_eq_zero.mp hf').resolve_right hy'
+    refine ⟨Units.mk0 x hx, .inl ⟨by simp, ?_⟩⟩
+    simp only [zero_mul, add_zero] at hef'
+    simp [eq_inv_of_mul_eq_one_right hef']
+
 /-- A plane containing a hyperbolic pair `w, f` (isotropic vectors with polar pairing one) is
 isometric to the `xy`-plane `(K², xy)`: in the basis `w, f` the form reads `xy`. Unlike
 `QuadraticForm.equivalent_restrict_span_pair_hyperbolicPlane`, this holds in every
