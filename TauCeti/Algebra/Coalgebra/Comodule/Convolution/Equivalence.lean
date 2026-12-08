@@ -63,7 +63,10 @@ variable (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
   map_id M := by
     let := Comodule.convolutionModule (R := R) (C := C) (M := M)
     apply ModuleCat.hom_ext
-    exact LinearMap.ext fun m => Comodule.Hom.toConvolutionLinearMap_apply _ m
+    ext m
+    simp only [ModuleCat.hom_ofHom, ModuleCat.hom_id, LinearMap.id_apply,
+      Comodule.Hom.toConvolutionLinearMap_apply]
+    exact ComoduleCat.id_apply R C M m
   map_comp {M N P} f g := by
     let := Comodule.convolutionModule (R := R) (C := C) (M := M)
     let := Comodule.convolutionModule (R := R) (C := C) (M := N)
@@ -72,7 +75,7 @@ variable (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
     ext m
     simp only [ModuleCat.hom_ofHom, ModuleCat.hom_comp, LinearMap.comp_apply,
       Comodule.Hom.toConvolutionLinearMap_apply]
-    rfl
+    exact ComoduleCat.comp_apply R C f g m
 
 /-- The convolution-dual module acts by contracting the original coaction. -/
 @[simp]
@@ -133,7 +136,7 @@ theorem ofConvolutionModuleCat_obj_smul (M : ModuleCat.{w} (WithConv (Module.Dua
 
 /-- Contraction of the reconstructed coaction is the original module action. -/
 @[simp]
-theorem tensorComponent_ofConvolutionModuleCat_obj
+theorem tensorComponent_coact_ofConvolutionModuleCat_obj
     (M : ModuleCat.{w} (WithConv (Module.Dual R C))) (φ : Module.Dual R C)
     (m : (ofConvolutionModuleCat R C).obj M) :
     LinearMap.tensorComponent φ (Comodule.coact (R := R) (C := C) m) =
@@ -176,7 +179,7 @@ def convolutionUnitIso (M : ComoduleCat.{u, v, w} R C) :
     apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
     intro φ
     simp only [LinearMap.comp_apply, LinearMap.tensorComponent_map, LinearMap.comp_id,
-      tensorComponent_ofConvolutionModuleCat_obj]
+      tensorComponent_coact_ofConvolutionModuleCat_obj]
     exact (Comodule.convolutionModule_smul (WithConv.toConv φ) m).symm)
 
 private def convolutionCounitLinearEquiv (M : ModuleCat.{w} (WithConv (Module.Dual R C))) :
@@ -187,7 +190,7 @@ private def convolutionCounitLinearEquiv (M : ModuleCat.{w} (WithConv (Module.Du
   map_add' _ _ := rfl
   map_smul' φ m :=
     (toConvolutionModuleCat_obj_smul R C _ φ m).trans
-      ((tensorComponent_ofConvolutionModuleCat_obj R C M φ.ofConv m).trans
+      ((tensorComponent_coact_ofConvolutionModuleCat_obj R C M φ.ofConv m).trans
         (congrArg (fun ψ : WithConv (Module.Dual R C) => ψ • (show M from m))
           (WithConv.toConv_ofConv φ)))
   left_inv _ := rfl
