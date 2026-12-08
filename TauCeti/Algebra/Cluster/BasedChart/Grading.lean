@@ -55,6 +55,17 @@ theorem monomial_mem_grade (M : BasedChart u Λ B) (d : L →+ G) (a : L) :
     (M.monomial a : B) ∈ M.grade d (d a) :=
   Submodule.subset_span ⟨a, rfl, rfl⟩
 
+/-- Over nontrivial scalars, a normalized monomial belongs only to its exponent's degree. -/
+@[simp] theorem monomial_mem_grade_iff [Nontrivial R] (M : BasedChart u Λ B)
+    (d : L →+ G) (g : G) (a : L) :
+    (M.monomial a : B) ∈ M.grade d g ↔ d a = g := by
+  refine ⟨fun h ↦ not_not.mp ?_, fun h ↦ h ▸ M.monomial_mem_grade d a⟩
+  intro hne
+  apply M.linearIndependent.notMem_span a
+  refine Submodule.span_mono (Set.image_mono ?_) h
+  intro b hb
+  exact fun hab ↦ hne ((Set.mem_singleton_iff.mp hab) ▸ hb)
+
 /-- An integer power of a normalized monomial has the corresponding multiple of its degree. -/
 theorem zpow_monomial_mem_grade {H : Type*} [AddGroup H] (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
     (d : L →+ H) (a : L) (n : ℤ) :

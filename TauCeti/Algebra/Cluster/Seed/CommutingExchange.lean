@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.Laurent
 
-import TauCeti.Algebra.Cluster.BasedChart.Grading
+import TauCeti.Algebra.Cluster.Seed.Homogeneous
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -107,91 +107,6 @@ theorem IsMutation.pairCoefficientAlgebra_eq (h : s.IsMutation i t)
   simpa only [mem_pairCoefficientAlgebra_iff] using
     Iff.of_eq (congrArg (fun T : Set B ↦ b ∈ Submodule.span R T) hAgree.image_eq)
 
-section MatchingDegrees
-
-variable {G : Type*} [AddCommGroup G]
-  {d d' : (I →₀ ℤ) →+ G}
-
-/-- A shifted component of the adjacent chart is in the original chart when its mutated
-coordinate occurs to a nonnegative power. -/
-private theorem IsMutation.grade_le_grade_of_nonneg (h : s.IsMutation i t)
-    (hDegrees : ∀ a, a (row i) = 0 → d' a = d a)
-    (hy : (t.chart.monomial (single (row i) 1) : B) ∈ s.chart.grade d (d' (single (row i) 1)))
-    {g : G} (hn : ∀ a, d' a = g → 0 ≤ a (row i)) :
-    t.chart.grade d' g ≤ s.chart.grade d g := by
-  apply t.chart.grade_le s.chart
-  intro a ha
-  let e : I →₀ ℤ := single (row i) 1
-  let a₀ := a - a (row i) • e
-  have hoff : a₀ (row i) = 0 := by simp [a₀, e]
-  have hsplit : a (row i) • e + a₀ = a := by dsimp only [a₀]; abel
-  have hm : (t.chart.monomial a₀ : B) ∈ s.chart.grade d (d' a₀) := by
-    rw [h.monomial_eq_of_apply_eq_zero hoff, hDegrees a₀ hoff]
-    exact s.chart.monomial_mem_grade d _
-  have hn' : (((t.chart.monomial e) ^ a (row i) : Bˣ) : B) ∈
-      s.chart.grade d (a (row i) • d' e) := by
-    rw [← Int.toNat_of_nonneg (hn a ha), zpow_natCast, Units.val_pow_eq_pow_val,
-      Nat.cast_smul_eq_nsmul]
-    exact s.chart.pow_mem_grade d hy _
-  rw [← hsplit] at ha
-  rw [map_add, map_zsmul] at ha
-  have hp := s.chart.mul_mem_grade d hn' hm
-  rw [t.chart.monomial_zpow t.isAlt, t.chart.val_monomial_mul, hsplit, ha] at hp
-  exact (Submodule.smul_mem_iff_of_isUnit (s.chart.grade d g)
-    (u ^ t.form (a (row i) • e) a₀).isUnit).mp hp
-
-private theorem IsMutation.mem_adjacent_grade_of_sum (h : s.IsMutation i t)
-    (weight : G →+ ℤ) (hWeight : ∀ a, weight (d' a) = -a (row i))
-    (hDegrees : ∀ a, a (row i) = 0 → d' a = d a)
-    (hFlip : d' (single (row i) 1) = -d (single (row i) 1))
-    (hy : (t.chart.monomial (single (row i) 1) : B) ∈ s.chart.grade d (d' (single (row i) 1)))
-    {A : Finset G} {f : G → B} (hf : ∀ g, f g ∈ s.chart.grade d g)
-    (hzero : ∀ g ∉ A, f g = 0) (hsum : ∑ g ∈ A, f g ∈ t.chart.eval.range) (g : G) :
-    f g ∈ t.chart.grade d' g := by
-  classical
-  by_cases hg : g ∈ A
-  · obtain ⟨A', f', hf', hz', hs'⟩ := t.chart.exists_sum_grade d' hsum
-    let T := A ∪ A'
-    let e : I →₀ ℤ := single (row i) 1
-    let n := T.sup fun g ↦ (weight g).toNat
-    let y := t.chart.monomial e
-    have hpow : ((y ^ n : Bˣ) : B) ∈
-        t.chart.grade d' ((n : ℤ) • d' e) := by
-      simpa only [zpow_natCast] using t.chart.zpow_monomial_mem_grade t.isAlt d' e n
-    have hright : ((s.chart.monomial e ^ n : Bˣ) : B) ∈
-        s.chart.grade d ((n : ℤ) • d e) := by
-      simpa only [zpow_natCast] using s.chart.zpow_monomial_mem_grade s.isAlt d e n
-    have hpow' : ((y ^ n : Bˣ) : B) ∈ s.chart.grade d ((n : ℤ) • d' e) :=
-      h.grade_le_grade_of_nonneg hDegrees hy (fun a ha ↦ by
-        have hn := congrArg weight ha
-        simp [hWeight, e] at hn
-        omega) hpow
-    let w := y ^ n * s.chart.monomial e ^ n
-    have hw : (w : B) ∈ s.chart.grade d 0 := by
-      simpa [w, e, hFlip, Units.val_mul] using s.chart.mul_mem_grade d hpow' hright
-    have hmul (a : G) (ha : a ∈ T) : f' a * (w : B) ∈ s.chart.grade d a := by
-      have hnonneg (b : I →₀ ℤ) (hb : d' b = a + (n : ℤ) • d' e) : 0 ≤ b (row i) := by
-        have hn := congrArg weight hb
-        have hle : (weight a).toNat ≤ n := Finset.le_sup (f := fun a ↦ (weight a).toNat) ha
-        simp [hWeight, e] at hn
-        omega
-      have hmem := h.grade_le_grade_of_nonneg hDegrees hy hnonneg
-        (t.chart.mul_mem_grade d' (hf' a) hpow)
-      simpa [w, e, hFlip, Units.val_mul, mul_assoc, add_assoc] using
-        s.chart.mul_mem_grade d hmem hright
-    have hst : ∑ a ∈ T, f a = ∑ a ∈ T, f' a := by
-      rw [← Finset.sum_subset Finset.subset_union_left (fun a _ ha ↦ hzero a ha),
-        ← Finset.sum_subset Finset.subset_union_right (fun a _ ha ↦ hz' a ha), hs']
-    have hcoeff := s.chart.eq_of_sum_grade_eq d (s := T)
-      (fun a _ ↦ by simpa using s.chart.mul_mem_grade d (hf a) hw)
-      hmul (by simpa only [← Finset.sum_mul] using congrArg (· * (w : B)) hst)
-      (Finset.mem_union_left _ hg)
-    exact (w.isUnit.mul_right_cancel hcoeff) ▸ hf' g
-  · rw [hzero g hg]
-    exact Submodule.zero_mem _
-
-end MatchingDegrees
-
 omit [DecidableEq K] in
 private theorem grade_pair_swap (s : Seed c row u B) (ε δ m n : ℤ) :
     s.chart.grade (pairDegree (row j) (row i) δ ε) (n, m) =
@@ -218,39 +133,61 @@ private theorem exchangeElement_mem_pairGrade_left (s : Seed c row u B)
     (s.state.dividedColumn_eq_zero_iff i (row j)).2 hzero]
 
 omit [DecidableEq K] in
+/-- The ordered exchange power `(X'_k)^n X_k^n` in a commuting pair, as an element of
+the common coefficient algebra. -/
+noncomputable def pairExchangePow (s : Seed c row u B) {k : K} (hne : i ≠ j)
+    (hzero : s.state.exchange.matrix (row i) j = 0) (hk : k = i ∨ k = j) (n : ℕ) :
+    s.pairCoefficientAlgebra i j := by
+  refine ⟨s.exchangeElement k ^ n * (s.chart.monomial (single (row k) 1) : B) ^ n, ?_⟩
+  have hleft {a b : K} (hab : a ≠ b) (hba : s.state.exchange.matrix (row b) a = 0) :
+      s.exchangeElement a ^ n * (s.chart.monomial (single (row a) 1) : B) ^ n ∈
+        s.pairCoefficientAlgebra a b := by
+    let d := pairDegree (row a) (row b) 1 1
+    have hx : (s.chart.monomial (single (row a) 1) : B) ∈ s.chart.grade d (1, 0) := by
+      simpa only [d, pairDegree_single_left hab, one_mul] using
+        s.chart.monomial_mem_grade d (single (row a) 1)
+    exact (grade_pair_zero s a b 1 1 one_ne_zero one_ne_zero).1 (by
+      simpa [d, Prod.mk_zero_zero] using s.chart.mul_mem_grade d
+        (s.chart.pow_mem_grade d (s.exchangeElement_mem_pairGrade_left hab hba) n)
+        (s.chart.pow_mem_grade d hx n))
+  rcases hk with hk | hk <;> subst k
+  · exact hleft hne (s.state.exchange.isSkewSymmetrizer.apply_eq_zero_iff.1 hzero)
+  · exact (s.pairCoefficientAlgebra_comm j i).le (hleft hne.symm hzero)
+
+omit [DecidableEq K] in
+/-- Coercion of the ordered exchange power gives the two powers in their specified order. -/
+@[simp] theorem coe_pairExchangePow (s : Seed c row u B) {k : K} (hne : i ≠ j)
+    (hzero : s.state.exchange.matrix (row i) j = 0) (hk : k = i ∨ k = j) (n : ℕ) :
+    (s.pairExchangePow hne hzero hk n : B) =
+      s.exchangeElement k ^ n * (s.chart.monomial (single (row k) 1) : B) ^ n := (rfl)
+
+omit [DecidableEq K] in
 /-- In a commuting pair, the exchange numerator obtained by right multiplication by
 the old coordinate lies in the common coefficient algebra. -/
 theorem exchangeElement_mul_coordinate_mem_pairCoefficientAlgebra (s : Seed c row u B)
     (hne : i ≠ j) (hzero : s.state.exchange.matrix (row j) i = 0) :
     s.exchangeElement i * (s.chart.monomial (single (row i) 1) : B) ∈
       s.pairCoefficientAlgebra i j := by
-  let d := pairDegree (row i) (row j) 1 1
-  have hx : (s.chart.monomial (single (row i) 1) : B) ∈ s.chart.grade d (1, 0) := by
-    simpa only [d, pairDegree_single_left hne, one_mul] using
-      s.chart.monomial_mem_grade d (single (row i) 1)
-  exact (grade_pair_zero s i j 1 1 one_ne_zero one_ne_zero).1 (by
-    simpa [d, Prod.mk_zero_zero] using
-      s.chart.mul_mem_grade d (s.exchangeElement_mem_pairGrade_left hne hzero) hx)
+  have hzero' := s.state.exchange.isSkewSymmetrizer.apply_eq_zero_iff.2 hzero
+  have hp := s.coe_pairExchangePow hne hzero' (Or.inl rfl) 1
+  rw [pow_one, pow_one] at hp
+  exact hp ▸ (s.pairExchangePow hne hzero' (Or.inl rfl) 1).property
 
 omit [DecidableEq K] in
 /-- The exchange numerator in direction `k` of a commuting pair, as an element of their common
 coefficient algebra. -/
 noncomputable def pairExchangeNumerator (s : Seed c row u B) {k : K} (hne : i ≠ j)
     (hzero : s.state.exchange.matrix (row i) j = 0) (hk : k = i ∨ k = j) :
-    s.pairCoefficientAlgebra i j := by
-  refine ⟨s.exchangeElement k * (s.chart.monomial (single (row k) 1) : B), ?_⟩
-  rcases hk with hk | hk <;> subst k
-  · exact s.exchangeElement_mul_coordinate_mem_pairCoefficientAlgebra hne
-      (s.state.exchange.isSkewSymmetrizer.apply_eq_zero_iff.1 hzero)
-  · exact (s.pairCoefficientAlgebra_comm j i).le
-      (s.exchangeElement_mul_coordinate_mem_pairCoefficientAlgebra hne.symm hzero)
+    s.pairCoefficientAlgebra i j :=
+  s.pairExchangePow hne hzero hk 1
 
 omit [DecidableEq K] in
 /-- The exchange numerator is the exchange element times the original coordinate on the right. -/
 @[simp] theorem coe_pairExchangeNumerator (s : Seed c row u B) {k : K} (hne : i ≠ j)
     (hzero : s.state.exchange.matrix (row i) j = 0) (hk : k = i ∨ k = j) :
     (s.pairExchangeNumerator hne hzero hk : B) =
-      s.exchangeElement k * (s.chart.monomial (single (row k) 1) : B) := (rfl)
+      s.exchangeElement k * (s.chart.monomial (single (row k) 1) : B) := by
+  simp only [pairExchangeNumerator, coe_pairExchangePow, pow_one]
 
 private theorem IsMutation.mem_adjacent_pairGrade_left (h : s.IsMutation i t)
     (hne : i ≠ j) (hzero : s.state.exchange.matrix (row j) i = 0)
@@ -522,10 +459,9 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting
     (hi : s.IsMutation i t) (hj : s.IsMutation j v) (hne : i ≠ j)
     (hzero : s.state.exchange.matrix (row i) j = 0)
     (hdiv : ∀ (r l : ℕ), 0 < r → 0 < l →
-      let C := (s.pairCoefficientAlgebra i j : Set B)
-      let p := s.exchangeElement i ^ r * (s.chart.monomial (single (row i) 1) : B) ^ r
-      let q := s.exchangeElement j ^ l * (s.chart.monomial (single (row j) 1) : B) ^ l
-      (· * p) '' C ∩ (· * q) '' C ⊆ (· * (q * p)) '' C) :
+      let p := s.pairExchangePow hne hzero (Or.inl rfl) r
+      let q := s.pairExchangePow hne hzero (Or.inr rfl) l
+      Set.range (· * p) ∩ Set.range (· * q) ⊆ Set.range (· * (q * p))) :
     s.chartAlgebra Set.univ ⊓ t.chartAlgebra Set.univ ⊓ v.chartAlgebra Set.univ =
       s.pairExchangeAlgebra i j := by
   have hzero' : s.state.exchange.matrix (row j) i = 0 :=
@@ -551,8 +487,9 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting
         k = d * (q (-n).toNat * p (-m).toNat) := by
       by_cases hm : 0 < (-m).toNat
       · by_cases hn : 0 < (-n).toNat
-        · obtain ⟨d, hd, he⟩ := hdiv _ _ hm hn ⟨⟨a, ha, hea.symm⟩, ⟨b, hb', heb.symm⟩⟩
-          exact ⟨d, hd, he.symm⟩
+        · obtain ⟨d, he⟩ := hdiv _ _ hm hn
+            ⟨⟨⟨a, ha⟩, rfl⟩, ⟨⟨b, hb'⟩, Subtype.ext (heb.symm.trans hea)⟩⟩
+          exact ⟨d, d.property, hea.trans (congrArg Subtype.val he).symm⟩
         · have hq : q (-n).toNat = 1 := by simp [q, Nat.eq_zero_of_not_pos hn]
           exact ⟨a, ha, by rw [hq, one_mul]; exact hea⟩
       · have hp : p (-m).toNat = 1 := by simp [p, Nat.eq_zero_of_not_pos hm]
@@ -617,25 +554,30 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_principal_ideal_intersect
   let b := s.pairExchangeNumerator hne hzero (Or.inr rfl)
   have hreg (z : A) (hz : IsUnit (z : D)) : IsSMulRegular A z :=
     fun _ _ he ↦ Subtype.ext (hz.mul_left_cancel (congrArg ((↑) : A → D) he))
-  have ha := hreg a (hi.isUnit_exchangeElement.mul (s.chart.monomial (single (row i) 1)).isUnit)
-  have hb := hreg b (hj.isUnit_exchangeElement.mul (s.chart.monomial (single (row j) 1)).isUnit)
+  have ha : IsSMulRegular A a := hreg a (by
+    simpa only [a, coe_pairExchangeNumerator] using
+      hi.isUnit_exchangeElement.mul (s.chart.monomial (single (row i) 1)).isUnit)
+  have hb : IsSMulRegular A b := hreg b (by
+    simpa only [b, coe_pairExchangeNumerator] using
+      hj.isUnit_exchangeElement.mul (s.chart.monomial (single (row j) 1)).isUnit)
   refine chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting hi hj hne hzero
     (fun r l _ _ ↦ ?_)
-  simp only [← mul_pow]
-  rintro z ⟨⟨x, hx, rfl⟩, ⟨y, hy, he⟩⟩
-  let x' : A := ⟨x, hx⟩
-  let y' : A := ⟨y, hy⟩
-  have hz : x' * a ^ r ∈ Ideal.span {a ^ r} ⊓ Ideal.span {b ^ l} :=
-    Submodule.mem_inf.2 ⟨Ideal.mem_span_singleton'.2 ⟨x', rfl⟩,
-      Ideal.mem_span_singleton'.2 ⟨y', Subtype.ext he⟩⟩
+  have hp : s.pairExchangePow hne hzero (Or.inl rfl) r = a ^ r :=
+    Subtype.ext (by simp only [a, coe_pairExchangePow, Subalgebra.coe_pow,
+      coe_pairExchangeNumerator, mul_pow])
+  have hq : s.pairExchangePow hne hzero (Or.inr rfl) l = b ^ l :=
+    Subtype.ext (by simp only [b, coe_pairExchangePow, Subalgebra.coe_pow,
+      coe_pairExchangeNumerator, mul_pow])
+  simp only [hp, hq]
+  rintro z ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
+  have hz : z ∈ Ideal.span {a ^ r} ⊓ Ideal.span {b ^ l} :=
+    Submodule.mem_inf.2 ⟨Ideal.mem_span_singleton'.2 ⟨x, hx⟩,
+      Ideal.mem_span_singleton'.2 ⟨y, hy⟩⟩
   have hpow : Ideal.span {a ^ r} ⊓ Ideal.span {b ^ l} = Ideal.span {a ^ r * b ^ l} :=
     Ideal.span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul_of_isSMulRegular
       ha hb hdiv r l
   obtain ⟨w, hw⟩ := Ideal.mem_span_singleton'.1 (hpow ▸ hz)
-  refine ⟨w, w.property, ?_⟩
-  rw [mul_comm (a ^ r) (b ^ l)] at hw
-  simpa only [Subalgebra.coe_mul, Subalgebra.coe_pow, x', a, b, coe_pairExchangeNumerator] using
-    congrArg ((↑) : A → D) hw
+  exact ⟨w, by simpa only [mul_comm (b ^ l) (a ^ r)] using hw⟩
 
 end CommRing
 
