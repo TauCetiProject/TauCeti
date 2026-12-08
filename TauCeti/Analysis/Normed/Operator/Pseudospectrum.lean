@@ -90,8 +90,7 @@ theorem pseudospectrum_eq_empty_of_nonpos (T : E →L[𝕜] E) {ε : ℝ} (hε :
 theorem pseudospectrum_eq_empty_of_subsingleton [Subsingleton E] (T : E →L[𝕜] E) (ε : ℝ) :
     T.pseudospectrum ε = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ ⟨v, hv, _⟩ ↦ by
-    rw [Subsingleton.elim v 0, norm_zero] at hv
-    exact zero_ne_one hv
+    exact ne_zero_of_norm_ne_zero (hv ▸ one_ne_zero) (Subsingleton.elim v 0)
 
 end Seminormed
 
@@ -115,19 +114,16 @@ theorem mem_pseudospectrum_iff_exists_ne_zero {𝕜 E : Type*} [RCLike 𝕜]
     z ∈ T.pseudospectrum ε ↔ ∃ v : E, v ≠ 0 ∧ ‖z • v - T v‖ < ε * ‖v‖ := by
   constructor
   · rintro ⟨v, hv, hlt⟩
-    refine ⟨v, fun h0 ↦ ?_, by rwa [hv, mul_one]⟩
-    rw [h0, norm_zero] at hv
-    exact zero_ne_one hv
+    exact ⟨v, ne_zero_of_norm_ne_zero (hv ▸ one_ne_zero), by simpa [hv] using hlt⟩
   · rintro ⟨v, -, hlt⟩
     -- The strict inequality forces `‖v‖ ≠ 0`, also when `‖·‖` is only a seminorm.
     have hpos : 0 < ‖v‖ := (norm_nonneg v).lt_of_ne fun h0 ↦ by
       rw [← h0, mul_zero] at hlt
       exact (norm_nonneg _).not_gt hlt
     refine ⟨(‖v‖⁻¹ : 𝕜) • v, ?_, ?_⟩
-    · rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hpos, inv_mul_cancel₀ hpos.ne']
-    · rw [map_smul, smul_comm z, ← smul_sub, norm_smul, norm_inv, RCLike.norm_ofReal,
-        abs_of_pos hpos, inv_mul_lt_iff₀ hpos, mul_comm]
-      exact hlt
+    · simp [norm_smul, hpos.ne']
+    · simp only [map_smul, smul_comm z, ← smul_sub]
+      simpa [norm_smul, abs_of_pos hpos, inv_mul_lt_iff₀ hpos, mul_comm] using hlt
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -158,16 +154,13 @@ theorem mem_pseudospectrum_iff_exists_hasEigenvalue_add (T : E →L[𝕜] E) (ε
       ∃ Δ : E →L[𝕜] E, ‖Δ‖ < ε ∧ Module.End.HasEigenvalue (T + Δ).toLinearMap z := by
   constructor
   · rintro ⟨v, hv, hlt⟩
-    have hv0 : v ≠ 0 := norm_ne_zero_iff.1 (hv ▸ one_ne_zero)
+    have hv0 : v ≠ 0 := ne_zero_of_norm_ne_zero (hv ▸ one_ne_zero)
     -- A rank-one `Δ` of norm `‖T v - z • v‖` (Hahn–Banach) makes `v` a zero of `T - z + Δ`.
     obtain ⟨Δ, hΔ, hΔv⟩ := (T - z • (1 : E →L[𝕜] E)).exists_norm_eq_and_add_apply_eq_zero hv0
     refine ⟨Δ, ?_, Module.End.hasEigenvalue_of_hasEigenvector
       ⟨Module.End.mem_eigenspace_iff.mpr ?_, hv0⟩⟩
-    · rw [hΔ, hv, div_one, sub_apply, smul_apply, one_apply_eq_self, norm_sub_rev]
-      exact hlt
-    · rw [add_apply, sub_apply, smul_apply, one_apply_eq_self, sub_add_eq_add_sub,
-        sub_eq_zero] at hΔv
-      exact hΔv
+    · simpa [hΔ, hv, norm_sub_rev] using hlt
+    · simpa [sub_add_eq_add_sub, sub_eq_zero] using hΔv
   · rintro ⟨Δ, hΔ, hz⟩
     have hmem := ((T + Δ).mem_approximatePointSpectrum_iff_forall_mem_pseudospectrum z).mp
       ((T + Δ).mem_approximatePointSpectrum_of_hasEigenvalue hz) (ε - ‖Δ‖) (sub_pos.2 hΔ)
@@ -196,8 +189,6 @@ theorem mem_pseudospectrum_iff_inv_lt_norm_inverse (T : E →L[𝕜] E) {ε : �
     (hz : z ∉ spectrum 𝕜 T) :
     z ∈ T.pseudospectrum ε ↔ ε⁻¹ < ‖Ring.inverse (z • (1 : E →L[𝕜] E) - T)‖ := by
   rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] at hz
-  have happ (v : E) : (z • (1 : E →L[𝕜] E) - T) v = z • v - T v := by
-    rw [sub_apply, smul_apply, one_apply_eq_self]
   set R := Ring.inverse (z • (1 : E →L[𝕜] E) - T)
   rw [mem_pseudospectrum_iff_exists_ne_zero, inv_lt_iff_one_lt_mul₀ hε]
   constructor
@@ -205,8 +196,7 @@ theorem mem_pseudospectrum_iff_inv_lt_norm_inverse (T : E →L[𝕜] E) {ε : �
     have hpos : 0 < ‖v‖ := norm_pos_iff.2 hv
     -- `‖v‖ ≤ ‖(z - T)⁻¹‖ ‖(z - T) v‖ < ‖(z - T)⁻¹‖ ε ‖v‖`
     have hle : ‖v‖ ≤ ‖R‖ * ‖z • v - T v‖ := by
-      rw [← happ]
-      exact (congrArg norm (ringInverse_apply_apply hz v)).symm.trans_le (R.le_opNorm _)
+      simpa using (congrArg norm (ringInverse_apply_apply hz v)).symm.trans_le (R.le_opNorm _)
     have hR : 0 < ‖R‖ := pos_of_mul_pos_left (hpos.trans_le hle) (norm_nonneg _)
     refine lt_of_mul_lt_mul_right ?_ hpos.le
     calc 1 * ‖v‖ ≤ ‖R‖ * ‖z • v - T v‖ := by rwa [one_mul]
@@ -216,7 +206,8 @@ theorem mem_pseudospectrum_iff_inv_lt_norm_inverse (T : E →L[𝕜] E) {ε : �
     rw [← inv_lt_iff_one_lt_mul₀ hε] at h
     obtain ⟨y, hy, hlt⟩ := R.exists_lt_apply_of_lt_opNorm h
     refine ⟨R y, norm_pos_iff.1 ((inv_pos.2 hε).trans hlt), ?_⟩
-    rw [← happ, apply_ringInverse_apply hz]
+    have hRy : z • R y - T (R y) = y := by simpa using apply_ringInverse_apply hz y
+    rw [hRy]
     rw [inv_lt_iff_one_lt_mul₀ hε, mul_comm] at hlt
     exact hy.trans hlt
 
