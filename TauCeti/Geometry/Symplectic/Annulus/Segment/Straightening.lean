@@ -21,7 +21,6 @@ import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Round
-import TauCeti.Analysis.Calculus.CutoffStraightening
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Topology.Algebra.Order.Round
