@@ -58,7 +58,7 @@ are compared by `TauCeti.informationComplexity_le_of_minimalError_lt` and
 * `TauCeti.minimalError_zero`, `TauCeti.informationComplexity_eq_zero_iff`: with no information,
   algorithms are constant outputs.
 * `TauCeti.initialError_inter_ker_le`: for symmetric inputs and an odd solution map, the initial
-  error on the measurement kernel bounds every decoder's error.
+  error on the measurement kernel is a lower bound for every decoder's worst-case error.
 * `ContinuousLinearMap.initialError_closedBall`: the initial error of a bounded linear map on the
   unit ball is its operator norm.
 
@@ -368,7 +368,7 @@ theorem minimalError_le_initialError (hΛ : Λ.Nonempty) (n : ℕ) :
 end Zero
 
 /-- **Radius of information.** For a symmetric input set and an odd solution map, the initial
-error on the kernel of an additive measurement map bounds the worst-case error of every
+error on the kernel of an additive measurement map is at most the worst-case error of every
 decoder. No topology or scalar action is required on the input or measurement spaces. -/
 theorem initialError_inter_ker_le {E V G : Type*} [AddGroup E] [AddGroup V]
     [SeminormedAddCommGroup G] [NormedSpace ℝ G] {S : E → G} {F : Set E}
