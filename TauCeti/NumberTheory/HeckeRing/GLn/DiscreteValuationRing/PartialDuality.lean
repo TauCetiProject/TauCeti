@@ -62,9 +62,8 @@ private theorem exists_transpose_factorization (hϖ : ϖ ≠ 0) (hrij : r + i + 
         simp [← transpose_mul, hAB]
     ext a b
     exact mul_left_cancel₀ (hd a) (by simpa [hE, diagonal_mul] using congr_fun (congr_fun h a) b)
-  have hdet := congrArg Matrix.det hCD
-  rw [det_mul, det_mul, det_transpose, det_minusculeDiagLift _ (by omega : r ≤ n), det_smul,
-    det_one, mul_one, Fintype.card_fin] at hdet
+  have hdet : C.det * (A.det * ϖ ^ r) = ϖ ^ n := by
+    simpa [E, det_minusculeDiagLift _ (by omega : r ≤ n)] using congrArg Matrix.det hCD
   have hD : Associated (A.det * ϖ ^ r) (ϖ ^ (j + r)) := by
     rw [pow_add]
     exact hA.mul_right _
@@ -124,9 +123,7 @@ theorem exists_integral_lift_diagGL_mul_inverseTranspose_iff
       ∀ a b : Fin n, (b : ℕ) < r → ϖ ∣ B a b := by
   let δ : GL (Fin n) K := diagGL fun a : Fin n ↦ if (a : ℕ) < r then 1 else π
   have hδ : inverseTranspose δ = δ⁻¹ := by
-    dsimp only [δ]
-    rw [inverseTranspose_diagGL, ← map_inv]
-    rfl
+    simp only [δ, inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
   constructor
   · rintro ⟨C, D, hC, hCD, hdet, hD⟩
     obtain ⟨A, B, hA, hAB, hd, hB⟩ :=
