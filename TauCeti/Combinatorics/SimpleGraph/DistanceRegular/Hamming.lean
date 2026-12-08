@@ -30,6 +30,8 @@ neighbour closer to `x` copies one of the `i` coordinates where they differ.
   distance-transitive and distance-regular.
 * `SimpleGraph.intersection_hammingGraph`: for `q ≥ 2`, the diameter is `d`, and
   `b_i = (d - i)(q - 1)`, `c_i = i` for `i ≤ d`.
+* `TauCeti.exists_equiv_hammingDist_eq`: for words indexed by any finite type, two pairs at the
+  same Hamming distance are related by a bijection preserving Hamming distances.
 
 ## References
 
@@ -108,3 +110,38 @@ theorem intersection_hammingGraph [Fintype Q] [Nontrivial Q] :
   exact ⟨hB.symm, hC.symm⟩
 
 end SimpleGraph
+
+namespace TauCeti
+
+variable {ι α : Type*} [Fintype ι] [DecidableEq α]
+
+/-- **Hamming space is two-point homogeneous.** Two pairs of words at the same Hamming distance are
+related by a bijection of the words that preserves Hamming distances. The coordinates may be
+indexed by any finite type, and the alphabet may be infinite. -/
+theorem exists_equiv_hammingDist_eq {x y x' y' : ι → α}
+    (h : hammingDist x y = hammingDist x' y') :
+    ∃ ψ : (ι → α) ≃ (ι → α),
+      (∀ u v, hammingDist (ψ u) (ψ v) = hammingDist u v) ∧ ψ x = x' ∧ ψ y = y' := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · -- Without letters there is at most one word, of length `0`.
+    have : IsEmpty ι := isEmpty_or_nonempty ι |>.resolve_right fun ⟨i⟩ ↦ hα.false (x i)
+    exact ⟨Equiv.refl _, fun _ _ ↦ rfl, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  -- Relabel the coordinates by `Fin n` and use an automorphism of the Hamming graph.
+  let e : (ι → α) ≃ (Fin (Fintype.card ι) → α) :=
+    (Fintype.equivFin ι).arrowCongr (Equiv.refl α)
+  have he (u v : ι → α) : hammingDist (e u) (e v) = hammingDist u v :=
+    Equiv.hammingDist_comp (Fintype.equivFin ι).symm u v
+  have hdist : (SimpleGraph.hammingGraph _ α).dist (e x) (e y) =
+      (SimpleGraph.hammingGraph _ α).dist (e x') (e y') := by
+    rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he, he, h]
+  obtain ⟨φ, hx, hy⟩ :=
+    SimpleGraph.hammingGraph_isDistanceTransitive_of_nonempty.exists_iso_of_dist_eq hdist
+  refine ⟨e.trans (φ.toEquiv.trans e.symm), fun u v ↦ ?_, ?_, ?_⟩
+  · have hφ := φ.dist_eq (e u) (e v)
+    rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he] at hφ
+    rw [← he]
+    simpa using hφ
+  · simp [hx]
+  · simp [hy]
+
+end TauCeti
