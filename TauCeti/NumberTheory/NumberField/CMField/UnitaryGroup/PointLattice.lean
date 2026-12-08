@@ -26,7 +26,9 @@ the finite component of the rational embedding of `γ`.
 
 These are modules over the integral finite adeles, rather than the modules of rational
 integral vectors `V.lattice`. The latter are recovered by intersecting with the rational
-vectors. No condition on roots of unity, grading, or unramifiedness is needed here.
+vectors. No condition on roots of unity, grading, or unramifiedness is needed here. Since rational
+vectors are dense, self-duality descends: `V.lattice` contains its Hermitian dual
+(`gramDual_lattice_le`).
 
 For every choice of signs, `V.lattice` lies between `m 𝓞_Eⁿ` and `m⁻¹ 𝓞_Eⁿ` for some positive
 integer `m`, so it is a full `ℤ`-lattice in `E^n` (`instIsFullLatticeLattice`).
@@ -253,6 +255,29 @@ theorem isOpen_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :
   exact (isOpen_set_pi Set.finite_univ fun _ _ ↦
     FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E).preimage
       (continuous_const.matrix_mulVec continuous_id)
+
+/-- **The lattice of a space contains its Hermitian dual**: a vector of `E^n` whose pairings with
+`Λ_V` are all integral lies in `Λ_V`. -/
+theorem gramDual_lattice_le : V.gramDual V.lattice ≤ V.lattice := by
+  intro x hx
+  let e (y : ι → E) : ι → 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] ∘ y
+  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
+  refine (V.mem_finiteLattice_one_iff _).mp <|
+    (V.mem_finiteLattice_iff_finiteForm 1 (e x)).mpr fun z hz ↦ ?_
+  rw [← V.star_finiteForm, star_mem_integralAdeles_iff]
+  -- A nonintegral pairing on the finite lattice would yield one at a rational point.
+  by_contra hn
+  have hopen : IsOpen {z | V.finiteForm (e x) z ∉ O} :=
+    ((FiniteAdeleRing.isClosed_integralAdeles (𝓞 E) E).preimage
+      (V.continuous_finiteForm _)).isOpen_compl
+  have he : DenseRange e :=
+    DenseRange.piMap fun _ : ι ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E
+  obtain ⟨y, hy, hbad⟩ := he.exists_mem_open ((V.isOpen_finiteLattice 1).inter hopen)
+    ⟨z, hz, hn⟩
+  have hy' := (V.mem_finiteLattice_one_iff y).mp hy
+  simp only [Set.mem_ofPred_eq, e, O, V.finiteForm_algebraMap, ← V.gramForm_apply,
+    FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at hbad
+  exact hbad ((V.mem_gramDual_iff _ _).mp hx y hy')
 
 /-- **Rational isometries move the point lattices.** For `γ ∈ U(J)(E⁺)`, read diagonally over
 `𝔸_f`, multiplication by `γ` carries the lattice of `g` onto the lattice of `x_f⁻¹ γ x_f g`, the

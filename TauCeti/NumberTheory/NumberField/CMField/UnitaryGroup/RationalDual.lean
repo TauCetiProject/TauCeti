@@ -30,9 +30,6 @@ are bounded below in two ways.
   dual, using that the Gram matrix is positive definite at every complex embedding
   (`TauCeti.FramedHermitianSpace.posDef_map_gram`).
 
-The first bound rests on the self-duality of the frame lattice: it contains its Hermitian dual
-(`TauCeti.FramedHermitianSpace.gramDual_lattice_le`).
-
 The Hermitian dual of `L` lies in its trace dual
 (`TauCeti.FramedHermitianSpace.gramDual_le_traceForm_dualSubmodule`), so for a full lattice the
 index `[L∨ : L ∩ L∨]` is finite (`TauCeti.FramedHermitianSpace.relIndex_gramDual_ne_zero`), even
@@ -54,30 +51,6 @@ open scoped ComplexOrder NumberField.AdeleRing nonZeroDivisors RealInnerProductS
 namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-
-/-- **The lattice of a space contains its Hermitian dual**: a vector of `E^n` whose pairings with
-`Λ_V` are all integral lies in `Λ_V`. -/
-theorem gramDual_lattice_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s) :
-    V.gramDual V.lattice ≤ V.lattice := by
-  intro x hx
-  let e (y : ι → E) : ι → 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] ∘ y
-  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  refine (V.mem_finiteLattice_one_iff _).mp <|
-    (V.mem_finiteLattice_iff_finiteForm 1 (e x)).mpr fun z hz ↦ ?_
-  rw [← V.star_finiteForm, star_mem_integralAdeles_iff]
-  -- A nonintegral pairing on the finite lattice would yield one at a rational point.
-  by_contra hn
-  have hopen : IsOpen {z | V.finiteForm (e x) z ∉ O} :=
-    ((FiniteAdeleRing.isClosed_integralAdeles (𝓞 E) E).preimage
-      (V.continuous_finiteForm _)).isOpen_compl
-  have he : DenseRange e :=
-    DenseRange.piMap fun _ : ι ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E
-  obtain ⟨y, hy, hbad⟩ := he.exists_mem_open ((V.isOpen_finiteLattice 1).inter hopen)
-    ⟨z, hz, hn⟩
-  have hy' := (V.mem_finiteLattice_one_iff y).mp hy
-  simp only [Set.mem_ofPred_eq, e, O, V.finiteForm_algebraMap, ← V.gramForm_apply,
-    FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at hbad
-  exact hbad ((V.mem_gramDual_iff _ _).mp hx y hy')
 
 /-- For a definite frame, if a positive integer `N` lies in the different, every nonzero vector
 whose trace coordinates lie in the dual of the trace-coordinate lattice has squared
