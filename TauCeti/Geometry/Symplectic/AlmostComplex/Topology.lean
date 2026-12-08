@@ -45,9 +45,11 @@ equivalent, it does not depend on the choice of the norm of `V`.
 * `TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`: `a + b J` is invertible
   whenever `a² + b² ≠ 0`, with inverse `(a² + b²)⁻¹ (a - b J)`.
 * `TauCeti.AlmostComplexStructure.rotation`: the rotation `a + b J` by a vector `(a, b)` of the
-  plane. For a unit vector it has the inverse the rotation of `-J`
-  (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`), has norm at most `1 + ‖J‖`
-  (`TauCeti.AlmostComplexStructure.norm_rotation_le`) and depends `1`-Lipschitz on `J`
+  plane. It is invertible for a nonzero vector
+  (`TauCeti.AlmostComplexStructure.isInvertible_rotation`) and continuous in `J` and the vector
+  (`TauCeti.AlmostComplexStructure.continuous_rotation`). For a unit vector it has the inverse the
+  rotation of `-J` (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`), has norm at most
+  `1 + ‖J‖` (`TauCeti.AlmostComplexStructure.norm_rotation_le`) and depends `1`-Lipschitz on `J`
   (`TauCeti.AlmostComplexStructure.norm_rotation_comp_sub_comp_le`).
 * `TauCeti.AlmostComplexStructure.continuous_toContinuousLinearMap_of_apply_eq`: a family of
   structures carried by an invertible linear map `L` from a continuous family, `L ∘ J'(x) =
@@ -296,6 +298,21 @@ theorem norm_rotation_comp_sub_comp_le {W : Type*} [NormedAddCommGroup W] [Norme
     refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
   · exact J.norm_rotation_le hc
   · exact J.norm_rotation_sub_rotation_le J' hc
+
+/-- The rotation `a + b J` of `J` by a nonzero vector `c = (a, b)` is invertible, with inverse
+`(a² + b²)⁻¹ (a - b J)` (`TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`). -/
+theorem isInvertible_rotation (J : AlmostComplexStructure V) {c : ℝ × ℝ}
+    (hc : c.1 ^ 2 + c.2 ^ 2 ≠ 0) : (J.rotation c).IsInvertible := by
+  rw [rotation_def]
+  exact J.isInvertible_smul_id_add_smul hc
+
+/-- The rotation `a + b J` depends continuously on the structure `J`, in the operator norm, and on
+the vector `(a, b)`. -/
+theorem continuous_rotation {X : Type*} [TopologicalSpace X] {J : X → AlmostComplexStructure V}
+    {c : X → ℝ × ℝ} (hJ : Continuous fun x ↦ (J x).toLinearMap.toContinuousLinearMap)
+    (hc : Continuous c) : Continuous fun x ↦ (J x).rotation (c x) := by
+  simp only [rotation_def]
+  fun_prop
 
 /-- If an invertible linear map `L` carries a continuous family `J'` of almost complex structures
 to the family `J`, in the sense that `L ∘ J'(x) = J(L x) ∘ L`, then `J` is continuous: it is

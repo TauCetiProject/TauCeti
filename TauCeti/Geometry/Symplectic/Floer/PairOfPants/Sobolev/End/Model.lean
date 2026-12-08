@@ -263,8 +263,8 @@ theorem endModelRotation_eq_of_snd_eq (q : Puncture) (J : ℝ → AlmostComplexS
 `a² + b² = r²` for `(a, b) = dφ'_q (1, 0)`. -/
 theorem isInvertible_endModelRotation (q : Puncture) (J : ℝ → AlmostComplexStructure V)
     (ζ : ℝ × ℝ) : (endModelRotation q J ζ).IsInvertible := by
-  rw [endModelRotation_eq, AlmostComplexStructure.rotation_def]
-  exact (J ζ.2).isInvertible_smul_id_add_smul <| fst_endUnitTangent_sq_add_snd_sq q ζ ▸ one_ne_zero
+  rw [endModelRotation_eq]
+  exact (J ζ.2).isInvertible_rotation <| fst_endUnitTangent_sq_add_snd_sq q ζ ▸ one_ne_zero
 
 /-- For a continuous loop `J_t`, the rotation of the end model is continuous. -/
 theorem continuous_endModelRotation (q : Puncture) {J : ℝ → AlmostComplexStructure V}

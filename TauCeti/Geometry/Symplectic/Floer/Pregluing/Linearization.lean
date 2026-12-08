@@ -860,8 +860,7 @@ theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) (hHs : ContDiff
       MemLp (fun ζ ↦ (K ζ).rotation (c ζ)) ∞ stripMeasure := by
     refine memLp_top_of_bound ?_ (1 + Bv)
       (.of_forall fun ζ ↦ ((K ζ).norm_rotation_le (hc ζ)).trans (by linarith [hKb ζ]))
-    simp only [AlmostComplexStructure.rotation_def]
-    exact ((hcc.fst.smul continuous_const).add (hcc.snd.smul hK)).aestronglyMeasurable
+    exact (AlmostComplexStructure.continuous_rotation hK hcc).aestronglyMeasurable
   refine ⟨hR hJv hJb, hR ?_ ?_, memLp_top_of_bound
     (continuous_floerJetCoeff_snd ω (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
       hJq hHs hv).aestronglyMeasurable Bv (.of_forall hvB)⟩ <;>

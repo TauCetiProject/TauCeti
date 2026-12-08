@@ -136,8 +136,8 @@ theorem norm_endRotation_comp_sub_comp_le {W : Type*} [NormedAddCommGroup W] [No
 theorem continuous_endRotation {X : Type*} [TopologicalSpace X] {J : X → AlmostComplexStructure V}
     {t : X → ℝ} (hJ : Continuous fun x ↦ (J x).toLinearMap.toContinuousLinearMap)
     (ht : Continuous t) : Continuous fun x ↦ endRotation (J x) (t x) := by
-  simp only [endRotation_def, AlmostComplexStructure.rotation_def]
-  fun_prop
+  simp only [endRotation_def]
+  exact AlmostComplexStructure.continuous_rotation hJ (by fun_prop)
 
 /-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
 the end lift `φ` at `ζ = (s, t)`, the map `r⁻¹ (a + b J)` is the rotation of `J` at `t`. -/
