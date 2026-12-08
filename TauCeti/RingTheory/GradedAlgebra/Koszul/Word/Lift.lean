@@ -146,6 +146,13 @@ private def adjacent (h : G.IsRightKoszul) :
 private theorem adjacent_succ_lower (h : G.IsRightKoszul) (n : ℕ) :
     (adjacent G h (n + 1)).lower = (adjacent G h n).upper := rfl
 
+private theorem adjacent_succ_upper (h : G.IsRightKoszul) (n : ℕ)
+    (z : G.firstLetterStrand (↑(n + 1) : ℤ)) :
+    (adjacent G h (n + 1)).upper (G.firstLetterMul (n + 1 : ℕ) z) =
+      prependLetter G (adjacent G h n).upper (adjacent G h n).upper_base z :=
+  LinearMap.equivOfSurjective_apply (h.firstLetterMul_surjective (n + 1))
+    (prefix_kills G (adjacent G h n).upper_base (adjacent G h n).extendsLower h)
+
 variable {G}
 
 /-- The linear lift of each homogeneous component to words modulo the quadratic relations. -/
@@ -164,7 +171,12 @@ def IsRightKoszul.quadraticWordLift (h : G.IsRightKoszul)
     DFunLike.coe (F := no_index (_)) (h.quadraticWordLift (n + 1))
         (G.firstLetterMul n (G.firstLetterTmul v a)) =
       G.quadraticCoverGenerator v * h.quadraticWordLift n a := by
-  simpa only [quadraticWordLift, adjacent_succ_lower] using (adjacent G h n).extendsLower v a
+  cases n with
+  | zero =>
+    simpa only [quadraticWordLift, adjacent_succ_lower] using (adjacent G h 0).extendsLower v a
+  | succ n =>
+    simpa only [quadraticWordLift, adjacent_succ_lower, prefix_tmul] using
+      adjacent_succ_upper G h n (G.firstLetterTmul v a)
 
 /-- Each homogeneous lift intertwines the left action of the possibly noncentral base. -/
 theorem IsRightKoszul.quadraticWordLift_base (h : G.IsRightKoszul)

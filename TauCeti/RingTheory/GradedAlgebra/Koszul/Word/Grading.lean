@@ -57,15 +57,11 @@ theorem IsRightKoszul.map_quadraticWordPiece (h : G.IsRightKoszul)
     (G.quadraticWordPiece n).map G.quadraticCoverEval.toLinearMap = G.piece (n : ℤ) := by
   induction n with
   | zero =>
-    rw [quadraticWordPiece_zero]
-    ext a
-    simp only [Submodule.mem_map, LinearMap.mem_range, AlgHom.toLinearMap_apply, Nat.cast_zero]
-    constructor
-    · rintro ⟨_, ⟨s, rfl⟩, rfl⟩
-      exact (quadraticCoverEval_base G s).symm ▸ s.prop
-    · intro ha
-      let s : G.piece 0 := ⟨a, ha⟩
-      exact ⟨G.quadraticCoverBase s, ⟨s, rfl⟩, quadraticCoverEval_base G s⟩
+    have he : G.quadraticCoverEval.toLinearMap.comp G.quadraticCoverBase.toLinearMap =
+        (G.piece 0).subtype := by
+      ext s
+      exact G.quadraticCoverEval_base s
+    rw [quadraticWordPiece_zero, ← LinearMap.range_comp, he, Submodule.range_subtype, Nat.cast_zero]
   | succ n ih =>
     apply le_antisymm
     · rw [Submodule.map_le_iff_le_comap, quadraticWordPiece_succ]
