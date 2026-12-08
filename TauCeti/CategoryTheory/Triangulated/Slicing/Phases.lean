@@ -71,7 +71,7 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory Limits Pretriangulated
+open CategoryTheory Limits Pretriangulated ZeroObject
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
@@ -224,6 +224,16 @@ lemma phiMinus_eq_zero_of_isZero (hE : IsZero E) : s.phiMinus E = 0 := by
     Set.eq_empty_of_forall_notMem fun _ ⟨_, _, _, hf⟩ ↦ hf (hE.eq_of_src _ _)
   rw [phiMinus, h, Real.sInf_empty]
 
+/-- The junk value at the zero object: `φ⁺(0) = 0`. -/
+@[simp]
+lemma phiPlus_zero : s.phiPlus (0 : C) = 0 :=
+  s.phiPlus_eq_zero_of_isZero (isZero_zero C)
+
+/-- The junk value at the zero object: `φ⁻(0) = 0`. -/
+@[simp]
+lemma phiMinus_zero : s.phiMinus (0 : C) = 0 :=
+  s.phiMinus_eq_zero_of_isZero (isZero_zero C)
+
 /-- `φ⁺(E)` is the first phase of any Harder–Narasimhan filtration of `E` with a factor. -/
 theorem phiPlus_eq_phase (F : HNFiltration s.P E) (hn : 0 < F.n) :
     s.phiPlus E = F.phase ⟨0, hn⟩ :=
@@ -256,6 +266,8 @@ theorem phiPlus_congr {E E' : C} (e : E ≅ E') : s.phiPlus E = s.phiPlus E' := 
   · simp [hE, hE.of_iso e.symm]
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
   have hn' := (F.ofIso e).n_pos fun h ↦ hE (h.of_iso e)
+  -- `ofIso` keeps `n := F.n` by definition, so `ofIso_phase`, stated over `Fin F.n`, applies
+  -- to the indices of `F.ofIso e` by `exact` (a `rw` could not change the index type)
   exact (s.phiPlus_eq_phase F (F.n_pos hE)).trans
     ((F.ofIso_phase e _).symm.trans (s.phiPlus_eq_phase (F.ofIso e) hn').symm)
 
@@ -265,6 +277,8 @@ theorem phiMinus_congr {E E' : C} (e : E ≅ E') : s.phiMinus E = s.phiMinus E' 
   · simp [hE, hE.of_iso e.symm]
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
   have hn' := (F.ofIso e).n_pos fun h ↦ hE (h.of_iso e)
+  -- `ofIso` keeps `n := F.n` by definition, so `ofIso_phase`, stated over `Fin F.n`, applies
+  -- to the indices of `F.ofIso e` by `exact` (a `rw` could not change the index type)
   exact (s.phiMinus_eq_phase F (F.n_pos hE)).trans
     ((F.ofIso_phase e _).symm.trans (s.phiMinus_eq_phase (F.ofIso e) hn').symm)
 
@@ -348,6 +362,8 @@ theorem phiPlus_shift (hE : ¬ IsZero E) (n : ℤ) : s.phiPlus (E⟦n⟧) = s.ph
   let G := F.shift n fun φ X ↦ (s.shift_int_iff φ _ X).2
   have hn' := G.n_pos fun h ↦ hE (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C n) _ h)
   rw [s.phiPlus_eq_phase G hn', s.phiPlus_eq_phase F (F.n_pos hE)]
+  -- `shift` keeps `n := F.n` by definition (`HNFiltration.shift_n`), so `shift_phase`,
+  -- stated over `Fin F.n`, applies to the indices of `G` by `exact`
   exact F.shift_phase n _ _
 
 /-- Shifting a nonzero object by `n` adds `n` to `φ⁻`. -/
@@ -357,6 +373,8 @@ theorem phiMinus_shift (hE : ¬ IsZero E) (n : ℤ) : s.phiMinus (E⟦n⟧) = s.
   let G := F.shift n fun φ X ↦ (s.shift_int_iff φ _ X).2
   have hn' := G.n_pos fun h ↦ hE (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C n) _ h)
   rw [s.phiMinus_eq_phase G hn', s.phiMinus_eq_phase F (F.n_pos hE)]
+  -- `shift` keeps `n := F.n` by definition (`HNFiltration.shift_n`), so `shift_phase`,
+  -- stated over `Fin F.n`, applies to the indices of `G` by `exact`
   exact F.shift_phase n _ _
 
 /-- For a distinguished triangle `A → E → B → A⟦1⟧` with `E` nonzero,
