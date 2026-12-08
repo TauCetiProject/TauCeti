@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # Averages of Lipschitz functions
@@ -55,12 +56,10 @@ theorem norm_sub_setAverage_le [SecondCountableTopologyEither E F] {c : ℝ≥0}
       ((measurableSet_toMeasurable μ s).inter measurableSet_closedBall)] with x hx
     have := hbound x hx.2
     linarith [norm_sub_norm_le (f x) (f y), norm_sub_rev (f y) (f x)]
-  have hpos : 0 < μ.real s := ENNReal.toReal_pos hs0 hs
-  have heq : f y - ⨍ x in s, f x ∂μ = (μ.real s)⁻¹ • ∫ x in s, (f y - f x) ∂μ := by
-    rw [setAverage_eq, integral_sub (integrableOn_const hs) hint, setIntegral_const, smul_sub,
-      inv_smul_smul₀ hpos.ne']
-  rw [heq, norm_smul, norm_inv, Real.norm_of_nonneg hpos.le, inv_mul_le_iff₀ hpos, mul_comm]
-  exact norm_setIntegral_le_of_norm_le_const hs.lt_top fun x hx ↦ hbound x (hsh hx)
+  obtain ⟨x₀, hx₀⟩ := nonempty_of_measure_ne_zero hs0
+  rw [← setAverage_const hs0 hs (f y), ← setAverage_sub (integrableOn_const hs) hint]
+  exact TauCeti.norm_setAverage_le_of_norm_le_const ((norm_nonneg _).trans (hbound x₀ (hsh hx₀)))
+    fun x hx ↦ hbound x (hsh hx)
 
 /-- **The average of a real Lipschitz function over a small set.** If `f` is `c`-Lipschitz and `s`
 is a set of finite positive measure in the closed ball of radius `h` about `y`, then the average of
