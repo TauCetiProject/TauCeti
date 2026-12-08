@@ -126,6 +126,7 @@ namespace AlgebraicGeometry.Scheme
 open TopologicalSpace
 
 /-- Over an affine open `U`, the nilradical of `X` is the nilradical of `Γ(X, U)`. -/
+@[simp]
 theorem nilradical_ideal {X : Scheme} (U : X.affineOpens) :
     X.nilradical.ideal U = _root_.nilradical Γ(X, U) := by
   ext a

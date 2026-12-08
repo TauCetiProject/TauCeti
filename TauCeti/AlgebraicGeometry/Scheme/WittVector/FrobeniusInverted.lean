@@ -358,6 +358,7 @@ theorem Hom.frobeniusInvertedWittVectorSheafMap_comp {Z : Scheme.{u}} (f : X ⟶
 /-- **Sections over affine opens.** For an affine morphism `f : X ⟶ Y` and an affine open `U` of
 `Y`, the map `W(𝒪_Y)[1/F] → f_* W(𝒪_X)[1/F]` on sections over `U` is the map
 `W(f^♯)[1/F] : W(Γ(Y, U))[1/F] → W(Γ(X, f⁻¹ U))[1/F]`. -/
+@[reassoc]
 theorem Hom.frobeniusInvertedWittVectorSheafMap_app_comp_affineIso_hom (f : X ⟶ Y)
     [IsAffineHom f] (U : Y.AffineZariskiSite) :
     (f.frobeniusInvertedWittVectorSheafMap p).hom.app (op U.toOpens) ≫
