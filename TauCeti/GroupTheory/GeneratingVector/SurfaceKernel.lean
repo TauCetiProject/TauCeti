@@ -257,6 +257,18 @@ theorem surfaceKernelHomEquiv_smul (g : G) (v : GenVector G σ) :
     surfaceKernelHomEquiv (g • v) = g • surfaceKernelHomEquiv v :=
   surfaceKernelHomEquiv_map (MulAut.conj g) v
 
+/-- The inverse of the correspondence is equivariant for the actions of `MulAut G`. -/
+@[simp]
+theorem surfaceKernelHomEquiv_symm_mulAut_smul (α : MulAut G) (φ : SurfaceKernelHom G σ) :
+    surfaceKernelHomEquiv.symm (α • φ) = α • surfaceKernelHomEquiv.symm φ :=
+  surfaceKernelHomEquiv_symm_map α φ
+
+/-- The inverse of the correspondence is equivariant for simultaneous conjugation. -/
+@[simp]
+theorem surfaceKernelHomEquiv_symm_smul (g : G) (φ : SurfaceKernelHom G σ) :
+    surfaceKernelHomEquiv.symm (g • φ) = g • surfaceKernelHomEquiv.symm φ :=
+  surfaceKernelHomEquiv_symm_map (MulAut.conj g) φ
+
 /-! ### Examples -/
 
 /-- When `σ` has a branch point, the trivial homomorphism is not a surface-kernel epimorphism:
