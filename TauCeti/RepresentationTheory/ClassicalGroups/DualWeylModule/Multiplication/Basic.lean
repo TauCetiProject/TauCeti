@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
 
 /-!
 # Multiplication of dual Weyl vectors
@@ -38,7 +39,10 @@ dual to the multiplication of semi-invariants. This file proves:
   `N' × N` matrix `z`, `C_N` and `C_{N'}` the multiplication matrices in `N` and in `N'` letters
   (`TauCeti.DualWeylModule.schurMatrix_kronecker_schurMatrix_mul_mulMatrix`);
 * it has a left inverse over every commutative ring, in particular over `ℤ`
-  (`TauCeti.DualWeylModule.exists_mul_mulMatrix_eq_one`).
+  (`TauCeti.DualWeylModule.exists_mul_mulMatrix_eq_one`);
+* it sends the image of the highest-weight vector of `ν` under a Schur matrix to the tensor
+  product of the corresponding images for `μ` and `μ'`
+  (`TauCeti.DualWeylModule.mulMatrix_mulVec_schurMatrix_mulVec_single_highestWeight`).
 
 All of these come from the uniqueness of coordinates in the standard basis. The left inverse
 rests on the factorisation of bideterminants
@@ -266,6 +270,22 @@ theorem exists_mul_mulMatrix_eq_one [DecidableEq (BoundedSSYT N ν)] :
         rw [hF T, ← ha T, ← ha' T, Finset.sum_mul_sum, Fintype.sum_prod_type]
         simp only [hL, smul_mul_smul_comm]
     _ = _ := by simp [Matrix.one_apply]
+
+/-- The multiplication matrix sends the image of the highest-weight vector of `ν` under the Schur
+matrix of `z` to the pure tensor of the corresponding images for `μ` and `μ'`. -/
+theorem mulMatrix_mulVec_schurMatrix_mulVec_single_highestWeight
+    [DecidableEq (BoundedSSYT N μ)] [DecidableEq (BoundedSSYT N μ')]
+    [DecidableEq (BoundedSSYT N ν)] (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
+    (hN : ν.colLen 0 ≤ N) (z : Matrix (Fin N) (Fin N) R) :
+    mulMatrix R N h *ᵥ (schurMatrix ν z *ᵥ Pi.single (BoundedSSYT.highestWeight ν hN) 1) =
+      fun p ↦ (schurMatrix μ z *ᵥ Pi.single (BoundedSSYT.highestWeight μ
+          ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hN)) 1) p.1 *
+        (schurMatrix μ' z *ᵥ Pi.single (BoundedSSYT.highestWeight μ'
+          ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hN)) 1) p.2 := by
+  rw [mulVec_mulVec, ← schurMatrix_kronecker_schurMatrix_mul_mulMatrix, ← mulVec_mulVec,
+    ← evalVector_one_eq_single_highestWeight, mulMatrix_mulVec_evalVector,
+    kronecker_mulVec_pureTensor, evalVector_one_eq_single_highestWeight,
+    evalVector_one_eq_single_highestWeight]
 
 end DualWeylModule
 

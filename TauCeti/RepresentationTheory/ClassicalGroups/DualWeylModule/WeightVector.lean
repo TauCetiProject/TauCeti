@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Combinatorics.Young.Kostka
 
 /-!
 # Weight vectors of dual Weyl modules
@@ -37,16 +39,26 @@ multiplying the `T`-th coordinate by `∏ a, x a ^ BoundedSSYT.weight T a`
   occurs at most `μ'.rowLen 0` times in any semistandard tableau of shape `μ'`, every pair
   `(T, T')` in the support of `mulMatrix R N h *ᵥ ζ` satisfies
   `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0`.
+* `TauCeti.DualWeylModule.exists_eq_smul_schurMatrix_permMatrix_mulVec_single`: over an additively
+  torsion-free commutative ring, a vector supported on tableaux in which every letter `a` occurs at
+  least `μ.rowLen (σ a)` times is a multiple of the Schur matrix of `σ.permMatrix` applied to the
+  highest-weight basis vector.
+* `TauCeti.DualWeylModule.exists_mulMatrix_mulVec_eq_schurMatrix_permMatrix_mulVec_single`: under
+  a weight inequality, the multiplication matrix sends a weight vector to a pure tensor whose first
+  factor is such a permuted highest-weight vector.
 
 ## Provenance
 
 Adapted and generalized from `New.GL.schur_diagonal_mulVec_eq_smul_of_toPoly_eq`,
 `New.GL.tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero`, and the weight lower bound in
+`New.GL.exists_comulMatrix_mulVec_eq_vec` in `src/Lib/GLn/Branching/NormBound.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), revision `72fead1`,
+where these results were stated over `ℤ` for products of general linear groups; here they are stated
+for `GL_N` in the standard bideterminant basis over any additively torsion-free commutative ring.
+The last two results are ported from `New.GL.eq_smul_weylEval_of_diagramWeight_le` and
 `New.GL.exists_comulMatrix_mulVec_eq_vec` in `src/Lib/GLn/Branching/NormBound.lean` of
-`grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
-revision `72fead1`, where these results were stated over `ℤ` for products of general linear
-groups; here they are stated for `GL_N` in the standard bideterminant basis over any additively
-torsion-free commutative ring.
+leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis,
+Apache 2.0) at commit `bc0e48a9c6`, which descends from `grh-lean`.
 -/
 
 public section
@@ -140,6 +152,122 @@ theorem le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
     w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0 := by
   rw [← weight_add_eq_of_mulMatrix_mulVec_ne_zero h hζ hT a]
   exact Nat.add_le_add_left (BoundedSSYT.weight_le_rowLen_zero T' a) _
+
+/-- A tableau whose weight is the row-length function of its shape is the highest-weight
+tableau. -/
+theorem _root_.TauCeti.BoundedSSYT.eq_highestWeight_of_weight_eq (hN : μ.colLen 0 ≤ N)
+    {T : BoundedSSYT N μ} (hT : ∀ a, BoundedSSYT.weight T a = μ.rowLen a) :
+    T = BoundedSSYT.highestWeight μ hN := by
+  refine Subtype.ext ((SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen ?_).trans
+    (BoundedSSYT.val_highestWeight μ hN).symm)
+  ext i
+  by_cases hi : i < N
+  · simpa using hT ⟨i, hi⟩
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hN.trans (not_lt.mp hi)),
+      ← BoundedSSYT.mapDomain_weight, Finsupp.mapDomain_of_notMem_range]
+    rintro ⟨a, rfl⟩
+    exact hi a.isLt
+
+/-- The highest-weight tableau has weight equal to the row lengths of its shape. -/
+theorem _root_.TauCeti.BoundedSSYT.weight_highestWeight (hN : μ.colLen 0 ≤ N) (a : Fin N) :
+    BoundedSSYT.weight (BoundedSSYT.highestWeight μ hN) a = μ.rowLen a := by
+  rw [BoundedSSYT.weight_apply, BoundedSSYT.val_highestWeight,
+    SemistandardYoungTableau.content_highestWeight]
+
+/-- The highest-weight basis vector is a weight vector of weight `μ.rowLen`. -/
+theorem schurMatrix_diagonal_mulVec_single_highestWeight [DecidableEq (BoundedSSYT N μ)]
+    (hN : μ.colLen 0 ≤ N) (x : Fin N → R) :
+    schurMatrix μ (diagonal x) *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1 =
+      (∏ a, x a ^ μ.rowLen a) • Pi.single (BoundedSSYT.highestWeight μ hN) 1 :=
+  schurMatrix_diagonal_mulVec_eq_smul_of_support (fun T hT a ↦ by
+    obtain rfl : T = BoundedSSYT.highestWeight μ hN := by
+      by_contra hne
+      exact hT (Pi.single_eq_of_ne hne _)
+    exact BoundedSSYT.weight_highestWeight hN a) x
+
+/-- Moving a weight vector of weight `w` by the Schur matrix of the permutation matrix of `σ`
+gives a weight vector of weight `w ∘ σ`. -/
+theorem schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
+    {ζ : BoundedSSYT N μ → R} {w : Fin N → ℕ}
+    (hζ : ∀ x : Fin N → R, schurMatrix μ (diagonal x) *ᵥ ζ = (∏ a, x a ^ w a) • ζ)
+    (σ : Equiv.Perm (Fin N)) (x : Fin N → R) :
+    schurMatrix μ (diagonal x) *ᵥ (schurMatrix μ (σ.permMatrix R) *ᵥ ζ) =
+      (∏ a, x a ^ w (σ a)) • (schurMatrix μ (σ.permMatrix R) *ᵥ ζ) := by
+  have hcomm : diagonal x * σ.permMatrix R = σ.permMatrix R * diagonal (x ∘ σ.symm) := by
+    ext i j
+    rw [diagonal_mul, mul_diagonal]
+    simp only [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
+      Option.mem_def, Option.some.injEq, Function.comp_apply]
+    split_ifs with h
+    · subst h
+      simp
+    · simp
+  rw [mulVec_mulVec, ← schurMatrix_mul, hcomm, schurMatrix_mul,
+    ← mulVec_mulVec, hζ, mulVec_smul]
+  congr 1
+  exact Fintype.prod_equiv σ.symm _ _ fun a ↦ by simp
+
+
+/-- Over an additively torsion-free commutative ring, a vector supported on tableaux in which
+every letter `a` occurs at least `μ.rowLen (σ a)` times is a multiple of the image of the
+highest-weight basis vector under the Schur matrix of the permutation matrix of `σ`. -/
+theorem exists_eq_smul_schurMatrix_permMatrix_mulVec_single [IsAddTorsionFree R]
+    [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N) (σ : Equiv.Perm (Fin N))
+    {v : BoundedSSYT N μ → R}
+    (hv : ∀ T, v T ≠ 0 → ∀ a, μ.rowLen (σ a) ≤ BoundedSSYT.weight T a) :
+    ∃ c : R, v = c • (schurMatrix μ (σ.permMatrix R) *ᵥ
+      Pi.single (BoundedSSYT.highestWeight μ hN) 1) := by
+  -- The weights add up to `μ.card` on both sides, so the inequalities are equalities.
+  have hexact (T : BoundedSSYT N μ) (hT : v T ≠ 0) (a : Fin N) :
+      BoundedSSYT.weight T a = μ.rowLen (σ a) := by
+    have hsum : ∑ a, μ.rowLen (σ a) = ∑ a, BoundedSSYT.weight T a := by
+      rw [BoundedSSYT.sum_weight, Equiv.sum_comp σ (fun a ↦ μ.rowLen a),
+        YoungDiagram.card_eq_sum_range_rowLen μ hN, Fin.sum_univ_eq_sum_range]
+    exact ((Finset.sum_eq_sum_iff_of_le fun a _ ↦ hv T hT a).mp hsum a (mem_univ a)).symm
+  -- Moving `v` by the inverse permutation gives a vector of the highest weight.
+  set v' := schurMatrix μ ((σ⁻¹).permMatrix R) *ᵥ v with hv'
+  have hw : ∀ x : Fin N → R, schurMatrix μ (diagonal x) *ᵥ v' = (∏ a, x a ^ μ.rowLen a) • v' :=
+    fun x ↦ by
+      have h0 := schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
+        (schurMatrix_diagonal_mulVec_eq_smul_of_support (w := fun a ↦ μ.rowLen (σ a)) hexact)
+        σ⁻¹ x
+      simpa only [Equiv.Perm.inv_def, Equiv.apply_symm_apply, hv'] using h0
+  have hsingle : v' = v' (BoundedSSYT.highestWeight μ hN) •
+      Pi.single (BoundedSSYT.highestWeight μ hN) 1 := by
+    ext T
+    by_cases hT : T = BoundedSSYT.highestWeight μ hN
+    · subst hT
+      simp
+    · have : v' T = 0 := by
+        by_contra hne
+        exact hT (BoundedSSYT.eq_highestWeight_of_weight_eq hN fun a ↦
+          weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul hw hne a)
+      simp [this, hT]
+  refine ⟨v' (BoundedSSYT.highestWeight μ hN), ?_⟩
+  rw [← mulVec_smul, ← hsingle, hv', mulVec_mulVec, ← schurMatrix_mul,
+    ← Matrix.permMatrix_mul, inv_mul_cancel, Matrix.permMatrix_one, schurMatrix_one, one_mulVec]
+
+
+/-- If a weight vector `ζ` for `ν` has weight `w` with `μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a`
+whenever `μ.rowLen (σ a) ≠ 0`, the multiplication matrix sends `ζ` to a pure tensor whose `μ`-factor
+is the image of the highest-weight basis vector under the Schur matrix of `σ.permMatrix`. -/
+theorem exists_mulMatrix_mulVec_eq_schurMatrix_permMatrix_mulVec_single [IsAddTorsionFree R]
+    [DecidableEq (BoundedSSYT N μ)] (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
+    (hN : μ.colLen 0 ≤ N) (σ : Equiv.Perm (Fin N)) {ζ : BoundedSSYT N ν → R} {w : Fin N → ℕ}
+    (hζ : ∀ x : Fin N → R, schurMatrix ν (diagonal x) *ᵥ ζ = (∏ a, x a ^ w a) • ζ)
+    (hw : ∀ a, μ.rowLen (σ a) ≠ 0 → μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a) :
+    ∃ b : BoundedSSYT N μ' → R, mulMatrix R N h *ᵥ ζ = fun p ↦
+      (schurMatrix μ (σ.permMatrix R) *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1) p.1 *
+        b p.2 := by
+  have hcol (T' : BoundedSSYT N μ') := exists_eq_smul_schurMatrix_permMatrix_mulVec_single hN σ
+    (v := fun T ↦ (mulMatrix R N h *ᵥ ζ) (T, T')) fun T hT a ↦ by
+      by_cases ha : μ.rowLen (σ a) = 0
+      · simp [ha]
+      · have := le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero h hζ hT a
+        have := hw a ha
+        omega
+  choose b hb using hcol
+  exact ⟨b, funext fun p ↦ by simpa [mul_comm] using congrFun (hb p.2) p.1⟩
 
 end DualWeylModule
 
