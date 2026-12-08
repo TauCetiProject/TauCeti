@@ -231,6 +231,16 @@ theorem vars_union : (C ∪ D).vars = C.vars ∪ D.vars := by
 theorem vars_mono (h : C ⊆ D) : C.vars ⊆ D.vars :=
   Finset.image_subset_image h
 
+/-- The variable of `l` still occurs in `C` after erasing `l` exactly when `C` contains the
+negation of `l`. -/
+theorem fst_mem_vars_erase_iff : l.1 ∈ vars (C.erase l) ↔ l.negate ∈ C := by
+  obtain ⟨v, b⟩ := l
+  simp only [mem_vars, Finset.mem_erase, Literal.negate_mk]
+  constructor
+  · rintro ⟨c, hcb, hc⟩
+    cases b <;> cases c <;> simp_all
+  · exact fun h ↦ ⟨!b, by simp, h⟩
+
 end Clause
 
 namespace CNF
@@ -271,6 +281,19 @@ clause. -/
 theorem satisfies_congr [DecidableEq V] (h : ∀ v ∈ C.vars, τ v = τ' v) :
     Satisfies τ C ↔ Satisfies τ' C :=
   exists_congr fun l ↦ and_congr_right fun hl ↦ by rw [h l.1 (Clause.mem_vars_of_mem hl)]
+
+/-- Changing an assignment at a variable that does not occur in a clause does not change whether
+the clause is satisfied. -/
+theorem satisfies_update_iff_of_notMem_vars [DecidableEq V] {v : V} {b : Bool}
+    (hv : v ∉ C.vars) : Satisfies (Function.update τ v b) C ↔ Satisfies τ C :=
+  satisfies_congr fun _ hw ↦ Function.update_of_ne (ne_of_mem_of_not_mem hw hv) _ _
+
+/-- If `τ` satisfies `C` without the literal `l` and `C` does not contain the negation of `l`,
+then `C` is satisfied however the value of `τ` at the variable of `l` is changed. -/
+theorem satisfies_update_of_satisfies_erase [DecidableEq V] {l : Literal V} {b : Bool}
+    (h : Satisfies τ (C.erase l)) (hl : l.negate ∉ C) : Satisfies (Function.update τ l.1 b) C :=
+  ((satisfies_update_iff_of_notMem_vars (mt Clause.fst_mem_vars_erase_iff.1 hl)).2 h).mono
+    (Finset.erase_subset _ _)
 
 /-! ### Models -/
 
