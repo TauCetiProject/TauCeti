@@ -12,9 +12,10 @@ public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
 
 A based chart in a division algebra is generating if its canonical map from the skew
 field of fractions is surjective. Fix a form-preserving isomorphism from the chart's
-lattice to the initial lattice. A chart in the initial skew field generates that field
-exactly when a unique algebra automorphism carries the reindexed initial monomials to
-the chart's monomials.
+lattice to the initial lattice. The chart generates its ambient division algebra exactly
+when a unique algebra equivalence from the initial skew field carries the reindexed
+initial monomials to the chart's monomials. For a chart in the initial skew field, this
+equivalence is the automorphism in the toric-frame criterion.
 
 When the parameter has infinite order, `BasedChart.form_eq_of_map_monomial` recovers
 preservation of the integral forms from the monomial formula, giving the toric-frame
@@ -75,7 +76,7 @@ theorem IsGenerating.algEquiv_monomial {M : BasedChart u Λ D} (h : M.IsGenerati
 
 /-- A chart whose monomials are the images of the canonical monomials under an algebra
 equivalence from the skew field of fractions is generating. -/
-theorem isGenerating_of_algEquiv (M : BasedChart u Λ D) (f : F ≃ₐ[R] D)
+theorem isGenerating_of_algEquiv_monomial (M : BasedChart u Λ D) (f : F ≃ₐ[R] D)
     (hf : ∀ a, f ((oreLocalization u Λ).monomial a : F) = M.monomial a) :
     M.IsGenerating := by
   rw [isGenerating_iff, ← M.eq_liftOreLocalization (φ := f.toAlgHom) hf]
@@ -83,7 +84,7 @@ theorem isGenerating_of_algEquiv (M : BasedChart u Λ D) (f : F ≃ₐ[R] D)
 
 /-- Generating charts are precisely those extending the canonical monomials through an
 algebra equivalence from the skew field of fractions. The equivalence is unique. -/
-theorem isGenerating_iff_existsUnique_algEquiv (M : BasedChart u Λ D) :
+theorem isGenerating_iff_existsUnique_algEquiv_monomial (M : BasedChart u Λ D) :
     M.IsGenerating ↔ ∃! f : F ≃ₐ[R] D,
       ∀ a, f ((oreLocalization u Λ).monomial a : F) = M.monomial a := by
   constructor
@@ -93,13 +94,13 @@ theorem isGenerating_iff_existsUnique_algEquiv (M : BasedChart u Λ D) :
     rw [h.algEquiv_toAlgHom]
     exact M.eq_liftOreLocalization (φ := f.toAlgHom) hf
   · rintro ⟨f, hf, _⟩
-    exact M.isGenerating_of_algEquiv f hf
+    exact M.isGenerating_of_algEquiv_monomial f hf
 
 /-- The canonical based chart generates its skew field of fractions. -/
 @[simp]
 theorem isGenerating_oreLocalization :
     (oreLocalization u Λ).IsGenerating :=
-  (oreLocalization u Λ).isGenerating_of_algEquiv AlgEquiv.refl fun _ ↦ rfl
+  (oreLocalization u Λ).isGenerating_of_algEquiv_monomial AlgEquiv.refl fun _ ↦ rfl
 
 /-- Reindexing a chart by a lattice isomorphism preserves generation. -/
 @[simp]
@@ -110,23 +111,23 @@ theorem isGenerating_reindex (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e 
   exact Function.Surjective.of_comp_iff _ (oreLocalizationCongr (u := u) e he).symm.surjective
 
 /-- For a fixed isometry from a chart's lattice to the initial lattice, the chart generates
-the initial skew field exactly when an ambient automorphism carries the initial monomials
-to the given monomials via that isometry. The automorphism is unique for this isometry. -/
-theorem isGenerating_iff_existsUnique_algEquiv_monomial_reindex (M : BasedChart u Λ F')
+its ambient division algebra exactly when a unique algebra equivalence from the initial
+skew field carries the reindexed initial monomials to the chart's monomials. -/
+theorem isGenerating_iff_existsUnique_algEquiv_monomial_reindex (M : BasedChart u Λ D)
     (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b) :
-    M.IsGenerating ↔ ∃! f : F' ≃ₐ[R] F',
+    M.IsGenerating ↔ ∃! f : F' ≃ₐ[R] D,
       ∀ a, f ((oreLocalization u Λ').monomial (e a) : F') = M.monomial a := by
-  rw [← isGenerating_reindex e he, isGenerating_iff_existsUnique_algEquiv]
+  rw [← isGenerating_reindex e he, isGenerating_iff_existsUnique_algEquiv_monomial]
   apply existsUnique_congr
   intro f
   simp only [reindex_monomial]
   exact ⟨fun h a ↦ by simpa using h (e a), fun h a ↦ by simpa using h (e.symm a)⟩
 
-/-- At an infinite-order parameter, the toric-frame monomial formula holds precisely
-for generating charts whose form is the pullback of the initial form along a lattice
-isomorphism. -/
-theorem exists_toricFrame_iff (M : BasedChart u Λ F') (hu : ¬ IsOfFinOrder u) :
-    (∃ (e : L ≃ₗ[ℤ] L') (f : F' ≃ₐ[R] F'),
+/-- At an infinite-order parameter, the toric-frame monomial formula with an algebra
+equivalence from the initial skew field holds precisely for generating charts whose form
+is the pullback of the initial form along a lattice isomorphism. -/
+theorem exists_toricFrame_iff (M : BasedChart u Λ D) (hu : ¬ IsOfFinOrder u) :
+    (∃ (e : L ≃ₗ[ℤ] L') (f : F' ≃ₐ[R] D),
       ∀ a, f ((oreLocalization u Λ').monomial (e a) : F') = M.monomial a) ↔
       M.IsGenerating ∧ ∃ e : L ≃ₗ[ℤ] L', ∀ a b, Λ' (e a) (e b) = Λ a b := by
   constructor
@@ -134,7 +135,8 @@ theorem exists_toricFrame_iff (M : BasedChart u Λ F') (hu : ¬ IsOfFinOrder u) 
     have he : ∀ a b, Λ' (e a) (e b) = Λ a b :=
       M.form_eq_of_map_monomial (oreLocalization u Λ') hu e.toAddMonoidHom f.toAlgHom hf
     refine ⟨(isGenerating_reindex e he M).mp
-      ((M.reindex e he).isGenerating_of_algEquiv f fun a ↦ by simpa using hf (e.symm a)), e, he⟩
+      ((M.reindex e he).isGenerating_of_algEquiv_monomial f fun a ↦ by
+        simpa using hf (e.symm a)), e, he⟩
   · rintro ⟨hM, e, he⟩
     obtain ⟨f, hf, _⟩ := (M.isGenerating_iff_existsUnique_algEquiv_monomial_reindex e he).mp hM
     exact ⟨e, f, hf⟩
