@@ -74,6 +74,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords`: its recorded points lie on the
   levels `max (f y) (c i)`.
 * `tendsto_upperLevelPoint_of_tendsto_broken`: broken convergence gives convergence of the records.
+* `tendsto_upperLevelPoint_flow_atTop`: the records of the points of a trajectory converge to the
+  record of the broken half-trajectory stopping at its target.
 * `IsMorseSmale.closure_morseUnstableRecords`: the compactified unstable manifold is the space of
   broken half-trajectories.
 * `IsMorseSmale.isCompact_morseBrokenUnstableRecords`,
@@ -347,6 +349,42 @@ theorem tendsto_upperLevelPoint_of_tendsto_broken {p : M} {c : ι → ℝ}
     rw [ht, hwi] at hval
     exact hX.tendsto_upperLevelPoint_of_tendsto_flow hyr hval.1 hval.2 (hc i) ht hwi hu
       (s := fun _ ↦ 0) (by simpa only [Flow.map_zero_apply] using hlim) hbelow
+
+/-- **The records of the points of a trajectory converge to the record of the broken
+half-trajectory ending at its target.** Let `p` lie on a trajectory from `x` to `z`, and let the
+levels `c i` lie below `f x` and avoid `f z`. As `t → ∞`, the upper level
+points of `flow t p` converge to the points of the trajectory on the levels above `f z`, and to `z`
+on the levels below. This is the case of a single trajectory in
+`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_tendsto_broken`, with no regularity
+asked of the levels other than avoiding `f z`. -/
+theorem tendsto_upperLevelPoint_flow_atTop {c : ι → ℝ} {x z p : M}
+    (hp : p ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet z) (hcz : ∀ i, c i ≠ f z)
+    (hcx : ∀ i, c i < f x) :
+    Tendsto (fun t i ↦ hX.upperLevelPoint (c i) (hX.flow t p)) atTop
+      (𝓝 fun i ↦ if f z < c i then hX.levelPoint (c i) p else z) := by
+  rcases eq_or_ne x z with rfl | hxz
+  · -- A trajectory from `x` back to itself is the rest point `x`, recorded by `x` on every level.
+    obtain rfl := hX.eq_of_mem_unstableSet_inter_stableSet hp
+    have hfix (t : ℝ) : hX.flow t p = p :=
+      hX.flow_apply_of_mfderiv_eq_zero (hX.mfderiv_eq_zero_of_mem_unstableSet hp.1) t
+    refine tendsto_const_nhds.congr fun t ↦ funext fun i ↦ ?_
+    rw [hfix, hX.upperLevelPoint_of_le (hcx i).le]
+    simp only [(hcx i).not_gt, ↓reduceIte]
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  have hlim : Tendsto (fun t ↦ hX.flow t p) atTop (𝓝 z) := Flow.mem_stableSet.1 hp.2
+  refine tendsto_pi_nhds.2 fun i ↦ ?_
+  split_ifs with hzi
+  · -- Above the level of `z`, the orbit eventually lies below `c i`, and its upper level point is
+    -- then the point of the trajectory on that level.
+    have hex := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hp hzi (hcx i)).exists
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [((hcont.tendsto z).comp hlim).eventually (gt_mem_nhds hzi)] with t ht
+    rw [hX.upperLevelPoint_of_lt ht, hX.levelPoint_flow hxz hp hex]
+  · -- Below the level of `z`, the upper level point is the point of the orbit itself.
+    have hiz : c i < f z := lt_of_le_of_ne (not_lt.1 hzi) (hcz i)
+    refine hlim.congr fun t ↦ (hX.upperLevelPoint_of_le ?_).symm
+    exact hiz.le.trans (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxz
+      (Flow.isInvariant_unstableSet_inter_stableSet hX.flow x z t hp)).1.le
 
 /-! ### The compactified unstable manifold -/
 
