@@ -271,7 +271,8 @@ theorem timeDependentSuspension_timeDependentFlowBoxPushforward
   let M : (ℝ × E) ≃L[ℝ] ℝ × E := .ofContinuousLinearMap
     (fderiv ℝ (timeDependentFlowBox hv τ₀).symm q)
     (fderiv ℝ (timeDependentFlowBox hv τ₀) ((timeDependentFlowBox hv τ₀).symm q)) h₁ h₂
-  rw [VectorField.pullback_eq_of_fderiv_eq (M := M) rfl,
+  rw [VectorField.pullback_eq_of_fderiv_eq (M := M)
+      (ContinuousLinearMap.ext fun _ ↦ by simp [M]),
     ContinuousLinearEquiv.symm_ofContinuousLinearMap,
     ContinuousLinearEquiv.coe_ofContinuousLinearMap,
     fderiv_timeDependentFlowBox_timeDependentSuspension hvs, Homeomorph.apply_symm_apply]
@@ -292,10 +293,11 @@ theorem isIntegralCurveOn_timeDependentFlowBox_comp_iff
     have h := (D.symm.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
     simp only [D, coe_timeDependentFlowBoxDiffeomorph,
       coe_timeDependentFlowBoxDiffeomorph_symm] at hinv h
-    rw [← comp_assoc, Homeomorph.symm_comp_self, id_comp, comp_apply,
-      ← fderiv_timeDependentFlowBox_timeDependentSuspension hvs, ← ContinuousLinearMap.comp_apply,
-      hinv] at h
-    simpa using h
+    -- The inverse differential sends `(1, Ψ_* w)` at `Ψ (γ t)` back to `(1, w)` at `γ t`.
+    have hback := DFunLike.congr_fun hinv (timeDependentSuspension w (γ t))
+    rw [ContinuousLinearMap.comp_apply, fderiv_timeDependentFlowBox_timeDependentSuspension hvs,
+      ContinuousLinearMap.id_apply] at hback
+    simpa only [← comp_assoc, Homeomorph.symm_comp_self, id_comp, comp_apply, hback] using h
   · have h := (D.differentiable one_ne_zero (γ t)).hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
     simp only [D, coe_timeDependentFlowBoxDiffeomorph] at h
     rwa [fderiv_timeDependentFlowBox_timeDependentSuspension hvs] at h

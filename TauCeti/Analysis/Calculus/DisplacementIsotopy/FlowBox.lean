@@ -82,10 +82,10 @@ theorem TauCeti.isIntegralCurve_timeDependentSuspension_timeDependentFlowBoxPush
       (fun _ ↦ timeDependentSuspension
         (timeDependentFlowBoxPushforward hv τ₀ (displacementIsotopyGenerator hu hc hρ))) := by
   rw [← isIntegralCurveOn_univ]
-  have h := (isIntegralCurveOn_univ.2
+  have hΨ := (isIntegralCurveOn_univ.2
     (isIntegralCurve_timeDependentSuspension_displacementIsotopyGenerator hu hc hρ hρd w)
     ).timeDependentFlowBox_comp (hv := hv) (τ₀ := τ₀) hvs
-  simpa [Function.comp_def] using h
+  simpa [Function.comp_def] using hΨ
 
 /-- **The transit map of the steered field across the slab is `φ(τ₀, τ₁) ∘ h`**: for a jointly
 `C¹` field `v` and a `C¹` cutoff `ρ` with `ρ τ₀ = 0` and `ρ τ₁ = 1`, `τ₀ ≤ τ₁`, an integral curve
