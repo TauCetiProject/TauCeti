@@ -145,7 +145,7 @@ private theorem eval₂_mfderiv_coe_mfderiv_smul_isotropy (h : σ.IsMultiplicati
 /-! ### The kernel of the restricted form -/
 
 /-- **The kernel of the form restricted to a level.** For a nondegenerate multiplicative form `Ω`
-on the arrows and a symplectic form `σ` multiplicative for the action, at every point `z` of the
+on the arrows and a nondegenerate form `σ` multiplicative for the action, at every point `z` of the
 level `Z = μ⁻¹(ξ)` of a regular value `ξ`, the kernel of the restriction `i^* σ` of `σ` to `Z` is
 the tangent space of the orbit `Γ_ξ · z` of the isotropy group, the range of the differential at
 the unit of `h ↦ h · z`. -/
