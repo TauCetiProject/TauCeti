@@ -10,9 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Analysis.Meromorphic.Rescale
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import TauCeti.Analysis.Normed.Module.BackwardRecurrence
 
 /-!
 # Negative integral slopes for analytic difference equations
@@ -34,7 +32,7 @@ bounded weighted sequences, where sufficiently late coefficients give a contract
 
 public noncomputable section
 
-open Filter Function HahnSeries
+open Function HahnSeries
 open scoped BoundedContinuousFunction Matrix NNReal Topology
 
 namespace TauCeti.meromorphicGerms
@@ -43,118 +41,24 @@ section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
-/-- The weighted backward recurrence is contractive on a sufficiently late tail. -/
-private theorem existsUnique_bounded_backward_tail {q : ℂ} (hq : ‖q‖ < 1)
-    (d : ℕ) (B : E →L[ℂ] E) (b : ℕ →ᵇ E) :
-    ∃ N : ℕ, ∃! x : ℕ →ᵇ E, ∀ n,
-      x n = q ^ (n + N) • B (x (n + d)) + b (n + N) := by
-  have ht : Tendsto (fun n : ℕ ↦ ‖q‖ ^ n * ‖B‖) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).mul_const ‖B‖
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (ht.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1/2)))
-  have hc (n : ℕ) : ‖q‖ ^ (n + N) * ‖B‖ ≤ 1/2 := (hN _ (by omega)).le
-  have hmul (n : ℕ) (v : E) : ‖q ^ (n + N) • B v‖ ≤ (1/2 : ℝ) * ‖v‖ := by
-    rw [norm_smul, norm_pow]
-    calc
-      _ ≤ ‖q‖ ^ (n + N) * (‖B‖ * ‖v‖) :=
-        mul_le_mul_of_nonneg_left (B.le_opNorm v) (by positivity)
-      _ ≤ _ := by
-        rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right (hc n) (norm_nonneg _)
-  let F (x : ℕ →ᵇ E) : ℕ →ᵇ E := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun n ↦ q ^ (n + N) • B (x (n + d)) + b (n + N)) (‖x‖ / 2 + ‖b‖) fun n ↦ by
-      refine (norm_add_le ..).trans (add_le_add ?_ (b.norm_coe_le_norm _))
-      rw [div_eq_mul_inv, mul_comm, ← one_div]
-      exact (hmul n _).trans (mul_le_mul_of_nonneg_left (x.norm_coe_le_norm _)
-        (by norm_num : (0 : ℝ) ≤ 1/2))
-  have hF (x : ℕ →ᵇ E) (n : ℕ) : F x n = q ^ (n + N) • B (x (n + d)) + b (n + N) :=
-    by simp [F]
-  have hcon : ContractingWith (1/2) F := by
-    refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-    rw [dist_eq_norm, dist_eq_norm, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
-    refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun n ↦ ?_
-    simp only [sub_apply, hF, add_sub_add_right_eq_sub,
-      ← smul_sub, ← map_sub]
-    exact (hmul n _).trans (mul_le_mul_of_nonneg_left ((x - y).norm_coe_le_norm _) (by norm_num))
-  refine ⟨N, hcon.fixedPoint F, fun n ↦ ?_, fun x hx ↦ hcon.fixedPoint_unique ?_⟩
-  · rw [← hF, hcon.fixedPoint_isFixedPt.eq]
-  · ext n
-    exact (hF x n).trans (hx n).symm
-
-/-- Fill the finite prefix of a contracting tail using the backward recurrence. -/
-private def extendBackward (q : ℂ) (d : ℕ) (hd : 0 < d) (B : E →L[ℂ] E)
-    (b : ℕ →ᵇ E) (N : ℕ) (tail : ℕ →ᵇ E) (n : ℕ) : E :=
-  if n < N then q ^ n • B (extendBackward q d hd B b N tail (n + d)) + b n
-  else tail (n - N)
-termination_by N - n
-decreasing_by omega
-
-omit [CompleteSpace E] in
-private theorem extendBackward_eq (q : ℂ) (d : ℕ) (hd : 0 < d) (B : E →L[ℂ] E)
-    (b : ℕ →ᵇ E) (N : ℕ) (tail : ℕ →ᵇ E)
-    (ht : ∀ n, tail n = q ^ (n + N) • B (tail (n + d)) + b (n + N)) (n : ℕ) :
-    extendBackward q d hd B b N tail n =
-      q ^ n • B (extendBackward q d hd B b N tail (n + d)) + b n := by
-  by_cases hn : n < N
-  · rw [extendBackward, ite_eq_left hn]
-  · have hnd : ¬ n + d < N := by omega
-    have h₁ : extendBackward q d hd B b N tail n = tail (n - N) := by
-      rw [extendBackward, ite_eq_right hn]
-    have h₂ : extendBackward q d hd B b N tail (n + d) = tail (n + d - N) := by
-      rw [extendBackward, ite_eq_right hnd]
-    rw [h₁, h₂, ht (n - N), Nat.sub_add_cancel (by omega : N ≤ n)]
-    rw [show n - N + d = n + d - N by omega]
-
-/-- With bounded forcing, the entire backward recurrence has one bounded solution. -/
-private theorem existsUnique_bounded_backward {q : ℂ} (hq : ‖q‖ < 1)
-    {d : ℕ} (hd : 0 < d) (B : E →L[ℂ] E) (b : ℕ →ᵇ E) :
-    ∃! x : ℕ →ᵇ E, ∀ n, x n = q ^ n • B (x (n + d)) + b n := by
-  obtain ⟨N, tail, ht, hu⟩ := existsUnique_bounded_backward_tail hq d B b
-  let x := extendBackward q d hd B b N tail
-  have hb (n : ℕ) : ‖x n‖ ≤ ‖tail‖ + ∑ k ∈ Finset.range N, ‖x k‖ := by
-    by_cases hn : n < N
-    · exact (Finset.single_le_sum (f := fun k ↦ ‖x k‖) (fun _ _ ↦ norm_nonneg _)
-        (Finset.mem_range.mpr hn)).trans (le_add_of_nonneg_left (norm_nonneg tail))
-    · have he : x n = tail (n - N) := by
-        dsimp only [x]
-        rw [extendBackward, ite_eq_right hn]
-      rw [he]
-      exact (tail.norm_coe_le_norm _).trans (le_add_of_nonneg_right (by positivity))
-  let X := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete x _ hb
-  have hX (n : ℕ) : X n = q ^ n • B (X (n + d)) + b n :=
-    extendBackward_eq q d hd B b N tail ht n
-  refine ⟨X, hX, fun y hy ↦ ?_⟩
-  have htail : ∀ n, y (n + N) = tail n := by
-    let shift := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-      (fun n ↦ y (n + N)) ‖y‖ (fun _ ↦ y.norm_coe_le_norm _)
-    have hs (n : ℕ) : shift n = q ^ (n + N) • B (shift (n + d)) + b (n + N) := by
-      simpa [shift, Nat.add_right_comm] using hy (n + N)
-    exact fun n ↦ congrArg (fun z : ℕ →ᵇ E ↦ z n) (hu shift hs)
-  ext n
-  suffices ∀ k m : ℕ, N - m = k → y m = X m from this (N - n) n rfl
-  intro k
-  induction k using Nat.strong_induction_on with
-  | ind k ih =>
-    intro m hm
-    by_cases h : m < N
-    · rw [hy m, hX m, ih (N - (m + d)) (by omega) (m + d) rfl]
-    · have he : X m = tail (m - N) := by
-        simp only [X, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete, x]
-        rw [extendBackward, ite_eq_right h]
-      rw [he, ← htail, Nat.sub_add_cancel (by omega)]
-
 omit [CompleteSpace E] in
 private theorem weighted_backward_iff {q r : ℂ} (hr : r ≠ 0) (d n : ℕ) (C : E ≃L[ℂ] E)
     (u v w : E) :
     r ^ n • u = q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
       (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) ↔ q ^ (n + d) • v - C u = w := by
   have hc : (r ^ d)⁻¹ * r ^ (n + d) = r ^ n := by
-    rw [pow_add, mul_left_comm, inv_mul_cancel₀ (pow_ne_zero d hr), mul_one]
-  rw [smul_apply, ContinuousLinearEquiv.coe_coe, map_smul, map_smul]
-  simp only [smul_smul, div_eq_mul_inv, neg_mul, mul_assoc, hc]
-  rw [← mul_assoc, ← pow_add, mul_comm (q ^ (n + d)) (r ^ n), neg_smul,
-    ← smul_smul, ← sub_eq_add_neg, ← smul_sub,
-    ← map_smul, ← map_sub, smul_right_inj (pow_ne_zero n hr), C.eq_symm_apply]
-  rw [eq_sub_iff_add_eq, sub_eq_iff_eq_add, add_comm w, eq_comm]
+    rw [pow_add]
+    field_simp [pow_ne_zero d hr]
+  have hq : q ^ n * (r ^ (n + d) * (q ^ d / r ^ d)) = r ^ n * q ^ (n + d) := by
+    simp only [pow_add]
+    field_simp [pow_ne_zero d hr]
+  have hweighted :
+      q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
+        (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) =
+        r ^ n • C.symm (q ^ (n + d) • v - w) := by
+    simp [smul_apply, map_smul, sub_eq_add_neg, smul_smul, hq, neg_mul, hc, neg_smul]
+  rw [hweighted, smul_right_inj (pow_ne_zero n hr), C.eq_symm_apply]
+  constructor <;> intro h <;> linear_combination (norm := abel) -h
 
 /-- A Taylor tail of geometric growth has a solution of geometric growth. -/
 private theorem exists_weighted_backward {q r : ℂ} (hq : ‖q‖ < 1) (hr : r ≠ 0)
@@ -215,8 +119,31 @@ theorem rescaleSubMonomial_apply (q : ℂˣ) (d : ℕ) (C : Matrix ι ι ℂ) (x
       coordinate (0 : ℂ) ^ d * ∑ j, C i j • x j := by
   simp [rescaleSubMonomial, smul_eq_mul]
 
+private theorem coeff_laurentSeries_smul (c : ℂ) (x : K) (m : ℤ) :
+    (laurentSeries 0 (c • x)).coeff m = c * (laurentSeries 0 x).coeff m := by
+  rw [Algebra.smul_def, map_mul, AlgHom.commutes, LaurentSeries.algebraMap_apply,
+    HahnSeries.C_apply, HahnSeries.coeff_single_zero_mul]
+
+/-- The Laurent coefficient of the normalized difference operator in each coordinate. -/
+theorem coeff_laurentSeries_rescaleSubMonomial (q : ℂˣ) (d : ℕ) (C : Matrix ι ι ℂ)
+    (x : ι → K) (i : ι) (m : ℤ) :
+    (laurentSeries 0 (rescaleSubMonomial q d C x i)).coeff m =
+      (q : ℂ) ^ m * (laurentSeries 0 (x i)).coeff m -
+        ∑ j, C i j * (laurentSeries 0 (x j)).coeff (m - d) := by
+  simp only [rescaleSubMonomial_apply, map_sub, map_mul, map_pow, laurentSeries_coordinate,
+    HahnSeries.coeff_sub, laurentSeries_rescale, TauCeti.LaurentSeries.coeff_rescale,
+    Units.val_zpow_eq_zpow_val]
+  congr 1
+  rw [← RatFunc.single_one_eq_pow, coeff_single_mul, one_mul, map_sum, HahnSeries.coeff_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ coeff_laurentSeries_smul (C i j) (x j) (m - d)
+
 private def vectorCoeff (x : ι → K) (m : ℤ) : ι → ℂ :=
   fun i ↦ (laurentSeries 0 (x i)).coeff m
+
+omit [Fintype ι] in
+private theorem vectorCoeff_zero (m : ℤ) : vectorCoeff (0 : ι → K) m = 0 := by
+  ext i
+  simp [vectorCoeff]
 
 omit [Fintype ι] in
 private theorem vectorCoeff_injective :
@@ -244,17 +171,8 @@ private theorem vectorCoeff_rescaleSubMonomial (q : ℂˣ) (d : ℕ) (C : Matrix
     vectorCoeff (rescaleSubMonomial q d C x) m =
       (q : ℂ) ^ m • vectorCoeff x m - C *ᵥ vectorCoeff x (m - d) := by
   ext i
-  simp only [vectorCoeff, rescaleSubMonomial_apply, map_sub, map_mul, map_pow,
-    laurentSeries_coordinate, HahnSeries.coeff_sub, laurentSeries_rescale,
-    TauCeti.LaurentSeries.coeff_rescale, Units.val_zpow_eq_zpow_val, Pi.sub_apply, Pi.smul_apply,
-    smul_eq_mul]
-  congr 1
-  rw [← RatFunc.single_one_eq_pow, coeff_single_mul, one_mul, map_sum, HahnSeries.coeff_sum]
-  simp only [Matrix.mulVec, dotProduct, vectorCoeff]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [Algebra.smul_def, map_mul, AlgHom.commutes, LaurentSeries.algebraMap_apply,
-    HahnSeries.C_apply, HahnSeries.coeff_single_zero_mul]
+  simpa only [vectorCoeff, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct]
+    using coeff_laurentSeries_rescaleSubMonomial q d C x i m
 
 private def vectorMonomial (m : ℤ) (a : ι → ℂ) : ι → K :=
   fun i ↦ a i • coordinate (0 : ℂ) ^ m
@@ -264,8 +182,7 @@ private theorem vectorCoeff_vectorMonomial (m n : ℤ) (a : ι → ℂ) :
     vectorCoeff (vectorMonomial m a) n = if n = m then a else 0 := by
   ext i
   simp only [vectorCoeff, vectorMonomial]
-  rw [Algebra.smul_def, map_mul, AlgHom.commutes, LaurentSeries.algebraMap_apply,
-    HahnSeries.C_apply, HahnSeries.coeff_single_zero_mul, map_zpow₀, laurentSeries_coordinate,
+  rw [coeff_laurentSeries_smul, map_zpow₀, laurentSeries_coordinate,
     ← RatFunc.single_zpow, coeff_single]
   split <;> simp
 
@@ -281,27 +198,10 @@ private theorem exists_vectorCoeff_lower_bound [Finite ι] (x : ι → K) :
   have hi : m < L i := by omega
   exact coeff_eq_zero_of_lt_order (x := laurentSeries 0 (x i)) hi
 
-private theorem norm_laurentCoeff_le_mul_pow (x : K) :
-    ∃ M R : ℝ, 0 < M ∧ 0 < R ∧
-      ∀ n : ℕ, ‖(laurentSeries 0 x).coeff (n : ℤ)‖ ≤ M * R ^ n := by
-  obtain ⟨N, f, hf, he⟩ := exists_eq_inv_pow_mul x
-  obtain ⟨p, hp⟩ := hf
-  obtain ⟨M, R, hM, hR, hbound⟩ := p.le_mul_pow_of_radius_pos hp.radius_pos
-  refine ⟨M * R ^ N, R, by positivity, hR, fun n ↦ ?_⟩
-  rw [laurentSeries_eq hp.analyticAt he, coeff_single_mul, one_mul,
-    show (n : ℤ) - -(N : ℤ) = ((n + N : ℕ) : ℤ) by omega]
-  rw [LaurentSeries.coeff_coe_powerSeries, hp.coeff_taylorSeries]
-  calc
-    ‖p.coeff (n + N)‖ ≤ ‖p (n + N)‖ := by
-      simpa only [FormalMultilinearSeries.coeff, norm_one, Pi.one_apply,
-        Finset.prod_const_one, mul_one]
-        using (p (n + N)).le_opNorm (1 : Fin (n + N) → ℂ)
-    _ ≤ _ := by simpa only [pow_add, mul_assoc, mul_comm (R ^ n)] using hbound (n + N)
-
 private theorem exists_weighted_vectorCoeff_bound (x : ι → K) :
     ∃ (r : NNReal) (M : ℝ), 0 < r ∧
       ∀ n : ℕ, ‖((r : ℝ) : ℂ) ^ n • vectorCoeff x n‖ ≤ M := by
-  choose M R hM hR hbound using fun i ↦ norm_laurentCoeff_le_mul_pow (x i)
+  choose M R hM hR hbound using fun i ↦ norm_coeff_laurentSeries_le_mul_pow (x i)
   have hMs : 0 ≤ ∑ i, M i := Finset.sum_nonneg fun i _ ↦ (hM i).le
   have hRs : 0 ≤ ∑ i, R i := Finset.sum_nonneg fun i _ ↦ (hR i).le
   let A := 1 + ∑ i, M i
@@ -326,24 +226,13 @@ private theorem exists_weighted_vectorCoeff_bound (x : ι → K) :
 private theorem exists_vector_of_weighted_coeff {r : NNReal} (hr : 0 < r)
     {c : ℕ → ι → ℂ} {M : ℝ} (hc : ∀ n, ‖((r : ℝ) : ℂ) ^ n • c n‖ ≤ M) :
     ∃ x : ι → K, (∀ m < 0, vectorCoeff x m = 0) ∧ (∀ n : ℕ, vectorCoeff x n = c n) := by
-  let p i := mkPiRingSeries ℂ (fun n ↦ c n i)
-  have hp (i : ι) : 0 < (p i).radius := by
-    refine (ENNReal.coe_pos.mpr hr).trans_le ((p i).le_radius_of_bound M fun n ↦ ?_)
-    rw [norm_mkPiRingSeries]
-    have hi := (norm_le_pi_norm (((r : ℝ) : ℂ) ^ n • c n) i).trans (hc n)
-    simpa [Pi.smul_apply, norm_smul, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg (NNReal.coe_nonneg r), mul_comm] using hi
-  have hs (i : ι) := ((p i).hasFPowerSeriesOnBall (hp i)).hasFPowerSeriesAt
-  let x (i : ι) : K := mk (p i).sum (hs i).analyticAt.meromorphicAt
-  have hcoeff (m : ℤ) (i : ι) :
-      vectorCoeff x m i = if m < 0 then 0 else c m.natAbs i := by
-    simp only [vectorCoeff, x, laurentSeries_mk_of_analyticAt (hs i).analyticAt]
-    rw [PowerSeries.coeff_coe, (hs i).coeff_taylorSeries, coeff_mkPiRingSeries]
-  refine ⟨x, fun m hm ↦ ?_, fun n ↦ ?_⟩
-  · ext i
-    simp [hcoeff, hm]
-  · ext i
-    simp [hcoeff]
+  have h (i : ι) := exists_laurentSeries_of_coeff_bound (a := (0 : ℂ)) hr
+    (c := fun n ↦ c n i) (M := M) fun n ↦ by
+      have hi := (norm_le_pi_norm (((r : ℝ) : ℂ) ^ n • c n) i).trans (hc n)
+      simpa [Pi.smul_apply, norm_smul, norm_pow, Complex.norm_real,
+        Real.norm_of_nonneg r.coe_nonneg, mul_comm] using hi
+  choose x hneg hnat using h
+  exact ⟨x, fun m hm ↦ funext fun i ↦ hneg i m hm, fun n ↦ funext fun i ↦ hnat i n⟩
 
 /-- Embed the coefficient vectors of a polynomial of degree less than `d` as meromorphic
 germs at zero. -/
@@ -442,23 +331,29 @@ private theorem vectorCoeff_neg_eq_zero_of_rescaleSubMonomial (q : ℂˣ)
 
 variable [DecidableEq ι]
 
+private def matrixContinuousLinearEquiv (C : Matrix.GeneralLinearGroup ι ℂ) :
+    (ι → ℂ) ≃L[ℂ] (ι → ℂ) :=
+  (Matrix.GeneralLinearGroup.toLin C).toLinearEquiv.toContinuousLinearEquiv
+
+private theorem matrixContinuousLinearEquiv_apply (C : Matrix.GeneralLinearGroup ι ℂ)
+    (v : ι → ℂ) : matrixContinuousLinearEquiv C v = (C : Matrix ι ι ℂ) *ᵥ v :=
+  Matrix.GeneralLinearGroup.toLin_apply C v
+
 private theorem exists_rescaleSubMonomial_taylor_tail (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) (y : ι → K) :
     ∃ x, (∀ m < 0, vectorCoeff x m = 0) ∧
       ∀ m : ℤ, d ≤ m →
         vectorCoeff (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) m = vectorCoeff y m := by
-  let T := (Matrix.GeneralLinearGroup.toLin C).toLinearEquiv.toContinuousLinearEquiv
-  have hT (v : ι → ℂ) : T v = (C : Matrix ι ι ℂ) *ᵥ v :=
-    Matrix.GeneralLinearGroup.toLin_apply C v
   obtain ⟨r, M, hr, hy⟩ := exists_weighted_vectorCoeff_bound y
-  have hr' : ((r : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-  obtain ⟨c, A, ha, hc⟩ := exists_weighted_backward hq hr' hd T
+  obtain ⟨c, A, ha, hc⟩ := exists_weighted_backward (r := (r : ℝ)) hq
+    (by exact_mod_cast hr.ne') hd (matrixContinuousLinearEquiv C)
     (fun n ↦ vectorCoeff y n) hy
   obtain ⟨x, hx, hx'⟩ := exists_vector_of_weighted_coeff hr ha
   refine ⟨x, hx, fun m hm ↦ ?_⟩
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = ↑(n + d) := ⟨(m - d).toNat, by omega⟩
   have he : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
-  rw [vectorCoeff_rescaleSubMonomial, he, hx', hx', ← hT, zpow_natCast]
+  rw [vectorCoeff_rescaleSubMonomial, he, hx', hx', ← matrixContinuousLinearEquiv_apply,
+    zpow_natCast]
   exact hc n
 
 private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
@@ -466,18 +361,17 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : ℂˣ) (hq : ‖(q
     (hx : ∀ m : ℤ, (m < 0 ∨ d ≤ m) →
       vectorCoeff (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) m = 0) : x = 0 := by
   have hn := vectorCoeff_neg_eq_zero_of_rescaleSubMonomial q hd _ x (fun m hm ↦ hx m (.inl hm))
-  let T := (Matrix.GeneralLinearGroup.toLin C).toLinearEquiv.toContinuousLinearEquiv
-  have hT (v : ι → ℂ) : T v = (C : Matrix ι ι ℂ) *ᵥ v :=
-    Matrix.GeneralLinearGroup.toLin_apply C v
   obtain ⟨r, M, hr, hb⟩ := exists_weighted_vectorCoeff_bound x
-  have hr' : ((r : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   have he (n : ℕ) :
-      (q : ℂ) ^ (n + d) • vectorCoeff x (↑(n + d)) - T (vectorCoeff x n) = 0 := by
+      (q : ℂ) ^ (n + d) • vectorCoeff x (↑(n + d)) -
+        matrixContinuousLinearEquiv C (vectorCoeff x n) = 0 := by
     have hn' := hx (↑(n + d)) (.inr (by omega))
-    rw [vectorCoeff_rescaleSubMonomial, zpow_natCast,
-      show ((n + d : ℕ) : ℤ) - d = (n : ℤ) by omega, ← hT] at hn'
+    have hshift : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
+    rw [vectorCoeff_rescaleSubMonomial, zpow_natCast, hshift, ← matrixContinuousLinearEquiv_apply]
+      at hn'
     exact hn'
-  have hz := eq_zero_of_weighted_backward hq hr' hd T hb he
+  have hz := eq_zero_of_weighted_backward (r := (r : ℝ)) hq
+    (by exact_mod_cast hr.ne') hd (matrixContinuousLinearEquiv C) hb he
   apply vectorCoeff_injective
   funext m
   have h : vectorCoeff x m = 0 := by
@@ -486,9 +380,7 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : ℂˣ) (hq : ‖(q
     · have hm' : (m.toNat : ℤ) = m := by omega
       rw [← hm']
       exact congrFun hz m.toNat
-  rw [h]
-  ext i
-  simp [vectorCoeff]
+  rw [h, vectorCoeff_zero]
 
 /-- Each meromorphic vector germ is the sum of an image under the normalized negative-slope
 difference map and a polynomial of degree less than `d`. -/
@@ -525,7 +417,7 @@ def rescaleSubMonomialEquiv (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     have hx : x = 0 := eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x fun m hm ↦ by
       have hh := congrArg (fun y ↦ vectorCoeff y m) e
       rw [vectorCoeff_add, vectorCoeff_polynomialBand, dite_eq_right (by omega), add_zero] at hh
-      exact hh.trans (by ext i; simp [vectorCoeff])
+      exact hh.trans (vectorCoeff_zero m)
     subst x
     have ea : polynomialBand d a = 0 := by simpa using e
     suffices a = 0 by simp [this]
@@ -536,7 +428,7 @@ def rescaleSubMonomialEquiv (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     have hj' : (⟨((j : ℕ) : ℤ).toNat, by simp⟩ : Fin d) = j :=
       Fin.ext (Int.toNat_natCast _)
     rw [hj'] at ha
-    exact ha.trans (by ext i; simp [vectorCoeff])
+    exact ha.trans (vectorCoeff_zero _)
   · intro y
     obtain ⟨x, a, h⟩ := exists_rescaleSubMonomial_add_polynomialBand q hq hd C y
     exact ⟨(x, a), h⟩
@@ -550,7 +442,7 @@ theorem rescaleSubMonomialEquiv_apply (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
       rescaleSubMonomial q d (C : Matrix ι ι ℂ) x + polynomialBand d a := (rfl)
 
 /-- A negative integral slope has no nonzero meromorphic horizontal germ. -/
-theorem injective_rescaleSubMonomial (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+theorem rescaleSubMonomial_injective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
     Injective (rescaleSubMonomial q d (C : Matrix ι ι ℂ)) := by
   intro x y h
