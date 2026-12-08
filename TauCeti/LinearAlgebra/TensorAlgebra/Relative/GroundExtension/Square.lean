@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.GroundExtension
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.GroundExtension.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 
 /-!

@@ -92,13 +92,8 @@ def mixedQuadraticDualEquiv (hsep : (LinearMap.id : QDual →ₗ[S] QDual).Separ
   have hs : Function.Surjective (tensorBimoduleMap k S V V) := by
     rw [← tensorBimoduleEquiv_toLinearMap]
     exact (tensorBimoduleEquiv k S V V).surjective
-  have hl (s : S) (v : V) : e (s • v) = s • e v :=
-    unopDualEvalEquiv_smul_left S V s v
-  have hr (s : S) (v : V) : e (op s • v) = op s • e v :=
-    (unopDualEvalEquiv S V).map_smul (op s) v
-  refine congrBase R _ (AlgEquiv.refl : S ≃ₐ[k] S) e hl hr fun p ↦ ?_
-  change BalancedTensorProduct.congrBase (RingEquiv.refl S) e e hr hl p ∈ _ ↔ _
-  rw [BalancedTensorProduct.congrBase_refl]
+  refine congrGenerators R _ e (unopDualEvalEquiv_smul_left S V)
+    (fun s v ↦ (unopDualEvalEquiv S V).map_smul (op s) v) fun p ↦ ?_
   rw [← mixedBidualTensorEquiv_apply]
   exact (mixedTensor_mem_leftDualRelations_iff R p).trans (by
     rw [leftOrthogonal_orthogonal_of_separates R hs hsep])
@@ -109,7 +104,7 @@ theorem mixedQuadraticDualEquiv_base
     (hsep : (LinearMap.id : QDual →ₗ[S] QDual).SeparatingRight) (s : S) :
     mixedQuadraticDualEquiv R hsep (base R s) = base (leftDualRelations (orthogonal R)) s := by
   unfold mixedQuadraticDualEquiv
-  apply congrBase_base
+  apply congrGenerators_base
 
 /-- The mixed comparison sends a generator to its evaluation on right-linear forms. -/
 @[simp]
@@ -118,7 +113,7 @@ theorem mixedQuadraticDualEquiv_ι
     mixedQuadraticDualEquiv R hsep (ι R v) =
       ι (leftDualRelations (orthogonal R)) (unopDualEvalEquiv S V v) := by
   unfold mixedQuadraticDualEquiv
-  apply congrBase_ι
+  apply congrGenerators_ι
 
 end RelativeQuadraticAlgebra
 

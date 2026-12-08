@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.GroundExtensionSquare
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.GroundChange
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.GroundExtension.Square
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Ground.Change
 import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!

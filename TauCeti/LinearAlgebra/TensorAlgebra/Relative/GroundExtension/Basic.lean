@@ -59,21 +59,27 @@ scoped instance rightModule : Module Bᵐᵒᵖ M :=
   Module.compHom M (Algebra.TensorProduct.baseChangeOpAlgEquiv k K S).symm.toRingHom
 
 omit [Module S V] [IsScalarTower k S V] [SMulCommClass S Sᵐᵒᵖ V] in
-private theorem right_smul_eq (b : Bᵐᵒᵖ) (x : M) :
-    b • x = (Algebra.TensorProduct.baseChangeOpAlgEquiv k K S).symm b • x := rfl
-
-omit [Module S V] [IsScalarTower k S V] [SMulCommClass S Sᵐᵒᵖ V] in
 /-- Right multiplication on extended pure tensors extends the original right action. -/
 @[simp]
 theorem op_tmul_smul_tmul (a b : K) (s : S) (v : V) :
     op (a ⊗ₜ[k] s) • (b ⊗ₜ[k] v) = (a * b) ⊗ₜ[k] (op s • v) := by
-  rw [right_smul_eq, Algebra.TensorProduct.baseChangeOpAlgEquiv_symm_tmul,
-    CentralBaseChange.tmul_smul_tmul]
+  let e := (Algebra.TensorProduct.baseChangeOpAlgEquiv k K S).symm
+  calc
+    _ = e (op (a ⊗ₜ[k] s)) • (b ⊗ₜ[k] v) :=
+      MulAction.compHom_smul_def e.toRingHom.toMonoidHom _ _
+    _ = _ := by
+      dsimp only [e]
+      rw [Algebra.TensorProduct.baseChangeOpAlgEquiv_symm_tmul, CentralBaseChange.tmul_smul_tmul]
 
 /-- Central ground scalars are compatible with the right action. -/
 scoped instance rightTower : IsScalarTower K Bᵐᵒᵖ M where
   smul_assoc a b x := by
-    rw [right_smul_eq, map_smul, smul_assoc, ← right_smul_eq]
+    let e := (Algebra.TensorProduct.baseChangeOpAlgEquiv k K S).symm
+    calc
+      (a • b) • x = e (a • b) • x := MulAction.compHom_smul_def e.toRingHom.toMonoidHom _ _
+      _ = a • (e b • x) := by rw [map_smul e, smul_assoc]
+      _ = a • (b • x) :=
+        congrArg (a • ·) (MulAction.compHom_smul_def e.toRingHom.toMonoidHom b x).symm
 
 /-- The two extended actions commute on every scalar-extended generator. -/
 scoped instance actionComm : SMulCommClass B Bᵐᵒᵖ M where
