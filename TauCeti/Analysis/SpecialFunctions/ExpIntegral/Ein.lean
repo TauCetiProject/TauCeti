@@ -35,19 +35,12 @@ the single-valued part of `E₁` and `ln z` its branching.
   `z ≠ 0` and `Ein′(0) = 1`.
 * `TauCeti.expIntegralEin_conj`, `TauCeti.expIntegralEin_ofReal`: `Ein(conj z)` is the conjugate of
   `Ein(z)`, and `Ein` is real on the real axis.
-* `TauCeti.expIntegralE_one_eq_integral`, `TauCeti.expIntegralE_one_eq_exp_neg_mul_integral`,
-  `TauCeti.expIntegralE_one_ofReal`: `E₁(z) = ∫_z^∞ e^{−t}/t dt` along the horizontal ray
-  (DLMF 6.2.1), `E₁(z) = e^{−z} ∫₀^∞ e^{−t}/(t + z) dt` (DLMF 6.2.2), and
-  `E₁(x) = ∫_x^∞ e^{−t}/t dt` on the real axis.
-* `TauCeti.hasDerivAt_expIntegralE_one`, `TauCeti.expIntegralE_one_conj`: `E₁′(z) = −e^{−z}/z` on
-  `slitPlane`, and `E₁(conj z)` is the conjugate of `E₁(z)`.
 * `TauCeti.expIntegralE_one`: `E₁(z) = Ein(z) − ln z − γ` on `slitPlane` (DLMF 6.2.4).
 * `TauCeti.expIntegralELog_one`: `E₁(e^w) = Ein(e^w) − w − γ` on the logarithmic plane
   (DLMF 6.4.1), with `TauCeti.expIntegralELog_one_add_pi_mul_I` and
   `TauCeti.expIntegralELog_one_sub_pi_mul_I` for `E₁(e^{w ± πi}) = Ein(−e^w) − w − γ ∓ πi`
   (DLMF 6.4.3). The monodromy DLMF 6.4.2 is `TauCeti.expIntegralELog_one_add_two_pi_mul_I`.
-* `TauCeti.tendsto_expIntegralE_one_atTop`, `TauCeti.tendsto_expIntegralEin_sub_log_atTop`:
-  `E₁(x) → 0` and `Ein(x) − ln x → γ` as `x → +∞`.
+* `TauCeti.tendsto_expIntegralEin_sub_log_atTop`: `Ein(x) − ln x → γ` as `x → +∞`.
 
 ## Implementation notes
 
@@ -55,8 +48,6 @@ The power series of `Ein` is obtained by integrating the exponential series term
 DLMF 6.2.4 then follows from the series DLMF 8.19.8 of `E₁`
 (`TauCeti.hasSum_mul_digamma_sub_log_sub_expIntegralE`), whose terms are the negatives of those
 of `Ein`. DLMF 6.4.1 extends it from the strip `|Im w| < π` to all `w` by the identity theorem.
-The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
-for `z` on the closed negative real axis these are junk values.
 
 ## References
 
@@ -68,7 +59,7 @@ for `z` on the closed negative real axis these are junk values.
 * A. F. Nikiforov and V. B. Uvarov, *Special Functions of Mathematical Physics*, Birkhauser,
   1988, Ch. II, §11.4, (17), p. 101.
 
-The statements of DLMF 6.2.1, 6.2.2, 6.2.4 and 6.4.1 follow B. Braams, `lean-DLMF`
+The statements of DLMF 6.2.4 and 6.4.1 follow B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/ExpIntegrals/AnalyticProperties.lean` and
 `DLMF/ExpIntegrals/Continuation.lean`; there `Ein` is defined by its power series, and the proofs
 here are for the integral definition.
@@ -152,8 +143,8 @@ theorem hasSum_expIntegralEin (z : ℂ) :
     intervalIntegrable_const ?_
   · filter_upwards with s hs
     rw [uIoc_of_le zero_le_one] at hs
-    rw [norm_mul, norm_div, norm_mul, norm_pow, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-      Complex.norm_natCast, norm_pow, Complex.norm_real, Real.norm_of_nonneg hs.1.le]
+    simp only [norm_mul, norm_div, norm_pow, norm_neg, norm_one, one_pow, one_mul,
+      Complex.norm_natCast, Complex.norm_real, Real.norm_of_nonneg hs.1.le]
     exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hs.1.le hs.2)
   · filter_upwards with s hs
     rw [uIoc_of_le zero_le_one] at hs
@@ -211,6 +202,7 @@ theorem hasDerivAt_expIntegralEin_zero : HasDerivAt expIntegralEin 1 0 := by
     one_smul]
 
 /-- `Ein′(z) = (1 − e^{−z})/z` for `z ≠ 0`. -/
+@[simp]
 theorem deriv_expIntegralEin {z : ℂ} (hz : z ≠ 0) :
     deriv expIntegralEin z = (1 - cexp (-z)) / z :=
   (hasDerivAt_expIntegralEin hz).deriv
@@ -244,42 +236,6 @@ theorem expIntegralEin_ofReal_im (x : ℝ) : (expIntegralEin x).im = 0 := by
   rw [expIntegralEin_ofReal, Complex.ofReal_im]
 
 /-! ### The exponential integral `E₁` -/
-
-/-- **DLMF 6.2.1**: `E₁(z) = ∫_z^∞ e^{−t}/t dt`, the integral taken along the horizontal ray
-`z + t`, `t > 0`. This holds for every `z`; the integral converges absolutely for
-`z ∈ slitPlane`. -/
-theorem expIntegralE_one_eq_integral (z : ℂ) :
-    expIntegralE 1 z = ∫ t in Ioi (0 : ℝ), cexp (-(z + t)) / (z + t) := by
-  rw [expIntegralE_eq_cpow_mul_integral, sub_self, cpow_zero, one_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  rw [cpow_neg_one, inv_mul_eq_div]
-
-/-- **DLMF 6.2.2** (equivalently 2.5.49): `E₁(z) = e^{−z} ∫₀^∞ e^{−t}/(t + z) dt`. This holds for
-every `z`; the integral converges absolutely for `z ∈ slitPlane`. -/
-theorem expIntegralE_one_eq_exp_neg_mul_integral (z : ℂ) :
-    expIntegralE 1 z = cexp (-z) * ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z) := by
-  rw [expIntegralE_one_eq_integral, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  rw [neg_add, Complex.exp_add, add_comm z, mul_div_assoc]
-
-/-- On the real axis `E₁(x) = ∫_x^∞ e^{−t}/t dt`, a real integral. The identity also holds at the
-junk values of both sides; the integral converges for `x > 0`. -/
-theorem expIntegralE_one_ofReal (x : ℝ) :
-    expIntegralE 1 x = ((∫ t in Ioi x, Real.exp (-t) / t : ℝ) : ℂ) := by
-  rw [expIntegralE_ofReal, sub_self, cpow_zero, one_mul, ← integral_complex_ofReal]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  rw [cpow_neg_one, inv_mul_eq_div, Complex.ofReal_div, Complex.ofReal_exp, Complex.ofReal_neg]
-
-/-- `E₁′(z) = −e^{−z}/z` on `slitPlane`. -/
-theorem hasDerivAt_expIntegralE_one {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (expIntegralE 1) (-cexp (-z) / z) z := by
-  have h := hasDerivAt_expIntegralE 1 hz
-  rwa [sub_self, expIntegralE_zero_left, ← neg_div] at h
-
-/-- `E₁(conj z)` is the conjugate of `E₁(z)`. Off `slitPlane` both sides are junk values. -/
-theorem expIntegralE_one_conj (z : ℂ) : expIntegralE 1 (conj z) = conj (expIntegralE 1 z) := by
-  simp only [expIntegralE_one_eq_integral, ← integral_conj, map_div₀, ← Complex.exp_conj, map_neg,
-    map_add, Complex.conj_ofReal]
 
 /-- **DLMF 6.2.4**: `E₁(z) = Ein(z) − ln z − γ` on `slitPlane`, with the principal logarithm and
 Euler's constant `γ`. -/
@@ -350,18 +306,6 @@ theorem expIntegralELog_one_sub_pi_mul_I (w : ℂ) :
   ring
 
 /-! ### Limits at `+∞` -/
-
-/-- `E₁(x) → 0` as `x → +∞` along the real axis. -/
-theorem tendsto_expIntegralE_one_atTop :
-    Tendsto (fun x : ℝ ↦ expIntegralE 1 x) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ Real.tendsto_exp_neg_atTop_nhds_zero
-  filter_upwards [eventually_ge_atTop 1] with x hx
-  rw [expIntegralE_one_ofReal, Complex.norm_real, ← integral_exp_neg_Ioi x]
-  refine norm_integral_le_of_norm_le (integrableOn_exp_neg_Ioi x) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht1 : 1 ≤ t := hx.trans (le_of_lt ht)
-  rw [norm_div, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (by linarith)]
-  exact div_le_self (Real.exp_pos _).le ht1
 
 /-- `Ein(x) − ln x → γ` as `x → +∞` along the real axis. -/
 theorem tendsto_expIntegralEin_sub_log_atTop :
