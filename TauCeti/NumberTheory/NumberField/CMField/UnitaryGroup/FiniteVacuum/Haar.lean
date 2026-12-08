@@ -18,6 +18,16 @@ the lattice `Ôⁿ` mass one. Thus `TauCeti.WeilData.isVacuum_finiteVacuum` supp
 datum and finite vacuum available for this measure. Since the finite vacuum is real, a map
 `B : 𝔸_fⁿ → 𝔸_f^{n₁}` with `B(x)* B(x) = −x* x` carrying exactly `Ôⁿ` into `Ô^{n₁}` keeps it
 (`TauCeti.WeilData.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg`).
+
+## Attribution
+
+`TauCeti.WeilData.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg` is ported from the finite
+part of the proof of `New.CoordChange.vacuumFn_apply` in leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, revision bc0e48a9c6, Apache 2.0),
+file `src/Lib/Weil/Construction/ProductsAndTransport.lean`, where the conditions
+`B(Ôⁿ) = Ô^{n₁}` and `B(x)* B(x) = −x* x` are fields of `New.CoordChange`. That repository
+descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 -/
 
 public section
