@@ -126,9 +126,24 @@ theorem integral_compPMap_spectralIntegral (P : ProjValMeasure X H)
     rw [LinearPMap.domRestrict_domain]
     exact (inf_eq_left.mpr hle).symm)
   intro x hx hy
-  rw [LinearMap.compPMap_apply, LinearPMap.domRestrict_apply rfl]
-  have hv := bounded_apply P b (P.spectralIntegral f hf ⟨x, hx⟩) (hmem ⟨x, hx⟩)
-  simpa only [hv] using
-    P.spectralIntegral_apply_spectralIntegral_apply b.measurable hf ⟨x, hx⟩ (hmem ⟨x, hx⟩)
+  have hx' : x ∈ (P.spectralIntegral f hf).domain := hx
+  have hy' : x ∈ (P.spectralIntegral f hf).domain ⊓
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain := hy
+  have hcomp :
+      (P.integral b).toLinearMap.compPMap (P.spectralIntegral f hf) ⟨x, hx⟩ =
+        P.integral b (P.spectralIntegral f hf ⟨x, hx'⟩) :=
+    LinearMap.compPMap_apply (P.integral b).toLinearMap (P.spectralIntegral f hf) ⟨x, hx⟩
+  have hrestrict :
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domRestrict
+          (P.spectralIntegral f hf).domain ⟨x, hy⟩ =
+        P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy'.2⟩ :=
+    LinearPMap.domRestrict_apply rfl
+  have hv := bounded_apply P b (P.spectralIntegral f hf ⟨x, hx'⟩) (hmem ⟨x, hx'⟩)
+  have hproduct : P.integral b (P.spectralIntegral f hf ⟨x, hx'⟩) =
+      P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy'.2⟩ := by
+    simpa only [hv] using
+      P.spectralIntegral_apply_spectralIntegral_apply b.measurable hf
+        ⟨x, hx'⟩ (hmem ⟨x, hx'⟩)
+  exact hcomp.trans (hproduct.trans hrestrict.symm)
 
 end TauCeti.ProjValMeasure
