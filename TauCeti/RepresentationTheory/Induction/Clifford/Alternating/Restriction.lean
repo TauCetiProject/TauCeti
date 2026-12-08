@@ -231,19 +231,19 @@ private theorem alternatingCoindEquivProd_intertwines
 
 end Coind
 
-variable [Field k] [Nontrivial α]
+section Transport
 
-/-- Restriction to the alternating group of the representation induced from `χ` is the
-direct sum of `χ` and `χ⁻¹`, over every field. -/
-theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
-    (χ : alternatingGroup α →* kˣ) :
-    Nonempty ((alternatingGroup α).resFDRep (indFDRep (FDRep.ofLinearCharacter χ)) ≅
-      FDRep.ofLinearCharacter χ ⊞ FDRep.ofLinearCharacter χ⁻¹) := by
+variable [Field k]
+
+private noncomputable def alternatingResIndEquivOfPair
+    (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) :
+    Representation.Equiv
+      ((alternatingGroup α).resFDRep
+        (indFDRep (FDRep.of (Representation.ofLinearCharacter χ)))).ρ
+      (FDRep.ofShrink ((Representation.ofLinearCharacter χ).prod
+        (Representation.ofLinearCharacter χ⁻¹))).ρ := by
   classical
-  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def]
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
   let A := FDRep.of (Representation.ofLinearCharacter χ)
-  let B := FDRep.of (Representation.ofLinearCharacter χ⁻¹)
   let X := (alternatingGroup α).resFDRep (indFDRep A)
   let σ := Representation.ofLinearCharacter χ
   let τ := Representation.ofLinearCharacter χ⁻¹
@@ -280,7 +280,27 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
     .mk (LinearEquiv.refl k X) fun g ↦ by
       rw [hX]
       rfl
-  let e := eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
+  exact eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
+
+end Transport
+
+variable [Field k] [Nontrivial α]
+
+/-- Restriction to the alternating group of the representation induced from `χ` is the
+direct sum of `χ` and `χ⁻¹`, over every field. -/
+theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
+    (χ : alternatingGroup α →* kˣ) :
+    Nonempty ((alternatingGroup α).resFDRep (indFDRep (FDRep.ofLinearCharacter χ)) ≅
+      FDRep.ofLinearCharacter χ ⊞ FDRep.ofLinearCharacter χ⁻¹) := by
+  classical
+  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def]
+  obtain ⟨i, j, hij⟩ := exists_pair_ne α
+  let A := FDRep.of (Representation.ofLinearCharacter χ)
+  let B := FDRep.of (Representation.ofLinearCharacter χ⁻¹)
+  let X := (alternatingGroup α).resFDRep (indFDRep A)
+  let σ := Representation.ofLinearCharacter χ
+  let τ := Representation.ofLinearCharacter χ⁻¹
+  let e := alternatingResIndEquivOfPair χ i j hij
   let iX : X ≅ FDRep.ofShrink (σ.prod τ) :=
     e.toLinearEquiv.toFDRepIso fun g x ↦ by
       simpa only [Representation.Equiv.toLinearEquiv_apply,
