@@ -120,8 +120,7 @@ private lemma homwiseTransportCoherence :
     have he := (e b c).hom.naturality η
     simp only [← Category.assoc, hn]
     simp only [Category.assoc, F.map₂_whisker_left, Iso.inv_hom_id_assoc] <;>
-      simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he] <;>
-      simp only [whiskerLeft_comp, Category.assoc]
+      simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he]
   · intro a b f
     have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
     simp only [hn, F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
