@@ -63,6 +63,8 @@ with the node it is deleted from. So the theorems below assume only
 * `TauCeti.AffineDynkinType.rank_finiteType_add_one` and
   `TauCeti.AffineDynkinType.Valid.finiteType`: the finite type has one node fewer, and is valid
   when the affine type is.
+* `TauCeti.DynkinType.exists_affineDynkinType_embedding`: every valid simply-laced Dynkin diagram
+  is an induced subgraph of the graph of a valid affine diagram other than `Ã₁`.
 
 ## References
 
@@ -489,5 +491,44 @@ def bourbakiGraphEmbedding {t : AffineDynkinType} (ht : t.Valid) :
     (i : Fin t.finiteType.rank) : bourbakiGraphEmbedding ht i = t.bourbakiNode i := (rfl)
 
 end AffineDynkinType
+
+/-- **Every simply-laced Dynkin diagram is an induced subgraph of an affine diagram.** The diagram
+of a valid simply-laced Dynkin type embeds, as an induced subgraph, into the graph of a valid
+affine simply-laced diagram other than `Ã₁`. For every type but `A₁` this is the affine diagram of
+the same name, with the deletion embedding `TauCeti.AffineDynkinType.bourbakiGraphEmbedding`; the
+single node of `A₁` is sent into the triangle `Ã₂`, since the affine diagram `Ã₁` of the same name
+is not a simple graph. -/
+theorem DynkinType.exists_affineDynkinType_embedding {s : DynkinType} (hs : s.Valid)
+    (hl : s.IsSimplyLaced) :
+    ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧
+      Nonempty (diagramGraph s.cartanMatrix ↪g t.graph) := by
+  cases s with
+  | A n =>
+    obtain rfl | hn := eq_or_ne n 1
+    · -- The diagram of `A₁` has one node, so any map out of it is an embedding.
+      have : Subsingleton (Fin (DynkinType.A 1).rank) := Fin.subsingleton_one
+      refine ⟨.A 2, by simp, by simp,
+        ⟨⟨⟨fun _ ↦ 0, fun i j _ ↦ Subsingleton.elim i j⟩, fun {i j} ↦ ?_⟩⟩⟩
+      rw [Subsingleton.elim i j]
+      exact iff_of_false (SimpleGraph.irrefl _) (SimpleGraph.irrefl _)
+    · have ht : (AffineDynkinType.A n).Valid :=
+        AffineDynkinType.valid_A.mpr (DynkinType.valid_A.mp hs)
+      exact ⟨.A n, ht, AffineDynkinType.isGraphical_A.mpr hn,
+        ⟨AffineDynkinType.bourbakiGraphEmbedding ht⟩⟩
+  | D n =>
+    have ht : (AffineDynkinType.D n).Valid :=
+      AffineDynkinType.valid_D.mpr (DynkinType.valid_D.mp hs)
+    exact ⟨.D n, ht, AffineDynkinType.isGraphical_D n,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding ht⟩⟩
+  | E6 => exact ⟨.E6, AffineDynkinType.valid_E6, AffineDynkinType.isGraphical_E6,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding AffineDynkinType.valid_E6⟩⟩
+  | E7 => exact ⟨.E7, AffineDynkinType.valid_E7, AffineDynkinType.isGraphical_E7,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding AffineDynkinType.valid_E7⟩⟩
+  | E8 => exact ⟨.E8, AffineDynkinType.valid_E8, AffineDynkinType.isGraphical_E8,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding AffineDynkinType.valid_E8⟩⟩
+  | B n => exact absurd hl (DynkinType.not_isSimplyLaced_B n)
+  | C n => exact absurd hl (DynkinType.not_isSimplyLaced_C n)
+  | F4 => exact absurd hl DynkinType.not_isSimplyLaced_F4
+  | G2 => exact absurd hl DynkinType.not_isSimplyLaced_G2
 
 end TauCeti
