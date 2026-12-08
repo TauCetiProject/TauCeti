@@ -20,8 +20,9 @@ points are at angular distance at least `θ`.
 A *kissing configuration* in `ℝⁿ` is a finite set `C` of points of norm `2` whose distinct points
 are at distance at least `2`: the unit balls about the points of `C` touch the unit ball about the
 origin and have pairwise disjoint interiors. Touching balls are allowed: the bound on the distance
-is not strict. Halving the points is a bijection from kissing configurations onto spherical codes
-with bound `1 / 2`, since `⟪x / 2, y / 2⟫ = (8 - ‖x - y‖ ^ 2) / 8` when `‖x‖ = ‖y‖ = 2`.
+is not strict. A finite set `C` is a kissing configuration exactly when the halved points
+`x / 2`, `x ∈ C`, form a spherical code with bound `1 / 2`, since
+`⟪x / 2, y / 2⟫ = (8 - ‖x - y‖ ^ 2) / 8` when `‖x‖ = ‖y‖ = 2`.
 
 ## Main definitions
 
@@ -70,12 +71,12 @@ theorem isSphericalCode_iff :
 
 /-- The points of a spherical code are unit vectors. -/
 theorem IsSphericalCode.norm_eq_one (hC : IsSphericalCode C s) (hx : x ∈ C) : ‖x‖ = 1 :=
-  hC.1 x hx
+  (isSphericalCode_iff.mp hC).1 x hx
 
 /-- Two distinct points of a spherical code with bound `s` have inner product at most `s`. -/
 theorem IsSphericalCode.inner_le (hC : IsSphericalCode C s) (hx : x ∈ C) (hy : y ∈ C)
     (hxy : x ≠ y) : ⟪x, y⟫_ℝ ≤ s :=
-  hC.2 x hx y hy hxy
+  (isSphericalCode_iff.mp hC).2 x hx y hy hxy
 
 /-- The empty set is a spherical code for every bound. -/
 @[simp]
@@ -102,12 +103,12 @@ theorem isKissingConfiguration_iff :
 /-- The points of a kissing configuration have norm `2`. -/
 theorem IsKissingConfiguration.norm_eq_two (hC : IsKissingConfiguration C) (hx : x ∈ C) :
     ‖x‖ = 2 :=
-  hC.1 x hx
+  (isKissingConfiguration_iff.mp hC).1 x hx
 
 /-- Two distinct points of a kissing configuration are at distance at least `2`. -/
 theorem IsKissingConfiguration.two_le_norm_sub (hC : IsKissingConfiguration C) (hx : x ∈ C)
     (hy : y ∈ C) (hxy : x ≠ y) : 2 ≤ ‖x - y‖ :=
-  hC.2 x hx y hy hxy
+  (isKissingConfiguration_iff.mp hC).2 x hx y hy hxy
 
 /-- The empty set is a kissing configuration. -/
 @[simp]
