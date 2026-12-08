@@ -282,7 +282,7 @@ theorem innerSL_polyVector_weilRep_polyVector_pos
       ∃ B : Matrix ι ι ℂ, IsUnit B ∧ (complexLinearPart ε U)⁻¹ = star B * B := by
     open scoped Matrix.Norms.L2Operator in
     exact CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1
-      (complexLinearPart_posDef ε hu).inv.isStrictlyPositive
+      (posDef_complexLinearPart ε hu).inv.isStrictlyPositive
   have h_inj : Function.Injective (polynomialAction B) := by
     rw [polynomialAction_eq_linearSubst_transpose]
     refine linearSubst_injective ?_
@@ -292,9 +292,6 @@ theorem innerSL_polyVector_weilRep_polyVector_pos
     rwa [Ne, map_eq_zero_iff _ polyVector_injective, map_eq_zero_iff _ h_inj]
   rw [innerSL_polyVector_weilRep_polyVector u hd P hP P hP, hB, star_eq_conjTranspose,
     polynomialAction_mul_apply, ← innerSL_polyVector_polynomialAction]
-  -- `u₋₋` is a principal submatrix of `u`, so it is positive definite.
-  have h_neg : (negBlock ε U).PosDef :=
-    (Matrix.ext (negBlock_apply (ε := ε) U)).symm ▸ hu.submatrix Subtype.val_injective
-  exact mul_pos (inv_pos.2 h_neg.det_pos) (innerSL_self_pos hBP)
+  exact mul_pos (inv_pos.2 (posDef_negBlock ε hu).det_pos) (innerSL_self_pos hBP)
 
 end TauCeti.Fock

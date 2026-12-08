@@ -24,7 +24,7 @@ inverse formula. Nonvanishing follows from the already established triviality of
 cocycle. In particular the positive block of `u` has nonzero determinant
 (`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
 conjugate transposition, and inversion of `C(u)`. Finally, `C(u)` is positive definite when `u`
-is (`TauCeti.Fock.complexLinearPart_posDef`).
+is (`TauCeti.Fock.posDef_complexLinearPart`).
 
 ## References
 
@@ -134,18 +134,15 @@ omit [DecidableEq ι] in
 open scoped ComplexOrder in
 /-- The complex-linear part of a positive definite matrix is positive definite: its diagonal
 blocks are `conj(u₋₋) = u₋₋ᵀ` and `u₊₊`, principal submatrices of `u` up to transposition. -/
-theorem complexLinearPart_posDef {u : Matrix ι ι ℂ} (hu : u.PosDef) :
+theorem posDef_complexLinearPart {u : Matrix ι ι ℂ} (hu : u.PosDef) :
     (complexLinearPart ε u).PosDef := by
-  -- Both blocks are principal submatrices of `u`.
-  have h_neg : (negBlock ε u).PosDef :=
-    (Matrix.ext (negBlock_apply (ε := ε) u)).symm ▸ hu.submatrix Subtype.val_injective
-  have h_pos : (posBlock ε u).PosDef :=
-    (Matrix.ext (posBlock_apply (ε := ε) u)).symm ▸ hu.submatrix Subtype.val_injective
+  have h_neg : (negBlock ε u).PosDef := posDef_negBlock ε hu
   have h_conj : (negBlock ε u).map conj = (negBlock ε u)ᵀ := by
     ext i j
     rw [map_apply, transpose_apply, ← h_neg.isHermitian.apply i j, RCLike.star_def,
       Complex.conj_conj]
-  have h_blocks := posDef_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨h_conj ▸ h_neg.transpose, h_pos⟩
+  have h_blocks :=
+    posDef_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨h_conj ▸ h_neg.transpose, posDef_posBlock ε hu⟩
   rw [← complexLinearPart_submatrix] at h_blocks
   simpa using h_blocks.submatrix (Equiv.sumCompl fun i ↦ ε i = -1).symm.injective
 
