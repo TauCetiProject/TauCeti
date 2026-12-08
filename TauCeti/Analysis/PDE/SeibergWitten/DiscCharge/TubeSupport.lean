@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support
 public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.RootGraph
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The zero set and the root graph over a tube
@@ -48,6 +49,15 @@ of `q`, a finite closed multigraph
 of points of the tube at which `|α|² ≤ σ` for a fixed `σ < 1`, such as marked points of small
 `|α|`, lies on it
 (`TauCeti.SeibergWitten.mem_rootGraph_of_tendsto_of_normSq_le`).
+
+The limit also keeps the normal extent of the zero sets. If eventually every point of `Z i` has
+normal modulus `|w| ≤ a`, so does every point of the limiting root graph
+(`TauCeti.SeibergWitten.norm_snd_le_of_mem_rootGraph_of_tendstoUniformlyOn`). If eventually some
+point of `Z i` has normal modulus exactly `a`, then so does some point of the limiting root graph
+(`TauCeti.SeibergWitten.exists_mem_rootGraph_norm_snd_eq_of_tendstoUniformlyOn`). When the normal
+coordinate is dilated so that the zeros farthest from the curve have modulus one, a maximal zero
+thus keeps normal modulus one, and the limiting multigraph is not the zero section: some `q x` has
+a nonzero root, so `q x ≠ Vᵐ` (`TauCeti.SeibergWitten.exists_ne_X_pow_of_tendstoUniformlyOn`).
 
 The inputs that the coupled equations have to supply are hypotheses here, as in
 `TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support`: the smallness of the Newton variance,
@@ -377,5 +387,151 @@ theorem mem_rootGraph_of_tendsto_of_normSq_le {ι : Type*} {l : Filter ι} [l.Ne
     (Eventually.of_forall fun _ _ _ ↦ ⟨monic_newtonPolynomial _ _, natDegree_newtonPolynomial _ _⟩)
     hqc hpq (tendsto_hausdorffEDist_rootGraph_newtonPolynomial hc hα hb hχ hχ₀ hχ₁ hr hh₀ hh hρ
       hmass hneg hvar hbound hZ) (hzZ.mono fun _ hi ↦ hi.1) hz₀
+
+/-! ### The normal modulus of the limiting multigraph -/
+
+/-- **The limiting multigraph stays within the normal radius of the zero sets.** Under the
+hypotheses of `TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn`, if
+eventually every point of `Z i` has normal modulus at most `a`, then so does every point of the
+root graph of `q` over `s`. -/
+theorem norm_snd_le_of_mem_rootGraph_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
+    {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] {m : ℕ} {R C c c₀ : ℝ} (hc : 0 < c)
+    {χ : ℝ → ℝ} {b : ι → X × ℂ → (X × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → X × ℂ → ℂ} {s : Set X}
+    {Z : ι → Set (X × ℂ)} {r h ρ : ι → ℝ} {q : X → ℂ[X]}
+    (hα : ∀ i, ContDiff ℝ 2 (α i)) (hb : ∀ i, ContDiff ℝ 1 (b i)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : EqOn χ 1 (Ioi (1 / 2)))
+    (hr : Tendsto r l atTop) (hh₀ : ∀ᶠ i in l, 0 < h i) (hh : Tendsto h l (𝓝 0))
+    (hρ : Tendsto ρ l (𝓝 0))
+    (hmass : ∀ᶠ i in l, ∀ x ∈ s,
+      (posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ -
+        (negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ = m)
+    (hneg : ∀ δ > 0, ∀ᶠ i in l, ∀ x ∈ s,
+      (negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ ≤ δ)
+    (hvar : ∀ δ > 0, ∀ᶠ i in l, ∀ x ∈ s, ∫ w, ‖(newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R -
+        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R) m).eval w‖ ^ 2
+        ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R ≤ δ)
+    (hbound : ∀ᶠ i in l, ∀ y ∈ s ×ˢ closedBall (0 : ℂ) R, ∀ R', c₀ * h i ≤ R' →
+      (∀ z ∈ Z i, R' ≤ dist y z) →
+      max (1 - normSq (α i y)) 0 ≤
+        C / r i * max (1 - normSq (α i y)) 0 + C / r i + C * Real.exp (-(c * R' / h i)))
+    (hZ : ∀ᶠ i in l, ∀ z ∈ Z i, z.1 ∈ s ∧ ∃ ρ₁, 0 ≤ ρ₁ ∧ ρ₁ ≤ ρ i ∧
+      closedBall z.2 ρ₁ ⊆ closedBall 0 R ∧
+      (∀ θ, χ (normSq (α i (z.1, circleMap z.2 ρ₁ θ))) = 1) ∧
+      0 < (Contour.windingNumber (α i ∘ Prod.mk z.1 ∘ circleMap z.2 ρ₁) (-π) π 0).re)
+    (hs : IsCompact s) (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = m)
+    (hqc : ∀ k < m, ContinuousOn (fun x ↦ (q x).coeff k) s)
+    (hpq : ∀ j < m, TendstoUniformlyOn (fun i x ↦ (newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R -
+        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R) m).coeff j)
+      (fun x ↦ (q x).coeff j) l s)
+    {a : ℝ} (ha : ∀ᶠ i in l, ∀ z ∈ Z i, ‖z.2‖ ≤ a) {y : X × ℂ} (hy : y ∈ rootGraph q s) :
+    ‖y.2‖ ≤ a :=
+  Metric.subset_of_tendsto_hausdorffEDist (F := {y : X × ℂ | ‖y.2‖ ≤ a})
+    (isClosed_le (continuous_norm.comp continuous_snd) continuous_const)
+    (tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn hc hα hb hχ hχ₀ hχ₁ hr hh₀ hh hρ
+      hmass hneg hvar hbound hZ hs hq hqc hpq) ha hy
+
+/-- **Retention of a zero of given normal modulus.** Under the hypotheses of
+`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn`, if eventually
+some point of `Z i` has normal modulus `a`, then some point of the root graph of `q` over `s` has
+normal modulus `a`. When the normal coordinate is dilated so that the zeros of largest normal
+modulus have modulus `a = 1`, this says that a maximal zero keeps normal modulus one in the limit;
+with `TauCeti.SeibergWitten.norm_snd_le_of_mem_rootGraph_of_tendstoUniformlyOn`, it is a point of
+largest normal modulus of the limiting multigraph. -/
+theorem exists_mem_rootGraph_norm_snd_eq_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι}
+    [l.NeBot]
+    {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] {m : ℕ} {R C c c₀ : ℝ} (hc : 0 < c)
+    {χ : ℝ → ℝ} {b : ι → X × ℂ → (X × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → X × ℂ → ℂ} {s : Set X}
+    {Z : ι → Set (X × ℂ)} {r h ρ : ι → ℝ} {q : X → ℂ[X]}
+    (hα : ∀ i, ContDiff ℝ 2 (α i)) (hb : ∀ i, ContDiff ℝ 1 (b i)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : EqOn χ 1 (Ioi (1 / 2)))
+    (hr : Tendsto r l atTop) (hh₀ : ∀ᶠ i in l, 0 < h i) (hh : Tendsto h l (𝓝 0))
+    (hρ : Tendsto ρ l (𝓝 0))
+    (hmass : ∀ᶠ i in l, ∀ x ∈ s,
+      (posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ -
+        (negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ = m)
+    (hneg : ∀ δ > 0, ∀ᶠ i in l, ∀ x ∈ s,
+      (negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ ≤ δ)
+    (hvar : ∀ δ > 0, ∀ᶠ i in l, ∀ x ∈ s, ∫ w, ‖(newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R -
+        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R) m).eval w‖ ^ 2
+        ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R ≤ δ)
+    (hbound : ∀ᶠ i in l, ∀ y ∈ s ×ˢ closedBall (0 : ℂ) R, ∀ R', c₀ * h i ≤ R' →
+      (∀ z ∈ Z i, R' ≤ dist y z) →
+      max (1 - normSq (α i y)) 0 ≤
+        C / r i * max (1 - normSq (α i y)) 0 + C / r i + C * Real.exp (-(c * R' / h i)))
+    (hZ : ∀ᶠ i in l, ∀ z ∈ Z i, z.1 ∈ s ∧ ∃ ρ₁, 0 ≤ ρ₁ ∧ ρ₁ ≤ ρ i ∧
+      closedBall z.2 ρ₁ ⊆ closedBall 0 R ∧
+      (∀ θ, χ (normSq (α i (z.1, circleMap z.2 ρ₁ θ))) = 1) ∧
+      0 < (Contour.windingNumber (α i ∘ Prod.mk z.1 ∘ circleMap z.2 ρ₁) (-π) π 0).re)
+    (hs : IsCompact s) (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = m)
+    (hqc : ∀ k < m, ContinuousOn (fun x ↦ (q x).coeff k) s)
+    (hpq : ∀ j < m, TendstoUniformlyOn (fun i x ↦ (newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R -
+        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R) m).coeff j)
+      (fun x ↦ (q x).coeff j) l s)
+    {a : ℝ} (ha : ∀ᶠ i in l, ∃ z ∈ Z i, ‖z.2‖ = a) :
+    ∃ y ∈ rootGraph q s, ‖y.2‖ = a := by
+  -- Pick, whenever there is one, a point `z i ∈ Z i` of normal modulus `a`.
+  have hpick (i : ι) : ∃ z : X × ℂ, (∃ w ∈ Z i, ‖w.2‖ = a) → z ∈ Z i ∧ ‖z.2‖ = a := by
+    by_cases H : ∃ w ∈ Z i, ‖w.2‖ = a
+    · obtain ⟨w, hw⟩ := H
+      exact ⟨w, fun _ ↦ hw⟩
+    · exact ⟨0, fun H' ↦ absurd H' H⟩
+  choose z hz using hpick
+  have hzZ : ∀ᶠ i in l, z i ∈ Z i ∧ ‖(z i).2‖ = a := ha.mono fun i hi ↦ hz i hi
+  -- The points `z i` cluster at a point of the compact root graph, which has normal modulus `a`.
+  obtain ⟨y, hy, hyz⟩ := Metric.exists_mem_mapClusterPt_of_tendsto_hausdorffEDist
+    (isCompact_rootGraph hs hq hqc)
+    (tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn hc hα hb hχ hχ₀ hχ₁ hr hh₀ hh hρ
+      hmass hneg hvar hbound hZ hs hq hqc hpq) (hzZ.mono fun _ hi ↦ hi.1)
+  exact ⟨y, hy, (isClosed_eq (continuous_norm.comp continuous_snd) continuous_const)
+    |>.mem_of_mapClusterPt hyz (hzZ.mono fun _ hi ↦ hi.2)⟩
+
+/-- **The limiting multigraph is not the zero section.** Under the hypotheses of
+`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn`, if eventually
+some point of `Z i` has a fixed nonzero normal modulus, then over some base point `x ∈ s` the
+limiting polynomial `q x` is not `Vᵐ`: it has a nonzero root. -/
+theorem exists_ne_X_pow_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
+    {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] {m : ℕ} {R C c c₀ : ℝ} (hc : 0 < c)
+    {χ : ℝ → ℝ} {b : ι → X × ℂ → (X × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → X × ℂ → ℂ} {s : Set X}
+    {Z : ι → Set (X × ℂ)} {r h ρ : ι → ℝ} {q : X → ℂ[X]}
+    (hα : ∀ i, ContDiff ℝ 2 (α i)) (hb : ∀ i, ContDiff ℝ 1 (b i)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : EqOn χ 1 (Ioi (1 / 2)))
+    (hr : Tendsto r l atTop) (hh₀ : ∀ᶠ i in l, 0 < h i) (hh : Tendsto h l (𝓝 0))
+    (hρ : Tendsto ρ l (𝓝 0))
+    (hmass : ∀ᶠ i in l, ∀ x ∈ s,
+      (posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ -
+        (negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ = m)
+    (hneg : ∀ δ > 0, ∀ᶠ i in l, ∀ x ∈ s,
+      (negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R).real univ ≤ δ)
+    (hvar : ∀ δ > 0, ∀ᶠ i in l, ∀ x ∈ s, ∫ w, ‖(newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R -
+        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R) m).eval w‖ ^ 2
+        ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R ≤ δ)
+    (hbound : ∀ᶠ i in l, ∀ y ∈ s ×ˢ closedBall (0 : ℂ) R, ∀ R', c₀ * h i ≤ R' →
+      (∀ z ∈ Z i, R' ≤ dist y z) →
+      max (1 - normSq (α i y)) 0 ≤
+        C / r i * max (1 - normSq (α i y)) 0 + C / r i + C * Real.exp (-(c * R' / h i)))
+    (hZ : ∀ᶠ i in l, ∀ z ∈ Z i, z.1 ∈ s ∧ ∃ ρ₁, 0 ≤ ρ₁ ∧ ρ₁ ≤ ρ i ∧
+      closedBall z.2 ρ₁ ⊆ closedBall 0 R ∧
+      (∀ θ, χ (normSq (α i (z.1, circleMap z.2 ρ₁ θ))) = 1) ∧
+      0 < (Contour.windingNumber (α i ∘ Prod.mk z.1 ∘ circleMap z.2 ρ₁) (-π) π 0).re)
+    (hs : IsCompact s) (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = m)
+    (hqc : ∀ k < m, ContinuousOn (fun x ↦ (q x).coeff k) s)
+    (hpq : ∀ j < m, TendstoUniformlyOn (fun i x ↦ (newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R -
+        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ (b i) (α i) (Prod.mk x)) R) m).coeff j)
+      (fun x ↦ (q x).coeff j) l s)
+    {a : ℝ} (ha₀ : a ≠ 0) (ha : ∀ᶠ i in l, ∃ z ∈ Z i, ‖z.2‖ = a) :
+    ∃ x ∈ s, q x ≠ Polynomial.X ^ m := by
+  obtain ⟨⟨x, V⟩, hxV, hVa⟩ := exists_mem_rootGraph_norm_snd_eq_of_tendstoUniformlyOn hc hα hb hχ
+    hχ₀ hχ₁ hr hh₀ hh hρ hmass hneg hvar hbound hZ hs hq hqc hpq ha
+  obtain ⟨hx, hV⟩ := mem_rootGraph.1 hxV
+  refine ⟨x, hx, fun hqx ↦ ha₀ ?_⟩
+  -- The only root of `Vᵐ` is `0`, whose normal modulus is `0`.
+  rw [hqx, IsRoot, eval_pow, eval_X] at hV
+  rw [← hVa, eq_zero_of_pow_eq_zero hV, norm_zero]
 
 end TauCeti.SeibergWitten
