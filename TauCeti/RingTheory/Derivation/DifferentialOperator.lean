@@ -528,6 +528,23 @@ theorem mem_differentialOperators_of_intertwining {ι : Type*} {B M' N' : ι →
 
 end
 
+section Neg
+
+variable {R A M N : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The commutator with `-a` is the negative of the commutator with `a`. -/
+theorem smulCommutator_neg (a : A) :
+    smulCommutator R (-a) = -(smulCommutator R a : Module.End R (M →ₗ[R] N)) := by
+  ext D x
+  have h : D (-a • x) = -D (a • x) :=
+    eq_neg_of_add_eq_zero_left (by rw [← map_add, ← add_smul, neg_add_cancel, zero_smul, map_zero])
+  simp only [smulCommutator_apply_apply, LinearMap.neg_apply, h, neg_smul]
+  abel
+
+end Neg
+
 /-! ### Sandwiching between intertwining maps -/
 
 section Sandwich
