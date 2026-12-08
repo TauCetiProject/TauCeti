@@ -49,15 +49,17 @@ when the quotient map is proper, for instance when `G` is compact and `Z` closed
 
 The projection formula is proved here in the form `(π.coind₁)^Z ≅ C(G ⧸ Z, V)`, for any normal
 subgroup `Z` with proper quotient map and any `π` with jointly continuous action map: the
-untwisting carries the `Z`-invariant functions of `π.coind₁`, with their diagonal action, onto the
-functions on `G ⧸ Z` with left translation (`ContRepresentation.invariantsCoind₁EquivQuotient`).
-Take `G = H`, `Z = Z_H` and `V = T*`, for `T` a finite-dimensional representation of `H` on which
-`Z_H` acts through `δ`, so that `Z_H` acts on `T*` by `ψ = δ⁻¹`. Combined with
-`ContRepresentation.weightSpace_restrict_coind₁_mul`, this gives `C_δ(H, T*) ≅ C(H ⧸ Z_H, T*)`,
-which removes the central character in the density argument for algebraic vectors in
-`C_δ(H, L)`. The further identifications of `C(H, T*)` with `C(H, L) ⊗ T*` and of
-`C(H ⧸ Z_H, T*)` with `C(H ⧸ Z_H, L)^{dim T}`, which turn this into the form
-`C_δ(H, L) ⊗ T* ≅ C(H ⧸ Z_H, L)^{dim T}` used in the source, are not formalized here.
+untwisting is an equivalence of representations of `G ⧸ Z` from the `Z`-invariant functions of
+`π.coind₁`, with their diagonal action, to the functions on `G ⧸ Z` with left translation
+(`ContRepresentation.invariantsCoind₁EquivQuotient`). Take `G = H`, `Z = Z_H` and `V = T*`, for `T`
+a finite-dimensional representation of `H` on which `Z_H` acts through `δ`, so that `Z_H` acts on
+`T*` by `ψ = δ⁻¹`. Combined with `ContRepresentation.weightSpace_restrict_coind₁_mul`, this gives
+`C_δ(H, T*) ≅ C(H ⧸ Z_H, T*)`, where `C_δ(H, T*)` carries the diagonal action of `π.coind₁`, not
+left translation (`ContRepresentation.weightSpaceCoind₁EquivQuotient`). This removes the central
+character in the density argument for algebraic vectors in `C_δ(H, L)`. The further
+identifications of `C(H, T*)` with `C(H, L) ⊗ T*` and of `C(H ⧸ Z_H, T*)` with
+`C(H ⧸ Z_H, L)^{dim T}`, which turn this into the form `C_δ(H, L) ⊗ T* ≅ C(H ⧸ Z_H, L)^{dim T}`
+used in the source, are not formalized here.
 
 ## Main definitions
 
@@ -66,21 +68,23 @@ which removes the central character in the density argument for algebraic vector
 * `ContRepresentation.Equiv.centralWeight`: an equivalence of continuous representations,
   restricted to central weight subrepresentations.
 * `ContRepresentation.continuousMapQuotientEquiv`: the `Z`-invariant functions in `C(G, V)` are
-  `C(G ⧸ Z, V)`.
+  `C(G ⧸ Z, V)`, as representations of `G ⧸ Z`.
 * `ContRepresentation.invariantsCoind₁EquivQuotient`: the projection formula, identifying the
-  `Z`-invariant functions of `π.coind₁` with `C(G ⧸ Z, V)`.
+  `Z`-invariant functions of `π.coind₁` with `C(G ⧸ Z, V)` as representations of `G ⧸ Z`.
+* `ContRepresentation.weightSpaceCoind₁EquivQuotient`: for a scalar central action on `V`, the
+  projection formula `C_δ(G, V) ≅ C(G ⧸ Z, V)`.
 
 ## Main results
 
 * `ContRepresentation.isClosed_weightSpace`: weight spaces are closed.
+* `ContRepresentation.invariants_eq_weightSpace_one`: the invariants are the weight space of the
+  trivial character.
 * `ContRepresentation.mem_weightSpace_restrict_coind₁_trivial_iff`: membership in `C_δ(G, V)`.
 * `ContRepresentation.weightSpace_restrict_coind₁_mul`: a scalar central action on `V` shifts the
   character.
 * `ContRepresentation.comp_mk_mem_invariants_restrict_coind₁_trivial`,
   `ContRepresentation.factorsThrough_mk_of_mem_invariants_restrict_coind₁_trivial`: a function on
   `G` is invariant under left translation by `Z` exactly when it factors through `G ⧸ Z`.
-* `ContRepresentation.invariantsCoind₁EquivQuotient_quotientToInvariants`: the projection formula
-  intertwines the diagonal action of `G ⧸ Z` on the `Z`-invariants with left translation.
 
 ## References
 
@@ -112,6 +116,14 @@ theorem isClosed_weightSpace [T2Space V] [ContinuousConstSMul R V]
     simp
   rw [this]
   exact isClosed_iInter fun g ↦ isClosed_eq (π g).continuous (continuous_const_smul _)
+
+-- Not `@[simp]`: `simp` rewrites the right-hand side to `π.toRepresentation.invariants` by
+-- `Representation.weightSpace_one`, which is not syntactically `π.invariants`.
+/-- The invariants of a continuous representation are the vectors on which it acts through the
+trivial character. -/
+theorem invariants_eq_weightSpace_one (π : ContRepresentation R G V) :
+    π.invariants = π.toRepresentation.weightSpace 1 :=
+  SetLike.ext fun _ ↦ by simp [mem_invariants]
 
 variable {Z : Subgroup G}
 
@@ -155,39 +167,40 @@ end WeightSpace
 section Equiv
 
 variable {W : Type*} [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W} {Z : Subgroup G}
+  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W} {H : Type*} [Monoid H]
 
-/-- An equivalence of continuous representations carries the vectors on which a subgroup acts
-through a character to the vectors on which it acts through the same character. -/
-theorem Equiv.apply_mem_weightSpace_restrict_iff (e : ρ.Equiv σ) (c : Z →* R) (v : V) :
-    e v ∈ (σ.restrict Z.subtype).toRepresentation.weightSpace c ↔
-      v ∈ (ρ.restrict Z.subtype).toRepresentation.weightSpace c := by
-  have he (g : G) (v : V) : σ g (e v) = e (ρ g v) := congr($(e.isIntertwining g) v).symm
-  simp only [mem_weightSpace, toRepresentation_apply, restrict_apply_apply,
-    Subgroup.subtype_apply, he]
-  refine forall_congr' fun z ↦ ?_
-  rw [← map_smul e]
-  exact e.toContinuousLinearEquiv.injective.eq_iff
+/-- An equivalence of continuous representations carries the vectors on which `H` acts through a
+character, via `f : H →* G`, to the vectors on which it acts through the same character. -/
+theorem Equiv.apply_mem_weightSpace_restrict_iff (e : ρ.Equiv σ) (f : H →* G) (c : H →* R)
+    (v : V) :
+    e v ∈ (σ.restrict f).toRepresentation.weightSpace c ↔
+      v ∈ (ρ.restrict f).toRepresentation.weightSpace c :=
+  Representation.Equiv.apply_mem_weightSpace_iff <|
+    .mk (e.toContinuousLinearEquiv : V ≃ₗ[R] W) fun h ↦
+      LinearMap.ext fun w ↦ ContinuousLinearMap.ext_iff.mp (e.isIntertwining (f h)) w
 
-/-- An equivalence of continuous representations maps the weight space of a subgroup onto the
-weight space for the same character. -/
-theorem Equiv.map_weightSpace_restrict (e : ρ.Equiv σ) (c : Z →* R) :
-    ((ρ.restrict Z.subtype).toRepresentation.weightSpace c).map
+/-- An equivalence of continuous representations maps the weight space of `H`, acting via
+`f : H →* G`, onto the weight space for the same character. -/
+theorem Equiv.map_weightSpace_restrict (e : ρ.Equiv σ) (f : H →* G) (c : H →* R) :
+    ((ρ.restrict f).toRepresentation.weightSpace c).map
         (e.toContinuousLinearEquiv : V →ₗ[R] W) =
-      (σ.restrict Z.subtype).toRepresentation.weightSpace c := by
+      (σ.restrict f).toRepresentation.weightSpace c := by
   ext w
   refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
   · rintro ⟨v, hv, rfl⟩
-    exact (e.apply_mem_weightSpace_restrict_iff c v).mpr hv
-  · exact (e.apply_mem_weightSpace_restrict_iff c (e.symm w)).mp (by rwa [e.apply_symm_apply])
+    exact (e.apply_mem_weightSpace_restrict_iff f c v).mpr hv
+  · exact (e.apply_mem_weightSpace_restrict_iff f c (e.symm w)).mp (by rwa [e.apply_symm_apply])
+
+variable {Z : Subgroup G}
 
 /-- An equivalence of continuous representations restricts to an equivalence of the
 subrepresentations on which a central subgroup acts through a given character. -/
 def Equiv.centralWeight (e : ρ.Equiv σ) (hZ : Z ≤ Subgroup.center G) (c : Z →* R) :
     (ρ.centralWeightSubrepresentation hZ c).Equiv (σ.centralWeightSubrepresentation hZ c) :=
-  .mk (e.toContinuousLinearEquiv.ofSubmodules _ _ (e.map_weightSpace_restrict c)) fun g ↦ by
-    ext v
-    simpa using congr($(e.isIntertwining g) (v : V))
+  .mk (e.toContinuousLinearEquiv.ofSubmodules _ _ (e.map_weightSpace_restrict Z.subtype c))
+    fun g ↦ by
+      ext v
+      simpa using congr($(e.isIntertwining g) (v : V))
 
 /-- The restricted equivalence is the original one on the underlying vectors. -/
 @[simp]
@@ -249,12 +262,10 @@ variable [Z.Normal]
 
 /-- A function pulled back from `G ⧸ Z` is invariant under left translation by `Z`. -/
 theorem comp_mk_mem_invariants_restrict_coind₁_trivial (f : C(G ⧸ Z, V)) :
-    f.comp ⟨QuotientGroup.mk, continuous_quot_mk⟩ ∈
+    f.comp ⟨QuotientGroup.mk, QuotientGroup.continuous_mk⟩ ∈
       ((trivial R G V).coind₁.restrict Z.subtype).invariants := by
   refine mem_invariants_restrict.mpr fun z hz ↦ ContinuousMap.ext fun x ↦ ?_
-  change f ((z⁻¹ * x : G) : G ⧸ Z) = f (x : G ⧸ Z)
-  rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, (QuotientGroup.eq_one_iff z).mpr hz, inv_one,
-    one_mul]
+  simp [(QuotientGroup.eq_one_iff z).mpr hz]
 
 /-- A function invariant under left translation by `Z` factors through `G ⧸ Z`. -/
 theorem factorsThrough_mk_of_mem_invariants_restrict_coind₁_trivial {F : C(G, V)}
@@ -269,26 +280,33 @@ theorem factorsThrough_mk_of_mem_invariants_restrict_coind₁_trivial {F : C(G, 
 variable (R) in
 /-- The functions invariant under left translation by a normal subgroup `Z` are the continuous
 functions on `G ⧸ Z`, when the quotient map is proper, for instance when `G` is compact and `Z`
-is closed. The equivalence is precomposition with the quotient map. -/
+is closed. The equivalence is precomposition with the quotient map; it intertwines left
+translation on `G ⧸ Z` with the action of `G ⧸ Z` on the `Z`-invariants of the trivial
+coinduction, which is left translation. -/
 noncomputable def continuousMapQuotientEquiv (hq : IsProperMap (QuotientGroup.mk : G → G ⧸ Z)) :
-    C(G ⧸ Z, V) ≃L[R] ((trivial R G V).coind₁.restrict Z.subtype).invariants :=
-  let q : C(G, G ⧸ Z) := ⟨QuotientGroup.mk, continuous_quot_mk⟩
+    (trivial R (G ⧸ Z) V).coind₁.Equiv (quotientToInvariants (trivial R G V).coind₁ Z) :=
+  let q : C(G, G ⧸ Z) := ⟨QuotientGroup.mk, QuotientGroup.continuous_mk⟩
   have hsurj : Function.Surjective q := QuotientGroup.mk_surjective
-  { toFun f := ⟨f.comp q, comp_mk_mem_invariants_restrict_coind₁_trivial f⟩
-    invFun F := (ContinuousMap.homeomorphFactorsThrough q hq hsurj).symm
-      ⟨F, factorsThrough_mk_of_mem_invariants_restrict_coind₁_trivial F.property⟩
-    map_add' f g := rfl
-    map_smul' r f := rfl
-    left_inv f := by
-      apply ContinuousMap.ext fun y ↦ ?_
-      obtain ⟨x, rfl⟩ := hsurj y
-      exact ContinuousMap.homeomorphFactorsThrough_symm_apply_comp q hq hsurj _ x
-    right_inv F := by
-      ext x
-      exact ContinuousMap.homeomorphFactorsThrough_symm_apply_comp q hq hsurj _ x
-    continuous_toFun := continuous_induced_rng.2 (ContinuousMap.continuous_precomp q)
-    continuous_invFun := (ContinuousMap.homeomorphFactorsThrough q hq hsurj).symm.continuous.comp
-      (continuous_induced_rng.2 continuous_subtypeVal) }
+  .mk
+    { toFun f := ⟨f.comp q, comp_mk_mem_invariants_restrict_coind₁_trivial f⟩
+      invFun F := (ContinuousMap.homeomorphFactorsThrough q hq hsurj).symm
+        ⟨F, factorsThrough_mk_of_mem_invariants_restrict_coind₁_trivial F.property⟩
+      map_add' f g := rfl
+      map_smul' r f := rfl
+      left_inv f := by
+        apply ContinuousMap.ext fun y ↦ ?_
+        obtain ⟨x, rfl⟩ := hsurj y
+        exact ContinuousMap.homeomorphFactorsThrough_symm_apply_comp q hq hsurj _ x
+      right_inv F := by
+        ext x
+        exact ContinuousMap.homeomorphFactorsThrough_symm_apply_comp q hq hsurj _ x
+      continuous_toFun := continuous_induced_rng.2 (ContinuousMap.continuous_precomp q)
+      continuous_invFun := (ContinuousMap.homeomorphFactorsThrough q hq hsurj).symm.continuous.comp
+        (continuous_induced_rng.2 continuous_subtypeVal) }
+    fun g ↦ by
+      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
+      ext f x
+      simp [q]
 
 variable {hq : IsProperMap (QuotientGroup.mk : G → G ⧸ Z)}
 
@@ -309,36 +327,24 @@ theorem continuousMapQuotientEquiv_symm_apply_mk
     ((continuousMapQuotientEquiv R hq).apply_symm_apply F)
   rwa [coe_continuousMapQuotientEquiv_apply] at h
 
-/-- The identification of `C(G ⧸ Z, V)` with the `Z`-invariant functions intertwines left
-translation on `G ⧸ Z` with the action of `G ⧸ Z` on the `Z`-invariants of the trivial
-coinduction, which is left translation. -/
-theorem continuousMapQuotientEquiv_comp_mulLeft (g : G ⧸ Z) (f : C(G ⧸ Z, V)) :
-    continuousMapQuotientEquiv R hq (f.comp (ContinuousMap.mulLeft g⁻¹)) =
-      quotientToInvariants (trivial R G V).coind₁ Z g (continuousMapQuotientEquiv R hq f) := by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  ext x
-  simp
-
 variable (π) in
 /-- **The projection formula.** Let `Z` be a normal subgroup of `G` with proper quotient map,
 and let the action map of `π` be jointly continuous. Untwisting by `π` identifies the `Z`-invariant
-functions of `π.coind₁` with `C(G ⧸ Z, V)`: `F` goes to the function `x ↦ π x⁻¹ (F x)` on `G ⧸ Z`,
-and the diagonal action becomes left translation
-(`ContRepresentation.invariantsCoind₁EquivQuotient_quotientToInvariants`). When `Z` acts on `V`
-by scalars `ψ`, `ContRepresentation.weightSpace_restrict_coind₁_mul` identifies these
-`Z`-invariants with the functions satisfying `F (z x) = ψ(z) • F x`, so that for `V = T*`, with
-`T` of central character `δ` and `ψ = δ⁻¹`, this is `C_δ(G, T*) ≅ C(G ⧸ Z, T*)`
-(Dospinescu–Paškūnas–Schraen, proofs of Corollaries 7.7–7.8). -/
+functions of `π.coind₁`, with the diagonal action of `G ⧸ Z`, with `C(G ⧸ Z, V)` with left
+translation: `F` goes to the function `x ↦ π x⁻¹ (F x)` on `G ⧸ Z`. When `Z` acts on `V` by
+scalars, these `Z`-invariants are the space `C_δ(G, V)` with the diagonal action of `π.coind₁`
+(`ContRepresentation.weightSpaceCoind₁EquivQuotient`). -/
 noncomputable def invariantsCoind₁EquivQuotient (hπ : Continuous fun gv : G × V ↦ π gv.1 gv.2)
     (hq : IsProperMap (QuotientGroup.mk : G → G ⧸ Z)) :
-    (π.coind₁.restrict Z.subtype).invariants ≃L[R] C(G ⧸ Z, V) :=
-  have h (τ : ContRepresentation R G C(G, V)) :
-      (τ.restrict Z.subtype).invariants = (τ.restrict Z.subtype).toRepresentation.weightSpace 1 :=
-    SetLike.ext fun _ ↦ by simp [mem_invariants]
-  ((π.coind₁EquivTrivial hπ).toContinuousLinearEquiv.ofSubmodules _ _ (by
-      rw [h, h]
-      exact (π.coind₁EquivTrivial hπ).map_weightSpace_restrict 1)).trans
-    (continuousMapQuotientEquiv R hq).symm
+    (quotientToInvariants π.coind₁ Z).Equiv (trivial R (G ⧸ Z) V).coind₁ :=
+  .mk (((π.coind₁EquivTrivial hπ).toContinuousLinearEquiv.ofSubmodules _ _ (by
+      rw [invariants_eq_weightSpace_one, invariants_eq_weightSpace_one]
+      exact (π.coind₁EquivTrivial hπ).map_weightSpace_restrict Z.subtype 1)).trans
+    (continuousMapQuotientEquiv R hq).symm.toContinuousLinearEquiv) fun g ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
+    ext F y
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
+    simp [Equiv.toContinuousLinearEquiv_apply, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
 
 variable {hπ : Continuous fun gv : G × V ↦ π gv.1 gv.2}
 
@@ -355,20 +361,38 @@ function `x ↦ π x (f x)` of `π.coind₁`. -/
 @[simp]
 theorem coe_invariantsCoind₁EquivQuotient_symm_apply (f : C(G ⧸ Z, V)) (x : G) :
     ((π.invariantsCoind₁EquivQuotient hπ hq).symm f : C(G, V)) x = π x (f x) := by
-  obtain ⟨F, rfl⟩ := (π.invariantsCoind₁EquivQuotient hπ hq).surjective f
-  rw [ContinuousLinearEquiv.symm_apply_apply, invariantsCoind₁EquivQuotient_apply_mk,
-    apply_inv_apply]
+  have h := congr($((π.invariantsCoind₁EquivQuotient hπ hq).apply_symm_apply f) (x : G ⧸ Z))
+  rw [invariantsCoind₁EquivQuotient_apply_mk] at h
+  rw [← h, apply_inv_apply]
 
-/-- The projection formula intertwines the diagonal action of `G ⧸ Z` on the `Z`-invariant
-functions of `π.coind₁` with left translation on `C(G ⧸ Z, V)`. -/
-theorem invariantsCoind₁EquivQuotient_quotientToInvariants (g : G ⧸ Z)
-    (F : (π.coind₁.restrict Z.subtype).invariants) :
-    π.invariantsCoind₁EquivQuotient hπ hq (quotientToInvariants π.coind₁ Z g F) =
-      (π.invariantsCoind₁EquivQuotient hπ hq F).comp (ContinuousMap.mulLeft g⁻¹) := by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  ext y
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
-  simp [← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
+variable (π) in
+/-- **The projection formula for `C_δ`.** Let `Z` act on `V` by scalars `ψ`, and let `ψ * δ = 1`.
+The weight space of the trivial coinduction for `δ`, the space `C_δ(G, V)`, consists of the
+`Z`-invariant functions of `π.coind₁` (`ContRepresentation.weightSpace_restrict_coind₁_mul`), and
+untwisting by `π` identifies it with `C(G ⧸ Z, V)`. With the diagonal action of `π.coind₁` on
+`C_δ(G, V)`, not left translation, and left translation on `C(G ⧸ Z, V)`, this is the
+equivalence of representations `ContRepresentation.invariantsCoind₁EquivQuotient`. For `V = T*`,
+with `T` of central character `δ`, so that `ψ = δ⁻¹`, this is `C_δ(G, T*) ≅ C(G ⧸ Z, T*)`
+(Dospinescu–Paškūnas–Schraen, proofs of Corollaries 7.7–7.8). -/
+noncomputable def weightSpaceCoind₁EquivQuotient (hπ : Continuous fun gv : G × V ↦ π gv.1 gv.2)
+    (hq : IsProperMap (QuotientGroup.mk : G → G ⧸ Z)) {ψ δ : Z →* R}
+    (hψ : ∀ (z : Z) (v : V), π z v = ψ z • v) (hδ : ψ * δ = 1) :
+    ((trivial R G V).coind₁.restrict Z.subtype).toRepresentation.weightSpace δ ≃L[R]
+      C(G ⧸ Z, V) :=
+  (ContinuousLinearEquiv.ofEq _ _ (by
+      rw [← weightSpace_restrict_coind₁_mul hψ, hδ, invariants_eq_weightSpace_one])).trans
+    (π.invariantsCoind₁EquivQuotient hπ hq).toContinuousLinearEquiv
+
+variable {ψ δ : Z →* R} {hψ : ∀ (z : Z) (v : V), π z v = ψ z • v} {hδ : ψ * δ = 1}
+
+/-- The projection formula for `C_δ` sends `F` to the function `x ↦ π x⁻¹ (F x)` on `G ⧸ Z`. -/
+@[simp]
+theorem weightSpaceCoind₁EquivQuotient_apply_mk
+    (F : ((trivial R G V).coind₁.restrict Z.subtype).toRepresentation.weightSpace δ) (x : G) :
+    π.weightSpaceCoind₁EquivQuotient hπ hq hψ hδ F (x : G ⧸ Z) = π x⁻¹ ((F : C(G, V)) x) := by
+  rw [weightSpaceCoind₁EquivQuotient, ContinuousLinearEquiv.trans_apply]
+  -- `ContinuousLinearEquiv.ofEq` does not change the underlying function
+  exact invariantsCoind₁EquivQuotient_apply_mk _ x
 
 end Coinduction
 
