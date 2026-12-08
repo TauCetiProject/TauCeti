@@ -22,7 +22,7 @@ equals the original graph before applying the closed graph theorem.
 
 public noncomputable section
 
-open Filter
+open Filter MeasureTheory
 
 namespace TauCeti.ProjValMeasure
 
@@ -79,11 +79,16 @@ theorem spectralIntegral_eq_integral_truncate_of_proj_norm_gt_eq_zero
     P.spectralIntegral f hf =
       (P.integral (BoundedBorelFunction.truncate f hf M)).toPMap ⊤ := by
   have hae : ∀ᶠ t in P.ae, ‖f t‖ ≤ M := by
-    simpa only [Set.mem_compl_iff, Set.mem_setOf_eq, not_lt] using
-      (P.proj_eq_zero_iff_compl_mem_ae _ _).1 hnull
+    change {t | ‖f t‖ ≤ M} ∈ P.ae
+    have hset : {t | ‖f t‖ ≤ M} = {t | M < ‖f t‖}ᶜ := by
+      ext t
+      simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt]
+    rw [hset]
+    exact (P.proj_eq_zero_iff_compl_mem_ae _ _).1 hnull
   have heq : f =ᶠ[P.ae] BoundedBorelFunction.truncate f hf M := by
     filter_upwards [hae] with t ht
-    simp only [BoundedBorelFunction.truncate_apply, Set.indicator_of_mem ht]
+    have ht' : t ∈ {y | ‖f y‖ ≤ M} := ht
+    rw [BoundedBorelFunction.truncate_apply, Set.indicator_of_mem ht']
   exact (P.spectralIntegral_congr_ae hf
     (BoundedBorelFunction.truncate f hf M).measurable heq).trans
       (P.spectralIntegral_coe_boundedBorelFunction _)
@@ -111,7 +116,7 @@ theorem norm_spectralIntegral_le_of_proj_norm_gt_eq_zero
         rw [LinearMap.toPMap_domain]
         exact Submodule.mem_top
       have hval := LinearPMap.ext_iff.mp heq
-      simpa only [LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe] using
+      simpa only [LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe, g] using
         hval.2 (x := (x : H)) (hf := x.property) (hg := hmem)
     rw [haction]
     exact (P.integral g).le_opNorm (x : H) |>.trans
@@ -121,7 +126,7 @@ theorem norm_spectralIntegral_le_of_proj_norm_gt_eq_zero
   · have hneg : M < 0 := lt_of_not_ge hM
     have hset : {t | M < ‖f t‖} = Set.univ := by
       ext t
-      simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
+      simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       exact hneg.trans_le (norm_nonneg _)
     have hid : (ContinuousLinearMap.id ℂ H : H →L[ℂ] H) = 0 := by
       simpa only [hset, P.proj_univ] using hnull
@@ -129,5 +134,125 @@ theorem norm_spectralIntegral_le_of_proj_norm_gt_eq_zero
       have hy := congrArg (fun C : H →L[ℂ] H => C y) hid
       simpa using hy
     simp only [hz (P.spectralIntegral f hf x), hz (x : H), norm_zero, mul_zero, le_refl]
+
+private theorem proj_norm_window_eq_zero_of_uniform_bound
+    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M a b : ℝ}
+    (hM : 0 ≤ M) (ha : M < a)
+    (hbound : ∀ x : (P.spectralIntegral f hf).domain,
+      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) :
+    P.proj {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
+      ((measurableSet_le measurable_const hf.norm).inter
+        (measurableSet_le hf.norm measurable_const)) = 0 := by
+  let B := {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
+  have hB : MeasurableSet B := (measurableSet_le measurable_const hf.norm).inter
+    (measurableSet_le hf.norm measurable_const)
+  ext x
+  let y := P.proj B hB x
+  have hy : y ∈ (P.spectralIntegral f hf).domain :=
+    P.proj_mem_spectralIntegral_domain_of_bound hf hB
+      (Filter.Eventually.of_forall fun t ht => ht.2)
+  have hint : MeasureTheory.Integrable (fun t => ‖f t‖ ^ 2) (P.diag y) :=
+    (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf y).1 hy
+  have hae : ∀ᵐ t ∂P.diag y, a ^ 2 ≤ ‖f t‖ ^ 2 := by
+    rw [show P.diag y = (P.diag x).restrict B from P.diag_proj B hB x]
+    filter_upwards [MeasureTheory.ae_restrict_mem hB] with t ht
+    exact pow_le_pow_left₀ (hM.trans ha.le) ht.1 2
+  have hlower : a ^ 2 * ‖y‖ ^ 2 ≤ ‖P.spectralIntegral f hf ⟨y, hy⟩‖ ^ 2 := by
+    rw [P.norm_sq_spectralIntegral_apply hf]
+    calc
+      a ^ 2 * ‖y‖ ^ 2 = ∫ t, a ^ 2 ∂P.diag y := by
+        simp only [MeasureTheory.integral_const, smul_eq_mul, P.diag_real_univ]
+        ring
+      _ ≤ ∫ t, ‖f t‖ ^ 2 ∂P.diag y :=
+        MeasureTheory.integral_mono_ae (MeasureTheory.integrable_const _) hint hae
+  have hupper : ‖P.spectralIntegral f hf ⟨y, hy⟩‖ ^ 2 ≤ M ^ 2 * ‖y‖ ^ 2 := by
+    simpa only [mul_pow] using
+      pow_le_pow_left₀ (norm_nonneg _) (hbound ⟨y, hy⟩) 2
+  have hz : y = 0 := by
+    by_contra hne
+    have hpos : 0 < ‖y‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hne)
+    have hsquare : a ^ 2 ≤ M ^ 2 :=
+      (mul_le_mul_right hpos).mp (hlower.trans hupper)
+    nlinarith
+  exact hz
+
+private theorem all_eq_zero_of_negative_uniform_bound
+    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M : ℝ} (hM : M < 0)
+    (hbound : ∀ x : (P.spectralIntegral f hf).domain,
+      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) : ∀ x : H, x = 0 := by
+  have hD (x : (P.spectralIntegral f hf).domain) : (x : H) = 0 := by
+    apply norm_eq_zero.mp
+    by_contra hne
+    have hpos : 0 < ‖(x : H)‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hne)
+    have hneg := mul_neg_of_neg_of_pos hM hpos
+    have h := hbound x
+    have hnonneg := norm_nonneg (P.spectralIntegral f hf x)
+    linarith
+  have hsub : ((P.spectralIntegral f hf).domain : Set H) ⊆ ({0} : Set H) := by
+    intro x hx
+    exact Set.mem_singleton_iff.mpr (hD ⟨x, hx⟩)
+  intro x
+  have hx := closure_mono hsub (P.dense_spectralIntegral_domain hf x)
+  simpa only [isClosed_singleton.closure_eq, Set.mem_singleton_iff] using hx
+
+/-- A uniform action bound on the original maximal domain is equivalent to nullity
+of the norm superlevel, for every real threshold. -/
+theorem norm_spectralIntegral_le_iff_proj_norm_gt_eq_zero
+    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) (M : ℝ) :
+    (∀ x : (P.spectralIntegral f hf).domain,
+      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) ↔
+      P.proj {t | M < ‖f t‖} (measurableSet_lt measurable_const hf.norm) = 0 := by
+  constructor
+  · intro hbound
+    by_cases hM : 0 ≤ M
+    · let B (i : ℕ × ℕ) :=
+        {t | M + 1 / ((i.1 : ℝ) + 1) ≤ ‖f t‖ ∧ ‖f t‖ ≤ (i.2 : ℝ)}
+      have hB (i : ℕ × ℕ) : MeasurableSet (B i) :=
+        (measurableSet_le measurable_const hf.norm).inter
+          (measurableSet_le hf.norm measurable_const)
+      have hnull (i : ℕ × ℕ) : P.proj (B i) (hB i) = 0 := by
+        apply P.proj_norm_window_eq_zero_of_uniform_bound hf hM _ hbound
+        have hpos : 0 < 1 / ((i.1 : ℝ) + 1) := by positivity
+        linarith
+      have hunion : (⋃ i : ℕ × ℕ, B i) = {t | M < ‖f t‖} := by
+        ext t
+        simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
+        constructor
+        · rintro ⟨⟨k, n⟩, ht⟩
+          have hpos : 0 < 1 / ((k : ℝ) + 1) := by positivity
+          change M + 1 / ((k : ℝ) + 1) ≤ ‖f t‖ ∧ ‖f t‖ ≤ (n : ℝ) at ht
+          linarith [ht.1]
+        · intro ht
+          have hd : 0 < ‖f t‖ - M := sub_pos.mpr ht
+          obtain ⟨k, hk⟩ := exists_nat_gt (1 / (‖f t‖ - M))
+          obtain ⟨n, hn⟩ := exists_nat_ge ‖f t‖
+          have hk' : 1 < (k : ℝ) * (‖f t‖ - M) := (div_lt_iff₀ hd).mp hk
+          have hden : 0 < (k : ℝ) + 1 := by positivity
+          have hrec : 1 / ((k : ℝ) + 1) ≤ ‖f t‖ - M :=
+            (div_le_iff₀ hden).mpr (by nlinarith)
+          refine ⟨(k, n), ?_⟩
+          change M + 1 / ((k : ℝ) + 1) ≤ ‖f t‖ ∧ ‖f t‖ ≤ (n : ℝ)
+          exact ⟨by linarith, hn⟩
+      simpa only [hunion] using P.proj_iUnion_eq_zero B hB hnull
+    · have hz := P.all_eq_zero_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
+      ext x
+      simpa only [ContinuousLinearMap.zero_apply] using
+        hz (P.proj {t | M < ‖f t‖} (measurableSet_lt measurable_const hf.norm) x)
+  · intro hnull x
+    exact P.norm_spectralIntegral_le_of_proj_norm_gt_eq_zero hf M hnull x
+
+/-- The original maximal domain is entire exactly when the symbol has a
+nonnegative PVM-essential bound. -/
+theorem spectralIntegral_domain_eq_top_iff_exists_proj_norm_gt_eq_zero
+    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) :
+    (P.spectralIntegral f hf).domain = ⊤ ↔
+      ∃ M : ℝ, 0 ≤ M ∧
+        P.proj {t | M < ‖f t‖} (measurableSet_lt measurable_const hf.norm) = 0 := by
+  constructor
+  · intro hfull
+    obtain ⟨M, hM, hbound⟩ := P.exists_norm_spectralIntegral_le_of_domain_eq_top hf hfull
+    exact ⟨M, hM, (P.norm_spectralIntegral_le_iff_proj_norm_gt_eq_zero hf M).mp hbound⟩
+  · rintro ⟨M, _, hnull⟩
+    exact P.spectralIntegral_domain_eq_top_of_proj_norm_gt_eq_zero hf M hnull
 
 end TauCeti.ProjValMeasure
