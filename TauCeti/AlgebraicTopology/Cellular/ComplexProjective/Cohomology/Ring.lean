@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Equiv.SpanSingleton
-public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology
+public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Inclusion
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
