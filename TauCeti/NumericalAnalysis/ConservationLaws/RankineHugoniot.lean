@@ -124,9 +124,9 @@ omit [NormedSpace ℝ E] in
 theorem locallyIntegrable_riemannData (a b : E) : LocallyIntegrable (riemannData a b) volume := by
   have h : riemannData a b = (Iio 0).indicator (fun _ ↦ a) + (Ici 0).indicator (fun _ ↦ b) := by
     funext x
-    simpa only [riemannData_def, piecewise, mem_Iio, compl_Iio, Pi.add_apply] using
-      congrFun (indicator_add_compl_eq_piecewise
-        (s := Iio (0 : ℝ)) (fun _ ↦ a) (fun _ ↦ b)).symm x
+    by_cases hx : x < 0
+    · simp [hx]
+    · simp [hx, le_of_not_gt hx]
   rw [h]
   exact ((locallyIntegrable_const a).indicator measurableSet_Iio).add
     ((locallyIntegrable_const b).indicator measurableSet_Ici)
@@ -196,9 +196,10 @@ private theorem integral_stationaryJump_space [CompleteSpace E] (hφ : ContDiff 
     calc
       _ = (∫ x in Iio 0, deriv (fun x ↦ φ (t, x)) x • l) +
           ∫ x in Ici 0, deriv (fun x ↦ φ (t, x)) x • r := by
-        simpa only [piecewise, mem_Iio, compl_Iio] using
-          (integral_piecewise (s := Iio (0 : ℝ)) measurableSet_Iio
-            (hgi.smul_const l).integrableOn (hgi.smul_const r).integrableOn)
+        rw [← compl_Iio, ← integral_piecewise measurableSet_Iio
+          (hgi.smul_const l).integrableOn (hgi.smul_const r).integrableOn]
+        refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+        by_cases hx : x < 0 <;> simp [hx]
       _ = _ := by
         rw [integral_smul_const, integral_smul_const,
           ← integral_Iic_eq_integral_Iio, integral_Ici_eq_integral_Ioi]
