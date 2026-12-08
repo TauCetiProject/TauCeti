@@ -22,9 +22,12 @@ not definitionally. For them the power of an element of degree one is its own co
 (`DirectSum.of_one_pow_apply_ne_zero`).
 
 Polynomials evaluated at an element `a` of degree one of an `ℕ`-graded algebra are read off degree
-by degree: evaluation is surjective as soon as each `aᵈ` spans its graded piece
+by degree: the component of degree `d` of `p(a)` is `p_d • aᵈ` (`DirectSum.aeval_of_one_apply`).
+So evaluation is surjective as soon as each `aᵈ` spans its graded piece
 (`DirectSum.surjective_aeval_of_one`), and the coefficient of degree `d` of a polynomial vanishing
-at `a` is zero whenever `aᵈ ≠ 0` (`DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero`).
+at `a` is zero whenever `aᵈ ≠ 0` and the coefficients act without torsion
+(`DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero`), or whenever `r ↦ r • aᵈ` is injective
+(`DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero_of_injective`).
 -/
 
 public section
@@ -76,20 +79,38 @@ theorem surjective_aeval_of_one {a : A 1}
     obtain ⟨q, rfl⟩ := hz
     exact ⟨p + q, map_add _ _ _⟩
 
+/-- **The component of degree `d` of a polynomial in an element `a` of degree one** is
+`p_d • aᵈ`: the other terms `pᵢ • aⁱ` are homogeneous of degree `i ≠ d`. -/
+theorem aeval_of_one_apply (a : A 1) (p : R[X]) (d : ℕ) :
+    aeval (of A 1 a) p d = p.coeff d • (of A 1 a ^ d) d := by
+  simp only [aeval_eq_sum_range, DirectSum.sum_apply, DirectSum.smul_apply]
+  by_cases hdp : d ≤ p.natDegree
+  · exact Finset.sum_eq_single d (fun i _ hi ↦ by
+        rw [of_one_pow_eq_of_apply a i, DirectSum.of_eq_of_ne _ _ _ (Ne.symm hi), smul_zero])
+      (fun h ↦ absurd (Finset.mem_range.2 (Nat.lt_succ_of_le hdp)) h)
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega), zero_smul]
+    exact Finset.sum_eq_zero fun i hi ↦ by
+      rw [of_one_pow_eq_of_apply a i, DirectSum.of_eq_of_ne _ _ _ (by
+        simp only [Finset.mem_range] at hi; omega), smul_zero]
+
 /-- **A polynomial vanishing at an element `a` of degree one has no term of degree `d` when
 `aᵈ ≠ 0`**: the component of degree `d` of `∑ i, pᵢ • aⁱ = 0` is `p_d • aᵈ = 0`. -/
 theorem coeff_eq_zero_of_aeval_of_one_eq_zero [IsCancelMulZero R]
     [∀ i, Module.IsTorsionFree R (A i)] {a : A 1} {p : R[X]} (hp : aeval (of A 1 a) p = 0)
     {d : ℕ} (hd : of A 1 a ^ d ≠ 0) : p.coeff d = 0 := by
-  have hc := congrArg (fun x ↦ x d) hp
-  simp only [aeval_eq_sum_range, DirectSum.sum_apply, DirectSum.smul_apply,
-    DirectSum.zero_apply] at hc
-  by_cases hdp : d ≤ p.natDegree
-  · rw [Finset.sum_eq_single d (fun i _ hi ↦ by
-        rw [of_one_pow_eq_of_apply a i, DirectSum.of_eq_of_ne _ _ _ (Ne.symm hi), smul_zero])
-      (fun h ↦ absurd (Finset.mem_range.2 (Nat.lt_succ_of_le hdp)) h)] at hc
-    exact (smul_eq_zero.1 hc).resolve_right (of_one_pow_apply_ne_zero hd)
-  · exact coeff_eq_zero_of_natDegree_lt (by omega)
+  have hc := aeval_of_one_apply a p d
+  rw [hp, DirectSum.zero_apply] at hc
+  exact (smul_eq_zero.1 hc.symm).resolve_right (of_one_pow_apply_ne_zero hd)
+
+/-- **A polynomial vanishing at an element `a` of degree one has no term of degree `d` when `aᵈ`
+is free**, that is when `r ↦ r • aᵈ` is injective. Unlike
+`DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero`, this needs no hypothesis on `R`. -/
+theorem coeff_eq_zero_of_aeval_of_one_eq_zero_of_injective {a : A 1} {p : R[X]}
+    (hp : aeval (of A 1 a) p = 0) {d : ℕ}
+    (hd : Function.Injective fun r : R ↦ r • (of A 1 a ^ d) d) : p.coeff d = 0 := by
+  have hc := aeval_of_one_apply a p d
+  rw [hp, DirectSum.zero_apply] at hc
+  exact hd (hc.symm.trans (zero_smul R _).symm)
 
 end Aeval
 
