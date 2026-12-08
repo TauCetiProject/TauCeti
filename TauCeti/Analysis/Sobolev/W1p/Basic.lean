@@ -496,6 +496,20 @@ theorem W1p.value_smul_ae (c : ℝ) (u : W1p mu Omega p) :
     ⇑(W1p.value (c • u)) =ᵐ[mu.restrict Omega] c • ⇑(W1p.value u) := by
   simpa only [map_smul] using Lp.coeFn_smul c (W1p.value u)
 
+/-- If the values of two Sobolev functions are almost everywhere `f` and `g`, the value of their
+sum is almost everywhere `f + g`. -/
+theorem W1p.value_add_ae_of_ae_eq {u v : W1p mu Omega p} {f g : E → ℝ}
+    (hu : W1p.value u =ᵐ[mu.restrict Omega] f) (hv : W1p.value v =ᵐ[mu.restrict Omega] g) :
+    W1p.value (u + v) =ᵐ[mu.restrict Omega] f + g :=
+  (W1p.value_add_ae u v).trans (hu.add hv)
+
+/-- If the value of a Sobolev function is almost everywhere `f`, the value of its multiple by `c`
+is almost everywhere `c • f`. -/
+theorem W1p.value_smul_ae_of_ae_eq (c : ℝ) {u : W1p mu Omega p} {f : E → ℝ}
+    (hu : W1p.value u =ᵐ[mu.restrict Omega] f) :
+    W1p.value (c • u) =ᵐ[mu.restrict Omega] c • f :=
+  (W1p.value_smul_ae c u).trans (hu.const_smul c)
+
 /-- The weak gradient of a scalar multiple of a Sobolev function is almost everywhere the scalar
 multiple of its weak gradient. -/
 theorem W1p.gradient_smul_ae (c : ℝ) (u : W1p mu Omega p) :

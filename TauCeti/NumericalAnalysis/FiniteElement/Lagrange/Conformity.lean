@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
-import TauCeti.Analysis.Convex.Topology
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -92,21 +91,6 @@ theorem exists_W1p0_of_mem_lagrangeSpace (hp : p ≠ ∞) (hf : f ∈ M.lagrange
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_mem_lagrangeSpace hf
   exact M.exists_W1p0_of_lipschitzOnWith hp hK h0
 
-/-- If the values of two Sobolev functions are almost everywhere `v` and `v'`, the value of their
-sum is almost everywhere `v + v'`. -/
-private theorem value_add_ae_of_ae_eq {u w : W1p volume Ω p} {v v' : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hu : W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v)
-    (hw : W1p.value w =ᵐ[volume.restrict (Ω : Set _)] v') :
-    W1p.value (u + w) =ᵐ[volume.restrict (Ω : Set _)] v + v' :=
-  (W1p.value_add_ae u w).trans (hu.add hw)
-
-/-- If the value of a Sobolev function is almost everywhere `v`, the value of its multiple by `c`
-is almost everywhere `c • v`. -/
-private theorem value_smul_ae_of_ae_eq (c : ℝ) {u : W1p volume Ω p}
-    {v : EuclideanSpace ℝ (Fin d) → ℝ} (hu : W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v) :
-    W1p.value (c • u) =ᵐ[volume.restrict (Ω : Set _)] c • v :=
-  (W1p.value_smul_ae c u).trans (hu.const_smul c)
-
 variable (k Ω p)
 
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)`: the Sobolev functions on `Ω` whose
@@ -116,10 +100,10 @@ def lagrangeSubmoduleW1p : Submodule ℝ (W1p volume Ω p) where
   zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
   add_mem' := by
     rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
-    exact ⟨v + v', add_mem hv hv', value_add_ae_of_ae_eq huv hwv⟩
+    exact ⟨v + v', add_mem hv hv', W1p.value_add_ae_of_ae_eq huv hwv⟩
   smul_mem' := by
     rintro c u ⟨v, hv, huv⟩
-    exact ⟨c • v, Submodule.smul_mem _ c hv, value_smul_ae_of_ae_eq c huv⟩
+    exact ⟨c • v, Submodule.smul_mem _ c hv, W1p.value_smul_ae_of_ae_eq c huv⟩
 
 /-- The Lagrange finite element functions in `W^{1,p}_0(Ω)`: the elements of `W^{1,p}_0(Ω)`
 lying in `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`. -/
@@ -153,8 +137,8 @@ instance finiteDimensional_lagrangeSubmoduleW1p :
   let G : Submodule ℝ (M.lagrangeSpace k × W1p volume Ω p) :=
     { carrier := {x | W1p.value x.2 =ᵐ[volume.restrict (Ω : Set _)] (x.1 : _ → ℝ)}
       zero_mem' := W1p.value_zero_ae
-      add_mem' := fun hx hy => value_add_ae_of_ae_eq hx hy
-      smul_mem' := fun c _ hx => value_smul_ae_of_ae_eq c hx }
+      add_mem' := fun hx hy => W1p.value_add_ae_of_ae_eq hx hy
+      smul_mem' := fun c _ hx => W1p.value_smul_ae_of_ae_eq c hx }
   have hinj : Function.Injective ((LinearMap.fst ℝ _ _).comp G.subtype) := fun x y hxy => by
     have h1 : x.val.1 = y.val.1 := by simpa using hxy
     refine Subtype.ext (Prod.ext h1 (W1p.ext_value_ae ?_))
@@ -171,10 +155,10 @@ instance finiteDimensional_lagrangeSubmoduleW1p :
 every open set `Ω`. -/
 instance finiteDimensional_lagrangeSubmoduleW1p0 :
     FiniteDimensional ℝ (M.lagrangeSubmoduleW1p0 k Ω p) :=
-  FiniteDimensional.of_injective
-    ((W1p0 volume Ω p).subtype.restrict (q := M.lagrangeSubmoduleW1p k Ω p) fun _ hu => hu)
-    fun _ _ h => Subtype.ext (Subtype.ext (congrArg (fun u : M.lagrangeSubmoduleW1p k Ω p =>
-      (u : W1p volume Ω p)) h))
+  FiniteDimensional.of_injective (V₂ := M.lagrangeSubmoduleW1p k Ω p)
+    ((W1p0 volume Ω p).subtype.restrict fun _ hu => M.mem_lagrangeSubmoduleW1p0_iff.mp hu)
+    -- The restricted map keeps the underlying element of `W^{1,p}(Ω)`.
+    fun _ _ h => Subtype.ext (Subtype.ext (Subtype.ext_iff.mp h :))
 
 variable (p) in
 /-- The Sobolev version of a Lagrange function: an element of `W^{1,p}` of the open mesh domain
@@ -198,16 +182,24 @@ private def lagrangeToW1p :
     M.lagrangeSpace k →ₗ[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p where
   toFun v := ⟨M.lagrangeW1p p v, v, v.property, M.value_lagrangeW1p_ae v⟩
   map_add' v w := Subtype.ext <| W1p.ext_value_ae <| (M.value_lagrangeW1p_ae (v + w)).trans
-    (value_add_ae_of_ae_eq (M.value_lagrangeW1p_ae v) (M.value_lagrangeW1p_ae w)).symm
+    (W1p.value_add_ae_of_ae_eq (M.value_lagrangeW1p_ae v) (M.value_lagrangeW1p_ae w)).symm
   map_smul' c v := Subtype.ext <| W1p.ext_value_ae <| (M.value_lagrangeW1p_ae (c • v)).trans
-    (value_smul_ae_of_ae_eq c (M.value_lagrangeW1p_ae v)).symm
+    (W1p.value_smul_ae_of_ae_eq c (M.value_lagrangeW1p_ae v)).symm
+
+/-- The underlying Sobolev function of `TauCeti.SimplicialMesh.lagrangeToW1p` is
+`TauCeti.SimplicialMesh.lagrangeW1p`. -/
+private theorem coe_lagrangeToW1p (v : M.lagrangeSpace k) :
+    (M.lagrangeToW1p k p v : W1p volume M.domainOpens p) = M.lagrangeW1p p v :=
+  rfl
 
 private theorem lagrangeToW1p_bijective : Function.Bijective (M.lagrangeToW1p k p) := by
   refine ⟨fun v w h => Subtype.ext (M.eq_of_ae_eq_of_mem_lagrangeSpace (μ := volume) v.property
     w.property ?_),
     fun u => ?_⟩
-  · have hv := M.value_lagrangeW1p_ae (p := p) v
-    rw [show M.lagrangeW1p p v = M.lagrangeW1p p w from congrArg Subtype.val h] at hv
+  · have hvw := congrArg Subtype.val h
+    rw [coe_lagrangeToW1p, coe_lagrangeToW1p] at hvw
+    have hv := M.value_lagrangeW1p_ae (p := p) v
+    rw [hvw] at hv
     exact hv.symm.trans (M.value_lagrangeW1p_ae w)
   · obtain ⟨v, hv, huv⟩ := u.property
     exact ⟨⟨v, hv⟩,
@@ -225,7 +217,7 @@ the open mesh domain. -/
 theorem value_lagrangeEquivW1p_ae (v : M.lagrangeSpace k) :
     W1p.value (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p)
       =ᵐ[volume.restrict M.domainOpens] v := by
-  rw [lagrangeEquivW1p, LinearEquiv.ofBijective_apply]
+  rw [lagrangeEquivW1p, LinearEquiv.ofBijective_apply, coe_lagrangeToW1p]
   exact M.value_lagrangeW1p_ae v
 
 /-- The weak gradient of the Sobolev version of a Lagrange function is its classical gradient,
@@ -233,7 +225,7 @@ almost everywhere on the open mesh domain. -/
 theorem gradient_lagrangeEquivW1p_ae (v : M.lagrangeSpace k) :
     W1p.gradient (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p)
       =ᵐ[volume.restrict M.domainOpens] ∇ (v : EuclideanSpace ℝ (Fin d) → ℝ) := by
-  rw [lagrangeEquivW1p, LinearEquiv.ofBijective_apply]
+  rw [lagrangeEquivW1p, LinearEquiv.ofBijective_apply, coe_lagrangeToW1p]
   exact M.gradient_lagrangeW1p_ae v
 
 /-- The Sobolev version of a Lagrange function `v` is the element of `W^{1,p}` of the open mesh
