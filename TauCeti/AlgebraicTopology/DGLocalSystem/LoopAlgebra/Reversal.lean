@@ -145,19 +145,8 @@ theorem loopChainReversal_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : 
       GradedOpposite.op (cubicalChainInternalGrading (MooreLoopSpace B' b') R)
         (loopChainMap R f hf (GradedOpposite.unop
           (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a))) := by
-  have hcomm : MooreLoopSpace.symmHom.unopContinuousMap.comp
-      (MooreLoopSpace.map f hf).toContinuousMap =
-        (MooreLoopSpace.map f hf).toContinuousMap.comp
-          MooreLoopSpace.symmHom.unopContinuousMap :=
-    ContinuousMap.ext fun γ ↦ by simp
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | of n y =>
-    rw [← DirectSum.lof_eq_of R]
-    simp only [loopChainMap_lof, loopChainReversal_lof, GradedOpposite.unop_op, ← map_reverse,
-      map_map, hcomm]
-  | add a c ha hc =>
-    rw [map_add, map_add, ha, hc, map_add, GradedOpposite.unop_add, map_add, GradedOpposite.op_add]
+  rw [loopChainMap_def, loopChainReversal, loopChainReversal]
+  exact cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom (ContinuousMap.ext fun γ ↦ by simp) a
 
 end TauCeti
 

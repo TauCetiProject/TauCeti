@@ -58,6 +58,8 @@ with its graded opposite.
   the Pontryagin product with the Koszul sign.
 * `TauCeti.cubicalChainReverseDGAlgHom_lof`: the morphism on a chain of dimension `n`.
 * `TauCeti.cubicalChainReverseDGAlgHom_cubicalChainPoint`: it sends `[g]` to `op [φ g]`.
+* `TauCeti.cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom`: it is natural in continuous monoid
+  homomorphisms intertwining the anti-homomorphisms.
 * `TauCeti.cubicalChainOpReverseDGAlgHom_op`: the morphism out of the graded opposite on `op a`.
 * `TauCeti.cubicalChainOpReverseDGAlgHom_cubicalChainReverseDGAlgHom`,
   `TauCeti.cubicalChainReverseDGAlgHom_cubicalChainOpReverseDGAlgHom`: for an involutive
@@ -128,8 +130,7 @@ def cubicalChainReverseAlgHom (φ : G →ₜ* G'ᵐᵒᵖ) :
     (fun {p q} a b ↦ by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         GradedOpposite.opLinearEquiv_apply, gMul_mul]
-      rw [GradedOpposite.op_mul _ (cubicalChainLof_mem_cubicalChainInternalGrading G' R _)
-          (cubicalChainLof_mem_cubicalChainInternalGrading G' R _),
+      rw [GradedOpposite.op_mul _ (cubicalChainLof_mem G' R _) (cubicalChainLof_mem G' R _),
         map_reverse_mul, map_smul, cubicalChainLof_cast, ← cubicalChainLof_mul,
         GradedOpposite.op_smul]
       -- The Koszul sign `(-1) ^ (p * q)` of the reversal is that of the graded opposite.
@@ -158,7 +159,7 @@ theorem cubicalChainReverseAlgHom_mem (φ : G →ₜ* G'ᵐᵒᵖ) {i : ℤ}
     exact zero_mem _
   · obtain rfl : i = -n := by omega
     rw [cubicalChainReverseAlgHom_lof, GradedOpposite.op_mem_piece_iff]
-    exact cubicalChainLof_mem_cubicalChainInternalGrading G' R _
+    exact cubicalChainLof_mem G' R _
 
 /-- The induced algebra homomorphism commutes with the differentials: the signed reversal is a
 chain map. -/
@@ -207,6 +208,28 @@ theorem cubicalChainReverseDGAlgHom_cubicalChainPoint (φ : G →ₜ* G'ᵐᵒ�
   rw [cubicalChainPoint_def, cubicalChainReverseDGAlgHom_lof, reverse_zero, LinearMap.id_apply,
     map_ofCube, SingularCube.comp_point, ContinuousMonoidHom.unopContinuousMap_apply,
     cubicalChainPoint_def]
+
+/-- **The induced DG algebra morphism is natural**: if continuous monoid homomorphisms
+`ψ : G → H` and `ψ' : G' → H'` intertwine the anti-homomorphisms `φ : G → G'` and
+`φ' : H → H'`, then `C^□_*(φ')` after `C^□_*(ψ)` is `C^□_*(ψ')` after `C^□_*(φ)`, read through the
+graded opposites. -/
+theorem cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom {H H' : Type*} [Monoid H]
+    [TopologicalSpace H] [ContinuousMul H] [Monoid H'] [TopologicalSpace H'] [ContinuousMul H']
+    {φ : G →ₜ* G'ᵐᵒᵖ} {φ' : H →ₜ* H'ᵐᵒᵖ} {ψ : G →ₜ* H} {ψ' : G' →ₜ* H'}
+    (h : φ'.unopContinuousMap.comp ψ.toContinuousMap = ψ'.toContinuousMap.comp φ.unopContinuousMap)
+    (a : normalizedCubicalChainAlgebra G R) :
+    cubicalChainReverseDGAlgHom R φ' (cubicalChainDGAlgHom R ψ a) =
+      GradedOpposite.op (cubicalChainInternalGrading H' R)
+        (cubicalChainDGAlgHom R ψ' (GradedOpposite.unop (cubicalChainInternalGrading G' R)
+          (cubicalChainReverseDGAlgHom R φ a))) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n y =>
+    rw [← DirectSum.lof_eq_of R]
+    simp only [cubicalChainDGAlgHom_lof, cubicalChainReverseDGAlgHom_lof, GradedOpposite.unop_op,
+      ← map_reverse, map_map, h]
+  | add a c ha hc =>
+    rw [map_add, map_add, ha, hc, map_add, GradedOpposite.unop_add, map_add, GradedOpposite.op_add]
 
 variable (R) in
 /-- **The morphism of DG algebras** `C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` induced by a continuous

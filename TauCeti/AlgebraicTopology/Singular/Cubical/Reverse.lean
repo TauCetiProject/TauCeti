@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Chains
+import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -126,22 +127,6 @@ theorem isDegenerate_reverse_iff {n : ℕ} (c : SingularCube X n) :
   simp only [isDegenerate_iff, isDegenerateAt_reverse_iff]
   exact Fin.revPerm.exists_congr_left.trans (by simp)
 
-/-- Reversed, the first `p` coordinates of `I^(p + q)` are the last `p` coordinates of
-`I^(q + p)`, each reversed. -/
-private theorem rev_castAdd_eq_cast_natAdd {p q : ℕ} (i : Fin p) :
-    Fin.rev (Fin.castAdd q i) = Fin.cast (Nat.add_comm q p) (Fin.natAdd q i.rev) := by
-  ext
-  simp only [Fin.val_rev, Fin.val_castAdd, Fin.val_cast, Fin.val_natAdd]
-  omega
-
-/-- Reversed, the last `q` coordinates of `I^(p + q)` are the first `q` coordinates of
-`I^(q + p)`, each reversed. -/
-private theorem rev_natAdd_eq_cast_castAdd {p q : ℕ} (j : Fin q) :
-    Fin.rev (Fin.natAdd p j) = Fin.cast (Nat.add_comm q p) (Fin.castAdd p j.rev) := by
-  ext
-  simp only [Fin.val_rev, Fin.val_natAdd, Fin.val_cast, Fin.val_castAdd]
-  omega
-
 /-- **The reversal of a cross product** `c × d` of a `p`-cube and a `q`-cube is the cross product
 `reverse d × reverse c`, read in `X × Y` through the exchange of the factors and in `I^(p + q)`
 through the reindexing `q + p = p + q`. -/
@@ -152,7 +137,7 @@ theorem reverse_crossProduct {p q : ℕ} (c : SingularCube X p) (d : SingularCub
   ext x <;>
   simp only [reverse_apply, crossProduct_apply, ContinuousMap.comp_apply, cast_apply,
     Homeomorph.coe_toContinuousMap, Homeomorph.coe_prodComm, Prod.fst_swap, Prod.snd_swap,
-    Function.comp_def, rev_castAdd_eq_cast_natAdd, rev_natAdd_eq_cast_castAdd]
+    Function.comp_def, Fin.rev_castAdd_eq_cast_natAdd, Fin.rev_natAdd_eq_cast_castAdd]
 
 end SingularCube
 
@@ -201,17 +186,6 @@ theorem map_reverse (f : C(X, Y)) {n : ℕ} (a : NormalizedCubicalChain X R n) :
   | smul r a ha => rw [map_smul, map_smul, map_smul, map_smul, ha]
   | ofCube c => simp
 
-/-- The sign of the reversal of `n + 1` coordinates, reindexed along `i ↦ Fin.rev i`, is the sign
-of the reversal of `n` coordinates times the sign of the face in the coordinate `i`. -/
-private theorem neg_one_pow_choose_mul_neg_one_pow_rev {n : ℕ} (i : Fin (n + 1)) :
-    (-1 : R) ^ (n + 1).choose 2 * (-1 : R) ^ (i.rev : ℕ) =
-      (-1 : R) ^ (i : ℕ) * (-1) ^ n.choose 2 := by
-  have h : (n + 1).choose 2 = n + n.choose 2 := by simpa using Nat.choose_succ_succ' n 1
-  rw [← pow_add, ← pow_add, h, Fin.val_rev]
-  refine (neg_one_pow_eq_pow_mod_two _).trans
-    ((congrArg _ ?_).trans (neg_one_pow_eq_pow_mod_two _).symm)
-  omega
-
 /-- **The signed reversal is a chain map**: it commutes with the boundary. -/
 theorem boundary_reverse {n : ℕ} (a : NormalizedCubicalChain X R (n + 1)) :
     boundary X R n (reverse X R (n + 1) a) = reverse X R n (boundary X R n a) := by
@@ -220,13 +194,12 @@ theorem boundary_reverse {n : ℕ} (a : NormalizedCubicalChain X R (n + 1)) :
   | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
   | smul r a ha => rw [map_smul, map_smul, map_smul, map_smul, ha]
   | ofCube c =>
-    -- Reindex the faces of `reverse c` along `i ↦ Fin.rev i` and compare the signs.
-    rw [reverse_ofCube, map_smul, boundary_ofCube, boundary_ofCube, map_sum, Finset.smul_sum,
-      ← Equiv.sum_comp Fin.revPerm]
+    -- Reindex the reversed faces of `c` along `i ↦ Fin.rev i` and compare the signs.
+    rw [reverse_ofCube, map_smul, boundary_ofCube, boundary_ofCube, map_sum, Finset.smul_sum]
+    conv_rhs => rw [← Equiv.sum_comp Fin.revPerm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Fin.revPerm_apply, face_reverse, face_reverse, Fin.rev_rev, map_smul, map_sub,
-      reverse_ofCube, reverse_ofCube, ← smul_sub, smul_smul, smul_smul,
-      neg_one_pow_choose_mul_neg_one_pow_rev]
+    rw [Fin.revPerm_apply, face_reverse, face_reverse, map_smul, map_sub, reverse_ofCube,
+      reverse_ofCube, ← smul_sub, smul_smul, smul_smul, Fin.neg_one_pow_val_rev_mul]
 
 /-- **The signed reversal reverses cross products** with the Koszul sign: for a `p`-chain `a` and a
 `q`-chain `b`, the reversal of `a × b` is `(-1) ^ (p * q)` times the cross product

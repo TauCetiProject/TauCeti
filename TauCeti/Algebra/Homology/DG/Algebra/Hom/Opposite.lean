@@ -124,15 +124,15 @@ noncomputable def unopGradedOpposite (hB : IsDGAlgebra H.piece dB)
         have hfy : f (GradedOpposite.unop G y) ∈ (GradedOpposite.grading H).piece _ :=
           Graded.map_mem f ((GradedOpposite.mem_piece_iff G _ _).1 y.property)
         -- The Koszul signs of the two opposite products cancel.
-        rw [GradedOpposite.unop_mul G x.property y.property, Units.smul_def, map_zsmul,
-          _root_.map_mul, zsmul_eq_mul, GradedOpposite.unop_zsmul,
-          GradedOpposite.unop_mul H hfy hfx, ← Units.smul_def, smul_smul, @mul_comm ℤ,
-          Int.units_mul_self, one_smul]
+        rw [GradedOpposite.unop_mul G x.property y.property, map_zsmul_unit, _root_.map_mul,
+          ← GradedOpposite.opLinearEquiv_symm_apply, map_zsmul_unit,
+          GradedOpposite.opLinearEquiv_symm_apply, GradedOpposite.unop_mul H hfy hfx]
+        simp [smul_smul, mul_comm, Int.units_mul_self]
   map_mem hx := (GradedOpposite.mem_piece_iff H _ _).1
     (Graded.map_mem f ((GradedOpposite.mem_piece_iff G _ _).1 hx))
   map_d' x := by
-    change dB (GradedOpposite.unop H (f (GradedOpposite.unop G x))) =
-      GradedOpposite.unop H (f (GradedOpposite.unop G (GradedOpposite.differential G dA x)))
+    simp only [GradedAlgHom.coe_mk, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+      OneHom.coe_mk]
     rw [GradedOpposite.differential_unop, ← map_d, GradedOpposite.differential_unop]
 
 /-- The DG algebra morphism read out of the opposites acts by `unop (f (unop x))`. -/

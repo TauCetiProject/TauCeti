@@ -27,8 +27,6 @@ structure for it.
 
 * `TauCeti.cubicalChainInternalGrading_isDGAlgebra`: `C^□_*(G; R)` is a DG algebra for its
   internal grading.
-* `TauCeti.cubicalChainLof_mem_cubicalChainInternalGrading`: a chain of dimension `n` lies in
-  degree `-n`.
 -/
 
 public section
@@ -53,12 +51,6 @@ abbrev cubicalChainInternalGrading :
 theorem cubicalChainInternalGrading_isDGAlgebra :
     IsDGAlgebra (cubicalChainInternalGrading G R).piece (cubicalChainDifferential G R) :=
   cubicalChain_isDGAlgebra G R
-
-/-- A chain of dimension `n` lies in degree `-n` of the internal grading. -/
-theorem cubicalChainLof_mem_cubicalChainInternalGrading {n : ℕ}
-    (y : NormalizedCubicalChain G R n) :
-    cubicalChainLof G R n y ∈ (cubicalChainInternalGrading G R).piece (-n) :=
-  cubicalChainLof_mem G R y
 
 end TauCeti
 
