@@ -41,8 +41,8 @@ a `ℤ`-graded bimodule are integer graded by its grading
 `ℤ`-graded `A∞` bimodules over `(A, dA)` and `(B, dB)` with a fixed grading `G` are exactly the type
 `AA` bimodules over them which are integer graded by `G`
 (`TauCeti.AInfinityBimodule.ungradedEquiv`).
-This is the two-sided counterpart of `TauCeti.AInfinityRightModule.ungradedEquiv`, to which it
-restricts on the operations with no left input
+This is the two-sided counterpart of `TauCeti.AInfinityRightModule.ungradedEquiv`, whose
+integer-grading condition restricts to that of right modules on the operations with no left input
 (`TauCeti.UngradedAInfinityBimodule.IsIntGraded.toRightModule`). Through it, a type `AA` bimodule
 of bordered Floer theory carrying an integer grading becomes a bimodule of the general theory, to
 which its Taylor maps, bar constructions and morphism complexes then apply.
