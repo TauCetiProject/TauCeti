@@ -130,7 +130,7 @@ theorem taylor_mem_monicSquarefreePolysOfDegree_iff {n : ℕ} {r : R} {g : R[X]}
     taylor r g ∈ monicSquarefreePolysOfDegree R n ↔ g ∈ monicSquarefreePolysOfDegree R n := by
   rw [mem_monicSquarefreePolysOfDegree_iff, mem_monicSquarefreePolysOfDegree_iff, Monic,
     Monic, leadingCoeff_taylor, natDegree_taylor,
-    show taylor r g = taylorEquiv r g from rfl, TauCeti.squarefree_map_iff]
+    ← coe_taylorEquiv, AlgEquiv.toLinearMap_apply, TauCeti.squarefree_map_iff]
 
 end CommRing
 
