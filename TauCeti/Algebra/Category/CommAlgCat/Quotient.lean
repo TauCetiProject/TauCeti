@@ -13,7 +13,8 @@ import Mathlib.RingTheory.Ideal.Maximal
 # Quotient maps of bundled commutative algebras
 
 For an ideal `I` of a commutative `R`-algebra `A`, the quotient map `A ⟶ A ⧸ I` in
-`CommAlgCat R` is `CommAlgCat.quotientMk I`. It is an epimorphism, since algebra maps out of
+`CommAlgCat R` is `CommAlgCat.quotientMk I`; it extends ideals as `Ideal.Quotient.mk I`
+(`CommAlgCat.ideal_map_quotientMk`). It is an epimorphism, since algebra maps out of
 `A ⧸ I` are determined by their composite with it (`Ideal.Quotient.algHom_ext`), and an algebra
 map killing `I` factors through it as `CommAlgCat.quotientLift`. For ideals
 `I ≤ J`, `CommAlgCat.quotientMk_comp_quotientMk_comp_hom` factors `quotientMk J` through
@@ -48,6 +49,11 @@ def quotientMk (I : Ideal A) : A ⟶ of R (A ⧸ I) :=
 /-- The underlying algebra map of `A ⟶ A ⧸ I` is `Ideal.Quotient.mkₐ`. -/
 @[simp]
 lemma hom_quotientMk (I : Ideal A) : (quotientMk I).hom = Ideal.Quotient.mkₐ R I := (rfl)
+
+/-- The quotient map `A ⟶ A ⧸ J` extends ideals as `Ideal.Quotient.mk J` does. -/
+lemma ideal_map_quotientMk (I J : Ideal A) :
+    I.map (quotientMk J).hom = I.map (Ideal.Quotient.mk J) := by
+  rw [hom_quotientMk, ← Ideal.map_coe, ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
 
 /-- The quotient map `A ⟶ A ⧸ I` sends `a` to its class. -/
 lemma quotientMk_apply (I : Ideal A) (a : A) : (quotientMk I).hom a = Ideal.Quotient.mk I a :=

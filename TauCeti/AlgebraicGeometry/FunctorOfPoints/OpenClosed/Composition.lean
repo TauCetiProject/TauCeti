@@ -7,10 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
-import Mathlib.RingTheory.Localization.Ideal
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.OpenSubfunctor
 import TauCeti.CategoryTheory.Subfunctor.Comp
 import TauCeti.CategoryTheory.Subfunctor.Pullback
-import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
 # Composition of open and closed subfunctors, and relative representability
@@ -29,6 +28,10 @@ subfunctors are closed, and open subfunctors of open subfunctors are open.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.image_ι`,
   `TauCeti.FunctorOfPoints.IsOpenSubfunctor.image_ι`: closed in closed is closed, and open in open
   is open.
+* `TauCeti.FunctorOfPoints.isOpenSubfunctor_iff_isOpen_whiskerLeft`: a subfunctor is open exactly
+  when its restriction to commutative `R`-algebras is open in the sense of
+  `CategoryTheory.Subfunctor.IsOpen`; through it, open in open is
+  `CategoryTheory.Subfunctor.IsOpen.image_ι`.
 
 ## References
 
@@ -115,130 +118,35 @@ theorem IsClosedSubfunctor.image_ι {G : Subfunctor F} (hG : IsClosedSubfunctor 
 
 /-! ### Open subfunctors of open subfunctors -/
 
-section OpenComposition
+/-- A subfunctor of a presheaf on the affine site is open exactly when its restriction to
+commutative `R`-algebras is open in the sense of `CategoryTheory.Subfunctor.IsOpen`, for the
+forgetful functor to commutative rings. -/
+theorem isOpenSubfunctor_iff_isOpen_whiskerLeft (G : Subfunctor F) :
+    IsOpenSubfunctor G ↔
+      (G.whiskerLeft (opOp _)).IsOpen (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}) := by
+  rw [isOpenSubfunctor_iff, Subfunctor.isOpen_forget₂_iff]
+  simp only [Subfunctor.whiskerLeft_obj]
+  exact Iff.rfl
 
-/-! The two directions of `IsOpenSubfunctor.image_ι`, at a point `x ∈ F(A)` where `G` is `D(I)`.
-For `f ∈ I`, the ideal `J f` of `A[1/f]` cuts out `H` along maps inverting `f` (`hkey`), and the
-generators `T` of the composite ideal are products `f c` with `c / 1 ∈ J f`. -/
-
-variable {G : Subfunctor F} {H : Subfunctor G.toFunctor} {A : CommAlgCat.{u} R}
-  {x : F.obj (op (op A))} {I : Ideal A} {J : ∀ f : I, Ideal (Localization.Away (f : A))}
-  {T : Set A}
-
-/-- If the restriction of `x` along `φ` lies in the composite, then `(T)` maps onto the unit
-ideal along `φ`. -/
-private theorem image_ι_mp
-    (hI : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤)
-    (hkey : ∀ (f : I) {C : CommAlgCat.{u} R} (ψ : A ⟶ C) (hu : IsUnit (ψ.hom f))
-      (hyG : F.map ψ.op.op x ∈ G.obj (op (op C))),
-      (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) ∈ H.obj (op (op C)) ↔
-        (J f).map (awayLift (f : A) ψ hu).hom = ⊤)
-    (hJT : ∀ f : I, J f ≤ (Ideal.span T).map (algebraMap A (Localization.Away (f : A))))
-    {B : CommAlgCat.{u} R} (φ : A ⟶ B) (hyG : F.map φ.op.op x ∈ G.obj (op (op B)))
-    (hy : (⟨_, hyG⟩ : G.toFunctor.obj (op (op B))) ∈ H.obj (op (op B))) :
-    (Ideal.span T).map φ.hom = ⊤ := by
-  refine Ideal.eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top
-    (s := φ.hom '' I) ((hI B φ).1 hyG) ?_
-  rintro _ ⟨f, hf, rfl⟩
-  -- Over `B[1/φ f]`, the restriction of `x` lies in `H`, so `J f` maps onto the unit ideal.
-  let ψ := φ ≫ principalLocalizationMap B (φ.hom f)
-  have hu : IsUnit (ψ.hom f) := by
-    rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-    exact Category.comp_id (principalLocalizationMap B (φ.hom f)) ▸
-      isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
-  have hz := H.map (principalLocalizationMap B (φ.hom f)).op.op hy
-  rw [Set.mem_preimage, G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _), hkey ⟨f, hf⟩ ψ hu] at hz
-  rw [← map_principalLocalizationMap_hom, Ideal.map_mapₐ, ← CommAlgCat.hom_comp, eq_top_iff, ← hz]
-  calc (J ⟨f, hf⟩).map (awayLift f ψ hu).hom
-      ≤ ((Ideal.span T).map (principalLocalizationMap A f).hom).map (awayLift f ψ hu).hom := by
-        rw [map_principalLocalizationMap_hom]
-        exact Ideal.map_mono (hJT ⟨f, hf⟩)
-    _ = (Ideal.span T).map ψ.hom := by
-        rw [Ideal.map_mapₐ, ← CommAlgCat.hom_comp, principalLocalizationMap_awayLift]
-
-/-- If `(T)` maps onto the unit ideal along `φ`, then the restriction of `x` along `φ` lies in
-`H`. -/
-private theorem image_ι_mpr (hH : IsOpenSubfunctor H)
-    (hkey : ∀ (f : I) {C : CommAlgCat.{u} R} (ψ : A ⟶ C) (hu : IsUnit (ψ.hom f))
-      (hyG : F.map ψ.op.op x ∈ G.obj (op (op C))),
-      (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) ∈ H.obj (op (op C)) ↔
-        (J f).map (awayLift (f : A) ψ hu).hom = ⊤)
-    (hT : ∀ t ∈ T, ∃ (f : I) (c : A), algebraMap A _ c ∈ J f ∧ t = f * c)
-    {B : CommAlgCat.{u} R} (φ : A ⟶ B) (hyG : F.map φ.op.op x ∈ G.obj (op (op B)))
-    (h : (Ideal.span T).map φ.hom = ⊤) :
-    (⟨_, hyG⟩ : G.toFunctor.obj (op (op B))) ∈ H.obj (op (op B)) := by
-  obtain ⟨Jy, hJy⟩ := (isOpenSubfunctor_iff H).1 hH B ⟨_, hyG⟩
-  -- `Jy` is the unit ideal: it is so over `B[1/φ (f c)]` for each generator `f c` of `(T)`.
-  have hJytop : Jy = ⊤ := by
-    refine Ideal.eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top
-      (s := φ.hom '' T) (by rwa [← Ideal.map_span]) ?_
-    rintro _ ⟨t, ht, rfl⟩
-    obtain ⟨f, c, hc, rfl⟩ := hT t ht
-    let ψ := φ ≫ principalLocalizationMap B (φ.hom (f * c))
-    have hg : IsUnit (ψ.hom f * ψ.hom c) := by
-      rw [← map_mul, CommAlgCat.hom_comp, AlgHom.comp_apply]
-      exact Category.comp_id (principalLocalizationMap B (φ.hom (f * c))) ▸
-        isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
-    have hu : IsUnit (ψ.hom f) := isUnit_of_mul_isUnit_left hg
-    have hmem := (hkey f ψ hu (G.map_mem_of_comp_eq (op_op_comp _ _) hyG)).2 <|
-      Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hc) <| by
-        rw [← principalLocalizationMap_apply, ← CommAlgCat.comp_apply,
-          principalLocalizationMap_awayLift]
-        exact isUnit_of_mul_isUnit_right hg
-    rw [← map_principalLocalizationMap_hom, ← hJy,
-      G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _)]
-    exact hmem
-  have := (hJy B (𝟙 B)).2 (by rw [hJytop, Ideal.map_top])
-  simpa using this
-
-end OpenComposition
-
-/-- An open subfunctor of an open subfunctor is open. At a point `x ∈ F(A)` where `G` is `D(I)`,
-let `Jf ⊆ A[1/f]` cut out `H` at the restriction of `x` to `A[1/f]`, for `f ∈ I`. The composite
-is `D(K)` for the ideal `K` generated by the products `f c` with `f ∈ I` and `c / 1 ∈ Jf`. -/
+/-- An open subfunctor of an open subfunctor is open. This is
+`CategoryTheory.Subfunctor.IsOpen.image_ι`, read through
+`isOpenSubfunctor_iff_isOpen_whiskerLeft`. -/
 theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
     {H : Subfunctor G.toFunctor} (hH : IsOpenSubfunctor H) :
     IsOpenSubfunctor (H.image G.ι) := by
-  rw [isOpenSubfunctor_iff]
-  intro A x
-  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG A x
-  -- The restriction of `x` to `A[1/f]` lies in `G` for `f ∈ I`.
-  have hxf (f : I) : F.map (principalLocalizationMap A f).op.op x ∈
-      G.obj (op (op (of R (Localization.Away (f : A))))) :=
-    (hI _ _).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ f.property)
-      (Category.comp_id (principalLocalizationMap A f) ▸
-        isUnit_principalLocalizationMap_comp_apply (f : A) (𝟙 _)))
-  choose J hJ using fun f : I ↦ (isOpenSubfunctor_iff H).1 hH _ ⟨_, hxf f⟩
-  let T : Set A := {a | ∃ f : I, ∃ c : A,
-    algebraMap A (Localization.Away (f : A)) c ∈ J f ∧ a = f * c}
-  -- Along a map `ψ` inverting `f ∈ I`, membership in `H` is read off `J f`.
-  have hkey (f : I) {C : CommAlgCat.{u} R} (ψ : A ⟶ C) (hu : IsUnit (ψ.hom f))
-      (hyG : F.map ψ.op.op x ∈ G.obj (op (op C))) :
-      (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) ∈ H.obj (op (op C)) ↔
-        (J f).map (awayLift (f : A) ψ hu).hom = ⊤ := by
-    have e : (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) =
-        G.toFunctor.map (awayLift (f : A) ψ hu).op.op ⟨_, hxf f⟩ := by
-      rw [G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _)]
-      congr 2
-      rw [principalLocalizationMap_awayLift]
-    rw [e]
-    exact hJ f C _
-  have hTI : Ideal.span T ≤ I := by
-    rw [Ideal.span_le]
-    rintro _ ⟨f, c, -, rfl⟩
-    exact I.mul_mem_right c f.property
-  refine ⟨Ideal.span T, fun B φ ↦ ?_⟩
-  rw [Subfunctor.image_obj]
-  refine ⟨fun ⟨z, hz, hzx⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have hyG : F.map φ.op.op x ∈ G.obj (op (op B)) := hzx ▸ z.property
-    obtain rfl : z = ⟨_, hyG⟩ := Subtype.ext hzx
-    exact image_ι_mp (T := T) hI hkey
-      (fun f ↦ IsLocalization.Away.le_map_of_mul_mem _ fun c hc ↦
-        Ideal.subset_span (s := T) ⟨f, c, hc, rfl⟩)
-      φ hyG hz
-  · have hyG : F.map φ.op.op x ∈ G.obj (op (op B)) :=
-      (hI B φ).2 (top_le_iff.1 (h.ge.trans (Ideal.map_mono hTI)))
-    exact ⟨_, image_ι_mpr hH hkey (fun t ht ↦ ht) φ hyG h, rfl⟩
+  -- Read `H` as a subfunctor of the restriction of `G` to commutative `R`-algebras.
+  let φ : (G.whiskerLeft (opOp _)).toFunctor ⟶ opOp _ ⋙ G.toFunctor :=
+    { app A := TypeCat.ofHom fun w ↦
+        ⟨w.val, (Subfunctor.mem_whiskerLeft_obj_iff _ G _).1 w.property⟩
+      naturality _ _ _ := rfl }
+  have hW := ((isOpenSubfunctor_iff_isOpen_whiskerLeft H).1 hH).preimage φ
+  have himage : ((H.whiskerLeft (opOp _)).preimage φ).image (G.whiskerLeft (opOp _)).ι =
+      (H.image G.ι).whiskerLeft (opOp _) := by
+    ext A x
+    simp only [Subfunctor.mem_image_ι_obj_iff, Subfunctor.whiskerLeft_obj,
+      Subfunctor.preimage_obj, Set.mem_preimage]
+    exact Iff.rfl
+  rw [isOpenSubfunctor_iff_isOpen_whiskerLeft] at hG ⊢
+  exact himage ▸ hG.image_ι hW
 
 end TauCeti.FunctorOfPoints
