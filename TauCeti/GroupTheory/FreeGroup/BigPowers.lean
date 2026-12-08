@@ -64,8 +64,7 @@ private theorem take_toWord_pow_prefix_toWord_pow_mul {u g : FreeGroup α} (hu :
     {L e : ℕ} (he : 2 * L ≤ e) (hg : ¬(u⁻¹ ^ L).toWord.take L <+: g.toWord) :
     (u ^ L).toWord.take L <+: (u ^ e * g).toWord := by
   set x := (u ^ e).toWord
-  have hx : L + L ≤ x.length :=
-    (length_take_toWord_pow hu (by omega : L + L ≤ e)).ge.trans (length_take_le' _ _)
+  have hx : L + L ≤ x.length := (by omega : L + L ≤ e).trans (le_norm_pow hu e)
   -- The formal inverse of `drop L x` begins with the first `L` letters of the word of `u⁻ᴸ`.
   have hinv : invRev x = invRev (x.drop L) ++ invRev (x.take L) := by
     rw [← invRev_append, take_append_drop]
