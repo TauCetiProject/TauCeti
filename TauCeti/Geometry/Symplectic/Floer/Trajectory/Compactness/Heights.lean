@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.MeasureTheory.Measure.HeavyWindow
 import TauCeti.MeasureTheory.Measure.Strip
-import Mathlib.Topology.MetricSpace.Infsep
+import TauCeti.Order.Filter.AtTopBot.Cluster
+import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
 # The heights of the levels of breaking Floer cylinders in a closed manifold
@@ -25,12 +26,12 @@ When a sequence of Floer cylinders `u_k` breaks, the levels of the limit are rea
 `σ_k`, and between two consecutive levels the cylinders run along a neck. This file chooses the
 heights where the energy concentrates, so that along the necks no window of a fixed length
 carries much energy, and shows that this is enough for the levels to fit together: no bound on
-the total energy of a neck is needed. Apart from `TauCeti.exists_pos_forall_eq_of_dist_lt`, the
-results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
+the total energy of a neck is needed. The results are in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * **Orbits are apart.** Distinct orbits start at distinct points of `M`, by isolation, and there
   are finitely many, so their starting points are uniformly apart
-  (`TauCeti.exists_pos_forall_eq_of_dist_lt`).
+  (`Set.Finite.exists_pos_forall_eq_of_dist_lt`).
 * **A neck without concentrated energy stays near one orbit.** For every `ε > 0` there are
   `δ > 0` and a length `ℓ > 0` such that every Floer solution `u` on a window `(a, b) × ℝ`, of
   period one in `t`, whose energy over `(s, s + ℓ) × [0, 1]` is less than `δ` for every
@@ -45,13 +46,12 @@ results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 * **Consecutive levels meet.** Let the translates of `u_k` at heights `σ_k` and `σ'_k`, with
   `σ'_k - σ_k → ∞`, converge to levels `g` and `g'`, and suppose that eventually no window of
   length `ℓ` in `(σ_k + R, σ'_k - R)` carries energy `δ`. If `g` converges to an orbit `x` as
-  `s → ∞` and `g'` to an orbit `x'` as `s → -∞`, then `x = x'`
-  (`exists_pos_forall_eq_of_floer_of_tendsto_sub_atTop`).
+  `s → ∞` and `g'` to an orbit `x'` as `s → -∞`, then `x = x'`.
 * **The extreme levels reach the end orbits.** If every `u_k` converges to the orbit `x₀` as
   `s → -∞` and eventually no window of length `ℓ` below `σ_k - R` carries energy `δ`, then the
-  level at the heights `σ_k`, if it converges to an orbit as `s → -∞`, converges to `x₀`
-  (`exists_pos_forall_eq_of_floer_of_tendsto_atBot`); likewise at the positive end
-  (`exists_pos_forall_eq_of_floer_of_tendsto_atTop`).
+  level at the heights `σ_k`, if it converges to an orbit as `s → -∞`, converges to `x₀`;
+  likewise at the positive end. A single `δ` and `ℓ` serve for the matching of consecutive levels
+  and of both extreme levels at once (`exists_pos_forall_eq_of_floer_of_tendsto`).
 * **Choosing the heights.** For Floer cylinders of bounded energy from `x₀` to `x₁`, along a
   subsequence there are finitely many heights drifting apart, at each of which a window of length
   `ℓ` carries energy at least `δ`, such that every window of length `ℓ` far from all of them
@@ -81,41 +81,6 @@ open scoped ENNReal Manifold
 
 namespace TauCeti
 
-section Separation
-
-variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace HM]
-  {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M] {F : Type*}
-  [MetricSpace F] {X : ℝ → (x : M) → TangentSpace I x} {T : ℝ} {e : M → F}
-
-/-- **Finitely many isolated periodic solutions are uniformly apart at `t = 0`.** If the
-`T`-periodic solutions of `X` are finitely many and each is isolated at `t = 0`, so that two of
-them starting at the same point agree, and `e` is injective, then there is `ρ > 0` such that two
-`T`-periodic solutions whose starting points are within `ρ` of each other, measured through `e`,
-are equal. -/
-theorem exists_pos_forall_eq_of_dist_lt (he_inj : Injective e)
-    (hiso : ∀ x ∈ periodicSolutions X T, ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions X T,
-      x' 0 = y → x' = x)
-    (hfin : (periodicSolutions X T).Finite) :
-    ∃ ρ > 0, ∀ x ∈ periodicSolutions X T, ∀ x' ∈ periodicSolutions X T,
-      dist (e (x 0)) (e (x' 0)) < ρ → x = x' := by
-  -- The starting points `e (x 0)` form a finite set, whose distinct points are uniformly apart.
-  obtain ⟨C, hC, hCs⟩ := Set.einfsep_pos.1 (hfin.image fun x : ℝ → M ↦ e (x 0)).einfsep_pos
-  have hC1 : min C 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-  refine ⟨(min C 1).toReal, ENNReal.toReal_pos (lt_min hC one_pos).ne' hC1,
-    fun x hx x' hx' hd ↦ ?_⟩
-  by_contra hne
-  -- Two solutions with the same starting point agree, by isolation at `t = 0`.
-  have h0 : e (x 0) ≠ e (x' 0) := fun h ↦ hne
-    ((hiso x' hx').self_of_nhds x hx (he_inj h))
-  have hle := hCs _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩ h0
-  simp only at hle
-  rw [edist_dist] at hle
-  have := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg).2 hd
-  rw [ENNReal.ofReal_toReal hC1] at this
-  exact (hle.trans_lt this).not_ge (min_le_left _ _)
-
-end Separation
-
 namespace SmoothTwoForm.IsNondegenerate
 
 variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -124,6 +89,19 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- Two orbits whose starting points are within `a` and `b` of a common point `p`, measured
+through `e`, agree if orbits closer than `ρ ≥ a + b` at `t = 0` agree. -/
+private theorem eq_of_dist_lt_of_dist_lt {ρ a b : ℝ}
+    (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        dist (e (x 0)) (e (x' 0)) < ρ → x = x')
+    {x y : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) {p : F}
+    (hxp : dist (e (x 0)) p < a) (hpy : dist p (e (y 0)) < b) (hab : a + b ≤ ρ) : x = y :=
+  hsep x hx y hy (((dist_triangle _ p _).trans_lt (add_lt_add hxp hpy)).trans_le hab)
 
 /-! ### A neck without concentrated energy -/
 
@@ -162,7 +140,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_o
           ENNReal.ofReal δ) →
       ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ε := by
-  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt he_inj hiso hfin
+  obtain ⟨ρ, hρ, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (f := fun x ↦ e (x 0))
+    fun x hx x' hx' h ↦ (hiso x' hx').self_of_nhds x hx (he_inj h)
   obtain ⟨δ, hδ, η, hη, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
       he_inj hde hc hJc hiso (ε := min ε (ρ / 2)) (lt_min hε (by positivity))
@@ -186,11 +165,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_o
   have hstep : ∀ s ∈ Icc (a + η) (b - η - 1), ∀ s' ∈ Icc (a + η) (b - η - 1), s ≤ s' →
       s' ≤ s + 1 → y s = y s' := by
     intro s hs s' hs' hss' hs's
-    refine hsep _ (hyP s hs) _ (hyP s' hs') ((dist_triangle _ (e (u (s', 0))) _).trans_lt ?_)
-    have h₁ := hy s hs s' ⟨hss', hs's⟩ 0
-    have h₂ := hy s' hs' s' ⟨le_rfl, by linarith⟩ 0
-    rw [dist_comm] at h₁
-    linarith [min_le_right ε (ρ / 2)]
+    exact eq_of_dist_lt_of_dist_lt hsep (hyP s hs) (hyP s' hs')
+      ((dist_comm _ _).trans_lt (hy s hs s' ⟨hss', hs's⟩ 0)) (hy s' hs' s' ⟨le_rfl, by linarith⟩ 0)
+      (by linarith [min_le_right ε (ρ / 2)])
   -- So the orbit is locally constant along the connected window `[a + η, b - η - 1]`.
   have hlc : IsLocallyConstant fun s : Icc (a + η) (b - η - 1) ↦ y s := by
     refine (IsLocallyConstant.iff_eventually_eq _).2 fun s ↦ ?_
@@ -211,7 +188,26 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_o
   rw [← min_add_add_right]
   exact le_min (by linarith) (by linarith [hs.2])
 
-/-! ### Consecutive levels -/
+variable (ω H J e) in
+omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- Every Floer solution on a window `(a, b) × ℝ`, of period one in `t`, none of whose
+subwindows `(s, s + ℓ) × [0, 1]` carries energy `δ`, stays within `ε` of a single `1`-periodic
+orbit on `[a + ℓ, b - ℓ] × ℝ`, measured through `e`. This is the conclusion of
+`exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window`. -/
+private abbrev IsNeckNearOrbit (δ ℓ ε : ℝ) : Prop :=
+  ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + ℓ ≤ b - ℓ →
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
+    (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
+    (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
+    (∀ s, a ≤ s → s + ℓ ≤ b → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
+        ENNReal.ofReal δ) →
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ε
+
+/-! ### Consecutive and extreme levels -/
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] in
@@ -223,16 +219,7 @@ private theorem eq_of_window_of_tendsto_sub_atTop
     (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         dist (e (x 0)) (e (x' 0)) < ρ → x = x')
-    (hwin : ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + ℓ ≤ b - ℓ →
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
-      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
-      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
-      (∀ s, a ≤ s → s + ℓ ≤ b → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
-          ENNReal.ofReal δ) →
-      ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ρ / 4)
+    (hwin : IsNeckNearOrbit ω H J e δ ℓ (ρ / 4))
     {u : ℕ → ℝ × ℝ → M} {σ σ' : ℕ → ℝ}
     (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioo (σ k) (σ' k) ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Ioo (σ k) (σ' k), Periodic (fun t ↦ u k (s, t)) 1)
@@ -272,21 +259,12 @@ private theorem eq_of_window_of_tendsto_sub_atTop
   have h₁ := hyd (s + σ k) ⟨by linarith, by linarith⟩ 0
   have h₂ := hyd (s' + σ' k) ⟨by linarith, by linarith⟩ 0
   -- Both orbits are within `3 ρ / 4` of `y` at `t = 0`, hence equal to it.
-  have hxy : x = y := hsep _ hx _ hy <| by
-    calc dist (e (x 0)) (e (y 0))
-        ≤ dist (e (x 0)) (e (g (s, 0))) + dist (e (g (s, 0))) (e (u k (s + σ k, 0))) +
-            dist (e (u k (s + σ k, 0))) (e (y 0)) := dist_triangle4 _ _ _ _
-      _ < ρ / 4 + ρ / 4 + ρ / 4 :=
-          add_lt_add (add_lt_add ((dist_comm _ _).trans_lt hsx) ((dist_comm _ _).trans_lt hks)) h₁
-      _ < ρ := by linarith
-  have hx'y : x' = y := hsep _ hx' _ hy <| by
-    calc dist (e (x' 0)) (e (y 0))
-        ≤ dist (e (x' 0)) (e (g' (s', 0))) + dist (e (g' (s', 0))) (e (u k (s' + σ' k, 0))) +
-            dist (e (u k (s' + σ' k, 0))) (e (y 0)) := dist_triangle4 _ _ _ _
-      _ < ρ / 4 + ρ / 4 + ρ / 4 :=
-          add_lt_add (add_lt_add ((dist_comm _ _).trans_lt hs'x) ((dist_comm _ _).trans_lt hks'))
-            h₂
-      _ < ρ := by linarith
+  have hxy : x = y := eq_of_dist_lt_of_dist_lt hsep hx hy
+    ((dist_triangle _ (e (g (s, 0))) _).trans_lt
+      (add_lt_add ((dist_comm _ _).trans_lt hsx) ((dist_comm _ _).trans_lt hks))) h₁ (by linarith)
+  have hx'y : x' = y := eq_of_dist_lt_of_dist_lt hsep hx' hy
+    ((dist_triangle _ (e (g' (s', 0))) _).trans_lt
+      (add_lt_add ((dist_comm _ _).trans_lt hs'x) ((dist_comm _ _).trans_lt hks'))) h₂ (by linarith)
   rw [hxy, hx'y]
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
@@ -298,16 +276,7 @@ private theorem eq_of_window_of_tendsto_atBot
     (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         dist (e (x 0)) (e (x' 0)) < ρ → x = x')
-    (hwin : ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + ℓ ≤ b - ℓ →
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
-      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
-      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
-      (∀ s, a ≤ s → s + ℓ ≤ b → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
-          ENNReal.ofReal δ) →
-      ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ρ / 4)
+    (hwin : IsNeckNearOrbit ω H J e δ ℓ (ρ / 4))
     {u : ℕ → ℝ × ℝ → M} {σ : ℕ → ℝ}
     (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio (σ k) ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Iio (σ k), Periodic (fun t ↦ u k (s, t)) 1)
@@ -343,19 +312,11 @@ private theorem eq_of_window_of_tendsto_atBot
     (fun s'' _ hs''ℓ ↦ hk s'' (by linarith [le_max_left R₀ 0]))
   have h₁ := hyd w ⟨by linarith, by linarith⟩ 0
   have h₂ := hyd (s + σ k) ⟨by linarith, by linarith⟩ 0
-  have hx₀y : x₀ = y := hsep _ hx₀ _ hy <| by
-    calc dist (e (x₀ 0)) (e (y 0))
-        ≤ dist (e (x₀ 0)) (e (u k (w, 0))) + dist (e (u k (w, 0))) (e (y 0)) :=
-          dist_triangle _ _ _
-      _ < ρ / 4 + ρ / 4 := add_lt_add ((dist_comm _ _).trans_lt hw) h₁
-      _ < ρ := by linarith
-  have hxy : x = y := hsep _ hx _ hy <| by
-    calc dist (e (x 0)) (e (y 0))
-        ≤ dist (e (x 0)) (e (g (s, 0))) + dist (e (g (s, 0))) (e (u k (s + σ k, 0))) +
-            dist (e (u k (s + σ k, 0))) (e (y 0)) := dist_triangle4 _ _ _ _
-      _ < ρ / 4 + ρ / 4 + ρ / 4 :=
-          add_lt_add (add_lt_add ((dist_comm _ _).trans_lt hsx) ((dist_comm _ _).trans_lt hks)) h₂
-      _ < ρ := by linarith
+  have hx₀y : x₀ = y :=
+    eq_of_dist_lt_of_dist_lt hsep hx₀ hy ((dist_comm _ _).trans_lt hw) h₁ (by linarith)
+  have hxy : x = y := eq_of_dist_lt_of_dist_lt hsep hx hy
+    ((dist_triangle _ (e (g (s, 0))) _).trans_lt
+      (add_lt_add ((dist_comm _ _).trans_lt hsx) ((dist_comm _ _).trans_lt hks))) h₂ (by linarith)
   rw [hxy, hx₀y]
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
@@ -367,16 +328,7 @@ private theorem eq_of_window_of_tendsto_atTop
     (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         dist (e (x 0)) (e (x' 0)) < ρ → x = x')
-    (hwin : ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + ℓ ≤ b - ℓ →
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
-      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
-      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
-      (∀ s, a ≤ s → s + ℓ ≤ b → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
-          ENNReal.ofReal δ) →
-      ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ρ / 4)
+    (hwin : IsNeckNearOrbit ω H J e δ ℓ (ρ / 4))
     {u : ℕ → ℝ × ℝ → M} {σ' : ℕ → ℝ}
     (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi (σ' k) ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Ioi (σ' k), Periodic (fun t ↦ u k (s, t)) 1)
@@ -412,31 +364,38 @@ private theorem eq_of_window_of_tendsto_atTop
     (fun s'' hs'' _ ↦ hk s'' (by linarith [le_max_left R₀ 0]))
   have h₁ := hyd w ⟨by linarith, by linarith⟩ 0
   have h₂ := hyd (s + σ' k) ⟨by linarith, by linarith⟩ 0
-  have hx₁y : x₁ = y := hsep _ hx₁ _ hy <| by
-    calc dist (e (x₁ 0)) (e (y 0))
-        ≤ dist (e (x₁ 0)) (e (u k (w, 0))) + dist (e (u k (w, 0))) (e (y 0)) :=
-          dist_triangle _ _ _
-      _ < ρ / 4 + ρ / 4 := add_lt_add ((dist_comm _ _).trans_lt hw) h₁
-      _ < ρ := by linarith
-  have hxy : x = y := hsep _ hx _ hy <| by
-    calc dist (e (x 0)) (e (y 0))
-        ≤ dist (e (x 0)) (e (g' (s, 0))) + dist (e (g' (s, 0))) (e (u k (s + σ' k, 0))) +
-            dist (e (u k (s + σ' k, 0))) (e (y 0)) := dist_triangle4 _ _ _ _
-      _ < ρ / 4 + ρ / 4 + ρ / 4 :=
-          add_lt_add (add_lt_add ((dist_comm _ _).trans_lt hsx) ((dist_comm _ _).trans_lt hks)) h₂
-      _ < ρ := by linarith
+  have hx₁y : x₁ = y :=
+    eq_of_dist_lt_of_dist_lt hsep hx₁ hy ((dist_comm _ _).trans_lt hw) h₁ (by linarith)
+  have hxy : x = y := eq_of_dist_lt_of_dist_lt hsep hx hy
+    ((dist_triangle _ (e (g' (s, 0))) _).trans_lt
+      (add_lt_add ((dist_comm _ _).trans_lt hsx) ((dist_comm _ _).trans_lt hks))) h₂ (by linarith)
   rw [hxy, hx₁y]
 
-/-- **Consecutive levels meet across a neck without concentrated energy.** Under the hypotheses of
+/-- **Consecutive levels meet, and the extreme levels reach the end orbits.** Under the
+hypotheses of
 `exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window` there are
-`δ > 0` and `ℓ > 0` with the following property. Let `u_k` be `C³` Floer solutions on
-`(σ_k, σ'_k) × ℝ`, of period one in `t` there, with `σ'_k - σ_k → ∞`, and suppose that for some `R`
-and all large `k`, every window `(s, s + ℓ)` in `(σ_k + R, σ'_k - R)` carries energy less than
-`δ` over `(s, s + ℓ) × [0, 1]`. Let `e(u_k(s + σ_k, 0)) → e(g(s, 0))` for all large `s` and
-`e(u_k(s + σ'_k, 0)) → e(g'(s, 0))` for all `s` close enough to `-∞`. If `e(g(s, 0))` converges to
-`e(x(0))` as `s → ∞` and `e(g'(s, 0))` to `e(x'(0))` as `s → -∞`, for `1`-periodic orbits `x` and
-`x'`, then `x = x'`: the end orbit of the lower level is the start orbit of the upper level. -/
-theorem exists_pos_forall_eq_of_floer_of_tendsto_sub_atTop
+`δ > 0` and `ℓ > 0` with the following three properties, for solutions on bands and on
+half-cylinders as at the ends of punctured domains.
+
+* **Consecutive levels meet across a neck.** Let `u_k` be `C³` Floer solutions on
+  `(σ_k, σ'_k) × ℝ`, of period one in `t` there, with `σ'_k - σ_k → ∞`, and suppose that for some
+  `R` and all large `k`, every window `(s, s + ℓ)` in `(σ_k + R, σ'_k - R)` carries energy less
+  than `δ` over `(s, s + ℓ) × [0, 1]`. Let `e(u_k(s + σ_k, 0)) → e(g(s, 0))` for all large `s`
+  and `e(u_k(s + σ'_k, 0)) → e(g'(s, 0))` for all `s` close enough to `-∞`. If `e(g(s, 0))`
+  converges to `e(x(0))` as `s → ∞` and `e(g'(s, 0))` to `e(x'(0))` as `s → -∞`, for
+  `1`-periodic orbits `x` and `x'`, then `x = x'`: the end orbit of the lower level is the start
+  orbit of the upper level.
+* **The lowest level starts at the common start orbit.** Let `u_k` be `C³` Floer solutions on
+  the half-cylinders `(-∞, σ_k) × ℝ`, of period one in `t` there, with `e(u_k(s, 0)) → e(x₀(0))`
+  as `s → -∞` for a `1`-periodic orbit `x₀`, and suppose that for some `R` and all large `k`,
+  every window `(s, s + ℓ)` below `σ_k - R` carries energy less than `δ`. Let
+  `e(u_k(s + σ_k, 0)) → e(g(s, 0))` for all `s` close enough to `-∞`. If `e(g(s, 0))` converges
+  to `e(x(0))` as `s → -∞` for a `1`-periodic orbit `x`, then `x = x₀`.
+* **The highest level ends at the common end orbit.** Symmetrically, for `C³` Floer solutions on
+  `(σ'_k, ∞) × ℝ` converging to `x₁` as `s → ∞`, with every window above `σ'_k + R` carrying
+  energy less than `δ` for all large `k`, a limit `g'` of the translates at `σ'_k` converging to
+  an orbit `x` as `s → ∞` has `x = x₁`. -/
+theorem exists_pos_forall_eq_of_floer_of_tendsto
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
@@ -450,122 +409,68 @@ theorem exists_pos_forall_eq_of_floer_of_tendsto_sub_atTop
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         x' 0 = y → x' = x)
     (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
-    ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ σ' : ℕ → ℝ⦄,
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioo (σ k) (σ' k) ×ˢ univ)) →
-      (∀ k, ∀ s ∈ Ioo (σ k) (σ' k), Periodic (fun t ↦ u k (s, t)) 1) →
-      (∀ k, ∀ z ∈ Ioo (σ k) (σ' k) ×ˢ univ,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
-      Tendsto (fun k ↦ σ' k - σ k) atTop atTop →
-      (∃ R, ∀ᶠ k in atTop, ∀ s, σ k + R ≤ s → s + ℓ ≤ σ' k - R →
-        ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
-            ENNReal.ofReal δ) →
-      ∀ ⦃g g' : ℝ × ℝ → M⦄,
-      (∀ᶠ s in atTop, Tendsto (fun k ↦ e (u k (s + σ k, 0))) atTop (𝓝 (e (g (s, 0))))) →
-      (∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k (s + σ' k, 0))) atTop (𝓝 (e (g' (s, 0))))) →
-      ∀ ⦃x x' : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
-      x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
-      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) →
-      Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) → x = x' := by
-  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt he_inj hiso hfin
+    ∃ δ > 0, ∃ ℓ > 0,
+      (∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ σ' : ℕ → ℝ⦄,
+        (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioo (σ k) (σ' k) ×ˢ univ)) →
+        (∀ k, ∀ s ∈ Ioo (σ k) (σ' k), Periodic (fun t ↦ u k (s, t)) 1) →
+        (∀ k, ∀ z ∈ Ioo (σ k) (σ' k) ×ˢ univ,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
+        Tendsto (fun k ↦ σ' k - σ k) atTop atTop →
+        (∃ R, ∀ᶠ k in atTop, ∀ s, σ k + R ≤ s → s + ℓ ≤ σ' k - R →
+          ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
+              ENNReal.ofReal δ) →
+        ∀ ⦃g g' : ℝ × ℝ → M⦄,
+        (∀ᶠ s in atTop, Tendsto (fun k ↦ e (u k (s + σ k, 0))) atTop (𝓝 (e (g (s, 0))))) →
+        (∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k (s + σ' k, 0))) atTop (𝓝 (e (g' (s, 0))))) →
+        ∀ ⦃x x' : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+        x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+        Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) →
+        Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) → x = x') ∧
+      (∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ : ℕ → ℝ⦄,
+        (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio (σ k) ×ˢ univ)) →
+        (∀ k, ∀ s ∈ Iio (σ k), Periodic (fun t ↦ u k (s, t)) 1) →
+        (∀ k, ∀ z ∈ Iio (σ k) ×ˢ univ,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
+        (∃ R, ∀ᶠ k in atTop, ∀ s, s + ℓ ≤ σ k - R →
+          ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
+              ENNReal.ofReal δ) →
+        ∀ ⦃x₀ : ℝ → M⦄, x₀ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+        (∀ k, Tendsto (fun s ↦ e (u k (s, 0))) atBot (𝓝 (e (x₀ 0)))) →
+        ∀ ⦃g : ℝ × ℝ → M⦄,
+        (∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k (s + σ k, 0))) atTop (𝓝 (e (g (s, 0))))) →
+        ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+        Tendsto (fun s ↦ e (g (s, 0))) atBot (𝓝 (e (x 0))) → x = x₀) ∧
+      (∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ' : ℕ → ℝ⦄,
+        (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi (σ' k) ×ˢ univ)) →
+        (∀ k, ∀ s ∈ Ioi (σ' k), Periodic (fun t ↦ u k (s, t)) 1) →
+        (∀ k, ∀ z ∈ Ioi (σ' k) ×ˢ univ,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
+        (∃ R, ∀ᶠ k in atTop, ∀ s, σ' k + R ≤ s →
+          ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
+              ENNReal.ofReal δ) →
+        ∀ ⦃x₁ : ℝ → M⦄, x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+        (∀ k, Tendsto (fun s ↦ e (u k (s, 0))) atTop (𝓝 (e (x₁ 0)))) →
+        ∀ ⦃g' : ℝ × ℝ → M⦄,
+        (∀ᶠ s in atTop, Tendsto (fun k ↦ e (u k (s + σ' k, 0))) atTop (𝓝 (e (g' (s, 0))))) →
+        ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+        Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁) := by
+  obtain ⟨ρ, hρ, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (f := fun x ↦ e (x 0))
+    fun x hx x' hx' h ↦ (hiso x' hx').self_of_nhds x hx (he_inj h)
   obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hω hH hHper
       hJ hX he he_inj hde hc hJc hiso hfin (ε := ρ / 4) (by positivity)
   exact ⟨δ, hδ, ℓ, hℓ, fun _ _ _ hu hper hfl hσ hR _ _ hg hg' _ _ hx hx' hgx hg'x ↦
-    eq_of_window_of_tendsto_sub_atTop hρ hℓ hsep hwin hu hper hfl hσ hR hg hg' hx hx' hgx hg'x⟩
-
-/-! ### The extreme levels -/
-
-/-- **The lowest level starts at the common start orbit.** Under the hypotheses of
-`exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window` there are
-`δ > 0` and `ℓ > 0` with the following property. Let `u_k` be `C³` Floer solutions on the
-half-cylinders `(-∞, σ_k) × ℝ`, of period one in `t` there, with `e(u_k(s, 0)) → e(x₀(0))` as
-`s → -∞` for a `1`-periodic orbit `x₀`, and suppose that for some `R` and all large `k`, every
-window `(s, s + ℓ)` below `σ_k - R` carries energy less than `δ` over `(s, s + ℓ) × [0, 1]`. Let
-`e(u_k(s + σ_k, 0)) → e(g(s, 0))` for all `s` close enough to `-∞`. If `e(g(s, 0))` converges to
-`e(x(0))` as `s → -∞` for a `1`-periodic orbit `x`, then `x = x₀`. -/
-theorem exists_pos_forall_eq_of_floer_of_tendsto_atBot
-    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
-    (hHper : Periodic H 1)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
-    ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ : ℕ → ℝ⦄,
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio (σ k) ×ˢ univ)) →
-      (∀ k, ∀ s ∈ Iio (σ k), Periodic (fun t ↦ u k (s, t)) 1) →
-      (∀ k, ∀ z ∈ Iio (σ k) ×ˢ univ,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
-      (∃ R, ∀ᶠ k in atTop, ∀ s, s + ℓ ≤ σ k - R →
-        ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
-            ENNReal.ofReal δ) →
-      ∀ ⦃x₀ : ℝ → M⦄, x₀ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
-      (∀ k, Tendsto (fun s ↦ e (u k (s, 0))) atBot (𝓝 (e (x₀ 0)))) →
-      ∀ ⦃g : ℝ × ℝ → M⦄,
-      (∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k (s + σ k, 0))) atTop (𝓝 (e (g (s, 0))))) →
-      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
-      Tendsto (fun s ↦ e (g (s, 0))) atBot (𝓝 (e (x 0))) → x = x₀ := by
-  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt he_inj hiso hfin
-  obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
-    exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hω hH hHper
-      hJ hX he he_inj hde hc hJc hiso hfin (ε := ρ / 4) (by positivity)
-  exact ⟨δ, hδ, ℓ, hℓ, fun _ _ hu hper hfl hR _ hx₀ hux₀ _ hg _ hx hgx ↦
-    eq_of_window_of_tendsto_atBot hρ hsep hwin hu hper hfl hR hx₀ hux₀ hg hx hgx⟩
-
-/-- **The highest level ends at the common end orbit.** Under the hypotheses of
-`exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window` there are
-`δ > 0` and `ℓ > 0` with the following property. Let `u_k` be `C³` Floer solutions on the
-half-cylinders `(σ'_k, ∞) × ℝ`, of period one in `t` there, with `e(u_k(s, 0)) → e(x₁(0))` as
-`s → ∞` for a `1`-periodic orbit `x₁`, and suppose that for some `R` and all large `k`, every
-window `(s, s + ℓ)` above `σ'_k + R` carries energy less than `δ` over `(s, s + ℓ) × [0, 1]`. Let
-`e(u_k(s + σ'_k, 0)) → e(g'(s, 0))` for all large `s`. If `e(g'(s, 0))` converges to `e(x(0))` as
-`s → ∞` for a `1`-periodic orbit `x`, then `x = x₁`. -/
-theorem exists_pos_forall_eq_of_floer_of_tendsto_atTop
-    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
-    (hHper : Periodic H 1)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
-    ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ' : ℕ → ℝ⦄,
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi (σ' k) ×ˢ univ)) →
-      (∀ k, ∀ s ∈ Ioi (σ' k), Periodic (fun t ↦ u k (s, t)) 1) →
-      (∀ k, ∀ z ∈ Ioi (σ' k) ×ˢ univ,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
-      (∃ R, ∀ᶠ k in atTop, ∀ s, σ' k + R ≤ s →
-        ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
-            ENNReal.ofReal δ) →
-      ∀ ⦃x₁ : ℝ → M⦄, x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
-      (∀ k, Tendsto (fun s ↦ e (u k (s, 0))) atTop (𝓝 (e (x₁ 0)))) →
-      ∀ ⦃g' : ℝ × ℝ → M⦄,
-      (∀ᶠ s in atTop, Tendsto (fun k ↦ e (u k (s + σ' k, 0))) atTop (𝓝 (e (g' (s, 0))))) →
-      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
-      Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁ := by
-  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt he_inj hiso hfin
-  obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
-    exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hω hH hHper
-      hJ hX he he_inj hde hc hJc hiso hfin (ε := ρ / 4) (by positivity)
-  exact ⟨δ, hδ, ℓ, hℓ, fun _ _ hu hper hfl hR _ hx₁ hux₁ _ hg' _ hx hg'x ↦
-    eq_of_window_of_tendsto_atTop hρ hsep hwin hu hper hfl hR hx₁ hux₁ hg' hx hg'x⟩
+    eq_of_window_of_tendsto_sub_atTop hρ hℓ hsep hwin hu hper hfl hσ hR hg hg' hx hx' hgx hg'x,
+    fun _ _ hu hper hfl hR _ hx₀ hux₀ _ hg _ hx hgx ↦
+      eq_of_window_of_tendsto_atBot hρ hsep hwin hu hper hfl hR hx₀ hux₀ hg hx hgx,
+    fun _ _ hu hper hfl hR _ hx₁ hux₁ _ hg' _ hx hg'x ↦
+      eq_of_window_of_tendsto_atTop hρ hsep hwin hu hper hfl hR hx₁ hux₁ hg' hx hg'x⟩
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] in
@@ -577,16 +482,7 @@ private theorem eq_of_window_of_tendsto_atBot_of_tendsto_atTop
     (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         dist (e (x 0)) (e (x' 0)) < ρ → x = x')
-    (hwin : ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + ℓ ≤ b - ℓ →
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
-      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
-      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
-      (∀ s, a ≤ s → s + ℓ ≤ b → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
-          ENNReal.ofReal δ) →
-      ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ρ / 4)
+    (hwin : IsNeckNearOrbit ω H J e δ ℓ (ρ / 4))
     {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 v)
     (hper : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (v z))
@@ -605,16 +501,10 @@ private theorem eq_of_window_of_tendsto_atBot_of_tendsto_atTop
     (fun s _ ↦ hper s) (fun z _ ↦ hfl z) fun s _ _ ↦ hlight s
   have h₀ := hyd w₀ ⟨by linarith, by linarith⟩ 0
   have h₁ := hyd w₁ ⟨by linarith, by linarith⟩ 0
-  have hx₀y : x₀ = y := hsep _ hx₀ _ hy <| by
-    calc dist (e (x₀ 0)) (e (y 0))
-        ≤ dist (e (x₀ 0)) (e (v (w₀, 0))) + dist (e (v (w₀, 0))) (e (y 0)) := dist_triangle _ _ _
-      _ < ρ / 4 + ρ / 4 := add_lt_add ((dist_comm _ _).trans_lt hw₀) h₀
-      _ < ρ := by linarith
-  have hx₁y : x₁ = y := hsep _ hx₁ _ hy <| by
-    calc dist (e (x₁ 0)) (e (y 0))
-        ≤ dist (e (x₁ 0)) (e (v (w₁, 0))) + dist (e (v (w₁, 0))) (e (y 0)) := dist_triangle _ _ _
-      _ < ρ / 4 + ρ / 4 := add_lt_add ((dist_comm _ _).trans_lt hw₁) h₁
-      _ < ρ := by linarith
+  have hx₀y : x₀ = y :=
+    eq_of_dist_lt_of_dist_lt hsep hx₀ hy ((dist_comm _ _).trans_lt hw₀) h₀ (by linarith)
+  have hx₁y : x₁ = y :=
+    eq_of_dist_lt_of_dist_lt hsep hx₁ hy ((dist_comm _ _).trans_lt hw₁) h₁ (by linarith)
   rw [hx₀y, hx₁y]
 
 /-! ### Choosing the heights -/
@@ -629,6 +519,8 @@ along a subsequence `φ` there are finitely many heights `σ i n`, `i < m`, such
 * the heights drift apart: `σ j n - σ i n → ∞` for `i < j < m`;
 * at every height the energy concentrates: the window `(σ i n, σ i n + ℓ)` of `u_(φ n)` carries
   energy at least `δ`;
+* away from the heights no energy concentrates: for some `D`, every window `(s, s + ℓ)` of
+  `u_(φ n)` with `s` more than `D` from every height `σ i n` carries energy less than `δ`;
 * if there is no height, then `x₀ = x₁`;
 * along every further subsequence `χ`, the levels read at the heights fit together: if the
   translates of `u_(φ (χ n))` at the heights `σ i (χ n)` and `σ (i + 1) (χ n)` converge at `t = 0`
@@ -638,8 +530,8 @@ along a subsequence `φ` there are finitely many heights `σ i n`, `i < m`, such
 
 The heights are chosen where the energy concentrates
 (`TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le`, applied to the energy
-distributions `TauCeti.stripMeasure`), so that away from them no window of length `ℓ` carries
-energy `δ`, and the necks between consecutive heights stay near single orbits. -/
+distributions `TauCeti.stripMeasure`), and the necks between consecutive heights, where no window
+of length `ℓ` carries energy `δ`, stay near single orbits. -/
 theorem exists_pos_forall_exists_strictMono_heights_of_floer
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1)
@@ -668,6 +560,9 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer
         (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i < m, ∀ n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z)) ∧
+        (∃ D : ℝ, ∀ n s, (∀ i < m, D < |s - σ i n|) → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z) <
+            ENNReal.ofReal δ) ∧
         (m = 0 → x₀ = x₁) ∧
         ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ →
           (∀ i, i + 1 < m → ∀ ⦃g g' : ℝ × ℝ → M⦄,
@@ -689,15 +584,15 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer
               (𝓝 (e (g' (s, 0))))) →
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
             Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁) := by
-  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt he_inj hiso hfin
+  obtain ⟨ρ, hρ, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (f := fun x ↦ e (x 0))
+    fun x hx x' hx' h ↦ (hiso x' hx').self_of_nhds x hx (he_inj h)
   obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hω hH hHper
       hJ hX he he_inj hde hc hJc hiso hfin (ε := ρ / 4) (by positivity)
   refine ⟨δ, hδ, ℓ, hℓ, fun u B hB hu hper hfl hBk x₀ x₁ hx₀ hx₁ hux₀ hux₁ ↦ ?_⟩
   -- The heights are where the energy distributions along the `s`-axis concentrate.
-  have hν (k : ℕ) (s : ℝ) := stripMeasure_apply
-    (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k)) (measurableSet_Ioo (a := s)
-      (b := s + ℓ))
+  have hν (k : ℕ) (s : ℝ) := stripMeasure_apply (ω.floerEnergyDensity (fun _ _ ↦ 0)
+    (fun w ↦ H w.2) (u k)) (measurableSet_Ioo (a := s) (b := s + ℓ))
   obtain ⟨φ, hφ, m, σ, D, hσ, hheavy, hcov⟩ :=
     exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le
       (fun k ↦ stripMeasure (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))) hB
@@ -711,7 +606,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer
     exact not_le.1 fun h ↦ (hcov n s h).elim fun j ⟨hj, hjD⟩ ↦ (hs j hj).not_ge hjD
   have hord := eventually_forall_le_of_tendsto_sub_atTop hσ
   have hD : D < |D| + 1 := by linarith [le_abs_self D]
-  refine ⟨φ, hφ, m, σ, hσ, fun i hi n ↦ (hν _ _) ▸ hheavy i hi n, fun hm ↦
+  refine ⟨φ, hφ, m, σ, hσ, fun i hi n ↦ (hν _ _) ▸ hheavy i hi n, ⟨D, hlight⟩, fun hm ↦
     eq_of_window_of_tendsto_atBot_of_tendsto_atTop hρ hsep hwin (hu _) (hper _) (hfl _)
       (fun s ↦ hlight 0 s fun j hj ↦ absurd hj (by omega)) hx₀ hx₁ (hux₀ _) (hux₁ _),
     fun χ hχ ↦ ⟨fun i hi g g' hg hg' x x' hx hx' hgx hg'x ↦ ?_, fun _ g hg x hx hgx ↦ ?_,
