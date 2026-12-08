@@ -47,8 +47,6 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
-* `MeasureTheory.Measure.tsum_apply_singleton` — on a countable space with measurable
-  singletons, the masses of the points sum to the total mass.
 * `MeasureTheory.Measure.pure_le_ae_dirac` — a property holding almost everywhere for a Dirac
   measure holds at its atom, with no measurability assumption.
 * `MeasureTheory.Measure.map_dirac_of_aemeasurable` — the Dirac pushforward formula for a map
@@ -136,12 +134,6 @@ theorem dirac_real_Iic {α : Type*} [MeasurableSpace α] [MeasurableSingletonCla
   by_cases h : a ≤ b <;> simp [Measure.dirac_real_apply, Set.indicator, h]
 
 variable {X : Type*} {Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {T : X → Y}
-
-/-- On a countable space with measurable singletons, the masses of the points sum to the total
-mass. -/
-theorem tsum_apply_singleton [Countable X] [MeasurableSingletonClass X] (μ : Measure X) :
-    ∑' x, μ {x} = μ univ := by
-  simpa using tsum_indicator_apply_singleton μ univ MeasurableSet.univ
 
 /-- The atom of a Dirac measure is never null: a property holding `Measure.dirac x`-almost
 everywhere holds at `x`. No measurability assumption on the property or on `{x}` is needed. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
-import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
