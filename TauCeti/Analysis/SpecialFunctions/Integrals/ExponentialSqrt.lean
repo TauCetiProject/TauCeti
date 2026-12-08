@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Exponential tails with a square-root exponent
@@ -39,15 +40,13 @@ namespace TauCeti
 /-- A power of `1 + u` is dominated by `exp (c √u)`, uniformly in `u ≥ 0`. -/
 theorem exists_one_add_pow_le_mul_exp_mul_sqrt (n : ℕ) {c : ℝ} (hc : 0 < c) :
     ∃ K, ∀ u : ℝ, 0 ≤ u → (1 + u) ^ n ≤ K * exp (c * √u) := by
-  refine ⟨(2 * n).factorial / c ^ (2 * n) * exp c, fun u hu ↦ ?_⟩
+  refine ⟨(2 * n).factorial * exp c / c ^ (2 * n), fun u hu ↦ ?_⟩
   have h₁ : 1 + u ≤ (1 + √u) ^ 2 := by nlinarith [sq_sqrt hu, sqrt_nonneg u]
-  have h₂ := pow_div_factorial_le_exp (x := c * (1 + √u)) (by positivity) (2 * n)
-  rw [div_le_iff₀ (by positivity)] at h₂
+  have h₂ := one_add_pow_mul_exp_neg_mul_le hc (t := √u) (by linarith [sqrt_nonneg u]) (2 * n)
+  rw [neg_mul, exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)] at h₂
   calc (1 + u) ^ n ≤ ((1 + √u) ^ 2) ^ n := pow_le_pow_left₀ (by positivity) h₁ n
-    _ = (c * (1 + √u)) ^ (2 * n) / c ^ (2 * n) := by
-      rw [mul_pow, ← pow_mul, mul_div_cancel_left₀ _ (by positivity)]
-    _ ≤ exp (c * (1 + √u)) * (2 * n).factorial / c ^ (2 * n) := by gcongr
-    _ = _ := by rw [mul_add, mul_one, exp_add]; ring
+    _ = (1 + √u) ^ (2 * n) := by rw [← pow_mul]
+    _ ≤ _ := h₂
 
 /-- The tail of the square-root exponential at a nonnegative cutoff. -/
 theorem integral_Ioi_exp_neg_mul_sqrt {c V : ℝ} (hc : 0 < c) (hV : 0 ≤ V) :
