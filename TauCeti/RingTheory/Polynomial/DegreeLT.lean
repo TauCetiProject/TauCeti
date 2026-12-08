@@ -48,6 +48,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
   `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
   evaluation rules of Mathlib's `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT`.
+* `Polynomial.coe_taylorLinearEquiv_apply`: Mathlib's `Polynomial.taylorLinearEquiv r n` is
+  `Polynomial.taylor r` on `R[X]_n`.
 * `Polynomial.map_degreeLTEquiv_symm`: a change of coefficients commutes with
   `(Polynomial.degreeLTEquiv R n).symm`.
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
@@ -253,6 +255,13 @@ theorem divByMonic_mem_degreeLT (hq : q ∈ degreeLT R (g.natDegree + n)) :
 end Ring
 
 variable {R : Type*} [CommRing R] {g q : R[X]} {n : ℕ}
+
+/-- Mathlib's `Polynomial.taylorLinearEquiv r n` is `Polynomial.taylor r` on `R[X]_n`. Mathlib's
+generated simp lemma `Polynomial.taylorLinearEquiv_apply_coe` states this only through
+`LinearMap.submoduleMap` and has the same left-hand side, so this rewrite lemma is not `simp`. -/
+theorem coe_taylorLinearEquiv_apply (r : R) (p : R[X]_n) :
+    (taylorLinearEquiv r n p : R[X]) = taylor r p :=
+  (rfl)
 
 @[simp]
 theorem Monic.modByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
