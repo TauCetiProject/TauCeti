@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Jacobian
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.Matrix.SkewAdjoint
+public import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
@@ -65,17 +66,6 @@ theorem skewHermitianLebesgue_def :
 
 instance isAddHaarMeasure_skewHermitianLebesgue : (skewHermitianLebesgue p).IsAddHaarMeasure :=
   (skewAdjointEquivSelfAdjoint _ _).symm.toContinuousLinearEquiv.isAddHaarMeasure_map _
-
-/-- `TauCeti.skewHermitianLebesgue p` is σ-finite, as the image of the σ-finite measure
-`TauCeti.hermitianLebesgue p` under a measurable equivalence. It is not found by instance search
-from `TauCeti.isAddHaarMeasure_skewHermitianLebesgue`: that route needs `SigmaCompactSpace` or
-`SecondCountableTopology` on the submodule of skew-Hermitian matrices, which instance search does
-not find either. -/
-instance sigmaFinite_skewHermitianLebesgue : SigmaFinite (skewHermitianLebesgue p) := by
-  rw [skewHermitianLebesgue_def]
-  exact (skewAdjointEquivSelfAdjoint (-Units.mk0 I I_ne_zero) (neg_mem
-    Complex.val_mk0_I_mem_skewAdjoint)).symm.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-      |>.sigmaFinite_map
 
 /-- Integrals for `TauCeti.skewHermitianLebesgue` are integrals of `H ↦ g (i H)` for
 `TauCeti.hermitianLebesgue`. -/
