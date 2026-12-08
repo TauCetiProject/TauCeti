@@ -50,6 +50,12 @@ topological action groupoid to a saturated open set of objects.
   in particular along an injective homomorphism.
 * `CategoryTheory.ActionCategory.full_map_iff`: it is full exactly when arrows between image
   points lift.
+* `CategoryTheory.ActionCategory.map_obj_injective`,
+  `CategoryTheory.ActionCategory.mapTotal_map_injective`: it is injective on objects for an
+  injective map, and on arrows when the homomorphism is injective too.
+* `CategoryTheory.ActionCategory.range_map_obj`, `CategoryTheory.ActionCategory.range_mapTotal_map`:
+  its objects are the image points, and its arrows the arrows with label in the image of the
+  homomorphism and source an image point.
 * `CategoryTheory.ActionCategory.essSurj_map_iff`: for a group action on the target, it is
   essentially surjective exactly when every point lies in the orbit of an image point.
 * `CategoryTheory.ActionCategory.restrict`: the full inclusion of the action category on an
@@ -166,6 +172,49 @@ arrow label. -/
 theorem full_map_of_injective [MulAction M Y] (f : X →[M] Y)
     (hf : Function.Injective f) : (map (MonoidHom.id M) f).Full :=
   (full_map_iff _ _).2 fun x _ m h ↦ ⟨m, rfl, hf ((map_smul f m x).trans h)⟩
+
+/-- The functor induced by an injective equivariant map is injective on objects. -/
+theorem map_obj_injective (hf : Function.Injective f) : Function.Injective (map φ f).obj :=
+  fun _ _ h ↦ (objEquiv M X).symm.injective (hf (congrArg ActionCategory.back h))
+
+/-- The objects in the image of the functor induced by an equivariant map are the points in the
+image of the map. -/
+theorem range_map_obj : Set.range (map φ f).obj = {c | c.back ∈ Set.range f} := by
+  ext c
+  refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨objEquiv M X x, ?_⟩⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨a.back, rfl⟩
+  · rw [map_obj, hx]
+    exact back_coe c
+
+/-- In label-source coordinates, the functor induced by an equivariant map sends an arrow to the
+image of its label under the homomorphism and the image of its source under the map. -/
+theorem totalEquiv_mapTotal_map (a : Quiver.Total (ActionCategory M X)) :
+    totalEquiv N Y ((map φ f).toPrefunctor.mapTotal a) = (φ a.hom.hom, f a.left.back) := by
+  simp only [totalEquiv_apply, Prefunctor.mapTotal_hom, Prefunctor.mapTotal_left,
+    Functor.toPrefunctor_map, Functor.toPrefunctor_obj, map_map_hom, back_map_obj]
+
+/-- The functor induced by an injective equivariant map along an injective homomorphism is
+injective on arrows. -/
+theorem mapTotal_map_injective (hφ : Function.Injective φ) (hf : Function.Injective f) :
+    Function.Injective (map φ f).toPrefunctor.mapTotal := by
+  intro a b h
+  have h' := congrArg (totalEquiv N Y) h
+  rw [totalEquiv_mapTotal_map, totalEquiv_mapTotal_map, Prod.mk.injEq] at h'
+  apply (totalEquiv M X).injective
+  rw [totalEquiv_apply, totalEquiv_apply, hφ h'.1, hf h'.2]
+
+/-- The arrows in the image of the functor induced by an equivariant map are the arrows whose
+label lies in the image of the homomorphism and whose source lies in the image of the map. -/
+theorem range_mapTotal_map : Set.range (map φ f).toPrefunctor.mapTotal =
+    {a | a.hom.hom ∈ Set.range φ ∧ a.left.back ∈ Set.range f} := by
+  ext a
+  constructor
+  · rintro ⟨b, rfl⟩
+    exact ⟨⟨b.hom.hom, rfl⟩, ⟨b.left.back, rfl⟩⟩
+  · rintro ⟨⟨m, hm⟩, ⟨x, hx⟩⟩
+    refine ⟨(totalEquiv M X).symm (m, x), (totalEquiv N Y).injective ?_⟩
+    rw [mapTotal_totalEquiv_symm, Equiv.apply_symm_apply, totalEquiv_apply, hm, hx]
 
 /-- The functor induced by an equivariant map to an action of a group is essentially surjective
 exactly when every point of the target lies in the orbit of the image of some point. -/

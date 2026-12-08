@@ -116,7 +116,13 @@ theorem orbitHom_mk_one :
     orbitHom ν ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) =
       (objOf I G ν).back := by
   rw [orbitHom_mk, map_one, one_apply_eq_self]
-  rfl
+  exact (ActionCategory.coe_back _).symm
+
+/-- The orbit map sends the coset of `g` to `g` acting on the image of the base point. -/
+theorem orbitHom_mk_eq_smul (g : G) :
+    orbitHom ν (g : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) =
+      g • orbitHom ν ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
+  rw [← map_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
 
 /-- The orbit map is injective. -/
 theorem orbitHom_injective : Function.Injective (orbitHom ν) := by
@@ -133,10 +139,7 @@ theorem range_orbitHom :
   constructor
   · rintro ⟨x, rfl⟩
     induction x using QuotientGroup.induction_on with
-    | H g =>
-      refine ⟨g, ?_⟩
-      change g • orbitHom ν ((1 : G) : G ⧸ _) = orbitHom ν (g : G ⧸ _)
-      rw [← map_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+    | H g => exact ⟨g, (orbitHom_mk_eq_smul ν g).symm⟩
   · rintro ⟨g, rfl⟩
     exact ⟨_, map_smul _ g _⟩
 
@@ -147,12 +150,7 @@ theorem contMDiff_orbitHom [I.Boundaryless] :
       𝓘(ℝ, CoadjointModule I G) ∞ (orbitHom ν) := by
   refine ((Module.Dual.isSubmersion_quotientMk_stabilizer_coadjointRepresentation
     ν).contMDiff_comp_iff QuotientGroup.mk_surjective le_rfl).1 ?_
-  have h : orbitHom ν ∘ (QuotientGroup.mk : G → G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) =
-      fun g ↦ g • orbitHom ν ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-    funext g
-    change orbitHom ν (g : G ⧸ _) = g • orbitHom ν ((1 : G) : G ⧸ _)
-    rw [← map_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
-  rw [h]
+  rw [show orbitHom ν ∘ QuotientGroup.mk = _ from funext (orbitHom_mk_eq_smul ν)]
   exact contMDiff_id.smul contMDiff_const
 
 /-! ### The orbit functor -/
@@ -189,25 +187,14 @@ instance instFullOrbitFunctor : (orbitFunctor ν).Full :=
   ActionCategory.full_map_of_injective _ (orbitHom_injective ν)
 
 /-- The orbit functor is injective on objects. -/
-theorem orbitFunctor_obj_injective : Function.Injective (orbitFunctor ν).obj := by
-  intro a b hab
-  have h : a.back = b.back := orbitHom_injective ν (by
-    simpa only [back_orbitFunctor_obj] using congrArg ActionCategory.back hab)
-  rw [← ActionCategory.back_coe a, ← ActionCategory.back_coe b, h]
+theorem orbitFunctor_obj_injective : Function.Injective (orbitFunctor ν).obj :=
+  ActionCategory.map_obj_injective _ _ (orbitHom_injective ν)
 
 /-- **The objects of the restriction.** The objects of `T*G` in the image of the orbit functor are
 the covectors of the orbit of `ν`. -/
 theorem range_orbitFunctor_obj :
     Set.range (orbitFunctor ν).obj = {c | c.back ∈ orbit G ((objOf I G ν).back)} := by
-  ext c
-  rw [Set.mem_ofPred_eq, ← range_orbitHom]
-  constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨a.back, (back_orbitFunctor_obj ν a).symm⟩
-  · rintro ⟨x, hx⟩
-    refine ⟨(x : ActionCategory G (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)), ?_⟩
-    rw [← ActionCategory.back_coe c, ← ActionCategory.back_coe ((orbitFunctor ν).obj _),
-      back_orbitFunctor_obj, ActionCategory.coe_back, hx]
+  rw [orbitFunctor, ActionCategory.range_map_obj, range_orbitHom]
 
 /-- **The arrows of the restriction.** The arrows of `T*G` in the image of the orbit functor are
 exactly the arrows whose source lies in the orbit of `ν`; their target `Ad*_g a` then lies in
@@ -215,30 +202,14 @@ the orbit as well. In label-source coordinates this is `(T*G)|_O = G × O`. -/
 theorem range_mapTotal_orbitFunctor :
     Set.range (orbitFunctor ν).toPrefunctor.mapTotal =
       {f | f.left.back ∈ orbit G ((objOf I G ν).back)} := by
-  ext f
-  rw [Set.mem_ofPred_eq, ← range_orbitHom]
-  constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨a.left.back, by rw [Prefunctor.mapTotal_left, Functor.toPrefunctor_obj,
-      back_orbitFunctor_obj]⟩
-  · rintro ⟨x, hx⟩
-    refine ⟨(ActionCategory.totalEquiv G _).symm (f.hom.hom, x), ?_⟩
-    apply (ActionCategory.totalEquiv G (CoadjointModule I G)).injective
-    rw [orbitFunctor, ActionCategory.mapTotal_totalEquiv_symm, Equiv.apply_symm_apply,
-      ActionCategory.totalEquiv_apply, MonoidHom.id_apply, hx]
+  rw [orbitFunctor, ActionCategory.range_mapTotal_map, range_orbitHom, MonoidHom.coe_id,
+    Set.range_id]
+  simp only [Set.mem_univ, true_and]
 
 /-- The orbit functor is injective on arrows. -/
 theorem mapTotal_orbitFunctor_injective :
-    Function.Injective (orbitFunctor ν).toPrefunctor.mapTotal := by
-  intro f f' h
-  apply (ActionCategory.totalEquiv G _).injective
-  have h' := congrArg (ActionCategory.totalEquiv G (CoadjointModule I G)) h
-  rw [← (ActionCategory.totalEquiv G _).symm_apply_apply f,
-    ← (ActionCategory.totalEquiv G _).symm_apply_apply f', orbitFunctor,
-    ActionCategory.mapTotal_totalEquiv_symm, ActionCategory.mapTotal_totalEquiv_symm,
-    Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h'
-  exact Prod.ext (by simpa only [MonoidHom.id_apply] using congrArg Prod.fst h')
-    (orbitHom_injective ν (congrArg Prod.snd h'))
+    Function.Injective (orbitFunctor ν).toPrefunctor.mapTotal :=
+  ActionCategory.mapTotal_map_injective _ _ injective_id (orbitHom_injective ν)
 
 /-- **The orbit functor is smooth**, on objects and on arrows with the product atlases of label
 and source. -/
@@ -247,23 +218,8 @@ theorem isContMDiff_orbitFunctor [I.Boundaryless] :
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
       𝓘(ℝ, CoadjointModule I G)
       (I.prod 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)))
-      (I.prod 𝓘(ℝ, CoadjointModule I G)) ∞ := by
-  refine ⟨by
-    unfold orbitFunctor
-    exact ActionGroupoid.contMDiff_map_obj _ _ _ _ (contMDiff_orbitHom ν), ?_⟩
-  rw [← (ActionGroupoid.arrowDiffeomorph I 𝓘(ℝ, CoadjointModule I G) ∞ G
-    (CoadjointModule I G)).contMDiff_diffeomorph_comp_iff le_rfl]
-  have h : ActionGroupoid.arrowDiffeomorph I 𝓘(ℝ, CoadjointModule I G) ∞ G (CoadjointModule I G) ∘
-      (orbitFunctor ν).toPrefunctor.mapTotal = Prod.map id (orbitHom ν) ∘
-        ActionGroupoid.arrowDiffeomorph I
-          𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ∞ G
-          (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-    funext f
-    simp only [comp_apply, ActionGroupoid.arrowDiffeomorph_apply, Prod.map_apply, id_eq,
-      Prefunctor.mapTotal_hom, Prefunctor.mapTotal_left, Functor.toPrefunctor_map,
-      Functor.toPrefunctor_obj, orbitFunctor_map_hom, back_orbitFunctor_obj]
-  rw [h]
-  exact (contMDiff_id.prodMap (contMDiff_orbitHom ν)).comp
-    (ActionGroupoid.arrowDiffeomorph _ _ _ _ _).contMDiff
+      (I.prod 𝓘(ℝ, CoadjointModule I G)) ∞ :=
+  ⟨ActionGroupoid.contMDiff_map_obj _ _ _ _ (contMDiff_orbitHom ν),
+    ActionGroupoid.contMDiff_map_productTotal _ _ _ contMDiff_id (contMDiff_orbitHom ν)⟩
 
 end TauCeti.CotangentGroupoid
