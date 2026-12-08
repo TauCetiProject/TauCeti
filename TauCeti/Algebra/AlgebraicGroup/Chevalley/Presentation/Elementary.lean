@@ -169,7 +169,7 @@ injective. -/
 theorem steinbergLift_injective :
     Function.Injective ((t.scChevalleyDatum ht).steinbergLift K) := by
   refine (injective_iff_map_eq_one _).mpr fun g hg => ?_
-  have hg' : g ∈ ((t.scChevalleyDatum ht).steinbergLift K).ker := hg
+  have hg' : g ∈ ((t.scChevalleyDatum ht).steinbergLift K).ker := MonoidHom.mem_ker.mpr hg
   rw [ChevalleyDatum.ker_steinbergLift] at hg'
   obtain ⟨s, hs, rfl⟩ := hg'
   rw [SetLike.mem_coe, MonoidHom.mem_ker, scChevalleyDatum_fullWeightTorusRestriction] at hs

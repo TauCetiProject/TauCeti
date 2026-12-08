@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Extension
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.RootCompatibility
 
 /-!
 # Chevalley's comparison theorem on the elementary subgroups
@@ -49,6 +50,7 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `range_elementaryComparison`, `ker_elementaryComparison_le_center` and
   `elementaryComparison_injective`: its image is `E'_E(K)`, its kernel is central, and it is
   injective when `Λ(E) = Λ(D)`.
+* `extendedElementaryComparison_mul_torusPoints`: the extension is `e t ↦ φ(e) res(t)`.
 * `extendedElementaryComparison_rootSubgroupPoints` and
   `extendedElementaryComparison_torusPoints`: the extension matches root subgroups and restricts
   characters on the whole actual torus.
@@ -81,13 +83,17 @@ private theorem steinbergLiftElementary_surjective :
   obtain ⟨g, rfl⟩ := D.range_steinbergLift K ▸ hx
   exact ⟨g, rfl⟩
 
+private theorem ker_steinbergLiftElementary :
+    (D.steinbergLiftElementary K).ker = (D.steinbergLift K).ker :=
+  MonoidHom.ker_codRestrict _ _ _
+
 variable {D} (E : ChevalleyDatum t ht) (h : E.weightLattice ≤ D.weightLattice)
 
 include h in
 /-- The kernel of Steinberg's homomorphism grows as the character lattice shrinks. -/
 private theorem ker_steinbergLiftElementary_le :
     (D.steinbergLiftElementary K).ker ≤ (E.steinbergLift K).ker := by
-  rw [steinbergLiftElementary, MonoidHom.ker_codRestrict, ker_steinbergLift, ker_steinbergLift]
+  rw [ker_steinbergLiftElementary, ker_steinbergLift, ker_steinbergLift]
   refine Subgroup.map_mono fun s hs => ?_
   rw [MonoidHom.mem_ker, ← D.torusRestriction_fullWeightTorusRestriction E h,
     MonoidHom.mem_ker.mp hs, map_one]
@@ -106,6 +112,14 @@ private theorem elementaryComparison_steinbergLiftElementary
     (g : PresentedGroup (t.steinbergRelators ht K)) :
     elementaryComparison K E h (D.steinbergLiftElementary K g) = E.steinbergLift K g :=
   MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ g
+
+/-- The image of an element of `St` lies in the kernel of the comparison exactly when the element
+lies in the kernel of Steinberg's homomorphism to `E`. -/
+private theorem steinbergLiftElementary_mem_ker_elementaryComparison
+    (g : PresentedGroup (t.steinbergRelators ht K)) :
+    D.steinbergLiftElementary K g ∈ (elementaryComparison K E h).ker ↔
+      g ∈ (E.steinbergLift K).ker := by
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, elementaryComparison_steinbergLiftElementary]
 
 /-- The comparison sends the image of an element of `St` in `D` to its image in `E`. -/
 @[simp]
@@ -128,17 +142,14 @@ theorem elementaryComparison_rootSubgroupPoints (γ : Fin t.numRoots) (u : Multi
 /-- **The comparison restricts characters on the elementary torus points**: it sends a point
 `T_D(s)` of the actual torus of `D` lying in `E'_D(K)` to the point `T_E(res s)` at the
 restriction of `s` to `Λ(E)`. -/
+@[simp]
 theorem elementaryComparison_torusPoints (s : Fin t.rank → Kˣ)
     (hs : D.torusPoints K s ∈ D.elementarySubgroup K) :
     elementaryComparison K E h ⟨D.torusPoints K s, hs⟩ =
-      E.torusPoints K (D.torusRestriction E h s) := by
-  obtain ⟨r, rfl⟩ := (D.torusPoints_mem_elementarySubgroup_iff s).mp hs
-  have hr : (⟨D.torusPoints K (D.fullWeightTorusRestriction K r), hs⟩ : D.elementarySubgroup K) =
-      ⟨D.steinbergLift K (t.steinbergTorus ht K r),
-        D.steinbergLift_mem_elementarySubgroup K _⟩ :=
-    Subtype.ext (steinbergLift_steinbergTorus D r).symm
-  rw [hr, elementaryComparison_steinbergLift, steinbergLift_steinbergTorus,
-    torusRestriction_fullWeightTorusRestriction]
+      E.torusPoints K (D.torusRestriction E h s) :=
+  map_mk_torusPoints_of_mem_range _ (fun _ u => elementaryComparison_rootSubgroupPoints E h _ u)
+    (fun _ u => elementaryComparison_rootSubgroupPoints E h _ u) h s
+    ((D.torusPoints_mem_elementarySubgroup_iff s).mp hs)
 
 /-- **Uniqueness of the comparison**: a homomorphism from `E'_D(K)` that matches both signs of
 every simple root subgroup of `D` with the same root subgroup of `E` is the comparison. -/
@@ -173,9 +184,7 @@ theorem ker_elementaryComparison_le_center :
     (elementaryComparison K E h).ker ≤ Subgroup.center (D.elementarySubgroup K) := by
   intro x hx
   obtain ⟨g, rfl⟩ := D.steinbergLiftElementary_surjective x
-  have hg : g ∈ (E.steinbergLift K).ker := by
-    rw [MonoidHom.mem_ker, ← elementaryComparison_steinbergLiftElementary E h g]
-    exact hx
+  have hg := (steinbergLiftElementary_mem_ker_elementaryComparison E h g).mp hx
   rw [ker_steinbergLift] at hg
   obtain ⟨r, hr, rfl⟩ := hg
   refine (D.mem_center_elementarySubgroup_iff K _).mpr
@@ -190,12 +199,11 @@ theorem elementaryComparison_injective (heq : E.weightLattice = D.weightLattice)
   refine (injective_iff_map_eq_one _).mpr fun x hx => ?_
   obtain ⟨g, rfl⟩ := D.steinbergLiftElementary_surjective x
   have hg : g ∈ (E.steinbergLiftElementary K).ker := by
-    rw [steinbergLiftElementary, MonoidHom.ker_codRestrict, MonoidHom.mem_ker,
-      ← elementaryComparison_steinbergLiftElementary E heq.le g]
-    exact hx
-  have hg' := ker_steinbergLiftElementary_le D heq.ge hg
-  rwa [← MonoidHom.ker_codRestrict _ _ (D.steinbergLift_mem_elementarySubgroup K),
-    ← steinbergLiftElementary, MonoidHom.mem_ker] at hg'
+    rw [ker_steinbergLiftElementary,
+      ← steinbergLiftElementary_mem_ker_elementaryComparison E heq.le]
+    exact MonoidHom.mem_ker.mpr hx
+  rw [← MonoidHom.mem_ker, ker_steinbergLiftElementary]
+  exact ker_steinbergLiftElementary_le D heq.ge hg
 
 /-! ## Extension by the actual torus -/
 
@@ -215,6 +223,18 @@ theorem extendedElementaryComparison_inclusion (e : D.elementarySubgroup K) :
         (Subgroup.inclusion (D.elementarySubgroup_le_extendedElementarySubgroup K) e) =
       elementaryComparison K E h e :=
   extendedElementaryLift_inclusion h _ _ _ e
+
+/-- The extended comparison sends `e t`, for `e` in `E'_D(K)` and `t` a point of the actual torus
+of `D`, to `φ(e) res(t)`. -/
+@[simp]
+theorem extendedElementaryComparison_mul_torusPoints (e : D.elementarySubgroup K)
+    (s : Fin t.rank → Kˣ) :
+    extendedElementaryComparison K E h
+        ⟨e * D.torusPoints K s, (D.extendedElementarySubgroup K).mul_mem
+          (D.elementarySubgroup_le_extendedElementarySubgroup K e.property)
+          (D.torusPoints_mem_extendedElementarySubgroup K s)⟩ =
+      elementaryComparison K E h e * E.torusPoints K (D.torusRestriction E h s) :=
+  extendedElementaryLift_mul_torusPoints h _ _ _ e s
 
 /-- The extended comparison matches every root subgroup of `D` with the same root subgroup
 of `E`. -/
