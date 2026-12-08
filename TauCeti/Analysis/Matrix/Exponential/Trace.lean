@@ -28,6 +28,8 @@ tail bounds for eigenvalues, together with the continuity of `Tr exp` that makes
 * `Matrix.IsHermitian.exp_le_re_trace_exp`: `e^x ≤ Tr exp A` for every eigenvalue `x` of `A`.
 * `Matrix.IsHermitian.re_trace_exp_add_le`: `Tr exp (H + X) ≤ e^r Tr exp X` when every eigenvalue
   of `H` is at most `r`.
+* `Matrix.IsHermitian.re_trace_exp_le_card_mul_exp`: `Tr exp A ≤ d e^r` for a `d × d` Hermitian
+  matrix `A` whose eigenvalues are at most `r`.
 
 ## References
 
@@ -92,5 +94,12 @@ theorem IsHermitian.re_trace_exp_add_le {H X : Matrix n n 𝕜} (hH : H.IsHermit
   refine (IsHermitian.re_trace_exp_le_of_le (hH.add hX) hle).trans_eq ?_
   rw [Matrix.exp_add_of_commute _ _ (Algebra.commutes r X), ← algebraMap_exp_comm]
   simp [Algebra.algebraMap_eq_smul_one, trace_smul, RCLike.smul_re, Real.exp_eq_exp_ℝ]
+
+/-- If every eigenvalue of the Hermitian `d × d` matrix `A` is at most `r`, then
+`Tr exp A ≤ d e^r`. -/
+theorem IsHermitian.re_trace_exp_le_card_mul_exp {A : Matrix n n 𝕜} (hA : A.IsHermitian) {r : ℝ}
+    (hr : ∀ x ∈ spectrum ℝ A, x ≤ r) :
+    RCLike.re (NormedSpace.exp A).trace ≤ Fintype.card n * Real.exp r := by
+  simpa [mul_comm] using hA.re_trace_exp_add_le isHermitian_zero hr
 
 end Matrix
