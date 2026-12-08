@@ -68,7 +68,10 @@ All of the identities between `τ` and `2τ` follow from Watson's identities bet
 
 * `TauCeti.jacobiThetaOne_mul_jacobiThetaTwo`, `TauCeti.jacobiThetaThree_mul_jacobiThetaFour`,
   `TauCeti.two_mul_jacobiThetaOne_mul_jacobiThetaFour`,
-  `TauCeti.two_mul_jacobiThetaTwo_mul_jacobiThetaThree`: the product forms of DLMF 20.7.11–20.7.12.
+  `TauCeti.two_mul_jacobiThetaTwo_mul_jacobiThetaThree`: the product forms of DLMF 20.7.11–20.7.12;
+  `TauCeti.jacobiThetaOne_pi_div_four_sub_mul_jacobiThetaOne_pi_div_four_add`,
+  `TauCeti.jacobiThetaThree_pi_div_four_sub_mul_jacobiThetaThree_pi_div_four_add`: those of
+  DLMF 20.7.17–20.7.18.
 * `TauCeti.jacobiThetaOne_mul_jacobiThetaTwo_div`, …: the quotient forms of DLMF 20.7.11–20.7.12,
   where the denominator does not vanish.
 * `TauCeti.jacobiThetaOne_two_mul_two_mul`, …: Landen's transformations of order 2.
@@ -146,6 +149,28 @@ theorem two_mul_jacobiThetaTwo_mul_jacobiThetaThree (z τ : ℂ) :
   rw [add_zero, sub_zero] at h
   linear_combination -h
 
+/-- `θ₁(π/4 − z|τ) θ₁(π/4 + z|τ) = θ₄(0|2τ) θ₂(2z|2τ)` for all `z`, `τ` (DLMF 20.7.17, in product
+form). -/
+theorem jacobiThetaOne_pi_div_four_sub_mul_jacobiThetaOne_pi_div_four_add (z τ : ℂ) :
+    jacobiThetaOne (π / 4 - z) τ * jacobiThetaOne (π / 4 + z) τ =
+      jacobiThetaFour 0 (2 * τ) * jacobiThetaTwo (2 * z) (2 * τ) := by
+  have h := jacobiThetaOne_mul_jacobiThetaOne (π / 4 - z) (π / 4 + z) τ
+  rw [show π / 4 - z + (π / 4 + z) = π / 2 by ring, show π / 4 - z - (π / 4 + z) = -(2 * z) by ring,
+    jacobiThetaTwo_neg, jacobiThetaThree_neg, jacobiThetaTwo_pi_div_two,
+    jacobiThetaThree_pi_div_two] at h
+  linear_combination h
+
+/-- `θ₃(π/4 − z|τ) θ₃(π/4 + z|τ) = θ₄(0|2τ) θ₃(2z|2τ)` for all `z`, `τ` (DLMF 20.7.18, in product
+form). -/
+theorem jacobiThetaThree_pi_div_four_sub_mul_jacobiThetaThree_pi_div_four_add (z τ : ℂ) :
+    jacobiThetaThree (π / 4 - z) τ * jacobiThetaThree (π / 4 + z) τ =
+      jacobiThetaFour 0 (2 * τ) * jacobiThetaThree (2 * z) (2 * τ) := by
+  have h := jacobiThetaThree_mul_jacobiThetaThree (π / 4 - z) (π / 4 + z) τ
+  rw [show π / 4 - z + (π / 4 + z) = π / 2 by ring, show π / 4 - z - (π / 4 + z) = -(2 * z) by ring,
+    jacobiThetaTwo_neg, jacobiThetaThree_neg, jacobiThetaTwo_pi_div_two,
+    jacobiThetaThree_pi_div_two] at h
+  linear_combination h
+
 /-! ### Quotient forms -/
 
 /-- `θ₁(z|τ) θ₂(z|τ) / θ₁(2z|2τ) = θ₄(0|2τ)` where the denominator does not vanish
@@ -181,26 +206,6 @@ theorem jacobiThetaTwo_mul_jacobiThetaThree_div {z τ : ℂ} (h : jacobiThetaTwo
 
 /-! ### Landen's transformations of order 2 -/
 
-/-- `θ₁(π/4 − z|τ) θ₁(π/4 + z|τ) = θ₄(0|2τ) θ₂(2z|2τ)`. -/
-private theorem jacobiThetaOne_pi_div_four_sub_mul_add (z τ : ℂ) :
-    jacobiThetaOne (π / 4 - z) τ * jacobiThetaOne (π / 4 + z) τ =
-      jacobiThetaFour 0 (2 * τ) * jacobiThetaTwo (2 * z) (2 * τ) := by
-  have h := jacobiThetaOne_mul_jacobiThetaOne (π / 4 - z) (π / 4 + z) τ
-  rw [show π / 4 - z + (π / 4 + z) = π / 2 by ring, show π / 4 - z - (π / 4 + z) = -(2 * z) by ring,
-    jacobiThetaTwo_neg, jacobiThetaThree_neg, jacobiThetaTwo_pi_div_two,
-    jacobiThetaThree_pi_div_two] at h
-  linear_combination h
-
-/-- `θ₃(π/4 − z|τ) θ₃(π/4 + z|τ) = θ₄(0|2τ) θ₃(2z|2τ)`. -/
-private theorem jacobiThetaThree_pi_div_four_sub_mul_add (z τ : ℂ) :
-    jacobiThetaThree (π / 4 - z) τ * jacobiThetaThree (π / 4 + z) τ =
-      jacobiThetaFour 0 (2 * τ) * jacobiThetaThree (2 * z) (2 * τ) := by
-  have h := jacobiThetaThree_mul_jacobiThetaThree (π / 4 - z) (π / 4 + z) τ
-  rw [show π / 4 - z + (π / 4 + z) = π / 2 by ring, show π / 4 - z - (π / 4 + z) = -(2 * z) by ring,
-    jacobiThetaTwo_neg, jacobiThetaThree_neg, jacobiThetaTwo_pi_div_two,
-    jacobiThetaThree_pi_div_two] at h
-  linear_combination h
-
 /-- A theta function `f` at `2τ` equals a product `P` at `τ` divided by `θ₄(0|2τ)` as soon as
 `θ₄(0|2τ)` times it is `P`: for `0 < τ.im` the theta constant does not vanish, and otherwise
 both sides are `0`. -/
@@ -228,7 +233,7 @@ theorem jacobiThetaTwo_two_mul_two_mul (z τ : ℂ) :
       jacobiThetaOne (π / 4 - z) τ * jacobiThetaOne (π / 4 + z) τ / jacobiThetaFour 0 (2 * τ) :=
   eq_div_jacobiThetaFour_zero_two_mul (jacobiThetaTwo_undef _)
     (fun hτ => by rw [jacobiThetaOne_undef _ hτ, zero_mul])
-    (jacobiThetaOne_pi_div_four_sub_mul_add z τ).symm
+    (jacobiThetaOne_pi_div_four_sub_mul_jacobiThetaOne_pi_div_four_add z τ).symm
 
 /-- **Landen's transformation** of order 2 for `θ₃`:
 `θ₃(2z|2τ) = θ₃(π/4 − z|τ) θ₃(π/4 + z|τ)/θ₄(0|2τ)` for all `z`, `τ` (DLMF 20.7.18). -/
@@ -238,7 +243,7 @@ theorem jacobiThetaThree_two_mul_two_mul (z τ : ℂ) :
         jacobiThetaFour 0 (2 * τ) :=
   eq_div_jacobiThetaFour_zero_two_mul (jacobiThetaThree_undef _)
     (fun hτ => by rw [jacobiThetaThree_undef _ hτ, zero_mul])
-    (jacobiThetaThree_pi_div_four_sub_mul_add z τ).symm
+    (jacobiThetaThree_pi_div_four_sub_mul_jacobiThetaThree_pi_div_four_add z τ).symm
 
 /-- **Landen's transformation** of order 2 for `θ₄`: `θ₄(2z|2τ) = θ₃(z|τ) θ₄(z|τ)/θ₄(0|2τ)` for
 all `z`, `τ` (DLMF 20.7.19). -/
@@ -316,40 +321,6 @@ theorem jacobiThetaThree_pi_div_four_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
 
 /-! ### Landen's transformations of order 4 -/
 
-/-- `θ₄(π/4 − a|τ) = θ₃(π/4 + a|τ)`. -/
-private theorem jacobiThetaFour_pi_div_four_sub (a τ : ℂ) :
-    jacobiThetaFour (π / 4 - a) τ = jacobiThetaThree (π / 4 + a) τ := by
-  rw [← jacobiThetaThree_add_pi_div_two, show π / 4 - a + π / 2 = -(π / 4 + a) + π by ring,
-    jacobiThetaThree_add_pi, jacobiThetaThree_neg]
-
-/-- `θ₄(π/4 + a|τ) = θ₃(π/4 − a|τ)`. -/
-private theorem jacobiThetaFour_pi_div_four_add (a τ : ℂ) :
-    jacobiThetaFour (π / 4 + a) τ = jacobiThetaThree (π / 4 - a) τ := by
-  simpa [sub_eq_add_neg] using jacobiThetaFour_pi_div_four_sub (-a) τ
-
-/-- `θ₂(3π/8 + z|τ) = θ₁(π/8 − z|τ)`. -/
-private theorem jacobiThetaTwo_three_mul_pi_div_eight_add (z τ : ℂ) :
-    jacobiThetaTwo (3 * π / 8 + z) τ = jacobiThetaOne (π / 8 - z) τ := by
-  rw [← jacobiThetaOne_add_pi_div_two, show 3 * π / 8 + z + π / 2 = -(π / 8 - z) + π by ring,
-    jacobiThetaOne_add_pi, jacobiThetaOne_neg, neg_neg]
-
-/-- `θ₂(3π/8 − z|τ) = θ₁(π/8 + z|τ)`. -/
-private theorem jacobiThetaTwo_three_mul_pi_div_eight_sub (z τ : ℂ) :
-    jacobiThetaTwo (3 * π / 8 - z) τ = jacobiThetaOne (π / 8 + z) τ := by
-  simpa [sub_eq_add_neg] using jacobiThetaTwo_three_mul_pi_div_eight_add (-z) τ
-
-/-- `θ₃(3π/8 + z|τ) = θ₄(π/8 − z|τ)`. -/
-private theorem jacobiThetaThree_three_mul_pi_div_eight_add (z τ : ℂ) :
-    jacobiThetaThree (3 * π / 8 + z) τ = jacobiThetaFour (π / 8 - z) τ := by
-  rw [← jacobiThetaFour_neg, ← jacobiThetaThree_add_pi_div_two]
-  congr 1
-  ring
-
-/-- `θ₃(3π/8 − z|τ) = θ₄(π/8 + z|τ)`. -/
-private theorem jacobiThetaThree_three_mul_pi_div_eight_sub (z τ : ℂ) :
-    jacobiThetaThree (3 * π / 8 - z) τ = jacobiThetaFour (π / 8 + z) τ := by
-  simpa [sub_eq_add_neg] using jacobiThetaThree_three_mul_pi_div_eight_add (-z) τ
-
 /-- A theta function at `4z|4τ` equals a product `P` at `τ` divided by `B(τ)⁻¹`, as soon as
 `θ₄(0|4τ) θ₄²(0|2τ)` times it is `P`: by the AGM step and `θ₃(π/4|τ) = θ₄(0|4τ)` this factor is
 `B(τ)⁻¹ = θ₃(0|τ) θ₄(0|τ) θ₃(π/4|τ)`, which does not vanish for `0 < τ.im`, and otherwise both
@@ -379,7 +350,8 @@ theorem jacobiThetaOne_four_mul_four_mul (z τ : ℂ) :
   linear_combination (-jacobiThetaFour 0 (2 * τ) ^ 2) * h₄ +
     (-(jacobiThetaFour 0 (2 * τ) * jacobiThetaTwo (2 * z) (2 * τ))) *
       jacobiThetaOne_mul_jacobiThetaTwo z τ -
-    (jacobiThetaOne z τ * jacobiThetaTwo z τ) * jacobiThetaOne_pi_div_four_sub_mul_add z τ
+    (jacobiThetaOne z τ * jacobiThetaTwo z τ) *
+      jacobiThetaOne_pi_div_four_sub_mul_jacobiThetaOne_pi_div_four_add z τ
 
 /-- **Landen's transformation** of order 4 for `θ₂`: for all `z`, `τ` (DLMF 20.7.22),
 `θ₂(4z|4τ) = θ₂(π/8 − z|τ) θ₂(π/8 + z|τ) θ₂(3π/8 − z|τ) θ₂(3π/8 + z|τ) /`
@@ -391,13 +363,16 @@ theorem jacobiThetaTwo_four_mul_four_mul (z τ : ℂ) :
         (jacobiThetaThree 0 τ * jacobiThetaFour 0 τ * jacobiThetaThree (π / 4) τ) := by
   refine eq_div_landenFactor (jacobiThetaTwo_undef _)
     (fun hτ => by rw [jacobiThetaTwo_undef _ hτ]; ring) ?_
-  have h₄ := jacobiThetaOne_pi_div_four_sub_mul_add (2 * z) (2 * τ)
+  have h₄ :=
+    jacobiThetaOne_pi_div_four_sub_mul_jacobiThetaOne_pi_div_four_add (2 * z) (2 * τ)
   rw [show 2 * (2 * z) = 4 * z by ring, show 2 * (2 * τ) = 4 * τ by ring] at h₄
   have hm := jacobiThetaOne_mul_jacobiThetaTwo (π / 8 - z) τ
   have hp := jacobiThetaOne_mul_jacobiThetaTwo (π / 8 + z) τ
   rw [show 2 * (π / 8 - z) = π / 4 - 2 * z by ring] at hm
   rw [show 2 * (π / 8 + z) = π / 4 + 2 * z by ring] at hp
-  rw [jacobiThetaTwo_three_mul_pi_div_eight_sub, jacobiThetaTwo_three_mul_pi_div_eight_add]
+  rw [show 3 * π / 8 - z = π / 2 - (π / 8 + z) by ring,
+    show 3 * π / 8 + z = π / 2 - (π / 8 - z) by ring, jacobiThetaTwo_pi_div_two_sub,
+    jacobiThetaTwo_pi_div_two_sub]
   linear_combination (-jacobiThetaFour 0 (2 * τ) ^ 2) * h₄ +
     (-(jacobiThetaFour 0 (2 * τ) * jacobiThetaOne (π / 4 + 2 * z) (2 * τ))) * hm -
     (jacobiThetaOne (π / 8 - z) τ * jacobiThetaTwo (π / 8 - z) τ) * hp
@@ -412,13 +387,20 @@ theorem jacobiThetaThree_four_mul_four_mul (z τ : ℂ) :
         (jacobiThetaThree 0 τ * jacobiThetaFour 0 τ * jacobiThetaThree (π / 4) τ) := by
   refine eq_div_landenFactor (jacobiThetaThree_undef _)
     (fun hτ => by rw [jacobiThetaThree_undef _ hτ]; ring) ?_
-  have h₄ := jacobiThetaThree_pi_div_four_sub_mul_add (2 * z) (2 * τ)
+  have h₄ :=
+    jacobiThetaThree_pi_div_four_sub_mul_jacobiThetaThree_pi_div_four_add (2 * z) (2 * τ)
   rw [show 2 * (2 * z) = 4 * z by ring, show 2 * (2 * τ) = 4 * τ by ring] at h₄
   have hm := jacobiThetaThree_mul_jacobiThetaFour (π / 8 - z) τ
   have hp := jacobiThetaThree_mul_jacobiThetaFour (π / 8 + z) τ
-  rw [show 2 * (π / 8 - z) = π / 4 - 2 * z by ring, jacobiThetaFour_pi_div_four_sub] at hm
-  rw [show 2 * (π / 8 + z) = π / 4 + 2 * z by ring, jacobiThetaFour_pi_div_four_add] at hp
-  rw [jacobiThetaThree_three_mul_pi_div_eight_sub, jacobiThetaThree_three_mul_pi_div_eight_add]
+  rw [show 2 * (π / 8 - z) = π / 4 - 2 * z by ring,
+    ← jacobiThetaThree_pi_div_two_sub (π / 4 - 2 * z),
+    show π / 2 - (π / 4 - 2 * z) = π / 4 + 2 * z by ring] at hm
+  rw [show 2 * (π / 8 + z) = π / 4 + 2 * z by ring,
+    ← jacobiThetaThree_pi_div_two_sub (π / 4 + 2 * z),
+    show π / 2 - (π / 4 + 2 * z) = π / 4 - 2 * z by ring] at hp
+  rw [show 3 * π / 8 - z = π / 2 - (π / 8 + z) by ring,
+    show 3 * π / 8 + z = π / 2 - (π / 8 - z) by ring, jacobiThetaThree_pi_div_two_sub,
+    jacobiThetaThree_pi_div_two_sub]
   linear_combination (-jacobiThetaFour 0 (2 * τ) ^ 2) * h₄ +
     (-(jacobiThetaFour 0 (2 * τ) * jacobiThetaThree (π / 4 - 2 * z) (2 * τ))) * hm -
     (jacobiThetaThree (π / 8 - z) τ * jacobiThetaFour (π / 8 - z) τ) * hp
@@ -434,11 +416,13 @@ theorem jacobiThetaFour_four_mul_four_mul (z τ : ℂ) :
     (fun hτ => by rw [jacobiThetaFour_undef _ hτ]; ring) ?_
   have h₄ := jacobiThetaThree_mul_jacobiThetaFour (2 * z) (2 * τ)
   rw [show 2 * (2 * z) = 4 * z by ring, show 2 * (2 * τ) = 4 * τ by ring] at h₄
-  rw [jacobiThetaFour_pi_div_four_sub, jacobiThetaFour_pi_div_four_add]
+  rw [← jacobiThetaThree_pi_div_two_sub (π / 4 - z), ← jacobiThetaThree_pi_div_two_sub (π / 4 + z),
+    show π / 2 - (π / 4 - z) = π / 4 + z by ring, show π / 2 - (π / 4 + z) = π / 4 - z by ring]
   linear_combination (-jacobiThetaFour 0 (2 * τ) ^ 2) * h₄ +
     (-(jacobiThetaFour 0 (2 * τ) * jacobiThetaThree (2 * z) (2 * τ))) *
       jacobiThetaThree_mul_jacobiThetaFour z τ -
-    (jacobiThetaThree z τ * jacobiThetaFour z τ) * jacobiThetaThree_pi_div_four_sub_mul_add z τ
+    (jacobiThetaThree z τ * jacobiThetaFour z τ) *
+      jacobiThetaThree_pi_div_four_sub_mul_jacobiThetaThree_pi_div_four_add z τ
 
 /-! ### The eta form -/
 

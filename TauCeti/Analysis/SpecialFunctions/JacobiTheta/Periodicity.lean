@@ -37,8 +37,10 @@ zero (`TauCeti.thetaMultiplier_ne_zero`), and its translation identities hold as
   translations.
 * `TauCeti.jacobiThetaOne_add_pi`, …: translation by `π`.
 * `TauCeti.jacobiThetaOne_add_pi_div_two`, …: translation by `π/2`, with the values
-  `θ₂(π/2|τ) = 0` (`TauCeti.jacobiThetaTwo_pi_div_two`) and `θ₃(π/2|τ) = θ₄(0|τ)`
-  (`TauCeti.jacobiThetaThree_pi_div_two`);
+  `θ₁(π/2|τ) = θ₂(0|τ)`, `θ₂(π/2|τ) = 0`, `θ₃(π/2|τ) = θ₄(0|τ)` and `θ₄(π/2|τ) = θ₃(0|τ)`
+  (`TauCeti.jacobiThetaOne_pi_div_two`, …) and the reflections `θ₂(π/2 − w|τ) = θ₁(w|τ)`
+  (`TauCeti.jacobiThetaTwo_pi_div_two_sub`) and `θ₃(π/2 − w|τ) = θ₄(w|τ)`
+  (`TauCeti.jacobiThetaThree_pi_div_two_sub`);
   `TauCeti.jacobiThetaOne_add_pi_mul_div_two`, …: translation by `πτ/2`;
   `TauCeti.jacobiThetaOne_add_pi_div_two_add_pi_mul_div_two`, …: translation by `π/2 + πτ/2`.
 * `TauCeti.jacobiThetaOne_add_one`, …, `TauCeti.jacobiThetaFour_add_one`: the effect of
@@ -215,6 +217,11 @@ theorem jacobiThetaFour_add_pi_div_two (z τ : ℂ) :
   rw [jacobiThetaFour_def, jacobiThetaThree_def, add_pi_div_two_div_pi, add_assoc, add_halves,
     jacobiTheta₂_add_left]
 
+/-- `θ₁(π/2|τ) = θ₂(0|τ)`. -/
+@[simp]
+theorem jacobiThetaOne_pi_div_two (τ : ℂ) : jacobiThetaOne (π / 2) τ = jacobiThetaTwo 0 τ := by
+  simpa using jacobiThetaOne_add_pi_div_two 0 τ
+
 /-- `θ₂` vanishes at `z = π/2`. -/
 @[simp]
 theorem jacobiThetaTwo_pi_div_two (τ : ℂ) : jacobiThetaTwo (π / 2) τ = 0 := by
@@ -224,6 +231,25 @@ theorem jacobiThetaTwo_pi_div_two (τ : ℂ) : jacobiThetaTwo (π / 2) τ = 0 :=
 @[simp]
 theorem jacobiThetaThree_pi_div_two (τ : ℂ) : jacobiThetaThree (π / 2) τ = jacobiThetaFour 0 τ := by
   simpa using jacobiThetaThree_add_pi_div_two 0 τ
+
+/-- `θ₄(π/2|τ) = θ₃(0|τ)`. -/
+@[simp]
+theorem jacobiThetaFour_pi_div_two (τ : ℂ) : jacobiThetaFour (π / 2) τ = jacobiThetaThree 0 τ := by
+  simpa using jacobiThetaFour_add_pi_div_two 0 τ
+
+/-- `θ₂(π/2 − w|τ) = θ₁(w|τ)`. -/
+theorem jacobiThetaTwo_pi_div_two_sub (w τ : ℂ) :
+    jacobiThetaTwo (π / 2 - w) τ = jacobiThetaOne w τ := by
+  rw [← jacobiThetaTwo_neg, ← jacobiThetaOne_add_pi_div_two]
+  congr 1
+  ring
+
+/-- `θ₃(π/2 − w|τ) = θ₄(w|τ)`. -/
+theorem jacobiThetaThree_pi_div_two_sub (w τ : ℂ) :
+    jacobiThetaThree (π / 2 - w) τ = jacobiThetaFour w τ := by
+  rw [← jacobiThetaFour_neg, ← jacobiThetaThree_add_pi_div_two]
+  congr 1
+  ring
 
 /-- `θ₁(z + πτ/2|τ) = i M(z|τ)⁻¹ θ₄(z|τ)` (DLMF 20.2.14). -/
 theorem jacobiThetaOne_add_pi_mul_div_two (z τ : ℂ) :
