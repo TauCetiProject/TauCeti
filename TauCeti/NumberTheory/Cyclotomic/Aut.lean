@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Order and cyclicity of a cyclotomic Galois group, and embeddings of cyclotomic extensions
@@ -32,6 +33,9 @@ containing `K` by exactly one `K`-algebra map.
   `t` modulo `m`.
 * `IsPrimitiveRoot.existsUnique_algHom_apply_eq`: exactly one `K`-algebra map sends a given
   primitive root to any other when `Φ_n` is irreducible.
+* `IsPrimitiveRoot.autToPow_surjective`: when `Φ_n` is irreducible over `K`, the cyclotomic
+  character of any normal extension of `K` containing a primitive `n`-th root of unity is
+  surjective.
 
 ## Implementation notes
 
@@ -160,5 +164,31 @@ theorem existsUnique_algHom_apply_eq (hζ : IsPrimitiveRoot ζ n)
   simpa only [Subtype.ext_iff, embeddingsEquivPrimitiveRoots_apply_coe] using
     (hζ.embeddingsEquivPrimitiveRoots C hirr).bijective.existsUnique
       ⟨ω, (mem_primitiveRoots (NeZero.pos n)).mpr hω⟩
+
+open IntermediateField in
+/-- **The cyclotomic character of a normal extension is surjective.** Let `M / K` be a normal
+extension containing a primitive `n`-th root of unity `ζ`, with `Φ_n` irreducible over `K`. Then
+every unit `u` modulo `n` is the cyclotomic character of some automorphism of `M / K`, which
+raises `ζ` to the power `u`. The extension `M / K` need not be finite: over `ℚ` this applies to
+an algebraic closure of `ℚ`. -/
+theorem autToPow_surjective [NeZero n] {M : Type*} [Field M] [Algebra K M] [Normal K M]
+    {ζ : M} (hζ : IsPrimitiveRoot ζ n) (hirr : Irreducible (cyclotomic n K)) :
+    Function.Surjective (hζ.autToPow K) := by
+  intro u
+  -- Realise `u` on the cyclotomic subextension `K(ζ)`, then extend to `M` by normality.
+  have : IsCyclotomicExtension {n} K K⟮ζ⟯ := hζ.intermediateField_adjoin_isCyclotomicExtension K
+  have : FiniteDimensional K K⟮ζ⟯ := IsCyclotomicExtension.finiteDimensional {n} K K⟮ζ⟯
+  let ζ' : K⟮ζ⟯ := ⟨ζ, mem_adjoin_simple_self K ζ⟩
+  have hζ' : IsPrimitiveRoot ζ' n := IsPrimitiveRoot.coe_submonoidClass_iff.mp hζ
+  have hcard : Nat.card Gal(K⟮ζ⟯/K) = Nat.card (ZMod n)ˣ := by
+    rw [IsCyclotomicExtension.card_aut_eq_totient K K⟮ζ⟯ hirr, Nat.card_eq_fintype_card,
+      ZMod.card_units_eq_totient]
+  obtain ⟨g, hg⟩ := ((Nat.bijective_iff_injective_and_card _).mpr
+    ⟨hζ'.autToPow_injective K, hcard⟩).surjective u
+  refine ⟨g.liftNormal M, Units.ext ?_⟩
+  rw [← ZMod.natCast_zmod_val (u : ZMod n), hζ.coe_autToPow_eq_natCast_iff, ← hg]
+  have h := g.liftNormal_commutes M ζ'
+  rw [← hζ'.autToPow_spec K g, map_pow] at h
+  exact h
 
 end IsPrimitiveRoot
