@@ -248,11 +248,8 @@ conjugates of those of `z`: the conjugation is then the conjugation of the coord
 `Module.Basis.coordConj`. -/
 @[simp]
 theorem repr_conj_apply (hb : ∀ k, Complexification.conj F (b k) = b k) (z : Complexification F)
-    (k : κ) : b.repr (Complexification.conj F z) k = conj (b.repr z k) := by
-  have h : Complexification.conj F = (b.coordConj : _ →ₛₗ[starRingEnd ℂ] _) :=
-    b.ext fun k ↦ by simp [hb]
-  rw [h]
-  exact b.repr_coordConj z k
+    (k : κ) : b.repr (Complexification.conj F z) k = conj (b.repr z k) :=
+  b.repr_map_of_forall_map_eq (Complexification.conj F) hb z k
 
 end Module.Basis
 

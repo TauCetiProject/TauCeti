@@ -259,6 +259,7 @@ theorem continuousLinearMapAt_complexification (𝕜 : Type*) [NontriviallyNorme
 
 /-- **Complexified frames read conjugation as conjugation of the model fibre.** In the frame
 `e.complexification`, the coordinates of `conj w` are the conjugates of those of `w`. -/
+@[simp]
 theorem continuousLinearMapAt_complexification_tmulConj (x : B) (w : ℂ ⊗[ℝ] E x) :
     e.complexification.continuousLinearMapAt ℂ x (tmulConj (E x) w) =
       Complexification.conj F (e.complexification.continuousLinearMapAt ℂ x w) := by

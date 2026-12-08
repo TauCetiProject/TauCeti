@@ -152,8 +152,7 @@ theorem sectionChartReading_conjEquiv (hb : ∀ k, Complexification.conj F (b k)
     ← SchwartzMap.toBesselPotentialSpaceCLM_conjPostcompCLM]
   congr 1
   ext y
-  simp [Trivialization.continuousLinearMapAt_complexification_tmulConj,
-    Module.Basis.repr_conj_apply hb]
+  simp [Module.Basis.repr_conj_apply hb]
 
 variable [Fintype ι] [Fintype κ]
 

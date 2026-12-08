@@ -117,6 +117,7 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
 
 /-- **Complexified operators commute with conjugation**: the complexification of a real operator
 `D` applies `D` to the real and imaginary parts, and conjugation negates the imaginary part. -/
+@[simp]
 theorem complexifyLinearMap_conjEquiv (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
     (σ : Γℂ⟮F, V; r⟯) :
     complexifyLinearMap D (conjEquiv I F r V σ) = conjEquiv I G r' W (complexifyLinearMap D σ) := by
