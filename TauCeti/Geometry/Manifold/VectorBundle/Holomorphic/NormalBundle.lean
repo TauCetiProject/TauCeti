@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.DefiningEquation
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.DefiningFunctions
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.HypersurfaceLineBundle
+public import TauCeti.Geometry.Manifold.VectorBundle.HypersurfaceLineBundle
 import TauCeti.Geometry.Manifold.Immersion.NormalSpace.AlmostComplexStructure
 
 /-!
