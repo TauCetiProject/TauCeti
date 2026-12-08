@@ -227,6 +227,19 @@ theorem flow_apply_of_mfderiv_eq_zero {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(�
   globalFlow_eq_of_isMIntegralCurve _ hX.isCompleteVectorField
     (isMIntegralCurve_const (hX.eq_zero_of_mfderiv_eq_zero hp)) t
 
+/-- **The orbit of a regular point consists of regular points**: a critical point is a rest point
+of the flow, so an orbit through one is constant. -/
+theorem mfderiv_flow_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (t : ℝ) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.flow t y) ≠ 0 := fun h ↦ hy <| by
+  have := hX.flow_apply_of_mfderiv_eq_zero h (-t)
+  rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply] at this
+  rwa [this]
+
+/-- **`f` strictly decreases along the orbit of a regular point.** -/
+theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
+    StrictAnti fun t ↦ f (hX.flow t y) :=
+  hX.strictAnti_comp (hX.isMIntegralCurve_flow y) (hX.mfderiv_flow_ne_zero hy)
+
 /-- A point along whose orbit `f` is constant is a critical point of `f`. -/
 theorem mfderiv_eq_zero_of_forall_eq {z : M}
     (hz : ∀ t, f (hX.flow t z) = f z) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 := by
@@ -676,20 +689,14 @@ theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
 of `x` lies strictly below `x`. -/
 theorem apply_lt_of_mem_unstableSet_of_ne {z : M} (hz : z ∈ hX.flow.unstableSet x)
     (hzx : z ≠ x) : f z < f x := by
-  -- The orbit of `z` meets no critical point: such a point would be fixed, and so would `z`.
-  have hcrit : ∀ t, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.flow t z) ≠ 0 := fun t ht ↦ by
-    have hz' : hX.flow t z = z := by
-      have := hX.flow_apply_of_mfderiv_eq_zero ht (-t)
-      rwa [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply, eq_comm] at this
-    have hfix : ∀ τ, hX.flow τ z = z := fun τ ↦ by
-      have := hX.flow_apply_of_mfderiv_eq_zero ht τ
-      rwa [hz'] at this
-    exact hzx (Flow.eq_of_mem_unstableSet hfix hz)
-  have hanti := hX.strictAnti_comp (hX.isMIntegralCurve_flow z) hcrit (neg_lt_zero.2 one_pos)
+  -- `z` is not critical: a critical point is fixed by the flow, so it would equal `x`.
+  have hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z ≠ 0 := fun h ↦
+    hzx (Flow.eq_of_mem_unstableSet (hX.flow_apply_of_mfderiv_eq_zero h) hz)
+  have hanti := hX.strictAnti_flow_of_mfderiv_ne_zero hcrit (neg_lt_zero.2 one_pos)
   have hle := Flow.le_of_mem_unstableSet_of_antitone
     (Flow.isInvariant_unstableSet _ _ (-1) hz) (hX.mdifferentiable x).continuousAt
     (hX.antitone_flow _)
-  simp only [comp_apply, Flow.map_zero_apply] at hanti
+  simp only [Flow.map_zero_apply] at hanti
   exact hanti.trans_le hle
 
 /-- **`f` drops along a trajectory entering a critical point.** A point `z ≠ x` of the stable set
