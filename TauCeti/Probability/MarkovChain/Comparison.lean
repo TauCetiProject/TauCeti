@@ -60,23 +60,24 @@ noncomputable def edgeLoad [Fintype S] (κ' : Kernel S S) (π' : Measure S)
     (ν x y).sum (fun l r =>
       r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ))
 
-private theorem IsPathFlow.sub_sq_le_sum {κ κ' : Kernel S S} {π π' : Measure S}
-    {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) (f : S → ℝ)
-    {x y : S} (hxy : 0 < π'.real {x} * (κ' x).real {y}) :
-    (f y - f x) ^ 2 ≤ (ν x y).sum (fun l r => r * (l.consecutivePairs.length : ℝ) *
+omit [MeasurableSpace S] in
+private theorem sub_sq_le_path_sum {ν : List S →₀ ℝ} (f : S → ℝ) {x y : S}
+    (hpaths : ∀ l ∈ ν.support, l.head? = some x ∧ l.getLast? = some y ∧ 0 ≤ ν l)
+    (hmass : ν.sum (fun _ r => r) = 1) :
+    (f y - f x) ^ 2 ≤ ν.sum (fun l r => r * (l.consecutivePairs.length : ℝ) *
       (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum) := by
   classical
-  obtain ⟨hpaths, hmass⟩ := hν x y hxy
   calc
-    (f y - f x) ^ 2 = (ν x y).sum (fun _ r => r * (f y - f x) ^ 2) := by
+    (f y - f x) ^ 2 = ν.sum (fun _ r => r * (f y - f x) ^ 2) := by
       rw [← Finsupp.sum_mul, hmass, one_mul]
     _ ≤ _ := Finsupp.sum_le_sum fun l hl => by
-      obtain ⟨hpath, hr⟩ := hpaths l hl
+      obtain ⟨hfirst, hlast, hr⟩ := hpaths l hl
       simpa only [mul_assoc] using mul_le_mul_of_nonneg_left
-        (List.sub_sq_le_length_consecutivePairs_mul_sum f hpath.1 hpath.2.1) hr
+        (List.sub_sq_le_length_consecutivePairs_mul_sum f hfirst hlast) hr
 
-private theorem IsChainPath.conductance_pos {κ : Kernel S S} {π : Measure S}
-    {x y z w : S} {l : List S} (hl : IsChainPath κ π x y l)
+private theorem chain_conductance_pos {κ : Kernel S S} {π : Measure S}
+    {z w : S} {l : List S}
+    (hl : l.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v}))
     (he : (z, w) ∈ l.consecutivePairs) : 0 < π.real {z} * (κ z).real {w} := by
   have h : ∀ t : List S,
       t.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v}) →
@@ -94,15 +95,18 @@ private theorem IsChainPath.conductance_pos {κ : Kernel S S} {π : Measure S}
         · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
           exact hc.rel
         · exact ih hc.tail he
-  exact h l hl.2.2 he
+  exact h l hl he
 
 section Finite
 
 variable [Fintype S]
 
-/-- A nonnegative admissible flow gives nonnegative load on every directed edge. -/
-theorem IsPathFlow.edgeLoad_nonneg {κ κ' : Kernel S S} {π π' : Measure S}
-    {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) (z w : S) :
+/-- Nonnegative supported weights on charged target pairs give nonnegative edge load.
+Endpoints, admissibility and total mass are unrestricted. -/
+theorem edgeLoad_nonneg {κ' : Kernel S S} {π' : Measure S}
+    {ν : S → S → List S →₀ ℝ}
+    (hnonneg : ∀ x y, 0 < π'.real {x} * (κ' x).real {y} →
+      ∀ l ∈ (ν x y).support, 0 ≤ ν x y l) (z w : S) :
     0 ≤ edgeLoad κ' π' ν z w := by
   classical
   unfold edgeLoad
@@ -113,12 +117,15 @@ theorem IsPathFlow.edgeLoad_nonneg {κ κ' : Kernel S S} {π π' : Measure S}
       lt_of_le_of_ne (by positivity) (Ne.symm hxy)
     apply mul_nonneg hpos.le
     exact Finsupp.sum_nonneg fun l hl => mul_nonneg
-      (mul_nonneg ((hν x y hpos).1 l hl).2 (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
+      (mul_nonneg (hnonneg x y hpos l hl) (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
 
 /-- The load vanishes away from the source edges, even if flow data on uncharged target pairs
-are arbitrary. -/
-theorem IsPathFlow.edgeLoad_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
-    {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) {z w : S}
+are arbitrary. Neither endpoints, nonnegative weights nor total mass are required. -/
+theorem edgeLoad_eq_zero_of_isChain {κ κ' : Kernel S S} {π π' : Measure S}
+    {ν : S → S → List S →₀ ℝ}
+    (hchain : ∀ x y, 0 < π'.real {x} * (κ' x).real {y} →
+      ∀ l ∈ (ν x y).support, l.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v}))
+    {z w : S}
     (hzw : π.real {z} * (κ z).real {w} = 0) : edgeLoad κ' π' ν z w = 0 := by
   classical
   unfold edgeLoad
@@ -132,7 +139,7 @@ theorem IsPathFlow.edgeLoad_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
       apply Finset.sum_eq_zero
       intro l hl
       have hnot : (z, w) ∉ l.consecutivePairs := fun he => by
-        have h := ((hν x y hpos).1 l hl).1.conductance_pos he
+        have h := chain_conductance_pos (hchain x y hpos l hl) he
         simp only [hzw, lt_self_iff_false] at h
       simp [List.count_eq_zero_of_not_mem hnot]
     rw [hsum, mul_zero]
@@ -170,9 +177,9 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
       (Finsupp.sum_finsetSum_comm (N := ℝ)), Finsupp.mul_sum]
     simp_rw [Finset.mul_sum, Finsupp.mul_sum]
     apply Finset.sum_congr rfl
-    intro z hz
+    intro z _
     apply Finset.sum_congr rfl
-    intro w hw
+    intro w _
     apply Finsupp.sum_congr
     intro l _
     ring
@@ -203,7 +210,8 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have hbound (z w : S) : edgeLoad κ' π' ν z w ≤
       B * (π.real {z} * (κ z).real {w}) := by
     by_cases hzw : π.real {z} * (κ z).real {w} = 0
-    · rw [hν.edgeLoad_eq_zero hzw, hzw, mul_zero]
+    · rw [edgeLoad_eq_zero_of_isChain
+        (fun x y hxy l hl => ((hν x y hxy).1 l hl).1.2.2) hzw, hzw, mul_zero]
     · exact hB z w (lt_of_le_of_ne (by positivity) (Ne.symm hzw))
   have hroute : (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} * (f y - f x) ^ 2) ≤
       ∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w := by
@@ -213,7 +221,10 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
     · simp [hxy]
     · have hpos : 0 < π'.real {x} * (κ' x).real {y} :=
         lt_of_le_of_ne (by positivity) (Ne.symm hxy)
-      exact mul_le_mul_of_nonneg_left (hν.sub_sq_le_sum f hpos) hpos.le
+      obtain ⟨hpaths, hmass⟩ := hν x y hpos
+      have hpathbound := sub_sq_le_path_sum f
+        (fun l hl => ⟨(hpaths l hl).1.1, (hpaths l hl).1.2.1, (hpaths l hl).2⟩) hmass
+      exact mul_le_mul_of_nonneg_left hpathbound hpos.le
   have henergy (κ₀ : Kernel S S) (π₀ : Measure S) :
       (∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f y - f x) ^ 2) =
         2 * κ₀.dirichletForm π₀ f := by
