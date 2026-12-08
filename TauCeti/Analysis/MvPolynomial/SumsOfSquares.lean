@@ -11,10 +11,10 @@ public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.SumsOfSquares
 import TauCeti.Algebra.Ring.Semireal
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Nonnegative polynomials of degree at most two are sums of squares
@@ -30,8 +30,9 @@ The proof goes through the Gram matrix criterion
 `f = c + ∑ⱼ bⱼ xⱼ + ∑_{i, j} c_{ij} xᵢ xⱼ`, that is, `f = ∑_{a, b} G_{ab} y_a y_b` for a
 symmetric matrix `G` indexed by `Option σ`, where `y_none = 1` and `y_(some j) = xⱼ`. For a vector
 `v` with `v none = t ≠ 0`, the quadratic form of `G` at `v` is `t² f(v / t)`, which is nonnegative;
-by continuity it is nonnegative everywhere, so `G` is positive semidefinite and the criterion
-applies. In infinitely many variables, `f` involves only finitely many of them.
+by continuity it is nonnegative everywhere, so `G` is positive semidefinite
+(`Matrix.PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one`) and the criterion applies. In
+infinitely many variables, `f` involves only finitely many of them.
 
 ## Main results
 
@@ -101,37 +102,6 @@ private theorem eval_monomial_linearExponent_add (x : σ → ℝ) (a b : Option 
   rw [eval_monomial, Finsupp.prod_add_index' (by simp) (by simp [pow_add]), mul_assoc]
   rcases a with _ | i <;> rcases b with _ | j <;> simp [linearExponent]
 
-/-- A real symmetric matrix `G` indexed by `Option σ` is positive semidefinite as soon as
-`∑_{a, b} G_{ab} y_a y_b ≥ 0` at every point `y` with `y_none = 1`. -/
-private theorem posSemidef_of_forall_sum_nonneg [Fintype σ] {G : Matrix (Option σ) (Option σ) ℝ}
-    (hG : G.IsHermitian) (h : ∀ x : σ → ℝ, 0 ≤ ∑ a, ∑ b, G a b * a.elim 1 x * b.elim 1 x) :
-    G.PosSemidef := by
-  classical
-  set q : (Option σ → ℝ) → ℝ := fun v ↦ ∑ a, ∑ b, G a b * v a * v b
-  -- Off the hyperplane `v none = 0`, `q v = t² q (v / t)` with `t = v none`, and `v / t = y`.
-  have hq (v : Option σ → ℝ) (hv : v none ≠ 0) : 0 ≤ q v := by
-    have hy : v = fun a ↦ v none * a.elim 1 fun j ↦ v (some j) / v none := by
-      ext (_ | j) <;> simp [mul_div_cancel₀ _ hv]
-    rw [hy]
-    convert mul_nonneg (sq_nonneg (v none)) (h fun j ↦ v (some j) / v none) using 1
-    simp only [q, mul_sum]
-    exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-  refine .of_dotProduct_mulVec_nonneg hG fun v ↦ ?_
-  have hv : star v ⬝ᵥ (G *ᵥ v) = q v := by
-    simp only [dotProduct, mulVec, star_trivial, mul_sum, q]
-    exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-  rw [hv]
-  -- On the hyperplane, `q v` is a limit of values off it.
-  have hcont : Continuous fun s : ℝ ↦ q (Function.update v none s) := by
-    simp only [q]
-    fun_prop
-  have hclosed := isClosed_le (f := fun _ ↦ (0 : ℝ)) continuous_const hcont
-  have hsub : ({0}ᶜ : Set ℝ) ⊆ {s | 0 ≤ q (Function.update v none s)} := fun s hs ↦
-    hq _ (by simpa using hs)
-  have := hclosed.closure_subset_iff.2 hsub
-  rw [(dense_compl_singleton (0 : ℝ)).closure_eq] at this
-  simpa using this (Set.mem_univ (v none))
-
 /-- **Nonnegative polynomials of degree at most two are sums of squares**, in finitely many
 variables. -/
 private theorem isSumSq_of_totalDegree_le_two_of_finite [Finite σ] {f : MvPolynomial σ ℝ}
@@ -152,9 +122,16 @@ private theorem isSumSq_of_totalDegree_le_two_of_finite [Finite σ] {f : MvPolyn
       _ = _ := by
           simp_rw [← sum_add_distrib, ← map_add, smul_sum, smul_monomial]
           simp only [G, Matrix.smul_apply, Matrix.add_apply]
+  -- At `v` with `v none = 1`, the quadratic form of `G` is `f` evaluated at `v ∘ some`.
   have hG : G.PosSemidef := by
-    refine posSemidef_of_forall_sum_nonneg (.ext fun a b ↦ by simp [G, add_comm]) fun x ↦ ?_
-    simpa [hfG, eval_sum, eval_monomial_linearExponent_add] using hnn x
+    refine .of_dotProduct_mulVec_nonneg_of_apply_eq_one (.ext fun a b ↦ by simp [G, add_comm])
+      none fun v hv ↦ ?_
+    have hva (a : Option σ) : a.elim 1 (v ∘ some) = v a := by cases a <;> simp [hv]
+    have := hnn (v ∘ some)
+    simp only [hfG, eval_sum, eval_monomial_linearExponent_add, hva] at this
+    convert this using 1
+    simp only [dotProduct, mulVec, star_trivial, mul_sum]
+    exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
   -- Transport `G` to the finite set of exponents `M` and apply the Gram matrix criterion.
   set M : Finset (σ →₀ ℕ) := univ.image linearExponent
   let e : Option σ ≃ M := .ofBijective (fun a ↦ ⟨linearExponent a, mem_image_of_mem _ (mem_univ a)⟩)
