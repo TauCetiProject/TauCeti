@@ -11,23 +11,24 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.RepresentationTheory.GaloisDescent.Injective
+import TauCeti.RepresentationTheory.GaloisDescent.Finite
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Galois descent of difference modules
 
-A semilinear action of a finite Galois group that commutes with the difference operator
-preserves an invertible operator on the invariant vectors. The canonical scalar-extension
-isomorphism for vector spaces is then horizontal. Equivariant horizontal maps restrict to the
-fixed vectors, and every horizontal map between descended modules extends uniquely to an
-equivariant map. The descended module has the same cardinal rank over its coefficient field.
+Let `L/K` have a finite Galois group and let the coefficient automorphisms on `K` and `L` be
+compatible. A semilinear action of the group on a difference module over `L` that commutes
+with the difference operator restricts the operator to the invariant vectors. Extending
+scalars on the descended module recovers the original module by a horizontal isomorphism.
+The descended module has the same rank over `K` as the original module has over `L`.
+Equivariant horizontal maps restrict to the fixed vectors, and every horizontal map between
+descended modules extends uniquely to an equivariant map.
 
 This is the finite descent step in van der Put and Reversat, *Galois theory of q-difference
-equations*, Proposition 1.9. The scalar-extension comparison uses
-`TauCeti.GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup`. The proof that
-extended maps are equivariant uses `TauCeti.GaloisDescent.span_invariants_eq_top`.
+equations*, Proposition 1.9. The comparison is the horizontal form of
+`TauCeti.GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup`.
 -/
 
 public noncomputable section
@@ -96,6 +97,7 @@ private theorem restrictedFrobenius_apply
     (v : (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :
     restrictedFrobenius (M := M) h v = M.frobenius v := by
   let e := (restrictScalarsCompForgetIso (algebraMap K L) h).app M
+  -- Use categorical application for the transported operator to apply the comparison lemma.
   change e.hom (((restrictScalars (algebraMap K L) h).obj M).frobenius (e.inv v)) = M.frobenius v
   have he := restrictScalarsCompForgetIso_inv_app_frobenius (algebraMap K L) h M v
   rw [← Iso.app_inv] at he
@@ -168,20 +170,21 @@ theorem isEquivariant_iff (f : M ⟶ N) :
     ModuleCat.restrictScalars.map_apply]
   exact ⟨fun hf g v ↦ (hf g v).symm, fun hf g v ↦ (hf g v).symm⟩
 
+private def toIntertwiningMap (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+    D.representation.IntertwiningMap E.representation :=
+  let F := ((ModuleCat.restrictScalars (algebraMap K L)).map f.hom.f).hom
+  F.intertwiningMap_of_isIntertwiningMap D.representation E.representation hf.isIntertwining
+
 private def descendModuleMap (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     (D.descend h).carrier ⟶ (E.descend h).carrier :=
-  let F := ((ModuleCat.restrictScalars (algebraMap K L)).map f.hom.f).hom
-  ModuleCat.ofHom (F.intertwiningMap_of_isIntertwiningMap D.representation E.representation
-    hf.isIntertwining).invariantsMap
+  ModuleCat.ofHom (D.toIntertwiningMap E f hf).invariantsMap
 
 private theorem descendModuleMap_val (f : M ⟶ N) (hf : D.IsEquivariant E f)
     (v : (D.descend h).carrier) :
     (D.descendModuleMap h E f hf v).val = f.hom.f v.val := by
-  let F := ((ModuleCat.restrictScalars (algebraMap K L)).map f.hom.f).hom
-  let f' := F.intertwiningMap_of_isIntertwiningMap D.representation E.representation
-    hf.isIntertwining
-  change (f'.invariantsMap (v : D.representation.invariants)).val = _
-  exact (Representation.IntertwiningMap.coe_invariantsMap_apply f' v).trans
+  -- The carrier of each descended module is definitionally its invariant submodule.
+  change ((D.toIntertwiningMap E f hf).invariantsMap v).val = _
+  exact (Representation.IntertwiningMap.coe_invariantsMap_apply _ v).trans
     (ModuleCat.restrictScalars.map_apply (algebraMap K L) f.hom.f v.val)
 
 /-- Restrict an equivariant horizontal map to the invariant submodules. -/
@@ -190,50 +193,55 @@ def descendMap (f : M ⟶ N) (hf : D.IsEquivariant E f) : D.descend h ⟶ E.desc
     simp only [descendModuleMap_val, descend_frobenius_val]
     exact map_frobenius f v.val
 
+private theorem descendMap_hom_f (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+    (D.descendMap h E f hf).hom.f = D.descendModuleMap h E f hf :=
+  homMkOfFrobenius_hom_f _ _
+
 /-- A descended map acts on invariant vectors by the original horizontal map. -/
 @[simp]
 theorem descendMap_val (f : M ⟶ N) (hf : D.IsEquivariant E f) (v : (D.descend h).carrier) :
     ((D.descendMap h E f hf).hom.f v).val = f.hom.f v.val := by
-  have hh : (D.descendMap h E f hf).hom.f = D.descendModuleMap h E f hf :=
-    homMkOfFrobenius_hom_f _ _
-  rw [hh]
+  rw [descendMap_hom_f]
   exact D.descendModuleMap_val h E f hf v
 
 /-- The identity horizontal map intertwines the descent action. -/
+@[simp]
 theorem isEquivariant_id : D.IsEquivariant D (𝟙 M) := by
-  rw [isEquivariant_iff]
-  intro g v
-  rfl
+  rw [IsEquivariant, id_hom_f, (ModuleCat.restrictScalars (algebraMap K L)).map_id,
+    ModuleCat.hom_id, ← Representation.IntertwiningMap.toLinearMap_id D.representation]
+  exact ⟨(Representation.IntertwiningMap.id D.representation).isIntertwining⟩
 
+variable {D E} in
 /-- The composite of equivariant horizontal maps intertwines the descent actions. -/
 theorem IsEquivariant.comp {P : FrobeniusModuleCat (τ : L →+* L)} {J : GaloisDescentData G K P}
     {f : M ⟶ N} {g : N ⟶ P} (hf : D.IsEquivariant E f) (hg : E.IsEquivariant J g) :
     D.IsEquivariant J (f ≫ g) := by
-  rw [isEquivariant_iff] at hf hg ⊢
-  intro k v
-  change J.representation k (g.hom.f (f.hom.f v)) = g.hom.f (f.hom.f (D.representation k v))
-  rw [hg k (f.hom.f v), hf k v]
+  rw [IsEquivariant, comp_hom_f, Functor.map_comp, ModuleCat.hom_comp]
+  exact ⟨((E.toIntertwiningMap J g hg).comp (D.toIntertwiningMap E f hf)).isIntertwining⟩
 
 /-- Descending the identity map gives the identity of the descended module. -/
 @[simp]
 theorem descendMap_id : D.descendMap h D (𝟙 M) D.isEquivariant_id = 𝟙 (D.descend h) := by
-  refine hom_ext (ModuleCat.hom_ext (LinearMap.ext fun (v : (D.descend h).carrier) ↦ ?_))
-  apply Subtype.ext
-  change ((D.descendMap h D (𝟙 M) D.isEquivariant_id).hom.f v).val = v.val
-  exact D.descendMap_val h D _ _ v
+  apply hom_ext
+  apply ModuleCat.hom_ext
+  rw [descendMap_hom_f, id_hom_f, descendModuleMap]
+  -- The restricted identity is the identity intertwiner on the invariant carrier.
+  erw [ModuleCat.hom_ofHom, ModuleCat.hom_id]
+  exact Representation.IntertwiningMap.invariantsMap_id (ρ := D.representation)
 
 /-- The composite of descended maps is the descent of the original composite. -/
 @[simp, reassoc]
 theorem descendMap_comp {P : FrobeniusModuleCat (τ : L →+* L)} (J : GaloisDescentData G K P)
     {f : M ⟶ N} {g : N ⟶ P} (hf : D.IsEquivariant E f) (hg : E.IsEquivariant J g) :
     D.descendMap h E f hf ≫ E.descendMap h J g hg =
-      D.descendMap h J (f ≫ g) (IsEquivariant.comp D E hf hg) := by
-  refine hom_ext (ModuleCat.hom_ext (LinearMap.ext fun (v : (D.descend h).carrier) ↦ ?_))
-  apply Subtype.ext
-  change ((E.descendMap h J g hg).hom.f ((D.descendMap h E f hf).hom.f v)).val =
-    ((D.descendMap h J (f ≫ g) (IsEquivariant.comp D E hf hg)).hom.f v).val
-  rw [E.descendMap_val h J g hg, D.descendMap_val h E f hf v, D.descendMap_val h J _ _ v]
-  rfl
+      D.descendMap h J (f ≫ g) (hf.comp hg) := by
+  apply hom_ext
+  apply ModuleCat.hom_ext
+  simp only [comp_hom_f, descendMap_hom_f, descendModuleMap]
+  -- Restricting scalars preserves the underlying composition definitionally.
+  erw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom]
+  exact (Representation.IntertwiningMap.invariantsMap_comp
+    (E.toIntertwiningMap J g hg) (D.toIntertwiningMap E f hf)).symm
 
 include h in
 private def extendInvariants :
@@ -243,13 +251,11 @@ private def extendInvariants :
 
 private theorem extendInvariants_tmul (a : L) (v : (D.descend h).carrier) :
     D.extendInvariants h (a ⊗ₜ[K,algebraMap K L] v) = a • (v.val : M.carrier) := by
-  change D.representation.invariants.subtype.liftBaseChange L
-    ((ModuleCat.extendScalarsAlgebraMapIso (D.descend h).carrier).hom
-      (a ⊗ₜ[K,algebraMap K L] v)) = _
-  calc
-    _ = D.representation.invariants.subtype.liftBaseChange L (a ⊗ₜ[K] v) :=
-      congrArg _ (ModuleCat.extendScalarsAlgebraMapIso_hom_tmul (D.descend h).carrier a v)
-    _ = _ := LinearMap.liftBaseChange_tmul L D.representation.invariants.subtype a v
+  unfold extendInvariants
+  -- The categorical base change is definitionally the carrier of the Frobenius base change.
+  erw [ModuleCat.comp_apply, ModuleCat.ofHom_apply,
+    ModuleCat.extendScalarsAlgebraMapIso_hom_tmul, LinearMap.liftBaseChange_tmul,
+    Submodule.coe_subtype]
 
 end GaloisDescentData
 
@@ -271,11 +277,10 @@ private theorem extendInvariants_bijective : Function.Bijective (D.extendInvaria
     ((ConcreteCategory.isIso_iff_bijective
       (ModuleCat.extendScalarsAlgebraMapIso (S := L) (D.descend h).carrier).hom).mp inferInstance)
 
-/-- The descended module has the same cardinal rank over the base field. -/
+/-- The rank of the descended module over `K` equals the rank of the original module over `L`. -/
 theorem rank_descend : Module.rank K (D.descend h).carrier = Module.rank L M.carrier := by
-  change Module.rank K D.representation.invariants =
-    Module.rank L ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)
-  simpa only [Cardinal.lift_id] using GaloisDescent.lift_rank_invariants_eq D.map_smul
+  rw [descend_carrier]
+  exact GaloisDescent.rank_invariants_eq D.map_smul
 
 /-- Descent preserves finite-dimensionality over the corresponding coefficient fields. -/
 instance [Module.Finite L M.carrier] : Module.Finite K (D.descend h).carrier :=
@@ -292,8 +297,9 @@ def descendIso : (extendScalars (algebraMap K L) h).obj (D.descend h) ≅ M := b
     (ConcreteCategory.isIso_iff_bijective _).mpr (D.extendInvariants_bijective h)
   refine isoMkOfFrobenius (asIso (D.extendInvariants h))
     (map_extendScalars_frobenius _ _ _ fun v ↦ ?_)
-  simp only [asIso_hom, extendInvariants_tmul, descend_frobenius_val, one_smul]
-  exact one_smul L (M.frobenius v.val)
+  simp only [asIso_hom, extendInvariants_tmul, one_smul]
+  -- This equality is originally stated on the restricted carrier, which has the same elements.
+  exact D.descend_frobenius_val h v
 
 /-- The comparison sends a pure tensor to scalar multiplication on invariant vectors. -/
 @[simp]
@@ -306,25 +312,11 @@ theorem descendIso_hom_tmul (a : L) (v : (D.descend h).carrier) :
 
 /-- The inverse comparison sends an invariant vector to the tensor with coefficient one. -/
 @[simp]
-theorem descendIso_inv_apply_val (v : (D.descend h).carrier) :
+theorem descendIso_inv_apply_coe (v : (D.descend h).carrier) :
     (D.descendIso h).inv.hom.f v.val = (1 : L) ⊗ₜ[K,algebraMap K L] v := by
   have he := (D.descendIso h).hom_inv_id
   rw [← one_smul L (v.val : M.carrier), ← D.descendIso_hom_tmul h]
   exact congrArg (fun f ↦ f.hom.f ((1 : L) ⊗ₜ[K,algebraMap K L] v)) he
-
-private theorem extendScalars_map_comp_descendIso_hom_one_tmul
-    (f : D.descend h ⟶ E.descend h) (v : (D.descend h).carrier) :
-    ((extendScalars (algebraMap K L) h).map f ≫ (E.descendIso h).hom).hom.f
-      ((1 : L) ⊗ₜ[K,algebraMap K L] v) = (f.hom.f v).val := by
-  have hm := extendScalars_map_hom_f (algebraMap K L) h f
-  have ht : ((extendScalars (algebraMap K L) h).map f).hom.f
-      ((1 : L) ⊗ₜ[K,algebraMap K L] v) = (1 : L) ⊗ₜ[K,algebraMap K L] f.hom.f v :=
-    (congrArg (fun k ↦ k ((1 : L) ⊗ₜ[K,algebraMap K L] v)) hm).trans
-      (ModuleCat.ExtendScalars.map_tmul _ _ _ _)
-  change (E.descendIso h).hom.hom.f
-    (((extendScalars (algebraMap K L) h).map f).hom.f ((1 : L) ⊗ₜ[K,algebraMap K L] v)) = _
-  have hv := (E.descendIso_hom_tmul h 1 (f.hom.f v)).trans (one_smul L _)
-  exact (congrArg (E.descendIso h).hom.hom.f ht).trans hv
 
 /-- The descent comparison is natural for equivariant horizontal maps. -/
 @[reassoc]
@@ -333,20 +325,21 @@ theorem descendIso_hom_naturality (f : M ⟶ N) (hf : D.IsEquivariant E f) :
       (D.descendIso h).hom ≫ f := by
   apply hom_ext
   refine ModuleCat.ExtendScalars.hom_ext fun v ↦ ?_
-  have hv := (D.descendIso_hom_tmul h 1 v).trans (one_smul L _)
-  refine (D.extendScalars_map_comp_descendIso_hom_one_tmul h E _ v).trans ?_
-  rw [D.descendMap_val h E f hf v]
-  exact congrArg f.hom.f hv.symm
+  simp only [comp_hom_f, extendScalars_map_hom_f]
+  -- The scalar-extension tensor is typed on the underlying module of the Frobenius base change.
+  erw [ModuleCat.comp_apply (D.descendIso h).hom.hom.f f.hom.f,
+    ModuleCat.comp_apply, ModuleCat.ExtendScalars.map_tmul,
+    E.descendIso_hom_tmul, D.descendIso_hom_tmul, one_smul, one_smul, descendMap_val]
 
 private def extendDescendedMap (f : D.descend h ⟶ E.descend h) : M ⟶ N :=
   (D.descendIso h).inv ≫ (extendScalars (algebraMap K L) h).map f ≫ (E.descendIso h).hom
 
 private theorem extendDescendedMap_on_invariants (f : D.descend h ⟶ E.descend h)
     (v : (D.descend h).carrier) : (D.extendDescendedMap h E f).hom.f v.val = (f.hom.f v).val := by
-  let F := (extendScalars (algebraMap K L) h).map f ≫ (E.descendIso h).hom
-  change F.hom.f ((D.descendIso h).inv.hom.f v.val) = _
-  rw [D.descendIso_inv_apply_val h v]
-  exact D.extendScalars_map_comp_descendIso_hom_one_tmul h E f v
+  simp only [extendDescendedMap, comp_hom_f, extendScalars_map_hom_f]
+  -- The invariant subtype and the Frobenius base change supply the carrier identifications.
+  erw [ModuleCat.comp_apply, descendIso_inv_apply_coe, ModuleCat.comp_apply,
+    ModuleCat.ExtendScalars.map_tmul, descendIso_hom_tmul, one_smul]
 
 private def semilinearAction (g : G) :
     M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g] M.carrier where
@@ -365,10 +358,11 @@ private theorem isEquivariant_extendDescendedMap (f : D.descend h ⟶ E.descend 
     refine LinearMap.ext_on hs ?_
     intro w hw
     let x : (D.descend h).carrier := ⟨w, hw⟩
+    rw [LinearMap.comp_apply, LinearMap.comp_apply]
+    -- The semilinear maps package the same action on the original carrier.
     change E.representation g (F w) = F (D.representation g w)
-    rw [(D.representation.mem_invariants w).mp hw g]
-    change E.representation g (F x.val) = F x.val
-    rw [show F x.val = (f.hom.f x).val from D.extendDescendedMap_on_invariants h E f x]
+    have hx : F w = (f.hom.f x).val := D.extendDescendedMap_on_invariants h E f x
+    rw [(D.representation.mem_invariants w).mp hw g, hx]
     exact (E.representation.mem_invariants _).mp (f.hom.f x).property g
   exact LinearMap.congr_fun he v
 
@@ -378,10 +372,8 @@ def descendHomEquiv : (D.descend h ⟶ E.descend h) ≃ {f : M ⟶ N // D.IsEqui
   toFun f := ⟨D.extendDescendedMap h E f, D.isEquivariant_extendDescendedMap h E f⟩
   invFun f := D.descendMap h E f.val f.property
   left_inv f := by
-    refine hom_ext (ModuleCat.hom_ext (LinearMap.ext fun (v : (D.descend h).carrier) ↦ ?_))
-    apply Subtype.ext
-    change ((D.descendMap h E (D.extendDescendedMap h E f)
-      (D.isEquivariant_extendDescendedMap h E f)).hom.f v).val = (f.hom.f v).val
+    apply hom_ext
+    refine ConcreteCategory.ext_apply fun v ↦ Subtype.ext ?_
     rw [descendMap_val, extendDescendedMap_on_invariants]
   right_inv f := by
     apply Subtype.ext
