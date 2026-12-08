@@ -57,7 +57,8 @@ product well defined. No basis enters the definition, so the product does not de
   (`TauCeti.NovikovSeries.coeff_trilinearProductMatrix_leftDualBasis`). Over a commutative
   exponent monoid they determine the product: in coordinates, `(a ⋆ b)ₖ = ∑ᵢ ∑ⱼ aᵢ bⱼ Mᵢⱼₖ`
   (`TauCeti.NovikovSeries.basisCoords_trilinearProduct`). If `Ω_A` vanishes on basis vectors
-  whose degrees do not add up to `n + δ A`, so do the structure constants
+  whose degrees do not add up to `n + δ A`, so do the structure constants in the left dual
+  basis of `e`
   (`TauCeti.NovikovSeries.add_add_eq_of_mem_support_trilinearProductMatrix_leftDualBasis`).
 * **Bilinearity over the Novikov ring.** Over a commutative exponent monoid the product is
   bilinear for the action of `Λ = NovikovSeries R H N`

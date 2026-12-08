@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Product
+public import TauCeti.Geometry.Symplectic.Floer.CoefficientComparison
+public import TauCeti.RingTheory.NovikovModule.Bilinear
 public import TauCeti.RingTheory.NovikovSeries.TrilinearProduct
 
 /-!
@@ -34,7 +35,7 @@ counts given by its structure constants:
   `TauCeti.NovikovSeries.trilinearProductMatrix`
   (`TauCeti.Floer.coordinates_symm_coefficientComparison_basisCoords_trilinearProduct`). So the
   counts `M` of the Morse quantum product of `TauCeti.Geometry.Symplectic.Floer.Cap.Comparison`
-  compute the quantum product exactly when they are its structure constants; in the left dual
+  compute the quantum product when they are its structure constants; in the left dual
   basis of a basis `e`, the coefficient of `q^A` in the `(i, j, k)` constant is
   `Ω_A(bV i, bW j, e_k)` (`TauCeti.NovikovSeries.coeff_trilinearProductMatrix_leftDualBasis`), the
   formula of the quantum product through left Poincaré duals.
