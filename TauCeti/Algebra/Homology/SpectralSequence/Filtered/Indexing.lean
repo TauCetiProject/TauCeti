@@ -152,18 +152,8 @@ lemma decreasingFiltrationSpectralSequencePageXIso_hom_d (r r' : ℤ) (hr : 1 �
           (by lia)).d (2 * p + q + 1, -p - 1) (2 * p' + q' + 1, -p' - 1) =
       ((decreasingFiltrationSpectralSequence F hF).page r).d (p, q) (p', q') ≫
         (decreasingFiltrationSpectralSequencePageXIso F hF r r' hr hr' p' q' _ _ rfl
-          rfl).hom := by
-  subst hr'
-  -- The spectral sequence of a decreasing filtration is a reindexing of
-  -- `CochainComplex.spectralSequence`.
-  have h : ((decreasingFiltrationSpectralSequence F hF).page r).d (p, q) (p', q') =
-      (decreasingFiltrationSpectralSequencePageXIso F hF r (r + 1) hr rfl p q _ _ rfl rfl).hom ≫
-        ((spectralSequence (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).page
-          (r + 1)).d (2 * p + q + 1, -p - 1) (2 * p' + q' + 1, -p' - 1) ≫
-        (decreasingFiltrationSpectralSequencePageXIso F hF r (r + 1) hr rfl p' q' _ _ rfl
-          rfl).inv :=
-    SpectralSequence.reindex_page_d_eq _ _ _ _ _ r (r + 1) hr rfl (p, q) (p', q') _ _ rfl rfl
-  rw [h, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+          rfl).hom :=
+  SpectralSequence.reindexPageXIso_hom_d _ _ _ _ _ r r' hr hr' (p, q) (p', q') _ _ _ _
 
 /-- The graded piece of the increasing filtration `t ↦ F^{-t}` at `-(p + 1) ≤ -p`, the cokernel of a
 transition map of its functor, is the graded piece `F^p/F^{p+1}` of `F`. -/
@@ -496,17 +486,8 @@ lemma homologicalFiltrationSpectralSequencePageXIso_hom_d (r r' : ℤ) (hr : 1 �
           (1 - 2 * p' - q', p' - 1) =
       ((homologicalFiltrationSpectralSequence F hF).page r).d (p, q) (p', q') ≫
         (homologicalFiltrationSpectralSequencePageXIso F hF r r' hr hr' p' q' _ _ rfl
-          rfl).hom := by
-  subst hr'
-  -- The homological spectral sequence is a reindexing of `CochainComplex.spectralSequence`.
-  have h : ((homologicalFiltrationSpectralSequence F hF).page r).d (p, q) (p', q') =
-      (homologicalFiltrationSpectralSequencePageXIso F hF r (r + 1) hr rfl p q _ _ rfl rfl).hom ≫
-        ((spectralSequence (filtrationFunctor F hF)).page (r + 1)).d (1 - 2 * p - q, p - 1)
-          (1 - 2 * p' - q', p' - 1) ≫
-        (homologicalFiltrationSpectralSequencePageXIso F hF r (r + 1) hr rfl p' q' _ _ rfl
-          rfl).inv :=
-    SpectralSequence.reindex_page_d_eq _ _ _ _ _ r (r + 1) hr rfl (p, q) (p', q') _ _ rfl rfl
-  rw [h, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+          rfl).hom :=
+  SpectralSequence.reindexPageXIso_hom_d _ _ _ _ _ r r' hr hr' (p, q) (p', q') _ _ _ _
 
 /-- On cycles, the identification of the homology of page `r` of the homological spectral sequence
 of `F` with page `s = r + 1` is that of `CochainComplex.spectralSequence` on the pages `r' = r + 1`
