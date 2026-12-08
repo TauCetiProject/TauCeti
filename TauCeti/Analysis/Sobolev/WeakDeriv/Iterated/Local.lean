@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.Gluing
@@ -16,7 +17,9 @@ import TauCeti.MeasureTheory.Function.Gluing
 A single iterated weak directional derivative can be checked on an open cover, without assuming
 that intermediate weak derivatives exist. In a finite-dimensional Borel domain, local derivative
 candidates then glue uniquely up to almost-everywhere equality. These facts allow local Sobolev
-conditions of arbitrary order to be tested on relatively compact subdomains.
+conditions of arbitrary order to be tested on relatively compact subdomains. A globally locally
+`Lᵖ` derivative exists exactly when an `Lᵖ` derivative exists on each such subdomain, without
+requiring compatible local candidates or intermediate derivatives.
 
 The open-cover test uses the partition-of-unity localization of additive maps on test functions,
 `AddMonoidHom.eq_zero_of_locally_vanishing`. Gluing uses
@@ -25,14 +28,15 @@ The open-cover test uses the partition-of-unity localization of additive maps on
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, §5.2.1 (weak derivatives).
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, §2.5.
 -/
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory Set TopologicalSpace LineDeriv
-open scoped Distributions
+open scoped Distributions ENNReal
+
+namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace E]
@@ -111,5 +115,37 @@ theorem exists_hasWeakIteratedLineDerivOn_iSup [FiniteDimensional ℝ E] [BorelS
   exists_ae_eq_restrict_iSup_of_local (fun Ω w ↦ HasWeakIteratedLineDerivOn μ Ω u w v)
     (fun h hΩ ↦ h.mono hΩ) (fun h h' ↦ h.ae_eq h') (fun h hw ↦ h.congr_ae_deriv hw)
     (fun V _ h ↦ (hasWeakIteratedLineDerivOn_iSup_iff V).2 h) V w h
+
+/-- A locally `Lᵖ` iterated weak derivative exists globally exactly when an `Lᵖ` derivative
+exists on every relatively compact open subdomain. No intermediate derivatives are required,
+and the local candidates need not be specified compatibly. -/
+theorem exists_memLpLoc_hasWeakIteratedLineDerivOn_iff [FiniteDimensional ℝ E] [BorelSpace E]
+    {p : ℝ≥0∞} (v : Fin n → E) :
+    (∃ g : E → F, MemLpLoc p Ω g μ ∧ HasWeakIteratedLineDerivOn μ Ω u g v) ↔
+      ∀ V : Opens E, IsCompact (closure (V : Set E)) → closure (V : Set E) ⊆ Ω →
+        ∃ g : E → F, MemLp g p (μ.restrict V) ∧ HasWeakIteratedLineDerivOn μ V u g v := by
+  constructor
+  · rintro ⟨g, hg, hD⟩ V hVc hVΩ
+    exact ⟨g, hg.memLp_restrict_of_isCompact_closure hVc hVΩ,
+      hD.mono (subset_closure.trans hVΩ)⟩
+  · intro h
+    have := (h ⊥ (by simp) (by simp)).choose_spec.2.completeSpace
+    -- Choose a relatively compact neighborhood of each point, then glue their derivatives.
+    have hnbhd (x : Ω) : ∃ V : Opens E, x.val ∈ V ∧
+        IsCompact (closure (V : Set E)) ∧ closure (V : Set E) ⊆ Ω := by
+      obtain ⟨V, hVo, hxV, hVΩ, hVc⟩ := exists_open_between_and_isCompact_closure
+        isCompact_singleton Ω.isOpen (singleton_subset_iff.2 x.property)
+      exact ⟨⟨V, hVo⟩, hxV (mem_singleton x.val), hVc, hVΩ⟩
+    choose V hxV hVc hVΩ using hnbhd
+    choose g hg hD using fun x ↦ h (V x) (hVc x) (hVΩ x)
+    have hcover : (⨆ x, V x) = Ω := by
+      apply le_antisymm
+      · exact iSup_le fun x ↦ subset_closure.trans (hVΩ x)
+      · intro x hx
+        exact (le_iSup V ⟨x, hx⟩) (hxV ⟨x, hx⟩)
+    obtain ⟨G, hG, hGg⟩ := exists_hasWeakIteratedLineDerivOn_iSup V g hD
+    have hLp : MemLpLoc p (⨆ x, V x : Opens E) G μ := (memLpLoc_iSup_iff V).2 fun x ↦
+      (hg x).memLpLoc.congr_ae (hGg x).symm
+    exact ⟨G, hcover ▸ hLp, hcover ▸ hG⟩
 
 end TauCeti
