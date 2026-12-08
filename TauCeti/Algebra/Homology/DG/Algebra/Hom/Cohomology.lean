@@ -173,6 +173,24 @@ theorem bijective_cohomologyMap_iff_forall_cycles (f : DGAlgHom hA hB) :
     hB.quotientMk_eq_zero_iff, hA.mem_boundaries, hB.mem_boundaries, Subalgebra.coe_sub,
     f.cyclesMap_apply_coe, Subtype.forall, Subtype.exists, exists_prop]
 
+/-- A bijective DG algebra morphism induces a bijection on cohomology. -/
+theorem bijective_cohomologyMap_of_bijective (f : DGAlgHom hA hB)
+    (hf : Function.Bijective f) : Function.Bijective f.cohomologyMap := by
+  refine f.bijective_cohomologyMap_iff_forall_cycles.2 ⟨?_, ?_⟩
+  · intro y hy
+    obtain ⟨x, rfl⟩ := hf.2 y
+    refine ⟨x, hA.mem_cycles.2 (hf.1 ?_), ?_⟩
+    · rw [← f.map_d, map_zero]
+      exact hB.mem_cycles.1 hy
+    · rw [sub_self]
+      exact Submodule.zero_mem _
+  · intro x _ hx
+    obtain ⟨b, hb⟩ := hx
+    obtain ⟨a, rfl⟩ := hf.2 b
+    refine ⟨a, hf.1 ?_⟩
+    rw [← f.map_d]
+    exact hb
+
 /-- **Lifting a cell along a surjective quasi-isomorphism.** Let `f : A → B` be a surjective
 morphism of differential graded algebras inducing a bijection on cohomology. If `z` is a cycle of
 `A` and `c ∈ B` satisfies `dB c = f z`, then `z = dA a` for some `a` with `f a = c`. For `c = 0`
