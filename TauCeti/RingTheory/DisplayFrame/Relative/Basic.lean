@@ -25,10 +25,13 @@ Frobenius and the inverse of their Verschiebung form an `O`-frame, whose windows
 An `O`-frame lifts the `q`-power Frobenius, not the `p`-power one, and its Frobenius is
 `O`-linear. For `O = ℤ_p`, `π = p` and `q = p` it is a frame in the sense of
 `TauCeti.DisplayFrame` (`TauCeti.RelativeDisplayFrame.toDisplayFrame`), with the same frame
-constant. In general it is not: for `O = W(𝔽_{p²})`, `π = p` and `q = p²`, the frame
-`(O, p O, id, σ₁)` with `σ₁ (p x) = x` is an `O`-frame
-(`TauCeti.RelativeDisplayFrame.ofFrobeniusLift` with `σ = id`), but the identity lifts no
-`p`-power Frobenius of `𝔽_{p²}`.
+constant. Conversely every frame is a `ℤ`-frame for `π = p` and `q = p`
+(`TauCeti.DisplayFrame.toRelativeDisplayFrame`), and the two constructions are inverse
+(`TauCeti.DisplayFrame.equivRelativeDisplayFrame`), so the results on `O`-frames, their
+`u`-homomorphisms and their windows apply to frames. In general an `O`-frame is not a frame: for
+`O = W(𝔽_{p²})`, `π = p` and `q = p²`, the frame `(O, p O, id, σ₁)` with `σ₁ (p x) = x` is an
+`O`-frame (`TauCeti.RelativeDisplayFrame.ofFrobeniusLift` with `σ = id`), but the identity lifts
+no `p`-power Frobenius of `𝔽_{p²}`.
 
 As for frames, the image of `σ₁` generating `S` gives a unique *frame constant* `θ ∈ S` with
 `σ a = θ * σ₁ a` for `a ∈ I` (`TauCeti.RelativeDisplayFrame.constant`).
@@ -55,6 +58,9 @@ unital and associative.
 * `TauCeti.RelativeDisplayFrame.toDisplayFrame`: an `O`-frame with `π = p` in `S` and `q = p` as a
   frame in the sense of `TauCeti.DisplayFrame`; `TauCeti.RelativeDisplayFrame.Hom.toDisplayFrameHom`
   does the same for strict homomorphisms.
+* `TauCeti.DisplayFrame.toRelativeDisplayFrame`: a frame as a `ℤ`-frame for `π = p` and `q = p`;
+  `TauCeti.DisplayFrame.Hom.toRelativeDisplayFrameHom` does the same for strict homomorphisms, and
+  `TauCeti.DisplayFrame.equivRelativeDisplayFrame` identifies frames with these `ℤ`-frames.
 
 ## Main results
 
@@ -263,8 +269,7 @@ def comp (g : Hom F' F'' v) (f : Hom F F' u) :
   map_divFrobenius' a := by
     have h := g.map_divFrobenius ⟨f a, f.map_mem a.property⟩
     simp only [map_divFrobenius, map_mul] at h
-    simp only [AlgHom.coe_comp, coe_toAlgHom, Function.comp_apply, Units.val_mul,
-      Units.coe_map, MonoidHom.coe_ofClass, h, mul_assoc]
+    simp [h, mul_assoc]
 
 @[simp]
 theorem comp_apply (g : Hom F' F'' v) (f : Hom F F' u) (s : S) : g.comp f s = g (f s) :=
@@ -400,5 +405,74 @@ theorem Hom.coe_toDisplayFrameHom {S' : Type w} [CommRing S'] [Algebra O S'] {I'
 end DisplayFrame
 
 end RelativeDisplayFrame
+
+namespace DisplayFrame
+
+variable {p : ℕ} {S : Type v} [CommRing S] {I : Ideal S}
+
+/-- A frame `(S, I, φ, φ₁)` as a `ℤ`-frame for `π = p` and `q = p`, with the same Frobenius and
+divided Frobenius. Its inverse is `TauCeti.RelativeDisplayFrame.toDisplayFrame`
+(`TauCeti.DisplayFrame.equivRelativeDisplayFrame`), so the `O`-frame API, such as windows and
+`u`-homomorphisms, applies to frames. -/
+def toRelativeDisplayFrame (F : DisplayFrame p I) : RelativeDisplayFrame (p : ℤ) p I where
+  frobenius := F.frobenius.toIntAlgHom
+  divFrobenius := F.divFrobenius
+  dvd_frobenius_sub_pow s := by simpa using F.isFrobeniusLift.dvd_sub_pow s
+  sup_span_le_jacobson := by simpa using F.sup_span_le_jacobson
+  span_range_divFrobenius := F.span_range_divFrobenius
+
+variable (F : DisplayFrame p I)
+
+@[simp]
+theorem toRelativeDisplayFrame_frobenius :
+    F.toRelativeDisplayFrame.frobenius = F.frobenius.toIntAlgHom :=
+  (rfl)
+
+@[simp]
+theorem toRelativeDisplayFrame_divFrobenius (a : I) :
+    F.toRelativeDisplayFrame.divFrobenius a = F.divFrobenius a :=
+  (rfl)
+
+/-- The frame constant of `toRelativeDisplayFrame` is that of the frame. -/
+@[simp]
+theorem constant_toRelativeDisplayFrame : F.toRelativeDisplayFrame.constant = F.constant :=
+  ((RelativeDisplayFrame.eq_constant_iff _).mpr F.frobenius_eq_constant_mul).symm
+
+variable (p I) in
+/-- Frames on `(S, I)` are the `ℤ`-frames on `(S, I)` for `π = p` and `q = p`. -/
+def equivRelativeDisplayFrame : DisplayFrame p I ≃ RelativeDisplayFrame (p : ℤ) p I where
+  toFun := toRelativeDisplayFrame
+  invFun F := F.toDisplayFrame (by simp)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem equivRelativeDisplayFrame_apply :
+    equivRelativeDisplayFrame p I F = F.toRelativeDisplayFrame :=
+  (rfl)
+
+@[simp]
+theorem equivRelativeDisplayFrame_symm_apply (F : RelativeDisplayFrame (p : ℤ) p I) :
+    (equivRelativeDisplayFrame p I).symm F = F.toDisplayFrame (by simp) :=
+  (rfl)
+
+variable {F} in
+/-- A strict homomorphism of frames is a strict homomorphism of the `ℤ`-frames
+`toRelativeDisplayFrame`. -/
+def Hom.toRelativeDisplayFrameHom {S' : Type w} [CommRing S'] {I' : Ideal S'}
+    {F' : DisplayFrame p I'} (f : Hom F F') :
+    RelativeDisplayFrame.Hom F.toRelativeDisplayFrame F'.toRelativeDisplayFrame 1 where
+  toAlgHom := (f : S →+* S').toIntAlgHom
+  map_mem' _ ha := f.map_mem ha
+  map_frobenius' := f.map_frobenius
+  map_divFrobenius' a := (f.map_divFrobenius a).trans (one_mul _).symm
+
+variable {F} in
+@[simp]
+theorem Hom.coe_toRelativeDisplayFrameHom {S' : Type w} [CommRing S'] {I' : Ideal S'}
+    {F' : DisplayFrame p I'} (f : Hom F F') : ⇑f.toRelativeDisplayFrameHom = f :=
+  (rfl)
+
+end DisplayFrame
 
 end TauCeti

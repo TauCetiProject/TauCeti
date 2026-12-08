@@ -362,6 +362,7 @@ theorem divSpanSingleton_apply (x : R ∙ t) :
   (rfl)
 
 /-- `σ.divSpanSingleton ht` sends `t a` to `σ a`. -/
+@[simp]
 theorem divSpanSingleton_mul (a : R) :
     σ.divSpanSingleton ht ⟨t * a, Submodule.mem_span_singleton.mpr ⟨a, mul_comm a t⟩⟩ = σ a := by
   have : (⟨t * a, Submodule.mem_span_singleton.mpr ⟨a, mul_comm a t⟩⟩ : R ∙ t) =

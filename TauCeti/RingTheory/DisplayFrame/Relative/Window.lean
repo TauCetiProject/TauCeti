@@ -107,11 +107,12 @@ theorem smul_mem {a : S} (ha : a ∈ I) (x : P) : a • x ∈ W.submodule :=
 theorem frobenius_eq_constant_smul (x : W.submodule) :
     W.frobenius x = F.constant • W.divFrobenius x := by
   refine F.eq_of_forall_divFrobenius_smul_eq fun a ↦ ?_
-  have h := W.divFrobenius.map_smulₛₗ (a : S) x
-  rw [show (a : S) • x = ⟨(a : S) • (x : P), W.smul_mem a.property x⟩ from
-    Subtype.ext (Submodule.coe_smul _ _), W.divFrobenius_smul, AlgHom.coe_toRingHom,
-    F.frobenius_eq_constant_mul, mul_smul] at h
-  rw [h, smul_comm]
+  calc F.divFrobenius a • W.frobenius x = W.divFrobenius ((a : S) • x) :=
+        (W.divFrobenius_smul a x ((a : S) • x).property).symm
+    _ = F.frobenius a • W.divFrobenius x := W.divFrobenius.map_smulₛₗ _ _
+    _ = F.constant • F.divFrobenius a • W.divFrobenius x := by
+        simp [F.frobenius_eq_constant_mul, mul_smul]
+    _ = F.divFrobenius a • F.constant • W.divFrobenius x := smul_comm _ _ _
 
 /-- Two windows on `P` with the same submodule `Q` and the same divided Frobenius are equal: the
 Frobenius is determined by the divided Frobenius through `σ₁ a • F x = F₁ (a x)` for `a ∈ I`. -/
@@ -159,6 +160,10 @@ instance : LinearMapClass (Hom W W') S P P' where
 theorem coe_toLinearMap (g : Hom W W') : ⇑g.toLinearMap = g :=
   (rfl)
 
+@[simp]
+theorem coe_mk (g : P →ₗ[S] P') (h₁ h₂) : ⇑(Hom.mk g h₁ h₂ : Hom W W') = g :=
+  (rfl)
+
 @[ext]
 theorem ext {g g' : Hom W W'} (h : ∀ x, g x = g' x) : g = g' :=
   DFunLike.ext _ _ h
@@ -175,9 +180,13 @@ theorem map_divFrobenius (g : Hom W W') (x : W.submodule) :
 theorem map_frobenius (g : Hom W W') (x : P) : g (W.frobenius x) = W'.frobenius (g x) := by
   refine F.eq_of_forall_divFrobenius_smul_eq fun a ↦ ?_
   have hx := W.smul_mem a.property x
-  rw [← map_smul, ← W.divFrobenius_smul a x hx, ← map_divFrobenius,
-    ← W'.divFrobenius_smul a (g x) (map_smul g (a : S) x ▸ g.map_mem hx)]
-  simp only [map_smul]
+  have hgx := W'.smul_mem a.property (g x)
+  calc F.divFrobenius a • g (W.frobenius x) = g (F.divFrobenius a • W.frobenius x) :=
+        (map_smul g _ _).symm
+    _ = g (W.divFrobenius ⟨(a : S) • x, hx⟩) := by rw [W.divFrobenius_smul]
+    _ = W'.divFrobenius ⟨g ((a : S) • x), g.map_mem hx⟩ := (g.map_divFrobenius _).symm
+    _ = W'.divFrobenius ⟨(a : S) • g x, hgx⟩ := congrArg _ (Subtype.ext (map_smul g _ _))
+    _ = F.divFrobenius a • W'.frobenius (g x) := W'.divFrobenius_smul a (g x) hgx
 
 variable (W) in
 /-- The identity homomorphism of a window. -/
