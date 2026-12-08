@@ -307,21 +307,8 @@ theorem contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator
   -- The linearization of `f` in the direction of the lift is smooth.
   have hL := contMDiff_normalizedManifoldCauchyRiemannLinearization f.toContMDiffMap J hf hξ
   -- Taking normal classes and passing to the complex normal bundle are smooth bundle maps.
-  have hQ (x : S) : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V →L[ℝ] P)) ∞
-      (fun y ↦ TotalSpace.mk' (V →L[ℝ] P)
-        (E := fun y ↦ ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y →L[ℝ]
-          f.isImmersion.NormalSpace y hn) y (f.isImmersion.normalClassL y hn)) x :=
-    (contMDiffAt_hom_bundle_iff (E₁ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I'))
-      (E₂ := fun y ↦ f.isImmersion.NormalSpace y hn) _ x).2 fun _ ↦
-        (f.contMDiff_normalQuotientMap hn hm hdim _).congr_of_eventuallyEq
-          (Eventually.of_forall fun p ↦ ((normalQuotientMap_apply f hn p).trans
-            (congrArg (TotalSpace.mk' P p.proj)
-              (Manifold.IsImmersion.normalClassL_apply _ _ _ _).symm)).symm)
-  have hI (x : S) : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, P →L[ℝ] G)) ∞
-      (fun y ↦ TotalSpace.mk' (P →L[ℝ] G)
-        (E := fun y ↦ f.isImmersion.NormalSpace y hn →L[ℝ] (JN).Fiber y) y
-        (((JN).fiberEquiv y).symm : f.isImmersion.NormalSpace y hn →L[ℝ] (JN).Fiber y)) x :=
-    (contMDiffAt_hom_bundle_iff _ x).2 fun _ ↦ (JN).contMDiff_totalSpace_fiberEquiv_symm G hJN _
+  have hQ := f.contMDiff_normalClassL hn hm hdim
+  have hI := (JN).contMDiff_hom_fiberEquiv_symm G hJN
   -- By the quotient identity, `D_N ν` is the composite of these maps with the linearization.
   have heq (y : S) := normalCauchyRiemannOperator_eq_comp f J hn hdim hJ hf
     ((hξ y).mdifferentiableAt (by simp))
@@ -329,7 +316,7 @@ theorem contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator
   simp only [heq]
   exact (hI x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ))
     ((hQ x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ))
-      (V₂ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) (hL x))
+      (V₂ := (f : S → X) *ᵖ (TangentSpace I')) (hL x))
 
 end Smooth
 
