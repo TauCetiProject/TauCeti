@@ -241,7 +241,7 @@ theorem pow_mul_pow_mem_unitConstantTerms (C : Subring R) {z y : R}
 
 /-- Right multiplication by a unit-constant-term element and by a power of `z` detects
 membership in any subring containing the coefficient ring and `z`. -/
-theorem mem_of_mul_pow_mem_of_mul_mem_unitConstantTerms (C H : Subring R) (hCH : C ≤ H)
+theorem mem_of_mul_pow_mem_of_mul_mem_of_mem_unitConstantTerms (C H : Subring R) (hCH : C ≤ H)
     {z a f : R} (hzH : z ∈ H) (hz : ∀ c ∈ C, ∃ d ∈ C, c * z = z * d)
     (ha : a ∈ C.unitConstantTerms z hz) {n : ℕ} (hpow : f * z ^ n ∈ H)
     (hmul : f * a ∈ H) : f ∈ H := by

@@ -75,7 +75,7 @@ theorem inf_closure_insert_inv_eq_of_interacting_exchange (C : Subring A) (x z :
       rw [← mul_assoc]
       exact (S ⊔ T).mul_mem (hTH hm) ((S ⊔ T).pow_mem (hSH hyS) m)
     have h := C.pow_mul_pow_mem_unitConstantTerms hz x hx hxz hy m
-    exact C.mem_of_mul_pow_mem_of_mul_mem_unitConstantTerms (S ⊔ T)
+    exact C.mem_of_mul_pow_mem_of_mul_mem_of_mem_unitConstantTerms (S ⊔ T)
       ((hC.trans hPS).trans hSH) (hSH (hPS hz')) hz h (hSH hn) hmul
   · refine le_inf (sup_le hSL ?_) (sup_le ?_ hTL)
     · have hXP : closure (insert (x : A) (C : Set A)) ≤ P :=
