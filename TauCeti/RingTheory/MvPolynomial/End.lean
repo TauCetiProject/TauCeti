@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.Algebra.Pi
 public import TauCeti.Algebra.Algebra.Bilinear
 public import TauCeti.LinearAlgebra.End.Centralizer
 public import Mathlib.LinearAlgebra.Pi
@@ -76,6 +77,7 @@ theorem commute_mulLeft_single_one_and_const_X_iff
       let g := proj j ∘ₗ f ∘ₗ single R (fun _ : J => MvPolynomial σ R) j
       have hg : ∀ a, Commute g (mulLeft R (X a)) := by
         intro a
+        rw [commute_iff_eq]
         apply LinearMap.ext
         intro p
         have h := congrArg (fun T : Module.End R (J → MvPolynomial σ R) =>
@@ -94,7 +96,8 @@ theorem commute_mulLeft_single_one_and_const_X_iff
       Pi.mul_apply] using h
   · intro hf
     rw [hf]
-    constructor <;> intro a <;> apply LinearMap.ext <;> intro q <;>
-      simp [mul_left_comm]
+    constructor <;> intro a <;>
+      simpa only [TauCeti.Algebra.lsmul_eq_mulLeft] using
+        (Commute.all (f 1) _).map (Algebra.lsmul R R (J → MvPolynomial σ R))
 
 end LinearMap
