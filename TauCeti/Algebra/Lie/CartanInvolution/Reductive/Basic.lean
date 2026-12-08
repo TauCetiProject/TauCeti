@@ -80,24 +80,16 @@ theorem cartanP_inf_center_sup_cartanP_inf_derivedSeries
     (hc : IsCompl (center R L) (derivedSeries R L 1)) :
     θ.cartanP ⊓ (center R L).toSubmodule ⊔ θ.cartanP ⊓ (derivedSeries R L 1).toSubmodule =
       θ.cartanP := by
-  have hcs := LieSubmodule.isCompl_toSubmodule.mpr hc
   refine le_antisymm (sup_le inf_le_left inf_le_left) fun x hx ↦ ?_
-  obtain ⟨z, hz, d, hd, rfl⟩ :=
-    Submodule.mem_sup.mp (hcs.sup_eq_top ▸ Submodule.mem_top : x ∈ _ ⊔ _)
-  have hθz : θ z ∈ center R L := θ.apply_mem_center_iff.mpr hz
-  have hθd : θ d ∈ derivedSeries R L 1 := (θ.apply_mem_derivedSeries_iff 1).mpr hd
-  -- `θ z + z = -(θ d + d)` lies in both summands, hence vanishes.
-  have hsum : θ z + z = -(θ d + d) := by
-    have := mem_cartanP.mp hx
-    rw [map_add] at this
-    refine eq_neg_of_add_eq_zero_left ?_
-    rw [add_add_add_comm, this, neg_add_cancel]
-  have h0 : θ z + z ∈ (center R L).toSubmodule ⊓ (derivedSeries R L 1).toSubmodule :=
-    ⟨add_mem hθz hz, hsum ▸ neg_mem (add_mem hθd hd)⟩
-  rw [hcs.inf_eq_bot, Submodule.mem_bot] at h0
-  rw [h0, eq_comm, neg_eq_zero] at hsum
-  exact Submodule.mem_sup.mpr ⟨z, ⟨mem_cartanP.mpr (eq_neg_of_add_eq_zero_left h0), hz⟩, d,
-    ⟨mem_cartanP.mpr (eq_neg_of_add_eq_zero_left hsum), hd⟩, rfl⟩
+  -- Split `x` along the eigenspace decomposition `𝔭 ≃ 𝔭_{Z(L)} × 𝔭_{[L, L]}`.
+  obtain ⟨⟨⟨z, hz⟩, ⟨d, hd⟩⟩, hp⟩ :=
+    (θ.eigenspaceCenterDerivedEquiv hc (-1)).surjective ⟨x, θ.cartanP_eq_eigenspace ▸ hx⟩
+  simp only [Subtype.ext_iff, coe_eigenspaceCenterDerivedEquiv_apply] at hp
+  subst hp
+  rw [Module.End.mem_eigenspace_iff] at hz hd
+  exact Submodule.add_mem_sup
+    ⟨mem_cartanP.mpr (by simpa [Subtype.ext_iff] using hz), z.property⟩
+    ⟨mem_cartanP.mpr (by simpa [Subtype.ext_iff] using hd), d.property⟩
 
 end CommRing
 

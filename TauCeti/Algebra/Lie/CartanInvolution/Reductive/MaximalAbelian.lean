@@ -235,8 +235,7 @@ theorem finrank_eq_add (hc : IsCompl (center K L) (derivedSeries K L 1))
     eq_bot_iff.mpr ((inf_le_inf inf_le_right inf_le_right).trans hcs.inf_eq_bot.le), finrank_bot,
     add_zero] at h
   rw [h, inf_comm 𝔞, ← map_comap_subtype (derivedSeries K L 1).toSubmodule 𝔞,
-    ← (equivMapOfInjective _
-    (derivedSeries K L 1).toSubmodule.injective_subtype _).finrank_eq]
+    finrank_map_subtype_eq]
 
 /-- **The dimension of a maximal abelian subspace of `𝔭` for a reductive Cartan involution.** If
 `θ` is a reductive Cartan involution of a real Lie algebra `𝔤₀`, then every maximal abelian
