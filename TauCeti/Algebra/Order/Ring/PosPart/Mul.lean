@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.PosPart
+public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
+
+import Mathlib.Algebra.Order.Ring.Unbundled.Basic
 import Mathlib.Tactic.NoncommRing
 
 /-!
-# A positive-part product identity
+# Positive and negative parts of products
+
+In a linearly ordered ring, left multiplication by a nonnegative element preserves both parts.
 
 For a lattice-ordered additive group with ring multiplication,
 `b⁺ * c + (-b) * (c ⊓ 0) = b⁺ * c⁺ - b⁻ * c⁻`.
@@ -21,6 +26,16 @@ rewrites tropical coefficient mutation contributions as exchange-matrix correcti
 public section
 
 namespace TauCeti
+
+/-- Left multiplication by a nonnegative element preserves the positive part. -/
+theorem posPart_mul_of_nonneg_left {R : Type*} [Ring R] [LinearOrder R] [PosMulMono R]
+    {a : R} (ha : 0 ≤ a) (b : R) : (a * b)⁺ = a * b⁺ := by
+  simp only [posPart_def, mul_max_of_nonneg _ _ ha, mul_zero]
+
+/-- Left multiplication by a nonnegative element preserves the negative part. -/
+theorem negPart_mul_of_nonneg_left {R : Type*} [Ring R] [LinearOrder R] [PosMulMono R]
+    {a : R} (ha : 0 ≤ a) (b : R) : (a * b)⁻ = a * b⁻ := by
+  rw [← posPart_neg, ← posPart_neg, ← mul_neg, posPart_mul_of_nonneg_left ha]
 
 /-- Rewrites `b⁺ * c + (-b) * (c ⊓ 0)` as `b⁺ * c⁺ - b⁻ * c⁻` in terms of positive and
 negative parts. Here `c ⊓ 0` is the infimum with zero, namely `-c⁻`. -/

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
+import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Order.Ring.PosPart.Mul
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
@@ -24,8 +26,9 @@ polynomials satisfy `φ'(H'_k)(T) = e_k * φ(H_k)((∏ i, g i ^ (-β_{ik})) * T)
 
 Gauge equivalence rescales each exchange element by an explicit unit of `R`, preserves
 invertibility of exchange elements, preserves admissibility and chart algebras, and is preserved
-by seed mutation. Consequently, gauge-equivalent seeds have isomorphic mutation graphs along
-arbitrary finite paths and the same chart rings, cluster algebras, and upper bounds over `R`.
+by seed mutation. Every finite mutation path from one gauge-equivalent seed can be matched in
+the same directions from the other, with gauge-equivalent endpoints. The chart rings, cluster
+algebras, and upper bounds over `R` coincide.
 Every seed is gauge equivalent (with trivial gauge `g = 1`, `e = 1`) to a seed in the scalar
 coefficient system `CoefficientSystem.trivial R`, allowing results proved for the scalar system
 to transfer directly to arbitrary coefficient systems over `R`.
@@ -68,40 +71,6 @@ namespace TauCeti.Seed
 
 /-! ### Private algebraic helpers -/
 
-private def gaugeChar {R I : Type*} [CommSemiring R] [Fintype I] (g : I → Rˣ) :
-    Multiplicative (I →₀ ℤ) →* Rˣ where
-  toFun a := ∏ i, g i ^ (Multiplicative.toAdd a) i
-  map_one' := by simp
-  map_mul' a b := by
-    simp only [toAdd_mul, Finsupp.add_apply, zpow_add, Finset.prod_mul_distrib]
-
-@[simp]
-private theorem gaugeChar_ofAdd {R I : Type*} [CommSemiring R] [Fintype I] (g : I → Rˣ)
-    (a : I →₀ ℤ) : gaugeChar g (Multiplicative.ofAdd a) = ∏ i, g i ^ a i :=
-  (rfl)
-
-private theorem prod_update_zpow {α G : Type*} [Fintype α] [DecidableEq α] [CommGroup G]
-    (g : α → G) (a : α) (y : G) (f : α → ℤ) :
-    ∏ i, Function.update g a y i ^ f i = y ^ f a * (g a ^ f a)⁻¹ * ∏ i, g i ^ f i := by
-  classical
-  rw [← Finset.mul_prod_erase Finset.univ (fun i ↦ Function.update g a y i ^ f i)
-      (Finset.mem_univ a),
-    ← Finset.mul_prod_erase Finset.univ (fun i ↦ g i ^ f i) (Finset.mem_univ a)]
-  have hrest : ∏ i ∈ Finset.univ.erase a, Function.update g a y i ^ f i =
-      ∏ i ∈ Finset.univ.erase a, g i ^ f i :=
-    Finset.prod_congr rfl fun i hi ↦ by
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-  rw [Function.update_self, hrest]
-  group
-
-private theorem mul_posPart_natCast (n : ℕ) (x : ℤ) :
-    ((n : ℤ) * x)⁺ = (n : ℤ) * x⁺ := by
-  simp only [posPart_def, mul_max_of_nonneg _ _ (Int.natCast_nonneg n), mul_zero]
-
-private theorem mul_negPart_natCast (n : ℕ) (x : ℤ) :
-    ((n : ℤ) * x)⁻ = (n : ℤ) * x⁻ := by
-  simp only [negPart_def, ← mul_neg, mul_max_of_nonneg _ _ (Int.natCast_nonneg n), mul_zero]
-
 private theorem gauge_exchange_exponent_prod {𝕂 R I K : Type*} [CommMonoidWithZero 𝕂]
     [CommSemiring R] [Fintype I] {row : K ↪ I} (d : ExchangeData 𝕂 row)
     (g : I → Rˣ) (e : K → Rˣ) (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) :
@@ -124,7 +93,7 @@ private theorem gauge_exchange_exponent_prod {𝕂 R I K : Type*} [CommMonoidWit
     rw [← zpow_add, d.exchangeExponent_apply_of_ne k l hik, Nat.cast_sub hl]
     congr 1
     have hp := posPart_sub_negPart (d.dividedColumn k i)
-    rw [← d.mul_dividedColumn k i, mul_negPart_natCast]
+    rw [← d.mul_dividedColumn k i, negPart_mul_of_nonneg_left (Int.natCast_nonneg _)]
     linear_combination (l : ℤ) * hp
   rw [hrest]
   group
@@ -176,11 +145,10 @@ theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
   monomial_eq a := by
     let M' : BasedChart u s.form B :=
       s'.chart.comap LinearMap.id Function.injective_id (fun x y ↦ by simp [hform])
-    have hM' : M' = s.chart.scale (gaugeChar g) := by
+    have hM' : M' = s.chart.scale (freeAbelianCharEquiv.symm g) := by
       apply BasedChart.ext_coordinate Finsupp.basisSingleOne
       intro i
-      simp [M', BasedChart.coordinate_def, Finsupp.coe_basisSingleOne, hcoord i,
-        Finsupp.single_apply]
+      simp [M', BasedChart.coordinate_def, Finsupp.coe_basisSingleOne, hcoord i]
     have ha := congrArg (fun M : BasedChart u s.form B ↦ M.monomial a) hM'
     simpa [M'] using ha
   polynomial_eq := hpoly
@@ -264,15 +232,11 @@ theorem IsGaugeEquivBy.symm (h : IsGaugeEquivBy g e s s') : IsGaugeEquivBy g⁻�
   form_eq := h.form_eq.symm
   monomial_eq a := by
     rw [h.monomial_eq a, ← mul_assoc, ← map_mul]
-    have hinv : (∏ i, g⁻¹ i ^ a i) * ∏ i, g i ^ a i = 1 := by
-      rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_eq_one fun i _ ↦ by simp
-    rw [hinv, map_one, one_mul]
+    simp [inv_zpow', Finset.prod_inv_distrib]
   polynomial_eq k := by
     have hdil : (∏ i, g⁻¹ i ^ (-s'.state.dividedColumn k i)) =
         (∏ i, g i ^ (-s.state.dividedColumn k i))⁻¹ := by
-      rw [← Finset.prod_inv_distrib]
-      exact Finset.prod_congr rfl fun i _ ↦ by simp [h.dividedColumn_eq]
+      simp [h.dividedColumn_eq, inv_zpow', Finset.prod_inv_distrib]
     rw [h.polynomial_eq k, hdil, ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
       ExchangePolynomial.scale_scale]
     simp
@@ -285,16 +249,11 @@ theorem IsGaugeEquivBy.trans {g₁ : I → Rˣ} {e₁ : K → Rˣ} {g₂ : I →
   form_eq := h₂.form_eq.trans h₁.form_eq
   monomial_eq a := by
     rw [h₂.monomial_eq a, h₁.monomial_eq a, ← mul_assoc, ← map_mul]
-    congr 2
-    rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun i _ ↦ by simp [mul_zpow]
+    simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
   polynomial_eq k := by
     rw [h₂.polynomial_eq k, h₁.polynomial_eq k, ExchangePolynomial.dilate_scale,
       ExchangePolynomial.dilate_dilate, ExchangePolynomial.scale_scale]
-    congr 2
-    rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun i _ ↦ by
-      simp [h₁.dividedColumn_eq, mul_zpow, mul_comm]
+    simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib, h₁.dividedColumn_eq]
 
 end API
 
@@ -343,6 +302,11 @@ theorem gaugeExchangeFactor_def (s : Seed c row u B) (g : I → Rˣ) (e : K → 
     gaugeExchangeFactor s g e k =
       e k * (g (row k))⁻¹ * ∏ i, g i ^ (s.state.exchange.matrix i k)⁻ :=
   (rfl)
+
+@[simp]
+theorem gaugeExchangeFactor_one (s : Seed c row u B) (e : K → Rˣ) (k : K) :
+    s.gaugeExchangeFactor 1 e k = e k := by
+  simp [gaugeExchangeFactor_def]
 
 section Invariants
 
@@ -410,10 +374,11 @@ theorem IsGaugeEquivBy.chartAlgebra_eq (h : IsGaugeEquivBy g e s s')
   clear h
   subst hform
   rw [Seed.chartAlgebra_eq_subalgebra, Seed.chartAlgebra_eq_subalgebra]
-  have hchart : chart' = s.chart.scale (gaugeChar g) := by
+  have hchart : chart' = s.chart.scale (freeAbelianCharEquiv.symm g) := by
     apply BasedChart.ext
     intro a
-    simpa only [BasedChart.scale_monomial, gaugeChar_ofAdd] using hmon a
+    simpa only [BasedChart.scale_monomial, freeAbelianCharEquiv_symm_apply_ofAdd,
+      Finsupp.prod_zpow] using hmon a
   rw [hchart]
   exact BasedChart.subalgebra_scale _ _ _
 
@@ -454,6 +419,11 @@ theorem mutatedCoordGauge_of_ne (s : Seed c row u B) (g : I → Rˣ) (e : K → 
     {i : I} (hi : i ≠ row k) : mutatedCoordGauge s g e k i = g i :=
   Function.update_of_ne hi ..
 
+@[simp]
+theorem mutatedCoordGauge_one_one (s : Seed c row u B) (k : K) :
+    s.mutatedCoordGauge 1 1 k = 1 := by
+  simp [mutatedCoordGauge_def]
+
 variable [DecidableEq K]
 
 /-- The polynomial scaling gauge after mutating `s` and `s'` at `k`, including any difference
@@ -483,6 +453,15 @@ theorem mutatedPolyGauge_of_ne (s : Seed c row u B) (s' : Seed c' row u B)
       (Units.map c.toScalar.toMonoidHom (c.normalizer ((s.state.polynomial j).dilate
         ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k))))))⁻¹ := by
   simp [mutatedPolyGauge, hj]
+
+@[simp]
+theorem mutatedPolyGauge_one_one (s : Seed c row u B) (k : K) :
+    s.mutatedPolyGauge s 1 1 k = 1 := by
+  funext j
+  by_cases hj : j = k
+  · subst j
+    simp
+  · simp [mutatedPolyGauge_of_ne _ _ _ _ hj]
 
 private theorem mutated_dilation_prod_eq {g : I → Rˣ}
     (s : Seed c row u B) {k j : K} (hj : j ≠ k) :
@@ -516,13 +495,22 @@ private theorem mutated_dilation_prod_eq {g : I → Rˣ}
   refine Finset.prod_congr rfl fun i hi ↦ ?_
   have hik : i ≠ row k := Finset.ne_of_mem_erase hi
   rw [← zpow_add, ← zpow_add, s.state.dividedColumn_mutation c k j i]
-  simp only [hik, hj, or_self, ↓reduceIte, ← mul_posPart_natCast, ← mul_negPart_natCast,
-    s.state.mul_dividedColumn]
+  simp only [hik, hj, or_self, ↓reduceIte,
+    ← posPart_mul_of_nonneg_left (Int.natCast_nonneg _),
+    ← negPart_mul_of_nonneg_left (Int.natCast_nonneg _), s.state.mul_dividedColumn]
   congr 1
   have hB := posPart_sub_negPart (s.state.exchange.matrix i k)
   have hb := posPart_sub_negPart (s.state.dividedColumn j (row k))
   linear_combination -(((s.state.dividedColumn j (row k))⁺ : ℤ) * hB +
     (s.state.exchange.matrix i k)⁻ * hb)
+
+omit [DecidableEq K] in
+private theorem prod_neg_dividedColumn_pow_degree (s : Seed c row u B) (g : I → Rˣ) (k : K) :
+    (∏ i, g i ^ (-s.state.dividedColumn k i)) ^ (s.state.polynomial k).degree =
+      ∏ i, g i ^ (-s.state.exchange.matrix i k) := by
+  rw [← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [← zpow_natCast, ← zpow_mul, neg_mul, mul_comm, s.state.mul_dividedColumn]
 
 private theorem mutated_dilation_eq {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B} (h : IsGaugeEquivBy g e s s')
@@ -535,14 +523,13 @@ private theorem mutated_dilation_eq {g : I → Rˣ} {e : K → Rˣ}
   set b := s.state.dividedColumn j (row k)
   rw [h.dividedColumn_eq j (row k), h.polynomial_eq k, ExchangePolynomial.dilationFactor_scale,
     ExchangePolynomial.dilationFactor_dilate]
-  have hdeg : (∏ i, g i ^ (-s.state.dividedColumn k i)) ^
-        ((s.state.polynomial k).map c.toScalar).degree =
-      ∏ i, g i ^ (-s.state.exchange.matrix i k) := by
-    rw [ExchangePolynomial.degree_map, ← Finset.prod_pow]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← zpow_natCast, ← zpow_mul, neg_mul, mul_comm, s.state.mul_dividedColumn]
-  rw [hdeg, mutatedCoordGauge_def, prod_update_zpow, ExchangeData.dividedColumn_mutation_row,
-    neg_neg]
+  rw [ExchangePolynomial.degree_map, prod_neg_dividedColumn_pow_degree,
+    mutatedCoordGauge_def]
+  simp_rw [Function.apply_update (fun i (x : Rˣ) ↦ x ^ (-(s.state.mutation c k).dividedColumn j i))]
+  rw [Finset.prod_update_of_mem (Finset.mem_univ (row k))]
+  have hprod_split := Finset.prod_eq_mul_prod_sdiff_singleton_of_mem
+    (f := fun i ↦ g i ^ (-(s.state.mutation c k).dividedColumn j i)) (Finset.mem_univ (row k))
+  rw [eq_inv_mul_iff_mul_eq.mpr hprod_split.symm, ExchangeData.dividedColumn_mutation_row, neg_neg]
   have hy : (gaugeExchangeFactor s g e k) ^ b = e k ^ b * (g (row k) ^ b)⁻¹ *
       ∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b := by
     simp [gaugeExchangeFactor_def, mul_zpow, inv_zpow', Finset.prod_zpow]
@@ -569,8 +556,8 @@ private theorem mutated_dilation_eq {g : I → Rˣ} {e : K → Rˣ}
             (g (row k) ^ b)⁻¹ *
             ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i)) *
         ((s.state.polynomial k).map c.toScalar).dilationFactor b := by rw [hprod]
-    _ = e k ^ b * (g (row k) ^ b)⁻¹ * (∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b) *
-          (g (row k) ^ b)⁻¹ * (∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i)) *
+    _ = (e k ^ b * (g (row k) ^ b)⁻¹ * (∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b) *
+          ((g (row k) ^ b)⁻¹ * ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i))) *
         ((s.state.polynomial k).map c.toScalar).dilationFactor b := by ac_rfl
 
 private theorem mutated_polynomial_eq_self {g : I → Rˣ} {e : K → Rˣ}
@@ -587,16 +574,10 @@ private theorem mutated_polynomial_eq_self {g : I → Rˣ} {e : K → Rˣ}
     · subst hik
       simp
     · simp [mutatedCoordGauge_of_ne _ _ _ _ hik]
-  have hdeg : (∏ i, g i ^ (-s.state.dividedColumn k i)) ^
-        ((s.state.polynomial k).map c.toScalar).degree =
-      ∏ i, g i ^ (-s.state.exchange.matrix i k) := by
-    rw [ExchangePolynomial.degree_map, ← Finset.prod_pow]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← zpow_natCast, ← zpow_mul, neg_mul, mul_comm, s.state.mul_dividedColumn]
   simp only [ExchangeData.mutation_polynomial, ExchangeData.mutatedPolynomial_self,
     ExchangePolynomial.map_reverse, h.polynomial_eq k, ExchangePolynomial.reverse_scale,
-    ExchangePolynomial.reverse_dilate, hprod, mutatedPolyGauge_self, hdeg,
-    ExchangePolynomial.scale_scale]
+    ExchangePolynomial.reverse_dilate, hprod, mutatedPolyGauge_self, ExchangePolynomial.degree_map,
+    prod_neg_dividedColumn_pow_degree, ExchangePolynomial.scale_scale]
 
 private theorem mutated_polynomial_eq_ne {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B} (h : IsGaugeEquivBy g e s s')
@@ -753,6 +734,16 @@ private def reachableGenerators {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂]
       v = (s.chart.monomial (Finsupp.single j.val 1) : B) ∨
       (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))}
 
+private theorem reachableGenerators_def (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    reachableGenerators s S =
+      {v | ∃ t, Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t ∧
+        ∃ k, v = (t.chart.monomial (Finsupp.single (row k) 1) : B)} ∪
+      {v | ∃ j : {i : I // i ∉ Set.range row},
+        v = (s.chart.monomial (Finsupp.single j.val 1) : B) ∨
+        (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))} :=
+  (rfl)
+
 private theorem adjoin_reachableGenerators_le {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
     Algebra.adjoin R (reachableGenerators s' S) ≤ Algebra.adjoin R (reachableGenerators s S) := by
@@ -791,8 +782,9 @@ theorem IsGaugeEquiv.adjoin_reachable_eq {s : Seed c row u B} {s' : Seed c' row 
             ∃ k, v = (t.chart.monomial (Finsupp.single (row k) 1) : B)} ∪
           {v | ∃ j : {i : I // i ∉ Set.range row},
             v = (s.chart.monomial (Finsupp.single j.val 1) : B) ∨
-            (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))}) :=
-  le_antisymm (adjoin_reachableGenerators_le h S) (adjoin_reachableGenerators_le h.symm S)
+            (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))}) := by
+  simpa only [reachableGenerators_def] using
+    le_antisymm (adjoin_reachableGenerators_le h S) (adjoin_reachableGenerators_le h.symm S)
 
 end Mutation
 
@@ -877,7 +869,7 @@ noncomputable def gauge (s : Seed (CoefficientSystem.trivial R) row u B)
   isAlt := s.isAlt
   weights := s.weights
   compatibility := s.compatibility
-  chart := s.chart.scale (gaugeChar g)
+  chart := s.chart.scale (freeAbelianCharEquiv.symm g)
 
 @[simp]
 theorem gauge_exchange (s : Seed (CoefficientSystem.trivial R) row u B)
@@ -929,15 +921,11 @@ theorem gauge_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
       rw [gauge_polynomial, gauge_polynomial, gauge_polynomial, hdiv,
         ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
         ExchangePolynomial.scale_scale]
-      congr 2
-      rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun i _ ↦ by simp [mul_zpow, mul_comm]
+      simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
   · rfl
   · intro a
     rw [gauge_monomial, gauge_monomial, gauge_monomial, ← mul_assoc, ← map_mul]
-    congr 2
-    rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun i _ ↦ by simp [mul_zpow]
+    simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
 
 /-- Gauging a scalar-system seed produces an explicitly gauge-equivalent seed. -/
 theorem isGaugeEquivBy_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
@@ -1038,38 +1026,30 @@ example :
         compatibility := Matrix.isColumnCompatible_zero _ _
         chart := BasedChart.canonical 1 0 }
     let s' := s.gauge 1 (fun _ ↦ e)
+    let m : (QuantumTorus ℚ (Unit →₀ ℤ) 1 0)ˣ :=
+      (BasedChart.canonical 1 0).monomial (Finsupp.single () (-1))
+    let hex : s.exchangeElement () = (3 : ℚ) • (m : QuantumTorus ℚ (Unit →₀ ℤ) 1 0) := by
+      rw [s.exchangeElement_of_column_eq_zero (fun _ ↦ rfl)]
+      norm_num [s, d, H, m, ExchangeData.valueAtOne_of_binomial _ _ (Units.mk0 (2 : ℚ) _)]
     let hE : IsUnit (s.exchangeElement ()) := by
-      have hex : s.exchangeElement () = (3 : ℚ) •
-          ((BasedChart.canonical (1 : ℚˣ) (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))).monomial
-            (Finsupp.single () (-1)) : QuantumTorus ℚ (Unit →₀ ℤ) 1 0) := by
-        rw [s.exchangeElement_of_column_eq_zero (fun _ ↦ rfl)]
-        norm_num [s, d, H, ExchangeData.valueAtOne_of_binomial _ _ (Units.mk0 (2 : ℚ) _)]
       rw [hex, Algebra.smul_def]
       exact ((Units.mk0 (3 : ℚ) (by norm_num)).isUnit.map (algebraMap ℚ _)).mul
-        (Units.isUnit _)
+        m.isUnit
     let hE' : IsUnit (s'.exchangeElement ()) :=
       ((s.isGaugeEquivBy_gauge 1 (fun _ ↦ e)).isUnit_exchangeElement_iff ()).mpr hE
-    IsGaugeEquivBy 1 (fun _ ↦ e) s s' ∧
-      s'.exchangeElement () =
-        ((BasedChart.canonical (1 : ℚˣ) (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))).monomial
-          (Finsupp.single () (-1)) : QuantumTorus ℚ (Unit →₀ ℤ) 1 0) ∧
+    IsGaugeEquivBy 1 (fun _ ↦ e) s s' ∧ s'.exchangeElement () = ↑m ∧
       IsGaugeEquivBy (fun _ ↦ e) (fun _ ↦ e) (s.mutation () hE) (s'.mutation () hE') := by
-  intro e H d s s' hE hE'
+  intro e H d s s' m hex hE hE'
   have hg : IsGaugeEquivBy 1 (fun _ ↦ e) s s' := s.isGaugeEquivBy_gauge 1 (fun _ ↦ e)
   refine ⟨hg, ?_, ?_⟩
-  · have hex : s.exchangeElement () = (3 : ℚ) •
-        ((BasedChart.canonical (1 : ℚˣ) (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))).monomial
-          (Finsupp.single () (-1)) : QuantumTorus ℚ (Unit →₀ ℤ) 1 0) := by
-      rw [s.exchangeElement_of_column_eq_zero (fun _ ↦ rfl)]
-      norm_num [s, d, H, ExchangeData.valueAtOne_of_binomial _ _ (Units.mk0 (2 : ℚ) _)]
-    rw [hg.exchangeElement_eq (), hex, smul_smul]
-    simp [gaugeExchangeFactor, s, d, e]
+  · rw [hg.exchangeElement_eq (), hex, smul_smul]
+    simp [e]
   · have hcoord : s.mutatedCoordGauge 1 (fun _ ↦ e) () = fun _ ↦ e := by
       funext ⟨⟩
-      simp [mutatedCoordGauge, gaugeExchangeFactor, s, d]
+      exact (s.mutatedCoordGauge_self 1 (fun _ ↦ e) ()).trans (s.gaugeExchangeFactor_one _ _)
     have heq : s.mutatedPolyGauge s' 1 (fun _ ↦ e) () = fun _ ↦ e := by
       funext ⟨⟩
-      simp [mutatedPolyGauge, s, d]
+      simp
     have hgmut := hg.mutation () hE hE'
     rw [hcoord, heq] at hgmut
     exact hgmut
