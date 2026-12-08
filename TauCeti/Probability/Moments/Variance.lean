@@ -60,7 +60,8 @@ measure is a probability measure) tends to zero in measure when the variances te
 
 On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
 moment `1` when the variance is nonzero: these are the normalizations under which central and
-local limit theorems are stated.
+local limit theorems are stated. Its mean absolute deviation `E|X - E[X]|` is at most its standard
+deviation `√Var[X]`.
 
 ## Main statements
 
@@ -134,6 +135,8 @@ local limit theorems are stated.
 * `TauCeti.integral_sub_integral_div_sqrt_variance` and
   `TauCeti.integral_sub_integral_div_sqrt_variance_sq`: the standardized variable
   `(X - E[X]) / √Var[X]` has mean `0` and, when the variance is nonzero, second moment `1`.
+* `TauCeti.integral_abs_sub_integral_le_sqrt_variance`: the mean absolute deviation is at most
+  the standard deviation, `E|X - E[X]| ≤ √Var[X]`.
 -/
 
 public section
@@ -531,6 +534,20 @@ theorem integral_sub_integral_div_sqrt_variance_sq {X : Ω → ℝ} (hX : AEMeas
   rw [integral_div, ← variance_eq_integral hX, Real.sq_sqrt (variance_nonneg _ _), div_self hvar]
 
 end VarianceNeZero
+
+/-- The mean absolute deviation of a square-integrable real random variable is at most its
+standard deviation: `E|X - E[X]| ≤ √Var[X]`. -/
+theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
+    ∫ ω, |X ω - μ[X]| ∂μ ≤ √Var[X; μ] := by
+  -- `(E |X - E X|)² ≤ E (X - E X)² = Var X`, since the variance of `|X - E X|` is nonnegative
+  have hZ : MemLp (fun ω ↦ |X ω - μ[X]|) 2 μ := (hX.sub (memLp_const _)).abs
+  have h := variance_nonneg (fun ω ↦ |X ω - μ[X]|) μ
+  rw [variance_eq_sub hZ] at h
+  simp only [Pi.pow_apply, sq_abs] at h
+  refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
+  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
+  linarith
 
 end TauCeti
 
