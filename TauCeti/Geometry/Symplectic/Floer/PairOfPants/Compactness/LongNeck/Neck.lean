@@ -56,8 +56,10 @@ are cylindrical
   in the same namespace).
 
 The limit may be stationary, when no energy is caught at the chosen heights. Matching `x₋` and
-`x₊` with the end orbits of the pair-of-pants limit and of the PSS plane limit, choosing the heights
-so that no energy is lost between the levels, and the bubbles at the points of `Z` are not treated
+`x₊` with the end orbits of the pair-of-pants limit and of the PSS plane limit, and consecutive
+levels with each other, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Matching`. Choosing the heights
+so that no energy is lost between the levels, and the bubbles at the points of `Z`, are not treated
 here.
 
 ## References
