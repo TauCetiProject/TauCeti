@@ -148,16 +148,17 @@ private theorem hasDerivAt_neg_clm_comp_comp (hn : ∀ᶠ x in 𝓝 0, HasFDeriv
 /-- **The fold coefficient of the reduced vector field.** If `N` vanishes at `0` and has
 derivative `D` there, and `g'` has derivative `g'' 0` at `0`, then the derivative
 `b ↦ -ℓ (N (g b) (g' b))` of the reduced vector field has derivative `-ℓ (D (g' 0) (g' 0))`
-at `0`. With `N = Dn` and `D = D²n(0)`, the reduced vector field `f` thus has
-`f''(0) = -ℓ (D²n(0)(e, e))` for `e = g'(0)`, that is `-2κ` for the fold coefficient
-`κ = ℓ (D²n(0)(e, e)) / 2`. -/
+at `0`, written as `-(2 * κ)` with `κ = ℓ (D (g' 0) (g' 0)) / 2`. With `N = Dn` and
+`D = D²n(0)`, the reduced vector field `f` thus has `f''(0) = -2κ` for the fold coefficient
+`κ = ℓ (D²n(0)(e, e)) / 2`, `e = g'(0)`. -/
 private theorem hasDerivAt_neg_clm_comp_apply_comp (hN₀ : N 0 = 0) (hN : HasFDerivAt N D 0)
     (hg : HasDerivAt g (g' 0) 0) (hg' : HasDerivAt g' (g'' 0) 0) (hg₀ : g 0 = 0) :
-    HasDerivAt (fun b ↦ -ℓ (N (g b) (g' b))) (-ℓ (D (g' 0) (g' 0))) 0 := by
+    HasDerivAt (fun b ↦ -ℓ (N (g b) (g' b))) (-(2 * (ℓ (D (g' 0) (g' 0)) / 2))) 0 := by
   have hNg : HasDerivAt (fun b ↦ N (g b)) (D (g' 0)) 0 :=
     (hg₀ ▸ hN : HasFDerivAt N D (g 0)).comp_hasDerivAt 0 hg
   have h := ℓ.hasFDerivAt.comp_hasDerivAt 0 (hNg.clm_apply hg')
   rw [hg₀, hN₀, zero_apply, add_zero] at h
+  rw [mul_div_cancel₀ _ two_ne_zero]
   exact h.neg
 
 /-- **The amplitude of a trajectory on a center graph solves the reduced equation.** Let
@@ -211,11 +212,9 @@ theorem isCenterEquationSolution_centerAmplitude {ι : E →L[ℝ] F} {A : E →
       fun s ↦ -ℓ (n (g (ℓ (ι (μ s))))) := by
   have hβ : Tendsto (fun s ↦ ℓ (ι (μ s))) atTop (𝓝 0) :=
     ((ℓ.continuous.comp ι.continuous).tendsto' 0 0 (by simp)).comp hlim
-  have hf'' : HasDerivAt (fun b ↦ -ℓ (N (g b) (g' b))) (-(2 * (ℓ (D (g' 0) (g' 0)) / 2))) 0 := by
-    rw [mul_div_cancel₀ _ two_ne_zero]
-    exact hasDerivAt_neg_clm_comp_apply_comp (g'' := fun _ ↦ w) hN₀ hN hg.self_of_nhds hg' hg₀
   exact isCenterEquationSolution_comp (hasDerivAt_neg_clm_comp_comp hn hg hg₀)
-    (by simp [hg₀, hn₀]) (by simp [hg₀, hN₀]) hf''
+    (by simp [hg₀, hn₀]) (by simp [hg₀, hN₀])
+    (hasDerivAt_neg_clm_comp_apply_comp (g'' := fun _ ↦ w) hN₀ hN hg.self_of_nhds hg' hg₀)
     (hasDerivAt_centerAmplitude hA hμ heq hgr hℓg hβ) hβ
 
 /-- **The fold bounds.** Let `ι : E →L[ℝ] F`, let `A : E →ₗ[ℝ] F` be killed by `ℓ`, and let
@@ -248,12 +247,12 @@ theorem isTheta_of_centerGraph {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {μ μ
   have hβ : Tendsto β atTop (𝓝 0) := hsol.tendsto
   have hne' : ¬β =ᶠ[atTop] 0 := fun h0 ↦ hne <| by
     filter_upwards [hgr, h0] with s hs h0s
-    rw [hs, show ℓ (ι (μ s)) = 0 from h0s, hg₀, Pi.zero_apply]
+    have h0s' : ℓ (ι (μ s)) = 0 := by simpa [β] using h0s
+    rw [hs, h0s', hg₀, Pi.zero_apply]
   have hβd : ∀ᶠ s in atTop, HasDerivAt β (f (β s)) s := hsol.hasDerivAt
   have hf := hasDerivAt_neg_clm_comp_comp hn hg hg₀ (ℓ := ℓ)
-  have hf'' : HasDerivAt f' (-(2 * (ℓ (D (g' 0) (g' 0)) / 2))) 0 := by
-    rw [mul_div_cancel₀ _ two_ne_zero]
-    exact hasDerivAt_neg_clm_comp_apply_comp hN₀ hN hg.self_of_nhds hg'.self_of_nhds hg₀
+  have hf'' : HasDerivAt f' (-(2 * (ℓ (D (g' 0) (g' 0)) / 2))) 0 :=
+    hasDerivAt_neg_clm_comp_apply_comp hN₀ hN hg.self_of_nhds hg'.self_of_nhds hg₀
   have hκ' : 0 < ℓ (D (g' 0) (g' 0)) / 2 := half_pos hκ
   have hv : g' 0 ≠ 0 := fun h0 ↦ by
     simpa [h0] using clm_apply_clm_apply_eq_one_of_hasDerivAt hg.self_of_nhds hℓg
