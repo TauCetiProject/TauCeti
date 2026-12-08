@@ -34,7 +34,8 @@ cycles off them form the free part of the homology. Over a principal ideal domai
 The span `B` of the rescaled vectors is cut out by divisibility of the coordinates along `e` and
 vanishing of the others (`Module.Basis.mem_span_range_smul_comp_iff`). A Smith normal form
 `Module.Basis.SmithNormalForm N ι n` in Mathlib's sense presents `N` in this way
-(`Module.Basis.SmithNormalForm.eq_span_range_smul`).
+(`Module.Basis.SmithNormalForm.eq_span_range_smul`), so the projections onto the lines of the
+Smith basis preserve `N` (`Module.Basis.SmithNormalForm.repr_smul_mem`).
 
 **Cokernels.** For `Z = M`, a Smith normal form of `N` with diagonal coefficients `a j` gives
 `M ⧸ N ≃ (Π j, R ⧸ (a j)) × W` (`Module.Basis.SmithNormalForm.quotientEquiv`), with no assumption
@@ -54,6 +55,8 @@ instance of `1 - φ_*` on the homology of the fibre of a mapping torus.
 
 ## Main results
 
+* `Module.Basis.SmithNormalForm.repr_smul_mem`: the projections onto the lines of a Smith normal
+  form basis preserve `N`.
 * `Module.Basis.SmithNormalForm.natCard_torsion_quotient`: the order of the torsion of `M ⧸ N` is
   that of `Π j, R ⧸ (a j)`.
 
@@ -310,6 +313,23 @@ theorem a_ne_zero [Nontrivial R] (snf : Basis.SmithNormalForm N ι n) (j : Fin n
   intro h
   apply snf.bN.ne_zero j
   rw [← Subtype.coe_inj, snf.snf, h, zero_smul, ZeroMemClass.coe_zero]
+
+/-- **Smith projections preserve the submodule.** The projection of a vector of `N` onto a line
+`R ∙ bM i` of a Smith normal form basis, along the other basis vectors, lies in `N` again. -/
+theorem repr_smul_mem (snf : Basis.SmithNormalForm N ι n) {x : M} (hx : x ∈ N) (i : ι) :
+    snf.bM.repr x i • snf.bM i ∈ N := by
+  classical
+  have hφ (y : M) : snf.bM.repr y i • snf.bM i = (snf.bM.coord i).smulRight (snf.bM i) y := by
+    simp
+  obtain ⟨c, rfl⟩ := snf.bN.mem_submodule_iff.mp hx
+  rw [hφ, map_finsuppSum]
+  refine Submodule.finsuppSum_mem _ _ _ _ fun k _ => ?_
+  rw [map_smul, ← hφ, snf.snf, map_smul, snf.bM.repr_self]
+  refine N.smul_mem _ ?_
+  by_cases hk : snf.f k = i
+  · subst hk
+    simpa [snf.snf] using (snf.bN k).property
+  · simp [hk]
 
 /-- Under the identification of `M` with `⊤`, a submodule in Smith normal form corresponds to the
 span of the rescaled selected basis vectors, pulled back to `⊤`. -/
