@@ -121,6 +121,67 @@ theorem ribbonEvaluation_obj_tensorUnit (I : S.couponSignature.Interpretation C)
   exact DualitySignature.FreeRigid.lift_obj_tensorUnit (S := S.toDualitySignature)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap
 
+omit [RigidCategory C] [BraidedCategory C] [BalancedCategory C] [PivotalCategory C] in
+private theorem ribbonEvaluation_bundled_delta_heq
+    {F G : MonoidalFunctor S.toDualitySignature.FreeRigid C} (h : F = G)
+    (X Y : S.toDualitySignature.FreeRigid) :
+    Functor.OplaxMonoidal.δ F.toFunctor X Y ≍
+      Functor.OplaxMonoidal.δ G.toFunctor X Y := by
+  cases h
+  exact HEq.rfl
+
+omit [RigidCategory C] [BraidedCategory C] [BalancedCategory C] [PivotalCategory C] in
+private theorem ribbonEvaluation_actual_delta_heq (F G : S.toDualitySignature.FreeRigid ⥤ C)
+    [F.Monoidal] [G.Monoidal] (h : MonoidalFunctor.of F = MonoidalFunctor.of G)
+    (X Y : S.toDualitySignature.FreeRigid) :
+    Functor.OplaxMonoidal.δ F X Y ≍ Functor.OplaxMonoidal.δ G X Y :=
+  ribbonEvaluation_bundled_delta_heq h X Y
+
+omit [BraidedCategory C] [BalancedCategory C] [PivotalCategory C] in
+private theorem ribbonEvaluation_bundled_word_hom_heq
+    {F G : MonoidalFunctor S.toDualitySignature.FreeRigid C} (h : F = G)
+    (X : RigidObject S.toDualitySignature.Obj) :
+    (DualitySignature.FreeRigid.mapWordIso F.toFunctor X).hom ≍
+      (DualitySignature.FreeRigid.mapWordIso G.toFunctor X).hom := by
+  cases h
+  exact HEq.rfl
+
+omit [BraidedCategory C] [BalancedCategory C] [PivotalCategory C] in
+private theorem ribbonEvaluation_actual_word_hom_heq (F G : S.toDualitySignature.FreeRigid ⥤ C)
+    [F.Monoidal] [G.Monoidal] (h : MonoidalFunctor.of F = MonoidalFunctor.of G)
+    (X : RigidObject S.toDualitySignature.Obj) :
+    (DualitySignature.FreeRigid.mapWordIso F X).hom ≍
+      (DualitySignature.FreeRigid.mapWordIso G X).hom :=
+  ribbonEvaluation_bundled_word_hom_heq h X
+
+/-- The chosen inverse tensorator is the canonical tensor-object transport. -/
+theorem ribbonEvaluation_δ (I : S.couponSignature.Interpretation C)
+    (X Y : S.toDualitySignature.FreeRigid) :
+    Functor.OplaxMonoidal.δ I.ribbonEvaluation X Y =
+      eqToHom (I.ribbonEvaluation_obj_tensor X Y) := by
+  have h : Functor.OplaxMonoidal.δ I.ribbonEvaluation X Y ≍
+      Functor.OplaxMonoidal.δ (DualitySignature.FreeRigid.lift
+        (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap) X Y :=
+    ribbonEvaluation_actual_delta_heq _ _ (I.ribbonEvaluation_monoidal_def) X Y
+  rw [DualitySignature.FreeRigid.lift_δ] at h
+  have e := congrArg (fun F : S.toDualitySignature.FreeRigid ⥤ C => F.obj (X ⊗ Y))
+    I.ribbonEvaluation_def
+  have hid := (eqToHom_heq_id_cod _ _ e).symm.trans (eqToHom_heq_id_dom _ _ e)
+  exact eq_of_heq ((h.trans hid).trans
+    (eqToHom_heq_id_dom _ _ (I.ribbonEvaluation_obj_tensor X Y)).symm)
+
+/-- The native word comparison has the identity image at the interpreted rigid object. -/
+theorem ribbonEvaluation_mapWordIso_hom_heq (I : S.couponSignature.Interpretation C)
+    (X : RigidObject S.toDualitySignature.Obj) :
+    (DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation X).hom ≍
+      𝟙 (RigidObject.eval (fun c : S.toDualitySignature.Obj => I.obj c) X) := by
+  have h : (DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation X).hom ≍
+      (DualitySignature.FreeRigid.mapWordIso (DualitySignature.FreeRigid.lift
+        (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap) X).hom :=
+    ribbonEvaluation_actual_word_hom_heq _ _ (I.ribbonEvaluation_monoidal_def) X
+  rw [DualitySignature.FreeRigid.mapWordIso_lift, Iso.refl_hom] at h
+  exact h
+
 /-- The interpreter evaluates a formal word using the underlying native rigid evaluator. -/
 theorem ribbonEvaluation_obj_wordObject (I : S.couponSignature.Interpretation C)
     (a : List (RibbonPort S.Color)) :
