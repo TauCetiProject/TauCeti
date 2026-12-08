@@ -127,11 +127,9 @@ theorem HasCore.mono {A : E →ₗ.[R] F} {S₀ S : Submodule R E}
     (h₀ : A.HasCore S₀) (h₀S : S₀ ≤ S) (hS : S ≤ A.domain) : A.HasCore S := by
   have hrest : A.domRestrict S₀ ≤ A.domRestrict S := by
     refine ⟨inf_le_inf h₀S le_rfl, fun x y hxy => ?_⟩
-    calc
-      A.domRestrict S₀ x = A ⟨x, x.property.2⟩ := domRestrict_apply rfl
-      _ = A.domRestrict S y :=
-        (domRestrict_apply (f := A) (S := S) (x := y)
-          (y := ⟨x, x.property.2⟩) hxy.symm).symm
+    have hx : A.domRestrict S₀ x = A ⟨x, x.property.2⟩ := domRestrict_apply rfl
+    have hy : A.domRestrict S y = A ⟨x, x.property.2⟩ := domRestrict_apply hxy.symm
+    exact hx.trans hy.symm
   refine ⟨hS, ?_⟩
   by_cases hA : A.IsClosable
   · have hA₀ : (A.domRestrict S₀).IsClosable := hA.leIsClosable domRestrict_le
@@ -153,6 +151,8 @@ theorem HasCore.mono {A : E →ₗ.[R] F} {S₀ S : Submodule R E}
       calc
         A = A.domRestrict S₀ := h₀eq.symm
         _ ≤ A.domRestrict S := hrest)
-    exact hSeq ▸ closure_def' hA
+    calc
+      (A.domRestrict S).closure = A.closure := congrArg closure hSeq
+      _ = A := closure_def' hA
 
 end LinearPMap
