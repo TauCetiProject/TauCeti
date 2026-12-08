@@ -14,10 +14,11 @@ public import Mathlib.Data.Nat.Choose.Basic
 This file records the identity `a - (-x)^{2n+1} = a + x^{2n+1}` in a ring, which turns a product
 of factors `1 - (-q)^{2n+1}` into a product of factors `1 + q^{2n+1}`, and sign cancellations for
 powers of `-1` in a monoid with a distributive negation: an even summand of the exponent can be
-dropped, two equal powers of `-1` cancel (also against a further factor),
-`(-1)^{m + i} (-1)^m = (-1)^i`, and `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, and the
-recursion `(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also records
-that a power of `-1` moves to the front of a product, that multiplying by a power of `-1`
+dropped, two equal powers of `-1` cancel (also against a further factor, and, in a division
+monoid, for integer exponents), `(-1)^{m + i} (-1)^m = (-1)^i`, and
+`(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, and the recursion
+`(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also records that a
+power of `-1` moves to the front of a product, that multiplying by a power of `-1`
 gives a sign `±1` exactly when the other factor is a sign, and that the signs of `(-a)^n` and
 `(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`.
 
@@ -53,6 +54,11 @@ theorem neg_one_pow_mul_neg_one_pow_mul (a : ℕ) (x : α) :
 /-- Two equal powers of `-1` multiply to one: `(-1)^a * (-1)^a = 1`. -/
 theorem neg_one_pow_mul_neg_one_pow (a : ℕ) : (-1 : α) ^ a * (-1) ^ a = 1 := by
   simpa only [mul_one] using neg_one_pow_mul_neg_one_pow_mul a (1 : α)
+
+/-- Two equal integer powers of `-1` multiply to one: `(-1)^k * (-1)^k = 1`. -/
+theorem neg_one_zpow_mul_neg_one_zpow {β : Type*} [DivisionMonoid β] [HasDistribNeg β] (k : ℤ) :
+    (-1 : β) ^ k * (-1) ^ k = 1 := by
+  rw [← (Commute.refl (-1 : β)).mul_zpow, neg_one_mul, neg_neg, one_zpow]
 
 /-- Multiplying `(-1)^{m + i}` by `(-1)^m` leaves `(-1)^i`. -/
 theorem neg_one_pow_add_mul_neg_one_pow (m i : ℕ) : (-1 : α) ^ (m + i) * (-1) ^ m = (-1) ^ i := by
