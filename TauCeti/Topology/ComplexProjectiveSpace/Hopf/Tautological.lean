@@ -29,7 +29,7 @@ isomorphism from the Hopf line over `[v]` onto the line `ℂ ∙ v`
 Chern class `c = c₁(S²ⁿ⁺¹ ×_{U(1)} ℂ)` of the Hopf line
 (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`) is the first Chern class of the
 tautological line, pulled back to `CPⁿ`
-(`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass_eq`):
+(`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass_eq_tautological`):
 
 `c = c₁(O(-1))`.
 
@@ -55,7 +55,8 @@ classes `uᵢ` of the coordinate characters, which generate the cohomology of `B
 * `TauCeti.ComplexProjectiveSpace.coe_hopfLineEquivTautological_mk`: the formula `[v, w] ↦ w v`.
 * `TauCeti.ComplexProjectiveSpace.continuous_hopfLineEquivTautological`: the isomorphism is
   continuous on total spaces.
-* `TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass_eq`: `c₁` of the Hopf line is `c₁(O(-1))`.
+* `TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass_eq_tautological`: `c₁` of the Hopf line
+  is `c₁(O(-1))`.
 * `characterFirstChernClass_torusModel_torusCoordinate_eq_tautological`, in the namespace
   `TauCeti.ComplexProjectiveSpace`: the line of the coordinate character `χᵢ` on the finite torus
   model has the class of `pᵢ^* O(-1)`.
@@ -144,6 +145,14 @@ private theorem injective_hopfLineToTautological (b : ComplexProjectiveSpace n) 
   AssociatedBundle.descendLinearMap_injective fun p ↦ smul_left_injective ℂ
     (tautologicalVector_ne_zero p)
 
+/-- The fibres of `O(-1)` are finite-dimensional and Hausdorff, so they carry the module topology.
+This is the instance with which `hopfLineEquivTautological` is made continuous, so that
+`LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology` rewrites it. -/
+private instance instIsModuleTopologyTautological
+    (x : finiteGrassmannian ℂ 1 (n + 1)) :
+    IsModuleTopology ℂ (finiteGrassmannian.Tautological ℂ 1 (n + 1) x) :=
+  isModuleTopologyOfFiniteDimensional
+
 /-- **The Hopf line is the tautological line.** Over a point `b` of `CPⁿ`, the map `[v, w] ↦ w v` is
 a complex-linear isomorphism from the fibre of the Hopf line `S²ⁿ⁺¹ ×_{U(1)} ℂ` onto the fibre of
 the tautological line bundle `O(-1)` over the line of `b` under `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`
@@ -151,10 +160,9 @@ the tautological line bundle `O(-1)` over the line of `b` under `CPⁿ ≃ₜ Gr
 def hopfLineEquivTautological (b : ComplexProjectiveSpace n) :
     AssociatedBundle Circle (MapFiber (mk n)) ℂ b ≃L[ℂ]
       finiteGrassmannian.Tautological ℂ 1 (n + 1) (homeomorphFiniteGrassmannian n b) :=
-  -- The fibres of `O(-1)` are finite-dimensional and Hausdorff, so they carry the module topology;
-  -- the fibres of the Hopf line do by `TauCeti.AssociatedBundle.instIsModuleTopology`.
-  haveI := isModuleTopologyOfFiniteDimensional (𝕜 := ℂ)
-    (E := finiteGrassmannian.Tautological ℂ 1 (n + 1) (homeomorphFiniteGrassmannian n b))
+  -- The fibres of the Hopf line carry the module topology by
+  -- `TauCeti.AssociatedBundle.instIsModuleTopology`, those of `O(-1)` by
+  -- `instIsModuleTopologyTautological` above.
   LinearEquiv.toContinuousLinearEquivOfIsModuleTopology <|
     (hopfLineToTautological b).linearEquivOfInjective (injective_hopfLineToTautological b) <|
       (AssociatedBundle.finrank_eq ℂ Circle ℂ (MapFiber (mk n)) b).trans <| (finrank_self ℂ).trans
@@ -168,8 +176,6 @@ theorem coe_hopfLineEquivTautological_mk {b : ComplexProjectiveSpace n} (p : Map
     (hopfLineEquivTautological b (AssociatedBundle.mk Circle p w) :
         EuclideanSpace ℂ (Fin (n + 1))) =
       w • (p.val : EuclideanSpace ℂ (Fin (n + 1))) := by
-  have := isModuleTopologyOfFiniteDimensional (𝕜 := ℂ)
-    (E := finiteGrassmannian.Tautological ℂ 1 (n + 1) (homeomorphFiniteGrassmannian n b))
   rw [hopfLineEquivTautological, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
     LinearMap.linearEquivOfInjective_apply, hopfLineToTautological_mk, SetLike.val_smul,
     coe_tautologicalVector]
@@ -200,7 +206,7 @@ variable (n) in
 /-- **The first Chern class of the Hopf line is that of the tautological line**:
 `c₁(S²ⁿ⁺¹ ×_{U(1)} ℂ) = c₁(O(-1))`, the first Chern class of the tautological line bundle of
 `Gr₁(ℂⁿ⁺¹)` pulled back along `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`. -/
-theorem hopfLineFirstChernClass_eq :
+theorem hopfLineFirstChernClass_eq_tautological :
     hopfLineFirstChernClass n =
       TopCat.singularCohomologyMap (TopCat.ofHom (homeomorphFiniteGrassmannian n).toContinuousMap) 2
         (lineFirstChernClass (Fin 1 → ℂ) (finiteGrassmannian.Tautological ℂ 1 (n + 1))
@@ -208,6 +214,18 @@ theorem hopfLineFirstChernClass_eq :
   rw [hopfLineFirstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
   exact complexEulerClass_eq_singularCohomologyMap_of_fiberwise _ _
     (continuous_hopfLineEquivTautological n)
+
+/-- The pullback of the first Chern class of the Hopf line along a map `f` to `CPⁿ` is the
+pullback of `c₁(O(-1))` along `f` followed by `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`. -/
+private theorem singularCohomologyMap_hopfLineFirstChernClass {X : Type} [TopologicalSpace X]
+    (f : C(X, ComplexProjectiveSpace n)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (hopfLineFirstChernClass n) =
+      TopCat.singularCohomologyMap
+        (TopCat.ofHom ((homeomorphFiniteGrassmannian n).toContinuousMap.comp f)) 2
+        (lineFirstChernClass (Fin 1 → ℂ) (finiteGrassmannian.Tautological ℂ 1 (n + 1))
+          (finrank_fin_fun ℂ)) := by
+  rw [hopfLineFirstChernClass_eq_tautological, ← CategoryTheory.ConcreteCategory.comp_apply,
+    ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
 
 /-! ### The lines of the characters of a torus -/
 
@@ -224,9 +242,8 @@ theorem characterFirstChernClass_torusModel_torusCoordinate_eq_tautological (i :
           (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i))) 2
         (lineFirstChernClass (Fin 1 → ℂ) (finiteGrassmannian.Tautological ℂ 1 (n + 1))
           (finrank_fin_fun ℂ)) := by
-  rw [characterFirstChernClass_torusModel_torusCoordinate, hopfLineFirstChernClass_eq,
-    ← CategoryTheory.ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
-    TopCat.ofHom_comp]
+  rw [characterFirstChernClass_torusModel_torusCoordinate,
+    singularCohomologyMap_hopfLineFirstChernClass]
 
 /-- **The line of a dual coordinate character.** On the finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`,
 the line of the character `t ↦ tᵢ⁻¹` has class `-pᵢ^* c₁(O(-1))`. -/
@@ -252,9 +269,7 @@ theorem characterFirstChernClass_torusModel_prod_zpow_eq_tautological [Fintype �
           (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i))) 2
         (lineFirstChernClass (Fin 1 → ℂ) (finiteGrassmannian.Tautological ℂ 1 (n + 1))
           (finrank_fin_fun ℂ)) := by
-  rw [characterFirstChernClass_torusModel_prod_zpow]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← characterFirstChernClass_torusModel_torusCoordinate_eq_tautological,
-    characterFirstChernClass_torusModel_torusCoordinate]
+  simp_rw [characterFirstChernClass_torusModel_prod_zpow,
+    singularCohomologyMap_hopfLineFirstChernClass]
 
 end TauCeti.ComplexProjectiveSpace
