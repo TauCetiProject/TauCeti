@@ -9,7 +9,9 @@ public import TauCeti.Condensed.Light.NullSequence.Basic
 public import Mathlib.Condensed.Light.Monoidal
 
 import TauCeti.CategoryTheory.Monoidal.Preadditive
+import TauCeti.Condensed.Light.Basic
 import TauCeti.Condensed.Light.Monoidal
+import TauCeti.Topology.Category.LightProfinite.Cartesian
 
 /-!
 # Families of null sequences as sections
@@ -23,6 +25,12 @@ This identification is used in `TauCeti.Condensed.Light.Solid.Basic` to restate 
 unique summability of families of null sequences (`isLightSolid_iff_existsUnique`), the
 null-sequence criterion of Rodríguez Camargo, *Notes on Solid Geometry*, Definition 3.2.1,
 written out in sections.
+
+Restriction of a family `y` of null sequences along a map into `ℕ∪{∞} × X` vanishes when the map
+lands at infinity (`TauCeti.map_eq_zero_of_fst_eq_sequenceInfty`). Restrictions along maps whose
+nontrivial parts have disjoint loci add up (`TauCeti.map_eq_map_add_map`): this is how identities
+between reindexed families, such as splitting a sequence into two disjointly supported pieces, are
+checked pointwise on a cover of the parameter space by two closed subsets.
 -/
 
 public section
@@ -32,6 +40,90 @@ universe u
 open CategoryTheory Category Limits MonoidalCategory LightCondensed Opposite
 
 namespace TauCeti
+
+section NullFamilies
+
+open CartesianMonoidalCategory LightProfinite
+
+variable {R : Type u} [Ring R] (M : LightCondMod R)
+
+/-- A closed subset of a light profinite set, as a light profinite set. -/
+private noncomputable def closedPart {W : LightProfinite.{u}} (K : Set W) (hK : IsClosed K) :
+    LightProfinite.{u} :=
+  haveI : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
+  LightProfinite.of K
+
+/-- The inclusion of a closed subset. -/
+private noncomputable def closedPartι {W : LightProfinite.{u}} (K : Set W) (hK : IsClosed K) :
+    closedPart K hK ⟶ W :=
+  ConcreteCategory.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+
+/-- Sections over a light profinite set are determined by their restrictions to two closed
+subsets covering it. -/
+private lemma ext_of_isClosed_cover {W : LightProfinite.{u}} {K₁ K₂ : Set W} (h₁ : IsClosed K₁)
+    (h₂ : IsClosed K₂) (hcov : ∀ w, w ∈ K₁ ∨ w ∈ K₂) {x y : M.obj.obj (op W)}
+    (hx₁ : M.obj.map (closedPartι K₁ h₁).op x = M.obj.map (closedPartι K₁ h₁).op y)
+    (hx₂ : M.obj.map (closedPartι K₂ h₂).op x = M.obj.map (closedPartι K₂ h₂).op y) :
+    x = y := by
+  let K (b : Bool) : Set W := cond b K₁ K₂
+  have hK (b : Bool) : IsClosed (K b) := by cases b <;> assumption
+  refine LightCondMod.ext_of_jointly_surjective M (fun b ↦ closedPartι (K b) (hK b))
+    (fun w ↦ ?_) fun b ↦ ?_
+  · rcases hcov w with h | h
+    · exact ⟨true, ⟨w, h⟩, rfl⟩
+    · exact ⟨false, ⟨w, h⟩, rfl⟩
+  · cases b
+    · exact hx₂
+    · exact hx₁
+
+variable {M}
+
+/-- A family of null sequences restricts to zero along a map into the copy of the parameter
+space at infinity. -/
+lemma map_eq_zero_of_fst_eq_sequenceInfty {X W : LightProfinite.{u}}
+    {y : M.obj.obj (op (liftedSequence ⊗ X))} (hy : M.obj.map (inftyPoint ▷ X).op y = 0)
+    (α : W ⟶ liftedSequence ⊗ X) (hα : ∀ w, fst liftedSequence X (α w) = sequenceInfty) :
+    M.obj.map α.op y = 0 := by
+  have h : α = lift (CompHausLike.const W (PUnit.unit : LightProfinite.of PUnit.{u + 1}))
+      (α ≫ snd _ _) ≫ inftyPoint ▷ X := by
+    refine ConcreteCategory.hom_ext _ _ fun w ↦ ?_
+    rw [ConcreteCategory.comp_apply, LightProfinite.lift_apply, whiskerRight_prodMk,
+      inftyPoint_apply, ConcreteCategory.comp_apply, ← hα w]
+    generalize α w = p
+    induction p using prodMk_induction with | h a b
+    rfl
+  rw [h, op_comp, Functor.map_comp, ConcreteCategory.comp_apply, hy, map_zero]
+
+/-- Restriction of a family of null sequences along a map `γ` that agrees pointwise with one of
+two maps `α` and `β` while the other one lands at infinity is the sum of the restrictions
+along `α` and `β`. -/
+lemma map_eq_map_add_map {X W : LightProfinite.{u}} {y : M.obj.obj (op (liftedSequence ⊗ X))}
+    (hy : M.obj.map (inftyPoint ▷ X).op y = 0) (α β γ : W ⟶ liftedSequence ⊗ X)
+    (h : ∀ w, (fst liftedSequence X (α w) = sequenceInfty ∧ γ w = β w) ∨
+      (fst liftedSequence X (β w) = sequenceInfty ∧ γ w = α w)) :
+    M.obj.map γ.op y = M.obj.map α.op y + M.obj.map β.op y := by
+  have hc (f : W ⟶ liftedSequence ⊗ X) :
+      IsClosed {w | fst liftedSequence X (f w) = sequenceInfty} :=
+    isClosed_singleton.preimage (f ≫ fst _ _).hom.hom.continuous
+  have he (f g : W ⟶ liftedSequence ⊗ X) : IsClosed {w | f w = g w} :=
+    isClosed_eq f.hom.hom.continuous g.hom.hom.continuous
+  have hres {K : Set W} (hK : IsClosed K) (f : W ⟶ liftedSequence ⊗ X) :
+      M.obj.map (closedPartι K hK).op (M.obj.map f.op y) =
+        M.obj.map (closedPartι K hK ≫ f).op y := by
+    rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
+  refine ext_of_isClosed_cover M ((hc α).inter (he γ β)) ((hc β).inter (he γ α)) h ?_ ?_
+  · rw [map_add, hres, hres, hres,
+      map_eq_zero_of_fst_eq_sequenceInfty hy (closedPartι _ _ ≫ α) fun w ↦ by
+        exact w.property.1, zero_add,
+      show closedPartι _ ((hc α).inter (he γ β)) ≫ γ = closedPartι _ _ ≫ β from
+        ConcreteCategory.hom_ext _ _ fun w ↦ w.property.2]
+  · rw [map_add, hres, hres, hres,
+      map_eq_zero_of_fst_eq_sequenceInfty hy (closedPartι _ _ ≫ β) fun w ↦ by
+        exact w.property.1, add_zero,
+      show closedPartι _ ((hc β).inter (he γ α)) ≫ γ = closedPartι _ _ ≫ α from
+        ConcreteCategory.hom_ext _ _ fun w ↦ w.property.2]
+
+end NullFamilies
 
 variable (R : Type u) [CommRing R]
 
