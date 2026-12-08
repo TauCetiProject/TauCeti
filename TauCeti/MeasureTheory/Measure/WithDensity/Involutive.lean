@@ -12,14 +12,13 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 /-!
 # Weighted measures along an involution
 
-An almost everywhere measurable map `f` that sends a measure `μ` to a measure with a density
-`ν.withDensity j` is quasi-measure-preserving from `μ` to `ν`
-(`MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`). Let a measurable
-involution `f` send a measure `lam` to `lam.withDensity j`, so that `j` is the Jacobian factor of
-`f` with respect to `lam`. Pushing `lam.withDensity φ` forward along `f` composes the density with
-`f` and multiplies it by `j` (`MeasureTheory.Measure.map_withDensity_of_involutive`). Applying
-`f` twice gives back `lam`, so for a σ-finite `lam` the Jacobian factors at `x` and `f x` multiply
-to one almost everywhere (`MeasureTheory.Measure.ae_mul_comp_eq_one_of_involutive`).
+Let a measurable involution `f` send a measure `lam` to `lam.withDensity j`, so that `j` is the
+Jacobian factor of `f` with respect to `lam`; such an `f` is quasi-measure-preserving for `lam`
+(`MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`). Pushing
+`lam.withDensity φ` forward along `f` composes the density with `f` and multiplies it by `j`
+(`MeasureTheory.Measure.map_withDensity_of_involutive`). Applying `f` twice gives back `lam`, so
+for a σ-finite `lam` the Jacobian factors at `x` and `f x` multiply to one almost everywhere
+(`MeasureTheory.Measure.ae_mul_comp_eq_one_of_involutive`).
 -/
 
 public section
@@ -28,18 +27,7 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-
-/-- An almost everywhere measurable map `f` that sends `μ` to a measure with a density with
-respect to `ν` is quasi-measure-preserving from `μ` to `ν`. -/
-theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Measure β}
-    {f : α → β} {j : β → ℝ≥0∞} (hf : AEMeasurable f μ) (hμ : μ.map f = ν.withDensity j) :
-    QuasiMeasurePreserving f μ ν := by
-  refine ⟨hf, ?_⟩
-  rw [hμ]
-  exact withDensity_absolutelyContinuous ν j
-
-variable {lam : Measure α} {f : α → α} {j : α → ℝ≥0∞}
+variable {α : Type*} [MeasurableSpace α] {lam : Measure α} {f : α → α} {j : α → ℝ≥0∞}
 
 /-- Pushing a density forward along an involution `f` that maps `lam` to `lam.withDensity j`
 composes the density with `f` and multiplies it by the Jacobian factor `j`. -/
