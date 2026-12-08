@@ -243,8 +243,8 @@ fibre `W`, the arrow labelled `g` by `σ g`. -/
 def ofRepresentation (σ : Representation R G W) :
     GroupoidRepresentation R (ActionCategory G Y) (Trivial (ActionCategory G Y) W) where
   map f := σ f.hom
-  map_id m := by rw [ActionCategory.id_hom, map_one]; rfl
-  map_comp f g := by rw [ActionCategory.comp_hom, map_mul]; rfl
+  map_id m := by simp [ActionCategory.id_hom, Module.End.one_eq_id]
+  map_comp f g := by simp [ActionCategory.comp_hom, Module.End.mul_eq_comp]
 
 @[simp]
 theorem ofRepresentation_map (σ : Representation R G W) {m n : ActionCategory G Y} (f : m ⟶ n) :
@@ -282,10 +282,10 @@ theorem invariants_ofRepresentation_sign_eq_bot {R : Type*} [CommRing R] [NoZero
   -- The arrow labelled `-1` fixes the only point and acts on its fibre by `-1`.
   have h := mem_invariants_ofRepresentation_iff.1 hs (-1) m.back
   have hm : ActionCategory.objEquiv ℤˣ PUnit m.back = m := ActionCategory.back_coe m
-  rw [Subsingleton.elim ((-1 : ℤˣ) • m.back) m.back, hm,
-    Representation.ofDistribMulAction_apply_apply, Units.neg_smul, one_smul,
-    eq_neg_iff_add_eq_zero, ← two_mul, mul_eq_zero] at h
-  exact h.resolve_left two_ne_zero
+  rw [Subsingleton.elim ((-1 : ℤˣ) • m.back) m.back, hm] at h
+  simp only [Representation.ofDistribMulAction_apply_apply, Units.neg_smul, one_smul] at h
+  have h2 : (2 : R) * s m = 0 := by linear_combination h
+  exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
 
 end ActionCategory
 

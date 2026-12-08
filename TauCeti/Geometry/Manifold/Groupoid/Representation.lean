@@ -146,11 +146,6 @@ representation of the étale action groupoid `G ⋉ Y` on the trivial bundle wit
 arrow labelled `g` acting on fibres by `σ g`. -/
 theorem isSmooth_ofRepresentation (σ : Representation ℝ G F) :
     (ofRepresentation (Y := Y) σ).IsSmooth I I F := by
-  -- The fibre coordinate of the total space of the trivial bundle is smooth.
-  have hsnd : ContMDiff (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞
-      fun x : TotalSpace F (Trivial (ActionCategory G Y) F) ↦ x.snd :=
-    (Trivial.contMDiff_mk_iff (b := fun x : TotalSpace F (Trivial (ActionCategory G Y) F) ↦
-      x.proj) (f := fun x ↦ x.snd)).1 contMDiff_id |>.2
   refine isSmooth_of_contMDiff I I _
     (Φ := fun q ↦ TotalSpace.mk' F (E := Trivial (ActionCategory G Y) F) q.1.right
       (σ q.1.hom.hom q.2.snd))
@@ -161,7 +156,7 @@ theorem isSmooth_ofRepresentation (σ : Representation ℝ G F) :
         fun q : Quiver.Total (ActionCategory G Y) × TotalSpace F (Trivial (ActionCategory G Y) F) ↦
           LinearMap.toContinuousLinearMap (σ q₀.1.hom.hom) q.2.snd :=
       (LinearMap.toContinuousLinearMap (σ q₀.1.hom.hom)).contMDiff.comp
-        (hsnd.comp contMDiff_snd)
+        (Trivial.contMDiff_snd.comp contMDiff_snd)
     refine (hL q₀).congr_of_eventuallyEq ?_
     filter_upwards [((isOpen_discrete {q₀.1.hom.hom}).preimage
       ((ActionGroupoid.continuous_label G Y).comp continuous_fst)).mem_nhds rfl] with q hq
