@@ -217,9 +217,10 @@ its first-order expansion at `x` plus a quadratic term,
 `D = fderiv ℝ f`). The hypothesis compares the derivative only with its value at the base point,
 and only along the segment, so no global Lipschitz bound and no continuity of the derivative are
 assumed, and `L` is an arbitrary real number. Applied to `f` and to `-f`, the lemma bounds the
-first-order Taylor remainder of a function with `L`-Lipschitz derivative by `L / 2 * ‖h‖ ^ 2`,
-the inequality behind the convergence analysis of gradient methods (Y. Nesterov, *Lectures on
-convex optimization*, 2nd ed., Springer, 2018, Lemma 1.2.3).
+first-order Taylor remainder of a function with `L`-Lipschitz derivative by `L / 2 * ‖h‖ ^ 2`
+(`TauCeti.abs_sub_sub_apply_le_of_norm_sub_le`), the inequality behind the convergence analysis
+of gradient methods (Y. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018,
+Lemma 1.2.3).
 
 ## A polynomial majorant for the derivative
 
@@ -1214,6 +1215,21 @@ theorem le_add_apply_add_of_norm_sub_le {D : E → E →L[ℝ] ℝ}
     (by simp) (fun t _ ↦ (hB t).continuousAt.continuousWithinAt)
     (fun t _ ↦ (hB t).hasDerivWithinAt) hbound (right_mem_Icc.2 zero_le_one)
   simpa using key
+
+/-- **The two-sided descent lemma**, for a derivative within the segment. Under the hypotheses of
+`TauCeti.le_add_apply_add_of_norm_sub_le`, the first-order Taylor residual is bounded in absolute
+value: `|f (x + h) - f x - D x h| ≤ L / 2 * ‖h‖ ^ 2`. This is the descent lemma applied to `f`
+and to `-f`. -/
+theorem abs_sub_sub_apply_le_of_norm_sub_le {D : E → E →L[ℝ] ℝ}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) :
+    |f (x + h) - f x - D x h| ≤ L / 2 * ‖h‖ ^ 2 := by
+  have hup := le_add_apply_add_of_norm_sub_le hf hL
+  have hlo := le_add_apply_add_of_norm_sub_le (f := -f) (D := fun y ↦ -D y)
+    (fun y hy ↦ (hf y hy).neg) fun y hy ↦ by rw [neg_sub_neg, norm_sub_rev]; exact hL y hy
+  simp only [Pi.neg_apply, neg_apply] at hlo
+  rw [abs_le]
+  constructor <;> linarith
 
 /-- **The descent lemma.** If `f` is differentiable at every point of the segment from `x` to
 `x + h` and `‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ L * ‖y - x‖` for every `y` on that segment, then
