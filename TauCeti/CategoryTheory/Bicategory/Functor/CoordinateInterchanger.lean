@@ -87,8 +87,12 @@ theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
   rw [← F.map₂_whisker_right, ← F.map₂_whisker_left_assoc,
     ← F.map₂_comp, ← F.map₂_comp]
   congr 1
-  apply Prod.ext <;>
-    simp [Category.assoc, rightUnitor_inv_naturality, leftUnitor_naturality_assoc]
+  apply Prod.ext
+  · change ((λ_ f).hom ≫ (ρ_ f).inv) ≫ η ▷ 𝟙 b =
+      𝟙 a ◁ η ≫ (λ_ f').hom ≫ (ρ_ f').inv
+    simp only [Category.assoc]
+    rw [← rightUnitor_inv_naturality, leftUnitor_naturality_assoc]
+  · simp
 
 /-- Naturality of coordinate interchange in the second factor's 2-cell. -/
 @[reassoc]
@@ -111,8 +115,12 @@ theorem coordinateInterchanger_naturality_right (F : Pseudofunctor (B × D) C)
   rw [← F.map₂_whisker_left, ← F.map₂_whisker_right_assoc,
     ← F.map₂_comp, ← F.map₂_comp]
   congr 1
-  apply Prod.ext <;>
-    simp [Category.assoc, leftUnitor_inv_naturality, rightUnitor_naturality_assoc]
+  apply Prod.ext
+  · simp
+  · change ((ρ_ g).hom ≫ (λ_ g).inv) ≫ 𝟙 c ◁ η =
+      η ▷ 𝟙 d ≫ (ρ_ g').hom ≫ (λ_ g').inv
+    simp only [Category.assoc]
+    rw [← leftUnitor_inv_naturality, rightUnitor_naturality_assoc]
 
 /-- Postcomposition preserves the entire coordinate interchanger after the two
 outer compositor comparisons of the second pseudofunctor. -/
