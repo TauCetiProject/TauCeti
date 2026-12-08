@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Quadraticity
+
+/-!
+# Word length in the canonical quadratic presentation
+
+Start with the actual image of the base, then multiply by one generator on the left
+at every step. The resulting length submodules map onto precisely the corresponding
+homogeneous components. For a right Koszul algebra the canonical cover has an integer
+algebra grading with these submodules in nonnegative degrees. Evaluation preserves
+degrees and restricts to an equivalence on each homogeneous component.
+
+Adapted from the earlier unpublished DGAInfinity §11.2 formalization by
+The Tau Ceti contributors.
+-/
+
+public noncomputable section
+
+namespace TauCeti.InternalGrading
+
+universe u v
+
+variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
+    (G : InternalGrading k A ℤ)
+
+attribute [local instance] pieceLeftModule pieceRightModule pieceLeftTower pieceRightTower
+  pieceActionsComm
+
+/-- Submodules spanned by words of each length in the canonical quadratic quotient. -/
+def quadraticWordPiece [SetLike.GradedMonoid G.piece] : ℕ → Submodule k G.quadraticCover
+  | 0 => LinearMap.range G.quadraticCoverBase.toLinearMap
+  | n + 1 => Submodule.map₂ (LinearMap.mul k G.quadraticCover)
+      (LinearMap.range G.quadraticCoverGenerator) (quadraticWordPiece n)
+
+variable {G} [GradedAlgebra G.piece]
+
+/-- The canonical evaluation takes the length-`n` submodule onto the given degree-`n` piece. -/
+theorem IsRightKoszul.map_quadraticWordPiece (h : G.IsRightKoszul)
+    (n : ℕ) :
+    (G.quadraticWordPiece n).map G.quadraticCoverEval.toLinearMap = G.piece (n : ℤ) := by
+  induction n with
+  | zero =>
+    ext a
+    constructor
+    · rintro ⟨_, ⟨s, rfl⟩, rfl⟩
+      exact (quadraticCoverEval_base G s).symm ▸ s.prop
+    · intro ha
+      let s : G.piece 0 := ⟨a, ha⟩
+      exact ⟨G.quadraticCoverBase s, ⟨s, rfl⟩, quadraticCoverEval_base G s⟩
+  | succ n ih =>
+    let U := (G.quadraticWordPiece (n + 1)).map G.quadraticCoverEval.toLinearMap
+    apply le_antisymm
+    · rw [Submodule.map_le_iff_le_comap, quadraticWordPiece]
+      apply Submodule.map₂_le.2
+      rintro _ ⟨v, rfl⟩ y hy
+      have hey : G.quadraticCoverEval y ∈ G.piece (n : ℤ) := ih ▸ Submodule.mem_map_of_mem hy
+      change G.quadraticCoverEval (G.quadraticCoverGenerator v * y) ∈
+        G.piece ((n + 1 : ℕ) : ℤ)
+      rw [map_mul, quadraticCoverEval_generator]
+      simpa only [Nat.cast_succ, add_comm (n : ℤ) 1] using SetLike.mul_mem_graded v.prop hey
+    · intro a ha
+      obtain ⟨z, hz⟩ := h.firstLetterMul_surjective n ⟨a, ha⟩
+      change a ∈ U
+      suffices he : (G.firstLetterMul n z).val ∈ U by rwa [hz] at he
+      clear hz
+      induction z using BalancedTensorProduct.induction_on with
+      | ht v b =>
+        have hb : b.val ∈ (G.quadraticWordPiece n).map G.quadraticCoverEval.toLinearMap :=
+          ih.symm ▸ b.prop
+        obtain ⟨y, hy, hey⟩ := hb
+        refine ⟨G.quadraticCoverGenerator v * y, ?_, ?_⟩
+        · have hv : G.quadraticCoverGenerator v ∈ LinearMap.range G.quadraticCoverGenerator :=
+            ⟨v, rfl⟩
+          exact Submodule.apply_mem_map₂ _ hv hy
+        · change G.quadraticCoverEval (G.quadraticCoverGenerator v * y) = _
+          rw [map_mul, quadraticCoverEval_generator, G.firstLetterMul_tmul]
+          exact congrArg (v.val * ·) hey
+      | ha x y hx hy => simpa only [map_add, Submodule.coe_add] using U.add_mem hx hy
+
+/-- Evaluation restricts to a ground-linear equivalence between words of length `n` and
+the given homogeneous component of internal degree `n`. -/
+def IsRightKoszul.quadraticWordPieceEquiv (h : G.IsRightKoszul)
+    (n : ℕ) : G.quadraticWordPiece n ≃ₗ[k] G.piece (n : ℤ) :=
+  (h.quadraticCoverEquiv.toLinearEquiv.submoduleMap (G.quadraticWordPiece n)).trans
+    (LinearEquiv.ofEq _ _ (by rw [h.quadraticCoverEquiv_toLinearMap, h.map_quadraticWordPiece]))
+
+/-- The equivalence on a word-length submodule applies the canonical evaluation. -/
+@[simp] theorem IsRightKoszul.coe_quadraticWordPieceEquiv_apply (h : G.IsRightKoszul) (n : ℕ)
+    (x : G.quadraticWordPiece n) :
+    (h.quadraticWordPieceEquiv n x).val = G.quadraticCoverEval x.val := by
+  rw [quadraticWordPieceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.submoduleMap_apply]
+  exact h.quadraticCoverEquiv_apply _
+
+/-- The internal grading on the canonical quadratic cover obtained from evaluation. -/
+def IsRightKoszul.quadraticCoverGrading (h : G.IsRightKoszul) :
+    InternalGrading k G.quadraticCover ℤ :=
+  G.map h.quadraticCoverEquiv.symm.toLinearEquiv
+
+/-- A class has degree `p` in the quadratic cover exactly when its evaluation has degree `p`. -/
+theorem IsRightKoszul.mem_quadraticCoverGrading_piece_iff (h : G.IsRightKoszul) (p : ℤ)
+    (x : G.quadraticCover) :
+    x ∈ h.quadraticCoverGrading.piece p ↔ G.quadraticCoverEval x ∈ G.piece p := by
+  simpa only [quadraticCoverGrading, AlgEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,
+    AlgEquiv.coe_toLinearEquiv, h.quadraticCoverEquiv_apply] using
+    G.mem_map_piece_iff h.quadraticCoverEquiv.symm.toLinearEquiv p x
+
+/-- The degree of a word in the quadratic cover agrees with its length. -/
+theorem IsRightKoszul.quadraticCoverGrading_piece_natCast (h : G.IsRightKoszul) (n : ℕ) :
+    h.quadraticCoverGrading.piece (n : ℤ) = G.quadraticWordPiece n := by
+  ext x
+  rw [h.mem_quadraticCoverGrading_piece_iff, ← h.map_quadraticWordPiece n]
+  constructor
+  · rintro ⟨y, hy, hxy⟩
+    exact h.quadraticCoverEval_injective hxy ▸ hy
+  · intro hx
+    exact Submodule.mem_map_of_mem hx
+
+/-- The recursive lift of a homogeneous element lies in the corresponding word-length piece. -/
+theorem IsRightKoszul.quadraticWordLift_mem_quadraticWordPiece (h : G.IsRightKoszul) (n : ℕ)
+    (a : G.piece (n : ℤ)) : h.quadraticWordLift n a ∈ G.quadraticWordPiece n := by
+  rw [← h.quadraticCoverGrading_piece_natCast, h.mem_quadraticCoverGrading_piece_iff,
+    h.quadraticCoverEval_wordLift]
+  exact a.prop
+
+/-- A canonical quadratic cover of a right Koszul algebra has no negative degrees. -/
+theorem IsRightKoszul.quadraticCoverGrading_piece_eq_bot_of_neg (h : G.IsRightKoszul)
+    {p : ℤ} (hp : p < 0) : h.quadraticCoverGrading.piece p = ⊥ := by
+  rw [quadraticCoverGrading, InternalGrading.map_piece, h.piece_eq_bot_of_neg p hp,
+    Submodule.map_bot]
+
+/-- The canonical cover's word grading is compatible with the unit and multiplication. -/
+instance IsRightKoszul.quadraticCoverGradedAlgebra (h : G.IsRightKoszul) :
+    GradedAlgebra h.quadraticCoverGrading.piece := by
+  letI : SetLike.GradedMonoid h.quadraticCoverGrading.piece :=
+    { one_mem := by
+        rw [h.mem_quadraticCoverGrading_piece_iff, map_one]
+        exact SetLike.one_mem_graded G.piece
+      mul_mem := by
+        intro p q x y hx hy
+        rw [h.mem_quadraticCoverGrading_piece_iff, map_mul]
+        exact SetLike.mul_mem_graded ((h.mem_quadraticCoverGrading_piece_iff p x).1 hx)
+          ((h.mem_quadraticCoverGrading_piece_iff q y).1 hy) }
+  exact h.quadraticCoverGrading.isInternal.gradedAlgebra
+
+/-- The coefficient algebra maps into degree zero of the canonical quadratic cover. -/
+theorem IsRightKoszul.quadraticCoverBase_mem_piece_zero (h : G.IsRightKoszul) (s : G.piece 0) :
+    G.quadraticCoverBase s ∈ h.quadraticCoverGrading.piece 0 := by
+  rw [h.mem_quadraticCoverGrading_piece_iff, quadraticCoverEval_base]
+  exact s.prop
+
+/-- Each generator maps into degree one of the canonical quadratic cover. -/
+theorem IsRightKoszul.quadraticCoverGenerator_mem_piece_one (h : G.IsRightKoszul) (v : G.piece 1) :
+    G.quadraticCoverGenerator v ∈ h.quadraticCoverGrading.piece 1 := by
+  rw [h.mem_quadraticCoverGrading_piece_iff, quadraticCoverEval_generator]
+  exact v.prop
+
+/-- Evaluation from the canonical quadratic cover is homogeneous of degree zero. -/
+theorem IsRightKoszul.isHomogeneous_quadraticCoverEval (h : G.IsRightKoszul) :
+    LinearMap.IsHomogeneous G.quadraticCoverEval.toLinearMap h.quadraticCoverGrading.piece
+      G.piece 0 := by
+  simpa only [quadraticCoverGrading, AlgEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,
+    h.quadraticCoverEquiv_toLinearMap] using
+    G.isHomogeneous_map_symm h.quadraticCoverEquiv.symm.toLinearEquiv
+
+/-- The inverse of canonical evaluation is also homogeneous of degree zero. -/
+theorem IsRightKoszul.isHomogeneous_quadraticCoverEquiv_symm (h : G.IsRightKoszul) :
+    LinearMap.IsHomogeneous h.quadraticCoverEquiv.symm.toLinearEquiv.toLinearMap G.piece
+      h.quadraticCoverGrading.piece 0 :=
+  G.isHomogeneous_map h.quadraticCoverEquiv.symm.toLinearEquiv
+
+end TauCeti.InternalGrading

@@ -109,6 +109,11 @@ instance instModuleFirstLetterModule : Module Aᵐᵒᵖ G.firstLetterModule :=
 def firstLetterTensor (x : V₁) (a : A) : G.firstLetterModuleCarrier :=
   BalancedTensorProduct.tmul k S₀ x a
 
+/-- The pure-tensor constructor agrees with the underlying balanced tensor product.
+This formula lets linear maps on the balanced carrier act on the bundled presentation. -/
+theorem firstLetterTensor_eq_tmul (x : V₁) (a : A) :
+    G.firstLetterTensor x a = BalancedTensorProduct.tmul k S₀ x a := by rfl
+
 /-- A pure tensor with zero generator is zero. -/
 @[simp] theorem firstLetterTensor_zero_left (a : A) : G.firstLetterTensor 0 a = 0 :=
   BalancedTensorProduct.zero_tmul k S₀ a
