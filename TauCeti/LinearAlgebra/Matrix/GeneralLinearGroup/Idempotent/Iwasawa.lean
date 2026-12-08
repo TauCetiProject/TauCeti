@@ -7,12 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Algebra.Ring.Idempotent.Units
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 public import TauCeti.RingTheory.Valuation.Pair
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
@@ -54,6 +54,10 @@ idempotent on both sides over `O` and conjugates it by an element of `N`.
   and conjugates `e` to `f`.
 * `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`: if `2` is invertible, every element
   of `N` is conjugate to its square.
+* `TauCeti.rank_eq_of_mul_eq_of_mul_eq`: matrices `p`, `q` with `p q = q` and `q p = p` have the
+  same rank.
+* `TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul`: coordinate projectors of equal
+  rank are conjugate by a permutation matrix.
 * `Subring.IsValuationPair.exists_semiconjBy` and
   `Subring.IsValuationPair.exists_mul_mem_mul_range_radicalHom`: the Iwasawa decomposition.
 
@@ -240,6 +244,36 @@ namespace Subring.IsValuationPair
 
 variable {F n : Type*} [Field F] [Fintype n] [DecidableEq n] {O : Subring F}
 
+omit [DecidableEq n] in
+/-- Two square matrices `p` and `q` with `p q = q` and `q p = p` (for idempotents, the same image)
+have the same rank. -/
+theorem _root_.TauCeti.rank_eq_of_mul_eq_of_mul_eq {R : Type*} [CommRing R] [StrongRankCondition R]
+    {p q : Matrix n n R} (hpq : p * q = q) (hqp : q * p = p) : p.rank = q.rank :=
+  le_antisymm (by simpa only [hqp] using rank_mul_le_left q p)
+    (by simpa only [hpq] using rank_mul_le_left p q)
+
+/-- Two coordinate projectors of equal rank are conjugate by a permutation matrix:
+`P⁻¹ (diagonal (s.indicator 1)) P = diagonal (T.indicator 1)` for some `P = permutationGL σ`. -/
+theorem _root_.TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul {s T : Set n}
+    (h : (diagonal (s.indicator 1) : Matrix n n F).rank =
+      (diagonal (T.indicator 1) : Matrix n n F).rank) :
+    ∃ σ : Equiv.Perm n, (((permutationGL σ)⁻¹ : GL n F) : Matrix n n F) *
+      diagonal (s.indicator 1) * ((permutationGL σ : GL n F) : Matrix n n F) =
+        diagonal (T.indicator 1) := by
+  classical
+  have h_card : T.toFinset.card = s.toFinset.card := by
+    simpa [rank_diagonal, Set.indicator_apply, Fintype.card_subtype] using h.symm
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq _ _ h_card
+  have h_mem (i : n) : σ i ∈ s ↔ i ∈ T := by
+    rw [← Set.mem_toFinset, ← hσ, Finset.mem_map_equiv, Equiv.symm_apply_apply, Set.mem_toFinset]
+  refine ⟨σ, ?_⟩
+  -- Conjugation by the permutation matrix relabels the coordinates along `σ`.
+  simp only [← map_inv, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
+    PEquiv.mul_toMatrix_toPEquiv, submatrix_submatrix, Function.comp_id, Function.id_comp,
+    Equiv.Perm.inv_def, Equiv.symm_symm, submatrix_diagonal_equiv]
+  refine congrArg diagonal (funext fun i ↦ ?_)
+  simp [Set.indicator_apply, h_mem]
+
 /-- **Iwasawa decomposition, for idempotents.** Let `O` be a valuation pair in the field `F` (for
 instance a valuation subring), `T` a set of coordinates with coordinate projector
 `p_T = diagonal (T.indicator 1)`, and `e` an idempotent matrix of the same rank as `p_T`. Then
@@ -277,33 +311,17 @@ theorem exists_semiconjBy (hO : O.IsValuationPair) {e : Matrix n n F} (he : IsId
     rw [h_eq, ← mul_assoc, he₁_idem.eq]
   have hq_e₁ : q * e₁ = e₁ := by rw [he₁, ← mul_assoc, hq_d]
   have he₁_q : e₁ * q = q := by rw [← hd_q, ← mul_assoc, he₁_d]
-  -- Hence `q` has the rank of `e`, that is of `p_T`, and a permutation `σ` carries `T` onto `s`.
+  -- Hence `q` has the rank of `e`, that is of `p_T`, and a permutation conjugates `q` to `p_T`.
   have h_rank : q.rank = p.rank := by
-    have h_e₁ : e₁.rank = e.rank := by
-      simp only [e₁, rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units a₁),
-        rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units a₁⁻¹)]
-    refine le_antisymm ?_ ?_
-    · calc q.rank = (e₁ * q).rank := by rw [he₁_q]
-        _ ≤ e₁.rank := rank_mul_le_left _ _
-        _ = p.rank := by rw [h_e₁, hT]
-    · calc p.rank = (q * e₁).rank := by rw [hq_e₁, h_e₁, hT]
-        _ ≤ q.rank := rank_mul_le_left _ _
-  have h_card : T.toFinset.card = s.toFinset.card := by
-    simpa [p, q, rank_diagonal, Set.indicator_apply, Fintype.card_subtype] using h_rank.symm
-  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq _ _ h_card
-  have h_mem (i : n) : σ i ∈ s ↔ i ∈ T := by
-    rw [← Set.mem_toFinset, ← hσ, Finset.mem_map_equiv, Equiv.symm_apply_apply, Set.mem_toFinset]
+    rw [← rank_eq_of_mul_eq_of_mul_eq he₁_q hq_e₁, hT]
+    simp only [e₁, rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units a₁),
+      rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units a₁⁻¹)]
+  obtain ⟨σ, hσ⟩ := exists_permutationGL_inv_mul_diagonal_indicator_mul h_rank
   set P : GL n F := permutationGL σ
+  -- `hσ` restated with the local names `q` and `p` of the two coordinate projectors.
+  have hPq : ((P⁻¹ : GL n F) : Matrix n n F) * q * P = p := hσ
   have hP : P ∈ (GeneralLinearGroup.map (n := n) O.subtype).range :=
     ⟨permutationGL σ, map_permutationGL _ σ⟩
-  -- Conjugation by the permutation matrix `P` relabels the coordinates along `σ`.
-  have hPq : (P⁻¹ : GL n F) * q * P = p := by
-    simp only [P, q, ← map_inv, permutationGL_coe, Equiv.Perm.permMatrix,
-      PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, submatrix_submatrix,
-      Function.comp_id, Function.id_comp, Equiv.Perm.inv_def, Equiv.symm_symm,
-      submatrix_diagonal_equiv]
-    refine congrArg diagonal (funext fun i ↦ ?_)
-    simp [Set.indicator_apply, h_mem]
   -- `e₂ = P⁻¹ e₁ P` has the image of `p_T`, so the radical of `p_T` conjugates `p_T` to `e₂`.
   set e₂ : Matrix n n F := (P⁻¹ : GL n F) * e₁ * P
   have hp_e₂ : p * e₂ = e₂ := by simp [← hPq, e₂, mul_assoc, ← mul_assoc q, hq_e₁]
