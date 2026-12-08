@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Complex.Pick.InverseStep
 import Mathlib.Data.Fintype.Option
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
@@ -20,8 +19,9 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 For points `z i` of the open unit disc and complex numbers `w i`, indexed by a finite type, some
 Schur function `f` has `f (z i) = w i` for every `i` if and only if the Pick matrix
 `((1 - w i * conj (w j)) / (1 - z i * conj (z j)))` is positive semidefinite. The points need not
-be distinct. When they are distinct, the interpolant is unique on the disc exactly when the Pick
-matrix is not positive definite.
+be distinct. When they are distinct, any two Schur interpolants agree on the disc exactly when the
+Pick matrix is not positive definite; in particular, an interpolant exists and is unique on the disc
+exactly when the Pick matrix is positive semidefinite but not positive definite.
 
 ## Main definitions
 
@@ -59,8 +59,8 @@ takes the values `w j / z j`.
 
 Uniqueness follows the same induction. Each of these steps is a bijection between the Schur
 interpolants of the two problems that respects agreement on the disc, and positive definiteness is
-transferred along the same congruences, a positive definite Schur complement being a positive
-semidefinite one with nonzero determinant. If `‖w none‖ = 1` at some stage, every interpolant of
+transferred along the same congruences and through the Schur complement
+(`Matrix.posDef_fromBlocks₂₂_iff`). If `‖w none‖ = 1` at some stage, every interpolant of
 that stage is the constant `w none` on the disc and the diagonal entry at `none` vanishes. If no
 stage reaches the circle, the empty problem at the end has the two interpolants `0` and `1 / 2`.
 
@@ -157,6 +157,16 @@ theorem pickMatrix_moebius_left_apply {a : ℂ} (ha : 1 - ‖a‖ ^ 2 ≠ 0) {z 
     Complex.ofReal_inv, ← ha']
   field_simp
 
+/-- `pickMatrix_moebius_left_apply` for points and a parameter in the open unit disc. -/
+private theorem pickMatrix_moebius_left_apply_of_norm_lt_one {a : ℂ} (ha : ‖a‖ < 1)
+    {z : ι → ℂ} (hz : ∀ i, ‖z i‖ < 1) (w : ι → ℂ) (i j : ι) :
+    pickMatrix (fun i ↦ (z i - a) / (1 - conj a * z i)) w i j =
+      ((1 - ‖a‖ ^ 2)⁻¹ : ℝ) * ((1 - conj a * z i) * pickMatrix z w i j *
+        conj (1 - conj a * z j)) :=
+  pickMatrix_moebius_left_apply (one_sub_sq_norm_pos_of_norm_lt_one ha).ne' w
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
+
 /-- Moving the points by the disc automorphism `φ_a` changes the Pick matrix by a congruence, so
 it does not change positive semidefiniteness. -/
 theorem posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
@@ -165,9 +175,7 @@ theorem posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
       (pickMatrix z w).PosSemidef :=
   posSemidef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr (one_sub_sq_norm_pos_of_norm_lt_one ha))
     (fun i ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha)
-    fun _ _ ↦ pickMatrix_moebius_left_apply (one_sub_sq_norm_pos_of_norm_lt_one ha).ne' w
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
+    (pickMatrix_moebius_left_apply_of_norm_lt_one ha hz w)
 
 /-- Moving the points by the disc automorphism `φ_a` changes the Pick matrix by a congruence, so
 it does not change positive definiteness. -/
@@ -177,9 +185,7 @@ theorem posDef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
       (pickMatrix z w).PosDef :=
   posDef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr (one_sub_sq_norm_pos_of_norm_lt_one ha))
     (fun i ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha)
-    fun _ _ ↦ pickMatrix_moebius_left_apply (one_sub_sq_norm_pos_of_norm_lt_one ha).ne' w
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
+    (pickMatrix_moebius_left_apply_of_norm_lt_one ha hz w)
 
 /-- Moving the values by the disc automorphism `φ_b(ξ) = (ξ - b) / (1 - conj b * ξ)` multiplies
 the entry `(i, j)` of the Pick matrix by `(1 - ‖b‖ ^ 2) * e i * conj (e j)`, where
@@ -196,6 +202,17 @@ theorem pickMatrix_moebius_right_apply {b : ℂ} {z w : ι → ℂ} {i j : ι}
     ← hb', map_inv₀]
   field_simp
 
+/-- `pickMatrix_moebius_right_apply` for values in the closed unit disc and a parameter in the
+open unit disc. -/
+private theorem pickMatrix_moebius_right_apply_of_norm_lt_one {b : ℂ} (hb : ‖b‖ < 1)
+    {z w : ι → ℂ} (hw : ∀ i, ‖w i‖ ≤ 1) (i j : ι) :
+    pickMatrix z (fun i ↦ (w i - b) / (1 - conj b * w i)) i j =
+      ((1 - ‖b‖ ^ 2 : ℝ) : ℂ) * ((1 - conj b * w i)⁻¹ * pickMatrix z w i j *
+        conj (1 - conj b * w j)⁻¹) :=
+  pickMatrix_moebius_right_apply
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
+
 /-- Moving the values by the disc automorphism `φ_b` changes the Pick matrix by a congruence
 when every value lies in the closed unit disc, so it does not change positive
 semidefiniteness. -/
@@ -205,9 +222,7 @@ theorem posSemidef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1)
       (pickMatrix z w).PosSemidef :=
   posSemidef_iff_of_apply_eq_mul_mul_conj (one_sub_sq_norm_pos_of_norm_lt_one hb)
     (fun i ↦ inv_ne_zero (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb))
-    fun _ _ ↦ pickMatrix_moebius_right_apply
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
+    (pickMatrix_moebius_right_apply_of_norm_lt_one hb hw)
 
 /-- Moving the values by the disc automorphism `φ_b` changes the Pick matrix by a congruence
 when every value lies in the closed unit disc, so it does not change positive definiteness. -/
@@ -217,9 +232,7 @@ theorem posDef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1)
       (pickMatrix z w).PosDef :=
   posDef_iff_of_apply_eq_mul_mul_conj (one_sub_sq_norm_pos_of_norm_lt_one hb)
     (fun i ↦ inv_ne_zero (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb))
-    fun _ _ ↦ pickMatrix_moebius_right_apply
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
-      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
+    (pickMatrix_moebius_right_apply_of_norm_lt_one hb hw)
 
 /-- Interpolation is unchanged when the points are moved by the disc automorphism `φ_a`. -/
 theorem exists_interpolating_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
@@ -314,6 +327,22 @@ theorem pickMatrix_sub_ones_mul_conjTranspose_apply {z w : ι → ℂ} {i j : ι
   field_simp
   ring
 
+/-- `pickMatrix_sub_ones_mul_conjTranspose_apply` for the points `z (some j)`, nonzero and in the
+open unit disc, written as a congruence with factor `1`. -/
+private theorem pickMatrix_sub_ones_mul_conjTranspose_apply_of_norm_lt_one {z w : Option ι → ℂ}
+    (hz : ∀ j, z (some j) ≠ 0) (hz₁ : ∀ j, ‖z (some j)‖ < 1) (i j : ι) :
+    (pickMatrix (z ∘ some) (w ∘ some) -
+        (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ) * (1 : Matrix PUnit PUnit ℂ)⁻¹ *
+          (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ)ᴴ) i j =
+      ((1 : ℝ) : ℂ) * (z (some i) * pickMatrix (z ∘ some) (fun j ↦ w (some j) / z (some j)) i j *
+        conj (z (some j))) := by
+  have hij : 1 - z (some i) * conj (z (some j)) ≠ 0 := by
+    rw [mul_comm]
+    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
+  have h := pickMatrix_sub_ones_mul_conjTranspose_apply (z := z ∘ some) (w := w ∘ some)
+    (hz i) (hz j) hij
+  simpa only [Function.comp_apply, Complex.ofReal_one, one_mul] using h
+
 /-- A Pick matrix whose point `z none` and value `w none` are `0` is positive semidefinite exactly
 when the Pick matrix of the other points and the values `w j / z j` is. -/
 theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
@@ -325,13 +354,8 @@ theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
   have : Invertible (1 : Matrix PUnit PUnit ℂ) := invertibleOne
   rw [← posSemidef_submatrix_equiv (Equiv.optionEquivSumPUnit.{0} ι).symm,
     pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀, PosDef.fromBlocks₂₂ _ _ PosDef.one]
-  refine posSemidef_iff_of_apply_eq_mul_mul_conj one_pos (fun j ↦ hz j) fun i j ↦ ?_
-  have hij : 1 - z (some i) * conj (z (some j)) ≠ 0 := by
-    rw [mul_comm]
-    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
-  have h := pickMatrix_sub_ones_mul_conjTranspose_apply (z := z ∘ some) (w := w ∘ some)
-    (hz i) (hz j) hij
-  simpa only [Function.comp_apply, RCLike.ofReal_one, one_mul] using h
+  exact posSemidef_iff_of_apply_eq_mul_mul_conj one_pos hz
+    (pickMatrix_sub_ones_mul_conjTranspose_apply_of_norm_lt_one hz hz₁)
 
 /-- A Pick matrix on finitely many points whose point `z none` and value `w none` are `0` is
 positive definite exactly when the Pick matrix of the other points and the values `w j / z j` is. -/
@@ -341,22 +365,11 @@ theorem posDef_pickMatrix_option_zero_iff [Finite ι] {z w : Option ι → ℂ}
     (pickMatrix z w).PosDef ↔
       (pickMatrix (z ∘ some) fun j ↦ w (some j) / z (some j)).PosDef := by
   classical
-  have := Fintype.ofFinite ι
   have : Invertible (1 : Matrix PUnit PUnit ℂ) := invertibleOne
-  -- Over a finite index type, positive definite means positive semidefinite and nonsingular.
   rw [← posDef_submatrix_equiv (Equiv.optionEquivSumPUnit.{0} ι).symm,
-    pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀,
-    posDef_iff_posSemidef_and_mulVec_injective, mulVec_injective_iff_isUnit, isUnit_iff_isUnit_det,
-    PosDef.fromBlocks₂₂ _ _ PosDef.one, det_fromBlocks_one₂₂, inv_one, Matrix.mul_one,
-    ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit,
-    ← posDef_iff_posSemidef_and_mulVec_injective]
-  refine posDef_iff_of_apply_eq_mul_mul_conj one_pos (fun j ↦ hz j) fun i j ↦ ?_
-  have hij : 1 - z (some i) * conj (z (some j)) ≠ 0 := by
-    rw [mul_comm]
-    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
-  have h := pickMatrix_sub_ones_mul_conjTranspose_apply (z := z ∘ some) (w := w ∘ some)
-    (hz i) (hz j) hij
-  simpa only [inv_one, Matrix.mul_one, Function.comp_apply, RCLike.ofReal_one, one_mul] using h
+    pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀, posDef_fromBlocks₂₂_iff _ _ PosDef.one]
+  exact posDef_iff_of_apply_eq_mul_mul_conj one_pos hz
+    (pickMatrix_sub_ones_mul_conjTranspose_apply_of_norm_lt_one hz hz₁)
 
 /-- Pick's theorem for every injective family `z` of points in the open unit disc. -/
 private def PickIff (α : Type*) : Prop :=
