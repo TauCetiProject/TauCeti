@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 
 /-!
@@ -60,9 +61,9 @@ is the real part of that of the end coordinate
 part is the angular form `dt_q` carrying the perturbation. So the weighted field `θ = e^g η`
 satisfies the Cauchy–Riemann equation `∂s θ + (∂t θ) ∘ i = 0` on `S`. On the input ends `g ≤ 0`,
 since `c_q ≤ 0`, and on the output end `g ≤ log (1 + |w|)`, since `c_q ≥ -2π`
-(`TauCeti.Floer.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`); so `e^{2g} ≤ (1 + |w|)²`,
-and `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
-(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le`).
+(`TauCeti.ThricePuncturedSphere.Puncture.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`);
+so `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
+(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log`).
 
 The kernel of `D`, which then determines its index, is not computed here.
 
@@ -81,41 +82,6 @@ noncomputable section
 
 open Complex Real Function Set Filter MeasureTheory
 open scoped Topology InnerProductSpace ENNReal Manifold
-
-namespace TauCeti.Floer
-
-open ThricePuncturedSphere ThricePuncturedSphere.Puncture
-
-/-- **The output end term of the model exponents.** For a slope `b ≥ -2π`, the term
-`-b G(-s_∞ - 1)` of the output end at `∞` is at most `log (1 + |w|)`, where `s_∞` is the
-longitudinal coordinate of that end, so that `-s_∞ = log |w / 2| / 2π`, and `G` is the primitive
-of the smooth transition vanishing on `(-∞, 0]` (`TauCeti.smoothTransitionIntegral`). -/
-theorem neg_mul_smoothTransitionIntegral_endCoord_inf_le_log {b : ℝ} (hb : -(2 * π) ≤ b)
-    (w : ℂ) : -(b * smoothTransitionIntegral (-(inf.endCoord w).re - 1)) ≤ Real.log (1 + ‖w‖) := by
-  rw [← neg_mul, re_endCoord, endCenter_inf, endScale_inf, sub_zero, neg_div, neg_neg]
-  set x := Real.log ‖w / 2‖ / (2 * π) - 1
-  have hlog : 0 ≤ Real.log (1 + ‖w‖) := Real.log_nonneg (by linarith [norm_nonneg w])
-  rcases le_total 0 (-b) with - | hb'
-  · have hlw : Real.log ‖w / 2‖ ≤ Real.log (1 + ‖w‖) := by
-      rcases eq_or_ne w 0 with rfl | hw0
-      · simp
-      · refine Real.log_le_log (norm_pos_iff.2 (div_ne_zero hw0 two_ne_zero)) ?_
-        rw [norm_div, Complex.norm_two]
-        linarith [norm_nonneg w]
-    have hx : 2 * π * max x 0 ≤ Real.log (1 + ‖w‖) := by
-      rcases le_total x 0 with h | h
-      · simpa [max_eq_right h] using hlog
-      · rw [max_eq_left h]
-        have := Real.pi_pos
-        calc 2 * π * x = Real.log ‖w / 2‖ - 2 * π := by simp only [x]; field_simp
-          _ ≤ Real.log (1 + ‖w‖) := by linarith
-    calc -b * smoothTransitionIntegral x ≤ 2 * π * max x 0 :=
-          mul_le_mul (by linarith) (smoothTransitionIntegral_le_max x)
-            (smoothTransitionIntegral_nonneg x) (by positivity)
-      _ ≤ Real.log (1 + ‖w‖) := hx
-  · exact (mul_nonpos_of_nonpos_of_nonneg hb' (smoothTransitionIntegral_nonneg x)).trans hlog
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -168,23 +134,17 @@ private theorem hasFDerivAt_modelWeight (c : Puncture → ℝ) {w : ℂ} (hw : w
   exact HasFDerivAt.fun_sum fun q _ ↦ hq q
 
 /-- **The weight on the input ends and at the output end.** If `c_q ≤ 0` on the input ends and
-`c_q ≥ -2π` on the output end, then `e^{2g} ≤ (1 + |w|)²`. -/
-private theorem exp_two_mul_modelWeight_le {c : Puncture → ℝ} (hc₀ : c zero ≤ 0)
+`c_q ≥ -2π` on the output end, then `g ≤ log (1 + |w|)`. -/
+private theorem modelWeight_le_log {c : Puncture → ℝ} (hc₀ : c zero ≤ 0)
     (hc₁ : c one ≤ 0) (hc : -(2 * π) ≤ c inf) (w : ℂ) :
-    Real.exp (2 * modelWeight c w) ≤ (1 + ‖w‖) ^ 2 := by
+    modelWeight c w ≤ Real.log (1 + ‖w‖) := by
   -- The output end contributes at most `log (1 + |w|)`, the input ends at most `0`.
-  have hle : modelWeight c w ≤ Real.log (1 + ‖w‖) := by
-    rw [modelWeight, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
-    refine Finset.sum_le_sum fun q _ ↦ ?_
-    rcases q with _ | _ | _
-    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (smoothTransitionIntegral_nonneg _)
-    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₁ (smoothTransitionIntegral_nonneg _)
-    · simpa using neg_mul_smoothTransitionIntegral_endCoord_inf_le_log hc w
-  calc Real.exp (2 * modelWeight c w) ≤ Real.exp (2 * Real.log (1 + ‖w‖)) :=
-        Real.exp_le_exp.2 (by linarith)
-    _ = (1 + ‖w‖) ^ 2 := by
-        rw [mul_comm, Real.exp_mul, Real.exp_log (by positivity)]
-        norm_cast
+  rw [modelWeight, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
+  refine Finset.sum_le_sum fun q _ ↦ ?_
+  rcases q with _ | _ | _
+  · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (smoothTransitionIntegral_nonneg _)
+  · simpa using mul_nonpos_of_nonpos_of_nonneg hc₁ (smoothTransitionIntegral_nonneg _)
+  · simpa using neg_mul_smoothTransitionIntegral_endCoord_inf_le_log hc w
 
 attribute [local instance] InnerProductSpace.complexToReal
 
@@ -305,10 +265,10 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_pairOfPants_div_two_mul_n
     rw [thricePuncturedSphereReal_def, Set.mem_ofPred_eq]
     simp [not_or]
   rw [hS] at hη hD hi ⊢
-  exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le
+  exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log
     (Set.toFinite _) (fun w hw ↦ hasFDerivAt_modelWeight c (by simpa [not_or] using hw)) hη
     (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero c (hη z hz) (hD z hz))
-    (fun w _ ↦ exp_two_mul_modelWeight_le hc₀ hc₁ hc w) hi
+    (fun w _ ↦ modelWeight_le_log hc₀ hc₁ hc w) hi
 
 /-! ### The model operator -/
 

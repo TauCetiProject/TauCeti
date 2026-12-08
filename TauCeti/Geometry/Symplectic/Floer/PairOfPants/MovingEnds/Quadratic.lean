@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Quadratic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
@@ -60,9 +60,9 @@ the input end `i`, read through `w ↦ (w - c i) / a i` in the end at `0` of the
 (`TauCeti.smoothTransitionIntegral`). So the weighted field `e^g η` satisfies the Cauchy–Riemann
 equation on `U`. On the input ends `b_i G(s_i - 1) ≤ 0`, since `b_i ≤ 0`, and the output term is at
 most `log (1 + |w|)`, since `b_∞ ≥ -2π`
-(`TauCeti.Floer.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`); so `e^{2g} ≤ (1 + |w|)²`,
-and `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
-(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le`).
+(`TauCeti.ThricePuncturedSphere.Puncture.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`);
+so `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
+(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log`).
 
 The kernel of `D`, which then determines its index, is not computed here.
 
@@ -217,27 +217,20 @@ private theorem hasFDerivAt_modelWeight (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     hasFDerivAt_input (c i) (a i) (ha i) (b i) (hw i)).add (hasFDerivAt_output bout w)
   refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
   · rw [modelSlope, Fintype.sum_option, add_comm]
-    rfl
+    simp only [modelRate, modelCenter]
   · simp only [modelWeight, Pi.add_apply, sub_eq_add_neg]
 
 /-- **The weight on the input ends and at the output end.** If `b_i ≤ 0` on every input end and
-`b_∞ ≥ -2π` on the output end, then `e^{2g} ≤ (1 + |w|)²`. -/
-private theorem exp_two_mul_modelWeight_le {b : ι → ℝ} {bout : ℝ} (hb : ∀ i, b i ≤ 0)
-    (hbout : -(2 * π) ≤ bout) (w : ℂ) :
-    Real.exp (2 * modelWeight c a b bout w) ≤ (1 + ‖w‖) ^ 2 := by
+`b_∞ ≥ -2π` on the output end, then `g ≤ log (1 + |w|)`. -/
+private theorem modelWeight_le_log {b : ι → ℝ} {bout : ℝ} (hb : ∀ i, b i ≤ 0)
+    (hbout : -(2 * π) ≤ bout) (w : ℂ) : modelWeight c a b bout w ≤ Real.log (1 + ‖w‖) := by
   -- The input ends contribute at most `0`, the output end at most `log (1 + |w|)`.
   have hin : ∑ i, b i * smoothTransitionIntegral ((zero.endCoord ((w - c i) / a i)).re - 1) ≤ 0 :=
     Finset.sum_nonpos fun i _ ↦
       mul_nonpos_of_nonpos_of_nonneg (hb i) (smoothTransitionIntegral_nonneg _)
-  have hle : modelWeight c a b bout w ≤ Real.log (1 + ‖w‖) := by
-    have := neg_mul_smoothTransitionIntegral_endCoord_inf_le_log hbout w
-    rw [modelWeight]
-    linarith
-  calc Real.exp (2 * modelWeight c a b bout w) ≤ Real.exp (2 * Real.log (1 + ‖w‖)) :=
-        Real.exp_le_exp.2 (by linarith)
-    _ = (1 + ‖w‖) ^ 2 := by
-        rw [mul_comm, Real.exp_mul, Real.exp_log (by positivity)]
-        norm_cast
+  have := neg_mul_smoothTransitionIntegral_endCoord_inf_le_log hbout w
+  rw [modelWeight]
+  linarith
 
 attribute [local instance] InnerProductSpace.complexToReal
 
@@ -327,13 +320,6 @@ private theorem isComplexLinearMap_perturbedFDeriv_model (ha : ∀ i, a i ≠ 0)
   rw [perturbedFDeriv_model ha, ContinuousLinearMap.toLinearMap_zero]
   exact isComplexLinearMap_zero _ _
 
-/-- The slice defect of the constant map `0` for the vector field of a quadratic Hamiltonian
-`k ‖y‖²` vanishes. -/
-private theorem sliceDefect_mul_norm_sq_zero (k : ℝ) (φ : ℝ × ℝ → ℝ × ℝ) (ζ : ℝ × ℝ) :
-    sliceDefect (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-      fun y ↦ k * ‖y‖ ^ 2) ((fun _ ↦ (0 : F)) ∘ φ) ζ = 0 := by
-  simp [sliceDefect_def, Function.comp_def]
-
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The Hamiltonian `H'(t, y) = -H_∞(-t, y)` of the output end, read in its positive end chart, is
 `-(b_∞ / 2) ‖y‖²`. -/
@@ -349,6 +335,14 @@ private theorem contDiff_uncurry_model (b : ℝ) {n : ℕ∞} :
     ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ b / 2 * ‖y‖ ^ 2) :=
   contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b) contDiff_const
 
+omit [FiniteDimensional ℂ F] in
+/-- The model perturbation, evaluated on a tangent vector `v`, is jointly smooth off the centers. -/
+private theorem contDiffAt_uncurry_modelPerturbation (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ)
+    (v : ℂ) {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i})
+    (x : F) : ContDiffAt ℝ n (uncurry (modelPerturbation c a b bout v)) (z, x) :=
+  contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
+    (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz x v
+
 /-- The coefficient field of the quadratic model operator on conformal jets is essentially
 bounded. -/
 private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
@@ -357,6 +351,9 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
       modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
       (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
+  -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
+  have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
   refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F)
     (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
@@ -366,18 +363,16 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
-      (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz 0 1)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
-      (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz 0 I)
+    (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout 1 hz 0)
+    (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout I hz 0)
     (fun _ _ ↦ contDiffAt_const) (fun _ ζ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
     (fun ζ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
     (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
     (tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
   · intro i
-    simp only [sliceDefect_mul_norm_sq_zero]
+    simp only [Function.comp_def, hdef, Pi.zero_apply]
     exact tendsto_const_nhds.tendstoUniformlyOn_const _
-  · simp only [← neg_mul, sliceDefect_mul_norm_sq_zero]
+  · simp only [← neg_mul, Function.comp_def, hdef, Pi.zero_apply]
     exact tendsto_const_nhds.tendstoUniformlyOn_const _
 
 /-! ### The cokernel of the model operator -/
@@ -423,10 +418,10 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_model_eq_zero (ha : ∀ i
     simp [eq_comm]
   have hw (w : ℂ) (hw : w ∉ Set.range c) : ∀ i, w ≠ c i := fun i h ↦ hw ⟨i, h.symm⟩
   rw [hU] at hη hD hi ⊢
-  exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le
+  exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log
     (Set.finite_range c) (fun w hw' ↦ hasFDerivAt_modelWeight ha b bout (hw w hw')) hη
     (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero ha b bout (hη z hz) (hD z hz))
-    (fun w _ ↦ exp_two_mul_modelWeight_le hb hbout w) hi
+    (fun w _ ↦ modelWeight_le_log hb hbout w) hi
 
 /-! ### The model operator -/
 
@@ -463,12 +458,8 @@ theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     obtain ⟨η, hηc, hηae, hD⟩ := exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero
       hρ (fun _ _ ↦ contDiffAt_const)
       (fun _ _ ↦ by ext v; simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul])
-      (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
-        (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz
-        0 1)
-      (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
-        (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz
-        0 I)
+      (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout 1 hz 0)
+      (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout I hz 0)
       (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model ha hsep hout b bout) hh
     have hη (z : ℝ × ℝ) (hz : z ∈ U) : DifferentiableAt ℝ η z :=
       (hηc.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt two_ne_zero
@@ -479,26 +470,6 @@ theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
   have htop := Submodule.topologicalClosure_eq_top_iff.2 hbot
   rw [DenseRange, dense_iff_closure_eq, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
     ← Submodule.topologicalClosure_coe, htop, Submodule.top_coe]
-
-/-- The suspension of the quadratic Hamiltonian `G = k ‖y‖²` has a Lipschitz constant for which the
-origin is a nondegenerate fixed point of its time-one map, when `k ∉ πℤ`. Stated for any `G` equal
-to `k ‖y‖²`, so that it applies to Hamiltonians given in another syntactic form. -/
-private theorem exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq {k : ℝ}
-    (hk : ∀ m : ℤ, k ≠ m * π) {G : ℝ → F → ℝ} (hG : G = fun _ y ↦ k * ‖y‖ ^ 2) :
-    ∃ (L : ℝ≥0) (hX : LipschitzWith L ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-      G)), IsNondegenerateFixedPt 𝓘(ℝ, F)
-        ((imInnerSymplecticForm F).timeDependentHamiltonianFlow G hX 0 1) 0 := by
-  subst hG
-  exact ⟨_, lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq k,
-    isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero k _
-      fun m hm ↦ hk m (by simpa using hm)⟩
-
-/-- The constant orbit `0` is a one-periodic orbit of every quadratic Hamiltonian `k ‖y‖²`. -/
-private theorem hasDerivAt_zero_mul_norm_sq (k t : ℝ) :
-    HasDerivAt (fun _ ↦ (0 : F))
-      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ k * ‖y‖ ^ 2) 0) t := by
-  rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simpa using hasDerivAt_const t (0 : F)
 
 /-- **The quadratic model on a sphere with moving input ends is Fredholm.** Let the input ends
 have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside the disc
@@ -520,37 +491,39 @@ theorem isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
         (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).IsFredholm := by
   -- The origin is a nondegenerate orbit of `(b_i / 2) ‖y‖²` and of `-(b_∞ / 2) ‖y‖²`.
-  have hnd (i : ι) := exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq (F := F)
-    (k := b i / 2) (fun m hm ↦ hb' i m (by linarith)) rfl
+  have hnd (i : ι) := exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq (G := F)
+    (a := b i / 2) (fun m hm ↦ hb' i m (by linarith))
   choose L hX hnd using hnd
-  obtain ⟨Lout, hXout, hndout⟩ := exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq
-    (F := F) (k := -(bout / 2)) (fun m hm ↦ hbout' (-m) (by push_cast; linarith))
-    (neg_div_two_mul_norm_sq_output bout)
+  have hndout := exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq (G := F)
+    (a := -(bout / 2)) (fun m hm ↦ hbout' (-m) (by push_cast; linarith))
+  rw [← neg_div_two_mul_norm_sq_output] at hndout
+  obtain ⟨Lout, hXout, hndout⟩ := hndout
+  -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
+  have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
   refine isFredholm_floerConformalSobolevOperator_of_movingEnds (imInnerSymplecticForm F)
     (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
     (contDiff_uncurry_model bout) ha hsep hout hX (x := fun _ _ ↦ 0)
-    (fun i t ↦ hasDerivAt_zero_mul_norm_sq (b i / 2) t) hnd
+    (fun i ↦ hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (b i / 2)) hnd
     (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) hXout (xout := fun _ ↦ 0) (fun t ↦ ?_) hndout
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
     (fun _ ↦ imInnerSymplecticForm_compatible)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
-      (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz 0 1)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
-      (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz 0 I)
+    (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout 1 hz 0)
+    (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout I hz 0)
     (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ imInnerSymplecticForm_compatible)
     (fun _ _ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
     (fun _ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
     (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) (fun i ↦ ?_)
     (tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
   · simp only [← neg_mul]
-    exact hasDerivAt_zero_mul_norm_sq _ t
-  · simp only [sliceDefect_mul_norm_sq_zero]
+    exact hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq _ t
+  · simp only [Function.comp_def, hdef, Pi.zero_apply]
     exact tendsto_const_nhds.tendstoUniformlyOn_const _
-  · simp only [← neg_mul, sliceDefect_mul_norm_sq_zero]
+  · simp only [← neg_mul, Function.comp_def, hdef, Pi.zero_apply]
     exact tendsto_const_nhds.tendstoUniformlyOn_const _
 
 /-- **The quadratic model on a sphere with moving input ends is onto.** Let the input ends have

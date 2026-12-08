@@ -135,6 +135,14 @@ theorem hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq (a : ℝ) :
   funext z
   simp [AlmostComplexStructure.ofComplexModule_apply, mul_smul, ← Complex.coe_smul]
 
+/-- The constant loop at the origin is a one-periodic orbit of `a ‖z‖²`: the vector field vanishes
+there. -/
+theorem hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (a t : ℝ) :
+    HasDerivAt (fun _ : ℝ ↦ (0 : G))
+      ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) 0) t := by
+  rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
+  simpa using hasDerivAt_const t (0 : G)
+
 /-- The time suspension of the Hamiltonian vector field of `a ‖z‖²` is Lipschitz with constant
 `2 |a|`, so its evolution is defined for all times. -/
 theorem lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (a : ℝ) :
@@ -281,6 +289,19 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (a 
         0).hasFDerivAt.hasMFDerivAt.mdifferentiableAt,
     fun v hv ↦ ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).1
       hv).resolve_right fun ⟨k, hk⟩ ↦ h k hk⟩
+
+/-- If `a` is not a multiple of `π`, the suspension of `a ‖z‖²` has a Lipschitz constant for which
+the origin is a nondegenerate fixed point of the time-one map. This is the form in which Fredholm
+theorems for Floer operators with nondegenerate ends take a quadratic Hamiltonian. -/
+theorem exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq {a : ℝ}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi) :
+    ∃ (K : ℝ≥0) (hX : LipschitzWith K
+      ((imInnerSymplecticForm G).timeDependentHamiltonianSuspension fun _ y ↦ a * ‖y‖ ^ 2)),
+      IsNondegenerateFixedPt 𝓘(ℝ, G)
+        ((imInnerSymplecticForm G).timeDependentHamiltonianFlow (fun _ y ↦ a * ‖y‖ ^ 2) hX 0 1) 0 :=
+  ⟨_, lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq a,
+    isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero a _
+      fun k hk ↦ ha k (by simpa using hk)⟩
 
 /-- **Nondegeneracy of the origin.** On a nonzero complex inner product space, the origin is a
 nondegenerate fixed point of the evolution of `a ‖z‖²` from time `s` to time `t` exactly when

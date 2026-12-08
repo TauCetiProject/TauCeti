@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
@@ -34,8 +34,8 @@ coordinates of the ends, and their cokernel elements are such covector fields.
 Combined with Liouville's theorem in weighted `L²` off a finite set
 (`TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq`), this gives
 a vanishing theorem: if `η` solves the equation off a finite set `S`, is square integrable there,
-and `e^{2g} ≤ (1 + |w|)²` off `S`, then `η` vanishes off `S`
-(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le`). It
+and `g ≤ log (1 + |w|)` off `S`, then `η` vanishes off `S`
+(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log`). It
 is stated in the real coordinates `ℝ × ℝ ≃ ℂ`, in which cokernel elements of Floer operators are
 given.
 
@@ -55,37 +55,37 @@ namespace TauCeti.HolomorphicFunctions
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- If `e^{2g} ≤ (1 + |w|)²`, the complex-linear extension of the covector `e^g η`, evaluated at
-`v`, satisfies `‖·‖² / (1 + |w|)² ≤ ‖v‖² ‖η‖²`. -/
+/-- If `g ≤ log (1 + |w|)`, the complex-linear extension of the covector `e^g η`, evaluated at `v`,
+satisfies `‖·‖² / (1 + |w|)² ≤ ‖v‖² ‖η‖²`. -/
 private theorem norm_sq_extendRCLike_exp_smul_div_le {w : ℂ} {g : ℝ}
-    (hw : Real.exp (2 * g) ≤ (1 + ‖w‖) ^ 2) (η : F →L[ℝ] ℝ) (v : F) :
+    (hw : g ≤ Real.log (1 + ‖w‖)) (η : F →L[ℝ] ℝ) (v : F) :
     ‖StrongDual.extendRCLike (𝕜 := ℂ) (Real.exp g • η) v‖ ^ 2 / (1 + ‖w‖) ^ 2 ≤
       ‖v‖ ^ 2 * ‖η‖ ^ 2 := by
   have hn : ‖StrongDual.extendRCLike (𝕜 := ℂ) (Real.exp g • η) v‖ ≤
       Real.exp g * ‖η‖ * ‖v‖ := by
     refine (StrongDual.norm_extendRCLike_bound (𝕜 := ℂ) _ v).trans_eq ?_
     rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  have hexp : Real.exp g ^ 2 ≤ (1 + ‖w‖) ^ 2 := by
-    rwa [sq, ← Real.exp_add, ← two_mul]
+  have hexp : Real.exp g ≤ 1 + ‖w‖ :=
+    (Real.exp_le_exp.2 hw).trans_eq (Real.exp_log (by positivity))
   rw [div_le_iff₀ (by positivity)]
   calc _ ≤ (Real.exp g * ‖η‖ * ‖v‖) ^ 2 := by gcongr
     _ = ‖v‖ ^ 2 * ‖η‖ ^ 2 * Real.exp g ^ 2 := by ring
     _ ≤ ‖v‖ ^ 2 * ‖η‖ ^ 2 * (1 + ‖w‖) ^ 2 := by gcongr
 
 /-- **Vanishing of square-integrable solutions, in real coordinates.** Let `S ⊆ ℂ` be finite, let
-`g : ℂ → ℝ` have derivative `g' w` at every `w ∉ S` with `e^{2g(w)} ≤ (1 + |w|)²` there, and let the
+`g : ℂ → ℝ` have derivative `g' w` at every `w ∉ S` with `g(w) ≤ log (1 + |w|)` there, and let the
 covector field `η : ℝ × ℝ → F →L[ℝ] ℝ`, read in the real coordinates `ℝ × ℝ ≃ ℂ`
 (`Complex.equivRealProdCLM`), be real-differentiable off `S` with
 `∂ₓ η + (∂_y η) ∘ i + g'(1) η + g'(i) η ∘ i = 0` there. If `‖η‖²` is integrable off `S`, then `η`
 vanishes off `S`: Liouville's theorem in weighted `L²` applies to the holomorphic functions
 `e^g (η v - i η (i v))`. -/
-theorem eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le {S : Set ℂ} (hS : S.Finite)
+theorem eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log {S : Set ℂ} (hS : S.Finite)
     {g : ℂ → ℝ} {g' : ℂ → ℂ →L[ℝ] ℝ} (hg : ∀ w ∉ S, HasFDerivAt g (g' w) w)
     {η : ℝ × ℝ → F →L[ℝ] ℝ} (hη : ∀ z, equivRealProdCLM.symm z ∉ S → DifferentiableAt ℝ η z)
     (hD : ∀ z, equivRealProdCLM.symm z ∉ S → ∀ u : F, fderiv ℝ η z (1, 0) u +
       g' (equivRealProdCLM.symm z) 1 * η z u + (fderiv ℝ η z (0, 1) (I • u) +
         g' (equivRealProdCLM.symm z) I * η z (I • u)) = 0)
-    (hexp : ∀ w ∉ S, Real.exp (2 * g w) ≤ (1 + ‖w‖) ^ 2)
+    (hle : ∀ w ∉ S, g w ≤ Real.log (1 + ‖w‖))
     (hi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) (equivRealProdCLM.symm ⁻¹' Sᶜ)) :
     EqOn η 0 (equivRealProdCLM.symm ⁻¹' Sᶜ) := by
   have hm : MeasurableSet Sᶜ := hS.isClosed.isOpen_compl.measurableSet
@@ -131,7 +131,7 @@ theorem eqOn_zero_preimage_of_integrableOn_sq_norm_of_exp_two_mul_le {S : Set �
         fun w _ ↦ by positivity).aestronglyMeasurable hm) ?_
     refine (ae_restrict_iff' hm).2 (Filter.Eventually.of_forall fun w hw ↦ ?_)
     rw [Real.norm_of_nonneg (by positivity)]
-    exact norm_sq_extendRCLike_exp_smul_div_le (hexp w hw) (η (equivRealProdCLM w)) v
+    exact norm_sq_extendRCLike_exp_smul_div_le (hle w hw) (η (equivRealProdCLM w)) v
   have h0 := congrArg Complex.re
     (eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq hS hf hint
       (x := equivRealProdCLM.symm z) hz)
