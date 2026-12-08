@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.InnerProductSpace.Positive
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MvPolynomial.AffineMap
+import TauCeti.Algebra.MvPolynomial.NewtonPolytope
 import TauCeti.Algebra.MvPolynomial.Support
+import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
 # Gram matrices of sums of squares of polynomials
@@ -28,10 +33,18 @@ squares of `∑_{α ∈ t} c_{iα} x^{e α}` is `∑_{α, β ∈ t} (∑ᵢ c_{i
 semidefinite `Q` is a sum `∑ₖ vₖ vₖᵀ` (Mathlib's `Matrix.posSemidef_iff_eq_sum_vecMulVec`), and `f`
 is then the sum of the squares of the polynomials `∑_{α ∈ M} vₖ(α) x^α`.
 
+Two squares do not suffice in two variables: over a formally real field, `x² + y² + 1` is not a
+sum of two squares of polynomials (`MvPolynomial.X_sq_add_X_sq_add_one_ne_sq_add_sq`). If
+`x² + y² + 1 = a² + b²`, Reznick's theorem on Newton polytopes
+(`MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`) makes `a` and `b` affine; the
+coefficients of `1, x, y` in `a` and `b` then form three orthonormal vectors `(aᵢ, bᵢ)` of the
+plane, and the determinant of their Gram matrix, the identity matrix, would be `0`.
+
 ## Main results
 
 * `MvPolynomial.sum_sq_sum_monomial`: the Gram expansion of a sum of squares of sums of monomials.
 * `MvPolynomial.exists_sum_sq_iff_exists_posSemidef`: the Gram matrix criterion.
+* `MvPolynomial.X_sq_add_X_sq_add_one_ne_sq_add_sq`: `x² + y² + 1` is not a sum of two squares.
 
 ## References
 
@@ -39,7 +52,7 @@ is then the sum of the squares of the polynomials `∑_{α ∈ M} vₖ(α) x^α`
   algebraic geometry: connections with quadratic forms and division algebras*, Proc. Sympos. Pure
   Math. 58.2 (1995), 103–126.
 * B. Reznick, *Some concrete aspects of Hilbert's 17th problem*, in *Real algebraic geometry and
-  ordered structures*, Contemp. Math. 253 (2000), 251–272, §5b.
+  ordered structures*, Contemp. Math. 253 (2000), 251–272, §4a and §5b.
 -/
 
 public section
@@ -92,5 +105,91 @@ theorem exists_sum_sq_iff_exists_posSemidef (f : MvPolynomial σ ℝ) (M : Finse
       exact α.property
     · rw [sum_sq_sum_monomial]
       simp [Matrix.sum_apply, vecMulVec_apply]
+
+section TwoSquares
+
+variable {R : Type*}
+
+open Finsupp in
+/-- If `x² + y² + 1 = ∑ᵢ qᵢ²`, every `qᵢ` has total degree at most `1`: twice each of its
+exponents lies in the Newton polytope of `x² + y² + 1`, the triangle with vertices `(0, 0)`,
+`(2, 0)` and `(0, 2)`. -/
+private theorem totalDegree_le_one_of_X_sq_add_X_sq_add_one_eq_sum_sq [CommSemiring R]
+    [IsFormallyReal R] {ι : Type*} {s : Finset ι} {q : ι → MvPolynomial (Fin 2) R}
+    (h : (X 0 ^ 2 + X 1 ^ 2 + 1 : MvPolynomial (Fin 2) R) = ∑ i ∈ s, q i ^ 2) {k : ι}
+    (hk : k ∈ s) : (q k).totalDegree ≤ 1 := by
+  classical
+  set S : Set (Fin 2 → ℝ) := {v | v 0 + v 1 ≤ 2}
+  have hS : Convex ℝ S := by
+    intro x hx y hy a b ha hb hab
+    simp only [S, Set.mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
+    nlinarith
+  have hN : newtonPolytope (X 0 ^ 2 + X 1 ^ 2 + 1 : MvPolynomial (Fin 2) R) ⊆ S := by
+    refine (newtonPolytope_subset_iff hS).2 fun β hβ ↦ ?_
+    rw [MvPolynomial.mem_support_iff] at hβ
+    by_cases h₀ : single 0 2 = β
+    · subst h₀; simp [S]
+    by_cases h₁ : single 1 2 = β
+    · subst h₁; simp [S]
+    by_cases h₂ : 0 = β
+    · subst h₂; simp [S]
+    simp [coeff_X_pow, coeff_one, h₀, h₁, h₂] at hβ
+  refine Finset.sup_le fun α hα ↦ ?_
+  have h2α := hN (h ▸ two_smul_exponentVector_mem_newtonPolytope s q hk hα)
+  simp only [S, Set.mem_ofPred_eq, Pi.smul_apply, TauCeti.exponentVector_apply, smul_eq_mul]
+    at h2α
+  rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl, Fin.sum_univ_two]
+  exact_mod_cast (by linarith : (α 0 : ℝ) + α 1 ≤ 1)
+
+/-- **Two squares do not suffice in two variables**: `x² + y² + 1` is not a sum of two squares of
+polynomials over a formally real field, such as `ℝ`. -/
+theorem X_sq_add_X_sq_add_one_ne_sq_add_sq [Field R] [IsFormallyReal R]
+    (a b : MvPolynomial (Fin 2) R) : X 0 ^ 2 + X 1 ^ 2 + 1 ≠ a ^ 2 + b ^ 2 := by
+  intro hab
+  have : CharZero R := CharZero.of_hasUniqueDiv R R
+  have hsum : (X 0 ^ 2 + X 1 ^ 2 + 1 : MvPolynomial (Fin 2) R) = ∑ i, ![a, b] i ^ 2 := by
+    simp [Fin.sum_univ_two, hab]
+  -- `a` and `b` are the polynomials of affine functionals `ℓ` and `m` on `R²`.
+  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one
+    (totalDegree_le_one_of_X_sq_add_X_sq_add_one_eq_sum_sq hsum (mem_univ 0))
+  obtain ⟨m, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one
+    (totalDegree_le_one_of_X_sq_add_X_sq_add_one_eq_sum_sq hsum (mem_univ 1))
+  set a₀ := ℓ 0
+  set a₁ := ℓ.linear (Pi.single 0 1)
+  set a₂ := ℓ.linear (Pi.single 1 1)
+  set b₀ := m 0
+  set b₁ := m.linear (Pi.single 0 1)
+  set b₂ := m.linear (Pi.single 1 1)
+  have hev (x y : R) :
+      x ^ 2 + y ^ 2 + 1 = (a₁ * x + a₂ * y + a₀) ^ 2 + (b₁ * x + b₂ * y + b₀) ^ 2 := by
+    have := congrArg (eval ![x, y]) hab
+    simpa [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two] using this
+  -- The values at `(0, 0)`, `(±1, 0)`, `(0, ±1)` and `(1, 1)` show that the Gram matrix of the
+  -- three vectors `(aᵢ, bᵢ)` of `R²` is the identity matrix.
+  have h₀₀ := hev 0 0
+  have h₁₀ := hev 1 0
+  have h₁₀' := hev (-1) 0
+  have h₀₁ := hev 0 1
+  have h₀₁' := hev 0 (-1)
+  have h₁₁ := hev 1 1
+  have g₀₀ : a₀ ^ 2 + b₀ ^ 2 = 1 := by linear_combination -h₀₀
+  have g₁₁ : a₁ ^ 2 + b₁ ^ 2 = 1 := by linear_combination (-(1 : R) / 2) * (h₁₀ + h₁₀') + h₀₀
+  have g₂₂ : a₂ ^ 2 + b₂ ^ 2 = 1 := by linear_combination (-(1 : R) / 2) * (h₀₁ + h₀₁') + h₀₀
+  have g₀₁ : a₀ * a₁ + b₀ * b₁ = 0 := by linear_combination (-(1 : R) / 4) * (h₁₀ - h₁₀')
+  have g₀₂ : a₀ * a₂ + b₀ * b₂ = 0 := by linear_combination (-(1 : R) / 4) * (h₀₁ - h₀₁')
+  have g₁₂ : a₁ * a₂ + b₁ * b₂ = 0 := by
+    linear_combination (-(1 : R) / 2) * h₁₁ - g₀₀ / 2 - g₁₁ / 2 - g₂₂ / 2 - g₀₁ - g₀₂
+  -- The Gram matrix of three vectors of `R²` has determinant `0`.
+  have hdet : ∀ e₀₀ e₁₁ e₂₂ e₀₁ e₀₂ e₁₂ : R, a₀ ^ 2 + b₀ ^ 2 = e₀₀ → a₁ ^ 2 + b₁ ^ 2 = e₁₁ →
+      a₂ ^ 2 + b₂ ^ 2 = e₂₂ → a₀ * a₁ + b₀ * b₁ = e₀₁ → a₀ * a₂ + b₀ * b₂ = e₀₂ →
+      a₁ * a₂ + b₁ * b₂ = e₁₂ →
+      e₀₀ * (e₁₁ * e₂₂ - e₁₂ ^ 2) - e₀₁ * (e₀₁ * e₂₂ - e₁₂ * e₀₂) +
+        e₀₂ * (e₀₁ * e₁₂ - e₁₁ * e₀₂) = 0 := by
+    rintro _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl
+    ring
+  have := hdet 1 1 1 0 0 0 g₀₀ g₁₁ g₂₂ g₀₁ g₀₂ g₁₂
+  norm_num at this
+
+end TwoSquares
 
 end MvPolynomial
