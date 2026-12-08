@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -24,6 +25,9 @@ and the comparison map is natural in the source, so the free case passes to retr
 This file also identifies Mathlib's `LinearMap.baseChangeHom` as the scalar-extension map, so
 `IsBaseChange.equiv` supplies the comparison equivalence and `IsBaseChange.equiv_tmul` evaluates
 it on pure tensors.
+
+`Module.End.baseChangeAlgEquiv` packages the endomorphism comparison as an algebra equivalence,
+with composition as multiplication, for finite projective modules.
 -/
 
 public section
@@ -107,3 +111,27 @@ theorem isBaseChange_baseChangeHom (R A M N : Type*) [CommSemiring R] [CommSemir
     ((TensorProduct.mk R A N) 1) f m).symm
 
 end LinearMap
+
+namespace Module.End
+
+variable (R S M : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module.Projective R M] [Module.Finite R M]
+
+/-- The endomorphism algebra of a finite projective module commutes with arbitrary scalar
+extension. A pure tensor `s ⊗ f` acts as `s` times the scalar extension of `f`. -/
+noncomputable def baseChangeAlgEquiv :
+    S ⊗[R] Module.End R M ≃ₐ[S] Module.End S (S ⊗[R] M) :=
+  Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
+    (LinearMap.isBaseChange_baseChangeHom R S M M).equiv
+    (by
+      intro s t f g
+      simp [IsBaseChange.equiv_tmul, LinearMap.baseChange_mul, smul_smul, mul_comm])
+    (by simp [IsBaseChange.equiv_tmul])
+
+/-- The endomorphism scalar-extension comparison on pure tensors. -/
+@[simp]
+theorem baseChangeAlgEquiv_tmul (s : S) (f : Module.End R M) :
+    baseChangeAlgEquiv R S M (s ⊗ₜ[R] f) = s • f.baseChange S := by
+  simp [baseChangeAlgEquiv, IsBaseChange.equiv_tmul]
+
+end Module.End
