@@ -608,7 +608,7 @@ theorem comp_mfderiv_ne_zero_of_comp_bundlePullback (g : C^∞⟮J, Y; K, Z⟯)
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0 :=
-  fun p hp ↦ comp_mfderiv_ne_zero_of_comp g f hgf p (waveFrontSet_bundlePullback_subset g hg hp)
+  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p (waveFrontSet_bundlePullback_subset g hg hp)
 
 /-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4, for distributional sections of a
 vector bundle). Let `f : X → Y` and `g : Y → Z` be smooth maps and `T` a distributional section of

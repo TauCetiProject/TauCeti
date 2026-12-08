@@ -41,7 +41,7 @@ whenever `g^* T` and `(g ∘ f)^* T` are defined (`TauCeti.BundleDistribution.pu
 Hörmander I, Theorem 8.2.4). Then `f^* (g^* T)` is defined as well: pulling covectors back is
 functorial, `(g ∘ f)^* Γ = f^* (g^* Γ)` (`ContMDiffMap.covectorPullback_comp`), so a covector of
 `g^* WF(T)` in the normal set of `f` would come from a covector of `WF(T)` in the normal set of
-`g ∘ f` (`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp`). If `f` is a submersion, the
+`g ∘ f` (`ContMDiffMap.comp_mfderiv_ne_zero_of_comp`). If `f` is a submersion, the
 composition law holds for every `T` for which `g^* T` is defined
 (`TauCeti.BundleDistribution.pullback_comp_of_surjective`).
 
@@ -124,7 +124,7 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_pullback`,
   `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`: the wave front set of `f^* T` lies in
   the pullback `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}` of that of `T`.
-* `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp`: if no covector of `Γ` lies in the
+* `ContMDiffMap.comp_mfderiv_ne_zero_of_comp`: if no covector of `Γ` lies in the
   normal set of `g ∘ f`, then no covector of `g^* Γ` lies in the normal set of `f`;
   `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_pullback`: so `f^* (g^* T)` is defined
   whenever `g^* T` and `(g ∘ f)^* T` are.
@@ -200,8 +200,9 @@ omit [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y
 theorem covectorPullback_id (Γ : Set (CotangentBundle J Y)) :
     (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯).covectorPullback Γ = Γ := by
   ext ⟨y, ξ⟩
-  have h : mfderiv J J (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯) y = ContinuousLinearMap.id ℝ _ :=
-    mfderiv_id
+  have h : mfderiv J J (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯) y = ContinuousLinearMap.id ℝ _ := by
+    rw [ContMDiffMap.coe_id]
+    exact mfderiv_id
   simp only [mem_covectorPullback, h]
   exact ⟨fun ⟨_, hη, hηξ⟩ ↦ hηξ ▸ hη, fun h ↦ ⟨ξ, h, rfl⟩⟩
 
@@ -224,6 +225,26 @@ theorem covectorPullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, 
     -- The two sides differ only in the fibre `T_{(g ∘ f) x} Z`, which is `T_{g (f x)} Z` by
     -- definition, so `rw` cannot close the goal and `rfl` does.
     exact ⟨η, hη, by rw [← hζξ, ← hηζ, ContinuousLinearMap.comp_assoc]; rfl⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
+  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
+/-- **The normal set of a composite controls that of the first map.** If no covector of a set `Γ`
+lies in the normal set of `g ∘ f`, then no covector of its pullback `g^* Γ`
+(`ContMDiffMap.covectorPullback`) lies in the normal set of `f`. Since the wave front set of a
+pullback `g^* T` lies in `g^* WF(T)` (`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`),
+`f^* (g^* T)` is defined whenever `g^* T` and `(g ∘ f)^* T` are. -/
+theorem comp_mfderiv_ne_zero_of_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+    {Γ : Set (CotangentBundle K Z)}
+    (hgf : ∀ p ∈ Γ, ∀ x, g.comp f x = p.proj → p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
+    ∀ p ∈ g.covectorPullback Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := by
+  rintro ⟨y, ζ⟩ hp x rfl h0
+  -- `(x, ζ ∘ D f(x))` lies in `f^* (g^* Γ) = (g ∘ f)^* Γ`.
+  obtain ⟨η, hη, hηp⟩ : (TotalSpace.mk x (ζ ∘L mfderiv I J f x) : CotangentBundle I X) ∈
+      (g.comp f).covectorPullback Γ := by
+    rw [covectorPullback_comp]
+    exact ⟨ζ, hp, rfl⟩
+  -- Its witness `η` is a covector of `Γ` with `η ∘ D (g ∘ f)(x) = 0`.
+  exact hgf _ hη x rfl (hηp.trans h0)
 
 end ContMDiffMap
 
@@ -1075,28 +1096,6 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
   {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace Z] [ChartedSpace H'' Z]
   [T2Space Z] [IsManifold K ∞ Z]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [MeasurableSpace E]
-  [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] [FiniteDimensional ℝ E'']
-  [MeasurableSpace E''] [BorelSpace E''] [K.Boundaryless] [T2Space Z] [IsManifold K ∞ Z] in
-/-- **The normal set of a composite controls that of the first map.** If no covector of a set `Γ`
-lies in the normal set of `g ∘ f`, then no covector of its pullback `g^* Γ`
-(`ContMDiffMap.covectorPullback`) lies in the normal set of `f`. Since the wave front set of a
-pullback `g^* T` lies in `g^* WF(T)` (`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`),
-`f^* (g^* T)` is defined whenever `g^* T` and `(g ∘ f)^* T` are. -/
-theorem comp_mfderiv_ne_zero_of_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    {Γ : Set (CotangentBundle K Z)}
-    (hgf : ∀ p ∈ Γ, ∀ x, g.comp f x = p.proj → p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
-    ∀ p ∈ g.covectorPullback Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := by
-  rintro ⟨y, ζ⟩ hp x rfl h0
-  -- `(x, ζ ∘ D f(x))` lies in `f^* (g^* Γ) = (g ∘ f)^* Γ`.
-  obtain ⟨η, hη, hηp⟩ : (TotalSpace.mk x (ζ ∘L mfderiv I J f x) : CotangentBundle I X) ∈
-      (g.comp f).covectorPullback Γ := by
-    rw [ContMDiffMap.covectorPullback_comp]
-    exact ⟨ζ, hp, rfl⟩
-  -- Its witness `η` is a covector of `Γ` with `η ∘ D (g ∘ f)(x) = 0`.
-  exact hgf _ hη x rfl (hηp.trans h0)
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [MeasurableSpace E]
   [BorelSpace E] in
 /-- If the wave front set of a scalar distribution `T` on `Z` meets neither the normal set of `g`
@@ -1109,7 +1108,7 @@ theorem comp_mfderiv_ne_zero_of_comp_pullback (g : C^∞⟮J, Y; K, Z⟯) (f : C
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     ∀ p ∈ BundleTest.waveFrontSet J (T.pullback g hg), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0 :=
-  fun p hp ↦ comp_mfderiv_ne_zero_of_comp g f hgf p (waveFrontSet_pullback_subset hg hp)
+  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p (waveFrontSet_pullback_subset hg hp)
 
 /-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4). Let `f : X → Y` and `g : Y → Z` be
 smooth maps and `T` a scalar distribution on `Z`. If the wave front set of `T` meets neither the
