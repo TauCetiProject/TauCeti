@@ -251,6 +251,19 @@ theorem rateFunction_eq_zero_iff (β h : ℝ) {m : ℝ} (hm : m ∈ Icc (-1) 1) 
   · intro hmax
     linarith [le_pressure β h hm, pressure_le_iff.2 hmax]
 
+/-- The infimum of the rate function over a nonempty set `J ⊆ [-1, 1]` is the pressure minus the
+supremum of `h m - f_β(m)` over `J`. -/
+theorem sInf_rateFunction_image (β h : ℝ) {J : Set ℝ} (hJ : J ⊆ Icc (-1) 1) (hne : J.Nonempty) :
+    sInf (rateFunction β h '' J) =
+      pressure β h - sSup ((fun m ↦ h * m - freeEnergy β m) '' J) := by
+  have hbdd : BddAbove ((fun m ↦ h * m - freeEnergy β m) '' J) :=
+    (isCompact_Icc.bddAbove_image (by fun_prop)).mono (image_mono hJ)
+  have hanti : Antitone fun t : ℝ ↦ pressure β h - t := fun _ _ hst ↦ sub_le_sub_left hst _
+  rw [hanti.map_csSup_of_continuousAt (by fun_prop) (hne.image _) hbdd, image_image]
+  congr 2 with m
+  rw [rateFunction_def]
+  ring
+
 /-! ### The spontaneous magnetisation -/
 
 /-- The spontaneous magnetisation `m*(β)`, the largest solution in `[0, 1]` of the mean-field
