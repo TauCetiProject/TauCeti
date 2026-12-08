@@ -161,9 +161,21 @@ private theorem two_smul_sum_smul_newtonAccel {F : Type*} [AddCommGroup F] [Modu
     refine sum_congr rfl fun j _ ↦ ?_
     rw [norm_sub_rev (x j) (x i), mul_comm (m j), ← neg_sub (x i) (x j), map_neg, smul_neg]
   rw [two_smul, h₁]
-  nth_rw 2 [h₂]
-  rw [← sub_eq_add_neg, ← sum_sub_distrib]
-  simp only [← sum_sub_distrib, ← smul_sub]
+  simp only [smul_sub, sum_sub_distrib]
+  rw [h₂, sub_eq_add_neg]
+
+/-- Pairing the accelerations against an arbitrary family `y` of vectors, the sum over the
+bodies is minus half a sum over ordered pairs of `⟪xᵢ - xⱼ, yᵢ - yⱼ⟫` terms. -/
+private theorem two_mul_sum_mul_inner_newtonAccel (m : Fin n → ℝ) (x y : Fin n → E) :
+    2 * ∑ j, m j * ⟪y j, newtonAccel m x j⟫ =
+      -∑ i, ∑ j, m i * m j / ‖x i - x j‖ ^ 3 * ⟪x i - x j, y i - y j⟫ := by
+  have h := two_smul_sum_smul_newtonAccel (fun j ↦ innerₛₗ ℝ (y j)) m x
+  simp only [innerₛₗ_apply_apply, smul_eq_mul, ← inner_sub_left] at h
+  rw [h]
+  simp only [← sum_neg_distrib]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+  rw [← neg_sub (y i) (y j), inner_neg_left, real_inner_comm]
+  ring
 
 /-- The forces cancel in pairs: `Σ mⱼ aⱼ = 0` with `aⱼ = newtonAccel m x j`, for all real masses
 and every configuration. -/
@@ -178,14 +190,12 @@ theorem sum_smul_newtonAccel (m : Fin n → ℝ) (x : Fin n → E) :
 about every origin. -/
 theorem sum_mul_inner_newtonAccel (m : Fin n → ℝ) (x : Fin n → E) :
     ∑ j, m j * ⟪x j, newtonAccel m x j⟫ = -forceFunction m x := by
-  have h := two_smul_sum_smul_newtonAccel (fun j ↦ innerₛₗ ℝ (x j)) m x
-  simp only [innerₛₗ_apply_apply, smul_eq_mul, ← inner_sub_left] at h
+  have h := two_mul_sum_mul_inner_newtonAccel m x x
   rw [forceFunction_eq_sum_sum]
-  have h' : ∑ i, ∑ j, m i * m j / ‖x i - x j‖ ^ 3 * ⟪x j - x i, x i - x j⟫ =
-      -∑ i, ∑ j, m i * m j / ‖x i - x j‖ := by
-    simp only [← sum_neg_distrib]
+  have h' : ∑ i, ∑ j, m i * m j / ‖x i - x j‖ ^ 3 * ⟪x i - x j, x i - x j⟫ =
+      ∑ i, ∑ j, m i * m j / ‖x i - x j‖ := by
     refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
-    rw [← neg_sub (x i) (x j), inner_neg_left, real_inner_self_eq_norm_sq]
+    rw [real_inner_self_eq_norm_sq]
     rcases eq_or_ne ‖x i - x j‖ 0 with hr | hr
     · simp [hr]
     · field_simp
@@ -206,8 +216,10 @@ theorem angularMomentum_newtonAccel (m : Fin n → ℝ) (x : Fin n → E) (a b :
       inner_sub_right, real_inner_comm a, real_inner_comm b]
     ring
   rw [h', smul_eq_zero] at h
-  rw [angularMomentum_apply]
-  simpa [real_inner_comm, mul_comm] using h.resolve_left two_ne_zero
+  rw [angularMomentum_apply, ← h.resolve_left two_ne_zero]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, innerₛₗ_apply_apply, smul_eq_mul]
+  rw [real_inner_comm b (newtonAccel m x j), real_inner_comm a (newtonAccel m x j)]
 
 /-! ### Solutions -/
 
@@ -276,15 +288,8 @@ theorem hasDerivWithinAt_forceFunction (m : Fin n → ℝ) {x : ℝ → Fin n �
     HasDerivWithinAt.fun_sum (u := univ) fun j _ ↦ hterm i j).div_const 2
   simp only [← forceFunction_eq_sum_sum] at hU
   convert hU using 1
-  have h := two_smul_sum_smul_newtonAccel (fun j ↦ innerₛₗ ℝ (x' j)) m (x t)
-  simp only [innerₛₗ_apply_apply, smul_eq_mul, ← inner_sub_left] at h
+  have h := two_mul_sum_mul_inner_newtonAccel m (x t) x'
   simp only [sum_neg_distrib]
-  have h' : ∑ i, ∑ j, m i * m j / ‖x t i - x t j‖ ^ 3 * ⟪x' j - x' i, x t i - x t j⟫ =
-      -∑ i, ∑ j, m i * m j / ‖x t i - x t j‖ ^ 3 * ⟪x t i - x t j, x' i - x' j⟫ := by
-    simp only [← sum_neg_distrib]
-    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
-    rw [← neg_sub (x' i) (x' j), inner_neg_left, real_inner_comm]
-    ring
   linarith
 
 /-- Along a curve with velocity `v` whose velocity has derivative `v'`, the kinetic energy has
