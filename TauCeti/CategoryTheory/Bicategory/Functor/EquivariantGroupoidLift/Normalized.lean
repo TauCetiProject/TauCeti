@@ -75,7 +75,8 @@ structure NormalizedTransport (actions : Γ → LocallyDiscrete (SingleObj H) �
   /-- The unit isomorphism `E_(𝟙 p) ≅ 𝟭`. -/
   transportId (p : Γ) : transport (𝟙 p) ≅ 𝟭 (fiber actions p)
   /-- The composition isomorphism `E_g ⋙ E_h ≅ E_gh` for `g ≫ h = gh`. -/
-  transportComp {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r) (hgh : g ≫ h = gh) :
+  transportComp {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
+    (hgh : g ≫ h = gh := by cat_disch) :
     transport g ⋙ transport h ≅ transport gh
   /-- The isomorphism `T_a ⋙ E_g ≅ E_g ⋙ T_a` commuting transport with the actions. -/
   transportCommIso {p q : Γ} (g : p ⟶ q) (a : SingleObj.star H ⟶ SingleObj.star H) :
@@ -83,19 +84,17 @@ structure NormalizedTransport (actions : Γ → LocallyDiscrete (SingleObj H) �
   /-- Associativity of the composition isomorphisms. -/
   transportComp_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
     (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (X : fiber actions p) :
+    (hfgh : fg ≫ h = fgh) (X : fiber actions p) :
     (transport h).map ((transportComp f g fg hfg).hom.app X) ≫
         (transportComp fg h fgh hfgh).hom.app X =
       (transportComp g h gh hgh).hom.app ((transport f).obj X) ≫
-        (transportComp f gh fgh hfgh').hom.app X
+        (transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app X
   /-- Left unitality of the composition isomorphisms. -/
-  transportComp_left_unitality {p q : Γ} (g : p ⟶ q) (hg : 𝟙 p ≫ g = g)
-    (X : fiber actions p) :
-    (transportComp (𝟙 p) g g hg).hom.app X = (transport g).map ((transportId p).hom.app X)
+  transportComp_left_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
+    (transportComp (𝟙 p) g g).hom.app X = (transport g).map ((transportId p).hom.app X)
   /-- Right unitality of the composition isomorphisms. -/
-  transportComp_right_unitality {p q : Γ} (g : p ⟶ q) (hg : g ≫ 𝟙 q = g)
-    (X : fiber actions p) :
-    (transportComp g (𝟙 q) g hg).hom.app X = (transportId q).hom.app ((transport g).obj X)
+  transportComp_right_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
+    (transportComp g (𝟙 q) g).hom.app X = (transportId q).hom.app ((transport g).obj X)
   /-- The commuting isomorphism of `E_gh` is the composite of those of `E_g` and `E_h`. -/
   transportCommIso_comp {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r) (hgh : g ≫ h = gh)
     (a : SingleObj.star H ⟶ SingleObj.star H) (X : fiber actions p) :
@@ -136,10 +135,9 @@ unit, composition and commuting isomorphisms `L.transportId`, `L.transportComp` 
   transportId := L.transportId
   transportComp g h gh hgh := L.transportComp g h gh hgh
   transportCommIso := L.transportCommIso
-  transportComp_associativity f g h fg gh fgh hfg hgh hfgh _ X :=
-    L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X
-  transportComp_left_unitality g _ X := L.transportComp_left_unitality g X
-  transportComp_right_unitality g _ X := L.transportComp_right_unitality g X
+  transportComp_associativity := L.transportComp_associativity
+  transportComp_left_unitality := L.transportComp_left_unitality
+  transportComp_right_unitality := L.transportComp_right_unitality
   transportCommIso_comp := L.transportCommIso_comp
   transportCommIso_actComp := L.transportCommIso_actComp
   transportCommIso_id := L.transportCommIso_id
@@ -192,7 +190,7 @@ functors at a factorization `(g, a) ≫ (h, b) = (gh, a ≫ b)`. It combines the
 comparison of the action, the inverse composition isomorphism of transport and the commuting
 isomorphism `T_b ⋙ E_g ≅ E_g ⋙ T_b`. -/
 noncomputable def jointComp {X Y Z : Γ × SingleObj H} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z)
-    (hfg : f ≫ g = fg) : N.jointFunctor fg ≅ N.jointFunctor f ⋙ N.jointFunctor g :=
+    (hfg : f ≫ g = fg := by cat_disch) : N.jointFunctor fg ≅ N.jointFunctor f ⋙ N.jointFunctor g :=
   Functor.isoWhiskerRight (actComp actions X.1 f.2 g.2 fg.2 (congrArg Prod.snd hfg))
       (N.transport fg.1) ≪≫
     Functor.isoWhiskerLeft (act actions X.1 f.2 ⋙ act actions X.1 g.2)
@@ -238,7 +236,8 @@ lemma jointComp_inv_app {X Y Z : Γ × SingleObj H} (f : X ⟶ Y) (g : Y ⟶ Z) 
           ((actComp actions X.1 f.2 g.2 fg.2 (congrArg Prod.snd hfg)).inv.app x) := by
   simp [jointComp]
 
-attribute [reassoc] transportComp_associativity transportCommIso_comp transportCommIso_actComp
+attribute [reassoc] transportComp_associativity transportComp_left_unitality
+  transportComp_right_unitality transportCommIso_comp transportCommIso_actComp
   transportCommIso_id transportCommIso_actId
 
 /-- Naturality of the unit isomorphism `E_(𝟙 p) ≅ 𝟭`. -/
@@ -281,11 +280,12 @@ lemma transportCommIso_comp_inv {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p
 `fg`, `gh` and `fgh`. -/
 lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y ⟶ Z) (h : Z ⟶ W)
     (fg : X ⟶ Z) (gh : Y ⟶ W) (fgh : X ⟶ W) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : fiber actions X.1) :
+    (hfgh : fg ≫ h = fgh) (x : fiber actions X.1) :
     (N.jointComp fg h fgh hfgh).hom.app x ≫
         (N.jointFunctor h).map ((N.jointComp f g fg hfg).hom.app x) =
-      (N.jointComp f gh fgh hfgh').hom.app x ≫
+      (N.jointComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
         (N.jointComp g h gh hgh).hom.app ((N.jointFunctor f).obj x) := by
+  have hfgh' : f ≫ gh = fgh := by rw [← hgh, ← Category.assoc, hfg, hfgh]
   simp only [jointComp_hom_app, Functor.comp_map, Functor.map_comp, Category.assoc]
   -- Step 1: commute `κ(fg, c)` past `T_c (E_fg α(a, b))`.
   rw [← Functor.map_comp_assoc (N.transport h.1) ((N.transportCommIso fg.1 h.2).hom.app _),
@@ -321,18 +321,19 @@ lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y
     Functor.map_comp, Category.assoc, Category.assoc]
   -- Step 9: associativity of the composition isomorphisms of transport.
   rw [LocallyDiscrete.inv_associativity_of_hom_associativity_assoc (obj := fiber actions)
-    (fun g h gh hgh ↦ N.transportComp g h gh hgh) N.transportComp_associativity f.1 g.1 h.1 fg.1
-    gh.1 fgh.1 (congrArg Prod.fst hfg) (congrArg Prod.fst hgh) (congrArg Prod.fst hfgh)
-    (congrArg Prod.fst hfgh')]
+    (fun g h gh hgh ↦ N.transportComp g h gh hgh)
+    (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
+      N.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
+    f.1 g.1 h.1 fg.1 gh.1 fgh.1 (congrArg Prod.fst hfg) (congrArg Prod.fst hgh)
+    (congrArg Prod.fst hfgh) (congrArg Prod.fst hfgh')]
   -- Step 10: commute `μ(g, h)⁻¹` past `E_h (E_g κ(f, c))`, after unfolding the objects
   -- `(F ⋙ G).obj y` left by the previous naturality rewrites, for the same reason.
   dsimp only [Functor.comp_obj]
   rw [N.transportComp_inv_naturality_assoc g.1 h.1 gh.1 (congrArg Prod.fst hgh)]
 
 /-- Left unitality of the composition comparisons of the joint functors. -/
-lemma jointComp_left_unitality {X Y : Γ × SingleObj H} (f : X ⟶ Y) (hf : 𝟙 X ≫ f = f)
-    (x : fiber actions X.1) :
-    (N.jointComp (𝟙 X) f f hf).hom.app x ≫ (N.jointFunctor f).map ((N.jointId X).hom.app x) =
+lemma jointComp_left_unitality {X Y : Γ × SingleObj H} (f : X ⟶ Y) (x : fiber actions X.1) :
+    (N.jointComp (𝟙 X) f f).hom.app x ≫ (N.jointFunctor f).map ((N.jointId X).hom.app x) =
       𝟙 _ := by
   obtain ⟨p, s⟩ := X
   obtain rfl : s = SingleObj.star H := rfl
@@ -343,24 +344,23 @@ lemma jointComp_left_unitality {X Y : Γ × SingleObj H} (f : X ⟶ Y) (hf : �
     ← N.transportCommIso_hom_naturality, Functor.map_comp_assoc,
     ← Functor.map_comp (N.transport f.1) ((N.transportCommIso (𝟙 p) f.2).hom.app x),
     N.transportCommIso_id]
-  rw [← N.transportComp_inv_naturality_assoc (𝟙 p) f.1 f.1 (congrArg Prod.fst hf),
-    ← N.transportComp_left_unitality f.1 (congrArg Prod.fst hf), Iso.inv_hom_id_app,
+  rw [← N.transportComp_inv_naturality_assoc (𝟙 p) f.1 f.1 (Category.id_comp _),
+    ← N.transportComp_left_unitality f.1, Iso.inv_hom_id_app,
     Category.comp_id, ← Functor.map_comp, actComp_left_unitality]
   exact (N.transport f.1).map_id _
 
 /-- Right unitality of the composition comparisons of the joint functors. -/
-lemma jointComp_right_unitality {X Y : Γ × SingleObj H} (f : X ⟶ Y) (hf : f ≫ 𝟙 Y = f)
-    (x : fiber actions X.1) :
-    (N.jointComp f (𝟙 Y) f hf).hom.app x ≫ (N.jointId Y).hom.app ((N.jointFunctor f).obj x) =
+lemma jointComp_right_unitality {X Y : Γ × SingleObj H} (f : X ⟶ Y) (x : fiber actions X.1) :
+    (N.jointComp f (𝟙 Y) f).hom.app x ≫ (N.jointId Y).hom.app ((N.jointFunctor f).obj x) =
       𝟙 _ := by
   obtain ⟨q, s⟩ := Y
   obtain rfl : s = SingleObj.star H := rfl
   simp only [jointComp_hom_app, jointId_hom_app, Category.assoc, prod_id_fst, prod_id_snd]
   dsimp only [jointFunctor, Functor.comp_obj]
   rw [← Functor.map_comp_assoc (N.transport (𝟙 q)), N.transportCommIso_actId]
-  rw [← N.transportComp_inv_naturality_assoc f.1 (𝟙 q) f.1 (congrArg Prod.fst hf)]
+  rw [← N.transportComp_inv_naturality_assoc f.1 (𝟙 q) f.1 (Category.comp_id _)]
   dsimp only [Functor.id_obj]
-  rw [← N.transportComp_right_unitality f.1 (congrArg Prod.fst hf),
+  rw [← N.transportComp_right_unitality f.1,
     Iso.inv_hom_id_app, Category.comp_id ((N.transport f.1).map _), ← Functor.map_comp,
     actComp_right_unitality]
   exact (N.transport f.1).map_id _
@@ -372,7 +372,11 @@ data. Its value at `(p, ⋆)` is the prescribed fiber `C p`, its value at `(g, a
 -- `fiber actions X.as.1`, as needed to state the component formulas below in terms of its objects.
 @[expose] noncomputable def joint : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun X ↦ fiber actions X.1) N.jointFunctor N.jointId
-    N.jointComp N.jointComp_associativity N.jointComp_left_unitality N.jointComp_right_unitality
+    (fun f g fg hfg ↦ N.jointComp f g fg hfg)
+    (fun f g h fg gh fgh hfg hgh hfgh _ x ↦
+      N.jointComp_associativity f g h fg gh fgh hfg hgh hfgh x)
+    (fun f _ x ↦ N.jointComp_left_unitality f x)
+    (fun f _ x ↦ N.jointComp_right_unitality f x)
 
 @[simp]
 lemma joint_obj (X : LocallyDiscrete (Γ × SingleObj H)) : N.joint.obj X = fiber actions X.as.1 :=
@@ -411,38 +415,41 @@ lemma joint_mapComp_inv_app {X Y Z : LocallyDiscrete (Γ × SingleObj H)} (f : X
 the form of the associativity condition of `LocallyDiscrete.mkCatPseudofunctor`. -/
 lemma transportComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
     (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (X : fiber actions p) :
+    (hfgh : fg ≫ h = fgh) (X : fiber actions p) :
     (N.transportComp fg h fgh hfgh).inv.app X ≫ (N.transport h).map
         ((N.transportComp f g fg hfg).inv.app X) =
-      (N.transportComp f gh fgh hfgh').inv.app X ≫
+      (N.transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app X ≫
         (N.transportComp g h gh hgh).inv.app ((N.transport f).obj X) :=
   LocallyDiscrete.inv_associativity_of_hom_associativity
-    (fun g h gh hgh ↦ N.transportComp g h gh hgh) N.transportComp_associativity
-    f g h fg gh fgh hfg hgh hfgh hfgh' X
+    (fun g h gh hgh ↦ N.transportComp g h gh hgh)
+    (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
+      N.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
+    f g h fg gh fgh hfg hgh hfgh (by rw [← hgh, ← Category.assoc, hfg, hfgh]) X
 
 /-- Left unitality of the inverse composition isomorphisms `E_gh ≅ E_g ⋙ E_h` of transport, in
 the form of the left unitality condition of `LocallyDiscrete.mkCatPseudofunctor`. -/
-lemma transportComp_inv_left_unitality {p q : Γ} (g : p ⟶ q) (hg : 𝟙 p ≫ g = g)
-    (X : fiber actions p) :
-    (N.transportComp (𝟙 p) g g hg).inv.app X ≫ (N.transport g).map ((N.transportId p).hom.app X) =
+lemma transportComp_inv_left_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
+    (N.transportComp (𝟙 p) g g).inv.app X ≫ (N.transport g).map ((N.transportId p).hom.app X) =
       𝟙 _ := by
-  rw [← N.transportComp_left_unitality g hg X, Iso.inv_hom_id_app]
+  rw [← N.transportComp_left_unitality g X, Iso.inv_hom_id_app]
 
 /-- Right unitality of the inverse composition isomorphisms `E_gh ≅ E_g ⋙ E_h` of transport, in
 the form of the right unitality condition of `LocallyDiscrete.mkCatPseudofunctor`. -/
-lemma transportComp_inv_right_unitality {p q : Γ} (g : p ⟶ q) (hg : g ≫ 𝟙 q = g)
-    (X : fiber actions p) :
-    (N.transportComp g (𝟙 q) g hg).inv.app X ≫ (N.transportId q).hom.app ((N.transport g).obj X) =
+lemma transportComp_inv_right_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
+    (N.transportComp g (𝟙 q) g).inv.app X ≫ (N.transportId q).hom.app ((N.transport g).obj X) =
       𝟙 _ := by
-  rw [← N.transportComp_right_unitality g hg X, Iso.inv_hom_id_app]
+  rw [← N.transportComp_right_unitality g X, Iso.inv_hom_id_app]
 
 /-- The prescribed transport functors, with their given unit and composition cells,
 form a pseudofunctor on the parameter category. -/
 -- Expose the object assignment so components can be typed in the prescribed fibers.
 @[expose] noncomputable def transportPseudofunctor : LocallyDiscrete Γ ⥤ᵖ Cat.{v, w} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun p ↦ fiber actions p) N.transport N.transportId
-    (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm) N.transportComp_inv_associativity
-    N.transportComp_inv_left_unitality N.transportComp_inv_right_unitality
+    (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
+    (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
+      N.transportComp_inv_associativity f g h fg gh fgh hfg hgh hfgh X)
+    (fun g _ X ↦ N.transportComp_inv_left_unitality g X)
+    (fun g _ X ↦ N.transportComp_inv_right_unitality g X)
 
 @[simp]
 lemma transportPseudofunctor_obj (b : LocallyDiscrete Γ) :
@@ -517,7 +524,7 @@ lemma jointComp_hom_app_comp_transportId (p : Γ) (a b ab : SingleObj.star H ⟶
   rw [N.transportId_hom_naturality_assoc p
       (y := (act actions p b).obj ((N.transport (𝟙 p)).obj ((act actions p a).obj x))),
     N.transportCommIso_id,
-    ← N.transportComp_right_unitality (𝟙 p) (Category.comp_id _), Iso.inv_hom_id_app_assoc]
+    ← N.transportComp_right_unitality (𝟙 p), Iso.inv_hom_id_app_assoc]
   exact N.transportId_hom_naturality p _
 
 /-- The comparison of the restriction of `N.joint` to the fiber `{p} × SingleObj H` with the

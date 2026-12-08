@@ -30,8 +30,8 @@ Consequently, pulling `F : LocallyDiscrete Λ ⥤ᵖ C` back along the identity 
 composite `f ⋙ g` instead of first along `g` and then along `f`, does not change its unit and
 composition comparisons. The restriction `F.over U` of `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` to the
 slice `Over U` is the instance `P = (Over.forget U).op.toPseudofunctor` of such a composite, and
-the restriction `F.restrictFiber p` of `F : LocallyDiscrete (Γ × D) ⥤ᵖ B` to the fiber `{p} × D`
-is the instance `P = (Prod.sectR p D).toPseudofunctor`.
+the restriction `F.restrictFiber p` of `F : LocallyDiscrete (Γ × D) ⥤ᵖ B` to the strict fiber of
+the first projection at `p` is the instance `P = (Prod.sectR p D).toPseudofunctor`.
 The constant pseudofunctor `CategoryTheory.Pseudofunctor.constant C D` on `C` with fibre a
 category `D` is Mathlib's `Functor.toPseudofunctor'` of the constant functor at `D`: its pullback
 functors and its unit and composition isomorphisms are identities.
@@ -184,17 +184,58 @@ abbrev over : LocallyDiscrete (Over U)ᵒᵖ ⥤ᵖ Cat.{v', u'} :=
 
 end Over
 
-/-! ### Restriction to a fiber of a product -/
+/-! ### Restriction to a strict fiber of a product -/
 
 section RestrictFiber
 
+open CategoryTheory.Prod
+
 variable {Γ : Type*} [Category* Γ] {D : Type*} [Category* D] {B : Type*} [Bicategory B]
 
-/-- The restriction of a pseudofunctor `F` out of `LocallyDiscrete (Γ × D)` to the fiber
-`{p} × D`, that is, its composite with `Prod.sectR p D`. Its value at `d : D` is `F.obj ⟨(p, d)⟩`
-and its value at `f : d₁ ⟶ d₂` is `F.map (𝟙 p, f)`. -/
+/-- The restriction of a pseudofunctor `F` out of `LocallyDiscrete (Γ × D)` to the strict fiber
+of the first projection at `p`, that is, its composite with `Prod.sectR p D`. Its value at `d : D`
+is `F.obj ⟨(p, d)⟩` and its value at `f : d₁ ⟶ d₂` is `F.map (𝟙 p ×ₘ f).toLoc`. -/
 abbrev restrictFiber (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) : LocallyDiscrete D ⥤ᵖ B :=
   (Prod.sectR p D).toPseudofunctor.comp F
+
+@[simp]
+lemma restrictFiber_obj (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) (d : LocallyDiscrete D) :
+    (F.restrictFiber p).obj d = F.obj ⟨(p, d.as)⟩ :=
+  rfl
+
+@[simp]
+lemma restrictFiber_map (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ)
+    {d₁ d₂ : LocallyDiscrete D} (f : d₁ ⟶ d₂) :
+    (F.restrictFiber p).map f = F.map (𝟙 p ×ₘ f.as).toLoc :=
+  rfl
+
+lemma restrictFiber_mapId (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) (d : LocallyDiscrete D) :
+    (F.restrictFiber p).mapId d = F.mapId' (𝟙 p ×ₘ 𝟙 d.as).toLoc :=
+  comp_mapId_eq_mapId' ..
+
+lemma restrictFiber_mapComp (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ)
+    {d₁ d₂ d₃ : LocallyDiscrete D} (f : d₁ ⟶ d₂) (g : d₂ ⟶ d₃) :
+    (F.restrictFiber p).mapComp f g =
+      F.mapComp' (𝟙 p ×ₘ f.as).toLoc (𝟙 p ×ₘ g.as).toLoc (𝟙 p ×ₘ (f.as ≫ g.as)).toLoc
+        (by simp [← Quiver.Hom.comp_toLoc]) :=
+  comp_mapComp_eq_mapComp' ..
+
+/-- The restriction to the strict fiber at `l` of the composite of `F` with `ψ × 𝟭` has the same
+values on objects as the restriction of `F` to the strict fiber at `ψ l`. -/
+lemma restrictFiber_comp_prod_obj {Λ : Type*} [Category* Λ] (F : LocallyDiscrete (Γ × D) ⥤ᵖ B)
+    (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).obj a =
+      (F.restrictFiber (ψ.obj l)).obj a :=
+  rfl
+
+/-- The restriction to the strict fiber at `l` of the composite of `F` with `ψ × 𝟭` has the same
+values on arrows as the restriction of `F` to the strict fiber at `ψ l`. -/
+lemma restrictFiber_comp_prod_map {Λ : Type*} [Category* Λ] (F : LocallyDiscrete (Γ × D) ⥤ᵖ B)
+    (ψ : Λ ⥤ Γ) (l : Λ) {a b : LocallyDiscrete D} (f : a ⟶ b) :
+    (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).map f =
+      (F.restrictFiber (ψ.obj l)).map f := by
+  obtain ⟨f⟩ := f
+  exact congrArg F.map (congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl))
 
 end RestrictFiber
 

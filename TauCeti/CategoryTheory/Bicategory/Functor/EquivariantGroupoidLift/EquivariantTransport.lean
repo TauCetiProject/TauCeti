@@ -251,7 +251,9 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       rw [Category.id_comp]
       exact LocallyDiscrete.mapComp_associativity_eqToHom (obj := fun p ↦ fiber actions p)
         N.transport (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-        N.transportComp_inv_associativity f g h _ _ _ _ rfl rfl rfl rfl X _)
+        (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
+          N.transportComp_inv_associativity f g h fg gh fgh hfg hgh hfgh X)
+        f g h _ _ _ _ rfl rfl rfl rfl X _)
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -263,7 +265,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_left_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          N.transportComp_inv_left_unitality f _ rfl X _))
+          (fun g _ X ↦ N.transportComp_inv_left_unitality g X) f _ rfl X _))
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -275,7 +277,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_right_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          N.transportComp_inv_right_unitality f _ rfl X _))
+          (fun g _ X ↦ N.transportComp_inv_right_unitality g X) f _ rfl X _))
 
 @[simp]
 lemma equivariantTransport_obj (b : LocallyDiscrete Γ) :
@@ -339,7 +341,7 @@ in the bicategory of pseudofunctors: an equivariant equivalence between the pres
           (N.transportId q).hom.app ((N.transport g.hom).obj X) = 𝟙 _ ≫ 𝟙 _
     -- The triangle identity follows from the associativity and unitality of `transportComp`.
     have h := N.transportComp_associativity g.hom g.inv g.hom (𝟙 p) (𝟙 q) g.hom
-      g.hom_inv_id g.inv_hom_id (Category.id_comp _) (Category.comp_id _) X
+      g.hom_inv_id g.inv_hom_id (Category.id_comp _) X
     rw [N.transportComp_left_unitality, N.transportComp_right_unitality] at h
     rw [← h, ← Functor.map_comp, ← Functor.map_comp, ← Functor.map_comp, Iso.inv_hom_id_app_assoc,
       Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.comp_id]

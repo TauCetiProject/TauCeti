@@ -80,8 +80,9 @@ private lemma jointComp_inv_app_comp_actId {p q r : Γ} (g : p ⟶ q) (h : q ⟶
           (N.transportComp g h gh hgh).hom.app x := by
   have hu : (actComp actions p (𝟙 _) (𝟙 _) (𝟙 _) (by simp)).inv.app x =
       (actId actions p).hom.app ((act actions p (𝟙 _)).obj x) := by
-    rw [← cancel_epi ((actComp actions p (𝟙 _) (𝟙 _) (𝟙 _) (by simp)).hom.app x)]
-    simpa using (actComp_right_unitality (actions := actions) p (𝟙 _) x).symm
+    simpa [Pseudofunctor.compIso_inv, Pseudofunctor.idIso_hom, actComp_inv_app, actId_hom_app,
+      Pseudofunctor.mapId'_eq_mapId, act] using
+      (actions p).compIso_comp_id_inv (𝟙 (SingleObj.star H)) (by simp) x
   rw [jointComp_inv_app, hu]
   simp only [Category.assoc]
   rw [← (N.transportComp g h gh hgh).hom.naturality_assoc,

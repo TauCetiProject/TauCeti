@@ -58,13 +58,14 @@ private lemma fiber_naturality_of_eq {I : Type v₁} {A B C : Cat.{v, w}}
     (c : F y ≫ e ⟶ e ≫ T) (c' : G y ≫ e' ⟶ e' ≫ T)
     (hm : F y ◁ m ≫ c =
       ((α_ _ _ _).inv ≫ (n y).hom ▷ e' ≫ (α_ _ _ _).hom ≫
-        s ◁ c' ≫ (α_ _ _ _).inv) ≫ m ▷ T)
-    (eF : F x ≫ 𝟙 A = 𝟙 A ≫ F y) (eG : G x ≫ 𝟙 B = 𝟙 B ≫ G y) :
-    F x ◁ m ≫ ((α_ (F x) (𝟙 A) e).inv ≫ (eqToIso eF).hom ▷ e ≫
+        s ◁ c' ≫ (α_ _ _ _).inv) ≫ m ▷ T) :
+    F x ◁ m ≫ ((α_ (F x) (𝟙 A) e).inv ≫
+      (ρ_ (F x) ≪≫ eqToIso (congrArg F hxy) ≪≫ (λ_ (F y)).symm).hom ▷ e ≫
       (α_ (𝟙 A) (F y) e).hom ≫ 𝟙 A ◁ c ≫ (α_ (𝟙 A) e T).inv) =
     ((α_ (F x) s (𝟙 B ≫ e')).inv ≫ (n x).hom ▷ (𝟙 B ≫ e') ≫
       (α_ s (G x) (𝟙 B ≫ e')).hom ≫ s ◁
-        ((α_ (G x) (𝟙 B) e').inv ≫ (eqToIso eG).hom ▷ e' ≫
+        ((α_ (G x) (𝟙 B) e').inv ≫
+          (ρ_ (G x) ≪≫ eqToIso (congrArg G hxy) ≪≫ (λ_ (G y)).symm).hom ▷ e' ≫
           (α_ (𝟙 B) (G y) e').hom ≫ 𝟙 B ◁ c' ≫ (α_ (𝟙 B) e' T).inv) ≫
       (α_ s (𝟙 B ≫ e') T).inv) ≫ m ▷ T := by
   subst hxy
@@ -96,7 +97,7 @@ private lemma fiber_naturality_of_eq {I : Type v₁} {A B C : Cat.{v, w}}
         (n := fun x ↦ φ.joint.naturality (x ×ₘ f).toLoc)
         (c := ((L.comparison (ψ.obj l)).naturality f.toLoc).hom)
         (c' := ((L'.comparison (ψ.obj l)).naturality f.toLoc).hom)
-        (hm := (φ.fiberIso (ψ.obj l)).hom.as.naturality f.toLoc) (eF := _) (eG := _))
+        (hm := (φ.fiberIso (ψ.obj l)).hom.as.naturality f.toLoc))
 
 @[simp]
 lemma pullback_joint (φ : L.Hom L') (ψ : Λ ⥤ Γ) :
