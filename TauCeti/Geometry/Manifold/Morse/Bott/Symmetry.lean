@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TrajectorySpace
-import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Transversality
+import TauCeti.Geometry.Manifold.Morse.Bott.Flow.Related
 import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
@@ -17,7 +17,7 @@ Let `X` be a pseudo-gradient adapted to `f` in the Morse–Bott sense
 be pieces of the critical set. A *symmetry* of `X` is a differentiable map `σ : M → M` with
 `dσ (X y) = X (σ y)`. It commutes with the flow of `X`, so it carries the backward and forward
 endpoints of an orbit to those of its image (the case `Y = X`, `π = σ` of `apply_flow`,
-`apply_unstableEndpoint` and `apply_stableEndpoint` in `Bott/Bundle/Transversality`), and, when it
+`apply_unstableEndpoint` and `apply_stableEndpoint` in `Bott/Flow/Related`), and, when it
 maps `C` and `D` into themselves, it preserves `W^u(C) ∩ W^s(D)` and induces a continuous map
 `trajectoryMap` of the space `𝓜(C, D)` of unparametrized trajectories, compatible with the source
 and target maps. The declarations named in this docstring are in the namespace
@@ -241,8 +241,10 @@ theorem eq_empty_of_isTotallyDisconnected (hGC : ∀ g : G, MapsTo (fun y : M �
     let o : G → S × Quotient (hX.flow.orbitRelOn
         ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)) :=
       fun g ↦ (a, hX.trajectoryMap (hGd g) (hGX g) (hGC g) (hGD g) (Quotient.mk _ y))
-    have ho : Continuous o := continuous_const.prodMk <| continuous_quotient_mk'.comp <|
-      (continuous_id.smul continuous_const).subtype_mk _
+    have ho : Continuous o := by
+      simp only [o, trajectoryMap_mk]
+      exact continuous_const.prodMk <| continuous_quotient_mk'.comp <|
+        (continuous_id.smul continuous_const).subtype_mk _
     have hoP : range o ⊆ P := by
       rintro _ ⟨g, rfl⟩
       exact hP g _ hx
@@ -269,8 +271,8 @@ theorem setOf_apply_eq_trajectorySource_eq_empty (hGC : ∀ g : G, ∀ p ∈ C, 
     {x : S × Quotient (hX.flow.orbitRelOn
       ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)) |
         ι x.1 = hX.trajectorySource C D x.2} = ∅ := by
-  have hGC' (g : G) : MapsTo (fun y : M ↦ g • y) C C := fun p hp ↦ by
-    simp only [hGC g p hp, hp]
+  have hGC' (g : G) : MapsTo (fun y : M ↦ g • y) C C :=
+    (mapsTo_id C).congr fun p hp ↦ (hGC g p hp).symm
   refine hX.eq_empty_of_isTotallyDisconnected hGd hGX hGf hfix hCD hGC' hGD (fun g x hx ↦ ?_) hPd
   rw [mem_ofPred_eq, trajectorySource_trajectoryMap, hGC g _ (hX.trajectorySource_mem _)]
   exact hx
@@ -292,10 +294,10 @@ theorem not_isTotallyDisconnected_setOf_fst_eq_and_trajectoryTarget_eq
       ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)) |
         ι x'.1 = hX.trajectorySource C D x'.2 ∧ x'.1 = x.1 ∧
           hX.trajectoryTarget C D x'.2 = hX.trajectoryTarget C D x.2} := fun hPd ↦ by
-  have hGC' (g : G) : MapsTo (fun y : M ↦ g • y) C C := fun p hp ↦ by
-    simp only [hGC g p hp, hp]
-  have hGD' (g : G) : MapsTo (fun y : M ↦ g • y) D D := fun q hq ↦ by
-    simp only [hGD g q hq, hq]
+  have hGC' (g : G) : MapsTo (fun y : M ↦ g • y) C C :=
+    (mapsTo_id C).congr fun p hp ↦ (hGC g p hp).symm
+  have hGD' (g : G) : MapsTo (fun y : M ↦ g • y) D D :=
+    (mapsTo_id D).congr fun q hq ↦ (hGD g q hq).symm
   refine (eq_empty_iff_forall_notMem.1 (hX.eq_empty_of_isTotallyDisconnected hGd hGX hGf hfix hCD
     hGC' hGD' ?_ hPd)) x ⟨hx, rfl, rfl⟩
   rintro g x' ⟨hx's, hx'1, hx't⟩
