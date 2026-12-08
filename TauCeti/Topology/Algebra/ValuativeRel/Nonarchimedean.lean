@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.ValuativeRel.ValuativeTopology
 
 /-!
-# Valued rings and valuative topologies are nonarchimedean
+# Valuative topologies are nonarchimedean
 
 Let `R` be a ring whose topology is the one defined by its valuative relation
 (`IsValuativeTopology R`). The open balls `{x | v x < γ}` around `0` are additive subgroups and form
@@ -27,19 +27,11 @@ field is a totally disconnected space.
 
 * `TauCeti.instNonarchimedeanRingOfIsValuativeTopology`: a ring with a valuative topology is a
   nonarchimedean ring.
-* `TauCeti.instNonarchimedeanRingOfValued`: a valued ring is nonarchimedean in its valuation
-  topology.
 -/
 
 public section
 
 namespace TauCeti
-
-/-- A valued ring is nonarchimedean in its valuation topology: the open valuation balls
-form a neighbourhood basis of zero consisting of additive subgroups. -/
-instance (priority := low) instNonarchimedeanRingOfValued {R Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommGroupWithZero Γ₀] [Valued R Γ₀] : NonarchimedeanRing R :=
-  (Valued.toUniformSpace_eq R Γ₀).symm ▸ (Valued.v : Valuation R Γ₀).subgroups_basis.nonarchimedean
 
 variable {R : Type*} [Ring R] [ValuativeRel R] [TopologicalSpace R] [IsValuativeTopology R]
 

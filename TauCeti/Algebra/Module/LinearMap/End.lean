@@ -68,9 +68,8 @@ theorem Module.End.sub_one_bijective_of_pow_sub_one_bijective
   constructor
   · intro x y hxy
     apply h.1
-    rw [← geom_sum_mul T r]
-    exact congrArg (fun z ↦ (∑ i ∈ Finset.range r, T ^ i) z) hxy
+    rw [← geom_sum_mul T r, mul_apply_eq_comp, mul_apply_eq_comp, hxy]
   · intro y
     obtain ⟨x, hx⟩ := h.2 y
-    rw [← mul_geom_sum T r] at hx
+    rw [← mul_geom_sum T r, mul_apply_eq_comp] at hx
     exact ⟨(∑ i ∈ Finset.range r, T ^ i) x, hx⟩

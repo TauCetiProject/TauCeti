@@ -135,7 +135,8 @@ theorem AddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero [UniformSpace G]
   constructor
   · rw [injective_iff_map_eq_zero]
     intro x hx
-    have hfix : N x = x := sub_eq_zero.mp hx
+    have hfix : N x = x := sub_eq_zero.mp (by
+      simpa only [AddMonoidHom.sub_apply, AddMonoidHom.id_apply] using hx)
     have hpow (n : ℕ) : N^[n] x = x := Function.iterate_fixed hfix n
     exact tendsto_nhds_unique tendsto_const_nhds (by simpa only [hpow] using h x)
   · intro y
