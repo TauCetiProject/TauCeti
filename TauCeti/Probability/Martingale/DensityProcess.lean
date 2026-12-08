@@ -7,6 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Martingale.Convergence
+import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
 # Absolute continuity and singularity read off from a density process
@@ -62,20 +65,15 @@ namespace TauCeti.MeasureTheory
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ ν : Measure Ω} {ℱ : Filtration ℕ mΩ}
   {X : ℕ → Ω → ℝ≥0∞}
 
-/-- Against `μ`, the lower integral over an `ℱ n`-measurable set of an `ℱ n`-measurable function
-is its lower integral against `ν` weighted by the density `X n`. -/
-private lemma setLIntegral_eq_setLIntegral_mul {n : ℕ} (hXm : Measurable[ℱ n] (X n))
-    (hX : ∀ s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) {f : Ω → ℝ≥0∞}
-    (hf : Measurable[ℱ n] f) {s : Set Ω} (hs : MeasurableSet[ℱ n] s) :
-    ∫⁻ ω in s, f ω ∂μ = ∫⁻ ω in s, f ω * X n ω ∂ν := by
-  have htrim : μ.trim (ℱ.le n) = (ν.trim (ℱ.le n)).withDensity (X n) := by
-    refine @Measure.ext Ω (ℱ n) _ _ fun t ht ↦ ?_
-    rw [trim_measurableSet_eq _ ht, withDensity_apply _ ht, hX t ht,
-      setLIntegral_trim _ hXm ht]
-  rw [← setLIntegral_trim (ℱ.le n) hf hs, htrim,
-    setLIntegral_withDensity_eq_setLIntegral_mul _ hXm hf hs,
-    setLIntegral_trim (ℱ.le n) (hXm.mul hf) hs]
-  simp_rw [Pi.mul_apply, mul_comm]
+/-- The `limsup` of a density process is measurable. -/
+private lemma measurable_limsup (hXm : ∀ n, Measurable[ℱ n] (X n)) :
+    Measurable fun ω ↦ limsup (fun n ↦ X n ω) atTop :=
+  Measurable.limsup fun n ↦ (hXm n).mono (ℱ.le n) le_rfl
+
+/-- The set where the `limsup` of a density process is infinite is measurable. -/
+private lemma measurableSet_limsup_eq_top (hXm : ∀ n, Measurable[ℱ n] (X n)) :
+    MeasurableSet {ω | limsup (fun n ↦ X n ω) atTop = ∞} :=
+  measurable_limsup hXm (measurableSet_singleton _)
 
 /-- On `ℱ n`, `(1 + X n)⁻¹` is a version of the conditional expectation for `μ + ν` of the
 Radon–Nikodym derivative of `ν` with respect to `μ + ν`. -/
@@ -91,20 +89,19 @@ private lemma toReal_inv_one_add_ae_eq_condExp [IsFiniteMeasure μ] [IsFiniteMea
     refine ae_lt_top (hXm.mono (ℱ.le n) le_rfl) ?_
     rw [← setLIntegral_univ, ← hX _ MeasurableSet.univ]
     exact measure_ne_top _ _
-  refine ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le n)
-    (integrable_toReal_of_lintegral_ne_top (Measure.measurable_rnDeriv _ _).aemeasurable
-      (Measure.lintegral_rnDeriv_lt_top _ _).ne)
+  refine ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le n) Measure.integrable_toReal_rnDeriv
     (fun s _ _ ↦ ?_) (fun s hs _ ↦ ?_) hYm.ennreal_toReal.aestronglyMeasurable
   · refine (Integrable.of_bound hYm'.ennreal_toReal.aestronglyMeasurable 1
       (ae_of_all _ fun ω ↦ ?_)).integrableOn
     rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
     exact ENNReal.toReal_le_of_le_ofReal zero_le_one
       (by simp)
-  have hν : ν ≪ μ + ν := (Measure.le_add_left le_rfl).absolutelyContinuous
-  rw [Measure.setIntegral_toReal_rnDeriv hν, integral_toReal hYm'.aemeasurable
+  rw [Measure.setIntegral_toReal_rnDeriv (Measure.AbsolutelyContinuous.rfl.add_right' μ),
+    integral_toReal hYm'.aemeasurable
     (ae_of_all _ hYlt), measureReal_def]
   congr 1
-  rw [Measure.restrict_add, lintegral_add_measure, setLIntegral_eq_setLIntegral_mul hXm hX hYm hs,
+  rw [Measure.restrict_add, lintegral_add_measure,
+    setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq (ℱ.le n) hXm hX hYm hs,
     ← lintegral_add_left (f := fun ω ↦ (1 + X n ω)⁻¹ * X n ω)
       ((hYm.mul hXm).mono (ℱ.le n) le_rfl), ← setLIntegral_one]
   refine setLIntegral_congr_fun_ae (ℱ.le n s hs) (hXlt.mono fun ω hω _ ↦ ?_)
@@ -138,8 +135,7 @@ private lemma limsup_ae_eq_inv_rnDeriv_sub_one [IsFiniteMeasure μ] [IsFiniteMea
   have h := ae_tendsto_inv_ofReal_condExp_sub_one hXm hX
   rw [hℱ, condExp_of_stronglyMeasurable le_rfl
     (Measure.measurable_rnDeriv _ _).ennreal_toReal.stronglyMeasurable
-    (integrable_toReal_of_lintegral_ne_top (Measure.measurable_rnDeriv _ _).aemeasurable
-      (Measure.lintegral_rnDeriv_lt_top _ _).ne)] at h
+    Measure.integrable_toReal_rnDeriv] at h
   filter_upwards [h, Measure.rnDeriv_ne_top ν (μ + ν)] with ω hω hne
   rw [ENNReal.ofReal_toReal hne] at hω
   exact hω.limsup_eq
@@ -158,25 +154,14 @@ theorem ae_limsup_lt_top_of_forall_setLIntegral_eq [IsFiniteMeasure μ] [IsFinit
     (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     ∀ᵐ ω ∂ν, limsup (fun n ↦ X n ω) atTop < ∞ := by
-  have hle : (⨆ n, ℱ n) ≤ mΩ := iSup_le ℱ.le
-  have hν : ν ≪ μ + ν := (Measure.le_add_left le_rfl).absolutelyContinuous
-  set c := (μ + ν)[fun ω ↦ (ν.rnDeriv (μ + ν) ω).toReal | ⨆ n, ℱ n] with hc
-  -- The conditional density `c` of `ν` given `⨆ n, ℱ n` is positive `ν`-almost everywhere.
-  have hS : MeasurableSet[⨆ n, ℱ n] {ω | c ω ≤ 0} :=
-    measurableSet_le stronglyMeasurable_condExp.measurable measurable_const
-  have h0 : ν {ω | c ω ≤ 0} = 0 := by
-    have hint := setIntegral_condExp hle (integrable_toReal_of_lintegral_ne_top
-      (Measure.measurable_rnDeriv ν (μ + ν)).aemeasurable
-      (Measure.lintegral_rnDeriv_lt_top _ _).ne) hS
-    rw [← hc, Measure.setIntegral_toReal_rnDeriv hν] at hint
-    have hnonpos : ∫ ω in {ω | c ω ≤ 0}, c ω ∂(μ + ν) ≤ 0 :=
-      setIntegral_nonpos (hle _ hS) fun _ h ↦ h
-    rw [hint] at hnonpos
-    exact (measureReal_eq_zero_iff).1 (le_antisymm hnonpos measureReal_nonneg)
-  filter_upwards [hν.ae_le (ae_tendsto_inv_ofReal_condExp_sub_one hXm hX),
-    measure_eq_zero_iff_ae_notMem.1 h0] with ω h hpos
+  have hν : ν ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right' μ
+  -- The conditional density of `ν` given `⨆ n, ℱ n` is positive `ν`-almost everywhere.
+  have hpos := condExp_toReal_pos_withDensity (μ := μ + ν) (w := ν.rnDeriv (μ + ν))
+    (iSup_le ℱ.le) (Measure.measurable_rnDeriv _ _).aemeasurable
+  rw [Measure.withDensity_rnDeriv_eq _ _ hν] at hpos
+  filter_upwards [hν.ae_le (ae_tendsto_inv_ofReal_condExp_sub_one hXm hX), hpos] with ω h hpos
   rw [h.limsup_eq]
-  exact tsub_le_self.trans_lt (ENNReal.inv_lt_top.2 (ENNReal.ofReal_pos.2 (not_le.1 hpos)))
+  exact tsub_le_self.trans_lt (ENNReal.inv_lt_top.2 (ENNReal.ofReal_pos.2 hpos))
 
 /-- The set where the `limsup` of a density process of `μ` with respect to `ν` is infinite is
 `ν`-null. -/
@@ -196,11 +181,11 @@ theorem eq_withDensity_limsup_add_restrict [IsFiniteMeasure μ] [IsFiniteMeasure
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ = ν.withDensity (fun ω ↦ limsup (fun n ↦ X n ω) atTop) +
       μ.restrict {ω | limsup (fun n ↦ X n ω) atTop = ∞} := by
-  set L := fun ω ↦ limsup (fun n ↦ X n ω) atTop
-  have hL : Measurable L := Measurable.limsup fun n ↦ (hXm n).mono (ℱ.le n) le_rfl
+  set L := fun ω ↦ limsup (fun n ↦ X n ω) atTop with hLdef
+  have hL : Measurable L := measurable_limsup hXm
   have hG := Measure.measurable_rnDeriv ν (μ + ν)
-  have hμ : μ ≪ μ + ν := (Measure.le_add_right le_rfl).absolutelyContinuous
-  have hν : ν ≪ μ + ν := (Measure.le_add_left le_rfl).absolutelyContinuous
+  have hμ : μ ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right ν
+  have hν : ν ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right' μ
   have hsum : ∀ᵐ ω ∂(μ + ν), μ.rnDeriv (μ + ν) ω + ν.rnDeriv (μ + ν) ω = 1 := by
     filter_upwards [Measure.rnDeriv_add' μ ν (μ + ν), Measure.rnDeriv_self (μ + ν)]
       with ω h1 h2
@@ -211,7 +196,8 @@ theorem eq_withDensity_limsup_add_restrict [IsFiniteMeasure μ] [IsFiniteMeasure
           {ω | L ω = ∞}.indicator (μ.rnDeriv (μ + ν))) := by
       refine withDensity_congr_ae ?_
       filter_upwards [limsup_ae_eq_inv_rnDeriv_sub_one hℱ hXm hX, hsum] with ω hLω hsum
-      replace hLω : L ω = (ν.rnDeriv (μ + ν) ω)⁻¹ - 1 := hLω
+      -- `hLω` is about the unfolded `limsup`; restate it through the abbreviation `L`.
+      replace hLω : L ω = (ν.rnDeriv (μ + ν) ω)⁻¹ - 1 := by simpa only [hLdef] using hLω
       rw [Pi.add_apply, Pi.mul_apply, hLω]
       rcases eq_or_ne (ν.rnDeriv (μ + ν) ω) 0 with h0 | h0
       · rw [indicator_of_mem (by simp [hLω, h0])]
@@ -234,8 +220,7 @@ private lemma restrict_limsup_eq_top_mutuallySingular [IsFiniteMeasure μ] [IsFi
     (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ.restrict {ω | limsup (fun n ↦ X n ω) atTop = ∞} ⟂ₘ ν := by
-  have hS : MeasurableSet {ω | limsup (fun n ↦ X n ω) atTop = ∞} :=
-    Measurable.limsup (fun n ↦ (hXm n).mono (ℱ.le n) le_rfl) (measurableSet_singleton _)
+  have hS := measurableSet_limsup_eq_top hXm
   exact ⟨_, hS.compl, by simp [Measure.restrict_apply hS.compl],
     by simpa using measure_limsup_eq_top hXm hX⟩
 
@@ -245,7 +230,7 @@ theorem limsup_ae_eq_rnDeriv [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     (fun ω ↦ limsup (fun n ↦ X n ω) atTop) =ᵐ[ν] μ.rnDeriv ν :=
-  Measure.eq_rnDeriv (Measurable.limsup fun n ↦ (hXm n).mono (ℱ.le n) le_rfl)
+  Measure.eq_rnDeriv (measurable_limsup hXm)
     (restrict_limsup_eq_top_mutuallySingular hXm hX)
     ((eq_withDensity_limsup_add_restrict hℱ hXm hX).trans (add_comm _ _))
 
@@ -255,7 +240,7 @@ theorem singularPart_eq_restrict_limsup_eq_top [IsFiniteMeasure μ] [IsFiniteMea
     (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ.singularPart ν = μ.restrict {ω | limsup (fun n ↦ X n ω) atTop = ∞} :=
-  (Measure.eq_singularPart (Measurable.limsup fun n ↦ (hXm n).mono (ℱ.le n) le_rfl)
+  (Measure.eq_singularPart (measurable_limsup hXm)
     (restrict_limsup_eq_top_mutuallySingular hXm hX)
     ((eq_withDensity_limsup_add_restrict hℱ hXm hX).trans (add_comm _ _))).symm
 
@@ -316,8 +301,7 @@ theorem mutuallySingular_iff_ae_limsup_eq_top [IsFiniteMeasure μ] [IsFiniteMeas
     (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ ⟂ₘ ν ↔ ∀ᵐ ω ∂μ, limsup (fun n ↦ X n ω) atTop = ∞ := by
-  have hS : MeasurableSet {ω | limsup (fun n ↦ X n ω) atTop = ∞} :=
-    Measurable.limsup (fun n ↦ (hXm n).mono (ℱ.le n) le_rfl) (measurableSet_singleton _)
+  have hS := measurableSet_limsup_eq_top hXm
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨_, hS.compl, ae_iff.1 h, by
     simpa using measure_limsup_eq_top hXm hX⟩⟩
   have hμ := eq_withDensity_limsup_add_restrict hℱ hXm hX
@@ -332,8 +316,7 @@ theorem mutuallySingular_iff_lintegral_limsup_eq_zero [IsFiniteMeasure μ] [IsFi
     (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ ⟂ₘ ν ↔ ∫⁻ ω, limsup (fun n ↦ X n ω) atTop ∂ν = 0 := by
-  have hL : Measurable fun ω ↦ limsup (fun n ↦ X n ω) atTop :=
-    Measurable.limsup fun n ↦ (hXm n).mono (ℱ.le n) le_rfl
+  have hL := measurable_limsup hXm
   rw [mutuallySingular_iff_withDensity_limsup_eq_zero hℱ hXm hX, lintegral_eq_zero_iff hL,
     withDensity_eq_zero_iff hL.aemeasurable]
 
