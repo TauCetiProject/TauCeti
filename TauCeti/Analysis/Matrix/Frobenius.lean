@@ -640,6 +640,33 @@ theorem frobenius_norm_le_of_norm_le [SeminormedAddCommGroup E] {A B : Matrix m 
   gcongr
   exact h _ _
 
+/-- The squared Frobenius norm is the sum of the squared Euclidean norms of the columns. -/
+theorem frobenius_norm_sq_eq_sum_norm_col_sq [SeminormedAddCommGroup E] (A : Matrix m n E) :
+    ‖A‖ ^ 2 = ∑ j, ‖WithLp.toLp 2 (A.col j)‖ ^ 2 := by
+  simp only [frobenius_norm_sq_eq_sum_norm_sq, PiLp.norm_sq_eq_of_L2, col_apply]
+  exact Finset.sum_comm
+
+/-- Columnwise comparison of Frobenius norms: if every column of `A` has Euclidean norm at most
+`c` times that of the same column of `B`, then `‖A‖ ≤ c * ‖B‖`. No sign condition on `c` is
+needed: for `c < 0` the hypothesis forces `‖A‖ = ‖B‖ = 0`. -/
+theorem frobenius_norm_le_of_forall_norm_col_le [SeminormedAddCommGroup E] {A B : Matrix m n E}
+    {c : ℝ} (h : ∀ j, ‖WithLp.toLp 2 (A.col j)‖ ≤ c * ‖WithLp.toLp 2 (B.col j)‖) :
+    ‖A‖ ≤ c * ‖B‖ := by
+  rcases le_or_gt 0 c with hc | hc
+  · rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg hc (norm_nonneg _)), mul_pow,
+      frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq, Finset.mul_sum]
+    gcongr with j
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (h j) 2
+  · have hcol : ∀ j, ‖WithLp.toLp 2 (A.col j)‖ = 0 ∧ ‖WithLp.toLp 2 (B.col j)‖ = 0 := fun j ↦ by
+      have := h j
+      constructor <;> nlinarith [norm_nonneg (WithLp.toLp 2 (A.col j)),
+        norm_nonneg (WithLp.toLp 2 (B.col j))]
+    have hA : ‖A‖ ^ 2 = 0 := by simp [frobenius_norm_sq_eq_sum_norm_col_sq, hcol]
+    have hB : ‖B‖ ^ 2 = 0 := by simp [frobenius_norm_sq_eq_sum_norm_col_sq, hcol]
+    rw [pow_eq_zero_iff two_ne_zero] at hA hB
+    simp [hA, hB]
+
 /-- Zeroing out any subset of entries of a matrix does not increase its Frobenius norm. -/
 theorem frobenius_norm_of_ite_le [SeminormedAddCommGroup E] (r : m → n → Prop) [DecidableRel r]
     (X : Matrix m n E) : ‖Matrix.of fun i j ↦ if r i j then X i j else 0‖ ≤ ‖X‖ :=
