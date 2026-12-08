@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
 # Δ-domains
@@ -34,8 +35,6 @@ set is empty, and for `φ < 0` it is the punctured disc.
 
 ## Main results
 
-* `Complex.lt_abs_arg_iff_re_lt_norm_mul_cos`: for `0 ≤ φ ≤ π`, `φ < |arg w|` if and only if
-  `Re w < ‖w‖ cos φ`.
 * `TauCeti.mem_deltaDomain_iff_re_lt`: for `0 ≤ φ ≤ π`, `z ∈ Δ(φ, R)` if and only if `‖z‖ < R`
   and `Re (z - 1) < ‖z - 1‖ cos φ`.
 * `TauCeti.isOpen_deltaDomain`: `Δ(φ, R)` is open, for all `φ` and `R`.
@@ -69,19 +68,6 @@ public section
 open Complex Metric Set
 open scoped Real
 
-namespace Complex
-
-/-- For `0 ≤ φ ≤ π`, the unoriented angle `|arg w|` exceeds `φ` if and only if
-`Re w < ‖w‖ cos φ`. Both sides are false at `w = 0`. -/
-theorem lt_abs_arg_iff_re_lt_norm_mul_cos {φ : ℝ} (hφ : 0 ≤ φ) (hφ' : φ ≤ π) (w : ℂ) :
-    φ < |arg w| ↔ w.re < ‖w‖ * Real.cos φ := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp [hφ.not_gt]
-  · rw [← Real.strictAntiOn_cos.lt_iff_gt ⟨abs_nonneg _, abs_arg_le_pi w⟩ ⟨hφ, hφ'⟩,
-      Real.cos_abs, cos_arg hw, div_lt_iff₀ (norm_pos_iff.2 hw), mul_comm]
-
-end Complex
-
 namespace TauCeti
 
 variable {φ φ' R R' : ℝ} {z ζ : ℂ}
@@ -106,7 +92,10 @@ theorem mem_deltaDomain : z ∈ deltaDomain φ R ↔ ‖z‖ < R ∧ z ≠ 1 ∧
 `Re (z - 1) < ‖z - 1‖ cos φ`, which excludes `z = 1`. -/
 theorem mem_deltaDomain_iff_re_lt (hφ : 0 ≤ φ) (hφ' : φ ≤ π) :
     z ∈ deltaDomain φ R ↔ ‖z‖ < R ∧ (z - 1).re < ‖z - 1‖ * Real.cos φ := by
-  rw [mem_deltaDomain, lt_abs_arg_iff_re_lt_norm_mul_cos hφ hφ']
+  have harg : φ < |arg (z - 1)| ↔ (z - 1).re < ‖z - 1‖ * Real.cos φ := by
+    simpa only [Set.mem_Icc, ← abs_le, not_le] using
+      (arg_mem_Icc_iff_norm_mul_cos_le_re (z := z - 1) ⟨hφ, hφ'⟩).not
+  rw [mem_deltaDomain, harg]
   refine and_congr_right fun _ => and_iff_right_of_imp fun h h1 => ?_
   rw [h1, sub_self, zero_re, norm_zero, zero_mul] at h
   exact lt_irrefl _ h
