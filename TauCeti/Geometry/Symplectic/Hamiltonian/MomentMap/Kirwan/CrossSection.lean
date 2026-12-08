@@ -72,8 +72,9 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
 * `stabilizer_le_of_apply_eq`, `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the stabilizer
   comparison on `{x | μ x ∈ 𝔪°}`.
-* `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_iff`,
-  `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of `Y` is the open set `μ₊⁻¹(C°)`.
+* `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_of_apply_eq`,
+  `chamberMap_mem_openChamber_iff`, `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of
+  `Y` is the open set `μ₊⁻¹(C°)`.
 
 ## References
 
@@ -235,6 +236,15 @@ theorem chamberMap_eq_of_apply_eq {x : M} {p : t} (hp : p ∈ closedChamber α X
   (hD.chamberMap_eq_iff hT hB hsep hF ht hX).mpr
     (hx ▸ (coadjointRepresentation ℝ I G).orbitRel.refl _)
 
+include hD in
+/-- If `μ x = B p` for a point `p` of the open Weyl chamber of `X`, then `μ₊ x` lies in the open
+chamber. -/
+theorem chamberMap_mem_openChamber_of_apply_eq {x : M} {p : t} (hp : p ∈ openChamber α X)
+    (hx : μ x = B p) :
+    ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X := by
+  rw [hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX (openChamber_subset_closedChamber hp) hx]
+  exact hp
+
 /-- **The saturation of the principal cross-section.** For a coadjoint-equivariant map `μ`, the
 chamber map sends `x` into the open Weyl chamber of `X` exactly when some translate `g • x` lies in
 the principal cross-section, `μ (g • x) = B q` with `q` in the open chamber. -/
@@ -250,9 +260,8 @@ theorem chamberMap_mem_openChamber_iff [MulAction G M]
         (hD.orbitRel_chamberMap hT hB hsep hF ht hX (μ := μ) x))
     exact ⟨g, _, hx, by rw [hμ, hg]⟩
   · rintro ⟨g, q, hq, hgx⟩
-    rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ g x,
-      hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX (openChamber_subset_closedChamber hq) hgx]
-    exact hq
+    rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ g x]
+    exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hq hgx
 
 /-- **The saturation of the principal cross-section is open.** For a continuous map `μ` into `𝔤*`
 with its module topology, the set of points whose chamber map lies in the open Weyl chamber of `X`

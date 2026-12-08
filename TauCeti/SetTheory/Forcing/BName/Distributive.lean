@@ -241,12 +241,7 @@ theorem exists_le_forall_le_eqVal_toBName (e : CompletionMap P B) {κ : Cardinal
   have hle : e r ≤ ⨆ f : ∀ i, (y i).Type, ⨅ i, eqVal (x i) ((y i).Func (f i)).toBName :=
     (OrderHomClass.mono e hr).trans
       ((le_iInf hp).trans ((e.isLtDistributiveLaw hP).iInf_memVal_toBName_eq_iSup hι x y).le)
-  -- Some ground sequence `f` has a value meeting `e r`, and below that meet lies a condition.
-  obtain ⟨f, hf⟩ : ∃ f : ∀ i, (y i).Type,
-      e r ⊓ ⨅ i, eqVal (x i) ((y i).Func (f i)).toBName ≠ ⊥ := by
-    by_contra! hf
-    exact e.ne_bot r (by rw [← inf_eq_left.2 hle, inf_iSup_eq]; exact iSup_eq_bot.2 hf)
-  obtain ⟨s, hsr, hs⟩ := e.exists_le_apply_le_of_inf_ne_bot hf
+  obtain ⟨s, hsr, f, hs⟩ := e.apply_le_iSup_iff.1 hle r le_rfl
   exact ⟨s, hsr, f, fun i ↦ hs.trans (iInf_le _ i)⟩
 
 end CompletionMap

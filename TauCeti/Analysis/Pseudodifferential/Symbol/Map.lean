@@ -20,8 +20,12 @@ order (`TauCeti.Symbol.map_inclusion`) and with mixed, spatial and frequency der
 `TauCeti.Symbol.frequencyDeriv_map`). In particular, if every value of a symbol commutes with an
 operator `T`, so do the values of its derivatives
 (`TauCeti.Symbol.commute_coefficient_spatialDeriv`,
-`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The scalar entry `ℓ ∘ T ∘ e` of an operator
-`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`).
+`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The entry map is the restriction of scalars
+of a complex-linear map (`TauCeti.Symbol.entryMapL`,
+`TauCeti.Symbol.entryMap_eq_restrictScalars`). The scalar entry `ℓ ∘ T ∘ e` of an operator
+`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`). The entries along a
+basis of a matrix symbol conjugated by the coordinates in that basis are its matrix entries
+(`TauCeti.Symbol.map_arrowCongr_map_entryMap_basis`).
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
@@ -114,14 +118,32 @@ theorem coefficient_map_eq_comp_comp {Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[�
     (a.map Φ).coefficient = fun p ↦ L ∘L a.coefficient p ∘L K :=
   funext fun p ↦ by rw [coefficient_map, hΦ]
 
+/-- The complex-linear map `T ↦ ℓ ∘ T ∘ e` of coefficients, sending an operator `V →L[ℂ] W` to
+the scalar entry determined by a vector `e ∈ V` and a functional `ℓ` on `W`.
+`TauCeti.Symbol.entryMap` is its restriction of scalars to `ℝ`, the form taken by
+`TauCeti.Symbol.map`; lemmas stated for images under complex-linear maps apply to it through
+`TauCeti.Symbol.entryMap_eq_restrictScalars`. -/
+def entryMapL (ℓ : W →L[ℂ] ℂ) (e : V) : (V →L[ℂ] W) →L[ℂ] (ℂ →L[ℂ] ℂ) :=
+  (ContinuousLinearMap.compL ℂ ℂ W ℂ ℓ).comp
+    ((ContinuousLinearMap.compL ℂ ℂ V W).flip (ContinuousLinearMap.toSpanSingleton ℂ e))
+
+@[simp]
+theorem entryMapL_apply (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
+    entryMapL ℓ e T = ℓ ∘L T ∘L ContinuousLinearMap.toSpanSingleton ℂ e :=
+  (rfl)
+
 /-- The map `T ↦ ℓ ∘ T ∘ e` of coefficients, sending an operator `V →L[ℂ] W` to the scalar entry
 determined by a vector `e ∈ V` and a functional `ℓ` on `W`. The image `a.map (entryMap ℓ e)` of a
 symbol is its scalar entry `ℓ ∘ a(x, ξ) ∘ e`, through which a matrix-valued quantization is
 computed componentwise. -/
 def entryMap (ℓ : W →L[ℂ] ℂ) (e : V) : (V →L[ℂ] W) →L[ℝ] (ℂ →L[ℂ] ℂ) :=
-  ((ContinuousLinearMap.compL ℂ ℂ W ℂ ℓ).comp
-    ((ContinuousLinearMap.compL ℂ ℂ V W).flip (ContinuousLinearMap.toSpanSingleton ℂ e))
-    ).restrictScalars ℝ
+  (entryMapL ℓ e).restrictScalars ℝ
+
+/-- The entry map is the restriction of scalars of the complex-linear
+`TauCeti.Symbol.entryMapL`. -/
+theorem entryMap_eq_restrictScalars (ℓ : W →L[ℂ] ℂ) (e : V) :
+    entryMap ℓ e = (entryMapL ℓ e).restrictScalars ℝ :=
+  (rfl)
 
 @[simp]
 theorem entryMap_apply (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
@@ -137,6 +159,22 @@ theorem norm_entryMap_apply_le (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] 
   gcongr
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq ?_
   rw [ContinuousLinearMap.norm_toSpanSingleton]
+
+/-- The entries along a basis `f` of `V` of a matrix symbol `a`, conjugated by the coordinates in
+`f`, are the matrix entries of `a`. -/
+theorem map_arrowCongr_map_entryMap_basis {ι : Type*} [Fintype ι] [FiniteDimensional ℂ V]
+    (f : Module.Basis ι ℂ V) (a : Symbol n (ι → ℂ) (ι → ℂ) m) (l k : ι) :
+    (a.map ((f.equivFunL.symm.arrowCongr f.equivFunL.symm).toContinuousLinearMap.restrictScalars
+        ℝ)).map (entryMap (f.coord l).toContinuousLinearMap (f k)) =
+      a.map (entryMap ((Pi.basisFun ℂ ι).coord l).toContinuousLinearMap (Pi.basisFun ℂ ι k)) := by
+  classical
+  have hc (v : ι → ℂ) (k : ι) : f.repr (f.equivFunL.symm v) k = v k :=
+    congrFun (f.equivFunL.apply_symm_apply v) k
+  have hk : f.equivFunL (f k) = Pi.single k 1 := by
+    ext j
+    simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
+  refine Symbol.ext (funext fun p ↦ ContinuousLinearMap.ext fun c ↦ ?_)
+  simp [hc, hk]
 
 /-- The map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry `T : ℂ →L[ℂ] ℂ` into
 `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`; in the opposite direction to

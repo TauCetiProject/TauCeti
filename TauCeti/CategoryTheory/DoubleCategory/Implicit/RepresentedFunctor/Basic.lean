@@ -278,6 +278,12 @@ theorem comp_toImplicitDoubleFunctor (F : RepresentedImplicitDoubleFunctor R₁ 
     (F.comp G).toImplicitDoubleFunctor = F.toImplicitDoubleFunctor.comp G.toImplicitDoubleFunctor :=
   rfl
 
+/-- Composition acts on objects by composition of the object maps. -/
+@[simp]
+theorem comp_obj (F : RepresentedImplicitDoubleFunctor R₁ R₂)
+    (G : RepresentedImplicitDoubleFunctor R₂ R₃) (a : O₁) :
+    (F.comp G).obj a = G.obj (F.obj a) := rfl
+
 @[simp]
 theorem id_comp (F : RepresentedImplicitDoubleFunctor R₁ R₂) : (id R₁).comp F = F :=
   ext (ImplicitDoubleFunctor.id_comp _)

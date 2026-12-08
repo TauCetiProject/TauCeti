@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CategoryAlgebra
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 
 /-!
 # The coend tensor product over a category with finitely many objects
@@ -25,6 +25,11 @@ The comparison sends the class of a pure tensor `m ⊗ n` at `x`, with `m ∈ M 
 `n ∈ e_x N`, to `m ⊗ n`; its inverse sends `m ⊗ n` to `∑_x (m e_x) ⊗ (e_x n)`. It is natural in
 both modules (`ModuleCat.tensorObjCategoryAlgebraIso_naturality`).
 
+When `C` is linear over a commutative ring `R`, the category algebra is an `R`-algebra, and the
+underlying abelian group of the `R`-module `M ⊗_Λ N` is identified in the same way with the coend
+tensor product, naturally in both modules (`TauCeti.CategoryAlgebra.functorForgetIso`). Deriving
+this comparison in the left module compares `Tor` over `C` with `Tor` over `Λ`.
+
 For the one-object category `SingleObj Aᵐᵒᵖ` of a ring `A`, the analogous comparison with the
 balanced tensor product over `A` is `ModuleCat.tensorObjSingleObjIso`.
 
@@ -32,6 +37,8 @@ balanced tensor product over `A` is `ModuleCat.tensorObjSingleObjIso`.
 
 * `ModuleCat.tensorObjCategoryAlgebraIso M N`: the isomorphism
   `(x ↦ M e_x) ⊗_C (x ↦ e_x N) ≅ M ⊗_Λ N`.
+* `TauCeti.CategoryAlgebra.functorForgetIso R C`: the balanced tensor product bifunctor over `Λ`,
+  formed over `R` and valued in abelian groups, is the coend tensor product bifunctor over `C`.
 
 ## References
 
@@ -257,3 +264,39 @@ theorem tensorObjCategoryAlgebraIso_naturality {M' : ModuleCat.{w} (CategoryAlge
     (g.hom.restrictScalars ℤ) _ _ _ _).symm
 
 end ModuleCat
+
+namespace TauCeti.CategoryAlgebra
+
+variable (R : Type*) [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C] [Finite C]
+  [Linear R C] [EssentiallySmall.{w} C]
+
+variable (C) in
+/-- **The balanced tensor product over the category algebra is the coend tensor product.** The
+balanced tensor product bifunctor over `CategoryAlgebra C`, formed over `R` and valued in abelian
+groups, is the coend tensor product bifunctor over `C` along Mitchell's equivalences
+`moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat`, naturally in both modules. -/
+def functorForgetIso :
+    BalancedTensorProduct.functor.{w} R (CategoryAlgebra C) ⋙
+        (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) ≅
+      (moduleCatMulOppositeEquivModCatOp.{w} C).functor ⋙ ModCat.tensor ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{w} C).functor :=
+  BalancedTensorProduct.functorForgetIsoOfIntIso R _ (ModuleCat.tensorObjCategoryAlgebraIso · ·)
+    fun f g ↦ ModuleCat.tensorObjCategoryAlgebraIso_naturality f g
+
+@[simp]
+theorem functorForgetIso_hom_app_app (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
+    (N : ModuleCat.{w} (CategoryAlgebra C)) :
+    ((functorForgetIso R C).hom.app M).app N =
+      (BalancedTensorProduct.tensorObjForgetIntIso R M N).hom ≫
+        (ModuleCat.tensorObjCategoryAlgebraIso M N).inv :=
+  BalancedTensorProduct.functorForgetIsoOfIntIso_hom_app_app R _ _ _ M N
+
+@[simp]
+theorem functorForgetIso_inv_app_app (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
+    (N : ModuleCat.{w} (CategoryAlgebra C)) :
+    ((functorForgetIso R C).inv.app M).app N =
+      (ModuleCat.tensorObjCategoryAlgebraIso M N).hom ≫
+        (BalancedTensorProduct.tensorObjForgetIntIso R M N).inv :=
+  BalancedTensorProduct.functorForgetIsoOfIntIso_inv_app_app R _ _ _ M N
+
+end TauCeti.CategoryAlgebra

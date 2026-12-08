@@ -91,6 +91,8 @@ end charts beyond a height `T` plus its energy on a core `K`:
   integrability of the energy densities read in the end charts.
 * `TauCeti.SymplecticForm.setIntegral_norm_covectorPullback_sq_le_adjointEnergy`: the neck
   `[a, b] × [0, 1)` read in an end chart is part of the energy.
+* `TauCeti.SymplecticForm.setIntegral_norm_sq_le_adjointEnergy`: the `L²` norm on the core is part
+  of the energy.
 * `adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport`, in the namespace
   `TauCeti.SymplecticForm`: a covector field away from the core and from the other ends has the
   energy of its pullback to one end.
@@ -856,6 +858,17 @@ theorem setIntegral_norm_covectorPullback_sq_le_adjointEnergy {φ : ι → ℝ �
           (fun _ _ ↦ integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
           (Finset.mem_univ i)).trans
         (le_add_of_nonneg_right (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _))
+
+/-- **The core is part of the energy.** If the energy density of `η` is integrable on the core
+`K`, the square norm of `η` over `K` is at most the energy of `η`. -/
+theorem setIntegral_norm_sq_le_adjointEnergy (φ : ι → ℝ × ℝ → ℝ × ℝ) {K : Set (ℝ × ℝ)}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ) {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hI : IntegrableOn (sobolevDensity η) K) :
+    ∫ z in K, ‖η z‖ ^ 2 ≤ adjointEnergy φ K J w T η :=
+  (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) hI
+    (ae_of_all _ fun _ ↦ norm_sq_le_sobolevDensity _ _)).trans
+    (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦
+      integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _))
 
 /-- **A field away from the core and the other ends only sees one end.** If a covector field `θ`
 vanishes near every point of the core `K` and, for `T ≥ 0`, its support meets no point `φ i ζ`

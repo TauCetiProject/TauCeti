@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
 # Denominator bounds and jet-pairing identities from a cleared Gram inverse
@@ -20,7 +21,7 @@ over a commutative ring `R`, multiplication by `c` clears denominators in both d
   `c • f = ∑ T, (gramMatrix R N μ *ᵥ ζ) T • bideterminant R μ hμ (ssytFilling T)` for a
   coordinate vector `ζ : BoundedSSYT N μ → R`.
 * Every target vector `w : BoundedSSYT N μ → R` has a pullback `η : BoundedSSYT N μ → R` with
-  `gramMatrix R N μ *ᵥ η = c • w` (and similarly for multi-place Kronecker products `kroneckerPi`
+  `gramMatrix R N μ *ᵥ η = c • w` (and similarly for the multi-place Gram matrix `prodGramMatrix`
   over a finite family `Φ`).
 * When `F` is the jet-pairing matrix of the standard bideterminant basis, the Gram polynomial
   pairing recovers `c * ξ U` on basis elements and `c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η))` on pairs
@@ -35,8 +36,8 @@ over a commutative ring `R`, multiplication by `c` clears denominators in both d
   polynomial map.
 * `TauCeti.DualWeylModule.exists_gramMatrix_mulVec_eq_smul`: cleared-denominator pullback of any
   vector `w : BoundedSSYT N μ → R`.
-* `TauCeti.DualWeylModule.exists_kroneckerPi_gramMatrix_mulVec_eq_smul`: multi-place Kronecker
-  version over any finite family of places `Φ`.
+* `TauCeti.DualWeylModule.exists_prodGramMatrix_mulVec_eq_smul`: multi-place version for
+  `prodGramMatrix` over any finite family of places `Φ`.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_bideterminant`: pairing a Gram
   polynomial with a standard bideterminant recovers `c * ξ U`.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_sum`: pairing two Gram polynomials
@@ -100,57 +101,50 @@ theorem exists_gramMatrix_mulVec_eq_smul [DecidableEq (BoundedSSYT N μ)] {c : R
 
 /-- **Multi-place cleared-denominator pullback.** Over a finite family of places `Φ`, if
 `gramMatrix R (N τ) (μ τ) * F τ = c τ • 1` at each `τ`, then every vector `w` has a pullback `η`
-with `kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η = (∏ τ, c τ) • w`. -/
-theorem exists_kroneckerPi_gramMatrix_mulVec_eq_smul {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+with `prodGramMatrix R N μ *ᵥ η = (∏ τ, c τ) • w`. -/
+theorem exists_prodGramMatrix_mulVec_eq_smul {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {N : Φ → ℕ} {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     {c : Φ → R} {F : ∀ τ, Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) R}
     (hGF : ∀ τ, gramMatrix R (N τ) (μ τ) * F τ = c τ • 1)
     (w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     ∃ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R,
-      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η = (∏ τ, c τ) • w := by
-  have hprod : kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) * kroneckerPi F =
-      (∏ τ, c τ) • 1 := by
-    rw [← kroneckerPi_mul]
+      prodGramMatrix R N μ *ᵥ η = (∏ τ, c τ) • w := by
+  have hprod : prodGramMatrix R N μ * kroneckerPi F = (∏ τ, c τ) • 1 := by
+    rw [prodGramMatrix_def, ← kroneckerPi_mul]
     simp only [hGF, kroneckerPi_smul, kroneckerPi_one]
   exact ⟨kroneckerPi F *ᵥ w, mulVec_mulVec_eq_smul_of_mul_eq_smul hprod w⟩
 
 /-- **Jet pairing of a Gram polynomial with a standard bideterminant.** If the jet-pairing matrix
-`F T U = jetPairing b_T b_U` satisfies `gramMatrix R N μ * F = c • 1`, then pairing
-`∑ T, (gramMatrix R N μ *ᵥ ξ) T • b_T` with `b_U` equals `c * ξ U`. -/
+`jetPairingMatrix R N μ hμ` satisfies `gramMatrix R N μ * jetPairingMatrix R N μ hμ = c • 1`, then
+pairing `∑ T, (gramMatrix R N μ *ᵥ ξ) T • b_T` with `b_U` equals `c * ξ U`. -/
 theorem jetPairing_sum_gramMatrix_mulVec_bideterminant [DecidableEq (BoundedSSYT N μ)]
     (hμ : μ.colLen 0 ≤ n) {c : R}
-    (hGF : gramMatrix R N μ * Matrix.of (fun T U : BoundedSSYT N μ ↦
-        jetPairing (bideterminant R μ hμ (ssytFilling T))
-          (bideterminant R μ hμ (ssytFilling U))) = c • 1)
+    (hGF : gramMatrix R N μ * jetPairingMatrix R N μ hμ = c • 1)
     (ξ : BoundedSSYT N μ → R) (U : BoundedSSYT N μ) :
     jetPairing (∑ T : BoundedSSYT N μ,
           (gramMatrix R N μ *ᵥ ξ) T • bideterminant R μ hμ (ssytFilling T))
         (bideterminant R μ hμ (ssytFilling U)) = c * ξ U := by
-  let F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R :=
-    Matrix.of fun T V ↦
-      jetPairing (bideterminant R μ hμ (ssytFilling T)) (bideterminant R μ hμ (ssytFilling V))
-  have hFT : (Fᵀ * gramMatrix R N μ) *ᵥ ξ = c • ξ := by
-    have hmul : Fᵀ * gramMatrix R N μ = c • 1 := by
+  have hFT : ((jetPairingMatrix R N μ hμ)ᵀ * gramMatrix R N μ) *ᵥ ξ = c • ξ := by
+    have hmul : (jetPairingMatrix R N μ hμ)ᵀ * gramMatrix R N μ = c • 1 := by
       have h := congrArg Matrix.transpose hGF
       simpa only [transpose_mul, transpose_gramMatrix, transpose_smul, transpose_one] using h
     rw [hmul, smul_mulVec, one_mulVec]
   calc jetPairing (∑ T, (gramMatrix R N μ *ᵥ ξ) T • bideterminant R μ hμ (ssytFilling T))
         (bideterminant R μ hμ (ssytFilling U))
-      = ∑ T, Fᵀ U T * (gramMatrix R N μ *ᵥ ξ) T := by
-        simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, F,
-          transpose_apply, Matrix.of_apply]
+      = ∑ T, (jetPairingMatrix R N μ hμ)ᵀ U T * (gramMatrix R N μ *ᵥ ξ) T := by
+        simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+          transpose_apply, jetPairingMatrix_apply]
         exact Finset.sum_congr rfl fun T _ ↦ mul_comm _ _
-    _ = ((Fᵀ * gramMatrix R N μ) *ᵥ ξ) U := by rw [← mulVec_mulVec, mulVec, dotProduct]
+    _ = (((jetPairingMatrix R N μ hμ)ᵀ * gramMatrix R N μ) *ᵥ ξ) U := by
+        rw [← mulVec_mulVec, mulVec, dotProduct]
     _ = c * ξ U := by rw [hFT, Pi.smul_apply, smul_eq_mul]
 
-/-- **Jet pairing of two Gram polynomials.** Under `gramMatrix R N μ * F = c • 1` for the
-jet-pairing matrix `F`, pairing the Gram polynomials of `ξ` and `η` equals
-`c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η))`. -/
+/-- **Jet pairing of two Gram polynomials.** Under
+`gramMatrix R N μ * jetPairingMatrix R N μ hμ = c • 1`, pairing the Gram polynomials of `ξ` and `η`
+equals `c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η))`. -/
 theorem jetPairing_sum_gramMatrix_mulVec_sum [DecidableEq (BoundedSSYT N μ)]
     (hμ : μ.colLen 0 ≤ n) {c : R}
-    (hGF : gramMatrix R N μ * Matrix.of (fun T U : BoundedSSYT N μ ↦
-        jetPairing (bideterminant R μ hμ (ssytFilling T))
-          (bideterminant R μ hμ (ssytFilling U))) = c • 1)
+    (hGF : gramMatrix R N μ * jetPairingMatrix R N μ hμ = c • 1)
     (ξ η : BoundedSSYT N μ → R) :
     jetPairing (∑ T : BoundedSSYT N μ,
           (gramMatrix R N μ *ᵥ ξ) T • bideterminant R μ hμ (ssytFilling T))

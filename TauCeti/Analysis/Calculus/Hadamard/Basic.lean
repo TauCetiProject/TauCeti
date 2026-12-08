@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Smooth Hadamard factorization
@@ -22,7 +24,10 @@ The factor `hadamardFactor f x y`, the averaged derivative of `f` along the segm
 (`ContDiff.contDiff_hadamardFactor_param`). Since `hadamardFactor f x x` is the derivative of `f`
 at `x`, it is invertible for all `x` and `y` near a point where the derivative of `f` is
 invertible (`ContDiff.exists_mem_nhds_isUnit_hadamardFactor`), and it stays within `C` of a linear
-map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`).
+map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`). So when
+the derivative of `f` stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A` everywhere, all
+derivatives and Hadamard factors of `f` are invertible
+(`ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le`).
 For a family `Φ : P × D → F` and a basis `b` of `D` it gives Hadamard division in the second
 variable: the difference `Φ (p, y) - Φ (p, 0)` is `∑ i, b.repr y i • G i (p, y)` with each `G i`
 jointly `C^k` when `Φ` is `C^(k + 1)` (`ContDiff.exists_contDiff_sub_eq_sum_smul`). For `D = ℝ`
@@ -283,6 +288,21 @@ theorem ContDiff.exists_mem_nhds_isUnit_hadamardFactor [CompleteSpace E] {f : E 
     (Units.isOpen.preimage hcont).mem_nhds (by simpa using hx₀)
   obtain ⟨U, hU, U', hU', hUU'⟩ := mem_nhds_prod_iff.1 hmem
   exact ⟨U ∩ U', Filter.inter_mem hU hU', fun x hx y hy ↦ @hUU' (x, y) ⟨hx.1, hy.2⟩⟩
+
+/-- A `C¹` map whose derivative stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A`
+everywhere has invertible derivatives and invertible Hadamard factors `∫₀¹ Dg(y + t (x - y)) dt`. -/
+theorem ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le [CompleteSpace E]
+    {g : E → E} (hg : ContDiff ℝ 1 g) {A : E ≃L[ℝ] E}
+    (hgd : ∀ x, ‖fderiv ℝ g x - A‖₊ ≤ ‖(A.symm : E →L[ℝ] E)‖₊⁻¹ / 2) :
+    (∀ y, IsUnit (fderiv ℝ g y)) ∧ ∀ x y, IsUnit (hadamardFactor g y x) := by
+  refine ⟨fun y ↦ ?_, fun x y ↦ ?_⟩
+  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
+      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hgd y))
+  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
+      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv one_ne_zero).continuousOn
+      fun z _ ↦ by exact_mod_cast hgd z
 
 namespace TauCeti
 

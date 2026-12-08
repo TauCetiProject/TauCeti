@@ -117,6 +117,29 @@ theorem inner_sq_add_inner_sq_eq_norm_sq {e e' : E} (h : Orthonormal ℝ ![e, e'
 
 end Orthonormal
 
+namespace TauCeti
+
+/-- **The direction of the frame coordinates of a vector.** If the coordinates
+`⟪e, v / ‖v‖⟫ + ⟪e', v / ‖v‖⟫ i` of the direction of `v` in a pair `(e, e')` form a unit complex
+number `z`, then `z` is the direction `c / ‖c‖` of the coordinates `c = ⟪e, v⟫ + ⟪e', v⟫ i` of `v`;
+in particular `‖c‖ = ‖v‖`. -/
+theorem eq_inner_add_inner_mul_I_div_norm_of_norm_eq_one {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {e e' v : E} {z : ℂ} (hz : ‖z‖ = 1)
+    (h : z = inner ℝ e (‖v‖⁻¹ • v) + inner ℝ e' (‖v‖⁻¹ • v) * Complex.I) :
+    z = ((inner ℝ e v : ℂ) + inner ℝ e' v * Complex.I) /
+      ‖(inner ℝ e v : ℂ) + inner ℝ e' v * Complex.I‖ := by
+  set c : ℂ := (inner ℝ e v : ℂ) + inner ℝ e' v * Complex.I
+  have hzc : z = c / ‖v‖ := by
+    rw [h]
+    simp only [c, real_inner_smul_right]
+    push_cast
+    ring
+  have hv : ‖v‖ ≠ 0 := fun h ↦ by simp [hzc, h] at hz
+  rw [hzc, norm_div, Complex.norm_real, norm_norm, div_eq_one_iff_eq hv] at hz
+  rw [hzc, hz]
+
+end TauCeti
+
 namespace Orientation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fact (Module.finrank ℝ E = 2)]

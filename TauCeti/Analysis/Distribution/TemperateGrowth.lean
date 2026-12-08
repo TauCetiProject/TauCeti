@@ -76,6 +76,8 @@ have temperate growth.
   give temperate growth.
 * `Function.HasTemperateGrowth.of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow`: symbol estimates
   give temperate growth.
+* `TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow`: the complex-valued Bessel potential
+  `x ↦ (1 + ‖x‖ ^ 2) ^ r` has temperate growth.
 * `Function.hasTemperateGrowth_one_add_norm_smul_sq_rpow`,
   `Function.hasTemperateGrowth_one_add_norm_sub_sq_rpow`: rescaled and translated Bessel potentials
   have temperate growth.
@@ -402,6 +404,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 theorem hasTemperateGrowth_one_add_norm_smul_sq_rpow (c r : ℝ) :
     (fun x : H ↦ (1 + ‖c • x‖ ^ 2) ^ r).HasTemperateGrowth :=
   (hasTemperateGrowth_one_add_norm_sq_rpow H r).comp (by fun_prop)
+
+/-- The complex-valued Bessel potential `x ↦ (1 + ‖x‖ ^ 2) ^ r` has temperate growth. -/
+theorem _root_.TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow (r : ℝ) :
+    (fun x : H ↦ (((1 + ‖x‖ ^ 2) ^ r : ℝ) : ℂ)).HasTemperateGrowth :=
+  _root_.Complex.hasTemperateGrowth_ofReal.comp (hasTemperateGrowth_one_add_norm_sq_rpow H r)
 
 /-- The translated Bessel potential `y ↦ (1 + ‖x - y‖ ^ 2) ^ r` has temperate growth. -/
 theorem hasTemperateGrowth_one_add_norm_sub_sq_rpow (x : H) (r : ℝ) :

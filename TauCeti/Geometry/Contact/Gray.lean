@@ -546,22 +546,25 @@ manifold, and let `K` be a set of points at each of which the contact hyperplane
 same for all times. Then for all times `s` and `t` there is a smooth partial diffeomorphism `φ` of
 `M`, whose source and target are open neighbourhoods of `K`, which fixes every point of `K` and
 pulls `α_t` back to a positive multiple of `α_s` on its source. It is Gray's partial isotopy
-`TauCeti.SmoothForm.grayPartialDiffeomorph`. Neither `K` nor `M` need be compact, and `K` need not
-be closed. -/
+`TauCeti.SmoothForm.grayPartialDiffeomorph`, so as a function it is the time-dependent flow of the
+Gray vector field from `s` to `t`. Neither `K` nor `M` need be compact, and `K` need not be
+closed. -/
 theorem exists_partialDiffeomorph_mpullback_eq_smul {K : Set M}
     (hK : ∀ x ∈ K, ∀ u,
       (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
         (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x)
     (s t : ℝ) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
-      ∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧
+      (∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧
         TauCeti.mpullback I I φ
             (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
-          g • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x :=
+          g • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x) ∧
+      ⇑φ = timeDependentFlowOf α.grayVectorField s t :=
   ⟨grayPartialDiffeomorph hc s t, fun x hx ↦ mem_grayPartialDiffeomorph_source hc (hK x hx) s t,
     fun x hx ↦ mem_grayPartialDiffeomorph_target hc (hK x hx) s t,
     fun x hx ↦ grayPartialDiffeomorph_apply_eq_self hc (hK x hx) s t,
-    fun _ hx ↦ ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc hx⟩⟩
+    fun _ hx ↦ ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc hx⟩,
+    coe_grayPartialDiffeomorph hc s t⟩
 
 end Relative
 

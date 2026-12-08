@@ -86,21 +86,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V} {W : Set (ℂ × V)} {D : Set ℂ} {K : Set V}
   {c : ℝ}
 
-/-- The collars `a / 2 ≤ |z - z₀| ≤ 3a / 2` and `b / 2 ≤ |z - z₀| ≤ 3b / 2` of a neck with
-`a ≤ b` each have area at most `9π b² / 4`. -/
-private theorem volume_real_collar_le (z₀ : ℂ) {r b : ℝ} (hrb : r ≤ b) :
-    volume.real {z : ℂ | r / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * r / 2} ≤ 9 / 4 * π * b ^ 2 := by
-  rcases lt_or_ge b 0 with hb | hb
-  · -- For `b < 0` the collar is empty.
-    have hempty : {z : ℂ | r / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * r / 2} = ∅ :=
-      eq_empty_iff_forall_notMem.2 fun z hz ↦ by linarith [hz.2, norm_nonneg (z - z₀)]
-    rw [hempty, measureReal_empty]
-    positivity
-  refine (measureReal_mono (fun z hz ↦ ?_) (measure_closedBall_lt_top (x := z₀)).ne).trans
-    ((Complex.volume_real_closedBall z₀ (by linarith : 0 ≤ 3 * b / 2)).trans (by ring)).le
-  rw [mem_closedBall, dist_eq_norm]
-  linarith [hz.2]
-
 /-- If the energy `E` of a collar of area `v ≤ 9π b² / 4` and the square `b²` are below
 `δ / (3π μ² + 1)`, then the energy `μ² v + E` of the rescaled graph over the collar is below `δ`. -/
 private theorem sq_mul_add_lt {δ μ E v b : ℝ} (hE : E < δ / (3 * π * μ ^ 2 + 1))
@@ -205,7 +190,8 @@ private theorem tendsto_setIntegral_graph_collar {ι : Type*} {l : Filter ι} {u
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
       (Eventually.of_forall fun i ↦ by positivity) ?_
     filter_upwards [hrb] with i hrb
-    exact mul_le_mul_of_nonneg_left (volume_real_collar_le (z₀ i) hrb) (sq_nonneg μ)
+    exact mul_le_mul_of_nonneg_left ((Complex.volume_real_setOf_le_norm_sub_le_le (z₀ i)
+      (by linarith : 3 * r i / 2 ≤ 3 * b i / 2)).trans_eq (by ring)) (sq_nonneg μ)
   have h := hvol.add hE
   rw [zero_add] at h
   refine h.congr' ?_
@@ -262,8 +248,12 @@ theorem exists_pos_exists_forall_integral_norm_fderiv_one_sq_annulus_le (hc : 0 
   -- On each part of the annulus, the energy of the graph is `μ²` times the area plus that of `u`.
   have hEGa := setIntegral_graph_annulus_eq μ hu (hmeas _ _) hCaA
   have hEGb := setIntegral_graph_annulus_eq μ hu (hmeas _ _) hCbA
-  have hVa := volume_real_collar_le z₀ hab
-  have hVb := volume_real_collar_le z₀ (le_refl b)
+  -- The collars have area at most `9π b² / 4`.
+  have hVa : volume.real Ca ≤ 9 / 4 * π * b ^ 2 :=
+    (Complex.volume_real_setOf_le_norm_sub_le_le z₀ (by linarith : 3 * a / 2 ≤ 3 * b / 2)).trans_eq
+      (by ring)
+  have hVb : volume.real Cb ≤ 9 / 4 * π * b ^ 2 :=
+    (Complex.volume_real_setOf_le_norm_sub_le_le z₀ le_rfl).trans_eq (by ring)
   have hNA : N ⊆ A := setOf_le_norm_sub_le_subset_half_three_halves z₀ a b
   have hG (z : ℂ) (hz : z ∈ A) := hgraph (hAD hz) (hu z hz) (hF z hz) (huK z hz)
   have h := hneck (u := G) (z₀ := z₀) (a := a) (b := b) (c := c') (M := M)

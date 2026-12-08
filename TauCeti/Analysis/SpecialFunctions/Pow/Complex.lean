@@ -54,6 +54,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 
 * `Multiset.prod_map_cpow_sub` -- a product of `w ^ (x - c)` over a multiset `a` equals
   `w ^ (a.sum - a.card * c)` for `w ≠ 0`.
+* `TauCeti.arg_cpow_of_arg_mul_mem_Ioc` -- the argument of a real principal power when its
+  phase stays in the principal range, including at zero.
+* `TauCeti.ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc` -- separate a nonnegative real scaling and
+  composed principal powers under the same phase condition.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
   reals.
@@ -201,6 +205,27 @@ theorem div_ofReal_cpow {r : ℝ} (hr : 0 ≤ r) (z w : ℂ) :
     (z / r) ^ w = z ^ w / (r : ℂ) ^ w := by
   rw [div_eq_inv_mul, ← Complex.ofReal_inv, Complex.ofReal_mul_cpow (inv_nonneg.mpr hr),
     Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hr, inv_mul_eq_div]
+
+/-- The argument of a principal real power is multiplied by its exponent when that
+product stays in the principal range `(-π, π]`. -/
+theorem arg_cpow_of_arg_mul_mem_Ioc {z : ℂ} {r : ℝ}
+    (harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi) :
+    arg (z ^ (r : ℂ)) = arg z * r := by
+  by_cases hz : z = 0
+  · subst z; by_cases hr : r = 0 <;> simp [hr]
+  rw [cpow_def_of_ne_zero hz, arg_exp]
+  simp only [mul_im, log_im, ofReal_im, ofReal_re, mul_zero, zero_add]
+  apply (toIocMod_eq_self _).2
+  convert harg using 1; congr 1; ring
+
+/-- A nonnegative real scaling and two principal powers separate when the intermediate
+phase lies in `(-π, π]`. No nonvanishing hypothesis is needed. -/
+theorem ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc {a r : ℝ} {z : ℂ} (ha : 0 ≤ a)
+    (harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi) (ν : ℂ) :
+    ((a : ℂ) * z ^ (r : ℂ)) ^ ν = (a : ℂ) ^ ν * z ^ ((r : ℂ) * ν) := by
+  rw [ofReal_mul_cpow ha, ← cpow_mul]
+  · simpa [log_im] using harg.1
+  · simpa [log_im] using harg.2
 
 /-- A principal complex power splits across a finite product of nonnegative reals:
 `((∏ i ∈ s, f i : ℝ) : ℂ) ^ z = ∏ i ∈ s, (f i : ℂ) ^ z`. -/

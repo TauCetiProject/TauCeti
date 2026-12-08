@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Calculus.ContDiff.Removable
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Topology.Algebra.Module.LocalFactorization
@@ -433,6 +434,18 @@ theorem norm_sectionValue_le_one (hx : ContDiff ℝ 2 x) (hsol : ∀ z, equation
     (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (z : ℂ) :
     ‖sectionValue x z‖ ≤ 1 :=
   (sq_le_one_iff₀ (norm_nonneg _)).1 (sq_norm_sectionValue_le_one hx hsol hlim z)
+
+/-- A `C²` vortex on the whole plane with `|α| → 1` at infinity and `|D α| ≤ B` has
+`|∇ |α|²| ≤ 2 B`, since `|α| ≤ 1`. -/
+theorem norm_fderiv_sq_norm_sectionValue_le {B : ℝ} (hx : ContDiff ℝ 2 x)
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hB : ∀ z, ‖fderiv ℝ (sectionValue x) z‖ ≤ B) (z : ℂ) :
+    ‖fderiv ℝ (fun w ↦ ‖sectionValue x w‖ ^ 2) z‖ ≤ 2 * B := by
+  have h₁ := norm_sectionValue_le_one hx hsol hlim z
+  refine (norm_fderiv_norm_sq_le
+    (differentiableAt_sectionValue_of_differentiableAt (hx.differentiable (by simp) z))).trans ?_
+  nlinarith [norm_nonneg (sectionValue x z), norm_nonneg (fderiv ℝ (sectionValue x) z), hB z]
 
 /-- The modulus defect `1 - |α|²` of a `C²` vortex on the whole plane with `|α| → 1` at infinity is
 nonnegative. -/

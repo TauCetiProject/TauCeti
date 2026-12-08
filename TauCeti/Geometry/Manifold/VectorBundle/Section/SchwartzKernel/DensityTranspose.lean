@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.DoubleDual.Line
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Operator
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The Schwartz kernel of a density transpose
@@ -46,18 +48,48 @@ evaluation `TauCeti.bundleLineDoubleDualEquiv`, which reads as the inverse of
 `TauCeti.BundleTest.doubleDualExternalTensorEquiv`; on external tensor products it is
 `TauCeti.DualDensityTest.doubleDualEquiv` on the first factor.
 
+**Supports.** This identification preserves supports, so the support of `K_B` is the swap of the
+support of `K_A` (`ContinuousLinearMap.IsDensityTranspose.dsupport_sectionSchwartzKernel`). Through
+the comparison between the supports of operators and of their kernels
+(`SchwartzKernel/Restriction.lean`, `SchwartzKernel/ProperSupport.lean`), which uses models with an
+inner product, as `ℝⁿ` has, transposition is dual on supports in three ways:
+
+* for open `O₁ ⊆ M` and `O₂ ⊆ N`, `B φ` vanishes on `O₂` for all `φ` supported in `O₁` exactly when
+  `A t` vanishes on `O₁` for all `t` supported in `O₂`
+  (`ContinuousLinearMap.IsDensityTranspose.forall_apply_eq_zero_iff`);
+* `B` sends the dual-density tests supported in each compact set into a fixed compact set exactly
+  when `A` has finite propagation: for each compact `K ⊆ M`, `A t` vanishes on `K` whenever `t`
+  vanishes near a fixed compact set
+  (`ContinuousLinearMap.IsDensityTranspose.forall_exists_tsupport_subset_iff`);
+* symmetrically, `B` has finite propagation exactly when `A` sends the tests supported in each
+  compact set into a fixed compact set
+  (`ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`).
+
+So `A` is properly supported, in the sense of both conditions, exactly when `B` is. When `A` sends
+the tests supported in each compact set into a fixed compact set, `B` thus has finite propagation,
+so the action `T ↦ T ∘ B` of `A` on distributional sections preserves compact supports
+(`ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`).
+
 ## Main declarations
 
 * `TauCeti.BundleTest.doubleDualExternalTensorEquiv`: the tests of
   `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ X` and of `W ⊠ X` are isomorphic topological vector spaces.
 * `ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernel_apply_eq_transposeKernel`: the
   kernel of a density transpose is the transposed kernel.
+* `ContinuousLinearMap.IsDensityTranspose.dsupport_sectionSchwartzKernel`: its support is the swap
+  of the support of the kernel of the operator.
+* `ContinuousLinearMap.IsDensityTranspose.forall_apply_eq_zero_iff`: restriction to open sets is
+  dual under density transposition.
+* `ContinuousLinearMap.IsDensityTranspose.forall_exists_tsupport_subset_iff`,
+  `ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`: density transposition
+  exchanges the two halves of proper support.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
-  Springer, 1990, §5.2 (the kernel of the transpose) and §6.3 (kernels of operators between
-  sections of vector bundles, with values in densities).
+  Springer, 1990, §5.2 (the kernel of the transpose, the support of `K u` and properly supported
+  kernels) and §6.3 (kernels of operators between sections of vector bundles, with values in
+  densities).
 -/
 
 public section
@@ -135,6 +167,15 @@ theorem doubleDualExternalTensorEquiv_apply (p : N × M) :
           (Φ p) :=
   fun _ ↦ externalTensorRTensorCLE_apply ..
 
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- The identification of kernel tests preserves closed supports. -/
+theorem tsupport_doubleDualExternalTensorEquiv (Φ) :
+    closure {p | doubleDualExternalTensorEquiv I J F' W X (G := G) Φ p ≠ 0} =
+      closure {p | Φ p ≠ 0} := by
+  congr 1
+  ext p
+  simp only [Set.mem_ofPred_eq, doubleDualExternalTensorEquiv_apply, LinearEquiv.map_ne_zero_iff]
+
 variable [∀ x, IsTopologicalAddGroup (X x)] [∀ x, ContinuousSMul ℝ (X x)]
 
 /-- On an external tensor product `ψ ⊠ t`, the identification of kernel tests is
@@ -187,8 +228,94 @@ theorem _root_.ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernel_appl
   -- `ψ y` evaluates a density-valued functional `ℓ` at the vector `ev⁻¹ (ψ y)` of `W y`.
   exact (apply_bundleLineDoubleDualEquiv_symm (F := F') W (DensityBundle J N) y (ψ y) (B φ y)).symm
 
+/-- **The support of the kernel of a density transpose** is the swap of the support of the kernel
+of the operator: if `B` is a density transpose of `A`, then `(y, x)` lies in the support of `K_B`
+exactly when `(x, y)` lies in the support of `K_A`. -/
+theorem _root_.ContinuousLinearMap.IsDensityTranspose.dsupport_sectionSchwartzKernel
+    {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    {B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W} (hAB : A.IsDensityTranspose B) :
+    dsupport B.sectionSchwartzKernel = Prod.swap ⁻¹' dsupport A.sectionSchwartzKernel := by
+  -- `K_B` is the transposed kernel of `A` precomposed with an isomorphism of kernel tests which
+  -- preserves supports.
+  rw [funext hAB.sectionSchwartzKernel_apply_eq_transposeKernel]
+  refine (dsupport_comp_of_surjective (T := ⇑(transposeKernel A.sectionSchwartzKernel)) ?_ ?_).trans
+    (dsupport_transposeKernel _)
+  · exact ContinuousLinearEquiv.surjective _
+  · exact fun Φ ↦ tsupport_doubleDualExternalTensorEquiv Φ
+
 end DensityTranspose
 
 end BundleTest
 
 end TauCeti
+
+/-! ### Supports and proper support of density transposes -/
+
+namespace ContinuousLinearMap.IsDensityTranspose
+
+open TauCeti TauCeti.BundleTest Filter Topology
+
+variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [SigmaCompactSpace M]
+  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
+  [MeasurableSpace E'] [BorelSpace E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [J.Boundaryless] {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  [T2Space N] [SigmaCompactSpace N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [ContMDiffVectorBundle ∞ F' W J]
+  {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
+  {B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
+
+/-- **Restriction to open sets is dual under density transposition.** Let `B` be a density
+transpose of `A`, and let `O₁ ⊆ M` and `O₂ ⊆ N` be open. Then `B φ` vanishes on `O₂` for every
+dual-density test `φ` supported in `O₁` exactly when `A t` vanishes on `O₁` for every test `t`
+supported in `O₂`. -/
+theorem forall_apply_eq_zero_iff (hAB : A.IsDensityTranspose B) {O₁ : Set M} {O₂ : Set N}
+    (hO₁ : IsOpen O₁) (hO₂ : IsOpen O₂) :
+    (∀ φ : DualDensityTest I M F V, closure {x | φ x ≠ 0} ⊆ O₁ → ∀ y ∈ O₂, B φ y = 0) ↔
+      ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ O₂ → ∀ x ∈ O₁, A t x = 0 := by
+  rw [← B.disjoint_prod_dsupport_sectionSchwartzKernel_iff hO₂ hO₁,
+    ← A.disjoint_prod_dsupport_sectionSchwartzKernel_iff hO₁ hO₂,
+    hAB.dsupport_sectionSchwartzKernel, ← Set.preimage_swap_prod,
+    Set.disjoint_preimage_iff Prod.swap_surjective]
+
+/-- **A density transpose has compactly supported outputs exactly when the operator has finite
+propagation.** Let `B` be a density transpose of `A`. For every compact `K ⊆ M` there is a compact
+`K' ⊆ N` containing the supports of the `B φ` for all dual-density tests `φ` supported in `K`,
+exactly when for every compact `K ⊆ M` there is a compact `K' ⊆ N` such that `A t` vanishes on `K`
+whenever the test `t` vanishes near `K'`. -/
+theorem forall_exists_tsupport_subset_iff (hAB : A.IsDensityTranspose B) :
+    (∀ K : Set M, IsCompact K → ∃ K' : Set N, IsCompact K' ∧ ∀ φ : DualDensityTest I M F V,
+      closure {x | φ x ≠ 0} ⊆ K → closure {y | B φ y ≠ 0} ⊆ K') ↔
+      ∀ K : Set M, IsCompact K → ∃ K' : Set N, IsCompact K' ∧
+        ∀ t : BundleTest J F' W, (∀ᶠ y in 𝓝ˢ K', t y = 0) → ∀ x ∈ K, A t x = 0 := by
+  rw [← B.forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff,
+    ← A.forall_isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ_iff,
+    hAB.dsupport_sectionSchwartzKernel]
+  exact forall₂_congr fun _ _ ↦ isCompact_preimage_swap_inter_prod_iff
+
+/-- **A density transpose has finite propagation exactly when the operator has compactly supported
+outputs.** Let `B` be a density transpose of `A`. For every compact `L ⊆ N` there is a compact
+`L' ⊆ M` such that `B φ` vanishes on `L` whenever the dual-density test `φ` vanishes near `L'`,
+exactly when for every compact `L ⊆ N` there is a compact `L' ⊆ M` containing the supports of the
+`A t` for all tests `t` supported in `L`. -/
+theorem forall_exists_apply_eq_zero_iff (hAB : A.IsDensityTranspose B) :
+    (∀ L : Set N, IsCompact L → ∃ L' : Set M, IsCompact L' ∧ ∀ φ : DualDensityTest I M F V,
+      (∀ᶠ x in 𝓝ˢ L', φ x = 0) → ∀ y ∈ L, B φ y = 0) ↔
+      ∀ L : Set N, IsCompact L → ∃ L' : Set M, IsCompact L' ∧
+        ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ L → closure {x | A t x ≠ 0} ⊆ L' := by
+  rw [← B.forall_isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ_iff,
+    ← A.forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff,
+    hAB.dsupport_sectionSchwartzKernel]
+  exact forall₂_congr fun _ _ ↦ isCompact_preimage_swap_inter_prod_iff
+
+end ContinuousLinearMap.IsDensityTranspose

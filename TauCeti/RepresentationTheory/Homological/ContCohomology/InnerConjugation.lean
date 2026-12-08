@@ -61,6 +61,9 @@ Every profinite group is compact, hence locally compact.
   `a`, as an endomorphism of each term of the coinduced resolution.
 * `TauCeti.ContinuousCohomology.translateHomotopy`: the prism operator, a chain homotopy from the
   identity to `resolutionTranslate`.
+* `TauCeti.ContinuousCohomology.resConjHom`, `TauCeti.ContinuousCohomology.resConjIso`: for
+  homomorphisms `φ ψ : H → G` with `ψ x = a⁻¹ * φ x * a`, the action of `a` as an isomorphism
+  from the restriction of `X` along `ψ` to its restriction along `φ`.
 
 ## Main results
 
@@ -72,6 +75,10 @@ Every profinite group is compact, hence locally compact.
   continuous cohomology in every degree.**
 * `TauCeti.ContinuousCohomology.exists_map_eq_id_conj_smul`: the inner compatible pair on a
   discrete `G`-module, packaged as an existential for use inside composites of pair maps.
+* `TauCeti.ContinuousCohomology.map_comp_coeffMap_resConjHom`: restrictions along conjugate
+  homomorphisms `ψ = a⁻¹ φ a` agree after the action of `a` on coefficients
+  (`TauCeti.ContinuousCohomology.resConjHom`), and so have the same kernel
+  (`TauCeti.ContinuousCohomology.map_hom_apply_eq_zero_iff_of_conj`).
 
 ## References
 
@@ -384,5 +391,97 @@ theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
   exact ⟨c, B, hc, hBm, map_eq_id_of_inner g c hc B hBm n⟩
 
 end InnerPair
+
+end TauCeti.ContinuousCohomology
+
+namespace TauCeti.ContinuousCohomology
+
+open _root_.ContinuousCohomology TopRep
+
+/-! ### Conjugate homomorphisms -/
+
+section Conjugate
+
+universe u v
+
+variable {k : Type u} [Ring k] [TopologicalSpace k] {G H : Type v} [Group G] [Group H]
+  (X : TopRep k G) {φ ψ : H →* G} (a : G)
+
+/-- **The action of `a` between restrictions along conjugate homomorphisms.** If
+`ψ x = a⁻¹ * φ x * a` for every `x`, then `m ↦ a • m` intertwines the restriction of `X` along `ψ`
+with its restriction along `φ`. -/
+def resConjHom (h : ∀ x, ψ x = a⁻¹ * φ x * a) : TopRep.res ψ X ⟶ TopRep.res φ X :=
+  TopRep.ofHom
+    { toContinuousLinearMap := X.ρ a
+      isIntertwining' x := by
+        ext m
+        simp only [ContinuousLinearMap.comp_apply, ContRepresentation.restrict_apply_apply, h]
+        rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
+        congr 2
+        group }
+
+@[simp]
+theorem resConjHom_hom_apply (h : ∀ x, ψ x = a⁻¹ * φ x * a) (m : X) :
+    (resConjHom X a h).hom m = X.ρ a m :=
+  (rfl)
+
+/-- `resConjHom` is an isomorphism, with inverse the action of `a⁻¹`. -/
+def resConjIso (h : ∀ x, ψ x = a⁻¹ * φ x * a) : TopRep.res ψ X ≅ TopRep.res φ X where
+  hom := resConjHom X a h
+  inv := resConjHom X a⁻¹ fun x ↦ by rw [h]; group
+  hom_inv_id := by
+    ext m
+    exact (by simpa using ContRepresentation.apply_inv_apply (π := X.ρ) (g := a⁻¹) (v := m) :
+      X.ρ a⁻¹ (X.ρ a m) = m)
+  inv_hom_id := by
+    ext m
+    exact ContRepresentation.apply_inv_apply (π := X.ρ) (g := a) (v := m)
+
+@[simp]
+theorem resConjIso_hom (h : ∀ x, ψ x = a⁻¹ * φ x * a) :
+    (resConjIso X a h).hom = resConjHom X a h :=
+  (rfl)
+
+@[simp]
+theorem resConjIso_inv (h : ∀ x, ψ x = a⁻¹ * φ x * a) :
+    (resConjIso X a h).inv = resConjHom X a⁻¹ (fun x ↦ by rw [h]; group) :=
+  (rfl)
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [TopologicalSpace H]
+  [IsTopologicalGroup H]
+
+/-- **Conjugate homomorphisms induce the same map on cohomology**, up to the coefficient
+isomorphism `resConjHom`: if `ψ x = a⁻¹ * φ x * a` for every `x`, then the restriction
+`Hⁿ(G, X) → Hⁿ(H, X)` along `ψ`, followed by the action of `a` on coefficients, is the restriction
+along `φ`. This is NSW's conjugation `a_*` (Chapter I, §5) acting trivially on `Hⁿ(G, X)`. -/
+@[reassoc]
+theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a) (n : ℕ) :
+    _root_.ContinuousCohomology.map ψ (𝟙 _) n ≫ coeffMap (resConjHom X a h) n =
+      _root_.ContinuousCohomology.map φ (𝟙 _) n := by
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
+  have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
+  let f : TopRep.res (c : G →* G) X ⟶ X := resConjHom X a (φ := MonoidHom.id G) hc
+  have hψ : ψ.comp (ContinuousMonoidHom.id H) = c.comp φ :=
+    ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
+  -- `map c f` is the identity, and composing it with the restriction along `φ` gives that
+  -- along `c ∘ φ = ψ`, with coefficient map the action of `a`.
+  rw [coeffMap_def, ← _root_.ContinuousCohomology.map_comp ψ (ContinuousMonoidHom.id H) (𝟙 _)
+      (resConjHom X a h) n,
+    ← Category.id_comp (_root_.ContinuousCohomology.map φ _ n),
+    ← map_eq_id_of_inner a c hc f (fun _ ↦ rfl) n,
+    ← _root_.ContinuousCohomology.map_comp c φ f (𝟙 _) n]
+  exact map_congr_of_hom_apply hψ _ _ (fun _ ↦ rfl) n
+
+/-- The restrictions along conjugate homomorphisms have the same kernel on `Hⁿ(G, X)`. -/
+theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a)
+    {n : ℕ} (x : continuousCohomology n X) :
+    (_root_.ContinuousCohomology.map ψ (𝟙 _) n).hom x = 0 ↔
+      (_root_.ContinuousCohomology.map φ (𝟙 _) n).hom x = 0 := by
+  have : IsIso (coeffMap (resConjHom X a h) n) :=
+    (continuousCohomologyFunctor k H n).map_isIso (resConjIso X a h).hom
+  rw [← map_comp_coeffMap_resConjHom X a φ ψ h n, ConcreteCategory.comp_apply,
+    (ConcreteCategory.bijective_of_isIso (coeffMap (resConjHom X a h) n)).1.eq_iff' (map_zero _)]
+
+end Conjugate
 
 end TauCeti.ContinuousCohomology

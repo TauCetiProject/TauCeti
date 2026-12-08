@@ -103,7 +103,7 @@ theorem _root_.LocallyBoundedVariationOn.hasDerivAt_naturalParameterization
   -- The inverse `ψ` of `θ` on `[c, d]` has derivative `‖γ' t‖⁻¹` at `θ t`.
   have hψ' : HasDerivAt ψ ‖deriv γ t‖⁻¹ (θ t) :=
     HasDerivAt.of_local_left_inverse (hψcont.continuousAt hmem)
-      (by rw [hψθ]; exact hγ.hasDerivAt_variationOnFromTo ha hcd hC' ht)
+      (by rw [hψθ]; exact hγ.hasDerivAt_variationOnFromTo ha hs hC)
       (norm_ne_zero_iff.2 hne) (eventually_of_mem hmem fun r hr ↦ hsurj.rightInvOn_invFunOn hr)
   have hγ' : HasDerivAt γ (deriv γ t) (ψ (θ t)) := by
     rw [hψθ]

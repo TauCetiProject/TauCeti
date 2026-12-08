@@ -30,7 +30,8 @@ It also shows that `₁F₀(a; ; z) = (1 - z)^{-a}` is a principal continuation,
 shift relations of `TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Shift.lean` carry
 principal continuations with raised parameters to one with the original parameters, keeping the
 numbers of upper and lower parameters fixed. Constructing principal continuations for every
-`p = q + 1` also needs Euler's integral, which raises `q`; that is not done here.
+`p = q + 1` also needs Euler's integral, which raises `q`; that is done in
+`TauCeti/Analysis/SpecialFunctions/GeneralizedHypergeometric/EulerIntegral.lean`.
 
 ## Main definitions
 
@@ -136,8 +137,8 @@ open scoped Classical in
 `regularizedHGFun a b z`, which for `p ≤ q` converges everywhere and for `p > q + 1` is the
 classical function only when the series terminates. For `p = q + 1` it is the principal branch:
 on the cut plane `1 - z ∈ slitPlane` it is the value of a principal continuation of the series
-(see `Complex.IsPrincipalContinuation.eqOn_regularizedGeneralizedHypergeometric`). Off the cut
-plane, or if the series had no principal continuation, it takes the junk value `0`. -/
+(see `Complex.IsPrincipalContinuation.eqOn_regularizedGeneralizedHypergeometric`), which always
+exists (`Complex.exists_isPrincipalContinuation`). Off the cut plane it takes the junk value `0`. -/
 def regularizedGeneralizedHypergeometric (a b : Multiset ℂ) (z : ℂ) : ℂ :=
   if a.card = b.card + 1 then
     if h : ∃ f, IsPrincipalContinuation a b f then

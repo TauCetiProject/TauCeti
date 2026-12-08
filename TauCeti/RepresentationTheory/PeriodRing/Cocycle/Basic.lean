@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
 # Period-trivialized cocycles and admissible extensions
@@ -24,8 +25,14 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
-* `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`:
-  inclusion of coboundaries and functoriality under `G`-equivariant linear maps.
+* `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
+  `Representation.mem_periodCocycles_comp_of_mem`,
+  `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
+  `Representation.mem_periodCocycles_comp_iff_exists_comp`:
+  inclusion of coboundaries, functoriality under `G`-equivariant linear maps, pullback along
+  compatible monoid homomorphisms, and characterization of the cocycles of `ρ.comp φ` as such
+  pullbacks along surjective compatible `φ` (over any commutative ring when `v ↦ 1 ⊗ v` is
+  injective, and in particular for flat `F`-modules with faithful `F`-action on `B`).
 * `Representation.map_mul_of_mem_periodCocycles`, `Representation.map_one_of_mem_periodCocycles`:
   the `1`-cocycle identities when `B` is nontrivial.
 * `Representation.cocycleExtension`, `Representation.cocycleExtension_apply`: the extension
@@ -110,6 +117,48 @@ theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
   have hfB : σ.periodAction B g (f.baseChange B y) = f.baseChange B (ρ.periodAction B g y) :=
     periodAction_baseChange (f.intertwiningMap_of_isIntertwiningMap ρ σ hf) g y
   simpa only [Function.comp_apply, LinearMap.baseChange_tmul, map_sub, hfB] using h
+
+/-- Pulling back a `B`-trivialized cocycle of `ρ` along a compatible monoid homomorphism
+`φ : G' →* G` gives a `B`-trivialized cocycle of `ρ.comp φ`. -/
+theorem mem_periodCocycles_comp_of_mem {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
+    [SMulCommClass G' F B] {ρ : Representation F G V} (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) {c : G → V} (hc : c ∈ ρ.periodCocycles B) :
+    c ∘ φ ∈ periodCocycles B (ρ.comp φ) := by
+  obtain ⟨y, hy⟩ := hc
+  exact ⟨y, fun g' ↦ by simp [periodAction_comp ρ φ hφ, ← hy (φ g')]⟩
+
+/-- When `v ↦ (1 : B) ⊗ₜ[F] v` is injective on `V` and `φ : G' →* G` is a surjective compatible
+monoid homomorphism, the `B`-trivialized cocycles of `ρ.comp φ` are precisely the pullbacks `c ∘ φ`
+of `B`-trivialized cocycles of `ρ`. Injectivity of `v ↦ 1 ⊗ v` cannot be dropped in general when
+`φ` is not injective: if a nonzero `v : V` lies in its kernel (for instance, `F`-torsion in `V`
+when `B` is divisible over `F`, e.g. `F = ℤ`, `B = ℚ`, `V = ℤ/pℤ`), any map `G' → {0, v}` lies in
+`periodCocycles B (ρ.comp φ)` with `y = 0` even when it does not factor through `φ`. -/
+theorem mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective {G' : Type*} [Monoid G']
+    [MulSemiringAction G' B] [SMulCommClass G' F B] {ρ : Representation F G V} (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
+    (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) {c' : G' → V} :
+    c' ∈ periodCocycles B (ρ.comp φ) ↔ ∃ c ∈ ρ.periodCocycles B, c ∘ φ = c' := by
+  refine ⟨fun hc' ↦ ?_, fun ⟨c, hc, hcc'⟩ ↦ hcc' ▸ mem_periodCocycles_comp_of_mem φ hφ hc⟩
+  obtain ⟨y, hy⟩ := hc'
+  have hdesc : ∀ g₁ g₂, φ g₁ = φ g₂ → c' g₁ = c' g₂ := fun g₁ g₂ h ↦ hinj <| by
+    dsimp only
+    rw [hy g₁, hy g₂, periodAction_comp ρ φ hφ, periodAction_comp ρ φ hφ, h]
+  refine ⟨fun g ↦ c' (hφ_surj g).choose, ⟨y, fun g ↦ ?_⟩, funext fun g' ↦
+    hdesc _ g' (hφ_surj (φ g')).choose_spec⟩
+  rw [hy (hφ_surj g).choose, periodAction_comp ρ φ hφ, (hφ_surj g).choose_spec]
+
+/-- When `V` is flat over `F` (such as a free `ℤ_p`-lattice or a vector space over a field) and `F`
+acts faithfully on `B`, the `B`-trivialized cocycles of `ρ.comp φ` along a surjective compatible
+monoid homomorphism `φ : G' →* G` are precisely the pullbacks `c ∘ φ` of `B`-trivialized cocycles
+of `ρ`. -/
+theorem mem_periodCocycles_comp_iff_exists_comp {G' : Type*} [Monoid G']
+    [MulSemiringAction G' B] [SMulCommClass G' F B] [Module.Flat F V] [FaithfulSMul F B]
+    {ρ : Representation F G V} (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
+    {c' : G' → V} :
+    c' ∈ periodCocycles B (ρ.comp φ) ↔ ∃ c ∈ ρ.periodCocycles B, c ∘ φ = c' :=
+  mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective φ hφ hφ_surj
+    (Module.Flat.tensorProduct_mk_injective F V B)
 
 end CommRing
 

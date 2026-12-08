@@ -46,6 +46,13 @@ theorem strictMono_comp_sort {b : Fin m → β} (hb : Function.Injective b) :
     StrictMono (b ∘ sort b) :=
   (monotone_sort b).strictMono_of_injective (hb.comp (sort b).injective)
 
+/-- For an injective tuple, the ranks of two entries compare in the same order as their values. -/
+theorem sort_symm_lt_sort_symm_iff {b : Fin m → β} (hb : Function.Injective b) (i j : Fin m) :
+    (sort b).symm i < (sort b).symm j ↔ b i < b j := by
+  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
+    ((strictMono_comp_sort hb).lt_iff_lt
+      (a := (sort b).symm i) (b := (sort b).symm j)).symm
+
 /-- For a tuple with distinct entries, a permutation gives a strictly increasing rearrangement
 exactly when it is the sorting permutation. -/
 theorem strictMono_comp_perm_iff_sort_eq {b : Fin m → β} (hb : Function.Injective b)

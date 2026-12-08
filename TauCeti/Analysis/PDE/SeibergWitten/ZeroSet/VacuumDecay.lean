@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.ScreenedDecay
 public import TauCeti.Analysis.PDE.SeibergWitten.NormSqGradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 
 /-!
 # Exponential decay of the vacuum defect where the spinor is not small
@@ -108,17 +109,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 private theorem abs_le_two_mul_of_sq_le {t C : ℝ} (hC : 1 ≤ C) (ht : t ^ 2 ≤ 2 * C) :
     |t| ≤ 2 * C :=
   abs_le.mpr (abs_le_of_sq_le_sq' (ht.trans (by nlinarith)) (by linarith))
-
-/-- The coarse bound `|β|² ≤ (C / r) w₊ + C / r²`, with `w₊ ≤ 1` and `r ≥ 1`, gives
-`|β|² ≤ 2 C / r`. -/
-private theorem sq_le_two_mul_div {b C r w : ℝ} (hr : 1 ≤ r) (hC : 0 ≤ C) (hw1 : w ≤ 1)
-    (hβ : b ^ 2 ≤ C / r * w + C / r ^ 2) : b ^ 2 ≤ 2 * C / r := by
-  have hr0 : 0 < r := one_pos.trans_le hr
-  have h1 : C / r * w ≤ C / r := by
-    calc C / r * w ≤ C / r * 1 := by gcongr
-      _ = C / r := mul_one _
-  have h2 : C / r ^ 2 ≤ C / r := div_le_div_of_nonneg_left hC hr0 (by nlinarith)
-  linarith [show C / r + C / r = 2 * C / r by ring]
 
 /-- Where `θ ≤ s ≤ 1 + C / r`, the potential term `(r / 2) (1 - s)`, after absorbing a quarter of
 the vacuum defect `w₊ = max (1 - s) 0`, dominates `(θ r / 4) (-log s)` up to `C / 2`. -/

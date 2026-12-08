@@ -8,10 +8,14 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Weighted
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.NumberTheory.Bernoulli
+public import Mathlib.NumberTheory.LSeries.ZMod
+public import Mathlib.NumberTheory.ModularForms.QExpansion
 import TauCeti.Analysis.Fourier.ZMod
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.EvenValues
+import TauCeti.NumberTheory.LSeries.ZMod
+import TauCeti.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 
 /-!
 # Kato's Eisenstein series in weight at least three
@@ -45,6 +49,19 @@ lattice sums converge absolutely, through the residue-weighted series
   `E^(k)_a ∣[k] γ = E^(k)_(a γ)` and `F^(k)_a ∣[k] γ = F^(k)_(a γ)`.
 * The distribution relation: for `A ≥ 1`, the sum of `E^(k)_(α',β')` over the `A²` solutions of
   `A α' = α`, `A β' = β` is `A^k E^(k)_(α,β)`.
+* The `q`-expansions in `q_N = e^{2πiτ/N}`, whose constant terms are partial zeta values at
+  `1 - k`. Write `ζ(j, s) = ∑_{n ≥ 1, n ≡ j mod N} n^(-s)` (continued analytically), the
+  `L`-function `ZMod.LFunction` of the indicator function of `j`. Then
+  `E^(k)_(a/N) = δ(a₀ = 0) ∑_j ζ_N^(a₁ j) ζ(j, 1 - k)
+    + ∑_{c, m ≥ 1} m^(k-1) (δ(c ≡ a₀) ζ_N^(a₁ m) + (-1)^k δ(c ≡ -a₀) ζ_N^(-a₁ m)) q_N^(c m)`
+  and
+  `F^(k)_(a/N) = N^(1-k) ζ(a₀, 1 - k) + N^(1-k) ∑_{c, m ≥ 1} m^(k-1)
+    (δ(m ≡ a₀) ζ_N^(a₁ c) + (-1)^k δ(m ≡ -a₀) ζ_N^(-a₁ c)) q_N^(c m)`.
+  In Kato's variables, with `u = c / N` running over the positive rationals `u ≡ α mod ℤ`, the
+  nonconstant part of `E^(k)_(α,β)` is `∑_{u ≡ α, m ≥ 1} m^(k-1) e^{2πi m β} q^(u m)` plus the
+  reflected term,
+  and `N^(1-k) ζ(a₀, 1 - k)` is the partial zeta value `ζ(α, 1 - k)` of
+  `∑_{u > 0, u ≡ α} u^(-s)`.
 
 ## Main definitions
 
@@ -64,12 +81,14 @@ lattice sums converge absolutely, through the residue-weighted series
 * `TauCeti.EisensteinSeries.sum_coe_katoEisensteinE_eq_pow_smul`: the distribution relation.
 * `TauCeti.EisensteinSeries.coe_katoEisensteinE_one_zero`: at level one,
   `E^(k)_(0,0) = -(B_k / k) E_k`, with Mathlib's normalized `E_k`.
+* `TauCeti.EisensteinSeries.qExpansion_katoEisensteinE_coeff`,
+  `TauCeti.EisensteinSeries.qExpansion_katoEisensteinF_coeff`: the `q`-expansions.
 
 ## References
 
 * K. Kato, *p-adic Hodge theory and values of zeta functions of modular forms*, Astérisque 295
-  (2004), §3: the definitions 3.2–3.6, Lemma 3.7 (the group action and the distribution relation)
-  and the analytic description 3.8.
+  (2004), §3: the definitions 3.2–3.6, Lemma 3.7 (the group action and the distribution relation),
+  the analytic description 3.8 and the `q`-expansions of Proposition 3.10.
 * F. Diamond and J. Shurman, *A First Course in Modular Forms*, §4.2, for the lattice sums over
   a congruence class.
 -/
@@ -81,7 +100,7 @@ noncomputable section
 open ModularForm UpperHalfPlane Matrix CongruenceSubgroup Complex Real
 open _root_.EisensteinSeries
 
-open scoped MatrixGroups Nat
+open scoped MatrixGroups Nat ZMod
 
 namespace TauCeti.EisensteinSeries
 
@@ -272,5 +291,166 @@ theorem coe_katoEisensteinE_one_four :
     ⇑(katoEisensteinE (N := 1) 4 (by norm_num) 0) = (1 / 120 : ℂ) • ⇑ModularForm.E₄ := by
   rw [coe_katoEisensteinE_one_zero, bernoulli_four]
   norm_num
+
+/-! ### `q`-expansions -/
+
+/-- The normalizing factor of `F^(k)`, which lacks the `N^k` of `E^(k)`, against the factor of the
+Lipschitz formula. -/
+private lemma katoFactorF_mul :
+    (-1) ^ k * (k - 1)! / (2 * π * I) ^ k * ((-2 * π * I) ^ k / ((k - 1)! * N ^ k)) =
+      ((N : ℂ) ^ k)⁻¹ := by
+  have hN : (N : ℂ) ^ k ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr (NeZero.ne N))
+  calc _ = (-1) ^ k * (k - 1)! * (N : ℂ) ^ k / (2 * π * I) ^ k *
+        ((-2 * π * I) ^ k / ((k - 1)! * N ^ k)) / N ^ k := by
+          field_simp
+    _ = _ := by rw [neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_div]
+
+/-- The discrete Fourier coefficient at `-m` of the row `c` of the weight `Pi.single a 1` of
+`E^(k)`: the indicator of `c = a₀` times `ζ_N^(a₁ m)`. -/
+private lemma dft_singleRow (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d]) (-m) =
+      if c = a 0 then ZMod.stdAddChar (a 1 * m) else 0 := by
+  simp [ZMod.dft_apply, Pi.single_apply, funext_iff, Fin.forall_fin_two, ite_and, mul_comm]
+
+/-- The discrete Fourier coefficient at `-m` of the folded rows `c` and `-c` of any weight `w`,
+as in `qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`, split by linearity and the reflection
+`d ↦ -d` into the coefficients of the rows `c` at `-m` and `-c` at `m`. -/
+private lemma dft_row_fold (w : (Fin 2 → ZMod N) → ℂ) (c m : ZMod N) :
+    𝓕 (fun d ↦ w ![c, d] + (-1) ^ k * w ![-c, -d]) (-m) =
+      𝓕 (fun d ↦ w ![c, d]) (-m) + (-1) ^ k * 𝓕 (fun d ↦ w ![-c, d]) m := by
+  have h := congr_fun (ZMod.dft_comp_neg fun d ↦ w ![-c, d]) (-m)
+  rw [neg_neg] at h
+  rw [← h, ← smul_eq_mul, ← Pi.smul_apply, ← Pi.add_apply, ← map_smul, ← map_add]
+  -- the two summed functions agree pointwise by the definitions of `+` and `•` on functions
+  rfl
+
+/-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `Pi.single a 1` of
+`E^(k)`, folded together as in `qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`. -/
+private lemma dft_singleRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d] +
+      (-1) ^ k * (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![-c, -d]) (-m) =
+      (if c = a 0 then ZMod.stdAddChar (a 1 * m) else 0) +
+        (-1) ^ k * if c = -a 0 then ZMod.stdAddChar (-(a 1 * m)) else 0 := by
+  have h := dft_singleRow a (-c) (-m)
+  rw [neg_neg] at h
+  rw [dft_row_fold, dft_singleRow, h]
+  simp only [neg_eq_iff_eq_neg, mul_neg]
+
+/-- The symplectic character `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` on the row `x = (c, d)` is
+`ζ_N^(a₁ c) ζ_N^(-a₀ d)`. -/
+private lemma stdAddChar_symplectic_row (a : Fin 2 → ZMod N) (c d : ZMod N) :
+    ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 - a 0 * (![c, d] : Fin 2 → ZMod N) 1) =
+      ZMod.stdAddChar (a 1 * c) * ZMod.stdAddChar (-a 0 * d) := by
+  rw [← AddChar.map_add_eq_mul]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  ring_nf
+
+/-- The discrete Fourier coefficient at `-m` of the row `c` of the symplectic weight
+`x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` of `F^(k)`: `N` times the indicator of `m = a₀` times `ζ_N^(a₁ c)`. -/
+private lemma dft_symplecticRow (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
+      a 0 * (![c, d] : Fin 2 → ZMod N) 1)) (-m) =
+      N * if m = a 0 then ZMod.stdAddChar (a 1 * c) else 0 := by
+  simp_rw [stdAddChar_symplectic_row, ZMod.dft_const_mul, ZMod.dft_stdAddChar_mul, neg_inj]
+  split_ifs <;> ring
+
+/-- The discrete Fourier coefficients of the rows `c` and `-c` of the symplectic weight
+`x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` of `F^(k)`, folded together as in
+`qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`. -/
+private lemma dft_symplecticRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
+      a 0 * (![c, d] : Fin 2 → ZMod N) 1) + (-1) ^ k * ZMod.stdAddChar
+        (a 1 * (![-c, -d] : Fin 2 → ZMod N) 0 - a 0 * (![-c, -d] : Fin 2 → ZMod N) 1)) (-m) =
+      N * ((if m = a 0 then ZMod.stdAddChar (a 1 * c) else 0) +
+        (-1) ^ k * if m = -a 0 then ZMod.stdAddChar (-(a 1 * c)) else 0) := by
+  have h := dft_symplecticRow a (-c) (-m)
+  rw [neg_neg] at h
+  refine (dft_row_fold k (fun x : Fin 2 → ZMod N ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1))
+    c m).trans ?_
+  rw [dft_symplecticRow, h]
+  simp only [neg_eq_iff_eq_neg, mul_neg]
+  ring
+
+/-- **The `q`-expansion of `E^(k)`.** In `q_N = e^{2πiτ/N}`, the constant coefficient of
+`E^(k)_(a/N)` is `L(j ↦ ζ_N^(a₁ j), 1 - k) = ∑_j ζ_N^(a₁ j) ζ(j, 1 - k)`, a combination of
+partial zeta values, when `a₀ = 0`, and `0` otherwise. For `n ≥ 1` the `n`-th coefficient is
+`∑_{c m = n} (δ(c ≡ a₀) ζ_N^(a₁ m) + (-1)^k δ(c ≡ -a₀) ζ_N^(-a₁ m)) m^(k-1)`. -/
+theorem qExpansion_katoEisensteinE_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
+    (qExpansion N (katoEisensteinE k hk a)).coeff n =
+      if n = 0 then
+        if a 0 = 0 then ZMod.LFunction (fun j ↦ ZMod.stdAddChar (a 1 * j)) (1 - k) else 0
+      else ∑ x ∈ n.divisorsAntidiagonal,
+        ((if (x.1 : ZMod N) = a 0 then ZMod.stdAddChar (a 1 * (x.2 : ZMod N)) else 0) +
+          (-1) ^ k * if (x.1 : ZMod N) = -a 0 then ZMod.stdAddChar (-(a 1 * (x.2 : ZMod N)))
+            else 0) * (x.2 : ℂ) ^ (k - 1) := by
+  have hN : (N : ℝ) ∈ (Gamma N : Subgroup (GL (Fin 2) ℝ)).strictPeriods := by simp
+  rw [katoEisensteinE, FunLike.coe_smul, ModularForm.qExpansion_smul
+    (Nat.cast_pos.mpr (NeZero.pos N)) hN, PowerSeries.coeff_smul, smul_eq_mul,
+    qExpansion_coeff_of_coe_eq_weightedEisensteinSeries _ hN hk
+      (coe_weightedEisensteinSeriesMF _ _)]
+  split_ifs with hn ha
+  · -- the constant term is the series `∑_{d ≡ a₁} d^(-k)`, an `L`-value at `1 - k`
+    rw [(ZMod.hasSum_mul_zpow_neg_LFunction
+      (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![0, d]) (by omega)).tsum_eq,
+      ← mul_assoc, neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
+    simp [dft_singleRow, ha]
+  · simp [funext_iff, Fin.forall_fin_two, Ne.symm ha]
+  · rw [← mul_assoc, neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
+    simp_rw [dft_singleRow_fold]
+
+/-- The constant term of `E^(k)_(a/N)` is `L(j ↦ ζ_N^(a₁ j), 1 - k)` when `a₀ = 0`, and `0`
+otherwise. -/
+theorem qExpansion_katoEisensteinE_coeff_zero (a : Fin 2 → ZMod N) :
+    (qExpansion N (katoEisensteinE k hk a)).coeff 0 =
+      if a 0 = 0 then ZMod.LFunction (fun j ↦ ZMod.stdAddChar (a 1 * j)) (1 - k) else 0 := by
+  simpa using qExpansion_katoEisensteinE_coeff k hk a 0
+
+/-- **The `q`-expansion of `F^(k)`.** In `q_N = e^{2πiτ/N}`, the constant coefficient of
+`F^(k)_(a/N)` is `N^(1-k) ζ(a₀, 1 - k)`, with the partial zeta function
+`ζ(a₀, s) = ∑_{n ≥ 1, n ≡ a₀ mod N} n^(-s)`, and for `n ≥ 1` the `n`-th coefficient is
+`N^(1-k) ∑_{c m = n} (δ(m ≡ a₀) ζ_N^(a₁ c) + (-1)^k δ(m ≡ -a₀) ζ_N^(-a₁ c)) m^(k-1)`. Unlike for
+`E^(k)`, the congruence condition falls on the divisor `m` weighted by `m^(k-1)`, and the root of
+unity on the complementary divisor `c`. -/
+theorem qExpansion_katoEisensteinF_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
+    (qExpansion N (katoEisensteinF k hk a)).coeff n =
+      ((N : ℂ) ^ (k - 1))⁻¹ * if n = 0 then ZMod.LFunction (Pi.single (a 0) 1) (1 - k)
+      else ∑ x ∈ n.divisorsAntidiagonal,
+        ((if (x.2 : ZMod N) = a 0 then ZMod.stdAddChar (a 1 * (x.1 : ZMod N)) else 0) +
+          (-1) ^ k * if (x.2 : ZMod N) = -a 0 then ZMod.stdAddChar (-(a 1 * (x.1 : ZMod N)))
+            else 0) * (x.2 : ℂ) ^ (k - 1) := by
+  have hN : (N : ℝ) ∈ (Gamma N : Subgroup (GL (Fin 2) ℝ)).strictPeriods := by simp
+  have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hNk : (N : ℂ) ^ k = N ^ (k - 1) * N := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+  have hF : katoEisensteinF k hk a = ((-1) ^ k * (k - 1)! / (2 * π * I) ^ k : ℂ) •
+      weightedEisensteinSeriesMF (fun x ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1)) (k := k)
+        (mod_cast hk) :=
+    DFunLike.coe_injective (by rw [FunLike.coe_smul, coe_weightedEisensteinSeriesMF,
+      coe_katoEisensteinF])
+  rw [hF, FunLike.coe_smul, ModularForm.qExpansion_smul (Nat.cast_pos.mpr (NeZero.pos N)) hN,
+    PowerSeries.coeff_smul, smul_eq_mul,
+    qExpansion_coeff_of_coe_eq_weightedEisensteinSeries _ hN hk
+      (coe_weightedEisensteinSeriesMF _ _)]
+  split_ifs with hn
+  · -- the constant term is the series `∑_d ζ_N^(-a₀ d) d^(-k)`, an `L`-value at `1 - k`
+    rw [(ZMod.hasSum_mul_zpow_neg_LFunction (fun d ↦ ZMod.stdAddChar
+      (a 1 * (![0, d] : Fin 2 → ZMod N) 0 - a 0 * (![0, d] : Fin 2 → ZMod N) 1))
+      (by omega)).tsum_eq, ← mul_assoc, katoFactorF_mul]
+    have h : (fun j ↦ (N : ℂ) * if j = a 0 then ZMod.stdAddChar (a 1 * 0) else 0) =
+        fun j ↦ (N : ℂ) * (Pi.single (a 0) 1 : ZMod N → ℂ) j := by
+      simp [Pi.single_apply]
+    simp_rw [dft_symplecticRow]
+    rw [h, ZMod.LFunction_const_mul, ← mul_assoc, hNk]
+    field_simp
+  · rw [← mul_assoc, katoFactorF_mul]
+    simp_rw [dft_symplecticRow_fold, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [hNk]
+    field_simp
+
+/-- The constant term of `F^(k)_(a/N)` is the partial zeta value `N^(1-k) ζ(a₀, 1 - k)`. -/
+theorem qExpansion_katoEisensteinF_coeff_zero (a : Fin 2 → ZMod N) :
+    (qExpansion N (katoEisensteinF k hk a)).coeff 0 =
+      ((N : ℂ) ^ (k - 1))⁻¹ * ZMod.LFunction (Pi.single (a 0) 1) (1 - k) := by
+  simpa using qExpansion_katoEisensteinF_coeff k hk a 0
 
 end TauCeti.EisensteinSeries

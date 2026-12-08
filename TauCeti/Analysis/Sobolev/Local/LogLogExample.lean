@@ -24,7 +24,10 @@ import TauCeti.Analysis.SpecialFunctions.Log.InvLog
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.SmoothCoefficients
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.Dilation
+import TauCeti.Analysis.Sobolev.W1p.Translation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -61,6 +64,15 @@ embedding: it lies in `W^{1,d}` and in every finite `Lᵖ`, as the embedding pre
 not essentially bounded (`TauCeti.exists_w1p_value_eq_log_log_not_memLp_top`). So in the critical
 case `p = d` of the embedding `W^{1,p} → L^q`, which holds for every finite `q`, there is no bound
 in `L^∞`.
+
+More generally, for `p ≤ d`, the product of `u` with a smooth compactly supported function
+supported in a ball `ball 0 R`, `R < 4`, lies in `W^{1,p}(E)`
+(`TauCeti.exists_w1p_value_ae_eq_mul_logLogInterior`). Dilated and translated, such a cutoff gives,
+for every ball `closedBall y r`, an element of `W^{1,p}(E)` vanishing outside it and not
+essentially bounded on any neighbourhood of `y`
+(`TauCeti.exists_w1p_value_eq_zero_not_memLp_top`). Read in a chart, this shows that `W^{1,d}` of
+a vector bundle over a compact manifold of dimension `d` is not contained in `L^∞` either
+(`TauCeti.SobolevSection.not_forall_exists_chartValueL_top_ae_eq`).
 
 ## The plane
 
@@ -355,6 +367,89 @@ theorem exists_w1p_value_eq_log_log_not_memLp_top (hd : 2 ≤ finrank ℝ E) {p 
     rw [h1 hx', h2 (closedBall_subset_ball (by norm_num) hx'), logLogInterior_def]
   exact ⟨w, hu, not_memLp_top_of_ae_eq_log_log four_ne_zero (closedBall_mem_nhds 0 one_pos)
     (by simpa only [mem_closedBall_zero_iff] using hu)⟩
+
+/-- **Cutoffs of `log log (4 / ‖x‖)` lie in `W^{1,p}(E)` for `p ≤ d`.** In dimension `d ≥ 2`, for
+every exponent `1 ≤ p ≤ d` and every smooth `χ` with compact support inside a ball
+`ball 0 R`, `R < 4`, the product `χ(x) log log (4 / ‖x‖)`, extended by zero, is the value of an
+element of `W^{1,p}(E)`. -/
+theorem exists_w1p_value_ae_eq_mul_logLogInterior (hd : 2 ≤ finrank ℝ E) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≤ finrank ℝ E) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {R : ℝ} (hR : R < 4) (hts : tsupport χ ⊆ ball 0 R) :
+    ∃ w : W1p μ ⊤ p, W1p.value w =ᵐ[μ] fun x ↦ χ x * logLogInterior x := by
+  have hptop : p ≠ (∞ : ℝ≥0∞) := ne_top_of_le_ne_top (by simp) hp
+  have hcpt : HasCompactSupport χ := HasCompactSupport.intro' (isCompact_closedBall 0 R)
+    isClosed_closedBall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦
+      hx (ball_subset_closedBall (hts h))
+  -- On `ball 0 R`, `log log (4 / ‖x‖)` is the value of an element of `W^{1,p}`.
+  obtain ⟨v, hv, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
+    (Omega := ⟨ball (0 : E) R, isOpen_ball⟩)
+    (memLp_logLogInterior (μ := μ) hR hptop) (memLp_fderiv_logLogInterior hR hd hp)
+    ((hasWeakFDerivOn_logLogInterior hd).mono fun x hx ↦ ball_subset_ball hR.le hx)
+  obtain ⟨w, hw, -⟩ := W1p.exists_top_value_gradient_ae_eq_mul_sub_const hptop v hχ hcpt hts 0
+  refine ⟨w, ?_⟩
+  filter_upwards [hw, (ae_restrict_iff' measurableSet_ball).1 hv] with x h₁ h₂
+  rw [h₁, sub_zero]
+  by_cases hx : x ∈ ball (0 : E) R
+  · rw [h₂ hx]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hts h), zero_mul, zero_mul]
+
+/-- **An unbounded element of `W^{1,p}(E)` supported in a given ball.** In dimension `d ≥ 2`, for
+every exponent `1 ≤ p ≤ d`, every point `y` and every radius `r > 0`, some `u ∈ W^{1,p}(E)`
+vanishes almost everywhere outside `closedBall y r` and is not essentially bounded on any
+neighbourhood of `y`. One example is `u(x) = χ(c (x - y)) log log (4 / ‖c (x - y)‖)` with
+`c = 2 / r`, for a bump function `χ` equal to `1` on the closed unit ball and supported in the ball
+of radius `2`. -/
+theorem exists_w1p_value_eq_zero_not_memLp_top (hd : 2 ≤ finrank ℝ E) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≤ finrank ℝ E) (y : E) {r : ℝ} (hr : 0 < r) :
+    ∃ u : W1p μ ⊤ p, (∀ᵐ x ∂μ, x ∉ closedBall y r → W1p.value u x = 0) ∧
+      ∀ s ∈ 𝓝 y, ¬ MemLp (W1p.value u) ∞ (μ.restrict s) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  -- A bump `χ`, equal to `1` on `closedBall 0 1` and vanishing off `ball 0 2`, times
+  -- `log log (4 / ‖·‖)` is the value `G` of some `w ∈ W^{1,p}(E)`.
+  let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  obtain ⟨w, hwG⟩ := exists_w1p_value_ae_eq_mul_logLogInterior (μ := μ) hd hp χ.contDiff
+    (by norm_num : (3 : ℝ) < 4)
+    (by simpa [χ.tsupport_eq] using closedBall_subset_ball (by norm_num : (2 : ℝ) < 3))
+  set G : E → ℝ := fun x ↦ χ x * logLogInterior x
+  -- Dilating by `c = 2 / r` and translating by `y` gives `u` with value `G (c • (x - y))`.
+  set c : ℝ := 2 / r
+  have hc : c ≠ 0 := by positivity
+  let u₁ : W1p μ ⊤ p := W1p.compSMulL μ hc (U := ⊤) (V := ⊤) (by simp) w
+  let u : W1p μ ⊤ p := W1p.translate (Omega := ⊤) (V := ⊤) (h := -y) (by simp [MapsTo]) u₁
+  have hu₁ : W1p.value u₁ =ᵐ[μ] fun x ↦ G (c • x) := by
+    have h := W1p.value_compSMulL_ae hc (U := ⊤) (V := ⊤) (by simp) w
+    simp only [Opens.coe_top, Measure.restrict_univ] at h
+    exact h.trans ((Measure.quasiMeasurePreserving_smul μ hc).ae_eq_comp hwG)
+  have hval : W1p.value u =ᵐ[μ] fun x ↦ G (c • (x + -y)) := by
+    have h := W1p.value_translate_ae (Omega := ⊤) (V := ⊤) (h := -y) (by simp [MapsTo]) u₁
+    simp only [Opens.coe_top, Measure.restrict_univ] at h
+    exact h.trans ((measurePreserving_add_right μ (-y)).quasiMeasurePreserving.ae_eq_comp hu₁)
+  -- The norm of `c • (x - y)` is `c` times the distance from `x` to `y`.
+  have hnorm (x : E) : ‖c • (x + -y)‖ = c * dist x y := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), ← sub_eq_add_neg, ← dist_eq_norm]
+  refine ⟨u, ?_, fun s hs hmem ↦ ?_⟩
+  · -- Outside `closedBall y r`, the dilated point `c • (x - y)` lies outside `ball 0 2`.
+    filter_upwards [hval] with x hx hxr
+    rw [mem_closedBall, not_le] at hxr
+    have hχ0 : χ (c • (x + -y)) = 0 := Function.notMem_support.1 fun h ↦ by
+      rw [χ.support_eq, mem_ball_zero_iff, hnorm] at h
+      exact h.not_ge ((div_mul_cancel₀ 2 hr.ne').symm.le.trans (by gcongr))
+    rw [hx]
+    simp only [G, hχ0, zero_mul]
+  -- Near `y`, the value of `u` is `log log (4 / ‖c • (x - y)‖)`, which tends to `∞` at `y`.
+  have hdil : Tendsto (fun x ↦ c • (x + -y)) (𝓝[≠] y) (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨((continuous_const.smul (continuous_id.add continuous_const)).tendsto'
+      y 0 (by simp)).mono_left nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun x hx ↦
+        smul_ne_zero hc (by rwa [← sub_eq_add_neg, sub_ne_zero])⟩
+  have htend : Tendsto (fun x ↦ ‖G (c • (x + -y))‖) (𝓝[≠] y) atTop := by
+    refine (tendsto_norm_atTop_atTop.comp (tendsto_logLogInterior.comp hdil)).congr' ?_
+    filter_upwards [nhdsWithin_le_nhds (ball_mem_nhds y (half_pos hr))] with x hx
+    have hx1 : c • (x + -y) ∈ closedBall (0 : E) 1 := by
+      rw [mem_closedBall_zero_iff, hnorm]
+      calc c * dist x y ≤ c * (r / 2) := by gcongr; exact (mem_ball.1 hx).le
+        _ = 1 := by simp only [c]; field_simp
+    simp only [Function.comp_apply, G, χ.one_of_mem_closedBall hx1, one_mul]
+  exact not_memLp_top_of_tendsto_norm_nhdsNE_atTop hs htend (hmem.ae_eq (ae_restrict_of_ae hval))
 
 end InnerProductSpace
 

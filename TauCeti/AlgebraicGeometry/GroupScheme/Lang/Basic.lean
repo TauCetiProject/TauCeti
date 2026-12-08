@@ -56,6 +56,8 @@ proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
 
 ## Main results
 
+* `TauCeti.GroupScheme.comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom`: on a point
+  `z : T ⟶ G`, the endomorphism `F ≫ ψ − id` is `(F_T ≫ z ≫ ψ) / z`.
 * `TauCeti.GroupScheme.comp_langMap_hom_hom_hom`: on a point `x : T ⟶ G`, the Lang map is
   `(F_T ≫ x) / x`.
 * `TauCeti.GroupScheme.langMap_naturality`: homomorphisms of commutative group schemes commute with
@@ -121,11 +123,21 @@ theorem langMap_hom_hom_hom :
 
 variable {G}
 
+/-- **The endomorphism `F ≫ ψ − id` on points.** For an endomorphism `ψ` of `G` and a point
+`z : T ⟶ G` over `k`, the endomorphism `F ≫ ψ − id` of `G` sends `z` to the quotient of
+`F_T ≫ z ≫ ψ` by `z`, where `F_T` is the `q`-power Frobenius of `T`. The Lang map is the case
+`ψ = id` (`TauCeti.GroupScheme.comp_langMap_hom_hom_hom`). -/
+theorem comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom (ψ : G ⟶ G)
+    {T : Over (Spec (CommRingCat.of k))} (z : T ⟶ G.X) :
+    z ≫ (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom =
+      (qPowerFrobeniusOver k a ha T ≫ z ≫ ψ.hom.hom.hom) / z := by
+  simp [GrpObj.comp_div, reassoc_of% comp_qPowerFrobeniusOver]
+
 /-- **The Lang map on points.** For a point `x : T ⟶ G` over `k`, the Lang map sends `x` to the
 quotient of `F_T ≫ x` by `x`, where `F_T` is the `q`-power Frobenius of `T`. -/
 theorem comp_langMap_hom_hom_hom {T : Over (Spec (CommRingCat.of k))} (x : T ⟶ G.X) :
     x ≫ (langMap k a ha G).hom.hom.hom = (qPowerFrobeniusOver k a ha T ≫ x) / x := by
-  rw [langMap_hom_hom_hom, GrpObj.comp_div, comp_qPowerFrobeniusOver, Category.comp_id]
+  simpa [langMap_def] using comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha (𝟙 G) x
 
 /-- **Naturality of the Lang map.** Every homomorphism `φ : G ⟶ H` of commutative group schemes
 over `k` intertwines the Lang maps of `G` and `H`. For `φ` the `q`-power Frobenius of `G`, this
@@ -335,6 +347,15 @@ theorem langMap_comp_frobeniusNorm (n : ℕ) :
   rw [langMap_eq_asHom, frobeniusNorm, ← End.mul_asHom, geom_sum_mul]
   simp
 
+/-- **Telescoping on the underlying morphisms.** The underlying morphism of the norm followed by
+that of the Lang map is the quotient of the `q ^ n`-power Frobenius of `G` by the identity of `G`,
+for the group law on points. -/
+@[reassoc]
+theorem frobeniusNorm_hom_hom_hom_comp_langMap_hom_hom_hom (n : ℕ) :
+    (frobeniusNorm k a ha G n).hom.hom.hom ≫ (langMap k a ha G).hom.hom.hom =
+      (End.of (qPowerFrobeniusOver k a ha G.X) ^ n).asHom / 𝟙 G.X := by
+  simpa using congrArg (fun f ↦ f.hom.hom.hom) (frobeniusNorm_comp_langMap k a ha G n)
+
 variable {G}
 
 /-- **The norm lands in the kernel of the Lang map.** If a point `x : T ⟶ G` over `k` is fixed by
@@ -344,10 +365,8 @@ theorem exists_comp_langKernelι_eq_comp_frobeniusNorm {T : Over (Spec (CommRing
     (x : T ⟶ G.X) (n : ℕ)
     (hx : (End.of (qPowerFrobeniusOver k a ha T) ^ n).asHom ≫ x = x) :
     ∃ y, y ≫ langKernelι k a ha G = x ≫ (frobeniusNorm k a ha G n).hom.hom.hom := by
-  have h : (frobeniusNorm k a ha G n).hom.hom.hom ≫ (langMap k a ha G).hom.hom.hom =
-      (End.of (qPowerFrobeniusOver k a ha G.X) ^ n).asHom / 𝟙 G.X := by
-    simpa using congrArg (fun f ↦ f.hom.hom.hom) (frobeniusNorm_comp_langMap k a ha G n)
-  rw [exists_comp_langKernelι_iff_comp_langMap, Category.assoc, h, GrpObj.comp_div,
+  rw [exists_comp_langKernelι_iff_comp_langMap, Category.assoc,
+    frobeniusNorm_hom_hom_hom_comp_langMap_hom_hom_hom, GrpObj.comp_div,
     comp_qPowerFrobeniusOver_pow, hx, Category.comp_id, div_self']
 
 end Norm

@@ -320,6 +320,19 @@ theorem balakrishnanIntegral_ofSpatial_comp {U : Type*} [NormedAddCommGroup U] [
   Symbol.ext <| funext fun p ↦ by
     simp [balakrishnanIntegral, Symbol.coefficient_inclusion]
 
+/-- The Balakrishnan integral commutes with the image under a complex-linear map `Φ` of the
+coefficient spaces (`TauCeti.ParameterSymbol.map`): `B_σ(Φ ∘ b) = Φ ∘ B_σ(b)`. For instance the
+scalar entries `ℓ ∘ B_σ(b) ∘ e` are the Balakrishnan integrals of the entries of `b`. -/
+@[simp]
+theorem balakrishnanIntegral_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W] [CompleteSpace W']
+    (Φ : (V →L[ℂ] W) →L[ℂ] (V' →L[ℂ] W')) (b : ParameterSymbol n Λ V W m)
+    (hm : m - 2 * σ + 2 < 0) :
+    (b.map (Φ.restrictScalars ℝ)).balakrishnanIntegral hΛ hσ hm =
+      (b.balakrishnanIntegral hΛ hσ hm).map (Φ.restrictScalars ℝ) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp [balakrishnanIntegral, Symbol.coefficient_inclusion]
+
 end Integral
 
 /-! ### Quantization -/

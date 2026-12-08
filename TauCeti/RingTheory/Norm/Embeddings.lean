@@ -9,7 +9,14 @@ public import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
-# Weighted products of conjugates of roots of unity
+# Norms as products of embeddings
+
+For a finite separable extension `L / K` and an embedding `σ : K →+* E` into an algebraically
+closed field, `σ (N_{L/K} x)` is the product of `τ x` over the embeddings `τ : L →+* E` that
+restrict to `σ` (`RingHom.apply_norm_eq_finprod_comp_algebraMap_eq`). There are finitely many
+such `τ`, although there may be infinitely many embeddings `L →+* E`. This is Mathlib's
+`Algebra.norm_eq_prod_embeddings` with the `K`-algebra structure on `E` given by `σ`, stated for
+ring embeddings; it computes norm pullbacks of monomials in the embeddings.
 
 An infinity type is a product of conjugates with possibly different integer exponents. On a root
 of unity, if those exponents are all congruent to one integer modulo its order, the product is
@@ -21,6 +28,31 @@ in lsernau/grh-lean, `grh/src/New/Derivatives/Field/ChosenPlaces.lean` (`72fead1
 -/
 
 public section
+
+namespace RingHom
+
+/-- **The image of a norm under an embedding is the product of the embeddings above it**: for a
+finite separable `L / K` and `σ : K →+* E` with `E` algebraically closed,
+`σ (N_{L/K} x) = ∏_{τ ∘ (K → L) = σ} τ x`. Only finitely many `τ` restrict to `σ`, so this is a
+finite product even when `L →+* E` is infinite. -/
+theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Field L] [Field E]
+    [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L] [IsAlgClosed E]
+    (σ : K →+* E) (x : L) :
+    σ (Algebra.norm K x) = ∏ᶠ (τ : L →+* E) (_ : τ.comp (algebraMap K L) = σ), τ x := by
+  let _ := σ.toAlgebra
+  have h := Algebra.norm_eq_prod_embeddings K E x
+  rw [RingHom.algebraMap_toAlgebra] at h
+  rw [h, ← finprod_eq_prod_of_fintype, ← finprod_subtype_eq_finprod_cond]
+  -- The `K`-algebra maps `L →ₐ[K] E` are the ring embeddings restricting to `σ`.
+  let e : (L →ₐ[K] E) ≃ {τ : L →+* E // τ.comp (algebraMap K L) = σ} :=
+    { toFun φ := ⟨(φ : L →+* E), RingHom.ext fun k ↦ by simp [RingHom.algebraMap_toAlgebra]⟩
+      invFun τ := { τ.val with
+        commutes' k := by simpa [RingHom.algebraMap_toAlgebra] using congr($(τ.property) k) }
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  exact finprod_comp_equiv e (f := fun τ ↦ τ.val x)
+
+end RingHom
 
 namespace Algebra
 
