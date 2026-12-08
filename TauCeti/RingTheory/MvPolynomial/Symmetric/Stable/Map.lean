@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
-import Mathlib.Algebra.MvPolynomial.Monad
 
 /-!
 # Change of coefficients for the symmetric functions
@@ -106,8 +105,8 @@ noncomputable def stableSymmetricLift :
 theorem coe_stableSymmetricProj_stableSymmetricLift (d : ℕ) (x : stableSymmetricSubmodule R k) :
     (stableSymmetricProj S l d (stableSymmetricLift φ hφ hφ' x) : MvPolynomial (Fin d) S) =
       φ d (stableSymmetricProj R k d x) := by
-  rw [stableSymmetricProj_apply]
-  rfl
+  rw [stableSymmetricProj_apply, stableSymmetricLift, LinearMap.codRestrict_apply,
+    LinearMap.coe_mk, AddHom.coe_mk]
 
 end Lift
 
@@ -122,15 +121,6 @@ private noncomputable def mapSemilinear (d : ℕ) :
   toFun := MvPolynomial.map f
   map_add' := map_add _
   map_smul' r p := by simp [smul_eq_C_mul]
-
-/-- Changing coefficients commutes with setting the last variable to zero. -/
-private theorem aeval_snoc_zero_map {d : ℕ} (p : MvPolynomial (Fin (d + 1)) R) :
-    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) S) 0) (MvPolynomial.map f p) =
-      MvPolynomial.map f (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
-  rw [map_aeval_eq_aeval_map_map]
-  congr 2
-  funext i
-  refine Fin.lastCases ?_ (fun i => ?_) i <;> simp
 
 variable (n) in
 /-- **Change of coefficients for the symmetric functions of degree `n`**: the `f`-semilinear map
