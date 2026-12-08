@@ -232,7 +232,7 @@ theorem isNondegenerateIsotropicOn_hyperbolic_inl (p : Type*) [Fintype p] [Decid
   refine ⟨?_, ?_⟩
   · rw [FramedHermitianSpace.gram_hyperbolic]
     simpa using (Matrix.isUnit_iff_isUnit_det _).mp
-      (LieAlgebra.Orthogonal.isUnit_JD p E)
+      (LieAlgebra.Orthogonal.isUnit_JD (ι := p) (R := E))
   · intro i hi j hj
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp hi
     obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp hj
