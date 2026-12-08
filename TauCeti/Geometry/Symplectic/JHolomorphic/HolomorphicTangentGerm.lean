@@ -21,6 +21,21 @@ import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 The tangential identity makes both coordinate derivatives solve the map
 linearization. In a complex frame, this puts the derivative in the kernel
 of the complex-linear part, to which the smooth integrating factor applies.
+
+Factoring the resulting holomorphic coordinate expression at its zero gives the leading factor
+of the derivative: near every point `a` of a nonconstant smooth pseudoholomorphic curve `u`, the
+derivative is `du_z = F z ∘ (z - a) ^ k`, with `F` a smooth family of injective real-linear maps
+`ℂ → E`, each complex linear for `J (u z)`
+(`TauCeti.exists_fderiv_eq_comp_lsmul_sub_pow_of_nonconstant_cauchyRiemann`). The exponent `k` is
+the order of `a` as a critical point, zero at regular points, and the range of `F z` is the
+tangent line of the curve at `z`, defined also at critical points. Both are determined by `du`
+and independent of the holomorphic coordinate, by the uniqueness statements of
+`TauCeti.Analysis.Complex.LeadingFactor`.
+
+## References
+
+* C. Wendl, *Automatic transversality and orbifolds of punctured holomorphic curves in
+  dimension four*, Comment. Math. Helv. 85 (2010), Section 3.3.
 -/
 
 public noncomputable section
@@ -230,25 +245,16 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann
   apply (ContinuousLinearEquiv.unitsEquiv ℝ E (hTu a (mem_ball_self hr)).unit).injective
   simpa only [ContinuousLinearEquiv.unitsEquiv_apply, IsUnit.unit_spec, map_zero] using hA.symm
 
-/-- The derivative of a nonconstant smooth pseudoholomorphic curve on a connected open set
-has a positive-order holomorphic factor at every critical point. -/
-theorem exists_positiveOrder_holomorphicFactor_fderiv_of_nonconstant_cauchyRiemann
+/-- On a connected open set, the derivative germ of a nonconstant smooth pseudoholomorphic curve
+does not vanish at any point, by unique continuation. -/
+private theorem not_eventually_fderiv_apply_one_eq_zero_of_nonconstant
     {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
-    (hu : ContDiffOn ℝ ∞ u Ω) (hW : IsOpen W) (huW : MapsTo u Ω W)
+    (hu : ContDiffOn ℝ ∞ u Ω) (huW : MapsTo u Ω W)
     (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
     (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
-    {a : ℂ} (ha : a ∈ Ω) (hcrit : fderiv ℝ u a = 0)
-    (hΩc : IsPreconnected (Ω : Set ℂ))
+    {a : ℂ} (ha : a ∈ Ω) (hΩc : IsPreconnected (Ω : Set ℂ))
     (hne : ∃ z ∈ Ω, ∃ w ∈ Ω, u z ≠ u w) :
-    ∃ r, 0 < r ∧ ball a r ⊆ Ω ∧ ∃ (T : ℂ → E →L[ℝ] E) (σ : ℂ → E),
-      ContDiffOn ℝ ∞ T (ball a r) ∧ (∀ z ∈ ball a r, IsUnit (T z)) ∧
-      (∀ z ∈ ball a r, J (u z) ∘L T z = T z ∘L (I • ContinuousLinearMap.id ℝ E)) ∧
-      DifferentiableOn ℂ σ (ball a r) ∧
-      EqOn (fun z ↦ fderiv ℝ u z 1) (fun z ↦ T z (σ z)) (ball a r) ∧
-      0 < analyticOrderNatAt σ a ∧ ∃ G : ℂ → E, AnalyticAt ℂ G a ∧ G a ≠ 0 ∧
-        σ =ᶠ[𝓝 a] fun z ↦ (z - a) ^ analyticOrderNatAt σ a • G z := by
-  refine exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
-    hcrit ?_
+    ¬ ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 = 0 := by
   intro hzero
   have hCR (z : ℂ) (hz : z ∈ Ω) : fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) := by
     simpa only [lsmul_apply, smul_eq_mul, mul_one] using
@@ -265,5 +271,110 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_nonconstant_cauchyRiema
     (hu.of_le (by simp)) hCR ha hdf
   obtain ⟨z, hz, w, hw, hzw⟩ := hne
   exact hzw ((hconst hz).trans (hconst hw).symm)
+
+/-- The derivative of a nonconstant smooth pseudoholomorphic curve on a connected open set
+has a positive-order holomorphic factor at every critical point. -/
+theorem exists_positiveOrder_holomorphicFactor_fderiv_of_nonconstant_cauchyRiemann
+    {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
+    (hu : ContDiffOn ℝ ∞ u Ω) (hW : IsOpen W) (huW : MapsTo u Ω W)
+    (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
+    (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
+    {a : ℂ} (ha : a ∈ Ω) (hcrit : fderiv ℝ u a = 0)
+    (hΩc : IsPreconnected (Ω : Set ℂ))
+    (hne : ∃ z ∈ Ω, ∃ w ∈ Ω, u z ≠ u w) :
+    ∃ r, 0 < r ∧ ball a r ⊆ Ω ∧ ∃ (T : ℂ → E →L[ℝ] E) (σ : ℂ → E),
+      ContDiffOn ℝ ∞ T (ball a r) ∧ (∀ z ∈ ball a r, IsUnit (T z)) ∧
+      (∀ z ∈ ball a r, J (u z) ∘L T z = T z ∘L (I • ContinuousLinearMap.id ℝ E)) ∧
+      DifferentiableOn ℂ σ (ball a r) ∧
+      EqOn (fun z ↦ fderiv ℝ u z 1) (fun z ↦ T z (σ z)) (ball a r) ∧
+      0 < analyticOrderNatAt σ a ∧ ∃ G : ℂ → E, AnalyticAt ℂ G a ∧ G a ≠ 0 ∧
+        σ =ᶠ[𝓝 a] fun z ↦ (z - a) ^ analyticOrderNatAt σ a • G z :=
+  exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha hcrit
+    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant hu huW hJ hJ₂ hhol ha hΩc hne)
+
+/-- **The leading factor of the derivative of a pseudoholomorphic curve.** Near a point `a` at
+which the derivative germ of a smooth pseudoholomorphic curve `u` is nonzero, the derivative
+factors as `du_z = F z ∘ (z - a) ^ k`: multiplication by `(z - a) ^ k` followed by a smooth family
+`F` of injective real-linear maps `ℂ → E`, each complex linear for `J (u z)`. Thus `F z` spans the
+`J`-complex line `im du_z` off `a`, and also at `a`, where `du_a` may vanish; the exponent `k` is
+zero exactly when `a` is a regular point, and is the order of `a` as a critical point otherwise.
+Off `a`, the exponent and the leading value `F a` are determined by `du`
+(`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`). -/
+theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
+    {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
+    (hu : ContDiffOn ℝ ∞ u Ω) (hW : IsOpen W) (huW : MapsTo u Ω W)
+    (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
+    (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
+    {a : ℂ} (ha : a ∈ Ω) (h_nonzero : ¬ ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 = 0) :
+    ∃ k : ℕ, ∃ r, 0 < r ∧ ball a r ⊆ Ω ∧ ∃ F : ℂ → ℂ →L[ℝ] E,
+      ContDiffOn ℝ ∞ F (ball a r) ∧ (∀ z ∈ ball a r, Injective (F z)) ∧
+      (∀ z ∈ ball a r, J (u z) ∘L F z = F z ∘L j) ∧
+      ∀ z ∈ ball a r, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - a) ^ k) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
+  obtain ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he⟩ :=
+    exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
+  have hana := hσ.analyticAt (ball_mem_nhds a hr)
+  have htop : analyticOrderAt σ a ≠ ⊤ := by
+    intro h
+    apply h_nonzero
+    filter_upwards [analyticOrderAt_eq_top.mp h, ball_mem_nhds a hr] with z hz hzB
+    have hd : fderiv ℝ u z 1 = T z (σ z) := he hzB
+    rw [hd, hz, map_zero]
+  obtain ⟨G, hG, hG₀, hfact⟩ := hana.analyticOrderAt_ne_top.mp htop
+  set k := analyticOrderNatAt σ a
+  -- Shrink the ball so that the factorization `σ = (z - a) ^ k • G` holds on it, with `G`
+  -- holomorphic and nonvanishing there.
+  have hB : ∀ᶠ z in 𝓝 a, z ∈ ball a r := ball_mem_nhds a hr
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.mp (hB.and
+    (hfact.and (hG.eventually_analyticAt.and (hG.continuousAt.eventually_ne hG₀))))
+  have hεr : ball a ε ⊆ ball a r := fun z hz ↦ (hball z hz).1
+  let P : E →L[ℝ] ℂ →L[ℝ] E := (lsmul ℝ ℂ).flip
+  have hP (v : E) (w : ℂ) : P v w = w • v := (rfl)
+  let F (z : ℂ) : ℂ →L[ℝ] E := T z ∘L P (G z)
+  have hFJ (z : ℂ) (hz : z ∈ ball a ε) : J (u z) ∘L F z = F z ∘L j := by
+    ext w
+    have h := congrArg (fun L : E →L[ℝ] E ↦ L (w • G z)) (hTJ z (hεr hz))
+    simpa only [F, ContinuousLinearMap.comp_apply, hP, lsmul_apply, smul_apply, id_apply,
+      smul_smul, smul_eq_mul] using h
+  refine ⟨k, ε, hε, hεr.trans hsub, F, ?_, fun z hz ↦ ?_, hFJ, fun z hz ↦ ?_⟩
+  · have hGs : ContDiffOn ℝ ∞ G (ball a ε) := fun z hz ↦
+      ((hball z hz).2.2.1.contDiffAt.restrict_scalars ℝ).contDiffWithinAt
+    exact (hT.mono hεr).clm_comp (P.contDiff.comp_contDiffOn hGs)
+  · obtain ⟨S, hS⟩ := (hTu z (hεr hz)).exists_left_inv
+    have hT_inj : Injective (T z) := fun x y hxy ↦ by
+      simpa [← mul_apply_eq_comp, hS] using congrArg S hxy
+    exact hT_inj.comp (smul_left_injective ℂ (hball z hz).2.2.2)
+  · -- Both sides are complex linear for `J (u z)`, so it suffices to compare them at `1`.
+    have hCR : fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) := by
+      simpa only [lsmul_apply, smul_eq_mul, mul_one] using
+        fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero (hhol z (hsub (hεr hz))) (1 : ℂ)
+    have hFI : (F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) I =
+        J (u z) ((F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) 1) := by
+      have h := congrArg (fun L : ℂ →L[ℝ] E ↦ L ((z - a) ^ k)) (hFJ z hz)
+      simp only [ContinuousLinearMap.comp_apply, lsmul_apply, smul_eq_mul, mul_one] at h ⊢
+      rw [h, mul_comm]
+    have h1 : fderiv ℝ u z 1 = (F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) 1 := by
+      simp only [F, ContinuousLinearMap.comp_apply, lsmul_apply, smul_eq_mul, mul_one, hP]
+      have hd : fderiv ℝ u z 1 = T z (σ z) := he (hεr hz)
+      rw [hd, (hball z hz).2.1]
+    exact ContinuousLinearMap.eq_of_apply_one_eq_of_apply_I_eq (K := ℂ) hCR hFI h1
+
+/-- The derivative of a nonconstant smooth pseudoholomorphic curve on a connected open set
+factors near every point `a` as `du_z = F z ∘ (z - a) ^ k`, with `F` a smooth family of
+injective real-linear maps `ℂ → E`, each complex linear for `J (u z)`. The exponent `k` is zero
+at regular points and is the order of `a` as a critical point otherwise. -/
+theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_nonconstant_cauchyRiemann
+    {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
+    (hu : ContDiffOn ℝ ∞ u Ω) (hW : IsOpen W) (huW : MapsTo u Ω W)
+    (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
+    (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
+    {a : ℂ} (ha : a ∈ Ω) (hΩc : IsPreconnected (Ω : Set ℂ))
+    (hne : ∃ z ∈ Ω, ∃ w ∈ Ω, u z ≠ u w) :
+    ∃ k : ℕ, ∃ r, 0 < r ∧ ball a r ⊆ Ω ∧ ∃ F : ℂ → ℂ →L[ℝ] E,
+      ContDiffOn ℝ ∞ F (ball a r) ∧ (∀ z ∈ ball a r, Injective (F z)) ∧
+      (∀ z ∈ ball a r, J (u z) ∘L F z = F z ∘L j) ∧
+      ∀ z ∈ ball a r, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - a) ^ k) :=
+  exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
+    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant hu huW hJ hJ₂ hhol ha hΩc hne)
 
 end TauCeti
