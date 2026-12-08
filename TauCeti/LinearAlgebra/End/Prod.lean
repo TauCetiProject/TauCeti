@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.RingTheory.Nilpotent.Pi
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.SimpleModule.Basic
 
@@ -26,6 +28,11 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 
 * `Module.End.prodMap_pow`: a power of `f.prodMap g` is the product of the powers.
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
+* `Module.End.isNilpotent_prodMap_iff`: a product of endomorphisms is nilpotent exactly when both
+  factors are.
+* `IsNilpotent.exp_prodMap`, `IsNilpotent.log_prodMap`: the exponential of a product of nilpotent
+  endomorphisms, and the finite logarithm of a product of unipotent ones, are computed
+  componentwise.
 * `Module.End.IsSemisimple.prodMap`: a product of semisimple endomorphisms is semisimple.
 * `Module.End.eigenspace_prodMap`: the `μ`-eigenspace of `f.prodMap g` is the product of the
   `μ`-eigenspaces of `f` and `g`.
@@ -73,7 +80,55 @@ theorem _root_.IsNilpotent.prodMap {f : Module.End K V} {g : Module.End K W}
   rw [Module.End.prodMap_pow, pow_add, hm, zero_mul, pow_add, hn, mul_zero,
     LinearMap.prodMap_zero]
 
+/-- Two componentwise products of linear maps agree exactly when their factors do. -/
+@[simp]
+theorem _root_.LinearMap.prodMap_inj {V' : Type*} {W' : Type*} [AddCommMonoid V'] [Module K V']
+    [AddCommMonoid W'] [Module K W'] {f f' : V →ₗ[K] V'} {g g' : W →ₗ[K] W'} :
+    f.prodMap g = f'.prodMap g' ↔ f = f' ∧ g = g' := by
+  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_⟩,
+    fun ⟨hf, hg⟩ ↦ hf ▸ hg ▸ rfl⟩
+  · simpa using congrArg Prod.fst (LinearMap.congr_fun h (x, 0))
+  · simpa using congrArg Prod.snd (LinearMap.congr_fun h (0, y))
+
+/-- A componentwise product of endomorphisms is nilpotent exactly when both factors are. -/
+@[simp]
+theorem _root_.Module.End.isNilpotent_prodMap_iff {f : Module.End K V} {g : Module.End K W} :
+    IsNilpotent (f.prodMap g) ↔ IsNilpotent f ∧ IsNilpotent g := by
+  refine ⟨fun ⟨n, hn⟩ ↦ ?_, fun ⟨hf, hg⟩ ↦ hf.prodMap hg⟩
+  rw [Module.End.prodMap_pow, ← LinearMap.prodMap_zero, LinearMap.prodMap_inj] at hn
+  exact ⟨⟨n, hn.1⟩, ⟨n, hn.2⟩⟩
+
 end Semiring
+
+section ExpLog
+
+variable {K : Type u} {V : Type v} {W : Type w}
+variable [Semiring K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] [Module ℚ V]
+  [Module ℚ W]
+
+/-- The exponential of a componentwise product of nilpotent endomorphisms is the componentwise
+product of the exponentials. -/
+theorem _root_.IsNilpotent.exp_prodMap {f : Module.End K V} {g : Module.End K W}
+    (hf : IsNilpotent f) (hg : IsNilpotent g) :
+    IsNilpotent.exp (f.prodMap g) = (IsNilpotent.exp f).prodMap (IsNilpotent.exp g) := by
+  have h : IsNilpotent (f, g) := Prod.isNilpotent_iff.2 ⟨hf, hg⟩
+  rw [← LinearMap.prodMapRingHom_apply (R := K) (f := (f, g)),
+    ← IsNilpotent.map_exp h, LinearMap.prodMapRingHom_apply]
+  exact congrArg₂ _ (IsNilpotent.map_exp h (RingHom.fst _ _))
+    (IsNilpotent.map_exp h (RingHom.snd _ _))
+
+/-- The finite logarithm of a componentwise product of unipotent endomorphisms is the
+componentwise product of the logarithms. -/
+theorem _root_.IsNilpotent.log_prodMap {f : Module.End K V} {g : Module.End K W}
+    (hf : IsNilpotent (f - 1)) (hg : IsNilpotent (g - 1)) :
+    IsNilpotent.log (f.prodMap g) = (IsNilpotent.log f).prodMap (IsNilpotent.log g) := by
+  have h : IsNilpotent ((f, g) - 1) := Prod.isNilpotent_iff.2 ⟨hf, hg⟩
+  rw [← LinearMap.prodMapRingHom_apply (R := K) (f := (f, g)),
+    ← IsNilpotent.map_log h, LinearMap.prodMapRingHom_apply]
+  exact congrArg₂ _ (IsNilpotent.map_log h (RingHom.fst _ _))
+    (IsNilpotent.map_log h (RingHom.snd _ _))
+
+end ExpLog
 
 section CommSemiring
 
