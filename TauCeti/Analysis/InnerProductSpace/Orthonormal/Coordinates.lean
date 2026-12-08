@@ -55,8 +55,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
 * `OrthonormalBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq`: linear maps
-  with orthonormal eigenbases agree if eigenvectors with nonzero inner product have equal
-  eigenvalues.
+  agree if pairs from a chosen orthonormal eigenbasis of the first map and a chosen
+  eigenbasis of the second with nonzero inner product have equal eigenvalues.
 * `OrthonormalBasis.eq_of_repr_ne_zero_of_apply_eq_smul`: a nonzero coordinate of an
   eigenvector in an orthonormal eigenbasis identifies its eigenvalue.
 * `OrthonormalBasis.norm_sq_smul_eq_inner_smul`: if the coordinates of `x` and `y` satisfy
@@ -156,15 +156,15 @@ theorem repr_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) (S : E →ₗ[
   conv_lhs => rw [← b.sum_repr x]
   simp [map_sum, hb, smul_smul, mul_comm, Pi.single_apply]
 
-/-- Two linear maps with orthonormal eigenbases are equal if eigenvectors with nonzero
-inner product always have equal eigenvalues. -/
+/-- Two linear maps are equal if pairs from a chosen orthonormal eigenbasis of the first
+and a chosen eigenbasis of the second with nonzero inner product have equal eigenvalues.
+The second basis need not be orthonormal. -/
 theorem linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq
-    (u : OrthonormalBasis ι 𝕜 E) {κ : Type*} [Fintype κ] (v : OrthonormalBasis κ 𝕜 E)
+    (u : OrthonormalBasis ι 𝕜 E) {κ : Type*} (v : Module.Basis κ 𝕜 E)
     {T S : E →ₗ[𝕜] E} {α : ι → 𝕜} {β : κ → 𝕜}
     (hu : ∀ i, T (u i) = α i • u i) (hv : ∀ j, S (v j) = β j • v j)
     (h : ∀ i j, ⟪u i, v j⟫_𝕜 ≠ 0 → α i = β j) : T = S := by
-  refine v.toBasis.ext fun j ↦ ?_
-  simp only [OrthonormalBasis.coe_toBasis]
+  refine v.ext fun j ↦ ?_
   rw [hv]
   refine u.repr.injective (PiLp.ext fun i ↦ ?_)
   rw [u.repr_apply_of_eigenbasis T hu]

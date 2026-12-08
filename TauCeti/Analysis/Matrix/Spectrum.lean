@@ -86,7 +86,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
 * `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
-  are equal if every pair of their eigenvectors with a nonzero overlap has equal eigenvalues;
+  are equal if pairs from their chosen orthonormal eigenbases with nonzero overlap have equal
+  eigenvalues;
 * `Matrix.PosSemidef.eigenvalues_mul_sum_inv_mul_le_one` — if `0 ≤ A ≤ B`, a unit eigenvector `u`
   of `A` with eigenvalue `a` satisfies `a ⟪u, B⁻¹ u⟫ ≤ 1` for the pseudo-inverse of `B`;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary` — `Uᴴ B U` is the
@@ -394,14 +395,15 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
 
-/-- Two Hermitian matrices are equal if every pair of their eigenvectors with a nonzero overlap
-has equal eigenvalues. -/
+/-- Two Hermitian matrices are equal if pairs from their chosen orthonormal eigenbases
+with nonzero overlap have equal eigenvalues. -/
 theorem eq_of_forall_inner_ne_zero_imp_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
     (h : ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
       hA.eigenvalues i = hB.eigenvalues j) : A = B := by
   apply toEuclideanLin.injective
   exact hA.eigenvectorBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq
-    hB.eigenvectorBasis hA.toEuclideanLin_eigenvectorBasis hB.toEuclideanLin_eigenvectorBasis
+    hB.eigenvectorBasis.toBasis hA.toEuclideanLin_eigenvectorBasis
+    hB.toEuclideanLin_eigenvectorBasis
     fun i j hij ↦ by rw [h i j hij]
 
 end Matrix.IsHermitian

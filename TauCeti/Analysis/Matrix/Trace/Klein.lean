@@ -31,7 +31,7 @@ variables therefore lift to trace inequalities.
 For positive semidefinite `ρ` and `σ`, Klein's inequality for the relative entropy,
 `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`, and its equality case are
 `Matrix.PosSemidef.re_trace_sub_trace_le_relativeEntropy` and
-`Matrix.PosSemidef.relativeEntropy_eq_iff` in `TauCeti.Analysis.Matrix.Entropy`.
+`Matrix.PosSemidef.relativeEntropy_eq_re_trace_sub_trace_iff` in `TauCeti.Analysis.Matrix.Entropy`.
 
 ## Main results
 
@@ -68,15 +68,19 @@ theorem re_trace_mul_cfc_deriv_le {f f' : ℝ → ℝ} {I : Set ℝ} (hf : Conve
   have key := TauCeti.re_trace_sum_cfc_mul_cfc_nonneg (s := Finset.univ) (A := A) (B := B)
     (f := ![f, fun _ ↦ 1, fun x ↦ -x, fun _ ↦ 1]) (g := ![fun _ ↦ 1, fun x ↦ -f x, f',
       fun x ↦ x * f' x]) (fun a ha h hh ↦ by
-        simp [Fin.sum_univ_four, Matrix.cons_val_two, Matrix.cons_val_three]
+        simp only [Nat.succ_eq_add_one, Nat.reduceAdd, cons_val', cons_val_fin_one,
+          Fin.sum_univ_four, Fin.isValue, cons_val_zero, mul_one, cons_val_one, mul_neg,
+          one_mul, cons_val_two, tail_cons, head_cons, neg_mul, cons_val_three, head_fin_const]
         -- The supporting-line inequality `f(h) + (a - h) f'(h) ≤ f(a)`.
         have hsup := hf.add_le_of_hasFDerivWithinAt (hBI hh) (hAI ha) (hd h hh).hasFDerivWithinAt
         rw [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] at hsup
         linarith)
-  simp [Fin.sum_univ_four, Matrix.cons_val_two, Matrix.cons_val_three,
-    cfc_const_one ℝ A hA.isSelfAdjoint, cfc_const_one ℝ B hB.isSelfAdjoint,
-    cfc_neg_id A hA.isSelfAdjoint, cfc_neg f B, ← hB.mul_cfc] at key
-  rw [sub_mul, trace_sub, map_sub, trace_sub, map_sub]
+  simp only [Nat.succ_eq_add_one, Nat.reduceAdd, cons_val', cons_val_fin_one,
+    Fin.sum_univ_four, Fin.isValue, cons_val_zero, cfc_const_one ℝ B hB.isSelfAdjoint,
+    mul_one, cons_val_one, cfc_const_one ℝ A hA.isSelfAdjoint, cfc_neg f B, mul_neg,
+    one_mul, cons_val_two, tail_cons, head_cons, cfc_neg_id A hA.isSelfAdjoint, neg_mul,
+    cons_val_three, head_fin_const, ← hB.mul_cfc, trace_add, trace_neg, map_add, map_neg] at key
+  simp only [sub_mul, trace_sub, map_sub]
   linarith
 
 end ConvexOn

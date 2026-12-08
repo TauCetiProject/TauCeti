@@ -75,8 +75,8 @@ spin systems.
   the real trace identity for `Re Tr (ρ (log ρ - log σ)) - (Re Tr ρ - Re Tr σ)` as a double sum
   over pairs of eigenvalues, with weights `‖⟪uᵢ, vⱼ⟫‖²`. Under the support condition this is
   the relative-entropy gap `D(ρ ‖ σ) - (Re Tr ρ - Re Tr σ)`;
-* `Matrix.PosSemidef.relativeEntropy_eq_iff` — for positive semidefinite `ρ` and `σ`, the equality
-  case of Klein's inequality: `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`;
+* `Matrix.PosSemidef.relativeEntropy_eq_re_trace_sub_trace_iff` — for positive semidefinite
+  `ρ` and `σ`, the equality case of Klein's inequality: `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`;
 * `Matrix.PosSemidef.relativeEntropy_eq_zero_iff` — for positive semidefinite `ρ` and `σ` of
   equal trace, `D(ρ ‖ σ) = 0` only for `ρ = σ`;
 * `Matrix.PosSemidef.relativeEntropy_nonneg` — positivity of the relative entropy of two positive
@@ -294,8 +294,10 @@ theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.P
     abel
   rw [h, trace_smul, RCLike.smul_re]
 
-/-- The logarithmic trace difference as a double sum over the eigenpairs of two Hermitian
-matrices, weighted by the squared overlaps of their eigenvectors. -/
+/-- The logarithmic trace difference, with matrix logarithms defined by `cfc Real.log`, as a
+double sum over the chosen eigenpairs of two Hermitian matrices, weighted by the squared
+overlaps of their eigenvectors. Here `Real.log 0 = 0`, and `Real.log x = Real.log |x|` for
+negative `x`. -/
 theorem IsHermitian.re_trace_mul_cfc_log_sub_eq_sum (hρ : ρ.IsHermitian)
     (hσ : σ.IsHermitian) :
     RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace =
@@ -307,12 +309,18 @@ theorem IsHermitian.re_trace_mul_cfc_log_sub_eq_sum (hρ : ρ.IsHermitian)
         cfc (fun x : ℝ ↦ x) ρ * cfc Real.log σ := by
     rw [mul_sub, hρ.mul_cfc, cfc_const_one ℝ σ hσ.isSelfAdjoint, mul_one,
       cfc_id' ℝ ρ hρ.isSelfAdjoint]
-  rw [hD, trace_sub, map_sub, hρ.re_trace_cfc_mul_cfc hσ, hρ.re_trace_cfc_mul_cfc hσ]
-  simp only [mul_one, ← Finset.sum_sub_distrib, sub_mul]
+  rw [hD]
+  simp only [trace_sub, map_sub, hρ.re_trace_cfc_mul_cfc hσ, mul_one,
+    ← Finset.sum_sub_distrib, sub_mul]
 
-/-- The gap in Klein's inequality as a double sum over eigenpairs: with eigenpairs `(aᵢ, uᵢ)` of
-`ρ` and `(bⱼ, vⱼ)` of `σ`, `Tr (ρ (log ρ - log σ)) - (Tr ρ - Tr σ)` is
-`∑ᵢ,ⱼ (aᵢ log aᵢ - aᵢ log bⱼ - (aᵢ - bⱼ)) ‖⟪uᵢ, vⱼ⟫‖²`. -/
+/-- A logarithmic trace difference as a double sum over the chosen eigenpairs: with eigenpairs
+`(aᵢ, uᵢ)` of `ρ` and `(bⱼ, vⱼ)` of `σ`,
+`re Tr (ρ (log ρ - log σ)) - (re Tr ρ - re Tr σ)` is
+`∑ᵢ,ⱼ (aᵢ log aᵢ - aᵢ log bⱼ - (aᵢ - bⱼ)) ‖⟪uᵢ, vⱼ⟫‖²`. Matrix logarithms are
+`cfc Real.log`, with `Real.log 0 = 0` and `Real.log x = Real.log |x|` for negative `x`.
+For positive semidefinite `ρ` and `σ` satisfying the support condition
+`LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin`, this is the relative-entropy gap
+in Klein's inequality, viewed in `EReal`. -/
 theorem IsHermitian.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum (hρ : ρ.IsHermitian)
     (hσ : σ.IsHermitian) :
     RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace -
@@ -368,7 +376,8 @@ theorem PosSemidef.relativeEntropy_nonneg (hρ : ρ.PosSemidef) (hσ : σ.PosSem
 /-- **The equality case of Klein's inequality.** For positive semidefinite `ρ` and `σ`,
 `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`. -/
 @[simp]
-theorem PosSemidef.relativeEntropy_eq_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
+theorem PosSemidef.relativeEntropy_eq_re_trace_sub_trace_iff (hρ : ρ.PosSemidef)
+    (hσ : σ.PosSemidef) :
     relativeEntropy ρ σ = (RCLike.re ρ.trace : EReal) - (RCLike.re σ.trace : EReal) ↔ ρ = σ := by
   rw [← EReal.coe_sub]
   refine ⟨fun heq ↦ ?_, fun h ↦ by simp [h]⟩
@@ -402,7 +411,8 @@ and `σ` of equal trace, in particular for two density matrices, `D(ρ ‖ σ) =
 @[simp]
 theorem PosSemidef.relativeEntropy_eq_zero_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
     (htr : ρ.trace = σ.trace) : relativeEntropy ρ σ = 0 ↔ ρ = σ := by
-  rw [← hρ.relativeEntropy_eq_iff hσ, htr, ← EReal.coe_sub, sub_self, EReal.coe_zero]
+  rw [← hρ.relativeEntropy_eq_re_trace_sub_trace_iff hσ, htr, ← EReal.coe_sub, sub_self,
+    EReal.coe_zero]
 
 /-- The von Neumann entropy of a density matrix is at most `log (card n)`, the entropy of the
 maximally mixed state `(card n)⁻¹ • 1`. -/
