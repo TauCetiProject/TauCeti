@@ -10,6 +10,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -86,6 +87,9 @@ analogue of the power-rule integral identity for tails.
   `TauCeti.tsum_ite_eq_zero_pow_natAbs`, `TauCeti.tendsto_tsum_ite_eq_zero_pow_natAbs`: summability,
   sum `(1 + r) * (1 - r)⁻¹`, nonzero-mode sum `2 * (r * (1 - r)⁻¹)`, and limit along `𝓝[≥] 0` of
   the bilateral geometric series `r ^ k.natAbs` on `ℤ` for `0 ≤ r < 1`.
+* `TauCeti.tsum_neg_one_pow_div_factorial_mul_descFactorial`: the alternating series of the
+  falling factorials of `a`, `∑ₖ (-1)ᵏ a (a - 1) ⋯ (a - k + 1) / k!`, is `1` if `a = 0` and `0`
+  otherwise.
 * `TauCeti.cauchySeq_of_eventually_dist_le_of_summable`: a sequence whose steps are eventually
   bounded by a summable sequence is Cauchy.
 * `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
@@ -394,6 +398,21 @@ theorem tendsto_tsum_ite_eq_zero_pow_natAbs :
       Tendsto (fun r : ℝ ↦ 2 * (r * (1 - r)⁻¹)) (𝓝 0) (𝓝 0)).mono_left nhdsWithin_le_nhds).congr'
     (eventually_of_mem (Ico_mem_nhdsGE zero_lt_one) fun _ hr ↦
       (tsum_ite_eq_zero_pow_natAbs hr.1 hr.2).symm)
+
+/-- The alternating series of the falling factorials of `a` detects `a = 0`:
+`∑ₖ (-1)ᵏ a (a - 1) ⋯ (a - k + 1) / k! = 1{a = 0}`, where the terms with `k > a` vanish. For a
+random count `a`, integrating this writes the probability that `a = 0` as the alternating series
+of the factorial moments of `a` weighted by `1 / k!`. -/
+theorem tsum_neg_one_pow_div_factorial_mul_descFactorial (a : ℕ) :
+    ∑' k, (-1) ^ k / k.factorial * (a.descFactorial k : ℝ) = if a = 0 then 1 else 0 := by
+  rw [tsum_eq_sum (s := range (a + 1)) fun k hk ↦ ?_]
+  · have := congrArg (Int.cast : ℤ → ℝ) (Int.alternating_sum_range_choose (n := a))
+    push_cast at this
+    rw [← this]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+    field_simp
+  · rw [Nat.descFactorial_eq_zero_iff_lt.2 (by simpa using hk), Nat.cast_zero, mul_zero]
 
 /-- A sequence whose steps are eventually bounded by a summable sequence is Cauchy. -/
 theorem cauchySeq_of_eventually_dist_le_of_summable {α : Type*} [PseudoMetricSpace α]
