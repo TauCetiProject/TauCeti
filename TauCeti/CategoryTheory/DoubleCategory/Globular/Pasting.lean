@@ -49,7 +49,6 @@ theorem hCompHom_cell (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
     (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
     (D.hCompHom σp σq).cell = D.hComp σp.cell σq.cell := (rfl)
 
-@[simp]
 theorem id_hCompHom_id (p : Edge H a b) (q : Edge H b c) :
     D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) =
       𝟙 (⟨edgeComp H p q⟩ : D.HorizontalGlobular a c) :=
@@ -66,12 +65,14 @@ theorem hCompHom_comp {p'' : Edge H a b} {q'' : Edge H b c}
   simp [D.interchange]
 
 /-- Pasting with an identity on the right is right whiskering of horizontal globular cells. -/
+@[simp]
 theorem hCompHom_id (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩) (q : Edge H b c) :
     D.hCompHom σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) = (D.hWhiskerRight q).map σp := by
   apply HorizontalGlobular.hom_ext
   simp
 
 /-- Pasting with an identity on the left is left whiskering of horizontal globular cells. -/
+@[simp]
 theorem id_hCompHom (p : Edge H a b) (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
     D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq = (D.hWhiskerLeft p).map σq := by
   apply HorizontalGlobular.hom_ext
@@ -155,36 +156,40 @@ cell onto the horizontal pasting. -/
 theorem hComp_prependTop_left (σp : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.prependTop σp α) β =
-      D.prependTop (D.hCompHom σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c))) (D.hComp α β) := by
-  simpa only [D.prependTop_id] using
-    D.hComp_prependTop_prependTop σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) α β
+      D.prependTop ((D.hWhiskerRight q).map σp) (D.hComp α β) := by
+  have h := D.hComp_prependTop_prependTop σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) α β
+  rw [D.prependTop_id, D.hCompHom_id] at h
+  exact h
 
 /-- Prepending on the top boundary of the right factor prepends the left-whiskered globular
 cell onto the horizontal pasting. -/
 theorem hComp_prependTop_right (σq : (⟨q'⟩ : D.HorizontalGlobular b c) ⟶ ⟨q⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp α (D.prependTop σq β) =
-      D.prependTop (D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq) (D.hComp α β) := by
-  simpa only [D.prependTop_id] using
-    D.hComp_prependTop_prependTop (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq α β
+      D.prependTop ((D.hWhiskerLeft p).map σq) (D.hComp α β) := by
+  have h := D.hComp_prependTop_prependTop (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq α β
+  rw [D.prependTop_id, D.id_hCompHom] at h
+  exact h
 
 /-- Appending on the bottom boundary of the left factor appends the right-whiskered globular
 cell onto the horizontal pasting. -/
 theorem hComp_appendBottom_left (σr : (⟨r⟩ : D.HorizontalGlobular d e) ⟶ ⟨r'⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.appendBottom σr α) β =
-      D.appendBottom (D.hCompHom σr (𝟙 (⟨t⟩ : D.HorizontalGlobular e f))) (D.hComp α β) := by
-  simpa only [D.appendBottom_id] using
-    D.hComp_appendBottom_appendBottom σr (𝟙 (⟨t⟩ : D.HorizontalGlobular e f)) α β
+      D.appendBottom ((D.hWhiskerRight t).map σr) (D.hComp α β) := by
+  have h := D.hComp_appendBottom_appendBottom σr (𝟙 (⟨t⟩ : D.HorizontalGlobular e f)) α β
+  rw [D.appendBottom_id, D.hCompHom_id] at h
+  exact h
 
 /-- Appending on the bottom boundary of the right factor appends the left-whiskered globular
 cell onto the horizontal pasting. -/
 theorem hComp_appendBottom_right (σt : (⟨t⟩ : D.HorizontalGlobular e f) ⟶ ⟨t'⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp α (D.appendBottom σt β) =
-      D.appendBottom (D.hCompHom (𝟙 (⟨r⟩ : D.HorizontalGlobular d e)) σt) (D.hComp α β) := by
-  simpa only [D.appendBottom_id] using
-    D.hComp_appendBottom_appendBottom (𝟙 (⟨r⟩ : D.HorizontalGlobular d e)) σt α β
+      D.appendBottom ((D.hWhiskerLeft r).map σt) (D.hComp α β) := by
+  have h := D.hComp_appendBottom_appendBottom (𝟙 (⟨r⟩ : D.HorizontalGlobular d e)) σt α β
+  rw [D.appendBottom_id, D.id_hCompHom] at h
+  exact h
 
 /-- Changing both top boundaries commutes with horizontal pasting. -/
 theorem hComp_changeTop_changeTop (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q')
