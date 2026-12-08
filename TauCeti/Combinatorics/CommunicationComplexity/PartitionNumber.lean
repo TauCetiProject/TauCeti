@@ -23,8 +23,8 @@ parts, so `χ(f) ≤ 2 ^ D(f)`, that is `D(f) ≥ log₂ χ(f)`.
 
 ## Main statements
 
-* `TauCeti.CommunicationComplexity.partitionNumber_le_card_parts`: a partition into monochromatic
-  rectangles has at least `χ(f)` parts.
+* `Finpartition.partitionNumber_le_card_parts`: a partition into monochromatic rectangles has at
+  least `χ(f)` parts.
 * `TauCeti.CommunicationComplexity.exists_finpartition_card_eq_partitionNumber`: some partition
   into monochromatic rectangles has exactly `χ(f)` parts.
 * `TauCeti.CommunicationComplexity.partitionNumber_le_card_mul_card`: `χ(f) ≤ |X| · |Y|`.
@@ -41,11 +41,11 @@ parts, so `χ(f) ≤ 2 ^ D(f)`, that is `D(f) ≥ log₂ χ(f)`.
 
 public section
 
-namespace TauCeti.CommunicationComplexity
-
 open Finset
 
 variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+
+namespace TauCeti.CommunicationComplexity
 
 /-- The partition number `χ(f)`: the least number of parts of a partition of `X × Y` into
 nonempty monochromatic rectangles. The partition into singletons shows that the set is
@@ -54,11 +54,21 @@ noncomputable def partitionNumber (f : X → Y → Bool) : ℕ :=
   sInf {k | ∃ P : Finpartition (univ : Finset (X × Y)),
     P.parts.card = k ∧ ∀ R ∈ P.parts, IsMonoRectangle f R}
 
+end TauCeti.CommunicationComplexity
+
+namespace Finpartition
+
+open TauCeti.CommunicationComplexity
+
 /-- A partition of `X × Y` into monochromatic rectangles of `f` has at least `χ(f)` parts. -/
 theorem partitionNumber_le_card_parts {f : X → Y → Bool}
     (P : Finpartition (univ : Finset (X × Y))) (hP : ∀ R ∈ P.parts, IsMonoRectangle f R) :
     partitionNumber f ≤ P.parts.card :=
   Nat.sInf_le ⟨P, rfl, hP⟩
+
+end Finpartition
+
+namespace TauCeti.CommunicationComplexity
 
 /-- The parts of the partition of `X × Y` into single pairs are monochromatic rectangles. -/
 private theorem isMonoRectangle_of_mem_parts_bot (f : X → Y → Bool) {R : Finset (X × Y)}
@@ -79,7 +89,7 @@ single pairs. -/
 theorem partitionNumber_le_card_mul_card (f : X → Y → Bool) :
     partitionNumber f ≤ Fintype.card X * Fintype.card Y := by
   rw [← Fintype.card_prod, ← card_univ, ← Finpartition.card_bot]
-  exact partitionNumber_le_card_parts ⊥ fun _ => isMonoRectangle_of_mem_parts_bot f
+  exact Finpartition.partitionNumber_le_card_parts ⊥ fun _ => isMonoRectangle_of_mem_parts_bot f
 
 /-- The partition bound: `χ(f) ≤ 2 ^ D(f)`, that is `D(f) ≥ log₂ χ(f)`. -/
 theorem partitionNumber_le_two_pow_commComplexity (f : X → Y → Bool) :
@@ -90,6 +100,6 @@ theorem partitionNumber_le_two_pow_commComplexity (f : X → Y → Bool) :
   -- the output of `p` is `f`, so the parts are monochromatic rectangles of `f`
   have hf : (fun x y => p.eval x y) = f := funext₂ hp
   rw [hf] at hP
-  exact (partitionNumber_le_card_parts P hP).trans (hd ▸ hcard)
+  exact (P.partitionNumber_le_card_parts hP).trans (hd ▸ hcard)
 
 end TauCeti.CommunicationComplexity
