@@ -124,12 +124,10 @@ theorem discriminantExponent_eq (χ : RelativeGaloisSet L m) :
   let := (equivGaloisSet χ).mulAction
   let := Fintype.ofFinite (MulAction.orbitRel.Quotient L.fixingSubgroup (Fin m))
   -- The orbits of `χ` are those of `equivGaloisSet χ`.
-  let ε := MulAction.orbitRelQuotientCongr
-    L.fixingSubgroupEquivAbsoluteGaloisGroup.symm.toMulEquiv (Equiv.refl (Fin m))
-    fun σ j ↦ by simp
+  let ε := χ.orbitRelQuotientEquiv
   have hε (ω) : (Quotient.mk'' (ε ω).out :
       MulAction.orbitRel.Quotient (SeparableClosure L ≃ₐ[L] SeparableClosure L) (Fin m)) = ω :=
-    ε.injective (by rw [MulAction.orbitRelQuotientCongr_mk]; exact Quotient.out_eq' _)
+    ε.injective (by rw [orbitRelQuotientEquiv_mk]; exact Quotient.out_eq' _)
   -- The orbit sizes add up to `m`.
   have hcard : m * L.discriminantExponent =
       ∑ ω : MulAction.orbitRel.Quotient L.fixingSubgroup (Fin m),

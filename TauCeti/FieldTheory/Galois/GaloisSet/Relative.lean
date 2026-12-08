@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Labelled Galois sets over an intermediate field
@@ -23,7 +24,8 @@ groups `L.fixingSubgroup ≃ₜ* Gal(Lˢ / L)`
 (`IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup`). Composing with it identifies the
 Galois sets over `L` with the labelled Galois sets `TauCeti.GaloisSet L m` of the field `L`
 (`TauCeti.RelativeGaloisSet.equivGaloisSet`). The identification keeps the orbits
-(`TauCeti.RelativeGaloisSet.orbit_equivGaloisSet`), and the fixed field in `Kˢ` of a point
+(`TauCeti.RelativeGaloisSet.orbit_equivGaloisSet`, and on orbit spaces
+`TauCeti.RelativeGaloisSet.orbitRelQuotientEquiv`), and the fixed field in `Kˢ` of a point
 stabilizer is the image, under the identification of separable closures, of the fixed field in
 `Lˢ` of the corresponding stabilizer
 (`TauCeti.RelativeGaloisSet.fixedField_map_stabilizer`). This is how invariants of Galois sets
@@ -112,6 +114,33 @@ theorem orbit_equivGaloisSet (χ : RelativeGaloisSet L m) (i : Fin m) :
   simp only [MulAction.mem_orbit_iff, GaloisSet.smul_def, smul_def, equivGaloisSet_val_apply]
   exact ⟨fun ⟨σ, hσ⟩ ↦ ⟨_, hσ⟩, fun ⟨σ, hσ⟩ ↦
     ⟨L.fixingSubgroupEquivAbsoluteGaloisGroup σ, by simpa using hσ⟩⟩
+
+/-- **The orbits of a Galois set over `L` are those of the corresponding Galois set of `L`**: the
+identity of `Fin m` induces a bijection between the orbit spaces of `equivGaloisSet χ` and of `χ`.
+-/
+def orbitRelQuotientEquiv (χ : RelativeGaloisSet L m) :
+    (letI := (equivGaloisSet χ).mulAction
+    MulAction.orbitRel.Quotient (SeparableClosure L ≃ₐ[L] SeparableClosure L) (Fin m)) ≃
+      (letI := χ.mulAction; MulAction.orbitRel.Quotient L.fixingSubgroup (Fin m)) :=
+  letI := (equivGaloisSet χ).mulAction
+  letI := χ.mulAction
+  MulAction.orbitRelQuotientCongr L.fixingSubgroupEquivAbsoluteGaloisGroup.symm.toMulEquiv
+    (Equiv.refl (Fin m)) fun σ j ↦ by simp
+
+/-- `orbitRelQuotientEquiv χ` sends the orbit of `i` for `equivGaloisSet χ` to the orbit of `i`
+for `χ`. -/
+@[simp]
+theorem orbitRelQuotientEquiv_mk (χ : RelativeGaloisSet L m) (i : Fin m) :
+    χ.orbitRelQuotientEquiv
+        (letI := (equivGaloisSet χ).mulAction
+        (Quotient.mk'' i :
+          MulAction.orbitRel.Quotient (SeparableClosure L ≃ₐ[L] SeparableClosure L) (Fin m))) =
+      (letI := χ.mulAction
+      (Quotient.mk'' i : MulAction.orbitRel.Quotient L.fixingSubgroup (Fin m))) :=
+  letI := (equivGaloisSet χ).mulAction
+  letI := χ.mulAction
+  MulAction.orbitRelQuotientCongr_mk L.fixingSubgroupEquivAbsoluteGaloisGroup.symm.toMulEquiv
+    (Equiv.refl (Fin m)) (fun σ j ↦ by simp) i
 
 /-- **The fixed fields of a Galois set over `L` are those of the corresponding Galois set of
 `L`**: the field of `SeparableClosure K` fixed by the stabilizer of `i` is the image, under the
