@@ -92,6 +92,11 @@ private theorem rootsOfUnity_eq_of_mul_eq_mul {m : ℕ} {r : ℝ} (hr : r ≠ 0)
 
 /-! ### From the join to the skeleton -/
 
+/-- A zero barycentric weight contributes nothing to a coordinate of the skeleton point. -/
+private theorem zero_rpow_inv_mul {m : ℕ} (hm : m ≠ 0) (ζ : ℂ) :
+    (((0 : ℝ) ^ (m : ℝ)⁻¹ : ℝ) : ℂ) * ζ = 0 := by
+  rw [Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.2 hm)), ofReal_zero, zero_mul]
+
 /-- The `i`-th coordinate of the skeleton point of a join point: the sum of `w ^ (1 / kᵢ) ζ` over
 the barycentric weights `w` at the vertices `⟨i, ζ⟩`, of which at most one is nonzero. -/
 private def joinCoord (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization)
@@ -102,10 +107,8 @@ private theorem joinCoord_eq (hk : ∀ i, k i ≠ 0)
     {x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization} {i : Fin n}
     {ζ₀ : rootsOfUnity (k i) ℂ} (h : ∀ ζ, ζ ≠ ζ₀ → x.val ⟨i, ζ⟩ = 0) :
     joinCoord x i = ((x.val ⟨i, ζ₀⟩ ^ (k i : ℝ)⁻¹ : ℝ) : ℂ) * ((ζ₀ : ℂˣ) : ℂ) := by
-  have h0 : ∀ ζ : rootsOfUnity (k i) ℂ,
-      (((0 : ℝ) ^ (k i : ℝ)⁻¹ : ℝ) : ℂ) * ((ζ : ℂˣ) : ℂ) = 0 := fun ζ => by
-    rw [Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.2 (hk i))), ofReal_zero, zero_mul]
-  rw [joinCoord, Finsupp.split_eq_single h, Finsupp.sum_single_index (h0 ζ₀)]
+  rw [joinCoord, Finsupp.split_eq_single h, Finsupp.sum_single_index
+    (by exact zero_rpow_inv_mul (hk i) _)]
 
 private theorem joinCoord_pow (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) (i : Fin n) :
@@ -138,8 +141,7 @@ private theorem continuous_joinToSkeleton (hk : ∀ i, k i ≠ 0) :
   have hsum : (fun x => joinCoord x i) = fun x => ∑ ζ : rootsOfUnity (k i) ℂ,
       ((x.val ⟨i, ζ⟩ ^ (k i : ℝ)⁻¹ : ℝ) : ℂ) * ((ζ : ℂˣ) : ℂ) := by
     funext x
-    rw [joinCoord, Finsupp.sum_fintype _ _ fun ζ => by
-      rw [Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.2 (hk i))), ofReal_zero, zero_mul]]
+    rw [joinCoord, Finsupp.sum_fintype _ _ fun _ => by exact zero_rpow_inv_mul (hk i) _]
     simp only [Finsupp.split_apply]
   rw [hsum]
   refine continuous_finsetSum _ fun ζ _ => Continuous.mul ?_ continuous_const
@@ -254,6 +256,12 @@ private def joinEquivSkeleton (hk : ∀ i, k i ≠ 0) :
   left_inv := skeletonToJoin_joinToSkeleton hk
   right_inv := joinToSkeleton_skeletonToJoin hk
 
+/-- The bijection is continuous. Stating this for the bijection itself, rather than for
+`joinToSkeleton`, lets `Continuous.toEquiv_homeoOfEquivCompactToT2` rewrite the homeomorphism. -/
+private theorem continuous_joinEquivSkeleton (hk : ∀ i, k i ≠ 0) :
+    Continuous (joinEquivSkeleton (k := k) hk) :=
+  continuous_joinToSkeleton hk
+
 variable (k)
 
 /-- **Pham's skeleton is a finite join.** For positive exponents `kᵢ`, the Pham skeleton of the
@@ -265,23 +273,25 @@ def phamSkeletonHomeomorphJoin (hk : ∀ i, k i ≠ 0) :
     phamSkeleton k ≃ₜ (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
   haveI : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
   (Continuous.homeoOfEquivCompactToT2 (f := joinEquivSkeleton hk)
-    (continuous_joinToSkeleton hk)).symm
+    (continuous_joinEquivSkeleton hk)).symm
 
-/-- The homeomorphism sends a skeleton point to `skeletonToJoin`. This unfolds
-`Homeomorph.symm` and `Continuous.homeoOfEquivCompactToT2`, whose underlying equivalence is
-`joinEquivSkeleton`, whose inverse is `skeletonToJoin` by definition. -/
+/-- The homeomorphism sends a skeleton point to `skeletonToJoin`: the underlying equivalence of
+`Continuous.homeoOfEquivCompactToT2` is `joinEquivSkeleton`, whose inverse is `skeletonToJoin`. -/
 private theorem phamSkeletonHomeomorphJoin_apply_eq (hk : ∀ i, k i ≠ 0) (s : phamSkeleton k) :
-    phamSkeletonHomeomorphJoin k hk s = skeletonToJoin hk s :=
-  (rfl)
+    phamSkeletonHomeomorphJoin k hk s = skeletonToJoin hk s := by
+  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  rw [phamSkeletonHomeomorphJoin, ← Homeomorph.coe_symm_toEquiv,
+    Continuous.toEquiv_homeoOfEquivCompactToT2, joinEquivSkeleton, Equiv.coe_fn_symm_mk]
 
-/-- The inverse of the homeomorphism sends a join point to `joinToSkeleton`. After
-`Homeomorph.symm_symm`, this unfolds `Continuous.homeoOfEquivCompactToT2`, whose underlying
-function is that of `joinEquivSkeleton`, namely `joinToSkeleton` by definition. -/
+/-- The inverse of the homeomorphism sends a join point to `joinToSkeleton`: the underlying
+equivalence of `Continuous.homeoOfEquivCompactToT2` is `joinEquivSkeleton`, whose function is
+`joinToSkeleton`. -/
 private theorem phamSkeletonHomeomorphJoin_symm_apply_eq (hk : ∀ i, k i ≠ 0)
     (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) :
     (phamSkeletonHomeomorphJoin k hk).symm x = joinToSkeleton hk x := by
-  rw [phamSkeletonHomeomorphJoin, Homeomorph.symm_symm]
-  rfl
+  have : ∀ i, NeZero (k i) := fun i => ⟨hk i⟩
+  rw [phamSkeletonHomeomorphJoin, Homeomorph.symm_symm, ← Homeomorph.coe_toEquiv,
+    Continuous.toEquiv_homeoOfEquivCompactToT2, joinEquivSkeleton, Equiv.coe_fn_mk]
 
 /-- The barycentric coordinate of a point `z` of the Pham skeleton at the vertex `⟨i, ζ⟩` of the
 join is `‖zᵢ‖ ^ kᵢ` when `zᵢ = ‖zᵢ‖ ζ`, and `0` otherwise. -/
@@ -326,7 +336,9 @@ theorem phamSkeletonHomeomorphJoin_symm_vertex (hk : ∀ i, k i ≠ 0)
     simp [vertex_val]
   · rw [phamSkeletonHomeomorphJoin_symm_apply_of_forall_ne k hk _ (ζ := 1) fun ζ' _ => by
       simp [vertex_val, hj]]
-    simp [vertex_val, hj, Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.2 (hk j)))]
+    rw [show (vertex (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ) ⟨i, ζ⟩).val ⟨j, 1⟩ = 0 by
+      simp [vertex_val, hj], zero_rpow_inv_mul (hk j)]
+    simp [hj]
 
 /-- The homeomorphism of the Pham skeleton with the join is equivariant: multiplying the
 coordinates by roots of unity `uᵢ` corresponds to the relabelling `⟨i, ζ⟩ ↦ ⟨i, uᵢ ζ⟩` of the
