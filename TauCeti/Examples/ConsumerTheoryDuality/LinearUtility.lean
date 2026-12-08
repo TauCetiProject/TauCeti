@@ -79,10 +79,8 @@ level `ū ≥ 0` consists of all nonnegative bundles of total quantity `ū`. -/
 theorem hicksianDemand_sum_const {c : ℝ} (hc : 0 < c) {ū : ℝ} (hū : 0 ≤ ū) :
     hicksianDemand (fun x => ∑ i, x i) (fun _ : ι => c) ū = {x | 0 ≤ x ∧ ∑ i, x i = ū} := by
   ext x
-  have hcost : (fun _ : ι => c) ⬝ᵥ x = c * ∑ i, x i := by
-    rw [dotProduct_comm, dotProduct_const, mul_comm]
   rw [mem_hicksianDemand_iff_dotProduct_eq fun _ => hc.le, expenditure_sum (fun _ => hc.le) hū,
-    Finset.inf'_const, hcost, mem_ofPred_eq, mul_comm ū, mul_right_inj' hc.ne']
+    Finset.inf'_const, const_dotProduct, mem_ofPred_eq, mul_comm ū, mul_right_inj' hc.ne']
   exact ⟨fun ⟨hx, _, hsum⟩ => ⟨hx, hsum⟩, fun ⟨hx, hsum⟩ => ⟨hx, hsum.ge, hsum⟩⟩
 
 /-- **A kink in the expenditure function.** With at least two goods, when every good costs

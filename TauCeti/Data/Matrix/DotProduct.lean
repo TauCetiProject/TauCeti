@@ -199,9 +199,16 @@ theorem eq_of_le_of_dotProduct_le {n R : Type*} [Fintype n] [Ring R] [PartialOrd
   exact (h.trans_lt hpos).false
 
 /-- The pairing of `v` with the constant vector `t` is the sum of the entries of `v` times `t`. -/
+@[simp]
 theorem dotProduct_const {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] (v : n → R)
     (t : R) : (v ⬝ᵥ fun _ => t) = (∑ i, v i) * t := by
   simp [dotProduct, Finset.sum_mul]
+
+/-- The pairing of the constant vector `t` with `v` is `t` times the sum of the entries of `v`. -/
+@[simp]
+theorem const_dotProduct {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] (t : R)
+    (v : n → R) : ((fun _ => t) ⬝ᵥ v) = t * ∑ i, v i := by
+  simp [dotProduct, Finset.mul_sum]
 
 /-- A nonnegative vector `y` pairs with `v` to at least the least entry of `v` times the sum of the
 entries of `y`. -/
