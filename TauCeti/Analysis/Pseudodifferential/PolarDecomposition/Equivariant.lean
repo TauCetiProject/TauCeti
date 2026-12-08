@@ -19,9 +19,12 @@ fibres. If `a` is equivariant,
 
 then so is its polar factor `U` (`HomogeneousSymbol.coefficient_polarFactor_comp_of_isUnitary`),
 and, when `κ` preserves norms, so is its normalization `‖ξ‖ ^ m U`
-(`HomogeneousSymbol.coefficient_normalize_comp_of_isUnitary`). These are the group forms of the
-pointwise statements `HomogeneousSymbol.coefficient_polarFactor_comp_of_mem_unitary` and
-`HomogeneousSymbol.coefficient_normalize_comp_of_mem_unitary`.
+(`HomogeneousSymbol.coefficient_normalize_comp_of_isUnitary`), as is every point
+`(1 - s) a + s ‖ξ‖ ^ m U` of the straight line from `a` to its normalization
+(`HomogeneousSymbol.coefficient_lineMap_normalize_comp_of_isUnitary`). These are the group forms
+of the pointwise statements `HomogeneousSymbol.coefficient_polarFactor_comp_of_mem_unitary`,
+`HomogeneousSymbol.coefficient_normalize_comp_of_mem_unitary` and
+`HomogeneousSymbol.coefficient_lineMap_normalize_comp_of_mem_unitary`.
 
 ## References
 
@@ -66,6 +69,20 @@ theorem coefficient_normalize_comp_of_isUnitary [InnerProductSpace ℝ E]
       σW g ∘L (a.normalize ha).coefficient (x, ξ) :=
   a.coefficient_normalize_comp_of_mem_unitary ha (hσV.mem_unitary g) (hσW.mem_unitary g)
     (hκ g ξ) (h g x ξ)
+
+/-- **The straight line to the normalization of an equivariant elliptic symbol is equivariant**:
+for every `s`, so is `(1 - s) a + s ‖ξ‖ ^ m U`, for a group `G` acting on positions by `ρ`, on
+frequencies by norm-preserving maps `κ` and on the fibres by unitary representations `σV`,
+`σW`. -/
+theorem coefficient_lineMap_normalize_comp_of_isUnitary [InnerProductSpace ℝ E]
+    {κ : ContRepresentation ℝ G E} {a : HomogeneousSymbol X E V W m} (ha : a.IsElliptic)
+    (hκ : ∀ g ξ, ‖κ g ξ‖ = ‖ξ‖) (hσV : σV.IsUnitary) (hσW : σW.IsUnitary)
+    (h : ∀ g x ξ, a.coefficient (ρ g x, κ g ξ) ∘L σV g = σW g ∘L a.coefficient (x, ξ))
+    (s : ℝ) (g : G) (x : X) (ξ : E) :
+    (AffineMap.lineMap a (a.normalize ha) s).coefficient (ρ g x, κ g ξ) ∘L σV g =
+      σW g ∘L (AffineMap.lineMap a (a.normalize ha) s).coefficient (x, ξ) :=
+  a.coefficient_lineMap_normalize_comp_of_mem_unitary ha (hσV.mem_unitary g) (hσW.mem_unitary g)
+    (hκ g ξ) (h g x ξ) s
 
 end HomogeneousSymbol
 

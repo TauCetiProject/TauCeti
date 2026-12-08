@@ -58,10 +58,11 @@ symbols of degree `m`.
   `HomogeneousSymbol.coefficient_normalize_comp_adjoint`.
 * `TauCeti.HomogeneousSymbol.isElliptic_lineMap_normalize`: the straight line from `a` to its
   normalization consists of elliptic symbols.
-* `TauCeti.HomogeneousSymbol.coefficient_polarFactor_comp_of_mem_unitary` and
-  `TauCeti.HomogeneousSymbol.coefficient_normalize_comp_of_mem_unitary`: unitaries carrying
-  `a (x, ξ)` to `a (x', ξ')` carry the polar factor, and when `‖ξ'‖ = ‖ξ‖` the normalization, in
-  the same way.
+* `TauCeti.HomogeneousSymbol.coefficient_polarFactor_comp_of_mem_unitary`,
+  `TauCeti.HomogeneousSymbol.coefficient_normalize_comp_of_mem_unitary` and
+  `TauCeti.HomogeneousSymbol.coefficient_lineMap_normalize_comp_of_mem_unitary`: unitaries
+  carrying `a (x, ξ)` to `a (x', ξ')` carry the polar factor, and when `‖ξ'‖ = ‖ξ‖` the
+  normalization and every point of the straight line to it, in the same way.
 * `TauCeti.HomogeneousSymbol.normalize_eq_self`: a symbol with `a† a = ‖ξ‖ ^ (2 m)` is its own
   normalization; `TauCeti.HomogeneousSymbol.adjoint_normalize`: when `W` is also
   finite-dimensional, normalization commutes with pointwise adjoints.
@@ -258,6 +259,19 @@ theorem coefficient_normalize_comp_of_mem_unitary {u : V →L[ℂ] V} {v : W →
   ext w
   simpa using congr(‖ξ‖ ^ m •
     $(ContinuousLinearMap.polarFactor_comp_eq_comp_polarFactor_of_mem_unitary hu hv h) w)
+
+/-- **The straight line to the normalization is equivariant.** If `‖ξ'‖ = ‖ξ‖` and unitaries `u`
+and `v` carry `a (x, ξ)` to `a (x', ξ')`, then for every `s` they carry the value of
+`(1 - s) a + s ‖ξ‖ ^ m U` at `(x, ξ)` to its value at `(x', ξ')`. -/
+theorem coefficient_lineMap_normalize_comp_of_mem_unitary {u : V →L[ℂ] V} {v : W →L[ℂ] W}
+    {x x' : X} {ξ ξ' : E} (hu : u ∈ unitary (V →L[ℂ] V)) (hv : v ∈ unitary (W →L[ℂ] W))
+    (hξ : ‖ξ'‖ = ‖ξ‖) (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) (s : ℝ) :
+    (AffineMap.lineMap a (a.normalize ha) s).coefficient (x', ξ') ∘L u =
+      v ∘L (AffineMap.lineMap a (a.normalize ha) s).coefficient (x, ξ) := by
+  rw [coefficient_lineMap, coefficient_lineMap, AffineMap.lineMap_apply_module,
+    AffineMap.lineMap_apply_module, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
+    ContinuousLinearMap.comp_smul, h, a.coefficient_normalize_comp_of_mem_unitary ha hu hv hξ h]
 
 /-- At a nonzero frequency the normalized symbol satisfies `n† n = ‖ξ‖ ^ (2 m)`. -/
 theorem adjoint_comp_coefficient_normalize {x : X} {ξ : E} (hξ : ξ ≠ 0) :

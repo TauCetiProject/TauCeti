@@ -41,7 +41,9 @@ tensor products of the fibre representations. This holds for
 The normalization of the factors is equivariant as well: the polar factor and the normalization
 `‖ξ‖ ^ m U` of an elliptic symbol are equivariant when the symbol is
 (`TauCeti.Analysis.Pseudodifferential.PolarDecomposition.Equivariant`), and so is every point of
-the straight line from the symbol to its normalization, by linearity.
+the straight line from the symbol to its normalization
+(`HomogeneousSymbol.coefficient_lineMap_normalize_comp_of_mem_unitary`,
+`HomogeneousSymbol.coefficient_lineMap_normalize_comp_of_isUnitary`).
 
 So for equivariant factors no averaging over `G × H` is needed at the level of symbols: the
 symbols in these homotopies are already invariant. The cutoffs only depend on the norms `‖ξ‖` and
