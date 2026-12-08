@@ -88,6 +88,11 @@ theorem blockNormalizer_def (ρ : ∀ i, Measure (E i))
       ∫⁻ w, (π fun j ↦ if h : j ∈ A then w ⟨j, h⟩ else x j : ℝ≥0∞) ∂Measure.pi fun j : A ↦ ρ j :=
   (rfl)
 
+/-- The block normalizer is the marginal integral over the coordinates in `A`. -/
+theorem blockNormalizer_eq_lmarginal :
+    blockNormalizer ρ π A x = (∫⋯∫⁻_A, (fun y ↦ (π y : ℝ≥0∞)) ∂ρ) x :=
+  (rfl)
+
 /-- The block conditional is the density divided by the block normalizer. -/
 theorem setConditional_def (ρ : ∀ i, Measure (E i))
     (π : (∀ i, E i) → ℝ≥0) (A : Finset S) (x z : ∀ i, E i) :
@@ -114,6 +119,20 @@ theorem setConditional_congr
   simp only [dite_eq_ite] at hz
   rw [setConditional_def, setConditional_def, blockNormalizer_congr h, hz]
 
+/-- Updating coordinates inside the block does not change its normalizer. -/
+@[simp]
+theorem blockNormalizer_updateFinset (w : ∀ j : A, E j) :
+    blockNormalizer ρ π A (Function.updateFinset x A w) = blockNormalizer ρ π A x := by
+  refine blockNormalizer_congr fun v ↦ ?_
+  exact congrArg π (Function.updateFinset_updateFinset_of_subset subset_rfl x w v)
+
+/-- Updating coordinates inside the block does not change its conditional density. -/
+@[simp]
+theorem setConditional_updateFinset (w : ∀ j : A, E j) :
+    setConditional ρ π A (Function.updateFinset x A w) = setConditional ρ π A x := by
+  refine setConditional_congr fun v ↦ ?_
+  exact congrArg π (Function.updateFinset_updateFinset_of_subset subset_rfl x w v)
+
 /-- The block normalizer of a multiple of the density is the multiple of the block
 normalizer. -/
 @[simp]
@@ -136,7 +155,7 @@ theorem setConditional_smul {c : ℝ≥0} (hc : c ≠ 0) :
 theorem blockNormalizer_singleton (ρ : ∀ i, Measure (E i))
     (π : (∀ i, E i) → ℝ≥0) (i : S) (x : ∀ i, E i) :
     blockNormalizer ρ π {i} x = siteNormalizer ρ π i x := by
-  rw [blockNormalizer_def, siteNormalizer_def]
+  rw [blockNormalizer_eq_lmarginal, siteNormalizer_def]
   exact congrFun (lmarginal_singleton (μ := ρ) (fun y ↦ (π y : ℝ≥0∞)) i) x
 
 /-- The block conditional of the block `{i}` is the full conditional at `i`. -/
@@ -154,14 +173,14 @@ theorem lintegral_setConditional (h0 : blockNormalizer ρ π A x ≠ 0)
     (htop : blockNormalizer ρ π A x ≠ ∞) :
     ∫⁻ w, setConditional ρ π A x (Function.updateFinset x A w)
       ∂Measure.pi (fun j : A ↦ ρ j) = 1 := by
-  -- The conditional takes a full configuration; expressing its piecewise argument as a
-  -- restricted update lets restrict_updateFinset remove the redundant update.
-  change (∫⁻ w, (π (Function.updateFinset x A
-    (A.restrict (Function.updateFinset x A w))) : ℝ≥0∞) / blockNormalizer ρ π A x
-    ∂Measure.pi (fun j : A ↦ ρ j)) = 1
-  simp only [Function.restrict_updateFinset, div_eq_mul_inv]
+  simp only [setConditional_def, div_eq_mul_inv]
   rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.mpr h0)]
-  exact ENNReal.mul_inv_cancel h0 htop
+  rw [← ENNReal.mul_inv_cancel h0 htop]
+  congr 1
+  rw [blockNormalizer_eq_lmarginal]
+  refine lintegral_congr fun w ↦ ?_
+  exact congrArg (fun v ↦ (π (Function.updateFinset x A v) : ℝ≥0∞))
+    (Function.restrict_updateFinset x w)
 
 /-- **Block form of the Markov property for a clique factorization.** Let `π` be a finite product
 of functions `ψ_C` of the coordinates in cliques `C` of `G`. If `x` and `x'` agree at the sites
