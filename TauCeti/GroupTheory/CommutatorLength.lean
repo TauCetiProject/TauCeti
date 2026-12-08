@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Commutator
 public import Mathlib.Order.Lattice.Nat
 
-import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -51,14 +50,18 @@ theorem exists_mem_pow_commutatorSet {x : G} (hx : x ∈ commutator G) :
   rw [Subgroup.closure_toSubmonoid, hset] at hx
   obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
   refine ⟨l.length, ?_⟩
-  simpa only [List.map_id, List.map_const', List.prod_replicate] using
-    Set.list_prod_mem_list_prod l (fun _ : G => commutatorSet G) id hl
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.length_cons, List.prod_cons, pow_succ']
+    exact Set.mul_mem_mul (hl a List.mem_cons_self)
+      (ih fun y hy ↦ hl y (List.mem_cons_of_mem _ hy))
 
 /-- A finite commutator subgroup admits a uniform bound on products of commutators. -/
 theorem exists_commutator_subset_pow [Finite (commutator G)] :
     ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n := by
   classical
-  letI := Fintype.ofFinite (commutator G)
+  let := Fintype.ofFinite (commutator G)
   choose n hn using fun x : commutator G => exists_mem_pow_commutatorSet x.property
   refine ⟨Finset.univ.sup n, ?_⟩
   intro x hx
@@ -68,13 +71,15 @@ theorem exists_commutator_subset_pow [Finite (commutator G)] :
 /-- A finite commutator subgroup attains its uniform commutator length. -/
 theorem commutator_subset_pow_commutatorLength [Finite (commutator G)] :
     (commutator G : Set G) ⊆ commutatorSet G ^ commutatorLength G :=
-  Nat.sInf_mem exists_commutator_subset_pow
+  Nat.sInf_mem (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n})
+    exists_commutator_subset_pow
 
 /-- When a uniform bound exists, a bound on the length is exactly a product bound. -/
 theorem commutatorLength_le_iff
     (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) {n : ℕ} :
     commutatorLength G ≤ n ↔ (commutator G : Set G) ⊆ commutatorSet G ^ n :=
-  ⟨fun h => (Nat.sInf_mem hbound).trans
+  ⟨fun h => (Nat.sInf_mem
+    (s := {k : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ k}) hbound).trans
     (Set.pow_subset_pow_right (one_mem_commutatorSet G) h),
     Nat.sInf_le⟩
 
@@ -85,12 +90,14 @@ theorem commutatorLength_eq_zero_iff
   constructor
   · intro h
     apply (commutator_eq_bot_iff G).mp
-    apply Subgroup.eq_bot_iff.mpr
+    apply bot_unique
     intro x hx
-    have hx' : x ∈ commutatorSet G ^ commutatorLength G := Nat.sInf_mem hbound hx
+    change x = 1
+    have hx' : x ∈ commutatorSet G ^ commutatorLength G :=
+      Nat.sInf_mem (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n}) hbound hx
     simpa only [h, pow_zero, Set.mem_one] using hx'
   · intro h
-    letI := h
+    let := h
     apply Nat.eq_zero_of_le_zero
     apply Nat.sInf_le
     simpa only [commutator_eq_bot, Subgroup.coe_bot, pow_zero, Set.singleton_one] using
@@ -130,13 +137,13 @@ theorem _root_.MulEquiv.commutatorLength_eq (e : G ≃* H) :
   ext n
   change (commutator G : Set G) ⊆ commutatorSet G ^ n ↔
     (commutator H : Set H) ⊆ commutatorSet H ^ n
-  have hcomm : e '' (commutator G : Set G) = (commutator H : Set H) := by
+  have hcomm : e.toMonoidHom '' (commutator G : Set G) = (commutator H : Set H) := by
     simpa only [Subgroup.coe_map] using
       congrArg (fun K : Subgroup H => (K : Set H))
         (map_commutator_of_surjective (f := e.toMonoidHom) e.surjective)
   rw [← hcomm, ← image_commutatorSet_of_surjective e.toMonoidHom e.surjective,
-    ← Set.image_pow e]
-  exact (Set.image_subset_image_iff e.injective).symm
+    ← Set.image_pow e.toMonoidHom]
+  exact (Set.image_subset_image_iff (f := e.toMonoidHom) e.injective).symm
 
 private theorem commutatorSet_prod :
     commutatorSet (G × H) = commutatorSet G ×ˢ commutatorSet H := by
@@ -171,7 +178,8 @@ theorem commutatorLength_prod
   apply le_antisymm (Nat.sInf_le hmax)
   have hmin : (commutator (G × H) : Set (G × H)) ⊆
       commutatorSet (G × H) ^ commutatorLength (G × H) :=
-    Nat.sInf_mem ⟨_, hmax⟩
+    Nat.sInf_mem (s := {n : ℕ | (commutator (G × H) : Set (G × H)) ⊆
+      commutatorSet (G × H) ^ n}) ⟨_, hmax⟩
   exact max_le (Nat.sInf_le ((hbound _).mp hmin).1)
     (Nat.sInf_le ((hbound _).mp hmin).2)
 
