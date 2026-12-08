@@ -36,11 +36,13 @@ is *coarse-compact*: contained in the orbit of a compact set of objects. For two
 both integrals. Its sums over the arrows with source `x` are `c x`, since the values of `c'` there
 sum to one, and its sums over the arrows with target `y` are `c' y`, since inverting arrows
 exchanges the two kinds of sums
-(`Quiver.Total.finsum_mem_preimage_right_singleton`). Integration along the source and along the
-target, both orientation-preserving local diffeomorphisms, pushes such weights forward to their
-fibre sums (`IsLocalDiffeomorph.integralTopForm_fun_smul_mpullback`), which gives
-`∫ c • ω = ∫_{arrows} (c ∘ s) (c' ∘ t) s^*ω = ∫ c' • ω`. Continuous cutoff functions exist for
-proper étale groupoids with σ-compact objects (`TauCeti.Quiver.exists_isCutoff_contMDiff`).
+(`Quiver.Total.finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton`).
+Integration along the source and along the target, both orientation-preserving local
+diffeomorphisms, pushes such weights forward to their fibre sums
+(`IsLocalDiffeomorph.integralTopForm_fun_smul_mpullback`), which gives
+`∫ c • ω = ∫_{arrows} (c ∘ s) (c' ∘ t) s^*ω = ∫ c' • ω`. Here `c • ω` has compact support
+(`TauCeti.Quiver.IsCutoff.isCompact_tsupport_smul`). Continuous cutoff functions exist for proper
+étale groupoids with σ-compact objects (`TauCeti.Quiver.exists_isCutoff_contMDiff`).
 
 The weighted integral commutes with constant multiples (`TauCeti.Quiver.weightedIntegral_smul`)
 and is additive on continuous forms with coarse-compact support
@@ -55,8 +57,6 @@ and is additive on continuous forms with coarse-compact support
 
 * `TauCeti.Quiver.integralTopForm_smul_eq_of_isCutoff`: the integral of `c • ω` does not depend on
   the continuous cutoff function `c`.
-* `TauCeti.Quiver.IsCutoff.isCompact_tsupport_smul`: `c • ω` has compact support when `ω` has
-  coarse-compact support.
 * `TauCeti.Quiver.weightedIntegral_eq`: the weighted integral is the integral of `c • ω` for every
   continuous cutoff function `c`.
 
@@ -98,20 +98,6 @@ def weightedIntegral (o : Manifold.Orientation I C (Fin k)) (ω : RoughForm I C 
     integralTopForm o (fun x ↦ h.choose x • ω x)
   else 0
 
-omit [FiniteDimensional ℝ E] [IsManifold I 1 C] in
-/-- A cutoff function times a top form whose support lies in the orbit of a compact set of objects
-has compact support. -/
-theorem IsCutoff.isCompact_tsupport_smul {c : C → ℝ} (hc : IsCutoff c)
-    (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {ω : RoughForm I C ℝ k}
-    {K : Set C} (hK : IsCompact K)
-    (hωK : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ω ⊆
-      Quiver.Total.right '' (Quiver.Total.left ⁻¹' K)) :
-    IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) fun x ↦ c x • ω x) := by
-  refine ((hc.isCompact_preimage_inter hK).image ht).of_isClosed_subset (isClosed_tsupport _)
-    fun x hx ↦ ?_
-  obtain ⟨a, haK, rfl⟩ := hωK (tsupport_smul_subset_right _ _ hx)
-  exact ⟨a, ⟨haK, tsupport_smul_subset_left _ _ hx⟩, rfl⟩
-
 variable [T2Space C] [T2Space (Quiver.Total C)] {n : WithTop ℕ∞}
 
 /-- **The weighted integral does not depend on the cutoff function.** Let `C` be a groupoid whose
@@ -146,12 +132,12 @@ theorem integralTopForm_smul_eq_of_isCutoff
     have hcK' := hc'.isCompact_preimage_inter hcK
     refine hcK'.of_isClosed_subset (isClosed_tsupport _)
       (closure_minimal (fun a ha ↦ ⟨subset_tsupport _ ?_, subset_tsupport _ ?_⟩) hcK'.isClosed)
-    · have ha' : (w a • mpullback J I Quiver.Total.left ω a : E' [⋀^Fin k]→L[ℝ] ℝ) ≠ 0 := ha
-      refine (?_ : (c a.left • ω a.left : E [⋀^Fin k]→L[ℝ] ℝ) ≠ 0)
-      rw [Ne, smul_eq_zero, not_or]
-      refine ⟨left_ne_zero_of_mul (left_ne_zero_of_smul ha'), fun h ↦ ha' ?_⟩
-      rw [mpullback_apply_eq_zero h, smul_zero]
-    · exact right_ne_zero_of_mul (left_ne_zero_of_smul ha)
+    · have ha' := mem_support.1 ha
+      refine mem_support.2 (smul_ne_zero (left_ne_zero_of_mul (left_ne_zero_of_smul ha'))
+        fun h ↦ ha' ?_)
+      rw [mpullback_apply_eq_zero h]
+      exact smul_zero (w a)
+    · exact mem_support.2 (right_ne_zero_of_mul (left_ne_zero_of_smul (mem_support.1 ha)))
   -- Integrating along the source, the fibre sums of `w` are the values of `c`.
   have hleft : integralTopForm oT (fun a ↦ w a • mpullback J I Quiver.Total.left ω a) =
       integralTopForm o (fun x ↦ c x • ω x) := by
@@ -166,7 +152,8 @@ theorem integralTopForm_smul_eq_of_isCutoff
     refine congrArg _ (funext fun y ↦ congrArg (· • ω y) ?_)
     rw [finsum_mem_congr (g := fun a ↦ c' y * c a.left) rfl fun a (ha : a.right = y) ↦ by
       simp only [w, ha, mul_comm], ← mul_finsum_mem,
-      Quiver.Total.finsum_mem_preimage_right_singleton, hc.finsum_eq_one, mul_one]
+      Quiver.Total.finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton,
+      hc.finsum_eq_one, mul_one]
   rw [← hleft, ← hright, hωinv]
 
 open Classical in
@@ -203,8 +190,8 @@ theorem weightedIntegral_smul (o : Manifold.Orientation I C (Fin k)) (r : ℝ)
   · rw [mul_zero]
 
 omit [T2Space C] [T2Space (Quiver.Total C)] in
-/-- The weighted integral is additive on continuous top forms with coarse-compact support, for an
-étale groupoid whose objects are oriented and form a Hausdorff manifold. -/
+/-- The weighted integral is additive on continuous top forms with coarse-compact support, for a
+groupoid whose target map is continuous. -/
 theorem weightedIntegral_add (ht : Continuous (Quiver.Total.right : Quiver.Total C → C))
     (o : Manifold.Orientation I C (Fin k)) {ω η : RoughForm I C ℝ k} (hω : IsSmoothForm I 0 ω)
     (hη : IsSmoothForm I 0 η) {K L : Set C} (hK : IsCompact K) (hL : IsCompact L)

@@ -89,7 +89,7 @@ private theorem integralTopForm_fun_smul_mpullback_of_tsupport_subset [T2Space N
   -- On the sheet, the fibre sum of `g` is `g` read in `e.symm` and extended by `0`.
   have hGe : G = e.symm.source.indicator (g ∘ e.symm) :=
     funext (e.finsum_mem_preimage_singleton_eq_indicator hfe ((subset_tsupport g).trans hge))
-  have hge' : tsupport g ⊆ e.symm.target := hge
+  have hge' : tsupport g ⊆ e.symm.target := e.symm_target ▸ hge
   have hGc : Continuous G := hGe ▸ e.symm.continuous_indicator_comp hg hgc hge'
   have hGs : tsupport G ⊆ e '' tsupport g :=
     hGe ▸ e.symm.tsupport_indicator_comp_subset_image hgc hge'
@@ -142,15 +142,14 @@ private theorem finsum_mem_preimage_singleton_smul_eq_sum [T2Space N] {f : M →
   -- Sums over the fibre of functions vanishing at its points outside `L` are sums over `L`.
   have hsum (w : M → ℝ) (hw : ∀ z ∈ f ⁻¹' {y}, w z ≠ 0 → z ∈ L) :
       ∑ᶠ z ∈ f ⁻¹' {y}, w z = ∑ z ∈ hS.toFinset, w z := by
-    rw [← finsum_mem_eq_finite_toFinset_sum _ hS, ← finsum_mem_inter_support w (f ⁻¹' {y}),
-      ← finsum_mem_inter_support w (f ⁻¹' {y} ∩ L)]
-    refine finsum_mem_congr ?_ fun _ _ ↦ rfl
+    refine finsum_mem_eq_sum_of_inter_support_eq w ?_
     ext z
+    rw [hS.coe_toFinset]
     exact ⟨fun ⟨hz, hwz⟩ ↦ ⟨⟨hz, hw z hz hwz⟩, hwz⟩, fun ⟨⟨hz, _⟩, hwz⟩ ↦ ⟨hz, hwz⟩⟩
   have hgL (z : M) (hz : z ∈ f ⁻¹' {y}) (hgz : g z ≠ 0) : z ∈ L := by
-    refine subset_tsupport _ (?_ : (g z • mpullback I J f ω z : E [⋀^Fin k]→L[ℝ] ℝ) ≠ 0)
-    rw [Ne, smul_eq_zero, not_or, (hf z).mpullback_apply_eq_zero_iff hn, mem_singleton_iff.1 hz]
-    exact ⟨hgz, hy⟩
+    refine subset_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) _ (mem_support.2 ?_)
+    exact smul_ne_zero hgz fun h ↦
+      hy (mem_singleton_iff.1 hz ▸ ((hf z).mpullback_apply_eq_zero_iff hn).1 h)
   rw [hsum g hgL, Finset.sum_congr rfl fun i _ ↦ hsum (fun z ↦ ρ i z * g z) fun z hz hgz ↦
     hgL z hz (right_ne_zero_of_mul hgz), Finset.sum_comm]
   refine congrArg (· • ω y) (Finset.sum_congr rfl fun z hz ↦ ?_)

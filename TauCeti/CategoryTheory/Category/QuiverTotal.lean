@@ -34,7 +34,8 @@ target over the arrows with source `x` depends only on the isomorphism class of 
 functions of étale groupoids. In a groupoid, inverting arrows turns it into the sum of the same
 function of the source over the arrows `Quiver.Costar x` with target `x`
 (`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`), or over the total arrows
-with target `x` (`Quiver.Total.finsum_mem_preimage_right_singleton`).
+with target `x`
+(`Quiver.Total.finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton`).
 
 The component `α.app x` of a natural transformation `α : F ⟶ G` at `x` is the total arrow
 `CategoryTheory.NatTrans.totalApp α x` from `F.obj x` to `G.obj x`, so the components of `α` form
@@ -130,8 +131,8 @@ theorem finsum_costar_eq_finsum_mem_preimage_left_singleton [IsGroupoid C] {M : 
 source `x`, exchanging sources and targets. So the sum of a function of the source over the total
 arrows with target `x` is the sum of the same function of the target over the total arrows with
 source `x`. -/
-theorem finsum_mem_preimage_right_singleton [IsGroupoid C] {M : Type*} [AddCommMonoid M]
-    (g : C → M) (x : C) :
+theorem finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton [IsGroupoid C]
+    {M : Type*} [AddCommMonoid M] (g : C → M) (x : C) :
     ∑ᶠ a ∈ Quiver.Total.right ⁻¹' {x}, g a.left = ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right := by
   let e (a : Quiver.Total C) : Quiver.Total C := ⟨a.right, a.left, inv a.hom⟩
   have he (a : Quiver.Total C) : e (e a) = a := by

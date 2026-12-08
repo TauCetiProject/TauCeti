@@ -24,8 +24,10 @@ objects such that
   `c` form a compact set.
 
 The second condition makes the source map proper on the support of `c` composed with the target
-(`TauCeti.Quiver.IsCutoff.isProperMap_left`). When the source is a local homeomorphism it also makes
-each of the sums above finite (`TauCeti.Quiver.IsCutoff.finite_preimage_left_singleton_inter`).
+(`TauCeti.Quiver.IsCutoff.isProperMap_left`), and makes `c • ω` compactly supported for every `ω`
+supported in the orbit of a compact set (`TauCeti.Quiver.IsCutoff.isCompact_tsupport_smul`). When
+the source is a local homeomorphism it also makes each of the sums above finite
+(`TauCeti.Quiver.IsCutoff.finite_preimage_left_singleton_inter`).
 Every arrow is counted, so isotropy arrows acting trivially near their object, and with them the
 ineffective isotropy of an orbifold presentation, are retained.
 
@@ -144,6 +146,17 @@ theorem isProperMap_left [T2Space C] [CompactlyCoherentSpace C] (hc : IsCutoff c
   rw [hpre]
   exact (isClosed_tsupport _).isClosedEmbedding_subtypeVal.isCompact_preimage
     (hc.isCompact_preimage_inter hK)
+
+/-- A cutoff function times a function whose support lies in the orbit of a compact set `K`, the
+set of targets of the arrows with source in `K`, has compact support. -/
+theorem isCompact_tsupport_smul {β : Type*} [Zero β] [SMulWithZero ℝ β] (hc : IsCutoff c)
+    (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {ω : C → β} {K : Set C}
+    (hK : IsCompact K) (hωK : tsupport ω ⊆ Quiver.Total.right '' (Quiver.Total.left ⁻¹' K)) :
+    IsCompact (tsupport fun x ↦ c x • ω x) := by
+  refine ((hc.isCompact_preimage_inter hK).image ht).of_isClosed_subset (isClosed_tsupport _)
+    fun x hx ↦ ?_
+  obtain ⟨a, haK, rfl⟩ := hωK (tsupport_smul_subset_right _ _ hx)
+  exact ⟨a, ⟨haK, tsupport_smul_subset_left _ _ hx⟩, rfl⟩
 
 end IsCutoff
 
