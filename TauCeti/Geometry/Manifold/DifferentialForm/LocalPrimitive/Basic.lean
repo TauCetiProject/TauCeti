@@ -212,6 +212,15 @@ theorem IsPrimitiveOn.mpullback {θ : RoughForm I' M' F 1} {g : M' → F} {U : S
     IsPrimitiveOn (mpullback I I' f θ) (g ∘ f) (f ⁻¹' U) := by
   simpa using hg.mpullback_of_mdifferentiableOn isOpen_univ hf.mdifferentiableOn
 
+/-- A differentiable pullback of a one-form with local primitives has local primitives. -/
+theorem forall_exists_isPrimitiveOn_mpullback {φ : RoughForm I' M' F 1}
+    (hφ : ∀ x, ∃ g : M' → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U)
+    {f : M → M'} (hf : MDifferentiable I I' f) :
+    ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn (mpullback I I' f φ) g U := by
+  intro x
+  obtain ⟨g, U, hx, hg⟩ := hφ (f x)
+  exact ⟨g ∘ f, f ⁻¹' U, hx, hg.mpullback hf⟩
+
 /-- **Primitives descend along a local inverse.** If `π` is a `C^n` local diffeomorphism at `x`
 (`n ≠ 0`) and `g` is a primitive of the pullback `π^* θ` on `V`, then `g ∘ s` is a primitive of
 `θ` on `s.source ∩ s ⁻¹' V`, for the local inverse `s` of `π` near `x`. -/
@@ -233,6 +242,19 @@ theorem _root_.IsLocalDiffeomorphAt.isPrimitiveOn_comp_localInverse {n : WithTop
     eventuallyEq_of_mem (s.open_source.mem_nhds hz.1) hπ.localInverse_eqOn_right
   rw [hgs.mextDeriv_eq z hz, ← mpullback_comp_at (s.mdifferentiableAt hn hz.1)
     (hπs _ (s.map_source hz.1)), hid.mpullback_eq, mpullback_id]
+
+/-- A local primitive of a pullback descends near the image of a point where the map is a
+local diffeomorphism. -/
+theorem _root_.IsLocalDiffeomorphAt.exists_isPrimitiveOn {n : ℕ∞ω}
+    {φ : RoughForm I' M' F 1} {f : M → M'} {x : M}
+    (hf : IsLocalDiffeomorphAt I I' n f x) (hn : n ≠ 0)
+    (hφ : ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn (mpullback I I' f φ) g U) :
+    ∃ g : M' → F, ∃ U, f x ∈ U ∧ IsPrimitiveOn φ g U := by
+  obtain ⟨g, U, hx, hg⟩ := hφ
+  refine ⟨g ∘ hf.localInverse, hf.localInverse.source ∩ hf.localInverse ⁻¹' U,
+    ⟨hf.localInverse_mem_source, ?_⟩,
+    hf.isPrimitiveOn_comp_localInverse hn hg⟩
+  simpa only [mem_preimage, hf.localInverse_left_inv hf.localInverse_mem_target] using hx
 
 end Pullback
 

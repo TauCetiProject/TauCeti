@@ -202,9 +202,7 @@ theorem monodromyIntegral_mpullback
     (hθ : ∀ z, ∃ g : M' → F, ∃ U, z ∈ U ∧ IsPrimitiveOn θ g U) (hf : MDifferentiable I I' f)
     (γ : Path x y) :
     monodromyIntegral (mpullback I I' f θ) γ = monodromyIntegral θ (γ.map hf.continuous) := by
-  have hfθ (z : M) : ∃ g : M → F, ∃ U, z ∈ U ∧ IsPrimitiveOn (mpullback I I' f θ) g U :=
-    let ⟨g, U, hzU, hgU⟩ := hθ (f z)
-    ⟨g ∘ f, f ⁻¹' U, hzU, hgU.mpullback hf⟩
+  have hfθ := forall_exists_isPrimitiveOn_mpullback hθ hf
   -- a lift of the image path `f ∘ γ`
   obtain ⟨Γ, hΓγ, -⟩ := (PrimitiveSpace.isCoveringMap_proj_of_forall_exists_isPrimitiveOn
     hθ).exists_path_lifts (γ.map hf.continuous).toContinuousMap (PrimitiveSpace.graph θ 0 (f x))
