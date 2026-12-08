@@ -36,11 +36,12 @@ to have one parity, the first step towards the uniqueness of joint harmonics.
 
 ## Main results
 
-* `TauCeti.polarizations_eq_of_fockRowHom_eq_zero`: the two polarisations of a compact matrix
-  unit killing `P` agree.
-* `TauCeti.fischerRe_polarizations`, `TauCeti.sum_fischerRe_polarizations_eq_zero`: the Fischer
-  pairing of the two polarisations as a sum of pairings of second derivatives, and the vanishing
-  of its sum over a block of rows for `P` killed by the Laplacians of the columns.
+* `TauCeti.sum_X_mul_pderiv_eq_sum_X_mul_pderiv_of_fockRowHom_eq_zero`: the two polarisations of
+  a compact matrix unit killing `P` agree.
+* `TauCeti.fischerRe_sum_X_mul_pderiv_eq_sum_fischerRe_pderiv_pderiv`,
+  `TauCeti.sum_fischerRe_pderiv_pderiv_eq_zero`: the Fischer pairing of the two polarisations as a
+  sum of pairings of second derivatives, and the vanishing of its sum over a block of rows for `P`
+  killed by the Laplacians of the columns.
 * `TauCeti.fischerRe_sum_X_mul_pderiv_eq_zero`: the two polarisations of a compact matrix unit
   are orthogonal.
 * `TauCeti.sum_X_mul_pderiv_eq_zero_of_lt`: both polarisations of a compact raising operator
@@ -87,7 +88,8 @@ theorem sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul {K : Type*} [Field K] [NeZ
   exact add_right_cancel h
 
 /-- If `E a b` kills `P` (`ε a = ε b`, `a ≠ b`), its two polarisations agree. -/
-theorem polarizations_eq_of_fockRowHom_eq_zero {K : Type*} [Field K] [NeZero (2 : K)]
+theorem sum_X_mul_pderiv_eq_sum_X_mul_pderiv_of_fockRowHom_eq_zero {K : Type*} [Field K]
+    [NeZero (2 : K)]
     {P : MvPolynomial (I × I') K} {a b : I} (hab : ε a = ε b) (hne : a ≠ b)
     (h : fockRowHom K ε ε' (single a b 1) P = 0) :
     ∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P =
@@ -104,7 +106,8 @@ omit [Fintype I] [DecidableEq I] [DecidableEq I'] in
 /-- The Fischer pairing of the two polarisations of `E a b`: for columns `c` of the sign of `a`
 and `d` of the other sign, it is the sum of the pairings of `∂² P / ∂ z a c ∂ z a d` with
 `∂² P / ∂ z b c ∂ z b d`. -/
-theorem fischerRe_polarizations (a b : I) (P : MvPolynomial (I × I') K) :
+theorem fischerRe_sum_X_mul_pderiv_eq_sum_fischerRe_pderiv_pderiv (a b : I)
+    (P : MvPolynomial (I × I') K) :
     fischerRe (∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P)
         (∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P) =
       ∑ d with ε a ≠ ε' d, ∑ c with ε a = ε' c,
@@ -118,9 +121,10 @@ theorem fischerRe_polarizations (a b : I) (P : MvPolynomial (I × I') K) :
   rw [pderiv_X_mul_of_ne hcd, fischerRe_X_mul_right, pderiv_comm (b, d) (b, c)]
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- Summed over the rows `b` of the sign of `a`, the pairings of `fischerRe_polarizations` vanish
-if `P` is killed by the Laplacians of the columns. -/
-theorem sum_fischerRe_polarizations_eq_zero (a : I) {P : MvPolynomial (I × I') K}
+/-- Summed over the rows `b` of the sign of `a`, the pairings of
+`fischerRe_sum_X_mul_pderiv_eq_sum_fischerRe_pderiv_pderiv` vanish if `P` is killed by the
+Laplacians of the columns. -/
+theorem sum_fischerRe_pderiv_pderiv_eq_zero (a : I) {P : MvPolynomial (I × I') K}
     (h_lap : ∀ c d, ε' c ≠ ε' d → fockColLower K ε ε' c d P = 0) :
     ∑ b with ε b = ε a, ∑ d with ε a ≠ ε' d, ∑ c with ε a = ε' c,
       fischerRe (pderiv (a, c) (pderiv (a, d) P)) (pderiv (b, c) (pderiv (b, d) P)) = 0 := by
@@ -151,28 +155,28 @@ theorem fischerRe_sum_X_mul_pderiv_eq_zero (hl : Function.Injective l)
     (h_lap : ∀ c d, ε' c ≠ ε' d → fockColLower K ε ε' c d P = 0) {a b : I} (hab : ε a = ε b) :
     fischerRe (∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P)
       (∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P) = 0 := by
-  -- Each term of `sum_fischerRe_polarizations_eq_zero` is nonnegative.
+  -- Each term of `sum_fischerRe_pderiv_pderiv_eq_zero` is nonnegative.
   have h_lt (a b : I) (hab : ε a = ε b) (hlt : l b < l a) :
       0 ≤ fischerRe (∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P)
         (∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P) := by
-    rw [polarizations_eq_of_fockRowHom_eq_zero hab (fun h ↦ hlt.ne (congrArg l h).symm)
-      (hP.map_single_apply_eq_zero hab hlt)]
+    rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_of_fockRowHom_eq_zero hab
+      (fun h ↦ hlt.ne (congrArg l h).symm) (hP.map_single_apply_eq_zero hab hlt)]
     exact fischerRe_self_nonneg _
   have h_nonneg (b : I) (hb : b ∈ ({b | ε b = ε a} : Finset I)) :
       0 ≤ ∑ d with ε a ≠ ε' d, ∑ c with ε a = ε' c,
         fischerRe (pderiv (a, c) (pderiv (a, d) P)) (pderiv (b, c) (pderiv (b, d) P)) := by
     have hb : ε b = ε a := (mem_filter.1 hb).2
     rcases lt_trichotomy (l b) (l a) with hlt | heq | hlt
-    · rw [← fischerRe_polarizations]
+    · rw [← fischerRe_sum_X_mul_pderiv_eq_sum_fischerRe_pderiv_pderiv]
       exact h_lt a b hb.symm hlt
     · obtain rfl := hl heq
       exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ fischerRe_self_nonneg _
     · have := h_lt b a hb hlt
-      rw [fischerRe_polarizations] at this
+      rw [fischerRe_sum_X_mul_pderiv_eq_sum_fischerRe_pderiv_pderiv] at this
       simp only [hb] at this
       simpa only [fischerRe_comm] using this
-  rw [fischerRe_polarizations]
-  exact (sum_eq_zero_iff_of_nonneg h_nonneg).1 (sum_fischerRe_polarizations_eq_zero a h_lap) b
+  rw [fischerRe_sum_X_mul_pderiv_eq_sum_fischerRe_pderiv_pderiv]
+  exact (sum_eq_zero_iff_of_nonneg h_nonneg).1 (sum_fischerRe_pderiv_pderiv_eq_zero a h_lap) b
     (mem_filter.2 ⟨mem_univ b, hab.symm⟩)
 
 /-- **The polarisations of a compact raising operator vanish.** Let `P` be a `K`-highest vector
@@ -184,7 +188,7 @@ theorem sum_X_mul_pderiv_eq_zero_of_lt (hl : Function.Injective l)
     (hlt : l b < l a) :
     ∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P = 0 ∧
       ∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P = 0 := by
-  have h_eq := polarizations_eq_of_fockRowHom_eq_zero hab
+  have h_eq := sum_X_mul_pderiv_eq_sum_X_mul_pderiv_of_fockRowHom_eq_zero hab
     (fun h ↦ hlt.ne (congrArg l h).symm) (hP.map_single_apply_eq_zero hab hlt)
   have h_zero := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap hab
   rw [h_eq, fischerRe_self_eq_zero] at h_zero
