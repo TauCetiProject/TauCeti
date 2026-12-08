@@ -51,7 +51,7 @@ This is what identifies the compactly supported ones when `G` is a topological g
   exactly when it is right `K`-invariant as a function on `G`.
 * `Representation.coindV_val_mul_mul_of_mem_invariants`: a `K`-invariant coinduced function takes
   the value `σ h (f x)` at `h * x * k`.
-* `Representation.coindV_apply_mem_invariants_mackeySubgroup`: the value at `x` of a `K`-invariant
+* `Representation.coindV_val_mem_invariants_mackeySubgroup`: the value at `x` of a `K`-invariant
   coinduced function is fixed by `H ∩ x K x⁻¹`.
 * `Representation.coe_invariantsCoindEquiv_apply`, `Representation.invariantsCoindEquiv_symm_apply`:
   the isomorphism is evaluation at the representatives, and its inverse sends a family `w` to the
@@ -98,7 +98,7 @@ theorem coindV_val_mul_mul_of_mem_invariants {f : σ.coindV H.subtype}
 
 /-- **The value of a `K`-invariant coinduced function at `x` is fixed by `H ∩ x K x⁻¹`.** For
 `h = x k x⁻¹` in `H ∩ x K x⁻¹`, `σ h (f x) = f (h * x) = f (x * k) = f x`. -/
-theorem coindV_apply_mem_invariants_mackeySubgroup {f : σ.coindV H.subtype}
+theorem coindV_val_mem_invariants_mackeySubgroup {f : σ.coindV H.subtype}
     (hf : f ∈ invariants ((σ.coind H.subtype).comp K.subtype)) (x : G) :
     f.val x ∈ invariants (σ.comp ((mackeySubgroup x K H).subgroupOf H).subtype) := by
   rw [mem_invariants]
@@ -152,7 +152,7 @@ sends a family `w` to the function `h * c q * k ↦ σ h (w q)`
 noncomputable def invariantsCoindEquiv (hc : ∀ q, DoubleCoset.mk H K (c q) = q) :
     invariants ((σ.coind H.subtype).comp K.subtype) ≃ₗ[A]
       ∀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype) where
-  toFun f q := ⟨f.val.val (c q), σ.coindV_apply_mem_invariants_mackeySubgroup f.property (c q)⟩
+  toFun f q := ⟨f.val.val (c q), σ.coindV_val_mem_invariants_mackeySubgroup f.property (c q)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun := σ.invariantsCoindExtend hc
@@ -183,12 +183,6 @@ theorem invariantsCoindEquiv_symm_apply (hc : ∀ q, DoubleCoset.mk H K (c q) = 
     ((σ.invariantsCoindEquiv K hc).symm w).val.val g = σ h (w q) :=
   σ.invariantsCoindExtend_apply hc w g hg
 
-/-- For `x = 1`, the group `H ∩ x K x⁻¹` is `H ∩ K`. -/
-private theorem mackeySubgroup_one_subgroupOf :
-    (mackeySubgroup 1 K H).subgroupOf H = K.subgroupOf H := by
-  ext h
-  simp [Subgroup.mem_subgroupOf]
-
 variable (K) in
 /-- **Invariants of coinduction when `G = H K`.** If `H * K` is all of `G`, so that every element
 of `G` is a product `h * k` with `h ∈ H` and `k ∈ K`, evaluation at `1` identifies the
@@ -202,7 +196,7 @@ noncomputable def invariantsCoindEquivOfMulEq (hHK : (H : Set G) * (K : Set G) =
     uniqueOfSubsingleton (DoubleCoset.mk H K 1)
   (σ.invariantsCoindEquiv K (c := fun _ ↦ 1) fun _ ↦ Subsingleton.elim _ _).trans <|
     (LinearEquiv.piUnique A _).trans <|
-      LinearEquiv.ofEq _ _ (by rw [mackeySubgroup_one_subgroupOf])
+      LinearEquiv.ofEq _ _ (by rw [mackeySubgroup_one, Subgroup.inf_subgroupOf_left])
 
 /-- The isomorphism `invariantsCoindEquivOfMulEq` evaluates at `1`. -/
 @[simp]

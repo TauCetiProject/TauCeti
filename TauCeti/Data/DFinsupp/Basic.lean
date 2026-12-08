@@ -26,6 +26,7 @@ noncomputable def ofSupportFinite (f : ∀ i, β i) (hf : {i | f i ≠ 0}.Finite
   ⟨f, Trunc.mk ⟨hf.toFinset.val, fun _ ↦ or_iff_not_imp_right.2 hf.mem_toFinset.2⟩⟩
 
 /-- As a dependent function, `DFinsupp.ofSupportFinite f hf` is `f`. -/
+@[simp]
 lemma ofSupportFinite_coe (f : ∀ i, β i) (hf : {i | f i ≠ 0}.Finite) :
     ⇑(ofSupportFinite f hf) = f :=
   (rfl)
