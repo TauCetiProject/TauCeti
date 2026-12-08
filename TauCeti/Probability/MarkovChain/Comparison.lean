@@ -21,6 +21,13 @@ Its load counts every passage through an edge, including repeated passages, mult
 number of transitions in the path. Singleton paths have length zero.
 
 The definitions require no Markov, stationarity, reversibility, or probability hypotheses.
+
+## References
+
+* M. Dyer, L. A. Goldberg, M. Jerrum and R. Martin, *Markov chain comparison*, Probability
+  Surveys 3 (2006), 89–111, Section 2.1 and Theorem 1: the multiplicity-weighted path comparison.
+* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
+  second edition, 2017, Theorem 13.20 and Corollary 13.23: deterministic and randomized paths.
 -/
 
 public section
@@ -182,7 +189,7 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
 /-- **Comparison by paths.** An admissible flow whose load is at most `B` times each positive
 source conductance bounds the target Dirichlet form by `B` times the source form. This holds for
 arbitrary kernels and measures and for every real `B`, including degenerate negative bounds. -/
-theorem IsPathFlow.dirichletForm_le {κ κ' : Kernel S S} {π π' : Measure S}
+theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure S}
     {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) {B : ℝ}
     (hB : ∀ z w, 0 < π.real {z} * (κ z).real {w} →
       edgeLoad κ' π' ν z w ≤ B * (π.real {z} * (κ z).real {w})) (f : S → ℝ) :
