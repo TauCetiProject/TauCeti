@@ -116,6 +116,12 @@ radial coordinate (`TauCeti.liouvilleSlopeHamiltonian_eq_comp`). -/
 noncomputable def liouvilleSlopeProfile (R₀ R a s : ℝ) : ℝ :=
   a * ((R - R₀) * smoothTransitionIntegral ((s - R₀) / (R - R₀)))
 
+/-- The explicit formula of the radial profile. -/
+theorem liouvilleSlopeProfile_def (s : ℝ) :
+    liouvilleSlopeProfile R₀ R a s =
+      a * ((R - R₀) * smoothTransitionIntegral ((s - R₀) / (R - R₀))) :=
+  (rfl)
+
 /-- The derivative of the radial profile is `a ψ ((s - R₀) / (R - R₀))`, for the smooth transition
 function `ψ = Real.smoothTransition`. -/
 theorem hasDerivAt_liouvilleSlopeProfile (hR : R₀ < R) (s : ℝ) :
@@ -144,31 +150,32 @@ theorem contDiff_liouvilleSlopeProfile {n : ℕ∞} : ContDiff ℝ n (liouvilleS
 /-- The radial profile vanishes on `(-∞, R₀]`. -/
 theorem liouvilleSlopeProfile_of_le (hR : R₀ ≤ R) {s : ℝ} (hs : s ≤ R₀) :
     liouvilleSlopeProfile R₀ R a s = 0 := by
-  rw [liouvilleSlopeProfile, smoothTransitionIntegral_of_nonpos
+  rw [liouvilleSlopeProfile_def, smoothTransitionIntegral_of_nonpos
     (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hs) (sub_nonneg.2 hR)), mul_zero, mul_zero]
 
 /-- The radial profile is affine of slope `a` on `[R, ∞)`. -/
 theorem liouvilleSlopeProfile_of_ge (hR : R₀ < R) {s : ℝ} (hs : R ≤ s) :
     liouvilleSlopeProfile R₀ R a s = a * (s - R + (R - R₀) * smoothTransitionIntegral 1) := by
   have hR' : 0 < R - R₀ := sub_pos.2 hR
-  rw [liouvilleSlopeProfile, smoothTransitionIntegral_of_one_le ((one_le_div hR').2 (by linarith))]
+  rw [liouvilleSlopeProfile_def,
+    smoothTransitionIntegral_of_one_le ((one_le_div hR').2 (by linarith))]
   field_simp
   ring
 
 /-- For `a ≥ 0` the radial profile is convex, since `G` is. -/
-theorem convexOn_liouvilleSlopeProfile (hR : R₀ < R) (ha : 0 ≤ a) :
+theorem convexOn_liouvilleSlopeProfile (hR : R₀ ≤ R) (ha : 0 ≤ a) :
     ConvexOn ℝ univ (liouvilleSlopeProfile R₀ R a) :=
   ((convexOn_smoothTransitionIntegral.comp_affineMap
     ((R - R₀)⁻¹ • (AffineMap.id ℝ ℝ - AffineMap.const ℝ ℝ R₀))).smul
-      (mul_nonneg ha (sub_pos.2 hR).le)).congr fun s _ ↦ by
-    simp [liouvilleSlopeProfile, div_eq_inv_mul, mul_assoc]
+      (mul_nonneg ha (sub_nonneg.2 hR))).congr fun s _ ↦ by
+    simp [liouvilleSlopeProfile_def, div_eq_inv_mul, mul_assoc]
 
 /-- For `a ≥ 0` the radial profile is nondecreasing, since `G` is. -/
-theorem monotone_liouvilleSlopeProfile (hR : R₀ < R) (ha : 0 ≤ a) :
+theorem monotone_liouvilleSlopeProfile (hR : R₀ ≤ R) (ha : 0 ≤ a) :
     Monotone (liouvilleSlopeProfile R₀ R a) :=
   ((monotone_smoothTransitionIntegral.comp fun _ _ hst ↦
-    div_le_div_of_nonneg_right (sub_le_sub_right hst R₀) (sub_pos.2 hR).le).const_mul
-      (sub_pos.2 hR).le).const_mul ha
+    div_le_div_of_nonneg_right (sub_le_sub_right hst R₀) (sub_nonneg.2 hR)).const_mul
+      (sub_nonneg.2 hR)).const_mul ha
 
 end Profile
 
@@ -360,7 +367,7 @@ theorem exists_periodic_and_mul_le_neg_pathIntegral_sub_integral_liouvilleSlopeH
   have := h.mul_deriv_sub_le_neg_pathIntegral_sub_integral hZ h₁.le
     (fun _ _ ↦ congrFun liouvilleSlopeHamiltonian_eq_comp _)
     (differentiable_liouvilleSlopeProfile hR).differentiableOn
-    ((convexOn_liouvilleSlopeProfile hR ha.le).subset (subset_univ _) (convex_Ici _)) hγ ht₀
+    ((convexOn_liouvilleSlopeProfile hR.le ha.le).subset (subset_univ _) (convex_Ici _)) hγ ht₀
   rwa [deriv_liouvilleSlopeProfile hR, liouvilleSlopeProfile_of_le hR.le le_rfl, sub_zero] at this
 
 /-- **The action windows of the slope Hamiltonian.** Let `ε` be such that `ε < R₀ T` for every
