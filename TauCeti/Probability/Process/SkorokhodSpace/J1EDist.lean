@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
 
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Topology.Metrizable.Uniformity
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
@@ -28,9 +28,8 @@ where `λ` runs over the time changes `ℝ≥0 ≃o ℝ≥0`, `γ(λ)` is the lo
 
 `d(x, y, λ, u) = sup_{t ≥ 0} min (1, ρ(x(t ∧ u), y(λ t ∧ u)))`
 
-compares `x` stopped at `u` with `y` stopped at `u` and time-changed by `λ`. Unlike Billingsley's
-metric on `D[0,∞)`, which needs real-valued paths, this is defined for paths valued in any
-(pseudo-e)metric space `E`.
+compares `x` stopped at `u` with `y` stopped at `u` and time-changed by `λ`. This distance is
+defined for paths valued in any (pseudo-e)metric space `E`.
 
 We prove that `d` is a pseudo-emetric with values in `[0, 1]`, and that `j1EDist x y = 0` forces
 `x` and `y` to be at distance zero at every time: first at the continuity times of `y`, which are
@@ -100,7 +99,7 @@ theorem stoppedEDist_le_one (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ
   simp [stoppedEDist]
 
 /-- Swapping the paths and inverting the time change does not change `stoppedEDist`. -/
-theorem stoppedEDist_symm (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
+@[simp] theorem stoppedEDist_symm (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
     stoppedEDist y x l.symm u = stoppedEDist x y l u := by
   unfold stoppedEDist
   rw [← l.toEquiv.iSup_comp]
@@ -160,19 +159,12 @@ theorem j1EDist_lt_iff {c : ℝ≥0∞} :
       ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * stoppedEDist x y l u.toNNReal < c := by
   simp only [j1EDist, iInf_lt_iff, max_lt_iff]
 
-/-- The weight `e^{-u}` has total mass `1` on `(0, ∞)`. -/
-private theorem lintegral_ofReal_exp_neg_Ioi_zero :
-    ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) = 1 := by
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_neg_Ioi 0)
-    (Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le), integral_exp_neg_Ioi_zero,
-    ENNReal.ofReal_one]
-
 /-- The integral term of `j1EDist` is at most `1`. -/
 private theorem lintegral_exp_neg_mul_stoppedEDist_le_one (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) :
     ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * stoppedEDist x y l u.toNNReal ≤ 1 :=
   calc _ ≤ ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) :=
         lintegral_mono fun _ ↦ mul_le_of_le_one_right' (stoppedEDist_le_one x y l _)
-    _ = 1 := lintegral_ofReal_exp_neg_Ioi_zero
+    _ = 1 := by simpa using lintegral_Ioi_ofReal_exp_neg_mul one_pos
 
 /-- `j1EDist` is at most `1`. -/
 theorem j1EDist_le_one (x y : Cadlag E) : j1EDist x y ≤ 1 :=
@@ -212,7 +204,8 @@ theorem j1EDist_triangle (x y z : Cadlag E) : j1EDist x z ≤ j1EDist x y + j1ED
   have hint : ∀ l : ℝ≥0 ≃o ℝ≥0, ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
       stoppedEDist (const a) (const b) l u.toNNReal = min 1 (edist a b) := fun l ↦ by
     simp only [stoppedEDist_const_const]
-    rw [lintegral_mul_const _ (by fun_prop), lintegral_ofReal_exp_neg_Ioi_zero, one_mul]
+    rw [lintegral_mul_const _ (by fun_prop)]
+    simpa using congrArg (· * min 1 (edist a b)) (lintegral_Ioi_ofReal_exp_neg_mul one_pos)
   refine le_antisymm ((j1EDist_le _ _ (OrderIso.refl ℝ≥0)).trans_eq ?_)
     (le_iInf fun l ↦ (hint l).symm.trans_le (le_max_right _ _))
   rw [OrderIso.logSlope_refl, hint, max_eq_right (zero_le)]
@@ -262,10 +255,7 @@ private theorem edist_eq_zero_of_j1EDist_eq_zero_of_continuousAt (h : j1EDist x 
   have hxy : min 1 (edist (x s) (y (l s))) < η := by
     simpa [min_eq_left hsu, min_eq_left hlsu] using
       (min_one_edist_le_stoppedEDist x y l u.toNNReal s).trans_lt hηu
-  have hxy' : edist (x s) (y (l s)) < ε / 2 := by
-    rcases le_total 1 (edist (x s) (y (l s))) with h1 | h1
-    · exact absurd (hxy.trans_le (min_le_left _ _)) (by simp [min_eq_left h1])
-    · exact (min_eq_right h1 ▸ hxy).trans_le (min_le_right _ _)
+  have hxy' : edist (x s) (y (l s)) < ε / 2 := (min_lt_min_right_iff.1 hxy).1
   calc edist (x s) (y s) ≤ edist (x s) (y (l s)) + edist (y (l s)) (y s) := edist_triangle _ _ _
     _ < ε / 2 + ε / 2 := ENNReal.add_lt_add hxy' hyl
     _ = ε := ENNReal.add_halves ε
@@ -287,7 +277,7 @@ theorem edist_eq_zero_of_j1EDist_eq_zero (h : j1EDist x y = 0) (t : ℝ≥0) :
 end PseudoEMetric
 
 /-- For paths valued in an extended metric space, `j1EDist` separates points. -/
-theorem j1EDist_eq_zero_iff [EMetricSpace E] {x y : Cadlag E} : j1EDist x y = 0 ↔ x = y :=
+@[simp] theorem j1EDist_eq_zero_iff [EMetricSpace E] {x y : Cadlag E} : j1EDist x y = 0 ↔ x = y :=
   ⟨fun h ↦ ext fun t ↦ edist_eq_zero.1 (edist_eq_zero_of_j1EDist_eq_zero h t),
     fun h ↦ h ▸ j1EDist_self x⟩
 

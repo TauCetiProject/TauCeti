@@ -106,7 +106,7 @@ theorem logSlope_trans_le (l m : ℝ≥0 ≃o ℝ≥0) :
 
 /-- The dilation `t ↦ c t` of the half-line by `c > 0` has log-slope `|log c|`; for instance
 `t ↦ 2 t` has log-slope `log 2`. -/
-theorem logSlope_mulLeft₀ (c : ℝ≥0) (hc : 0 < c) :
+@[simp] theorem logSlope_mulLeft₀ (c : ℝ≥0) (hc : 0 < c) :
     (OrderIso.mulLeft₀ c hc).logSlope = ENNReal.ofReal |Real.log c| := by
   have hchord : ∀ t s : ℝ≥0, t < s →
       (((mulLeft₀ c hc s : ℝ≥0) : ℝ) - (mulLeft₀ c hc t : ℝ≥0)) / ((s : ℝ) - t) = c := by
