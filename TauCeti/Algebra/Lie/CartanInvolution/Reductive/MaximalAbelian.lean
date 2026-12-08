@@ -183,17 +183,9 @@ theorem comap_subtype_cartanP_inf_center_sup_map (𝔞' : Submodule R (derivedSe
         𝔞'.map (derivedSeries R L 1).toSubmodule.subtype).comap
       (derivedSeries R L 1).toSubmodule.subtype = 𝔞' := by
   have hcs := LieSubmodule.isCompl_toSubmodule.mpr hc
-  refine le_antisymm (fun y hy ↦ ?_) ((le_comap_map _ _).trans (comap_mono le_sup_right))
-  obtain ⟨z, hz, -, ⟨a, ha, rfl⟩, hza⟩ := mem_sup.mp (mem_comap.mp hy)
-  -- `z = y - a` is central and lies in the derived algebra, hence vanishes.
-  have hz0 : z ∈ (center R L).toSubmodule ⊓ (derivedSeries R L 1).toSubmodule := by
-    refine ⟨hz.2, ?_⟩
-    rw [← eq_sub_iff_add_eq] at hza
-    rw [hza]
-    exact sub_mem y.property a.property
-  rw [hcs.inf_eq_bot, mem_bot] at hz0
-  rw [hz0, zero_add] at hza
-  rwa [(derivedSeries R L 1).toSubmodule.injective_subtype hza] at ha
+  rw [sup_comm]
+  exact comap_map_sup_of_comap_le
+    ((disjoint_iff_comap_eq_bot.mp (hcs.symm.disjoint.mono_right inf_le_right)).trans_le bot_le)
 
 include hc in
 /-- **The maximal abelian subspaces of `𝔭` for `𝔤₀ = 𝔷(𝔤₀) ⊕ [𝔤₀, 𝔤₀]`.** A subspace `𝔞` is a
