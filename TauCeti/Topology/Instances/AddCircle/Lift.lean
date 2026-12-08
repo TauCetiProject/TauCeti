@@ -23,9 +23,9 @@ algebraic properties of such lifts.
 
 A continuous lift makes `φ` continuous (`AddCircle.continuous_of_lift`, for any additive groups
 with topologies). For real circles with `q ≠ 0`, a continuous lift `F` with
-`F (x + p) = F x + d * q` and `d = ±1` is surjective (`AddCircle.surjective_of_add_period_eq`); if
-in addition `F` is injective, then `φ` is bijective (`AddCircle.bijective_of_lift_of_degree`, and
-`AddCircle.bijective_of_lift` for degree one) and a homeomorphism
+`F (x + p) = F x + d * q` and `d = ±1` is surjective (`Continuous.surjective_of_forall_add_eq_add`);
+if in addition `F` is injective, then `φ` is bijective (`AddCircle.bijective_of_lift_of_degree`,
+and `AddCircle.bijective_of_lift` for degree one) and a homeomorphism
 (`AddCircle.homeomorphOfLiftOfDegree`, and `AddCircle.homeomorphOfLift` for degree one), with its
 inverse lifted by `F⁻¹`.
 
@@ -50,8 +50,6 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
   `x ↦ x + c * (F x - x)` between the identity and a degree-one lift `F` is again a lift.
 * `AddCircle.periodic_sub_mul_of_lift`, `AddCircle.periodic_sub_of_lift`: the displacement
   `x ↦ F x - c * x` of a map with `F (x + T) = F x + c * T` is `T`-periodic.
-* `AddCircle.surjective_of_add_period_eq`: a continuous real map with `F (x + T) = F x + a` and
-  `a ≠ 0` is surjective.
 * `AddCircle.continuous_of_lift`: a circle map with a continuous lift is continuous.
 * `AddCircle.exists_continuousMap_lift`: every continuous map from a simply connected, locally
   path connected space to the circle has a continuous lift.
@@ -119,26 +117,6 @@ theorem periodic_sub_mul_of_lift {c : ℝ} (hc : ∀ x, F (x + T) = F x + c * T)
 theorem periodic_sub_of_lift (hper : ∀ x, F (x + T) = F x + T) :
     Function.Periodic (fun x ↦ F x - x) T := by
   simpa only [one_mul] using periodic_sub_mul_of_lift (c := 1) (by simpa using hper)
-
-/-- A continuous map `F : ℝ → ℝ` satisfying `F (x + T) = F x + a` with `a ≠ 0` is surjective. -/
-theorem surjective_of_add_period_eq {a : ℝ} (ha : a ≠ 0) (hFc : Continuous F)
-    (hper : ∀ x, F (x + T) = F x + a) : Function.Surjective F := fun y ↦ by
-  obtain ⟨n, hn⟩ := exists_lt_nsmul (abs_pos.2 ha) |y - F 0|
-  rw [nsmul_eq_mul] at hn
-  have hpos : F ((n : ℤ) * T) = F 0 + n * a := by simpa using lift_add_int_mul hper 0 n
-  have hneg : F ((-n : ℤ) * T) = F 0 - n * a := by
-    simpa [sub_eq_add_neg] using lift_add_int_mul hper 0 (-n)
-  have hmem : y ∈ uIcc (F ((-n : ℤ) * T)) (F ((n : ℤ) * T)) := by
-    rw [hneg, hpos, mem_uIcc]
-    rcases le_total 0 a with h | h
-    · left
-      rw [abs_of_nonneg h] at hn
-      constructor <;> linarith [neg_abs_le (y - F 0), le_abs_self (y - F 0)]
-    · right
-      rw [abs_of_nonpos h] at hn
-      constructor <;> linarith [neg_abs_le (y - F 0), le_abs_self (y - F 0)]
-  obtain ⟨x, -, hx⟩ := intermediate_value_uIcc hFc.continuousOn hmem
-  exact ⟨x, hx⟩
 
 end Periodic
 
@@ -260,7 +238,7 @@ variable {p q : ℝ} {φ : AddCircle p → AddCircle q} {F : ℝ → ℝ}
 /-- A continuous lift `F` of nonzero degree `d` into `AddCircle q` (`q ≠ 0`) is surjective. -/
 private theorem surjective_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d ≠ 0) (hFc : Continuous F)
     (hper : ∀ x, F (x + p) = F x + d * q) : Function.Surjective F :=
-  surjective_of_add_period_eq (mul_ne_zero (Int.cast_ne_zero.2 hd) hq) hFc hper
+  hFc.surjective_of_forall_add_eq_add (mul_ne_zero (Int.cast_ne_zero.2 hd) hq) hper
 
 /-- A circle map `φ : AddCircle p → AddCircle q` (`q ≠ 0`) with a continuous injective lift `F`
 of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`) is bijective. -/
