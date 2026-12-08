@@ -47,6 +47,11 @@ number of `(TN, K)` on `g ∘ u` for every continuous complex structure `K` on `
 (`TauCeti.SmoothTwoForm.torusClutchingNumber_comp_eq_restrictTorusChernNumber`), through the
 complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential on `D`.
 
+**Symplectic maps of distributions.** Likewise, if the differential of `g` maps every fibre `D x`
+into the fibre `D' (g x)` of a second smooth distribution of the same rank, carrying `σ'` on `D'`
+to `σ` on `D`, then the first Chern number of `(D', σ'|D')` on `g ∘ u` is that of `(D, σ|D)` on `u`
+(`TauCeti.SmoothTwoForm.restrictTorusChernNumber_comp`).
+
 The main example is the vertical tangent bundle `V = ker dp` of the mapping torus of a
 symplectomorphism, with the fiber form, on which `σ` is degenerate in the direction of the
 suspension vector field but nondegenerate on `V`. Its first Chern number on tori is
@@ -55,7 +60,10 @@ symplectic identifications, so on a torus in a fibre it is the first Chern numbe
 (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`). For the mapping torus of the
 identity, the projection `[t, x] ↦ x` is a symplectic projection, so on every torus the vertical
 Chern number is the first Chern number of `M` on its projection
-(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_refl`).
+(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_refl`). The time reversal
+`[t, x] ↦ [1 - t, x]` from the mapping torus of `φ` to that of `φ⁻¹` maps one vertical bundle onto
+the other symplectically, so it preserves vertical Chern numbers
+(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_symmMap`).
 
 ## Main definitions
 
@@ -72,12 +80,17 @@ Chern number is the first Chern number of `M` on its projection
   homotopies through maps of the torus.
 * `TauCeti.SmoothTwoForm.restrictTorusChernNumber_comp_squareSwap`: it changes sign when the two
   coordinates of the torus are exchanged.
+* `TauCeti.SmoothTwoForm.restrictTorusChernNumber_comp_squareReflect`: it changes sign when the
+  first coordinate of the torus is reflected.
 * `TauCeti.SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber_comp`: along a map
   whose differential identifies a tangent bundle with the distribution, carrying a two-form to `σ`,
   it is the torus clutching number of every tame complex structure on that tangent bundle.
 * `TauCeti.SmoothTwoForm.torusClutchingNumber_comp_eq_restrictTorusChernNumber`: along a map
   whose differential identifies the distribution with a tangent bundle, carrying `σ` to a two-form
   there, it is the torus clutching number of every tame complex structure on that tangent bundle.
+* `TauCeti.SmoothTwoForm.restrictTorusChernNumber_comp`: along a map whose differential carries
+  the distribution symplectically into a second symplectic distribution of the same rank, it is
+  the first Chern number of the second distribution on the image of the torus.
 
 ## References
 
@@ -281,6 +294,112 @@ private theorem continuous_complexDiffFrom (hg : ContMDiff I I' 1 g) :
 
 end DistributionComparison
 
+/-! ### The complex-linear part of a symplectic identification of two distributions -/
+
+section DistributionMap
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {k : ℕ}
+  {D : Π x : M, Submodule ℝ (TangentSpace I x)}
+  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  {D' : Π y : N, Submodule ℝ (TangentSpace I' y)} {g : M → N}
+  (hmaps : ∀ x, ∀ v ∈ D x, mfderiv I I' g x v ∈ D' (g x))
+
+/-- The differential of `g` at `x`, as a linear map from the fibre `D x` to the fibre
+`D' (g x)`. -/
+private def diffBetween (x : M) : D x →ₗ[ℝ] D' (g x) :=
+  ((mfderiv I I' g x : TangentSpace I x →ₗ[ℝ] TangentSpace I' (g x)).comp
+    (D x).subtype).codRestrict (D' (g x)) fun v ↦ hmaps x v v.property
+
+private theorem coe_diffBetween (x : M) (v : D x) :
+    (diffBetween hmaps x v : TangentSpace I' (g x)) = mfderiv I I' g x v :=
+  (rfl)
+
+variable [IsManifold I ∞ M] [IsManifold I' ∞ N] [FiberBundle (Fin k → ℝ) (fun x ↦ D x)]
+  [VectorBundle ℝ (Fin k → ℝ) (fun x ↦ D x)] [FiberBundle (Fin k → ℝ) (fun y ↦ D' y)]
+  [VectorBundle ℝ (Fin k → ℝ) (fun y ↦ D' y)]
+  (J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x))
+  (K : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun y ↦ D' y))
+
+/-- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential of `g` from `D` to
+`D'`, from the complex structure `J` on `D` to the complex structure `K` on `D'`. -/
+private def complexDiffBetween (x : M) : D x →ₗ[ℝ] D' (g x) :=
+  complexLinearPart (J x : D x →ₗ[ℝ] D x) (K (g x) : D' (g x) →ₗ[ℝ] D' (g x))
+    (diffBetween hmaps x)
+
+/-- The complex-linear part of the differential intertwines `J` and `K`. -/
+private theorem complexDiffBetween_apply_apply (x : M) (v : D x) :
+    complexDiffBetween hmaps J K x (J x v) = K (g x) (complexDiffBetween hmaps J K x v) :=
+  (isComplexLinear_complexLinearPart (LinearMap.ext fun w ↦ by simp)
+    (LinearMap.ext fun w ↦ by simp) _).apply v
+
+variable {σ : SmoothTwoForm I M} {σ' : SmoothTwoForm I' N}
+  (hσg : ∀ x, ∀ v ∈ D x, ∀ w ∈ D x,
+    σ'.eval₂ (g x) (mfderiv I I' g x v) (mfderiv I I' g x w) = σ.eval₂ x v w)
+  (hJ : ∀ x (v : D x), v ≠ 0 → 0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x))
+  (hK : ∀ y (v : D' y), v ≠ 0 →
+    0 < σ'.eval₂ y (v : TangentSpace I' y) (K y v : TangentSpace I' y))
+  (hsurj : ∀ x, ∀ w ∈ D' (g x), ∃ v ∈ D x, mfderiv I I' g x v = w)
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+
+include hσg hJ hK hsurj in
+/-- The complex-linear part of the differential is bijective: `dg` pulls `σ'` on `D'` back to `σ`
+on `D`, tamed by `J`, while `K` is tamed by `σ'`, and `dg` maps `D x` onto `D' (g x)`. -/
+private theorem bijective_complexDiffBetween (x : M) :
+    Function.Bijective (complexDiffBetween hmaps J K x) := by
+  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+  have : FiniteDimensional ℝ (TangentSpace I' (g x)) := inferInstanceAs (FiniteDimensional ℝ E')
+  refine bijective_complexLinearPart_of_tames (β := (σ'.bilinFormAt (g x)).restrict (D' (g x)))
+    (fun v hv ↦ ?_) (fun v ↦ SmoothForm.isAlt_bilinFormAt σ' (g x) (v : TangentSpace I' (g x)))
+    (fun w hw ↦ ?_) fun w ↦ ?_
+  · rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, coe_diffBetween,
+      coe_diffBetween, SmoothForm.bilinFormAt_apply]
+    convert hJ x v hv using 1
+    exact hσg x _ v.property _ (J x v).property
+  · simpa using hK (g x) w hw
+  · obtain ⟨v, hv, hvw⟩ := hsurj x w w.property
+    exact ⟨⟨v, hv⟩, Subtype.ext hvw⟩
+
+/-- The complex-linear part of the differential from `D` to `D'`, as a real linear
+isomorphism. -/
+private def complexDiffBetweenEquiv (x : M) : D x ≃L[ℝ] D' (g x) :=
+  haveI : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+  (LinearEquiv.ofBijective _
+    (bijective_complexDiffBetween hmaps J K hσg hJ hK hsurj x)).toContinuousLinearEquiv
+
+private theorem complexDiffBetweenEquiv_apply (x : M) (v : D x) :
+    complexDiffBetweenEquiv hmaps J K hσg hJ hK hsurj x v = complexDiffBetween hmaps J K x v :=
+  (rfl)
+
+/-- The complex-linear part of the differential from `D` to `D'`, as a real linear isomorphism,
+intertwines `J` and `K`. -/
+private theorem complexDiffBetweenEquiv_apply_apply (x : M) (v : D x) :
+    complexDiffBetweenEquiv hmaps J K hσg hJ hK hsurj x (J x v) =
+      K (g x) (complexDiffBetweenEquiv hmaps J K hσg hJ hK hsurj x v) := by
+  rw [complexDiffBetweenEquiv_apply, complexDiffBetweenEquiv_apply,
+    complexDiffBetween_apply_apply]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
+/-- The complex-linear part of the differential from `D` to `D'` is continuous on total
+spaces. -/
+private theorem continuous_complexDiffBetween (hg : ContMDiff I I' 1 g) :
+    Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
+      (TotalSpace.mk' (Fin k → ℝ) (g q.proj) (complexDiffBetween hmaps J K q.proj q.snd) :
+        TotalSpace (Fin k → ℝ) fun y ↦ D' y) := by
+  -- The differential of `g`, from the subspace topology of the total space of `D` to that of
+  -- `D'`.
+  have h₁ : Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
+      (TotalSpace.mk' (Fin k → ℝ) (g q.proj) (diffBetween hmaps q.proj q.snd) :
+        TotalSpace (Fin k → ℝ) fun y ↦ D' y) :=
+    (isEmbedding_totalSpace_subbundle E' (Fin k → ℝ) D').continuous_iff.2
+      ((hg.continuous_tangentMap le_rfl).comp
+        (isEmbedding_totalSpace_subbundle E (Fin k → ℝ) D).continuous)
+  exact J.continuous_complexLinearPart_totalSpace K (diffBetween hmaps) h₁
+
+end DistributionMap
+
 /-! ### The first Chern number on tori -/
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -349,6 +468,15 @@ theorem restrictTorusChernNumber_comp_squareSwap (u : C(Fin 2 → unitInterval, 
   letI := hD.fiberBundle
   haveI := hD.vectorBundle
   torusClutchingNumber_comp_squareSwap u
+
+/-- **Reflecting the torus reverses the first Chern number.** The first Chern number of
+`(D, σ|D)` on `(s, t) ↦ u (1 - s, t)` is minus that on `u`. -/
+theorem restrictTorusChernNumber_comp_squareReflect (u : C(Fin 2 → unitInterval, M)) :
+    σ.restrictTorusChernNumber hD h G (u.comp squareReflect) =
+      -σ.restrictTorusChernNumber hD h G u :=
+  letI := hD.fiberBundle
+  haveI := hD.vectorBundle
+  torusClutchingNumber_comp_squareReflect u
 
 /-- The chosen complex structure on `D` compatible with `σ|D` is tamed by `σ` on every fibre. -/
 private theorem tames_choose_restrict (x : M) (v : D x) (hv : v ≠ 0) :
@@ -430,6 +558,55 @@ theorem torusClutchingNumber_comp_eq_restrictTorusChernNumber {g : M → N}
       (complexDiffFromEquiv_apply_apply J K hσg hJ hK hsurj))
     (J.continuous_fiberEquivOfIntertwines G K (f := g) _ _ G' <|
       (continuous_complexDiffFrom J K hg).congr fun q ↦ by rw [complexDiffFromEquiv_apply])
+    u hR hT
+
+/-- **The first Chern number along a symplectic map of distributions.** Let `g : M → N` be a `C¹`
+map whose differential maps every fibre `D x` into the fibre `D' (g x)` of a smooth distribution
+`D'` of the same rank on `N`, carrying `σ'` on `D'` to `σ` on `D`. Then on every map `u` of the
+torus into `M`, the first Chern number of `(D', σ'|D')` on `g ∘ u` is that of `(D, σ|D)` on `u`. -/
+theorem restrictTorusChernNumber_comp [T2Space N] [SigmaCompactSpace N] {g : M → N}
+    (hg : ContMDiff I I' 1 g)
+    {D' : Π y : N, Submodule ℝ (TangentSpace I' y)} (hD' : IsContMDiffDistribution I' ∞ k D')
+    {σ' : SmoothTwoForm I' N} (h' : ∀ y, ((σ'.bilinFormAt y).restrict (D' y)).Nondegenerate)
+    (hmaps : ∀ x, ∀ v ∈ D x, mfderiv I I' g x v ∈ D' (g x))
+    (hσg : ∀ x, ∀ v ∈ D x, ∀ w ∈ D x,
+      σ'.eval₂ (g x) (mfderiv I I' g x v) (mfderiv I I' g x w) = σ.eval₂ x v w)
+    (u : C(Fin 2 → unitInterval, M)) (hR : ∀ t, u ![1, t] = u ![0, t])
+    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    σ'.restrictTorusChernNumber hD' h' G ((⟨g, hg.continuous⟩ : C(M, N)).comp u) =
+      σ.restrictTorusChernNumber hD h G u := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  let := hD'.fiberBundle
+  have := hD'.vectorBundle
+  have hJ := σ.tames_choose_restrict hD h
+  have hK := σ'.tames_choose_restrict hD' h'
+  set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
+  set K := (σ'.exists_compatible_restrictSymplecticForm_contMDiff hD' h').choose
+  -- `dg` is injective on `D x`, since it pulls `σ'` back to the nondegenerate `σ|D`, so it maps
+  -- `D x` onto `D' (g x)`, which has the same rank.
+  have hsurj : ∀ x, ∀ w ∈ D' (g x), ∃ v ∈ D x, mfderiv I I' g x v = w := by
+    intro x w hw
+    have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+    have : FiniteDimensional ℝ (TangentSpace I' (g x)) := inferInstanceAs (FiniteDimensional ℝ E')
+    have hinj : Function.Injective (diffBetween hmaps x) := by
+      refine (injective_iff_map_eq_zero _).2 fun v hv ↦ (h x).1 v fun w ↦ ?_
+      have hvw := hσg x _ v.property _ w.property
+      rw [← coe_diffBetween hmaps x v, hv, ZeroMemClass.coe_zero] at hvw
+      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+        SmoothForm.bilinFormAt_apply, ← hvw, ← SmoothForm.bilinFormAt_apply, map_zero,
+        LinearMap.zero_apply]
+    obtain ⟨v, hv⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      ((hD.finrank_eq x).trans (hD'.finrank_eq (g x)).symm)).1 hinj ⟨w, hw⟩
+    exact ⟨v, v.property, congrArg Subtype.val hv⟩
+  -- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential from `D` to `D'`
+  -- is an isomorphism of complex vector bundles from `(D, J)` to the pullback of `(D', K)`.
+  exact torusClutchingNumber_map_of_continuousLinearEquiv ⟨g, hg.continuous⟩
+    (J.fiberEquivOfIntertwines K (complexDiffBetweenEquiv hmaps J K hσg hJ hK hsurj)
+      (complexDiffBetweenEquiv_apply_apply hmaps J K hσg hJ hK hsurj))
+    (J.continuous_fiberEquivOfIntertwines G K (f := g) _ _ G <|
+      (continuous_complexDiffBetween hmaps J K hg).congr fun q ↦ by
+        rw [complexDiffBetweenEquiv_apply])
     u hR hT
 
 end TauCeti.SmoothTwoForm
