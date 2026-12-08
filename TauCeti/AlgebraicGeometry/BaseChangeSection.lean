@@ -20,6 +20,8 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 `T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+A morphism over `S` carrying one section to another carries their base-changed sections to each
+other (`baseChangeSection_comp_whiskerLeft_left`).
 For a base change `X' = S' ×_S X` along `g : S' ⟶ S`, points of `X'` over `S'` correspond to
 points of `X` over `S` on the same test scheme (`baseChangePointEquiv`). The forward map
 `baseChangePointToBase` commutes with precomposition, and corresponding graphs agree under
@@ -179,6 +181,17 @@ lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
   IsPullback.of_right
     (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
     (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (Over.isPullback_pullback_map_left f φ).flip
+
+open MonoidalCategory in
+/-- A morphism `h : Y ⟶ Z` over `S` carrying a section `y₀` of `Y` to a section `z₀` of `Z`
+carries the base-changed section `y₀_T` to `z₀_T` under the induced morphism
+`T ×_S Y ⟶ T ×_S Z`. -/
+@[reassoc]
+lemma baseChangeSection_comp_whiskerLeft_left {Y Z : Over S} {y₀ : S ⟶ Y.left}
+    {z₀ : S ⟶ Z.left} (hy₀ : y₀ ≫ Y.hom = 𝟙 S) (hz₀ : z₀ ≫ Z.hom = 𝟙 S) (h : Y ⟶ Z)
+    (hyz : y₀ ≫ h.left = z₀) (T : Over S) :
+    baseChangeSection Y.hom y₀ hy₀ T ≫ (T ◁ h).left = baseChangeSection Z.hom z₀ hz₀ T := by
+  apply pullback.hom_ext <;> simp [hyz]
 
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
 
