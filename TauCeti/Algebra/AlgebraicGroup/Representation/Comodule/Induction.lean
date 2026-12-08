@@ -26,10 +26,11 @@ Restriction is defined on points: a point `x` of `G_K` acts through its image `x
 Under the dictionary between point representations and comodules it is corestriction of
 comodules along `q`. The induced representation of `W` has underlying module the cotensor
 equalizer `TauCeti.Comodule.induced q W ⊆ W ⊗[R] H`, the algebraic form of the functions `F` on
-`G_H` with values in `W` such that `F(hg) = h • F(g)` for `h` in `G_K`, and `G_H` acts on it
-through the comodule point action. The adjunction is the reciprocity adjunction of comodules,
-transported along the dictionary. Its counit is evaluation at the identity, by the counit of
-`H`, and its unit sends a vector to its coaction, the algebraic form of its orbit map.
+`G_H` with values in `W` such that `F((h ∘ q) g) = h • F(g)` for `h` in `G_K`, where `h ∘ q` is
+the image of `h` in `G_H`, and `G_H` acts on it through the comodule point action. The
+adjunction is the reciprocity adjunction of comodules, transported along the dictionary. Its
+counit is evaluation at the identity, by the counit of `H`, and its unit sends a vector to its
+coaction, the algebraic form of its orbit map.
 
 No finiteness or flatness is required of the representations, `K` need not be flat, and `q`
 need not be surjective. The two Hopf algebras lie in one universe, so that the two groups take
@@ -87,6 +88,12 @@ theorem restrict_action (q : H →ₐc[R] K)
     (A : CommAlgCat.{max u v w} R) (x : points (H := K) A) :
     (Theta.restrict q).action A x = Theta.action A (BialgHom.mapDomain q x) := by
   rw [action_def, action_def]
+  -- By definition, `restrict` is the composite `mapPointsFunctor (ofHom q) ≫ Theta` of natural
+  -- transformations, and the component of `mapPointsFunctor (ofHom q)` at `A` is
+  -- `GrpCat.ofHom (BialgHom.mapDomain q)`. So the left side is the right side, with the
+  -- composite of group homomorphisms applied to `x` one factor at a time. This cannot be
+  -- rewritten with `ConcreteCategory.comp_apply`: the composite has source `pointsFunctor.obj A`,
+  -- while `x` is a point of `points A`.
   rfl
 
 /-- Restricting along the identity morphism does nothing. -/
@@ -187,7 +194,8 @@ noncomputable def restrictCompToComoduleIso :
       rfl)
 
 /-- The comparison of restriction with corestriction is the identity on underlying modules. -/
-@[simp]
+-- Stated with `HEq`, as `toComodule_map_toLinearMap` is: `toComodule` is not exposed, so the
+-- source and target of the comparison do not reduce to `V` in a statement.
 theorem restrictCompToComoduleIso_hom_app_toLinearMap (V : PointRepresentationCat.{u, v, w} R H) :
     HEq ((restrictCompToComoduleIso q).hom.app V).toLinearMap (LinearMap.id : V →ₗ[R] V) :=
   (HEq.rfl)
@@ -213,15 +221,11 @@ noncomputable def inducedFunctor :
         (HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_ofComodule_action
           _ _ _).mp (Comodule.inducedMap q.toCoalgHom (Hom.toComoduleHom f)).map_coact }
   map_id W := Hom.ext R H (by
-    rw [toLinearMap_id]
-    exact (congrArg Comodule.Hom.toLinearMap
-      ((congrArg (Comodule.inducedMap q.toCoalgHom) (Hom.toComoduleHom_id W)).trans
-        (Comodule.inducedMap_id q.toCoalgHom))).trans Comodule.Hom.id_toLinearMap)
+    simp only [toLinearMap_id, Hom.toComoduleHom_id, Comodule.inducedMap_id,
+      Comodule.Hom.id_toLinearMap])
   map_comp f g := Hom.ext R H (by
-    rw [toLinearMap_comp]
-    exact (congrArg Comodule.Hom.toLinearMap
-      ((congrArg (Comodule.inducedMap q.toCoalgHom) (Hom.toComoduleHom_comp f g)).trans
-        (Comodule.inducedMap_comp q.toCoalgHom _ _))).trans (Comodule.Hom.comp_toLinearMap _ _))
+    simp only [toLinearMap_comp, Hom.toComoduleHom_comp, Comodule.inducedMap_comp,
+      Comodule.Hom.comp_toLinearMap])
 
 /-- The action on an induced representation is the point representation of the induced
 comodule. -/
@@ -271,7 +275,7 @@ noncomputable def inducedFunctorCompToComoduleIso :
 
 /-- The comparison of induction with cotensor induction is the identity on underlying
 modules. -/
-@[simp]
+-- Stated with `HEq`, for the same reason as `restrictCompToComoduleIso_hom_app_toLinearMap`.
 theorem inducedFunctorCompToComoduleIso_hom_app_toLinearMap
     (W : PointRepresentationCat.{u, v, max v w} R K) :
     HEq ((inducedFunctorCompToComoduleIso q).hom.app W).toLinearMap
@@ -307,8 +311,10 @@ theorem inducedAdjunction_counit_app_apply (W : PointRepresentationCat.{u, v, ma
     (toComoduleFullyFaithful R H) (toComoduleFullyFaithful R K)
     (restrictCompToComoduleIso q).symm (inducedFunctorCompToComoduleIso q).symm W
   rw [ComoduleCat.inducedAdjunction_counit_app] at h
-  -- The comodule functor keeps underlying maps and both comparisons are built on
-  -- `LinearEquiv.refl`, so `h` at `t` is this evaluation of the comodule counit.
+  -- The comodule functor keeps underlying maps (`toComodule_map_toLinearMap`) and both comparisons
+  -- are the identity on underlying modules (`restrictCompToComoduleIso_hom_app_toLinearMap` and
+  -- `inducedFunctorCompToComoduleIso_hom_app_toLinearMap`), so `h` at `t` is this evaluation of
+  -- the comodule counit.
   exact (DFunLike.congr_fun h t).trans (Comodule.inducedEval_apply (M := W) q.toCoalgHom t)
 
 /-- **The orbit map.** The unit of reciprocity sends a vector to its coaction, the function
@@ -322,13 +328,16 @@ theorem coe_inducedAdjunction_unit_app_apply (V : PointRepresentationCat.{u, v, 
     (toComoduleFullyFaithful R H) (toComoduleFullyFaithful R K)
     (restrictCompToComoduleIso q).symm (inducedFunctorCompToComoduleIso q).symm V
   rw [ComoduleCat.inducedAdjunction_unit_app] at h
-  -- As for the counit, `h` at `v` is the comodule unit `(id ⊗ id) (ρ v)` followed by `id ⊗ id`,
-  -- the induced map of a comparison built on `LinearEquiv.refl`.
-  exact (congrArg Subtype.val (DFunLike.congr_fun h v)).trans
-    ((Comodule.coe_inducedMap_apply q.toCoalgHom _ _).trans
-      ((congrArg (LinearMap.rTensor H _)
-        (Comodule.coe_inducedLift_apply (N := V) q.toCoalgHom _ v)).trans
-        ((LinearMap.rTensor_id_apply H V _).trans (LinearMap.rTensor_id_apply H V _))))
+  -- As for the counit, both comparisons are the identity on underlying modules, so `h` at `v` is
+  -- the comodule unit `(id ⊗ id) (ρ v)` followed by the induced map `id ⊗ id` of the first
+  -- comparison.
+  have hv : (((inducedAdjunction q).unit.app V v).val : V ⊗[R] H) =
+      LinearMap.rTensor H LinearMap.id
+        (LinearMap.rTensor H LinearMap.id (Comodule.coact (R := R) (C := H) v)) :=
+    (congrArg Subtype.val (DFunLike.congr_fun h v)).trans
+      ((Comodule.coe_inducedMap_apply q.toCoalgHom _ _).trans
+        (congrArg _ (Comodule.coe_inducedLift_apply (N := V) q.toCoalgHom _ v)))
+  rw [hv, LinearMap.rTensor_id_apply, LinearMap.rTensor_id_apply]
 
 /-- Reciprocity sends a morphism `g` out of a restricted representation to the morphism
 `v ↦ (g ⊗ id) (ρ v)` into the induced representation: the function `x ↦ g (x • v)`. -/
