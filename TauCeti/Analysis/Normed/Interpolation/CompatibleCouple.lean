@@ -113,6 +113,18 @@ instance [T2Space V] : IsClosed (C.inter : Set (X₀ × X₁)) :=
 instance [T2Space V] [CompleteSpace X₀] [CompleteSpace X₁] : CompleteSpace C.inter :=
   IsClosed.completeSpace_coe
 
+/-- For a `T₁` ambient space with continuous addition the intersection is closed: it is the kernel
+of the continuous linear map `(x₀, x₁) ↦ x₀ - x₁` into the ambient space. -/
+instance isClosed_inter_of_t1Space [ContinuousAdd V] [T1Space V] :
+    IsClosed (C.inter : Set (X₀ × X₁)) := by
+  convert (C.embed₀.comp (.fst 𝕜 X₀ X₁) + C.embed₁.comp (-.snd 𝕜 X₀ X₁)).isClosed_ker using 1
+  ext x
+  simp [← sub_eq_add_neg, sub_eq_zero]
+
+instance completeSpace_inter_of_t1Space [ContinuousAdd V] [T1Space V] [CompleteSpace X₀]
+    [CompleteSpace X₁] : CompleteSpace C.inter :=
+  IsClosed.completeSpace_coe
+
 /-- The inclusion of the intersection into the first space. -/
 def interFst : C.inter →L[𝕜] X₀ :=
   (ContinuousLinearMap.fst 𝕜 X₀ X₁).comp C.inter.subtypeL
