@@ -575,6 +575,23 @@ private theorem norm_le_and_hasStandardKernel_smul_id (C : ℝ≥0) {δ M : ℝ}
     have hK := (hasStandardKernel_id (V := V) (F := F) (C / ‖(M : ℂ)‖₊) hδ).smul (M : ℂ)
     rwa [mul_div_cancel₀ _ (nnNorm_ne_zero_iff.2 (by exact_mod_cast hM.ne')), smul_zero] at hK
 
+omit [InnerProductSpace ℂ F] in
+/-- The `Lᵖ` norm of `c 1_B` for the unit ball `B`, the test function for the lower bounds. -/
+private theorem eLpNorm_indicatorConstLp_ball (c : F) (hs : volume (ball (0 : V) 1) ≠ ∞)
+    {p : ℝ≥0∞} (hp : p ≠ 0) :
+    eLpNorm (indicatorConstLp 2 measurableSet_ball hs c) p volume =
+      ‖c‖ₑ * volume (ball (0 : V) 1) ^ (1 / p.toReal) := by
+  rw [eLpNorm_congr_ae indicatorConstLp_coeFn, eLpNorm_indicator_const'
+    measurableSet_ball.nullMeasurableSet (measure_ball_pos volume 0 one_pos).ne' hp]
+
+/-- Cancelling a nonzero finite factor `a` from `‖M‖ₑ a ≤ A a` gives `M ≤ A`. -/
+private theorem le_of_enorm_mul_le_mul {M : ℝ} (hM : 0 ≤ M) {A : ℝ≥0} {a : ℝ≥0∞} (ha0 : a ≠ 0)
+    (ha : a ≠ ∞) (h : ‖(M : ℂ)‖ₑ * a ≤ A * a) : M ≤ A := by
+  have h := (ENNReal.mul_le_mul_iff_left ha0 ha).1 h
+  rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hM, ← ENNReal.ofReal_coe_nnreal,
+    ENNReal.ofReal_le_ofReal_iff A.coe_nonneg] at h
+  exact h
+
 /-- **The constants of the Calderón–Zygmund theorem in `Lᵖ` are at least the `L²` bound.** If `A`
 satisfies `‖T f‖_p ≤ A ‖f‖_p` for every `f ∈ L²` and every Calderón–Zygmund operator `T` with
 constant `C`, exponent `δ` and `‖T‖ ≤ M`, as the constant of
@@ -593,9 +610,7 @@ theorem le_of_forall_eLpNorm_le_of_hasStandardKernel [Nontrivial F] {C : ℝ≥0
   have hs0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos volume 0 one_pos).ne'
   have hs : volume (ball (0 : V) 1) ≠ ∞ := measure_ball_lt_top.ne
   set f := indicatorConstLp 2 measurableSet_ball hs c
-  have hf : eLpNorm f p volume = ‖c‖ₑ * volume (ball (0 : V) 1) ^ (1 / p.toReal) := by
-    rw [eLpNorm_congr_ae indicatorConstLp_coeFn,
-      eLpNorm_indicator_const' measurableSet_ball.nullMeasurableSet hs0 hp]
+  have hf := eLpNorm_indicatorConstLp_ball c hs hp
   have hf0 : eLpNorm f p volume ≠ 0 := by
     rw [hf]
     exact mul_ne_zero (eNorm_ne_zero.2 hc) (ENNReal.rpow_pos (pos_iff_ne_zero.2 hs0) hs).ne'
@@ -606,9 +621,7 @@ theorem le_of_forall_eLpNorm_le_of_hasStandardKernel [Nontrivial F] {C : ℝ≥0
   have key := hA _ _ hT hK f
   rw [smul_apply, ContinuousLinearMap.id_apply, eLpNorm_congr_ae (Lp.coeFn_smul _ _),
     eLpNorm_const_smul] at key
-  have h := (ENNReal.mul_le_mul_iff_left hf0 hftop).1 key
-  rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hM.le] at h
-  exact (ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).1 h
+  exact le_of_enorm_mul_le_mul hM.le hf0 hftop key
 
 /-- **The weak type `(1, 1)` constants of the Calderón–Zygmund theorem are at least the `L²`
 bound.** If `A` satisfies `t · |{x | ‖T f x‖ > t}| ≤ A ‖f‖₁` for every `f ∈ L²`, every `t` and every
@@ -633,7 +646,7 @@ theorem le_of_forall_mul_volume_lt_enorm_le_of_hasStandardKernel [Nontrivial F] 
   obtain ⟨hT, hK⟩ := norm_le_and_hasStandardKernel_smul_id (V := V) (F := F) C hδ hM
   set T := (M : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V))
   -- For `t < M ‖c‖`, the level set `{‖T f‖ > t}` is the ball, up to a null set.
-  have key : ‖M‖ₑ * ‖c‖ₑ ≤ A * ‖c‖ₑ := by
+  have key : ‖(M : ℂ)‖ₑ * ‖c‖ₑ ≤ A * ‖c‖ₑ := by
     refine le_of_forall_lt_imp_le_of_dense fun t ht ↦ ?_
     have hset : volume {x | t < ‖T f x‖ₑ} = volume (ball (0 : V) 1) := by
       refine measure_congr ?_
@@ -641,15 +654,12 @@ theorem le_of_forall_mul_volume_lt_enorm_le_of_hasStandardKernel [Nontrivial F] 
         (hs := measurableSet_ball) (hμs := hs) (c := c)] with x h₁ h₂
       rw [smul_apply, ContinuousLinearMap.id_apply, h₁, Pi.smul_apply, h₂]
       by_cases hx : x ∈ ball (0 : V) 1
-      · simpa [hx, eNorm_smul] using ht
+      · simpa [hx, eNorm_smul, -Complex.coe_smul] using ht
       · simp [hx]
     have h := hA T 0 hT hK f t
-    rw [hset, eLpNorm_congr_ae indicatorConstLp_coeFn, eLpNorm_indicator_const'
-      measurableSet_ball.nullMeasurableSet hs0 one_ne_zero, ENNReal.toReal_one, div_one,
-      ENNReal.rpow_one, ← mul_assoc] at h
+    rw [hset, eLpNorm_indicatorConstLp_ball c hs one_ne_zero] at h
+    simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, ← mul_assoc] at h
     exact (ENNReal.mul_le_mul_iff_left hs0 hs).1 h
-  have h := (ENNReal.mul_le_mul_iff_left (eNorm_ne_zero.2 hc) eNorm_ne_top).1 key
-  rw [← ofReal_norm, Real.norm_of_nonneg hM.le] at h
-  exact (ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).1 h
+  exact le_of_enorm_mul_le_mul hM.le (eNorm_ne_zero.2 hc) eNorm_ne_top key
 
 end TauCeti
