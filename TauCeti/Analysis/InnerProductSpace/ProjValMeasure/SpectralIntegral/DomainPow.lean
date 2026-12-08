@@ -68,7 +68,7 @@ theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (n : ℕ) :
     Dense ((P.spectralIntegral f hf).domainPow n : Set H) :=
   (P.dense_iInf_spectralIntegral_domainPow hf).mono fun _ hx =>
-    (Submodule.mem_iInf.mp hx) n
+    ((Submodule.mem_iInf _).mp hx) n
 
 /-- The common power domain contains the existing spectral cutoff-range graph core. -/
 theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
@@ -77,7 +77,7 @@ theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
   apply (P.spectralIntegral_hasCore_iSup_range_proj_norm_le hf).mono
   · refine iSup_le fun n => ?_
     rintro _ ⟨x, rfl⟩
-    exact Submodule.mem_iInf.mpr fun k =>
+    exact (Submodule.mem_iInf _).mpr fun k =>
       P.proj_norm_le_mem_spectralIntegral_domainPow hf n k x
   · calc
       (⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) ≤
@@ -97,7 +97,8 @@ theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasur
   let C : Set X := {t | ‖f t‖ ≤ M}
   have hC : MeasurableSet C := measurableSet_le hf.norm measurable_const
   induction n generalizing x with
-  | zero => simp only [LinearPMap.domainPowAction_zero, pow_zero, one_apply]
+  | zero =>
+    simp only [LinearPMap.domainPowAction_zero, pow_zero, ContinuousLinearMap.one_apply_eq_self]
   | succ n ih =>
     let y := A ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩
     have hfix : P.proj C hC y = y := by
@@ -105,8 +106,9 @@ theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasur
         (P.spectralIntegral_proj_apply hf C hC
           ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩).symm
     have hBproj : B (P.proj C hC x) = B x := by
-      simpa only [BoundedBorelFunction.indicator_norm_le_truncate] using
-        P.integral_proj_apply (BoundedBorelFunction.truncate f hf M) hC x
+      change P.integral (BoundedBorelFunction.truncate f hf M)
+        (P.proj {t | ‖f t‖ ≤ M} hC x) = P.integral (BoundedBorelFunction.truncate f hf M) x
+      rw [P.integral_proj_apply, BoundedBorelFunction.indicator_norm_le_truncate]
     have hact : y = B (P.proj C hC x) :=
       (P.spectralIntegral_proj_norm_le_eq_integral_truncate hf M x).trans hBproj.symm
     rw [LinearPMap.domainPowAction_succ]
@@ -133,7 +135,9 @@ theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
     ((BoundedBorelFunction.norm_le hM).mp (BoundedBorelFunction.norm_truncate_le hf hM))
   have hpow (k : ℕ) : ∀ z : H, ‖(B ^ k) z‖ ≤ M ^ k * ‖z‖ := by
     induction k with
-    | zero => intro z; simp only [pow_zero, one_apply, one_mul, le_refl]
+    | zero =>
+      intro z
+      simpa only [pow_zero, ContinuousLinearMap.one_apply_eq_self, one_mul] using le_refl ‖z‖
     | succ k ih =>
       intro z
       calc
