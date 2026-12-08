@@ -63,9 +63,9 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
   by_cases h : i = j <;> simp [h]
 
 /-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
-theorem map_mul_map_eq_one {m n R S : Type*} [Fintype m] [DecidableEq n] [Ring R] [Ring S]
-    (B : Matrix n m R) {A : Matrix m n R} (f : R →+* S) (h : B * A = 1) :
-    B.map f * A.map f = 1 := by
+theorem map_mul_map_eq_one {m n R S : Type*} [Fintype m] [DecidableEq n] [NonAssocSemiring R]
+    [NonAssocSemiring S] (B : Matrix n m R) {A : Matrix m n R} (f : R →+* S)
+    (h : B * A = 1) : B.map f * A.map f = 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_one f (map_zero f) (map_one f)]
 
 /-! ### Matrices over a product -/
