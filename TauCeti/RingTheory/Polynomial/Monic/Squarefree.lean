@@ -70,6 +70,9 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
   the variable preserves and reflects being monic squarefree of degree `n`.
 * `Polynomial.ncard_monicSquarefree_eval_ne_zero_eq`: over a field, the number of monic
   squarefree polynomials of degree `m` not vanishing at `r` does not depend on `r`.
+* `Polynomial.ncard_monicSquarefree_eval_zero_ne_zero_add`: over a finite field, the numbers
+  `s'_n` of monic squarefree polynomials of degree `n` with nonzero constant term satisfy
+  `s'_(m+1) + s'_m = s_(m+1)`.
 * `Polynomial.natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero`: over a finite
   field, the number `s'_(m+1)` of monic squarefree polynomials of degree `m + 1` not divisible by
   `X` satisfies `(q + 1) s'_(m+1) = (q - 1) (q ^ (m + 1) - (-1) ^ (m + 1))`.
@@ -376,9 +379,11 @@ theorem ncard_monicSquarefree_eval_ne_zero_eq (r : K) (m : ℕ) :
       by rwa [taylor_eval, add_neg_cancel]⟩, ?_⟩
     rw [taylor_taylor, add_neg_cancel, taylor_zero]
 
-/-- The monic squarefree polynomials of degree `m + 1` vanishing at `0` are the products `X h`
-with `h` monic squarefree of degree `m` and `h(0) ≠ 0`. Hence `s'_(m+1) + s'_m = s_(m+1)`. -/
-private theorem ncard_monicSquarefree_eval_zero_ne_zero_add (m : ℕ) :
+/-- Over a finite field, the monic squarefree polynomials of degree `m + 1` vanishing at `0` are
+the products `X h` with `h` monic squarefree of degree `m` and `h(0) ≠ 0`. Writing `s_n` for the
+number of monic squarefree polynomials of degree `n` and `s'_n` for those with nonzero constant
+term, this gives `s'_(m+1) + s'_m = s_(m+1)`. -/
+theorem ncard_monicSquarefree_eval_zero_ne_zero_add (m : ℕ) :
     {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 ≠ 0}.ncard +
       {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard =
       (monicSquarefreePolysOfDegree K (m + 1)).ncard := by
