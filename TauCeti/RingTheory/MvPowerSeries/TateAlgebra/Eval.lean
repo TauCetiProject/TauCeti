@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.WeightedEval.Mul
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Finsupp
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -80,9 +80,8 @@ private theorem norm_weightedEvalTerm_le (hφ : ∀ r, ‖φ r‖ ≤ ‖r‖) (
     (f : MvPowerSeries (Fin k) R) (t : Fin k →₀ ℕ) :
     ‖weightedEvalTerm φ a f t‖ ≤ ‖coeff t f‖ * t.prod (c · ^ ·) := by
   rw [weightedEvalTerm_def, ← Finsupp.prod_fintype t (a · ^ ·) fun _ ↦ pow_zero _]
-  exact (Finset.norm_mul_prod_pow_le t.support a t _).trans (mul_le_mul (hφ _)
-    (Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
-      pow_le_pow_left₀ (norm_nonneg _) (ha i) _) (by positivity) (norm_nonneg _))
+  exact (Finsupp.norm_mul_prod_pow_le ha t _).trans (mul_le_mul_of_nonneg_right (hφ _)
+    (Finset.prod_nonneg fun i _ ↦ pow_nonneg ((norm_nonneg _).trans (ha i)) _))
 
 /-- The monomial values of a restricted series at a bounded argument tend to zero. -/
 theorem IsRestricted.tendsto_weightedEvalTerm (hφ : ∀ r, ‖φ r‖ ≤ ‖r‖) (ha : ∀ i, ‖a i‖ ≤ c i)

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Analysis.Normed.MulAction
 
+import TauCeti.Analysis.Normed.Ring.Basic
+
 /-!
 # Norms of monomials
 
@@ -20,6 +22,8 @@ For a point `x : σ → R` of a normed commutative ring with `‖1‖ = 1` and a
 
 * `Finsupp.norm_prod_pow_le`: the norm of a monomial on the closed polydisc of polyradius `c` is
   at most its weight `cᵗ`.
+* `Finsupp.norm_mul_prod_pow_le`: the bound `‖b xᵗ‖ ≤ ‖b‖ cᵗ` for a monomial with a coefficient,
+  with no condition on `‖1‖`.
 * `Finsupp.norm_prod_pow_le_of_ne_zero` and `Finsupp.norm_prod_pow_smul_le`: the same bound with
   no condition on `‖1‖`, for a nonconstant monomial, and for the monomial acting on a vector of a
   module with a bounded scalar action, where the constant monomial acts as the identity.
@@ -39,6 +43,16 @@ theorem norm_prod_pow_le {σ R : Type*} [NormedCommRing R] [NormOneClass R] {x :
     ‖t.prod (x · ^ ·)‖ ≤ t.prod (c · ^ ·) :=
   (Finset.norm_prod_le _ _).trans <| Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
     (norm_pow_le _ _).trans (pow_le_pow_left₀ (norm_nonneg _) (hx i) _)
+
+/-- On the closed polydisc `‖xᵢ‖ ≤ cᵢ`, a monomial `b xᵗ` with coefficient `b` has norm at most
+`‖b‖ cᵗ`, with no condition on `‖1‖`: for `t = 0` the product is `1` and `‖b * 1‖ = ‖b‖`. -/
+theorem norm_mul_prod_pow_le {σ R : Type*} [SeminormedCommRing R] {x : σ → R} {c : σ → ℝ}
+    (hx : ∀ i, ‖x i‖ ≤ c i) (t : σ →₀ ℕ) (b : R) :
+    ‖b * t.prod (x · ^ ·)‖ ≤ ‖b‖ * t.prod (c · ^ ·) := by
+  simp only [Finsupp.prod]
+  exact (Finset.norm_mul_prod_pow_le t.support x t b).trans <| mul_le_mul_of_nonneg_left
+    (Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
+      pow_le_pow_left₀ (norm_nonneg _) (hx i) _) (norm_nonneg _)
 
 /-- On the closed polydisc `‖xᵢ‖ ≤ cᵢ`, a nonconstant monomial `xᵗ` has norm at most `cᵗ`, with
 no condition on `‖1‖`: every factor `xᵢ ^ tᵢ` of the product over the support of `t` has a

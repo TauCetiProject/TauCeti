@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.ControlledClosure
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Finsupp
 
 /-!
 # Surjectivity of maps of Tate algebras from lifts of generators
@@ -76,9 +76,8 @@ private theorem exists_lift_of_finite {D : AddSubgroup S}
     · exact (not_not.mp hs).symm
   · refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg h) fun t _ ↦
       le_trans ?_ (norm_coeff_mul_prod_le h t)
-    exact (Finset.norm_mul_prod_pow_le t.support x t (a t)).trans (mul_le_mul (han t)
-      (Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
-        pow_le_pow_left₀ (norm_nonneg _) (hxn i) _) (by positivity) (norm_nonneg _))
+    exact (Finsupp.norm_mul_prod_pow_le hxn t (a t)).trans (mul_le_mul_of_nonneg_right (han t)
+      (Finset.prod_nonneg fun i _ ↦ pow_nonneg ((norm_nonneg _).trans (hxn i)) _))
 
 variable [CompleteSpace (IsRestricted.subring (R := R) d)]
 
