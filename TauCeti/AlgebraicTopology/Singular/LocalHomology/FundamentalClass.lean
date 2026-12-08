@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.HasGroupoid
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
@@ -113,6 +114,9 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ` of fundamental classes and
   the coefficient ring `ℤ` give naturally isomorphic relative singular homology, as
   `TauCeti.uliftIntHomologyIso` does for absolute singular homology.
+* `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
+  carries the multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSelfIso`) to
+  the multiplication of `ℤ`.
 * `TauCeti.HomologicalOrientation.map_uliftIntIso_mapFundamentalClass`: read with integer
   coefficients, `f_*[M]` is the image of the integral fundamental class under `f`.
 * `TauCeti.localHomologyMap_uliftInt_eq_smul_iff`: a self-map acts on integral local homology by
@@ -757,6 +761,23 @@ theorem rationalFundamentalClassEquiv_apply (c : ℚ) :
 end CompactSpace
 
 end HomologicalOrientation
+
+/-! ### Integer coefficients -/
+
+open MonoidalCategory in
+/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
+lift. -/
+@[reassoc]
+theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
+    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
+      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+  simp only [ConcreteCategory.comp_apply]
+  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
+  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
+  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
+    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
+  exact smul_eq_mul _ _
 
 namespace HomologicalOrientation
 
