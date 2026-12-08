@@ -17,6 +17,7 @@ import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Algebra.Squarefree
 
 /-!
@@ -65,6 +66,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
 * `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
   squarefree polynomials of degree `n`, monic or not.
+* `Polynomial.taylor_mem_monicSquarefreePolysOfDegree_iff`: over a commutative ring, translating
+  the variable preserves and reflects being monic squarefree of degree `n`.
 * `Polynomial.ncard_monicSquarefree_eval_ne_zero_eq`: over a field, the number of monic
   squarefree polynomials of degree `m` not vanishing at `r` does not depend on `r`.
 * `Polynomial.natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero`: over a finite
@@ -117,6 +120,19 @@ theorem monicSquarefreePolysOfDegree_zero : monicSquarefreePolysOfDegree R 0 = {
   exact ⟨monic_one, squarefree_one, natDegree_one⟩
 
 end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Translating the variable by `r` preserves monic squarefree polynomials of degree `n`. -/
+theorem taylor_mem_monicSquarefreePolysOfDegree_iff {n : ℕ} {r : R} {g : R[X]} :
+    taylor r g ∈ monicSquarefreePolysOfDegree R n ↔ g ∈ monicSquarefreePolysOfDegree R n := by
+  rw [mem_monicSquarefreePolysOfDegree_iff, mem_monicSquarefreePolysOfDegree_iff, Monic,
+    Monic, leadingCoeff_taylor, natDegree_taylor,
+    show taylor r g = taylorEquiv r g from rfl, TauCeti.squarefree_map_iff]
+
+end CommRing
 
 section Domain
 
@@ -351,15 +367,12 @@ theorem ncard_monicSquarefree_eval_ne_zero_eq (r : K) (m : ℕ) :
   rw [← Set.ncard_image_of_injective _ (taylor_injective r)]
   congr 1
   ext h
-  simp only [Set.mem_image, mem_monicSquarefreePolysOfDegree_iff]
+  simp only [Set.mem_image, Set.mem_sep_iff]
   constructor
-  · rintro ⟨g, ⟨⟨hm, hs, hd⟩, hr⟩, rfl⟩
-    exact ⟨⟨by rw [Monic, leadingCoeff_taylor]; exact hm,
-      (TauCeti.squarefree_map_iff (taylorEquiv r)).mpr hs, by rw [natDegree_taylor, hd]⟩,
-      by rwa [taylor_eval, zero_add]⟩
-  · rintro ⟨⟨hm, hs, hd⟩, h0⟩
-    refine ⟨taylor (-r) h, ⟨⟨by rw [Monic, leadingCoeff_taylor]; exact hm,
-      (TauCeti.squarefree_map_iff (taylorEquiv (-r))).mpr hs, by rw [natDegree_taylor, hd]⟩,
+  · rintro ⟨g, ⟨hg, hr⟩, rfl⟩
+    exact ⟨taylor_mem_monicSquarefreePolysOfDegree_iff.mpr hg, by rwa [taylor_eval, zero_add]⟩
+  · rintro ⟨hh, h0⟩
+    refine ⟨taylor (-r) h, ⟨taylor_mem_monicSquarefreePolysOfDegree_iff.mpr hh,
       by rwa [taylor_eval, add_neg_cancel]⟩, ?_⟩
     rw [taylor_taylor, add_neg_cancel, taylor_zero]
 
@@ -492,15 +505,11 @@ theorem ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree (m : ℕ) :
   simp only [Set.mem_ofPred_eq, mem_monicSquarefreePolysOfDegree_iff]
   constructor
   · rintro ⟨-, hd, r, g, hg, hs, hr, rfl⟩
-    refine ⟨r, g, ⟨hg, hs, ?_⟩, hr, rfl⟩
-    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-      natDegree_X_sub_C] at hd
-    omega
+    rw [hg.natDegree_X_sub_C_pow_mul] at hd
+    exact ⟨r, g, ⟨hg, hs, by omega⟩, hr, rfl⟩
   · rintro ⟨r, g, ⟨hg, hs, hd⟩, hr, rfl⟩
-    refine ⟨((monic_X_sub_C r).pow 2).mul hg, ?_, r, g, hg, hs, hr, rfl⟩
-    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-      natDegree_X_sub_C, hd]
-    ring
+    exact ⟨((monic_X_sub_C r).pow 2).mul hg, by rw [hg.natDegree_X_sub_C_pow_mul, hd],
+      r, g, hg, hs, hr, rfl⟩
 
 end FiniteField
 

@@ -12,6 +12,7 @@ import Mathlib.Data.ZMod.Units
 import Mathlib.FieldTheory.Perfect
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Algebra.Polynomial.PartialFractions
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
@@ -311,9 +312,7 @@ theorem dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[
       rw [← sub_eq_zero, ← Polynomial.map_sub, hD]
       simp [φ]
     rw [← hf.natDegree_map φ, hmap, (((monic_X_sub_C r).pow 2).mul hg).natDegree_map,
-      ((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-      natDegree_X_sub_C]
-    ring
+      hg.natDegree_X_sub_C_pow_mul]
   have hsq := sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hdeg hfg hgr hdg
   refine ⟨fun h ↦ hsq.not.mp h.2, fun h ↦ ⟨?_, hsq.not.mpr h⟩⟩
   -- `p` divides `f(r)`, hence `-4 f(r) g(r) ^ 3 disc g`, which is `disc f` modulo `p ^ 2`.
