@@ -11,11 +11,13 @@ public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.FiberBundle.Trivialization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenPartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Descent
 import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Prod
+import TauCeti.Geometry.Manifold.Morse.Submersion
 
 /-!
 # Lifting a Morse–Bott pseudo-gradient to a fibre bundle
@@ -35,13 +37,13 @@ of the trajectories of a pulled-back Morse function in
 `TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Transversality`.
 
 In the coordinates of a trivialization `e`, the field `(X, 0)` of `B × N` pulls back to the field
-`de⁻¹ (X, 0)` on the source of `e`, which lifts `X`. These local lifts are glued by a smooth
-partition of unity on `Z`: at each point the condition `dπ v = X (π z)` on a tangent vector `v` is
-affine, and so is the further condition that `v` be the pullback of `(X, 0)` by `e_a` over a closed
-neighbourhood `K_a` of `a`, the `K_a` being pairwise disjoint
-(`exists_contMDiffSection_forall_mem_convex_of_local`). Since `dπ` is onto, `π` maps the critical
-points of `f ∘ π` to critical points of `f`. At a point `z` over a critical point `a`, `(X, 0)` is
-linear in a Morse–Bott chart of `f ∘ Prod.fst` at `e_a z`
+`de⁻¹ (X, 0)` on the source of `e`, which lifts `X`. These local lifts of the smooth field `X` are
+glued by a smooth partition of unity on `Z` into a lift equal to the pullback of `(X, 0)` by `e_a`
+over a closed neighbourhood `K_a` of each critical point `a`, the `K_a` being pairwise disjoint
+(`TauCeti.exists_contMDiff_lift_eq_mpullback_prodVectorField`). Since `dπ` is onto, the critical
+points of `f ∘ π` are the points over critical points of `f`
+(`TauCeti.IsRegularPoint.mem_criticalPoints_comp_iff`). At a point `z` over a critical point `a`,
+`(X, 0)` is linear in a Morse–Bott chart of `f ∘ Prod.fst` at `e_a z`
 (`TauCeti.IsBottAdaptedPseudoGradient.comp_fst`), and this chart descends along the inverse of
 `e_a` to a Morse–Bott chart of `f ∘ π` at `z` in which `Y` is linear
 (`TauCeti.MorseBottChart.descend`).
@@ -81,129 +83,18 @@ attribute [local instance] TauCeti.isManifold_chartedSpaceProd
 
 open TauCeti
 
-/-! ### Smooth trivializations -/
-
-namespace Bundle.Trivialization
-
-variable {proj : Z → B} {e : Trivialization N proj}
-  (he : ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E × E') ∞ e e.source)
-  (he' : ContMDiffOn 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ e.toOpenPartialHomeomorph.symm e.target)
-
-/-- A trivialization which is smooth with smooth inverse, as a partial diffeomorphism. -/
-private def toSmoothPartialDiffeomorph : PartialDiffeomorph 𝓘(ℝ, F) 𝓘(ℝ, E × E') Z (B × N) ∞ where
-  toPartialEquiv := e.toPartialEquiv
-  open_source := e.open_source
-  open_target := e.open_target
-  contMDiffOn_toFun := he
-  contMDiffOn_invFun := he'
-
-include he he' in
-private theorem isLocalDiffeomorphAt_symm_of_contMDiffOn {q : B × N} (hq : q ∈ e.target) :
-    IsLocalDiffeomorphAt 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ e.toOpenPartialHomeomorph.symm q :=
-  isLocalDiffeomorphAt_of_eqOn (Φ := (toSmoothPartialDiffeomorph he he').symm) hq fun _ _ ↦ rfl
-
-include he he' in
-private theorem isInvertible_mfderiv_of_contMDiffOn {z : Z}
-    (hz : z ∈ e.source) : (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') e z).IsInvertible :=
-  (isLocalDiffeomorphAt_of_eqOn (Φ := toSmoothPartialDiffeomorph he he') hz
-    fun _ _ ↦ rfl).isInvertible_mfderiv (by simp)
-
-include he in
-private theorem mdifferentiableAt_proj_of_contMDiffOn {z : Z} (hz : z ∈ e.source) :
-    MDifferentiableAt 𝓘(ℝ, F) 𝓘(ℝ, E) proj z := by
-  have hfst : MDifferentiableAt 𝓘(ℝ, E × E') 𝓘(ℝ, E) Prod.fst (e z) := by
-    rw [modelWithCornersSelf_prod]
-    exact mdifferentiableAt_fst
-  exact (hfst.comp z ((he.contMDiffAt (e.open_source.mem_nhds hz)).mdifferentiableAt
-    (by simp))).congr_of_eventuallyEq
-    (eventually_of_mem (e.open_source.mem_nhds hz) fun y hy ↦ (e.coe_fst hy).symm)
-
-include he in
-/-- On the source of a smooth trivialization `e`, the differential of the projection is the first
-component of the differential of `e`. -/
-private theorem mfderiv_proj_of_contMDiffOn {z : Z} (hz : z ∈ e.source) :
-    mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) proj z =
-      (ContinuousLinearMap.fst ℝ E E').comp (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') e z) := by
-  have heq : proj =ᶠ[𝓝 z] Prod.fst ∘ e :=
-    eventually_of_mem (e.open_source.mem_nhds hz) fun y hy ↦ (e.coe_fst hy).symm
-  have hed : MDifferentiableAt 𝓘(ℝ, F) 𝓘(ℝ, E × E') e z :=
-    (he.contMDiffAt (e.open_source.mem_nhds hz)).mdifferentiableAt (by simp)
-  have hfst : mfderiv 𝓘(ℝ, E × E') 𝓘(ℝ, E) Prod.fst (e z) = ContinuousLinearMap.fst ℝ E E' := by
-    rw [modelWithCornersSelf_prod]
-    exact mfderiv_fst
-  have hfstd : MDifferentiableAt 𝓘(ℝ, E × E') 𝓘(ℝ, E) Prod.fst (e z) := by
-    rw [modelWithCornersSelf_prod]
-    exact mdifferentiableAt_fst
-  rw [heq.mfderiv_eq, mfderiv_comp z hfstd hed, hfst]
-  -- `tangentSpaceCast` between the tangent spaces at `proj z` and `(e z).1` is the identity.
-  rfl
-
-end Bundle.Trivialization
-
-/-! ### The pullback of `(X, 0)` by a trivialization -/
+/-! ### Morse–Bott charts near the critical fibres -/
 
 namespace TauCeti
 
 variable [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z]
   {π : Z → B} {f : B → ℝ} {X : (b : B) → TangentSpace 𝓘(ℝ, E) b}
 
-/-- The pullback `de⁻¹ (X, 0)` along a trivialization `e` of the field `(X, 0)` of `B × N`. -/
-private def trivLift (e : Bundle.Trivialization N π) (X : (b : B) → TangentSpace 𝓘(ℝ, E) b) :
-    (z : Z) → TangentSpace 𝓘(ℝ, F) z :=
-  VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
-    (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y))
-
 section Lift
 
 variable {e : Bundle.Trivialization N π}
   (he : ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E × E') ∞ e e.source)
   (he' : ContMDiffOn 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ e.toOpenPartialHomeomorph.symm e.target)
-
-omit [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z] in
-include he he' in
-private theorem mfderiv_trivLift {z : Z} (hz : z ∈ e.source) :
-    mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') e z (trivLift (E' := E') e X z) = (X (π z), 0) := by
-  refine ((Bundle.Trivialization.isInvertible_mfderiv_of_contMDiffOn he he' hz).self_apply_inverse
-    _).trans ?_
-  exact Prod.ext ((Manifold.prodVectorField_fst X _ (e z)).trans (by rw [e.coe_fst hz]))
-    (Manifold.prodVectorField_snd X _ (e z))
-
-omit [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z] in
-include he he' in
-private theorem mfderiv_proj_trivLift {z : Z} (hz : z ∈ e.source) :
-    mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z (trivLift (E' := E') e X z) = X (π z) := by
-  have h := DFunLike.congr_fun (Bundle.Trivialization.mfderiv_proj_of_contMDiffOn he hz)
-    (trivLift (E' := E') e X z)
-  -- `(fst ∘ de) v` is `(de v).1` by `ContinuousLinearMap.comp_apply` and `coe_fst'`; `rw` cannot
-  -- see it, because `v` lives in a tangent space of `Z` rather than in the model space `F`.
-  exact h.trans (congrArg Prod.fst (mfderiv_trivLift he he' hz))
-
-include he he' in
-private theorem contMDiffOn_trivLift [FiniteDimensional ℝ E'] [CompleteSpace F]
-    (hX : IsBottAdaptedPseudoGradient f X) :
-    ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, F).tangent ∞
-      (fun z ↦ (⟨z, trivLift (E' := E') e X z⟩ : TangentBundle 𝓘(ℝ, F) Z)) e.source := fun z hz ↦
-  (ContMDiffAt.mpullback_vectorField_preimage ((hX.comp_fst (N := N)).contMDiff (e z))
-    (he.contMDiffAt (e.open_source.mem_nhds hz))
-    (Bundle.Trivialization.isInvertible_mfderiv_of_contMDiffOn he he' hz)
-    (by simp)).contMDiffWithinAt
-
-omit [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z] in
-include he he' in
-/-- At a point `p w` of the source of `e`, with `p` the inverse of `e`, the pullback of `(X, 0)` is
-the image of `(X w.1, 0)` under the derivative of `p`. -/
-private theorem trivLift_symm_apply {w : B × N} (hw : w ∈ e.target) :
-    trivLift (E' := E') e X (e.toOpenPartialHomeomorph.symm w) =
-      mfderiv 𝓘(ℝ, E × E') 𝓘(ℝ, F) e.toOpenPartialHomeomorph.symm w ((X w.1, 0) : E × E') := by
-  set p := e.toOpenPartialHomeomorph.symm
-  have hws : p w ∈ e.source := e.map_target hw
-  -- `de` sends both sides to `(X w.1, 0)`, and is injective.
-  refine (Bundle.Trivialization.isInvertible_mfderiv_of_contMDiffOn he he' hws).injective ?_
-  have h₁ := mfderiv_trivLift (X := X) he he' hws
-  rw [e.proj_symm_apply hw] at h₁
-  exact h₁.trans (e.toOpenPartialHomeomorph.mfderiv_apply_mfderiv_symm_apply hw
-    ((he.contMDiffAt (e.open_source.mem_nhds hws)).mdifferentiableAt (by simp))
-    ((he'.contMDiffAt (e.open_target.mem_nhds hw)).mdifferentiableAt (by simp)) _).symm
 
 /-- On an open set `G` of the target of `e`, a field `W` equal to `(X, 0)` is linear in a Morse–Bott
 chart of `f ∘ π ∘ e⁻¹ = f ∘ Prod.fst` at each point of `G` over a critical point of `f`. -/
@@ -247,7 +138,9 @@ Morse–Bott chart of `f ∘ π`: a chart of `f ∘ Prod.fst` in which `(X, 0)` 
 the inverse of `e`. -/
 private theorem exists_morseBottChart_comp [FiniteDimensional ℝ E']
     (hX : IsBottAdaptedPseudoGradient f X) {U : Set B} (hU : IsOpen U) (hUe : U ⊆ e.baseSet)
-    {Y : (z : Z) → TangentSpace 𝓘(ℝ, F) z} (hY : ∀ z, π z ∈ U → Y z = trivLift (E' := E') e X z)
+    {Y : (z : Z) → TangentSpace 𝓘(ℝ, F) z}
+    (hY : ∀ z, π z ∈ U → Y z = VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
+      (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y)) z)
     {z : Z} (hz : π z ∈ U) (hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (π z) = 0) :
     ∃ φ : MorseBottChart F (f ∘ π) z, ∀ y ∈ φ.toChart.source,
       φ.coord (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) φ.toChart y (Y y)) =
@@ -255,7 +148,7 @@ private theorem exists_morseBottChart_comp [FiniteDimensional ℝ E']
   have hzs : z ∈ e.source := e.mem_source.2 (hUe hz)
   set p := e.toOpenPartialHomeomorph.symm
   have hp : IsLocalDiffeomorphAt 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ p (e z) :=
-    Bundle.Trivialization.isLocalDiffeomorphAt_symm_of_contMDiffOn he he' (e.map_source hzs)
+    e.toOpenPartialHomeomorph.isLocalDiffeomorphAt_symm_of_contMDiffOn he he' (e.map_source hzs)
   set σ := hp.localInverse
   -- The pushforward `W` of `Y` by the local inverse `σ` of `p` is `p`-related to `Y` ...
   let W : (w : B × N) → TangentSpace 𝓘(ℝ, E × E') w := fun w ↦
@@ -274,7 +167,8 @@ private theorem exists_morseBottChart_comp [FiniteDimensional ℝ E']
       W w = Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y) w := by
     intro w hw
     simp only [W]
-    rw [hY _ (by rw [e.proj_symm_apply hw.1.1]; exact hw.1.2), trivLift_symm_apply he he' hw.1.1]
+    rw [hY _ (by rw [e.proj_symm_apply hw.1.1]; exact hw.1.2),
+      e.mpullback_prodVectorField_symm_apply he he' hw.1.1]
     exact (hp.mfderiv_localInverse_apply_mfderiv_apply (by simp) hw.2 _).trans
       (Prod.ext (Manifold.prodVectorField_fst X _ w).symm
         (Manifold.prodVectorField_snd X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y) w).symm)
@@ -290,80 +184,9 @@ private theorem exists_morseBottChart_comp [FiniteDimensional ℝ E']
     exact ⟨φ.descend hp, fun y hy ↦ MorseBottChart.coord_mfderiv_descend hp φ hXY hφ hy⟩
   exact key z (e.left_inv hzs).symm
 
-omit [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z] in
-include he he' in
-/-- Over a point of the source of a smooth trivialization, a critical point of `f ∘ π` lies over a
-critical point of `f`, since `dπ` is onto. -/
-private theorem mfderiv_eq_zero_of_mfderiv_comp_eq_zero {z : Z} (hz : z ∈ e.source)
-    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) f (π z))
-    (h : mfderiv 𝓘(ℝ, F) 𝓘(ℝ) (f ∘ π) z = 0) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (π z) = 0 := by
-  ext v
-  obtain ⟨u, hu⟩ := (Bundle.Trivialization.isInvertible_mfderiv_of_contMDiffOn he he'
-    hz).surjective ((v, 0) : E × E')
-  have hπu : mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z u = v :=
-    (DFunLike.congr_fun (Bundle.Trivialization.mfderiv_proj_of_contMDiffOn he hz) u).trans
-      (congrArg Prod.fst hu)
-  have hc := DFunLike.congr_fun (mfderiv_comp z hf
-    (Bundle.Trivialization.mdifferentiableAt_proj_of_contMDiffOn he hz)) u
-  rw [h, ContinuousLinearMap.comp_apply, hπu] at hc
-  exact hc.symm
-
 end Lift
 
 /-! ### The lift -/
-
-/-- **Gluing the local lifts.** Given closed sets `K a`, `a ∈ S`, pairwise disjoint and each inside
-the base set of `e a`, there is a smooth lift `Y` of `X` which is the pullback of `(X, 0)` by `e a`
-over `K a`. -/
-private theorem exists_lift_eq_trivLift [FiniteDimensional ℝ E'] [FiniteDimensional ℝ F]
-    [T2Space Z] [SigmaCompactSpace Z] (hX : IsBottAdaptedPseudoGradient f X)
-    (e : B → Bundle.Trivialization N π) (hmem : ∀ b, b ∈ (e b).baseSet)
-    (he : ∀ b, ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E × E') ∞ (e b) (e b).source)
-    (he' : ∀ b, ContMDiffOn 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ (e b).toOpenPartialHomeomorph.symm
-      (e b).target)
-    {S : Set B} (hS : S.Finite) {K : B → Set B} (hKc : ∀ a, IsClosed (K a))
-    (hKe : ∀ a, K a ⊆ (e a).baseSet) (hKd : S.PairwiseDisjoint K) :
-    ∃ Y : (z : Z) → TangentSpace 𝓘(ℝ, F) z,
-      ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, F).tangent ∞ (fun z ↦ (⟨z, Y z⟩ : TangentBundle 𝓘(ℝ, F) Z)) ∧
-      (∀ z, mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z (Y z) = X (π z)) ∧
-      ∀ a ∈ S, ∀ z, π z ∈ K a → Y z = trivLift (E' := E') (e a) X z := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  have hsrc : ∀ z, z ∈ (e (π z)).source := fun z ↦ (e (π z)).mem_source.2 (hmem _)
-  have hπc : Continuous π :=
-    continuous_iff_continuousAt.2 fun z ↦ (e (π z)).continuousAt_proj (hsrc z)
-  -- At each point the conditions on `Y z` are affine, hence convex.
-  let t : (z : Z) → Set (TangentSpace 𝓘(ℝ, F) z) := fun z ↦
-    {v | mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z v = X (π z) ∧
-      ∀ a ∈ S, π z ∈ K a → v = trivLift (E' := E') (e a) X z}
-  have ht : ∀ z, Convex ℝ (t z) := by
-    intro z v₁ hv₁ v₂ hv₂ c₁ c₂ _ _ hc
-    refine ⟨?_, fun a ha hz ↦ ?_⟩
-    · rw [map_add, map_smul, map_smul, hv₁.1, hv₂.1, ← add_smul, hc, one_smul]
-    · rw [hv₁.2 a ha hz, hv₂.2 a ha hz, ← add_smul, hc, one_smul]
-  -- Near `z₀`, take the pullback of `(X, 0)` by `e a` if `π z₀ ∈ K a`, and by `e (π z₀)` otherwise,
-  -- on a neighbourhood meeting no other `K a'`.
-  have Hloc (z₀ : Z) : ∃ V ∈ 𝓝 z₀, ∃ s : (z : Z) → TangentSpace 𝓘(ℝ, F) z,
-      ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, F).tangent ∞ (fun z ↦ (⟨z, s z⟩ : TangentBundle 𝓘(ℝ, F) Z)) V ∧
-      ∀ z ∈ V, s z ∈ t z := by
-    obtain ⟨b, hb⟩ : ∃ b, z₀ ∈ (e b).source ∧ ∀ a ∈ S, π z₀ ∈ K a → a = b := by
-      by_cases h : ∃ a ∈ S, π z₀ ∈ K a
-      · obtain ⟨a, ha, hz₀⟩ := h
-        exact ⟨a, (e a).mem_source.2 (hKe a hz₀), fun a' ha' hz' ↦ hKd.elim ha' ha
-          (Set.not_disjoint_iff.2 ⟨π z₀, hz', hz₀⟩)⟩
-      · exact ⟨π z₀, hsrc z₀, fun a ha hz ↦ absurd ⟨a, ha, hz⟩ h⟩
-    have hKc' : IsClosed (⋃ a ∈ {a ∈ S | a ≠ b}, K a) :=
-      (hS.subset (sep_subset _ _)).isClosed_biUnion fun a _ ↦ hKc a
-    refine ⟨(e b).source ∩ π ⁻¹' (⋃ a ∈ {a ∈ S | a ≠ b}, K a)ᶜ,
-      ((e b).open_source.inter (hKc'.isOpen_compl.preimage hπc)).mem_nhds ⟨hb.1, ?_⟩,
-      trivLift (E' := E') (e b) X, (contMDiffOn_trivLift (he b) (he' b) hX).mono inter_subset_left,
-      fun z hz ↦ ⟨mfderiv_proj_trivLift (he b) (he' b) hz.1, fun a ha hza ↦ ?_⟩⟩
-    · simp only [mem_preimage, mem_compl_iff, mem_iUnion, not_exists]
-      exact fun a ha hz ↦ ha.2 (hb.2 a ha.1 hz)
-    · by_contra hab
-      exact hz.2 (mem_biUnion ⟨ha, fun h ↦ hab (by rw [h])⟩ hza)
-  obtain ⟨Y, hY⟩ := exists_contMDiffSection_forall_mem_convex_of_local 𝓘(ℝ, F) (n := (⊤ : ℕ∞))
-    (fun z : Z ↦ TangentSpace 𝓘(ℝ, F) z) t ht Hloc
-  exact ⟨fun z ↦ Y z, Y.contMDiff, fun z ↦ (hY z).1, fun a ha z hz ↦ (hY z).2 a ha hz⟩
 
 /-- **Lifting a Morse–Bott pseudo-gradient to a fibre bundle.** Let `π : Z → B` be a fibre bundle
 with fibre `N`, with a trivialization `e b` around each point `b` of the base which is smooth with
@@ -387,32 +210,37 @@ theorem IsBottAdaptedPseudoGradient.exists_isBottAdaptedPseudoGradient_comp
         mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') (e b) z (Y z) = (X (π z), 0) := by
   have : LocallyCompactSpace B := ChartedSpace.locallyCompactSpace E B
   have hsrc : ∀ z, z ∈ (e (π z)).source := fun z ↦ (e (π z)).mem_source.2 (hmem _)
+  have hπd : ∀ z, MDifferentiableAt 𝓘(ℝ, F) 𝓘(ℝ, E) π z := fun z ↦
+    (e (π z)).mdifferentiableAt_proj_of_contMDiffOn (he (π z)) (by simp) (hsrc z)
+  -- Since `dπ` is onto, `z` is critical for `f ∘ π` exactly when `π z` is critical for `f`.
+  have hcomp : ∀ z, z ∈ criticalPoints 𝓘(ℝ, F) (f ∘ π) ↔ π z ∈ criticalPoints 𝓘(ℝ, E) f :=
+    fun z ↦ ((e (π z)).isRegularPoint_proj_of_contMDiffOn (he (π z)) (he' (π z)) (by simp)
+      (hsrc z)).mem_criticalPoints_comp_iff (hπd z) (hX.mdifferentiable (π z))
   -- Closed neighbourhoods `K a` of the critical points, pairwise disjoint and inside base sets.
   obtain ⟨U, hU, hUd⟩ := hcrit.t2_separation
   have hK : ∀ a, ∃ K ∈ 𝓝 a, IsClosed K ∧ K ⊆ U a ∩ (e a).baseSet := fun a ↦
     exists_mem_nhds_isClosed_subset (inter_mem ((hU a).2.mem_nhds (hU a).1)
       ((e a).open_baseSet.mem_nhds (hmem a)))
   choose K hKn hKc hKU using hK
-  obtain ⟨Y, hYs, hYπ, hYK⟩ := exists_lift_eq_trivLift hX e hmem he he' hcrit hKc
+  obtain ⟨Y, hYs, hYπ, hYK⟩ :=
+    exists_contMDiff_lift_eq_mpullback_prodVectorField hX.contMDiff e hmem he he' hcrit hKc
     (fun a ↦ (hKU a).trans inter_subset_right)
     (hUd.mono fun a ↦ (hKU a).trans inter_subset_left)
   refine ⟨Y, ⟨hYs, fun z hz ↦ ?_, fun z hz ↦ ?_⟩, hYπ, fun b hb ↦ ⟨K b, hKn b, fun z hz ↦ ?_⟩⟩
   · -- `f ∘ π` decreases along `Y` since `dπ (Y z) = X (π z)`.
-    have hπd := Bundle.Trivialization.mdifferentiableAt_proj_of_contMDiffOn (he (π z)) (hsrc z)
     have hfd := hX.mdifferentiable (π z)
-    have hdf : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (π z) ≠ 0 := fun h0 ↦ hz (by
-      rw [mfderiv_comp z hfd hπd, h0, ContinuousLinearMap.zero_comp])
-    rw [mvfderiv_comp_apply z hfd hπd, hYπ]
+    have hdf : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (π z) ≠ 0 := fun h0 ↦ hz <|
+      mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
+        (hcomp z).2 (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0)
+    rw [mvfderiv_comp_apply z hfd (hπd z), hYπ]
     exact hX.mvfderiv_apply_lt_zero _ hdf
   · -- `π z` is critical for `f`, and near `π z` the field `Y` is `(X, 0)` in `e (π z)`.
-    have hcrit' := mfderiv_eq_zero_of_mfderiv_comp_eq_zero (he (π z)) (he' (π z)) (hsrc z)
-      (hX.mdifferentiable (π z)) hz
+    have hcrit' := (hcomp z).1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hz)
     exact exists_morseBottChart_comp (he (π z)) (he' (π z)) hX isOpen_interior
       (interior_subset.trans ((hKU (π z)).trans inter_subset_right))
-      (fun z' hz' ↦ hYK (π z) (mem_criticalPoints_iff_mfderiv_eq_zero.2 hcrit') z'
-        (interior_subset hz'))
-      (mem_interior_iff_mem_nhds.2 (hKn (π z))) hcrit'
+      (fun z' hz' ↦ hYK (π z) hcrit' z' (interior_subset hz'))
+      (mem_interior_iff_mem_nhds.2 (hKn (π z))) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hcrit')
   · exact (congrArg (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E × E') (e b) z) (hYK b hb z hz)).trans
-      (mfderiv_trivLift (he b) (he' b) ((e b).mem_source.2 (hKU b hz).2))
+      ((e b).mfderiv_mpullback_prodVectorField (he b) (he' b) ((e b).mem_source.2 (hKU b hz).2))
 
 end TauCeti
