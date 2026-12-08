@@ -93,6 +93,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
 
 ## Main results
 
+* `MvPolynomial.weightedHomogeneousSubmodule_eq_restrictSupport`: the weighted homogeneous
+  polynomials of weight `m` are the polynomials supported on the exponents of weight `m`.
 * `MvPolynomial.IsWeightedHomogeneous.rename`: weight-preserving renaming preserves weighted
   homogeneity.
 * `MvPolynomial.isWeightedHomogeneous_rename_equiv_iff`: renaming by an equivalence transports
@@ -180,6 +182,16 @@ theorem coe_decompose_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M]
   -- The weighted grading uses `weightedDecomposition` as its decomposition; rewriting exposes
   -- its `decompose'` field so that the explicit component formula applies.
   rw [← DirectSum.Decomposition.decompose'_eq, weightedDecomposition.decompose'_apply]
+
+/-- The weighted homogeneous polynomials of weight `m` are the polynomials supported on the
+exponents of weight `m`. This restates
+`MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported` in terms of
+`MvPolynomial.restrictSupport`, which unfolds to `AddMonoidAlgebra.supported`, so that
+`MvPolynomial.basisRestrictSupport` applies. -/
+theorem weightedHomogeneousSubmodule_eq_restrictSupport {M : Type*} [AddCommMonoid M]
+    (w : σ → M) (m : M) :
+    weightedHomogeneousSubmodule R w m = restrictSupport R {d | Finsupp.weight w d = m} :=
+  weightedHomogeneousSubmodule_eq_finsupp_supported R w m
 
 /-- Evaluating a polynomial that is weighted homogeneous of weight `m`, along a ring homomorphism
 `f` with values in the graded piece `𝒜 0` of a graded ring, at elements `g i` of the graded pieces

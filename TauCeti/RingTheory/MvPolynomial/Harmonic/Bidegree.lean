@@ -81,8 +81,8 @@ The argument adapts the real Fischer decomposition of
   `dim H^{p,q} = (p + n - 2)! (q + n - 2)! (p + q + n - 1) / ((n - 1)! (n - 2)! p! q!)`, stated
   after clearing denominators in `ℕ`.
 * `MvPolynomial.finrank_harmonicSubmodule_eq_sum_finrank_bidegreeHarmonic`: the harmonic
-  polynomials of degree `m` in the `2n` variables `ι ⊕ ι` have dimension
-  `∑_{p + q = m} dim H^{p,q}`.
+  polynomials of degree `m` in any `2n` real variables `σ` (over any field of characteristic zero)
+  have dimension `∑_{p + q = m} dim H^{p,q}`.
 * `MvPolynomial.finrank_bidegreeHarmonic_succ`: the branching of dimensions
   `dim H^{p,q}(n + 1) = ∑_{a ≤ p, b ≤ q} dim H^{a,b}(n)` for `n ≥ 1`, the dimension count of the
   restriction from `U(n + 1)` to `U(n)`.
@@ -329,13 +329,6 @@ section Injective
 
 variable [HasUniqueDiv R]
 
-/-- Over coefficients without additive torsion, `N q = 0` with `N ≠ 0` forces `q = 0`. -/
-private theorem eq_zero_of_nsmul_eq_zero {q : MvPolynomial (ι ⊕ ι) R} {N : ℕ} (hN : N ≠ 0)
-    (h : N • q = 0) : q = 0 := by
-  ext d
-  exact nsmul_right_injective hN <| by
-    simpa [-nsmul_eq_mul] using congrArg (fun p ↦ p.coeff d) h
-
 variable [Fintype ι]
 
 /-- If `L (|z|² q) + m q = 0` for `q` of a fixed bidegree and `m` a natural number, then
@@ -353,7 +346,7 @@ private theorem eq_zero_of_complexLaplacian_complexNormSq_mul_add_nsmul_eq_zero 
     have hN : Fintype.card ι + 0 + b + m ≠ 0 := by
       have : 0 < Fintype.card ι := Fintype.card_pos
       omega
-    exact eq_zero_of_nsmul_eq_zero hN h
+    exact (smul_eq_zero.1 h).resolve_left hN
   | succ a ih =>
     intro q b m hq h
     rw [complexLaplacian_complexNormSq_mul hq, add_assoc, ← add_smul] at h
@@ -362,7 +355,7 @@ private theorem eq_zero_of_complexLaplacian_complexNormSq_mul_add_nsmul_eq_zero 
     -- Once `L q = 0`, the equation reads `N q = 0`.
     suffices hL : complexLaplacian q = 0 by
       rw [hL, mul_zero, zero_add] at h
-      exact eq_zero_of_nsmul_eq_zero hN h
+      exact (smul_eq_zero.1 h).resolve_left hN
     rcases Nat.eq_zero_or_eq_succ_pred b with rfl | _
     · exact hq.complexLaplacian_eq_zero_right
     -- Applying `L` gives `L (|z|² L q) + N L q = 0`, an equation of the same shape in bidegree
@@ -409,7 +402,7 @@ instance [Finite ι] (p q : ℕ) :
   have := (Finsupp.finite_of_degree_eq (σ := ι) p).to_subtype
   have := (Finsupp.finite_of_degree_eq (σ := ι) q).to_subtype
   have := Finite.of_equiv _ (bidegreeExponentEquiv (ι := ι) p q).symm
-  rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
+  rw [weightedHomogeneousSubmodule_eq_restrictSupport]
   exact Module.Finite.of_basis (basisRestrictSupport R _)
 
 /-- **The dimension of the polynomials of bidegree `(p, q)`** in `n` variables `zⱼ` is
@@ -418,9 +411,8 @@ theorem finrank_weightedHomogeneousSubmodule_bidegreeWeight [Fintype ι] [Strong
     (p q : ℕ) :
     Module.finrank R (weightedHomogeneousSubmodule R (bidegreeWeight ι) (p, q)) =
       (Fintype.card ι).multichoose p * (Fintype.card ι).multichoose q := by
-  rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
-  rw [show Module.finrank R (AddMonoidAlgebra.supported R R _) = _ from
-      Module.finrank_eq_nat_card_basis (basisRestrictSupport R _),
+  rw [weightedHomogeneousSubmodule_eq_restrictSupport,
+    Module.finrank_eq_nat_card_basis (basisRestrictSupport R _),
     Nat.card_congr (bidegreeExponentEquiv p q), Nat.card_prod, Nat.card_coe_set_eq,
     Nat.card_coe_set_eq, Finsupp.ncard_setOf_degree_eq, Finsupp.ncard_setOf_degree_eq]
 
@@ -649,12 +641,15 @@ theorem finrank_harmonicSubmodule_eq_sum_finrank_bidegreeHarmonic {σ : Type*} [
 
 /-- **Branching of the dimension for `U(n + 1) ↓ U(n)`**: for `n ≥ 1`,
 `dim H^{p,q}(n + 1) = ∑_{a ≤ p, b ≤ q} dim H^{a,b}(n)`, where `H^{p,q}(n)` is the space of
-harmonic polynomials of bidegree `(p, q)` in `n` variables `zⱼ`. -/
-theorem finrank_bidegreeHarmonic_succ {n : ℕ} (hn : 1 ≤ n) (p q : ℕ) :
-    Module.finrank K (bidegreeHarmonic (Fin (n + 1)) K p q) =
+harmonic polynomials of bidegree `(p, q)` in `n` variables `zⱼ`. Here the `n` variables are
+indexed by `ι` and the `n + 1` variables by any `ι'` with one more element. -/
+theorem finrank_bidegreeHarmonic_succ [Nonempty ι] {ι' : Type*} [Fintype ι']
+    (hι : Fintype.card ι' = Fintype.card ι + 1) (p q : ℕ) :
+    Module.finrank K (bidegreeHarmonic ι' K p q) =
       ∑ a ∈ Finset.range (p + 1), ∑ b ∈ Finset.range (q + 1),
-        Module.finrank K (bidegreeHarmonic (Fin n) K a b) := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+        Module.finrank K (bidegreeHarmonic ι K a b) := by
+  have : Nonempty ι' := Fintype.card_pos_iff.1 (by omega)
+  set n := Fintype.card ι
   -- The multichoose numbers in `n + 1` variables are partial sums of those in `n` variables.
   have hM (k : ℕ) : ∑ a ∈ Finset.range (k + 1), n.multichoose a = (n + 1).multichoose k := by
     rw [Nat.sum_range_multichoose, Nat.multichoose_eq, show n + 1 + k - 1 = k + n by omega,
@@ -680,7 +675,7 @@ theorem finrank_bidegreeHarmonic_succ {n : ℕ} (hn : 1 ≤ n) (p q : ℕ) :
       rw [Finset.mem_range] at ha hb
       simp only [show ¬(1 ≤ a ∧ 1 ≤ b) by omega, ↓reduceIte]
   have hsum : ∑ a ∈ Finset.range (p + 1), ∑ b ∈ Finset.range (q + 1),
-        Module.finrank K (bidegreeHarmonic (Fin n) K a b) +
+        Module.finrank K (bidegreeHarmonic ι K a b) +
       ∑ a ∈ Finset.range (p + 1), ∑ b ∈ Finset.range (q + 1),
         (if 1 ≤ a ∧ 1 ≤ b then n.multichoose (a - 1) * n.multichoose (b - 1) else 0) =
       (n + 1).multichoose p * (n + 1).multichoose q := by
@@ -688,10 +683,10 @@ theorem finrank_bidegreeHarmonic_succ {n : ℕ} (hn : 1 ≤ n) (p q : ℕ) :
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    simpa using finrank_bidegreeHarmonic_add_ite (ι := Fin n) (K := K) a b
+    simpa using finrank_bidegreeHarmonic_add_ite (ι := ι) (K := K) a b
   rw [hG] at hsum
-  have h := finrank_bidegreeHarmonic_add_ite (ι := Fin (n + 1)) (K := K) p q
-  rw [Fintype.card_fin] at h
+  have h := finrank_bidegreeHarmonic_add_ite (ι := ι') (K := K) p q
+  rw [hι] at h
   omega
 
 end Fischer

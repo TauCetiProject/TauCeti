@@ -667,6 +667,17 @@ theorem multichoose_inv_two {R : Type*} [DivisionRing R] [CharZero R] (n : ℕ) 
   rw [show (2⁻¹ : R) = Rat.castHom R 2⁻¹ by simp, ← _root_.Ring.map_multichoose, hℚ, map_div₀,
     map_pow, map_natCast, map_ofNat]
 
+/-- The multiset coefficients of a natural number are those of `Nat.multichoose`, cast to `R`;
+the analogue of `Ring.choose_natCast`. -/
+theorem multichoose_natCast {R : Type*} [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] (n k : ℕ) :
+    _root_.Ring.multichoose (n : R) k = (n.multichoose k : R) := by
+  rcases n with _ | n
+  · rcases k with _ | k <;> simp
+  · rw [_root_.Ring.multichoose_eq, Nat.multichoose_eq,
+      show ((n + 1 : ℕ) : R) + k - 1 = ((n + k : ℕ) : R) by push_cast; abel,
+      _root_.Ring.choose_natCast, show n + 1 + k - 1 = n + k by omega]
+
 /-! ## The coefficients of one -/
 
 /-- `(1 choose n) = 0` for `n ≥ 2`, the analogue of `Ring.choose_zero_pos` for `1`. -/
@@ -739,16 +750,6 @@ theorem add_multichoose_eq {r s : R} (k : ℕ) (h : Commute r s) :
   refine sum_congr rfl fun ij hij ↦ ?_
   rw [Units.smul_def, Units.smul_def, Units.smul_def, smul_mul_smul_comm, ← Units.val_mul,
     ← Int.negOnePow_add, ← Nat.cast_add, mem_antidiagonal.1 hij]
-
-/-- The multiset coefficients of a natural number are those of `Nat.multichoose`, cast to `R`;
-the analogue of `Ring.choose_natCast`. -/
-theorem multichoose_natCast (n k : ℕ) :
-    _root_.Ring.multichoose (n : R) k = (n.multichoose k : R) := by
-  rcases n with _ | n
-  · rcases k with _ | k <;> simp
-  · rw [_root_.Ring.multichoose_eq, Nat.multichoose_eq,
-      show ((n + 1 : ℕ) : R) + k - 1 = ((n + k : ℕ) : R) by push_cast; abel,
-      _root_.Ring.choose_natCast, show n + 1 + k - 1 = n + k by omega]
 
 /-- An additive subgroup-like set containing the generalized binomial coefficients of `r` up to
 degree `n` contains the degree-`n` coefficient of `-r`. -/
