@@ -152,8 +152,8 @@ theorem map_subtype_transfer (x : TopologicalAbelianization G) :
     map H.subtype continuous_subtypeVal (transfer H hH x) = x ^ H.index := by
   induction x using QuotientGroup.induction_on with | H g => ?_
   rw [transfer_mk, ← MonoidHom.comp_apply, ← MonoidHom.transfer_comp,
-    map_comp_mk' H.subtype continuous_subtypeVal, MonoidHom.transfer_comp_subtype]
-  rfl
+    map_comp_mk' H.subtype continuous_subtypeVal, MonoidHom.transfer_comp_subtype,
+    QuotientGroup.mk'_apply]
 
 open scoped IsMulCommutative in
 /-- **The transfer of a commutative group** sends the class of `g` to the class of `g ^ [G : H]`,
