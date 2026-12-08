@@ -159,51 +159,9 @@ private abbrev gapTwoSet (k l n : ℕ) : Finset n.Partition :=
 /-- Lowering every part by `c` identifies gap-two partitions of `n + c k` with `k` parts larger
 than `l + c` and gap-two partitions of `n` with `k` parts larger than `l`. -/
 private theorem card_gapTwoSet_add (k l c n : ℕ) :
-    #(gapTwoSet k (l + c) (n + c * k)) = #(gapTwoSet k l n) := by
-  have sum_map_add (s : Multiset ℕ) : (s.map (· + c)).sum = s.sum + c * Multiset.card s := by
-    rw [Multiset.sum_map_add, Multiset.map_id', Multiset.map_const', Multiset.sum_replicate,
-      smul_eq_mul, Nat.mul_comm]
-  -- On `gapTwoSet k (l + c) _` every part is at least `c`, so lowering by `c` is invertible.
-  have map_add_map_sub {p : (n + c * k).Partition} (hp : p ∈ gapTwoSet k (l + c) (n + c * k)) :
-      (p.parts.map (· - c)).map (· + c) = p.parts := by
-    rw [Multiset.map_map]
-    refine (Multiset.map_congr rfl fun j hj ↦ ?_).trans (Multiset.map_id' _)
-    have := (mem_filter.mp hp).2.2.2 j hj
-    simp only [Function.comp_apply]
-    omega
-  refine card_bij'
-    (fun p hp ↦ ⟨p.parts.map (· - c), fun hi ↦ ?pos, ?sum⟩)
-    (fun q hq ↦ ⟨q.parts.map (· + c), fun hi ↦ ?pos', ?sum'⟩) ?mem ?mem' ?inv ?inv'
-  case pos =>
-    obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-    have := (mem_filter.mp hp).2.2.2 j hj; omega
-  case pos' =>
-    obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-    have := q.parts_pos hj; omega
-  case sum' => rw [sum_map_add, q.parts_sum, (mem_filter.mp hq).2.2.1]
-  case sum =>
-    have h := congrArg Multiset.sum (map_add_map_sub hp)
-    rw [sum_map_add, Multiset.card_map, (mem_filter.mp hp).2.2.1, p.parts_sum] at h
-    omega
-  case mem =>
-    intro p hp
-    obtain ⟨-, hgap, hk, hl⟩ := mem_filter.mp hp
-    refine mem_filter.mpr ⟨mem_univ _, ?_, by simp [hk], fun i hi ↦ ?_⟩
-    · rwa [isGapTwo_def, ← map_add_map_sub hp, pairwise_sort_map_add] at hgap
-    · obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-      have := hl j hj; omega
-  case mem' =>
-    intro q hq
-    obtain ⟨-, hgap, hk, hl⟩ := mem_filter.mp hq
-    refine mem_filter.mpr ⟨mem_univ _, (pairwise_sort_map_add q.parts c).mpr hgap, by simp [hk],
-      fun i hi ↦ ?_⟩
-    obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-    have := hl j hj; omega
-  case inv => exact fun p hp ↦ Nat.Partition.ext (map_add_map_sub hp)
-  case inv' =>
-    intro q _
-    ext1
-    simp [Multiset.map_map]
+    #(gapTwoSet k (l + c) (n + c * k)) = #(gapTwoSet k l n) :=
+  card_filter_forall_add_lt_eq_card_filter_forall_lt k l c n
+    (fun s ↦ (s.sort (· ≤ ·)).Pairwise fun a b ↦ a + 2 ≤ b) (pairwise_sort_map_add · c)
 
 /-- Lowering every part by `c`: the series with parts larger than `l + c` is `X ^ (c k)` times
 the series with parts larger than `l`. -/
@@ -215,11 +173,8 @@ private theorem gapTwoGenFun_add (k l c : ℕ) :
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
     rw [Nat.add_sub_cancel, ← card_gapTwoSet_add k l c m]
   · rw [Finset.card_eq_zero.mpr (filter_eq_empty_iff.mpr ?_), Nat.cast_zero]
-    rintro p - ⟨-, hk, hl⟩
-    have := Multiset.card_nsmul_le_sum (s := p.parts) (a := c) fun i hi ↦ by
-      have := hl i hi; omega
-    rw [hk, p.parts_sum, smul_eq_mul] at this
-    exact h (by rw [Nat.mul_comm]; exact this)
+    rintro p - ⟨-, rfl, hl⟩
+    exact h ((Nat.mul_le_mul_right _ (by omega)).trans (p.add_one_mul_card_parts_le hl))
 
 /-- Removing the smallest part `l + 1` identifies gap-two partitions of `n + (l + 1)` with
 `k + 1` parts larger than `l`, one of them equal to `l + 1`, with gap-two partitions of `n` with
