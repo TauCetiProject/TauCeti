@@ -26,7 +26,7 @@ The Weil `2`-polynomial `X ^ 2 - 2 X + 2`, with roots `1 ± i`, has the single a
 (`TauCeti.frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two`).
 
 For a Weil `q`-polynomial the angles and `q` determine the complex roots,
-`√q * exp (± π θ i)` (`TauCeti.IsWeilPolynomial.aroots_eq_frobeniusAngles`), and hence the
+`√q * exp (± π θ i)` (`TauCeti.IsWeilPolynomial.aroots_eq_map_frobeniusAngles_add`), and hence the
 polynomial itself (`TauCeti.IsWeilPolynomial.eq_of_frobeniusAngles_eq`).
 
 The *angle rank* (`TauCeti.angleRank`) is `dim_ℚ span_ℚ ({1} ∪ {θ_i}) - 1`. It vanishes exactly
@@ -126,7 +126,8 @@ theorem frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two :
     roots_X_sub_C]
   norm_num [harg, hπ, Multiset.filter_singleton]
 
-/-- The Frobenius angles of a product are the union of the Frobenius angles of the factors. -/
+/-- The Frobenius angles of a nonzero product are the sum, with multiplicity, of the Frobenius
+angles of the factors. -/
 theorem frobeniusAngles_mul {P Q : ℤ[X]} (h : P * Q ≠ 0) :
     frobeniusAngles (P * Q) = frobeniusAngles P + frobeniusAngles Q := by
   rw [frobeniusAngles_def, aroots_mul (by simpa [Polynomial.map_mul] using h),
@@ -170,7 +171,7 @@ private theorem arg_div_pi_mem_Ioo_iff {z : ℂ} (hz : 0 ≤ z.im) :
 /-- The complex roots of a Weil `q`-polynomial are determined by `q` and its Frobenius angles:
 an angle `θ` gives the root `√q * exp (π θ i)`, and, when `0 < θ < 1`, also its complex conjugate
 `√q * exp (-π θ i)`. -/
-theorem IsWeilPolynomial.aroots_eq_frobeniusAngles {q : ℕ} {P : ℤ[X]}
+theorem IsWeilPolynomial.aroots_eq_map_frobeniusAngles_add {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) :
     P.aroots ℂ =
       (frobeniusAngles P).map (fun θ : ℝ => (Real.sqrt q : ℂ) * exp (θ * Real.pi * I)) +
@@ -210,7 +211,7 @@ theorem IsWeilPolynomial.eq_of_frobeniusAngles_eq {q : ℕ} {P Q : ℤ[X]}
     (hP : IsWeilPolynomial q P) (hQ : IsWeilPolynomial q Q)
     (h : frobeniusAngles P = frobeniusAngles Q) : P = Q := by
   have hroots : P.aroots ℂ = Q.aroots ℂ := by
-    rw [hP.aroots_eq_frobeniusAngles, hQ.aroots_eq_frobeniusAngles, h]
+    rw [hP.aroots_eq_map_frobeniusAngles_add, hQ.aroots_eq_map_frobeniusAngles_add, h]
   have hPm := hP.monic.map (algebraMap ℤ ℂ)
   have hQm := hQ.monic.map (algebraMap ℤ ℂ)
   refine map_injective _ (RingHom.injective_int (algebraMap ℤ ℂ)) ?_
