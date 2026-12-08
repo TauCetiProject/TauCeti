@@ -32,6 +32,11 @@ covector `ξ`, so `∇_X` is of Dirac type for every fibre metric on `V`.
 * `CovariantDerivative.tsupport_alongVectorField_apply_subset`: `∇_X` does not enlarge supports.
 * `CovariantDerivative.sectionPrincipalSymbol_alongVectorField`: the principal symbol of `∇_X` is
   `ξ ↦ ξ(X) Id`.
+* `CovariantDerivative.smoothCovariantDerivative_mem_differentialOperators_one`,
+  `CovariantDerivative.tsupport_smoothCovariantDerivative_apply_subset`,
+  `CovariantDerivative.sectionPrincipalSymbol_smoothCovariantDerivative_apply`: the same for the
+  covariant derivative `∇ : Γ(V) → Γ(Hom(TM, V))` itself, whose principal symbol is
+  `σ_geom(∇)(ξ) v = ξ ⊗ v`.
 * `CovariantDerivative.isDiracType_alongVectorField`: if `X` spans every tangent line with unit
   length, then `∇_X` is of Dirac type.
 
@@ -71,6 +76,20 @@ theorem alongVectorField_mem_differentialOperators_one :
     ContMDiffSection.smul_apply, alongVectorField_smul]
   module
 
+/-- The covariant derivative `∇ : Γ(V) → Γ(Hom(TM, V))` is a differential operator of order at most
+one: by the Leibniz rule its commutator with multiplication by `a` is `σ ↦ da ⊗ σ`. -/
+theorem smoothCovariantDerivative_mem_differentialOperators_one :
+    cov.smoothCovariantDerivative ∈
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯
+        Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯ 1 := by
+  refine mem_differentialOperators_succ_iff.2 fun a ↦
+    mem_differentialOperators_zero_iff.2 fun b σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+    ContMDiffSection.smul_apply, smoothCovariantDerivative_apply, apply_smul]
+  ext u
+  simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply]
+  module
+
 variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- The covariant derivative along a smooth vector field does not enlarge supports. -/
@@ -78,6 +97,12 @@ theorem tsupport_alongVectorField_apply_subset (σ : Cₛ^∞⟮I; F, V⟯) :
     (cov.alongVectorField X σ).tsupport ⊆ σ.tsupport :=
   tsupport_differentialOperators_section_apply_subset
     (cov.alongVectorField_mem_differentialOperators_one X) σ
+
+/-- The covariant derivative does not enlarge supports. -/
+theorem tsupport_smoothCovariantDerivative_apply_subset (σ : Cₛ^∞⟮I; F, V⟯) :
+    (cov.smoothCovariantDerivative σ).tsupport ⊆ σ.tsupport :=
+  tsupport_differentialOperators_section_apply_subset
+    cov.smoothCovariantDerivative_mem_differentialOperators_one σ
 
 variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
 
@@ -94,6 +119,21 @@ theorem sectionPrincipalSymbol_alongVectorField {x : M} (hx : I.IsInteriorPoint 
   obtain ⟨σ, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ x v
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
     alongVectorField_smul, add_sub_cancel_left, LinearMap.smul_apply, LinearMap.id_apply]
+
+/-- **The principal symbol of `∇`.** The geometric principal symbol of the covariant derivative
+`∇ : Γ(V) → Γ(Hom(TM, V))` is `σ_geom(∇)(ξ) v = ξ ⊗ v`, the one-form `u ↦ ξ(u) v`. It does not
+depend on the connection. -/
+@[simp]
+theorem sectionPrincipalSymbol_smoothCovariantDerivative_apply {x : M} (hx : I.IsInteriorPoint x)
+    (ξ : TangentSpace I x →L[ℝ] ℝ) (v : V x) :
+    sectionPrincipalSymbol I hx
+        ⟨cov.smoothCovariantDerivative, cov.smoothCovariantDerivative_mem_differentialOperators_one⟩
+        ξ v = ξ.smulRight v := by
+  obtain ⟨f, rfl⟩ : ∃ f : C^∞⟮I, M; ℝ⟯, mvfderiv I f x = ξ := ⟨_, mvfderiv_covectorLift hx ξ⟩
+  obtain ⟨σ, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ x v
+  rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
+    smoothCovariantDerivative_apply, smoothCovariantDerivative_apply, apply_smul,
+    add_sub_cancel_left]
 
 end CovariantDerivative
 
