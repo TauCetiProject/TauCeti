@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Pi
-public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
@@ -20,20 +19,12 @@ on the individual field factors.
 The finiteness assumption is essential: the integral equations for infinitely many
 coordinates need not have a common degree or common coefficients.
 
-A reduced Artinian ring `E` is the finite product of its residue fields `E ⧸ 𝔪`
-(`IsArtinianRing.equivPi`), so the integral closure of any ring `R` in an `R`-algebra `E` of this
-kind, for instance a finite étale algebra over a field, is the product of the integral closures of
-`R` in the fields `E ⧸ 𝔪`.
-
 ## Main results
 
 * `TauCeti.isIntegral_pi_iff`: a tuple is integral exactly when each coordinate is.
 * `TauCeti.integralClosure_pi`: the integral closure in `∀ i, B i` is the product subalgebra of
   the integral closures in the factors.
 * `TauCeti.integralClosurePiAlgEquiv`: the same comparison as an isomorphism of `R`-algebras.
-* `IsArtinianRing.integralClosureEquivPi`: for a reduced Artinian `R`-algebra `E`, the integral
-  closure of `R` in `E` is the product of the integral closures of `R` in the residue fields of
-  `E`.
 -/
 
 public section
@@ -90,24 +81,3 @@ theorem integralClosurePiAlgEquiv_symm_apply (x : ∀ i, integralClosure R (B i)
     ((integralClosurePiAlgEquiv R B).symm x : ∀ i, B i) i = x i := (rfl)
 
 end TauCeti
-
-namespace IsArtinianRing
-
-variable (R E : Type*) [CommRing R] [CommRing E] [Algebra R E] [IsArtinianRing E] [IsReduced E]
-
-/-- **Integral closure in a reduced Artinian algebra.** If `E` is a reduced Artinian `R`-algebra,
-for instance a finite étale algebra over a field, the integral closure of `R` in `E` is isomorphic
-to the product of the integral closures of `R` in the residue fields `E ⧸ 𝔪` of `E`, by reducing
-modulo each maximal ideal. -/
-noncomputable def integralClosureEquivPi :
-    integralClosure R E ≃ₐ[R] ∀ 𝔪 : MaximalSpectrum E, integralClosure R (E ⧸ 𝔪.asIdeal) :=
-  ((equivPi E).restrictScalars R).mapIntegralClosure.trans (TauCeti.integralClosurePiAlgEquiv R _)
-
-/-- The comparison `IsArtinianRing.integralClosureEquivPi` reduces an integral element modulo each
-maximal ideal. -/
-@[simp]
-theorem coe_integralClosureEquivPi_apply (x : integralClosure R E) (𝔪 : MaximalSpectrum E) :
-    (integralClosureEquivPi R E x 𝔪 : E ⧸ 𝔪.asIdeal) = Ideal.Quotient.mk 𝔪.asIdeal (x : E) := by
-  simp [integralClosureEquivPi, AlgEquiv.restrictScalars_apply]
-
-end IsArtinianRing

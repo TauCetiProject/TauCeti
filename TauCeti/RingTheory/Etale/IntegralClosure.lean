@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.Etale.Idempotent
-import TauCeti.RingTheory.IntegralClosure.Pi
+import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Smooth.IntegralClosure
 import TauCeti.RingTheory.Unramified.Field
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Artinian.Module
-import TauCeti.RingTheory.IntegralClosure.Pi
+import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 
 /-!
 # The integral closure of `ℤ` in a finite reduced `ℚ`-algebra
