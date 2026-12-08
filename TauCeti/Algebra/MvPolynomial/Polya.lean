@@ -98,20 +98,11 @@ private theorem sum_coeff_sum_X_pow_mul_prod_descFactorial (N d : ℕ) {β : σ 
         ((∑ i, X i : MvPolynomial σ R) ^ d).coeff α * ∏ i, ((β i).descFactorial (α i) : R) =
       (N + d).descFactorial d := by
   classical
-  have hQ (α : σ →₀ ℕ) : ((∑ i, X i : MvPolynomial σ R) ^ d).coeff α =
-      if ∑ i, α i = d then (Nat.multinomial univ α : R) else 0 := by
-    rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ fun _ ↦ rfl,
-      Finsupp.multinomial_eq_of_support_subset (subset_univ _)]
-    split_ifs <;> simp
-  rw [← hβ, ← sum_piAntidiag_multinomial_mul_prod_descFactorial, Nat.cast_sum]
-  refine sum_equiv Finsupp.equivFunOnFinite (fun α ↦ ?_) fun α hα ↦ ?_
-  · simp [mem_support_iff, hQ, (Nat.multinomial_pos _ _).ne']
-  · rw [mem_support_iff, hQ] at hα
-    split_ifs at hα with h
-    · rw [hQ, ite_eq_left h]
-      push_cast
-      rfl
-    · exact absurd rfl hα
+  rw [← hβ, ← sum_piAntidiag_multinomial_mul_prod_descFactorial, Nat.cast_sum, eq_comm]
+  refine sum_equiv Finsupp.equivFunOnFinite.symm (fun k ↦ ?_) fun k hk ↦ ?_
+  · simp [mem_support_iff, coeff_sum_X_pow_eq_ite, (Nat.multinomial_pos _ _).ne']
+  · rw [coeff_sum_X_pow_eq_ite, Finsupp.coe_equivFunOnFinite_symm,
+      ite_eq_left (mem_piAntidiag.1 hk).1, Nat.cast_mul, Nat.cast_prod]
 
 /-- The pairwise-collision bound, cast to an ordered field and multiplied by `n`:
 `n (n ^ d - (n)_d) ≤ (d choose 2) n ^ d`. -/
@@ -153,12 +144,9 @@ private theorem sum_coeff_mul_prod_pow_sub_prod_descFactorial_le {f : MvPolynomi
         (∏ i, (β i : R) ^ α i - ∏ i, ((β i).descFactorial (α i) : R)) ≤
       L * (((N + d : ℕ) : R) ^ d - (N + d).descFactorial d) := by
   set Q : MvPolynomial σ R := (∑ i, X i) ^ d
-  have hQ (α : σ →₀ ℕ) : Q.coeff α =
-      if α.sum (fun _ m ↦ m) = d then (Nat.multinomial univ α : R) else 0 := by
-    rw [coeff_sum_X_pow_of_fintype, Finsupp.multinomial_eq_of_support_subset (subset_univ _)]
-    split_ifs <;> simp
-  have hQf {α : σ →₀ ℕ} (hα : α ∈ f.support) : Q.coeff α = Nat.multinomial univ α :=
-    (hQ α).trans (ite_eq_left (hf.degree_eq_sum_deg_support hα).symm)
+  have hQf {α : σ →₀ ℕ} (hα : α ∈ f.support) : Q.coeff α = Nat.multinomial univ α := by
+    rw [coeff_sum_X_pow_eq_ite, ite_eq_left]
+    rw [hf.degree_eq_sum_deg_support hα, ← Finsupp.degree_apply, Finsupp.degree_eq_sum]
   have hgap (α : σ →₀ ℕ) :
       0 ≤ ∏ i, (β i : R) ^ α i - ∏ i, ((β i).descFactorial (α i) : R) :=
     sub_nonneg.2 <| prod_le_prod₀ (fun _ _ ↦ by positivity)
@@ -177,7 +165,7 @@ private theorem sum_coeff_mul_prod_pow_sub_prod_descFactorial_le {f : MvPolynomi
         · rw [mem_support_iff, hQf hα]
           exact_mod_cast (Nat.multinomial_pos _ _).ne'
         · refine mul_nonneg (mul_nonneg hL0 ?_) (hgap α)
-          rw [hQ]
+          rw [coeff_sum_X_pow_eq_ite]
           split_ifs <;> positivity
     _ = L * (eval (fun i ↦ (β i : R)) Q -
           ∑ α ∈ Q.support, Q.coeff α * ∏ i, ((β i).descFactorial (α i) : R)) := by

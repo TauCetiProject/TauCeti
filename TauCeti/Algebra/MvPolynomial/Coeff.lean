@@ -38,6 +38,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
+* `MvPolynomial.coeff_sum_X_pow_eq_ite`: the coefficients of a power of the sum of the variables
+  are the multinomial coefficients.
 * `MvPolynomial.coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial`: the factorial-scaled
   coefficient of a power of the sum of the variables times a monomial.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
@@ -113,6 +115,14 @@ theorem coeff_sum_linearCombination_X_pow_of_fintype [Fintype σ] (s : Finset ι
   simp only [coeff_sum, coeff_linearCombination_X_pow_of_fintype]
   split_ifs <;> simp [Finset.mul_sum]
 
+/-- The coefficient of `X ^ α` in `(∑ i, X i) ^ n` is the multinomial coefficient of `α` if `α`
+has total degree `n`, and zero otherwise. -/
+theorem coeff_sum_X_pow_eq_ite [Fintype σ] (α : σ →₀ ℕ) (n : ℕ) :
+    ((∑ i, X i : MvPolynomial σ R) ^ n).coeff α =
+      if ∑ i, α i = n then (Nat.multinomial Finset.univ α : R) else 0 := by
+  rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ fun _ ↦ rfl,
+    Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _), Nat.cast_ite, Nat.cast_zero]
+
 /-- If `d` has the total degree of the product of `(∑ i, X i) ^ m` with `∏ i, X i ^ e i`,
 its coefficient scaled by the factorials of `d` is `m!` times the product of the
 corresponding descending factorials. -/
@@ -133,8 +143,7 @@ theorem coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial [Fintype σ]
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hed i)
       exact Nat.add_right_cancel (hcancel.trans h)
-    rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ (fun _ ↦ rfl),
-      ite_eq_left hsum, mul_one, Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _)]
+    rw [coeff_sum_X_pow_eq_ite, ite_eq_left hsum, mul_one]
     have hprod : (∏ i, (d i).factorial) =
         (∏ i, ((d - e) i).factorial) * ∏ i, (d i).descFactorial (e i) := by
       rw [← Finset.prod_mul_distrib]
