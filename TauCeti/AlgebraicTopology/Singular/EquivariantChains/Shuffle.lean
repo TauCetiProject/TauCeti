@@ -100,17 +100,6 @@ private lemma mapsTo_smul_tensorHom_smul_preimage_union (g₁ : G₁) (g₂ : G�
       (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' S₁ ∪ CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' S₂) :=
   TopCat.mapsTo_tensorHom_preimage_union _ _ (hS₁ g₁) (hS₂ g₂)
 
--- The tensor product `⊗ₘ` of chain maps is `HomologicalComplex.mapBifunctorMap` only after
--- unfolding the instance, so `rw` cannot use `HomologicalComplex.mapBifunctorMap_comp` directly.
-omit [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
-  [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)] in
-/-- The tensor product of chain maps is compatible with composition in both variables. -/
-@[reassoc]
-private lemma chainComplex_tensorHom_comp_tensorHom {K₁ K₁' K₁'' K₂ K₂' K₂'' : ChainComplex C ℕ}
-    (f₁ : K₁ ⟶ K₁') (g₁ : K₁' ⟶ K₁'') (f₂ : K₂ ⟶ K₂') (g₂ : K₂' ⟶ K₂'') :
-    (f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂) = (f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂) :=
-  (HomologicalComplex.mapBifunctorMap_comp _ _ _ _ _ _).symm
-
 variable (L₁ : SingleObj G₁ ⥤ C) (L₂ : SingleObj G₂ ⥤ C)
 
 /-- **The shuffle map is equivariant.** The shuffle map of the product of the pairs `(X₁, S₁)` and
@@ -144,7 +133,7 @@ private theorem shufflePair_diagonalChainAction_map (g₁ : G₁) (g₂ : G₂) 
   -- The tensor product splits the two composites into the coefficient maps followed by the maps
   -- of pairs. The maps of pairs pass through the shuffle map by its naturality in pairs, and then
   -- the coefficient maps by its naturality in coefficients.
-  rw [← chainComplex_tensorHom_comp_tensorHom_assoc, TopCat.shufflePair_naturality,
+  rw [← HomologicalComplex.tensorHom_comp_tensorHom_assoc, TopCat.shufflePair_naturality,
     reassoc_of% TopCat.shufflePair_coefficient_naturality]
 
 section Map
@@ -325,7 +314,7 @@ theorem limit_π_tensor_shufflePairMap_comp_diagonalChainAction (g : G) :
   -- The action of `g` passes through `TopPair.shufflePairMap S₁ S₂ c m` to the actions of `φ₁ g`
   -- and `φ₂ g`, which the inclusions of the invariant chains absorb.
   rw [← shufflePairMap_diagonalChainAction_map hS₁ hS₂ L P φ₁ φ₂ c hc m hm g, ← Category.assoc,
-    chainComplex_tensorHom_comp_tensorHom, limit_π_comp_eqToHom_comp_ofSubsetMap,
+    HomologicalComplex.tensorHom_comp_tensorHom, limit_π_comp_eqToHom_comp_ofSubsetMap,
     limit_π_comp_eqToHom_comp_ofSubsetMap]
 
 include hc hm in
