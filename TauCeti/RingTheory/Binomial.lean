@@ -91,6 +91,8 @@ span. This gives independence of integral toral constructions from a choice of l
   characteristic zero.
 * `TauCeti.Ring.multichoose_inv_two`: the multiset coefficients of one half are the normalized
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
+* `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
+  numbers.
 
 ## References
 
@@ -899,3 +901,26 @@ theorem choose_mem_of_mem_span (S : G) {s : Set R}
   | smul z x _ ih => exact choose_zsmul_mem S (fun k _ ↦ ih k) z
 
 end TauCeti.Ring
+
+namespace Nat
+
+open Finset in
+/-- **The Chu--Vandermonde identity for multichoose numbers**:
+`(a + b) multichoose k = ∑_{i + j = k} (a multichoose i) (b multichoose j)`. This is
+`TauCeti.Ring.add_multichoose_eq` in `ℤ`. -/
+theorem add_multichoose_eq (a b k : ℕ) :
+    (a + b).multichoose k = ∑ ij ∈ antidiagonal k, a.multichoose ij.1 * b.multichoose ij.2 := by
+  have hcast (n j : ℕ) : Ring.multichoose (n : ℤ) j = (n.multichoose j : ℤ) := by
+    rcases n with _ | n
+    · rcases j with _ | j
+      · simp
+      · simp [Ring.multichoose_zero_succ]
+    · rw [Ring.multichoose_eq, Nat.multichoose_eq,
+        show ((n + 1 : ℕ) : ℤ) + j - 1 = ((n + j : ℕ) : ℤ) by push_cast; ring,
+        Ring.choose_natCast, show n + 1 + j - 1 = n + j by omega]
+  have h := TauCeti.Ring.add_multichoose_eq (r := (a : ℤ)) (s := b) k (Commute.all _ _)
+  rw [← Nat.cast_add] at h
+  simp only [hcast] at h
+  exact_mod_cast h
+
+end Nat
