@@ -250,22 +250,8 @@ private lemma absolutelyContinuous_iff_measure_limsup_eq_top [IsFiniteMeasure μ
     [IsFiniteMeasure ν] (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ ≪ ν ↔ μ {ω | limsup (fun n ↦ X n ω) atTop = ∞} = 0 := by
-  refine ⟨fun h ↦ h (measure_limsup_eq_top hXm hX), fun h ↦ ?_⟩
-  rw [eq_withDensity_limsup_add_restrict hℱ hXm hX, Measure.restrict_eq_zero.2 h, add_zero]
-  exact withDensity_absolutelyContinuous _ _
-
-/-- `μ ⟂ₘ ν` exactly when the absolutely continuous part `ν.withDensity (limsup X n)` vanishes. -/
-private lemma mutuallySingular_iff_withDensity_limsup_eq_zero [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
-    (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
-    μ ⟂ₘ ν ↔ ν.withDensity (fun ω ↦ limsup (fun n ↦ X n ω) atTop) = 0 := by
-  have hdec := eq_withDensity_limsup_add_restrict hℱ hXm hX
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular
-      (withDensity_absolutelyContinuous _ _)
-      (h.mono (le_of_le_of_eq (Measure.le_add_right le_rfl) hdec.symm) le_rfl)
-  · rw [hdec, h, zero_add]
-    exact restrict_limsup_eq_top_mutuallySingular hXm hX
+  rw [← Measure.singularPart_eq_zero, singularPart_eq_restrict_limsup_eq_top hℱ hXm hX,
+    Measure.restrict_eq_zero]
 
 /-- **Absolute continuity from a density process.** If the `ℱ n` generate the σ-algebra and
 `X n` is a density of `μ` with respect to `ν` on `ℱ n`, then `μ ≪ ν` if and only if
@@ -284,15 +270,13 @@ theorem absolutelyContinuous_iff_lintegral_limsup_eq [IsFiniteMeasure μ] [IsFin
     (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ ≪ ν ↔ ∫⁻ ω, limsup (fun n ↦ X n ω) atTop ∂ν = μ univ := by
+  refine ⟨fun h ↦ (lintegral_congr_ae (limsup_ae_eq_rnDeriv hℱ hXm hX)).trans
+    (Measure.lintegral_rnDeriv h), fun h ↦ ?_⟩
   have huniv := congrArg (· univ) (eq_withDensity_limsup_add_restrict hℱ hXm hX)
-  simp only [add_apply, withDensity_apply _ MeasurableSet.univ,
-    Measure.restrict_univ, Measure.restrict_apply MeasurableSet.univ, univ_inter] at huniv
-  have hfin : ∫⁻ ω, limsup (fun n ↦ X n ω) atTop ∂ν ≠ ∞ :=
-    ne_top_of_le_ne_top (measure_ne_top μ univ) (huniv ▸ le_self_add)
-  rw [absolutelyContinuous_iff_measure_limsup_eq_top hℱ hXm hX, huniv]
-  refine ⟨fun h ↦ by rw [h, add_zero], fun h ↦ (ENNReal.add_right_inj hfin).1 ?_⟩
-  rw [add_zero]
-  exact h.symm
+  simp only [add_apply, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    Measure.restrict_apply MeasurableSet.univ, univ_inter, h] at huniv
+  rw [absolutelyContinuous_iff_measure_limsup_eq_top hℱ hXm hX]
+  exact (ENNReal.add_right_inj (measure_ne_top μ univ)).1 (by rw [add_zero]; exact huniv.symm)
 
 /-- **Singularity from a density process.** If the `ℱ n` generate the σ-algebra and `X n` is a
 density of `μ` with respect to `ν` on `ℱ n`, then `μ ⟂ₘ ν` if and only if `limsup X n = ∞`
@@ -305,7 +289,8 @@ theorem mutuallySingular_iff_ae_limsup_eq_top [IsFiniteMeasure μ] [IsFiniteMeas
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨_, hS.compl, ae_iff.1 h, by
     simpa using measure_limsup_eq_top hXm hX⟩⟩
   have hμ := eq_withDensity_limsup_add_restrict hℱ hXm hX
-  rw [(mutuallySingular_iff_withDensity_limsup_eq_zero hℱ hXm hX).1 h, zero_add] at hμ
+  rw [(withDensity_congr_ae (limsup_ae_eq_rnDeriv hℱ hXm hX)).trans
+    ((Measure.withDensity_rnDeriv_eq_zero μ ν).2 h), zero_add] at hμ
   rw [hμ]
   exact ae_restrict_mem hS
 
@@ -316,8 +301,7 @@ theorem mutuallySingular_iff_lintegral_limsup_eq_zero [IsFiniteMeasure μ] [IsFi
     (hℱ : ⨆ n, ℱ n = mΩ) (hXm : ∀ n, Measurable[ℱ n] (X n))
     (hX : ∀ n s, MeasurableSet[ℱ n] s → μ s = ∫⁻ ω in s, X n ω ∂ν) :
     μ ⟂ₘ ν ↔ ∫⁻ ω, limsup (fun n ↦ X n ω) atTop ∂ν = 0 := by
-  have hL := measurable_limsup hXm
-  rw [mutuallySingular_iff_withDensity_limsup_eq_zero hℱ hXm hX, lintegral_eq_zero_iff hL,
-    withDensity_eq_zero_iff hL.aemeasurable]
+  rw [lintegral_congr_ae (limsup_ae_eq_rnDeriv hℱ hXm hX),
+    lintegral_eq_zero_iff (Measure.measurable_rnDeriv _ _), Measure.rnDeriv_eq_zero]
 
 end TauCeti.MeasureTheory
