@@ -201,6 +201,14 @@ section Homology
 
 variable (M : FrobeniusModuleCat σ)
 
+/-- The Frobenius cohomology complex has zero cohomology in every degree when its
+differential is bijective. -/
+theorem isZero_cochainComplex_homology_of_frobeniusSubOne_bijective (n : ℤ)
+    (h : Function.Bijective M.frobeniusSubOne) :
+    IsZero (M.cochainComplex.homology n) :=
+  M.fixedRingFrobenius.isZero_subOneComplex_homology_of_sub_one_bijective
+    ComplexShape.up_rel_zero_one n (M.frobeniusSubOne_def ▸ h)
+
 /-- The Frobenius cohomology in degree `0` is the module `ker (F - 1)` of Frobenius-fixed
 vectors. -/
 noncomputable def homologyZeroIso :
