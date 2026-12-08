@@ -17,12 +17,16 @@ Let `V` be a finite-dimensional real inner product space, `Q` a quadratic form o
 two-vector expands over all ordered pairs of basis vectors,
 `2 c₂(x) = ∑ⱼ ∑ₖ ⟪x, eⱼ ∧ eₖ⟫ c₂(eⱼ, eₖ)`. For a Clifford module of `Q v = -‖v‖²` this gives the
 contraction `∑ⱼ ∑ₖ c(eⱼ) c(eₖ) T j k = -∑ₖ T k k + c₂(F) z` of a two-index family whose
-antisymmetric part is `⟪F, eⱼ ∧ eₖ⟫ z`, the algebraic step of the Weitzenböck formula.
+antisymmetric part is `⟪F, eⱼ ∧ eₖ⟫ z`, the algebraic step of the Weitzenböck formula, and the
+contraction `∑ₖ c₂(eₖ, v) Tₖ = -c(v) ∑ₖ c(eₖ) Tₖ - ∑ₖ ⟪eₖ, v⟫ Tₖ` with a fixed vector `v`, by which
+the Dirac operator `∑ₖ c(eₖ) ∇_{eₖ}` appears in pairings with the two-vectors `eₖ ∧ v`.
 
 ## Main results
 
 * `CliffordAlgebra.two_smul_bivectorExterior_eq_sum`: the basis expansion of `2 c₂(x)`.
 * `CliffordAlgebra.sum_ι_sum_ι_apply`: the Clifford contraction of a two-index family.
+* `CliffordAlgebra.sum_bivector_apply_eq`: the contraction `∑ₖ c₂(eₖ, v) Tₖ` of a family with the
+  bivectors of a fixed vector, through `∑ₖ c(eₖ) Tₖ`.
 * `CliffordAlgebra.sum_sum_inner_smul_ι_apply_ι_apply`: the Clifford action of a two-vector as a
   double sum over an orthonormal basis.
 * `CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum`: the Clifford action of the two-vector
@@ -105,6 +109,29 @@ theorem sum_ι_sum_ι_apply (hQ : ∀ v, Q v = -‖v‖ ^ 2) {κ : Type*} [Finty
   have hSF : S = ρ (bivectorExterior Q F) z := smul_right_injective W two_ne_zero h2
   simp only [map_sum, hcc, Finset.sum_sub_distrib, ← hS, hsym, hSF]
   abel
+
+omit [FiniteDimensional ℝ V] in
+/-- **The Clifford contraction of a family with the bivectors of a fixed vector.** For a Clifford
+module of `Q v = -‖v‖²` and an orthonormal basis `(eₖ)`,
+`∑ₖ c₂(eₖ, v) Tₖ = -c(v) ∑ₖ c(eₖ) Tₖ - ∑ₖ ⟪eₖ, v⟫ Tₖ`. For `Tₖ = ∇_{eₖ} ψ` the inner sum on the
+right is the Dirac operator `D ψ` and the last sum is `∇_v ψ`. -/
+theorem sum_bivector_apply_eq (hQ : ∀ v, Q v = -‖v‖ ^ 2) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) (v : V) (T : κ → W) :
+    ∑ k, ρ (bivector Q (e k) v) (T k) =
+      -ρ (ι Q v) (∑ k, ρ (ι Q (e k)) (T k)) - ∑ k, ⟪e k, v⟫ • T k := by
+  -- `c₂(a, v) = -c₂(v, a) = -c(v) c(a) - ⟪a, v⟫`, by the Clifford relation.
+  have hcc (a : V) (y : W) : ρ (bivector Q a v) y = -ρ (ι Q v) (ρ (ι Q a) y) - ⟪a, v⟫ • y := by
+    have hpolar : QuadraticMap.polar Q v a = -2 * ⟪v, a⟫ := by
+      simp only [QuadraticMap.polar, hQ, norm_add_sq_real]
+      ring
+    have h : ρ (ι Q v) (ρ (ι Q a) y) = ρ (bivector Q v a) y - ⟪v, a⟫ • y := by
+      rw [← mul_apply_eq_comp, ← map_mul, ι_mul_ι_eq_bivector_add, hpolar, map_add, map_smul,
+        AlgHom.commutes, LinearMap.add_apply, LinearMap.smul_apply, Module.algebraMap_end_apply,
+        smul_smul, invOf_eq_inv]
+      module
+    rw [bivector_swap Q v a, map_neg, LinearMap.neg_apply, h, real_inner_comm]
+    abel
+  simp only [hcc, map_sum, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
 
 /-- **The Clifford action of a two-vector as a double sum.** For a Clifford module of
 `Q v = -‖v‖²`, `∑ⱼ ∑ₖ ⟪x, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) z = 2 c₂(x) z`. Read with `⟪x, eⱼ ∧ eₖ⟫ = F(eⱼ, eₖ)`
