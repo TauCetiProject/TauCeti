@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Hom
-public import TauCeti.Algebra.Cluster.CoefficientSemifield.WithZero
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
 public import TauCeti.Algebra.Tropical.Basic
 public import Mathlib.Algebra.Order.Group.Int
@@ -31,9 +30,7 @@ homomorphisms. In contrast, `InfTropical.reindex` preserves both operations.
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Definition 2.2.
 
 The group evaluation reuses `freeAbelianCharEquiv`; finite exponents and relabelling reuse
-Mathlib's `Finsupp.equivFunOnFinite` and `Equiv` reindexing. Also included is the ring
-identification `MinTropical.withZeroEquiv` between `WithZero (MinTropical Γ)` and
-`MinTropical (WithTop Γ)`.
+Mathlib's `Finsupp.equivFunOnFinite` and `Equiv` reindexing.
 -/
 
 public section
@@ -114,6 +111,12 @@ powers of the chosen coordinates. -/
 theorem eval_ofAdd {Q : Type*} [CommGroup Q] (q : J → Q) (a : J →₀ ℤ) :
     eval q (InfTropical.ofAdd a) = a.prod (fun j n ↦ q j ^ n) :=
   freeAbelianCharEquiv_symm_apply_ofAdd q a
+
+/-- On a finite index type, tropical evaluation is the product over all coordinates. -/
+theorem eval_eq_prod [Fintype J] {Q : Type*} [CommGroup Q] (q : J → Q) (a : Trop J) :
+    eval q a = ∏ j, q j ^ a.toAdd j := by
+  conv_lhs => rw [← InfTropical.ofAdd_toAdd a]
+  rw [eval_ofAdd, Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _]
 
 /-- Group evaluation sends each tropical generator to its chosen coordinate. -/
 @[simp]
@@ -283,37 +286,3 @@ example : InfTropical.reindex (Equiv.swap (0 : Fin 2) 1)
 end Trop
 
 end TauCeti
-
-namespace MinTropical
-
-variable {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
-
-/-- Adjoining zero to min-tropical coefficients is the same as adding an infinite exponent. -/
-def withZeroEquiv : WithZero (MinTropical Γ) ≃+* MinTropical (WithTop Γ) :=
-  let e : WithZero (MinTropical Γ) ≃ MinTropical (WithTop Γ) :=
-    (Equiv.optionCongr tropEquiv.symm).trans tropEquiv
-  have hzero : e 0 = 0 := rfl
-  have hcoe (a : MinTropical Γ) : e a = trop (↑(untrop a) : WithTop Γ) := rfl
-  { e with
-    map_mul' := by
-      intro a b
-      induction a using WithZero.recZeroCoe <;> induction b using WithZero.recZeroCoe <;>
-        simp [hzero, hcoe, ← WithZero.coe_mul]
-    map_add' := by
-      intro a b
-      induction a using WithZero.recZeroCoe <;> induction b using WithZero.recZeroCoe <;>
-        simp [hzero, hcoe, ← WithZero.coe_add, ← trop_min] }
-
-/-- The comparison retains every finite exponent. -/
-@[simp]
-theorem withZeroEquiv_coe (a : MinTropical Γ) :
-    withZeroEquiv (a : WithZero (MinTropical Γ)) = trop (↑(untrop a) : WithTop Γ) :=
-  (rfl)
-
-/-- The inverse comparison sends a finite exponent to the corresponding tropical coefficient. -/
-@[simp]
-theorem withZeroEquiv_symm_trop (a : Γ) :
-    withZeroEquiv.symm (trop (a : WithTop Γ)) = (trop a : WithZero (MinTropical Γ)) :=
-  (rfl)
-
-end MinTropical

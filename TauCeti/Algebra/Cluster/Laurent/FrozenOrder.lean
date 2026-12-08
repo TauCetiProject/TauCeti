@@ -55,6 +55,18 @@ theorem subtractionFreeCoordinate_nil (s : YSeed K (Trop J)) (k : K) :
     s.subtractionFreeCoordinate [] k = Qsf.X (Sum.inl k) := by
   simp [subtractionFreeCoordinate_def]
 
+/-- Appending a mutation applies normalized exchange at the Y-seed reached by the word. -/
+theorem subtractionFreeCoordinate_append_singleton (s : YSeed K (Trop J)) (w : List K) (k : K) :
+    s.subtractionFreeCoordinate (w ++ [k]) =
+      (s.mutationWord w).pointMutation (Trop.eval fun j ↦ Qsf.X (Sum.inr j)) k
+        (s.subtractionFreeCoordinate w) := by
+  have coordinate (v : List K) :
+      s.subtractionFreeCoordinate v =
+        s.pointMutationWordEquiv (Trop.eval fun j ↦ Qsf.X (Sum.inr j)) v
+          (fun i ↦ Qsf.X (Sum.inl i)) :=
+    funext (s.subtractionFreeCoordinate_def v)
+  simp [coordinate, pointMutationWordEquiv_append, mutationWord_eq_foldl]
+
 /-- If all mutable tropical coordinates are one, each exchange leaves them one when the
 coefficient map reads just one frozen exponent. -/
 private theorem pointMutation_one_frozen (s : YSeed K (Trop J)) (f : J) (k : K) :
@@ -63,8 +75,9 @@ private theorem pointMutation_one_frozen (s : YSeed K (Trop J)) (f : J) (k : K) 
   funext i
   obtain rfl | hi := eq_or_ne i k
   · apply untrop_injective
-    simp [pointExchange_def, -Trop.untrop_eval_trop, Trop.untrop_eval_single, InfTropical.toAdd_add,
-      min_def]
+    simp only [pointMutation_self, pointExchange_def, one_zpow, Finset.prod_const_one, mul_one,
+      div_one, untrop_div, untrop_add, untrop_one, Trop.untrop_eval_single, Int.zsmul_eq_mul,
+      InfTropical.toAdd_add, InfTropical.toAdd_one, Finsupp.inf_apply, Finsupp.zero_apply, sub_self]
   · simp [pointMutation_of_ne _ _ hi]
 
 private theorem pointMutationWordEquiv_one_frozen (s : YSeed K (Trop J)) (f : J) (w : List K) :

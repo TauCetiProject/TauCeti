@@ -98,8 +98,9 @@ def fractionWeightValuation : AddValuation F (WithTop Γ) :=
 theorem fractionWeightValuation_algebraMap (p : AddMonoidAlgebra R M) :
     fractionWeightValuation R w (algebraMap (AddMonoidAlgebra R M) F p) =
       weightValuation w p := by
-  exact Valuation.extendToLocalization_apply_map_apply (Γ := Multiplicative (WithTop Γ)ᵒᵈ)
-    _ (nonZeroDivisors_le_weightValuation_primeCompl w) F p
+  simp only [fractionWeightValuation, AddValuation.ofValuation_apply,
+    Valuation.extendToLocalization_apply_map_apply, AddValuation.toValuation_apply,
+    toAdd_ofAdd, OrderDual.ofDual_toDual]
 
 /-- The value of a nonzero fraction is the least weight in its numerator minus that in its
 denominator. -/

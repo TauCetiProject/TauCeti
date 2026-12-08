@@ -142,33 +142,19 @@ theorem pointMutation_self_geometric [Fintype K] [DecidableEq K] [Fintype J]
     s.pointMutation (Trop.eval z) k x k =
       ((∏ i : K ⊕ J, Sum.elim x z i ^ (s.toExtendedMatrix.matrix i k)⁺) +
         ∏ i : K ⊕ J, Sum.elim x z i ^ (-s.toExtendedMatrix.matrix i k)⁺) / x k := by
-  have heval (a : Trop J) : Trop.eval z a = ∏ j, z j ^ a.toAdd j := by
-    conv_lhs => rw [← InfTropical.ofAdd_toAdd a]
-    rw [Trop.eval_ofAdd, Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _]
-  have hpos : Trop.eval z (s.coefficient k / (s.coefficient k + 1)) =
-      ∏ j, z j ^ ((s.coefficient k).toAdd j)⁺ := by
-    rw [heval]
-    apply Finset.prod_congr rfl fun j _ ↦ ?_
-    congr 1
-    simp only [InfTropical.toAdd_div, InfTropical.toAdd_add, InfTropical.toAdd_one,
-      Finsupp.inf_apply, Finsupp.sub_apply, Finsupp.zero_apply]
-    have h := posPart_sub_negPart ((s.coefficient k).toAdd j)
-    rw [negPart_eq_neg_inf_zero] at h
-    omega
-  have hneg : Trop.eval z (s.coefficient k + 1)⁻¹ =
-      ∏ j, z j ^ (-(s.coefficient k).toAdd j)⁺ := by
-    rw [heval]
-    apply Finset.prod_congr rfl fun j _ ↦ ?_
-    congr 1
-    simp only [InfTropical.toAdd_inv, InfTropical.toAdd_add, InfTropical.toAdd_one,
-      Finsupp.inf_apply, Finsupp.neg_apply, Finsupp.zero_apply]
-    exact (negPart_eq_neg_inf_zero _).symm
-  rw [pointMutation_self, pointExchange_def, CoefficientSemifield.add_div,
-    mul_comm (Trop.eval z (s.coefficient k)),
-    mul_div_assoc, ← map_div, hpos, div_eq_mul_inv (∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺),
-    ← map_inv, hneg]
-  simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, toExtendedMatrix_matrix_inl,
-    toExtendedMatrix_matrix_inr]
+  rw [pointMutation_self, pointExchange_def, CoefficientSemifield.add_div]
+  calc
+    _ = ((∏ i, x i ^ (s.exchangeMatrix.matrix i k)⁺) *
+          Trop.eval z (s.coefficient k / (s.coefficient k + 1)) +
+        (∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺) *
+          Trop.eval z (s.coefficient k + 1)⁻¹) / x k := by
+      rw [map_div, map_inv]
+      simp only [div_eq_mul_inv, mul_comm, mul_assoc]
+    _ = _ := by
+      simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, toExtendedMatrix_matrix_inl,
+        toExtendedMatrix_matrix_inr, Trop.eval_eq_prod, InfTropical.toAdd_div_add_one,
+        InfTropical.toAdd_inv_add_one, posPart_def, Finsupp.sup_apply, Finsupp.neg_apply,
+        Finsupp.zero_apply]
 
 /-- Reading tropical exponents intertwines coefficient mutation with the actual extended
 matrix mutation. -/
