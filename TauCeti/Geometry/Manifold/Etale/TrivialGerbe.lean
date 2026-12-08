@@ -285,8 +285,11 @@ theorem invariantSections_orbibundle_eq_bot [NeZero (2 : 𝕜)] (I : ModelWithCo
   let := chartedSpaceObjects (H := H) K N
   let := chartedSpaceArrows (H := H) K N
   refine (Submodule.eq_bot_iff _).2 fun s hs ↦ ContMDiffSection.ext fun x ↦ ?_
+  -- The arrow `(k, 𝟙 x.2) : x ⟶ x` of the product category. Arrows of `SingleObj K` are by
+  -- definition the elements of `K` (Mathlib's `SingleObj.id_as_one` and `SingleObj.comp_as_mul`
+  -- use the same identification), so `k` is an arrow `x.1 ⟶ x.1`.
   simpa using (orbibundle K N I n σ).eq_zero_of_mem_invariantSections_of_act_eq_neg hs
-    (show x ⟶ x from (k, 𝟙 x.2)) fun v ↦ by simp [hk]
+    (Prod.mkHom (X₁ := x.1) (X₂ := x.1) k (𝟙 x.2)) fun v ↦ by simp [hk]
 
 end Orbibundle
 
