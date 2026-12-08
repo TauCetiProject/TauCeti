@@ -17,16 +17,15 @@ import Mathlib.Analysis.Convex.Topology
 /-!
 # Linear overestimation of the natural interval extension
 
-On the sub-boxes of a reference box on which the natural interval extension of an expression
-is admissible, and on which every unary function is Lipschitz on its argument enclosure, the
-width of the extension is at most a constant times the largest input width. Every value of
-the extension is within the same bound of every value attained by the expression on the box.
+For finitely indexed boxes, suppose the natural interval extension of an expression is
+admissible on a reference box and every unary function is Lipschitz on its argument enclosure.
+On every sub-box, the width of the extension is at most a constant times the sup norm of the
+coordinate widths. This norm is zero when the index type is empty. Every value of the extension
+is within the same bound of every value attained by the expression on the sub-box.
 
-The constant is built by induction on the expression: a variable contributes `1`, a constant
-`0`, a unary function its Lipschitz constant times the constant of its argument, and each
-arithmetic operation a Lipschitz constant on the product of the reference enclosures of its
-operands. Those enclosures are compact intervals and every divisor enclosure avoids `0`, so
-the operation is `C¹` there and hence Lipschitz.
+The constant is uniform over all sub-boxes of the reference box. Thus refining the box so that
+the sup norm of its coordinate widths tends to zero also makes the enclosure width and its
+distance from any attained value tend to zero.
 
 ## Main definitions
 
@@ -108,6 +107,22 @@ the extension of `a`. -/
 
 end Unfold
 
+/-- The Lipschitz condition passes to smaller boxes. -/
+theorem LipschitzOnEnclosures.mono {e : IntervalExpr ι} {X Y : ι → NonemptyInterval ℝ}
+    (h : e.LipschitzOnEnclosures Y) (hXY : ∀ i, X i ≤ Y i) :
+    e.LipschitzOnEnclosures X := by
+  induction e with
+  | var i => exact lipschitzOnEnclosures_var X i
+  | const c => exact lipschitzOnEnclosures_const X c
+  | add a b ha hb | sub a b ha hb | mul a b ha hb | div a b ha hb =>
+    simp only [lipschitzOnEnclosures_add_iff, lipschitzOnEnclosures_sub_iff,
+      lipschitzOnEnclosures_mul_iff, lipschitzOnEnclosures_div_iff] at h ⊢
+    exact ⟨ha h.1, hb h.2⟩
+  | unary f dom a ha =>
+    simp only [lipschitzOnEnclosures_unary_iff] at h ⊢
+    obtain ⟨K, hK⟩ := h.2
+    exact ⟨ha h.1, K, hK.mono (a.enclosure_mono hXY)⟩
+
 /-- A binary operation that is `C¹` on the product of the natural extensions of two admissible
 expressions is Lipschitz there, since these extensions are compact intervals. -/
 private theorem exists_lipschitzOnWith_image2 {g : ℝ → ℝ → ℝ} {a b : IntervalExpr ι}
@@ -122,8 +137,8 @@ private theorem exists_lipschitzOnWith_image2 {g : ℝ → ℝ → ℝ} {a b : I
 variable [Fintype ι]
 
 /-- A binary operation that is Lipschitz on the product of the natural extensions of two
-expressions over `X` preserves a linear bound of the width of the extension by the largest input
-width on the sub-boxes of `X`. -/
+expressions over `X` preserves a linear bound of the width of the extension by the sup norm
+of the coordinate widths on the sub-boxes of `X`. -/
 private theorem exists_image2_width_le {g : ℝ → ℝ → ℝ} {a b : IntervalExpr ι}
     {X : ι → NonemptyInterval ℝ}
     (hg : ∃ K, LipschitzOnWith K (fun p : ℝ × ℝ ↦ g p.1 p.2) (a.enclosure X ×ˢ b.enclosure X))
@@ -139,21 +154,25 @@ private theorem exists_image2_width_le {g : ℝ → ℝ → ℝ} {a b : Interval
   obtain ⟨C, hC, hCa⟩ := hA
   obtain ⟨D, -, hDb⟩ := hB
   refine ⟨K * max C D, by positivity, ?_⟩
-  rintro Y hY _ ⟨x, hx, y, hy, rfl⟩ _ ⟨u, hu, v, hv, rfl⟩
+  intro Y hY s hs t ht
+  obtain ⟨x, hx, y, hy, rfl⟩ := Set.mem_image2.mp hs
+  obtain ⟨u, hu, v, hv, rfl⟩ := Set.mem_image2.mp ht
   have hd : dist (x, y) (u, v) ≤ max C D * ‖fun i ↦ (Y i).length‖ := by
     rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
     exact max_le
       ((hCa Y hY x hx u hu).trans (by gcongr; exact le_max_left C D))
       ((hDb Y hY y hy v hv).trans (by gcongr; exact le_max_right C D))
   rw [← Real.dist_eq, mul_assoc]
-  exact (hK.dist_le_mul (x, y) ⟨a.enclosure_mono hY hx, b.enclosure_mono hY hy⟩
-    (u, v) ⟨a.enclosure_mono hY hu, b.enclosure_mono hY hv⟩).trans (by gcongr)
+  exact (hK.dist_le_mul (x, y)
+    (Set.mem_prod.mpr ⟨a.enclosure_mono hY hx, b.enclosure_mono hY hy⟩)
+    (u, v) (Set.mem_prod.mpr ⟨a.enclosure_mono hY hu, b.enclosure_mono hY hv⟩)).trans
+      (by gcongr)
 
 /-- **Linear overestimation of the natural extension.** Let the natural extension of `e` be
 admissible on the reference box `X`, with every unary function Lipschitz on its argument
 enclosure over `X`. Then there is `L ≥ 0` such that, on every sub-box `Y ≤ X`, any two values
-of the natural extension differ by at most `L` times the largest width of the intervals of
-`Y`. -/
+of the natural extension differ by at most `L` times the sup norm of the coordinate widths
+of `Y`. -/
 theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInterval ℝ)
     (h : e.Admissible X) (hL : e.LipschitzOnEnclosures X) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ Y : ι → NonemptyInterval ℝ, (∀ i, Y i ≤ X i) →
@@ -161,9 +180,11 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
   induction e with
   | var i =>
     refine ⟨1, zero_le_one, fun Y _ s hs t ht ↦ ?_⟩
-    simp only [enclosure_var, SetLike.mem_coe] at hs ht
+    simp only [enclosure_var, NonemptyInterval.coe_def] at hs ht
+    have hd : dist s t ≤ (Y i).length := by
+      simpa only [NonemptyInterval.length] using Real.dist_le_of_mem_Icc hs ht
     rw [one_mul, ← Real.dist_eq]
-    exact (Real.dist_le_of_mem_Icc hs ht).trans
+    exact hd.trans
       ((le_abs_self _).trans (norm_le_pi_norm (fun j ↦ (Y j).length) i))
   | const c =>
     refine ⟨0, le_rfl, fun Y _ s hs t ht ↦ ?_⟩
@@ -171,12 +192,14 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
     simp [hs, ht]
   | add a b ha hb =>
     simp only [admissible_add_iff, lipschitzOnEnclosures_add_iff, enclosure_add] at h hL ⊢
-    exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
-      (contDiff_fst.add contDiff_snd).contDiffOn) (ha h.1 hL.1) (hb h.2 hL.2)
+    exact exists_image2_width_le
+      ⟨_, (LipschitzWith.prod_fst.add LipschitzWith.prod_snd).lipschitzOnWith⟩
+      (ha h.1 hL.1) (hb h.2 hL.2)
   | sub a b ha hb =>
     simp only [admissible_sub_iff, lipschitzOnEnclosures_sub_iff, enclosure_sub] at h hL ⊢
-    exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
-      (contDiff_fst.sub contDiff_snd).contDiffOn) (ha h.1 hL.1) (hb h.2 hL.2)
+    exact exists_image2_width_le
+      ⟨_, (LipschitzWith.prod_fst.sub LipschitzWith.prod_snd).lipschitzOnWith⟩
+      (ha h.1 hL.1) (hb h.2 hL.2)
   | mul a b ha hb =>
     simp only [admissible_mul_iff, lipschitzOnEnclosures_mul_iff, enclosure_mul] at h hL ⊢
     exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
@@ -184,7 +207,8 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
   | div a b ha hb =>
     simp only [admissible_div_iff, lipschitzOnEnclosures_div_iff, enclosure_div] at h hL ⊢
     exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2.1
-      (contDiff_fst.contDiffOn.div contDiff_snd.contDiffOn fun p hp hz ↦ h.2.2 (hz ▸ hp.2)))
+      (contDiff_fst.contDiffOn.div contDiff_snd.contDiffOn fun p hp hz ↦
+        h.2.2 (hz ▸ (Set.mem_prod.mp hp).2)))
       (ha h.1 hL.1) (hb h.2.1 hL.2)
   | unary f dom a ha =>
     simp only [admissible_unary_iff, lipschitzOnEnclosures_unary_iff] at h hL
@@ -202,8 +226,8 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
     exact hCa Y hY x hx y hy
 
 /-- Under the hypotheses of `exists_enclosure_width_le`, there is `L ≥ 0` such that, on every
-sub-box `Y ≤ X`, the diameter of the natural extension is at most `L` times the largest width
-of the intervals of `Y`. -/
+sub-box `Y ≤ X`, the diameter of the natural extension is at most `L` times the sup norm
+of the coordinate widths of `Y`. -/
 theorem exists_diam_enclosure_le (e : IntervalExpr ι) (X : ι → NonemptyInterval ℝ)
     (h : e.Admissible X) (hL : e.LipschitzOnEnclosures X) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ Y : ι → NonemptyInterval ℝ, (∀ i, Y i ≤ X i) →
@@ -215,8 +239,8 @@ theorem exists_diam_enclosure_le (e : IntervalExpr ι) (X : ι → NonemptyInter
 
 /-- **Distance from the natural extension to the range.** Under the hypotheses of
 `exists_enclosure_width_le`, there is `L ≥ 0` such that every value of the natural extension
-on a sub-box `Y ≤ X` is within `L` times the largest input width of every value attained by `e`
-on that sub-box. -/
+on a sub-box `Y ≤ X` differs from every value attained by `e` on that sub-box by at most `L`
+times the sup norm of the coordinate widths of `Y`. -/
 theorem exists_abs_sub_eval_le (e : IntervalExpr ι)
     (X : ι → NonemptyInterval ℝ) (h : e.Admissible X) (hL : e.LipschitzOnEnclosures X) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ Y : ι → NonemptyInterval ℝ, (∀ i, Y i ≤ X i) →
