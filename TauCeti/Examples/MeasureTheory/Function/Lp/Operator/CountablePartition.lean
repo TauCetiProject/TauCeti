@@ -46,9 +46,10 @@ open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti.Examples
 
-/-- **An invariant mean on `L∞(ℤ)`.** There is a positive continuous linear functional on `L∞` of
-counting measure on `ℤ` which takes the constant `1` to `1` and vanishes on every class with
-finite support. -/
+/-- **A positive functional on `L∞(ℤ)` vanishing on finitely supported classes.** There is a
+positive continuous linear functional on `L∞` of counting measure on `ℤ` which takes the constant
+`1` to `1` and vanishes on every class with finite support. It is built from an invariant mean on
+`ℤ`. -/
 theorem exists_positive_functional_lpTop_int :
     ∃ φ : Lp ℝ ∞ (Measure.count : Measure ℤ) →L[ℝ] ℝ,
       (∀ f : Lp ℝ ∞ (Measure.count : Measure ℤ), (∀ n, 0 ≤ f n) → 0 ≤ φ f) ∧

@@ -40,8 +40,7 @@ namespace TauCeti
 
 namespace Mean
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [DiscreteTopology G]
-  [Infinite G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [DiscreteTopology G] [Infinite G]
 
 /-- On an infinite discrete group, a left-invariant mean vanishes on every finitely supported
 function. -/
@@ -63,8 +62,7 @@ end Mean
 
 namespace AddMean
 
-variable {A : Type*} [AddGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A]
-  [DiscreteTopology A] [Infinite A]
+variable {A : Type*} [AddGroup A] [TopologicalSpace A] [DiscreteTopology A] [Infinite A]
 
 /-- On an infinite discrete additive group, a left-invariant additive mean vanishes on every
 finitely supported function. -/
