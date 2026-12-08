@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
+import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -16,7 +17,8 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 On the Fock module `MvPolynomial (I × I') K` of the dual pair `(U(p, q), U(r, s))`
 (`TauCeti/Algebra/Lie/GeneralLinear/Oscillator/DualPair.lean`), with signs `ε` on the rows and
 `ε'` on the columns, a compact matrix unit `E a b` of the rows, `ε a = ε b`, acts as the difference
-of two polarisations (`TauCeti.fockRowHom_single_apply_of_eq`):
+of two polarisations (`TauCeti.fockRowHom_single_apply_of_eq`, in
+`TauCeti/Algebra/Lie/GeneralLinear/Oscillator/Highest.lean`):
 
 `E a b P = ∑_{c even} z a c ∂ P / ∂ z b c - ∑_{c odd} z b c ∂ P / ∂ z a c + δ a b ν₀ a P`,
 
@@ -34,7 +36,8 @@ to have one parity, the first step towards the uniqueness of joint harmonics.
 
 ## Main results
 
-* `TauCeti.fockRowHom_single_apply_of_eq`: the compact matrix units as polarisations.
+* `TauCeti.polarizations_eq_of_fockRowHom_eq_zero`: the two polarisations of a compact matrix
+  unit killing `P` agree.
 * `TauCeti.fischerRe_polarizations`, `TauCeti.sum_fischerRe_polarizations_eq_zero`: the Fischer
   pairing of the two polarisations as a sum of pairings of second derivatives, and the vanishing
   of its sum over a block of rows for `P` killed by the Laplacians of the columns.
@@ -53,8 +56,7 @@ to have one parity, the first step towards the uniqueness of joint harmonics.
   `src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`:
   `New.DiscreteSeries.inner_polarization_eq_zero`,
   `New.DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive` and
-  `New.DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive`, with
-  `New.Fischer.oscRows_E_eq_polarization_sub` of `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`.
+  `New.DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive`.
   There the argument uses the Fischer inner product over `ℂ`; here its real part, over `ℝ` or
   `ℂ`.
 -/
@@ -70,44 +72,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {I I' : Type*} [Fintype I] [DecidableEq I] [Fintype I'] [DecidableEq I']
   {ε : I → Bool} {ε' : I' → Bool}
 
-/-- **Compact matrix units as polarisations.** For rows `a`, `b` of one sign, the matrix unit
-`E a b` sends `P` to `∑ z a c ∂ P / ∂ z b c` over the columns `c` of the sign of `a`, minus
-`∑ z b c ∂ P / ∂ z a c` over the other columns, plus, if `a = b`, the weight
-`(#{c | ε a = ε' c} - #{c | ε a ≠ ε' c}) / 2` of the vacuum times `P`. -/
-theorem fockRowHom_single_apply_of_eq {K : Type*} [Field K] [NeZero (2 : K)] {a b : I}
-    (hab : ε a = ε b) (P : MvPolynomial (I × I') K) :
-    fockRowHom K ε ε' (single a b 1) P =
-      ∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P -
-        ∑ c with ε a ≠ ε' c, X (b, c) * pderiv (a, c) P +
-          (if a = b then ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 else 0) • P := by
-  have h_term (c : I') : oscRaise K (IsEvenPair ε ε') (a, c)
-      (oscLower K (IsEvenPair ε ε') (b, c) P) = if ε a = ε' c then X (a, c) * pderiv (b, c) P
-        else -(X (b, c) * pderiv (a, c) P) - if a = b then P else 0 := by
-    by_cases hc : ε a = ε' c
-    · rw [oscLower_apply_of_pos (isEvenPair_iff.2 (hab ▸ hc)),
-        oscRaise_apply_of_pos (isEvenPair_iff.2 hc), ite_eq_left_of_eq_true _ _ (eq_true hc)]
-    · rw [oscLower_apply_of_neg (fun h ↦ hc (hab.trans (isEvenPair_iff.1 h))),
-        oscRaise_apply_of_neg (fun h ↦ hc (isEvenPair_iff.1 h)),
-        ite_eq_right_of_eq_false _ _ (eq_false hc), Derivation.leibniz, pderiv_X, smul_eq_mul]
-      obtain rfl | hne := eq_or_ne a b
-      · simp only [Pi.single_eq_same, ite_true]
-        ring
-      · simp [hne]
-  have h_card : (#{c | ε a = ε' c} : K) + #{c | ε a ≠ ε' c} = Fintype.card I' := by
-    rw [← Nat.cast_add, card_filter_add_card_filter_not, card_univ]
-  rw [fockRowHom_single, LinearMap.add_apply, LinearMap.sum_apply]
-  simp only [mul_apply_eq_comp, h_term, sum_ite]
-  obtain rfl | hne := eq_or_ne a b
-  · simp only [ite_true, sum_sub_distrib, sum_neg_distrib, sum_const, LinearMap.smul_apply,
-      one_apply_eq_self]
-    rw [← h_card, ← Nat.cast_smul_eq_nsmul K]
-    simp only [ne_eq]
-    generalize (#{c | ε a = ε' c} : K) = x
-    generalize (#{c | ¬ε a = ε' c} : K) = y
-    match_scalars <;> field_simp
-    ring
-  · simp [hne, sub_eq_add_neg]
-
 /-- On the diagonal, if `E a a` acts on `P` by `ν₀ a + k`, where `ν₀` is the weight of the vacuum,
 then `E P = E' P + k P` for the Euler operators `E`, `E'` of the variables `z a c` that are even,
 resp. odd. -/
@@ -121,6 +85,16 @@ theorem sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul {K : Type*} [Field K] [NeZ
   simp only [↓reduceIte] at h
   rw [← sub_eq_iff_eq_add']
   exact add_right_cancel h
+
+/-- If `E a b` kills `P` (`ε a = ε b`, `a ≠ b`), its two polarisations agree. -/
+theorem polarizations_eq_of_fockRowHom_eq_zero {K : Type*} [Field K] [NeZero (2 : K)]
+    {P : MvPolynomial (I × I') K} {a b : I} (hab : ε a = ε b) (hne : a ≠ b)
+    (h : fockRowHom K ε ε' (single a b 1) P = 0) :
+    ∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P =
+      ∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P := by
+  rw [fockRowHom_single_apply_of_eq hab] at h
+  simp only [hne, ↓reduceIte, zero_smul, add_zero, sub_eq_zero] at h
+  exact h.symm
 
 section RCLike
 
@@ -168,15 +142,6 @@ theorem sum_fischerRe_polarizations_eq_zero (a : I) {P : MvPolynomial (I × I') 
   rw [← map_sum, h_col, h_lap d c fun h ↦ hd' (hc'.trans h.symm), map_zero]
 
 variable {α : Type*} [LinearOrder α] {l : I → α} {ν : I → K} {P : MvPolynomial (I × I') K}
-
-/-- If `E a b` kills `P` (`ε a = ε b`, `a ≠ b`), its two polarisations agree. -/
-theorem polarizations_eq_of_fockRowHom_eq_zero {a b : I} (hab : ε a = ε b) (hne : a ≠ b)
-    (h : fockRowHom K ε ε' (single a b 1) P = 0) :
-    ∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P =
-      ∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P := by
-  rw [fockRowHom_single_apply_of_eq hab] at h
-  simp only [hne, ↓reduceIte, zero_smul, add_zero, sub_eq_zero] at h
-  exact h.symm
 
 /-- **The two polarisations are orthogonal.** Let `P` be a `K`-highest vector of the rows for an
 injective order `l`, killed by the Laplacians of the columns. For rows `a`, `b` of one sign, the
@@ -233,14 +198,14 @@ theorem pderiv_eq_zero_of_not_isEvenPair (hl : Function.Injective l)
     (hP : IsKHighest (fockRowHom K ε ε') ε l ν P)
     (h_lap : ∀ c d, ε' c ≠ ε' d → fockColLower K ε ε' c d P = 0) {a : I} {k : ℝ} (hk : 0 ≤ k)
     (ha : ν a = ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 + k) {c : I'}
-    (hc : ε a ≠ ε' c) :
+    (hc : ¬IsEvenPair ε ε' (a, c)) :
     pderiv (a, c) P = 0 := by
   have h := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap (b := a) rfl
   rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul (by rw [hP.map_single_self_apply, ha])] at h
   exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv
     (T := ({c | ε a ≠ ε' c} : Finset I').map ⟨Prod.mk a, Prod.mk_right_injective a⟩) hk
     (by simpa only [sum_map, Function.Embedding.coeFn_mk] using h)
-    (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ c, hc⟩))
+    (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ c, isEvenPair_iff.not.1 hc⟩))
 
 /-- **The even variables of a row of nonpositive relative weight do not occur.** Let `P` be a
 `K`-highest vector of the rows for an injective order `l`, killed by the Laplacians of the
@@ -250,7 +215,7 @@ theorem pderiv_eq_zero_of_isEvenPair (hl : Function.Injective l)
     (hP : IsKHighest (fockRowHom K ε ε') ε l ν P)
     (h_lap : ∀ c d, ε' c ≠ ε' d → fockColLower K ε ε' c d P = 0) {a : I} {k : ℝ} (hk : k ≤ 0)
     (ha : ν a = ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 + k) {c : I'}
-    (hc : ε a = ε' c) :
+    (hc : IsEvenPair ε ε' (a, c)) :
     pderiv (a, c) P = 0 := by
   have h := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap (b := a) rfl
   have h_odd : ∑ d with ε a ≠ ε' d, X (a, d) * pderiv (a, d) P =
@@ -261,7 +226,7 @@ theorem pderiv_eq_zero_of_isEvenPair (hl : Function.Injective l)
   exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv
     (T := ({c | ε a = ε' c} : Finset I').map ⟨Prod.mk a, Prod.mk_right_injective a⟩)
     (neg_nonneg.2 hk) (by simpa only [sum_map, Function.Embedding.coeFn_mk] using h)
-    (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ c, hc⟩))
+    (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ c, isEvenPair_iff.1 hc⟩))
 
 end RCLike
 
