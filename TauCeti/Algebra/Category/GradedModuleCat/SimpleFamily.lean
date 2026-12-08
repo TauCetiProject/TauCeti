@@ -59,12 +59,10 @@ theorem GradedModuleCat.simple_of_isSimpleModule (M : GradedModuleCat.{v} 𝒜)
       rw [isIso_iff_bijective]
       exact ⟨(mono_iff_injective f).1 ‹_›, LinearMap.range_eq_top.1 hr⟩
 
-/-- A simple graded module has a nonzero homogeneous element. -/
-theorem GradedModuleCat.exists_ne_zero_mem_piece (M : GradedModuleCat.{v} 𝒜) [Simple M] :
+/-- A nontrivial graded module has a nonzero homogeneous element. -/
+theorem GradedModuleCat.exists_ne_zero_mem_piece (M : GradedModuleCat.{v} 𝒜) [Nontrivial M] :
     ∃ d, ∃ m ∈ M.grading.piece d, m ≠ 0 := by
-  obtain ⟨x, hx⟩ : ∃ x : M, x ≠ 0 := by
-    by_contra! h
-    exact id_ne_zero M (hom_ext (LinearMap.ext h))
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
   by_contra! h
   exact hx (DirectSum.Decomposition.inductionOn M.grading.piece (motive := fun y : M ↦ y = 0) rfl
     (fun y ↦ h _ y y.property) (fun _ _ hy hz ↦ by rw [hy, hz, add_zero]) x)

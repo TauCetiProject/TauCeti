@@ -164,6 +164,10 @@ homogeneous piece. -/
 private theorem exists_lowest_piece [Simple M] :
     ∃ e₀, M.grading.piece e₀ ≠ ⊥ ∧ ∀ p < e₀, M.grading.piece p = ⊥ := by
   classical
+  have : Nontrivial M := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact Simple.not_isZero M (GradedModuleCat.isZero_of_subsingleton M)
   obtain ⟨d₀, m₀, hm₀, hne⟩ := GradedModuleCat.exists_ne_zero_mem_piece M
   have hbdd : ∀ p, M.grading.piece p ≠ ⊥ → d₀ - 2 * n.choose 2 ≤ p := fun p hp ↦ by
     by_contra! hlt
