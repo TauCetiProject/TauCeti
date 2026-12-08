@@ -168,20 +168,6 @@ theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq 
   rw [mul_add, mul_sum, sum_congr rfl hterm, sum_add_distrib]
   ring
 
-/-- Evaluation of the homogenisation `∑ i ≤ n, C (f.coeff i) * (X ^ 2 + C q) ^ i * X ^ (n - i)` of
-a polynomial `f` of degree at most `n`: at `x` with `x * y = q` it is `x ^ n * f(x + y)`. -/
-private theorem aeval_sum_C_mul_pow {A : Type*} [CommRing A] {f : ℤ[X]} {n : ℕ}
-    (hf : f.natDegree ≤ n) {x y : A} (hxy : x * y = q) :
-    aeval x (∑ i ∈ range (n + 1), C (f.coeff i) * (X ^ 2 + C (q : ℤ)) ^ i * X ^ (n - i)) =
-      x ^ n * aeval (x + y) f := by
-  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hf), mul_sum, map_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hi : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
-  simp only [map_mul, map_pow, map_add, aeval_X, aeval_C, algebraMap_int_eq, Int.coe_castRingHom,
-    map_natCast, zsmul_eq_mul]
-  rw [← pow_sub_mul_pow x hi, ← hxy, show x ^ 2 + x * y = x * (x + y) by ring, mul_pow]
-  ring
-
 /-- **The defining identity of the real Weil polynomial**, as a polynomial identity: for `0 < q`
 and `P` symmetric of genus `g`,
 `P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`. This is
@@ -192,9 +178,17 @@ theorem realWeilPolynomial_spec (hq : 0 < q) (hP : IsWeilSymmetric q g P) :
   refine Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
     (eq_of_infinite_eval_eq _ _ (Set.Infinite.mono (fun x (hx : x ∈ ({0}ᶜ : Set ℚ)) ↦ ?_)
       (Set.finite_singleton (0 : ℚ)).infinite_compl))
-  have hxy : x * (q / x) = (q : ℚ) := mul_div_cancel₀ _ (Set.mem_compl_singleton_iff.1 hx)
+  obtain ⟨y, hxy⟩ : ∃ y : ℚ, x * y = q :=
+    ⟨q / x, mul_div_cancel₀ _ (Set.mem_compl_singleton_iff.1 hx)⟩
+  -- both sides take the value `x ^ g * h_P(x + y)` at `x`
   simp only [Set.mem_ofPred_eq, eval_map_algebraMap]
-  rw [hP.aeval_eq_pow_mul_aeval_add hq hxy,
-    aeval_sum_C_mul_pow (natDegree_realWeilPolynomial_le q g P) hxy]
+  rw [hP.aeval_eq_pow_mul_aeval_add hq hxy, aeval_eq_sum_range' (n := g + 1)
+    (Nat.lt_succ_of_le (natDegree_realWeilPolynomial_le q g P)), mul_sum, map_sum]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ g := Nat.lt_succ_iff.1 (mem_range.1 hi)
+  simp only [map_mul, map_pow, map_add, aeval_X, aeval_C, algebraMap_int_eq, Int.coe_castRingHom,
+    map_natCast, zsmul_eq_mul]
+  rw [← pow_sub_mul_pow x hi, ← hxy, show x ^ 2 + x * y = x * (x + y) by ring, mul_pow]
+  ring
 
 end TauCeti
