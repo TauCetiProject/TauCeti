@@ -71,6 +71,9 @@ approximants of level `n` of the scheme `A`. -/
 def approxError (n : ℕ) (f : X) : ℝ≥0∞ :=
   ⨅ a ∈ A.level n, N (f - a)
 
+theorem approxError_def (n : ℕ) (f : X) : A.approxError n f = ⨅ a ∈ A.level n, N (f - a) :=
+  (rfl)
+
 variable {A} {n : ℕ} {f a : X} {r : ℝ≥0∞}
 
 /-- The error of best approximation is at most the error of any approximant of the level. -/
@@ -167,8 +170,8 @@ theorem approxError_add_rpow_le {ρ : ℝ} (hN : N.IsRhoNorm ρ) (hρ : 0 < ρ) 
         rw [add_sub_add_comm]
         exact hN.rpow_add_le _ _
 
-/-- Perturbing `f` by `f - g` changes the error of best approximation by at most the
-quasi-triangle constant: `E_n(f) ≤ K (E_n(g) + N (f - g))`. -/
+/-- The error of best approximation of `f` is controlled by that of `g` and the distance
+`N (f - g)`: `E_n(f) ≤ K (E_n(g) + N (f - g))`, with `K` the quasi-triangle constant of `N`. -/
 theorem approxError_le_mul_add (n : ℕ) (f g : X) :
     A.approxError n f ≤ N.K * (A.approxError n g + N (f - g)) := by
   simpa [add_comm (N (f - g))] using A.approxError_add_le 0 n (f - g) g
