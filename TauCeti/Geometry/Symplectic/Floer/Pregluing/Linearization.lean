@@ -534,16 +534,6 @@ theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V �
   simpa [hw, ← sub_eq_add_neg] using ω.floerJetCoeff_comp_add_right (fun p ↦ J p.2)
     (fun _ _ ↦ 0) (fun p ↦ H p.2) w (-R, 0) (s, t)
 
-/-- The slice velocity of the stationary cylinder `(s, t) ↦ x t` over an orbit `x` of `X_{H_t}` is
-`X_{H_t}(x t)`. -/
-private theorem fderiv_stationary_stdComplexLineImag (ω : SymplecticForm V)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (z : ℝ × ℝ) :
-    fderiv ℝ (fun p : ℝ × ℝ ↦ x p.2) z stdComplexLineImag =
-      ω.hamiltonianVectorField (H z.2) (x z.2) := by
-  have h : HasFDerivAt (fun p : ℝ × ℝ ↦ x p.2) _ z := (hx z.2).hasFDerivAt.comp z hasFDerivAt_snd
-  rw [h.fderiv]
-  simp [stdComplexLineImag]
-
 /-- **The coefficients on an end converge to those along the orbit.** If `u` converges in `C¹` to
 the stationary cylinder `(s, t) ↦ x t` over the orbit `x` along a filter `l` of `s`, uniformly in
 `t`, then the coefficient field on jets of the linearized operator of the datum `K = H_t dt` along
@@ -632,21 +622,27 @@ private theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
 /-! ### Domain-dependent data that are cylindrical near the glued ends -/
 
 /-- Translation by `(R, 0)` moves only the first coordinate. -/
-private theorem add_mk_zero_eq (z : ℝ × ℝ) (R : ℝ) : z + (R, 0) = (z.1 + R, z.2) :=
-  Prod.ext rfl (add_zero z.2)
+private theorem add_mk_zero_eq (z : ℝ × ℝ) (R : ℝ) : z + (R, 0) = (z.1 + R, z.2) := by
+  ext <;> simp
+
+/-- Translation by `-(R, 0)` moves only the first coordinate. -/
+private theorem sub_mk_zero_eq (z : ℝ × ℝ) (R : ℝ) : z - (R, 0) = (z.1 - R, z.2) := by
+  ext <;> simp
 
 /-- Translation by `(-R, 0)` is translation by `-(R, 0)`. -/
 private theorem add_neg_mk_zero_eq (z : ℝ × ℝ) (R : ℝ) : z + (-R, 0) = z - (R, 0) := by
   rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
 
-/-- Where the data `(J', K_s, K_t)` are the cylindrical data `(J_t, 0, H_t)`, the coefficient field
-on jets along `w` is that of the cylindrical datum `K = H_t dt`. -/
-private theorem floerJetCoeff_eq_of_cylindrical {J' : ℝ × ℝ → V → V →L[ℝ] V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} (w : ℝ × ℝ → V) {z : ℝ × ℝ}
-    (h : J' z = J z.2 ∧ Ks z = 0 ∧ Kt z = H z.2) :
-    ω.floerJetCoeff J' Ks Kt w z =
-      ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w z :=
-  ω.floerJetCoeff_congr_data w h.1 h.2.1 h.2.2
+omit [FiniteDimensional ℝ V] in
+/-- **The cylindrical data are their own translates.** For every `R`, the cylindrical data
+`(J_t, 0, H_t)` are their translates by `R` on `s < 0` and by `-R` on `s ≥ 0`, as the
+domain-dependent gluing theorems require of the data along the pre-glued map. -/
+theorem eventually_cylindricalData_translate (J : ℝ → V → V →L[ℝ] V) (H : ℝ → V → ℝ) :
+    (∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
+      J z.2 = J (z + (R, 0)).2 ∧ (0 : V → ℝ) = 0 ∧ H z.2 = H (z + (R, 0)).2) ∧
+    ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, 0 ≤ z.1 →
+      J z.2 = J (z - (R, 0)).2 ∧ (0 : V → ℝ) = 0 ∧ H z.2 = H (z - (R, 0)).2 :=
+  ⟨.of_forall fun _ _ _ ↦ by simp, .of_forall fun _ _ _ ↦ by simp⟩
 
 /-- If `w` agrees near `z` with the translate `w'(· + a)`, then its coefficient field at `z`, for
 data agreeing at `z` with the data of `w'` translated by `a`, is that along `w'` at `z + a`. -/
@@ -712,8 +708,9 @@ private theorem eventually_floerJetCoeff_preglue_sub_eq
       have hc := hSu _ hsu z.2
       obtain ⟨h₁, h₂, h₃⟩ := hRu z hs
       rw [add_mk_zero_eq] at h₁ h₂ h₃ ⊢
-      rw [floerJetCoeff_eq_of_cylindrical _ ⟨h₁.trans hc.1, h₂.trans hc.2.1, h₃.trans hc.2.2⟩,
-        floerJetCoeff_eq_of_cylindrical (z := (z.1 + R, z.2)) u hc]
+      congr 1
+      · exact ω.floerJetCoeff_congr_data _ (h₁.trans hc.1) (h₂.trans hc.2.1) (h₃.trans hc.2.2)
+      · exact ω.floerJetCoeff_congr_data u hc.1 hc.2.1 hc.2.2
     · -- Far from the neck `w_R` is the translate of `u`, and both differences vanish.
       have hz : z.1 < -1 := by linarith
       rw [floerJetCoeff_preglue_of_lt_neg_one hz (hRu z hs),
@@ -725,11 +722,11 @@ private theorem eventually_floerJetCoeff_preglue_sub_eq
     by_cases hsv : z.1 - R ≤ Sv
     · -- Near the neck the data of `v` at `z - (R, 0)`, and so those at `z`, are cylindrical.
       have hc := hSv _ hsv z.2
-      have hz : z - (R, 0) = (z.1 - R, z.2) := Prod.ext rfl (sub_zero z.2)
       obtain ⟨h₁, h₂, h₃⟩ := hRv z hs
-      rw [hz] at h₁ h₂ h₃ ⊢
-      rw [floerJetCoeff_eq_of_cylindrical _ ⟨h₁.trans hc.1, h₂.trans hc.2.1, h₃.trans hc.2.2⟩,
-        floerJetCoeff_eq_of_cylindrical (z := (z.1 - R, z.2)) v hc]
+      rw [sub_mk_zero_eq] at h₁ h₂ h₃ ⊢
+      congr 1
+      · exact ω.floerJetCoeff_congr_data _ (h₁.trans hc.1) (h₂.trans hc.2.1) (h₃.trans hc.2.2)
+      · exact ω.floerJetCoeff_congr_data v hc.1 hc.2.1 hc.2.2
     · -- Far from the neck `w_R` is the translate of `v`, and both differences vanish.
       have hz : 1 < z.1 := by linarith
       rw [floerJetCoeff_preglue_of_one_lt hz (hRv z hs),
@@ -853,9 +850,8 @@ theorem eventually_memLp_floerJetCoeff_preglue (ω : SymplecticForm V)
   ω.eventually_memLp_floerJetCoeff_preglue_of_eventually_eq (Jg := fun _ p ↦ J p.2)
     (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩) hMu hMv
-
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
+    hMu hMv
 
 section Exponent
 
@@ -942,8 +938,8 @@ theorem eventually_norm_floerSobolevOperator_preglue_sub_le (ω : SymplecticForm
   ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (Jg := fun _ p ↦ J p.2)
     (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩) hMu hMv hε
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
+    hMu hMv hε
 
 /-- **The linearized operator along the pre-glued map is bounded uniformly in `R`.** Under the
 hypotheses of `TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le`, for

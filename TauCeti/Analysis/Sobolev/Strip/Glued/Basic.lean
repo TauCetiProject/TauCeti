@@ -390,15 +390,8 @@ theorem memLp_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[�
       ∀ᵐ z ∂stripMeasure,
         ‖Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z‖ ≤
           lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure := by
-  set H : Set (ℝ × ℝ) := {z | z.1 < 0}
-  have hH : MeasurableSet H := measurableSet_lt measurable_fst measurable_const
-  have heq : Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
-      H.indicator (fun z ↦ M₁ (z + (R, 0))) + Hᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) :=
-    uncurry_gluedCoeff_eq_indicator_add_indicator M₁ M₂ R
-  have hN₁ := hM₁.comp_measurePreserving (measurePreserving_add_strip R)
-  have hN₂ := hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))
-  refine ⟨heq ▸ (hN₁.indicator hH.nullMeasurableSet).add
-    (hN₂.indicator hH.compl.nullMeasurableSet), ?_⟩
+  refine (fun hb ↦ ⟨memLp_top_of_bound (aestronglyMeasurable_uncurry_gluedCoeff
+    hM₁.aestronglyMeasurable hM₂.aestronglyMeasurable R) _ hb, hb⟩) ?_
   filter_upwards [(measurePreserving_add_strip R).quasiMeasurePreserving.ae
       (ae_le_lpNorm_exponent_top hM₁),
     (measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae

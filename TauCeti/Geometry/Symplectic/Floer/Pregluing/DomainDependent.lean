@@ -249,8 +249,7 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue
     (Jg := fun _ p ↦ J p.2) (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2)
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
     hMu hMv hι₁ hι₂ hQ₁ hQ₂
 
 /-- **Uniformly bounded right inverses along the pre-glued map.** Under the hypotheses of
@@ -332,8 +331,7 @@ theorem eventually_exists_rightInverse_floerSobolevOperator_preglue (ω : Symple
     (Jg := fun _ p ↦ J p.2) (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2)
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
     hQu hQv
 
 /-- **The linearized operator along the pre-glued map is onto.** Under the hypotheses of
@@ -392,8 +390,7 @@ theorem eventually_surjective_floerSobolevOperator_preglue (ω : SymplecticForm 
     (Jg := fun _ p ↦ J p.2) (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2)
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
     hQu hQv
 
 /-- **The index along the pre-glued map is additive.** Under the hypotheses of
@@ -477,8 +474,7 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : Sympl
     hq (Jg := fun _ p ↦ J p.2) (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2)
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
     hMu hMv hDu hDv
 
 /-- **The kernel along the pre-glued map of regular pieces.** Under the hypotheses of
@@ -583,8 +579,7 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglu
     hq (Jg := fun _ p ↦ J p.2) (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2)
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
-    (.of_forall fun _ _ _ ↦ ⟨by simp, rfl, by simp⟩)
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
     hMu hMv hQu hQv
 
 end Exponent
@@ -600,9 +595,8 @@ private theorem eventually_forall_lt_zero_comp_sub_eq
       Jv (z - (R, 0)) = J (z + (R, 0)).2 ∧ Ksv (z - (R, 0)) = 0 ∧
         Ktv (z - (R, 0)) = H (z + (R, 0)).2 := by
   obtain ⟨Sv, hSv⟩ := eventually_atBot.1 hdv
-  filter_upwards [eventually_ge_atTop (-Sv)] with R hR z hz
-  have hz' : z - (R, 0) = (z.1 - R, z.2) := by ext <;> simp
-  simpa [hz'] using hSv (z.1 - R) (by linarith) z.2
+  filter_upwards [eventually_ge_atTop (-Sv)] with R hR ⟨s, t⟩ hs
+  simpa using hSv (s - R) (by linarith) t
 
 /-- **Uniformly bounded right inverses along a Floer cylinder glued to domain-dependent data.** Let
 `u` be a map of the cylinder converging to the orbit `x` at `+∞`, with the cylindrical datum
