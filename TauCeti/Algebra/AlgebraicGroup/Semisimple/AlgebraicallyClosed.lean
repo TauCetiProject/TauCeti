@@ -5,20 +5,34 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Descent
 
 /-!
-# Semisimplicity over an algebraically closed field
+# Semisimplicity over perfect and algebraically closed fields
 
-Over an algebraically closed field, a smooth geometrically connected affine group is
-semisimple exactly when its solvable radical over that field is trivial. The comparison
-with the geometric definition uses descent of radical candidates along the isomorphism
-from the ground field to its algebraic closure.
+Over a perfect field `k`, `AlgebraicClosure k / k` is separable algebraic, so formation of the
+solvable radical commutes with passage to the geometric fibre
+(`TauCeti.FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_eq_augmentation_iff`).
+A smooth geometrically connected affine group over `k` is therefore semisimple exactly when its
+solvable radical over `k` is trivial. Algebraically closed fields are perfect, so the criterion
+applies in particular over them.
+
+Perfectness is used only through this base-change comparison. Over an arbitrary field the
+geometric solvable radical need not descend to the ground field, and only the implication from
+semisimplicity to triviality of the radical over the ground field remains
+(`TauCeti.semisimpleCommHopfAlgProperty.solvableRadicalDefiningIdeal_eq_augmentation`).
+
+## Main declarations
+
+* `TauCeti.semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_eq_augmentation`: over a
+  perfect field, semisimplicity is equivalent to smoothness, geometric connectedness and
+  triviality of the solvable radical over the ground field.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapters 19 and 21.
+* J. S. Milne, *Algebraic Groups* (2017), Proposition 19.1 and Chapters 19 and 21.
 -/
 
 public section
@@ -27,20 +41,16 @@ namespace TauCeti
 
 universe u
 
-/-- Over an algebraically closed field, semisimplicity can be tested using the solvable
-radical over the ground field. -/
+/-- Over a perfect field, semisimplicity can be tested using the solvable radical over the
+ground field. -/
 theorem semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_eq_augmentation
-    (k : Type u) [Field k] [IsAlgClosed k] (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    (k : Type u) [Field k] [PerfectField k] (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     semisimpleCommHopfAlgProperty k H ↔
       Algebra.Smooth k H ∧
         geometricallyConnectedCommHopfAlgProperty k H.obj ∧
           FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H =
             HopfIdeal.augmentation k H := by
   rw [semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation,
-    ← FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_solvableRadicalDefiningIdeal_of_surjective H
-      (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)).2,
-    ← CommHopfAlgCat.baseChangeHopfIdeal_augmentation]
-  exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    (CommHopfAlgCat.baseChangeHopfIdeal_injective (K := AlgebraicClosure k)).eq_iff
+    FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_eq_augmentation_iff]
 
 end TauCeti
