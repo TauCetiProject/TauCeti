@@ -76,9 +76,6 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   contains `g` as soon as it contains a power of `g` with exponent coprime to its index.
 * `TauCeti.bijective_pow_of_prime_natCard`: in a group of prime order `p`, the powers
   `j ↦ g ^ j.val` (`j : Fin p`) of any non-identity element `g` enumerate the group.
-* `TauCeti.mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd`: for a prime `p` whose square does not
-  divide the order of the group, a normal subgroup of order divisible by `p` contains every
-  element whose `p`-th power is `1`.
 * `Subgroup.liftClass`, `AddSubgroup.liftClass`: the power `g ^ d` of `g` lying in a normal
   subgroup `K`, where `d` is the order of `g` in `G ⧸ K`; it is the least positive such power when
   `d` is positive, and `1` when the image of `g` has infinite order.
@@ -419,16 +416,6 @@ theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
   rw [Set.mem_Ico] at hs ht
   exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
     (by rw [abs_lt]; omega))).symm
-
-/-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
-whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/
-theorem mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd {G : Type*} [Group G] {p : ℕ}
-    (hp : p.Prime) {N : Subgroup G} [N.Normal] {a : G} (ha : a ^ p = 1) (hN : p ∣ Nat.card N)
-    (hsq : ¬ p ^ 2 ∣ Nat.card G) : a ∈ N := by
-  refine Subgroup.mem_of_pow_mem_of_coprime_index
-    (Nat.Coprime.symm (hp.coprime_iff_not_dvd.mpr fun hi ↦ hsq ?_)) (ha ▸ N.one_mem)
-  rw [← N.card_mul_index, pow_two]
-  exact Nat.mul_dvd_mul hN hi
 
 section Conj
 
