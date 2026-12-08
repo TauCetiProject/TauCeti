@@ -42,6 +42,8 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
 * `Matrix.tailSq A k`: the squared tail `∑_{i ≥ k} σᵢ²` of the singular values.
 * `Matrix.toEuclideanLin_truncSVD`: the operator of `truncSVD A k` is `A ∘ P`, for `P` the
   orthogonal projection onto the span of the first `k` right singular vectors.
+* `Matrix.sub_truncSVD_mul_conjTranspose_truncSVD`: the rows of `A - truncSVD A k` are orthogonal
+  to those of `truncSVD A k`.
 * `Matrix.mul_eq_truncSVD`: a matrix fixing the first `k` left singular vectors and annihilating
   the others maps `A` to `truncSVD A k`.
 * `Matrix.exists_columns_leftSingularVector`: for `N ≤ card m`, a matrix `Q` with `N` orthonormal
@@ -156,6 +158,21 @@ theorem toEuclideanLin_truncSVD (A : Matrix m n 𝕜) (k : ℕ) :
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have hij : i ≠ j := by rintro rfl; exact hj (by simpa using hi)
     simp [OrthonormalBasis.inner_eq_zero _ hij]
+
+/-- The rows of the error `A - truncSVD A k` are orthogonal to the rows of `truncSVD A k`:
+`(A - truncSVD A k) * (truncSVD A k)ᴴ = 0`. Both are `A` composed with complementary orthogonal
+projections of the row space. -/
+theorem sub_truncSVD_mul_conjTranspose_truncSVD (A : Matrix m n 𝕜) (k : ℕ) :
+    (A - truncSVD A k) * (truncSVD A k)ᴴ = 0 := by
+  -- `truncSVD A k = A * Q` for the matrix `Q` of the projection in `toEuclideanLin_truncSVD`
+  set Q : Matrix n n 𝕜 := (toEuclideanCLM (n := n) (𝕜 := 𝕜)).symm
+    ((toEuclideanLin A).rightSingularBasis.spanIndices {i | (i : ℕ) < k}).starProjection
+  have hQ : IsStarProjection Q := isStarProjection_starProjection.map toEuclideanCLM.symm
+  have hAQ : truncSVD A k = A * Q := toEuclideanLin.injective <| by
+    rw [toEuclideanLin_truncSVD, toLpLin_mul_same, ← coe_toEuclideanCLM_eq_toEuclideanLin Q,
+      StarAlgEquiv.apply_symm_apply]
+  have hQh : Qᴴ = Q := hQ.isSelfAdjoint
+  simp [hAQ, hQh, Matrix.sub_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Q, hQ.isIdempotentElem.eq]
 
 /-- From the number of columns on, the truncated singular value expansion is `A` itself. -/
 @[simp]
