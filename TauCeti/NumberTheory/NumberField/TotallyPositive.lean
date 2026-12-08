@@ -12,7 +12,6 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.RingTheory.DedekindDomain.Different
-import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
@@ -60,11 +59,12 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `mem_totallyPositiveIntegerUnits` and `sq_mem_totallyPositiveIntegerUnits`.
 * `NumberField.exists_isTotallyPositive_sub_mem`: every residue class modulo a nonzero ideal of
   `𝓞 K` contains a nonzero totally positive integer.
-* `NumberField.ratCast_norm_eq_prod_dite`: the signed product formula, writing the norm
-  `N_{K/ℚ}(x)` as the product of the real embeddings of `x` at the real places and of `w x ^ 2` at
-  the complex places, and `NumberField.norm_pos_iff_even_card_negativeRealPlaces`: the norm of a
-  nonzero `x` is positive exactly when `x` is negative at an even number of real places
-  (`NumberField.negativeRealPlaces`).
+* `NumberField.norm_pos_iff_even_card_negativeRealPlaces`: the norm of a nonzero `x` is positive
+  exactly when `x` is negative at an even number of real places (`NumberField.negativeRealPlaces`),
+  by the signed product formula `TauCeti.NumberField.InfinitePlace.ratCast_norm_eq_prod_dite`.
+  A nonzero `x` is totally positive exactly when it has no negative real places
+  (`NumberField.isTotallyPositive_iff_negativeRealPlaces_eq_empty`, with
+  `IsTotallyPositive.negativeRealPlaces_eq_empty` the direction that needs no `x ≠ 0`).
 * `NumberField.norm_nonneg_of_isTotallyPositive`: the field norm of a totally positive element is
   nonnegative, and `NumberField.norm_pos_of_isTotallyPositive`: for a nonzero such element it is
   strictly positive. Over a totally complex field,
@@ -327,50 +327,6 @@ theorem mem_negativeRealPlaces {x : K} {w : InfinitePlace K} :
   classical
   simp [negativeRealPlaces]
 
-open Classical in
-/-- **The signed product formula.** The norm `N_{K/ℚ}(x)` is the product over the infinite places
-of the value of the real embedding at a real place and of `w x ^ 2` at a complex place, and not
-merely its absolute value as in `InfinitePlace.prod_eq_abs_norm`: a real place has a single
-embedding above it, and a complex place contributes a conjugate pair, whose product is a square. -/
-theorem ratCast_norm_eq_prod_dite (x : K) :
-    ((Algebra.norm ℚ x : ℚ) : ℝ) =
-      ∏ w : InfinitePlace K, if hw : w.IsReal then embedding_of_isReal hw x else w x ^ 2 := by
-  classical
-  -- Compare in `ℂ`, where the norm is the product over all the embeddings, then descend to `ℝ`.
-  apply Complex.ofReal_injective
-  rw [Complex.ofReal_ratCast, ← eq_ratCast (algebraMap ℚ ℂ) (Algebra.norm ℚ x),
-    TauCeti.NumberField.algebraMap_norm_eq_prod_embeddings,
-    ← Finset.prod_fiberwise Finset.univ InfinitePlace.mk (fun φ : K →+* ℂ => φ x),
-    Complex.ofReal_prod]
-  refine Finset.prod_congr rfl fun w _ => ?_
-  by_cases hw : IsReal w
-  · -- A real place has a single embedding above it, namely `embedding w`.
-    have hcard : (Finset.univ.filter fun φ : K →+* ℂ => InfinitePlace.mk φ = w).card = 1 := by
-      rw [InfinitePlace.card_filter_mk_eq, hw.mult_eq_one]
-    have hmem : embedding w ∈ Finset.univ.filter fun φ : K →+* ℂ => InfinitePlace.mk φ = w := by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, mk_embedding]
-    rw [Finset.eq_singleton_iff_unique_mem.mpr
-        ⟨hmem, fun y hy => Finset.card_le_one.mp hcard.le y hy _ hmem⟩,
-      Finset.prod_singleton]
-    simp only [hw, ↓reduceDIte, embedding_of_isReal_apply]
-  · -- A complex place has the conjugate pair `embedding w`, `conj (embedding w)` above it.
-    have hne : embedding w ≠ ComplexEmbedding.conjugate (embedding w) := fun h =>
-      hw (isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm))
-    have hsub : ({embedding w, ComplexEmbedding.conjugate (embedding w)} : Finset (K →+* ℂ)) ⊆
-        Finset.univ.filter fun φ : K →+* ℂ => InfinitePlace.mk φ = w := by
-      intro φ hφ
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hφ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rcases hφ with rfl | rfl
-      · exact mk_embedding w
-      · rw [mk_conjugate_eq]; exact mk_embedding w
-    have hcard : (Finset.univ.filter fun φ : K →+* ℂ => InfinitePlace.mk φ = w).card = 2 := by
-      rw [InfinitePlace.card_filter_mk_eq, (not_isReal_iff_isComplex.mp hw).mult_eq_two]
-    rw [(Finset.eq_of_subset_of_card_le hsub (by rw [hcard, Finset.card_pair hne])).symm,
-      Finset.prod_pair hne, ComplexEmbedding.conjugate_coe_eq, Complex.mul_conj,
-      Complex.normSq_eq_norm_sq, norm_embedding_eq]
-    simp only [hw, ↓reduceDIte, Complex.ofReal_pow]
-
 /-- **The sign of the norm.** The norm `N_{K/ℚ}(x)` of a nonzero element is positive exactly when
 `x` is negative at an even number of real places. -/
 theorem norm_pos_iff_even_card_negativeRealPlaces {x : K} (hx : x ≠ 0) :
@@ -388,12 +344,27 @@ theorem norm_pos_iff_even_card_negativeRealPlaces {x : K} (hx : x ≠ 0) :
     · simp [hf_def, hw]
   have habs : 0 < ∏ w, |f w| := Finset.prod_pos fun w _ ↦ abs_pos.mpr <| by
     by_cases hw : w.IsReal <;> simpa [hf_def, hw] using hx
-  rw [← Rat.cast_pos (K := ℝ), ratCast_norm_eq_prod_dite, ← hf_def,
-    Finset.prod_congr rfl fun w _ ↦ hf w, Finset.prod_mul_distrib, Finset.prod_ite_mem,
+  rw [← Rat.cast_pos (K := ℝ), TauCeti.NumberField.InfinitePlace.ratCast_norm_eq_prod_dite,
+    ← hf_def, Finset.prod_congr rfl fun w _ ↦ hf w, Finset.prod_mul_distrib, Finset.prod_ite_mem,
     Finset.univ_inter, Finset.prod_const, mul_pos_iff_of_pos_right habs]
   rcases Nat.even_or_odd (negativeRealPlaces x).card with h | h
   · simp [h.neg_one_pow, h]
   · simp [h.neg_one_pow, Nat.not_even_iff_odd.mpr h]
+
+/-- A totally positive element has no negative real places. -/
+theorem IsTotallyPositive.negativeRealPlaces_eq_empty {x : K} (hpos : IsTotallyPositive x) :
+    negativeRealPlaces x = ∅ :=
+  Finset.eq_empty_of_forall_notMem fun w hw ↦
+    let ⟨hw, hneg⟩ := mem_negativeRealPlaces.mp hw
+    (hpos w hw).not_gt hneg
+
+/-- A nonzero element is totally positive exactly when it has no negative real places. The
+hypothesis `x ≠ 0` is needed: `0` has no negative real places but is not totally positive. -/
+theorem isTotallyPositive_iff_negativeRealPlaces_eq_empty {x : K} (hx : x ≠ 0) :
+    IsTotallyPositive x ↔ negativeRealPlaces x = ∅ := by
+  rw [← not_iff_not, not_isTotallyPositive_iff_exists_lt_zero hx,
+    ← Ne.eq_def, Finset.ne_empty_iff_nonempty]
+  simp [Finset.Nonempty]
 
 /-- **The norm of a nonzero totally positive element is positive.**
 
@@ -401,11 +372,8 @@ Over a totally complex field the hypothesis `IsTotallyPositive x` is vacuous
 (`not_isReal_of_isTotallyComplex`), so this covers imaginary quadratic fields as a special case. -/
 theorem norm_pos_of_isTotallyPositive {x : K} (hx : x ≠ 0) (hpos : IsTotallyPositive x) :
     0 < Algebra.norm ℚ x := by
-  -- A totally positive element has no negative real places.
-  have h : negativeRealPlaces x = ∅ := Finset.eq_empty_of_forall_notMem fun w hw ↦
-    let ⟨hw, hneg⟩ := mem_negativeRealPlaces.mp hw
-    (hpos w hw).not_gt hneg
-  rw [norm_pos_iff_even_card_negativeRealPlaces hx, h, Finset.card_empty]
+  rw [norm_pos_iff_even_card_negativeRealPlaces hx, hpos.negativeRealPlaces_eq_empty,
+    Finset.card_empty]
   exact Even.zero
 
 /-- **The norm of a totally positive element is nonnegative.**

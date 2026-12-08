@@ -16,7 +16,9 @@ For a number field `K`, `TauCeti.ClassFieldTheory.finiteIdeleArtinMap K` is the 
 `Art_K : 𝔸_{K,f}^× → G_K^ab` on the finite ideles: the absolute global Artin map
 `absoluteGlobalArtinMap K` evaluated on the idele with the given finite components and all
 archimedean components `1`, composed with inversion (the geometric normalisation). It is
-continuous (`continuous_finiteIdeleArtinMap`).
+continuous (`continuous_finiteIdeleArtinMap`), and its restriction to a finite Galois extension
+`L/K` is the inverse of the finite global Artin symbol
+(`decompositionRestrict_finiteIdeleArtinMap`).
 
 On the finite idele of `x ∈ Kˣ` it is the product of the Artin symbols `c_w` of `-1` at the real
 places `w` where `x` is negative (`finiteIdeleArtinMap_unitEmbedding`): the absolute Artin map is
@@ -82,6 +84,18 @@ theorem continuous_finiteIdeleArtinMap : Continuous (finiteIdeleArtinMap K) :=
   ((continuous_absoluteGlobalArtinMap K).comp
     (QuotientGroup.continuous_mk.comp (IdeleGroup.continuous_ofFiniteIdele (𝓞 K) K))).inv
 
+open scoped IsMulCommutative in
+/-- Restricted to a finite Galois extension `L/K`, the global Artin symbol of a finite idele `a`
+is the inverse of the finite global Artin symbol, for the canonical embedding `IsSepClosed.lift`,
+of the idele class of `a` with archimedean components `1`. -/
+@[simp]
+theorem decompositionRestrict_finiteIdeleArtinMap (L : Type*) [Field L] [NumberField L]
+    [Algebra K L] [IsGalois K L] (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
+    decompositionRestrict K K L (finiteIdeleArtinMap K a) =
+      (globalArtinMap K L IsSepClosed.lift
+        (.ofMul (IdeleGroup.ofFiniteIdele (𝓞 K) K a : IdeleClassGroup (𝓞 K) K))).toMul⁻¹ := by
+  rw [finiteIdeleArtinMap_apply, map_inv, decompositionRestrict_absoluteGlobalArtinMap_apply]
+
 variable {K}
 
 /-- **Reciprocity on finite ideles.** The global Artin map takes the finite idele of `x ∈ Kˣ` to
@@ -102,55 +116,70 @@ theorem finiteIdeleArtinMap_unitEmbedding (x : Kˣ) :
   simp only [hprincipal, map_one, QuotientGroup.mk_mul, QuotientGroup.mk_prod, map_mul,
     map_prod, IdeleGroup.toFiniteIdele_unitEmbedding,
     InfinitePlace.ideleInfiniteCoord_unitEmbedding] at hsplit
-  rw [finiteIdeleArtinMap_apply, ← eq_inv_of_mul_eq_one_left hsplit,
-    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (· ∈ negativeRealPlaces (x : K)),
-    Finset.filter_mem_eq_inter, Finset.univ_inter]
+  -- At a real place, the coordinate of the principal idele has the real embedding of `x`.
+  have hcoord (w : InfinitePlace K) (hw : w.IsReal) :
+      Completion.extensionEmbeddingOfIsReal hw
+          (Units.map (algebraMap K w.Completion : K →* w.Completion) x : w.Completion) =
+        embedding_of_isReal hw (x : K) := by
+    simp [Units.coe_map]
+  rw [finiteIdeleArtinMap_apply, ← eq_inv_of_mul_eq_one_left hsplit]
   -- Off the negative real places the symbols are trivial, and on them they are those of `-1`.
-  refine (congrArg₂ (· * ·) (Finset.prod_congr rfl fun w hw ↦ ?_)
-    (Finset.prod_eq_one fun w hw ↦ ?_)).trans (mul_one _)
+  refine (Finset.prod_subset (Finset.subset_univ _) fun w _ hw ↦ ?_).symm.trans
+    (Finset.prod_congr rfl fun w hw ↦ ?_)
+  · refine absoluteGlobalArtinMap_ofCompletion_eq_one w
+      (Units.map (algebraMap K w.Completion : K →* w.Completion) x) fun hwr ↦ ?_
+    rw [hcoord w hwr]
+    exact lt_of_le_of_ne (not_lt.mp fun h ↦ hw (mem_negativeRealPlaces.mpr ⟨hwr, h⟩))
+      ((map_ne_zero _).mpr x.ne_zero).symm
   · obtain ⟨hw, hneg⟩ := mem_negativeRealPlaces.mp hw
-    refine absoluteGlobalArtinMap_ofCompletion_eq_ofCompletion_neg_one hw _ ?_
-    simpa [Units.coe_map] using hneg
-  · refine absoluteGlobalArtinMap_ofCompletion_eq_one w _ fun hwr ↦ ?_
-    have hnot : ¬ embedding_of_isReal hwr (x : K) < 0 := fun h ↦
-      (Finset.mem_filter.mp hw).2 (mem_negativeRealPlaces.mpr ⟨hwr, h⟩)
-    have hx : embedding_of_isReal hwr (x : K) ≠ 0 := by simp
-    simpa [Units.coe_map] using lt_of_le_of_ne (not_lt.mp hnot) hx.symm
+    exact absoluteGlobalArtinMap_ofCompletion_eq_ofCompletion_neg_one hw
+      (Units.map (algebraMap K w.Completion : K →* w.Completion) x) (hcoord w hw ▸ hneg)
 
 /-- **Reciprocity for totally positive elements.** The global Artin map kills the finite idele of
 a totally positive `x ∈ Kˣ`. -/
 theorem finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive {x : Kˣ}
     (hx : IsTotallyPositive (x : K)) :
     finiteIdeleArtinMap K (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1 := by
-  rw [finiteIdeleArtinMap_unitEmbedding, Finset.prod_eq_one fun w hw ↦ ?_]
-  obtain ⟨hw, hneg⟩ := mem_negativeRealPlaces.mp hw
-  exact ((isTotallyPositive_iff.mp hx w hw).not_gt hneg).elim
+  rw [finiteIdeleArtinMap_unitEmbedding, hx.negativeRealPlaces_eq_empty, Finset.prod_empty]
 
 /-- **Reciprocity, character form.** A homomorphism on `G_K^ab` that kills the absolute global
 Artin symbol of `-1` at every real place kills the global Artin symbol of the finite idele of
 every `x ∈ Kˣ`. -/
-theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one {M : Type*} [CommMonoid M]
+theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one {M : Type*} [Monoid M]
     (χ : Field.absoluteGaloisGroupAbelianization K →* M)
     (hχ : ∀ w : InfinitePlace K, w.IsReal →
       χ (absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1))) = 1)
     (x : Kˣ) :
     χ (finiteIdeleArtinMap K (FiniteAdeleRing.unitEmbedding (𝓞 K) K x)) = 1 := by
-  rw [finiteIdeleArtinMap_unitEmbedding, map_prod]
-  exact Finset.prod_eq_one fun w hw ↦ hχ w (mem_negativeRealPlaces.mp hw).1
+  rw [finiteIdeleArtinMap_unitEmbedding]
+  -- The values of `χ` need not commute in `M`, so argue factor by factor in the source.
+  exact Finset.prod_induction _ (fun g ↦ χ g = 1)
+    (fun a b ha hb ↦ by rw [map_mul, ha, hb, one_mul]) (map_one χ)
+    fun w hw ↦ hχ w (mem_negativeRealPlaces.mp hw).1
 
 /-- **The sign law.** Let a homomorphism on `G_K^ab` take the same nontrivial value on the
 absolute global Artin symbol of `-1` at every real place. It kills the global Artin symbol of the
 finite idele of `x ∈ Kˣ` if and only if `N_{K/ℚ}(x) > 0`. -/
-theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one_iff {M : Type*} [CommMonoid M]
+theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one_iff {M : Type*} [Monoid M]
     (χ : Field.absoluteGaloisGroupAbelianization K →* M) {ε : M} (hε : ε ≠ 1)
     (hχ : ∀ w : InfinitePlace K, w.IsReal →
       χ (absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1))) = ε)
     (x : Kˣ) :
     χ (finiteIdeleArtinMap K (FiniteAdeleRing.unitEmbedding (𝓞 K) K x)) = 1 ↔
       0 < Algebra.norm ℚ (x : K) := by
+  classical
+  -- Each Artin symbol of `-1` at a negative real place contributes a factor `ε`.
+  have hpow (s : Finset (InfinitePlace K)) (hs : ∀ w ∈ s, w.IsReal) :
+      χ (∏ w ∈ s, absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1))) =
+        ε ^ s.card := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert w s hws ih =>
+      rw [Finset.prod_insert hws, map_mul, hχ w (hs w (Finset.mem_insert_self w s)),
+        ih fun v hv ↦ hs v (Finset.mem_insert_of_mem hv), Finset.card_insert_of_notMem hws,
+        pow_succ']
   rw [norm_pos_iff_even_card_negativeRealPlaces x.ne_zero, finiteIdeleArtinMap_unitEmbedding,
-    map_prod, Finset.prod_congr rfl fun w hw ↦ hχ w (mem_negativeRealPlaces.mp hw).1,
-    Finset.prod_const]
+    hpow _ fun w hw ↦ (mem_negativeRealPlaces.mp hw).1]
   -- Without negative real places both sides hold; otherwise `ε` has order two, as the image of
   -- an element of order dividing two.
   obtain ⟨w, hw⟩ | h0 := (negativeRealPlaces (x : K)).eq_empty_or_nonempty.symm

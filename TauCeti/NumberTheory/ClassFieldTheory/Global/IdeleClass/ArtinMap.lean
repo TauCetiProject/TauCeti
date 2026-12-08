@@ -140,7 +140,8 @@ theorem absoluteGlobalArtinMap_ofCompletion_eq_one (w : InfinitePlace K) (u : w.
     absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w u) = 1 :=
   absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
     Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _) QuotientGroup.continuous_mk
-      ⟨_, TauCeti.GlobalNumberFields.ofCompletion_mem_connectedComponentOfOne w u hu, rfl⟩
+      ⟨_, TauCeti.GlobalNumberFields.ofCompletion_mem_connectedComponentOfOne w u hu,
+        (IdeleClassGroup.ofCompletion_apply ..).symm⟩
 
 /-- The absolute global Artin symbol of `-1` at an infinite place has order dividing two. -/
 theorem absoluteGlobalArtinMap_ofCompletion_neg_one_sq (w : InfinitePlace K) :

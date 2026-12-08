@@ -22,8 +22,9 @@ The trace `Tr_{K/ℚ} x` is the sum of the images of `x` under the `[K : ℚ]` c
 a complex place `w` contributes `φ x + conj (φ x) = 2 Re (φ x)` for either embedding `φ` above it.
 With the multiplicity `mult w`, `1` at a real and `2` at a complex place, this reads
 `Tr_{K/ℚ} x = ∑_w mult w * Re (w.embedding x)`, the additive counterpart of Mathlib's
-`NumberField.InfinitePlace.prod_eq_abs_norm`. For a totally real field the same grouping gives
-the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `τ_w`.
+`NumberField.InfinitePlace.prod_eq_abs_norm`. The same grouping gives the norm with its sign: a
+real place contributes the value `τ_w x` of its real embedding and a complex place the square
+`w x ^ 2`, so for a totally real field `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `τ_w`.
 
 ## Main results
 
@@ -38,8 +39,10 @@ the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `�
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
 * `TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace`: for a totally real field,
   `∑_w τ_w x = Tr_{K/ℚ} x` over the real embeddings `τ_w`.
-* `TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm`: for a totally real field,
-  the multiplicative counterpart `∏_w τ_w x = N_{K/ℚ} x`, with its sign.
+* `TauCeti.NumberField.InfinitePlace.ratCast_norm_eq_prod_dite`: the signed product formula,
+  `N_{K/ℚ} x = ∏_w (τ_w x if w is real, w x ^ 2 if w is complex)`, and
+  `TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm`: its totally real case
+  `∏_w τ_w x = N_{K/ℚ} x`.
 -/
 
 public section
@@ -96,27 +99,46 @@ theorem sum_embedding_of_isReal_eq_trace [IsTotallyReal K] (x : K) :
   rw [(IsTotallyReal.isReal w).mult_eq_one, Nat.cast_one, one_mul,
     ← embedding_of_isReal_apply (IsTotallyReal.isReal w), Complex.ofReal_re]
 
+open scoped Classical in
+/-- **The signed product formula.** The norm `N_{K/ℚ}(x)` is the product over the infinite places
+of the value `τ_w x` of the real embedding at a real place `w` and of `w x ^ 2` at a complex place,
+and not merely its absolute value as in Mathlib's `NumberField.InfinitePlace.prod_eq_abs_norm`: a
+real place has a single embedding above it, and a complex place contributes a conjugate pair, whose
+product is a square. -/
+theorem ratCast_norm_eq_prod_dite (x : K) :
+    ((Algebra.norm ℚ x : ℚ) : ℝ) =
+      ∏ w : InfinitePlace K, if hw : w.IsReal then embedding_of_isReal hw x else w x ^ 2 := by
+  -- Compare in `ℂ`, where the norm is the product over the embeddings, grouped by place.
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_ratCast, ← eq_ratCast (algebraMap ℚ ℂ), algebraMap_norm_eq_prod_embeddings,
+    Complex.ofReal_prod, ← Finset.prod_fiberwise univ InfinitePlace.mk]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  -- The embeddings above `w` are `w.embedding` and its conjugate.
+  have hfib : ({φ | InfinitePlace.mk φ = w} : Finset (K →+* ℂ)) =
+      {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
+    ext φ
+    rw [mem_filter, ← mk_embedding w, mk_eq_iff, mk_embedding]
+    simp only [mem_univ, true_and, mem_insert, mem_singleton, ComplexEmbedding.conjugate]
+    exact or_congr_right ((star_eq_iff_star_eq (r := φ)).trans eq_comm)
+  by_cases hw : w.IsReal
+  · -- At a real place they coincide.
+    rw [hfib, ComplexEmbedding.isReal_iff.mp (isReal_iff.mp hw), pair_eq_singleton,
+      prod_singleton]
+    simp only [hw, ↓reduceDIte, embedding_of_isReal_apply]
+  · -- At a complex place they form a conjugate pair, with product `‖w.embedding x‖ ^ 2 = w x ^ 2`.
+    rw [hfib, prod_pair fun h ↦ hw (isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm)),
+      ComplexEmbedding.conjugate_coe_eq, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+      norm_embedding_eq]
+    simp only [hw, ↓reduceDIte, Complex.ofReal_pow]
+
 /-- **The norm of a totally real field as a product over its real embeddings**: `∏_w τ_w x` is
 the norm `N_{K/ℚ} x`, with its sign, where `τ_w` is the real embedding of the place `w`. This is
-the signed refinement of Mathlib's `NumberField.InfinitePlace.prod_eq_abs_norm` for totally real
-fields. -/
+the totally real case of `ratCast_norm_eq_prod_dite`. -/
 theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
     ∏ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
       Algebra.norm ℚ x := by
-  classical
-  apply Complex.ofReal_injective
-  rw [Complex.ofReal_ratCast, ← eq_ratCast (algebraMap ℚ ℂ), algebraMap_norm_eq_prod_embeddings,
-    Complex.ofReal_prod,
-    ← Finset.prod_fiberwise univ InfinitePlace.mk]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  -- The only embedding above the real place `w` is `w.embedding`.
-  have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
-      φ x = embedding_of_isReal (IsTotallyReal.isReal w) x := by
-    have hmk := (mem_filter.mp hφ).2
-    rw [embedding_of_isReal_apply, ← hmk,
-      embedding_mk_eq_of_isReal (isReal_mk_iff.mp (hmk ▸ IsTotallyReal.isReal w))]
-  rw [Finset.prod_congr rfl hφ, Finset.prod_const, card_filter_mk_eq,
-    (IsTotallyReal.isReal w).mult_eq_one, pow_one]
+  rw [ratCast_norm_eq_prod_dite]
+  simp [IsTotallyReal.isReal]
 
 end InfinitePlace
 
