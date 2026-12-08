@@ -32,8 +32,8 @@ exponential moments. That limit is what carries statements about φ⁴ systems o
   `φ ↦ -lam φ⁴ + b φ²`. The sign of `b` follows Aizenman–Duminil-Copin: `b > 0` is a double well.
 * `integrable_exp_neg_mul_pow_four_add_mul_sq_iff`: the weight is integrable exactly when
   `0 < λ`, or `λ = 0` and `b < 0`. Accordingly `phi4Measure` is a probability measure in these
-  cases (`isProbabilityMeasure_phi4Measure_iff`) and the zero measure otherwise
-  (`phi4Measure_eq_zero_iff`).
+  cases (`isProbabilityMeasure_phi4Measure_iff`, and `isProbabilityMeasure_phi4Measure` for
+  `0 < λ`) and the zero measure otherwise (`phi4Measure_eq_zero_iff`).
 * `isNegInvariant_phi4Measure`: every `ρ_{λ,b}` is even.
 * `isAdmissible_phi4Measure_iff`: `ρ_{λ,b}` is admissible unless it is a Gaussian, `λ = 0 < -b`.
 * `phi4Measure_map_const_mul`: scaling, the image of `ρ_{λ,b}` under `φ ↦ s φ` is
@@ -102,6 +102,12 @@ theorem integrable_exp_neg_mul_pow_four_add_mul_sq (hlam : 0 < lam) (b : ℝ) :
   have : 0 ≤ (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by positivity
   linarith
 
+/-- For `λ > 0`, the weight `exp (-λ φ⁴ + b φ²)` times `exp (a φ²)` is integrable. -/
+private theorem integrable_exp_neg_mul_pow_four_add_mul_sq_mul_exp (hlam : 0 < lam) (b a : ℝ) :
+    Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2) * Real.exp (a * φ ^ 2) :=
+  (integrable_exp_neg_mul_pow_four_add_mul_sq hlam (b + a)).congr
+    (ae_of_all _ fun φ ↦ by dsimp only; rw [← Real.exp_add]; ring_nf)
+
 /-- For `λ < 0`, and for `λ = 0` and `b ≥ 0`, the exponent `-λ φ⁴ + b φ²` is eventually
 nonnegative as `φ → ∞`. -/
 private theorem eventually_nonneg_neg_mul_pow_four_add_mul_sq (hlam : lam ≤ 0)
@@ -150,6 +156,11 @@ theorem isProbabilityMeasure_phi4Measure_iff :
     exact IsProbabilityMeasure.ne_zero (0 : Measure ℝ) rfl
   · exact isProbabilityMeasure_tilted (integrable_exp_neg_mul_pow_four_add_mul_sq_iff.mpr h)
 
+/-- For `λ > 0`, the φ⁴ measure `ρ_{λ,b}` is a probability measure. -/
+theorem isProbabilityMeasure_phi4Measure (hlam : 0 < lam) (b : ℝ) :
+    IsProbabilityMeasure (phi4Measure lam b) :=
+  isProbabilityMeasure_phi4Measure_iff.mpr (Or.inl hlam)
+
 /-- The φ⁴ measure is the zero measure exactly when its weight is not integrable: `λ < 0`, or
 `λ = 0` and `b ≥ 0`. -/
 @[simp]
@@ -189,16 +200,18 @@ instance isNegInvariant_phi4Measure (lam b : ℝ) : (phi4Measure lam b).IsNegInv
 
 /-! ### Gaussian and quartic members of the family -/
 
+/-- For `b < 0`, the variance `1 / (2 |b|)` of the Gaussian single-site measure is nonzero. -/
+private theorem toNNReal_one_div_two_mul_abs_ne_zero (hb : b < 0) :
+    (1 / (2 * |b|)).toNNReal ≠ 0 := by
+  simpa using abs_pos.mpr hb.ne
+
 /-- **The Gaussian single-site measure.** For `b < 0`, `γ_b = ρ_{0,b}`, with density proportional
 to `exp (b φ²)`, is the centred Gaussian of variance `1 / (2 |b|)`. -/
 theorem phi4Measure_zero_left (hb : b < 0) :
     phi4Measure 0 b = gaussianReal 0 (1 / (2 * |b|)).toNNReal := by
   set v : ℝ≥0 := (1 / (2 * |b|)).toNNReal
   have hv : (v : ℝ) = 1 / (2 * |b|) := Real.coe_toNNReal _ (by positivity)
-  have hv0 : v ≠ 0 := by
-    rw [← NNReal.coe_ne_zero, hv]
-    have := abs_pos.mpr hb.ne
-    positivity
+  have hv0 : v ≠ 0 := toNNReal_one_div_two_mul_abs_ne_zero hb
   have hpdf : (fun φ ↦ ENNReal.ofReal ((√(2 * Real.pi * v))⁻¹ *
       Real.exp (-0 * φ ^ 4 + b * φ ^ 2))) = gaussianPDF 0 v := by
     funext φ
@@ -216,10 +229,7 @@ theorem phi4Measure_zero_left (hb : b < 0) :
 /-- The Gaussian single-site measures `γ_b = ρ_{0,b}`, `b < 0`, are not admissible. -/
 theorem not_isAdmissible_phi4Measure_zero_left (hb : b < 0) : ¬ IsAdmissible (phi4Measure 0 b) := by
   rw [phi4Measure_zero_left hb]
-  refine not_isAdmissible_gaussianReal 0 ?_
-  rw [← NNReal.coe_ne_zero, Real.coe_toNNReal _ (by positivity)]
-  have := abs_pos.mpr hb.ne
-  positivity
+  exact not_isAdmissible_gaussianReal 0 (toNNReal_one_div_two_mul_abs_ne_zero hb)
 
 /-- **The quartic measure.** For `λ > 0`, `ρ_{λ,0}`, with density proportional to `exp (-λ φ⁴)`, is
 the generalized normal law with location `0`, scale `λ^{-1/4}` and shape `4`. -/
@@ -230,14 +240,15 @@ theorem phi4Measure_zero_right (hlam : 0 < lam) :
   have hs4 : s ^ 4 = lam⁻¹ := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hlam.le]
     norm_num [Real.rpow_neg_one]
+  -- The exponent of the generalized normal density is `λ φ⁴`.
+  have hexp (φ : ℝ) : |(φ - 0) / s| ^ (4 : ℝ) = lam * φ ^ 4 := by
+    rw [Real.rpow_ofNat, sub_zero, abs_div, abs_of_pos hs, div_pow, Even.pow_abs (by decide), hs4,
+      div_inv_eq_mul, mul_comm]
   have hpdf : (fun φ ↦ ENNReal.ofReal (4 / (2 * s * Real.Gamma 4⁻¹) *
       Real.exp (-lam * φ ^ 4 + 0 * φ ^ 2))) = Probability.generalizedNormalPDF 0 s 4 := by
     funext φ
-    rw [Probability.generalizedNormalPDF_of_pos hs four_pos, sub_zero, abs_div, abs_of_pos hs,
-      Real.div_rpow (abs_nonneg φ) hs.le, show (4 : ℝ) = (4 : ℕ) by norm_num, Real.rpow_natCast,
-      Real.rpow_natCast, hs4, Even.pow_abs (by decide)]
+    rw [Probability.generalizedNormalPDF_of_pos hs four_pos, hexp]
     congr 3
-    field_simp
     ring
   have : IsProbabilityMeasure (volume.withDensity fun φ ↦ ENNReal.ofReal
       (4 / (2 * s * Real.Gamma 4⁻¹) * Real.exp (-lam * φ ^ 4 + 0 * φ ^ 2))) := by
@@ -282,11 +293,7 @@ theorem isAdmissible_phi4Measure_iff : IsAdmissible (phi4Measure lam b) ↔ lam 
   rcases lt_or_ge 0 lam with hlam | hlam
   · refine isAdmissible_iff.mpr fun c ↦ ?_
     rw [phi4Measure, integrable_tilted_iff (integrable_exp_neg_mul_pow_four_add_mul_sq hlam b)]
-    refine (integrable_exp_neg_mul_pow_four_add_mul_sq hlam (b + c)).congr
-      (ae_of_all _ fun φ ↦ ?_)
-    dsimp only
-    rw [smul_eq_mul, ← Real.exp_add]
-    ring_nf
+    simpa only [smul_eq_mul] using integrable_exp_neg_mul_pow_four_add_mul_sq_mul_exp hlam b c
   · have h0 : phi4Measure lam b = 0 := by
       refine phi4Measure_eq_zero_iff.mpr ?_
       rcases hlam.lt_or_eq with hlam | hlam
@@ -320,12 +327,6 @@ private theorem sq_sub_one_sq_eq_abs (φ : ℝ) :
     (φ ^ 2 - 1) ^ 2 = (|φ| - 1) ^ 2 * (|φ| + 1) ^ 2 := by
   rw [← sq_abs φ]
   ring
-
-/-- For `λ > 0`, the double-well weight times `exp (a φ²)` is integrable. -/
-private theorem integrable_exp_double_well_mul_exp (hlam0 : 0 < lam) (a : ℝ) :
-    Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + 2 * lam * φ ^ 2) * Real.exp (a * φ ^ 2) :=
-  (integrable_exp_neg_mul_pow_four_add_mul_sq hlam0 (2 * lam + a)).congr
-    (ae_of_all _ fun φ ↦ by dsimp only; rw [← Real.exp_add]; ring_nf)
 
 /-- Comparing a φ⁴ integral with the double-well normalizer: if `N ≤ e^λ B` and `λ ≥ 1`, then
 `N / ∫ exp (-λ φ⁴ + 2 λ φ²) dφ ≤ B e⁹ √λ`, because the normalizer is at least `e^{λ - 9} / √λ`
@@ -441,7 +442,7 @@ private theorem tendsto_integral_phi4Measure_two_mul_of_abs (g : ℝ →ᵇ ℝ)
       exact (Real.dist_eq _ _ ▸ hδg |φ| hφ').le
   filter_upwards [eventually_gt_atTop 0, (tendsto_measureReal_phi4Measure_two_mul_far hδ).eventually
     (gt_mem_nhds (show (0 : ℝ) < ε / (4 * (C + 1)) by positivity))] with lam hlam hfar
-  have := isProbabilityMeasure_phi4Measure_iff (b := 2 * lam) |>.mpr (Or.inl hlam)
+  have := isProbabilityMeasure_phi4Measure hlam (2 * lam)
   have hind : Integrable (S.indicator (1 : ℝ → ℝ)) (phi4Measure lam (2 * lam)) :=
     (integrable_indicator_iff hS).mpr (integrable_const 1).integrableOn
   have hC : 0 ≤ C := norm_nonneg _
@@ -484,7 +485,7 @@ theorem tendsto_integral_phi4Measure_two_mul (f : ℝ →ᵇ ℝ) :
   have hsymm : (fun lam ↦ ∫ φ, g φ ∂phi4Measure lam (2 * lam)) =ᶠ[atTop]
       fun lam ↦ ∫ φ, f φ ∂phi4Measure lam (2 * lam) := by
     filter_upwards [eventually_gt_atTop 0] with lam hlam
-    have := isProbabilityMeasure_phi4Measure_iff (b := 2 * lam) |>.mpr (Or.inl hlam)
+    have := isProbabilityMeasure_phi4Measure hlam (2 * lam)
     have hneg : Integrable (fun φ ↦ f (-φ)) (phi4Measure lam (2 * lam)) :=
       (f.compContinuous ⟨Neg.neg, continuous_neg⟩).integrable _
     simp_rw [hg]
@@ -539,7 +540,7 @@ private theorem integral_exp_double_well_mul_exp_le {a : ℝ} (ha : 0 ≤ a) (hb
   have hgauss : ∫ φ, Real.exp (-(lam / 2) * φ ^ 2) = √(2 * Real.pi) / √lam := by
     rw [integral_gaussian, show Real.pi / (lam / 2) = 2 * Real.pi / lam by field_simp,
       Real.sqrt_div (by positivity)]
-  refine (integral_mono (integrable_exp_double_well_mul_exp hlam0 a)
+  refine (integral_mono (integrable_exp_neg_mul_pow_four_add_mul_sq_mul_exp hlam0 (2 * lam) a)
     ((hg12.const_mul _).const_mul _) (exp_double_well_mul_exp_le ha hbig)).trans_eq ?_
   rw [integral_const_mul, integral_const_mul, integral_add hg1 hg2,
     integral_sub_right_eq_self (fun φ ↦ Real.exp (-(lam / 2) * φ ^ 2)) 1,
@@ -589,8 +590,8 @@ theorem bddAbove_integral_exp_mul_sq_phi4Measure_two_mul (c : ℝ) :
       rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, neg_mul_pow_four_add_two_mul_mul_sq]
       nlinarith [le_mul_of_one_le_left (sq_nonneg (φ ^ 2 - 1)) hlam]
     refine (div_integral_exp_double_well_le hlam hK1
-      ((integral_mono (integrable_exp_double_well_mul_exp hlam0 a) (hK1int.const_mul _)
-        hpt).trans_eq (integral_const_mul _ _))).trans ?_
+      ((integral_mono (integrable_exp_neg_mul_pow_four_add_mul_sq_mul_exp hlam0 (2 * lam) a)
+        (hK1int.const_mul _) hpt).trans_eq (integral_const_mul _ _))).trans ?_
     have : K1 * Real.exp 9 * √lam ≤ K1 * Real.exp 9 * √(4 * a) := by
       gcongr
     have : 0 ≤ 2 * √(2 * Real.pi) * Real.exp (2 * a) * Real.exp 9 := by positivity

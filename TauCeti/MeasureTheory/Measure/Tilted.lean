@@ -113,9 +113,12 @@ theorem tilted_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α) 
     ← withDensity_smul' _ _ hc]
   congr 1
   funext x
-  rw [Pi.smul_apply, smul_eq_mul, smul_eq_mul, ← ENNReal.ofReal_toReal hc,
-    ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hc, ← mul_div_assoc,
-    mul_div_mul_left _ _ (ENNReal.toReal_ne_zero.mpr ⟨hc0, hc⟩)]
+  -- The factor `c` in front cancels the factor `c.toReal` in the normalization.
+  have hcancel : c.toReal * (exp (f x) / (c.toReal * ∫ x, exp (f x) ∂μ)) =
+      exp (f x) / ∫ x, exp (f x) ∂μ := by
+    rw [← mul_div_assoc, mul_div_mul_left _ _ (ENNReal.toReal_ne_zero.mpr ⟨hc0, hc⟩)]
+  rw [Pi.smul_apply, smul_eq_mul, smul_eq_mul, ← hcancel, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal hc]
 
 /-- A probability measure with density `c * exp (f x)` with respect to `μ` is the tilt of `μ` by
 `f`: the normalizing constant `∫ exp f ∂μ` of the tilt is forced to be `c⁻¹`. -/
