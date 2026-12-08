@@ -162,9 +162,10 @@ theorem summable_indicator_directionDeduction (p : ℕ) (height : ι → ℕ) (a
     exact Set.indicator_of_notMem (fun he ↦ hp (one_lt_of_mem_partnerExponents he)) _
 
 /-- The predicted divisibility `D_p` of a diagram at a prime `p` for `ℚ(√-d)`. With `a t none`
-columns of height one in the block `none`, and `a' t = ∑ i, a t (some i)` columns in the ordinary
-(`some`) blocks with `l t` boxes at the place `t`,
-and `t' = partner e t`, the number `D_p` is
+columns of height one in the block `none`, `a' t = ∑ i, a t (some i)` columns in the ordinary
+(`some`) blocks, `l t = ∑ i, a t (some i) * height i` boxes in the ordinary blocks (leaving out
+the `a t none` boxes of the block `none`) at the place `t`, and `t' = partner e t`, the number
+`D_p` is
 `v(π_p) ∑_{e ∈ I_p} ∑_t ((a t none / p^e - a' t' - a t' none)₊ + (l t / p^e - l t')₊ - a' t / p^e)`
 less half the unmarked deduction at `e = 0` when `p = d`. Here `v(π_p) = piPrimeValuation d p` and
 `I_p = positivePartnerExponents d p`. -/
