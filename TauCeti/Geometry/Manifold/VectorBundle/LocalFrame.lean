@@ -12,15 +12,15 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Local frames: duality with the coefficient functionals, and testing hom-bundle sections
 
-Let `V → M` be a smooth vector bundle. For any `C^n` local frame `s` on `u`, the frame vectors and
-their coefficient functionals `hs.coeff` are dual to each other on `u`, and the trace of a fibre
-endomorphism is the sum of its diagonal coefficients. Specializing to a trivialization `e` and a
-basis `b` of the model fibre gives the same duality and trace formulas for `e.localFrame b` and
+Let `V → M` be a smooth vector bundle. For any `C^n` local frame `s` on `u`, the trace of a fibre
+endomorphism is the sum of its diagonal coefficients in `s`. Specializing to a trivialization `e`
+and a basis `b` of the model fibre gives the duality and trace formulas for `e.localFrame b` and
 `e.localFrameCoeff I b` over `e.baseSet`.
 
 This file then uses a local frame of the *source* bundle to test smoothness of a section of a
@@ -36,11 +36,10 @@ normed space on pairs of frame vectors, as for a fibre metric or a fibrewise sym
 
 ## Main results
 
-* `IsLocalFrameOn.coeff_self` and `IsLocalFrameOn.trace_eq_sum_coeff`: for any local frame `s`,
-  its coefficient functionals are dual to `s`, and the trace of a fibre endomorphism is the sum of
-  its diagonal coefficients.
+* `IsLocalFrameOn.trace_eq_sum_coeff`: for any local frame `s`, the trace of a fibre endomorphism
+  is the sum of its diagonal coefficients.
 * `TauCeti.Manifold.localFrameCoeff_localFrame`, `TauCeti.Manifold.localFrameCoeff_basisAt`, and
-  `TauCeti.Manifold.trace_eq_sum_localFrameCoeff`: the same duality and trace identities for a
+  `TauCeti.Manifold.trace_eq_sum_localFrameCoeff`: duality and trace identities for a
   trivialization frame `e.localFrame b`.
 * `TauCeti.Manifold.basisAt_apply`, `TauCeti.Manifold.symmL_basis_eq_localFrame`, and
   `TauCeti.Manifold.continuousLinearMapAt_localFrame`: a trivialization transports basis vectors
@@ -85,12 +84,6 @@ variable
   [FiberBundle F V]
   {n : ℕ∞ω} {ι : Type*} {s : ι → Π x : M, V x} {u : Set M} {x : M}
 
-/-- A local frame is dual to its own coefficient functionals. -/
-theorem coeff_self [DecidableEq ι] (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u) (i j : ι) :
-    hs.coeff i x (s j x) = if i = j then 1 else 0 := by
-  rw [hs.coeff_apply_of_mem hx, ← hs.toBasisAt_coe hx j, Basis.repr_self, Finsupp.single_apply]
-  simp [eq_comm]
-
 /-- On the domain of a local frame, the trace of a fibre endomorphism is the sum of its diagonal
 coefficients in the local frame. -/
 theorem trace_eq_sum_coeff [Fintype ι] (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u)
@@ -125,8 +118,9 @@ variable [ContMDiffVectorBundle 1 F V I]
 
 /-- A local frame is dual to its own coefficient functionals. -/
 theorem localFrameCoeff_localFrame [DecidableEq ι] (hx : x ∈ e.baseSet) (i j : ι) :
-    e.localFrameCoeff I b i x (e.localFrame b j x) = if i = j then 1 else 0 :=
-  (e.isLocalFrameOn_localFrame_baseSet I 1 b).coeff_self hx i j
+    e.localFrameCoeff I b i x (e.localFrame b j x) = if i = j then 1 else 0 := by
+  simpa only [Bundle.Trivialization.localFrameCoeff, eq_comm (a := i)] using
+    (e.isLocalFrameOn_localFrame_baseSet I 1 b).coeff_apply_self hx i j
 
 /-- A local frame is dual to its own coefficient functionals on the basis sections at `x`. -/
 @[simp]
