@@ -16,7 +16,10 @@ postcomposition by `f` is fully faithful on every hom-category. It suffices to t
 hom-category whose source is the domain of `f`.
 
 This is the representable criterion used to recognize inclusions from companion–conjoint
-adjunctions. The construction uses the ordinary adjunctions `adj.postcomp c` and Mathlib's
+adjunctions: test invertibility of the unit by checking full faithfulness of postcomposition
+with the companion on the hom-category out of the companion's domain.
+
+For the ordinary categorical criteria, see Mathlib's
 `CategoryTheory.Adjunction.fullyFaithfulLOfIsIsoUnit` and
 `CategoryTheory.Adjunction.unit_isIso_of_L_fully_faithful`.
 -/
@@ -42,8 +45,8 @@ instance isIso_postcomp_unit (adj : f ⊣ g) [IsIso adj.unit] (c : B) :
     infer_instance
   exact NatIso.isIso_of_isIso_app _
 
-/-- Full faithfulness on the hom-category with source `a` already detects invertibility
-of the bicategorical unit, by evaluating the induced unit at `𝟙 a`. -/
+/-- Full faithfulness of postcomposition by `f` from `a ⟶ a` to `a ⟶ b` implies
+invertibility of `adj.unit`. -/
 theorem isIso_unit_of_fullyFaithful_postcomp (adj : f ⊣ g)
     [(Bicategory.postcomp a f).Full] [(Bicategory.postcomp a f).Faithful] :
     IsIso adj.unit := by
