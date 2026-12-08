@@ -17,7 +17,8 @@ A Banach-valued martingale on a cover is a strongly adapted process whose later 
 relative conditional expectations on earlier levels, where they are σ-integrable. This allows
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
-On a σ-finite filtration the definition agrees with Mathlib's martingales for integrable levels.
+Martingales on a cover are closed under sums, negatives and constant scalar multiples. On a
+σ-finite filtration the definition agrees with Mathlib's martingales for integrable levels.
 On discrete time orders, adjacent differences with relative conditional mean zero characterize
 these martingales. Adding an initial value to their partial sums reconstructs the process.
 
@@ -50,6 +51,13 @@ structure MartingaleOnCover [CompleteSpace E] (f : ι → Ω → E) (ℱ : Filtr
 
 variable [CompleteSpace E]
 
+variable (E) in
+/-- The zero process is a martingale on a cover. -/
+theorem martingaleOnCover_zero (ℱ : Filtration ι m) (μ : Measure Ω) :
+    MartingaleOnCover (0 : ι → Ω → E) ℱ μ :=
+  ⟨stronglyAdapted_zero E ℱ, fun _ _ _ ↦ (integrable_zero Ω E μ).sigmaIntegrable,
+    fun _ _ _ ↦ isRelativeCondExp_zero⟩
+
 namespace MartingaleOnCover
 
 /-- A strongly adapted version of a martingale on a cover is a martingale on a cover. -/
@@ -73,6 +81,18 @@ theorem sub (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) 
     fun _ _ hij ↦ (hf.sigmaIntegrable hij).sub (hg.sigmaIntegrable hij),
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).sub (hg.isRelativeCondExp hij)
       (hf.sigmaIntegrable hij) (hg.sigmaIntegrable hij)⟩
+
+/-- Negatives of martingales on a cover are martingales on a cover. -/
+theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
+  ⟨hf.stronglyAdapted.neg, fun _ _ hij ↦ (hf.sigmaIntegrable hij).neg,
+    fun _ _ hij ↦ (hf.isRelativeCondExp hij).neg⟩
+
+/-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
+theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (hf : MartingaleOnCover f ℱ μ) :
+    MartingaleOnCover (c • f) ℱ μ :=
+  ⟨fun i ↦ (hf.stronglyAdapted i).const_smul c, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul c,
+    fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul c⟩
 
 /-- At a σ-finite conditioning level, the `Lᵖ` seminorm is bounded by the seminorm at any
 later level, including for `p = ∞`. -/
@@ -142,6 +162,28 @@ theorem of_memLp_succ_sub [SuccOrder ι] [IsSuccArchimedean ι] [SigmaFiniteFilt
   of_succ_sub hf (fun i j _ ↦ (hLp j).sigmaIntegrable (ℱ.le i) hp) hs
 
 end MartingaleOnCover
+
+/-- On a discrete time order, a process is a martingale on a cover exactly when it is strongly
+adapted, each later level is σ-integrable at every earlier level, and conditioning each level
+onto the previous one gives the previous value. -/
+theorem martingaleOnCover_iff_succ [SuccOrder ι] [IsSuccArchimedean ι] :
+    MartingaleOnCover f ℱ μ ↔ StronglyAdapted ℱ f ∧
+      (∀ i j, i ≤ j → SigmaIntegrable (ℱ i) (f j) μ) ∧
+      ∀ i, IsRelativeCondExp (ℱ.le i) μ (f (succ i)) (f i) :=
+  ⟨fun hf ↦ ⟨hf.stronglyAdapted, fun _ _ hij ↦ hf.sigmaIntegrable hij,
+    fun i ↦ hf.isRelativeCondExp (le_succ i)⟩,
+    fun ⟨hf, hσ, hs⟩ ↦ MartingaleOnCover.of_succ hf hσ hs⟩
+
+/-- On a discrete time order, a process is a martingale on a cover exactly when it is strongly
+adapted, each later level is σ-integrable at every earlier level, and its adjacent differences
+have relative conditional mean zero. -/
+theorem martingaleOnCover_iff_succ_sub [SuccOrder ι] [IsSuccArchimedean ι] :
+    MartingaleOnCover f ℱ μ ↔ StronglyAdapted ℱ f ∧
+      (∀ i j, i ≤ j → SigmaIntegrable (ℱ i) (f j) μ) ∧
+      ∀ i, IsRelativeCondExp (ℱ.le i) μ (f (succ i) - f i) 0 :=
+  ⟨fun hf ↦ ⟨hf.stronglyAdapted, fun _ _ hij ↦ hf.sigmaIntegrable hij,
+    fun i ↦ hf.isRelativeCondExp_sub (le_succ i)⟩,
+    fun ⟨hf, hσ, hs⟩ ↦ MartingaleOnCover.of_succ_sub hf hσ hs⟩
 
 /-- Adding an initial value to the partial sums of martingale differences gives a martingale
 on a cover. The initial value and the differences are σ-integrable at time zero, and the first
