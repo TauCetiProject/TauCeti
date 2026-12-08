@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.LocalFrame
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -25,8 +25,10 @@ connection `∇ᵀ` on the tangent bundle. The **`j`-th covariant derivative** `
 
 where `∇ʲσ` is differentiated with the connection induced on `Mult^j(TM, V)` by `∇ᵀ` and `∇`
 (`CovariantDerivative.continuousMultilinearMap`). So `∇¹σ` is the covariant derivative `∇σ`
-(`CovariantDerivative.iteratedCovariantDerivative_one_apply`), and in general the first slot of
-`∇ʲσ` carries the outermost derivative.
+(`CovariantDerivative.iteratedCovariantDerivative_one_apply`; on smooth sections, with
+`CovariantDerivative.smoothCovariantDerivative`,
+`CovariantDerivative.iteratedCovariantDerivativeLinearMap_one_apply`), and in general the first
+slot of `∇ʲσ` carries the outermost derivative.
 
 The iterated covariant derivatives are the building blocks of the expansion of a differential
 operator `P : Γ(V) → Γ(W)` of order `m` through connections, `P σ = ∑_{j ≤ m} A_j(∇ʲσ)` with
@@ -280,6 +282,18 @@ theorem iteratedCovariantDerivativeLinearMap_apply (j : ℕ) (σ : Cₛ^∞⟮I;
     rw [iteratedCovariantDerivativeLinearMap_succ, LinearMap.comp_apply,
       totalCovariantDerivativeLinearMap_apply, iteratedCovariantDerivative_succ]
     exact congrArg (totalCovariantDerivative covT cov j · x) (funext ih)
+
+/-- **The first iterated covariant derivative is the covariant derivative** on smooth sections:
+`(∇¹σ)(u) = (∇σ)(u₀)`, so `CovariantDerivative.iteratedCovariantDerivativeLinearMap` with `j = 1`
+is the `Hom(TM, V)`-valued `CovariantDerivative.smoothCovariantDerivative` read through
+`Hom(TM, V) ≅ Mult^1(TM, V)`. -/
+theorem iteratedCovariantDerivativeLinearMap_one_apply (σ : Cₛ^∞⟮I; F, V⟯) (x : M)
+    (u : Fin 1 → TangentSpace I x) :
+    iteratedCovariantDerivativeLinearMap covT cov 1 σ x u =
+      cov.smoothCovariantDerivative σ x (u 0) := by
+  rw [iteratedCovariantDerivativeLinearMap_apply,
+    iteratedCovariantDerivative_one_apply covT cov (by simpa using σ.contMDiff),
+    smoothCovariantDerivative_apply]
 
 /-- **The `j`-th covariant derivative is a differential operator of order at most `j`.** -/
 theorem iteratedCovariantDerivativeLinearMap_mem_differentialOperators (j : ℕ) :
