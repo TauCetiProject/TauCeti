@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
-import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Irreducible
