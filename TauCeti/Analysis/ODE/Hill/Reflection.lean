@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 # Reflection symmetry of solutions of Hill's equation
 
 Let `Q : ℝ → ℝ` be continuous and symmetric about a point `c`, that is
-`Q (c - x) = Q (c + x)`. Then `x ↦ w (c - x)` solves Hill's equation `w'' + (λ + Q) w = 0`
+`Q (c - x) = Q (c + x)`. Then `x ↦ w (2 * c - x)` solves Hill's equation `w'' + (λ + Q) w = 0`
 whenever `w` does, and by uniqueness of the Cauchy problem at `c` a solution is
 
 * even about `c` (`w (c - x) = w (c + x)`) if and only if `w' (c) = 0`
@@ -115,50 +115,36 @@ and only if `w' (c) = 0`. -/
 theorem IsHillSolution.periodic_iff_of_even (hQ : Continuous Q)
     (hsymm : ∀ x, Q (c - x) = Q (c + x)) (hw : IsHillSolution Q lam w)
     (heven : Function.Even w) : Function.Periodic w (2 * c) ↔ deriv w c = 0 := by
-  rw [← hw.forall_sub_eq_add_iff hQ hsymm]
-  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [← heven, neg_sub, ← h (x - c)]
-    congr 1
-    ring
-  · rw [show x + 2 * c = c + (x + c) by ring, ← h, show c - (x + c) = -x by ring, heven]
+  simpa only [two_nsmul, ← two_mul] using
+    (heven.periodic_iff_forall_sub_eq_add (c := c)).trans
+      (hw.forall_sub_eq_add_iff hQ hsymm)
 
 /-- For a potential symmetric about `c`, an even solution of Hill's equation has antiperiod `2c`
 if and only if `w (c) = 0`. -/
 theorem IsHillSolution.antiperiodic_iff_of_even (hQ : Continuous Q)
     (hsymm : ∀ x, Q (c - x) = Q (c + x)) (hw : IsHillSolution Q lam w)
     (heven : Function.Even w) : Function.Antiperiodic w (2 * c) ↔ w c = 0 := by
-  rw [← hw.forall_sub_eq_neg_add_iff hQ hsymm]
-  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [← heven, neg_sub, ← neg_eq_iff_eq_neg, ← h (x - c)]
-    congr 1
-    ring
-  · rw [show x + 2 * c = c + (x + c) by ring, neg_eq_iff_eq_neg.1 (h _).symm,
-      show c - (x + c) = -x by ring, heven]
+  simpa only [two_nsmul, ← two_mul] using
+    (heven.antiperiodic_iff_forall_sub_eq_neg_add (c := c)).trans
+      (hw.forall_sub_eq_neg_add_iff hQ hsymm)
 
 /-- For a potential symmetric about `c`, an odd solution of Hill's equation has period `2c` if
 and only if `w (c) = 0`. -/
 theorem IsHillSolution.periodic_iff_of_odd (hQ : Continuous Q)
     (hsymm : ∀ x, Q (c - x) = Q (c + x)) (hw : IsHillSolution Q lam w)
     (hodd : Function.Odd w) : Function.Periodic w (2 * c) ↔ w c = 0 := by
-  rw [← hw.forall_sub_eq_neg_add_iff hQ hsymm]
-  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [← neg_neg (w (c - x)), ← hodd, neg_sub, ← h (x - c)]
-    congr 2
-    ring
-  · rw [show x + 2 * c = c + (x + c) by ring, neg_eq_iff_eq_neg.1 (h _).symm,
-      show c - (x + c) = -x by ring, hodd, neg_neg]
+  simpa only [two_nsmul, ← two_mul] using
+    (hodd.periodic_iff_forall_sub_eq_neg_add (c := c)).trans
+      (hw.forall_sub_eq_neg_add_iff hQ hsymm)
 
 /-- For a potential symmetric about `c`, an odd solution of Hill's equation has antiperiod `2c`
 if and only if `w' (c) = 0`. -/
 theorem IsHillSolution.antiperiodic_iff_of_odd (hQ : Continuous Q)
     (hsymm : ∀ x, Q (c - x) = Q (c + x)) (hw : IsHillSolution Q lam w)
     (hodd : Function.Odd w) : Function.Antiperiodic w (2 * c) ↔ deriv w c = 0 := by
-  rw [← hw.forall_sub_eq_add_iff hQ hsymm]
-  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [← neg_neg (w (c - x)), ← hodd, neg_sub, ← h (x - c)]
-    congr 1
-    ring
-  · rw [show x + 2 * c = c + (x + c) by ring, ← h, show c - (x + c) = -x by ring, hodd]
+  simpa only [two_nsmul, ← two_mul] using
+    (hodd.antiperiodic_iff_forall_sub_eq_add (c := c)).trans
+      (hw.forall_sub_eq_add_iff hQ hsymm)
 
 end Periodicity
 
@@ -172,7 +158,8 @@ theorem deriv_hillWI_eq_zero_iff (hQ : Continuous Q) (heven : Function.Even Q)
     (hper : Function.Periodic Q (2 * c)) :
     deriv (hillWI Q lam) c = 0 ↔
       ∃ w, IsHillSolution Q lam w ∧ w ≠ 0 ∧ Function.Even w ∧ Function.Periodic w (2 * c) := by
-  have hsymm := hper.sub_eq_add_of_even heven
+  have hsymm := (heven.periodic_iff_forall_sub_eq_add (c := c)).1
+    (by simpa only [two_nsmul, ← two_mul] using hper)
   have hI := isHillSolution_hillWI Q lam
   have hIeven : Function.Even (hillWI Q lam) := hillWI_neg hQ heven.eq lam
   refine ⟨fun h ↦ ⟨_, hI, fun h0 ↦ ?_, hIeven, (hI.periodic_iff_of_even hQ hsymm hIeven).2 h⟩, ?_⟩
@@ -189,7 +176,8 @@ theorem hillWI_eq_zero_iff (hQ : Continuous Q) (heven : Function.Even Q)
     (hper : Function.Periodic Q (2 * c)) :
     hillWI Q lam c = 0 ↔
       ∃ w, IsHillSolution Q lam w ∧ w ≠ 0 ∧ Function.Even w ∧ Function.Antiperiodic w (2 * c) := by
-  have hsymm := hper.sub_eq_add_of_even heven
+  have hsymm := (heven.periodic_iff_forall_sub_eq_add (c := c)).1
+    (by simpa only [two_nsmul, ← two_mul] using hper)
   have hI := isHillSolution_hillWI Q lam
   have hIeven : Function.Even (hillWI Q lam) := hillWI_neg hQ heven.eq lam
   refine ⟨fun h ↦ ⟨_, hI, fun h0 ↦ ?_, hIeven, (hI.antiperiodic_iff_of_even hQ hsymm hIeven).2 h⟩,
@@ -207,7 +195,8 @@ theorem deriv_hillWII_eq_zero_iff (hQ : Continuous Q) (heven : Function.Even Q)
     (hper : Function.Periodic Q (2 * c)) :
     deriv (hillWII Q lam) c = 0 ↔
       ∃ w, IsHillSolution Q lam w ∧ w ≠ 0 ∧ Function.Odd w ∧ Function.Antiperiodic w (2 * c) := by
-  have hsymm := hper.sub_eq_add_of_even heven
+  have hsymm := (heven.periodic_iff_forall_sub_eq_add (c := c)).1
+    (by simpa only [two_nsmul, ← two_mul] using hper)
   have hII := isHillSolution_hillWII Q lam
   have hIIodd : Function.Odd (hillWII Q lam) := hillWII_neg hQ heven.eq lam
   refine ⟨fun h ↦ ⟨_, hII, fun h0 ↦ ?_, hIIodd, (hII.antiperiodic_iff_of_odd hQ hsymm hIIodd).2 h⟩,
@@ -225,7 +214,8 @@ theorem hillWII_eq_zero_iff (hQ : Continuous Q) (heven : Function.Even Q)
     (hper : Function.Periodic Q (2 * c)) :
     hillWII Q lam c = 0 ↔
       ∃ w, IsHillSolution Q lam w ∧ w ≠ 0 ∧ Function.Odd w ∧ Function.Periodic w (2 * c) := by
-  have hsymm := hper.sub_eq_add_of_even heven
+  have hsymm := (heven.periodic_iff_forall_sub_eq_add (c := c)).1
+    (by simpa only [two_nsmul, ← two_mul] using hper)
   have hII := isHillSolution_hillWII Q lam
   have hIIodd : Function.Odd (hillWII Q lam) := hillWII_neg hQ heven.eq lam
   refine ⟨fun h ↦ ⟨_, hII, fun h0 ↦ ?_, hIIodd, (hII.periodic_iff_of_odd hQ hsymm hIIodd).2 h⟩, ?_⟩
