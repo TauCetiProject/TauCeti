@@ -177,6 +177,7 @@ theorem mathieuWI_pi_div_two_neg :
     mathieuWI a (-q) (π / 2) * wronskian_mathieuWI_mathieuWII a q (π / 2)
 
 /-- `w_II(π/2; a, -q) = w_II(π/2; a, q)`. -/
+@[simp]
 theorem mathieuWII_pi_div_two_neg :
     mathieuWII a (-q) (π / 2) = mathieuWII a q (π / 2) := by
   have hI := (isMathieuSolution_mathieuWI a q).apply_pi_div_two_sub (π / 2)
@@ -187,6 +188,7 @@ theorem mathieuWII_pi_div_two_neg :
     mathieuWII a (-q) (π / 2) * wronskian_mathieuWI_mathieuWII a q (π / 2)
 
 /-- `w_I'(π/2; a, -q) = w_I'(π/2; a, q)`. -/
+@[simp]
 theorem deriv_mathieuWI_pi_div_two_neg :
     deriv (mathieuWI a (-q)) (π / 2) = deriv (mathieuWI a q) (π / 2) := by
   have hI := (isMathieuSolution_mathieuWI a q).deriv_apply_pi_div_two_sub (π / 2)
@@ -253,6 +255,7 @@ theorem mathieuWII_pi :
 
 /-- **DLMF 28.2.16**, second equality: `w_I(π; a, -q) = w_I(π; a, q)`. The identity holds at
 `z = π` and not for all `z`. -/
+@[simp]
 theorem mathieuWI_pi_neg : mathieuWI a (-q) π = mathieuWI a q π := by
   rw [mathieuWI_pi a (-q), mathieuWI_pi_div_two_neg, mathieuWII_pi_div_two_neg,
     deriv_mathieuWI_pi_div_two_neg, deriv_mathieuWII_pi_div_two_neg, mathieuWI_pi a q]
