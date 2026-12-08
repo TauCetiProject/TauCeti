@@ -397,19 +397,14 @@ private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
   · -- In the chart, `σ(a)` and `σ(b)` are `σ(P)` and `σ(Q)` read in the frame, times cutoffs.
     have hx : e.symm y ∈ e.source := e.map_target hy
     have hxE : e.symm y ∈ t.baseSet := hE hx
-    have hc := (hPQ (e.symm y) ((innerSL ℝ η).comp
-      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm y)))).eq
-    have hst (w : E (e.symm y)) :
-        t.symm (e.symm y) (t.continuousLinearMapAt ℂ (e.symm y) w) = w := by
-      rw [← t.symmL_apply (R := ℂ) hxE, t.symmL_continuousLinearMapAt hxE]
     rw [← e.right_inv hy]
     ext1 w
-    have hcw := LinearMap.congr_fun hc (t.symm (e.symm y) w)
-    simp only [Module.End.mul_eq_comp, LinearMap.comp_apply] at hcw
     simp only [ContinuousLinearMap.comp_apply,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hQ hE hb hx,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hP hE ha hx,
-      t.symm_apply_smul hxE, map_smul, hst, hcw]
+      t.symm_apply_smul hxE, map_smul]
+    rw [t.continuousLinearMapAt_symm_comm_of_commute (hPQ _ _) hxE,
+      smul_comm]
   · -- Off the chart, both chart symbols vanish.
     have hzero {k : ℝ} (c : ClassicalSymbol n V V k) {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -490,7 +485,15 @@ symbol of `⁅P, Q⁆` at the covector `⟪η, ·⟫ ∘ de_x`, read in the fram
 at `(e x, η)`, where `a_{m'-1}` and `b_{m-1}` are the second homogeneous terms of `a` and `b`. The
 first sum is the matrix Poisson bracket of the principal symbols; unlike for scalar operators
 (`TauCeti.chartClassicalPrincipalSymbol_lie`), the commutators of a principal with a subprincipal
-term remain, although the principal symbols commute. -/
+term remain, although the principal symbols commute.
+
+The same formula for full symbols of `P` and `Q` in the chart and the frame, whose chart
+quantizations represent `P` and `Q` for every pair of cutoffs, is
+`TauCeti.HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply`. Neither theorem is
+a case of the other: `a` and `b` here have compact spatial support and represent `P` and `Q` only
+through the cutoffs `χ` and `χ₂`, so they are not full symbols, and a full symbol is not the exact
+symbol of a compression, whose second homogeneous term near `e x` would first have to be matched
+with that of the full symbol. -/
 theorem sectionClassicalPrincipalSymbol_lie_of_commute {m : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
