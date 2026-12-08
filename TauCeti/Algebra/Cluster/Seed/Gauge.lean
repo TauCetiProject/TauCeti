@@ -18,7 +18,8 @@ import Mathlib.Tactic.LinearCombination
 
 Two compatible seeds over the same base scalars `(R, u)` in the same ambient algebra `B`,
 possibly carrying different coefficient systems over `R`, are *gauge equivalent* when they share
-the same extended exchange matrix and integral form, their chart coordinates are related by
+the same extended exchange matrix (including its chosen symmetrizer) and integral form, their
+chart coordinates are related by
 `M'(a) = (∏ i, g i ^ a i) * M(a)` for units `g : I → Rˣ`, and their scalarized exchange
 polynomials satisfy `φ'(H'_k)(T) = e_k * φ(H_k)((∏ i, g i ^ (-β_{ik})) * T)` for units
 `e : K → Rˣ`.
@@ -115,8 +116,8 @@ coordinate units `g : I → Rˣ` and polynomial scaling units `e : K → Rˣ`. T
 different coefficient systems over `R`. -/
 structure IsGaugeEquivBy (g : I → Rˣ) (e : K → Rˣ)
     (s : Seed c row u B) (s' : Seed c' row u B) : Prop where
-  /-- The extended exchange matrices coincide. -/
-  matrix_eq : s'.state.exchange.matrix = s.state.exchange.matrix
+  /-- The extended exchange matrices coincide, including their chosen symmetrizers. -/
+  exchange_eq : s'.state.exchange = s.state.exchange
   /-- The integral bilinear forms coincide. -/
   form_eq : s'.form = s.form
   /-- Each normalized monomial is rescaled by the corresponding character of `g`. -/
@@ -148,7 +149,7 @@ rescaling of all normalized monomials. The exchange matrix and scalarized polyno
 conditions are supplied separately. -/
 theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B}
-    (hmat : s'.state.exchange.matrix = s.state.exchange.matrix)
+    (hexchange : s'.state.exchange = s.state.exchange)
     (hform : s'.form = s.form)
     (hcoord : ∀ i, s'.chart.monomial (Finsupp.single i 1) =
       Units.map (algebraMap R B) (g i) * s.chart.monomial (Finsupp.single i 1))
@@ -157,7 +158,7 @@ theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
         (((s.state.polynomial k).map c.toScalar).dilate
           (∏ i, g i ^ (-s.state.dividedColumn k i))).scale (e k)) :
     IsGaugeEquivBy g e s s' where
-  matrix_eq := hmat
+  exchange_eq := hexchange
   form_eq := hform
   monomial_eq := (chart_comap_eq_scale_iff hform).mp (by
     apply BasedChart.ext_coordinate Finsupp.basisSingleOne
@@ -168,6 +169,11 @@ theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
 section API
 
 variable {g : I → Rˣ} {e : K → Rˣ} {s : Seed c row u B} {s' : Seed c' row u B}
+
+/-- Gauge-equivalent seeds have the same entries in their extended exchange matrices. -/
+theorem IsGaugeEquivBy.matrix_eq (h : IsGaugeEquivBy g e s s') :
+    s'.state.exchange.matrix = s.state.exchange.matrix :=
+  congrArg ExchangeMatrix.matrix h.exchange_eq
 
 theorem IsGaugeEquivBy.formMatrix_eq (h : IsGaugeEquivBy g e s s') :
     s'.formMatrix = s.formMatrix := by
@@ -233,14 +239,14 @@ theorem IsGaugeEquivBy.eq_polyGauge {g₁ g₂ : I → Rˣ} {e₁ e₂ : K → R
 
 /-- Every seed is gauge equivalent to itself with trivial gauge `(1, 1)`. -/
 theorem IsGaugeEquivBy.refl (s : Seed c row u B) : IsGaugeEquivBy 1 1 s s where
-  matrix_eq := rfl
+  exchange_eq := rfl
   form_eq := rfl
   monomial_eq a := by simp
   polynomial_eq k := by simp
 
 /-- Symmetry of explicit gauge equivalence inverts the gauge units. -/
 theorem IsGaugeEquivBy.symm (h : IsGaugeEquivBy g e s s') : IsGaugeEquivBy g⁻¹ e⁻¹ s' s where
-  matrix_eq := h.matrix_eq.symm
+  exchange_eq := h.exchange_eq.symm
   form_eq := h.form_eq.symm
   monomial_eq a := by
     rw [h.monomial_eq a, ← mul_assoc, ← map_mul]
@@ -256,7 +262,7 @@ theorem IsGaugeEquivBy.symm (h : IsGaugeEquivBy g e s s') : IsGaugeEquivBy g⁻�
 theorem IsGaugeEquivBy.trans {g₁ : I → Rˣ} {e₁ : K → Rˣ} {g₂ : I → Rˣ} {e₂ : K → Rˣ}
     {s'' : Seed c'' row u B} (h₁ : IsGaugeEquivBy g₁ e₁ s s')
     (h₂ : IsGaugeEquivBy g₂ e₂ s' s'') : IsGaugeEquivBy (g₂ * g₁) (e₂ * e₁) s s'' where
-  matrix_eq := h₂.matrix_eq.trans h₁.matrix_eq
+  exchange_eq := h₂.exchange_eq.trans h₁.exchange_eq
   form_eq := h₂.form_eq.trans h₁.form_eq
   monomial_eq a := by
     rw [h₂.monomial_eq a, h₁.monomial_eq a, ← mul_assoc, ← map_mul]
@@ -577,7 +583,7 @@ theorem IsGaugeEquivBy.mutation {g : I → Rˣ} {e : K → Rˣ}
     IsGaugeEquivBy (mutatedCoordGauge s g e k) (mutatedPolyGauge s s' g e k)
       (s.mutation k hE) (s'.mutation k hE') := by
   refine IsGaugeEquivBy.of_coordinate ?_ ?_ ?_ ?_
-  · simp [h.matrix_eq]
+  · simp only [Seed.mutation_state, ExchangeData.mutation_exchange, h.exchange_eq]
   · apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
     rw [← Seed.formMatrix_def, ← Seed.formMatrix_def, formMatrix_mutation, formMatrix_mutation,
       h.matrix_eq, h.formMatrix_eq]
@@ -888,7 +894,7 @@ theorem chartAlgebra_toScalarSystem (s : Seed c row u B)
 `toScalarSystem`. -/
 theorem isGaugeEquivBy_toScalarSystem (s : Seed c row u B) :
     IsGaugeEquivBy (1 : I → Rˣ) (1 : K → Rˣ) s s.toScalarSystem where
-  matrix_eq := by simp
+  exchange_eq := by simp
   form_eq := toScalarSystem_form s
   monomial_eq a := by simp
   polynomial_eq k := by simp
@@ -974,7 +980,7 @@ theorem gauge_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
 /-- Gauging a scalar-system seed produces an explicitly gauge-equivalent seed. -/
 theorem isGaugeEquivBy_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
     (g : I → Rˣ) (e : K → Rˣ) : IsGaugeEquivBy g e s (s.gauge g e) where
-  matrix_eq := rfl
+  exchange_eq := rfl
   form_eq := rfl
   monomial_eq a := by simp
   polynomial_eq k := by simp
@@ -983,14 +989,16 @@ theorem isGaugeEquiv_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
     (g : I → Rˣ) (e : K → Rˣ) : s.IsGaugeEquiv (s.gauge g e) :=
   (s.isGaugeEquivBy_gauge g e).isGaugeEquiv
 
-/-- In the scalar system, any gauge equivalence with the same symmetrizer is given by `gauge`. -/
+/-- In the scalar system, an explicit gauge equivalence identifies the target seed with
+the result of applying that gauge to the source seed. -/
 theorem IsGaugeEquivBy.eq_gauge {g : I → Rˣ} {e : K → Rˣ}
-    {s s' : Seed (CoefficientSystem.trivial R) row u B} (h : IsGaugeEquivBy g e s s')
-    (hsym : s'.state.exchange.symmetrizer = s.state.exchange.symmetrizer) :
+    {s s' : Seed (CoefficientSystem.trivial R) row u B} (h : IsGaugeEquivBy g e s s') :
     s' = s.gauge g e := by
   apply Seed.ext
-  · refine ExchangeData.ext (ExchangeMatrix.ext h.matrix_eq hsym) (funext fun k ↦ ?_)
-    simpa using h.polynomial_eq k
+  · apply ExchangeData.ext
+    · simpa only [gauge_exchange] using h.exchange_eq
+    · funext k
+      simpa using h.polynomial_eq k
   · exact h.form_eq
   · intro a
     simpa using h.monomial_eq a
@@ -1012,7 +1020,7 @@ theorem IsGaugeEquivBy.map {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B} (h : IsGaugeEquivBy g e s s')
     (f : B →ₐ[R] C) (hf : Function.Injective f) :
     IsGaugeEquivBy g e (s.map f hf) (s'.map f hf) where
-  matrix_eq := by simpa using h.matrix_eq
+  exchange_eq := by simpa using h.exchange_eq
   form_eq := by simpa using h.form_eq
   monomial_eq a := by
     apply Units.ext
@@ -1029,7 +1037,7 @@ theorem IsGaugeEquiv.map {s : Seed c row u B} {s' : Seed c' row u B}
 gauge-equivalent seed with trivial gauge `(1, 1)`. -/
 theorem isGaugeEquivBy_mapCoefficients (s : Seed c row u B) (f : c.Hom c') :
     IsGaugeEquivBy (1 : I → Rˣ) (1 : K → Rˣ) s (s.mapCoefficients f) where
-  matrix_eq := by simp
+  exchange_eq := by simp
   form_eq := Seed.mapCoefficients_form s f
   monomial_eq a := by simp
   polynomial_eq k := by

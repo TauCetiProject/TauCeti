@@ -479,8 +479,8 @@ theorem dividedColumn_map (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) 
 
 /-- Mapping coefficients commutes with the dilation before mutation normalization. -/
 @[simp]
-theorem map_mutationDilatedPolynomial (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) (k j : K) :
-    (d.mutationDilatedPolynomial k j).map ψ = (d.map ψ).mutationDilatedPolynomial k j := by
+theorem mutationDilatedPolynomial_map (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) (k j : K) :
+    (d.map ψ).mutationDilatedPolynomial k j = (d.mutationDilatedPolynomial k j).map ψ := by
   simp [mutationDilatedPolynomial_def]
 
 protected theorem IsNormalized.map {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R}
