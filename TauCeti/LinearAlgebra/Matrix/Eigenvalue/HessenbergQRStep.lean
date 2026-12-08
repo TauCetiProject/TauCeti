@@ -77,6 +77,12 @@ private theorem mulVec_snoc_zero {m : Type*} (A : Matrix m (Fin (n + 1)) K) (v :
   ext i
   simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
+/-- Reindexing the rows of a matrix by `e` reindexes the entries of its product with a vector. -/
+private theorem submatrix_mulVec_apply {l m o p : Type*} [Fintype p] (A : Matrix m o K)
+    (e : l → m) (f : p → o) (v : p → K) (i : l) :
+    (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
+  rfl
+
 /-- In a factorization `M = Q * R` of an unreduced Hessenberg matrix `M` of order `n + 1` with
 `R` upper triangular, the diagonal entries `R j j` with `j < n` are nonzero. The factor `Q` is
 arbitrary. -/
@@ -86,23 +92,22 @@ theorem IsUpperTriangular.apply_castSucc_castSucc_ne_zero_of_eq_mul
     R j.castSucc j.castSucc ≠ 0 := by
   intro hj
   -- The leading block `T` of `R` of order `n` is singular, so it has a nonzero null vector `v`.
-  set T := R.submatrix Fin.castSucc Fin.castSucc
   obtain ⟨v, hv, hTv⟩ := exists_mulVec_eq_zero_iff.2 <| not_not.1 fun h ↦
     (hR.submatrix_of_strictMono Fin.strictMono_castSucc).det_ne_zero_iff.1 h j hj
   -- Extended by `0`, `v` is a null vector of `R`, hence of `M = Q * R`.
-  set w : Fin (n + 1) → K := Fin.snoc v 0
-  have hRw : R *ᵥ w = 0 := by
+  have hRw : R *ᵥ Fin.snoc v 0 = 0 := by
     have hRl (a : Fin n) : R (Fin.last n) a.castSucc = 0 := hR (Fin.castSucc_lt_last a)
     rw [mulVec_snoc_zero]
     ext i
     induction i using Fin.lastCases with
     | last => simp [mulVec, hRl]
-    | cast i => exact congr_fun hTv i
-  have hMw : M *ᵥ w = 0 := by rw [hQR, ← mulVec_mulVec, hRw, mulVec_zero]
+    | cast i => rw [← submatrix_mulVec_apply R Fin.castSucc, hTv, Pi.zero_apply, Pi.zero_apply]
+  have hMw : M *ᵥ Fin.snoc v 0 = 0 := by rw [hQR, ← mulVec_mulVec, hRw, mulVec_zero]
   -- But the rows `1, …, n` of the columns `0, …, n - 1` of `M` form a nonsingular matrix.
   rw [mulVec_snoc_zero] at hMw
-  exact hv (eq_zero_of_mulVec_eq_zero hM.det_submatrix_succ_castSucc_ne_zero
-    (funext fun i ↦ congr_fun hMw i.succ))
+  refine hv (eq_zero_of_mulVec_eq_zero hM.det_submatrix_succ_castSucc_ne_zero ?_)
+  ext i
+  rw [submatrix_mulVec_apply, hMw, Pi.zero_apply, Pi.zero_apply]
 
 /-- If `Q * R` is upper Hessenberg of order `n + 1`, `R` is upper triangular and the diagonal
 entries `R j j` with `j < n` are nonzero, then `Q` is upper Hessenberg. -/
