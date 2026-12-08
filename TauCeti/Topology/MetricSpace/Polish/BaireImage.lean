@@ -164,6 +164,7 @@ private theorem fsScheme_vanishingDiam :
 
 variable [CompleteSpace X]
 
+omit [CompleteSpace X] in
 /-- Every point chooses a branch of the countable partitions. -/
 private theorem fsScheme_surjective :
     Surjective (CantorScheme.inducedMap (fun l ↦ (fsScheme (X := X) l).val)).2 := by
@@ -185,8 +186,8 @@ private theorem fsScheme_surjective :
   have hz (n : ℕ) : z ∈ (fsScheme (X := X) (res x n)).val := by
     rw [hres]
     exact (q n).property
-  have hx := CantorScheme.mem_domain_of_nonempty fsScheme_vanishingDiam
-    (fun l ↦ (fsScheme_spec l).1) (fun n ↦ ⟨z, hz n⟩)
+  have hx : x ∈ (CantorScheme.inducedMap
+      (fun l ↦ (fsScheme (X := X) l).val)).1 := ⟨z, mem_iInter.2 hz⟩
   refine ⟨⟨x, hx⟩, ?_⟩
   by_contra hne
   obtain ⟨n, hn⟩ := (fsScheme_vanishingDiam (X := X)).dist_lt _ (dist_pos.2 hne) x
