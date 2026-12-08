@@ -77,7 +77,7 @@ variable [AddCommMonoid R]
 
 /-- If `A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)` along a closed walk `c` of finite weight
 and `x` is finite at one vertex of `c`, then `x` is finite at every vertex of `c`. -/
-theorem apply_ne_bot_of_cycleWeight_ne_bot [LE R] (A : Matrix n n (WithBot R))
+theorem apply_ne_bot_of_apply_add_le_of_cycleWeight_ne_bot [LE R] (A : Matrix n n (WithBot R))
     {x : n → WithBot R} {k : ℕ} {c : Fin (k + 1) → n} (hc : A.cycleWeight c ≠ ⊥)
     (hle : ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)) {s : Fin (k + 1)}
     (hs : x (c s) ≠ ⊥) (t : Fin (k + 1)) : x (c t) ≠ ⊥ := by
@@ -103,7 +103,7 @@ theorem apply_add_eq_of_cycleWeight_eq_zero [PartialOrder R] [IsOrderedCancelAdd
   · simp [hbot]
   push Not at hbot
   obtain ⟨s₀, hs₀⟩ := hbot
-  have hx := A.apply_ne_bot_of_cycleWeight_ne_bot hc' hle hs₀
+  have hx := A.apply_ne_bot_of_apply_add_le_of_cycleWeight_ne_bot hc' hle hs₀
   choose a ha using fun s ↦ WithBot.ne_bot_iff_exists.mp
     ((A.cycleWeight_ne_bot_iff c).mp hc' s)
   choose y hy using fun s ↦ WithBot.ne_bot_iff_exists.mp (hx s)

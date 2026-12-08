@@ -161,22 +161,29 @@ variable [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
 variable {A : Matrix n n (WithBot R)}
 
 /-- Adding a finite constant to every entry keeps the critical closed walks. -/
+@[simp]
 theorem isCriticalCycle_map_add_iff (a : R) {k : ℕ} (c : Fin (k + 1) → n) :
     (A.map (· + (a : WithBot R))).IsCriticalCycle c ↔ A.IsCriticalCycle c := by
   have key (k' : ℕ) (c' : Fin (k' + 1) → n) :
       (k + 1) • (A.map (· + (a : WithBot R))).cycleWeight c' ≤
           (k' + 1) • (A.map (· + (a : WithBot R))).cycleWeight c ↔
         (k + 1) • A.cycleWeight c' ≤ (k' + 1) • A.cycleWeight c := by
-    rw [cycleWeight_map_add, cycleWeight_map_add, nsmul_add, nsmul_add, smul_smul, smul_smul,
-      mul_comm (k + 1), ← WithBot.coe_nsmul, WithBot.add_le_add_iff_right WithBot.coe_ne_bot]
+    simp only [cycleWeight_map_add, nsmul_add, smul_comm (k + 1) (k' + 1), ← WithBot.coe_nsmul]
+    exact WithBot.add_le_add_iff_right WithBot.coe_ne_bot
   simp only [IsCriticalCycle, key]
-  rw [cycleWeight_map_add, ← WithBot.coe_nsmul, ne_eq, WithBot.add_eq_bot, not_or,
-    and_iff_left WithBot.coe_ne_bot]
+  simp [cycleWeight_map_add, ← WithBot.coe_nsmul]
 
 /-- Adding a finite constant to every entry keeps the critical arcs. -/
+@[simp]
 theorem isCriticalArc_map_add_iff (a : R) {i j : n} :
     (A.map (· + (a : WithBot R))).IsCriticalArc i j ↔ A.IsCriticalArc i j := by
   simp only [IsCriticalArc, isCriticalCycle_map_add_iff]
+
+/-- Adding a finite constant to every entry keeps the critical nodes. -/
+@[simp]
+theorem isCriticalNode_map_add_iff (a : R) {i : n} :
+    (A.map (· + (a : WithBot R))).IsCriticalNode i ↔ A.IsCriticalNode i := by
+  simp only [IsCriticalNode, isCriticalArc_map_add_iff]
 
 end Translate
 
@@ -193,10 +200,10 @@ theorem IsCriticalCycle.exists_isGreatest_cycleMeans {k : ℕ} {c : Fin (k + 1) 
   · intro ν hν
     obtain ⟨k', c', hc'⟩ := (A.mem_cycleMeans_iff ν).mp hν
     have hle := hc.2 k' c'
-    rw [hc', ← hv, ← WithBot.coe_nsmul, ← WithBot.coe_nsmul, WithBot.coe_le_coe, smul_smul,
-      mul_comm, ← smul_smul, nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k'), nsmul_eq_mul,
-      Nat.cast_succ] at hle
-    rwa [le_div_iff₀ hk, mul_comm]
+    simp only [hc', ← hv, ← WithBot.coe_nsmul, WithBot.coe_le_coe, smul_comm (k + 1) (k' + 1)]
+      at hle
+    rw [le_div_iff₀' hk]
+    simpa [nsmul_eq_mul] using (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k')).mp hle
   · rw [← hv, nsmul_eq_mul, Nat.cast_succ, mul_div_cancel₀ _ hk.ne']
 
 section Normalized
@@ -208,13 +215,11 @@ theorem isCriticalCycle_iff_cycleWeight_eq_zero (h0 : IsGreatest A.cycleMeans 0)
   have hle (k : ℕ) (c : Fin (k + 1) → n) : A.cycleWeight c ≤ 0 := by
     simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0.2 k c
   constructor
-  · rintro ⟨hne, hmax⟩
+  · rintro ⟨-, hmax⟩
     obtain ⟨k₀, c₀, hc₀⟩ := (A.mem_cycleMeans_iff 0).mp h0.1
-    obtain ⟨v, hv⟩ := WithBot.ne_bot_iff_exists.mp hne
     have h := hmax k₀ c₀
-    rw [hc₀, ← hv, smul_zero, WithBot.coe_zero, smul_zero, ← WithBot.coe_nsmul,
-      ← WithBot.coe_zero, WithBot.coe_le_coe, nsmul_nonneg_iff (Nat.succ_ne_zero k₀)] at h
-    exact le_antisymm (hle k c) (hv ▸ WithBot.coe_nonneg.mpr h)
+    simp only [hc₀, nsmul_zero, WithBot.coe_zero] at h
+    exact le_antisymm (hle k c) ((nsmul_nonneg_iff (Nat.succ_ne_zero k₀)).mp h)
   · intro hw
     refine ⟨by simp [hw], fun k' c' ↦ ?_⟩
     rw [hw, smul_zero]
