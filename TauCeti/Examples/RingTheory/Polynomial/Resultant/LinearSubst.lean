@@ -15,8 +15,8 @@ public import TauCeti.RingTheory.Polynomial.Resultant.LinearSubst
   `(aᵈ)ᵈ = a ^ (d²)`: the exponent `d²` of the substitution formula
   (`TauCeti.Examples.ResultantLinearSubst.binaryResultant_C_pow_mul_X_pow_X_pow`).
 * Substituting the swap matrix in `(X₀ᵈ, X₁ᵈ)` gives `(X₁ᵈ, X₀ᵈ)`, with resultant
-  `(-1) ^ (d²)`, the orientation `Res(X₁ᵈ, X₀ᵈ) = (-1) ^ d`
-  (`TauCeti.Examples.ResultantLinearSubst.binaryResultant_X_pow_X_pow_swap`).
+  `(-1) ^ (d²)`, the orientation `Res(X₁ᵈ, X₀ᵈ) = (-1) ^ d`, matching
+  `MvPolynomial.binaryResultant_X_pow_X_pow_swap`.
 * Over `ℚ`, the homogeneous conjugate `adj(A) ∘ F ∘ A` of `F = (X₀², X₁²)` by `A = diag(2, 1)` is
   `(4 X₀², 2 X₁²)`, a lift of `A⁻¹ ∘ z² ∘ A = 2 z²`, and its resultant is `64 = 2 ^ (2² + 2)`
   (`TauCeti.Examples.ResultantLinearSubst.conj_diagonal_two_one_sq`,
@@ -44,8 +44,8 @@ theorem binaryResultant_C_pow_mul_X_pow_X_pow (a : R) (d : ℕ) :
     (isHomogeneous_X_pow 1 d), binaryResultant_X_pow_X_pow]
   simp
 
-/-- `Res_{d,d}(X₁ᵈ, X₀ᵈ) = (-1) ^ (d²)`, read off from the substitution of the swap matrix. -/
-theorem binaryResultant_X_pow_X_pow_swap (d : ℕ) :
+-- `Res_{d,d}(X₁ᵈ, X₀ᵈ) = (-1) ^ (d²)`, read off from the substitution of the swap matrix.
+example (d : ℕ) :
     (X 1 ^ d : MvPolynomial (Fin 2) R).binaryResultant (X 0 ^ d) d d = (-1) ^ (d * d) := by
   have h₀ : linearSubst !![0, 1; 1, 0] (X 0 ^ d : MvPolynomial (Fin 2) R) = X 1 ^ d := by
     simp [Fin.sum_univ_two]

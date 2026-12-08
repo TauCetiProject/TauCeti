@@ -267,6 +267,21 @@ private theorem resultant_homogSubst_eq_binaryResultant (p q : R[X]) (m n : ℕ)
         (MvPolynomial.linearSubst A (q.homogenize n)) m n := by
   rw [← homogenize_homogSubst, ← homogenize_homogSubst, binaryResultant_homogenize]
 
+/-- A ring hom carries the resultant of homogeneous substitutions to the resultant of the
+substitutions of the mapped polynomials by the mapped matrix. -/
+private theorem map_resultant_homogSubst {S : Type*} [CommRing S] (φ : R →+* S) (p q : R[X])
+    (m n : ℕ) (A : Matrix (Fin 2) (Fin 2) R) :
+    φ ((p.homogSubst m A).resultant (q.homogSubst n A) m n) =
+      ((p.map φ).homogSubst m (A.map φ)).resultant ((q.map φ).homogSubst n (A.map φ)) m n := by
+  rw [← resultant_map_map, map_homogSubst, map_homogSubst]
+
+/-- A ring hom carries the right side `det(A) ^ k · Res_{m,n}(p, q)` of the substitution formula
+to the same expression for the mapped matrix and polynomials. -/
+private theorem map_det_pow_mul_resultant {S : Type*} [CommRing S] (φ : R →+* S) (p q : R[X])
+    (m n k : ℕ) (A : Matrix (Fin 2) (Fin 2) R) :
+    φ (A.det ^ k * p.resultant q m n) = (A.map φ).det ^ k * (p.map φ).resultant (q.map φ) m n := by
+  rw [map_mul, map_pow, RingHom.map_det, RingHom.mapMatrix_apply, resultant_map_map]
+
 /-- The substitution formula over a ring that embeds in an algebraically closed field. -/
 private theorem resultant_homogSubst_of_injective {K : Type*} [Field K] [IsAlgClosed K]
     (ι : R →+* K) (hι : Function.Injective ι) (p q : R[X]) (m n : ℕ)
@@ -276,8 +291,7 @@ private theorem resultant_homogSubst_of_injective {K : Type*} [Field K] [IsAlgCl
   have h := MvPolynomial.binaryResultant_linearSubst_of_isAlgClosed (A.map ι)
     (isHomogeneous_homogenize (p.map ι) (n := m)) (isHomogeneous_homogenize (q.map ι) (n := n))
   rw [← resultant_homogSubst_eq_binaryResultant, binaryResultant_homogenize] at h
-  rw [← resultant_map_map, map_homogSubst, map_homogSubst, h, map_mul, map_pow, RingHom.map_det,
-    RingHom.mapMatrix_apply, resultant_map_map]
+  rw [map_resultant_homogSubst, h, map_det_pow_mul_resultant]
 
 /-- The substitution formula over a domain, through an algebraic closure of its fraction field. -/
 private theorem resultant_homogSubst_of_isDomain [IsDomain R] (p q : R[X]) (m n : ℕ)
@@ -317,9 +331,8 @@ theorem resultant_homogSubst (p q : R[X]) (m n : ℕ) (A : Matrix (Fin 2) (Fin 2
     ext i j
     simp [M, φ, v]
   have h := congrArg φ (resultant_homogSubst_of_isDomain P Q m n M)
-  rw [← resultant_map_map, map_homogSubst, map_homogSubst, hM, homogSubst_congr hP,
-    homogSubst_congr hQ, map_mul, map_pow, RingHom.map_det, RingHom.mapMatrix_apply, hM,
-    ← resultant_map_map, resultant_congr_of_coeff_eq hP hQ] at h
+  rw [map_resultant_homogSubst, map_det_pow_mul_resultant, hM, homogSubst_congr hP,
+    homogSubst_congr hQ, resultant_congr_of_coeff_eq hP hQ] at h
   exact h
 
 end Polynomial
