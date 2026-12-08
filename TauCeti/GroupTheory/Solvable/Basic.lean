@@ -221,8 +221,7 @@ theorem _root_.Subgroup.isSolvable_sup_of_le_normalizer {G : Type*} [Group G]
       inferInstance
   exact Group.isSolvable_of_subgroup_quotient (N.subgroupOf (H ⊔ N))
 
-/-- The preimage of a solvable subgroup under a homomorphism with solvable kernel is solvable.
-This applies Mathlib's `Group.isSolvable_of_ker_le_range` to the restricted homomorphism. -/
+/-- The preimage of a solvable subgroup under a homomorphism with solvable kernel is solvable. -/
 theorem _root_.MonoidHom.isSolvable_comap {G K : Type*} [Group G] [Group K] (f : G →* K)
     [Group.IsSolvable f.ker] (N : Subgroup K) [Group.IsSolvable N] :
     Group.IsSolvable (N.comap f) := by

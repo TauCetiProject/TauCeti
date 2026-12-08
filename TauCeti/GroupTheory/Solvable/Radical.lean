@@ -82,8 +82,7 @@ theorem _root_.MonoidHom.map_solvableRadical_le_of_surjective {K : Type*} [Group
     Group.isSolvable_of_surjective (f.subgroupMap_surjective N)
   exact map_le_iff_le_comap.1 (le_solvableRadical (N.map f))
 
-/-- A surjective homomorphism with solvable kernel maps the radical onto the radical.
-The preimage argument uses Mathlib's `Group.isSolvable_of_ker_le_range`. -/
+/-- A surjective homomorphism with solvable kernel maps the radical onto the radical. -/
 theorem _root_.MonoidHom.map_solvableRadical_eq_of_surjective {K : Type*} [Group K]
     (f : G →* K) (hf : Function.Surjective f) [Group.IsSolvable f.ker] :
     (solvableRadical G).map f = solvableRadical K := by
@@ -156,8 +155,7 @@ theorem solvableRadical_eq_top_iff [Group.IsSolvable (solvableRadical G)] :
   exact Subgroup.topEquiv.isSolvable_congr.mp inferInstance
 
 /-- The quotient by a solvable radical has trivial solvable radical.
-In particular this applies to every finite group. The preimage step uses Mathlib's
-`Group.isSolvable_of_ker_le_range`. -/
+In particular this applies to every finite group. -/
 @[simp]
 theorem solvableRadical_quotient_eq_bot [Group.IsSolvable (solvableRadical G)] :
     solvableRadical (G ⧸ solvableRadical G) = ⊥ := by
