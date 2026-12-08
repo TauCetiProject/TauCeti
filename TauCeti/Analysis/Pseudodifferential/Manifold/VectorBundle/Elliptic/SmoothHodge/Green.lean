@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
 public import TauCeti.LinearAlgebra.LinearMap.GroupInverse
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Complex
+import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 
 /-!
 # The Green operator of an elliptic complex on smooth sections
@@ -37,14 +38,19 @@ Hodge decomposition, with explicit components. If the kernel of `Δ` is everythi
   of `P` then `P (P' (G f)) = f` (`TauCeti.apply_apply_groupInverse_comp_add_comp_of_mem_range`):
   `P' (G f)` is a primitive of `f`, in the range of `P'`, and it is the only primitive there
   (`TauCeti.apply_groupInverse_comp_add_comp_apply_of_mem_range`). For the de Rham complex this is
-  the coexact primitive `d* G f` of an exact form `f`.
+  the coexact primitive `d* G f` of an exact form `f`. These three results only use formal
+  adjointness, so they hold on any compact manifold and for any finite measure positive on
+  nonempty open sets; they specialize the linear algebra of
+  `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`.
 * **`G` is the Green operator of the `L²` Hilbert complex.** Let `L = d₀ d₀† + d₁† d₁` be the
   Laplacian of the weak realizations `d₀ = (P')†` of `P` and `d₁ = (Q')†` of `Q` in `L²`
   (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.HilbertComplex`), which is
   self-adjoint with compact resolvent, so has a Green operator `G_L` (`LinearPMap.greenOperator`)
   inverting it on the orthogonal complement of its kernel. On the class of a smooth section `f`,
   the orthogonal projection onto `ker L` is the class of `Π f`
-  (`TauCeti.starProjection_ker_hodgeLaplacian_toLp`), and
+  (`TauCeti.starProjection_ker_hodgeLaplacian_toLp`): the class of a smooth harmonic section is
+  killed by `L` (`TauCeti.toLp_mem_ker_hodgeLaplacian`), and the class of `Δ w` is orthogonal to
+  `ker L` (`TauCeti.toLp_apply_mem_orthogonal_ker_hodgeLaplacian`). Moreover
 
   `G_L f = G f`
 
@@ -60,6 +66,8 @@ Hodge decomposition, with explicit components. If the kernel of `Δ` is everythi
   `TauCeti.apply_apply_groupInverse_comp_add_comp_of_mem_range`,
   `TauCeti.apply_groupInverse_comp_add_comp_apply_of_mem_range`: `P' G` chooses the unique
   primitive in the range of `P'`.
+* `TauCeti.toLp_mem_ker_hodgeLaplacian`, `TauCeti.toLp_apply_mem_orthogonal_ker_hodgeLaplacian`:
+  smooth harmonic sections are `L²`-harmonic, and values of `Δ` are `L²`-orthogonal to them.
 * `TauCeti.starProjection_ker_hodgeLaplacian_toLp`, `TauCeti.greenOperator_hodgeLaplacian_toLp`:
   the harmonic projection and the Green operator of the `L²` Hilbert complex act on smooth sections
   by `Π` and `G`.
@@ -80,6 +88,83 @@ open Bundle MeasureTheory OpenPartialHomeomorph
 open scoped ContDiff Manifold Distributions InnerProductSpace LinearPMap
 
 namespace TauCeti
+
+section Primitives
+
+variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} {M : Type*} [TopologicalSpace M] [ChartedSpace HB M] [T2Space M]
+  [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContinuousFiberNorm V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContinuousFiberNorm W F]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+  {G : M → Type*} [TopologicalSpace (TotalSpace X G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle X G] [VectorBundle ℝ X G] [VectorBundle ℂ X G]
+  [ContinuousFiberNorm X G]
+  {P : Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; W, F⟯} {P' : Cₛ^∞⟮I; W, F⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯}
+  {Q : Cₛ^∞⟮I; W, F⟯ →ₗ[ℂ] Cₛ^∞⟮I; X, G⟯} {Q' : Cₛ^∞⟮I; X, G⟯ →ₗ[ℂ] Cₛ^∞⟮I; W, F⟯}
+
+/-- **The Green operator chooses primitives of closed sections up to their harmonic part.** On a
+compact manifold with a finite measure `μ` positive on nonempty open sets, let `P : Γ(E) → Γ(F)`
+and `Q : Γ(F) → Γ(G)`, with `Q ∘ P = 0`, have formal adjoints `P'` and `Q'` for `μ` and Hermitian
+fibre metrics, and let the range and kernel of the Laplacian `Δ = P P' + Q' Q` be complementary
+(`TauCeti.IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker`). If `Q f = 0`, then
+`P (P' (G f)) = f - Π f`, for the Green operator `G = Δ^#` and the projection `Π` onto the harmonic
+sections `ker Δ` along `Δ Γ(F)`. -/
+theorem apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
+    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)))
+    {f : Cₛ^∞⟮I; W, F⟯} (hf : Q f = 0) :
+    P (P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h f)) =
+      f - (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection
+        (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm f :=
+  LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_ker h hQP
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ'))
+    ((ContMDiffSection.ker_comp_add_comp_eq_inf_ker hPP' hQQ').trans_le inf_le_right)
+    (LinearMap.mem_ker.2 hf)
+
+/-- **The Green operator chooses primitives of exact sections.** Under the hypotheses of
+`TauCeti.apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero`, every smooth section `f` in the
+range of `P` satisfies `P (P' (G f)) = f`: `P' (G f)` is a primitive of `f`. -/
+theorem apply_apply_groupInverse_comp_add_comp_of_mem_range
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
+    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)))
+    {f : Cₛ^∞⟮I; W, F⟯} (hf : f ∈ LinearMap.range P) :
+    P (P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h f)) = f :=
+  LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_range h hQP
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP')
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ'))
+    (ContMDiffSection.ker_comp_add_comp_eq_inf_ker hPP' hQQ').le hf
+
+/-- **Uniqueness of the primitive.** Under the hypotheses of
+`TauCeti.apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero`, `P' (G f)` is the only primitive
+of `f` in the range of `P'`: every `u` in the range of `P'` satisfies `P' (G (P u)) = u`. For the
+de Rham complex this is the coexact primitive of an exact form. -/
+theorem apply_groupInverse_comp_add_comp_apply_of_mem_range
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
+    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)))
+    {u : Cₛ^∞⟮I; V, E⟯} (hu : u ∈ LinearMap.range P') :
+    P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h (P u)) = u :=
+  LinearMap.apply_groupInverse_comp_add_comp_apply_of_mem_range h hQP
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP')
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP'))
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ'))
+    (ContMDiffSection.ker_comp_add_comp_eq_inf_ker hPP' hQQ').le hu
+
+end Primitives
 
 section Green
 
@@ -103,80 +188,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯}
   {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
-
-/-! ### Primitives -/
-
-include hμ in
-/-- **The Green operator chooses primitives of closed sections up to their harmonic part.** Let
-`P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(G)`, with `Q ∘ P = 0`, have formal adjoints `P'` and `Q'` for
-`μ` and Hermitian fibre metrics, and let the range and kernel of the Laplacian `Δ = P P' + Q' Q`
-be complementary (`TauCeti.IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker`). If
-`Q f = 0`, then `P (P' (G f)) = f - Π f`, for the Green operator `G = Δ^#` and the projection `Π`
-onto the harmonic sections `ker Δ` along `Δ Γ(F)`. -/
-theorem apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
-    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)))
-    {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hf : Q f = 0) :
-    P (P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h f)) =
-      f - (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection
-        (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm f := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_ker h hQP
-    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
-      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ'))
-    ?_ (LinearMap.mem_ker.2 hf)
-  rw [ContMDiffSection.ker_comp_add_comp_eq_inf_ker hPP' hQQ']
-  exact inf_le_right
-
-include hμ in
-include hμ in
-/-- **The Green operator chooses primitives of exact sections.** Under the hypotheses of
-`TauCeti.apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero`, every smooth section `f` in the
-range of `P` satisfies `P (P' (G f)) = f`: `P' (G f)` is a primitive of `f`. -/
-theorem apply_apply_groupInverse_comp_add_comp_of_mem_range
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
-    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)))
-    {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hf : f ∈ LinearMap.range P) :
-    P (P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h f)) = f := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  obtain ⟨u, rfl⟩ := hf
-  have hQu : Q (P u) = 0 := by rw [← LinearMap.comp_apply, hQP, LinearMap.zero_apply]
-  have hprim := apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero hμ hPP' hQQ' hQP h hQu
-  -- The harmonic part `Π (P u) = P (u - P' (G (P u)))` lies in the range of `P` and is killed by
-  -- `P'`, so it vanishes.
-  set proj := (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection
-    (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm
-  have hharm : proj (P u) = 0 := by
-    have hk : proj (P u) ∈ LinearMap.ker P' ⊓ LinearMap.ker Q :=
-      (ContMDiffSection.ker_comp_add_comp_eq_inf_ker hPP' hQQ').le
-        (Submodule.projection_apply_mem h.symm (P u))
-    refine Submodule.disjoint_def.1 (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
-      hPP') _ ⟨u - P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h (P u)), ?_⟩ hk.1
-    rw [map_sub, hprim, sub_sub_cancel]
-  rw [hprim, hharm, sub_zero]
-
-include hμ in
-/-- **Uniqueness of the primitive.** Under the hypotheses of
-`TauCeti.apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero`, `P' (G f)` is the only primitive
-of `f` in the range of `P'`: every `u` in the range of `P'` satisfies `P' (G (P u)) = u`. For the
-de Rham complex this is the coexact primitive of an exact form. -/
-theorem apply_groupInverse_comp_add_comp_apply_of_mem_range
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
-    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)))
-    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} (hu : u ∈ LinearMap.range P') :
-    P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h (P u)) = u := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hprim := apply_apply_groupInverse_comp_add_comp_of_mem_range hμ hPP' hQQ' hQP h
-    (LinearMap.mem_range_self P u)
-  -- The difference of the two primitives lies in the range of `P'` and is killed by `P`.
-  rw [← sub_eq_zero]
-  refine Submodule.disjoint_def.1 (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
-    (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP')) _
-    (sub_mem (LinearMap.mem_range_self P' _) hu) ?_
-  rw [LinearMap.mem_ker, map_sub, hprim, sub_self]
 
 variable [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
@@ -233,6 +244,52 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeom
   (hϑ : ∀ x, ∑ l, (e'' l).cutoffPullback (he'' l) (ϑ l) 1 x = 1)
   (hσϑ : ∀ l, ∀ y ∈ tsupport (ϑ l), σ l ((e'' l).symm y) = 1)
 
+/-- **Smooth harmonic sections are `L²`-harmonic.** Under the hypotheses of
+`TauCeti.toLp_mem_domain_hodgeLaplacian`, the class of a smooth section `v` of `F` killed by the
+Laplacian `Δ = P P' + Q' Q` lies in the kernel of the Laplacian `L = d₀ d₀† + d₁† d₁` of the weak
+realizations `d₀ = (P')†` of `P` and `d₁ = (Q')†` of `Q`. -/
+theorem toLp_mem_ker_hodgeLaplacian
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hm : 0 ≤ m)
+    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hv : v ∈ LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)) :
+    ContMDiffSection.toLp 2 μ v ∈ (LinearPMap.hodgeLaplacian
+      (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)†
+      (sectionChartSobolevRealization hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ hχ b' hφ hχφ Q'
+        hm)†).ker := by
+  refine LinearPMap.coe_mem_ker_iff
+    (x := ⟨_, toLp_mem_domain_hodgeLaplacian hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm v⟩)
+    |>.2 ?_
+  rw [hodgeLaplacian_toLp hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm,
+    LinearMap.mem_ker.1 hv, map_zero]
+
+/-- **Values of the Laplacian are `L²`-orthogonal to the harmonic classes.** Under the hypotheses
+of `TauCeti.toLp_mem_domain_hodgeLaplacian`, if the Laplacian `L = d₀ d₀† + d₁† d₁` of the weak
+realizations `d₀ = (P')†` of `P` and `d₁ = (Q')†` of `Q` is self-adjoint, the class of
+`(P P' + Q' Q) w` is orthogonal to the kernel of `L`, for every smooth section `w` of `F`. -/
+theorem toLp_apply_mem_orthogonal_ker_hodgeLaplacian
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hm : 0 ≤ m)
+    (hL : IsSelfAdjoint (LinearPMap.hodgeLaplacian
+      (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)†
+      (sectionChartSobolevRealization hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ hχ b' hφ hχφ Q'
+        hm)†))
+    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    ContMDiffSection.toLp 2 μ ((P ∘ₗ P' + Q' ∘ₗ Q) w) ∈ (LinearPMap.hodgeLaplacian
+      (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)†
+      (sectionChartSobolevRealization hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ hχ b' hφ hχφ Q'
+        hm)†).kerᗮ := by
+  have hmem := hL.isFormalAdjoint.apply_mem_orthogonal_ker
+    ⟨_, toLp_mem_domain_hodgeLaplacian hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm w⟩
+  rwa [hodgeLaplacian_toLp] at hmem
+
 /-- **The `L²` harmonic projection of a smooth section is its smooth harmonic projection.** Let
 `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(G)` be classical pseudodifferential operators of order
 `m ≥ 0` with formal adjoints `P'` and `Q'` of order `m`, and let the range and kernel of the
@@ -265,24 +322,13 @@ theorem starProjection_ker_hodgeLaplacian_toLp
         hm)†).ker.starProjection (ContMDiffSection.toLp 2 μ f) =
       ContMDiffSection.toLp 2 μ ((LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection
         (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm f) := by
-  set L := LinearPMap.hodgeLaplacian
-    (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)†
-    (sectionChartSobolevRealization hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ hχ b' hφ hχφ Q' hm)†
-  have hdom := toLp_mem_domain_hodgeLaplacian (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ)
-    (b' := b') (t'' := t'') (hσ := hσ) (b'' := b'') hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ'
-    hm
-  have hL_toLp := hodgeLaplacian_toLp (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ)
-    (b' := b') (t'' := t'') (hσ := hσ) (b'' := b'') hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ'
-    hm
-  set proj := (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection
-    (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm
-  refine Submodule.eq_starProjection_of_mem_orthogonal ?_ ?_
-  · -- The class of the harmonic section `Π f` is killed by `L`.
-    refine LinearPMap.coe_mem_ker_iff (x := ⟨_, hdom (proj f)⟩) |>.2 ?_
-    rw [hL_toLp, LinearMap.mem_ker.1 (Submodule.projection_apply_mem h.symm f), map_zero]
-  · -- `f - Π f = Δ (G f)`, whose class is a value of the symmetric operator `L`.
-    rw [← map_sub, ← LinearMap.apply_groupInverse h f, ← hL_toLp]
-    exact hL.isFormalAdjoint.apply_mem_orthogonal_ker _
+  refine Submodule.eq_starProjection_of_mem_orthogonal
+    (toLp_mem_ker_hodgeLaplacian hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm
+      (Submodule.projection_apply_mem h.symm f)) ?_
+  -- `f - Π f = Δ (G f)`, whose class is orthogonal to the kernel of `L`.
+  rw [← map_sub, ← LinearMap.apply_groupInverse_apply h f]
+  exact toLp_apply_mem_orthogonal_ker_hodgeLaplacian hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ'
+    hm hL _
 
 /-- **The `L²` Green operator of an elliptic complex on smooth sections.** Under the hypotheses of
 `TauCeti.starProjection_ker_hodgeLaplacian_toLp`, if the Laplacian `L = d₀ d₀† + d₁† d₁` of the
@@ -314,18 +360,16 @@ theorem greenOperator_hodgeLaplacian_toLp
         hm)†) hL hc (ContMDiffSection.toLp 2 μ f) =
       ContMDiffSection.toLp 2 μ ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h f) := by
   have := hc.hasOrthogonalProjection_ker
-  have hdom := toLp_mem_domain_hodgeLaplacian (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ)
-    (b' := b') (t'' := t'') (hσ := hσ) (b'' := b'') hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ'
-    hm
-  have hL_toLp := hodgeLaplacian_toLp (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ)
-    (b' := b') (t'' := t'') (hσ := hσ) (b'' := b'') hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ'
-    hm
-  refine LinearPMap.greenOperator_eq_of_apply_eq hL hc (u := ⟨_, hdom _⟩) ?_ ?_
-  · -- `G f = Δ w` lies in the range of `Δ`, so its class is a value of `L`.
+  refine LinearPMap.greenOperator_eq_of_apply_eq hL hc
+    (u := ⟨_, toLp_mem_domain_hodgeLaplacian hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm _⟩)
+    ?_ ?_
+  · -- `G f = Δ w` lies in the range of `Δ`, so its class is orthogonal to the kernel of `L`.
     obtain ⟨w, hw⟩ := LinearMap.groupInverse_apply_mem_range h f
-    have hmem := hL.isFormalAdjoint.apply_mem_orthogonal_ker ⟨_, hdom w⟩
-    rwa [hL_toLp w, hw] at hmem
-  · rw [hL_toLp, LinearMap.apply_groupInverse, map_sub,
+    rw [← hw]
+    exact toLp_apply_mem_orthogonal_ker_hodgeLaplacian hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP'
+      hQQ' hm hL w
+  · rw [hodgeLaplacian_toLp hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm,
+      LinearMap.apply_groupInverse_apply, map_sub,
       starProjection_ker_hodgeLaplacian_toLp hμ hψ hρψ hφ hχφ hϑ hσϑ hP hP' hQ hQ' hPP' hQQ' hm h
         hL]
 
