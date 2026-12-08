@@ -39,13 +39,9 @@ variable (X : Type*) [Fintype X]
 /-- The form `B (u, z) = u* z = ∑ conj (u x) z x` on `ℂ^X`, real linear in `u` and complex linear
 in `z`. -/
 def starDotProductForm : (X → ℂ) →L[ℝ] (X → ℂ) →L[ℂ] ℂ :=
-  LinearMap.toContinuousLinearMap
-    { toFun u := LinearMap.toContinuousLinearMap
-        { toFun z := star u ⬝ᵥ z
-          map_add' := dotProduct_add (star u)
-          map_smul' c z := dotProduct_smul c (star u) z }
-      map_add' u v := ContinuousLinearMap.ext fun z ↦ by simp [add_dotProduct]
-      map_smul' r u := ContinuousLinearMap.ext fun z ↦ by simp [smul_dotProduct] }
+  LinearMap.toContinuousLinearMap <|
+    (LinearMap.toContinuousLinearMap.toLinearMap.restrictScalars ℝ ∘ₗ dotProductBilin ℝ ℂ) ∘ₗ
+      (ContinuousLinearEquiv.piCongrRight fun _ : X ↦ conjCLE).toLinearMap
 
 variable {X}
 
@@ -57,8 +53,7 @@ theorem starDotProductForm_apply (u z : X → ℂ) : starDotProductForm X u z = 
 /-- Swapping the arguments of `u* z` conjugates it. -/
 theorem starDotProductForm_swap (u z : X → ℂ) :
     starDotProductForm X z u = conj (starDotProductForm X u z) := by
-  simp only [starDotProductForm_apply, dotProduct, Pi.star_apply, RCLike.star_def, map_sum,
-    map_mul, conj_conj, mul_comm]
+  simpa only [starDotProductForm_apply, RCLike.star_def] using star_dotProduct z u
 
 /-- The real part of `u* z` is symmetric. -/
 theorem re_starDotProductForm_comm (u z : X → ℂ) :

@@ -10,9 +10,6 @@ public import TauCeti.Analysis.Complex.AppellHumbert.StarDotProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
-import Mathlib.Topology.Instances.RealVectorSpace
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
 # The theta dictionary for the standard lattice
@@ -40,13 +37,14 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   (`TauCeti.WeilData.mem_star_smul_idealLattice_iff`).
 * **Signed translations.** On `𝔞₀ⁿ`, `S_{γ + γ'} = S_γ S_{γ'}`
   (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`). The signs `semi(α⁻¹ γ)`, `γ ∈ 𝔞₀ⁿ`,
-  are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`); their value `(-1)^k` with
+  are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`, and on the lattice of real images
+  `TauCeti.WeilData.semichar_thetaDatum_sq`); their value `(-1)^k` with
   `k = Σ_{w,i} |Φ_w(γ_i)|²` is not proved here.
 * **Lattice.** The real images of `𝔞₀ⁿ` form a full lattice in `ℂ^{Φ × n}`, the mixed image of the
   frame lattice of the scalar matrix `α` read in real coordinates.
-* **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form, so
-  its theta functions form a line (`TauCeti.WeilData.finrank_thetaSpace_thetaDatum`), by
-  Frobenius' dimension formula.
+* **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form
+  (`TauCeti.WeilData.dualSubmodule_riemannForm_thetaDatum`), so its theta functions form a line
+  (`TauCeti.WeilData.finrank_thetaSpace_thetaDatum`), by Frobenius' dimension formula.
 
 ## Attribution
 
@@ -114,12 +112,11 @@ theorem selfDualAddChar_half_star_finImage_dotProduct (γ y : n → E) :
         W.realImage y - star (W.realImage y) ⬝ᵥ signMatrix (blockSign (InfinitePlace E) 1) *ᵥ
         W.realImage γ) / 2 =
       -(↑(π * (starDotProductForm _).riemannForm (W.realImage γ) (W.realImage y)) * I) := by
-    have h_swap := starDotProductForm_swap (W.realImage γ) (W.realImage y)
-    simp only [starDotProductForm_apply, dotProduct, Pi.star_apply, RCLike.star_def] at h_swap
-    simp only [star_dotProduct_signMatrix_mulVec, blockSign, Pi.one_apply, Units.val_one,
-      Int.cast_one, one_mul]
-    rw [h_swap, sub_conj, riemannForm_starDotProductForm_apply]
-    simp only [dotProduct, Pi.star_apply, RCLike.star_def]
+    -- All the signs are `+1`, so the Fock form is `u* v`, and `v* u` is its conjugate.
+    have h_sign : signMatrix (blockSign (InfinitePlace E) (1 : n → ℤˣ)) = 1 := by
+      simp [signMatrix_eq_diagonal]
+    rw [h_sign, one_mulVec, one_mulVec, star_dotProduct (W.realImage y), RCLike.star_def, sub_conj,
+      riemannForm_starDotProductForm_apply]
     field_simp
     push_cast
     ring
@@ -151,17 +148,23 @@ integral, the frame lattice of the scalar matrix `α`. -/
 def idealLattice : Submodule (𝓞 E) (n → E) :=
   (GeneralLinearGroup.scalar n W.α).frameLattice
 
+/-- `𝔞₀ⁿ` is the frame lattice of the scalar matrix `α`. -/
+theorem idealLattice_eq_frameLattice :
+    W.idealLattice n = (GeneralLinearGroup.scalar n W.α).frameLattice :=
+  (rfl)
+
 /-- `𝔞₀ⁿ` is a finitely generated `𝓞 E`-module. -/
-instance : Module.Finite (𝓞 E) (W.idealLattice n) :=
-  inferInstanceAs (Module.Finite (𝓞 E) (GeneralLinearGroup.scalar n W.α).frameLattice)
+instance : Module.Finite (𝓞 E) (W.idealLattice n) := by
+  rw [idealLattice_eq_frameLattice]
+  infer_instance
 
 variable {n}
 
 /-- A rational vector lies in `𝔞₀ⁿ` exactly when its finite image is integral. -/
 theorem mem_idealLattice {γ : n → E} :
     γ ∈ W.idealLattice n ↔ W.finImage γ ∈ piIntegralAdeles (𝓞 E) E n := by
-  rw [idealLattice, GeneralLinearGroup.mem_frameLattice_iff, mem_piIntegralAdeles, ← map_inv,
-    GeneralLinearGroup.coe_scalar, finImage_def]
+  rw [idealLattice_eq_frameLattice, GeneralLinearGroup.mem_frameLattice_iff, mem_piIntegralAdeles,
+    ← map_inv, GeneralLinearGroup.coe_scalar, finImage_def]
   simp [Units.smul_def, Matrix.scalar_apply, mulVec_diagonal]
 
 /-- **`𝔞₀ⁿ` is self-dual for `ψ₀`**: `γ ∈ 𝔞₀ⁿ` exactly when `ψ₀((α⁻¹ γ)* (α⁻¹ y)) = 1` for every
@@ -213,24 +216,6 @@ section RealLattice
 
 variable (n : Type*)
 
-/-- The real coordinates `ℂ^{Φ × n} ≃ E_∞ⁿ`, read in the mixed space of `E`. -/
-def mixedCoord : (InfinitePlace E × n → ℂ) ≃L[ℝ] (n → mixedEmbedding.mixedSpace E) :=
-  AddEquiv.toRealLinearEquiv
-    (W.realCoord.toAddEquiv.trans
-      (AddEquiv.piCongrRight fun _ ↦ (InfiniteAdeleRing.ringEquiv_mixedSpace E).toAddEquiv))
-    (continuous_pi fun _ ↦ (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace E).comp
-      ((continuous_apply _).comp W.realCoord.continuous))
-    (W.realCoord.symm.continuous.comp (continuous_pi fun i ↦
-      (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm E).comp (continuous_apply i)))
-
-/-- The mixed coordinates of a real image are the mixed embedding of the vector. -/
-theorem mixedCoord_realImage (γ : n → E) :
-    W.mixedCoord n (W.realImage γ) = fun i ↦ mixedEmbedding E (γ i) := by
-  funext i
-  rw [InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, ← congrFun (W.realCoord_realImage γ) i]
-  -- `mixedCoord` is, by definition, `ringEquiv_mixedSpace` applied to the real coordinates.
-  rfl
-
 variable [Fintype n] [DecidableEq n]
 
 /-- The lattice of the real images of `𝔞₀ⁿ` in `ℂ^{Φ × n}`. -/
@@ -245,8 +230,9 @@ variable {n}
 
 /-- The lattice of real images consists of the real images of the vectors of `𝔞₀ⁿ`. -/
 theorem mem_realLattice {x : InfinitePlace E × n → ℂ} :
-    x ∈ W.realLattice n ↔ ∃ γ ∈ W.idealLattice n, W.realImage γ = x :=
-  Iff.rfl
+    x ∈ W.realLattice n ↔ ∃ γ ∈ W.idealLattice n, W.realImage γ = x := by
+  simp only [realLattice, Submodule.mem_map, Submodule.restrictScalars_mem,
+    AddMonoidHom.coe_toIntLinearMap]
 
 /-- The isomorphism of `𝔞₀ⁿ` with its lattice of real images is the real image. -/
 @[simp]
@@ -276,8 +262,9 @@ instance : DiscreteTopology (W.realLattice n) := by
 instance : IsZLattice ℝ (W.realLattice n) where
   span_top := by
     classical
-    have : IsZLattice ℝ (W.idealLattice n).mixedImage :=
-      GeneralLinearGroup.isZLattice_mixedImage_frameLattice (GeneralLinearGroup.scalar n W.α)
+    have : IsZLattice ℝ (W.idealLattice n).mixedImage := by
+      simpa only [idealLattice_eq_frameLattice] using
+        GeneralLinearGroup.isZLattice_mixedImage_frameLattice (GeneralLinearGroup.scalar n W.α)
     rw [realLattice_eq_comap]
     exact IsZLattice.span_top
 
@@ -311,13 +298,10 @@ def thetaDatum : AppellHumbertData (W.realLattice n) where
     obtain ⟨γ, rfl⟩ := (W.realLatticeEquiv n).surjective l
     obtain ⟨γ', rfl⟩ := (W.realLatticeEquiv n).surjective m
     simp only [← map_add, LinearEquiv.symm_apply_apply, Submodule.coe_add,
-      coe_realLatticeEquiv_apply, W.semichar_finImage_add γ.property γ'.property,
-      ContinuousLinearMap.riemannForm_apply, mul_inv]
-    have h_exp (x y : ℂ) : -(π * ((x - y).im / (2 * π))) = (y - x).im / 2 := by
-      rw [sub_im, sub_im]
-      field_simp
-      ring
-    rw [← Circle.exp_neg, h_exp]
+      coe_realLatticeEquiv_apply, W.semichar_finImage_add γ.property γ'.property, mul_inv]
+    rw [← Circle.exp_neg, ContinuousLinearMap.riemannForm_swap _ (W.realImage (γ : n → E)),
+      mul_neg, neg_neg, ContinuousLinearMap.riemannForm_apply, ← mul_div_assoc, mul_comm (2 : ℝ) π,
+      mul_div_mul_left _ _ Real.pi_ne_zero]
     ac_rfl
 
 /-- The form of the theta datum is `B (u, z) = u* z`. -/
@@ -332,16 +316,18 @@ theorem semichar_thetaDatum_realLatticeEquiv (γ : (W.idealLattice n).restrictSc
       (W.semichar (W.finImage (γ : n → E)))⁻¹ := by
   simp only [thetaDatum, LinearEquiv.symm_apply_apply]
 
-/-- The Riemann form of the theta datum is that of `B (u, z) = u* z`. -/
-theorem riemannForm_thetaDatum :
-    (W.thetaDatum n).riemannForm = (Fock.starDotProductForm _).riemannForm := by
-  ext u v
-  rw [AppellHumbertData.riemannForm_apply, ContinuousLinearMap.riemannForm_apply, form_thetaDatum]
+/-- The semicharacter of the theta datum takes the values `±1`. -/
+@[simp]
+theorem semichar_thetaDatum_sq (l : W.realLattice n) : (W.thetaDatum n).semichar l ^ 2 = 1 := by
+  obtain ⟨γ, rfl⟩ := (W.realLatticeEquiv n).surjective l
+  rw [semichar_thetaDatum_realLatticeEquiv, inv_pow,
+    W.semichar_sq_of_forall_mem (mem_piIntegralAdeles.1 (W.mem_idealLattice.1 γ.property)), inv_one]
 
 /-- The theta datum is positive: `E (i u, u) = |u|² / π`. -/
 theorem isPositive_thetaDatum : (W.thetaDatum n).IsPositive :=
     (W.thetaDatum n).isPositive_iff.2 fun u hu ↦ by
-  rw [riemannForm_thetaDatum, Fock.riemannForm_starDotProductForm_smul_I_self]
+  rw [AppellHumbertData.riemannForm_eq_form_riemannForm, form_thetaDatum,
+    Fock.riemannForm_starDotProductForm_smul_I_self]
   obtain ⟨p, hp⟩ := Function.ne_iff.1 hu
   exact div_pos (Finset.sum_pos' (fun p _ ↦ normSq_nonneg _)
     ⟨p, Finset.mem_univ _, normSq_pos.2 hp⟩) Real.pi_pos
@@ -382,27 +368,21 @@ theorem semichar_smul_twistedTranslate_add {γ γ' : n → E} (hγ : γ ∈ W.id
         ((W.semichar (W.finImage γ') : ℂ) •
           (W.thetaDatum n).twistedTranslate (W.realImage γ') f) := by
   rw [map_smul, AppellHumbertData.twistedTranslate_twistedTranslate, smul_smul, smul_smul,
-    ← map_add, W.semichar_finImage_add hγ hγ', riemannForm_thetaDatum,
-    ContinuousLinearMap.riemannForm_swap _ (W.realImage γ), Circle.coe_mul, Circle.coe_mul,
-    Circle.coe_exp]
+    ← map_add, W.semichar_finImage_add hγ hγ', AppellHumbertData.riemannForm_eq_form_riemannForm,
+    form_thetaDatum, ContinuousLinearMap.riemannForm_swap _ (W.realImage γ), Circle.coe_mul,
+    Circle.coe_mul, Circle.coe_exp]
   congr 1
   push_cast
   ring_nf
 
-/-- **The theta functions for `𝔞₀ⁿ` form a line.** The theta datum is positive and the lattice
-of real images of `𝔞₀ⁿ` is its own dual for the Riemann form, so by Frobenius' dimension formula
-its space of theta functions has dimension `1`. -/
-theorem finrank_thetaSpace_thetaDatum : finrank ℂ (W.thetaDatum n).thetaSpace = 1 := by
-  have hD := W.isPositive_thetaDatum (n := n)
-  rw [hD.finrank_thetaSpace_eq_one_iff]
-  intro x hx
+/-- **The lattice of real images of `𝔞₀ⁿ` is self-dual** for the Riemann form of the theta datum. -/
+theorem dualSubmodule_riemannForm_thetaDatum :
+    (W.thetaDatum n).riemannForm.dualSubmodule (W.realLattice n) = W.realLattice n := by
+  refine le_antisymm (fun x hx ↦ ?_) (W.thetaDatum n).le_dualSubmodule
   -- A multiple `M • x`, with `M` the index of the lattice in its dual, is in the lattice.
-  have hM0 : (W.realLattice n).toAddSubgroup.relIndex
-      ((W.thetaDatum n).riemannForm.dualSubmodule (W.realLattice n)).toAddSubgroup ≠ 0 := by
-    rw [← hD.finrank_thetaSpace_sq]
-    exact pow_ne_zero _ hD.finrank_thetaSpace_pos.ne'
-  obtain ⟨γ, -, hγx⟩ := W.mem_realLattice.1 ((Submodule.mem_toAddSubgroup _).1
-    ((W.realLattice n).toAddSubgroup.nsmul_relIndex_mem ((Submodule.mem_toAddSubgroup _).2 hx)))
+  obtain ⟨hM0, hmul⟩ :=
+    (W.thetaDatum n).relIndex_ne_zero_and_nsmul_relIndex_mem W.isPositive_thetaDatum.nondegenerate
+  obtain ⟨γ, -, hγx⟩ := W.mem_realLattice.1 (hmul x hx)
   set M := (W.realLattice n).toAddSubgroup.relIndex
     ((W.thetaDatum n).riemannForm.dualSubmodule (W.realLattice n)).toAddSubgroup
   -- So `x` is the real image of `M⁻¹ γ`, which lies in `𝔞₀ⁿ` by self-duality.
@@ -413,8 +393,16 @@ theorem finrank_thetaSpace_thetaDatum : finrank ℂ (W.thetaDatum n).thetaSpace 
   refine W.mem_realLattice.2 ⟨_, W.mem_idealLattice_iff_forall_circleExp.2 fun y hy ↦ ?_, hx'⟩
   obtain ⟨k, hk⟩ := Submodule.mem_one.1 ((LinearMap.BilinForm.mem_dualSubmodule _).1 hx _
     (W.mem_realLattice.2 ⟨y, hy, rfl⟩))
-  rw [hx', ← riemannForm_thetaDatum, ← hk, algebraMap_int_eq, eq_intCast]
+  rw [hx', ← form_thetaDatum (n := n), ← AppellHumbertData.riemannForm_eq_form_riemannForm, ← hk,
+    algebraMap_int_eq, eq_intCast]
   exact Circle.exp_two_pi_mul_int k
+
+/-- **The theta functions for `𝔞₀ⁿ` form a line.** The theta datum is positive and the lattice
+of real images of `𝔞₀ⁿ` is its own dual for the Riemann form, so by Frobenius' dimension formula
+its space of theta functions has dimension `1`. -/
+theorem finrank_thetaSpace_thetaDatum : finrank ℂ (W.thetaDatum n).thetaSpace = 1 :=
+  W.isPositive_thetaDatum.finrank_thetaSpace_eq_one_iff.2
+    W.dualSubmodule_riemannForm_thetaDatum.le
 
 end Datum
 

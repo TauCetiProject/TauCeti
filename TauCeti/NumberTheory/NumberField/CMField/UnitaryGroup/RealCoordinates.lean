@@ -56,6 +56,8 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
   finite vectors and the finite image of a rational vector.
 * `TauCeti.WeilData.realImage`: the real image `u_γ = (κ_w⁻¹ Φ_w(γ_i))_{w,i}` of a rational vector
   `γ ∈ E^n`, the real coordinates of the infinite adele `γ`.
+* `TauCeti.WeilData.mixedCoord`: the real coordinates `ℂ^{Φ × n} ≃ E_∞^n` read in the mixed space
+  of `E`; it sends real images to mixed embeddings (`TauCeti.WeilData.mixedCoord_realImage`).
 * `TauCeti.WeilData.vacuumMeasure`: the measure `μ` on `𝔸^n`.
 
 ## Main results
@@ -272,6 +274,7 @@ theorem finImage_add (x y : n → E) : W.finImage (x + y) = W.finImage x + W.fin
   simp [finImage_def, smul_add]
 
 /-- The finite image of `c γ`, for `c ∈ E`, is `c` times the finite image of `γ`. -/
+@[simp]
 theorem finImage_smul (c : E) (γ : n → E) :
     W.finImage (c • γ) = algebraMap E 𝔸ᶠ[E] c • W.finImage γ := by
   ext i
@@ -283,10 +286,9 @@ theorem denseRange_finImage : DenseRange (W.finImage (n := n)) := by
   have h := (W.finCoord (n := n)).symm.surjective.denseRange.comp
     (DenseRange.piMap fun _ ↦ denseRange_algebraMap (𝓞 E) E) (W.finCoord (n := n)).symm.continuous
   convert h using 1
-  funext γ
-  rw [Function.comp_apply, finCoord_symm_apply, finImage_def]
-  -- `Pi.map` applies the diagonal embedding in each coordinate, by definition.
-  rfl
+  funext γ i
+  rw [Function.comp_apply, finCoord_symm_apply, finImage_def, Pi.smul_apply, Pi.smul_apply,
+    Pi.map_apply]
 
 /-- The **real image** `u_γ = (κ_w⁻¹ Φ_w(γ_i))_{w,i} ∈ ℂ^{Φ × n}` of a rational vector `γ ∈ E^n`:
 the real coordinates of the infinite adelic vector `γ`. -/
@@ -294,19 +296,22 @@ def realImage : (n → E) →+ InfinitePlace E × n → ℂ :=
   W.realCoord.symm.toAddEquiv.toAddMonoidHom.comp
     ((algebraMap E (InfiniteAdeleRing E)).toAddMonoidHom.compLeft n)
 
+/-- The real image of `γ` is `realCoord.symm` of the infinite adele `γ`. -/
+theorem realImage_def (γ : n → E) :
+    W.realImage γ = W.realCoord.symm fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i) :=
+  (rfl)
+
 /-- The real coordinates of the real image of `γ` are the infinite adele `γ`. -/
 @[simp]
 theorem realCoord_realImage (γ : n → E) :
-    W.realCoord (W.realImage γ) = fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i) :=
-  W.realCoord.apply_symm_apply _
+    W.realCoord (W.realImage γ) = fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i) := by
+  rw [realImage_def, ContinuousAddEquiv.apply_symm_apply]
 
 /-- The entries of the real image: `(u_γ)_{w,i} = κ_w⁻¹ Φ_w(γ_i)`. -/
+@[simp]
 theorem realImage_apply (γ : n → E) (p : InfinitePlace E × n) :
     W.realImage γ p = (W.realScale p.1 : ℂ)⁻¹ * Φ.embedding p.1 (γ p.2) := by
-  rw [← Φ.completionEmbedding_algebraMap]
-  -- `realImage γ` is, by definition, `realCoord.symm` of the infinite adele `γ`, whose component
-  -- at `w` is the image of `γ` in `E_w`.
-  exact W.realCoord_symm_apply (fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i)) p
+  simp [realImage_def]
 
 /-- The real image of `c γ`, for `c ∈ E`, is `Φ_w(c)` times the real image of `γ` at the places
 `w`: `(u_{c γ})_{w,i} = Φ_w(c) (u_γ)_{w,i}`. -/
@@ -323,6 +328,36 @@ theorem realImage_injective : Function.Injective (W.realImage (n := n)) := by
   have h := congrFun hγ (w, i)
   rw [realImage_apply, Pi.zero_apply, mul_eq_zero, inv_eq_zero, map_eq_zero] at h
   exact h.resolve_left (W.ofReal_realScale_ne_zero w)
+
+variable (n) in
+/-- The real coordinates `ℂ^{Φ × n} ≃ E_∞ⁿ`, read in the mixed space of `E`. -/
+def mixedCoord : (InfinitePlace E × n → ℂ) ≃L[ℝ] (n → mixedEmbedding.mixedSpace E) :=
+  -- `E_∞` is not a real vector space, so the two factors are composed as continuous additive
+  -- equivalences before passing to real linear ones.
+  let e := InfiniteAdeleRing.continuousAddEquivMixedSpace E
+  let h := W.realCoord.toHomeomorph.trans (Homeomorph.piCongrRight fun _ : n ↦ e.toHomeomorph)
+  (W.realCoord.toAddEquiv.trans (AddEquiv.piCongrRight fun _ ↦ e.toAddEquiv)).toRealLinearEquiv
+    h.continuous h.symm.continuous
+
+/-- The mixed coordinates are the real coordinates read in the mixed space. -/
+@[simp]
+theorem mixedCoord_apply (x : InfinitePlace E × n → ℂ) (i : n) :
+    W.mixedCoord n x i = InfiniteAdeleRing.ringEquiv_mixedSpace E (W.realCoord x i) :=
+  InfiniteAdeleRing.continuousAddEquivMixedSpace_apply E _
+
+/-- The inverse of the mixed coordinates. -/
+@[simp]
+theorem mixedCoord_symm_apply (y : n → mixedEmbedding.mixedSpace E) :
+    (W.mixedCoord n).symm y =
+      W.realCoord.symm fun i ↦ (InfiniteAdeleRing.ringEquiv_mixedSpace E).symm (y i) :=
+  congrArg W.realCoord.symm <| funext fun i ↦
+    InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply E (y i)
+
+/-- The mixed coordinates of a real image are the mixed embedding of the vector. -/
+theorem mixedCoord_realImage (γ : n → E) :
+    W.mixedCoord n (W.realImage γ) = fun i ↦ mixedEmbedding E (γ i) := by
+  funext i
+  rw [mixedCoord_apply, realCoord_realImage, InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
 
 /-! ### The Heisenberg datum in coordinates -/
 
