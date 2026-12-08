@@ -41,20 +41,19 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
 for the opposite order, retaining the two source unitor comparisons. -/
 def coordinateInterchanger (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} (f : a ⟶ b) (g : c ⟶ d) :
-    F.map ((Bicategory.Prod.sectR a D).map g) ≫ F.map ((Bicategory.Prod.sectL B d).map f) ≅
-      F.map ((Bicategory.Prod.sectL B c).map f) ≫ F.map ((Bicategory.Prod.sectR b D).map g) :=
-  (F.mapComp ((Bicategory.Prod.sectR a D).map g) ((Bicategory.Prod.sectL B d).map f)).symm ≪≫
+    F.map ((𝟙 a, g) : (a, c) ⟶ (a, d)) ≫ F.map ((f, 𝟙 d) : (a, d) ⟶ (b, d)) ≅
+      F.map ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ≫ F.map ((𝟙 b, g) : (b, c) ⟶ (b, d)) :=
+  (F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d)) ((f, 𝟙 d) : (a, d) ⟶ (b, d))).symm ≪≫
     F.map₂Iso (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm) ≪≫
-      F.mapComp ((Bicategory.Prod.sectL B c).map f) ((Bicategory.Prod.sectR b D).map g)
+      F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ((𝟙 b, g) : (b, c) ⟶ (b, d))
 
 /-- The full forward compositor and source-unitor word. -/
 theorem coordinateInterchanger_hom (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} (f : a ⟶ b) (g : c ⟶ d) :
     (F.coordinateInterchanger f g).hom =
-      (F.mapComp ((Bicategory.Prod.sectR a D).map g) ((Bicategory.Prod.sectL B d).map f)).inv ≫
+      (F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d)) ((f, 𝟙 d) : (a, d) ⟶ (b, d))).inv ≫
         F.map₂ (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm).hom ≫
-          (F.mapComp ((Bicategory.Prod.sectL B c).map f)
-            ((Bicategory.Prod.sectR b D).map g)).hom := by
+          (F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ((𝟙 b, g) : (b, c) ⟶ (b, d))).hom := by
   unfold coordinateInterchanger
   rfl
 
@@ -62,10 +61,9 @@ theorem coordinateInterchanger_hom (F : Pseudofunctor (B × D) C)
 theorem coordinateInterchanger_inv (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} (f : a ⟶ b) (g : c ⟶ d) :
     (F.coordinateInterchanger f g).inv =
-      (F.mapComp ((Bicategory.Prod.sectL B c).map f) ((Bicategory.Prod.sectR b D).map g)).inv ≫
+      (F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ((𝟙 b, g) : (b, c) ⟶ (b, d))).inv ≫
         F.map₂ (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm).inv ≫
-          (F.mapComp ((Bicategory.Prod.sectR a D).map g)
-            ((Bicategory.Prod.sectL B d).map f)).hom := by
+          (F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d)) ((f, 𝟙 d) : (a, d) ⟶ (b, d))).hom := by
   unfold coordinateInterchanger
   simp only [Iso.trans_inv, Iso.symm_inv, Category.assoc]
 
@@ -74,11 +72,12 @@ theorem coordinateInterchanger_inv (F : Pseudofunctor (B × D) C)
 theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} {f f' : a ⟶ b} (η : f ⟶ f') (g : c ⟶ d) :
     (F.coordinateInterchanger f g).hom ≫
-        F.map₂ ((Bicategory.Prod.sectL B c).map₂ η) ▷ F.map ((Bicategory.Prod.sectR b D).map g) =
-      F.map ((Bicategory.Prod.sectR a D).map g) ◁ F.map₂ ((Bicategory.Prod.sectL B d).map₂ η) ≫
-        (F.coordinateInterchanger f' g).hom := by
+        F.map₂ (a := (a, c)) (b := (b, c)) (f := (f, 𝟙 c)) (g := (f', 𝟙 c))
+          (η, 𝟙 (𝟙 c)) ▷ F.map ((𝟙 b, g) : (b, c) ⟶ (b, d)) =
+      F.map ((𝟙 a, g) : (a, c) ⟶ (a, d)) ◁
+          F.map₂ (a := (a, d)) (b := (b, d)) (f := (f, 𝟙 d)) (g := (f', 𝟙 d))
+            (η, 𝟙 (𝟙 d)) ≫ (F.coordinateInterchanger f' g).hom := by
   simp only [coordinateInterchanger_hom]
-  dsimp only [Bicategory.Prod.sectL, Bicategory.Prod.sectR]
   apply (cancel_epi (F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d))
     ((f, 𝟙 d) : (a, d) ⟶ (b, d))).hom).1
   apply (cancel_mono (F.mapComp ((f', 𝟙 c) : (a, c) ⟶ (b, c))
@@ -96,11 +95,13 @@ theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
 theorem coordinateInterchanger_naturality_right (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} (f : a ⟶ b) {g g' : c ⟶ d} (η : g ⟶ g') :
     (F.coordinateInterchanger f g).hom ≫
-        F.map ((Bicategory.Prod.sectL B c).map f) ◁ F.map₂ ((Bicategory.Prod.sectR b D).map₂ η) =
-      F.map₂ ((Bicategory.Prod.sectR a D).map₂ η) ▷ F.map ((Bicategory.Prod.sectL B d).map f) ≫
+        F.map ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ◁
+          F.map₂ (a := (b, c)) (b := (b, d)) (f := (𝟙 b, g)) (g := (𝟙 b, g'))
+            (𝟙 (𝟙 b), η) =
+      F.map₂ (a := (a, c)) (b := (a, d)) (f := (𝟙 a, g)) (g := (𝟙 a, g'))
+          (𝟙 (𝟙 a), η) ▷ F.map ((f, 𝟙 d) : (a, d) ⟶ (b, d)) ≫
         (F.coordinateInterchanger f g').hom := by
   simp only [coordinateInterchanger_hom]
-  dsimp only [Bicategory.Prod.sectL, Bicategory.Prod.sectR]
   apply (cancel_epi (F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d))
     ((f, 𝟙 d) : (a, d) ⟶ (b, d))).hom).1
   apply (cancel_mono (F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c))
@@ -119,13 +120,21 @@ theorem comp_coordinateInterchanger {E : Type u₄} [Bicategory.{w₄, v₄} E]
     (F : Pseudofunctor (B × D) C) (H : Pseudofunctor C E)
     {a b : B} {c d : D} (f : a ⟶ b) (g : c ⟶ d) :
     (F.comp H).coordinateInterchanger f g =
-      (H.mapComp (F.map ((Bicategory.Prod.sectR a D).map g))
-        (F.map ((Bicategory.Prod.sectL B d).map f))).symm ≪≫
+      (H.mapComp (F.map ((𝟙 a, g) : (a, c) ⟶ (a, d)))
+        (F.map ((f, 𝟙 d) : (a, d) ⟶ (b, d)))).symm ≪≫
         H.map₂Iso (F.coordinateInterchanger f g) ≪≫
-          H.mapComp (F.map ((Bicategory.Prod.sectL B c).map f))
-            (F.map ((Bicategory.Prod.sectR b D).map g)) := by
+          H.mapComp (F.map ((f, 𝟙 c) : (a, c) ⟶ (b, c)))
+            (F.map ((𝟙 b, g) : (b, c) ⟶ (b, d))) := by
+  let l := F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d)) ((f, 𝟙 d) : (a, d) ⟶ (b, d))
+  let r := F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ((𝟙 b, g) : (b, c) ⟶ (b, d))
+  let k := F.map₂Iso (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm)
+  let hl := H.mapComp (F.map ((𝟙 a, g) : (a, c) ⟶ (a, d)))
+    (F.map ((f, 𝟙 d) : (a, d) ⟶ (b, d)))
+  let hr := H.mapComp (F.map ((f, 𝟙 c) : (a, c) ⟶ (b, c)))
+    (F.map ((𝟙 b, g) : (b, c) ⟶ (b, d)))
   apply Iso.ext
-  simp [coordinateInterchanger, Pseudofunctor.comp, Iso.trans_hom,
-    Iso.trans_inv, Category.assoc]
+  change (hl.inv ≫ H.map₂ l.inv) ≫ H.map₂ k.hom ≫ H.map₂ r.hom ≫ hr.hom =
+    hl.inv ≫ H.map₂ (l.inv ≫ k.hom ≫ r.hom) ≫ hr.hom
+  simp only [PrelaxFunctor.map₂_comp, Category.assoc]
 
 end CategoryTheory.Pseudofunctor
