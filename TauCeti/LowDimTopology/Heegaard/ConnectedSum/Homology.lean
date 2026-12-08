@@ -383,10 +383,9 @@ theorem iterateSumCircleTimesSphereGeneratorEquiv_apply (k : ℕ)
     H.iterateSumCircleTimesSphereGeneratorEquiv r₀ k c =
       H.iterateSumCircleTimesSphereGenerator r₀ c.1 k c.2 :=
   -- Each step of the iterated equivalence is `addBasepointGenerator`.
-  (iterateProdEquiv_apply (G := fun k => (H.iterateSumCircleTimesSphere r₀ k).Generator) _ k
-    c).trans (congrArg (fun f => iterateProd f k c) (funext fun j => funext fun d =>
-      (H.iterateSumCircleTimesSphere r₀ j).addBasepointGeneratorEquiv_apply
-        (IteratedSum.inl r₀ j) d))
+  iterateProdEquiv_apply_of_eq (fun j d =>
+    (H.iterateSumCircleTimesSphere r₀ j).addBasepointGeneratorEquiv_apply
+      (IteratedSum.inl r₀ j) d) k c
 
 /-- The inverse equivalence reads off the old generator `x` and the choice `ε`. -/
 @[simp]

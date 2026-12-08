@@ -316,6 +316,13 @@ theorem iterateProdEquiv_apply {G : ℕ → Type*} {α : Type*} (e : ∀ k, G k 
     rw [iterateProd_succ, ← iterateProdEquiv_apply e k]
     simp [iterateProdEquiv]
 
+/-- If each step `e k` agrees with a function `f k`, the iterated equivalence is
+`TauCeti.iterateProd f`. -/
+theorem iterateProdEquiv_apply_of_eq {G : ℕ → Type*} {α : Type*} {e : ∀ k, G k × α ≃ G (k + 1)}
+    {f : ∀ k, G k × α → G (k + 1)} (h : ∀ k c, e k c = f k c) (k : ℕ)
+    (c : G 0 × (Fin k → α)) : iterateProdEquiv e k c = iterateProd f k c :=
+  (iterateProdEquiv_apply e k c).trans (congrArg (iterateProd · k c) (funext₂ h))
+
 /-- The inverse of the last step of the iterated equivalence applies `(e k).symm` and appends the
 new entry to the tuple read off from the first component. -/
 @[simp]

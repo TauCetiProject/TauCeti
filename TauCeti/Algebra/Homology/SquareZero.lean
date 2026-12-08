@@ -895,6 +895,27 @@ theorem lTensor_comp_lTensor_eq_zero (W : Type*) [AddCommGroup W] [Module S W]
     (hd : d ∘ₗ d = 0) : d.lTensor W ∘ₗ d.lTensor W = 0 := by
   rw [← lTensor_comp, hd, lTensor_zero]
 
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` induced by the inclusion of the cycles of `d`. -/
+private noncomputable def kerTensorToKerRTensor (N : Type*) [AddCommGroup N] [Module S N] :
+    ker d ⊗[S] N →ₗ[S] ker (d.rTensor N) :=
+  ((ker d).subtype.rTensor N).codRestrict (ker (d.rTensor N)) fun x => by
+    rw [mem_ker, ← comp_apply, ← rTensor_comp, comp_ker_subtype, rTensor_zero,
+      LinearMap.zero_apply]
+
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` is the inclusion `ker d ⊗ N → M ⊗ N` followed by
+corestriction. -/
+private theorem coe_kerTensorToKerRTensor (N : Type*) [AddCommGroup N] [Module S N]
+    (x : ker d ⊗[S] N) :
+    (d.kerTensorToKerRTensor N x : M ⊗[S] N) = (ker d).subtype.rTensor N x :=
+  codRestrict_apply _ _ _
+
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` sends `z ⊗ n` to the cycle `z ⊗ n` of `d ⊗ 1`. -/
+@[simp]
+private theorem kerTensorToKerRTensor_tmul (N : Type*) [AddCommGroup N] [Module S N]
+    (z : ker d) (n : N) :
+    d.kerTensorToKerRTensor N (z ⊗ₜ n) = ⟨(z : M) ⊗ₜ n, tmul_mem_ker_rTensor z.property n⟩ :=
+  Subtype.ext <| by rw [coe_kerTensorToKerRTensor, rTensor_tmul, Submodule.coe_subtype]
+
 /-- The map `H(d) ⊗ N → H(d ⊗ 1)` sending the class of a cycle `z` of `d`, tensored with `n`, to
 the class of the cycle `z ⊗ n` of `d ⊗ 1`; a bijection when `N` is flat
 (`LinearMap.homologyRTensorEquiv`). -/
@@ -902,25 +923,20 @@ private noncomputable def homologyTensorToHomologyRTensor (N : Type*) [AddCommGr
     [Module S N] (hd : d ∘ₗ d = 0) :
     d.homology hd ⊗[S] N →ₗ[S] (d.rTensor N).homology (d.rTensor_comp_rTensor_eq_zero N hd) :=
   TensorProduct.lift (d.boundariesInKer.liftQ ((TensorProduct.mk S (ker d) N).compr₂
-    ((d.rTensor N).boundariesInKer.mkQ ∘ₗ ((ker d).subtype.rTensor N).codRestrict
-      (ker (d.rTensor N)) fun x => by
-        rw [mem_ker, ← comp_apply, ← rTensor_comp, comp_ker_subtype, rTensor_zero,
-          LinearMap.zero_apply]))
+    ((d.rTensor N).boundariesInKer.mkQ ∘ₗ d.kerTensorToKerRTensor N))
     fun b ⟨m, hm⟩ => by
       ext n
       simp only [compr₂_apply, mk_apply, comp_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
-        Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, codRestrict_apply, rTensor_tmul]
+        Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, kerTensorToKerRTensor_tmul]
       exact ⟨m ⊗ₜ n, by rw [rTensor_tmul, hm, Submodule.coe_subtype]⟩)
 
 /-- On `ker d ⊗ N`, the map `H(d) ⊗ N → H(d ⊗ 1)` is the class of the image in `ker (d ⊗ 1)`. -/
 private theorem homologyTensorToHomologyRTensor_comp_rTensor_mkQ (N : Type*) [AddCommGroup N]
     [Module S N] (hd : d ∘ₗ d = 0) :
     d.homologyTensorToHomologyRTensor N hd ∘ₗ d.boundariesInKer.mkQ.rTensor N =
-      (d.rTensor N).boundariesInKer.mkQ ∘ₗ ((ker d).subtype.rTensor N).codRestrict
-        (ker (d.rTensor N)) fun x => by
-          rw [mem_ker, ← comp_apply, ← rTensor_comp, comp_ker_subtype, rTensor_zero,
-            LinearMap.zero_apply] :=
-  TensorProduct.ext' fun _ _ => rfl
+      (d.rTensor N).boundariesInKer.mkQ ∘ₗ d.kerTensorToKerRTensor N := by
+  ext z n
+  simp [homologyTensorToHomologyRTensor]
 
 /-- For a flat module `N`, the map `H(d) ⊗ N → H(d ⊗ 1)` is bijective: flatness identifies the
 cycles of `d ⊗ 1` with `ker d ⊗ N`, and its boundaries with the image of the boundaries of `d`. -/
@@ -934,7 +950,7 @@ private theorem bijective_homologyTensorToHomologyRTensor (N : Type*) [AddCommGr
   · obtain ⟨x, rfl⟩ := rTensor_surjective N (Submodule.mkQ_surjective d.boundariesInKer) t
     have hx := congr($hcomp x)
     rw [comp_apply, ht, comp_apply, eq_comm, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, codRestrict_apply] at hx
+      Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, coe_kerTensorToKerRTensor] at hx
     obtain ⟨y, hy⟩ := hx
     -- `d` factors through the boundaries of `d`, so `x` is the image of a tensor of boundaries.
     let d' : M →ₗ[S] d.boundariesInKer :=
@@ -949,7 +965,7 @@ private theorem bijective_homologyTensorToHomologyRTensor (N : Type*) [AddCommGr
     obtain ⟨x, hx⟩ := (Module.Flat.rTensor_exact N (exact_subtype_ker_map d) y).mp y.property
     exact ⟨d.boundariesInKer.mkQ.rTensor N x, by
       rw [← comp_apply, hcomp, comp_apply]
-      exact congrArg _ (Subtype.ext hx)⟩
+      exact congrArg _ (Subtype.ext ((d.coe_kerTensorToKerRTensor N x).trans hx))⟩
 
 /-- **Homology commutes with tensoring by a flat module.** For a square-zero endomorphism `d` of
 `M` and a flat module `N`, the homology of `d ⊗ 1` on `M ⊗ N` is the homology of `d` tensored with
@@ -966,7 +982,7 @@ theorem homologyRTensorEquiv_symm_mk_tmul (N : Type*) [AddCommGroup N] [Module S
     [Module.Flat S N] (hd : d ∘ₗ d = 0) (z : ker d) (n : N) :
     (d.homologyRTensorEquiv N hd).symm (Submodule.Quotient.mk z ⊗ₜ n) =
       Submodule.Quotient.mk ⟨(z : M) ⊗ₜ n, tmul_mem_ker_rTensor z.property n⟩ := by
-  simp [homologyRTensorEquiv, homologyTensorToHomologyRTensor, codRestrict]
+  simp [homologyRTensorEquiv, homologyTensorToHomologyRTensor]
 
 end Tensor
 
