@@ -169,7 +169,7 @@ theorem restrictFixingSubgroup_mem_decompositionSubgroup (e : Ω →+* PadicAlgC
 
 /-- Restriction along an embedding of an algebraically closed field is injective, since the image
 of the embedding is dense. -/
-theorem injective_restrictFixingSubgroup [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p) :
+theorem restrictFixingSubgroup_injective [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p) :
     Function.Injective (restrictFixingSubgroup K e) := fun g g' h ↦ by
   refine Subtype.ext (AlgEquiv.ext fun y ↦ congrFun ((RingHom.denseRange_padicAlgCl e).equalizer
     (AlgEquiv.continuous_padicAlgCl _)
@@ -252,7 +252,7 @@ noncomputable def decompositionSubgroupEquiv (e : Ω →+* PadicAlgCl p) :
   let f := (restrictFixingSubgroup K e).codRestrict _
     (restrictFixingSubgroup_mem_decompositionSubgroup K e)
   have hf : Function.Bijective f := by
-    refine ⟨fun g g' h ↦ injective_restrictFixingSubgroup K e (congrArg Subtype.val h),
+    refine ⟨fun g g' h ↦ restrictFixingSubgroup_injective K e (congrArg Subtype.val h),
       fun σ ↦ ?_⟩
     obtain ⟨g, hg⟩ := (range_restrictFixingSubgroup K e).ge σ.property
     exact ⟨g, Subtype.ext hg⟩
