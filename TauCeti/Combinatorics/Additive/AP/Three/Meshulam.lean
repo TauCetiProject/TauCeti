@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Additive.AP.Three.DensityIncrement
+import TauCeti.Data.Nat.Pow
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -48,15 +49,7 @@ namespace Finset
 private theorem mul_le_six_mul_of_sq_lt_two_mul {a v n : ℕ} (hv : 2 ^ n ≤ v)
     (ha : a ^ 2 < 2 * v) : a * n ≤ 6 * v := by
   have hsq : n ^ 2 ≤ 2 * v := by
-    have : ∀ m : ℕ, m ^ 2 ≤ 2 ^ (m + 1) := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        have := Nat.lt_two_pow_self (n := m)
-        rw [pow_succ 2 (m + 1), pow_succ 2 m] at *
-        nlinarith
-    calc n ^ 2 ≤ 2 ^ (n + 1) := this n
+    calc n ^ 2 ≤ 2 ^ (n + 1) := Nat.sq_le_two_pow_add_one n
       _ = 2 * 2 ^ n := by ring
       _ ≤ 2 * v := by gcongr
   by_contra h
