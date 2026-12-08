@@ -20,6 +20,7 @@ import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
@@ -55,9 +56,12 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   `|f|²_{\dot H^s} = ∫ ((2π‖ξ‖)^s)² ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`: for `s ≥ 0`, `|f|_{\dot H^s}` is
   finite if and only if `f` is in the Bessel-potential space `Hˢ`.
-* `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`.
-* `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`; in
+  squared form, `MeasureTheory.Lp.enorm_sq_eq_lintegral_fourier`.
+* `MeasureTheory.Lp.sum_enorm_fourier_apply_sq_ae_eq` and
+  `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
+  `∑ᵢ ‖𝓕 dᵢ(ξ)‖² = (2π‖ξ‖)² ‖𝓕 f(ξ)‖²` almost everywhere, and
   `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`, the squared `L²` norm of the gradient.
 * `SchwartzMap.eNorm_sqrtNegLaplacianFourierToLp` identifies the extended norm of `D f̂` with the
   order-one homogeneous Sobolev seminorm; `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq`
@@ -72,6 +76,9 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 * `TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`: for a
   function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
   seminorm `|f|_{\dot H^1}` of its complexification is the `L²` norm of `x ↦ ‖D x‖_HS`.
+* `TauCeti.ofReal_sum_norm_apply_sq`: for such `f` the squared `L²` norm of the gradient is
+  `∫ (2π‖ξ‖)² ‖𝓕 (f + 0 i)(ξ)‖²`, where `TauCeti.complexifyLp` is the complexification
+  `f ↦ f + 0 i`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_le_rpow_mul_rpow`: the interpolation inequality
   `|f|_{\dot H^{(1-θ)s₀ + θs₁}} ≤ |f|_{\dot H^{s₀}}^{1-θ} |f|_{\dot H^{s₁}}^θ` for `s₀, s₁ ≥ 0`
   and `θ ∈ [0, 1]`.
@@ -226,17 +233,21 @@ theorem eHomogeneousSobolevNorm_zero (f : Lp F 2 (volume : Measure E)) :
     eHomogeneousSobolevNorm f 0 = ‖f‖ₑ := by
   simpa only [eHomogeneousSobolevNorm_def, Real.rpow_zero, one_smul] using eLpNorm_fourier_eq f
 
-/-- **The homogeneous seminorm of order one is the `L²` norm of the gradient.** If `(bᵢ)` is an
-orthonormal basis of `E` and the distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²`
-functions `dᵢ`, then `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`. -/
-theorem eHomogeneousSobolevNorm_one_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+/-- **Plancherel** in the form `‖f‖² = ∫ ‖𝓕 f‖²`, as extended reals. -/
+theorem enorm_sq_eq_lintegral_fourier (f : Lp F 2 (volume : Measure E)) :
+    ‖f‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  simpa using eHomogeneousSobolevNorm_sq le_rfl f
+
+/-- **The partial derivatives on the Fourier side.** If `(bᵢ)` is an orthonormal basis of `E` and
+the distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²` functions `dᵢ`, then
+`∑ᵢ ‖𝓕 dᵢ(ξ)‖² = (2π‖ξ‖)² ‖𝓕 f(ξ)‖²` for almost every `ξ`. -/
+theorem sum_enorm_fourier_apply_sq_ae_eq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (f : Lp F 2 (volume : Measure E)) {d : ι → Lp F 2 (volume : Measure E)}
     (hd : ∀ i, ∂_{b i} (f : 𝓢'(E, F)) = d i) :
-    eHomogeneousSobolevNorm f 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
-  -- On the Fourier side `‖𝓕 dᵢ(ξ)‖² = (2π)² ⟪ξ, bᵢ⟫² ‖𝓕 f(ξ)‖²`, and `∑ᵢ ⟪ξ, bᵢ⟫² = ‖ξ‖²`.
-  have hfour (g : Lp F 2 (volume : Measure E)) :
-      ‖g‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 g : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-    simpa using eHomogeneousSobolevNorm_sq le_rfl g
+    (fun ξ ↦ ∑ i, ‖(𝓕 (d i) : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
+      fun ξ ↦ ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
+        ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  -- Each term is `‖𝓕 dᵢ(ξ)‖² = (2π)² ⟪ξ, bᵢ⟫² ‖𝓕 f(ξ)‖²`, and `∑ᵢ ⟪ξ, bᵢ⟫² = ‖ξ‖²`.
   have hv := Lp.fourier_toTemperedDistribution_eq f
   have hpt (i : ι) : (fun ξ ↦ ‖(𝓕 (d i) : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
       fun ξ ↦ ENNReal.ofReal ((2 * π) ^ 2 * ⟪ξ, b i⟫ ^ 2) *
@@ -245,11 +256,25 @@ theorem eHomogeneousSobolevNorm_one_sq {ι : Type*} [Fintype ι] (b : Orthonorma
     rw [hξ, eNorm_smul, mul_pow, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     congr 2
     simp [Complex.norm_real, mul_pow, abs_of_pos pi_pos]
-  simp_rw [hfour, fun i ↦ lintegral_congr_ae (hpt i)]
-  rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop, eHomogeneousSobolevNorm_sq zero_le_one]
-  refine lintegral_congr fun ξ ↦ ?_
+  filter_upwards [ae_all_iff.2 hpt] with ξ hξ
+  simp_rw [hξ]
   rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity, ← Finset.mul_sum,
-    b.sum_sq_inner_left, mul_one, ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity), mul_pow]
+    b.sum_sq_inner_left]
+  congr 2
+  ring
+
+/-- **The homogeneous seminorm of order one is the `L²` norm of the gradient.** If `(bᵢ)` is an
+orthonormal basis of `E` and the distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²`
+functions `dᵢ`, then `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`. -/
+theorem eHomogeneousSobolevNorm_one_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (f : Lp F 2 (volume : Measure E)) {d : ι → Lp F 2 (volume : Measure E)}
+    (hd : ∀ i, ∂_{b i} (f : 𝓢'(E, F)) = d i) :
+    eHomogeneousSobolevNorm f 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
+  simp_rw [enorm_sq_eq_lintegral_fourier]
+  rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop,
+    lintegral_congr_ae (sum_enorm_fourier_apply_sq_ae_eq b f hd),
+    eHomogeneousSobolevNorm_sq_eq_lintegral]
+  simp_rw [Real.rpow_one]
 
 /-- **Interpolation of homogeneous seminorms.** For `s₀, s₁ ≥ 0` and `θ ∈ [0, 1]`,
 `|f|_{\dot H^{(1-θ)s₀ + θs₁}} ≤ |f|_{\dot H^{s₀}}^{1-θ} |f|_{\dot H^{s₁}}^θ`: the map
@@ -351,7 +376,7 @@ namespace SchwartzMap
 
 open MeasureTheory TauCeti
 
-open scoped ENNReal FourierTransform LineDeriv SchwartzMap
+open scoped ENNReal FourierTransform LineDeriv Real SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -389,7 +414,7 @@ end SchwartzMap
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal LineDeriv SchwartzMap
+open scoped ENNReal FourierTransform LineDeriv Real SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -428,6 +453,46 @@ theorem HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNor
   rw [lintegral_finsetSum' _ fun i _ ↦ (hd₂ i).aestronglyMeasurable.eNorm.pow_const 2]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Lp.eNorm_toLp, eLpNorm_two_sq_eq_lintegral (hd₂ i).aestronglyMeasurable]
+
+variable (E F) in
+/-- The complexification `f ↦ f + 0 i` of real `L²` fields. The homogeneous seminorms of a real
+field are those of its complexification. -/
+abbrev complexifyLp : Lp F 2 (volume : Measure E) →ₗᵢ[ℝ]
+    Lp (WithLp 2 (Complexification F)) 2 (volume : Measure E) :=
+  (WithLp.complexificationOfRealₗᵢ F).compLpₗᵢ 2 volume
+
+/-- The distributional derivatives of the complexification of a real field `f ∈ L²` with weak
+derivative `D ∈ L²` are the complexified partial derivatives: `∂ₘ (f + 0 i) = D m + 0 i`. -/
+theorem HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_complexifyLp
+    {f : Lp F 2 (volume : Measure E)} {D : Lp (E →L[ℝ] F) 2 (volume : Measure E)}
+    (hD : HasWeakFDerivOn volume ⊤ f D) (m : E) :
+    ∂_{m} (Lp.toTemperedDistribution (complexifyLp E F f)) =
+      Lp.toTemperedDistribution
+        (complexifyLp E F ((ContinuousLinearMap.apply ℝ F m).compLp D)) := by
+  set L := (WithLp.complexificationOfRealₗᵢ F).toContinuousLinearMap
+  have hc (g : Lp F 2 (volume : Measure E)) : complexifyLp E F g = L.compLp g :=
+    congr($(LinearIsometry.toContinuousLinearMap_compLpₗᵢ 2 volume
+      (WithLp.complexificationOfRealₗᵢ F)) g)
+  rw [hc, hc, hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L m, Lp.toLp_coeFn,
+    ContinuousLinearMap.compLp_compLp]
+
+/-- **The `L²` norm of the gradient on the Fourier side.** For a real field `f ∈ L²` with weak
+derivative `D ∈ L²` and an orthonormal basis `(bᵢ)` of `E`,
+`∑ᵢ ‖D bᵢ‖² = ∫ (2π‖ξ‖)² ‖𝓕 (f + 0 i)(ξ)‖²`. -/
+theorem ofReal_sum_norm_apply_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    {f : Lp F 2 (volume : Measure E)} {D : Lp (E →L[ℝ] F) 2 (volume : Measure E)}
+    (hD : HasWeakFDerivOn volume ⊤ f D) :
+    ENNReal.ofReal (∑ i, ‖(ContinuousLinearMap.apply ℝ F (b i)).compLp D‖ ^ 2) =
+      ∫⁻ ξ, ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
+        ‖(𝓕 (complexifyLp E F f) : Lp (WithLp 2 (Complexification F)) 2
+          (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  have h := Lp.eHomogeneousSobolevNorm_sq_eq_lintegral 1 (complexifyLp E F f)
+  simp only [Real.rpow_one] at h
+  rw [← h, Lp.eHomogeneousSobolevNorm_one_sq b _ fun i ↦
+      hD.lineDerivOp_toTemperedDistribution_complexifyLp (b i),
+    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, LinearIsometry.eNorm_map]
 
 /-! ### The Navier–Stokes scaling of data -/
 

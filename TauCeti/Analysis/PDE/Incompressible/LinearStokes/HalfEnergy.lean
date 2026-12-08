@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.HeatKernel.DyadicEnergy
+public import TauCeti.Analysis.PDE.HeatKernel.Dyadic.Energy
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Heat
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # An energy estimate in `\dot H^{1/2}` for the linear Stokes system
@@ -40,7 +42,7 @@ identity
 `Q_N(w(t)) + 2ν ∫ₐᵗ ⟪∇u, ∇A_N u⟫ = Q_N(w(a)) + 2 ∫ₐᵗ ⟨div F, A_N u⟩`
 
 for the dyadic heat energy `Q_N` and the dyadic heat difference `A_N` of
-`TauCeti.Analysis.PDE.HeatKernel.DyadicEnergy`
+`TauCeti.Analysis.PDE.HeatKernel.Dyadic.Energy`
 (`TauCeti.IsLinearStokesSolution.dyadicHeatEnergy_add_integral_eq`). On the Fourier side `Q_N` and
 `⟪∇v, ∇A_N v⟫` are integrals against a weight `w_N(‖ξ‖)` comparable to `‖ξ‖` for large `N`, and
 `A_N` is the multiplier `w_N(‖ξ‖)`. So the force term is controlled by `G`, `‖∇u‖₂` and the
@@ -91,7 +93,7 @@ theorem gradientForm_self_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis
     gradientForm volume v v =
       ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)‖ ^ 2 := by
   rw [gradientForm_apply_self, Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq _ b]
-  rfl
+  simp only [ContinuousLinearMap.compLpL_apply]
 
 theorem gradientForm_heat_two_mul {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (τ : ℝ≥0) (v : SolenoidalW1p E 2 (volume : Measure E)) :
@@ -134,16 +136,6 @@ variable {ν a b : ℝ} {F : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)}
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
   {w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
 
-private theorem intervalIntegrable_of_bilin {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] (B : X →L[ℝ] Y →L[ℝ] ℝ)
-    {f : ℝ → X} {g : ℝ → Y} (hf : MemLp f 2 (volume.restrict (Ioo a b)))
-    (hg : MemLp g 2 (volume.restrict (Ioo a b))) {s t : ℝ} (hs : s ∈ Icc a b)
-    (ht : t ∈ Icc a b) : IntervalIntegrable (fun r ↦ B (f r) (g r)) volume s t := by
-  have h : IntegrableOn (fun r ↦ B (f r) (g r)) (Ioo a b) :=
-    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hf hg)
-  rw [← integrableOn_Icc_iff_integrableOn_Ioo] at h
-  exact (h.mono_set (uIcc_subset_Icc hs ht)).intervalIntegrable
-
 /-- **The energy at high frequencies.** Let `u` be a weak solution of the linear Stokes system on
 `(a, b)` with no force `f` and the matrix force `F ∈ L²`, and let `w` be its continuous
 representative. For every `τ ≥ 0` and `s, t ∈ [a, b]`,
@@ -160,15 +152,12 @@ theorem IsLinearStokesSolution.norm_sq_sub_norm_heatSemigroup_sq_add_integral_eq
     (‖(w s : Lp E 2 (volume : Measure E))‖ ^ 2 -
         ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top τ (w s : Lp E 2 (volume : Measure E))‖ ^ 2) +
       2 * ∫ r in s..t, divergenceL volume (F r) (u r - SolenoidalW1p.heat E (2 * τ) (u r)) := by
-  obtain ⟨W, hW, hWx⟩ : ∃ W : (solenoidalLp E 2 (volume : Measure E)).toSubmodule →
-      (solenoidalLp E 2 (volume : Measure E)).toSubmodule, Continuous W ∧
-        ∀ x, (W x : Lp E 2 (volume : Measure E)) =
-          heatSemigroup (p := 2) ENNReal.ofNat_ne_top τ x :=
-    ⟨fun x ↦ ⟨heatSemigroup (p := 2) ENNReal.ofNat_ne_top τ x,
-      heatSemigroup_mem_solenoidalLp ENNReal.ofNat_ne_top τ x.property⟩,
-      ((heatSemigroup (p := 2) ENNReal.ofNat_ne_top τ).continuous.comp
-        continuous_subtypeVal).subtype_mk _, fun x ↦ rfl⟩
-  have hw' : ContinuousOn (W ∘ w) (Icc a b) := hW.comp_continuousOn hw
+  -- The heat flow on `L²_σ(E)` is the Stokes semigroup with unit viscosity.
+  set W := stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top 1 τ
+  have hWx (x : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+      (W x : Lp E 2 (volume : Measure E)) = heatSemigroup (p := 2) ENNReal.ofNat_ne_top τ x := by
+    rw [coe_stokesSemigroup_apply, one_mul]
+  have hw' : ContinuousOn (W ∘ w) (Icc a b) := W.continuous.comp_continuousOn hw
   have hae' : (fun r ↦ toLpL E 2 volume (SolenoidalW1p.heat E τ (u r))) =ᵐ[volume.restrict
       (Ioo a b)] W ∘ w := by
     filter_upwards [hae] with r hr
@@ -238,11 +227,6 @@ theorem IsLinearStokesSolution.dyadicHeatEnergy_add_integral_eq
   have e := h.norm_sq_sub_norm_heatSemigroup_sq_add_integral_eq hF hw hae (dyadicHeatTime k) hs ht
   linear_combination (2 : ℝ) ^ k * e
 
-private theorem two_mul_mul_le_div_add {g x l : ℝ} (hl : 0 < l) :
-    2 * g * x ≤ g ^ 2 / l + l * x ^ 2 := by
-  rw [div_add' _ _ _ hl.ne', le_div_iff₀ hl]
-  nlinarith [sq_nonneg (g - l * x)]
-
 /-- The dyadic heat difference `A_N v` of `v ∈ H¹_σ(E)` has finite `\dot H^{1/2}` seminorm. -/
 theorem SolenoidalW1p.eHomogeneousSobolevNorm_dyadicHeatDiff_ne_top (N : ℕ)
     (v : SolenoidalW1p E 2 (volume : Measure E)) :
@@ -296,16 +280,19 @@ private theorem two_mul_divergenceL_dyadicHeatDiff_le (hν : 0 < ν)
   have hπ : π ≠ 0 := pi_ne_zero
   have hν' : ν ≠ 0 := hν.ne'
   have h₁ : 2 * |G| * α ≤ 2 / π * (G ^ 2 / ν + ν * gradientForm volume v v) :=
-    calc 2 * |G| * α ≤ |G| ^ 2 / (π * ν / 2) + π * ν / 2 * α ^ 2 := two_mul_mul_le_div_add hl
-      _ ≤ |G| ^ 2 / (π * ν / 2) + π * ν / 2 * (4 / π ^ 2 * gradientForm volume v v) := by
+    calc 2 * |G| * α ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * α ^ 2 :=
+          two_mul_le_add_mul_sq (inv_pos.2 hl)
+      _ ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * (4 / π ^ 2 * gradientForm volume v v) := by
           gcongr
       _ = _ := by
           rw [sq_abs]
           field_simp
           ring
   have h₂ : 2 * |G| * β ≤ ν * gradientForm volume v y + 2 / π * (G ^ 2 / ν) :=
-    calc 2 * |G| * β ≤ |G| ^ 2 / (π * ν / 2) + π * ν / 2 * β ^ 2 := two_mul_mul_le_div_add hl
-      _ ≤ |G| ^ 2 / (π * ν / 2) + π * ν / 2 * (2 / π * gradientForm volume v y) := by gcongr
+    calc 2 * |G| * β ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * β ^ 2 :=
+          two_mul_le_add_mul_sq (inv_pos.2 hl)
+      _ ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * (2 / π * gradientForm volume v y) := by
+          gcongr
       _ = _ := by
           rw [sq_abs]
           field_simp
@@ -350,10 +337,8 @@ theorem IsLinearStokesSolution.dyadicHeatEnergy_add_integral_le
   have hC := intervalIntegrable_of_bilin (divergenceL volume) hF hAu ha ht
   have hR := intervalIntegrable_of_bilin (gradientForm volume) hu hAu ha ht
   have hD := intervalIntegrable_of_bilin (gradientForm volume) hu hu ha ht
-  have hG2 : IntervalIntegrable (fun r ↦ G r ^ 2) volume a t := by
-    have h2 : IntegrableOn (fun r ↦ G r ^ 2) (Ioo a b) := hG.integrable_sq
-    rw [← integrableOn_Icc_iff_integrableOn_Ioo] at h2
-    exact (h2.mono_set (uIcc_subset_Icc ha ht)).intervalIntegrable
+  have hG2 : IntervalIntegrable (fun r ↦ G r ^ 2) volume a t :=
+    intervalIntegrable_of_integrable_restrict_Ioo hG.integrable_sq ha ht
   have hpt : (fun r ↦ 2 * divergenceL volume (F r) (SolenoidalW1p.dyadicHeatDiff E N (u r)))
       ≤ᵐ[volume.restrict (Icc a t)] fun r ↦
         ν * gradientForm volume (u r) (SolenoidalW1p.dyadicHeatDiff E N (u r)) +
@@ -375,6 +360,16 @@ theorem IsLinearStokesSolution.dyadicHeatEnergy_add_integral_le
   set GG := ∫ r in a..t, G r ^ 2
   set Y := ν * D + 2 / ν * GG
   linarith
+
+/-- The pairing `⟪∇u, ∇A_N u⟫` of a path `u ∈ L²(a, b; H¹_σ)` is integrable on `(a, t)` for
+`t ≤ b`. -/
+private theorem integrableOn_gradientForm_dyadicHeatDiff
+    (hu : MemLp u 2 (volume.restrict (Ioo a b))) (N : ℕ) {t : ℝ} (ht : t ≤ b) :
+    IntegrableOn (fun r ↦ gradientForm volume (u r) (SolenoidalW1p.dyadicHeatDiff E N (u r)))
+      (Ioo a t) :=
+  IntegrableOn.mono_set (t := Ioo a b) (memLp_one_iff_integrable.1
+    ((gradientForm volume).memLp_of_bilin 1 hu
+      ((SolenoidalW1p.dyadicHeatDiff E N).comp_memLp' hu))) (Ioo_subset_Ioo_right ht)
 
 /-- The dyadic energy inequality in extended reals, after the supremum over `N`: under the
 hypotheses of `TauCeti.IsLinearStokesSolution.dyadicHeatEnergy_add_integral_le`, the suprema over
@@ -407,9 +402,7 @@ private theorem IsLinearStokesSolution.iSup_add_iSup_le
   set B : ℕ → ℝ≥0∞ := fun N ↦ ENNReal.ofReal ν * ∫⁻ r in Ioo a t, ENNReal.ofReal (R N r)
   have hu := h.memLp
   have hRi (N : ℕ) : IntegrableOn (R N) (Ioo a t) :=
-    IntegrableOn.mono_set (t := Set.Ioo a b) (memLp_one_iff_integrable.1
-      ((gradientForm volume).memLp_of_bilin 1 hu
-        ((SolenoidalW1p.dyadicHeatDiff E N).comp_memLp' hu))) (Set.Ioo_subset_Ioo_right ht.2)
+    integrableOn_gradientForm_dyadicHeatDiff hu N ht.2
   -- For each `N`, the dyadic energy inequality in extended reals.
   have hN (N : ℕ) : A N + B N ≤ ENNReal.ofReal (2 / π) *
       (Lp.eHomogeneousSobolevNorm (complexifyLp E E (w a : Lp E 2 (volume : Measure E)))
@@ -459,9 +452,7 @@ private theorem ofReal_mul_lintegral_eHomogeneousSobolevNorm_le_iSup
   set R : ℕ → ℝ → ℝ := fun N r ↦
     gradientForm volume (u r) (SolenoidalW1p.dyadicHeatDiff E N (u r))
   have hRi (N : ℕ) : IntegrableOn (R N) (Ioo a t) :=
-    IntegrableOn.mono_set (t := Set.Ioo a b) (memLp_one_iff_integrable.1
-      ((gradientForm volume).memLp_of_bilin 1 hu
-        ((SolenoidalW1p.dyadicHeatDiff E N).comp_memLp' hu))) (Set.Ioo_subset_Ioo_right ht.2)
+    integrableOn_gradientForm_dyadicHeatDiff hu N ht.2
   have hpt (r : ℝ) : ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) * Lp.eHomogeneousSobolevNorm
       (complexifyLp E E (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤
         ⨆ N, ENNReal.ofReal (R N r) := by

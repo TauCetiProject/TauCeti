@@ -15,7 +15,7 @@ public import TauCeti.Analysis.Sobolev.Homogeneous
 # The Sobolev embedding with the homogeneous seminorm
 
 Let `E` be a real inner product space of finite dimension `n`, let `F` be a complex Hilbert space,
-let `0 < s ≤ 1` and let `1 / q = 1 / 2 - s / n`. There is a constant `C` such that every
+let `s > 0` and let `1 / q = 1 / 2 - s / n`. There is a constant `C` such that every
 `f ∈ L²(E, F)` satisfies
 
 `‖f‖_q ≤ C (‖f‖₂ + |f|_{\dot H^s})`
@@ -28,8 +28,8 @@ and `s = 1 / 2` this is `H^{1/2} ⊆ L³`.
 
 When `|f|_{\dot H^s}` is finite, `f` lies in the Bessel-potential space `H^s`
 (`MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`), and its `H^s` norm satisfies
-`‖f‖²_{H^s} ≤ ‖f‖₂² + |f|²_{\dot H^s}` (`MeasureTheory.Lp.enorm_toBesselPotentialSpace_sq_le`): on
-the Fourier side `(1 + ‖ξ‖²)ˢ ≤ 1 + ‖ξ‖^{2s} ≤ 1 + (2π‖ξ‖)^{2s}` for `s ≤ 1`. The Sobolev embedding
+`‖f‖²_{H^s} ≤ 2ˢ (‖f‖₂² + |f|²_{\dot H^s})` (`MeasureTheory.Lp.enorm_toBesselPotentialSpace_sq_le`):
+on the Fourier side `(1 + ‖ξ‖²)ˢ ≤ 2ˢ (1 + ‖ξ‖^{2s}) ≤ 2ˢ (1 + (2π‖ξ‖)^{2s})`. The Sobolev embedding
 of Bessel-potential spaces (`TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le`)
 bounds `‖f‖_q` by `C ‖f‖_{H^s}`.
 -/
@@ -47,27 +47,32 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace MeasureTheory.Lp
 
-/-- For `0 ≤ s ≤ 1` the Bessel weight is at most the homogeneous one plus one:
-`(1 + x²)ˢ ≤ 1 + (2πx)^{2s}` for `x ≥ 0`. -/
-private theorem ofReal_one_add_sq_rpow_le {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤ 1) {x : ℝ} (hx : 0 ≤ x) :
-    ENNReal.ofReal (1 + x ^ 2) ^ s ≤ 1 + ENNReal.ofReal (2 * π * x) ^ (2 * s) := by
+/-- The Bessel weight is at most a multiple of the homogeneous one plus one:
+`(1 + x²)ˢ ≤ 2ˢ (1 + (2πx)^{2s})` for `s ≥ 0` and `x ≥ 0`. -/
+private theorem ofReal_one_add_sq_rpow_le {s : ℝ} (hs : 0 ≤ s) {x : ℝ} (hx : 0 ≤ x) :
+    ENNReal.ofReal (1 + x ^ 2) ^ s ≤ 2 ^ s * (1 + ENNReal.ofReal (2 * π * x) ^ (2 * s)) := by
   have hξ : x ≤ 2 * π * x :=
     le_mul_of_one_le_left hx (by linarith [Real.two_le_pi])
   have h : ENNReal.ofReal (x ^ 2) ≤ ENNReal.ofReal (2 * π * x) ^ (2 : ℝ) := by
     rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity)]
     exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hx hξ 2)
+  -- `(a + b)ˢ ≤ aˢ + bˢ` for `s ≤ 1` and `(a + b)ˢ ≤ 2^{s - 1} (aˢ + bˢ)` for `s ≥ 1`.
+  have hadd : (1 + ENNReal.ofReal (x ^ 2)) ^ s ≤ 2 ^ s * (1 ^ s + ENNReal.ofReal (x ^ 2) ^ s) := by
+    rcases le_total s 1 with hs1 | hs1
+    · refine (ENNReal.rpow_add_le_add_rpow _ _ hs hs1).trans (le_mul_of_one_le_left' ?_)
+      simpa using ENNReal.rpow_le_rpow_of_exponent_le one_le_two hs
+    · refine (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hs1).trans
+        (mul_le_mul_left (ENNReal.rpow_le_rpow_of_exponent_le one_le_two (by linarith)) _)
   rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, ENNReal.rpow_mul]
-  calc (1 + ENNReal.ofReal (x ^ 2)) ^ s ≤ 1 ^ s + ENNReal.ofReal (x ^ 2) ^ s :=
-        ENNReal.rpow_add_le_add_rpow _ _ hs hs1
-    _ ≤ _ := by
-        rw [ENNReal.one_rpow]
-        exact add_le_add le_rfl (ENNReal.rpow_le_rpow h hs)
+  refine hadd.trans ?_
+  rw [ENNReal.one_rpow]
+  gcongr
 
-/-- **The `H^s` norm by the `L²` norm and the homogeneous seminorm.** For `0 ≤ s ≤ 1` and
-`f ∈ L²(E, F)` in `H^s`, `‖f‖²_{H^s} ≤ ‖f‖₂² + |f|²_{\dot H^s}`. -/
-theorem enorm_toBesselPotentialSpace_sq_le {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤ 1)
+/-- **The `H^s` norm by the `L²` norm and the homogeneous seminorm.** For `s ≥ 0` and
+`f ∈ L²(E, F)` in `H^s`, `‖f‖²_{H^s} ≤ 2ˢ (‖f‖₂² + |f|²_{\dot H^s})`. -/
+theorem enorm_toBesselPotentialSpace_sq_le {s : ℝ} (hs : 0 ≤ s)
     {f : Lp F 2 (volume : Measure E)} (hf : MemSobolev s 2 (f : 𝓢'(E, F))) :
-    ‖hf.toBesselPotentialSpace‖ₑ ^ 2 ≤ ‖f‖ₑ ^ 2 + eHomogeneousSobolevNorm f s ^ 2 := by
+    ‖hf.toBesselPotentialSpace‖ₑ ^ 2 ≤ 2 ^ s * (‖f‖ₑ ^ 2 + eHomogeneousSobolevNorm f s ^ 2) := by
   set u := hf.toBesselPotentialSpace
   have hu : inclusionLp hs u = f := by
     refine toTemperedDistribution_injective ?_
@@ -76,8 +81,6 @@ theorem enorm_toBesselPotentialSpace_sq_le {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤
     exact MemSobolev.toBesselPotentialSpace_toDistr hf
   have hF : ⇑(𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] u.fourierFun :=
     hu ▸ coeFn_fourier_inclusionLp hs u
-  have h0 : ‖f‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-    simpa using eHomogeneousSobolevNorm_sq le_rfl f
   have hL : ‖u‖ₑ ^ 2 = ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s * ‖u.fourierFun ξ‖ ^ 2) := by
     rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
       norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq,
@@ -85,23 +88,25 @@ theorem enorm_toBesselPotentialSpace_sq_le {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤
         (ae_of_all _ fun ξ ↦ by positivity)]
   have hmeas : AEMeasurable (fun ξ ↦ ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2) volume :=
     (Lp.aestronglyMeasurable _).eNorm.pow_const 2
-  rw [hL, h0, eHomogeneousSobolevNorm_sq hs, ← lintegral_add_left' hmeas]
+  rw [hL, enorm_sq_eq_lintegral_fourier, eHomogeneousSobolevNorm_sq hs,
+    ← lintegral_add_left' hmeas,
+    ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hs ENNReal.ofNat_ne_top)]
   refine lintegral_mono_ae ?_
   filter_upwards [hF] with ξ hξ
   rw [← hξ, ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hs,
     ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   calc ENNReal.ofReal (1 + ‖ξ‖ ^ 2) ^ s * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 ≤
-        (1 + ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * s)) *
+        2 ^ s * (1 + ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * s)) *
           ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
         gcongr
-        exact ofReal_one_add_sq_rpow_le hs hs1 (norm_nonneg ξ)
-    _ = _ := by rw [add_mul, one_mul]
+        exact ofReal_one_add_sq_rpow_le hs (norm_nonneg ξ)
+    _ = _ := by rw [mul_assoc, add_mul, one_mul]
 
 /-- **The Sobolev embedding with the homogeneous seminorm.** Let `E` have dimension `n`, let
-`0 < s ≤ 1` and let `1 / q = 1 / 2 - s / n`. There is `C` such that every `f ∈ L²(E, F)` satisfies
+`s > 0` and let `1 / q = 1 / 2 - s / n`. There is `C` such that every `f ∈ L²(E, F)` satisfies
 `‖f‖_q ≤ C (‖f‖₂ + |f|_{\dot H^s})`. For `n = 3` and `s = 1 / 2` this is `H^{1/2} ⊆ L³`. -/
 theorem exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm {s : ℝ} (hs : 0 < s)
-    (hs1 : s ≤ 1) {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
+    {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
     (hq : (q : ℝ)⁻¹ = 2⁻¹ - s / Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure E),
       eLpNorm f q volume ≤ C * (‖f‖ₑ + eHomogeneousSobolevNorm f s) := by
@@ -117,9 +122,9 @@ theorem exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm {s : ℝ} (hs : 
     rintro p _ rfl h
     exact h
   replace hC := key _ this (by norm_num) hC
-  refine ⟨C.toNNReal + 1, fun f ↦ ?_⟩
+  refine ⟨(C.toNNReal + 1) * 2 ^ (s / 2), fun f ↦ ?_⟩
   rcases eq_or_ne (eHomogeneousSobolevNorm f s) ∞ with h | h
-  · rw [h, add_top, ENNReal.mul_top (by simp)]
+  · rw [h, add_top, ENNReal.mul_top (by positivity)]
     exact le_top
   have hf := (eHomogeneousSobolevNorm_ne_top_iff_memSobolev hs.le f).1 h
   set u := hf.toBesselPotentialSpace
@@ -131,9 +136,11 @@ theorem exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm {s : ℝ} (hs : 
   have hae : (g : E → F) =ᵐ[volume] f :=
     ae_eq_of_toTemperedDistribution_apply_eq g ((Lp.memLp f).locallyIntegrable one_le_two)
       fun φ ↦ by rw [hgf, Lp.toTemperedDistribution_apply]
-  have hu : ‖u‖ₑ ≤ ‖f‖ₑ + eHomogeneousSobolevNorm f s := by
-    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
-    refine (enorm_toBesselPotentialSpace_sq_le hs.le hs1 hf).trans ?_
+  have hu : ‖u‖ₑ ≤ 2 ^ (s / 2) * (‖f‖ₑ + eHomogeneousSobolevNorm f s) := by
+    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← ENNReal.rpow_mul_natCast,
+      Nat.cast_ofNat, div_mul_cancel₀ s two_ne_zero]
+    refine (enorm_toBesselPotentialSpace_sq_le hs.le hf).trans ?_
+    gcongr
     rw [add_sq]
     exact add_le_add le_self_add le_rfl
   calc eLpNorm f q volume = ENNReal.ofReal ‖g‖ := by
@@ -144,8 +151,11 @@ theorem exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm {s : ℝ} (hs : 
         exact mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _)
     _ = C.toNNReal * ‖u‖ₑ := by
         rw [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal, ofReal_norm]
-    _ ≤ (C.toNNReal + 1 : ℝ≥0) * (‖f‖ₑ + eHomogeneousSobolevNorm f s) := by
+    _ ≤ (C.toNNReal + 1 : ℝ≥0) * (2 ^ (s / 2) * (‖f‖ₑ + eHomogeneousSobolevNorm f s)) := by
         gcongr
         · exact_mod_cast le_self_add
+    _ = _ := by
+        rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (by positivity), ENNReal.coe_ofNat,
+          mul_assoc]
 
 end MeasureTheory.Lp

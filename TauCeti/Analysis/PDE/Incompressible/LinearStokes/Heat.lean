@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.HeatKernel.WeakFDeriv
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 public import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Semigroups.Orbit.Algebra
-import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The heat flow of weak solutions of the linear Stokes system
@@ -51,24 +50,11 @@ open scoped ENNReal NNReal InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- **The heat semigroup is self-adjoint for the Hilbert–Schmidt pairing** of `L²` matrix fields:
-`∫ ⟪e^{tΔ} G₁, G₂⟫_HS = ∫ ⟪G₁, e^{tΔ} G₂⟫_HS`. -/
-theorem integral_hilbertSchmidtInner_heatSemigroup (t : ℝ≥0)
-    (G₁ G₂ : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-    ∫ x, (heatSemigroup ENNReal.ofNat_ne_top t G₁ x).hilbertSchmidtInner (G₂ x) =
-      ∫ x, (G₁ x).hilbertSchmidtInner (heatSemigroup ENNReal.ofNat_ne_top t G₂ x) := by
-  set b := stdOrthonormalBasis ℝ E
-  rw [Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
-    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [compLpL_heatSemigroup, compLpL_heatSemigroup]
-  exact (isSelfAdjoint_heatSemigroup t).isSymmetric _ _
-
 namespace SolenoidalW1p
 
 /-- The heat flow of a field of `H¹_σ(E)` is a field of `H¹_σ(E)` whose weak gradient is the heat
 flow of the gradient. -/
-theorem exists_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem exists_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     ∃ v : SolenoidalW1p E 2 (volume : Measure E),
       (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =
           heatSemigroup ENNReal.ofNat_ne_top t (toLpL E 2 volume u : Lp E 2 volume) ∧
@@ -79,27 +65,22 @@ theorem exists_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     ((hasWeakFDerivOn u).heatSemigroup ENNReal.ofNat_ne_top t)
 
 /-- The field of `H¹_σ(E)` chosen by `TauCeti.SolenoidalW1p.exists_heat`. -/
-def heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private def heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     SolenoidalW1p E 2 (volume : Measure E) :=
   (exists_heat t u).choose
 
-theorem coe_toLpL_heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem coe_toLpL_heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     (toLpL E 2 volume (heatAux t u) : Lp E 2 (volume : Measure E)) =
       heatSemigroup ENNReal.ofNat_ne_top t (toLpL E 2 volume u : Lp E 2 volume) :=
   (exists_heat t u).choose_spec.1
 
-theorem weakFDerivL_heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem weakFDerivL_heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     weakFDerivL E 2 volume (heatAux t u) =
       heatSemigroup ENNReal.ofNat_ne_top t (weakFDerivL E 2 volume u) :=
   (exists_heat t u).choose_spec.2
 
-/-- Fields of `H¹_σ(E)` with the same class in `L²` are equal. -/
-theorem eq_of_coe_toLpL_eq {u v : SolenoidalW1p E 2 (volume : Measure E)}
-    (h : (toLpL E 2 volume u : Lp E 2 (volume : Measure E)) = toLpL E 2 volume v) : u = v :=
-  toLpL_injective (Subtype.ext h)
-
 /-- The norm of the heat flow in `H¹_σ(E)` is at most the norm of the field. -/
-theorem norm_heatAux_le (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem norm_heatAux_le (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     ‖heatAux t u‖ ≤ ‖u‖ := by
   have h₁ : ‖toLpL E 2 volume (heatAux t u)‖ ≤ ‖toLpL E 2 volume u‖ := by
     rw [← Submodule.norm_coe, ← Submodule.norm_coe, coe_toLpL_heatAux]
@@ -121,10 +102,10 @@ def heat (t : ℝ≥0) :
     SolenoidalW1p E 2 (volume : Measure E) →L[ℝ] SolenoidalW1p E 2 (volume : Measure E) :=
   LinearMap.mkContinuous
     { toFun := heatAux t
-      map_add' u v := eq_of_coe_toLpL_eq (by
-        simp only [map_add, Submodule.coe_add, coe_toLpL_heatAux])
-      map_smul' c u := eq_of_coe_toLpL_eq (by
-        simp only [map_smul, Submodule.coe_smul, coe_toLpL_heatAux, RingHom.id_apply]) }
+      map_add' u v := toLpL_injective (Subtype.ext (by
+        simp only [map_add, Submodule.coe_add, coe_toLpL_heatAux]))
+      map_smul' c u := toLpL_injective (Subtype.ext (by
+        simp only [map_smul, Submodule.coe_smul, coe_toLpL_heatAux, RingHom.id_apply])) }
     1 fun u ↦ by simpa only [LinearMap.coe_mk, AddHom.coe_mk, one_mul] using norm_heatAux_le t u
 
 /-- The class in `L²` of the heat flow on `H¹_σ(E)` is the heat flow of the class. -/
@@ -142,14 +123,16 @@ theorem weakFDerivL_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure 
 /-- **The semigroup law** on `H¹_σ(E)`: `e^{(s + t)Δ} u = e^{tΔ} e^{sΔ} u`. -/
 theorem heat_add (s t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     heat E (s + t) u = heat E t (heat E s u) := by
-  refine eq_of_coe_toLpL_eq ?_
+  refine toLpL_injective (Subtype.ext ?_)
   rw [coe_toLpL_heat, coe_toLpL_heat, coe_toLpL_heat, add_comm s t]
   exact (heatSemigroup (E := E) (F := E) (p := 2)
     ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.map_add_apply t s _
 
 /-- At time `0` the heat flow on `H¹_σ(E)` is the identity. -/
+@[simp]
 theorem heat_zero (u : SolenoidalW1p E 2 (volume : Measure E)) : heat E 0 u = u :=
-  eq_of_coe_toLpL_eq (by rw [coe_toLpL_heat, heatSemigroup_zero, ContinuousLinearMap.id_apply])
+  toLpL_injective (Subtype.ext (by
+    rw [coe_toLpL_heat, heatSemigroup_zero, ContinuousLinearMap.id_apply]))
 
 /-- The heat flow is self-adjoint on `L²`: `⟪e^{tΔ} u, v⟫ = ⟪u, e^{tΔ} v⟫` for `u, v ∈ H¹_σ(E)`. -/
 theorem inner_heat (t : ℝ≥0) (u v : SolenoidalW1p E 2 (volume : Measure E)) :

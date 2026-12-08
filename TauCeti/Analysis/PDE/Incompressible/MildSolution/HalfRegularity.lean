@@ -80,7 +80,7 @@ theorem exists_abs_convectiveFormL_le (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
   have : ENNReal.HolderTriple 3 r 2 := ⟨by rw [add_comm]; simpa [hE] using hexp⟩
   obtain ⟨K, hK⟩ := Lp.exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm
     (E := E) (F := WithLp 2 (Complexification E)) (s := 1 / 2) (q := 3) (by norm_num)
-    (by norm_num) (by rw [hE]; norm_num)
+    (by rw [hE]; norm_num)
   set S := sobolevEmbeddingTopL (F := E) hr hexp
   refine ⟨K * ‖S‖, by positivity, fun v y hy ↦ ?_⟩
   set Y := (toLpL E 2 volume y : Lp E 2 (volume : Measure E))
@@ -156,7 +156,7 @@ theorem exists_memLp_abs_divergenceL_tensorLpL_le (hE : finrank ℝ E = 3) (hr :
       rw [ENNReal.toReal_ofNat]
       exact_mod_cast Real.rpow_natCast ‖u t‖ 4
     exact (h4.const_mul (K ^ 2)).congr (ae_of_all _ fun t ↦ by
-      change _ = (K * ‖u t‖ ^ 2) ^ 2
+      simp only [Pi.pow_apply]
       ring)
   filter_upwards [hvu] with s hs y hy
   have hB := convectiveFormL_apply_apply_eq_divergenceL
@@ -208,7 +208,7 @@ theorem IsNavierStokesMildSolutionAE.exists_eHomogeneousSobolevNorm_le {hr : r �
   have hL : IsLinearStokesSolution ν 0 (fun t ↦ -tensorLpL 2 (U t) (U t)) 0 T v := by
     refine hv.toIsNavierStokesWeakSolution.isLinearStokesSolution hd integrableOn_zero ?_
     filter_upwards [hvu] with t ht
-    change _ =ᵐ[volume] ⇑(WeakDerivStep.toLpFourL hd (u t))
+    simp only [U]
     rw [← ht]
     exact coeFn_toLpL_ae_eq_toLpFourL hd (v t)
   -- The bound `G = C ‖u‖²_{H¹}` on the force, in `L²(0, T)`.
