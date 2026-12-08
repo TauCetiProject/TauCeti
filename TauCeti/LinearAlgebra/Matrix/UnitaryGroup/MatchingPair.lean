@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Splitting
 public import TauCeti.Algebra.Star.RootQuotient
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Norm roots, matching pairs and split cocycles for unitary matrices
@@ -36,6 +37,14 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
   unitary matrix. The cocycles of a subgroup `K` split on the support of `u` when
   `MonoidHom.TwistedCocycleSplitsOn (unitaryCuts hu) (unitaryMap σ hσ) q {true} K`, which
   `Matrix.twistedCocycleSplitsOn_unitaryCuts_iff` unfolds.
+
+## Main results
+
+* `Matrix.isNormRoot_X_add_one`: `X + 1` is a norm root, with `q = 1`, `u = 1` and `D = ⊤`, for
+  every `P` coprime to `X + 1`.
+* `Matrix.isMatchingPair_id_self`: with `q = 1`, `u = 1`, `D = ⊤` and `j = id`, a function `φ`
+  invariant under the twisted conjugation by `K`, supported on unitaries whose characteristic
+  polynomial is coprime to `X + 1`, forms a matching pair with itself.
 
 ## Provenance
 
@@ -130,6 +139,40 @@ def IsMatchingPair {σ : R →+* R} (hσ : ∀ x, σ (star x) = star (σ x)) (q 
         (∀ g, j g = γ → (unitaryMap σ hσ).twistedNorm q a = γ → f g = φ a) ∧
         ∀ δ, (unitaryMap σ hσ).twistedNorm q δ = γ → φ δ ≠ 0 → a⁻¹ * δ ∈ K
 
+/-- `X + 1` is a norm root, with `q = 1`, `u = 1` and `D = ⊤`, for every `P` coprime to `X + 1`
+(equivalently, `P(-1)` is a unit, by `Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`). -/
+theorem isNormRoot_X_add_one (σ : R →+* R) {P : R[X]} (hP : IsCoprime P (X + 1)) :
+    IsNormRoot n σ 1 1 ⊤ P (X + 1) := by
+  refine ⟨by simp, fun γ _ ↦ ⟨fun k B hB ↦ ?_, ?_⟩⟩
+  · obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1 (isUnit_aeval_of_isCoprime hB hP)
+    exact ⟨d, Subgroup.mem_top d, hd⟩
+  · simp only [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_zero, map_one, mul_one,
+      one_smul, add_sub_cancel, isRootQuotient_iff, map_add, aeval_X, star_add, star_one,
+      mul_add, add_comm]
+    rw [Unitary.mul_star_self_of_mem γ.property]
+
+/-- With `q = 1`, `u = 1`, `D = ⊤` and `j = id`, a function `φ` on the unitary group forms a
+matching pair with itself if it is invariant under the twisted conjugation by `K` and the
+characteristic polynomial of every `δ` with `φ δ ≠ 0` is coprime to `X + 1`. -/
+theorem isMatchingPair_id_self {σ : R →+* R} (hσ : ∀ x, σ (star x) = star (σ x)) {M : Type*}
+    [Zero M] {K : Subgroup (unitary (Matrix n n R))} {φ : unitary (Matrix n n R) → M}
+    (hK : ∀ k ∈ K, ∀ δ, φ (k⁻¹ * δ * unitaryMap σ hσ k) = φ δ)
+    (hφ : ∀ δ, φ δ ≠ 0 → IsCoprime (δ : Matrix n n R).charpoly (X + 1)) :
+    IsMatchingPair hσ 1 1 ⊤ id K φ φ := by
+  have hN : ∀ δ : unitary (Matrix n n R), (unitaryMap σ hσ).twistedNorm 1 δ = δ := fun δ ↦ by
+    simp
+  refine ⟨hK, ?_⟩
+  rintro P hPmem -
+  simp only [Set.image_id, hN, Set.image_id', Set.union_self, Set.mem_image] at hPmem
+  obtain ⟨δ, hδ, rfl⟩ := hPmem
+  have hz := isNormRoot_X_add_one (n := n) σ (hφ δ hδ)
+  refine ⟨X + 1, hz, fun γ a hγ ha ↦ ?_⟩
+  have hu : IsUnit (aeval (γ : Matrix n n R) (X + 1 : R[X])) :=
+    isUnit_aeval_of_isCoprime (by rw [← hγ]; exact aeval_self_charpoly _) (hφ δ hδ)
+  have hγa : a = γ := Subtype.ext <| IsRootQuotient.eq_of_isUnit hu (by simpa using ha)
+    (by simpa using (hz.2 γ hγ).2)
+  subst hγa
+  simp
 
 /-- The cuts of a unitary matrix at the idempotent `u` (index `true`) and at `1 - u` (index
 `false`). -/
