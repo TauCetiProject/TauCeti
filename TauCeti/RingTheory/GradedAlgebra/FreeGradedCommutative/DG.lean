@@ -24,13 +24,14 @@ variable {K A ι : Type*} [CommRing K] [Invertible (2 : K)] [Ring A] [Algebra K 
   [LinearOrder ι] {𝒜 : ℤ → Submodule K A} [GradedAlgebra 𝒜]
   {x : ι → A} {deg : ι → ℕ} {d : A →ₗ[K] A}
 
-/-- The augmentation annihilates differentials in a free nonnegatively graded DG algebra. -/
-theorem augmentation_map_d (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hA : IsDGAlgebra 𝒜 d) (a : A) : hx.augmentation (d a) = 0 :=
-  hx.augmentation_eq_zero_of_mem_positivePart
-    (range_le_positivePart (n := 1) zero_lt_one
-      (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
-      (fun _ hp ↦ hx.eq_bot_of_neg hp) hA.map_mem ⟨a, rfl⟩)
+/-- The algebra augmentation vanishes on a homogeneous element of nonzero degree. -/
+private theorem augmentation_eq_zero_of_mem_of_ne_zero
+    (hx : IsFreeGradedCommutative 𝒜 x deg) {p : ℤ} {a : A}
+    (hp : p ≠ 0) (ha : a ∈ 𝒜 p) : hx.augmentation a = 0 := by
+  rcases lt_or_gt_of_ne hp with hp | hp
+  · have ha0 := (Submodule.eq_bot_iff _).1 (hx.eq_bot_of_neg hp) a ha
+    simp only [ha0, map_zero]
+  · exact hx.augmentation_eq_zero_of_mem_positivePart (mem_positivePart_of_mem hp ha)
 
 /-- The algebra augmentation of a free nonnegatively graded DG algebra as a DG morphism. -/
 noncomputable def dgAugmentation (hx : IsFreeGradedCommutative 𝒜 x deg)
@@ -42,16 +43,14 @@ noncomputable def dgAugmentation (hx : IsFreeGradedCommutative 𝒜 x deg)
     by_cases hp : p = 0
     · exact Or.inl hp
     · apply Or.inr
-      by_cases hp0 : p < 0
-      · rw [hx.eq_bot_of_neg hp0] at ha
-        have ha0 : a = 0 := (Submodule.mem_bot K).1 ha
-        simp [ha0]
-      · exact hx.augmentation_eq_zero_of_mem_positivePart
-          (mem_positivePart_of_mem (by omega) ha)
+      exact hx.augmentation_eq_zero_of_mem_of_ne_zero hp ha
   map_d' a := by
     -- Unwrap the graded algebra morphism coercion and the zero target differential.
     change 0 = hx.augmentation (d a)
-    exact (hx.augmentation_map_d hA a).symm
+    exact (hx.augmentation_eq_zero_of_mem_positivePart
+      (range_le_positivePart (n := 1) zero_lt_one
+        (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
+        (fun _ hp ↦ hx.eq_bot_of_neg hp) hA.map_mem ⟨a, rfl⟩)).symm
 
 /-- The underlying algebra map of the DG augmentation is the existing algebra augmentation. -/
 @[simp]
