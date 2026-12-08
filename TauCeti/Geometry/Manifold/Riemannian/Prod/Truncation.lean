@@ -275,9 +275,9 @@ the amplification `S ⊗ 1`, read on `L²(M × N)`, in the operator norm from `H
 `‖(S ⊗ 1) ∘ J - T_K ∘ J‖ ≤ ‖S‖ / R`,
 
 where `J : H¹(M × N) → L²(M × N)` is the value map. The statement records only that such a `K`
-exists. The proof takes for `T_K` the truncation of `S ⊗ 1` by the spectral projection of the
-shifted Laplacian of `M × N` at `R²`
-(`TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`). -/
+exists. For the explicit smooth kernel of `S ⊗ 1` composed with the projection onto finitely
+many vectors of the product basis, see
+`TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`. -/
 theorem exists_norm_rTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le
     (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
     (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
@@ -317,9 +317,9 @@ operator `T_K` with a smooth kernel `K` on `(M × N) × (M × N)` approximating 
 `‖(1 ⊗ S') ∘ J - T_K ∘ J‖ ≤ ‖S'‖ / R`,
 
 where `J : H¹(M × N) → L²(M × N)` is the value map. The statement records only that such a `K`
-exists. The proof takes for `T_K` the truncation of `1 ⊗ S'` by the spectral projection of the
-shifted Laplacian of `M × N` at `R²`
-(`TauCeti.Manifold.SobolevH1.exists_lTensorCompletion_comp_projection_eq_integralOperatorL2`). -/
+exists. For the explicit smooth kernel of `1 ⊗ S'` composed with the projection onto finitely
+many vectors of the product basis, see
+`TauCeti.Manifold.SobolevH1.exists_lTensorCompletion_comp_projection_eq_integralOperatorL2`. -/
 theorem exists_norm_lTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le
     (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
     (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)

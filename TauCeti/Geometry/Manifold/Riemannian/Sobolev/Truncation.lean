@@ -260,10 +260,9 @@ smooth kernel `K` on `M × M` such that, with `J : H¹(M) → L²(M)` the value 
 
 `‖T ∘ J - T_K ∘ J‖ ≤ ‖T‖ / R`.
 
-The statement records only that such a `K` exists. The proof takes for `T_K` the truncation
-`T ∘ Π_R` of `T` by the spectral projection of `Δ⁺ + 1` at `R²`, whose kernel is
-`K(x, y) = ∑ wᵢ(x) uᵢ(y)` over the finitely many `i` with `μᵢ + 1 ≤ R²`
-(`TauCeti.Manifold.SobolevH1.exists_comp_projection_eq_integralOperatorL2`). -/
+The statement records only that such a `K` exists. For the explicit smooth kernel of a
+truncation `T ∘ b.projection s` over a finite set `s`, see
+`TauCeti.Manifold.SobolevH1.exists_comp_projection_eq_integralOperatorL2`. -/
 theorem exists_norm_comp_toLp_sub_integralOperatorL2_comp_toLp_le {u : ι → C^∞⟮I, M; ℝ⟯}
     (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, ofSmooth (u i) ∈ weakEigenspace I M (μ i))
     (T : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (riemannianVolume I M)) {R : ℝ} (hR : 0 < R)
