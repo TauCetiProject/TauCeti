@@ -214,9 +214,11 @@ theorem hasManifoldBirthDeathCriticalPointsOn_iff_of_mem_maximalAtlas
     HasManifoldBirthDeathCriticalPointsOn I f s ↔
       HasBirthDeathCriticalPointsOn (fun t y ↦ f t ((e.extend I).symm y))
         (Prod.map id (e.extend I) '' s) := by
-  rw [hasBirthDeathCriticalPointsOn_iff_forall_singleton, forall_mem_image]
+  rw [hasManifoldBirthDeathCriticalPointsOn_iff, hasBirthDeathCriticalPointsOn_iff_forall_singleton,
+    forall_mem_image]
   refine forall₂_congr fun z hz ↦ ?_
   obtain ⟨t, x⟩ := z
+  simp only [Prod.map_apply, id_eq]
   exact hasManifoldBirthDeathCriticalPointsOn_singleton_iff.symm.trans
     (hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_maximalAtlas he (hs _ hz) (hf _ hz))
 
