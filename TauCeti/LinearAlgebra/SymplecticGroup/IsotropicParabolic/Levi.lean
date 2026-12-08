@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 public import TauCeti.LinearAlgebra.SymplecticGroup.IsotropicParabolic.Basic
+import Mathlib.Algebra.Group.Submonoid.Units
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -143,19 +144,6 @@ theorem leviProjection_eq_one_iff {g : (stabilizer ι J₀)ˣ} :
   simp only [Prod.ext_iff, Units.ext_iff, Subtype.ext_iff, coe_leviProjection_apply_fst,
     coe_leviProjection_apply_snd, Prod.fst_one, Prod.snd_one, Units.val_one, OneMemClass.coe_one]
 
-/-- The matrices of an invertible element of `Sp(J₀)` and of its inverse multiply to `1`. -/
-private theorem coe_mul_coe_inv (D : (isometryMatrices J₀)ˣ) :
-    ((D : isometryMatrices J₀) : Matrix κ κ R) *
-      (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
-  rw [← Submonoid.coe_mul, Units.mul_inv, OneMemClass.coe_one]
-
-/-- The matrices of the inverse of an invertible element of `Sp(J₀)` and of the element itself
-multiply to `1`. -/
-private theorem coe_inv_mul_coe (D : (isometryMatrices J₀)ˣ) :
-    (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) *
-      ((D : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
-  rw [← Submonoid.coe_mul, Units.inv_mul, OneMemClass.coe_one]
-
 /-- A Levi matrix `l(A, D)` with `D` invertible in `Sp(J₀)`, as a unit of the stabilizer. -/
 private noncomputable def leviUnit (x : GL ι R × (isometryMatrices J₀)ˣ) :
     (stabilizer ι J₀)ˣ where
@@ -165,11 +153,11 @@ private noncomputable def leviUnit (x : GL ι R × (isometryMatrices J₀)ˣ) :
     levi_mem_stabilizer_iff.2
       (mem_isometryMatrices.1 ((x.2⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀).property)⟩
   val_inv := Subtype.ext <| by
-    simp only [Submonoid.mk_mul_mk, levi_mul_levi, mul_inv_cancel, coe_mul_coe_inv, levi_one_one,
-      OneMemClass.coe_one]
+    simp only [Submonoid.mk_mul_mk, levi_mul_levi, mul_inv_cancel,
+      Submonoid.coe_val_mul_coe_inv_val, levi_one_one, OneMemClass.coe_one]
   inv_val := Subtype.ext <| by
-    simp only [Submonoid.mk_mul_mk, levi_mul_levi, inv_mul_cancel, coe_inv_mul_coe, levi_one_one,
-      OneMemClass.coe_one]
+    simp only [Submonoid.mk_mul_mk, levi_mul_levi, inv_mul_cancel,
+      Submonoid.coe_inv_val_mul_coe_val, levi_one_one, OneMemClass.coe_one]
 
 variable (ι J₀) in
 /-- **The Levi section** `GL_ι(R) × Sp(J₀) → P`, `(A, D) ↦ l(A, D) = diag(A, D, A⁻ᵀ)`, a right
@@ -299,7 +287,7 @@ theorem coe_leviConjugation_apply_eq_unipotent (x : GL ι R × (isometryMatrices
   -- `l(A, D) u(Y, Z) l(A, D)⁻¹ = u(D Y Aᵀ, A Z Aᵀ) l(A, D) l(A⁻¹, D⁻¹)`; the Levi factors cancel
   rw [coe_leviConjugation_apply, Units.val_mul, Units.val_mul, Submonoid.coe_mul,
     Submonoid.coe_mul, hinv, coe_leviSection_apply, ← hu, levi_mul_unipotent hD]
-  simp [Matrix.mul_assoc, coe_mul_coe_inv]
+  simp [Matrix.mul_assoc, Submonoid.coe_val_mul_coe_inv_val]
 
 variable (ι J₀) in
 /-- **The Levi decomposition of the isotropic parabolic.** The group of units of the stabilizer of
@@ -332,34 +320,5 @@ theorem coe_leviDecompositionMulEquiv_symm_apply_left (g : (stabilizer ι J₀)�
   have h := (leviDecompositionMulEquiv ι J₀).apply_symm_apply g
   rw [leviDecompositionMulEquiv_apply, leviDecompositionMulEquiv_symm_apply_right] at h
   exact eq_mul_inv_iff_mul_eq.2 h
-
-/-! ### Every element of the stabilizer is a unit -/
-
-/-- If the determinant of `J₀` is a non-zero-divisor, as for the standard symplectic form, every
-element of the stabilizer is invertible in it. So the stabilizer monoid is a group, and
-`TauCeti.IsotropicParabolic.leviDecompositionMulEquiv` describes all of it. -/
-theorem isUnit_of_isRegular_det (hdet : IsRegular J₀.det) (g : stabilizer ι J₀) : IsUnit g := by
-  obtain ⟨g, hg⟩ := g
-  obtain ⟨A, hA⟩ := isUnit_toBlocks₁₁ hg
-  obtain ⟨D, hD⟩ := isUnit_isometryMatrices_of_isRegular_det hdet
-    ⟨_, toBlocks₂₂_toBlocks₁₁_mem_isometryMatrices hg⟩
-  -- `g = u(Y, Z) l(A, D)`, where `u(Y, Z)` has determinant `1` and `l(A, D)` is invertible
-  have hl : levi A g.toBlocks₂₂.toBlocks₁₁ * levi A⁻¹
-      (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
-    rw [levi_mul_levi, mul_inv_cancel, ← show ((D : isometryMatrices J₀) : Matrix κ κ R) =
-      g.toBlocks₂₂.toBlocks₁₁ from congrArg Subtype.val hD, coe_mul_coe_inv, levi_one_one]
-  have hdetg : IsUnit g.det := by
-    rw [← unipotent_mul_levi_eq hg A hA, det_mul]
-    refine IsUnit.mul ?_ (isUnit_det_of_right_inverse hl)
-    simp [unipotent_def, det_fromBlocks_zero₂₁]
-  -- the inverse of `g` is block upper triangular, because the block `A` of `g` is invertible
-  have h₂₁ := congrArg toBlocks₂₁ (nonsing_inv_mul g hdetg)
-  rw [toBlocks₂₁_mul, (mem_stabilizer_iff.1 hg).2, Matrix.mul_zero, add_zero, toBlocks₂₁_one,
-    ← hA] at h₂₁
-  have hinv : g⁻¹ ∈ stabilizer ι J₀ := mem_stabilizer_iff.2
-    ⟨nonsing_inv_mem_isometryMatrices (mem_stabilizer_iff.1 hg).1 hdetg, by
-      simpa [Matrix.mul_assoc] using congrArg (· * ((A⁻¹ : (Matrix ι ι R)ˣ) : Matrix ι ι R)) h₂₁⟩
-  exact ⟨⟨⟨g, hg⟩, ⟨g⁻¹, hinv⟩, Subtype.ext (mul_nonsing_inv g hdetg),
-    Subtype.ext (nonsing_inv_mul g hdetg)⟩, rfl⟩
 
 end TauCeti.IsotropicParabolic
