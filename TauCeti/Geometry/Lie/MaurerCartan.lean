@@ -86,6 +86,16 @@ def leftMaurerCartanForm : SmoothForm I G E 1 :=
     (ContinuousAlternatingMap.ofSubsingleton ℝ (GroupLieAlgebra I G) E 0
       (ContinuousLinearMap.id ℝ E))
 
+variable (I G) in
+/-- The left Maurer–Cartan form is the smooth left-invariant extension of the identity of the Lie
+algebra. -/
+theorem leftMaurerCartanForm_def :
+    leftMaurerCartanForm I G =
+      leftInvariantSmoothForm I G E 1
+        (ContinuousAlternatingMap.ofSubsingleton ℝ (GroupLieAlgebra I G) E 0
+          (ContinuousLinearMap.id ℝ E)) :=
+  (rfl)
+
 /-- The left Maurer–Cartan form translates a tangent vector at `g` back to the identity by the
 differential of `x ↦ g⁻¹ * x`. -/
 theorem leftMaurerCartanForm_apply (g : G) (v : TangentSpace I g) :
