@@ -147,18 +147,37 @@ theorem toHenkinBounded_relabel_sumInl (t : L.Term α) :
     (t.relabel Sum.inl : L.Term (α ⊕ Fin 0)).toHenkinBounded = t.toHenkin := by
   simp only [toHenkinBounded, toHenkin, relabel_relabel, Function.comp_def, Sum.map_inl]
 
-/-- Every closed term of `L[[α]]` is the Henkin reading of a term with variables in `α`. -/
-theorem toHenkin_surjective : Function.Surjective (toHenkin : L.Term α → _) := by
-  intro t
-  refine ⟨(constantsVarsEquivLeft t).relabel (Sum.elim (Sum.elim id Empty.elim) Fin.elim0), ?_⟩
-  rw [toHenkin, relabel_relabel]
+/-- Reading the Henkin constants of a term of `L[[α]]` back as free variables gives a right
+inverse of the Henkin reading. -/
+theorem toHenkinBounded_relabel_constantsVarsEquivLeft {n : ℕ}
+    (t : L[[α]].Term (Empty ⊕ Fin n)) :
+    ((constantsVarsEquivLeft t).relabel
+      (Sum.map (Sum.elim id Empty.elim) id)).toHenkinBounded = t := by
   conv_rhs => rw [← constantsVarsEquivLeft.symm_apply_apply t]
+  rw [toHenkinBounded, relabel_relabel]
   congr 1
   convert relabel_id (constantsVarsEquivLeft t)
+  -- The composite relabelling is the identity: it fixes `Sum.inl (Sum.inl c)` and `Sum.inr i`
+  -- by unfolding `Sum.map` and `Sum.elim`, and there are no variables in `Empty`.
   funext x
   rcases x with (c | e) | i
   · rfl
   · exact e.elim
+  · rfl
+
+/-- Every closed term of `L[[α]]` is the Henkin reading of a term with variables in `α`. -/
+theorem toHenkin_surjective : Function.Surjective (toHenkin : L.Term α → _) := by
+  intro t
+  refine ⟨((constantsVarsEquivLeft t).relabel
+    (Sum.map (Sum.elim id Empty.elim) id)).relabel (Sum.elim id Fin.elim0), ?_⟩
+  rw [← toHenkinBounded_relabel_sumInl, relabel_relabel]
+  conv_rhs => rw [← toHenkinBounded_relabel_constantsVarsEquivLeft t]
+  congr 1
+  convert relabel_id _
+  -- `Sum.inl ∘ Sum.elim id Fin.elim0` is the identity of `α ⊕ Fin 0`, as `Fin 0` is empty.
+  funext x
+  rcases x with c | i
+  · rfl
   · exact i.elim0
 
 end Term
@@ -329,31 +348,18 @@ theorem exists_of_toHenkin_eq_not {φ : L.BoundedFormula α n}
 formula. -/
 theorem exists_toHenkin_eq_of_isAtomic {φ : L[[α]].BoundedFormulaω Empty n}
     (h : φ.IsAtomic) : ∃ χ : L.BoundedFormula α n, χ.IsAtomic ∧ χ.toHenkin = φ := by
-  have hterm (t : L[[α]].Term (Empty ⊕ Fin n)) :
-      ((Term.constantsVarsEquivLeft t).relabel
-        (Sum.map (Sum.elim id Empty.elim) id)).toHenkinBounded = t := by
-    conv_rhs => rw [← Term.constantsVarsEquivLeft.symm_apply_apply t]
-    rw [Term.toHenkinBounded, Term.relabel_relabel]
-    congr 1
-    convert Term.relabel_id (Term.constantsVarsEquivLeft t)
-    -- The composite relabelling is the identity: it fixes `Sum.inl (Sum.inl c)` and `Sum.inr i`
-    -- by unfolding `Sum.map` and `Sum.elim`, and there are no variables in `Empty`.
-    funext x
-    rcases x with (c | e) | i
-    · rfl
-    · exact e.elim
-    · rfl
   cases h with
   | equal t₁ t₂ =>
     refine ⟨.equal ((Term.constantsVarsEquivLeft t₁).relabel (Sum.map (Sum.elim id Empty.elim) id))
       ((Term.constantsVarsEquivLeft t₂).relabel (Sum.map (Sum.elim id Empty.elim) id)),
       IsAtomic.equal _ _, ?_⟩
-    rw [toHenkin_equal, hterm, hterm]
+    rw [toHenkin_equal, Term.toHenkinBounded_relabel_constantsVarsEquivLeft,
+      Term.toHenkinBounded_relabel_constantsVarsEquivLeft]
   | rel R ts =>
     refine ⟨.rel (Equiv.sumEmpty _ _ R)
       (fun i => (Term.constantsVarsEquivLeft (ts i)).relabel (Sum.map (Sum.elim id Empty.elim) id)),
       IsAtomic.rel _ _, ?_⟩
-    simp only [toHenkin_rel, hterm]
+    simp only [toHenkin_rel, Term.toHenkinBounded_relabel_constantsVarsEquivLeft]
     congr 1
     exact (Equiv.sumEmpty _ _).symm_apply_apply R
 
