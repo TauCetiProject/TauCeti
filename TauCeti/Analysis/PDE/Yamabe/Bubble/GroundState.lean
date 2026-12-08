@@ -120,6 +120,15 @@ private theorem finrank_mul_sub_two_pos (hn : 2 < finrank ℝ E) :
   have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   exact mul_pos (by linarith) (by linarith)
 
+/-- In dimension `n > 2`, `n - 2 ≠ 0`. -/
+private theorem finrank_sub_two_ne_zero (hn : 2 < finrank ℝ E) : (finrank ℝ E : ℝ) - 2 ≠ 0 :=
+  (sub_pos.2 (by exact_mod_cast hn : (2 : ℝ) < finrank ℝ E)).ne'
+
+/-- In dimension `n > 2`, `0 < √(n (n - 2))`. -/
+private theorem sqrt_finrank_mul_sub_two_pos (hn : 2 < finrank ℝ E) :
+    0 < √((finrank ℝ E : ℝ) * (finrank ℝ E - 2)) :=
+  Real.sqrt_pos.2 (finrank_mul_sub_two_pos hn)
+
 /-- In every dimension other than `1`, the base `1 + ‖x‖² / (n (n - 2))` of `W` is positive. -/
 private theorem one_add_norm_sq_div_pos (hn : finrank ℝ E ≠ 1) (x : E) :
     0 < 1 + ‖x‖ ^ 2 / (finrank ℝ E * (finrank ℝ E - 2) : ℝ) := by
@@ -167,7 +176,6 @@ theorem groundStateW_eq_mul_bubble (hn : 2 < finrank ℝ E) :
       ((finrank ℝ E : ℝ) * (finrank ℝ E - 2) / 4) ^ (((finrank ℝ E : ℝ) - 2) / 4) *
         bubble √((finrank ℝ E : ℝ) * (finrank ℝ E - 2)) 0 x := by
   funext x
-  have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   set d : ℝ := (finrank ℝ E : ℝ) * (finrank ℝ E - 2) with hd_def
   have hd : 0 < d := finrank_mul_sub_two_pos hn
   have hsq : √d ^ 2 = d := Real.sq_sqrt hd.le
@@ -178,10 +186,9 @@ theorem groundStateW_eq_mul_bubble (hn : 2 < finrank ℝ E) :
   rw [hc, groundStateW_apply, bubble_apply, sub_zero, ← Real.mul_rpow (by positivity)
     (by positivity), neg_div, Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity)]
   congr 1
-  rw [hsq]
+  rw [← hd_def, show √d / 2 * (2 * √d / (√d ^ 2 + ‖x‖ ^ 2)) = √d ^ 2 / (√d ^ 2 + ‖x‖ ^ 2) by ring,
+    hsq]
   field_simp
-  rw [hsq, hd_def]
-  ring
 
 variable (E) in
 /-- The constant `c = (n (n - 2) / 4) ^ ((n - 2) / 4)` of
@@ -198,8 +205,8 @@ private theorem groundStateCoeff_pos (hn : 2 < finrank ℝ E) : 0 < groundStateC
 `W = c • U_{t,0}`. -/
 private theorem groundStateW_eq_smul_bubble (hn : 2 < finrank ℝ E) :
     groundStateW E = groundStateCoeff E • bubble √((finrank ℝ E : ℝ) * (finrank ℝ E - 2)) 0 := by
-  rw [groundStateW_eq_mul_bubble hn]
-  rfl
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, groundStateW_eq_mul_bubble hn, groundStateCoeff]
 
 /-- In dimension `n > 2`, `DW = c DU_{t,0}`, with `c` and `t` as in
 `TauCeti.Yamabe.groundStateW_eq_mul_bubble`. -/
@@ -228,7 +235,6 @@ variable [FiniteDimensional ℝ E]
 `pₙ - 1 = (n + 2) / (n - 2)`. -/
 theorem neg_laplacian_groundStateW (hn : 2 < finrank ℝ E) (x : E) :
     -Δ (groundStateW E) x = groundStateW E x ^ (criticalExponent (finrank ℝ E) - 1) := by
-  have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   have hd := finrank_mul_sub_two_pos hn
   have hd4 := div_pos hd four_pos
   -- The constant is the one for which `c ^ (pₙ - 1) = c (n (n - 2) / 4)`.
@@ -237,12 +243,13 @@ theorem neg_laplacian_groundStateW (hn : 2 < finrank ℝ E) (x : E) :
     have hexp : ((finrank ℝ E : ℝ) - 2) / 4 * (criticalExponent (finrank ℝ E) - 1) =
         ((finrank ℝ E : ℝ) - 2) / 4 + 1 := by
       rw [criticalExponent_def]
-      field_simp [(by linarith : (finrank ℝ E : ℝ) - 2 ≠ 0)]
+      field_simp [finrank_sub_two_ne_zero hn]
       ring
     rw [groundStateCoeff, ← Real.rpow_mul hd4.le, hexp, Real.rpow_add_one hd4.ne']
+  have ht := sqrt_finrank_mul_sub_two_pos hn
   rw [groundStateW_eq_smul_bubble hn, laplacian_smul _ (contDiff_bubble _ 0).contDiffAt,
-    Pi.smul_apply, laplacian_bubble (Real.sqrt_pos.2 hd), smul_eq_mul, smul_eq_mul,
-    Real.mul_rpow (groundStateCoeff_pos hn).le (bubble_pos (Real.sqrt_pos.2 hd) 0 x).le, hcp]
+    Pi.smul_apply, laplacian_bubble ht, smul_eq_mul, smul_eq_mul,
+    Real.mul_rpow (groundStateCoeff_pos hn).le (bubble_pos ht 0 x).le, hcp]
   ring
 
 variable [MeasurableSpace E] [BorelSpace E]
@@ -279,7 +286,7 @@ private theorem integral_groundStateW_rpow_eq (hn : 2 < finrank ℝ E) :
   rw [← integral_const_mul (μ := (volume : Measure E)), groundStateW_eq_smul_bubble hn]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   exact Real.mul_rpow (groundStateCoeff_pos hn).le
-    (bubble_pos (Real.sqrt_pos.2 (finrank_mul_sub_two_pos hn)) 0 x).le
+    (bubble_pos (sqrt_finrank_mul_sub_two_pos hn) 0 x).le
 
 /-- In dimension `n > 2`, `‖∇W‖₂² = c ^ 2 ∫ ‖DU_{t,0}‖²`, with `c` and `t` as in
 `TauCeti.Yamabe.groundStateW_eq_mul_bubble`. -/
@@ -297,11 +304,10 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem groundStateCoeff_rpow_criticalExponent (hn : 2 < finrank ℝ E) :
     groundStateCoeff E ^ criticalExponent (finrank ℝ E) =
       ((finrank ℝ E : ℝ) * (finrank ℝ E - 2) / 4) ^ ((finrank ℝ E : ℝ) / 2) := by
-  have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   rw [groundStateCoeff, ← Real.rpow_mul (div_pos (finrank_mul_sub_two_pos hn) four_pos).le,
     criticalExponent_def]
   congr 1
-  field_simp [(by linarith : (finrank ℝ E : ℝ) - 2 ≠ 0)]
+  field_simp [finrank_sub_two_ne_zero hn]
   ring
 
 /-- **The critical norm of `W`**: in dimension `n > 2`,
@@ -312,7 +318,7 @@ theorem integral_groundStateW_rpow_criticalExponent (hn : 2 < finrank ℝ E) :
         roundSphereVolume (finrank ℝ E) := by
   rw [integral_groundStateW_rpow_eq hn, groundStateCoeff_rpow_criticalExponent hn,
     integral_bubble_rpow_criticalExponent_eq_roundSphereVolume (by omega) hn.ne'
-      (Real.sqrt_pos.2 (finrank_mul_sub_two_pos hn))]
+      (sqrt_finrank_mul_sub_two_pos hn)]
 
 /-- **The kinetic energy of `W`**: in dimension `n > 2`,
 `‖∇W‖₂² = (n (n - 2) / 4) ^ (n / 2) |Sⁿ|`. -/
@@ -327,9 +333,9 @@ theorem kineticEnergyW_eq_rpow_mul_roundSphereVolume (hn : 2 < finrank ℝ E) :
   have hU : ∫ x, ‖fderiv ℝ (bubble √((finrank ℝ E : ℝ) * (finrank ℝ E - 2)) (0 : E)) x‖ ^ 2 =
       (finrank ℝ E : ℝ) * (finrank ℝ E - 2) / 4 * roundSphereVolume (finrank ℝ E) := by
     have h := conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_roundSphereVolume hn
-      (Real.sqrt_pos.2 hd) 0
+      (sqrt_finrank_mul_sub_two_pos hn) 0
     rw [conformalCoefficient_def] at h ha
-    field_simp [(by linarith : (finrank ℝ E : ℝ) - 2 ≠ 0)] at h ⊢
+    field_simp [finrank_sub_two_ne_zero hn] at h ⊢
     apply mul_left_cancel₀ (by linarith : (finrank ℝ E : ℝ) - 1 ≠ 0)
     linear_combination h
   have hexp : (((finrank ℝ E : ℝ) - 2) / 4) * 2 + 1 = (finrank ℝ E : ℝ) / 2 := by ring
@@ -349,12 +355,12 @@ theorem kineticEnergyW_eq_integral_rpow (hn : 2 < finrank ℝ E) :
 `‖∇W‖₂² / n`. -/
 theorem energyW_eq_kineticEnergyW_div_finrank (hn : 2 < finrank ℝ E) :
     energyW E = kineticEnergyW E / finrank ℝ E := by
-  have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   rw [energyW_def, ← kineticEnergyW_eq_integral_rpow hn, criticalExponent_def]
-  field_simp [(by linarith : (finrank ℝ E : ℝ) - 2 ≠ 0)]
+  field_simp [finrank_sub_two_ne_zero hn]
   ring
 
-/-- In dimension `3`, `‖∇W‖₂² = ∫ W⁶ = (3 √3 / 4) π²`. -/
+/-- In dimension `3`, `‖∇W‖₂² = (3 √3 / 4) π²`. By
+`TauCeti.Yamabe.kineticEnergyW_eq_integral_rpow`, this is also the value of `∫ W⁶`. -/
 theorem kineticEnergyW_of_finrank_eq_three (hn : finrank ℝ E = 3) :
     kineticEnergyW E = 3 * √3 / 4 * π ^ 2 := by
   rw [kineticEnergyW_eq_rpow_mul_roundSphereVolume (by omega), hn,
@@ -363,8 +369,8 @@ theorem kineticEnergyW_of_finrank_eq_three (hn : finrank ℝ E = 3) :
   have hΓ : ((((3 : ℕ) : ℝ) + 1) / 2) = 2 := by norm_num
   have hpow : (3 / 4 : ℝ) ^ (((3 : ℕ) : ℝ) / 2) = 3 / 4 * (√3 / 2) := by
     rw [show (((3 : ℕ) : ℝ) / 2) = 1 + 1 / 2 by norm_num, Real.rpow_add (by norm_num),
-      Real.rpow_one, ← Real.sqrt_eq_rpow, Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4),
-      show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+      ← Real.sqrt_eq_rpow, show (3 / 4 : ℝ) = 3 / 2 ^ 2 by norm_num]
+    simp
   rw [h3, hΓ, hpow, Real.Gamma_two, Real.rpow_two]
   ring
 
@@ -373,13 +379,13 @@ omit [FiniteDimensional ℝ E] in
 theorem memLp_groundStateW (μ : Measure E) [μ.IsAddHaarMeasure] (hn : 2 < finrank ℝ E) :
     MemLp (groundStateW E) (ENNReal.ofReal (criticalExponent (finrank ℝ E))) μ := by
   rw [groundStateW_eq_mul_bubble hn]
-  exact (memLp_bubble μ hn (Real.sqrt_pos.2 (finrank_mul_sub_two_pos hn)) 0).const_mul _
+  exact (memLp_bubble μ hn (sqrt_finrank_mul_sub_two_pos hn) 0).const_mul _
 
 /-- In dimension `n > 2`, the differential of `W` lies in `L²` for every additive Haar measure. -/
 theorem memLp_fderiv_groundStateW (μ : Measure E) [μ.IsAddHaarMeasure] (hn : 2 < finrank ℝ E) :
     MemLp (fderiv ℝ (groundStateW E)) 2 μ := by
   rw [funext (fderiv_groundStateW_eq hn)]
-  exact (memLp_fderiv_bubble μ hn (Real.sqrt_pos.2 (finrank_mul_sub_two_pos hn)) 0).const_smul
+  exact (memLp_fderiv_bubble μ hn (sqrt_finrank_mul_sub_two_pos hn) 0).const_smul
     (groundStateCoeff E)
 
 /-- **`W` lies in the homogeneous space `D^{1,2}`**: in dimension `n > 2`, for every additive Haar
@@ -393,7 +399,7 @@ theorem exists_sobolevEmbeddingL_ae_eq_groundStateW (μ : Measure E) [μ.IsAddHa
         =ᵐ[μ] groundStateW E ∧
       (u : Lp E 2 (μ.restrict (⊤ : Opens E))) =ᵐ[μ] ∇ (groundStateW E) := by
   obtain ⟨u, hu, hgrad⟩ :=
-    exists_sobolevEmbeddingL_ae_eq_bubble μ hn (Real.sqrt_pos.2 (finrank_mul_sub_two_pos hn)) 0
+    exists_sobolevEmbeddingL_ae_eq_bubble μ hn (sqrt_finrank_mul_sub_two_pos hn) 0
   refine ⟨groundStateCoeff E • u, ?_, ?_⟩
   · have hs := Lp.coeFn_smul (groundStateCoeff E)
       (D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_eq_inv hn) u)
@@ -412,13 +418,13 @@ theorem conformalCoefficient_mul_kineticEnergyW_eq_sphereYamabeConstant (hn : 2 
       sphereYamabeConstant (finrank ℝ E) *
         (∫ x, groundStateW E x ^ criticalExponent (finrank ℝ E)) ^
           (2 / criticalExponent (finrank ℝ E)) := by
-  have hd := finrank_mul_sub_two_pos hn
   have hp := criticalExponent_pos hn
   have hU := conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_sphereYamabeConstant hn
-    (Real.sqrt_pos.2 hd) 0
+    (sqrt_finrank_mul_sub_two_pos hn) 0
   have hint : 0 ≤ ∫ x, bubble √((finrank ℝ E : ℝ) * (finrank ℝ E - 2)) (0 : E) x ^
       criticalExponent (finrank ℝ E) :=
-    integral_nonneg fun x ↦ (Real.rpow_pos_of_pos (bubble_pos (Real.sqrt_pos.2 hd) 0 x) _).le
+    integral_nonneg fun x ↦
+      (Real.rpow_pos_of_pos (bubble_pos (sqrt_finrank_mul_sub_two_pos hn) 0 x) _).le
   rw [kineticEnergyW_eq_sq_mul hn, integral_groundStateW_rpow_eq hn,
     Real.mul_rpow (Real.rpow_nonneg (groundStateCoeff_pos hn).le _) hint,
     ← Real.rpow_mul (groundStateCoeff_pos hn).le, mul_div_cancel₀ _ hp.ne', mul_left_comm, hU,
