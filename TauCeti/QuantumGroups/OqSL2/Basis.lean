@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.OqSL2.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Algebra.Algebra.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -72,59 +71,25 @@ theorem monomial_def (x : ℤ × ℕ × ℕ) :
     monomial q x = a q ^ x.1.toNat * d q ^ (-x.1).toNat * b q ^ x.2.1 * c q ^ x.2.2 := (rfl)
 
 /-- The ordered monomial with a nonnegative first index is `a ^ n * b ^ j * c ^ k`. -/
-@[simp]
 theorem monomial_natCast (n j k : ℕ) :
     monomial q (n, j, k) = a q ^ n * b q ^ j * c q ^ k := by
   simp [monomial_def]
 
 /-- The ordered monomial with a nonpositive first index is `d ^ n * b ^ j * c ^ k`. -/
-@[simp]
 theorem monomial_neg_natCast (n j k : ℕ) :
     monomial q (-n, j, k) = d q ^ n * b q ^ j * c q ^ k := by
   simp [monomial_def]
 
 /-- The ordered monomial with index zero is `1`. -/
-@[simp]
 theorem monomial_zero : monomial q 0 = 1 := by
   simp [monomial_def]
 
-/-! ### Moving a generator past powers of another -/
-
-private theorem c_mul_b_pow (j : ℕ) : c q * b q ^ j = b q ^ j * c q :=
-  ((show Commute (c q) (b q) from b_mul_c.symm).pow_right j).eq
-
-private theorem b_mul_d_pow (n : ℕ) : b q * d q ^ n = q ^ n • (d q ^ n * b q) :=
-  mul_pow_of_mul_eq_smul_mul b_mul_d n
-
-private theorem c_mul_d_pow (n : ℕ) : c q * d q ^ n = q ^ n • (d q ^ n * c q) :=
-  mul_pow_of_mul_eq_smul_mul c_mul_d n
-
-private theorem b_mul_a_pow (hq : q ≠ 0) (n : ℕ) : b q * a q ^ n = q⁻¹ ^ n • (a q ^ n * b q) := by
-  refine mul_pow_of_mul_eq_smul_mul ?_ n
-  rw [a_mul_b, smul_smul, inv_mul_cancel₀ hq, one_smul]
-
-private theorem c_mul_a_pow (hq : q ≠ 0) (n : ℕ) : c q * a q ^ n = q⁻¹ ^ n • (a q ^ n * c q) := by
-  refine mul_pow_of_mul_eq_smul_mul ?_ n
-  rw [a_mul_c, smul_smul, inv_mul_cancel₀ hq, one_smul]
-
-/-- The product `b c` moves past a power of `d` with the factor `q ^ (2 n)`. -/
-private theorem b_mul_c_mul_d_pow (n : ℕ) :
-    b q * c q * d q ^ n = q ^ (2 * n) • (d q ^ n * (b q * c q)) := by
-  rw [mul_assoc, c_mul_d_pow, mul_smul_comm, ← mul_assoc, b_mul_d_pow, smul_mul_assoc, smul_smul,
-    mul_assoc, ← pow_add, two_mul]
-
-/-- The product `b c` moves past a power of `a` with the factor `q⁻¹ ^ (2 n)`. -/
-private theorem b_mul_c_mul_a_pow (hq : q ≠ 0) (n : ℕ) :
-    b q * c q * a q ^ n = q⁻¹ ^ (2 * n) • (a q ^ n * (b q * c q)) := by
-  rw [mul_assoc, c_mul_a_pow hq, mul_smul_comm, ← mul_assoc, b_mul_a_pow hq, smul_mul_assoc,
-    smul_smul, mul_assoc, ← pow_add, two_mul]
+/-! ### Left multiplication by the generators -/
 
 /-- Multiplying `b ^ j * c ^ k` on the left by `b c` gives `b ^ (j + 1) * c ^ (k + 1)`. -/
 private theorem b_mul_c_mul_b_pow_mul_c_pow (j k : ℕ) :
     b q * (c q * (b q ^ j * c q ^ k)) = b q ^ (j + 1) * c q ^ (k + 1) := by
   rw [← mul_assoc (c q), c_mul_b_pow, mul_assoc, ← mul_assoc, ← pow_succ', ← pow_succ']
-
-/-! ### Left multiplication by the generators -/
 
 /-- Left multiplication by `a` raises the power of `a` in a monomial without `d`. -/
 theorem a_mul_monomial_natCast (n j k : ℕ) :
@@ -424,7 +389,8 @@ sends each monomial to its basis vector. -/
 private noncomputable def monomialEquiv (hq : q ≠ 0) : OqSL2 q ≃ₗ[ℂ] (ℤ × ℕ × ℕ →₀ ℂ) :=
   .ofLinearMap (LinearMap.applyₗ (Finsupp.single 0 1) ∘ₗ (regularRep hq).toLinearMap) (toAlg q)
     (Finsupp.lhom_ext fun x r => by simp [toAlg, regularRep_monomial hq])
-    (LinearMap.ext fun x => by simpa [toAlg] using toAlg_regularRep hq x (Finsupp.single 0 1))
+    (LinearMap.ext fun x => by
+      simpa [toAlg, monomial_zero] using toAlg_regularRep hq x (Finsupp.single 0 1))
 
 /-- The inverse of `monomialEquiv` sends each basis vector to its monomial. -/
 private theorem monomialEquiv_symm_single (hq : q ≠ 0) (x : ℤ × ℕ × ℕ) :
