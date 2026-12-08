@@ -18,7 +18,6 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 import TauCeti.MeasureTheory.Function.Lp.Dual
-import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LipschitzCurve
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
