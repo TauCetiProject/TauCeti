@@ -158,8 +158,8 @@ theorem exists_sqrt_le_card_flipBlock_mem (H : Finset (Fin n → Bool)) (hH : 2 
   -- The restriction of the functions of `E` to the inputs outside `H`.
   set R := (LinearMap.funLeft ℝ ℝ (Subtype.val : {y // y ∉ H} → Fin n → Bool)) ∘ₗ E.subtype
   have hcard : Fintype.card {y // y ∉ H} + #H = 2 ^ n := by
-    rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fun, Fintype.card_bool,
-      Fintype.card_fin, Nat.sub_add_cancel (by simpa using H.card_le_univ)]
+    rw [Fintype.card_subtype_compl, Fintype.card_coe, Nat.sub_add_cancel H.card_le_univ]
+    simp
   have hlt : finrank ℝ ({y // y ∉ H} → ℝ) < finrank ℝ E := by
     rw [finrank_fintype_fun_eq_card]
     omega
@@ -168,7 +168,10 @@ theorem exists_sqrt_le_card_flipBlock_mem (H : Finset (Fin n → Bool)) (hH : 2 
   have hv0 : v ≠ 0 := fun h ↦ hv0 (by simp [h])
   have hvH : ∀ y ∉ H, v y = 0 := fun y hy ↦ by
     simpa [R] using congr_fun (LinearMap.mem_ker.1 hvR) ⟨y, hy⟩
-  have hAv : signedAdj n v = c • v := sub_eq_zero.1 (LinearMap.mem_ker.1 hvE)
+  have hAv : signedAdj n v = c • v := by
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
+      sub_eq_zero] at hvE
+    exact hvE
   obtain ⟨x, -, hx⟩ := exists_max_image univ (fun y ↦ |v y|) univ_nonempty
   have hxpos : 0 < |v x| := by
     by_contra! h
