@@ -104,6 +104,21 @@ theorem one_le_order (τ : OrderedTree) : 1 ≤ τ.order := by
   cases τ
   simp
 
+/-- The root of an ordered tree has fewer children than the tree has vertices. -/
+theorem lt_order_node (m : ℕ) (ch : Fin m → OrderedTree) : m < (node m ch).order := by
+  have h : m ≤ ∑ i, (ch i).order := by
+    simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ one_le_order (ch i)
+  rw [order_node]
+  omega
+
+/-- Every child of the root of an ordered tree has fewer vertices than the tree. -/
+theorem order_child_lt_order_node (m : ℕ) (ch : Fin m → OrderedTree) (i : Fin m) :
+    (ch i).order < (node m ch).order := by
+  have h : (ch i).order ≤ ∑ k, (ch k).order :=
+    Finset.single_le_sum (f := fun k ↦ (ch k).order) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
+  rw [order_node]
+  omega
+
 theorem density_pos (τ : OrderedTree) : 0 < τ.density := by
   induction τ with
   | node m ch ih =>
