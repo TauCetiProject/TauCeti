@@ -14,11 +14,12 @@ import Mathlib.Order.Interval.Finset.Nat
 # Colouring Kneser graphs
 
 For `2k ≤ n + 1`, where `n = |α|`, the Kneser graph `KG(α, k)` can be properly coloured with
-`n + 2 - 2k` colours. Number the points of `α` as `0, …, n - 1` and colour a `k`-subset `S` by
-the least number of a point of `S`, capped at `n + 1 - 2k`. Two `k`-subsets with the same colour
-below the cap share the point with that number. Two with the cap as colour lie among the last
-`2k - 1` points, which hold no two disjoint `k`-subsets. Lovász's theorem says that no colouring
-with fewer colours exists; the upper bound proved here is its elementary half.
+`n + 2 - 2k` colours. For `k = 0` this is trivial: `KG(α, 0)` has a single vertex and no edges.
+For `k ≥ 1`, number the points of `α` as `0, …, n - 1` and colour a `k`-subset `S` by the least
+number of a point of `S`, capped at `n + 1 - 2k`. Two `k`-subsets with the same colour below the
+cap share the point with that number. Two with the cap as colour lie among the last `2k - 1`
+points, which hold no two disjoint `k`-subsets. For `k ≥ 1`, Lovász's theorem says that no
+colouring with fewer colours exists; the upper bound proved here is its elementary half.
 
 For the Petersen graph `KG(5, 2)` the bound is `3 = 5 + 2 - 4`. A closed walk of length `5`
 shows that two colours do not suffice, so `TauCeti.chromaticNumber_petersenGraph` computes its
