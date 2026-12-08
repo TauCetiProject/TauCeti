@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 
 /-!
@@ -56,6 +57,8 @@ variable {ι : Type u}
 
 namespace FusionRules
 
+open scoped Pointwise
+
 variable (N : FusionRules ι)
 
 /-- If there is only one simple object, all fusion multiplicities are `1`. -/
@@ -84,6 +87,12 @@ theorem ofMul_unit : (ofMul M).unit = 1 := (rfl)
 
 @[simp]
 theorem ofMul_N (g h l : M) : (ofMul M).N g h l = if g * h = l then 1 else 0 := (rfl)
+
+/-- Fusion support for multiplication rules is the pointwise product of sets. -/
+@[simp]
+theorem ofMul_fuse (A B : Set M) : (ofMul M).fuse A B = A * B := by
+  ext c
+  simp [mem_fuse, ofMul_N, Set.mem_mul]
 
 /-- A fusion channel `g ⊗ h → l` of the group fusion rules exists only for `l = g * h`. -/
 theorem mul_eq_of_ofMul {g h l : M} (i : Fin ((ofMul M).N g h l)) : g * h = l := by
