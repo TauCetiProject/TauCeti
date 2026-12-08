@@ -59,7 +59,7 @@ theorem tensorPowerBaseChange_symm_basis (I : Fin d → Fin n) :
 
 /-- Word coordinates extend along the coefficient map. -/
 @[simp]
-theorem tensorPowerBasis_repr_baseChange_tmul (s : S)
+theorem tensorPowerBasis_repr_tensorPowerBaseChange_tmul (s : S)
     (x : ⨂[R] _ : Fin d, Fin n → R) (I : Fin d → Fin n) :
     (tensorPowerBasis S n d).repr (tensorPowerBaseChange R S n d (s ⊗ₜ[R] x)) I =
       algebraMap R S ((tensorPowerBasis R n d).repr x I) * s := by
@@ -67,15 +67,17 @@ theorem tensorPowerBasis_repr_baseChange_tmul (s : S)
 
 /-- On pure tensors the comparison applies the coefficient map in every factor, retaining
 the outside scalar even in tensor degree zero. -/
+@[simp]
 theorem tensorPowerBaseChange_tmul_tprod (s : S) (v : Fin d → Fin n → R) :
     tensorPowerBaseChange R S n d (s ⊗ₜ[R] PiTensorProduct.tprod R v) =
       s • PiTensorProduct.tprod S (fun i j ↦ algebraMap R S (v i j)) := by
   apply (tensorPowerBasis S n d).ext_elem
   intro I
-  rw [tensorPowerBasis_repr_baseChange_tmul]
+  rw [tensorPowerBasis_repr_tensorPowerBaseChange_tmul]
   simp [tensorPowerBasis_def, mul_comm]
 
 /-- Scalar extension of tensor space intertwines place permutations. -/
+@[simp↓]
 theorem tensorPowerBaseChange_permTensorAction (σ : Equiv.Perm (Fin d))
     (x : S ⊗[R] (⨂[R] _ : Fin d, Fin n → R)) :
     tensorPowerBaseChange R S n d ((permTensorAction R n d σ).baseChange S x) =
@@ -119,7 +121,7 @@ theorem toMatrix_tensorPowerEndBaseChange_tmul (s : S)
   ext I J
   simp only [LinearMap.toMatrix_apply, tensorPowerEndBaseChange_tmul_apply,
     tensorPowerBaseChange_symm_basis, LinearMap.baseChange_tmul, map_smul,
-    tensorPowerBasis_repr_baseChange_tmul, mul_one, Finsupp.smul_apply,
+    tensorPowerBasis_repr_tensorPowerBaseChange_tmul, mul_one, Finsupp.smul_apply,
     Matrix.smul_apply, smul_eq_mul, Matrix.map_apply]
 
 /-- The endomorphism comparison preserves every place permutation. -/
@@ -143,7 +145,7 @@ theorem tensorPowerEndBaseChange_one_tmul_permTensorActionAlgHom
   | of σ =>
     rw [permTensorActionAlgHom_of, tensorPowerEndBaseChange_one_tmul_permTensorAction]
     rw [MonoidAlgebra.of_apply, MonoidAlgebra.mapAlgHom_single, map_one,
-      permTensorActionAlgHom_def, Representation.asAlgebraHom_single, one_smul]
+      ← MonoidAlgebra.of_apply, permTensorActionAlgHom_of]
   | add a b ha hb => simp [TensorProduct.tmul_add, ha, hb]
   | smul r a ha =>
     simp only [map_smul, TensorProduct.tmul_smul]

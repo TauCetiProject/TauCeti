@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
-public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -121,17 +121,20 @@ variable (R S M : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
 extension. A pure tensor `s ⊗ f` acts as `s` times the scalar extension of `f`. -/
 noncomputable def baseChangeAlgEquiv :
     S ⊗[R] Module.End R M ≃ₐ[S] Module.End S (S ⊗[R] M) :=
-  Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
-    (LinearMap.isBaseChange_baseChangeHom R S M M).equiv
-    (by
-      intro s t f g
-      simp [IsBaseChange.equiv_tmul, LinearMap.baseChange_mul, smul_smul, mul_comm])
-    (by simp [IsBaseChange.equiv_tmul])
+  AlgEquiv.ofBijective (LinearMap.tensorProductEnd R S M) (by
+    have h : (LinearMap.tensorProductEnd R S M).toLinearMap =
+        (LinearMap.isBaseChange_baseChangeHom R S M M).equiv.toLinearMap := by
+      apply AlgebraTensorModule.ext
+      intro s f
+      simp [IsBaseChange.equiv_tmul]
+    convert (LinearMap.isBaseChange_baseChangeHom R S M M).equiv.bijective using 1
+    exact congr_arg DFunLike.coe h)
 
 /-- The endomorphism scalar-extension comparison on pure tensors. -/
 @[simp]
 theorem baseChangeAlgEquiv_tmul (s : S) (f : Module.End R M) :
     baseChangeAlgEquiv R S M (s ⊗ₜ[R] f) = s • f.baseChange S := by
-  simp [baseChangeAlgEquiv, IsBaseChange.equiv_tmul]
+  simpa only [baseChangeAlgEquiv, AlgEquiv.ofBijective_apply] using
+    LinearMap.tensorProductEnd_tmul s f
 
 end Module.End
