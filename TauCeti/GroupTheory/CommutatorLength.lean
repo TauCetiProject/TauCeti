@@ -110,12 +110,23 @@ theorem commutatorLength_le_one_iff
   simpa only [pow_one] using (commutatorLength_le_iff hbound (n := 1))
 
 /-- Length one means every derived element is a commutator and the group is nonabelian. -/
-theorem commutatorLength_eq_one_iff
-    (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
-    commutatorLength G = 1 ↔
+theorem commutatorLength_eq_one_iff : commutatorLength G = 1 ↔
       (commutator G : Set G) ⊆ commutatorSet G ∧ ¬ IsMulCommutative G := by
-  rw [← commutatorLength_le_one_iff hbound, ← commutatorLength_eq_zero_iff hbound]
-  omega
+  constructor
+  · intro h
+    have hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n :=
+      Nat.nonempty_of_pos_sInf (s := {n : ℕ | (commutator G : Set G) ⊆
+        commutatorSet G ^ n}) (by change 0 < commutatorLength G; omega)
+    refine ⟨(commutatorLength_le_one_iff hbound).mp h.le, ?_⟩
+    intro hab
+    have := (commutatorLength_eq_zero_iff hbound).mpr hab
+    omega
+  · rintro ⟨hs, hna⟩
+    have hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n :=
+      ⟨1, by simpa only [pow_one] using hs⟩
+    have hle := (commutatorLength_le_one_iff hbound).mpr hs
+    have hne : commutatorLength G ≠ 0 := fun h ↦ hna ((commutatorLength_eq_zero_iff hbound).mp h)
+    omega
 
 variable {H : Type*} [Group H]
 
@@ -154,23 +165,21 @@ private theorem commutatorSet_prod :
   · rintro ⟨⟨a, b, rfl⟩, ⟨c, d, rfl⟩⟩
     exact ⟨(a, c), (b, d), rfl⟩
 
-private theorem coe_commutator_prod :
-    (commutator (G × H) : Set (G × H)) =
-      (commutator G : Set G) ×ˢ (commutator H : Set H) := by
-  rw [← Subgroup.coe_prod]
-  simp only [commutator_def, ← Subgroup.commutator_prod_prod, Subgroup.top_prod_top]
-
 /-- For groups with uniform commutator bounds, the length of a product is the maximum of the
 lengths. Finiteness of the commutator subgroups supplies the two bounds. -/
 theorem commutatorLength_prod
     (hG : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n)
     (hH : ∃ n : ℕ, (commutator H : Set H) ⊆ commutatorSet H ^ n) :
     commutatorLength (G × H) = max (commutatorLength G) (commutatorLength H) := by
+  have hcomm : (commutator (G × H) : Set (G × H)) =
+      (commutator G : Set G) ×ˢ (commutator H : Set H) := by
+    rw [← Subgroup.coe_prod]
+    simp only [commutator_def, ← Subgroup.commutator_prod_prod, Subgroup.top_prod_top]
   have hbound (n : ℕ) :
       (commutator (G × H) : Set (G × H)) ⊆ commutatorSet (G × H) ^ n ↔
         (commutator G : Set G) ⊆ commutatorSet G ^ n ∧
         (commutator H : Set H) ⊆ commutatorSet H ^ n := by
-    rw [coe_commutator_prod, commutatorSet_prod, Set.prod_pow]
+    rw [hcomm, commutatorSet_prod, Set.prod_pow]
     exact Set.prod_subset_prod_iff' ⟨(1, 1), (commutator G).one_mem, (commutator H).one_mem⟩
   have hmax := (hbound (max (commutatorLength G) (commutatorLength H))).mpr
     ⟨(commutatorLength_le_iff hG).mp (Nat.le_max_left _ _),
