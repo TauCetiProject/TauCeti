@@ -101,31 +101,25 @@ theorem exists_ae_eq_iff_memLorentz (hp : 1 < p) {f : α → E} :
         simpa only [toAEEqFun_apply] using hu⟩,
     fun ⟨v, hv, hf⟩ ↦ ⟨KMethodSpace.mk v hv, by simpa only [toAEEqFun_mk] using hf⟩⟩
 
-/-- The bundled norm is the extended interpolation norm of the underlying sum space element. -/
-theorem eNorm_eq_kMethodENorm (u : WeakLp E p μ) :
-    ‖u‖ₑ = (lebesgue ℝ E μ 1 ∞).kMethodENorm (1 - p⁻¹) ∞ (KMethodSpace.toSumₗ u) := by
-  rw [← ofReal_norm, KMethodSpace.norm_def,
-    ENNReal.ofReal_toReal (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem u)).ne]
-
 /-- The interpolation norm is the Marcinkiewicz norm for the power gauge `t ^ (1 - 1/p)`. -/
 theorem eNorm_eq_iSup_lintegral (u : WeakLp E p μ) :
     ‖u‖ₑ = ⨆ t > 0, ENNReal.ofReal (t ^ (p⁻¹ - 1)) *
       ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖(toAEEqFun u) ·‖ₑ) s := by
-  rw [eNorm_eq_kMethodENorm, toAEEqFun_apply u]
+  rw [← ofReal_norm, KMethodSpace.ofReal_norm, toAEEqFun_apply u]
   simpa only [neg_sub] using kMethodENorm_lebesgue_one_top_top_eq_iSup (1 - p⁻¹)
     (v := KMethodSpace.toSumₗ u) Filter.EventuallyEq.rfl
 
 /-- The weak Lorentz gauge is bounded above by the bundled norm. -/
 theorem eLorentzNorm_le_eNorm (hp : 1 < p) (u : WeakLp E p μ) :
     eLorentzNorm (toAEEqFun u) (ENNReal.ofReal p) ∞ μ ≤ ‖u‖ₑ := by
-  rw [eNorm_eq_kMethodENorm, toAEEqFun_apply u]
+  rw [← ofReal_norm, KMethodSpace.ofReal_norm, toAEEqFun_apply u]
   exact eLorentzNorm_le_kMethodENorm_lebesgue_one_top (interpolationParameter_mem_Ioo hp)
     (inverse_exponent_eq (zero_lt_one.trans hp)) Filter.EventuallyEq.rfl
 
 /-- The bundled norm is bounded by `p / (p - 1)` times the weak Lorentz gauge. -/
 theorem eNorm_le_mul_eLorentzNorm (hp : 1 < p) (u : WeakLp E p μ) :
     ‖u‖ₑ ≤ ENNReal.ofReal (p / (p - 1)) * eLorentzNorm (toAEEqFun u) (ENNReal.ofReal p) ∞ μ := by
-  rw [eNorm_eq_kMethodENorm, toAEEqFun_apply u]
+  rw [← ofReal_norm, KMethodSpace.ofReal_norm, toAEEqFun_apply u]
   have heq : (1 - p⁻¹)⁻¹ = p / (p - 1) := by
     field_simp [show p ≠ 0 from (zero_lt_one.trans hp).ne', (sub_pos.2 hp).ne']
   rw [← heq]
