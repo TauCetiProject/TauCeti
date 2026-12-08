@@ -48,6 +48,8 @@ below `X⁻¹`.
 * `TauCeti.LaurentSeries.coeff_logDeriv_of_lt_neg_one` and
   `TauCeti.LaurentSeries.coeff_neg_one_logDeriv`: over an integral domain, the logarithmic
   derivative of a unit has no coefficients below `X⁻¹`, and its residue is the order of the unit.
+* `LaurentSeries.coeff_neg_one_derivative_mul_inv`: over a field, the residue of `f' / f` is the
+  order of `f`.
 * `TauCeti.LaurentSeries.exists_logDeriv_eq`: over a `ℚ`-algebra, a Laurent series without
   coefficients below `X⁻¹` and with integral residue is a logarithmic derivative.
 * `TauCeti.LaurentSeries.mem_range_logDeriv_iff`: over an integral domain that is a `ℚ`-algebra,
@@ -113,6 +115,14 @@ theorem coeff_neg_one_logDeriv [IsDomain R] (u : R⸨X⸩ˣ) :
   obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
   rw [hv, coeff_add, coeff_single_same, _root_.PowerSeries.coeff_coe]
   simp
+
+/-- **The residue of a logarithmic derivative is the order.** Over a field, the coefficient of
+`X⁻¹` in `f' / f` is the order of `f`. -/
+theorem _root_.LaurentSeries.coeff_neg_one_derivative_mul_inv {K : Type*} [Field K] (f : K⸨X⸩) :
+    (_root_.LaurentSeries.derivative K f * f⁻¹).coeff (-1) = f.order := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  simpa [laurentSeriesDerivation_apply, mul_comm] using coeff_neg_one_logDeriv (Units.mk0 f hf)
 
 /-- **Logarithmic derivatives over a `ℚ`-algebra**: a Laurent series without coefficients below
 `X⁻¹` whose residue is an integer `m` is the logarithmic derivative of the unit
