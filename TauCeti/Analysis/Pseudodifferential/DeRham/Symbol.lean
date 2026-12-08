@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Contraction
 public import TauCeti.Analysis.Pseudodifferential.HodgeLaplacian
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.LinearAlgebra.LinearIndependent.Cons
 
 /-!
 # The symbol complex of the de Rham complex
@@ -279,13 +278,8 @@ theorem isElliptic_extDeriv_iff [Nonempty X] (k : ℕ) :
     by_contra! hE
     have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
     obtain ⟨ξ, hξ⟩ := exists_ne (0 : E)
-    obtain ⟨v, hv⟩ :=
-      exists_linearIndependent_cons_of_ne_zero_of_lt_finrank hξ (by omega : k < finrank ℝ E)
-    set ω := exteriorPower.ιMulti ℝ (k + 1) (Fin.cons ξ v)
-    have hω : ω ≠ 0 := (exteriorPower.ιMulti_ne_zero_iff _).2 hv
-    have hξω : ExteriorAlgebra.wedgeLeft ξ (k + 1) ω = 0 := by
-      rw [ExteriorAlgebra.wedgeLeft_ιMulti]
-      exact AlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := 1) (by simp) (by simp)
+    obtain ⟨ω, hω, hξω⟩ := ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero hξ
+      (lt_rank_of_lt_finrank (by omega : k < finrank ℝ E))
     have h₀ := (h (Classical.arbitrary X) ξ hξ).injective
       (a₁ := WithLp.toLp 2 (Complexification.ofReal ω)) (a₂ := 0) (by
         simp [coefficient_extDeriv, ContinuousLinearMap.complexifyL2_toLp_ofReal, hξω])

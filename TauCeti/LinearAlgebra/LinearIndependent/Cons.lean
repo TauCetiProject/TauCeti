@@ -19,7 +19,7 @@ is built from `x` by appending one vector at a time with Mathlib's
 `exists_linearIndependent_snoc_of_lt_rank`.
 
 Such families give nonzero decomposable elements `x ∧ v₁ ∧ ⋯ ∧ vₖ` of exterior powers which
-exterior multiplication by `x` kills.
+exterior multiplication by `x` kills (`TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`).
 -/
 
 public section

@@ -225,9 +225,7 @@ theorem exists_ne_zero_pairedWedge_eq_zero [IsTopologicalAddGroup E] [Continuous
         0 := by
   -- The covector `a` as a continuous linear functional `φ`, nonzero since `a` is.
   obtain ⟨φ, rfl⟩ := (ofSubsingleton ℝ E ℝ (0 : Fin 1)).surjective a
-  have hφ₀ : φ ≠ 0 := by
-    rintro rfl
-    exact ha (by ext; simp)
+  have hφ₀ : φ ≠ 0 := mt (ofSubsingleton_eq_zero_iff _).2 ha
   -- Complete `φ` to linearly independent functionals `φ, φ₁, …, φₗ`.
   obtain ⟨v, hv⟩ := TauCeti.exists_linearIndependent_cons_of_ne_zero_of_lt_finrank hφ₀
     (ContinuousLinearMap.dual_finrank_eq (𝕜 := ℝ) (E := E) ▸ hl)
