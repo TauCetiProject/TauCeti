@@ -152,19 +152,16 @@ private theorem integrable_sup'_stdGaussian [Nonempty ι] :
       (stdGaussian (EuclideanSpace ℝ ι)) :=
   integrable_finset_sup' _ fun i _ ↦ integrable_eval_of_isGaussian i
 
-/-- Under the standard Gaussian, each coordinate has mean zero: the case `m = 0`, `S = 1` of
-`TauCeti.Probability.integral_eval_multivariateGaussian`, local to the proofs below. -/
-private theorem integral_eval_stdGaussian (i : ι) :
-    ∫ x, x i ∂stdGaussian (EuclideanSpace ℝ ι) = 0 := by
-  classical
-  simpa using integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 i
-
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
     0 ≤ ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
       ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  classical
   obtain ⟨i⟩ := ‹Nonempty ι›
-  rw [← integral_eval_stdGaussian i]
+  -- The coordinate `x i` has mean zero: the case `m = 0`, `S = 1` of the multivariate mean.
+  have h := integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 i
+  rw [multivariateGaussian_zero_one, PiLp.zero_apply] at h
+  rw [← h]
   exact integral_mono (integrable_eval_of_isGaussian i) integrable_sup'_stdGaussian
     fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
 
@@ -234,9 +231,11 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
   have hj := integrable_eval_of_isGaussian (μ := μ) j
   have hd : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i - x j|) μ := (hi.sub hj).abs
   -- Since `x i` and `x j` have mean zero, `𝔼 (x i + x j + |x i - x j|) = 2 / √π`.
+  have hmean (k : ι) : ∫ x, x k ∂μ = 0 := by
+    simpa [μ] using integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 k
   have hsum : ∫ x, x i + x j + |x i - x j| ∂μ = 2 * (√π)⁻¹ := by
-    rw [integral_add (hi.fun_add hj) hd, integral_add hi hj, integral_eval_stdGaussian,
-      integral_eval_stdGaussian, habs, zero_add, zero_add]
+    rw [integral_add (hi.fun_add hj) hd, integral_add hi hj, hmean, hmean, habs, zero_add,
+      zero_add]
   -- Pointwise, `x i + x j + |x i - x j| = 2 max (x i) (x j)` is at most twice the maximum.
   have hpt (x : EuclideanSpace ℝ ι) :
       x i + x j + |x i - x j| ≤ 2 * Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) := by
