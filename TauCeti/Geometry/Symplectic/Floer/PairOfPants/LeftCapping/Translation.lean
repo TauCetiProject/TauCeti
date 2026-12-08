@@ -115,6 +115,13 @@ private theorem exists_isCompact_forall_eventuallyEq_capped {α : Type*} {f g : 
 
 variable {M : Type*} {H : Puncture → ℝ → M → ℝ} {L c : ℝ}
 
+/-- For `0 ≤ c ≤ 1`, the cut-off translation `ψ_c = Φ_{-c}` maps the capped surface `ℂ ∖ {1}` to
+itself. -/
+private theorem equivRealProdCLM_symm_exchangeMap_neg_ne_one (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
+    Complex.equivRealProdCLM.symm (exchangeMap (-c) z) ≠ 1 :=
+  equivRealProdCLM_symm_exchangeMap_ne_one (abs_le.2 ⟨by linarith, by linarith⟩) hz
+
 /-- On the part `s > 0` of the input end at `1`, every member of the capped exchange family is
 the member `0`. -/
 private theorem cappedExchangePerturbation_eq_member_zero (hL : 0 ≤ L) (hc₀ : 0 ≤ c)
@@ -151,18 +158,26 @@ open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- **The end data of the cut-off translates.** Let `J` be the end structures `J_q(t)` beyond the
-height `R₁` of the input end at `1` and of the output end, where `u` solves the Floer equation of
-the member `0` of the capped exchange family. For `0 ≤ c ≤ 1`, beyond the height `max R₁ 2`, the
+/-- **The hypotheses of the Fredholm theorem for the cut-off translates.** Let `J` be the end
+structures `J_q(t)` beyond the height `R₁` of the input end at `1` and of the output end, and let
+`u`, regular together with `J` along it on the capped surface `ℂ ∖ {1}`, solve the Floer equation
+of the member `0` of the capped exchange family there, converge uniformly to orbits `x_q` and have
+slice defects tending uniformly to zero. For `0 ≤ c ≤ 1`, beyond the height `max R₁ 2`, the
 structures `J ∘ ψ_c` are the end structures `J_q(t)` on the input end and on the output end
-recentred at `c`, where `u ∘ ψ_c` solves the Floer equation of the member `c`. -/
-private theorem endData_comp_exchangeMap_capped (ω : SymplecticForm V)
+recentred at `c`; `J ∘ ψ_c` and `u ∘ ψ_c` are as regular and compatible on `ℂ ∖ {1}`; `u ∘ ψ_c`
+solves the Floer equation of the member `c` there, and along those ends converges uniformly to the
+same orbits, with slice defects tending uniformly to zero. -/
+private theorem fredholmData_comp_exchangeMap_capped (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} {L c : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+    {x : Puncture → ℝ → V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
     (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ) = Je inf ζ.2)
     {u : ℝ × ℝ → V}
+    (hJ : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 3
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hu : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 3 u z)
+    (hJc : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ω.Compatible (J z (u z)))
     (hF : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord one z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
         (fun z x ↦ cappedExchangePerturbation H L 0 (Complex.equivRealProdCLM.symm z) x 1)
@@ -172,28 +187,65 @@ private theorem endData_comp_exchangeMap_capped (ω : SymplecticForm V)
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
         (fun z x ↦ cappedExchangePerturbation H L 0 (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedExchangePerturbation H L 0 (Complex.equivRealProdCLM.symm z) x
-          Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) :
+          Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart one (s, t))) (x one) atTop
+      (Icc 0 1))
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) (x inf) atTop
+      (Icc 0 1))
+    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H one t))
+        (u ∘ positiveEndChart one) (s, t)) 0 atTop (Icc 0 1))
+    (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (u ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1)) :
     (∀ ζ : ℝ × ℝ, max R₁ 2 ≤ ζ.1 →
       J (exchangeMap (-c) (positiveEndChart one ζ)) = Je one ζ.2) ∧
     (∀ ζ : ℝ × ℝ, max R₁ 2 ≤ ζ.1 →
       J (exchangeMap (-c) (positiveEndChart inf ζ + (c, 0))) = Je inf ζ.2) ∧
+    (∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 3
+      (fun p : (ℝ × ℝ) × V ↦ (J (exchangeMap (-c) p.1) p.2).toLinearMap.toContinuousLinearMap)
+      (z, u (exchangeMap (-c) z))) ∧
+    (∀ z, Complex.equivRealProdCLM.symm z ≠ 1 →
+      ContDiffAt ℝ 3 (fun z ↦ u (exchangeMap (-c) z)) z) ∧
+    (∀ z, Complex.equivRealProdCLM.symm z ≠ 1 →
+      ω.Compatible (J (exchangeMap (-c) z) (u (exchangeMap (-c) z)))) ∧
     (∀ z ∈ thricePuncturedSphereReal, max R₁ 2 ≤ (positiveEndCoord one z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J (exchangeMap (-c) z) (u (exchangeMap (-c) z))) (ω.perturbedFDeriv
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
             Complex.I) (fun w ↦ u (exchangeMap (-c) w)) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-    ∀ z : ℝ × ℝ, max R₁ 2 ≤ (positiveEndCoord inf z).1 →
+    (∀ z : ℝ × ℝ, max R₁ 2 ≤ (positiveEndCoord inf z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J (exchangeMap (-c) (z + (c, 0))) (u (exchangeMap (-c) (z + (c, 0)))))
         (ω.perturbedFDeriv
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
-            Complex.I) (fun w ↦ u (exchangeMap (-c) w)) (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
+            Complex.I) (fun w ↦ u (exchangeMap (-c) w)) (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V)) ∧
+    TendstoUniformlyOn (fun s t ↦ u (exchangeMap (-c) (positiveEndChart one (s, t)))) (x one)
+      atTop (Icc 0 1) ∧
+    TendstoUniformlyOn (fun s t ↦ u (exchangeMap (-c) (positiveEndChart inf (s, t) + (c, 0))))
+      (x inf) atTop (Icc 0 1) ∧
+    TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H one t))
+        ((fun z ↦ u (exchangeMap (-c) z)) ∘ positiveEndChart one) (s, t)) 0 atTop (Icc 0 1) ∧
+    TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (exchangeMap (-c) (positiveEndChart inf ζ + (c, 0)))) (s, t)) 0 atTop
+      (Icc 0 1) := by
   have hcabs : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hR₁ := le_max_left R₁ 2
   have hR₂ := le_max_right R₁ 2
-  refine ⟨fun ζ hζ ↦ ?_, fun ζ hζ ↦ ?_, fun z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩
+  have hU (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    equivRealProdCLM_symm_exchangeMap_neg_ne_one hc₀ hc₁ hz
+  refine ⟨fun ζ hζ ↦ ?_, fun ζ hζ ↦ ?_,
+    fun z hz ↦ contDiffAt_comp_exchangeMap_prod (hJ _ (hU z hz)),
+    fun z hz ↦ contDiffAt_comp_exchangeMap (hu _ (hU z hz)), fun z hz ↦ hJc _ (hU z hz),
+    fun z hz hzR ↦ ?_, fun z hzR ↦ ?_,
+    tendstoUniformlyOn_comp_exchangeMap (q := one) (by decide) c hux,
+    tendstoUniformlyOn_comp_exchangeMap_inf hcabs hux_inf,
+    tendstoUniformlyOn_sliceDefect_comp_exchangeMap (q := one) (by decide) c hδ,
+    tendstoUniformlyOn_sliceDefect_comp_exchangeMap_inf hcabs hδ_inf⟩
   · rw [exchangeMap_eq_self_of_pos (q := one) (by decide)
       (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)]
     exact hJeq ζ (hR₁.trans hζ)
@@ -275,20 +327,12 @@ private theorem isFredholm_comp_exchangeMap_cappedExchangePerturbation
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
       (fun z ↦ u (exchangeMap (-c) z))).IsFredholm := by
-  have hcabs : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
-  have hU (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-      Complex.equivRealProdCLM.symm (exchangeMap (-c) z) ≠ 1 :=
-    equivRealProdCLM_symm_exchangeMap_ne_one (by rwa [abs_neg]) hz
-  obtain ⟨hJeq', hJeq'_inf, hF', hF'_inf⟩ :=
-    ω.endData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq hJeq_inf hF hF_inf
+  obtain ⟨hJeq', hJeq'_inf, hJ', hu', hJc', hF', hF'_inf, hux', hux'_inf, hδ', hδ'_inf⟩ :=
+    ω.fredholmData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq hJeq_inf hJ hu hJc hF hF_inf
+      hux hux_inf hδ hδ_inf
   exact ω.isFredholm_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀ hc₁ hX
-    hx hnd hJe hJex (J := fun z ↦ J (exchangeMap (-c) z)) hJeq' hJeq'_inf
-    (fun z hz ↦ contDiffAt_comp_exchangeMap_prod (hJ _ (hU z hz)))
-    (fun z hz ↦ contDiffAt_comp_exchangeMap (hu _ (hU z hz))) (fun z hz ↦ hJc _ (hU z hz)) hF'
-    hF'_inf (tendstoUniformlyOn_comp_exchangeMap (q := one) (by decide) c hux)
-    (tendstoUniformlyOn_comp_exchangeMap_inf hcabs hux_inf)
-    (tendstoUniformlyOn_sliceDefect_comp_exchangeMap (q := one) (by decide) c hδ)
-    (tendstoUniformlyOn_sliceDefect_comp_exchangeMap_inf hcabs hδ_inf)
+    hx hnd hJe hJex (J := fun z ↦ J (exchangeMap (-c) z)) hJeq' hJeq'_inf hJ' hu' hJc' hF' hF'_inf
+    hux' hux'_inf hδ' hδ'_inf
 
 /-- Off a compact subset of the capped surface `ℂ ∖ {1}`, the member `0` of the capped exchange
 family read through the cut-off translation `ψ_c` is the member `c`, for `0 ≤ c ≤ 1`: on the input
@@ -399,51 +443,39 @@ private theorem isFredholm_and_memLp_comp_exchangeMap_capped
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
         (fun z ↦ u (exchangeMap (-c) z))).index := by
-  have hcabs : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
-  have hU (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-      Complex.equivRealProdCLM.symm (exchangeMap (-c) z) ≠ 1 :=
-    equivRealProdCLM_symm_exchangeMap_ne_one (by rwa [abs_neg]) hz
   have hFred := isFredholm_comp_exchangeMap_cappedExchangePerturbation ω hH hHs hL hc₀ hc₁ hX hx hnd
     hJe hJex hJeq hJeq_inf hJ hu hJc hF hF_inf hux hux_inf hδ hδ_inf
-  obtain ⟨hJeq', hJeq'_inf, hF', hF'_inf⟩ :=
-    ω.endData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq hJeq_inf hF hF_inf
-  have hux' := tendstoUniformlyOn_comp_exchangeMap (q := one) (by decide) c hux
-  have hux'_inf := tendstoUniformlyOn_comp_exchangeMap_inf hcabs hux_inf
-  have hδ' := tendstoUniformlyOn_sliceDefect_comp_exchangeMap (q := one) (by decide) c hδ
-  have hδ'_inf := tendstoUniformlyOn_sliceDefect_comp_exchangeMap_inf hcabs hδ_inf
+  obtain ⟨hJeq', hJeq'_inf, hJ₃, hu₃, hJc', hF', hF'_inf, hux', hux'_inf, hδ', hδ'_inf⟩ :=
+    ω.fredholmData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq hJeq_inf hJ hu hJc hF hF_inf
+      hux hux_inf hδ hδ_inf
   obtain ⟨K, hK, hKU, hKeq⟩ :=
     exists_isCompact_eqOn_cappedExchangePerturbation_comp_exchangeMap H (L := L) (by linarith)
       hc₀ hc₁
   have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
   have hJe₁ (q : Puncture) (hq : q ≠ zero) := (hJe q hq).of_le one_le_two
-  have hJ' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) : ContDiffAt ℝ 1
-      (fun p : (ℝ × ℝ) × V ↦ (J (exchangeMap (-c) p.1) p.2).toLinearMap.toContinuousLinearMap)
-      (z, u (exchangeMap (-c) z)) :=
-    contDiffAt_comp_exchangeMap_prod ((hJ _ (hU z hz)).of_le (by norm_num))
-  have hu' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-      ContDiffAt ℝ 1 (fun z ↦ u (exchangeMap (-c) z)) z :=
-    contDiffAt_comp_exchangeMap ((hu _ (hU z hz)).of_le (by norm_num))
+  have hJ' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    (hJ₃ z hz).of_le (m := 1) (by norm_num)
+  have hu' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    (hu₃ z hz).of_le (m := 1) (by norm_num)
   have hKs (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) (v : ℂ) : ContDiffAt ℝ 2
       (uncurry fun z x ↦ cappedExchangePerturbation H L 0
         (Complex.equivRealProdCLM.symm (exchangeMap (-c) z)) x v)
       (z, u (exchangeMap (-c) z)) :=
-    contDiffAt_comp_exchangeMap_prod
-      (contDiffAt_uncurry_cappedExchangePerturbation hH hHs₂ hL 0 (hU z hz) _ v)
+    contDiffAt_comp_exchangeMap_prod (contDiffAt_uncurry_cappedExchangePerturbation hH hHs₂ hL 0
+      (equivRealProdCLM_symm_exchangeMap_neg_ne_one hc₀ hc₁ hz) _ v)
   have hxc (q : Puncture) (hq : q ≠ zero) : ContinuousOn (x q) (Icc 0 1) :=
     (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn
   refine ⟨(ω.isFredholm_floerConformalSobolevOperator_iff_of_cappedExchange_data hH hHs₂ hL hc₀ hc₁
-      hX hx hnd hJe₁ hJex hJeq' hJeq'_inf hJ' hu' (fun z hz ↦ hJc _ (hU z hz)) hF' hF'_inf hux'
-      hux'_inf hδ' hδ'_inf hK hKU (fun _ _ ↦ rfl) (hKeq 1) (hKeq Complex.I) (fun z y ↦ hJt _ y)
-      (fun z y ↦ hJt _ y) hJ' (fun z hz ↦ hJc _ (hU z hz)) (fun z hz ↦ hKs z hz 1)
-      (fun z hz ↦ hKs z hz Complex.I)).2 hFred,
+      hX hx hnd hJe₁ hJex hJeq' hJeq'_inf hJ' hu' hJc' hF' hF'_inf hux' hux'_inf hδ' hδ'_inf hK hKU
+      (fun _ _ ↦ rfl) (hKeq 1) (hKeq Complex.I) (fun z y ↦ hJt _ y) (fun z y ↦ hJt _ y) hJ' hJc'
+      (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I)).2 hFred,
     ω.memLp_floerConformalJetCoeff_of_cappedExchange_data hH hHs₂ hL hc₀ hc₁ hxc hJe₁ hJeq'
       hJeq'_inf hu' hF' hF'_inf hux' hux'_inf hδ' hδ'_inf hK hKU (fun _ _ ↦ rfl) (hKeq 1)
       (hKeq Complex.I) hJ' (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I),
     ω.index_floerConformalSobolevOperator_eq_of_cappedExchange_data hH hHs₂ hL hc₀ hc₁ hX hx hnd
-      hJe₁ hJex hJeq' hJeq'_inf hJ' hu' (fun z hz ↦ hJc _ (hU z hz)) hF' hF'_inf hux' hux'_inf
-      hδ' hδ'_inf hK hKU (fun _ _ ↦ rfl) (hKeq 1) (hKeq Complex.I) (fun z y ↦ hJt _ y)
-      (fun z y ↦ hJt _ y) hJ' (fun z hz ↦ hJc _ (hU z hz)) (fun z hz ↦ hKs z hz 1)
-      (fun z hz ↦ hKs z hz Complex.I) hFred⟩
+      hJe₁ hJex hJeq' hJeq'_inf hJ' hu' hJc' hF' hF'_inf hux' hux'_inf hδ' hδ'_inf hK hKU
+      (fun _ _ ↦ rfl) (hKeq 1) (hKeq Complex.I) (fun z y ↦ hJt _ y) (fun z y ↦ hJt _ y) hJ' hJc'
+      (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I) hFred⟩
 
 /-- **Far out on the output end the cut-off translates are uniformly close.** Let `J` be the end
 structures `J_∞(t)` beyond the height `R₁` of the output end, where `u` solves the Floer equation of
@@ -510,9 +542,9 @@ private theorem exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le_capped
   have hw : cappedCylindricalWeight z = cylindricalWeight z :=
     cappedCylindricalWeight_eq_cylindricalWeight (by
       linarith [eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf ((le_max_right T 1).trans_lt hz)])
-  have h := hT c hc z ((le_max_left T 1).trans_lt hz)
-  simp only [floerConformalJetCoeff_def, hw] at h ⊢
-  exact h
+  rw [ω.floerConformalJetCoeff_congr_weight _ _ _ _ hw,
+    ω.floerConformalJetCoeff_congr_weight _ _ _ _ hw]
+  exact hT c hc z ((le_max_left T 1).trans_lt hz)
 
 /-- **The cut-off translates of the member `0` form a continuous family.** Under the hypotheses of
 `isFredholm_and_memLp_comp_exchangeMap_capped`, with the end orbit `x_∞` of period one, the
@@ -764,14 +796,11 @@ private theorem isFredholm_and_index_eq_of_cappedExchange_structures
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
         (fun z ↦ u (exchangeMap (-c) z))).index := by
-  have hcabs : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
-  have hU (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-      Complex.equivRealProdCLM.symm (exchangeMap (-c) z) ≠ 1 :=
-    equivRealProdCLM_symm_exchangeMap_ne_one (by rwa [abs_neg]) hz
   have hFred := isFredholm_comp_exchangeMap_cappedExchangePerturbation ω hH hHs hL hc₀ hc₁ hX hx hnd
     hJe hJex hJeq hJeq_inf hJ hu hJc hF hF_inf hux hux_inf hδ hδ_inf
-  obtain ⟨hJeq', hJeq'_inf, hF', hF'_inf⟩ :=
-    ω.endData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq hJeq_inf hF hF_inf
+  obtain ⟨hJeq', hJeq'_inf, hJ₃, hu₃, hJc', hF', hF'_inf, hux', hux'_inf, hδ', hδ'_inf⟩ :=
+    ω.fredholmData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq hJeq_inf hJ hu hJc hF hF_inf
+      hux hux_inf hδ hδ_inf
   obtain ⟨hJJ, hJJ_inf⟩ :=
     eq_comp_exchangeMap_of_endData_capped hc₀ hc₁ hJeq hJeq_inf hJeq₁ hJeq₁_inf
   obtain ⟨KJ, hKJ, hKJU, hKJeq⟩ := exists_isCompact_forall_eventuallyEq_capped c
@@ -781,30 +810,23 @@ private theorem isFredholm_and_index_eq_of_cappedExchange_structures
   have hKs (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) (v : ℂ) :=
     contDiffAt_uncurry_cappedExchangePerturbation hH hHs₂ hL c hz (u (exchangeMap (-c) z)) v
   have hJe₁ (q : Puncture) (hq : q ≠ zero) := (hJe q hq).of_le one_le_two
-  have hJ' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) : ContDiffAt ℝ 1
-      (fun p : (ℝ × ℝ) × V ↦ (J (exchangeMap (-c) p.1) p.2).toLinearMap.toContinuousLinearMap)
-      (z, u (exchangeMap (-c) z)) :=
-    contDiffAt_comp_exchangeMap_prod ((hJ _ (hU z hz)).of_le (by norm_num))
-  have hu' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-      ContDiffAt ℝ 1 (fun z ↦ u (exchangeMap (-c) z)) z :=
-    contDiffAt_comp_exchangeMap ((hu _ (hU z hz)).of_le (by norm_num))
-  have hux' := tendstoUniformlyOn_comp_exchangeMap (q := one) (by decide) c hux
-  have hux'_inf := tendstoUniformlyOn_comp_exchangeMap_inf hcabs hux_inf
-  have hδ' := tendstoUniformlyOn_sliceDefect_comp_exchangeMap (q := one) (by decide) c hδ
-  have hδ'_inf := tendstoUniformlyOn_sliceDefect_comp_exchangeMap_inf hcabs hδ_inf
+  have hJ' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    (hJ₃ z hz).of_le (m := 1) (by norm_num)
+  have hu' (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
+    (hu₃ z hz).of_le (m := 1) (by norm_num)
   have hKJeq' (z : ℝ × ℝ) (hz : z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ KJ) :
       J (exchangeMap (-c) z) = J₁ z :=
     (hKJeq z hz.1 hz.2).eq_of_nhds
   exact ⟨(ω.isFredholm_floerConformalSobolevOperator_iff_of_cappedExchange_data hH hHs₂ hL hc₀ hc₁
-      hX hx hnd hJe₁ hJex (J := fun z ↦ J (exchangeMap (-c) z)) hJeq' hJeq'_inf hJ' hu'
-      (fun z hz ↦ hJc _ (hU z hz)) hF' hF'_inf hux' hux'_inf hδ' hδ'_inf hKJ hKJU hKJeq'
-      (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun z y ↦ hJt _ y) hJ₁t (fun z hz ↦ hJ₁ z hz _)
-      (fun z hz ↦ hJ₁c z hz _) (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I)).2 hFred,
+      hX hx hnd hJe₁ hJex (J := fun z ↦ J (exchangeMap (-c) z)) hJeq' hJeq'_inf hJ' hu' hJc' hF'
+      hF'_inf hux' hux'_inf hδ' hδ'_inf hKJ hKJU hKJeq' (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+      (fun z y ↦ hJt _ y) hJ₁t (fun z hz ↦ hJ₁ z hz _) (fun z hz ↦ hJ₁c z hz _)
+      (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I)).2 hFred,
     ω.index_floerConformalSobolevOperator_eq_of_cappedExchange_data hH hHs₂ hL hc₀ hc₁ hX hx hnd
-      hJe₁ hJex (J := fun z ↦ J (exchangeMap (-c) z)) hJeq' hJeq'_inf hJ' hu'
-      (fun z hz ↦ hJc _ (hU z hz)) hF' hF'_inf hux' hux'_inf hδ' hδ'_inf hKJ hKJU hKJeq'
-      (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun z y ↦ hJt _ y) hJ₁t (fun z hz ↦ hJ₁ z hz _)
-      (fun z hz ↦ hJ₁c z hz _) (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I) hFred⟩
+      hJe₁ hJex (J := fun z ↦ J (exchangeMap (-c) z)) hJeq' hJeq'_inf hJ' hu' hJc' hF' hF'_inf
+      hux' hux'_inf hδ' hδ'_inf hKJ hKJU hKJeq' (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+      (fun z y ↦ hJt _ y) hJ₁t (fun z hz ↦ hJ₁ z hz _) (fun z hz ↦ hJ₁c z hz _)
+      (fun z hz ↦ hKs z hz 1) (fun z hz ↦ hKs z hz Complex.I) hFred⟩
 
 /-- **The index is constant along the input-exchange family capped at `0`.** Let `V` be a
 finite-dimensional real inner product space with a symplectic form `ω`, let `H_q` be jointly `C⁴`
@@ -903,17 +925,15 @@ theorem index_floerConformalSobolevOperator_cappedExchangePerturbation_eq_of_tra
   have hcabs : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hR₁ := le_max_left R₁ 2
   have hR₂ := le_max_right R₁ 2
-  have hU (z : ℝ × ℝ) (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-      Complex.equivRealProdCLM.symm (exchangeMap (-c) z) ≠ 1 :=
-    equivRealProdCLM_symm_exchangeMap_ne_one (by rwa [abs_neg]) hz
   obtain ⟨-, -, hidx⟩ := isFredholm_and_memLp_comp_exchangeMap_capped ω hH hHs hL hc₀ hc₁ hX hx
     hnd hJe hJex hJeq₀ hJeq₀_inf hJ₀ hu₀ hJ₀c hJ₀t hF hF_inf hux hux_inf hδ hδ_inf
   obtain ⟨hFred₁, hidx₁⟩ := isFredholm_and_index_eq_of_cappedExchange_structures ω hH hHs hL hc₀
     hc₁ hX hx hnd hJe hJex hJeq₀ hJeq₀_inf hJ₀ hu₀ hJ₀c hJ₀t hF hF_inf hux hux_inf hδ hδ_inf hJeq₁
     hJeq₁_inf hJ₁ hJ₁t hJ₁c
   -- Far out `u₀ ∘ ψ_c` solves the Floer equation of `(J₁, K_c)`, and `u₁` agrees with it.
-  obtain ⟨-, -, hF', hF'_inf⟩ :=
-    ω.endData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq₀ hJeq₀_inf hF hF_inf
+  obtain ⟨-, -, -, hu', -, hF', hF'_inf, hux', hux'_inf, hδ', hδ'_inf⟩ :=
+    ω.fredholmData_comp_exchangeMap_capped (by linarith) hc₀ hc₁ hJeq₀ hJeq₀_inf hJ₀ hu₀ hJ₀c hF
+      hF_inf hux hux_inf hδ hδ_inf
   obtain ⟨hJJ, hJJ_inf⟩ :=
     eq_comp_exchangeMap_of_endData_capped hc₀ hc₁ hJeq₀ hJeq₀_inf hJeq₁ hJeq₁_inf
   obtain ⟨Ku, hKu, hKuU, hKueq⟩ := exists_isCompact_forall_eventuallyEq_capped c
@@ -929,13 +949,9 @@ theorem index_floerConformalSobolevOperator_cappedExchangePerturbation_eq_of_tra
       (fun q hq ↦ (hJe q hq).of_le one_le_two) hJex (J := J₁) (R₁ := max R₁ 2)
       (fun ζ hζ ↦ hJeq₁ ζ (hR₁.trans hζ)) (fun ζ hζ ↦ hJeq₁_inf ζ (hR₁.trans hζ)) hKu hKuU
       (u := fun z ↦ u₀ (exchangeMap (-c) z)) (u' := u₁) (fun z hz y _ ↦ hJ₁ z hz y)
-      (fun z hz ↦ contDiffAt_comp_exchangeMap ((hu₀ _ (hU z hz)).of_le (by norm_num)))
-      (fun z hz ↦ hu₁ z (hKuU hz)) (fun z hz y _ ↦ hJ₁c z hz y) hKueq
-      (fun z hz hzR ↦ hJJ z hzR ▸ hF' z hz hzR) (fun z hzR ↦ hJJ_inf z hzR ▸ hF'_inf z hzR)
-      (tendstoUniformlyOn_comp_exchangeMap (q := one) (by decide) c hux)
-      (tendstoUniformlyOn_comp_exchangeMap_inf hcabs hux_inf)
-      (tendstoUniformlyOn_sliceDefect_comp_exchangeMap (q := one) (by decide) c hδ)
-      (tendstoUniformlyOn_sliceDefect_comp_exchangeMap_inf hcabs hδ_inf) hFred₁,
+      (fun z hz ↦ (hu' z hz).of_le (by norm_num)) (fun z hz ↦ hu₁ z (hKuU hz))
+      (fun z hz y _ ↦ hJ₁c z hz y) hKueq (fun z hz hzR ↦ hJJ z hzR ▸ hF' z hz hzR)
+      (fun z hzR ↦ hJJ_inf z hzR ▸ hF'_inf z hzR) hux' hux'_inf hδ' hδ'_inf hFred₁,
     hidx₁, ← hidx]
   exact index_floerConformalSobolevOperator_comp_exchangeMap_capped ω hH hHs hL hX hx hxp hnd hJe
     hJex hJeq₀ hJeq₀_inf hJ₀ hu₀ hJ₀c hJ₀t hF hF_inf hux hux_inf hδ hδ_inf hc₀ hc₁

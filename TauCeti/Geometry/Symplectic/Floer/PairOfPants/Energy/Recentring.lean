@@ -38,8 +38,10 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   the `t` coordinate and, for `c ≥ 0`, moves `s` by an amount between `0` and `c`
   (`TauCeti.Floer.snd_exchangeMap`, `TauCeti.Floer.le_fst_exchangeMap`,
   `TauCeti.Floer.fst_exchangeMap_le`). It is smooth (`TauCeti.Floer.contDiff_exchangeMap`),
-  also jointly in `c` and the point (`TauCeti.Floer.contDiff_uncurry_exchangeMap`), and the
-  identity for `c = 0` (`TauCeti.Floer.exchangeMap_zero`). For `|c| ≤ 1` the slope bound makes it
+  also jointly in `c` and the point (`TauCeti.Floer.contDiff_uncurry_exchangeMap`), so maps and
+  data read through it are as regular as they are (`TauCeti.Floer.contDiffAt_comp_exchangeMap`,
+  `TauCeti.Floer.contDiffAt_comp_exchangeMap_prod`), and it is the identity for `c = 0`
+  (`TauCeti.Floer.exchangeMap_zero`). For `|c| ≤ 1` the slope bound makes it
   bijective with nonnegative Jacobian (`TauCeti.Floer.injective_exchangeMap`,
   `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`), and it
   preserves `S` (`TauCeti.Floer.exchangeMap_mem_thricePuncturedSphereReal_iff`) and maps the
@@ -204,6 +206,20 @@ private theorem contDiff_exchangeShift {n : ℕ∞} (c : ℝ) : ContDiff ℝ n (
 /-- The map `Φ_c` is smooth. -/
 theorem contDiff_exchangeMap {n : ℕ∞} (c : ℝ) : ContDiff ℝ n (exchangeMap c) :=
   (contDiff_fst.add (contDiff_exchangeShift c)).prodMk contDiff_snd
+
+/-- A map read through the cut-off translation is as regular as the map. -/
+theorem contDiffAt_comp_exchangeMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {u : ℝ × ℝ → E} {n : ℕ} {c : ℝ} {z : ℝ × ℝ} (hu : ContDiffAt ℝ n u (exchangeMap c z)) :
+    ContDiffAt ℝ n (fun z ↦ u (exchangeMap c z)) z :=
+  hu.comp z (contDiff_exchangeMap c).contDiffAt
+
+/-- Data read through the cut-off translation in the domain variable are as regular, jointly in
+the domain and target points, as the data. -/
+theorem contDiffAt_comp_exchangeMap_prod {E W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W] {g : (ℝ × ℝ) × E → W} {n : ℕ}
+    {c : ℝ} {z : ℝ × ℝ} {y : E} (hg : ContDiffAt ℝ n g (exchangeMap c z, y)) :
+    ContDiffAt ℝ n (fun p : (ℝ × ℝ) × E ↦ g (exchangeMap c p.1, p.2)) (z, y) :=
+  hg.comp (z, y) (((contDiff_exchangeMap c).comp contDiff_fst).prodMk contDiff_snd).contDiffAt
 
 /-- The maps `Φ_c` are smooth jointly in `c` and the point. -/
 theorem contDiff_uncurry_exchangeMap {n : ℕ∞} : ContDiff ℝ n (uncurry exchangeMap) :=
