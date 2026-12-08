@@ -42,6 +42,8 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 
 ## Main results
 
+* `TauCeti.measurable_det_submatrix`: the kernel determinants of a jointly measurable kernel are
+  measurable functions of the tuple of points.
 * `TauCeti.setLIntegral_ofReal_re_det_fin_one`: with one index, the integral of the kernel
   determinant over a window is `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.isProbabilityMeasure`: the case of no indices.
@@ -73,6 +75,17 @@ open scoped ENNReal ComplexOrder
 namespace TauCeti
 
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
+
+omit [TopologicalSpace S] in
+/-- The kernel determinant `det [K (xᵢ, xⱼ)]` of a jointly measurable kernel is a measurable
+function of the tuple of points `x`. -/
+theorem measurable_det_submatrix {K : S → S → 𝕜} (hK : Measurable (uncurry K)) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] : Measurable fun x : ι → S ↦ ((Matrix.of K).submatrix x x).det := by
+  have hK2 (i j : ι) : Measurable fun x : ι → S ↦ K (x i) (x j) :=
+    hK.comp (f := fun x : ι → S ↦ (x i, x j)) (by fun_prop)
+  simp only [det_apply, submatrix_apply, of_apply, Units.smul_def, zsmul_eq_mul]
+  exact Finset.measurable_sum _ fun σ _ ↦
+    (Finset.measurable_prod _ fun i _ ↦ hK2 (σ i) i).const_mul _
 
 /-- `N` is a determinantal point process with kernel `K` with respect to `μ`: `N` and `K` are
 measurable, the kernel determinants `det [K (xᵢ, xⱼ)]` are nonnegative at almost every tuple, and
