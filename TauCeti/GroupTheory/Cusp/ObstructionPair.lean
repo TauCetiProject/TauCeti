@@ -90,6 +90,10 @@ automorphism group of the cuspidal cover attached to `(u, h)`, of a point over t
 def cuspMarkedStabilizer (u h : G) : Subgroup G :=
   cuspAutomorphismGroup u h ⊓ zpowers ⁅u⁻¹, h⁻¹⁆
 
+theorem cuspMarkedStabilizer_def (u h : G) :
+    cuspMarkedStabilizer u h = cuspAutomorphismGroup u h ⊓ zpowers ⁅u⁻¹, h⁻¹⁆ :=
+  (rfl)
+
 variable {u h x c : G}
 
 @[simp]
@@ -119,7 +123,7 @@ theorem card_cuspMarkedStabilizer_dvd_orderOf :
 @[simp]
 theorem map_cuspMarkedStabilizer {G' : Type*} [Group G'] (φ : G ≃* G') (u h : G) :
     (cuspMarkedStabilizer u h).map (φ : G →* G') = cuspMarkedStabilizer (φ u) (φ h) := by
-  rw [cuspMarkedStabilizer, cuspMarkedStabilizer, map_inf _ _ _ φ.injective,
+  rw [cuspMarkedStabilizer_def, cuspMarkedStabilizer_def, map_inf _ _ _ φ.injective,
     map_cuspAutomorphismGroup, MonoidHom.map_zpowers]
   simp only [MonoidHom.coe_ofClass, map_commutatorElement, map_inv]
 
