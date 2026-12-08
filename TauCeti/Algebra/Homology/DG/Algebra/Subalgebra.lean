@@ -27,21 +27,25 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} {d : A →ₗ[R] A} [GradedAlgebra 𝒜]
   (T : Subalgebra R A) [GradedAlgebra (T.grading 𝒜)]
 
+/-- The restricted differential has the ambient value after subtype coercion. -/
+@[simp]
+theorem coe_restrict_apply (hd : ∀ a ∈ T, d a ∈ T) (a : T) :
+    ((d.restrict (p := T.toSubmodule) (q := T.toSubmodule) hd a : T) : A) = d a :=
+  LinearMap.coe_restrict_apply (f := d) (p := T.toSubmodule) (q := T.toSubmodule) hd a
+
 /-- An invariant graded subalgebra inherits the differential graded algebra axioms. -/
 theorem isDGAlgebra_restrict (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a ∈ T) :
     IsDGAlgebra (T.grading 𝒜)
       (d.restrict (p := T.toSubmodule) (q := T.toSubmodule) hd) where
   map_mem ha := by
-    rw [T.mem_grading_iff, LinearMap.coe_restrict_apply]
-    exact hA.map_mem ((T.mem_grading_iff 𝒜).1 ha)
+    rw [T.mem_grading_iff]
+    simpa only [T.coe_restrict_apply hd] using hA.map_mem ((T.mem_grading_iff 𝒜).1 ha)
   sq_zero a := by
     apply Subtype.ext
-    rw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply, Subalgebra.coe_zero]
-    exact hA.sq_zero (a : A)
+    simpa only [T.coe_restrict_apply hd, Subalgebra.coe_zero] using hA.sq_zero (a : A)
   leibniz := fun {p} {a} ha b ↦ by
     apply Subtype.ext
-    simpa only [LinearMap.coe_restrict_apply (f := d) (p := T.toSubmodule)
-      (q := T.toSubmodule) hd, Subalgebra.coe_mul, Subalgebra.coe_add,
+    simpa only [T.coe_restrict_apply hd, Subalgebra.coe_mul, Subalgebra.coe_add,
       Subalgebra.coe_smul] using hA.leibniz ((T.mem_grading_iff 𝒜).1 ha) (b : A)
 
 /-- The inclusion of an invariant graded subalgebra is a differential graded algebra map. -/
@@ -49,9 +53,7 @@ def dgVal (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a ∈ T) :
     DGAlgHom (T.isDGAlgebra_restrict hA hd) hA where
   toGradedAlgHom := T.gradedVal 𝒜
   map_d' a := by
-    simp only [coe_gradedVal]
-    exact (LinearMap.coe_restrict_apply (f := d) (p := T.toSubmodule)
-      (q := T.toSubmodule) hd a).symm
+    simp only [coe_gradedVal, T.coe_restrict_apply hd]
 
 /-- The underlying function of the DG inclusion is the subtype inclusion. -/
 @[simp]
@@ -78,8 +80,8 @@ def dgCodRestrict (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a ∈ T)
   map_mem hb := (T.mem_grading_iff 𝒜).2 (f.map_mem hb)
   map_d' b := by
     apply Subtype.ext
-    rw [LinearMap.coe_restrict_apply]
-    simpa only [GradedAlgHom.coe_mk, AlgHom.coe_codRestrict, GradedAlgHom.coe_toAlgHom,
+    simpa only [T.coe_restrict_apply hd, GradedAlgHom.coe_mk, AlgHom.coe_codRestrict,
+      GradedAlgHom.coe_toAlgHom,
       DGAlgHom.coe_toGradedAlgHom] using f.map_d b
 
 /-- Codomain restriction preserves the ambient value of a DG map. -/
@@ -98,6 +100,16 @@ theorem dgVal_comp_dgCodRestrict (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d 
   ext b
   simp only [DGAlgHom.comp_apply, coe_dgVal, coe_dgCodRestrict_apply]
 
+/-- Composition with the DG subalgebra inclusion is injective. -/
+theorem dgVal_comp_injective (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a ∈ T) :
+    Function.Injective ((T.dgVal hA hd).comp :
+      DGAlgHom hB (T.isDGAlgebra_restrict hA hd) → DGAlgHom hB hA) := by
+  intro f g hfg
+  apply DGAlgHom.ext
+  intro b
+  apply Subtype.val_injective
+  simpa only [DGAlgHom.comp_apply, coe_dgVal] using DFunLike.congr_fun hfg b
+
 /-- A DG map with image in an invariant graded subalgebra factors uniquely through its inclusion.
 -/
 theorem existsUnique_dgVal_comp_eq (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a ∈ T)
@@ -105,10 +117,6 @@ theorem existsUnique_dgVal_comp_eq (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, 
     ∃! g : DGAlgHom hB (T.isDGAlgebra_restrict hA hd), (T.dgVal hA hd).comp g = f := by
   refine ⟨T.dgCodRestrict hA hd f hf, T.dgVal_comp_dgCodRestrict hA hd f hf, ?_⟩
   intro g hg
-  apply DGAlgHom.ext
-  intro b
-  apply Subtype.ext
-  have h := congrArg (fun k : DGAlgHom hB hA ↦ k b) hg
-  simpa only [DGAlgHom.comp_apply, coe_dgVal, coe_dgCodRestrict_apply] using h
+  exact T.dgVal_comp_injective hA hd (hg.trans (T.dgVal_comp_dgCodRestrict hA hd f hf).symm)
 
 end Subalgebra
