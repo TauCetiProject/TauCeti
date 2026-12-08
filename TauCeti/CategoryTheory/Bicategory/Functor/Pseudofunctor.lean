@@ -59,6 +59,12 @@ theorem hext {F G : B ⥤ᵖ C}
       eq_of_heq (h_mapComp f g)
   rfl
 
+private theorem eqToIso_trans_heq {C : Type u₃} [Category.{v₃} C] {x y z : C}
+    (p : x = y) (e : y ≅ z) :
+    HEq (eqToIso p ≪≫ e) e := by
+  subst p
+  simp
+
 /-- When the first pseudofunctor's identity comparison is an equality isomorphism, the
 composite's identity comparison is heterogeneously equal to the second's. -/
 theorem comp_mapId_heq {D : Type u₃} [Bicategory.{w₃, v₃} D]
@@ -66,11 +72,7 @@ theorem comp_mapId_heq {D : Type u₃} [Bicategory.{w₃, v₃} D]
     (hId : F.mapId a = eqToIso h) :
     HEq ((F.comp G).mapId a) (G.mapId (F.obj a)) := by
   rw [Pseudofunctor.comp_mapId, hId, PrelaxFunctor.map₂Iso_eqToIso]
-  have cancel {x y z : G.obj (F.obj a) ⟶ G.obj (F.obj a)} (p : x = y) (e : y ≅ z) :
-      HEq (eqToIso p ≪≫ e) e := by
-    subst p
-    simp
-  exact cancel _ _
+  exact eqToIso_trans_heq _ _
 
 /-- When the first pseudofunctor's composition comparison is an equality isomorphism, the
 composite's composition comparison is heterogeneously equal to the second's. -/
@@ -79,11 +81,7 @@ theorem comp_mapComp_heq {D : Type u₃} [Bicategory.{w₃, v₃} D]
     {h : F.map (f ≫ g) = F.map f ≫ F.map g} (hComp : F.mapComp f g = eqToIso h) :
     HEq ((F.comp G).mapComp f g) (G.mapComp (F.map f) (F.map g)) := by
   rw [Pseudofunctor.comp_mapComp, hComp, PrelaxFunctor.map₂Iso_eqToIso]
-  have cancel {x y z : G.obj (F.obj a) ⟶ G.obj (F.obj c)} (p : x = y) (e : y ≅ z) :
-      HEq (eqToIso p ≪≫ e) e := by
-    subst p
-    simp
-  exact cancel _ _
+  exact eqToIso_trans_heq _ _
 
 variable (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 

@@ -18,7 +18,8 @@ A strict pseudofunctor is determined by its actions on objects, arrows and 2-cel
 its comparison isomorphisms are forced by strictness. This lets strict inverse laws
 be proved from the underlying maps, without comparing redundant coherence data.
 
-The inverse unitors are preserved up to the equality transports supplied by strictness.
+The unitors and associator are preserved up to the equality transports supplied by strictness,
+giving heterogeneous equalities with the target coherence 2-cells.
 
 A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
 isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
@@ -106,6 +107,34 @@ theorem map₂_rightUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a �
     Pseudofunctor.toLax_mapComp, F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.inv,
     whiskerLeft_eqToHom, eqToHom_trans] using
     F.toPseudofunctor.toLax.map₂_rightUnitor f
+
+/-- A strict 2-functor sends the left unitor to the target left unitor up to heterogeneous
+equality. -/
+theorem map₂_leftUnitor_hom_heq (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    HEq (F.map₂ (λ_ f).hom) (λ_ (F.map f)).hom := by
+  have h := F.toPseudofunctor.map₂_left_unitor f
+  simp only [F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom, eqToHom_whiskerRight,
+    eqToHom_trans_assoc] at h
+  exact (heq_of_eq h).trans (eqToHom_comp_heq _ _)
+
+/-- A strict 2-functor sends the right unitor to the target right unitor up to heterogeneous
+equality. -/
+theorem map₂_rightUnitor_hom_heq (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    HEq (F.map₂ (ρ_ f).hom) (ρ_ (F.map f)).hom := by
+  have h := F.toPseudofunctor.map₂_right_unitor f
+  simp only [F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom, whiskerLeft_eqToHom,
+    eqToHom_trans_assoc] at h
+  exact (heq_of_eq h).trans (eqToHom_comp_heq _ _)
+
+/-- A strict 2-functor sends the associator to the target associator up to heterogeneous
+equality. -/
+theorem map₂_associator_hom_heq (F : StrictPseudofunctor B C) {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    HEq (F.map₂ (α_ f g h).hom) (α_ (F.map f) (F.map g) (F.map h)).hom := by
+  have ha := F.toPseudofunctor.map₂_associator f g h
+  simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
+    whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_trans] at ha
+  exact (heq_of_eq ha).trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
 
 /-- A locally faithful strict 2-functor into a strict bicategory reflects the
 coherence equalities when composition of source arrows is strictly unital and associative. -/

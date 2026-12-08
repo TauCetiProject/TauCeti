@@ -350,6 +350,23 @@ theorem verticalRepresentation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj
   dsimp only [verticalRepresentation, Functor.FullyFaithful.preimageIso]
   exact (fullyFaithfulVerticalEvaluation B a c).map_preimage _
 
+private theorem cellEquiv_eq_of_verticalEvaluation_map_id
+    {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r)
+    {F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
+    (hl : l.edge.evalAdjunction = F) (hr : r.edge.evalAdjunction = F)
+    (hα : HEq ((verticalEvaluation B a b).map α) (𝟙 (Opposite.op F))) :
+    HEq (cellEquiv Path.nil Path.nil l.edge r.edge α.cell) ((λ_ F.l).hom ≫ (ρ_ F.l).inv) := by
+  rw [cellEquiv_verticalGlobular α]
+  have aux : ∀ {X Y : (⟨a⟩ : Adj B) ⟶ ⟨b⟩} (_ : X = F) (_ : Y = F)
+      (φ : (Opposite.op X : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩)ᵒᵖ) ⟶ Opposite.op Y),
+      HEq φ (𝟙 (Opposite.op F)) →
+      HEq ((λ_ Y.l).hom ≫ φ.unop.τl ≫ (ρ_ X.l).inv) ((λ_ F.l).hom ≫ (ρ_ F.l).inv) := by
+    rintro X Y rfl rfl φ hφ
+    cases eq_of_heq hφ
+    simp
+  exact aux hl hr ((verticalEvaluation B a b).map α) hα
+
 /-- Under `cellEquiv`, the forward vertical nullary comparison cell is the left unitor
 followed by the inverse right unitor on the identity `1`-cell. -/
 theorem cellEquiv_verticalRepresentation_unitIso_hom {B : Type u}
@@ -358,11 +375,8 @@ theorem cellEquiv_verticalRepresentation_unitIso_hom {B : Type u}
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).unit a))
         ((verticalRepresentation B).unitIso a).hom.cell =
       (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
-  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom
-    ((verticalRepresentation B).unitIso a).hom rfl
-    ((verticalRepresentation_unitIso_hom B a).trans (eqToHom_refl _ _).symm)).trans
-    (by rw [eqToHom_refl, Category.id_comp] :
-      (λ_ (𝟙 a)).hom ≫ eqToHom (rfl : 𝟙 a = 𝟙 a) ≫ (ρ_ (𝟙 a)).inv = _)
+  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
+    (heq_of_eq (verticalRepresentation_unitIso_hom B a)))
 
 /-- Under `cellEquiv`, the inverse vertical nullary comparison cell is the left unitor
 followed by the inverse right unitor on the identity `1`-cell. -/
@@ -373,11 +387,8 @@ theorem cellEquiv_verticalRepresentation_unitIso_inv {B : Type u}
         (@Path.nil B (adjunctionQuiver B) a)
         ((verticalRepresentation B).unitIso a).inv.cell =
       (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
-  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom
-    ((verticalRepresentation B).unitIso a).inv rfl
-    ((verticalRepresentation_unitIso_inv B a).trans (eqToHom_refl _ _).symm)).trans
-    (by rw [eqToHom_refl, Category.id_comp] :
-      (λ_ (𝟙 a)).hom ≫ eqToHom (rfl : 𝟙 a = 𝟙 a) ≫ (ρ_ (𝟙 a)).inv = _)
+  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
+    (heq_of_eq (verticalRepresentation_unitIso_inv B a)))
 
 /-- Under `cellEquiv`, the forward vertical binary comparison cell is the left unitor
 followed by the inverse right unitor on the composite left adjoint. -/
@@ -391,11 +402,8 @@ theorem cellEquiv_verticalRepresentation_mulIso_hom {B : Type u}
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).mul f g))
         ((verticalRepresentation B).mulIso f g).hom.cell =
       (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv :=
-  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom
-    ((verticalRepresentation B).mulIso f g).hom rfl
-    ((verticalRepresentation_mulIso_hom B f g).trans (eqToHom_refl _ _).symm)).trans
-    (by rw [eqToHom_refl, Category.id_comp] :
-      (λ_ (f.l ≫ g.l)).hom ≫ eqToHom (rfl : f.l ≫ g.l = f.l ≫ g.l) ≫ (ρ_ (f.l ≫ g.l)).inv = _)
+  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
+    (heq_of_eq (verticalRepresentation_mulIso_hom B f g)))
 
 /-- Under `cellEquiv`, the inverse vertical binary comparison cell is the left unitor
 followed by the inverse right unitor on the composite left adjoint. -/
@@ -409,11 +417,8 @@ theorem cellEquiv_verticalRepresentation_mulIso_inv {B : Type u}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
         ((verticalRepresentation B).mulIso f g).inv.cell =
       (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv :=
-  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom
-    ((verticalRepresentation B).mulIso f g).inv rfl
-    ((verticalRepresentation_mulIso_inv B f g).trans (eqToHom_refl _ _).symm)).trans
-    (by rw [eqToHom_refl, Category.id_comp] :
-      (λ_ (f.l ≫ g.l)).hom ≫ eqToHom (rfl : f.l ≫ g.l = f.l ≫ g.l) ≫ (ρ_ (f.l ≫ g.l)).inv = _)
+  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
+    (heq_of_eq (verticalRepresentation_mulIso_inv B f g)))
 
 /-- The recursive representing generator retains exactly the specified adjunction obtained
 by left-associated path evaluation, including its unit and counit. -/

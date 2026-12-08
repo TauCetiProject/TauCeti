@@ -229,7 +229,7 @@ theorem verticalEvaluation_mates_map {a b : B}
 
 /-- Two vertical globular squares in `L(B)` and `R(B)` with the same evaluated
 conjugate pair correspond under mates. -/
-theorem mates_map_cell_eq_of_verticalEvaluation_eq {a b : B}
+theorem mates_map_cell_eq_of_verticalEvaluation_map_eq {a b : B}
     {l r : @Path B (adjunctionQuiver B) a b}
     (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
     (β : (⟨l⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
