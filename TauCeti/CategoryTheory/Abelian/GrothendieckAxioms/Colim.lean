@@ -15,6 +15,7 @@ import Mathlib.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import Mathlib.Logic.Equiv.List
+import TauCeti.CategoryTheory.Filtered.Countable
 
 /-!
 # Exact sequential colimits
@@ -36,7 +37,8 @@ union of subobjects, this is the distributivity of a meet over the union that de
 axiom AB5.
 
 Exactness of sequential colimits also implies exactness of countable coproducts, one index type at
-a time (`CategoryTheory.hasExactColimitsOfShape_discrete_of_nat`).
+a time (`CategoryTheory.hasExactColimitsOfShape_discrete_of_nat`), and of colimits indexed by a
+countable filtered category such as `ℤᵒᵖ` (`CategoryTheory.hasExactColimitsOfShape_of_nat`).
 -/
 
 public section
@@ -58,6 +60,22 @@ theorem hasExactColimitsOfShape_discrete_of_nat (C : Type*) [Category* C] [Pread
       (IsFiltered.sequentialFunctor (Finset (Discrete J)))
   have := hasExactColimitsOfShape_of_final C (IsFiltered.sequentialFunctor (Finset (Discrete J)))
   exact hasExactColimitsOfShape_discrete_of_hasExactColimitsOfShape_finset_discrete C J
+
+/-- If colimits indexed by `ℕ` exist, so do colimits indexed by a countable filtered category `J`,
+such as `ℤᵒᵖ`, along a final functor `ℕ ⥤ J` (`TauCeti.IsFiltered.exists_final_nat`). -/
+theorem hasColimitsOfShape_of_nat (C : Type*) [Category* C] [HasColimitsOfShape ℕ C]
+    (J : Type*) [Category* J] [CountableCategory J] [IsFiltered J] : HasColimitsOfShape J C :=
+  have ⟨F, _⟩ := TauCeti.IsFiltered.exists_final_nat J
+  Functor.Final.hasColimitsOfShape_of_final F
+
+/-- If colimits indexed by `ℕ` are exact, so are colimits indexed by a countable filtered category
+`J`, such as `ℤᵒᵖ`, along a final functor `ℕ ⥤ J` (`TauCeti.IsFiltered.exists_final_nat`). -/
+theorem hasExactColimitsOfShape_of_nat (C : Type*) [Category* C] [HasFiniteLimits C]
+    [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C] (J : Type*) [Category* J]
+    [CountableCategory J] [IsFiltered J] [HasColimitsOfShape J C] :
+    HasExactColimitsOfShape J C :=
+  have ⟨F, _⟩ := TauCeti.IsFiltered.exists_final_nat J
+  hasExactColimitsOfShape_of_final C F
 
 end CategoryTheory
 

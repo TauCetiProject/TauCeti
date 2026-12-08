@@ -12,7 +12,6 @@ import Mathlib.Basic.Countable.Basic
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import Mathlib.CategoryTheory.Abelian.Refinements
 import Mathlib.CategoryTheory.Filtered.Connected
-import Mathlib.CategoryTheory.Limits.Shapes.Countable
 import Mathlib.CategoryTheory.Limits.Connected
 
 /-!
@@ -64,24 +63,6 @@ section Colimit
 
 variable {I : Type*} [Category* I] (F : FilteredObject C I)
 
-/-- A filtration is exhaustive if its underlying object is the colimit of its steps, through the
-inclusions `F_i ⟶ X`. -/
-theorem isExhaustive_of_isColimit (h : IsColimit (Cocone.mk F.X F.filtration.ι)) :
-    F.IsExhaustive := by
-  refine F.isExhaustive_iff.2 fun S hS ↦ ?_
-  let s : Cocone F.filtrationDiagram :=
-    { pt := S
-      ι :=
-        { app i := Subobject.ofMkLE (F.stepι i) S ((F.mk_stepι i).le.trans (hS i))
-          naturality i j f := by
-            rw [filtrationDiagram_map, ← cancel_mono S.arrow]
-            simp } }
-  have hs : h.desc s ≫ S.arrow = 𝟙 F.X := h.hom_ext fun i ↦ by
-    simpa [s] using h.fac_assoc s i S.arrow
-  have : IsSplitEpi S.arrow := ⟨⟨h.desc s, hs⟩⟩
-  have := isIso_of_mono_of_isSplitEpi S.arrow
-  exact (Subobject.isIso_arrow_iff_eq_top S).1 this
-
 /-- If colimits of shape `I` are exact, the underlying object of an exhaustive filtration indexed
 by a connected category `I` is the colimit of its steps. -/
 noncomputable def IsExhaustive.isColimit [Abelian C] [IsConnected I] [HasColimitsOfShape I C]
@@ -114,52 +95,61 @@ section Decreasing
 
 variable [Abelian C] {F G : FilteredObject C ℤᵒᵖ} (φ : F ⟶ G)
 
+/-- Descending induction towards `q` with steps from `p + 1` to `p`, the indices of the inclusion
+`F^{p+1} ⟶ F^p` whose cokernel is `gr^p`: a property of integers which holds at every `p ≥ q`, and
+at `p < q` whenever it holds at `p + 1`, holds everywhere. -/
+private lemma int_induction_down {q : ℤ} {motive : ℤ → Prop} (of_le : ∀ p, q ≤ p → motive p)
+    (step : ∀ p, p + 1 ≤ q → motive (p + 1) → motive p) (p : ℤ) : motive p := by
+  obtain hqp | hpq := le_or_gt q p
+  · exact of_le p hqp
+  replace hpq := hpq.le
+  induction p, hpq using Int.leInductionDown with
+  | base => exact of_le q le_rfl
+  | pred p hpq ih => exact step _ (by lia) (by rwa [sub_add_cancel])
+
 /-- If a filtered morphism `φ` is a monomorphism on every graded piece, then a morphism `t` into
 a step `F^p` is sent into `F^q` as soon as `φ ∘ t` lands in `G^q`. -/
 private lemma comp_stepι_comp_cokernel_π_eq_zero (hφ : ∀ p, Mono ((gr p).map φ)) (p q : ℤ)
     {W : C} (t : W ⟶ F.filtration.obj (op p))
     (ht : t ≫ F.stepι (op p) ≫ φ.hom ≫ cokernel.π (G.stepι (op q)) = 0) :
     t ≫ F.stepι (op p) ≫ cokernel.π (F.stepι (op q)) = 0 := by
-  obtain hqp | hpq := le_or_gt q p
-  · rw [← F.stepMap_stepι (homOfLE hqp).op, Category.assoc, cokernel.condition, comp_zero,
+  induction p using int_induction_down (q := q) generalizing W with
+  | of_le p hqp =>
+    rw [← F.stepMap_stepι (homOfLE hqp).op, Category.assoc, cokernel.condition, comp_zero,
       comp_zero]
-  replace hpq := hpq.le
-  induction p, hpq using Int.leInductionDown generalizing W with
-  | base => simp
-  | pred p hpq ih =>
-    have ih' : ∀ {W : C} (t : W ⟶ F.filtration.obj (op (p - 1 + 1))),
-        t ≫ F.stepι (op (p - 1 + 1)) ≫ φ.hom ≫ cokernel.π (G.stepι (op q)) = 0 →
-          t ≫ F.stepι (op (p - 1 + 1)) ≫ cokernel.π (F.stepι (op q)) = 0 := by
-      rw [sub_add_cancel]
-      exact ih
-    have hpq' : p - 1 + 1 ≤ q := by lia
-    -- the inclusions `F^p ⟶ F^{p-1}` and `G^p ⟶ G^{p-1}`, with cokernels `gr^{p-1}`
-    let fF := F.stepMap (homOfLE (Int.le_add_one (le_refl (p - 1)))).op
-    let fG := G.stepMap (homOfLE (Int.le_add_one (le_refl (p - 1)))).op
-    have : Mono (cokernel.map fF fG _ _ (φ.stepMap_natTrans_app _).symm) := hφ (p - 1)
-    -- `φ ∘ t` lands in `G^q ⊆ G^p`, so it vanishes in `gr^{p-1} G`
-    have h₁ : t ≫ φ.natTrans.app (op (p - 1)) ≫ cokernel.π fG = 0 := by
+  | step p hpq ih =>
+    -- the inclusions `F^{p+1} ⟶ F^p` and `G^{p+1} ⟶ G^p`, with cokernels `gr^p`
+    let fF := F.stepMap (homOfLE (Int.le_add_one (le_refl p))).op
+    let fG := G.stepMap (homOfLE (Int.le_add_one (le_refl p))).op
+    have : Mono (cokernel.map fF fG _ _ (φ.stepMap_natTrans_app _).symm) := by
+      -- `gr_map` turns `(gr p).map φ` into this cokernel map; its source and target
+      -- `(gr p).obj F` and `(gr p).obj G` are `cokernel fF` and `cokernel fG` by `gr_obj`, which
+      -- holds by definition (`rw [gr_obj]` fails, as the objects occur in the morphism's type)
+      have := hφ p
+      rw [gr_map] at this
+      exact this
+    -- `φ ∘ t` lands in `G^q ⊆ G^{p+1}`, so it vanishes in `gr^p G`
+    have h₁ : t ≫ φ.natTrans.app (op p) ≫ cokernel.π fG = 0 := by
       have hG : (ShortComplex.mk (G.stepι (op q)) (cokernel.π (G.stepι (op q)))
           (cokernel.condition _)).Exact :=
         ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)
       obtain ⟨A, π, _, x, hx⟩ := hG.exact_up_to_refinements
-        (t ≫ φ.natTrans.app (op (p - 1)) ≫ G.stepι (op (p - 1))) (by simpa using ht)
-      have hx' :
-          π ≫ t ≫ φ.natTrans.app (op (p - 1)) = x ≫ G.stepMap (homOfLE hpq').op ≫ fG := by
-        rw [← cancel_mono (G.stepι (op (p - 1)))]
+        (t ≫ φ.natTrans.app (op p) ≫ G.stepι (op p)) (by simpa using ht)
+      have hx' : π ≫ t ≫ φ.natTrans.app (op p) = x ≫ G.stepMap (homOfLE hpq).op ≫ fG := by
+        rw [← cancel_mono (G.stepι (op p))]
         simpa [fG] using hx
       rw [← cancel_epi π, comp_zero, reassoc_of% hx']
       simp
-    -- so `t` vanishes in `gr^{p-1} F`
+    -- so `t` vanishes in `gr^p F`
     have h₂ : t ≫ cokernel.π fF = 0 := by
       rw [← cancel_mono (cokernel.map fF fG _ _ (φ.stepMap_natTrans_app _).symm), zero_comp]
       simpa using h₁
-    -- and lifts, up to refinement, to `F^p`, where the claim holds by induction
+    -- and lifts, up to refinement, to `F^{p+1}`, where the claim holds by induction
     have hF : (ShortComplex.mk fF (cokernel.π fF) (cokernel.condition _)).Exact :=
       ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)
     obtain ⟨A, π, _, x, hx'⟩ := hF.exact_up_to_refinements t h₂
-    have := ih' x (by
-      have h := hx' =≫ (F.stepι (op (p - 1)) ≫ φ.hom ≫ cokernel.π (G.stepι (op q)))
+    have := ih x (by
+      have h := hx' =≫ (F.stepι (op p) ≫ φ.hom ≫ cokernel.π (G.stepι (op q)))
       simp only [Category.assoc, fF, F.stepMap_stepι_assoc, ht, comp_zero] at h
       exact h.symm)
     rw [← cancel_epi π, comp_zero, reassoc_of% hx', F.stepMap_stepι_assoc]
@@ -170,22 +160,20 @@ which kills `φ` and the step `G^q` kills every step of `G`. -/
 private lemma stepι_comp_eq_zero (hφ : ∀ p, Epi ((gr p).map φ)) {Q : C} (κ : G.X ⟶ Q)
     (hκ : φ.hom ≫ κ = 0) (q : ℤ) (hq : G.stepι (op q) ≫ κ = 0) (p : ℤ) :
     G.stepι (op p) ≫ κ = 0 := by
-  obtain hqp | hpq := le_or_gt q p
-  · rw [← G.stepMap_stepι (homOfLE hqp).op, Category.assoc, hq, comp_zero]
-  replace hpq := hpq.le
-  induction p, hpq using Int.leInductionDown with
-  | base => exact hq
-  | pred p _ ih =>
-    have ih' : G.stepι (op (p - 1 + 1)) ≫ κ = 0 := by
-      rw [sub_add_cancel]
-      exact ih
-    let fF := F.stepMap (homOfLE (Int.le_add_one (le_refl (p - 1)))).op
-    let fG := G.stepMap (homOfLE (Int.le_add_one (le_refl (p - 1)))).op
-    have : Epi (cokernel.map fF fG _ _ (φ.stepMap_natTrans_app _).symm) := hφ (p - 1)
-    -- `G^{p-1} ⟶ Q` kills `G^p`, so it factors through `gr^{p-1} G`
-    have h₁ : fG ≫ G.stepι (op (p - 1)) ≫ κ = 0 := by
-      simpa [fG] using ih'
-    -- and the factorisation vanishes on the image of `gr^{p-1} F`, which is everything
+  induction p using int_induction_down (q := q) with
+  | of_le p hqp => rw [← G.stepMap_stepι (homOfLE hqp).op, Category.assoc, hq, comp_zero]
+  | step p _ ih =>
+    let fF := F.stepMap (homOfLE (Int.le_add_one (le_refl p))).op
+    let fG := G.stepMap (homOfLE (Int.le_add_one (le_refl p))).op
+    have : Epi (cokernel.map fF fG _ _ (φ.stepMap_natTrans_app _).symm) := by
+      -- `(gr p).map φ` rewritten by `gr_map`, as in `comp_stepι_comp_cokernel_π_eq_zero`
+      have := hφ p
+      rw [gr_map] at this
+      exact this
+    -- `G^p ⟶ Q` kills `G^{p+1}`, so it factors through `gr^p G`
+    have h₁ : fG ≫ G.stepι (op p) ≫ κ = 0 := by
+      simpa [fG] using ih
+    -- and the factorisation vanishes on the image of `gr^p F`, which is everything
     have h₂ : cokernel.desc fG _ h₁ = 0 := by
       rw [← cancel_epi (cokernel.map fF fG _ _ (φ.stepMap_natTrans_app _).symm),
         ← cancel_epi (cokernel.π fF)]
@@ -198,12 +186,9 @@ private lemma mono_cokernel_map [HasColimitsOfShape ℕ C] [HasExactColimitsOfSh
     (hF : F.IsExhaustive) (hφ : ∀ p, Mono ((gr p).map φ)) (q : ℤ) :
     Mono (cokernel.map (F.stepι (op q)) (G.stepι (op q)) (φ.natTrans.app (op q)) φ.hom
       (φ.natTrans_app_stepι _)) := by
-  -- exactness passes from `ℕ` to `ℤᵒᵖ` along a final functor `ℕ ⥤ ℤᵒᵈ ≌ ℤᵒᵖ`
-  have : Countable ℤᵒᵈ := inferInstanceAs (Countable ℤ)
-  have := Functor.Final.hasColimitsOfShape_of_final (E := C)
-    (IsFiltered.sequentialFunctor ℤᵒᵈ ⋙ (orderDualEquivalence ℤ).functor)
-  have := hasExactColimitsOfShape_of_final C
-    (IsFiltered.sequentialFunctor ℤᵒᵈ ⋙ (orderDualEquivalence ℤ).functor)
+  -- exactness passes from `ℕ` to `ℤᵒᵖ`
+  have := hasColimitsOfShape_of_nat C ℤᵒᵖ
+  have := hasExactColimitsOfShape_of_nat C ℤᵒᵖ
   have := IsFiltered.isConnected ℤᵒᵖ
   -- a morphism into `X` which `φ` sends into `G^q` lands in `F^q`
   have hker :
