@@ -54,10 +54,14 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
   real, finite and adelic coordinates.
 * `TauCeti.WeilData.realVec`, `TauCeti.WeilData.finVec`, `TauCeti.WeilData.finImage`: real and
   finite vectors and the finite image of a rational vector.
+* `TauCeti.WeilData.realImage`: the real image `u_γ = (κ_w⁻¹ Φ_w(γ_i))_{w,i}` of a rational vector
+  `γ ∈ E^n`, the real coordinates of the infinite adele `γ`.
 * `TauCeti.WeilData.vacuumMeasure`: the measure `μ` on `𝔸^n`.
 
 ## Main results
 
+* `TauCeti.WeilData.denseRange_finImage`, `TauCeti.WeilData.realImage_injective`: finite images
+  of rational vectors are dense in `𝔸_f^n`, and a rational vector is determined by its real image.
 * `TauCeti.WeilData.infiniteAdeleAddChar_realCoord`,
   `TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`,
   `TauCeti.WeilData.adelicHeisenbergDatum_realVec`: the Heisenberg datum in coordinates.
@@ -76,6 +80,11 @@ in `src/Lib/Weil/Construction/AdelicRepresentation.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The statements
 and proofs here, through the identification `E_w ≅ ℂ` of a CM type and the Fock datum, were
 written independently.
+
+`TauCeti.WeilData.realImage` is adapted from `New.realImageHom` in
+`src/Lib/Weil/Construction/ThetaDictionary.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 
 ## References
 
@@ -261,6 +270,59 @@ theorem finImage_zero : W.finImage (0 : n → E) = 0 := by
 theorem finImage_add (x y : n → E) : W.finImage (x + y) = W.finImage x + W.finImage y := by
   ext i
   simp [finImage_def, smul_add]
+
+/-- The finite image of `c γ`, for `c ∈ E`, is `c` times the finite image of `γ`. -/
+theorem finImage_smul (c : E) (γ : n → E) :
+    W.finImage (c • γ) = algebraMap E 𝔸ᶠ[E] c • W.finImage γ := by
+  ext i
+  simp only [finImage_def, Pi.smul_apply, smul_eq_mul, map_mul, Units.smul_def]
+  exact mul_left_comm _ _ _
+
+/-- Finite images of rational vectors are dense in `𝔸_f^n`. -/
+theorem denseRange_finImage : DenseRange (W.finImage (n := n)) := by
+  have h := (W.finCoord (n := n)).symm.surjective.denseRange.comp
+    (DenseRange.piMap fun _ ↦ denseRange_algebraMap (𝓞 E) E) (W.finCoord (n := n)).symm.continuous
+  convert h using 1
+  funext γ
+  rw [Function.comp_apply, finCoord_symm_apply, finImage_def]
+  -- `Pi.map` applies the diagonal embedding in each coordinate, by definition.
+  rfl
+
+/-- The **real image** `u_γ = (κ_w⁻¹ Φ_w(γ_i))_{w,i} ∈ ℂ^{Φ × n}` of a rational vector `γ ∈ E^n`:
+the real coordinates of the infinite adelic vector `γ`. -/
+def realImage : (n → E) →+ InfinitePlace E × n → ℂ :=
+  W.realCoord.symm.toAddEquiv.toAddMonoidHom.comp
+    ((algebraMap E (InfiniteAdeleRing E)).toAddMonoidHom.compLeft n)
+
+/-- The real coordinates of the real image of `γ` are the infinite adele `γ`. -/
+@[simp]
+theorem realCoord_realImage (γ : n → E) :
+    W.realCoord (W.realImage γ) = fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i) :=
+  W.realCoord.apply_symm_apply _
+
+/-- The entries of the real image: `(u_γ)_{w,i} = κ_w⁻¹ Φ_w(γ_i)`. -/
+theorem realImage_apply (γ : n → E) (p : InfinitePlace E × n) :
+    W.realImage γ p = (W.realScale p.1 : ℂ)⁻¹ * Φ.embedding p.1 (γ p.2) := by
+  rw [← Φ.completionEmbedding_algebraMap]
+  -- `realImage γ` is, by definition, `realCoord.symm` of the infinite adele `γ`, whose component
+  -- at `w` is the image of `γ` in `E_w`.
+  exact W.realCoord_symm_apply (fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i)) p
+
+/-- The real image of `c γ`, for `c ∈ E`, is `Φ_w(c)` times the real image of `γ` at the places
+`w`: `(u_{c γ})_{w,i} = Φ_w(c) (u_γ)_{w,i}`. -/
+theorem realImage_smul (c : E) (γ : n → E) :
+    W.realImage (c • γ) = (fun p ↦ Φ.embedding p.1 c) * W.realImage γ := by
+  funext p
+  rw [Pi.mul_apply, realImage_apply, realImage_apply, Pi.smul_apply, smul_eq_mul, map_mul]
+  exact mul_left_comm _ _ _
+
+/-- A rational vector is determined by its real image. -/
+theorem realImage_injective : Function.Injective (W.realImage (n := n)) := by
+  refine (injective_iff_map_eq_zero _).2 fun γ hγ ↦ funext fun i ↦ ?_
+  obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
+  have h := congrFun hγ (w, i)
+  rw [realImage_apply, Pi.zero_apply, mul_eq_zero, inv_eq_zero, map_eq_zero] at h
+  exact h.resolve_left (W.ofReal_realScale_ne_zero w)
 
 /-! ### The Heisenberg datum in coordinates -/
 

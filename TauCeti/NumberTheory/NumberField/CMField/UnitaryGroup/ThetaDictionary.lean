@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
+public import TauCeti.Analysis.Complex.AppellHumbert.StarDotProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
@@ -38,7 +39,9 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   and `Eⁿ` is dense in `𝔸_fⁿ`; for `δ ∈ Eˣ`, `δ̄ 𝔞₀ⁿ` is the dual of `δ⁻¹ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_star_smul_idealLattice_iff`).
 * **Signed translations.** On `𝔞₀ⁿ`, `S_{γ + γ'} = S_γ S_{γ'}`
-  (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`).
+  (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`). The signs `semi(α⁻¹ γ)`, `γ ∈ 𝔞₀ⁿ`,
+  are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`); their value `(-1)^k` with
+  `k = Σ_{w,i} |Φ_w(γ_i)|²` is not proved here.
 * **Lattice.** The real images of `𝔞₀ⁿ` form a full lattice in `ℂ^{Φ × n}`, the mixed image of the
   frame lattice of the scalar matrix `α` read in real coordinates.
 * **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form, so
@@ -47,12 +50,12 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
 
 ## Attribution
 
-Adapted from `New.fockForm`, `New.realImageHom`, `New.idealLattice`, `New.ratShift`,
-`New.ratRiemannForm`, `New.exp_ratRiemannForm`, `New.mem_idealLattice_iff_ratPhase`,
-`New.mem_star_smul_idealLattice_iff`, `New.semichar_finiteImage_add`, `New.signedShift_add`,
-`New.IsThetaFunction`, `New.realLattice`, `New.mem_thetaSpace_iff_isThetaFunction`,
-`New.isAppellHumbert_realLattice`, `New.dualLattice_fockForm_le_realLattice` and
-`New.finrank_thetaSpace_realLattice` in `src/Lib/Weil/Construction/ThetaDictionary.lean` of
+Adapted from `New.idealLattice`, `New.ratShift`, `New.ratRiemannForm`, `New.exp_ratRiemannForm`,
+`New.mem_idealLattice_iff_ratPhase`, `New.mem_star_smul_idealLattice_iff`,
+`New.semichar_finiteImage_add`, `New.signedShift_add`, `New.IsThetaFunction`, `New.realLattice`,
+`New.mem_thetaSpace_iff_isThetaFunction`, `New.isAppellHumbert_realLattice`,
+`New.dualLattice_fockForm_le_realLattice` and `New.finrank_thetaSpace_realLattice` in
+`src/Lib/Weil/Construction/ThetaDictionary.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). Here the statements are made on Tau Ceti's
 Weil data, real coordinates and Appell–Humbert data: the theta functions are the theta space of
@@ -74,106 +77,9 @@ open TauCeti.GlobalNumberFields
 
 namespace TauCeti
 
-/-! ### The standard Hermitian form -/
-
-namespace Fock
-
-variable (X : Type*) [Fintype X]
-
-/-- The form `B (u, z) = u* z = ∑ conj (u x) z x` on `ℂ^X`, real linear in `u` and complex linear
-in `z`. -/
-def starDotProductForm : (X → ℂ) →L[ℝ] (X → ℂ) →L[ℂ] ℂ :=
-  LinearMap.toContinuousLinearMap
-    { toFun u := LinearMap.toContinuousLinearMap
-        { toFun z := star u ⬝ᵥ z
-          map_add' := dotProduct_add (star u)
-          map_smul' c z := dotProduct_smul c (star u) z }
-      map_add' u v := ContinuousLinearMap.ext fun z ↦ by simp [add_dotProduct]
-      map_smul' r u := ContinuousLinearMap.ext fun z ↦ by simp [smul_dotProduct] }
-
-variable {X}
-
-/-- The defining formula `B (u, z) = u* z`. -/
-theorem starDotProductForm_apply (u z : X → ℂ) : starDotProductForm X u z = star u ⬝ᵥ z :=
-  (rfl)
-
-/-- Swapping the arguments of `u* z` conjugates it. -/
-theorem starDotProductForm_swap (u z : X → ℂ) :
-    starDotProductForm X z u = conj (starDotProductForm X u z) := by
-  simp only [starDotProductForm_apply, dotProduct, Pi.star_apply, RCLike.star_def, map_sum,
-    map_mul, conj_conj, mul_comm]
-
-/-- The real part of `u* z` is symmetric. -/
-theorem re_starDotProductForm_comm (u z : X → ℂ) :
-    (starDotProductForm X u z).re = (starDotProductForm X z u).re := by
-  rw [starDotProductForm_swap, conj_re]
-
-/-- The Riemann form of `B (u, z) = u* z` is `E (u, v) = -Im (u* v) / π`. -/
-theorem riemannForm_starDotProductForm_apply (u v : X → ℂ) :
-    (starDotProductForm X).riemannForm u v = -(star u ⬝ᵥ v).im / π := by
-  rw [ContinuousLinearMap.riemannForm_apply, starDotProductForm_swap, sub_im, conj_im,
-    starDotProductForm_apply]
-  field_simp
-  ring
-
-end Fock
-
 namespace WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-
-/-! ### Real and finite images of rational vectors -/
-
-section Images
-
-variable {n : Type*}
-
-/-- The **real image** `u_γ = (κ_w⁻¹ Φ_w(γ_i))_{w,i} ∈ ℂ^{Φ × n}` of a rational vector `γ ∈ Eⁿ`:
-the real coordinates of the infinite adelic vector `γ`. -/
-def realImage : (n → E) →+ InfinitePlace E × n → ℂ :=
-  W.realCoord.symm.toAddEquiv.toAddMonoidHom.comp
-    ((algebraMap E (InfiniteAdeleRing E)).toAddMonoidHom.compLeft n)
-
-/-- The real coordinates of the real image of `γ` are the infinite adele `γ`. -/
-@[simp]
-theorem realCoord_realImage (γ : n → E) :
-    W.realCoord (W.realImage γ) = fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i) :=
-  W.realCoord.apply_symm_apply _
-
-/-- The entries of the real image: `(u_γ)_{w,i} = κ_w⁻¹ Φ_w(γ_i)`. -/
-theorem realImage_apply (γ : n → E) (p : InfinitePlace E × n) :
-    W.realImage γ p = (W.realScale p.1 : ℂ)⁻¹ * Φ.embedding p.1 (γ p.2) := by
-  rw [← Φ.completionEmbedding_algebraMap]
-  -- `realImage γ` is, by definition, `realCoord.symm` of the infinite adele `γ`, whose component
-  -- at `w` is the image of `γ` in `E_w`.
-  exact W.realCoord_symm_apply (fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i)) p
-
-/-- A rational vector is determined by its real image. -/
-theorem realImage_injective : Function.Injective (W.realImage (n := n)) := by
-  refine (injective_iff_map_eq_zero _).2 fun γ hγ ↦ funext fun i ↦ ?_
-  obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
-  have h := congrFun hγ (w, i)
-  rw [realImage_apply, Pi.zero_apply, mul_eq_zero, inv_eq_zero, map_eq_zero] at h
-  exact h.resolve_left (W.ofReal_realScale_ne_zero w)
-
-/-- The finite image of `c γ`, for `c ∈ E`, is `c` times the finite image of `γ`. -/
-theorem finImage_smul (c : E) (γ : n → E) :
-    W.finImage (c • γ) = algebraMap E 𝔸ᶠ[E] c • W.finImage γ := by
-  ext i
-  simp only [finImage_def, Pi.smul_apply, smul_eq_mul, map_mul, Units.smul_def]
-  exact mul_left_comm _ _ _
-
-/-- Finite images of rational vectors are dense in `𝔸_fⁿ`. -/
-theorem denseRange_finImage : DenseRange (W.finImage (n := n)) := by
-  have h := (W.finCoord (n := n)).symm.surjective.denseRange.comp
-    (DenseRange.piMap fun _ ↦ denseRange_algebraMap (𝓞 E) E) (W.finCoord (n := n)).symm.continuous
-  convert h using 1
-  funext γ
-  rw [Function.comp_apply, finCoord_symm_apply, finImage_def]
-  -- `Pi.map` applies the diagonal embedding in each coordinate, by definition.
-  rfl
-
-end Images
 
 /-! ### The product formula -/
 
@@ -208,9 +114,8 @@ theorem selfDualAddChar_half_star_finImage_dotProduct (γ y : n → E) :
         W.realImage y - star (W.realImage y) ⬝ᵥ signMatrix (blockSign (InfinitePlace E) 1) *ᵥ
         W.realImage γ) / 2 =
       -(↑(π * (starDotProductForm _).riemannForm (W.realImage γ) (W.realImage y)) * I) := by
-    have h_swap : ∑ p, conj (W.realImage y p) * W.realImage γ p =
-        conj (∑ p, conj (W.realImage γ p) * W.realImage y p) := by
-      simp only [map_sum, map_mul, conj_conj, mul_comm]
+    have h_swap := starDotProductForm_swap (W.realImage γ) (W.realImage y)
+    simp only [starDotProductForm_apply, dotProduct, Pi.star_apply, RCLike.star_def] at h_swap
     simp only [star_dotProduct_signMatrix_mulVec, blockSign, Pi.one_apply, Units.val_one,
       Int.cast_one, one_mul]
     rw [h_swap, sub_conj, riemannForm_starDotProductForm_apply]
@@ -287,20 +192,18 @@ theorem mem_star_smul_idealLattice_iff {δ : E} (hδ : δ ≠ 0) {γ : n → E} 
     γ ∈ star δ • W.idealLattice n ↔ ∀ y ∈ δ⁻¹ • W.idealLattice n,
       W.selfDualAddChar (star (W.finImage γ) ⬝ᵥ W.finImage y) = 1 := by
   have h_star : star δ ≠ 0 := star_ne_zero.2 hδ
-  -- `γ ∈ δ̄ 𝔞₀ⁿ` means `δ̄⁻¹ γ ∈ 𝔞₀ⁿ`, and `y ↦ δ⁻¹ y` identifies `𝔞₀ⁿ` with `δ⁻¹ 𝔞₀ⁿ`.
-  have h_mem (c : E) (hc : c ≠ 0) (x : n → E) :
-      x ∈ c • W.idealLattice n ↔ c⁻¹ • x ∈ W.idealLattice n := by
-    rw [Submodule.mem_smul_pointwise_iff_exists]
-    exact ⟨by rintro ⟨b, hb, rfl⟩; rwa [inv_smul_smul₀ hc],
-      fun hx ↦ ⟨_, hx, smul_inv_smul₀ hc x⟩⟩
   have h_pair (y : n → E) : star (W.finImage ((star δ)⁻¹ • γ)) ⬝ᵥ W.finImage y =
       star (W.finImage γ) ⬝ᵥ W.finImage (δ⁻¹ • y) := by
     rw [finImage_smul, finImage_smul, star_smul, smul_dotProduct, dotProduct_smul,
       ← algebraMap_star_comm, star_inv₀, star_star]
-  rw [h_mem _ h_star, mem_idealLattice_iff_forall_selfDualAddChar]
-  simp only [h_mem _ (inv_ne_zero hδ), inv_inv, h_pair]
-  refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ h _ (by rwa [smul_inv_smul₀ hδ])⟩
-  simpa only [inv_smul_smul₀ hδ] using h (δ • y) hy
+  -- `γ ∈ δ̄ 𝔞₀ⁿ` means `δ̄⁻¹ γ ∈ 𝔞₀ⁿ`, and `y ↦ δ⁻¹ y` identifies `𝔞₀ⁿ` with `δ⁻¹ 𝔞₀ⁿ`.
+  refine (Set.mem_smul_set_iff_inv_smul_mem₀ h_star (W.idealLattice n : Set (n → E)) γ).trans ?_
+  rw [SetLike.mem_coe, mem_idealLattice_iff_forall_selfDualAddChar]
+  simp only [h_pair]
+  refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ h _ ?_⟩
+  · simpa only [inv_inv, inv_smul_smul₀ hδ] using
+      h _ ((Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hδ) _ y).1 hy)
+  · exact Submodule.smul_mem_pointwise_smul _ _ _ hy
 
 end IdealLattice
 
@@ -438,12 +341,7 @@ theorem riemannForm_thetaDatum :
 /-- The theta datum is positive: `E (i u, u) = |u|² / π`. -/
 theorem isPositive_thetaDatum : (W.thetaDatum n).IsPositive :=
     (W.thetaDatum n).isPositive_iff.2 fun u hu ↦ by
-  have h_term (z : ℂ) : (star (I * z) * z).im = -normSq z := by
-    rw [RCLike.star_def, map_mul, conj_I, neg_mul, neg_mul, mul_assoc, ← normSq_eq_conj_mul_self]
-    simp
-  rw [riemannForm_thetaDatum, Fock.riemannForm_starDotProductForm_apply]
-  simp only [dotProduct, Pi.star_apply, Pi.smul_apply, smul_eq_mul, im_sum, h_term,
-    Finset.sum_neg_distrib, neg_neg]
+  rw [riemannForm_thetaDatum, Fock.riemannForm_starDotProductForm_smul_I_self]
   obtain ⟨p, hp⟩ := Function.ne_iff.1 hu
   exact div_pos (Finset.sum_pos' (fun p _ ↦ normSq_nonneg _)
     ⟨p, Finset.mem_univ _, normSq_pos.2 hp⟩) Real.pi_pos
@@ -509,12 +407,9 @@ theorem finrank_thetaSpace_thetaDatum : finrank ℂ (W.thetaDatum n).thetaSpace 
     ((W.thetaDatum n).riemannForm.dualSubmodule (W.realLattice n)).toAddSubgroup
   -- So `x` is the real image of `M⁻¹ γ`, which lies in `𝔞₀ⁿ` by self-duality.
   have hx' : W.realImage ((M : E)⁻¹ • γ) = x := by
+    rw [realImage_smul, hγx]
     funext p
-    have h := congrFun hγx p
-    rw [Pi.smul_apply, nsmul_eq_mul, realImage_apply] at h
-    rw [realImage_apply, Pi.smul_apply, smul_eq_mul, map_mul, map_inv₀, map_natCast, ← mul_assoc,
-      mul_comm _ (M : ℂ)⁻¹, mul_assoc, h, ← mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hM0),
-      one_mul]
+    simp [hM0]
   refine W.mem_realLattice.2 ⟨_, W.mem_idealLattice_iff_forall_circleExp.2 fun y hy ↦ ?_, hx'⟩
   obtain ⟨k, hk⟩ := Submodule.mem_one.1 ((LinearMap.BilinForm.mem_dualSubmodule _).1 hx _
     (W.mem_realLattice.2 ⟨y, hy, rfl⟩))
