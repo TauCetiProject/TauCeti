@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Matrix
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.Numerical
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.EulerForm
 public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Simple.ExtEuler
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
@@ -36,9 +35,7 @@ to `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
 The Ringel Euler matrix is `[1, -1; 0, 1]`. Its product with the transposed Cartan matrix is the
 identity on either side, its symmetrization is the type `A₂` Cartan matrix, and its determinant is
 `1`. The last theorem computes the same Euler matrix categorically: it applies the Ext-Euler
-calculation obtained from the length-one projective resolutions of the two vertex simples. A
-closing example records the consequence for the numerical Grothendieck groups: as the Euler matrix
-is unimodular, the left and right numerical quotients of `G₀(mod kQ)` are `G₀(mod kQ)` itself.
+calculation obtained from the length-one projective resolutions of the two vertex simples.
 
 ## Main results
 
@@ -54,9 +51,7 @@ is unimodular, the left and right numerical quotients of `G₀(mod kQ)` are `G�
   `[1, -1; 0, 1]`.
 * `TauCeti.Quiver.Kronecker.eulerMatrixA2_add_transpose`: its symmetrization is
   `CartanMatrix.A 2`.
-* `TauCeti.Quiver.Kronecker.det_eulerMatrixA2`: it is unimodular, so both radicals of the Ext-Euler
-  pairing vanish and both numerical Grothendieck groups are `G₀(mod kQ)` itself
-  (`TauCeti.extEulerLeftNumericalQuotientMk_bijective_pathAlgebra`).
+* `TauCeti.Quiver.Kronecker.det_eulerMatrixA2`: it is unimodular.
 * `TauCeti.Quiver.Kronecker.extEulerMatrix_A2_eq`: the Ext-Euler matrix of the vertex simples is
   the same Euler matrix.
 
@@ -188,7 +183,9 @@ theorem eulerMatrixA2_add_transpose :
   decide
 
 omit A [Unique A] in
-/-- The Euler matrix of `1 ⟶ 2` is unimodular. -/
+/-- The Euler matrix of `1 ⟶ 2` is unimodular. The resulting numerical Grothendieck groups of
+`1 ⟶ 2` are checked in `TauCeti.Examples.RepresentationTheory.GrothendieckGroup.Quiver.A2Numerical`,
+from the perfect-pairing theorems for every finite acyclic quiver. -/
 @[simp]
 theorem det_eulerMatrixA2 : eulerMatrixA2.det = 1 := by
   simp [eulerMatrixA2, Matrix.det_fin_two_of]
@@ -217,20 +214,6 @@ theorem extEulerMatrix_A2_eq (k : Type v) [Field k] :
     Pi.basisFun_apply, eulerForm_single_single] at h
   by_cases hij : (![src, tgt] i : Kronecker A) = ![src, tgt] j <;>
     simpa only [hij, ↓reduceIte, Nat.card_eq_fintype_card] using h
-
-/-- Both numerical Grothendieck groups of `1 ⟶ 2` are `G₀(mod kQ)` itself: the Ext-Euler pairing has
-unimodular matrix `eulerMatrixA2`, so neither of its radicals contains a nonzero class. -/
-example (k : Type v) [Field k] :
-    Function.Bijective (extEulerLeftNumericalQuotientMk
-        (isExtensionClosed_finiteModules (pathAlgebra k (Kronecker A)))
-        (isExtensionClosed_finiteModules (pathAlgebra k (Kronecker A)))
-        (isEulerAdmissibleOn_isFG_pathAlgebra k (Kronecker A))) ∧
-      Function.Bijective (extEulerRightNumericalQuotientMk
-        (isExtensionClosed_finiteModules (pathAlgebra k (Kronecker A)))
-        (isExtensionClosed_finiteModules (pathAlgebra k (Kronecker A)))
-        (isEulerAdmissibleOn_isFG_pathAlgebra k (Kronecker A))) :=
-  ⟨extEulerLeftNumericalQuotientMk_bijective_pathAlgebra k (Kronecker A),
-    extEulerRightNumericalQuotientMk_bijective_pathAlgebra k (Kronecker A)⟩
 
 end Quiver.Kronecker
 

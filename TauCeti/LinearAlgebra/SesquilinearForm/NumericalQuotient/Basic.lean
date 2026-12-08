@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 
 /-!
@@ -36,8 +37,11 @@ right-separating; no assertion is made about the other side until both quotients
   zero pairing has everything in both radicals, while the multiplication pairing of a unital
   algebra has both radicals trivial.
 * `TauCeti.leftNumericalQuotientMk_injective_iff` and
-  `TauCeti.rightNumericalQuotientMk_injective_iff`: a numerical quotient map is an isomorphism
-  exactly when the pairing is separating on that side.
+  `TauCeti.rightNumericalQuotientMk_injective_iff`: a numerical quotient map is injective exactly
+  when the pairing is separating on that side.
+* `TauCeti.leftRadical_eq_bot_of_isPerfPair` and
+  `TauCeti.leftNumericalQuotientMk_bijective_of_isPerfPair`, with their right-hand analogues: a
+  perfect pairing has trivial radicals, so both of its numerical quotient maps are bijective.
 * `TauCeti.leftNumericalPairing_separatingLeft` and
   `TauCeti.rightNumericalPairing_separatingRight`: the precise one-sided nondegeneracy results.
 * `TauCeti.numericalPairing_nondegenerate`: the pairing between both quotients has zero left and
@@ -110,6 +114,24 @@ theorem separatingRight_iff_rightRadical_eq_bot :
   exact LinearMap.separatingRight_iff_flip_ker_eq_bot
 
 end Radicals
+
+section PerfPair
+
+variable [CommSemiring R] [AddCommMonoid L] [Module R L] [AddCommMonoid M] [Module R M]
+variable (b : L →ₗ[R] M →ₗ[R] R) [b.IsPerfPair]
+
+/-- A perfect pairing has trivial left radical. -/
+@[simp]
+theorem leftRadical_eq_bot_of_isPerfPair : leftRadical b = ⊥ :=
+  (separatingLeft_iff_leftRadical_eq_bot b).mp (LinearMap.IsPerfPair.separatingLeft inferInstance)
+
+/-- A perfect pairing has trivial right radical. -/
+@[simp]
+theorem rightRadical_eq_bot_of_isPerfPair : rightRadical b = ⊥ :=
+  (separatingRight_iff_rightRadical_eq_bot b).mp
+    (LinearMap.IsPerfPair.separatingRight inferInstance)
+
+end PerfPair
 
 section Mul
 
@@ -342,5 +364,26 @@ theorem rightRadical_numericalPairing : rightRadical (numericalPairing b) = ⊥ 
     (numericalPairing_separatingRight b)
 
 end Quotients
+
+section PerfPairQuotients
+
+variable [CommRing R] [AddCommGroup L] [Module R L] [AddCommGroup M] [Module R M]
+variable (b : L →ₗ[R] M →ₗ[R] R) [b.IsPerfPair]
+
+/-- The left numerical quotient map of a perfect pairing is bijective. -/
+theorem leftNumericalQuotientMk_bijective_of_isPerfPair :
+    Function.Bijective (leftNumericalQuotientMk b) :=
+  ⟨(leftNumericalQuotientMk_injective_iff b).mpr
+      (LinearMap.IsPerfPair.separatingLeft inferInstance),
+    leftNumericalQuotientMk_surjective b⟩
+
+/-- The right numerical quotient map of a perfect pairing is bijective. -/
+theorem rightNumericalQuotientMk_bijective_of_isPerfPair :
+    Function.Bijective (rightNumericalQuotientMk b) :=
+  ⟨(rightNumericalQuotientMk_injective_iff b).mpr
+      (LinearMap.IsPerfPair.separatingRight inferInstance),
+    rightNumericalQuotientMk_surjective b⟩
+
+end PerfPairQuotients
 
 end TauCeti

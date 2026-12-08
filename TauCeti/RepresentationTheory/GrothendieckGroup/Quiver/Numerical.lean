@@ -34,7 +34,7 @@ zero radicals and is not perfect. The quiver statement is the perfect one.
   `TauCeti.rightRadical_extEulerBilinear_pathAlgebra`: both of its radicals vanish.
 * `TauCeti.extEulerLeftNumericalQuotientMk_bijective_pathAlgebra` and
   `TauCeti.extEulerRightNumericalQuotientMk_bijective_pathAlgebra`: both numerical quotient maps
-  are isomorphisms.
+  are bijective.
 
 ## References
 
@@ -67,10 +67,7 @@ instance isPerfPair_extEulerBilinear_pathAlgebra :
   let _ (a b : Q) : Fintype (a ⟶ b) :=
     have := finite_hom_of_module_finite_pathAlgebra k Q inferInstance a b
     Fintype.ofFinite _
-  have : Finite (Quiver.TotalPath Q) := (module_finite_pathAlgebra_iff k Q).mp inferInstance
-  have (a b : Q) : Finite (Quiver.Path a b) :=
-    Finite.of_injective (fun p : Quiver.Path a b ↦ (⟨a, b, p⟩ : Quiver.TotalPath Q))
-      fun _ _ h ↦ by simpa using h
+  have := finite_path_of_module_finite_pathAlgebra k Q inferInstance
   let F := finiteModulesExactK0Equiv (pathAlgebra k Q)
   let D := pathAlgebraDimensionVectorK0Equiv k Q
   let e : ExactK0 ((ExactStructure.abelian (ModuleCat (pathAlgebra k Q))).fullSubcategory _
@@ -86,44 +83,39 @@ instance isPerfPair_extEulerBilinear_pathAlgebra :
   simp only [D, pathAlgebraDimensionVectorK0Equiv_apply]
 
 /-- The left radical of the Ext-Euler pairing on `G₀(mod kQ)` of a finite acyclic quiver is
-trivial. -/
-@[simp]
+trivial, as for every perfect pairing (`TauCeti.leftRadical_eq_bot_of_isPerfPair`). -/
 theorem leftRadical_extEulerBilinear_pathAlgebra :
     leftRadical (extEulerBilinear.{max v w} (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isEulerAdmissibleOn_isFG_pathAlgebra k Q)) = ⊥ :=
-  (separatingLeft_iff_leftRadical_eq_bot _).mp (LinearMap.IsPerfPair.separatingLeft inferInstance)
+  leftRadical_eq_bot_of_isPerfPair _
 
 /-- The right radical of the Ext-Euler pairing on `G₀(mod kQ)` of a finite acyclic quiver is
-trivial. -/
-@[simp]
+trivial, as for every perfect pairing (`TauCeti.rightRadical_eq_bot_of_isPerfPair`). -/
 theorem rightRadical_extEulerBilinear_pathAlgebra :
     rightRadical (extEulerBilinear.{max v w} (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isEulerAdmissibleOn_isFG_pathAlgebra k Q)) = ⊥ :=
-  (separatingRight_iff_rightRadical_eq_bot _).mp
-    (LinearMap.IsPerfPair.separatingRight inferInstance)
+  rightRadical_eq_bot_of_isPerfPair _
 
 /-- **The left numerical Grothendieck group of a finite acyclic quiver is `G₀(mod kQ)`**: the
-quotient map by the left radical of the Ext-Euler pairing is an isomorphism. -/
+quotient map by the left radical of the Ext-Euler pairing is bijective, as for every perfect
+pairing (`TauCeti.extEulerLeftNumericalQuotientMk_bijective_of_isPerfPair`). -/
 theorem extEulerLeftNumericalQuotientMk_bijective_pathAlgebra :
     Function.Bijective (extEulerLeftNumericalQuotientMk.{max v w}
       (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isEulerAdmissibleOn_isFG_pathAlgebra k Q)) :=
-  ⟨(extEulerLeftNumericalQuotientMk_injective_iff _ _ _).mpr
-      (LinearMap.IsPerfPair.separatingLeft inferInstance),
-    extEulerLeftNumericalQuotientMk_surjective _ _ _⟩
+  extEulerLeftNumericalQuotientMk_bijective_of_isPerfPair _ _ _
 
 /-- **The right numerical Grothendieck group of a finite acyclic quiver is `G₀(mod kQ)`**: the
-quotient map by the right radical of the Ext-Euler pairing is an isomorphism. -/
+quotient map by the right radical of the Ext-Euler pairing is bijective, as for every perfect
+pairing (`TauCeti.extEulerRightNumericalQuotientMk_bijective_of_isPerfPair`). -/
 theorem extEulerRightNumericalQuotientMk_bijective_pathAlgebra :
     Function.Bijective (extEulerRightNumericalQuotientMk.{max v w}
       (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isExtensionClosed_finiteModules (pathAlgebra k Q))
       (isEulerAdmissibleOn_isFG_pathAlgebra k Q)) :=
-  ⟨(extEulerRightNumericalQuotientMk_injective_iff _ _ _).mpr
-      (LinearMap.IsPerfPair.separatingRight inferInstance),
-    extEulerRightNumericalQuotientMk_surjective _ _ _⟩
+  extEulerRightNumericalQuotientMk_bijective_of_isPerfPair _ _ _
 
 end TauCeti

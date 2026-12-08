@@ -217,7 +217,8 @@ public instance isPerfPair_eulerForm [∀ a b : Q, Finite (Quiver.Path a b)] :
       eulerForm_card_path_left, smul_eq_mul]
     conv_rhs => rw [← Finset.univ_sum_single e, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← mul_one (e i), ← smul_eq_mul (e i), Pi.single_smul', map_smul]
+    rw [show (Pi.single i (e i) : Q → ℤ) = e i • Pi.single i 1 by ext j; simp [Pi.single_apply],
+      map_smul]
     simp [mul_comm]
 
 /-! ### The Euler and Tits forms in the simple dimension vectors -/
