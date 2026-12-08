@@ -34,13 +34,18 @@ uniformly elliptic, and let `0 < T ≤ T'`. This file compares the Cauchy proble
   constant and a given bound on their Hölder norms, the form of
   `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanInitialDataCLE_symm_le`
   (`TauCeti.ParabolicC2HolderSpace.norm_euclideanInitialDataCLE_symm_le_of_forall_norm_le`):
-  the best such constant is a nondecreasing function of the horizon. By
-  `TauCeti.ParabolicC2HolderSpace.not_exists_forall_norm_le_euclideanParabolicOperatorL` it is
-  not bounded.
+  the best such constant is a nondecreasing function of the horizon. When `λ ≤ K`, no constant is
+  uniform over all horizons:
+  `TauCeti.ParabolicC2HolderSpace.not_exists_forall_norm_le_euclideanParabolicOperatorL` shows this
+  for the a-priori-estimate form, over coefficients that also have an upper ellipticity bound
+  `Λ ≥ λ`.
 
 The extension holding the forcing constant after time `T` is precomposition with the clamping
 map `TauCeti.ParabolicSpaceTime.slabProjIcc`, `(x, t) ↦ (x, min t T)`, which is `1`-Lipschitz
-for the parabolic distance.
+for the parabolic distance and keeps the norm
+(`TauCeti.HolderSpace.norm_compLipschitzL_slabProjIcc`). The solution with the forcing `f` on
+`ℝⁿ × [0, T]` is the restriction of the solution with this extended forcing
+(`TauCeti.ParabolicC2HolderSpace.euclideanInitialDataCLE_symm_apply_eq_restrictL`).
 
 ## References
 
@@ -55,50 +60,6 @@ namespace TauCeti
 
 open Set ParabolicSpaceTime
 open scoped NNReal
-
-namespace ParabolicSpaceTime
-
-variable {E : Type*}
-
-/-- Clamping the time coordinate into `[a', b']` maps the slab `E × [a, b]` to `E × [a', b']`, by
-`(x, t) ↦ (x, projIcc a' b' t)`. -/
-def slabProjIcc {a b a' b' : ℝ} (h : a' ≤ b') (p : slab (E := E) a b) : slab (E := E) a' b' :=
-  slabMk (p : ParabolicSpaceTime E).space (projIcc a' b' h (p : ParabolicSpaceTime E).time)
-
-@[simp]
-theorem slabProjIcc_slabMk {a b a' b' : ℝ} (h : a' ≤ b') (x : E) (t : Icc a b) :
-    slabProjIcc h (slabMk x t) = slabMk x (projIcc a' b' h t) := by
-  rw [slabProjIcc, space_slabMk, time_slabMk]
-
-/-- Clamping time into `[a', b']` fixes the points of the slab `E × [a', b']`. -/
-@[simp]
-theorem slabProjIcc_inclusion {a b a' b' : ℝ} (h : a' ≤ b') (hs : slab (E := E) a' b' ⊆ slab a b)
-    (p : slab (E := E) a' b') : slabProjIcc h (inclusion hs p) = p := by
-  rw [← slabMk_space_slabTime p, inclusion_slabMk, slabProjIcc_slabMk]
-  exact congrArg (slabMk _) (projIcc_val h (slabTime p))
-
-/-- Clamping the time coordinate is `1`-Lipschitz for the parabolic distance. -/
-theorem lipschitzWith_slabProjIcc [PseudoEMetricSpace E] {a b a' b' : ℝ} (h : a' ≤ b') :
-    LipschitzWith 1 (slabProjIcc (E := E) (a := a) (b := b) h) := by
-  refine LipschitzWith.of_edist_le fun p q ↦ ?_
-  rw [← slabMk_space_slabTime p, ← slabMk_space_slabTime q, slabProjIcc_slabMk,
-    slabProjIcc_slabMk, edist_slabMk, edist_slabMk]
-  gcongr
-  simpa [Subtype.edist_eq] using
-    (LipschitzWith.projIcc h).edist_le_mul (slabTime p : ℝ) (slabTime q)
-
-end ParabolicSpaceTime
-
-/-- Holding a bounded Hölder map on `E × [a', b']` constant in time outside `[a', b']`, and then
-restricting it back to `E × [a', b']`, gives the original map. -/
-@[simp]
-theorem HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc {α : ℝ≥0}
-    {E F : Type*} [MetricSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {a b a' b' : ℝ} (h : a' ≤ b') (hs : slab (E := E) a' b' ⊆ slab a b)
-    (f : HolderSpace α (slab (E := E) a' b') F) :
-    HolderSpace.compLipschitzL _ (LipschitzWith.inclusion hs)
-        (HolderSpace.compLipschitzL _ (lipschitzWith_slabProjIcc (a := a) (b := b) h) f) = f :=
-  HolderSpace.ext fun p ↦ by simp
 
 namespace ParabolicC2HolderSpace
 
@@ -147,6 +108,38 @@ theorem restrictL_euclideanInitialDataCLE_symm_apply (hTT' : (T : ℝ) ≤ T')
   refine Prod.ext rfl (CkHolderSpace.ext fun x ↦ ?_)
   simp [spatialTraceL_apply]
 
+/-- **The solution on a shorter horizon is a restriction.** Let `0 < T ≤ T'` and let the
+coefficients `aⁱʲ`, `bⁱ`, `c` on `ℝⁿ × [0, T]` be the restrictions of `a'ⁱʲ`, `b'ⁱ`, `c'` on
+`ℝⁿ × [0, T']`. The solution of `P u = f`, `u(·, 0) = g` on `ℝⁿ × [0, T]` is the restriction of the
+solution on `ℝⁿ × [0, T']` whose forcing is `f` held constant in time after `T`. As in
+`restrictL_euclideanInitialDataCLE_symm_apply`, `ha` follows from `ha'` and is an argument because
+the isomorphism on `ℝⁿ × [0, T]` takes it. -/
+theorem euclideanInitialDataCLE_symm_apply_eq_restrictL (hTT' : (T : ℝ) ≤ T')
+    {a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ}
+    {b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ}
+    {c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ}
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha' : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    (hra : ∀ i j, HolderSpace.compLipschitzL _
+      (LipschitzWith.inclusion (slab_subset_slab le_rfl hTT')) (a' i j) = a i j)
+    (hrb : ∀ i, HolderSpace.compLipschitzL _
+      (LipschitzWith.inclusion (slab_subset_slab le_rfl hTT')) (b' i) = b i)
+    (hrc : HolderSpace.compLipschitzL _
+      (LipschitzWith.inclusion (slab_subset_slab le_rfl hTT')) c' = c)
+    (f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
+    (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm (f, g) =
+      restrictL le_rfl hTT' hT ((euclideanInitialDataCLE hα₀ hα₁ hT' a' b' c' ha').symm
+        (HolderSpace.compLipschitzL _ (lipschitzWith_slabProjIcc (a := 0) (b := T')
+          T.coe_nonneg) f, g)) := by
+  rw [restrictL_euclideanInitialDataCLE_symm_apply hTT' ha' ha hra hrb hrc,
+    HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc]
+
 /-- **The solution operator grows with the horizon.** Let `0 < T ≤ T'` and let the coefficients
 `aⁱʲ`, `bⁱ`, `c` on `ℝⁿ × [0, T]` be the restrictions of `a'ⁱʲ`, `b'ⁱ`, `c'` on `ℝⁿ × [0, T']`.
 The solution operator `(f, g) ↦ u` of the Cauchy problem on `ℝⁿ × [0, T]` has operator norm at
@@ -178,9 +171,6 @@ theorem norm_euclideanInitialDataCLE_symm_mono (hTT' : (T : ℝ) ≤ T')
   -- Extend the forcing to `ℝⁿ × [0, T']`, constant in time after `T`.
   set f' := HolderSpace.compLipschitzL _
     (lipschitzWith_slabProjIcc (E := EuclideanSpace ℝ ι) (a := 0) (b := T') T.coe_nonneg) f
-  have hf : HolderSpace.compLipschitzL _
-      (LipschitzWith.inclusion (slab_subset_slab le_rfl hTT')) f' = f :=
-    HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc _ _ f
   have hd : ‖((f', g) : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ)‖ ≤ ‖(f, g)‖ := by
     simp only [Prod.norm_def]
@@ -188,7 +178,7 @@ theorem norm_euclideanInitialDataCLE_symm_mono (hTT' : (T : ℝ) ≤ T')
   have h₁ : (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm.toContinuousLinearMap (f, g) =
       restrictL le_rfl hTT' hT (S' (f', g)) := by
     rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-      restrictL_euclideanInitialDataCLE_symm_apply hTT' ha' ha hra hrb hrc, hf]
+      euclideanInitialDataCLE_symm_apply_eq_restrictL hTT' ha' ha hra hrb hrc]
   have h₂ := norm_restrictL_le (le_refl (0 : ℝ)) hTT' hT (S' (f', g))
   have h₃ := S'.le_opNorm (f', g)
   rw [h₁]
@@ -227,30 +217,26 @@ theorem norm_le_of_forall_norm_le_euclideanParabolicOperatorL (hα₀ : 0 < α)
   -- The restricted coefficients are uniformly elliptic with the same constant.
   have ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ :=
-    ha'.imp fun _ h ↦ ⟨h.1, fun p ξ ↦ by
-      simpa [← hra, HolderSpace.compLipschitzL_apply] using h.2 (inclusion _ p) ξ⟩
+    ha'.imp fun _ h ↦
+      ⟨h.1, funext₂ hra ▸ mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩
   set e := euclideanInitialDataCLE hα₀ hα₁ hT a b c ha
   set f := euclideanParabolicOperatorL hα₁.le a b c u
   set g := spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u
-  set f' := HolderSpace.compLipschitzL _
-    (lipschitzWith_slabProjIcc (E := EuclideanSpace ℝ ι) (a := 0) (b := T') T.coe_nonneg) f
-  set u' := (euclideanInitialDataCLE hα₀ hα₁ hT' a' b' c' ha').symm (f', g)
-  have hf : HolderSpace.compLipschitzL _
-      (LipschitzWith.inclusion (slab_subset_slab le_rfl hTT')) f' = f :=
-    HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc _ _ f
-  -- The extended forcing has the same norm as `f`.
-  have hnorm : ‖f'‖ = ‖f‖ := le_antisymm (HolderSpace.norm_compLipschitzL_apply_le _ f)
-    (hf ▸ HolderSpace.norm_compLipschitzL_apply_le _ f')
-  -- By causality, `u` is the restriction of the solution `u'` with the extended forcing.
-  have hu : u = restrictL le_rfl hTT' hT u' := by
-    rw [restrictL_euclideanInitialDataCLE_symm_apply hTT' ha' ha hra hrb hrc, hf]
-    exact (e.symm_apply_apply u).symm.trans (by rw [euclideanInitialDataCLE_apply])
+  -- By causality, `u` is the restriction of the solution `u'` whose forcing is `f` held constant
+  -- in time after `T`.
+  set u' := (euclideanInitialDataCLE hα₀ hα₁ hT' a' b' c' ha').symm
+    (HolderSpace.compLipschitzL _ (lipschitzWith_slabProjIcc (E := EuclideanSpace ℝ ι)
+      (a := 0) (b := T') T.coe_nonneg) f, g)
+  have hu : u = restrictL le_rfl hTT' hT u' :=
+    ((e.symm_apply_apply u).symm.trans (by rw [euclideanInitialDataCLE_apply])).trans
+      (euclideanInitialDataCLE_symm_apply_eq_restrictL hTT' ha' ha hra hrb hrc f g)
   calc ‖u‖ ≤ ‖u'‖ := hu ▸ norm_restrictL_le _ _ _ _
     _ ≤ K * (‖euclideanParabolicOperatorL hα₁.le a' b' c' u'‖ +
         ‖spatialTraceL ⟨0, left_mem_Icc.2 hT'.le⟩ u'‖) := hK u'
     _ = K * (‖f‖ + ‖g‖) := by
         rw [euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply,
-          spatialTraceL_euclideanInitialDataCLE_symm_apply, hnorm]
+          spatialTraceL_euclideanInitialDataCLE_symm_apply,
+          HolderSpace.norm_compLipschitzL_slabProjIcc _ (slab_subset_slab le_rfl hTT')]
 
 /-- **The uniform Schauder constant is nondecreasing in the horizon.** Let `0 < T ≤ T'`, `λ > 0`
 and `K`. If `C` bounds the solution operators of the Cauchy problems on `ℝⁿ × [0, T']` for all
@@ -276,9 +262,7 @@ theorem norm_euclideanInitialDataCLE_symm_le_of_forall_norm_le (hTT' : (T : ℝ)
       C := by
   -- Extend the coefficients to `ℝⁿ × [0, T']`, constant in time after `T`.
   have hL := lipschitzWith_slabProjIcc (E := EuclideanSpace ℝ ι) (a := 0) (b := T') T.coe_nonneg
-  have ha' : ∀ p (ξ : EuclideanSpace ℝ ι), lam * ‖ξ‖ ^ 2 ≤
-      (Matrix.of fun i j ↦ HolderSpace.compLipschitzL _ hL (a i j) p).toQuadraticForm' ξ :=
-    fun p ξ ↦ by simpa [HolderSpace.compLipschitzL_apply] using ha (slabProjIcc _ p) ξ
+  have ha' := mul_norm_sq_le_toQuadraticForm'_compLipschitzL hL ha
   exact (norm_euclideanInitialDataCLE_symm_mono hTT' ⟨lam, hlam, ha'⟩ ⟨lam, hlam, ha⟩
     (fun i j ↦ HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc _ _ (a i j))
     (fun i ↦ HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc _ _ (b i))
