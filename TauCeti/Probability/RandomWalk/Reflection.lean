@@ -12,8 +12,13 @@ public import TauCeti.Probability.RandomWalk.Endpoints
 
 Let `S n = partialSum ξ n` be the position of a simple random walk and let `a` be a natural number.
 Reflecting the steps taken after the walk first reaches level `a` maps the paths of length `n`
-that reach `a` onto themselves and sends the endpoint `S n` to `2 * a - S n`. Since every sign
-vector has the same probability, this gives
+that reach `a` onto themselves and sends the endpoint `S n` to `2 * a - S n`. This gives
+
+* `card_exists_le_sum_and_two_mul_sub`, the counting form: among the sign vectors
+  `ε : Fin n → ℤˣ` whose partial sums reach an integer level `a ≥ 0`, as many have total sum
+  with a property `p` as have total sum whose reflection in `a` has `p`.
+
+Since every sign vector has the same probability, it gives in turn
 
 * `IsSimpleRandomWalk.measure_exists_le_partialSum_and_two_mul_sub`: for every property `p` of
   the endpoint, reaching `a` by time `n` and ending at a point with property `p` has the same
@@ -67,22 +72,28 @@ private theorem reaches_succ_iff {a : ℤ} {x : ℕ → ℤ} {i : ℕ} :
     · exact hr.mono (Nat.le_succ i)
     · exact ⟨i + 1, le_rfl, hak⟩
 
+private theorem reaches_zero_iff {a : ℤ} {x : ℕ → ℤ} : Reaches a x 0 ↔ a ≤ 0 := by
+  simp [Reaches]
+
+/-- A path with steps at most `1` cannot jump over a level: if it first reaches `a` at time
+`i + 1`, then it is exactly at `a` at that time. -/
+private theorem sum_range_succ_eq_of_not_reaches {a : ℤ} {x : ℕ → ℤ} (hx : ∀ i, x i ≤ 1)
+    {i : ℕ} (hi : ¬Reaches a x i) (h : Reaches a x (i + 1)) : ∑ j ∈ range (i + 1), x j = a := by
+  have hlt : ∑ j ∈ range i, x j < a := not_le.1 fun hle ↦ hi ⟨i, le_rfl, hle⟩
+  have hle := (reaches_succ_iff.1 h).resolve_left hi
+  rw [sum_range_succ] at hle ⊢
+  linarith [hx i]
+
 /-- A path with steps at most `1` that reaches a level `a ≥ 0` is exactly at `a` at some time. -/
 private theorem Reaches.exists_eq {a : ℤ} (ha : 0 ≤ a) {x : ℕ → ℤ} (hx : ∀ i, x i ≤ 1) {i : ℕ}
     (h : Reaches a x i) : ∃ k ≤ i, ∑ j ∈ range k, x j = a := by
   induction i with
-  | zero =>
-    obtain ⟨k, hk, hak⟩ := h
-    obtain rfl : k = 0 := by omega
-    exact ⟨0, le_rfl, by simp only [range_zero, sum_empty] at hak ⊢; omega⟩
+  | zero => exact ⟨0, le_rfl, by rw [range_zero, sum_empty]; linarith [reaches_zero_iff.1 h]⟩
   | succ i ih =>
     by_cases hi : Reaches a x i
     · obtain ⟨k, hk, hka⟩ := ih hi
       exact ⟨k, by omega, hka⟩
-    · have hlt : ∑ j ∈ range i, x j < a := not_le.1 fun hle ↦ hi ⟨i, le_rfl, hle⟩
-      have hle := (reaches_succ_iff.1 h).resolve_left hi
-      rw [sum_range_succ] at hle
-      exact ⟨i + 1, le_rfl, by rw [sum_range_succ]; linarith [hx i]⟩
+    · exact ⟨i + 1, le_rfl, sum_range_succ_eq_of_not_reaches hx hi h⟩
 
 /-- Negate every step taken at or after the first time the path reaches `a`. -/
 private def reflectSteps (a : ℤ) (x : ℕ → ℤ) (i : ℕ) : ℤ :=
@@ -96,22 +107,18 @@ private theorem sum_range_reflectSteps {a : ℤ} (ha : 0 ≤ a) {x : ℕ → ℤ
   induction k with
   | zero =>
     split_ifs with h
-    · obtain ⟨k, hk, hak⟩ := h
-      obtain rfl : k = 0 := by omega
-      simp only [range_zero, sum_empty] at hak ⊢
-      omega
+    · rw [range_zero, sum_empty, sum_empty]
+      linarith [reaches_zero_iff.1 h]
     · rfl
   | succ k ih =>
     rw [sum_range_succ, sum_range_succ, ih, reflectSteps]
     by_cases hk : Reaches a x k
     · rw [ite_eq_left hk, ite_eq_left hk, ite_eq_left (hk.mono (Nat.le_succ k))]
       ring
-    · have hlt : ∑ j ∈ range k, x j < a := not_le.1 fun hle ↦ hk ⟨k, le_rfl, hle⟩
-      rw [ite_eq_right hk, ite_eq_right hk]
+    · rw [ite_eq_right hk, ite_eq_right hk]
       split_ifs with hk'
-      · have hle := (reaches_succ_iff.1 hk').resolve_left hk
-        rw [sum_range_succ] at hle
-        linarith [hx k]
+      · rw [← sum_range_succ, sum_range_succ_eq_of_not_reaches hx hk hk']
+        ring
       · rfl
 
 /-- The reflected path reaches `a` at the same times as the original one. -/
@@ -165,14 +172,35 @@ private theorem reflectSigns_reflectSigns {a : ℤ} (ha : 0 ≤ a) {n : ℕ} (ε
   simp only [hr]
   by_cases hi : Reaches a (extendSteps fun j ↦ (ε j : ℤ)) i <;> simp [hi, reflectSigns]
 
-/-- Among the sign vectors whose walk reaches `a ≥ 0` by time `n`, as many end at a point with
-property `p` as end at a point whose reflection in `a` has property `p`. -/
-private theorem card_reaches_and_sum_eq {a : ℤ} (ha : 0 ≤ a) (n : ℕ) (p : ℤ → Prop)
+/-- The sum of the first `k ≤ n` entries of a vector, computed along the vector continued by
+zero steps. -/
+private theorem sum_range_extendSteps {n k : ℕ} (v : Fin n → ℤ) (hk : k ≤ n) :
+    ∑ j ∈ range k, extendSteps v j = ∑ j : Fin n with j.val < k, v j := by
+  symm
+  refine sum_bij (fun j _ ↦ (j : ℕ)) (fun j hj ↦ ?_) (fun _ _ _ _ ↦ Fin.ext) (fun i hi ↦ ?_)
+    fun j _ ↦ ?_
+  · simpa using hj
+  · rw [mem_range] at hi
+    exact ⟨⟨i, by omega⟩, by simpa using hi, rfl⟩
+  · rw [extendSteps, dite_eq_left j.isLt]
+
+/-- **The reflection principle for sign vectors.** Let `a ≥ 0` be an integer. Among the sign
+vectors `ε : Fin n → ℤˣ` whose partial sums `∑_{j < k} ε j` reach `a` for some `k ≤ n`, as many
+have total sum with property `p` as have total sum whose reflection `2 * a - ∑ j, ε j` in `a` has
+property `p`. -/
+theorem card_exists_le_sum_and_two_mul_sub {a : ℤ} (ha : 0 ≤ a) (n : ℕ) (p : ℤ → Prop)
     [DecidablePred p] :
-    #{ε : Fin n → ℤˣ | Reaches a (extendSteps fun j ↦ (ε j : ℤ)) n ∧
-        p (∑ j ∈ range n, extendSteps (fun j ↦ (ε j : ℤ)) j)} =
-      #{ε : Fin n → ℤˣ | Reaches a (extendSteps fun j ↦ (ε j : ℤ)) n ∧
-        p (2 * a - ∑ j ∈ range n, extendSteps (fun j ↦ (ε j : ℤ)) j)} := by
+    #{ε : Fin n → ℤˣ | (∃ k ≤ n, a ≤ ∑ j : Fin n with j.val < k, (ε j : ℤ)) ∧
+        p (∑ j, (ε j : ℤ))} =
+      #{ε : Fin n → ℤˣ | (∃ k ≤ n, a ≤ ∑ j : Fin n with j.val < k, (ε j : ℤ)) ∧
+        p (2 * a - ∑ j, (ε j : ℤ))} := by
+  -- Restate both conditions along the steps continued by zeros.
+  have hreach (ε : Fin n → ℤˣ) : (∃ k ≤ n, a ≤ ∑ j : Fin n with j.val < k, (ε j : ℤ)) ↔
+      Reaches a (extendSteps fun j ↦ (ε j : ℤ)) n :=
+    exists_congr fun k ↦ and_congr_right fun hk ↦ by rw [sum_range_extendSteps _ hk]
+  have hsum (ε : Fin n → ℤˣ) :
+      ∑ j, (ε j : ℤ) = ∑ j ∈ range n, extendSteps (fun j ↦ (ε j : ℤ)) j := by
+    rw [sum_range_extendSteps _ le_rfl, filter_true_of_mem fun (j : Fin n) _ ↦ j.isLt]
   -- The reflection `reflectSigns a` is an involution exchanging the two sets.
   have hmaps (q : ℤ → ℤ) (ε : Fin n → ℤˣ)
       (hε : Reaches a (extendSteps fun j ↦ (ε j : ℤ)) n ∧
@@ -186,10 +214,10 @@ private theorem card_reaches_and_sum_eq {a : ℤ} (ha : 0 ≤ a) (n : ℕ) (p : 
   refine card_nbij' (reflectSigns a) (reflectSigns a) ?_ ?_
     (fun ε _ ↦ reflectSigns_reflectSigns ha ε) (fun ε _ ↦ reflectSigns_reflectSigns ha ε)
   · intro ε hε
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hε ⊢
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, hreach, hsum] at hε ⊢
     exact hmaps id ε hε
   · intro ε hε
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hε ⊢
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, hreach, hsum] at hε ⊢
     simpa only [sub_sub_cancel] using hmaps (fun s ↦ 2 * a - s) ε hε
 
 /-! ### The reflection principle -/
@@ -197,9 +225,9 @@ private theorem card_reaches_and_sum_eq {a : ℤ} (ha : 0 ≤ a) (n : ℕ) (p : 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
 omit [MeasurableSpace Ω] in
-private theorem sum_range_extendSteps (ω : Ω) {n k : ℕ} (hk : k ≤ n) :
-    ∑ j ∈ range k, extendSteps (fun i : Fin n ↦ ξ i ω) j = partialSum ξ k ω := by
-  rw [partialSum_apply]
+private theorem partialSum_eq_sum_fin (ω : Ω) {n k : ℕ} (hk : k ≤ n) :
+    partialSum ξ k ω = ∑ j : Fin n with j.val < k, ξ j ω := by
+  rw [← sum_range_extendSteps (fun j : Fin n ↦ ξ j ω) hk, partialSum_apply]
   refine sum_congr rfl fun j hj ↦ ?_
   rw [extendSteps, dite_eq_left (by rw [mem_range] at hj; omega)]
 
@@ -215,16 +243,17 @@ theorem IsSimpleRandomWalk.measure_exists_le_partialSum_and_two_mul_sub
   -- Both events are events about the vector of the first `n` steps.
   have hset (q : ℤ → Prop) :
       {ω | (∃ k ≤ n, (a : ℤ) ≤ partialSum ξ k ω) ∧ q (partialSum ξ n ω)} =
-        {ω | (fun i : Fin n ↦ ξ i ω) ∈ {v : Fin n → ℤ | Reaches a (extendSteps v) n ∧
-          q (∑ j ∈ range n, extendSteps v j)}} := by
+        {ω | (fun i : Fin n ↦ ξ i ω) ∈ {v : Fin n → ℤ |
+          (∃ k ≤ n, (a : ℤ) ≤ ∑ j : Fin n with j.val < k, v j) ∧ q (∑ j, v j)}} := by
     ext ω
-    simp only [Set.mem_ofPred_eq, Reaches, sum_range_extendSteps ω le_rfl]
+    simp only [Set.mem_ofPred_eq]
+    rw [partialSum_eq_sum_fin (n := n) ω le_rfl, filter_true_of_mem fun (j : Fin n) _ ↦ j.isLt]
     refine and_congr_left' (exists_congr fun k ↦ and_congr_right fun hk ↦ ?_)
-    rw [sum_range_extendSteps ω hk]
+    rw [partialSum_eq_sum_fin ω hk]
   rw [hset p, hset fun s ↦ p (2 * a - s), h.measure_steps_mem_eq_card,
     h.measure_steps_mem_eq_card]
   simp only [Set.mem_ofPred_eq]
-  rw [card_reaches_and_sum_eq (Int.natCast_nonneg a)]
+  rw [card_exists_le_sum_and_two_mul_sub (Int.natCast_nonneg a)]
 
 /-- **The reflection principle** (Durrett, Theorem 4.9.1). For natural numbers `n` and `a` and
 an integer `b ≤ a`, the probability that the walk reaches `a` by time `n` and ends at `b` is the
