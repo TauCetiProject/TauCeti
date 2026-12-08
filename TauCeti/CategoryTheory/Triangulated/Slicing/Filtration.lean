@@ -19,15 +19,17 @@ closed under isomorphisms and extensions holds for every step `Eᵢ` whose earli
 factor has it (`TauCeti.HNFiltration.prop_of_forall_factor`).
 
 For a filtration with respect to the slices of a slicing `s`, the orthogonals of a slice are such
-properties. This file derives from them the vanishing and nonvanishing of maps between the steps,
-the factors and the slices, from which the extreme phases of an object are built
-(`TauCeti.Slicing.phiPlus`, `TauCeti.Slicing.phiMinus`).
+properties. They give the vanishing and nonvanishing of maps between the steps, the factors and the
+slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
+`TauCeti.Slicing.phiMinus` with the first and last phases of any filtration.
 
 ## Main results
 
-* `TauCeti.Slicing.rightOrthogonal_of_phase_lt`, `TauCeti.Slicing.leftOrthogonal_of_lt_phase`:
-  an object with a filtration whose phases all lie below `φ` receives no nonzero map from `P φ`,
-  and one whose phases all lie above `φ` has no nonzero map to `P φ`.
+* `TauCeti.Slicing.rightOrthogonal_obj_of_phase_lt`,
+  `TauCeti.Slicing.leftOrthogonal_obj_of_lt_phase`: a step `Eᵢ` whose earlier factors all have
+  phase below `φ` receives no nonzero map from `P φ`, and one whose earlier factors all have phase
+  above `φ` has no nonzero map to `P φ`. `TauCeti.Slicing.rightOrthogonal_of_phase_lt` and
+  `TauCeti.Slicing.leftOrthogonal_of_lt_phase` state this for `E` and all of its factors.
 * `TauCeti.Slicing.mor₂_comp_injective`, `TauCeti.Slicing.comp_mor_injective`: in a
   distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on a map of a filtration, precomposition with
   `Eᵢ₊₁ → Aᵢ` is injective on maps to objects of `P ψ` with `ψ < φᵢ + 1`, and postcomposition
@@ -82,17 +84,33 @@ namespace Slicing
 
 variable (s : Slicing C) {E : C}
 
+/-- A step `Eᵢ` of a Harder–Narasimhan filtration for the slices of `s` whose factors
+`A₀, …, Aᵢ₋₁` all have phase less than `φ` is right orthogonal to `P φ`: it receives no nonzero
+map from an object of `P φ`. -/
+theorem rightOrthogonal_obj_of_phase_lt (F : HNFiltration s.P E) (i : Fin (F.n + 1)) {φ : ℝ}
+    (h : ∀ j : Fin F.n, j.castSucc < i → F.phase j < φ) : (s.P φ).rightOrthogonal (F.obj i) :=
+  F.prop_obj_of_forall_factor _ i fun j hj _ f hA ↦ s.hom_eq_zero (h j hj) hA (F.mem_factor j) f
+
+/-- A step `Eᵢ` of a Harder–Narasimhan filtration for the slices of `s` whose factors
+`A₀, …, Aᵢ₋₁` all have phase greater than `φ` is left orthogonal to `P φ`: it has no nonzero map
+to an object of `P φ`. -/
+theorem leftOrthogonal_obj_of_lt_phase (F : HNFiltration s.P E) (i : Fin (F.n + 1)) {φ : ℝ}
+    (h : ∀ j : Fin F.n, j.castSucc < i → φ < F.phase j) : (s.P φ).leftOrthogonal (F.obj i) :=
+  F.prop_obj_of_forall_factor _ i fun j hj _ f hB ↦ s.hom_eq_zero (h j hj) (F.mem_factor j) hB f
+
 /-- An object with a Harder–Narasimhan filtration for the slices of `s` whose phases are all less
 than `φ` is right orthogonal to `P φ`: it receives no nonzero map from an object of `P φ`. -/
 theorem rightOrthogonal_of_phase_lt (F : HNFiltration s.P E) {φ : ℝ} (h : ∀ j, F.phase j < φ) :
     (s.P φ).rightOrthogonal E :=
-  F.prop_of_forall_factor _ fun j _ f hA ↦ s.hom_eq_zero (h j) hA (F.mem_factor j) f
+  (s.P φ).rightOrthogonal.prop_of_iso F.isoTop
+    (s.rightOrthogonal_obj_of_phase_lt F _ fun j _ ↦ h j)
 
 /-- An object with a Harder–Narasimhan filtration for the slices of `s` whose phases are all
 greater than `φ` is left orthogonal to `P φ`: it has no nonzero map to an object of `P φ`. -/
 theorem leftOrthogonal_of_lt_phase (F : HNFiltration s.P E) {φ : ℝ} (h : ∀ j, φ < F.phase j) :
     (s.P φ).leftOrthogonal E :=
-  F.prop_of_forall_factor _ fun j _ f hB ↦ s.hom_eq_zero (h j) (F.mem_factor j) hB f
+  (s.P φ).leftOrthogonal.prop_of_iso F.isoTop
+    (s.leftOrthogonal_obj_of_lt_phase F _ fun j _ ↦ h j)
 
 /-- In a distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on the map `Eᵢ → Eᵢ₊₁` of a
 Harder–Narasimhan filtration for the slices of `s`, precomposition with `Eᵢ₊₁ → Aᵢ` is injective
@@ -106,10 +124,9 @@ theorem mor₂_comp_injective (F : HNFiltration s.P E) (i : Fin F.n)
   obtain ⟨v, hv⟩ := Triangle.yoneda_exact₃ _ hT (f₁ - f₂) (by simpa [sub_eq_zero] using h)
   -- `Eᵢ` has the factors `A₀, …, Aᵢ₋₁`, of phases `φⱼ > φᵢ > ψ - 1`, so it has no nonzero map to
   -- `B⟦-1⟧ ∈ P (ψ - 1)`; shifting by `-1`, `Eᵢ⟦1⟧` has no nonzero map to `B`
-  have hE : (s.P (ψ + ((-1 : ℤ) : ℝ))).leftOrthogonal (F.obj i.castSucc) :=
-    F.prop_obj_of_forall_factor _ _ fun j hj _ f hY ↦ s.hom_eq_zero (φ₁ := F.phase j)
-      (by have := F.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 hj); push_cast; linarith)
-      (F.mem_factor j) hY f
+  have hE := s.leftOrthogonal_obj_of_lt_phase F i.castSucc (φ := ψ + ((-1 : ℤ) : ℝ))
+    fun j hj ↦ by
+      have := F.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 hj); push_cast; linarith
   have hv0 : v = 0 := by
     rw [← (shiftFunctor C (-1 : ℤ)).map_eq_zero_iff]
     exact (s.P _).leftOrthogonal.prop_of_iso (shiftShiftNeg _ (1 : ℤ)).symm hE _
@@ -148,8 +165,7 @@ private theorem exists_hom_from_factor_zero_to_obj_ne_zero (F : HNFiltration s.P
   | succ i ih =>
     by_cases h0 : i = 0
     · subst h0
-      exact ⟨e.inv, fun h ↦ F.not_isZero_factor 0 ((IsZero.iff_id_eq_zero _).2
-        (by rw [← e.inv_hom_id, h, zero_comp]))⟩
+      exact ⟨e.inv, fun h ↦ F.not_isZero_factor 0 (IsZero.of_mono_eq_zero _ h)⟩
     obtain ⟨f, hf⟩ := ih (Fin.castSucc_pos_iff.2 (Fin.pos_iff_ne_zero.2 h0))
     exact ⟨f ≫ F.mor i, fun h ↦ hf (s.comp_mor_injective F i
       (by linarith [F.phase_le_phase_zero i]) (F.mem_factor 0) (by simpa using h))⟩

@@ -147,6 +147,10 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
   not_isZero_factor _ := hA'
   mem_factor _ := hA
 
+/-- The one-factor filtration of a nonzero object has a factor. -/
+instance {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : NeZero (single hA hA').n :=
+  ⟨by simp⟩
+
 /-- The step `E₁` of a Harder–Narasimhan filtration with a factor is isomorphic to the first
 factor `A₀`. -/
 lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) [NeZero F.n] :
@@ -209,6 +213,11 @@ lemma shift_phase_cast (F : HNFiltration P E) (a : ℤ)
     (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
     (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
   (rfl)
+
+/-- A shifted filtration has as many factors as the original. -/
+instance (F : HNFiltration P E) [NeZero F.n] (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) : NeZero (F.shift a hP).n :=
+  ⟨by simpa using NeZero.ne F.n⟩
 
 end HNFiltration
 

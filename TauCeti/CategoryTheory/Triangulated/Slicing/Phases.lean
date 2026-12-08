@@ -211,14 +211,12 @@ theorem hom_eq_zero_of_lt_phiMinus {φ : ℝ} {B : C} (hB : s.P φ B) (h : φ < 
   by_contra fun hf ↦ (s.phiMinus_le_of_hom_ne_zero hB hf).not_gt h
 
 /-- A nonzero object of `P φ` has `φ⁺(E) = φ`. -/
-theorem phiPlus_eq_of_mem {φ : ℝ} (hE : ¬ IsZero E) (h : s.P φ E) : s.phiPlus E = φ := by
-  have : NeZero (HNFiltration.single h hE).n := ⟨by simp⟩
-  exact (s.phiPlus_eq_phase (HNFiltration.single h hE)).trans (HNFiltration.single_phase ..)
+theorem phiPlus_eq_of_mem {φ : ℝ} (hE : ¬ IsZero E) (h : s.P φ E) : s.phiPlus E = φ :=
+  (s.phiPlus_eq_phase (HNFiltration.single h hE)).trans (HNFiltration.single_phase ..)
 
 /-- A nonzero object of `P φ` has `φ⁻(E) = φ`. -/
-theorem phiMinus_eq_of_mem {φ : ℝ} (hE : ¬ IsZero E) (h : s.P φ E) : s.phiMinus E = φ := by
-  have : NeZero (HNFiltration.single h hE).n := ⟨by simp⟩
-  exact (s.phiMinus_eq_phase (HNFiltration.single h hE)).trans (HNFiltration.single_phase ..)
+theorem phiMinus_eq_of_mem {φ : ℝ} (hE : ¬ IsZero E) (h : s.P φ E) : s.phiMinus E = φ :=
+  (s.phiMinus_eq_phase (HNFiltration.single h hE)).trans (HNFiltration.single_phase ..)
 
 /-- An object has `φ⁻(E) = φ⁺(E)` exactly when it lies in some slice `P φ`, that is, for nonzero
 `E`, when `E` is semistable. For nonzero `E` the phase `φ` is then `φ⁺(E)`
@@ -246,22 +244,17 @@ theorem P_iff_phiMinus_eq_and_phiPlus_eq (hE : ¬ IsZero E) {φ : ℝ} :
 @[simp]
 theorem phiPlus_shift (hE : ¬ IsZero E) (n : ℤ) : s.phiPlus (E⟦n⟧) = s.phiPlus E + n := by
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
-  have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + n) (X⟦n⟧) := fun φ X ↦ (s.shift_int_iff φ _ X).2
   have := NeZero.of_pos (F.n_pos hE)
-  have := NeZero.of_pos ((F.shift n hP).n_pos fun h ↦
-    hE (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C n) _ h))
-  rw [s.phiPlus_eq_phase (F.shift n hP), s.phiPlus_eq_phase F, F.shift_phase_cast,
-    (Fin.cast_eq_zero _ _).2 rfl]
+  rw [s.phiPlus_eq_phase (F.shift n fun φ X ↦ (s.shift_int_iff φ _ X).2), s.phiPlus_eq_phase F,
+    F.shift_phase_cast, (Fin.cast_eq_zero _ _).2 rfl]
 
 /-- Shifting a nonzero object by `n` adds `n` to `φ⁻`. -/
 @[simp]
 theorem phiMinus_shift (hE : ¬ IsZero E) (n : ℤ) : s.phiMinus (E⟦n⟧) = s.phiMinus E + n := by
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
-  have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + n) (X⟦n⟧) := fun φ X ↦ (s.shift_int_iff φ _ X).2
   have := NeZero.of_pos (F.n_pos hE)
-  have := NeZero.of_pos ((F.shift n hP).n_pos fun h ↦
-    hE (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C n) _ h))
-  rw [s.phiMinus_eq_phase (F.shift n hP), s.phiMinus_eq_phase F, F.shift_phase_cast, Fin.cast_top]
+  rw [s.phiMinus_eq_phase (F.shift n fun φ X ↦ (s.shift_int_iff φ _ X).2), s.phiMinus_eq_phase F,
+    F.shift_phase_cast, Fin.cast_top]
 
 /-- For a distinguished triangle `A → E → B → A⟦1⟧` with `E` nonzero,
 `φ⁺(E) ≤ max (φ⁺(A)) (φ⁺(B))`. -/
