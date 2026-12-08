@@ -704,7 +704,7 @@ normalization of the additive Haar measure `mu`, such that the following holds. 
 measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`,
 `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be measurable with `‖b‖ ≤ β` and
 `|c| ≤ γ` on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` with
-`u ≥ 0` almost everywhere. Then on every ball with `B(x₀, 16√n r) ⊆ Ω`, `βr ≤ σλ` and
+`u ≥ 0` almost everywhere. Then on every ball with `B(x₀, 4r) ⊆ Ω`, `βr ≤ σλ` and
 `γr² ≤ σλ`,
 
 `u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`,
@@ -724,7 +724,7 @@ theorem exists_ae_ae_value_le_mul_value_lowerOrder [Nonempty ι]
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) →
       (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
-      ball x₀ (16 * √(Fintype.card ι) * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ (4 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       beta * r ≤ σ * lam → gamma * r ^ 2 ≤ σ * lam →
       ∀ᵐ x ∂mu.restrict (ball x₀ r), ∀ᵐ y ∂mu.restrict (ball x₀ r),
         W1p.value u y ≤ C * W1p.value u x := by
@@ -810,7 +810,7 @@ ratio and a bound `σ` for `βR/λ` and `γR²/λ`. There is `C > 0`, depending 
 holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with
 constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be measurable with
 `‖b‖ ≤ β` and `0 ≤ c ≤ γ` on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`. If `B' = B(x₀, 16√n R) ⊆ Ω`, `f ∈ Lʳ(B')`,
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`. If `B' = B(x₀, 4R) ⊆ Ω`, `f ∈ Lʳ(B')`,
 `F ∈ L^q(B'; ℝⁿ)`, `u ≥ 0` almost everywhere on `B'`, `βR ≤ σλ` and `γR² ≤ σλ`, then
 
 `u(y) ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`
@@ -830,19 +830,19 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) →
-      MemLp f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
-      MemLp F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
+      MemLp f r (mu.restrict (ball x₀ (4 * R))) →
+      MemLp F q (mu.restrict (ball x₀ (4 * R))) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
           ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      (∀ᵐ x ∂mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)), 0 ≤ W1p.value u x) →
-      ball x₀ (16 * √(Fintype.card ι) * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ᵐ x ∂mu.restrict (ball x₀ (4 * R)), 0 ≤ W1p.value u x) →
+      ball x₀ (4 * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       beta * R ≤ σ * lam → gamma * R ^ 2 ≤ σ * lam →
       ∀ᵐ x ∂mu.restrict (ball x₀ R), ∀ᵐ y ∂mu.restrict (ball x₀ R),
         W1p.value u y ≤ C * (W1p.value u x + (R ^ (2 - (Fintype.card ι : ℝ) / r) *
-            (eLpNorm f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal +
+            (eLpNorm f r (mu.restrict (ball x₀ (4 * R)))).toReal +
           R ^ (1 - (Fintype.card ι : ℝ) / q) *
-            (eLpNorm F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal) /
+            (eLpNorm F q (mu.restrict (ball x₀ (4 * R)))).toReal) /
           lam) := by
   obtain ⟨C, hC, hH⟩ :=
     PDE.exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence (mu := mu)
