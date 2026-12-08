@@ -231,20 +231,13 @@ private theorem skeletonToJoin_joinToSkeleton (hk : ∀ i, k i ≠ 0)
   have hnorm : ‖(joinToSkeleton hk x).val.val i‖ = x.val ⟨i, ζ₀⟩ ^ (k i : ℝ)⁻¹ := by
     rw [hz, norm_mul, Complex.norm_of_nonneg hw,
       Complex.norm_eq_one_of_mem_rootsOfUnity ζ₀.property, mul_one]
-  rw [skeletonToJoin_val_apply, skeletonWeight]
-  dsimp only
-  rw [hnorm, hz]
-  split_ifs with hc
-  · rw [Real.rpow_inv_natCast_pow (Realization.nonneg _ x _) (hk i)]
-    rcases eq_or_ne ζ ζ₀ with rfl | hζ
-    · rfl
-    rcases eq_or_ne (x.val ⟨i, ζ₀⟩) 0 with h0 | h0
-    · rw [h0, h ζ hζ]
-    · exact absurd (rootsOfUnity_eq_of_mul_eq_mul (Real.rpow_pos_of_pos
-        ((Realization.nonneg _ x _).lt_of_ne' h0) _).ne' hc).symm hζ
-  · rcases eq_or_ne ζ ζ₀ with rfl | hζ
-    · exact absurd rfl hc
-    · exact (h ζ hζ).symm
+  have h₀ : (joinToSkeleton hk x).val.val i =
+      ‖(joinToSkeleton hk x).val.val i‖ * ((ζ₀ : ℂˣ) : ℂ) := by
+    rw [hnorm, ← hz]
+  rw [skeletonToJoin_val_apply]
+  rcases eq_or_ne ζ ζ₀ with rfl | hζ
+  · rw [skeletonWeight_of_eq h₀, hnorm, Real.rpow_inv_natCast_pow (Realization.nonneg _ x _) (hk i)]
+  · rw [skeletonWeight_eq_zero_of_ne hk _ h₀ hζ, h ζ hζ]
 
 /-! ### The homeomorphism -/
 
