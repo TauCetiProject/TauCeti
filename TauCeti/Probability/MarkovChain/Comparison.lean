@@ -133,10 +133,11 @@ theorem IsPathFlow.edgeLoad_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
       intro l hl
       have hnot : (z, w) ∉ l.consecutivePairs := fun he => by
         have h := ((hν x y hpos).1 l hl).1.conductance_pos he
-        simpa only [hzw, lt_self_iff_false] using h
+        simp only [hzw, lt_self_iff_false] at h
       simp [List.count_eq_zero_of_not_mem hnot]
     rw [hsum, mul_zero]
 
+omit [MeasurableSpace S] in
 private theorem sum_consecutivePairs_eq [DecidableEq S] (f : S → ℝ) (l : List S) :
     (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum =
       ∑ z, ∑ w, (l.consecutivePairs.count (z, w) : ℝ) * (f w - f z) ^ 2 := by
@@ -165,8 +166,8 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
       ∑ z, ∑ w, (f w - f z) ^ 2 * (π'.real {x} * (κ' x).real {y} *
         (ν x y).sum (fun l r =>
           r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ))) := by
-    simp_rw [sum_consecutivePairs_eq, Finset.mul_sum, Finsupp.sum_finsetSum_comm,
-      Finsupp.mul_sum]
+    simp_rw [sum_consecutivePairs_eq, Finset.mul_sum,
+      (Finsupp.sum_finsetSum_comm (N := ℝ)), Finsupp.mul_sum]
     refine Finset.sum_congr rfl fun z _ => Finset.sum_congr rfl fun w _ => ?_
     apply Finsupp.sum_congr
     intro l _
