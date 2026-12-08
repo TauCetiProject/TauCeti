@@ -170,7 +170,6 @@ theorem greedyError_add_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ :
     greedyError K g (N + k) ≤ √2 * γ⁻¹ * (greedyError K g (N + 1) ^ ((m : ℝ) / k) *
       kolmogorovWidth K m ^ (((k : ℝ) - m) / k)) := by
   have hk : 0 < k := hm.trans hmk
-  have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
   have hdm := kolmogorovWidth_nonneg K m
   have hσ1_nonneg := greedyError_nonneg K g (N + 1)
   have hσ := greedyError_nonneg K g (N + k)
@@ -181,14 +180,7 @@ theorem greedyError_add_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ :
       γ⁻¹ ^ (2 * k) * (2 : ℝ) ^ k * greedyError K g (N + 1) ^ (2 * m) *
         kolmogorovWidth K m ^ (2 * (k - m)) := by
     refine hprod.trans ?_
-    have hcoef : ((k : ℝ) / m) ^ m * ((k : ℝ) / (k - m)) ^ (k - m) ≤ (2 : ℝ) ^ k := by
-      have heq := congrArg (fun x : ℝ ↦ x⁻¹)
-        (pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hmk.le)
-      rw [mul_inv, ← inv_pow, inv_div, ← inv_pow, one_sub_div hk', inv_div,
-        Real.exp_neg, inv_inv] at heq
-      rw [heq, ← Real.exp_log (by norm_num : (0 : ℝ) < 2), ← Real.exp_natCast_mul]
-      exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left Real.binEntropy_le_log_two
-        (Nat.cast_nonneg k))
+    have hcoef := div_pow_mul_div_sub_pow_le_two_pow hmk.le
     gcongr
   -- Take the positive (2k)-th root; the width powers simplify to the interpolation exponents.
   rw [← pow_mul] at hup
