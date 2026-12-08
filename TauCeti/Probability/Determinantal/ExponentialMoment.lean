@@ -84,7 +84,7 @@ theorem lintegral_descFactorial_count (h : IsDeterminantal P N K μ) (hW : Measu
         ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ) := by
   have := h.lintegral_factorialCountMoment (fun _ : Fin 1 ↦ W) (fun _ : Fin n ↦ 0)
     (fun _ ↦ hW) (fun _ ↦ hWc) Subsingleton.pairwise
-  simpa [PointMeasure.factorialCountMoment_def] using this
+  simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin] using this
 
 /-- **The factorial moments of the count of a bounded window**, in real form:
 `𝔼 N(W)^{(n)} = ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ` as Bochner integrals. No integrability is assumed:
@@ -113,7 +113,8 @@ theorem lintegral_descFactorial_count_le_pow [SigmaFinite μ] (h : IsDeterminant
       (∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ) ^ n := by
   have := h.lintegral_factorialCountMoment_le_prod hK (fun _ : Fin 1 ↦ W) (fun _ : Fin n ↦ 0)
     (fun _ ↦ hW) (fun _ ↦ hWc) Subsingleton.pairwise
-  simpa [PointMeasure.factorialCountMoment_def] using this
+  simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin, Fin.prod_const]
+    using this
 
 /-- **Exponential moments of counts**: for an almost everywhere positive semidefinite kernel whose
 diagonal has finite integral `Λ(W) = ∫_W K x x dμ` over a bounded window `W`,
