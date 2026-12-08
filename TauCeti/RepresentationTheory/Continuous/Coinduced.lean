@@ -19,6 +19,11 @@ invariants of `π`, but a sum of evaluations over a transversal of a finite-inde
 as soon as `f` is invariant under right translation by `U`: left multiplication by `g` permutes the
 cosets of `U`, and right translation by `U` absorbs the change of representatives.
 
+When the action map `G × V → V` is jointly continuous, Mathlib's `coindEquivCoind₁` identifies
+both `π.coind₁` and the coinduction of the trivial representation on `V` with coinduction from the
+trivial group. Composing the two gives the untwisting `F ↦ (x ↦ π x⁻¹ (F x))`, which turns the
+action `F ↦ (x ↦ π g (F (g⁻¹ x)))` of `π.coind₁` into left translation.
+
 An intertwining map `f` into `σ.coind₁` is determined by its values at `1`, since equivariance
 gives `f v x = σ x (f (π x⁻¹ v) 1)`. Conversely a linear map `φ : V → W`, not assumed equivariant,
 spreads to the intertwining map `v ↦ (x ↦ σ x (φ (π x⁻¹ v)))` into `σ.coind₁` whose value at `1`
@@ -30,6 +35,9 @@ representations, the adjunction itself is `TauCeti.smoothDiscreteResCoindAdjunct
 
 ## Main definitions
 
+* `ContRepresentation.coind₁EquivTrivial`: if the action map is jointly continuous, the untwisting
+  `F ↦ (x ↦ π x⁻¹ (F x))` is an equivalence of `π.coind₁` with the coinduction of the trivial
+  representation on `V`.
 * `ContRepresentation.coind₁Lift`: the intertwining map into `σ.coind₁` spread from a linear map.
 
 ## Main results
@@ -68,6 +76,33 @@ theorem sum_apply_out_mem_invariants {π : ContRepresentation R G V} {f : C(G, V
   rw [hπ]
   exact (QuotientGroup.apply_out_smul (f := fun y ↦ f y)
     (fun y _ hu ↦ TauCeti.mem_rightTranslationStabilizer.mp (hU hu) y) g q).symm
+
+/-- **Untwisting the coinduction.** If the action map `G × V → V` of `π` is jointly continuous,
+twisting by `π` itself, `F ↦ (x ↦ π x⁻¹ (F x))`, is an equivalence of `π.coind₁`, on which `g`
+acts by `F ↦ (x ↦ π g (F (g⁻¹ x)))`, with the coinduction of the trivial representation, on which
+`g` acts by left translation. -/
+def coind₁EquivTrivial (π : ContRepresentation R G V)
+    (hπ : Continuous fun gv : G × V ↦ π gv.1 gv.2) :
+    π.coind₁.Equiv (trivial R G V).coind₁ :=
+  (coindEquivCoind₁ π hπ).symm.trans (coindEquivCoind₁ (trivial R G V) (by simpa using
+    continuous_snd))
+
+variable {π : ContRepresentation R G V} {hπ : Continuous fun gv : G × V ↦ π gv.1 gv.2}
+
+/-- The untwisting evaluates to `π x⁻¹ (F x)` at `x`. -/
+@[simp]
+theorem coind₁EquivTrivial_apply_apply (F : C(G, V)) (x : G) :
+    π.coind₁EquivTrivial hπ F x = π x⁻¹ (F x) := by
+  rw [coind₁EquivTrivial, Equiv.trans_apply]
+  simp [coindLEquivCoind₁, coindEquivCoind₁, ← ContinuousLinearEquiv.coe_symm_toLinearEquiv]
+
+/-- The inverse of the untwisting evaluates to `π x (F x)` at `x`. -/
+@[simp]
+theorem coind₁EquivTrivial_symm_apply_apply (F : C(G, V)) (x : G) :
+    (π.coind₁EquivTrivial hπ).symm F x = π x (F x) := by
+  have h := congr($((π.coind₁EquivTrivial hπ).apply_symm_apply F) x)
+  rw [coind₁EquivTrivial_apply_apply] at h
+  rw [← h, apply_inv_apply]
 
 end ContRepresentation
 
