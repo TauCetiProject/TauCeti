@@ -14,8 +14,9 @@ public import TauCeti.CategoryTheory.Filtered.ArrowClosure
 # Ordinal assembly of cofiltered limits
 
 Let `C` be a cofiltered category and let `s : ι →o Set (Arrow C)` be a monotone family of sets
-of arrows indexed by a directed preorder. Each `s i` spans the cofiltered subcategory
-`(s i).CofilteredArrowClosureCat` of `C`, which is not full in general. When every arrow of `C`
+of arrows indexed by a directed preorder. Each `s i` spans the subcategory
+`(s i).CofilteredArrowClosureCat` of `C`, which is cofiltered or empty (cofiltered when `s i` is
+nonempty) and not full in general. When every arrow of `C`
 lies in the closure of some `s i`, the limit of a diagram `F : C ⥤ D` is the limit, over `ιᵒᵖ`,
 of the limits of `F` restricted to these subcategories: the cone
 `TauCeti.Cofiltered.assemblyCone s F`, with legs `limit.pre`, over the diagram
@@ -74,8 +75,12 @@ noncomputable abbrev stageLimits : ιᵒᵖ ⥤ D where
   map h := limit.pre _ (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h.unop.le))
   map_id i := limit.hom_ext (F := (s i.unop).cofilteredArrowClosureι ⋙ F) fun X ↦
     (limit.pre_π _ _ X).trans (Category.id_comp _).symm
-  map_comp {i _ k} h h' :=
-    (limit.pre_pre (h := (inferInstance : HasLimit ((s k.unop).cofilteredArrowClosureι ⋙ F)))
+  map_comp {i j _} h h' :=
+    -- Instance search does not see two inclusions `ιOfLE` followed by the inclusion of stage `i`
+    -- as the inclusion of stage `k`, though they are equal by `rfl`; the instance for one
+    -- inclusion into stage `j` supplies the limit through that definitional equality.
+    (limit.pre_pre (h := hasLimit_cofilteredArrowClosureιOfLE_comp (t := s j.unop)
+        (s.apply_mono le_rfl h'.unop.le) F)
       ((s i.unop).cofilteredArrowClosureι ⋙ F)
       (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h.unop.le))
       (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h'.unop.le))).symm
@@ -224,6 +229,14 @@ noncomputable def ordinalAssemblyIsLimit [Preorder ι] [IsDirectedOrder ι]
     IsLimit (assemblyCone (ordinalAssembly e) F) :=
   assemblyIsLimit _ F (exists_mem_cofilteredArrowClosure_ordinalAssembly e he)
 
+/-- A closed initial segment has at most one element more than the open one, so it has at most
+`max ℵ₀ #(Iio a)` elements. -/
+private theorem mk_Iic_le_max_aleph0_mk_Iio [PartialOrder ι] (a : ι) :
+    #(Set.Iic a) ≤ max ℵ₀ #(Set.Iio a) := by
+  rw [← Set.insert_Iio]
+  refine mk_insert_le.trans ((add_le_max _ _).trans_eq ?_)
+  rw [max_assoc, max_eq_right one_le_aleph0, max_comm]
+
 /-- Stage `a` of the ordinal assembly has at most `max ℵ₀ #(Iio a)` objects and arrows
 together. -/
 theorem ordinalAssembly_cardinal_le [PartialOrder ι] (a : ι) :
@@ -231,14 +244,11 @@ theorem ordinalAssembly_cardinal_le [PartialOrder ι] (a : ι) :
       #(Arrow (ordinalAssembly e a).CofilteredArrowClosureCat)) ≤
       max ℵ₀ (lift.{max u v} #(Set.Iio a)) := by
   set S := ordinalAssembly e a
+  -- The generators `S = e '' Iic a` number at most `max ℵ₀ #(Iio a)`.
   have hS : lift.{w} (max ℵ₀ #S) ≤ max ℵ₀ (lift.{max u v} #(Set.Iio a)) := by
-    rw [lift_max, lift_aleph0]
-    refine (max_le_max le_rfl (mk_image_le_lift (f := e) (s := Set.Iic a))).trans ?_
-    rw [← Set.insert_Iio]
-    refine (max_le_max le_rfl (lift_le.2 mk_insert_le)).trans ?_
-    rw [lift_add, lift_one]
-    refine max_le (le_max_left _ _) ((add_le_max _ _).trans (max_le (max_le (le_max_right _ _)
-      (one_le_aleph0.trans (le_max_left _ _))) (le_max_left _ _)))
+    have h := lift_le.{max u v}.2 (mk_Iic_le_max_aleph0_mk_Iio a)
+    rw [lift_max, lift_aleph0] at h ⊢
+    exact max_le (le_max_left _ _) (mk_image_le_lift.trans h)
   refine (lift_le.2 (add_le_of_le (le_max_left _ _) ?_ ?_)).trans hS
   · exact Set.lift_mk_cofilteredArrowClosureCat_le S
   · exact Set.mk_arrow_cofilteredArrowClosureCat_le S

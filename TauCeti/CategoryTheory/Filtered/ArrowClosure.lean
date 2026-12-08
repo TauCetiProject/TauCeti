@@ -276,7 +276,7 @@ def cofilteredArrowClosureHom : MorphismProperty s.cofilteredArrowClosureObj.Ful
 
 /-- An object lies in `s.cofilteredArrowClosureObj` when its identity lies in the closure. -/
 @[simp]
-theorem mem_cofilteredArrowClosureObj_iff {X : C} :
+theorem cofilteredArrowClosureObj_iff {X : C} :
     s.cofilteredArrowClosureObj X ↔ Arrow.mk (𝟙 X) ∈ s.cofilteredArrowClosure :=
   Iff.rfl
 
@@ -316,7 +316,7 @@ the closure. -/
 @[simps! obj_obj]
 abbrev CofilteredArrowClosureCat.mk (X : C) (hX : Arrow.mk (𝟙 X) ∈ s.cofilteredArrowClosure) :
     s.CofilteredArrowClosureCat :=
-  ⟨⟨X, (mem_cofilteredArrowClosureObj_iff s).2 hX⟩⟩
+  ⟨⟨X, (cofilteredArrowClosureObj_iff s).2 hX⟩⟩
 
 /-- Every object of `s.CofilteredArrowClosureCat` is built by `CofilteredArrowClosureCat.mk` from
 its underlying object. -/
@@ -334,7 +334,7 @@ abbrev CofilteredArrowClosureCat.homMk {X Y : s.CofilteredArrowClosureCat}
 /-- The identity arrows of the objects of the subcategory lie in the closure. -/
 theorem CofilteredArrowClosureCat.arrow_mk_id_mem (X : s.CofilteredArrowClosureCat) :
     Arrow.mk (𝟙 X.obj.obj) ∈ s.cofilteredArrowClosure :=
-  (mem_cofilteredArrowClosureObj_iff s).1 X.obj.property
+  (cofilteredArrowClosureObj_iff s).1 X.obj.property
 
 /-- The arrows of the subcategory lie in the closure. -/
 theorem arrow_mk_map_cofilteredArrowClosureι_mem {X Y : s.CofilteredArrowClosureCat}
