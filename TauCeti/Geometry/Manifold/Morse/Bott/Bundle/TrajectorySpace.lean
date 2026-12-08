@@ -196,9 +196,7 @@ theorem eq_of_apply_eq_of_unstableEndpoint_eq (ha : a ∈ e.baseSet) {z z' : Z}
           fun s hs ↦ hT' s (hs.trans (min_le_right _ _)), hzz']
     refine e.eq_of_apply_eq (hT S (min_le_left _ _)) (hT' S (min_le_right _ _)) (Prod.ext ?_ hsnd)
     rw [e.coe_fst' (hT S (min_le_left _ _)), e.coe_fst' (hT' S (min_le_right _ _)), hπS]
-  have h := congrArg (hY.flow (-S)) hS
-  rwa [← Flow.map_add, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply,
-    Flow.map_zero_apply] at h
+  exact (hY.flow.toHomeomorph S).injective hS
 
 /-- **Every projection and backward endpoint is attained.** If the fibre coordinate of a local
 trivialization `e` over a neighbourhood of `a` is constant along the orbits of `Y` over its base
