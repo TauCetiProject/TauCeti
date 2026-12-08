@@ -118,10 +118,8 @@ theorem isCompact_union_zero :
     (union_zero_isClosed 𝕜 A) ?_
   rintro φ (hφ | rfl)
   · rw [Set.mem_preimage, mem_closedBall_zero_iff]
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a ↦ ?_
-    have hbound : ‖(WeakDual.toStrongDual φ) a‖ ≤ ‖a‖ :=
-      NonUnitalAlgHom.norm_apply_le_self (⟨φ, hφ⟩ : characterSpace 𝕜 A) a
-    simpa only [one_mul] using hbound
+    -- The character's nonunital homomorphism has the same strong-dual map.
+    exact (toNonUnitalAlgHom (⟨φ, hφ⟩ : characterSpace 𝕜 A)).norm_toStrongDual_le
   · simp
 
 /-- The character space of any nonunital Banach algebra over a proper nontrivially normed field is
