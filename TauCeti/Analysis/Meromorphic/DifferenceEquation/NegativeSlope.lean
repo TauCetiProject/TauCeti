@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Analysis.Meromorphic.Rescale
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.BackwardRecurrence
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 
 /-!
 # Negative integral slopes for analytic difference equations
@@ -75,7 +76,7 @@ private def vectorCoeff (m : ℤ) : (ι → K) →ₗ[𝕜] (ι → 𝕜) :=
   LinearMap.pi fun i ↦
     { toFun := fun x ↦ (laurentSeries 0 (x i)).coeff m
       map_add' := fun x y ↦ by simp
-      map_smul' := fun c x ↦ by simpa using coeff_laurentSeries_smul c (x i) m }
+      map_smul' := fun c x ↦ by simp }
 
 omit [Fintype ι] in
 private theorem vectorCoeff_apply (m : ℤ) (x : ι → K) (i : ι) :
@@ -98,6 +99,12 @@ private theorem vectorCoeff_rescaleSubMonomial (q : 𝕜ˣ) (d : ℕ) (C : Matri
   ext i
   simpa only [vectorCoeff_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec,
     dotProduct] using coeff_laurentSeries_rescaleSubMonomial q d C x i m
+
+private theorem vectorCoeff_rescaleSubMonomial_eq_zero_iff (q : 𝕜ˣ) (d : ℕ) (C : Matrix ι ι 𝕜)
+    {x : ι → K} {m : ℤ} (h : vectorCoeff (m - d) x = 0) :
+    vectorCoeff m (rescaleSubMonomial q d C x) = 0 ↔ vectorCoeff m x = 0 := by
+  rw [vectorCoeff_rescaleSubMonomial, h, Matrix.mulVec_zero, sub_zero, smul_eq_zero]
+  simp [zpow_ne_zero _ (Units.ne_zero q)]
 
 private def vectorMonomial (m : ℤ) (a : ι → 𝕜) : ι → K :=
   fun i ↦ a i • coordinate (0 : 𝕜) ^ m
@@ -272,10 +279,8 @@ private theorem vectorCoeff_neg_eq_zero_of_rescaleSubMonomial (q : 𝕜ˣ)
     intro m hm
     by_cases h : m < -(↑(N + 1) : ℤ)
     · exact hN m h
-    · have hstep := hx m (by omega)
-      rw [vectorCoeff_rescaleSubMonomial, hN (m - d) (by omega),
-        Matrix.mulVec_zero, sub_zero] at hstep
-      exact (smul_eq_zero.mp hstep).resolve_left (zpow_ne_zero _ (Units.ne_zero q))
+    · exact (vectorCoeff_rescaleSubMonomial_eq_zero_iff q d C (hN (m - d) (by omega))).mp
+        (hx m (by omega))
 
 /-- For positive `d`, the normalized difference operator has trivial kernel for every unit
 dilation and every constant matrix. -/
@@ -293,9 +298,7 @@ theorem rescaleSubMonomial_injective (q : 𝕜ˣ) {d : ℕ} (hd : 0 < d) (C : Ma
         · exact hneg _ hn
         · rw [← Int.toNat_of_nonneg (le_of_not_gt hn)]
           exact ih _ (by omega)
-      have h := congrArg (vectorCoeff (n : ℤ)) hx
-      rw [vectorCoeff_rescaleSubMonomial, hprev, Matrix.mulVec_zero, sub_zero, map_zero] at h
-      exact (smul_eq_zero.mp h).resolve_left (zpow_ne_zero _ (Units.ne_zero q))
+      exact (vectorCoeff_rescaleSubMonomial_eq_zero_iff q d C hprev).mp (by rw [hx, map_zero])
   apply vectorCoeff_injective
   funext m
   simp only [map_zero]
@@ -312,9 +315,8 @@ private theorem vectorCoeff_rescaleSubMonomial_natAdd (q : 𝕜ˣ) (d : ℕ)
       (q : 𝕜) ^ (n + d) • vectorCoeff (↑(n + d)) x -
         C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorCoeff n x) := by
   have hshift : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
-  rw [vectorCoeff_rescaleSubMonomial, hshift, zpow_natCast,
-    LinearEquiv.coe_toContinuousLinearEquiv', LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-    Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
+  rw [vectorCoeff_rescaleSubMonomial, hshift, zpow_natCast]
+  simp
 
 private theorem exists_rescaleSubMonomial_taylor_tail (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (y : ι → K) :
@@ -369,8 +371,8 @@ private theorem rescaleSubMonomial_coprod_surjective (q : 𝕜ˣ) (hq : ‖(q : 
     dsimp only [r]
     rw [map_sub]
     rcases hm with hm | hm
-    · rw [hz m hm, vectorCoeff_rescaleSubMonomial, hw m hm, hw (m - d) (by omega)]
-      simp
+    · rw [hz m hm, (vectorCoeff_rescaleSubMonomial_eq_zero_iff q d _
+        (hw (m - d) (by omega))).mpr (hw m hm), sub_zero]
     · rw [hw' m hm, sub_self]
   obtain ⟨a, ha⟩ := (mem_range_polynomialDegreeLTToGerm_iff d r).2
     fun m hm i ↦ by simpa only [vectorCoeff_apply, Pi.zero_apply] using congrFun (hr m hm) i
@@ -431,45 +433,15 @@ theorem rescaleSubMonomialEquiv_symm_apply (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ <
         (x, a) := by
   rw [← rescaleSubMonomialEquiv_apply q hq hd C, LinearEquiv.symm_apply_apply]
 
-private theorem mkQ_comp_polynomialDegreeLTToGerm_surjective (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
-    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) :
-    Surjective ((rescaleSubMonomial q d (C : Matrix ι ι 𝕜)).range.mkQ.comp
-      (polynomialDegreeLTToGerm d)) := by
-  let D := rescaleSubMonomial q d (C : Matrix ι ι 𝕜)
-  intro y
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective D.range y
-  obtain ⟨⟨x, a⟩, h⟩ := (rescaleSubMonomialEquiv q hq hd C).surjective z
-  have hz : D x + polynomialDegreeLTToGerm d a = z := by simpa only
-    [rescaleSubMonomialEquiv_apply, D] using h
-  have hx : D.range.mkQ (D x) = 0 := (Submodule.Quotient.mk_eq_zero D.range).mpr ⟨x, rfl⟩
-  refine ⟨a, ?_⟩
-  rw [← hz, LinearMap.comp_apply, ← Submodule.mkQ_apply, map_add, hx, zero_add]
-
-private theorem mkQ_comp_polynomialDegreeLTToGerm_bijective (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
-    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) :
-    Bijective ((rescaleSubMonomial q d (C : Matrix ι ι 𝕜)).range.mkQ.comp
-      (polynomialDegreeLTToGerm d)) := by
-  let D := rescaleSubMonomial q d (C : Matrix ι ι 𝕜)
-  let e := rescaleSubMonomialEquiv q hq hd C
-  refine ⟨LinearMap.ker_eq_bot.mp ?_, mkQ_comp_polynomialDegreeLTToGerm_surjective q hq hd C⟩
-  rw [Submodule.eq_bot_iff]
-  intro a ha
-  have hzero : (Submodule.Quotient.mk (polynomialDegreeLTToGerm d a) :
-      (ι → K) ⧸ D.range) = 0 := by
-    simpa only [LinearMap.comp_apply, Submodule.mkQ_apply] using LinearMap.mem_ker.mp ha
-  obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero D.range).mp hzero
-  have h : e (x, 0) = e (0, a) := by simpa [e, D] using hx
-  exact congrArg Prod.snd (e.injective h).symm
-
 /-- Polynomials of degree less than `d` represent the cokernel of the normalized
 negative-slope difference map. -/
 def polynomialDegreeLTEquivQuotientRange (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) :
     (Fin d → ι → 𝕜) ≃ₗ[𝕜] ((ι → K) ⧸ LinearMap.range
       (rescaleSubMonomial q d (C : Matrix ι ι 𝕜))) :=
-  LinearEquiv.ofBijective ((rescaleSubMonomial q d (C : Matrix ι ι 𝕜)).range.mkQ.comp
-    (polynomialDegreeLTToGerm d))
-    (mkQ_comp_polynomialDegreeLTToGerm_bijective q hq hd C)
+  let h := LinearMap.bijective_coprod_iff.mp (rescaleSubMonomial_coprod_bijective q hq hd C)
+  (LinearEquiv.ofInjective (polynomialDegreeLTToGerm d) h.2.1).trans
+    (Submodule.quotientEquivOfIsCompl _ _ h.2.2).symm
 
 /-- The cokernel equivalence is induced by the inclusion of polynomial germs. -/
 @[simp]
@@ -477,16 +449,31 @@ theorem polynomialDegreeLTEquivQuotientRange_apply (q : 𝕜ˣ) (hq : ‖(q : �
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (a : Fin d → ι → 𝕜) :
     polynomialDegreeLTEquivQuotientRange q hq hd C a =
       Submodule.Quotient.mk (polynomialDegreeLTToGerm d a) := by
-  rw [polynomialDegreeLTEquivQuotientRange, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
-    Submodule.mkQ_apply]
+  simp [polynomialDegreeLTEquivQuotientRange]
 
 /-- The inverse cokernel equivalence recovers the coefficients of a polynomial representative. -/
-@[simp]
+@[simp high]
 theorem polynomialDegreeLTEquivQuotientRange_symm_apply (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (a : Fin d → ι → 𝕜) :
     (polynomialDegreeLTEquivQuotientRange q hq hd C).symm
       (Submodule.Quotient.mk (polynomialDegreeLTToGerm d a)) = a := by
   rw [← polynomialDegreeLTEquivQuotientRange_apply q hq hd C, LinearEquiv.symm_apply_apply]
+
+/-- The inverse cokernel equivalence takes the polynomial part of the splitting of any
+right-hand side. -/
+@[simp]
+theorem polynomialDegreeLTEquivQuotientRange_symm_apply_mk (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (y : ι → K) :
+    (polynomialDegreeLTEquivQuotientRange q hq hd C).symm (Submodule.Quotient.mk y) =
+      ((rescaleSubMonomialEquiv q hq hd C).symm y).2 := by
+  obtain ⟨⟨x, a⟩, rfl⟩ := (rescaleSubMonomialEquiv q hq hd C).surjective y
+  rw [LinearEquiv.symm_apply_apply, rescaleSubMonomialEquiv_apply]
+  apply (polynomialDegreeLTEquivQuotientRange q hq hd C).injective
+  rw [LinearEquiv.apply_symm_apply, polynomialDegreeLTEquivQuotientRange_apply,
+    ← Submodule.mkQ_apply, map_add]
+  have hx := (Submodule.Quotient.mk_eq_zero
+    (rescaleSubMonomial q d (C : Matrix ι ι 𝕜)).range).2 ⟨x, rfl⟩
+  rw [Submodule.mkQ_apply, hx, zero_add, Submodule.mkQ_apply]
 
 /-- The cokernel dimension for the normalized difference map for `z^d C` is `d` times
 the number of vector coordinates. -/

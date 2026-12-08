@@ -140,7 +140,7 @@ theorem existsUnique_bounded_backwardRecurrence {q : 𝕜} (hq : ‖q‖ < 1)
 omit [CompleteSpace E] in
 /-- Rescaling by powers of a nonzero weight turns the shifted coefficient equation into a
 backward recurrence. -/
-theorem weighted_backwardRecurrence_iff {q r : 𝕜} (hr : r ≠ 0) (d n : ℕ) (C : E ≃L[𝕜] E)
+private theorem weighted_backwardRecurrence_iff {q r : 𝕜} (hr : r ≠ 0) (d n : ℕ) (C : E ≃L[𝕜] E)
     (u v w : E) :
     r ^ n • u = q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
       (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) ↔ q ^ (n + d) • v - C u = w := by

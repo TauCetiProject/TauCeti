@@ -207,6 +207,7 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
   rw [laurentSeries_eq hf (N := 0) (by simp), Nat.cast_zero, neg_zero, single_zero_one, one_mul]
 
 /-- Taking a Laurent coefficient commutes with multiplication by a constant scalar. -/
+@[simp]
 theorem coeff_laurentSeries_smul (c : 𝕜) (x : meromorphicGerms 𝕜 a) (m : ℤ) :
     (laurentSeries a (c • x)).coeff m = c * (laurentSeries a x).coeff m := by
   rw [Algebra.smul_def, map_mul, AlgHom.commutes, laurentSeries_algebraMap_mul_eq_smul]
