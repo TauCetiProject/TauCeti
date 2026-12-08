@@ -11,7 +11,10 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.UniformOn
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
+public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Measure.Portmanteau
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
 /-!
@@ -40,6 +43,10 @@ the average of the translates of `g` by the sample points. The finite-population
 quantitative sampling arguments and, applied to eigenvalues, defines empirical spectral measures of
 matrices. The sequence form is the process-level input to the empirical-measure form of de
 Finetti's theorem.
+
+When the empirical measures of a sequence converge weakly to a probability measure that charges
+every nonempty open set, the sequence has dense range (`denseRange_of_tendsto_empiricalMeasure`).
+This is how a finite orbit is shown not to be equidistributed for a measure of full support.
 -/
 
 public section
@@ -548,6 +555,29 @@ theorem measurable_empiricalMeasure {X : ℕ → Ω → α}
   simp only [empiricalMeasure]
   exact measurable_empiricalMeasureOfFintype.comp <|
     .of_eval fun i : Fin (n + 1) => hX i (Finset.mem_range.2 i.isLt)
+
+/-- The `n`-th empirical measure gives no mass to a measurable set that contains none of the
+terms `x 0, …, x n`. -/
+theorem empiricalMeasure_apply_eq_zero {x : ℕ → α} {n : ℕ} {s : Set α} (hs : MeasurableSet s)
+    (hx : ∀ i ≤ n, x i ∉ s) : (empiricalMeasure x n : Measure α) s = 0 := by
+  rw [empiricalMeasure_apply hs]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i hi => ?_)
+  simp [hx i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
+
+/-- **Equidistribution forces dense range.** If the empirical measures of a sequence converge
+weakly to a probability measure that charges every nonempty open set, the sequence has dense
+range. -/
+theorem denseRange_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasurableSpace α]
+    [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
+    [(μ : Measure α).IsOpenPosMeasure]
+    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) : DenseRange x := by
+  refine dense_iff_inter_open.2 fun U hU hne => ?_
+  by_contra hdisj
+  have hx : ∀ i, x i ∉ U := fun i hi => hdisj ⟨x i, hi, Set.mem_range_self i⟩
+  have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hU
+  simp only [empiricalMeasure_apply_eq_zero hU.measurableSet fun i _ => hx i, Filter.liminf_const,
+    nonpos_iff_eq_zero] at hle
+  exact hU.measure_ne_zero _ hne hle
 
 end Probability
 
