@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.Representation.OfModule
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Module.Shrink
+public import Mathlib.Algebra.Category.ModuleCat.Projective
 
 /-!
 # The module over the path algebra carried by a representation of a quiver
@@ -78,6 +79,10 @@ that isomorphism becomes `TauCeti.QuiverRep.asModuleShrinkIso`, the essential su
   `TauCeti.QuiverRep.asModuleShrinkIso` says the same of the small model, so
   `TauCeti.quiverRepFunctor` is essentially surjective, and being fully faithful already it is an
   equivalence.
+* `TauCeti.QuiverRep.enoughProjectives`: representations of a quiver with finitely many vertices
+  have enough projectives when the path algebra is small in the universe of the vertex spaces; the
+  forward direction of `TauCeti.quiverRepEquivalence` is moreover additive and `k`-linear, so it
+  transports `Ext` groups.
 
 ## Implementation notes
 
@@ -567,6 +572,29 @@ noncomputable def _root_.TauCeti.quiverRepEquivalenceFunctorObjShrinkIso [Decida
     (quiverRepEquivalence.{u, v, w, t} k Q).functor.obj M ≅ asModuleShrink k Q M :=
   (quiverRepFunctorFullyFaithful k Q).preimageIso
     ((quiverRepFunctor.{u, v, w, t} k Q).objObjPreimageIso M ≪≫ (asModuleShrinkIso k Q M).symm)
+
+/-- The forward direction of `TauCeti.quiverRepEquivalence` is additive, as the inverse of the
+additive functor `TauCeti.quiverRepFunctor`. -/
+instance : (quiverRepEquivalence.{u, v, w, t} k Q).functor.Additive :=
+  letI : (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.functor.Additive :=
+    inferInstanceAs (quiverRepFunctor.{u, v, w, t} k Q).Additive
+  (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.inverse_additive
+
+/-- The forward direction of `TauCeti.quiverRepEquivalence` is `k`-linear, as the inverse of the
+`k`-linear functor `TauCeti.quiverRepFunctor`. -/
+instance : (quiverRepEquivalence.{u, v, w, t} k Q).functor.Linear k :=
+  letI : (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.functor.Additive :=
+    inferInstanceAs (quiverRepFunctor.{u, v, w, t} k Q).Additive
+  letI : (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.functor.Linear k :=
+    inferInstanceAs ((quiverRepFunctor.{u, v, w, t} k Q).Linear k)
+  (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.inverseLinear k
+
+/-- **Representations of a quiver with finitely many vertices have enough projectives**, when the
+path algebra is small in the universe of the vertex spaces: the module category over the path
+algebra does, and `TauCeti.quiverRepEquivalence` transports projective presentations. -/
+instance enoughProjectives [Small.{t} (pathAlgebra k Q)] :
+    EnoughProjectives (QuiverRep.{u, v, w, t} k Q) :=
+  (quiverRepEquivalence.{u, v, w, t} k Q).enoughProjectives_iff.mpr inferInstance
 
 end Equivalence
 
