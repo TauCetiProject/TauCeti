@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
+import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
@@ -97,28 +98,11 @@ theorem setOf_mk_comp_algebraMap_eq (v : InfinitePlace K) :
   ext τ
   simp [liesOver_iff_comap_eq, comap_mk]
 
-/-- The complex embeddings of `L` whose restriction to `K` induces `v` are those restricting to
-the embedding of `v` and those restricting to its conjugate. -/
-theorem setOf_mk_comp_algebraMap_eq_union (v : InfinitePlace K) :
-    {τ : L →+* ℂ | mk (τ.comp (algebraMap K L)) = v} =
-      {τ | τ.comp (algebraMap K L) = v.embedding} ∪
-        {τ | τ.comp (algebraMap K L) = ComplexEmbedding.conjugate v.embedding} := by
-  ext τ
-  have h := mk_eq_iff (φ := τ.comp (algebraMap K L)) (ψ := v.embedding)
-  rw [mk_embedding, ComplexEmbedding.conjugate, star_involutive.eq_iff] at h
-  simpa using h
-
 /-- In a finite extension `L / K`, only finitely many infinite places of `L` lie over a given
 infinite place `v` of `K`. -/
 theorem finite_placesOver [FiniteDimensional K L] (v : InfinitePlace K) :
-    (v.placesOver L).Finite := by
-  refine (((ComplexEmbedding.finite_setOf_comp_algebraMap_eq L v.embedding).union
-    (ComplexEmbedding.finite_setOf_comp_algebraMap_eq L
-      (ComplexEmbedding.conjugate v.embedding))).image mk).subset fun w hw ↦ ?_
-  rw [← setOf_mk_comp_algebraMap_eq_union]
-  refine ⟨w.embedding, ?_, mk_embedding w⟩
-  rw [Set.mem_ofPred_eq, ← comap_mk, mk_embedding]
-  exact liesOver_iff_comap_eq.1 hw
+    (v.placesOver L).Finite :=
+  (finite_setOf_liesOver_infinitePlace L v).preimage Subtype.val_injective.injOn
 
 /-- The infinite places of a finite extension `L / K` above an infinite place `v` of `K` form a
 finite type. -/
@@ -139,22 +123,21 @@ theorem prod_placesOver_pow_mult_eq_apply_norm [FiniteDimensional K L] (v : Infi
       ∏ᶠ τ ∈ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ}, ‖τ y‖ = ‖σ (Algebra.norm K y)‖ := by
     rw [σ.apply_norm_eq_finprod_comp_algebraMap_eq]
     exact ((normHom : ℂ →*₀ ℝ).toMonoidHom.map_finprod_mem _ (hfin σ)).symm
-  -- Both sides are the product of `‖τ y‖` over the embeddings `τ` of `L` inducing a place over `v`.
-  have hS := setOf_mk_comp_algebraMap_eq (L := L) v
-  rw [setOf_mk_comp_algebraMap_eq_union] at hS
+  -- Both sides are the product of `‖τ y‖` over the embeddings `τ` of `L` inducing a place over `v`,
+  -- grouped by the place `mk τ` of `L` on the left and by the restriction of `τ` to `K` on the
+  -- right.
   rw [← finprod_mem_eq_toFinset_prod,
     ← finprod_mem_congr rfl fun w _ ↦ finprod_mem_setOf_mk_eq_norm_apply w y,
     ← finprod_mem_biUnion (t := fun w ↦ {τ : L →+* ℂ | mk τ = w})
-      (fun w _ w' _ hne ↦ Set.disjoint_left.2 fun τ (h : mk τ = w) (h' : mk τ = w') ↦
-        hne (h.symm.trans h'))
-      (finite_placesOver v) fun w _ ↦ setOf_mk_eq w ▸ Set.toFinite _, ← hS]
-  rcases v.isReal_or_isComplex with hv | hv
-  · rw [conjugate_embedding_eq_of_isReal hv, Set.union_self, hnorm, norm_embedding_eq,
-      hv.mult_eq_one, pow_one]
-  · rw [finprod_mem_union ?_ (hfin _) (hfin _), hnorm, hnorm, ComplexEmbedding.conjugate_coe_eq,
-      Complex.norm_conj, norm_embedding_eq, hv.mult_eq_two, sq]
-    exact Set.disjoint_left.2 fun τ h h' ↦ isComplex_iff.1 hv
-      (ComplexEmbedding.isReal_iff.2 (h'.symm.trans h))
+      (Set.pairwiseDisjoint_fiber mk _) (finite_placesOver v) fun w _ ↦
+        setOf_mk_eq w ▸ Set.toFinite _,
+    ← setOf_mk_comp_algebraMap_eq, ← finprod_mem_setOf_mk_eq_norm_apply v,
+    ← finprod_mem_congr rfl fun σ _ ↦ hnorm σ,
+    ← finprod_mem_biUnion (t := fun σ ↦ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ})
+      (Set.pairwiseDisjoint_fiber _ _) (setOf_mk_eq v ▸ Set.toFinite _) fun σ _ ↦ hfin σ]
+  congr 1
+  ext τ
+  simp
 
 variable (L) in
 /-- The multiplicities of the infinite places of `L` above an infinite place `v` of `K` add up to
