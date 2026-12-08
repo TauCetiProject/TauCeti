@@ -187,7 +187,7 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ}
     ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) i,
       (Matrix.diagonal lam).toEuclideanLin
         (gramSchmidtNormed ℝ (spectralVandermondeVec lam q) j)⟫ =
-      jacobiMatrix
+      symmJacobi
         (fun r => ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) r,
           (Matrix.diagonal lam).toEuclideanLin
             (gramSchmidtNormed ℝ (spectralVandermondeVec lam q) r)⟫)
@@ -283,7 +283,7 @@ theorem exists_jacobiMatrix_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
       simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
     simpa [Q, hinner] using orthonormal_iff_ite.mp (gramSchmidtNormed_orthonormal hw_li) i j
   have hQQT : Q * Qᵀ = 1 := mul_eq_one_comm.mp hQTQ
-  have hJeq : jacobiMatrix a b = Qᵀ * Matrix.diagonal lam * Q := by
+  have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q := by
     ext i j
     rw [← gramSchmidt_tridiagonal hw_li i j, Matrix.mul_apply]
     simp only [Matrix.mul_diagonal, Q, transpose_apply, of_apply,
@@ -301,7 +301,7 @@ theorem exists_jacobiMatrix_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
       have hdiag := congrFun (congrFun hQQT k) k
       simpa [vk, Q, Matrix.mul_apply, sq] using hdiag
     exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
-  have hvk_eig : jacobiMatrix a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
+  have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     have hQvk : Q *ᵥ ⇑vk = Pi.single k 1 := by
       ext r
