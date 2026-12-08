@@ -116,16 +116,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [TopologicalSpace M] [CompactSpace M] in
-/-- Beyond the height `max T₀ Λ ≥ L` of the input end at `1`, every member `K_{L,c}`, `L > 2`,
-`0 ≤ c ≤ 1`, of the left capping family is the cylindrical datum `H_1(t) dt`. -/
-private theorem cappedExchangePerturbation_eq_smul_endAngularForm_one {Λ T₀ L c : ℝ} (hL : 2 < L)
-    (hLΛ : L ≤ Λ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (w : ℂ) (x : M)
-    (hw : max T₀ Λ ≤ one.endSign * (one.endCoord w).re) :
-    cappedExchangePerturbation H L c w x = H one (one.endCoord w).im x • one.endAngularForm w := by
-  rw [cappedExchangePerturbation_eq_smul_endAngularForm hL hc₀ hc₁ (by decide)
-    ((hLΛ.trans (le_max_right T₀ Λ)).trans hw) x, update_of_ne (by decide)]
-
 /-- The end chart of the end at `1` never takes the value `1`, so it maps into `S₁ = ℂ ∖ {1}`. -/
 private theorem equivRealProdCLM_symm_endChart_one_ne_one (ζ : ℝ × ℝ) :
     equivRealProdCLM.symm (endChart one ζ) ≠ 1 := by
@@ -212,8 +202,10 @@ theorem
   refine ⟨δ, hδ, fun Λ T₀ L c u J R E₀ hL2 hLΛ hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ Λ` the data are `H_1(t) dt` and the structures `J_1(t)`, and `φ_1` maps into
   -- `S₁`.
-  exact h1 (fun k ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one (hL2 k) (hLΛ k) (hc₀ k)
-      (hc₁ k)) (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
+  exact h1 (fun k w x hw ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one
+      (by linarith [hL2 k]) (hc₀ k) (hc₁ k)
+      (by linarith [hL2 k, hLΛ k, le_max_right T₀ Λ]) x)
+    (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
     (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
     equivRealProdCLM_symm_endChart_one_ne_one hR hu hfl hE0 hE
 
@@ -290,8 +282,10 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_o
   refine ⟨δ, hδ, fun Λ T₀ L c u J R E₀ hL2 hLΛ hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ Λ` the data are `H_1(t) dt` and the structures `J_1(t)`, and `φ_1` maps into
   -- `S₁`.
-  exact h1 (fun k ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one (hL2 k) (hLΛ k) (hc₀ k)
-      (hc₁ k)) (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
+  exact h1 (fun k w x hw ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one
+      (by linarith [hL2 k]) (hc₀ k) (hc₁ k)
+      (by linarith [hL2 k, hLΛ k, le_max_right T₀ Λ]) x)
+    (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
     (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
     equivRealProdCLM_symm_endChart_one_ne_one hR hu hfl hE0 hE
 

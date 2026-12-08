@@ -25,7 +25,8 @@ Let `u` solve the Floer equation of `K_c`, converging along the input end to an 
 `H_1`, and let `v` be a Floer cylinder breaking off there. The input end is not moved along the
 family: on its part `s > 0` the capped datum is the pair-of-pants datum
 (`TauCeti.Floer.cappedExchangePerturbation_eq_of_pos_fst_positiveEndCoord_one`), which beyond the
-height `2` is `H_1(t) dt`. So the broken configuration is pre-glued by the pre-glued pair of pants
+height `2` is `H_1(t) dt` (`TauCeti.Floer.cappedExchangePerturbation_eq_smul_endAngularForm_one`).
+So the broken configuration is pre-glued by the pre-glued pair of pants
 `w_R = preglueEnd 1 x u v R` (`TauCeti.Floer.preglueEnd`), which is `u` up to the height `R - 1` of
 the input end and the translate of `v` beyond `R + 1`.
 
@@ -118,24 +119,6 @@ private theorem contDiffOn_preglueEnd_one_cappedDomain {n : ℕ∞} {x : ℝ →
 
 /-! ### The pre-gluing error and the far-end estimate -/
 
-omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
-/-- **The family on the input end.** For `L ≥ 0` and `0 ≤ c ≤ 1`, beyond the height `2` of the
-input end at `1`, the capped input-exchange datum is `H_1(t) dt` in the end coordinates: there it
-is the pair-of-pants datum, which is cylindrical. -/
-private theorem cappedExchangePerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_one
-    {H : Puncture → ℝ → V → ℝ} {L : ℝ} (hL : 0 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {w : ℂ}
-    (hw : 2 ≤ one.endSign * (one.endCoord w).re) (y : V) :
-    (cappedExchangePerturbation H L c (0 + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
-      H one (one.endCoord w).im y • one.endAngularForm w := by
-  have h0 : 0 < (positiveEndCoord one (Complex.equivRealProdCLM w)).1 := by
-    rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]
-    linarith
-  have h := cappedExchangePerturbation_eq_of_pos_fst_positiveEndCoord_one (H := H) hL hc₀ hc₁ h0 y
-  rw [ContinuousLinearEquiv.symm_apply_apply] at h
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [zero_add, one_mul, h, pairOfPantsPerturbation_eq_smul_endAngularForm hw y]
-  simp
-
 variable [FiniteDimensional ℝ V]
 
 /-- **The pre-gluing error at the input end of the capped input-exchange family.** For `L ≥ 0`
@@ -188,8 +171,7 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_cappedExchang
     positiveEndHamiltonian_of_endSign_eq_one _ endSign_one
   have h := ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer (q := one)
     (c := 0) (a := 1) one_ne_zero (K := cappedExchangePerturbation H L c) (H := H) (T₀ := 2)
-    (fun w y hw ↦ cappedExchangePerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_one
-      hL hc₀ hc₁ hw y)
+    (cappedExchangePerturbation_zero_add_one_mul_comp_eq_smul_endAngularForm_one hL hc₀ hc₁)
     hH hHs (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hJ₁ ζ hζ) hJc
     (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hu ζ hζ)
     (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hfloer ζ hζ)
@@ -283,8 +265,8 @@ theorem eventually_le_mul_integral_floerLinearizationAdjoint_cappedExchangePertu
   eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_preglueAffineEnd
     ω one (c := 0) (a := 1) one_ne_zero (K := cappedExchangePerturbation H L c) (H := H)
     (R₁ := 2)
-    (fun w y hw ↦ cappedExchangePerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_one
-      (by linarith) hc₀ hc₁ hw y)
+    (cappedExchangePerturbation_zero_add_one_mul_comp_eq_smul_endAngularForm_one (by linarith) hc₀
+      hc₁)
     (hH one) (hHs one) (fun ζ _ y ↦ hK ζ y 1) (fun ζ _ y ↦ hK ζ y Complex.I)
     (fun ζ hζ y ↦ by rw [realChart_zero_add_one_mul]; exact hJ ζ hζ y) hJe
     (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hJeq ζ hζ)

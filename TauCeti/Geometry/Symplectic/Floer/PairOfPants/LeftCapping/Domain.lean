@@ -57,7 +57,9 @@ neck of the recentred output end, both of the capped family and of the input-exc
 The cutoff of the end `e` of the capped surface, `TauCeti.Floer.cappedEndCutoff c e a b`, is the
 cutoff `TauCeti.Floer.gluingCutoff 1 a b` of the pair of pants on the input end and the recentred
 cutoff on the output end. On the capped surface it is smooth
-(`TauCeti.Floer.contDiffOn_cappedEndCutoff`), has derivative zero off the image of the neck
+(`TauCeti.Floer.contDiffOn_cappedEndCutoff`), `0` below the height `a` and `1` beyond the height
+`b` of its end (`TauCeti.Floer.cappedEndCutoff_eventuallyEq_zero`,
+`TauCeti.Floer.cappedEndCutoff_eventuallyEq_one`), has derivative zero off the image of the neck
 (`TauCeti.Floer.fderiv_cappedEndCutoff_eq_zero_of_notMem_image`), is a function of `s` alone in the
 chart of its end (`TauCeti.Floer.cappedEndCutoff_comp_cappedEndChart`), and cuts a field into
 pieces beyond the height `a` and up to the height `b` of that end
@@ -424,6 +426,28 @@ private theorem ne_endCenter_one_of_mem_cappedDomain {z : ℝ × ℝ} (hz : z �
     Complex.equivRealProdCLM.symm z ≠ one.endCenter := by
   rw [endCenter_one]
   exact mem_cappedDomain.1 hz
+
+/-- The cutoff of each end vanishes near every point of the capped surface below the height
+`a ≥ 0` of that end. -/
+theorem cappedEndCutoff_eventuallyEq_zero (e : Bool) {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
+    {z : ℝ × ℝ} (hz : z ∈ cappedDomain) (hza : cappedEndCoord c e z < a) :
+    cappedEndCutoff c e a b =ᶠ[𝓝 z] 0 := by
+  cases e
+  · exact recenteredCutoff_eventuallyEq_zero ha hab (by rwa [cappedEndCoord_false] at hza)
+  · filter_upwards [(contDiffAt_cappedEndCoord_true (c := c) hz (n := 0)).continuousAt.eventually
+      (Iio_mem_nhds hza)] with y hy
+    exact gluingCutoff_eq_zero hab hy.le
+
+/-- The cutoff of each end is `1` near every point of the capped surface beyond the height `b ≥ 0`
+of that end. -/
+theorem cappedEndCutoff_eventuallyEq_one (e : Bool) {a b : ℝ} (hb : 0 ≤ b) (hab : a < b)
+    {z : ℝ × ℝ} (hz : z ∈ cappedDomain) (hzb : b < cappedEndCoord c e z) :
+    cappedEndCutoff c e a b =ᶠ[𝓝 z] 1 := by
+  cases e
+  · exact recenteredCutoff_eventuallyEq_one hb hab (by rwa [cappedEndCoord_false] at hzb)
+  · filter_upwards [(contDiffAt_cappedEndCoord_true (c := c) hz (n := 0)).continuousAt.eventually
+      (Ioi_mem_nhds hzb)] with y hy
+    exact gluingCutoff_eq_one hab hy.le
 
 /-- The cutoff of each end is smooth on the capped surface, for a neck `[a, b]` with `a ≥ 0`. -/
 theorem contDiffOn_cappedEndCutoff (e : Bool) {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {n : ℕ∞} :
