@@ -12,7 +12,8 @@ import Mathlib.Data.List.Nodup
 # Vertices of concatenated quiver paths
 
 Membership in the vertex list of a concatenated quiver path `p.comp q` is membership in the vertex
-list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`. Concatenating
+list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; in particular that
+vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`).
 
@@ -54,6 +55,11 @@ theorem exists_vertices_eq_of_isChain {a : V} {l : List V}
     obtain ⟨b, p, hp⟩ := ih h
     exact ⟨b, e.toPath.comp p, by simp [hp]⟩
 
+/-- The vertex where `p` and `q` meet lies on `p.comp q`. -/
+theorem junction_mem_vertices_comp {a b c : V} (p : Path a b) (q : Path b c) :
+    b ∈ (p.comp q).vertices :=
+  (mem_vertices_comp p q).2 (.inr q.start_mem_vertices)
+
 /-- If `p.comp q` has no repeated vertices, the only vertex of both `p` and `q` is the vertex
 where they meet. -/
 theorem eq_of_mem_vertices_of_mem_vertices {a b c : V} {p : Path a b} {q : Path b c}
@@ -65,9 +71,9 @@ theorem eq_of_mem_vertices_of_mem_vertices {a b c : V} {p : Path a b} {q : Path 
 
 /-- A path with no repeated vertices splits in at most one way through a given vertex. -/
 theorem comp_inj_of_nodup {a b c : V} {p₁ q₁ : Path a b} {p₂ q₂ : Path b c}
-    (hp : (p₁.comp p₂).vertices.Nodup) (h : p₁.comp p₂ = q₁.comp q₂) :
-    p₁ = q₁ ∧ p₂ = q₂ := by
-  refine (comp_inj' ?_).1 h
+    (hp : (p₁.comp p₂).vertices.Nodup) :
+    p₁.comp p₂ = q₁.comp q₂ ↔ p₁ = q₁ ∧ p₂ = q₂ := by
+  refine ⟨fun h ↦ (comp_inj' ?_).1 h, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩
   generalize hP : p₁.comp p₂ = P at hp h
   have key (r₁ : Path a b) (r₂ : Path b c) (hr : r₁.comp r₂ = P)
       (hi : r₁.length < P.vertices.length) : P.vertices[r₁.length] = b := by

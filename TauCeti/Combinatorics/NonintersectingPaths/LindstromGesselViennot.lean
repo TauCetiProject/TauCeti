@@ -36,8 +36,12 @@ another path, let `v` be the last vertex of that path lying on another path, and
 least index other than `i` whose path passes through `v`. Exchanging the parts of the `i`-th and
 `j`-th paths before `v` swaps their sources and keeps the multiset of arrows. Because the paths
 are simple, the exchanged family selects the same `i`, `v` and `j`, so the exchange undoes itself.
-This is the involution of the references below with the paths read backwards: they exchange the
-parts after the first common vertex of the path with the least source index.
+This is a variant of the classical exchange of path segments at a common vertex from the
+references below, with its own rule for choosing `i`, `v` and `j`. The rules printed there
+differ: Krattenthaler takes the lexicographically largest pair of intersecting paths and swaps
+their parts before the last common point, but as stated that choice need not be an involution,
+because the pair it selects can change after the swap, and Stanley only asks for an involution
+of the same kind.
 
 ## References
 
@@ -142,15 +146,15 @@ private theorem IsExchange.symm {F G : ∀ k, Σ s, Path (a s) (b k)} (h : IsExc
   obtain ⟨i, j, v, s, t, p₁, p₂, q₁, q₂, hFi, hFj, hi, -, hlast, hj, rfl⟩ := h
   have hji : j ≠ i := hj.1.1
   have hvi : v ∈ (F i).2.vertices :=
-    hFi ▸ (Path.mem_vertices_comp _ _).2 (.inr (Path.start_mem_vertices _))
+    hFi ▸ Path.junction_mem_vertices_comp _ _
   have hij : i ≤ j := hi.2 ⟨v, hj.1.2, i, hji.symm, hvi⟩
   obtain ⟨hGi, hGj, hG⟩ :=
     update_update_apply F hji.symm (⟨t, q₁.comp p₂⟩ : Σ s, Path (a s) (b i)) ⟨s, p₁.comp q₂⟩
   set G := Function.update (Function.update F i ⟨t, q₁.comp p₂⟩) j ⟨s, p₁.comp q₂⟩
   have hvGi : v ∈ (G i).2.vertices :=
-    hGi ▸ (Path.mem_vertices_comp _ _).2 (.inr (Path.start_mem_vertices _))
+    hGi ▸ Path.junction_mem_vertices_comp _ _
   have hvGj : v ∈ (G j).2.vertices :=
-    hGj ▸ (Path.mem_vertices_comp _ _).2 (.inr (Path.start_mem_vertices _))
+    hGj ▸ Path.junction_mem_vertices_comp _ _
   refine ⟨i, j, v, t, s, q₁, p₂, p₁, q₂, hGi, hGj, ⟨⟨v, hvGi, j, hji, hvGj⟩, ?_⟩,
     ⟨j, hji, hvGj⟩, ?_, ⟨⟨hji, hvGj⟩, ?_⟩, ?_⟩
   · -- Paths of index below `i` are unchanged and still meet no other path.
@@ -200,21 +204,21 @@ private theorem IsExchange.unique {F G G' : ∀ k, Σ s, Path (a s) (b k)} (h : 
   obtain rfl : v = v' := by
     by_contra hne
     have hv'i : v' ∈ (p₁.comp p₂).vertices := by
-      rw [hp, Path.mem_vertices_comp]
-      exact .inr p₂'.start_mem_vertices
+      rw [hp]
+      exact Path.junction_mem_vertices_comp _ _
     rw [Path.mem_vertices_comp] at hv'i
     rcases hv'i with hv'1 | hv'2
     · obtain ⟨r₁, r₂, rfl⟩ := p₁.exists_eq_comp_of_mem_vertices hv'1
       rw [Path.comp_assoc] at hp hnp
-      have hr := (Path.comp_inj_of_nodup hnp hp).2
+      have hr := ((Path.comp_inj_of_nodup hnp).1 hp).2
       refine hlast' v ?_ hne hv
-      rw [← hr, Path.mem_vertices_comp]
-      exact .inr p₂.start_mem_vertices
+      rw [← hr]
+      exact Path.junction_mem_vertices_comp _ _
     · exact hlast v' hv'2 (Ne.symm hne) hv'
-  obtain ⟨rfl, rfl⟩ := Path.comp_inj_of_nodup hnp hp
+  obtain ⟨rfl, rfl⟩ := (Path.comp_inj_of_nodup hnp).1 hp
   obtain rfl := hj.unique hj'
   obtain ⟨rfl, hq⟩ := Sigma.mk.inj_iff.1 (hFj.symm.trans hFj')
-  obtain ⟨rfl, rfl⟩ := Path.comp_inj_of_nodup (hs t j (q₁.comp q₂)) (eq_of_heq hq)
+  obtain ⟨rfl, rfl⟩ := (Path.comp_inj_of_nodup (hs t j (q₁.comp q₂))).1 (eq_of_heq hq)
   rfl
 
 omit hs in
@@ -223,7 +227,7 @@ private theorem IsExchange.not_pairwise {F G : ∀ k, Σ s, Path (a s) (b k)} (h
     ¬Pairwise fun k l ↦ (F k).2.vertices.Disjoint (F l).2.vertices := by
   obtain ⟨i, j, v, s, t, p₁, p₂, q₁, q₂, hFi, -, -, -, -, hj, -⟩ := h
   have hvi : v ∈ (F i).2.vertices :=
-    hFi ▸ (Path.mem_vertices_comp _ _).2 (.inr (Path.start_mem_vertices _))
+    hFi ▸ Path.junction_mem_vertices_comp _ _
   exact fun hF ↦ hF hj.1.1.symm hvi hj.1.2
 
 omit hs in
@@ -379,8 +383,7 @@ private theorem det_pathMatrix_of_linearOrder [CommRing R] [Fintype ι] [LinearO
       Perm.sign σ • disjointWeight w (a ∘ σ) b =
       ∑ P : ∀ k, Path (a (σ k)) (b k) with ¬IsVertexDisjoint P,
         Perm.sign σ • ∏ k, (P k).weight w := by
-    change _ - Perm.sign σ • disjointWeight w (fun k ↦ a (σ k)) b = _
-    rw [disjointWeight_def, finsum_eq_sum_of_fintype,
+    rw [Function.comp_def, disjointWeight_def, finsum_eq_sum_of_fintype,
       ← sum_subtype (univ.filter fun P ↦ IsVertexDisjoint P) (fun P ↦ by simp)
         (fun P : ∀ k, Path (a (σ k)) (b k) ↦ ∏ k, (P k).weight w), smul_sum,
       ← sum_filter_add_sum_filter_not univ (fun P ↦ IsVertexDisjoint P), add_sub_cancel_left]
