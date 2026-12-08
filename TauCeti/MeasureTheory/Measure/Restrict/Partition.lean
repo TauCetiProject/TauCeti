@@ -8,18 +8,22 @@ module
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 /-!
-# Splitting a measure along a finite partition
+# Splitting a measure along a partition
 
-A measure is the sum of its restrictions to the pieces of a finite almost-everywhere partition.
-Scaling each restriction by a factor `s i ≤ 1` splits it further into a scaled part and a
-remainder, which is the form in which mass is matched cell by cell in transport-plan
-constructions.
+A measure is the sum of its restrictions to the fibers of a measurable countable-valued map.
+For a finite almost-everywhere partition, scaling each restriction by a factor `s i ≤ 1`
+splits it into a scaled part and a remainder. This is the form in which mass is matched cell
+by cell in transport-plan constructions.
 
 ## Main statements
 
 * `MeasureTheory.Measure.eq_sum_smul_restrict_add_sum_one_sub_smul_restrict` — for a finite
   family `A` of null-measurable, pairwise a.e.-disjoint sets covering almost everything, and
   factors `s i ≤ 1`, `μ = ∑ i, s i • μ.restrict (A i) + ∑ i, (1 - s i) • μ.restrict (A i)`.
+* `MeasureTheory.Measure.sum_restrict_preimage_singleton` — the sum of the restrictions to
+  the fibers of a measurable countable-valued map recovers the measure.
+* `MeasureTheory.Measure.ae_restrict_preimage_singleton` — on a fiber, the index is almost
+  everywhere equal to the fiber label.
 -/
 
 public section

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
-public import TauCeti.MeasureTheory.Measure.MeasurePreserving.Partition
 
 /-!
 # Gluing mod-zero measure isomorphisms
@@ -66,8 +66,8 @@ def ofPartitions (hi : Measurable iα) (hj : Measurable iβ)
     (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
     Mod0MeasureIso α β μ ν :=
   ofMeasurePreserving
-    (MeasurePreserving.of_countable_fibres hi hj fun i ↦ (e i).measurePreserving)
-    (MeasurePreserving.of_countable_fibres hj hi fun i ↦ (e i).measurePreserving_invFun)
+    (MeasurePreserving.of_countable_fibers hi hj fun i ↦ (e i).measurePreserving)
+    (MeasurePreserving.of_countable_fibers hj hi fun i ↦ (e i).measurePreserving_invFun)
     (ae_leftInverse_indexed hi hj e)
     (ae_rightInverse_indexed hi hj e)
 
