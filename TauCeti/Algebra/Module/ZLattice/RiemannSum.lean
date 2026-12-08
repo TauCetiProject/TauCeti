@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.Module.ZLattice.GaugeBasis
-import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
+import TauCeti.MeasureTheory.Integral.Average.Lipschitz
+import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup.Translate
 
 /-!
 # Riemann sums over a translated lattice
@@ -31,7 +32,10 @@ radius `h` about its sample, but the sample need not lie in the cell, since `F` 
 `c * h` in absolute value. That error vanishes if both the cell and its sample avoid the support
 of `f`; if either of them meets the support, the sample lies in the closed `h`-thickening of the
 support. So the error is counted by the points of `t + L` in that thickening. Apart from this
-count, the bound sees `L` only through the radius `h`.
+count, the bound sees `L` only through the radius `h`. The count is finite because a translate
+of a discrete subgroup meets a bounded set in finitely many points
+(`AddSubgroup.finite_setOf_add_mem`), and the bound for one cell is
+`LipschitzWith.abs_sub_setAverage_le`.
 
 A fundamental domain of small radius exists as soon as `L` contains `n = dim E` linearly
 independent vectors of norm at most `s`: by Cassels' lemma `ZLattice.exists_basis_gauge_le`,
@@ -41,8 +45,6 @@ closed ball of radius `n ^ 2 * s`.
 ## Main results
 
 * `ZLattice.abs_tsum_sub_integral_div_covolume_le`: the Riemann-sum estimate above.
-* `ZLattice.finite_setOf_add_mem`: a translate of a discrete lattice meets a bounded set in
-  finitely many points, so the sum above has finitely many nonzero terms.
 * `ZLattice.exists_isAddFundamentalDomain_subset_closedBall`: a fundamental domain inside the
   closed ball of radius `n ^ 2 * s`, from `n` linearly independent lattice vectors of norm at
   most `s`.
@@ -51,6 +53,11 @@ closed ball of radius `n ^ 2 * s`.
 
 * J. W. S. Cassels, *An Introduction to the Geometry of Numbers*, Springer, 1959, Chapter V.
 * S. Lang, *Algebraic Number Theory*, Chapter VI.
+* The estimate is the lattice form of the cell-by-cell bound
+  `New.ZetaIntegral.norm_setIntegral_vadd_sub_adelicTent_le` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
+  `src/Lib/ClassField/HeckeL/IdelicThetaSum.lean` (Apache 2.0; it descends from lsernau/grh-lean).
+  This file is based on https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
 public section
@@ -61,13 +68,6 @@ open scoped NNReal
 namespace ZLattice
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- A translate `t + L` of a discrete lattice meets a bounded set in finitely many points. -/
-theorem finite_setOf_add_mem (L : Submodule ℤ E) [DiscreteTopology L] {s : Set E}
-    (hs : IsBounded s) (t : E) : {ℓ : L | t + (ℓ : E) ∈ s}.Finite := by
-  refine ((L.toAddSubgroup.finite_inter (hs.vadd (-t))).preimage
-    Subtype.val_injective.injOn).subset fun ℓ hℓ ↦ ⟨?_, ℓ.property⟩
-  exact ⟨t + ℓ, hℓ, by simp⟩
 
 variable [MeasurableSpace E]
 
@@ -108,30 +108,6 @@ theorem exists_isAddFundamentalDomain_subset_closedBall [OpensMeasurableSpace E]
 
 variable [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Comparing a value of `f` with its average over a translated fundamental domain: if `F` lies in
-the closed ball of radius `h` and has finite positive measure `V = μ.real F`, then `f y` and
-`∫ x in F, f (y + x) ∂μ / V` differ by at most `c * h`. The point `y` need not lie in `y + F`. -/
-private theorem abs_sub_setIntegral_div_le {F : Set E} (hF : μ F < ⊤) (hF0 : 0 < μ.real F)
-    {h : ℝ} (hFh : F ⊆ closedBall 0 h) {c : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith c f)
-    (hfs : HasCompactSupport f) (y : E) :
-    |f y - (∫ x in F, f (y + x) ∂μ) / μ.real F| ≤ c * h := by
-  have hint : Integrable (fun x ↦ f (y + x)) μ :=
-    (hf.continuous.comp (continuous_const.add continuous_id)).integrable_of_hasCompactSupport
-      (hfs.comp_homeomorph (Homeomorph.addLeft y))
-  have heq : f y - (∫ x in F, f (y + x) ∂μ) / μ.real F =
-      (∫ x in F, (f y - f (y + x)) ∂μ) / μ.real F := by
-    rw [integral_sub (integrableOn_const hF.ne) hint.integrableOn, setIntegral_const, smul_eq_mul,
-      sub_div, mul_div_cancel_left₀ _ hF0.ne']
-  rw [heq, abs_div, abs_of_pos hF0, div_le_iff₀ hF0, ← Real.norm_eq_abs]
-  refine norm_setIntegral_le_of_norm_le_const hF fun x hx ↦ ?_
-  have hx' : ‖x‖ ≤ h := mem_closedBall_zero_iff.1 (hFh hx)
-  calc ‖f y - f (y + x)‖ = dist (f y) (f (y + x)) := (dist_eq_norm _ _).symm
-    _ ≤ c * dist y (y + x) := hf.dist_le_mul _ _
-    _ ≤ c * h := by
-        gcongr
-        rwa [dist_comm, dist_eq_norm, add_sub_cancel_left]
-
 /-- **Riemann sums over a translated lattice.** Let `L` be a full lattice in `E` with a
 fundamental domain in the closed ball of radius `h`, and `f` a `c`-Lipschitz function of compact
 support. Then the sum of `f` over the translate `t + L` differs from `∫ f ∂μ / covolume L μ` by at
@@ -147,12 +123,17 @@ theorem abs_tsum_sub_integral_div_covolume_le (L : Submodule ℤ E) [DiscreteTop
   set S := {ℓ : L | t + (ℓ : E) ∈ C}
   have hC : IsBounded C := (hfs.isCompact.isBounded.subset (subset_tsupport f)).cthickening
   -- Only finitely many points of `t + L` lie near the support of `f`.
-  have hS : S.Finite := finite_setOf_add_mem L hC t
+  -- `↥L.toAddSubgroup` and `↥L` are the same subtype of `E`.
+  have hS : S.Finite := L.toAddSubgroup.finite_setOf_add_mem hC t
+  -- The action of `L` on `E` is that of the additive subgroup `L.toAddSubgroup`.
   have : MeasurableConstVAdd L E := (inferInstance : MeasurableConstVAdd L.toAddSubgroup E)
   have : VAddInvariantMeasure L E μ := (inferInstance : VAddInvariantMeasure L.toAddSubgroup E μ)
   have hFV : covolume L μ = μ.real F := covolume_eq_measure_fundamentalDomain L μ hF
   have hFfin : μ F < ⊤ := (isBounded_closedBall.subset hFh).measure_lt_top
-  have hF0 : 0 < μ.real F := hFV ▸ covolume_pos L μ
+  have hF0 : 0 < μ.real F := by
+    rw [← hFV]
+    exact covolume_pos L μ
+  have hF0' : μ F ≠ 0 := fun h0 ↦ hF0.ne' (by rw [measureReal_def, h0, ENNReal.toReal_zero])
   -- A cell `t + ℓ + F` that meets the support of `f` has its sample `t + ℓ` in the thickening.
   have hcell (ℓ : L) (hℓ : ℓ ∉ hS.toFinset) (x : E) (hx : x ∈ F) : f (t + (ℓ + x)) = 0 := by
     by_contra hne
@@ -175,6 +156,10 @@ theorem abs_tsum_sub_integral_div_covolume_le (L : Submodule ℤ E) [DiscreteTop
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   rw [← nsmul_eq_mul, ← Finset.sum_const]
   refine Finset.sum_le_sum fun ℓ _ ↦ ?_
-  simpa only [add_assoc] using abs_sub_setIntegral_div_le μ hFfin hF0 hFh hf hfs (t + ℓ)
+  -- The cell `t + ℓ + F` against its sample `t + ℓ`, through the translate `x ↦ f (t + ℓ + x)`.
+  have hcellAvg := (hf.comp (isometry_add_left (t + (ℓ : E))).lipschitzWith).abs_sub_setAverage_le
+    hF0' hFfin.ne (y := 0) hFh
+  simpa only [comp_apply, add_zero, mul_one, add_assoc, setAverage_eq, smul_eq_mul,
+    inv_mul_eq_div] using hcellAvg
 
 end ZLattice
