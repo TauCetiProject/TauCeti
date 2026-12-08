@@ -37,8 +37,6 @@ heights computed over `K` and over `L`.
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
-* `NumberField.InfinitePlace.finite_placesOver`: in a finite extension, finitely many infinite
-  places lie over `v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
@@ -77,17 +75,6 @@ theorem setOf_mk_comp_algebraMap_eq (v : InfinitePlace K) :
       ⋃ w ∈ v.placesOver L, {τ : L →+* ℂ | mk τ = w} := by
   ext τ
   simp [liesOver_iff_comap_eq, comap_mk]
-
-/-- In a finite extension `L / K`, only finitely many infinite places of `L` lie over a given
-infinite place `v` of `K`. -/
-theorem finite_placesOver [FiniteDimensional K L] (v : InfinitePlace K) :
-    (v.placesOver L).Finite :=
-  (finite_setOf_liesOver_infinitePlace L v).preimage Subtype.val_injective.injOn
-
-/-- The infinite places of a finite extension `L / K` above an infinite place `v` of `K` form a
-finite type. -/
-instance [FiniteDimensional K L] (v : InfinitePlace K) : Finite (v.placesOver L) :=
-  (finite_placesOver v).to_subtype
 
 /-- **The norm at an infinite place.** For a finite extension `L / K` of arbitrary fields, an
 infinite place `v` of `K` and `y ∈ L`, the product over the infinite places `w ∣ v` of
