@@ -36,11 +36,12 @@ example (x : ZMod 4) :
   ext i
   fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
 
-example (x : ZMod 4) : upperRightHom x ∈ TauCeti.GL2Borel (ZMod 4) :=
-  (upperRightHom (R := ZMod 4)).toMonoidHom.apply_mem_GL2Borel_of_odd
+example (x : ZMod 4) : upperRightHom x ∈ TauCeti.GL2Borel (ZMod 4) := by
+  have h := (upperRightHom (R := ZMod 4)).toMonoidHom.apply_mem_GL2Borel_of_odd
     (fun _ ↦ by simp [det_fin_two])
     (fun _ ↦ by ext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two])
     (τ := Multiplicative.ofAdd 1) (by simp) (Multiplicative.ofAdd x)
+  rwa [AddChar.toMonoidHom_apply, toAdd_ofAdd] at h
 
 /-! ### The hypotheses on products -/
 
