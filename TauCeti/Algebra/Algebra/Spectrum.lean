@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.RingTheory.Ideal.Quotient.AlgHom
 
 /-!
 # Spectra under unit-reflecting algebra homomorphisms, of `1 + k a`, and of integral elements
@@ -33,6 +35,12 @@ An integral element over a field has finite spectrum (`IsIntegral.finite_spectru
 consists of roots of a monic annihilating polynomial. In particular every element of a
 finite-dimensional algebra over a field has finite spectrum
 (`spectrum.finite_of_finiteDimensional`).
+
+For a commutative algebra `A` over a field `k` whose residue fields at maximal ideals are integral
+over `k` (for instance, `A` integral over `k`), and an algebraically closed extension `K` of `k`,
+the spectrum of `a : A` consists of the scalars `μ` for which some `k`-algebra
+homomorphism `χ : A →ₐ[k] K` has `χ a = μ` (`spectrum.mem_iff_exists_algHom`): a nonunit lies in
+a maximal ideal, and maximal ideals are kernels of such homomorphisms.
 
 Over a semifield, the spectrum of zero is contained in the singleton zero even for a trivial
 algebra (`spectrum.zero_subset`).
@@ -127,5 +135,19 @@ theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {
 theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
     [FiniteDimensional 𝕜 A] (a : A) : (spectrum 𝕜 a).Finite :=
   (IsIntegral.of_finite 𝕜 a).finite_spectrum
+
+/-- For a commutative algebra `A` over a field `k` whose residue fields at maximal ideals are
+integral over `k`, and an algebraically closed extension `K` of `k`, a scalar `μ` lies in the
+spectrum of `a` exactly when `χ a = μ` for some `k`-algebra homomorphism `χ : A →ₐ[k] K`. -/
+theorem mem_iff_exists_algHom {k : Type*} (K : Type*) {A : Type*} [Field k] [Field K]
+    [IsAlgClosed K] [Algebra k K] [CommRing A] [Algebra k A]
+    (hA : ∀ m : Ideal A, m.IsMaximal → Algebra.IsIntegral k (A ⧸ m))
+    {a : A} {μ : k} : μ ∈ spectrum k a ↔ ∃ χ : A →ₐ[k] K, χ a = algebraMap k K μ := by
+  refine ⟨fun ha ↦ ?_, fun ⟨χ, hχ⟩ ↦ AlgHom.spectrum_apply_subset χ a ?_⟩
+  · obtain ⟨χ, hχ⟩ := TauCeti.exists_algHom_apply_eq_of_sub_mem_nonunits K hA
+      (mem_nonunits_iff.mpr (mem_iff.mp ha))
+    exact ⟨χ, by rw [← hχ, AlgHom.commutes]⟩
+  · rw [hχ, scalar_eq]
+    exact Set.mem_singleton μ
 
 end spectrum

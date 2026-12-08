@@ -10,9 +10,10 @@ public import Mathlib.Data.PNat.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
-# Geometric series in seminormed rings and normed fields
+# Geometric series and affine error bounds in normed spaces
 
 The norms of the powers of an element in the open unit ball form a summable series, even when
 the seminorm is not normalized. The same holds after multiplication by bounded coefficients.
@@ -27,6 +28,8 @@ geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed d
 Cesàro means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to zero. **Dirichlet's test**
 holds for coefficients of bounded variation tending to zero: their products with a sequence of
 bounded partial sums have Cauchy partial sums.
+An eventual affine error recursion `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c`, with `0 ≤ q < 1`,
+bounds the limiting error by `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
 For convergent weighted series, `norm_sub_sum_Icc_smul_le_of_tendsto` uses the finite Abel
 inequality `norm_sum_Ioc_smul_le` to bound the tail after `K` terms by `2 B w (K + 1)`.
 
@@ -57,6 +60,18 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 public section
 
 namespace TauCeti
+
+/-- An eventual error recursion `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c` with `0 ≤ q < 1` has
+`limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
+
+This is the affine error recursion of B. Braams, `lean-NASC`,
+file `NASC/DirectMethods/QR.lean`. -/
+theorem limsup_norm_le_of_refinement_bound {E : Type*} [SeminormedAddCommGroup E] (x : ℕ → E)
+    (x₀ : E) {q c : ℝ} (hq : 0 ≤ q) (hq' : q < 1)
+    (h : ∀ᶠ i in Filter.atTop, ‖x (i + 1) - x₀‖ ≤ q * ‖x i - x₀‖ + c) :
+    Filter.limsup (fun i ↦ ‖x i - x₀‖) Filter.atTop ≤ c / (1 - q) :=
+  limsup_le_div_one_sub_of_le_mul_add
+    (Filter.isCoboundedUnder_le_of_le Filter.atTop (fun _ ↦ norm_nonneg _)) hq hq' h
 
 /-- In a normed division ring, the geometric series over the positive integers sums to
 `r / (1 - r)` whenever `‖r‖ < 1`. -/

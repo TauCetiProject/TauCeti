@@ -23,20 +23,21 @@ monodromy, is
 
 `E²_{n,q} ≅ H_n(C; H_q(F)|_C)`.
 
-This file proves it in the columns `n ≥ 2`, for the Serre spectral sequence of `p` itself on
-singular chains (`TauCeti.IsHurewiczFibration.serreSpectralSequenceSecondPageXIsoTwistedHomology`),
-with the same local system `TauCeti.TopCat.serreFiberLocalSystemOn` as the identifications of the
-column `n = 0` (`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoTwistedHomology`) and of
-the row `q = 0` (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`), which hold
-for every Serre fibration. The column `n = 1` is not covered here. The isomorphism is the
-composite of:
+This file proves it in every column `n ≥ 0` and every row `q ≥ 0`, for the Serre spectral
+sequence of `p` itself on singular chains
+(`TauCeti.IsHurewiczFibration.serreSpectralSequenceSecondPageXIsoTwistedHomology`), with the same
+local system `TauCeti.TopCat.serreFiberLocalSystemOn` as the identifications of the column `n = 0`
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoTwistedHomology`) and of the row `q = 0`
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`), which hold for every Serre
+fibration but only along that column or row. So for a Hurewicz fibration over a CW base the whole
+second page is `E²_{n,q} ≅ H_n(C; H_q(F)|_C)`. The isomorphism is the composite of:
 
 * the isomorphism of the Serre spectral sequence of `p` with that of its Moore-path replacement
   `E' → B`, induced by the fibre homotopy equivalence `E → E'`
   (`TauCeti.FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver`), and the comparison of
   simplicial with cubical chains (`TauCeti.filteredSpaceCubicalSpectralSequenceIso`);
 * the identification of the second page of the Serre spectral sequence on cubical chains of
-  `E' → B`, in the columns `n ≥ 2`, with the homology of `C` with coefficients in any local system
+  `E' → B`, in every column, with the homology of `C` with coefficients in any local system
   `L` whose fibre at `b` is the homology of the fibre `F'_b` as a representation of the fundamental
   group (`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology`), which goes through
   Brown's model of `C`;
@@ -54,8 +55,8 @@ statement does not depend on its choice.
 ## Main definitions
 
 * `TauCeti.IsHurewiczFibration.serreSpectralSequenceSecondPageXIsoTwistedHomology`: for a Hurewicz
-  fibration `p`, the object `E²_{n,q}` of the second page of the Serre spectral sequence, for
-  `n ≥ 2`, is `H_n(C; H_q(F)|_C)`.
+  fibration `p`, the object `E²_{n,q}` of the second page of the Serre spectral sequence is
+  `H_n(C; H_q(F)|_C)`, in every column `n` and every row `q`.
 
 ## Main results
 
@@ -87,19 +88,20 @@ variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b :
 
 namespace IsHurewiczFibration
 
-/-- **The second page of the Serre spectral sequence of a Hurewicz fibration, in the columns
-`n ≥ 2`.** Let `C ⊆ B` be a CW complex containing the path component of `b`, with Moore paths `τ`
-from `b` to the centres of its cells, and `p : E → B` a Hurewicz fibration. The object at `pq` of
-the second page (Mathlib's page `3`) of the Serre spectral sequence of `p` on singular chains, with
-`pq.2 = n - 1` and `pq.1 + pq.2 = -(q + n)` for `n = m + 2`, which is the classical `E²_{n,q}`, is
-the singular homology `H_n(C; H_q(F)|_C)` of `C` with coefficients in the local system of fibre
-homology `b' ↦ H_q(p⁻¹(b'); R)` of `p`, restricted to `C`. -/
+/-- **The second page of the Serre spectral sequence of a Hurewicz fibration.** Let `C ⊆ B` be a
+CW complex containing the path component of `b`, with Moore paths `τ` from `b` to the centres of
+its cells, and `p : E → B` a Hurewicz fibration. The object at `pq` of the second page (Mathlib's
+page `3`) of the Serre spectral sequence of `p` on singular chains, with `pq.2 = n - 1` and
+`pq.1 + pq.2 = -(q + n)`, which is the classical `E²_{n,q}`, is the singular homology
+`H_n(C; H_q(F)|_C)` of `C` with coefficients in the local system of fibre homology
+`b' ↦ H_q(p⁻¹(b'); R)` of `p`, restricted to `C`. This holds in every column `n` and every row
+`q`. -/
 def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration.{0} p)
-    (m q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = m + 1) (ha : pq.1 + pq.2 = -(q + m + 2)) :
+    (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
     ((TopCat.serreSpectralSequence C (TopCat.ofHom p) R).page 3).X pq ≅
       (complexBasePair C).twistedHomology
         (TopCat.serreFiberLocalSystemOn (B := TopCat.of B) C R
-          (mem_serreFibrations (p := TopCat.ofHom p) hp) q) (m + 2) :=
+          (mem_serreFibrations (p := TopCat.ofHom p) hp) q) n :=
   let Λ : LiftingFunction (TopCat.ofHom p).hom := hp.nonempty_liftingFunction.some
   haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
     (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
@@ -109,13 +111,13 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration
         (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun)) ≪≫
         (filteredSpaceCubicalSpectralSequenceIso R
           (monotone_preimageSkeleton (C := C) (TopCat.ofHom (endpoint p)))).symm) ≪≫
-    cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 (m + 1 + 1) (by lia)
+    cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 n (by lia)
       (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b q (by lia)) ≪≫
     (complexBasePair C).twistedHomologyCoefficientIso
       ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).mapIso
         (TopCat.serreFiberLocalSystemIsoFiberLocalSystem
           (mem_serreFibrations (p := TopCat.ofHom p) hp) q Λ R).symm)
-      (m + 1 + 1)
+      n
 
 /-- `TauCeti.IsHurewiczFibration.serreSpectralSequenceSecondPageXIsoTwistedHomology` is the
 composite, on the second page, of the isomorphism of Serre spectral sequences induced by the fibre
@@ -128,8 +130,8 @@ homology, and the change of coefficients along
 `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, all for the lifting function of `p`
 chosen by `TauCeti.IsHurewiczFibration.nonempty_liftingFunction`. -/
 theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFibration.{0} p)
-    (m q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = m + 1) (ha : pq.1 + pq.2 = -(q + m + 2)) :
-    hp.serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC m q pq hb ha =
+    (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
+    hp.serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC n q pq hb ha =
       haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
         (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
       ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
@@ -138,8 +140,7 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFi
             (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun)) ≪≫
             (filteredSpaceCubicalSpectralSequenceIso R
               (monotone_preimageSkeleton (C := C) (TopCat.ofHom (endpoint p)))).symm) ≪≫
-        cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 (m + 1 + 1)
-          (by lia)
+        cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 n (by lia)
           (fiberLocalSystemCohomologyRepresentationEquivOfEq R
             (p := TopCat.ofHom p) hp.nonempty_liftingFunction.some b q (by lia)) ≪≫
         (complexBasePair C).twistedHomologyCoefficientIso
@@ -147,7 +148,7 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFi
             (TopCat.serreFiberLocalSystemIsoFiberLocalSystem
               (mem_serreFibrations (p := TopCat.ofHom p) hp) q hp.nonempty_liftingFunction.some
               R).symm)
-          (m + 1 + 1) :=
+          n :=
   (rfl)
 
 end IsHurewiczFibration

@@ -64,6 +64,8 @@ bounded entrywise.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
 * `Matrix.one_add_map_abs_nonneg` and `Matrix.abs_one_add_mulVec_le`: `1 + |F|` is entrywise
   nonnegative, and `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`.
+* `Matrix.map_abs_pow_mulVec_one_apply_le`: absolute row sums at most `α` bound the row sums of
+  `|A| ^ k` by `α ^ k`.
 * `Matrix.exists_abs_apply_le` and `Matrix.exists_abs_mul_mul_apply_le`: a finite matrix is
   bounded entrywise, and fixed factors on both sides preserve the entrywise boundedness of a
   family of matrices.
@@ -224,11 +226,26 @@ theorem one_add_map_abs_nonneg {ι : Type*} [DecidableEq ι] (F : Matrix ι ι S
 /-- The entrywise bound `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`. -/
 theorem abs_one_add_mulVec_le (F : Matrix n n S) (v : n → S) :
     |(1 + F) *ᵥ v| ≤ (1 + F.map abs) *ᵥ |v| := by
-  refine (abs_mulVec_le _ v).trans fun i ↦ ?_
-  simp only [mulVec, dotProduct]
-  refine sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-  rw [map_apply, Matrix.add_apply, Matrix.add_apply, Matrix.one_apply]
-  exact (abs_add_le _ _).trans (by split_ifs <;> simp)
+  simp only [add_mulVec, one_mulVec]
+  exact fun i ↦ (abs_add_le _ _).trans (add_le_add_right (abs_mulVec_le F v i) _)
+
+/-- If every absolute row sum `∑ j, |A i j|` of a square matrix `A` is at most `α`, then every row
+sum of the `k`-th power of its entrywise absolute value `|A|` is at most `α ^ k`. -/
+theorem map_abs_pow_mulVec_one_apply_le {T : Type*} [Ring T] [LinearOrder T]
+    [IsStrictOrderedRing T] {A : Matrix n n T} {α : T} (hA : ∀ i, ∑ j, |A i j| ≤ α) (k : ℕ)
+    (i : n) : (A.map abs ^ k *ᵥ 1) i ≤ α ^ k := by
+  induction k generalizing i with
+  | zero => simp
+  | succ k ih =>
+    have hα₀ : 0 ≤ α := (sum_nonneg fun j _ ↦ abs_nonneg (A i j)).trans (hA i)
+    rw [pow_succ', ← mulVec_mulVec, pow_succ']
+    generalize A.map abs ^ k *ᵥ 1 = u at ih ⊢
+    simp only [mulVec, dotProduct, map_apply]
+    calc ∑ j, |A i j| * u j ≤ ∑ j, |A i j| * α ^ k :=
+          sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (ih j) (abs_nonneg _)
+      _ ≤ α * α ^ k := by
+          rw [← sum_mul]
+          exact mul_le_mul_of_nonneg_right (hA i) (pow_nonneg hα₀ k)
 
 /-- A matrix with finitely many rows and columns is bounded entrywise in absolute value. -/
 theorem exists_abs_apply_le {l m : Type*} [Finite l] [Finite m] (A : Matrix l m S) :

@@ -43,7 +43,9 @@ on how close `M ν` is required to be to `M ν₀`
 
 A function whose norm tends to `+∞` at a point of the closure of an open set `D` is not
 essentially bounded on `D` for a measure that charges every nonempty open set
-(`TauCeti.not_memLp_top_of_tendsto_norm_nhdsWithin_atTop`).
+(`TauCeti.not_memLp_top_of_tendsto_norm_nhdsWithin_atTop`). In particular, a function whose norm
+tends to `+∞` at a non-isolated point is not essentially bounded on any neighbourhood of it
+(`TauCeti.not_memLp_top_of_tendsto_norm_nhdsNE_atTop`).
 -/
 
 public section
@@ -195,5 +197,22 @@ theorem not_memLp_top_of_tendsto_norm_nhdsWithin_atTop {X E : Type*} [Topologica
   have hreal := ENNReal.toReal_mono hM.ne (hle hz.2)
   rw [toReal_eNorm] at hreal
   exact (not_lt_of_ge hreal) (hsub hz)
+
+/-- A function whose norm tends to `+∞` at a non-isolated point `b` is not essentially bounded on
+any neighbourhood of `b`, for a measure positive on nonempty open sets. -/
+theorem not_memLp_top_of_tendsto_norm_nhdsNE_atTop {X E : Type*} [TopologicalSpace X]
+    [T1Space X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+    [μ.IsOpenPosMeasure] [NormedAddCommGroup E] {b : X} [(𝓝[≠] b).NeBot] {s : Set X}
+    (hs : s ∈ 𝓝 b) {f : X → E} (hf : Tendsto (fun x ↦ ‖f x‖) (𝓝[≠] b) atTop) :
+    ¬ MemLp f ∞ (μ.restrict s) := by
+  -- Apply `not_memLp_top_of_tendsto_norm_nhdsWithin_atTop` to the punctured interior of `s`,
+  -- along which the filter at `b` is the punctured neighbourhood filter.
+  have hD : 𝓝[interior s \ {b}] b = 𝓝[≠] b := by
+    rw [sdiff_eq]
+    exact nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds (interior_mem_nhds.2 hs))
+  refine fun h ↦ not_memLp_top_of_tendsto_norm_nhdsWithin_atTop (μ := μ)
+    (isOpen_interior.sdiff isClosed_singleton)
+    (mem_closure_iff_nhdsWithin_neBot.2 (hD ▸ inferInstance)) (hD ▸ hf) ?_
+  exact h.mono_measure (Measure.restrict_mono (Set.sdiff_subset.trans interior_subset) le_rfl)
 
 end TauCeti
