@@ -64,6 +64,9 @@ theorem phase_mul_norm {f : X → ℂ} (hf : Measurable f) :
 theorem star_phase_mul_phase {f : X → ℂ} (hf : Measurable f) :
     star (phase hf) * phase hf =
       indicator {x | f x = 0}ᶜ (hf (measurableSet_singleton 0)).compl 1 := by
+  have hZ : MeasurableSet {x | f x = 0} := hf (measurableSet_singleton 0)
+  -- Name the zero-set proof before evaluating the indicator.
+  change star (phase hf) * phase hf = indicator {x | f x = 0}ᶜ hZ.compl 1
   ext x
   rw [_root_.mul_apply, star_apply, indicator_apply, Complex.star_def, Complex.conj_mul']
   by_cases hx : f x = 0 <;> simp [norm_phase_apply, hx]

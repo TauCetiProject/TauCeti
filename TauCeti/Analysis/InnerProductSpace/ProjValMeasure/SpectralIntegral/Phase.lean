@@ -48,8 +48,26 @@ private theorem spectralIntegral_phase_mul_norm (P : ProjValMeasure X H)
       ((BoundedBorelFunction.phase hf : X → ℂ) * (fun x => (‖f x‖ : ℂ)))
       ((BoundedBorelFunction.phase hf).measurable.mul
         (Complex.measurable_ofReal.comp hf.norm)) = P.spectralIntegral f hf := by
-  congr 1
-  exact BoundedBorelFunction.phase_mul_norm hf
+  exact P.spectralIntegral_congr_ae
+    ((BoundedBorelFunction.phase hf).measurable.mul
+      (Complex.measurable_ofReal.comp hf.norm)) hf
+    (Filter.Eventually.of_forall fun x =>
+      congrFun (BoundedBorelFunction.phase_mul_norm hf) x)
+
+private theorem spectralIntegral_norm_mul_phase (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    P.spectralIntegral
+      ((fun x => (‖f x‖ : ℂ)) * (BoundedBorelFunction.phase hf : X → ℂ))
+      ((Complex.measurable_ofReal.comp hf.norm).mul
+        (BoundedBorelFunction.phase hf).measurable) = P.spectralIntegral f hf := by
+  exact (P.spectralIntegral_congr_ae
+    ((Complex.measurable_ofReal.comp hf.norm).mul
+      (BoundedBorelFunction.phase hf).measurable)
+    ((BoundedBorelFunction.phase hf).measurable.mul
+      (Complex.measurable_ofReal.comp hf.norm))
+    (Filter.Eventually.of_forall fun x =>
+      mul_comm (‖f x‖ : ℂ) (BoundedBorelFunction.phase hf x))).trans
+    (spectralIntegral_phase_mul_norm P hf)
 
 /-- The natural domain of modulus after bounded phase is the original full domain. -/
 theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure X H)
@@ -65,8 +83,7 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
   have h := P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     (Complex.measurable_ofReal.comp hf.norm) u.measurable ⟨x, hx⟩
   have hb := P.spectralIntegral_coe_boundedBorelFunction u
-  have hp := spectralIntegral_phase_mul_norm P hf
-  rw [mul_comm] at hp
+  have hp := spectralIntegral_norm_mul_phase P hf
   rw [hp] at h
   simpa only [LinearPMap.congr_fun hb hx (by trivial), LinearMap.toPMap_apply,
     ContinuousLinearMap.coe_coe] using h
@@ -111,8 +128,7 @@ theorem spectralIntegral_norm_apply_integral_phase_apply (P : ProjValMeasure X H
     exact (P.integral_phase_mem_spectralIntegral_norm_domain_iff hf x).2 x.property
   have h := P.spectralIntegral_apply_spectralIntegral_apply
     (Complex.measurable_ofReal.comp hf.norm) u.measurable ⟨x, hx⟩ ha
-  have hp := spectralIntegral_phase_mul_norm P hf
-  rw [mul_comm] at hp
+  have hp := spectralIntegral_norm_mul_phase P hf
   simpa only [hv] using h.trans (LinearPMap.congr_fun hp _ x.property)
 
 /-- The initial phase projection is the spectral projection of the nonzero set. -/
