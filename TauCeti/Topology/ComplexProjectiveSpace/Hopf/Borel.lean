@@ -78,6 +78,8 @@ is constructed here.
   `v ↦ [x, v]`, as a continuous map.
 * `TauCeti.ComplexProjectiveSpace.torusBorelInclusion ι n M`: the stage inclusion
   `ETₙ ×_T M → ETₙ₊₁ ×_T M`.
+* `TauCeti.ComplexProjectiveSpace.torusBorelSndOfTrivial n hM`: for a trivial action, the
+  projection `ETₙ ×_T M → M`, `[x, v] ↦ v`.
 * `TauCeti.ComplexProjectiveSpace.torusBorelHomeomorphOfIsEmpty`: the Borel construction for the
   rank-zero torus is `M`.
 
@@ -338,11 +340,27 @@ theorem prodHomeomorphOfTrivial_torusBorelInclusion (z : TotalSpace M (TorusBore
       Prod.map (fun b i ↦ inclusion n (b i)) id
         (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hM z) := by
   obtain ⟨x, v, rfl⟩ := exists_torusBorelMk z
-  refine Prod.ext ?_ ?_
-  · rw [fst_prodHomeomorphOfTrivial, torusBorelInclusion_proj, Prod.map_fst,
-      fst_prodHomeomorphOfTrivial]
-  · rw [torusBorelInclusion_torusBorelMk, prodHomeomorphOfTrivial_torusBorelMk, Prod.map_snd,
-      prodHomeomorphOfTrivial_torusBorelMk, id_eq]
+  simp [torusModelProj_torusModelInclusion]
+
+variable (n) in
+/-- For a trivial torus space, the projection `ETₙ ×_T M → M`, `[x, v] ↦ v`: the second
+coordinate of the homeomorphism `ETₙ ×_T M ≃ₜ (CPⁿ)^ι × M`. -/
+def torusBorelSndOfTrivial : C(TotalSpace M (TorusBorel ι n M), M) :=
+  ContinuousMap.snd.comp
+    (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hM).toContinuousMap
+
+/-- For a trivial torus space, the projection `ETₙ ×_T M → M` sends `[x, v]` to `v`. -/
+@[simp]
+theorem torusBorelSndOfTrivial_torusBorelMk (x : ET ι n) (v : M) :
+    torusBorelSndOfTrivial n hM (torusBorelMk x v) = v := by
+  simp [torusBorelSndOfTrivial]
+
+/-- For a trivial torus space, the projection `[x, v] ↦ v` is a left inverse of every fibre
+inclusion `v ↦ [x, v]`. -/
+@[simp]
+theorem torusBorelSndOfTrivial_comp_torusBorelFiberInclusion (x : ET ι n) :
+    (torusBorelSndOfTrivial n hM).comp (torusBorelFiberInclusion M x) = ContinuousMap.id M :=
+  ContinuousMap.ext fun v ↦ by simp
 
 variable {F : Type*} [TopologicalSpace F] [MulAction (ι → sphere (0 : ℂ) 1) F]
   [ContinuousSMul (ι → sphere (0 : ℂ) 1) F]

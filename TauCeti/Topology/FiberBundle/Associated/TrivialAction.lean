@@ -114,7 +114,6 @@ theorem prodHomeomorphOfTrivial_totalSpaceMap {F' : Type*} [TopologicalSpace F']
       Prod.map id f (prodHomeomorphOfTrivial P hF z) := by
   obtain ⟨b, w⟩ := z
   obtain ⟨p, v, rfl⟩ := exists_mk w
-  rw [totalSpaceMap_mk, prodHomeomorphOfTrivial_mk, prodHomeomorphOfTrivial_mk, Prod.map_apply,
-    id_eq]
+  simp [prodHomeomorphOfTrivial_mk]
 
 end TauCeti.AssociatedBundle

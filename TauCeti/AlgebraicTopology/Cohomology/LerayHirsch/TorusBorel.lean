@@ -145,7 +145,8 @@ theorem lerayHirsch_torusBorel_bijective_of_succ (N : ℕ)
 /-- **Trivial torus spaces are equivariantly formal at the finite stages.** Let the torus act
 trivially on a space `M` whose homology `H_d(M; k)` is projective, and finitely generated for
 `d ≤ N`, and let `b d : ι' d → Hᵈ(M; k)` be a basis for every `d ≤ N`. Pull these classes back
-along `ETₙ ×_T M ≃ₜ (CPⁿ)^ι × M → M`, `[x, v] ↦ v`. Then the Leray–Hirsch map
+along the projection `ETₙ ×_T M → M`, `[x, v] ↦ v`
+(`TauCeti.ComplexProjectiveSpace.torusBorelSndOfTrivial`). Then the Leray–Hirsch map
 `⨁_{d + q = m} ⨁_{i : ι' d} H^q((CPⁿ)^ι; k) ⟶ Hᵐ(ETₙ ×_T M; k)` of these classes is bijective in
 every degree `m ≤ N`. This applies to the fixed locus of a torus space. -/
 theorem lerayHirsch_torusBorel_bijective_of_trivial
@@ -157,18 +158,13 @@ theorem lerayHirsch_torusBorel_bijective_of_trivial
     (hb : ∀ d ≤ N, LinearIndependent k (b d) ∧ ⊤ ≤ Submodule.span k (Set.range (b d))) :
     ∀ m ≤ N, Function.Bijective (TopCat.lerayHirsch
       (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m
-      fun d i ↦ TopCat.singularCohomologyMap (TopCat.ofHom
-        ⟨fun z ↦ (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hT z).2,
-          continuous_snd.comp (prodHomeomorphOfTrivial _ hT).continuous⟩) d (b d i)) := by
+      fun d i ↦ TopCat.singularCohomologyMap (TopCat.ofHom (torusBorelSndOfTrivial n hT)) d
+        (b d i)) := by
   obtain ⟨x₀⟩ : Nonempty (ET ι n) :=
     ⟨fun _ ↦ ⟨EuclideanSpace.single 0 1, by simp⟩⟩
   refine lerayHirsch_torusBorel_bijective N hM _ x₀ fun d hd ↦ ?_
-  -- The fibre inclusion `v ↦ [x₀, v]` followed by `[x, v] ↦ v` is the identity of `M`.
-  have hcomp : TopCat.ofHom (torusBorelFiberInclusion M x₀) ≫ TopCat.ofHom
-      ⟨fun z ↦ (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hT z).2,
-        continuous_snd.comp (prodHomeomorphOfTrivial _ hT).continuous⟩ = 𝟙 (TopCat.of M) :=
-    TopCat.ext fun v ↦ by simp
-  simp only [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, hcomp,
+  simp only [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
+    ← TopCat.ofHom_comp, torusBorelSndOfTrivial_comp_torusBorelFiberInclusion, TopCat.ofHom_id,
     TopCat.singularCohomologyMap_id, ModuleCat.id_apply]
   exact hb d hd
 
