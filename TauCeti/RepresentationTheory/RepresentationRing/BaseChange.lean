@@ -46,14 +46,12 @@ private noncomputable def greenBaseChangeInvariant :
 noncomputable def repRingBaseChange : repRing k G →+* repRing K G :=
   SplitK0.liftRingHom (greenBaseChangeInvariant K)
     (by
-      change SplitK0.map (baseChangeFDRep K) (SplitK0.of (𝟙_ (FDRep k G))) = 1
+      simp only [greenBaseChangeInvariant, SplitK0.lift_symm_apply_obj]
       rw [SplitK0.map_of, baseChangeFDRep_obj, SplitK0.one_def]
       exact SplitK0.of_congr (baseChangeFDRepUnitIso K))
     (by
       intro V W
-      change SplitK0.map (baseChangeFDRep K) (SplitK0.of (V ⊗ W)) =
-        SplitK0.map (baseChangeFDRep K) (SplitK0.of V) *
-          SplitK0.map (baseChangeFDRep K) (SplitK0.of W)
+      simp only [greenBaseChangeInvariant, SplitK0.lift_symm_apply_obj]
       simp only [SplitK0.map_of, baseChangeFDRep_obj, SplitK0.of_mul_of]
       exact SplitK0.of_congr (baseChangeFDRepTensorIso K V W))
 
@@ -63,7 +61,7 @@ theorem repRingBaseChange_of (V : FDRep k G) :
     repRingBaseChange K (SplitK0.of V) =
       SplitK0.of (FDRep.of (Representation.baseChange K V.ρ)) := by
   rw [repRingBaseChange, SplitK0.liftRingHom_of]
-  change SplitK0.map (baseChangeFDRep K) (SplitK0.of V) = _
+  simp only [greenBaseChangeInvariant, SplitK0.lift_symm_apply_obj]
   rw [SplitK0.map_of, baseChangeFDRep_obj]
 
 /-- The character of an extended Green-ring class is its character in the extension field. -/
