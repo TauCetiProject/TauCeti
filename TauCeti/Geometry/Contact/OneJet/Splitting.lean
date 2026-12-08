@@ -82,11 +82,7 @@ theorem isContactDistribution_splitCartanDistribution (hcov : IsCovariantDerivat
   -- The splitting of a smooth connection needs `V` of class `C^(∞ + 1)`, which is `C^∞`.
   have : ContMDiffVectorBundle (∞ + 1) ℝ V I := by rw [ENat.coe_top_add_one]; infer_instance
   have h := isContactDistribution_cartanDistribution (I := I) (V := V) (n := ∞)
-  rw [show cartanDistribution I ℝ V = fun j ↦ (splitCartanDistribution hcov
-      (connectionDiffeomorph hcov hsm j)).comap
-        (mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-          (connectionDiffeomorph hcov hsm) j).toLinearMap from
-    funext (cartanDistribution_eq_comap_mfderiv_connectionDiffeomorph hcov hsm hn)] at h
+  rw [funext (cartanDistribution_eq_comap_mfderiv_connectionDiffeomorph hcov hsm hn)] at h
   exact (isContactDistribution_comap_mfderiv_iff_of_surjective hn
     (connectionDiffeomorph hcov hsm).isLocalDiffeomorph ENat.coe_top_add_one.le
     (connectionDiffeomorph hcov hsm).surjective).1 h

@@ -96,6 +96,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [∀ x, ContinuousSMul 𝕜 (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
   [ContMDiffVectorBundle 1 F V I]
   {cov cov' : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
 
 section Form
 
@@ -119,6 +122,7 @@ def splitCartanForm
 
 /-- The form `∇z - p` at `(v, A)` sends `ζ` to the connector of `∇` applied to the derivative of
 the value component along `ζ`, minus `A` applied to the derivative of the base point. -/
+@[simp]
 theorem splitCartanForm_apply
     (q : TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x))
     (ζ : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) q) :
@@ -140,12 +144,41 @@ def splitCartanDistribution
   LinearMap.ker (splitCartanForm hcov q :
     TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) q →ₗ[𝕜] V q.proj)
 
+/-- The kernel of `∇z - p` at `q` is the kernel of the form at `q`. -/
+theorem splitCartanDistribution_def
+    (q : TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x)) :
+    splitCartanDistribution hcov q =
+      LinearMap.ker (splitCartanForm hcov q :
+        TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) q →ₗ[𝕜] V q.proj) :=
+  (rfl)
+
 /-- A tangent vector lies in the kernel of `∇z - p` exactly when the form vanishes on it. -/
 theorem mem_splitCartanDistribution_iff_splitCartanForm_eq_zero
     {q : TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x)}
     {ζ : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) q} :
     ζ ∈ splitCartanDistribution hcov q ↔ splitCartanForm hcov q ζ = 0 :=
   LinearMap.mem_ker
+
+/-- **The form `∇z - p` along a map.** For a map `f` into the total space of `V ⊕ Hom(TM, V)`,
+differentiable at `y`, the form `∇z - p` at `f y` sends `df_y ζ` to the connector of `∇` applied
+to the derivative of the value component `z ∘ f` along `ζ`, minus the homomorphism component of
+`f y` applied to the derivative of the base point `π ∘ f`. -/
+theorem splitCartanForm_mfderiv_comp
+    {f : N → TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x)} {y : N}
+    (hf : MDiffAt f y) (ζ : TangentSpace I' y) :
+    splitCartanForm hcov (f y) (mfderiv I' (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) f y ζ) =
+      hcov.connector (TotalSpace.mk' F (f y).proj (f y).snd.1)
+          (mfderiv I' (I.prod 𝓘(𝕜, F))
+            ((fun q : TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ↦
+              TotalSpace.mk' F q.proj q.snd.1) ∘ f) y ζ) -
+        (f y).snd.2 (mfderiv I' I
+          (π (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ∘ f) y ζ) := by
+  have hz := mfderiv_comp_apply (x := y)
+    ((Bundle.Prod.contMDiff_fst (n := 1) _).mdifferentiableAt one_ne_zero) hf ζ
+  have hπ := mfderiv_comp_apply (x := y)
+    ((contMDiff_proj (fun x ↦ V x × (TangentSpace I x →L[𝕜] V x))).mdifferentiableAt
+      (n := 1) one_ne_zero) hf ζ
+  rw [hz, hπ, splitCartanForm_apply]
 
 /-- The form `∇z - p` at a point `q` over `x` is onto `Vₓ`: it sends the velocity of the vertical
 line `r ↦ q + r • (w, 0)` to `w`. So it identifies the quotient of the tangent space at `q` by the
@@ -164,17 +197,11 @@ theorem splitCartanForm_surjective
     ((w, 0) : V x × (TangentSpace I x →L[𝕜] V x))).mdifferentiableAt
   refine ⟨mfderiv 𝓘(𝕜) (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) γ 0 (1 : 𝕜), ?_⟩
   have h0 : γ 0 = ⟨x, (v, A)⟩ := by simp only [hγ_def, zero_smul, add_zero]
+  have h := splitCartanForm_mfderiv_comp hcov hγ (1 : 𝕜)
+  rw [h0] at h
+  refine h.trans ?_
   -- Along `γ` the value component is the line `r ↦ v + r • w` in `Vₓ`, and the base point is
   -- constant.
-  have hz := mfderiv_comp_apply (x := (0 : 𝕜))
-    ((Bundle.Prod.contMDiff_fst (n := 1) _).mdifferentiableAt one_ne_zero) hγ (1 : 𝕜)
-  have hπ := mfderiv_comp_apply (x := (0 : 𝕜))
-    ((contMDiff_proj (fun x ↦ V x × (TangentSpace I x →L[𝕜] V x))).mdifferentiableAt
-      (n := 1) one_ne_zero) hγ (1 : 𝕜)
-  rw [h0] at hz hπ
-  refine (splitCartanForm_apply hcov _ _).trans (Eq.trans (congrArg₂
-    (fun (a : TangentSpace (I.prod 𝓘(𝕜, F)) (TotalSpace.mk' F x v)) (b : TangentSpace I x) ↦
-      hcov.connector (TotalSpace.mk' F x v) a - A b) hz hπ).symm ?_)
   have hπγ : mfderiv 𝓘(𝕜) I
       (π (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ∘ γ) 0 (1 : 𝕜) = 0 :=
     DFunLike.congr_fun (mfderiv_const (I := 𝓘(𝕜)) (I' := I) (c := x) (x := (0 : 𝕜))) (1 : 𝕜)
@@ -208,11 +235,6 @@ theorem splitCartanForm_mfderiv_connectionDiffeomorph (hn : 1 ≤ n)
     (connectionDiffeomorph hcov hsm).mdifferentiable (ne_of_gt (zero_lt_one.trans_le hn)) j
   -- The value component of the splitting is the value map of `J¹V`, and the splitting lies over
   -- the identity of `M`.
-  have hz := mfderiv_comp_apply (x := j)
-    ((Bundle.Prod.contMDiff_fst (n := 1) _).mdifferentiableAt one_ne_zero) hΦ ζ
-  have hπ := mfderiv_comp_apply (x := j)
-    ((contMDiff_proj (fun x ↦ V x × (TangentSpace I x →L[𝕜] V x))).mdifferentiableAt
-      (n := 1) one_ne_zero) hΦ ζ
   have hzΦ : (fun q : TotalSpace (F × (E →L[𝕜] F))
         (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ↦ TotalSpace.mk' F q.proj q.snd.1) ∘
       connectionDiffeomorph hcov hsm =
@@ -223,12 +245,10 @@ theorem splitCartanForm_mfderiv_connectionDiffeomorph (hn : 1 ≤ n)
       connectionDiffeomorph hcov hsm = π (F × (E →L[𝕜] F)) (FirstJetBundle I F V) := by
     funext p
     rw [Function.comp_apply, connectionDiffeomorph_apply]
-  rw [hzΦ, connectionDiffeomorph_apply] at hz
-  rw [hπΦ, connectionDiffeomorph_apply] at hπ
-  refine (splitCartanForm_apply hcov _ _).trans
-    (Eq.trans ?_ (cartanForm_apply_eq_connector_sub hcov j ζ).symm)
-  rw [hz, hπ]
-  rfl
+  have h := splitCartanForm_mfderiv_comp hcov hΦ ζ
+  rw [hzΦ, hπΦ, connectionDiffeomorph_apply] at h
+  refine h.trans ?_
+  rw [cartanForm_apply_eq_connector_sub hcov j ζ]
 
 /-- **The Cartan distribution in the connection splitting.** For a `C^n` covariant derivative `∇`
 with `1 ≤ n`, the Cartan distribution of `J¹V` is the preimage, under the differential of the
