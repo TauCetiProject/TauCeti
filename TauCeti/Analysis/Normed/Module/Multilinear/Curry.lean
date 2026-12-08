@@ -43,10 +43,10 @@ derivative of a map into the `m`-th derivative of its directional derivative in 
   applied to a map is `ContinuousMultilinearMap.curryLeft`.
 * `ContinuousLinearMap.compContinuousMultilinearMap_curryLeft`: separating the first variable
   commutes with postcomposition by a continuous linear map.
-* `ContinuousLinearMap.compContinuousMultilinearMapL_comp_curryLeftEquiv_symm` and
-  `ContinuousLinearMap.compContinuousMultilinearMapL_comp_curryFin0_symm`: postcomposition by a
-  continuous linear map commutes with joining the first variable and with the identification of
-  `0`-multilinear maps with constants, as identities of continuous linear maps.
+* `ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryLeftEquiv_symm`
+  and `ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm`:
+  postcomposition by a continuous linear map commutes with joining the first variable and with the
+  identification of `0`-multilinear maps with constants, as identities of continuous linear maps.
 * `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
   continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
   by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
@@ -136,9 +136,11 @@ theorem ContinuousLinearMap.compContinuousMultilinearMap_curryLeft {G' : Type*}
   ext x v
   simp
 
+namespace ContinuousLinearMap
+
 /-- Postcomposition with a continuous linear map commutes with joining the first variable by the
 inverse of the currying equivalence `continuousMultilinearCurryLeftEquiv`. -/
-theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_curryLeftEquiv_symm {G' : Type*}
+theorem compContinuousMultilinearMapL_comp_continuousMultilinearCurryLeftEquiv_symm {G' : Type*}
     [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] (g : G →L[𝕜] G') :
     (compContinuousMultilinearMapL 𝕜 Ei G G' g).comp
         ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G).symm.toContinuousLinearEquiv :
@@ -155,6 +157,8 @@ theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_curryLeftEquiv_sy
     compL_apply, compContinuousMultilinearMapL_apply, compContinuousMultilinearMap_coe,
     Function.comp_apply]
 
+end ContinuousLinearMap
+
 end CurryLeft
 
 section CurryFin0
@@ -162,9 +166,12 @@ section CurryFin0
 variable {𝕜 E G G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
 
+namespace ContinuousLinearMap
+
 /-- Postcomposition with a continuous linear map commutes with the identification
 `continuousMultilinearCurryFin0` of `0`-multilinear maps with their constant values. -/
-theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_curryFin0_symm (g : G →L[𝕜] G') :
+theorem compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm
+    (g : G →L[𝕜] G') :
     (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 0 ↦ E) G G' g).comp
         ((continuousMultilinearCurryFin0 𝕜 E G).symm.toContinuousLinearEquiv :
           G →L[𝕜] E [×0]→L[𝕜] G) =
@@ -172,6 +179,8 @@ theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_curryFin0_symm (g
           G' →L[𝕜] E [×0]→L[𝕜] G').comp g := by
   ext x m
   simp
+
+end ContinuousLinearMap
 
 end CurryFin0
 
