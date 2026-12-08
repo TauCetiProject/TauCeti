@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
+import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
 
 /-!
 # Fourier type on the torus and on the lattice
@@ -359,31 +359,11 @@ private theorem measurableSet_cubeSet [Finite d] (R : ℝ) :
   unfold cubeSet
   exact PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc
 
-private theorem aemeasurable_cubeRep (R : ℝ) :
-    AEMeasurable (cubeRep R) (volume : Measure (UnitAddTorus d)) := by
-  unfold cubeRep
-  exact ((measurable_const_smul R).comp
-    (measurableEmbedding_toEuclideanSpaceIoc.measurable.sub_const _)).aemeasurable
-
 omit [Fintype d] in
 private theorem measurable_floorIdx [Finite d] (R : ℝ) : Measurable (floorIdx (d := d) R) := by
   unfold floorIdx
   exact .of_eval fun i ↦ Int.measurable_floor.comp
     (measurable_const.mul (PiLp.continuous_apply 2 _ i).measurable)
-
-/-- The scaled centred representatives carry the volume of the torus to `R⁻ᵈ` times Lebesgue
-measure on the cube `[-R/2, R/2]ᵈ`. -/
-private theorem map_cubeRep_volume {R : ℝ} (hR : 0 < R) :
-    (volume : Measure (UnitAddTorus d)).map (cubeRep R) =
-      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume.restrict (cubeSet R) := by
-  unfold cubeRep cubeSet
-  exact map_volume_smul_toEuclideanSpaceIoc_sub hR
-
-private theorem aestronglyMeasurable_map_cubeRep {Y : Type*} [TopologicalSpace Y]
-    {f : EuclideanSpace ℝ d → Y} (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R) :
-    AEStronglyMeasurable f ((volume : Measure (UnitAddTorus d)).map (cubeRep R)) := by
-  rw [map_cubeRep_volume hR]
-  exact hf.restrict.smul_measure _
 
 omit [CompleteSpace X] in
 /-- The Fourier coefficients of `f` read on the scaled torus are samples of the Fourier transform of
@@ -405,19 +385,17 @@ private theorem eLpNorm_comp_cubeRep {f : EuclideanSpace ℝ d → X}
     eLpNorm (f ∘ cubeRep R) p volume =
       ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) ^ (1 / p).toReal *
         eLpNorm f p (volume.restrict (cubeSet R)) := by
-  rw [← eLpNorm_map_measure (aestronglyMeasurable_map_cubeRep hf hR) (aemeasurable_cubeRep R),
-    map_cubeRep_volume hR,
-    eLpNorm_smul_measure_of_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne', smul_eq_mul]
+  simp only [cubeRep, cubeSet, Function.comp_def]
+  exact TauCeti.UnitAddTorus.eLpNorm_comp_smul_toEuclideanSpaceIoc_sub hf hR p
 
 /-- The cells `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` all have volume `R⁻ᵈ`. -/
 private theorem map_floorIdx_volume {R : ℝ} (hR : 0 < R) :
     (volume : Measure (EuclideanSpace ℝ d)).map (floorIdx R) =
       ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • Measure.count := by
-  have hcomp : floorIdx R = (fun (x : d → ℝ) (i : d) ↦ ⌊x i / R⁻¹⌋) ∘ WithLp.ofLp := by
+  have hfl : floorIdx (d := d) R = fun ξ i ↦ ⌊ξ i / R⁻¹⌋ := by
     ext ξ i
     simp [floorIdx, mul_comm]
-  rw [hcomp, ← Measure.map_map (by fun_prop) (PiLp.volume_preserving_ofLp d).measurable,
-    (PiLp.volume_preserving_ofLp d).map_eq, map_volume_floor_div (inv_pos.2 hR), inv_pow]
+  rw [hfl, EuclideanSpace.map_volume_floor_div (inv_pos.2 hR), inv_pow]
 
 omit [CompleteSpace X] in
 /-- As the cube `[-R/2, R/2]ᵈ` exhausts `ℝᵈ` and the frequencies converge, the Fourier transforms
