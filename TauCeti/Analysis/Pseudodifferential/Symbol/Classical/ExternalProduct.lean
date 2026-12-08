@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.Entries
+public import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
@@ -34,15 +34,16 @@ independent entries (`ContinuousLinearMap.externalProductBlockOfEntries`). The e
 independent because the full symbol of a formal adjoint is not in general the pointwise adjoint of
 the full symbol.
 
-The homogeneous terms of the block are the blocks of the lifted homogeneous terms, and its principal
-symbol is the block of the lifted principal symbols
+The homogeneous terms of the block are the blocks of the lifted homogeneous terms
+(`TauCeti.ClassicalSymbol.coefficient_term_smallConeExternalProduct`), and its principal symbol is
+the block of the lifted principal symbols
 (`TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct`). When the principal
 symbols of `a'` and `b'` are the pointwise adjoints of those of `a` and `b`, at covectors with
 `‖P₁ ξ‖² + ‖P₂ ξ‖² = ‖ξ‖²` the principal symbol of the block is the small-cone cut-off external
-product `A_ε` of the principal symbols of `a` and `b`
-(`TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_eq`), the homogeneous
-symbol `TauCeti.HomogeneousSymbol.smallConeExternalProduct` read through `(P₁, P₂)`. So the block is
-elliptic when `a` and `b` are and `0 < |ε| ≤ 1`
+product `A_ε` of the principal symbols of `a` and `b`, the homogeneous symbol
+`TauCeti.HomogeneousSymbol.smallConeExternalProduct` read through `(P₁, P₂)`
+(`TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_of_adjoint`). So the
+block is elliptic when `a` and `b` are and `0 < |ε| ≤ 1`
 (`TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`). Finally, the position derivatives
 of the difference between the uncut block and the block symbol are `O(ε ^ m ⟨ξ⟩ ^ m)` over compact
 sets of positions, uniformly in `ε` and `R`
@@ -57,8 +58,9 @@ the weighted Fourier–Schur estimate converts into operator bounds.
   `TauCeti.ClassicalSymbol.coefficient_term_smallConeExternalProduct`,
   `TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct`: its full symbol, its
   homogeneous terms and its principal symbol, entry by entry.
-* `TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_eq`: its principal symbol
-  is the small-cone cut-off external product of the principal symbols of `a` and `b`.
+* `TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_of_adjoint`: its
+  principal symbol is the small-cone cut-off external product of the principal symbols of `a` and
+  `b`.
 * `TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`: it is elliptic when `a` and `b`
   are.
 * `TauCeti.ClassicalSymbol.exists_norm_mixedDeriv_sub_smallConeExternalProduct_le`: it is close to
@@ -218,7 +220,7 @@ full symbols of two operators `P`, `Q` and of their formal adjoints, then at eve
 with `‖P₁ ξ‖² + ‖P₂ ξ‖² = ‖ξ‖²` the principal symbol of the block is the small-cone cut-off
 external product `A_ε` (`TauCeti.HomogeneousSymbol.smallConeExternalProduct`) of the principal
 symbols of `a` and `b`, read at `((P₁ x, P₂ x), (P₁ ξ, P₂ ξ))`. -/
-theorem coefficient_principal_smallConeExternalProduct_eq
+theorem coefficient_principal_smallConeExternalProduct_of_adjoint
     (ha : a'.principal = a.principal.adjoint) (hb : b'.principal = b.principal.adjoint)
     (x : CoordinateSpace N) {ξ : CoordinateSpace N}
     (hξ : ‖P₁ ξ‖ ^ 2 + ‖P₂ ξ‖ ^ 2 = ‖ξ‖ ^ 2) :
@@ -226,10 +228,10 @@ theorem coefficient_principal_smallConeExternalProduct_eq
       (a.principal.smallConeExternalProduct χ ε b.principal).coefficient
         ((P₁ x, P₂ x), (P₁ ξ, P₂ ξ)) := by
   rw [coefficient_principal_smallConeExternalProduct, ha, hb,
-    HomogeneousSymbol.coefficient_smallConeExternalProduct, hξ, mul_comm (‖ξ‖ ^ 2),
+    HomogeneousSymbol.coefficient_smallConeExternalProduct, hξ,
     ← externalProductBlockOfEntries_adjoint_adjoint]
   simp only [HomogeneousSymbol.coefficient_adjoint, ← Complex.coe_smul,
-    ContinuousLinearMap.adjoint.map_smulₛₗ, Complex.conj_ofReal]
+    ContinuousLinearMap.adjoint.map_smulₛₗ, Complex.conj_ofReal, mul_comm (ε ^ 2)]
 
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁]
@@ -243,7 +245,8 @@ theorem IsElliptic.smallConeExternalProduct (ha : a.IsElliptic) (hb : b.IsEllipt
     (hP : ∀ ξ, ‖P₁ ξ‖ ^ 2 + ‖P₂ ξ‖ ^ 2 = ‖ξ‖ ^ 2) (hε1 : |ε| ≤ 1) :
     (smallConeExternalProduct P₁ P₂ χ φ hε hR a a' b b').IsElliptic := by
   refine isElliptic_iff.2 fun x ξ hξ ↦ ?_
-  rw [coefficient_principal_smallConeExternalProduct_eq P₁ P₂ χ φ hε hR a a' b b' ha' hb' x (hP ξ)]
+  rw [coefficient_principal_smallConeExternalProduct_of_adjoint P₁ P₂ χ φ hε hR a a' b b' ha' hb' x
+    (hP ξ)]
   refine HomogeneousSymbol.isElliptic_iff.1
     ((isElliptic_def.1 ha).smallConeExternalProduct (isElliptic_def.1 hb) χ hε hε1) _ _ ?_
   -- `(P₁ ξ, P₂ ξ) ≠ 0`, since the squares of the norms of its components add up to `‖ξ‖² ≠ 0`
@@ -285,10 +288,10 @@ private theorem norm_mixedDeriv_comp_add_comp_add_comp_add_comp_le {A₁ A₂ A�
   have hc₁₂ : ContDiff ℝ ∞ (Φ₁ ∘ f₁ + Φ₂ ∘ f₂) := hc₁.add (Φ₂.contDiff.comp hf₂)
   have hc₁₂₃ : ContDiff ℝ ∞ (Φ₁ ∘ f₁ + Φ₂ ∘ f₂ + Φ₃ ∘ f₃) := hc₁₂.add (Φ₃.contDiff.comp hf₃)
   rw [mixedDeriv_add hc₁₂₃ (Φ₄.contDiff.comp hf₄), mixedDeriv_add hc₁₂ (Φ₃.contDiff.comp hf₃),
-    mixedDeriv_add hc₁ (Φ₂.contDiff.comp hf₂), Φ₁.mixedDeriv_comp_left hf₁,
-    Φ₂.mixedDeriv_comp_left hf₂, Φ₃.mixedDeriv_comp_left hf₃, Φ₄.mixedDeriv_comp_left hf₄]
-  exact norm_add₄_le.trans (add_le_add (add_le_add (add_le_add (Φ₁.le_opNorm _)
-    (Φ₂.le_opNorm _)) (Φ₃.le_opNorm _)) (Φ₄.le_opNorm _))
+    mixedDeriv_add hc₁ (Φ₂.contDiff.comp hf₂)]
+  exact norm_add₄_le.trans (add_le_add (add_le_add (add_le_add
+    (Φ₁.norm_mixedDeriv_comp_left_le hf₁ α β x ξ) (Φ₂.norm_mixedDeriv_comp_left_le hf₂ α β x ξ))
+    (Φ₃.norm_mixedDeriv_comp_left_le hf₃ α β x ξ)) (Φ₄.norm_mixedDeriv_comp_left_le hf₄ α β x ξ))
 
 /-- **The block is close to the uncut block.** For `m ≥ 0` and a compact set `K` of positions,
 the position derivatives of the difference between the uncut block
