@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # Round one- and two-fold Pfister forms
@@ -24,6 +26,8 @@ the parameters of the forms need not be units.
 * `TauCeti.sumFourSquares_smul_equivalent_iff`: the sum of four squares `⟨1, 1, 1, 1⟩`, the
   two-fold Pfister form `⟨⟨-1, -1⟩⟩`, has as similarity factors exactly the units that are sums
   of four squares.
+* `TauCeti.RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet`: over a field, a sum of four
+  squares `c` satisfies `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`.
 
 ## References
 
@@ -106,5 +110,19 @@ theorem sumFourSquares_smul_equivalent_iff (c : Rˣ) :
     funext i
     fin_cases i <;> simp
   simpa only [hone] using twoFoldPfister_smul_equivalent_iff (-1 : R) (-1) c
+
+/-- Over a field, if the unit `c` is a sum of four squares, then `⟨c, c, c, c⟩ ≅ ⟨1, 1, 1, 1⟩`,
+that is, `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`. -/
+theorem RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet {K : Type*} [Field K] {c : Kˣ}
+    (hc : c ∈ unitValueSet (weightedSumSquares K fun _ : Fin 4 ↦ (1 : K))) :
+    4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ c⟩ =
+      4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ 1⟩ := by
+  rw [← RegularFormClass.mk_const, ← RegularFormClass.mk_const, RegularFormClass.mk_eq_mk_iff,
+    presentedForm_eq_weightedSumSquares_coe, presentedForm_eq_weightedSumSquares_coe]
+  have hround := (sumFourSquares_smul_equivalent_iff c).2 hc
+  rw [smul_weightedSumSquares] at hround
+  convert hround using 2
+  funext i
+  simp
 
 end TauCeti
