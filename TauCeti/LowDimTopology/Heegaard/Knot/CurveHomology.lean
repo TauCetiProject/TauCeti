@@ -269,6 +269,14 @@ theorem knotMeridian_eq_mk_domainBoundary {D : Region → ℤ}
       KnotCurveHomology.mk H w z ⟨H.domainBoundary D, H.domainBoundary_mem_arcCycles D⟩ := by
   rw [KnotCurveHomology.mk_domainBoundary, hD, one_smul]
 
+/-- When `w` and `z` lie in the same region, the meridian vanishes. -/
+theorem knotMeridian_eq_zero_of_basepoint_eq (h : H.basepoint w = H.basepoint z) :
+    H.knotMeridian w z = 0 := by
+  classical
+  have hμ := KnotCurveHomology.mk_domainBoundary (H := H) (w := w) (z := z)
+    (Pi.single (H.basepoint z) 1)
+  rwa [← knotMeridian, h, sub_self, zero_smul] at hμ
+
 /-- The meridian bounds in the closed manifold: it maps to zero in `CurveHomology`. -/
 @[simp]
 theorem KnotCurveHomology.toCurveHomology_knotMeridian :
