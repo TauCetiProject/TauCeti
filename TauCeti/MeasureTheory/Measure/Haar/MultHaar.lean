@@ -210,6 +210,18 @@ theorem multHaar_restrict_Ioi_of_nonpos {a : ℝ} (ha : a ≤ 0) :
     multHaar.restrict (Ioi a) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦ ha.trans_lt ht)
 
+/-- For `t > 0`, `⌊log t⌋ = n` exactly when `t` lies in `[e ^ n, e ^ (n + 1))`. -/
+theorem floor_log_eq_iff {t : ℝ} (ht : 0 < t) (n : ℤ) :
+    ⌊Real.log t⌋ = n ↔ t ∈ Ico (Real.exp n) (Real.exp (n + 1)) := by
+  rw [Int.floor_eq_iff, Real.le_log_iff_exp_le ht, Real.log_lt_iff_lt_exp ht, mem_Ico]
+
+/-- The intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, cover `(0, ∞)`, so restricting `dt / t` to their
+union leaves it unchanged. -/
+theorem multHaar_restrict_iUnion_Ico_exp :
+    multHaar.restrict (⋃ n : ℤ, Ico (Real.exp n) (Real.exp (n + 1))) = multHaar :=
+  Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦
+    mem_iUnion.2 ⟨_, (floor_log_eq_iff ht _).1 rfl⟩)
+
 instance : NullSingletonClass multHaar := by
   rw [multHaar_def]
   infer_instance

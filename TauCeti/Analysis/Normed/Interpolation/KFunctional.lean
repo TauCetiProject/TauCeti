@@ -209,6 +209,11 @@ theorem kFunctional_eq_zero_iff [T1Space V] (ht : 0 < t) :
   have hu : ‖u‖ ≤ 0 := nonpos_of_mul_nonpos_right h' (lt_min zero_lt_one ht)
   exact norm_le_zero_iff.1 hu
 
+/-- For `t > 0`, `K(t, u)` is positive exactly when `u ≠ 0`. -/
+theorem kFunctional_pos_iff [T1Space V] (ht : 0 < t) :
+    0 < C.kFunctional t u ↔ u ≠ 0 :=
+  (kFunctional_nonneg ht.le).lt_iff_ne'.trans (kFunctional_eq_zero_iff ht).not
+
 /-- For `t ≥ 0`, `K(t, ·)` is subadditive: `K(t, u + v) ≤ K(t, u) + K(t, v)`. -/
 theorem kFunctional_add_le (ht : 0 ≤ t) (u v : C.SumSpace) :
     C.kFunctional t (u + v) ≤ C.kFunctional t u + C.kFunctional t v := by
