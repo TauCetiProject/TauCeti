@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import TauCeti.Analysis.Normed.Interpolation.KFunctional
 public import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # The real interpolation method
@@ -112,22 +113,6 @@ theorem lintegral_mul_rpow_neg_mul_min_one_mul (θ : ℝ) {ρ : ℝ} (hρ : 0 < 
   filter_upwards [ae_pos_multHaar] with t ht
   rw [Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (le_min zero_le_one ht.le))]
 
-/-- The dilation identity `t ^ (-θ) min A (t B) = A ^ (1 - θ) B ^ θ (t ρ) ^ (-θ) min 1 (t ρ)`,
-`ρ = B / A`, for `A, B, t > 0`. -/
-private theorem rpow_neg_mul_min_eq (θ : ℝ) {A B t : ℝ} (hA : 0 < A) (hB : 0 < B) (ht : 0 < t) :
-    t ^ (-θ) * min A (t * B) =
-      A ^ (1 - θ) * B ^ θ * ((t * (B / A)) ^ (-θ) * min 1 (t * (B / A))) := by
-  have hmin : min A (t * B) = A * min 1 (t * (B / A)) := by
-    rw [mul_min_of_nonneg _ _ hA.le, mul_one]
-    field_simp
-  have := (Real.rpow_pos_of_pos hA θ).ne'
-  have := (Real.rpow_pos_of_pos hB θ).ne'
-  have := (Real.rpow_pos_of_pos ht θ).ne'
-  rw [hmin, Real.mul_rpow ht.le (by positivity), Real.div_rpow hB.le hA.le, Real.rpow_sub hA,
-    Real.rpow_one]
-  simp only [Real.rpow_neg hA.le, Real.rpow_neg hB.le, Real.rpow_neg ht.le]
-  field_simp
-
 /-- For `A, B > 0`, `∫ t ^ (-θ) min A (t B) dt / t = A ^ (1 - θ) B ^ θ c_{θ,1}`, by the dilation
 `t ↦ (B / A) t`. -/
 theorem lintegral_rpow_neg_mul_min (θ : ℝ) {A B : ℝ} (hA : 0 < A) (hB : 0 < B) :
@@ -137,7 +122,7 @@ theorem lintegral_rpow_neg_mul_min (θ : ℝ) {A B : ℝ} (hA : 0 < A) (hB : 0 <
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_congr_ae ?_
   filter_upwards [ae_pos_multHaar] with t ht
-  rw [← ENNReal.ofReal_mul (by positivity), rpow_neg_mul_min_eq θ hA hB ht]
+  rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_neg_mul_min_eq θ hA hB ht]
 
 private theorem continuousOn_rpow_neg_mul_min (θ : ℝ) :
     ContinuousOn (fun t : ℝ => t ^ (-θ) * min 1 t) (Ioi 0) :=
@@ -367,7 +352,7 @@ theorem kMethodENorm_fstToSum_le_rpow_mul_rpow {x₀ : X₀} {x₁ : X₁}
         ((fun s : ℝ => s ^ (-θ) * min 1 s) ∘ (ρ * ·))) q multHaar :=
         kMethodENorm_le_eLpNorm_of_le fun t ht => by
           rw [Pi.smul_apply, smul_eq_mul, Function.comp_apply, mul_comm ρ,
-            ← rpow_neg_mul_min_eq θ hA hB ht]
+            ← Real.rpow_neg_mul_min_eq θ hA hB ht]
           gcongr
           refine le_min (C.kFunctional_fstToSum_le ht.le x₀) ?_
           rw [h]

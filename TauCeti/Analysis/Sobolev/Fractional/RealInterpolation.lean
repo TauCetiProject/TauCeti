@@ -170,13 +170,6 @@ theorem slobodeckijEnergy_rpow_one_div_le_kMethodENorm_lpWeakDerivStep (hp : p �
         rw [ENNReal.mul_rpow_of_nonneg _ _ hP', ENNReal.mul_rpow_of_nonneg _ _ hP', hcancel,
           hcancel]
 
-omit [BorelSpace E] [Fact (1 ≤ p)] in
-/-- The constant `(d μ(B(0, 1))) ^ (1 / p)` of the energy bounds is finite. -/
-private theorem finrank_mul_measure_ball_rpow_ne_top :
-    (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) ≠ ∞ :=
-  ENNReal.rpow_ne_top_of_nonneg (by positivity)
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne)
-
 /-- An `Lᵖ` class of finite `K`-method norm for the couple `(Lᵖ, W^{1,p})` has finite
 Gagliardo–Slobodeckij energy, for an additive Haar measure and `1 ≤ p < ∞`. -/
 theorem slobodeckijEnergy_lt_top_of_kMethodENorm_lt_top (hp : p ≠ ∞) {s : ℝ} {f : Lp F p μ}
@@ -228,7 +221,9 @@ private theorem norm_mk_topBaseL_le (hp : p ≠ ∞) {s : ℝ} (hs : s ∈ Ioo 0
         (kMethodConst s p).toReal) * ‖u‖ := by
   set f := WeakDerivStep.topBaseL _ u
   have hf : ‖f‖ ≤ ‖u‖ := (WeakDerivStep.norm_topBaseL _ u).trans_le (WeakDerivStep.norm_prev_le _ u)
-  have hA := finrank_mul_measure_ball_rpow_ne_top (μ := μ) (p := p)
+  have hA : (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne)
   have hfu : ‖f‖ ^ (1 - s) * ‖u‖ ^ s ≤ ‖u‖ := by
     calc ‖f‖ ^ (1 - s) * ‖u‖ ^ s ≤ ‖u‖ ^ (1 - s) * ‖u‖ ^ s := by
           gcongr
@@ -298,7 +293,9 @@ private theorem norm_mk_sumSpaceEmbed_le (hp : p ≠ ∞) {s : ℝ}
   set f := (lpWeakDerivStep F μ p).sumSpaceEmbed (KMethodSpace.toSumₗ u)
   have hfu : (lpWeakDerivStep F μ p).fstToSum f = KMethodSpace.toSumₗ u :=
     fstToSum_sumSpaceEmbed_lpWeakDerivStep _
-  have hA := finrank_mul_measure_ball_rpow_ne_top (μ := μ) (p := p)
+  have hA : (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne)
   have hLp : ‖f‖ ≤ (kMethodConst s p).toReal⁻¹ * ‖u‖ := by
     rw [← norm_lpWeakDerivStep_fstToSum, hfu]
     exact KMethodSpace.norm_toSumₗ_le u
