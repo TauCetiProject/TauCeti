@@ -17,6 +17,7 @@ appear as the total of the step sizes `1 / √(t + 1)` in online gradient descen
 ## Main results
 
 * `Real.sum_range_inv_sqrt_succ_le`: `∑_{t < n} 1 / √(t + 1) ≤ 2 * √n`.
+* `Real.sum_Icc_inv_sqrt_le`: the same bound, `∑_{1 ≤ k ≤ n} 1 / √k ≤ 2 * √n`, indexed by `k`.
 -/
 
 public section
@@ -40,5 +41,12 @@ theorem sum_range_inv_sqrt_succ_le (n : ℕ) :
     have : (√((n : ℝ) + 1))⁻¹ ≤ 2 * √((n : ℝ) + 1) - 2 * √(n : ℝ) :=
       (inv_le_iff_one_le_mul₀ hb).2 (by nlinarith [sq_nonneg (√((n : ℝ) + 1) - √(n : ℝ))])
     linarith
+
+/-- The sum of `1 / √k` over `1 ≤ k ≤ n` is at most `2 * √n`. -/
+theorem sum_Icc_inv_sqrt_le (n : ℕ) : ∑ k ∈ Icc 1 n, (√(k : ℝ))⁻¹ ≤ 2 * √(n : ℝ) := by
+  have h : Icc 1 n = (range n).map (addRightEmbedding 1) := by
+    rw [range_eq_Ico, map_add_right_Ico, zero_add, Ico_add_one_right_eq_Icc]
+  rw [h, sum_map]
+  simpa using sum_range_inv_sqrt_succ_le n
 
 end Real
