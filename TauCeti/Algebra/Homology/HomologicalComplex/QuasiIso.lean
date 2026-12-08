@@ -18,13 +18,19 @@ public import TauCeti.CategoryTheory.MorphismProperty.Colimits
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 
 /-!
-# Stability of monomorphic quasi-isomorphisms
+# Stability of quasi-isomorphisms
 
 Monomorphic quasi-isomorphisms of complexes in an abelian category are stable under
 pushouts. If coproducts are exact, they are stable under coproducts, and if filtered colimits are
 exact, they are also stable under transfinite composition. These closure properties allow cell
 attachments by monomorphic quasi-isomorphisms in the construction of injective resolutions of
 unbounded complexes.
+
+Epimorphic quasi-isomorphisms are also stable under pullbacks, by the acyclicity of their
+kernels and Mathlib's kernel comparison isomorphism. The epimorphism hypothesis is essential:
+for the acyclic two-term cochain complex `D = (K --id--> K)` in degrees zero and one,
+`0 → D` is a quasi-isomorphism. Its pullback along the inclusion of the degree-one
+cycle complex `K[−1] → D` is `0 → K[−1]`, which is not a quasi-isomorphism for nonzero `K`.
 
 The pushout assertion uses the acyclicity of the cokernel and the canonical
 isomorphism between the cokernels of parallel arrows of a pushout square.
@@ -71,6 +77,25 @@ lemma quasiIso_inr_of_mono_of_quasiIso (sq : IsPushout f g i j) [Mono f] [QuasiI
 
 end CategoryTheory.IsPushout
 
+namespace CategoryTheory.IsPullback
+
+variable {C I : Type*} [Category* C] [Abelian C] {c : ComplexShape I}
+  {A B D E : HomologicalComplex C c} {t : A ⟶ B} {l : A ⟶ D}
+  {r : B ⟶ E} {b : D ⟶ E}
+
+/-- Pulling back an epimorphic quasi-isomorphism gives a quasi-isomorphism. -/
+lemma quasiIso_fst_of_epi_of_quasiIso (sq : IsPullback t l r b) [Epi b] [QuasiIso b] :
+    QuasiIso t := by
+  have : Epi t := Abelian.epi_fst_of_isLimit _ _ sq.isLimit
+  have hIso : IsIso (kernel.map t b l r sq.w) := isIso_kernel_map_of_isPullback sq
+  let e := asIso (kernel.map t b l r sq.w)
+  have h := (TauCeti.kernelSequence_shortExact b).quasiIso_g_iff.mp ‹QuasiIso b›
+  apply (TauCeti.kernelSequence_shortExact t).quasiIso_g_iff.mpr
+  intro n
+  exact (h n).of_iso e.symm
+
+end CategoryTheory.IsPullback
+
 namespace HomologicalComplex
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {I : Type*} (c : ComplexShape I)
@@ -102,6 +127,15 @@ instance : (MorphismProperty.monomorphisms (HomologicalComplex C c) ⊓
     have : QuasiIso _ := hf.2
     exact ⟨Abelian.mono_inr_of_isColimit _ _ sq.flip.isColimit,
       sq.flip.quasiIso_inr_of_mono_of_quasiIso⟩
+
+/-- Epimorphic quasi-isomorphisms are stable under pullback in an abelian category. -/
+instance : (MorphismProperty.epimorphisms (HomologicalComplex C c) ⊓
+    quasiIso C c).IsStableUnderBaseChange where
+  of_isPullback sq hb := by
+    have : Epi _ := hb.1
+    have : QuasiIso _ := hb.2
+    exact ⟨Abelian.epi_fst_of_isLimit _ _ sq.flip.isLimit,
+      sq.flip.quasiIso_fst_of_epi_of_quasiIso⟩
 
 /-- Quasi-isomorphisms are stable under colimits of any shape for which colimits
 in the coefficient category exist and are exact. -/
