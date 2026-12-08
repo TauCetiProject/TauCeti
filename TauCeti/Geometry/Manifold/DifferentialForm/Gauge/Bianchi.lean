@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Assoc
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Assoc
 
 /-!
 # The square of the covariant exterior derivative and the Bianchi identity
@@ -21,8 +21,8 @@ connection form of a principal bundle on its total space. Its covariant exterior
 Jacobi identity this file proves:
 
 * the graded Jacobi identity `[A ∧ [A ∧ α]] = ½ [[A ∧ A] ∧ α]` for a `1`-form `A` and a form `α`
-  of any degree (`TauCeti.wedgeWith_wedgeWith_self`), and its special case `[A ∧ [A ∧ A]] = 0`
-  (`TauCeti.wedgeWith_wedgeWith_self_self`);
+  of any degree (`TauCeti.SmoothForm.wedgeWith_wedgeWith_self`), and its special case
+  `[A ∧ [A ∧ A]] = 0` (`TauCeti.SmoothForm.wedgeWith_wedgeWith_self_self`);
 * the square of the covariant exterior derivative is the curvature,
   `d_A (d_A α) = [F_A ∧ α]` in every degree
   (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantExtDeriv`), with `F_A = dA + ½ [A ∧ A]`;
@@ -34,7 +34,8 @@ what turns the forms with values in the Lie algebra into the deformation complex
 connection; the
 Bianchi identity makes every coefficient map killing brackets, such as a central projection, send
 the curvature to a closed form. The sign conventions are those of `TauCeti.gaugeCurvature`; the
-graded Leibniz rule `TauCeti.mextDerivₗ_wedgeWith` supplies the derivatives of the wedges.
+graded Leibniz rule `TauCeti.SmoothForm.mextDerivₗ_wedgeWith` supplies the derivatives of the
+wedges.
 
 ## References
 
@@ -57,7 +58,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable {𝔨 : Type*} [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
   (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) {k : ℕ}
 
-section Jacobi
+namespace SmoothForm
 
 variable [IsManifold I 1 M]
 
@@ -113,7 +114,7 @@ theorem wedgeWith_wedgeWith_self_self (hβ : ∀ a b, β a b = -β b a)
   rw [ZeroMemClass.coe_zero, Pi.zero_apply, _root_.zero_apply]
   linear_combination (norm := module) (2 / 3 : ℝ) • h
 
-end Jacobi
+end SmoothForm
 
 variable [IsManifold I 2 M]
 
@@ -133,7 +134,7 @@ theorem gaugeCovariantExtDeriv_gaugeCovariantExtDeriv (hβ : ∀ a b, β a b = -
   rw [gaugeCovariantExtDeriv_def β A (gaugeCovariantExtDeriv β A α),
     gaugeCovariantExtDeriv_def β A α, map_add, map_add, hdd, zero_add, SmoothForm.mextDerivₗ_cast,
     SmoothForm.mextDerivₗ_wedgeWith, SmoothForm.wedgeWith_cast_right,
-    wedgeWith_wedgeWith_self β hβ hJ, gaugeCurvature_def]
+    SmoothForm.wedgeWith_wedgeWith_self β hβ hJ, gaugeCurvature_def]
   -- Pointwise, `-[A ∧ dα]` from the Leibniz rule cancels `[A ∧ dα]`.
   refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
@@ -153,7 +154,7 @@ theorem gaugeCovariantExtDeriv_gaugeCurvature (hβ : ∀ a b, β a b = -β b a)
   -- `[A ∧ dA] = -[dA ∧ A]` by antisymmetry, while `[A ∧ [A ∧ A]] = 0`.
   rw [gaugeCovariantExtDeriv_def, gaugeCurvature_def, map_add, map_add, map_smul, map_smul, hdd,
     zero_add, SmoothForm.mextDerivₗ_wedgeWith (k := 1) (l := 1),
-    wedgeWith_wedgeWith_self_self β hβ hJ, smul_zero, add_zero]
+    SmoothForm.wedgeWith_wedgeWith_self_self β hβ hJ, smul_zero, add_zero]
   refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, pow_one, neg_smul,
