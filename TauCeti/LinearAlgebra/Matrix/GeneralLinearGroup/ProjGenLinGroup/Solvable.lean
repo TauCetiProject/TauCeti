@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Pr
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Subgroup.SelfCentralizing
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 
@@ -88,21 +89,17 @@ private theorem monomial_of_mul_diagonal_eq_smul {Y : Matrix (Fin 2) (Fin 2) K} 
     (ha : a ≠ 0) (hb : b ≠ 0) (hab : a ≠ b)
     (h : Y * diagonal ![a, b] = c • (diagonal ![a, b] * Y)) :
     (Y 0 1 = 0 ∧ Y 1 0 = 0) ∨ (Y 0 0 = 0 ∧ Y 1 1 = 0) := by
-  have e (i j : Fin 2) := congrFun₂ h i j
-  simp only [Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul] at e
-  have e00 := e 0 0
-  have e01 := e 0 1
-  have e10 := e 1 0
-  have e11 := e 1 1
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at e00 e01 e10 e11
   by_cases hc : c = 1
   · subst hc
-    refine Or.inl ⟨?_, ?_⟩
-    · exact (mul_eq_zero.1 (by linear_combination e01 : Y 0 1 * (b - a) = 0)).resolve_right
-        (sub_ne_zero.2 hab.symm)
-    · exact (mul_eq_zero.1 (by linear_combination e10 : Y 1 0 * (a - b) = 0)).resolve_right
-        (sub_ne_zero.2 hab)
-  · have hc' : 1 - c ≠ 0 := sub_ne_zero.2 (Ne.symm hc)
+    rw [one_smul] at h
+    have hcomm : Commute (diagonal ![a, b]) Y := h.symm
+    exact Or.inl ⟨apply_eq_zero_of_commute_diagonal hcomm (by simpa using hab),
+      apply_eq_zero_of_commute_diagonal hcomm (by simpa using hab.symm)⟩
+  · have e00 := congrFun₂ h 0 0
+    have e11 := congrFun₂ h 1 1
+    simp only [Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul, Matrix.cons_val_zero,
+      Matrix.cons_val_one] at e00 e11
+    have hc' : 1 - c ≠ 0 := sub_ne_zero.2 (Ne.symm hc)
     refine Or.inr ⟨?_, ?_⟩
     · have : Y 0 0 * (a * (1 - c)) = 0 := by linear_combination e00
       exact (mul_eq_zero.1 this).resolve_right (mul_ne_zero ha hc')
