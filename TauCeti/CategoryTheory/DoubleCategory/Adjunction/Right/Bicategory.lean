@@ -168,15 +168,13 @@ theorem generatorEvaluation_map₂_cell
 /-- Inserting an ambient 2-cell into `rightAdjointDoubleCategory` wraps it in the left and
 inverse right unitors. -/
 theorem generatorInclusion_map₂_cell {a b : B} {f g : a ⟶ b} (σ : f ⟶ g) :
-    ((generatorInclusion B).map₂ σ).hom.cell = (λ_ f).hom ≫ σ ≫ (ρ_ g).inv := by
-  have h := generatorEvaluation_map₂_cell B ((generatorInclusion B).map₂ σ)
-  rw [generatorEvaluation_generatorInclusion_map₂] at h
-  have h' := congrArg (fun τ ↦ (λ_ f).hom ≫ τ ≫ (ρ_ g).inv) h
-  erw [Category.assoc, Iso.hom_inv_id_assoc] at h'
-  have h'' := h'.symm
-  -- Cancel the trailing right unitor pair on the evaluated empty-adjunction codomain.
-  erw [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h''
-  exact h''
+    ((generatorInclusion B).map₂ σ).hom.cell = (λ_ f).hom ≫ σ ≫ (ρ_ g).inv :=
+  (horizontalGlobular_cell (((generatorInclusion B).map₂ σ).hom :
+      (⟨f.toPath⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨g.toPath⟩)).trans
+    (congrArg (fun τ ↦ (λ_ f).hom ≫ τ ≫ (ρ_ g).inv)
+      ((generatorEvaluation_map₂_eq_horizontalEvaluation B
+          ((generatorInclusion B).map₂ σ)).symm.trans
+        (generatorEvaluation_generatorInclusion_map₂ B σ)))
 
 variable {B}
 
@@ -186,27 +184,41 @@ gives the equality transport from the evaluated path to its representative. -/
 theorem horizontalRepresentation_repIso_hom {a b : B} (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
       eqToHom (horizontalRepresentation_rep B p).symm := by
-  induction p with
-  | nil =>
-    erw [StrictDoubleCategory.HorizontalRepresentation.repIso_nil,
-      horizontalEvaluation_unitIso_hom]
-    rfl
-  | cons p f ih =>
-    cases p with
-    | nil =>
-      erw [StrictDoubleCategory.HorizontalRepresentation.repIso_cons_nil, Iso.refl_hom,
-        (horizontalEvaluation B a _).map_id]
-      rfl
-    | cons p g =>
-      erw [StrictDoubleCategory.HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom,
-        Functor.map_comp, horizontalEvaluation_mulIso_hom, Category.comp_id,
-        horizontalEvaluation_hWhiskerRight, ih, Quiver.Path.whiskerRightEval_def]
-      -- Expose `evalCons` on both nonempty factors before canceling via `simp`.
-      erw [Quiver.Path.evalComp_toPath, Quiver.Path.evalComp_toPath,
-        Quiver.Path.evalCons_cons, Quiver.Path.evalCons_cons,
-        CategoryTheory.Bicategory.eqToHom_whiskerRight]
-      erw [Category.id_comp, Category.comp_id]
-      rfl
+  have hrep : (leftAdjointDoubleCategory.horizontalRepresentation B).rep p =
+      (horizontalRepresentation B).rep p :=
+    (leftAdjointDoubleCategory.horizontalRepresentation_rep p).trans
+      (horizontalRepresentation_rep B p).symm
+  have hcell :
+      (matesDoubleIso B).hom.map
+          ((leftAdjointDoubleCategory.horizontalRepresentation B).repIso p).hom.cell ≍
+        ((horizontalRepresentation B).repIso p).hom.cell :=
+    (heq_of_eq ((mates_preservesHorizontalRepresentation B).map_repIso_hom p)).trans
+      (DoubleCategoryStruct.Cell.cast_heq ..)
+  have hcongr : ∀ {f g : a ⟶ b} (_ : f = g)
+      {α : (leftAdjointDoubleCategory B).Cell p f.toPath
+        (@Quiver.Path.nil B (adjunctionQuiver B) a) (@Quiver.Path.nil B (adjunctionQuiver B) b)}
+      {β : (rightAdjointDoubleCategory B).Cell p g.toPath
+        (@Quiver.Path.nil B (adjunctionQuiver B) a) (@Quiver.Path.nil B (adjunctionQuiver B) b)},
+      (matesDoubleIso B).hom.map α ≍ β →
+      horizontalCellEquiv p g.toPath β ≍
+        leftAdjointDoubleCategory.horizontalCellEquiv p f.toPath α := by
+    rintro f _ rfl α β h
+    cases eq_of_heq h
+    exact heq_of_eq (horizontalCellEquiv_mates_map p f.toPath α)
+  have hev :
+      (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom ≍
+        (leftAdjointDoubleCategory.horizontalEvaluation B a b).map
+          ((leftAdjointDoubleCategory.horizontalRepresentation B).repIso p).hom := by
+    rw [horizontalEvaluation_map,
+      leftAdjointDoubleCategory.horizontalEvaluation_map_eq_horizontalCellEquiv]
+    exact hcongr hrep hcell
+  have heq : eqToHom (leftAdjointDoubleCategory.horizontalRepresentation_rep p).symm ≍
+      eqToHom (horizontalRepresentation_rep B p).symm := by
+    have aux : ∀ {x y z : a ⟶ b} (h1 : x = y) (h2 : x = z), eqToHom h1 ≍ eqToHom h2 := by
+      rintro x _ _ rfl rfl; rfl
+    exact aux _ _
+  exact eq_of_heq (hev.trans
+    ((heq_of_eq (leftAdjointDoubleCategory.horizontalRepresentation_repIso_hom p)).trans heq))
 
 /-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
 @[simp]
@@ -224,13 +236,9 @@ theorem horizontalRepresentation_repIso_hom_cell {a b : B} (p : Quiver.Path a b)
     ((horizontalRepresentation B).repIso p).hom.cell =
       (λ_ p.eval).hom ≫ eqToHom (horizontalRepresentation_rep B p).symm ≫
         (ρ_ ((horizontalRepresentation B).rep p)).inv := by
-  have h := horizontalRepresentation_repIso_hom p
-  rw [horizontalEvaluation_map, horizontalCellEquiv_apply] at h
-  have h' := congrArg (fun σ ↦ (λ_ p.eval).hom ≫ σ ≫
-    (ρ_ ((horizontalRepresentation B).rep p)).inv) h
-  erw [Category.assoc, Iso.hom_inv_id_assoc] at h'
-  erw [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h'
-  exact h'
+  have h := horizontalGlobular_cell ((horizontalRepresentation B).repIso p).hom
+  rw [horizontalRepresentation_repIso_hom] at h
+  exact h
 
 /-- The underlying cell of the inverse recursive horizontal comparison is the opposite equality
 transport flanked by unitors. -/
@@ -238,12 +246,8 @@ theorem horizontalRepresentation_repIso_inv_cell {a b : B} (p : Quiver.Path a b)
     ((horizontalRepresentation B).repIso p).inv.cell =
       (λ_ ((horizontalRepresentation B).rep p)).hom ≫ eqToHom (horizontalRepresentation_rep B p) ≫
         (ρ_ p.eval).inv := by
-  have h := horizontalRepresentation_repIso_inv p
-  rw [horizontalEvaluation_map, horizontalCellEquiv_apply] at h
-  have h' := congrArg (fun σ ↦ (λ_ ((horizontalRepresentation B).rep p)).hom ≫ σ ≫
-    (ρ_ p.eval).inv) h
-  erw [Category.assoc, Iso.hom_inv_id_assoc] at h'
-  erw [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h'
-  exact h'
+  have h := horizontalGlobular_cell ((horizontalRepresentation B).repIso p).inv
+  rw [horizontalRepresentation_repIso_inv] at h
+  exact h
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

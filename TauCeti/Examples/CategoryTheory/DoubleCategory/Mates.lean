@@ -48,11 +48,13 @@ def singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
       (@Quiver.Path.nil B (adjunctionQuiver B) b) :=
   (leftAdjointDoubleCategory.horizontalCellEquiv S.toPath T.toPath).symm σ
 
-@[simp]
+/-- Stripping the vertical unitors from `singletonHorizontalSquare σ` recovers `σ`, using
+`Quiver.Path.eval_toPath` for the singleton endpoints `S.toPath.eval = S` and
+`T.toPath.eval = T`. -/
+-- Not `@[simp]`: `Quiver.Path.eval_toPath` simplifies the codomain of `horizontalCellEquiv`.
 theorem horizontalCellEquiv_singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
-    @DFunLike.coe (_ ≃ (S ⟶ T)) _ (fun _ ↦ S ⟶ T) _
-      (leftAdjointDoubleCategory.horizontalCellEquiv S.toPath T.toPath)
-      (singletonHorizontalSquare σ) = σ :=
+    (leftAdjointDoubleCategory.horizontalCellEquiv S.toPath T.toPath
+      (singletonHorizontalSquare σ) : S ⟶ T) = σ :=
   Equiv.apply_symm_apply _ σ
 
 /-- Evaluating a singleton horizontal globular left-adjoint square gives
@@ -71,9 +73,9 @@ theorem representedMates_singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ
     (representedMatesDoubleIso B).hom.map (singletonHorizontalSquare σ) =
       (λ_ S).hom ≫ σ ≫ (ρ_ T).inv := by
   rw [representedMatesDoubleIso_hom_map, singletonHorizontalSquare]
-  erw [rightAdjointDoubleCategory.mates_map_horizontalCellEquiv_symm,
-    rightAdjointDoubleCategory.horizontalCellEquiv_symm_apply]
-  rfl
+  -- `Quiver.Path.eval_toPath` identifies `S.toPath.eval = S` and `T.toPath.eval = T`.
+  exact (rightAdjointDoubleCategory.mates_map_horizontalCellEquiv_symm S.toPath T.toPath σ).trans
+    (rightAdjointDoubleCategory.horizontalCellEquiv_symm_apply S.toPath T.toPath σ)
 
 /-- On an identity 2-cell and empty vertical boundaries, `representedMatesDoubleIso` sends the
 horizontal globular `L`-cell of `𝟙 S` to `(λ_ S).hom ≫ (ρ_ S).inv`. -/
