@@ -55,6 +55,7 @@ envelopes in `\dot W^{s,p}` may be formed with either quantity.
   distribution `toDistr` and Riesz derivative `rieszDeriv`.
 * `TauCeti.HomogeneousSobolevSpace.ext`: an element is determined by its distribution.
 * `TauCeti.HomogeneousSobolevSpace.rieszDeriv_injective`: and by its Riesz derivative.
+* `TauCeti.HomogeneousSobolevSpace.toDistrₗ`: the inclusion `\dot W^{s,p} → 𝓢'` as a linear map.
 * `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ`: the Riesz derivative as a linear isometry
   `\dot W^{s,p} → Lᵖ`.
 * `TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`: `\dot W^{0,p} = Lᵖ` for `p < ∞`.
@@ -254,6 +255,23 @@ instance : Module ℂ (HomogeneousSobolevSpace F φ s p) :=
     (fun _ _ ↦ ext) toDistr_smul
 
 variable (F φ s p) in
+/-- The inclusion `u ↦ u` of `\dot W^{s,p}` into the tempered distributions, as an injective
+linear map `\dot W^{s,p} → 𝓢'`. -/
+def toDistrₗ : HomogeneousSobolevSpace F φ s p →ₗ[ℂ] 𝓢'(E, F) where
+  toFun := toDistr
+  map_add' := toDistr_add
+  map_smul' := toDistr_smul
+
+@[simp]
+theorem toDistrₗ_apply (u : HomogeneousSobolevSpace F φ s p) :
+    toDistrₗ F φ s p u = u.toDistr := (rfl)
+
+@[simp]
+theorem toDistr_sum {ι : Type*} (t : Finset ι) (u : ι → HomogeneousSobolevSpace F φ s p) :
+    (∑ i ∈ t, u i).toDistr = ∑ i ∈ t, (u i).toDistr :=
+  map_sum (toDistrₗ F φ s p) u t
+
+variable (F φ s p) in
 /-- The Riesz derivative `u ↦ |D|^s u`, as an injective linear map `\dot W^{s,p} → Lᵖ`. -/
 def rieszDerivₗ : HomogeneousSobolevSpace F φ s p →ₗ[ℂ] Lp F p (volume : Measure E) where
   toFun := rieszDeriv
@@ -263,6 +281,11 @@ def rieszDerivₗ : HomogeneousSobolevSpace F φ s p →ₗ[ℂ] Lp F p (volume 
 @[simp]
 theorem rieszDerivₗ_apply (u : HomogeneousSobolevSpace F φ s p) :
     rieszDerivₗ F φ s p u = u.rieszDeriv := (rfl)
+
+@[simp]
+theorem rieszDeriv_sum {ι : Type*} (t : Finset ι) (u : ι → HomogeneousSobolevSpace F φ s p) :
+    (∑ i ∈ t, u i).rieszDeriv = ∑ i ∈ t, (u i).rieszDeriv :=
+  map_sum (rieszDerivₗ F φ s p) u t
 
 /-- `\dot W^{s,p}` is normed by the `Lᵖ` norm of the Riesz derivative, `‖u‖ = ‖|D|^s u‖_p`. -/
 instance : NormedAddCommGroup (HomogeneousSobolevSpace F φ s p) :=
