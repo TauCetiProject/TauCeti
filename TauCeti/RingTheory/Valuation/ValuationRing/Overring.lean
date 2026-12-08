@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
 # Valuation rings among overrings
@@ -34,13 +35,14 @@ For `x ∈ K`, the overring `R[x ^ 2]` is integrally closed and contains `x ^ 2`
 coefficient of `X` is `1`, and Kaplansky's criterion
 (`ValuationRing.of_forall_exists_isUnit_coeff_aeval_eq_zero`) applies.
 
+The first step is `TauCeti.ValuationRing.of_forall_exists_algebraMap_mul_eq`, which lives with the
+other constructors of valuation rings in `TauCeti.RingTheory.Valuation.ValuationRing.Basic`.
+
 These are the local steps of the characterization of Prüfer domains as the domains all of whose
 overrings are integrally closed, or Prüfer.
 
 ## Main results
 
-* `TauCeti.ValuationRing.of_forall_exists_algebraMap_mul_eq`: a domain whose elements are fractions
-  of elements of a valuation ring mapping to it is a valuation ring.
 * `Ideal.valuationRing_localizationAtPrime_of_under`: for an overring `B` of `A` and a prime `q`
   of `B`, if `A` localized at `q ∩ A` is a valuation ring, so is `B` localized at `q`.
 * `TauCeti.isIntegrallyClosed_of_forall_valuationRing_localizationAtPrime`: if every localization
@@ -57,32 +59,6 @@ overrings are integrally closed, or Prüfer.
 public section
 
 open Polynomial
-
-namespace TauCeti
-
-/-- A domain `S` all of whose elements are fractions `a / b` of elements of a valuation ring `V`
-mapping to it, with `b` nonzero in `S`, is a valuation ring. For instance every ring between a
-valuation ring and its fraction field is one. -/
-theorem ValuationRing.of_forall_exists_algebraMap_mul_eq {V S : Type*} [CommSemiring V]
-    [PreValuationRing V] [CommRing S] [IsDomain S] [Algebra V S]
-    (h : ∀ s : S, ∃ a b : V, algebraMap V S b ≠ 0 ∧ algebraMap V S b * s = algebraMap V S a) :
-    _root_.ValuationRing S := by
-  suffices PreValuationRing S from {}
-  refine PreValuationRing.iff_dvd_total.mpr ⟨fun s t ↦ ?_⟩
-  obtain ⟨a, b, hb, hs⟩ := h s
-  obtain ⟨c, d, hd, ht⟩ := h t
-  -- one of the cross products `a d` and `c b` divides the other in `V`
-  rcases _root_.ValuationRing.dvd_total (a * d) (c * b) with ⟨e, he⟩ | ⟨e, he⟩
-  · have he' := congrArg (algebraMap V S) he
-    simp only [map_mul] at he'
-    refine .inl ⟨algebraMap V S e, mul_left_cancel₀ (mul_ne_zero hb hd) ?_⟩
-    linear_combination algebraMap V S b * ht - algebraMap V S d * algebraMap V S e * hs + he'
-  · have he' := congrArg (algebraMap V S) he
-    simp only [map_mul] at he'
-    refine .inr ⟨algebraMap V S e, mul_left_cancel₀ (mul_ne_zero hb hd) ?_⟩
-    linear_combination algebraMap V S d * hs - algebraMap V S b * algebraMap V S e * ht + he'
-
-end TauCeti
 
 variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [Algebra A B]
 
@@ -151,7 +127,7 @@ theorem valuationRing_of_forall_isIntegrallyClosed {R K : Type*} [CommRing R] [I
     have := h (Algebra.adjoin R {x ^ 2})
     obtain ⟨y, hy⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_pow_mem_subalgebra two_pos
       (Algebra.subset_adjoin rfl : x ^ 2 ∈ Algebra.adjoin R {x ^ 2})
-    have hy' : (y : K) = x := hy
+    have hy' : (y : K) = x := by rwa [Subalgebra.algebraMap_apply] at hy
     simpa only [hy'] using y.property
   rw [Algebra.adjoin_singleton_eq_range_aeval] at hx
   obtain ⟨q, hq⟩ := hx
