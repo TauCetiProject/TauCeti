@@ -173,6 +173,7 @@ theorem coeFn_oneTmulLp
 /-- **The inclusion of real sections preserves inner products.** The Hermitian `L²` inner
 product of the complex sections `1 ⊗ u` and `1 ⊗ v` is the real `L²` inner product of `u` and
 `v`. -/
+@[simp]
 theorem inner_oneTmulLp
     (u v : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ) :
     letI := fun x ↦ g.complexificationNormedAddCommGroup x
@@ -191,6 +192,7 @@ theorem inner_oneTmulLp
 
 /-- **Smooth sections.** On a compact manifold, the inclusion sends the class of a smooth section
 `s` of `E` to the class of the smooth section `1 ⊗ s` of the complexification. -/
+@[simp]
 theorem oneTmulLp_toLp [T2Space B] [CompactSpace B] [BorelSpace B] [IsFiniteMeasure μ]
     (s : Cₛ^∞⟮IB; F, E⟯) :
     letI := fun x ↦ g.complexificationNormedAddCommGroup x

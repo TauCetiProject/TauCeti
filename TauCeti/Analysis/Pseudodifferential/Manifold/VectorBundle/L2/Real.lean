@@ -202,11 +202,7 @@ private theorem mem_graph_sectionChartSobolevRealization_of_mem_graph
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
   -- The real part of the Hermitian metric of `ℂ ⊗ V` is the smooth complexified metric.
-  have hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
-      IsContMDiffRiemannianBundle I₀ ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
-    ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
-      (real_inner_eq_re_inner ℂ v w).trans (g.re_inner_complexificationInnerProductSpace x v w)⟩⟩
+  have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
   -- Formal self-adjointness of `P` is the Hermitian symmetry of `P_ℂ`.
   have hPPℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP
   -- `1 ⊗ u` is a weak solution of `P_ℂ (1 ⊗ u) = 1 ⊗ w`, so it lies in `H^m(M; ℂ ⊗ V)`.
@@ -483,11 +479,7 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_complexifiedRealiz
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
   -- The real part of the Hermitian metric of `ℂ ⊗ V` is the smooth complexified metric.
-  have hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
-      IsContMDiffRiemannianBundle I₀ ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
-    ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
-      (real_inner_eq_re_inner ℂ v w).trans (g.re_inner_complexificationInnerProductSpace x v w)⟩⟩
+  have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
   rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
   exact hPe.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm hE hP
     (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP)
