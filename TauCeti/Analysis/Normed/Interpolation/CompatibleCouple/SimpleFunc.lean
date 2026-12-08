@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Compatible
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Simple approximation in the intersection of a compatible couple
 
 Compatible endpoint functions admit common simple approximations taking values in the fibre
-intersection. If the first function belongs to a finite-exponent Lebesgue space and the second
-belongs to any Lebesgue space, the first endpoint error tends to zero and the second stays
-bounded. Consequently the geometric mean of the endpoint errors tends to zero, including when
-the second exponent is infinity. These are the simple approximants needed for density in
-interpolation spaces of Bochner functions.
+intersection. If the first function belongs to `Lᵖ⁰` with `1 ≤ p₀ < ∞` and the second to
+`Lᵖ¹` with `1 ≤ p₁ ≤ ∞`, the first endpoint error tends to zero and the second stays bounded.
+Consequently the geometric mean of the endpoint errors tends to zero, including when the second
+exponent is infinity. These are the simple approximants needed for density in interpolation
+spaces of Bochner functions.
 
 The construction uses `MeasureTheory.MemLp.exists_compatible_simpleFunc_tendsto_eLpNorm_sub`
 and packages its compatible pairs as intersection-valued simple functions.
@@ -81,18 +82,9 @@ theorem exists_simpleFunc_inter_tendsto_eLpNorm_sub
   · simpa only [hfst] using hv
   · simpa only [hsnd] using hw
   · simp only [hfst, hsnd]
-    have hlim := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto 0).comp hv
-    rw [ENNReal.zero_rpow_of_pos (sub_pos.2 hθ.2)] at hlim
-    have hbound : Tendsto (fun n : ℕ ↦
-        (eLpNorm f₁ p₁ μ + (n : ℝ≥0∞)⁻¹) ^ θ) atTop
-        (𝓝 (eLpNorm f₁ p₁ μ ^ θ)) := by
-      apply (ENNReal.continuous_rpow_const.tendsto _).comp
-      simpa using tendsto_const_nhds.add ENNReal.tendsto_inv_nat_nhds_zero
-    have hprod := ENNReal.Tendsto.mul hlim
-      (Or.inr (ENNReal.rpow_ne_top_of_nonneg hθ.1.le hf₁.eLpNorm_ne_top)) hbound
-      (Or.inr ENNReal.zero_ne_top)
-    simp only [zero_mul] at hprod
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hprod
-      (fun _ ↦ zero_le) fun n ↦ mul_le_mul' le_rfl (ENNReal.rpow_le_rpow (hw n) hθ.1.le)
+    refine ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero hv ?_
+      (ENNReal.add_ne_top.2 ⟨hf₁.eLpNorm_ne_top, ENNReal.one_ne_top⟩) (sub_pos.2 hθ.2) hθ.1.le
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    exact (hw n).trans (by gcongr; exact ENNReal.inv_le_one.2 (Nat.one_le_cast.2 hn))
 
 end TauCeti.CompatibleCouple
