@@ -15,8 +15,10 @@ import TauCeti.Topology.SeparatedMap
 /-!
 # Coverings of simply connected spaces are homeomorphisms
 
-A covering map `p : E → X` of a simply connected space `X` with connected total space is a
-homeomorphism. This file proves it in two forms, by the two classical arguments.
+A covering map `p : E → X` of a simply connected space `X` is a homeomorphism when its total
+space `E` is path-connected, or when `E` is connected and `X` is locally path-connected. This file
+proves these two forms, by the two classical arguments. Connectedness of `E` alone does not
+suffice without the local hypothesis on `X`.
 
 * *Path lifting.* If `E` is path-connected, `p` is injective, because a path joining two points
   of a fibre projects to a null-homotopic loop (`IsCoveringMap.injective`), and surjective, because
@@ -65,8 +67,9 @@ map. The total space need not be simply connected. -/
 theorem isHomeomorph_of_connectedSpace [ConnectedSpace E] [SimplyConnectedSpace X]
     [LocallyPathConnectedSpace X] (hp : IsCoveringMap p) : IsHomeomorph p := by
   obtain ⟨e₀⟩ := ‹ConnectedSpace E›.toNonempty
-  obtain ⟨s, ⟨-, hs⟩, -⟩ := hp.existsUnique_continuousMap_lifts (ContinuousMap.id X) (p e₀) e₀ rfl
-  have hsec : Function.RightInverse s p := congrFun hs
+  obtain ⟨s, ⟨-, hs⟩, -⟩ := hp.existsUnique_continuousMap_lifts (ContinuousMap.id X) (p e₀) e₀
+    (ContinuousMap.id_apply _).symm
+  have hsec : Function.RightInverse s p := congrFun (hs.trans (ContinuousMap.coe_id X))
   exact hp.isSeparatedMap.isHomeomorph_of_rightInverse hp.isLocalHomeomorph.isLocallyInjective
     hp.continuous s.continuous hsec
 

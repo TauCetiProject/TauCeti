@@ -26,10 +26,10 @@ map that is a local homeomorphism is a covering map.
 If in addition `G` is path-connected and `X` is simply connected, the covering is a homeomorphism
 by `IsCoveringMap.isHomeomorph`, and in particular the stabilizer of `x` is trivial.
 
-This is the topological step in the proof that a connected group acting transitively on a simply
-connected space, with an orbit map that is a local homeomorphism, acts simply transitively: for
-instance the complex points of a product of unipotent subgroups acting by multiplication on those
-of a unipotent group.
+This is the topological step in the proof that a path-connected group acting transitively on a
+simply connected space, with an orbit map that is a local homeomorphism, acts simply transitively:
+for instance the complex points of a product of unipotent subgroups acting by multiplication on
+those of a unipotent group.
 
 ## Main results
 
