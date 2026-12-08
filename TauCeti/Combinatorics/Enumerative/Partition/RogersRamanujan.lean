@@ -401,7 +401,7 @@ into parts with remainder in `s` modulo `5`. -/
 private theorem eq_card_mod_five_mem {n c : ℕ} {s : Finset ℕ} (hs : s ⊆ Ioo 0 5) {F : ℤ⟦X⟧}
     (hF : F = (TauCeti.formalQPochhammerResidueProduct ℤ s 5).invOfUnit 1) (hc : coeff n F = c) :
     c = #{p : n.Partition | ∀ i ∈ p.parts, i % 5 ∈ s} := by
-  rw [hF, TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct hs] at hc
+  rw [hF, TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct hs, restricted] at hc
   exact_mod_cast hc.symm
 
 /-- **The first Rogers–Ramanujan identity, counting form**: for every `n`, including `0`, the
