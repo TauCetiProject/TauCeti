@@ -58,8 +58,11 @@ theorem twoSided_homEquiv (adj₁ : f ⊣ g) (adj₂ : h ⊣ k) (m : a ⟶ b) (n
   erw [CategoryTheory.Adjunction.homEquiv_ofNatIsoRight_apply,
     CategoryTheory.Adjunction.comp_homEquiv]
   simp only [precomp_homEquiv, postcomp_homEquiv, Iso.symm_hom]
+  -- Unlike rw, erw unfolds precomp/postcomp object maps in the transposes' hom-set indices.
   erw [Equiv.trans_apply, Iso.homCongr_apply]
   simp only [Iso.refl_inv, Category.id_comp, Iso.symm_hom]
+  -- Unfold Equiv.trans's application and associatorNatIsoMiddle's inverse component;
+  -- their hom-set indices also reduce the precomp/postcomp and composite functor object maps.
   rfl
 
 /-- The two-sided unit inserts the left unit and then the right unit. -/
