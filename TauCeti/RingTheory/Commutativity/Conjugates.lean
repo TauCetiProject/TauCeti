@@ -37,7 +37,8 @@ central, shows that `a` is central. Both cases contradict the choice of `a`.
 
 ## References
 
-* The theorem is Herstein's, as stated in Hazrat–Mahdavi-Hezavehi–Motiee, §1, p. 3.
+* R. Hazrat, M. Mahdavi-Hezavehi and M. Motiee, *Multiplicative groups of division rings*,
+  arXiv:1302.0596v2, §1, p. 3: the theorem is Herstein's, as stated there.
 -/
 
 public section

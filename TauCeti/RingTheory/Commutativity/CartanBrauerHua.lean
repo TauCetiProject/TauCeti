@@ -22,7 +22,8 @@ says that then `K = D` or `K` lies in the center of `D`.
 
 ## References
 
-* The theorem of Cartan, Brauer and Hua as quoted by Kaplansky (Kaplansky 1951, p. 291).
+* I. Kaplansky, *A theorem on division rings*, Canad. J. Math. 3 (1951), 290–292,
+  doi:10.4153/CJM-1951-033-7, p. 291: the theorem of Cartan, Brauer and Hua as quoted there.
 -/
 
 public section
