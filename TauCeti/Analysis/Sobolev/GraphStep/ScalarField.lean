@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
+import TauCeti.MeasureTheory.Function.Lp.CompLpSMul
 
 /-!
 # The scalar field of the Banach-valued Sobolev spaces
@@ -51,18 +52,6 @@ open scoped ENNReal
 
 universe u v
 
-/-- Pushing an `Lᵖ` class forward along a real-linear map that commutes with multiplication by
-`c` commutes with multiplication by `c`. -/
-private theorem compLpL_smul_of_map_smul {α 𝕜 F G : Type*} [MeasurableSpace α] {ν : Measure α}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] [NormedField 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
-    (K : F →L[ℝ] G) {c : 𝕜} (hK : ∀ x, K (c • x) = c • K x) (f : Lp F p ν) :
-    K.compLpL p ν (c • f) = c • K.compLpL p ν f := by
-  ext1
-  filter_upwards [K.coeFn_compLpL (c • f), Lp.coeFn_smul c f, Lp.coeFn_smul c (K.compLpL p ν f),
-    K.coeFn_compLpL f] with x h₁ h₂ h₃ h₄
-  rw [h₁, h₃, h₂, Pi.smul_apply, Pi.smul_apply, hK, h₄]
-
 variable {𝕜 : Type*} [NormedField 𝕜] [Algebra ℝ 𝕜]
   {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
@@ -83,7 +72,7 @@ private theorem base_smul_compat (c : 𝕜) (u w : Lp X p (μ.restrict Ω))
       ‖w‖ = ‖c‖ * ‖u‖ := by
   rw [SobolevGraphStage.base_value_apply, SobolevGraphStage.base_value_apply] at h
   subst h
-  refine ⟨compLpL_smul_of_map_smul _ (fun x => ?_) u, norm_smul c u⟩
+  refine ⟨ContinuousLinearMap.compLpL_smul_of_map_smul _ (fun x => ?_) u, norm_smul c u⟩
   ext v
   simp
 
@@ -115,15 +104,15 @@ private theorem next_smul_compat (S : SobolevGraphStage μ Ω p X n)
       WeakDerivStep.ext (WeakDerivStep.prev_mk ..).symm
     rw [hw, WeakDerivStep.weakFDeriv_mk]
   refine ⟨?_, ?_⟩
-  · simp only [SobolevGraphStage.next, ContinuousLinearMap.comp_apply,
-      WeakDerivStep.weakFDerivL_apply, hD]
-    refine compLpL_smul_of_map_smul _ (fun D => ?_) _
+  · rw [SobolevGraphStage.next_highest_apply, SobolevGraphStage.next_highest_apply, hD]
+    refine ContinuousLinearMap.compLpL_smul_of_map_smul _ (fun D => ?_) _
     ext m
     simp
   · rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow,
       WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq S.highest w,
       WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq S.highest u, hnorm, hD,
-      norm_smul, mul_pow, mul_pow, mul_add]
+      norm_smul]
+    ring
 
 /-- Adjoining a weak derivative preserves the property that `c` times a value is again a value. -/
 private theorem next_exists_value_eq_smul (S : SobolevGraphStage μ Ω p X n)
