@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Data.Set.Finite.Lemmas
 
 /-!
 # Quotients of submodules
@@ -177,11 +178,9 @@ finite subset indexed by `Fin n`. -/
 theorem exists_fin_sup_span_range_eq_top {p : Submodule R M} [Module.Finite R (M ⧸ p)]
     {S : Set M} (h : p ⊔ span R S = ⊤) :
     ∃ (n : ℕ) (v : Fin n → M), (∀ i, v i ∈ S) ∧ p ⊔ span R (Set.range v) = ⊤ := by
-  classical
   obtain ⟨t, htS, ht⟩ := exists_finset_subset_sup_span_eq_top h
-  refine ⟨t.card, fun i ↦ t.equivFin.symm i, fun i ↦ htS (t.equivFin.symm i).property, ?_⟩
-  convert ht using 3
-  exact (EquivLike.range_comp (Subtype.val : t → M) t.equivFin.symm).trans Subtype.range_coe
+  obtain ⟨n, v, -, hv⟩ := t.finite_toSet.fin_param
+  exact ⟨n, v, fun i ↦ htS (hv ▸ Set.mem_range_self i), hv ▸ ht⟩
 
 section RestrictScalars
 
