@@ -192,6 +192,7 @@ theorem lift_comp_toAlgHom (f : T →ₐ[R] D) (d : ι → D) (h : f u = ∑ i, 
 
 /-- Two `R`-algebra maps out of the algebra modification agree as soon as they agree on `T` and
 on the variables. -/
+@[ext high]
 theorem algHom_ext {g₁ g₂ : AlgebraModification a u →ₐ[R] D}
     (h₁ : ∀ t, g₁ (algebraMap T _ t) = g₂ (algebraMap T _ t))
     (h₂ : ∀ i, g₁ (var a u i) = g₂ (var a u i)) :
