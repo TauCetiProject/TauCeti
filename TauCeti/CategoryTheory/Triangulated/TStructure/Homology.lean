@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Triangulated.HomologicalFunctor
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
 
 /-!
 # Zeroth homology of a `t`-structure
@@ -14,6 +16,27 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 The Mathlib composite truncation `t.truncGELE 0 0` takes values in the heart `t.heart`.
 We lift it to the full subcategory as `TStructure.homologyZero` and identify its
 composition with the inclusion via `TStructure.homologyZeroCompHeartιIso`.
+
+When `C` satisfies the octahedral axiom, the heart is abelian
+(`TStructure.instAbelianHeartFullSubcategory`), and `t.homologyZero` is a homological functor to
+it (`TStructure.isHomological_homologyZero`): a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` gives
+an exact sequence `H⁰ X ⟶ H⁰ Y ⟶ H⁰ Z` in the heart. This is what produces the long exact
+sequence of `t`-cohomology objects of a distinguished triangle. The proof follows BBD 1.3.6: when
+`X` and `Y` are `≤ 0`, `H⁰` agrees with `τ_{≥0}`, and the cokernel of `H⁰ X ⟶ H⁰ Y` is reached
+through morphisms out of `Y`; when `X` and `Z` are `≥ 0`, `H⁰` agrees with `τ_{≤0}`, and
+`H⁰ X ⟶ H⁰ Y` is a monomorphism, tested by morphisms into `X`. The octahedral axiom reduces the
+general case to these two. Along the way, `H⁰` inverts the truncation morphisms
+`τ_{≤0} X ⟶ X` and `X ⟶ τ_{≥0} X`.
+
+## Main results
+
+* `CategoryTheory.Triangulated.TStructure.isHomological_homologyZero`: `t.homologyZero` is a
+  homological functor.
+* `CategoryTheory.Triangulated.TStructure.mono_homologyZero_map_mor₁_of_isGE`: for a
+  distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `Z` in `t.ge 0`, the morphism `H⁰ X ⟶ H⁰ Y` is
+  a monomorphism.
+* `CategoryTheory.Triangulated.TStructure.isIso_homologyZero_map_of_isIso_truncLE_map`:
+  `t.homologyZero` inverts the morphisms which `t.truncLE 0` inverts.
 
 ## References
 
@@ -73,5 +96,192 @@ lemma homologyZeroCompHeartιIso_hom_app (X : C) :
 lemma homologyZeroCompHeartιIso_inv_app (X : C) :
     t.homologyZeroCompHeartιIso.inv.app X = eqToHom (t.homologyZero_obj_obj X).symm :=
   (rfl)
+
+instance : t.homologyZero.Additive := by
+  dsimp only [homologyZero]
+  infer_instance
+
+/-- `t.homologyZero` inverts every morphism which `t.truncLE 0` inverts. -/
+lemma isIso_homologyZero_map_of_isIso_truncLE_map {X Y : C} (f : X ⟶ Y)
+    [IsIso ((t.truncLE 0).map f)] : IsIso (t.homologyZero.map f) := by
+  -- The image of `t.homologyZero.map f` in `C` is `(t.truncGELE 0 0).map f` by `rfl`
+  -- (`ObjectProperty.ι_obj_lift_map`).
+  have : IsIso (t.heart.ι.map (t.homologyZero.map f)) :=
+    inferInstanceAs (IsIso ((t.truncGE 0).map ((t.truncLE 0).map f)))
+  exact isIso_of_fully_faithful t.heart.ι _
+
+section Homological
+
+variable [IsTriangulated C]
+
+instance isIso_homologyZero_map_truncLEι_app (X : C) :
+    IsIso (t.homologyZero.map ((t.truncLEι 0).app X)) :=
+  t.isIso_homologyZero_map_of_isIso_truncLE_map _
+
+instance isIso_homologyZero_map_truncGEπ_app (X : C) :
+    IsIso (t.homologyZero.map ((t.truncGEπ 0).app X)) := by
+  have : IsIso ((t.truncGELE 0 0).map ((t.truncGEπ 0).app X)) := by
+    rw [NatIso.isIso_map_iff (t.truncGELEIsoLEGE 0 0)]
+    dsimp only [Functor.comp_map]
+    infer_instance
+  -- As above, the image of `t.homologyZero.map g` in `C` is `(t.truncGELE 0 0).map g` by `rfl`.
+  have : IsIso (t.heart.ι.map (t.homologyZero.map ((t.truncGEπ 0).app X))) := this
+  exact isIso_of_fully_faithful t.heart.ι _
+
+/-- The case of `mono_homologyZero_map_mor₁_of_isGE` where all three vertices are `≥ 0`: then
+`t.homologyZero` agrees with `t.truncLE 0`, and morphisms from an object of the heart to
+`(t.truncLE 0).obj X` are morphisms to `X`. -/
+private lemma mono_homologyZero_map_mor₁_of_isGE_of_isGE (T : Triangle C)
+    (hT : T ∈ distTriang C) (h₁ : t.IsGE T.obj₁ 0) (h₃ : t.IsGE T.obj₃ 0) :
+    Mono (t.homologyZero.map T.mor₁) := by
+  have := t.isGE₂ T hT 0 h₁ h₃
+  refine Preadditive.mono_of_cancel_zero _ fun {W} φ hφ ↦ ObjectProperty.hom_ext _ ?_
+  have := ((t.mem_heart_iff W.obj).1 W.property).1
+  -- The underlying morphism of `φ`, with its target written as a truncation: the object
+  -- `(t.homologyZero.obj X).obj` is `(t.truncGELE 0 0).obj X` by `rfl` (`homologyZero_obj_obj`),
+  -- and likewise the underlying morphism of `t.homologyZero.map f` is `(t.truncGELE 0 0).map f`.
+  let φ' : W.obj ⟶ (t.truncGE 0).obj ((t.truncLE 0).obj T.obj₁) := φ.hom
+  have hφ' : φ' ≫ (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) = 0 :=
+    congr_arg InducedCategory.Hom.hom hφ
+  -- `φ'` corresponds to the morphism `ψ : W ⟶ T.obj₁`, which `T.mor₁` kills.
+  let ψ : W.obj ⟶ T.obj₁ := φ' ≫ inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁)) ≫
+    (t.truncLEι 0).app T.obj₁
+  have hψ : ψ ≫ T.mor₁ = 0 := by
+    have e : inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁)) ≫ (t.truncLE 0).map T.mor₁ =
+        (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) ≫
+          inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₂)) := by
+      rw [IsIso.eq_comp_inv, Category.assoc, IsIso.inv_comp_eq]
+      exact (t.truncGEπ 0).naturality ((t.truncLE 0).map T.mor₁)
+    have e' : (t.truncLEι 0).app T.obj₁ ≫ T.mor₁ =
+        (t.truncLE 0).map T.mor₁ ≫ (t.truncLEι 0).app T.obj₂ :=
+      ((t.truncLEι 0).naturality T.mor₁).symm
+    simp only [ψ, Category.assoc, e', reassoc_of% e, reassoc_of% hφ', zero_comp]
+  obtain ⟨g, hg⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) ψ hψ
+  have : t.IsGE T.invRotate.obj₁ 1 := t.isGE_shift T.obj₃ 0 (-1) 1
+  have hψ' : ψ = 0 := by rw [hg, t.zero g 0 1, zero_comp]
+  have : φ' ≫ inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁)) = 0 :=
+    t.to_truncLE_obj_ext (by simpa [ψ] using hψ')
+  -- `inv π` is an isomorphism, so `φ' = 0`, which is the goal `φ.hom = 0` up to `rfl`.
+  have hφ'0 : φ' = 0 := by simpa using this
+  exact hφ'0
+
+/-- If `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` is a distinguished triangle with `Z` in `t.ge 0`, then
+`H⁰ X ⟶ H⁰ Y` is a monomorphism. -/
+lemma mono_homologyZero_map_mor₁_of_isGE (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₃ : t.IsGE T.obj₃ 0) : Mono (t.homologyZero.map T.mor₁) := by
+  -- Since `T.obj₃ ≥ 0`, the truncations `τ_{<0}` of `T.obj₁` and `T.obj₂` agree, and the
+  -- octahedral axiom gives a distinguished triangle `τ_{≥0} X ⟶ τ_{≥0} Y ⟶ Z ⟶ …`.
+  have := t.isIso₁_truncLT_map_of_isGE T hT 0 h₃
+  have h₁₃ : Triangle.mk ((t.truncLTι 0).app T.obj₁ ≫ T.mor₁) ((t.truncGEπ 0).app T.obj₂)
+      ((t.truncGEδLT 0).app T.obj₂ ≫ (inv ((t.truncLT 0).map T.mor₁))⟦(1 : ℤ)⟧') ∈
+        distTriang C :=
+    isomorphic_distinguished _ (t.triangleLTGE_distinguished 0 T.obj₂) _
+      (Triangle.isoMk _ _ (asIso ((t.truncLT 0).map T.mor₁)) (Iso.refl _) (Iso.refl _))
+  let o := someOctahedron rfl (t.triangleLTGE_distinguished 0 T.obj₁) hT h₁₃
+  have : Mono (t.homologyZero.map o.m₁) :=
+    t.mono_homologyZero_map_mor₁_of_isGE_of_isGE _ o.mem (by dsimp; infer_instance) h₃
+  have e : t.homologyZero.map T.mor₁ ≫ t.homologyZero.map ((t.truncGEπ 0).app T.obj₂) =
+      t.homologyZero.map ((t.truncGEπ 0).app T.obj₁) ≫ t.homologyZero.map o.m₁ := by
+    rw [← Functor.map_comp, ← Functor.map_comp, o.comm₁]
+  exact mono_of_mono_fac e
+
+/-- The case of `isHomological_homologyZero` where `X` and `Y` are `≤ 0`: then
+`t.homologyZero` agrees with `t.truncGE 0`, and morphisms from `(t.truncGE 0).obj X` to an object
+of the heart are morphisms from `X`. -/
+private lemma exact_homologyZero_of_isLE_of_isLE (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₁ : t.IsLE T.obj₁ 0) (h₂ : t.IsLE T.obj₂ 0) :
+    ((shortComplexOfDistTriangle T hT).map t.homologyZero).Exact := by
+  set S := (shortComplexOfDistTriangle T hT).map t.homologyZero
+  -- We show that the cokernel projection of `S.f` factors through `S.g`.
+  rw [ShortComplex.exact_iff_mono_cokernel_desc]
+  have := ((t.mem_heart_iff (cokernel S.f).obj).1 (cokernel S.f).property).2
+  -- The underlying morphism of the cokernel projection, with its source written as a truncation
+  -- (by `rfl`, as in `homologyZero_obj_obj`).
+  let c : (t.truncGE 0).obj ((t.truncLE 0).obj T.obj₂) ⟶ (cokernel S.f).obj :=
+    (cokernel.π S.f).hom
+  have hc : (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) ≫ c = 0 :=
+    congr_arg InducedCategory.Hom.hom (cokernel.condition S.f)
+  let p : T.obj₂ ⟶ (cokernel S.f).obj := inv ((t.truncLEι 0).app T.obj₂) ≫
+    (t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₂) ≫ c
+  have hp : T.mor₁ ≫ p = 0 := by
+    have e : T.mor₁ ≫ inv ((t.truncLEι 0).app T.obj₂) =
+        inv ((t.truncLEι 0).app T.obj₁) ≫ (t.truncLE 0).map T.mor₁ := by
+      rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+      exact ((t.truncLEι 0).naturality T.mor₁).symm
+    have e' : (t.truncLE 0).map T.mor₁ ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₂) =
+        (t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁) ≫
+          (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) :=
+      (t.truncGEπ 0).naturality ((t.truncLE 0).map T.mor₁)
+    simp only [p, reassoc_of% e, reassoc_of% e', hc, comp_zero]
+  obtain ⟨q, hq⟩ := Triangle.yoneda_exact₂ T hT p hp
+  let r : t.homologyZero.obj T.obj₃ ⟶ cokernel S.f :=
+    ObjectProperty.homMk (t.descTruncGE ((t.truncLEι 0).app T.obj₃ ≫ q) 0)
+  have hr : S.g ≫ r = cokernel.π S.f := by
+    -- The underlying morphism of `S.g` is `(t.truncGELE 0 0).map T.mor₂` by `rfl`.
+    refine ObjectProperty.hom_ext _ (?_ : (t.truncGE 0).map ((t.truncLE 0).map T.mor₂) ≫
+      t.descTruncGE ((t.truncLEι 0).app T.obj₃ ≫ q) 0 = c)
+    refine t.from_truncGE_obj_ext ?_
+    simp only [← (t.truncGEπ 0).naturality_assoc, Functor.id_map, π_descTruncGE,
+      (t.truncLEι 0).naturality_assoc, ← hq, p, IsIso.hom_inv_id_assoc]
+  have : cokernel.desc S.f S.g S.zero ≫ r = 𝟙 _ := by
+    refine coequalizer.hom_ext ?_
+    simp [hr]
+  have : IsSplitMono (cokernel.desc S.f S.g S.zero) := IsSplitMono.mk' ⟨r, this⟩
+  infer_instance
+
+/-- The case of `isHomological_homologyZero` where `X` is in `t.le 0`. -/
+private lemma exact_homologyZero_of_isLE (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₁ : t.IsLE T.obj₁ 0) :
+    ((shortComplexOfDistTriangle T hT).map t.homologyZero).Exact := by
+  -- The octahedral axiom for `X ⟶ τ_{≤0} Y ⟶ Y` gives a distinguished triangle
+  -- `X ⟶ τ_{≤0} Y ⟶ Z' ⟶ X⟦1⟧` with vertices `≤ 0`, and a morphism `Z' ⟶ Z` which
+  -- `τ_{≤0}` inverts.
+  obtain ⟨Z', v, w, h₁₂⟩ := distinguished_cocone_triangle (t.liftTruncLE T.mor₁ 0)
+  let o := someOctahedron (t.liftTruncLE_ι T.mor₁ 0) h₁₂ (t.triangleLEGT_distinguished 0 T.obj₂)
+    hT
+  have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) 0 :=
+    have := t.isLE_shift T.obj₁ 0 1 (-1)
+    t.isLE_of_le _ (-1) 0
+  have : t.IsLE Z' 0 :=
+    t.isLE₂ _ (rot_of_distTriang _ h₁₂) 0 (by dsimp; infer_instance) (by dsimp; infer_instance)
+  have : IsIso ((t.truncLE 0).map o.m₁) := t.isIso₁_truncLE_map_of_isGE _ o.mem 0 1 rfl
+    (by dsimp; exact t.isGE_truncGT_obj _ 0 1)
+  have : IsIso (t.homologyZero.map o.m₁) := t.isIso_homologyZero_map_of_isIso_truncLE_map _
+  let φ : (shortComplexOfDistTriangle _ h₁₂).map t.homologyZero ⟶
+      (shortComplexOfDistTriangle T hT).map t.homologyZero :=
+    { τ₁ := 𝟙 _
+      τ₂ := t.homologyZero.map ((t.truncLEι 0).app T.obj₂)
+      τ₃ := t.homologyZero.map o.m₁
+      comm₁₂ := by simp [← Functor.map_comp]
+      comm₂₃ := by simp [← Functor.map_comp, o.comm₁] }
+  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
+    (t.exact_homologyZero_of_isLE_of_isLE _ h₁₂ h₁ (by dsimp; infer_instance))
+
+/-- **The zeroth cohomology functor of a `t`-structure is homological** ([BBD][bbd-1982],
+Théorème 1.3.6): it sends a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` to an exact sequence
+`H⁰ X ⟶ H⁰ Y ⟶ H⁰ Z` of the abelian heart. -/
+instance isHomological_homologyZero : t.homologyZero.IsHomological where
+  exact T hT := by
+    -- The octahedral axiom for `τ_{≤0} X ⟶ X ⟶ Y` gives distinguished triangles
+    -- `τ_{≤0} X ⟶ Y ⟶ Y' ⟶ …`, to which `exact_homologyZero_of_isLE` applies, and
+    -- `τ_{>0} X ⟶ Y' ⟶ Z ⟶ …`, whose rotation shows that `H⁰ Y' ⟶ H⁰ Z` is a monomorphism.
+    obtain ⟨Y', v, w, h₁₃⟩ :=
+      distinguished_cocone_triangle ((t.truncLEι 0).app T.obj₁ ≫ T.mor₁)
+    let o := someOctahedron rfl (t.triangleLEGT_distinguished 0 T.obj₁) hT h₁₃
+    have : t.IsGE ((t.truncGT 0).obj T.obj₁) 1 := t.isGE_truncGT_obj _ 0 1
+    have : Mono (t.homologyZero.map o.m₃) :=
+      t.mono_homologyZero_map_mor₁_of_isGE _ (rot_of_distTriang _ o.mem)
+        (by dsimp; exact t.isGE_shift _ 1 1 0)
+    let φ : (shortComplexOfDistTriangle _ h₁₃).map t.homologyZero ⟶
+        (shortComplexOfDistTriangle T hT).map t.homologyZero :=
+      { τ₁ := t.homologyZero.map ((t.truncLEι 0).app T.obj₁)
+        τ₂ := 𝟙 _
+        τ₃ := t.homologyZero.map o.m₃
+        comm₁₂ := by simp
+        comm₂₃ := by simp [← Functor.map_comp, o.comm₃] }
+    exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
+      (t.exact_homologyZero_of_isLE _ h₁₃ (by dsimp; infer_instance))
+
+end Homological
 
 end CategoryTheory.Triangulated.TStructure
