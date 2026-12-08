@@ -59,6 +59,9 @@ agrees with that of `c` modulo order `-∞`
   an operator of order `-∞`.
 * `TauCeti.smul_comp_comp_smul_sub_comp_mem_sectionSmoothingPseudodifferentialOperators`: localizing
   a composition `φ R P ψ` to `(φ R χ₂) (χ P ψ)` costs an operator of order `-∞`.
+* `TauCeti.HasSectionChartFullSymbol.smul_comp_comp_smul_sub_sectionChartQuantization_sharp_mem`:
+  for `χ = 1` near the support of `φ`, the compression `φ R P ψ` is the chart quantization of
+  `a # (χ b)` by `φ`, `ψ` up to order `-∞`.
 * `TauCeti.HasSectionChartFullSymbol.comp`: the full symbol of a composition in a chart and frames
   is an asymptotic sum of the terms of the composition expansion of the full symbols of the
   factors.
@@ -257,6 +260,61 @@ variable {tE : Trivialization V (π V E)} [MemTrivializationAtlas tE]
   {tG : Trivialization U (π U G)} [MemTrivializationAtlas tG]
   {hE : e.source ⊆ tE.baseSet} {hF : e.source ⊆ tF.baseSet} {hG : e.source ⊆ tG.baseSet}
 
+/-- **A localized composition between bundles.** Let `P : Γ(E) → Γ(F)` and `R : Γ(F) → Γ(G)` be
+classical pseudodifferential operators with full symbols `b` in the chart `e` and the frames `tE`,
+`tF`, and `a` in `e` and the frames `tF`, `tG`, and let `χ` be equal to `1` near the support of
+`φ`. Then the compression `φ R P ψ` and the chart quantization of `a # (χ b)` by `φ` and `ψ` in the
+frames `tE`, `tG` differ by an operator of order `-∞`. -/
+theorem HasSectionChartFullSymbol.smul_comp_comp_smul_sub_sectionChartQuantization_sharp_mem
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators μ')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators μ) {a : ClassicalSymbol n W U m'}
+    {b : ClassicalSymbol n V W m} (ha : HasSectionChartFullSymbol R he tF hF tG hG a)
+    (hb : HasSectionChartFullSymbol P he tE hE tF hF b) {φ ψ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) :
+    e.complexCutoffPullback he φ 1 •
+        ((R ∘ₗ P) ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) -
+      e.sectionChartQuantization he tE tG φ ψ ((e.symm_image_tsupport_subset_source φ).trans hG)
+        ((e.symm_image_tsupport_subset_source ψ).trans hE)
+        (a.sharp (ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp χ.contDiff) b)
+          (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ b
+            (χ.hasCompactSupport.comp_left Complex.ofReal_zero))) ∈
+      sectionSmoothingPseudodifferentialOperators := by
+  -- A cutoff `χ₂` equal to `1` on the support of `χ`.
+  obtain ⟨χ₂, hχ₂, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
+    (n := ⊤) χ.hasCompactSupport.isCompact χ.tsupport_subset
+  have hχ₂χ : ∀ y ∈ tsupport χ, χ₂ y = 1 := fun y hy ↦ hχ₂.self_of_nhdsSet y hy
+  set Φ := e.complexCutoffPullback he φ 1
+  set Ψ := e.complexCutoffPullback he ψ 1
+  set X := e.complexCutoffPullback he χ 1
+  set X₂ := e.complexCutoffPullback he χ₂ 1
+  set A := e.sectionChartQuantization he tF tG φ χ₂
+    ((e.symm_image_tsupport_subset_source φ).trans hG)
+    ((e.symm_image_tsupport_subset_source χ₂).trans hF) a
+  set B := e.sectionChartQuantization he tE tF χ ψ
+    ((e.symm_image_tsupport_subset_source χ).trans hF)
+    ((e.symm_image_tsupport_subset_source ψ).trans hE) b
+  -- Up to order `-∞`, `φ R P ψ` is `(φ R χ₂) (χ P ψ)`, whose factors are `A` and `B` up to order
+  -- `-∞`, and `A B` is the chart quantization of `a # (χ b)`.
+  rw [← e.sectionChartQuantization_comp_sectionChartQuantization he tE tF tG _
+      ((e.symm_image_tsupport_subset_source χ₂).trans hF)
+      ((e.symm_image_tsupport_subset_source χ).trans hF) _ hχ₂χ a b,
+    show Φ • ((R ∘ₗ P) ∘ₗ (Ψ • LinearMap.id)) - A ∘ₗ B =
+      (Φ • ((R ∘ₗ P) ∘ₗ (Ψ • LinearMap.id)) -
+          (Φ • (R ∘ₗ (X₂ • LinearMap.id))) ∘ₗ (X • (P ∘ₗ (Ψ • LinearMap.id)))) +
+        (Φ • (R ∘ₗ (X₂ • LinearMap.id)) - A) ∘ₗ (X • (P ∘ₗ (Ψ • LinearMap.id))) +
+        A ∘ₗ (X • (P ∘ₗ (Ψ • LinearMap.id)) - B) by
+    rw [LinearMap.sub_comp, LinearMap.comp_sub]
+    abel]
+  exact add_mem (add_mem
+    (smul_comp_comp_smul_sub_comp_mem_sectionSmoothingPseudodifferentialOperators hR hP hχφ hχ₂χ)
+    (comp_mem_sectionSmoothingPseudodifferentialOperators_of_left
+      (hasSectionChartFullSymbol_iff.1 ha φ χ₂)
+      (smul_mem_sectionClassicalPseudodifferentialOperators
+        (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP Ψ) X)))
+    (comp_mem_sectionSmoothingPseudodifferentialOperators_of_right
+      (e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ a)
+      (hasSectionChartFullSymbol_iff.1 hb χ ψ))
+
 /-- **The full symbol of a composition between bundles.** Let `P : Γ(E) → Γ(F)` and
 `R : Γ(F) → Γ(G)` be classical pseudodifferential operators with full symbols `b` in the chart `e`
 and the frames `tE`, `tF`, and `a` in `e` and the frames `tF`, `tG`. Then every classical symbol
@@ -272,44 +330,17 @@ theorem HasSectionChartFullSymbol.comp (hR : R ∈ sectionClassicalPseudodiffere
       (Symbol.inclusion (by simp) c.toSymbol) (a.toSymbol.sharpTerm b.toSymbol)) :
     HasSectionChartFullSymbol (R ∘ₗ P) he tE hE tG hG c := by
   refine hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ ?_
-  -- Cutoffs `χ` equal to `1` near the support of `φ` and `χ₂` equal to `1` on the support of `χ`.
+  -- A cutoff `χ` equal to `1` near the support of `φ`; where `φ ≠ 0`, the chart quantizations of
+  -- `a # (χ b)` and of `c` agree up to order `-∞`.
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
     (n := ⊤) φ.hasCompactSupport.isCompact φ.tsupport_subset
-  obtain ⟨χ₂, hχ₂, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
-    (n := ⊤) χ.hasCompactSupport.isCompact χ.tsupport_subset
-  have hχ₂χ : ∀ y ∈ tsupport χ, χ₂ y = 1 := fun y hy ↦ hχ₂.self_of_nhdsSet y hy
-  set Φ := e.complexCutoffPullback he φ 1
-  set Ψ := e.complexCutoffPullback he ψ 1
-  set X := e.complexCutoffPullback he χ 1
-  set X₂ := e.complexCutoffPullback he χ₂ 1
-  set A := e.sectionChartQuantization he tF tG φ χ₂
+  rw [← sub_add_sub_cancel _ (e.sectionChartQuantization he tE tG φ ψ
     ((e.symm_image_tsupport_subset_source φ).trans hG)
-    ((e.symm_image_tsupport_subset_source χ₂).trans hF) a
-  set B := e.sectionChartQuantization he tE tF χ ψ
-    ((e.symm_image_tsupport_subset_source χ).trans hF)
-    ((e.symm_image_tsupport_subset_source ψ).trans hE) b
-  set C := e.sectionChartQuantization he tE tG φ ψ
-    ((e.symm_image_tsupport_subset_source φ).trans hG)
-    ((e.symm_image_tsupport_subset_source ψ).trans hE) c
-  -- Up to order `-∞`, `φ R P ψ` is `(φ R χ₂) (χ P ψ)`, whose factors are `A` and `B` up to order
-  -- `-∞`, and `A B` is the chart quantization of `a # (χ b)`.
-  have key : Φ • ((R ∘ₗ P) ∘ₗ (Ψ • LinearMap.id)) - C =
-      (Φ • ((R ∘ₗ P) ∘ₗ (Ψ • LinearMap.id)) -
-          (Φ • (R ∘ₗ (X₂ • LinearMap.id))) ∘ₗ (X • (P ∘ₗ (Ψ • LinearMap.id)))) +
-        (Φ • (R ∘ₗ (X₂ • LinearMap.id)) - A) ∘ₗ (X • (P ∘ₗ (Ψ • LinearMap.id))) +
-        A ∘ₗ (X • (P ∘ₗ (Ψ • LinearMap.id)) - B) + (A ∘ₗ B - C) := by
-    rw [LinearMap.sub_comp, LinearMap.comp_sub]
-    abel
-  rw [key, e.sectionChartQuantization_comp_sectionChartQuantization he tE tF tG _ _ _ _ hχ₂χ a b]
-  exact add_mem (add_mem (add_mem
-    (smul_comp_comp_smul_sub_comp_mem_sectionSmoothingPseudodifferentialOperators hR hP hχ hχ₂χ)
-    (comp_mem_sectionSmoothingPseudodifferentialOperators_of_left
-      (hasSectionChartFullSymbol_iff.1 ha φ χ₂)
-      (smul_mem_sectionClassicalPseudodifferentialOperators
-        (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP Ψ) X)))
-    (comp_mem_sectionSmoothingPseudodifferentialOperators_of_right
-      (e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ a)
-      (hasSectionChartFullSymbol_iff.1 hb χ ψ)))
+    ((e.symm_image_tsupport_subset_source ψ).trans hE)
+    (a.sharp (ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp χ.contDiff) b)
+      (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ b
+        (χ.hasCompactSupport.comp_left Complex.ofReal_zero))))]
+  exact add_mem (ha.smul_comp_comp_smul_sub_sectionChartQuantization_sharp_mem hR hP hb hχ)
     (e.sectionChartQuantization_sharp_smulLeft_sub_mem_sectionSmoothingPseudodifferentialOperators
       he tE tG _ _ hχ a b hc)
 
