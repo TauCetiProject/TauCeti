@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Notation.Support
+import Mathlib.Algebra.Group.Units.Hom
+import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Inflation of functions from a subgroup along a homomorphism
@@ -25,6 +28,8 @@ multiplication by elements of `red.ker`.
   in `K`.
 * `Subgroup.inflateSubgroup_mul_left_of_mem_ker`,
   `Subgroup.inflateSubgroup_mul_right_of_mem_ker`: bi-invariance under `red.ker`.
+* `Subgroup.inflateSubgroup_coe_mul`, `Subgroup.inflateSubgroup_mul_coe`: left and right
+  covariance when `F` is a homomorphism.
 
 ## Provenance
 
@@ -82,5 +87,50 @@ theorem inflateSubgroup_mul_right_of_mem_ker {k : K} (hk : k ∈ red.ker) (g : G
     rw [hmul, map_mul, MonoidHom.mem_ker.mp hk, mul_one]
   · rw [inflateSubgroup_of_notMem (fun h ↦ hg ((mul_mem_cancel_right k.property).mp h)),
       inflateSubgroup_of_notMem hg]
+
+variable (K)
+
+section MonoidHom
+
+variable {M : Type*} [MonoidWithZero M] (χ : N →* M)
+
+/-- Multiplication on the left by a subgroup element acts through the composite homomorphism. -/
+theorem inflateSubgroup_coe_mul (u : K) (g : G) :
+    K.inflateSubgroup red χ ((u : G) * g) = χ (red u) * K.inflateSubgroup red χ g := by
+  by_cases hg : g ∈ K
+  · let v : K := ⟨g, hg⟩
+    rw [← K.coe_mul u v, inflateSubgroup_of_mem (u * v).property, map_mul, map_mul,
+      inflateSubgroup_of_mem v.property]
+  · have h : (u : G) * g ∉ K := mt (K.mul_mem_cancel_left u.property).mp hg
+    simp [h, hg]
+
+/-- Multiplication on the right by a subgroup element acts through the composite homomorphism. -/
+theorem inflateSubgroup_mul_coe (g : G) (u : K) :
+    K.inflateSubgroup red χ (g * (u : G)) = K.inflateSubgroup red χ g * χ (red u) := by
+  by_cases hg : g ∈ K
+  · let v : K := ⟨g, hg⟩
+    rw [← K.coe_mul v u, inflateSubgroup_of_mem (v * u).property, map_mul, map_mul,
+      inflateSubgroup_of_mem v.property]
+  · have h : g * (u : G) ∉ K := mt (K.mul_mem_cancel_right u.property).mp hg
+    simp [h, hg]
+
+/-- The inflation of a homomorphism to a nontrivial codomain is nonzero exactly on the subgroup. -/
+@[simp] theorem inflateSubgroup_ne_zero_iff [Nontrivial M] (g : G) :
+    K.inflateSubgroup red χ g ≠ 0 ↔ g ∈ K := by
+  by_cases hg : g ∈ K
+  · rw [inflateSubgroup_of_mem hg]
+    simp [hg, ((Group.isUnit (red ⟨g, hg⟩)).map χ).ne_zero]
+  · simp [hg]
+
+end MonoidHom
+
+/-- Conjugating by a subgroup element leaves the inflation unchanged when the values of the
+homomorphism commute. -/
+theorem inflateSubgroup_conj {A : Type*} [CommMonoidWithZero A] (χ : N →* A) (u : K) (g : G) :
+    K.inflateSubgroup red χ ((u : G) * g * (u : G)⁻¹) = K.inflateSubgroup red χ g := by
+  have hu : χ (red u) * χ (red u⁻¹) = 1 := by
+    rw [← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]
+  rw [← Subgroup.coe_inv, K.inflateSubgroup_mul_coe χ, K.inflateSubgroup_coe_mul χ, mul_right_comm,
+    hu, one_mul]
 
 end Subgroup

@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.GroupTheory.Coset.Basic
-public import TauCeti.Algebra.Group.Subgroup.ExtendByZero
+public import TauCeti.Algebra.Group.Subgroup.Inflate
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Correlation of the finite Bessel vector
@@ -42,33 +43,33 @@ for each left coset of `N ⊓ Z` in `Z`. Inverting the representative identifies
 right cosets indexing the right translates of the character. -/
 def finiteBesselVector (χ : H →* Circle) (hN : N ≤ H) (hχ : N.subgroupOf H ≤ χ.ker)
     (Z : Subgroup G) (y : G) : EuclideanSpace ℂ (Z ⧸ N.subgroupOf Z) :=
-  WithLp.toLp 2 <| Quotient.lift (fun a : Z ↦ (Circle.coeHom.comp χ).extendByZero (y * (a : G)))
+  WithLp.toLp 2 <| Quotient.lift (fun a : Z ↦ H.inflateSubgroup χ Circle.coeHom (y * (a : G)))
     fun a b hab ↦ by
       have hm : (a : G)⁻¹ * b ∈ N := by
         simpa only [QuotientGroup.leftRel_apply, mem_subgroupOf, Subgroup.coe_mul,
           Subgroup.coe_inv] using hab
       let k : H := ⟨(a : G)⁻¹ * b, hN hm⟩
-      have hk : χ k = 1 := hχ hm
+      have hk : k ∈ χ.ker := hχ hm
       have he : y * (b : G) = y * (a : G) * (k : G) := by simp [k, mul_assoc]
-      rw [he, extendByZero_mul_coe, comp_apply, hk, map_one, mul_one]
+      rw [he, inflateSubgroup_mul_right_of_mem_ker hk]
 
 /-- Evaluate a Bessel coordinate using any representative of its coset. -/
 @[simp] theorem finiteBesselVector_mk (χ : H →* Circle) (hN : N ≤ H)
     (hχ : N.subgroupOf H ≤ χ.ker) (y : G) (a : Z) :
     χ.finiteBesselVector hN hχ Z y (QuotientGroup.mk a) =
-      (Circle.coeHom.comp χ).extendByZero (y * (a : G)) := (rfl)
+      H.inflateSubgroup χ Circle.coeHom (y * (a : G)) := (rfl)
 
 /-- The conjugacy summand used to unfold a Bessel correlation is constant on the left cosets
 in the character subgroup. -/
 private theorem besselSummand_inv_mul (χ : H →* Circle) (x z : G) (k : H) (hk : (k : G) ∈ Z) :
-    (Z : Set G).indicator (fun g ↦ (Circle.coeHom.comp χ).extendByZero (g * x * g⁻¹))
+    (Z : Set G).indicator (fun g ↦ H.inflateSubgroup χ Circle.coeHom (g * x * g⁻¹))
         ((k : G)⁻¹ * z) =
-      (Z : Set G).indicator (fun g ↦ (Circle.coeHom.comp χ).extendByZero (g * x * g⁻¹)) z := by
+      (Z : Set G).indicator (fun g ↦ H.inflateSubgroup χ Circle.coeHom (g * x * g⁻¹)) z := by
   have hm := Z.mul_mem_cancel_left (Z.inv_mem hk) (y := z)
   by_cases hz : z ∈ Z
   · rw [Set.indicator_of_mem (hm.mpr hz), Set.indicator_of_mem hz]
     simpa only [Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc] using
-      (Circle.coeHom.comp χ).extendByZero_conj k⁻¹ (z * x * z⁻¹)
+      H.inflateSubgroup_conj Circle.coeHom k⁻¹ (z * x * z⁻¹)
   · rw [Set.indicator_of_notMem (mt hm.mp hz), Set.indicator_of_notMem hz]
 
 /-- The conjugacy summand on the character subgroup's quotient. For the coset represented by
@@ -77,7 +78,7 @@ zero-extended character on `x` conjugated by that point. -/
 def besselConjugacyTerm (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z) (y x : G) :
     H ⧸ N.subgroupOf H → ℂ :=
   Quotient.lift (fun b : H ↦
-    (Z : Set G).indicator (fun z ↦ (Circle.coeHom.comp χ).extendByZero (z * x * z⁻¹))
+    (Z : Set G).indicator (fun z ↦ H.inflateSubgroup χ Circle.coeHom (z * x * z⁻¹))
       ((b : G)⁻¹ * y)) fun a b hab ↦ by
     let k := a⁻¹ * b
     have hn : k ∈ N.subgroupOf H := QuotientGroup.leftRel_apply.mp hab
@@ -89,8 +90,42 @@ def besselConjugacyTerm (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z) (y x : G) :
 @[simp] theorem besselConjugacyTerm_mk (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z)
     (y x : G) (b : H) :
     χ.besselConjugacyTerm hNZ y x (QuotientGroup.mk b) =
-      (Z : Set G).indicator (fun z ↦ (Circle.coeHom.comp χ).extendByZero (z * x * z⁻¹))
+      (Z : Set G).indicator (fun z ↦ H.inflateSubgroup χ Circle.coeHom (z * x * z⁻¹))
         ((b : G)⁻¹ * y) := (rfl)
+
+-- Replacing a representative by `out` only multiplies it on the right by a level element.
+private theorem besselCoord_out_mem_iff (hNH : N ⊓ Z ≤ H) (y : G) (a : Z) :
+    y * ((QuotientGroup.mk a : Z ⧸ N.subgroupOf Z).out : G) ∈ H ↔ y * (a : G) ∈ H := by
+  obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf Z) a
+  have hkH : ((k : Z) : G) ∈ H := hNH ⟨k.property, k.val.property⟩
+  rw [hk, Subgroup.coe_mul, ← mul_assoc, H.mul_mem_cancel_right hkH]
+
+private theorem besselTerm_out_mem_iff (hNZ : N ⊓ H ≤ Z) (y : G) (b : H) :
+    ((QuotientGroup.mk b : H ⧸ N.subgroupOf H).out : G)⁻¹ * y ∈ Z ↔ (b : G)⁻¹ * y ∈ Z := by
+  obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf H) b
+  have hkZ : ((k : H) : G) ∈ Z := hNZ ⟨k.property, k.val.property⟩
+  rw [hk, Subgroup.coe_mul, mul_inv_rev, mul_assoc, Z.mul_mem_cancel_left (Z.inv_mem hkZ)]
+
+private theorem besselForward_mem (hNZ : N ⊓ H ≤ Z) (y : G) (a : Z) (u : H)
+    (hu : (u : G) = y * (a : G)) :
+    ((QuotientGroup.mk u : H ⧸ N.subgroupOf H).out : G)⁻¹ * y ∈ Z := by
+  rw [besselTerm_out_mem_iff hNZ, hu, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
+  exact Z.inv_mem a.property
+
+-- The two coordinates have the same unit phase, so only the conjugacy term remains.
+private theorem besselCorrelation_term (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z) (y x : G)
+    (a : Z) (u : H) (hu : (u : G) = y * (a : G)) :
+    H.inflateSubgroup χ Circle.coeHom (y * x * (a : G)) *
+      conj (H.inflateSubgroup χ Circle.coeHom (y * (a : G))) =
+        χ.besselConjugacyTerm hNZ y x (QuotientGroup.mk u) := by
+  have hz : (u : G)⁻¹ * y = (a : G)⁻¹ := by simp [hu, mul_assoc]
+  have he : y * x * (a : G) = (u : G) * ((a : G)⁻¹ * x * (a : G)) := by
+    simp [hu, mul_assoc]
+  have hunit : Circle.coeHom (χ u) * conj (Circle.coeHom (χ u)) = 1 :=
+    (Complex.mul_conj (χ u : ℂ)).trans (by rw [Circle.normSq_coe, Complex.ofReal_one])
+  rw [besselConjugacyTerm_mk, hz, Set.indicator_of_mem (Z.inv_mem a.property),
+    ← hu, inflateSubgroup_of_mem u.property, he, H.inflateSubgroup_coe_mul Circle.coeHom,
+    inv_inv, mul_right_comm, hunit, one_mul]
 
 /-- Unfold the pointwise Bessel correlation as a sum over the congruence cosets of the
 character subgroup. Only the cosets whose inverse sends `y` into `Z` contribute. -/
@@ -100,54 +135,49 @@ theorem inner_finiteBesselVector (χ : H →* Circle) (hNH : N ≤ H) (hNZ : N �
     ⟪χ.finiteBesselVector hNH hχ Z y, χ.finiteBesselVector hNH hχ Z (y * x)⟫_ℂ =
       ∑ b : H ⧸ N.subgroupOf H, χ.besselConjugacyTerm (inf_le_left.trans hNZ) y x b := by
   classical
-  have hcoord (z : G) (a : Z ⧸ N.subgroupOf Z) :=
-    QuotientGroup.out_eq' a ▸ finiteBesselVector_mk χ hNH hχ z a.out
-  have hterm (b : H ⧸ N.subgroupOf H) :=
-    QuotientGroup.out_eq' b ▸ besselConjugacyTerm_mk χ (inf_le_left.trans hNZ) y x b.out
+  have hcoord (z : G) (a : Z ⧸ N.subgroupOf Z) :
+      χ.finiteBesselVector hNH hχ Z z a = H.inflateSubgroup χ Circle.coeHom (z * (a.out : G)) :=
+    (congrArg (fun q ↦ χ.finiteBesselVector hNH hχ Z z q) a.out_eq'.symm).trans
+      (finiteBesselVector_mk χ hNH hχ z a.out)
+  have hterm (b : H ⧸ N.subgroupOf H) : χ.besselConjugacyTerm (inf_le_left.trans hNZ) y x b =
+      (Z : Set G).indicator (fun z ↦ H.inflateSubgroup χ Circle.coeHom (z * x * z⁻¹))
+        ((b.out : G)⁻¹ * y) :=
+    (congrArg (χ.besselConjugacyTerm (inf_le_left.trans hNZ) y x) b.out_eq'.symm).trans
+      (besselConjugacyTerm_mk χ (inf_le_left.trans hNZ) y x b.out)
   rw [PiLp.inner_apply]
-  simp only [RCLike.inner_apply, hcoord, hterm]
+  simp only [RCLike.inner_apply, hcoord]
   rw [← sum_filter_of_ne (s := univ) (p := fun a : Z ⧸ N.subgroupOf Z ↦ y * (a.out : G) ∈ H),
       ← sum_filter_of_ne (s := univ) (p := fun b : H ⧸ N.subgroupOf H ↦ (b.out : G)⁻¹ * y ∈ Z)]
   · -- Left multiplication by `y` bijects the contributing cosets on the two sides.
     refine sum_bij (fun a ha ↦ QuotientGroup.mk ⟨y * (a.out : G), (mem_filter.mp ha).2⟩)
       ?_ ?_ ?_ ?_
     · intro a ha
-      obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf H)
-        (⟨y * (a.out : G), (mem_filter.mp ha).2⟩ : H)
-      rw [mem_filter, hk]
-      simpa [mul_assoc] using Z.mul_mem (Z.inv_mem (hNZ k.property)) (Z.inv_mem a.out.property)
+      exact mem_filter.mpr ⟨mem_univ _, besselForward_mem (inf_le_left.trans hNZ) y a.out _ rfl⟩
     · intro a ha a' ha' he
       have hm := QuotientGroup.eq.mp he
-      rw [← QuotientGroup.out_eq' a, ← QuotientGroup.out_eq' a', QuotientGroup.eq]
-      simpa [mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc] using hm
+      simp only [mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc,
+        inv_mul_cancel_left] at hm
+      exact QuotientGroup.eq_of_out_inv_mul_out_mem hm
     · intro b hb
       let v : Z := ⟨((b.out : G)⁻¹ * y)⁻¹, Z.inv_mem (mem_filter.mp hb).2⟩
-      obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf Z) v
-      have hv : y * ((v : G) * (k : Z)) = (b.out : G) * (k : Z) := by simp [v, mul_assoc]
+      have hv : y * (v : G) = (b.out : G) := by simp [v, mul_inv_rev, inv_inv]
       have ha : QuotientGroup.mk v ∈ univ.filter fun a : Z ⧸ N.subgroupOf Z ↦
           y * (a.out : G) ∈ H := by
-        rw [mem_filter, hk, Subgroup.coe_mul, hv]
-        exact ⟨mem_univ _, H.mul_mem b.out.property (hNH k.property)⟩
+        rw [mem_filter, besselCoord_out_mem_iff (inf_le_left.trans hNH), hv]
+        exact ⟨mem_univ _, b.out.property⟩
+      obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf Z) v
+      let kH : N.subgroupOf H := ⟨⟨k, hNH k.property⟩, k.property⟩
       refine ⟨QuotientGroup.mk v, ha, ?_⟩
-      rw [← QuotientGroup.out_eq' b, QuotientGroup.eq]
-      simpa [mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, hk, hv, mul_assoc] using
-        N.inv_mem k.property
+      have he : (⟨y * ((QuotientGroup.mk v : Z ⧸ N.subgroupOf Z).out : G),
+          (mem_filter.mp ha).2⟩ : H) = b.out * (kH : H) := by
+        apply Subtype.ext
+        rw [Subtype.coe_mk, hk, Subgroup.coe_mul, ← mul_assoc, hv, Subgroup.coe_mul]
+      rw [he, QuotientGroup.mk_mul_of_mem _ kH.property, QuotientGroup.out_eq']
     · intro a ha
-      let u : H := ⟨y * (a.out : G), (mem_filter.mp ha).2⟩
-      have hz : (u : G)⁻¹ * y = (a.out : G)⁻¹ := by simp [u, mul_assoc]
-      have heq : y * x * (a.out : G) = (u : G) * ((a.out : G)⁻¹ * x * (a.out : G)) := by
-        simp [u, mul_assoc]
-      rw [← hterm (QuotientGroup.mk u), besselConjugacyTerm_mk, hz,
-        Set.indicator_of_mem (Z.inv_mem a.out.property)]
-      have hu : (Circle.coeHom.comp χ).extendByZero (y * (a.out : G)) = (χ u : ℂ) :=
-        (Circle.coeHom.comp χ).extendByZero_coe u
-      have hunit : Circle.coeHom (χ u) * conj (χ u : ℂ) = 1 := by
-        rw [← Circle.coe_inv_eq_conj]
-        exact (Circle.coeHom.map_mul (χ u) (χ u)⁻¹).symm.trans (by simp)
-      rw [hu, heq, extendByZero_coe_mul, comp_apply, inv_inv, mul_right_comm, hunit, one_mul]
+      exact besselCorrelation_term χ (inf_le_left.trans hNZ) y x a.out _ rfl
   · intro b _ hb
     by_contra hn
-    exact hb (Set.indicator_of_notMem hn _)
+    exact hb ((hterm b).trans (Set.indicator_of_notMem hn _))
   · intro a _ ha
     by_contra hn
     exact ha (by simp [hn])
