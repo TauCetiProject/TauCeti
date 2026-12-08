@@ -50,6 +50,11 @@ spectral relaxation of the normalized cut problem.
   and the spectral gap is at most `n / (n - 1)`; for `n ≥ 2` it is moreover an eigenvalue of
   `𝓛`, positive exactly when the graph of positive weights is connected.
 * `TauCeti.WeightedGraph.fiedlerValue_spec`: these five statements together.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_eq_card`,
+  `TauCeti.WeightedGraph.card_div_le_iSup_eigenvalues_normalizedLaplacian`: without loops and
+  with positive degrees, `tr 𝓛 = n` and the largest eigenvalue of `𝓛` is at least `n / (n - 1)`.
+* `TauCeti.WeightedGraph.fiedlerValue_le_one`: two distinct vertices joined by no edge bound the
+  spectral gap by `1`.
 
 Connectivity enters through
 `TauCeti.WeightedGraph.rank_normalizedLaplacian_add_card_connectedComponent`: the rank of `𝓛` and
@@ -472,6 +477,108 @@ theorem fiedlerValue_le_card_div {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
     linarith
   rw [fiedlerValue_eq_eigenvalues₀ hW hdeg hV, le_div_iff₀ hn, mul_comm]
   exact hgap.trans (trace_normalizedLaplacian_le hW)
+
+/-- Without loops and with positive degrees, every diagonal entry of the normalized Laplacian is
+`1`, so its trace is the number of vertices. -/
+theorem trace_normalizedLaplacian_eq_card {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
+    (hloop : ∀ i, W i i = 0) : (normalizedLaplacian W).trace = Fintype.card V := by
+  rw [trace]
+  refine (sum_congr rfl fun i _ ↦ (?_ : diag (normalizedLaplacian W) i = 1)).trans (by simp)
+  have h2 : (√(degree W i))⁻¹ * (√(degree W i))⁻¹ = (degree W i)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (hdeg i).le]
+  rw [diag_apply, normalizedLaplacian_apply, laplacian_apply_self, hloop, sub_zero,
+    mul_right_comm, h2, inv_mul_cancel₀ (hdeg i).ne']
+
+/-- **A missing edge bounds the spectral gap by `1`.** If two distinct vertices `s`, `t` of a
+weighted graph have `W s t = 0`, then the spectral gap is at most `1`: when both degrees are
+positive, the test function `e_s / d_s - e_t / d_t` has Rayleigh quotient at most `1`, and a
+vertex of degree `0` gives the bound `0`. -/
+theorem fiedlerValue_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {s t : V} (hst : s ≠ t)
+    (h : W s t = 0) : fiedlerValue W ≤ 1 := by
+  rcases (degree_nonneg (hW.nonneg s)).eq_or_lt with hs | hs
+  · exact (fiedlerValue_le_zero_of_graphVolume_eq_zero hW (singleton_nonempty s)
+      (by rw [graphVolume_def, sum_singleton, ← hs])).2.trans zero_le_one
+  rcases (degree_nonneg (hW.nonneg t)).eq_or_lt with ht | ht
+  · exact (fiedlerValue_le_zero_of_graphVolume_eq_zero hW (singleton_nonempty t)
+      (by rw [graphVolume_def, sum_singleton, ← ht])).2.trans zero_le_one
+  set a := (degree W s)⁻¹
+  set b := (degree W t)⁻¹
+  have ha : degree W s * a = 1 := mul_inv_cancel₀ hs.ne'
+  have hb : degree W t * b = 1 := mul_inv_cancel₀ ht.ne'
+  set g : V → ℝ := Pi.single s a - Pi.single t b
+  have hgs : g s = a := by simp [g, hst]
+  have hg : g ≠ 0 := fun h0 ↦ (inv_pos.2 hs).ne' (hgs.symm.trans (congrFun h0 s))
+  have hgd : ∑ i, degree W i * g i = 0 := by
+    simp only [g, Pi.sub_apply, mul_sub, sum_sub_distrib, Pi.single_apply, mul_ite, mul_zero,
+      sum_ite_eq', mem_univ, ↓reduceIte, ha, hb, sub_self]
+  have hsq : ∑ i, degree W i * g i ^ 2 = a + b := by
+    have hgi (i : V) :
+        g i ^ 2 = (Pi.single s (a ^ 2) : V → ℝ) i + (Pi.single t (b ^ 2) : V → ℝ) i := by
+      by_cases his : i = s
+      · simp [g, his, hst]
+      · by_cases hit : i = t
+        · simp [g, hit, hst.symm]
+        · simp [g, his, hit]
+    simp only [hgi, mul_add, sum_add_distrib, Pi.single_apply, mul_ite, mul_zero, sum_ite_eq',
+      mem_univ, ↓reduceIte]
+    linear_combination a * ha + b * hb
+  have hnum : g ⬝ᵥ (laplacian W *ᵥ g) =
+      a ^ 2 * (degree W s - W s s) + b ^ 2 * (degree W t - W t t) := by
+    simp only [g, sub_dotProduct, mulVec_sub, dotProduct_sub, single_dotProduct, mulVec_single,
+      Pi.smul_apply, op_smul_eq_mul, col_apply, laplacian_apply_self,
+      laplacian_apply_of_ne W hst, laplacian_apply_of_ne W hst.symm, hW.symm.apply s t, h]
+    ring
+  have hpos : 0 < a + b := add_pos (inv_pos.2 hs) (inv_pos.2 ht)
+  refine (fiedlerValue_le hW hg hgd).trans ?_
+  rw [hnum, hsq, div_le_one hpos]
+  have h1 : a ^ 2 * degree W s = a := by linear_combination a * ha
+  have h2 : b ^ 2 * degree W t = b := by linear_combination b * hb
+  linarith [mul_nonneg (sq_nonneg a) (hW.nonneg s s), mul_nonneg (sq_nonneg b) (hW.nonneg t t)]
+
+/-- **The largest eigenvalue of the normalized Laplacian.** For a weighted graph without loops
+and with positive degrees on `n` vertices, the largest eigenvalue of `𝓛` is at least
+`n / (n - 1)`: the smallest eigenvalue is `0`, and the other `n - 1` sum to the trace `n`. The
+hypotheses exclude `n = 1`, and for `n = 0` both sides are `0`. -/
+theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
+    (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 < degree W i) (hloop : ∀ i, W i i = 0) :
+    (Fintype.card V : ℝ) / (Fintype.card V - 1) ≤
+      ⨆ i, (isHermitian_normalizedLaplacian hW.symm).eigenvalues i := by
+  rcases isEmpty_or_nonempty V with hE | ⟨⟨v⟩⟩
+  · simp
+  have hV : 2 ≤ Fintype.card V := by
+    by_contra hlt
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
+    have hv := hdeg v
+    rw [degree_def, Fintype.sum_subsingleton _ v, hloop] at hv
+    exact lt_irrefl _ hv
+  have hP := posSemidef_normalizedLaplacian hW
+  set c := ⨆ i, (isHermitian_normalizedLaplacian hW.symm).eigenvalues i
+  let l : Fin (Fintype.card V) := ⟨Fintype.card V - 1, by omega⟩
+  have h (i : Fin (Fintype.card V)) :
+      hP.isHermitian.eigenvalues₀ i ≤ c - (if i = l then c else 0) := by
+    by_cases hi : i = l
+    · simp only [hi, ↓reduceIte, sub_self]
+      exact (eigenvalues₀_normalizedLaplacian_eq_zero hW l (by simp only [l]; omega)).le
+    · simp only [hi, ↓reduceIte, sub_zero]
+      -- `eigenvalues` is `eigenvalues₀` reindexed along an equivalence `Fin n ≃ V`.
+      have he : hP.isHermitian.eigenvalues₀ i = hP.isHermitian.eigenvalues
+          (Fintype.equivOfCardEq (Fintype.card_fin _) i) := by
+        simp [IsHermitian.eigenvalues]
+      rw [he]
+      exact le_ciSup (Set.finite_range hP.isHermitian.eigenvalues).bddAbove _
+  have hn : (0 : ℝ) < Fintype.card V - 1 := by
+    have : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hV
+    linarith
+  have hsum : ∑ i, hP.isHermitian.eigenvalues₀ i = Fintype.card V := by
+    rw [hP.isHermitian.sum_eigenvalues₀_eq_re_trace, RCLike.re_to_real,
+      trace_normalizedLaplacian_eq_card hdeg hloop]
+  rw [div_le_iff₀ hn]
+  calc (Fintype.card V : ℝ) = ∑ i, hP.isHermitian.eigenvalues₀ i := hsum.symm
+    _ ≤ ∑ i : Fin (Fintype.card V), (c - (if i = l then c else 0)) := sum_le_sum fun i _ ↦ h i
+    _ = c * (Fintype.card V - 1) := by
+      simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
+        sum_ite_eq', mem_univ, ↓reduceIte]
+      ring
 
 /-- **The spectral gap of a weighted graph.** For a weighted graph with positive degrees on
 `n ≥ 2` vertices, the spectral gap is an eigenvalue of the normalized Laplacian `𝓛`, and every
