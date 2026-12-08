@@ -46,31 +46,40 @@ namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [Fact p.Prime]
 
+section
+
+private noncomputable local instance padicIntAlgebraPadicComplex : Algebra ℤ_[p] ℂ_[p] :=
+  ((algebraMap ℚ_[p] ℂ_[p]).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
+
+private noncomputable def fontaineThetaAlgHom
+    [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))] :
+    WittVector p (PreTilt 𝓞_ℂ_[p] p) →ₐ[ℤ_[p]] ℂ_[p] where
+  toRingHom := 𝓞_ℂ_[p].subtype.comp (WittVector.fontaineTheta 𝓞_ℂ_[p] p)
+  commutes' r := by
+    have h1 := DFunLike.congr_fun
+      (PadicInt.ringHom_eq_of_isHausdorff
+        ((WittVector.fontaineTheta 𝓞_ℂ_[p] p).comp
+          (algebraMap ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))))
+        (PadicComplex.integralCoefficientMap p)) r
+    exact (congrArg (fun a : 𝓞_ℂ_[p] ↦ (a : ℂ_[p])) h1).trans
+      (PadicComplex.integralCoefficientMap_coe p r)
+
+private noncomputable def coeffRingAlgHom (O : PadicAlgCl.CoeffRing p) :
+    O.val →ₐ[ℤ_[p]] ℂ_[p] where
+  toRingHom := (algebraMap (PadicAlgCl p) ℂ_[p]).comp O.val.val.toRingHom
+  commutes' r := by
+    simp [RingHom.algebraMap_toAlgebra,
+      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
+      ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+
 /-- The ring homomorphism `W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O →+* ℂ_[p]` induced by Fontaine's
 map `θ` and the inclusion `O ⊆ PadicAlgCl p ↪ ℂ_[p]`. -/
 noncomputable def fontaineThetaTensor
     [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
     (O : PadicAlgCl.CoeffRing p) :
     WittVector p (PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O.val →+* ℂ_[p] :=
-  let _ : Algebra ℤ_[p] ℂ_[p] :=
-    ((algebraMap ℚ_[p] ℂ_[p]).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
-  let θ_hom : WittVector p (PreTilt 𝓞_ℂ_[p] p) →ₐ[ℤ_[p]] ℂ_[p] :=
-    { (𝓞_ℂ_[p].subtype.comp (WittVector.fontaineTheta 𝓞_ℂ_[p] p)) with
-      commutes' := fun r ↦ by
-        have h1 := DFunLike.congr_fun
-          (PadicInt.ringHom_eq_of_isHausdorff
-            ((WittVector.fontaineTheta 𝓞_ℂ_[p] p).comp
-              (algebraMap ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))))
-            (PadicComplex.integralCoefficientMap p)) r
-        exact (congrArg (fun a : 𝓞_ℂ_[p] ↦ (a : ℂ_[p])) h1).trans
-          (PadicComplex.integralCoefficientMap_coe p r) }
-  let ιO : O.val →ₐ[ℤ_[p]] ℂ_[p] :=
-    { ((algebraMap (PadicAlgCl p) ℂ_[p]).comp O.val.val.toRingHom) with
-      commutes' := fun r ↦ by
-        simp [RingHom.algebraMap_toAlgebra,
-          IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
-          ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]] }
-  (Algebra.TensorProduct.lift θ_hom ιO (fun _ _ ↦ mul_comm _ _)).toRingHom
+  (Algebra.TensorProduct.lift fontaineThetaAlgHom (coeffRingAlgHom O)
+    (fun _ _ ↦ Commute.all _ _)).toRingHom
 
 /-- On pure tensors, `fontaineThetaTensor` multiplies Fontaine's `θ` by the inclusion of `O`. -/
 @[simp]
@@ -80,10 +89,11 @@ theorem fontaineThetaTensor_tmul
     fontaineThetaTensor O (w ⊗ₜ[ℤ_[p]] o) =
       (WittVector.fontaineTheta 𝓞_ℂ_[p] p w : ℂ_[p]) *
         algebraMap (PadicAlgCl p) ℂ_[p] (o : PadicAlgCl p) := by
-  let _ : Algebra ℤ_[p] ℂ_[p] :=
-    ((algebraMap ℚ_[p] ℂ_[p]).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
-  dsimp only [fontaineThetaTensor]
-  exact Algebra.TensorProduct.lift_tmul _ _ _ w o
+  rw [fontaineThetaTensor, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    Algebra.TensorProduct.lift_tmul]
+  rfl
+
+end
 
 /-- On `1 ⊗ₜ o`, `fontaineThetaTensor` is the canonical inclusion `O → ℂ_[p]`. -/
 @[simp]

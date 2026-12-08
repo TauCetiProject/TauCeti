@@ -26,8 +26,7 @@ import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 For a finite local-field extension `K / ℚ_[p]` embedded in `PadicAlgCl p` with residue degree
 `f = inertiaDegree ℚ_[p] K`, lifting `maximalUnramifiedFrobenius K (PadicAlgCl p)` yields a
 Frobenius element `g ∈ Gal(PadicAlgCl p / K)` for `p ^ f` on `𝒪[PadicAlgCl p]`
-(`TauCeti.PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius`,
-`TauCeti.PadicAlgCl.exists_isFrob_inertiaDegree`).
+(`TauCeti.PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius`).
 
 We also record the shared root-of-unity criterion (`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
 inertia membership for automorphisms fixing `K^{ur}`
@@ -109,14 +108,6 @@ theorem isFrob_liftNormal_maximalUnramifiedFrobenius :
     (pow_ne_zero _ hp.out.ne_zero) fun m ζ hm hζ ↦ ?_
   rw [← hq]
   exact liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one hm (by rwa [hq])
-
-/-- **Frobenius element for `p ^ f` in `G_K`.** There exists `g ∈ Gal(PadicAlgCl p / K)` that
-is a Frobenius element for `p ^ inertiaDegree ℚ_[p] K` on `𝒪[PadicAlgCl p]`. -/
-theorem exists_isFrob_inertiaDegree :
-    ∃ g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
-      (PadicAlgCl.integerValuationSubring p).IsFrob
-        (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (p ^ inertiaDegree ℚ_[p] K) g :=
-  ⟨_, isFrob_liftNormal_maximalUnramifiedFrobenius⟩
 
 /-- An element of `Gal(PadicAlgCl p / K)` that fixes `maximalUnramifiedExtension K (PadicAlgCl p)`
 pointwise lies in the inertia group of `𝒪[PadicAlgCl p]`. -/
