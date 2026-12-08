@@ -147,8 +147,8 @@ theorem equivMatrix_symm_apply (A : Matrix ι ι R) (i j : ι) :
     ((equivMatrix R ι).apply_symm_apply A)
 
 /-- Convolution on word coefficients is matrix multiplication through intermediate words. -/
-theorem mul_wordMonomial (n : ℕ) (f g : SchurAlgebra R (Fin d) n)
-    (I J : Fin n → Fin d) :
+theorem mul_wordMonomial (n : ℕ) (f g : SchurAlgebra R ι n)
+    (I J : Fin n → ι) :
     (f * g) (wordMonomial R I J) =
       ∑ K, f (wordMonomial R I K) * g (wordMonomial R K J) := by
   rw [LinearMap.convMul_apply, comul_wordMonomial]

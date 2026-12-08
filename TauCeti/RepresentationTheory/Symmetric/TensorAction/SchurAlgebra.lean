@@ -49,7 +49,7 @@ private noncomputable def wordMatrix :
     ext I J
     simp only [LinearMap.convOne_apply, Algebra.algebraMap_self, RingHom.id_apply,
       counit_wordMonomial, Matrix.one_apply]
-  map_mul' f g := by ext I J; exact mul_wordMonomial R d n f g I J
+  map_mul' f g := by ext I J; exact mul_wordMonomial R (Fin d) n f g I J
   map_zero' := by ext I J; rfl
   map_add' f g := by ext I J; rfl
   commutes' r := by
@@ -114,7 +114,7 @@ theorem tensorAction_injective : Function.Injective (tensorAction R d n) := by
   apply WithConv.ext
   apply (homogeneousSubcoalgebraBasis R (Fin d) n).ext
   intro m
-  obtain ⟨I, J, hm⟩ := exists_word_pair d n m
+  obtain ⟨I, J, hm⟩ := exists_word_pair (ι := Fin d) n m
   have hw : wordMonomial R I J = homogeneousSubcoalgebraBasis R (Fin d) n m := by
     rw [wordMonomial_def]
     congr 1
@@ -172,7 +172,7 @@ private theorem centralizer_entry_eq_of_counts_eq
 private theorem toCentralizer_surjective : Function.Surjective (toCentralizer R d n) := by
   classical
   intro T
-  choose I J hIJ using exists_word_pair d n
+  choose I J hIJ using exists_word_pair (ι := Fin d) n
   let f : SchurAlgebra R (Fin d) n := WithConv.toConv
     ((homogeneousSubcoalgebraBasis R (Fin d) n).constr R fun m =>
       (tensorPowerBasis R d n).repr (T.val (tensorPowerBasis R d n (J m))) (I m))
