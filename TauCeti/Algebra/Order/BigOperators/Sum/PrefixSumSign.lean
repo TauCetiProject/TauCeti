@@ -36,11 +36,12 @@ others follow from it by reversing the tuple and by splitting or shifting the co
 
 ## Main results
 
-* `TauCeti.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg`,
-  `TauCeti.sum_smul_nonneg_of_monotone_of_prefixSum_le`: the two one-sided statements.
+* `Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg`,
+  `Monotone.sum_smul_nonneg_of_monotone_of_prefixSum_le`: the two one-sided statements.
 * `TauCeti.sum_smul_nonneg_of_prefixSum_nonneg_of_prefixSum_le`: the statement for a tuple that
-  is antitone on a set of indices and monotone from every index outside it.
-* `TauCeti.smul_sum_le_sum_smul_of_monotone`, `TauCeti.sum_smul_le_smul_sum_of_monotone`: the
+  satisfies `g j ≤ g i` whenever `i ≤ j` and `p j` (with no restriction on `i`), and
+  `g i ≤ g j` whenever `i ≤ j` and `¬p i`.
+* `Monotone.smul_sum_le_sum_smul_of_monotone`, `Monotone.sum_smul_le_smul_sum_of_monotone`: the
   bounds for the weighted sum of a monotone tuple.
 -/
 
@@ -55,7 +56,8 @@ variable {R M : Type*} [Ring R] [Preorder R] [IsOrderedAddMonoid R] [AddCommGrou
 
 /-- If all prefix sums of the weights `w` are nonnegative, then `0 ≤ ∑ i, a i • w i` for every
 nonnegative antitone tuple `a`. The weights themselves may have any sign. -/
-theorem sum_smul_nonneg_of_antitone_of_prefixSum_nonneg {a : Fin n → R} {w : Fin n → M}
+theorem _root_.Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg
+    {a : Fin n → R} {w : Fin n → M}
     (ha : Antitone a) (ha0 : ∀ i, 0 ≤ a i) (hw : ∀ k, 0 ≤ prefixSum k w) :
     0 ≤ ∑ i, a i • w i := by
   -- Pad `a` and `w` by zero and apply Abel's inequality in its comparison form with `f = 0`.
@@ -76,24 +78,21 @@ theorem sum_smul_nonneg_of_antitone_of_prefixSum_nonneg {a : Fin n → R} {w : F
 /-- If all prefix sums of the weights `w` are at most their total sum, then
 `0 ≤ ∑ i, b i • w i` for every nonnegative monotone tuple `b`. The weights themselves may have any
 sign. -/
-theorem sum_smul_nonneg_of_monotone_of_prefixSum_le {b : Fin n → R} {w : Fin n → M}
+theorem _root_.Monotone.sum_smul_nonneg_of_monotone_of_prefixSum_le {b : Fin n → R} {w : Fin n → M}
     (hb : Monotone b) (hb0 : ∀ i, 0 ≤ b i) (hw : ∀ k, prefixSum k w ≤ ∑ i, w i) :
     0 ≤ ∑ i, b i • w i := by
   -- Reverse the tuples: the prefix sums of the reversed weights are the suffix sums of `w`.
   have hrev (k : ℕ) : 0 ≤ prefixSum k fun i : Fin n ↦ w i.rev := by
-    have h := prefixSum_sub_neg_comp_rev (n - k) w
-    have hneg : prefixSum k (fun i : Fin n ↦ -w i.rev) = -prefixSum k fun i : Fin n ↦ w i.rev :=
-      (map_prefixSum (negAddMonoidHom (α := M)) k _).symm
-    rw [Nat.sub_sub_eq_min, min_comm, prefixSum_min, hneg, neg_eq_iff_eq_neg, neg_sub] at h
-    rw [h]
+    rw [prefixSum_comp_rev_eq_sum_sub]
     exact sub_nonneg.2 (hw _)
-  have h := sum_smul_nonneg_of_antitone_of_prefixSum_nonneg (a := fun i ↦ b i.rev)
+  have h := Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg (a := fun i ↦ b i.rev)
     (fun i j hij ↦ hb (Fin.rev_le_rev.2 hij)) (fun i ↦ hb0 _) hrev
   exact h.trans_eq (Equiv.sum_comp Fin.revPerm fun j ↦ b j • w j)
 
 /-- Let the prefix sums of the weights `w` lie between `0` and the total sum. If the nonnegative
-tuple `g` is antitone on the indices in a set `p` and monotone from every index outside `p`, then
-`0 ≤ ∑ i, g i • w i`. The weights themselves may have any sign. -/
+tuple `g` satisfies `g j ≤ g i` whenever `i ≤ j` and `p j`, with no membership restriction on
+`i`, and `g i ≤ g j` whenever `i ≤ j` and `¬p i`, then `0 ≤ ∑ i, g i • w i`. The weights
+themselves may have any sign. -/
 theorem sum_smul_nonneg_of_prefixSum_nonneg_of_prefixSum_le {g : Fin n → R} {w : Fin n → M}
     (p : Fin n → Prop) (hg : ∀ i, 0 ≤ g i) (hanti : ∀ i j, i ≤ j → p j → g j ≤ g i)
     (hmono : ∀ i j, i ≤ j → ¬p i → g i ≤ g j) (hw0 : ∀ k, 0 ≤ prefixSum k w)
@@ -103,13 +102,14 @@ theorem sum_smul_nonneg_of_prefixSum_nonneg_of_prefixSum_le {g : Fin n → R} {w
   let q : Fin n → Prop := fun i ↦ ∃ j, i ≤ j ∧ p j
   have hqa : Antitone fun i ↦ if q i then g i else 0 := fun i j hij ↦ by
     by_cases hj : q j
-    · obtain ⟨l, hjl, hl⟩ := hj
+    · have hj' := hj
+      obtain ⟨l, hjl, hl⟩ := hj'
       have hi : q i := ⟨l, hij.trans hjl, hl⟩
       have hji : g j ≤ g i := by
         by_cases hpj : p j
         · exact hanti i j hij hpj
         · exact (hmono j l hjl hpj).trans (hanti i l (hij.trans hjl) hl)
-      simpa only [ite_eq_left hi, ite_eq_left (show q j from ⟨l, hjl, hl⟩)] using hji
+      simpa only [ite_eq_left hi, ite_eq_left hj] using hji
     · simp only [ite_eq_right hj]
       split_ifs
       exacts [hg i, le_rfl]
@@ -120,9 +120,9 @@ theorem sum_smul_nonneg_of_prefixSum_nonneg_of_prefixSum_le {g : Fin n → R} {w
       exacts [le_rfl, hg j]
     · have hj : ¬q j := fun ⟨l, hjl, hl⟩ ↦ hi ⟨l, hij.trans hjl, hl⟩
       simpa only [ite_eq_right hi, ite_eq_right hj] using hmono i j hij fun hp ↦ hi ⟨i, le_rfl, hp⟩
-  have ha := sum_smul_nonneg_of_antitone_of_prefixSum_nonneg hqa
+  have ha := Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg hqa
     (fun i ↦ by split_ifs; exacts [hg i, le_rfl]) hw0
-  have hb := sum_smul_nonneg_of_monotone_of_prefixSum_le hqb
+  have hb := Monotone.sum_smul_nonneg_of_monotone_of_prefixSum_le hqb
     (fun i ↦ by split_ifs; exacts [le_rfl, hg i]) hw1
   have hsplit (i : Fin n) : g i • w i =
       (if q i then g i else 0) • w i + (if q i then 0 else g i) • w i := by
@@ -131,19 +131,19 @@ theorem sum_smul_nonneg_of_prefixSum_nonneg_of_prefixSum_le {g : Fin n → R} {w
 
 /-- If all prefix sums of the weights `w` are at most their total sum, then the weighted sum of a
 monotone tuple `x` bounded below by `c` is at least `c • ∑ i, w i`. -/
-theorem smul_sum_le_sum_smul_of_monotone {x : Fin n → R} {w : Fin n → M} {c : R}
+theorem _root_.Monotone.smul_sum_le_sum_smul_of_monotone {x : Fin n → R} {w : Fin n → M} {c : R}
     (hx : Monotone x) (hc : ∀ i, c ≤ x i) (hw : ∀ k, prefixSum k w ≤ ∑ i, w i) :
     c • ∑ i, w i ≤ ∑ i, x i • w i := by
-  have h := sum_smul_nonneg_of_monotone_of_prefixSum_le (b := fun i ↦ x i - c)
+  have h := Monotone.sum_smul_nonneg_of_monotone_of_prefixSum_le (b := fun i ↦ x i - c)
     (fun i j hij ↦ sub_le_sub_right (hx hij) c) (fun i ↦ sub_nonneg.2 (hc i)) hw
   simpa only [sub_smul, sum_sub_distrib, ← smul_sum, sub_nonneg] using h
 
 /-- If all prefix sums of the weights `w` are nonnegative, then the weighted sum of a monotone
 tuple `x` bounded above by `c` is at most `c • ∑ i, w i`. -/
-theorem sum_smul_le_smul_sum_of_monotone {x : Fin n → R} {w : Fin n → M} {c : R}
+theorem _root_.Monotone.sum_smul_le_smul_sum_of_monotone {x : Fin n → R} {w : Fin n → M} {c : R}
     (hx : Monotone x) (hc : ∀ i, x i ≤ c) (hw : ∀ k, 0 ≤ prefixSum k w) :
     ∑ i, x i • w i ≤ c • ∑ i, w i := by
-  have h := sum_smul_nonneg_of_antitone_of_prefixSum_nonneg (a := fun i ↦ c - x i)
+  have h := Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg (a := fun i ↦ c - x i)
     (fun i j hij ↦ sub_le_sub_left (hx hij) c) (fun i ↦ sub_nonneg.2 (hc i)) hw
   simpa only [sub_smul, sum_sub_distrib, ← smul_sum, sub_nonneg] using h
 

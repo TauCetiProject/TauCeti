@@ -22,14 +22,15 @@ weights may be negative as long as all their prefix sums `W k = TauCeti.prefixSu
 
 The proof uses two summations by parts. The first shows that the mean `m = ∑ i, w i * x i` lies
 between the first and the last point, hence in the domain of `φ`. A line through `(m, φ m)` lies
-below the graph of `φ` at all the points `x i`; subtracting it from `φ` leaves a nonnegative
-function `ψ` with `ψ m = 0`, which is therefore decreasing to the left of `m` and increasing to its
-right. The second summation by parts shows `0 ≤ ∑ i, w i * ψ (x i)`, which is the claim.
+below the graph of `φ` at all the points `x i`; subtracting it from `φ` leaves a convex
+function `ψ` with `ψ m = 0` and `0 ≤ ψ (x i)` at every sampled point. Along the monotone tuple,
+`ψ (x j) ≤ ψ (x i)` when `i ≤ j` and `x j ≤ m`, and `ψ (x i) ≤ ψ (x j)` when `i ≤ j` and
+`m < x i`. The second summation by parts shows `0 ≤ ∑ i, w i * ψ (x i)`, which is the claim.
 
 ## Main results
 
-* `TauCeti.jensen_steffensen_of_monotone`: the inequality for a monotone tuple of points.
-* `TauCeti.jensen_steffensen`: the inequality for a monotone or antitone tuple of points.
+* `ConvexOn.jensen_steffensen_of_monotone`: the inequality for a monotone tuple of points.
+* `ConvexOn.jensen_steffensen`: the inequality for a monotone or antitone tuple of points.
 
 ## References
 
@@ -41,9 +42,9 @@ right. The second summation by parts shows `0 ≤ ∑ i, w i * ψ (x i)`, which 
 
 public section
 
-namespace TauCeti
+namespace ConvexOn
 
-open Finset
+open Finset TauCeti
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {n : ℕ} {s : Set 𝕜}
   {φ : 𝕜 → 𝕜} {w x : Fin n → 𝕜}
@@ -61,10 +62,10 @@ theorem jensen_steffensen_of_monotone (hφ : ConvexOn 𝕜 s φ) (hx : Monotone 
   -- The mean lies between the first and the last point, hence in `s`.
   have hm0 : x 0 ≤ ∑ i, w i * x i := by
     simpa only [hw1, smul_eq_mul, mul_one, one_mul, mul_comm (x _)] using
-      smul_sum_le_sum_smul_of_monotone hx (fun i ↦ hx (Fin.zero_le i)) hT
+      hx.smul_sum_le_sum_smul_of_monotone (fun i ↦ hx (Fin.zero_le i)) hT
   have hm1 : ∑ i, w i * x i ≤ x (Fin.last n) := by
     simpa only [hw1, smul_eq_mul, mul_one, one_mul, mul_comm (x _)] using
-      sum_smul_le_smul_sum_of_monotone hx (fun i ↦ hx (Fin.le_last i)) fun k ↦ (hW k).1
+      hx.sum_smul_le_smul_sum_of_monotone (fun i ↦ hx (Fin.le_last i)) fun k ↦ (hW k).1
   set m := ∑ i, w i * x i with hm
   have hms : m ∈ s := hφ.1.ordConnected.out (hxs 0) (hxs _) ⟨hm0, hm1⟩
   -- Subtract a line through `(m, φ m)` that lies below the graph at the points `x i`.
@@ -113,4 +114,4 @@ theorem jensen_steffensen (hφ : ConvexOn 𝕜 s φ) (hx : Monotone x ∨ Antito
     simpa only [Function.comp_apply, LinearMap.neg_apply, LinearMap.id_apply, neg_neg, mul_neg,
       sum_neg_distrib] using h
 
-end TauCeti
+end ConvexOn

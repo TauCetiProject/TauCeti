@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Data.Finset.Order
-import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Tactic.Linarith
 
 /-!
