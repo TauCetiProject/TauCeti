@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The `Lᵖ` translation estimate
@@ -284,11 +285,8 @@ theorem toReal_setLIntegral_eNorm_translateLp_sub {E F : Type*} [NormedAddCommGr
         ⨍ h in Metric.ball (0 : E) t, ‖translateLp mu p h f - f‖ ∂mu := by
   have hτ : Continuous fun h : E ↦ translateLp mu p h f - f :=
     (continuous_translateLp hp f).sub continuous_const
-  have hball : mu.real (Metric.ball (0 : E) t) =
-      t ^ Module.finrank ℝ E * mu.real (Metric.ball (0 : E) 1) := by
-    rw [measureReal_def, addHaar_ball_of_pos mu 0 ht, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), measureReal_def]
-  rw [← hball, ← smul_eq_mul, measure_smul_setAverage _ measure_ball_lt_top.ne,
+  rw [← mu.addHaar_real_ball_of_pos 0 ht, ← smul_eq_mul,
+    measure_smul_setAverage _ measure_ball_lt_top.ne,
     integral_norm_eq_lintegral_eNorm hτ.aestronglyMeasurable]
 
 end Measure
