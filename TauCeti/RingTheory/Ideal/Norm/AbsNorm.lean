@@ -16,7 +16,7 @@ import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.Int.Cast.Basic
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.Ideal.Operations
 import Mathlib.Algebra.FiniteSupport.Basic
@@ -565,7 +565,7 @@ theorem Ideal.natCast_absNorm_span_singleton_eq_of_sub_mem [IsDedekindDomain S]
     (h : a - b ∈ Ideal.span {(m : S)}) :
     (Ideal.absNorm (Ideal.span {a}) : ZMod m) = Ideal.absNorm (Ideal.span {b}) := by
   rw [Ideal.absNorm_span_singleton, Ideal.absNorm_span_singleton]
-  exact ZMod.natCast_natAbs_eq_of_mul_nonneg hab (Algebra.intCast_norm_eq_of_sub_mem_span_natCast h)
+  exact Int.natCast_natAbs_eq_of_mul_nonneg hab (Algebra.intCast_norm_eq_of_sub_mem_span_natCast h)
 
 end AbsNormCongruence
 
