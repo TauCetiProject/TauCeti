@@ -47,6 +47,16 @@ Both are identified with the orbit directions `𝔫 · x` of the kernel torus
   are the fibres of the projection, and the vertical vectors are null for `i^* ω`
   (`TauCeti.Toric.IsDelzant.isBasic_mpullback_coe_delzantLevel`).
 
+The level-form statements do not need the Delzant condition. For any simple presentation whose
+real normals `i (u j)` span `V`, the tangent space of the level is the symplectic orthogonal of
+`𝔫 · x` (`TauCeti.Toric.range_mfderiv_coe_delzantLevel_eq_orthogonal`), the null directions of
+`i^* ω` are those carried into `𝔫 · x` (`TauCeti.Toric.ker_bilinFormAt_mpullback_coe_delzantLevel`),
+and `i^* ω` is invariant under the torus and the kernel torus
+(`TauCeti.Toric.mpullback_vadd_mpullback_coe_delzantLevel`,
+`TauCeti.Toric.mpullback_smul_mpullback_coe_delzantLevel`). The `IsDelzant` versions above are
+their specializations, and the general versions feed the orbifold charts of
+`TauCeti.Geometry.Toric.Delzant.Quotient.Orbifold`.
+
 ## Main definitions
 
 * `TauCeti.Toric.IsDelzant.delzantQuotientSymplecticForm hΔ hi`: the symplectic form `ω_Δ` of the
@@ -60,6 +70,9 @@ Both are identified with the orbit directions `𝔫 · x` of the kernel torus
   pulling back along `Z → M_Δ` to the restriction of the standard symplectic form of `ℂ^ι`.
 * `TauCeti.Toric.IsDelzant.ker_bilinFormAt_mpullback_coe_delzantLevel`: the null directions of
   the restricted form are those carried into the orbit directions `𝔫 · x`.
+* `TauCeti.Toric.ker_bilinFormAt_mpullback_coe_delzantLevel`,
+  `TauCeti.Toric.mpullback_smul_mpullback_coe_delzantLevel`: the kernel formula and kernel-torus
+  invariance of the restricted form for any simple presentation whose real normals span `V`.
 
 ## References
 
