@@ -23,7 +23,9 @@ need. It comes with
 * the canonical homeomorphism `b_r : |sd^r K| ≃ₜ |K|`
   (`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivisionRealizationHomeomorph`), the
   `r`-fold composite of the one-step homeomorphisms
-  `AbstractSimplicialComplex.orderedBarycentricSubdivisionRealizationHomeomorph`;
+  `AbstractSimplicialComplex.orderedBarycentricSubdivisionRealizationHomeomorph`, which is linear
+  in barycentric coordinates
+  (`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivisionRealizationHomeomorph_apply`);
 * the composite last-vertex map `λ_r : sd^r K → K`
   (`AbstractSimplicialComplex.iteratedLastVertexMap`), a simplicial approximation of `b_r`
   (`AbstractSimplicialComplex.isSimplicialApproximation_iteratedLastVertexMap`): the last-vertex
@@ -127,6 +129,39 @@ theorem orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply (r
         (orderedBarycentricSubdivisionRealizationHomeomorph
           (K.orderedIteratedBarycentricSubdivision r).2 x) :=
   (rfl)
+
+/-- **The canonical homeomorphism `b_r : |sd^r K| ≃ₜ |K|` is linear in barycentric coordinates.**
+The coordinates of the image of a point `x` are the combination, with the weights of `x`, of the
+coordinates of the images of the vertices of `sd^r K`. In particular `b_r` is affine on every
+closed simplex of `sd^r K`. -/
+theorem orderedIteratedBarycentricSubdivisionRealizationHomeomorph_apply (r : ℕ)
+    (x : Realization (K.orderedIteratedBarycentricSubdivision r).2) :
+    (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r x : α →₀ ℝ) =
+      Finsupp.linearCombination ℝ (fun p ↦
+        (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r (vertex _ p) : α →₀ ℝ))
+          x.val := by
+  induction r with
+  | zero =>
+    -- `b_0` is the identity, and every point is the combination of the vertices with its weights.
+    have h : ∀ f : α →₀ ℝ, Finsupp.linearCombination ℝ (fun p ↦ (vertex K p : α →₀ ℝ)) f = f :=
+      fun f ↦ by simp [Finsupp.linearCombination_apply]
+    exact (h x.val).symm
+  | succ r ih =>
+    set L := (K.orderedIteratedBarycentricSubdivision r).2
+    -- The one-step homeomorphism is linear, and linear combinations compose.
+    have h₁ : ∀ y : Realization (orderedBarycentricSubdivision L),
+        (orderedBarycentricSubdivisionRealizationHomeomorph L y :
+          (K.orderedIteratedBarycentricSubdivision r).1 →₀ ℝ) =
+          Finsupp.linearCombination ℝ (fun p ↦ (orderedBarycentricSubdivisionRealizationHomeomorph
+            L (vertex _ p) : (K.orderedIteratedBarycentricSubdivision r).1 →₀ ℝ)) y.val := by
+      intro y
+      rw [orderedBarycentricSubdivisionRealizationHomeomorph_apply,
+        Finsupp.linearCombination_apply, Finsupp.sum]
+      simp
+    have h₂ := ih (orderedBarycentricSubdivisionRealizationHomeomorph L x)
+    rw [h₁ x, Finsupp.linearCombination_linearCombination] at h₂
+    refine h₂.trans (congrArg (Finsupp.linearCombination ℝ · x.val) (funext fun p ↦ ?_))
+    exact (ih _).symm
 
 /-- The **iterated last-vertex map** `λ_r : sd^r K → K`, the composite of the last-vertex maps
 `lastVertexMap` of the successive subdivisions: it sends a vertex of `sd^(r + 1) K`, a face of
