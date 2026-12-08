@@ -37,8 +37,9 @@ facts behind it are the following.
   are reduced.
 * **`A[ϖ^∞] + √(ϖ)` is radical** (`IsIntegralPerfectoid.isRadical_radical_sup_torsion'_powers`),
   so it is the preimage of `√(ϖ)` from `A_tf`. If `y ^ p = r + w` with `r ∈ √(ϖ)` and `ϖ w = 0`,
-  write `w = v ^ p` with `ϖ v = 0` (`IsIntegralPerfectoid.exists_pow_eq_of_mul_eq_zero`). As `p`
-  kills `v`, `(y - v) ^ p = y ^ p - v ^ p = r`, so `y - v ∈ √(ϖ)` and `y ∈ A[ϖ^∞] + √(ϖ)`.
+  write `w = v ^ p` with `ϖ v = 0` and `p v = 0`
+  (`IsIntegralPerfectoid.exists_pow_eq_of_mul_eq_zero_of_pow_dvd`). As `p` kills `v`,
+  `(y - v) ^ p = y ^ p - v ^ p = r`, so `y - v ∈ √(ϖ)` and `y ∈ A[ϖ^∞] + √(ϖ)`.
 
 The first fact makes `A → A_tf × A ⧸ √(ϖ)` injective, and the second makes it onto the fibre
 product (`RingHom.quotientPullbackEquiv`).
@@ -90,18 +91,10 @@ theorem isRadical_radical_sup_torsion'_powers (hϖ : ϖ ^ p ∣ (p : A))
   rw [Submodule.torsion'_powers_eq_torsionBy_of_isReduced,
     Ideal.isRadical_iff_pow_one_lt p hp.out.one_lt]
   intro y hy
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · exact Subsingleton.elim y 0 ▸ zero_mem _
-  have : Fact ¬IsUnit (p : A) := ⟨not_isUnit_natCast⟩
   obtain ⟨r, hr, w, hw, hrw⟩ := Submodule.mem_sup.mp hy
-  -- Write the `ϖ`-torsion part `w` of `y ^ p` as `v ^ p` with `ϖ v = 0`.
-  obtain ⟨t, -, ht⟩ := exists_associated_untilt hϖ
-  have hϖp : ϖ ∣ (p : A) := (dvd_pow_self ϖ hp.out.ne_zero).trans hϖ
-  obtain ⟨v, hv, rfl⟩ :=
-    exists_pow_eq_of_mul_eq_zero ht.symm hϖp (Submodule.mem_torsionBy_self_iff.mp hw)
-  have hpv : (p : A) * v = 0 := by
-    obtain ⟨d, hd⟩ := hϖp
-    rw [hd, mul_right_comm, hv, zero_mul]
+  -- Write the `ϖ`-torsion part `w` of `y ^ p` as `v ^ p` with `ϖ v = 0` and `p v = 0`.
+  obtain ⟨v, hv, hpv, rfl⟩ :=
+    exists_pow_eq_of_mul_eq_zero_of_pow_dvd hϖ (Submodule.mem_torsionBy_self_iff.mp hw)
   -- As `p` kills `v`, `(y - v) ^ p = y ^ p - v ^ p = r` lies in `√(ϖ)`.
   have hyv : y - v ∈ (span {ϖ}).radical := mem_radical_of_pow_mem (m := p) <| by
     rwa [sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp.out hpv, ← hrw, add_sub_cancel_right]
