@@ -475,11 +475,7 @@ theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff (a : Fin 24 �
       a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors := by
   constructor
   · rintro ⟨ha, hsq⟩
-    obtain ⟨m, hm, b, hb, hsum, hx⟩ := (mem_leechLattice_carrier_iff_exists _).1 ha
-    have hab : a = fun i ↦ 2 * b i + m := funext fun i ↦ by
-      have := congrFun hx i
-      exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
-    subst hab
+    obtain ⟨m, hm, b, hb, hsum, rfl⟩ := (intCast_div_two_mem_leechLattice_carrier_iff a).1 ha
     rcases hm with rfl | rfl
     · simp only [add_zero, mul_zero] at hsq hsum ⊢
       have hsq' : ∑ i, b i ^ 2 = 8 := by
@@ -500,21 +496,10 @@ theorem mem_vectorsOfNorm_four_leechLattice_iff (x : leechLattice) :
     x ∈ leechLattice.vectorsOfNorm 4 ↔
       ∃ a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
         (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2 := by
-  rw [mem_vectorsOfNorm]
-  constructor
-  · intro hx
-    obtain ⟨m, -, b, -, -, hxb⟩ := (mem_leechLattice_carrier_iff_exists _).1 x.property
-    refine ⟨fun i ↦ 2 * b i + m,
-      (intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff _).1 ⟨hxb ▸ x.property, ?_⟩, hxb⟩
-    rw [hxb, leechLattice_norm_intCast_div_two] at hx
-    have : ((∑ i, (2 * b i + m) ^ 2 : ℤ) : ℚ) = ((32 : ℤ) : ℚ) := by
-      push_cast at hx ⊢
-      linarith
-    exact_mod_cast this
-  · rintro ⟨a, ha, hxa⟩
-    rw [hxa, leechLattice_norm_intCast_div_two,
-      ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).2 ha).2]
-    norm_num
+  rw [show (4 : ℚ) = ((32 : ℤ) : ℚ) / 8 by norm_num, mem_vectorsOfNorm_leechLattice_iff]
+  refine exists_congr fun a ↦ and_congr_left fun hxa ↦ ?_
+  rw [← intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a,
+    and_iff_right (hxa ▸ x.property)]
 
 /-! ### Counting the three families -/
 
