@@ -102,7 +102,7 @@ theorem weightSpace_ne_bot_of_character_add_eq [CharZero k] [FiniteDimensional k
   rw [weightSpace_prod, h₁] at hmem
   refine fun h0 ↦ hw0 ?_
   rw [h0, Submodule.prod_bot, Submodule.mem_bot] at hmem
-  exact congrArg Prod.snd (e.symm.toLinearEquiv.map_eq_zero_iff.mp hmem)
+  exact congrArg Prod.snd (EmbeddingLike.map_eq_zero_iff.mp hmem)
 
 /-- **A character to be cancelled is a weight.** Let `ρ₀` and `ρ₁` be finite-dimensional
 representations over a field of characteristic zero, with `ρ₀` semisimple, and let `ψ₀ i` and
