@@ -34,8 +34,10 @@ return maps `Q₀` and `Q₁` of the orbit before and after the crossing
 so `Pᵐ = 1`, and `det (1 + Q) > 0` for every `Q` close to the identity
 (`Matrix.eventually_det_one_add_pos`). The torus of the orbit therefore keeps all four of its
 labels, and the weighted count is unchanged when it is replaced by the torus of the orbit after the
-crossing (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`). The fixed point stays
-elliptic, of label `(+, 0)` and local series `1 / (1 - t)`, throughout, so its torus is unchanged.
+crossing (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`). The torus of the
+fixed point is not treated here: the index only shows that the fixed point keeps the sign of
+`det (1 - Pᵐ)` (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_eq`). Generically it
+stays elliptic, of label `(+, 0)` and local series `1 / (1 - t)`, but this is not formalized here.
 For instance, at `m = 3` a positive hyperbolic orbit, of label `(-, 0)` and local series `1 - t`,
 passes through an elliptic fixed point and remains positive hyperbolic.
 
@@ -67,8 +69,9 @@ namespace TauCeti
 variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G} {w : ι → ℕ → ℤ}
   {s : Set ι} {A : G}
 
-/-- **A transcritical resonance of an orbit torus leaves the count unchanged.** Let the iterates
-`φ_τ^[m]` of maps of the plane undergo a transcritical resonance on `U`
+/-- **A transcritical resonance of an orbit torus leaves the count unchanged.** Let `φ₀` and `φ₁` be
+maps of the plane and let a homotopy `Φ` from `φ₀^[m]` to `φ₁^[m]` (for instance the `m`-th
+iterates of a path `φ_τ`) be a transcritical resonance on `U`
 (`ContinuousMap.Homotopy.IsTranscritical`), from the fixed point `p₀` and the orbit of `q₀` of
 `φ₀` to the fixed point `p₁` and the orbit of `q₁` of `φ₁`. Let `P₀` and `P₁` be the derivatives
 of `φ₀` and `φ₁` at the fixed points and `Q₀` and `Q₁` those of `φ₀^[m]` at `q₀` and `φ₁^[m]` at
