@@ -113,6 +113,16 @@ theorem invariantsSmoothVectorsCoindEquiv_symm_apply (hK : IsOpen (K : Set G))
     coe_coe_invariantsSmoothVectorsEquiv_symm_apply]
   exact σ.invariantsCoindEquiv_symm_apply hc w hg
 
+/-- The inverse of `invariantsSmoothVectorsCoindEquiv` takes the value `w q` at the representative
+`c q`. -/
+@[simp]
+theorem invariantsSmoothVectorsCoindEquiv_symm_apply_rep (hK : IsOpen (K : Set G))
+    (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
+    (w : ∀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype))
+    (q : DoubleCoset.Quotient (H : Set G) K) :
+    ((σ.invariantsSmoothVectorsCoindEquiv K hK hc).symm w).val.val.val (c q) = w q := by
+  rw [← σ.coe_invariantsSmoothVectorsCoindEquiv_apply hK hc, LinearEquiv.apply_symm_apply]
+
 variable (K) in
 /-- **Invariants of smooth induction when `G = H K`.** For an open subgroup `K` with `H * K` all of
 `G`, so that every element of `G` is a product `h * k` (`h ∈ H`, `k ∈ K`), evaluation at `1`
@@ -146,6 +156,15 @@ theorem invariantsSmoothVectorsCoindEquivOfMulEqUniv_symm_apply_mul (hK : IsOpen
   rw [invariantsSmoothVectorsCoindEquivOfMulEqUniv, LinearEquiv.symm_trans_apply,
     coe_coe_invariantsSmoothVectorsEquiv_symm_apply]
   exact σ.invariantsCoindEquivOfMulEqUniv_symm_apply_mul hHK w h hk
+
+/-- The inverse of `invariantsSmoothVectorsCoindEquivOfMulEqUniv` takes the value `w` at `1`. -/
+@[simp]
+theorem invariantsSmoothVectorsCoindEquivOfMulEqUniv_symm_apply_one (hK : IsOpen (K : Set G))
+    (hHK : (H : Set G) * (K : Set G) = Set.univ)
+    (w : invariants (σ.comp (K.subgroupOf H).subtype)) :
+    ((σ.invariantsSmoothVectorsCoindEquivOfMulEqUniv K hK hHK).symm w).val.val.val 1 = w := by
+  rw [← σ.coe_invariantsSmoothVectorsCoindEquivOfMulEqUniv_apply hK hHK,
+    LinearEquiv.apply_symm_apply]
 
 end Induction
 
@@ -274,6 +293,16 @@ theorem invariantsCompactInductionEquiv_symm_apply (hKo : IsOpen (K : Set G))
   rw [← Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply,
     σ.inclusion_invariantsCompactInductionEquiv_symm_apply]
   exact σ.invariantsCoindEquiv_symm_apply hc w hg
+
+/-- The inverse of `invariantsCompactInductionEquiv` takes the value `w q` at the representative
+`c q`. -/
+@[simp]
+theorem invariantsCompactInductionEquiv_symm_apply_rep (hKo : IsOpen (K : Set G))
+    (hKc : IsCompact (K : Set G)) (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
+    (w : Π₀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype))
+    (q : DoubleCoset.Quotient (H : Set G) K) :
+    ((σ.invariantsCompactInductionEquiv K hKo hKc hc).symm w).val.val.val (c q) = w q := by
+  rw [← σ.coe_invariantsCompactInductionEquiv_apply hKo hKc hc, LinearEquiv.apply_symm_apply]
 
 end CompactInduction
 
