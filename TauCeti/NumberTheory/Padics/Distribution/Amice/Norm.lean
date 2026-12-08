@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.Nat.Digits
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -333,14 +334,6 @@ private theorem exists_rpow_length_digits_mul_norm_factorial_le_of_zero (r : ℝ
     _ = (p : ℝ) ^ (N + 1) * ((m : ℝ) ^ N * amiceRadius p 1 ^ m) := by ring
     _ ≤ (p : ℝ) ^ (N + 1) * B₀ := by gcongr; exact hB₀ ⟨m, rfl⟩
 
-/-- Dividing by `pʰ` removes at most `h` base-`p` digits: `ℓ(n) ≤ h + ℓ(⌊n / pʰ⌋)`. -/
-private theorem length_digits_le_add_length_digits_div_pow (n h : ℕ) :
-    (p.digits n).length ≤ h + (p.digits (n / p ^ h)).length := by
-  rw [Nat.digits_length_le_iff hp.out.one_lt, pow_add]
-  calc n < p ^ h * (n / p ^ h + 1) := Nat.lt_mul_div_succ n (pow_pos hp.out.pos h)
-    _ ≤ p ^ h * p ^ (p.digits (n / p ^ h)).length :=
-      Nat.mul_le_mul_left _ (Nat.lt_base_pow_length_digits hp.out.one_lt)
-
 variable (p) in
 /-- **Digit weights against factorial weights.** Write `ℓ(n)` for the number of base-`p` digits
 of `n`. For `r ≥ 0` there is a constant `B` with `p ^ (r ℓ(n)) ‖⌊n / pʰ⌋!‖ ≤ B p ^ (r h)` for all
@@ -359,7 +352,7 @@ theorem exists_rpow_length_digits_mul_norm_factorial_le {r : ℝ} (hr : 0 ≤ r)
         rw [← mul_assoc, ← Real.rpow_add natCast_p_pos, ← mul_add]
         gcongr
         · exact one_lt_natCast_p.le
-        · exact_mod_cast length_digits_le_add_length_digits_div_pow n h
+        · exact_mod_cast Nat.length_digits_le_add_length_digits_div_pow hp.out.one_lt n h
     _ ≤ (p : ℝ) ^ (r * h) * B := by gcongr; exact hB _
     _ = _ := mul_comm _ _
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Module.Finite.Dual
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
@@ -260,9 +261,8 @@ at most its `p`-adic norm. -/
 theorem norm_natCast_le_norm_natCast_padic {p : ℕ} [Fact (Nat.Prime p)] {K : Type*}
     [SeminormedRing K] [NormOneClass K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K] (m : ℕ) :
     ‖(m : K)‖ ≤ ‖(m : ℚ_[p])‖ := by
-  rw [← map_natCast (algebraMap ℤ_[p] K), Algebra.algebraMap_eq_smul_one]
-  refine (norm_smul_le _ _).trans ?_
-  rw [norm_one, mul_one, PadicInt.norm_def, PadicInt.coe_natCast]
+  simpa [PadicInt.norm_def] using norm_algebraMap_le_of_norm_one_le_one (A := K) norm_one.le
+    (m : ℤ_[p])
 
 end TauCeti
 
