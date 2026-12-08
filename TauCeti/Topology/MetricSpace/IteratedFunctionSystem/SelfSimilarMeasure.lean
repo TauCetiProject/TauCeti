@@ -194,33 +194,28 @@ private noncomputable def transfer (F : IFS ι X) (p : ι → ℝ≥0∞) (g : X
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The transfer operator preserves the bound `|g| ≤ 1`. -/
 private theorem abs_transfer_le (hp : ∑ i, p i = 1) {g : X → ℝ} (hg : ∀ x, |g x| ≤ 1) (x : X) :
-    |transfer F p g x| ≤ 1 :=
-  calc |transfer F p g x| ≤ ∑ i, |(p i).toReal * g (F i x)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ i, (p i).toReal := Finset.sum_le_sum fun i _ ↦ by
-        rw [abs_mul, ENNReal.abs_toReal]
-        exact mul_le_of_le_one_right ENNReal.toReal_nonneg (hg _)
-    _ = 1 := PMF.sum_toReal_eq_one (PMF.ofFintype p hp)
+    |transfer F p g x| ≤ 1 := by
+  simpa only [transfer, PMF.ofFintype_apply] using
+    (PMF.ofFintype p hp).abs_sum_toReal_mul_le (ψ := fun i ↦ g (F i x)) fun i ↦ hg (F i x)
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The transfer operator multiplies Lipschitz constants by at most the largest ratio. -/
 private theorem lipschitzWith_transfer (hp : ∑ i, p i = 1) {K : ℝ≥0} {g : X → ℝ}
     (hg : LipschitzWith K g) : LipschitzWith (F.maxRatio * K) (transfer F p g) := by
-  have hp' : ∑ i, (p i).toReal = 1 := PMF.sum_toReal_eq_one (PMF.ofFintype p hp)
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  calc dist (transfer F p g x) (transfer F p g y)
+  have hdist : dist (transfer F p g x) (transfer F p g y)
       = |∑ i, (p i).toReal * (g (F i x) - g (F i y))| := by
-        simp [transfer, Real.dist_eq, mul_sub, Finset.sum_sub_distrib]
-    _ ≤ ∑ i, (p i).toReal * (F.maxRatio * K * dist x y) := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-        rw [abs_mul, ENNReal.abs_toReal, ← Real.dist_eq]
-        gcongr
-        calc dist (g (F i x)) (g (F i y)) ≤ K * dist (F i x) (F i y) := hg.dist_le_mul _ _
-          _ ≤ K * (F.ratio i * dist x y) := by gcongr; exact (F.lipschitz i).dist_le_mul x y
-          _ ≤ F.maxRatio * K * dist x y := by
-              rw [mul_left_comm, ← mul_assoc]
-              gcongr
-              exact_mod_cast F.ratio_le_maxRatio i
-    _ = F.maxRatio * K * dist x y := by rw [← Finset.sum_mul, hp', one_mul]
+    simp [transfer, Real.dist_eq, mul_sub, Finset.sum_sub_distrib]
+  rw [hdist]
+  simpa only [PMF.ofFintype_apply, NNReal.coe_mul] using
+    (PMF.ofFintype p hp).abs_sum_toReal_mul_le (ψ := fun i ↦ g (F i x) - g (F i y)) fun i ↦
+      calc |g (F i x) - g (F i y)| = dist (g (F i x)) (g (F i y)) := (Real.dist_eq _ _).symm
+        _ ≤ K * dist (F i x) (F i y) := hg.dist_le_mul _ _
+        _ ≤ K * (F.ratio i * dist x y) := by gcongr; exact (F.lipschitz i).dist_le_mul x y
+        _ ≤ F.maxRatio * K * dist x y := by
+            rw [mul_left_comm, ← mul_assoc]
+            gcongr
+            exact_mod_cast F.ratio_le_maxRatio i
 
 /-- Against a self-similar probability measure, the transfer operator preserves the integral of
 a bounded continuous function. -/
