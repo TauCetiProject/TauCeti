@@ -903,6 +903,17 @@ private theorem setLIntegral_exp_preimage_closedBall_le [Nonempty ι] [CompleteS
           volume (closedBall (ofLp x₀) r₀)) := by gcongr
     _ = _ := by rw [mul_left_comm, ← measure_preimage_ofLp he]
 
+/-- The ball `B(x₀, R / (2√n))` lies in `B(x₀, R)`. -/
+private theorem ball_div_two_mul_sqrt_card_subset (x₀ : EuclideanSpace ℝ ι) (R : ℝ) :
+    ball x₀ (R / (2 * √(Fintype.card ι))) ⊆ ball x₀ R := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [Fintype.card_eq_zero]
+  rcases le_or_gt R 0 with hR | hR
+  · rw [ball_eq_empty.2 (div_nonpos_of_nonpos_of_nonneg hR (by positivity))]
+    exact empty_subset _
+  refine ball_subset_ball (div_le_self hR.le ?_)
+  nlinarith [Real.one_le_sqrt.2 (show (1 : ℝ) ≤ Fintype.card ι by exact_mod_cast Fintype.card_pos)]
+
 /-- The averages of `f` over the cube `Q` of half-side `r₀ = R / (2√n)` centred at `x₀` and over
 the Euclidean ball `B(x₀, r₀) ⊆ Q` differ by at most `√nⁿ M'`, where `M'` bounds the mean
 oscillation of `f` on cubes inside `Q`. -/
@@ -929,10 +940,7 @@ private theorem norm_setAverage_preimage_closedBall_sub_setAverage_ball_le [None
   have hQB : μ Q ≤ ENNReal.ofReal (s ^ n) * μ B := measure_preimage_ofLp_closedBall_le μ x₀ r₀
   have hQtop : μ Q ≠ ⊤ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne) hQB
-  have hBR : B ⊆ ball x₀ R := ball_subset_ball <| by
-    simp only [r₀]
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith [Real.one_le_sqrt.2 (show (1 : ℝ) ≤ n by exact_mod_cast Fintype.card_pos)]
+  have hBR : B ⊆ ball x₀ R := ball_div_two_mul_sqrt_card_subset x₀ R
   have hB0 : μ B ≠ 0 := (measure_ball_pos μ x₀ hr₀).ne'
   have hosc : ⨍⁻ x in Q, ‖f x - ⨍ y in Q, f y ∂μ‖ₑ ∂μ ≤ M' :=
     (setLAverage_preimage_closedBall_le he hf hM hr₀ subset_rfl).trans hM'
@@ -1189,13 +1197,50 @@ Markov's inequality for `exp (σ ‖f - f_B‖)` turns exponential integrability
 decay of the distribution function: at the rate `σ = A / M`,
 `|{x ∈ B : ‖f x - f_B‖ > t}| ≤ exp (-σ t) ∫_B exp (σ ‖f - f_B‖) ≤ C exp (-A t / M) |B|`. -/
 
+omit [NormedSpace ℝ E] in
+/-- **Markov's inequality for `exp (σ ‖f - c‖)`.** If `σ ≥ 0` and
+`∫_B exp (σ ‖f - c‖) ≤ C |B|`, then `|{x ∈ B : ‖f x - c‖ > t}| ≤ C exp (-σ t) |B|` for every
+`t`. -/
+private theorem measure_lt_norm_sub_le_of_setLIntegral_exp_le {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {B : Set X} {f : X → E} (hf : AEStronglyMeasurable f (μ.restrict B)) (c : E)
+    {σ : ℝ} (hσ : 0 ≤ σ) {C : ℝ≥0}
+    (h : ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ ≤ C * μ B) (t : ℝ) :
+    μ {x ∈ B | t < ‖f x - c‖} ≤ ENNReal.ofReal (C * Real.exp (-(σ * t))) * μ B := by
+  have hmeas : AEMeasurable (fun x => ENNReal.ofReal (Real.exp (σ * ‖f x - c‖))) (μ.restrict B) :=
+    (((hf.sub aestronglyMeasurable_const).norm.aemeasurable.const_mul σ).exp).ennreal_ofReal
+  have hinv : (ENNReal.ofReal (Real.exp (σ * t)))⁻¹ = ENNReal.ofReal (Real.exp (-(σ * t))) := by
+    rw [Real.exp_neg, ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
+  calc μ {x ∈ B | t < ‖f x - c‖}
+      ≤ μ.restrict B
+          {x | ENNReal.ofReal (Real.exp (σ * t)) ≤ ENNReal.ofReal (Real.exp (σ * ‖f x - c‖))} := by
+        refine le_trans ?_ (Measure.le_restrict_apply _ _)
+        refine measure_mono fun x hx => ⟨?_, hx.1⟩
+        exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by gcongr; exact hx.2.le))
+    _ ≤ (∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ) /
+          ENNReal.ofReal (Real.exp (σ * t)) :=
+        meas_ge_le_lintegral_div hmeas (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+          ENNReal.ofReal_ne_top
+    _ ≤ C * μ B / ENNReal.ofReal (Real.exp (σ * t)) := by gcongr
+    _ = ENNReal.ofReal (C * Real.exp (-(σ * t))) * μ B := by
+        rw [div_eq_mul_inv, hinv, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+        ring
+
+/-- The rate `σ = A / M` satisfies `σ M ≤ A`, including when `M = 0`. -/
+private theorem div_mul_le_of_nonneg {A : ℝ} (hA : 0 ≤ A) (M : ℝ) : A / M * M ≤ A := by
+  rcases eq_or_ne M 0 with h0 | h0
+  · simp [h0, hA]
+  · exact (div_mul_cancel₀ A h0).le
+
 /-- **The John–Nirenberg inequality on Euclidean balls, distribution form.** There are constants
 `C₁` and `C₂ > 0`, depending only on the dimension `n`, such that the following holds for every
 additive Haar measure `μ` on `ℝⁿ = EuclideanSpace ℝ ι`. Let `f : ℝⁿ → E` be integrable on the
 ball `B(x₀, R)`, with mean oscillation `⨍_B ‖f - f_B‖ ≤ M` on every ball `B ⊆ B(x₀, R)`. Then on
 the concentric ball `B' = B(x₀, R / (2√n))`, for every `t`,
 
-`|{x ∈ B' : ‖f x - f_{B'}‖ > t}| ≤ C₁ exp (-C₂ t / M) |B'|`. -/
+`|{x ∈ B' : ‖f x - f_{B'}‖ > t}| ≤ C₁ exp (-C₂ t / M) |B'|`.
+
+When `M = 0`, Lean's convention `t / 0 = 0` makes the exponent `0`, and the bound reads
+`C₁ |B'|`. -/
 theorem exists_measure_lt_norm_sub_setAverage_ball_le :
     ∃ C₁ : ℝ≥0, ∃ C₂ : ℝ, 0 < C₂ ∧ ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       [CompleteSpace E] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
@@ -1209,45 +1254,11 @@ theorem exists_measure_lt_norm_sub_setAverage_ball_le :
           μ (ball x₀ (R / (2 * √(Fintype.card ι)))) := by
   obtain ⟨A, hA, C, hJN⟩ := exists_setLIntegral_exp_mul_norm_sub_setAverage_ball_le (ι := ι)
   refine ⟨C, A, hA, fun {E} _ _ _ μ _ f x₀ R M hf hM t => ?_⟩
-  set B := ball x₀ (R / (2 * √(Fintype.card ι)))
-  set c := ⨍ y in B, f y ∂μ
-  have hBR : B ⊆ ball x₀ R := by
-    rcases isEmpty_or_nonempty ι with hι | hι
-    · simp [B, Fintype.card_eq_zero]
-    rcases le_or_gt R 0 with hR | hR
-    · rw [show B = ∅ from ball_eq_empty.2 (div_nonpos_of_nonpos_of_nonneg hR (by positivity))]
-      exact empty_subset _
-    refine ball_subset_ball (div_le_self hR.le ?_)
-    nlinarith [Real.one_le_sqrt.2
-      (show (1 : ℝ) ≤ Fintype.card ι by exact_mod_cast Fintype.card_pos)]
-  -- John–Nirenberg at the rate `σ = A / M`; for `M = 0` this is `σ = 0` and the bound is trivial.
-  set σ := A / M
-  have hint : ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ ≤ C * μ B := by
-    refine hJN hf hM ?_
-    rcases eq_or_ne (M : ℝ) 0 with h0 | h0
-    · simp [h0, hA.le]
-    · exact (div_mul_cancel₀ A h0).le
-  have hmeas : AEMeasurable (fun x => ENNReal.ofReal (Real.exp (σ * ‖f x - c‖))) (μ.restrict B) :=
-    ((((hf.mono_set hBR).aestronglyMeasurable.sub aestronglyMeasurable_const).norm.aemeasurable
-      |>.const_mul σ).exp).ennreal_ofReal
-  -- Markov's inequality for `exp (σ ‖f - c‖)` at the level `exp (σ t)`.
-  calc μ {x ∈ B | t < ‖f x - c‖}
-      ≤ μ ({x | ENNReal.ofReal (Real.exp (σ * t)) ≤
-          ENNReal.ofReal (Real.exp (σ * ‖f x - c‖))} ∩ B) := by
-        refine measure_mono fun x hx => ⟨?_, hx.1⟩
-        exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by gcongr; exact hx.2.le))
-    _ ≤ μ.restrict B
-          {x | ENNReal.ofReal (Real.exp (σ * t)) ≤ ENNReal.ofReal (Real.exp (σ * ‖f x - c‖))} :=
-        Measure.le_restrict_apply _ _
-    _ ≤ (∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ) /
-          ENNReal.ofReal (Real.exp (σ * t)) :=
-        meas_ge_le_lintegral_div hmeas (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
-          ENNReal.ofReal_ne_top
-    _ ≤ C * μ B / ENNReal.ofReal (Real.exp (σ * t)) := by gcongr
-    _ = ENNReal.ofReal (C * Real.exp (-(A * t / M))) * μ B := by
-        rw [div_eq_mul_inv, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg,
-          ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, div_mul_eq_mul_div]
-        ring
+  -- Markov's inequality at the rate `σ = A / M`.
+  have h := measure_lt_norm_sub_le_of_setLIntegral_exp_le
+    (hf.mono_set (ball_div_two_mul_sqrt_card_subset x₀ R)).aestronglyMeasurable _
+    (div_nonneg hA.le M.coe_nonneg) (hJN hf hM (div_mul_le_of_nonneg hA.le M)) t
+  rwa [div_mul_eq_mul_div] at h
 
 /-- **The John–Nirenberg inequality for functions of bounded mean oscillation.** There are
 constants `C₁` and `C₂ > 0`, depending only on the dimension `n`, such that the following holds for
@@ -1256,8 +1267,8 @@ integrable, then on every ball `B` and for every `t`,
 
 `|{x ∈ B : ‖f x - f_B‖ > t}| ≤ C₁ exp (-C₂ t / ‖f‖_{BMO}) |B|`.
 
-When `‖f‖_{BMO} = ∞`, the real number `(bmoSeminorm f μ).toReal` in the exponent is `0`, and the
-bound reads `C₁ |B|`. -/
+When `‖f‖_{BMO}` is `0` or `∞`, the real number `(bmoSeminorm f μ).toReal` in the exponent is
+`0`, so Lean's convention `t / 0 = 0` makes the exponent `0`, and the bound reads `C₁ |B|`. -/
 theorem exists_measure_lt_norm_sub_setAverage_ball_le_exp_bmoSeminorm :
     ∃ C₁ : ℝ≥0, ∃ C₂ : ℝ, 0 < C₂ ∧ ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       [CompleteSpace E] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
@@ -1266,39 +1277,22 @@ theorem exists_measure_lt_norm_sub_setAverage_ball_le_exp_bmoSeminorm :
         μ {x ∈ ball x₀ r | t < ‖f x - ⨍ y in ball x₀ r, f y ∂μ‖} ≤
           ENNReal.ofReal (C₁ * Real.exp (-(C₂ * t / (bmoSeminorm f μ).toReal))) *
             μ (ball x₀ r) := by
-  obtain ⟨C, A, hA, hJN⟩ := exists_measure_lt_norm_sub_setAverage_ball_le (ι := ι)
+  obtain ⟨A, hA, C, hJN⟩ :=
+    exists_setLIntegral_exp_mul_norm_sub_setAverage_ball_le_of_bmoSeminorm_le (ι := ι)
   refine ⟨max C 1, A, hA, fun {E} _ _ _ μ _ f hf x₀ r t => ?_⟩
-  set B := ball x₀ r
-  set m := (bmoSeminorm f μ).toReal
-  have hS : μ {x ∈ B | t < ‖f x - ⨍ y in B, f y ∂μ‖} ≤ μ B := measure_mono (sep_subset _ _)
-  -- For `t ≤ 0` the factor `max C 1 * exp (-A t / m)` is at least `1`.
-  have hone (ht : t ≤ 0) : 1 ≤ ENNReal.ofReal (max C 1 * Real.exp (-(A * t / m))) := by
-    refine ENNReal.one_le_ofReal.2 (one_le_mul_of_one_le_of_one_le (by simp) ?_)
-    exact Real.one_le_exp (neg_nonneg.2 (div_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonneg_of_nonpos hA.le ht) ENNReal.toReal_nonneg))
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- `ℝ⁰` is a point, so `f` is constant and `‖f x - f_B‖ = 0` on `B` unless `μ B = 0`.
-    rcases le_or_gt t 0 with ht | ht
-    · exact hS.trans (le_mul_of_one_le_left' (hone ht))
-    by_cases h0 : μ B = 0
-    · exact (hS.trans h0.le).trans zero_le
-    have hfc : f = fun _ ↦ f x₀ := funext fun y ↦ congrArg f (Subsingleton.elim _ _)
-    have hS0 : {x ∈ B | t < ‖f x - ⨍ y in B, f y ∂μ‖} = ∅ := by
-      rw [hfc, setAverage_const h0 measure_ball_lt_top.ne]
-      simp [ht.le]
-    simp [hS0]
   rcases eq_or_ne (bmoSeminorm f μ) ∞ with htop | htop
-  · rw [show m = 0 by simp [m, htop], div_zero, neg_zero, Real.exp_zero, mul_one]
-    exact hS.trans (le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2 (by simp)))
-  -- `B = B(x₀, R / (2√n))` with `R = 2√n r`, and `f` has mean oscillation at most `‖f‖_{BMO}`.
-  have hR : 2 * √(Fintype.card ι : ℝ) * r / (2 * √(Fintype.card ι : ℝ)) = r := by
-    field_simp [(EuclideanSpace.sqrt_card_pos (ι := ι)).ne']
-  have h := hJN (x₀ := x₀) (R := 2 * √(Fintype.card ι : ℝ) * r) (M := (bmoSeminorm f μ).toNNReal)
-    ((hf.integrableOn_isCompact (isCompact_closedBall _ _)).mono_set ball_subset_closedBall)
-    (fun y s _ => (setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ y s).trans_eq
-      (ENNReal.coe_toNNReal htop).symm) t
-  rw [hR, ENNReal.coe_toNNReal_eq_toReal] at h
-  exact h.trans (by gcongr; exact le_max_left _ _)
+  · rw [show (bmoSeminorm f μ).toReal = 0 by simp [htop], div_zero, neg_zero, Real.exp_zero,
+      mul_one]
+    exact (measure_mono (sep_subset _ _)).trans
+      (le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2 (by simp)))
+  -- Markov's inequality at the rate `σ = A / ‖f‖_{BMO}`.
+  have h := measure_lt_norm_sub_le_of_setLIntegral_exp_le (C := max C 1)
+    ((hf.integrableOn_isCompact (isCompact_closedBall x₀ r)).mono_set
+      ball_subset_closedBall).aestronglyMeasurable _
+    (div_nonneg hA.le (bmoSeminorm f μ).toNNReal.coe_nonneg)
+    ((hJN hf (ENNReal.coe_toNNReal htop).ge (div_mul_le_of_nonneg hA.le _) x₀ r).trans
+      (by gcongr; exact le_max_left _ _)) t
+  rwa [div_mul_eq_mul_div, ENNReal.coe_toNNReal_eq_toReal] at h
 
 /-! ### The `Lᵖ` form
 
