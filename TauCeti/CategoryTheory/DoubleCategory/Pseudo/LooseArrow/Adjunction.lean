@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Composable.Triple
+import Mathlib.CategoryTheory.Adjunction.Opposites
 
 /-!
 # Compatible adjunctions on loose arrows
@@ -59,33 +60,6 @@ open scoped PseudoDoubleCategoryStruct
 
 section LiftLemmas
 
-private theorem unit_app_eq_of_eq
-    {C : Type*} [Category* C] {D : Type*} [Category* D]
-    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) {a b : C} (h : a = b) :
-    adj.unit.app a = eqToHom h ≫ adj.unit.app b ≫ G.map (F.map (eqToHom h.symm)) := by
-  subst h
-  simp
-
-private theorem counit_app_eq_of_eq
-    {C : Type*} [Category* C] {D : Type*} [Category* D]
-    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) {a b : D} (h : a = b) :
-    adj.counit.app a = F.map (G.map (eqToHom h)) ≫ adj.counit.app b ≫ eqToHom h.symm := by
-  subst h
-  simp
-
-private theorem map_eq_conj_eqToHom_of_comm
-    {C₁ : Type*} [Category* C₁] {D₁ : Type*} [Category* D₁]
-    {C₂ : Type*} [Category* C₂] {D₂ : Type*} [Category* D₂]
-    {π₁ : C₁ ⥤ D₁} {π₂ : C₂ ⥤ D₂} {F₀ : D₁ ⥤ D₂} {F₁ : C₁ ⥤ C₂}
-    (hF : F₁ ⋙ π₂ = π₁ ⋙ F₀) {X Y : C₁} (φ : X ⟶ Y) :
-    F₀.map (π₁.map φ) =
-      eqToHom (Functor.congr_obj hF X).symm ≫ π₂.map (F₁.map φ) ≫
-        eqToHom (Functor.congr_obj hF Y) := by
-  have hc := Functor.congr_hom hF φ
-  dsimp only [Functor.comp_map] at hc
-  rw [hc]
-  simp
-
 /-- If the unit of `loose : F₁ ⊣ G₁` lifts the unit of `tight : F₀ ⊣ G₀` along projections
 `πD` and `πE` commuting with `(F₀, F₁)` and `(G₀, G₁)`, then the counit of `loose` lifts the
 counit of `tight`. -/
@@ -113,9 +87,9 @@ theorem isHomLift_counit_of_unit
       πD.map (loose.unit.app (G₁.obj Y)) := by
     simpa using (@IsHomLift.fac' _ _ _ _ πD _ _ _ _
       (tight.unit.app (πD.obj (G₁.obj Y))) (loose.unit.app (G₁.obj Y)) (hu (G₁.obj Y))).symm
-  rw [unit_app_eq_of_eq tight h1.symm, Functor.map_comp,
-    map_eq_conj_eqToHom_of_comm hR (loose.counit.app Y)]
-  simp only [eqToHom_map, eqToHom_trans_assoc, Category.assoc]
+  rw [tight.unit.congr h1.symm, Functor.map_comp,
+    ← Functor.comp_map πE G₀ (loose.counit.app Y), Functor.congr_hom hR.symm (loose.counit.app Y)]
+  simp only [Functor.id_map, Functor.comp_map, eqToHom_map, eqToHom_trans_assoc, Category.assoc]
   rw [← Category.assoc (tight.unit.app _), hunit,
     ← πD.map_comp_assoc, loose.right_triangle_components]
   simp
@@ -132,24 +106,18 @@ theorem isHomLift_unit_of_counit
     (hc : ∀ Y : C₂, πE.IsHomLift (tight.counit.app (πE.obj Y)) (loose.counit.app Y))
     (X : C₁) :
     πD.IsHomLift (tight.unit.app (πD.obj X)) (loose.unit.app X) := by
-  have h1 : πE.obj (F₁.obj X) = F₀.obj (πD.obj X) := Functor.congr_obj hL X
-  have hcod : πD.obj (G₁.obj (F₁.obj X)) = G₀.obj (F₀.obj (πD.obj X)) :=
-    (Functor.congr_obj hR (F₁.obj X)).trans (congrArg G₀.obj h1)
-  refine IsHomLift.of_fac' πD (tight.unit.app (πD.obj X)) (loose.unit.app X) rfl hcod ?_
-  -- Transpose across `tight.homEquiv.symm` and reduce to the left triangle identity of `loose`.
-  suffices hcomp : πD.map (loose.unit.app X) ≫ eqToHom hcod = tight.unit.app (πD.obj X) by
-    rw [← hcomp]; simp
-  apply (tight.homEquiv (πD.obj X) (F₀.obj (πD.obj X))).symm.injective
-  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, Adjunction.left_triangle_components]
-  have hcu : eqToHom ((Functor.congr_obj hL _).trans (congrArg F₀.obj (Functor.congr_obj hR _))) ≫
-      tight.counit.app (πE.obj (F₁.obj X)) = πE.map (loose.counit.app (F₁.obj X)) := by
-    simpa using (@IsHomLift.fac' _ _ _ _ πE _ _ _ _
-      (tight.counit.app (πE.obj (F₁.obj X))) (loose.counit.app (F₁.obj X)) (hc (F₁.obj X))).symm
-  rw [counit_app_eq_of_eq tight h1.symm, Functor.map_comp,
-    map_eq_conj_eqToHom_of_comm hL (loose.unit.app X)]
-  simp only [eqToHom_map, eqToHom_trans_assoc, Category.assoc]
-  rw [← Category.assoc _ (tight.counit.app _), hcu, ← πE.map_comp_assoc]
-  simp
+  have hco : ∀ Y : C₂ᵒᵖ,
+      πE.op.IsHomLift (tight.op.unit.app (πE.op.obj Y)) (loose.op.unit.app Y) := fun Y => by
+    have := hc Y.unop
+    simpa [Adjunction.op_unit_app] using
+      IsHomLift.op (p := πE) (tight.counit.app (πE.obj Y.unop)) (loose.counit.app Y.unop)
+  have h : πD.op.IsHomLift (tight.op.counit.app (πD.op.obj (Opposite.op X)))
+      (loose.op.counit.app (Opposite.op X)) :=
+    isHomLift_counit_of_unit πE.op πD.op tight.op loose.op
+      (congrArg Functor.op hR) (congrArg Functor.op hL) hco (Opposite.op X)
+  have h' : πD.op.IsHomLift (tight.unit.app (πD.obj X)).op (loose.unit.app X).op := by
+    simpa [Adjunction.op_counit_app] using h
+  exact IsHomLift.of_op (tight.unit.app (πD.obj X)) (loose.unit.app X)
 
 /-- Horizontal composition preserves unit lifting along strictly commuting projections. -/
 theorem isHomLift_comp_unit
@@ -194,6 +162,82 @@ theorem isHomLift_comp_unit
     exact hfac.trans (hunit_heq _ _ hL)
   have := hu₁ X
   infer_instance
+
+private theorem triangle_left_proj
+    {C₀ C₁ D₀ D₁ : Type*} [Category C₀] [Category C₁] [Category D₀] [Category D₁]
+    {F : D₀ ⥤ D₁} {G : D₁ ⥤ D₀} (base : F ⊣ G)
+    {LP : C₀ ⥤ C₁} {RP : C₁ ⥤ C₀}
+    {πD : C₀ ⥤ D₀} {πE : C₁ ⥤ D₁}
+    (hLπ : LP ⋙ πE = πD ⋙ F) (hLRπ : (LP ⋙ RP) ⋙ πD = πD ⋙ F ⋙ G)
+    (hRLπ : (RP ⋙ LP) ⋙ πE = πE ⋙ G ⋙ F)
+    (unit : 𝟭 C₀ ⟶ LP ⋙ RP) (counit : RP ⋙ LP ⟶ 𝟭 C₁)
+    (hunit : ∀ X, πD.map (unit.app X) =
+      base.unit.app (πD.obj X) ≫ eqToHom (Functor.congr_obj hLRπ X).symm)
+    (hcounit : ∀ Y, πE.map (counit.app Y) =
+      eqToHom (Functor.congr_obj hRLπ Y) ≫ base.counit.app (πE.obj Y))
+    (X : C₀) :
+    πE.map ((Functor.whiskerRight unit LP ≫ (Functor.associator _ _ _).hom ≫
+      Functor.whiskerLeft LP counit).app X) = πE.map (𝟙 (LP.obj X)) := by
+  simp only [Functor.comp_obj, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_hom_app, Category.id_comp, Functor.map_comp]
+  rw [← Functor.comp_map LP πE (unit.app X), Functor.congr_hom hLπ (unit.app X)]
+  simp only [Functor.comp_map]
+  rw [hunit, hcounit,
+    base.counit.congr (show πE.obj (LP.obj X) = F.obj (πD.obj X) from Functor.congr_obj hLπ X)]
+  simp [Functor.map_comp, eqToHom_map]
+
+private theorem triangle_right_proj
+    {C₀ C₁ D₀ D₁ : Type*} [Category C₀] [Category C₁] [Category D₀] [Category D₁]
+    {F : D₀ ⥤ D₁} {G : D₁ ⥤ D₀} (base : F ⊣ G)
+    {LP : C₀ ⥤ C₁} {RP : C₁ ⥤ C₀}
+    {πD : C₀ ⥤ D₀} {πE : C₁ ⥤ D₁}
+    (hRπ : RP ⋙ πD = πE ⋙ G) (hLRπ : (LP ⋙ RP) ⋙ πD = πD ⋙ F ⋙ G)
+    (hRLπ : (RP ⋙ LP) ⋙ πE = πE ⋙ G ⋙ F)
+    (unit : 𝟭 C₀ ⟶ LP ⋙ RP) (counit : RP ⋙ LP ⟶ 𝟭 C₁)
+    (hunit : ∀ X, πD.map (unit.app X) =
+      base.unit.app (πD.obj X) ≫ eqToHom (Functor.congr_obj hLRπ X).symm)
+    (hcounit : ∀ Y, πE.map (counit.app Y) =
+      eqToHom (Functor.congr_obj hRLπ Y) ≫ base.counit.app (πE.obj Y))
+    (Y : C₁) :
+    πD.map ((Functor.whiskerLeft RP unit ≫ (Functor.associator _ _ _).inv ≫
+      Functor.whiskerRight counit RP).app Y) = πD.map (𝟙 (RP.obj Y)) := by
+  simp only [Functor.comp_obj, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_inv_app, Category.id_comp, Functor.map_comp]
+  rw [← Functor.comp_map RP πD (counit.app Y), Functor.congr_hom hRπ (counit.app Y)]
+  simp only [Functor.comp_map]
+  rw [hcounit, hunit,
+    base.unit.congr (show πD.obj (RP.obj Y) = G.obj (πE.obj Y) from Functor.congr_obj hRπ Y)]
+  simp [Functor.map_comp, eqToHom_map]
+
+private theorem map_unit_app_of_comp
+    {C₀ C₁ C₂ : Type*} [Category* C₀] [Category* C₁] [Category* C₂]
+    {L : C₀ ⥤ C₀} {L₁ : C₁ ⥤ C₁} {L₂ : C₂ ⥤ C₂}
+    {π₂ : C₀ ⥤ C₁} {π₁ : C₁ ⥤ C₂} {π : C₀ ⥤ C₂}
+    (hπ : π₂ ⋙ π₁ = π)
+    {u₀ : 𝟭 C₀ ⟶ L} {u₁ : 𝟭 C₁ ⟶ L₁} {u₂ : 𝟭 C₂ ⟶ L₂}
+    (hL₂ : L ⋙ π₂ = π₂ ⋙ L₁) (hL₁ : L₁ ⋙ π₁ = π₁ ⋙ L₂) (hL : L ⋙ π = π ⋙ L₂)
+    (hu₂ : ∀ X, π₂.map (u₀.app X) = u₁.app (π₂.obj X) ≫ eqToHom (Functor.congr_obj hL₂ X).symm)
+    (hu₁ : ∀ Y, π₁.map (u₁.app Y) = u₂.app (π₁.obj Y) ≫ eqToHom (Functor.congr_obj hL₁ Y).symm)
+    (X : C₀) :
+    π.map (u₀.app X) = u₂.app (π.obj X) ≫ eqToHom (Functor.congr_obj hL X).symm := by
+  subst hπ
+  simp only [Functor.comp_obj, Functor.comp_map, hu₂, Functor.map_comp, eqToHom_map, hu₁,
+    Category.assoc, eqToHom_trans]
+
+private theorem map_counit_app_of_comp
+    {C₀ C₁ C₂ : Type*} [Category* C₀] [Category* C₁] [Category* C₂]
+    {R : C₀ ⥤ C₀} {R₁ : C₁ ⥤ C₁} {R₂ : C₂ ⥤ C₂}
+    {π₂ : C₀ ⥤ C₁} {π₁ : C₁ ⥤ C₂} {π : C₀ ⥤ C₂}
+    (hπ : π₂ ⋙ π₁ = π)
+    {c₀ : R ⟶ 𝟭 C₀} {c₁ : R₁ ⟶ 𝟭 C₁} {c₂ : R₂ ⟶ 𝟭 C₂}
+    (hR₂ : R ⋙ π₂ = π₂ ⋙ R₁) (hR₁ : R₁ ⋙ π₁ = π₁ ⋙ R₂) (hR : R ⋙ π = π ⋙ R₂)
+    (hc₂ : ∀ Y, π₂.map (c₀.app Y) = eqToHom (Functor.congr_obj hR₂ Y) ≫ c₁.app (π₂.obj Y))
+    (hc₁ : ∀ Z, π₁.map (c₁.app Z) = eqToHom (Functor.congr_obj hR₁ Z) ≫ c₂.app (π₁.obj Z))
+    (Y : C₀) :
+    π.map (c₀.app Y) = eqToHom (Functor.congr_obj hR Y) ≫ c₂.app (π.obj Y) := by
+  subst hπ
+  simp only [Functor.comp_obj, Functor.comp_map, hc₂, Functor.map_comp, eqToHom_map, hc₁,
+    ← Category.assoc, eqToHom_trans]
 
 end LiftLemmas
 
@@ -521,153 +565,104 @@ private def pairAdjunctionCounit :
       adj.tight.counit adj.loose.counit adj.counit_src adj.counit_tgt ≫
     eqToHom (ComposablePair.mapOfComm_id E)
 
-private theorem fst_map_pairAdjunctionUnit_app (X : ComposablePair.{u₁, v₁, w₁, x₁} D) :
-    (ComposablePair.fst D).map (adj.pairAdjunctionUnit.app X) =
-      adj.loose.unit.app ((ComposablePair.fst D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_fst X).symm := by
-  dsimp only [pairAdjunctionUnit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposablePair.fst_map_natTransOfComm_app]
-  simp
-
-private theorem snd_map_pairAdjunctionUnit_app (X : ComposablePair.{u₁, v₁, w₁, x₁} D) :
-    (ComposablePair.snd D).map (adj.pairAdjunctionUnit.app X) =
-      adj.loose.unit.app ((ComposablePair.snd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_snd X).symm := by
-  dsimp only [pairAdjunctionUnit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposablePair.snd_map_natTransOfComm_app]
-  simp
-
-private theorem fst_map_pairAdjunctionCounit_app (Y : ComposablePair.{u₂, v₂, w₂, x₂} E) :
-    (ComposablePair.fst E).map (adj.pairAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightPair_leftPair_comp_fst Y) ≫
-        adj.loose.counit.app ((ComposablePair.fst E).obj Y) := by
-  dsimp only [pairAdjunctionCounit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposablePair.fst_map_natTransOfComm_app]
-  simp
-
-private theorem snd_map_pairAdjunctionCounit_app (Y : ComposablePair.{u₂, v₂, w₂, x₂} E) :
-    (ComposablePair.snd E).map (adj.pairAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightPair_leftPair_comp_snd Y) ≫
-        adj.loose.counit.app ((ComposablePair.snd E).obj Y) := by
-  dsimp only [pairAdjunctionCounit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposablePair.snd_map_natTransOfComm_app]
-  simp
-
-private theorem loose_triangle_left_proj
-    {C₀ : Type*} [Category C₀] {C₁ : Type*} [Category C₁]
-    {LP : C₀ ⥤ C₁} {RP : C₁ ⥤ C₀}
-    {πD : C₀ ⥤ LooseArrow.{u₁, v₁, w₁, x₁} D} {πE : C₁ ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E}
-    (hLπ : LP ⋙ πE = πD ⋙ F₁) (hLRπ : (LP ⋙ RP) ⋙ πD = πD ⋙ F₁ ⋙ G₁)
-    (hRLπ : (RP ⋙ LP) ⋙ πE = πE ⋙ G₁ ⋙ F₁)
-    (unit : 𝟭 C₀ ⟶ LP ⋙ RP) (counit : RP ⋙ LP ⟶ 𝟭 C₁)
-    (hunit : ∀ X, πD.map (unit.app X) =
-      adj.loose.unit.app (πD.obj X) ≫ eqToHom (Functor.congr_obj hLRπ X).symm)
-    (hcounit : ∀ Y, πE.map (counit.app Y) =
-      eqToHom (Functor.congr_obj hRLπ Y) ≫ adj.loose.counit.app (πE.obj Y))
-    (X : C₀) :
-    πE.map ((Functor.whiskerRight unit LP ≫ (Functor.associator _ _ _).hom ≫
-      Functor.whiskerLeft LP counit).app X) = πE.map (𝟙 (LP.obj X)) := by
-  simp only [Functor.comp_obj, NatTrans.comp_app, Functor.whiskerRight_app,
-    Functor.whiskerLeft_app, Functor.associator_hom_app, Category.id_comp, Functor.map_comp]
-  have hmap := Functor.congr_hom hLπ (unit.app X)
-  dsimp only [Functor.comp_map] at hmap
-  rw [hmap, hunit, hcounit,
-    counit_app_eq_of_eq adj.loose (show πE.obj (LP.obj X) = F₁.obj (πD.obj X) from
-      Functor.congr_obj hLπ X)]
-  simp [Functor.map_comp, eqToHom_map]
-
-private theorem loose_triangle_right_proj
-    {C₀ : Type*} [Category C₀] {C₁ : Type*} [Category C₁]
-    {LP : C₀ ⥤ C₁} {RP : C₁ ⥤ C₀}
-    {πD : C₀ ⥤ LooseArrow.{u₁, v₁, w₁, x₁} D} {πE : C₁ ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E}
-    (hRπ : RP ⋙ πD = πE ⋙ G₁) (hLRπ : (LP ⋙ RP) ⋙ πD = πD ⋙ F₁ ⋙ G₁)
-    (hRLπ : (RP ⋙ LP) ⋙ πE = πE ⋙ G₁ ⋙ F₁)
-    (unit : 𝟭 C₀ ⟶ LP ⋙ RP) (counit : RP ⋙ LP ⟶ 𝟭 C₁)
-    (hunit : ∀ X, πD.map (unit.app X) =
-      adj.loose.unit.app (πD.obj X) ≫ eqToHom (Functor.congr_obj hLRπ X).symm)
-    (hcounit : ∀ Y, πE.map (counit.app Y) =
-      eqToHom (Functor.congr_obj hRLπ Y) ≫ adj.loose.counit.app (πE.obj Y))
-    (Y : C₁) :
-    πD.map ((Functor.whiskerLeft RP unit ≫ (Functor.associator _ _ _).inv ≫
-      Functor.whiskerRight counit RP).app Y) = πD.map (𝟙 (RP.obj Y)) := by
-  simp only [Functor.comp_obj, NatTrans.comp_app, Functor.whiskerRight_app,
-    Functor.whiskerLeft_app, Functor.associator_inv_app, Category.id_comp, Functor.map_comp]
-  have hmap := Functor.congr_hom hRπ (counit.app Y)
-  dsimp only [Functor.comp_map] at hmap
-  rw [hmap, hcounit, hunit,
-    unit_app_eq_of_eq adj.loose (show πD.obj (RP.obj Y) = G₁.obj (πE.obj Y) from
-      Functor.congr_obj hRπ Y)]
-  simp [Functor.map_comp, eqToHom_map]
-
-private theorem pairAdjunction_left_triangle :
-    Functor.whiskerRight adj.pairAdjunctionUnit adj.leftPair ≫
-      (Functor.associator _ _ _).hom ≫
-      Functor.whiskerLeft adj.leftPair adj.pairAdjunctionCounit = 𝟙 _ :=
-  NatTrans.ext (funext fun X => ComposablePair.hom_ext_of_fst_snd E
-    (adj.loose_triangle_left_proj adj.leftPair_comp_fst adj.leftPair_rightPair_comp_fst
-      adj.rightPair_leftPair_comp_fst adj.pairAdjunctionUnit adj.pairAdjunctionCounit
-      adj.fst_map_pairAdjunctionUnit_app adj.fst_map_pairAdjunctionCounit_app X)
-    (adj.loose_triangle_left_proj adj.leftPair_comp_snd adj.leftPair_rightPair_comp_snd
-      adj.rightPair_leftPair_comp_snd adj.pairAdjunctionUnit adj.pairAdjunctionCounit
-      adj.snd_map_pairAdjunctionUnit_app adj.snd_map_pairAdjunctionCounit_app X))
-
-private theorem pairAdjunction_right_triangle :
-    Functor.whiskerLeft adj.rightPair adj.pairAdjunctionUnit ≫
-      (Functor.associator _ _ _).inv ≫
-      Functor.whiskerRight adj.pairAdjunctionCounit adj.rightPair = 𝟙 _ :=
-  NatTrans.ext (funext fun Y => ComposablePair.hom_ext_of_fst_snd D
-    (adj.loose_triangle_right_proj adj.rightPair_comp_fst adj.leftPair_rightPair_comp_fst
-      adj.rightPair_leftPair_comp_fst adj.pairAdjunctionUnit adj.pairAdjunctionCounit
-      adj.fst_map_pairAdjunctionUnit_app adj.fst_map_pairAdjunctionCounit_app Y)
-    (adj.loose_triangle_right_proj adj.rightPair_comp_snd adj.leftPair_rightPair_comp_snd
-      adj.rightPair_leftPair_comp_snd adj.pairAdjunctionUnit adj.pairAdjunctionCounit
-      adj.snd_map_pairAdjunctionUnit_app adj.snd_map_pairAdjunctionCounit_app Y))
-
 /-- The induced adjunction `adj.leftPair ⊣ adj.rightPair` on composable pairs of loose arrows. -/
 def pairAdjunction : adj.leftPair ⊣ adj.rightPair :=
+  let hfstU : ∀ X, (ComposablePair.fst D).map (adj.pairAdjunctionUnit.app X) =
+      adj.loose.unit.app ((ComposablePair.fst D).obj X) ≫
+        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_fst X).symm := fun X => by
+    dsimp only [pairAdjunctionUnit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposablePair.fst_map_natTransOfComm_app]; simp
+  let hsndU : ∀ X, (ComposablePair.snd D).map (adj.pairAdjunctionUnit.app X) =
+      adj.loose.unit.app ((ComposablePair.snd D).obj X) ≫
+        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_snd X).symm := fun X => by
+    dsimp only [pairAdjunctionUnit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposablePair.snd_map_natTransOfComm_app]; simp
+  let hfstC : ∀ Y, (ComposablePair.fst E).map (adj.pairAdjunctionCounit.app Y) =
+      eqToHom (Functor.congr_obj adj.rightPair_leftPair_comp_fst Y) ≫
+        adj.loose.counit.app ((ComposablePair.fst E).obj Y) := fun Y => by
+    dsimp only [pairAdjunctionCounit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposablePair.fst_map_natTransOfComm_app]; simp
+  let hsndC : ∀ Y, (ComposablePair.snd E).map (adj.pairAdjunctionCounit.app Y) =
+      eqToHom (Functor.congr_obj adj.rightPair_leftPair_comp_snd Y) ≫
+        adj.loose.counit.app ((ComposablePair.snd E).obj Y) := fun Y => by
+    dsimp only [pairAdjunctionCounit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposablePair.snd_map_natTransOfComm_app]; simp
   Adjunction.mkOfUnitCounit
     { unit := adj.pairAdjunctionUnit
       counit := adj.pairAdjunctionCounit
-      left_triangle := adj.pairAdjunction_left_triangle
-      right_triangle := adj.pairAdjunction_right_triangle }
+      left_triangle := NatTrans.ext (funext fun X => ComposablePair.hom_ext_of_fst_snd E
+        (triangle_left_proj adj.loose adj.leftPair_comp_fst adj.leftPair_rightPair_comp_fst
+          adj.rightPair_leftPair_comp_fst adj.pairAdjunctionUnit adj.pairAdjunctionCounit
+          hfstU hfstC X)
+        (triangle_left_proj adj.loose adj.leftPair_comp_snd adj.leftPair_rightPair_comp_snd
+          adj.rightPair_leftPair_comp_snd adj.pairAdjunctionUnit adj.pairAdjunctionCounit
+          hsndU hsndC X))
+      right_triangle := NatTrans.ext (funext fun Y => ComposablePair.hom_ext_of_fst_snd D
+        (triangle_right_proj adj.loose adj.rightPair_comp_fst adj.leftPair_rightPair_comp_fst
+          adj.rightPair_leftPair_comp_fst adj.pairAdjunctionUnit adj.pairAdjunctionCounit
+          hfstU hfstC Y)
+        (triangle_right_proj adj.loose adj.rightPair_comp_snd adj.leftPair_rightPair_comp_snd
+          adj.rightPair_leftPair_comp_snd adj.pairAdjunctionUnit adj.pairAdjunctionCounit
+          hsndU hsndC Y)) }
 
 /-- First projection of the unit of `adj.pairAdjunction`. -/
 theorem fst_map_pairAdjunction_unit_app (X : ComposablePair.{u₁, v₁, w₁, x₁} D) :
     (ComposablePair.fst D).map (adj.pairAdjunction.unit.app X) =
       adj.loose.unit.app ((ComposablePair.fst D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_fst X).symm :=
-  adj.fst_map_pairAdjunctionUnit_app X
+        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_fst X).symm := by
+  dsimp only [pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
+  dsimp only [pairAdjunctionUnit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposablePair.fst_map_natTransOfComm_app]
+  simp
 
 /-- Second projection of the unit of `adj.pairAdjunction`. -/
 theorem snd_map_pairAdjunction_unit_app (X : ComposablePair.{u₁, v₁, w₁, x₁} D) :
     (ComposablePair.snd D).map (adj.pairAdjunction.unit.app X) =
       adj.loose.unit.app ((ComposablePair.snd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_snd X).symm :=
-  adj.snd_map_pairAdjunctionUnit_app X
+        eqToHom (Functor.congr_obj adj.leftPair_rightPair_comp_snd X).symm := by
+  dsimp only [pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
+  dsimp only [pairAdjunctionUnit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposablePair.snd_map_natTransOfComm_app]
+  simp
 
 /-- First projection of the counit of `adj.pairAdjunction`. -/
 theorem fst_map_pairAdjunction_counit_app (Y : ComposablePair.{u₂, v₂, w₂, x₂} E) :
     (ComposablePair.fst E).map (adj.pairAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightPair_leftPair_comp_fst Y) ≫
-        adj.loose.counit.app ((ComposablePair.fst E).obj Y) :=
-  adj.fst_map_pairAdjunctionCounit_app Y
+        adj.loose.counit.app ((ComposablePair.fst E).obj Y) := by
+  dsimp only [pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
+  dsimp only [pairAdjunctionCounit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposablePair.fst_map_natTransOfComm_app]
+  simp
 
 /-- Second projection of the counit of `adj.pairAdjunction`. -/
 theorem snd_map_pairAdjunction_counit_app (Y : ComposablePair.{u₂, v₂, w₂, x₂} E) :
     (ComposablePair.snd E).map (adj.pairAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightPair_leftPair_comp_snd Y) ≫
-        adj.loose.counit.app ((ComposablePair.snd E).obj Y) :=
-  adj.snd_map_pairAdjunctionCounit_app Y
+        adj.loose.counit.app ((ComposablePair.snd E).obj Y) := by
+  dsimp only [pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
+  dsimp only [pairAdjunctionCounit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposablePair.snd_map_natTransOfComm_app]
+  simp
 
 /-- The unit of `adj.pairAdjunction` is an isomorphism when the unit of `adj.loose` is an
 isomorphism. -/
 instance isIso_pairAdjunction_unit [IsIso adj.loose.unit] :
     IsIso adj.pairAdjunction.unit := by
-  rw [pairAdjunction, Adjunction.mkOfUnitCounit_unit]
+  dsimp only [pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
   dsimp only [pairAdjunctionUnit]
   have := ComposablePair.isIso_natTransOfComm (D := D) (E := D)
     (F₀ := 𝟭 D) (F₀' := F₀ ⋙ G₀) (F₁ := 𝟭 (LooseArrow D)) (F₁' := F₁ ⋙ G₁)
@@ -679,7 +674,8 @@ instance isIso_pairAdjunction_unit [IsIso adj.loose.unit] :
 isomorphism. -/
 instance isIso_pairAdjunction_counit [IsIso adj.loose.counit] :
     IsIso adj.pairAdjunction.counit := by
-  rw [pairAdjunction, Adjunction.mkOfUnitCounit_counit]
+  dsimp only [pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
   dsimp only [pairAdjunctionCounit]
   have := ComposablePair.isIso_natTransOfComm (D := E) (E := E)
     (F₀ := G₀ ⋙ F₀) (F₀' := 𝟭 E) (F₁ := G₁ ⋙ F₁) (F₁' := 𝟭 (LooseArrow E))
@@ -853,200 +849,176 @@ private def tripleAdjunctionCounit :
       adj.tight.counit adj.loose.counit adj.counit_src adj.counit_tgt ≫
     eqToHom (ComposableTriple.mapOfComm_id E)
 
-private theorem fstSnd_map_tripleAdjunctionUnit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
-    (ComposableTriple.fstSnd D).map (adj.tripleAdjunctionUnit.app X) =
-      adj.pairAdjunctionUnit.app ((ComposableTriple.fstSnd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_fstSnd X).symm := by
-  dsimp only [tripleAdjunctionUnit, pairAdjunctionUnit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposableTriple.fstSnd_map_natTransOfComm_app]
-  simp
-
-private theorem sndThd_map_tripleAdjunctionUnit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
-    (ComposableTriple.sndThd D).map (adj.tripleAdjunctionUnit.app X) =
-      adj.pairAdjunctionUnit.app ((ComposableTriple.sndThd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_sndThd X).symm := by
-  dsimp only [tripleAdjunctionUnit, pairAdjunctionUnit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposableTriple.sndThd_map_natTransOfComm_app]
-  simp
-
-private theorem fstSnd_map_tripleAdjunctionCounit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
-    (ComposableTriple.fstSnd E).map (adj.tripleAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_fstSnd Y) ≫
-        adj.pairAdjunctionCounit.app ((ComposableTriple.fstSnd E).obj Y) := by
-  dsimp only [tripleAdjunctionCounit, pairAdjunctionCounit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposableTriple.fstSnd_map_natTransOfComm_app]
-  simp
-
-private theorem sndThd_map_tripleAdjunctionCounit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
-    (ComposableTriple.sndThd E).map (adj.tripleAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_sndThd Y) ≫
-        adj.pairAdjunctionCounit.app ((ComposableTriple.sndThd E).obj Y) := by
-  dsimp only [tripleAdjunctionCounit, pairAdjunctionCounit]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
-  rw [ComposableTriple.sndThd_map_natTransOfComm_app]
-  simp
-
-private theorem fst_map_tripleAdjunctionUnit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
-    (ComposableTriple.fst D).map (adj.tripleAdjunctionUnit.app X) =
-      adj.loose.unit.app ((ComposableTriple.fst D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_fst X).symm := by
-  rw [← ComposableTriple.fstSnd_comp_fst_map, adj.fstSnd_map_tripleAdjunctionUnit_app,
-    Functor.map_comp, eqToHom_map, adj.fst_map_pairAdjunctionUnit_app, Category.assoc,
-    eqToHom_trans]
-  simp [ComposableTriple.fstSnd_comp_fst_obj]
-
-private theorem snd_map_tripleAdjunctionUnit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
-    (ComposableTriple.snd D).map (adj.tripleAdjunctionUnit.app X) =
-      adj.loose.unit.app ((ComposableTriple.snd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_snd X).symm := by
-  rw [← ComposableTriple.fstSnd_comp_snd_map, adj.fstSnd_map_tripleAdjunctionUnit_app,
-    Functor.map_comp, eqToHom_map, adj.snd_map_pairAdjunctionUnit_app, Category.assoc,
-    eqToHom_trans]
-  simp [ComposableTriple.fstSnd_comp_snd_obj]
-
-private theorem thd_map_tripleAdjunctionUnit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
-    (ComposableTriple.thd D).map (adj.tripleAdjunctionUnit.app X) =
-      adj.loose.unit.app ((ComposableTriple.thd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_thd X).symm := by
-  rw [← ComposableTriple.sndThd_comp_snd_map, adj.sndThd_map_tripleAdjunctionUnit_app,
-    Functor.map_comp, eqToHom_map, adj.snd_map_pairAdjunctionUnit_app, Category.assoc,
-    eqToHom_trans]
-  simp [ComposableTriple.sndThd_comp_snd_obj]
-
-private theorem fst_map_tripleAdjunctionCounit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
-    (ComposableTriple.fst E).map (adj.tripleAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_fst Y) ≫
-        adj.loose.counit.app ((ComposableTriple.fst E).obj Y) := by
-  rw [← ComposableTriple.fstSnd_comp_fst_map, adj.fstSnd_map_tripleAdjunctionCounit_app,
-    Functor.map_comp, eqToHom_map, adj.fst_map_pairAdjunctionCounit_app, ← Category.assoc,
-    eqToHom_trans]
-  simp [ComposableTriple.fstSnd_comp_fst_obj]
-
-private theorem snd_map_tripleAdjunctionCounit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
-    (ComposableTriple.snd E).map (adj.tripleAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_snd Y) ≫
-        adj.loose.counit.app ((ComposableTriple.snd E).obj Y) := by
-  rw [← ComposableTriple.fstSnd_comp_snd_map, adj.fstSnd_map_tripleAdjunctionCounit_app,
-    Functor.map_comp, eqToHom_map, adj.snd_map_pairAdjunctionCounit_app, ← Category.assoc,
-    eqToHom_trans]
-  simp [ComposableTriple.fstSnd_comp_snd_obj]
-
-private theorem thd_map_tripleAdjunctionCounit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
-    (ComposableTriple.thd E).map (adj.tripleAdjunctionCounit.app Y) =
-      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_thd Y) ≫
-        adj.loose.counit.app ((ComposableTriple.thd E).obj Y) := by
-  rw [← ComposableTriple.sndThd_comp_snd_map, adj.sndThd_map_tripleAdjunctionCounit_app,
-    Functor.map_comp, eqToHom_map, adj.snd_map_pairAdjunctionCounit_app, ← Category.assoc,
-    eqToHom_trans]
-  simp [ComposableTriple.sndThd_comp_snd_obj]
-
 /-- The induced adjunction `adj.leftTriple ⊣ adj.rightTriple` on composable triples. -/
 def tripleAdjunction : adj.leftTriple ⊣ adj.rightTriple :=
+  let hfstSndU : ∀ X, (ComposableTriple.fstSnd D).map (adj.tripleAdjunctionUnit.app X) =
+      adj.pairAdjunction.unit.app ((ComposableTriple.fstSnd D).obj X) ≫
+        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_fstSnd X).symm := fun X => by
+    dsimp only [tripleAdjunctionUnit, pairAdjunction]; rw [Adjunction.mkOfUnitCounit_unit]
+    dsimp only [pairAdjunctionUnit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposableTriple.fstSnd_map_natTransOfComm_app]; simp
+  let hsndThdU : ∀ X, (ComposableTriple.sndThd D).map (adj.tripleAdjunctionUnit.app X) =
+      adj.pairAdjunction.unit.app ((ComposableTriple.sndThd D).obj X) ≫
+        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_sndThd X).symm := fun X => by
+    dsimp only [tripleAdjunctionUnit, pairAdjunction]; rw [Adjunction.mkOfUnitCounit_unit]
+    dsimp only [pairAdjunctionUnit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposableTriple.sndThd_map_natTransOfComm_app]; simp
+  let hfstSndC : ∀ Y, (ComposableTriple.fstSnd E).map (adj.tripleAdjunctionCounit.app Y) =
+      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_fstSnd Y) ≫
+        adj.pairAdjunction.counit.app ((ComposableTriple.fstSnd E).obj Y) := fun Y => by
+    dsimp only [tripleAdjunctionCounit, pairAdjunction]; rw [Adjunction.mkOfUnitCounit_counit]
+    dsimp only [pairAdjunctionCounit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposableTriple.fstSnd_map_natTransOfComm_app]; simp
+  let hsndThdC : ∀ Y, (ComposableTriple.sndThd E).map (adj.tripleAdjunctionCounit.app Y) =
+      eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_sndThd Y) ≫
+        adj.pairAdjunction.counit.app ((ComposableTriple.sndThd E).obj Y) := fun Y => by
+    dsimp only [tripleAdjunctionCounit, pairAdjunction]; rw [Adjunction.mkOfUnitCounit_counit]
+    dsimp only [pairAdjunctionCounit]
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+    rw [ComposableTriple.sndThd_map_natTransOfComm_app]; simp
   Adjunction.mkOfUnitCounit
     { unit := adj.tripleAdjunctionUnit
       counit := adj.tripleAdjunctionCounit
-      left_triangle := NatTrans.ext (funext fun X => ComposableTriple.hom_ext_of_proj E
-        (adj.loose_triangle_left_proj adj.leftTriple_comp_fst adj.leftTriple_rightTriple_comp_fst
-          adj.rightTriple_leftTriple_comp_fst adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit
-          adj.fst_map_tripleAdjunctionUnit_app adj.fst_map_tripleAdjunctionCounit_app X)
-        (adj.loose_triangle_left_proj adj.leftTriple_comp_snd adj.leftTriple_rightTriple_comp_snd
-          adj.rightTriple_leftTriple_comp_snd adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit
-          adj.snd_map_tripleAdjunctionUnit_app adj.snd_map_tripleAdjunctionCounit_app X)
-        (adj.loose_triangle_left_proj adj.leftTriple_comp_thd adj.leftTriple_rightTriple_comp_thd
-          adj.rightTriple_leftTriple_comp_thd adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit
-          adj.thd_map_tripleAdjunctionUnit_app adj.thd_map_tripleAdjunctionCounit_app X))
-      right_triangle := NatTrans.ext (funext fun Y => ComposableTriple.hom_ext_of_proj D
-        (adj.loose_triangle_right_proj adj.rightTriple_comp_fst
-          adj.leftTriple_rightTriple_comp_fst adj.rightTriple_leftTriple_comp_fst
-          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit
-          adj.fst_map_tripleAdjunctionUnit_app adj.fst_map_tripleAdjunctionCounit_app Y)
-        (adj.loose_triangle_right_proj adj.rightTriple_comp_snd
-          adj.leftTriple_rightTriple_comp_snd adj.rightTriple_leftTriple_comp_snd
-          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit
-          adj.snd_map_tripleAdjunctionUnit_app adj.snd_map_tripleAdjunctionCounit_app Y)
-        (adj.loose_triangle_right_proj adj.rightTriple_comp_thd
-          adj.leftTriple_rightTriple_comp_thd adj.rightTriple_leftTriple_comp_thd
-          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit
-          adj.thd_map_tripleAdjunctionUnit_app adj.thd_map_tripleAdjunctionCounit_app Y)) }
+      left_triangle := NatTrans.ext (funext fun X => ComposableTriple.hom_ext_of_fstSnd_sndThd E
+        (triangle_left_proj adj.pairAdjunction adj.leftTriple_comp_fstSnd
+          adj.leftTriple_rightTriple_comp_fstSnd adj.rightTriple_leftTriple_comp_fstSnd
+          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit hfstSndU hfstSndC X)
+        (triangle_left_proj adj.pairAdjunction adj.leftTriple_comp_sndThd
+          adj.leftTriple_rightTriple_comp_sndThd adj.rightTriple_leftTriple_comp_sndThd
+          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit hsndThdU hsndThdC X))
+      right_triangle := NatTrans.ext (funext fun Y => ComposableTriple.hom_ext_of_fstSnd_sndThd D
+        (triangle_right_proj adj.pairAdjunction adj.rightTriple_comp_fstSnd
+          adj.leftTriple_rightTriple_comp_fstSnd adj.rightTriple_leftTriple_comp_fstSnd
+          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit hfstSndU hfstSndC Y)
+        (triangle_right_proj adj.pairAdjunction adj.rightTriple_comp_sndThd
+          adj.leftTriple_rightTriple_comp_sndThd adj.rightTriple_leftTriple_comp_sndThd
+          adj.tripleAdjunctionUnit adj.tripleAdjunctionCounit hsndThdU hsndThdC Y)) }
 
 /-- Leading-pair projection of the unit of `adj.tripleAdjunction`. -/
 theorem fstSnd_map_tripleAdjunction_unit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
     (ComposableTriple.fstSnd D).map (adj.tripleAdjunction.unit.app X) =
       adj.pairAdjunction.unit.app ((ComposableTriple.fstSnd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_fstSnd X).symm :=
-  adj.fstSnd_map_tripleAdjunctionUnit_app X
+        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_fstSnd X).symm := by
+  dsimp only [tripleAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
+  dsimp only [tripleAdjunctionUnit, pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
+  dsimp only [pairAdjunctionUnit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposableTriple.fstSnd_map_natTransOfComm_app]
+  simp
 
 /-- Trailing-pair projection of the unit of `adj.tripleAdjunction`. -/
 theorem sndThd_map_tripleAdjunction_unit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
     (ComposableTriple.sndThd D).map (adj.tripleAdjunction.unit.app X) =
       adj.pairAdjunction.unit.app ((ComposableTriple.sndThd D).obj X) ≫
-        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_sndThd X).symm :=
-  adj.sndThd_map_tripleAdjunctionUnit_app X
+        eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_sndThd X).symm := by
+  dsimp only [tripleAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
+  dsimp only [tripleAdjunctionUnit, pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
+  dsimp only [pairAdjunctionUnit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposableTriple.sndThd_map_natTransOfComm_app]
+  simp
 
 /-- Leading-pair projection of the counit of `adj.tripleAdjunction`. -/
 theorem fstSnd_map_tripleAdjunction_counit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
     (ComposableTriple.fstSnd E).map (adj.tripleAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_fstSnd Y) ≫
-        adj.pairAdjunction.counit.app ((ComposableTriple.fstSnd E).obj Y) :=
-  adj.fstSnd_map_tripleAdjunctionCounit_app Y
+        adj.pairAdjunction.counit.app ((ComposableTriple.fstSnd E).obj Y) := by
+  dsimp only [tripleAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
+  dsimp only [tripleAdjunctionCounit, pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
+  dsimp only [pairAdjunctionCounit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposableTriple.fstSnd_map_natTransOfComm_app]
+  simp
 
 /-- Trailing-pair projection of the counit of `adj.tripleAdjunction`. -/
 theorem sndThd_map_tripleAdjunction_counit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
     (ComposableTriple.sndThd E).map (adj.tripleAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_sndThd Y) ≫
-        adj.pairAdjunction.counit.app ((ComposableTriple.sndThd E).obj Y) :=
-  adj.sndThd_map_tripleAdjunctionCounit_app Y
+        adj.pairAdjunction.counit.app ((ComposableTriple.sndThd E).obj Y) := by
+  dsimp only [tripleAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
+  dsimp only [tripleAdjunctionCounit, pairAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
+  dsimp only [pairAdjunctionCounit]
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.map_comp, eqToHom_map]
+  rw [ComposableTriple.sndThd_map_natTransOfComm_app]
+  simp
 
 /-- First projection of the unit of `adj.tripleAdjunction`. -/
 theorem fst_map_tripleAdjunction_unit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
     (ComposableTriple.fst D).map (adj.tripleAdjunction.unit.app X) =
       adj.loose.unit.app ((ComposableTriple.fst D).obj X) ≫
         eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_fst X).symm :=
-  adj.fst_map_tripleAdjunctionUnit_app X
+  map_unit_app_of_comp (ComposableTriple.fstSnd_comp_fst (D := D))
+    adj.leftTriple_rightTriple_comp_fstSnd adj.leftPair_rightPair_comp_fst
+    adj.leftTriple_rightTriple_comp_fst
+    adj.fstSnd_map_tripleAdjunction_unit_app adj.fst_map_pairAdjunction_unit_app X
 
 /-- Second projection of the unit of `adj.tripleAdjunction`. -/
 theorem snd_map_tripleAdjunction_unit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
     (ComposableTriple.snd D).map (adj.tripleAdjunction.unit.app X) =
       adj.loose.unit.app ((ComposableTriple.snd D).obj X) ≫
         eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_snd X).symm :=
-  adj.snd_map_tripleAdjunctionUnit_app X
+  map_unit_app_of_comp (ComposableTriple.fstSnd_comp_snd (D := D))
+    adj.leftTriple_rightTriple_comp_fstSnd adj.leftPair_rightPair_comp_snd
+    adj.leftTriple_rightTriple_comp_snd
+    adj.fstSnd_map_tripleAdjunction_unit_app adj.snd_map_pairAdjunction_unit_app X
 
 /-- Third projection of the unit of `adj.tripleAdjunction`. -/
 theorem thd_map_tripleAdjunction_unit_app (X : ComposableTriple.{u₁, v₁, w₁, x₁} D) :
     (ComposableTriple.thd D).map (adj.tripleAdjunction.unit.app X) =
       adj.loose.unit.app ((ComposableTriple.thd D).obj X) ≫
         eqToHom (Functor.congr_obj adj.leftTriple_rightTriple_comp_thd X).symm :=
-  adj.thd_map_tripleAdjunctionUnit_app X
+  map_unit_app_of_comp (ComposableTriple.sndThd_comp_snd (D := D))
+    adj.leftTriple_rightTriple_comp_sndThd adj.leftPair_rightPair_comp_snd
+    adj.leftTriple_rightTriple_comp_thd
+    adj.sndThd_map_tripleAdjunction_unit_app adj.snd_map_pairAdjunction_unit_app X
 
 /-- First projection of the counit of `adj.tripleAdjunction`. -/
 theorem fst_map_tripleAdjunction_counit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
     (ComposableTriple.fst E).map (adj.tripleAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_fst Y) ≫
         adj.loose.counit.app ((ComposableTriple.fst E).obj Y) :=
-  adj.fst_map_tripleAdjunctionCounit_app Y
+  map_counit_app_of_comp (ComposableTriple.fstSnd_comp_fst (D := E))
+    adj.rightTriple_leftTriple_comp_fstSnd adj.rightPair_leftPair_comp_fst
+    adj.rightTriple_leftTriple_comp_fst
+    adj.fstSnd_map_tripleAdjunction_counit_app adj.fst_map_pairAdjunction_counit_app Y
 
 /-- Second projection of the counit of `adj.tripleAdjunction`. -/
 theorem snd_map_tripleAdjunction_counit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
     (ComposableTriple.snd E).map (adj.tripleAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_snd Y) ≫
         adj.loose.counit.app ((ComposableTriple.snd E).obj Y) :=
-  adj.snd_map_tripleAdjunctionCounit_app Y
+  map_counit_app_of_comp (ComposableTriple.fstSnd_comp_snd (D := E))
+    adj.rightTriple_leftTriple_comp_fstSnd adj.rightPair_leftPair_comp_snd
+    adj.rightTriple_leftTriple_comp_snd
+    adj.fstSnd_map_tripleAdjunction_counit_app adj.snd_map_pairAdjunction_counit_app Y
 
 /-- Third projection of the counit of `adj.tripleAdjunction`. -/
 theorem thd_map_tripleAdjunction_counit_app (Y : ComposableTriple.{u₂, v₂, w₂, x₂} E) :
     (ComposableTriple.thd E).map (adj.tripleAdjunction.counit.app Y) =
       eqToHom (Functor.congr_obj adj.rightTriple_leftTriple_comp_thd Y) ≫
         adj.loose.counit.app ((ComposableTriple.thd E).obj Y) :=
-  adj.thd_map_tripleAdjunctionCounit_app Y
+  map_counit_app_of_comp (ComposableTriple.sndThd_comp_snd (D := E))
+    adj.rightTriple_leftTriple_comp_sndThd adj.rightPair_leftPair_comp_snd
+    adj.rightTriple_leftTriple_comp_thd
+    adj.sndThd_map_tripleAdjunction_counit_app adj.snd_map_pairAdjunction_counit_app Y
 
 /-- The unit of `adj.tripleAdjunction` is an isomorphism when the unit of `adj.loose` is an
 isomorphism. -/
 instance isIso_tripleAdjunction_unit [IsIso adj.loose.unit] :
     IsIso adj.tripleAdjunction.unit := by
-  rw [tripleAdjunction, Adjunction.mkOfUnitCounit_unit]
+  dsimp only [tripleAdjunction]
+  rw [Adjunction.mkOfUnitCounit_unit]
   dsimp only [tripleAdjunctionUnit]
   have := ComposableTriple.isIso_natTransOfComm (D := D) (E := D)
     (F₀ := 𝟭 D) (F₀' := F₀ ⋙ G₀) (F₁ := 𝟭 (LooseArrow D)) (F₁' := F₁ ⋙ G₁)
@@ -1058,7 +1030,8 @@ instance isIso_tripleAdjunction_unit [IsIso adj.loose.unit] :
 isomorphism. -/
 instance isIso_tripleAdjunction_counit [IsIso adj.loose.counit] :
     IsIso adj.tripleAdjunction.counit := by
-  rw [tripleAdjunction, Adjunction.mkOfUnitCounit_counit]
+  dsimp only [tripleAdjunction]
+  rw [Adjunction.mkOfUnitCounit_counit]
   dsimp only [tripleAdjunctionCounit]
   have := ComposableTriple.isIso_natTransOfComm (D := E) (E := E)
     (F₀ := G₀ ⋙ F₀) (F₀' := 𝟭 E) (F₁ := G₁ ⋙ F₁) (F₁' := 𝟭 (LooseArrow E))

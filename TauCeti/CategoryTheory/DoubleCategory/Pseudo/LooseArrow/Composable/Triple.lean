@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Composable.Pair
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Composable triples of loose arrows under commuting functors
@@ -455,79 +456,59 @@ theorem ComposableTriple.sndThd_map_natTransOfComm_app (X : ComposableTriple.{u�
       (ComposablePair.natTransOfComm_app_sndCell_heq
         hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt ((ComposableTriple.sndThd D).obj X)).symm)
 
-private theorem pair_natTransOfComm_comp
+private theorem triple_natTransOfComm_comp_eq_id
     {F₀ F₀' : D ⥤ E}
     {F₁ F₁' : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E}
     (hFsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
     (hFtgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀)
     (hFsrc' : F₁' ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀')
     (hFtgt' : F₁' ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀')
-    (τ₀ : F₀ ⟶ F₀') (τ₁ : F₁ ⟶ F₁') (σ₀ : F₀' ⟶ F₀) (σ₁ : F₁' ⟶ F₁)
-    (h₁ : ∀ X, τ₁.app X ≫ σ₁.app X = 𝟙 _)
-    (hτsrc : ∀ X : LooseArrow D,
-      (PseudoDoubleCategory.src E).IsHomLift (τ₀.app X.src) (τ₁.app X))
-    (hτtgt : ∀ X : LooseArrow D,
-      (PseudoDoubleCategory.tgt E).IsHomLift (τ₀.app X.tgt) (τ₁.app X))
-    (hσsrc : ∀ X : LooseArrow D,
-      (PseudoDoubleCategory.src E).IsHomLift (σ₀.app X.src) (σ₁.app X))
-    (hσtgt : ∀ X : LooseArrow D,
-      (PseudoDoubleCategory.tgt E).IsHomLift (σ₀.app X.tgt) (σ₁.app X))
-    (P : ComposablePair.{u₁, v₁, w₁, x₁} D) {X₀ : ComposablePair.{u₂, v₂, w₂, x₂} E}
-    (hX : X₀ = (ComposablePair.mapOfComm hFsrc hFtgt).obj P) :
-    eqToHom hX ≫
-      (ComposablePair.natTransOfComm hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt).app P ≫
-      (ComposablePair.natTransOfComm hFsrc' hFtgt' hFsrc hFtgt σ₀ σ₁ hσsrc hσtgt).app P ≫
-      eqToHom hX.symm = 𝟙 X₀ := by
-  refine ComposablePair.hom_ext_of_fst_snd E ?_ ?_
-  · simp only [Functor.map_comp, Functor.map_id, eqToHom_map]
-    rw [ComposablePair.fst_map_natTransOfComm_app, ComposablePair.fst_map_natTransOfComm_app]
+    (α₀ : F₀ ⟶ F₀') (α₁ : F₁ ⟶ F₁') (β₀ : F₀' ⟶ F₀) (β₁ : F₁' ⟶ F₁)
+    (hαsrc : ∀ X : LooseArrow D, (PseudoDoubleCategory.src E).IsHomLift (α₀.app X.src) (α₁.app X))
+    (hαtgt : ∀ X : LooseArrow D, (PseudoDoubleCategory.tgt E).IsHomLift (α₀.app X.tgt) (α₁.app X))
+    (hβsrc : ∀ X : LooseArrow D, (PseudoDoubleCategory.src E).IsHomLift (β₀.app X.src) (β₁.app X))
+    (hβtgt : ∀ X : LooseArrow D, (PseudoDoubleCategory.tgt E).IsHomLift (β₀.app X.tgt) (β₁.app X))
+    (h₁ : ∀ Y, α₁.app Y ≫ β₁.app Y = 𝟙 _) :
+    ComposableTriple.natTransOfComm hFsrc hFtgt hFsrc' hFtgt' α₀ α₁ hαsrc hαtgt ≫
+      ComposableTriple.natTransOfComm hFsrc' hFtgt' hFsrc hFtgt β₀ β₁ hβsrc hβtgt = 𝟙 _ := by
+  refine NatTrans.ext (funext fun X => ComposableTriple.hom_ext_of_fstSnd_sndThd E ?_ ?_)
+  · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp,
+      CategoryTheory.Functor.map_id]
+    rw [ComposableTriple.fstSnd_map_natTransOfComm_app,
+      ComposableTriple.fstSnd_map_natTransOfComm_app]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [← Category.assoc (τ₁.app _), h₁]
-    simp
-  · simp only [Functor.map_comp, Functor.map_id, eqToHom_map]
-    rw [ComposablePair.snd_map_natTransOfComm_app, ComposablePair.snd_map_natTransOfComm_app]
+    rw [← Category.assoc ((ComposablePair.natTransOfComm ..).app _) _ (eqToHom _),
+      TauCeti.eqToHom_conjugate_eq_id_iff]
+    exact Internal.pair_natTransOfComm_comp_app_eq_id hFsrc hFtgt hFsrc' hFtgt' α₀ α₁ hαsrc hαtgt
+      β₀ β₁ hβsrc hβtgt h₁ _
+  · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp,
+      CategoryTheory.Functor.map_id]
+    rw [ComposableTriple.sndThd_map_natTransOfComm_app,
+      ComposableTriple.sndThd_map_natTransOfComm_app]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [← Category.assoc (τ₁.app _), h₁]
-    simp
+    rw [← Category.assoc ((ComposablePair.natTransOfComm ..).app _) _ (eqToHom _),
+      TauCeti.eqToHom_conjugate_eq_id_iff]
+    exact Internal.pair_natTransOfComm_comp_app_eq_id hFsrc hFtgt hFsrc' hFtgt' α₀ α₁ hαsrc hαtgt
+      β₀ β₁ hβsrc hβtgt h₁ _
 
 /-- `ComposableTriple.natTransOfComm` is an isomorphism whenever `τ₁` is an isomorphism. -/
 theorem ComposableTriple.isIso_natTransOfComm [IsIso τ₁] :
     IsIso (ComposableTriple.natTransOfComm hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt) := by
   have : IsIso τ₀ := isIso_of_isHomLift_src τ₀ τ₁ hτsrc
   have hσsrc : ∀ X : LooseArrow D,
-      (PseudoDoubleCategory.src E).IsHomLift ((inv τ₀).app X.src) ((inv τ₁).app X) := fun X => by
-    rw [NatIso.isIso_inv_app, NatIso.isIso_inv_app]; have := hτsrc X; infer_instance
+      (PseudoDoubleCategory.src E).IsHomLift ((inv τ₀).app X.src) ((inv τ₁).app X) :=
+    Internal.isHomLift_inv_app (PseudoDoubleCategory.src D)
+      (PseudoDoubleCategory.src E) τ₀ τ₁ hτsrc
   have hσtgt : ∀ X : LooseArrow D,
-      (PseudoDoubleCategory.tgt E).IsHomLift ((inv τ₀).app X.tgt) ((inv τ₁).app X) := fun X => by
-    rw [NatIso.isIso_inv_app, NatIso.isIso_inv_app]; have := hτtgt X; infer_instance
+      (PseudoDoubleCategory.tgt E).IsHomLift ((inv τ₀).app X.tgt) ((inv τ₁).app X) :=
+    Internal.isHomLift_inv_app (PseudoDoubleCategory.tgt D)
+      (PseudoDoubleCategory.tgt E) τ₀ τ₁ hτtgt
   refine ⟨⟨ComposableTriple.natTransOfComm hFsrc' hFtgt' hFsrc hFtgt (inv τ₀) (inv τ₁)
     hσsrc hσtgt, ?_, ?_⟩⟩
-  · refine NatTrans.ext (funext fun X => ComposableTriple.hom_ext_of_fstSnd_sndThd E ?_ ?_)
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposableTriple.fstSnd_map_natTransOfComm_app,
-        ComposableTriple.fstSnd_map_natTransOfComm_app]
-      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      exact pair_natTransOfComm_comp hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ (inv τ₀) (inv τ₁)
-        (fun Y => by simp [NatIso.isIso_inv_app]) hτsrc hτtgt hσsrc hσtgt _ _
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposableTriple.sndThd_map_natTransOfComm_app,
-        ComposableTriple.sndThd_map_natTransOfComm_app]
-      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      exact pair_natTransOfComm_comp hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ (inv τ₀) (inv τ₁)
-        (fun Y => by simp [NatIso.isIso_inv_app]) hτsrc hτtgt hσsrc hσtgt _ _
-  · refine NatTrans.ext (funext fun X => ComposableTriple.hom_ext_of_fstSnd_sndThd E ?_ ?_)
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposableTriple.fstSnd_map_natTransOfComm_app,
-        ComposableTriple.fstSnd_map_natTransOfComm_app]
-      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      exact pair_natTransOfComm_comp hFsrc' hFtgt' hFsrc hFtgt (inv τ₀) (inv τ₁) τ₀ τ₁
-        (fun Y => by simp [NatIso.isIso_inv_app]) hσsrc hσtgt hτsrc hτtgt _ _
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposableTriple.sndThd_map_natTransOfComm_app,
-        ComposableTriple.sndThd_map_natTransOfComm_app]
-      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      exact pair_natTransOfComm_comp hFsrc' hFtgt' hFsrc hFtgt (inv τ₀) (inv τ₁) τ₀ τ₁
-        (fun Y => by simp [NatIso.isIso_inv_app]) hσsrc hσtgt hτsrc hτtgt _ _
+  · exact triple_natTransOfComm_comp_eq_id hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ (inv τ₀) (inv τ₁)
+      hτsrc hτtgt hσsrc hσtgt (fun Y => by simp [NatIso.isIso_inv_app])
+  · exact triple_natTransOfComm_comp_eq_id hFsrc' hFtgt' hFsrc hFtgt (inv τ₀) (inv τ₁) τ₀ τ₁
+      hσsrc hσtgt hτsrc hτtgt (fun Y => by simp [NatIso.isIso_inv_app])
 
 end
 

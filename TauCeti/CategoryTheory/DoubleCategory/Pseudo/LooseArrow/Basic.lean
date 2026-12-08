@@ -855,50 +855,6 @@ theorem ComposableTriple.sndThd_comp_fst :
 theorem ComposableTriple.sndThd_comp_snd :
     ComposableTriple.sndThd.{u, v, w, x} D ⋙ ComposablePair.snd D = ComposableTriple.thd D := rfl
 
-/-- Object form of `ComposableTriple.fstSnd_comp_fst`. -/
-theorem ComposableTriple.fstSnd_comp_fst_obj (X : ComposableTriple.{u, v, w, x} D) :
-    (ComposablePair.fst D).obj ((ComposableTriple.fstSnd D).obj X) =
-      (ComposableTriple.fst D).obj X := rfl
-
-/-- Morphism form of `ComposableTriple.fstSnd_comp_fst`. -/
-theorem ComposableTriple.fstSnd_comp_fst_map {X Y : ComposableTriple.{u, v, w, x} D}
-    (φ : X ⟶ Y) :
-    (ComposablePair.fst D).map ((ComposableTriple.fstSnd D).map φ) =
-      (ComposableTriple.fst D).map φ := rfl
-
-/-- Object form of `ComposableTriple.fstSnd_comp_snd`. -/
-theorem ComposableTriple.fstSnd_comp_snd_obj (X : ComposableTriple.{u, v, w, x} D) :
-    (ComposablePair.snd D).obj ((ComposableTriple.fstSnd D).obj X) =
-      (ComposableTriple.snd D).obj X := rfl
-
-/-- Morphism form of `ComposableTriple.fstSnd_comp_snd`. -/
-theorem ComposableTriple.fstSnd_comp_snd_map {X Y : ComposableTriple.{u, v, w, x} D}
-    (φ : X ⟶ Y) :
-    (ComposablePair.snd D).map ((ComposableTriple.fstSnd D).map φ) =
-      (ComposableTriple.snd D).map φ := rfl
-
-/-- Object form of `ComposableTriple.sndThd_comp_fst`. -/
-theorem ComposableTriple.sndThd_comp_fst_obj (X : ComposableTriple.{u, v, w, x} D) :
-    (ComposablePair.fst D).obj ((ComposableTriple.sndThd D).obj X) =
-      (ComposableTriple.snd D).obj X := rfl
-
-/-- Morphism form of `ComposableTriple.sndThd_comp_fst`. -/
-theorem ComposableTriple.sndThd_comp_fst_map {X Y : ComposableTriple.{u, v, w, x} D}
-    (φ : X ⟶ Y) :
-    (ComposablePair.fst D).map ((ComposableTriple.sndThd D).map φ) =
-      (ComposableTriple.snd D).map φ := rfl
-
-/-- Object form of `ComposableTriple.sndThd_comp_snd`. -/
-theorem ComposableTriple.sndThd_comp_snd_obj (X : ComposableTriple.{u, v, w, x} D) :
-    (ComposablePair.snd D).obj ((ComposableTriple.sndThd D).obj X) =
-      (ComposableTriple.thd D).obj X := rfl
-
-/-- Morphism form of `ComposableTriple.sndThd_comp_snd`. -/
-theorem ComposableTriple.sndThd_comp_snd_map {X Y : ComposableTriple.{u, v, w, x} D}
-    (φ : X ⟶ Y) :
-    (ComposablePair.snd D).map ((ComposableTriple.sndThd D).map φ) =
-      (ComposableTriple.thd D).map φ := rfl
-
 /-- Morphisms in `ComposableTriple D` are equal when their three projections agree. -/
 theorem ComposableTriple.hom_ext_of_proj {X Y : ComposableTriple.{u, v, w, x} D}
     {φ ψ : X ⟶ Y}
@@ -921,9 +877,9 @@ theorem ComposableTriple.hom_ext_of_fstSnd_sndThd {X Y : ComposableTriple.{u, v,
     (hsndThd : (ComposableTriple.sndThd D).map φ = (ComposableTriple.sndThd D).map ψ) :
     φ = ψ :=
   ComposableTriple.hom_ext_of_proj D
-    (by rw [← ComposableTriple.fstSnd_comp_fst_map, hfstSnd, ComposableTriple.fstSnd_comp_fst_map])
-    (by rw [← ComposableTriple.fstSnd_comp_snd_map, hfstSnd, ComposableTriple.fstSnd_comp_snd_map])
-    (by rw [← ComposableTriple.sndThd_comp_snd_map, hsndThd, ComposableTriple.sndThd_comp_snd_map])
+    (congrArg (ComposablePair.fst D).map hfstSnd)
+    (congrArg (ComposablePair.snd D).map hfstSnd)
+    (congrArg (ComposablePair.snd D).map hsndThd)
 
 end TripleCategory
 

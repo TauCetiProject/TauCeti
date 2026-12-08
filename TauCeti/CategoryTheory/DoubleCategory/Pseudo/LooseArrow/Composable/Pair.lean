@@ -85,6 +85,20 @@ end LiftHelpers
 
 namespace Internal
 
+/-- If `τ₀` and `τ₁` are isomorphisms and `τ₁` lifts `τ₀` along projections `π` and `π'`, then
+`inv τ₁` lifts `inv τ₀` componentwise. -/
+theorem isHomLift_inv_app
+    {C₁ : Type*} [Category* C₁] {D₁ : Type*} [Category* D₁]
+    {C₂ : Type*} [Category* C₂] {D₂ : Type*} [Category* D₂]
+    (π : C₁ ⥤ D₁) (π' : C₂ ⥤ D₂)
+    {F₀ F₀' : D₁ ⥤ D₂} {F₁ F₁' : C₁ ⥤ C₂}
+    (τ₀ : F₀ ⟶ F₀') (τ₁ : F₁ ⟶ F₁') [IsIso τ₀] [IsIso τ₁]
+    (hτ : ∀ X : C₁, π'.IsHomLift (τ₀.app (π.obj X)) (τ₁.app X)) (X : C₁) :
+    π'.IsHomLift ((inv τ₀).app (π.obj X)) ((inv τ₁).app X) := by
+  rw [NatIso.isIso_inv_app, NatIso.isIso_inv_app]
+  have := hτ X
+  infer_instance
+
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
 
@@ -102,12 +116,8 @@ def mapOfCommCell
   (F₁.map φ₀).cell.castEndpoints
     (Functor.congr_obj hFsrc X₀) (Functor.congr_obj hFtgt X₀)
     (Functor.congr_obj hFsrc Y₀) (Functor.congr_obj hFtgt Y₀)
-    ((conj_eqToHom_iff_heq _ _
-      (Functor.congr_obj hFsrc X₀) (Functor.congr_obj hFsrc Y₀)).mp
-      (Functor.congr_hom hFsrc φ₀))
-    ((conj_eqToHom_iff_heq _ _
-      (Functor.congr_obj hFtgt X₀) (Functor.congr_obj hFtgt Y₀)).mp
-      (Functor.congr_hom hFtgt φ₀))
+    (Functor.hcongr_hom hFsrc φ₀)
+    (Functor.hcongr_hom hFtgt φ₀)
 
 /-- `mapOfCommCell` agrees heterogeneously with `(F₁.map φ₀).cell`. -/
 theorem mapOfCommCell_heq
@@ -146,14 +156,10 @@ theorem mapOfComm_cell_comp
     (Functor.congr_obj hFsrc Y₀) (Functor.congr_obj hFtgt Y₀)
     (Functor.congr_obj hFsrc Z₀) (Functor.congr_obj hFtgt Z₀)
     (Loose.cast_heq _ _ _).symm (Loose.cast_heq _ _ _).symm (Loose.cast_heq _ _ _).symm
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFsrc X₀) (Functor.congr_obj hFsrc Y₀)).mp
-      (Functor.congr_hom hFsrc φ₀))
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFtgt X₀) (Functor.congr_obj hFtgt Y₀)).mp
-      (Functor.congr_hom hFtgt φ₀))
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFsrc Y₀) (Functor.congr_obj hFsrc Z₀)).mp
-      (Functor.congr_hom hFsrc ψ₀))
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFtgt Y₀) (Functor.congr_obj hFtgt Z₀)).mp
-      (Functor.congr_hom hFtgt ψ₀))
+    (Functor.hcongr_hom hFsrc φ₀)
+    (Functor.hcongr_hom hFtgt φ₀)
+    (Functor.hcongr_hom hFsrc ψ₀)
+    (Functor.hcongr_hom hFtgt ψ₀)
     (mapOfCommCell_heq hFsrc hFtgt φ₀).symm (mapOfCommCell_heq hFsrc hFtgt ψ₀).symm
     rfl rfl rfl rfl
 
@@ -173,12 +179,10 @@ theorem mapOfComm_comp_cell_heq
     (hc₁ : c₁ ≍ (G₁.map (π₂.map (M.map φ))).cell)
     (hc₂ : c₂ ≍ ((F₁ ⋙ G₁).map (π₁.map φ)).cell) :
     c₁ ≍ c₂ := by
-  have hG := congrArg G₁.map (Functor.congr_hom hM φ)
-  simp only [Functor.comp_map, Functor.map_comp, eqToHom_map] at hG
   have hcell := hom_cell_heq_of_heq
     (congrArg G₁.obj (Functor.congr_obj hM X))
     (congrArg G₁.obj (Functor.congr_obj hM Y))
-    ((conj_eqToHom_iff_heq' _ _ _ _).mp hG)
+    (Functor.hcongr_hom (congrArg (fun F => F ⋙ G₁) hM) φ)
   exact (hc₁.trans hcell).trans hc₂.symm
 
 /-- Transport the cell of `τ₁.app X₀` to frames `(τ₀.app X₀.src, τ₀.app X₀.tgt)` along
@@ -252,10 +256,8 @@ theorem natTransOfComm_cell_naturality
     (Functor.congr_obj hFsrc Y₀).symm (Functor.congr_obj hFtgt Y₀).symm
     (Functor.congr_obj hFsrc' Y₀).symm (Functor.congr_obj hFtgt' Y₀).symm
     (Loose.cast_heq _ _ _) (Loose.cast_heq _ _ _) (Loose.cast_heq _ _ _)
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFsrc X₀) (Functor.congr_obj hFsrc Y₀)).mp
-      (Functor.congr_hom hFsrc φ₀)).symm
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFtgt X₀) (Functor.congr_obj hFtgt Y₀)).mp
-      (Functor.congr_hom hFtgt φ₀)).symm
+    (Functor.hcongr_hom hFsrc φ₀).symm
+    (Functor.hcongr_hom hFtgt φ₀).symm
     ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFsrc Y₀) (Functor.congr_obj hFsrc' Y₀)).mp
       (@IsHomLift.fac' _ _ _ _ (PseudoDoubleCategory.src E) _ _ _ _
         (τ₀.app Y₀.src) (τ₁.app Y₀) (hτsrc Y₀))).symm
@@ -276,10 +278,8 @@ theorem natTransOfComm_cell_naturality
     ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFtgt X₀) (Functor.congr_obj hFtgt' X₀)).mp
       (@IsHomLift.fac' _ _ _ _ (PseudoDoubleCategory.tgt E) _ _ _ _
         (τ₀.app X₀.tgt) (τ₁.app X₀) (hτtgt X₀))).symm
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFsrc' X₀) (Functor.congr_obj hFsrc' Y₀)).mp
-      (Functor.congr_hom hFsrc' φ₀)).symm
-    ((conj_eqToHom_iff_heq _ _ (Functor.congr_obj hFtgt' X₀) (Functor.congr_obj hFtgt' Y₀)).mp
-      (Functor.congr_hom hFtgt' φ₀)).symm
+    (Functor.hcongr_hom hFsrc' φ₀).symm
+    (Functor.hcongr_hom hFtgt' φ₀).symm
     (natTransOfCommCell_heq hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt X₀)
     (mapOfCommCell_heq hFsrc' hFtgt' φ₀)
     rfl rfl rfl rfl
@@ -403,14 +403,8 @@ theorem ComposablePair.mapOfComm_comp_fst :
       (ComposablePair.mapOfComm_obj_fstLoose_heq hFsrc hFtgt X)
   refine Functor.hext hobj (fun X Y φ => ?_)
   exact LooseArrow.hom_hext (hobj X) (hobj Y)
-    ((conj_eqToHom_iff_heq _ _
-        (Functor.congr_obj hFsrc ((ComposablePair.fst D).obj X))
-        (Functor.congr_obj hFsrc ((ComposablePair.fst D).obj Y))).mp
-      (Functor.congr_hom hFsrc ((ComposablePair.fst D).map φ))).symm
-    ((conj_eqToHom_iff_heq _ _
-        (Functor.congr_obj hFtgt ((ComposablePair.fst D).obj X))
-        (Functor.congr_obj hFtgt ((ComposablePair.fst D).obj Y))).mp
-      (Functor.congr_hom hFtgt ((ComposablePair.fst D).map φ))).symm
+    (Functor.hcongr_hom hFsrc ((ComposablePair.fst D).map φ)).symm
+    (Functor.hcongr_hom hFtgt ((ComposablePair.fst D).map φ)).symm
     (ComposablePair.mapOfComm_map_fstCell_heq hFsrc hFtgt φ)
 
 /-- `ComposablePair.mapOfComm` commutes strictly with `snd`. -/
@@ -426,14 +420,8 @@ theorem ComposablePair.mapOfComm_comp_snd :
       (ComposablePair.mapOfComm_obj_sndLoose_heq hFsrc hFtgt X)
   refine Functor.hext hobj (fun X Y φ => ?_)
   exact LooseArrow.hom_hext (hobj X) (hobj Y)
-    ((conj_eqToHom_iff_heq _ _
-        (Functor.congr_obj hFsrc ((ComposablePair.snd D).obj X))
-        (Functor.congr_obj hFsrc ((ComposablePair.snd D).obj Y))).mp
-      (Functor.congr_hom hFsrc ((ComposablePair.snd D).map φ))).symm
-    ((conj_eqToHom_iff_heq _ _
-        (Functor.congr_obj hFtgt ((ComposablePair.snd D).obj X))
-        (Functor.congr_obj hFtgt ((ComposablePair.snd D).obj Y))).mp
-      (Functor.congr_hom hFtgt ((ComposablePair.snd D).map φ))).symm
+    (Functor.hcongr_hom hFsrc ((ComposablePair.snd D).map φ)).symm
+    (Functor.hcongr_hom hFtgt ((ComposablePair.snd D).map φ)).symm
     (ComposablePair.mapOfComm_map_sndCell_heq hFsrc hFtgt φ)
 
 end Map
@@ -616,33 +604,47 @@ theorem ComposablePair.snd_map_natTransOfComm_app (X : ComposablePair.{u₁, v�
         (hτtgt ((ComposablePair.snd D).obj X)))).symm
     (ComposablePair.natTransOfComm_app_sndCell_heq hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt X)
 
+/-- Pointwise composition of two `ComposablePair.natTransOfComm` transformations is the identity
+whenever the underlying loose-arrow transformations compose to the identity. -/
+theorem Internal.pair_natTransOfComm_comp_app_eq_id
+    (σ₀ : F₀' ⟶ F₀) (σ₁ : F₁' ⟶ F₁)
+    (hσsrc : ∀ X : LooseArrow D,
+      (PseudoDoubleCategory.src E).IsHomLift (σ₀.app X.src) (σ₁.app X))
+    (hσtgt : ∀ X : LooseArrow D,
+      (PseudoDoubleCategory.tgt E).IsHomLift (σ₀.app X.tgt) (σ₁.app X))
+    (h₁ : ∀ X, τ₁.app X ≫ σ₁.app X = 𝟙 _)
+    (P : ComposablePair.{u₁, v₁, w₁, x₁} D) :
+    (ComposablePair.natTransOfComm hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt).app P ≫
+      (ComposablePair.natTransOfComm hFsrc' hFtgt' hFsrc hFtgt σ₀ σ₁ hσsrc hσtgt).app P =
+      𝟙 ((ComposablePair.mapOfComm hFsrc hFtgt).obj P) := by
+  refine ComposablePair.hom_ext_of_fst_snd E ?_ ?_
+  · simp only [Functor.map_comp, Functor.map_id]
+    rw [ComposablePair.fst_map_natTransOfComm_app, ComposablePair.fst_map_natTransOfComm_app]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    rw [← Category.assoc (τ₁.app _), h₁]
+    simp
+  · simp only [Functor.map_comp, Functor.map_id]
+    rw [ComposablePair.snd_map_natTransOfComm_app, ComposablePair.snd_map_natTransOfComm_app]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    rw [← Category.assoc (τ₁.app _), h₁]
+    simp
+
 /-- `ComposablePair.natTransOfComm` is an isomorphism whenever `τ₁` is an isomorphism. -/
 theorem ComposablePair.isIso_natTransOfComm [IsIso τ₁] :
     IsIso (ComposablePair.natTransOfComm hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt) := by
   have : IsIso τ₀ := isIso_of_isHomLift_src τ₀ τ₁ hτsrc
+  have hσsrc := Internal.isHomLift_inv_app (PseudoDoubleCategory.src D)
+    (PseudoDoubleCategory.src E) τ₀ τ₁ hτsrc
+  have hσtgt := Internal.isHomLift_inv_app (PseudoDoubleCategory.tgt D)
+    (PseudoDoubleCategory.tgt E) τ₀ τ₁ hτtgt
   refine ⟨⟨ComposablePair.natTransOfComm hFsrc' hFtgt' hFsrc hFtgt (inv τ₀) (inv τ₁)
-    (fun X => by
-      rw [NatIso.isIso_inv_app, NatIso.isIso_inv_app]
-      have := hτsrc X
-      infer_instance)
-    (fun X => by
-      rw [NatIso.isIso_inv_app, NatIso.isIso_inv_app]
-      have := hτtgt X
-      infer_instance), ?_, ?_⟩⟩
-  · refine NatTrans.ext (funext fun X => ComposablePair.hom_ext_of_fst_snd E ?_ ?_)
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposablePair.fst_map_natTransOfComm_app, ComposablePair.fst_map_natTransOfComm_app]
-      simp [NatIso.isIso_inv_app]
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposablePair.snd_map_natTransOfComm_app, ComposablePair.snd_map_natTransOfComm_app]
-      simp [NatIso.isIso_inv_app]
-  · refine NatTrans.ext (funext fun X => ComposablePair.hom_ext_of_fst_snd E ?_ ?_)
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposablePair.fst_map_natTransOfComm_app, ComposablePair.fst_map_natTransOfComm_app]
-      simp [NatIso.isIso_inv_app]
-    · simp only [NatTrans.comp_app, NatTrans.id_app, Functor.map_comp, Functor.map_id]
-      rw [ComposablePair.snd_map_natTransOfComm_app, ComposablePair.snd_map_natTransOfComm_app]
-      simp [NatIso.isIso_inv_app]
+    hσsrc hσtgt, ?_, ?_⟩⟩
+  · exact NatTrans.ext (funext fun X =>
+      Internal.pair_natTransOfComm_comp_app_eq_id hFsrc hFtgt hFsrc' hFtgt' τ₀ τ₁ hτsrc hτtgt
+        (inv τ₀) (inv τ₁) hσsrc hσtgt (fun Y => by simp [NatIso.isIso_inv_app]) X)
+  · exact NatTrans.ext (funext fun X =>
+      Internal.pair_natTransOfComm_comp_app_eq_id hFsrc' hFtgt' hFsrc hFtgt (inv τ₀) (inv τ₁)
+        hσsrc hσtgt τ₀ τ₁ hτsrc hτtgt (fun Y => by simp [NatIso.isIso_inv_app]) X)
 
 end
 
