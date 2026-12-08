@@ -36,6 +36,8 @@ integral kernels, be read as estimates in `lp`.
 * `MeasureTheory.eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count`: a function dominated on each
   set of a countable family of sets of measure at most `M` by the terms of a sequence `g` has
   `L^p` seminorm on their union at most `M ^ (1 / p)` times the `ℓ^p` norm of `g`.
+* `TauCeti.tsum_eNorm_rpow_eq_ofReal`: for summable `‖h ·‖ ^ s`, the extended sum
+  `∑' x, ‖h x‖ₑ ^ s` is the real sum; it transfers `ℓ^p` bounds in `ℝ≥0∞` to real sums.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
 -/
 
@@ -172,6 +174,18 @@ theorem eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count {β ε' : Type*} [Meas
       _ = M * ∑' j, ‖g j‖ₑ ^ p.toReal := ENNReal.tsum_mul_left
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- If `‖h ·‖ ^ s` is summable for some `s ≥ 0`, the extended sum `∑' x, ‖h x‖ₑ ^ s` is its real
+sum viewed as an extended real. -/
+theorem tsum_eNorm_rpow_eq_ofReal {ι X : Type*} [SeminormedAddGroup X] {h : ι → X} {s : ℝ}
+    (hs : 0 ≤ s) (hh : Summable fun x ↦ ‖h x‖ ^ s) :
+    ∑' x, ‖h x‖ₑ ^ s = ENNReal.ofReal (∑' x, ‖h x‖ ^ s) := by
+  rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hh]
+  simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs]
+
+end TauCeti
 
 namespace lp
 
