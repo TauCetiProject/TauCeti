@@ -64,6 +64,8 @@ involution, and it lives downstream in
   `TauCeti.coeff_schurPoly_partWeight` reads it at the exponent of a partition.
 * `TauCeti.eval_diagramSchurPoly`: evaluating a Schur polynomial sums the monomials of its
   tableaux.
+* `TauCeti.aeval_pow_diagramSchurPoly`: the principal specialization `xᵢ = qⁱ` of a Schur
+  polynomial sums `q ^ (sum of the entries)` over its tableaux.
 * `TauCeti.eval_one_diagramSchurPoly_eq_card_boundedSSYT` and
   `TauCeti.eval_one_schurPoly_eq_card_boundedSSYT`: evaluating at one counts the bounded
   tableaux.
@@ -125,6 +127,17 @@ theorem sum_weight (T : BoundedSSYT N μ) : ∑ i, weight T i = μ.card := by
   rw [Fin.sum_univ_eq_sum_range fun i => SemistandardYoungTableau.content T.val i]
   exact SemistandardYoungTableau.sum_content_eq_card fun c hc =>
     entry_lt T ((YoungDiagram.mem_cells _).mp hc)
+
+/-- The weight of a bounded tableau records its entries with multiplicity: for any function `f` of
+the letters, `∏ᵢ f i ^ (weight T i)` is the product of `f` over the entries of `T`, cell by
+cell. -/
+theorem prod_pow_weight {M : Type*} [CommMonoid M] (T : BoundedSSYT N μ) (f : ℕ → M) :
+    ∏ i : Fin N, f i ^ weight T i = ∏ c ∈ μ.cells, f (T.val c.1 c.2) := by
+  simp only [weight_apply]
+  rw [Fin.prod_univ_eq_prod_range fun i => f i ^ SemistandardYoungTableau.content T.val i,
+    ← prod_fiberwise_of_maps_to' (t := range N) (fun c hc =>
+      mem_range.2 (entry_lt T ((YoungDiagram.mem_cells _).mp hc))) f]
+  exact prod_congr rfl fun i _ => by rw [prod_const, SemistandardYoungTableau.content_apply]
 
 /-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
 `μ`. -/
@@ -216,6 +229,18 @@ theorem eval_diagramSchurPoly (y : Fin N → R) :
   refine Finset.sum_congr rfl fun T _ => ?_
   rw [eval_monomial, one_mul]
   exact Finsupp.prod_fintype _ _ fun _ => pow_zero _
+
+/-- **The principal specialization of a Schur polynomial** is the generating function of its
+tableaux by the sum of their entries: at `xᵢ = qⁱ`, the Schur polynomial `s_μ` in `N` variables
+is the sum of `q ^ (∑_(c ∈ μ) T c)` over the semistandard tableaux `T` of shape `μ` in the alphabet
+`{0, …, N - 1}`. -/
+theorem aeval_pow_diagramSchurPoly {A : Type*} [CommSemiring A] [Algebra R A] (q : A) :
+    aeval (fun i : Fin N => q ^ (i : ℕ)) (diagramSchurPoly N R μ)
+      = ∑ T : BoundedSSYT N μ, q ^ ∑ c ∈ μ.cells, T.val c.1 c.2 := by
+  rw [diagramSchurPoly, map_sum]
+  refine Finset.sum_congr rfl fun T _ => ?_
+  rw [aeval_monomial, map_one, one_mul, Finsupp.prod_fintype _ _ fun _ => pow_zero _,
+    BoundedSSYT.prod_pow_weight T (q ^ ·), prod_pow_eq_pow_sum]
 
 /-- **A Schur polynomial evaluated at one counts bounded semistandard tableaux.**  Every monomial
 in the tableau generating function contributes one, so the value is the cardinality of
