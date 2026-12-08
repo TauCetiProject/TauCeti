@@ -95,8 +95,10 @@ theorem integral_compPMap_spectralIntegral (P : ProjValMeasure X H)
       P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy.2⟩ := by
     simpa only [hv] using
       P.spectralIntegral_apply_spectralIntegral_apply b.measurable hf ⟨x, hx⟩ (hmem ⟨x, hx⟩)
-  exact hp.trans (LinearPMap.domRestrict_apply
-    (f := P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf))
-    (S := (P.spectralIntegral f hf).domain) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl).symm
+  have hr : (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domRestrict
+      (P.spectralIntegral f hf).domain ⟨x, hy⟩ =
+        P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy.2⟩ :=
+    LinearPMap.domRestrict_apply rfl
+  exact hp.trans hr.symm
 
 end TauCeti.ProjValMeasure
