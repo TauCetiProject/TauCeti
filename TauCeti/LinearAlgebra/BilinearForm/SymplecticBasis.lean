@@ -299,7 +299,8 @@ theorem IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair {m : ℕ}
     hB.apply_cons_cons_eq_J hfe hc hec hfc
   have hli : LinearIndependent K d := B.linearIndependent_of_apply_eq_J hd
   have hcard : Fintype.card (Fin (m + 1) ⊕ Fin (m + 1)) = finrank K V := by
-    rw [← hB.finrank_orthogonal_span_pair_add_two hfe, finrank_eq_card_basis c]
+    rw [← hB.finrank_orthogonal_span_pair_add_two
+        (by rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]; simp), finrank_eq_card_basis c]
     simp only [Fintype.card_sum, Fintype.card_fin]
     omega
   exact ⟨basisOfLinearIndependentOfCardEqFinrank hli hcard,
@@ -334,7 +335,9 @@ private theorem exists_basis_apply_eq_J_of_iSup_eq_top_aux (n : ℕ) :
   have hfe : B f e = 1 := by rw [hf_def]; simp [inv_mul_cancel₀ hwe]
   -- Apply the induction hypothesis to the orthogonal complement of `span {e, f}`.
   set Z := B.orthogonal (span K {e, f})
-  have hZn : finrank K Z + 2 = n := hn ▸ hB.finrank_orthogonal_span_pair_add_two hfe
+  have hZn : finrank K Z + 2 = n :=
+    hn ▸ hB.finrank_orthogonal_span_pair_add_two
+      (by rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]; simp)
   obtain ⟨m, c, hc, hcW⟩ := ih (finrank K Z) (by omega) Z rfl (B.restrict Z)
     (fun z => hB.self_eq_zero z) (hB.restrict_nondegenerate_orthogonal_span_pair hfe hnd)
     (fun j => (W j).comap Z.subtype) σ hσ

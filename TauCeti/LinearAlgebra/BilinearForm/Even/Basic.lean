@@ -88,7 +88,7 @@ theorem IsSymm.exists_binary_orthogonal_decomposition [Free R M] [Module.Finite 
     have hdouble := B.orthogonal_orthogonal_of_isCompl hB.isRefl
       (LinearMap.IsPerfPair.separatingRight (p := B) inferInstance) S hc
     have : (B.restrict T).IsPerfPair :=
-      B.isPerfPair_restrict_of_isCompl_orthogonal hB T (by rw [hdouble]; exact hc.symm)
+      B.isPerfPair_restrict_of_isCompl_orthogonal T (by rw [hdouble]; exact hc.symm)
     have hsmall : finrank R T < n := by
       have hrank := (S.prodEquivOfIsCompl T hc).finrank_eq
       have hSrank : finrank R S = 2 := by simpa using Module.finrank_eq_card_basis c
