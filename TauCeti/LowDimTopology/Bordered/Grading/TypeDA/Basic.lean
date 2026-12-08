@@ -342,7 +342,7 @@ theorem IsGraded.boxCoeff_mem_homogeneousMatrices_bisetProduct [SMulCommClass GB
       (fun p ↦ BisetProduct.mk GA (gr p.1) (grN p.2)) l :=
   hP.boxCoeff_mem_homogeneousMatrices hN BisetProduct.mk_op_smul
     (fun h u t ↦ (BisetProduct.smul_mk h u t).symm)
-    fun u t ↦ by rw [← BisetProduct.mk_op_smul, hl, BisetProduct.smul_mk]
+    fun u ↦ BisetProduct.mk_smul_of_op_smul_eq (hl u)
 
 end BoxTypeD
 

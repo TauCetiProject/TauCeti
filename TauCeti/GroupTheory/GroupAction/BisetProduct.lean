@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Logic.Equiv.Defs
+import Mathlib.Algebra.Group.Action.Prod
+import Mathlib.Algebra.Group.Equiv.Opposite
+import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
 # Balanced products of bisets
@@ -43,7 +46,9 @@ degree `1`, to `gr x` (`TauCeti.BisetProduct.lid_mk`).
 
 `TauCeti.BalancedProduct` is the analogous quotient of `E × A` for two *left* `G`-sets, by the
 diagonal action. A biset carries its right action as an action of `Gᵐᵒᵖ`, so `U × W` has no
-diagonal `G`-action to quotient by, and the relation is written out here instead.
+diagonal `G`-action; the relation is instead the orbit relation of the action
+`g • (u, w) = (u · g⁻¹, g • w)`, which turns the right action into a left one through
+`MulEquiv.inv'` without making it an instance on `U`.
 
 ## Main definitions
 
@@ -73,16 +78,21 @@ namespace TauCeti
 
 variable (G : Type*) [Group G] (U W : Type*) [MulAction Gᵐᵒᵖ U] [MulAction G W]
 
-/-- The relation identifying `(u · g, w)` with `(u, g • w)`, where `u · g = op g • u`. -/
-private def bisetProductSetoid : Setoid (U × W) where
-  r p q := ∃ g : G, op g • q.1 = p.1 ∧ q.2 = g • p.2
-  iseqv := by
-    refine ⟨fun p ↦ ⟨1, by simp, by simp⟩, ?_, ?_⟩
-    · rintro p q ⟨g, h₁, h₂⟩
-      exact ⟨g⁻¹, by rw [← h₁, smul_smul, ← op_mul, mul_inv_cancel, op_one, one_smul],
-        by rw [h₂, inv_smul_smul]⟩
-    · rintro p q r ⟨g, h₁, h₂⟩ ⟨k, h₃, h₄⟩
-      exact ⟨k * g, by rw [op_mul, mul_smul, h₃, h₁], by rw [h₄, h₂, mul_smul]⟩
+/-- The relation identifying `(u · g, w)` with `(u, g • w)`, where `u · g = op g • u`: the orbit
+relation of the action `g • (u, w) = (u · g⁻¹, g • w)` of `G` on `U × W`. -/
+private def bisetProductSetoid : Setoid (U × W) :=
+  letI : MulAction G U := MulAction.compHom U (MulEquiv.inv' G).toMonoidHom
+  MulAction.orbitRel G (U × W)
+
+variable {G U W} in
+private theorem bisetProductSetoid_iff {p q : U × W} :
+    bisetProductSetoid G U W p q ↔ ∃ g : G, op g • q.1 = p.1 ∧ q.2 = g • p.2 := by
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k⁻¹, congrArg Prod.fst hk, eq_inv_smul_iff.mpr (congrArg Prod.snd hk)⟩,
+    fun ⟨g, h₁, h₂⟩ ↦ ⟨g⁻¹, Prod.ext ?_ ?_⟩⟩
+  · change op g⁻¹⁻¹ • q.1 = p.1
+    rw [inv_inv, h₁]
+  · change g⁻¹ • q.2 = p.2
+    rw [h₂, inv_smul_smul]
 
 /-- The **balanced product** `U ×_G W` of a right `G`-set `U`, whose right action is written as a
 left action of `Gᵐᵒᵖ`, and a left `G`-set `W`: the quotient of `U × W` by the relation
@@ -104,12 +114,12 @@ variable {G}
 -/
 @[simp]
 theorem mk_op_smul (g : G) (u : U) (w : W) : mk G (op g • u) w = mk G u (g • w) :=
-  Quotient.sound ⟨g, rfl, rfl⟩
+  Quotient.sound (bisetProductSetoid_iff.mpr ⟨g, rfl, rfl⟩)
 
 /-- Two pairs have the same class exactly when they differ by the balancing relation. -/
 theorem mk_eq_mk_iff {u u' : U} {w w' : W} :
     mk G u w = mk G u' w' ↔ ∃ g : G, op g • u' = u ∧ w' = g • w :=
-  Quotient.eq
+  Quotient.eq.trans bisetProductSetoid_iff
 
 /-- Every element of the balanced product is the class of a pair. -/
 theorem mk_surjective : Function.Surjective (Function.uncurry (mk G) : U × W → _) :=
@@ -132,7 +142,7 @@ variable {V : Type*} (π : U → W → V) (hπ : ∀ (g : G) u w, π (op g • u
 -/
 def lift : BisetProduct G U W → V :=
   Quotient.lift (fun p ↦ π p.1 p.2) fun p q hpq ↦ by
-    obtain ⟨g, h₁, h₂⟩ := hpq
+    obtain ⟨g, h₁, h₂⟩ := bisetProductSetoid_iff.mp hpq
     simp only [← h₁, hπ, h₂]
 
 @[simp]
@@ -163,6 +173,12 @@ instance : SMul H (BisetProduct G U W) where
 @[simp]
 theorem smul_mk (h : H) (u : U) (w : W) : h • mk G u w = mk G (h • u) w :=
   (rfl)
+
+/-- An element `h` acting on `u` as `g` does from the right moves across the balanced product: if
+`u · g = h • u` then `⟦u, g • w⟧ = h • ⟦u, w⟧`. -/
+theorem mk_smul_of_op_smul_eq {g : G} {h : H} {u : U} (hgh : op g • u = h • u) (w : W) :
+    mk G u (g • w) = h • mk G u w := by
+  rw [← mk_op_smul, hgh, smul_mk]
 
 /-- The left action on the balanced product induced by a left action on `U` commuting with the
 right action of `G`. -/

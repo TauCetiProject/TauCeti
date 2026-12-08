@@ -295,7 +295,7 @@ theorem IsGraded.boxTypeDA_bisetProduct [SMulCommClass GB GAᵐᵒᵖ U] [SMulCo
   hP.boxTypeDA hQ hdB hPK BisetProduct.mk_op_smul
     (fun h u w ↦ (BisetProduct.smul_mk h u w).symm)
     (fun c u w ↦ (BisetProduct.op_smul_mk (op c) u w).symm)
-    (fun u w ↦ by rw [← BisetProduct.mk_op_smul, hl, BisetProduct.smul_mk])
+    (fun u ↦ BisetProduct.mk_smul_of_op_smul_eq (hl u))
     fun c v ↦ smul_comm lB (op c) v
 
 end BoxTypeDA
