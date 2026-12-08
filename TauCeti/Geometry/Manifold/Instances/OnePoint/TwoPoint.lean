@@ -14,23 +14,24 @@ import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 /-!
 # The two-point orbit map of the Möbius action and the first-jet chart
 
-Over an algebraically closed proper normed field `𝕜`, such as `ℂ`, the group `PSL(2, 𝕜)` acts
-simply transitively on ordered triples of distinct points of the projective line `OnePoint 𝕜`
-(`OnePoint.pslHomeomorphDistinctTriples`), and transitively on ordered pairs of distinct points.
-This file studies the orbit map `g ↦ (g • x, g • y)` of a pair of distinct points, whose fibres are
-the cosets of the two-point stabilizer, and its chart near `(0, ∞)` given by first jets.
+Over a proper nontrivially normed field `𝕜`, the group `PSL(2, 𝕜)` acts transitively on ordered
+pairs of distinct points of the projective line `OnePoint 𝕜`. This file studies the orbit map
+`g ↦ (g • x, g • y)` of a pair of distinct points, whose fibres are the cosets of the two-point
+stabilizer, and, over an algebraically closed such field such as `ℂ`, its chart near `(0, ∞)`
+given by first jets.
 
 * **The two-point orbit map.** For distinct `x` and `y`, the orbit map `g ↦ (g • x, g • y)` of
   `PSL(2, 𝕜)` on `OnePoint 𝕜 × OnePoint 𝕜` has image the pairs of distinct points
   (`OnePoint.range_psl_smul_prod`). It is trivial, with fibre the stabilizer of `(x, y)`, over the
   open set of the pairs `(p, q)` of distinct points both different from a third point `r`
   (`OnePoint.pslPairOrbitMapTrivialization`). This is the chart `TauCeti.orbitMapTrivialization` of
-  the section `(p, q) ↦ T_(p, r, q) h⁻¹`, where `h` carries `0` and `∞` to `x` and `y` and
-  `T_(p, r, q)` carries `(0, 1, ∞)` to `(p, r, q)`. Every pair of distinct points avoids some third
-  point, so these trivializations cover the pairs of distinct points
-  (`OnePoint.exists_mem_pslPairOrbitMapTrivialization_baseSet`). The stabilizer of `(0, ∞)` is
-  the group `𝕜ˣ` of dilations, as a topological group
-  (`OnePoint.pslStabilizerZeroInftyContinuousMulEquiv`).
+  the section `(p, q) ↦ k⁻¹ τ_a λ_(b - a)⁻¹ h⁻¹`, where `h` carries `0` and `∞` to `x` and `y`, `k`
+  carries `r` to `∞`, `a` and `b` are the finite points `k • p` and `k • q`, `τ_a` is the
+  translation by `a` and `λ_c` is the lower transvection `z ↦ z / (c z + 1)`. No square root is
+  chosen. Every pair of distinct points avoids some third point, so these trivializations cover
+  the pairs of distinct points (`OnePoint.exists_mem_pslPairOrbitMapTrivialization_baseSet`). Over
+  an algebraically closed field, the stabilizer of `(0, ∞)` is the group `𝕜ˣ` of dilations, as a
+  topological group (`OnePoint.pslStabilizerZeroInftyContinuousMulEquiv`).
 * **The first-jet chart.** A Möbius transformation `g` sending `0` to a finite point `p` is
   determined by `p`, its derivative `v` at `0` and the image `q = g • ∞ ≠ p`
   (`OnePoint.existsUnique_pgl_smul_zero_infty_mfderiv_eq`). On the open set of such `g`, the map
@@ -119,71 +120,109 @@ private theorem isOpen_setOf_ne_and_ne_and_ne (r : OnePoint 𝕜) :
     ((isOpen_ne_fun continuous_fst continuous_const).and
       (isOpen_ne_fun continuous_snd continuous_const))
 
-variable [IsAlgClosed 𝕜]
-
-open scoped Classical in
-/-- The element of `PSL(2, 𝕜)` carrying `(0, 1, ∞)` to `(p.1, r, p.2)` when these points are
-distinct, and `1` otherwise. -/
-private noncomputable def tripleElement (r : OnePoint 𝕜) (p : OnePoint 𝕜 × OnePoint 𝕜) :
-    PSL(2, 𝕜) :=
-  if h : p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r then
-    (existsUnique_psl_smul_zero_one_infty_eq h.2.1 h.1 h.2.2.symm).exists.choose
-  else 1
+/-- The class in `PSL(2, 𝕜)` of the lower transvection `!![1, 0; c, 1]`, which acts by
+`z ↦ z / (c z + 1)`. -/
+private def lowerLeft (c : 𝕜) : PSL(2, 𝕜) :=
+  (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)).symm c : PSL(2, 𝕜))
 
 omit [ProperSpace 𝕜] in
-private theorem tripleElement_spec {r : OnePoint 𝕜} {p : OnePoint 𝕜 × OnePoint 𝕜}
-    (hp : p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r) :
-    tripleElement r p • ((0 : 𝕜) : OnePoint 𝕜) = p.1 ∧
-      tripleElement r p • ((1 : 𝕜) : OnePoint 𝕜) = r ∧
-      tripleElement r p • (∞ : OnePoint 𝕜) = p.2 := by
-  rw [tripleElement]
-  split_ifs
-  exact (existsUnique_psl_smul_zero_one_infty_eq hp.2.1 hp.1 hp.2.2.symm).exists.choose_spec
+private theorem lowerLeft_smul_zero (c : 𝕜) :
+    lowerLeft c • ((0 : 𝕜) : OnePoint 𝕜) = ((0 : 𝕜) : OnePoint 𝕜) := by
+  simp [lowerLeft, pslMk_smul, smul_some_eq_ite, SpecialLinearGroup.transvection_coe]
 
-/-- `OnePoint.tripleElement r` is continuous on the pairs of distinct points avoiding `r`, as the
-transformation carrying `(0, 1, ∞)` to a continuously moving triple of distinct points. -/
-private theorem continuousOn_tripleElement (r : OnePoint 𝕜) :
-    ContinuousOn (tripleElement r)
-      {p : OnePoint 𝕜 × OnePoint 𝕜 | p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r} := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  refine continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples 𝕜)
-    (p := fun p ↦ ![(p : OnePoint 𝕜 × OnePoint 𝕜).1, r, (p : OnePoint 𝕜 × OnePoint 𝕜).2])
-    (continuous_pi fun i ↦ ?_) fun p i ↦ ?_
-  · fin_cases i
-    · exact continuous_fst.comp continuous_subtypeVal
-    · exact continuous_const
-    · exact continuous_snd.comp continuous_subtypeVal
-  · obtain ⟨h0, h1, hinf⟩ := tripleElement_spec p.property
-    fin_cases i
-    · simpa using h0
-    · simpa using h1
-    · simpa using hinf
+omit [ProperSpace 𝕜] in
+private theorem lowerLeft_smul_infty {c : 𝕜} (hc : c ≠ 0) :
+    lowerLeft c • (∞ : OnePoint 𝕜) = ((c⁻¹ : 𝕜) : OnePoint 𝕜) := by
+  simp [lowerLeft, pslMk_smul, smul_infty_eq_ite, SpecialLinearGroup.transvection_coe, hc]
+
+omit [ProperSpace 𝕜] [DecidableEq 𝕜] in
+private theorem continuous_lowerLeft : Continuous (lowerLeft : 𝕜 → PSL(2, 𝕜)) := by
+  have h : Continuous fun c : 𝕜 ↦ (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)).symm c :
+      Matrix (Fin 2) (Fin 2) 𝕜) := by
+    refine continuous_matrix fun i j ↦ ?_
+    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply]
+    fin_cases i <;> fin_cases j <;> simp [continuous_const, continuous_id']
+  exact continuous_quot_mk.comp (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr h)
+
+/-- The element `τ_a λ_(b - a)⁻¹` of `PSL(2, 𝕜)`, where `τ_a` is the translation by `a` and
+`λ_c` is the lower transvection `z ↦ z / (c z + 1)`. It carries `0` and `∞` to the finite points
+`a` and `b` when these are distinct, and depends continuously on `(a, b)`; no square root is
+chosen. -/
+private def pairElement (a b : 𝕜) : PSL(2, 𝕜) :=
+  ProjectiveSpecialLinearGroup.upperRightHom a * lowerLeft (b - a)⁻¹
+
+omit [ProperSpace 𝕜] in
+private theorem pairElement_smul_zero (a b : 𝕜) :
+    pairElement a b • ((0 : 𝕜) : OnePoint 𝕜) = (a : OnePoint 𝕜) := by
+  simp [pairElement, mul_smul, lowerLeft_smul_zero]
+
+omit [ProperSpace 𝕜] in
+private theorem pairElement_smul_infty {a b : 𝕜} (hab : a ≠ b) :
+    pairElement a b • (∞ : OnePoint 𝕜) = (b : OnePoint 𝕜) := by
+  simp [pairElement, mul_smul, lowerLeft_smul_infty (inv_ne_zero (sub_ne_zero.2 hab.symm))]
+
+/-- An element of `PSL(2, 𝕜)` sending `r` to `∞`, chosen once. -/
+private noncomputable def inftyNormalizer (r : OnePoint 𝕜) : PSL(2, 𝕜) :=
+  (exists_smul_eq PSL(2, 𝕜) r ∞).choose
+
+omit [ProperSpace 𝕜] in
+/-- A point `q ≠ r` is finite after `OnePoint.inftyNormalizer r`. -/
+private theorem coe_affineChart_inftyNormalizer_smul {r q : OnePoint 𝕜} (hq : q ≠ r) :
+    ((affineChart (inftyNormalizer r • q) : 𝕜) : OnePoint 𝕜) = inftyNormalizer r • q := by
+  refine coe_affineChart_of_ne_infty fun h ↦ hq ?_
+  rw [← (exists_smul_eq PSL(2, 𝕜) r ∞).choose_spec] at h
+  exact smul_left_cancel _ h
+
+omit [ProperSpace 𝕜] in
+private theorem affineChart_inftyNormalizer_smul_ne {r : OnePoint 𝕜}
+    {p : OnePoint 𝕜 × OnePoint 𝕜} (hp : p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r) :
+    affineChart (inftyNormalizer r • p.1) ≠ affineChart (inftyNormalizer r • p.2) := fun h ↦
+  hp.1 <| smul_left_cancel _ <| by
+    rw [← coe_affineChart_inftyNormalizer_smul hp.2.1,
+      ← coe_affineChart_inftyNormalizer_smul hp.2.2, h]
 
 /-- **A section of the two-point orbit map over the pairs avoiding a point.** For distinct points
-`x` and `y` of the projective line and any point `r`, this sends a pair `p` to `T_p h⁻¹`, where `h`
-is an element of `PSL(2, 𝕜)` carrying `0` and `∞` to `x` and `y`, chosen once, and `T_p` carries
-`(0, 1, ∞)` to `(p.1, r, p.2)`. It carries `(x, y)` to `p` whenever `p.1`, `p.2` and `r` are
-distinct (`OnePoint.pslPairOrbitSection_smul`), and is continuous there
+`x` and `y` of the projective line and any point `r`, this sends a pair `p` to `k⁻¹ T h⁻¹`, where
+`h` carries `0` and `∞` to `x` and `y`, `k` carries `r` to `∞`, both chosen once, and `T` carries
+`0` and `∞` to the finite points `k • p.1` and `k • p.2` by a translation after a lower
+transvection. It carries `(x, y)` to `p` whenever `p.1`, `p.2` and `r` are distinct
+(`OnePoint.pslPairOrbitSection_smul`), and is continuous there
 (`OnePoint.continuousOn_pslPairOrbitSection`). -/
 noncomputable def pslPairOrbitSection (hxy : x ≠ y) (r : OnePoint 𝕜) (p : OnePoint 𝕜 × OnePoint 𝕜) :
     PSL(2, 𝕜) :=
-  tripleElement r p * (exists_psl_smul_zero_infty_eq hxy).choose⁻¹
+  (inftyNormalizer r)⁻¹ *
+    pairElement (affineChart (inftyNormalizer r • p.1)) (affineChart (inftyNormalizer r • p.2)) *
+      (exists_psl_smul_zero_infty_eq hxy).choose⁻¹
 
 omit [ProperSpace 𝕜] in
 /-- `OnePoint.pslPairOrbitSection` is a section of the two-point orbit map `g ↦ (g • x, g • y)`
 over the pairs of distinct points avoiding `r`. -/
 theorem pslPairOrbitSection_smul (hxy : x ≠ y) {r : OnePoint 𝕜} {p : OnePoint 𝕜 × OnePoint 𝕜}
     (hp : p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r) : pslPairOrbitSection hxy r p • (x, y) = p := by
-  obtain ⟨h0, -, hinf⟩ := tripleElement_spec hp
   obtain ⟨hx, hy⟩ := (exists_psl_smul_zero_infty_eq hxy).choose_spec
-  simp only [pslPairOrbitSection, Prod.smul_mk, mul_smul, inv_smul_eq_iff.2 hx.symm,
-    inv_smul_eq_iff.2 hy.symm, h0, hinf]
+  simp [pslPairOrbitSection, Prod.smul_mk, mul_smul, inv_smul_eq_iff.2 hx.symm,
+    inv_smul_eq_iff.2 hy.symm, pairElement_smul_zero,
+    pairElement_smul_infty (affineChart_inftyNormalizer_smul_ne hp),
+    coe_affineChart_inftyNormalizer_smul hp.2.1, coe_affineChart_inftyNormalizer_smul hp.2.2]
 
 /-- `OnePoint.pslPairOrbitSection` is continuous on the pairs of distinct points avoiding `r`. -/
 theorem continuousOn_pslPairOrbitSection (hxy : x ≠ y) (r : OnePoint 𝕜) :
     ContinuousOn (pslPairOrbitSection hxy r)
-      {p : OnePoint 𝕜 × OnePoint 𝕜 | p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r} :=
-  (continuousOn_tripleElement r).mul continuousOn_const
+      {p : OnePoint 𝕜 × OnePoint 𝕜 | p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r} := by
+  have hfin {f : OnePoint 𝕜 × OnePoint 𝕜 → OnePoint 𝕜} (hf : Continuous f)
+      (hfr : ∀ p ∈ {p : OnePoint 𝕜 × OnePoint 𝕜 | p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r}, f p ≠ r) :
+      ContinuousOn (fun p ↦ affineChart (inftyNormalizer r • f p))
+        {p : OnePoint 𝕜 × OnePoint 𝕜 | p.1 ≠ p.2 ∧ p.1 ≠ r ∧ p.2 ≠ r} :=
+    affineChart.continuousOn.comp ((continuous_const_smul _).comp hf).continuousOn fun p hp ↦ by
+      rw [affineChart_source, Set.mem_compl_singleton_iff,
+        ← coe_affineChart_inftyNormalizer_smul (hfr p hp)]
+      exact coe_ne_infty _
+  have h₁ := hfin continuous_fst fun p hp ↦ hp.2.1
+  have h₂ := hfin continuous_snd fun p hp ↦ hp.2.2
+  refine (continuousOn_const.mul ?_).mul continuousOn_const
+  exact (ProjectiveSpecialLinearGroup.continuous_upperRightHom.comp_continuousOn h₁).mul
+    (continuous_lowerLeft.comp_continuousOn ((h₂.sub h₁).inv₀ fun p hp ↦
+      sub_ne_zero.2 (affineChart_inftyNormalizer_smul_ne hp).symm))
 
 /-- **The two-point orbit map of the Möbius action is trivial over the pairs avoiding a point.**
 For distinct points `x` and `y` of the projective line and any point `r`, the orbit map
@@ -249,6 +288,8 @@ theorem exists_mem_pslPairOrbitMapTrivialization_baseSet (hxy : x ≠ y)
   exact ⟨r, by rw [pslPairOrbitMapTrivialization_baseSet]; exact ⟨hp, Ne.symm hr.1, Ne.symm hr.2⟩⟩
 
 /-! ### The stabilizer of `(0, ∞)` -/
+
+variable [IsAlgClosed 𝕜]
 
 variable (𝕜) in
 /-- **The stabilizer of `(0, ∞)` in `PSL(2, 𝕜)` is isomorphic to `𝕜ˣ` as a topological group**,
