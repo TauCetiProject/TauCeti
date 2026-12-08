@@ -56,6 +56,11 @@ instance finite_orthogonalGroup (A : FiniteQuadraticModule) : Finite (orthogonal
   have : Finite (A ≃ₗ[ℤ] A) := FunLike.finite _
   infer_instance
 
+/-- Negating the quadratic map of `A` does not change its orthogonal group: `O(-q) = O(q)`. -/
+theorem orthogonalGroup_neg (A : FiniteQuadraticModule) :
+    orthogonalGroup A.neg = orthogonalGroup A :=
+  TauCeti.orthogonalGroup_neg
+
 /-- The action of `O(A)` on `A` preserves the quadratic map. -/
 @[simp]
 theorem quadratic_smul (g : orthogonalGroup A) (x : A) :

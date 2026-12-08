@@ -788,16 +788,10 @@ theorem exists_discriminantGroupEquiv_intertwine_left
   -- `h_A` preserves `q_M`, hence `-q_M` (`orthogonalGroup_neg`); conjugating it by `e` gives an
   -- isometry of `q_L`.
   have hh : h.discriminantGroupEquiv ∈
-      QuadraticMap.orthogonalGroup (M.discriminantQuadraticModule hM).neg.quadratic := by
-    have hq : (discriminantOrthogonalHom M hM h).val ∈
-        QuadraticMap.orthogonalGroup (-(M.discriminantQuadraticModule hM).quadratic) := by
-      rw [orthogonalGroup_neg]
-      exact (discriminantOrthogonalHom M hM h).prop
-    rw [show -(M.discriminantQuadraticModule hM).quadratic =
-      (M.discriminantQuadraticModule hM).neg.quadratic from
-        QuadraticMap.ext fun b ↦ (FiniteQuadraticModule.neg_quadratic _ b).symm,
-      coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hq
-    exact hq
+      FiniteQuadraticModule.orthogonalGroup (M.discriminantQuadraticModule hM).neg := by
+    rw [FiniteQuadraticModule.orthogonalGroup_neg, ← discriminantGroupHom_apply,
+      ← coe_discriminantOrthogonalHom]
+    exact (discriminantOrthogonalHom M hM h).prop
   obtain ⟨g, hg⟩ := hsurj (e.orthogonalGroupCongr.symm ⟨_, hh⟩)
   refine ⟨g, fun a ↦ ?_⟩
   have hga := LinearEquiv.congr_fun (congrArg Subtype.val hg) a
@@ -814,20 +808,21 @@ theorem exists_discriminantGroupEquiv_intertwine_right
   -- Conjugating `g_A ∈ O(q_L)` by `e` gives an isometry of `-q_M`, hence of `q_M`
   -- (`orthogonalGroup_neg`).
   have hσ : (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).val ∈
-      QuadraticMap.orthogonalGroup (M.discriminantQuadraticModule hM).quadratic := by
-    rw [← orthogonalGroup_neg, show -(M.discriminantQuadraticModule hM).quadratic =
-      (M.discriminantQuadraticModule hM).neg.quadratic from
-        QuadraticMap.ext fun b ↦ (FiniteQuadraticModule.neg_quadratic _ b).symm]
+      FiniteQuadraticModule.orthogonalGroup (M.discriminantQuadraticModule hM) := by
+    rw [← FiniteQuadraticModule.orthogonalGroup_neg]
     exact (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).prop
   obtain ⟨h, hh⟩ := hsurj ⟨_, hσ⟩
   refine ⟨h, fun a ↦ ?_⟩
   have hha := LinearEquiv.congr_fun (congrArg Subtype.val hh) (e a)
   rw [coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hha
-  have hσa := QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply e
-    (discriminantOrthogonalHom L hL g) (e a)
-  rw [coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hσa
-  exact (hha.trans (hσa.trans (congrArg (fun x ↦ e (g.discriminantGroupEquiv x))
-    (e.symm_apply_apply a)))).symm
+  have hσa : (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).val (e a) =
+      e (g.discriminantGroupEquiv a) := by
+    rw [QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply, coe_discriminantOrthogonalHom,
+      discriminantGroupHom_apply]
+    -- `rw [e.symm_apply_apply]` fails here: `a : L.DiscriminantGroup` is only definitionally
+    -- an element of the carrier of `A_L`.
+    exact congrArg (fun x ↦ e (g.discriminantGroupEquiv x)) (e.symm_apply_apply a)
+  exact (hha.trans hσa).symm
 
 /-- The identity of `L` is compatible with an isometry `h` of `M` exactly when `h` acts trivially on
 the discriminant group of `M`. -/
