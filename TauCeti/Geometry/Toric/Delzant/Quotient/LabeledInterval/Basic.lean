@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Basic
 
 import TauCeti.Geometry.Toric.Delzant.Isotropy
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # The Delzant quotient of a labeled interval is a weighted projective line
@@ -118,17 +119,6 @@ theorem mem_ker_facetTorusHom_labeledInterval_iff {θ : Fin 2 → AddCircle (2 *
   simp [AddSubgroup.mem_zmultiples_iff, Fintype.linearCombination_apply, Fin.sum_univ_two, mul_comm,
     sub_eq_add_neg]
 
-/-- **The kernel torus of a labeled interval with coprime labels is the weighted circle**: the
-angles `(m 1 • v, m 0 • v)` for `v ∈ ℝ / 2πℤ`. -/
-theorem mem_ker_facetTorusHom_labeledInterval_iff_exists (hm : (m 0).Coprime (m 1))
-    {θ : Fin 2 → AddCircle (2 * π)} :
-    θ ∈ (facetTorusHom (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j) (2 * π)).ker ↔
-      ∃ v, θ = ![m 1 • v, m 0 • v] := by
-  rw [mem_ker_facetTorusHom_labeledInterval_iff, nsmul_eq_nsmul_iff_of_coprime' hm]
-  refine exists_congr fun v ↦ ⟨fun ⟨h₀, h₁⟩ ↦ ?_, fun h ↦ ⟨by simp [h], by simp [h]⟩⟩
-  ext j
-  fin_cases j <;> simp [h₀, h₁]
-
 /-- The real normals of the labeled interval are `m 0` and `-m 1`. -/
 private theorem castAddHom_nsmul_labeledInterval (j : Fin 2) :
     Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j) = ![(m 0 : ℝ), -m 1] j := by
@@ -138,6 +128,64 @@ private theorem castAddHom_nsmul_labeledInterval (j : Fin 2) :
 private theorem natCast_ne_zero_of_eq_zero (hm : m ≠ 0) (h₀ : m 0 = 0) : (m 1 : ℝ) ≠ 0 := by
   exact_mod_cast fun h₁ ↦ hm (funext fun j ↦ by fin_cases j <;> assumption)
 
+/-- For labels `m 0, m 1`, not both zero, the real normals `m 0, -m 1` of the labeled interval
+span `ℝ`, so that its Delzant quotient carries the reduced moment map
+`TauCeti.Toric.DelzantQuotient.reducedMomentMap`. -/
+theorem surjective_linearCombination_labeledInterval (hm : m ≠ 0) :
+    Function.Surjective (Fintype.linearCombination ℝ
+      fun j ↦ Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j)) := by
+  intro v
+  by_cases h₀ : m 0 = 0
+  · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
+    refine ⟨![0, -v / m 1], ?_⟩
+    simp only [Fintype.linearCombination_apply, castAddHom_nsmul_labeledInterval, Fin.sum_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, zero_mul,
+      zero_add]
+    field_simp
+  · refine ⟨![v / m 0, 0], ?_⟩
+    simp only [Fintype.linearCombination_apply, castAddHom_nsmul_labeledInterval, Fin.sum_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, zero_mul,
+      add_zero]
+    field_simp
+
+/-- **The relation between the normals of the labeled interval.** For labels `m 0, m 1`, not both
+zero, the relations between the real normals `m 0, -m 1` are the multiples of `(m 1, m 0)`. -/
+private theorem ker_linearCombination_labeledInterval (hm : m ≠ 0) :
+    LinearMap.ker (Fintype.linearCombination ℝ
+        fun j ↦ Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j)) =
+      ℝ ∙ fun j ↦ ((![m 1, m 0] j : ℕ) : ℝ) := by
+  refine LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one
+    (surjective_linearCombination_labeledInterval hm) (by simp) ?_ fun h ↦ hm ?_
+  · simp [Fintype.linearCombination_apply, Fin.sum_univ_two, mul_comm]
+  · funext j
+    fin_cases j
+    · simpa using congrFun h 1
+    · simpa using congrFun h 0
+
+/-- For coprime labels `m 0, m 1`, the normals `m 0, -m 1` of the labeled interval generate `ℤ`,
+by Bézout's identity. -/
+private theorem surjective_linearCombination_int_labeledInterval (hm : (m 0).Coprime (m 1)) :
+    Function.Surjective (Fintype.linearCombination ℤ fun j ↦ m j • ![(1 : ℤ), -1] j) := by
+  obtain ⟨b₀, b₁, hb⟩ := Nat.isCoprime_iff_coprime.2 hm
+  refine fun n ↦ ⟨![n * b₀, -(n * b₁)], ?_⟩
+  simp only [Fintype.linearCombination_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, nsmul_eq_mul]
+  linear_combination n * hb
+
+/-- **The kernel torus of a labeled interval with coprime labels is the weighted circle**: the
+angles `(m 1 • v, m 0 • v)` for `v ∈ ℝ / 2πℤ`. -/
+theorem mem_ker_facetTorusHom_labeledInterval_iff_exists (hm : (m 0).Coprime (m 1))
+    {θ : Fin 2 → AddCircle (2 * π)} :
+    θ ∈ (facetTorusHom (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j) (2 * π)).ker ↔
+      ∃ v, θ = ![m 1 • v, m 0 • v] := by
+  rw [mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton
+    (ker_linearCombination_labeledInterval (Nat.Coprime.ne_zero hm))
+    (surjective_linearCombination_int_labeledInterval hm)]
+  have hW (v : AddCircle (2 * π)) : (fun j ↦ ![m 1, m 0] j • v) = ![m 1 • v, m 0 • v] := by
+    funext j
+    fin_cases j <;> rfl
+  simp_rw [hW]
+
 /-- **The level of the labeled interval is a weighted ellipsoid.** For labels `m 0, m 1`, not both
 zero, a point `z = q + i p` of `ℂ²` lies on the level of the moment map of the kernel torus of the
 labeled interval `[0, a]` exactly when `m 1 |z₀|² + m 0 |z₁|² = 2 m 0 m 1 a`. -/
@@ -146,43 +194,9 @@ theorem mem_delzantLevel_labeledInterval_iff (hm : m ≠ 0)
     x ∈ delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
         (fun j ↦ m j * ![0, -a] j) ↔
       m 1 * (x.1 0 ^ 2 + x.2 0 ^ 2) + m 0 * (x.1 1 ^ 2 + x.2 1 ^ 2) = 2 * (m 0 * m 1 * a) := by
-  constructor
-  · -- The vector `(m 1, m 0)` spans the relation `m 1 • m 0 - m 0 • m 1 = 0` between the normals.
-    intro h
-    have hker : (![(m 1 : ℝ), m 0] : Fin 2 → ℝ) ∈ LinearMap.ker (Fintype.linearCombination ℝ
-        fun j ↦ Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j)) := by
-      simp [Fintype.linearCombination_apply, Fin.sum_univ_two, mul_comm]
-    have := mem_delzantLevel.1 h _ hker
-    simp only [delzantMomentMap_apply, Fin.sum_univ_two] at this
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, mul_neg] at this
-    linear_combination 2 * this
-  · -- The moment value is the point `|z₀|² / (2 m 0)` of the interval, or, if `m 0 = 0`, the
-    -- point `a - |z₁|² / (2 m 1)`.
-    intro h
-    by_cases h₀ : m 0 = 0
-    · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
-      replace h : x.1 0 ^ 2 + x.2 0 ^ 2 = 0 := by simpa [h₀, h₁] using h
-      refine mem_delzantLevel_of_forall_eq
-        (y := (a - (x.1 1 ^ 2 + x.2 1 ^ 2) / (2 * m 1)) • ContinuousLinearMap.id ℝ ℝ) fun j ↦ ?_
-      rw [castAddHom_nsmul_labeledInterval]
-      fin_cases j
-      · simp [h₀, h]
-      · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg,
-          smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
-        field_simp
-        ring
-    · have h₀' : (m 0 : ℝ) ≠ 0 := by exact_mod_cast h₀
-      refine mem_delzantLevel_of_forall_eq
-        (y := ((x.1 0 ^ 2 + x.2 0 ^ 2) / (2 * m 0)) • ContinuousLinearMap.id ℝ ℝ) fun j ↦ ?_
-      rw [castAddHom_nsmul_labeledInterval]
-      fin_cases j
-      · simp only [Fin.zero_eta, Matrix.cons_val_zero, mul_zero, add_zero, smul_apply,
-          ContinuousLinearMap.id_apply, smul_eq_mul]
-        field_simp
-      · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg,
-          smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
-        field_simp
-        linear_combination h
+  rw [mem_delzantLevel_iff_of_ker_eq_span_singleton (ker_linearCombination_labeledInterval hm)]
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  constructor <;> intro h <;> linear_combination h
 
 /-- **The level of the labeled interval in complex coordinates.** For labels `m 0, m 1`, not both
 zero, the complex coordinates `(q₀ + i p₀, q₁ + i p₁)` identify the level of the labeled interval
@@ -354,26 +368,6 @@ theorem labeledIntervalHomeomorph_mk (hm : (m 0).Coprime (m 1)) (h₀ : 0 < m 0)
 end DelzantQuotient
 
 /-! ### The reduced moment map -/
-
-/-- For labels `m 0, m 1`, not both zero, the real normals `m 0, -m 1` of the labeled interval
-span `ℝ`, so that its Delzant quotient carries the reduced moment map
-`TauCeti.Toric.DelzantQuotient.reducedMomentMap`. -/
-theorem surjective_linearCombination_labeledInterval (hm : m ≠ 0) :
-    Function.Surjective (Fintype.linearCombination ℝ
-      fun j ↦ Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j)) := by
-  intro v
-  by_cases h₀ : m 0 = 0
-  · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
-    refine ⟨![0, -v / m 1], ?_⟩
-    simp only [Fintype.linearCombination_apply, castAddHom_nsmul_labeledInterval, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, zero_mul,
-      zero_add]
-    field_simp
-  · refine ⟨![v / m 0, 0], ?_⟩
-    simp only [Fintype.linearCombination_apply, castAddHom_nsmul_labeledInterval, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, zero_mul,
-      add_zero]
-    field_simp
 
 namespace DelzantQuotient
 
