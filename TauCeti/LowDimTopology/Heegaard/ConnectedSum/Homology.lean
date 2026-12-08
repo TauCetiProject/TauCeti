@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Basic
+public import TauCeti.Data.Sum.Iterated
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -47,8 +48,6 @@ the degrees of the exterior algebra `Λ^* H¹(#ᵏ (S¹ × S²))` on `k` generat
 
 * `TauCeti.HeegaardRegionSystem.hatHomologySumCircleTimesSphereEquiv`: the identification of the
   hat homology of the connected sum with `\widetilde{HF}(Y) ⊗ W`.
-* `TauCeti.HeegaardRegionSystem.SumFinTwo`: the type `X ⊕ Fin 2 ⊕ ⋯ ⊕ Fin 2`, the intersection
-  points and the regions of an iterated connected sum.
 * `TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphere`: the `k`-fold connected sum with
   `S¹ × S²`, with its region Euler characteristics
   `TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereEuler` and its generators
@@ -299,42 +298,6 @@ end HatHomology
 
 section Iterate
 
-/-- The type `X ⊕ Fin 2 ⊕ ⋯ ⊕ Fin 2` with `k` summands `Fin 2`, nested to the left: the
-intersection points and the regions of the `k`-fold connected sum with `S¹ × S²`
-(`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphere`).
-
-Its body is exposed so that `SumFinTwo X (k + 1)` unfolds to `SumFinTwo X k ⊕ Fin 2`, as the
-types of the iterated connected sums require. -/
-@[expose] def SumFinTwo (X : Type u) : ℕ → Type u
-  | 0 => X
-  | k + 1 => SumFinTwo X k ⊕ Fin 2
-
-instance instFintypeSumFinTwo {X : Type u} [Fintype X] : ∀ k, Fintype (SumFinTwo X k)
-  | 0 => inferInstanceAs (Fintype X)
-  | k + 1 => @instFintypeSum _ _ (instFintypeSumFinTwo k) _
-
-instance instDecidableEqSumFinTwo {X : Type u} [DecidableEq X] :
-    ∀ k, DecidableEq (SumFinTwo X k)
-  | 0 => inferInstanceAs (DecidableEq X)
-  | k + 1 => @instDecidableEqSum _ _ (instDecidableEqSumFinTwo k) _
-
-/-- The region `r₀` of the `k`-fold connected sum: the old region `r₀`, joined to the lenses of
-all the sums, in which the next sum is taken. -/
-def iterateSumCircleTimesSphereRegion (r₀ : Region) : ∀ k, SumFinTwo Region k
-  | 0 => r₀
-  | k + 1 => Sum.inl (iterateSumCircleTimesSphereRegion r₀ k)
-
-@[simp]
-theorem iterateSumCircleTimesSphereRegion_zero (r₀ : Region) :
-    iterateSumCircleTimesSphereRegion r₀ 0 = r₀ :=
-  (rfl)
-
-@[simp]
-theorem iterateSumCircleTimesSphereRegion_succ (r₀ : Region) (k : ℕ) :
-    iterateSumCircleTimesSphereRegion r₀ (k + 1) =
-      Sum.inl (iterateSumCircleTimesSphereRegion r₀ k) :=
-  (rfl)
-
 /-- The `k`-fold connected sum `Y # (S¹ × S²) # ⋯ # (S¹ × S²)` of the diagram with the
 genus-one diagram of `S¹ × S²`, each sum taken in the old region `r₀`
 (`TauCeti.HeegaardRegionSystem.sumCircleTimesSphere`).
@@ -342,10 +305,11 @@ genus-one diagram of `S¹ × S²`, each sum taken in the old region `r₀`
 Its body is exposed so that the generators of the `(k + 1)`-fold sum are visibly those of the
 connected sum of the `k`-fold one, as `iterateSumCircleTimesSphereGenerator` requires. -/
 @[expose] def iterateSumCircleTimesSphere (r₀ : Region) :
-    ∀ k, HeegaardRegionSystem (n + k) (SumFinTwo Point k) (SumFinTwo Region k) Basepoint
+    ∀ k, HeegaardRegionSystem (n + k) (IteratedSum Point (Fin 2) k) (IteratedSum Region (Fin 2) k)
+      Basepoint
   | 0 => H
   | k + 1 => (iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphere
-      (iterateSumCircleTimesSphereRegion r₀ k)
+      (IteratedSum.inl r₀ k)
 
 /-- The `0`-fold connected sum is the original diagram. -/
 @[simp]
@@ -356,20 +320,22 @@ theorem iterateSumCircleTimesSphere_zero (r₀ : Region) : H.iterateSumCircleTim
 theorem iterateSumCircleTimesSphere_succ (r₀ : Region) (k : ℕ) :
     H.iterateSumCircleTimesSphere r₀ (k + 1) =
       (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphere
-        (iterateSumCircleTimesSphereRegion r₀ k) :=
+        (IteratedSum.inl r₀ k) :=
   (rfl)
 
 /-- When the region `r₀` contains a basepoint of the original diagram, the region `r₀` of every
 iterated connected sum contains a basepoint, so that each further sum is taken in a region
 containing a basepoint. -/
-theorem iterateSumCircleTimesSphereRegion_mem_range_basepoint {r₀ : Region}
+theorem inl_mem_range_basepoint_iterateSumCircleTimesSphere {r₀ : Region}
     (hr₀ : r₀ ∈ Set.range H.basepoint) :
-    ∀ k, iterateSumCircleTimesSphereRegion r₀ k ∈
+    ∀ k, IteratedSum.inl r₀ k ∈
       Set.range (H.iterateSumCircleTimesSphere r₀ k).basepoint
-  | 0 => hr₀
+  | 0 => by rw [IteratedSum.inl_zero]; exact hr₀
   | k + 1 => by
-    obtain ⟨z, hz⟩ := iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k
-    exact ⟨z, congrArg Sum.inl hz⟩
+    obtain ⟨z, hz⟩ := inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k
+    refine ⟨z, ?_⟩
+    rw [IteratedSum.inl_succ]
+    exact congrArg Sum.inl hz
 
 variable (r₀ : Region)
 
@@ -379,7 +345,7 @@ noncomputable def iterateSumCircleTimesSphereGenerator (x : H.Generator) :
     ∀ k, (Fin k → Fin 2) → (H.iterateSumCircleTimesSphere r₀ k).Generator
   | 0, _ => x
   | k + 1, ε => (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator
-      (iterateSumCircleTimesSphereRegion r₀ k)
+      (IteratedSum.inl r₀ k)
       (iterateSumCircleTimesSphereGenerator x k (Fin.init ε)) (ε (Fin.last k))
 
 /-- The generator `(x, ε)` of the `0`-fold connected sum is `x`. -/
@@ -394,7 +360,7 @@ theorem iterateSumCircleTimesSphereGenerator_succ (x : H.Generator) (k : ℕ)
     (ε : Fin (k + 1) → Fin 2) :
     H.iterateSumCircleTimesSphereGenerator r₀ x (k + 1) ε =
       (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator
-        (iterateSumCircleTimesSphereRegion r₀ k)
+        (IteratedSum.inl r₀ k)
         (H.iterateSumCircleTimesSphereGenerator r₀ x k (Fin.init ε)) (ε (Fin.last k)) :=
   (rfl)
 
@@ -410,7 +376,7 @@ noncomputable def iterateSumCircleTimesSphereGeneratorEquiv :
     ((Equiv.prodAssoc _ _ _).symm.trans
       (Equiv.prodCongr (iterateSumCircleTimesSphereGeneratorEquiv k) (Equiv.refl _)))).trans
     ((H.iterateSumCircleTimesSphere r₀ k).addBasepointGeneratorEquiv
-      (iterateSumCircleTimesSphereRegion r₀ k))
+      (IteratedSum.inl r₀ k))
 
 /-- The equivalence sends `(x, ε)` to the generator `(x, ε)`. -/
 @[simp]
@@ -453,10 +419,10 @@ variable [DecidableEq Region]
 /-- The region Euler characteristics of the `k`-fold connected sum: each sum lowers that of `r₀`
 by two and adds two bigons, which are discs. -/
 def iterateSumCircleTimesSphereEuler (χ : Region → ℤ) (r₀ : Region) :
-    ∀ k, SumFinTwo Region k → ℤ
+    ∀ k, IteratedSum Region (Fin 2) k → ℤ
   | 0 => χ
   | k + 1 => sumCircleTimesSphereEuler (iterateSumCircleTimesSphereEuler χ r₀ k)
-      (iterateSumCircleTimesSphereRegion r₀ k)
+      (IteratedSum.inl r₀ k)
 
 /-- The region Euler characteristics of the `0`-fold connected sum are the original ones. -/
 @[simp]
@@ -469,7 +435,7 @@ connected sum of the `k`-fold one with `S¹ × S²`. -/
 theorem iterateSumCircleTimesSphereEuler_succ (χ : Region → ℤ) (r₀ : Region) (k : ℕ) :
     iterateSumCircleTimesSphereEuler χ r₀ (k + 1) =
       sumCircleTimesSphereEuler (iterateSumCircleTimesSphereEuler χ r₀ k)
-        (iterateSumCircleTimesSphereRegion r₀ k) :=
+        (IteratedSum.inl r₀ k) :=
   (rfl)
 
 variable {H r₀} [Fintype Point] [Fintype Region]
@@ -484,7 +450,7 @@ theorem hatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero {χ : Regi
         (iterateSumCircleTimesSphereEuler χ r₀ k) = 0
   | 0 => hd
   | k + 1 => hatDifferential_sumCircleTimesSphere_comp_self_eq_zero
-      (H.iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k)
+      (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
       (hatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero hr₀ hd k)
 
 /-- **The hat homology of the `k`-fold connected sum with `S¹ × S²`** in a region containing a
@@ -500,7 +466,7 @@ theorem finrank_hatHomology_iterateSumCircleTimesSphere {χ : Region → ℤ}
     rw [pow_succ, mul_comm (2 ^ k) 2, mul_assoc,
       ← finrank_hatHomology_iterateSumCircleTimesSphere hr₀ hd k]
     exact finrank_hatHomology_sumCircleTimesSphere
-      (H.iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k) _
+      (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k) _
 
 /-- The stable hat invariant of the `k`-fold connected sum with `S¹ × S²` in a region containing a
 basepoint is `2 ^ k` times that of the original diagram. -/
@@ -538,7 +504,8 @@ theorem maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_iterateSumCircleTi
     [Fintype Basepoint]
     (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
       H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x) :
-    ∀ k (x : (H.iterateSumCircleTimesSphere r₀ k).Generator) (E : SumFinTwo Region k → ℤ),
+    ∀ k (x : (H.iterateSumCircleTimesSphere r₀ k).Generator)
+      (E : IteratedSum Region (Fin 2) k → ℤ),
       (H.iterateSumCircleTimesSphere r₀ k).IsDomainBetween x x E →
         (H.iterateSumCircleTimesSphere r₀ k).maslovIndex (iterateSumCircleTimesSphereEuler χ r₀ k)
             x x E - 2 * ∑ z, (E ((H.iterateSumCircleTimesSphere r₀ k).basepoint z) : ℚ) ∈
@@ -588,7 +555,7 @@ theorem IsDomainBetween.coe_relativeGrading_iterateSumCircleTimesSphere {x y : H
     obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateSumCircleTimesSphere (r₀ := r₀) k
       (Fin.init ε) (Fin.init δ)
     have h := hE.coe_relativeGrading_sumCircleTimesSphere
-      (r₀ := iterateSumCircleTimesSphereRegion r₀ k)
+      (r₀ := IteratedSum.inl r₀ k)
       (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_iterateSumCircleTimesSphere r₀ χ
         hself k) (ε (Fin.last k)) (δ (Fin.last k))
     rw [periodicMaslovIndices_iterateSumCircleTimesSphere] at h
