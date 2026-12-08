@@ -42,6 +42,8 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
           (a.1.1 ⟶ b.1.1) (a.1.2 ⟶ b.1.2) (a.2 ⟶ b.2))
       map₂_whisker_left := by
         intro a b c f g g' η
+        -- Reduce mkOfHomFunctors and prod.associator to the three product cell maps.
+        -- mk' contributes only identity boundary transports; whiskering stays componentwise.
         change (f.1.1 ◁ η.1.1, (f.1.2 ◁ η.1.2, f.2 ◁ η.2)) =
           (𝟙 (f.1.1 ≫ g.1.1) ≫ f.1.1 ◁ η.1.1 ≫ 𝟙 (f.1.1 ≫ g'.1.1),
             (𝟙 (f.1.2 ≫ g.1.2) ≫ f.1.2 ◁ η.1.2 ≫ 𝟙 (f.1.2 ≫ g'.1.2),
@@ -49,6 +51,7 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
         simp
       map₂_whisker_right := by
         intro a b c f f' η g
+        -- The same local hom-functor reduction turns product right whiskering into this tuple.
         change (η.1.1 ▷ g.1.1, (η.1.2 ▷ g.1.2, η.2 ▷ g.2)) =
           (𝟙 (f.1.1 ≫ g.1.1) ≫ η.1.1 ▷ g.1.1 ≫ 𝟙 (f'.1.1 ≫ g.1.1),
             (𝟙 (f.1.2 ≫ g.1.2) ≫ η.1.2 ▷ g.1.2 ≫ 𝟙 (f'.1.2 ≫ g.1.2),
@@ -56,6 +59,8 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
         simp
       map₂_left_unitor := by
         intro a b f
+        -- Unfold the product's left unitor and the hom-functor's tuple reassociation.
+        -- The three weak factor unitors remain; only mk' supplies identity comparisons.
         change ((λ_ f.1.1).hom, ((λ_ f.1.2).hom, (λ_ f.2).hom)) =
           (𝟙 (𝟙 a.1.1 ≫ f.1.1) ≫ (λ_ f.1.1).hom,
             (𝟙 (𝟙 a.1.2 ≫ f.1.2) ≫ (λ_ f.1.2).hom,
@@ -63,6 +68,7 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
         simp
       map₂_right_unitor := by
         intro a b f
+        -- Product right unitors and prod.associator compute componentwise, without strict factors.
         change ((ρ_ f.1.1).hom, ((ρ_ f.1.2).hom, (ρ_ f.2).hom)) =
           (𝟙 (f.1.1 ≫ 𝟙 b.1.1) ≫ (ρ_ f.1.1).hom,
             (𝟙 (f.1.2 ≫ 𝟙 b.1.2) ≫ (ρ_ f.1.2).hom,
@@ -70,6 +76,8 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
         simp
       map₂_associator := by
         intro a b c d f g h
+        -- Product associators are triples of factor associators. Rebracket that triple
+        -- through mkOfHomFunctors; the comparison transports from mk' are identities.
         change ((α_ f.1.1 g.1.1 h.1.1).hom,
           ((α_ f.1.2 g.1.2 h.1.2).hom, (α_ f.2 g.2 h.2).hom)) =
           (𝟙 ((f.1.1 ≫ g.1.1) ≫ h.1.1) ≫ (α_ f.1.1 g.1.1 h.1.1).hom ≫
@@ -88,6 +96,8 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
           (a.1 ⟶ b.1) (a.2.1 ⟶ b.2.1) (a.2.2 ⟶ b.2.2))
       map₂_whisker_left := by
         intro a b c f g g' η
+        -- Reduce mkOfHomFunctors and prod.inverseAssociator to the product cell maps.
+        -- This preserves factor whiskering and removes only mk' identity transports.
         change ((f.1 ◁ η.1, f.2.1 ◁ η.2.1), f.2.2 ◁ η.2.2) =
           ((𝟙 (f.1 ≫ g.1) ≫ f.1 ◁ η.1 ≫ 𝟙 (f.1 ≫ g'.1),
             𝟙 (f.2.1 ≫ g.2.1) ≫ f.2.1 ◁ η.2.1 ≫ 𝟙 (f.2.1 ≫ g'.2.1)),
@@ -95,6 +105,7 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
         simp
       map₂_whisker_right := by
         intro a b c f f' η g
+        -- The inverse local hom-functor rebrackets the three component right whiskerings.
         change ((η.1 ▷ g.1, η.2.1 ▷ g.2.1), η.2.2 ▷ g.2.2) =
           ((𝟙 (f.1 ≫ g.1) ≫ η.1 ▷ g.1 ≫ 𝟙 (f'.1 ≫ g.1),
             𝟙 (f.2.1 ≫ g.2.1) ≫ η.2.1 ▷ g.2.1 ≫ 𝟙 (f'.2.1 ≫ g.2.1)),
@@ -102,6 +113,8 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
         simp
       map₂_left_unitor := by
         intro a b f
+        -- Rebracket the product left unitor through prod.inverseAssociator.
+        -- Its three weak factor unitors are unchanged, with mk' identity comparisons.
         change (((λ_ f.1).hom, (λ_ f.2.1).hom), (λ_ f.2.2).hom) =
           ((𝟙 (𝟙 a.1 ≫ f.1) ≫ (λ_ f.1).hom,
             𝟙 (𝟙 a.2.1 ≫ f.2.1) ≫ (λ_ f.2.1).hom),
@@ -109,6 +122,7 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
         simp
       map₂_right_unitor := by
         intro a b f
+        -- Product right unitors give this triple; the inverse hom-functor changes its brackets.
         change (((ρ_ f.1).hom, (ρ_ f.2.1).hom), (ρ_ f.2.2).hom) =
           ((𝟙 (f.1 ≫ 𝟙 b.1) ≫ (ρ_ f.1).hom,
             𝟙 (f.2.1 ≫ 𝟙 b.2.1) ≫ (ρ_ f.2.1).hom),
@@ -116,6 +130,8 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
         simp
       map₂_associator := by
         intro a b c d f g h
+        -- Reduce the product associator and prod.inverseAssociator together.
+        -- Factor associators remain explicit; mk' contributes identity comparisons.
         change (((α_ f.1 g.1 h.1).hom, (α_ f.2.1 g.2.1 h.2.1).hom),
           (α_ f.2.2 g.2.2 h.2.2).hom) =
           ((𝟙 ((f.1 ≫ g.1) ≫ h.1) ≫ (α_ f.1 g.1 h.1).hom ≫ 𝟙 (f.1 ≫ g.1 ≫ h.1),
@@ -204,6 +220,30 @@ theorem associator_comp_snd_comp_fst :
 theorem associator_comp_snd_comp_snd :
     ((associator B C D).comp (snd B (C × D))).comp (snd C D) = snd (B × C) D := by
   unfold associator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- The first component of left rebracketing is the source's first projection. -/
+@[simp]
+theorem inverseAssociator_comp_fst_comp_fst :
+    ((inverseAssociator B C D).comp (fst (B × C) D)).comp (fst B C) =
+      fst B (C × D) := by
+  unfold inverseAssociator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- The middle component of left rebracketing is the corresponding source projection. -/
+@[simp]
+theorem inverseAssociator_comp_fst_comp_snd :
+    ((inverseAssociator B C D).comp (fst (B × C) D)).comp (snd B C) =
+      (snd B (C × D)).comp (fst C D) := by
+  unfold inverseAssociator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- The last component of left rebracketing is the source's composite last projection. -/
+@[simp]
+theorem inverseAssociator_comp_snd :
+    (inverseAssociator B C D).comp (snd (B × C) D) =
+      (snd B (C × D)).comp (snd C D) := by
+  unfold inverseAssociator
   apply StrictPseudofunctor.hext <;> intros <;> rfl
 
 end CategoryTheory.Bicategory.Prod
