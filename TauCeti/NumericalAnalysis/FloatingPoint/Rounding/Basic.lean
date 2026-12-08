@@ -44,6 +44,8 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.exists_down_eq_coe`, `IsRounding.exists_up_eq_coe`: within `[-Ω, Ω]` the directed
   roundings take values in the numbers of the format.
 * `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
+* `IsRounding.exists_adjacent`: the two neighbours of a real that is not a number, with the
+  rounded value among them.
 
 ## References
 
@@ -524,6 +526,40 @@ theorem exists_isRounding_of_mode (mode : RoundingMode) : ∃ rnd, F.IsRounding 
         · simpa only [hx.not_ge, ite_false] using hu x
         · simp only [le_refl, ite_true, (isGreatest_iff_eq_of_mem F.zero_mem_numbers).1 (hd 0)]
           exact (isLeast_iff_eq_of_mem F.zero_mem_numbers).2 rfl
+
+/-- **The neighbours of a real that is not a number.** If `|x| ≤ Ω` and `x` is not a number of
+the format, there are adjacent numbers `l < x < r` such that the rounded value of `x` is the
+real `l` or `r`; for rounding to nearest its distance to `x` is at most `x - l` and `r - x`. -/
+theorem IsRounding.exists_adjacent {F : FloatingPointFormat} {mode : RoundingMode}
+    {rnd : ℝ → EReal} {x : ℝ} (h : F.IsRounding mode rnd) (hx : |x| ≤ F.maxFinite)
+    (hxn : x ∉ F.numbers) :
+    ∃ l ∈ F.numbers, ∃ r ∈ F.numbers, ∃ y : ℝ, l < x ∧ x < r ∧
+      (∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) ∧ rnd x = y ∧ (y = l ∨ y = r) ∧
+      (mode = .nearest → |y - x| ≤ x - l ∧ |y - x| ≤ r - x) := by
+  obtain ⟨rd, hd⟩ := F.exists_isRounding_of_mode .down
+  obtain ⟨ru, hu⟩ := F.exists_isRounding_of_mode .up
+  obtain ⟨l, hl, hld⟩ := hd.exists_down_eq_coe (abs_le.1 hx).1
+  obtain ⟨r, hr, hru⟩ := hu.exists_up_eq_coe (abs_le.1 hx).2
+  have hlx : l < x :=
+    lt_of_le_of_ne (EReal.coe_le_coe_iff.1 (hld.trans_le (hd.down_le x))) fun e => hxn (e ▸ hl)
+  have hxr : x < r :=
+    lt_of_le_of_ne (EReal.coe_le_coe_iff.1 ((hu.le_up x).trans_eq hru.symm)) fun e => hxn (e ▸ hr)
+  obtain ⟨y, hy, hylr⟩ : ∃ y : ℝ, rnd x = y ∧ (y = l ∨ y = r) := by
+    rcases (h.faithful hd hu x).2.2 with h' | h'
+    · exact ⟨l, h'.trans hld.symm, Or.inl rfl⟩
+    · exact ⟨r, h'.trans hru.symm, Or.inr rfl⟩
+  refine ⟨l, hl, r, hr, y, hlx, hxr, fun z hz hzb => ?_, hy, hylr, ?_⟩
+  · rcases le_total z x with hzx | hzx
+    · exact hzb.1.not_ge (EReal.coe_le_coe_iff.1 ((hd.le_down_of_mem hz hzx).trans_eq hld.symm))
+    · exact hzb.2.not_ge (EReal.coe_le_coe_iff.1 (hru.trans_le (hu.up_le_of_mem hz hzx)))
+  · rintro rfl
+    obtain ⟨f, hf, hfr⟩ := F.isRounding_nearest_iff.1 h
+    obtain rfl : y = f x := EReal.coe_eq_coe_iff.1 (hy.symm.trans (hfr x))
+    have h1 := hf.abs_sub_le x hl
+    have h2 := hf.abs_sub_le x hr
+    rw [abs_of_neg (sub_neg.2 hlx)] at h1
+    rw [abs_of_pos (sub_pos.2 hxr)] at h2
+    exact ⟨by linarith, h2⟩
 
 /-- **Existence and uniqueness.** Every mode has a rounding function, and the directed ones are
 unique. -/

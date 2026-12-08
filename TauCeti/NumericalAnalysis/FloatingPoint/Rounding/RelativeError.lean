@@ -27,8 +27,6 @@ below the normal range it is at most `α`. The error bounds follow from these tw
 
 ## Main results
 
-* `TauCeti.FloatingPointFormat.IsRounding.exists_adjacent`: the two neighbours of a real that
-  is not a number, with the rounded value among them.
 * `TauCeti.FloatingPointFormat.IsRounding.relativeError`: on the normal range the rounded value
   `y` of `x` is finite, `y = x (1 + δ)` with `|δ| < u`, `x = y (1 + ε)` with `|ε| ≤ u`, and
   `y = x (1 + δ)` with `|δ| ≤ u / (1 + u)` for rounding to nearest.
@@ -64,39 +62,6 @@ namespace TauCeti
 namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat} {mode : RoundingMode} {rnd : ℝ → EReal} {x : ℝ}
-
-/-- **The neighbours of a real that is not a number.** If `|x| ≤ Ω` and `x` is not a number of
-the format, there are adjacent numbers `l < x < r` such that the rounded value of `x` is the
-real `l` or `r`; for rounding to nearest its distance to `x` is at most `x - l` and `r - x`. -/
-theorem IsRounding.exists_adjacent (h : F.IsRounding mode rnd) (hx : |x| ≤ F.maxFinite)
-    (hxn : x ∉ F.numbers) :
-    ∃ l ∈ F.numbers, ∃ r ∈ F.numbers, ∃ y : ℝ, l < x ∧ x < r ∧
-      (∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) ∧ rnd x = y ∧ (y = l ∨ y = r) ∧
-      (mode = .nearest → |y - x| ≤ x - l ∧ |y - x| ≤ r - x) := by
-  obtain ⟨rd, hd⟩ := F.exists_isRounding_of_mode .down
-  obtain ⟨ru, hu⟩ := F.exists_isRounding_of_mode .up
-  obtain ⟨l, hl, hld⟩ := hd.exists_down_eq_coe (abs_le.1 hx).1
-  obtain ⟨r, hr, hru⟩ := hu.exists_up_eq_coe (abs_le.1 hx).2
-  have hlx : l < x :=
-    lt_of_le_of_ne (EReal.coe_le_coe_iff.1 (hld.trans_le (hd.down_le x))) fun e => hxn (e ▸ hl)
-  have hxr : x < r :=
-    lt_of_le_of_ne (EReal.coe_le_coe_iff.1 ((hu.le_up x).trans_eq hru.symm)) fun e => hxn (e ▸ hr)
-  obtain ⟨y, hy, hylr⟩ : ∃ y : ℝ, rnd x = y ∧ (y = l ∨ y = r) := by
-    rcases (h.faithful hd hu x).2.2 with h' | h'
-    · exact ⟨l, h'.trans hld.symm, Or.inl rfl⟩
-    · exact ⟨r, h'.trans hru.symm, Or.inr rfl⟩
-  refine ⟨l, hl, r, hr, y, hlx, hxr, fun z hz hzb => ?_, hy, hylr, ?_⟩
-  · rcases le_total z x with hzx | hzx
-    · exact hzb.1.not_ge (EReal.coe_le_coe_iff.1 ((hd.le_down_of_mem hz hzx).trans_eq hld.symm))
-    · exact hzb.2.not_ge (EReal.coe_le_coe_iff.1 (hru.trans_le (hu.up_le_of_mem hz hzx)))
-  · rintro rfl
-    obtain ⟨f, hf, hfr⟩ := F.isRounding_nearest_iff.1 h
-    obtain rfl : y = f x := EReal.coe_eq_coe_iff.1 (hy.symm.trans (hfr x))
-    have h1 := hf.abs_sub_le x hl
-    have h2 := hf.abs_sub_le x hr
-    rw [abs_of_neg (sub_neg.2 hlx)] at h1
-    rw [abs_of_pos (sub_pos.2 hxr)] at h2
-    exact ⟨by linarith, h2⟩
 
 /-- The error of a value `y ∈ {l, r}` assigned to a point `l < x < r`, a nearest one for
 rounding to nearest, when `r - l ≤ β ^ (1 - p) m`: it is at most `u m`, strictly less for a
@@ -178,8 +143,8 @@ theorem IsRoundToNearest.relativeError_one_add {rnd : ℝ → ℝ} (h : F.IsRoun
   have hle := abs_le.1 (h.abs_sub_le (1 + F.unitRoundoff .nearest) hone)
   rw [abs_of_nonpos (by linarith)] at hle
   congr 1
-  rcases eq_or_lt_of_le (show 1 ≤ rnd (1 + F.unitRoundoff .nearest) by linarith [hle.1])
-    with e | e
+  have hrnd : 1 ≤ rnd (1 + F.unitRoundoff .nearest) := by linarith [hle.1]
+  rcases eq_or_lt_of_le hrnd with e | e
   · rw [← e, abs_of_nonpos (by linarith)]
     ring
   · have := hsucc _ (h.mem_numbers _) e
@@ -202,14 +167,15 @@ theorem IsRounding.abs_sub_of_abs_lt_minNormal (h : F.IsRounding mode rnd)
     hx.le.trans ((le_abs_self _).trans (F.abs_le_maxFinite F.minNormal_mem_numbers))
   obtain ⟨l, -, r, -, y, hlx, hxr, hadj, hy, hylr, hN⟩ := h.exists_adjacent hxΩ hxn
   have hgap := sub_le_spacing_of_adjacent hlx.le hxr.le hx hadj
-  refine ⟨y, hy, fun hmode => ?_, fun _ => ?_⟩
-  · obtain ⟨h1, h2⟩ := hN hmode
-    linarith
-  · rcases hylr with rfl | rfl
-    · rw [abs_of_neg (sub_neg.2 hlx)]
-      linarith
-    · rw [abs_of_pos (sub_pos.2 hxr)]
-      linarith
+  rw [← F.minNormal_mul_radix_zpow, mul_comm] at hgap
+  obtain ⟨hle, hlt, -⟩ := abs_sub_le_unitRoundoff_mul hlx hxr hylr hN hgap
+  refine ⟨y, hy, fun hmode => ?_, fun hmode => ?_⟩
+  · rw [hmode, unitRoundoff_nearest, div_mul_eq_mul_div, mul_comm _ F.minNormal,
+      F.minNormal_mul_radix_zpow] at hle
+    exact hle
+  · have hlt' := hlt hmode
+    rw [F.unitRoundoff_of_ne_nearest hmode, mul_comm, F.minNormal_mul_radix_zpow] at hlt'
+    exact hlt'
 
 /-- **Relative-plus-absolute model.** For `|x| ≤ Ω` the rounded value `y` is finite and
 `y = x (1 + ε) + η` with `|ε| ≤ u`, `|η| ≤ β ^ emin u` and `ε η = 0`: the error is relative on
