@@ -38,7 +38,11 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.phaseForm_unitSectionConnection`), so `∇'_v u ⊥ J u`
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`); for a metric `∇`
   and `u` of constant length `1` near `x`, also `∇'_v u ⊥ u`
-  (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`).
+  (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`). Twisting by a scalar
+  one-form `φ ⊗ J` adds `‖J u‖² φ` to the phase form
+  (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm`), so the phase form of `u` for
+  `∇' + φ ⊗ J` is `φ`
+  (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection`).
 * **Rescaling.** Multiplying `u` by a function `g` multiplies its phase form by `g²`, where `J` is
   skew-adjoint (`CovariantDerivative.phaseForm_smul`), since `∇ (g u) - g ∇u` is a multiple of `u`.
 * **Independence of `∇`.** Twisting `∇` by any scalar one-form `φ ⊗ J` before adapting it to `u`
@@ -155,12 +159,30 @@ theorem unitSectionConnection_apply_of_phaseForm_eq_zero {x : M}
   simp only [phaseForm_apply, zero_apply] at hv
   simp [hv]
 
+/-- **The phase form of a twisted connection.** Twisting `∇` by a scalar one-form `φ ⊗ J` adds
+`‖J u‖² φ` to the phase form of `u`. -/
+theorem phaseForm_addOneForm_smulRightOneForm [IsManifold I 1 M] (φ : SmoothForm I M ℝ 1)
+    (x : M) (v : TangentSpace I x) :
+    (cov.addOneForm (smulRightOneForm φ J)).phaseForm J u x v =
+      cov.phaseForm J u x v + ‖J x (u x)‖ ^ 2 * φ.val x ![v] := by
+  rw [phaseForm_apply, phaseForm_apply, addOneForm_smulRightOneForm_apply, inner_add_right,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, mul_comm]
+
 /-- **The adapted connection has vanishing phase form**: wherever `‖J u‖ = 1`, the phase form of
 `u` for `∇'` vanishes. -/
 theorem phaseForm_unitSectionConnection {x : M} (hu : ‖J x (u x)‖ = 1) :
     (cov.unitSectionConnection J u).phaseForm J u x = 0 := by
   ext v
   simp [inner_sub_right, inner_smul_right, hu]
+
+/-- **The phase form of a twisted adapted connection.** Wherever `‖J u‖ = 1`, the phase form of
+`u` for the twist `∇' + φ ⊗ J` of the adapted connection by a scalar one-form is `φ`. -/
+theorem phaseForm_addOneForm_smulRightOneForm_unitSectionConnection [IsManifold I 1 M]
+    (φ : SmoothForm I M ℝ 1) {x : M} (hu : ‖J x (u x)‖ = 1) (v : TangentSpace I x) :
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm φ J)).phaseForm J u x v =
+      φ.val x ![v] := by
+  rw [phaseForm_addOneForm_smulRightOneForm, cov.phaseForm_unitSectionConnection J u hu, hu]
+  simp
 
 /-- **`∇'_v u` is orthogonal to `J u`** wherever `‖J u‖ = 1`. -/
 theorem inner_unitSectionConnection_apply_self_apply_eq_zero {x : M} (hu : ‖J x (u x)‖ = 1)
@@ -229,8 +251,7 @@ theorem inner_unitSectionConnection_apply_self_eq_zero [FiniteDimensional ℝ F]
     (hu : MDiffAt (T% u) x) (hu₁ : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1) (v : TangentSpace I x) :
     inner ℝ (cov.unitSectionConnection J u u x v) (u x) = 0 := by
   have h₀ : inner ℝ (cov u x v) (u x) = 0 :=
-    hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
-      (hu₁.mono fun y hy ↦ by simp [hy]) v
+    hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hu hu₁ v
   have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   rw [unitSectionConnection_apply, inner_sub_left, inner_smul_left, h₀, hJu]
   simp

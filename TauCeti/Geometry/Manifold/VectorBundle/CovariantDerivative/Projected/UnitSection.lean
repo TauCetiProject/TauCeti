@@ -102,6 +102,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiberBundle F V] [VectorBundle ℝ F V]
   {J P : Π x : M, V x →L[ℝ] V x} {u : Π x : M, V x}
 
+omit [TopologicalSpace M] in
+/-- A skew-adjoint complex structure `J` keeps a section `u` of unit vectors of unit length. -/
+private theorem norm_apply_self_eq_one
+    (hJ : ∀ y (a b : V y), inner ℝ (J y a) b = -inner ℝ a (J y b))
+    (hJJ : ∀ y (a : V y), J y (J y a) = -a) (hu₁ : ∀ y, ‖u y‖ = 1) (x : M) :
+    ‖J x (u x)‖ = 1 := by
+  rw [TauCeti.norm_apply_of_skew_of_sq_neg_id (hJ x) (hJJ x), hu₁]
+
 /-! ### The projected connection in the frame `(u, J u)` -/
 
 section FirstOrder
@@ -121,8 +129,7 @@ theorem projected_apply_self_of_apply_eq_inner_smul_add (hcov : cov.IsMetricComp
     cov.projected P u x v = cov.phaseForm J u x v • J x (u x) := by
   have h₀ : inner ℝ (u x) (cov u x v) = 0 := by
     rw [real_inner_comm]
-    exact hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
-      (Eventually.of_forall fun y ↦ by simp [hu₁ y]) v
+    exact hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hu (.of_forall hu₁) v
   -- The projection onto `ℂ u` fixes `u`, since `⟪J u, u⟫ = 0`.
   have hPu (y : M) : P y (u y) = u y := by
     rw [hP, real_inner_self_eq_norm_sq, hu₁, TauCeti.inner_apply_self_eq_zero_of_skew (hJ y)]
@@ -144,12 +151,11 @@ theorem projected_apply_apply_self_of_apply_eq_inner_smul_add (hcov : cov.IsMetr
     cov.projected P (fun y ↦ J y (u y)) x v = -cov.phaseForm J u x v • u x := by
   have h₀ : inner ℝ (u x) (cov u x v) = 0 := by
     rw [real_inner_comm]
-    exact hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
-      (Eventually.of_forall fun y ↦ by simp [hu₁ y]) v
+    exact hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hu (.of_forall hu₁) v
   -- The projection onto `ℂ u` fixes `J u`, since `J` is an isometry and `⟪u, J u⟫ = 0`.
   have hPJu (y : M) : P y (J y (u y)) = J y (u y) := by
-    rw [hP, real_inner_self_eq_norm_sq, TauCeti.norm_apply_of_skew_of_sq_neg_id (hJ y) (hJJ y),
-      hu₁, TauCeti.inner_self_apply_eq_zero_of_skew (hJ y)]
+    rw [hP, real_inner_self_eq_norm_sq, norm_apply_self_eq_one hJ hJJ hu₁,
+      TauCeti.inner_self_apply_eq_zero_of_skew (hJ y)]
     simp
   rw [cov.projected_apply_of_apply_eq_self hPJu hPd hJu v, hcomm, hP,
     TauCeti.inner_apply_apply_of_skew_of_sq_neg_id (hJ x) (hJJ x), h₀, phaseForm_apply,
@@ -206,8 +212,7 @@ theorem norm_projected_smul_add_smul_apply_sq_of_apply_eq_inner_smul_add
     hcomm hf hg, ← real_inner_self_eq_norm_sq]
   have hJu₀ : inner ℝ (u x) (J x (u x)) = 0 := TauCeti.inner_self_apply_eq_zero_of_skew (hJ x) _
   have hJu₁ : inner ℝ (J x (u x)) (J x (u x)) = 1 := by
-    rw [TauCeti.inner_apply_apply_of_skew_of_sq_neg_id (hJ x) (hJJ x), real_inner_self_eq_norm_sq,
-      hu₁, one_pow]
+    rw [real_inner_self_eq_norm_sq, norm_apply_self_eq_one hJ hJJ hu₁, one_pow]
   have hu₁' : inner ℝ (u x) (u x) = 1 := by rw [real_inner_self_eq_norm_sq, hu₁, one_pow]
   simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, hJu₀,
     real_inner_comm (u x) (J x (u x)), hJu₁, hu₁']
@@ -264,8 +269,7 @@ theorem projected_unitSectionConnection_apply_self_eq_zero (hcov : cov.IsMetricC
     (cov.unitSectionConnection J u).projected P u x = 0 := by
   ext v
   rw [projected_apply_self_of_apply_eq_inner_smul_add (hcov.unitSectionConnection J u hJ) hJ hu₁
-    hP hPd hu, cov.phaseForm_unitSectionConnection J u
-      (by rw [TauCeti.norm_apply_of_skew_of_sq_neg_id (hJ x) (hJJ x), hu₁])]
+    hP hPd hu, cov.phaseForm_unitSectionConnection J u (norm_apply_self_eq_one hJ hJJ hu₁ x)]
   simp
 
 /-- **The adapted connection makes `J u` parallel on the line of `u`.** For the connection `∇'`
@@ -283,21 +287,7 @@ theorem projected_unitSectionConnection_apply_apply_self_eq_zero (hcov : cov.IsM
   ext v
   rw [projected_apply_apply_self_of_apply_eq_inner_smul_add (hcov.unitSectionConnection J u hJ)
     hJ hJJ hu₁ hP hPd hu hJu (fun w ↦ cov.unitSectionConnection_apply_comm J u (hcomm w)),
-    cov.phaseForm_unitSectionConnection J u
-      (by rw [TauCeti.norm_apply_of_skew_of_sq_neg_id (hJ x) (hJJ x), hu₁])]
-  simp
-
-omit [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
-  [IsContMDiffRiemannianBundle I 1 F V] in
-/-- The phase form of `u` for the adapted connection twisted by `b ⊗ J` is `b`, wherever
-`‖J u‖ = 1`. -/
-theorem phaseForm_addOneForm_smulRightOneForm_unitSectionConnection (b : SmoothForm I M ℝ 1)
-    (hu : ‖J x (u x)‖ = 1) (v : TangentSpace I x) :
-    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).phaseForm J u x v =
-      b.val x ![v] := by
-  rw [phaseForm_apply, addOneForm_smulRightOneForm_apply, inner_add_right, real_inner_comm,
-    cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u hu, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, hu]
+    cov.phaseForm_unitSectionConnection J u (norm_apply_self_eq_one hJ hJJ hu₁ x)]
   simp
 
 /-- **Taubes's projected connection on the canonical line.** Let `∇'` be the connection adapted
@@ -323,8 +313,6 @@ theorem projected_addOneForm_unitSectionConnection_smul_add_smul_apply
         (f • u + g • fun y ↦ J y (u y)) x v =
       (mvfderiv I f x v - g x * b.val x ![v]) • u x +
         (mvfderiv I g x v + f x * b.val x ![v]) • J x (u x) := by
-  have hJu₁ : ‖J x (u x)‖ = 1 := by
-    rw [TauCeti.norm_apply_of_skew_of_sq_neg_id (hJ x) (hJJ x), hu₁]
   have hcomm'' (w : TangentSpace I x) :
       (cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) (fun y ↦ J y (u y)) x w =
         J x ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) u x w) := by
@@ -332,7 +320,8 @@ theorem projected_addOneForm_unitSectionConnection_smul_add_smul_apply
       cov.unitSectionConnection_apply_comm J u (hcomm w), map_add, map_smul]
   rw [projected_smul_add_smul_apply_of_apply_eq_inner_smul_add
     ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
-    hJu hcomm'' hf hg, phaseForm_addOneForm_smulRightOneForm_unitSectionConnection b hJu₁]
+    hJu hcomm'' hf hg, cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
+      (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
 end Adapted
 
