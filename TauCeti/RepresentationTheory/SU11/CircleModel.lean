@@ -398,20 +398,6 @@ theorem aemeasurable_ofReal_inv_norm_circleDenominator_sq (g : SU11) :
       (haarAddCircle (T := 2 * π)) :=
   ((continuous_norm_circleDenominator g).measurable.pow_const 2).inv.ennreal_ofReal.aemeasurable
 
-/-- **Change of variables on the circle.** Translating the argument by `g` multiplies the Haar
-integral by the density `|b e^{iθ} + conj a|⁻²`. -/
-theorem integral_comp_smul (g : SU11) (K : 𝕋 → ℂ) :
-    ∫ θ, K (g • θ) ∂(haarAddCircle (T := 2 * π)) =
-      ∫ θ, (‖circleDenominator g (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ • K θ ∂haarAddCircle := by
-  have hmap := (MeasurableEquiv.smul g).measurableEmbedding.integral_map
-    (μ := haarAddCircle (T := 2 * π)) K
-  simp only [MeasurableEquiv.smul_apply] at hmap
-  rw [← hmap, isQuasiInvariantWith_haarAddCircle.map_smul g,
-    integral_withDensity_eq_integral_toReal_smul₀
-      (aemeasurable_ofReal_inv_norm_circleDenominator_sq g)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal (inv_nonneg.2 (sq_nonneg _))]
-
 /-! ### The principal-series multiplier -/
 
 /-- The principal-series multiplier `|u|^{2τ} (u / |u|)^{e}`, `u = b e^{iθ} + conj a`, with

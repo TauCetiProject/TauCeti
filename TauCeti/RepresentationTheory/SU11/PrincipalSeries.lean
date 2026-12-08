@@ -286,8 +286,11 @@ theorem inner_principalSeries (τ : ℂ) (e : Fin 2) (g : SU11)
         filter_upwards [principalSeries_ae_eq τ e g f] with θ hθ
         simp only [K, smul_inv_smul]
         rw [hθ, principalAction_def, circleMulAction_smul, inv_inv]
-    _ = ∫ θ, (‖circleDenominator g⁻¹ (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ • K θ ∂haarAddCircle :=
-        integral_comp_smul g⁻¹ K
+    _ = ∫ θ, (‖circleDenominator g⁻¹ (AddCircle.fourier 1 θ)‖ ^ 2)⁻¹ • K θ ∂haarAddCircle := by
+        simpa only [ENNReal.toReal_ofReal (inv_nonneg.2 (sq_nonneg _))] using
+          isQuasiInvariantWith_haarAddCircle.integral_comp_smul
+            (aemeasurable_ofReal_inv_norm_circleDenominator_sq g⁻¹)
+            (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) K
     _ = ∫ θ, ⟪f θ, principalAction (-conj τ - 1) e g⁻¹ h θ⟫_ℂ ∂haarAddCircle := by
         refine integral_congr_ae (.of_forall fun θ ↦ ?_)
         simp only [K, circleMulAction_smul g, principalMultiplier_circleAct_inv,
