@@ -69,7 +69,9 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   `1 − Φ(r) = erfc (r/√2)/2`, the `erfc` counterpart of `cdf_gaussianReal_zero_one`.
 * `TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf` and
   `TauCeti.Probability.measureReal_Ici_gaussianReal_eq_cdf` — the open and closed upper tails in
-  terms of the standard Gaussian cdf, together with closed-ray positivity
+  terms of the standard Gaussian cdf, and
+  `TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf`, the closed upper tail as
+  `1 − Φ((x − m)/√v)`, together with closed-ray positivity
   `TauCeti.Probability.gaussianReal_Iic_pos` and `TauCeti.Probability.gaussianReal_Ici_pos`.
 * `TauCeti.Probability.mul_gaussianPDFReal_add_le_measureReal_Ioi_gaussianReal` — a lower bound
   for the upper tail to the right of the mean, by the density at a later point.
@@ -85,6 +87,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two` and
   `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_exp_div_two` — the bound
   `1 − Φ(r) ≤ e^{−r²/2}/2` for `r ≥ 0`, strict for `r > 0`; at `r = 0` both sides are `1/2`.
+* `TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf` — the tail lower bound
+  `φ(r)/(2r) ≤ 1 − Φ(r)` for `r ≥ 1`.
 * `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le` and
   `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le` — the Gaussian tail ratio
   satisfies `(1 − Φ(|w|))/φ(w) ≤ √(π/2)` and `|w| (1 − Φ(|w|))/φ(w) ≤ 1`.
@@ -364,6 +368,12 @@ theorem measureReal_Ici_gaussianReal_eq_cdf (m : ℝ) {v : ℝ≥0} (hv : v ≠ 
   rw [← measureReal_congr (Ioi_ae_eq_Ici (μ := gaussianReal m v) (a := x)),
     measureReal_Ioi_gaussianReal_eq_cdf m hv x]
 
+/-- At positive variance, the closed upper tail `Ici x` of `gaussianReal m v` is a standard
+Gaussian upper tail: `P(X ≥ x) = 1 - Φ ((x - m) / √v)` for `X ∼ N(m, v)`. -/
+theorem measureReal_Ici_gaussianReal_eq_one_sub_cdf (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
+    (gaussianReal m v).real (Ici x) = 1 - cdf (gaussianReal 0 1) ((x - m) / √(v : ℝ)) := by
+  rw [measureReal_Ici_gaussianReal_eq_cdf m hv, ← neg_sub, neg_div, cdf_gaussianReal_zero_one_neg]
+
 /-- At positive variance, every closed lower ray `Iic x` has positive Gaussian measure. -/
 theorem gaussianReal_Iic_pos (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
     0 < gaussianReal m v (Iic x) := by
@@ -524,6 +534,17 @@ theorem one_sub_cdf_gaussianReal_lt_exp_div_two {r : ℝ} (hr : 0 < r) :
   rw [Real.div_sqrt_sq zero_le_two, ← neg_div] at h
   rw [one_sub_cdf_gaussianReal_eq_erfc]
   gcongr
+
+/-- A lower bound for the standard Gaussian upper tail: for `r ≥ 1`, `φ(r) / (2r) ≤ 1 − Φ(r)`.
+This is the lower Mills ratio bound together with `1 + r² ≤ 2r²`. -/
+theorem gaussianPDFReal_div_two_mul_le_one_sub_cdf {r : ℝ} (hr : 1 ≤ r) :
+    gaussianPDFReal 0 1 r / (2 * r) ≤ 1 - cdf (gaussianReal 0 1) r := by
+  have hM := mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf r
+  have hF : 0 ≤ 1 - cdf (gaussianReal 0 1) r := sub_nonneg.2 (cdf_le_one _ _)
+  have hr0 : 0 < r := by linarith
+  rw [div_le_iff₀ (by positivity)]
+  refine le_of_mul_le_mul_left (hM.trans ?_) hr0
+  nlinarith [mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 2) hr) hF]
 
 /-- **Mills' ratio bound at the mode.** The standard Gaussian tail ratio satisfies
 `(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`, with equality at `w = 0`. -/
