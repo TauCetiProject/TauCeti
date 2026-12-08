@@ -309,32 +309,34 @@ private theorem mem_cylinderLoopHomotopy_trans_sigmoidMean {u : ℝ × ℝ → M
     (cylinderLoopHomotopy hu hper h₀ h₁ (σ (sigmoid s), t),
       ((cylinderLoopHomotopy hg₁ hg₁per hg₁₀ hg₁₁).trans
           (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)) (sigmoidMean τ₁ τ₀ (-s), t)) ∈ V ○ V := by
+  set T := (cylinderLoopHomotopy hg₁ hg₁per hg₁₀ hg₁₁).trans
+    (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)
   rw [cylinderLoopHomotopy_apply_symm_sigmoid]
   -- the sigmoid at the reflected height: `sigmoid (-s + a) = 1 - sigmoid (s - a)`
   have hneg : ∀ a, Real.sigmoid (-s + a) = 1 - Real.sigmoid (s - a) := fun a => by
     rw [← Real.sigmoid_neg]
     ring_nf
+  -- if `u` is `V`-close to the value `w` of `T` at a parameter `r` within `δ` of the mean, then it
+  -- is `V ○ V`-close to the value of `T` at the mean
+  have key : ∀ (r : ℝ) (hr : r ∈ I) (w : M), (u (s, t), w) ∈ V → T (⟨r, hr⟩, t) = w →
+      |r - sigmoidMean τ₁ τ₀ (-s)| < δ → (u (s, t), T (sigmoidMean τ₁ τ₀ (-s), t)) ∈ V ○ V :=
+    fun r hr w hw hT hr' =>
+      SetRel.prodMk_mem_comp hw (hT ▸ hδ _ _ _ (by rwa [Subtype.dist_eq, Real.dist_eq]))
   rcases le_total m s with hs | hs
   · -- above the cut, `u` is close to `g₁` read at `(1 - sigmoid (s - τ₁)) / 2`
-    obtain ⟨y, hy⟩ : ∃ y : I, (y : ℝ) = (1 - Real.sigmoid (s - τ₁)) / 2 :=
-      ⟨⟨_, by constructor <;> linarith [Real.sigmoid_pos (s - τ₁), Real.sigmoid_le_one (s - τ₁)]⟩,
-        rfl⟩
-    refine SetRel.prodMk_mem_comp (hu₁ s hs t) ?_
-    rw [← trans_cylinderLoopHomotopy_apply_of_coe_eq_one_sub hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀
-      hg₁₁ _ hy t]
-    refine hδ _ _ _ ?_
-    rw [Subtype.dist_eq, Real.dist_eq, hy, coe_sigmoidMean, abs_lt]
+    refine key ((1 - Real.sigmoid (s - τ₁)) / 2)
+      ⟨by linarith [Real.sigmoid_le_one (s - τ₁)], by linarith [Real.sigmoid_pos (s - τ₁)]⟩ _
+      (hu₁ s hs t) (trans_cylinderLoopHomotopy_apply_of_coe_eq_one_sub hg₀ hg₀per hg₀₀ hg₀₁ hg₁
+        hg₁per hg₁₀ hg₁₁ _ rfl t) ?_
+    rw [coe_sigmoidMean, abs_lt]
     constructor <;> linarith [hneg τ₀, hneg τ₁, Real.sigmoid_pos (-s + τ₀),
       Real.sigmoid_le (show -s + τ₀ ≤ τ₀ - m by linarith)]
   · -- below the cut, `u` is close to `g₀` read at `(2 - sigmoid (s - τ₀)) / 2`
-    obtain ⟨y, hy⟩ : ∃ y : I, (y : ℝ) = (2 - Real.sigmoid (s - τ₀)) / 2 :=
-      ⟨⟨_, by constructor <;> linarith [Real.sigmoid_pos (s - τ₀), Real.sigmoid_le_one (s - τ₀)]⟩,
-        rfl⟩
-    refine SetRel.prodMk_mem_comp (hu₀ s hs t) ?_
-    rw [← trans_cylinderLoopHomotopy_apply_of_coe_eq_two_sub hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀
-      hg₁₁ _ hy t]
-    refine hδ _ _ _ ?_
-    rw [Subtype.dist_eq, Real.dist_eq, hy, coe_sigmoidMean, abs_lt]
+    refine key ((2 - Real.sigmoid (s - τ₀)) / 2)
+      ⟨by linarith [Real.sigmoid_le_one (s - τ₀)], by linarith [Real.sigmoid_pos (s - τ₀)]⟩ _
+      (hu₀ s hs t) (trans_cylinderLoopHomotopy_apply_of_coe_eq_two_sub hg₀ hg₀per hg₀₀ hg₀₁ hg₁
+        hg₁per hg₁₀ hg₁₁ _ rfl t) ?_
+    rw [coe_sigmoidMean, abs_lt]
     constructor <;> linarith [hneg τ₀, hneg τ₁, Real.sigmoid_pos (s - τ₁),
       Real.sigmoid_le (show s - τ₁ ≤ m - τ₁ by linarith)]
 
@@ -433,15 +435,15 @@ theorem eventually_transportAlong_cylinderLoopHomotopy_eq_trans [CompactSpace M]
   refine eventually_transportAlong_eq_of_sigmoidMean (a := τ₁) (b := τ₀) fun W hW => ?_
   -- on the compact R₁ space `M` the neighbourhoods of the diagonal are the entourages of
   -- `uniformSpaceOfCompactR1`, so `W` contains the composite `V ○ V` of a smaller one
-  obtain ⟨V, hV, hVW⟩ : ∃ V ∈ 𝓝ˢ (diagonal M), V ○ V ⊆ W := by
-    let _ : UniformSpace M := uniformSpaceOfCompactR1
-    exact comp_mem_uniformity_sets hW
+  let _ : UniformSpace M := uniformSpaceOfCompactR1
+  rw [nhdsSet_diagonal_eq_uniformity] at hW
+  obtain ⟨V, hV, hVW⟩ := comp_mem_uniformity_sets hW
   -- `T` is uniformly continuous (Heine–Cantor): in its first coordinate, uniformly in the second
   obtain ⟨δ, hδ, hTδ⟩ : ∃ δ > 0, ∀ y z t : I, dist y z < δ → (T (y, t), T (z, t)) ∈ V := by
-    let _ : UniformSpace M := uniformSpaceOfCompactR1
     obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1
       (mem_map.1 (CompactSpace.uniformContinuous_of_continuous T.continuous hV))
     exact ⟨δ, hδ, fun y z t hyz => hδV (by simpa [Prod.dist_eq] using hyz)⟩
+  rw [← nhdsSet_diagonal_eq_uniformity] at hV
   -- the sigmoids of the gaps between the cuts and the shifts tend to `0`
   have hσ₀ : ∀ᶠ k in l, Real.sigmoid (τ₀ k - m k) < δ := by
     have h : Tendsto (fun k => τ₀ k - m k) l atBot :=
