@@ -87,8 +87,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two` and
   `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_exp_div_two` — the bound
   `1 − Φ(r) ≤ e^{−r²/2}/2` for `r ≥ 0`, strict for `r > 0`; at `r = 0` both sides are `1/2`.
-* `TauCeti.Probability.exp_div_sqrt_le_one_sub_cdf_gaussianReal` — the tail lower bound
-  `e^{−r²/(2q)}/√(2π) ≤ 1 − Φ(r)` for `0 < q < 1` and `r ≥ max 1 (4q/(1 − q))`.
+* `TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf` — the tail lower bound
+  `φ(r)/(2r) ≤ 1 − Φ(r)` for `r ≥ 1`.
 * `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le` and
   `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le` — the Gaussian tail ratio
   satisfies `(1 − Φ(|w|))/φ(w) ≤ √(π/2)` and `|w| (1 − Φ(|w|))/φ(w) ≤ 1`.
@@ -535,46 +535,16 @@ theorem one_sub_cdf_gaussianReal_lt_exp_div_two {r : ℝ} (hr : 0 < r) :
   rw [one_sub_cdf_gaussianReal_eq_erfc]
   gcongr
 
-/-- A lower bound for the standard Gaussian tail: for `0 < q < 1` and `r ≥ max 1 (4q / (1 - q))`,
-`1 - Φ(r) ≥ exp (-r² / (2q)) / √(2π)`. -/
-theorem exp_div_sqrt_le_one_sub_cdf_gaussianReal {q r : ℝ} (hq0 : 0 < q) (hq : q < 1)
-    (hr1 : 1 ≤ r) (hr : 4 * q / (1 - q) ≤ r) :
-    exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
+/-- A lower bound for the standard Gaussian upper tail: for `r ≥ 1`, `φ(r) / (2r) ≤ 1 − Φ(r)`.
+This is the lower Mills ratio bound together with `1 + r² ≤ 2r²`. -/
+theorem gaussianPDFReal_div_two_mul_le_one_sub_cdf {r : ℝ} (hr : 1 ≤ r) :
+    gaussianPDFReal 0 1 r / (2 * r) ≤ 1 - cdf (gaussianReal 0 1) r := by
   have hM := mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf r
-  rw [gaussianPDFReal_zero_one] at hM
-  set F := 1 - cdf (gaussianReal 0 1) r
-  have hF : 0 ≤ F := sub_nonneg.2 (cdf_le_one _ _)
-  set δ := (1 - q) / (2 * q)
-  have hδr : 2 ≤ δ * r := by
-    have h := (div_le_iff₀ (by linarith : (0 : ℝ) < 1 - q)).1 hr
-    rw [show δ * r = (1 - q) * r / (2 * q) by ring, le_div_iff₀ (by positivity)]
-    linarith
-  -- `2 r ≤ exp (δ r²)`, and `exp (-r² / 2) = exp (δ r²) * exp (-r² / (2q))`.
-  have h2r : 2 * r ≤ exp (δ * r ^ 2) := by
-    nlinarith [add_one_le_exp (δ * r ^ 2)]
-  have hsplit : exp (-r ^ 2 / 2) = exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q)) := by
-    rw [← exp_add]
-    congr 1
-    simp only [δ]
-    field_simp
-    ring
-  have hs : 0 < √(2 * π) := by positivity
-  rw [div_le_iff₀ hs]
-  -- From `r φ(r) ≤ (1 + r²) F ≤ 2 r² F` and `2 r exp (-r² / (2q)) ≤ exp (-r² / 2)`.
-  have hE := exp_pos (-r ^ 2 / (2 * q))
-  have h1 : r * exp (-r ^ 2 / 2) ≤ √(2 * π) * ((1 + r ^ 2) * F) := by
-    rw [← div_le_iff₀' hs]
-    calc r * exp (-r ^ 2 / 2) / √(2 * π) = r * ((√(2 * π))⁻¹ * exp (-(r ^ 2 / 2))) := by
-          rw [neg_div]; ring
-      _ ≤ (1 + r ^ 2) * F := hM
-  have h2 : 2 * r * exp (-r ^ 2 / (2 * q)) ≤ exp (-r ^ 2 / 2) := by
-    rw [hsplit]
-    exact mul_le_mul_of_nonneg_right h2r hE.le
-  have h3 := mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℝ) ≤ r)
-  have h4 : √(2 * π) * ((1 + r ^ 2) * F) ≤ √(2 * π) * (2 * r ^ 2 * F) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by nlinarith) hF) hs.le
-  have h5 : 2 * r ^ 2 * exp (-r ^ 2 / (2 * q)) ≤ 2 * r ^ 2 * (F * √(2 * π)) := by linarith
-  exact le_of_mul_le_mul_left h5 (by positivity)
+  have hF : 0 ≤ 1 - cdf (gaussianReal 0 1) r := sub_nonneg.2 (cdf_le_one _ _)
+  have hr0 : 0 < r := by linarith
+  rw [div_le_iff₀ (by positivity)]
+  refine le_of_mul_le_mul_left (hM.trans ?_) hr0
+  nlinarith [mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 2) hr) hF]
 
 /-- **Mills' ratio bound at the mode.** The standard Gaussian tail ratio satisfies
 `(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`, with equality at `w = 0`. -/
