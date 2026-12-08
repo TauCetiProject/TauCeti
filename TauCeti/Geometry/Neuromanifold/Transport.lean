@@ -49,15 +49,17 @@ theorem realizedFunctions_precomp (f : W → X → Y) (a : X' → X) :
 @[simp] theorem parameterSetoid_postcomp (f : W → X → Y) {h : Y → Z}
     (hh : Function.Injective h) :
     parameterSetoid (fun w => h ∘ f w) = parameterSetoid f := by
-  simpa only [Setoid.ext_iff, Setoid.ker_def, parameterSetoid_iff] using
-    parameterSetoid_eq_ker (E := fun g => h ∘ g) (c := f) hh.comp_left fun _ => rfl
+  rw [parameterSetoid_def f]
+  exact (parameterSetoid_eq_ker_iff (E := fun g => h ∘ g) (c := f) fun _ => rfl).mpr
+    hh.comp_left.injOn
 
 /-- A surjective change of inputs preserves and reflects parameter equivalence. -/
 @[simp] theorem parameterSetoid_precomp (f : W → X → Y) {a : X' → X}
     (ha : Function.Surjective a) :
     parameterSetoid (fun w => f w ∘ a) = parameterSetoid f := by
-  simpa only [Setoid.ext_iff, Setoid.ker_def, parameterSetoid_iff] using
-    parameterSetoid_eq_ker (E := fun g => g ∘ a) (c := f) ha.injective_comp_right fun _ => rfl
+  rw [parameterSetoid_def f]
+  exact (parameterSetoid_eq_ker_iff (E := fun g => g ∘ a) (c := f) fun _ => rfl).mpr
+    ha.injective_comp_right.injOn
 
 /-- An injective change of outputs does not change the fibre over the corresponding
 postcomposed function. -/

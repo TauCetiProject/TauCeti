@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Restrict
 public import Mathlib.Order.Setoid.Basic
 
 /-!
@@ -20,30 +19,26 @@ or manifold structure assumed.
 The fibres and the kernel setoid describe parameter redundancy. Their quotient is equivalent
 to the realized-function type, and maps constant on fibres factor uniquely through the
 parametrization. For reparametrization and restriction of parameters, see
-`TauCeti.Geometry.Neuromanifold.Reparametrization`. Composition on inputs or outputs
-interacts with these constructions through the ordinary set-image APIs.
-Use `realizedFunctions_def` with Mathlib's `Set.range_comp` for these image computations.
-Likewise, `fiber_def` exposes the singleton preimage for `Set.preimage_comp`.
-A fibre is nonempty exactly over a realized function. An empty parameter type realizes no
-function, and a single parameter realizes exactly one; these degenerate cases apply verbatim to
-models built by composing on inputs or outputs, so no nonemptiness assumption is needed there.
-For cancellation of output or input composition, first rewrite parameter equivalence with
-`parameterSetoid_iff`. For an injective output map `h` with proof `hh`, use
-`hh.comp_left.eq_iff`; for a surjective input map `a` with proof `ha`, use
-`ha.injective_comp_right.eq_iff`. These use the public characterization, so they also apply
-from modules importing this one.
+`TauCeti.Geometry.Neuromanifold.Reparametrization`. For postcomposition on outputs and
+precomposition on inputs, see `TauCeti.Geometry.Neuromanifold.Transport`.
+A fibre is nonempty exactly over a realized function; an empty parameter type realizes no
+function, and a subsingleton parameter type realizes at most one function (with any parameter
+realizing the sole function and having all of `W` as its fibre).
 
 Given an equivalence relation `s` on parameters, such as the symmetries of an architecture, a
 parameter `w` is identifiable modulo `s` (`IdentifiableAt`) when its whole realization fibre is
-its `s`-class. When the `s`-classes lie in realization fibres, this is injectivity at the class
-of `w` of the parametrization induced on `Quotient s`.
+its `s`-class. Every parameter is identifiable modulo `s` exactly when `s = parameterSetoid f`;
+when the `s`-classes lie in realization fibres, identifiability at `w` is injectivity at the
+class of `w` of the parametrization induced on `Quotient s`.
 
 A presentation of `f` is a coefficient map `c : W → V` with an evaluation `E : V → X → Y`
-satisfying `E (c w) = f w`. When `E` is injective (faithful), the realized functions are the
-evaluations of the coefficient image, two parameters realize the same function exactly when they
-have the same coefficients, and the coefficient image is equivalent to the realized-function
-type. These comparisons only use injectivity of `E`, so they apply to every faithful presentation,
-linear or not.
+satisfying `E (c w) = f w`. The realized functions are always the evaluations of the
+coefficient image. Parameter equivalence coincides with coefficient equality exactly when `E`
+is injective on the coefficient image (`Set.InjOn E (Set.range c)`), in which case evaluation
+identifies the coefficient image with the realized-function type. When `E` is globally
+injective (faithful), realization fibres over evaluations `E v` are coefficient preimages
+`c ⁻¹' {v}`. These comparisons only use injectivity of `E`, so they apply to every
+presentation, linear or not.
 
 The definitions follow Marchetti–Shahverdi–Mereta–Trager–Kohn,
 *Algebra Unveils Deep Learning — An Invitation to Neuroalgebraic Geometry*,
@@ -57,9 +52,9 @@ public section
 
 namespace TauCeti.Neuromanifold
 
-universe u v w z
+variable {W X Y : Type*}
 
-variable {W : Type u} {X : Type v} {Y : Type w}
+/-! ### Realized functions and parametrization -/
 
 /-- The neuromanifold of a supplied realization map: its set of realized functions. -/
 def realizedFunctions (f : W → X → Y) : Set (X → Y) := Set.range f
@@ -86,10 +81,17 @@ theorem realizedFunctions_def (f : W → X → Y) : realizedFunctions f = Set.ra
     realizedFunctions f = ∅ :=
   Set.range_eq_empty f
 
+/-- In a subsingleton parameter type, any parameter realizes the sole function in the
+neuromanifold. -/
+theorem realizedFunctions_eq_singleton [Subsingleton W] (f : W → X → Y) (w : W) :
+    realizedFunctions f = {f w} := by
+  let := uniqueOfSubsingleton w
+  exact Set.range_unique
+
 /-- With a single parameter the neuromanifold consists of the one function it realizes. -/
 theorem realizedFunctions_unique [Unique W] (f : W → X → Y) :
     realizedFunctions f = {f default} :=
-  Set.range_unique
+  realizedFunctions_eq_singleton f default
 
 /-- The realization map with codomain restricted to its neuromanifold. -/
 def parametrization (f : W → X → Y) : W → realizedFunctions f :=
@@ -102,6 +104,19 @@ def parametrization (f : W → X → Y) : W → realizedFunctions f :=
 /-- Every realized function is represented by a parameter. -/
 @[simp] theorem parametrization_surjective (f : W → X → Y) :
     Function.Surjective (parametrization f) := Set.rangeFactorization_surjective
+
+/-- Two parameters have the same image under the parametrization exactly when they realize
+the same function. -/
+@[simp] theorem parametrization_eq_iff (f : W → X → Y) (w v : W) :
+    parametrization f w = parametrization f v ↔ f w = f v :=
+  Set.rangeFactorization_eq_rangeFactorization_iff w v
+
+/-- The parametrization is injective exactly when the realization map is injective. -/
+@[simp] theorem parametrization_injective_iff (f : W → X → Y) :
+    Function.Injective (parametrization f) ↔ Function.Injective f :=
+  Set.rangeFactorization_injective
+
+/-! ### Realization fibres and parameter equivalence -/
 
 /-- The parameters that realize a specified ambient function. -/
 def fiber (f : W → X → Y) (g : X → Y) : Set W := f ⁻¹' {g}
@@ -128,8 +143,17 @@ theorem disjoint_fiber (f : W → X → Y) {g h : X → Y} (hne : g ≠ h) :
     fiber f g = ∅ ↔ g ∉ realizedFunctions f :=
   Set.preimage_singleton_eq_empty
 
+/-- All parameters of a subsingleton parameter type realize the same function. -/
+theorem fiber_eq_univ [Subsingleton W] (f : W → X → Y) (w : W) :
+    fiber f (f w) = Set.univ := by
+  ext v
+  simp [Subsingleton.elim v w]
+
 /-- Two parameters are equivalent when they realize the same function. -/
 def parameterSetoid (f : W → X → Y) : Setoid W := Setoid.ker f
+
+/-- Parameter equivalence is the kernel setoid of the realization map. -/
+theorem parameterSetoid_def (f : W → X → Y) : parameterSetoid f = Setoid.ker f := (rfl)
 
 /-- Parameter equivalence is equality of realized functions. -/
 @[simp] theorem parameterSetoid_iff (f : W → X → Y) (w v : W) :
@@ -139,6 +163,8 @@ def parameterSetoid (f : W → X → Y) : Setoid W := Setoid.ker f
 theorem fiber_eq_class (f : W → X → Y) (w : W) :
     fiber f (f w) = {v | parameterSetoid f v w} := (rfl)
 
+/-! ### Quotient and factorization -/
+
 /-- Parameters modulo realization equality are equivalent to realized functions.
 This is a set equivalence and makes no assertion about quotient topologies. -/
 noncomputable def quotientEquiv (f : W → X → Y) :
@@ -146,9 +172,8 @@ noncomputable def quotientEquiv (f : W → X → Y) :
 
 /-- The quotient comparison sends a parameter class to its realized function. -/
 @[simp] theorem quotientEquiv_mk (f : W → X → Y) (w : W) :
-    quotientEquiv f (Quotient.mk (parameterSetoid f) w) = parametrization f w := by
-  apply Subtype.ext
-  rfl
+    quotientEquiv f (Quotient.mk (parameterSetoid f) w) = parametrization f w :=
+  Subtype.ext rfl
 
 /-- The inverse quotient comparison recovers the class of a realizing parameter. -/
 @[simp] theorem quotientEquiv_symm_parametrization (f : W → X → Y) (w : W) :
@@ -158,45 +183,17 @@ noncomputable def quotientEquiv (f : W → X → Y) :
 
 /-- A map factors uniquely through realized functions exactly when it is constant on
 each realization fibre. No inhabitedness of the parameter or target type is needed. -/
-theorem existsUnique_factor_iff {Z : Type z} (f : W → X → Y) (h : W → Z) :
+theorem existsUnique_factor_iff {Z : Sort*} (f : W → X → Y) (h : W → Z) :
     (∃! k : realizedFunctions f → Z, k ∘ parametrization f = h) ↔
       h.FactorsThrough f := by
   constructor
-  · rintro ⟨k, hk, -⟩ w v hwv
-    rw [← congrFun hk w, ← congrFun hk v]
+  · rintro ⟨k, rfl, -⟩ w v hwv
     exact congrArg k (Subtype.ext hwv)
   · intro hh
-    refine ⟨h ∘ Set.rangeSplitting f, ?_, ?_⟩
-    · funext w
-      exact hh (Set.apply_rangeSplitting f (Set.rangeFactorization f w))
-    · intro k hk
-      funext g
-      obtain ⟨w, rfl⟩ := parametrization_surjective f g
-      exact (congrFun hk w).trans
-        (hh (Set.apply_rangeSplitting f (Set.rangeFactorization f w))).symm
-
-/-- Equivalence of new parameters is equivalence of their images under reparametrization. -/
-theorem parameterSetoid_comp_iff {W' : Type*} (f : W → X → Y)
-    (r : W' → W) (w v : W') :
-    parameterSetoid (f ∘ r) w v ↔ parameterSetoid f (r w) (r v) := Iff.rfl
-
-/-- An equivalence of parameter spaces restricts to an equivalence of realization fibres. -/
-def fiberEquiv {W' : Type*} (f : W → X → Y) (e : W' ≃ W) (g : X → Y) :
-    fiber (f ∘ e) g ≃ fiber f g := e.subtypeEquiv fun _ => Iff.rfl
-
-/-- The fibre equivalence acts on parameters by the original parameter equivalence. -/
-@[simp] theorem fiberEquiv_coe {W' : Type*} (f : W → X → Y) (e : W' ≃ W)
-    (g : X → Y) (w : fiber (f ∘ e) g) : (fiberEquiv f e g w : W) = e w := (rfl)
-
-/-- The inverse fibre equivalence acts by the inverse parameter equivalence. -/
-@[simp] theorem fiberEquiv_symm_coe {W' : Type*} (f : W → X → Y) (e : W' ≃ W)
-    (g : X → Y) (w : fiber f g) : ((fiberEquiv f e g).symm w : W') = e.symm w := (rfl)
-
-/-- All parameters of a subsingleton parameter type realize the same function. -/
-theorem fiber_eq_univ [Subsingleton W] (f : W → X → Y) (w : W) :
-    fiber f (f w) = Set.univ := by
-  ext v
-  simp [Subsingleton.elim v w]
+    have hk₀ : (h ∘ Set.rangeSplitting f) ∘ parametrization f = h :=
+      funext fun w => hh (Set.apply_rangeSplitting f (parametrization f w))
+    exact ⟨h ∘ Set.rangeSplitting f, hk₀, fun k hk =>
+      (parametrization_surjective f).injective_comp_right (hk.trans hk₀.symm)⟩
 
 /-! ### Identifiability modulo a symmetry -/
 
@@ -216,6 +213,12 @@ theorem identifiableAt_parameterSetoid (f : W → X → Y) (w : W) :
     IdentifiableAt f (parameterSetoid f) w :=
   fiber_eq_class f w
 
+/-- Every parameter is identifiable modulo `s` exactly when `s` is parameter equivalence. -/
+theorem forall_identifiableAt_iff_eq (f : W → X → Y) (s : Setoid W) :
+    (∀ w, IdentifiableAt f s w) ↔ s = parameterSetoid f := by
+  simp only [identifiableAt_iff, Setoid.ext_iff, parameterSetoid_iff]
+  exact ⟨fun h v w => (h w v).symm, fun h w v => (h v w).symm⟩
+
 /-- The parametrization induced on the quotient by an equivalence relation whose classes lie
 in realization fibres. -/
 def quotientParametrization (f : W → X → Y) {s : Setoid W} (h : s ≤ parameterSetoid f) :
@@ -228,7 +231,7 @@ def quotientParametrization (f : W → X → Y) {s : Setoid W} (h : s ≤ parame
     quotientParametrization f h (Quotient.mk s w) = parametrization f w := (rfl)
 
 /-- The induced parametrization is surjective. -/
-theorem quotientParametrization_surjective (f : W → X → Y) {s : Setoid W}
+@[simp] theorem quotientParametrization_surjective (f : W → X → Y) {s : Setoid W}
     (h : s ≤ parameterSetoid f) : Function.Surjective (quotientParametrization f h) :=
   fun g => (parametrization_surjective f g).imp' (Quotient.mk s) fun _ hw => hw
 
@@ -257,10 +260,12 @@ injective. -/
 theorem forall_identifiableAt_iff_injective {f : W → X → Y} {s : Setoid W}
     (h : s ≤ parameterSetoid f) :
     (∀ w, IdentifiableAt f s w) ↔ Function.Injective (quotientParametrization f h) := by
-  simp_rw [identifiableAt_iff_quotientParametrization h]
-  refine ⟨fun hid q q' hqq' => ?_, fun hinj w q hq => hinj hq⟩
-  induction q' using Quotient.inductionOn with
-  | h w => exact hid w q hqq'
+  have hker : Setoid.ker (parametrization f) = parameterSetoid f := by
+    ext w v
+    simp
+  rw [forall_identifiableAt_iff_eq, eq_comm, ← hker]
+  exact (Setoid.lift_injective_iff_ker_eq_of_le (f := parametrization f) (r := s)
+    (fun _ _ hvw => Subtype.ext (h hvw))).symm
 
 /-! ### Faithful presentations -/
 
@@ -275,17 +280,16 @@ theorem realizedFunctions_eq_image_range (h : ∀ w, E (c w) = f w) :
   rw [realizedFunctions_def, ← Set.range_comp]
   exact congrArg Set.range (funext fun w => (h w).symm)
 
-/-- For a faithful presentation, parameters realize the same function exactly when they have
-the same coefficients. -/
-theorem apply_eq_apply_iff_of_injective (hE : Function.Injective E) (h : ∀ w, E (c w) = f w)
-    {w v : W} : c w = c v ↔ f w = f v := by
-  rw [← h, ← h, hE.eq_iff]
-
-/-- For a faithful presentation, parameter equivalence is equality of coefficients. -/
-theorem parameterSetoid_eq_ker (hE : Function.Injective E) (h : ∀ w, E (c w) = f w) :
-    parameterSetoid f = Setoid.ker c := by
-  ext w v
-  rw [parameterSetoid_iff, Setoid.ker_def, apply_eq_apply_iff_of_injective hE h]
+/-- For a presentation `E (c w) = f w`, parameter equivalence coincides with coefficient
+equality exactly when `E` is injective on the coefficient image. -/
+theorem parameterSetoid_eq_ker_iff (h : ∀ w, E (c w) = f w) :
+    parameterSetoid f = Setoid.ker c ↔ Set.InjOn E (Set.range c) := by
+  refine ⟨?_, fun hE => ?_⟩
+  · rintro hker _ ⟨w, rfl⟩ _ ⟨v, rfl⟩ hE
+    exact (Setoid.ext_iff.mp hker w v).mp (by rw [parameterSetoid_iff, ← h, ← h, hE])
+  · ext w v
+    rw [parameterSetoid_iff, Setoid.ker_def, ← h, ← h]
+    exact ⟨fun hf => hE ⟨w, rfl⟩ ⟨v, rfl⟩ hf, congrArg E⟩
 
 /-- For a faithful presentation, the realization fibre over the evaluation of `v` is the set of
 parameters with coefficients `v`. -/
@@ -294,17 +298,38 @@ theorem fiber_apply_eq_preimage (hE : Function.Injective E) (h : ∀ w, E (c w) 
   ext w
   rw [mem_fiber, Set.mem_preimage, Set.mem_singleton_iff, ← h, hE.eq_iff]
 
-/-- For a faithful presentation, evaluation identifies the coefficient image with the realized
-functions. -/
-noncomputable def rangeEquivRealizedFunctions (hE : Function.Injective E)
+/-- For a presentation whose evaluation is injective on the coefficient image, evaluation
+identifies the coefficient image with the realized functions. -/
+noncomputable def rangeEquivRealizedFunctions (hE : Set.InjOn E (Set.range c))
     (h : ∀ w, E (c w) = f w) :
     Set.range c ≃ realizedFunctions f :=
-  (Equiv.Set.image E _ hE).trans (Set.equivOfEq (realizedFunctions_eq_image_range h).symm)
+  (Equiv.Set.imageOfInjOn E _ hE).trans (Set.equivOfEq (realizedFunctions_eq_image_range h).symm)
 
 /-- The identification of the coefficient image with the realized functions is evaluation. -/
-@[simp] theorem coe_rangeEquivRealizedFunctions_apply (hE : Function.Injective E)
+@[simp] theorem coe_rangeEquivRealizedFunctions_apply (hE : Set.InjOn E (Set.range c))
     (h : ∀ w, E (c w) = f w) (z : Set.range c) :
     (rangeEquivRealizedFunctions hE h z : X → Y) = E z := (rfl)
+
+/-- The identification sends the coefficient of a parameter to its realized function. -/
+@[simp] theorem rangeEquivRealizedFunctions_rangeFactorization (hE : Set.InjOn E (Set.range c))
+    (h : ∀ w, E (c w) = f w) (w : W) :
+    rangeEquivRealizedFunctions hE h (Set.rangeFactorization c w) = parametrization f w :=
+  Subtype.ext (h w)
+
+/-- The inverse identification sends a parametrized function to its coefficient. -/
+@[simp] theorem rangeEquivRealizedFunctions_symm_parametrization (hE : Set.InjOn E (Set.range c))
+    (h : ∀ w, E (c w) = f w) (w : W) :
+    (rangeEquivRealizedFunctions hE h).symm (parametrization f w) =
+      Set.rangeFactorization c w :=
+  (rangeEquivRealizedFunctions hE h).symm_apply_eq.mpr
+    (rangeEquivRealizedFunctions_rangeFactorization hE h w).symm
+
+/-- Evaluating the inverse identification at a realized function recovers that function. -/
+theorem apply_coe_rangeEquivRealizedFunctions_symm (hE : Set.InjOn E (Set.range c))
+    (h : ∀ w, E (c w) = f w) (g : realizedFunctions f) :
+    E ((rangeEquivRealizedFunctions hE h).symm g : V) = g := by
+  simpa only [coe_rangeEquivRealizedFunctions_apply] using
+    congrArg Subtype.val ((rangeEquivRealizedFunctions hE h).apply_symm_apply g)
 
 end Faithful
 
