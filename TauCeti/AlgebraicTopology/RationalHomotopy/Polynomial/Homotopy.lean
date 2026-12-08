@@ -103,6 +103,30 @@ theorem tensorEval_surjective (hA : IsDGAlgebra 𝒜 dA) (a : K) :
     Function.Surjective (tensorEval hA a) :=
   fun x ↦ ⟨dgTensorIncludeLeft hA (isDGAlgebra K) x, by simp⟩
 
+/-- Evaluations at two distinct points of the polynomial interval are jointly surjective.
+The affine interpolation formula works in arbitrary characteristic. -/
+theorem tensorEval_pair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a ≠ b) :
+    Function.Surjective (fun z ↦ (tensorEval hA a z, tensorEval hA b z)) := by
+  let u : PolynomialInterval K := (b - a)⁻¹ • (t - TrivSqZeroExt.inl (Polynomial.C a))
+  have hC (c : K) : eval c (TrivSqZeroExt.inl (Polynomial.C a)) = a := by
+    rw [eval_apply, TrivSqZeroExt.fst_inl, Polynomial.eval_C]
+  have hua : eval a u = 0 := by
+    dsimp only [u]
+    rw [map_smul, map_sub, eval_t, hC, sub_self, smul_zero]
+  have hub : eval b u = 1 := by
+    dsimp only [u]
+    rw [map_smul, map_sub, eval_t, hC]
+    exact inv_mul_cancel₀ (sub_ne_zero.mpr hab.symm)
+  rintro ⟨x, y⟩
+  refine ⟨x ᵍ⊗ₜ[K] (1 - u) + y ᵍ⊗ₜ[K] u, ?_⟩
+  apply Prod.ext <;> simp only [map_add, tensorEval_tmul, map_sub, map_one, hua, hub,
+    sub_zero, sub_self, one_smul, zero_smul, add_zero, zero_add]
+
+/-- The two endpoints of a polynomial homotopy form a surjective map to the product. -/
+theorem tensorEval_endpoints_surjective (hA : IsDGAlgebra 𝒜 dA) :
+    Function.Surjective (fun z ↦ (tensorEval hA 0 z, tensorEval hA 1 z)) :=
+  tensorEval_pair_surjective hA zero_ne_one
+
 /-- The evaluation of `1 ⊗ y` is the scalar `y (a)`. -/
 @[simp]
 theorem tensorEval_comp_dgTensorIncludeRight (hA : IsDGAlgebra 𝒜 dA) (a : K) :
