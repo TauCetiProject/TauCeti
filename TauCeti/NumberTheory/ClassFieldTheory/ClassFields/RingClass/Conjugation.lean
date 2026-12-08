@@ -190,7 +190,7 @@ theorem mul_restrictScalars_mul_inv_eq_of_ringClassField (hK : Module.finrank �
   simpa [RingEquiv.algAutCongr_apply] using
     DFunLike.congr_fun (algAutCongr_ringClassField_eq_inv hK hσ'1 hσ' g) y
 
-/-- **Complex conjugation acts on the ring class field by inversion.** Let `O` be an order of an
+/-- **Complex conjugation acts on `Gal(H/K)` by inversion.** Let `O` be an order of an
 imaginary quadratic field `K` with ring class field `H`, and let `τ ∈ Gal(H/ℚ)` induce complex
 conjugation under a complex embedding `φ` of `H`. Then `τ g τ⁻¹ = g⁻¹` in `Gal(H/ℚ)` for every
 `g ∈ Gal(H/K)`. -/
