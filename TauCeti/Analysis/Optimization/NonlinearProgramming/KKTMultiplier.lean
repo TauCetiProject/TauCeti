@@ -116,18 +116,30 @@ theorem IsKKTMultiplier.eq_zero_of_ne_zero (hμ : IsKKTMultiplier f g h x μ ν)
     (hi : g i x ≠ 0) : μ i = 0 :=
   (_root_.mul_eq_zero.1 (hμ.mul_eq_zero i)).resolve_right hi
 
+/-- Along a direction of the linearized cone, the stationarity condition of a multiplier reads
+`fderiv ℝ f x d + ∑ i, μ i * fderiv ℝ (g i) x d = 0`. -/
+theorem IsKKTMultiplier.fderiv_add_sum_eq_zero_of_mem_linearizedCone
+    (hμ : IsKKTMultiplier f g h x μ ν) (hd : d ∈ linearizedCone g h x) :
+    fderiv ℝ f x d + ∑ i, μ i * fderiv ℝ (g i) x d = 0 := by
+  have hst := fderiv_add_sum_add_sum_eq_zero_iff_forall.1 hμ.fderiv_add_sum_add_sum_eq_zero d
+  simpa only [(mem_linearizedCone.1 hd).2, mul_zero, Finset.sum_const_zero, add_zero] using hst
+
+/-- Along a direction of the linearized cone, every inequality term
+`μ i * fderiv ℝ (g i) x d` of the stationarity condition of a multiplier is nonpositive. -/
+theorem IsKKTMultiplier.mul_fderiv_nonpos_of_mem_linearizedCone
+    (hμ : IsKKTMultiplier f g h x μ ν) (hd : d ∈ linearizedCone g h x) (i : ι) :
+    μ i * fderiv ℝ (g i) x d ≤ 0 := by
+  by_cases hi : g i x = 0
+  · exact mul_nonpos_of_nonneg_of_nonpos (hμ.nonneg i) ((mem_linearizedCone.1 hd).1 i hi)
+  · simp [hμ.eq_zero_of_ne_zero hi]
+
 /-- If a multiplier exists, the objective is nondecreasing to first order along the linearized
 cone. -/
 theorem IsKKTMultiplier.fderiv_nonneg_of_mem_linearizedCone (hμ : IsKKTMultiplier f g h x μ ν)
     (hd : d ∈ linearizedCone g h x) : 0 ≤ fderiv ℝ f x d := by
-  obtain ⟨hg, hh⟩ := mem_linearizedCone.1 hd
-  have hst := fderiv_add_sum_add_sum_eq_zero_iff_forall.1 hμ.fderiv_add_sum_add_sum_eq_zero d
-  simp only [hh, mul_zero, Finset.sum_const_zero, add_zero] at hst
-  have hle : ∑ i, μ i * fderiv ℝ (g i) x d ≤ 0 := Finset.sum_nonpos fun i _ ↦ by
-    by_cases hi : g i x = 0
-    · exact mul_nonpos_of_nonneg_of_nonpos (hμ.nonneg i) (hg i hi)
-    · simp [hμ.eq_zero_of_ne_zero hi]
-  linarith
+  have hle : ∑ i, μ i * fderiv ℝ (g i) x d ≤ 0 :=
+    Finset.sum_nonpos fun i _ ↦ hμ.mul_fderiv_nonpos_of_mem_linearizedCone hd i
+  linarith [hμ.fderiv_add_sum_eq_zero_of_mem_linearizedCone hd]
 
 /-- If a multiplier exists, the objective is stationary to first order along every critical
 direction. -/
@@ -145,14 +157,9 @@ theorem IsKKTMultiplier.mem_criticalCone_iff (hμ : IsKKTMultiplier f g h x μ �
       d ∈ linearizedCone g h x ∧ ∀ i, 0 < μ i → fderiv ℝ (g i) x d = 0 := by
   rw [mem_criticalCone, and_congr_right_iff]
   intro hd
-  obtain ⟨hg, hh⟩ := mem_linearizedCone.1 hd
-  have hst := fderiv_add_sum_add_sum_eq_zero_iff_forall.1 hμ.fderiv_add_sum_add_sum_eq_zero d
-  simp only [hh, mul_zero, Finset.sum_const_zero, add_zero] at hst
   -- Every term `μ i * fderiv ℝ (g i) x d` is nonpositive, and their sum is `-fderiv ℝ f x d`.
-  have hle (i : ι) : μ i * fderiv ℝ (g i) x d ≤ 0 := by
-    by_cases hi : g i x = 0
-    · exact mul_nonpos_of_nonneg_of_nonpos (hμ.nonneg i) (hg i hi)
-    · simp [hμ.eq_zero_of_ne_zero hi]
+  have hle := hμ.mul_fderiv_nonpos_of_mem_linearizedCone hd
+  have hst := hμ.fderiv_add_sum_eq_zero_of_mem_linearizedCone hd
   have hS : ∑ i, μ i * fderiv ℝ (g i) x d ≤ 0 := Finset.sum_nonpos fun i _ ↦ hle i
   have hsum : fderiv ℝ f x d ≤ 0 ↔ ∑ i, μ i * fderiv ℝ (g i) x d = 0 :=
     ⟨fun _ ↦ by linarith, fun _ ↦ by linarith⟩

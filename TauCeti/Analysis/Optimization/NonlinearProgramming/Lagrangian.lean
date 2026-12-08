@@ -22,9 +22,10 @@ file defines the Lagrangian and the quadratic form `lagrangianHessian f g h x μ
 two.
 
 With nonnegative `μ`, the Lagrangian is at most `f` on the feasible set, and it agrees with `f` at
-`x` under complementary slackness. At a Karush–Kuhn–Tucker multiplier it is stationary at `x`, and
-when the functions with a nonzero multiplier are `C²` at `x` its second derivative is the sum of
-the second derivatives of the summands. So the Lagrangian of a multiplier minorizes the increments
+`x` under complementary slackness. At a Karush–Kuhn–Tucker multiplier, when the objective and the
+constraints with a nonzero multiplier are differentiable at `x`, it is stationary at `x`; when they
+are `C²` at `x`, its second derivative is the sum of the second derivatives of the summands. So,
+under these differentiability hypotheses, the Lagrangian of a multiplier minorizes the increments
 of `f` on the feasible set and has the same first-order behaviour at `x`, while its Hessian carries
 the curvature of the constraints.
 
@@ -44,7 +45,8 @@ inequality constraint, whose Karush–Kuhn–Tucker multiplier vanishes, needs n
 
 * `TauCeti.NonlinearProgramming.lagrangian_le_of_mem_feasibleSet`: with nonnegative `μ`, the
   Lagrangian is at most the objective on the feasible set.
-* `TauCeti.NonlinearProgramming.IsKKTMultiplier.fderiv_lagrangian_eq_zero`: the Lagrangian of a
+* `TauCeti.NonlinearProgramming.IsKKTMultiplier.fderiv_lagrangian_eq_zero`: when the objective
+  and the constraints with a nonzero multiplier are differentiable at `x`, the Lagrangian of a
   multiplier is stationary at `x`.
 * `TauCeti.NonlinearProgramming.fderiv_fderiv_lagrangian_apply`: the second derivative of the
   Lagrangian at `x` along `d` is `lagrangianHessian f g h x μ ν d`.
@@ -140,18 +142,21 @@ theorem IsKKTMultiplier.fderiv_lagrangian_eq_zero (hkkt : IsKKTMultiplier f g h 
     fderiv ℝ (lagrangian f g h μ ν) x = 0 :=
   (hasFDerivAt_lagrangian hf hg hh).fderiv.trans hkkt.fderiv_add_sum_add_sum_eq_zero
 
+/-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
+private theorem contDiffAt_const_smul_of_ne_zero {n : WithTop ℕ∞} {c : ℝ} {u : E → ℝ}
+    (hu : c ≠ 0 → ContDiffAt ℝ n u x) : ContDiffAt ℝ n (c • u) x := by
+  rcases eq_or_ne c 0 with hc | hc
+  · rw [hc, zero_smul]
+    exact contDiffAt_const
+  · exact (hu hc).const_smul c
+
 /-- The Lagrangian is `Cⁿ` at `x` when the objective and the constraints with a nonzero multiplier
 are. -/
 theorem contDiffAt_lagrangian {n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x)
     (hg : ∀ i, μ i ≠ 0 → ContDiffAt ℝ n (g i) x) (hh : ∀ j, ν j ≠ 0 → ContDiffAt ℝ n (h j) x) :
-    ContDiffAt ℝ n (lagrangian f g h μ ν) x := by
-  refine (hf.add (ContDiffAt.sum fun i _ ↦ ?_)).add (ContDiffAt.sum fun j _ ↦ ?_)
-  · rcases eq_or_ne (μ i) 0 with hi | hi
-    · simpa [hi] using contDiffAt_const (c := (0 : ℝ))
-    · exact contDiffAt_const.mul (hg i hi)
-  · rcases eq_or_ne (ν j) 0 with hj | hj
-    · simpa [hj] using contDiffAt_const (c := (0 : ℝ))
-    · exact contDiffAt_const.mul (hh j hj)
+    ContDiffAt ℝ n (lagrangian f g h μ ν) x :=
+  (hf.add (ContDiffAt.sum fun i _ ↦ contDiffAt_const_smul_of_ne_zero (hg i))).add
+    (ContDiffAt.sum fun j _ ↦ contDiffAt_const_smul_of_ne_zero (hh j))
 
 /-- The second derivative of the Lagrangian at `x` is the sum of the second derivatives of its
 summands, when the objective and the constraints with a nonzero multiplier are `C²` at `x`. -/
@@ -159,30 +164,20 @@ theorem fderiv_fderiv_lagrangian (hf : ContDiffAt ℝ 2 f x)
     (hg : ∀ i, μ i ≠ 0 → ContDiffAt ℝ 2 (g i) x) (hh : ∀ j, ν j ≠ 0 → ContDiffAt ℝ 2 (h j) x) :
     fderiv ℝ (fderiv ℝ (lagrangian f g h μ ν)) x = fderiv ℝ (fderiv ℝ f) x +
       ∑ i, μ i • fderiv ℝ (fderiv ℝ (g i)) x + ∑ j, ν j • fderiv ℝ (fderiv ℝ (h j)) x := by
-  -- Near `x`, the derivative of the Lagrangian is the corresponding combination of derivatives.
-  have hgy : ∀ᶠ y in 𝓝 x, ∀ i, μ i ≠ 0 → DifferentiableAt ℝ (g i) y := by
-    refine eventually_all.2 fun i ↦ ?_
-    rcases eq_or_ne (μ i) 0 with hi | hi
-    · simp [hi]
-    · exact ((hg i hi).eventually (by simp)).mono fun y hy _ ↦ hy.differentiableAt (by simp)
-  have hhy : ∀ᶠ y in 𝓝 x, ∀ j, ν j ≠ 0 → DifferentiableAt ℝ (h j) y := by
-    refine eventually_all.2 fun j ↦ ?_
-    rcases eq_or_ne (ν j) 0 with hj | hj
-    · simp [hj]
-    · exact ((hh j hj).eventually (by simp)).mono fun y hy _ ↦ hy.differentiableAt (by simp)
-  have hd : fderiv ℝ (lagrangian f g h μ ν) =ᶠ[𝓝 x] fun y ↦
-      fderiv ℝ f y + ∑ i, μ i • fderiv ℝ (g i) y + ∑ j, ν j • fderiv ℝ (h j) y := by
-    filter_upwards [hf.eventually (by simp), hgy, hhy] with y hfy hgy hhy
-    exact (hasFDerivAt_lagrangian (hfy.differentiableAt (by simp)) hgy hhy).fderiv
-  refine hd.fderiv_eq.trans (HasFDerivAt.fderiv ?_)
-  refine ((hf.hasFDerivAt_fderiv le_rfl).add (HasFDerivAt.fun_sum fun i _ ↦ ?_)).add
-    (HasFDerivAt.fun_sum fun j _ ↦ ?_)
-  · rcases eq_or_ne (μ i) 0 with hi | hi
-    · simpa [hi] using hasFDerivAt_const (0 : E →L[ℝ] ℝ) x
-    · exact ((hg i hi).hasFDerivAt_fderiv le_rfl).const_smul (μ i)
-  · rcases eq_or_ne (ν j) 0 with hj | hj
-    · simpa [hj] using hasFDerivAt_const (0 : E →L[ℝ] ℝ) x
-    · exact ((hh j hj).hasFDerivAt_fderiv le_rfl).const_smul (ν j)
+  have hgi (i : ι) := contDiffAt_const_smul_of_ne_zero (hg i)
+  have hhj (j : κ) := contDiffAt_const_smul_of_ne_zero (hh j)
+  have hG : ContDiffAt ℝ 2 (∑ i, μ i • g i) x := by
+    rw [Finset.sum_fn]
+    exact ContDiffAt.sum fun i _ ↦ hgi i
+  have hH : ContDiffAt ℝ 2 (∑ j, ν j • h j) x := by
+    rw [Finset.sum_fn]
+    exact ContDiffAt.sum fun j _ ↦ hhj j
+  have hL : lagrangian f g h μ ν = f + ∑ i, μ i • g i + ∑ j, ν j • h j := by
+    ext y
+    simp [lagrangian_def]
+  rw [hL, fderiv_fderiv_add (u := f + _) (hf.add hG) hH, fderiv_fderiv_add hf hG,
+    fderiv_fderiv_sum fun i _ ↦ hgi i, fderiv_fderiv_sum fun j _ ↦ hhj j]
+  simp only [fderiv_fderiv_const_smul]
 
 /-- **The Hessian of the Lagrangian.** When the objective and the constraints with a nonzero
 multiplier are `C²` at `x`, the second derivative of the Lagrangian at `x` along `d` is

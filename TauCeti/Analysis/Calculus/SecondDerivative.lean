@@ -123,9 +123,10 @@ Morse-theoretic definitions that use them.
   scalar function `P`, times `v`.
 * `TauCeti.fderiv_fderiv_sub_clm`: subtracting a continuous linear map does not change the second
   derivative.
-* `TauCeti.fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_sub`, `TauCeti.fderiv_fderiv_fderiv_add`,
-  `TauCeti.fderiv_fderiv_fderiv_sub` and `TauCeti.fderiv_fderiv_fderiv_const_smul`: the second and
-  third derivatives of sums, differences and constant multiples.
+* `TauCeti.fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_sum`, `TauCeti.fderiv_fderiv_sub`,
+  `TauCeti.fderiv_fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_fderiv_sub` and
+  `TauCeti.fderiv_fderiv_fderiv_const_smul`: the second and third derivatives of sums, finite sums,
+  differences and constant multiples.
 * `ContinuousLinearMap.fderiv_fderiv` and `ContinuousLinearMap.fderiv_fderiv_fderiv`: the second
   and third derivatives of a continuous linear map vanish.
 * `ContinuousLinearMap.fderiv_fderiv_comp_apply`: the second derivative of `y ↦ L (φ y)` is `L`
@@ -673,6 +674,18 @@ theorem fderiv_fderiv_add {u w : E → F} {x : E} (hu : ContDiffAt 𝕜 2 u x)
     exact fderiv_add (huy.differentiableAt (by simp)) (hwy.differentiableAt (by simp))
   rw [h.fderiv_eq, fderiv_add (hu.hasFDerivAt_fderiv le_rfl).differentiableAt
     (hw.hasFDerivAt_fderiv le_rfl).differentiableAt]
+
+/-- The second derivative of a finite sum of maps that are `C²` at `x` is the sum of their second
+derivatives. -/
+theorem fderiv_fderiv_sum {ι : Type*} {s : Finset ι} {u : ι → E → F} {x : E}
+    (hu : ∀ i ∈ s, ContDiffAt 𝕜 2 (u i) x) :
+    fderiv 𝕜 (fderiv 𝕜 (∑ i ∈ s, u i)) x = ∑ i ∈ s, fderiv 𝕜 (fderiv 𝕜 (u i)) x := by
+  have h : fderiv 𝕜 (∑ i ∈ s, u i) =ᶠ[𝓝 x] ∑ i ∈ s, fderiv 𝕜 (u i) := by
+    filter_upwards [(eventually_all_finset s).2 fun i hi ↦ (hu i hi).eventually (by simp)]
+      with y hy
+    rw [Finset.sum_apply]
+    exact fderiv_sum fun i hi ↦ (hy i hi).differentiableAt (by simp)
+  rw [h.fderiv_eq, fderiv_sum fun i hi ↦ ((hu i hi).hasFDerivAt_fderiv le_rfl).differentiableAt]
 
 /-- The second derivative of a difference of maps that are `C²` at `x` is the difference of their
 second derivatives. -/
