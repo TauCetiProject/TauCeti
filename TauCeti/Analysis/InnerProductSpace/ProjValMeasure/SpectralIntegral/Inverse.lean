@@ -88,7 +88,7 @@ theorem spectralIntegral_inv_apply_spectralIntegral_apply (P : ProjValMeasure X 
       LinearPMap.congr_fun (spectralIntegral_inv_mul_eq_proj P hf)
       _ (by trivial)
     _ = (x : H) := by
-      rw [P.proj_compl (hf (measurableSet_singleton 0)), hzero, sub_zero]
+      rw [P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero]
       rfl
 
 /-- The original integral is a left inverse on the reciprocal integral's full domain. -/
@@ -111,7 +111,7 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
       LinearPMap.congr_fun hproduct
       _ (by trivial)
     _ = (x : H) := by
-      rw [P.proj_compl (hf (measurableSet_singleton 0)), hzero, sub_zero]
+      rw [P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero]
       rfl
 
 /-- Composing the reciprocal after the original integral gives the identity on the
