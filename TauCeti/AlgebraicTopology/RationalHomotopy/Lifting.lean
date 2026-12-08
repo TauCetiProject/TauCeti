@@ -106,10 +106,10 @@ private theorem exists_gradedLift_on_generators (hx : IsFreeGradedCommutative �
     (fun i c b b' hbb' ⟨hc, hπc, hsc, hdc⟩ ↦ ⟨hc, hπc, hsc, fun φ hφ ↦ hdc φ fun j hj ↦
       (hφ j hj).trans (hbb' j hj).symm⟩) fun i b hb ↦ by
       -- Extend earlier images by zero to obtain a graded algebra map on all generators.
-      obtain ⟨L, hLx⟩ := exists_gradedAlgHom_apply_x_eq hx hBc
+      obtain ⟨L, hLx⟩ := (existsUnique_gradedAlgHom_apply_x_eq hx hBc
         (fun j ↦ if j < i then b j else 0) fun j ↦ by
           split_ifs with hj
-          exacts [(hb j hj).1, zero_mem _]
+          exacts [(hb j hj).1, zero_mem _]).exists
       have hLx' (j : ι) (hj : j < i) : L (x j) = b j := by rw [hLx, ite_eq_left hj]
       obtain ⟨c, hc, hdc, hπc, hsc⟩ : ∃ c ∈ ℬ (deg i), dB c = L (dA (x i)) ∧
           π c = g (x i) ∧ (i ∈ s → c = L₀ (x i)) := by
@@ -129,7 +129,7 @@ private theorem exists_gradedLift_on_generators (hx : IsFreeGradedCommutative �
         (φ := L.toAlgHom) (ψ := φ) |>.2 ?_ (hd i)⟩
       rintro _ ⟨j, hj, rfl⟩
       exact (hLx' j hj).trans (hφ j hj).symm
-  obtain ⟨L, hLx⟩ := exists_gradedAlgHom_apply_x_eq hx hBc b fun i ↦ (hb i).1
+  obtain ⟨L, hLx⟩ := (existsUnique_gradedAlgHom_apply_x_eq hx hBc b fun i ↦ (hb i).1).exists
   refine ⟨L, fun i ↦ ?_⟩
   obtain ⟨_, hπi, hsi, hdi⟩ := hb i
   refine ⟨?_, ?_, ?_⟩
@@ -175,7 +175,8 @@ theorem exists_dgAlgHom_comp_eq (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
     (π : DGAlgHom hB hC) (hπ : Function.Surjective π) (hπc : Function.Bijective π.cohomologyMap)
     (g : DGAlgHom hA hC) : ∃ h : DGAlgHom hA hB, π.comp h = g := by
-  obtain ⟨L₀, _⟩ := exists_gradedAlgHom_apply_x_eq hx hBc (fun _ ↦ 0) fun _ ↦ zero_mem _
+  obtain ⟨L₀, _⟩ :=
+    (existsUnique_gradedAlgHom_apply_x_eq hx hBc (fun _ ↦ 0) fun _ ↦ zero_mem _).exists
   obtain ⟨h, hh, _⟩ := hx.exists_dgAlgHom_comp_eq_and_eqOn hd hBc π hπ hπc g ∅
     (by simp) L₀ (by simp)
   exact ⟨h, hh⟩

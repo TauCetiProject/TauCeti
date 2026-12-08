@@ -411,15 +411,23 @@ theorem lift_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     hx.lift b hb (x i) = b i := by
   rw [lift, AlgHom.ofLinearMap_apply, constr_x hx hb]
 
-/-- The graded universal property: over a commutative base ring in which `2` is invertible,
-homogeneous generator images in a graded-commutative target define a graded algebra map. -/
-theorem exists_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
+/-- The graded universal property: over a commutative base ring in which 2 is invertible,
+assigning each source generator a target element of the same degree uniquely determines
+a graded algebra map into a graded-commutative target. -/
+theorem existsUnique_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
     {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
     (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i)) :
-    ∃ L : 𝒜 →ₐᵍ[K] ℬ, ∀ i, L (x i) = b i :=
-  ⟨.ofAdjoinRangeEqTop (hx.lift b fun i j ↦ hBc (hb i) (hb j)) hx.adjoin_range_eq_top hx.mem
-    fun i ↦ by simpa only [lift_x] using hb i, by simp⟩
+    ∃! L : 𝒜 →ₐᵍ[K] ℬ, ∀ i, L (x i) = b i := by
+  let L : 𝒜 →ₐᵍ[K] ℬ :=
+    .ofAdjoinRangeEqTop (hx.lift b fun i j ↦ hBc (hb i) (hb j)) hx.adjoin_range_eq_top hx.mem
+      fun i ↦ by simpa only [lift_x] using hb i
+  have hL (i : ι) : L (x i) = b i := by simp [L]
+  refine ⟨L, hL, ?_⟩
+  intro φ hφ
+  ext a
+  exact AlgHom.congr_fun (hx.algHom_ext (φ := φ.toAlgHom) (ψ := L.toAlgHom)
+    fun i ↦ (hφ i).trans (hL i).symm) a
 
 /-- `lift` sends the family of generators `x` to the family `b`. -/
 @[simp]
