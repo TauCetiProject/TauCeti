@@ -577,16 +577,18 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
 /-- A unitary matrix preserves the Euclidean norm. -/
 @[simp]
 theorem UnitaryGroup.norm_toEuclideanLin (A : unitaryGroup ι 𝕜) (v : EuclideanSpace 𝕜 ι) :
-    ‖(A : Matrix ι ι 𝕜).toEuclideanLin v‖ = ‖v‖ :=
-  (toLinearIsometryEquiv A).norm_map v
+    ‖(A : Matrix ι ι 𝕜).toEuclideanLin v‖ = ‖v‖ := by
+  simpa only [UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.toLpLin_apply] using
+    (toLinearIsometryEquiv A).norm_map v
 
 /-- A special unitary matrix preserves the Euclidean norm. Over `ℝ`, this applies to special
 orthogonal matrices. -/
 @[simp]
-theorem SpecialUnitaryGroup.norm_toEuclideanLin (A : specialUnitaryGroup ι 𝕜)
-    (v : EuclideanSpace 𝕜 ι) : ‖(A : Matrix ι ι 𝕜).toEuclideanLin v‖ = ‖v‖ :=
-  UnitaryGroup.norm_toEuclideanLin
-    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A) v
+theorem specialUnitaryGroup.norm_toEuclideanLin (A : specialUnitaryGroup ι 𝕜)
+    (v : EuclideanSpace 𝕜 ι) : ‖(A : Matrix ι ι 𝕜).toEuclideanLin v‖ = ‖v‖ := by
+  simpa only [Submonoid.coe_inclusion] using
+    UnitaryGroup.norm_toEuclideanLin
+      (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A) v
 
 namespace UnitaryGroup
 

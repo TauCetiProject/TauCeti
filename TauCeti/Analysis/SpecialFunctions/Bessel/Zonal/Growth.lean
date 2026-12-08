@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Sphere
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
-import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Sphere
 
 /-!
 # Growth of the zonal Bessel functions
@@ -20,13 +19,12 @@ Since `Ω_n(λ, |a|)` is the mean of the plane wave `e^{iλ⟨a, ξ⟩}` over th
 bounded on `[0, ∞)` only for real `λ`: if `λ` is not real and `Ω_n(λ, ·)` is bounded on `[0, ∞)`,
 the entire function `s ↦ Ω_n(s, 1)`, of exponential type, is bounded on the real axis and on the
 line through `λ`, hence, by the Phragmén–Lindelöf principle in the four sectors between these
-lines, bounded on the whole plane; by Liouville's theorem it is then constant, against
-`Ω′′(0) = -λ²/n ≠ 0`.
+lines, bounded on the whole plane; by Liouville's theorem it is then constant. The scaling
+identity `Ω_n(λ, r) = Ω_n(λr, 1)` transfers constancy to the radius slice `r ↦ Ω_n(λ, r)`,
+contradicting its second derivative `-λ²/n ≠ 0` at zero.
 
 ## Main results
 
-* `TauCeti.norm_besselZonal_le_exp`: `|Ω_n(λ, r)| ≤ e^{|Im λ| |r|}`.
-* `TauCeti.norm_besselZonal_le_one`: `|Ω_n(λ, r)| ≤ 1` for real `λ`.
 * `TauCeti.bounded_besselZonal_iff`: for `n ≥ 1`, `Ω_n(λ, ·)` is bounded on `[0, ∞)` exactly
   for real `λ`.
 
@@ -37,47 +35,16 @@ lines, bounded on the whole plane; by Liouville's theorem it is then constant, a
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
   §9.3.2 (8)–(10), p. 48.
 
-The bound by `1` and the boundedness criterion follow `norm_besselZonal_le_one` and
-`bounded_besselZonal_iff` of B. Braams, `lean-SFVK`, file `SFVK/MotionGroups/Spherical.lean`
+The boundedness criterion follows `bounded_besselZonal_iff` of B. Braams, `lean-SFVK`,
+file `SFVK/MotionGroups/Spherical.lean`
 (<https://github.com/bjbraams/lean-SFVK>); the unboundedness argument here is new.
 -/
 
 public section
 
-open Complex MeasureTheory
-open scoped InnerProductSpace
+open Complex
 
 namespace TauCeti
-
-/-- `|Ω_n(λ, r)| ≤ e^{|Im λ| |r|}`, for every `n`, `λ` and `r`. -/
-theorem norm_besselZonal_le_exp (n : ℕ) (lam : ℂ) (r : ℝ) :
-    ‖besselZonal n lam r‖ ≤ Real.exp (|lam.im| * |r|) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa using (Real.exp_pos _).le
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
-  set a : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ r
-  have ha : ‖a‖ = |r| := by rw [PiLp.norm_single, Real.norm_eq_abs]
-  have h := besselZonal_finrank_eq_integral_uniformSphereMeasure lam a
-  rw [finrank_euclideanSpace_fin, ha, besselZonal_abs] at h
-  rw [h]
-  refine (norm_integral_le_of_norm_le_const (C := Real.exp (|lam.im| * |r|))
-    (Filter.Eventually.of_forall fun ξ => ?_)).trans_eq (by simp)
-  have hξ : |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| ≤ |r| := by
-    simpa [ha] using abs_real_inner_le_norm a (ξ : EuclideanSpace ℝ (Fin n))
-  rw [Complex.norm_exp, Real.exp_le_exp]
-  simp only [mul_re, I_re, zero_mul, I_im, one_mul, zero_sub, ofReal_re, ofReal_im, mul_zero,
-    sub_zero, neg_mul]
-  calc -(lam.im * ⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ)
-      ≤ |lam.im| * |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| := by
-        rw [← abs_mul]
-        exact neg_le_abs _
-    _ ≤ |lam.im| * |r| := mul_le_mul_of_nonneg_left hξ (abs_nonneg _)
-
-/-- **The bound is `1`**: `|Ω_n(λ, r)| ≤ 1` for real `λ`. For `n = 0` the function is `0`. -/
-theorem norm_besselZonal_le_one (n : ℕ) {lam : ℂ} (hlam : lam.im = 0) (r : ℝ) :
-    ‖besselZonal n lam r‖ ≤ 1 := by
-  simpa [hlam] using norm_besselZonal_le_exp n lam r
 
 /-- For `n ≥ 1` and `Im λ > 0`, `Ω_n(λ, ·)` is unbounded on `[0, ∞)`. -/
 private theorem not_bounded_besselZonal_of_im_pos {n : ℕ} (hn : 1 ≤ n) {lam : ℂ}

@@ -29,6 +29,9 @@ p. 48). In dimension `0` the sphere is empty, so the integral is `0`, and so is 
 * `TauCeti.integral_toSphere_exp_inner`: the surface integral of `e^{iλ⟨a, ξ⟩}` over the unit
   sphere is `|S^{n-1}| Ω_n(λ, |a|)`.
 
+* `TauCeti.norm_besselZonal_le_exp`: `|Ω_n(λ, r)| ≤ e^{|Im λ| |r|}`.
+* `TauCeti.norm_besselZonal_le_one`: `|Ω_n(λ, r)| ≤ 1` for real `λ`.
+
 ## Implementation notes
 
 Both sides are entire functions of `z = iλ`. On the real axis the mean of `exp (t ⟨a, ξ⟩)` is the
@@ -38,7 +41,8 @@ generating function of `⟨a, ξ⟩` extends to the complex plane by
 `TauCeti.eqOn_complexMGF_of_eqOn_mgf`.
 
 The proof is adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
-`SFVK/MotionGroups/Spherical.lean` (`besselZonal_eq_integral_sphere`).
+`SFVK/MotionGroups/Spherical.lean` (`besselZonal_eq_integral_sphere`). The real-frequency bound
+also follows `norm_besselZonal_le_one` from that file.
 -/
 
 public section
@@ -123,5 +127,33 @@ theorem integral_toSphere_exp_inner (lam : ℂ) (a : E) :
     integral_smul_measure]
   simp only [ENNReal.toReal_inv, real_smul, ofReal_inv]
   field_simp
+
+/-- `|Ω_n(λ, r)| ≤ e^{|Im λ| |r|}`, for every `n`, `λ` and `r`. -/
+theorem norm_besselZonal_le_exp (n : ℕ) (lam : ℂ) (r : ℝ) :
+    ‖besselZonal n lam r‖ ≤ Real.exp (|lam.im| * |r|) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa using (Real.exp_pos _).le
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
+  set a : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ r
+  have ha : ‖a‖ = |r| := by rw [PiLp.norm_single, Real.norm_eq_abs]
+  have h := besselZonal_finrank_eq_integral_uniformSphereMeasure lam a
+  rw [finrank_euclideanSpace_fin, ha, besselZonal_abs] at h
+  rw [h]
+  refine (norm_integral_le_of_norm_le_const (C := Real.exp (|lam.im| * |r|))
+    (Filter.Eventually.of_forall fun ξ => ?_)).trans_eq (by simp)
+  have hξ : |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| ≤ |r| := by
+    simpa [ha] using abs_real_inner_le_norm a (ξ : EuclideanSpace ℝ (Fin n))
+  rw [Complex.norm_exp, Real.exp_le_exp, Complex.re_mul_ofReal, Complex.I_mul_re, neg_mul]
+  calc -(lam.im * ⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ)
+      ≤ |lam.im| * |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| := by
+        rw [← abs_mul]
+        exact neg_le_abs _
+    _ ≤ |lam.im| * |r| := mul_le_mul_of_nonneg_left hξ (abs_nonneg _)
+
+/-- **The bound is `1`**: `|Ω_n(λ, r)| ≤ 1` for real `λ`. For `n = 0` the function is `0`. -/
+theorem norm_besselZonal_le_one (n : ℕ) {lam : ℂ} (hlam : lam.im = 0) (r : ℝ) :
+    ‖besselZonal n lam r‖ ≤ 1 := by
+  simpa [hlam] using norm_besselZonal_le_exp n lam r
 
 end TauCeti
