@@ -51,6 +51,8 @@ integer orders.
 * `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
   `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
   principal argument `arg z ± π / 2`;
+* `Complex.besselJ_int_I_mul`, `Complex.besselJ_natCast_I_mul`: `J_n(iz) = iⁿ I_n(z)` for
+  integer and natural orders, with no restriction on `arg z`;
 * `Real.besselI_eq_re_besselI`: at every real `x`, `Real.besselI ν x` is the real part of
   `Complex.besselI ν x`.
 
@@ -68,7 +70,8 @@ The definition and the statements follow the lean-DLMF project
 `DLMF/Bessel/Basic/Equation.lean` (`besselI_ode`, `analyticAt_besselI`, `besselI_apply_zero`),
 `DLMF/Bessel/Basic/SecondKind.lean` (`hasDerivAt_besselI`, `besselI_sub_add`, `besselI_neg_int`)
 and `DLMF/Bessel/Basic/RealModified.lean` (`besselI_ofReal`). The proofs follow Mathlib's
-`Complex.besselJ` and Tau Ceti's `Complex.besselJ_ode`.
+`Complex.besselJ` and Tau Ceti's `Complex.besselJ_ode`. The integer-order connection formula is
+adapted from `besselI_int_eq` in `DLMF/Bessel/Elementary.lean` of the same lean-DLMF project.
 -/
 
 public section
@@ -341,6 +344,16 @@ theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2
     simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
   rw [hJ, mul_cpow harg, neg_I_cpow, besselI_def]
   simp [← mul_assoc, ← exp_add]
+
+/-- `J_n(iz) = iⁿ I_n(z)` for every integer `n` and every complex `z` (DLMF 10.27.6 at integer
+order, where no restriction on the argument of `z` is needed). -/
+theorem besselJ_int_I_mul (n : ℤ) (z : ℂ) : besselJ n (I * z) = I ^ n * besselI n z := by
+  simp only [besselJ_def, besselI_def, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg,
+    cpow_intCast, mul_zpow, mul_assoc]
+
+/-- `J_n(iz) = iⁿ I_n(z)` for every natural number `n` and every complex `z`. -/
+theorem besselJ_natCast_I_mul (n : ℕ) (z : ℂ) : besselJ n (I * z) = I ^ n * besselI n z := by
+  simpa only [Int.cast_natCast, zpow_natCast] using besselJ_int_I_mul n z
 
 end Complex
 

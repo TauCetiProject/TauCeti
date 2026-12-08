@@ -365,9 +365,9 @@ theorem hasSum_intCast_mul_zpow_mul_besselJ (z t : ℂ) :
   · convert hasSum_zero (α := ℂ) (β := ℤ) using 1
     · funext m
       rcases eq_or_ne m 0 with rfl | hm
-      · rw [Int.cast_zero, zero_mul]
-      · rw [zero_zpow m hm, zero_mul, mul_zero]
-    · rw [inv_zero, add_zero, mul_zero, zero_mul]
+      · simp
+      · simp [zero_zpow _ hm]
+    · simp
   have h := hasSum_besselJ_generating z ht
   -- By the recurrence `2m J_m = z (J_{m-1} + J_{m+1})` the series is a combination of the
   -- generating series shifted by `-1` and by `1`.
@@ -392,10 +392,9 @@ theorem hasSum_intCast_sq_mul_zpow_mul_besselJ (z t : ℂ) :
   · convert hasSum_zero (α := ℂ) (β := ℤ) using 1
     · funext m
       rcases eq_or_ne m 0 with rfl | hm
-      · rw [Int.cast_zero, zero_pow two_ne_zero, zero_mul]
-      · rw [zero_zpow m hm, zero_mul, mul_zero]
-    · rw [inv_zero, add_zero, sub_zero, zero_pow two_ne_zero, mul_zero, add_zero, mul_zero,
-        zero_mul]
+      · simp
+      · simp [zero_zpow _ hm]
+    · simp
   have h := hasSum_besselJ_generating z ht
   have hd := hasSum_intCast_mul_zpow_mul_besselJ z t
   have h₁ := (((Equiv.subRight (1 : ℤ)).hasSum_iff.2 hd).add
@@ -441,10 +440,9 @@ theorem hasSum_neg_one_pow_mul_sq_mul_besselJ_odd (z : ℂ) :
   convert h' using 1
   · funext k
     have hI : I ^ (2 * (k : ℤ) + 1) = (-1) ^ k * I := by
-      rw [zpow_add_one₀ I_ne_zero, zpow_mul, zpow_ofNat, I_sq, zpow_natCast]
+      simp [zpow_add₀, zpow_mul]
     have hI' : (-I) ^ (2 * (k : ℤ) + 1) = -((-1) ^ k * I) := by
-      rw [zpow_add_one₀ (neg_ne_zero.mpr I_ne_zero), zpow_mul, zpow_ofNat, neg_sq, I_sq,
-        zpow_natCast, mul_neg]
+      simp [zpow_add₀, zpow_mul]
     push_cast
     rw [hI, hI']
     linear_combination ((-1) ^ k * (2 * k + 1) ^ 2 * besselJ (2 * k + 1) z) * I_sq
@@ -467,18 +465,15 @@ theorem hasSum_neg_one_pow_mul_sq_mul_besselJ_even (z : ℂ) :
   convert h' using 1
   · funext k
     have hI : I ^ (2 * (k : ℤ) + 2) = -(-1) ^ k := by
-      rw [show 2 * (k : ℤ) + 2 = 2 * (k + 1) by ring, zpow_mul, zpow_ofNat, I_sq,
-        zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero), zpow_natCast, mul_neg_one]
+      simp [zpow_add₀, zpow_mul]
     have hI' : (-I) ^ (2 * (k : ℤ) + 2) = -(-1) ^ k := by
-      rw [show 2 * (k : ℤ) + 2 = 2 * (k + 1) by ring, zpow_mul, zpow_ofNat, neg_sq, I_sq,
-        zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero), zpow_natCast, mul_neg_one]
+      simp [zpow_add₀, zpow_mul]
     push_cast
     rw [hI, hI']
     ring
   · have hs := two_sin z
     rw [neg_mul] at hs
-    simp only [Int.cast_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul,
-      sub_zero]
+    simp
     linear_combination z / 4 * hs
 
 end Complex

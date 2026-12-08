@@ -32,8 +32,6 @@ and at `θ = 0` and `θ = π` the series DLMF 10.35.4–10.35.6 for `1`, `e^{±z
 
 ## Main results
 
-* `Complex.besselJ_int_I_mul`: `J_n(iz) = iⁿ I_n(z)` for every integer `n` and every `z`
-  (DLMF 10.27.6 at integer order).
 * `Complex.hasSum_besselI_generating`: the generating function (DLMF 10.35.1).
 * `Complex.summable_norm_besselI_int`: `∑_{m ∈ ℤ} ‖I_m(z)‖ < ∞`.
 * `Complex.hasSum_exp_mul_I_mul_besselI`: `e^{z cos θ} = ∑_{m ∈ ℤ} e^{imθ} I_m(z)`.
@@ -48,7 +46,7 @@ and at `θ = 0` and `θ = π` the series DLMF 10.35.4–10.35.6 for `1`, `e^{±z
 * `Complex.hasSum_besselI_succ`, `Complex.hasSum_neg_one_pow_mul_besselI_succ`: DLMF 10.35.5.
 * `Complex.hasSum_besselI_even`, `Complex.hasSum_besselI_odd`: DLMF 10.35.6.
 
-The connection formula and the generating function are adapted from `besselI_int_eq`,
+The generating function and the cosine series are adapted from
 `hasSum_besselI_generating_function` and `hasSum_besselI_cos` in `DLMF/Bessel/Elementary.lean` of
 B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
 
@@ -66,16 +64,6 @@ noncomputable section
 open scoped Nat Real
 
 namespace Complex
-
-/-- `J_n(iz) = iⁿ I_n(z)` for every integer `n` and every complex `z` (DLMF 10.27.6 at integer
-order, where no restriction on the argument of `z` is needed). -/
-theorem besselJ_int_I_mul (n : ℤ) (z : ℂ) : besselJ n (I * z) = I ^ n * besselI n z := by
-  simp only [besselJ_def, besselI_def, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg,
-    cpow_intCast, mul_zpow, mul_assoc]
-
-/-- `J_n(iz) = iⁿ I_n(z)` for every natural number `n` and every complex `z`. -/
-theorem besselJ_natCast_I_mul (n : ℕ) (z : ℂ) : besselJ n (I * z) = I ^ n * besselI n z := by
-  simpa only [Int.cast_natCast, zpow_natCast] using besselJ_int_I_mul n z
 
 /-- The generating function of the modified Bessel functions of integer order (DLMF 10.35.1):
 for every complex `z` and `t ≠ 0`, `∑_{m ∈ ℤ} tᵐ I_m(z) = e^{z(t + t⁻¹)/2}`, with absolute
@@ -122,8 +110,8 @@ theorem hasSum_cos_mul_besselI (z θ : ℂ) :
   have hpair (n : ℕ) : exp ((n : ℤ) * θ * I) * besselI (n : ℤ) z +
       exp ((-n : ℤ) * θ * I) * besselI ((-n : ℤ) : ℂ) z = 2 * (cos (n * θ) * besselI n z) := by
     have hc := two_cos (n * θ)
-    rw [show -((n : ℂ) * θ) * I = -(n : ℂ) * θ * I by ring] at hc
     rw [Int.cast_neg, besselI_neg_int, Int.cast_natCast]
+    simp only [neg_mul] at hc ⊢
     linear_combination (-(besselI n z)) * hc
   simp only [hpair, Int.cast_zero, zero_mul, exp_zero, one_mul] at h
   convert (hasSum_nat_add_iff' 1).2 h using 1
@@ -151,9 +139,8 @@ theorem hasSum_cos_mul_besselI_even (z θ : ℂ) :
   push_cast at hk
   rw [mul_add, mul_one] at hk
   rw [hk]
-  have hsq : ((-1 : ℂ) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  linear_combination (-(2 * cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z)) * hsq
+  ring_nf
+  simp
 
 /-- The odd part of DLMF 10.35.2: for all complex `z` and `θ`,
 `sinh(z cos θ) = 2 ∑_{k ≥ 0} cos (2k + 1)θ I_{2k+1}(z)`. At `θ = 0` it is the second series of
@@ -168,13 +155,11 @@ theorem hasSum_cos_mul_besselI_odd (z θ : ℂ) :
   convert h using 1
   · funext k
     have hk := besselJ_natCast_I_mul (2 * k + 1) z
-    rw [pow_succ, pow_mul, I_sq] at hk
+    rw [pow_add, pow_mul, pow_one, I_sq] at hk
     push_cast at hk
     rw [hk]
-    have hsq : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by
-      rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    linear_combination (2 * cos ((2 * k + 1) * θ) * besselI (2 * k + 1) z) *
-      ((-1) ^ k * (-1) ^ k * I_sq - hsq)
+    ring_nf
+    simp
   · linear_combination sinh (z * cos θ) * I_sq
 
 /-- The even part of DLMF 10.35.3: for all complex `z` and `θ`,
