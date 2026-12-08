@@ -39,8 +39,6 @@ it is strict iff `A` is moreover `p`-adically complete.
   iff `ρ_M` is an isomorphism.
 * `TauCeti.DieudonneComplex.IsSaturated.isStrict_iff_bijective`: a saturated Dieudonné complex
   is strict iff `ρ_M` is bijective in every degree.
-* `TauCeti.DieudonneComplex.IsSaturated.ker_toCompletion_f`: the kernel of `ρ_M` in degree `n`
-  is `⋂_r Nʳ Mⁿ`.
 * `TauCeti.DieudonneComplex.IsSaturated.toCompletion_f_surjective_iff`: `ρ_M` is surjective in
   degree `n` iff `Mⁿ` is complete for the Verschiebung filtration.
 * `TauCeti.DieudonneComplex.IsSaturated.isStrict_iff_separated_complete`: a saturated
@@ -93,12 +91,6 @@ degree. -/
 lemma isStrict_iff_bijective :
     M.IsStrict ↔ ∀ n, Function.Bijective (hM.toCompletion.hom.f n).hom := by
   rw [hM.isStrict_iff, isIso_iff_bijective]
-
-/-- The kernel of `ρ_M` in degree `n` is `⋂_r Nʳ Mⁿ`. -/
-lemma ker_toCompletion_f (n : ℤ) :
-    (hM.toCompletion.hom.f n).hom.ker = ⨅ r, hM.verschiebungFiltration r n := by
-  ext x
-  rw [AddMonoidHom.mem_ker, AddSubgroup.mem_iInf, toCompletion_f_apply_eq_zero_iff]
 
 /-- `ρ_M` is injective in degree `n` iff `Mⁿ` is separated for the Verschiebung filtration:
 `⋂_r Nʳ Mⁿ = 0`. -/
@@ -154,10 +146,6 @@ end IsSaturated
 lemma IsStrict.of_iso (hM : M.IsStrict) (e : M ≅ N) : N.IsStrict := by
   have hN := hM.isSaturated.of_iso e
   have := hM.isIso_toCompletion
-  have : IsIso (hM.isSaturated.completionMap hN e.hom) :=
-    ⟨hN.completionMap hM.isSaturated e.inv,
-      by rw [← IsSaturated.completionMap_comp, e.hom_inv_id, IsSaturated.completionMap_id],
-      by rw [← IsSaturated.completionMap_comp, e.inv_hom_id, IsSaturated.completionMap_id]⟩
   -- `ρ_N = e⁻¹ ≫ ρ_M ≫ W(e)`, by naturality of `ρ`.
   have h : hN.toCompletion =
       e.inv ≫ hM.isSaturated.toCompletion ≫ hM.isSaturated.completionMap hN e.hom := by
@@ -172,30 +160,29 @@ section DegreeZero
 variable (hM0 : ∀ n ≠ 0, IsZero (M.X n))
 include hM0
 
+private lemma subsingleton_of_isZero {n : ℤ} (hn : n ≠ 0) : Subsingleton (M.X n) :=
+  AddCommGrpCat.subsingleton_of_isZero (hM0 n hn)
+
 /-- A Dieudonné complex concentrated in degree `0` is saturated iff its degree-`0` term is
 `p`-torsion-free and its Frobenius is bijective. -/
 lemma isSaturated_iff_of_isZero :
     M.IsSaturated ↔ IsSMulRegular (M.X 0) p ∧ Function.Bijective (M.F 0).hom := by
-  have hs (n : ℤ) (hn : n ≠ 0) : Subsingleton (M.X n) :=
-    AddCommGrpCat.subsingleton_of_isZero (hM0 n hn)
   have hd : M.d 0 1 = 0 := (hM0 _ one_ne_zero).eq_of_tgt _ _
   refine ⟨fun h ↦ ⟨h.isSMulRegular 0, h.injective_F 0, fun x ↦ ?_⟩, fun ⟨hp, hF⟩ ↦ ?_⟩
   · exact h.decalageAddSubgroup_le_range 0 ((mem_decalageAddSubgroup_iff _ _).2 ⟨0, by simp [hd]⟩)
   refine ⟨fun n ↦ ?_, fun n ↦ ?_, fun n x _ ↦ ?_⟩ <;> obtain rfl | hn := eq_or_ne n 0
   · exact hp
-  · exact fun _ _ _ ↦ (hs n hn).elim _ _
+  · exact fun _ _ _ ↦ (subsingleton_of_isZero hM0 hn).elim _ _
   · exact hF.injective
-  · exact fun _ _ _ ↦ (hs n hn).elim _ _
+  · exact fun _ _ _ ↦ (subsingleton_of_isZero hM0 hn).elim _ _
   · exact hF.surjective x
-  · exact ⟨x, (hs n hn).elim _ _⟩
+  · exact ⟨x, (subsingleton_of_isZero hM0 hn).elim _ _⟩
 
 /-- A Dieudonné complex concentrated in degree `0` is strict iff its degree-`0` term `A` is
 `p`-torsion-free and `p`-adically complete and its Frobenius is bijective. -/
 theorem isStrict_iff_of_isZero :
     M.IsStrict ↔ IsSMulRegular (M.X 0) p ∧ Function.Bijective (M.F 0).hom ∧
       IsAdicComplete (Ideal.span {(p : ℤ)}) (M.X 0) := by
-  have hs (n : ℤ) (hn : n ≠ 0) : Subsingleton (M.X n) :=
-    AddCommGrpCat.subsingleton_of_isZero (hM0 n hn)
   have hd₁ : M.d (0 - 1) 0 = 0 := (hM0 _ (by norm_num)).eq_of_src _ _
   have hd₂ : M.d 0 (0 + 1) = 0 := (hM0 _ (by norm_num)).eq_of_tgt _ _
   -- On `M⁰` the Verschiebung filtration is the `p`-adic filtration `(p)ʳ • ⊤` of a `ℤ`-module.
@@ -224,8 +211,8 @@ theorem isStrict_iff_of_isZero :
             SModEq.sub_mem.2 ((hmem hM r _).1 (hx r))
         obtain ⟨y, hy⟩ := hc.prec' x hx'
         exact ⟨y, fun r ↦ (hmem hM r _).2 (SModEq.sub_mem.1 (hy r))⟩
-    · exact ⟨fun _ _ ↦ (hs n hn).elim _ _, fun x _ ↦ ⟨0, fun r ↦ by
-        rw [(hs n hn).elim (x r - 0) 0]; exact zero_mem _⟩⟩
+    · exact ⟨fun _ _ ↦ (subsingleton_of_isZero hM0 hn).elim _ _, fun x _ ↦ ⟨0, fun r ↦ by
+        rw [(subsingleton_of_isZero hM0 hn).elim (x r - 0) 0]; exact zero_mem _⟩⟩
 
 end DegreeZero
 

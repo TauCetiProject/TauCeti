@@ -195,8 +195,8 @@ filtration is the `p`-adic filtration: `Nʳ Mⁿ = pʳ Mⁿ`. -/
 lemma mem_verschiebungFiltration_iff_of_d_eq_zero {n : ℤ} (h₁ : M.d (n - 1) n = 0)
     (h₂ : M.d n (n + 1) = 0) {r : ℕ} {x : M.X n} :
     x ∈ hM.verschiebungFiltration r n ↔ ∃ y, p ^ r • y = x := by
-  rw [hM.mem_verschiebungFiltration_iff (sub_add_cancel n 1)]
-  refine ⟨fun ⟨a, b, hab⟩ ↦ ?_, fun ⟨y, hy⟩ ↦ ⟨(⇑(M.F n).hom)^[r] y, 0, by simp [← hy]⟩⟩
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ hM.pow_smul_mem_verschiebungFiltration r y⟩
+  obtain ⟨a, b, hab⟩ := (hM.mem_verschiebungFiltration_iff (sub_add_cancel n 1)).1 hx
   -- Since `d a = 0`, `a = Fʳ c` for some `c`, and `x = Vʳ Fʳ c = pʳ c`.
   obtain ⟨c, rfl⟩ := hM.mem_range_F_iterate_of_d_eq_zero r (x := a) (by simp [h₂])
   exact ⟨c, by simpa [h₁] using hab⟩
