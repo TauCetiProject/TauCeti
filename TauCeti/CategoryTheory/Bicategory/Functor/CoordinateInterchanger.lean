@@ -88,7 +88,9 @@ theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
     ← F.map₂_comp, ← F.map₂_comp]
   congr 1
   apply Prod.ext
-  · change ((λ_ f).hom ≫ (ρ_ f).inv) ≫ η ▷ 𝟙 b =
+  · -- Product whiskerings and the hom projections of Iso.prod reduce componentwise.
+    -- Fix the first factor's hom-category before applying its unitor naturality laws.
+    change ((λ_ f).hom ≫ (ρ_ f).inv) ≫ η ▷ 𝟙 b =
       𝟙 a ◁ η ≫ (λ_ f').hom ≫ (ρ_ f').inv
     simp only [Category.assoc]
     rw [← rightUnitor_inv_naturality, leftUnitor_naturality_assoc]
@@ -117,7 +119,9 @@ theorem coordinateInterchanger_naturality_right (F : Pseudofunctor (B × D) C)
   congr 1
   apply Prod.ext
   · simp
-  · change ((ρ_ g).hom ≫ (λ_ g).inv) ≫ 𝟙 c ◁ η =
+  · -- Product whiskerings and the hom projections of Iso.prod reduce componentwise.
+    -- Fix the second factor's hom-category before applying its unitor naturality laws.
+    change ((ρ_ g).hom ≫ (λ_ g).inv) ≫ 𝟙 c ◁ η =
       η ▷ 𝟙 d ≫ (ρ_ g').hom ≫ (λ_ g').inv
     simp only [Category.assoc]
     rw [← leftUnitor_inv_naturality, rightUnitor_naturality_assoc]
@@ -143,6 +147,9 @@ theorem comp_coordinateInterchanger {E : Type u₄} [Bicategory.{w₄, v₄} E]
   let hr := H.mapComp (F.map ((f, 𝟙 c) : (a, c) ⟶ (b, c)))
     (F.map ((𝟙 b, g) : (b, c) ⟶ (b, d)))
   apply Iso.ext
+  -- The five typed comparisons fix the endpoints of native comp.mapComp and comp.map₂.
+  -- Their projections and Iso.trans/symm reduce to this hom word, enabling map₂_comp
+  -- without unfolding either arbitrary pseudofunctor F or H.
   change (hl.inv ≫ H.map₂ l.inv) ≫ H.map₂ k.hom ≫ H.map₂ r.hom ≫ hr.hom =
     hl.inv ≫ H.map₂ (l.inv ≫ k.hom ≫ r.hom) ≫ hr.hom
   simp only [PrelaxFunctor.map₂_comp, Category.assoc]
