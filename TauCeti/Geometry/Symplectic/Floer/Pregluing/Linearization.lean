@@ -321,10 +321,10 @@ theorem tendstoUniformly_floerJetCoeff_stationaryJetCoeff (ω : SymplecticForm V
   exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans_lt (by linarith)
 
 /-- The stationary cylinder operator of a continuous loop `x`, for a jointly `C²` Hamiltonian `H_t`
-and a `C¹` family `J_t` of almost complex structures, is bounded on `[0, 1]`. -/
+and a continuous family `J_t` of almost complex structures, is bounded on `[0, 1]`. -/
 theorem exists_forall_mem_Icc_norm_stationaryJetCoeff_le (ω : SymplecticForm V)
     (hHs : ContDiff ℝ 2 (uncurry H)) {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJq : Continuous fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hxc : Continuous x) :
     ∃ Bst, ∀ t ∈ Icc (0 : ℝ) 1, ‖stationaryJetCoeff (fun t ↦ Jq t (x t))
       (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t)‖ ≤ Bst := by
@@ -332,9 +332,62 @@ theorem exists_forall_mem_Icc_norm_stationaryJetCoeff_le (ω : SymplecticForm V)
     (continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t))
       (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hHs)).comp (continuous_id.prodMk hxc)
   obtain ⟨Bst, hBst⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    ((continuous_stationaryJetCoeff (hJq.continuous.comp (continuous_id.prodMk hxc)) hS).comp
+    ((continuous_stationaryJetCoeff (hJq.comp (continuous_id.prodMk hxc)) hS).comp
       (continuous_const.prodMk continuous_id) (f := fun t : ℝ ↦ ((0 : ℝ), t))).continuousOn
   exact ⟨Bst, fun t ht ↦ by simpa only [Function.comp_apply, id_eq] using hBst t ht⟩
+
+/-- **The rotated coefficient field along a map converging to an orbit.** Let `c_t` be unit
+vectors. If `u(s, ·)` converges in `C¹` to an orbit `x` of `X_{H_t}` along `l`, uniformly in `t`,
+then the coefficient field on jets of the datum `H_t dt` along `u`, followed by the rotation
+`c_t.1 + c_t.2 J_t(u)` (`TauCeti.AlmostComplexStructure.rotation`), converges uniformly on `[0, 1]`
+to the stationary cylinder operator of `x` followed by the rotation of `J_t(x(t))` by `c_t`. -/
+theorem tendstoUniformlyOn_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJqp : Periodic Jq 1) (hxc : Continuous x) (hxp : Periodic x 1) {c : ℝ → ℝ × ℝ}
+    (hc : ∀ t, (c t).1 ^ 2 + (c t).2 ^ 2 = 1) {l : Filter ℝ}
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x l)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l) :
+    TendstoUniformlyOn
+      (fun s t ↦ ((Jq t (u (s, t))).rotation (c t)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2) u (s, t)))
+      (fun t ↦ ((Jq t (x t)).rotation (c t)).comp (stationaryJetCoeff (fun t ↦ Jq t (x t))
+        (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t))) l (Icc 0 1) := by
+  have hst := tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJq hJqp hHs hH hxc hxp hux hdux
+  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJq.continuous hxc
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  set η := min 1 (ε / (2 * (|Bst| + 2)))
+  have hη : 0 < η := lt_min one_pos (by positivity)
+  have hη₁ : η ≤ 1 := min_le_left _ _
+  have hηε : (2 * |Bst| + 2) * η < ε := by
+    calc (2 * |Bst| + 2) * η ≤ (2 * |Bst| + 2) * (ε / (2 * (|Bst| + 2))) :=
+          mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
+      _ < ε := by
+          rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+          nlinarith [abs_nonneg Bst]
+  filter_upwards [Metric.tendstoUniformly_iff.1 hst η hη] with s hs t ht
+  have hδ := hs t
+  rw [dist_comm, dist_eq_norm] at hδ
+  rw [dist_comm, dist_eq_norm]
+  have hF : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) u (s, t) =
+      firstOrderJetCoeff (Jq t (u (s, t))).toLinearMap.toContinuousLinearMap
+        (ω.floerLinearizationCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun p ↦ H p.2) u (s, t)) :=
+    ω.floerJetCoeff_def _ _ _ _ _
+  have hSt : stationaryJetCoeff (fun t ↦ Jq t (x t))
+      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t) =
+      firstOrderJetCoeff (Jq t (x t)).toLinearMap.toContinuousLinearMap
+        (-(Jq t (x t)).toLinearMap.toContinuousLinearMap.comp
+          (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t))) :=
+    stationaryJetCoeff_eq_firstOrderJetCoeff _ _ _
+  have h := norm_sub_le_of_comp_firstOrderJetCoeff hF hSt
+    ((Jq t (u (s, t))).norm_rotation_comp_sub_comp_le (Jq t (x t)) (hc t) _ _)
+    (by rw [sub_self, norm_zero]) (by rw [sub_self, norm_zero]) hδ.le hη₁
+    ((hBst t ht).trans (le_abs_self Bst))
+  linarith
 
 /-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
 bounded by `B_v`, the structure `J_t(v(ζ))` is bounded by `B_v`: it is the leading coefficient. -/
@@ -358,7 +411,7 @@ theorem exists_eventually_forall_norm_floerJetCoeff_le (ω : SymplecticForm V)
     ∃ B, ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) u (s, t)‖ ≤ B := by
-  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJq hxc
+  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJq.continuous hxc
   refine ⟨Bst + 1, ?_⟩
   filter_upwards [Metric.tendstoUniformly_iff.1
     (tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJq hJqp hHs hH hxc hxp hux hdux) 1

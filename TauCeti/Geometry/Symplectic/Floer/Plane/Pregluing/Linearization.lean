@@ -173,40 +173,10 @@ private theorem tendstoUniformlyOn_endRotation_comp_floerJetCoeff (ω : Symplect
           (fun p ↦ H p.2) f (s, t)))
       (fun t ↦ (endRotation (Je t (x t)) t).comp (stationaryJetCoeff (fun t ↦ Je t (x t))
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t))) l (Icc 0 1) := by
-  have hst := tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJe hJep hHs hH hxc hxp hfx hdfx
-  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJe hxc
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  set η := min 1 (ε / (2 * (|Bst| + 2)))
-  have hη : 0 < η := lt_min one_pos (by positivity)
-  have hη₁ : η ≤ 1 := min_le_left _ _
-  have hηε : (2 * |Bst| + 2) * η < ε := by
-    calc (2 * |Bst| + 2) * η ≤ (2 * |Bst| + 2) * (ε / (2 * (|Bst| + 2))) :=
-          mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
-      _ < ε := by
-          rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-          nlinarith [abs_nonneg Bst]
-  filter_upwards [Metric.tendstoUniformly_iff.1 hst η hη] with s hs t ht
-  have hδ := hs t
-  rw [dist_comm, dist_eq_norm] at hδ
-  have hb := hBst t ht
-  rw [dist_comm, dist_eq_norm]
-  have hF : ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) f (s, t) =
-      firstOrderJetCoeff (Je t (f (s, t))).toLinearMap.toContinuousLinearMap
-        (ω.floerLinearizationCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) (fun p ↦ H p.2) f (s, t)) :=
-    ω.floerJetCoeff_def _ _ _ _ _
-  have hSt : stationaryJetCoeff (fun t ↦ Je t (x t))
-      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t) =
-      firstOrderJetCoeff (Je t (x t)).toLinearMap.toContinuousLinearMap
-        (-(Je t (x t)).toLinearMap.toContinuousLinearMap.comp
-          (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t))) :=
-    stationaryJetCoeff_eq_firstOrderJetCoeff _ _ _
-  have h := norm_sub_le_of_comp_firstOrderJetCoeff hF hSt
-    (norm_endRotation_comp_sub_comp_le (Je t (f (s, t))) (Je t (x t)) t _ _)
-    (by rw [sub_self, norm_zero]) (by rw [sub_self, norm_zero]) hδ.le hη₁
-    (hb.trans (le_abs_self Bst))
-  linarith
+  have h := ω.tendstoUniformlyOn_rotation_comp_floerJetCoeff hH hHs hJe hJep hxc hxp
+    (c := fun t ↦ (Real.cos (2 * π * t), Real.sin (2 * π * t)))
+    (fun t ↦ Real.cos_sq_add_sin_sq _) hfx hdfx
+  simpa only [← endRotation_def] using h
 
 /-- **The pre-gluing error along the end.** For every `ε > 0` and every large `R`, at every point
 `(s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]`, the Floer operator of the end datum along `w_R ∘ φ`, for
