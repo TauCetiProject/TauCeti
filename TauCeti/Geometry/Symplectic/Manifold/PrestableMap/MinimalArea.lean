@@ -116,7 +116,7 @@ theorem exists_eq_smul_of_sphereIntegral_comp_lt (htame : σ.Tames J) (hσ : σ.
   refine (hf.degree_reindex_complexManifoldOrientation_eq_one_iff_exists_smul).1 ?_
   rw [hf.degree_reindex_complexManifoldOrientation_of_ne hne, Nat.cast_eq_one]
   -- The area of `v ∘ f` is `d` times the area of `v`, for the degree `d` of `f`.
-  rw [SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable hσ hv hf hne] at hlt
+  rw [SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable hσ hv hf] at hlt
   -- The sphere `v` is not constant, so its area is at least `a`, and `f` is not constant, so its
   -- degree is positive; a degree at least two would give area at least `2 a`.
   have hva := ha v hv hvhol fun h ↦ hnc fun z z' ↦ h _ _

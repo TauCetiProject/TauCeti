@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere.Riem
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Manifold.Energy.Surface
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 
 /-!
@@ -77,8 +76,8 @@ moreover the total area is positive, exactly one is not constant
   a smooth sphere is the planar integral over `ℝ × ℝ` of the area density of its plane chart.
 * `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`: the area of `v ∘ f` is the degree of
   `f` times the area of `v`.
-* `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable`: for a nonconstant
-  holomorphic `f`, the same with the analytic degree of `f`.
+* `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable`: for a holomorphic
+  `f`, the same with the analytic degree of `f`.
 * `TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt`,
   `TauCeti.existsUnique_not_forall_eq_of_sum_sphereIntegral_lt`: in a family of pseudoholomorphic
   spheres of total area in `(0, 2 a)`, exactly one sphere is not constant, and it carries all the
@@ -180,22 +179,26 @@ theorem sphereIntegral_comp_eq_degree_mul (hform : form.IsClosed) {v : OnePoint 
 
 /-- **The area of a sphere precomposed with a holomorphic map of degree `d` is `d` times its
 area.** For a closed two-form `form` on a compact boundaryless manifold, a smooth map
-`v : OnePoint ℂ → X` and a nonconstant holomorphic map `f` of the Riemann sphere to itself, the
-integral of `form` over the class of `v ∘ f` is the analytic degree of `f` times its integral over
-the class of `v`. -/
+`v : OnePoint ℂ → X` and a holomorphic map `f` of the Riemann sphere to itself, the integral of
+`form` over the class of `v ∘ f` is the analytic degree of `f` times its integral over the class of
+`v`. For a constant `f` both sides are `0`. -/
 theorem sphereIntegral_comp_eq_degree_mul_of_mdifferentiable (hform : form.IsClosed)
     {v : OnePoint ℂ → X} (hv : ContMDiff 𝓘(ℝ, ℂ) I ∞ v) {f : OnePoint ℂ → OnePoint ℂ}
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∃ x x', f x ≠ f x') :
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) :
     sphereIntegral form.val ((v ∘ f) OnePoint.infty)
         (HomotopyGroup.map ⟨v ∘ f, hv.continuous.comp hf.continuous⟩ rfl
           ⟦riemannSphereSquare⟧) =
       (RiemannSurface.degree f : ℝ) * sphereIntegral form.val (v OnePoint.infty)
         (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have hf' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      (hf.contMDiff (n := ∞)).restrictScalars ℝ
-  rw [sphereIntegral_comp_eq_degree_mul hform hv hf',
-    hf.degree_reindex_complexManifoldOrientation_of_ne hne, Int.cast_natCast]
+  rw [sphereIntegral_comp_eq_degree_mul hform hv hf.contMDiff_real]
+  by_cases hc : ∀ x x', f x = f x'
+  · -- A constant map has degree `0`, both as a map of oriented manifolds and analytically.
+    have h0 : RiemannSurface.degree f = 0 := by
+      rw [show f = fun _ ↦ f OnePoint.infty from funext fun x ↦ hc x _,
+        RiemannSurface.degree_const]
+    rw [degree_eq_zero_of_forall_eq (by simp) hc, h0, Int.cast_zero, Nat.cast_zero]
+  · push Not at hc
+    rw [hf.degree_reindex_complexManifoldOrientation_of_ne hc, Int.cast_natCast]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
 /-- In the affine coordinate `z` of the Riemann sphere, the pullback `u^* form` of a two-form along

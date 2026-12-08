@@ -87,6 +87,11 @@ def bubblingMap (ε : ℂ) : OnePoint ℂ → OnePoint ℂ :=
 def bubble : OnePoint ℂ → OnePoint ℂ :=
   ratFuncEquiv RatFunc.X⁻¹
 
+theorem bubblingRatFunc_def (ε : ℂ) :
+    bubblingRatFunc ε =
+      algebraMap ℂ[X] (RatFunc ℂ) (X ^ 2 + C ε) / algebraMap ℂ[X] (RatFunc ℂ) X :=
+  (rfl)
+
 theorem bubblingMap_def (ε : ℂ) : bubblingMap ε = ratFuncEquiv (bubblingRatFunc ε) :=
   (rfl)
 
@@ -109,14 +114,17 @@ theorem num_bubblingRatFunc {ε : ℂ} (hε : ε ≠ 0) : (bubblingRatFunc ε).n
 theorem denom_bubblingRatFunc {ε : ℂ} (hε : ε ≠ 0) : (bubblingRatFunc ε).denom = X :=
   (num_and_denom_bubblingRatFunc hε).2
 
+/-- At `ε = 0` the rational function is `(X² + 0) / X = X`. -/
+@[simp]
+theorem bubblingRatFunc_zero : bubblingRatFunc 0 = RatFunc.X := by
+  rw [bubblingRatFunc_def, map_zero, add_zero, map_pow, RatFunc.algebraMap_X, sq,
+    mul_div_cancel_right₀ _ RatFunc.X_ne_zero]
+
 /-- At `ε = 0` the map is the identity: `(z² + 0) / z = z`. -/
 @[simp]
 theorem bubblingMap_zero : bubblingMap 0 = id := by
-  have h : bubblingRatFunc 0 = RatFunc.X := by
-    rw [bubblingRatFunc, map_zero, add_zero, map_pow, RatFunc.algebraMap_X, sq,
-      mul_div_cancel_right₀ _ RatFunc.X_ne_zero]
   ext x
-  rw [bubblingMap_def, h, ratFuncEquiv_X, coordinate_apply, id]
+  rw [bubblingMap_def, bubblingRatFunc_zero, ratFuncEquiv_X, coordinate_apply, id]
 
 /-- **The values of `u_ε` at finite nonzero points**: `u_ε(z) = z + ε / z`. -/
 theorem bubblingMap_coe (ε : ℂ) {z : ℂ} (hz : z ≠ 0) : bubblingMap ε z = ↑(z + ε / z) := by
@@ -215,27 +223,41 @@ theorem sphereIntegral_bubblingMap_eq_add (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (On
             ⟦riemannSphereSquare⟧) +
         sphereIntegral σ.val (bubble ∞)
           (HomotopyGroup.map ⟨bubble, contMDiff_bubble.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  -- The area of a nonconstant holomorphic self-map `f` of the sphere is its degree times the area
-  -- of the identity.
-  have harea (f : OnePoint ℂ → OnePoint ℂ) (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) f)
-      (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (h1 : f (1 : ℂ) ≠ f ∞) :
+  -- The area of a holomorphic self-map `f` of the sphere is its degree times the area of the
+  -- identity.
+  have harea (f : OnePoint ℂ → OnePoint ℂ) (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) :
       sphereIntegral σ.val (f ∞)
           (HomotopyGroup.map ⟨f, hf.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
         (RiemannSurface.degree f : ℝ) * sphereIntegral σ.val ∞
           (HomotopyGroup.map ⟨id, continuous_id⟩ rfl ⟦riemannSphereSquare⟧) :=
-    SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable hσ contMDiff_id hhol
-      ⟨_, _, h1⟩
-  rw [harea _ (contMDiff_bubblingMap ε) (ratFuncEquiv (bubblingRatFunc ε)).mdifferentiable
-      (by simp [bubblingMap_coe ε one_ne_zero]),
-    harea _ (contMDiff_bubblingMap 0) (ratFuncEquiv (bubblingRatFunc 0)).mdifferentiable
-      (by simp),
-    harea _ contMDiff_bubble (ratFuncEquiv RatFunc.X⁻¹).mdifferentiable
-      (by simp [bubble_coe one_ne_zero]),
+    -- This is the general lemma at `v = id`: there `id ∘ f` is `f` and `id ∞` is `∞` by definition
+    -- (`Function.id_comp` and `id_eq` are `rfl`), also in the implicit basepoints of the homotopy
+    -- groups, which is why the term is used as is rather than rewritten.
+    SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable hσ contMDiff_id hf
+  rw [harea (bubblingMap ε) (ratFuncEquiv _).mdifferentiable,
+    harea (bubblingMap 0) (ratFuncEquiv _).mdifferentiable,
+    harea bubble (ratFuncEquiv _).mdifferentiable,
     degree_bubblingMap_eq_degree_add_degree_bubble hε]
   push_cast
   ring
 
 /-! ### Convergence of the components -/
+
+/-- A point `a + b` with `‖a‖ > R + 1` and `‖b‖ ≤ 1` lies at distance more than `R` from `0`. -/
+private theorem lt_dist_add_zero {R : ℝ} {a b : ℂ} (ha : R + 1 < ‖a‖) (hb : ‖b‖ ≤ 1) :
+    R < dist (a + b) 0 := by
+  have h := norm_sub_norm_le a (-b)
+  rw [sub_neg_eq_add, norm_neg] at h
+  rw [dist_zero_right]
+  linarith
+
+/-- A map into the sphere which, along a filter `l ≤ 𝓝 x`, eventually takes the finite values of a
+map `g` continuous at `x`, tends to the value `y = g x` along `l`. -/
+private theorem tendsto_of_eventuallyEq_coe {α : Type*} [TopologicalSpace α] {l : Filter α}
+    {x : α} {F : α → OnePoint ℂ} {g : α → ℂ} {y : ℂ} (hl : l ≤ 𝓝 x) (hg : ContinuousAt g x)
+    (hgx : g x = y) (hF : (fun p ↦ (g p : OnePoint ℂ)) =ᶠ[l] F) : Tendsto F l (𝓝 ↑y) := by
+  subst hgx
+  exact ((OnePoint.continuous_coe.continuousAt.comp hg).tendsto.mono_left hl).congr' hF
 
 /-- **Convergence off the node.** At every point `z ≠ 0` of the sphere, `u_ε(z')` tends to
 `u₀(z) = z` as `(ε, z') → (0, z)`. For maps into the compact sphere this joint convergence is
@@ -267,22 +289,15 @@ theorem tendsto_bubblingMap {z : OnePoint ℂ} (hz : z ≠ (0 : ℂ)) :
       simp only [bubblingMap_coe ε hw0, OnePoint.coe_eq_coe] at hy
       subst hy
       rw [Metric.mem_closedBall, dist_zero_right] at hε
-      have hsmall : ‖ε / w‖ ≤ 1 := by
-        rw [norm_div]
-        exact div_le_one_of_le₀ (hε.trans hw1) (norm_nonneg _)
-      calc R < ‖w‖ - 1 := by linarith
-        _ ≤ ‖w‖ - ‖ε / w‖ := by linarith
-        _ ≤ ‖w + ε / w‖ := by simpa using norm_sub_norm_le w (-(ε / w))
-        _ = dist (w + ε / w) 0 := (dist_zero_right _).symm
+      refine lt_dist_add_zero hRw ?_
+      rw [norm_div]
+      exact div_le_one_of_le₀ (hε.trans hw1) (norm_nonneg _)
   | coe z₀ =>
     have hz₀ : z₀ ≠ 0 := fun h ↦ hz (by rw [h])
-    rw [OnePoint.nhds_coe_eq, Filter.prod_map_right]
-    have hcont : ContinuousAt (fun p : ℂ × ℂ ↦ p.2 + p.1 / p.2) (0, z₀) :=
-      continuousAt_snd.add (continuousAt_fst.div continuousAt_snd hz₀)
-    have hlim := (OnePoint.continuous_coe.tendsto _).comp (hcont.tendsto)
-    rw [nhds_prod_eq] at hlim
-    refine (tendsto_map'_iff.2 ?_)
-    refine hlim.congr' ?_ |>.mono_right (by simp [OnePoint.nhds_coe_eq])
+    rw [OnePoint.nhds_coe_eq, Filter.prod_map_right, tendsto_map'_iff, ← OnePoint.nhds_coe_eq]
+    refine tendsto_of_eventuallyEq_coe (x := (0, z₀)) (g := fun p : ℂ × ℂ ↦ p.2 + p.1 / p.2)
+      nhds_prod_eq.ge (continuousAt_snd.add (continuousAt_fst.div continuousAt_snd hz₀))
+      (by simp) ?_
     filter_upwards [prod_mem_prod univ_mem (isOpen_ne.mem_nhds hz₀)] with p hp
     simp [Function.comp, bubblingMap_coe p.1 hp.2]
 
@@ -319,22 +334,16 @@ theorem tendsto_bubblingMap_mul (w : ℂ) :
     have hεw : ‖ε * w'‖ ≤ 1 := by
       rw [norm_mul]
       nlinarith [norm_nonneg ε, norm_nonneg w']
-    calc R < ‖w'⁻¹‖ - 1 := by linarith [le_max_left (R + 1) 1]
-      _ ≤ ‖w'⁻¹‖ - ‖ε * w'‖ := by linarith
-      _ ≤ ‖ε * w' + w'⁻¹‖ := by
-        simpa [add_comm] using norm_sub_norm_le w'⁻¹ (-(ε * w'))
-      _ = dist (ε * w' + w'⁻¹) 0 := (dist_zero_right _).symm
+    rw [add_comm]
+    exact lt_dist_add_zero (by linarith [le_max_left (R + 1) 1]) hεw
   · rw [bubble_coe hw]
-    have hcont : ContinuousAt (fun p : ℂ × ℂ ↦ p.1 * p.2 + p.2⁻¹) (0, w) :=
-      (continuousAt_fst.mul continuousAt_snd).add (continuousAt_snd.inv₀ hw)
-    have hlim := (OnePoint.continuous_coe.tendsto _).comp hcont.tendsto
-    rw [nhds_prod_eq] at hlim
-    refine (hlim.mono_left (prod_mono nhdsWithin_le_nhds le_rfl)).congr' ?_ |>.mono_right
-      (by simp)
+    refine tendsto_of_eventuallyEq_coe (x := (0, w)) (g := fun p : ℂ × ℂ ↦ p.1 * p.2 + p.2⁻¹)
+      ((Filter.prod_mono nhdsWithin_le_nhds le_rfl).trans nhds_prod_eq.ge)
+      ((continuousAt_fst.mul continuousAt_snd).add (continuousAt_snd.inv₀ hw)) (by simp) ?_
     filter_upwards [prod_mem_prod self_mem_nhdsWithin (isOpen_ne.mem_nhds hw)] with p hp
     have hε : p.1 ≠ 0 := hp.1
     have hw' : p.2 ≠ 0 := hp.2
-    simp [Function.comp, hval hε hw']
+    simp [hval hε hw']
 
 /-- **The intermediate scale.** Write `ε = δ²`. At every point `w ≠ 0`,
 `u_{δ²}(δ w') = δ (w' + 1 / w')` tends to `0` as `(δ, w') → (0, w)`: rescaled at the scale `√ε`,
@@ -342,16 +351,14 @@ the maps `u_ε` converge on `ℂ \ {0}` to the constant sphere at the node. -/
 theorem tendsto_bubblingMap_sq_mul {w : ℂ} (hw : w ≠ 0) :
     Tendsto (fun p : ℂ × ℂ ↦ bubblingMap (p.1 ^ 2) ↑(p.1 * p.2)) (𝓝 0 ×ˢ 𝓝 w)
       (𝓝 ((0 : ℂ) : OnePoint ℂ)) := by
-  have hcont : ContinuousAt (fun p : ℂ × ℂ ↦ p.1 * (p.2 + p.2⁻¹)) (0, w) :=
-    continuousAt_fst.mul (continuousAt_snd.add (continuousAt_snd.inv₀ hw))
-  have hlim := (OnePoint.continuous_coe.tendsto _).comp hcont.tendsto
-  rw [nhds_prod_eq] at hlim
-  refine hlim.congr' ?_ |>.mono_right (by simp)
+  refine tendsto_of_eventuallyEq_coe (x := (0, w)) (g := fun p : ℂ × ℂ ↦ p.1 * (p.2 + p.2⁻¹))
+    nhds_prod_eq.ge
+    (continuousAt_fst.mul (continuousAt_snd.add (continuousAt_snd.inv₀ hw))) (by simp) ?_
   filter_upwards [prod_mem_prod univ_mem (isOpen_ne.mem_nhds hw)] with ⟨δ, w'⟩ hδw'
   have hw' : w' ≠ 0 := hδw'.2
   rcases eq_or_ne δ 0 with rfl | hδ
   · simp
-  simp only [Function.comp, bubblingMap_coe _ (mul_ne_zero hδ hw')]
+  simp only [bubblingMap_coe _ (mul_ne_zero hδ hw')]
   congr 1
   field_simp
 

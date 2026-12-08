@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction.Branch
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
 /-!
 # The degree of a rational map of the Riemann sphere
@@ -57,14 +56,8 @@ theorem degree_ratFuncEquiv (r : RatFunc ℂ) :
   classical
   by_cases hr : r ∈ range (algebraMap ℂ (RatFunc ℂ))
   · obtain ⟨c, rfl⟩ := hr
-    have hfib (y : OnePoint ℂ) :
-        fiberMultiplicitySum (ratFuncEquiv (algebraMap ℂ (RatFunc ℂ) c)) y = 0 := by
-      rw [fiberMultiplicitySum_def]
-      refine finsum_mem_eq_zero_of_forall_eq_zero fun x _ ↦ ?_
-      rw [AlgEquiv.commutes, coe_algebraMap, localMultiplicity_const]
-    have h0 : degree (ratFuncEquiv (algebraMap ℂ (RatFunc ℂ) c)) = 0 := by
-      simp only [degree_def, hfib, ciSup_const]
-    rw [h0, RatFunc.algebraMap_eq_C, RatFunc.num_C, RatFunc.denom_C]
+    rw [AlgEquiv.commutes, coe_algebraMap, degree_const, RatFunc.algebraMap_eq_C, RatFunc.num_C,
+      RatFunc.denom_C]
     simp
   set f := sphereRatFunc hr
   -- The degree is the multiplicity sum over the fibre of `∞`: the roots of the denominator,
@@ -104,8 +97,7 @@ theorem degree_ratFuncEquiv (r : RatFunc ℂ) :
 
 /-- A rational map of the Riemann sphere is smooth as a map of real manifolds. -/
 theorem contMDiff_ratFuncEquiv (r : RatFunc ℂ) :
-    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (ratFuncEquiv r) := by
-  simpa only [modelWithCornersSelf_restrictScalars] using
-    ((ratFuncEquiv r).mdifferentiable.contMDiff (n := (⊤ : ℕ∞))).restrictScalars ℝ
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (ratFuncEquiv r) :=
+  (ratFuncEquiv r).mdifferentiable.contMDiff_real
 
 end TauCeti.RiemannSurface
