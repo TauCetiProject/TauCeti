@@ -833,3 +833,25 @@ theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [Mea
 end MeasureTheory
 
 end SkewProduct
+
+namespace MeasureTheory
+
+variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} {f : α × β → E}
+
+/-- Integrating in the second coordinate contracts the `L¹` seminorm. -/
+theorem eLpNorm_integral_prod_right_one_le [SFinite ν] [NormedSpace ℝ E]
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    eLpNorm (fun x ↦ ∫ y, f (x, y) ∂ν) 1 μ ≤ eLpNorm f 1 (μ.prod ν) := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.integral_prod_right',
+    eLpNorm_one_eq_lintegral_eNorm hf, lintegral_prod _ hf.eNorm]
+  exact lintegral_mono fun x ↦ eNorm_integral_le_lintegral_eNorm _
+
+/-- Almost-everywhere equality on a product gives almost-everywhere equality of slice
+integrals. -/
+theorem _root_.Filter.EventuallyEq.integral_prod_right [SFinite ν] [NormedSpace ℝ E]
+    {g : α × β → E} (h : f =ᵐ[μ.prod ν] g) :
+    (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
+  (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
+
+end MeasureTheory
