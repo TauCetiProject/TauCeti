@@ -82,12 +82,6 @@ theorem dividedPowerIdempotent_smul (f : MvPolynomial (Fin n) R) :
       ∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1)) := by
   simp [mul_apply_eq_comp, mul_comm]
 
-/-- `eₙ` fixes the descending staircase monomial. -/
-theorem dividedPowerIdempotent_smul_staircase :
-    dividedPowerIdempotent R n • (∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1))) =
-      ∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1)) := by
-  simp
-
 /-- On two strands, the divided-power idempotent is `x₁ ∂₁`. -/
 theorem dividedPowerIdempotent_two : dividedPowerIdempotent R 2 = x 0 * d 0 := by
   have h : (Fin.revPerm : Equiv.Perm (Fin 2)) = BraidGroup.transposition 0 := by
@@ -120,9 +114,10 @@ theorem dividedPowerIdempotent_mul_mul_dividedPowerIdempotent (a : NilHeckeAlgeb
       polynomialMap R n (demazurePerm R Fin.revPerm
           (a • ∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1)))) *
         dividedPowerIdempotent R n := by
+  let he := isIdempotentElem_dividedPowerIdempotent R n
   have hz : dividedPowerIdempotent R n * a * dividedPowerIdempotent R n *
       dividedPowerIdempotent R n = dividedPowerIdempotent R n * a * dividedPowerIdempotent R n := by
-    rw [mul_assoc _ (dividedPowerIdempotent R n), (isIdempotentElem_dividedPowerIdempotent R n).eq]
+    simpa only [IsIdempotentElem.val_compress] using he.corner_val_mul (he.compress a)
   apply polynomialRepresentation_injective
   ext f : 1
   rw [← smul_eq_polynomialRepresentation, smul_eq_demazurePerm_mul_smul_staircase hz]
@@ -145,22 +140,26 @@ private theorem injective_smul_staircase :
   rw [← smul_eq_polynomialRepresentation, smul_eq_demazurePerm_mul_smul_staircase hze, h0]
   simp
 
-private theorem surjective_smul_staircase :
-    Function.Surjective ((LinearMap.toSpanSingleton (NilHeckeAlgebra R n) _
-      (∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1)))).comp
-        (Submodule.span (NilHeckeAlgebra R n) {dividedPowerIdempotent R n}).subtype) := by
-  intro f
-  refine ⟨⟨polynomialMap R n f * dPerm Fin.revPerm * dividedPowerIdempotent R n,
-    Submodule.mem_span_singleton.mpr ⟨_, rfl⟩⟩, ?_⟩
-  simp [mul_smul]
-
 variable (R n) in
 /-- The left ideal `NHₙ eₙ` is isomorphic, as a left module, to the polynomial representation,
 by evaluation at the descending staircase monomial. -/
 def dividedPowerModuleEquiv :
     Submodule.span (NilHeckeAlgebra R n) {dividedPowerIdempotent R n} ≃ₗ[NilHeckeAlgebra R n]
       MvPolynomial (Fin n) R :=
-  LinearEquiv.ofBijective _ ⟨injective_smul_staircase, surjective_smul_staircase⟩
+  let evaluation := (LinearMap.toSpanSingleton (NilHeckeAlgebra R n) _
+    (∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1)))).comp
+      (Submodule.span (NilHeckeAlgebra R n) {dividedPowerIdempotent R n}).subtype
+  let inverse (f : MvPolynomial (Fin n) R) :
+      Submodule.span (NilHeckeAlgebra R n) {dividedPowerIdempotent R n} :=
+    ⟨polynomialMap R n f * dPerm Fin.revPerm * dividedPowerIdempotent R n,
+      Submodule.mem_span_singleton.mpr ⟨_, rfl⟩⟩
+  have h : Function.RightInverse inverse evaluation := by
+    intro f
+    simp [evaluation, inverse, mul_smul]
+  { evaluation with
+    invFun := inverse
+    left_inv z := injective_smul_staircase (h (evaluation z))
+    right_inv := h }
 
 @[simp]
 theorem dividedPowerModuleEquiv_apply
@@ -173,13 +172,8 @@ theorem dividedPowerModuleEquiv_apply
 @[simp]
 theorem coe_dividedPowerModuleEquiv_symm_apply (f : MvPolynomial (Fin n) R) :
     ((dividedPowerModuleEquiv R n).symm f : NilHeckeAlgebra R n) =
-      polynomialMap R n f * dPerm Fin.revPerm * dividedPowerIdempotent R n := by
-  have hmem : polynomialMap R n f * dPerm Fin.revPerm * dividedPowerIdempotent R n ∈
-      Submodule.span (NilHeckeAlgebra R n) {dividedPowerIdempotent R n} :=
-    Submodule.mem_span_singleton.mpr ⟨_, rfl⟩
-  have h : (dividedPowerModuleEquiv R n).symm f = ⟨_, hmem⟩ :=
-    (dividedPowerModuleEquiv R n).symm_apply_eq.mpr (by simp [mul_smul])
-  rw [h]
+      polynomialMap R n f * dPerm Fin.revPerm * dividedPowerIdempotent R n :=
+  (rfl)
 
 variable (R n) in
 /-- The corner algebra `eₙ NHₙ eₙ` is isomorphic to the symmetric polynomials, by its algebra
