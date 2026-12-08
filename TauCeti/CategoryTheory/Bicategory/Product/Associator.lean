@@ -196,12 +196,15 @@ theorem associator_comp_inverseAssociator :
       StrictPseudofunctor.id_obj]
   · intro a b f
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map, associator_map, inverseAssociator_map,
+    simp only [StrictPseudofunctor.comp_map, associator_map,
       StrictPseudofunctor.id_map]
+    -- The remaining map has semireducible product endpoints; use its public equation.
+    erw [inverseAssociator_map]
   · intro a b f g η
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, inverseAssociator_map₂,
+    simp only [StrictPseudofunctor.comp_map₂, associator_map₂,
       StrictPseudofunctor.id_map₂]
+    erw [inverseAssociator_map₂]
 
 /-- Left and then right rebracketing is the identity, including comparison data. -/
 @[simp]
@@ -214,12 +217,14 @@ theorem inverseAssociator_comp_associator :
       StrictPseudofunctor.id_obj]
   · intro a b f
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, associator_map,
+    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map,
       StrictPseudofunctor.id_map]
+    erw [associator_map]
   · intro a b f g η
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, associator_map₂,
+    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂,
       StrictPseudofunctor.id_map₂]
+    erw [associator_map₂]
 
 /-- The first component of rebracketing is the composite first projection. -/
 @[simp]
@@ -232,9 +237,11 @@ theorem associator_comp_fst :
   · intro a b f
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, associator_map, fst_map]
+    erw [fst_map]
   · intro a b f g η
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, associator_map₂, fst_map₂]
+    erw [fst_map₂]
 
 /-- The middle component of rebracketing is the corresponding source projection. -/
 @[simp]
@@ -246,10 +253,12 @@ theorem associator_comp_snd_comp_fst :
     simp only [StrictPseudofunctor.comp_obj, associator_obj, snd_obj, fst_obj]
   · intro a b f
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map, associator_map, snd_map, fst_map]
+    simp only [StrictPseudofunctor.comp_map, associator_map, snd_map]
+    erw [fst_map]
   · intro a b f g η
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂, fst_map₂]
+    simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂]
+    erw [fst_map₂]
 
 /-- The last component of rebracketing is the source's last projection. -/
 @[simp]
@@ -261,9 +270,11 @@ theorem associator_comp_snd_comp_snd :
   · intro a b f
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, associator_map, snd_map]
+    erw [snd_map]
   · intro a b f g η
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂]
+    erw [snd_map₂]
 
 /-- The first component of left rebracketing is the source's first projection. -/
 @[simp]
@@ -276,9 +287,11 @@ theorem inverseAssociator_comp_fst_comp_fst :
   · intro a b f
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map]
+    erw [fst_map]
   · intro a b f g η
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂]
+    erw [fst_map₂]
 
 /-- The middle component of left rebracketing is the corresponding source projection. -/
 @[simp]
@@ -290,10 +303,12 @@ theorem inverseAssociator_comp_fst_comp_snd :
     simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, fst_obj, snd_obj]
   · intro a b f
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map, snd_map]
+    simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map]
+    erw [snd_map]
   · intro a b f g η
     apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂, snd_map₂]
+    simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂]
+    erw [snd_map₂]
 
 /-- The last component of left rebracketing is the source's composite last projection. -/
 @[simp]
@@ -306,8 +321,10 @@ theorem inverseAssociator_comp_snd :
   · intro a b f
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, snd_map]
+    erw [snd_map]
   · intro a b f g η
     apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, snd_map₂]
+    erw [snd_map₂]
 
 end CategoryTheory.Bicategory.Prod
