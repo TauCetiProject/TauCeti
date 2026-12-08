@@ -159,11 +159,10 @@ private theorem differentiableAt_tubeCovector_and_fderiv_apply {y : V} (hy : IsF
     ((innerSL ℝ).hasFDerivAt.comp y hg).clm_comp hdp.hasFDerivAt
   refine ⟨hL.differentiableAt, fun v w ↦ ?_⟩
   rw [hL.fderiv]
-  simp only [Pi.sub_apply, id_eq, hy.eq, sub_self, _root_.map_zero, map_sub, comp_apply,
-    ContinuousLinearMap.comp_sub, ContinuousLinearMap.comp_id, add_apply, sub_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
-    ContinuousLinearMap.flip_apply, zero_apply, zero_add, add_zero, inner_sub_left]
-  rw [innerSL_apply_apply, innerSL_apply_apply]
+  -- The displacement `y - p y` vanishes, killing every term but one; what remains is
+  -- `innerSL` applied twice, which is the inner product by definition.
+  simp [hy.eq, inner_sub_left]
+  rfl
 
 /-- **The exterior derivative of the tube primitive at a fixed point.** At a fixed point `y` of a
 `C²` map `p`, the exterior derivative of the tube primitive is
