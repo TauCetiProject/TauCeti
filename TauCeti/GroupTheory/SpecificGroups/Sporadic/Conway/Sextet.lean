@@ -52,6 +52,8 @@ proved here.
   sextet differ by the sign change on their union.
 * `TauCeti.Sporadic.Co0.coordPermHom_mul_sextetIsometry_mul_inv`: conjugation by a coordinate
   permutation preserving the Golay code permutes the sextet.
+* `TauCeti.Sporadic.Co0.sextetIsometry_perm_comp`: `ξ` depends only on the partition into tetrads
+  and on the negated tetrad, not on the names of the tetrads.
 * `TauCeti.Sporadic.Co0.sextetIsometry_notMem_monomialSubgroup` and
   `TauCeti.Sporadic.Co0.monomialSubgroup_ne_top`: `ξ` is not monomial, so the monomial subgroup
   is proper.
@@ -100,8 +102,9 @@ private theorem sum_filter_sextetMap (hτ : IsSextet τ) (k l : Fin 6) (x : Fin 
   have h : ∀ i ∈ univ.filter fun i ↦ τ i = l, sextetMap τ k x i =
       (if l = k then -1 else 1) * (x i - (∑ j with τ j = l, x j) / 2) := fun i hi ↦ by
     rw [sextetMap_apply, (mem_filter.mp hi).2]
-  rw [sum_congr rfl h, ← mul_sum, sum_sub_distrib, sum_const, hτ.card_filter_eq]
-  simp only [nsmul_eq_mul, Nat.cast_ofNat]
+  rw [sum_congr rfl h]
+  simp only [← mul_sum, sum_sub_distrib, sum_const, hτ.card_filter_eq, nsmul_eq_mul,
+    Nat.cast_ofNat]
   split_ifs <;> ring
 
 /-- The map is an involution. -/
@@ -123,9 +126,9 @@ private theorem sextetMap_dotProduct (hτ : IsSextet τ) (k : Fin 6) (x y : Fin 
         (∑ j with τ j = l, x j) * (∑ j with τ j = l, y j) / 4 := fun i hi ↦ by
     rw [sextetMap_apply, sextetMap_apply, (mem_filter.mp hi).2]
     split_ifs <;> ring
-  rw [sum_congr rfl h, sum_add_distrib, sum_sub_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul,
-    sum_const, hτ.card_filter_eq]
-  simp only [nsmul_eq_mul, Nat.cast_ofNat]
+  rw [sum_congr rfl h]
+  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, sum_const, hτ.card_filter_eq,
+    nsmul_eq_mul, Nat.cast_ofNat]
   ring
 
 /-! ### The image of the Golay Construction B lattice -/
@@ -150,19 +153,16 @@ private theorem sextetMap_intCast_sub (τ : Fin 24 → Fin 6) (k : Fin 6) {z : F
     shiftedImage]
   split_ifs <;> push_cast <;> ring
 
-/-- Five of the six labels differ from a given one. -/
-private theorem sum_ite_eq_zero_one (k : Fin 6) : ∑ l, (if l = k then (0 : ℤ) else 1) = 5 := by
-  revert k
-  decide
-
 /-- The vector `shiftedImage` reduces modulo two to the codeword of `z` plus a union of tetrads,
 which is a codeword because the number of those tetrads is even. -/
 private theorem intCast_shiftedImage_mem_code (hτ : IsSextet τ) (k : Fin 6) {z : Fin 24 → ℤ}
     {u : Fin 6 → ℤ} {m : ℤ} (hc : (fun i ↦ (z i : ZMod 2)) ∈ BinaryGolay.code)
     (hU : (2 : ℤ) ∣ (∑ l, u l) + m) :
     (fun i ↦ (shiftedImage τ k z u m i : ZMod 2)) ∈ BinaryGolay.code := by
+  -- Five of the six labels differ from `k`.
+  have h5 : ∑ l, (if l = k then (0 : ℤ) else 1) = 5 := by simp [sum_ite, filter_ne']
   have ha : ∑ l, ((u l + m * if l = k then 0 else 1 : ℤ) : ZMod 2) = 0 := by
-    rw [← Int.cast_sum, sum_add_distrib, ← mul_sum, sum_ite_eq_zero_one]
+    rw [← Int.cast_sum, sum_add_distrib, ← mul_sum, h5]
     exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr (by omega)
   convert add_mem hc (hτ.comp_mem_code ha) using 1
   funext i
@@ -183,8 +183,8 @@ private theorem four_dvd_sum_shiftedImage (hτ : IsSextet τ) (k : Fin 6) {z : F
     split_ifs <;> ring
   have hsum : ∑ i, shiftedImage τ k z u m i =
       ∑ i, z i - 2 * (∑ i with τ i = k, z i) + 4 • ∑ l, g l + m * 2 := by
-    rw [sum_congr rfl fun i _ ↦ hw i, sum_add_distrib, sum_add_distrib, sum_sub_distrib,
-      ← mul_sum, ← mul_sum, hτ.sum_comp, ← sum_filter (fun i ↦ τ i = k) z, Fintype.sum_ite_eq']
+    simp only [hw, sum_add_distrib, sum_sub_distrib, ← mul_sum, hτ.sum_comp g, sum_filter,
+      Fintype.sum_ite_eq']
   obtain ⟨c, hc⟩ := h4
   refine ⟨c - u k + ∑ l, g l, ?_⟩
   rw [hsum, hu, hc, nsmul_eq_mul, Nat.cast_ofNat]
@@ -208,9 +208,11 @@ private theorem sextetMap_mem_of_mem_constructionBLattice (hτ : IsSextet τ) (k
     omega
   obtain ⟨m, u, hu⟩ : ∃ (m : ℤ) (u : Fin 6 → ℤ), ∀ l, ∑ i with τ i = l, z i = 2 * u l + m :=
     ⟨(∑ i with τ i = 0, z i) % 2, fun l ↦ (∑ i with τ i = l, z i) / 2, hu⟩
-  have hU : (4 : ℤ) ∣ 2 * (∑ l, u l) + 6 * m := by
-    rw [← sum_fiberwise univ τ z] at h4
-    simpa [hu, sum_add_distrib, ← mul_sum] using h4
+  -- The coordinate sum of `z` is the sum of its six tetrad sums.
+  have hz : ∑ i, z i = 2 * (∑ l, u l) + 6 * m := by
+    rw [← sum_fiberwise univ τ z]
+    simp only [hu, sum_add_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_ofNat]
   have hmem : sextetMap τ k (fun i ↦ (z i : ℚ)) - m • leechShift ∈
       constructionBLattice.carrier := by
     rw [sextetMap_intCast_sub τ k hu, constructionBLattice_carrier,
@@ -226,12 +228,12 @@ private theorem sextetMap_mem_of_mem_constructionBLattice (hτ : IsSextet τ) (k
 /-- The tetrad sums of the odd shift: `2`, except `0` on the tetrad of the coordinate `0`. -/
 private theorem sum_filter_leechShift (hτ : IsSextet τ) (l : Fin 6) :
     ∑ i with τ i = l, leechShift i = 2 - if τ 0 = l then 2 else 0 := by
-  have h : ∀ i, leechShift i = 1 / 2 - if i = 0 then 2 else 0 := fun i ↦ by
-    rw [leechShift_apply]
-    split_ifs <;> norm_num
-  rw [sum_congr rfl fun i _ ↦ h i, sum_sub_distrib, sum_const, hτ.card_filter_eq, sum_ite_eq']
-  simp only [mem_filter, mem_univ, true_and, nsmul_eq_mul, Nat.cast_ofNat]
-  norm_num
+  -- Pair the odd shift with the indicator of the tetrad `l`.
+  have h := leechShift_dotProduct fun i ↦ if τ i = l then 1 else 0
+  simp only [dotProduct, mul_ite, mul_one, mul_zero, ← sum_filter, sum_const, hτ.card_filter_eq,
+    nsmul_eq_mul, Nat.cast_ofNat] at h
+  rw [h]
+  split_ifs <;> norm_num
 
 /-- Conway's map moves the odd shift by an element of the Golay Construction B lattice: the
 difference is an integer vector which reduces modulo two to a union of an even number of tetrads
@@ -253,9 +255,11 @@ private theorem sextetMap_leechShift_sub_mem (hτ : IsSextet τ) (k : Fin 6) :
       split_ifs <;> push_cast <;> norm_num
   rw [heq, constructionBLattice_carrier, ConstructionB.intCast_mem_lattice]
   refine ⟨?_, ?_⟩
-  · have ha : ∑ l, ((g l : ℤ) : ZMod 2) = 0 := by
+  · -- Five of the six labels differ from `k`.
+    have h5 : ∑ l, (if l = k then (0 : ℤ) else 1) = 5 := by simp [sum_ite, filter_ne']
+    have ha : ∑ l, ((g l : ℤ) : ZMod 2) = 0 := by
       rw [← Int.cast_sum]
-      simp only [hg, sum_sub_distrib, Fintype.sum_ite_eq, sum_ite_eq_zero_one]
+      simp only [hg, sum_sub_distrib, Fintype.sum_ite_eq, h5]
       split_ifs <;> decide
     convert hτ.comp_mem_code ha using 1
     funext i
@@ -298,13 +302,20 @@ def sextetIsometry (hτ : IsSextet τ) (k : Fin 6) : Co0 where
     · intro x hx
       exact ⟨_, sextetMap_mem_leechLattice hτ k hx, involutive_sextetMap hτ k x⟩
 
+/-- Conway's isometry acts as the rational map `sextetMap` it is built from. This is where the
+coercion of `Co0` to a function is unfolded, through the isometry equivalence and
+`LinearEquiv.ofInvolutive`; every other statement about the action goes through this lemma. -/
+private theorem sextetIsometry_eq_sextetMap (hτ : IsSextet τ) (k : Fin 6) (x : Fin 24 → ℚ) :
+    sextetIsometry hτ k x = sextetMap τ k x :=
+  rfl
+
 /-- Conway's isometry subtracts from each coordinate half the coordinate sum over its tetrad, and
 negates the coordinates in the tetrad `k`. -/
 @[simp]
 theorem sextetIsometry_apply (hτ : IsSextet τ) (k : Fin 6) (x : Fin 24 → ℚ) (i : Fin 24) :
     sextetIsometry hτ k x i =
-      (if τ i = k then -1 else 1) * (x i - (∑ j with τ j = τ i, x j) / 2) :=
-  sextetMap_apply τ k x i
+      (if τ i = k then -1 else 1) * (x i - (∑ j with τ j = τ i, x j) / 2) := by
+  rw [sextetIsometry_eq_sextetMap, sextetMap_apply]
 
 /-- **The matrix of Conway's isometry**: the coordinate vector `c eᵢ` is sent to `c eᵢ` minus
 `c / 2` on the tetrad of `i`, negated on the tetrad `k`. -/
@@ -318,16 +329,17 @@ theorem sextetIsometry_single (hτ : IsSextet τ) (k : Fin 6) (i : Fin 24) (c : 
 /-- Conway's isometry fixes the coordinate sum over the negated tetrad `k` and negates the
 coordinate sums over the other five tetrads. -/
 theorem sum_filter_sextetIsometry (hτ : IsSextet τ) (k l : Fin 6) (x : Fin 24 → ℚ) :
-    ∑ i with τ i = l, sextetIsometry hτ k x i = (if l = k then 1 else -1) * ∑ i with τ i = l, x i :=
-  sum_filter_sextetMap hτ k l x
+    ∑ i with τ i = l, sextetIsometry hτ k x i =
+      (if l = k then 1 else -1) * ∑ i with τ i = l, x i := by
+  rw [sextetIsometry_eq_sextetMap, sum_filter_sextetMap hτ]
 
 /-- **Conway's isometry is an involution.** -/
 @[simp]
 theorem sextetIsometry_mul_self (hτ : IsSextet τ) (k : Fin 6) :
     sextetIsometry hτ k * sextetIsometry hτ k = 1 :=
   Isometry.ext fun x ↦ by
-    rw [Isometry.mul_apply, Isometry.one_apply]
-    exact involutive_sextetMap hτ k x
+    rw [Isometry.mul_apply, Isometry.one_apply, sextetIsometry_eq_sextetMap,
+      sextetIsometry_eq_sextetMap, involutive_sextetMap hτ k x]
 
 /-- Conway's isometry is its own inverse. -/
 @[simp]
@@ -363,8 +375,19 @@ theorem coordPermHom_mul_sextetIsometry_mul_inv (hτ : IsSextet τ) (k : Fin 6)
   refine Isometry.ext fun x ↦ funext fun i ↦ ?_
   simp only [Isometry.mul_apply, coordPermHom_apply, sextetIsometry_apply, Function.comp_apply,
     InvMemClass.coe_inv, Equiv.Perm.inv_def, Equiv.symm_symm, Equiv.apply_symm_apply]
-  congr 3
-  exact sum_equiv (σ : Equiv.Perm (Fin 24)) (by simp) fun _ _ ↦ rfl
+  -- Reindex the tetrad sum along `σ`.
+  have hsum : ∑ j with τ j = τ ((σ : Equiv.Perm (Fin 24)).symm i), x ((σ : Equiv.Perm (Fin 24)) j) =
+      ∑ j with τ ((σ : Equiv.Perm (Fin 24)).symm j) = τ ((σ : Equiv.Perm (Fin 24)).symm i), x j :=
+    sum_equiv (σ : Equiv.Perm (Fin 24)) (by simp) fun _ _ ↦ rfl
+  rw [hsum]
+
+/-- **Conway's isometry does not depend on the names of the tetrads**: renaming the six tetrads of
+a sextet by a permutation `ρ` of the labels, and negating the tetrad now labelled `ρ k`, gives
+the same isometry. -/
+theorem sextetIsometry_perm_comp (hτ : IsSextet τ) (ρ : Equiv.Perm (Fin 6)) (k : Fin 6) :
+    sextetIsometry (hτ.perm_comp ρ) (ρ k) = sextetIsometry hτ k := by
+  refine Isometry.ext fun x ↦ funext fun i ↦ ?_
+  simp only [sextetIsometry_apply, Function.comp_apply, EmbeddingLike.apply_eq_iff_eq]
 
 /-! ### Conway's isometry is not monomial -/
 
@@ -375,11 +398,18 @@ theorem sextetIsometry_notMem_monomialSubgroup (hτ : IsSextet τ) (k : Fin 6) :
     sextetIsometry hτ k ∉ monomialSubgroup := by
   rw [mem_monomialSubgroup_iff]
   rintro ⟨u, σ, h⟩
+  -- A signed coordinate change sends the integer vector `e₀` to an integer vector.
+  have he : (fun i ↦ ((Pi.single 0 1 : Fin 24 → ℤ) i : ℚ)) = Pi.single 0 1 := funext fun i ↦ by
+    rw [Pi.single_apply, Pi.single_apply, Int.cast_ite, Int.cast_one, Int.cast_zero]
   have h0 := congrFun (h (Pi.single 0 1)) 0
-  rw [sextetIsometry_single, Pi.single_eq_same, signedEquiv_apply, Pi.single_apply] at h0
+  rw [sextetIsometry_single, Pi.single_eq_same, ← he, signedEquiv_intCast] at h0
   simp only [↓reduceIte] at h0
-  rcases Int.units_eq_one_or (u (σ.symm 0)) with hu | hu <;> rw [hu] at h0 <;>
-    split_ifs at h0 <;> norm_num at h0
+  generalize signedEquiv u σ (Pi.single 0 1 : Fin 24 → ℤ) 0 = n at h0
+  -- Twice the coordinate `± 1/2` of the image is `± 1`, which is odd.
+  have h2 : ((2 * n : ℤ) : ℚ) = if τ 0 = k then -1 else 1 := by
+    rw [Int.cast_mul, ← h0]
+    split_ifs <;> norm_num
+  split_ifs at h2 <;> norm_cast at h2 <;> omega
 
 /-- **The monomial subgroup `2¹² : M₂₄` is a proper subgroup of `Co₀`**: Conway's isometry of
 the sextet `BinaryGolay.standardSextet` lies outside it. -/

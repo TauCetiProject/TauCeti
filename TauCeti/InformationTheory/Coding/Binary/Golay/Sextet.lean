@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Additive.Equivalence
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Sextets of the extended binary Golay code
@@ -35,6 +36,8 @@ Conway's isometry of the Leech lattice attached to a sextet, defined in
   the sum of its six values.
 * `TauCeti.BinaryGolay.IsSextet.comp_symm`: a permutation automorphism of the code carries a
   sextet to a sextet.
+* `TauCeti.BinaryGolay.IsSextet.perm_comp` and `TauCeti.BinaryGolay.isSextet_perm_comp_iff`:
+  renaming the six tetrads does not change whether a labelling is a sextet.
 * `TauCeti.BinaryGolay.standardSextet` and `TauCeti.BinaryGolay.isSextet_standardSextet`: the
   sextet containing the tetrad `{0, 1, 2, 3}`.
 
@@ -64,8 +67,9 @@ namespace IsSextet
 
 variable {τ : Fin 24 → Fin 6}
 
-/-- **A Golay codeword meets the six tetrads of a sextet in the same parity**: the union of two
-tetrads is a codeword, and the code is self-orthogonal. -/
+/-- **A Golay codeword meets the six tetrads of a sextet in the same parity**: the sums in `ZMod 2`
+of the coordinates of a codeword over any two tetrads are equal. This holds because the union of
+two tetrads is a codeword and the code is self-orthogonal. -/
 theorem sum_filter_eq (hτ : IsSextet τ) {c : Fin 24 → ZMod 2} (hc : c ∈ code) (k l : Fin 6) :
     ∑ i with τ i = k, c i = ∑ i with τ i = l, c i := by
   obtain rfl | hkl := eq_or_ne k l
@@ -97,11 +101,12 @@ theorem comp_mem_code (hτ : IsSextet τ) {a : Fin 6 → ZMod 2} (ha : ∑ k, a 
     Submodule.smul_mem _ _ (hτ.ite_mem_code k 0 (ne_of_mem_erase hk))
 
 /-- A function which is constant on the tetrads of a sextet sums to four times the sum of its six
-values. -/
+values. This is `TauCeti.sum_card_filter_nsmul_eq_sum_comp`, which counts a sum along any map by
+the sizes of its fibres, for the six fibres of size four. -/
 theorem sum_comp {M : Type*} [AddCommMonoid M] (hτ : IsSextet τ) (g : Fin 6 → M) :
     ∑ i, g (τ i) = 4 • ∑ k, g k := by
-  rw [← sum_fiberwise' univ τ g, smul_sum]
-  exact sum_congr rfl fun k _ ↦ by rw [sum_const, hτ.card_filter_eq]
+  simp only [← sum_card_filter_nsmul_eq_sum_comp (fun i _ ↦ mem_univ (τ i)) g, hτ.card_filter_eq,
+    smul_sum]
 
 /-- A coordinate permutation preserving the Golay code carries a sextet to a sextet. -/
 theorem comp_symm (hτ : IsSextet τ) {σ : Equiv.Perm (Fin 24)}
@@ -110,7 +115,25 @@ theorem comp_symm (hτ : IsSextet τ) {σ : Equiv.Perm (Fin 24)}
   ite_mem_code k l hkl :=
     AdditiveCode.comp_symm_mem_of_mem_permutationAut hσ (hτ.ite_mem_code k l hkl)
 
+/-- Renaming the six tetrads of a sextet gives a sextet: the labelling `ρ ∘ τ` has the same
+fibres as `τ`, with the fibre of `k` now labelled `ρ k`. -/
+theorem perm_comp (hτ : IsSextet τ) (ρ : Equiv.Perm (Fin 6)) : IsSextet (ρ ∘ τ) where
+  card_filter_eq k := by
+    simpa only [Function.comp_apply, Equiv.eq_symm_apply] using hτ.card_filter_eq (ρ.symm k)
+  ite_mem_code k l hkl := by
+    simpa only [Function.comp_apply, Equiv.eq_symm_apply] using
+      hτ.ite_mem_code (ρ.symm k) (ρ.symm l) (ρ.symm.injective.ne hkl)
+
 end IsSextet
+
+/-- Whether a labelling is a sextet does not depend on the names of its six tetrads: `ρ ∘ τ` is a
+sextet exactly when `τ` is, for every permutation `ρ` of the labels. -/
+@[simp]
+theorem isSextet_perm_comp_iff {τ : Fin 24 → Fin 6} (ρ : Equiv.Perm (Fin 6)) :
+    IsSextet (ρ ∘ τ) ↔ IsSextet τ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.perm_comp ρ⟩
+  have h' := h.perm_comp ρ.symm
+  rwa [← Function.comp_assoc, Equiv.symm_comp_self, Function.id_comp] at h'
 
 /-- The labelling of the coordinates by the six tetrads
 
@@ -127,19 +150,16 @@ theorem standardSextet_def : standardSextet =
     ![0, 0, 0, 0, 1, 2, 3, 4, 2, 4, 4, 5, 2, 5, 3, 3, 4, 1, 5, 2, 3, 1, 5, 1] := (rfl)
 
 /-- **The six tetrads of `standardSextet` form a sextet** of the extended binary Golay code: each
-has four elements, and each of the fifteen unions of two of them is annihilated by the
-parity-check matrix of the code. -/
+fibre of the labelling has four coordinates, and the union of any two distinct fibres is the
+support of a Golay codeword. The fifteen unions are checked against the parity-check matrix of
+the code, with the entries of `block` given by `block_apply`. -/
 theorem isSextet_standardSextet : IsSextet standardSextet where
   card_filter_eq := by decide
   ite_mem_code := by
-    have hb : block = fun i j ↦ if i = 0 then (if j = 0 then 0 else 1) else if j = 0 then 1 else
-        if (i.val + j.val - 2) % 11 ∈ ({0, 1, 3, 4, 5, 9} : Finset ℕ) then 1 else 0 := by
-      ext i j
-      exact block_apply i j
     have key : ∀ k l : Fin 6, k ≠ l →
         generator *ᵥ (fun i ↦ if standardSextet i = k ∨ standardSextet i = l then (1 : ZMod 2)
           else 0) = 0 := by
-      rw [generator_def, hb]
+      rw [generator_def, funext₂ block_apply]
       decide +kernel
     intro k l hkl
     rw [← checkedBy_generator, Matrix.mem_checkedBy_iff]
