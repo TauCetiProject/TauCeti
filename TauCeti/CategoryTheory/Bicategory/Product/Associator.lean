@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Product
 public import Mathlib.CategoryTheory.Products.Associator
+public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
 # Reassociation of cartesian products of bicategories
@@ -18,6 +19,8 @@ we reuse the ordinary category product associator and its inverse.
 These functors supply the change of domain between the two iterations of a
 binary tensor pseudofunctor. Strictness here concerns preservation by the
 rebracketing functors; the associators of the three factors remain present.
+Their inverse and component equations compare whole strict 2-functors, so
+consumers can rebracket composite domains without unfolding either constructor.
 -/
 
 public section
@@ -163,5 +166,44 @@ theorem inverseAssociator_map₂ {a b : B × (C × D)} {f g : a ⟶ b} (η : f �
     HEq ((inverseAssociator B C D).map₂ η) ((η.1, η.2.1), η.2.2) := by
   unfold inverseAssociator
   rfl
+
+/-- Right and then left rebracketing is the identity, including comparison data. -/
+@[simp]
+theorem associator_comp_inverseAssociator :
+    (associator B C D).comp (inverseAssociator B C D) =
+      StrictPseudofunctor.id ((B × C) × D) := by
+  unfold associator inverseAssociator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- Left and then right rebracketing is the identity, including comparison data. -/
+@[simp]
+theorem inverseAssociator_comp_associator :
+    (inverseAssociator B C D).comp (associator B C D) =
+      StrictPseudofunctor.id (B × (C × D)) := by
+  unfold inverseAssociator associator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- The first component of rebracketing is the composite first projection. -/
+@[simp]
+theorem associator_comp_fst :
+    (associator B C D).comp (fst B (C × D)) =
+      (fst (B × C) D).comp (fst B C) := by
+  unfold associator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- The middle component of rebracketing is the corresponding source projection. -/
+@[simp]
+theorem associator_comp_snd_comp_fst :
+    ((associator B C D).comp (snd B (C × D))).comp (fst C D) =
+      (fst (B × C) D).comp (snd B C) := by
+  unfold associator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
+
+/-- The last component of rebracketing is the source's last projection. -/
+@[simp]
+theorem associator_comp_snd_comp_snd :
+    ((associator B C D).comp (snd B (C × D))).comp (snd C D) = snd (B × C) D := by
+  unfold associator
+  apply StrictPseudofunctor.hext <;> intros <;> rfl
 
 end CategoryTheory.Bicategory.Prod
