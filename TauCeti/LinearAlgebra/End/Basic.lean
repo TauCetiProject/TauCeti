@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
-import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -53,10 +53,13 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`). An endomorphism commuting with `f` preserves the kernel
-of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g`
-preserves `ker (f ^ k) ⊓ ker (g ^ m)` (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`),
-and the restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
+(`Module.End.pow_apply_of_comp_eq`), and a linear map intertwining `T` and `T'` intertwines
+`T - c` and `T' - c` for every scalar `c`
+(`Module.End.sub_algebraMap_comp_eq_comp_sub_algebraMap`). An endomorphism commuting with `f`
+preserves the kernel of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one
+commuting with `f` and `g` preserves `ker (f ^ k) ⊓ ker (g ^ m)`
+(`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`), and the restriction of `f` to an
+`f`-stable submodule killed by `f ^ k` has `k`-th power zero
 (`Module.End.restrict_pow_eq_zero_of_le_ker`). Every linear map intertwines multiplication by a
 central scalar (`LinearMap.comp_smulLeft`).
 
@@ -213,6 +216,18 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
     {g : Module.End R M} {g₂ : Module.End R₂ M₂} (h : f.comp g = g₂.comp f) (k : ℕ) (m : M) :
     (g₂ ^ k) (f m) = f ((g ^ k) m) :=
   LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
+
+/-- A linear map intertwining `T` and `T'` intertwines `T - c` and `T' - c` for every scalar `c`.
+Combined with `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`, it gives the
+naturality of the ordinary projectors of shifted endomorphisms. -/
+theorem sub_algebraMap_comp_eq_comp_sub_algebraMap {R M N : Type*} [CommSemiring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {T : Module.End R M}
+    {T' : Module.End R N} {f : M →ₗ[R] N} (h : T' ∘ₗ f = f ∘ₗ T) (c : R) :
+    (T' - algebraMap R (Module.End R N) c) ∘ₗ f = f ∘ₗ (T - algebraMap R (Module.End R M) c) := by
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, h]
+  congr 1
+  ext x
+  simp
 
 /-- Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a`. -/
 theorem pow_add_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.OrdinaryProjection
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.CompositionRange
 
 /-!
