@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
-public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 
 /-!
 # Base change of the finite dual
@@ -54,27 +54,6 @@ variable [Semiring H] [Bialgebra k H]
 
 variable [Module.Finite k H] [Module.Projective k H]
 
-/-- The scalar-extended evaluation map as a linear equivalence. -/
-private noncomputable def baseChangeLinearEquiv :
-    K ⊗[k] ConvolutionDual k H ≃ₗ[K] ConvolutionDual K (K ⊗[k] H) :=
-  ((WithConv.linearEquiv k _).baseChange k K).trans <|
-    (Module.Dual.baseChangeEvaluationEquiv (R := k) (A := K) (M := H)).trans <|
-      (WithConv.linearEquiv K _).symm
-
-@[simp]
-private theorem baseChangeLinearEquiv_tmul_apply_tmul
-    (a b : K) (φ : ConvolutionDual k H) (x : H) :
-    (baseChangeLinearEquiv (k := k) (K := K) (H := H) (a ⊗ₜ[k] φ)).ofConv
-        (b ⊗ₜ[k] x) = a * b * algebraMap k K (φ.ofConv x) :=
-  by simp [baseChangeLinearEquiv]
-
-omit [Module.Finite k H] [Module.Projective k H] in
-private theorem ofConv_ext {φ ψ : ConvolutionDual K (K ⊗[k] H)}
-    (h : ∀ x : H, φ.ofConv (1 ⊗ₜ[k] x) = ψ.ofConv (1 ⊗ₜ[k] x)) : φ = ψ := by
-  apply WithConv.ofConv_injective
-  ext x
-  exact h x
-
 private theorem dualDistribEquiv_ext
     {w z : ConvolutionDual K (K ⊗[k] H) ⊗[K] ConvolutionDual K (K ⊗[k] H)}
     (h : ∀ x y : H,
@@ -85,60 +64,10 @@ private theorem dualDistribEquiv_ext
   ext x y
   exact h x y
 
-private theorem baseChangeLinearEquiv_one :
-    baseChangeLinearEquiv (k := k) (K := K) (H := H)
-      (1 ⊗ₜ[k] (1 : ConvolutionDual k H)) = 1 := by
-  apply ofConv_ext
-  intro x
-  rw [baseChangeLinearEquiv_tmul_apply_tmul]
-  simp only [LinearMap.convOne_apply, TensorProduct.counit_tmul,
-    Bialgebra.counit_one, Algebra.algebraMap_self_apply, Algebra.smul_def, mul_one, one_mul]
-
-private theorem baseChangeLinearEquiv_mul (a b : K) (φ ψ : ConvolutionDual k H) :
-    baseChangeLinearEquiv (k := k) (K := K) (H := H)
-        ((a * b) ⊗ₜ[k] (φ * ψ)) =
-      baseChangeLinearEquiv (k := k) (K := K) (H := H) (a ⊗ₜ[k] φ) *
-        baseChangeLinearEquiv (k := k) (K := K) (H := H) (b ⊗ₜ[k] ψ) := by
-  apply ofConv_ext
-  intro x
-  rw [baseChangeLinearEquiv_tmul_apply_tmul]
-  rw [LinearMap.convMul_apply, LinearMap.convMul_apply]
-  simp only [TensorProduct.comul_tmul, Bialgebra.comul_one, Algebra.TensorProduct.one_def]
-  generalize Coalgebra.comul (R := k) (A := H) x = q
-  induction q using TensorProduct.inductionOn with
-  | add q r hq hr =>
-      simp only [map_add, hq, hr, mul_add, TensorProduct.tmul_add]
-  | tmul y z =>
-      simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
-        TensorProduct.map_tmul, LinearMap.mul'_apply,
-        baseChangeLinearEquiv_tmul_apply_tmul, map_mul]
-      ring
-
-/-- The scalar-extended evaluation map as an algebra equivalence. -/
-private noncomputable def baseChangeAlgEquiv :
-    K ⊗[k] ConvolutionDual k H ≃ₐ[K] ConvolutionDual K (K ⊗[k] H) :=
-  Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
-    (baseChangeLinearEquiv (k := k) (K := K) (H := H))
-    baseChangeLinearEquiv_mul baseChangeLinearEquiv_one
-
-private theorem baseChangeAlgEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
-    baseChangeAlgEquiv (k := k) (K := K) (H := H) z =
-      baseChangeLinearEquiv (k := k) (K := K) (H := H) z := by
-  rw [baseChangeAlgEquiv,
-    Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
-
-@[simp]
-private theorem baseChangeAlgEquiv_tmul_apply_tmul
-    (a b : K) (φ : ConvolutionDual k H) (x : H) :
-    (baseChangeAlgEquiv (k := k) (K := K) (H := H) (a ⊗ₜ[k] φ)).ofConv
-        (b ⊗ₜ[k] x) = a * b * algebraMap k K (φ.ofConv x) := by
-  rw [baseChangeAlgEquiv_apply]
-  exact baseChangeLinearEquiv_tmul_apply_tmul a b φ x
-
 /-- The base-change algebra equivalence preserves the finite-dual counit. -/
 private theorem baseChangeAlgEquiv_counit_comp :
     (Bialgebra.counitAlgHom K (ConvolutionDual K (K ⊗[k] H))).comp
-        (baseChangeAlgEquiv (k := k) (K := K) (H := H)).toAlgHom =
+        (baseChangeAlgEquiv k K H).toAlgHom =
       Bialgebra.counitAlgHom K (K ⊗[k] ConvolutionDual k H) := by
   apply AlgHom.ext (R := K) (A := K ⊗[k] ConvolutionDual k H) (B := K)
   intro z
@@ -146,21 +75,19 @@ private theorem baseChangeAlgEquiv_counit_comp :
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul a φ =>
       simp only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply]
-      rw [AlgEquiv.coe_toAlgHom, baseChangeAlgEquiv_apply]
-      rw [ConvolutionDual.counit_apply]
-      rw [Algebra.TensorProduct.one_def]
-      rw [baseChangeLinearEquiv_tmul_apply_tmul]
+      rw [AlgEquiv.coe_toAlgHom, ConvolutionDual.counit_apply,
+        Algebra.TensorProduct.one_def, baseChangeAlgEquiv_tmul_apply_tmul]
       simp only [TensorProduct.counit_tmul, ConvolutionDual.counit_apply,
         CommSemiring.counit_apply, Algebra.smul_def, mul_one, mul_comm]
 
 /-- The base-change algebra equivalence preserves the finite-dual comultiplication. -/
 private theorem baseChangeAlgEquiv_map_comp_comul :
     (Algebra.TensorProduct.map
-        (baseChangeAlgEquiv (k := k) (K := K) (H := H)).toAlgHom
-        (baseChangeAlgEquiv (k := k) (K := K) (H := H)).toAlgHom).comp
+        (baseChangeAlgEquiv k K H).toAlgHom
+        (baseChangeAlgEquiv k K H).toAlgHom).comp
         (Bialgebra.comulAlgHom K (K ⊗[k] ConvolutionDual k H)) =
       (Bialgebra.comulAlgHom K (ConvolutionDual K (K ⊗[k] H))).comp
-        (baseChangeAlgEquiv (k := k) (K := K) (H := H)).toAlgHom := by
+        (baseChangeAlgEquiv k K H).toAlgHom := by
   apply AlgHom.ext (R := K) (A := K ⊗[k] ConvolutionDual k H)
     (B := ConvolutionDual K (K ⊗[k] H) ⊗[K] ConvolutionDual K (K ⊗[k] H))
   intro z
@@ -204,7 +131,7 @@ noncomputable def baseChangeBialgEquiv (k : Type u) (K : Type v) (H : Type w)
   BialgEquiv.ofAlgEquiv
     (R := K) (A := K ⊗[k] ConvolutionDual k H)
     (B := ConvolutionDual K (K ⊗[k] H))
-    (baseChangeAlgEquiv (k := k) (K := K) (H := H))
+    (baseChangeAlgEquiv k K H)
     baseChangeAlgEquiv_counit_comp baseChangeAlgEquiv_map_comp_comul
 
 /-- The base-change equivalence evaluates pure tensors by scalar-extended evaluation. -/
