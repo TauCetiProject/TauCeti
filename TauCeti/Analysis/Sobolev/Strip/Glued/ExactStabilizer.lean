@@ -316,10 +316,11 @@ theorem gluingCokerEquiv_mk (h : Function.Surjective (gluingPieceKerMap hQ))
         (Submodule.Quotient.mk (ι₁ σ₁), Submodule.Quotient.mk (ι₂ σ₂)) = (σ₁, σ₂) :=
     (LinearEquiv.symm_apply_eq _).2 (by
       rw [LinearEquiv.prodCongr_apply, LinearEquiv.ofBijective_apply,
-        LinearEquiv.ofBijective_apply, parameterToCoker_apply, parameterToCoker_apply]
-      rfl)
+        LinearEquiv.ofBijective_apply, parameterToCoker_apply, parameterToCoker_apply,
+        Submodule.mkQ_apply, Submodule.mkQ_apply])
   rw [gluingCokerEquiv, LinearEquiv.trans_apply, he]
-  exact parameterToCoker_apply _ _ _
+  exact (LinearEquiv.ofBijective_apply _ _).trans
+    ((parameterToCoker_apply _ _ _).trans (Submodule.mkQ_apply _ _))
 
 end ExactSequence
 
@@ -424,9 +425,7 @@ theorem exists_forall_ge_exists_gluingPieceKerMap_bijective_of_isFredholm
 `jetClosure p S` to `Lᵖ`, `p ≠ ∞`, with essentially bounded coefficient fields `M₁` and `M₂` whose
 ends match, and suppose that `D₁` and `D₂` have bounded linear right inverses and
 finite-dimensional kernels. Then for every sufficiently long neck the glued operator `D_R` is onto
-and its kernel is isomorphic to `ker D₁ × ker D₂`. Onto pieces need no obstruction spaces: the
-proof stabilizes by the zero space, where the obstruction map vanishes and the exact sequence of
-linear gluing collapses to `0 → ker D_R → ker D₁ × ker D₂ → 0`. -/
+and its kernel is isomorphic to `ker D₁ × ker D₂`. -/
 theorem exists_forall_ge_surjective_and_nonempty_linearEquiv_ker_jetOperator_gluedCoeff
     (hp : p ≠ ∞) {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
     {M : ℝ → V × V × V →L[ℝ] W} (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
@@ -447,7 +446,9 @@ theorem exists_forall_ge_surjective_and_nonempty_linearEquiv_ker_jetOperator_glu
           (jetClosure p S).subtypeL).ker ≃ₗ[ℝ]
         ((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).ker ×
           ((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).ker) := by
-  -- Stabilize by the zero stabilizers on the zero space, which are exact.
+  -- Onto pieces need no obstruction spaces: stabilize by the zero stabilizers on the zero space,
+  -- which are exact. The obstruction map then vanishes and the exact sequence of linear gluing
+  -- collapses to `0 → ker D_R → ker D₁ × ker D₂ → 0`.
   have hd : ∀ D : jetClosure p S →L[ℝ] Lp W p stripMeasure,
       Disjoint D.range (0 : Unit →L[ℝ] Lp W p stripMeasure).range := fun D ↦ by
     simp

@@ -424,11 +424,12 @@ theorem parameterProj_eq_zero_iff :
   constructor
   · intro h
     have hl0 : ∀ l, D₂ l ∈ D₁.range → l = 0 := fun l hl ↦ by
-      have hl' : l ∈ D₁.range.comap (D₂ : Λ →ₗ[𝕜] F) := hl
-      rwa [h, Submodule.mem_bot] at hl'
-    refine ⟨Submodule.disjoint_def.2 fun y hy ⟨l, (hl : D₂ l = y)⟩ ↦ ?_,
+      rw [← Submodule.mem_bot 𝕜, ← h]
+      exact Submodule.mem_comap.2 hl
+    refine ⟨Submodule.disjoint_def.2 fun y hy hy₂ ↦ ?_,
       (injective_iff_map_eq_zero D₂).2 fun l hl ↦ hl0 l (by rw [hl]; exact D₁.range.zero_mem)⟩
-    rw [← hl, hl0 l (by rwa [hl]), map_zero]
+    obtain ⟨l, rfl⟩ := LinearMap.mem_range.1 hy₂
+    rw [hl0 l hy, map_zero]
   · rintro ⟨hd, hk⟩
     refine eq_bot_iff.2 fun l hl ↦ (injective_iff_map_eq_zero D₂).1 hk l ?_
     exact Submodule.disjoint_def.1 hd _ (Submodule.mem_comap.1 hl) ⟨l, rfl⟩
@@ -453,9 +454,13 @@ theorem parameterToCoker_bijective_iff :
   have hs : Function.Surjective (D₁.coprod D₂) ↔ D₁.range ⊔ D₂.range = ⊤ := by
     rw [← range_coprod]
     exact (LinearMap.range_eq_top (f := (D₁.coprod D₂ : E × Λ →ₗ[𝕜] F))).symm
-  rw [Function.Bijective, parameterToCoker_surjective_iff_coprod_surjective, hs,
-    ← LinearMap.ker_eq_bot, ker_parameterToCoker, LinearMap.range_eq_bot, ← toLinearMap_zero,
-    coe_inj, parameterProj_eq_zero_iff, isCompl_iff, codisjoint_iff]
+  have hi : Function.Injective (parameterToCoker D₁ D₂) ↔
+      Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
+    rw [← LinearMap.ker_eq_bot, ker_parameterToCoker, LinearMap.range_eq_bot, ← toLinearMap_zero,
+      coe_inj]
+    exact parameterProj_eq_zero_iff D₁ D₂
+  rw [Function.Bijective, hi, parameterToCoker_surjective_iff_coprod_surjective, hs, isCompl_iff,
+    codisjoint_iff]
   tauto
 
 /-! ### Exactness at the original cokernel -/
