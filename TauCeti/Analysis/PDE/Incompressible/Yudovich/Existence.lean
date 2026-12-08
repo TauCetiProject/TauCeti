@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # Existence of Yudovich solutions of the two-dimensional Euler equations
@@ -21,9 +22,12 @@ import TauCeti.Dynamics.Flow.LogLipschitz
 For every initial vorticity `ω₀ ∈ L¹ ∩ L^∞` on an oriented Euclidean plane and every time interval
 `[a, b]` there is a Yudovich solution `ω` of the vorticity equation with initial value `ω₀`
 (`Orientation.exists_isYudovichSolution`). It is Lagrangian: the flow `φ` of its velocity
-`u t = ω t ⋆ K` carries the initial vorticity, `ω t ∘ φ t = ω₀` almost everywhere. Together with
-`Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel`, which says that such a Lagrangian
-evolution is unique, this is Yudovich's theorem in Lagrangian form.
+`u t = ω t ⋆ K` consists of area-preserving homeomorphisms and carries the initial vorticity,
+`ω t ∘ φ t = ω₀` almost everywhere. The theorem also records that each `ω t` has the `L¹` norm
+and the `L^∞` bound of `ω₀` and that `u` is continuous in time. These are the hypotheses of the
+uniqueness theorem `Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel`, so among
+Lagrangian solutions with these properties the flow, and hence `ω t` almost everywhere, is unique:
+this is Yudovich's theorem in Lagrangian form.
 
 ## The construction
 
@@ -91,52 +95,71 @@ private structure IsAdmissibleFlow (V a b : ℝ) (φ : ℝ → E → E) : Prop w
   homeomorph : ∀ t ∈ Icc a b, ∃ e : E ≃ₜ E, (e : E → E) = φ t ∧ MeasurePreserving e
   dist_le : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ∀ x, dist (φ t x) (φ s x) ≤ V * |t - s|
 
-omit [InnerProductSpace ℝ E] [Fact (Module.finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] in
-private lemma invFun_eq_symm (e : E ≃ₜ E) {f : E → E} (he : (e : E → E) = f) :
-    invFun f = e.symm := by
-  funext y
-  apply e.injective
-  rw [e.apply_symm_apply, he]
-  exact invFun_eq ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩
-
-/-- The vorticity carried by an admissible flow has the norms of `g`, and is carried back to `g`
-by the flow. -/
-private lemma IsAdmissibleFlow.carried (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖ ≤ M)
-    (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b) :
-    MeasurePreserving (φ t) ∧ Integrable (g ∘ invFun (φ t)) ∧
-      ∫ y, ‖(g ∘ invFun (φ t)) y‖ = ∫ y, ‖g y‖ ∧ (∀ᵐ y, ‖(g ∘ invFun (φ t)) y‖ ≤ M) ∧
-      ∀ x, (g ∘ invFun (φ t)) (φ t x) = g x := by
+/-- The time maps of an admissible flow preserve area. -/
+private lemma IsAdmissibleFlow.measurePreserving (hφ : IsAdmissibleFlow V a b φ)
+    (ht : t ∈ Icc a b) : MeasurePreserving (φ t) := by
   obtain ⟨e, he, hmp⟩ := hφ.homeomorph t ht
-  have hs : MeasurePreserving e.symm := by
-    simpa using MeasurePreserving.symm e.toMeasurableEquiv (by simpa using hmp)
-  rw [invFun_eq_symm e he, ← he]
-  exact ⟨hmp, hs.integrable_comp_of_integrable hg,
-    hs.integral_comp e.symm.measurableEmbedding fun y ↦ ‖g y‖,
-    hs.quasiMeasurePreserving.ae hM, fun x ↦ by simp⟩
+  exact he ▸ hmp
+
+/-- The inverse of a time map of an admissible flow is an area-preserving homeomorphism. -/
+private lemma IsAdmissibleFlow.exists_invFun_eq (hφ : IsAdmissibleFlow V a b φ)
+    (ht : t ∈ Icc a b) : ∃ e : E ≃ₜ E, invFun (φ t) = e ∧ MeasurePreserving e := by
+  obtain ⟨e, he, hmp⟩ := hφ.homeomorph t ht
+  refine ⟨e.symm, ?_,
+    by simpa using MeasurePreserving.symm e.toMeasurableEquiv (by simpa using hmp)⟩
+  rw [← he]
+  exact invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply
+
+/-- The vorticity carried by an admissible flow is integrable. -/
+private lemma IsAdmissibleFlow.integrable_carried (hg : Integrable g)
+    (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b) : Integrable (g ∘ invFun (φ t)) := by
+  obtain ⟨e, he, hmp⟩ := hφ.exists_invFun_eq ht
+  rw [he]
+  exact hmp.integrable_comp_of_integrable hg
+
+/-- The vorticity carried by an admissible flow has the `L¹` norm of `g`. -/
+private lemma IsAdmissibleFlow.integral_norm_carried (hφ : IsAdmissibleFlow V a b φ)
+    (ht : t ∈ Icc a b) : ∫ y, ‖(g ∘ invFun (φ t)) y‖ = ∫ y, ‖g y‖ := by
+  obtain ⟨e, he, hmp⟩ := hφ.exists_invFun_eq ht
+  rw [he]
+  exact hmp.integral_comp e.measurableEmbedding fun y ↦ ‖g y‖
+
+/-- The vorticity carried by an admissible flow has the `L^∞` bound of `g`. -/
+private lemma IsAdmissibleFlow.ae_norm_carried_le (hM : ∀ᵐ x, ‖g x‖ ≤ M)
+    (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b) : ∀ᵐ y, ‖(g ∘ invFun (φ t)) y‖ ≤ M := by
+  obtain ⟨e, he, hmp⟩ := hφ.exists_invFun_eq ht
+  rw [he]
+  exact hmp.quasiMeasurePreserving.ae hM
+
+/-- The vorticity carried by an admissible flow is carried back to `g` by the flow. -/
+private lemma IsAdmissibleFlow.carried_apply (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b)
+    (x : E) : (g ∘ invFun (φ t)) (φ t x) = g x := by
+  obtain ⟨e, he, -⟩ := hφ.homeomorph t ht
+  rw [comp_apply, leftInverse_invFun (he ▸ e.injective) x]
 
 /-- The carried velocity is bounded by `√(2 A M / π)`. -/
 private lemma norm_carriedVelocity_le (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖ ≤ M)
     (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b) (p : E) :
     ‖o.carriedVelocity g φ t p‖ ≤ √(2 * (∫ y, ‖g y‖) * M / π) := by
-  obtain ⟨-, hi, hA, hM', -⟩ := hφ.carried hg hM ht
-  have h := o.norm_convolution_biotSavartKernel_le hi hM' p
-  rwa [hA] at h
+  have h := o.norm_convolution_biotSavartKernel_le (hφ.integrable_carried hg ht)
+    (hφ.ae_norm_carried_le hM ht) p
+  rwa [hφ.integral_norm_carried ht] at h
 
 /-- The carried velocity has the log-Lipschitz modulus `7 (A + M) ℓ`. -/
 private lemma norm_carriedVelocity_sub_le (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖ ≤ M)
     (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b) (p q : E) :
     ‖o.carriedVelocity g φ t p - o.carriedVelocity g φ t q‖ ≤
       7 * ((∫ y, ‖g y‖) + M) * (dist p q * (1 + log⁺ (dist p q)⁻¹)) := by
-  obtain ⟨-, hi, hA, hM', -⟩ := hφ.carried hg hM ht
-  have h := o.norm_convolution_biotSavartKernel_sub_le hi hM' p q
-  rwa [hA] at h
+  have h := o.norm_convolution_biotSavartKernel_sub_le (hφ.integrable_carried hg ht)
+    (hφ.ae_norm_carried_le hM ht) p q
+  rwa [hφ.integral_norm_carried ht] at h
 
 private lemma logLipschitzWith_carriedVelocity (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖ ≤ M)
     (hφ : IsAdmissibleFlow V a b φ) (ht : t ∈ Icc a b) :
     LogLipschitzWith (7 * ((∫ y, ‖g y‖) + M)).toNNReal (o.carriedVelocity g φ t) := by
-  obtain ⟨-, hi, hA, hM', -⟩ := hφ.carried hg hM ht
-  have h := o.logLipschitzWith_convolution_biotSavartKernel hi hM'
-  rwa [hA] at h
+  have h := o.logLipschitzWith_convolution_biotSavartKernel (hφ.integrable_carried hg ht)
+    (hφ.ae_norm_carried_le hM ht)
+  rwa [hφ.integral_norm_carried ht] at h
 
 /-- **Stability.** If two admissible flows at times `s` and `t` lie within `δ` of each other, then
 their carried velocities differ by at most `26 (A + M) ℓ δ`. -/
@@ -146,23 +169,25 @@ private lemma norm_carriedVelocity_sub_carriedVelocity_le (hg : Integrable g)
     (p : E) :
     ‖o.carriedVelocity g φ s p - o.carriedVelocity g ψ t p‖ ≤
       26 * ((∫ y, ‖g y‖) + M) * (δ * (1 + log⁺ δ⁻¹)) := by
-  obtain ⟨hmp₁, hi₁, hA₁, hM₁, h₁⟩ := hφ.carried hg hM hs
-  obtain ⟨hmp₂, hi₂, -, hM₂, h₂⟩ := hψ.carried hg hM ht
-  exact o.norm_convolution_biotSavartKernel_sub_le_of_dist_le hmp₁ hmp₂ hi₁ hi₂ hA₁.le hM₁ hM₂
-    (.of_forall h₁) (.of_forall h₂) hδ p
+  exact o.norm_convolution_biotSavartKernel_sub_le_of_dist_le (hφ.measurePreserving hs)
+    (hψ.measurePreserving ht) (hφ.integrable_carried hg hs) (hψ.integrable_carried hg ht)
+    (hφ.integral_norm_carried hs).le (hφ.ae_norm_carried_le hM hs) (hψ.ae_norm_carried_le hM ht)
+    (.of_forall (hφ.carried_apply hs)) (.of_forall (hψ.carried_apply ht)) hδ p
 
-private lemma tendsto_mul_mul_one_add_posLog_inv (C : ℝ) :
-    Tendsto (fun r : ℝ ↦ C * (r * (1 + log⁺ r⁻¹))) (𝓝[≥] 0) (𝓝 0) := by
-  have h := (continuousOn_mul_one_add_posLog_inv 0 self_mem_Ici).tendsto.const_mul C
-  simp only [zero_mul, mul_zero] at h
-  exact h
-
-private lemma exists_pos_forall_mul_lt (C : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ η > 0, ∀ r, 0 ≤ r → r ≤ η → C * (r * (1 + log⁺ r⁻¹)) < ε := by
+/-- **Uniform stability.** Admissible flows that are uniformly close at times `s` and `t` carry
+uniformly close velocities. -/
+private lemma exists_pos_forall_norm_carriedVelocity_sub_lt (hg : Integrable g)
+    (hM : ∀ᵐ x, ‖g x‖ ≤ M) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η > 0, ∀ {φ ψ : ℝ → E → E} {s t : ℝ}, IsAdmissibleFlow V a b φ →
+      IsAdmissibleFlow V a b ψ → s ∈ Icc a b → t ∈ Icc a b → (∀ x, dist (φ s x) (ψ t x) ≤ η) →
+      ∀ p, ‖o.carriedVelocity g φ s p - o.carriedVelocity g ψ t p‖ < ε := by
   obtain ⟨η, hη, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
-    ((tendsto_order.1 (tendsto_mul_mul_one_add_posLog_inv C)).2 ε hε))
-  refine ⟨η / 2, half_pos hη, fun r hr hrη ↦ h ?_ hr⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg hr]
+    ((tendsto_order.1 (tendsto_mul_one_add_posLog_inv_nhdsGE_zero.const_mul
+      (26 * ((∫ y, ‖g y‖) + M)))).2 ε (by rwa [mul_zero])))
+  have hη₂ : 0 ≤ η / 2 := (half_pos hη).le
+  refine ⟨η / 2, half_pos hη, fun hφ hψ hs ht hδ p ↦
+    (o.norm_carriedVelocity_sub_carriedVelocity_le hg hM hφ hψ hs ht hδ p).trans_lt (h ?_ hη₂)⟩
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg hη₂]
   linarith
 
 /-- The carried velocity is continuous in time. -/
@@ -177,7 +202,8 @@ private lemma continuousOn_carriedVelocity (hg : Integrable g) (hM : ∀ᵐ x, �
     simpa using (hc.tendsto s).mono_left nhdsWithin_le_nhds
   refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) (eventually_nhdsWithin_of_forall
     fun t ht ↦ ?_)
-    ((tendsto_mul_mul_one_add_posLog_inv (26 * ((∫ y, ‖g y‖) + M))).comp hd)
+    (by simpa using (tendsto_mul_one_add_posLog_inv_nhdsGE_zero.const_mul
+      (26 * ((∫ y, ‖g y‖) + M))).comp hd)
   refine o.norm_carriedVelocity_sub_carriedVelocity_le hg hM hφ hφ ht hs (fun x ↦ ?_) p
   exact (hφ.dist_le s hs t ht x).trans
     (mul_le_mul_of_nonneg_right (le_abs_self V) (abs_nonneg _))
@@ -196,8 +222,8 @@ private lemma exists_step (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖ ≤ M)
     (hV : √(2 * (∫ y, ‖g y‖) * M / π) ≤ V) (hφ : IsAdmissibleFlow V a b φ) :
     ∃ ψ, IsAdmissibleFlow V a b ψ ∧ IsFlowOn (o.carriedVelocity g φ) ψ a b := by
   obtain ⟨ψ, hψ, -, -, he⟩ := o.exists_isFlowOn_convolution_biotSavartKernel
-    (ω := fun s ↦ g ∘ invFun (φ s)) (fun s hs ↦ (hφ.carried hg hM hs).2.1)
-    (fun s hs ↦ (hφ.carried hg hM hs).2.2.1.le) (fun s hs ↦ (hφ.carried hg hM hs).2.2.2.1)
+    (ω := fun s ↦ g ∘ invFun (φ s)) (fun _ hs ↦ hφ.integrable_carried hg hs)
+    (fun _ hs ↦ (hφ.integral_norm_carried hs).le) (fun _ hs ↦ hφ.ae_norm_carried_le hM hs)
     (o.continuousOn_carriedVelocity hg hM hφ)
   refine ⟨ψ, ⟨hψ.initial, fun t ht ↦ ?_, fun s hs t ht x ↦ ?_⟩, hψ⟩
   · obtain ⟨e, hee, hmp, -⟩ := he t ht
@@ -253,9 +279,7 @@ private lemma gap_succ_le_integral (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖
     (ht : t ∈ Icc a b) :
     gap Φ (N + 1) t ≤
       ∫ s in a..t, 33 * ((∫ y, ‖g y‖) + M) * (gap Φ N s * (1 + log⁺ (gap Φ N s)⁻¹)) := by
-  have hM₀ : 0 ≤ M := by
-    obtain ⟨y, hy⟩ := hM.exists
-    exact (norm_nonneg _).trans hy
+  have hM₀ : 0 ≤ M := nonneg_of_ae_abs_le hM
   have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
   have hℓ : ContinuousOn (fun s ↦ 33 * ((∫ y, ‖g y‖) + M) *
       (gap Φ N s * (1 + log⁺ (gap Φ N s)⁻¹))) (Icc a t) :=
@@ -290,9 +314,7 @@ private lemma tendstoUniformlyOn_gap (hg : Integrable g) (hM : ∀ᵐ x, ‖g x�
     (hΦ : ∀ n, IsAdmissibleFlow V a b (Φ n))
     (hflow : ∀ n, IsFlowOn (o.carriedVelocity g (Φ n)) (Φ (n + 1)) a b) :
     TendstoUniformlyOn (gap Φ) 0 atTop (Icc a b) := by
-  have hM₀ : 0 ≤ M := by
-    obtain ⟨y, hy⟩ := hM.exists
-    exact (norm_nonneg _).trans hy
+  have hM₀ : 0 ≤ M := nonneg_of_ae_abs_le hM
   refine tendstoUniformlyOn_zero_of_le_integral_mul_one_add_posLog_inv
     (C := (33 * ((∫ y, ‖g y‖) + M)).toNNReal) (lipschitzOnWith_gap hΦ)
     (fun _ _ _ ↦ gap_nonneg) (fun t ht ↦ antitone_nat_of_succ_le fun N ↦ gap_succ_le hΦ ht N)
@@ -311,7 +333,7 @@ private lemma exists_tendstoUniformlyOn_carriedVelocity (hg : Integrable g)
   have hcs : UniformCauchySeqOn (fun n ↦ uncurry (o.carriedVelocity g (Φ n))) atTop
       (Icc a b ×ˢ univ) := by
     refine Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ ?_
-    obtain ⟨η, hη, hηε⟩ := exists_pos_forall_mul_lt (26 * ((∫ y, ‖g y‖) + M)) hε
+    obtain ⟨η, hη, hηε⟩ := o.exists_pos_forall_norm_carriedVelocity_sub_lt hg hM (V := V) hε
     obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hgap η hη)
     refine ⟨N, fun m hm n hn q hq ↦ ?_⟩
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hm
@@ -319,8 +341,7 @@ private lemma exists_tendstoUniformlyOn_carriedVelocity (hg : Integrable g)
     have hlt := hN N le_rfl q.1 hq.1
     rw [Pi.zero_apply, dist_zero_left, Real.norm_of_nonneg gap_nonneg] at hlt
     rw [dist_eq_norm]
-    exact (o.norm_carriedVelocity_sub_carriedVelocity_le hg hM (hΦ _) (hΦ _) hq.1 hq.1
-      (dist_le_gap hΦ hq.1 N i j) q.2).trans_lt (hηε _ gap_nonneg hlt.le)
+    exact hηε (hΦ _) (hΦ _) hq.1 hq.1 (fun x ↦ (dist_le_gap hΦ hq.1 N i j x).trans hlt.le) q.2
   choose! U hU using fun q (hq : q ∈ Icc a b ×ˢ univ) ↦
     cauchySeq_tendsto_of_complete (hcs.cauchySeq hq)
   exact ⟨curry U, hcs.tendstoUniformlyOn_of_tendsto hU⟩
@@ -347,10 +368,9 @@ private lemma limit_facts (hg : Integrable g) (hM : ∀ᵐ x, ‖g x‖ ≤ M)
   · exact ((hu.comp fun s ↦ (s, x)).mono fun s hs ↦ ⟨hs, mem_univ x⟩).continuousOn
       (Eventually.of_forall fun n ↦ o.continuousOn_carriedVelocity hg hM (hΦ n) x).frequently
   · exact IsSolenoidalOn.of_tendsto (w := fun n ↦ o.carriedVelocity g (Φ n) s)
-      (fun n ↦ o.isSolenoidalOn_convolution_biotSavartKernel ((hΦ n).carried hg hM hs).2.1)
+      (fun n ↦ o.isSolenoidalOn_convolution_biotSavartKernel ((hΦ n).integrable_carried hg hs))
       (fun n ↦ (o.logLipschitzWith_carriedVelocity hg hM (hΦ n) hs).continuous.aestronglyMeasurable)
       (fun n ↦ .of_forall (hbd s hs n)) (.of_forall (hlim s hs))
-      ((hLL s hs).continuous.locallyIntegrable.locallyIntegrableOn _)
 
 /-- If admissible flows converge uniformly to an admissible flow, then so do their carried
 velocities, pointwise. -/
@@ -360,12 +380,11 @@ private lemma tendsto_carriedVelocity (hg : Integrable g) (hM : ∀ᵐ x, ‖g x
     (ht : t ∈ Icc a b) (p : E) :
     Tendsto (fun n ↦ o.carriedVelocity g (Φ n) t p) atTop (𝓝 (o.carriedVelocity g φ t p)) := by
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨η, hη, hηε⟩ := exists_pos_forall_mul_lt (26 * ((∫ y, ‖g y‖) + M)) hε
+  obtain ⟨η, hη, hηε⟩ := o.exists_pos_forall_norm_carriedVelocity_sub_lt hg hM (V := V) hε
   obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hconv η hη)
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [dist_eq_norm]
-  refine (o.norm_carriedVelocity_sub_carriedVelocity_le hg hM (hΦ n) hφ ht ht (fun x ↦ ?_)
-    p).trans_lt (hηε η hη.le le_rfl)
+  refine hηε (hΦ n) hφ ht ht (fun x ↦ ?_) p
   rw [dist_comm]
   exact (hN n hn (t, x) ⟨ht, mem_univ x⟩).le
 
@@ -418,8 +437,8 @@ private lemma exists_measurable_uncurry (hgm : Measurable g)
     ((continuous_subtypeVal.comp ((continuous_projIcc (h := hab)).comp continuous_fst)).prodMk
       continuous_snd) fun q ↦ ⟨Subtype.prop _, mem_univ _⟩)
   have hFi : Injective F := fun q q' h ↦ by
-    obtain ⟨h₁, h₂⟩ := Prod.mk_inj.1 (show (q.1, φ (projIcc a b hab q.1) q.2) =
-      (q'.1, φ (projIcc a b hab q'.1) q'.2) from h)
+    simp only [F, Prod.mk.injEq] at h
+    obtain ⟨h₁, h₂⟩ := h
     rw [h₁] at h₂
     exact Prod.ext h₁ ((hbij _ (Subtype.prop _)).1 h₂)
   have hFs : Surjective F := fun q ↦ by
@@ -444,7 +463,9 @@ variable {ω₀ : E → ℝ}
 private lemma exists_isYudovichSolution_of_lt (hba : b < a) :
     ∃ (ω : ℝ → E → ℝ) (φ : ℝ → E → E), o.IsYudovichSolution ω₀ ω a b ∧
       IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b ∧
-      ∀ t ∈ Icc a b, ω t ∘ φ t =ᵐ[volume] ω₀ := by
+      (∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b)) ∧
+      ∀ t ∈ Icc a b, (∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e) ∧ Integrable (ω t) ∧
+        ∫ y, ‖ω t y‖ = ∫ y, ‖ω₀ y‖ ∧ (∀ᵐ y, ‖ω t y‖ ≤ M) ∧ ω t ∘ φ t =ᵐ[volume] ω₀ := by
   have hI : Icc a b = ∅ := Icc_eq_empty (not_le.2 hba)
   have hm : AEStronglyMeasurable (uncurry fun _ : ℝ ↦ ω₀)
       ((volume.restrict (Ioo a b)).prod volume) := by
@@ -454,20 +475,27 @@ private lemma exists_isYudovichSolution_of_lt (hba : b < a) :
     ⟨fun _ ↦ rfl, fun _ t ht ↦ by simp [hI] at ht⟩
   exact ⟨fun _ ↦ ω₀, fun _ x ↦ x, o.isYudovichSolution_of_isFlowOn (A := 0) (M := 0) hm
     (by simp [hI]) (by simp [hI]) (by simp [hI]) (fun _ ↦ by simp [hI]) hφ (by simp [hI]), hφ,
-    by simp [hI]⟩
+    fun _ ↦ by simp [hI], by simp [hI]⟩
 
 variable (a b) in
 /-- **Yudovich's existence theorem.** For every initial vorticity `ω₀ ∈ L¹ ∩ L^∞` on an oriented
 Euclidean plane and every time interval `[a, b)` there is a Yudovich solution `ω` of the
 two-dimensional Euler equations with initial vorticity `ω₀`. It is Lagrangian: its velocity
-`u s = ω s ⋆ K` has a flow `φ` on `[a, b]` that carries `ω₀` to `ω t`, in the sense that
-`ω t ∘ φ t = ω₀` almost everywhere for every `t ∈ [a, b]`. By
-`Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel` such a Lagrangian solution is
-unique. -/
+`u s = ω s ⋆ K` is continuous in time on `[a, b]` and has a flow `φ` on `[a, b]` whose time maps
+`φ t` are area-preserving homeomorphisms carrying `ω₀` to `ω t`, in the sense that
+`ω t ∘ φ t = ω₀` almost everywhere; equivalently `ω t = ω₀ ∘ (φ t)⁻¹` almost everywhere. Each
+`ω t` with `t ∈ [a, b]` is integrable with the `L¹` norm of `ω₀` and the bound `M`.
+
+These are the hypotheses of `Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel` (with
+`A = ∫ ‖ω₀‖`), so any two solutions with these properties have the same flow on `[a, b]`, and
+then, as the flow preserves area, the same vorticity `ω t` almost everywhere for each
+`t ∈ [a, b]`. -/
 theorem exists_isYudovichSolution (hω₀ : Integrable ω₀) (hM : ∀ᵐ x, ‖ω₀ x‖ ≤ M) :
     ∃ (ω : ℝ → E → ℝ) (φ : ℝ → E → E), o.IsYudovichSolution ω₀ ω a b ∧
       IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b ∧
-      ∀ t ∈ Icc a b, ω t ∘ φ t =ᵐ[volume] ω₀ := by
+      (∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b)) ∧
+      ∀ t ∈ Icc a b, (∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e) ∧ Integrable (ω t) ∧
+        ∫ y, ‖ω t y‖ = ∫ y, ‖ω₀ y‖ ∧ (∀ᵐ y, ‖ω t y‖ ≤ M) ∧ ω t ∘ φ t =ᵐ[volume] ω₀ := by
   rcases lt_or_ge b a with hba | hab
   · exact o.exists_isYudovichSolution_of_lt hba
   -- Replace `ω₀` by a measurable representative `g`.
@@ -484,22 +512,30 @@ theorem exists_isYudovichSolution (hω₀ : Integrable ω₀) (hM : ∀ᵐ x, �
     hω₀.aestronglyMeasurable.stronglyMeasurable_mk.measurable hab hφa hφc
   have htr (s : ℝ) (hs : s ∈ Icc a b) (x : E) : ω s (φ s x) = g x := by
     rw [hω s hs]
-    exact (hφa.carried hg hMg hs).2.2.2.2 x
+    exact hφa.carried_apply hs x
   have hωa : ω a = g := funext fun x ↦ by
     simpa only [hφa.initial] using htr a (left_mem_Icc.2 hab) x
   have hφ' : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b := by
     refine ⟨hφ.initial, fun x t ht ↦ ?_⟩
     rw [hω t ht]
     exact hφ.isIntegralCurveOn x t ht
-  refine ⟨ω, φ, ?_, hφ', fun t ht ↦
-    EventuallyEq.trans (Eventually.of_forall (htr t ht)) hg₀.symm⟩
-  have h := o.isYudovichSolution_of_isFlowOn hωm.aestronglyMeasurable
-    (fun s hs ↦ by rw [hω s hs]; exact (hφa.carried hg hMg hs).2.1)
-    (fun s hs ↦ by rw [hω s hs]; exact (hφa.carried hg hMg hs).2.2.1.le)
-    (fun s hs ↦ by rw [hω s hs]; exact (hφa.carried hg hMg hs).2.2.2.1)
-    (fun x ↦ (o.continuousOn_carriedVelocity hg hMg hφa x).congr fun s hs ↦ by
-      rw [hω s hs]; rfl)
-    hφ' fun s hs x ↦ by rw [htr s hs, hωa]
+  have hi (s : ℝ) (hs : s ∈ Icc a b) : Integrable (ω s) := by
+    rw [hω s hs]
+    exact hφa.integrable_carried hg hs
+  have hA (s : ℝ) (hs : s ∈ Icc a b) : ∫ y, ‖ω s y‖ = ∫ y, ‖g y‖ := by
+    rw [hω s hs]
+    exact hφa.integral_norm_carried hs
+  have hMs (s : ℝ) (hs : s ∈ Icc a b) : ∀ᵐ y, ‖ω s y‖ ≤ M := by
+    rw [hω s hs]
+    exact hφa.ae_norm_carried_le hMg hs
+  have hcont (x : E) :
+      ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b) :=
+    (o.continuousOn_carriedVelocity hg hMg hφa x).congr fun s hs ↦ by rw [hω s hs]; rfl
+  refine ⟨ω, φ, ?_, hφ', hcont, fun t ht ↦ ⟨hφa.homeomorph t ht, hi t ht,
+    (hA t ht).trans (integral_congr_ae (hg₀.fun_comp norm)).symm, hMs t ht,
+    EventuallyEq.trans (Eventually.of_forall (htr t ht)) hg₀.symm⟩⟩
+  have h := o.isYudovichSolution_of_isFlowOn hωm.aestronglyMeasurable hi
+    (fun s hs ↦ (hA s hs).le) hMs hcont hφ' fun s hs x ↦ by rw [htr s hs, hωa]
   rw [hωa] at h
   exact h.congr hg₀.symm
 

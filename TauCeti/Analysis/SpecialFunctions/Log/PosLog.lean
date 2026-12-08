@@ -42,7 +42,8 @@ by upper bounds.
   `Real.mul_one_add_posLog_inv_le`: the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative
   on `[0, ∞)`, it is `r * (1 - log r)` on `[0, 1]`, it is continuous and nondecreasing on
   `[0, ∞)`, and it lies below the affine function `(1 - log ε) * (r + ε)` for every
-  `ε ∈ (0, 1]`.
+  `ε ∈ (0, 1]`. In particular it tends to `0` at `0⁺`
+  (`Real.tendsto_mul_one_add_posLog_inv_nhdsGE_zero`).
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -128,6 +129,11 @@ theorem continuousOn_mul_one_add_posLog_inv :
   refine h.continuousOn.congr fun r (hr : 0 ≤ r) ↦ ?_
   simp only [posLog_apply, log_inv, mul_add, mul_one, mul_max_of_nonneg _ _ hr, mul_zero,
     negMulLog_eq_neg, mul_neg]
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` tends to `0` as `r → 0⁺`. -/
+theorem tendsto_mul_one_add_posLog_inv_nhdsGE_zero :
+    Filter.Tendsto (fun r : ℝ ↦ r * (1 + log⁺ r⁻¹)) (nhdsWithin 0 (Set.Ici 0)) (nhds 0) := by
+  simpa using (continuousOn_mul_one_add_posLog_inv 0 Set.self_mem_Ici).tendsto
 
 /-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nondecreasing on `[0, ∞)`: it is the case
 `y = 1` of `Real.mul_one_add_posLog_div_mono`. -/

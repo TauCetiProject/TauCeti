@@ -248,16 +248,24 @@ theorem sum [OpensMeasurableSpace E] {ι : Type*} {w : ι → E → E} (s : Fins
     (HasWeakDivergenceOn.sum (q := fun _ ↦ 0) s fun i hi ↦
       isSolenoidalOn_iff_hasWeakDivergenceOn.mp (hs i hi))
 
-/-- **Solenoidality passes to bounded limits.** If solenoidal fields `u i` are uniformly bounded
-and converge almost everywhere along a countably generated filter to a field `v` that is locally
-integrable on `Ω`, then `v` is solenoidal on `Ω`: the pairings with test gradients pass to the
-limit by dominated convergence. -/
-theorem of_tendsto [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ] {ι : Type*}
+/-- **Solenoidality passes to bounded limits.** If solenoidal fields `w i` are uniformly bounded
+and converge almost everywhere along a countably generated filter to a field `v`, then `v` is
+solenoidal on `Ω`: it is bounded, hence locally integrable, and the pairings with test gradients
+pass to the limit by dominated convergence. -/
+theorem of_tendsto [OpensMeasurableSpace E] [IsLocallyFiniteMeasure μ] {ι : Type*}
     {l : Filter ι} [l.IsCountablyGenerated] [l.NeBot] {w : ι → E → E} {C : ℝ}
     (hw : ∀ i, IsSolenoidalOn μ Ω (w i)) (hwm : ∀ i, AEStronglyMeasurable (w i) μ)
-    (hC : ∀ i, ∀ᵐ x ∂μ, ‖w i x‖ ≤ C) (hlim : ∀ᵐ x ∂μ, Filter.Tendsto (w · x) l (𝓝 (v x)))
-    (hv : LocallyIntegrableOn v Ω μ) : IsSolenoidalOn μ Ω v := by
-  refine isSolenoidalOn_iff.2 ⟨hv, fun φ ↦ ?_⟩
+    (hC : ∀ i, ∀ᵐ x ∂μ, ‖w i x‖ ≤ C) (hlim : ∀ᵐ x ∂μ, Filter.Tendsto (w · x) l (𝓝 (v x))) :
+    IsSolenoidalOn μ Ω v := by
+  have hvm : AEStronglyMeasurable v μ := aestronglyMeasurable_of_tendsto_ae l hwm hlim
+  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+  have hvC : ∀ᵐ x ∂μ, ‖v x‖ ≤ C := by
+    filter_upwards [hlim, ae_all_iff.2 fun n ↦ hC (u n)] with x hx hxC
+    exact le_of_tendsto' (hx.comp hu).norm hxC
+  have hv : LocallyIntegrable v μ := fun x ↦ by
+    obtain ⟨U, hU, hμU⟩ := μ.finiteAt_nhds x
+    exact ⟨U, hU, Measure.integrableOn_of_bounded hμU.ne hvm (ae_restrict_of_ae hvC)⟩
+  refine isSolenoidalOn_iff.2 ⟨hv.locallyIntegrableOn Ω, fun φ ↦ ?_⟩
   have hg : Continuous (∇ (φ : E → ℝ)) := by
     simpa using (TestFunction.gradientCLM φ : 𝓓(Ω, E)).continuous
   have hgc : HasCompactSupport (∇ (φ : E → ℝ)) := by
