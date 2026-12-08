@@ -43,9 +43,9 @@ of `α_H` (`LinearMap.range_liftBaseChange`).
 * `TauCeti.Bialgebra.span_range_cotangentMap_single_one_eq_top`: the classes `[g] - 1` span the
   cotangent space of a commutative monoid algebra.
 * `TauCeti.Bialgebra.characterDifferential_toPoints`,
-  `TauCeti.Bialgebra.span_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers`: for a
-  finite constant group, a point `g` maps to the class of `[g] - 1`, and a generator of a cyclic
-  group spans `ω_{H^D}`.
+  `TauCeti.Bialgebra.span_singleton_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers`:
+  for a finite constant group, a point `g` maps to the class of `[g] - 1`, and a generator of a
+  cyclic group spans `ω_{H^D}`.
 
 ## References
 
@@ -169,12 +169,12 @@ theorem span_range_cotangentMap_single_one_eq_top (G : Type*) [CommMonoid G] :
 /-- **A generator of a cyclic group spans the cotangent space of its group algebra.** If `g`
 generates the commutative group `G`, the class of `[g] - 1` spans the cotangent space of `R[G]`:
 for `μ_n`, the class of `t - 1` generates `ω_{μ_n}`. -/
-theorem span_cotangentMap_eq_top_of_forall_mem_zpowers {G : Type*} [CommGroup G] (g : G)
-    (hg : ∀ h, h ∈ Subgroup.zpowers g) :
+theorem span_singleton_cotangentMap_of_eq_top_of_forall_mem_zpowers {G : Type*} [CommGroup G]
+    (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
     Submodule.span R {cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.of R G g)} = ⊤ := by
   let F : Additive G →+ CotangentSpace R (MonoidAlgebra R G) :=
     (groupLikeCotangentHom R (MonoidAlgebra R G)).comp
-      (MonoidAlgebra.ofGroupLike R G).toAdditive
+      (MonoidAlgebra.groupLikeOf R G).toAdditive
   have hF (h : G) : F (Additive.ofMul h) =
       cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.of R G h) := by
     simp [F]
@@ -188,8 +188,8 @@ theorem span_cotangentMap_eq_top_of_forall_mem_zpowers {G : Type*} [CommGroup G]
 /-- **A generator of a finite cyclic constant group spans `ω_{H^D}`.** For the constant group
 `ℤ/n`, the character differential of `1` generates the conormal module `ω_{μ_n}` of its Cartier
 dual. -/
-theorem span_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers [CommGroup G] (g : G)
-    (hg : ∀ h, h ∈ Subgroup.zpowers g) :
+theorem span_singleton_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers [CommGroup G]
+    (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
     Submodule.span R {(characterDifferential R (ConstantGroup.coordinateRing R G)
       (Additive.ofMul (ConstantGroup.toPoints R G g)))} = ⊤ := by
   rw [characterDifferential_toPoints, Submodule.span_singleton_eq_top_iff]
@@ -198,7 +198,7 @@ theorem span_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers [CommGr
       CotangentSpace R (ConvolutionDual R (ConstantGroup.coordinateRing R G)) :=
     (ConvolutionDual.evalBialgEquiv R (MonoidAlgebra R G)).cotangentSpaceEquiv
   obtain ⟨r, hr⟩ := (Submodule.span_singleton_eq_top_iff R _).mp
-    (span_cotangentMap_eq_top_of_forall_mem_zpowers R g hg) (e.symm c)
+    (span_singleton_cotangentMap_of_eq_top_of_forall_mem_zpowers R g hg) (e.symm c)
   exact ⟨r, by rw [← map_smul, hr, LinearEquiv.apply_symm_apply]⟩
 
 end Examples
