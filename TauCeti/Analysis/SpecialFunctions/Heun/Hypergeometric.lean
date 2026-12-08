@@ -22,9 +22,10 @@ Heun function `Hl(a, aαβ; α, β, γ, δ; z)` is solved by the coefficients
 ## Main results
 
 * `TauCeti.heunLocalCoeff_eq_ordinaryHypergeometricCoefficient`: for `a ≠ 0`,
-  `γ ∉ {0, -1, -2, …}` and `a = 1 ∨ ε = 0`, the coefficients of `Hl(a, aαβ; α, β, γ, δ; ·)` are
-  the hypergeometric coefficients.
-* `TauCeti.heunLocal_eq_ordinaryHypergeometric`: under the same hypotheses,
+  `γ ≠ -n` for `n < j` and `a = 1 ∨ ε = 0`, the coefficient at index `j` of
+  `Hl(a, aαβ; α, β, γ, δ; ·)` is the hypergeometric coefficient.
+* `TauCeti.heunLocal_eq_ordinaryHypergeometric`: for `a ≠ 0`, `γ ∉ {0, -1, -2, …}` and
+  `a = 1 ∨ ε = 0`,
   `Hl(a, aαβ; α, β, γ, δ; z) = ₂F₁(α, β; γ; z)` for every `z`, as an identity of the two series
   (outside the discs of convergence both sides are the same `tsum`).
 * `TauCeti.heunLocal_one_eq_ordinaryHypergeometric`: the case `a = 1`,
@@ -51,27 +52,31 @@ namespace TauCeti
 
 variable {a α β γ δ : ℂ}
 
-/-- For `a ≠ 0`, `γ ∉ {0, -1, -2, …}` and `a = 1` or `ε = 0`, the Maclaurin coefficients of the
-local Heun function with accessory parameter `q = aαβ` are the coefficients
+/-- For `a ≠ 0`, `γ ≠ -n` for `n < j` and `a = 1` or `ε = 0`, the Maclaurin coefficient at
+index `j` of the local Heun function with accessory parameter `q = aαβ` is the coefficient
 `(α)ⱼ (β)ⱼ / ((γ)ⱼ j!)` of Gauss's hypergeometric series. -/
-theorem heunLocalCoeff_eq_ordinaryHypergeometricCoefficient (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -n)
-    (h : a = 1 ∨ heunEps α β γ δ = 0) (j : ℕ) :
+theorem heunLocalCoeff_eq_ordinaryHypergeometricCoefficient (ha : a ≠ 0) (j : ℕ)
+    (hγ : ∀ n < j, γ ≠ -(n : ℂ)) (h : a = 1 ∨ heunEps α β γ δ = 0) :
     heunLocalCoeff a (a * α * β) α β γ δ j = ordinaryHypergeometricCoefficient α β γ j := by
-  have hγ' (n : ℕ) : γ + n ≠ 0 := fun h0 ↦ hγ n (by linear_combination h0)
+  revert hγ
   induction j using Nat.twoStepInduction with
   | zero => simp [ordinaryHypergeometricCoefficient]
   | one =>
+    intro _
     rw [heunLocalCoeff_one, ← zero_add 1, ordinaryHypergeometricCoefficient_add_one]
     simp only [ordinaryHypergeometricCoefficient, Nat.cast_zero, add_zero, zero_add, one_mul,
       ascPochhammer_zero, Polynomial.eval_one, Nat.factorial_zero, Nat.cast_one,
       inv_one, mul_one]
     rw [mul_assoc, mul_div_mul_left _ _ ha]
   | more j ih₀ ih₁ =>
-    have hR := heunR_ne_zero (a := a) ha (hγ (j + 1))
+    intro hγ
+    have hγ' (n : ℕ) (hn : n < j + 2) : γ + n ≠ 0 :=
+      fun h0 ↦ hγ n hn (by linear_combination h0)
+    have hR := heunR_ne_zero (a := a) ha (hγ (j + 1) (by omega))
     have e₀ := ordinaryHypergeometricCoefficient_add_one_mul α β (Nat.cast_add_one_ne_zero j)
-      (hγ' j)
+      (hγ' j (by omega))
     have e₁ := ordinaryHypergeometricCoefficient_add_one_mul α β
-      (Nat.cast_add_one_ne_zero (j + 1)) (hγ' (j + 1))
+      (Nat.cast_add_one_ne_zero (j + 1)) (hγ' (j + 1) (by omega))
     -- The recurrence of `Hl` collapses to that of `₂F₁` exactly when `(a - 1) ε = 0`.
     have hε : (a - 1) * (α + β + 1 - γ - δ) = 0 := by
       rcases h with rfl | h
@@ -82,8 +87,9 @@ theorem heunLocalCoeff_eq_ordinaryHypergeometricCoefficient (ha : a ≠ 0) (hγ 
       rw [heunQ_def, heunEps]
       push_cast
       linear_combination -((j : ℂ) + 1) * hε
-    rw [← mul_right_inj' hR, heunR_mul_heunLocalCoeff_add_two hR, ih₀, ih₁, heunP_add_one,
-      heunR_def]
+    rw [← mul_right_inj' hR, heunR_mul_heunLocalCoeff_add_two hR,
+      ih₀ (fun n hn ↦ hγ n (by omega)), ih₁ (fun n hn ↦ hγ n (by omega)),
+      heunP_add_one, heunR_def]
     push_cast at e₁ ⊢
     -- `ring` would unfold the coefficients into Pochhammer symbols and factorials.
     generalize ordinaryHypergeometricCoefficient α β γ (j + 1 + 1) = F₂ at e₁ ⊢
@@ -99,7 +105,7 @@ theorem heunLocal_eq_ordinaryHypergeometric (ha : a ≠ 0) (hγ : ∀ n : ℕ, �
     heunLocal a (a * α * β) α β γ δ z = ₂F₁ α β γ z := by
   rw [heunLocal_def, ordinaryHypergeometric_eq_tsum]
   exact tsum_congr fun j ↦ by
-    rw [heunLocalCoeff_eq_ordinaryHypergeometricCoefficient ha hγ h, smul_eq_mul]
+    rw [heunLocalCoeff_eq_ordinaryHypergeometricCoefficient ha j (fun n _ ↦ hγ n) h, smul_eq_mul]
 
 /-- **The case `a = 1`** (DLMF 31.7.1, first equality). For `γ ∉ {0, -1, -2, …}` and every `δ`,
 `Hl(1, αβ; α, β, γ, δ; z) = ₂F₁(α, β; γ; z)` for every `z`: the two power series are equal. -/
