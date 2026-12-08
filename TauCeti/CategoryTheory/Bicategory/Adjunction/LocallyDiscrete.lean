@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
 /-!
 # Adjoints in locally discrete bicategories
@@ -41,8 +42,9 @@ open CategoryTheory.Bicategory
 
 /-- An isomorphism in a category becomes an adjoint equivalence in its locally discrete
 bicategory. -/
--- The body is exposed so that `hom`, `inv`, `unit`, and `counit` reduce to the promoted
--- isomorphism data in downstream statements.
+-- Exposed because Lean 4's `module` system requires `@[expose]` for `@[simps]` and to state the
+-- dependent `unit`/`counit` projections (whose types mention `hom` and `inv`) without casts,
+-- as in `Bicategory.Equivalence.symm`.
 @[expose, simps]
 def toLocEquivalence {C : Type*} [Category* C] {a b : C} (g : a ≅ b) :
     (⟨a⟩ : LocallyDiscrete C) ≌ ⟨b⟩ where
@@ -53,3 +55,31 @@ def toLocEquivalence {C : Type*} [Category* C] {a b : C} (g : a ≅ b) :
   left_triangle := Iso.ext (Subsingleton.elim _ _)
 
 end CategoryTheory.Iso
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory
+
+/-- The unit of `F.mapEquivalence g.toLocEquivalence` expresses the composition comparison at
+`g.hom ≫ g.inv = 𝟙 p` via `F.mapComp'`. -/
+lemma mapEquivalence_toLocEquivalence_unit {Γ : Type*} [Category* Γ] {B : Type*} [Bicategory B]
+    (F : LocallyDiscrete Γ ⥤ᵖ B) {p q : Γ} (g : p ≅ q) :
+    (F.mapEquivalence g.toLocEquivalence).unit =
+      (F.mapId ⟨p⟩).symm ≪≫
+        F.mapComp' g.hom.toLoc g.inv.toLoc (𝟙 (⟨p⟩ : LocallyDiscrete Γ))
+          (Discrete.ext g.hom_inv_id) :=
+  rfl
+
+/-- The counit of `F.mapEquivalence g.toLocEquivalence` expresses the composition comparison at
+`g.inv ≫ g.hom = 𝟙 q` via `F.mapComp'`. -/
+lemma mapEquivalence_toLocEquivalence_counit {Γ : Type*} [Category* Γ] {B : Type*} [Bicategory B]
+    (F : LocallyDiscrete Γ ⥤ᵖ B) {p q : Γ} (g : p ≅ q) :
+    (F.mapEquivalence g.toLocEquivalence).counit =
+      (F.mapComp' g.inv.toLoc g.hom.toLoc (𝟙 (⟨q⟩ : LocallyDiscrete Γ))
+        (Discrete.ext g.inv_hom_id)).symm ≪≫ F.mapId ⟨q⟩ := by
+  ext
+  -- Both sides are `(F.mapComp g.inv.toLoc g.hom.toLoc).inv ≫ F.map₂ (eqToHom _) ≫ (F.mapId _).hom`
+  -- after reassociating `Iso.trans`.
+  exact (Category.assoc _ _ _).symm
+
+end CategoryTheory.Pseudofunctor

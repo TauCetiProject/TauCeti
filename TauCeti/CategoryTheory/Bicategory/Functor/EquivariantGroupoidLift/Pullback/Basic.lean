@@ -96,6 +96,20 @@ lemma pullback_comparison (l : Λ) :
       (Pseudofunctor.restrictFiberPullback L.joint ψ l).vcomp (L.comparison (ψ.obj l)) :=
   rfl
 
+/-- The forward naturality 2-morphism of `(L.pullback ψ).comparison l` expands via
+`Pseudofunctor.restrictFiberPullback_vcomp_naturality_hom`. -/
+lemma pullback_comparison_naturality_hom (l : Λ)
+    {a b : LocallyDiscrete (SingleObj H)} (f : a ⟶ b) :
+    (((L.pullback ψ).comparison l).naturality f).hom =
+      (α_ _ (𝟙 (L.joint.obj ⟨(ψ.obj l, b.as)⟩)) ((L.comparison (ψ.obj l)).app b)).inv ≫
+        (ρ_ _ ≪≫ eqToIso (Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l f) ≪≫
+          (λ_ _).symm).hom ▷ (L.comparison (ψ.obj l)).app b ≫
+        (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) _ ((L.comparison (ψ.obj l)).app b)).hom ≫
+        𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩) ◁ ((L.comparison (ψ.obj l)).naturality f).hom ≫
+        (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) ((L.comparison (ψ.obj l)).app a)
+          ((actions (ψ.obj l)).map f)).inv :=
+  Pseudofunctor.restrictFiberPullback_vcomp_naturality_hom L.joint ψ l (L.comparison (ψ.obj l)) f
+
 /-- The fiber equivalences of the pullback along `ψ` are those of `L` at the image of `ψ`. -/
 @[simp]
 lemma pullback_fiberEquivalence (l : Λ) :

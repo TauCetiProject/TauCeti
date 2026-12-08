@@ -573,6 +573,23 @@ lemma restrictFiberPullback_naturality {D : Type*} [Category* D]
     simp
   exact key (restrictFiber_comp_prod_map F ψ l f)
 
+/-- The forward naturality 2-morphism of `(restrictFiberPullback F ψ l).vcomp η` expands via
+`categoryStruct_comp_naturality_hom` and `restrictFiberPullback_naturality`. -/
+lemma restrictFiberPullback_vcomp_naturality_hom {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
+    {G : LocallyDiscrete D ⥤ᵖ B} (η : F.restrictFiber (ψ.obj l) ⟶ G)
+    {a b : LocallyDiscrete D} (f : a ⟶ b) :
+    (((restrictFiberPullback F ψ l).vcomp η).naturality f).hom =
+      (α_ _ (𝟙 (F.obj ⟨(ψ.obj l, b.as)⟩)) (η.app b)).inv ≫
+        (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm).hom ▷ η.app b ≫
+        (α_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩)) _ (η.app b)).hom ≫
+        𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ◁ (η.naturality f).hom ≫
+        (α_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩)) (η.app a) (G.map f)).inv := by
+  refine (categoryStruct_comp_naturality_hom (restrictFiberPullback F ψ l) η f).trans ?_
+  simp only [restrictFiberPullback_naturality, restrictFiberPullback_app]
+  -- Both sides coincide up to the definitional `toOplax.map` / `map` presentation.
+  rfl
+
 /-- The naturality isomorphisms of `restrictFiberPullbackInv` are induced by
 `(restrictFiber_comp_prod_map).symm` and the unitors. -/
 @[simp]

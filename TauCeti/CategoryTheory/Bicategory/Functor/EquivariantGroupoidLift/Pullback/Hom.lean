@@ -61,27 +61,11 @@ namespace Hom
       obtain ⟨⟨⟩⟩ := a
       obtain ⟨⟨⟩⟩ := b
       obtain ⟨f⟩ := f
-      have hcomp (K : EquivariantGroupoidLift Γ actions) :
-          (((K.pullback ψ).comparison l).naturality f.toLoc).hom =
-            (α_ (K.joint.map (ψ.map (𝟙 l) ×ₘ f).toLoc) (𝟙 _)
-              ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)).inv ≫
-            (ρ_ (K.joint.map (ψ.map (𝟙 l) ×ₘ f).toLoc) ≪≫
-              eqToIso (Pseudofunctor.restrictFiber_comp_prod_map K.joint ψ l f.toLoc) ≪≫
-              (λ_ (K.joint.map (𝟙 (ψ.obj l) ×ₘ f).toLoc)).symm).hom ▷
-              ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩) ≫
-            (α_ (𝟙 _) (K.joint.map (𝟙 (ψ.obj l) ×ₘ f).toLoc)
-              ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)).hom ≫
-            𝟙 _ ◁ ((K.comparison (ψ.obj l)).naturality f.toLoc).hom ≫
-            (α_ (𝟙 _) ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
-              ((actions (ψ.obj l)).map f.toLoc)).inv := by
-        refine (categoryStruct_comp_naturality_hom
-          (Pseudofunctor.restrictFiberPullback K.joint ψ l)
-          (K.comparison (ψ.obj l)) f.toLoc).trans ?_
-        rw [Pseudofunctor.restrictFiberPullback_naturality]
-        rfl
       simp only [isoApp_hom]
-      refine (congrArg (_ ≫ ·) (hcomp L)).trans ?_
-      refine (Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso
+      rw [categoryStruct_comp_naturality_hom,
+        EquivariantGroupoidLift.pullback_comparison_naturality_hom,
+        EquivariantGroupoidLift.pullback_comparison_naturality_hom]
+      exact Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso
         (x := ψ.map (𝟙 l)) (y := 𝟙 (ψ.obj l)) (hxy := ψ.map_id l)
         (F := fun x ↦ L.joint.map (x ×ₘ f).toLoc)
         (G := fun x ↦ L'.joint.map (x ×ₘ f).toLoc)
@@ -97,12 +81,7 @@ namespace Hom
         (n := fun x ↦ (φ.joint.naturality (x ×ₘ f).toLoc).hom)
         (c := ((L.comparison (ψ.obj l)).naturality f.toLoc).hom)
         (c' := ((L'.comparison (ψ.obj l)).naturality f.toLoc).hom)
-        (hm := (φ.fiberIso (ψ.obj l)).hom.as.naturality f.toLoc)).trans ?_
-      exact congrArg (· ≫ _) ((categoryStruct_comp_naturality_hom
-        ((Prod.sectR l (SingleObj H)).toPseudofunctor.whiskerLeft
-          ((ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.whiskerLeft φ.joint))
-        ((L'.pullback ψ).comparison l) f.toLoc).trans
-        (congrArg (fun t ↦ _ ≫ _ ≫ _ ≫ _ ◁ t ≫ _) (hcomp L'))).symm)
+        (hm := (φ.fiberIso (ψ.obj l)).hom.as.naturality f.toLoc))
 
 @[simp]
 lemma pullback_joint (φ : L.Hom L') (ψ : Λ ⥤ Γ) :
