@@ -187,6 +187,11 @@ theorem hom_ofHom (f : M →ₗ[L] M') (hφ : ∀ x, f (M.frobenius x) = M'.frob
     (hN : ∀ x, f (M.monodromy x) = M'.monodromy (f x))
     (hΛ : ∀ x ∈ M.lattice, f.baseChange B x ∈ M'.lattice) : (ofHom f hφ hN hΛ).hom = f := (rfl)
 
+/-- The scalar extension of a composite is the composite of the scalar extensions. -/
+theorem baseChange_hom_comp_apply (f : M ⟶ M') (g : M' ⟶ M'') (x : B ⊗[L] M) :
+    (f ≫ g).hom.baseChange B x = g.hom.baseChange B (f.hom.baseChange B x) := by
+  simp [LinearMap.baseChange_comp]
+
 @[simp]
 theorem ofHom_hom (f : M ⟶ M') :
     ofHom f.hom f.hom_frobenius f.hom_monodromy (fun _ hx => f.baseChange_mem_lattice hx) = f :=
@@ -200,7 +205,7 @@ def isoMk (e : M ≃ₗ[L] M') (hφ : ∀ x, e (M.frobenius x) = M'.frobenius (e
   hom := ofHom e.toLinearMap hφ hN fun x hx => (hΛ x).2 hx
   inv := ofHom e.symm.toLinearMap (fun y => e.injective (by simp [hφ]))
     (fun y => e.injective (by simp [hN])) fun y hy => by
-      simpa [← hΛ, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp] using hy
+      simpa [← hΛ, ← LinearEquiv.coe_baseChange, LinearEquiv.baseChange_symm] using hy
   hom_inv_id := hom_ext (LinearMap.ext e.symm_apply_apply)
   inv_hom_id := hom_ext (LinearMap.ext e.apply_symm_apply)
 
@@ -227,8 +232,7 @@ theorem isIso_iff (f : M ⟶ M') : IsIso f ↔
     have h₂ := congr($(IsIso.inv_hom_id f).hom)
     rw [hom_comp, hom_id] at h₁ h₂
     exact ⟨LinearMap.injective_of_comp_eq_id _ _ h₁, LinearMap.surjective_of_comp_eq_id _ _ h₂⟩
-  · simpa [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← hom_comp] using
-      (inv f).baseChange_mem_lattice hx
+  · simpa [← baseChange_hom_comp_apply] using (inv f).baseChange_mem_lattice hx
   · let e := LinearEquiv.ofBijective f.hom hf
     exact (isoMk e f.hom_frobenius f.hom_monodromy
       fun x => ⟨hΛ x, f.baseChange_mem_lattice⟩).isIso_hom
@@ -264,7 +268,7 @@ theorem latticeMap_id (M : PhiNLatticeModule.{u} σ c A B) :
 theorem latticeMap_comp (f : M ⟶ M') (g : M' ⟶ M'') :
     latticeMap (f ≫ g) = latticeMap g ∘ₗ latticeMap f := by
   ext x
-  simp [LinearMap.baseChange_comp]
+  exact baseChange_hom_comp_apply f g x
 
 /-- The lattice as a functor to `A`-modules. Its body is exposed so that its objects are the
 lattices by definition. -/
@@ -309,18 +313,26 @@ section Unit
 variable {E : Type*} [CommRing E] {L : Type u} [Field L] [Algebra E L] {σ : L ≃ₐ[E] L} {c : L}
   {A : Type v} {B : Type w} [CommRing A] [Field B] [Algebra A B] [Algebra L B] [FaithfulSMul A B]
 
+/-- The `A`-span of `u ⊗ 1` is a full lattice in `B ⊗[L] L`, for a unit `u` of `B`: it is the
+span of the basis `1 ⊗ 1` scaled by `u`. -/
+instance isFullLattice_span_unit_tmul_one (u : Bˣ) :
+    (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)}).IsFullLattice B :=
+  Submodule.isFullLattice_span_singleton A <| by
+    simpa [Set.range_unique, Basis.unitsSMul_apply, Units.smul_def, smul_tmul'] using
+      (((Basis.singleton Unit L).baseChange B).unitsSMul fun _ => u).span_eq
+
+/-- The `A`-span of `u ⊗ 1` in `B ⊗[L] L` is a free `A`-module, for a unit `u` of `B`. -/
+instance free_span_unit_tmul_one (u : Bˣ) :
+    Module.Free A (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)}) :=
+  have : IsDomain A := IsDomain.of_faithfulSMul A B
+  have : Module.IsTorsionFree A (B ⊗[L] L) := .trans_faithfulSMul A B _
+  inferInstance
+
 variable (σ c A) in
 /-- The unit isocrystal `L`, with Frobenius `σ`, zero monodromy and the lattice spanned by
 `u ⊗ 1` in `B ⊗[L] L`, for a unit `u` of `B`. For `A = B_dR⁺`, `B = B_dR` and `u = tᵐ` this is
 the lattice `tᵐ B_dR⁺` on the trivial rank-one module. -/
 noncomputable abbrev trivialLine (u : Bˣ) : PhiNLatticeModule.{u} σ c A B :=
-  have : IsDomain A := IsDomain.of_faithfulSMul A B
-  have : Module.IsTorsionFree A (B ⊗[L] L) := .trans_faithfulSMul A B _
-  -- `u ⊗ 1` is the basis `1 ⊗ 1` of `B ⊗[L] L` scaled by the unit `u`.
-  have : (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)}).IsFullLattice B :=
-    Submodule.isFullLattice_span_singleton A <| by
-      simpa [Set.range_unique, Basis.unitsSMul_apply, Units.smul_def, smul_tmul'] using
-        (((Basis.singleton Unit L).baseChange B).unitsSMul fun _ => u).span_eq
   of σ c L (σ : L →+* L).toSemilinearMap σ.bijective 0 (fun x => by simp)
     (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)})
 
