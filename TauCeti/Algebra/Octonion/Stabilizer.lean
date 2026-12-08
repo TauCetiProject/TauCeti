@@ -53,6 +53,8 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
 
 * `TauCeti.Octonion.mem_range_specialLinearAut_iff`: an automorphism lies in the long-root `SL₃`
   exactly when it fixes `⟨1, 0, 0, 0⟩`.
+* `TauCeti.Octonion.range_specialLinearAut_eq_stabilizer_diag`: it is also the stabilizer of
+  `⟨c, d, 0, 0⟩` whenever `c - d` is a unit.
 * `TauCeti.Octonion.range_specialLinearAut_eq_fixingSubgroup`: the long-root `SL₃` is the
   pointwise stabilizer of `R × R`, over every commutative ring.
 * `TauCeti.Octonion.graphAut_mul_specialLinearAut_mul_graphAut`: conjugation by `graphAut`
@@ -215,6 +217,20 @@ theorem range_specialLinearAut_eq_stabilizer_diagIdempotent :
   ext g
   rw [mem_range_specialLinearAut_iff, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
     LinearEquiv.smul_def]
+
+/-- **The long-root `SL₃` is the stabilizer of every regular diagonal element**: when `c - d` is a
+unit, an automorphism of `𝕆` fixes `⟨c, d, 0, 0⟩ = (c - d) • ⟨1, 0, 0, 0⟩ + d • 1` exactly when it
+fixes `⟨1, 0, 0, 0⟩`. For `c = 1` and `d = -1` this is the imaginary octonion `⟨1, -1, 0, 0⟩`, when
+`2` is a unit. -/
+theorem range_specialLinearAut_eq_stabilizer_diag {c d : R} (h : IsUnit (c - d)) :
+    (specialLinearAut (R := R)).range =
+      MulAction.stabilizer (automorphismGroup R (Octonion R)) (⟨c, d, 0, 0⟩ : Octonion R) := by
+  have hcd : (⟨c, d, 0, 0⟩ : Octonion R) = (c - d) • ⟨1, 0, 0, 0⟩ + d • 1 := by
+    ext <;> simp
+  ext g
+  rw [mem_range_specialLinearAut_iff, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
+    LinearEquiv.smul_def, hcd, map_add, _root_.map_smul, _root_.map_smul,
+    map_one_of_mem_automorphismGroup g.property, add_left_inj, h.smul_left_cancel]
 
 /-- **The long-root `SL₃` is the pointwise stabilizer of the split quadratic subalgebra
 `R × R`**, over every commutative ring. -/
