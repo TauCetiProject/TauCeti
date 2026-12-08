@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.Sobolev.SmoothCutoff
@@ -43,35 +42,6 @@ namespace MeasureTheory.Measure
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure E} [IsFiniteMeasure μ] {C : ℝ}
-
-theorem tendsto_entropy_of_dominated {α ι : Type*} {mα : MeasurableSpace α}
-    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
-    {F : ι → α → ℝ} {f : α → ℝ} (bound : α → ℝ)
-    (hF_meas : ∀ᶠ n in l, AEStronglyMeasurable (F n) μ)
-    (hF_nonneg : ∀ᶠ n in l, 0 ≤ᵐ[μ] F n) (hF_le : ∀ᶠ n in l, F n ≤ᵐ[μ] bound)
-    (hbound : Integrable bound μ)
-    (hbound_log : Integrable (fun x ↦ bound x * log (bound x)) μ)
-    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ F n x) l (𝓝 (f x))) :
-    Tendsto (fun n ↦ entropy μ (F n)) l (𝓝 (entropy μ f)) := by
-  have hlim_int : Tendsto (fun n ↦ ∫ x, F n x ∂μ) l (𝓝 (∫ x, f x ∂μ)) :=
-    tendsto_integral_filter_of_dominated_convergence bound hF_meas
-      ((hF_nonneg.and hF_le).mono fun _ ⟨h0, hle⟩ ↦
-        (h0.and hle).mono fun _ ⟨hx0, hxle⟩ ↦ by rwa [Real.norm_of_nonneg hx0])
-      hbound hlim
-  have hlim_log :
-      Tendsto (fun n ↦ ∫ x, F n x * log (F n x) ∂μ) l
-        (𝓝 (∫ x, f x * log (f x) ∂μ)) :=
-    tendsto_integral_filter_of_dominated_convergence
-      (fun x ↦ 1 + ‖bound x * log (bound x)‖)
-      (hF_meas.mono fun _ hn ↦ Real.continuous_mul_log.comp_aestronglyMeasurable hn)
-      ((hF_nonneg.and hF_le).mono fun _ ⟨h0, hle⟩ ↦
-        (h0.and hle).mono fun _ ⟨hx0, hxle⟩ ↦ by
-          simpa only [Real.norm_eq_abs] using
-            TauCeti.abs_mul_log_le_one_add_abs_mul_log hx0 hxle)
-      ((integrable_const 1).add hbound_log.norm)
-      (hlim.mono fun _ hx ↦ Real.continuous_mul_log.continuousAt.tendsto.comp hx)
-  simp_rw [entropy_def]
-  exact hlim_log.sub (Real.continuous_mul_log.continuousAt.tendsto.comp hlim_int)
 
 /-- On a finite measure space, the smooth-test Poincaré inequality can be checked on compactly
 supported smooth functions. -/
