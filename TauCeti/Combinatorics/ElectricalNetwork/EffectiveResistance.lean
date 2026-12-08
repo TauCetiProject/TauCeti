@@ -138,6 +138,7 @@ theorem isSymm_laplacian : N.laplacian.IsSymm :=
 
 /-- The currents that a potential sends out of all the vertices sum to `0`: the entries of the
 Laplacian of any potential sum to `0`. -/
+@[simp]
 theorem sum_laplacian_mulVec_apply (f : V → ℝ) : ∑ x, (N.laplacian *ᵥ f) x = 0 := by
   rw [← one_dotProduct, dotProduct_mulVec, ← mulVec_transpose, N.isSymm_laplacian.eq,
     laplacian_mulVec_one, zero_dotProduct]
