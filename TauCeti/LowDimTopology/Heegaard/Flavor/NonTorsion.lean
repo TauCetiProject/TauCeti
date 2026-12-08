@@ -45,11 +45,15 @@ sphere.
   `epsilonTowerBottom - 2` is the greatest of them
   (`IsMaslovGrading.isGreatest_epsilonNonTorsionDegrees`).
 
-In the conventions of Ozsváth and Szabó, in which the least degree of the tower is
-`epsilonTowerBottom - 2` (see `TauCeti.LowDimTopology.Heegaard.Flavor.Tower`), this says that
-`d(Y, s)` is the greatest degree of a class of `HF⁻(Y, s)` that is not `U`-torsion. In this form
-the correction term is computed from `HF⁻`, which is the side that the duality between `HF⁺(-Y)` and
-`HF⁻(Y)` pairs with `HF⁺(-Y)`.
+In the conventions of Ozsváth and Szabó the least degree of the tower is `epsilonTowerBottom - 2`
+(see `TauCeti.LowDimTopology.Heegaard.Flavor.Tower`), so `d(Y, s)` is the greatest degree of a
+class of `HF⁻(c)` that is not `U`-torsion, for the `HF⁻` of this library, whose `CF⁻` is spanned by
+the chains `U ^ k x` with `k ≥ 0`. Ozsváth and Szabó's `CF⁻` is spanned by those with `k > 0`
+instead, and multiplication by `U` identifies the two, lowering degrees by two; so in their
+conventions `d(Y, s)` is two more than the greatest degree of a class of `HF⁻(Y, s)` that is not
+`U`-torsion. For `S³`, `d(S³) = 0`, while their `HF⁻(S³)` has its top class in degree `-2`. In this
+form the correction term is computed from `HF⁻`, which is the side that the duality between
+`HF⁺(-Y)` and `HF⁻(Y)` pairs with `HF⁺(-Y)`.
 
 The hypothesis of rank one is needed. For a graded module `(ZMod 2)[U] ⊕ (ZMod 2)[U]` with the
 units in degrees `0` and `-2`, the two towers of the cokernel of its localization start in degrees
@@ -128,93 +132,6 @@ theorem mem_epsilonNonTorsionDegrees_iff_minusToInfinity_ne_zero (h : H.IsMaslov
   simp only [mem_epsilonNonTorsionDegrees_iff, Ne, minusToInfinity_eq_zero_iff, not_exists]
 
 end NonTorsion
-
-section Lift
-
-omit [DecidableEq H.EpsilonClass] in
-/-- `U` acts injectively on `HF^∞`, and so does each of its powers. -/
-private theorem X_pow_smul_infinityHomology_injective (k : ℕ) :
-    Function.Injective fun b : H.infinityHomology χ hd => (X : (ZMod 2)[X]) ^ k • b := by
-  simpa only [smul_iterate] using (X_smul_infinityHomology_bijective hd).1.iterate k
-
-/-- A class of `HF^∞(c)` of degree `q` is `U` times a class of `HF^∞(c)` of degree `q + 2`: it is
-`U` times some class, as `U` acts bijectively on `HF^∞`, and then also `U` times the projection
-onto `c` of the component of degree `q + 2` of that class. -/
-private theorem exists_X_smul_eq_of_mem_infinityHomologyGrading_piece
-    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {b : H.infinityHomology χ hd}
-    (hb : b ∈ (h.infinityHomologyGrading hd).piece q) (hbc : b ∈ H.infinityHomologySummand hd c) :
-    ∃ b' ∈ (h.infinityHomologyGrading hd).piece (q + 2),
-      b' ∈ H.infinityHomologySummand hd c ∧ (X : (ZMod 2)[X]) • b' = b := by
-  obtain ⟨w, hw⟩ := (X_smul_infinityHomology_bijective hd).2 b
-  replace hw : (X : (ZMod 2)[X]) • w = b := hw
-  -- Multiplication by `U` is homogeneous of degree `-2` as a `ZMod 2`-linear map.
-  let U : H.infinityHomology χ hd →ₗ[ZMod 2] H.infinityHomology χ hd :=
-    DistribSMul.toLinearMap (ZMod 2) _ (X : (ZMod 2)[X])
-  have hU : LinearMap.IsHomogeneous U (h.infinityHomologyGrading hd).piece
-      (h.infinityHomologyGrading hd).piece (-2) :=
-    LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-      rw [← sub_eq_add_neg]
-      exact h.X_smul_mem_infinityHomologyGrading_piece hy
-  have hdec := hU.map_decompose (q + 2) w
-  simp only [U, DistribSMul.toLinearMap_apply, hw] at hdec
-  rw [add_neg_cancel_right, DirectSum.decompose_of_mem_same _ hb] at hdec
-  refine ⟨H.infinityHomologyProjection hd c
-      (DirectSum.decompose (h.infinityHomologyGrading hd).piece w (q + 2)),
-    by simpa using (h.isHomogeneous_infinityHomologyProjection c).map_mem (SetLike.coe_mem _),
-    infinityHomologyProjection_mem_infinityHomologySummand hd c _, ?_⟩
-  rw [← map_smul, hdec, mem_infinityHomologySummand_iff.mp hbc]
-
-/-- A class of `HF^∞(c)` of degree `q` is `U ^ N` times a class of `HF^∞(c)` of degree
-`q + 2 N`. -/
-private theorem exists_X_pow_smul_eq_of_mem_infinityHomologyGrading_piece
-    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {b : H.infinityHomology χ hd}
-    (hb : b ∈ (h.infinityHomologyGrading hd).piece q) (hbc : b ∈ H.infinityHomologySummand hd c)
-    (N : ℕ) :
-    ∃ b' ∈ (h.infinityHomologyGrading hd).piece (q + 2 * N),
-      b' ∈ H.infinityHomologySummand hd c ∧ (X : (ZMod 2)[X]) ^ N • b' = b := by
-  induction N with
-  | zero => exact ⟨b, by simpa using hb, hbc, by simp⟩
-  | succ N ih =>
-    obtain ⟨b₁, hb₁, hb₁c, hb₁X⟩ := ih
-    obtain ⟨b₂, hb₂, hb₂c, hb₂X⟩ := h.exists_X_smul_eq_of_mem_infinityHomologyGrading_piece hb₁ hb₁c
-    refine ⟨b₂, by convert hb₂ using 2; push_cast; ring, hb₂c, ?_⟩
-    rw [pow_succ, mul_smul, hb₂X, hb₁X]
-
-/-- A class of the tower of `c` of degree `q` is the image of a class of `HF^∞(c)` of degree
-`q`: the projection onto `c` of the component of degree `q` of any preimage. -/
-private theorem exists_infinityToPlus_eq_of_mem_plusHomologyGrading_piece
-    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {y : H.plusHomology χ hd}
-    (hy : y ∈ (h.plusHomologyGrading hd).piece q)
-    (hyr : y ∈ LinearMap.range (H.infinityToPlus hd)) (hyc : y ∈ H.plusHomologySummand hd c) :
-    ∃ b ∈ (h.infinityHomologyGrading hd).piece q,
-      b ∈ H.infinityHomologySummand hd c ∧ H.infinityToPlus hd b = y := by
-  obtain ⟨b₀, rfl⟩ := hyr
-  have hdec := h.isHomogeneous_infinityToPlus.map_decompose q b₀
-  rw [add_zero, DirectSum.decompose_of_mem_same _ hy] at hdec
-  refine ⟨H.infinityHomologyProjection hd c
-      (DirectSum.decompose (h.infinityHomologyGrading hd).piece b₀ q),
-    by simpa using (h.isHomogeneous_infinityHomologyProjection c).map_mem (SetLike.coe_mem _),
-    infinityHomologyProjection_mem_infinityHomologySummand hd c _, ?_⟩
-  rw [infinityToPlus_infinityHomologyProjection, hdec, mem_plusHomologySummand_iff.mp hyc]
-
-/-- A class of `HF^∞(c)` of degree `q` coming from `HF⁻` is the image of a class of `HF⁻(c)` of
-degree `q`: the projection onto `c` of the component of degree `q` of any preimage. -/
-private theorem exists_minusToInfinity_eq_of_mem_infinityHomologyGrading_piece
-    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {b : H.infinityHomology χ hd}
-    (hb : b ∈ (h.infinityHomologyGrading hd).piece q) (hbc : b ∈ H.infinityHomologySummand hd c)
-    (hbr : b ∈ LinearMap.range (H.minusToInfinity hd)) :
-    ∃ a ∈ (h.minusHomologyGrading hd).piece q,
-      a ∈ H.minusHomologySummand hd c ∧ H.minusToInfinity hd a = b := by
-  obtain ⟨a₀, rfl⟩ := hbr
-  have hdec := h.isHomogeneous_minusToInfinity.map_decompose q a₀
-  rw [add_zero, DirectSum.decompose_of_mem_same _ hb] at hdec
-  refine ⟨H.minusHomologyProjection hd c
-      (DirectSum.decompose (h.minusHomologyGrading hd).piece a₀ q),
-    by simpa using (h.isHomogeneous_minusHomologyProjection c).map_mem (SetLike.coe_mem _),
-    minusHomologyProjection_mem_minusHomologySummand hd c _, ?_⟩
-  rw [minusToInfinity_minusHomologyProjection, hdec, mem_infinityHomologySummand_iff.mp hbc]
-
-end Lift
 
 section Tower
 
@@ -311,7 +228,7 @@ theorem epsilonTowerBottom_sub_two_mem_epsilonNonTorsionDegrees (h : H.IsMaslovG
     (h.X_smul_mem_infinityHomologyGrading_piece hb) (Submodule.smul_mem _ _ hbc)
     ((exact_minusToInfinity_infinityToPlus hd _).mp (by rw [map_smul, hXy]))
   refine ⟨a, ha, hac, fun k hk => hy0 ?_⟩
-  have hb0 : b = 0 := X_pow_smul_infinityHomology_injective (k + 1) <| by
+  have hb0 : b = 0 := (X_pow_smul_infinityHomology_bijective hd (k + 1)).1 <| by
     simp only [smul_zero, pow_succ, mul_smul, ← haX, ← map_smul, hk, map_zero]
   rw [hb0, map_zero]
 

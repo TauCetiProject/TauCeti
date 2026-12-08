@@ -213,9 +213,8 @@ theorem X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one {K : Type*} [CommRing K
       hmem] at ha
     obtain ⟨p, hp⟩ := ha
     have hcoeff : f.coeff (-1) = a := by
-      have := congrArg (fun g : K[T;T⁻¹] => g.coeff (-1)) hp
-      simp [Finsupp.mapDomain_of_notMem_range] at this
-      exact (sub_eq_zero.mp this.symm)
+      simpa [Finsupp.mapDomain_of_notMem_range, sub_eq_zero] using
+        (congrArg (fun g : K[T;T⁻¹] => g.coeff (-1)) hp).symm
     exact ⟨p, by rw [hcoeff, hp, sub_add_cancel]⟩
 
 end LaurentPolynomial

@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Heegaard.Flavor.Tower
 public import TauCeti.LowDimTopology.Heegaard.Summand
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Module.GradedModule.Polynomial
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
@@ -98,6 +99,11 @@ the complexes count domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_infinityHomologyProjection` and
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusHomologyProjection`: the
   projections of `HF⁻`, `HF^∞` and `HF⁺` preserve degrees.
+* `IsMaslovGrading.exists_minusToInfinity_eq_of_mem_infinityHomologyGrading_piece`,
+  `IsMaslovGrading.exists_infinityToPlus_eq_of_mem_plusHomologyGrading_piece` and
+  `IsMaslovGrading.exists_X_pow_smul_eq_of_mem_infinityHomologyGrading_piece`: a homogeneous
+  class of a summand coming from `HF⁻`, from `HF^∞`, or divided by `U ^ N` in `HF^∞` lifts to a
+  homogeneous class of the corresponding summand.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.iUnion_epsilonTowerDegrees`: the towers of the
   classes make up the tower of `HF⁺`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_nonempty_iff`: the tower of
@@ -624,6 +630,54 @@ theorem isHomogeneous_infinityHomologyProjection (h : H.IsMaslovGrading χ gr)
     rw [add_zero, infinityHomologyProjection_homologyπ]
     exact h.mem_infinityHomologyGrading_piece_iff.mpr
       ⟨_, epsilonProjection_mem_infinityGradedPiece hz, rfl⟩
+
+/-- **Lifting a homogeneous class of `HF^∞(c)` to `HF⁻(c)`.** A class of `HF^∞(c)` of degree `q`
+coming from `HF⁻` is the image of a class of `HF⁻(c)` of degree `q`: the projection onto `c` of the
+component of degree `q` of any preimage. -/
+theorem exists_minusToInfinity_eq_of_mem_infinityHomologyGrading_piece
+    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {b : H.infinityHomology χ hd}
+    (hb : b ∈ (h.infinityHomologyGrading hd).piece q) (hbc : b ∈ H.infinityHomologySummand hd c)
+    (hbr : b ∈ LinearMap.range (H.minusToInfinity hd)) :
+    ∃ a ∈ (h.minusHomologyGrading hd).piece q,
+      a ∈ H.minusHomologySummand hd c ∧ H.minusToInfinity hd a = b :=
+  h.isHomogeneous_minusToInfinity.exists_mem_range_eq_of_comp_eq
+    (h.isHomogeneous_minusHomologyProjection c)
+    (LinearMap.ext (minusToInfinity_minusHomologyProjection hd c)) (by rwa [add_zero]) hbr
+    (mem_infinityHomologySummand_iff.mp hbc)
+
+/-- **Lifting a homogeneous class of `HF⁺(c)` to `HF^∞(c)`.** A class of `HF⁺(c)` of degree `q` in
+the image of `HF^∞` is the image of a class of `HF^∞(c)` of degree `q`: the projection onto `c` of
+the component of degree `q` of any preimage. -/
+theorem exists_infinityToPlus_eq_of_mem_plusHomologyGrading_piece
+    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {y : H.plusHomology χ hd}
+    (hy : y ∈ (h.plusHomologyGrading hd).piece q)
+    (hyr : y ∈ LinearMap.range (H.infinityToPlus hd)) (hyc : y ∈ H.plusHomologySummand hd c) :
+    ∃ b ∈ (h.infinityHomologyGrading hd).piece q,
+      b ∈ H.infinityHomologySummand hd c ∧ H.infinityToPlus hd b = y :=
+  h.isHomogeneous_infinityToPlus.exists_mem_range_eq_of_comp_eq
+    (h.isHomogeneous_infinityHomologyProjection c)
+    (LinearMap.ext (infinityToPlus_infinityHomologyProjection hd c)) (by rwa [add_zero]) hyr
+    (mem_plusHomologySummand_iff.mp hyc)
+
+/-- **Dividing a homogeneous class of `HF^∞(c)` by `U ^ N`.** A class of `HF^∞(c)` of degree `q` is
+`U ^ N` times a class of `HF^∞(c)` of degree `q + 2 N`: `U ^ N` acts bijectively on `HF^∞`, lowers
+degrees by `2 N` and commutes with the projection onto `c`. -/
+theorem exists_X_pow_smul_eq_of_mem_infinityHomologyGrading_piece
+    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {q : ℚ} {b : H.infinityHomology χ hd}
+    (hb : b ∈ (h.infinityHomologyGrading hd).piece q) (hbc : b ∈ H.infinityHomologySummand hd c)
+    (N : ℕ) :
+    ∃ b' ∈ (h.infinityHomologyGrading hd).piece (q + 2 * N),
+      b' ∈ H.infinityHomologySummand hd c ∧ (X : (ZMod 2)[X]) ^ N • b' = b := by
+  have hU : LinearMap.IsHomogeneous (LinearMap.lsmul (ZMod 2)[X] _ ((X : (ZMod 2)[X]) ^ N))
+      (h.infinityHomologyGrading hd).piece (h.infinityHomologyGrading hd).piece (-(N • 2)) :=
+    LinearMap.isHomogeneous_def.2 fun _ _ hy => by
+      simpa only [LinearMap.lsmul_apply, sub_eq_add_neg] using InternalGrading.X_pow_smul_mem_piece
+        (fun _ _ => h.X_smul_mem_infinityHomologyGrading_piece) N hy
+  exact hU.exists_mem_range_eq_of_comp_eq (h.isHomogeneous_infinityHomologyProjection c)
+    (LinearMap.ext fun _ => by
+      simp only [LinearMap.comp_apply, LinearMap.lsmul_apply, map_smul])
+    (by convert hb using 2; rw [nsmul_eq_mul]; ring)
+    ((X_pow_smul_infinityHomology_bijective hd N).2 b) (mem_infinityHomologySummand_iff.mp hbc)
 
 /-- The summands of `HF⁺` are homogeneous submodules. -/
 theorem isHomogeneous_plusHomologySummand (h : H.IsMaslovGrading χ gr) (c : H.EpsilonClass) :

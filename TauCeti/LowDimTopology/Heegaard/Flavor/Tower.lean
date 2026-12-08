@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Heegaard.Grading
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Module.GradedModule.Polynomial
 
 /-!
 # The graded flavor homologies and the bottom of the tower in `HF⁺`
@@ -221,25 +222,15 @@ theorem X_smul_mem_plusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : 
 theorem X_pow_smul_mem_minusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.minusHomology χ hd} (hy : y ∈ (h.minusHomologyGrading hd).piece q) (k : ℕ) :
     (X : (ZMod 2)[X]) ^ k • y ∈ (h.minusHomologyGrading hd).piece (q - 2 * k) := by
-  induction k with
-  | zero => simpa using hy
-  | succ k ih =>
-    rw [pow_succ', mul_smul]
-    convert h.X_smul_mem_minusHomologyGrading_piece ih using 2
-    push_cast
-    ring
+  simpa only [nsmul_eq_mul, mul_comm] using
+    InternalGrading.X_pow_smul_mem_piece (fun _ _ => h.X_smul_mem_minusHomologyGrading_piece) k hy
 
 /-- **`U ^ k` lowers the degree of `HF⁺` by `2 k`.** -/
 theorem X_pow_smul_mem_plusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q) (k : ℕ) :
     (X : (ZMod 2)[X]) ^ k • y ∈ (h.plusHomologyGrading hd).piece (q - 2 * k) := by
-  induction k with
-  | zero => simpa using hy
-  | succ k ih =>
-    rw [pow_succ', mul_smul]
-    convert h.X_smul_mem_plusHomologyGrading_piece ih using 2
-    push_cast
-    ring
+  simpa only [nsmul_eq_mul, mul_comm] using
+    InternalGrading.X_pow_smul_mem_piece (fun _ _ => h.X_smul_mem_plusHomologyGrading_piece) k hy
 
 /-- The grading of `HF⁻` is the grading `TauCeti.InternalGrading.homology` of the homology of the
 minus differential, in the form consumed by the generic degree computations outside this module. -/
