@@ -205,7 +205,7 @@ theorem mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj
   apply IsTotallyComplex.complexEmbedding_not_isReal (φ.comp (algebraMap K _))
   rw [ComplexEmbedding.isReal_iff]
   ext x
-  simpa [h] using RingHom.congr_fun hφ (algebraMap K _ x)
+  simpa [h] using (hφ.eq (algebraMap K _ x)).symm
 
 end Dihedral
 
