@@ -162,30 +162,6 @@ abbrev classicalDGLocalSystemDerivedFunctor :
   classicalDGLocalSystemFunctor R x ⋙ DGRightModuleCat.DerivedCategory.Q _
 
 variable (R x) in
-/-- The inclusion `τ^{≤ 0} ⟶ 𝟭` on DG local systems. -/
-private abbrev ιTrunc :
-    truncLEFunctor (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0 ⟶
-      𝟭 (DGLocalSystem.{w} X x R) :=
-  ιTruncLENatTrans (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0
-
-omit [PathConnectedSpace X] in
-private theorem isIso_ιTrunc_app (L : LocalCoefficientSystem.{u, u, w} R X) :
-    IsIso ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) :=
-  isIso_ιTruncLE_classicalDGLocalSystem L
-
-/-- The image of the comparison `L ≅ H^0(L)` in DG local systems, as a composite of components of
-natural transformations. -/
-private theorem map_classicalDGLocalSystemCohomologyIso_hom_app
-    (L : LocalCoefficientSystem.{u, u, w} R X) :
-    haveI := isIso_ιTrunc_app (x := x) L
-    (classicalDGLocalSystemFunctor R x).map ((classicalDGLocalSystemCohomologyIso R x).hom.app L) =
-      inv ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) ≫
-        (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L) := by
-  have := isIso_ιTrunc_app (x := x) L
-  rw [IsIso.eq_inv_comp, truncLEZeroToClassicalNatTrans_app]
-  exact ιTruncLE_comp_map_classicalDGLocalSystemCohomologyIso_hom_app L
-
-variable (R x) in
 /-- The truncation `τ^{≤ 0}` on the derived category of DG local systems. -/
 private abbrev truncDerived :
     DerivedCategory.{u, u, w} (loopChain_isDGAlgebra X x R) ⥤
@@ -217,7 +193,6 @@ private theorem βDerived_app (M : DGLocalSystem.{w} X x R) :
 omit [PathConnectedSpace X] in
 private theorem isIso_ιTruncDerived_app (L : LocalCoefficientSystem.{u, u, w} R X) :
     IsIso ((ιTruncDerived R x).app ((classicalDGLocalSystemDerivedFunctor R x).obj L)) := by
-  have := isIso_ιTrunc_app (x := x) L
   rw [Functor.comp_obj, DGRightModuleCat.DerivedCategory.ιTruncLENatTrans_app_Q_obj]
   infer_instance
 
@@ -241,12 +216,10 @@ private theorem unitDerived_naturality {L L' : LocalCoefficientSystem.{u, u, w} 
         ((classicalDGLocalSystemDerivedFunctor R x).map f) = f ≫ unitDerived L' := by
   have h := (derivedCohomologyLocalSystemFunctorFactors R x 0).inv.naturality
     ((classicalDGLocalSystemFunctor R x).map f)
-  rw [Functor.comp_map] at h
   have hn := (classicalDGLocalSystemCohomologyIso R x).hom.naturality f
-  rw [Functor.id_map] at hn
-  rw [unitDerived, unitDerived, Category.assoc, Functor.comp_map, ← h, ← Category.assoc,
-    ← Functor.comp_map (classicalDGLocalSystemFunctor R x) (cohomologyLocalSystemFunctor R x 0),
-    ← hn, Category.assoc]
+  rw [Functor.comp_map] at h
+  rw [Functor.id_map, Functor.comp_map] at hn
+  simp only [unitDerived, Category.assoc, Functor.comp_map, ← h, reassoc_of% hn]
 
 /-- On a classical local system, the zigzag `𝓕 ← τ^{≤ 0} 𝓕 → H^0(𝓕)` of the derived category is
 the image of `unitDerived`. -/
@@ -255,14 +228,18 @@ private theorem inv_ιTruncDerived_app_comp (L : LocalCoefficientSystem.{u, u, w
     inv ((ιTruncDerived R x).app ((classicalDGLocalSystemDerivedFunctor R x).obj L)) ≫
         (βDerived R x).app ((classicalDGLocalSystemDerivedFunctor R x).obj L) =
       (classicalDGLocalSystemDerivedFunctor R x).map (unitDerived L) := by
-  have := isIso_ιTrunc_app (x := x) L
+  -- The zigzag on DG local systems, with its two legs written as components.
+  have h : (DGRightModuleCat.ιTruncLENatTrans _ (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0).app
+        ((classicalDGLocalSystemFunctor R x).obj L) ≫
+      (classicalDGLocalSystemFunctor R x).map
+        ((classicalDGLocalSystemCohomologyIso R x).hom.app L) =
+      (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L) := by
+    rw [DGRightModuleCat.ιTruncLENatTrans_app, truncLEZeroToClassicalNatTrans_app]
+    exact ιTruncLE_comp_map_classicalDGLocalSystemCohomologyIso_hom_app L
   dsimp only [Functor.comp_obj]
   rw [IsIso.inv_comp_eq, DGRightModuleCat.DerivedCategory.ιTruncLENatTrans_app_Q_obj,
-    βDerived_app, unitDerived, Functor.map_comp,
-    Functor.comp_map (classicalDGLocalSystemFunctor R x) (DGRightModuleCat.DerivedCategory.Q _)
-      ((classicalDGLocalSystemCohomologyIso R x).hom.app L),
-    map_classicalDGLocalSystemCohomologyIso_hom_app, Category.assoc, ← Functor.map_comp_assoc,
-    IsIso.hom_inv_id_assoc]
+    βDerived_app, ← h]
+  simp only [unitDerived, Functor.map_comp, Functor.comp_map, Category.assoc]
 
 /-- The zigzag `𝓕 ← τ^{≤ 0} 𝓕 → H^0(𝓕)` is natural on the derived category: for every morphism
 `φ` between classical local systems in the derived category, `φ` commutes with the comparisons
@@ -276,15 +253,14 @@ private theorem map_unitDerived_naturality {L L' : LocalCoefficientSystem.{u, u,
           ((derivedCohomologyLocalSystemFunctor R x 0).map φ) := by
   have := isIso_ιTruncDerived_app (x := x) L
   have := isIso_ιTruncDerived_app (x := x) L'
-  have hι := (ιTruncDerived R x).naturality φ
-  have hβ := (βDerived R x).naturality φ
-  rw [Functor.id_map] at hι
-  rw [Functor.comp_map] at hβ
-  rw [← inv_ιTruncDerived_app_comp, ← inv_ιTruncDerived_app_comp, Category.assoc, ← hβ,
-    ← Category.assoc, ← Category.assoc]
-  congr 1
-  rw [IsIso.eq_inv_comp, ← Category.assoc, ← hι, Category.assoc, IsIso.hom_inv_id,
-    Category.comp_id]
+  -- `φ` commutes with the inverses of the inclusions `τ^{≤ 0} ⟶ 𝟭`, by naturality of these.
+  have hι : φ ≫ inv ((ιTruncDerived R x).app ((classicalDGLocalSystemDerivedFunctor R x).obj L')) =
+      inv ((ιTruncDerived R x).app ((classicalDGLocalSystemDerivedFunctor R x).obj L)) ≫
+        (truncDerived R x).map φ := by
+    rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+    exact ((ιTruncDerived R x).naturality φ).symm
+  rw [← inv_ιTruncDerived_app_comp, ← inv_ιTruncDerived_app_comp, ← Category.assoc φ, hι,
+    Category.assoc, (βDerived R x).naturality, Functor.comp_map, Category.assoc]
 
 variable (R x) in
 /-- **Classical local systems are fully faithful in the derived category of DG local systems**:

@@ -483,15 +483,14 @@ instance isIso_ιTruncLE_classicalDGLocalSystem (L : LocalCoefficientSystem.{u, 
     IsIso ((classicalDGLocalSystem x L).ιTruncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :=
   isIso_ιTruncLE_of_grading_eq_bot fun _ hp ↦ trivialGrading_eq_bot R _ hp.ne'
 
-variable (R x) in
-/-- The inclusion `τ^{≤ 0} ⟶ 𝟭` on DG local systems. -/
-private abbrev ιTrunc :
-    truncLEFunctor (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0 ⟶
-      𝟭 (DGLocalSystem.{w} X x R) :=
-  ιTruncLENatTrans (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0
-
-private theorem isIso_ιTrunc_app (L : LocalCoefficientSystem.{u, u, w} R X) :
-    IsIso ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) :=
+/-- The component of the inclusion `τ^{≤ 0} ⟶ 𝟭` at the DG local system of a classical local
+system is an isomorphism. This is `isIso_ιTruncLE_classicalDGLocalSystem` in the form met through
+the functors: instance search does not unfold `ιTruncLENatTrans` or
+`classicalDGLocalSystemFunctor`, so it does not find that instance here. -/
+instance isIso_ιTruncLENatTrans_app_classicalDGLocalSystemFunctor_obj
+    (L : LocalCoefficientSystem.{u, u, w} R X) :
+    IsIso ((ιTruncLENatTrans (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _)
+      0).app ((classicalDGLocalSystemFunctor R x).obj L)) :=
   isIso_ιTruncLE_classicalDGLocalSystem L
 
 variable [PathConnectedSpace X]
@@ -500,21 +499,21 @@ variable [PathConnectedSpace X]
 its DG local system, the preimage of the zigzag `L ≅ τ^{≤ 0} L ⟶ H^0(L)`. -/
 private def unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
     L ⟶ (cohomologyLocalSystemFunctor R x 0).obj ((classicalDGLocalSystemFunctor R x).obj L) :=
-  haveI := isIso_ιTrunc_app (x := x) L
   (classicalDGLocalSystemFunctor R x).preimage
-    (inv ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) ≫
+    (inv ((ιTruncLENatTrans (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _)
+      0).app ((classicalDGLocalSystemFunctor R x).obj L)) ≫
       (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L))
 
 private theorem map_unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
-    haveI := isIso_ιTrunc_app (x := x) L
     (classicalDGLocalSystemFunctor R x).map (unitMap L) =
-      inv ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) ≫
+      inv ((ιTruncLENatTrans (loopChain_isDGAlgebra X x R)
+        (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0).app
+          ((classicalDGLocalSystemFunctor R x).obj L)) ≫
         (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L) :=
   Functor.map_preimage _ _
 
 private theorem isIso_unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
     IsIso (unitMap (x := x) L) := by
-  have := isIso_ιTrunc_app (x := x) L
   have hq : IsQuasiIso ((classicalDGLocalSystemFunctor R x).map (unitMap (x := x) L)) := by
     rw [map_unitMap]
     exact IsQuasiIso.comp (isQuasiIso_of_isIso _) (isQuasiIso_truncLEZeroToClassical _
@@ -529,9 +528,9 @@ private theorem isIso_unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
 private theorem unitMap_naturality {L L' : LocalCoefficientSystem.{u, u, w} R X} (f : L ⟶ L') :
     f ≫ unitMap L' = unitMap L ≫
       (classicalDGLocalSystemFunctor R x ⋙ cohomologyLocalSystemFunctor R x 0).map f := by
-  have := isIso_ιTrunc_app (x := x) L
-  have := isIso_ιTrunc_app (x := x) L'
-  have hι := (ιTrunc R x).naturality ((classicalDGLocalSystemFunctor R x).map f)
+  have hι := (ιTruncLENatTrans (loopChain_isDGAlgebra X x R)
+    (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0).naturality
+      ((classicalDGLocalSystemFunctor R x).map f)
   rw [Functor.id_map] at hι
   refine (classicalDGLocalSystemFunctor R x).map_injective ?_
   rw [Functor.map_comp, Functor.map_comp, map_unitMap, map_unitMap, Category.assoc,
@@ -559,7 +558,6 @@ theorem ιTruncLE_comp_map_classicalDGLocalSystemCohomologyIso_hom_app
         (classicalDGLocalSystemFunctor R x).map
           ((classicalDGLocalSystemCohomologyIso R x).hom.app L) =
       (classicalDGLocalSystem x L).truncLEZeroToClassical :=
-  haveI := isIso_ιTrunc_app (x := x) L
   (IsIso.eq_inv_comp _).1 (map_unitMap L)
 
 end Classical

@@ -237,7 +237,8 @@ theorem isIso_of_bijective (f : M ⟶ N) (hf : Function.Bijective f) : IsIso f :
   -- homogeneity, and commutes with the differentials.
   let i := isoMk (LinearEquiv.ofBijective f.toLinearMap hf)
     (fun _ _ ↦ (Graded.map_mem_iff_of_injective f hf.1).symm) (map_d f)
-  have hi : i.hom = f := hom_ext fun _ ↦ (rfl)
+  have hi : i.hom = f :=
+    hom_ext fun x ↦ (isoMk_hom_apply _ _ _ x).trans (LinearEquiv.ofBijective_apply _ _)
   exact hi ▸ inferInstance
 
 /-- Forget the grading, differential, and algebra action of a DG right module. -/
