@@ -52,7 +52,10 @@ differentiable.
 * `TauCeti.SmoothAlmostComplexStructure.zeroOnePart_smulRight_eq_zero_iff`: for `w ≠ 0`, the
   `(0,1)`-part of `η ⊗ w` vanishes exactly when the complex valued one-form `η` is complex linear.
 * `TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartAt_symm`: on a
-  complex curve, a `(0,1)`-form read in a chart is `w ↦ conj w • η (∂/∂x)`.
+  complex curve, a `(0,1)`-form read in a chart is `w ↦ conj w • η (∂/∂x)`, and
+  `TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_eq_conj_smul`: on a tangent plane `ℂ`
+  it is `w ↦ conj w • η 1`, so a nonzero one vanishes only at `0`
+  (`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_ne_zero`).
 * `TauCeti.IsRealCauchyRiemannOperator.apply_eq_of_eventuallyEq`: locality, a real Cauchy–Riemann
   operator at `x` only sees the germ at `x` of a section differentiable at `x`, and
   `TauCeti.IsRealCauchyRiemannOperator.apply_eq_zero_of_notMem_closure`: it vanishes off the
@@ -862,6 +865,29 @@ theorem eq_zero_iff_apply_mfderivWithin_extChartAt_symm_one
     have hval : η (L w) = w.re • η (L (1 : ℂ)) + w.im • η (L Complex.I) := by
       exact LinearMap.apply_eq_re_smul_one_add_im_smul_I (η.comp L).toLinearMap w
     simpa only [h, hI, smul_zero, add_zero, zero_apply] using hval
+
+/-- On a complex curve, a `(0,1)`-form on a tangent plane `ℂ` is determined by its value at `1`:
+on `w` it is `conj w` times that value. -/
+theorem apply_eq_conj_smul {x : M} {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (w : ℂ) :
+    η w = starRingEnd ℂ w • η (1 : ℂ) := by
+  have hI : η Complex.I = -(Complex.I • η (1 : ℂ)) := by
+    simpa only [smul_eq_mul, mul_one] using isZeroOneForm_ofComplexManifold_iff.1 hη 1
+  have h : η w = w.re • η (1 : ℂ) + w.im • η Complex.I :=
+    LinearMap.apply_eq_re_smul_one_add_im_smul_I η.toLinearMap w
+  rw [h, hI]
+  conv_rhs => rw [← Complex.re_add_im w]
+  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
+    RCLike.real_smul_eq_coe_smul (K := ℂ) (E := V _)]
+  module
+
+/-- On a complex curve, a nonzero `(0,1)`-form on a tangent plane `ℂ` vanishes only at `0`. -/
+theorem apply_ne_zero {x : M} {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (hη₀ : η ≠ 0) {w : ℂ} (hw : w ≠ 0) :
+    η w ≠ 0 := by
+  rw [hη.apply_eq_conj_smul]
+  refine smul_ne_zero (by simpa using hw) fun h₁ ↦ hη₀ (ContinuousLinearMap.ext fun v ↦ ?_)
+  rw [hη.apply_eq_conj_smul v, h₁, smul_zero, zero_apply]
 
 end SmoothAlmostComplexStructure.IsZeroOneForm
 
