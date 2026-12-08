@@ -104,15 +104,14 @@ abbrev NahmCoordinateRing : Type _ :=
 
 namespace NahmCoordinateRing
 
-/-- Evaluating the determinant of `diag (1 - X) A + diag X` at `y` gives the determinant of
-`diag (1 - y) A + diag y`. -/
-private theorem aeval_det_nahmClearedMatrix {S : Type*} [CommRing S] [Algebra k S] (y : ι → S) :
-    aeval y (nahmClearedMatrix A 1 (X : ι → MvPolynomial ι k)).det =
-      (nahmClearedMatrix A 1 y).det := by
-  rw [AlgHom.map_det]
-  refine congrArg det ?_
-  ext i j
-  simp [apply_ite (aeval y)]
+omit [DecidableEq ι] in
+theorem ideal_def :
+    ideal k A ε = Ideal.span (Set.range (nahmClearingPolynomial A 1 fun i ↦ ((ε i : ℤ) : k))) :=
+  (rfl)
+
+theorem denominator_def :
+    denominator k A ε = Ideal.Quotient.mk _ ((∏ i, X i) * (nahmClearedMatrix A 1 X).det) :=
+  (rfl)
 
 /-- The quotient and localisation map `k[X] → NahmCoordinateRing k A ε`. -/
 private noncomputable def π : MvPolynomial ι k →ₐ[k] NahmCoordinateRing k A ε :=
@@ -139,7 +138,7 @@ private theorem π_eq_aeval : π k A ε = aeval fun i ↦ π k A ε (X i) :=
 
 private theorem π_det_nahmClearedMatrix :
     π k A ε (nahmClearedMatrix A 1 X).det = (nahmClearedMatrix A 1 fun i ↦ π k A ε (X i)).det := by
-  rw [π_eq_aeval k A ε, aeval_det_nahmClearedMatrix, ← π_eq_aeval]
+  rw [π_eq_aeval k A ε, aeval_det_nahmClearedMatrix_X, ← π_eq_aeval]
 
 private theorem π_nahmClearingPolynomial (i : ι) :
     π k A ε (nahmClearingPolynomial A 1 (fun i ↦ ((ε i : ℤ) : k)) i) = 0 := by
@@ -180,9 +179,7 @@ theorem algHom_ext {f g : NahmCoordinateRing k A ε →ₐ[k] S}
   refine IsLocalization.algHom_ext (Submonoid.powers (denominator k A ε)) ?_
   refine Ideal.Quotient.algHom_ext k ?_
   refine MvPolynomial.algHom_ext fun i ↦ ?_
-  have hi := h i
-  rw [val_coord_solution] at hi
-  exact hi
+  simpa [val_coord_solution, Algebra.algHom] using h i
 
 /-- The clearing polynomials vanish at a nondegenerate solution. -/
 private theorem aeval_eq_zero_of_mem_ideal (s : NondegenerateNahmSolution A ε S)
@@ -203,8 +200,8 @@ private theorem evalQuotient_mk (s : NondegenerateNahmSolution A ε S) (p : MvPo
 
 private theorem isUnit_evalQuotient_denominator (s : NondegenerateNahmSolution A ε S) :
     IsUnit (evalQuotient s (denominator k A ε)) := by
-  rw [denominator, evalQuotient_mk]
-  simp only [map_mul, map_prod, aeval_X, aeval_det_nahmClearedMatrix]
+  rw [denominator_def, evalQuotient_mk]
+  simp only [map_mul, map_prod, aeval_X, aeval_det_nahmClearedMatrix_X]
   refine (IsUnit.prod_univ_iff.2 fun i ↦ (s.coord i).isUnit).mul ?_
   refine (Units.isUnit_units_mul (∏ j, s.coord j ^ (-A j j)) _).1 ?_
   rw [← nahmDiscriminant_eq_mul_det_nahmClearedMatrix]

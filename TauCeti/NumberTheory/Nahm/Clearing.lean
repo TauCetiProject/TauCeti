@@ -176,6 +176,41 @@ theorem nahmClearedMatrix_eq (y : ι → S) :
   ext i j
   rcases eq_or_ne i j with rfl | hij <;> simp [diagonal_mul, *]
 
+omit [Fintype ι] in
+/-- The cleared matrix commutes with ring homomorphisms. -/
+@[simp]
+theorem map_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T] [RingHomClass F S T]
+    (f : F) (y : ι → S) :
+    (nahmClearedMatrix M d y).map f = nahmClearedMatrix M d (f ∘ y) := by
+  ext i j
+  simp [apply_ite f]
+
+/-- The determinant of the cleared matrix commutes with ring homomorphisms. -/
+theorem map_det_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T]
+    [RingHomClass F S T] (f : F) (y : ι → S) :
+    f (nahmClearedMatrix M d y).det = (nahmClearedMatrix M d (f ∘ y)).det := by
+  rw [← map_nahmClearedMatrix, ← RingHom.coe_coe f, RingHom.map_det]
+  rfl
+
+omit [Fintype ι] in
+/-- Evaluating the cleared matrix of the variables at `y` gives the cleared matrix of `y`. -/
+theorem map_aeval_nahmClearedMatrix_X (y : ι → S) :
+    (nahmClearedMatrix M d (X : ι → MvPolynomial ι R)).map (aeval y) = nahmClearedMatrix M d y := by
+  rw [map_nahmClearedMatrix]
+  congr
+  funext i
+  exact aeval_X y i
+
+/-- Evaluating the determinant of the cleared matrix of the variables at `y` gives the determinant
+of the cleared matrix of `y`. -/
+theorem aeval_det_nahmClearedMatrix_X (y : ι → S) :
+    aeval y (nahmClearedMatrix M d (X : ι → MvPolynomial ι R)).det =
+      (nahmClearedMatrix M d y).det := by
+  rw [map_det_nahmClearedMatrix]
+  congr
+  funext i
+  exact aeval_X y i
+
 /-- `Xⱼ ∂Pᵢ/∂Xⱼ` as a polynomial identity: the Euler operator applied to the clearing polynomial
 `Pᵢ`. -/
 private theorem X_mul_pderiv_nahmClearingPolynomial (i j : ι) :
