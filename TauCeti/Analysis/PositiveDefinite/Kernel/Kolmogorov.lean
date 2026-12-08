@@ -35,6 +35,7 @@ supplies the scalar-kernel bridge and its characteristic API.
 * `Matrix.PosSemidef.KolmogorovSpace`: the canonical Hilbert space.
 * `Matrix.PosSemidef.kolmogorovFeature`: its canonical feature map.
 * `Matrix.PosSemidef.inner_kolmogorovFeature`: the Kolmogorov identity.
+* `Matrix.PosSemidef.inner_kolmogorovFeature_left`: the reproducing property.
 * `Matrix.PosSemidef.continuous_kolmogorovFeature`: the feature map of a jointly continuous
   kernel is continuous.
 * `Matrix.PosSemidef.kolmogorovFeature_dense`: minimality of the decomposition.
@@ -150,6 +151,27 @@ theorem inner_kolmogorovFeature (hK : Matrix.PosSemidef K) (a b : α) :
     ← RKHS.kernel_inner (KolmogorovSpace hK) b a (1 : 𝕜) 1,
     RKHS.OfKernel.kernel_ofKernel]
   simp [hsymm]
+
+/-- **Reproducing property.** Pairing a canonical feature vector with a vector `f` of the
+Kolmogorov space evaluates `f`, regarded as a function, at the corresponding point. -/
+theorem inner_kolmogorovFeature_left (hK : Matrix.PosSemidef K) (a : α)
+    (f : KolmogorovSpace hK) : ⟪kolmogorovFeature hK a, f⟫_𝕜 = f a := by
+  let : Fact (positiveDefiniteKernelOperator K).PosSemidef :=
+    ⟨posSemidef_positiveDefiniteKernelOperator hK⟩
+  rw [kolmogorovFeature, RKHS.kerFun_inner]
+  simp
+
+/-- **Reproducing property**, with the feature vector on the right: the pairing is the conjugate
+of the value at the corresponding point. -/
+theorem inner_kolmogorovFeature_right (hK : Matrix.PosSemidef K) (a : α)
+    (f : KolmogorovSpace hK) : ⟪f, kolmogorovFeature hK a⟫_𝕜 = conj (f a) := by
+  rw [← inner_conj_symm, inner_kolmogorovFeature_left]
+
+/-- As a function, the canonical feature vector at `a` is the kernel section `b ↦ K b a`. -/
+@[simp]
+theorem kolmogorovFeature_apply (hK : Matrix.PosSemidef K) (a b : α) :
+    kolmogorovFeature hK a b = K b a := by
+  rw [← inner_kolmogorovFeature_left, inner_kolmogorovFeature]
 
 /-- The squared norm of a canonical feature vector is the real part of the corresponding
 diagonal kernel value. -/
