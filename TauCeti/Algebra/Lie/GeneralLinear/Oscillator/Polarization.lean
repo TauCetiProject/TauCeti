@@ -108,6 +108,20 @@ theorem fockRowHom_single_apply_of_eq {K : Type*} [Field K] [NeZero (2 : K)] {a 
     ring
   · simp [hne, sub_eq_add_neg]
 
+/-- On the diagonal, if `E a a` acts on `P` by `ν₀ a + k`, where `ν₀` is the weight of the vacuum,
+then `E P = E' P + k P` for the Euler operators `E`, `E'` of the variables `z a c` that are even,
+resp. odd. -/
+theorem sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul {K : Type*} [Field K] [NeZero (2 : K)]
+    {P : MvPolynomial (I × I') K} {a : I} {k : K}
+    (h : fockRowHom K ε ε' (single a a 1) P =
+      (((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 + k) • P) :
+    ∑ c with ε a = ε' c, X (a, c) * pderiv (a, c) P =
+      ∑ d with ε a ≠ ε' d, X (a, d) * pderiv (a, d) P + k • P := by
+  rw [fockRowHom_single_apply_of_eq rfl, add_smul, add_comm _ (k • P)] at h
+  simp only [↓reduceIte] at h
+  rw [← sub_eq_iff_eq_add']
+  exact add_right_cancel h
+
 section RCLike
 
 variable {K : Type*} [RCLike K]
@@ -121,9 +135,9 @@ theorem fischerRe_polarizations (a b : I) (P : MvPolynomial (I × I') K) :
         (∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P) =
       ∑ d with ε a ≠ ε' d, ∑ c with ε a = ε' c,
         fischerRe (pderiv (a, c) (pderiv (a, d) P)) (pderiv (b, c) (pderiv (b, d) P)) := by
-  rw [fischerRe_sum_left]
+  rw [LinearMap.map_sum₂]
   refine sum_congr rfl fun d hd ↦ ?_
-  rw [fischerRe_X_mul_left, map_sum, fischerRe_sum_right]
+  rw [fischerRe_X_mul_left, map_sum, map_sum]
   refine sum_congr rfl fun c hc ↦ ?_
   have hcd : (a, c) ≠ (b, d) := fun h ↦
     (mem_filter.1 hd).2 ((mem_filter.1 hc).2.trans (congrArg ε' (Prod.mk.inj h).2))
@@ -151,7 +165,7 @@ theorem sum_fischerRe_polarizations_eq_zero (a : I) {P : MvPolynomial (I × I') 
     generalize ε a = y
     generalize ε' d = z
     cases x <;> cases y <;> cases z <;> simp
-  rw [← fischerRe_sum_right, h_col, h_lap d c fun h ↦ hd' (hc'.trans h.symm), fischerRe_zero_right]
+  rw [← map_sum, h_col, h_lap d c fun h ↦ hd' (hc'.trans h.symm), map_zero]
 
 variable {α : Type*} [LinearOrder α] {l : I → α} {ν : I → K} {P : MvPolynomial (I × I') K}
 
@@ -211,26 +225,6 @@ theorem sum_X_mul_pderiv_eq_zero_of_lt (hl : Function.Injective l)
   rw [h_eq, fischerRe_self_eq_zero] at h_zero
   exact ⟨h_zero, h_eq.trans h_zero⟩
 
-omit [Fintype I] [DecidableEq I] [Fintype I'] [DecidableEq I'] in
-/-- The Euler operator of the variables `z a c`, `c ∈ s`, as a sum over a finite set of
-variables. -/
-theorem sum_X_mul_pderiv_eq_sum_map (a : I) (s : Finset I') (P : MvPolynomial (I × I') K) :
-    ∑ c ∈ s, X (a, c) * pderiv (a, c) P =
-      ∑ i ∈ s.map ⟨Prod.mk a, Prod.mk_right_injective a⟩, X i * pderiv i P := by
-  simp only [sum_map, Function.Embedding.coeFn_mk]
-
-/-- On the diagonal, `E a a P - ν₀ a P = E P - E' P` for the Euler operators `E`, `E'` of the
-variables `z a c` that are even, resp. odd, where `ν₀` is the weight of the vacuum. -/
-theorem euler_sub_euler_eq_smul (hP : IsKHighest (fockRowHom K ε ε') ε l ν P) {a : I} {k : ℝ}
-    (ha : ν a = ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 + k) :
-    ∑ c with ε a = ε' c, X (a, c) * pderiv (a, c) P =
-      ∑ d with ε a ≠ ε' d, X (a, d) * pderiv (a, d) P + (k : K) • P := by
-  have h := hP.map_single_self_apply a
-  rw [fockRowHom_single_apply_of_eq rfl, ha, add_smul, add_comm _ ((k : K) • P)] at h
-  simp only [↓reduceIte] at h
-  rw [← sub_eq_iff_eq_add']
-  exact add_right_cancel h
-
 /-- **The odd variables of a row of nonnegative relative weight do not occur.** Let `P` be a
 `K`-highest vector of the rows for an injective order `l`, killed by the Laplacians of the
 columns. If `E a a` acts on `P` by the weight of the vacuum plus `k ≥ 0`, then `P` does not depend
@@ -242,8 +236,10 @@ theorem pderiv_eq_zero_of_not_isEvenPair (hl : Function.Injective l)
     (hc : ε a ≠ ε' c) :
     pderiv (a, c) P = 0 := by
   have h := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap (b := a) rfl
-  rw [euler_sub_euler_eq_smul hP ha, sum_X_mul_pderiv_eq_sum_map] at h
-  exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv hk h
+  rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul (by rw [hP.map_single_self_apply, ha])] at h
+  exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv
+    (T := ({c | ε a ≠ ε' c} : Finset I').map ⟨Prod.mk a, Prod.mk_right_injective a⟩) hk
+    (by simpa only [sum_map, Function.Embedding.coeFn_mk] using h)
     (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ c, hc⟩))
 
 /-- **The even variables of a row of nonpositive relative weight do not occur.** Let `P` be a
@@ -259,9 +255,12 @@ theorem pderiv_eq_zero_of_isEvenPair (hl : Function.Injective l)
   have h := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap (b := a) rfl
   have h_odd : ∑ d with ε a ≠ ε' d, X (a, d) * pderiv (a, d) P =
       ∑ c with ε a = ε' c, X (a, c) * pderiv (a, c) P + ((-k : ℝ) : K) • P := by
-    rw [euler_sub_euler_eq_smul hP ha, RCLike.ofReal_neg, neg_smul, add_neg_cancel_right]
-  rw [h_odd, fischerRe_comm, sum_X_mul_pderiv_eq_sum_map] at h
-  exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv (neg_nonneg.2 hk) h
+    rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul (by rw [hP.map_single_self_apply, ha]),
+      RCLike.ofReal_neg, neg_smul, add_neg_cancel_right]
+  rw [h_odd, fischerRe_comm] at h
+  exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv
+    (T := ({c | ε a = ε' c} : Finset I').map ⟨Prod.mk a, Prod.mk_right_injective a⟩)
+    (neg_nonneg.2 hk) (by simpa only [sum_map, Function.Embedding.coeFn_mk] using h)
     (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ c, hc⟩))
 
 end RCLike
