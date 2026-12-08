@@ -159,7 +159,7 @@ theorem riemannianJacobian_eq_zero_of_mfderiv_eq_zero [Nonempty ι] (b : Module.
 
 /-- The Riemannian Jacobian vanishes where the map is not differentiable, for a basis indexed by a
 nonempty type. -/
-theorem riemannianJacobian_of_not_mdifferentiableAt [Nonempty ι] (b : Module.Basis ι ℝ F)
+theorem riemannianJacobian_eq_zero_of_not_mdifferentiableAt [Nonempty ι] (b : Module.Basis ι ℝ F)
     {f : F → M} {x : F} (hf : ¬MDifferentiableAt 𝓘(ℝ, F) I f x) :
     riemannianJacobian (I := I) b f x = 0 :=
   riemannianJacobian_eq_zero_of_mfderiv_eq_zero b (mfderiv_zero_of_not_mdifferentiableAt hf)

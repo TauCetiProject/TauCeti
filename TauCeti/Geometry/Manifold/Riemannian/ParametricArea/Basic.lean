@@ -193,8 +193,8 @@ theorem parametricAreaOn_comp_continuousLinearEquiv (A : F ≃L[ℝ] F) (f : F �
         simpa [Function.comp_def] using h'.comp (A x) A.symm.differentiableAt.mdifferentiableAt
       rcases isEmpty_or_nonempty (Fin (Module.finrank ℝ F)) with hF | hF
       · simp [riemannianJacobian_eq_sqrt_det_gram]
-      · rw [riemannianJacobian_of_not_mdifferentiableAt c hfA,
-          riemannianJacobian_of_not_mdifferentiableAt b hf]
+      · rw [riemannianJacobian_eq_zero_of_not_mdifferentiableAt c hfA,
+          riemannianJacobian_eq_zero_of_not_mdifferentiableAt b hf]
   have hpres : MeasurePreserving A c.addHaar b.addHaar :=
     ⟨A.continuous.measurable, by rw [Module.Basis.map_addHaar, hcb]⟩
   have hvol : (volume : Measure F) = b.addHaar := (stdOrthonormalBasis ℝ F).addHaar_eq_volume.symm
