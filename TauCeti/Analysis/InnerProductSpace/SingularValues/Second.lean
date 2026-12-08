@@ -20,7 +20,6 @@ regular graphs, where `w` is the constant vector.
 
 ## Main results
 
-* `LinearMap.norm_apply_le_singularValues_zero_mul_norm`: `‖A x‖ ≤ σ₀ ‖x‖`.
 * `LinearMap.norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero`: if `‖A y‖ ≤ c ‖y‖`
   for every `y`, `A† A w = c² w` with `w ≠ 0`, and `x` is orthogonal to `w`, then
   `‖A x‖ ≤ σ₁ ‖x‖`.
@@ -36,11 +35,6 @@ namespace LinearMap
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-
-/-- The largest singular value bounds the stretch of `A` everywhere: `‖A x‖ ≤ σ₀ ‖x‖`. -/
-theorem norm_apply_le_singularValues_zero_mul_norm (A : E →ₗ[𝕜] F) (x : E) :
-    ‖A x‖ ≤ A.singularValues 0 * ‖x‖ :=
-  A.norm_apply_le_singularValues_mul_norm (by simp)
 
 omit [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F] in
 /-- On the plane spanned by orthogonal vectors `w` and `x` whose images are orthogonal, if `A`

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Second
-import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
+import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
 # Regular bipartite multigraphs with ports and their second singular value
@@ -36,7 +38,8 @@ bipartite expander mixing lemma.
 * `TauCeti.sum_col_biadjMatrix`, `TauCeti.sum_row_biadjMatrix`: every column sums to `D`, and
   for bijective `R` every row does.
 * `TauCeti.biadjMatrix_mulVec_one`, `TauCeti.one_vecMul_biadjMatrix`: the all-ones vectors are
-  mapped to `D` times the all-ones vectors.
+  mapped to `D` times the all-ones vectors, so `B Bᵀ 𝟙 = D² 𝟙`
+  (`TauCeti.biadjMatrix_mulVec_one_vecMul_biadjMatrix`).
 * `TauCeti.norm_toEuclideanLin_transpose_biadjMatrix_apply_le`,
   `TauCeti.norm_toEuclideanLin_biadjMatrix_apply_le`: for bijective `R`, the transposed and the
   original biadjacency matrix stretch every vector by at most `D`.
@@ -78,6 +81,7 @@ variable [Fintype U] [Fintype V]
 omit [Fintype V] in
 /-- Multiplying by the biadjacency matrix from the left sums a function of the left vertices
 over the left ends of the `D` edges at each right vertex. -/
+@[simp]
 theorem vecMul_biadjMatrix_apply (R : V × P → U × P) (y : U → ℝ) (v : V) :
     (y ᵥ* biadjMatrix R) v = ∑ j, y (R (v, j)).1 := by
   simpa only [vecMul, dotProduct, biadjMatrix_apply, mul_comm (y _), Finset.sum_const,
@@ -120,6 +124,7 @@ theorem sum_row_biadjMatrix {R : V × P → U × P} (hR : Function.Bijective R) 
 
 omit [Fintype V] in
 /-- The all-ones vector on the left is mapped to `D` times the all-ones vector on the right. -/
+@[simp]
 theorem one_vecMul_biadjMatrix (R : V × P → U × P) :
     1 ᵥ* biadjMatrix R = (Fintype.card P : ℝ) • (1 : V → ℝ) := by
   ext v
@@ -133,42 +138,45 @@ theorem biadjMatrix_mulVec_one {R : V × P → U × P} (hR : Function.Bijective 
   ext u
   simp [biadjMatrix_mulVec_apply hR]
 
+/-- For bijective `R`, the all-ones vector on the left is mapped by `B Bᵀ` to `D²` times itself:
+it is a top singular vector. -/
+theorem biadjMatrix_mulVec_one_vecMul_biadjMatrix {R : V × P → U × P}
+    (hR : Function.Bijective R) :
+    biadjMatrix R *ᵥ (1 ᵥ* biadjMatrix R) = (Fintype.card P : ℝ) ^ 2 • (1 : U → ℝ) := by
+  rw [one_vecMul_biadjMatrix, mulVec_smul, biadjMatrix_mulVec_one hR, smul_smul, sq]
+
 variable [DecidableEq V]
 
-omit [DecidableEq V] in
-/-- For bijective `R`, the transposed biadjacency matrix stretches every vector by at most the
-number `D` of ports. -/
-theorem norm_toEuclideanLin_transpose_biadjMatrix_apply_le {R : V × P → U × P}
-    (hR : Function.Bijective R) (y : EuclideanSpace ℝ U) :
-    ‖toEuclideanLin (biadjMatrix R)ᵀ y‖ ≤ Fintype.card P * ‖y‖ := by
-  -- By Cauchy–Schwarz at each right vertex, `‖Bᵀ y‖²` is at most `D` times the sum of `y u ^ 2`
-  -- over all edges, which is `D² ‖y‖²` as `R` is bijective.
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
-  simp only [toLpLin_apply, PiLp.toLp_apply, mulVec_transpose, vecMul_biadjMatrix_apply]
-  calc ∑ v, (∑ j, y (R (v, j)).1) ^ 2 ≤ ∑ v, (Fintype.card P * ∑ j, y (R (v, j)).1 ^ 2) :=
-        Finset.sum_le_sum fun v _ ↦ by
-          simpa using sq_sum_le_card_mul_sum_sq (s := univ) (f := fun j ↦ y (R (v, j)).1)
-    _ = Fintype.card P * ∑ q : U × P, y q.1 ^ 2 := by
-        rw [← Finset.mul_sum, ← Fintype.sum_prod_type',
-          hR.sum_comp (fun q : U × P ↦ y q.1 ^ 2)]
-    _ = (Fintype.card P : ℝ) ^ 2 * ∑ u, y u ^ 2 := by
-        simp only [Fintype.sum_prod_type, sum_const, card_univ, nsmul_eq_mul, ← Finset.mul_sum]
-        ring
-
-/-- The adjoint of the Euclidean map of the biadjacency matrix is the map of its transpose. -/
-theorem adjoint_toEuclideanLin_biadjMatrix (R : V × P → U × P) :
-    LinearMap.adjoint (toEuclideanLin (biadjMatrix R)) = toEuclideanLin (biadjMatrix R)ᵀ := by
-  rw [← toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
-
+open scoped Matrix.Norms.L2Operator in
 /-- For bijective `R`, the biadjacency matrix stretches every vector by at most the number `D` of
-ports. -/
+ports, by the Schur test: its rows and columns all sum to `D`. -/
 theorem norm_toEuclideanLin_biadjMatrix_apply_le {R : V × P → U × P}
     (hR : Function.Bijective R) (x : EuclideanSpace ℝ V) :
     ‖toEuclideanLin (biadjMatrix R) x‖ ≤ Fintype.card P * ‖x‖ := by
-  have h := LinearMap.norm_adjoint_apply_le (Nat.cast_nonneg _)
-    (norm_toEuclideanLin_transpose_biadjMatrix_apply_le hR) x
-  rwa [← adjoint_toEuclideanLin_biadjMatrix, LinearMap.adjoint_adjoint] at h
+  have hn (u : U) (v : V) : ‖biadjMatrix R u v‖ = biadjMatrix R u v :=
+    Real.norm_of_nonneg (by simp)
+  have hB := (biadjMatrix R).l2_opNorm_le_sqrt_mul_of_row_col_sum_le
+    (fun u ↦ (by simp only [hn, sum_row_biadjMatrix hR]; rfl))
+    (fun v ↦ (by simp only [hn, sum_col_biadjMatrix]; rfl))
+  rw [Real.sqrt_mul_self (Nat.cast_nonneg _), l2_opNorm_def] at hB
+  exact ((toEuclideanLin.trans LinearMap.toContinuousLinearMap (biadjMatrix R)).le_opNorm x).trans
+    (by gcongr)
+
+open scoped Matrix.Norms.L2Operator in
+omit [DecidableEq V] in
+/-- For bijective `R`, the transposed biadjacency matrix stretches every vector by at most the
+number `D` of ports, by the Schur test: its rows and columns all sum to `D`. -/
+theorem norm_toEuclideanLin_transpose_biadjMatrix_apply_le {R : V × P → U × P}
+    (hR : Function.Bijective R) (y : EuclideanSpace ℝ U) :
+    ‖toEuclideanLin (biadjMatrix R)ᵀ y‖ ≤ Fintype.card P * ‖y‖ := by
+  have hn (v : V) (u : U) : ‖(biadjMatrix R)ᵀ v u‖ = biadjMatrix R u v :=
+    Real.norm_of_nonneg (by simp)
+  have hB := (biadjMatrix R)ᵀ.l2_opNorm_le_sqrt_mul_of_row_col_sum_le
+    (fun v ↦ (by simp only [hn, sum_col_biadjMatrix]; rfl))
+    (fun u ↦ (by simp only [hn, sum_row_biadjMatrix hR]; rfl))
+  rw [Real.sqrt_mul_self (Nat.cast_nonneg _), l2_opNorm_def] at hB
+  exact ((toEuclideanLin.trans LinearMap.toContinuousLinearMap (biadjMatrix R)ᵀ).le_opNorm y).trans
+    (by gcongr)
 
 /-- The **second singular value** `σ₂` of the bipartite multigraph `R`: the singular value at
 index `1` of its biadjacency matrix, Mathlib's singular values being indexed from `0` in
@@ -189,12 +197,6 @@ theorem secondSingularValue_eq_zero_of_card_le_one (R : V × P → U × P)
     (hV : Fintype.card V ≤ 1) : secondSingularValue R = 0 :=
   LinearMap.singularValues_of_finrank_le _ (by simpa using hV)
 
-/-- The transpose of the biadjacency matrix has the same singular values. -/
-theorem singularValues_toEuclideanLin_transpose_biadjMatrix (R : V × P → U × P) :
-    (toEuclideanLin (biadjMatrix R)ᵀ).singularValues =
-      (toEuclideanLin (biadjMatrix R)).singularValues := by
-  rw [← adjoint_toEuclideanLin_biadjMatrix, LinearMap.singularValues_adjoint]
-
 /-- For bijective `R` with a nonempty left side, the largest singular value of the biadjacency
 matrix is the number `D` of ports, attained by the constant vectors. -/
 theorem singularValues_toEuclideanLin_biadjMatrix_zero [Nonempty U] {R : V × P → U × P}
@@ -210,16 +212,11 @@ theorem singularValues_toEuclideanLin_biadjMatrix_zero [Nonempty U] {R : V × P 
     have := Fintype.card_congr (Equiv.ofBijective R hR)
     simp only [Fintype.card_prod] at this
     exact Nat.eq_of_mul_eq_mul_right hP this
-  have h := (toEuclideanLin (biadjMatrix R)ᵀ).norm_apply_le_singularValues_zero_mul_norm
-    (WithLp.toLp 2 1)
-  rw [singularValues_toEuclideanLin_transpose_biadjMatrix, toLpLin_apply, mulVec_transpose,
-    one_vecMul_biadjMatrix, WithLp.toLp_smul, norm_smul, Real.norm_natCast,
-    EuclideanSpace.norm_eq, EuclideanSpace.norm_eq] at h
-  have hpos : 0 < √(∑ u : U, ‖(WithLp.toLp 2 (1 : U → ℝ)) u‖ ^ 2) := by
-    simp [Fintype.card_pos]
-  simp only [Pi.one_apply, norm_one, one_pow, sum_const, card_univ,
-    nsmul_eq_mul, mul_one, hcard] at h hpos
-  exact le_of_mul_le_mul_right h hpos
+  have h := (toEuclideanLin (biadjMatrix R)ᵀ).norm_apply_le_singularValues_mul_norm (n := 0)
+    (x := WithLp.toLp 2 1) (by simp)
+  have hn : ‖WithLp.toLp 2 (1 : V → ℝ)‖ = ‖WithLp.toLp 2 (1 : U → ℝ)‖ := by
+    simp only [PiLp.norm_toLp_one (p := 2) (by simp), hcard]
+  simpa [toLpLin_apply, mulVec_transpose, norm_smul, hn] using h
 
 /-- For bijective `R`, the transposed biadjacency matrix stretches every vector of coordinate sum
 zero, that is every vector orthogonal to the constants, by at most the second singular value:
@@ -234,14 +231,13 @@ theorem norm_toEuclideanLin_transpose_biadjMatrix_apply_le_secondSingularValue_m
   have hw : LinearMap.adjoint (toEuclideanLin (biadjMatrix R)ᵀ)
       (toEuclideanLin (biadjMatrix R)ᵀ (WithLp.toLp 2 1)) =
         ((Fintype.card P : ℝ) ^ 2) • WithLp.toLp 2 (1 : U → ℝ) := by
-    rw [← adjoint_toEuclideanLin_biadjMatrix, LinearMap.adjoint_adjoint,
-      adjoint_toEuclideanLin_biadjMatrix, toLpLin_apply, toLpLin_apply, WithLp.ofLp_toLp,
-      mulVec_transpose, one_vecMul_biadjMatrix, mulVec_smul, biadjMatrix_mulVec_one hR,
-      smul_smul, ← sq, WithLp.toLp_smul]
+    simp only [adjoint_toEuclideanLin_eq_toEuclideanLin_transpose, transpose_transpose,
+      toLpLin_apply, mulVec_transpose]
+    rw [biadjMatrix_mulVec_one_vecMul_biadjMatrix hR, WithLp.toLp_smul]
   have h :=
     (toEuclideanLin (biadjMatrix R)ᵀ).norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero
       (norm_toEuclideanLin_transpose_biadjMatrix_apply_le hR) (by simp) hw
     (by simpa [PiLp.inner_apply] using hx)
-  rwa [singularValues_toEuclideanLin_transpose_biadjMatrix] at h
+  rwa [singularValues_toEuclideanLin_transpose] at h
 
 end TauCeti
