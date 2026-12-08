@@ -497,7 +497,7 @@ theorem jacobiThetaOne_mul_jacobiThetaThree_div_eq_eta {z τ : ℂ}
   have hτ : 0 < τ.im := by
     by_contra! h
     exact hz (jacobiThetaOne_undef _ (by simpa using h))
-  -- `2 e^{iπ/4} θ₁(z|2τ) θ₃(z|2τ) = θ₂(0|τ + ½) θ₁(z|τ + ½)`, and similarly for `θ₂θ₄`
+  -- `2 e^{iπ/4} θ₁(z|2τ) θ₃(z|2τ) = θ₂(0|τ + ½) θ₁(z|τ + ½)`
   have h := two_mul_jacobiThetaOne_mul_jacobiThetaFour z (τ + 1 / 2)
   rw [show 2 * (τ + 1 / 2) = 2 * τ + 1 by ring, jacobiThetaOne_add_one, jacobiThetaFour_add_one,
     jacobiThetaTwo_zero_add_one_div_two_eq_mul hτ] at h
@@ -515,7 +515,7 @@ theorem jacobiThetaTwo_mul_jacobiThetaFour_div_eq_eta {z τ : ℂ}
   have hτ : 0 < τ.im := by
     by_contra! h
     exact hz (jacobiThetaTwo_undef _ (by simpa using h))
-  -- `2 e^{iπ/4} θ₁(z|2τ) θ₃(z|2τ) = θ₂(0|τ + ½) θ₁(z|τ + ½)`, and similarly for `θ₂θ₄`
+  -- `2 e^{iπ/4} θ₂(z|2τ) θ₄(z|2τ) = θ₂(0|τ + ½) θ₂(z|τ + ½)`
   have h := two_mul_jacobiThetaTwo_mul_jacobiThetaThree z (τ + 1 / 2)
   rw [show 2 * (τ + 1 / 2) = 2 * τ + 1 by ring, jacobiThetaTwo_add_one, jacobiThetaThree_add_one,
     jacobiThetaTwo_zero_add_one_div_two_eq_mul hτ] at h
