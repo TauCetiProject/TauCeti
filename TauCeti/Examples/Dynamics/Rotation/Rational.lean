@@ -115,11 +115,8 @@ theorem tendsto_integral_fourier_empiricalMeasure_nsmul_half {k : ℤ} (hk : Odd
       (fun n : ℕ ↦ n • ((1 / 2 : ℝ) : UnitAddCircle)) N : Measure UnitAddCircle)) atTop
       (𝓝 0) := by
   have hsum (N : ℕ) : ‖∑ n ∈ range (N + 1), (-1 : ℂ) ^ n‖ ≤ 1 := by
-    rw [geom_sum_eq (by norm_num), norm_div]
-    have : ‖(-1 : ℂ) ^ (N + 1) - 1‖ ≤ 2 := (norm_sub_le _ _).trans (by norm_num)
-    have h2 : ‖(-1 : ℂ) - 1‖ = 2 := by norm_num
-    rw [h2]
-    linarith
+    rw [neg_one_geom_sum]
+    split_ifs <;> simp
   refine squeeze_zero_norm (fun N ↦ ?_) tendsto_one_div_add_atTop_nhds_zero_nat
   rw [Probability.integral_empiricalMeasure (AddCircle.fourier k).continuous.stronglyMeasurable,
     norm_smul, norm_inv, Real.norm_natCast]
@@ -169,7 +166,7 @@ theorem convNum_half_succ (n : ℕ) : (1 / 2 : ℝ).convNum (n + 1) = 1 := by
 
 /-- The zeroth convergent error of `1/2` is `1/2`. -/
 theorem convErr_half_zero : (1 / 2 : ℝ).convErr 0 = 1 / 2 := by
-  rw [Real.convErr_def, Real.convDen_zero, Real.convNum_zero]
+  rw [Real.convErr_zero, Int.fract]
   norm_num [Int.floor_eq_iff]
 
 /-- The convergent errors of `1/2` after the zeroth vanish. -/
