@@ -126,15 +126,8 @@ theorem smoothTransitionIntegral_nonneg (t : ℝ) : 0 ≤ smoothTransitionIntegr
 theorem sub_one_le_smoothTransitionIntegral (t : ℝ) : t - 1 ≤ smoothTransitionIntegral t := by
   rcases le_total t 1 with h | h
   · linarith [smoothTransitionIntegral_nonneg t]
-  have hint (a b : ℝ) : IntervalIntegrable Real.smoothTransition MeasureTheory.volume a b :=
-    Real.smoothTransition.continuous.intervalIntegrable a b
-  have h1 : EqOn Real.smoothTransition (fun _ ↦ (1 : ℝ)) (uIcc 1 t) := fun s hs ↦ by
-    rw [uIcc_of_le h] at hs
-    exact Real.smoothTransition.one_of_one_le hs.1
-  rw [smoothTransitionIntegral,
-    ← intervalIntegral.integral_add_adjacent_intervals (hint 0 1) (hint 1 t),
-    intervalIntegral.integral_congr h1]
-  simpa using intervalIntegral.integral_nonneg zero_le_one fun s _ ↦ Real.smoothTransition.nonneg s
+  · rw [smoothTransitionIntegral_of_one_le h]
+    linarith [smoothTransitionIntegral_nonneg 1]
 
 /-- Since `ψ ≤ 1`, the primitive is at most `max t 0`. -/
 theorem smoothTransitionIntegral_le_max (t : ℝ) : smoothTransitionIntegral t ≤ max t 0 := by

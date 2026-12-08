@@ -31,6 +31,8 @@ The identity `dr(Z) = r` is the infinitesimal form of `r(ψ_s x) = e^s r(x)`.
 * `TauCeti.IsLiouvilleCompletion.contMDiffAt_liouvilleRadialCoordinate`,
   `TauCeti.IsLiouvilleCompletion.contMDiffOn_liouvilleRadialCoordinate`: the radial coordinate is
   smooth outside the Liouville domain.
+* `TauCeti.IsLiouvilleCompletion.contMDiff_comp_liouvilleRadialCoordinate`: a smooth function of
+  the radial coordinate that is constant for `r` near `1` is smooth on the whole completion.
 * `TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleRadialCoordinate_apply`: the Liouville field
   differentiates the radial coordinate to itself outside the Liouville domain, `dr(Z) = r`.
 
@@ -110,6 +112,26 @@ theorem contMDiffOn_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W
     (hZ : RoughForm.interior Z ω.val = α.val) :
     ContMDiffOn I 𝓘(ℝ) (⊤ : ℕ∞) (liouvilleRadialCoordinate Z W) Wᶜ :=
   fun _ hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ hx).contMDiffWithinAt
+
+/-- **A function of the radial coordinate that is constant near `W` is smooth.** On a completion
+of the Liouville domain `W`, let `φ` be a `Cⁿ` function that is constant on `[1, c]` for some
+`c > 1`. Then `φ ∘ r` is `Cⁿ` on the whole completion, although the radial coordinate `r` is only
+continuous along the boundary of `W`. -/
+theorem contMDiff_comp_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {φ : ℝ → ℝ} {n : ℕ∞} (hφ : ContDiff ℝ n φ) {c : ℝ}
+    (hc : 1 < c) (hφc : ∀ s ∈ Icc 1 c, φ s = φ 1) :
+    ContMDiff I 𝓘(ℝ) n (φ ∘ liouvilleRadialCoordinate Z W) := by
+  intro x
+  rcases lt_or_ge (liouvilleRadialCoordinate Z W x) c with hx | hx
+  · -- Near a point of `{r < c}` the function is the constant `φ 1`.
+    refine (contMDiffAt_const (c := φ 1)).congr_of_eventuallyEq ?_
+    filter_upwards [(isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ)
+      continuous_const).mem_nhds hx] with y hy
+    exact hφc _ ⟨one_le_liouvilleRadialCoordinate Z W y, le_of_lt hy⟩
+  · -- On the cylindrical end the radial coordinate is smooth.
+    have hxW : x ∉ W := (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hc.trans_le hx)
+    exact hφ.contMDiff.contMDiffAt.comp x
+      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hxW).of_le (by exact_mod_cast le_top))
 
 /-- **The Liouville field is `r ∂_r` on the cylindrical end.** Outside the Liouville domain, the
 Liouville field differentiates the radial coordinate to itself, `dr(Z) = r`. -/
