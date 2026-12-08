@@ -23,13 +23,13 @@ uniformly to a continuous map `v`. In McDuff–Salamon's proof of their Theorem 
 situation after a subsequence converging in `C⁰` has been extracted; this file passes from there
 to convergence in `C^ℓ` and to the limiting equation.
 
-**The local step.** Fix a preferred source chart at `x`, a point `z` of its source and a preferred
-target chart at a point `y` whose source contains `v z`. Assume that the chart data of the almost
+**The local step.** Fix a preferred source chart at `x`, a point `x₀` of its source and a preferred
+target chart at a point `y` whose source contains `v x₀`. Assume that the chart data of the almost
 complex structures and inhomogeneous terms converge in `C^ℓ` on the product of the two chart
 targets (hypotheses `hJt` and `hνt`) and that the weak chart differentials are eventually bounded
 in `Lᵖ` on patches with compact closure in the source chart target (hypothesis `hGrad`). Then
 `exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn` gives a ball of the
-source chart about the image of `z`, mapped by `v` and the late `u n` into the target chart, with
+source chart about the image of `x₀`, mapped by `v` and the late `u n` into the target chart, with
 eventual `W^(ℓ+1,p)` bounds on subsets with compact closure in that ball, `C^ℓ` regularity of the
 limit, the limiting weak equation and locally uniform convergence of the chart derivatives
 through order `ℓ`.
@@ -102,10 +102,10 @@ private theorem weak_equation_and_derivative_on_sourceChart
 manifold-target step). Suppose maps with a common source complex
 structure converge locally uniformly to a continuous map. Each map satisfies the weak equation
 on its open domain, and the domains eventually contain every compact subset of the source.
-Near any point `z` of the source of the preferred chart at `x`, work in that source chart and a
-preferred target chart at `y` containing the limit value at `z`. If the chart data converge in
+Near any point `x₀` of the source of the preferred chart at `x`, work in that source chart and a
+preferred target chart at `y` containing the limit value at `x₀`. If the chart data converge in
 `C^ℓ` and the weak chart differentials are eventually bounded in `Lᵖ` on patches with compact
-image in the chart, there is a common chart ball about the image of `z` with eventual uniform
+image in the chart, there is a common chart ball about the image of `x₀` with eventual uniform
 `W^(ℓ+1,p)` bounds on relatively compact subsets, convergence of derivatives through order `ℓ`,
 and the limiting weak equation.
 Here `2 < p < ∞` and `1 ≤ ℓ`. -/
@@ -122,7 +122,7 @@ theorem exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorph
     (hu : ∀ n, IsWeakPseudoholomorphicOn (J n) (ν n) p (u n) (U n))
     {du : ∀ n x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace I (u n x)}
     (hdu : ∀ n, HasWeakMFDerivOn I (u n) (du n) (U n))
-    (x : X) {z : X} (hz : z ∈ (chartAt ℂ x).source) (y : M) (hy : v z ∈ (chartAt H y).source)
+    (x : X) {x₀ : X} (hx₀ : x₀ ∈ (chartAt ℂ x).source) (y : M) (hy : v x₀ ∈ (chartAt H y).source)
     (hJt : let q := chartAt ℂ x
            let e := (chartAt H y).extendTrans I (Homeomorph.refl E)
            ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
@@ -148,33 +148,33 @@ theorem exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorph
                    p (volume.restrict W) ≤ B) :
     let q := chartAt ℂ x
     let e := (chartAt H y).extendTrans I (Homeomorph.refl E)
-    ∃ r > 0, closedBall (q z) r ⊆ q.target ∧
+    ∃ r > 0, closedBall (q x₀) r ⊆ q.target ∧
       ∃ K : Set E, IsCompact K ∧ K ⊆ e.target ∧
-        MapsTo (v ∘ q.symm) (closedBall (q z) r) (e.source ∩ e ⁻¹' K) ∧
-        (∀ᶠ n in atTop, MapsTo (u n ∘ q.symm) (closedBall (q z) r) (e.source ∩ e ⁻¹' K)) ∧
-        (∀ V : Set ℂ, IsCompact (closure V) → closure V ⊆ ball (q z) r →
+        MapsTo (v ∘ q.symm) (closedBall (q x₀) r) (e.source ∩ e ⁻¹' K) ∧
+        (∀ᶠ n in atTop, MapsTo (u n ∘ q.symm) (closedBall (q x₀) r) (e.source ∩ e ⁻¹' K)) ∧
+        (∀ V : Set ℂ, IsCompact (closure V) → closure V ⊆ ball (q x₀) r →
           ∃ B : ℝ≥0, ∀ᶠ n in atTop, eLpNormWkp p V (ℓ + 1) (e ∘ u n ∘ q.symm) ≤ B) ∧
-        ContDiffOn ℝ ℓ (e ∘ v ∘ q.symm) (ball (q z) r) ∧
-        IsWeakCauchyRiemannOn p (ball (q z) r) (J₀.chartField q e) (ν₀.chartTerm q e)
+        ContDiffOn ℝ ℓ (e ∘ v ∘ q.symm) (ball (q x₀) r) ∧
+        IsWeakCauchyRiemannOn p (ball (q x₀) r) (J₀.chartField q e) (ν₀.chartTerm q e)
           (e ∘ v ∘ q.symm) ∧
         ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
           (fun n ↦ iteratedFDeriv ℝ k (e ∘ u n ∘ q.symm))
-          (iteratedFDeriv ℝ k (e ∘ v ∘ q.symm)) atTop (ball (q z) r) := by
+          (iteratedFDeriv ℝ k (e ∘ v ∘ q.symm)) atTop (ball (q x₀) r) := by
   let q := chartAt ℂ x
   let ψ := chartAt H y
   let e := ψ.extendTrans I (Homeomorph.refl E)
   -- Choose a target ball of radius `ρ` in the chart target, then a source ball of radius `ε`
   -- whose closed half-ball the limit and all late maps send into the target half-ball `K`.
-  have hye : v z ∈ e.source := by simpa only [e, OpenPartialHomeomorph.extendTrans_source] using hy
+  have hye : v x₀ ∈ e.source := by simpa only [e, OpenPartialHomeomorph.extendTrans_source] using hy
   have hT : e.target = (extChartAt I y).target :=
     congrArg PartialEquiv.target (ψ.toPartialEquiv_extendTrans_refl I)
   obtain ⟨ρ, hρ, hρT⟩ := Metric.isOpen_iff.1 e.open_target _ (e.map_source hye)
   obtain ⟨ε, hε, hεq, hvK, hUK, hcv⟩ :=
-    exists_common_chart_ball_of_tendstoLocallyUniformly hv hconv hz hye
+    exists_common_chart_ball_of_tendstoLocallyUniformly hv hconv hx₀ hye
       (half_pos hρ)
-  let K := closedBall (e (v z)) (ρ / 2)
-  let W : Opens ℂ := ⟨ball (q z) (ε / 2), isOpen_ball⟩
-  let C := closedBall (q z) (ε / 2)
+  let K := closedBall (e (v x₀)) (ρ / 2)
+  let W : Opens ℂ := ⟨ball (q x₀) (ε / 2), isOpen_ball⟩
+  let C := closedBall (q x₀) (ε / 2)
   have hCq : C ⊆ q.target := (closedBall_subset_ball (half_lt_self hε)).trans hεq
   have hKe : K ⊆ e.target := (closedBall_subset_ball (half_lt_self hρ)).trans hρT
   have hWcl : closure (W : Set ℂ) ⊆ C := closure_ball_subset_closedBall
@@ -190,9 +190,9 @@ theorem exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorph
   have hTail (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
   have hShift := tendsto_add_atTop_nat N
   -- Cutoffs into the two chart targets that are the identity on `W` and on `K`.
-  obtain ⟨c, hc, hcε, hcId, -⟩ := exists_contDiff_cutoff_self (q z)
+  obtain ⟨c, hc, hcε, hcId, -⟩ := exists_contDiff_cutoff_self (q x₀)
     (half_pos hε) (half_lt_self hε)
-  obtain ⟨d, hd, hdρ, hdId, -⟩ := exists_contDiff_cutoff_self (e (v z))
+  obtain ⟨d, hd, hdρ, hdId, -⟩ := exists_contDiff_cutoff_self (e (v x₀))
     (half_pos hρ) (half_lt_self hρ)
   -- The tail maps satisfy the planar weak equation on `W`, with complex-structure data.
   have hChart (n : ℕ) := weak_equation_and_derivative_on_sourceChart
