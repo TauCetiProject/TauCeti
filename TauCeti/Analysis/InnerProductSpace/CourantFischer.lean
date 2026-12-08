@@ -50,6 +50,8 @@ form domination and Weyl's perturbation bound.
 * `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry` and
   `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry'`: eigenvalue bounds for a
   symmetric compression along a linear isometry.
+* `LinearMap.IsSymmetric.eigenvalues_mem_of_isometry`: the eigenvalues of such a compression lie
+  in every order-connected set that contains the eigenvalues of the operator.
 
 ## References
 
@@ -657,6 +659,17 @@ theorem eigenvalues_le_eigenvalues_of_isometry' (hT : T.IsSymmetric) (hS : S.IsS
   calc _ ≤ RCLike.re ⟪T (ι x), ι x⟫_𝕜 := hVlow _ hxW (by simpa using hx1)
     _ = RCLike.re ⟪S x, x⟫_𝕜 := congrArg RCLike.re (hST x).symm
     _ ≤ _ := hxle
+
+/-- The eigenvalues of a compression of a symmetric operator `T` along a linear isometry lie in
+every order-connected set `I` that contains the eigenvalues of `T`. -/
+theorem eigenvalues_mem_of_isometry (hT : T.IsSymmetric) (hS : S.IsSymmetric)
+    (hE : finrank 𝕜 E = n) (hF : finrank 𝕜 F = m) (ι : F →ₗᵢ[𝕜] E)
+    (hST : ∀ x, ⟪S x, x⟫_𝕜 = ⟪T (ι x), ι x⟫_𝕜) {I : Set ℝ} [I.OrdConnected]
+    (hI : ∀ l, hT.eigenvalues hE l ∈ I) (k : Fin m) : hS.eigenvalues hF k ∈ I := by
+  have hmn : m ≤ n := hF ▸ hE ▸ ι.toLinearMap.finrank_le_finrank_of_injective ι.injective
+  exact I.Icc_subset (hI _) (hI _)
+    ⟨hT.eigenvalues_le_eigenvalues_of_isometry' hS hE hF ι hST hmn k,
+      hT.eigenvalues_le_eigenvalues_of_isometry hS hE hF ι hST hmn k⟩
 
 end LinearMap.IsSymmetric
 
