@@ -116,7 +116,9 @@ private theorem exists_forall_exists_of_mul_of_eulerClass
     SeminormedAddCommGroup.toAddCommGroup
   let _ (b : ComplexProjectiveSpace n) :
       Module ℝ (AssociatedBundle Circle (MapFiber (mk n)) ℂ b) := NormedSpace.toModule
-  -- Restate the claim for Thom classes read with these fibres.
+  -- Restate the claim, so that the Thom class and its Euler class are elaborated with these fibre
+  -- instances rather than the bundle's default ones. The two are definitionally equal, which is
+  -- what `key u hu` checks, but the Gysin sequence below only elaborates in this form.
   suffices key : ∀ u : (thomPair ℂ (AssociatedBundle Circle (MapFiber (mk n)) ℂ)).singularCohomology
       (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ ℂ),
       IsThomClass ℂ (AssociatedBundle Circle (MapFiber (mk n)) ℂ) u →
@@ -138,9 +140,10 @@ private theorem exists_forall_exists_of_mul_of_eulerClass
   generalize eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) ℂ
     (AssociatedBundle Circle (MapFiber (mk n)) ℂ) (finrank ℝ ℂ) u = e at hex ⊢
   clear hu u
-  -- Read `e`, of degree `finrank ℝ ℂ = 2`, as a class of the degree `2 * 1` of the summand of index
-  -- one of the even cohomology ring.
-  have hd : finrank ℝ ℂ = 2 := Complex.finrank_real_complex
+  -- Substitute the degree `finrank ℝ ℂ = 2 * 1` of `e`, so that `e` becomes a class of `H K n 1`,
+  -- the summand of index one of the even cohomology ring. The class itself is unchanged, so the
+  -- spanning transfer back to the Euler class is the identity.
+  have hd : finrank ℝ ℂ = 2 * 1 := Complex.finrank_real_complex
   revert e hex
   generalize finrank ℝ ℂ = d at hd ⊢
   subst hd
@@ -202,13 +205,6 @@ private theorem exists_forall_span_of_one_pow_apply_eq_top :
     ∃ e : H K n 1, ∀ i, Submodule.span K
       {(DirectSum.of (fun i ↦ (H K n i : Type)) 1 e ^ i) i} = ⊤ := by
   -- The complex orientation of the Hopf line gives it a Thom class.
-  let _ (b : ComplexProjectiveSpace n) :
-      AddCommGroup (AssociatedBundle Circle (MapFiber (mk n)) ℂ b) :=
-    SeminormedAddCommGroup.toAddCommGroup
-  let _ (b : ComplexProjectiveSpace n) :
-      Module ℝ (AssociatedBundle Circle (MapFiber (mk n)) ℂ b) := NormedSpace.toModule
-  let _ (b : ComplexProjectiveSpace n) :
-      Module ℂ (AssociatedBundle Circle (MapFiber (mk n)) ℂ b) := NormedSpace.toModule
   obtain ⟨u, hu⟩ := VectorBundleOrientation.exists_isThomClass (F := ℂ)
     (E := AssociatedBundle Circle (MapFiber (mk n)) ℂ)
     (by simp [Complex.finrank_real_complex]) (VectorBundleOrientation.complex ℂ _) K
