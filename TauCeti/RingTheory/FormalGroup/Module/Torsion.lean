@@ -71,14 +71,6 @@ abbrev TorsionAlgebra (ρ : FormalModule O F) (a : O) : Type _ :=
 
 variable (ρ : FormalModule O F)
 
-/-- If `a` divides `b`, the action series `[a]` divides `[b]`: `[c a] = [c]([a])`, and `[c]` has
-zero constant coefficient. -/
-theorem act_dvd_act_of_dvd {a b : O} (h : a ∣ b) :
-    (ρ.act a).toPowerSeries ∣ (ρ.act b).toPowerSeries := by
-  obtain ⟨c, rfl⟩ := h
-  rw [mul_comm, act_mul_toPowerSeries]
-  exact dvd_subst_of_constantCoeff_eq_zero (ρ.act a).hasSubst (ρ.act c).zero_constantCoeff
-
 namespace TorsionAlgebra
 
 /-- For `a ∣ b`, the quotient map `R⟦X⟧ ⧸ ([b]) → R⟦X⟧ ⧸ ([a])`, the algebra map of the inclusion
@@ -90,19 +82,18 @@ def factor {a b : O} (h : a ∣ b) : ρ.TorsionAlgebra b →ₐ[R] ρ.TorsionAlg
 theorem factor_mk {a b : O} (h : a ∣ b) (f : R⟦X⟧) :
     factor ρ h (Ideal.Quotient.mk _ f) = Ideal.Quotient.mk _ f := (rfl)
 
-theorem factor_surjective {a b : O} (h : a ∣ b) : Function.Surjective (factor ρ h) := by
-  intro x
-  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact ⟨Ideal.Quotient.mk _ f, rfl⟩
+theorem factor_surjective {a b : O} (h : a ∣ b) : Function.Surjective (factor ρ h) :=
+  Ideal.Quotient.factor_surjective <|
+    Ideal.span_singleton_le_span_singleton.mpr (ρ.act_dvd_act_of_dvd h)
 
 @[simp]
 theorem factor_refl (a : O) : factor ρ (dvd_refl a) = AlgHom.id R _ :=
-  Ideal.Quotient.algHom_ext _ (AlgHom.ext fun _ ↦ (rfl))
+  Ideal.Quotient.factorₐ_refl _
 
 @[simp]
 theorem factor_comp_factor {a b c : O} (hab : a ∣ b) (hbc : b ∣ c) :
     (factor ρ hab).comp (factor ρ hbc) = factor ρ (hab.trans hbc) :=
-  Ideal.Quotient.algHom_ext _ (AlgHom.ext fun _ ↦ (rfl))
+  Ideal.Quotient.factorₐ_comp _ _ _
 
 /-- The counit `R⟦X⟧ ⧸ ([a]) → R`, `X ↦ 0`: the algebra map of the zero section of `F[a]`. It is
 well defined because `[a]` has zero constant coefficient. -/
@@ -126,8 +117,8 @@ theorem counit_comp_factor {a b : O} (h : a ∣ b) :
 `F[a b]` to `F[a]`. It is well defined because `[a]([b]) = [a b]`. -/
 def actMap (a b : O) : ρ.TorsionAlgebra a →ₐ[R] ρ.TorsionAlgebra (a * b) :=
   Ideal.quotientMapₐ _ (substAlgHom (ρ.act b).hasSubst) <| by
-    rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap,
-      coe_substAlgHom, ← act_mul_toPowerSeries]
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, coe_substAlgHom,
+      ← act_mul_toPowerSeries]
     exact Ideal.mem_span_singleton_self _
 
 @[simp]
@@ -165,11 +156,8 @@ variable {ρ} {τ : FormalModule O G} {υ : FormalModule O H}
 defined because `[a]_G(f) = f([a]_F)`. -/
 def torsionAlgebraMap (f : ρ.Hom τ) (a : O) : τ.TorsionAlgebra a →ₐ[R] ρ.TorsionAlgebra a :=
   Ideal.quotientMapₐ _ (substAlgHom f.hasSubst) <| by
-    rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap,
-      coe_substAlgHom, Ideal.mem_span_singleton]
-    have h := congrArg FormalGroupHom.toPowerSeries (f.comp_act a)
-    rw [FormalGroupHom.comp_toPowerSeries, FormalGroupHom.comp_toPowerSeries] at h
-    rw [← h]
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, coe_substAlgHom,
+      Ideal.mem_span_singleton, ← f.comp_act_toPowerSeries]
     exact dvd_subst_of_constantCoeff_eq_zero (ρ.act a).hasSubst f.zero_constantCoeff
 
 @[simp]
@@ -207,10 +195,8 @@ theorem torsionAlgebraMap_comp_actMap (f : ρ.Hom τ) (a b : O) :
     (f.torsionAlgebraMap (a * b)).comp (TorsionAlgebra.actMap τ a b) =
       (TorsionAlgebra.actMap ρ a b).comp (f.torsionAlgebraMap a) :=
   Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun g ↦ by
-    have h := congrArg FormalGroupHom.toPowerSeries (f.comp_act b)
-    rw [FormalGroupHom.comp_toPowerSeries, FormalGroupHom.comp_toPowerSeries] at h
     simp [subst_comp_subst_apply (τ.act b).hasSubst f.hasSubst,
-      subst_comp_subst_apply f.hasSubst (ρ.act b).hasSubst, h]
+      subst_comp_subst_apply f.hasSubst (ρ.act b).hasSubst, f.comp_act_toPowerSeries]
 
 end Hom
 
@@ -219,26 +205,7 @@ end Hom
 section Height
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsLocalRing R] {π : O} {h : ℕ}
-
-/-- At finite height `h`, the reduction of `[π ^ m]` modulo the maximal ideal has order
-`q ^ (h m)`, where `q` is the residue cardinality of `O`. -/
-theorem order_map_residue_act_pow (hπ : Irreducible π) (hρ : ρ.height = h) (m : ℕ) :
-    ((ρ.act (π ^ m)).toPowerSeries.map (residue R)).order =
-      (Nat.card (ResidueField O) ^ (h * m) : ℕ) := by
-  have hord := (ρ.height_eq_natCast_iff hπ).mp hρ
-  have hpow := ρ.specialFiber.order_act_pow π m
-  simp only [specialFiber_act, FormalGroupHom.map_toPowerSeries] at hord hpow
-  rw [hpow, hord, pow_mul]
-  norm_cast
-
-/-- At finite height, the reduction of `[π ^ m]` modulo the maximal ideal is nonzero. -/
-theorem map_residue_act_pow_ne_zero (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
-    (ρ.act (π ^ m)).toPowerSeries.map (residue R) ≠ 0 := by
-  obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
-  rw [ne_eq, ← order_eq_top, ρ.order_map_residue_act_pow hπ hh.symm m]
-  exact ENat.natCast_ne_top _
-
-variable [IsAdicComplete (maximalIdeal R) R]
+  [IsAdicComplete (maximalIdeal R) R]
 
 /-- At finite height, the distinguished factor of `[π ^ m]` in Weierstrass preparation has
 degree `q ^ (h m)`. -/
@@ -279,22 +246,24 @@ end TorsionAlgebra
 ring `R`. -/
 theorem free_torsionAlgebra_pow (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
     Module.Free R (ρ.TorsionAlgebra (π ^ m)) :=
-  .of_basis (TorsionAlgebra.powerBasis ρ hπ hρ m).basis
+  free_quotient_of_map_residue_ne_zero (ρ.map_residue_act_pow_ne_zero hπ hρ m)
 
 /-- At finite height, the `π ^ m`-torsion algebra is a finite module over the complete local
 ring `R`. -/
 theorem finite_torsionAlgebra_pow (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
     Module.Finite R (ρ.TorsionAlgebra (π ^ m)) :=
-  (TorsionAlgebra.powerBasis ρ hπ hρ m).finite
+  (isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit
+    (ρ.map_residue_act_pow_ne_zero hπ hρ m)).finite_quotient
 
 /-- **Rank of the torsion of a formal module.** Over a complete local ring, the `π ^ m`-torsion
-algebra `R⟦X⟧ ⧸ ([π ^ m])` of a formal module of height `h` is free of rank `q ^ (h m)`, where
-`q` is the residue cardinality of `O`. -/
+algebra `R⟦X⟧ ⧸ ([π ^ m])` of a formal module of height `h` has finrank `q ^ (h m)`, where
+`q` is the residue cardinality of `O`. It is free (`TauCeti.FormalModule.free_torsionAlgebra_pow`),
+with power basis `TauCeti.FormalModule.TorsionAlgebra.powerBasis`. -/
 theorem finrank_torsionAlgebra_pow (hπ : Irreducible π) (hρ : ρ.height = h) (m : ℕ) :
     Module.finrank R (ρ.TorsionAlgebra (π ^ m)) = Nat.card (ResidueField O) ^ (h * m) := by
   have hρ' : ρ.height ≠ ⊤ := hρ ▸ ENat.natCast_ne_top h
-  rw [(TorsionAlgebra.powerBasis ρ hπ hρ' m).finrank, TorsionAlgebra.powerBasis_dim, hρ,
-    ENat.toNat_natCast]
+  rw [finrank_quotient_eq_toNat_order_map (ρ.map_residue_act_pow_ne_zero hπ hρ' m),
+    ρ.order_map_residue_act_pow hπ hρ m, ENat.toNat_natCast]
 
 end Height
 
