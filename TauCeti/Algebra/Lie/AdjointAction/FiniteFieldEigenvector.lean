@@ -53,11 +53,8 @@ theorem exists_ne_zero_mul_sub_mul_eq_mul {D K : Type*} [Ring D] [Field K]
   obtain ⟨x, hx⟩ := hx
   have : Nontrivial D := nontrivial_of_ne _ _ hx
   -- If `K` is infinite, then `Nat.card K = 0` and `hq` says that `u = 1` is central.
-  have : Finite K := by
-    by_contra hK
-    have := not_finite_iff_infinite.mp hK
-    rw [Nat.card_eq_zero_of_infinite, pow_zero] at hq
-    exact hx (by rw [← hq, one_mul, mul_one])
+  have : Finite K := not_infinite_iff_finite.mp fun _ => hx (by
+    rw [← hq, Nat.card_eq_zero_of_infinite, pow_zero, one_mul, mul_one])
   have := Fintype.ofFinite K
   obtain ⟨p, hchar, k, hp, hcard⟩ := FiniteField.card' K
   have := Fact.mk hp
@@ -73,10 +70,8 @@ theorem exists_ne_zero_mul_sub_mul_eq_mul {D K : Type*} [Ring D] [Field K]
     simp only [L, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.coe_lmul_eq_mul,
       LinearMap.mul_apply', LinearMap.mulLeft_apply]
   have hcomm : ∀ c, Commute ((L.comp ι) c) δ := fun c => by
-    have h := (hu c).map L
-    rw [hL, hL] at h
-    rw [RingHom.comp_apply, hL, hδL]
-    exact h.sub_right (LinearMap.commute_mulLeft_right (ι c) u)
+    rw [RingHom.comp_apply, hδL, ← hL u]
+    exact ((hu c).map L).sub_right (by rw [hL]; exact LinearMap.commute_mulLeft_right (ι c) u)
   let φ : K[X] →+* Module.End ℤ D := eval₂RingHom' (L.comp ι) δ hcomm
   have hφX : φ X = δ := by simp only [φ, eval₂RingHom'_apply, eval₂_X]
   have hφ : ∀ y, φ X y = u * y - y * u := fun y => by
