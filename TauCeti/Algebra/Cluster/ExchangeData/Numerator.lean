@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeData.Basic
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 
 import Mathlib.Algebra.BigOperators.Intervals

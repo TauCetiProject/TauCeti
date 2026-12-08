@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Mutation of cluster degrees
@@ -50,14 +51,11 @@ theorem degreeMutation_apply (A : ExchangeMatrix row) (k : K)
     (g : (I →₀ ℤ) →ₗ[ℤ] H) (a : I →₀ ℤ) :
     A.degreeMutation k g a =
       g (Finsupp.equivFunOnFinite.symm (matrixMutationLeft row A.matrix k 1 *ᵥ (a : I → ℤ))) := by
-  rw [degreeMutation, LinearMap.comp_apply]
+  rw [degreeMutation, LinearMap.comp_apply, Matrix.toLin_basisSingleOne_apply]
   refine congrArg g ?_
-  apply Finsupp.ext
-  intro i
-  have h := Matrix.repr_toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
-    (matrixMutationLeft row A.matrix k 1) a
-  simpa only [Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply,
-    Finsupp.coe_equivFunOnFinite_symm] using congrFun h i
+  apply Finsupp.basisSingleOne.equivFun.injective
+  simp only [LinearEquiv.apply_symm_apply, Module.Basis.equivFun_apply,
+    Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply, Finsupp.coe_equivFunOnFinite_symm]
 
 omit [DecidableEq K] in
 /-- On a basis exponent, degree transport reads the corresponding column of the left factor. -/
@@ -105,8 +103,9 @@ theorem degreeMutation_dividedColumn_eq_zero (A : ExchangeMatrix row) (k : K)
     (j : K) :
     A.degreeMutation k g
         (Finsupp.equivFunOnFinite.symm fun i ↦ (A.mutation k).matrix i j / r j) = 0 := by
-  rw [degreeMutation_apply, Finsupp.coe_equivFunOnFinite_symm,
-    A.matrixMutationLeft_mulVec_dividedColumn r hr hdvd]
+  rw [degreeMutation_apply, Finsupp.coe_equivFunOnFinite_symm, mutation_matrix,
+    matrixMutationLeft_mulVec_dividedColumn r hr hdvd k j (A.matrix_row_self k)]
+  -- Use the linear equivalence so that addition and scalar multiplication pass through it.
   let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ I).symm
   have he (v : I → ℤ) : Finsupp.equivFunOnFinite.symm v = e v := by
     ext i
@@ -178,6 +177,7 @@ theorem degreeMutationWord_cons (A : ExchangeMatrix row) (g : (I →₀ ℤ) →
   (rfl)
 
 /-- Transport along a concatenation uses the exchange matrix at the end of the first word. -/
+@[simp]
 theorem degreeMutationWord_append (A : ExchangeMatrix row) (g : (I →₀ ℤ) →ₗ[ℤ] H) (w v : List K) :
     A.degreeMutationWord g (w ++ v) =
       (A.mutationWord w).degreeMutationWord (A.degreeMutationWord g w) v := by

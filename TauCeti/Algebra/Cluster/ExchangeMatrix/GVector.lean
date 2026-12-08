@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Grading
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Principal
 
+import TauCeti.LinearAlgebra.Matrix.ToLin
+
 /-!
 # Principal g-vectors
 
@@ -49,19 +51,18 @@ theorem principalDegree_nil :
 theorem principalDegree_append_singleton (w : List K) (k : K) :
     B.principalDegree (w ++ [k]) =
       (B.principalExtension.mutationWord w).degreeMutation k (B.principalDegree w) := by
-  simp [principalDegree, degreeMutationWord_append]
+  simp [principalDegree]
 
 /-- At every word the degree of a principal frozen coordinate is its original degree. -/
 @[simp]
 theorem principalDegree_single_inr (w : List K) (j : K) :
     B.principalDegree w (Finsupp.single (Sum.inr j) 1) = -(B.matrix.col j) := by
   rw [principalDegree, degreeMutationWord_single_of_notMem_range]
-  · ext i
-    have h := congrFun (Matrix.repr_toLin Finsupp.basisSingleOne (Pi.basisFun ℤ K)
-      (fromCols (1 : Matrix K K ℤ) (-B.matrix)) (Finsupp.single (Sum.inr j) 1)) i
-    simpa only [Pi.basisFun_repr, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply,
+  · rw [Matrix.toLin_basisSingleOne_apply]
+    ext i
+    simp only [Pi.basisFun_equivFun, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
       Finsupp.single_eq_pi_single, Matrix.mulVec_single_one, Matrix.col_apply,
-      Matrix.fromCols_apply_inr, Matrix.neg_apply, Pi.neg_apply] using h
+      Matrix.fromCols_apply_inr, Matrix.neg_apply, Pi.neg_apply]
   · rintro ⟨i, hi⟩
     exact Sum.inl_ne_inr hi
 
@@ -102,11 +103,12 @@ theorem gMatrix_nil : B.gMatrix [] = 1 := by
 theorem principalDegree_apply_equivFunOnFinite_symm (w : List K) (v : K ⊕ K → ℤ) :
     B.principalDegree w (Finsupp.equivFunOnFinite.symm v) =
       fromCols (B.gMatrix w) (-B.matrix) *ᵥ v := by
-  funext i
-  simpa only [B.toMatrix_principalDegree, Pi.basisFun_repr, Finsupp.basisSingleOne_repr,
-    LinearEquiv.refl_apply, Finsupp.coe_equivFunOnFinite_symm] using
-    (congrFun (LinearMap.toMatrix_mulVec_repr Finsupp.basisSingleOne (Pi.basisFun ℤ K)
-      (B.principalDegree w) (Finsupp.equivFunOnFinite.symm v)) i).symm
+  have h := Matrix.toLin_basisSingleOne_apply
+    (LinearMap.toMatrix Finsupp.basisSingleOne (Pi.basisFun ℤ K) (B.principalDegree w))
+    (Pi.basisFun ℤ K) (Finsupp.equivFunOnFinite.symm v)
+  rw [Matrix.toLin_toMatrix, B.toMatrix_principalDegree] at h
+  simpa only [Pi.basisFun_equivFun, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
+    Finsupp.coe_equivFunOnFinite_symm] using h
 
 /-- The principal degree map annihilates each extended exchange column at every word. -/
 theorem principalDegree_column_eq_zero (w : List K) (j : K) :
@@ -124,7 +126,7 @@ theorem principalDegree_column_eq_zero (w : List K) (j : K) :
 
 /-- The mutable exchange matrix and the principal c- and g-matrices satisfy
 `Gₜ Bₜ = B₀ Cₜ` along every word. -/
-theorem gMatrix_mul_mutationWord_eq (w : List K) :
+theorem gMatrix_mul_mutationWord_matrix_eq (w : List K) :
     B.gMatrix w * (B.mutationWord w).matrix = B.matrix * B.cMatrix w := by
   have hzero : fromCols (B.gMatrix w) (-B.matrix) *
       (B.principalExtension.mutationWord w).matrix = 0 := by
