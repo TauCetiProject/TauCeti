@@ -652,10 +652,11 @@ theorem tendsto_addConvolutionL_comp_inv_smul [CompleteSpace V] (hp : p ≠ ∞)
   (tendsto_integral_comp_inv_smul_smul_translateLp hp hk f).congr fun _ ↦
     (addConvolutionL_toL1_eq_integral_smul_translateLp hp _ f).symm
 
-/-- **Dilations of an integrable kernel form an approximate identity**, read on functions. For an
-integrable real or complex kernel `k`, `1 ≤ p < ∞` and `f ∈ Lᵖ(μ; V)` with `V` a Banach space, the
-classical convolutions `k_ε ⋆ f` of `f` with the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge to
-`(∫ k) • f` in `Lᵖ` as `ε → 0⁺`. -/
+/-- **Convolutions with dilations of an integrable kernel converge to `(∫ k) • f`**, read on
+functions. Let `μ` be an additive Haar measure on the finite-dimensional real normed space `E`. For
+an integrable real or complex kernel `k`, `1 ≤ p < ∞` and `f ∈ Lᵖ(μ; V)` with `V` a Banach space,
+the classical convolutions `k_ε ⋆ f` of `f` with the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge
+to `(∫ k) • f` in `Lᵖ` as `ε → 0⁺`; for a kernel of integral one, this limit is `f`. -/
 theorem tendsto_eLpNorm_convolution_comp_inv_smul_sub [CompleteSpace V] (hp : p ≠ ∞) {k : E → 𝕜}
     (hk : Integrable k μ) {f : E → V} (hf : MemLp f p μ) :
     Tendsto (fun ε : ℝ ↦ eLpNorm ((fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f -
