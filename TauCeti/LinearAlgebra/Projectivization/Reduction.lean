@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Reduction of projective points modulo the maximal ideal of a valuation ring
@@ -67,6 +68,34 @@ theorem IsUnit.residue_comp_ne_zero {R ι : Type*} [CommRing R] [IsLocalRing R] 
 
 namespace Projectivization
 
+/-- **Primitive integral representatives are unique up to a unit.** Two vectors over `R`, each
+with a unit coordinate, define the same point of `ℙ(K^ι)` exactly when they differ by a unit
+of `R`. -/
+theorem mk_algebraMap_comp_eq_mk_iff {R K ι : Type*} [CommRing R] [Nontrivial R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {y y' : ι → R} {i i' : ι} (hi : IsUnit (y i))
+    (hi' : IsUnit (y' i')) :
+    mk K (algebraMap R K ∘ y) (hi.algebraMap_comp_ne_zero) =
+        mk K (algebraMap R K ∘ y') (hi'.algebraMap_comp_ne_zero) ↔
+      ∃ u : Rˣ, u • y' = y := by
+  rw [mk_eq_mk_iff']
+  constructor
+  · rintro ⟨a, ha⟩
+    -- Comparing the unit coordinate `i'` shows that `a` is the image of `b = y i' * (y' i')⁻¹`.
+    set b := y i' * ↑hi'.unit⁻¹
+    have hab : a = algebraMap R K b := by
+      have h := congrFun ha i'
+      simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at h
+      have hu : algebraMap R K (y' i') * algebraMap R K ↑hi'.unit⁻¹ = 1 := by
+        rw [← map_mul, IsUnit.mul_val_inv, map_one]
+      simp only [b, map_mul, ← h, mul_assoc, hu, mul_one]
+    have hy : y = b • y' := funext fun l ↦ FaithfulSMul.algebraMap_injective R K (by
+      simpa [hab] using (congrFun ha l).symm)
+    have hbu : IsUnit b := isUnit_of_mul_isUnit_left (by simpa [hy] using hi)
+    exact ⟨hbu.unit, hy.symm⟩
+  · rintro ⟨u, rfl⟩
+    refine ⟨algebraMap R K u, funext fun l ↦ ?_⟩
+    simp [Units.smul_def]
+
 variable {R K ι : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K]
   [IsFractionRing R K]
 
@@ -78,16 +107,13 @@ theorem exists_isUnit_mk_algebraMap_comp_eq [Finite ι] (P : ℙ K (ι → K)) :
       mk K (algebraMap R K ∘ y) (hi.algebraMap_comp_ne_zero) = P := by
   induction P using Projectivization.ind with
   | h x hx =>
-  set v := ValuationRing.valuation R K
+  have := Fintype.ofFinite ι
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-  have : Nonempty ι := ⟨j⟩
-  obtain ⟨i, hi⟩ := Finite.exists_max fun l ↦ v (x l)
-  have hxi : x i ≠ 0 := fun h ↦ hj <| (map_eq_zero v).mp <|
-    le_antisymm (by simpa [h] using hi j) zero_le
-  -- Each `x l / x i` has valuation at most one, so it is the image of an element of `R`.
-  have hint (l : ι) : ∃ a : R, algebraMap R K a = x l / x i := by
-    rw [← ValuationRing.mem_integer_iff, Valuation.mem_integer_iff, map_div₀]
-    exact div_le_one_of_le₀ (hi l) zero_le
+  obtain ⟨i, -, hxi, hdiv⟩ :=
+    (ValuationRing.valuation R K).valuationSubring.exists_ne_zero_and_div_mem (s := .univ)
+      ⟨j, Finset.mem_univ _, hj⟩
+  have hint (l : ι) : ∃ a : R, algebraMap R K a = x l / x i :=
+    (ValuationRing.mem_integer_iff R K _).mp (hdiv l (Finset.mem_univ _))
   choose y hy using hint
   have hyx : algebraMap R K ∘ y = (x i)⁻¹ • x := by
     ext l
@@ -96,40 +122,6 @@ theorem exists_isUnit_mk_algebraMap_comp_eq [Finite ι] (P : ℙ K (ι → K)) :
   refine ⟨y, i, hyi ▸ isUnit_one, ?_⟩
   rw [mk_eq_mk_iff']
   exact ⟨(x i)⁻¹, hyx.symm⟩
-
-/-- **Primitive integral representatives are unique up to a unit.** Two vectors over `R`, each
-with a unit coordinate, define the same point of `ℙ(K^ι)` exactly when they differ by a unit
-of `R`. -/
-theorem mk_algebraMap_comp_eq_mk_iff {y y' : ι → R} {i i' : ι} (hi : IsUnit (y i))
-    (hi' : IsUnit (y' i')) :
-    mk K (algebraMap R K ∘ y) (hi.algebraMap_comp_ne_zero) =
-        mk K (algebraMap R K ∘ y') (hi'.algebraMap_comp_ne_zero) ↔
-      ∃ u : Rˣ, u • y' = y := by
-  rw [mk_eq_mk_iff']
-  constructor
-  · rintro ⟨a, ha⟩
-    -- If `a • y' = y` over `K` with `a = b` or `a⁻¹ = b` integral, then `b` is a unit of `R`.
-    have key {z z' : ι → R} {j : ι} (b : R) (hz : IsUnit (z j))
-        (hb : algebraMap R K ∘ z = algebraMap R K b • algebraMap R K ∘ z') :
-        ∃ u : Rˣ, z = (u : R) • z' := by
-      have hz' : z = b • z' := funext fun l ↦ IsFractionRing.injective R K (by
-        simpa using congrFun hb l)
-      have hbz : IsUnit (b * z' j) := by
-        rw [hz'] at hz
-        simpa using hz
-      exact ⟨(isUnit_of_mul_isUnit_left hbz).unit, hz'⟩
-    obtain ⟨b, hb⟩ | ⟨b, hb⟩ := ValuationRing.isInteger_or_isInteger R a
-    · obtain ⟨u, hu⟩ := key b hi (by rw [hb, ha])
-      exact ⟨u, hu.symm⟩
-    · have ha0 : a ≠ 0 := by
-        rintro rfl
-        exact hi.algebraMap_comp_ne_zero (by rw [← ha, zero_smul])
-      obtain ⟨u, hu⟩ := key b hi' (by rw [hb, ← ha, smul_smul, inv_mul_cancel₀ ha0, one_smul])
-      refine ⟨u⁻¹, ?_⟩
-      rw [hu, ← Units.smul_def, inv_smul_smul]
-  · rintro ⟨u, rfl⟩
-    refine ⟨algebraMap R K u, funext fun l ↦ ?_⟩
-    simp [Units.smul_def]
 
 variable (R) in
 /-- **Reduction of projective points.** The point of `ℙ(k^ι)`, for `k` the residue field of `R`,
@@ -153,6 +145,14 @@ theorem reduction_mk [Finite ι] {y : ι → R} {i : ι} (hi : IsUnit (y i)) :
   refine ⟨Units.map (residue R : R →* ResidueField R) u, funext fun l ↦ ?_⟩
   simp [← hu, Units.smul_def]
 
+/-- A variant of `Projectivization.reduction_mk` for a representative `x` that equals the image
+of a primitive integral vector `y`. -/
+theorem reduction_mk_of_eq [Finite ι] {x : ι → K} (hx : x ≠ 0) {y : ι → R} {i : ι}
+    (hi : IsUnit (y i)) (h : algebraMap R K ∘ y = x) :
+    reduction R (mk K x hx) = mk _ (residue R ∘ y) hi.residue_comp_ne_zero := by
+  subst h
+  exact reduction_mk hi
+
 /-- Reduction of projective points is surjective. -/
 theorem reduction_surjective [Finite ι] :
     Function.Surjective (reduction R : ℙ K (ι → K) → ℙ (ResidueField R) (ι → ResidueField R)) := by
@@ -173,12 +173,7 @@ theorem reduction_surjective [Finite ι] :
 @[simp]
 theorem reduction_mk_one_zero :
     reduction R (mk K ![1, 0] (by simp)) = mk (ResidueField R) ![1, 0] (by simp) := by
-  have hP : mk K ![1, 0] (by simp) = mk K (algebraMap R K ∘ ![1, 0])
-      (IsUnit.algebraMap_comp_ne_zero (i := 0) (by simp)) := by
-    congr 1
-    ext l
-    fin_cases l <;> simp
-  rw [hP, reduction_mk (i := 0) (by simp)]
+  rw [reduction_mk_of_eq _ (y := ![1, 0]) (i := 0) (by simp) (by ext l; fin_cases l <;> simp)]
   congr 1
   ext l
   fin_cases l <;> simp
@@ -188,12 +183,7 @@ theorem reduction_mk_one_zero :
 theorem reduction_mk_algebraMap_one (a : R) :
     reduction R (mk K ![algebraMap R K a, 1] (by simp)) =
       mk (ResidueField R) ![residue R a, 1] (by simp) := by
-  have hP : mk K ![algebraMap R K a, 1] (by simp) = mk K (algebraMap R K ∘ ![a, 1])
-      (IsUnit.algebraMap_comp_ne_zero (i := 1) (by simp)) := by
-    congr 1
-    ext l
-    fin_cases l <;> simp
-  rw [hP, reduction_mk (i := 1) (by simp)]
+  rw [reduction_mk_of_eq _ (y := ![a, 1]) (i := 1) (by simp) (by ext l; fin_cases l <;> simp)]
   congr 1
   ext l
   fin_cases l <;> simp
@@ -216,13 +206,13 @@ theorem reduction_mk_one_eq_mk_one_zero_iff (x : K) :
     -- `b` is not a unit, since otherwise `x = b⁻¹` would be integral.
     have hb' : ¬IsUnit b := fun hbu ↦ hx ⟨(hbu.unit⁻¹ : Rˣ), by
       rw [← inv_inv x, ← hb, map_units_inv, hbu.unit_spec]⟩
-    have h := reduction_mk (K := K) (y := ![1, b]) (i := 0) (by simp)
-    have hP : mk K ![x, 1] (by simp) = mk K (algebraMap R K ∘ ![1, b]) (by
-        exact IsUnit.algebraMap_comp_ne_zero (i := 0) (by simp)) := by
+    -- `[x : 1] = [1 : b]`, a primitive integral representative.
+    have hP : mk K ![x, 1] (by simp) = mk K (algebraMap R K ∘ ![1, b])
+        (IsUnit.algebraMap_comp_ne_zero (i := 0) (by simp)) := by
       rw [mk_eq_mk_iff']
       refine ⟨x, funext fun l ↦ ?_⟩
       fin_cases l <;> simp [hb, hx0]
-    rw [hP, h, mk_eq_mk_iff']
+    rw [hP, reduction_mk (i := 0) (by simp), mk_eq_mk_iff']
     refine ⟨1, funext fun l ↦ ?_⟩
     fin_cases l <;> simp [(residue_eq_zero_iff b).mpr ((mem_maximalIdeal b).mpr hb')]
 

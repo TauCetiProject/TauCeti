@@ -27,21 +27,14 @@ public section
 
 namespace TauCeti.Examples.ProjectivizationReduction
 
-/-- `2` is not a unit of `ℤ_[2]`. -/
-theorem not_isUnit_two : ¬IsUnit (2 : ℤ_[2]) := by
-  rw [PadicInt.isUnit_iff]
-  have h := PadicInt.norm_p (p := 2)
-  push_cast at h
-  rw [h]
-  norm_num
-
 /-- Over `ℤ_[2]`, the affine point `[1/2 : 1]` reduces to `∞`. -/
 theorem reduction_mk_half_one :
     reduction ℤ_[2] (mk ℚ_[2] ![1 / 2, 1] (by simp)) = mk _ ![1, 0] (by simp) := by
   rw [reduction_mk_one_eq_mk_one_zero_iff]
   rintro ⟨a, ha⟩
-  refine not_isUnit_two (IsUnit.of_mul_eq_one a (IsFractionRing.injective ℤ_[2] ℚ_[2] ?_))
-  rw [map_mul, ha, map_ofNat, map_one]
+  refine PadicInt.p_nonunit (p := 2)
+    (IsUnit.of_mul_eq_one a (IsFractionRing.injective ℤ_[2] ℚ_[2] ?_))
+  rw [map_mul, ha, map_natCast, map_one]
   norm_num
 
 /-- Over `ℤ_[2]`, the affine point `[3 : 1]` reduces to `[1 : 1]`. -/
@@ -51,7 +44,7 @@ theorem reduction_mk_three_one :
   simp only [map_ofNat] at h
   -- `3 ≡ 1` modulo the maximal ideal, since `2` is not a unit.
   have h2 : residue ℤ_[2] 2 = 0 :=
-    (residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr not_isUnit_two)
+    (residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr PadicInt.p_nonunit)
   rw [map_ofNat] at h2
   rw [h]
   congr 1
