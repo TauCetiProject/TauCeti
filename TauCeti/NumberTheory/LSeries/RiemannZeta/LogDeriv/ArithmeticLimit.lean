@@ -12,11 +12,11 @@ import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.Chebyshev
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExponentialSqrt
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.NumberTheory.Chebyshev.DeLaValleePoussin
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
 import TauCeti.NumberTheory.LSeries.CompensatedSummatoryMellin
-import TauCeti.NumberTheory.LSeries.Landau.Basic
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Taylor
+import TauCeti.NumberTheory.LSeries.Twist
 
 /-!
 # The coefficients `η_j` as limits of prime-power sums
@@ -63,15 +63,6 @@ namespace TauCeti
 
 /-! ### The weight `(log t)^j / t` -/
 
-/-- The weight `f(t) = (log t)^j / t` of the prime-power sums has derivative
-`(j (log t)^(j - 1) − (log t)^j) / t²`. -/
-private theorem hasDerivAt_log_pow_div (j : ℕ) {t : ℝ} (ht : 0 < t) :
-    HasDerivAt (fun t ↦ Real.log t ^ j / t)
-      ((j * Real.log t ^ (j - 1) - Real.log t ^ j) / t ^ 2) t := by
-  refine (((Real.hasDerivAt_log ht.ne').pow j).div (hasDerivAt_id t) ht.ne').congr_deriv ?_
-  simp only [id, Pi.pow_apply]
-  field_simp
-
 /-- On `t ≥ 1` the derivative of the weight is at most `(j + 1) (1 + log t)^j / t²`. -/
 private theorem abs_log_pow_div_deriv_le (j : ℕ) {t : ℝ} (ht : 1 ≤ t) :
     |(j * Real.log t ^ (j - 1) - Real.log t ^ j) / t ^ 2| ≤
@@ -99,18 +90,19 @@ private theorem continuousOn_log_pow_div_deriv (j : ℕ) :
 private theorem integral_log_pow_div_deriv_mul_self (j : ℕ) {x : ℝ} (hx : 1 ≤ x) :
     ∫ t in Ioc 1 x, (j * Real.log t ^ (j - 1) - Real.log t ^ j) / t ^ 2 * t =
       Real.log x ^ j - Real.log x ^ (j + 1) / (j + 1) - 0 ^ j := by
+  have hpos (t : ℝ) (ht : t ∈ uIcc 1 x) : 0 < t :=
+    zero_lt_one.trans_le (by rw [uIcc_of_le hx] at ht; exact ht.1)
   have hG (t : ℝ) (ht : t ∈ uIcc 1 x) : HasDerivAt
       (fun t ↦ Real.log t ^ j - Real.log t ^ (j + 1) / (j + 1))
       ((j * Real.log t ^ (j - 1) - Real.log t ^ j) / t ^ 2 * t) t := by
-    have ht₀ : 0 < t := zero_lt_one.trans_le (by rw [uIcc_of_le hx] at ht; exact ht.1)
+    have ht₀ := hpos t ht
     convert ((Real.hasDerivAt_log ht₀.ne').pow j).sub
       (((Real.hasDerivAt_log ht₀.ne').pow (j + 1)).div_const (j + 1)) using 1
     simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
     field_simp
   have hcont : ContinuousOn (fun t ↦ (j * Real.log t ^ (j - 1) - Real.log t ^ j) / t ^ 2 * t)
       (uIcc 1 x) :=
-    ((continuousOn_log_pow_div_deriv j).mul continuousOn_id).mono fun t ht ↦
-      zero_lt_one.trans_le (by rw [uIcc_of_le hx] at ht; exact ht.1)
+    ((continuousOn_log_pow_div_deriv j).mul continuousOn_id).mono hpos
   rw [← intervalIntegral.integral_of_le hx,
     intervalIntegral.integral_eq_sub_of_hasDerivAt hG hcont.intervalIntegrable]
   simp
@@ -128,9 +120,9 @@ private theorem sum_vonMangoldt_mul_log_pow_div_eq (j : ℕ) {x : ℝ} (hx : 1 �
   have hf' : ContinuousOn f' (Icc 1 x) :=
     (continuousOn_log_pow_div_deriv j).mono fun t ht ↦ hpos ht
   have hderiv : EqOn (deriv fun t ↦ Real.log t ^ j / t) f' (Icc 1 x) := fun t ht ↦
-    (hasDerivAt_log_pow_div j (hpos ht)).deriv
+    (Real.hasDerivAt_log_pow_div j (hpos ht).ne').deriv
   have habel := sum_mul_eq_sub_sub_integral_mul (fun k ↦ Λ k) zero_le_one hx
-    (fun t ht ↦ (hasDerivAt_log_pow_div j (hpos ht)).differentiableAt)
+    (fun t ht ↦ (Real.hasDerivAt_log_pow_div j (hpos ht).ne').differentiableAt)
     ((hf'.integrableOn_Icc).congr_fun hderiv.symm measurableSet_Icc)
   have hψ₁ : ∑ k ∈ Finset.Icc 0 ⌊(1 : ℝ)⌋₊, Λ k = 0 := by
     rw [← Chebyshev.psi_eq_sum_Icc, Chebyshev.psi_eq_zero_of_le_one le_rfl]
@@ -151,8 +143,9 @@ private theorem sum_vonMangoldt_mul_log_pow_div_eq (j : ℕ) {x : ℝ} (hx : 1 �
   have hsum : ∑ m ∈ Finset.Ioc 1 ⌊x⌋₊, Λ m * Real.log m ^ j / m =
       ∑ k ∈ Finset.Ioc 1 ⌊x⌋₊, Real.log k ^ j / k * Λ k :=
     Finset.sum_congr rfl fun m _ ↦ by ring
-  rw [← Finset.add_sum_Ioc_eq_sum_Icc (Nat.le_floor (by simpa using hx)), vonMangoldt_apply_one,
-    zero_mul, zero_div, zero_add, hsum, habel, hsplit, integral_log_pow_div_deriv_mul_self j hx]
+  rw [← Finset.add_sum_Ioc_eq_sum_Icc (Nat.le_floor (by simpa using hx))]
+  simp only [vonMangoldt_apply_one, zero_mul, zero_div, zero_add]
+  rw [hsum, habel, hsplit, integral_log_pow_div_deriv_mul_self j hx]
   have hx₀ : x ≠ 0 := (zero_lt_one.trans_le hx).ne'
   simp only [hf'_def]
   generalize (∫ t in Ioc 1 x, (j * Real.log t ^ (j - 1) - Real.log t ^ j) / t ^ 2 * (ψ t - t)) = I
@@ -236,6 +229,8 @@ private theorem exists_abs_sum_vonMangoldt_mul_log_pow_div_sub_le :
   have hexp : Real.exp (-(c₀ / 2) * √(Real.log x)) ≤ Real.exp (-(c₀ / 2 / 2) * √(Real.log x)) := by
     gcongr
     nlinarith [Real.sqrt_nonneg (Real.log x)]
+  have hK₀ : 0 ≤ K :=
+    nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hK x hx).1) (Real.exp_pos _)
   have htail : |∫ t in Ioi x, f' t * (ψ t - t)| ≤
       K * (4 / (c₀ / 2) ^ 2) * Real.exp (-(c₀ / 2 / 2) * √(Real.log x)) := by
     rw [← Real.norm_eq_abs, mul_assoc]
@@ -243,8 +238,6 @@ private theorem exists_abs_sum_vonMangoldt_mul_log_pow_div_sub_le :
     refine (norm_integral_le_of_norm_le (hg.const_mul K) (ae_restrict_of_forall_mem
       measurableSet_Ioi fun t ht ↦ (hK t (hx.trans ht.le)).2)).trans ?_
     rw [integral_const_mul]
-    have hK₀ : 0 ≤ K := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hK x hx).1)
-      (Real.exp_pos _)
     exact mul_le_mul_of_nonneg_left (integral_Ioi_inv_mul_exp_neg_mul_sqrt_log_le hb hx) hK₀
   calc _ = |(ψ x - x) * (Real.log x ^ j / x) + ∫ t in Ioi x, f' t * (ψ t - t)| := by
         simp only [hf'_def]
@@ -253,45 +246,23 @@ private theorem exists_abs_sum_vonMangoldt_mul_log_pow_div_sub_le :
     _ ≤ |(ψ x - x) * (Real.log x ^ j / x)| + |∫ t in Ioi x, f' t * (ψ t - t)| := abs_add_le _ _
     _ ≤ K * Real.exp (-(c₀ / 2 / 2) * √(Real.log x)) +
         K * (4 / (c₀ / 2) ^ 2) * Real.exp (-(c₀ / 2 / 2) * √(Real.log x)) := by
-      refine add_le_add ((hK x hx).1.trans ?_) htail
-      exact mul_le_mul_of_nonneg_left hexp
-        (nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hK x hx).1) (Real.exp_pos _))
+      exact add_le_add ((hK x hx).1.trans (mul_le_mul_of_nonneg_left hexp hK₀)) htail
     _ = _ := by ring
 
 /-! ### Identification of the limit -/
 
-/-- For `Re s > 1`, the Dirichlet series of `Λ(n) (log n)^j` is `j! / (s - 1)^(j + 1)` minus
-`(-1)^j` times the `j`th derivative of `ζ₁′/ζ₁` at `s`. This is the level-one case of the
-Taylor expansion of `−L′/L` for Dirichlet characters. -/
-theorem LSeries_logPowMul_vonMangoldt_eq (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
-    LSeries (LSeries.logMul^[j] ↗Λ) s =
-      j.factorial / (s - 1) ^ (j + 1) - (-1) ^ j * iteratedDeriv j (logDeriv riemannZeta₁) s := by
-  have h := (1 : DirichletCharacter ℂ 1).negLogDerivTaylorCoeff_eq_LSeries j hs
-  rw [DirichletCharacter.negLogDerivTaylorCoeff_eq_pole_sub_iteratedDeriv_logDeriv_entireLFunction
-    _ hs j, DirichletCharacter.entireLFunction_one,
-    DirichletCharacter.LFunctionTrivChar₁_one_eq_riemannZeta₁] at h
-  simp only [↓reduceIte] at h
-  have hχ : (↗(1 : DirichletCharacter ℂ 1) * ↗Λ : ℕ → ℂ) = ↗Λ := by
-    funext n
-    simp
-  have hj : (j.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
-  rw [hχ, eq_div_iff hj] at h
-  rw [← h]
-  field_simp
-
-/-- The Dirichlet series of `Λ(m) (log m)^j / m` at `s` is that of `Λ(m) (log m)^j` at
-`1 + s`. -/
-private theorem term_vonMangoldt_mul_log_pow_div (j : ℕ) (s : ℂ) :
-    LSeries.term (fun m ↦ ((Λ m * Real.log m ^ j / m : ℝ) : ℂ)) s =
-      LSeries.term (LSeries.logMul^[j] ↗Λ) (1 + s) := by
+/-- The coefficients `Λ(m) (log m)^j / m` are those of `Λ(m) (log m)^j` twisted by `m^(-1)`. -/
+private theorem ofReal_vonMangoldt_mul_log_pow_div (j : ℕ) :
+    (fun m ↦ ((Λ m * Real.log m ^ j / m : ℝ) : ℂ)) =
+      fun m ↦ LSeries.logMul^[j] ↗Λ m * (m : ℂ) ^ (-1 : ℂ) := by
   funext m
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  have hm' : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm
-  rw [TauCeti.LSeries.term_logPowMul, LSeries.term_of_ne_zero hm, LSeries.term_of_ne_zero hm,
-    Complex.cpow_add _ _ hm', Complex.cpow_one]
+  have h : LSeries.logMul^[j] ↗Λ m = (Real.log m : ℂ) ^ j * Λ m := by
+    induction j with
+    | zero => simp
+    | succ j ih => rw [Function.iterate_succ_apply', LSeries.logMul, ih, Complex.natCast_log]; ring
+  rw [h, Complex.cpow_neg_one]
   push_cast
-  field_simp
+  ring
 
 /-- The Dirichlet series of `Λ(m) (log m)^j / m`, less its pole `j! / u^(j + 1)`, tends to
 `(-1)^j j! η_j` as `u → 0⁺`. -/
@@ -313,8 +284,9 @@ private theorem tendsto_LSeries_vonMangoldt_mul_log_pow_div_sub (j : ℕ) :
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
   have hs : 1 < (1 + (u : ℂ)).re := by simpa using hu
-  simp only [Function.comp_apply, LSeries, term_vonMangoldt_mul_log_pow_div]
-  rw [← LSeries, LSeries_logPowMul_vonMangoldt_eq j hs, add_sub_cancel_left]
+  rw [ofReal_vonMangoldt_mul_log_pow_div, TauCeti.LSeries.LSeries_mul_natCast_cpow_neg,
+    add_comm (u : ℂ), Function.comp_apply, LSeries_logPowMul_vonMangoldt_eq j hs,
+    add_sub_cancel_left]
   ring
 
 /-- If the prime-power sums minus `(log x)^(j + 1) / (j + 1)` approach `A` at the rate
@@ -348,17 +320,14 @@ private theorem ofReal_eq_of_abs_sum_vonMangoldt_mul_log_pow_div_sub_le {j : ℕ
       refine hΛ.trans_lt ?_
       rw [Complex.add_re, Complex.one_re, Complex.ofReal_re]
       exact_mod_cast lt_add_of_pos_right 1 hu
-    unfold LSeriesSummable
-    rw [term_vonMangoldt_mul_log_pow_div]
-    exact LSeriesSummable_of_abscissaOfAbsConv_lt_re habs
+    rw [ofReal_vonMangoldt_mul_log_pow_div]
+    exact (TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_neg_iff _ 1 u).mpr
+      (add_comm (u : ℂ) 1 ▸ LSeriesSummable_of_abscissaOfAbsConv_lt_re habs)
   have hE' : IntegrableOn
       (fun t : ℝ ↦ (((S t - Real.log t ^ (j + 1) / (j + 1) - A) / t : ℝ) : ℂ)) (Ioi 1) :=
     hE.ofReal
   have hlim := TauCeti.LSeries.tendsto_sub_factorial_div_pow_of_integrable_summatory_error j
-    (A : ℂ) hsum (hE'.congr_fun (fun t _ ↦ by
-      simp only [S, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_sum, Complex.ofReal_mul,
-        Complex.ofReal_pow, Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one])
-      measurableSet_Ioi)
+    (A : ℂ) hsum (hE'.congr_fun (fun t _ ↦ by simp only [S]; push_cast; rfl) measurableSet_Ioi)
   exact tendsto_nhds_unique hlim (tendsto_LSeries_vonMangoldt_mul_log_pow_div_sub j)
 
 /-! ### Main results -/
