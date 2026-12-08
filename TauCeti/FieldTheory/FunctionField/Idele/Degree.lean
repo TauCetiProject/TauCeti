@@ -24,6 +24,10 @@ Every function field has an idele class of nonzero degree
 (`TauCeti.IdeleClassGroup.infinite_range_degreeClass`) and the degree-zero idele classes have
 infinite index (`TauCeti.IdeleClassGroup.index_ker_degreeClass`).
 
+The unit idele classes `TauCeti.IdeleClassGroup.unitIdeleClasses`, the image in `C_F` of the unit
+ideles `U_F = ∏_P 𝒪_Pˣ`, have degree zero
+(`TauCeti.IdeleClassGroup.unitIdeleClasses_le_ker_degreeClass`).
+
 See Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*,
 [VIII §1](https://www.mathi.uni-heidelberg.de/~schmidt/NSW2e/NSW2.3.pdf).
 -/
@@ -85,5 +89,22 @@ theorem infinite_range_degreeClass : Infinite (degreeClass hF).range := by
 theorem index_ker_degreeClass : (degreeClass hF).ker.index = 0 := by
   have := infinite_range_degreeClass hF
   rw [index_ker, Nat.card_eq_zero_of_infinite]
+
+/-- **The unit idele classes**: the image in `C_F` of the unit ideles `U_F = ∏_P 𝒪_Pˣ`. -/
+@[expose] def unitIdeleClasses : Subgroup (IdeleClassGroup hF) :=
+  (unitIdeles k F).map (QuotientGroup.mk' (unitEmbedding hF).range)
+
+variable {hF} in
+/-- An idele class is a unit idele class when it is the class of a unit idele. -/
+theorem mem_unitIdeleClasses_iff {c : IdeleClassGroup hF} :
+    c ∈ unitIdeleClasses hF ↔ ∃ u ∈ unitIdeles k F, (u : IdeleClassGroup hF) = c :=
+  mem_map
+
+/-- Unit idele classes have degree zero. -/
+theorem unitIdeleClasses_le_ker_degreeClass :
+    unitIdeleClasses hF ≤ (degreeClass hF).ker := by
+  rintro _ ⟨u, hu, rfl⟩
+  rw [MonoidHom.mem_ker, QuotientGroup.coe_mk', degreeClass_mk, degree_apply,
+    divisor_eq_zero_iff.2 hu, map_zero, ofAdd_zero]
 
 end TauCeti.IdeleClassGroup

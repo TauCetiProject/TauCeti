@@ -45,14 +45,14 @@ classes modulo the unit ideles.
 
 ## Main definitions
 
-* `TauCeti.IdeleClassGroup.unitIdeleClasses`: the image of the unit ideles in `C_F`.
 * `TauCeti.IdeleClassGroup.IsCentralLattice`: subgroups of `C_F` on which the degree is
   injective, with degree image of finite index in `deg(C_F)`.
 
 ## Main results
 
-* `TauCeti.IdeleClassGroup.relIndex_unitIdeleClasses_ker_degreeClass`: the unit idele classes have
-  index `h_F` among the degree-zero idele classes.
+* `TauCeti.IdeleClassGroup.relIndex_unitIdeleClasses_ker_degreeClass`: the unit idele classes
+  `TauCeti.IdeleClassGroup.unitIdeleClasses` (the image of the unit ideles in `C_F`) have index
+  `h_F` among the degree-zero idele classes.
 * `TauCeti.IdeleClassGroup.isCentralLattice_zpowers_iff`: `⟨a⟩` is a central lattice exactly when
   `deg a ≠ 0`.
 * `TauCeti.IdeleClassGroup.IsCentralLattice.of_le`: finite-index subgroups of central lattices are
@@ -84,23 +84,6 @@ open AlgebraicGeometry IdeleGroup Subgroup
 variable {k F : Type*} [Field k] [Field F] [Algebra k F] (hF : IsFunctionField k F)
 
 /-! ### Unit idele classes -/
-
-/-- **The unit idele classes**: the image in `C_F` of the unit ideles `U_F = ∏_P 𝒪_Pˣ`. -/
-def unitIdeleClasses : Subgroup (IdeleClassGroup hF) :=
-  (unitIdeles k F).map (QuotientGroup.mk' (unitEmbedding hF).range)
-
-variable {hF} in
-/-- An idele class is a unit idele class when it is the class of a unit idele. -/
-theorem mem_unitIdeleClasses_iff {c : IdeleClassGroup hF} :
-    c ∈ unitIdeleClasses hF ↔ ∃ u ∈ unitIdeles k F, (u : IdeleClassGroup hF) = c :=
-  mem_map
-
-/-- Unit idele classes have degree zero. -/
-theorem unitIdeleClasses_le_ker_degreeClass :
-    unitIdeleClasses hF ≤ (degreeClass hF).ker := by
-  rintro _ ⟨u, hu, rfl⟩
-  rw [MonoidHom.mem_ker, QuotientGroup.coe_mk', degreeClass_mk, degree_apply,
-    divisor_eq_zero_iff.2 hu, map_zero, ofAdd_zero]
 
 /-- The degree-zero ideles map onto the degree-zero divisor classes. -/
 private theorem map_ker_degree_divisorClassHom :
