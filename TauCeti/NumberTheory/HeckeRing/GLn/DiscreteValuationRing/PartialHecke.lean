@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 public import TauCeti.RepresentationTheory.HeckeOperator
 
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -182,12 +185,6 @@ theorem map_mul_mem_partialCosets_iff {U : GL (Fin n) R}
   refine ⟨fun h ↦ ?_, map_mul_mem_partialCosets hU'⟩
   simpa [← mul_assoc] using map_mul_mem_partialCosets (inv_mem hU') h
 
-/-- If `A` represents `X` and `A * A'` represents `Y`, then `A'` represents `X⁻¹ * Y`. -/
-private theorem coe_inv_mul_eq_map {X Y : GL (Fin n) K} {A A' : Matrix (Fin n) (Fin n) R}
-    (hX : A.map (algebraMap R K) = X) (hY : (A * A').map (algebraMap R K) = Y) :
-    ((X⁻¹ * Y : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) = A'.map (algebraMap R K) := by
-  rw [Units.val_mul, ← hY, Matrix.map_mul, hX, Units.inv_mul_cancel_left]
-
 /-- Membership in the partial cosets read off from any integral representative `A` of `g`, with
 `A * B = ϖ • 1`, when `R → K` is injective. -/
 theorem mem_partialCosets_iff_of_map_eq (hinj : Function.Injective (algebraMap R K))
@@ -237,20 +234,6 @@ theorem partialCosets_eq_empty (hϖ : ϖ ≠ 0) (hϖ' : ¬IsUnit ϖ) (hr : n ≤
     (hdet.isUnit_iff.mp hunit))
 
 omit [IsDomain R] in
-/-- The integral diagonal matrix with `ϖ` at the place `r` and `1` elsewhere represents the
-diagonal matrix with `π` at `r`. -/
-private theorem map_diagonal_mulSingle (hπ : algebraMap R K ϖ = π) (r : Fin n) :
-    (diagonal (Pi.mulSingle r ϖ)).map (algebraMap R K) =
-      ((diagGL (Pi.mulSingle r π) : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) := by
-  rw [diagGL_coe, diagonal_map (map_zero _)]
-  congr 1
-  ext i
-  by_cases hi : i = r
-  · subst hi
-    simp [hπ]
-  · simp [hi]
-
-omit [IsDomain R] in
 /-- Multiplying the row `r` of a representative of `b_r⁻¹ g` by `ϖ`: if `b_r⁻¹ g` lies in the
 partial cosets at `(r + 1, j)`, then `g` lies in those at `(r, j + 1)` and has an integral
 representative whose row `r` is divisible by `ϖ`. -/
@@ -271,7 +254,8 @@ private theorem mem_partialCosets_of_inv_diagGL_mulSingle_mul_mem (hπ : algebra
       simp [B, D, hc, mul_comm]
     · simp [B, D, hb]
   have hA : (D * A').map (algebraMap R K) = g := by
-    rw [Matrix.map_mul, map_diagonal_mulSingle hπ r, hA', ← Units.val_mul, mul_inv_cancel_left]
+    rw [Matrix.map_mul, map_diagonal_mulSingle (algebraMap R K) hπ r, hA', ← Units.val_mul,
+      mul_inv_cancel_left]
   refine ⟨⟨D * A', B, hA, ?_, ?_, fun b hb a ↦ ?_⟩, D * A', hA, fun a ↦ by simp [D]⟩
   · rw [← mul_eq_smul_one_comm hϖ, ← Matrix.mul_assoc, hBD]
     exact (mul_eq_smul_one_comm hϖ).mp h'
@@ -301,7 +285,8 @@ private theorem inv_diagGL_mulSingle_mul_mem_partialCosets
       simp [A', D, hc]
     · simp [A', D, hi]
   refine ⟨A', B * D, ?_, ?_, ?_, fun b hb a ↦ ?_⟩
-  · exact (coe_inv_mul_eq_map (map_diagonal_mulSingle hπ r) (by rw [hDA, hA])).symm
+  · exact (GeneralLinearGroup.coe_inv_mul_eq_map (algebraMap R K)
+      (map_diagonal_mulSingle (algebraMap R K) hπ r) (by rw [hDA, hA])).symm
   · have hϖ0 := mem_nonZeroDivisors_of_ne_zero hϖ
     rw [← Matrix.mul_assoc, (mul_eq_smul_one_comm hϖ0).mp (by rwa [← Matrix.mul_assoc, hDA])]
   · rw [← hDA, det_mul, pow_succ', show D.det = ϖ by simp [D, det_diagonal]] at hdet
@@ -362,7 +347,7 @@ theorem finite_support_indicator_partialCosets {S : Type*} [Zero S] [One S]
     refine Subtype.ext ?_
     rw [← QuotientGroup.out_eq' q.val, ← QuotientGroup.out_eq' q'.val, QuotientGroup.eq]
     exact mem_integralGL_iff.mpr ⟨(U : Matrix (Fin n) (Fin n) R)ᵀ, by simp,
-      (coe_inv_mul_eq_map (hA q) (by rw [← hA', hA q'])).symm⟩
+      (GeneralLinearGroup.coe_inv_mul_eq_map (algebraMap R K) (hA q) (by rw [← hA', hA q'])).symm⟩
   exact Set.toFinite s
 
 end DiscreteValuationRing
@@ -372,15 +357,45 @@ section Field
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {n : ℕ} {ϖ : R} {π : Kˣ} {r j : ℕ} {g : GL (Fin n) K}
 
+/-- **Comparison with the partial minuscule cosets.** For `j ≤ n` the partial cosets are
+`HeckeRing.GLn.partialMinusculeCosets R π n r j`, the elements of the minuscule double coset
+`GL_n(R) diag(π^{(j)}, 1^{(n - j)}) GL_n(R)` whose inverse is integral in the first `r` columns:
+`B` represents `π g⁻¹`. For `j > n` the partial cosets are empty, while the partial minuscule
+cosets are those of the scalar `π`. -/
+theorem partialCosets_eq_partialMinusculeCosets (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (hj : j ≤ n) : partialCosets K n ϖ r j = partialMinusculeCosets R π n r j := by
+  have hinj :=
+    TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ (hπ ▸ π.ne_zero)
+  ext g
+  rw [mem_partialMinusculeCosets, mem_doubleCoset_minusculeDiag_iff hϖ hπ hj]
+  -- for a representative `A` of `g` with `A * B = ϖ • 1`, the image of `B` is `π g⁻¹`
+  have hB {A B : Matrix (Fin n) (Fin n) R} (hA : A.map (algebraMap R K) = g) (h : A * B = ϖ • 1)
+      (a b : Fin n) :
+      algebraMap R K (B a b) = π * ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b := by
+    have hgB : (g : Matrix (Fin n) (Fin n) K) * B.map (algebraMap R K) = (π : K) • 1 := by
+      rw [← hA, ← Matrix.map_mul, h]
+      ext a b
+      by_cases hab : a = b <;> simp [hab, hπ]
+    rw [← Matrix.map_apply (f := algebraMap R K), ← Units.inv_mul_cancel_left g (B.map _), hgB]
+    simp
+  constructor
+  · rintro ⟨A, B, hA, h, hdet, hdvd⟩
+    refine ⟨⟨A, B, hA, h, hdet⟩, fun a b hb ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hdvd b hb a
+    refine ⟨c, mul_left_cancel₀ π.ne_zero ?_⟩
+    rw [← hB hA h, hc, map_mul, hπ]
+  · rintro ⟨⟨A, B, hA, h, hdet⟩, hinv⟩
+    refine ⟨A, B, hA, h, hdet, fun b hb a ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hinv a b hb
+    exact ⟨c, hinj (by rw [hB hA h, ← hc, map_mul, hπ])⟩
+
 /-- **The partial cosets at `r = 0`.** For `j ≤ n` the partial cosets with no condition on basis
 vectors form the minuscule double coset `GL_n(R) diag(π^{(j)}, 1^{(n - j)}) GL_n(R)`. -/
 theorem partialCosets_zero_left (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hj : j ≤ n) :
     partialCosets K n ϖ 0 j =
       DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n) : Set (GL (Fin n) K))
         (integralGL R K (Fin n)) := by
-  ext g
-  rw [mem_doubleCoset_minusculeDiag_iff hϖ hπ hj]
-  simp
+  rw [partialCosets_eq_partialMinusculeCosets hϖ hπ hj, partialMinusculeCosets_zero_left]
 
 /-! ### The averaging over echelon rows -/
 
@@ -631,7 +646,7 @@ private theorem sum_echelonRows_apply_partialHeckeOperator [Fintype (ResidueFiel
   have htr (u : Fin n → ResidueField R) :
       ρ (y u) (ρ.heckeOperator (integralGL R K (Fin n)) (f (r + 1) j) x) =
         ρ.heckeOperator (integralGL R K (Fin n)) (fun g ↦ f (r + 1) j ((y u)⁻¹ * g)) x := by
-    refine (heckeOperator_apply_comp_inv_mul (fun g k hk ↦ ?_) (hfin _ _) hx (y u)).symm
+    refine (heckeOperator_apply_comp_inv_mul (fun g k hk ↦ ?_) hx (y u)).symm
     rw [hf]
     exact indicator_partialCosets_mul g hk
   -- both sides are Hecke operators of functions, which agree by the count of hyperplanes

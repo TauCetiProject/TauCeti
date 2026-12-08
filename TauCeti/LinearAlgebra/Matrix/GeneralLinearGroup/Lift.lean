@@ -23,6 +23,8 @@ congruence subgroups of `GL_n(O)` can be computed over `O ⧸ I`.
 
 * `Matrix.GeneralLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.coe_inv_mul_eq_map`: if `A` maps to `X` and `A * A'` to `Y`, then
+  `A'` maps to `X⁻¹ * Y`.
 * `Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply`: in `GL_n(R)` over a commutative
   local ring `R`, every column `i` has a row `r` where both `g⁻¹ i r` and `g r i` are units
   (adapted from `New.exists_v_entry_eq_one_of_mem_intGL` in
@@ -57,5 +59,11 @@ theorem exists_isUnit_inv_apply_and_apply [IsLocalRing R] (g : GL n R) (i : n) :
     rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_apply_eq]
   obtain ⟨r, -, hr⟩ := IsLocalRing.exists_of_isUnit_sum (s := Finset.univ) (h1 ▸ isUnit_one)
   exact ⟨r, isUnit_of_mul_isUnit_left hr, isUnit_of_mul_isUnit_right hr⟩
+
+/-- If `A` maps to `X` and `A * A'` maps to `Y` under `f`, then `A'` maps to `X⁻¹ * Y`. -/
+theorem coe_inv_mul_eq_map (f : R →+* S) {X Y : GL n S} {A A' : Matrix n n R}
+    (hX : A.map f = X) (hY : (A * A').map f = Y) :
+    ((X⁻¹ * Y : GL n S) : Matrix n n S) = A'.map f := by
+  rw [Units.val_mul, ← hY, Matrix.map_mul, hX, Units.inv_mul_cancel_left]
 
 end Matrix.GeneralLinearGroup

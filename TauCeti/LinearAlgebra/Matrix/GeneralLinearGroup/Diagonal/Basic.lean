@@ -62,6 +62,8 @@ element (`TauCeti.diagGL_const`).
 
 ## Main statements
 
+* `TauCeti.map_diagonal_eq_diagGL`, `TauCeti.map_diagonal_mulSingle`: a diagonal matrix whose
+  entries map to units maps to the corresponding element `diagGL t`.
 * `TauCeti.diagGL_mul_mul_inv_apply`: conjugation by `diagGL t` acts on the `(i, j)` entry by
   `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
@@ -162,6 +164,24 @@ theorem _root_.RingHom.unitsMap_mapMatrix_diagGL {S : Type*} [Semiring S] (f : k
       diagGL fun i ↦ Units.map (f : k →* S) (t i) := by
   ext i j
   simp [Matrix.diagonal_apply, apply_ite f]
+
+/-- A diagonal matrix `diagonal d` whose entries `d i` map to the units `t i` under `f` maps to
+`diagGL t`. -/
+theorem map_diagonal_eq_diagGL {R : Type*} [Semiring R] (f : R →+* k) {d : ι → R} {t : ι → kˣ}
+    (h : ∀ i, f (d i) = t i) : (diagonal d).map f = (diagGL t : Matrix ι ι k) := by
+  rw [diagGL_coe, diagonal_map (map_zero f)]
+  exact congrArg diagonal (funext h)
+
+/-- If `f ϖ = π`, the diagonal matrix with `ϖ` at the place `r` and `1` elsewhere maps to
+`diagGL (Pi.mulSingle r π)`. -/
+theorem map_diagonal_mulSingle {R : Type*} [Semiring R] (f : R →+* k) {ϖ : R} {π : kˣ}
+    (h : f ϖ = π) (r : ι) :
+    (diagonal (Pi.mulSingle r ϖ)).map f = (diagGL (Pi.mulSingle r π) : Matrix ι ι k) :=
+  map_diagonal_eq_diagGL f fun i ↦ by
+    by_cases hi : i = r
+    · subst hi
+      simp [h]
+    · simp [hi]
 
 /-- The diagonal embedding is injective. -/
 theorem diagGL_injective : Function.Injective (diagGL (k := k) (ι := ι)) := fun t s h =>
