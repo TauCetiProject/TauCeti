@@ -68,6 +68,10 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
   `L∞` operator norm.
+* `Matrix.lipschitzWith_linfty_opNNNorm_mulVec_add` and
+  `Matrix.linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add`: the `L∞` operator norm `‖A‖` is a
+  Lipschitz constant of the affine map `x ↦ A x + b` in the maximum norm, and over a nontrivially
+  normed field it is the least one.
 * `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
   operator norm at most `card n * c`.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
@@ -316,6 +320,26 @@ theorem isBoundedBilinearMap_mulVec {𝕜 α m n : Type*} [CommSemiring 𝕜] [S
   add_right := mulVec_add
   smul_right c A v := mulVec_smul A c v
   bound := ⟨1, one_pos, fun A v ↦ by simpa using linfty_opNorm_mulVec A v⟩
+
+/-- The affine map `x ↦ A x + b` is `‖A‖`-Lipschitz for the maximum norm on vectors, where `‖A‖`
+is the `L∞` operator norm, the largest row sum of entry norms. -/
+theorem lipschitzWith_linfty_opNNNorm_mulVec_add {α m n : Type*} [NonUnitalSeminormedRing α]
+    [Fintype m] [Fintype n] (A : Matrix m n α) (b : m → α) :
+    LipschitzWith ‖A‖₊ fun x : n → α ↦ A *ᵥ x + b :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [dist_eq_norm, mulVec_sub] using linfty_opNorm_mulVec A (x - y)
+
+/-- **The `L∞` operator norm is the least Lipschitz constant of an affine map.** Over a
+nontrivially normed field, for a constant `K ≥ 0`, the affine map `x ↦ A x + b` is `K`-Lipschitz
+for the maximum norm on vectors if and only if `‖A‖ ≤ K`. -/
+theorem linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add {α m n : Type*}
+    [NontriviallyNormedField α] [NormedAlgebra ℝ α] [Fintype m] [Fintype n] (A : Matrix m n α)
+    (b : m → α) {K : NNReal} :
+    ‖A‖₊ ≤ K ↔ LipschitzWith K fun x : n → α ↦ A *ᵥ x + b := by
+  rw [← NNReal.coe_le_coe, coe_nnNorm, linfty_opNorm_eq_opNorm,
+    ContinuousLinearMap.opNorm_le_iff_lipschitzWith, ContinuousLinearMap.coe_mk',
+    ← (isometry_add_right b).lipschitzWith_iff]
+  simp only [Function.comp_def, mulVecLin_apply]
 
 end MulVec
 
