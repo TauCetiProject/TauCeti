@@ -21,7 +21,7 @@ an isomorphism over a dense open of `X`, so it has a birational inverse `ν⁻¹
 dominant rational self-map `f : X ⤏ X` lifts to the dominant rational self-map
 `f^ν = ν⁻¹ ∘ f ∘ ν` of `X^ν`, the conjugate of `f` by `ν⁻¹`. It is the unique dominant rational
 map with `ν ∘ f^ν = f ∘ ν`, as is the lift along any modification
-(`TauCeti.AlgebraicGeometry.IsModification.eq_symm_conj_iff`).
+(`TauCeti.AlgebraicGeometry.IsModification.eq_partialIso_symm_conj_iff`).
 
 Lifting commutes with composition, so `(f^n)^ν = (f^ν)^n`, and the lift of an `S`-rational map is
 an `S`-rational map for the structure morphism `ν ≫ sX` of `X^ν`. On graphs, `ν × ν` maps
@@ -93,7 +93,7 @@ theorem normalizationLift_compHom (f : X ⤏ X) [f.IsDominant] :
     f.normalizationLift.compHom (X.fromSpecStalk (genericPoint X)).fromNormalization =
       (X.fromSpecStalk (genericPoint X)).fromNormalization.toRationalMap.comp f := by
   rw [normalizationLift_def]
-  exact IsModification.symm_conj_compHom _ f
+  exact IsModification.partialIso_symm_conj_compHom _ f
 
 /-- **Characterization of the lift to the normalization**: `f^ν` is the unique dominant rational
 self-map `g` of the normalization `ν : X^ν ⟶ X` with `ν ∘ g = f ∘ ν`. -/
@@ -103,7 +103,7 @@ theorem eq_normalizationLift_iff (f : X ⤏ X) [f.IsDominant]
     g = f.normalizationLift ↔ g.compHom (X.fromSpecStalk (genericPoint X)).fromNormalization =
       (X.fromSpecStalk (genericPoint X)).fromNormalization.toRationalMap.comp f := by
   rw [normalizationLift_def]
-  exact IsModification.eq_symm_conj_iff _ f g
+  exact IsModification.eq_partialIso_symm_conj_iff _ f g
 
 /-- The lift of the identity is the identity. -/
 @[simp]
@@ -131,7 +131,7 @@ instance isOver_normalizationLift {S : Scheme.{u}} (sX : X ⟶ S) (f : X ⤏ X) 
     f.normalizationLift.IsOver ((X.fromSpecStalk (genericPoint X)).fromNormalization ≫ sX)
       ((X.fromSpecStalk (genericPoint X)).fromNormalization ≫ sX) := by
   rw [normalizationLift_def]
-  exact IsModification.isOver_symm_conj _ sX f
+  exact IsModification.isOver_partialIso_symm_conj _ sX f
 
 variable {S : Scheme.{u}} (sX : X ⟶ S) [S.IsSeparated] [IsProper sX] [IsLocallyNoetherian X]
   (f : X ⤏ X) [f.IsDominant] [f.IsOver sX sX]

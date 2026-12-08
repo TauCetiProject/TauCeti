@@ -46,11 +46,11 @@ normalization, for instance, is its conjugate by the inverse of the normalizatio
   by `φ`.
 * `AlgebraicGeometry.Scheme.PartialIso.isOver_conj`: the conjugate of an `S`-rational map by a
   partial isomorphism over `S` is `S`-rational.
-* `TauCeti.AlgebraicGeometry.IsModification.symm_conj_compHom` and
-  `TauCeti.AlgebraicGeometry.IsModification.eq_symm_conj_iff`: the lift `p⁻¹ ∘ f ∘ p` of `f` along
-  a modification `p` is the unique dominant rational map `g` with `p ∘ g = f ∘ p`.
-* `TauCeti.AlgebraicGeometry.IsModification.isOver_symm_conj`: the lift of an `S`-rational map
-  along a modification is `S`-rational.
+* `TauCeti.AlgebraicGeometry.IsModification.partialIso_symm_conj_compHom` and
+  `TauCeti.AlgebraicGeometry.IsModification.eq_partialIso_symm_conj_iff`: the lift `p⁻¹ ∘ f ∘ p`
+  of `f` along a modification `p` is the unique dominant rational map `g` with `p ∘ g = f ∘ p`.
+* `TauCeti.AlgebraicGeometry.IsModification.isOver_partialIso_symm_conj`: the lift of an
+  `S`-rational map along a modification is `S`-rational.
 
 ## References
 
@@ -155,7 +155,7 @@ variable {X X' : Scheme.{u}} [IrreducibleSpace X] [IrreducibleSpace X'] (p : X' 
 /-- **The lift along a modification lies over the map**: for a modification `p : X' ⟶ X`, the lift
 `p⁻¹ ∘ f ∘ p` of a dominant rational self-map `f` of `X` satisfies `p ∘ (p⁻¹ ∘ f ∘ p) = f ∘ p`. -/
 @[simp]
-theorem symm_conj_compHom (f : X ⤏ X) [f.IsDominant] :
+theorem partialIso_symm_conj_compHom (f : X ⤏ X) [f.IsDominant] :
     ((partialIso p).symm.conj f).compHom p = p.toRationalMap.comp f := by
   have := PartialIso.conj_comp_symm (partialIso p).symm f
   simp only [PartialIso.symm_symm, toRationalMap_partialIso] at this
@@ -164,15 +164,15 @@ theorem symm_conj_compHom (f : X ⤏ X) [f.IsDominant] :
 /-- **Characterization of the lift along a modification**: for a modification `p : X' ⟶ X`, the lift
 `p⁻¹ ∘ f ∘ p` of a dominant rational self-map `f` of `X` is the unique dominant rational map
 `g : X' ⤏ X'` with `p ∘ g = f ∘ p`. -/
-theorem eq_symm_conj_iff (f : X ⤏ X) [f.IsDominant] (g : X' ⤏ X') [g.IsDominant] :
+theorem eq_partialIso_symm_conj_iff (f : X ⤏ X) [f.IsDominant] (g : X' ⤏ X') [g.IsDominant] :
     g = (partialIso p).symm.conj f ↔ g.compHom p = p.toRationalMap.comp f := by
   rw [PartialIso.eq_conj_iff_comp_symm]
   simp only [PartialIso.symm_symm, toRationalMap_partialIso, RationalMap.comp_toRationalMap]
 
 /-- **The lift along a modification of an `S`-rational map is `S`-rational**, `X'` lying over `S`
 through `p ≫ sX`. -/
-instance isOver_symm_conj {S : Scheme.{u}} (sX : X ⟶ S) (f : X ⤏ X) [f.IsDominant]
+instance isOver_partialIso_symm_conj {S : Scheme.{u}} (sX : X ⟶ S) (f : X ⤏ X) [f.IsDominant]
     [f.IsOver sX sX] : ((partialIso p).symm.conj f).IsOver (p ≫ sX) (p ≫ sX) :=
-  PartialIso.isOver_conj _ (partialIso_isOver p sX).symm f
+  PartialIso.isOver_conj _ (isOver_partialIso p sX).symm f
 
 end TauCeti.AlgebraicGeometry.IsModification
