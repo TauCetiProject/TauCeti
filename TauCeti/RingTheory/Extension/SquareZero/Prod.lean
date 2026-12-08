@@ -66,12 +66,12 @@ variable (E : SquareZeroExtension.{w} A B M) (F : SquareZeroExtension.{w'} A B N
 abbrev prod : SquareZeroExtension.{max w w'} A B (M × N) where
   Ring := AlgHom.pullback E.π F.π
   π := E.π.comp (AlgHom.pullbackFst E.π F.π)
-  π_surjective b := by
-    obtain ⟨x, hx⟩ := E.π_surjective b
-    obtain ⟨y, hy⟩ := F.π_surjective b
-    exact ⟨⟨(x, y), AlgHom.mem_pullback_iff.2 (hx.trans hy.symm)⟩, hx⟩
+  π_surjective :=
+    E.π_surjective.comp (AlgHom.surjective_pullbackFst_of_surjective E.π F.π F.π_surjective)
   ι :=
-    { toFun p := ⟨(E.ι p.fst, F.ι p.snd), AlgHom.mem_pullback_iff.2 (by simp)⟩
+    { toFun p := ⟨(E.ι p.fst, F.ι p.snd),
+        (AlgHom.mem_equalizer (E.π.comp (AlgHom.fst A E.Ring F.Ring))
+          (F.π.comp (AlgHom.snd A E.Ring F.Ring)) _).2 (by simp)⟩
       map_zero' := Subtype.ext (Prod.ext (map_zero E.ι) (map_zero F.ι))
       map_add' p q := Subtype.ext (Prod.ext (map_add E.ι p.fst q.fst) (map_add F.ι p.snd q.snd)) }
   ι_injective p q h := Prod.ext (E.ι_injective (congrArg (fun x ↦ x.val.fst) h))
@@ -91,7 +91,9 @@ abbrev prod : SquareZeroExtension.{max w w'} A B (M × N) where
 
 /-- Construct an element of the fibre product `E ×_B F` from compatible elements of `E` and `F`. -/
 def prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) : (E.prod F).Ring :=
-  ⟨(x, y), AlgHom.mem_pullback_iff.2 h⟩
+  ⟨(x, y),
+    (AlgHom.mem_equalizer (E.π.comp (AlgHom.fst A E.Ring F.Ring))
+      (F.π.comp (AlgHom.snd A E.Ring F.Ring)) (x, y)).2 h⟩
 
 @[simp] theorem coe_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     (prodMk E F x y h : E.Ring × F.Ring) = (x, y) := (rfl)

@@ -51,8 +51,8 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
 * `RingHom.map_pullbackFst_ker_pullbackSnd_eq`: the first projection maps `ker (pullbackSnd)`
   onto `ker f`; this is the counterpart of Mathlib's `RingHom.map_pullbackSnd_ker_pullbackFst_eq`.
 * `RingHom.ker_pullbackFst_inf_ker_pullbackSnd`: the two projections are jointly injective.
-* `AlgHom.mem_pullback_iff`, `AlgHom.pullback_hom_ext`, `AlgHom.eq_pullbackLift`: membership,
-  extensionality, and uniqueness for algebra homomorphisms into `AlgHom.pullback`.
+* `AlgHom.pullback_ext`, `AlgHom.pullback_hom_ext`, `AlgHom.eq_pullbackLift`: extensionality and
+  uniqueness for elements and algebra homomorphisms into `AlgHom.pullback`.
 
 ## References
 
@@ -388,11 +388,6 @@ variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
   (f : A →ₐ[R] C) (g : B →ₐ[R] C)
 
-variable {f g} in
-/-- Membership in the algebra fibre product `A ×_C B` is equality of images in `C`. -/
-theorem mem_pullback_iff {p : A × B} : p ∈ f.pullback g ↔ f p.1 = g p.2 :=
-  Iff.rfl
-
 theorem pullbackFst_apply (x : f.pullback g) : f.pullbackFst g x = (x : A × B).1 :=
   (rfl)
 
@@ -402,7 +397,7 @@ theorem pullbackSnd_apply (x : f.pullback g) : f.pullbackSnd g x = (x : A × B).
 /-- The two components of an element of the algebra fibre product agree in `C`: the pointwise form
 of Mathlib's `AlgHom.pullback_comm_sq`. -/
 theorem pullback_comm_sq_apply (x : f.pullback g) : f (x : A × B).1 = g (x : A × B).2 :=
-  mem_pullback_iff.1 x.property
+  (AlgHom.mem_equalizer (f.comp (AlgHom.fst R A B)) (g.comp (AlgHom.snd R A B)) x.val).1 x.property
 
 variable {f g} in
 /-- Two elements of the fibre product `A ×_C B` are equal when their projections agree. -/
@@ -428,7 +423,10 @@ variable {f g}
 
 theorem pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂)
     (x : D) :
-    f.pullbackLift g φ₁ φ₂ h x = ⟨(φ₁ x, φ₂ x), mem_pullback_iff.2 (AlgHom.congr_fun h x)⟩ :=
+    f.pullbackLift g φ₁ φ₂ h x =
+      ⟨(φ₁ x, φ₂ x),
+        (AlgHom.mem_equalizer (f.comp (AlgHom.fst R A B)) (g.comp (AlgHom.snd R A B))
+          (φ₁ x, φ₂ x)).2 (AlgHom.congr_fun h x)⟩ :=
   (rfl)
 
 @[simp]

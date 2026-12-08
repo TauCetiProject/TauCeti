@@ -52,11 +52,12 @@ variable {A : Type u} {B : Type v} {M : Type t} [CommRing A] [CommRing B] [Algeb
 abbrev pullback : SquareZeroExtension.{max w v'} A T M where
   Ring := AlgHom.pullback E.π (IsScalarTower.toAlgHom A T B)
   π := AlgHom.pullbackSnd E.π (IsScalarTower.toAlgHom A T B)
-  π_surjective a := by
-    obtain ⟨x, hx⟩ := E.π_surjective (algebraMap T B a)
-    exact ⟨⟨(x, a), AlgHom.mem_pullback_iff.2 hx⟩, rfl⟩
+  π_surjective :=
+    AlgHom.surjective_pullbackSnd_of_surjective E.π (IsScalarTower.toAlgHom A T B) E.π_surjective
   ι :=
-    { toFun m := ⟨(E.ι m, 0), AlgHom.mem_pullback_iff.2 (by simp)⟩
+    { toFun m := ⟨(E.ι m, 0),
+        (AlgHom.mem_equalizer (E.π.comp (AlgHom.fst A E.Ring T))
+          ((IsScalarTower.toAlgHom A T B).comp (AlgHom.snd A E.Ring T)) _).2 (by simp)⟩
       map_zero' := Subtype.ext (Prod.ext (map_zero E.ι) rfl)
       map_add' m n := Subtype.ext (Prod.ext (map_add E.ι m n) (by simp)) }
   ι_injective := fun m n h ↦ E.ι_injective (congrArg (fun x ↦ x.val.1) h)
@@ -142,9 +143,9 @@ variable {F : SquareZeroExtension.{w} A B M}
 
 /-- The morphism of pullbacks induced by a morphism of extensions. -/
 def pullbackMap (g : E ⟶ F) : E.pullback T ⟶ F.pullback T where
-  toAlgHom := AlgHom.pullbackLift F.π (IsScalarTower.toAlgHom A T B)
-    (g.toAlgHom.comp (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)))
-    (E.pullback T).π (by ext x; simp)
+  toAlgHom := AlgHom.pullbackMap E.π (IsScalarTower.toAlgHom A T B)
+    F.π (IsScalarTower.toAlgHom A T B) g.toAlgHom (AlgHom.id A T) (AlgHom.id A B)
+    (AlgHom.ext fun x ↦ by simp) (AlgHom.ext fun _ ↦ rfl)
   π_toAlgHom x := by simp
   toAlgHom_ι m := by apply AlgHom.pullback_ext <;> simp
 
@@ -152,24 +153,24 @@ def pullbackMap (g : E ⟶ F) : E.pullback T ⟶ F.pullback T where
 theorem pullbackFst_comp_pullbackMap (g : E ⟶ F) :
     (AlgHom.pullbackFst F.π (IsScalarTower.toAlgHom A T B)).comp (pullbackMap T g).toAlgHom =
       g.toAlgHom.comp (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)) :=
-  AlgHom.pullbackFst_comp_pullbackLift ..
+  AlgHom.pullbackFst_comp_pullbackMap ..
 
 @[simp]
 theorem pullbackFst_pullbackMap_apply (g : E ⟶ F) (x : (E.pullback T).Ring) :
     AlgHom.pullbackFst F.π (IsScalarTower.toAlgHom A T B) ((pullbackMap T g).toAlgHom x) =
-      g.toAlgHom (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B) x) := by
-  simp [pullbackMap]
+      g.toAlgHom (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B) x) :=
+  AlgHom.pullbackFst_pullbackMap_apply ..
 
 @[simp]
-theorem pullbackMap_id : pullbackMap T (𝟙 E) = 𝟙 (E.pullback T) := by
-  apply Hom.toAlgHom_injective
-  apply AlgHom.pullback_hom_ext <;> ext x <;> simp [pullbackMap]
+theorem pullbackMap_id : pullbackMap T (𝟙 E) = 𝟙 (E.pullback T) :=
+  Hom.toAlgHom_injective (AlgHom.pullbackMap_id E.π (IsScalarTower.toAlgHom A T B) _ _)
 
 @[simp]
 theorem pullbackMap_comp {G : SquareZeroExtension.{w} A B M} (g : E ⟶ F) (h : F ⟶ G) :
-    pullbackMap T (g ≫ h) = pullbackMap T g ≫ pullbackMap T h := by
-  apply Hom.toAlgHom_injective
-  apply AlgHom.pullback_hom_ext <;> ext x <;> simp [pullbackMap]
+    pullbackMap T (g ≫ h) = pullbackMap T g ≫ pullbackMap T h :=
+  Hom.toAlgHom_injective
+    (AlgHom.pullbackMap_comp g.toAlgHom (AlgHom.id A T) (AlgHom.id A B) _ _
+      h.toAlgHom (AlgHom.id A T) (AlgHom.id A B) _ _ _ _).symm
 
 end TauCeti.SquareZeroExtension
 

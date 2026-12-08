@@ -9,6 +9,8 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.RingTheory.Deformation.FixedDeterminant
 public import TauCeti.RingTheory.Deformation.Restriction
 
+import TauCeti.RingTheory.Pullback
+
 /-!
 # Deformation problems
 
@@ -409,9 +411,11 @@ def fixedDet (χ : G →* Λˣ)
   mem_pullback' f g hg ρ h₁ h₂ := by
     simp only [mem_fixedDetLiftFunctor_obj_iff, mem_fixedDetLifts_iff, Lift.map_apply,
       GeneralLinearGroup.map_det, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
-      RingHom.coe_coe] at h₁ h₂ ⊢
-    exact fun σ ↦ pullback_ext f g hg ((h₁ σ).trans (AlgHom.commutes _ _).symm)
-      ((h₂ σ).trans (AlgHom.commutes _ _).symm)
+      RingHom.coe_coe, pullbackFst_hom_left_hom_apply,
+      pullbackSnd_hom_left_hom_apply] at h₁ h₂ ⊢
+    exact fun σ ↦ AlgHom.pullback_ext
+      ((h₁ σ).trans (AlgHom.commutes (AlgHom.pullbackFst _ _) _).symm)
+      ((h₂ σ).trans (AlgHom.commutes (AlgHom.pullbackSnd _ _) _).symm)
   smul_mem' a _ hρ := mem_fixedDetLiftFunctor_obj_iff.mpr
     ((fixedDetLifts ρbar χ _).smul_mem a (mem_fixedDetLiftFunctor_obj_iff.mp hρ))
 

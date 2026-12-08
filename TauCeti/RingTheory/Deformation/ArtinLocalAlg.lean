@@ -477,12 +477,6 @@ theorem pullbackSnd_hom_left_hom_apply (x : (pullback f g hg).obj.left) :
     (pullbackSnd f g hg).hom.left.hom x = x.val.2 :=
   (rfl)
 
-/-- An element of the fibre product is determined by its two projections. -/
-theorem pullback_ext {x y : (pullback f g hg).obj.left}
-    (h₁ : (pullbackFst f g hg).hom.left.hom x = (pullbackFst f g hg).hom.left.hom y)
-    (h₂ : (pullbackSnd f g hg).hom.left.hom x = (pullbackSnd f g hg).hom.left.hom y) : x = y :=
-  Subtype.ext (Prod.ext h₁ h₂)
-
 /-- The fibre product square commutes. -/
 theorem pullback_condition : pullbackFst f g hg ≫ f = pullbackSnd f g hg ≫ g := by
   ext x
