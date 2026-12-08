@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Trig.Polynomial
-public import TauCeti.Analysis.Fourier.Aliasing
-public import TauCeti.Analysis.Fourier.FourierCoeffOn
+public import TauCeti.Analysis.Fourier.Trig.Sampling
 import TauCeti.Algebra.CharP.Interval
 import TauCeti.Data.ZMod.Ico
 
@@ -29,10 +27,11 @@ and `ZMod.dft.apply_symm_apply` recovers the grouped coefficients.
 The band is half-open: the symmetric band `-N ≤ k ≤ N` has `2N + 1` frequencies, and
 `exp (iNx) - exp (-iNx)` vanishes at every node.
 
+The band `TauCeti.band` and its synthesis operator `TauCeti.bandTrigPoly` come from
+`TauCeti.Analysis.Fourier.Trig.Polynomial`.
+
 ## Main definitions
 
-* `TauCeti.band N`: the band `-N ≤ k < N` of `2N` frequencies.
-* `TauCeti.bandTrigPoly N d`: the trigonometric polynomial `x ↦ ∑_{k ∈ band N} dₖ exp (ikx)`.
 * `TauCeti.trigInterp N u`: the trigonometric interpolant `I_N u`.
 
 ## Main results
@@ -71,25 +70,32 @@ noncomputable def trigInterp (N : ℕ) [NeZero N] (u : ℝ → ℂ) : ℝ → �
 theorem trigInterp_def (N : ℕ) [NeZero N] (u : ℝ → ℂ) :
     trigInterp N u = bandTrigPoly N (sampleDFT (2 * N) u) := (rfl)
 
+/-- The trigonometric interpolant is continuous for every sampled function. -/
+@[fun_prop]
+theorem continuous_trigInterp (N : ℕ) [NeZero N] (u : ℝ → ℂ) :
+    Continuous (trigInterp N u) := by
+  rw [trigInterp_def]
+  exact continuous_bandTrigPoly _ _
+
 /-- Interpolation of the zero function vanishes. -/
 @[simp]
 theorem trigInterp_zero (N : ℕ) [NeZero N] : trigInterp N 0 = 0 := by
   have h : sampleDFT (2 * N) 0 = 0 := funext (sampleDFT_zero (2 * N))
-  simp only [trigInterp_def, h, bandTrigPoly_zero]
+  simp only [trigInterp_def, bandTrigPoly_def, h, trigPoly_zero]
 
 /-- Trigonometric interpolation is additive. -/
 theorem trigInterp_add (N : ℕ) [NeZero N] (u v : ℝ → ℂ) :
     trigInterp N (u + v) = trigInterp N u + trigInterp N v := by
   have h : sampleDFT (2 * N) (u + v) = sampleDFT (2 * N) u + sampleDFT (2 * N) v :=
     funext (sampleDFT_add (2 * N) u v)
-  rw [trigInterp_def, trigInterp_def, trigInterp_def, h, bandTrigPoly_add]
+  simp only [trigInterp_def, bandTrigPoly_def, h, trigPoly_add]
 
 /-- Trigonometric interpolation is homogeneous. -/
 theorem trigInterp_smul (N : ℕ) [NeZero N] (c : ℂ) (u : ℝ → ℂ) :
     trigInterp N (c • u) = c • trigInterp N u := by
   have h : sampleDFT (2 * N) (c • u) = c • sampleDFT (2 * N) u :=
     funext (sampleDFT_smul (2 * N) c u)
-  rw [trigInterp_def, trigInterp_def, h, bandTrigPoly_smul]
+  simp only [trigInterp_def, bandTrigPoly_def, h, trigPoly_smul]
 
 /-- The node `2πj/(2N)` of `sampleDFT (2N)` is `πj/N`. -/
 private theorem node_eq (N j : ℕ) : 2 * π * j / ((2 * N : ℕ) : ℝ) = π * j / N := by
@@ -125,9 +131,16 @@ theorem sampleDFT_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) {k : ℤ} 
 @[simp]
 theorem trigInterp_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) :
     trigInterp N (bandTrigPoly N d) = bandTrigPoly N d := by
-  rw [trigInterp_def, bandTrigPoly_def, bandTrigPoly_def, trigPoly_eq_iff]
+  rw [trigInterp_def, bandTrigPoly_def, bandTrigPoly_def]
+  apply trigPoly_congr
   intro k hk
   simpa only [bandTrigPoly_def] using sampleDFT_bandTrigPoly N d hk
+
+/-- Repeated interpolation on the same grid leaves the interpolant unchanged. -/
+@[simp]
+theorem trigInterp_idem (N : ℕ) [NeZero N] (u : ℝ → ℂ) :
+    trigInterp N (trigInterp N u) = trigInterp N u := by
+  rw [trigInterp_def N u, trigInterp_bandTrigPoly]
 
 /-- At the nodes the interpolant is the inverse discrete Fourier transform of the transform of
 the samples, that is the samples. -/

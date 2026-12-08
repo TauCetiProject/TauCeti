@@ -380,9 +380,6 @@ theorem trigPoly_eq_iff (s : Finset ℤ) (d e : ℤ → ℂ) :
     have hc := congrArg (fun f : ℝ → ℂ ↦
       AddCircle.fourierCoeffOn Real.two_pi_pos f k) h
     simpa only [fourierCoeffOn_trigPoly, ite_eq_left hk] using hc
-  · intro h
-    funext x
-    simp only [trigPoly_def]
-    exact Finset.sum_congr rfl fun k hk ↦ by rw [h k hk]
+  · exact trigPoly_congr s
 
 end TauCeti

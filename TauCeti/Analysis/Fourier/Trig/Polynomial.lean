@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Data.Int.Interval
 
 /-!
@@ -30,6 +30,19 @@ noncomputable def trigPoly (s : Finset ℤ) (d : ℤ → ℂ) (x : ℝ) : ℂ :=
 /-- The defining sum of a finite trigonometric polynomial. -/
 theorem trigPoly_def (s : Finset ℤ) (d : ℤ → ℂ) (x : ℝ) :
     trigPoly s d x = ∑ k ∈ s, d k * exp (k * x * I) := (rfl)
+
+/-- Finite trigonometric synthesis depends only on the coefficients at its frequencies. -/
+theorem trigPoly_congr (s : Finset ℤ) {d e : ℤ → ℂ} (h : ∀ k ∈ s, d k = e k) :
+    trigPoly s d = trigPoly s e := by
+  funext x
+  simp only [trigPoly_def]
+  exact Finset.sum_congr rfl fun k hk ↦ by rw [h k hk]
+
+/-- Every finite trigonometric polynomial is continuous. -/
+@[fun_prop]
+theorem continuous_trigPoly (s : Finset ℤ) (d : ℤ → ℂ) : Continuous (trigPoly s d) := by
+  unfold trigPoly
+  fun_prop
 
 /-- The finite trigonometric polynomial with zero coefficients vanishes. -/
 @[simp]
@@ -77,20 +90,11 @@ noncomputable def bandTrigPoly (N : ℕ) (d : ℤ → ℂ) (x : ℝ) : ℂ :=
 theorem bandTrigPoly_def (N : ℕ) (d : ℤ → ℂ) :
     bandTrigPoly N d = trigPoly (band N) d := (rfl)
 
-/-- The trigonometric polynomial with zero coefficients vanishes. -/
-@[simp]
-theorem bandTrigPoly_zero (N : ℕ) : bandTrigPoly N 0 = 0 := by
-  rw [bandTrigPoly_def, trigPoly_zero]
-
-/-- Trigonometric polynomials are additive in their coefficients. -/
-theorem bandTrigPoly_add (N : ℕ) (d e : ℤ → ℂ) :
-    bandTrigPoly N (d + e) = bandTrigPoly N d + bandTrigPoly N e := by
-  simp only [bandTrigPoly_def, trigPoly_add]
-
-/-- Trigonometric polynomials are homogeneous in their coefficients. -/
-theorem bandTrigPoly_smul (N : ℕ) (c : ℂ) (d : ℤ → ℂ) :
-    bandTrigPoly N (c • d) = c • bandTrigPoly N d := by
-  simp only [bandTrigPoly_def, trigPoly_smul]
+/-- Every trigonometric polynomial on the interpolation band is continuous. -/
+@[fun_prop]
+theorem continuous_bandTrigPoly (N : ℕ) (d : ℤ → ℂ) : Continuous (bandTrigPoly N d) := by
+  rw [bandTrigPoly_def]
+  exact continuous_trigPoly _ _
 
 /-- The trigonometric polynomial `x ↦ ∑_{|j| ≤ N} c_j e^{ijx}`. -/
 noncomputable def fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) : ℂ :=

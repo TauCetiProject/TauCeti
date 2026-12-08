@@ -21,11 +21,13 @@ polynomials, `φ^{(m)} = ∑_{|j| ≤ N} (ij)^m c_j e^{ijx}`, and Parseval's ide
 `TauCeti.ofReal_intervalIntegral_norm_sum_mul_exp_sq`. Hence **Bernstein's inequality in `L²`**:
 `∫₀^{2π} |φ^{(m)}|² ≤ N^{2m} ∫₀^{2π} |φ|²`, the inverse inequality of Fourier spectral methods.
 
+The polynomial `TauCeti.fourierPoly` is defined in
+`TauCeti.Analysis.Fourier.Trig.Polynomial`.
+
 ## Main results
 
-* `TauCeti.fourierPoly`: the trigonometric polynomial `∑_{|j| ≤ N} c_j e^{ijx}`, with
-  `TauCeti.fourierPoly_def`, `TauCeti.differentiable_fourierPoly` and
-  `TauCeti.continuous_fourierPoly`;
+* `TauCeti.differentiable_fourierPoly` and `TauCeti.continuous_fourierPoly`: differentiability
+  and continuity of the polynomial;
 * `TauCeti.iteratedDeriv_fourierPoly`: its `m`-th derivative has coefficients `(ij)^m c_j`;
 * `TauCeti.integral_norm_fourierPoly_sq`: `∫₀^{2π} |φ|² = 2π ∑_{|j| ≤ N} |c_j|²`;
 * `TauCeti.bernstein_fourierPoly`: `∫₀^{2π} |φ^{(m)}|² ≤ N^{2m} ∫₀^{2π} |φ|²`.

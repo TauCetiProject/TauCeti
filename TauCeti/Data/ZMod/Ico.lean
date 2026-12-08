@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Algebra.CharP.Interval
 
 /-!
-# The nonzero residues `1, …, n - 1`
+# Integer intervals as residue systems modulo `n`
 
 The natural numbers `k ∈ Ico 1 n` cast to nonzero residues in `ZMod n`. For a prime `p` these
 residues are exactly the units of `ZMod p`, so a sum over `k ∈ Ico 1 p` of a function of the
