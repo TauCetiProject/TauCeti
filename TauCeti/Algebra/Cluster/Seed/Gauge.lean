@@ -150,7 +150,8 @@ theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
       intro i
       simp [M', BasedChart.coordinate_def, Finsupp.coe_basisSingleOne, hcoord i]
     have ha := congrArg (fun M : BasedChart u s.form B ↦ M.monomial a) hM'
-    simpa [M'] using ha
+    simpa only [M', BasedChart.comap_monomial, LinearMap.id_apply, BasedChart.scale_monomial,
+      freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_zpow] using ha
   polynomial_eq := hpoly
 
 section API
@@ -285,6 +286,7 @@ theorem IsGaugeEquiv.trans {s : Seed c row u B} {s' : Seed c' row u B}
   let ⟨_, _, h₂'⟩ := h₂
   (h₁'.trans h₂').isGaugeEquiv
 
+/-- Gauge equivalence is an equivalence relation on seeds with the same coefficient system. -/
 theorem isGaugeEquiv_equivalence :
     Equivalence (IsGaugeEquiv (c := c) (c' := c) (row := row) (u := u) (B := B)) where
   refl := IsGaugeEquiv.refl
@@ -700,41 +702,48 @@ theorem IsGaugeEquiv.iInf_isMutation_chartAlgebra_eq {s : Seed c row u B} {s' : 
     exact iInf_le (fun u : {t : Seed c row u B // ∃ k, s.IsMutation k t} ↦ u.val.chartAlgebra S)
       ⟨t, k, ht⟩
 
-private theorem iInf_reflTransGen_chartAlgebra_le {𝕂 𝕂' R I K B : Type*}
-    [CommMonoidWithZero 𝕂] [CommMonoidWithZero 𝕂'] [CommSemiring R] [Fintype I]
-    [DecidableEq I] [DecidableEq K] [Semiring B] [Algebra R B]
-    {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R} {row : K ↪ I} {u : Rˣ}
-    {s : Seed c row u B} {s' : Seed c' row u B} (h : s.IsGaugeEquiv s')
+/-- The upper cluster algebra is the intersection of chart algebras over all seeds reachable
+by finite mutation paths, with the frozen inverses selected by `S`. -/
+noncomputable def upperClusterAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) : Subalgebra R B :=
+  ⨅ t : {t : Seed c row u B //
+    Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t}, t.val.chartAlgebra S
+
+/-- The upper cluster algebra is the infimum of the chart algebras of reachable seeds. -/
+theorem upperClusterAlgebra_def (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
-    (⨅ t' : {t' : Seed c' row u B //
-        Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s' t'}, t'.val.chartAlgebra S) ≤
+    s.upperClusterAlgebra S =
       ⨅ t : {t : Seed c row u B //
-        Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t}, t.val.chartAlgebra S := by
+        Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t}, t.val.chartAlgebra S :=
+  (rfl)
+
+private theorem upperClusterAlgebra_le_of_isGaugeEquiv {s : Seed c row u B} {s' : Seed c' row u B}
+    (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
+    s'.upperClusterAlgebra S ≤ s.upperClusterAlgebra S := by
+  simp only [upperClusterAlgebra_def]
   refine le_iInf fun ⟨t, ht⟩ ↦ ?_
   obtain ⟨t', ht', hg⟩ := h.exists_reflTransGen_isMutation ht
   exact iInf_le_of_le ⟨t', ht'⟩ (hg.chartAlgebra_eq S).le
 
 /-- Gauge-equivalent seeds have the same upper cluster algebra over `R`. -/
-theorem IsGaugeEquiv.iInf_reflTransGen_chartAlgebra_eq {s : Seed c row u B}
+theorem IsGaugeEquiv.upperClusterAlgebra_eq {s : Seed c row u B}
     {s' : Seed c' row u B} (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
-    (⨅ t' : {t' : Seed c' row u B //
-        Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s' t'}, t'.val.chartAlgebra S) =
-      ⨅ t : {t : Seed c row u B //
-        Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t}, t.val.chartAlgebra S :=
-  le_antisymm (iInf_reflTransGen_chartAlgebra_le h S)
-    (iInf_reflTransGen_chartAlgebra_le h.symm S)
+    s'.upperClusterAlgebra S = s.upperClusterAlgebra S :=
+  le_antisymm (upperClusterAlgebra_le_of_isGaugeEquiv h S)
+    (upperClusterAlgebra_le_of_isGaugeEquiv h.symm S)
 
-private def reachableGenerators {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R]
-    [Fintype I] [DecidableEq I] [DecidableEq K] [Semiring B] [Algebra R B]
-    {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-    (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) : Set B :=
+/-- The generators of the cluster algebra are the mutable coordinates of all reachable seeds,
+together with the initial frozen coordinates and the inverses of those selected by `S`. -/
+def reachableGenerators (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) : Set B :=
   {v | ∃ t, Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t ∧
       ∃ k, v = (t.chart.monomial (Finsupp.single (row k) 1) : B)} ∪
     {v | ∃ j : {i : I // i ∉ Set.range row},
       v = (s.chart.monomial (Finsupp.single j.val 1) : B) ∨
       (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))}
 
-private theorem reachableGenerators_def (s : Seed c row u B)
+/-- Express the generators as the union of reachable mutable coordinates and the frozen
+generators. -/
+theorem reachableGenerators_def (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
     reachableGenerators s S =
       {v | ∃ t, Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t ∧
@@ -746,7 +755,8 @@ private theorem reachableGenerators_def (s : Seed c row u B)
 
 private theorem adjoin_reachableGenerators_le {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
-    Algebra.adjoin R (reachableGenerators s' S) ≤ Algebra.adjoin R (reachableGenerators s S) := by
+    Algebra.adjoin R (s'.reachableGenerators S) ≤ Algebra.adjoin R (s.reachableGenerators S) := by
+  simp only [reachableGenerators_def]
   refine Algebra.adjoin_le ?_
   rintro _ (⟨t', ht', k, rfl⟩ | ⟨j, rfl | ⟨hj, rfl⟩⟩)
   · obtain ⟨t, ht, hg⟩ := h.symm.exists_reflTransGen_isMutation ht'
@@ -769,22 +779,10 @@ private theorem adjoin_reachableGenerators_le {s : Seed c row u B} {s' : Seed c'
       (Algebra.subset_adjoin (Or.inr ⟨j, Or.inr ⟨hj, rfl⟩⟩)) _
 
 /-- Gauge-equivalent seeds generate the same cluster algebra over `R`. -/
-theorem IsGaugeEquiv.adjoin_reachable_eq {s : Seed c row u B} {s' : Seed c' row u B}
+theorem IsGaugeEquiv.adjoin_reachableGenerators_eq {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
-    Algebra.adjoin R
-      ({v | ∃ t', Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s' t' ∧
-          ∃ k, v = (t'.chart.monomial (Finsupp.single (row k) 1) : B)} ∪
-        {v | ∃ j : {i : I // i ∉ Set.range row},
-          v = (s'.chart.monomial (Finsupp.single j.val 1) : B) ∨
-          (j ∈ S ∧ v = (((s'.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))}) =
-      Algebra.adjoin R
-        ({v | ∃ t, Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t ∧
-            ∃ k, v = (t.chart.monomial (Finsupp.single (row k) 1) : B)} ∪
-          {v | ∃ j : {i : I // i ∉ Set.range row},
-            v = (s.chart.monomial (Finsupp.single j.val 1) : B) ∨
-            (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))}) := by
-  simpa only [reachableGenerators_def] using
-    le_antisymm (adjoin_reachableGenerators_le h S) (adjoin_reachableGenerators_le h.symm S)
+    Algebra.adjoin R (s'.reachableGenerators S) = Algebra.adjoin R (s.reachableGenerators S) :=
+  le_antisymm (adjoin_reachableGenerators_le h S) (adjoin_reachableGenerators_le h.symm S)
 
 end Mutation
 
@@ -908,6 +906,8 @@ theorem gauge_one_one (s : Seed (CoefficientSystem.trivial R) row u B) :
   · rfl
   · intro a; simp
 
+/-- Applying two gauges in succession multiplies the second gauge's units by the first's,
+pointwise for both coordinate and polynomial units. -/
 @[simp]
 theorem gauge_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
     (g₁ g₂ : I → Rˣ) (e₁ e₂ : K → Rˣ) :
