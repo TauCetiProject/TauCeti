@@ -69,6 +69,8 @@ injective, and the results below hold for any local `A`. Residual disjointness i
   `TauCeti.IsSkinnerUrbanDatum.exists_asAlgebraHom_companionCharacter`: the projectors onto the
   three residual constituents.
 * `TauCeti.IsSkinnerUrbanDatum.finrank_pos`: the middle rank is positive.
+* `TauCeti.IsSkinnerUrbanDatum.sub_mem_of_algebraMap_eq_trace`: the trace congruence
+  `tr σ ≡ χ' + tr ρ + χ` modulo `I`.
 * `TauCeti.IsSkinnerUrbanDatum.algebraMap_intertwiningMap_surjective`: the endomorphisms
   commuting with `ρ` are scalars.
 * `TauCeti.isPolarizedSkinnerUrbanDatum_iff`: compatibility may be tested on any perfect
@@ -208,6 +210,14 @@ theorem trace_mem_range (h : IsSkinnerUrbanDatum c ν χ ρ σ I) (g : G) :
     LinearMap.trace S M (σ g) ∈ (algebraMap R S).range :=
   let ⟨t, ht, _⟩ := h.exists_algebraMap_eq_trace_and_sub_mem g
   ⟨t, ht⟩
+
+/-- **The trace congruence** `tr σ ≡ χ' + tr ρ + χ` modulo `I`: every element of `R` mapping to a
+trace of `σ` is congruent to `χ' + tr ρ + χ` modulo `I`. -/
+theorem sub_mem_of_algebraMap_eq_trace (h : IsSkinnerUrbanDatum c ν χ ρ σ I) {g : G} {t : R}
+    (ht : algebraMap R S t = LinearMap.trace S M (σ g)) :
+    t - algebraMap A R (companionCharacter c ν χ g + LinearMap.trace A V (ρ g) + χ g) ∈ I := by
+  obtain ⟨t', ht', hI⟩ := h.exists_algebraMap_eq_trace_and_sub_mem g
+  rwa [h.algebraMap_injective (ht.trans ht'.symm)]
 
 /-- Every endomorphism of `V` commuting with `ρ` is a scalar, because the reduction of `ρ` is
 absolutely irreducible. This is the hypothesis of the uniqueness and sign results for the

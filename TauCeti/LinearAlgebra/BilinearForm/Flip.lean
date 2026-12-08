@@ -35,6 +35,7 @@ variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCo
   [Module R M']
 
 /-- Transporting a bilinear form along a linear equivalence commutes with flipping it. -/
+@[simp]
 theorem congr_flip (e : M ≃ₗ[R] M') (B : LinearMap.BilinForm R M) :
     (congr e B).flip = congr e B.flip :=
   LinearMap.ext₂ fun _ _ ↦ by simp [congr_apply]
