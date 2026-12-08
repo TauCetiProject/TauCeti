@@ -244,7 +244,6 @@ noncomputable abbrev exteriorAddCommGrp : HodgePair.{u} k ⥤ AddCommGrpCat.{u} 
   Functor.moduleCoeff (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
 
 /-- On morphisms, `exteriorAddCommGrp.map f` acts as `ExteriorAlgebra.semilinearMap f.mod`. -/
-@[simp]
 theorem exteriorAddCommGrp_map_apply {X Y : HodgePair.{u} k} (f : X ⟶ Y)
     (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
     exteriorAddCommGrp.map f x = ExteriorAlgebra.semilinearMap f.mod x :=
@@ -276,21 +275,23 @@ theorem scaleEnd_app_alg (t : k) (X : HodgePair.{u} k) :
   (rfl)
 
 /-- The module component of `(scaleEnd t).app X` scales by `algebraMap k X.baseAlg t`. -/
-@[simp]
 theorem scaleEnd_app_mod_apply (t : k) (X : HodgePair.{u} k) (x : X.Index → X.baseAlg) :
     ((scaleEnd t).app X).mod x = algebraMap k X.baseAlg t • x :=
   (rfl)
 
 /-- On `exteriorAddCommGrp`, `(scaleEnd t).app X` acts as `ExteriorAlgebra.map` of scalar
 multiplication by `algebraMap k X.baseAlg t`. -/
-@[simp]
 theorem exteriorAddCommGrp_map_scaleEnd_app (t : k) (X : HodgePair.{u} k)
     (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
     exteriorAddCommGrp.map ((scaleEnd t).app X) x =
       ExteriorAlgebra.map
         (algebraMap k X.baseAlg t •
-          (LinearMap.id : (X.Index → X.baseAlg) →ₗ[X.baseAlg] (X.Index → X.baseAlg))) x :=
-  DFunLike.congr_fun
+          (LinearMap.id : (X.Index → X.baseAlg) →ₗ[X.baseAlg] (X.Index → X.baseAlg))) x := by
+  rw [exteriorAddCommGrp_map_apply]
+  -- `((scaleEnd t).app X).mod` is, by definition of `scaleEnd`, the `X.baseAlg`-linear map
+  -- `algebraMap k X.baseAlg t • LinearMap.id`, semilinear over `𝟙 X.baseAlg = RingHom.id`; it
+  -- cannot be rewritten to that form because the two sides have different semilinear types.
+  exact DFunLike.congr_fun
     (ExteriorAlgebra.semilinearMap_linearMap
       (algebraMap k X.baseAlg t •
         (LinearMap.id : (X.Index → X.baseAlg) →ₗ[X.baseAlg] (X.Index → X.baseAlg)))) x

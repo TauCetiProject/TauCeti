@@ -241,6 +241,13 @@ noncomputable def toHodgePairExteriorHom (ψ : k →+* Localization.Away (p : R)
       ext m i
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, freeModuleULiftEquiv_apply,
         freeModuleULiftEquiv_symm_apply]
+    -- The `AddCommGrpCat.ext` goal compares the bundled composites
+    -- `(toHodgePair p R ψ ⋙ exteriorAddCommGrp).map f ≫ app Q` and
+    -- `app P ≫ (exteriorAlg p R).map f` applied to `x`. Unfolding `AddCommGrpCat` composition,
+    -- `exteriorAddCommGrp_map_apply`, `toHodgePair_map_mod_apply` and `exteriorAlg_map_apply`
+    -- (all `rfl` lemmas) turns its two sides into the two ends of this `calc`. `rw` cannot do this
+    -- reduction: `app` has no lemma yet inside its own definition, and the semilinear types of
+    -- the two sides agree only up to unfolding.
     calc
       ExteriorAlgebra.map Q.freeModuleULiftEquiv.toLinearMap
           (semilinearMap
@@ -256,7 +263,6 @@ noncomputable def toHodgePairExteriorHom (ψ : k →+* Localization.Away (p : R)
 
 /-- At `P`, `(toHodgePairExteriorHom p R ψ).app P` is the exterior-algebra map induced by
 `P.freeModuleULiftEquiv`. -/
-@[simp]
 theorem toHodgePairExteriorHom_app_apply (ψ : k →+* Localization.Away (p : R))
     (P : HodgeTatePair p R)
     (x : ExteriorAlgebra P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing)) :
@@ -320,18 +326,22 @@ theorem whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom
   let sU : (ULift.{u} (Fin P.rank) → P.GenericRing) →ₗ[P.GenericRing]
       (ULift.{u} (Fin P.rank) → P.GenericRing) := genericScalar ψ t P • LinearMap.id
   let sF : P.FreeModule →ₗ[P.GenericRing] P.FreeModule := genericScalar ψ t P • LinearMap.id
-  have hlin : P.freeModuleULiftEquiv.toLinearMap.comp sU =
-      sF.comp P.freeModuleULiftEquiv.toLinearMap := by
+  have hlin : P.freeModuleULiftEquiv.toLinearMap ∘ₗ sU =
+      sF ∘ₗ P.freeModuleULiftEquiv.toLinearMap := by
     ext m i
     simp [sU, sF]
+  have hext : (ExteriorAlgebra.map P.freeModuleULiftEquiv.toLinearMap).comp
+      (ExteriorAlgebra.map sU) =
+        (ExteriorAlgebra.map sF).comp (ExteriorAlgebra.map P.freeModuleULiftEquiv.toLinearMap) := by
+    rw [ExteriorAlgebra.map_comp_map, ExteriorAlgebra.map_comp_map, hlin]
   have hmap : TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp.map
       ((TauCeti.CommAlgCat.HodgePair.scaleEnd t).app ((toHodgePair p R ψ).obj P)) y =
       ExteriorAlgebra.map sU y :=
     TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_scaleEnd_app t
       ((toHodgePair p R ψ).obj P) y
   rw [hmap, toHodgePairExteriorHom_app_apply p R ψ P (ExteriorAlgebra.map sU y),
-    toHodgePairExteriorHom_app_apply p R ψ P y, scaleModule_app_apply, ← AlgHom.comp_apply,
-    ExteriorAlgebra.map_comp_map, hlin, ← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply]
+    toHodgePairExteriorHom_app_apply p R ψ P y, scaleModule_app_apply]
+  exact DFunLike.congr_fun hext y
 
 end ToHodgePair
 
@@ -423,13 +433,14 @@ theorem hodgeTateMap_comp_mk₀ (ψ : k →+* Localization.Away (p : R))
       TotalExt.comp (hodgeTateMap.{t, w} ψ toSqZero N h q x)
         (TotalExt.mk₀
           (genericScalarEnd (genericScalar ψ t) (genericRingMap_genericScalar ψ t))) := by
+  -- `weightedExtComparison` takes the class in the form `DirectSum.of _ 1 extClass`.
+  have hκ := commute_totalExtClass_exteriorScalarEnd.{w}
+    (genericScalar ψ t) (genericRingMap_genericScalar ψ t)
+  rw [FunctorCocycle.totalExtClass_def] at hκ
   rw [hodgeTateMap]
   exact Functor.weightedExtComparison_comp_mk₀ (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
     (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N)
-    (whiskerLeft_moduleScalarAction_comp_toHodgePairExteriorHom p R ψ t)
-    (FunctorCocycle.totalExtClass_def (contractionCocycle p R) ▸
-      commute_totalExtClass_exteriorScalarEnd
-        (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
+    (whiskerLeft_moduleScalarAction_comp_toHodgePairExteriorHom p R ψ t) hκ
     (exteriorScalarEnd_comp_exteriorProj (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
     h q x
 
@@ -448,17 +459,17 @@ theorem hodgeTateMap_scale (ψ : k →+* Localization.Away (p : R))
       TotalExt.comp (hodgeTateMap.{t, w} ψ toSqZero N h q x)
         (TotalExt.mk₀ (genericScalarEnd (fun P ↦ genericScalar ψ t P ^ h)
           (fun f ↦ by rw [map_pow, genericRingMap_genericScalar]))) := by
+  -- `weightedExtComparison` takes the class in the form `DirectSum.of _ 1 extClass`.
+  have hsκ := scaleModule_comp_totalExtClass.{w}
+    (genericScalar ψ t) (genericRingMap_genericScalar ψ t)
+  have hmκ := commute_totalExtClass_exteriorScalarEnd.{w}
+    (genericScalar ψ t) (genericRingMap_genericScalar ψ t)
+  rw [FunctorCocycle.totalExtClass_def] at hsκ hmκ
   have hscale := Functor.weightedExtComparison_scale_whiskerRight
     (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
     (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N)
     (TauCeti.CommAlgCat.HodgePair.scaleEnd t)
-    (whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom p R ψ t)
-    (FunctorCocycle.totalExtClass_def (contractionCocycle p R) ▸
-      scaleModule_comp_totalExtClass
-        (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
-    (FunctorCocycle.totalExtClass_def (contractionCocycle p R) ▸
-      commute_totalExtClass_exteriorScalarEnd
-        (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
+    (whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom p R ψ t) hsκ hmκ
     (by rw [scaleModule_comp_exteriorProj, Category.comp_id])
     (exteriorScalarEnd_comp_exteriorProj (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
     h q x
