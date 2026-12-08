@@ -105,9 +105,8 @@ private theorem cappedExchangeData {Λ T₀ : ℝ} {L c : ℕ → ℝ} (hL : ∀
             (fun z x ↦ cappedExchangePerturbation H (L k) (c k) (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ cappedExchangePerturbation H (L k) (c k) (equivRealProdCLM.symm z) x
               Complex.I) (u k) z).toLinearMap :=
-  ⟨fun k w x hw ↦ by
-      rw [cappedExchangePerturbation_eq_smul_endAngularForm (hL k) (hc₀ k) (hc₁ k) (by decide)
-        (((hLΛ k).trans (le_max_right T₀ Λ)).trans hw) x, update_of_ne (by decide)],
+  ⟨fun k _ x hw ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one (hL k) (hc₀ k) (hc₁ k)
+      (((hLΛ k).trans (le_max_right T₀ Λ)).trans hw) x,
     fun k s t x hs ↦ by
       rw [positiveEndChart_of_endSign_eq_one endSign_one]
       exact hJe k s t x ((le_max_left T₀ Λ).trans hs),

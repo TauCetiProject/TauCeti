@@ -559,6 +559,14 @@ theorem cappedExchangePerturbation_eq_smul_endAngularForm (hL : 2 < L) (hc₀ : 
       rw [Complex.ofReal_zero, sub_zero]; exact hn.1.trans hexp),
     cappedExchangePerturbation_zero_eq_smul_endAngularForm hL q w x hw]
 
+/-- **The family is cylindrical on the input end at `1`.** For `L > 2` and `0 ≤ c ≤ 1`, beyond
+the height `L` of the end at `1`, every member of the family is `H_1(t) dt`. -/
+theorem cappedExchangePerturbation_eq_smul_endAngularForm_one (hL : 2 < L) (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {w : ℂ} (hw : L ≤ one.endSign * (one.endCoord w).re) (x : M) :
+    cappedExchangePerturbation H L c w x = H one (one.endCoord w).im x • one.endAngularForm w := by
+  rw [cappedExchangePerturbation_eq_smul_endAngularForm hL hc₀ hc₁ (by decide) hw x,
+    update_of_ne (by decide)]
+
 /-- **The family is cylindrical on the output end recentred at the parameter.** For `L ≥ 2` and
 `0 ≤ c ≤ 1`, beyond the height `2` of the output end, the member `c` of the family at `w + c` is
 `H_∞(t) dt` in the end coordinates at `w`. -/
