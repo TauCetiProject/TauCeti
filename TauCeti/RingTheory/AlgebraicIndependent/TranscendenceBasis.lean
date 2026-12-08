@@ -148,14 +148,17 @@ theorem AlgebraicIndependent.isTranscendenceBasis_of_closure_eq_top {R F ι : Ty
   let S := Algebra.adjoin R (Set.range x)
   have hrange : Set.range (algebraMap S F) =
       Set.range (MvPolynomial.aeval (R := R) x) := by
-    rw [← AlgHom.coe_range, ← Algebra.adjoin_range_eq_range_aeval]
-    exact Subtype.range_coe
+    rw [S.setRange_algebraMap]
+    dsimp only [S]
+    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.coe_range]
   have hclosure : Subfield.closure (Set.range (algebraMap S F)) = ⊤ := by
     rw [hrange, TauCeti.subfieldClosure_range_aeval]
     exact hgen
+  have hinj : Function.Injective (algebraMap S F) := fun a b hab ↦ by
+    rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply] at hab
+    exact Subtype.coe_injective hab
   have : IsFractionRing S F :=
-    (TauCeti.IsFractionRing.iff_injective_and_closure_range S F).mpr
-      ⟨Subtype.coe_injective, hclosure⟩
+    (TauCeti.IsFractionRing.iff_injective_and_closure_range S F).mpr ⟨hinj, hclosure⟩
   exact IsLocalization.isAlgebraic F (nonZeroDivisors S)
 
 namespace IsTranscendenceBasis

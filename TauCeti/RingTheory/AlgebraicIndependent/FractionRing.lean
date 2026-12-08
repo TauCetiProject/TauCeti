@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
@@ -63,12 +64,14 @@ private noncomputable def fractionRingAlgEquivWithEvaluation {R F ι : Type*} [C
   letI : IsFractionRing (MvPolynomial ι R) F :=
     (TauCeti.isFractionRing_mvPolynomial_aeval_iff x).mpr ⟨hx, hgen⟩
   letI : IsScalarTower R (MvPolynomial ι R) F :=
-    .of_algebraMap_eq fun r ↦ ((MvPolynomial.aeval (R := R) x).commutes r).symm
+    .of_algebraMap_eq fun r ↦ by
+      rw [(MvPolynomial.aeval (R := R) x).algebraMap_toAlgebra_apply,
+        (MvPolynomial.aeval (R := R) x).commutes]
   let e := IsLocalization.algEquiv (nonZeroDivisors (MvPolynomial ι R))
     (FractionRing (MvPolynomial ι R)) F
   refine ⟨e.restrictScalars R, fun p ↦ ?_⟩
-  rw [AlgEquiv.restrictScalars_apply, e.commutes, RingHom.algebraMap_toAlgebra,
-    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  rw [AlgEquiv.restrictScalars_apply, e.commutes,
+    (MvPolynomial.aeval (R := R) x).algebraMap_toAlgebra_apply]
 
 /-- An algebraically independent family in a field that generates the field together with
 the image of the coefficients identifies the polynomial fraction field with the ambient

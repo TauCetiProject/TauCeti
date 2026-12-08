@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.AlgebraicIndependent.FractionRing
 
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Laurent charts in rational function fields
