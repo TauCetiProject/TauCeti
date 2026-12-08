@@ -166,12 +166,10 @@ theorem parametricAreaOn_congr_ae {f g : F → M} {s : Set F}
 /-- A constant map has zero parametric area, on a source of positive dimension. -/
 @[simp] theorem parametricAreaOn_const [Nontrivial F] (p : M) (s : Set F) :
     parametricAreaOn I (fun _ : F ↦ p) s = 0 := by
+  have : Nonempty (Fin (Module.finrank ℝ F)) := ⟨⟨0, Module.finrank_pos⟩⟩
   have hJ (x : F) :
-      riemannianJacobian (I := I) (stdOrthonormalBasis ℝ F).toBasis (fun _ : F ↦ p) x = 0 := by
-    rw [riemannianJacobian_eq_sqrt_pow_of_inner_mfderiv (c := 0) _ fun a a' ↦ by
-        rw [mfderiv_const, zero_mul]
-        exact inner_zero_left _, Real.sqrt_zero, zero_pow]
-    simpa using Module.finrank_pos.ne'
+      riemannianJacobian (I := I) (stdOrthonormalBasis ℝ F).toBasis (fun _ : F ↦ p) x = 0 :=
+    riemannianJacobian_eq_zero_of_mfderiv_eq_zero _ mfderiv_const
   simp [parametricAreaOn, hJ]
 
 /-- Parametric area is invariant under linear changes of parameters: precomposing with a
@@ -193,10 +191,10 @@ theorem parametricAreaOn_comp_continuousLinearEquiv (A : F ≃L[ℝ] F) (f : F �
         have h' : MDifferentiableAt 𝓘(ℝ, F) I (f ∘ A) (A.symm (A x)) := by
           rwa [A.symm_apply_apply]
         simpa [Function.comp_def] using h'.comp (A x) A.symm.differentiableAt.mdifferentiableAt
-      rw [riemannianJacobian_eq_sqrt_det_gram, riemannianJacobian_eq_sqrt_det_gram,
-        mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt hfA]
-      -- Both Gram matrices have only zero vectors; the zero map's values are `0` by definition.
-      rfl
+      rcases isEmpty_or_nonempty (Fin (Module.finrank ℝ F)) with hF | hF
+      · simp [riemannianJacobian_eq_sqrt_det_gram]
+      · rw [riemannianJacobian_of_not_mdifferentiableAt c hfA,
+          riemannianJacobian_of_not_mdifferentiableAt b hf]
   have hpres : MeasurePreserving A c.addHaar b.addHaar :=
     ⟨A.continuous.measurable, by rw [Module.Basis.map_addHaar, hcb]⟩
   have hvol : (volume : Measure F) = b.addHaar := (stdOrthonormalBasis ℝ F).addHaar_eq_volume.symm

@@ -145,6 +145,25 @@ theorem riemannianJacobian_nonneg (b : Module.Basis ι ℝ F) (f : F → M) (x :
     0 ≤ riemannianJacobian (I := I) b f x :=
   Real.sqrt_nonneg _
 
+/-- The Riemannian Jacobian vanishes where the differential vanishes, for a basis indexed by a
+nonempty type. -/
+theorem riemannianJacobian_eq_zero_of_mfderiv_eq_zero [Nonempty ι] (b : Module.Basis ι ℝ F)
+    {f : F → M} {x : F} (hf : mfderiv 𝓘(ℝ, F) I f x = 0) :
+    riemannianJacobian (I := I) b f x = 0 := by
+  have hv (i : ι) : mfderiv 𝓘(ℝ, F) I f x (b i) = 0 :=
+    (DFunLike.congr_fun hf (b i)).trans (zero_apply _)
+  have hgram : Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) = 0 := by
+    ext i j
+    rw [Matrix.gram_apply, hv, inner_zero_left, Matrix.zero_apply]
+  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, Matrix.det_zero, Real.sqrt_zero]
+
+/-- The Riemannian Jacobian vanishes where the map is not differentiable, for a basis indexed by a
+nonempty type. -/
+theorem riemannianJacobian_of_not_mdifferentiableAt [Nonempty ι] (b : Module.Basis ι ℝ F)
+    {f : F → M} {x : F} (hf : ¬MDifferentiableAt 𝓘(ℝ, F) I f x) :
+    riemannianJacobian (I := I) b f x = 0 :=
+  riemannianJacobian_eq_zero_of_mfderiv_eq_zero b (mfderiv_zero_of_not_mdifferentiableAt hf)
+
 /-- The Gram determinant of the vectors `df_x (b i)` is positive where the differential is
 injective: these vectors are then linearly independent, so their Gram matrix is positive
 definite. -/

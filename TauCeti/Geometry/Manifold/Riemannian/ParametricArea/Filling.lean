@@ -19,9 +19,10 @@ map `F → M` that is Lipschitz on the closed unit ball and restricts to `γ` on
 *filling area* of `γ` is the infimum of the parametric areas of its Lipschitz fillings, and `∞`
 when there are none.
 
-When `F` is a plane, `γ` is a loop parametrized by the unit circle, its Lipschitz fillings are its
-Lipschitz spanning disks with the given boundary parametrization, and `TauCeti.fillingArea I γ` is
-the filling functional `Fill_g(γ)` of Morgan and Tian, §18.3. It is the quantity whose maximum over
+When `F` is a plane and the distance on `M` is the Riemannian distance, `γ` is a loop parametrized
+by the unit circle, its Lipschitz fillings are its Lipschitz spanning disks with the given boundary
+parametrization, and `TauCeti.fillingArea I γ` is the filling functional `Fill_g(γ)` of Morgan and
+Tian, §18.3. It is the quantity whose maximum over
 a family of nullhomotopic loops gives the width of the family.
 
 ## Main definitions
@@ -71,8 +72,9 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Filling
 
 /-- A *Lipschitz filling* of a map `γ` from the unit sphere of `F` is a map `g : F → M` that is
-Lipschitz on the closed unit ball and agrees with `γ` on the unit sphere. When `F` is a plane, these
-are the Lipschitz spanning disks of the loop `γ` with its given boundary parametrization. -/
+Lipschitz on the closed unit ball and agrees with `γ` on the unit sphere. When `F` is a plane and
+the distance on `M` is the Riemannian distance, these are the Lipschitz spanning disks of the loop
+`γ` with its given boundary parametrization. -/
 structure IsLipschitzFilling (γ : sphere (0 : F) 1 → M) (g : F → M) : Prop where
   /-- A filling is Lipschitz on the closed unit ball. -/
   exists_lipschitzOnWith : ∃ K, LipschitzOnWith K g (closedBall 0 1)
@@ -104,8 +106,8 @@ variable [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
 variable (I) in
 /-- The *filling area* of `γ : sphere (0 : F) 1 → M` is the infimum of the parametric areas of
 the Lipschitz fillings of `γ` over the closed unit ball, and `∞` when `γ` has none. For a loop,
-with `F` a plane, it is the least area of a Lipschitz spanning disk with the given boundary
-parametrization. -/
+with `F` a plane and the Riemannian distance on `M`, it is the infimum of the areas of Lipschitz
+spanning disks with the given boundary parametrization. -/
 def fillingArea (γ : sphere (0 : F) 1 → M) : ℝ≥0∞ :=
   ⨅ (g : F → M) (_ : IsLipschitzFilling γ g), parametricAreaOn I g (closedBall 0 1)
 
