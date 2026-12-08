@@ -100,6 +100,8 @@ its topological part plus that constant.
   whatever the neck positions of the other ends.
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le`: beyond the
   collar, where `σ ≥ 2`, it is `C_q(σ - L_q, t) dt`, whatever the neck positions.
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le`: for
+  `L_q ≤ Λ` it is `H_q(t) dt` beyond the height `max 2 (Λ + 1)`, which depends only on `Λ`.
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le`: beyond the
   single height `2 + ∑ q, |L_q|`, past every neck, it is `H_q(t) dt` on each end, so there it is
   the pair-of-pants perturbation of `H`
@@ -415,6 +417,17 @@ theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le {r : Pu
   pairOfPantsContinuationPerturbation_eq_smul_endAngularForm
     (by linarith [Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ abs_nonneg (L q)])
     (by linarith) x
+
+/-- **Beyond `max 2 (Λ + 1)` the perturbation is `H_r(t_r) dt_r` when the neck is at most `Λ`.**
+For neck positions with `L_r ≤ Λ`, at a point `w` of the end `r` whose signed longitudinal
+coordinate is at least `max 2 (Λ + 1)`, the perturbation is the angular form of `r` scaled by the
+outer Hamiltonian `H_r` at the angular coordinate of `w`, whatever the neck positions of the other
+ends. So one height serves a whole family of neck positions bounded above on the end `r`. -/
+theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le {r : Puncture}
+    {w : ℂ} {Λ : ℝ} (hL : L r ≤ Λ) (hw : max 2 (Λ + 1) ≤ r.endSign * (r.endCoord w).re) (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x = H r (r.endCoord w).im x • r.endAngularForm w :=
+  pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw)
+    (by linarith [le_max_right 2 (Λ + 1)]) x
 
 /-- **Over a compact window of parameters the necks stay below a fixed height.** If the neck
 positions `L(p)` depend continuously on `p` over a compact set `C`, there is a height `T` beyond
