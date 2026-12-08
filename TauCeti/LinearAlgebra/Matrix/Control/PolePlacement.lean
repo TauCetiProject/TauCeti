@@ -91,6 +91,17 @@ theorem vecMul_add_vecMulVec_pow_succ {j : ℕ} (h : ∀ i < j, q ⬝ᵥ (A ^ i 
     q ᵥ* (A + vecMulVec b f) ^ (j + 1) = q ᵥ* A ^ (j + 1) + (q ⬝ᵥ (A ^ j *ᵥ b)) • f :=
   vecMul_add_vecMulVec_pow_succ_of_eq (vecMul_add_vecMulVec_pow h)
 
+/-- The hypothesis of Ackermann's formula on `q`, for a nonempty state space, in the form that
+the lemmas below use. -/
+private theorem exists_card_eq_succ_of_dotProduct_pow_mulVec_eq [Nonempty n]
+    (hq : ∀ j < Fintype.card n,
+      q ⬝ᵥ (A ^ j *ᵥ b) = if j + 1 = Fintype.card n then 1 else 0) :
+    ∃ d, Fintype.card n = d + 1 ∧ (∀ i < d, q ⬝ᵥ (A ^ i *ᵥ b) = 0) ∧
+      q ⬝ᵥ (A ^ d *ᵥ b) = 1 := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := n))
+  exact ⟨d, hd, fun i hi => by simpa [hd, show i ≠ d by omega] using hq i (by omega),
+    by simpa [hd] using hq d (by omega)⟩
+
 end Semiring
 
 section CommSemiring
@@ -143,17 +154,6 @@ end CommSemiring
 section CommRing
 
 variable [CommRing R] {A : Matrix n n R} {b q f : n → R}
-
-/-- The hypothesis of Ackermann's formula on `q`, for a nonempty state space, in the form that
-the lemmas above use. -/
-private theorem exists_card_eq_succ_of_dotProduct_pow_mulVec_eq [Nonempty n]
-    (hq : ∀ j < Fintype.card n,
-      q ⬝ᵥ (A ^ j *ᵥ b) = if j + 1 = Fintype.card n then 1 else 0) :
-    ∃ d, Fintype.card n = d + 1 ∧ (∀ i < d, q ⬝ᵥ (A ^ i *ᵥ b) = 0) ∧
-      q ⬝ᵥ (A ^ d *ᵥ b) = 1 := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := n))
-  exact ⟨d, hd, fun i hi => by simpa [hd, show i ≠ d by omega] using hq i (by omega),
-    by simpa [hd] using hq d (by omega)⟩
 
 /-- Under the hypothesis of Ackermann's formula on `q`, the Cayley-Hamilton theorem for the
 closed loop `A + vecMulVec b f` gives `q ᵥ* χ(A) = -f`, where `χ` is the characteristic
