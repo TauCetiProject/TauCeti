@@ -26,6 +26,7 @@ import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.LocallyConstant.Preconnected
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Mean value estimates
@@ -369,15 +370,14 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 ι X Y : Type*}
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
   -- One radius `η` within which every `G' i` varies by less than `c` on `s`.
-  obtain ⟨η, hη, hG'η⟩ := (uniformity_basis_dist.inf_principal (s ×ˢ s)).eventually_iff.1
-    ((uniformity_basis_dist.uniformEquicontinuousOn_iff_right).1 hG' c hc)
+  obtain ⟨η, hη, hG'η⟩ := Metric.uniformEquicontinuousOn_iff.1 hG' c hc
   refine ⟨η, hη, fun i x₀ r hr hs x₁ h₁ x₂ h₂ ↦ ?_⟩
   have hx₀ : x₀ ∈ s := hs (mem_ball_self (dist_nonneg.trans_lt h₁))
   exact (convex_ball x₀ r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
     (fun x hx ↦ (hGs i x (hs hx)).hasFDerivWithinAt)
     (fun x hx ↦ by
       rw [← dist_eq_norm]
-      exact (hG'η (x := (x, x₀)) ⟨(mem_ball.1 hx).trans_le hr, hs hx, hx₀⟩ i).le)
+      exact (hG'η x (hs hx) x₀ hx₀ ((mem_ball.1 hx).trans_le hr) i).le)
     h₂ h₁
 
 end UniformEquicontinuousOn

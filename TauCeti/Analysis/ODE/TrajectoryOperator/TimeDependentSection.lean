@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The trajectory section of a time-dependent vector field
@@ -384,19 +385,6 @@ private theorem norm_apply_sub_sub_le_of_norm_sub_lt {s : Set F} {V' : ℝ → F
     (ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply h₂ t)
   rwa [add_sub_add_left_eq_sub] at h
 
-/-- Paths close to `ξ₀` in `W^{1,p}` have continuous representatives uniformly close to that of
-`ξ₀`. -/
-theorem norm_toZeroAtInfty_sub_lt (hp : p ≠ ∞)
-    {ξ ξ₀ : WeakDerivStep volume ⊤ p
-      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
-    {r : ℝ} (h : ‖ξ - ξ₀‖ < r / 2) :
-    ‖toZeroAtInfty (F := F) hp ξ - toZeroAtInfty (F := F) hp ξ₀‖ < r := by
-  have h2 : √2 < 2 := (Real.sqrt_lt' two_pos).2 (by norm_num)
-  rw [← map_sub]
-  calc ‖toZeroAtInfty (F := F) hp (ξ - ξ₀)‖ ≤ √2 * ‖ξ - ξ₀‖ :=
-        norm_toZeroAtInfty_le_sqrt_two_mul_norm hp _
-    _ < r := by nlinarith [norm_nonneg (ξ - ξ₀), Real.sqrt_nonneg 2]
-
 /-- The first-order remainder `S ξ₁ - S ξ₂ - D (ξ₁ - ξ₂)` of the time-dependent trajectory section
 `S`, for the trajectory operator `D` with coefficient `-V' t (γ t + ξ₀ t)`, is pointwise minus the
 first-order remainder of `V t` along the continuous representatives. -/
@@ -542,10 +530,10 @@ theorem contDiffAt_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith K (
   -- Uniform continuity of the bundled `V'` makes the family `t ↦ (x ↦ V' x t)` uniformly
   -- equicontinuous on `s`.
   have hV'e : UniformEquicontinuousOn (fun t x ↦ V' x t) s := by
-    refine (uniformity_basis_dist.uniformEquicontinuousOn_iff_right).2 fun ε hε ↦ ?_
+    refine Metric.uniformEquicontinuousOn_iff.2 fun ε hε ↦ ?_
     obtain ⟨η, hη, hηV'⟩ := Metric.uniformContinuousOn_iff.1 hV'n.uniformContinuousOn ε hε
-    exact (uniformity_basis_dist.inf_principal _).eventually_iff.2 ⟨η, hη, fun xy hxy t ↦
-      (BoundedContinuousFunction.dist_coe_le_dist t).trans_lt (hηV' _ hxy.2.1 _ hxy.2.2 hxy.1)⟩
+    exact ⟨η, hη, fun x hx y hy hxy t ↦
+      (BoundedContinuousFunction.dist_coe_le_dist t).trans_lt (hηV' x hx y hy hxy)⟩
   -- The superposition `t ↦ V' (f t)` along bounded continuous paths `f` with values in `s`; the
   -- Lipschitz constant bounds the derivatives at every time.
   have hΘ : ∀ f : ℝ →ᵇ F, ∃ Φ : ℝ →ᵇ (ℝ →ᵇ (F →L[ℝ] F)),
