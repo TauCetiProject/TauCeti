@@ -40,7 +40,7 @@ theorem UnitDerivable.derivable (h : UnitDerivable S C) : Derivable S C := by
   induction h with
   | of_mem hC => exact .of_mem hC
   | unit _ _ hn ihl ihD =>
-    simpa [resolve] using ihl.resolve ihD (Finset.mem_singleton_self _) hn
+    simpa [resolve_def] using ihl.resolve ihD (Finset.mem_singleton_self _) hn
 
 /-- Unit derivability is monotone in its input clause set. -/
 theorem UnitDerivable.mono (h : UnitDerivable S C) (hST : S ⊆ T) :
