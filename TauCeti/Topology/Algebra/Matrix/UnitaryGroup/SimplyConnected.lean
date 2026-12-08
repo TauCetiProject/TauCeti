@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 public import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Grassmannian.SphereBundle.SpecialUnitary
 public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 
@@ -19,13 +20,14 @@ For every finite index type `ι`, the complex special unitary group `SU(ι)` is 
 The proof is the classical induction on the size along the sphere bundles
 `SU(n) → SU(1 + n) → S^(2n+1)`, `A ↦ A e₀` (`TauCeti.specialUnitarySphereMap`). For `n ≥ 1` this
 evaluation map is locally trivial with fibre `SU(n)`
-(`TauCeti.exists_trivialization_specialUnitarySphereMap`), and its base, the unit sphere of
-`ℂ^(1 + n)`, has real dimension `2n + 2 > 2`, so it is simply connected
-(`TauCeti.simplyConnectedSpace_sphere_of_lt_finrank`). The total space of a locally trivial map
-with simply connected base and fibre is simply connected
+(`TauCeti.exists_trivialization_specialUnitarySphereMap`), and its base, the unit sphere
+`S^(2n+1)` of `ℂ^(1 + n)`, sits in a real vector space of dimension `2n + 2 > 2`, so it is simply
+connected (`TauCeti.simplyConnectedSpace_sphere_of_lt_finrank`). The total space of a locally
+trivial map with simply connected base and fibre is simply connected
 (`TauCeti.simplyConnectedSpace_of_exists_trivialization`), which carries the induction from
 `SU(n)` to `SU(1 + n)`. It starts from `SU(0)` and `SU(1)`, which are points. A general finite
-index type is reduced to `Fin (Fintype.card ι)` by reindexing rows and columns.
+index type is reduced to `Fin (Fintype.card ι)` by reindexing rows and columns
+(`Matrix.specialUnitaryReindexContinuousMulEquiv`).
 
 For `SU(2)` this recovers `Matrix.instSimplyConnectedSpaceSpecialUnitaryGroupFinTwoComplex`,
 proved without the fibration from the unit quaternions, a three-sphere. Over `ℝ` the analogous
@@ -66,13 +68,7 @@ type `ι`. -/
 instance instSimplyConnectedSpaceSpecialUnitaryGroupComplex {ι : Type*} [Fintype ι]
     [DecidableEq ι] : SimplyConnectedSpace (specialUnitaryGroup ι ℂ) := by
   have := simplyConnectedSpace_specialUnitaryGroup_fin (Fintype.card ι)
-  let e := Fintype.equivFin ι
-  -- Reindexing rows and columns along `e` preserves unitarity and the determinant.
-  let hSU : specialUnitaryGroup ι ℂ ≃ₜ specialUnitaryGroup (Fin (Fintype.card ι)) ℂ :=
-    { toEquiv := (reindex e e).subtypeEquiv fun A => by
-        simp [mem_specialUnitaryGroup_iff, reindex_apply]
-      continuous_toFun := (continuous_subtypeVal.matrix_reindex e e).subtype_mk _
-      continuous_invFun := (continuous_subtypeVal.matrix_reindex e.symm e.symm).subtype_mk _ }
-  exact hSU.toHomotopyEquiv.simplyConnectedSpace
+  exact (specialUnitaryReindexContinuousMulEquiv ℂ (Fintype.equivFin ι)).toHomeomorph
+    |>.toHomotopyEquiv.simplyConnectedSpace
 
 end Matrix
