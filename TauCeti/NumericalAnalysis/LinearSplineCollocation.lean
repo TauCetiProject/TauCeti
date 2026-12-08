@@ -15,7 +15,9 @@ import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Normed.Operator.Compact.CollectivelyCompact
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Analysis.Normed.Operator.ProjectionMethod
-import TauCeti.Order.Fin.Basic
+import TauCeti.Analysis.SpecialFunctions.Ramp
+import TauCeti.Data.Fin.Crossing
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Piecewise linear interpolation and collocation with linear splines
@@ -81,45 +83,38 @@ def IsPiecewiseLinearInterpolation (hab : a ≤ b) (t : Fin (N + 1) → ℝ)
         IccExtend hab φ (t i.castSucc) +
       (((s - t i.castSucc) / (t i.succ - t i.castSucc) : ℝ) : 𝕜) * IccExtend hab φ (t i.succ)
 
-/-- A convex combination of two points of a closed ball, with the weights of a point `y` of the
-interval `[x, z]`, lies in that ball. -/
-private lemma mem_closedBall_of_le_of_le {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z) (hxz : x < z)
-    {u v c : 𝕜} {r : ℝ} (hu : u ∈ closedBall c r) (hv : v ∈ closedBall c r) :
-    (((z - y) / (z - x) : ℝ) : 𝕜) * u + (((y - x) / (z - x) : ℝ) : 𝕜) * v ∈ closedBall c r := by
-  rw [← RCLike.real_smul_eq_coe_mul, ← RCLike.real_smul_eq_coe_mul]
-  refine convex_closedBall c r hu hv (div_nonneg (by linarith) (by linarith))
-    (div_nonneg (by linarith) (by linarith)) ?_
-  field_simp [(sub_pos.2 hxz).ne']
-  ring
-
 section Mesh
 
 variable {t : Fin (N + 1) → ℝ} {P Q : C(Icc a b, 𝕜) →L[𝕜] C(Icc a b, 𝕜)}
 
+/-- A mesh of a nondegenerate interval has at least one cell. -/
+private lemma mesh_ne_zero (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) : N ≠ 0 := by
+  rintro rfl
+  exact hab.ne (ht0.symm.trans ht1)
+
 /-- Every point of `[a, b]` lies in a cell of a mesh of `[a, b]`. -/
 private lemma exists_cell (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
     (s : Icc a b) : ∃ i : Fin N, t i.castSucc ≤ s ∧ (s : ℝ) ≤ t i.succ := by
-  refine Fin.exists_apply_castSucc_le_and_le_apply_succ ?_ t (ht0 ▸ s.property.1)
-    (ht1 ▸ s.property.2)
-  rintro rfl
-  exact hab.ne (ht0.symm.trans ht1)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (mesh_ne_zero hab ht0 ht1)
+  by_cases hs : t (Fin.last m).castSucc ≤ s
+  · exact ⟨Fin.last m, hs, by rw [Fin.succ_last, ht1]; exact s.property.2⟩
+  -- otherwise the path `t 0, …, t (last m).castSucc` crosses `s` in some step
+  obtain ⟨l, hl₁, hl₂⟩ :=
+    Fin.exists_castSucc_le_and_lt_succ (t ∘ Fin.castSucc) (ht0 ▸ s.property.1) (not_le.1 hs)
+  exact ⟨l.castSucc, hl₁, Fin.succ_castSucc l ▸ hl₂.le⟩
 
 /-- A piecewise linear interpolant agrees with the function at the nodes of a mesh. -/
 theorem IsPiecewiseLinearInterpolation.iccExtend_apply_node (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (hP : IsPiecewiseLinearInterpolation hab.le t P)
     (φ : C(Icc a b, 𝕜)) (j : Fin (N + 1)) :
     IccExtend hab.le (P φ) (t j) = IccExtend hab.le φ (t j) := by
-  have hmem (k : Fin (N + 1)) : t k ∈ Icc a b :=
-    ⟨ht0 ▸ ht.monotone (Fin.zero_le k), ht1 ▸ ht.monotone (Fin.le_last k)⟩
+  have hmem := ht.monotone.mem_Icc_of_map_zero_of_map_last ht0 ht1
   rw [IccExtend_of_mem _ _ (hmem j)]
   -- `t j` is the left end of a cell, or the right end of the last cell
   obtain ⟨i, hj | hj⟩ : ∃ i : Fin N, j = i.castSucc ∨ j = i.succ := by
     rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl
     · exact ⟨i, Or.inl rfl⟩
-    · obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := by
-        refine Nat.exists_eq_succ_of_ne_zero ?_
-        rintro rfl
-        exact hab.ne (ht0.symm.trans ht1)
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (mesh_ne_zero hab ht0 ht1)
       exact ⟨Fin.last m, Or.inr (Fin.succ_last m).symm⟩
   all_goals
     have hne : t i.succ - t i.castSucc ≠ 0 := (sub_pos.2 (ht i.castSucc_lt_succ)).ne'
@@ -141,9 +136,13 @@ private lemma IsPiecewiseLinearInterpolation.apply_mem_closedBall (hab : a < b)
         IccExtend hab.le φ (t i.succ) ∈ closedBall c r) :
     P φ s ∈ closedBall c r := by
   obtain ⟨i, hi₁, hi₂⟩ := exists_cell hab ht0 ht1 s
-  rw [hP φ i s hi₁ hi₂]
-  exact mem_closedBall_of_le_of_le hi₁ hi₂ (ht i.castSucc_lt_succ) (h i hi₁ hi₂).1
-    (h i hi₁ hi₂).2
+  have hpos : 0 < t i.succ - t i.castSucc := sub_pos.2 (ht i.castSucc_lt_succ)
+  -- `P φ s` is a convex combination of the values at the two ends of the cell
+  rw [hP φ i s hi₁ hi₂, ← RCLike.real_smul_eq_coe_mul, ← RCLike.real_smul_eq_coe_mul]
+  refine convex_closedBall c r (h i hi₁ hi₂).1 (h i hi₁ hi₂).2
+    (div_nonneg (by linarith) hpos.le) (div_nonneg (by linarith) hpos.le) ?_
+  field_simp [hpos.ne']
+  ring
 
 /-- Piecewise linear interpolation on a mesh is a projection. -/
 theorem IsPiecewiseLinearInterpolation.comp_self (hab : a < b) (ht : StrictMono t)
@@ -179,8 +178,7 @@ theorem IsPiecewiseLinearInterpolation.norm_sub_le (hab : a < b) (ht : StrictMon
     obtain ⟨i, hi₁, hi₂⟩ := exists_cell hab ht0 ht1 s₀
     have h0 : (0 : ℝ) ≤ h := (sub_nonneg.2 (hi₁.trans hi₂)).trans (hwidth i)
     simpa using hφ s₀ s₀ (by simpa using h0)
-  have hmem (k : Fin (N + 1)) : t k ∈ Icc a b :=
-    ⟨ht0 ▸ ht.monotone (Fin.zero_le k), ht1 ▸ ht.monotone (Fin.le_last k)⟩
+  have hmem := ht.monotone.mem_Icc_of_map_zero_of_map_last ht0 ht1
   rw [ContinuousMap.norm_le _ hε]
   intro s
   rw [ContinuousMap.sub_apply, ← dist_eq_norm, ← mem_closedBall]
@@ -200,19 +198,11 @@ end Mesh
 
 section Construction
 
-/-- The ramp on `[a, b]` rising linearly from `0` at `x` to `1` at `z`, constant outside. -/
-private def ramp (x z : ℝ) : C(Icc a b, 𝕜) :=
-  ⟨fun s ↦ ((max 0 (min 1 ((s - x) / (z - x))) : ℝ) : 𝕜), by fun_prop⟩
-
-private lemma ramp_apply (x z : ℝ) (s : Icc a b) :
-    ramp (𝕜 := 𝕜) x z s = ((max 0 (min 1 ((s - x) / (z - x))) : ℝ) : 𝕜) :=
-  rfl
-
 variable (𝕜) in
 /-- The **piecewise linear interpolation** operator on the mesh `t` of `[a, b]`,
-`φ ↦ φ(t₀) + ∑ᵢ (φ(tᵢ₊₁) - φ(tᵢ)) rᵢ`, where the ramp `rᵢ` rises linearly from `0` at `tᵢ` to
-`1` at `tᵢ₊₁` and is constant outside the cell. Nodes are evaluated through `Set.projIcc`. For a
-strictly increasing `t` it is piecewise linear interpolation
+`φ ↦ φ(t₀) + ∑ᵢ (φ(tᵢ₊₁) - φ(tᵢ)) rᵢ`, where the ramp `rᵢ` (`TauCeti.ramp`) rises linearly from
+`0` at `tᵢ` to `1` at `tᵢ₊₁` and is constant outside the cell. Nodes are evaluated through
+`Set.projIcc`. For a strictly increasing `t` it is piecewise linear interpolation
 (`TauCeti.isPiecewiseLinearInterpolation_pwLinearInterpolation`). -/
 def pwLinearInterpolation (hab : a ≤ b) (t : Fin (N + 1) → ℝ) :
     C(Icc a b, 𝕜) →L[𝕜] C(Icc a b, 𝕜) :=
@@ -220,7 +210,8 @@ def pwLinearInterpolation (hab : a ≤ b) (t : Fin (N + 1) → ℝ) :
     ∑ i : Fin N, ContinuousLinearMap.smulRight
       (ContinuousMap.evalCLM 𝕜 (projIcc a b hab (t i.succ)) -
         ContinuousMap.evalCLM 𝕜 (projIcc a b hab (t i.castSucc)))
-      (ramp (t i.castSucc) (t i.succ))
+      ⟨fun s ↦ ((ramp (t i.castSucc) (t i.succ - t i.castSucc) s : ℝ) : 𝕜),
+        by fun_prop⟩
 
 /-- For a strictly increasing `t`, `pwLinearInterpolation 𝕜 hab t` is piecewise linear
 interpolation on `t`. -/
@@ -232,11 +223,9 @@ theorem isPiecewiseLinearInterpolation_pwLinearInterpolation (hab : a ≤ b)
   have hext (x : ℝ) : IccExtend hab φ x = φ (projIcc a b hab x) := rfl
   set g : Fin (N + 1) → 𝕜 := fun k ↦ φ (projIcc a b hab (t k)) with hg
   set c : Fin N → 𝕜 := fun i ↦ g i.succ - g i.castSucc
-  set r : Fin N → 𝕜 := fun i ↦ ramp (t i.castSucc) (t i.succ) s
-  have hpos : 0 < t j.succ - t j.castSucc := sub_pos.2 (ht j.castSucc_lt_succ)
+  set r : Fin N → 𝕜 := fun i ↦ ((ramp (t i.castSucc) (t i.succ - t i.castSucc) s : ℝ) : 𝕜)
+  have hpos (i : Fin N) : 0 < t i.succ - t i.castSucc := sub_pos.2 (ht i.castSucc_lt_succ)
   set lam : ℝ := (s - t j.castSucc) / (t j.succ - t j.castSucc) with hlam
-  have hlam₀ : 0 ≤ lam := div_nonneg (by linarith) hpos.le
-  have hlam₁ : lam ≤ 1 := (div_le_one hpos).2 (by linarith)
   have happly : pwLinearInterpolation 𝕜 hab t φ s = g 0 + ∑ i, c i * r i := by
     simp [pwLinearInterpolation, hg, c, r, ContinuousMap.sum_apply]
   -- the ramps of the cells to the left of `s` are `1`, those to the right are `0`
@@ -244,24 +233,21 @@ theorem isPiecewiseLinearInterpolation_pwLinearInterpolation (hab : a ≤ b)
     intro i hij
     rcases hij.lt_or_gt with hij | hij
     · have h1 : t i.succ ≤ t j.castSucc := ht.monotone (Fin.succ_le_castSucc_iff.2 hij)
-      have h2 : 1 ≤ (s - t i.castSucc) / (t i.succ - t i.castSucc) :=
-        (one_le_div (sub_pos.2 (ht i.castSucc_lt_succ))).2 (by linarith)
-      simp [r, ramp_apply, min_eq_left h2, hij.le]
+      simp [r, ramp_eq_one (hpos i) (by linarith : t i.castSucc + (t i.succ - t i.castSucc) ≤ s),
+        hij.le]
     · have h1 : t j.succ ≤ t i.castSucc := ht.monotone (Fin.succ_le_castSucc_iff.2 hij)
-      have h2 : (s - t i.castSucc) / (t i.succ - t i.castSucc) ≤ 0 :=
-        div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_pos.2 (ht i.castSucc_lt_succ)).le
-      simp [r, ramp_apply, min_eq_right (h2.trans zero_le_one), max_eq_left h2, hij.not_ge]
+      simp [r, ramp_eq_zero (hpos i).le (by linarith : (s : ℝ) ≤ t i.castSucc), hij.not_ge]
   have hsum : ∑ i, c i * r i = (g j.succ - g 0) + c j * ((lam : 𝕜) - 1) := by
     have hrj : r j = lam := by
-      simp only [r, ramp_apply]
-      rw [← hlam, min_eq_right hlam₁, max_eq_right hlam₀]
+      simp only [r]
+      rw [ramp_eq_div (hpos j) ⟨hs₁, by linarith⟩]
     have key := Finset.sum_eq_single_of_mem j (Finset.mem_univ j) fun i _ hij ↦ hr i hij
     rw [Finset.sum_sub_distrib, Finset.sum_ite_mem, Finset.univ_inter, Fin.sum_Iic_sub] at key
     simp only [Finset.mem_Iic, le_refl, ↓reduceIte, hrj] at key
     linear_combination key
   have hweight : (t j.succ - s) / (t j.succ - t j.castSucc) = 1 - lam := by
     rw [hlam, eq_sub_iff_add_eq, ← add_div]
-    exact (div_eq_one_iff_eq hpos.ne').2 (by ring)
+    exact (div_eq_one_iff_eq (hpos j).ne').2 (by ring)
   rw [happly, hsum, hweight, hext, hext]
   simp only [c, g]
   push_cast
