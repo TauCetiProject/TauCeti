@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
 public import TauCeti.AlgebraicTopology.PathComponent
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.EilenbergMacLane
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Checks of the kernel of the constant loops on tori, spheres and two points
@@ -192,11 +193,6 @@ example : ∃ i, ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (M
       have h' := congrArg (fun a ↦ e (Additive.ofMul a)) h
       simp at h'⟩
   exact hd.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
-
-/-- `S³` is path connected, as Brown models of it require. -/
-local instance : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
-  isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere
-    (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_num) 0 zero_le_one
 
 /-- **`H₁(Ω²S³; ℤ) ≅ π₃(S³) ≅ ℤ`**: the double loop space of `S³` is path connected, so its first
 homology is the abelianized fundamental group `π₁(Ω²S³) ≅ π₃(S³)`, which is infinite cyclic. -/
