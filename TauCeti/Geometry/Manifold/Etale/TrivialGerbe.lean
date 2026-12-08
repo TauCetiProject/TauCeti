@@ -245,7 +245,8 @@ variable [Monoid K] [TopologicalSpace K] [DiscreteTopology K]
 
 /-- A representation `σ` of `K` on `F` makes the trivial bundle with fibre `F` over the trivial
 gerbe `[N/K] = SingleObj K × Discrete N` an orbibundle: the arrow `(k, x)` acts by `σ k`. Every
-isotropy group is `K`, acting on the fibre by `σ`. -/
+isotropy monoid `End x` is `K` (times the trivial endomorphisms of `Discrete N`), acting on the
+fibre by `σ`. -/
 noncomputable def orbibundle (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) (σ : K →* F →L[𝕜] F) :
     letI := chartedSpaceObjects (H := H) K N
     letI := chartedSpaceArrows (H := H) K N
