@@ -12,7 +12,7 @@ import TauCeti.AlgebraicTopology.Disk.CubeBoundary
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Topology.Homotopy.Contractible
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The coordinate sphere class

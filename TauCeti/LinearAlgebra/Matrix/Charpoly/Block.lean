@@ -26,6 +26,10 @@ other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`), and a matrix 
 ring with irreducible characteristic polynomial has a nonzero entry across every nontrivial
 bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
 
+For a constant block map, the only diagonal block is the whole matrix, up to reindexing along
+`{i // a = a} ≃ n`, so it has the same characteristic polynomial
+(`Matrix.charpoly_toSquareBlock_const`).
+
 ## Provenance
 
 `Matrix.exists_ne_zero_of_irreducible_charpoly` adapts
@@ -108,5 +112,12 @@ theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreduci
     exact not_isUnit_charpoly _ h_unit
 
 end ColumnBlock
+
+/-- For a constant block map, the only diagonal block has the characteristic polynomial of the
+whole matrix: it is the matrix reindexed along `{i // a = a} ≃ n`. -/
+theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] [DecidableEq α]
+    (M : Matrix n n R) (a : α) : (M.toSquareBlock (fun _ ↦ a) a).charpoly = M.charpoly := by
+  rw [← charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)]
+  exact congrArg charpoly (ext fun i j ↦ by simp [toSquareBlock_def])
 
 end Matrix

@@ -182,10 +182,10 @@ theorem zero : IsIntervalWeakSupersolution a b c d (0 : W1p volume ⟨Ioo x₀ x
   fun w _ ↦ by
   have hv : ⇑(W1p.value (0 : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2)) =ᵐ[volume.restrict
       (Ioo x₀ x₁)] 0 := by
-    simpa only [← W1p.valueL_apply, map_zero] using Lp.coeFn_zero ℝ 2 _
+    simpa only [map_zero] using Lp.coeFn_zero ℝ 2 _
   have hg : ⇑(W1p.gradient (0 : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2)) =ᵐ[volume.restrict
       (Ioo x₀ x₁)] 0 := by
-    simpa only [← W1p.gradientL_apply, map_zero] using Lp.coeFn_zero ℝ 2 _
+    simpa only [map_zero] using Lp.coeFn_zero ℝ 2 _
   refine ⟨integrableOn_zero.congr_fun_ae ?_, (integral_zero ℝ ℝ).ge.trans_eq
     (integral_congr_ae ?_)⟩ <;>
   · filter_upwards [hv, hg] with y h₁ h₂

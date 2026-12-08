@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
-public import TauCeti.AlgebraicGeometry.LineBundle.TwistedSections
+public import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation

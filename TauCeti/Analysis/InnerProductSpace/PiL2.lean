@@ -13,12 +13,13 @@ public import Mathlib.Data.Fintype.Sort
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.Algebra.Monoid.FunOnFinite
-public import TauCeti.Algebra.BigOperators.Finset.Fiber
+public import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -69,6 +70,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.norm_sq_fin_two`: the squared norm on `ℝ²` is `x₀² + x₁²`.
 * `EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere`: the coordinates of a point of the unit sphere
   of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`.
+* `EuclideanSpace.apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere`: a point of the unit
+  sphere of `ℝ³` lies on the first coordinate axis exactly when its first coordinate is `±1`.
 * `EuclideanSpace.sum_mul_dist_basisFun_le_sqrt`: a point of the standard simplex is, on average
   over the vertices weighted by its coordinates, at distance at most `√(1 - ‖x‖ ^ 2)` from them.
 * `EuclideanSpace.abs_sub_sum_mul_basisFun_le_sqrt`: consequently a `K`-Lipschitz function at a
@@ -79,12 +82,16 @@ Borel measurable structure on the scalar field.
   for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`).
 * `EuclideanSpace.norm_single_one_sub_single_one`: the difference `e_j - e_i` of two distinct
   standard basis vectors has norm `√2`.
+* `EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff`: a vector is orthogonal to the constant
+  vector `1` exactly when its coordinates sum to zero.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
   `𝕜 × 𝕜ⁿ` only sees the last `n` coordinates.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
   scalars acting on `𝕜`.
+* `TauCeti.euclideanPlaneEquivProdL`: the coordinates of the real Euclidean plane as a
+  continuous linear equivalence onto `ℝ × ℝ`.
 * `EuclideanSpace.finTwoEquivProd`: the two coordinates identify `𝕜²` isometrically with the `L²`
   product `WithLp 2 (𝕜 × 𝕜)`.
 * `EuclideanSpace.nonempty_linearIsometry_iff_finrank_le`: a finite-dimensional inner product
@@ -114,6 +121,10 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
+  the coordinate projection are adjoint to each other.
+* `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
+  embedding `f : ι ↪ κ` reads off the coordinates in the range of `f`.
 * `EuclideanSpace.basisFun_toBasis_constrL_apply`:
   `(EuclideanSpace.basisFun ι 𝕜).toBasis.constrL y g` expands as `∑ i, g i • y i`.
 * `EuclideanSpace.truncVec` and `EuclideanSpace.tailVec`: coordinatewise truncation to `[-t, t]`
@@ -263,12 +274,29 @@ theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
 
+/-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
+theorem norm_toLp_vec2_zero (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
+  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
+
 /-- The coordinates of a point of the unit sphere of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`. -/
 theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 1 := by
   have h : ‖x‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 hx, one_pow]
   rwa [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] at h
+
+/-- A point of the unit sphere of `ℝ³` lies on the first coordinate axis, `x₁ = x₂ = 0`, exactly
+when its first coordinate is `±1`. -/
+theorem apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere
+    {x : EuclideanSpace ℝ (Fin 3)} (hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+    x 1 = 0 ∧ x 2 = 0 ↔ |x 0| = 1 := by
+  have h := sq_add_sq_add_sq_of_mem_sphere hx
+  rw [← pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero, sq_abs]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    simpa [h₁, h₂] using h
+  · intro h₀
+    exact ⟨by nlinarith, by nlinarith⟩
 
 /-- For a vector `x` whose coordinates sum to one, the `x`-weighted mean squared distance from
 `x` to the standard basis vectors is `1 - ‖x‖ ^ 2`. -/
@@ -349,6 +377,12 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
 theorem norm_single_one_sub_single_one [RCLike 𝕜] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
     ‖single j (1 : 𝕜) - single i 1‖ = √2 :=
   orthonormal_single.norm_sub_eq_sqrt_two hij.symm
+
+/-- A Euclidean vector is orthogonal to the constant vector `1` exactly when its coordinates sum
+to zero. -/
+theorem mem_orthogonal_singleton_toLp_one_iff [RCLike 𝕜] {x : EuclideanSpace 𝕜 ι} :
+    x ∈ (𝕜 ∙ WithLp.toLp 2 (1 : ι → 𝕜))ᗮ ↔ ∑ i, x i = 0 := by
+  simp [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_eq_star_dotProduct, dotProduct]
 
 section take
 
@@ -803,18 +837,6 @@ theorem finCastLEEquiv_symm_fst_sumComplEquivProd (hm : m ≤ n) (x : EuclideanS
   ext j
   simp
 
-/-- Taking the first `m` coordinates is the adjoint of the zero extension along `Fin.castLE`. -/
-@[simp]
-theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) :
-    ContinuousLinearMap.adjoint
-        (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb hm)).toContinuousLinearMap x =
-      take hm x := by
-  refine ext_inner_right 𝕜 fun w ↦ ?_
-  rw [ContinuousLinearMap.adjoint_inner_left, LinearIsometry.coe_toContinuousLinearMap,
-    ← finCastLEEquiv_symm_fst_sumComplEquivProd, LinearIsometryEquiv.inner_map_eq_flip,
-    LinearIsometryEquiv.symm_symm, inner_fst_sumComplEquivProd,
-    sumComplEquivProd_symm_finCastLEEquiv]
-
 variable (𝕜) in
 /-- The first factor of the splitting of `𝕜ⁿ` along `j < m`, for `m ≤ n`, has dimension `m`. -/
 theorem finrank_subtype_val_lt (hm : m ≤ n) :
@@ -919,6 +941,33 @@ theorem basisFun_toBasis_constrL_apply {Y : Type*} [NormedAddCommGroup Y] [Norme
 end EuclideanSpace
 
 namespace TauCeti
+
+/-- The coordinates `(y₀, y₁)` of a point of the Euclidean plane, as a continuous linear equivalence
+onto `ℝ × ℝ`. -/
+noncomputable def euclideanPlaneEquivProdL : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] ℝ × ℝ :=
+  (EuclideanSpace.equiv (Fin 2) ℝ).trans (ContinuousLinearEquiv.finTwoArrow ℝ ℝ)
+
+@[simp]
+theorem euclideanPlaneEquivProdL_apply (y : EuclideanSpace ℝ (Fin 2)) :
+    euclideanPlaneEquivProdL y = (y 0, y 1) :=
+  (rfl)
+
+@[simp]
+theorem euclideanPlaneEquivProdL_symm_apply (z : ℝ × ℝ) :
+    euclideanPlaneEquivProdL.symm z = WithLp.toLp 2 ![z.1, z.2] :=
+  (rfl)
+
+/-- The first coordinate vector `(1, 0)` of `ℝ × ℝ` is the first basis vector of the plane. -/
+theorem euclideanPlaneEquivProdL_symm_one_zero :
+    euclideanPlaneEquivProdL.symm (1, 0) = EuclideanSpace.single 0 1 := by
+  ext i
+  fin_cases i <;> simp
+
+/-- The second coordinate vector `(0, 1)` of `ℝ × ℝ` is the second basis vector of the plane. -/
+theorem euclideanPlaneEquivProdL_symm_zero_one :
+    euclideanPlaneEquivProdL.symm (0, 1) = EuclideanSpace.single 1 1 := by
+  ext i
+  fin_cases i <;> simp
 
 /-- A function on real Euclidean space that vanishes at every point with some coordinate `x i`
 outside `[a i, b i]`, that is, outside the coordinate box `∏ i, [a i, b i]`, has compact
@@ -1043,7 +1092,63 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
 
+section Adjoint
+
+/-! These are stated for a constant family `fun _ ↦ H`: for a dependent family `F`, the coordinate
+`F i` is the first implicit argument of `ContinuousLinearMap.adjoint`, and `rw` and `simp` cannot
+solve `H =?= ?F ?i` to apply a dependent version to a constant family. -/
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The adjoint of a coordinate inclusion into a Hilbert sum is the coordinate projection. -/
+@[simp]
+theorem adjoint_singleCLM (i : ι) :
+    ContinuousLinearMap.adjoint (singleCLM 2 𝕜 (fun _ : ι ↦ H) i) = proj 2 (fun _ : ι ↦ H) i :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun v h ↦ by simp).symm
+
+/-- The adjoint of a coordinate projection of a Hilbert sum is the coordinate inclusion. -/
+@[simp]
+theorem adjoint_proj (i : ι) :
+    ContinuousLinearMap.adjoint (proj 2 (fun _ : ι ↦ H) i : PiLp 2 (fun _ : ι ↦ H) →L[𝕜] H) =
+      singleCLM 2 𝕜 (fun _ : ι ↦ H) i := by
+  rw [← adjoint_singleCLM, ContinuousLinearMap.adjoint_adjoint]
+
+end Adjoint
+
 end PiLp
+
+namespace LinearIsometry
+
+variable {ι κ 𝕜 H : Type*} [Fintype ι] [Fintype κ] [RCLike 𝕜] [NormedAddCommGroup H]
+  [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The adjoint of the zero extension along an embedding `f : ι ↪ κ` restricts a vector of the
+Hilbert sum over `κ` to the coordinates in the range of `f`. -/
+@[simp]
+theorem adjoint_piLpExtendByZero_apply (f : ι ↪ κ) (v : PiLp 2 fun _ : κ ↦ H) (i : ι) :
+    ContinuousLinearMap.adjoint (piLpExtendByZero 2 𝕜 H f).toContinuousLinearMap v i =
+      v (f i) := by
+  classical
+  refine ext_inner_right 𝕜 fun h ↦ ?_
+  rw [← PiLp.inner_single_right, ContinuousLinearMap.adjoint_inner_left, coe_toContinuousLinearMap,
+    piLpExtendByZero_apply_single, PiLp.inner_single_right]
+
+end LinearIsometry
+
+namespace EuclideanSpace
+
+variable {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ}
+
+/-- Taking the first `m` coordinates is the adjoint of the zero extension along `Fin.castLE`. -/
+@[simp]
+theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) :
+    ContinuousLinearMap.adjoint
+        (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb hm)).toContinuousLinearMap x =
+      take hm x := by
+  ext i
+  simp [take_apply]
+
+end EuclideanSpace
 
 namespace EuclideanSpace
 
@@ -1192,19 +1297,12 @@ theorem cons_apply (v : EuclideanSpace 𝕜 (Fin (n + 1))) :
 /-- `LinearIsometry.cons` sends the first coordinate vector to `t`. -/
 @[simp]
 theorem cons_single_zero : ψ.cons ht hψ (EuclideanSpace.single 0 1) = t := by
-  have h : Fin.tail (Pi.single 0 (1 : 𝕜) : Fin (n + 1) → 𝕜) = 0 := by
-    ext j
-    simp [Fin.tail]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 /-- `LinearIsometry.cons` sends the coordinate vector `eᵢ₊₁` to `ψ eᵢ`. -/
 @[simp]
 theorem cons_single_succ (i : Fin n) :
     ψ.cons ht hψ (EuclideanSpace.single i.succ 1) = ψ (EuclideanSpace.single i 1) := by
-  have h : WithLp.toLp 2 (Fin.tail (Pi.single i.succ (1 : 𝕜) : Fin (n + 1) → 𝕜)) =
-      EuclideanSpace.single i (1 : 𝕜) := by
-    ext j
-    simp [Fin.tail, Pi.single_apply, Fin.succ_inj]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 end LinearIsometry

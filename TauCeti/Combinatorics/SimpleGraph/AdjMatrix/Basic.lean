@@ -52,9 +52,14 @@ spectra under adding edges rest on this decomposition.
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
-* `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
-  where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
+* `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
+  `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
+  `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
+* `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
+  inner dimension.
+* `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
+  adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -74,6 +79,16 @@ open Matrix
 namespace SimpleGraph
 
 variable {V R S F : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [FunLike F R S]
+
+/-- The entries of `A + 2I` are `2`, `1` and `0` at equal, adjacent and distinct nonadjacent
+pairs. -/
+theorem adjMatrix_add_two_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (α : Type*) [AddMonoidWithOne α] (x y : V) :
+    (G.adjMatrix α + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
+  by_cases hxy : x = y
+  · subst hxy
+    simp [ofNat_apply]
+  · by_cases ha : G.Adj x y <;> simp [hxy, ha, ofNat_apply]
 
 /-- The adjacency matrix is preserved by any map sending `0` to `0` and `1` to `1`. -/
 @[simp]
@@ -168,6 +183,14 @@ theorem IsRegularOfDegree.adjMatrix_mul_of_one [Fintype V] [NonAssocSemiring R] 
   ext v w
   simp [adjMatrix_mul_apply, hd v]
 
+/-- For a graph that is regular of degree `d`, the product of the all-ones matrix `J` with the
+adjacency matrix is `d • J`. -/
+theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) :
+    Matrix.of (fun _ _ ↦ (1 : R)) * G.adjMatrix R = (d : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  ext v w
+  simp [mul_adjMatrix_apply, hd w]
+
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
 theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [DecidableEq V] [Ring R]
@@ -175,7 +198,22 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
     (G.adjMatrix R - (d : R) • 1) * Matrix.of (fun _ _ ↦ (1 : R)) = 0 := by
   simp [sub_mul, hd.adjMatrix_mul_of_one]
 
+/-- The product of two all-ones matrices is the all-ones matrix scaled by the inner dimension:
+`J J = n J`. -/
+theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSemiring R] :
+    Matrix.of (fun (_ : l) (_ : m) ↦ (1 : R)) * Matrix.of (fun (_ : m) (_ : n) ↦ (1 : R)) =
+      (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  ext
+  simp [Matrix.mul_apply]
+
 /-! ### Small minors -/
+
+/-- A principal submatrix of the adjacency matrix, on the rows and columns of a set `s` of
+vertices, is the adjacency matrix of the graph induced on `s`. -/
+@[simp]
+theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G.induce s).Adj] :
+    (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
+  (Embedding.induce s).submatrix_adjMatrix R
 
 section Minors
 

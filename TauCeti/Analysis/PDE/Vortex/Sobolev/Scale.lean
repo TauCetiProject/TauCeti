@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.EllipticRegularity
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 
 /-!
 # The gauge-fixed vortex operator on the Sobolev scale

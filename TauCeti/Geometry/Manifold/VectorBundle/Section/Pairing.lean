@@ -26,7 +26,9 @@ This file records three facts about such pairings.
 * Pairing with a fixed smooth section `s'` of `E'` is a complex-linear map
   `TauCeti.sectionPairing β hβ s'` from the smooth sections of `E` to the smooth complex-valued
   functions, `s ↦ (x ↦ β x (s x) (s' x))`, linear over the smooth functions
-  (`TauCeti.sectionPairing_smul_function`).
+  (`TauCeti.sectionPairing_smul_function`). The pairing of two sections has compact support as
+  soon as one of them does (`TauCeti.hasCompactSupport_pairing`,
+  `TauCeti.hasCompactSupport_sectionPairing`).
 * If the pairing is nondegenerate, in the sense that `β x` is a bijection of `E x` onto the
   algebraic dual of `E' x` at every `x`, then every smooth field of functionals on `E'` is
   represented by a smooth section of `E`: if `x ↦ φ x (s' x)` is smooth for every smooth section
@@ -169,6 +171,25 @@ theorem sectionPairing_smul_function (s' : Cₛ^∞⟮I; V', E'⟯) (f : C^∞�
     (s : Cₛ^∞⟮I; V, E⟯) : sectionPairing β hβ s' (f • s) = f * sectionPairing β hβ s' s := by
   ext x
   simp [ContMDiffSection.smul_apply_of_normedAlgebra]
+
+omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E I] in
+/-- The pairing `x ↦ β x (s x) (s' x)` of two sections, one of which has compact support, has
+compact support. -/
+theorem hasCompactSupport_pairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^∞⟮I; V', E'⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact s'.tsupport) :
+    HasCompactSupport fun x ↦ β x (s x) (s' x) := by
+  rcases h with h | h
+  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by simp [s.eq_zero_of_notMem_tsupport hx]
+  · exact .intro' h s'.isClosed_tsupport fun x hx ↦ by simp [s'.eq_zero_of_notMem_tsupport hx]
+
+omit [ContMDiffVectorBundle ∞ V E I] in
+/-- The pairing `sectionPairing β hβ s' s` of two sections, one of which has compact support, has
+compact support. -/
+theorem hasCompactSupport_sectionPairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^∞⟮I; V', E'⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact s'.tsupport) :
+    HasCompactSupport (sectionPairing β hβ s' s) :=
+  hasCompactSupport_pairing h
 
 /-! ### Representing smooth fields of functionals -/
 

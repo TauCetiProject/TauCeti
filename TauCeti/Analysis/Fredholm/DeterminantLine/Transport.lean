@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.Order.Interval.Set.UnorderedInterval
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Chart
+public import TauCeti.LinearAlgebra.Determinant.Sign
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.LinearAlgebra.Ray
@@ -58,9 +59,10 @@ characterized by `TauCeti.detLineOrientationTransport_rayOfNeZero` and satisfies
 (`TauCeti.detLineOrientationTransport_trans`) laws, and is the identity along a constant path
 (`TauCeti.detLineOrientationTransport_const`). Since the negative of a coherent family is coherent
 (`TauCeti.IsDetLineCoherentOn.neg`), the opposite orientation is transported to the opposite
-orientation (`TauCeti.detLineOrientationTransport_neg`). Only orientations are transported: a line
-bundle carries no canonical linear isomorphism between distant fibres, and none is constructed
-here.
+orientation (`TauCeti.detLineOrientationTransport_neg`), and more generally transport commutes with
+scaling orientations by units (`TauCeti.detLineOrientationTransport_units_smul`). Only orientations
+are transported: a line bundle carries no canonical linear isomorphism between distant fibres, and
+none is constructed here.
 
 This is how the determinant lines of linearized operators are oriented: an orientation fixed at a
 reference operator, for instance the complex orientation of a complex-linear operator
@@ -111,9 +113,12 @@ by invertibility: the determinant sign of the endpoint is positive.
   coherent.
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one`: transport
   along a path of invertible operators preserves the orientation given by invertibility.
+* `TauCeti.detLineSign_detLineOrientationTransport`: transport along a path of invertible
+  operators preserves determinant signs.
 * `TauCeti.detLineOrientationTransport_self`, `TauCeti.detLineOrientationTransport_symm`,
   `TauCeti.detLineOrientationTransport_trans`, `TauCeti.detLineOrientationTransport_neg`,
-  `TauCeti.detLineOrientationTransport_const`: the laws of orientation transport.
+  `TauCeti.detLineOrientationTransport_units_smul`, `TauCeti.detLineOrientationTransport_const`: the
+  laws of orientation transport.
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_apply_tmul`: transport commutes with linear
   maps `det (T t) ⊗ det (T' t) → det (S t)` which carry coherent pairs to coherent families.
 
@@ -630,6 +635,19 @@ theorem detLineOrientationTransport_neg (hT : ContinuousOn T (uIcc a b))
   -- Negation of rays is negation of representatives (`neg_rayOfNeZero`, which holds by `rfl`).
   exact detLineOrientationTransport_rayOfNeZero hT hF hv.neg
 
+/-- Orientation transport commutes with scaling orientations by units. -/
+@[simp]
+theorem detLineOrientationTransport_units_smul (hT : ContinuousOn T (uIcc a b))
+    (hF : ∀ t ∈ uIcc a b, IsFredholm (T t)) (u : ℝˣ)
+    (o : Module.Ray ℝ (T a : E →ₗ[ℝ] F).detLine) :
+    detLineOrientationTransport a b hT hF (u • o) =
+      u • detLineOrientationTransport a b hT hF o := by
+  induction o using Module.Ray.ind with | h v₀ hv₀ => ?_
+  obtain ⟨v, rfl, hv⟩ := exists_isDetLineCoherentOn_Icc hT hF left_mem_uIcc hv₀
+  simp only [smul_rayOfNeZero, Units.smul_def]
+  rw [detLineOrientationTransport_rayOfNeZero hT hF hv, smul_rayOfNeZero]
+  exact detLineOrientationTransport_rayOfNeZero hT hF (hv.smul u.ne_zero)
+
 /-- Along a constant path, orientation transport is the identity. -/
 @[simp]
 theorem detLineOrientationTransport_const {T₀ : E →L[ℝ] F} (hT₀ : IsFredholm T₀) (a b : ℝ) :
@@ -739,6 +757,28 @@ theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one
     isDetLineCoherentOn_of_isInvertible hinv fun t ht ↦ by simp [v, hinv t ht]
   convert detLineOrientationTransport_rayOfNeZero hT (fun t ht ↦ (hinv t ht).isFredholm) hv <;>
     simp [v, hinv a left_mem_uIcc, hinv b right_mem_uIcc]
+
+/-- **Transport along invertible operators preserves determinant signs.** Along a path of
+bijective Fredholm operators, orientation transport carries an orientation of sign `1`, the
+orientation given by invertibility, to the orientation given by invertibility, and so an
+orientation of sign `-1` to its opposite (`Module.Ray.detLineSign`). So the sign of an
+orientation transported along such a path is the sign of the orientation it started from. -/
+theorem detLineSign_detLineOrientationTransport (hT : ContinuousOn T (uIcc a b))
+    (hF : ∀ t ∈ uIcc a b, IsFredholm (T t)) (hb : ∀ t ∈ uIcc a b, Function.Bijective (T t))
+    (o : Module.Ray ℝ (T a : E →ₗ[ℝ] F).detLine) :
+    (detLineOrientationTransport a b hT hF o).detLineSign = o.detLineSign := by
+  have hinv (t : ℝ) (ht : t ∈ uIcc a b) : (T t).IsInvertible :=
+    isInvertible_iff_isFredholm_and_bijective.2 ⟨hF t ht, hb t ht⟩
+  have ha : Function.Bijective (T a : E →ₗ[ℝ] F) := hb a left_mem_uIcc
+  have hb' : Function.Bijective (T b : E →ₗ[ℝ] F) := hb b right_mem_uIcc
+  have htr := detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one hT hinv
+  -- At a bijective operator every orientation has sign `1` or `-1`.
+  rcases hs : o.detLineSign with _ | _ | _
+  · exact absurd ha ((Module.Ray.detLineSign_eq_zero_iff o).1 hs)
+  · rw [(Module.Ray.detLineSign_eq_neg_one_iff ha o).1 hs, detLineOrientationTransport_neg, htr]
+    exact (Module.Ray.detLineSign_eq_neg_one_iff hb' _).2 rfl
+  · rw [(Module.Ray.detLineSign_eq_one_iff ha o).1 hs, htr]
+    exact (Module.Ray.detLineSign_eq_one_iff hb' _).2 rfl
 
 end Invertible
 

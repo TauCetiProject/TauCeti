@@ -6,6 +6,9 @@ Authors: Claude
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Combinatorics.Quiver.Path.Weight
+public import Mathlib.Combinatorics.Quiver.Path.Vertices
+import Mathlib.Data.List.OfFn
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Fin.Basic
 
@@ -21,6 +24,9 @@ recursion `M ^ (n + 1) *ᵥ 1 = M *ᵥ (M ^ n *ᵥ 1)`.
 The additive version `M.walkWeight w = ∑ k, M (w k) (w (k + 1))` is the weight of the walk `w` in
 the weighted digraph with an arc `i → j` of weight `M i j`; over `WithBot R` it is the weight that
 max-plus matrix powers maximize.
+
+The quiver-path comparison lemmas identify these word weights with Mathlib's additive
+path weights, in both directions, while preserving the vertex list.
 
 ## Main definitions
 
@@ -106,12 +112,69 @@ theorem cycleWeight_eq_walkWeight (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1
   rw [walkWeight_snoc]
   simp [cycleWeight_def, walkWeight_def, Fin.sum_univ_castSucc]
 
+/-- A positive-length walk whose endpoints agree has the weight of its cyclic vertex word. -/
+theorem cycleWeight_init (A : Matrix α α R) {k : ℕ} (w : Fin (k + 2) → α)
+    (h : w (Fin.last (k + 1)) = w 0) :
+    A.cycleWeight (Fin.init w) = A.walkWeight w := by
+  rw [cycleWeight_eq_walkWeight]
+  have hzero : Fin.init w 0 = w (Fin.last (k + 1)) := by
+    simpa only [Fin.init_def, Fin.castSucc_zero] using h.symm
+  rw [hzero, Fin.snoc_init_self]
+
 /-- Adding a constant to every arc adds the length times that constant to a closed-walk weight. -/
 theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k + 1) → α) :
     (A.map (· + a)).cycleWeight c = A.cycleWeight c + (k + 1) • a := by
   simp [cycleWeight_def, Finset.sum_add_distrib]
 
 end CycleWeight
+
+section Quiver
+
+variable [Quiver α] [AddCommMonoid R]
+
+/-- A quiver path has a vertex word of the same length and matrix weight. The vertex-list
+identity also transfers simplicity to injectivity of the word. -/
+theorem exists_walkWeight_eq_addWeight (A : Matrix α α R) {i j : α} (p : Quiver.Path i j) :
+    ∃ w : Fin (p.length + 1) → α,
+      w 0 = i ∧ w (Fin.last p.length) = j ∧ List.ofFn w = p.vertices ∧
+        A.walkWeight w = p.addWeight (fun {i j} _ ↦ A i j) := by
+  induction p with
+  | nil => exact ⟨fun _ ↦ i, rfl, rfl, by simp, by simp⟩
+  | @cons j l p e ih =>
+    obtain ⟨w, hfirst, hlast, hvertices, hweight⟩ := ih
+    simp only [Quiver.Path.length_cons]
+    refine ⟨Fin.snoc w l, ?_, by simp, ?_, ?_⟩
+    · exact (Fin.snoc_apply_zero (α := fun _ ↦ α) l w).trans hfirst
+    · rw [List.ofFn_succ']
+      simp only [Fin.snoc_castSucc, Fin.snoc_last, hvertices, Quiver.Path.vertices_cons]
+    · simp only [walkWeight_snoc, Quiver.Path.addWeight_cons, hweight, hlast]
+
+/-- A word whose consecutive vertices admit arrows can be read as a quiver path with the
+same length, vertex list and matrix weight. -/
+theorem exists_path_length_eq_addWeight_eq_walkWeight (A : Matrix α α R) {k : ℕ}
+    (w : Fin (k + 1) → α)
+    (h : ∀ t : Fin k, Nonempty (w t.castSucc ⟶ w t.succ)) :
+    ∃ (i j : α) (p : Quiver.Path i j), w 0 = i ∧ w (Fin.last k) = j ∧
+      p.length = k ∧ p.vertices = List.ofFn w ∧
+        p.addWeight (fun {i j} _ ↦ A i j) = A.walkWeight w := by
+  induction k with
+  | zero => exact ⟨w 0, w 0, .nil, rfl, rfl, rfl, by simp, by simp⟩
+  | succ k ih =>
+    cases w using Fin.snocCases with
+    | snoc w j =>
+      obtain ⟨i, l, p, hfirst, hlast, hp, hv, hw⟩ := ih w (fun t ↦ by
+        simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using h t.castSucc)
+      obtain ⟨e⟩ := h (Fin.last k)
+      have he : l ⟶ j := by
+        simpa only [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last, hlast] using e
+      refine ⟨i, j, p.cons he, ?_, by simp, by simp [hp], ?_, ?_⟩
+      · exact (Fin.snoc_apply_zero (α := fun _ ↦ α) j w).trans hfirst
+      · rw [Quiver.Path.vertices_cons, hv]
+        conv_rhs => rw [List.ofFn_succ']
+        simp only [Fin.snoc_castSucc, Fin.snoc_last, List.concat_eq_append]
+      · simp only [Quiver.Path.addWeight_cons, hw, walkWeight_snoc, hlast]
+
+end Quiver
 
 variable [Fintype α] [DecidableEq α] [CommSemiring R]
 

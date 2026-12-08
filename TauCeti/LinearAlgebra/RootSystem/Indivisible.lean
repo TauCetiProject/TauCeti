@@ -52,6 +52,8 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.exists_isIndivisible_root_eq_two_smul`: in a finite crystallographic root pairing,
   a root that is not indivisible is twice an indivisible root.
 * `RootPairing.instIsReducedIndivisible`: the indivisible subsystem is reduced.
+* `RootPairing.isReduced_of_forall_isIndivisible`: a finite crystallographic root pairing in which
+  no root is twice a root is reduced.
 * `RootPairing.instIsRootSystemIndivisible`: over a field, the indivisible subsystem of a root
   system is a root system.
 * `RootPairing.range_reflection_indivisible`,
@@ -219,6 +221,13 @@ instance instIsReducedIndivisible : P.indivisible.IsReduced := by
     simp [hj]
   · exact .inl (congrArg _ ((P.pairingIn_two_two_iff ℤ i j).mp h))
   · exact .inr ((P.pairingIn_neg_two_neg_two_iff ℤ i j).mp h)
+
+/-- A finite crystallographic root pairing over a domain of characteristic zero is reduced as soon
+as every root is indivisible, that is, no root is twice a root: it is then its own indivisible
+subsystem. -/
+theorem isReduced_of_forall_isIndivisible (h : ∀ i, P.IsIndivisible i) : P.IsReduced :=
+  ⟨fun i j hij ↦ by
+    simpa using IsReduced.eq_or_eq_neg (P := P.indivisible) ⟨i, h i⟩ ⟨j, h j⟩ (by simpa using hij)⟩
 
 /-- The roots of the indivisible subsystem span the same space as all the roots. -/
 theorem span_root_indivisible :

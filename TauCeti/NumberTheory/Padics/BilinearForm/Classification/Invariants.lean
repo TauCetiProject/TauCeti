@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.NumberTheory.Padics.BilinearForm.Unimodular
 import TauCeti.NumberTheory.Padics.DyadicUnits
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
@@ -55,6 +55,8 @@ with respect to `2`, each constituent `N i` has a unique unimodular rescaling `C
   `constituentSignBool_eq_of_eq`,
   `constituentSign_of_eq_bot`, `constituentOddity_of_eq_bot`, `constituentOddity_of_even`:
   agreement on equal constituents, zero constituents, and type-II constituents.
+* `LinearMap.BilinForm.IsJordanSplitting.constituentSign_eq_χ₈_constituentOddity`: the sign of a
+  constituent of rank one is `χ₈` of its oddity.
 * `LinearMap.BilinForm.IsJordanSplitting.constituentSign_eq_mul_of_isSquare_det`,
   `constituentOddity_eq_add_of_eight_dvd`, `constituentSign_eq_neg_of_isSquare_five_mul_det`:
   transformation under elementary Jordan-splitting moves.
@@ -288,6 +290,22 @@ theorem IsJordanSplitting.constituentOddity_of_eq_bot (h : B.IsJordanSplitting 2
   h.constituentOddity_of_even hB fun v hv ↦ by
     have hv0 : v = 0 := by simpa [hbot] using hv
     simp [hv0]
+
+/-- A constituent of rank one has sign `χ₈` of its oddity: if `N i` is spanned by `e` and
+`B e e = 2 ^ i * u` with `u` a unit, the oddity is the residue of `u` modulo `8` and the sign is
+`χ₈` of that residue. -/
+theorem IsJordanSplitting.constituentSign_eq_χ₈_constituentOddity (h : B.IsJordanSplitting 2 N)
+    (hB : B.IsSymm) {i : ℕ} (hi : finrank ℤ_[2] (N i) = 1) :
+    h.constituentSign i = χ₈ (h.constituentOddity hB i) := by
+  have := h.free i; have := h.finite i
+  let d := Module.finBasisOfFinrankEq ℤ_[2] (N i) hi
+  -- The basis vector `d 0` is characteristic, since it is the only vector of the basis.
+  have hd : (h.constituentForm i).IsCharacteristic (d 0) :=
+    ((h.isSymm_constituentForm hB i).isCharacteristic_iff_forall_basis
+      PadicInt.two_dvd_sq_sub_self d).mpr fun j ↦ by simp [Subsingleton.elim j 0]
+  rw [h.constituentSign_eq (h.two_pow_smul_constituentForm i) d,
+    h.constituentOddity_eq hB (h.two_pow_smul_constituentForm i) hd, Matrix.det_unique,
+    toMatrix_apply, Fin.default_eq_zero]
 
 /-- Multiplying the Gram determinant of a constituent by a unit `c` (up to squares) multiplies its
 constituent sign by `χ₈(c)`. -/

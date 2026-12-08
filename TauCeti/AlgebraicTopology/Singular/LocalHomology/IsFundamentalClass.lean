@@ -88,6 +88,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   fundamental class exactly when its image at each point is a local orientation.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_fundamentalClass`: the integral fundamental
   class of a compact oriented manifold is a fundamental class.
+* `TauCeti.HomologicalOrientation.isFundamentalClass_intFundamentalClass`: so is the same class
+  read with chain coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_zsmul_fundamentalClass_iff`: on a nonempty
   compact oriented manifold, `c • [M]` is a fundamental class exactly when `c = ±1`. In
   particular `2 • [M]` is not (`not_isFundamentalClass_two_zsmul_fundamentalClass`); for `M` the
@@ -296,11 +298,12 @@ include hn in
 /-- **A fundamental class has nonzero local images** in the top degree `n` of an `n`-manifold with
 nontrivial coefficients: the local homology `Hₙ(M, M ∖ {x}; N)` at a point is then a nontrivial
 copy of the coefficients, which `0` does not generate. -/
-theorem IsFundamentalClass.singularHomologyToLocalHomology_ne_zero [T1Space M] {R : Type u}
+theorem IsFundamentalClass.singularHomologyToLocalHomology_ne_zero {R : Type u}
     [Ring R] {N : ModuleCat.{w} R} [Nontrivial N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (x : M) : singularHomologyToLocalHomology N x n μ ≠ 0 := by
   subst hn
+  have : T1Space M := ChartedSpace.t1Space E M
   have : Nontrivial (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R) :=
     (singularHomologyComplSingletonFinrankIso N (chartAt E x)
       (mem_chart_source E x)).toLinearEquiv.toEquiv.nontrivial
@@ -313,7 +316,7 @@ include hn in
 /-- **The zero class is not fundamental** in the top degree `n` of a nonempty `n`-manifold with
 nontrivial coefficients: the local homology `Hₙ(M, M ∖ {x}; N)` at a point is then a nontrivial
 copy of the coefficients, which `0 ∈ Hₙ(M; N)` does not generate. -/
-theorem not_isFundamentalClass_zero [T1Space M] [Nonempty M] {R : Type u} [Ring R]
+theorem not_isFundamentalClass_zero [Nonempty M] {R : Type u} [Ring R]
     (N : ModuleCat.{w} R) [Nontrivial N] :
     ¬ IsFundamentalClass (0 : ((TopCat.toSSet.obj (TopCat.of M)).homology N n :
       ModuleCat.{w} R)) := fun h ↦
@@ -324,12 +327,13 @@ include hn in
 on which a commutative ring `R` acts faithfully, the image `v` of a fundamental class `μ` in the
 local homology `Hₙ(M, M ∖ {x}; N)` at a point satisfies `r • v = r' • v → r = r'`: `v` generates
 that module, a copy of `N`. -/
-theorem IsFundamentalClass.smul_left_injective_singularHomologyToLocalHomology [T1Space M]
+theorem IsFundamentalClass.smul_left_injective_singularHomologyToLocalHomology
     {R : Type u} [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (x : M) :
     Function.Injective fun r : R ↦ r • singularHomologyToLocalHomology N x n μ := by
   subst hn
+  have : T1Space M := ChartedSpace.t1Space E M
   intro r r' h
   have hv := (isFundamentalClass_iff μ).1 hμ x
   -- `r` and `r'` agree on the generator, hence on every local class.
@@ -347,7 +351,7 @@ include hn in
 /-- **Multiples of a fundamental class.** On a nonempty `n`-manifold, with faithful coefficients
 `N` over a commutative ring `R`, a multiple `r • μ` of a fundamental class `μ ∈ Hₙ(M; N)` is a
 fundamental class exactly when `r` is a unit. -/
-theorem IsFundamentalClass.isFundamentalClass_smul_iff [T1Space M] [Nonempty M] {R : Type u}
+theorem IsFundamentalClass.isFundamentalClass_smul_iff [Nonempty M] {R : Type u}
     [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (r : R) : IsFundamentalClass (r • μ) ↔ IsUnit r := by
@@ -366,7 +370,7 @@ include hn in
 /-- **A fundamental class is not torsion.** On a nonempty `n`-manifold, with coefficients `N` on
 which a commutative ring `R` acts faithfully, a multiple `r • μ` of a fundamental class vanishes
 only for `r = 0`: the image of `μ` generates the local homology at a point, a copy of `N`. -/
-theorem IsFundamentalClass.smul_eq_zero_iff [T1Space M] [Nonempty M] {R : Type u}
+theorem IsFundamentalClass.smul_eq_zero_iff [Nonempty M] {R : Type u}
     [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) {r : R} : r • μ = 0 ↔ r = 0 := by
@@ -576,6 +580,14 @@ theorem isFundamentalClass_fundamentalClass : IsFundamentalClass (o.fundamentalC
   (isFundamentalClass_iff_forall_isLocalOrientation _).2 fun x ↦ by
     rw [o.singularHomologyToLocalHomology_fundamentalClass hn x]
     exact (o x).property
+
+/-- **The fundamental class with chain coefficients `ℤ` is a fundamental class**: it is the image
+of the fundamental class under the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+theorem isFundamentalClass_intFundamentalClass :
+    IsFundamentalClass (M := M) (N := ModuleCat.of ℤ ℤ) (o.intFundamentalClass hn) := by
+  rw [intFundamentalClass_def]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
+    (o.isFundamentalClass_fundamentalClass hn)
 
 /-- **Multiples of the fundamental class.** On a nonempty compact oriented manifold, `c • [M]` is
 a fundamental class exactly when `c` is a unit, that is `c = ±1`. -/

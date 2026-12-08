@@ -67,6 +67,10 @@ isometry of `Lᵖ` spaces, so the extension operator is an isometry of Sobolev s
   nonnegative.
 * `TauCeti.W1p0.value_extendByZeroL_top_ae`, `TauCeti.W1p0.gradient_extendByZeroL_top_ae`: the
   same identities for the whole-space extension, almost everywhere for `mu` itself.
+* `TauCeti.W1p.memLp_indicator_gradient`: the zero extension `1_Ω ∇u` of the weak gradient of
+  `u ∈ W^{1,p}(Ω)` lies in `Lᵖ`.
+* `TauCeti.W1p0.exists_restrictL_eq_and_value_eq_zero`: a function on `U ∩ H` with the boundary
+  values of a function on `U` vanishing off `H` glues with zero on `U \ H` to a function on `U`.
 * `TauCeti.W1p0.dense_iUnion_range_extendByZeroL`: for a directed family of open sets covering
   `Ω`, the zero extensions of their `W^{1,p}_0` functions are dense in `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p0.hasWeakFDerivOn_indicator`: the analytic content, that the
@@ -406,6 +410,37 @@ theorem W1p0.gradient_extendByZeroL_ae (hsub : Omega ≤ Omega') (u : W1p0 mu Om
       (Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p) : E → E) := by
   rw [W1p0.gradient_extendByZeroL]
   exact coeFn_extendByZeroLpₗᵢ _ _ _ _
+
+omit [FiniteDimensional ℝ E] in
+/-- The zero extension `1_Ω ∇u` of the weak gradient of `u ∈ W^{1,p}(Ω)` lies in `Lᵖ`. -/
+theorem W1p.memLp_indicator_gradient (u : W1p mu Omega p) :
+    MemLp ((Omega : Set E).indicator (W1p.gradient u)) p mu :=
+  (memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2 (Lp.memLp _)
+
+omit [FiniteDimensional ℝ E] in
+/-- The squared norm of the zero extension `1_Ω ∇u` of the weak gradient of `u ∈ W^{1,2}(Ω)` is
+integrable. -/
+theorem W1p.integrable_norm_indicator_gradient_sq (u : W1p mu Omega 2) :
+    Integrable (fun x => ‖(Omega : Set E).indicator (W1p.gradient u) x‖ ^ 2) mu :=
+  (W1p.memLp_indicator_gradient u).integrable_norm_pow two_ne_zero
+
+/-- **Gluing a function on `U ∩ H` to zero on `U \ H`.** Let `U, H` be open. If `ψ ∈ W^{1,p}(U)`
+vanishes on `U \ H` and `w ∈ W^{1,p}(U ∩ H)` has the boundary values of `ψ`,
+`ψ - w ∈ W^{1,p}_0(U ∩ H)`, then some `v ∈ W^{1,p}(U)` is `w` on `U ∩ H` and vanishes on `U \ H`:
+it is `ψ` plus the zero extension of `w - ψ`. -/
+theorem W1p0.exists_restrictL_eq_and_value_eq_zero {U H : Opens E} {ψ : W1p mu U p}
+    (hψ : ∀ᵐ x ∂mu.restrict (U : Set E), x ∉ H → W1p.value ψ x = 0) {w : W1p mu (U ⊓ H) p}
+    (hw : W1p.restrictL inf_le_left ψ - w ∈ w1p0Submodule mu (U ⊓ H) p) :
+    ∃ v : W1p mu U p, W1p.restrictL inf_le_left v = w ∧
+      ∀ᵐ x ∂mu.restrict (U : Set E), x ∉ H → W1p.value v x = 0 := by
+  have hm : w - W1p.restrictL inf_le_left ψ ∈ W1p0 mu (U ⊓ H) p :=
+    sub_mem_comm_iff.1 ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 hw)
+  refine ⟨ψ + (W1p0.extendByZeroL inf_le_left ⟨_, hm⟩ : W1p mu U p), ?_, ?_⟩
+  · rw [map_add, W1p0.restrictL_extendByZeroL]
+    exact add_sub_cancel _ _
+  · filter_upwards [hψ, W1p.value_add_ae ψ (W1p0.extendByZeroL inf_le_left ⟨_, hm⟩ : W1p mu U p),
+      W1p0.value_extendByZeroL_ae inf_le_left ⟨_, hm⟩] with x hx h1 h2 hxH
+    rw [h1, Pi.add_apply, h2, hx hxH, indicator_of_notMem (by simp [hxH]), add_zero]
 
 /-- The value component of the whole-space extension is almost everywhere the indicator of `Ω`
 applied to the value component of `u`. -/

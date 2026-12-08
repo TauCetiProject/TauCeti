@@ -23,6 +23,8 @@ Degree identifies `Pic(ℙ¹_k)` with `ℤ`, and its inverse sends `n` to the cl
 Consequently every line bundle on `ℙ¹_k` is isomorphic to exactly one twisting sheaf.
 In particular, a rational point defines the class of `𝒪(1)`, not the trivial class, and
 the abstract degree-zero Picard group is trivial.
+A scheme identified with the projective line over `κ` is a scheme over `κ` through that
+identification (`projectiveLine.overOfIso`).
 
 The Picard group computation applies over arbitrary fields, including imperfect fields.
 
@@ -155,6 +157,24 @@ theorem toLineBundleClass_ofPoint_eq_twistingSheaf_one
 theorem picZero_eq_bot : LineBundleClass.picZero k (projectiveLine k) = ⊥ :=
   LineBundleClass.picZero_eq_bot_of_genus_eq_zero
     (bijective_baseRingToGlobalSections k).surjective (genus_eq_zero k)
+
+section OverOfIso
+
+variable {Y : Scheme.{u}} {κ : Type u} [Field κ]
+
+/-- A scheme `Y` identified with `ℙ¹_κ` by `e : ℙ¹_κ ≅ Y` is a scheme over `κ` through `e`. -/
+abbrev overOfIso (e : projectiveLine κ ≅ Y) : Y.Over (Spec (.of κ)) :=
+  ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
+
+/-- For the `κ`-scheme structure `overOfIso e` transported along `e`, the isomorphism `e` is a
+morphism over `κ`. -/
+theorem isOver_hom_of_iso (e : projectiveLine κ ≅ Y) :
+    letI := overOfIso e
+    e.hom.IsOver (Spec (.of κ)) :=
+  letI := overOfIso e
+  ⟨e.hom_inv_id_assoc _⟩
+
+end OverOfIso
 
 section Coefficients
 

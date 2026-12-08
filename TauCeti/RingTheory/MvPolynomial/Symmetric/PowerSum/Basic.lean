@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
@@ -33,6 +34,9 @@ multiplicities is a tabloid fixed by `π`, so these coefficients are the values 
 characters of the Young permutation modules.
 
 ## Main results
+
+* `TauCeti.pderiv_psum`: the partial derivative of a power sum is a power of a single
+  variable multiplied by the degree.
 
 * `TauCeti.psumPart_isSymmetric` and `TauCeti.isHomogeneous_psumPart`: a product of power sums
   over a partition of `n` is symmetric and homogeneous of degree `n`, that is, it lies in
@@ -74,6 +78,17 @@ theorem psumPart_isSymmetric [Fintype σ] {n : ℕ} (μ : n.Partition) :
 /-- The power sum `p_k = ∑ᵢ xᵢ ^ k` is homogeneous of degree `k`. -/
 theorem isHomogeneous_psum [Fintype σ] (k : ℕ) : (psum σ R k).IsHomogeneous k :=
   IsHomogeneous.sum _ _ _ fun i _ => isHomogeneous_X_pow i k
+
+/-- The `i`-th partial derivative of the degree-`n` power sum is `n * X i ^ (n - 1)`. -/
+@[simp]
+theorem pderiv_psum [Fintype σ] (i : σ) (n : ℕ) :
+    pderiv i (psum σ R n) = (n : MvPolynomial σ R) * X i ^ (n - 1) := by
+  classical
+  rw [psum, map_sum, Finset.sum_eq_single i]
+  · simp only [pderiv_pow, pderiv_X_self, mul_one]
+  · intro j _ hji
+    rw [pderiv_pow, pderiv_X_of_ne hji, mul_zero]
+  · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
 
 variable {R} in
 /-- **Stability of the power sums of positive degree**: setting the last of `d + 1` variables to

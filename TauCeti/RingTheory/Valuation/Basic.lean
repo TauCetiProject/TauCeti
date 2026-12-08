@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Fintype.Sort
 import TauCeti.Algebra.Ring.GeomSum
 
@@ -30,6 +32,8 @@ additive subgroup have the same class modulo it exactly when their difference li
   modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
+* `Valuation.map_sub_one_pow_le_of_pow_eq_one`: a `p ^ n`-th root of unity `ζ`, `p` prime, has
+  `v (ζ - 1) ^ p ^ n ≤ v p`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
 valuation, have valuation `1` and are closed under products, inverses, quotients and powers. Two
@@ -46,6 +50,19 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
+* `Valuation.map_pow_apply_of_forall_map_eq`, `Valuation.map_prod_range_pow_apply`: a
+  valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l` and sends
+  `∏ l < p, (σ ^ l) x` to `v x ^ p`.
+* `Valuation.IsEquiv.monotone_valuation_comp_map_iff`,
+  `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of monotonicity and strict
+  monotonicity of valuation sequences under equivalent valuations.
+
+## Provenance
+
+`Valuation.map_sub_one_pow_le_of_pow_eq_one` is adapted from the lemma of the same name in
+`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+stated there for valuations `ℂ → ℝ≥0`.
 -/
 
 public section
@@ -103,6 +120,25 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
 
+/-- A `p ^ n`-th root of unity `ζ`, for a prime `p`, satisfies `v (ζ - 1) ^ p ^ n ≤ v p`. In
+particular, if `v p < 1` then `v (ζ - 1) < 1`, so `ζ` is congruent to `1` modulo the maximal
+ideal of the valuation ring. -/
+theorem map_sub_one_pow_le_of_pow_eq_one {p n : ℕ} (hp : p.Prime) {ζ : R} (hζ : ζ ^ p ^ n = 1) :
+    v (ζ - 1) ^ p ^ n ≤ v p := by
+  have hζ1 : v (ζ - 1) ≤ 1 := (v.map_sub ζ 1).trans
+    (by rw [v.map_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ, v.map_one, max_self])
+  -- the binomial theorem gives `ζ ^ p ^ n = 1 + (ζ - 1) ^ p ^ n + p * r` with `v r ≤ 1`
+  have hbin := (Commute.one_left (ζ - 1)).add_pow_prime_pow_eq' hp n
+  rw [add_sub_cancel, hζ, one_pow] at hbin
+  set r := ∑ k ∈ Finset.Ioo 0 (p ^ n), 1 ^ k * (ζ - 1) ^ (p ^ n - k) * ((p ^ n).choose k / p : ℕ)
+  have hr : v r ≤ 1 := v.map_sum_le fun k _ ↦ by
+    rw [v.map_mul, v.map_mul, one_pow, v.map_one, one_mul, v.map_pow]
+    exact mul_le_one' (pow_le_one' hζ1 _) (v.map_natCast_le_one _)
+  have hsum : (ζ - 1) ^ p ^ n + p * r = 0 := by
+    rw [← add_right_inj (1 : R), ← add_assoc, ← hbin, add_zero]
+  rw [← v.map_pow, eq_neg_of_add_eq_zero_left hsum, v.map_neg, v.map_mul]
+  exact mul_le_of_le_one_right' hr
+
 /-- An element congruent to `1` modulo the maximal ideal of `v` has valuation `1`. -/
 theorem map_eq_one_of_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) : v x = 1 := by
   simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
@@ -159,6 +195,24 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
 
+/-- A valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l`. -/
+theorem map_pow_apply_of_forall_map_eq {σ : R →+* R} (hv : ∀ x : R, v (σ x) = v x)
+    (l : ℕ) (x : R) : v ((σ ^ l) x) = v x := by
+  rw [RingHom.coe_pow]
+  induction l with
+  | zero => rfl
+  | succ l ih => rw [Function.iterate_succ_apply', hv, ih]
+
+/-- For a valuation-preserving ring endomorphism `σ : R →+* R` of a commutative ring, the
+valuation of the `p`-fold norm product `∏ l < p, (σ ^ l) x` is `v x ^ p`. -/
+theorem map_prod_range_pow_apply {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {σ : R →+* R}
+    (hv : ∀ x : R, v (σ x) = v x) (p : ℕ) (x : R) :
+    v (∏ l ∈ Finset.range p, (σ ^ l) x) = v x ^ p := by
+  rw [map_prod,
+    Finset.prod_congr rfl fun l _ ↦ v.map_pow_apply_of_forall_map_eq hv l x,
+    Finset.prod_const, Finset.card_range]
+
 end Valuation
 
 namespace Valuation
@@ -207,5 +261,27 @@ theorem exists_monotone_mul {R Γ₀ m : Type*} [Ring R] [LinearOrderedCommGroup
       _ = v ((u ^ (e j : ℕ) * t j : Rˣ) : R) := by simp
 
 end Valuation
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is monotone
+iff `i ↦ v (t i)` is monotone. -/
+theorem monotone_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (Monotone fun i ↦ w (ι (t i))) ↔ Monotone fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι (t i) (t j)
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is strictly increasing
+iff `i ↦ v (t i)` is strictly increasing. -/
+theorem strictMono_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (StrictMono fun i ↦ w (ι (t i))) ↔ StrictMono fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι.lt_iff_lt (x := t i) (y := t j)
+
+end Valuation.IsEquiv
 
 end

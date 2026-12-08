@@ -31,6 +31,9 @@ classes already have dense span, in the form needed to identify continuous linea
   countable cover of the space by sets of finite measure
   (`IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top`); only the members of `𝒞` of
   finite measure are used.
+* On the real line, for a locally finite measure, the indicator classes of the bounded intervals
+  `(a, b]` span a dense subspace, since they form a π-system generating the Borel sets
+  (`MeasureTheory.Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top`).
 * The elementary tensors `s ↦ φ(s) x`, for scalar `φ ∈ Lᵖ(μ)` and `x ∈ E`, span a dense subspace
   (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`).
 
@@ -199,6 +202,30 @@ theorem _root_.IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top {𝒞 
     (ht' ▸ hμt) fun n ↦ indicatorConstLp_inter_mem hV hp h𝒞 hgen hgenP (S.set_mem n)
       (S.finite n).ne (hm n) _
   exact indicatorConstLp_mem_of_eq ht'.symm key
+
+/-- Let `1 ≤ p < ∞` and let `ν` be a locally finite measure on `ℝ`. The indicator classes
+`𝟙_(a, b] c` of bounded intervals, with `c ∈ E`, span a dense subspace of `Lᵖ(ν; E)`. -/
+theorem Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top {ν : Measure ℝ}
+    [IsLocallyFiniteMeasure ν] (hp : p ≠ ∞) :
+    (Submodule.span 𝕜 {f : Lp E p ν | ∃ (a b : ℝ) (c : E),
+      indicatorConstLp p measurableSet_Ioc (measure_Ioc_lt_top (a := a) (b := b)).ne c = f}
+      ).topologicalClosure = ⊤ := by
+  have hcover : ν.FiniteSpanningSetsIn {A : Set ℝ | ∃ a b, a < b ∧ Ioc a b = A} :=
+    { set := fun n ↦ Ioc (-(n + 1 : ℝ)) (n + 1)
+      set_mem := fun n ↦ ⟨_, _, by linarith, rfl⟩
+      finite := fun _ ↦ measure_Ioc_lt_top
+      spanning := eq_univ_of_forall fun x ↦ by
+        obtain ⟨n, hn⟩ := exists_nat_gt |x|
+        exact mem_iUnion.2 ⟨n, by linarith [neg_abs_le x], by linarith [le_abs_self x]⟩ }
+  have hD : (Submodule.span 𝕜 (univ : Set E)).topologicalClosure = ⊤ := by
+    rw [Submodule.span_univ]
+    exact eq_top_iff.2 (Submodule.le_topologicalClosure _)
+  refine top_unique ?_
+  rw [← (isPiSystem_Ioc (id : ℝ → ℝ) id).topologicalClosure_span_indicatorConstLp_eq_top
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc ℝ)) hcover hp hD]
+  refine Submodule.topologicalClosure_mono (Submodule.span_mono ?_)
+  rintro _ ⟨_, ⟨a, b, -, rfl⟩, -, -, c, -, rfl⟩
+  exact ⟨a, b, c, rfl⟩
 
 end Module
 

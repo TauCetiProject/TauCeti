@@ -85,6 +85,15 @@ theorem covolumeLE_sum_of_normSqAt_le {h : n → ℝ}
   L.covolumeLE_iff.mpr <| Matrix.covolumeLE_sum_of_forall_norm_diag_le
     L.posDef_gram.posSemidef (by simpa only [norm_diag_liftCoordMatrix] using hy)
 
+/-- A uniform bound on the logarithmic squared norms gives a covolume bound with budget the
+cardinality of the family times the bound. This is the uniform-budget form of
+`covolumeLE_sum_of_normSqAt_le`, Hadamard's inequality with a constant budget. -/
+theorem covolumeLE_of_normSqAt_le {h : ℝ}
+    (hy : ∀ (σ : ℂ ≃+* ℂ) i, L.normSqAt σ (y i) ≤ Real.exp h) :
+    L.CovolumeLE y (Fintype.card n * h) := by
+  have hsum := covolumeLE_sum_of_normSqAt_le (h := fun _ ↦ h) hy
+  simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hsum
+
 /-- The union of two families has covolume budget at most the sum of their budgets.
 In particular, added vectors may be charged their individual logarithmic squared lengths. -/
 theorem CovolumeLE.sumElim (hy : L.CovolumeLE y c) (hz : L.CovolumeLE z d) :

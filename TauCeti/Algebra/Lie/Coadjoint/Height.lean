@@ -68,7 +68,7 @@ zero (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`), and it 
 the planes when `p` is regular, `α_i(p) ≠ 0` for every `i`
 (`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`). This is the linear
 algebra of the symplectic cross-section of a Hamiltonian action, in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Basic`.
 
 The decomposition of `so(3)` into a line and its orthogonal plane is worked out in
 `TauCeti.Algebra.Lie.Orthogonal.CrossProduct.RootPlane`. The descent of the Hessian to the
@@ -88,15 +88,23 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlane.heightHessian_apply`: the Hessian on a root plane.
 * `TauCeti.IsRootPlaneDecomposition.heightHessian_add_sum_add_sum`: the Hessian is diagonal in a
   root-plane decomposition.
+* `TauCeti.IsRootPlaneDecomposition.map`: a root-plane decomposition transports along a Lie
+  algebra isomorphism.
 * `TauCeti.IsRootPlaneDecomposition.sigNeg_toQuadraticMap_heightHessian`,
   `TauCeti.IsRootPlaneDecomposition.sigPos_toQuadraticMap_heightHessian`: the Morse index and the
   positive index.
 * `TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`: nondegeneracy.
 * `TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`: with nonzero roots, a separating
   invariant form stays separating on `t`.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_iSup`: with nonzero roots and an invariant form,
+  `L = t ⊕ ⨆ i, E_i`.
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
   `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`: the Kirillov form of a
   torus point on the root planes, nondegenerate when the point is regular.
+* `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator`,
+  `TauCeti.IsRootPlaneDecomposition.exists_eq_of_mem_dualAnnihilator`,
+  `TauCeti.IsRootPlaneDecomposition.mem_dualAnnihilator_iff`: with nonzero roots and a separating
+  form, the covectors vanishing on the root planes are the covectors `B p`, `p ∈ t`.
 
 ## References
 
@@ -242,6 +250,32 @@ theorem iSupIndep (hD : IsRootPlaneDecomposition B t α E J) : iSupIndep E :=
   B.iSupIndep_of_restrict_separatingRight (fun _ _ hij _ hv _ hw ↦ hD.apply_eq_zero hij hv hw)
     fun _ v hv ↦ Subtype.ext (hD.eq_zero_of_apply_self_eq_zero v.property (hv v))
 
+/-- **Transport of a root-plane decomposition along a Lie algebra isomorphism.** If `e : L ≃ L'`
+carries the form `B` to `B'`, then the images `e(t)` and `e(E_i)` form a root-plane decomposition
+of `L'` for `B'`, with roots `α_i ∘ e⁻¹` and rotations `e ∘ J_i ∘ e⁻¹`. -/
+protected theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (hD : IsRootPlaneDecomposition B t α E J) (e : L ≃ₗ⁅R⁆ L') {B' : LinearMap.BilinForm R L'}
+    (hB : ∀ x y, B' (e x) (e y) = B x y) :
+    IsRootPlaneDecomposition B' (t.map e.toLinearEquiv.toLinearMap)
+      (fun i ↦ α i ∘ₗ (e.toLinearEquiv.submoduleMap t).symm.toLinearMap)
+      (fun i ↦ (E i).map e.toLinearEquiv.toLinearMap)
+      (fun i ↦ (e.toLinearEquiv.submoduleMap (E i)).conj (J i)) where
+  isRootPlane i := (hD.isRootPlane i).map e hB _ (LinearEquiv.submoduleMap_apply _ _) _
+    (LinearEquiv.submoduleMap_apply _ _)
+  le_orthogonal {i j} hij := by
+    rintro _ ⟨w, hw, rfl⟩ _ ⟨v, hv, rfl⟩
+    exact (hB v w).trans (hD.apply_eq_zero hij hv hw)
+  pos i := by
+    rintro _ ⟨v, hv, rfl⟩ hv0
+    exact (hB v v).symm ▸ hD.pos i hv fun h ↦ hv0 (by simp [h])
+  lie_eq_zero := by
+    rintro _ _ ⟨H, hH, rfl⟩ ⟨H', hH', rfl⟩
+    simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, ← LieEquiv.map_lie,
+      hD.lie_eq_zero hH hH', map_zero]
+  sup_eq_top := by
+    rw [← Submodule.map_iSup, ← Submodule.map_sup, hD.sup_eq_top, Submodule.map_top,
+      LinearEquiv.range]
+
 /-- For `p, X ∈ t` and vectors `v ∈ E_i`, `w ∈ E_j` of a root-plane decomposition,
 `B(⁅v, p⁆, ⁅w, X⁆)` is `α_i(p) α_i(X) B(v, w)` when `i = j` and zero otherwise. -/
 theorem apply_lie_lie_of_mem [DecidableEq ι] (hD : IsRootPlaneDecomposition B t α E J)
@@ -307,6 +341,24 @@ theorem exists_mem_apply_ne_zero [NoZeroDivisors R] (hD : IsRootPlaneDecompositi
         (fun H' ↦ hD.lie_eq_zero H'.property hv) ⟨w, hw⟩
   exact hv0 (hsep v fun w ↦ LinearMap.mem_ker.1 (hle (hD.sup_eq_top ▸ Submodule.mem_top)))
 
+/-- **The root planes are a complement of `t`.** In a root-plane decomposition with nonzero roots
+for an invariant form, `L = t ⊕ ⨆ i, E i`. A vector `x = Σ v_i` of `t` lying in the sum of the
+planes is orthogonal to every plane
+(`TauCeti.IsRootPlane.apply_eq_zero_of_forall_lie_eq_zero`), so `B(v_j, v_j) = B(x, v_j) = 0` by
+orthogonality of distinct planes, and positivity gives `v_j = 0`. -/
+theorem isCompl_iSup [NoZeroDivisors R] [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) : IsCompl t (⨆ i, E i) := by
+  classical
+  have := Fintype.ofFinite ι
+  refine ⟨Submodule.disjoint_def.mpr fun x hxt hxE ↦ ?_, codisjoint_iff.mpr hD.sup_eq_top⟩
+  have hxE' : x ∈ ⨆ i ∈ (univ : Finset ι), E i := by simpa only [mem_univ, iSup_true] using hxE
+  obtain ⟨v, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E x).mp hxE'
+  refine Finset.sum_eq_zero fun j _ ↦ hD.eq_zero_of_apply_self_eq_zero (v j).property ?_
+  have hj := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
+    (fun H ↦ hD.lie_eq_zero H.property hxt) (v j)
+  rwa [map_sum, LinearMap.sum_apply, Finset.sum_eq_single j
+    (fun i _ hij ↦ hD.apply_eq_zero hij (v i).property (v j).property) (by simp)] at hj
+
 /-- **The Hessian of a height in a root-plane decomposition is diagonal.** For `p, X ∈ t`,
 vectors `H, H'` of `t` and `a, b` with one vector in each plane `E i`, `i ∈ s`,
 `h_(p,X)(H + Σ a_i, H' + Σ b_i) = -Σ α_i(p) α_i(X) B(a_i, b_i)`. -/
@@ -347,6 +399,63 @@ private theorem heightHessian_apply_add_sum [Fintype ι] (hD : IsRootPlaneDecomp
   classical
   rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH X.property, zero_add]
   simp [sum_lie, hD.apply_lie_lie_of_mem p X a.property (b _).property]
+
+/-- **The covectors of `t` vanish on the root planes.** In a root-plane decomposition
+`L = t + Σ E_i` with nonzero roots, for an invariant form `B`, the covector `B p` of every point
+`p ∈ t` vanishes on the sum of the root planes. -/
+theorem apply_mem_dualAnnihilator [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) (p : t) : B p ∈ (⨆ i, E i).dualAnnihilator := by
+  rw [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf]
+  exact fun i ↦ (Submodule.mem_dualAnnihilator _).mpr fun v hv ↦
+    (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
+      (fun H' ↦ hD.lie_eq_zero H'.property p.property) ⟨v, hv⟩
+
+end IsRootPlaneDecomposition
+
+/-! ### Covectors vanishing on the root planes -/
+
+namespace IsRootPlaneDecomposition
+
+variable {K L : Type*} [Field K] [PartialOrder K] [LieRing L] [LieAlgebra K L] {ι : Type*}
+  {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
+  {J : ∀ i, Module.End K (E i)}
+
+/-- **Covectors vanishing on the root planes.** In a root-plane decomposition `L = t + Σ E_i` of a
+finite-dimensional Lie algebra with nonzero roots, for a separating invariant form `B`, every
+covector vanishing on the sum of the root planes is the covector `B p` of a point `p ∈ t`. -/
+theorem exists_eq_of_mem_dualAnnihilator [Finite ι] [FiniteDimensional K L]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
+    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} (hν : ν ∈ (⨆ i, E i).dualAnnihilator) :
+    ∃ p : t, ν = B p := by
+  have := Fintype.ofFinite ι
+  -- `B` is injective since it is separating, hence onto `L*` by counting dimensions.
+  have hinj : Function.Injective B :=
+    LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
+  obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).mp hinj ν
+  obtain ⟨p, hp, a, rfl⟩ := hD.exists_eq_add_sum w
+  -- Pairing with `a j`, only the `j`-th summand survives, so `B (a j) (a j) = 0` and `a j = 0`.
+  have ha (j : ι) : (a j : L) = 0 := by
+    refine hD.eq_zero_of_apply_self_eq_zero (a j).property ?_
+    have h0 : B (p + ∑ i, (a i : L)) (a j) = 0 :=
+      (Submodule.mem_dualAnnihilator _).mp hν _ (Submodule.mem_iSup_of_mem j (a j).property)
+    have hp0 : B p (a j) = 0 := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
+      (fun H' ↦ hD.lie_eq_zero H'.property hp) (a j)
+    simpa [hp0, Finset.sum_eq_single j (fun i _ hij ↦
+      hD.apply_eq_zero hij (a i).property (a j).property)] using h0
+  exact ⟨⟨p, hp⟩, by simp [ha]⟩
+
+/-- **The covectors vanishing on the root planes are the covectors of `t`.** In a root-plane
+decomposition `L = t + Σ E_i` of a finite-dimensional Lie algebra with nonzero roots, for a
+separating invariant form `B`, a covector vanishes on the sum of the root planes exactly when it is
+the covector `B p` of a point `p ∈ t`. -/
+theorem mem_dualAnnihilator_iff [Finite ι] [FiniteDimensional K L]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
+    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} :
+    ν ∈ (⨆ i, E i).dualAnnihilator ↔ ∃ p : t, ν = B p :=
+  ⟨hD.exists_eq_of_mem_dualAnnihilator hB hsep hα, by
+    rintro ⟨p, rfl⟩
+    exact hD.apply_mem_dualAnnihilator hB hα p⟩
 
 end IsRootPlaneDecomposition
 

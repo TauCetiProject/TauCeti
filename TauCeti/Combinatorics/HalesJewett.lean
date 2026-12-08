@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Combinatorics.HalesJewett
 public import Mathlib.Order.Lattice.Nat
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
@@ -18,7 +21,9 @@ Using Mathlib's `Combinatorics.Line.exists_mono_in_high_dimension`, we show that
 and finitely many colours. The coordinate reindexing operations specialize
 `Combinatorics.Subspace.reindex` and `Combinatorics.Subspace.reindex_isMono` to lines;
 `exists_isHJBound` is the line analogue of
-`Combinatorics.Subspace.exists_mono_in_high_dimension_fin`.
+`Combinatorics.Subspace.exists_mono_in_high_dimension_fin`. Along a line in `Fin n → Fin (k + 1)`,
+the sum of the letters of a point grows by the number of coordinates where the line varies per
+step (`Combinatorics.Line.sum_val_apply`); this turns lines into arithmetic progressions.
 -/
 
 public section
@@ -41,6 +46,18 @@ for the colouring pulled back along the coordinate equivalence. -/
     {C : (ι' → α) → κ} :
     (l.reindex e).IsMono C ↔ l.IsMono (fun w => C (w ∘ e.symm)) := by
   simp only [Line.IsMono, Line.reindex_apply]
+
+open Finset in
+/-- Along a combinatorial line in `Fin n → Fin (k + 1)`, the sum of the letters of the point `x`
+is that of the point `0` plus `x` times the number of coordinates where the line varies, the `i`
+with `l.idxFun i = none`. -/
+theorem Line.sum_val_apply {k n : ℕ} (l : Line (Fin (k + 1)) (Fin n)) (x : Fin (k + 1)) :
+    ∑ i, (l x i : ℕ) = ∑ i, (l 0 i : ℕ) + x * #{i | l.idxFun i = none} := by
+  rw [card_filter, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rcases h : l.idxFun i with _ | c
+  · simp [h]
+  · simp [h]
 
 /-- A dimension `n` is a Hales–Jewett bound if every colouring of words in `Fin n → Fin k`
 with colours in `κ` has a monochromatic combinatorial line. -/

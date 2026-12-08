@@ -33,6 +33,8 @@ range of `f`.
   along an injective map is surjective.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
+* `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`:
+  for an involution `σ`, `c + c ∘ σ` is `σ`-even and `c - c ∘ σ` is `σ`-odd.
 -/
 
 public section
@@ -98,3 +100,19 @@ theorem Function.extend_const_eq_mulSingle {κ ι α : Type*} [Unique κ] [Decid
     Function.extend f (fun _ ↦ x) 1 = Pi.mulSingle (f default) x := by
   rw [← Subsingleton.pi_mulSingle_eq default x,
     (Function.injective_of_subsingleton f).extend_mulSingle]
+
+namespace Function.Involutive
+
+/-- For an involution `σ`, the symmetrization `c + c ∘ σ` is `σ`-even. -/
+theorem add_self_comp_apply_eq {G M : Type*} [AddCommMagma M] {σ : G → G}
+    (hσ : Function.Involutive σ) (c : G → M) (g : G) :
+    (c + c ∘ σ) (σ g) = (c + c ∘ σ) g := by
+  simp only [Pi.add_apply, Function.comp_apply, hσ g, add_comm]
+
+/-- For an involution `σ`, the antisymmetrization `c - c ∘ σ` is `σ`-odd. -/
+theorem sub_self_comp_apply_eq_neg {G M : Type*} [SubtractionMonoid M] {σ : G → G}
+    (hσ : Function.Involutive σ) (c : G → M) (g : G) :
+    (c - c ∘ σ) (σ g) = -((c - c ∘ σ) g) := by
+  simp only [Pi.sub_apply, Function.comp_apply, hσ g, neg_sub]
+
+end Function.Involutive

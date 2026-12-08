@@ -26,6 +26,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   out of a cycle leaves a path.
 * `SimpleGraph.Walk.mem_support_append_of_mem_support_append_append`: the vertices of a closed
   walk outside the interior of such an arc lie on the remaining path.
+* `SimpleGraph.Walk.IsPath.cons_mapLe_isCycle`: an ambient edge outside a subgraph closes
+  a subgraph path into a cycle.
 * `SimpleGraph.Walk.IsPath.isCycle_append_append_reverse`: two paths from a common vertex close
   up with a third path into a cycle.
 * `SimpleGraph.Walk.IsPath.isCycle_cons_append_cons_reverse`: two vertex-disjoint paths joined at
@@ -58,6 +60,14 @@ theorem IsPath.start_notMem_tail_support {u v : V} {p : G.Walk u v} (hp : p.IsPa
   have h := hp.support_nodup
   rw [← cons_tail_support] at h
   exact (List.nodup_cons.1 h).1
+
+/-- An edge of `G` outside a subgraph `F` closes a path in `F` into a cycle in `G`. -/
+theorem IsPath.cons_mapLe_isCycle {F : SimpleGraph V} {u v : V} {p : F.Walk v u}
+    (hp : p.IsPath) (hle : F ≤ G) (huv : G.Adj u v) (hnot : ¬ F.Adj u v) :
+    (Walk.cons huv (p.mapLe hle)).IsCycle := by
+  refine (Walk.cons_isCycle_iff _ huv).mpr ⟨hp.mapLe hle, ?_⟩
+  rw [Walk.edges_mapLe_eq_edges]
+  exact fun he ↦ hnot (p.adj_of_mem_edges he)
 
 section InternallyDisjoint
 
