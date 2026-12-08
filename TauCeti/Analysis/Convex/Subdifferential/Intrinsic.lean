@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
 public import Mathlib.Analysis.Convex.Intrinsic
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
-import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.LocalUpperBound
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
 /-!
@@ -19,10 +19,10 @@ import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
 Let `E` be a finite-dimensional real normed space and `f : E → EReal` a function with convex real
 epigraph and effective domain `D = {x | f x ≠ ⊤}`. A convex function is bounded above by a real
-number near every interior point of `D`: a small simplex around the point lies in `D`, and by
-convexity `f` is at most the largest of its values at the vertices there. So at an interior point
-where `f` is not `⊥` the max formula applies: the subdifferential is nonempty and the directional
-derivative in each direction is the largest value of a subgradient in that direction.
+number near every interior point of `D` (`Convex.exists_eventually_le_real_of_mem_interior`, in
+`TauCeti.Analysis.Convex.LocalUpperBound`). So at an interior point where `f` is not `⊥` the max
+formula applies: the subdifferential is nonempty and the directional derivative in each direction
+is the largest value of a subgradient in that direction.
 
 When `D` has empty interior this says nothing, but the same holds at every point of the *relative*
 interior `intrinsicInterior ℝ D`: restricted to the direction `V` of the affine span of `D`, the
@@ -37,8 +37,6 @@ subgradients for the evaluation pairing and those for `innerₗ E`.
 
 ## Main results
 
-* `Convex.exists_eventually_le_real_of_mem_interior`: in finite dimension a convex function is
-  bounded above by a real number near every interior point of its domain.
 * `TauCeti.isGreatest_dirDeriv_of_mem_interior`: the max formula at an interior point of the
   domain, for the evaluation pairing.
 * `TauCeti.nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior`: a continuous linear
@@ -68,26 +66,6 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {f : E → EReal} {x : E}
-
-/-- **Convex functions are locally bounded above in finite dimension.** A function `f : E → EReal`
-with convex real epigraph on a finite-dimensional real normed space is bounded above by a real
-number near every interior point of its effective domain. No hypothesis on the value `⊥` is
-needed. -/
-theorem _root_.Convex.exists_eventually_le_real_of_mem_interior
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hx : x ∈ interior {x | f x ≠ ⊤}) :
-    ∃ M : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M := by
-  -- A simplex `convexHull ℝ (range b)` around `x` lies in the domain.
-  obtain ⟨b, hxb, hbD⟩ :=
-    exists_mem_interior_convexHull_affineBasis (mem_interior_iff_mem_nhds.1 hx)
-  set M : ℝ := Finset.univ.sup' Finset.univ_nonempty fun i ↦ (f (b i)).toReal
-  refine ⟨M, mem_of_superset (mem_interior_iff_mem_nhds.1 hxb) (convexHull_min ?_ ?_)⟩
-  · -- `f` is at most `M` at the vertices,
-    rintro _ ⟨i, rfl⟩
-    exact (EReal.le_coe_toReal (hbD (subset_convexHull ℝ _ ⟨i, rfl⟩))).trans
-      (EReal.coe_le_coe_iff.2 (Finset.le_sup' (fun i ↦ (f (b i)).toReal) (Finset.mem_univ i)))
-  · -- and the sublevel set `{y | f y ≤ M}` is convex.
-    intro y₁ h₁ y₂ h₂ a c ha hc hac
-    simpa [← add_mul, hac] using hf (x := (y₁, M)) (y := (y₂, M)) h₁ h₂ ha hc hac
 
 /-- **The max formula at an interior point of the domain.** Let `f : E → EReal` have convex real
 epigraph on a finite-dimensional real normed space, and let `x` be an interior point of its
