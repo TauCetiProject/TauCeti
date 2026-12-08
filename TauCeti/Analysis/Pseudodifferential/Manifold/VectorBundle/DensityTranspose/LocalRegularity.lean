@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
 
 /-!
@@ -32,7 +31,9 @@ applied to a functional on the tests of `E` with the regularity of `u`
 (`TauCeti.BundleTest.exists_isLocallyAt_extendBundleDistributionCLM_iff`). Mapping and elliptic
 regularity theorems for the transpose action, such as
 `TauCeti.BundleTest.IsLocallyMemSobolevAt.sectionPseudodifferentialDualCLM`, thereby transfer to
-the action on distributional sections.
+the action on distributional sections
+(`TauCeti.BundleTest.IsLocallyAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM` and
+`TauCeti.IsSectionClassicalElliptic.isLocallyAt_of_extendBundleDistributionCLM`).
 
 ## The argument
 
@@ -43,8 +44,10 @@ a classical pseudodifferential operator of order `m`, elliptic when `P` is
 read through the bundle isomorphisms `v ↦ ⟪v, ·⟫ ρ` of `E` and `F` with their dual-density bundles
 (`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`), so
 `P u` is the transpose `S ↦ S ∘ Q` applied to `u` read as a functional on the tests of `E`, read
-back as a distributional section of `F`. Smooth bundle isomorphisms change no invariant notion of
-local regularity (`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
+back as a distributional section of `F`
+(`TauCeti.BundleTest.extendBundleDistributionCLM_eq_localOperatorDualCLM_of_isFormalAdjoint`).
+Smooth bundle isomorphisms change no invariant notion of local regularity
+(`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
 
 ## References
 
@@ -104,41 +107,6 @@ variable (gE : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
 
 include hgE hgF hPQ in
 /-- Under the hypotheses of `densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`,
-`P` acts on a distributional section `u` of `E` as follows: read `u` as the functional
-`t ↦ u (⟪t, ·⟫ ρ)` on the tests of `E`, transpose it by the formal adjoint `Q`, and read the result
-back as a distributional section of `F`. -/
-private theorem extendBundleDistributionCLM_eq_localOperatorDualCLM_of_isFormalAdjoint
-    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
-    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-      localOperatorDualCLM (ContMDiffSection.mapLinearMap
-          (fun x ↦ (dualDensityEquiv gF riemannianDensitySection_ne_zero x).symm.toLinearMap)
-          (contMDiff_bundle_symm (dualDensityEquiv gF riemannianDensitySection_ne_zero)
-            (contMDiff_dualDensityEquiv gF riemannianDensitySection_ne_zero)))
-        (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
-        (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM (ContMDiffSection.mapLinearMap
-            (fun x ↦ (dualDensityEquiv gE riemannianDensitySection_ne_zero x).toLinearMap)
-            (contMDiff_dualDensityEquiv gE riemannianDensitySection_ne_zero))
-          (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
-  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-  ext φ
-  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply,
-    densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF hgE hgF hP hQ hPQ,
-    localOperatorDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
-    localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM, ← mapCLM_eq_localOperatorCLM]
-  obtain ⟨w, rfl⟩ := (dualDensityCLE gF hρ).surjective φ
-  have hw : mapCLM (fun x ↦ (dualDensityEquiv gF hρ x).symm.toLinearMap)
-      (contMDiff_bundle_symm (dualDensityEquiv gF hρ) (contMDiff_dualDensityEquiv gF hρ))
-      (dualDensityCLE gF hρ w) = w :=
-    BundleTest.ext fun y ↦ by simp [mapCLM_apply, dualDensityCLE_apply]
-  rw [hw]
-  congr 1
-  refine BundleTest.ext fun x ↦ ?_
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply, dualDensityCLE_apply, mapCLM_apply,
-    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
-
-include hgE hgF hPQ in
-/-- Under the hypotheses of `densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`,
 for every invariant notion of local regularity `R`, a distributional section `u` of `E` satisfies
 `R` near `x` exactly when `u` read as a functional `t ↦ u (⟪t, ·⟫ ρ)` on the tests of `E` does, and
 `P u` satisfies `R` near `x` exactly when the transpose by the formal adjoint `Q` of that functional
@@ -192,8 +160,7 @@ distributional sections of `E` to the functionals on the tests of `E` such that,
 invariant notion of local regularity `R` and every point `x`, `e u` satisfies `R` near `x` exactly
 when `u` does, and `P u` satisfies `R` near `x` exactly when the transpose `e u ∘ Q` does.
 
-Here `Q` is a formal adjoint of `P` and `e` reads distributional sections through fibre metrics and
-a Riemannian density. Mapping and regularity theorems for the transpose action
+Mapping and regularity theorems for the transpose action
 `TauCeti.BundleTest.sectionPseudodifferentialDualCLM` therefore hold for the action of `P` on
 distributional sections. -/
 theorem exists_isLocallyAt_extendBundleDistributionCLM_iff
@@ -244,4 +211,61 @@ theorem exists_isLocallyAt_extendBundleDistributionCLM_iff
     hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1 hPQ).2 h, e, he⟩
 
+/-- **Mapping theorems transfer to distributional sections.** Let `R` and `R'` be invariant notions
+of local regularity such that, near `x`, the transpose `T ↦ T ∘ Q` by every classical
+pseudodifferential operator `Q : Γ(F) → Γ(E)` of order `m` sends `R` to `R'`. If a distributional
+section `u` of `E` satisfies `R` near `x`, then `P u` satisfies `R'` near `x`. -/
+theorem IsLocallyAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {R R' : (Ω : TopologicalSpace.Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n → Prop}
+    (hR : IsInvariantLocalRegularity R) (hR' : IsInvariantLocalRegularity R') {x : M}
+    (hRR' : ∀ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) T,
+      IsLocallyAt R T x → IsLocallyAt R' (sectionPseudodifferentialDualCLM Q hQ T) x)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (h : IsLocallyAt R u x) :
+    IsLocallyAt R' ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x := by
+  obtain ⟨Q, hQ, -, e, he⟩ := exists_isLocallyAt_extendBundleDistributionCLM_iff hP
+  exact ((he R' hR').2 u x).2 (hRR' Q hQ _ (((he R hR).1 u x).2 h))
+
 end TauCeti.BundleTest
+
+namespace TauCeti.IsSectionClassicalElliptic
+
+open BundleTest
+
+variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace (CoordinateSpace n) M] [T2Space M] [SigmaCompactSpace M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [∀ x, IsTopologicalAddGroup (F x)]
+  [∀ x, ContinuousSMul ℝ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
+
+/-- **Elliptic regularity theorems transfer to distributional sections.** Let `P` be elliptic, and
+let `R` and `R'` be invariant notions of local regularity such that, near `x`, a functional `T`
+satisfies `R` whenever its transpose `T ∘ Q` by an elliptic classical pseudodifferential operator
+`Q : Γ(F) → Γ(E)` of order `m` satisfies `R'`. If `P u` satisfies `R'` near `x` for a
+distributional section `u` of `E`, then `u` satisfies `R` near `x`. -/
+theorem isLocallyAt_of_extendBundleDistributionCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {R R' : (Ω : TopologicalSpace.Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n → Prop}
+    (hR : IsInvariantLocalRegularity R) (hR' : IsInvariantLocalRegularity R') {x : M}
+    (hRR' : ∀ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m), IsSectionClassicalElliptic m Q →
+      ∀ T, IsLocallyAt R' (sectionPseudodifferentialDualCLM Q hQ T) x → IsLocallyAt R T x)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E}
+    (h : IsLocallyAt R' ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x) :
+    IsLocallyAt R u x := by
+  obtain ⟨Q, hQ, hQe, e, he⟩ := exists_isLocallyAt_extendBundleDistributionCLM_iff hP
+  exact ((he R hR).1 u x).1 (hRR' Q hQ (hQe hPe) _ (((he R' hR').2 u x).1 h))
+
+end TauCeti.IsSectionClassicalElliptic

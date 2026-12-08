@@ -36,7 +36,10 @@ They transfer to the action on distributional sections because, for any invarian
 regularity such as being `H^{s,p}` near a point, `P u` behaves like the transpose of a functional
 with the regularity of `u` by a classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order
 `m`, elliptic when `P` is (`TauCeti.BundleTest.exists_isLocallyAt_extendBundleDistributionCLM_iff`,
-with `Q` a formal adjoint of `P`). The Besov and Hölder–Zygmund counterparts are in
+with `Q` a formal adjoint of `P`; packaged as
+`TauCeti.BundleTest.IsLocallyAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM` and
+`TauCeti.IsSectionClassicalElliptic.isLocallyAt_of_extendBundleDistributionCLM`). The Besov and
+Hölder–Zygmund counterparts are in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution`.
 
 ## References
@@ -84,12 +87,13 @@ theorem IsLocallyMemSobolevAt.extendBundleDistributionCLM_sectionPseudodifferent
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemSobolevAt s p u x) :
     IsLocallyMemSobolevAt (s - m) p
-      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x := by
-  obtain ⟨Q, hQ, -, e, he⟩ := exists_isLocallyAt_extendBundleDistributionCLM_iff hP
-  have hR := he _ (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
-  have hR' := he _ (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
-  simp only [← isLocallyMemSobolevAt_def] at hR hR'
-  exact (hR'.2 u x).2 (((hR.1 u x).2 h).sectionPseudodifferentialDualCLM hQ hp hp_top)
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x :=
+  isLocallyMemSobolevAt_def.2 <| (isLocallyMemSobolevAt_def.1 h
+    ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
+    fun _ hQ _ hT ↦ isLocallyMemSobolevAt_def.1 <|
+      (isLocallyMemSobolevAt_def.2 hT).sectionPseudodifferentialDualCLM hQ hp hp_top
 
 end TauCeti.BundleTest
 
@@ -125,13 +129,14 @@ theorem isLocallyMemSobolevAt_of_extendBundleDistributionCLM
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemSobolevAt (s - m) p
       ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x) :
-    IsLocallyMemSobolevAt s p u x := by
-  obtain ⟨Q, hQ, hQe, e, he⟩ := exists_isLocallyAt_extendBundleDistributionCLM_iff hP
-  have hR := he _ (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
-  have hR' := he _ (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
-  simp only [← isLocallyMemSobolevAt_def] at hR hR'
-  exact (hR.1 u x).1 ((hQe hPe).isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM hQ hp
-    hp_top ((hR'.2 u x).1 h))
+    IsLocallyMemSobolevAt s p u x :=
+  isLocallyMemSobolevAt_def.2 <| hPe.isLocallyAt_of_extendBundleDistributionCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
+    (fun _ hQ hQe _ hT ↦ isLocallyMemSobolevAt_def.1 <|
+      hQe.isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM hQ hp hp_top
+        (isLocallyMemSobolevAt_def.2 hT))
+    (isLocallyMemSobolevAt_def.1 h)
 
 /-- **Elliptic operators lose exactly their order on distributional sections.** On a σ-compact
 manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential

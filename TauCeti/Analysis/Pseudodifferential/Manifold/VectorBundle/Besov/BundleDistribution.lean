@@ -19,7 +19,7 @@ pseudodifferential operator of order `m`. It acts on the distributional sections
 (`ContinuousLinearMap.extendBundleDistributionCLM`), extending its action on smooth sections. This
 file proves that this action loses `m` orders of local Besov regularity, and no more when `P` is
 elliptic, for every real `s` and `1 ≤ p, q ≤ ∞`; for `p = q = ∞` these are the Hölder–Zygmund
-spaces `𝒞^s = B^s_{∞,∞}`, and for non-integer `s` the Hölder spaces.
+spaces `𝒞^s = B^s_{∞,∞}`, and for positive non-integer `s = k + α` the Hölder spaces `C^{k,α}`.
 
 * `IsLocallyMemBesovAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM` (in the namespace
   `TauCeti.BundleTest`): if `u` is `B^s_{p,q}` near `x`, then `P u` is `B^{s - m}_{p,q}` near `x`;
@@ -98,27 +98,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
 
 namespace BundleTest
 
-/-- On the local Besov scale, the action of `P` on distributional sections of `E` behaves like the
-transpose by an operator `Q : Γ(F) → Γ(E)` of the same order, elliptic when `P` is, on functionals
-on the tests of `E` corresponding to the distributional sections. -/
-private theorem exists_isLocallyMemBesovAt_extendBundleDistributionCLM_iff
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      ∃ hQ : Q ∈ sectionClassicalPseudodifferentialOperators m,
-      (IsSectionClassicalElliptic m P → IsSectionClassicalElliptic m Q) ∧
-      ∃ e : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E →L[ℝ]
-          (BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L_c[ℝ] ℝ),
-        (∀ u s x, IsLocallyMemBesovAt φ s p q (e u) x ↔ IsLocallyMemBesovAt φ s p q u x) ∧
-        ∀ u s x, IsLocallyMemBesovAt φ s p q
-            ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x ↔
-          IsLocallyMemBesovAt φ s p q (sectionPseudodifferentialDualCLM Q hQ (e u)) x := by
-  obtain ⟨Q, hQ, hQe, e, he⟩ := exists_isLocallyAt_extendBundleDistributionCLM_iff hP
-  refine ⟨Q, hQ, hQe, e, fun u s x ↦ ?_, fun u s x ↦ ?_⟩
-  · simpa only [← isLocallyMemBesovAt_def] using
-      (he _ (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt φ p q s)).1 u x
-  · simpa only [← isLocallyMemBesovAt_def] using
-      (he _ (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt φ p q s)).2 u x
-
 variable {s : ℝ}
 
 /-- **Pseudodifferential operators lose their order on the Besov scale of distributional
@@ -131,10 +110,13 @@ theorem IsLocallyMemBesovAt.extendBundleDistributionCLM_sectionPseudodifferentia
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemBesovAt φ s p q u x) :
     IsLocallyMemBesovAt φ (s - m) p q
-      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x := by
-  obtain ⟨Q, hQ, -, e, he, hPe⟩ := exists_isLocallyMemBesovAt_extendBundleDistributionCLM_iff
-    (φ := φ) (p := p) (q := q) hP
-  exact (hPe u (s - m) x).2 (((he u s x).2 h).sectionPseudodifferentialDualCLM hQ)
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x :=
+  isLocallyMemBesovAt_def.2 <| (isLocallyMemBesovAt_def.1 h
+    ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt φ p q s)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt φ p q (s - m))
+    fun _ hQ _ hT ↦ isLocallyMemBesovAt_def.1 <|
+      (isLocallyMemBesovAt_def.2 hT).sectionPseudodifferentialDualCLM hQ
 
 omit [Fact (1 ≤ q)] in
 /-- **Pseudodifferential operators lose their order on the little Besov scale of distributional
@@ -147,12 +129,13 @@ theorem IsLocallyMemLittleBesovAt.extendBundleDistributionCLM_sectionPseudodiffe
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemLittleBesovAt φ s p u x) :
     IsLocallyMemLittleBesovAt φ (s - m) p
-      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x := by
-  obtain ⟨Q, hQ, -, e, he⟩ := exists_isLocallyAt_extendBundleDistributionCLM_iff hP
-  have hs := he _ (Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt φ p s)
-  have hsm := he _ (Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt φ p (s - m))
-  simp only [← isLocallyMemLittleBesovAt_def] at hs hsm
-  exact (hsm.2 u x).2 (((hs.1 u x).2 h).sectionPseudodifferentialDualCLM hQ)
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x :=
+  isLocallyMemLittleBesovAt_def.2 <| (isLocallyMemLittleBesovAt_def.1 h
+    ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt φ p s)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt φ p (s - m))
+    fun _ hQ _ hT ↦ isLocallyMemLittleBesovAt_def.1 <|
+      (isLocallyMemLittleBesovAt_def.2 hT).sectionPseudodifferentialDualCLM hQ
 
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 /-- **Pseudodifferential operators lose their order on the Hölder scale of distributional
@@ -189,11 +172,14 @@ theorem isLocallyMemBesovAt_of_extendBundleDistributionCLM
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemBesovAt φ (s - m) p q
       ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x) :
-    IsLocallyMemBesovAt φ s p q u x := by
-  obtain ⟨Q, hQ, hQe, e, he, hPu⟩ := exists_isLocallyMemBesovAt_extendBundleDistributionCLM_iff
-    (φ := φ) (p := p) (q := q) hP
-  exact (he u s x).1 ((hQe hPe).isLocallyMemBesovAt_of_sectionPseudodifferentialDualCLM hQ
-    ((hPu u (s - m) x).1 h))
+    IsLocallyMemBesovAt φ s p q u x :=
+  isLocallyMemBesovAt_def.2 <| hPe.isLocallyAt_of_extendBundleDistributionCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt φ p q s)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt φ p q (s - m))
+    (fun _ hQ hQe _ hT ↦ isLocallyMemBesovAt_def.1 <|
+      hQe.isLocallyMemBesovAt_of_sectionPseudodifferentialDualCLM hQ
+        (isLocallyMemBesovAt_def.2 hT))
+    (isLocallyMemBesovAt_def.1 h)
 
 /-- **Elliptic operators lose exactly their order on the Besov scale of distributional
 sections.** On a σ-compact manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic
@@ -296,6 +282,25 @@ variable {A : FiniteBundleAtlas (CoordinateSpace n) M V E}
 
 namespace FiniteBundleAtlas
 
+omit [NeZero n] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)] [VectorBundle ℂ V E]
+  [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
+/-- On the compact manifold of a finite bundle atlas `B` of `E`, a distributional section `T` of
+`E` is the distributional section of a `C^{k,α}` section, read in the charts of `B`, exactly when
+it is `B^{k+α}_{∞,∞}` near every point. -/
+private theorem exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt
+    (B : FiniteBundleAtlas (CoordinateSpace n) M V E) (φ : ContDiffBump (0 : CoordinateSpace n))
+    (hα0 : 0 < α) (hα1 : α < 1) {T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} :
+    (∃ w : ∀ x, E x, B.MemHolderSection k α w ∧
+        BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V w = T) ↔
+      ∀ x, IsLocallyMemBesovAt φ (k + α) ∞ ∞ T x := by
+  have := B.compactSpace
+  -- A square chart partition of the dual-density bundle, on which the Besov spaces are read.
+  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
+    (F := V →L[ℝ] ℝ) (V := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
+  rw [← memBesov_iff_exists_memHolderSection_ofSection_eq C φ hα0 hα1,
+    C.memBesov_iff_forall_isLocallyMemBesovAt φ]
+
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 /-- **Pseudodifferential operators on Hölder sections.** Let `A` and `A'` be finite bundle atlases
 of `E` and `F`, so that `M` is compact, and let `P : Γ(E) → Γ(F)` be a classical pseudodifferential
@@ -309,17 +314,12 @@ theorem MemHolderSection.exists_memHolderSection_ofSection_eq_extendBundleDistri
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W w' =
         (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
           (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V w) := by
-  have := A.compactSpace
   let φ : ContDiffBump (0 : CoordinateSpace n) := default
-  -- Square chart partitions of the dual-density bundles, on which the Besov spaces are read.
-  obtain ⟨_, ⟨BE⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-    (F := V →L[ℝ] ℝ) (V := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  obtain ⟨_, ⟨BF⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-    (F := W →L[ℝ] ℝ) (V := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  have h := (hw.memBesov_ofSection BE φ hα1.le
-    ).extendBundleDistributionCLM_sectionPseudodifferentialCLM BF hP
-  rw [show (j + α : ℝ) - m = k + α by linarith] at h
-  exact exists_memHolderSection_ofSection_eq BF φ hα0 hα1 h
+  refine (exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A' φ hα0 hα1).2
+    fun x ↦ ?_
+  rw [show (k + α : ℝ) = (j + α) - m by linarith]
+  exact ((exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A φ hα0 hα1).1
+    ⟨w, hw, rfl⟩ x).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
 
 end FiniteBundleAtlas
 
@@ -342,17 +342,12 @@ theorem exists_memHolderSection_ofSection_eq_of_extendBundleDistributionCLM_eq
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W f) :
     ∃ w : ∀ x, E x, A.MemHolderSection j α w ∧
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V w = u := by
-  have := A.compactSpace
   let φ : ContDiffBump (0 : CoordinateSpace n) := default
-  -- Square chart partitions of the dual-density bundles, on which the Besov spaces are read.
-  obtain ⟨_, ⟨BE⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-    (F := V →L[ℝ] ℝ) (V := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  obtain ⟨_, ⟨BF⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-    (F := W →L[ℝ] ℝ) (V := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  have h := hf.memBesov_ofSection BF φ hα1.le
-  rw [← hPu, show (k + α : ℝ) = (j + α) - m by linarith,
-    SquareChartPartition.memBesov_extendBundleDistributionCLM_iff BE BF hP hPe] at h
-  exact FiniteBundleAtlas.exists_memHolderSection_ofSection_eq BE φ hα0 hα1 h
+  refine (FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A
+    φ hα0 hα1).2 fun x ↦ hPe.isLocallyMemBesovAt_of_extendBundleDistributionCLM hP ?_
+  rw [show (j + α : ℝ) - m = k + α by linarith, hPu]
+  exact (FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A'
+    φ hα0 hα1).1 ⟨f, hf, rfl⟩ x
 
 end IsSectionClassicalElliptic
 

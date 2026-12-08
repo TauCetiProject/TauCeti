@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SchwartzKernel
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
@@ -82,6 +83,9 @@ since integrating against `dV` is integrating the density `ρ`
 transpose of `P`; it is the only one (`ContinuousLinearMap.IsDensityTranspose.unique`), so it is
 the density transpose of `P` for every such choice of metrics and formal adjoint
 (`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`).
+Hence `P` acts on a distributional section `u` of `E` as the transpose `S ↦ S ∘ Q` applied to `u`
+read as a functional on the tests of `E`, read back as a distributional section of `F`
+(`TauCeti.BundleTest.extendBundleDistributionCLM_eq_localOperatorDualCLM_of_isFormalAdjoint`).
 
 ## References
 
@@ -219,6 +223,51 @@ theorem densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint
         ContinuousLinearEquiv.coe_coe, sectionPseudodifferentialCLM_apply] using
         (integralDensity_apply_eq_of_isFormalAdjoint gE gF hgE hgF hQ hPQ φ
           ((ofCompactlySupported _ V E).symm t).val).symm
+
+/-- **The action on distributional sections through a formal adjoint.** Let `gE` and `gF` be
+smooth fibre metrics given by the fibre inner products, with Riemannian density `ρ`. If
+`Q : Γ(F) → Γ(E)` is a classical pseudodifferential operator and a formal adjoint of `P` for the
+fibre inner products and the Riemannian volume, then `P` acts on a distributional section `u` of
+`E` as follows: read `u` as the functional `t ↦ u (⟪t, ·⟫ ρ)` on the tests of `E`, transpose it by
+`Q`, and read the result back as a distributional section of `F`. -/
+theorem extendBundleDistributionCLM_eq_localOperatorDualCLM_of_isFormalAdjoint
+    (gE : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (gF : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hgE : ∀ x (v w : E x), gE.inner x v w = ⟪v, w⟫)
+    (hgF : ∀ x (v w : F x), gF.inner x v w = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {m' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ)
+      (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))
+    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
+    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
+      localOperatorDualCLM (ContMDiffSection.mapLinearMap
+          (fun x ↦ (dualDensityEquiv gF riemannianDensitySection_ne_zero x).symm.toLinearMap)
+          (contMDiff_bundle_symm (dualDensityEquiv gF riemannianDensitySection_ne_zero)
+            (contMDiff_dualDensityEquiv gF riemannianDensitySection_ne_zero)))
+        (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+        (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM (ContMDiffSection.mapLinearMap
+            (fun x ↦ (dualDensityEquiv gE riemannianDensitySection_ne_zero x).toLinearMap)
+            (contMDiff_dualDensityEquiv gE riemannianDensitySection_ne_zero))
+          (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
+  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
+  ext φ
+  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply,
+    densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF hgE hgF hP hQ hPQ,
+    localOperatorDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
+    localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM, ← mapCLM_eq_localOperatorCLM]
+  obtain ⟨w, rfl⟩ := (dualDensityCLE gF hρ).surjective φ
+  have hw : mapCLM (fun x ↦ (dualDensityEquiv gF hρ x).symm.toLinearMap)
+      (contMDiff_bundle_symm (dualDensityEquiv gF hρ) (contMDiff_dualDensityEquiv gF hρ))
+      (dualDensityCLE gF hρ w) = w :=
+    BundleTest.ext fun y ↦ by simp [mapCLM_apply, dualDensityCLE_apply]
+  rw [hw]
+  congr 1
+  refine BundleTest.ext fun x ↦ ?_
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_apply, dualDensityCLE_apply, mapCLM_apply,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 end Riemannian
 
