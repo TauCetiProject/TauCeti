@@ -36,11 +36,13 @@ This file defines `contractionPow` and proves that `contractionPow p R h`:
 * `TauCeti.PadicTest.HodgeTatePair.exists_contractionPow_eq_directSumOf`: `contractionPow p R h`
   lies in homogeneous degree `h`.
 * `TauCeti.PadicTest.HodgeTatePair.totalExtClass_comp_exteriorScalarEnd`,
-  `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`: scalar multiplication
-  commutes with the contraction cocycle class.
+  `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`,
+  `TauCeti.PadicTest.HodgeTatePair.commute_directSumOf_extClass_exteriorScalarEnd`: scalar
+  multiplication commutes with the contraction cocycle class.
 * `TauCeti.PadicTest.HodgeTatePair.exteriorScalarEnd_comp_contractionPow`: natural scalar linearity
   of `contractionPow p R h`.
 * `TauCeti.PadicTest.HodgeTatePair.scaleModule_comp_totalExtClass`,
+  `TauCeti.PadicTest.HodgeTatePair.scaleModule_comp_directSumOf_extClass`,
   `TauCeti.PadicTest.HodgeTatePair.scaleModule_comp_contractionPow`: `contractionCocycle` has
   weight `1` and `contractionPow p R h` has weight `h` under `scaleModule`.
 
@@ -115,6 +117,17 @@ theorem commute_totalExtClass_exteriorScalarEnd
   rw [Commute, SemiconjBy, TotalExt.mul_eq_comp, TotalExt.mul_eq_comp]
   exact totalExtClass_comp_exteriorScalarEnd a ha
 
+/-- Scalar multiplication `exteriorScalarEnd a ha` commutes with
+`DirectSum.of _ 1 (contractionCocycle p R).extClass`. -/
+theorem commute_directSumOf_extClass_exteriorScalarEnd
+    (a : ∀ P : HodgeTatePair p R, P.GenericRing)
+    (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
+      genericRingMap (c := P.test) f.testHom (a P) = a Q) :
+    Commute (DirectSum.of _ 1 (contractionCocycle p R).extClass : TotalExt.{w} _ _)
+      (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
+  rw [← FunctorCocycle.totalExtClass_def]
+  exact commute_totalExtClass_exteriorScalarEnd a ha
+
 /-- **Natural scalar linearity of `contractionPow`.** Precomposing `contractionPow p R h` with
 scalar multiplication `exteriorScalarEnd a ha` equals postcomposing with `genericScalarEnd a ha`. -/
 theorem exteriorScalarEnd_comp_contractionPow
@@ -143,6 +156,21 @@ theorem scaleModule_comp_totalExtClass
   exact ((contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
     (scaleModule a ha) (scaleModule a ha ≫ exteriorScalarEnd a ha)
     (fun f ↦ scaleModule_app_comp_contractionCocycle_component a ha f)).symm
+
+/-- Precomposing `DirectSum.of _ 1 (contractionCocycle p R).extClass` with `scaleModule a ha`
+equals postcomposing with `scaleModule a ha` followed by `exteriorScalarEnd a ha`. -/
+theorem scaleModule_comp_directSumOf_extClass
+    (a : ∀ P : HodgeTatePair p R, P.GenericRing)
+    (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
+      genericRingMap (c := P.test) f.testHom (a P) = a Q) :
+    TotalExt.comp (TotalExt.mk₀ (scaleModule a ha))
+        (DirectSum.of _ 1 (contractionCocycle p R).extClass : TotalExt.{w} _ _) =
+      TotalExt.comp
+        (TotalExt.comp (DirectSum.of _ 1 (contractionCocycle p R).extClass : TotalExt.{w} _ _)
+          (TotalExt.mk₀ (scaleModule a ha)))
+        (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
+  rw [← FunctorCocycle.totalExtClass_def]
+  exact scaleModule_comp_totalExtClass a ha
 
 /-- **Weight-`h` scaling of `contractionPow`.** Precomposing `contractionPow p R h` with the
 module-scaling endomorphism `scaleModule a ha` (`m ↦ a P • m`) equals postcomposing with

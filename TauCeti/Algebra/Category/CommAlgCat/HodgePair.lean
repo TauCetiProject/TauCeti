@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.TrivSqZeroExt.Semilinear
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.Localization.Basic
@@ -44,11 +45,11 @@ Hodge pairs along submonoid and principal localizations.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAlg`: the exterior algebra functor `(A, A^ι) ↦ ⋀_A A^ι`,
   with `exteriorAlg_obj` and `exteriorAlg_map_hom_apply`.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp` (`exteriorAddCommGrp_map_apply`,
-  `exteriorAddCommGrp_map_scaleEnd_app`),
-  `TauCeti.CommAlgCat.HodgePair.exteriorScalarEnd` (`exteriorScalarEnd_app_apply`),
+  `exteriorAddCommGrp_map_scaleEnd_app`) and
   `TauCeti.CommAlgCat.HodgePair.scaleEnd` (`scaleEnd_app_alg`, `scaleEnd_app_mod_apply`):
-  the `AddCommGrpCat`-valued exterior-algebra coefficient functor, `k`-scalar action, and
-  module-scaling endomorphism `(A, A^ι) ↦ (id_A, m ↦ t • m)` on `HodgePair k`.
+  the `AddCommGrpCat`-valued exterior-algebra coefficient functor (an abbreviation for
+  `Functor.moduleCoeff`) and the module-scaling endomorphism `(A, A^ι) ↦ (id_A, m ↦ t • m)` on
+  `HodgePair k`.
 * `TauCeti.CommAlgCat.HodgePair.semilinearMap_mod_basis` and
   `TauCeti.CommAlgCat.HodgePair.repr_withIndex_map`: compatibility of the exterior algebra map
   with the standard wedge-product basis.
@@ -239,33 +240,14 @@ theorem exteriorAlg_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
     (exteriorAlg.map f).hom x = ExteriorAlgebra.semilinearMap f.mod x := (rfl)
 
 /-- The exterior-algebra coefficient functor on `HodgePair k`, valued in `AddCommGrpCat`. -/
-@[expose]
-noncomputable def exteriorAddCommGrp : HodgePair.{u} k ⥤ AddCommGrpCat.{u} :=
-  exteriorAlg ⋙
-    forget₂ (AlgCat.{u} k) (ModuleCat.{u} k) ⋙
-    forget₂ (ModuleCat.{u} k) AddCommGrpCat.{u}
+noncomputable abbrev exteriorAddCommGrp : HodgePair.{u} k ⥤ AddCommGrpCat.{u} :=
+  Functor.moduleCoeff (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
 
 /-- On morphisms, `exteriorAddCommGrp.map f` acts as `ExteriorAlgebra.semilinearMap f.mod`. -/
 @[simp]
 theorem exteriorAddCommGrp_map_apply {X Y : HodgePair.{u} k} (f : X ⟶ Y)
     (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
     exteriorAddCommGrp.map f x = ExteriorAlgebra.semilinearMap f.mod x :=
-  (rfl)
-
-/-- Scalar multiplication by `t : k` as a natural endomorphism of `exteriorAddCommGrp`. -/
-noncomputable def exteriorScalarEnd (t : k) :
-    exteriorAddCommGrp (k := k) ⟶ exteriorAddCommGrp (k := k) where
-  app X := AddCommGrpCat.ofHom
-    (DistribMulAction.toAddMonoidEnd k (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) t)
-  naturality {X _Y} f := AddCommGrpCat.ext fun
-      (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ↦
-    (map_smul (exteriorAlg.map f).hom t x).symm
-
-/-- At a Hodge pair `X`, `(exteriorScalarEnd t).app X` is scalar multiplication by `t`. -/
-@[simp]
-theorem exteriorScalarEnd_app_apply (t : k) (X : HodgePair.{u} k)
-    (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
-    (exteriorScalarEnd t).app X x = t • x :=
   (rfl)
 
 /-- Module scaling `(A, M) ↦ (id_A, m ↦ t • m)` as an endomorphism of the identity functor on
@@ -280,9 +262,12 @@ noncomputable def scaleEnd (t : k) : 𝟭 (HodgePair.{u} k) ⟶ 𝟭 (HodgePair.
     · simp
     · intro i
       rw [comp_mod_apply, comp_mod_apply]
-      exact (congrArg (fun r ↦ r • f.mod (Pi.single i 1))
-        (AlgHom.commutes f.alg.hom t).symm).trans
-        (f.mod.map_smulₛₗ (algebraMap k X.baseAlg t) (Pi.single i 1)).symm
+      calc
+        algebraMap k Y.baseAlg t • f.mod (Pi.single i 1)
+          = f.alg.hom (algebraMap k X.baseAlg t) • f.mod (Pi.single i 1) := by
+              rw [AlgHom.commutes]
+        _ = f.mod (algebraMap k X.baseAlg t • Pi.single i 1) :=
+              (f.mod.map_smulₛₗ (algebraMap k X.baseAlg t) (Pi.single i 1)).symm
 
 /-- The algebra component of `(scaleEnd t).app X` is the identity. -/
 @[simp]

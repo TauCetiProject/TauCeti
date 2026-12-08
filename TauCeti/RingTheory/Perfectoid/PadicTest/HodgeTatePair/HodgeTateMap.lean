@@ -34,7 +34,7 @@ composing with the `h`-th contraction power `contractionPow p R h`.
 This file establishes the four structural properties of the Hodge–Tate map:
 * homogeneity of degree `q + h` (`exists_hodgeTateMap_eq_directSumOf`);
 * naturality in `N` (`mk₀_comp_hodgeTateMap`);
-* `k`-linearity (`hodgeTateMap_smul`);
+* `k`-linearity (`hodgeTateMap_comp_mk₀`);
 * weight-`h` scaling: the scaling `(a, m) ↦ (a, t • m)` of Hodge cohomology becomes multiplication
   by `t ^ h` (`hodgeTateMap_scale`).
 
@@ -43,6 +43,9 @@ This file establishes the four structural properties of the Hodge–Tate map:
 * `TauCeti.PadicTest.HodgeTatePair.genericScalar` (`genericScalar_def`,
   `genericRingMap_genericScalar`): natural scalar family on Hodge–Tate pairs induced by
   `ψ : k →+* Localization.Away (p : R)`.
+* `TauCeti.PadicTest.HodgeTatePair.freeModuleULiftEquiv` (`freeModuleULiftEquiv_apply`,
+  `freeModuleULiftEquiv_symm_apply`): reindexing equivalence between
+  `ULift (Fin P.rank) → P.GenericRing` and `P.FreeModule`.
 * `TauCeti.PadicTest.HodgeTatePair.toHodgePair` (`toHodgePair_obj_baseAlg`,
   `toHodgePair_obj_Index`, `toHodgePair_map_alg_apply`, `toHodgePair_map_mod_apply`): the functor
   `HodgeTatePair p R ⥤ CommAlgCat.HodgePair k` induced by `ψ : k →+* Localization.Away (p : R)`.
@@ -59,7 +62,7 @@ This file establishes the four structural properties of the Hodge–Tate map:
 * `TauCeti.PadicTest.HodgeTatePair.exists_hodgeTateMap_eq_directSumOf`: `hodgeTateMap` lands in
   degree `q + h`.
 * `TauCeti.PadicTest.HodgeTatePair.mk₀_comp_hodgeTateMap`: `hodgeTateMap` is natural in `N`.
-* `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_smul`: `hodgeTateMap` is `k`-linear.
+* `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_comp_mk₀`: `hodgeTateMap` is `k`-linear.
 * `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_scale`: `hodgeTateMap` turns the scaling
   `(a, m) ↦ (a, t • m)` of Hodge cohomology into multiplication by `t ^ h`.
 
@@ -101,7 +104,6 @@ noncomputable def genericScalar (ψ : k →+* Localization.Away (p : R)) (t : k)
   P.test.genericStructureMap (ψ t)
 
 /-- Defining equation of `genericScalar`. -/
-@[simp]
 theorem genericScalar_def (ψ : k →+* Localization.Away (p : R)) (t : k)
     (P : HodgeTatePair p R) :
     genericScalar ψ t P = P.test.genericStructureMap (ψ t) :=
@@ -113,6 +115,26 @@ theorem genericRingMap_genericScalar (ψ : k →+* Localization.Away (p : R)) (t
     {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
     genericRingMap (c := P.test) f.testHom (genericScalar ψ t P) = genericScalar ψ t Q :=
   P.test.genericRingMap_genericStructureMap f.testHom (ψ t)
+
+/-- Reindexing `ULift (Fin P.rank) → P.GenericRing` to `P.FreeModule = (Fin P.rank → P.GenericRing)`
+along `Equiv.ulift`. -/
+def freeModuleULiftEquiv (P : HodgeTatePair p R) :
+    (ULift.{u} (Fin P.rank) → P.GenericRing) ≃ₗ[P.GenericRing] P.FreeModule :=
+  LinearEquiv.funCongrLeft P.GenericRing P.GenericRing (Equiv.ulift (α := Fin P.rank)).symm
+
+/-- `freeModuleULiftEquiv` evaluates at `i : Fin P.rank` by lifting `i`. -/
+@[simp]
+theorem freeModuleULiftEquiv_apply (P : HodgeTatePair p R)
+    (x : ULift.{u} (Fin P.rank) → P.GenericRing) (i : Fin P.rank) :
+    P.freeModuleULiftEquiv x i = x (ULift.up i) := by
+  simp [freeModuleULiftEquiv]
+
+/-- `freeModuleULiftEquiv.symm` evaluates at `i : ULift (Fin P.rank)` by unlifting `i`. -/
+@[simp]
+theorem freeModuleULiftEquiv_symm_apply (P : HodgeTatePair p R)
+    (x : P.FreeModule) (i : ULift.{u} (Fin P.rank)) :
+    P.freeModuleULiftEquiv.symm x i = x i.down := by
+  simp [freeModuleULiftEquiv]
 
 end Scalar
 
@@ -139,34 +161,48 @@ noncomputable def toHodgePair (ψ : k →+* Localization.Away (p : R)) :
         { (genericRingMap (c := P.test) f.testHom).toRingHom with
           commutes' := fun r ↦ P.test.genericRingMap_genericStructureMap f.testHom (ψ r) }
       mod :=
-        (LinearEquiv.funCongrLeft Q.GenericRing Q.GenericRing
-            (Equiv.ulift (α := Fin Q.rank))).toLinearMap ∘ₛₗ
+        Q.freeModuleULiftEquiv.symm.toLinearMap ∘ₛₗ
           (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) ∘ₛₗ
-          (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-            (Equiv.ulift (α := Fin P.rank)).symm).toLinearMap }
+          P.freeModuleULiftEquiv.toLinearMap }
   map_id P := by
     apply TauCeti.CommAlgCat.HodgePair.hom_ext
     · apply ConcreteCategory.hom_ext
       intro x
-      exact congrArg (fun g : P.GenericRing →ₐ[R] P.GenericRing ↦ g x) (genericRingMap_id P.test)
+      simp [genericRingMap_id]
     · intro i
       funext j
-      exact congrArg (fun q : P.GenericRing × P.FreeModule ↦ q.snd j.down)
-        (id_modHom_apply P
-          (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-            (Equiv.ulift (α := Fin P.rank)).symm (Pi.single i 1)))
+      calc
+        P.freeModuleULiftEquiv.symm
+            ((𝟙 P : P ⟶ P).modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd j
+          = ((𝟙 P : P ⟶ P).modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd j.down :=
+              P.freeModuleULiftEquiv_symm_apply _ j
+        _ = P.freeModuleULiftEquiv (Pi.single i 1) j.down := by rw [id_modHom_apply]
+        _ = (Pi.single i (1 : P.GenericRing) : ULift.{u} (Fin P.rank) → P.GenericRing) j :=
+              P.freeModuleULiftEquiv_apply _ j.down
   map_comp {P Q W} f g := by
     apply TauCeti.CommAlgCat.HodgePair.hom_ext
     · apply ConcreteCategory.hom_ext
       intro x
-      exact congrArg (fun h : P.GenericRing →ₐ[R] W.GenericRing ↦ h x)
-        (genericRingMap_comp (c := P.test) f.testHom g.testHom)
+      simp [genericRingMap_comp]
+      rfl
     · intro i
       funext j
-      exact congrArg (· j.down)
-        (LinearMap.pairComp_apply_snd g.modHom f.modHom
-          (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-            (Equiv.ulift (α := Fin P.rank)).symm (Pi.single i 1)))
+      calc
+        W.freeModuleULiftEquiv.symm
+            ((f ≫ g).modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd j
+          = ((f ≫ g).modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd j.down :=
+              W.freeModuleULiftEquiv_symm_apply _ j
+        _ = (g.modHom (f.modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd).snd j.down :=
+              congrFun
+                (LinearMap.pairComp_apply_snd g.modHom f.modHom
+                  (P.freeModuleULiftEquiv (Pi.single i 1))) j.down
+        _ = (g.modHom (Q.freeModuleULiftEquiv (Q.freeModuleULiftEquiv.symm
+              (f.modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd))).snd j.down := by
+              rw [LinearEquiv.apply_symm_apply]
+        _ = W.freeModuleULiftEquiv.symm
+              (g.modHom (Q.freeModuleULiftEquiv (Q.freeModuleULiftEquiv.symm
+                (f.modHom (P.freeModuleULiftEquiv (Pi.single i 1))).snd))).snd j :=
+              (W.freeModuleULiftEquiv_symm_apply _ j).symm
 
 /-- The underlying algebra of `(toHodgePair p R ψ).obj P` is `P.GenericRing` with the `k`-algebra
 structure induced by `P.test.genericStructureMap.comp ψ`. -/
@@ -191,61 +227,61 @@ theorem toHodgePair_map_alg_apply (ψ : k →+* Localization.Away (p : R))
   (rfl)
 
 /-- The module component of `(toHodgePair p R ψ).map f` acts by conjugating `snd ∘ f.modHom` with
-`Equiv.ulift`. -/
+`freeModuleULiftEquiv`. -/
 @[simp]
 theorem toHodgePair_map_mod_apply (ψ : k →+* Localization.Away (p : R))
     {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : ULift.{u} (Fin P.rank) → P.GenericRing) :
     ((toHodgePair p R ψ).map f).mod x =
-      (LinearEquiv.funCongrLeft Q.GenericRing Q.GenericRing
-          (Equiv.ulift (α := Fin Q.rank)))
-        ((f.modHom (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-          (Equiv.ulift (α := Fin P.rank)).symm x)).snd) :=
+      Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x)).snd :=
   (rfl)
 
 /-- The natural comparison map
 `toHodgePair p R ψ ⋙ CommAlgCat.HodgePair.exteriorAddCommGrp ⟶ exteriorAlg p R`
-identifying exterior algebras along `ULift (Fin P.rank) ≃ Fin P.rank`. -/
+identifying exterior algebras along `freeModuleULiftEquiv`. -/
 noncomputable def toHodgePairExteriorHom (ψ : k →+* Localization.Away (p : R)) :
     toHodgePair p R ψ ⋙ TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp ⟶ exteriorAlg p R where
   app P := AddCommGrpCat.ofHom
-    (ExteriorAlgebra.map
-      (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-        (Equiv.ulift (α := Fin P.rank)).symm).toLinearMap).toRingHom.toAddMonoidHom
+    (ExteriorAlgebra.map P.freeModuleULiftEquiv.toLinearMap).toRingHom.toAddMonoidHom
   naturality {P Q} f := AddCommGrpCat.ext fun x ↦ by
-    let eP := (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-      (Equiv.ulift.{u} (α := Fin P.rank)).symm).toLinearMap
-    let eQ := (LinearEquiv.funCongrLeft Q.GenericRing Q.GenericRing
-      (Equiv.ulift.{u} (α := Fin Q.rank)).symm).toLinearMap
-    let eQ' := (LinearEquiv.funCongrLeft Q.GenericRing Q.GenericRing
-      (Equiv.ulift.{u} (α := Fin Q.rank))).toLinearMap
     let φ := LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom
-    have hlin : eQ ∘ₛₗ (eQ' ∘ₛₗ φ ∘ₛₗ eP) = φ ∘ₛₗ eP := by
+    have hlin : Q.freeModuleULiftEquiv.toLinearMap ∘ₛₗ
+        (Q.freeModuleULiftEquiv.symm.toLinearMap ∘ₛₗ φ ∘ₛₗ P.freeModuleULiftEquiv.toLinearMap) =
+        φ ∘ₛₗ P.freeModuleULiftEquiv.toLinearMap := by
       ext m i
-      rw [LinearMap.comp_apply, LinearMap.comp_apply]
-      exact congrArg (· i) <|
-        (LinearEquiv.funCongrLeft Q.GenericRing Q.GenericRing
-          (Equiv.ulift.{u} (α := Fin Q.rank))).symm_apply_apply ((φ ∘ₛₗ eP) m)
-    exact (map_semilinearMap eQ (eQ' ∘ₛₗ φ ∘ₛₗ eP) x).trans
-      ((congrArg (fun g ↦ semilinearMap g x) hlin).trans (semilinearMap_map φ eP x).symm)
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, freeModuleULiftEquiv_apply,
+        freeModuleULiftEquiv_symm_apply]
+    calc
+      ExteriorAlgebra.map Q.freeModuleULiftEquiv.toLinearMap
+          (semilinearMap
+            (Q.freeModuleULiftEquiv.symm.toLinearMap ∘ₛₗ φ ∘ₛₗ P.freeModuleULiftEquiv.toLinearMap)
+            x)
+        = semilinearMap
+            (Q.freeModuleULiftEquiv.toLinearMap ∘ₛₗ
+              (Q.freeModuleULiftEquiv.symm.toLinearMap ∘ₛₗ φ ∘ₛₗ
+                P.freeModuleULiftEquiv.toLinearMap)) x := map_semilinearMap _ _ x
+      _ = semilinearMap (φ ∘ₛₗ P.freeModuleULiftEquiv.toLinearMap) x := by rw [hlin]
+      _ = semilinearMap φ (ExteriorAlgebra.map P.freeModuleULiftEquiv.toLinearMap x) :=
+            (semilinearMap_map φ P.freeModuleULiftEquiv.toLinearMap x).symm
 
 /-- At `P`, `(toHodgePairExteriorHom p R ψ).app P` is the exterior-algebra map induced by
-`Equiv.ulift.symm`. -/
+`P.freeModuleULiftEquiv`. -/
 @[simp]
 theorem toHodgePairExteriorHom_app_apply (ψ : k →+* Localization.Away (p : R))
     (P : HodgeTatePair p R)
     (x : ExteriorAlgebra P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing)) :
     (toHodgePairExteriorHom p R ψ).app P x =
-      ExteriorAlgebra.map
-        (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-          (Equiv.ulift (α := Fin P.rank)).symm).toLinearMap x :=
+      ExteriorAlgebra.map P.freeModuleULiftEquiv.toLinearMap x :=
   (rfl)
 
-/-- `toHodgePairExteriorHom` intertwines `CommAlgCat.HodgePair.exteriorScalarEnd t` with
-`exteriorScalarEnd (genericScalar ψ t)`. -/
+/-- `toHodgePairExteriorHom` intertwines `Functor.moduleScalarAction` on
+`CommAlgCat.HodgePair.exteriorAlg` with `exteriorScalarEnd (genericScalar ψ t)`. -/
 @[reassoc]
 theorem toHodgePairExteriorHom_comp_exteriorScalarEnd (ψ : k →+* Localization.Away (p : R))
     (t : k) :
-    (toHodgePair p R ψ).whiskerLeft (TauCeti.CommAlgCat.HodgePair.exteriorScalarEnd t) ≫
+    (toHodgePair p R ψ).whiskerLeft
+        (Functor.moduleScalarAction
+          (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙
+            forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t).asHom ≫
         toHodgePairExteriorHom p R ψ =
       toHodgePairExteriorHom p R ψ ≫
         exteriorScalarEnd (genericScalar ψ t) (genericRingMap_genericScalar ψ t) := by
@@ -253,18 +289,18 @@ theorem toHodgePairExteriorHom_comp_exteriorScalarEnd (ψ : k →+* Localization
   rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, AddCommGrpCat.comp_apply,
     AddCommGrpCat.comp_apply]
   let : Algebra k P.GenericRing := (P.test.genericStructureMap.comp ψ).toAlgebra
-  let eP := (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-    (Equiv.ulift (α := Fin P.rank)).symm).toLinearMap
-  -- The carrier of `(toHodgePair p R ψ ⋙ exteriorAddCommGrp).obj P` is definitionally
-  -- `ExteriorAlgebra P.GenericRing (ULift (Fin P.rank) → P.GenericRing)`.
   let y : ExteriorAlgebra P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing) := x
-  exact (congrArg ((toHodgePairExteriorHom p R ψ).app P)
-    (TauCeti.CommAlgCat.HodgePair.exteriorScalarEnd_app_apply t
-      ((toHodgePair p R ψ).obj P) y)).trans <|
-    (congrArg (ExteriorAlgebra.map eP) (algebraMap_smul P.GenericRing t y).symm).trans <|
-    (map_smul (ExteriorAlgebra.map eP) (genericScalar ψ t P) y).trans
-      (exteriorScalarEnd_app_apply (genericScalar ψ t)
-        (genericRingMap_genericScalar ψ t) P _).symm
+  have hsmul : ((Functor.moduleScalarAction
+      (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙
+        forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t).asHom.app ((toHodgePair p R ψ).obj P)) y =
+      t • y :=
+    Functor.moduleScalarAction_app_apply
+      (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
+      t ((toHodgePair p R ψ).obj P) y
+  rw [hsmul, toHodgePairExteriorHom_app_apply p R ψ P (t • y),
+    toHodgePairExteriorHom_app_apply p R ψ P y, exteriorScalarEnd_app_apply,
+    ← algebraMap_smul P.GenericRing t y]
+  exact map_smul (ExteriorAlgebra.map P.freeModuleULiftEquiv.toLinearMap) (genericScalar ψ t P) y
 
 /-- `toHodgePairExteriorHom` intertwines the module-scaling site endomorphism
 `CommAlgCat.HodgePair.scaleEnd t` with `scaleModule (genericScalar ψ t)`. -/
@@ -279,26 +315,22 @@ theorem toHodgePairExteriorHom_comp_scaleModule (ψ : k →+* Localization.Away 
   refine NatTrans.ext <| funext fun P ↦ AddCommGrpCat.ext fun x ↦ ?_
   rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
     AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply]
-  -- The carrier of `(toHodgePair p R ψ ⋙ exteriorAddCommGrp).obj P` is definitionally
-  -- `ExteriorAlgebra P.GenericRing (ULift (Fin P.rank) → P.GenericRing)`.
   let y : ExteriorAlgebra P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing) := x
-  let eP := (LinearEquiv.funCongrLeft P.GenericRing P.GenericRing
-    (Equiv.ulift (α := Fin P.rank)).symm).toLinearMap
   let sU : (ULift.{u} (Fin P.rank) → P.GenericRing) →ₗ[P.GenericRing]
       (ULift.{u} (Fin P.rank) → P.GenericRing) := genericScalar ψ t P • LinearMap.id
   let sF : P.FreeModule →ₗ[P.GenericRing] P.FreeModule := genericScalar ψ t P • LinearMap.id
-  have hlin : eP.comp sU = sF.comp eP := by
+  have hlin : P.freeModuleULiftEquiv.toLinearMap.comp sU =
+      sF.comp P.freeModuleULiftEquiv.toLinearMap := by
     ext m i
-    simp [eP, sU, sF, LinearEquiv.funCongrLeft_apply]
-  have hstep : ExteriorAlgebra.map eP (ExteriorAlgebra.map sU y) =
-      ExteriorAlgebra.map sF (ExteriorAlgebra.map eP y) := by
-    rw [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, hlin,
-      ← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply]
-  exact (congrArg ((toHodgePairExteriorHom p R ψ).app P)
-    (TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_scaleEnd_app t
-      ((toHodgePair p R ψ).obj P) y)).trans <|
-    hstep.trans
-      (scaleModule_app_apply (genericScalar ψ t) (genericRingMap_genericScalar ψ t) P _).symm
+    simp [sU, sF]
+  have hmap : TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp.map
+      ((TauCeti.CommAlgCat.HodgePair.scaleEnd t).app ((toHodgePair p R ψ).obj P)) y =
+      ExteriorAlgebra.map sU y :=
+    TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_scaleEnd_app t
+      ((toHodgePair p R ψ).obj P) y
+  rw [hmap, toHodgePairExteriorHom_app_apply p R ψ P (ExteriorAlgebra.map sU y),
+    toHodgePairExteriorHom_app_apply p R ψ P y, scaleModule_app_apply, ← AlgHom.comp_apply,
+    ExteriorAlgebra.map_comp_map, hlin, ← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply]
 
 end ToHodgePair
 
@@ -368,20 +400,25 @@ theorem mk₀_comp_hodgeTateMap (ψ : k →+* Localization.Away (p : R))
     (contractionCocycle p R).extClass (exteriorProj p R)
     (by
       ext P
-      simp [Functor.whiskerRight, Functor.whiskerLeft])
+      simp [NatTrans.naturality])
     h q x
 
 /-- **`k`-linearity of the Hodge–Tate map.** Pushing a Hodge class forward by scalar multiplication
 by `t : k` on exterior forms corresponds under `hodgeTateMap` to multiplying by `t` on
 `genericAddCommGrp p R`. -/
-theorem hodgeTateMap_smul (ψ : k →+* Localization.Away (p : R))
+theorem hodgeTateMap_comp_mk₀ (ψ : k →+* Localization.Away (p : R))
     {B : HodgeTatePair p R ⥤ CommAlgCat.{u} k}
     (toSqZero : B ⟶ toHodgePair p R ψ ⋙ TauCeti.CommAlgCat.HodgePair.sqZeroExt)
     (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (t : k) (h q : ℕ)
     (x : Ext.{t} (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N)
       TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp q) :
     hodgeTateMap.{t, w} ψ toSqZero N h q
-        (x.comp (Ext.mk₀ (TauCeti.CommAlgCat.HodgePair.exteriorScalarEnd t)) (add_zero q)) =
+        (x.comp
+          (Ext.mk₀
+            (Functor.moduleScalarAction
+              (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙
+                forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t).asHom)
+          (add_zero q)) =
       TotalExt.comp (hodgeTateMap.{t, w} ψ toSqZero N h q x)
         (TotalExt.mk₀
           (genericScalarEnd (genericScalar ψ t) (genericRingMap_genericScalar ψ t))) := by
@@ -389,10 +426,8 @@ theorem hodgeTateMap_smul (ψ : k →+* Localization.Away (p : R))
   exact Functor.weightedExtComparison_comp_mk₀ (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
     (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N)
     (toHodgePairExteriorHom_comp_exteriorScalarEnd p R ψ t)
-    (by
-      rw [← FunctorCocycle.totalExtClass_def]
-      exact commute_totalExtClass_exteriorScalarEnd
-        (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
+    (commute_directSumOf_extClass_exteriorScalarEnd
+      (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
     (exteriorScalarEnd_comp_exteriorProj (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
     h q x
 
@@ -416,14 +451,10 @@ theorem hodgeTateMap_scale (ψ : k →+* Localization.Away (p : R))
     (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N)
     (TauCeti.CommAlgCat.HodgePair.scaleEnd t)
     (toHodgePairExteriorHom_comp_scaleModule p R ψ t)
-    (by
-      rw [← FunctorCocycle.totalExtClass_def]
-      exact scaleModule_comp_totalExtClass
-        (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
-    (by
-      rw [← FunctorCocycle.totalExtClass_def]
-      exact commute_totalExtClass_exteriorScalarEnd
-        (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
+    (scaleModule_comp_directSumOf_extClass
+      (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
+    (commute_directSumOf_extClass_exteriorScalarEnd
+      (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
     (by rw [scaleModule_comp_exteriorProj, Category.comp_id])
     (exteriorScalarEnd_comp_exteriorProj (genericScalar ψ t) (genericRingMap_genericScalar ψ t))
     h q x
