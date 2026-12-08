@@ -441,7 +441,9 @@ theorem cellEquiv_mates_inv_map_prependTop
       ((λ_ p'.eval).inv ≫ σ.cell ≫ (ρ_ p.eval).hom) ▷ r.evalAdjunction.l ≫
         cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
   rw [mates_inv_map_prependTop, cellEquiv_prependTop, horizontalEvaluation_mates_inv_cell]
-  rfl
+  exact congrArg (_ ≫ cellEquiv p q l r ·)
+    (StrictDoubleCategory.transportIso_inv_map (leftAdjointDoubleCategory B)
+      (leftAdjointDoubleCategory.mateCellEquiv B) β).symm
 
 /-- The inverse mates functor commutes with appending a horizontal globular cell on the
 bottom. -/
@@ -453,7 +455,9 @@ theorem cellEquiv_mates_inv_map_appendBottom
       cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
         l.evalAdjunction.l ◁ ((λ_ q.eval).inv ≫ σ.cell ≫ (ρ_ q'.eval).hom) := by
   rw [mates_inv_map_appendBottom, cellEquiv_appendBottom, horizontalEvaluation_mates_inv_cell]
-  rfl
+  exact congrArg (cellEquiv p q l r · ≫ _)
+    (StrictDoubleCategory.transportIso_inv_map (leftAdjointDoubleCategory B)
+      (leftAdjointDoubleCategory.mateCellEquiv B) β).symm
 
 /-- The inverse mates functor commutes with prepending a vertical globular cell on the left,
 acting by its inverse-conjugate left component. -/
