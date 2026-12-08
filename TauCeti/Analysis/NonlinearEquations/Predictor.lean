@@ -99,7 +99,7 @@ theorem isPredictorOfOrder_const {x x' : ℝ → E} {η ε : ℝ}
   have h0 : (0 : ℝ) ∈ Icc (-ε) ε := abs_le.1 (abs_zero.trans_le ((abs_nonneg s).trans hs))
   have hcv : Convex ℝ (Icc (-ε) ε) := convex_Icc (-ε) ε
   have h := hcv.norm_image_sub_le_of_norm_hasDerivWithin_le hx hη h0 (abs_le.1 hs)
-  rwa [sub_zero, Real.norm_eq_abs, ← pow_one |s|] at h
+  simpa [Real.norm_eq_abs] using h
 
 /-- **The tangent predictor.** If the path `x` has derivative `x' t`, and `x'` has derivative
 `x'' t`, within `[-ε, ε]` at every point `t` of that interval, with `‖x'' t‖ ≤ C`, then the
@@ -125,7 +125,7 @@ theorem isPredictorOfOrder_tangent {x x' x'' : ℝ → E} {C ε : ℝ}
       rw [sub_zero, ContinuousLinearMap.toSpanSingleton_apply, sub_sub]
     _ ≤ C / 2 * (‖(0 : ℝ) - 0‖ + ‖s - 0‖) * ‖s - 0‖ := h
     _ = C / 2 * |s| ^ 2 := by
-      rw [sub_zero, sub_zero, norm_zero, zero_add, Real.norm_eq_abs, mul_assoc, ← sq]
+      simp [sq, mul_assoc]
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
