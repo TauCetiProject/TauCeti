@@ -176,13 +176,9 @@ theorem isZariskiLocallyTop_iSup_basicOpen {C : Type u'} [Category.{v'} C]
   refine (Subfunctor.isZariskiLocallyTop_iff _ _).mpr fun c φ m hm ↦ ?_
   have hmem : PrimeSpectrum.comap φ.down.hom.toRingHom ⟨m, hm.isPrime⟩ ∈
       ⋃ i, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B)) := by
-    rw [hs]; exact Set.mem_univ _
+    simp only [hs, Set.mem_univ]
   obtain ⟨i, hai⟩ := Set.mem_iUnion.mp hmem
-  have hnotmem : φ.down.hom (a i) ∉ m := by
-    rw [SetLike.mem_coe, PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal,
-      Ideal.mem_comap] at hai
-    exact hai
-  refine ⟨φ.down.hom (a i), hnotmem, fun d f hf ↦ ?_⟩
+  refine ⟨φ.down.hom (a i), by simpa [PrimeSpectrum.mem_basicOpen] using hai, fun d f hf ↦ ?_⟩
   rw [Subfunctor.iSup_obj]
   refine Set.mem_iUnion.mpr ⟨i, ?_⟩
   rw [mem_basicOpen_iff]

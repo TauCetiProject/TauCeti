@@ -105,7 +105,7 @@ lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B
 lemma restrictScalars_comp_forget₂ (f : k →+* K) :
     restrictScalars.{x} f ⋙ forget₂ (CommAlgCat.{x} k) CommRingCat.{x} =
       forget₂ (CommAlgCat.{x} K) CommRingCat.{x} :=
-  rfl
+  (rfl)
 
 
 /-- Given a `k`-algebra `C` and a ring homomorphism `φ : K →+* C` compatible with `f : k →+* K`
