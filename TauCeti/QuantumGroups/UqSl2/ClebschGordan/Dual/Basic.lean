@@ -196,7 +196,7 @@ private theorem coevalCoord_tensorMap_dualCoeval (hq : IsGenericQuantumParameter
         (hopfDualEquiv (m := m) (ε := ε) hq).symm.toLinearMap
         (dualCoeval ℂ (UqSl2 q) (LadderModule q m ε) r)) = trivialEquiv ℂ (UqSl2 q) r := by
   let b := Module.Basis.ofVectorSpace ℂ (LadderModule q m ε)
-  simp only [dualCoeval_apply_eq_sum, map_sum, tensorMap_tmul, coevalCoord_tmul,
+  simp only [dualCoeval_apply_eq_sum ℂ (UqSl2 q) _ b, map_sum, tensorMap_tmul, coevalCoord_tmul,
     LinearEquiv.coe_toLinearMap, LinearMap.id_apply, hopfDualEquiv_symm_apply,
     LinearEquiv.apply_symm_apply, map_smul, smul_eq_mul]
   simp_rw [mul_assoc]
