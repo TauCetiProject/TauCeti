@@ -95,7 +95,7 @@ private theorem boundaryParam_eq_of_mem_cell (i : Fin n) (t : ℝ)
   rw [← add_sub_cancel ((i : ℕ) : ℝ) t,
     poly.boundaryParam_natCast_add i ⟨by linarith [ht.1], by linarith [ht.2]⟩,
     poly.boundaryParam_natCast, boundaryParam_natCast_add_one]
-  simp [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
+  simp [Polygon.edgePath_apply]
 
 /-- On the cell `[i, i + 1]` the boundary parametrization runs along edge `i`. -/
 private theorem boundaryParam_eq_edgePath_sub (i : Fin n) {t : ℝ}
@@ -115,7 +115,7 @@ private theorem hasDerivAt_boundaryParam (i : Fin n) {t : ℝ}
       (poly (finRotate n i) - poly i)).add_const (poly i)
   refine hderiv.congr_of_eventuallyEq ?_
   filter_upwards [Icc_mem_nhds ht.1 ht.2] with u hu
-  rw [boundaryParam_eq_edgePath_sub poly i hu, Polygon.edgePath, AffineMap.lineMap_apply_module']
+  rw [boundaryParam_eq_edgePath_sub poly i hu, Polygon.edgePath_apply, add_comm]
 
 /-- The boundary parametrization is polygonal on `[0, n]`, with the integers as vertices. -/
 theorem _root_.Polygon.isPolygonalOnInterval_boundaryParam :
@@ -229,21 +229,14 @@ theorem _root_.Polygon.windingNumber_contourCycle {z : ℂ} (hz : z ∉ poly.bou
   rw [poly.boundaryParam_natCast, boundaryParam_natCast_add_one]
   congr 1
   ext t
-  simp [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
-
-omit [NeZero n] in
-/-- An edge path of a polygon is the segment parametrization from one vertex to the next. -/
-private theorem edgePath_eq_segment (i : Fin n) :
-    ⇑(poly.edgePath ℝ i) = fun t : ℝ ↦ poly i + t • (poly (finRotate n i) - poly i) := by
-  funext t
-  rw [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
+  simp [Polygon.edgePath_apply]
 
 omit [NeZero n] in
 /-- A point off the line of every edge lies off the boundary of the polygon. -/
 private theorem notMem_boundary_of_forall_triangleDet_ne_zero {z : ℂ}
     (h : ∀ i, Green.triangleDet (poly i) (poly (finRotate n i)) z ≠ 0) :
     z ∉ poly.boundary ℝ := by
-  simp only [Polygon.mem_boundary_iff, edgePath_eq_segment]
+  simp only [Polygon.mem_boundary_iff, Polygon.edgePath_apply]
   rintro ⟨i, t, -, rfl⟩
   refine h i ?_
   simp only [Green.triangleDet_def, add_sub_cancel_left, Complex.real_smul, Complex.mul_re,
@@ -267,7 +260,7 @@ theorem _root_.Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_p
     Cycle.windingNumber z quad.contourCycle = 1 := by
   -- Each edge contributes a real part in `(0, 1/2)`.
   have hedge (i : Fin 4) : (windingNumber (quad.edgePath ℝ i) 0 1 z).re ∈ Ioo 0 (1 / 2) := by
-    rw [edgePath_eq_segment]
+    rw [funext (quad.edgePath_apply i)]
     exact windingNumber_segment_re_mem_Ioo (Green.im_div_sub_pos_of_triangleDet_pos (h i))
   -- The winding number is an integer in `(0, 2)`.
   obtain ⟨m, hm, hre⟩ := exists_int_windingNumber_contourCycle quad
@@ -290,14 +283,8 @@ theorem _root_.Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleD
   -- Each edge contributes a real part in `(-1/2, 0)`.
   have hedge (i : Fin 4) :
       (windingNumber (quad.edgePath ℝ i) 0 1 z).re ∈ Ioo (-(1 / 2)) 0 := by
-    have hv : quad (finRotate 4 i) - quad i ≠ 0 := fun hv ↦ by
-      have := h i
-      rw [Green.triangleDet_def, hv] at this
-      simp at this
-    rw [edgePath_eq_segment]
-    refine windingNumber_segment_re_mem_Ioo_of_im_neg ?_
-    rw [Green.im_div_sub_eq_triangleDet]
-    exact div_neg_of_neg_of_pos (h i) (Complex.normSq_pos.2 hv)
+    rw [funext (quad.edgePath_apply i)]
+    exact windingNumber_segment_re_mem_Ioo_of_im_neg (Green.im_div_sub_neg_of_triangleDet_neg (h i))
   -- The winding number is an integer in `(-2, 0)`.
   obtain ⟨m, hm, hre⟩ := exists_int_windingNumber_contourCycle quad
     (notMem_boundary_of_forall_triangleDet_ne_zero quad fun i ↦ (h i).ne)

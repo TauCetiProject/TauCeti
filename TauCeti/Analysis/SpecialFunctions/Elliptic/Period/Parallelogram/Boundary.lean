@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Ba
 public import TauCeti.Analysis.Contour.Cycle.Polygon
 public import TauCeti.Analysis.Contour.Residue.Basic
 import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.StarConvex
@@ -68,7 +69,7 @@ public section
 noncomputable section
 
 open Set Complex TauCeti.Contour Filter
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace PeriodPair
 
@@ -81,9 +82,24 @@ def parallelogramPolygon (a : ℂ) : Polygon ℂ 4 :=
   ⟨![a, a + L.ω₁, a + L.ω₁ + L.ω₂, a + L.ω₂]⟩
 
 /-- The vertices of the parallelogram polygon. -/
-@[simp]
 theorem parallelogramPolygon_apply (a : ℂ) (i : Fin 4) :
     L.parallelogramPolygon a i = ![a, a + L.ω₁, a + L.ω₁ + L.ω₂, a + L.ω₂] i := (rfl)
+
+/-- The first corner of the parallelogram polygon is `a`. -/
+@[simp]
+theorem parallelogramPolygon_zero (a : ℂ) : L.parallelogramPolygon a 0 = a := (rfl)
+
+/-- The second corner of the parallelogram polygon is `a + ω₁`. -/
+@[simp]
+theorem parallelogramPolygon_one (a : ℂ) : L.parallelogramPolygon a 1 = a + L.ω₁ := (rfl)
+
+/-- The third corner of the parallelogram polygon is `a + ω₁ + ω₂`. -/
+@[simp]
+theorem parallelogramPolygon_two (a : ℂ) : L.parallelogramPolygon a 2 = a + L.ω₁ + L.ω₂ := (rfl)
+
+/-- The fourth corner of the parallelogram polygon is `a + ω₂`. -/
+@[simp]
+theorem parallelogramPolygon_three (a : ℂ) : L.parallelogramPolygon a 3 = a + L.ω₂ := (rfl)
 
 /-! ### Coordinates -/
 
@@ -154,28 +170,29 @@ private theorem boundary_parallelogramPolygon_subset (a : ℂ) :
   simp only [Polygon.boundary, Polygon.edgeSet_eq_image_edgePath, iUnion_subset_iff,
     image_subset_iff]
   intro i t ht
-  simp only [mem_preimage, Polygon.edgePath, AffineMap.lineMap_apply_module']
+  rw [mem_preimage, Polygon.edgePath_apply]
   have h01 : t ∈ Icc (0 : ℝ) 1 := ht
-  -- On each edge one coordinate is constantly `0` or `1` and the other runs through `[0, 1]`.
+  -- On each edge one coordinate is constantly `0` or `1` and the other runs through `[0, 1]`,
+  -- and it remains to evaluate the vertices of the edge.
   have hrev : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨by linarith [h01.2], by linarith [h01.1]⟩
-  fin_cases i
-  on_goal 1 =>
+  match i with
+  | 0 =>
     convert (add_mem_frontier_periodParallelogram_iff (s := t) (t := 0)).2
       ⟨⟨h01, by simp⟩, fun h ↦ lt_irrefl _ h.2.1⟩ using 1
-  on_goal 2 =>
+    simp [real_smul]
+  | 1 =>
     convert (add_mem_frontier_periodParallelogram_iff (s := 1) (t := t)).2
       ⟨⟨by simp, h01⟩, fun h ↦ lt_irrefl _ h.1.2⟩ using 1
-  on_goal 3 =>
+    simp [real_smul, add_assoc]
+  | 2 =>
     convert (add_mem_frontier_periodParallelogram_iff (s := 1 - t) (t := 1)).2
       ⟨⟨hrev, by simp⟩, fun h ↦ lt_irrefl _ h.2.2⟩ using 1
-  on_goal 4 =>
+    simp [real_smul]
+    ring
+  | 3 =>
     convert (add_mem_frontier_periodParallelogram_iff (s := 0) (t := 1 - t)).2
       ⟨⟨by simp, hrev⟩, fun h ↦ lt_irrefl _ h.1.1⟩ using 1
-  -- It remains to evaluate the vertices of each edge.
-  all_goals
-    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, finRotate_apply,
-      Fin.reduceAdd, parallelogramPolygon_apply, Matrix.cons_val, Matrix.cons_val_zero,
-      Matrix.cons_val_one, real_smul, ofReal_zero, ofReal_one, ofReal_sub]
+    simp [real_smul]
     ring
 
 /-- Every point of the frontier of the period parallelogram lies on an edge of the polygon. -/
@@ -183,8 +200,7 @@ private theorem frontier_periodParallelogram_subset (a : ℂ) :
     frontier (L.periodParallelogram a) ⊆ (L.parallelogramPolygon a).boundary ℝ := by
   intro z hz
   simp only [Polygon.boundary, Polygon.edgeSet_eq_image_edgePath, mem_iUnion, mem_image,
-    Polygon.edgePath, AffineMap.lineMap_apply_module', parallelogramPolygon_apply,
-    Fin.exists_fin_succ, Fin.exists_fin_zero, finRotate_apply]
+    Polygon.edgePath_apply, Fin.exists_fin_succ, Fin.exists_fin_zero]
   set s := L.basis.repr (z - a) 0
   set t := L.basis.repr (z - a) 1
   have hz' : z = a + ((s : ℂ) * L.ω₁ + t * L.ω₂) := by
@@ -197,18 +213,17 @@ private theorem frontier_periodParallelogram_subset (a : ℂ) :
     exact hst ⟨⟨lt_of_le_of_ne hs.1 (Ne.symm h.1), lt_of_le_of_ne hs.2 h.2.1⟩,
       ⟨lt_of_le_of_ne ht.1 (Ne.symm h.2.2.1), lt_of_le_of_ne ht.2 h.2.2.2⟩⟩
   rw [hz']
-  rcases hs' with h | h | h | h
-  on_goal 1 =>
-    refine .inr (.inr (.inr (.inl ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, ?_⟩)))
-  on_goal 2 => refine .inr (.inl ⟨t, ht, ?_⟩)
-  on_goal 3 => refine .inl ⟨s, hs, ?_⟩
-  on_goal 4 =>
-    refine .inr (.inr (.inl ⟨1 - s, ⟨by linarith [hs.2], by linarith [hs.1]⟩, ?_⟩))
   -- It remains to evaluate the vertices of the selected edge.
-  all_goals
-    simp only [h, Fin.isValue, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.reduceSucc,
-      Fin.reduceAdd, Matrix.cons_val, Matrix.cons_val_zero, Matrix.cons_val_one, real_smul,
-      ofReal_zero, ofReal_one, ofReal_sub]
+  rcases hs' with h | h | h | h
+  · refine .inr (.inr (.inr (.inl ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, ?_⟩)))
+    simp [h, real_smul]
+    ring
+  · refine .inr (.inl ⟨t, ht, ?_⟩)
+    simp [h, real_smul, add_assoc]
+  · refine .inl ⟨s, hs, ?_⟩
+    simp [h, real_smul]
+  · refine .inr (.inr (.inl ⟨1 - s, ⟨by linarith [hs.2], by linarith [hs.1]⟩, ?_⟩))
+    simp [h, real_smul]
     ring
 
 variable (L) in
@@ -225,26 +240,13 @@ private theorem trace_parallelogramPolygon_subset_closure (a : ℂ) :
 
 /-! ### Winding numbers -/
 
-/-- The imaginary part of `ω₂ / ω₁` is the oriented area `Im(conj ω₁ · ω₂)` of the parallelogram
-spanned by `ω₁` and `ω₂`, divided by `|ω₁|²`. -/
-private theorem im_ω₂_div_ω₁ :
-    (L.ω₂ / L.ω₁).im = (L.ω₁.re * L.ω₂.im - L.ω₁.im * L.ω₂.re) / normSq L.ω₁ := by
-  rw [div_im]
-  ring
-
-/-- The oriented area of the parallelogram spanned by `ω₁` and `ω₂` is nonzero. -/
-private theorem oriented_area_ne_zero : L.ω₁.re * L.ω₂.im - L.ω₁.im * L.ω₂.re ≠ 0 := by
-  have h := TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero.1 L.indep
-  simpa [mul_im, ← sub_eq_add_neg] using h
-
 /-- An interior point of the period parallelogram lies strictly on the same side of each edge of
 the polygon: the oriented determinant of the edge and the point is a positive multiple of the
-oriented area of the parallelogram. -/
+oriented area `Im(conj ω₁ · ω₂)` of the parallelogram. -/
 private theorem exists_pos_triangleDet_eq_mul {a z : ℂ}
     (hz : z ∈ interior (L.periodParallelogram a)) (i : Fin 4) :
     ∃ c : ℝ, 0 < c ∧ TauCeti.Green.triangleDet (L.parallelogramPolygon a i)
-      (L.parallelogramPolygon a (finRotate 4 i)) z =
-        c * (L.ω₁.re * L.ω₂.im - L.ω₁.im * L.ω₂.re) := by
+      (L.parallelogramPolygon a (finRotate 4 i)) z = c * (conj L.ω₁ * L.ω₂).im := by
   rw [interior_periodParallelogram] at hz
   set x := L.basis.repr (z - a) 0
   set y := L.basis.repr (z - a) 1
@@ -253,17 +255,23 @@ private theorem exists_pos_triangleDet_eq_mul {a z : ℂ}
   have hz' : z = a + ((x : ℂ) * L.ω₁ + y * L.ω₂) := by
     rw [← eq_basis_repr_mul_add, add_sub_cancel]
   rw [hz']
-  fin_cases i
-  on_goal 1 => refine ⟨y, hy.1, ?_⟩
-  on_goal 2 => refine ⟨1 - x, sub_pos.2 hx.2, ?_⟩
-  on_goal 3 => refine ⟨1 - y, sub_pos.2 hy.2, ?_⟩
-  on_goal 4 => refine ⟨x, hx.1, ?_⟩
   -- It remains to evaluate the vertices of each edge and expand the determinant.
-  all_goals
-    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, finRotate_apply,
-      Fin.reduceAdd, parallelogramPolygon_apply, Matrix.cons_val, Matrix.cons_val_zero,
-      Matrix.cons_val_one, TauCeti.Green.triangleDet_def, sub_re, sub_im, add_re, add_im, mul_re,
-      mul_im, ofReal_re, ofReal_im]
+  match i with
+  | 0 =>
+    refine ⟨y, hy.1, ?_⟩
+    simp [TauCeti.Green.triangleDet_def]
+    ring
+  | 1 =>
+    refine ⟨1 - x, sub_pos.2 hx.2, ?_⟩
+    simp [TauCeti.Green.triangleDet_def]
+    ring
+  | 2 =>
+    refine ⟨1 - y, sub_pos.2 hy.2, ?_⟩
+    simp [TauCeti.Green.triangleDet_def]
+    ring
+  | 3 =>
+    refine ⟨x, hx.1, ?_⟩
+    simp [TauCeti.Green.triangleDet_def]
     ring
 
 /-- **The boundary of a period parallelogram winds once around each interior point**,
@@ -273,15 +281,17 @@ theorem windingNumber_parallelogramPolygon_of_mem_interior {a z : ℂ}
     Cycle.windingNumber z (L.parallelogramPolygon a).contourCycle =
       SignType.sign (L.ω₂ / L.ω₁).im := by
   have hnorm : 0 < normSq L.ω₁ := normSq_pos.2 L.ω₁_ne_zero
+  have hdiv : (L.ω₂ / L.ω₁).im = (conj L.ω₁ * L.ω₂).im / normSq L.ω₁ := by
+    simpa [mul_comm] using div_im_eq_im_mul_conj_div_normSq L.ω₂ L.ω₁
   -- Each edge sees `z` strictly on the side given by the sign of the oriented area.
-  rcases oriented_area_ne_zero.lt_or_gt with hD | hD
+  rcases (TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero.1 L.indep).lt_or_gt with hD | hD
   · rw [Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg _ fun i ↦ ?_,
-      sign_neg (by rw [im_ω₂_div_ω₁]; exact div_neg_of_neg_of_pos hD hnorm)]
+      sign_neg (hdiv ▸ div_neg_of_neg_of_pos hD hnorm)]
     · simp
     obtain ⟨c, hc, h⟩ := exists_pos_triangleDet_eq_mul hz i
     exact h ▸ mul_neg_of_pos_of_neg hc hD
   · rw [Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos _ fun i ↦ ?_,
-      sign_pos (by rw [im_ω₂_div_ω₁]; exact div_pos hD hnorm)]
+      sign_pos (hdiv ▸ div_pos hD hnorm)]
     · simp
     obtain ⟨c, hc, h⟩ := exists_pos_triangleDet_eq_mul hz i
     exact h ▸ mul_pos hc hD
@@ -310,33 +320,23 @@ theorem integral_parallelogramPolygon_eq_zero {g : ℂ → E} {a : ℂ}
     (hg : ContinuousOn g (frontier (L.periodParallelogram a)))
     (h₁ : Function.Periodic g L.ω₁) (h₂ : Function.Periodic g L.ω₂) :
     Cycle.integral g (L.parallelogramPolygon a).contourCycle = 0 := by
-  set poly := L.parallelogramPolygon a
-  have hpath (i : Fin 4) (t : ℝ) :
-      poly.edgePath ℝ i t = poly i + (t : ℂ) * (poly (finRotate 4 i) - poly i) := by
-    rw [Polygon.edgePath, AffineMap.lineMap_apply_module', Complex.real_smul, add_comm]
   -- An edge traversed backwards gives the integral along the parallel edge from `a`.
   have hrev (v b : ℂ) (hb : ∀ t : ℝ, g (b + t * -v) = g (a + ((1 - t : ℝ) : ℂ) * v)) :
       ∫ t in (0 : ℝ)..1, g (b + t * -v) = ∫ t in (0 : ℝ)..1, g (a + t * v) := by
     simp_rw [hb]
     rw [intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ g (a + t * v))]
     norm_num
-  rw [poly.integral_contourCycle (by rwa [boundary_parallelogramPolygon]), Fin.sum_univ_four]
-  -- The vertices and the edge vectors.
-  have u₀ : poly 0 = a := by simp [poly]
-  have u₁ : poly 1 = a + L.ω₁ := by simp [poly]
-  have u₂ : poly 2 = a + L.ω₁ + L.ω₂ := by simp [poly]
-  have u₃ : poly 3 = a + L.ω₂ := by simp [poly]
-  have d₀ : poly (finRotate 4 0) - poly 0 = L.ω₁ := by
-    rw [show finRotate 4 0 = 1 by decide, u₀, u₁]; ring
-  have d₁ : poly (finRotate 4 1) - poly 1 = L.ω₂ := by
-    rw [show finRotate 4 1 = 2 by decide, u₁, u₂]; ring
-  have d₂ : poly (finRotate 4 2) - poly 2 = -L.ω₁ := by
-    rw [show finRotate 4 2 = 3 by decide, u₂, u₃]; ring
-  have d₃ : poly (finRotate 4 3) - poly 3 = -L.ω₂ := by
-    rw [show finRotate 4 3 = 0 by decide, u₃, u₀]; ring
-  simp only [hpath]
-  simp only [d₀, d₁, d₂, d₃]
-  simp only [u₀, u₁, u₂, u₃]
+  rw [(L.parallelogramPolygon a).integral_contourCycle (by rwa [boundary_parallelogramPolygon]),
+    Fin.sum_univ_four]
+  -- The edge vectors are `ω₁`, `ω₂`, `-ω₁` and `-ω₂`.
+  set poly := L.parallelogramPolygon a
+  have d₀ : poly (finRotate 4 0) - poly 0 = L.ω₁ := by simp [poly]
+  have d₁ : poly (finRotate 4 1) - poly 1 = L.ω₂ := by simp [poly]
+  have d₂ : poly (finRotate 4 2) - poly 2 = -L.ω₁ := by simp [poly]
+  have d₃ : poly (finRotate 4 3) - poly 3 = -L.ω₂ := by simp [poly]
+  simp only [Polygon.edgePath_apply, real_smul, d₀, d₁, d₂, d₃]
+  simp only [poly, parallelogramPolygon_zero, parallelogramPolygon_one, parallelogramPolygon_two,
+    parallelogramPolygon_three]
   have e₁ : ∫ t in (0 : ℝ)..1, g (a + L.ω₁ + t * L.ω₂) = ∫ t in (0 : ℝ)..1, g (a + t * L.ω₂) :=
     intervalIntegral.integral_congr fun t _ ↦ by
       rw [show a + L.ω₁ + t * L.ω₂ = a + t * L.ω₂ + L.ω₁ by ring, h₁]
