@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
 # The normal directions of a coordinate change of an implicit atlas
@@ -100,19 +101,17 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
   set g' := Finset.restrict₂ (π := Γ) Finset.sdiff_subset g
   set ρ' := Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
   let Lₑ : EuclideanSpace ℝ (Fin r) ≃L[ℝ] EuclideanSpace ℝ (Fin r) :=
-    (φ.symm.trans (LinearMap.GeneralLinearGroup.toLinearEquiv
-      (ρ'.asGroupHom g')).toContinuousLinearEquiv).trans φ
+    (φ.symm.trans (ρ'.toContinuousLinearEquiv g')).trans φ
   let L : EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin r) := Lₑ
   have hL : Function.Injective L := Lₑ.injective
   have hdet : L.det = LinearMap.det (ρ' g') := by
     rw [ContinuousLinearMap.det, ← LinearMap.det_conj (ρ' g') φ.toLinearEquiv]
-    exact congrArg _ (LinearMap.ext fun v ↦ by simp [L, Lₑ, Representation.asGroupHom_apply])
+    exact congrArg _ (LinearMap.ext fun v ↦ by simp [L, Lₑ])
   have hν : ∀ y ∈ e'.source, act J g y ∈ e'.source → (e' (act J g y)).1 = L (e' y).1 :=
     fun y hy hgy ↦ by
       rw [he' y hy, he' _ hgy]
       simp only [L, Lₑ, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
-        ContinuousLinearEquiv.symm_apply_apply, LinearEquiv.coe_toContinuousLinearEquiv',
-        LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Representation.asGroupHom_apply,
+        ContinuousLinearEquiv.symm_apply_apply, Representation.toContinuousLinearEquiv_apply,
         EmbeddingLike.apply_eq_iff_eq]
       funext α
       simp [ρ', g', kuranishiSdiff_apply, 𝒜.kuranishi_act, Finset.restrict₂]
