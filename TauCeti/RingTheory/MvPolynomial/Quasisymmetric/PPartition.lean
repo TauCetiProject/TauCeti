@@ -12,17 +12,22 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 /-!
 # The P-partition enumerator
 
-For a finite poset `P` with a labelling `γ : P → L` and a finite linearly ordered alphabet `σ`,
-the *P-partition enumerator* `K_(P,γ)` is the sum of the monomials `∏_(s ∈ P) x_(f s)` over the
-`(P, γ)`-partitions `f : P → σ` (`TauCeti.pPartitionEnumerator`). Its coefficient at an exponent
-vector `t` is the number of `(P, γ)`-partitions taking each letter `i` exactly `t i` times
+For a finite poset `P` with a labelling `γ : P → L` and a finite preordered alphabet `σ`
+(typically linearly ordered), the *P-partition enumerator* `K_(P,γ)` is the sum of the monomials
+`∏_(s ∈ P) x_(f s)` over the `(P, γ)`-partitions `f : P → σ` (`TauCeti.pPartitionEnumerator`).
+Its coefficient at an exponent vector `t` is the number of `(P, γ)`-partitions taking each
+letter `i` exactly `t i` times, a natural number cast into the coefficient semiring `R`
 (`TauCeti.coeff_pPartitionEnumerator`).
 
-Discarding the letters outside the range of a strictly monotone map of alphabets `τ → σ` turns
-`K_(P,γ)` over `σ` into `K_(P,γ)` over `τ` (`TauCeti.killCompl_pPartitionEnumerator`). So
-`K_(P,γ)` is quasisymmetric, homogeneous of degree `|P|`, and the `K_(P,γ)` in the alphabets
-`Fin d` are compatible under setting the last variable to zero, as the components of a
-quasisymmetric function of degree `|P|` must be.
+Discarding the letters outside the range of an order embedding of alphabets `τ ↪o σ` turns
+`K_(P,γ)` over `σ` into `K_(P,γ)` over `τ` (`TauCeti.killCompl_pPartitionEnumerator`). So, for
+linearly ordered alphabets, `K_(P,γ)` is quasisymmetric, and the `K_(P,γ)` in the alphabets
+`Fin d` are compatible under setting the last variable to zero; `K_(P,γ)` is also homogeneous of
+degree `|P|`, as the components of a quasisymmetric function of degree `|P|` must be.
+
+The finite-alphabet API here (alphabet restriction, quasisymmetry, setting the last variable to
+zero, homogeneity and change of coefficients) follows the pattern of the monomial quasisymmetric
+polynomials in `TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Monomial`.
 
 The fundamental theorem of P-partitions, `TauCeti.existsUnique_isPPartition_comp`, gives the
 expansion `K_(P,γ) = Σ_w K_(Fin n, γ ∘ w)` over the linear extensions `w` of `P`, for an injective
@@ -59,17 +64,21 @@ namespace TauCeti
 
 open Finsupp MvPolynomial Function
 
-variable (σ R : Type*) [Fintype σ] [LinearOrder σ] [CommSemiring R]
+variable (σ R : Type*) [Fintype σ] [CommSemiring R]
   {P L : Type*} [Fintype P] [PartialOrder P]
 
 /-- The **P-partition enumerator** `K_(P,γ)` of a finite poset `P` with labelling `γ`, in the
 alphabet `σ`: the sum of the monomials `∏_(s ∈ P) x_(f s)` over the `(P, γ)`-partitions
 `f : P → σ`. -/
-noncomputable def pPartitionEnumerator [LT L] (γ : P → L) : MvPolynomial σ R :=
+noncomputable def pPartitionEnumerator [Preorder σ] [LT L] (γ : P → L) : MvPolynomial σ R :=
   open Classical in
   ∑ f ∈ (Finset.univ : Finset (P → σ)).filter (IsPPartition γ), ∏ s, X (f s)
 
 variable {σ R}
+
+section Preorder
+
+variable [Preorder σ]
 
 section LT
 
@@ -86,7 +95,7 @@ theorem pPartitionEnumerator_def (γ : P → L) :
 open Classical in
 /-- **The coefficients of the P-partition enumerator**: the coefficient of `K_(P,γ)` at an
 exponent vector `t` is the number of `(P, γ)`-partitions `f : P → σ` taking each letter `i`
-exactly `t i` times. -/
+exactly `t i` times, a natural number cast into `R`. -/
 theorem coeff_pPartitionEnumerator (γ : P → L) (t : σ →₀ ℕ) :
     (pPartitionEnumerator σ R γ).coeff t =
       ((Finset.univ.filter (IsPPartition γ)).filter
@@ -104,14 +113,14 @@ theorem pPartitionEnumerator_of_isEmpty [IsEmpty P] (γ : P → L) :
     Finset.univ_eq_empty (α := P)]
   simp only [Finset.prod_empty, Finset.sum_const, Finset.card_univ, Fintype.card_unique, one_smul]
 
-/-- **Discarding letters preserves the P-partition enumerator**: for a strictly monotone map of
-finite alphabets `e : τ → σ`, discarding the letters outside the range of `e`, and renaming
+/-- **Discarding letters preserves the P-partition enumerator**: for an order embedding of
+finite alphabets `e : τ ↪o σ`, discarding the letters outside the range of `e`, and renaming
 `x_(e j)` to `x_j`, turns `K_(P,γ)` over `σ` into `K_(P,γ)` over `τ`. -/
-theorem killCompl_pPartitionEnumerator {τ : Type*} [Fintype τ] [LinearOrder τ] {e : τ → σ}
-    (he : StrictMono e) (γ : P → L) :
-    killCompl he.injective (pPartitionEnumerator σ R γ) = pPartitionEnumerator τ R γ := by
+theorem killCompl_pPartitionEnumerator {τ : Type*} [Fintype τ] [Preorder τ] (e : τ ↪o σ)
+    (γ : P → L) :
+    killCompl e.injective (pPartitionEnumerator σ R γ) = pPartitionEnumerator τ R γ := by
   classical
-  have hX (j : τ) : killCompl he.injective (X (e j) : MvPolynomial σ R) = X j := by
+  have hX (j : τ) : killCompl e.injective (X (e j) : MvPolynomial σ R) = X j := by
     rw [← rename_X, killCompl_rename_app]
   simp only [pPartitionEnumerator_def, map_sum, map_prod]
   -- The partitions with values in the range of `e` are those of the form `e ∘ g`, for a partition
@@ -119,40 +128,22 @@ theorem killCompl_pPartitionEnumerator {τ : Type*} [Fintype τ] [LinearOrder τ
   symm
   calc ∑ g ∈ Finset.univ.filter (IsPPartition γ), ∏ s, (X (g s) : MvPolynomial τ R)
       = ∑ f ∈ (Finset.univ.filter (IsPPartition γ)).image (e ∘ ·),
-          ∏ s, killCompl he.injective (X (f s) : MvPolynomial σ R) := by
-        rw [Finset.sum_image fun g _ g' _ h => he.injective.comp_left h]
+          ∏ s, killCompl e.injective (X (f s) : MvPolynomial σ R) := by
+        rw [Finset.sum_image fun g _ g' _ h => e.injective.comp_left h]
         simp only [comp_apply, hX]
     _ = _ := by
         refine Finset.sum_subset (fun f hf => ?_) fun f hf hnot => ?_
         · obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hf
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            (isPPartition_comp_iff he).mpr (Finset.mem_filter.mp hg).2⟩
+            (isPPartition_comp_iff e).mpr (Finset.mem_filter.mp hg).2⟩
         · obtain ⟨s, hs⟩ : ∃ s, f s ∉ Set.range e := by
             by_contra! h
-            choose g hg using h
-            have hf' : e ∘ g = f := funext hg
-            refine hnot (Finset.mem_image.mpr ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-              (isPPartition_comp_iff he).mp ?_⟩, hf'⟩)
-            rw [hf']
-            exact (Finset.mem_filter.mp hf).2
+            obtain ⟨g, rfl⟩ : f ∈ Set.range (Pi.map fun _ : P => e) := by
+              rw [Set.range_piMap]
+              exact Set.mem_univ_pi.mpr h
+            exact hnot (Finset.mem_image.mpr ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (isPPartition_comp_iff e).mp (Finset.mem_filter.mp hf).2⟩, rfl⟩)
           exact Finset.prod_eq_zero (Finset.mem_univ s) (killCompl_X_of_notMem_range _ hs)
-
-/-- The P-partition enumerator is quasisymmetric. -/
-theorem isQuasisymmetric_pPartitionEnumerator (γ : P → L) :
-    (pPartitionEnumerator σ R γ).IsQuasisymmetric :=
-  isQuasisymmetric_iff_killCompl.mpr fun _ φ ψ =>
-    (killCompl_pPartitionEnumerator φ.strictMono γ).trans
-      (killCompl_pPartitionEnumerator ψ.strictMono γ).symm
-
-/-- **Setting the last variable to zero preserves the P-partition enumerator**: evaluating
-`K_(P,γ)` in `d + 1` variables at `x_0, …, x_(d-1), 0` gives `K_(P,γ)` in `d` variables. -/
-@[simp]
-theorem aeval_snoc_zero_pPartitionEnumerator (d : ℕ) (γ : P → L) :
-    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)
-        (pPartitionEnumerator (Fin (d + 1)) R γ) =
-      pPartitionEnumerator (Fin d) R γ := by
-  rw [aeval_snoc_X_zero_eq_killCompl]
-  exact killCompl_pPartitionEnumerator Fin.strictMono_castSucc γ
 
 /-- The P-partition enumerator is homogeneous of degree `|P|`. -/
 theorem isHomogeneous_pPartitionEnumerator (γ : P → L) :
@@ -164,7 +155,8 @@ theorem isHomogeneous_pPartitionEnumerator (γ : P → L) :
       IsHomogeneous.prod Finset.univ (fun s => (X (f s) : MvPolynomial σ R)) (fun _ => 1)
         fun s _ => isHomogeneous_X R (f s)
 
-/-- Changing the coefficients along a ring homomorphism fixes the P-partition enumerator. -/
+/-- Mapping the coefficients along a semiring homomorphism `f : R →+* S` sends the P-partition
+enumerator over `R` to the P-partition enumerator over `S`. -/
 @[simp]
 theorem map_pPartitionEnumerator {S : Type*} [CommSemiring S] (f : R →+* S) (γ : P → L) :
     map f (pPartitionEnumerator σ R γ) = pPartitionEnumerator σ S γ := by
@@ -173,6 +165,7 @@ theorem map_pPartitionEnumerator {S : Type*} [CommSemiring S] (f : R →+* S) (�
 /-- **The P-partition enumerator of a disjoint union is the product of the enumerators**: for the
 disjoint union `P ⊕ Q`, with no relations between the two parts, labelled by `Sum.elim γ δ`,
 `K_(P ⊕ Q, Sum.elim γ δ) = K_(P,γ) K_(Q,δ)`. -/
+@[simp]
 theorem pPartitionEnumerator_sumElim {Q : Type*} [Fintype Q] [PartialOrder Q] (γ : P → L)
     (δ : Q → L) :
     pPartitionEnumerator σ R (Sum.elim γ δ) =
@@ -187,7 +180,43 @@ theorem pPartitionEnumerator_sumElim {Q : Type*} [Fintype Q] [PartialOrder Q] (�
 
 end LT
 
+/-- **The P-partition enumerator depends on the labelling only through its descents along
+covering pairs**: if two labellings `γ` and `γ'` label the same covering pairs `s ⋖ t`
+decreasingly, then `K_(P,γ) = K_(P,γ')`. -/
+theorem pPartitionEnumerator_congr_label [LinearOrder L] {L' : Type*} [LinearOrder L']
+    {γ : P → L} {γ' : P → L'} (h : ∀ ⦃s t⦄, s ⋖ t → (γ t < γ s ↔ γ' t < γ' s)) :
+    pPartitionEnumerator σ R γ = pPartitionEnumerator σ R γ' := by
+  classical
+  let := Fintype.toLocallyFiniteOrder (α := P)
+  simp only [pPartitionEnumerator_def, isPPartition_congr_label (σ := σ) h]
+
+end Preorder
+
 section LinearOrder
+
+variable [LinearOrder σ]
+
+section LT
+
+variable [LT L]
+
+/-- The P-partition enumerator in a linearly ordered alphabet is quasisymmetric. -/
+theorem isQuasisymmetric_pPartitionEnumerator (γ : P → L) :
+    (pPartitionEnumerator σ R γ).IsQuasisymmetric :=
+  isQuasisymmetric_iff_killCompl.mpr fun _ φ ψ =>
+    (killCompl_pPartitionEnumerator φ γ).trans (killCompl_pPartitionEnumerator ψ γ).symm
+
+/-- **Setting the last variable to zero preserves the P-partition enumerator**: evaluating
+`K_(P,γ)` in `d + 1` variables at `x_0, …, x_(d-1), 0` gives `K_(P,γ)` in `d` variables. -/
+@[simp]
+theorem aeval_snoc_zero_pPartitionEnumerator (d : ℕ) (γ : P → L) :
+    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)
+        (pPartitionEnumerator (Fin (d + 1)) R γ) =
+      pPartitionEnumerator (Fin d) R γ := by
+  rw [aeval_snoc_X_zero_eq_killCompl]
+  exact killCompl_pPartitionEnumerator Fin.castSuccOrderEmb γ
+
+end LT
 
 variable [LinearOrder L]
 
@@ -220,16 +249,6 @@ theorem pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp {γ : P → L} (h�
   · exact fun w _ w' _ hne => Finset.disjoint_coe.mp (by
       simpa only [Finset.coe_filter, Finset.mem_univ, true_and] using
         pairwise_disjoint_setOf_isPPartition_comp (σ := σ) hγ hne)
-
-/-- **The P-partition enumerator depends on the labelling only through its descents along
-covering pairs**: if two labellings `γ` and `γ'` label the same covering pairs `s ⋖ t`
-decreasingly, then `K_(P,γ) = K_(P,γ')`. -/
-theorem pPartitionEnumerator_congr_label {L' : Type*} [LinearOrder L'] {γ : P → L}
-    {γ' : P → L'} (h : ∀ ⦃s t⦄, s ⋖ t → (γ t < γ s ↔ γ' t < γ' s)) :
-    pPartitionEnumerator σ R γ = pPartitionEnumerator σ R γ' := by
-  classical
-  let := Fintype.toLocallyFiniteOrder (α := P)
-  simp only [pPartitionEnumerator_def, isPPartition_congr_label (σ := σ) h]
 
 end LinearOrder
 
