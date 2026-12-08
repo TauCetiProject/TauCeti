@@ -6,9 +6,9 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.BigOperators.Group.List
-public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-public import Mathlib.Data.List.Defs
+public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Order
 
 /-!
 # Endpoint differences along a list
@@ -23,42 +23,35 @@ namespace List
 
 variable {α R : Type*}
 
-private theorem map_consecutivePairs_closed [Sub R] (f : α → R) (a b : α) (m : List α) :
-    ((a :: (m ++ [b])).consecutivePairs.map (fun e => f e.2 - f e.1)) =
-      zipWith (· - ·) (m.map f ++ [f b]) (f a :: m.map f) := by
-  induction m generalizing a with
-  | nil => rfl
-  | cons c m ih =>
-    change (f c - f a) :: ((c :: (m ++ [b])).consecutivePairs.map _) =
-      (f c - f a) :: zipWith (· - ·) (m.map f ++ [f b]) (f c :: m.map f)
-    rw [ih]
-
-/-- An endpoint difference is bounded by the squared increments along any list joining them. -/
+/-- The squared difference of `f` between the endpoints of a nonempty list is at most the number
+of consecutive pairs times the sum of the squared increments of `f` along them, with repeated
+pairs counted with multiplicity. -/
 theorem sub_sq_le_length_consecutivePairs_mul_sum
     [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] (f : α → R) {l : List α} {a b : α}
     (ha : l.head? = some a) (hb : l.getLast? = some b) :
     (f b - f a) ^ 2 ≤ (l.consecutivePairs.length : R) *
       (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum := by
-  have hCS (v : List R) : v.sum ^ 2 ≤ (v.length : R) * (v.map (fun x => x ^ 2)).sum := by
-    rw [← Fin.sum_univ_fun_getElem v (fun x => x ^ 2)]
-    simpa using Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin v.length))
-      (fun _ => (1 : R)) (fun i => v[i.val])
-  obtain ⟨t, rfl⟩ := head?_eq_some_iff.mp ha
-  obtain ⟨s, hs⟩ := getLast?_eq_some_iff.mp hb
-  cases s with
-  | nil =>
-    have hab : a = b := (List.cons.inj hs).1
-    have ht : t = [] := (List.cons.inj hs).2
-    simp [ht, hab, consecutivePairs]
-  | cons c m =>
-    have ht : t = m ++ [b] := (List.cons.inj hs).2
-    subst t
-    have hsum : ((a :: (m ++ [b])).consecutivePairs.map
-        (fun e => f e.2 - f e.1)).sum = f b - f a := by
-      rw [map_consecutivePairs_closed]
-      exact sum_zipWith_sub_append_singleton_cons (f a) (f b) (m.map f)
-    simpa only [hsum, length_map, map_map, Function.comp_def] using
-      hCS
-        ((a :: (m ++ [b])).consecutivePairs.map (fun e => f e.2 - f e.1))
+  have hsum := sum_consecutivePairs_sub_eq_sub f ha hb
+  simpa [hsum, Function.comp_def] using
+    Multiset.sq_sum_le_card_mul_sum_sq
+      (↑(l.consecutivePairs.map (fun e => f e.2 - f e.1)) : Multiset R)
+
+/-- Averaging the endpoint estimate over nonnegative finitely supported weights of total mass
+one bounds the squared endpoint difference by the weighted squared increments. -/
+theorem sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {ν : List α →₀ R}
+    (f : α → R) {a b : α}
+    (hpaths : ∀ l ∈ ν.support, l.head? = some a ∧ l.getLast? = some b ∧ 0 ≤ ν l)
+    (hmass : ν.sum (fun _ r => r) = 1) :
+    (f b - f a) ^ 2 ≤ ν.sum (fun l r => r * (l.consecutivePairs.length : R) *
+      (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum) := by
+  classical
+  calc
+    (f b - f a) ^ 2 = ν.sum (fun _ r => r * (f b - f a) ^ 2) := by
+      rw [← Finsupp.sum_mul, hmass, one_mul]
+    _ ≤ _ := Finsupp.sum_le_sum fun l hl => by
+      obtain ⟨hfirst, hlast, hr⟩ := hpaths l hl
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left
+        (sub_sq_le_length_consecutivePairs_mul_sum f hfirst hlast) hr
 
 end List

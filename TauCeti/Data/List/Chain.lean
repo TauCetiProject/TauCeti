@@ -18,6 +18,8 @@ A list followed by itself is a chain for a relation exactly when the list is a c
 consecutive entries are related, and so is the last entry to the first. This cyclic condition is
 invariant under rotating the list, and it can be assembled from two chains, one leading from a
 nonempty block to another and one leading back.
+
+The chain relation also holds on every member of the list of consecutive pairs.
 -/
 
 public section
@@ -25,6 +27,18 @@ public section
 namespace List
 
 variable {α : Type*} {R : α → α → Prop}
+
+/-- The chain relation holds on every pair occurring consecutively in the list. -/
+theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
+    (hl : l.IsChain R) (he : (a, b) ∈ l.consecutivePairs) : R a b := by
+  obtain ⟨i, hi, he⟩ := mem_iff_getElem.mp he
+  have hi' : i + 1 < l.length := by
+    simp only [consecutivePairs, length_zip, length_tail] at hi
+    omega
+  have he' : (l[i], l[i + 1]) = (a, b) := by
+    simpa only [consecutivePairs, getElem_zip, getElem_tail] using he
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he'
+  exact (isChain_iff_getElem.mp hl) i hi'
 
 /-- A list extended by one entry is a chain exactly when the list is a chain whose last entry, if
 any, is related to the new entry. -/

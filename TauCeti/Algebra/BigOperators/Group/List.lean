@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.List.Map2
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
@@ -272,6 +273,41 @@ theorem prod_zipWith_div_append_singleton_cons (a b : G) (l : List G) :
     rw [cons_append, zipWith_cons_cons, prod_cons, ih c, mul_comm, div_mul_div_cancel]
 
 end Telescope
+
+/-- The differences of the values of a function along consecutive pairs telescope to the
+difference between its values at the last and first entries. -/
+theorem sum_consecutivePairs_sub_eq_sub {α A : Type*} [AddCommGroup A] (f : α → A)
+    {l : List α} {a b : α} (ha : l.head? = some a) (hb : l.getLast? = some b) :
+    (l.consecutivePairs.map (fun e => f e.2 - f e.1)).sum = f b - f a := by
+  obtain ⟨t, rfl⟩ := head?_eq_some_iff.mp ha
+  obtain ⟨s, hs⟩ := getLast?_eq_some_iff.mp hb
+  cases s with
+  | nil =>
+    have hab : a = b := (List.cons.inj hs).1
+    have ht : t = [] := (List.cons.inj hs).2
+    simp [ht, hab, consecutivePairs]
+  | cons c m =>
+    have ht : t = m ++ [b] := (List.cons.inj hs).2
+    subst t
+    rw [consecutivePairs, tail_cons, zip_eq_zipWith]
+    -- After the zip equation, the pair constructor's projections reduce to their arguments.
+    change ((zipWith Prod.mk (a :: (m ++ [b])) (m ++ [b])).map
+      (fun e => f e.2 - f e.1)).sum = f b - f a
+    rw [map_zipWith, ← zipWith_map (f := fun x y : A => y - x) (g := f) (h := f),
+      map_cons, map_append, map_singleton]
+    have hzip : zipWith (fun x y : A => y - x) (f a :: (m.map f ++ [f b]))
+        (m.map f ++ [f b]) =
+        zipWith (fun x y : A => y - x) (f a :: m.map f) (m.map f ++ [f b]) := by
+      simpa only [cons_append, append_nil, zipWith_nil] using
+        (zipWith_append (f := fun x y : A => y - x)
+          (l₁ := f a :: m.map f) (l₁' := [f b])
+          (l₂ := m.map f ++ [f b]) (l₂' := []) (by simp))
+    rw [hzip]
+    -- The adjacent difference is definitionally subtraction with its arguments flipped.
+    change (zipWith (flip (· - ·)) (f a :: m.map f)
+      (m.map f ++ [f b])).sum = f b - f a
+    rw [zipWith_flip]
+    exact sum_zipWith_sub_append_singleton_cons (f a) (f b) (m.map f)
 
 section OfFn
 
