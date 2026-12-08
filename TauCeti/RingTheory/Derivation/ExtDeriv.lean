@@ -61,16 +61,9 @@ theorem isDGAlgebra_restrictScalarsIntegerGrading
     (sq_zero : ∀ x, D (D x) = 0)
     (leibniz : ∀ x y, D (x * y) = D x * y + involute (Q := (0 : QuadraticForm A Ω)) x * D y) :
     TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R A Ω) D where
-  map_mem {p x} hx := by
-    rw [mem_restrictScalarsIntegerGrading_iff] at hx ⊢
-    rcases lt_or_ge p 0 with hp | hp
-    · rw [integerGrading_of_neg hp, Submodule.mem_bot] at hx
-      rw [hx, map_zero]
-      exact zero_mem _
-    obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hp
-    rw [integerGrading_natCast] at hx
-    rw [← Nat.cast_succ, integerGrading_natCast]
-    exact map_mem hx
+  map_mem hx := by
+    simpa using map_mem_integerGrading_of_map_mem_exteriorPower D 1 map_mem
+      (mem_restrictScalarsIntegerGrading_iff.mp hx)
   sq_zero := sq_zero
   leibniz hx y := by
     rw [leibniz, involute_of_mem_restrictScalarsIntegerGrading hx, smul_mul_assoc]
@@ -107,9 +100,8 @@ theorem leibniz_involute (hD : d.IsExtDeriv D) (x y : ExteriorAlgebra A Ω) :
 /-- An exterior derivative raises the exterior degree by one. -/
 theorem map_mem_exteriorPower (hD : d.IsExtDeriv D) {n : ℕ} {x : ExteriorAlgebra A Ω}
     (hx : x ∈ ⋀[A]^n Ω) : D x ∈ ⋀[A]^(n + 1) Ω := by
-  have h := hD.map_mem (p := n) (by rwa [mem_restrictScalarsIntegerGrading_iff,
-    integerGrading_natCast])
-  rwa [mem_restrictScalarsIntegerGrading_iff, ← Nat.cast_succ, integerGrading_natCast] at h
+  have h := hD.map_mem (p := n) (mem_restrictScalarsIntegerGrading_natCast.mpr hx)
+  rwa [← Nat.cast_succ, mem_restrictScalarsIntegerGrading_natCast] at h
 
 /-- An exterior derivative kills the exact `1`-forms `d a`. -/
 theorem map_ι_d (hD : d.IsExtDeriv D) (a : A) : D (ExteriorAlgebra.ι A (d a)) = 0 := by

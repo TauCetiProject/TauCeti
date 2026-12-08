@@ -65,13 +65,15 @@ theorem mul'_lTensor_mulRight (a : A) (t : A ⊗[R] A) :
 omit [SMulCommClass R A A] in
 /-- Right multiplication is additive in the multiplier. -/
 theorem mulRight_add (a b : A) :
-    LinearMap.mulRight R (a + b) = LinearMap.mulRight R a + LinearMap.mulRight R b :=
-  LinearMap.ext fun _ ↦ mul_add _ _ _
+    LinearMap.mulRight R (a + b) = LinearMap.mulRight R a + LinearMap.mulRight R b := by
+  ext
+  simp [mul_add]
 
 /-- Right multiplication is `R`-linear in the multiplier. -/
 theorem mulRight_smul (r : R) (a : A) :
-    LinearMap.mulRight R (r • a) = r • LinearMap.mulRight R a :=
-  LinearMap.ext fun _ ↦ mul_smul_comm _ _ _
+    LinearMap.mulRight R (r • a) = r • LinearMap.mulRight R a := by
+  ext
+  simp [mul_smul_comm]
 
 variable (R A) in
 /-- Multiplication `A ⊗ Aᵐᵒᵖ → A`, `a ⊗ bᵒᵖ ↦ a b`. -/
@@ -97,8 +99,9 @@ theorem lsmul_eq_mulLeft {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R 
 
 /-- Right multiplication by a scalar `algebraMap R A r` is the scalar action of `r`. -/
 theorem mulRight_algebraMap {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (r : R) :
-    LinearMap.mulRight R (algebraMap R A r) = r • LinearMap.id :=
-  LinearMap.ext fun a ↦ (Algebra.commutes r a).symm.trans (Algebra.smul_def r a).symm
+    LinearMap.mulRight R (algebraMap R A r) = r • LinearMap.id := by
+  ext
+  simp [Algebra.commutes, Algebra.smul_def]
 
 variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
 
