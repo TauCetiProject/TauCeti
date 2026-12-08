@@ -51,20 +51,30 @@ blocks of a partition by `ι`. -/
 def labelMap {P : Finpartition (univ : Finset α)} (e : P.parts ≃ ι) (a : α) : ι :=
   e ⟨P.part a, P.part_mem.2 (mem_univ a)⟩
 
+/-- The labelling map sends a point to the label of its block. -/
+theorem labelMap_apply {P : Finpartition (univ : Finset α)} (e : P.parts ≃ ι) (a : α) :
+    labelMap e a = e ⟨P.part a, P.part_mem.2 (mem_univ a)⟩ := by
+  rw [labelMap]
+
+/-- A point has label `i` exactly when it lies in the block labelled `i`. -/
+@[simp]
+theorem labelMap_eq_iff {P : Finpartition (univ : Finset α)} {e : P.parts ≃ ι} {a : α}
+    {i : ι} : labelMap e a = i ↔ a ∈ (e.symm i : Finset α) := by
+  rw [labelMap, ← Equiv.eq_symm_apply, ← Subtype.coe_inj]
+  exact P.part_eq_iff_mem (e.symm i).property
+
 /-- The fibre of the labelling map over a label is the block carrying that label. -/
 theorem filter_labelMap_eq [DecidableEq ι] {P : Finpartition (univ : Finset α)}
     (e : P.parts ≃ ι) (i : ι) :
     ({a | labelMap e a = i} : Finset α) = (e.symm i : Finset α) := by
   ext a
-  rw [mem_filter, labelMap, ← Equiv.eq_symm_apply, ← Subtype.coe_inj]
-  simpa using P.part_eq_iff_mem (e.symm i).property
+  simp
 
 /-- Every label is hit by the labelling map, since blocks are nonempty. -/
 theorem labelMap_surjective {P : Finpartition (univ : Finset α)} (e : P.parts ≃ ι) :
     Function.Surjective (labelMap e) := fun i => by
-  classical
   obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts (e.symm i).property
-  exact ⟨a, by simpa [← filter_labelMap_eq] using ha⟩
+  exact ⟨a, labelMap_eq_iff.2 ha⟩
 
 /-- A partition of `α` into blocks labelled by `ι` is determined by its labelling map. -/
 theorem labelMap_injective {P Q : Finpartition (univ : Finset α)} (e : P.parts ≃ ι)
@@ -88,9 +98,8 @@ theorem part_ofSetoid_ker [DecidableEq ι] (f : α → ι) (a : α) :
 
 /-- Every surjection `α → ι` is the labelling map of a partition of `α` labelled by `ι`, namely
 of the partition into its fibres. -/
-private theorem exists_labelMap_eq {f : α → ι} (hf : Function.Surjective f) :
-    ∃ (P : Finpartition (univ : Finset α)) (e : P.parts ≃ ι), labelMap e = f := by
-  classical
+private theorem exists_labelMap_eq [DecidableEq ι] {f : α → ι} (hf : Function.Surjective f) :
+    ∃ e : (ofSetoid (Setoid.ker f)).parts ≃ ι, labelMap e = f := by
   set fib : ι → Finset α := fun i => {a | f a = i}
   have hfib_inj : Function.Injective fib := fun i j hij => by
     obtain ⟨a, rfl⟩ := hf i
@@ -108,7 +117,7 @@ private theorem exists_labelMap_eq {f : α → ι} (hf : Function.Surjective f) 
     refine ⟨fun i j hij => hfib_inj (congrArg Subtype.val hij), fun B => ?_⟩
     obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts B.property
     exact ⟨f a, Subtype.ext <| (hpart a).symm.trans (P.part_eq_of_mem B.property ha)⟩
-  refine ⟨P, (Equiv.ofBijective g hg).symm, funext fun a => ?_⟩
+  refine ⟨(Equiv.ofBijective g hg).symm, funext fun a => ?_⟩
   rw [labelMap, Equiv.symm_apply_eq, Equiv.ofBijective_apply]
   exact Subtype.ext (hpart a)
 
@@ -116,9 +125,10 @@ private theorem exists_labelMap_eq {f : α → ι} (hf : Function.Surjective f) 
 private theorem bijective_labelMap :
     Function.Bijective fun x : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι =>
       (⟨labelMap x.2, labelMap_surjective x.2⟩ : {f : α → ι // Function.Surjective f}) := by
+  classical
   refine ⟨fun x y h => labelMap_injective x.2 y.2 (congrArg Subtype.val h), fun f => ?_⟩
-  obtain ⟨P, e, h⟩ := exists_labelMap_eq f.property
-  exact ⟨⟨P, e⟩, Subtype.ext h⟩
+  obtain ⟨e, h⟩ := exists_labelMap_eq f.property
+  exact ⟨⟨_, e⟩, Subtype.ext h⟩
 
 /-- Partitions of `α` with a labelling of their blocks by `ι` correspond to surjections
 `α → ι`, by sending a labelled partition to its labelling map. The inverse sends a surjection to
@@ -131,6 +141,23 @@ noncomputable def labelledEquivSurjective :
 theorem labelledEquivSurjective_apply_coe (x : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) :
     (labelledEquivSurjective x : α → ι) = labelMap x.2 := by
   rw [labelledEquivSurjective, Equiv.ofBijective_apply]
+
+/-- The inverse of `labelledEquivSurjective` sends a surjection to the partition into its
+fibres. -/
+@[simp]
+theorem labelledEquivSurjective_symm_apply_fst [DecidableEq ι]
+    (f : {f : α → ι // Function.Surjective f}) :
+    (labelledEquivSurjective.symm f).1 = ofSetoid (Setoid.ker (f : α → ι)) := by
+  obtain ⟨e, he⟩ := exists_labelMap_eq f.property
+  have : labelledEquivSurjective.symm f = ⟨_, e⟩ :=
+    (Equiv.symm_apply_eq _).2 <| Subtype.ext <| by rw [labelledEquivSurjective_apply_coe, he]
+  rw [this]
+
+/-- The inverse of `labelledEquivSurjective` labels the block of each point `a` by `f a`. -/
+@[simp]
+theorem labelMap_labelledEquivSurjective_symm (f : {f : α → ι // Function.Surjective f})
+    (a : α) : labelMap (labelledEquivSurjective.symm f).2 a = (f : α → ι) a := by
+  rw [← labelledEquivSurjective_apply_coe, Equiv.apply_symm_apply]
 
 /-- **Ordered versus unordered set partitions.** Let `w` be a weight on the finsets of `α`
 vanishing on `∅`. The sum over the partitions of `α` into `#ι` blocks of the product of the
