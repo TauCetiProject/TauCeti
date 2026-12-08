@@ -371,7 +371,9 @@ theorem adaptedCyclicCoverFiberEquiv_apply (z : ZMod m) :
     adaptedCyclicCoverFiberEquiv γ₀ ν m z = actionCoverFiberEquiv _ _ (ofZMod z) :=
   (rfl)
 
-/-- **The adapted cyclic cover has `m` sheets**: its fibre over `γ₀` has `Nat.card` equal to `m`. -/
+/-- **The fibre of the adapted cyclic cover has `Nat.card` equal to `m`.** For `0 < m` the cover
+has `m` sheets; for `m = 0`, where `ℤ/0 = ℤ`, the fibre is infinite and has `Nat.card` zero only by
+convention. -/
 theorem card_adaptedCyclicCoverProj_fiber :
     Nat.card (adaptedCyclicCoverProj γ₀ ν m ⁻¹' {pathComponentSelf γ₀}) = m := by
   rw [← Nat.card_congr (adaptedCyclicCoverFiberEquiv γ₀ ν m), Nat.card_zmod]
@@ -397,7 +399,8 @@ theorem monodromy_adaptedCyclicCoverFiberEquiv
     monodromy_actionCoverFiberEquiv, smul_ofZMod]
 
 /-- **The adapted cyclic cover is connected exactly when the cyclic torus class is onto `ℤ/m`.**
-Otherwise it is a disconnected cover with `m` sheets. -/
+Otherwise it is a disconnected cover whose fibre over `γ₀` is all of `ℤ/m` (infinite when
+`m = 0`). -/
 theorem pathConnectedSpace_adaptedCyclicCover_iff :
     PathConnectedSpace (AdaptedCyclicCover γ₀ ν m) ↔ cyclicTorusClassGroup γ₀ ν m = ⊤ := by
   rw [pathConnectedSpace_actionCover_iff, isPretransitive_cyclicTorusClassLabel_iff]
