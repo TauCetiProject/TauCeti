@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Group.Lipschitz
@@ -27,8 +28,9 @@ many variations `δK₁, …, δK_N` and weights `c ∈ ℝᴺ`, the perturbed d
 the increment and the weights together, and proves that for weights outside a nowhere dense set
 every zero near `w` is regular, and that for weights in a residual set every zero is regular on any
 set where the universal operator is onto and the linearized operator Fredholm of index below the
-regularity of the Floer sections. It is the counterpart for surfaces with cylindrical ends of
-`TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric`, which treats the cylinder.
+regularity of the Floer sections. It extends to surfaces with cylindrical ends the cylinder file
+`TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric`, which derives its results on general
+spaces of increments from the ones here.
 
 **The perturbed section.** For classes `dᵢ` in `Lᵖ(U, ρ ds dt)`, the **perturbed conformal Floer
 section** (`TauCeti.SymplecticForm.perturbedFloerConformalSection`) sends `(x, c)` to
@@ -43,7 +45,8 @@ in that frame. So the zeros of the parametric section at `c` are the solutions `
 perturbed Floer equation in jet form
 (`TauCeti.SymplecticForm.perturbedFloerConformalSection_eq_zero_iff`). For the flat weight `ρ = 1`
 it is the perturbed Floer section of the cylinder
-(`TauCeti.SymplecticForm.perturbedFloerConformalSection_one`).
+(`TauCeti.SymplecticForm.perturbedFloerConformalSection_one`, in
+`TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric`).
 
 * **Affine in the weights.** The zeroth-order term `ρ^(-1/2) G`, `G = -X_{K_s} - J X_{K_t}`, is
   affine in `K_s` (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`), and the
@@ -79,8 +82,9 @@ it is the perturbed Floer section of the cylinder
   (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection`, in the same
   namespace): this covers the rigid products, whose index is `0`.
 * **Residual regular weights.** On a complete and second countable space of increments, if at
-  every zero `(x, c)` in a set `U'` the universal operator is onto and the derivative of the
-  perturbed section is Fredholm, of index below the regularity of the sections, then for weights
+  every zero `(x, c)` in a set `U'` the universal operator is onto and the derivative at `x` of the
+  conformal Floer section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is Fredholm, of index
+  below the regularity of the sections, then for weights
   in a residual, hence dense, subset of `ℝᴺ` every zero in `U'` is regular
   (`mem_residual_setOf_forall_surjective_fderiv_floerConformalSection_of_contDiff`, in the
   namespace `TauCeti.SymplecticForm`, and
@@ -161,15 +165,6 @@ theorem perturbedFloerConformalSection_apply (x : X) (c : ι → ℝ) :
 theorem perturbedFloerConformalSection_zero :
     ω.perturbedFloerConformalSection ρ e J Ks Kt δK w d 0 = 0 := by
   simp [perturbedFloerConformalSection]
-
-/-- For the flat weight `ρ = 1`, the perturbed conformal Floer section is the perturbed Floer
-section `TauCeti.SymplecticForm.perturbedFloerSection`. -/
-@[simp]
-theorem perturbedFloerConformalSection_one :
-    ω.perturbedFloerConformalSection (fun _ ↦ 1) e J Ks Kt δK w d =
-      ω.perturbedFloerSection e J Ks Kt δK w d := by
-  ext1 ⟨x, c⟩
-  rw [perturbedFloerConformalSection_apply, perturbedFloerSection_apply, floerConformalSection_one]
 
 /-- The perturbed zeroth-order term, as an identity of functions. -/
 private theorem floerConformalZerothOrder_add_sum_mul_eq
@@ -677,38 +672,21 @@ theorem hasStrictFDerivAt_perturbedFloerConformalSection_zero (hρ : HasBoundedG
   have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
   have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
   have hρm := hρ.isWeight.aemeasurable
-  -- The section is `C¹`, so its derivative at `0` is strict.
-  refine (contDiff_perturbedFloerConformalSection he hU hJc hGc hGsc hJ'c hG'c hGs'c hρm hw hwB
-    hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK).contDiffAt.hasStrictFDerivAt ?_
-      one_ne_zero
-  have h0 : (0 : W1p V U ρ p × (ι → ℝ)).1 = 0 := rfl
-  have hS : HasFDerivAt (fun xc : W1p V U ρ p × (ι → ℝ) ↦
-      ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w xc.1)
-      ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp (ContinuousLinearMap.fst ℝ _ _)) 0 := by
-    refine HasFDerivAt.comp (0 : W1p V U ρ p × (ι → ℝ)) ?_ hasFDerivAt_fst
-    rw [h0]
-    exact (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ
-      hJ'K hJ'u hG hG'K hG'u hXs hXt).hasFDerivAt
   -- The coefficient `Sᵢ - S + dᵢ` of the weight `cᵢ` is `C¹` and takes the value `dᵢ` at `0`.
   have hS₀ := contDiff_floerConformalSection he hU hJc hGc hJ'c hG'c hρm hw hwB hJC hJ hJ'K hJ'u
     hG hG'K hG'u
-  have hTd (i : ι) : ContDiff ℝ 1 fun x ↦
+  have hT (i : ι) : ContDiff ℝ 1 fun x ↦
       ω.floerConformalSection ρ (continuousValue p hρ) J (fun z y ↦ Ks z y + δK i z y) Kt w x -
         ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x + d i := by
     have := contDiff_floerConformalSection he hU hJc (hGsc i) hJ'c (hGs'c i) hρm hw hwB hJC hJ
       hJ'K hJ'u (hGs i) (hGs'K i) (hGs'u i)
     fun_prop
-  have hT (i : ι) := (((ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).comp
-    (ContinuousLinearMap.snd ℝ (W1p V U ρ p) (ι → ℝ))).hasFDerivAt (x := 0)).smul
-      (((hTd i).differentiable one_ne_zero ((0 : W1p V U ρ p × (ι → ℝ)).1)).hasFDerivAt.comp
-        (0 : W1p V U ρ p × (ι → ℝ)) hasFDerivAt_fst)
   rw [perturbedFloerConformalSection_eq_fun he hU hJc hGc hGsc hρm hw hwB hJC hJ hJ'K hG hG'K hGs
     hGs'K hKs hδK]
-  convert hS.add (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ hT i) using 1
-  · funext xc
-    simp
-  · refine ContinuousLinearMap.ext fun ⟨h, k⟩ ↦ ?_
-    simp [Fintype.linearCombination_apply]
+  convert (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ
+    hJ'K hJ'u hG hG'K hG'u hXs hXt).add_sum_smul_snd 0 fun i ↦
+      (hT i).hasStrictFDerivAt one_ne_zero using 1
+  simp
 
 /-- **Local parametric transversality for every index.** Let `2 < p < ∞`, let `ρ` have bounded
 geometry on `U`, and let the data satisfy the hypotheses of
@@ -756,42 +734,23 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
         ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d (x, c) = 0 →
           c ∉ N → Surjective (fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
-  set f := ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d
-  set D := ω.floerConformalW1pOperator U ρ p J Ks Kt w
-  set T : (ι → ℝ) →L[ℝ] Lp V p (areaMeasure U ρ) :=
-    (Fintype.linearCombination ℝ d).toContinuousLinearMap
   have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
   have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
-  have hf : ContDiff ℝ n f := contDiff_perturbedFloerConformalSection_of_contDiff he hU hJc hGc
-    hGsc hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
-  have hf0 : fderiv ℝ f 0 = D.coprod T :=
+  have hf : ContDiff ℝ n
+      (ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d) :=
+    contDiff_perturbedFloerConformalSection_of_contDiff he hU hJc hGc hGsc
+      hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
+  -- The universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ` at `(0, 0)` is onto.
+  obtain ⟨U', hU', N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
+    perturbedFloerConformalSection_zero hf.contDiffAt
     (hasStrictFDerivAt_perturbedFloerConformalSection_zero hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c
-      hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs
-      hXt).hasFDerivAt.fderiv
-  have hinl : (D.coprod T).comp (ContinuousLinearMap.inl ℝ (W1p V U ρ p) (ι → ℝ)) = D := by
-    ext h : 1
-    simp
-  -- The universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ` is onto.
-  have hsurj : Surjective (D.coprod T) := by
-    refine (LinearMap.range_eq_top (f := (D.coprod T).toLinearMap)).1 ?_
-    rwa [ContinuousLinearMap.coe_coprod, LinearMap.range_coprod,
-      LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]
-  -- Smale's threshold: the section is `Cⁿ` with `n > max (index D_w, 0)`.
-  have hn : (((((fderiv ℝ f ((⟨0, perturbedFloerConformalSection_zero⟩ : {z | f z = 0}) :
-      W1p V U ρ p × (ι → ℝ))).comp (ContinuousLinearMap.inl ℝ (W1p V U ρ p) (ι → ℝ))).index.toNat +
-        1 : ℕ) : WithTop ℕ∞) ≤ n) := by
-    simp only [hf0, hinl]
-    exact_mod_cast hind
-  obtain ⟨Q, hQ, N, hN, hQN⟩ := exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl
-    (⟨0, perturbedFloerConformalSection_zero⟩ : {z | f z = 0}) hf.contDiffAt
-    (by simpa [hf0, hinl] using hFred) (by simpa [hf0] using hsurj) hn
-  obtain ⟨U', hU', hU'Q⟩ := (mem_nhds_subtype _ _ _).1 hQ
+      hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt hFred
+    (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hind
   refine ⟨U', hU', N, hN, fun x c hxc hzero hcN ↦ ?_⟩
-  by_contra hns
-  refine hcN (hQN ⟨(x, c), hzero⟩ (hU'Q hxc) fun hs ↦ hns ?_)
-  -- The derivative of `f` in the increment at `(x, c)` is that of the perturbed section.
-  rwa [← fderiv_perturbedFloerConformalSection_comp_inl
+  -- The derivative of the section in the increment at `(x, c)` is that of the perturbed data.
+  rw [← fderiv_perturbedFloerConformalSection_comp_inl
     (hf.differentiable (by exact_mod_cast (Nat.zero_lt_of_lt hind).ne') (x, c))]
+  exact hreg x c hxc hzero hcN
 
 /-- **Local parametric transversality for index at most `0`.** Let `2 < p < ∞`, let `ρ` have
 bounded geometry on `U`, and let the data satisfy the hypotheses of
