@@ -71,11 +71,11 @@ theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
     bracket A (generator A a m) (generator A b k) =
       -bracket A (generator A b k) (generator A a m) := by
   classical
-  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset {(a, b), (b, a)} Prod.fst Prod.snd
+  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset_nat {(a, b), (b, a)} Prod.fst Prod.snd
   have ha (i : ℕ) (hi : N ≤ i) : ((A.field a)[[(i : ℤ)]]) b = 0 :=
-    hN (a, b) (by simp) i (by exact_mod_cast hi)
+    hN (a, b) (by simp) i hi
   have hb (i : ℕ) (hi : N ≤ i) : ((A.field b)[[(i : ℤ)]]) a = 0 :=
-    hN (b, a) (by simp) i (by exact_mod_cast hi)
+    hN (b, a) (by simp) i hi
   rw [bracket_generator_eq_sum A a b m k ha]
   trans ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, skewPair A a b m k (i, j)
   · refine Finset.sum_congr rfl fun i _ ↦ ?_

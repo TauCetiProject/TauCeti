@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Basic
 import Mathlib.RingTheory.Binomial
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # The finite Borcherds bracket on the mode space
@@ -83,13 +84,9 @@ private theorem level_support_finite (A : FormalVertexAxioms 𝕜 V)
     intro i hi
     exact hi (map_zero _)
   | add g h hg hh =>
-    refine (hg.union hh).subset ?_
-    intro i hi
-    rw [Function.mem_support] at hi
-    by_contra hzero
-    rw [Set.mem_union, not_or, Function.mem_support, not_not,
-      Function.mem_support, not_not] at hzero
-    exact hi (by rw [map_add, hzero.1, hzero.2, add_zero])
+    exact (hg.union hh).subset (by
+      simpa only [map_add] using
+        Function.support_add (fun i ↦ level A m i a g) (fun i ↦ level A m i a h))
   | single k b =>
     obtain ⟨N, hN⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
     refine (Set.finite_Iio N).subset (Function.support_subset_iff'.mpr ?_)
@@ -160,10 +157,7 @@ theorem rawBracket_single_eq_sum (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a 
       ∑ i ∈ Finset.range N, Ring.choose (m : 𝕜) i •
         Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
   rw [rawBracket_single]
-  refine finsum_eq_sum_of_support_subset _ ?_
-  rw [Function.support_subset_iff']
-  intro i hi
-  rw [Finset.coe_range, Set.mem_Iio, not_lt] at hi
-  rw [hN i hi, Finsupp.single_zero, smul_zero]
+  exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
+    simp only [hN i hi, Finsupp.single_zero, smul_zero]
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

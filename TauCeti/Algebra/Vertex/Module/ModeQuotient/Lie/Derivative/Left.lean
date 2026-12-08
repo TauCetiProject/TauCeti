@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.LoopBracket
-import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.Algebra.Vertex.Truncation
 
 /-!
@@ -40,29 +40,21 @@ private theorem translated_sum (A : FormalVertexAxioms 𝕜 V)
     rw [A.ncoeff_field_translation, LinearMap.smul_apply,
       ← Int.cast_smul_eq_zsmul 𝕜, Int.cast_neg, Int.cast_natCast]
   rw [Finset.sum_congr rfl (fun i _ ↦ by rw [ht i])]
-  rw [Finset.sum_range_succ' (fun i ↦ Ring.choose (m : 𝕜) i •
-    Finsupp.single (m + k - i) (-(i : 𝕜) • ((A.field a)[[(i : ℤ) - 1]]) b)) N]
-  simp only [Nat.cast_zero, neg_zero, zero_smul, Finsupp.single_zero, smul_zero, add_zero]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h₁ : m + k - ((i : ℤ) + 1) = m + k - i - 1 := by ring
-  have h₂ : (i : ℤ) + 1 - 1 = i := by ring
-  rw [Finsupp.smul_single, smul_smul, Finsupp.smul_single]
-  push_cast
-  rw [h₁, h₂]
-  congr 2
-  ring
+  simpa only [neg_smul, Finsupp.single_neg, smul_neg, Finset.sum_neg_distrib] using
+    congrArg Neg.neg (TauCeti.Ring.sum_range_choose_smul_single_nat_mul_shift
+      m k (fun i ↦ ((A.field a)[[i]]) b) N)
 
 /-- A derivative generator brackets to zero from the left, already on the raw mode space. -/
 theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms 𝕜 V)
     (m k : ℤ) (a b : V) :
     rawBracket A (A.modeDerivation (Finsupp.single m a)) (Finsupp.single k b) = 0 := by
   classical
-  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset
+  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset_nat
     {(a, b), (A.translation a, b)} Prod.fst Prod.snd
   have hb (i : ℕ) (hi : N ≤ i) : ((A.field a)[[(i : ℤ)]]) b = 0 :=
-    hN (a, b) (by simp) i (by exact_mod_cast hi)
+    hN (a, b) (by simp) i hi
   have ht (i : ℕ) (hi : N ≤ i) : ((A.field (A.translation a))[[(i : ℤ)]]) b = 0 :=
-    hN (A.translation a, b) (by simp) i (by exact_mod_cast hi)
+    hN (A.translation a, b) (by simp) i hi
   rw [A.modeDerivation_single, map_add, LinearMap.add_apply, map_smul,
     LinearMap.smul_apply,
     rawBracket_single_eq_sum A m k (A.translation a) b (N := N + 1)

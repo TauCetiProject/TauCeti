@@ -44,7 +44,7 @@ theorem action_bracket_generator (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModu
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Int.cast_smul_eq_zsmul 𝕜]
   congr 1
-  exact (Ring.map_choose (Int.castRingHom 𝕜) m i).symm
+  exact TauCeti.Ring.choose_intCast m i
 
 /-- Every actual weak-module mode action preserves the quotient bracket on all classes. -/
 theorem action_bracket (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M)

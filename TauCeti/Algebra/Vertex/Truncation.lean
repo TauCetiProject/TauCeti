@@ -53,6 +53,12 @@ theorem exists_product_cutoff_finset {ι : Type*} (s : Finset ι) (a b : ι → 
   refine ⟨s.sup N, fun i hi n hn ↦ hN i n ?_⟩
   exact le_trans (by exact_mod_cast Finset.le_sup (f := N) hi) hn
 
+/-- A finite state-product family has one cutoff on its nonnegative coefficient indices. -/
+theorem exists_product_cutoff_finset_nat {ι : Type*} (s : Finset ι) (a b : ι → V) :
+    ∃ N : ℕ, ∀ i ∈ s, ∀ n : ℕ, N ≤ n → ((A.field (a i))[[(n : ℤ)]]) (b i) = 0 := by
+  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset s a b
+  exact ⟨N, fun i hi n hn ↦ hN i hi n (by exact_mod_cast hn)⟩
+
 /-- A nested product has a joint cutoff in its two nonnegative state-mode indices. -/
 theorem exists_nested_product_cutoff (a b c : V) :
     ∃ N : ℕ, ∀ i j : ℕ, N ≤ i ∨ N ≤ j →

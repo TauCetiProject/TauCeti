@@ -112,12 +112,9 @@ private theorem generator_jacobi_finite (A : FormalVertexAxioms 𝕜 V)
   simp_rw [← Finset.sum_add_distrib]
   rw [← Finset.sum_sub_distrib]
   simp_rw [← Finset.sum_sub_distrib]
-  -- The three finite sums combine pointwise into the displayed Leibniz defect.
-  change (∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-    jacobiDefectPair A a b c m k l (i, j)) = 0
-  rw [← Finset.sum_product]
-  exact jacobiDefectPair_rectangle A a b c m k l N
-    (jacobiDefectPair_zero A a b c m k l hL hM hR)
+  simpa only [jacobiDefectPair, Finset.sum_product] using
+    jacobiDefectPair_rectangle A a b c m k l N
+      (jacobiDefectPair_zero A a b c m k l hL hM hR)
 
 /-- The Leibniz form of the mode-bracket Jacobi identity on generators. -/
 theorem bracket_generator_leibniz (A : FormalVertexAxioms 𝕜 V)
@@ -129,16 +126,16 @@ theorem bracket_generator_leibniz (A : FormalVertexAxioms 𝕜 V)
   obtain ⟨P, hP⟩ := A.exists_nested_product_cutoff a b c
   obtain ⟨Q, hQ⟩ := A.exists_iterated_product_cutoff a b c
   obtain ⟨S, hS⟩ := A.exists_nested_product_cutoff b a c
-  obtain ⟨U, hU⟩ := A.exists_product_cutoff_finset {(b, c), (a, b), (a, c)} Prod.fst Prod.snd
+  obtain ⟨U, hU⟩ := A.exists_product_cutoff_finset_nat {(b, c), (a, b), (a, c)} Prod.fst Prod.snd
   let N := max (max P Q) (max S U)
   have hP' : P ≤ N := by dsimp [N]; omega
   have hQ' : Q ≤ N := by dsimp [N]; omega
   have hS' : S ≤ N := by dsimp [N]; omega
   have hU' : U ≤ N := by dsimp [N]; omega
   apply generator_jacobi_finite A a b c m k l N
-  · exact fun j hj ↦ hU (b, c) (by simp) j (by exact_mod_cast le_trans hU' hj)
-  · exact fun i hi ↦ hU (a, b) (by simp) i (by exact_mod_cast le_trans hU' hi)
-  · exact fun i hi ↦ hU (a, c) (by simp) i (by exact_mod_cast le_trans hU' hi)
+  · exact fun j hj ↦ hU (b, c) (by simp) j (le_trans hU' hj)
+  · exact fun i hi ↦ hU (a, b) (by simp) i (le_trans hU' hi)
+  · exact fun i hi ↦ hU (a, c) (by simp) i (le_trans hU' hi)
   · exact fun i j hij ↦ hP i j (Or.imp (le_trans hP') (le_trans hP') hij)
   · exact fun i j hij ↦ hQ i j (Or.imp (le_trans hQ') (le_trans hQ') hij)
   · exact fun i j hij ↦ hS j i (Or.imp (le_trans hS') (le_trans hS') hij.symm)

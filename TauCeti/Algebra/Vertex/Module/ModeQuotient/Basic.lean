@@ -148,8 +148,12 @@ theorem generator_translation_pow (A : FormalVertexAxioms 𝕜 V) (a : V) (n : �
   induction j generalizing n with
   | zero => simp
   | succ j ih =>
-    rw [pow_succ', mul_apply_eq_comp, generator_translation, ih (n - 1), smul_smul,
-      show n - 1 - (j : ℤ) = n - ((j + 1 : ℕ) : ℤ) by push_cast; ring]
+    rw [pow_succ', mul_apply_eq_comp, generator_translation, ih (n - 1), smul_smul]
+    -- Both generators use the same loop index after the natural successor cast.
+    have hindex : n - 1 - (j : ℤ) = n - ((j + 1 : ℕ) : ℤ) := by
+      rw [Nat.cast_add, Nat.cast_one]
+      omega
+    rw [hindex]
     congr 1
     have hc : ((j : 𝕜) + 1) * Ring.choose (n : 𝕜) (j + 1) =
         (n : 𝕜) * Ring.choose ((n : 𝕜) - 1) j := by

@@ -33,12 +33,18 @@ private theorem generator_commutator_depth (A : FormalVertexAxioms 𝕜 V)
       generator A (((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c)) d =
         ∑ t ∈ Finset.range (s + 1), Ring.choose (i : 𝕜) t •
           generator A (((A.field (((A.field a)[[(t : ℤ)]]) b))[[s - (t : ℤ)]]) c) d := by
-  rw [generator_commutator]
+  obtain ⟨P, hP⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
+  have hN : ∀ t : ℕ, max P (s + 1) ≤ t → ((A.field a)[[(t : ℤ)]]) b = 0 :=
+    fun t ht ↦ hP t (by exact_mod_cast le_trans (le_max_left P (s + 1)) ht)
+  rw [generator_commutator A a b c i j d hN]
   have hs : (i : ℤ) + (j : ℤ) = s := by exact_mod_cast hij
   simp only [hs, Int.cast_natCast]
-  apply TauCeti.finsum_eq_sum_range_of_forall_eq_zero
-  intro t ht
-  have hit : i < t := by omega
+  symm
+  apply Finset.sum_subset (Finset.range_mono (le_max_right P (s + 1)))
+  intro t _ ht
+  have hit : i < t := by
+    have hst : s + 1 ≤ t := by simpa only [Finset.mem_range, not_lt] using ht
+    omega
   rw [Ring.choose_natCast, Nat.choose_eq_zero_of_lt hit, Nat.cast_zero, zero_smul]
 
 /-- Every total OPE-depth slice satisfies the mode Jacobi identity, at a common mode degree. -/

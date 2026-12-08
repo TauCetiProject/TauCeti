@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Derivative.Left
-import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.Algebra.Vertex.Truncation
 
 /-!
@@ -64,16 +64,8 @@ private theorem translated_right_sum (A : FormalVertexAxioms 𝕜 V)
   simp_rw [ht, Finsupp.single_add, smul_add]
   rw [Finset.sum_add_distrib]
   congr 1
-  rw [Finset.sum_range_succ' (fun i ↦ Ring.choose (m : 𝕜) i •
-    Finsupp.single (m + k - i) ((i : 𝕜) • ((A.field a)[[(i : ℤ) - 1]]) b)) N]
-  simp only [Nat.cast_zero, zero_smul, Finsupp.single_zero, smul_zero, add_zero]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Finsupp.smul_single, smul_smul]
-  push_cast
-  rw [show m + k - ((i : ℤ) + 1) = m + k - i - 1 by ring,
-    show (i : ℤ) + 1 - 1 = i by ring]
-  congr 2
-  ring
+  exact TauCeti.Ring.sum_range_choose_smul_single_nat_mul_shift
+    m k (fun i ↦ ((A.field a)[[i]]) b) N
 
 /-- Right differentiation commutes with the raw bracket on two mode generators. -/
 theorem rawBracket_single_modeDerivation_right (A : FormalVertexAxioms 𝕜 V)
@@ -81,12 +73,12 @@ theorem rawBracket_single_modeDerivation_right (A : FormalVertexAxioms 𝕜 V)
     rawBracket A (Finsupp.single m a) (A.modeDerivation (Finsupp.single k b)) =
       A.modeDerivation (rawBracket A (Finsupp.single m a) (Finsupp.single k b)) := by
   classical
-  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset
+  obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset_nat
     {(a, b), (a, A.translation b)} Prod.fst Prod.snd
   have hb (i : ℕ) (hi : N ≤ i) : ((A.field a)[[(i : ℤ)]]) b = 0 :=
-    hN (a, b) (by simp) i (by exact_mod_cast hi)
+    hN (a, b) (by simp) i hi
   have ht (i : ℕ) (hi : N ≤ i) : ((A.field a)[[(i : ℤ)]]) (A.translation b) = 0 :=
-    hN (a, A.translation b) (by simp) i (by exact_mod_cast hi)
+    hN (a, A.translation b) (by simp) i hi
   rw [A.modeDerivation_single, map_add, map_smul,
     rawBracket_single_eq_sum A m k a (A.translation b) (N := N + 1)
       (fun i hi ↦ ht i (by omega)),

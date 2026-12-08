@@ -6,6 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.RingTheory.Binomial
+public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Signed and subset-weighted binomial convolutions
@@ -85,6 +86,26 @@ theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht 
     ← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j ↦ _root_.Ring.choose (m - t) i * _root_.Ring.choose k j) (s - t)]
   rw [← _root_.Ring.add_choose_eq (s - t) (Commute.all (m - t) k)]
+  congr 2
+  ring
+
+/-- Shift the finite binomial-weighted derivative sum by one, including its zero endpoint. -/
+theorem sum_range_choose_smul_single_nat_mul_shift
+    {V : Type*} [AddCommGroup V] [Module R V]
+    (m k : ℤ) (f : ℤ → V) (N : ℕ) :
+    (∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
+      Finsupp.single (m + k - i) ((i : R) • f ((i : ℤ) - 1))) =
+      ∑ i ∈ Finset.range N,
+        (((i : R) + 1) * _root_.Ring.choose (m : R) (i + 1)) •
+          Finsupp.single (m + k - i - 1) (f (i : ℤ)) := by
+  classical
+  rw [Finset.sum_range_succ' (fun i ↦ _root_.Ring.choose (m : R) i •
+    Finsupp.single (m + k - i) ((i : R) • f ((i : ℤ) - 1))) N]
+  simp only [Nat.cast_zero, zero_smul, Finsupp.single_zero, smul_zero, add_zero]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Finsupp.smul_single, smul_smul]
+  push_cast
+  rw [sub_add_eq_sub_sub, add_sub_cancel_right]
   congr 2
   ring
 
