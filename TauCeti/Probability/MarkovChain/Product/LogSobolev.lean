@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Entropy.Pi
-public import TauCeti.Probability.MarkovChain.DirichletForm
+public import TauCeti.Probability.MarkovChain.LogSobolev
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -15,6 +15,8 @@ import TauCeti.MeasureTheory.Integral.Pi
 The Dirichlet form of a weighted coordinate update on a finite product is the weighted sum of
 the mean Dirichlet forms of its coordinate sections. Entropy subadditivity then transports
 the section inequalities to the product. Testing a function of one coordinate gives the converse.
+So when no factor law is a point mass, the logarithmic Sobolev constant of the coordinate kernel
+is the least of the rate-scaled factor constants.
 
 ## References
 
@@ -199,5 +201,44 @@ theorem forall_mul_entropy_sq_le_dirichletForm_coordinateKernel_iff (w : ι → 
   have hg := h (fun x ↦ g (x i))
   rw [he, dirichletForm_coordinateKernel_comp_eval] at hg
   exact hg
+
+/-- Under a product of probability measures none of which is a point mass, the logarithmic
+Sobolev constant of the coordinate kernel is the least of the rate-scaled factor constants
+`w i * α i`. For an empty index type both sides are zero. -/
+theorem logSobolevConstant_coordinateKernel (w : ι → ℝ≥0)
+    (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)]
+    (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)]
+    (hπ : ∀ i x, (π i).real {x} < 1) :
+    (coordinateKernel w κ).logSobolevConstant (Measure.pi π) =
+      ⨅ i, (w i : ℝ) * (κ i).logSobolevConstant (π i) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Real.iInf_of_isEmpty, logSobolevConstant_eq_zero_of_subsingleton]
+  have hent (i : ι) (g : T i → ℝ) :
+      (Measure.pi π).entropy (fun x ↦ g (x i) ^ 2) = (π i).entropy (fun y ↦ g y ^ 2) :=
+    (measurePreserving_eval π i).entropy_comp
+      (measurable_of_finite (fun a ↦ g a ^ 2)).aemeasurable
+  have hex (i : ι) := (π i).exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one (hπ i)
+  refine le_antisymm (le_ciInf fun i ↦ ?_) ?_
+  · -- Functions of coordinate `i` alone bound the product constant by `w i * α i`.
+    rw [logSobolevConstant_def (κ i), ← smul_eq_mul, ← Real.sInf_smul_of_nonneg (w i).coe_nonneg]
+    obtain ⟨g, hg⟩ := hex i
+    refine le_csInf ⟨_, Set.smul_mem_smul_set ⟨g, hg, rfl⟩⟩ ?_
+    rintro _ ⟨_, ⟨g, hg, rfl⟩, rfl⟩
+    have h := (coordinateKernel w κ).logSobolevConstant_le_dirichletForm_div_entropy_sq
+      (Measure.pi π) (f := fun x ↦ g (x i)) (by rwa [hent])
+    rwa [hent, dirichletForm_coordinateKernel_comp_eval, mul_div_assoc] at h
+  · -- The least rate-scaled factor constant satisfies every coordinate inequality.
+    obtain ⟨i⟩ := hι
+    obtain ⟨g, hg⟩ := hex i
+    refine le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm _ _
+      ⟨fun x ↦ g (x i), by rwa [hent]⟩ (mul_entropy_sq_le_dirichletForm_coordinateKernel w κ π
+        fun j g ↦ ?_)
+    calc _ ≤ (w j : ℝ) * (κ j).logSobolevConstant (π j) * (π j).entropy (fun x ↦ g x ^ 2) :=
+          mul_le_mul_of_nonneg_right (ciInf_le (Set.finite_range _).bddBelow j)
+            ((π j).entropy_sq_nonneg_finite g)
+      _ ≤ _ := by
+          rw [mul_assoc]
+          exact mul_le_mul_of_nonneg_left
+            ((κ j).logSobolevConstant_mul_entropy_sq_le_dirichletForm (π j) g) (w j).coe_nonneg
 
 end ProbabilityTheory.Kernel
