@@ -83,7 +83,7 @@ private theorem bounded_apply (P : ProjValMeasure X H) (b : BoundedBorelFunction
     b.measurable (Filter.Eventually.of_forall fun _ => rfl)
 
 /-- The full natural domain of an unbounded integral after a bounded integral. -/
-@[simp] theorem integral_apply_mem_spectralIntegral_domain_iff (P : ProjValMeasure X H)
+@[simp↓] theorem integral_apply_mem_spectralIntegral_domain_iff (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (b : BoundedBorelFunction X) (x : H) :
     P.integral b x ∈ (P.spectralIntegral f hf).domain ↔
       x ∈ (P.spectralIntegral (f * (b : X → ℂ)) (hf.mul b.measurable)).domain := by
