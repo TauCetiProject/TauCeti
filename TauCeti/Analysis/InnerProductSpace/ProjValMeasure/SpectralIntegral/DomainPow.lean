@@ -152,7 +152,7 @@ theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
     exact hpow n _
   · have hC : {t : X | ‖f t‖ ≤ M} = ∅ := by
       ext t
-      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       exact fun ht => hM ((norm_nonneg (f t)).trans ht)
     rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
     simp [hC, P.proj_empty]
