@@ -31,8 +31,8 @@ reduction of `F_a` modulo `p` is `(X - r) ^ 2 g` with `g` squarefree and `g(r) �
 (`Polynomial.dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`). The value at `r` of
 the reduction of `B_b` is equidistributed, so `p ^ n - p ^ (n - 1)` of the `p ^ n` tuples `b`
 qualify (`TauCeti.Polynomial.ncard_monic_eval_ne`). The residue polynomials `(X - r) ^ 2 g` number
-`p s'_(n-2)` (`Polynomial.ncard_X_sub_C_sq_mul_monicSquarefree`), where `s'_m` counts the monic
-squarefree polynomials of degree `m` over `𝔽_p` with nonzero constant term, and
+`p s'_(n-2)` (`Polynomial.ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree`), where `s'_m`
+counts the monic squarefree polynomials of degree `m` over `𝔽_p` with nonzero constant term, and
 `(p + 1) s'_m = (p - 1) (p ^ m - (-1) ^ m)` for `m ≥ 1`
 (`Polynomial.natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero`).
 
@@ -172,27 +172,6 @@ private theorem natCard_valuation_one (hp2 : p ≠ 2) {n : ℕ} (hn : 1 ≤ n) :
           Polynomial.ncard_setOf_monic_natDegree_eq_and S, Nat.card_eq_fintype_card,
           Fintype.card_subtype]
 
-/-- The monic polynomials of degree `m + 2` on the single-double-root stratum are the products
-`(X - r) ^ 2 g` with `g` monic squarefree of degree `m` and `g(r) ≠ 0`. -/
-private theorem setOf_monic_natDegree_stratum_eq (m : ℕ) :
-    {F : (ZMod p)[X] | F.Monic ∧ F.natDegree = m + 2 ∧ ∃ (r : ZMod p) (g : (ZMod p)[X]),
-        g.Monic ∧ Squarefree g ∧ g.eval r ≠ 0 ∧ F = (X - C r) ^ 2 * g} =
-      {F | ∃ (r : ZMod p) (g : (ZMod p)[X]), g ∈ monicSquarefreePolysOfDegree (ZMod p) m ∧
-        g.eval r ≠ 0 ∧ F = (X - C r) ^ 2 * g} := by
-  ext F
-  simp only [Set.mem_ofPred_eq, mem_monicSquarefreePolysOfDegree_iff]
-  constructor
-  · rintro ⟨-, hd, r, g, hg, hs, hr, rfl⟩
-    refine ⟨r, g, ⟨hg, hs, ?_⟩, hr, rfl⟩
-    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-      natDegree_X_sub_C] at hd
-    omega
-  · rintro ⟨r, g, ⟨hg, hs, hd⟩, hr, rfl⟩
-    refine ⟨((monic_X_sub_C r).pow 2).mul hg, ?_, r, g, hg, hs, hr, rfl⟩
-    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-      natDegree_X_sub_C, hd]
-    ring
-
 end Count
 
 /-- **The valuation-one proportion.** For an odd prime `p` and `n ≥ 3`, a proportion
@@ -206,8 +185,7 @@ theorem monicProportion_one_eq_of_three_le {n : ℕ} (hn : 3 ≤ n) {p : ℕ+} (
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   -- The count is `p s'_(m+1) (p ^ (m+3) - p ^ (m+2))`, with `(p + 1) s'_(m+1)` known.
   have hcount := natCard_valuation_one (p := (p : ℕ)) hp2 (n := m + 1 + 2) (by omega)
-  rw [setOf_monic_natDegree_stratum_eq, ncard_X_sub_C_sq_mul_monicSquarefree,
-    Nat.card_zmod] at hcount
+  rw [ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree, Nat.card_zmod] at hcount
   have hs := natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero (ZMod (p : ℕ)) m
   rw [Nat.card_zmod] at hs
   generalize {g ∈ monicSquarefreePolysOfDegree (ZMod (p : ℕ)) (m + 1) | g.eval 0 ≠ 0}.ncard = s
@@ -220,9 +198,7 @@ theorem monicProportion_one_eq_of_three_le {n : ℕ} (hn : 3 ≤ n) {p : ℕ+} (
   have hzpow : (-(p : ℝ)) ^ (2 - ((m + 1 + 2 : ℕ) : ℤ)) =
       (-1) ^ (m + 1) * ((p : ℝ) ^ (m + 1))⁻¹ := by
     rw [show (2 : ℤ) - ((m + 1 + 2 : ℕ) : ℤ) = -((m + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg,
-      zpow_natCast, neg_pow]
-    field_simp
-    rw [pow_right_comm, neg_one_sq, one_pow]
+      zpow_natCast, neg_pow, mul_inv, ← inv_pow, inv_neg_one]
   rw [show m + 3 = m + 1 + 2 by ring, monicProportion_def, hzpow, show (1 : ℕ) + 1 = 2 from rfl,
     pow_one, hcount]
   push_cast [Nat.cast_sub hle]

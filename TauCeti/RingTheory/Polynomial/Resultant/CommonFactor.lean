@@ -135,7 +135,7 @@ theorem pow_natDegree_dvd_resultant {f g Φ a b : R[X]} {m n : ℕ} {t : R} (hΦ
     (hfa : C t ∣ f - Φ * a) (hgb : C t ∣ g - Φ * b) :
     t ^ Φ.natDegree ∣ resultant f g m n := by
   nontriviality R
-  rw [resultant, sylvester_eq_of_coeff_X_pow_mul hf hg]
+  rw [resultant, sylvester_eq_coeff_X_pow_mul hf hg]
   -- `X ^ a * p` with `deg p ≤ d` and `a + d < m + n` has degree less than `m + n`.
   have hdeg {p : R[X]} {a d : ℕ} (hp : p.natDegree ≤ d) (h : a + d < m + n) :
       (X ^ a * p).degree < ((m + n : ℕ) : WithBot ℕ) :=
@@ -154,31 +154,12 @@ theorem pow_natDegree_dvd_resultant {f g Φ a b : R[X]} {m n : ℕ} {t : R} (hΦ
       refine C_dvd_modByMonic_of_dvd_sub_mul (a := X ^ (j : ℕ) * a) hΦ ?_
       simpa [mul_sub, mul_left_comm] using hfa.mul_left (X ^ (j : ℕ))
 
-/-- If a monic `f` is a multiple of a monic `Φ` modulo `t`, then either `t` is a unit or `Φ` has
-degree at most that of `f`. -/
-private theorem isUnit_or_natDegree_le_of_C_dvd {f Φ a : R[X]} {t : R} (hf : f.Monic)
-    (hΦ : Φ.Monic) (hfa : C t ∣ f - Φ * a) : IsUnit t ∨ Φ.natDegree ≤ f.natDegree := by
-  by_cases ht : Ideal.span {t} = ⊤
-  · exact .inl (Ideal.span_singleton_eq_top.mp ht)
-  refine .inr ?_
-  have : Nontrivial (R ⧸ Ideal.span {t}) := Ideal.Quotient.nontrivial_iff.mpr ht
-  set φ := Ideal.Quotient.mk (Ideal.span {t})
-  have hφt : φ t = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self t)
-  have hmap : f.map φ = Φ.map φ * a.map φ := by
-    obtain ⟨s, hs⟩ := hfa
-    have h0 : (f - Φ * a).map φ = 0 := by rw [hs, Polynomial.map_mul, map_C, hφt, C_0, zero_mul]
-    rwa [Polynomial.map_sub, Polynomial.map_mul, sub_eq_zero] at h0
-  have ha : a.map φ ≠ 0 := fun h ↦ (hf.map φ).ne_zero (by rw [hmap, h, mul_zero])
-  have := congrArg natDegree hmap
-  rw [hf.natDegree_map, (hΦ.map φ).natDegree_mul' ha, hΦ.natDegree_map] at this
-  omega
-
 /-- **Discriminants of polynomials with a repeated factor modulo `t`.** Let `f` and `Φ` be monic.
 If `f ≡ Φ a` and `f' ≡ Φ b` modulo `t`, then `t ^ deg Φ` divides the discriminant of `f`. -/
 theorem Monic.pow_natDegree_dvd_discr {f Φ a b : R[X]} {t : R} (hf : f.Monic) (hΦ : Φ.Monic)
     (hfa : C t ∣ f - Φ * a) (hfb : C t ∣ derivative f - Φ * b) :
     t ^ Φ.natDegree ∣ f.discr := by
-  rcases isUnit_or_natDegree_le_of_C_dvd hf hΦ hfa with ht | hk
+  rcases hf.isUnit_or_natDegree_le_of_C_dvd_sub_mul hΦ hfa with ht | hk
   · exact (ht.pow _).dvd
   nontriviality R
   rcases Nat.eq_zero_or_pos f.natDegree with h0 | hpos

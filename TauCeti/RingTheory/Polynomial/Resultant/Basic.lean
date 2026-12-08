@@ -51,7 +51,7 @@ polynomial lifts from the reductions modulo an ideal in the Jacobson radical.
 
 * `Polynomial.sylvester_apply_of_lt`, `Polynomial.sylvester_apply_of_le`: the entries of the
   Sylvester matrix in its first `n` and its last `m` columns.
-* `Polynomial.sylvester_eq_of_coeff_X_pow_mul`: for `deg f ≤ m` and `deg g ≤ n`, the `j`-th column
+* `Polynomial.sylvester_eq_coeff_X_pow_mul`: for `deg f ≤ m` and `deg g ≤ n`, the `j`-th column
   of `sylvester f g m n` is the coefficient vector of `X ^ j g` for `j < m`, and of `X ^ (j - m) f`
   otherwise.
 * `Polynomial.resultant_C_sub_X_right`
@@ -124,30 +124,31 @@ theorem sylvester_apply_of_le (f g : S[X]) {n m : ℕ} (i x : Fin (n + m))
   · exact propext (by omega)
   · congr 1; omega
 
+/-- A Sylvester-matrix entry `p.coeff (i - a)` on the band `a ≤ i ≤ a + d` is the `i`-th
+coefficient of `X ^ a * p` when `deg p ≤ d`. -/
+private theorem ite_coeff_eq_coeff_X_pow_mul {p : S[X]} {a d i : ℕ} (hp : p.natDegree ≤ d) :
+    (if i ∈ Set.Icc a (a + d) then p.coeff (i - a) else 0) = (X ^ a * p).coeff i := by
+  simp only [coeff_X_pow_mul', Set.mem_Icc]
+  split_ifs with h₁ h₂ h₂
+  · rfl
+  · exact absurd h₁.1 h₂
+  · exact (coeff_eq_zero_of_natDegree_lt (p := p) (by omega)).symm
+  · rfl
+
 /-- For `deg f ≤ m` and `deg g ≤ n`, the `j`-th column of the Sylvester matrix `sylvester f g m n`
 is the coefficient vector of `X ^ j g` for `j < m`, and of `X ^ (j - m) f` otherwise. -/
-theorem sylvester_eq_of_coeff_X_pow_mul {f g : S[X]} {m n : ℕ} (hf : f.natDegree ≤ m)
+theorem sylvester_eq_coeff_X_pow_mul {f g : S[X]} {m n : ℕ} (hf : f.natDegree ≤ m)
     (hg : g.natDegree ≤ n) :
     sylvester f g m n = Matrix.of fun (i j : Fin (m + n)) ↦
       (Fin.addCases (fun a ↦ X ^ (a : ℕ) * g) (fun b ↦ X ^ (b : ℕ) * f) j : S[X]).coeff i := by
   ext i j
   induction j using Fin.addCases with
   | left a =>
-    simp only [sylvester, Matrix.of_apply, Fin.addCases_left, Set.mem_Icc, coeff_X_pow_mul']
-    by_cases h₁ : (a : ℕ) ≤ i
-    · by_cases h₂ : (i : ℕ) ≤ a + n
-      · simp [h₁, h₂]
-      · simp only [h₁, h₂, and_false, ite_false, ite_true]
-        exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
-    · simp [h₁]
+    simpa only [sylvester, Matrix.of_apply, Fin.addCases_left] using
+      ite_coeff_eq_coeff_X_pow_mul hg
   | right b =>
-    simp only [sylvester, Matrix.of_apply, Fin.addCases_right, Set.mem_Icc, coeff_X_pow_mul']
-    by_cases h₁ : (b : ℕ) ≤ i
-    · by_cases h₂ : (i : ℕ) ≤ b + m
-      · simp [h₁, h₂]
-      · simp only [h₁, h₂, and_false, ite_false, ite_true]
-        exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
-    · simp [h₁]
+    simpa only [sylvester, Matrix.of_apply, Fin.addCases_right] using
+      ite_coeff_eq_coeff_X_pow_mul hf
 
 /-- The permutation of `Fin (m + n)` reversing each of the blocks `Fin m` and `Fin n`. -/
 private def blockRevPerm (m n : ℕ) : Equiv.Perm (Fin (m + n)) :=

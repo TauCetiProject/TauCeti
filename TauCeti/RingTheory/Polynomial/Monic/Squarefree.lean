@@ -74,6 +74,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
   `g(r) ≠ 0` determines `r` and `g`.
 * `Polynomial.ncard_X_sub_C_sq_mul_monicSquarefree`: over a finite field there are `q s'_m`
   polynomials `(X - r) ^ 2 g` with `g` monic squarefree of degree `m` and `g(r) ≠ 0`.
+* `Polynomial.ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree`: the same count, stated for the
+  monic polynomials of degree `m + 2` of this form.
 -/
 
 public section
@@ -475,6 +477,30 @@ theorem ncard_X_sub_C_sq_mul_monicSquarefree (m : ℕ) :
   rw [himage, hinj.ncard_image, ← Nat.card_coe_set_eq, hT, Nat.card_sigma]
   simp_rw [A, Nat.card_coe_set_eq, ncard_monicSquarefree_eval_ne_zero_eq]
   rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
+
+/-- **Monic polynomials with a single double root.** Over a finite field with `q` elements there
+are `q s'_m` monic polynomials of degree `m + 2` of the form `(X - r) ^ 2 g` with `g` monic
+squarefree and `g(r) ≠ 0`, where `s'_m` counts the monic squarefree polynomials of degree `m` with
+nonzero constant term. -/
+theorem ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree (m : ℕ) :
+    {F : K[X] | F.Monic ∧ F.natDegree = m + 2 ∧ ∃ (r : K) (g : K[X]),
+        g.Monic ∧ Squarefree g ∧ g.eval r ≠ 0 ∧ F = (X - C r) ^ 2 * g}.ncard =
+      Nat.card K * {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard := by
+  rw [← ncard_X_sub_C_sq_mul_monicSquarefree]
+  congr 1
+  ext F
+  simp only [Set.mem_ofPred_eq, mem_monicSquarefreePolysOfDegree_iff]
+  constructor
+  · rintro ⟨-, hd, r, g, hg, hs, hr, rfl⟩
+    refine ⟨r, g, ⟨hg, hs, ?_⟩, hr, rfl⟩
+    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
+      natDegree_X_sub_C] at hd
+    omega
+  · rintro ⟨r, g, ⟨hg, hs, hd⟩, hr, rfl⟩
+    refine ⟨((monic_X_sub_C r).pow 2).mul hg, ?_, r, g, hg, hs, hr, rfl⟩
+    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
+      natDegree_X_sub_C, hd]
+    ring
 
 end FiniteField
 

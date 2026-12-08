@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.RingTheory.Ideal.Quotient.Basic
 
 /-!
 # Divisibility of polynomials with invertible leading coefficient
@@ -19,7 +20,8 @@ particular, if `p` and `q` also agree at an index where `p` has a left-regular c
 
 Over a ring, division by a monic `Φ` of degree `k` sends polynomials of degree less than `k + N`
 to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ` modulo an element
-`t` has remainder divisible by `t`.
+`t` has remainder divisible by `t`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
+has degree at most its degree.
 
 ## Main results
 
@@ -29,6 +31,8 @@ to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ
 * `Polynomial.degree_divByMonic_lt_of_degree_lt`: if `deg q < deg Φ + N` then `deg (q /ₘ Φ) < N`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
   remainder of `q` modulo `Φ`.
+* `Polynomial.Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul`: if a monic `f` satisfies `f ≡ Φ a`
+  modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 -/
 
 public section
@@ -98,6 +102,25 @@ theorem C_dvd_modByMonic_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)
   rw [hq, add_modByMonic, smul_modByMonic, (modByMonic_eq_zero_iff_dvd hΦ).mpr (dvd_mul_right _ _),
     add_zero, smul_eq_C_mul]
   exact dvd_mul_right _ _
+
+/-- If a monic `f` is a multiple of a monic `Φ` modulo `t`, then either `t` is a unit or `Φ` has
+degree at most that of `f`. -/
+theorem Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul {f Φ a : R[X]} {t : R} (hf : f.Monic)
+    (hΦ : Φ.Monic) (hfa : C t ∣ f - Φ * a) : IsUnit t ∨ Φ.natDegree ≤ f.natDegree := by
+  by_cases ht : Ideal.span {t} = ⊤
+  · exact .inl (Ideal.span_singleton_eq_top.mp ht)
+  refine .inr ?_
+  have : Nontrivial (R ⧸ Ideal.span {t}) := Ideal.Quotient.nontrivial_iff.mpr ht
+  set φ := Ideal.Quotient.mk (Ideal.span {t})
+  have hφt : φ t = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self t)
+  have hmap : f.map φ = Φ.map φ * a.map φ := by
+    obtain ⟨s, hs⟩ := hfa
+    have h0 : (f - Φ * a).map φ = 0 := by rw [hs, Polynomial.map_mul, map_C, hφt, C_0, zero_mul]
+    rwa [Polynomial.map_sub, Polynomial.map_mul, sub_eq_zero] at h0
+  have ha : a.map φ ≠ 0 := fun h ↦ (hf.map φ).ne_zero (by rw [hmap, h, mul_zero])
+  have := congrArg natDegree hmap
+  rw [hf.natDegree_map, (hΦ.map φ).natDegree_mul' ha, hΦ.natDegree_map] at this
+  omega
 
 end CommRing
 
