@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.MappingTorus
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
 public import TauCeti.Geometry.Manifold.Instances.KleinBottle
 public import TauCeti.Geometry.Manifold.Instances.Quotient
-import TauCeti.Data.ZMod.Two
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -97,11 +97,12 @@ attribute [local instance] finrank_real_complex_fact'
 /-- **The abelian cover `ℝ × ℝ / 2ℤ` of the Klein bottle**: a type synonym of
 `ℝ × AddCircle 2` carrying the action of `ℤ × ℤ/2` in which `(n, e)` acts by
 `(s, y) ↦ (s + n, (-1)ⁿ y + e)`. -/
-@[expose] def AbelianCover : Type := ℝ × AddCircle (2 : ℝ)
+def AbelianCover : Type := ℝ × AddCircle (2 : ℝ)
 
 namespace AbelianCover
 
-instance : TopologicalSpace AbelianCover := inferInstanceAs (TopologicalSpace (ℝ × AddCircle 2))
+instance : TopologicalSpace AbelianCover :=
+  inferInstanceAs (TopologicalSpace (ℝ × AddCircle (2 : ℝ)))
 
 instance : T2Space AbelianCover := inferInstanceAs (T2Space (ℝ × AddCircle (2 : ℝ)))
 
@@ -165,68 +166,35 @@ theorem continuous_height : Continuous height :=
 
 /-! ### The action of `ℤ × ℤ/2` -/
 
-/-- The class of `1` in `ℤ/2`, read in `ℝ`, is `1`. -/
-private theorem cast_one_zmod_two : ((1 : ZMod 2).cast : ℝ) = 1 := by
-  rw [ZMod.cast_eq_val, ZMod.val_one, Nat.cast_one]
-
-/-- `-1 = 1` in `ℝ / 2ℤ`. -/
-private theorem neg_coe_one : -((1 : ℝ) : AddCircle (2 : ℝ)) = (1 : ℝ) := by
-  rw [← AddCircle.coe_neg, show (-1 : ℝ) = 1 - 2 by norm_num, AddCircle.coe_sub,
-    AddCircle.coe_period, sub_zero]
-
-/-- A sign `±1` fixes the classes `0` and `1` of `ℝ / 2ℤ`, since `-1 = 1` modulo `2`. -/
-private theorem units_smul_coe_cast (u : ℤˣ) (e : ZMod 2) :
-    u • ((e.cast : ℝ) : AddCircle (2 : ℝ)) = (e.cast : ℝ) := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · exact one_smul _ _
-  · rw [Units.neg_smul, one_smul]
-    rcases ZMod.eq_zero_or_eq_one e with rfl | rfl
-    · rw [ZMod.cast_zero, AddCircle.coe_zero, neg_zero]
-    · rw [cast_one_zmod_two, neg_coe_one]
-
-/-- Reading `ℤ/2` in `ℝ / 2ℤ` through `e ↦ e.cast` is additive. -/
-private theorem coe_cast_add (e f : ZMod 2) :
-    (((e + f).cast : ℝ) : AddCircle (2 : ℝ)) = (e.cast : ℝ) + (f.cast : ℝ) := by
-  rcases ZMod.eq_zero_or_eq_one e with rfl | rfl
-  · rw [zero_add, ZMod.cast_zero, AddCircle.coe_zero, zero_add]
-  rcases ZMod.eq_zero_or_eq_one f with rfl | rfl
-  · rw [add_zero, ZMod.cast_zero, AddCircle.coe_zero, add_zero]
-  rw [show (1 + 1 : ZMod 2) = 0 by decide, ZMod.cast_zero, cast_one_zmod_two,
-    ← AddCircle.coe_add, one_add_one_eq_two, AddCircle.coe_period, AddCircle.coe_zero]
-
-/-- Reading `ℤ/2` in `ℝ / 2ℤ` through `e ↦ e.cast` is injective: its values `0` and `1` are
-distinct modulo `2`. -/
-private theorem coe_cast_injective :
-    Injective fun e : ZMod 2 ↦ ((e.cast : ℝ) : AddCircle (2 : ℝ)) := by
-  intro e f h
-  have hmem (e : ZMod 2) : (e.cast : ℝ) ∈ Ico 0 (0 + 2) := by
-    rw [ZMod.cast_eq_val, zero_add]
-    exact ⟨Nat.cast_nonneg _, by exact_mod_cast e.val_lt⟩
-  have h' := (AddCircle.coe_eq_coe_iff_of_mem_Ico (hmem e) (hmem f)).1 h
-  rw [ZMod.cast_eq_val, ZMod.cast_eq_val] at h'
-  exact ZMod.val_injective _ (by exact_mod_cast h')
-
 instance : VAdd (ℤ × ZMod 2) AbelianCover where
-  vadd g x := ofProd ((ofProd.symm x).1 + g.1,
-    g.1.negOnePow • (ofProd.symm x).2 + ((g.2.cast : ℝ) : AddCircle (2 : ℝ)))
+  vadd g x := ofProd ((ofProd.symm x).1 + g.1, g.1.negOnePow • (ofProd.symm x).2 +
+    AddCircle.equivAddCircle (1 : ℝ) 2 one_ne_zero two_ne_zero (ZMod.toAddCircle g.2))
 
-/-- The element `(n, e)` of `ℤ × ℤ/2` acts by `(s, y) ↦ (s + n, (-1)ⁿ y + e)`. -/
+/-- The element `(n, e)` of `ℤ × ℤ/2` acts by `(s, y) ↦ (s + n, (-1)ⁿ y + e)`. Here `e` is read in
+`ℝ / 2ℤ` as Mathlib's `ZMod.toAddCircle e = e / 2` in `ℝ / ℤ`, rescaled to period `2`. -/
 theorem vadd_def (g : ℤ × ZMod 2) (x : AbelianCover) :
-    g +ᵥ x = ofProd ((ofProd.symm x).1 + g.1,
-      g.1.negOnePow • (ofProd.symm x).2 + ((g.2.cast : ℝ) : AddCircle (2 : ℝ))) := (rfl)
+    g +ᵥ x = ofProd ((ofProd.symm x).1 + g.1, g.1.negOnePow • (ofProd.symm x).2 +
+      AddCircle.equivAddCircle (1 : ℝ) 2 one_ne_zero two_ne_zero (ZMod.toAddCircle g.2)) := (rfl)
 
 /-- The element `(n, e)` of `ℤ × ℤ/2` acts by `(s, y) ↦ (s + n, (-1)ⁿ y + e)`. -/
 @[simp]
 theorem vadd_ofProd (g : ℤ × ZMod 2) (s : ℝ) (y : AddCircle (2 : ℝ)) :
-    g +ᵥ ofProd (s, y) =
-      ofProd (s + g.1, g.1.negOnePow • y + ((g.2.cast : ℝ) : AddCircle (2 : ℝ))) := (rfl)
+    g +ᵥ ofProd (s, y) = ofProd (s + g.1, g.1.negOnePow • y +
+      AddCircle.equivAddCircle (1 : ℝ) 2 one_ne_zero two_ne_zero (ZMod.toAddCircle g.2)) := (rfl)
 
 /-- `ℤ × ℤ/2` acts on the cover by `(n, e) +ᵥ (s, y) = (s + n, (-1)ⁿ y + e)`. -/
 instance : AddAction (ℤ × ZMod 2) AbelianCover where
   zero_vadd x := by simp [vadd_def]
   add_vadd g h x := by
+    -- A sign fixes the translations by `ℤ/2`, since `-e = e` in `ℤ/2`.
+    have hfix (u : ℤˣ) (e : ZMod 2) :
+        u • AddCircle.equivAddCircle (1 : ℝ) 2 one_ne_zero two_ne_zero (ZMod.toAddCircle e) =
+          AddCircle.equivAddCircle (1 : ℝ) 2 one_ne_zero two_ne_zero (ZMod.toAddCircle e) := by
+      rcases Int.units_eq_one_or u with rfl | rfl
+      · exact one_smul _ _
+      · rw [Units.neg_smul, one_smul, ← map_neg, ← map_neg, ZMod.neg_eq_self_mod_two]
     simp only [vadd_def, Equiv.symm_apply_apply, Prod.fst_add, Prod.snd_add, Int.negOnePow_add,
-      mul_smul, smul_add, units_smul_coe_cast, coe_cast_add, Int.cast_add]
+      mul_smul, smul_add, hfix, map_add, Int.cast_add]
     congr 2
     · ring
     · abel
@@ -239,20 +207,13 @@ theorem vadd_ofProd_one_zero (s : ℝ) (y : AddCircle (2 : ℝ)) :
 /-- **The deck transformation `B`**: `(0, 1)` acts by `(s, y) ↦ (s, y + 1)`. -/
 theorem vadd_ofProd_zero_one (s : ℝ) (y : AddCircle (2 : ℝ)) :
     ((0, 1) : ℤ × ZMod 2) +ᵥ ofProd (s, y) = ofProd (s, y + (1 : ℝ)) := by
-  simp [cast_one_zmod_two]
+  rw [vadd_ofProd, ZMod.toAddCircle_apply, AddCircle.equivAddCircle_apply_mk, ZMod.val_one]
+  norm_num
 
 /-- The deck transformation `(n, e)` raises the height by `n`. -/
 @[simp]
 theorem height_vadd (g : ℤ × ZMod 2) (x : AbelianCover) : height (g +ᵥ x) = height x + g.1 :=
   (rfl)
-
-/-- A sign `(-1)ⁿ` acts on the class of `t` in `ℝ / 2ℤ` as the real sign `(-1) ^ n` on `t`. -/
-private theorem negOnePow_smul_coe (n : ℤ) (t : ℝ) :
-    n.negOnePow • (t : AddCircle (2 : ℝ)) = (((-1 : ℝ) ^ n * t : ℝ) : AddCircle (2 : ℝ)) := by
-  rcases Int.even_or_odd n with hn | hn
-  · rw [Int.negOnePow_even n hn, one_smul, hn.neg_one_zpow, one_mul]
-  · rw [Int.negOnePow_odd n hn, hn.neg_one_zpow, Units.neg_smul, one_smul, neg_one_mul,
-      AddCircle.coe_neg]
 
 /-- The action is by `C^n` maps. -/
 instance instContMDiffConstVAdd {n : ℕ∞ω} :
@@ -278,11 +239,11 @@ it is `(0, 1)`, which moves every point of the fibre `ℝ / 2ℤ` by `1`. -/
 instance instIsCancelVAdd : IsCancelVAdd (ℤ × ZMod 2) AbelianCover where
   left_cancel' g _ _ h := vadd_left_cancel g h
   right_cancel' g h x hx := by
-    have h₁ : g.1 = h.1 := by
-      exact_mod_cast add_left_cancel (congrArg height hx)
+    have h₁ : g.1 = h.1 := by simpa using congrArg height hx
     have h₂ := congrArg (fun w ↦ (ofProd.symm w).2) hx
-    simp only [vadd_def, Equiv.symm_apply_apply, h₁, add_right_inj] at h₂
-    exact Prod.ext h₁ (coe_cast_injective h₂)
+    simp only [vadd_def, Equiv.symm_apply_apply, h₁, add_right_inj, EmbeddingLike.apply_eq_iff_eq,
+      ZMod.toAddCircle_inj] at h₂
+    exact Prod.ext h₁ h₂
 
 /-- The action is properly discontinuous: only finitely many elements translate a compact set to
 meet another compact set, since the height moves by the first component. -/
@@ -304,37 +265,20 @@ instance instProperlyDiscontinuousVAdd : ProperlyDiscontinuousVAdd (ℤ × ZMod 
 private theorem two_mem_zmultiples_one : (2 : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) :=
   ⟨2, by norm_num⟩
 
-/-- The circle `ℝ / 2ℤ` covers the fibre circle of the Klein bottle twice, by `y ↦ e^{2πiy}`. -/
-private def fibreCover (y : AddCircle (2 : ℝ)) : sphere (0 : ℂ) 1 :=
-  AddCircle.homeomorphUnitSphere one_ne_zero (AddCircle.coverMap two_mem_zmultiples_one y)
-
-private theorem fibreCover_coe (t : ℝ) :
-    fibreCover t = Circle.homeomorphSphere (Circle.exp (2 * π * t)) :=
-  Subtype.ext (by simp [fibreCover, AddCircle.toCircle_apply_mk])
-
-private theorem isLocalDiffeomorph_fibreCover : IsLocalDiffeomorph 𝓘(ℝ) (𝓡 1) ∞ fibreCover := by
-  intro y
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective y
-  refine IsLocalDiffeomorphAt.of_comp_right ?_ (AddCircle.isLocalDiffeomorph_coe 2 ∞ t)
-  -- Read on `ℝ`, the fibre cover is `t ↦ e^{2πit}`. `Circle.homeomorphSphere` is the identity of
-  -- underlying points, and the charts of `Circle` are those of the unit sphere of `ℂ`.
-  have h : fibreCover ∘ ((↑) : ℝ → AddCircle (2 : ℝ)) =
-      fun t ↦ (⟨Circle.exp (2 * π * t), (Circle.exp (2 * π * t)).property⟩ : sphere (0 : ℂ) 1) :=
-    funext fun t ↦ Subtype.ext (by
-      rw [comp_apply, fibreCover_coe, Circle.coe_homeomorphSphere_apply])
-  rw [h]
-  exact isLocalDiffeomorph_circleExp_two_pi_mul t
-
 /-- **The covering map** `(s, y) ↦ [s, y mod 1]` from the abelian cover onto the Klein bottle,
-reading the fibre `ℝ / ℤ` of the Klein bottle as the unit circle by `y ↦ e^{2πiy}`. -/
+reading the fibre `ℝ / ℤ` of the Klein bottle as the unit circle by `y ↦ e^{2πiy}`. The fibre
+circle `ℝ / 2ℤ` covers it twice: by `AddCircle.coverMap` onto `ℝ / ℤ`, followed by
+`AddCircle.homeomorphUnitSphere`. -/
 def toKleinBottle (x : AbelianCover) : KleinBottle :=
-  mk (height x) (fibreCover (ofProd.symm x).2)
+  mk (height x) (AddCircle.homeomorphUnitSphere one_ne_zero
+    (AddCircle.coverMap two_mem_zmultiples_one (ofProd.symm x).2))
 
 /-- The covering map sends `(s, t)` to the point `[s, e^{2πit}]`. -/
 @[simp]
 theorem toKleinBottle_ofProd_coe (s t : ℝ) :
     toKleinBottle (ofProd (s, (t : AddCircle (2 : ℝ)))) = mkAngle s (2 * π * t) := by
-  rw [toKleinBottle, height_ofProd, Equiv.symm_apply_apply, fibreCover_coe, mkAngle_def]
+  rw [toKleinBottle, height_ofProd, Equiv.symm_apply_apply, mkAngle_def]
+  exact congrArg _ (Subtype.ext (by simp [AddCircle.toCircle_apply_mk]))
 
 /-- The covering map is invariant under the deck transformations. -/
 @[simp]
@@ -343,8 +287,9 @@ theorem toKleinBottle_vadd (g : ℤ × ZMod 2) (x : AbelianCover) :
   obtain ⟨⟨s, y⟩, rfl⟩ := ofProd.surjective x
   obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective y
   obtain ⟨n, e⟩ := g
-  rw [vadd_ofProd, negOnePow_smul_coe, ← AddCircle.coe_add, toKleinBottle_ofProd_coe,
-    toKleinBottle_ofProd_coe, mkAngle_add_intCast, ZMod.cast_eq_val]
+  rw [vadd_ofProd, Units.smul_def, ← AddCircle.coe_zsmul, zsmul_eq_mul, Int.cast_negOnePow,
+    ZMod.toAddCircle_apply, AddCircle.equivAddCircle_apply_mk, ← AddCircle.coe_add,
+    toKleinBottle_ofProd_coe, toKleinBottle_ofProd_coe, mkAngle_add_intCast]
   -- `(-1)ⁿ (2π ((-1)ⁿ t + e)) = 2π t + (-1)ⁿ e 2π`, and the angle is defined modulo `2π`.
   rcases Int.even_or_odd n with hn | hn
   · rw [hn.neg_one_zpow]
@@ -361,16 +306,18 @@ of the class of `t'` under some element `(k, e)` of `ℤ × ℤ/2`. -/
 private theorem exists_coe_eq_negOnePow_smul_add {t t' : ℝ} {k m : ℤ}
     (h : t = (-1) ^ k * (t' + m)) :
     ∃ e : ZMod 2, (t : AddCircle (2 : ℝ)) =
-      k.negOnePow • (t' : AddCircle (2 : ℝ)) + ((e.cast : ℝ) : AddCircle (2 : ℝ)) := by
+      k.negOnePow • (t' : AddCircle (2 : ℝ)) +
+        AddCircle.equivAddCircle (1 : ℝ) 2 one_ne_zero two_ne_zero (ZMod.toAddCircle e) := by
   obtain ⟨j, rfl | rfl⟩ := Int.even_or_odd' m
   · refine ⟨0, ?_⟩
-    rw [ZMod.cast_zero, AddCircle.coe_zero, add_zero, negOnePow_smul_coe,
-      QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_zmultiples_iff]
+    rw [map_zero, map_zero, add_zero, Units.smul_def, ← AddCircle.coe_zsmul, zsmul_eq_mul,
+      Int.cast_negOnePow, QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_zmultiples_iff]
     rcases Int.even_or_odd k with hk | hk
     · exact ⟨j, by rw [h, hk.neg_one_zpow]; push_cast; ring⟩
     · exact ⟨-j, by rw [h, hk.neg_one_zpow]; push_cast; ring⟩
   · refine ⟨1, ?_⟩
-    rw [cast_one_zmod_two, negOnePow_smul_coe, ← AddCircle.coe_add,
+    rw [ZMod.toAddCircle_apply, AddCircle.equivAddCircle_apply_mk, ZMod.val_one, Units.smul_def,
+      ← AddCircle.coe_zsmul, zsmul_eq_mul, Int.cast_negOnePow, ← AddCircle.coe_add,
       QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_zmultiples_iff]
     rcases Int.even_or_odd k with hk | hk
     · exact ⟨j, by rw [h, hk.neg_one_zpow]; push_cast; ring⟩
@@ -411,13 +358,27 @@ theorem isLocalDiffeomorph_toKleinBottle :
     IsLocalDiffeomorph (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓡 1)) ∞ toKleinBottle := by
   intro x
   have h₁ := isLocalDiffeomorph_ofProd_symm ∞ x
-  have h₂ := ((Diffeomorph.refl 𝓘(ℝ) ℝ ∞).isLocalDiffeomorph (ofProd.symm x).1).prodMap
-    (isLocalDiffeomorph_fibreCover (ofProd.symm x).2)
+  -- The fibre map is the double cover `ℝ / 2ℤ → ℝ / ℤ` followed by the diffeomorphism of `ℝ / ℤ`
+  -- with the unit circle, whose points and charts are those of the unit sphere of `ℂ`.
+  have hfib : IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡 1) ∞ (fun y ↦ AddCircle.homeomorphUnitSphere
+      one_ne_zero (AddCircle.coverMap two_mem_zmultiples_one y)) (ofProd.symm x).2 := by
+    have h : (fun y ↦ AddCircle.homeomorphUnitSphere one_ne_zero
+        (AddCircle.coverMap two_mem_zmultiples_one y)) = fun y : AddCircle (2 : ℝ) ↦
+          (⟨AddCircle.diffeomorphCircle 1 ∞ (AddCircle.coverMap two_mem_zmultiples_one y),
+            (AddCircle.diffeomorphCircle 1 ∞ _).property⟩ : sphere (0 : ℂ) 1) :=
+      funext fun y ↦ Subtype.ext (by simp)
+    rw [h]
+    exact IsLocalDiffeomorphAt.comp
+      (hf := AddCircle.isLocalDiffeomorph_coverMap two_mem_zmultiples_one ∞ _)
+      (hg := (AddCircle.diffeomorphCircle 1 ∞).isLocalDiffeomorph _)
+  have h₂ := ((Diffeomorph.refl 𝓘(ℝ) ℝ ∞).isLocalDiffeomorph (ofProd.symm x).1).prodMap hfib
   have h₃ := SmoothMappingTorus.isLocalDiffeomorph_uncurry_mk (n := ∞) conjCircleDiffeomorph
-    ((ofProd.symm x).1, fibreCover (ofProd.symm x).2)
+    ((ofProd.symm x).1, AddCircle.homeomorphUnitSphere one_ne_zero
+      (AddCircle.coverMap two_mem_zmultiples_one (ofProd.symm x).2))
   -- This is the definition of `toKleinBottle`, with the height written as the first coordinate.
   have hp : toKleinBottle = uncurry (SmoothMappingTorus.mk conjCircleDiffeomorph) ∘
-      Prod.map (Diffeomorph.refl 𝓘(ℝ) ℝ ∞) fibreCover ∘ ofProd.symm :=
+      Prod.map (Diffeomorph.refl 𝓘(ℝ) ℝ ∞) (fun y ↦ AddCircle.homeomorphUnitSphere one_ne_zero
+        (AddCircle.coverMap two_mem_zmultiples_one y)) ∘ ofProd.symm :=
     (rfl)
   rw [hp]
   exact IsLocalDiffeomorphAt.comp (hf := IsLocalDiffeomorphAt.comp (hf := h₁) (hg := h₂))
