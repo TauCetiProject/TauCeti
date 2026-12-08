@@ -203,14 +203,10 @@ theorem hasEigenvalue_mulVecLin_seidelMatrix_iff [IsDomain R] (hn : 1 < Fintype.
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) {θ : R} :
     Module.End.HasEigenvalue (G.seidelMatrix R).mulVecLin θ ↔ θ = ρ₁ ∨ θ = ρ₂ := by
   have hne (ρ : R) : (G.seidelMatrix R).mulVecLin ≠ ρ • 1 := fun h' ↦
-    G.seidelMatrix_ne_smul_one hn ρ <| mulVecLin_injective <| by ext; simp [h']
+    G.seidelMatrix_ne_smul_one hn ρ <| mulVecLin_injective <| by
+      simpa [Module.End.one_eq_id] using h'
   refine Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero ?_ (hne ρ₁) (hne ρ₂)
-  refine LinearMap.ext fun x ↦ ?_
-  have hx := congr($h *ᵥ x)
-  simp only [← mulVec_mulVec, sub_mulVec, smul_mulVec, one_mulVec, zero_mulVec, mulVec_sub,
-    mulVec_smul, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-    mulVecLin_apply, LinearMap.zero_apply] at hx ⊢
-  linear_combination (norm := module) hx
+  simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using congr(mulVecLin $h)
 
 /-- Over an ordered ring, a Seidel matrix on at least two vertices annihilated by
 `(S - ρ₁ I) (S - ρ₂ I)` has `ρ₁ ≠ ρ₂`, since `ρ₁ ρ₂ = 1 - n < 0`. Together with
