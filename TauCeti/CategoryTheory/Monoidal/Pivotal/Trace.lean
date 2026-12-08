@@ -137,7 +137,7 @@ theorem rightTrace_eq_pivotalIsoApp {X : C} (f : X ⟶ X) :
 
 /-- The right trace on a right-dual object, using the pivotal pairing with the original
 object. This compares the two actual pairings used by a reversed oriented closure. -/
-theorem rightTrace_rightDual_eq_pivotalPairing {X : C} (g : Xᘁ ⟶ Xᘁ) :
+theorem rightTrace_rightDual_eq_pivotalExactPairing {X : C} (g : Xᘁ ⟶ Xᘁ) :
     rightTrace g =
       @coevaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ g ▷ X ≫ ε_ X Xᘁ := by
   rw [rightTrace_eq_pivotalIsoApp, pivotalIsoApp_rightDual,

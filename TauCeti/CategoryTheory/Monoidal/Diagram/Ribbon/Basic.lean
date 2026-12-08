@@ -381,6 +381,9 @@ def snakeBackward (S : RibbonSignature) (c : S.Color) :
     ((λ_ D).inv ≫ u ▷ D ≫ (α_ D X D).hom ≫ D ◁ v ≫ (ρ_ D).hom) ≫
       eqToHom (S.mk_wordObject_backward c).symm
 
+-- The macros stay opaque. Exported equations explicitly rewrite their local definitions;
+-- term `rfl` cannot unfold these definitions across the native module boundary.
+
 /-- The coupon macro is the same augmented native coupon. -/
 theorem coupon_def (S : RibbonSignature) (g : S.Coupon) :
     S.coupon g = DualitySignature.FreeRigid.coupon (S := S.toDualitySignature)
