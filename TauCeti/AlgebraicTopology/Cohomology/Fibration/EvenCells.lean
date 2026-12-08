@@ -30,8 +30,9 @@ the preimage of the base `D` has no odd cohomology, as when `D` is empty, then n
 stage `p⁻¹(skeletonLT C n)` (`TauCeti.TopCat.isZero_singularCohomology_preimage_skeletonLT_of_odd`).
 
 Over a finite-dimensional CW complex `B`, the stage `p⁻¹(skeletonLT univ n)` is all of `E` for
-every large `n` (`TauCeti.TopCat.exists_preimage_skeletonLT_eq_univ`), and is then isomorphic to `E`
-through the inclusion (`TopCat.Hom.preimageIsoOfEqUniv`). So if `B` has no cells of odd
+every large `n`, since then `skeletonLT univ n` is all of `B`
+(`TauCeti.exists_skeletonLT_eq_complex`), and is then isomorphic to `E` through the inclusion
+(`TopCat.Hom.preimageIsoOfEqUniv`). So if `B` has no cells of odd
 dimension and the fibre over the centre of every cell has no odd cohomology, then `E` has no
 cohomology in odd degrees (`TauCeti.TopCat.isZero_singularCohomology_of_evenCells_of_odd`). If
 moreover `B` has exactly one zero-cell, the zero-skeleton is a point `b` and restriction
@@ -193,14 +194,6 @@ section Univ
 
 variable [CWComplex (univ : Set B)] [RelCWComplex.FiniteDimensional (univ : Set B)]
 
-variable (p) in
-/-- Over a finite-dimensional CW complex `B`, the stage `p⁻¹(skeletonLT univ n)` of the filtration
-is all of `E` for every large `n`. -/
-theorem exists_preimage_skeletonLT_eq_univ :
-    ∃ N : ℕ, ∀ n ≥ N, p ⁻¹' (skeletonLT (univ : Set B) (n : ℕ∞) : Set B) = univ :=
-  (exists_skeletonLT_eq_complex (univ : Set B)).imp fun _ hN n hn ↦ by
-    rw [hN n hn, preimage_univ]
-
 include hp in
 /-- **The total space over even cells has no odd cohomology.** Let `p : E ⟶ B` be a Serre
 fibration over a finite-dimensional CW complex `B` without cells of odd dimension, and suppose that
@@ -211,7 +204,9 @@ theorem isZero_singularCohomology_of_evenCells_of_odd
     (hfib : ∀ n (j : cell (univ : Set B) n) q, Odd q →
       IsZero ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q))
     {m : ℕ} (hm : Odd m) : IsZero (E.singularCohomology (ModuleCat.of R R) k M m) := by
-  obtain ⟨N, hN⟩ := exists_preimage_skeletonLT_eq_univ p
+  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
+  have hE : p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) = univ := by
+    rw [hN N le_rfl, preimage_univ]
   have hD (q : ℕ) (_ : Odd q) : IsZero ((_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)
       ).singularCohomology (ModuleCat.of R R) k M q) := by
     have : IsEmpty (_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)) := by
@@ -219,7 +214,7 @@ theorem isZero_singularCohomology_of_evenCells_of_odd
       infer_instance
     exact isZero_singularCohomology_of_isEmpty _ _ _ _ q
   exact (isZero_singularCohomology_preimage_skeletonLT_of_odd hp R k M hcell hfib hD N hm).of_iso
-    (asIso (_root_.TopCat.singularCohomologyMap (p.preimageIsoOfEqUniv (hN N le_rfl)).hom m))
+    (asIso (_root_.TopCat.singularCohomologyMap (p.preimageIsoOfEqUniv hE).hom m))
 
 include hp in
 /-- **Every fibre class over a zero-cell extends to the total space.** Let `p : E ⟶ B` be a Serre
@@ -237,8 +232,9 @@ theorem epi_singularCohomologyMap_fiberι_of_evenCells [Subsingleton (cell (univ
   rcases Nat.even_or_odd m with hm | hm
   swap
   · exact (hfib 0 j m hm).epi _
-  obtain ⟨N, hN⟩ := exists_preimage_skeletonLT_eq_univ p
-  have hE := hN (N + 1) (by lia)
+  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
+  have hE : p ⁻¹' (skeletonLT (univ : Set B) ((N + 1 : ℕ) : ℕ∞) : Set B) = univ := by
+    rw [hN (N + 1) (by lia), preimage_univ]
   -- The zero-skeleton is the point `χⱼ(0)`, since `j` is the only zero-cell.
   have h₁ : p ⁻¹' {map 0 j 0} = p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) := by
     have hsub : (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B).Subsingleton :=
