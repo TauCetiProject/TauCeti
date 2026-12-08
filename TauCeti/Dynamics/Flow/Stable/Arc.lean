@@ -53,8 +53,7 @@ theorem exists_injective_path_range_eq_of_mem_stableSet (hx : x ∈ stableSet φ
   have htop : Tendsto (fun s ↦ φ (Real.exp s) x) atTop (𝓝 q) :=
     (mem_stableSet.1 hx).comp Real.tendsto_exp_atTop
   have hrange : range (fun s ↦ φ (Real.exp s) x) = (fun t ↦ φ t x) '' Ioi 0 := by
-    rw [← Real.range_exp, ← range_comp]
-    rfl
+    rw [← Real.range_exp, ← range_comp, Function.comp_def]
   refine ⟨Path.ofTendstoAtBotAtTop hcont hbot htop,
     Path.ofTendstoAtBotAtTop_injective hcont hbot htop (hinj.comp Real.exp_injective) ?_ ?_ hxq,
     ?_⟩
@@ -79,7 +78,6 @@ theorem exists_injective_path_range_eq_of_mem_unstableSet (hx : x ∈ unstableSe
     exists_injective_path_range_eq_of_mem_stableSet (φ := φ.reverse) (stableSet_reverse φ q ▸ hx)
       hxq
   refine ⟨γ, hγ, ?_⟩
-  rw [hrange, coe_reverse, show (fun t ↦ φ (-t) x) = (fun t ↦ φ t x) ∘ Neg.neg from rfl,
-    image_comp, image_neg_Ici, neg_zero]
+  rw [hrange, coe_reverse, ← image_image (fun t ↦ φ t x) Neg.neg, image_neg_Ici, neg_zero]
 
 end Flow
