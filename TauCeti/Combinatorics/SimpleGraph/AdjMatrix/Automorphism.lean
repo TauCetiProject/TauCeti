@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.Algebra.Order.Group.End
 import TauCeti.Analysis.Matrix.Eigenvalues.SimpleSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Covering
 import TauCeti.LinearAlgebra.Matrix.Permutation
@@ -168,10 +169,9 @@ theorem mul_self_eq_one_of_injective_adjEigenvalues (h : Function.Injective G.ad
     (injective_eigenvalues_of_injective_adjEigenvalues h)
     (φ.commute_adjMatrix_permMatrix ℝ)).eq
   rw [conjTranspose_permMatrix, Equiv.Perm.permMatrix_inj] at hP
-  -- `hP : φ⁻¹ = φ` as permutations, so `φ ∘ φ = id`.
-  refine DFunLike.coe_injective ?_
-  rw [RelIso.coe_mul, RelIso.coe_one, ← RelIso.coe_fn_toEquiv, ← Equiv.Perm.coe_mul,
-    mul_eq_one_iff_eq_inv.mpr hP.symm, Equiv.Perm.coe_one]
+  -- `hP : φ⁻¹ = φ` as permutations, so `φ * φ = 1`.
+  refine RelIso.toEquiv_injective ?_
+  rw [RelIso.toEquiv_mul, RelIso.toEquiv_one, mul_eq_one_iff_eq_inv.mpr hP.symm]
 
 /-- **Simple spectrum.** If every adjacency eigenvalue of `G` is simple, any two automorphisms of
 `G` commute: with `SimpleGraph.mul_self_eq_one_of_injective_adjEigenvalues`, the automorphism group
@@ -182,10 +182,9 @@ theorem commute_of_injective_adjEigenvalues (h : Function.Injective G.adjEigenva
     (injective_eigenvalues_of_injective_adjEigenvalues h) (φ.commute_adjMatrix_permMatrix ℝ)
     (ψ.commute_adjMatrix_permMatrix ℝ)).eq
   rw [← permMatrix_mul, ← permMatrix_mul, Equiv.Perm.permMatrix_inj] at hPQ
-  -- `hPQ : ψ * φ = φ * ψ` as permutations, so `φ ∘ ψ = ψ ∘ φ`.
-  refine DFunLike.coe_injective ?_
-  rw [RelIso.coe_mul, RelIso.coe_mul, ← RelIso.coe_fn_toEquiv φ, ← RelIso.coe_fn_toEquiv ψ,
-    ← Equiv.Perm.coe_mul, ← Equiv.Perm.coe_mul, hPQ]
+  -- `hPQ : ψ * φ = φ * ψ` as permutations.
+  refine RelIso.toEquiv_injective ?_
+  rw [RelIso.toEquiv_mul, RelIso.toEquiv_mul, hPQ]
 
 end SimpleSpectrum
 
