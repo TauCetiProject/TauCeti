@@ -29,8 +29,10 @@ collar and the neck, where `s ≥ max 2 (L_q + 1)`, the datum `K_L` is the cylin
 `H_q(t) dt` of the outer Hamiltonian, whatever the neck positions of the other ends
 (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm`). So if the neck
 positions `L_{k,q}` of the end `q` are all at most `Λ`, every member `K_{L_k}` is `H_q(t) dt`
-beyond the single height `max 2 (Λ + 1)`. If moreover the structures are end structures `J'_q(t)`
-in the positive end chart beyond the height `T₀`, the breaking along the ends of solutions on `S`,
+beyond the single height `max 2 (Λ + 1)`
+(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le`). If
+moreover the structures are end structures `J'_q(t)` in the positive end chart beyond the height
+`T₀`, the breaking along the ends of solutions on `S`,
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking`, applies beyond
 `max T₀ (max 2 (Λ + 1))`: the readings `u ∘ φ'_q` are there Floer half-cylinders of the datum
 `H'_q(t) dt` of the positive end (`TauCeti.Floer.positiveEndHamiltonian`, which is `H_q` on an
@@ -176,10 +178,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_positiveEndChart_pant
   -- Beyond the height `max 2 (Λ + 1)`, past the collar and every neck of the end `q`, each member
   -- is `H_q(t) dt`; beyond `T₀` the structures are `J'_q`.
   exact h1 (T₀ := max T₀ (max 2 (Λ + 1)))
-    (fun k w x hw ↦
-      have hw' := (le_max_right T₀ _).trans hw
-      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw')
-        (by linarith [hL k, le_max_right 2 (Λ + 1)]) x)
+    (fun k _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le (hL k)
+      ((le_max_right T₀ _).trans hw) x)
     (fun k s t x hs ↦ hJe k s t x ((le_max_left _ _).trans hs)) hR hu hfl hE0 hE
 
 /-- **The translated ends of the pair-of-pants continuation family converge to a Floer cylinder
@@ -260,10 +260,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_positiveEndChart_pantsCon
   -- Beyond the height `max 2 (Λ + 1)`, past the collar and every neck of the end `q`, each member
   -- is `H_q(t) dt`; beyond `T₀` the structures are `J'_q`.
   exact h1 (T₀ := max T₀ (max 2 (Λ + 1)))
-    (fun k w x hw ↦
-      have hw' := (le_max_right T₀ _).trans hw
-      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw')
-        (by linarith [hL k, le_max_right 2 (Λ + 1)]) x)
+    (fun k _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le (hL k)
+      ((le_max_right T₀ _).trans hw) x)
     (fun k s t x hs ↦ hJe k s t x ((le_max_left _ _).trans hs)) hR hu hfl hE0 hE
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

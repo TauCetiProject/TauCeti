@@ -47,7 +47,7 @@ The neck positions may differ from one solution to the next, as long as their po
 `q` are bounded above by some `Λ`; no condition is imposed on the inner Hamiltonians or on the neck
 positions of the other ends. Beyond the height `max 2 (Λ + 1)` of the end, past its collar and
 every neck, the datum `K_{L_k}` is the cylindrical datum `H_q(t) dt`
-(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm`), so beyond
+(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le`), so beyond
 `max T₀ (max 2 (Λ + 1))`, where the structures are also cylindrical, the solutions are Floer
 half-cylinders of the end data, and the matching conditions for pairs of pants with cylindrical
 ends, `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching`, apply. Convergence
@@ -138,10 +138,8 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart_pantsCon
   -- the data are `H_q(t) dt` and `J_q(t)`.
   tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart hω hH hHs hJq hJqt hJqp he
     he_inj hde hnd (T₀ := max T₀ (max 2 (Λ + 1)))
-    (fun k w x hw ↦
-      have hw' := (le_max_right T₀ _).trans hw
-      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw')
-        (by linarith [hL k, le_max_right 2 (Λ + 1)]) x)
+    (fun k _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le (hL k)
+      ((le_max_right T₀ _).trans hw) x)
     (fun k s t x hs ↦ hJe k s t x ((le_max_left _ _).trans hs)) hu hfl hR hE hv hg hvx
 
 /-- **The limit along an end of the pair-of-pants continuation family ends at the start of the
@@ -186,10 +184,8 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot_pantsCon
       (Icc 0 1) :=
   tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot hω hH hHs hJq hJqt hJqp he
     he_inj hde hnd (T₀ := max T₀ (max 2 (Λ + 1)))
-    (fun k w x hw ↦
-      have hw' := (le_max_right T₀ _).trans hw
-      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw')
-        (by linarith [hL k, le_max_right 2 (Λ + 1)]) x)
+    (fun k _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le (hL k)
+      ((le_max_right T₀ _).trans hw) x)
     (fun k s t x hs ↦ hJe k s t x ((le_max_left _ _).trans hs)) hu hfl hR hE hv hg hgx
 
 /-! ### The end orbit of the solutions -/
@@ -237,10 +233,8 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_pantsContinuation
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) :=
   tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart hω hH hHs hJq hJqt hJqp
     he he_inj hde hnd (T₀ := max T₀ (max 2 (Λ + 1)))
-    (fun k w x hw ↦
-      have hw' := (le_max_right T₀ _).trans hw
-      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw')
-        (by linarith [hL k, le_max_right 2 (Λ + 1)]) x)
+    (fun k _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le (hL k)
+      ((le_max_right T₀ _).trans hw) x)
     (fun k s t x hs ↦ hJe k s t x ((le_max_left _ _).trans hs)) hu hfl hux hR hE hg
 
 /-- **Without breaking along an end, the limit of the pair-of-pants continuation family keeps the
@@ -287,10 +281,8 @@ theorem tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_pantsCo
       (Icc 0 1) :=
   tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiveEndChart hω hH hHs
     hJq hJqt hJqp he he_inj hde hnd (T₀ := max T₀ (max 2 (Λ + 1)))
-    (fun k w x hw ↦
-      have hw' := (le_max_right T₀ _).trans hw
-      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw')
-        (by linarith [hL k, le_max_right 2 (Λ + 1)]) x)
+    (fun k _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le (hL k)
+      ((le_max_right T₀ _).trans hw) x)
     (fun k s t x hs ↦ hJe k s t x ((le_max_left _ _).trans hs)) hu hfl hux hE hv
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
