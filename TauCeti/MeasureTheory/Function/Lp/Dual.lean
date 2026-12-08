@@ -385,14 +385,6 @@ private theorem exists_norm_le_and_apply_eq (hq_top : q ≠ ∞) (u : α → ℝ
       exact integral_congr_ae (hmem.coeFn_toLp.mono fun x hx => by simp only [hx])
   · exact ⟨0, by simp, fun h => absurd h hu⟩
 
-omit [SigmaFinite μ] [Fact (1 ≤ p)] in
-open NNReal in
-/-- The `Lᵖ` seminorm of an element of `Lᵖ` is bounded by any real bound on its norm. -/
-private theorem eLpNorm_le_of_norm_le {H : Lp ℝ p μ} {C : ℝ≥0} (hH : ‖H‖ ≤ C) :
-    eLpNorm H p μ ≤ C := by
-  rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal hH
-
 open Filter Topology NNReal in
 /-- Bounded families in `Lᵖ`, `1 < p ≤ ∞`, have weak-* limits along ultrafilters: if
 `‖u i‖_p ≤ C` eventually along an ultrafilter `U`, there is `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
@@ -408,7 +400,9 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
   -- A weak-* limit, by Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
   obtain ⟨Λ₀, hΛ₀, hUΛ₀⟩ := U.exists_tendsto_toWeakDual Λ (Eventually.of_forall hΛnorm)
   set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm Λ₀
-  refine ⟨H, eLpNorm_le_of_norm_le (by simpa [H] using hΛ₀), fun ψ => ?_⟩
+  refine ⟨H, ?_, fun ψ => ?_⟩
+  · rw [← Lp.eNorm_def, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal (by simpa [H] using hΛ₀)
   rw [integral_dualEquiv_symm_mul hq_top]
   exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
     (hu.mono fun i hi => hΛ i hi ψ)
@@ -417,9 +411,7 @@ open Filter Topology NNReal in
 /-- **Sequential Banach–Alaoglu theorem for `(Lᵠ)⋆ = Lᵖ`.** On a separable σ-finite measure space,
 sequences bounded in `Lᵖ`, `1 < p ≤ ∞`, have weak-* convergent subsequences: if `‖u k‖_p ≤ C` for
 every `k`, there are a strictly increasing `φ` and `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
-`∫ u (φ k) ψ → ∫ H ψ` for every `ψ` in the conjugate space `Lᵠ`, `q < ∞`. Separability of `μ`
-makes `Lᵠ` separable, so that `TauCeti.exists_strictMono_tendsto_apply_of_isSeparable` gives a
-pointwise convergent subsequence of the functionals `ψ ↦ ∫ u k ψ`. -/
+`∫ u (φ k) ψ → ∫ H ψ` for every `ψ` in the conjugate space `Lᵠ`, `q < ∞`. -/
 theorem exists_subseq_tendsto_integral_mul_of_eLpNorm_le [MeasureTheory.IsSeparable μ]
     (hq_top : q ≠ ∞) {u : ℕ → α → ℝ} (C : ℝ≥0) (hu : ∀ k, eLpNorm (u k) p μ ≤ C) :
     ∃ H : Lp ℝ p μ, ∃ φ : ℕ → ℕ, StrictMono φ ∧ eLpNorm H p μ ≤ C ∧ ∀ ψ : Lp ℝ q μ,
@@ -431,7 +423,9 @@ theorem exists_subseq_tendsto_integral_mul_of_eLpNorm_le [MeasureTheory.IsSepara
   obtain ⟨φ, hφ, W, hW, hlim⟩ := TauCeti.exists_strictMono_tendsto_apply_of_isSeparable hΛnorm
     (TopologicalSpace.isSeparable_univ_iff.2 inferInstance)
   set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm W
-  refine ⟨H, φ, hφ, eLpNorm_le_of_norm_le (by simpa [H] using hW), fun ψ => ?_⟩
+  refine ⟨H, φ, hφ, ?_, fun ψ => ?_⟩
+  · rw [← Lp.eNorm_def, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal (by simpa [H] using hW)
   rw [integral_dualEquiv_symm_mul hq_top]
   simpa only [hΛ _ (hu _)] using
     hlim ψ (Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_univ ψ)))
