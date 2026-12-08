@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -65,6 +66,11 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   the glued coefficient field (`eventually_norm_floerSobolevOperator_preglue_sub_le`). In
   particular the operators `D_{w_R}` are bounded uniformly in `R`
   (`eventually_norm_floerSobolevOperator_preglue_le`).
+* **The pre-gluing error beyond the neck.** Read in an end chart, the pre-glued map is translated
+  by `R`. If its Floer operator is exponentially small in `R` on the end and `v` solves the Floer
+  equation, then for every large `R` that operator times `(1 + ‖J_t‖)² ‖dJ_t‖` is uniformly small
+  at every `s ≥ R - 1`
+  (`eventually_forall_mul_norm_floerOperator_preglue_comp_sub_le`).
 * **Uniformly bounded right inverses.** On the ends, the coefficient fields of `D_u` and `D_v`
   converge uniformly to that of the linearized operator along the stationary cylinder over `x`.
   Stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish for `s > T` and for
@@ -126,37 +132,6 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
 public section
 
 open Filter Set Function ContinuousLinearMap
-
-namespace TauCeti
-
-/-- **Comparing two rotated first-order coefficient fields.** Let `F`, `F'` be first-order
-coefficient fields with leading coefficients `J`, `J'`, within `η ≤ 1` of each other, with
-`‖F'‖ ≤ B`, and let `P`, `P'` be maps, such as the rotations `a + b J` and `a + b J'` with
-`|a|, |b| ≤ 1` at the end of a plane or of a pair of pants, whose composites with `F` and `F'`
-differ by at most `(1 + ‖J‖) ‖F - F'‖ + ‖J - J'‖ ‖F'‖`. If `X` is within `e` of `P ∘ F` and
-`P' ∘ F'` is within `e'` of `Y`, then `X` is within `e + e' + (2 B + 2) η` of `Y`. -/
-theorem norm_sub_le_of_comp_firstOrderJetCoeff {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {J J' C C' P P' : V →L[ℝ] V} {X Y F F' : V × V × V →L[ℝ] V}
-    {e e' η B : ℝ} (hF : F = firstOrderJetCoeff J C) (hF' : F' = firstOrderJetCoeff J' C')
-    (hP : ‖P.comp F - P'.comp F'‖ ≤ (1 + ‖J‖) * ‖F - F'‖ + ‖J - J'‖ * ‖F'‖)
-    (hX : ‖X - P.comp F‖ ≤ e) (hY : ‖P'.comp F' - Y‖ ≤ e') (hδ : ‖F - F'‖ ≤ η) (hη : η ≤ 1)
-    (hB : ‖F'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η := by
-  have hJJ' : ‖J - J'‖ ≤ ‖F - F'‖ := by
-    subst hF hF'
-    exact norm_sub_le_norm_firstOrderJetCoeff_sub _ _ C C'
-  have hJ' : ‖J'‖ ≤ ‖F'‖ := by
-    subst hF'
-    exact norm_le_norm_firstOrderJetCoeff_left _ C'
-  have hJ := norm_le_norm_add_norm_sub' J J'
-  have h₀ := norm_nonneg (F - F')
-  have h₁ : (1 + ‖J‖) * ‖F - F'‖ ≤ (B + 2) * η :=
-    mul_le_mul (by linarith) hδ h₀ (by linarith [norm_nonneg F'])
-  have h₂ : ‖J - J'‖ * ‖F'‖ ≤ η * B := mul_le_mul (hJJ'.trans hδ) hB (norm_nonneg _) (by linarith)
-  have h₃ := norm_sub_le_norm_sub_add_norm_sub X (P.comp F) Y
-  have h₄ := norm_sub_le_norm_sub_add_norm_sub (P.comp F) (P'.comp F') Y
-  linarith
-
-end TauCeti
 
 namespace TauCeti.SymplecticForm
 
@@ -654,6 +629,81 @@ theorem eventually_forall_norm_floerJetCoeff_preglue_sub_le (ω : SymplecticForm
     rw [gluedCoeff_of_nonneg _ _ _ hs, Function.curry_apply, ← floerJetCoeff_comp_sub_eq,
       floerJetCoeff_def, floerJetCoeff_def]
     exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans (by linarith)
+
+/-- **The weighted pre-gluing error beyond the neck.** Let `J_t(y)` be a `C¹` family of
+endomorphisms and `x` a continuous loop, let `u` converge to `x` as `s → ∞` and `v` converge to `x`
+as `s → -∞`, uniformly in `t`, and let `v` solve the Floer equation of the datum `K = H_t dt`. Let
+`W_R(s, t) = w_R(s - R, t)` be the pre-glued map `w_R` translated by `R`, as the pre-glued map
+reads in an end chart, and suppose that for every large `R` its Floer operator is at most
+`C' e^{-κ R}` on `(T, ∞) × [0, 1]`. Then for every `ε > 0` and every large `R`, at every point
+`(s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]`, the Floer operator of `W_R` times
+`(1 + ‖J_t‖)² ‖dJ_t‖` at `W_R(s, t)` is at most `ε`: on the neck `W_R` is close to the orbit,
+where `J_t` and `dJ_t` are bounded, and beyond the neck it is the translate of `v`, which solves
+the Floer equation. -/
+theorem eventually_forall_mul_norm_floerOperator_preglue_comp_sub_le (ω : SymplecticForm V)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hxc : Continuous x)
+    (hvF : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) {C' κ T : ℝ} (hκ : 0 < κ)
+    (hC' : ∀ᶠ R in atTop, ∀ z ∈ Ioi T ×ˢ Icc (0 : ℝ) 1,
+      ‖ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (fun y ↦ preglue x u v R (y - (R, 0))) z‖ ≤ C' * Real.exp (-(κ * R)))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ R in atTop, ∀ s t : ℝ, R - 1 ≤ s → t ∈ Icc (0 : ℝ) 1 →
+      (1 + ‖J t (preglue x u v R (s - R, t))‖) ^ 2 *
+        ‖fderiv ℝ (J t) (preglue x u v R (s - R, t))‖ *
+        ‖ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (fun y ↦ preglue x u v R (y - (R, 0))) (s, t)‖ ≤ ε := by
+  have hdJc : Continuous fun p : ℝ × V ↦ fderiv ℝ (fun y ↦ J p.1 y) p.2 :=
+    continuous_fderiv_slice_right (f := J) hJ
+  -- Bounds for `J_t` and its target derivative near the orbit.
+  obtain ⟨Bx, hBx⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hxc.continuousOn
+  have hKc : IsCompact (Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) (Bx + 1)) :=
+    isCompact_Icc.prod (isCompact_closedBall _ _)
+  obtain ⟨BJ, hBJ⟩ := hKc.exists_bound_of_continuousOn hJ.continuous.continuousOn
+  obtain ⟨BdJ, hBdJ⟩ := hKc.exists_bound_of_continuousOn
+    (f := fun p : ℝ × V ↦ fderiv ℝ (fun y ↦ J p.1 y) p.2) hdJc.continuousOn
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hux (1 / 2)
+    (by norm_num))
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (Metric.tendstoUniformly_iff.1 hvx (1 / 2)
+    (by norm_num))
+  have hexp : ∀ᶠ R in atTop, (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R))) < ε := by
+    have h : Tendsto (fun R ↦ (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R)))) atTop
+        (nhds 0) := by
+      simpa using (Real.tendsto_const_mul_exp_neg_mul_atTop |C'| hκ).const_mul
+        ((1 + |BJ|) ^ 2 * |BdJ|)
+    exact (tendsto_order.1 h).2 _ hε
+  filter_upwards [hC', hexp, eventually_ge_atTop (max (T + 2) (max (s₁ + 1) (2 - s₂)))] with
+    R hRC hRexp hRbig s t hs ht
+  have hR₀ := le_max_left (T + 2) (max (s₁ + 1) (2 - s₂))
+  have hR₁ := le_max_left (s₁ + 1) (2 - s₂)
+  have hR₂ := le_max_right (s₁ + 1) (2 - s₂)
+  have hR₃ := le_max_right (T + 2) (max (s₁ + 1) (2 - s₂))
+  rcases le_or_gt s (R + 1) with hsN | hsN
+  · -- On the neck `W_R` is close to the orbit, where `J_t` and `dJ_t` are bounded.
+    have hclose : ‖preglue x u v R (s - R, t) - x t‖ ≤ 1 := by
+      have h := norm_preglue_sub_le (x := x) (u := u) (v := v) (R := R) (z := (s - R, t))
+      simp only [Prod.mk_add_mk, sub_add_cancel, add_zero, Prod.mk_sub_mk, sub_zero] at h
+      have h₁ := hs₁ s (by linarith) t
+      have h₂ := hs₂ (s - R - R) (by linarith) t
+      rw [dist_comm, dist_eq_norm] at h₁ h₂
+      linarith
+    have hmem : (t, preglue x u v R (s - R, t)) ∈
+        Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) (Bx + 1) := by
+      refine ⟨ht, mem_closedBall_zero_iff.2 ?_⟩
+      linarith [norm_le_norm_add_norm_sub' (preglue x u v R (s - R, t)) (x t), hBx t ht]
+    have hJb : ‖J t (preglue x u v R (s - R, t))‖ ≤ |BJ| :=
+      (hBJ _ hmem).trans (le_abs_self BJ)
+    have hdJb : ‖fderiv ℝ (J t) (preglue x u v R (s - R, t))‖ ≤ |BdJ| :=
+      (hBdJ _ hmem).trans (le_abs_self BdJ)
+    refine le_trans ?_ hRexp.le
+    gcongr
+    exact (hRC (s, t) ⟨mem_Ioi.2 (by linarith), ht⟩).trans (by gcongr; exact le_abs_self C')
+  · -- Beyond the neck `W_R` is the translate of `v`, which solves the Floer equation.
+    rw [floerOperator_comp_sub ω J H, ω.floerOperator_preglue_of_one_lt J H x u v R
+      (by simp only [Prod.fst_sub]; linarith), hvF, norm_zero, mul_zero]
+    exact hε.le
 
 /-- The coefficient field on jets of the linearized operator of the datum `K = H_t dt` along a `C¹`
 map is continuous. -/

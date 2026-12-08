@@ -261,56 +261,6 @@ private theorem tendstoUniformlyOn_endRotation_comp_floerJetCoeff (ω : Symplect
     (hb.trans (le_abs_self Bst))
   linarith
 
-omit [FiniteDimensional ℝ V] in
-/-- **On the neck the pre-glued plane stays near the orbit.** If `u ∘ φ` converges to the loop `x`
-as `s → ∞` and `v` as `s → -∞`, uniformly in `t`, with `x` and `v` of period one in `t`, then for
-every large `R` the pre-glued plane `w_R = preglueEnd x u v R` is within `1` of `x(t)` at `φ(s, t)`
-for `R - 1 ≤ s ≤ R + 1`. -/
-private theorem eventually_forall_norm_preglueEnd_realChart_sub_le {x : ℝ → V} (hxp : Periodic x 1)
-    {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hUx : TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x
-      atTop)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) :
-    ∀ᶠ R in atTop, ∀ s t : ℝ, R - 1 ≤ s → s ≤ R + 1 →
-      ‖preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t)) - x t‖ ≤ 1 := by
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hUx (1 / 2)
-    (by norm_num))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (Metric.tendstoUniformly_iff.1 hvx (1 / 2)
-    (by norm_num))
-  filter_upwards [eventually_ge_atTop (max 1 (max (s₁ + 1) (2 - s₂)))] with R hR s t hs hsN
-  have hR1 : 1 ≤ R := (le_max_left _ _).trans hR
-  have hR₁ : s₁ + 1 ≤ R := (le_max_left _ _).trans ((le_max_right _ _).trans hR)
-  have hR₂ : 2 - s₂ ≤ R := (le_max_right _ _).trans ((le_max_right _ _).trans hR)
-  have hWs : preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t)) =
-      preglue x (u ∘ realChart positive.cylindricalEndLift) v R (s - R, t) := by
-    simpa using congrFun (preglueEnd_comp_realChart (u := u) hxp hvp hR1) (s, t)
-  have h := norm_preglue_sub_le (x := x) (u := u ∘ realChart positive.cylindricalEndLift)
-    (v := v) (R := R) (z := (s - R, t))
-  simp only [Prod.mk_add_mk, sub_add_cancel, add_zero, Prod.mk_sub_mk, sub_zero] at h
-  have h₁ := hs₁ s (by linarith) t
-  have h₂ := hs₂ (s - R - R) (by linarith) t
-  rw [dist_comm, dist_eq_norm] at h₁ h₂
-  rw [hWs]
-  linarith
-
-/-- **Beyond the neck the pre-glued plane solves the end equation.** If `x` and `v` have period one
-in `t`, `R ≥ 1`, and `v` solves the Floer equation of the end datum `H(t) dt`, then so does the
-pre-glued plane read in the end lift at every point `(s, t)` with `s > R + 1`, where it is the
-translate of `v`. -/
-private theorem floerOperator_preglueEnd_comp_realChart_eq_zero (ω : SymplecticForm V)
-    {H : ℝ → V → ℝ} {Je : ℝ → V → AlmostComplexStructure V} {x : ℝ → V} (hxp : Periodic x 1)
-    {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
-    {R : ℝ} (hR : 1 ≤ R) {s t : ℝ} (hs : R + 1 < s) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) (preglueEnd x u v R ∘ realChart positive.cylindricalEndLift) (s, t) = 0 := by
-  rw [preglueEnd_comp_realChart hxp hvp hR,
-    floerOperator_comp_sub ω (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H,
-    ω.floerOperator_preglue_of_one_lt (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H x
-      (u ∘ realChart positive.cylindricalEndLift) v R (by simp only [Prod.fst_sub]; linarith)]
-  exact hvF _
-
 /-- **The pre-gluing error along the end.** For every `ε > 0` and every large `R`, at every point
 `(s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]`, the Floer operator of the end datum along `w_R ∘ φ`, for
 the pre-glued plane `w_R = preglueEnd x u v R` and the end lift `φ`, times `(1 + ‖J_e‖)² ‖dJ_e‖`
@@ -353,49 +303,29 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
         ‖ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (fun p ↦ H p.2) (preglueEnd x u v R ∘ realChart positive.cylindricalEndLift)
           (s, t)‖ ≤ ε := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hdJc : Continuous fun p : ℝ × V ↦
-      fderiv ℝ (fun y ↦ (Je p.1 y).toLinearMap.toContinuousLinearMap) p.2 :=
-    continuous_fderiv_slice_right (f := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJe
   -- The pre-gluing error is exponentially small on the end.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_realChart_le
     (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (H := H) (T := T₀) hHs
     hJe.continuous hx hxp hκ ((eventually_ge_atTop T₀).mono fun s hs t _ ↦ hUd (s, t) hs) hux'
     hdux' (fun z hz ↦ hUF z (le_of_lt hz.1))
     (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _) hvx' hdvx' hvp (fun z _ ↦ hvF z)
-  -- Bounds for `J_e` and its target derivative near the orbit.
-  obtain ⟨Bx, hBx⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hxc.continuousOn
-  have hKc : IsCompact (Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) (Bx + 1)) :=
-    isCompact_Icc.prod (isCompact_closedBall _ _)
-  obtain ⟨BJ, hBJ⟩ := hKc.exists_bound_of_continuousOn hJe.continuous.continuousOn
-  obtain ⟨BdJ, hBdJ⟩ := hKc.exists_bound_of_continuousOn hdJc.continuousOn
-  have hexp : ∀ᶠ R in atTop, (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R))) < ε := by
-    have h : Tendsto (fun R ↦ (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R)))) atTop
-        (𝓝 0) := by
-      simpa using (Real.tendsto_const_mul_exp_neg_mul_atTop |C'| hκ).const_mul
-        ((1 + |BJ|) ^ 2 * |BdJ|)
-    exact (tendsto_order.1 h).2 _ hε
-  filter_upwards [hC', hexp, eventually_forall_norm_preglueEnd_realChart_sub_le hxp hvp hUx hvx,
-    eventually_ge_atTop (T₀ + 2), eventually_ge_atTop 1] with R hRC hRexp hRclose hRbig hR1 s t hs
-    ht
-  rcases le_or_gt s (R + 1) with hsN | hsN
-  · -- On the neck `w_R` is close to the orbit, where `J_e` and `dJ_e` are bounded.
-    have hmem : (t, preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t))) ∈
-        Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) (Bx + 1) := by
-      refine ⟨ht, mem_closedBall_zero_iff.2 ?_⟩
-      linarith [norm_le_norm_add_norm_sub'
-        (preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t))) (x t), hBx t ht,
-        hRclose s t hs hsN]
-    have hJb := (hBJ _ hmem).trans (le_abs_self BJ)
-    have hdJb := (hBdJ _ hmem).trans (le_abs_self BdJ)
-    refine le_trans ?_ hRexp.le
-    gcongr
-    exact (hRC (s, t) ⟨mem_Ioi.2 (by linarith), ht⟩).trans (by gcongr; exact le_abs_self C')
-  · -- Beyond the neck `w_R` is the translate of `v`, which solves the Floer equation.
-    rw [floerOperator_preglueEnd_comp_realChart_eq_zero ω hxp hvp hvF hR1 hsN,
-      norm_zero, mul_zero]
-    exact hε.le
+  -- Read in the end lift, `w_R` is the pre-glued cylinder translated by `R`.
+  have hC'' : ∀ᶠ R in atTop, ∀ z ∈ Ioi T₀ ×ˢ Icc (0 : ℝ) 1,
+      ‖ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2)
+          (fun y ↦ preglue x (u ∘ realChart positive.cylindricalEndLift) v R (y - (R, 0))) z‖ ≤
+        C' * Real.exp (-(κ * R)) := by
+    filter_upwards [hC', eventually_ge_atTop 1] with R hR hR1
+    rwa [← preglueEnd_comp_realChart hxp hvp hR1]
+  filter_upwards [ω.eventually_forall_mul_norm_floerOperator_preglue_comp_sub_le
+    (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (H := H) hJe
+    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hvF hUx hvx hκ hC'' hε,
+    eventually_ge_atTop 1] with R hR hR1 s t hs ht
+  have hWs : preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t)) =
+      preglue x (u ∘ realChart positive.cylindricalEndLift) v R (s - R, t) := by
+    simpa using congrFun (preglueEnd_comp_realChart (u := u) hxp hvp hR1) (s, t)
+  rw [hWs, preglueEnd_comp_realChart hxp hvp hR1]
+  exact hR s t hs ht
 
 /-- **The end coefficients along the pre-glued plane are glued.** For every `ε > 0` and every
 large `R`, at every point `(s, t)`, the coefficient field on jets of the end datum `H(t) dt` along

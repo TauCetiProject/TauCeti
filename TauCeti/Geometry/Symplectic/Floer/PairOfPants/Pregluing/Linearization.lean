@@ -272,82 +272,31 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
         ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (fun p ↦ positiveEndHamiltonian H q p.2) (preglueEnd q x u v R ∘ positiveEndChart q)
           (s, t)‖ ≤ ε := by
-  have hH'2 : ContDiff ℝ 2 (uncurry (positiveEndHamiltonian H q)) :=
-    contDiff_uncurry_positiveEndHamiltonian hHs
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hdJc : Continuous fun p : ℝ × V ↦
-      fderiv ℝ (fun y ↦ (Jq p.1 y).toLinearMap.toContinuousLinearMap) p.2 :=
-    continuous_fderiv_slice_right (f := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) hJq
   -- The pre-gluing error is exponentially small on the end.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le q
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-    (H := positiveEndHamiltonian H q) (T := T₀) hH'2 hJq.continuous hx hxp hκ
-    ((eventually_ge_atTop T₀).mono fun s hs t _ ↦ hUd (s, t) hs) hux' hdux'
-    (fun z hz ↦ hUF z (le_of_lt hz.1)) (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _)
-    hvx' hdvx' hvp (fun z _ ↦ hvF z)
-  -- Bounds for `J_t` and its target derivative near the orbit.
-  obtain ⟨Bx, hBx⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hxc.continuousOn
-  have hKc : IsCompact (Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) (Bx + 1)) :=
-    isCompact_Icc.prod (isCompact_closedBall _ _)
-  obtain ⟨BJ, hBJ⟩ := hKc.exists_bound_of_continuousOn hJq.continuous.continuousOn
-  obtain ⟨BdJ, hBdJ⟩ := hKc.exists_bound_of_continuousOn hdJc.continuousOn
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hUx (1 / 2)
-    (by norm_num))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (Metric.tendstoUniformly_iff.1 hvx (1 / 2)
-    (by norm_num))
-  have hexp : ∀ᶠ R in atTop, (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R))) < ε := by
-    have h : Tendsto (fun R ↦ (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R)))) atTop
-        (𝓝 0) := by
-      simpa using (Real.tendsto_const_mul_exp_neg_mul_atTop |C'| hκ).const_mul
-        ((1 + |BJ|) ^ 2 * |BdJ|)
-    exact (tendsto_order.1 h).2 _ hε
-  filter_upwards [hC', hexp, eventually_ge_atTop (max (T₀ + 2) (max (s₁ + 1) (2 - s₂))),
-    eventually_ge_atTop 1] with R hRC hRexp hRbig hR1 s t hs ht
-  have hsT : T₀ < s := by linarith [le_max_left (T₀ + 2) (max (s₁ + 1) (2 - s₂))]
-  have hss₁ : s₁ ≤ s := by
-    linarith [le_max_right (T₀ + 2) (max (s₁ + 1) (2 - s₂)), le_max_left (s₁ + 1) (2 - s₂)]
-  have hR₂ : 2 - s₂ ≤ R := by
-    linarith [le_max_right (T₀ + 2) (max (s₁ + 1) (2 - s₂)), le_max_right (s₁ + 1) (2 - s₂)]
-  have hW : preglueEnd q x u v R ∘ positiveEndChart q =
-      fun y ↦ preglue x (u ∘ positiveEndChart q) v R (y - (R, 0)) :=
-    preglueEnd_comp_positiveEndChart hxp hvp hR1
-  rcases le_or_gt s (R + 1) with hsN | hsN
-  · -- On the neck `w_R` is close to the orbit, where `J` and `dJ` are bounded.
-    have hWs : preglueEnd q x u v R (positiveEndChart q (s, t)) =
-        preglue x (u ∘ positiveEndChart q) v R (s - R, t) := by
-      simpa using congrFun hW (s, t)
-    have hclose : ‖preglueEnd q x u v R (positiveEndChart q (s, t)) - x t‖ ≤ 1 := by
-      have h := norm_preglue_sub_le (x := x) (u := u ∘ positiveEndChart q) (v := v) (R := R)
-        (z := (s - R, t))
-      simp only [Prod.mk_add_mk, sub_add_cancel, add_zero, Prod.mk_sub_mk, sub_zero] at h
-      have h₁ := hs₁ s hss₁ t
-      have h₂ := hs₂ (s - R - R) (by linarith) t
-      rw [dist_comm, dist_eq_norm] at h₁ h₂
-      rw [hWs]
-      linarith
-    have hmem : (t, preglueEnd q x u v R (positiveEndChart q (s, t))) ∈
-        Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) (Bx + 1) := by
-      refine ⟨ht, mem_closedBall_zero_iff.2 ?_⟩
-      linarith [norm_le_norm_add_norm_sub' (preglueEnd q x u v R (positiveEndChart q (s, t)))
-        (x t), hBx t ht]
-    have hFop := hRC (s, t) ⟨hsT, ht⟩
-    have hJb := (hBJ _ hmem).trans (le_abs_self BJ)
-    have hdJb := (hBdJ _ hmem).trans (le_abs_self BdJ)
-    refine le_trans ?_ hRexp.le
-    gcongr
-    exact hFop.trans (by gcongr; exact le_abs_self C')
-  · -- Beyond the neck `w_R` is the translate of `v`, which solves the Floer equation.
-    have h0 : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2)
-        (preglueEnd q x u v R ∘ positiveEndChart q) (s, t) = 0 := by
-      rw [hW, floerOperator_comp_sub ω (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-        (positiveEndHamiltonian H q), ω.floerOperator_preglue_of_one_lt
-        (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) (positiveEndHamiltonian H q) x
-        (u ∘ positiveEndChart q) v R (by simp only [Prod.fst_sub]; linarith)]
-      exact hvF _
-    rw [h0, norm_zero, mul_zero]
-    positivity
+    (H := positiveEndHamiltonian H q) (T := T₀) (contDiff_uncurry_positiveEndHamiltonian hHs)
+    hJq.continuous hx hxp hκ ((eventually_ge_atTop T₀).mono fun s hs t _ ↦ hUd (s, t) hs) hux'
+    hdux' (fun z hz ↦ hUF z (le_of_lt hz.1))
+    (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _) hvx' hdvx' hvp (fun z _ ↦ hvF z)
+  -- Read in the end chart, `w_R` is the pre-glued cylinder translated by `R`.
+  have hC'' : ∀ᶠ R in atTop, ∀ z ∈ Ioi T₀ ×ˢ Icc (0 : ℝ) 1,
+      ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ positiveEndHamiltonian H q p.2)
+          (fun y ↦ preglue x (u ∘ positiveEndChart q) v R (y - (R, 0))) z‖ ≤
+        C' * Real.exp (-(κ * R)) := by
+    filter_upwards [hC', eventually_ge_atTop 1] with R hR hR1
+    rwa [← preglueEnd_comp_positiveEndChart hxp hvp hR1]
+  filter_upwards [ω.eventually_forall_mul_norm_floerOperator_preglue_comp_sub_le
+    (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
+    (H := positiveEndHamiltonian H q) hJq
+    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hvF hUx hvx hκ hC'' hε,
+    eventually_ge_atTop 1] with R hR hR1 s t hs ht
+  have hWs : preglueEnd q x u v R (positiveEndChart q (s, t)) =
+      preglue x (u ∘ positiveEndChart q) v R (s - R, t) := by
+    simpa using congrFun (preglueEnd_comp_positiveEndChart (u := u) hxp hvp hR1) (s, t)
+  rw [hWs, preglueEnd_comp_positiveEndChart hxp hvp hR1]
+  exact hR s t hs ht
 
 /-- **The coefficient field along the pre-glued pair of pants on the end.** Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`, for every
