@@ -35,11 +35,21 @@ when `n j > 0`), and enters station `k` from outside at rate `ν k`. The service
   `φ j r ≠ 0` for `r ≥ 1` and let `α` solve the traffic equations
   `α j (μ j + ∑_{k ≠ j} lam j k) = ν j + ∑_{k ≠ j} α k lam k j`. Then the product weights are
   balanced for the rates of the network. No positivity of `α` and no irreducibility is assumed.
+* `TauCeti.Probability.reverseRate_jacksonRate`: if `φ j r ≠ 0` for `r ≥ 1` and `α j ≠ 0` for
+  every `j`, the reversed rates of the network with respect to the product weights are the rates
+  of the open migration process with routing `α k lam k j / α j`, exit rates `ν j / α j` and
+  entry rates `α k μ k`. The traffic equations are not assumed.
+
+The proof of balance follows Kelly's partial balance argument. For `n j ≥ 1` the product weights
+satisfy `w n * φ j (n j) = w (n - e_j) * α j` (`jacksonWeight_update_succ_mul`). With it, the flow
+into a state through arrivals at `j` and the flow out of it through departures from `j` are the two
+sides of the traffic equation at `j`, times `w (n - e_j)`. The entries and the exits agree since
+`∑_j α j * μ j = ∑_j ν j`.
 
 ## References
 
-* F. P. Kelly, *Reversibility and Stochastic Networks*, (2.8) p. 48, (2.9) p. 49, and
-  Theorem 2.4, p. 49, with its proof on p. 50.
+* F. P. Kelly, *Reversibility and Stochastic Networks*, (2.8) p. 48, (2.9) p. 49,
+  Theorem 2.4, p. 49, with its proof on p. 50, and the proof of Theorem 2.5, p. 51.
 -/
 
 public section
@@ -215,11 +225,6 @@ private theorem tsum_ite_eq_self {α : Type*} {x : α} {inst : ∀ n, Decidable 
   rw [tsum_eq_single x fun n hn ↦ by simp [hn]]
   simp
 
-/-- Interchange of a sum over states with a finite sum. -/
-private theorem tsum_finset_sum {ι : Type*} (s : Finset ι) (f : ι → (Fin J → ℕ) → ℝ≥0∞) :
-    ∑' n, ∑ i ∈ s, f i n = ∑ i ∈ s, ∑' n, f i n :=
-  Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable
-
 /-- The total rate out of a state of an open migration process. -/
 private theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν : Fin J → ℝ≥0)
     (φ : Fin J → ℕ → ℝ≥0) (m : Fin J → ℕ) :
@@ -233,7 +238,8 @@ private theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν :
     · rfl
   rw [outRate_def]
   simp only [hself]
-  simp only [jacksonRate_def, tsum_add, tsum_finset_sum, ← and_assoc, tsum_ite_and_eq,
+  simp only [jacksonRate_def, tsum_add,
+    Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable, ← and_assoc, tsum_ite_and_eq,
     tsum_ite_eq_self]
   rw [← sum_add_distrib]
   congr 1
@@ -260,7 +266,8 @@ private theorem tsum_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν 
     · rw [h, jacksonRate_self, mul_zero]
     · rfl
   simp only [hself]
-  simp only [jacksonRate_def, mul_add, mul_sum, mul_ite, mul_zero, tsum_add, tsum_finset_sum]
+  simp only [jacksonRate_def, mul_add, mul_sum, mul_ite, mul_zero, tsum_add,
+    Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
   simp only [move_iff, tsum_ite_and_eq]
   simp only [exit_iff, tsum_ite_eq_self]
   simp only [entry_iff, tsum_ite_and_eq]
@@ -287,8 +294,9 @@ private theorem tsum_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν 
 
 /-- **The exit flow equals the entry flow.** If `α` solves the traffic equations
 `α j (μ j + ∑_{k ≠ j} lam j k) = ν j + ∑_{k ≠ j} α k lam k j`, then
-`∑_j α j * μ j = ∑_j ν j`. -/
-theorem sum_mul_eq_sum_of_traffic {lam : Fin J → Fin J → ℝ≥0} {μ ν α : Fin J → ℝ≥0}
+`∑_j α j * μ j = ∑_j ν j`. The data may lie in any semiring with right-cancellative addition. -/
+theorem sum_mul_eq_sum_of_traffic {R : Type*} [NonUnitalNonAssocSemiring R]
+    [IsRightCancelAdd R] {lam : Fin J → Fin J → R} {μ ν α : Fin J → R}
     (htraffic : ∀ j, α j * (μ j + ∑ k ∈ univ.erase j, lam j k) =
       ν j + ∑ k ∈ univ.erase j, α k * lam k j) :
     ∑ j, α j * μ j = ∑ j, ν j := by
