@@ -65,6 +65,10 @@ def baseRoot : P.baseField := ⟨_, mem_adjoin_simple_self ℚ _⟩
   apply (algebraMap P.baseField ℂ).injective
   simp [sq]
 
+/-- The chosen square root of `-d` squares to `-d` as an integer. -/
+theorem baseRoot_sq_eq_algebraMap : P.baseRoot ^ 2 = algebraMap ℤ P.baseField (-(P.d : ℤ)) := by
+  simp
+
 /-- The square of the complex image of `P.baseRoot` is `-P.d`. -/
 theorem coe_baseRoot_sq : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
   rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
@@ -90,6 +94,11 @@ theorem finrank_baseField : Module.finrank ℚ P.baseField = 2 := by
 /-- The base is a number field. -/
 instance instNumberFieldBaseField : NumberField P.baseField where
   to_finiteDimensional := Module.finite_of_finrank_pos (by rw [P.finrank_baseField]; decide)
+
+/-- The chosen square root of `-d` generates the quadratic base over `ℚ`. -/
+theorem adjoin_baseRoot_eq_top : Algebra.adjoin ℚ {P.baseRoot} = ⊤ :=
+  (adjoin.powerBasis
+    ((Algebra.IsIntegral.isIntegral P.baseRoot).map P.baseField.val)).adjoin_gen_eq_top
 
 /-- The discriminant of the quadratic base in the host construction is `-d`. -/
 @[simp] theorem discr_baseField : discr P.baseField = -(P.d : ℤ) := by
