@@ -26,6 +26,9 @@ density `#C / #G`.
   `L` have Dirichlet density `1 / #Gal(L/K)`.
 * `NumberField.Chebotarev.infinite_frobeniusPrimeSet`: every conjugacy class of `Gal(L/K)` is the
   Frobenius class of infinitely many primes of `𝓞 K`.
+* `NumberField.Chebotarev.hasDirichletDensity_biUnion_frobeniusPrimeSet_mk`: for a subset `X` of
+  `Gal(L/K)` closed under conjugation, the primes whose Frobenius lies in `X` have Dirichlet density
+  `#X / #G`.
 * `NumberField.Chebotarev.hasDirichletDensity_iff_of_finite_symmDiff_frobeniusPrimeSet`: a set of
   primes differing from a Frobenius fibre in finitely many primes has Dirichlet density `δ` exactly
   when `δ = #C / #G`.
@@ -72,6 +75,29 @@ theorem infinite_frobeniusPrimeSet (C : ConjClasses (L ≃ₐ[K] L)) :
     (frobeniusPrimeSet K L C).Infinite :=
   (hasDirichletDensity_frobeniusPrimeSet K L C).infinite
     (C.card_carrier_div_card_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
+
+variable {K L} in
+open scoped Classical in
+/-- **The Chebotarev density theorem for a union of classes.** For a subset `X` of `Gal(L/K)`
+closed under conjugation, the primes of `𝓞 K` whose Frobenius in `L` lies in `X` have Dirichlet
+density `#X / #Gal(L/K)`. -/
+theorem hasDirichletDensity_biUnion_frobeniusPrimeSet_mk {X : Set (L ≃ₐ[K] L)}
+    (hX : ∀ σ ∈ X, ∀ τ, IsConj σ τ → τ ∈ X) :
+    NumberField.Set.HasDirichletDensity (⋃ σ ∈ X, frobeniusPrimeSet K L (ConjClasses.mk σ))
+      ((Nat.card X : ℝ) / (Nat.card (L ≃ₐ[K] L) : ℝ)) := by
+  have h := NumberField.Set.hasDirichletDensity_biUnion_finset
+    (s := Finset.univ.filter (fun C : ConjClasses (L ≃ₐ[K] L) ↦ C.carrier ⊆ X))
+    (fun C _ ↦ hasDirichletDensity_frobeniusPrimeSet K L C)
+    ((pairwise_disjoint_frobeniusPrimeSet K L).set_pairwise _)
+  rw [← Finset.sum_div, ← Nat.cast_sum, ConjClasses.sum_card_carrier_eq_card hX] at h
+  convert h using 1
+  -- The classes meeting `X` are those contained in it.
+  ext 𝔭
+  simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop]
+  refine ⟨fun ⟨σ, hσ, h𝔭⟩ ↦ ⟨_, fun τ hτ ↦ hX σ hσ τ ?_, h𝔭⟩, fun ⟨C, hC, h𝔭⟩ ↦ ?_⟩
+  · exact (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mem_carrier_iff_mk_eq.mp hτ)).symm
+  · obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
+    exact ⟨σ, hC ConjClasses.mem_carrier_mk, h𝔭⟩
 
 variable {K L} in
 /-- **Chebotarev density up to finitely many primes.** A set `S` of primes of `𝓞 K` that differs
