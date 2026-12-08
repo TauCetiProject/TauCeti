@@ -61,6 +61,7 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + y) ^ n`.
 * `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
   series converges absolutely to the principal complex power.
+* `Real.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for `|x| < 1`.
 * `Complex.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` on the open unit disk.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
@@ -318,6 +319,20 @@ theorem differentiable_ringChoose {𝕜 : Type*} [NontriviallyNormedField 𝕜] 
   exact (Polynomial.differentiable _).const_mul _
 
 end TauCeti
+
+namespace Real
+
+/-- **The real binomial series**: `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for every real `a` and
+`|x| < 1`. -/
+theorem hasSum_ringChoose_mul_pow (a : ℝ) {x : ℝ} (hx : |x| < 1) :
+    HasSum (fun n : ℕ => Ring.choose a n * x ^ n) ((1 + x) ^ a) := by
+  have h := (one_add_rpow_hasFPowerSeriesOnBall_zero (a := a)).hasSum (y := x)
+    (by rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one,
+      Real.norm_eq_abs])
+  simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
+    smul_eq_mul] using h
+
+end Real
 
 namespace Complex
 
