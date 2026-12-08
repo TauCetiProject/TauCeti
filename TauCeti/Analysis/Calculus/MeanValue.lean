@@ -118,6 +118,10 @@ fixed `L` in operator norm, the mean value inequality applied to each `w ↦ Φ 
 operator norm of `Φ z - Φ y - L.flip (z - y)` by `C ‖z - y‖`
 (`Convex.norm_sub_sub_flip_le_of_norm_hasFDerivWithin_sub_le`).
 
+A map `h` whose derivative stays within `κ` of the identity on a convex set and which fixes a
+point `p₀` of the set moves each point `p` of the set by at most `κ ‖p - p₀‖`
+(`Convex.norm_sub_le_of_norm_fderiv_sub_id_le`).
+
 For an antilipschitz parametrization with bounded derivative, an image chord controls the
 parametric chord and its intervening points. A scalar mean value estimate permits bounds on
 individual coordinate derivatives. These estimates are adapted from
@@ -433,6 +437,20 @@ theorem lt_apply_add_of_norm_fderiv_le {w : E → ℝ} (hw : Differentiable ℝ 
     nlinarith [mul_nonneg hL (norm_nonneg z), hs₀I.1, hs₁I.2]
   linarith
 
+/-- **Displacement near fixed points.** On a convex set on which the derivative of `h` is within
+`κ` of the identity, `h` moves each point `p` by at most `κ ‖p - p₀‖`, for a point `p₀` of the set
+fixed by `h`. -/
+theorem _root_.Convex.norm_sub_le_of_norm_fderiv_sub_id_le {S : Set E} (hS : Convex ℝ S)
+    {h : E → E} {κ : ℝ} (hd : ∀ q ∈ S, DifferentiableAt ℝ h q)
+    (hκ : ∀ q ∈ S, ‖fderiv ℝ h q - ContinuousLinearMap.id ℝ E‖ ≤ κ) {p₀ p : E} (hp₀ : p₀ ∈ S)
+    (hp : p ∈ S) (hfix : h p₀ = p₀) : ‖h p - p‖ ≤ κ * ‖p - p₀‖ := by
+  have hd' : ∀ q ∈ S, HasFDerivAt (fun q ↦ h q - q)
+      (fderiv ℝ h q - ContinuousLinearMap.id ℝ E) q :=
+    fun q hq ↦ (hd q hq).hasFDerivAt.sub (hasFDerivAt_id q)
+  have := hS.norm_image_sub_le_of_norm_fderiv_le (C := κ) (fun q hq ↦ (hd' q hq).differentiableAt)
+    (fun q hq ↦ by rw [(hd' q hq).fderiv]; exact hκ q hq) hp₀ hp
+  simpa [hfix] using this
+
 open Metric in
 /-- The mean value inequality: if `h` fixes `c` and `h - id` has derivative of norm at most `δ` on
 the closed ball of radius `2 r` about `c`, then `h - id` moves points of this ball by at most
@@ -443,12 +461,11 @@ theorem norm_sub_le_of_norm_fderiv_sub_id_le {c : E} {h : E → E} {r δ : ℝ}
       HasFDerivAt (fun y ↦ h y - y) (fderiv ℝ h x - ContinuousLinearMap.id ℝ E) x)
     (hδ : ∀ x ∈ closedBall c (2 * r), ‖fderiv ℝ h x - ContinuousLinearMap.id ℝ E‖ ≤ δ)
     {x : E} (hx : x ∈ closedBall c (2 * r)) : ‖h x - x‖ ≤ δ * (2 * r) := by
-  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ x hx)
-  have := Convex.norm_image_sub_le_of_norm_fderiv_le (fun y hy ↦ (hhd y hy).differentiableAt)
-    (fun y hy ↦ (hhd y hy).fderiv ▸ hδ y hy) (convex_closedBall c (2 * r))
-    (mem_closedBall_self ((dist_nonneg).trans (mem_closedBall.1 hx))) hx
-  rw [hhc, sub_self, sub_zero] at this
-  exact this.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) hδ0)
+  have hd : ∀ y ∈ closedBall c (2 * r), DifferentiableAt ℝ h y := fun y hy ↦ by
+    simpa using (hhd y hy).differentiableAt.add differentiableAt_id
+  exact ((convex_closedBall c (2 * r)).norm_sub_le_of_norm_fderiv_sub_id_le hd hδ
+    (mem_closedBall_self (dist_nonneg.trans (mem_closedBall.1 hx))) hx hhc).trans
+    (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) ((norm_nonneg _).trans (hδ x hx)))
 
 open scoped NNReal in
 /-- The mean value theorem: if `f` has derivative `f' x` at every point `x` and `‖f' x‖ ≤ K`, then
