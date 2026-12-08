@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Linearization
-import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
 /-!
@@ -418,30 +417,11 @@ theorem commutatorProductCoboundary_center_mul
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
     commutatorProductCoboundary (fun j ↦ ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) =
       commutatorProductCoboundary x := by
-  -- Conjugation of matrices by `(z a)⁻¹` with `z` central is conjugation by `a⁻¹`.
-  have hconj {z : specialUnitaryGroup (Fin r) ℂ}
-      (hz : z ∈ Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
-      (a : specialUnitaryGroup (Fin r) ℂ) (Y : Matrix (Fin r) (Fin r) ℂ) :
-      star ((z * a : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * Y *
-          ((z * a : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) =
-        star (a : Matrix (Fin r) (Fin r) ℂ) * Y * (a : Matrix (Fin r) (Fin r) ℂ) := by
-    obtain ⟨ω, -, hω⟩ := specialUnitaryGroup.mem_center_iff.mp hz
-    have hcomm : (z : Matrix (Fin r) (Fin r) ℂ) * Y = Y * (z : Matrix (Fin r) (Fin r) ℂ) := by
-      rw [← hω]
-      exact (scalar_commute ω (fun _ ↦ Commute.all _ _) Y).eq
-    calc _ = star (a : Matrix (Fin r) (Fin r) ℂ) *
-            (star (z : Matrix (Fin r) (Fin r) ℂ) * (Y * (z : Matrix (Fin r) (Fin r) ℂ))) *
-            (a : Matrix (Fin r) (Fin r) ℂ) := by
-          rw [Submonoid.coe_mul, star_mul]
-          simp only [Matrix.mul_assoc]
-      _ = _ := by
-          rw [← hcomm, ← Matrix.mul_assoc (star (z : Matrix (Fin r) (Fin r) ℂ)),
-            specialUnitaryGroup.star_mul_self, Matrix.one_mul]
   refine LinearMap.ext fun Y ↦ funext fun j ↦ Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
   · rw [coe_fst_commutatorProductCoboundary_apply, coe_fst_commutatorProductCoboundary_apply,
-      hconj (ε j).1.property]
+      specialUnitaryGroup.star_mul_mul_of_mem_center (ε j).1.property]
   · rw [coe_snd_commutatorProductCoboundary_apply, coe_snd_commutatorProductCoboundary_apply,
-      hconj (ε j).2.property]
+      specialUnitaryGroup.star_mul_mul_of_mem_center (ε j).2.property]
 
 namespace SpecialUnitaryDeformation
 

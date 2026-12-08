@@ -11,6 +11,7 @@ import Mathlib.Topology.Covering.Quotient
 public import TauCeti.LinearAlgebra.Matrix.Pauli
 public import TauCeti.RepresentationTheory.SU2.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.GroupTheory.Commutator
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
@@ -74,6 +75,10 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.pauliRotation_eq_one_iff`: the kernel of `U(2) → SO(3)` is the scalar matrices.
 * `TauCeti.SU2.toSO3_eq_one_iff`: the kernel of `SU(2) → SO(3)` is `{1, -1}`.
 * `TauCeti.SU2.ker_toSO3`: the kernel of `SU(2) → SO(3)` is the center of `SU(2)`.
+* `TauCeti.SU2.toSO3_eq_toSO3_iff`: two elements of `SU(2)` have the same rotation exactly when
+  they differ by a central factor.
+* `TauCeti.SU2.commutatorElement_mem_center_iff`: the commutator of two elements of `SU(2)` is
+  central exactly when their rotations commute.
 * `TauCeti.SU2.mem_center_iff`: the center of `SU(2)` is `{1, -1}`.
 * `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
 * `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
@@ -100,7 +105,7 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 public section
 
 open Matrix Complex
-open scoped ComplexConjugate Quaternion
+open scoped ComplexConjugate Quaternion commutatorElement
 
 namespace TauCeti
 
@@ -349,6 +354,17 @@ theorem ker_toSO3 : toSO3.ker = Subgroup.center SU2 := by
       rw [Submonoid.coe_mul, Submonoid.coe_mul, smul_mul_assoc, mul_smul_comm] at h
       exact (smul_right_injective _ I_ne_zero h).symm
     exact ⟨_, eq_smul_one_of_commute_pauli (hcomm 2) (hcomm 0)⟩
+
+/-- Two elements of `SU(2)` have the same rotation exactly when they differ by a central factor,
+that is, by `±1`. -/
+theorem toSO3_eq_toSO3_iff {a b : SU2} : toSO3 a = toSO3 b ↔ b * a⁻¹ ∈ Subgroup.center SU2 := by
+  rw [← ker_toSO3, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one, eq_comm]
+
+/-- The commutator of two elements of `SU(2)` is central, that is `±1`, exactly when their
+rotations commute. -/
+theorem commutatorElement_mem_center_iff {a b : SU2} :
+    ⁅a, b⁆ ∈ Subgroup.center SU2 ↔ Commute (toSO3 a) (toSO3 b) := by
+  rw [← ker_toSO3, MonoidHom.commutatorElement_mem_ker_iff]
 
 /-- **The center of `SU(2)` is `{1, -1}`.** -/
 theorem mem_center_iff {g : SU2} :

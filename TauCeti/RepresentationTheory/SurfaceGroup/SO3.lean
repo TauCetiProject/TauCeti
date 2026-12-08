@@ -38,23 +38,24 @@ of `x` to `±A`, so the commutators `⁅u, A⁆` are central; they do not depend
 group `(Z(SU(2)) × Z(SU(2)))^g` (`TauCeti.stabilizerCenterTwist`); conversely a rotation fixes the
 image of `x` as soon as a lift of it has central commutators with all entries
 (`TauCeti.toConjAct_toSO3_mem_stabilizer_toSO3Tuple_iff`). The homomorphism is injective
-(`TauCeti.injective_stabilizerCenterTwist`): an element in its kernel lifts to an element of
+(`TauCeti.stabilizerCenterTwist_injective`): an element in its kernel lifts to an element of
 `SU(2)` commuting with every entry of `x`, which is central because `-1` is a primitive square root
 of unity (`TauCeti.relationSet_stabilizer_central`). Hence every stabilizer in the class
 `w₂ ≠ 0` is a finite group (`TauCeti.finite_stabilizer_toSO3Tuple`) in which every element squares
 to `1` (`TauCeti.sq_eq_one_of_mem_stabilizer_toSO3Tuple`), so it is commutative
 (`TauCeti.commute_of_mem_stabilizer_toSO3Tuple`).
 
-**Deformations.** The double cover is the adjoint action of `SU(2)` on its Lie algebra, read
-through the Pauli map (`TauCeti.pauli_pauliRotation_mulVec`), so the deformation complex of a
-tuple of `SO(3)` is that of a lift, with coefficients in `𝔰𝔲(2)`. Central twists change neither
-the coboundary nor the linearized relation of the deformation complex of a tuple of `SU(2)`
-(`TauCeti.commutatorProductCoboundary_center_mul`,
+**Deformations.** This file defines no deformation complex for tuples of `SO(3)`. As motivation:
+the double cover is the adjoint action of `SU(2)` on its Lie algebra, read through the Pauli map
+(`TauCeti.pauli_pauliRotation_mulVec`), so one expects the deformations of a tuple of `SO(3)` to
+be those of a lift, with coefficients in `𝔰𝔲(2)`. What is proved is the statement about lifts:
+central twists change neither the coboundary `δ` nor the linearized relation `L` of the
+deformation complex of a tuple of `SU(2)` (`TauCeti.commutatorProductCoboundary_center_mul`,
 `TauCeti.commutatorProductLinearizationSpecialUnitary_center_mul`), so all lifts of a tuple of
-`SO(3)` have the same deformation complex. In the class `w₂ ≠ 0` its infinitesimal stabilizer
-vanishes (`TauCeti.ker_commutatorProductCoboundary_eq_bot` with
-`TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`), so these flat connections are
-irreducible, and its first cohomology has dimension `6g - 6`
+`SO(3)` have the same `δ` and `L`. For a lift in `relationSet 2 (-1) g` this complex has zero
+infinitesimal stabilizer (`TauCeti.ker_commutatorProductCoboundary_eq_bot` with
+`TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`), and its first cohomology has
+dimension `6g - 6`
 (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`).
 
 The stabilizer need not be trivial. For the quaternion pair `A = diag(i, -i)`,
@@ -117,18 +118,17 @@ theorem toSO3Tuple_eq_toSO3Tuple_iff {x x' : Fin g → SU2 × SU2} :
     toSO3Tuple g x = toSO3Tuple g x' ↔
       ∃ ε : Fin g → Subgroup.center SU2 × Subgroup.center SU2,
         x' = fun j ↦ ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2) := by
-  have hker {a b : SU2} : SU2.toSO3 a = SU2.toSO3 b ↔ b * a⁻¹ ∈ Subgroup.center SU2 := by
-    rw [← SU2.ker_toSO3, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one, eq_comm]
   constructor
   · intro h
     have hj (j : Fin g) : SU2.toSO3 (x j).1 = SU2.toSO3 (x' j).1 ∧
         SU2.toSO3 (x j).2 = SU2.toSO3 (x' j).2 := by
       simpa [Prod.ext_iff] using congrFun h j
-    exact ⟨fun j ↦ (⟨_, hker.mp (hj j).1⟩, ⟨_, hker.mp (hj j).2⟩), funext fun j ↦ by simp⟩
+    exact ⟨fun j ↦ (⟨_, SU2.toSO3_eq_toSO3_iff.mp (hj j).1⟩,
+      ⟨_, SU2.toSO3_eq_toSO3_iff.mp (hj j).2⟩), funext fun j ↦ by simp⟩
   · rintro ⟨ε, rfl⟩
     funext j
     have hε (c : Subgroup.center SU2) (a : SU2) : SU2.toSO3 a = SU2.toSO3 (c.val * a) :=
-      hker.mpr (by simp)
+      SU2.toSO3_eq_toSO3_iff.mpr (by simp)
     simp only [toSO3Tuple_apply, ← hε]
 
 /-- Simultaneous conjugation commutes with the entrywise double cover. -/
@@ -232,14 +232,6 @@ section Stabilizer
 
 variable (x : Fin g → SU2 × SU2)
 
-/-- Two lifts of the same rotation have the same commutator with every element of `SU(2)`. -/
-private theorem commutatorElement_eq_of_toSO3_eq {u u' : SU2}
-    (hu : SU2.toSO3 u = SU2.toSO3 u') (a : SU2) : ⁅u', a⁆ = ⁅u, a⁆ := by
-  have hc : u⁻¹ * u' ∈ Subgroup.center SU2 := by
-    rw [← SU2.ker_toSO3, MonoidHom.mem_ker, map_mul, map_inv, hu, inv_mul_cancel]
-  simpa using commutatorElement_mul_mul_of_mem_center (a := u) (c := a) hc
-    (Subgroup.one_mem _)
-
 /-- A lift of an element of the stabilizer of `toSO3Tuple g x` has central commutators with all
 entries of `x`. -/
 private theorem commutatorElement_mem_center {R : ConjAct SO3}
@@ -249,9 +241,8 @@ private theorem commutatorElement_mem_center {R : ConjAct SO3}
   have h := congrFun (MulAction.mem_stabilizer_iff.mp hR) j
   simp only [toSO3Tuple_apply, Pi.smul_apply, Prod.smul_mk, Prod.mk.injEq,
     ConjAct.smul_def] at h
-  simp only [← SU2.ker_toSO3, MonoidHom.mem_ker, map_commutatorElement]
-  rw [hu, commutatorElement_def, commutatorElement_def, h.1, h.2, mul_inv_cancel, mul_inv_cancel]
-  exact ⟨rfl, rfl⟩
+  rw [SU2.commutatorElement_mem_center_iff, SU2.commutatorElement_mem_center_iff, hu]
+  exact ⟨mul_inv_eq_iff_eq_mul.mp h.1, mul_inv_eq_iff_eq_mul.mp h.2⟩
 
 /-- The chosen lift to `SU(2)` of an element of `ConjAct SO(3)`. -/
 private noncomputable def liftSU2 (R : ConjAct SO3) : SU2 :=
@@ -278,14 +269,14 @@ noncomputable def stabilizerCenterTwist :
     rw [ConjAct.ofConjAct_one, ← map_one SU2.toSO3] at h
     funext j
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;>
-      simp [← commutatorElement_eq_of_toSO3_eq h]
+      simp [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le h rfl]
   map_mul' R S := by
     have h : SU2.toSO3 (liftSU2 R * liftSU2 S) = SU2.toSO3 (liftSU2 (R * S : ConjAct SO3)) := by
       rw [map_mul, toSO3_liftSU2, toSO3_liftSU2, toSO3_liftSU2, ConjAct.ofConjAct_mul]
     have hmul {a : SU2} (ha : ⁅liftSU2 S, a⁆ ∈ Subgroup.center SU2) :
         ⁅liftSU2 (R * S : ConjAct SO3), a⁆ = ⁅liftSU2 R, a⁆ * ⁅liftSU2 S, a⁆ := by
-      rw [commutatorElement_eq_of_toSO3_eq h, commutatorElement_mul_left_of_commute
-        (Subgroup.mem_center_iff.mp ha _)]
+      rw [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le h.symm rfl,
+        commutatorElement_mul_left_of_commute (Subgroup.mem_center_iff.mp ha _)]
       exact (Subgroup.mem_center_iff.mp ha _).symm
     funext j
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
@@ -304,9 +295,8 @@ theorem toConjAct_toSO3_mem_stabilizer_toSO3Tuple_iff {u : SU2} :
     fun h ↦ ?_⟩
   have hfix {a : SU2} (ha : ⁅u, a⁆ ∈ Subgroup.center SU2) :
       SU2.toSO3 (u * a * u⁻¹) = SU2.toSO3 a := by
-    rw [← SU2.ker_toSO3, MonoidHom.mem_ker, map_commutatorElement, commutatorElement_def,
-      mul_inv_eq_one] at ha
-    simpa using ha
+    rw [map_mul, map_mul, map_inv, (SU2.commutatorElement_mem_center_iff.mp ha).eq,
+      mul_inv_cancel_right]
   rw [MulAction.mem_stabilizer_iff, ← toSO3Tuple_conjAct_smul]
   funext j
   simp [ConjAct.smul_def, hfix (h j).1, hfix (h j).2]
@@ -317,7 +307,8 @@ theorem coe_fst_stabilizerCenterTwist_apply
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
     (hu : SU2.toSO3 u = ConjAct.ofConjAct (R : ConjAct SO3)) (j : Fin g) :
     ((stabilizerCenterTwist x R j).1 : SU2) = ⁅u, (x j).1⁆ := by
-  rw [← commutatorElement_eq_of_toSO3_eq (hu.trans (toSO3_liftSU2 _).symm)]
+  rw [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le
+    (hu.trans (toSO3_liftSU2 _).symm) rfl]
   rfl
 
 /-- The second coordinates of the central twist of `R` are the commutators of any lift of `R`
@@ -326,7 +317,8 @@ theorem coe_snd_stabilizerCenterTwist_apply
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
     (hu : SU2.toSO3 u = ConjAct.ofConjAct (R : ConjAct SO3)) (j : Fin g) :
     ((stabilizerCenterTwist x R j).2 : SU2) = ⁅u, (x j).2⁆ := by
-  rw [← commutatorElement_eq_of_toSO3_eq (hu.trans (toSO3_liftSU2 _).symm)]
+  rw [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le
+    (hu.trans (toSO3_liftSU2 _).symm) rfl]
   rfl
 
 /-- A lift `u` of an element `R` of the stabilizer of `toSO3Tuple g x` conjugates `x` to its
@@ -346,7 +338,7 @@ theorem conjAct_smul_eq_stabilizerCenterTwist
 /-- **Stabilizers in the class `w₂ ≠ 0` embed in the central-twist group.** For
 `x ∈ relationSet 2 (-1) g`, the central twist is an injective homomorphism from the
 `SO(3)`-stabilizer of the image of `x` to `(Z(SU(2)) × Z(SU(2)))^g`. -/
-theorem injective_stabilizerCenterTwist (hx : x ∈ relationSet 2 (-1) g) :
+theorem stabilizerCenterTwist_injective (hx : x ∈ relationSet 2 (-1) g) :
     Function.Injective (stabilizerCenterTwist x) := by
   rw [injective_iff_map_eq_one]
   intro R hR
@@ -366,27 +358,23 @@ theorem finite_stabilizer_toSO3Tuple (hx : x ∈ relationSet 2 (-1) g) :
     Finite (MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) := by
   have : Finite (Subgroup.center SU2) :=
     Finite.of_equiv _ (specialUnitaryGroup.centerEquivRootsOfUnity (n := Fin 2)).toEquiv.symm
-  exact Finite.of_injective _ (injective_stabilizerCenterTwist hx)
+  exact Finite.of_injective _ (stabilizerCenterTwist_injective hx)
 
 /-- **Stabilizers in the class `w₂ ≠ 0` have exponent two.** Every element of the
 `SO(3)`-stabilizer of the image of `x ∈ relationSet 2 (-1) g` squares to `1`. -/
 theorem sq_eq_one_of_mem_stabilizer_toSO3Tuple (hx : x ∈ relationSet 2 (-1) g)
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) : R ^ 2 = 1 := by
-  refine injective_stabilizerCenterTwist hx ?_
+  refine stabilizerCenterTwist_injective hx ?_
   rw [map_pow, map_one]
   funext j
   refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-  · rw [Pi.pow_apply, Prod.pow_fst, SubgroupClass.coe_pow, Pi.one_apply, Prod.fst_one,
-      OneMemClass.coe_one]
-    exact SU2.sq_eq_one_iff_mem_center.mpr (stabilizerCenterTwist x R j).1.property
-  · rw [Pi.pow_apply, Prod.pow_snd, SubgroupClass.coe_pow, Pi.one_apply, Prod.snd_one,
-      OneMemClass.coe_one]
-    exact SU2.sq_eq_one_iff_mem_center.mpr (stabilizerCenterTwist x R j).2.property
+  · simpa using SU2.sq_eq_one_iff_mem_center.mpr (stabilizerCenterTwist x R j).1.property
+  · simpa using SU2.sq_eq_one_iff_mem_center.mpr (stabilizerCenterTwist x R j).2.property
 
 /-- **Stabilizers in the class `w₂ ≠ 0` are commutative.** -/
 theorem commute_of_mem_stabilizer_toSO3Tuple (hx : x ∈ relationSet 2 (-1) g)
     (R S : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) : Commute R S :=
-  injective_stabilizerCenterTwist hx <| by
+  stabilizerCenterTwist_injective hx <| by
     rw [map_mul, map_mul]
     funext j
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;>
@@ -459,7 +447,7 @@ theorem exists_mem_relationSetSO3_neg_one_nonempty_stabilizer_mulEquiv (g : ℕ)
     rw [injective_iff_map_eq_one]
     intro R hR
     obtain ⟨u, hu⟩ := SU2.toSO3_surjective (ConjAct.ofConjAct (R : ConjAct SO3))
-    refine (injective_iff_map_eq_one _).mp (injective_stabilizerCenterTwist hx) R <|
+    refine (injective_iff_map_eq_one _).mp (stabilizerCenterTwist_injective hx) R <|
       funext fun j ↦ Fin.cases hR (fun k ↦ ?_) j
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · rw [coe_fst_stabilizerCenterTwist_apply R hu]
