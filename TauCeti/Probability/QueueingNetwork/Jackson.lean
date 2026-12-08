@@ -324,4 +324,84 @@ theorem isBalanced_jacksonWeight {lam : Fin J → Fin J → ℝ≥0} {μ ν : Fi
     · rw [mul_zero]
   · norm_cast
 
+/-- The product weights are finite. -/
+theorem jacksonWeight_ne_top (α : Fin J → ℝ≥0) (φ : Fin J → ℕ → ℝ≥0) (n : Fin J → ℕ) :
+    jacksonWeight α φ n ≠ ⊤ := by
+  rw [jacksonWeight_def]
+  refine ENNReal.prod_ne_top fun j _ ↦ ?_
+  rw [nodeWeight_def]
+  exact ENNReal.prod_ne_top fun r _ ↦ ENNReal.coe_ne_top
+
+/-- If `α j ≠ 0` and `φ j r ≠ 0` for `r ≥ 1`, then the product weights are nonzero. -/
+theorem jacksonWeight_ne_zero {α : Fin J → ℝ≥0} {φ : Fin J → ℕ → ℝ≥0}
+    (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0) (hα : ∀ j, α j ≠ 0) (n : Fin J → ℕ) :
+    jacksonWeight α φ n ≠ 0 := by
+  rw [jacksonWeight_def]
+  refine prod_ne_zero_iff.2 fun j _ ↦ ?_
+  rw [nodeWeight_def]
+  exact prod_ne_zero_iff.2 fun r hr ↦
+    ENNReal.coe_ne_zero.2 (div_ne_zero (hα j) (hφ j r (mem_Icc.1 hr).1))
+
+/-- Two terms `a * (if p then b else 0)` and `c * (if p' then d else 0)` agree when `p ↔ p'` and
+`a * b = c * d` under `p`. -/
+private theorem mul_ite_eq_mul_ite {p p' : Prop} [Decidable p] [Decidable p']
+    {a b c d : ℝ≥0∞} (h : p ↔ p') (habcd : p → a * b = c * d) :
+    a * (if p then b else 0) = c * (if p' then d else 0) := by
+  by_cases hp : p
+  · simpa [hp, h.1 hp] using habcd hp
+  · simp [hp, mt h.2 hp]
+
+/-- The flow `w m * q m n` of the network equals the flow `w n * q' n m` of the reversed network
+with routing `α k lam k j / α j`, exit rates `ν j / α j` and entry rates `α k μ k`. -/
+private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0}
+    {μ ν : Fin J → ℝ≥0} {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0}
+    (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0) (hα : ∀ j, α j ≠ 0) (m n : Fin J → ℕ) :
+    jacksonWeight α φ m * jacksonRate lam μ ν φ m n =
+      jacksonWeight α φ n *
+        jacksonRate (fun j k ↦ α k * lam k j / α j) (fun j ↦ ν j / α j) (fun k ↦ α k * μ k) φ
+          n m := by
+  have hdiv (x : ℝ≥0) (k : Fin J) : ((x / α k : ℝ≥0) : ℝ≥0∞) * α k = x := by
+    rw [← ENNReal.coe_mul, div_mul_cancel₀ _ (hα k)]
+  simp only [jacksonRate_def, mul_add, mul_sum]
+  conv_rhs => rw [add_right_comm, sum_comm]
+  congr 1
+  · congr 1
+    · refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ mul_ite_eq_mul_ite
+        (by rw [move_iff, ne_comm, and_assoc]) ?_
+      rintro ⟨hjk, hm, rfl⟩
+      have e1 := jacksonWeight_mul_of_pos (α := α) hφ hm
+      have e2 := jacksonWeight_update_succ_mul (α := α) (n := update m j (m j - 1)) (j := k)
+        (by rw [update_of_ne hjk.symm]; exact hφ k _ (by omega))
+      rw [update_of_ne hjk.symm] at e2
+      simp only [update_self, ENNReal.coe_mul]
+      calc jacksonWeight α φ m * (lam j k * φ j (m j))
+          = lam j k * (jacksonWeight α φ m * φ j (m j)) := by ring
+        _ = jacksonWeight α φ (update m j (m j - 1)) * ((α j * lam j k / α k : ℝ≥0) * α k) := by
+            rw [e1, hdiv]; push_cast; ring
+        _ = _ := by
+            rw [mul_left_comm (jacksonWeight α φ (update (update m j (m j - 1)) k (m k + 1))), e2]
+            ring
+    · refine sum_congr rfl fun j _ ↦ mul_ite_eq_mul_ite exit_iff ?_
+      rintro ⟨hm, rfl⟩
+      rw [ENNReal.coe_mul, ENNReal.coe_mul, mul_left_comm, jacksonWeight_mul_of_pos hφ hm]
+      ring
+  · refine sum_congr rfl fun k _ ↦ mul_ite_eq_mul_ite entry_iff ?_
+    rintro rfl
+    simp only [update_self, ENNReal.coe_mul]
+    rw [mul_left_comm, jacksonWeight_update_succ_mul (hφ k _ (by omega)), mul_left_comm,
+      hdiv]
+
+/-- **The reversed open network.** Let `φ j r ≠ 0` for `r ≥ 1` and `α j ≠ 0` for every `j`;
+no traffic equations are assumed. The reversed rates of the open migration process with respect
+to the product weights are the rates of the open migration process with routing
+`α k lam k j / α j`, exit rates `ν j / α j` and entry rates `α k μ k`. -/
+theorem reverseRate_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν : Fin J → ℝ≥0}
+    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0)
+    (hα : ∀ j, α j ≠ 0) (n m : Fin J → ℕ) :
+    reverseRate (jacksonRate lam μ ν φ) (jacksonWeight α φ) n m =
+      jacksonRate (fun j k ↦ α k * lam k j / α j) (fun j ↦ ν j / α j) (fun k ↦ α k * μ k) φ
+        n m := by
+  rw [reverseRate_apply, jacksonWeight_mul_jacksonRate hφ hα, mul_comm,
+    ENNReal.mul_div_cancel_right (jacksonWeight_ne_zero hφ hα n) (jacksonWeight_ne_top α φ n)]
+
 end TauCeti.Probability

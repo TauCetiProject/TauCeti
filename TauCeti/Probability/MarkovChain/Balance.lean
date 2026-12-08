@@ -19,6 +19,7 @@ values `0` and `⊤`. No finiteness, summability or regularity of `q` is assumed
 * `TauCeti.Probability.outRate q i`: the total rate `∑_{j ≠ i} q i j` out of `i`.
 * `TauCeti.Probability.IsBalanced q π`: for every state `j`, the flow `∑_{i ≠ j} π i * q i j`
   into `j` equals the flow `π j * outRate q j` out of `j` (Kelly's equilibrium equations).
+* `TauCeti.Probability.reverseRate q π`: the reversed rates `π k * q k j / π j` from `j` to `k`.
 
 ## Main statements
 
@@ -30,7 +31,8 @@ values `0` and `⊤`. No finiteness, summability or regularity of `q` is assumed
 
 ## References
 
-* F. P. Kelly, *Reversibility and Stochastic Networks*, Theorem 1.13, p. 30.
+* F. P. Kelly, *Reversibility and Stochastic Networks*, Theorem 1.12, p. 28, and
+  Theorem 1.13, p. 30.
 -/
 
 public section
@@ -58,6 +60,17 @@ def IsBalanced (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) : Prop :=
 theorem isBalanced_iff {q : S → S → ℝ≥0∞} {π : S → ℝ≥0∞} :
     IsBalanced q π ↔ ∀ j, (∑' i, if i = j then 0 else π i * q i j) = π j * outRate q j :=
   Iff.rfl
+
+omit [DecidableEq S] in
+/-- The **reversed rates** of `q` with respect to the weights `π`:
+`reverseRate q π j k = π k * q k j / π j`. -/
+noncomputable def reverseRate (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) : S → S → ℝ≥0∞ :=
+  fun j k ↦ π k * q k j / π j
+
+omit [DecidableEq S] in
+/-- The defining formula of `reverseRate`. -/
+theorem reverseRate_apply (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) (j k : S) :
+    reverseRate q π j k = π k * q k j / π j := (rfl)
 
 /-- Balance passes to a constant multiple of the weights. -/
 theorem IsBalanced.const_mul {q : S → S → ℝ≥0∞} {π : S → ℝ≥0∞} (h : IsBalanced q π)
