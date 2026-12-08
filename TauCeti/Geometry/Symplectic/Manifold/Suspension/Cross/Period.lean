@@ -107,23 +107,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [SigmaCompactSpace M]
   {φ : M ≃ₘ⟮I, I⟯ M} {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
 
-/-- The wedge of two closed one-forms pulled back from the factors of a product is closed. -/
-private theorem wedge_mpullback_fst_snd_mem_closedForms {E' H' N : Type} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
-    [ChartedSpace H' N] [IsManifold J ∞ N] {E'' H'' P : Type} [NormedAddCommGroup E'']
-    [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
-    [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K ∞ P]
-    {a : SmoothForm J N ℝ 1} {b : SmoothForm K P ℝ 1} (ha : a.IsClosed) (hb : b.IsClosed) :
-    SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst a)
-        (SmoothForm.mpullback Prod.snd contMDiff_snd b) ∈ closedForms (J.prod K) (N × P) 2 :=
-  SmoothForm.wedge_mem_closedForms (ha.mpullback _ _).mem_closedForms
-    (hb.mpullback _ _).mem_closedForms
-
-/-- The form `ds ∧ dt` on the torus `(ℝ / ℤ)²`, as a closed form. -/
-private def torusWedgeTimeForm : closedForms (𝓘(ℝ).prod 𝓘(ℝ)) (UnitAddCircle × UnitAddCircle) 2 :=
-  ⟨_, wedge_mpullback_fst_snd_mem_closedForms (AddCircle.isClosed_timeForm 1)
-    (AddCircle.isClosed_timeForm 1)⟩
-
 variable (φ) in
 /-- The form `ds ∧ dt` on `(ℝ / ℤ) × Y_φ`, the wedge of the time forms of the circle and of the
 mapping torus pulled back to the product, as a closed form. -/
@@ -131,7 +114,8 @@ def wedgeTimeForm :
     closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) 2 :=
   ⟨SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
       (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)),
-    wedge_mpullback_fst_snd_mem_closedForms (AddCircle.isClosed_timeForm 1) (isClosed_timeForm φ)⟩
+    SmoothForm.wedge_mpullback_fst_snd_mem_closedForms (AddCircle.isClosed_timeForm 1)
+      (isClosed_timeForm φ)⟩
 
 omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
 /-- The closed form `ds ∧ dt` is the wedge of the pulled back time forms. -/
@@ -221,12 +205,13 @@ theorem closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fun
       timePeriodHom φ c := by
   -- `ds ∧ dt` is pulled back from the torus along `id × p`.
   have hT : wedgeTimeForm φ = closedForms.mpullback (Prod.map id (proj φ))
-      (contMDiff_id.prodMap (contMDiff_proj φ)) 2 torusWedgeTimeForm := by
+      (contMDiff_id.prodMap (contMDiff_proj φ)) 2 (AddCircle.wedgeTimeForm 1 1) := by
     have h := SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd
       (contMDiff_id (I := 𝓘(ℝ)) (M := UnitAddCircle)) (contMDiff_proj φ)
       (AddCircle.timeForm 1) (AddCircle.timeForm 1)
     rw [SmoothForm.mpullback_id, LinearMap.id_apply, ← timeForm_def] at h
-    exact Subtype.ext (by rw [coe_wedgeTimeForm, closedForms.coe_mpullback]; exact h.symm)
+    exact Subtype.ext (by
+      rw [coe_wedgeTimeForm, closedForms.coe_mpullback, AddCircle.coe_wedgeTimeForm]; exact h.symm)
   have hmap : (⟨Prod.map id (proj φ), continuous_id.prodMap (contMDiff_proj φ).continuous⟩ :
       C(UnitAddCircle × SmoothMappingTorus φ, UnitAddCircle × UnitAddCircle)) =
       (ContinuousMap.id UnitAddCircle).prodMap ⟨proj φ, (contMDiff_proj φ).continuous⟩ := rfl
@@ -236,12 +221,12 @@ theorem closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fun
     rw [intTimePeriodHom_eq_firstHomologyAddEquiv]
     exact AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass 1 _
   -- The torus form `ds ∧ dt` has period `k` on `[ℝ / ℤ] × k • [ℝ / ℤ]`.
-  have hk (k : ℤ) : closedFormHomologyPeriod torusWedgeTimeForm
+  have hk (k : ℤ) : closedFormHomologyPeriod (AddCircle.wedgeTimeForm 1 1)
       (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle) (TopCat.of UnitAddCircle)
         1 1 2 rfl (AddCircle.fundamentalClass 1) (k • AddCircle.fundamentalClass 1)) = k := by
     rw [map_zsmul, ← addCircleProdFundamentalClass_def, map_zsmul,
-      closedFormHomologyPeriod_addCircleProdFundamentalClass]
-    simp [torusWedgeTimeForm, AddCircle.integralTopForm_wedge_timeForm]
+      AddCircle.closedFormHomologyPeriod_wedgeTimeForm_addCircleProdFundamentalClass]
+    simp
   rw [hT, closedFormHomologyPeriod_mpullback, hmap,
     TopCat.singularHomologyCrossBilinear_naturality_right, hc, hk, intCast_intTimePeriodHom]
 
