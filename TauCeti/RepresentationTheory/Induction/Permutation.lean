@@ -293,9 +293,11 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
   unfold indOfMulActionQuotientEquiv
   simp only [Functor.comp_obj, Rep.indFunctor_obj]
-  simp [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
-    quotientIndTrivialEquiv_apply_single, subgroupStageEquiv_apply_mk_mk,
-    subgroupResTrivialEquiv_apply, indTrivialEquiv_apply_mk, mul_inv_rev]
+  simp only [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
+    quotientIndTrivialEquiv_apply_single, map_smul, subgroupStageEquiv_apply_mk_mk k h,
+    indTrivialEquiv_apply_mk]
+  rw [subgroupResTrivialEquiv_apply]
+  simp [mul_inv_rev]
 
 /-- The generator computation rule for the inverse of `TauCeti.indOfMulActionQuotientEquiv`. -/
 @[simp]
