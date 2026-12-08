@@ -219,7 +219,8 @@ theorem IsFrob.restrictScalars {R S : Type*} [CommRing R] [CommRing S]
     {A : ValuationSubring Ω} {q : ℕ} {σ : Ω ≃ₐ[S] Ω}
     (hσ : A.IsFrob (Ω ≃ₐ[S] Ω) q σ) :
     A.IsFrob (Ω ≃ₐ[R] Ω) q (σ.restrictScalars R) := by
-  refine ⟨?_, fun x hx ↦ hσ.2 x hx⟩
+  refine ⟨?_, fun x hx ↦ by
+    simpa only [AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply] using hσ.2 x hx⟩
   rw [mem_decompositionGroup_iff]
   have hdecomp := (mem_decompositionGroup_iff (Γ := Ω ≃ₐ[S] Ω) A (σ := σ)).mp hσ.1
   ext x

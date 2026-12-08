@@ -123,9 +123,8 @@ pointwise lies in the inertia group of `𝒪[PadicAlgCl p]`. -/
 theorem mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
     {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
     (hσ : AlgEquiv.restrictNormalHom (maximalUnramifiedExtension K (PadicAlgCl p)) σ = 1) :
-    σ.restrictScalars ℚ_[p] ∈
-      (PadicAlgCl.integerValuationSubring p).inertiaGroup
-        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
+    σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) := by
   rw [ValuationSubring.mem_inertiaGroup_iff]
   have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K :=
     natCard_residueField_eq_pow_inertiaDegree p K
@@ -189,14 +188,16 @@ theorem exists_isFrob_and_fixingSubgroup_subset_closure
   refine closure_mono ?_ hclos_img
   rintro _ ⟨x, ⟨k, hk⟩, rfl⟩
   refine ⟨k, ((φK ^ k)⁻¹ * x).restrictScalars ℚ_[p],
-    K.restrictScalars_mem_fixingSubgroup _,
-    mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one ?_, ?_⟩
-  · change π ((φK ^ k)⁻¹ * x) = 1
-    simp [map_mul, map_inv, map_pow, ← hk]
+    K.restrictScalars_mem_fixingSubgroup _, ?_, ?_⟩
+  · rw [ValuationSubring.mem_inertiaGroup_iff]
+    refine ((ValuationSubring.mem_inertiaGroup_iff _ _).mp
+      (mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one ?_)).restrictScalars
+    simp [π, Kur, map_mul, map_inv, map_pow, ← hk]
   · calc (AlgEquiv.restrictScalarsHom ℚ_[p]) x
         = (AlgEquiv.restrictScalarsHom ℚ_[p]) (φK ^ k * ((φK ^ k)⁻¹ * x)) := by
             rw [mul_inv_cancel_left]
       _ = φ ^ k * ((φK ^ k)⁻¹ * x).restrictScalars ℚ_[p] := by
-            rw [map_mul, map_pow]; rfl
+            rw [map_mul, map_pow, AlgEquiv.restrictScalarsHom_apply,
+              AlgEquiv.restrictScalarsHom_apply]
 
 end TauCeti.PadicAlgCl
