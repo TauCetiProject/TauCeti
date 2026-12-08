@@ -50,12 +50,13 @@ set does not change their joint law: for instance, a shifted or partly reversed 
 the law of the sequence itself. -/
 theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω]
     [MeasurableSpace β] {P : Measure Ω} {X : ι → Ω → β} {μ : Measure β}
-    (hX : ∀ i, Measurable (X i)) (h : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P)
+    (hX : AEMeasurable (fun ω i => X i ω) P) (h : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P)
     {g : ι → ι} (hg : Function.Injective g) :
     P.map (fun ω i => X (g i) ω) = P.map (fun ω i => X i ω) := by
   rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
-      (measurable_pi_iff.mpr fun i => hX (g i)).aemeasurable).map_eq,
-    (h.hasLaw_infinitePi hlaw (measurable_pi_iff.mpr hX).aemeasurable).map_eq]
+      ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
+    (h.hasLaw_infinitePi hlaw hX).map_eq]
 
 end ProbabilityTheory
 

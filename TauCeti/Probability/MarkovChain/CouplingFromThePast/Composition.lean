@@ -24,11 +24,11 @@ This file composes the first `t` of them in the two possible orders.
   over all starting states, all driven by the same noise, is the grand coupling of the chains.
 
 The two compositions differ in general, but `F_t` is `G_t` for the reversed noise
-`u (t - 1), …, u 0`. When the noise is a sequence of independent random variables with a common
-law, reversing the first `t` coordinates does not change the law of the sequence, so `F_t` and
-`G_t` have the same law as random self-maps of `S`. If moreover `f` is a random mapping
-representation of a kernel `κ`, that is `ρ.map (f x) = κ x` for the noise law `ρ`, then both
-`F_t x` and `G_t x` have law `(κ ^ t) x`.
+`u (t - 1), …, u 0`. When `f` is jointly measurable and the noise is a sequence of independent
+random variables with a common law, reversing the first `t` coordinates does not change the law of
+the sequence, so `F_t` and `G_t` have the same law as random self-maps of `S`. If moreover `f` is a
+random mapping representation of a kernel `κ`, that is, a jointly measurable update satisfying
+`ρ.map (f x) = κ x` for the noise law `ρ`, then both `F_t x` and `G_t x` have law `(κ ^ t) x`.
 
 ## Main definitions
 
@@ -47,9 +47,10 @@ representation of a kernel `κ`, that is `ρ.map (f x) = κ x` for the noise law
 * `TauCeti.Probability.measurable_backwardMap`, `TauCeti.Probability.measurable_forwardMap`: for
   a jointly measurable `f`, the compositions depend measurably on the noise.
 * `TauCeti.Probability.map_backwardMap_eq_map_forwardMap`: for independent identically
-  distributed noise, `F_t` and `G_t` have the same law.
+  distributed noise and a jointly measurable update, `F_t` and `G_t` have the same law.
 * `TauCeti.Probability.map_forwardMap_apply`, `TauCeti.Probability.map_backwardMap_apply`: for a
-  random mapping representation of `κ`, `G_t x` and `F_t x` have law `(κ ^ t) x`.
+  jointly measurable random mapping representation of `κ`, `G_t x` and `F_t x` have law
+  `(κ ^ t) x`.
 
 ## References
 
@@ -121,7 +122,7 @@ theorem backwardMap_add (s t : ℕ) :
   | succ t ih =>
     funext x
     rw [← add_assoc, backwardMap_succ, ih]
-    rfl
+    simp only [comp_apply, backwardMap_succ]
 
 /-- **Composition law for the forward composition**: `G_{s + t}` is the forward composition of
 `t` maps built from the shifted noise `k ↦ u (s + k)`, applied after `G_s`. -/
@@ -132,23 +133,21 @@ theorem forwardMap_add (s t : ℕ) :
   | succ t ih =>
     funext x
     rw [← add_assoc, forwardMap_succ, ih]
-    rfl
+    simp only [comp_apply, forwardMap_succ]
 
 /-- The backward composition of `t + 1` maps applies `f (·) (u 0)` last, after the backward
 composition of the noise shifted by one place. -/
 theorem backwardMap_succ' (t : ℕ) (x : S) :
     backwardMap f u (t + 1) x = f (backwardMap f (fun k => u (k + 1)) t x) (u 0) := by
   rw [add_comm, backwardMap_add]
-  simp only [comp_apply, add_comm 1]
-  rfl
+  simp only [comp_apply, add_comm 1, backwardMap_one]
 
 /-- The forward composition of `t + 1` maps applies `f (·) (u 0)` first, before the forward
 composition of the noise shifted by one place. -/
 theorem forwardMap_succ' (t : ℕ) (x : S) :
     forwardMap f u (t + 1) x = forwardMap f (fun k => u (k + 1)) t (f x (u 0)) := by
   rw [add_comm, forwardMap_add]
-  simp only [comp_apply, add_comm 1]
-  rfl
+  simp only [comp_apply, add_comm 1, forwardMap_one]
 
 variable {f} in
 /-- The backward composition of `t` maps depends only on the noise coordinates `u 0`, …,
@@ -241,38 +240,37 @@ section Law
 variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
   {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
 
-/-- An injective map of `ℕ` reversing the first `t` coordinates and fixing the others. -/
-private theorem injective_reverse (t : ℕ) :
-    Injective fun k => if k < t then t - 1 - k else k := by
-  intro i j h
-  dsimp only at h
-  split_ifs at h <;> omega
-
 /-- **The backward and forward compositions have the same law**: for independent noise with a
 common law and a jointly measurable update, the random maps `F_t` and `G_t` have the same law as
 random elements of `S → S`. -/
 theorem map_backwardMap_eq_map_forwardMap (hf : Measurable (uncurry f))
-    (hU : ∀ i, Measurable (U i)) (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
     (t : ℕ) :
     P.map (fun ω => backwardMap f (fun i => U i ω) t) =
       P.map (fun ω => forwardMap f (fun i => U i ω) t) := by
-  let σ k := if k < t then t - 1 - k else k
+  let σ : Equiv.Perm ℕ := Fin.revPerm.viaFintypeEmbedding (Fin.valEmbedding (n := t))
+  have hU := aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
   -- `F_t` is `G_t` evaluated at the reindexed noise, which has the same law as the noise.
   have hback : (fun ω => backwardMap f (fun i => U i ω) t) =
       (fun u => forwardMap f u t) ∘ fun ω k => U (σ k) ω := by
     funext ω
     rw [comp_apply, backwardMap_eq_forwardMap]
-    exact forwardMap_congr fun k hk => by simp only [σ, hk, ↓reduceIte]
-  rw [hback, ← Measure.map_map (measurable_forwardMap hf t)
-      (measurable_pi_iff.mpr fun k => hU (σ k)),
-    hindep.map_fun_comp_eq_map_fun hU hlaw (injective_reverse t),
-    Measure.map_map (measurable_forwardMap hf t) (measurable_pi_iff.mpr hU)]
-  rfl
+    exact forwardMap_congr fun k hk => by
+      have hσ : σ k = t - 1 - k := by
+        simpa only [Fin.valEmbedding_apply, Fin.revPerm_apply, Fin.val_rev, Nat.sub_sub,
+          Nat.add_comm] using Equiv.Perm.viaFintypeEmbedding_apply_image
+            (e := Fin.revPerm) (Fin.valEmbedding (n := t)) ⟨k, hk⟩
+      exact congrArg (fun k => U k ω) hσ.symm
+  have hnoise : IdentDistrib (fun ω k => U (σ k) ω) (fun ω k => U k ω) P P :=
+    ⟨(measurable_pi_iff.mpr fun k => measurable_pi_apply (σ k)).comp_aemeasurable hU,
+      hU, hindep.map_fun_comp_eq_map_fun hU hlaw σ.injective⟩
+  rw [hback]
+  exact (hnoise.comp (measurable_forwardMap hf t)).map_eq
 
 /-- **The one-point laws of the grand coupling**: for a random mapping representation of `κ`
 driven by independent noise with a common law, the forward composition of `t` maps sends `x` to a
 random state of law `(κ ^ t) x`. -/
-theorem map_forwardMap_apply (hf : Measurable (uncurry f)) (hU : ∀ i, Measurable (U i))
+theorem map_forwardMap_apply (hf : Measurable (uncurry f))
     (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P) {κ : Kernel S S}
     (hrep : ∀ x, ρ.map (f x) = κ x) (t : ℕ) (x : S) :
     P.map (fun ω => forwardMap f (fun i => U i ω) t x) = (κ ^ t) x := by
@@ -281,43 +279,39 @@ theorem map_forwardMap_apply (hf : Measurable (uncurry f)) (hU : ∀ i, Measurab
   have : IsMarkovKernel κ := ⟨fun y => by rw [← hrep y]; infer_instance⟩
   have hev : Measurable fun u : ℕ → ξ => forwardMap f u t x :=
     (measurable_pi_apply x).comp (measurable_forwardMap hf t)
+  have hU := aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
   -- Shifting the noise by one place does not change its law.
-  have hshift : P.map (fun ω => forwardMap f (fun i => U i ω) t x) =
-      P.map (fun ω => forwardMap f (fun i => U (i + 1) ω) t x) := by
-    rw [← comp_def (fun u => forwardMap f u t x) (fun ω k => U k ω),
-      ← Measure.map_map hev (measurable_pi_iff.mpr hU),
-      ← hindep.map_fun_comp_eq_map_fun hU hlaw (g := (· + 1)) (add_left_injective 1),
-      Measure.map_map hev (measurable_pi_iff.mpr fun k => hU (k + 1))]
-    rfl
-  -- The chain started at `x` and driven by the noise is the forward composition of the shifted
-  -- noise applied to `x`, and its path law is the Markov chain law from `x`.
-  have hchain := hasLaw_randomizedChain measurable_const hf hU hindep hlaw (Measure.dirac x) κ
-    (by rw [Measure.map_const, measure_univ, one_smul]) hrep
-  have heval : (fun ω => forwardMap f (fun i => U (i + 1) ω) t x) =
-      (fun w : ℕ → S => w t) ∘ fun ω => randomizedChain (fun _ => x) f (fun i => U i ω) := by
-    funext ω
-    rw [comp_apply, randomizedChain_const_eq_forwardMap]
-  have hX : Measurable fun ω => randomizedChain (fun _ => x) f (fun i => U i ω) :=
-    (measurable_randomizedChain measurable_const hf).comp (measurable_pi_iff.mpr hU)
-  rw [hshift, heval, ← Measure.map_map (measurable_pi_apply t) hX, hchain.map_eq,
-    Measure.markovChainLaw_map_eval, Measure.dirac_bind (κ ^ t).measurable]
+  have hnoise : IdentDistrib (fun ω i => U i ω) (fun ω i => U (i + 1) ω) P P :=
+    ⟨hU, (measurable_pi_iff.mpr fun i => measurable_pi_apply (i + 1)).comp_aemeasurable hU,
+      (hindep.map_fun_comp_eq_map_fun hU hlaw (add_left_injective 1)).symm⟩
+  -- Construct the chain on the canonical noise space, then transfer its law to `U`.
+  have hchain := hasLaw_randomizedChain measurable_const hf (fun i => measurable_pi_apply i)
+    (iIndepFun_eval_infinitePi (fun _ : ℕ => ρ))
+    (fun i => ⟨(measurable_pi_apply i).aemeasurable, Measure.infinitePi_map_eval _ _⟩)
+    (Measure.dirac x) κ (by rw [Measure.map_const, measure_univ, one_smul]) hrep
+  have hchainU := HasLaw.comp_of_hasLaw_comp
+    (measurable_randomizedChain measurable_const hf).aemeasurable
+    HasLaw.id (hindep.hasLaw_infinitePi hlaw hU) hchain
+  have heval := (hasLaw_map (measurable_pi_apply t).aemeasurable).fun_comp hchainU
+  exact (hnoise.comp hev).map_eq.trans (by
+    simpa only [comp_def, randomizedChain_const_eq_forwardMap, Measure.markovChainLaw_map_eval,
+      Measure.dirac_bind (κ ^ t).measurable] using heval.map_eq)
 
 /-- **Propp and Wilson's one-point law**: for a random mapping representation of `κ` driven by
 independent noise with a common law, the backward composition of `t` maps sends `x` to a random
 state of law `(κ ^ t) x`. -/
-theorem map_backwardMap_apply (hf : Measurable (uncurry f)) (hU : ∀ i, Measurable (U i))
+theorem map_backwardMap_apply (hf : Measurable (uncurry f))
     (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P) {κ : Kernel S S}
     (hrep : ∀ x, ρ.map (f x) = κ x) (t : ℕ) (x : S) :
     P.map (fun ω => backwardMap f (fun i => U i ω) t x) = (κ ^ t) x := by
-  have hb : Measurable fun ω => backwardMap f (fun i => U i ω) t :=
-    (measurable_backwardMap hf t).comp (measurable_pi_iff.mpr hU)
-  have hg : Measurable fun ω => forwardMap f (fun i => U i ω) t :=
-    (measurable_forwardMap hf t).comp (measurable_pi_iff.mpr hU)
-  rw [← map_forwardMap_apply hf hU hindep hlaw hrep t x,
-    ← comp_def (fun g : S → S => g x) (fun ω => backwardMap f (fun i => U i ω) t),
-    ← comp_def (fun g : S → S => g x) (fun ω => forwardMap f (fun i => U i ω) t),
-    ← Measure.map_map (measurable_pi_apply x) hb, ← Measure.map_map (measurable_pi_apply x) hg,
-    map_backwardMap_eq_map_forwardMap hf hU hindep hlaw t]
+  have hU := aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hmaps : IdentDistrib (fun ω => backwardMap f (fun i => U i ω) t)
+      (fun ω => forwardMap f (fun i => U i ω) t) P P :=
+    ⟨(measurable_backwardMap hf t).comp_aemeasurable hU,
+      (measurable_forwardMap hf t).comp_aemeasurable hU,
+      map_backwardMap_eq_map_forwardMap hf hindep hlaw t⟩
+  exact (hmaps.comp (measurable_pi_apply x)).map_eq.trans
+    (map_forwardMap_apply hf hindep hlaw hrep t x)
 
 end Law
 
