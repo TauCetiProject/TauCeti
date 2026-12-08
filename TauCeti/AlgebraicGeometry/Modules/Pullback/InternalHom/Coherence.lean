@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Composition
+
 /-!
 # Coherence of internal Hom under pullback
 
@@ -91,35 +93,8 @@ theorem pullback_ihomComparison_comp (f : X ⟶ Y) (g : Y ⟶ Z)
       (Scheme.Modules.pullbackComp f g).hom.app ((ihom M).obj N) ≫
         ((Scheme.Modules.pullback (f ≫ g)).ihomComparison M).app N ≫
         (pre ((Scheme.Modules.pullbackComp f g).hom.app M)).app
-          ((Scheme.Modules.pullback (f ≫ g)).obj N) := by
-  -- Compare both routes after evaluation, normalizing composite functor objects.
-  apply uncurry_injective
-  simp only [uncurry_eq, MonoidalCategory.whiskerLeft_comp, Category.assoc]
-  rw [ihom.ev_naturality
-    ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M))
-    ((Scheme.Modules.pullbackComp f g).hom.app N)]
-  rw [dsimp% id_tensor_pre_app_comp_ev
-    ((Scheme.Modules.pullbackComp f g).hom.app M)
-    ((Scheme.Modules.pullback (f ≫ g)).obj N)]
-  dsimp only [Functor.comp_obj]
-  rw [Functor.ihomComparison_ev_assoc (Scheme.Modules.pullback f)
-    ((Scheme.Modules.pullback g).obj M) ((Scheme.Modules.pullback g).obj N)]
-  rw [whisker_exchange_assoc]
-  rw [Functor.ihomComparison_ev]
-  -- Cancel the two tensor comparisons to reduce to monoidal composition coherence.
-  rw [← cancel_epi (δ (Scheme.Modules.pullback f) ((Scheme.Modules.pullback g).obj M)
-    ((Scheme.Modules.pullback g).obj ((ihom M).obj N)))]
-  rw [δ_natural_right_assoc]
-  rw [Functor.Monoidal.δ_μ_assoc]
-  rw [← Functor.map_comp_assoc, Functor.ihomComparison_ev]
-  rw [← tensorHom_def'_assoc]
-  rw [← cancel_epi ((Scheme.Modules.pullback f).map
-    (δ (Scheme.Modules.pullback g) M ((ihom M).obj N)))]
-  rw [← Functor.map_comp_assoc]
-  rw [Functor.Monoidal.δ_μ_assoc]
-  rw [← pullbackComp_hom_app_comp_δ_assoc]
-  rw [Functor.Monoidal.δ_μ_assoc]
-  exact (Scheme.Modules.pullbackComp f g).hom.naturality ((ihom.ev M).app N)
+          ((Scheme.Modules.pullback (f ≫ g)).obj N) :=
+  TauCeti.SheafOfModules.pullback_ihomComparison_comp g.toRingCatSheafHom f.toRingCatSheafHom M N
 
 /-- If the internal-Hom comparison along `f` is invertible on the pullbacks of `M` and `N`,
 then invertibility along `f ≫ g` is equivalent to invertibility of the pullback along `f`
