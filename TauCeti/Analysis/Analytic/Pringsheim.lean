@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Analytic.ChangeOrigin
@@ -26,10 +26,12 @@ has at a point `x < R` close to `R` a power series of radius exceeding `R - x`; 
 coefficients are the `bₖ`, and since all terms are nonnegative the rearrangement
 `∑ₖ bₖ sᵏ = ∑ₙ aₙ (x + s)ⁿ` for some `s > R - x` contradicts the radius of convergence.
 
+The explicit Taylor expansion at a real point is provided by
+`TauCeti.hasFPowerSeriesOnBall_ofScalars_tsum_choose` in
+`TauCeti.Analysis.Analytic.OfScalars`.
+
 ## Main results
 
-* `TauCeti.hasFPowerSeriesOnBall_ofScalars_tsum_choose`: for `0 ≤ x < R`, the expansion of `f`
-  at `x`, on the ball of radius `R - x`.
 * `TauCeti.summable_mul_add_pow_of_hasFPowerSeriesOnBall`: if a function with a power series on
   a ball of radius `ρ` about a real point `0 ≤ x < R` agrees with `f` near `x`, then `∑ aₙ (x + s)ⁿ`
   converges for `0 ≤ s < ρ`.
@@ -55,55 +57,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- `c (x + t)ⁿ = ∑ₖ (n choose k) c x^(n-k) tᵏ`, as a finitely supported sum over `k`. -/
-private theorem hasSum_choose_mul_pow_mul_pow {𝕜 : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜]
-    (c x t : 𝕜) (n : ℕ) :
-    HasSum (fun k ↦ (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k) (c * (x + t) ^ n) := by
-  have h : c * (x + t) ^ n = ∑ k ∈ range (n + 1), (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k := by
-    rw [add_comm x t, add_pow, mul_sum]
-    exact sum_congr rfl fun k _ ↦ by ring
-  rw [h]
-  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
-  rw [mem_range, not_lt] at hk
-  rw [Nat.choose_eq_zero_of_lt (by lia)]
-  simp
-
-/-- For `x, s ≥ 0`, the double series `∑ (n choose k) aₙ x^(n-k) sᵏ` over `n` and `k` converges
-if and only if `∑ₙ aₙ (x + s)ⁿ` does. -/
-private theorem summable_choose_mul_pow_mul_pow_iff (a : ℕ → ℝ) {x s : ℝ} (hx : 0 ≤ x)
-    (hs : 0 ≤ s) :
-    Summable (fun p : ℕ × ℕ ↦ (p.1.choose p.2 : ℝ) * a p.1 * x ^ (p.1 - p.2) * s ^ p.2) ↔
-      Summable fun n ↦ a n * (x + s) ^ n := by
-  rw [← summable_abs_iff, ← summable_abs_iff (f := fun n ↦ a n * (x + s) ^ n)]
-  simp only [abs_mul, abs_pow, Nat.abs_cast, abs_of_nonneg hx, abs_of_nonneg hs,
-    abs_of_nonneg (add_nonneg hx hs)]
-  rw [summable_prod_of_nonneg fun p ↦ by positivity]
-  simp only [fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).tsum_eq,
-    fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).summable, implies_true, true_and]
-
-/-- `‖aₙ‖ = |aₙ|` for the power series with real coefficients `aₙ`. -/
-private theorem norm_ofScalars_ofReal (a : ℕ → ℝ) (n : ℕ) :
-    ‖ofScalars ℂ (fun n ↦ (a n : ℂ)) n‖ = |a n| := by
-  rw [ofScalars_norm, Complex.norm_real, Real.norm_eq_abs]
-
-/-- If `∑ aₙ yⁿ` converges absolutely for a real `y`, then the radius of convergence of
-`∑ aₙ zⁿ` is at least `y`. -/
-theorem ofReal_le_radius_ofScalars_of_summable {a : ℕ → ℝ} {y : ℝ}
-    (h : Summable fun n ↦ a n * y ^ n) :
-    ENNReal.ofReal y ≤ (ofScalars ℂ fun n ↦ (a n : ℂ)).radius := by
-  rcases le_or_gt y 0 with hy | hy
-  · simp [ENNReal.ofReal_of_nonpos hy]
-  · refine le_radius_of_summable _ (h.abs.congr fun n ↦ ?_)
-    rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy.le, abs_mul, abs_pow, abs_of_pos hy]
-
-/-- If `0 ≤ y` is smaller than the radius of convergence of `∑ aₙ zⁿ`, then `∑ aₙ yⁿ` converges
-absolutely. -/
-theorem summable_mul_pow_of_ofReal_lt_radius_ofScalars {a : ℕ → ℝ} {y : ℝ} (hy : 0 ≤ y)
-    (h : ENNReal.ofReal y < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) :
-    Summable fun n ↦ a n * y ^ n := by
-  refine Summable.of_abs ((summable_norm_mul_pow _ h).congr fun n ↦ ?_)
-  rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy, abs_mul, abs_pow, abs_of_nonneg hy]
-
 /-- For `0 ≤ x` inside the disc of convergence of `∑ aₙ zⁿ`, the series
 `∑ₙ (n choose k) aₙ x^(n-k)` of the `k`-th Taylor coefficient at `x` converges. -/
 private theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
@@ -118,59 +71,6 @@ private theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 
   refine (h1.mul_right ((y - x) ^ k)⁻¹).congr fun n ↦ ?_
   simp only [Prod.swap_prod_mk]
   field_simp
-
-/-- **Re-expansion at a real point.** Let `x ≥ 0`, and let `t` be complex with
-`∑ aₙ (x + |t|)ⁿ` absolutely convergent. Then `∑ₙ aₙ (x + t)ⁿ = ∑ₖ bₖ tᵏ` with
-`bₖ = ∑ₙ (n choose k) aₙ x^(n-k)`. -/
-theorem hasSum_tsum_choose_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
-    {t : ℂ} (hs : Summable fun n ↦ a n * (x + ‖t‖) ^ n) :
-    HasSum (fun k ↦ ((∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ) * t ^ k)
-      (∑' n, (a n : ℂ) * ((x : ℂ) + t) ^ n) := by
-  have hu := (summable_choose_mul_pow_mul_pow_iff a hx (norm_nonneg t)).2 hs
-  have hv : Summable fun p : ℕ × ℕ ↦
-      (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2 := by
-    refine Summable.of_norm (hu.abs.congr fun p ↦ ?_)
-    simp only [norm_mul, norm_pow, Complex.norm_natCast, Complex.norm_real, Real.norm_eq_abs,
-      abs_mul, abs_pow, Nat.abs_cast, abs_norm]
-  have h1 : HasSum (fun n ↦ (a n : ℂ) * ((x : ℂ) + t) ^ n)
-      (∑' p : ℕ × ℕ, (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2) :=
-    hv.hasSum.prod_fiberwise fun n ↦ hasSum_choose_mul_pow_mul_pow (a n : ℂ) (x : ℂ) t n
-  have h2 : HasSum (fun k ↦ ∑' n, (n.choose k : ℂ) * a n * x ^ (n - k) * t ^ k)
-      (∑' p : ℕ × ℕ, (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2) := by
-    have := hv.prod_symm.hasSum.prod_fiberwise fun k ↦ (hv.prod_symm.prod_factor k).hasSum
-    convert this using 1
-    · rfl
-    exact ((Equiv.prodComm ℕ ℕ).tsum_eq (fun p : ℕ × ℕ ↦
-      (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2)).symm
-  rw [h1.tsum_eq.symm] at h2
-  refine h2.congr_fun fun k ↦ ?_
-  rw [Complex.ofReal_tsum, ← tsum_mul_right]
-  push_cast
-  rfl
-
-/-- **Taylor expansion at a real point.** Let `0 ≤ x` be smaller than the radius of convergence
-`R` of `f(z) = ∑ aₙ zⁿ`, with real coefficients. Then `f` has at `x` the power series
-`∑ₖ bₖ (z - x)ᵏ`, `bₖ = ∑ₙ (n choose k) aₙ x^(n-k)`, on the ball of radius `R - x`. -/
-theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose {a : ℕ → ℝ} {x : ℝ}
-    (hx : 0 ≤ x) (hxR : ENNReal.ofReal x < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) :
-    HasFPowerSeriesOnBall (fun z : ℂ ↦ ∑' n, (a n : ℂ) * z ^ n)
-      (ofScalars ℂ fun k ↦ ((∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ)) (x : ℂ)
-      ((ofScalars ℂ fun n ↦ (a n : ℂ)).radius - ENNReal.ofReal x) := by
-  have key : ∀ y : ℝ, 0 ≤ y → ENNReal.ofReal x + ENNReal.ofReal y <
-      (ofScalars ℂ fun n ↦ (a n : ℂ)).radius → Summable fun n ↦ a n * (x + y) ^ n := fun y hy h ↦
-    summable_mul_pow_of_ofReal_lt_radius_ofScalars (by positivity)
-      (by rwa [ENNReal.ofReal_add hx hy])
-  refine ⟨?_, tsub_pos_of_lt hxR, ?_⟩
-  · refine ENNReal.le_of_forall_nnreal_lt fun y hy ↦ ?_
-    have hs := key y y.coe_nonneg (by rw [ENNReal.ofReal_coe_nnreal]; exact lt_tsub_iff_left.1 hy)
-    have h2 := ((summable_choose_mul_pow_mul_pow_iff a hx y.coe_nonneg).2 hs).prod_symm.prod
-    refine le_radius_of_summable _ (h2.abs.congr fun k ↦ ?_)
-    simp only [Prod.swap_prod_mk]
-    rw [norm_ofScalars_ofReal, tsum_mul_right, abs_mul, abs_pow, abs_of_nonneg y.coe_nonneg]
-  · intro y hy
-    rw [Metric.mem_eball, edist_zero_right] at hy
-    have hs := key ‖y‖ (norm_nonneg y) (by rw [ofReal_norm]; exact lt_tsub_iff_left.1 hy)
-    simpa only [ofScalars_apply_eq, smul_eq_mul] using hasSum_tsum_choose_mul_pow hx hs
 
 /-- Let `aₙ ≥ 0` and let `0 ≤ x` be smaller than the radius of convergence of `f(z) = ∑ aₙ zⁿ`.
 If a function `g` that agrees with `f` near `x` has a power series at `x` on a ball of radius `ρ`,
@@ -243,14 +143,15 @@ theorem not_analyticAt_radius_of_eventuallyEq {a : ℕ → ℝ} (ha : ∀ n, 0 �
   -- The power series of `g` at `x` has radius at least `e - d > d`.
   have hyn : ‖((-d : ℝ) : ℂ)‖ = d := by
     rw [Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_pos hd]
+  have hyn' : (‖((-d : ℝ) : ℂ)‖₊ : ℝ≥0∞) = ENNReal.ofReal d := by
+    rw [← eNorm_eq_nnNorm, ← ofReal_norm, hyn]
   have hyl : (‖((-d : ℝ) : ℂ)‖₊ : ℝ≥0∞) < e := by
-    rw [ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm, hyn]
-    linarith
+    rw [hyn', ← ENNReal.ofReal_coe_nnreal]
+    exact (ENNReal.ofReal_lt_ofReal_iff he).2 (by linarith)
   have hg := hq'.changeOrigin hyl
   rw [show (R : ℂ) + ((-d : ℝ) : ℂ) = ((R - d : ℝ) : ℂ) by push_cast; ring] at hg
   have hsl : ENNReal.ofReal (e / 2) < (e : ℝ≥0∞) - ‖((-d : ℝ) : ℂ)‖₊ := by
-    rw [← eNorm_eq_nnNorm, ← ofReal_norm, hyn, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_sub _ hd.le]
+    rw [hyn', ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_sub _ hd.le]
     exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)
   -- So the series converges at `x + e / 2 > R`.
   have hle := ofReal_le_radius_ofScalars_of_summable
