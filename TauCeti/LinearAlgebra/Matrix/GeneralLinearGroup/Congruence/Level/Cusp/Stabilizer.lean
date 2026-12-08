@@ -10,9 +10,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.C
 public import TauCeti.LinearAlgebra.Projectivization.PSL.Stabilizer
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 -- Non-public: `TauCeti.GL2Borel.stabilizer_mk_infty` identifies the stabilizer of `∞` with the
--- Borel subgroup, and `TauCeti.GL2Borel.quotientEquivOnePoint` shows every cusp is a translate of
--- `∞`.
+-- Borel subgroup.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
+-- Non-public: `IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq` shows that the
+-- diagonal entries of a conjugate lie in `A`.
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 -- Non-public: fractional ideals as additive subgroups.
 import TauCeti.RingTheory.FractionalIdeal.Basic
 
@@ -65,8 +67,8 @@ translation subgroups alone.
 
 public section
 
-open Matrix MulAction FractionalIdeal Projectivization Polynomial
-open scoped LinearAlgebra.Projectivization nonZeroDivisors
+open Matrix MulAction FractionalIdeal Projectivization
+open scoped LinearAlgebra.Projectivization nonZeroDivisors Pointwise
 open Matrix.SpecialLinearGroup (lineStab toGL)
 
 namespace TauCeti.Gamma0Component
@@ -84,6 +86,16 @@ theorem upperRightHom_mem_iff {b : K} :
     fun h ↦ mem_iff.mpr ⟨?_, ?_, by simpa using h, ?_, 1, ?_⟩⟩ <;>
     simp [det_fin_two]
 
+omit [IsDomain A] in
+/-- If the images of `a, d ∈ A` multiply to the image of a unit of `A`, then `a` and `d` are
+units. -/
+private theorem isUnit_of_algebraMap_mul_eq {a d : A} {u : Aˣ}
+    (h : algebraMap A K a * algebraMap A K d = algebraMap A K u) : IsUnit a ∧ IsUnit d := by
+  have had : IsUnit (a * d) := by
+    convert u.isUnit
+    exact IsFractionRing.injective A K (by rw [map_mul, h])
+  exact ⟨isUnit_of_mul_isUnit_left had, isUnit_of_mul_isUnit_right had⟩
+
 /-- The upper-triangular elements of `Γ₀(𝔫, 𝔞)` are the `!![a, b; 0, d]` with `a, d ∈ Aˣ` and
 `b ∈ 𝔞⁻¹`. -/
 private theorem mem_inf_GL2Borel_iff {γ : GL (Fin 2) K} :
@@ -97,12 +109,9 @@ private theorem mem_inf_GL2Borel_iff {γ : GL (Fin 2) K} :
     obtain ⟨a, ha⟩ := (mem_one_iff A⁰).mp h00
     obtain ⟨d, hd⟩ := (mem_one_iff A⁰).mp h11
     -- The diagonal entries multiply to the unit determinant, so both are units.
-    have had : IsUnit (a * d) := by
-      convert u.isUnit
-      apply IsFractionRing.injective A K
-      rw [map_mul, ha, hd, hu, det_fin_two, h10, mul_zero, sub_zero]
-    refine ⟨(isUnit_of_mul_isUnit_left had).unit, (isUnit_of_mul_isUnit_right had).unit, _, h01,
-      Units.ext ?_⟩
+    obtain ⟨ha', hd'⟩ := isUnit_of_algebraMap_mul_eq (a := a) (d := d) (u := u)
+      (by rw [ha, hd, hu, det_fin_two, h10, mul_zero, sub_zero])
+    refine ⟨ha'.unit, hd'.unit, _, h01, Units.ext ?_⟩
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ha, hd, h10]
   · rintro ⟨a, d, b, hb, rfl⟩
@@ -165,14 +174,15 @@ private theorem ker_diagConj (Γ : Subgroup (GL (Fin 2) K)) (c : ℙ K (Fin 2 �
       (((lineStab c.submodule).map toGL).subgroupOf Γ).subgroupOf (stabilizer Γ c) := by
   subst hσ
   ext γ
+  have hc : (σ • mk K ![(1 : K), 0] (by simp)).submodule = σ • (K ∙ ![(1 : K), 0]) := by
+    rw [smul_mk, submodule_mk, ← Set.smul_set_singleton, Submodule.span_smul]
+    rfl
   rw [MonoidHom.mem_ker, diagConj, MonoidHom.comp_apply, ← MonoidHom.mem_ker,
-    GL2Borel.mem_ker_diag_iff, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
-    SpecialLinearGroup.map_toGL_lineStab_smul, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
-    submodule_mk, SpecialLinearGroup.mem_map_toGL_lineStab_infty_iff]
-  refine exists_congr fun b ↦ ?_
-  rw [Subtype.ext_iff, MonoidHom.codRestrict_apply, GL2Borel.coe_unipotentHom, eq_comm]
-  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply, inv_inv]
+    GL2Borel.mem_ker_diag_iff, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, hc,
+    SpecialLinearGroup.map_toGL_lineStab_smul, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
+    SpecialLinearGroup.mem_map_toGL_lineStab_infty_iff]
+  -- What is left is the definition of `diagConj` and of the inverse conjugation by `σ`.
+  exact exists_congr fun b ↦ by rw [Subtype.ext_iff, GL2Borel.coe_unipotentHom, eq_comm]; rfl
 
 /-- The index of the translations in a cusp stabilizer is the order of the image of `diagConj`. -/
 private theorem relIndex_eq_natCard_range_diagConj (Γ : Subgroup (GL (Fin 2) K))
@@ -192,37 +202,6 @@ private theorem natCard_range_prodMap_unitsMap :
     (Units.map (algebraMap A K).toMonoidHom)) (by
       rw [MonoidHom.coe_prodMap]; exact hinj.prodMap hinj)).toEquiv.symm, Nat.card_prod, sq]
 
-/-- Every point of `ℙ¹(K)` is a translate of `∞ = [1 : 0]`. -/
-private theorem exists_smul_mk_infty_eq (c : ℙ K (Fin 2 → K)) :
-    ∃ σ : GL (Fin 2) K, σ • mk K ![(1 : K), 0] (by simp) = c := by
-  classical
-  obtain ⟨q, hq⟩ := (GL2Borel.quotientEquivOnePoint K).surjective
-    ((OnePoint.equivProjectivization K).symm c)
-  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective q
-  refine ⟨σ, ?_⟩
-  rw [GL2Borel.quotientEquivOnePoint_mk] at hq
-  rw [← OnePoint.equivProjectivization_apply_infinity, ← OnePoint.equivProjectivization_smul, hq,
-    Equiv.apply_symm_apply]
-
-omit [IsDomain A] in
-/-- If `x + y ∈ A` and `x y` is a unit of `A`, with `A` integrally closed, then `x` and `y` are
-units of `A`: both are roots of the monic polynomial `X² - (x + y) X + x y` over `A`. -/
-private theorem exists_units_of_add_mem_of_mul_eq [IsIntegrallyClosed A] {x y : K}
-    (hxy : x + y ∈ (1 : FractionalIdeal A⁰ K)) {u : Aˣ} (hu : x * y = algebraMap A K u) :
-    ∃ a d : Aˣ, algebraMap A K a = x ∧ algebraMap A K d = y := by
-  obtain ⟨t, ht⟩ := (mem_one_iff A⁰).mp hxy
-  have key {z w : K} (h₁ : algebraMap A K t = z + w) (h₂ : z * w = algebraMap A K u) :
-      ∃ r : A, algebraMap A K r = z := by
-    refine IsIntegrallyClosed.isIntegral_iff.mp ⟨X ^ 2 - C t * X + C (u : A), by monicity!, ?_⟩
-    simp only [eval₂_add, eval₂_sub, eval₂_pow, eval₂_X, eval₂_mul, eval₂_C, h₁, ← h₂]
-    ring
-  obtain ⟨a, ha⟩ := key ht hu
-  obtain ⟨d, hd⟩ := key (ht.trans (add_comm x y)) ((mul_comm y x).trans hu)
-  have had : IsUnit (a * d) := by
-    convert u.isUnit
-    exact IsFractionRing.injective A K (by rw [map_mul, ha, hd, hu])
-  exact ⟨(isUnit_of_mul_isUnit_left had).unit, (isUnit_of_mul_isUnit_right had).unit, ha, hd⟩
-
 /-- For a subgroup of `Γ₀(𝔫, 𝔞)` and `A` integrally closed, the diagonal entries of `σ⁻¹ γ σ` are
 units of `A`: they have sum `tr γ ∈ A` and product `det γ ∈ Aˣ`. -/
 private theorem range_diagConj_le [IsIntegrallyClosed A] {Γ : Subgroup (GL (Fin 2) K)}
@@ -230,13 +209,23 @@ private theorem range_diagConj_le [IsIntegrallyClosed A] {Γ : Subgroup (GL (Fin
     (hσ : σ • mk K ![(1 : K), 0] (by simp) = c) :
     (diagConj Γ c σ hσ).range ≤ ((Units.map (algebraMap A K).toMonoidHom).prodMap
       (Units.map (algebraMap A K).toMonoidHom)).range := by
+  have := (isIntegrallyClosed_iff_isIntegrallyClosedIn K).mp ‹IsIntegrallyClosed A›
   rintro _ ⟨γ, rfl⟩
   obtain ⟨h00, h11, -, -, u, hu⟩ := mem_iff.mp (hΓ (γ : Γ).property)
-  obtain ⟨a, d, ha, hd⟩ := exists_units_of_add_mem_of_mul_eq
-    (x := ((diagConj Γ c σ hσ γ).1 : K)) (y := (diagConj Γ c σ hσ γ).2) (u := u)
-    (by rw [diagConj_fst_add_snd, trace_fin_two]; exact add_mem h00 h11)
-    (by rw [← Units.val_mul, diagConj_fst_mul_snd, GeneralLinearGroup.val_det_apply, hu])
-  exact ⟨(a, d), Prod.ext (Units.ext (by simpa using ha)) (Units.ext (by simpa using hd))⟩
+  obtain ⟨t, ht⟩ := (mem_one_iff A⁰).mp (add_mem h00 h11)
+  set x : K := ((diagConj Γ c σ hσ γ).1 : K)
+  set y : K := ((diagConj Γ c σ hσ γ).2 : K)
+  have hs : x + y = algebraMap A K t := by rw [diagConj_fst_add_snd, trace_fin_two, ht]
+  have hp : x * y = algebraMap A K u := by
+    rw [← Units.val_mul, diagConj_fst_mul_snd, GeneralLinearGroup.val_det_apply, hu]
+  -- The diagonal entries are roots of `X ^ 2 - t X + u`, so they lie in `A`, and are units there.
+  obtain ⟨a, ha⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq hs hp
+  obtain ⟨d, hd⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq
+    ((add_comm y x).trans hs) ((mul_comm y x).trans hp)
+  obtain ⟨ha', hd'⟩ := isUnit_of_algebraMap_mul_eq (a := a) (d := d) (u := u)
+    (by rw [ha, hd, hp])
+  exact ⟨(ha'.unit, hd'.unit),
+    Prod.ext (Units.ext (by simpa using ha)) (Units.ext (by simpa using hd))⟩
 
 /-! ### The index of the translations -/
 
@@ -274,9 +263,9 @@ theorem relIndex_map_toGL_lineStab_dvd [IsIntegrallyClosed A] {Γ : Subgroup (GL
     (hΓ : Γ ≤ Gamma0Component 𝔫 𝔞) (c : ℙ K (Fin 2 → K)) :
     (((lineStab c.submodule).map toGL).subgroupOf Γ).relIndex (stabilizer Γ c) ∣
       Nat.card Aˣ ^ 2 := by
-  obtain ⟨σ, hσ⟩ := exists_smul_mk_infty_eq c
-  rw [relIndex_eq_natCard_range_diagConj Γ c σ hσ, ← natCard_range_prodMap_unitsMap (K := K)]
-  exact Subgroup.card_dvd_of_le (range_diagConj_le hΓ c σ hσ)
+  obtain ⟨τ, hτ⟩ := exists_smul_eq (SpecialLinearGroup (Fin 2) K) (mk K ![(1 : K), 0] (by simp)) c
+  rw [relIndex_eq_natCard_range_diagConj Γ c (toGL τ) hτ, ← natCard_range_prodMap_unitsMap (K := K)]
+  exact Subgroup.card_dvd_of_le (range_diagConj_le hΓ c (toGL τ) hτ)
 
 /-- **The translations have finite index in every cusp stabilizer** of a subgroup of `Γ₀(𝔫, 𝔞)`,
 for `A` integrally closed with finitely many units, such as the ring of integers of an imaginary

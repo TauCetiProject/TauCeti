@@ -34,9 +34,10 @@ Being scalar is recorded over a semiring. Computing the commutant divides by an 
 needs a field, but that the commutant is commutative only cancels one, so it holds over any
 commutative ring without zero divisors.
 
-Over a field, a nonzero `2 × 2` matrix `N` kills at most a line, so a square-zero matrix `M`
-commuting with `N` maps that line into itself, by a scalar whose square is zero: `M` kills the
-line too.
+Over a field, a vector `u` lies on the line through a nonzero `v` exactly when the cross product
+`u₀ v₁ - u₁ v₀` vanishes. A nonzero `2 × 2` matrix `N` kills at most a line, so a square-zero
+matrix `M` commuting with `N` maps that line into itself, by a scalar whose square is zero: `M`
+kills the line too.
 
 The commutant computation is what determines the centralizers of elements of `GL (Fin 2) F` in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer`.
@@ -52,6 +53,8 @@ The commutant computation is what determines the centralizers of elements of `GL
   exactly when it is of the form `a • 1 + b • M`.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
+* `TauCeti.mem_span_singleton_iff_fin_two`: a vector `u ∈ F²` lies on the line through a nonzero
+  `v` exactly when `u₀ v₁ = u₁ v₀`.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
   kills at most a line, and `Matrix.mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two`: a
   square-zero matrix commuting with it kills that line.
@@ -157,6 +160,19 @@ theorem commute_fin_two_iff (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
   · rintro ⟨a, b, rfl⟩
     exact ((Matrix.scalar_commute a (Commute.all a) M).symm).add_right
       ((Commute.refl M).smul_right b)
+
+/-- A vector `u ∈ F²` lies on the line through a nonzero `v` iff `u₀ v₁ = u₁ v₀`. -/
+theorem mem_span_singleton_iff_fin_two {u v : Fin 2 → F} (hv : v ≠ 0) :
+    u ∈ F ∙ v ↔ u 0 * v 1 = u 1 * v 0 := by
+  rw [Submodule.mem_span_singleton]
+  refine ⟨fun ⟨a, ha⟩ ↦ by rw [← ha]; simp only [Pi.smul_apply, smul_eq_mul]; ring, fun h ↦ ?_⟩
+  by_cases h0 : v 0 = 0
+  · have h1 : v 1 ≠ 0 := fun h1 ↦ hv (funext (Fin.forall_fin_two.2 ⟨h0, h1⟩))
+    have hu0 : u 0 = 0 := by simpa [h0, h1] using h
+    exact ⟨u 1 / v 1, funext (Fin.forall_fin_two.2 ⟨by simp [h0, hu0], by simp [h1]⟩)⟩
+  · refine ⟨u 0 / v 0, funext (Fin.forall_fin_two.2 ⟨by simp [h0], ?_⟩)⟩
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [div_mul_eq_mul_div, div_eq_iff h0, h]
 
 end Field
 
