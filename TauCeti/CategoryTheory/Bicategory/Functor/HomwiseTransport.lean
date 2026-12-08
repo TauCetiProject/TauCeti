@@ -76,11 +76,72 @@ theorem homwiseMapComp_inv {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
         (e a b).inv.app f ▷ F.map g ≫ (F.mapComp f g).inv ≫
           (e a c).hom.app (f ≫ g) := by
   unfold homwiseMapComp
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
   change (((M a b).obj f ◁ (e b c).inv.app g ≫
     (e a b).inv.app f ▷ F.map g) ≫ (F.mapComp f g).inv) ≫
       (e a c).hom.app (f ≫ g) = _
-  dsimp only [PrelaxFunctor.mapFunctor_obj] at *
   simp only [Category.assoc]
+
+/-- Normalize the local functor indices once for all five transport equations. -/
+private lemma homwiseTransportCoherence :
+    (∀ {a b c : B} {f f' : a ⟶ b} (η : f ⟶ f') (g : b ⟶ c),
+      (M a c).map (η ▷ g) ≫ (F.homwiseMapComp M e f' g).hom =
+        (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g) ∧
+    (∀ {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c} (η : g ⟶ g'),
+      (M a c).map (f ◁ η) ≫ (F.homwiseMapComp M e f g').hom =
+        (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η) ∧
+    (∀ {a b : B} (f : a ⟶ b), (M a b).map (λ_ f).hom =
+      (F.homwiseMapComp M e (𝟙 a) f).hom ≫
+        (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫ (λ_ ((M a b).obj f)).hom) ∧
+    (∀ {a b : B} (f : a ⟶ b), (M a b).map (ρ_ f).hom =
+      (F.homwiseMapComp M e f (𝟙 b)).hom ≫
+        (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫ (ρ_ ((M a b).obj f)).hom) ∧
+    (∀ {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d),
+      (M a d).map (α_ f g h).hom ≫ (F.homwiseMapComp M e f (g ≫ h)).hom ≫
+        (M a b).obj f ◁ (F.homwiseMapComp M e g h).hom =
+      (F.homwiseMapComp M e (f ≫ g) h).hom ≫
+        (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
+          (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom) := by
+  simp only [homwiseMapComp_hom, homwiseMapId_hom]
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro a b c f f' η g
+    have hn := (e a c).inv.naturality (η ▷ g)
+    have he := (e a b).hom.naturality η
+    simp only [← Category.assoc, hn]
+    simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc] <;>
+      simp only [← comp_whiskerRight_assoc, he] <;>
+      simp only [comp_whiskerRight_assoc, ← whisker_exchange, Category.assoc]
+  · intro a b c f g g' η
+    have hn := (e a c).inv.naturality (f ◁ η)
+    have he := (e b c).hom.naturality η
+    simp only [← Category.assoc, hn]
+    simp only [Category.assoc, F.map₂_whisker_left, Iso.inv_hom_id_assoc] <;>
+      simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he] <;>
+      simp only [whiskerLeft_comp, Category.assoc]
+  · intro a b f
+    have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
+    simp only [hn, F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
+    simp only [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc] <;>
+      simp only [whisker_exchange_assoc, leftUnitor_naturality, Category.assoc]
+  · intro a b f
+    have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
+    simp only [hn, F.map₂_right_unitor, Category.assoc]
+    simp only [← whisker_exchange_assoc, whiskerLeft_comp, whiskerLeft_hom_inv_assoc] <;>
+      simp only [rightUnitor_naturality, Category.assoc]
+  · intro a b c d f g h
+    have hn := (e a d).inv.naturality (α_ f g h).hom
+    simp only [← Category.assoc, hn]
+    simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight,
+      whiskerLeft_hom_inv_assoc]
+    simp only [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom,
+      F.map₂_associator, Category.assoc, Iso.inv_hom_id_assoc,
+      whiskerLeft_inv_hom_assoc]
+    simp only [whisker_exchange_assoc ((e a c).inv.app (f ≫ g)) ((e c d).hom.app h),
+      hom_inv_whiskerRight_assoc]
+    simp only [whisker_exchange_assoc (F.mapComp f g).hom ((e c d).hom.app h)]
+    simp only [whisker_exchange_assoc, associator_naturality_left_assoc,
+      associator_naturality_middle_assoc, associator_naturality_right]
 
 /-- Left naturality of the transported compositor. -/
 @[reassoc]
@@ -88,14 +149,7 @@ theorem homwiseMapComp_naturality_left {a b c : B} {f f' : a ⟶ b}
     (η : f ⟶ f') (g : b ⟶ c) :
     (M a c).map (η ▷ g) ≫ (F.homwiseMapComp M e f' g).hom =
       (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g := by
-  have hn := (e a c).inv.naturality (η ▷ g)
-  have he := (e a b).hom.naturality η
-  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn he ⊢
-  simp only [homwiseMapComp_hom, ← Category.assoc, hn]
-  simp only [Category.assoc,
-    F.map₂_whisker_right, Iso.inv_hom_id_assoc]
-  simp only [← comp_whiskerRight_assoc, he]
-  simp only [comp_whiskerRight_assoc, ← whisker_exchange, Category.assoc]
+  exact (homwiseTransportCoherence F M e).1 η g
 
 /-- Right naturality of the transported compositor. -/
 @[reassoc]
@@ -103,14 +157,7 @@ theorem homwiseMapComp_naturality_right {a b c : B} (f : a ⟶ b)
     {g g' : b ⟶ c} (η : g ⟶ g') :
     (M a c).map (f ◁ η) ≫ (F.homwiseMapComp M e f g').hom =
       (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η := by
-  have hn := (e a c).inv.naturality (f ◁ η)
-  have he := (e b c).hom.naturality η
-  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn he ⊢
-  simp only [homwiseMapComp_hom, ← Category.assoc, hn]
-  simp only [Category.assoc,
-    F.map₂_whisker_left, Iso.inv_hom_id_assoc]
-  simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he]
-  simp only [whiskerLeft_comp, Category.assoc]
+  exact (homwiseTransportCoherence F M e).2.1 f η
 
 /-- Transport respects the weak left-unitor equation. -/
 theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
@@ -118,12 +165,7 @@ theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
       (F.homwiseMapComp M e (𝟙 a) f).hom ≫
         (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫
           (λ_ ((M a b).obj f)).hom := by
-  have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
-  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn ⊢
-  simp only [hn, homwiseMapComp_hom, homwiseMapId_hom,
-    F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
-  simp only [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc]
-  simp only [whisker_exchange_assoc, leftUnitor_naturality, Category.assoc]
+  exact (homwiseTransportCoherence F M e).2.2.1 f
 
 /-- Transport respects the weak right-unitor equation. -/
 theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
@@ -131,12 +173,7 @@ theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
       (F.homwiseMapComp M e f (𝟙 b)).hom ≫
         (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫
           (ρ_ ((M a b).obj f)).hom := by
-  have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
-  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn ⊢
-  simp only [hn, homwiseMapComp_hom, homwiseMapId_hom,
-    F.map₂_right_unitor, Category.assoc]
-  simp only [← whisker_exchange_assoc, whiskerLeft_comp, whiskerLeft_hom_inv_assoc]
-  simp only [rightUnitor_naturality, Category.assoc]
+  exact (homwiseTransportCoherence F M e).2.2.2.1 f
 
 /-- Transport respects the weak associator equation for three composable arrows. -/
 theorem homwiseMapComp_associator {a b c d : B}
@@ -146,19 +183,7 @@ theorem homwiseMapComp_associator {a b c d : B}
       (F.homwiseMapComp M e (f ≫ g) h).hom ≫
         (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
           (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom := by
-  have hn := (e a d).inv.naturality (α_ f g h).hom
-  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn ⊢
-  simp only [homwiseMapComp_hom, ← Category.assoc, hn]
-  simp only [Category.assoc,
-    whiskerLeft_comp, comp_whiskerRight, whiskerLeft_hom_inv_assoc]
-  simp only [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom,
-    F.map₂_associator, Category.assoc, Iso.inv_hom_id_assoc,
-    whiskerLeft_inv_hom_assoc]
-  simp only [whisker_exchange_assoc ((e a c).inv.app (f ≫ g)) ((e c d).hom.app h),
-    hom_inv_whiskerRight_assoc]
-  simp only [whisker_exchange_assoc (F.mapComp f g).hom ((e c d).hom.app h)]
-  simp only [whisker_exchange_assoc, associator_naturality_left_assoc,
-    associator_naturality_middle_assoc, associator_naturality_right]
+  exact (homwiseTransportCoherence F M e).2.2.2.2 f g h
 
 /-- Replace all local functors by naturally isomorphic ones, retaining weak coherence. -/
 def transportOfHomIso : B ⥤ᵖ C :=
