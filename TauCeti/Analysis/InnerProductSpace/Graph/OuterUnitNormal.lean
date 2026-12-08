@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -71,9 +72,8 @@ private theorem gradient_sub_ne_zero (hν : ν ≠ 0) (hγν : ∀ z (t : ℝ), 
 `s = 0`. -/
 private theorem hasDerivAt_sub_inner (hγ : DifferentiableAt ℝ γ x) (v : F) :
     HasDerivAt (fun s : ℝ ↦ γ (x + s • v) - ⟪x + s • v, ν⟫) ⟪∇ γ x - ν, v⟫ 0 := by
-  have hl : HasDerivAt (fun s : ℝ ↦ x + s • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
-  have h1 := hγ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hl (by simp)
+  have h1 : HasDerivAt (fun s : ℝ ↦ γ (x + s • v)) (fderiv ℝ γ x v) 0 :=
+    hγ.hasFDerivAt.hasLineDerivAt v
   have h2 : HasDerivAt (fun s : ℝ ↦ ⟪x + s • v, ν⟫) ⟪v, ν⟫ 0 := by
     have h := ((hasDerivAt_id (0 : ℝ)).mul_const ⟪v, ν⟫).const_add ⟪x, ν⟫
     convert h using 1
@@ -92,15 +92,6 @@ private theorem tendsto_slope_sub_inner (hγ : DifferentiableAt ℝ γ x) (hx0 :
     (nhdsGT_le_nhdsNE (0 : ℝ))
   simpa [hx0] using h
 
-omit [CompleteSpace F] in
-/-- The line `s ↦ x + s • a` enters every neighbourhood of `x` for small `s > 0`. -/
-private theorem eventually_add_smul_mem {V : Set F} (hV : V ∈ 𝓝 x) (a : F) :
-    ∀ᶠ s in 𝓝[>] (0 : ℝ), x + s • a ∈ V := by
-  have hc : Continuous fun s : ℝ ↦ x + s • a := by fun_prop
-  have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-  rw [zero_smul, add_zero] at h
-  exact h hV
-
 /-- **Existence of the outer unit normal in a graph patch**: at a frontier point `x ∈ U` where `γ`
 is differentiable, `(∇γ(x) - ν) / ‖∇γ(x) - ν‖` is an outer unit normal. -/
 private theorem isOuterUnitNormalAt_of_inter_eq (hU : IsOpen U) (hν : ν ≠ 0)
@@ -116,14 +107,16 @@ private theorem isOuterUnitNormalAt_of_inter_eq (hU : IsOpen U) (hν : ν ≠ 0)
     rw [real_inner_smul_right, real_inner_self_eq_norm_sq]
     field_simp
   have hwpos : 0 < ‖w‖ := norm_pos_iff.2 hw
+  have hline (a : F) : ∀ᶠ s in 𝓝[>] (0 : ℝ), x + s • a ∈ U :=
+    ((Continuous.tendsto' (f := fun s : ℝ ↦ x + s • a) (by fun_prop) 0 x (by simp)).mono_left
+      nhdsWithin_le_nhds).eventually_mem hUx
   refine isOuterUnitNormalAt_iff.2 ⟨norm_smul_inv_norm hw, ?_, ?_⟩
   · -- Along `±n`, the function `γ - ⟪·, ν⟫` has slope `∓‖w‖` at `x`.
     have hin := (tendsto_slope_sub_inner hγx hx0 (-(‖w‖⁻¹ • w))).eventually
       (gt_mem_nhds (show ⟪w, -(‖w‖⁻¹ • w)⟫ < 0 by rw [inner_neg_right, hwn]; linarith))
     have hout := (tendsto_slope_sub_inner hγx hx0 (‖w‖⁻¹ • w)).eventually
       (lt_mem_nhds (show 0 < ⟪w, ‖w‖⁻¹ • w⟫ by rw [hwn]; exact hwpos))
-    filter_upwards [eventually_add_smul_mem hUx (-(‖w‖⁻¹ • w)),
-      eventually_add_smul_mem hUx (‖w‖⁻¹ • w), hin, hout, self_mem_nhdsWithin]
+    filter_upwards [hline (-(‖w‖⁻¹ • w)), hline (‖w‖⁻¹ • w), hin, hout, self_mem_nhdsWithin]
       with s hsU hsU' hsin hsout (hs : 0 < s)
     rw [smul_neg, ← sub_eq_add_neg] at hsU hsin
     refine ⟨(mem_iff_lt_inner_of_inter_eq hΩ hsU).2 ?_, fun hcl ↦ ?_⟩
@@ -147,9 +140,9 @@ private theorem isOuterUnitNormalAt_of_inter_eq (hU : IsOpen U) (hν : ν ≠ 0)
         fun y ↦ ‖y - x‖)
     refine (hlo.congr' ?_ EventuallyEq.rfl).tendsto_div_nhds_zero
     filter_upwards [hfr] with y hy
-    rw [real_inner_smul_left, hw_def, inner_sub_left, inner_gradient_left, inner_sub_right,
-      real_inner_comm y ν, real_inner_comm x ν, hy, ← hx0]
-    ring
+    simp only [hw_def, real_inner_smul_left, inner_sub_left, inner_gradient_left, inner_sub_right,
+      map_sub]
+    linear_combination ‖∇ γ x - ν‖⁻¹ * (real_inner_comm y ν + hy + hx0 - real_inner_comm x ν)
 
 /-- In a graph patch, every outer unit normal at a frontier point `x ∈ U` where `γ` is
 differentiable is a multiple of `∇γ(x) - ν`: it is orthogonal to the tangent vectors
@@ -174,16 +167,8 @@ private theorem eq_smul_of_isOuterUnitNormalAt (hU : IsOpen U) (hν : ν ≠ 0)
         simp only [c]; abel, smul_add, smul_smul, smul_smul, inv_mul_cancel₀ hs.ne', one_smul,
         mul_left_comm]
     -- The curve tends to `x`, so it eventually lies in `U`, and there on the frontier.
-    have hcx : Tendsto c (𝓝[>] 0) (𝓝 x) := by
-      have h0 : Tendsto (fun s : ℝ ↦ s • (s⁻¹ • (c s - x)) + x) (𝓝[>] 0)
-          (𝓝 ((0 : ℝ) • (v + (k * ⟪w, v⟫) • ν) + x)) :=
-        ((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).smul hd).add_const x
-      rw [zero_smul, zero_add] at h0
-      refine h0.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-      rw [smul_inv_smul₀ hs.ne', sub_add_cancel]
     refine hm.inner_eq_zero_of_tendsto ?_ hd
-    filter_upwards [hcx (hU.mem_nhds hxU)] with s hsU
+    filter_upwards [tendsto_of_tendsto_inv_smul_sub hd (hU.mem_nhds hxU)] with s hsU
     refine ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq hU hν hγ hγν hΩ) _).2
       ⟨hsU, ?_⟩).2
     simp only [c, mem_ofPred_eq, hγν, inner_add_left, real_inner_smul_left]
@@ -225,8 +210,8 @@ theorem outerUnitNormal_eq_of_inter_eq (hU : IsOpen U) (hν : ν ≠ 0)
     (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}) (hxU : x ∈ U) (hx : x ∈ frontier Ω)
     (hγx : DifferentiableAt ℝ γ x) :
     Ω.outerUnitNormal x = ‖∇ γ x - ν‖⁻¹ • (∇ γ x - ν) :=
-  ((isOuterUnitNormalAt_iff_of_inter_eq hU hν hγ hγν hΩ hxU hx hγx).2 rfl).outerUnitNormal_eq
-    fun _ hm ↦ (isOuterUnitNormalAt_iff_of_inter_eq hU hν hγ hγν hΩ hxU hx hγx).1 hm
+  Set.outerUnitNormal_eq_of_iff fun _ ↦
+    isOuterUnitNormalAt_iff_of_inter_eq hU hν hγ hγν hΩ hxU hx hγx
 
 /-- **The outer unit normal is continuous in a `C¹` graph patch**: if `γ` is `C¹` on `U`, then
 `Set.outerUnitNormal Ω` is continuous on the frontier of `Ω` inside `U`. -/

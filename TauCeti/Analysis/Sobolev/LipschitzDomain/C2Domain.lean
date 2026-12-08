@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 public import TauCeti.Analysis.InnerProductSpace.OuterUnitNormal
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Graph.OuterUnitNormal
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 
@@ -99,15 +100,6 @@ section Chart
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
 
-/-- The gradient of `z ↦ φ z.snd` on `ℝ × E` is `(0, ∇φ(z.snd))`. -/
-private theorem hasGradientAt_comp_snd [CompleteSpace E] {z : WithLp 2 (ℝ × E)}
-    (hφ : DifferentiableAt ℝ φ z.snd) :
-    HasGradientAt (fun z : WithLp 2 (ℝ × E) ↦ φ z.snd) (WithLp.toLp 2 (0, ∇ φ z.snd)) z := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  refine (hφ.hasFDerivAt.comp z (WithLp.sndL 2 ℝ ℝ E).hasFDerivAt).congr_fderiv ?_
-  ext w
-  simp [inner_gradient_left]
-
 /-- In the coordinates of a chart, `Ω` is a graph patch on the normal cylinder, with `ν = (1, 0)`
 and `γ z = φ z.snd`. -/
 private theorem inter_eq_of_symm_mem_iff
@@ -120,6 +112,11 @@ private theorem inter_eq_of_symm_mem_iff
   refine and_congr_right fun hz ↦ ?_
   rw [hΩ z hz]
   simp
+
+omit [InnerProductSpace ℝ E] in
+/-- The direction `(1, 0)` of the graph patch of a chart is nonzero. -/
+private theorem toLp_one_zero_ne_zero : WithLp.toLp 2 ((1 : ℝ), (0 : E)) ≠ 0 := fun h ↦ by
+  simpa using congrArg WithLp.fst h
 
 /-- The graph function `z ↦ φ z.snd` of a chart is invariant along `(1, 0)`. -/
 private theorem comp_snd_add_smul (z : WithLp 2 (ℝ × E)) (t : ℝ) :
@@ -144,14 +141,16 @@ private theorem isOuterUnitNormalAt_symm_preimage_iff (hφ : Continuous φ)
     (hφz : DifferentiableAt ℝ φ z.snd) {m : WithLp 2 (ℝ × E)} :
     (e.symm ⁻¹' Ω).IsOuterUnitNormalAt z m ↔
       m = (√(1 + ‖∇ φ z.snd‖ ^ 2))⁻¹ • WithLp.toLp 2 (-1, ∇ φ z.snd) := by
-  have hν : WithLp.toLp 2 ((1 : ℝ), (0 : E)) ≠ 0 := fun h ↦ by
-    simpa using congrArg WithLp.fst h
   have hγ : Continuous fun z : WithLp 2 (ℝ × E) ↦ φ z.snd := by fun_prop
-  rw [isOuterUnitNormalAt_iff_of_inter_eq (isOpen_normalCylinder a b) hν hγ.continuousOn
-    comp_snd_add_smul (inter_eq_of_symm_mem_iff hΩ) hz hzΩ
-    (hφz.comp _ (WithLp.sndL 2 ℝ ℝ E).differentiableAt), (hasGradientAt_comp_snd hφz).gradient,
-    ← WithLp.toLp_sub, Prod.mk_sub_mk, zero_sub, sub_zero, WithLp.prod_norm_eq_of_L2]
-  simp
+  -- The vector `∇γ(z) - ν` of the graph patch is `(-1, ∇φ(z.snd))`.
+  have hgrad : ∇ (fun z : WithLp 2 (ℝ × E) ↦ φ z.snd) z - WithLp.toLp 2 ((1 : ℝ), (0 : E)) =
+      WithLp.toLp 2 (-1, ∇ φ z.snd) := by
+    rw [gradient_comp_snd, ← WithLp.toLp_sub, Prod.mk_sub_mk, zero_sub, sub_zero]
+  have hnorm : ‖WithLp.toLp 2 ((-1 : ℝ), ∇ φ z.snd)‖ = √(1 + ‖∇ φ z.snd‖ ^ 2) := by
+    simp [WithLp.prod_norm_eq_of_L2]
+  rw [isOuterUnitNormalAt_iff_of_inter_eq (isOpen_normalCylinder a b) toLp_one_zero_ne_zero
+    hγ.continuousOn comp_snd_add_smul (inter_eq_of_symm_mem_iff hΩ) hz hzΩ
+    (hφz.comp _ (WithLp.sndL 2 ℝ ℝ E).differentiableAt), hgrad, hnorm]
 
 /-- **The outer unit normal in a `C¹` boundary chart.** Let `e` be rigid coordinates in which,
 inside the normal cylinder of radii `a` and `b`, `Ω` is the region above the graph of a continuous
@@ -179,8 +178,7 @@ theorem outerUnitNormal_eq_of_symm_mem_iff (hφ : Continuous φ)
     (hφy : DifferentiableAt ℝ φ (e y).snd) :
     Ω.outerUnitNormal y = e.linearIsometryEquiv.symm
       ((√(1 + ‖∇ φ (e y).snd‖ ^ 2))⁻¹ • WithLp.toLp 2 (-1, ∇ φ (e y).snd)) :=
-  ((isOuterUnitNormalAt_iff_of_symm_mem_iff hφ hΩ hy hyΩ hφy).2 rfl).outerUnitNormal_eq
-    fun _ hm ↦ (isOuterUnitNormalAt_iff_of_symm_mem_iff hφ hΩ hy hyΩ hφy).1 hm
+  Set.outerUnitNormal_eq_of_iff fun _ ↦ isOuterUnitNormalAt_iff_of_symm_mem_iff hφ hΩ hy hyΩ hφy
 
 /-- **The outer unit normal is continuous in a `C¹` boundary chart**: if the graph `φ` of the chart
 is `C¹`, then `Set.outerUnitNormal Ω` is continuous on the part of the frontier of `Ω` inside the
@@ -188,14 +186,12 @@ chart. -/
 theorem continuousOn_outerUnitNormal_of_symm_mem_iff (hφ : ContDiff ℝ 1 φ)
     (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) :
     ContinuousOn Ω.outerUnitNormal (e ⁻¹' normalCylinder a b ∩ frontier Ω) := by
-  have hν : WithLp.toLp 2 ((1 : ℝ), (0 : E)) ≠ 0 := fun h ↦ by
-    simpa using congrArg WithLp.fst h
   have hγ : ContDiff ℝ 1 fun z : WithLp 2 (ℝ × E) ↦ φ z.snd :=
     hφ.comp (WithLp.sndL 2 ℝ ℝ E).contDiff
   have hφd : ∀ w, DifferentiableAt ℝ φ w := fun w ↦ hφ.differentiable one_ne_zero w
   -- In chart coordinates the outer unit normal is continuous on the frontier inside the cylinder.
-  have hmodel := continuousOn_outerUnitNormal_of_inter_eq (isOpen_normalCylinder a b) hν
-    hγ.contDiffOn comp_snd_add_smul (inter_eq_of_symm_mem_iff hΩ)
+  have hmodel := continuousOn_outerUnitNormal_of_inter_eq (isOpen_normalCylinder a b)
+    toLp_one_zero_ne_zero hγ.contDiffOn comp_snd_add_smul (inter_eq_of_symm_mem_iff hΩ)
   have hcomp := (e.linearIsometryEquiv.symm.continuous.comp_continuousOn
     (hmodel.comp e.continuous.continuousOn
       fun y (hy : y ∈ e ⁻¹' normalCylinder a b ∩ frontier Ω) ↦
@@ -204,10 +200,8 @@ theorem continuousOn_outerUnitNormal_of_symm_mem_iff (hφ : ContDiff ℝ 1 φ)
   rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hΩ hy.1 hy.2 (hφd _), Function.comp_apply,
     Function.comp_apply]
   congr 1
-  exact (((isOuterUnitNormalAt_symm_preimage_iff hφ.continuous hΩ hy.1
-    (apply_mem_frontier_symm_preimage hy.2) (hφd _)).2 rfl).outerUnitNormal_eq fun _ hm ↦
-      (isOuterUnitNormalAt_symm_preimage_iff hφ.continuous hΩ hy.1
-        (apply_mem_frontier_symm_preimage hy.2) (hφd _)).1 hm).symm
+  exact (Set.outerUnitNormal_eq_of_iff fun _ ↦ isOuterUnitNormalAt_symm_preimage_iff
+    hφ.continuous hΩ hy.1 (apply_mem_frontier_symm_preimage hy.2) (hφd _)).symm
 
 end Chart
 
@@ -227,10 +221,10 @@ theorem IsC2Domain.isOuterUnitNormalAt [CompleteSpace E] {Ω : Set (WithLp 2 (�
   · obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, -, hgraph⟩ := hΩ.2 x hx
     have hx' : e x ∈ TauCeti.normalCylinder a b := hex ▸ TauCeti.zero_mem_normalCylinder ha hb
     have hd := hφ.differentiable two_ne_zero (e x).snd
-    have h := fun {n} ↦ TauCeti.isOuterUnitNormalAt_iff_of_symm_mem_iff (n := n) hφ.continuous
+    have h := fun n ↦ TauCeti.isOuterUnitNormalAt_iff_of_symm_mem_iff (n := n) hφ.continuous
       hgraph hx' hx hd
-    rw [TauCeti.outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hx' hx hd]
-    exact ⟨h.2 rfl, fun _ hn ↦ h.1 hn⟩
+    rw [outerUnitNormal_eq_of_iff h]
+    exact ⟨(h _).2 rfl, fun n hn ↦ (h n).1 hn⟩
   · obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, -, hgraph⟩ := hΩ.2 x hx
     refine ⟨e ⁻¹' TauCeti.normalCylinder a b,
       (TauCeti.isOpen_normalCylinder a b).preimage e.continuous, ?_, ?_⟩

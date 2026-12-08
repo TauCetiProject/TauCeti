@@ -42,8 +42,10 @@ charts. The outer unit normal of a ball at a point of its sphere is the radial u
 
 * `Set.IsOuterUnitNormalAt`: `n` is an outer unit normal of `Ω` at `x`.
 * `Set.outerUnitNormal`: the outer unit normal of `Ω` at `x`, and `0` where there is none.
-* `Set.IsOuterUnitNormalAt.outerUnitNormal_eq`: an outer unit normal which is the only one is
-  `Set.outerUnitNormal Ω x`.
+* `Set.IsOuterUnitNormalAt.outerUnitNormal_eq`, `Set.outerUnitNormal_eq_of_iff`: an outer unit
+  normal which is the only one is `Set.outerUnitNormal Ω x`.
+* `Set.IsOuterUnitNormalAt.mem_frontier`: outer unit normals only exist on the frontier, so
+  `Set.outerUnitNormal Ω x = 0` off it (`Set.outerUnitNormal_eq_zero_of_notMem_frontier`).
 * `Set.IsOuterUnitNormalAt.inner_eq_zero_of_tendsto`: an outer unit normal is orthogonal to the
   tangent vectors of the frontier.
 * `Set.IsOuterUnitNormalAt.eq_one_of_smul`: an outer unit normal is the only outer unit normal in
@@ -64,6 +66,22 @@ noncomputable section
 
 open Filter Set Topology
 open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+/-- A curve `c` with `(c s - x) / s → d` as `s → 0⁺` tends to `x`, since
+`c s - x = s • ((c s - x) / s)`. -/
+theorem tendsto_of_tendsto_inv_smul_sub {V : Type*} [AddCommGroup V] [TopologicalSpace V]
+    [IsTopologicalAddGroup V] [Module ℝ V] [ContinuousSMul ℝ V] {c : ℝ → V} {x d : V}
+    (hd : Tendsto (fun s ↦ s⁻¹ • (c s - x)) (𝓝[>] 0) (𝓝 d)) : Tendsto c (𝓝[>] 0) (𝓝 x) := by
+  have h0 : Tendsto (fun s : ℝ ↦ s • (s⁻¹ • (c s - x)) + x) (𝓝[>] 0) (𝓝 ((0 : ℝ) • d + x)) :=
+    ((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).smul hd).add_const x
+  rw [zero_smul, zero_add] at h0
+  refine h0.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
+  rw [smul_inv_smul₀ hs.ne', sub_add_cancel]
+
+end TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
@@ -128,6 +146,19 @@ theorem tendsto_inner_div_norm (hn : Ω.IsOuterUnitNormalAt x n) :
     Tendsto (fun y ↦ ⟪n, y - x⟫ / ‖y - x‖) (𝓝[frontier Ω \ {x}] x) (𝓝 0) :=
   hn.2.2
 
+/-- **A point with an outer unit normal lies on the frontier**: the points `x - t n ∈ Ω` tend to
+`x`, and the points `x + t n ∉ closure Ω` keep `x` out of the interior of `Ω`. -/
+theorem mem_frontier (hn : Ω.IsOuterUnitNormalAt x n) : x ∈ frontier Ω := by
+  have hsub : Tendsto (fun t : ℝ ↦ x - t • n) (𝓝[>] 0) (𝓝 x) :=
+    (Continuous.tendsto' (by fun_prop) 0 x (by simp)).mono_left nhdsWithin_le_nhds
+  have hadd : Tendsto (fun t : ℝ ↦ x + t • n) (𝓝[>] 0) (𝓝 x) :=
+    (Continuous.tendsto' (by fun_prop) 0 x (by simp)).mono_left nhdsWithin_le_nhds
+  refine ⟨mem_closure_of_tendsto hsub hn.eventually_sub_smul_mem, fun hx ↦ ?_⟩
+  obtain ⟨t, hin, hout⟩ :=
+    ((hadd.eventually_mem (isOpen_interior.mem_nhds hx)).and
+      hn.eventually_add_smul_notMem_closure).exists
+  exact hout (subset_closure (interior_subset hin))
+
 /-- An outer unit normal which is the only one at `x` is `Set.outerUnitNormal Ω x`. -/
 theorem outerUnitNormal_eq (hn : Ω.IsOuterUnitNormalAt x n)
     (h : ∀ m, Ω.IsOuterUnitNormalAt x m → m = n) : Ω.outerUnitNormal x = n :=
@@ -161,16 +192,7 @@ theorem inner_eq_zero_of_tendsto (hn : Ω.IsOuterUnitNormalAt x n) {c : ℝ → 
     (hd : Tendsto (fun s ↦ s⁻¹ • (c s - x)) (𝓝[>] 0) (𝓝 d)) : ⟪n, d⟫ = 0 := by
   rcases eq_or_ne d 0 with rfl | hd0
   · exact inner_zero_right n
-  -- The curve `c` tends to `x`, since `c s - x = s • ((c s - x) / s)`.
-  have hcx : Tendsto c (𝓝[>] 0) (𝓝 x) := by
-    have h0 : Tendsto (fun s : ℝ ↦ s • (s⁻¹ • (c s - x))) (𝓝[>] 0) (𝓝 ((0 : ℝ) • d)) :=
-      (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).smul hd
-    rw [zero_smul] at h0
-    have h1 := h0.add_const x
-    rw [zero_add] at h1
-    refine h1.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-    rw [smul_inv_smul₀ hs.ne', sub_add_cancel]
+  have hcx : Tendsto c (𝓝[>] 0) (𝓝 x) := TauCeti.tendsto_of_tendsto_inv_smul_sub hd
   -- Eventually `c s ≠ x`, since `(c s - x) / s` tends to `d ≠ 0`.
   have hne : ∀ᶠ s in 𝓝[>] (0 : ℝ), c s ≠ x := by
     filter_upwards [hd.eventually_ne hd0] with s hs hcs
@@ -193,6 +215,16 @@ theorem inner_eq_zero_of_tendsto (hn : Ω.IsOuterUnitNormalAt x n) {c : ℝ → 
   rwa [div_eq_zero_iff, or_iff_left (norm_ne_zero_iff.2 hd0)] at this
 
 end IsOuterUnitNormalAt
+
+/-- Off the frontier there is no outer unit normal, so `Set.outerUnitNormal Ω x` is `0`. -/
+theorem outerUnitNormal_eq_zero_of_notMem_frontier (hx : x ∉ frontier Ω) :
+    Ω.outerUnitNormal x = 0 :=
+  outerUnitNormal_eq_zero fun ⟨_, hn⟩ ↦ hx hn.mem_frontier
+
+/-- If `n` is the only outer unit normal of `Ω` at `x`, then `Set.outerUnitNormal Ω x = n`. -/
+theorem outerUnitNormal_eq_of_iff (h : ∀ m, Ω.IsOuterUnitNormalAt x m ↔ m = n) :
+    Ω.outerUnitNormal x = n :=
+  ((h n).2 rfl).outerUnitNormal_eq fun m hm ↦ (h m).1 hm
 
 end Set
 

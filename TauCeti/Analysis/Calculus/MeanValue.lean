@@ -19,6 +19,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
@@ -519,8 +520,7 @@ theorem fderiv_apply_eq_zero_of_forall_add_smul {g : F → G} {v : F}
   by_cases hd : DifferentiableAt 𝕂 g z
   · -- Along the line through `z` in direction `v` the map is constant.
     have h1 : HasDerivAt (fun t : 𝕂 ↦ g (z + t • v)) (fderiv 𝕂 g z v) 0 :=
-      hd.hasFDerivAt.comp_hasDerivAt_of_eq 0
-        (by simpa using ((hasDerivAt_id (0 : 𝕂)).smul_const v).const_add z) (by simp)
+      hd.hasFDerivAt.hasLineDerivAt v
     exact h1.unique ((hasDerivAt_const (0 : 𝕂) (g z)).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun t ↦ hg z t))
   · rw [fderiv_zero_of_not_differentiableAt hd, zero_apply]
