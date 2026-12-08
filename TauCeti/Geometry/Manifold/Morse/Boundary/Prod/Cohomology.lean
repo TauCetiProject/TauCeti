@@ -607,8 +607,7 @@ include hXs hYs
 
 variable (R) in
 /-- **The cross product on integral Morse cohomology.** For Morse functions `f` on `M` and `g` on
-`N` with Morse–Smale pseudo-gradients and orientation data whose integral Morse boundaries square
-to zero, the `R`-bilinear map
+`N` with Morse–Smale pseudo-gradients and orientation data, the `R`-bilinear map
 `H^i(f, X; R) × H^j(g, Y; R) → H^n(f ∘ Prod.fst + g ∘ Prod.snd, (X, Y); R)`, `i + j = n`, to the
 integral Morse cohomology of the separated sum for the product field and the product orientation
 data, sending the classes of two cocycles to the class of their cross product
