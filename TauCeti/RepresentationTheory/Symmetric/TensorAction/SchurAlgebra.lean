@@ -44,14 +44,17 @@ variable (R : Type*) [CommRing R] (d n : ℕ)
 /-- The matrix of the Schur action in the word basis: output indices precede input indices. -/
 private noncomputable def wordMatrix :
     SchurAlgebra R (Fin d) n →ₐ[R] Matrix (Fin n → Fin d) (Fin n → Fin d) R where
-  toFun f I J := f (wordMonomial R I J)
+  toFun f := Matrix.of fun I J => f (wordMonomial R I J)
   map_one' := by
     ext I J
     simp only [LinearMap.convOne_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      counit_wordMonomial, Matrix.one_apply]
-  map_mul' f g := by ext I J; exact mul_wordMonomial R (Fin d) n f g I J
-  map_zero' := by ext I J; rfl
-  map_add' f g := by ext I J; rfl
+      counit_wordMonomial, Matrix.one_apply, Matrix.of_apply]
+  map_mul' f g := by
+    ext I J
+    simp only [Matrix.mul_apply, Matrix.of_apply]
+    exact mul_wordMonomial R (Fin d) n f g I J
+  map_zero' := by ext; simp
+  map_add' f g := by ext I J; simp [Matrix.add_apply]
   commutes' r := by
     ext I J
     simp only [LinearMap.convAlgebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
@@ -69,7 +72,7 @@ noncomputable def tensorAction :
 
 -- These coordinate formulas remain explicit rewrites: simp first expands tensorPowerBasis.
 /-- The coefficient of a Schur operator is evaluation on the corresponding word monomial. -/
-theorem tensorAction_repr (f : SchurAlgebra R (Fin d) n) (I J : Fin n → Fin d) :
+theorem repr_tensorAction (f : SchurAlgebra R (Fin d) n) (I J : Fin n → Fin d) :
     (tensorPowerBasis R d n).repr (tensorAction R d n f (tensorPowerBasis R d n J)) I =
       f (wordMonomial R I J) := by
   rw [← LinearMap.toMatrixAlgEquiv_apply]
@@ -81,17 +84,17 @@ theorem tensorAction_tensorPowerBasis (f : SchurAlgebra R (Fin d) n)
     (J : Fin n → Fin d) :
     tensorAction R d n f (tensorPowerBasis R d n J) =
       ∑ I, f (wordMonomial R I J) • tensorPowerBasis R d n I := by
-  simpa only [tensorAction_repr] using
+  simpa only [repr_tensorAction] using
     ((tensorPowerBasis R d n).sum_repr
       (tensorAction R d n f (tensorPowerBasis R d n J))).symm
 
 /-- A dual monomial acts by the indicator matrix of its letter-pair multiplicities. -/
-theorem tensorAction_basis_repr (m : {s : (Fin d × Fin d) →₀ ℕ // s.degree = n})
+theorem repr_tensorAction_basis (m : {s : (Fin d × Fin d) →₀ ℕ // s.degree = n})
     (I J : Fin n → Fin d) :
     (tensorPowerBasis R d n).repr
         (tensorAction R d n (basis R (Fin d) n m) (tensorPowerBasis R d n J)) I =
       if m.val = ∑ t, Finsupp.single (I t, J t) 1 then 1 else 0 := by
-  rw [tensorAction_repr, wordMonomial_def, basis_apply]
+  rw [repr_tensorAction, wordMonomial_def, basis_apply]
   simp [Subtype.ext_iff, eq_comm]
 
 /-- Schur operators commute with every place permutation, with no factorial hypothesis. -/
@@ -102,8 +105,8 @@ theorem commute_tensorAction_permTensorAction (f : SchurAlgebra R (Fin d) n)
   intro J
   apply (tensorPowerBasis R d n).repr.injective
   ext I
-  simp only [mul_apply_eq_comp, permTensorAction_tensorPowerBasis, tensorAction_repr,
-    permTensorAction_repr]
+  simp only [mul_apply_eq_comp, permTensorAction_tensorPowerBasis, repr_tensorAction,
+    repr_permTensorAction]
   exact congrArg f.ofConv (by
     simpa [Function.comp_def] using
       (wordMonomial_comp_perm R I (J ∘ σ.symm) σ).symm)
@@ -120,7 +123,7 @@ theorem tensorAction_injective : Function.Injective (tensorAction R d n) := by
     congr 1
     exact Subtype.ext hm
   rw [← hw]
-  simpa only [tensorAction_repr] using
+  simpa only [repr_tensorAction] using
     congrArg (fun T => (tensorPowerBasis R d n).repr (T (tensorPowerBasis R d n J)) I) h
 
 /-- The Schur action, with codomain restricted to the centralizer of place permutations. -/
@@ -139,21 +142,6 @@ private noncomputable def toCentralizer :
 private theorem coe_toCentralizer (f : SchurAlgebra R (Fin d) n) :
     (toCentralizer R d n f).val = tensorAction R d n f := (rfl)
 
-private theorem centralizer_entry_comp_perm
-    (T : Subalgebra.centralizer R
-      ((permTensorActionAlgHom R d n).range :
-        Set (Module.End R (⨂[R] _ : Fin n, Fin d → R))))
-    (I J : Fin n → Fin d) (σ : Equiv.Perm (Fin n)) :
-    (tensorPowerBasis R d n).repr (T.val (tensorPowerBasis R d n (J ∘ σ))) (I ∘ σ) =
-      (tensorPowerBasis R d n).repr (T.val (tensorPowerBasis R d n J)) I := by
-  have hT := T.property
-  simp only [AlgHom.coe_range, permTensorActionAlgHom_def,
-    Representation.mem_centralizer_range_asAlgebraHom_iff] at hT
-  have h := congrArg (fun A => (tensorPowerBasis R d n).repr
-    (A (tensorPowerBasis R d n J)) (I ∘ σ)) (hT σ.symm)
-  simpa only [mul_apply_eq_comp, permTensorAction_tensorPowerBasis, permTensorAction_repr,
-    Function.comp_def, Equiv.symm_symm, Equiv.apply_symm_apply] using h
-
 private theorem centralizer_entry_eq_of_counts_eq
     (T : Subalgebra.centralizer R
       ((permTensorActionAlgHom R d n).range :
@@ -167,7 +155,7 @@ private theorem centralizer_entry_eq_of_counts_eq
   have hI : I ∘ σ = I' := congrArg (fun f t => (f t).1) hσ
   have hJ : J ∘ σ = J' := congrArg (fun f t => (f t).2) hσ
   rw [← hI, ← hJ]
-  exact (centralizer_entry_comp_perm R d n T I J σ).symm
+  exact ((mem_centralizer_permTensorActionAlgHom_iff R d n T.val).mp T.property I J σ).symm
 
 private theorem toCentralizer_surjective : Function.Surjective (toCentralizer R d n) := by
   classical
@@ -182,8 +170,15 @@ private theorem toCentralizer_surjective : Function.Surjective (toCentralizer R 
   intro J'
   apply (tensorPowerBasis R d n).repr.injective
   ext I'
-  rw [tensorAction_repr]
-  simp only [wordMonomial_def, f, Module.Basis.constr_basis]
+  rw [repr_tensorAction]
+  -- Evaluate the convolution wrapper through its underlying linear map.
+  suffices f.ofConv (wordMonomial R I' J') =
+      (tensorPowerBasis R d n).repr (T.val (tensorPowerBasis R d n J')) I' by
+    exact this
+  have hf : f.ofConv = (homogeneousSubcoalgebraBasis R (Fin d) n).constr R (fun m =>
+      (tensorPowerBasis R d n).repr (T.val (tensorPowerBasis R d n (J m))) (I m)) :=
+    WithConv.ofConv_toConv _
+  rw [hf, wordMonomial_def, Module.Basis.constr_basis]
   exact centralizer_entry_eq_of_counts_eq R d n T _ _ I' J' (hIJ _)
 
 /-- The coefficient-dual Schur algebra is the full centralizer of the place action on tensor
@@ -213,7 +208,7 @@ theorem equivCentralizer_symm_wordMonomial
       (tensorPowerBasis R d n).repr (T.val (tensorPowerBasis R d n J)) I := by
   have h := congrArg (fun A => (tensorPowerBasis R d n).repr
     (A.val (tensorPowerBasis R d n J)) I) ((equivCentralizer R d n).apply_symm_apply T)
-  simpa only [coe_equivCentralizer, tensorAction_repr] using h
+  simpa only [coe_equivCentralizer, repr_tensorAction] using h
 
 /-- Schur operators exhaust the centralizer of the place action. -/
 @[simp]

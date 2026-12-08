@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Permuting tensor factors
@@ -266,12 +267,38 @@ theorem permTensorAction_tensorPowerBasis (σ : Equiv.Perm (Fin d)) (f : Fin d �
 
 -- This remains an explicit rewrite: simp first unfolds the action to tensor reindexing.
 /-- Coordinates of a tensor after a place permutation are reindexed by that permutation. -/
-theorem permTensorAction_repr (σ : Equiv.Perm (Fin d))
+theorem repr_permTensorAction (σ : Equiv.Perm (Fin d))
     (v : ⨂[R] _ : Fin d, Fin n → R) (I : Fin d → Fin n) :
     (tensorPowerBasis R n d).repr (permTensorAction R n d σ v) I =
       (tensorPowerBasis R n d).repr v (I ∘ σ) := by
   simpa only [tensorPowerBasis_def, permTensorAction_apply, LinearEquiv.coe_toLinearMap] using
     Basis.piTensorProduct_repr_reindex (Pi.basisFun R (Fin n)) σ v I
+
+/-- An operator centralizes the place action exactly when its word-basis entries are invariant
+under simultaneous permutations of the input and output words. -/
+theorem mem_centralizer_permTensorActionAlgHom_iff
+    (T : Module.End R (⨂[R] _ : Fin d, Fin n → R)) :
+    T ∈ Subalgebra.centralizer R
+        ((permTensorActionAlgHom R n d).range :
+          Set (Module.End R (⨂[R] _ : Fin d, Fin n → R))) ↔
+      ∀ (I J : Fin d → Fin n) (σ : Equiv.Perm (Fin d)),
+        (tensorPowerBasis R n d).repr (T (tensorPowerBasis R n d (J ∘ σ))) (I ∘ σ) =
+          (tensorPowerBasis R n d).repr (T (tensorPowerBasis R n d J)) I := by
+  rw [AlgHom.coe_range, permTensorActionAlgHom_def,
+    Representation.mem_centralizer_range_asAlgebraHom_iff]
+  constructor
+  · intro hT I J σ
+    have h := congrArg (fun A => (tensorPowerBasis R n d).repr
+      (A (tensorPowerBasis R n d J)) (I ∘ σ)) (hT σ.symm)
+    simpa only [mul_apply_eq_comp, permTensorAction_tensorPowerBasis, repr_permTensorAction,
+      Function.comp_def, Equiv.symm_symm, Equiv.apply_symm_apply] using h
+  · intro hT σ
+    apply (tensorPowerBasis R n d).ext
+    intro J
+    apply (tensorPowerBasis R n d).repr.injective
+    ext I
+    simpa only [mul_apply_eq_comp, permTensorAction_tensorPowerBasis, repr_permTensorAction,
+      Function.comp_def, Equiv.apply_symm_apply] using hT (I ∘ σ) J σ.symm
 
 /-- A group-algebra basis element acts on a monomial basis vector by precomposition and
 scaling. -/
