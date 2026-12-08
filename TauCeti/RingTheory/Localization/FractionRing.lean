@@ -9,11 +9,12 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
-# Fraction rings of a localization and of the base ring
+# Fraction rings of a localization, the base ring, and fields
 
 Let `S` be the localization of `R` at a submonoid `M`, and let `T` receive compatible algebra maps
 from `R` and `S` (`IsScalarTower R S T`). This file compares total rings of fractions of `R` and
-of `S`, one direction per theorem.
+of `S`, one direction per theorem, and records a criterion for when a field is the fraction field
+of a commutative ring via injectivity and field generation.
 
 ## Main results
 
