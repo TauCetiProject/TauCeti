@@ -15,6 +15,11 @@ public import TauCeti.Algebra.Cluster.YSeed.Principal.Basic
 Transporting independent mutable variables in the principal tropical seed gives the
 subtraction-free principal coordinates. Setting the mutable variables to one gives the
 subtraction-free representatives of the F-polynomials.
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compositio Mathematica
+  143 (2007), §3, Definition 3.1 (principal coefficients) and Definition 3.3 (F-polynomials).
 -/
 
 public section
