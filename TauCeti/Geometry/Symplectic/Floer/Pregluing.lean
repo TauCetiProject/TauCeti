@@ -232,6 +232,11 @@ theorem preglue_eq_of_eq (hu : u (z + (R, 0)) = x z.2) (hv : v (z - (R, 0)) = x 
   rw [← sub_eq_zero, preglue_sub, hu, hv]
   simp
 
+/-- The pre-glued map at `z` reads `u` only at the translate `z + (R, 0)`. -/
+theorem preglue_apply_eq_of_apply_eq {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
+    preglue x u v R z = preglue x u' v R z := by
+  rw [preglue, preglue, h]
+
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
   rw [preglue, pregluingCutoff_of_le_neg_one hz, pregluingCutoff_of_one_le (by linarith)]
