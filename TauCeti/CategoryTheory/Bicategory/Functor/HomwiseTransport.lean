@@ -118,8 +118,10 @@ theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
   erw [← NatIso.naturality_1 (e a b) (ρ_ f).hom]
   dsimp only
   erw [F.map₂_right_unitor]
-  simp only [Category.assoc, ← whiskerLeft_comp, Iso.hom_inv_id_app_assoc]
-  erw [← whisker_exchange_assoc, rightUnitor_naturality]
+  simp only [Category.assoc]
+  erw [← whisker_exchange_assoc, ← whisker_exchange_assoc]
+  simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
+  erw [rightUnitor_naturality]
 
 /-- Transport respects the weak associator equation for three composable arrows. -/
 theorem homwiseMapComp_associator {a b c d : B}
@@ -134,7 +136,7 @@ theorem homwiseMapComp_associator {a b c d : B}
   erw [(e a d).inv.naturality_assoc]
   simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight]
   simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
-  simp only [whiskerLeft_comp]
+  simp only [whiskerLeft_comp, Category.assoc]
   erw [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom]
   erw [F.toOplax.map₂_associator_assoc]
   dsimp only [toOplax]
