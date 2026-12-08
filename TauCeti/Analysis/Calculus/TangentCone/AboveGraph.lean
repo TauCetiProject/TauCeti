@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import TauCeti.Analysis.Calculus.TangentCone.Basic
 
 /-!
 # Tangent cones of sets lying above a graph
@@ -25,24 +26,6 @@ public section
 
 open Filter Set
 open scoped Topology
-
-/-- **Blow-up limits lie in the positive tangent cone.** If `z n ∈ S` eventually, `λ n → 0⁺` and
-`(λ n)⁻¹ • (z n - x) → w`, then `w` belongs to the positive tangent cone of `S` at `x`. -/
-theorem mem_posTangentConeAt_of_tendsto_inv_smul {P α : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] {S : Set P} {x w : P} {l : Filter α} [l.NeBot] {lam : α → ℝ}
-    {z : α → P} (hlam : Tendsto lam l (𝓝[>] 0)) (hz : ∀ᶠ n in l, z n ∈ S)
-    (hw : Tendsto (fun n ↦ (lam n)⁻¹ • (z n - x)) l (𝓝 w)) : w ∈ posTangentConeAt S x := by
-  have hpos : ∀ᶠ n in l, 0 < lam n := hlam.eventually self_mem_nhdsWithin
-  have hlam0 : Tendsto lam l (𝓝 0) := hlam.mono_right nhdsWithin_le_nhds
-  refine mem_tangentConeAt_of_seq l (fun n ↦ (lam n)⁻¹.toNNReal) (fun n ↦ z n - x) ?_
-    (hz.mono fun n hn ↦ by simpa using hn) ?_
-  · have h := hlam0.smul hw
-    rw [zero_smul] at h
-    refine h.congr' (hpos.mono fun n hn ↦ ?_)
-    simp only
-    rw [smul_smul, mul_inv_cancel₀ hn.ne', one_smul]
-  · refine hw.congr' (hpos.mono fun n hn ↦ ?_)
-    simp only [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 hn.le)]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {S : Set (E × ℝ)} {v : E → ℝ}
   {L : E →L[ℝ] ℝ} {a : E}
@@ -94,4 +77,4 @@ theorem HasFDerivAt.eq_graph_of_forall_tendsto_inv_smul [FiniteDimensional ℝ E
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E) : P = (L : E →ₗ[ℝ] ℝ).graph := by
   refine hv.eq_graph_of_subset_posTangentConeAt hS (fun w hw ↦ ?_) hdim
   obtain ⟨lam, z, hlam, hz, hzw⟩ := hP w hw
-  exact mem_posTangentConeAt_of_tendsto_inv_smul hlam hz hzw
+  exact TauCeti.mem_posTangentConeAt_of_tendsto_inv_smul hlam hz hzw
