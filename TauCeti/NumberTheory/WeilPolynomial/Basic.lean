@@ -101,13 +101,8 @@ theorem IsWeilPolynomial.mul {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPolynomial q P
 
 /-- A finite product of Weil `q`-polynomials is a Weil `q`-polynomial. -/
 theorem isWeilPolynomial_multiset_prod {q : ℕ} {s : Multiset ℤ[X]}
-    (hs : ∀ P ∈ s, IsWeilPolynomial q P) : IsWeilPolynomial q s.prod := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons P s ih =>
-    rw [Multiset.prod_cons]
-    exact (hs P (Multiset.mem_cons_self P s)).mul
-      (ih fun Q hQ ↦ hs Q (Multiset.mem_cons_of_mem hQ))
+    (hs : ∀ P ∈ s, IsWeilPolynomial q P) : IsWeilPolynomial q s.prod :=
+  Multiset.prod_induction _ s (fun _ _ ↦ IsWeilPolynomial.mul) (isWeilPolynomial_one q) hs
 
 /-- A monic divisor in `ℤ[X]` of a Weil `q`-polynomial is a Weil `q`-polynomial. -/
 theorem IsWeilPolynomial.of_dvd {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPolynomial q P)
