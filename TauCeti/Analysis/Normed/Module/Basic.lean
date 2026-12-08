@@ -50,6 +50,8 @@ normed spaces:
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
   vectors of norm at most `c` has norm at most `2 ^ r * c`.
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
+* `TauCeti.eNorm_smul_sub_self_le`: `‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) ‖x‖ₑ`, the domination of the
+  error of a scalar multiplier by `x` itself.
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
@@ -439,6 +441,16 @@ theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAdd
   have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
   rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
+
+/-- A scalar multiple `c • x` differs from `x` by at most `‖c‖ + 1` times `‖x‖`, in extended
+norms: `‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) ‖x‖ₑ`. -/
+theorem eNorm_smul_sub_self_le {R E : Type*} [SeminormedRing R] [NormOneClass R]
+    [SeminormedAddCommGroup E] [Module R E] [NormSMulClass R E] (c : R) (x : E) :
+    ‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
+  calc ‖c • x - x‖ₑ = ‖c - 1‖ₑ * ‖x‖ₑ := by rw [← eNorm_smul, sub_smul, one_smul]
+    _ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
+      gcongr
+      exact eNorm_sub_le.trans_eq (by rw [eNorm_one])
 
 /-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
 `n ≠ 0`. -/
