@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.SerreGraph
 import TauCeti.Combinatorics.Graph.Serre.Card
 import TauCeti.Combinatorics.Graph.Serre.Cycle.FiniteBasis
-import TauCeti.Data.Set.Card.Arithmetic
+import TauCeti.Data.Set.Card
 
 /-!
 # Counting the components of a stable tree of components

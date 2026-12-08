@@ -22,10 +22,9 @@ file bounds the stable maps with contracted components, the points added to the 
 the Riemann sphere when it is compactified.
 
 * The number of components, the number of branches of nodes on `i₀` and the number of marks on
-  `i₀` add up to at most one more than the number of marks
-  (`ComplexProjectiveSpace.exists_natCard_add_degree_add_encard_le_of_normalizationClass_eq`),
-  by the stability bound on trees of components
-  (`TauCeti.NodalGluing.Marking.natCard_add_degree_add_encard_le`).
+  `i₀` add up to at most one more than the number of marks, by the stability bound on trees of
+  components (`TauCeti.NodalGluing.Marking.natCard_add_degree_add_encard_le`), since every
+  component other than `i₀` is contracted.
 * So the curve has at most as many components as marks, or one component
   (`TauCeti.ComplexProjectiveSpace.natCard_le_max_of_normalizationClass_eq`). For three-pointed
   stable maps, the stable maps of the three-point count `⟨x, xⁿ⁺¹, xⁿ⁺¹⟩_L` of the hyperplane
@@ -71,28 +70,13 @@ variable {n : ℕ} {ι : Type} {Flag : Type*} {C : ι → Type} [∀ i, Topologi
   (hT : (serreGraph d).IsTree) {L : Type*} {m : Marking d L}
 
 include e hu hv h hT in
-/-- **The stability bound for stable maps in the line class.** Let `u` be a genus-zero stable map
-to `CPⁿ⁺¹` in the class `v_*[S²]` of a sphere `v` of Fubini–Study area `1`, with marks labelled
-by `L`: its components are Riemann spheres, through biholomorphisms `e i`, its Serre graph is a
-tree, it is holomorphic on every component, and every component on which it is constant carries
-at least three special points. Then `u` is injective on one component `i₀` and constant on the
-others, and the number of components, the degree of `i₀` in the Serre graph and the number of
-marks on `i₀` add up to at most one more than the number of marks. -/
-theorem exists_natCard_add_degree_add_encard_le_of_normalizationClass_eq
-    (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard) :
-    ∃ i₀, Injective (fun z : C i₀ ↦ u ⟨i₀, z⟩) ∧ (∀ j ≠ i₀, ∀ z z' : C j, u ⟨j, z⟩ = u ⟨j, z'⟩) ∧
-      (Nat.card ι : ℕ∞) + (serreGraph d).degree i₀ + {l | (m.point l).1 = i₀}.encard ≤
-        ENat.card L + 1 := by
-  obtain ⟨i₀, hinj, hconst⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv h
-  exact ⟨i₀, hinj, hconst,
-    m.natCard_add_degree_add_encard_le hT fun i hi ↦ hstab i (hconst i hi)⟩
-
-include e hu hv h hT in
-/-- **Stable maps in the line class have at most as many components as marks.** Under the
-hypotheses of
-`TauCeti.ComplexProjectiveSpace.exists_natCard_add_degree_add_encard_le_of_normalizationClass_eq`,
-the curve has a single component or at most as many components as marks. In particular a
-three-pointed stable map in the line class has at most three components. -/
+/-- **Stable maps in the line class have at most as many components as marks.** Let `u` be a
+genus-zero stable map to `CPⁿ⁺¹` in the class `v_*[S²]` of a sphere `v` of Fubini–Study area `1`,
+with finitely many marks labelled by `L`: its components are Riemann spheres, through
+biholomorphisms `e i`, its Serre graph is a tree, it is holomorphic on every component, and every
+component on which it is constant carries at least three special points. Then the curve has a
+single component or at most as many components as marks. In particular a three-pointed stable map
+in the line class has at most three components. -/
 theorem natCard_le_max_of_normalizationClass_eq [Finite L]
     (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard) :
     Nat.card ι ≤ max 1 (Nat.card L) := by
@@ -108,8 +92,7 @@ theorem natCard_le_max_of_normalizationClass_eq [Finite L]
 
 include e hu hv h hT in
 /-- **Stable maps in the line class are irreducible exactly when the marks have distinct images.**
-Under the hypotheses of
-`TauCeti.ComplexProjectiveSpace.exists_natCard_add_degree_add_encard_le_of_normalizationClass_eq`,
+Under the hypotheses of `TauCeti.ComplexProjectiveSpace.natCard_le_max_of_normalizationClass_eq`,
 with any marks, `u` takes pairwise distinct values at the marks exactly when the curve has a single
 component. -/
 theorem injective_comp_point_iff_subsingleton_of_normalizationClass_eq
