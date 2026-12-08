@@ -125,51 +125,60 @@ theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasur
 
 /-- The norm of the original nth cutoff iterate is bounded by the nth cutoff power. -/
 theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) {M : ℝ} (hM : 0 ≤ M) (n : ℕ) (x : H) :
+    {f : X → ℂ} (hf : Measurable f) {M : ℝ} (n : ℕ) (x : H) :
     ‖(P.spectralIntegral f hf).domainPowAction n
       ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
         P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ ≤
       M ^ n * ‖P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x‖ := by
-  let B := P.integral (BoundedBorelFunction.truncate f hf M)
-  have hB : ‖B‖ ≤ M := P.norm_integral_le hM
-    ((BoundedBorelFunction.norm_le hM).mp (BoundedBorelFunction.norm_truncate_le hf hM))
-  have hpow (k : ℕ) : ∀ z : H, ‖(B ^ k) z‖ ≤ M ^ k * ‖z‖ := by
-    induction k with
-    | zero =>
-      intro z
-      simpa only [pow_zero, one_apply_eq_self, one_mul] using le_refl ‖z‖
-    | succ k ih =>
-      intro z
-      calc
-        ‖(B ^ (k + 1)) z‖ = ‖(B ^ k) (B z)‖ := by rw [pow_succ, mul_apply_eq_comp]
-        _ ≤ M ^ k * ‖B z‖ := ih (B z)
-        _ ≤ M ^ k * (M * ‖z‖) := mul_le_mul_of_nonneg_left
-          ((B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hB (norm_nonneg z)))
-          (pow_nonneg hM k)
-        _ = M ^ (k + 1) * ‖z‖ := by rw [pow_succ, mul_assoc]
-  rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
-  exact hpow n _
+  by_cases hM : 0 ≤ M
+  · let B := P.integral (BoundedBorelFunction.truncate f hf M)
+    have hB : ‖B‖ ≤ M := P.norm_integral_le hM
+      ((BoundedBorelFunction.norm_le hM).mp (BoundedBorelFunction.norm_truncate_le hf hM))
+    have hpow (k : ℕ) : ∀ z : H, ‖(B ^ k) z‖ ≤ M ^ k * ‖z‖ := by
+      induction k with
+      | zero =>
+        intro z
+        simpa only [pow_zero, one_apply_eq_self, one_mul] using le_refl ‖z‖
+      | succ k ih =>
+        intro z
+        calc
+          ‖(B ^ (k + 1)) z‖ = ‖(B ^ k) (B z)‖ := by rw [pow_succ, mul_apply_eq_comp]
+          _ ≤ M ^ k * ‖B z‖ := ih (B z)
+          _ ≤ M ^ k * (M * ‖z‖) := mul_le_mul_of_nonneg_left
+            ((B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hB (norm_nonneg z)))
+            (pow_nonneg hM k)
+          _ = M ^ (k + 1) * ‖z‖ := by rw [pow_succ, mul_assoc]
+    rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
+    exact hpow n _
+  · have hC : {t : X | ‖f t‖ ≤ M} = ∅ :=
+      Set.eq_empty_iff_forall_not_mem.mpr fun t ht => hM ((norm_nonneg (f t)).trans ht)
+    rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
+    simp [hC, P.proj_empty]
 
-/-- Every nonnegative-radius norm series of original cutoff iterates is summable. -/
+/-- The scalar norm series of original cutoff iterates is summable at every real radius. -/
 theorem summable_norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) {M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (x : H) :
+    {f : X → ℂ} (hf : Measurable f) {M r : ℝ} (x : H) :
     Summable fun n : ℕ => (r ^ n / (n.factorial : ℝ)) *
       ‖(P.spectralIntegral f hf).domainPowAction n
         ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
           P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ := by
   let z := P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x
   have hs : Summable fun n : ℕ =>
-      ((n.factorial : ℝ)⁻¹ * (r * M) ^ n) * ‖z‖ := by
+      ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
     simpa only [smul_eq_mul] using
-      ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (r * M)).summable.mul_right ‖z‖)
+      ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (|r| * |M|)).summable.mul_right ‖z‖)
   apply hs.of_norm_bounded
   intro n
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg
-    (div_nonneg (pow_nonneg hr n) (Nat.cast_nonneg _)) (norm_nonneg _))]
+  rw [norm_mul, norm_div, norm_pow, Real.norm_eq_abs r,
+    Real.norm_of_nonneg (Nat.cast_nonneg _), norm_norm]
+  have hn : ‖(P.spectralIntegral f hf).domainPowAction n
+      ⟨z, P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ ≤ |M| ^ n * ‖z‖ :=
+    (P.norm_domainPowAction_proj_norm_le hf n x).trans
+      (mul_le_mul_of_nonneg_right
+        (by simpa only [abs_pow] using le_abs_self (M ^ n)) (norm_nonneg z))
   calc
-    _ ≤ (r ^ n / (n.factorial : ℝ)) * (M ^ n * ‖z‖) :=
-      mul_le_mul_of_nonneg_left (P.norm_domainPowAction_proj_norm_le hf hM n x)
-        (div_nonneg (pow_nonneg hr n) (Nat.cast_nonneg _))
-    _ = ((n.factorial : ℝ)⁻¹ * (r * M) ^ n) * ‖z‖ := by rw [div_eq_mul_inv, mul_pow]; ring
-
-end TauCeti.ProjValMeasure
+    _ ≤ (|r| ^ n / (n.factorial : ℝ)) * (|M| ^ n * ‖z‖) :=
+      mul_le_mul_of_nonneg_left hn
+        (div_nonneg (pow_nonneg (abs_nonneg r) n) (Nat.cast_nonneg _))
+    _ = ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
+      rw [div_eq_mul_inv, mul_pow]; ring
