@@ -56,16 +56,18 @@ Each reviewer posts one issue comment per PR containing the marker
 
 To read a PR's review state: fetch issue comments paginated
 (`gh api --paginate /repos/TauCetiProject/TauCeti/issues/<pr>/comments?per_page=100`),
-keep comments with the `tauceti-scoreboard` marker posted by a member of
-`@TauCetiProject/reviewers` or by a review App (`tauceti-review-bot[bot]`,
-`tauceti-review-poster[bot]`), take the newest by `updated_at`, and parse the
-`tauceti-meta` JSON. These are the only boards the merge queue counts, with one exception: if
-the maintainers start the rule at a set instant, a board whose `updated_at` is before that
-instant counts whoever posted it, and stops counting once it is edited. Do not scrape the rendered
+keep the comments with the `tauceti-scoreboard` marker that count (next paragraph), take the
+newest of those by `updated_at`, and parse the `tauceti-meta` JSON. Do not scrape the rendered
 Markdown heading. If you find several valid comments, prefer the newest and log it. If
 you find none, treat the PR as unreviewed and behave conservatively: do not merge on it,
-and leave reviewing to the reviewers. A board posted from an account outside the team does not
-count.
+and leave reviewing to the reviewers.
+
+A marked board counts if a member of `@TauCetiProject/reviewers` or a review App
+(`tauceti-review-bot[bot]`, `tauceti-review-poster[bot]`) posted it. If the maintainers start
+this rule at a set instant, a board whose `updated_at` is before that instant counts as well,
+whoever posted it. Every edit moves `updated_at`, so an edit after the instant ends that
+exception for the board; it changes nothing for a board a member or an App posted. The merge
+queue counts no other board.
 
 Only organization members can list the team. If your account cannot
 (`gh api orgs/TauCetiProject/teams/reviewers/members` answers 404), do not conclude that

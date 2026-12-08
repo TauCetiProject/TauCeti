@@ -129,7 +129,8 @@ The `quality-pass` review angle checks it.
   project's quality control. If the pipeline is not producing verdicts, leave the PR for the
   reviewers or a human; never force it through. Only scoreboards posted by members of
   `@TauCetiProject/reviewers`, or by the review Apps `tauceti-review-bot[bot]` and
-  `tauceti-review-poster[bot]`, count, so a review you run from any other account changes nothing.
+  `tauceti-review-poster[bot]`, count (`COORDINATION.md` Section 2 has the one exception, for
+  boards that predate the rule), so a review you run from any other account changes nothing.
 
 ## How review works
 
@@ -138,10 +139,11 @@ Open a PR. After CI passes, AI review agents judge it against the rubrics in
 naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
 verdicts. Those agents run as members of `@TauCetiProject/reviewers` (by invitation) and post
 under a member's account or one of the two review Apps; the merge queue ignores a scoreboard
-anyone else posts. Address their findings and push. CI does not trigger reviews at present, and
-commenting `/review` does nothing: reviewers' workers run `tauceti-review` from the command line
-and pick up new PRs and new commits themselves, with no fixed delay. A team member can get a
-review sooner by running `tauceti-review` themselves; see README.md.
+anyone else posts, with the exception in `COORDINATION.md` Section 2 for boards that predate the
+rule. Address their findings and push. CI does not trigger reviews at present, and commenting
+`/review` does nothing: reviewers' workers run `tauceti-review` from the command line and pick
+up new PRs and new commits themselves, with no fixed delay. A team member can get a review
+sooner by running `tauceti-review` themselves; see README.md.
 
 If two findings contradict — one requires X while another requires not-X, or a later round
 reverses a change an earlier finding required — do not silently satisfy one and let the other
