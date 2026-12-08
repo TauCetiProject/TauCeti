@@ -37,8 +37,8 @@ laws, which is why it is used in lower bounds involving many independent observa
 
 * `TauCeti.hellingerAffinity_eq_integral`: for σ-finite `P` and `Q`, the affinity may be computed
   from the densities with respect to any σ-finite measure dominating both measures.
-* `TauCeti.hellingerAffinity_withDensity`: the affinity of `μ.withDensity f` and
-  `μ.withDensity g` is `∫ √(f g) dμ`.
+* `TauCeti.hellingerAffinity_eq_integral_of_eq_withDensity`: the affinity of measures with
+  densities `f` and `g` is `∫ √(f g) dμ`.
 * `MeasurableEmbedding.hellingerAffinity_map`: the affinity is invariant under measurable
   embeddings.
 * `TauCeti.sqHellinger_eq_integral`: for probability measures,
@@ -128,11 +128,12 @@ theorem hellingerAffinity_eq_integral {P Q μ : Measure X} [SigmaFinite P] [Sigm
 
 /-- The Hellinger affinity of two σ-finite measures with densities `f` and `g` relative to a
 σ-finite measure `μ` is `∫ √(f g) dμ`. -/
-theorem hellingerAffinity_withDensity {μ : Measure X} [SigmaFinite μ] {f g : X → ℝ≥0∞}
-    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) [SigmaFinite (μ.withDensity f)]
-    [SigmaFinite (μ.withDensity g)] :
-    hellingerAffinity (μ.withDensity f) (μ.withDensity g) =
-      ∫ x, √((f x).toReal * (g x).toReal) ∂μ := by
+theorem hellingerAffinity_eq_integral_of_eq_withDensity {P Q μ : Measure X}
+    [SigmaFinite P] [SigmaFinite Q] [SigmaFinite μ] {f g : X → ℝ≥0∞}
+    (hP : P = μ.withDensity f) (hQ : Q = μ.withDensity g)
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    hellingerAffinity P Q = ∫ x, √((f x).toReal * (g x).toReal) ∂μ := by
+  subst P Q
   rw [hellingerAffinity_eq_integral (withDensity_absolutelyContinuous μ f)
     (withDensity_absolutelyContinuous μ g)]
   refine integral_congr_ae ?_

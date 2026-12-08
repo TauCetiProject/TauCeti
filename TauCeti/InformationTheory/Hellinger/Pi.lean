@@ -63,23 +63,12 @@ theorem hellingerAffinity_prod (P Q : Measure X) (P' Q' : Measure Y) [SigmaFinit
     [SigmaFinite Q] [SigmaFinite P'] [SigmaFinite Q'] :
     hellingerAffinity (P.prod P') (Q.prod Q') =
       hellingerAffinity P Q * hellingerAffinity P' Q' := by
-  -- A product of measures dominated by `P + Q` and `P' + Q'` has the product density.
-  have key {R : Measure X} {R' : Measure Y} (h : R ≪ P + Q) (h' : R' ≪ P' + Q')
-      [SigmaFinite R] [SigmaFinite R'] :
-      R.prod R' = ((P + Q).prod (P' + Q')).withDensity
-        fun z ↦ R.rnDeriv (P + Q) z.1 * R'.rnDeriv (P' + Q') z.2 := by
-    rw [← prod_withDensity (Measure.measurable_rnDeriv _ _) (Measure.measurable_rnDeriv _ _),
-      Measure.withDensity_rnDeriv_eq _ _ h, Measure.withDensity_rnDeriv_eq _ _ h']
-  have eP := key (Measure.absolutelyContinuous_self_add P Q)
-    (Measure.absolutelyContinuous_self_add P' Q')
-  have eQ := key (Measure.absolutelyContinuous_add_self P Q)
-    (Measure.absolutelyContinuous_add_self P' Q')
-  have sP : SigmaFinite (((P + Q).prod (P' + Q')).withDensity
-      fun z ↦ P.rnDeriv (P + Q) z.1 * P'.rnDeriv (P' + Q') z.2) := eP ▸ inferInstance
-  have sQ : SigmaFinite (((P + Q).prod (P' + Q')).withDensity
-      fun z ↦ Q.rnDeriv (P + Q) z.1 * Q'.rnDeriv (P' + Q') z.2) := eQ ▸ inferInstance
-  rw [eP, eQ, hellingerAffinity_withDensity (by fun_prop) (by fun_prop), hellingerAffinity_def,
-    hellingerAffinity_def, ← integral_prod_mul]
+  have eP := Measure.prod_eq_withDensity_mul_rnDeriv
+    (Measure.absolutelyContinuous_self_add P Q) (Measure.absolutelyContinuous_self_add P' Q')
+  have eQ := Measure.prod_eq_withDensity_mul_rnDeriv
+    (Measure.absolutelyContinuous_add_self P Q) (Measure.absolutelyContinuous_add_self P' Q')
+  rw [hellingerAffinity_eq_integral_of_eq_withDensity eP eQ (by fun_prop) (by fun_prop),
+    hellingerAffinity_def, hellingerAffinity_def, ← integral_prod_mul]
   refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
   beta_reduce
   rw [ENNReal.toReal_mul, ENNReal.toReal_mul, mul_mul_mul_comm, Real.sqrt_mul (by positivity)]
@@ -94,16 +83,12 @@ theorem hellingerAffinity_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
     fun i ↦ Measure.absolutelyContinuous_self_add (P i) (Q i)
   have eQ := Measure.pi_eq_withDensity_prod_rnDeriv
     fun i ↦ Measure.absolutelyContinuous_add_self (P i) (Q i)
-  have sP : SigmaFinite ((Measure.pi fun i ↦ P i + Q i).withDensity
-      fun x ↦ ∏ i, (P i).rnDeriv (P i + Q i) (x i)) := eP ▸ inferInstance
-  have sQ : SigmaFinite ((Measure.pi fun i ↦ P i + Q i).withDensity
-      fun x ↦ ∏ i, (Q i).rnDeriv (P i + Q i) (x i)) := eQ ▸ inferInstance
   have hm (R : ∀ i, Measure (X i)) :
       AEMeasurable (fun x : ∀ i, X i ↦ ∏ i, (R i).rnDeriv (P i + Q i) (x i))
         (Measure.pi fun i ↦ P i + Q i) :=
     (Finset.measurable_prod _ fun i _ ↦
       (Measure.measurable_rnDeriv _ _).comp (measurable_pi_apply i)).aemeasurable
-  rw [eP, eQ, hellingerAffinity_withDensity (hm P) (hm Q)]
+  rw [hellingerAffinity_eq_integral_of_eq_withDensity eP eQ (hm P) (hm Q)]
   simp only [hellingerAffinity_def]
   rw [← integral_fintype_prod_eq_prod]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)

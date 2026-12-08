@@ -54,7 +54,11 @@ theorem measureReal_gaussianReal_eq_setIntegral (m : ℝ) {v : ℝ≥0} (hv : v 
     ENNReal.toReal_ofReal (integral_nonneg fun t => gaussianPDFReal_nonneg m v t)]
 /-- The geometric mean of two Gaussian densities of a common variance `v` is a multiple of the
 Gaussian density centred at the midpoint:
-`√(φ_a φ_b) = exp (-(a - b)² / (8v)) φ_{(a + b)/2}`. At `v = 0` both sides are `0`. -/
+`√(φ_a φ_b) = exp (-(a - b)² / (8v)) φ_{(a + b)/2}`. At `v = 0` both sides are `0`.
+
+Adapted from B. Braams, `lean-MSBT` (<https://github.com/bjbraams/lean-MSBT>), file
+`MSBT/DecisionEstimationCoefficient/Divergence.lean`, `gaussianPDFReal_sqrt_mul`
+(there for unit variance). -/
 theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v : ℝ≥0) (x : ℝ) :
     √(gaussianPDFReal a v x * gaussianPDFReal b v x) =
       Real.exp (-(a - b) ^ 2 / (8 * v)) * gaussianPDFReal ((a + b) / 2) v x := by

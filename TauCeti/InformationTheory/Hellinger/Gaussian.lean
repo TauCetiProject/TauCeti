@@ -28,7 +28,7 @@ affinities over the support (`TauCeti.hellingerAffinity_infinitePi`), which is
 
 * `TauCeti.hellingerAffinity_gaussianReal`, `TauCeti.sqHellinger_gaussianReal`: the affinity and
   the squared Hellinger distance of two normal laws of a common nonzero variance.
-* `TauCeti.hellingerAffinity_infinitePi_gaussianReal_of_variance_ne_zero`,
+* `TauCeti.hellingerAffinity_infinitePi_gaussianReal_of_var_ne_zero`,
   `TauCeti.hellingerAffinity_infinitePi_gaussianReal`: the affinity of two Gaussian sequence
   laws whose means differ in finitely many coordinates.
 
@@ -58,10 +58,8 @@ theorem hellingerAffinity_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) 
       Real.exp (-(a - b) ^ 2 / (8 * v)) := by
   have ea := gaussianReal_of_var_ne_zero a hv
   have eb := gaussianReal_of_var_ne_zero b hv
-  have sa : SigmaFinite (volume.withDensity (gaussianPDF a v)) := ea ▸ inferInstance
-  have sb : SigmaFinite (volume.withDensity (gaussianPDF b v)) := eb ▸ inferInstance
-  rw [ea, eb, hellingerAffinity_withDensity (measurable_gaussianPDF a v).aemeasurable
-    (measurable_gaussianPDF b v).aemeasurable]
+  rw [hellingerAffinity_eq_integral_of_eq_withDensity ea eb
+    (measurable_gaussianPDF a v).aemeasurable (measurable_gaussianPDF b v).aemeasurable]
   simp only [toReal_gaussianPDF, Probability.sqrt_gaussianPDFReal_mul_gaussianPDFReal]
   rw [integral_const_mul, integral_gaussianPDFReal_eq_one _ hv, mul_one]
 
@@ -75,7 +73,7 @@ theorem sqHellinger_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
 /-- For a nonzero variance `v`, the Hellinger affinity of two Gaussian sequence laws
 `⊗ⱼ N(θⱼ, v)` and `⊗ⱼ N(θ'ⱼ, v)` whose means differ in finitely many coordinates is
 `exp (-∑ⱼ (θⱼ - θ'ⱼ)² / (8v))`. -/
-theorem hellingerAffinity_infinitePi_gaussianReal_of_variance_ne_zero {ι : Type*} (θ θ' : ι → ℝ)
+theorem hellingerAffinity_infinitePi_gaussianReal_of_var_ne_zero {ι : Type*} (θ θ' : ι → ℝ)
     {v : ℝ≥0} (hv : v ≠ 0) (hθ : (Function.support (θ - θ')).Finite) :
     hellingerAffinity (Measure.infinitePi fun j ↦ gaussianReal (θ j) v)
         (Measure.infinitePi fun j ↦ gaussianReal (θ' j) v) =
@@ -96,7 +94,7 @@ theorem hellingerAffinity_infinitePi_gaussianReal {ι : Type*} (θ θ' : ι → 
     hellingerAffinity (Measure.infinitePi fun j ↦ gaussianReal (θ j) (ε ^ 2).toNNReal)
         (Measure.infinitePi fun j ↦ gaussianReal (θ' j) (ε ^ 2).toNNReal) =
       Real.exp (-(∑ j ∈ hθ.toFinset, (θ j - θ' j) ^ 2) / (8 * ε ^ 2)) := by
-  rw [hellingerAffinity_infinitePi_gaussianReal_of_variance_ne_zero θ θ' (by simp [hε]) hθ,
+  rw [hellingerAffinity_infinitePi_gaussianReal_of_var_ne_zero θ θ' (by simp [hε]) hθ,
     Real.coe_toNNReal _ (sq_nonneg ε)]
 
 end TauCeti
