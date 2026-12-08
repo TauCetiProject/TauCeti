@@ -142,10 +142,8 @@ private theorem not_imp_mem :
     ∀ s ∈ unrefutableSets L, ∀ φ ψ : L[[ℕ]].Sentenceω, (φ.imp ψ).not ∈ s →
     insert φ s ∈ unrefutableSets L ∧ insert ψ.not s ∈ unrefutableSets L := by
   rintro _ ⟨Γ, rfl, hΓ⟩ φ ψ ⟨χ, hχ, h⟩
-  obtain ⟨χ', χ₃, rfl, h', h₃⟩ := exists_of_toHenkin_eq_imp h
+  obtain ⟨χ', rfl, h'⟩ := exists_of_toHenkin_eq_not h
   obtain ⟨χ₁, χ₂, rfl, rfl, rfl⟩ := exists_of_toHenkin_eq_imp h'
-  rw [← toHenkin_falsum, toHenkin_inj] at h₃
-  subst h₃
   -- From a derivation of `Γ ⇒ χ₁ → χ₂` the negated implication in `Γ` refutes `Γ`.
   have key (d : LKDerivation Γ (insert (χ₁.imp χ₂) ∅)) (hd : d.cutRank ≤ 0) : False :=
     hΓ ⟨.impL (χ₁.imp χ₂) ⊥ hχ d (.botL (Finset.mem_insert_self _ _)),
@@ -180,10 +178,8 @@ private theorem not_all_mem :
     ∀ s ∈ unrefutableSets L, ∀ φ : L[[ℕ]].BoundedFormulaω Empty 1, φ.all.not ∈ s →
     ∃ c : ℕ, insert (φ.inst (L.con c).term).not s ∈ unrefutableSets L := by
   rintro _ ⟨Γ, rfl, hΓ⟩ φ ⟨χ, hχ, h⟩
-  obtain ⟨χ', χ₂, rfl, h', h₂⟩ := exists_of_toHenkin_eq_imp h
+  obtain ⟨χ', rfl, h'⟩ := exists_of_toHenkin_eq_not h
   obtain ⟨χ, rfl, rfl⟩ := exists_of_toHenkin_eq_all h'
-  rw [← toHenkin_falsum, toHenkin_inj] at h₂
-  subst h₂
   -- At a variable `c` free in no formula of `Γ`, a cut-free refutation of `Γ, ¬χ[c]` gives
   -- `Γ ⇒ χ[c]` by inversion, then `Γ ⇒ ∀'χ` by the right universal rule with eigenvariable `c`,
   -- and left implication on `¬∀'χ ∈ Γ` refutes `Γ`.
@@ -274,14 +270,14 @@ def unrefutableConsistencyProperty : ConsistencyProperty L where
     exact absurd h (toHenkin_ne_iInf χ φs)
   not_iInf := by
     rintro _ ⟨Γ, rfl, -⟩ φs ⟨χ, -, h⟩
-    obtain ⟨χ₁, χ₂, rfl, h₁, -⟩ := exists_of_toHenkin_eq_imp h
+    obtain ⟨χ₁, rfl, h₁⟩ := exists_of_toHenkin_eq_not h
     exact absurd h₁ (toHenkin_ne_iInf χ₁ φs)
   iSup := by
     rintro _ ⟨Γ, rfl, -⟩ φs ⟨χ, -, h⟩
     exact absurd h (toHenkin_ne_iSup χ φs)
   not_iSup := by
     rintro _ ⟨Γ, rfl, -⟩ φs ⟨χ, -, h⟩
-    obtain ⟨χ₁, χ₂, rfl, h₁, -⟩ := exists_of_toHenkin_eq_imp h
+    obtain ⟨χ₁, rfl, h₁⟩ := exists_of_toHenkin_eq_not h
     exact absurd h₁ (toHenkin_ne_iSup χ₁ φs)
   all := all_mem
   not_all := not_all_mem

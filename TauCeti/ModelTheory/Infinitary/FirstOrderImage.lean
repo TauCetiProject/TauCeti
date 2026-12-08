@@ -133,6 +133,12 @@ theorem toInf_injective :
       reduceCtorEq, BoundedFormulaInf.all.injEq] at h
     rw [ih h]
 
+/-- Two finitary formulas have the same infinitary embedding exactly when they are equal. -/
+@[simp]
+theorem toInf_inj {φ ψ : L.BoundedFormula α n} :
+    (φ.toInf : L.BoundedFormulaInf ι α n) = ψ.toInf ↔ φ = ψ :=
+  toInf_injective.eq_iff
+
 end BoundedFormula
 
 namespace Fragment

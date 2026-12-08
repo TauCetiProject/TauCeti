@@ -21,7 +21,8 @@ arbitrary type `α` of variables. The *Henkin sentence* `φ.toHenkin` of a formu
 embeds the result into `L_{ω₁ω}`, keeping the `n` bound positions; `t.toHenkin` does the same for
 a term `t : L.Term α`.
 
-The translation is injective, commutes with falsum, implication and the universal quantifier,
+The translation is injective, commutes with function symbols, falsum, implication and the universal
+quantifier,
 reaches every atomic formula and every closed term of `L[[α]]`, and preserves truth when the
 free variables are interpreted by the Henkin constants. It also carries the instances
 `φ.inst ts` of the quantifier rules of `LK` to the bound substitutions of the quantifier clauses
@@ -48,9 +49,10 @@ of bound positions because the quantifier clauses act on formulas with one bound
 * `FirstOrder.Language.BoundedFormula.toHenkin_inst` and
   `FirstOrder.Language.BoundedFormula.toHenkin_inst₁`: the translation of an instance is the
   instance of the translation.
-* `FirstOrder.Language.BoundedFormula.exists_of_toHenkin_eq_imp` and
-  `FirstOrder.Language.BoundedFormula.exists_of_toHenkin_eq_all`: translations of implications and
-  universal formulas come only from implications and universal formulas.
+* `FirstOrder.Language.BoundedFormula.exists_of_toHenkin_eq_imp`,
+  `FirstOrder.Language.BoundedFormula.exists_of_toHenkin_eq_not` and
+  `FirstOrder.Language.BoundedFormula.exists_of_toHenkin_eq_all`: translations of implications,
+  negations and universal formulas come only from implications, negations and universal formulas.
 * `FirstOrder.Language.BoundedFormula.exists_toHenkin_eq_of_isAtomic` and
   `FirstOrder.Language.Term.toHenkin_surjective`: every atomic sentence and every closed term of
   `L[[α]]` is a translation.
@@ -92,6 +94,17 @@ theorem toHenkin_var (c : α) : (var c : L.Term α).toHenkin = (L.con c).term :=
   simp only [toHenkin, constantsVarsEquivLeft_symm_apply, relabel, Equiv.sumAssoc_apply_inl_inl,
     varsToConstants]
   -- `L.con c` is by definition the constant symbol `Sum.inr c` of `L[[α]]`.
+  rfl
+
+/-- The Henkin reading of a function application applies the function symbol, as a symbol of
+`L[[α]]`, to the Henkin readings of the arguments. -/
+@[simp]
+theorem toHenkin_func {l : ℕ} (f : L.Functions l) (ts : Fin l → L.Term α) :
+    (func f ts).toHenkin =
+      func ((L.lhomWithConstants α).onFunction f) fun i => (ts i).toHenkin := by
+  simp only [toHenkin, constantsVarsEquivLeft_symm_apply, relabel, varsToConstants]
+  -- Both function symbols are `Sum.inl f`, since `lhomWithConstants` is the inclusion of `L` as
+  -- the left summand.
   rfl
 
 /-- Every closed term of `L[[α]]` is the Henkin reading of a term with variables in `α`. -/
@@ -234,6 +247,15 @@ theorem exists_of_toHenkin_eq_all {φ : L.BoundedFormula α n}
     rw [toHenkin_all, BoundedFormulaInf.all.injEq] at h
     exact ⟨χ, rfl, h⟩
   | _ => simp [toHenkin] at h
+
+/-- A formula whose Henkin sentence is a negation is a negation. -/
+theorem exists_of_toHenkin_eq_not {φ : L.BoundedFormula α n}
+    {ψ : L[[α]].BoundedFormulaω Empty n} (h : φ.toHenkin = ψ.not) :
+    ∃ χ : L.BoundedFormula α n, φ = χ.not ∧ χ.toHenkin = ψ := by
+  obtain ⟨χ, χ', rfl, h₁, h₂⟩ := exists_of_toHenkin_eq_imp h
+  rw [← toHenkin_falsum, toHenkin_inj] at h₂
+  subst h₂
+  exact ⟨χ, rfl, h₁⟩
 
 /-- Every atomic formula of `L[[α]]` with no free variables is the Henkin sentence of an atomic
 formula. -/

@@ -37,8 +37,8 @@ bound positions, each proved by induction on formulas:
 
 ## Main results
 
-* `TauCeti.BoundedFormulaInf.subst_toFormula_eq_substBounds`: substituting closed terms into the
-  opened formula is substituting them for the bound positions.
+* `TauCeti.BoundedFormulaInf.subst_toFormula_eq_substBounds`: substituting terms into the opened
+  formula is substituting them for the bound positions.
 * `FirstOrder.Language.BoundedFormulaInf.toFormula_substBounds`: opening commutes with bound
   substitution.
 * `TauCeti.BoundedFormulaInf.relabel_toFormula`: closing the opened positions is the identity.

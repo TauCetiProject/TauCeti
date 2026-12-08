@@ -251,6 +251,7 @@ theorem realize_relabel {M : Type w} [L.Structure M] (g : α → β ⊕ Fin m)
 
 /-- Two successive substitutions for the free variables are one substitution, by the substituted
 terms. -/
+@[simp]
 theorem subst_subst {δ : Type*} : ∀ {n} (φ : L.BoundedFormulaInf ι α n) (f : α → L.Term β)
     (g : β → L.Term δ), subst (subst φ f) g = subst φ fun a => (f a).subst g := by
   have h (f : α → L.Term β) (g : β → L.Term δ) {n : ℕ} :
@@ -271,6 +272,7 @@ theorem subst_subst {δ : Type*} : ∀ {n} (φ : L.BoundedFormulaInf ι α n) (f
   | iInf φs ih => simp [ih]
 
 /-- Substituting each free variable by itself leaves a formula unchanged. -/
+@[simp]
 theorem subst_var : ∀ {n} (φ : L.BoundedFormulaInf ι α n), subst φ Term.var = φ := by
   have h {n : ℕ} : (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr) :
       α ⊕ Fin n → L.Term (α ⊕ Fin n)) = Term.var := by
