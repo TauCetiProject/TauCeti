@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+
+/-!
+# Uniqueness for the Kolmogorov forward and backward equations
+
+For a real square matrix `Q`, the transition matrices `P(t) = exp (t • Q)` of a continuous-time
+Markov chain solve the forward equation `P' = P Q` and the backward equation `P' = Q P` with
+`P(0) = 1`. This file proves that they are the only solutions on `[0, ∞)`: a matrix function `P`
+with `P 0 = 1` whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the
+corresponding entry of `P t * Q` (or of `Q * P t`) is `exp (t • Q)` at every time `t ≥ 0`.
+
+No hypothesis on `Q` is needed: the statements hold for every real square matrix, not only for
+Q-matrices. The derivatives are entrywise, so no norm on matrices is chosen. At `t = 0` the
+derivative is one-sided. The derivative must be taken within `[0, ∞)`, and not only within
+`[t, ∞)`: for `Q = 0`, the function equal to `1` on `[0, 1)` and to `2 • 1` on `[1, ∞)` has right
+derivative `0 = P t * Q` at every time, but it is not constant.
+
+## Main statements
+
+* `Matrix.eq_exp_smul_of_backward`: uniqueness for the backward equation `P' = Q P`.
+* `Matrix.eq_exp_smul_of_forward`: uniqueness for the forward equation `P' = P Q`.
+
+## Proof
+
+For the backward equation, every entry of `R s = exp (s • -Q) * P s` has right derivative
+`(exp (s • -Q) * -Q * P s + exp (s • -Q) * (Q * P s)) i j = 0` within `[0, ∞)`, so it is constant
+on `[0, ∞)` (`constant_of_has_deriv_right_zero`). Hence `R t = R 0 = 1`, and
+`P t = exp (t • Q) * R t = exp (t • Q)`. The forward equation for `P` is the backward equation for
+the transposes `(P t)ᵀ` and `Qᵀ`, and `exp (t • Qᵀ) = (exp (t • Q))ᵀ`.
+
+## References
+
+* D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, second edition, American
+  Mathematical Society, 2017, Section 20.1, equation (20.7), for the forward and backward
+  equations.
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Chapter 2, for the forward and
+  backward equations.
+-/
+
+public section
+
+open NormedSpace Set
+
+namespace Matrix
+
+variable {S : Type*} [Fintype S] [DecidableEq S]
+
+/-- **Uniqueness for the Kolmogorov backward equation.** A real matrix function with `P 0 = 1`
+whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
+`Q * P t` is `exp (t • Q)` at every time `t ≥ 0`. -/
+theorem eq_exp_smul_of_backward (Q : Matrix S S ℝ) (P : ℝ → Matrix S S ℝ) (h0 : P 0 = 1)
+    (hP : ∀ t, 0 ≤ t → ∀ i j,
+      HasDerivWithinAt (fun s => P s i j) ((Q * P t) i j) (Ici 0) t) :
+    ∀ t, 0 ≤ t → P t = exp (t • Q) := by
+  -- Every entry of `exp (s • -Q) * P s` has right derivative `0` on `[0, ∞)`.
+  have hR (t : ℝ) (ht : 0 ≤ t) (i j : S) :
+      HasDerivWithinAt (fun s => (exp (s • -Q) * P s) i j) 0 (Ici 0) t := by
+    have h := HasDerivWithinAt.fun_sum (u := Finset.univ) fun k _ =>
+      (hasDerivAt_exp_smul_apply (-Q) i k t).hasDerivWithinAt.fun_mul (hP t ht k j)
+    have key : exp (t • -Q) * -Q * P t + exp (t • -Q) * (Q * P t) = 0 := by
+      rw [Matrix.mul_assoc, Matrix.neg_mul, Matrix.mul_neg, neg_add_cancel]
+    have hkey : (exp (t • -Q) * -Q * P t) i j + (exp (t • -Q) * (Q * P t)) i j = 0 := by
+      rw [← Matrix.add_apply, key, Matrix.zero_apply]
+    exact h.congr_deriv (by rw [Finset.sum_add_distrib]; exact hkey)
+  intro t ht
+  have h1 : exp (t • -Q) * P t = 1 := by
+    ext i j
+    have hconst := constant_of_has_deriv_right_zero
+      (f := fun s => (exp (s • -Q) * P s) i j)
+      (fun s hs => (hR s hs.1 i j).continuousWithinAt.mono Icc_subset_Ici_self)
+      (fun s hs => (hR s hs.1 i j).mono (Ici_subset_Ici.2 hs.1)) t ⟨ht, le_rfl⟩
+    simpa only [zero_smul, exp_zero, h0, Matrix.one_mul] using hconst
+  calc P t = exp (t • Q) * (exp (-(t • Q)) * P t) := (exp_mul_exp_neg_mul _ _).symm
+    _ = exp (t • Q) := by rw [← smul_neg, h1, Matrix.mul_one]
+
+/-- **Uniqueness for the Kolmogorov forward equation.** A real matrix function with `P 0 = 1`
+whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
+`P t * Q` is `exp (t • Q)` at every time `t ≥ 0`. -/
+theorem eq_exp_smul_of_forward (Q : Matrix S S ℝ) (P : ℝ → Matrix S S ℝ) (h0 : P 0 = 1)
+    (hP : ∀ t, 0 ≤ t → ∀ i j,
+      HasDerivWithinAt (fun s => P s i j) ((P t * Q) i j) (Ici 0) t) :
+    ∀ t, 0 ≤ t → P t = exp (t • Q) := by
+  -- The transposes solve the backward equation for `Qᵀ`.
+  have hT := eq_exp_smul_of_backward Qᵀ (fun s => (P s)ᵀ) (by rw [h0, transpose_one])
+    fun t ht i j => by simpa only [← transpose_mul, transpose_apply] using hP t ht j i
+  intro t ht
+  rw [← transpose_transpose (P t), hT t ht, ← transpose_smul, exp_transpose, transpose_transpose]
+
+end Matrix
