@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Marginal
 public import TauCeti.Probability.MarkovRandomField.HammersleyClifford
 
 /-!
@@ -25,6 +25,8 @@ of the division.
 
 * `TauCeti.setConditional_smul`: block conditionals do not change when the density is multiplied
   by a nonzero constant.
+* `TauCeti.lintegral_setConditional`: where the block normalizer is nonzero and finite, the
+  block conditional integrates to `1` over the block.
 * `TauCeti.setConditional_singleton`: the block conditional of the block `{i}` is the full
   conditional at `i`.
 * `TauCeti.setConditional_finset_prod_eq_of_eqOn_boundary`: for a finite product of clique
@@ -130,34 +132,36 @@ theorem setConditional_smul {c : ℝ≥0} (hc : c ≠ 0) :
   exact ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.mpr hc) ENNReal.coe_ne_top
 
 /-- The block normalizer of the block `{i}` is the site normalizer at `i`. -/
+@[simp]
 theorem blockNormalizer_singleton (ρ : ∀ i, Measure (E i))
     (π : (∀ i, E i) → ℝ≥0) (i : S) (x : ∀ i, E i) :
     blockNormalizer ρ π {i} x = siteNormalizer ρ π i x := by
-  have hmp := measurePreserving_piUnique fun j : ({i} : Finset S) ↦ ρ j
-  rw [blockNormalizer_def, siteNormalizer_def,
-    ← hmp.symm.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
-  refine lintegral_congr fun y ↦ ?_
-  congr 2
-  funext j
-  by_cases hj : j = i
-  · subst hj
-    -- `⟨j, _⟩` is the default element of the one-point type of sites in `{j}`.
-    rw [Function.update_self, dite_eq_left (mem_singleton_self j),
-      MeasurableEquiv.piUnique_symm_apply]
-    exact uniqueElim_default (α := fun k : ({j} : Finset S) ↦ E k) y
-  · simp [hj]
+  rw [blockNormalizer_def, siteNormalizer_def]
+  exact congrFun (lmarginal_singleton (μ := ρ) (fun y ↦ (π y : ℝ≥0∞)) i) x
 
 /-- The block conditional of the block `{i}` is the full conditional at `i`. -/
+@[simp]
 theorem setConditional_singleton (ρ : ∀ i, Measure (E i))
     (π : (∀ i, E i) → ℝ≥0) (i : S) (x z : ∀ i, E i) :
     setConditional ρ π {i} x z = fullConditional ρ π i x (z i) := by
   rw [setConditional_def, fullConditional_def, blockNormalizer_singleton]
-  congr 3
-  funext j
-  by_cases hj : j = i
-  · subst hj
-    simp
-  · simp [hj]
+  exact congrArg (fun y ↦ (π y : ℝ≥0∞) / siteNormalizer ρ π i x)
+    (piecewise_singleton z x i)
+
+/-- Where the block normalizer is nonzero and finite, the block conditional integrates to `1`
+over the coordinates in the block. -/
+theorem lintegral_setConditional (h0 : blockNormalizer ρ π A x ≠ 0)
+    (htop : blockNormalizer ρ π A x ≠ ∞) :
+    ∫⁻ w, setConditional ρ π A x (Function.updateFinset x A w)
+      ∂Measure.pi (fun j : A ↦ ρ j) = 1 := by
+  -- The conditional takes a full configuration; expressing its piecewise argument as a
+  -- restricted update lets restrict_updateFinset remove the redundant update.
+  change (∫⁻ w, (π (Function.updateFinset x A
+    (A.restrict (Function.updateFinset x A w))) : ℝ≥0∞) / blockNormalizer ρ π A x
+    ∂Measure.pi (fun j : A ↦ ρ j)) = 1
+  simp only [Function.restrict_updateFinset, div_eq_mul_inv]
+  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.mpr h0)]
+  exact ENNReal.mul_inv_cancel h0 htop
 
 /-- **Block form of the Markov property for a clique factorization.** Let `π` be a finite product
 of functions `ψ_C` of the coordinates in cliques `C` of `G`. If `x` and `x'` agree at the sites
