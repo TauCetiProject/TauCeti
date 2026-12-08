@@ -163,6 +163,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {J : Π x : M, V x →L[ℝ] V x}
   {α : Π x : M, V x} {χ : ℝ → ℝ} {c : ℝ} {Θ : SmoothForm I M ℝ 2}
 
+/-- **Support of the cutoff current, for a cutoff vanishing near `0`.** If `χ` vanishes near `0`
+and `χ = 1` on `(c, ∞)`, the cutoff current is supported in `{|α|² ≤ c}`. This is
+`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`, since such a cutoff forces
+`c ≥ 0`. -/
+theorem tsupport_cutoffCurrent_subset_of_eventuallyEq_zero (hL : cov.IsHermitianLine J)
+    (hα : CMDiff ∞ (T% α)) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c)) :
+    tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α) ⊆ {x | ‖α x‖ ^ 2 ≤ c} :=
+  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
+  hL.tsupport_cutoffCurrent_subset hα
+    (le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h) hχ₁
+
+/-- If `χ` vanishes near `0` and `χ = 1` on `(c, ∞)`, and `Φ : N → M` is a continuous map such
+that the preimage `Φ⁻¹{|α|² ≤ c}` is compact, then the preimage under `Φ` of the support of the
+cutoff current is compact. -/
+theorem isCompact_preimage_tsupport_cutoffCurrent {N : Type*} [TopologicalSpace N]
+    (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α)) (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hχ₁ : Set.EqOn χ 1 (Set.Ioi c)) {Φ : N → M} (hΦ : Continuous Φ)
+    (hK : IsCompact (Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c})) :
+    IsCompact (Φ ⁻¹' tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α)) :=
+  hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ)
+    (Set.preimage_mono (hL.tsupport_cutoffCurrent_subset_of_eventuallyEq_zero hα hχ₀ hχ₁))
+
 /-- **The pulled-back cutoff current is compactly supported and closed.** Let `Θ` be the cutoff
 current of a smooth section `α` of a Hermitian line over `M`, for a smooth cutoff `χ` vanishing
 near `0` and equal to `1` above `c`. If `Φ : N → M` is a smooth map such that the preimage
@@ -177,11 +199,8 @@ theorem mpullback_cutoffCurrent_mem_compactlySupportedClosedForms
     (hΘ : Θ.val = cov.cutoffCurrent J χ α) {Φ : N → M} (hΦ : ContMDiff IN I ∞ Φ)
     (hK : IsCompact (Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c})) :
     SmoothForm.mpullback Φ hΦ Θ ∈ compactlySupportedClosedForms IN N 2 := by
-  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
-  have hc : 0 ≤ c := le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h
   refine SmoothForm.mpullback_mem_compactlySupportedClosedForms ?_ hΦ
-    (hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ.continuous)
-      (Set.preimage_mono (hΘ ▸ hL.tsupport_cutoffCurrent_subset hα hc hχ₁)))
+    (hΘ ▸ hL.isCompact_preimage_tsupport_cutoffCurrent hα hχ₀ hχ₁ hΦ.continuous hK)
   rw [SmoothForm.isClosed_def, hΘ]
   exact hL.mextDeriv_cutoffCurrent hα hχ hχ₀
 
@@ -204,13 +223,12 @@ theorem integral_mpullback_cutoffCurrent_eq
         ![(1 : ℂ), Complex.I] =
       ∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I (fun w ↦ Φ (y, w)) (cov.cutoffCurrent J χ α) w
         ![(1 : ℂ), Complex.I] := by
-  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
-  have hc : 0 ≤ c := le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h
   let Θ : SmoothForm I M ℝ 2 :=
     ⟨_, (hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).mem_smoothBundleForms⟩
   exact SmoothForm.IsClosed.integral_mpullback_eq (θ := Θ)
     ((SmoothForm.isClosed_def _).2 (hL.mextDeriv_cutoffCurrent hα hχ hχ₀)) hΦ hK
-    ((Set.preimage_mono (hL.tsupport_cutoffCurrent_subset hα hc hχ₁)).trans hΦK) x y
+    ((Set.preimage_mono (hL.tsupport_cutoffCurrent_subset_of_eventuallyEq_zero hα hχ₀ hχ₁)).trans
+      hΦK) x y
 
 /-- **The taming pairing of the cutoff current on a tube.** Let `Θ` be the cutoff current of a
 smooth section `α` of a Hermitian line over `M`, for a smooth cutoff `χ` vanishing near `0` and
@@ -243,13 +261,10 @@ theorem integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
           mextDerivₗ (IS.prod 𝓘(ℝ, ℂ)) (F := ℝ) 1 η)).val =
       K * (∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I (fun w ↦ Φ (x₀, w)) (cov.cutoffCurrent J χ α) w
         ![(1 : ℂ), Complex.I]) * integralTopForm o β.val := by
-  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
-  have hc : 0 ≤ c := le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h
   rw [← hΘ]
   exact SmoothForm.IsClosed.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
     ((SmoothForm.isClosed_def _).2 (hΘ ▸ hL.mextDeriv_cutoffCurrent hα hχ hχ₀)) o hΦ
-    (hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ.continuous)
-      (Set.preimage_mono (hΘ ▸ hL.tsupport_cutoffCurrent_subset hα hc hχ₁))) x₀ K hβ η
+    (hΘ ▸ hL.isCompact_preimage_tsupport_cutoffCurrent hα hχ₀ hχ₁ hΦ.continuous hK) x₀ K hβ η
 
 end Tube
 
