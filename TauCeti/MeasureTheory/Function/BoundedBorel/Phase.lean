@@ -25,7 +25,7 @@ private theorem norm_phase_value (z : ℂ) :
     ‖z / (‖z‖ : ℂ)‖ = if z = 0 then 0 else 1 := by
   by_cases hz : z = 0
   · simp [hz]
-  · simp [norm_div, Complex.norm_real, norm_norm, hz, norm_ne_zero_iff.mpr hz]
+  · simp [Complex.norm_real, hz, norm_ne_zero_iff.mpr hz]
 
 /-- The bounded phase of a measurable function, with value zero at its zeros. -/
 def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
@@ -35,12 +35,14 @@ def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
 
 /-- The phase is the quotient by the modulus, including the zero value at zero. -/
 @[simp] theorem phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
-    phase hf x = f x / (‖f x‖ : ℂ) := rfl
+    phase hf x = f x / (‖f x‖ : ℂ) := by
+  simp only [phase, ofFunction_apply]
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
 theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
-    ‖phase hf x‖ = if f x = 0 then 0 else 1 :=
-  norm_phase_value (f x)
+    ‖phase hf x‖ = if f x = 0 then 0 else 1 := by
+  rw [phase_apply]
+  exact norm_phase_value (f x)
 
 /-- The supremum norm of the phase is at most one, including on an empty domain. -/
 theorem norm_phase_le_one {f : X → ℂ} (hf : Measurable f) : ‖phase hf‖ ≤ 1 := by
@@ -63,8 +65,7 @@ theorem star_phase_mul_phase {f : X → ℂ} (hf : Measurable f) :
     star (phase hf) * phase hf =
       indicator {x | f x = 0}ᶜ (hf (measurableSet_singleton 0)).compl 1 := by
   ext x
-  simp only [_root_.mul_apply, star_apply, indicator_apply]
-  rw [Complex.conj_mul']
+  rw [_root_.mul_apply, star_apply, indicator_apply, Complex.star_def, Complex.conj_mul']
   by_cases hx : f x = 0 <;> simp [norm_phase_apply, hx]
 
 end TauCeti.BoundedBorelFunction
