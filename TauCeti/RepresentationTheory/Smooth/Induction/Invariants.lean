@@ -25,7 +25,7 @@ sum:
   (`Representation.invariantsCompactInductionEquiv`).
 
 In particular, if `G = H K`, then `(Ind_H^G σ)^K ≃ σ^{H ∩ K}` by evaluation at `1`
-(`Representation.invariantsSmoothVectorsCoindEquivOfMulEq`).
+(`Representation.invariantsSmoothVectorsCoindEquivOfMulEqUniv`).
 
 The first follows from the algebraic computation of the `K`-invariants of coinduction
 (`Representation.invariantsCoindEquiv`), since for `K` open every `K`-invariant function is
@@ -44,7 +44,7 @@ invariants level by level is how exactness of induction is proved.
 
 * `Representation.invariantsSmoothVectorsCoindEquiv σ hK hc`: for `K` open, the isomorphism
   `(Ind_H^G σ)^K ≃ ∏_q σ^{H ∩ c q K (c q)⁻¹}`, `f ↦ (q ↦ f (c q))`.
-* `Representation.invariantsSmoothVectorsCoindEquivOfMulEq σ hK hHK`: for `K` open and
+* `Representation.invariantsSmoothVectorsCoindEquivOfMulEqUniv σ hK hHK`: for `K` open and
   `G = H K`, the isomorphism `(Ind_H^G σ)^K ≃ σ^{H ∩ K}`, `f ↦ f 1`.
 * `Representation.invariantsCompactInductionEquiv σ hKo hKc hc`: for `K` compact open, the
   isomorphism `(c-Ind_H^G σ)^K ≃ ⨁_q σ^{H ∩ c q K (c q)⁻¹}`, `f ↦ (q ↦ f (c q))`.
@@ -118,34 +118,34 @@ variable (K) in
 `G`, so that every element of `G` is a product `h * k` (`h ∈ H`, `k ∈ K`), evaluation at `1`
 identifies the `K`-invariants of the smooth induction `Ind_H^G σ` with the vectors of `σ` fixed by
 `H ∩ K`. -/
-noncomputable def invariantsSmoothVectorsCoindEquivOfMulEq (hK : IsOpen (K : Set G))
+noncomputable def invariantsSmoothVectorsCoindEquivOfMulEqUniv (hK : IsOpen (K : Set G))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     invariants (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
       ((σ.coind H.subtype).smoothVectors.toRepresentation.comp K.subtype) ≃ₗ[A]
       invariants (σ.comp (K.subgroupOf H).subtype) :=
   ((σ.coind H.subtype).invariantsSmoothVectorsEquiv hK).trans
-    (σ.invariantsCoindEquivOfMulEq K hHK)
+    (σ.invariantsCoindEquivOfMulEqUniv K hHK)
 
-/-- The isomorphism `invariantsSmoothVectorsCoindEquivOfMulEq` evaluates at `1`. -/
+/-- The isomorphism `invariantsSmoothVectorsCoindEquivOfMulEqUniv` evaluates at `1`. -/
 @[simp]
-theorem coe_invariantsSmoothVectorsCoindEquivOfMulEq_apply (hK : IsOpen (K : Set G))
+theorem coe_invariantsSmoothVectorsCoindEquivOfMulEqUniv_apply (hK : IsOpen (K : Set G))
     (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (f : invariants (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
       ((σ.coind H.subtype).smoothVectors.toRepresentation.comp K.subtype)) :
-    (σ.invariantsSmoothVectorsCoindEquivOfMulEq K hK hHK f : V) = f.val.val.val 1 := by
-  rw [invariantsSmoothVectorsCoindEquivOfMulEq, LinearEquiv.trans_apply,
-    coe_invariantsCoindEquivOfMulEq_apply, coe_invariantsSmoothVectorsEquiv_apply]
+    (σ.invariantsSmoothVectorsCoindEquivOfMulEqUniv K hK hHK f : V) = f.val.val.val 1 := by
+  rw [invariantsSmoothVectorsCoindEquivOfMulEqUniv, LinearEquiv.trans_apply,
+    coe_invariantsCoindEquivOfMulEqUniv_apply, coe_invariantsSmoothVectorsEquiv_apply]
 
-/-- The inverse of `invariantsSmoothVectorsCoindEquivOfMulEq` sends a vector `w` fixed by
+/-- The inverse of `invariantsSmoothVectorsCoindEquivOfMulEqUniv` sends a vector `w` fixed by
 `H ∩ K` to the function with value `σ h w` at `h * k`. -/
-theorem invariantsSmoothVectorsCoindEquivOfMulEq_symm_apply_mul (hK : IsOpen (K : Set G))
+theorem invariantsSmoothVectorsCoindEquivOfMulEqUniv_symm_apply_mul (hK : IsOpen (K : Set G))
     (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (w : invariants (σ.comp (K.subgroupOf H).subtype)) (h : H) {k : G} (hk : k ∈ K) :
-    ((σ.invariantsSmoothVectorsCoindEquivOfMulEq K hK hHK).symm w).val.val.val (h * k) =
+    ((σ.invariantsSmoothVectorsCoindEquivOfMulEqUniv K hK hHK).symm w).val.val.val (h * k) =
       σ h w := by
-  rw [invariantsSmoothVectorsCoindEquivOfMulEq, LinearEquiv.symm_trans_apply,
+  rw [invariantsSmoothVectorsCoindEquivOfMulEqUniv, LinearEquiv.symm_trans_apply,
     coe_coe_invariantsSmoothVectorsEquiv_symm_apply]
-  exact σ.invariantsCoindEquivOfMulEq_symm_apply_mul hHK w h hk
+  exact σ.invariantsCoindEquivOfMulEqUniv_symm_apply_mul hHK w h hk
 
 end Induction
 
@@ -200,22 +200,6 @@ end Support
 
 section CompactInduction
 
-/-- The `K`-invariants of compact induction, as `K`-invariants of coinduction. -/
-private def invariantsCompactInductionToCoind :
-    invariants (V := σ.compactInduction.toSubmodule)
-      (σ.compactInduction.toRepresentation.comp K.subtype) →ₗ[A]
-      invariants ((σ.coind H.subtype).comp K.subtype) where
-  toFun f := ⟨f.val.val, Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 f.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- `invariantsCompactInductionToCoind` does not change the underlying function. -/
-private theorem coe_invariantsCompactInductionToCoind
-    (f : invariants (V := σ.compactInduction.toSubmodule)
-      (σ.compactInduction.toRepresentation.comp K.subtype)) :
-    (σ.invariantsCompactInductionToCoind f).val = f.val.val :=
-  rfl
-
 variable (K) in
 /-- **Invariants of compact induction.** For a compact open subgroup `K` and representatives
 `c q` of the double cosets `q ∈ H \ G / K`, evaluation at the representatives identifies the
@@ -227,10 +211,12 @@ noncomputable def invariantsCompactInductionEquiv (hKo : IsOpen (K : Set G))
       (σ.compactInduction.toRepresentation.comp K.subtype) ≃ₗ[A]
       Π₀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype) where
   toFun f := DFinsupp.ofSupportFinite (σ.invariantsCoindEquiv K hc
-      (σ.invariantsCompactInductionToCoind f)) <| by
+      (σ.compactInduction.invariantsToRepresentationCompToInvariants K.subtype f)) <| by
     refine (σ.finite_of_isCompact_coindSupport hKo hc
-      (σ.invariantsCompactInductionToCoind f).property
-      (mem_compactInduction_iff.1 f.val.property).2).subset fun q hq h0 ↦ hq ?_
+      (σ.compactInduction.invariantsToRepresentationCompToInvariants K.subtype f).property
+      ?_).subset fun q hq h0 ↦ hq ?_
+    · rw [Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply]
+      exact (mem_compactInduction_iff.1 f.val.property).2
     exact Subtype.ext ((σ.coe_invariantsCoindEquiv_apply hc _ q).trans h0)
   map_add' f f' := DFinsupp.ext fun q ↦ by simp
   map_smul' r f := DFinsupp.ext fun q ↦ by simp
@@ -246,11 +232,13 @@ noncomputable def invariantsCompactInductionEquiv (hKo : IsOpen (K : Set G))
   left_inv f := Subtype.ext <| Subtype.ext <| by
     dsimp only
     rw [DFinsupp.ofSupportFinite_coe, LinearEquiv.symm_apply_apply,
-      coe_invariantsCompactInductionToCoind]
+      Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply]
   right_inv w := DFinsupp.ext fun q ↦ by
     dsimp only
     rw [DFinsupp.ofSupportFinite_apply]
-    exact congrFun ((σ.invariantsCoindEquiv K hc).apply_symm_apply w) q
+    refine (congrArg (fun f ↦ σ.invariantsCoindEquiv K hc f q) (Subtype.ext ?_)).trans
+      (congrFun ((σ.invariantsCoindEquiv K hc).apply_symm_apply w) q)
+    exact Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ _
 
 /-- The isomorphism `invariantsCompactInductionEquiv` evaluates at the representative `c q`. -/
 @[simp]
@@ -259,19 +247,23 @@ theorem coe_invariantsCompactInductionEquiv_apply (hKo : IsOpen (K : Set G))
     (f : invariants (V := σ.compactInduction.toSubmodule)
       (σ.compactInduction.toRepresentation.comp K.subtype))
     (q : DoubleCoset.Quotient (H : Set G) K) :
-    (σ.invariantsCompactInductionEquiv K hKo hKc hc f q : V) = f.val.val.val (c q) :=
-  (congrArg Subtype.val (DFinsupp.ofSupportFinite_apply _ _ q)).trans
-    (σ.coe_invariantsCoindEquiv_apply hc _ q)
+    (σ.invariantsCompactInductionEquiv K hKo hKc hc f q : V) = f.val.val.val (c q) := by
+  rw [← Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply,
+    ← σ.coe_invariantsCoindEquiv_apply hc]
+  exact congrArg Subtype.val (DFinsupp.ofSupportFinite_apply _ _ q)
 
 /-- As a `K`-invariant coinduced function, the inverse of `invariantsCompactInductionEquiv` at `w`
 is the inverse of `invariantsCoindEquiv` at the family `w`. -/
-private theorem invariantsCompactInductionToCoind_symm_apply (hKo : IsOpen (K : Set G))
-    (hKc : IsCompact (K : Set G)) (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
+private theorem inclusion_invariantsCompactInductionEquiv_symm_apply
+    (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
+    (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
     (w : Π₀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype)) :
-    σ.invariantsCompactInductionToCoind ((σ.invariantsCompactInductionEquiv K hKo hKc hc).symm w) =
+    σ.compactInduction.invariantsToRepresentationCompToInvariants K.subtype
+        ((σ.invariantsCompactInductionEquiv K hKo hKc hc).symm w) =
       (σ.invariantsCoindEquiv K hc).symm w := by
   refine (LinearEquiv.eq_symm_apply _).2 (funext fun q ↦ Subtype.ext ?_)
-  rw [coe_invariantsCoindEquiv_apply, coe_invariantsCompactInductionToCoind,
+  rw [coe_invariantsCoindEquiv_apply,
+    Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply,
     ← σ.coe_invariantsCompactInductionEquiv_apply hKo hKc hc, LinearEquiv.apply_symm_apply]
 
 /-- The inverse of `invariantsCompactInductionEquiv` sends a finitely supported family `w` to the
@@ -281,7 +273,8 @@ theorem invariantsCompactInductionEquiv_symm_apply (hKo : IsOpen (K : Set G))
     (w : Π₀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype))
     {g : G} {h : H} {q : DoubleCoset.Quotient (H : Set G) K} (hg : ((h * c q : G) : G ⧸ K) = g) :
     ((σ.invariantsCompactInductionEquiv K hKo hKc hc).symm w).val.val.val g = σ h (w q) := by
-  rw [← coe_invariantsCompactInductionToCoind, σ.invariantsCompactInductionToCoind_symm_apply]
+  rw [← Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply,
+    σ.inclusion_invariantsCompactInductionEquiv_symm_apply]
   exact σ.invariantsCoindEquiv_symm_apply hc w hg
 
 end CompactInduction

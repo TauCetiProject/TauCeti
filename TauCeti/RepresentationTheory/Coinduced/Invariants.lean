@@ -29,7 +29,7 @@ representatives is an isomorphism
 
 (`Representation.invariantsCoindEquiv`). No topology and no finiteness of the double coset space
 is used. When `G = H K`, there is one double coset, and the isomorphism is evaluation at `1`,
-`(coind_H^G σ)^K ≃ σ^{H ∩ K}` (`Representation.invariantsCoindEquivOfMulEq`).
+`(coind_H^G σ)^K ≃ σ^{H ∩ K}` (`Representation.invariantsCoindEquivOfMulEqUniv`).
 
 For the support modulo `H` (`Representation.coindSupport`) of a `K`-invariant function `f`, the
 same decomposition shows that it is the union, over the double cosets `q` with `f (c q) ≠ 0`, of
@@ -42,7 +42,7 @@ This is what identifies the compactly supported ones when `G` is a topological g
 * `Representation.invariantsCoindEquiv σ hc`: for representatives `c q` of the double cosets
   `q ∈ H \ G / K` (`hc`), the isomorphism `(coind_H^G σ)^K ≃ ∏_q σ^{H ∩ c q K (c q)⁻¹}`,
   `f ↦ (q ↦ f (c q))`.
-* `Representation.invariantsCoindEquivOfMulEq σ hHK`: under `G = H K`, the isomorphism
+* `Representation.invariantsCoindEquivOfMulEqUniv σ hHK`: under `G = H K`, the isomorphism
   `(coind_H^G σ)^K ≃ σ^{H ∩ K}`, `f ↦ f 1`.
 
 ## Main results
@@ -188,7 +188,7 @@ variable (K) in
 of `G` is a product `h * k` with `h ∈ H` and `k ∈ K`, evaluation at `1` identifies the
 `K`-invariants of the coinduced representation `σ.coind H.subtype` with the vectors of `σ` fixed
 by `H ∩ K`. -/
-noncomputable def invariantsCoindEquivOfMulEq (hHK : (H : Set G) * (K : Set G) = Set.univ) :
+noncomputable def invariantsCoindEquivOfMulEqUniv (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     invariants ((σ.coind H.subtype).comp K.subtype) ≃ₗ[A]
       invariants (σ.comp (K.subgroupOf H).subtype) :=
   haveI := (subsingleton_doubleCosetQuotient_iff H K).2 hHK
@@ -198,24 +198,24 @@ noncomputable def invariantsCoindEquivOfMulEq (hHK : (H : Set G) * (K : Set G) =
     (LinearEquiv.piUnique A _).trans <|
       LinearEquiv.ofEq _ _ (by rw [mackeySubgroup_one, Subgroup.inf_subgroupOf_left])
 
-/-- The isomorphism `invariantsCoindEquivOfMulEq` evaluates at `1`. -/
+/-- The isomorphism `invariantsCoindEquivOfMulEqUniv` evaluates at `1`. -/
 @[simp]
-theorem coe_invariantsCoindEquivOfMulEq_apply (hHK : (H : Set G) * (K : Set G) = Set.univ)
+theorem coe_invariantsCoindEquivOfMulEqUniv_apply (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (f : invariants ((σ.coind H.subtype).comp K.subtype)) :
-    (σ.invariantsCoindEquivOfMulEq K hHK f : V) = f.val.val 1 := by
-  simp only [invariantsCoindEquivOfMulEq, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    (σ.invariantsCoindEquivOfMulEqUniv K hHK f : V) = f.val.val 1 := by
+  simp only [invariantsCoindEquivOfMulEqUniv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     LinearEquiv.piUnique_apply, Equiv.toFun_as_coe, Equiv.piUnique_apply,
     coe_invariantsCoindEquiv_apply]
 
-/-- The inverse of `invariantsCoindEquivOfMulEq` sends a vector `w` fixed by `H ∩ K` to the
+/-- The inverse of `invariantsCoindEquivOfMulEqUniv` sends a vector `w` fixed by `H ∩ K` to the
 function with value `σ h w` at `h * k`. -/
-theorem invariantsCoindEquivOfMulEq_symm_apply_mul
+theorem invariantsCoindEquivOfMulEqUniv_symm_apply_mul
     (hHK : (H : Set G) * (K : Set G) = Set.univ) (w : invariants (σ.comp (K.subgroupOf H).subtype))
     (h : H) {k : G} (hk : k ∈ K) :
-    ((σ.invariantsCoindEquivOfMulEq K hHK).symm w).val.val (h * k) = σ h w := by
-  set f := (σ.invariantsCoindEquivOfMulEq K hHK).symm w
+    ((σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w).val.val (h * k) = σ h w := by
+  set f := (σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w
   have h1 : f.val.val 1 = w := by
-    rw [← σ.coe_invariantsCoindEquivOfMulEq_apply hHK f, LinearEquiv.apply_symm_apply]
+    rw [← σ.coe_invariantsCoindEquivOfMulEqUniv_apply hHK f, LinearEquiv.apply_symm_apply]
   simpa [h1] using σ.coindV_val_mul_mul_of_mem_invariants f.property h 1 hk
 
 /-! ### Support modulo `H` -/

@@ -69,6 +69,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 ## Main definitions
 
 * `Representation.orbitMap`: the orbit map `G ⧸ ρ.stabilizer v → V`.
+* `Subrepresentation.invariantsToRepresentationCompToInvariants`: the inclusion of the invariants
+  of a subrepresentation into the invariants of the ambient representation.
 
 ## Main results
 
@@ -144,6 +146,26 @@ theorem mem_invariants_toRepresentation_comp_iff {A G H V : Type*} [CommRing A] 
       (v : V) ∈ Representation.invariants (ρ.comp φ) := by
   rw [Representation.mem_invariants, Representation.mem_invariants]
   exact forall_congr' fun _ ↦ Subtype.ext_iff
+
+/-- The inclusion of the vectors of a subrepresentation invariant under
+`S.toRepresentation.comp φ` into the vectors invariant under `ρ.comp φ`. -/
+def invariantsToRepresentationCompToInvariants {A G H V : Type*} [CommRing A] [Group G]
+    [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (S : Subrepresentation ρ) (φ : H →* G) :
+    Representation.invariants (S.toRepresentation.comp φ) →ₗ[A]
+      Representation.invariants (ρ.comp φ) where
+  toFun v := ⟨v.val.val, mem_invariants_toRepresentation_comp_iff.1 v.property⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- `invariantsToRepresentationCompToInvariants` does not change the underlying vector. -/
+@[simp]
+theorem coe_invariantsToRepresentationCompToInvariants_apply {A G H V : Type*} [CommRing A]
+    [Group G] [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (S : Subrepresentation ρ) (φ : H →* G)
+    (v : Representation.invariants (S.toRepresentation.comp φ)) :
+    (S.invariantsToRepresentationCompToInvariants φ v : V) = v.val.val :=
+  (rfl)
 
 /-- Taking the quotient by a subrepresentation can only enlarge the stabilizer of a vector. -/
 theorem le_stabilizer_quotient_mk {A G V : Type*} [Ring A] [Group G]

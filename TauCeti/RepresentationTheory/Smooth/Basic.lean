@@ -564,20 +564,20 @@ of `ρ`, since every `U`-invariant vector is smooth. -/
 noncomputable def invariantsSmoothVectorsEquiv {U : Subgroup G} (hU : IsOpen (U : Set G)) :
     invariants (ρ.smoothVectors.toRepresentation.comp U.subtype) ≃ₗ[A]
       invariants (ρ.comp U.subtype) where
-  toFun v := ⟨v.val.val, Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 v.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  __ := ρ.smoothVectors.invariantsToRepresentationCompToInvariants U.subtype
   invFun v := ⟨⟨v.val, invariants_le_toSubmodule_smoothVectors hU v.property⟩,
     Subrepresentation.mem_invariants_toRepresentation_comp_iff.2 v.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+  left_inv v := Subtype.ext <| Subtype.ext <|
+    Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ v
+  right_inv _ := Subtype.ext <|
+    Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ _
 
 /-- The isomorphism `invariantsSmoothVectorsEquiv` does not change the underlying vector. -/
 @[simp]
 theorem coe_invariantsSmoothVectorsEquiv_apply {U : Subgroup G} (hU : IsOpen (U : Set G))
     (v : invariants (ρ.smoothVectors.toRepresentation.comp U.subtype)) :
     (ρ.invariantsSmoothVectorsEquiv hU v : V) = v.val.val :=
-  (rfl)
+  Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ v
 
 /-- The inverse of `invariantsSmoothVectorsEquiv` does not change the underlying vector. -/
 @[simp]
