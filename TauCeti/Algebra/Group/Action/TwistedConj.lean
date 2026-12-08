@@ -16,6 +16,8 @@ public import Mathlib.Algebra.Group.Prod
 A group endomorphism `F` defines a left action by `y • δ = y * δ * (F y)⁻¹`.
 This is the pullback of the commuting actions by left and right multiplication.
 Acting by the inverse gives `MonoidHom.twistedConjugate`, with formula `y⁻¹ * δ * F y`.
+Its interaction with multiplication of the conjugating element on either side, and with
+homomorphisms intertwining two endomorphisms, is recorded here.
 -/
 
 public section
@@ -52,5 +54,18 @@ of the twisted conjugate. -/
 theorem twistedConjugate_mul (σ : G →* G) (b g i : G) :
     σ.twistedConjugate b (g * i) = i⁻¹ * σ.twistedConjugate b g * σ i := by
   simp only [twistedConjugate_apply, mul_inv_rev, map_mul, mul_assoc]
+
+/-- Left multiplication of the conjugating element by `h` is compensated by replacing `b`
+with its `σ`-conjugate `h * b * (σ h)⁻¹`. -/
+theorem twistedConjugate_mul_left (σ : G →* G) (b h g : G) :
+    σ.twistedConjugate (h * b * (σ h)⁻¹) (h * g) = σ.twistedConjugate b g := by
+  simp only [twistedConjugate_apply, mul_inv_rev, map_mul, mul_assoc, inv_mul_cancel_left]
+
+/-- A homomorphism intertwining `σ` with `τ` carries `σ`-twisted conjugates to
+`τ`-twisted conjugates. -/
+theorem map_twistedConjugate {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+    (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (b g : G) :
+    κ (σ.twistedConjugate b g) = τ.twistedConjugate (κ b) (κ g) := by
+  simp only [twistedConjugate_apply, map_mul, map_inv, ← MonoidHom.comp_apply, hκ]
 
 end MonoidHom
