@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -67,17 +68,16 @@ private theorem degree_eq_of_rescaling
   simpa only [ExchangePolynomial.degree_map, ExchangePolynomial.degree_scale,
     ExchangePolynomial.degree_dilate] using congrArg ExchangePolynomial.degree h
 
-private theorem dividedColumn_eq (hm : t.state.exchange.matrix = s.state.exchange.matrix)
-    {k : K} (hd : (t.state.polynomial k).degree = (s.state.polynomial k).degree) :
-    t.state.dividedColumn k = s.state.dividedColumn k := by
-  funext i
-  simp only [ExchangeData.dividedColumn_def, hm, hd]
+/-- Gauge-equivalent seeds have exchange polynomials of the same degree in each direction. -/
+theorem GaugeEquivalent.degree_eq (h : GaugeEquivalent s t) (k : K) :
+    (t.state.polynomial k).degree = (s.state.polynomial k).degree := by
+  obtain ⟨_, _, _, hH⟩ := h.exists_rescaling
+  exact degree_eq_of_rescaling (hH k)
 
-private theorem exchangeExponent_eq (hm : t.state.exchange.matrix = s.state.exchange.matrix)
-    {k : K} (hd : (t.state.polynomial k).degree = (s.state.polynomial k).degree) (l : ℕ) :
-    t.state.exchangeExponent k l = s.state.exchangeExponent k l := by
-  ext i
-  simp only [ExchangeData.exchangeExponent_apply, hd, dividedColumn_eq hm hd]
+/-- Gauge-equivalent seeds have the same divided columns. -/
+theorem GaugeEquivalent.dividedColumn_eq (h : GaugeEquivalent s t) (k : K) :
+    t.state.dividedColumn k = s.state.dividedColumn k :=
+  t.state.dividedColumn_congr h.matrix_eq (h.degree_eq k)
 
 /-- Every seed is gauge equivalent to itself. -/
 @[refl]
@@ -93,7 +93,7 @@ theorem GaugeEquivalent.symm (h : GaugeEquivalent s t) : GaugeEquivalent t s := 
     rw [hM a]
     simp
   · intro k
-    rw [dividedColumn_eq h.matrix_eq (degree_eq_of_rescaling (hH k)), hH k]
+    rw [h.dividedColumn_eq k, hH k]
     simp
 
 /-- Gauge equivalence is transitive, by multiplying characters and polynomial scalars. -/
@@ -108,7 +108,7 @@ theorem GaugeEquivalent.trans (h : GaugeEquivalent s t) (h' : GaugeEquivalent t 
     rw [hM' a, hM a]
     simp [mul_assoc]
   · intro k
-    rw [hH' k, dividedColumn_eq h.matrix_eq (degree_eq_of_rescaling (hH k)), hH k]
+    rw [hH' k, h.dividedColumn_eq k, hH k]
     simp [mul_comm]
 
 /-- Realize the exchange coefficients in the scalar semiring, retaining the chart and form. -/
@@ -196,7 +196,7 @@ theorem exchangeElement_eq_smul_of_rescaling
   have hc := congrArg (fun H ↦ ExchangePolynomial.coeff H l) hH
   simp only [ExchangePolynomial.coeff_map, ExchangePolynomial.coeff_scale,
     ExchangePolynomial.coeff_dilate] at hc
-  rw [exchangeExponent_eq hm hd, hM, character_exchangeExponent χ k
+  rw [t.state.exchangeExponent_congr hm hd, hM, character_exchangeExponent χ k
     (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)), hc]
   simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
     smul_smul, ← Units.val_pow_eq_pow_val, inv_pow]
@@ -231,6 +231,12 @@ theorem GaugeEquivalent.admissible_iff (h : GaugeEquivalent s t) :
     ← s.isUnit_exchangeElement_iff_of_column_eq_zero hk]
   exact h.isUnit_exchangeElement_iff k
 
+/-- Scalar realization preserves the zero-column admissibility condition. -/
+@[simp]
+theorem admissible_toScalarSeed (s : Seed c row u B) :
+    s.toScalarSeed.Admissible ↔ s.Admissible :=
+  (gaugeEquivalent_toScalarSeed s).admissible_iff
+
 private theorem chartAlgebra_le_of_rescaling (S : Set {i : I // i ∉ Set.range row})
     (χ : Multiplicative (I →₀ ℤ) →* Rˣ)
     (hM : ∀ a, t.chart.monomial a =
@@ -251,6 +257,13 @@ theorem GaugeEquivalent.chartAlgebra_eq (h : GaugeEquivalent s t)
   obtain ⟨ψ, _, hM', _⟩ := h.symm.exists_rescaling
   exact le_antisymm (chartAlgebra_le_of_rescaling S χ hM)
     (chartAlgebra_le_of_rescaling S ψ hM')
+
+/-- Scalar realization preserves the chart algebra with any choice of frozen inverses. -/
+@[simp]
+theorem chartAlgebra_toScalarSeed (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.toScalarSeed.chartAlgebra S = s.chartAlgebra S :=
+  (gaugeEquivalent_toScalarSeed s).chartAlgebra_eq S
 
 section Mutation
 
@@ -276,20 +289,6 @@ theorem mutation_coordinate_eq_of_rescaling
   rw [ht.coordinate_eq, hs.coordinate_eq]
   exact exchangeElement_eq_smul_of_rescaling hm hM k hH
 
-/-- The character that keeps the old scalars off the changed coordinate and takes the
-value `d` on that coordinate. -/
-private noncomputable def mutationCharacter
-    (χ : Multiplicative (I →₀ ℤ) →* Rˣ) (i : I) (d : Rˣ) :
-    Multiplicative (I →₀ ℤ) →* Rˣ :=
-  χ.comp (Finsupp.eraseAddHom i).toMultiplicative *
-    (zpowersHom Rˣ d).comp (Finsupp.applyAddHom i).toMultiplicative
-
-omit [Fintype I] [DecidableEq I] in
-private theorem mutationCharacter_apply (χ : Multiplicative (I →₀ ℤ) →* Rˣ) (i : I)
-    (d : Rˣ) (a : I →₀ ℤ) :
-    mutationCharacter χ i d (ofAdd a) = χ (ofAdd (a.erase i)) * d ^ a i := by
-  simp [mutationCharacter, zpowersHom_apply, Finsupp.eraseAddHom, Finsupp.applyAddHom]
-
 private theorem mutation_monomial_eq_of_rescaling
     (hm : t.state.exchange.matrix = s.state.exchange.matrix) (hf : t.form = s.form)
     {χ : Multiplicative (I →₀ ℤ) →* Rˣ}
@@ -300,7 +299,7 @@ private theorem mutation_monomial_eq_of_rescaling
     (hs : IsUnit (s.exchangeElement k)) (ht : IsUnit (t.exchangeElement k))
     (a : I →₀ ℤ) :
     (t.mutation k ht).chart.monomial a =
-      Units.map (algebraMap R B) (mutationCharacter χ (row k) d (ofAdd a)) *
+      Units.map (algebraMap R B) (χ.updateFinsuppGenerator (row k) d (ofAdd a)) *
         (s.mutation k hs).chart.monomial a := by
   have hunit : ht.unit = Units.map (algebraMap R B) d * hs.unit := by
     apply Units.ext
@@ -310,66 +309,43 @@ private theorem mutation_monomial_eq_of_rescaling
       (Algebra.commute_algebraMap_left (d : R) (hs.unit : B))
   have hform : t.form (t.state.exchangeExponent k 0) (a.erase (row k)) =
       s.form (s.state.exchangeExponent k 0) (a.erase (row k)) := by
-    rw [hf, exchangeExponent_eq hm hd]
+    rw [hf, t.state.exchangeExponent_congr hm hd]
   rw [mutation_chart_monomial, mutation_chart_monomial, hform, hunit, hM,
-    hcomm.mul_zpow, mutationCharacter_apply, map_mul, ← map_zpow]
+    hcomm.mul_zpow, MonoidHom.updateFinsuppGenerator_apply, map_mul, ← map_zpow]
   -- Collect the central factors into a single scalar acting on the ordered monomial product.
   apply Units.ext
   simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
     Algebra.mul_smul_comm, smul_smul, mul_assoc, mul_left_comm, mul_comm]
 
--- Off the changed row, the column shift uses the old constant-term exponent
--- and a multiple of the divided column of the exchanged variable.
-private theorem mutation_dividedColumn_erase (s : Seed c row u B) {k j : K} (hj : j ≠ k) :
-    let b := s.state.dividedColumn j (row k)
-    (Finsupp.equivFunOnFinite.symm ((s.state.mutation c k).dividedColumn j)).erase (row k) =
-      Finsupp.equivFunOnFinite.symm (s.state.dividedColumn j) + b • s.state.exchangeExponent k 0 +
-        ((s.state.polynomial k).degree * b⁺ : ℤ) •
-          Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k) := by
-  dsimp only
-  ext i
-  by_cases hi : i = row k
-  · simp [hi, Finsupp.coe_equivFunOnFinite_symm]
-  · simp only [Finsupp.erase_ne hi, Finsupp.add_apply, Finsupp.smul_apply,
-      Finsupp.coe_equivFunOnFinite_symm, ExchangeData.dividedColumn_mutation, hi, hj, or_self,
-      ite_false, s.state.exchangeExponent_apply_of_ne k 0 hi, Nat.cast_zero, zero_mul,
-      Nat.sub_zero, zero_add, smul_eq_mul]
-    have h₁ := posPart_sub_negPart (s.state.dividedColumn k i)
-    have h₂ := posPart_sub_negPart (s.state.dividedColumn j (row k))
-    linear_combination ((s.state.polynomial k).degree : ℤ) *
-      (s.state.dividedColumn j (row k))⁺ * h₁ +
-      ((s.state.polynomial k).degree : ℤ) * (s.state.dividedColumn k i)⁻ * h₂
-
 private theorem mutationCharacter_dividedColumn_self (s : Seed c row u B)
     (χ : Multiplicative (I →₀ ℤ) →* Rˣ) (k : K) (d : Rˣ) :
-    mutationCharacter χ (row k) d
+    χ.updateFinsuppGenerator (row k) d
       (ofAdd (Finsupp.equivFunOnFinite.symm ((s.state.mutation c k).dividedColumn k))) =
       (χ (ofAdd (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k))))⁻¹ := by
   have hcol : Finsupp.equivFunOnFinite.symm ((s.state.mutation c k).dividedColumn k) =
       -Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k) := by
     ext i
     simp [Finsupp.coe_equivFunOnFinite_symm]
-  rw [mutationCharacter_apply, hcol, Finsupp.erase_of_notMem_support (by simp)]
+  rw [MonoidHom.updateFinsuppGenerator_apply, hcol, Finsupp.erase_of_notMem_support (by simp)]
   simp [ofAdd_neg]
 
 private theorem mutationCharacter_dividedColumn_of_ne (s : Seed c row u B)
     (χ : Multiplicative (I →₀ ℤ) →* Rˣ) (e : Rˣ) {k j : K} (hj : j ≠ k) :
     let b := s.state.dividedColumn j (row k)
     let d := e * χ (ofAdd (s.state.exchangeExponent k 0))
-    mutationCharacter χ (row k) d
+    χ.updateFinsuppGenerator (row k) d
       (ofAdd (Finsupp.equivFunOnFinite.symm ((s.state.mutation c k).dividedColumn j))) =
       χ (ofAdd (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn j))) *
         (χ (ofAdd (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k))) ^
           (s.state.polynomial k).degree) ^ b⁺ *
         (e ^ b)⁻¹ := by
   dsimp only
-  rw [mutationCharacter_apply, mutation_dividedColumn_erase s hj]
+  rw [MonoidHom.updateFinsuppGenerator_apply, s.state.dividedColumn_mutation_erase c hj]
   simp only [ofAdd_add, map_mul, ofAdd_zsmul, map_zpow, Finsupp.coe_equivFunOnFinite_symm,
     ExchangeData.dividedColumn_mutation_row, zpow_neg, mul_zpow, mul_inv_rev, zpow_mul,
     zpow_natCast, map_pow]
-  rw [mul_right_comm (χ (ofAdd (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn j)))),
-    mul_assoc _ (χ (ofAdd (s.state.exchangeExponent k 0)) ^ s.state.dividedColumn j (row k)),
-    ← mul_assoc (_ ^ _), mul_inv_cancel, one_mul]
+  group
+  simp [zpow_neg, mul_assoc, mul_left_comm, mul_comm]
 
 private theorem exists_mutatedPolynomial_map_eq_of_ne {k j : K} (s : Seed c row u B)
     (hj : j ≠ k) :
@@ -393,7 +369,7 @@ private theorem exists_mutation_polynomial_rescaling
     let d := e k * χ (ofAdd (s.state.exchangeExponent k 0))
     ∃ f : Rˣ, (((t.state.mutation c' k).polynomial j).map c'.toScalar) =
       ((((s.state.mutation c k).polynomial j).map c.toScalar).dilate
-        (mutationCharacter χ (row k) d
+        (χ.updateFinsuppGenerator (row k) d
           (ofAdd (Finsupp.equivFunOnFinite.symm ((s.state.mutation c k).dividedColumn j))))⁻¹).scale
         f := by
   dsimp only
@@ -408,7 +384,7 @@ private theorem exists_mutation_polynomial_rescaling
   · -- The character change on the new column compensates for the changed endpoint factors.
     obtain ⟨n, hn⟩ := exists_mutatedPolynomial_map_eq_of_ne s hj
     obtain ⟨m, hm'⟩ := exists_mutatedPolynomial_map_eq_of_ne t hj
-    rw [hm', hn, dividedColumn_eq hm (degree_eq_of_rescaling (hH j)), hH k, hH j,
+    rw [hm', hn, t.state.dividedColumn_congr hm (degree_eq_of_rescaling (hH j)), hH k, hH j,
       mutationCharacter_dividedColumn_of_ne s χ _ hj]
     simp only [ExchangePolynomial.dilationFactor_scale, ExchangePolynomial.dilationFactor_dilate,
       ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
@@ -430,7 +406,7 @@ theorem GaugeEquivalent.mutation (h : GaugeEquivalent s t) (k : K)
   let d := e k * χ (ofAdd (s.state.exchangeExponent k 0))
   have he : t.exchangeElement k = (d : R) • s.exchangeElement k :=
     exchangeElement_eq_smul_of_rescaling h.matrix_eq hM k (hH k)
-  refine ⟨?_, ?_, mutationCharacter χ (row k) d, ?_⟩
+  refine ⟨?_, ?_, χ.updateFinsuppGenerator (row k) d, ?_⟩
   · simp only [mutation_state, ExchangeData.mutation_exchange,
       ExchangeMatrix.mutation_matrix, h.matrix_eq]
   · apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
