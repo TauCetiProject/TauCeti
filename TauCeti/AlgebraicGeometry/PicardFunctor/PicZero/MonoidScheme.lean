@@ -90,16 +90,11 @@ private lemma pullback_map_mumfordClass_baseChange {S₁ S₂ : Scheme.{u}} (g :
         (mumfordClass (Over.mk (pullback.fst g G.hom)) c) =
       mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
         (LineBundleClass.pullback
-          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) c) := by
-  refine pullback_map_mumfordClass (G := Over.mk (pullback.fst g G.hom))
-    (H := Over.mk (pullback.fst (b ≫ g) G.hom)) b _ _ ?_ ?_ c
-  · apply pullback.hom_ext <;> simp
-  · apply pullback.hom_ext
-    · simp
-    · simp only [Over.mk_hom, Category.assoc, pullback.lift_snd, Category.comp_id]
-      rw [baseChangeMonObj_mul_left_snd, baseChangeMonObj_mul_left_snd, ← Category.assoc]
-      congr 1
-      apply pullback.hom_ext <;> simp
+          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) c) :=
+  pullback_map_mumfordClass (G := Over.mk (pullback.fst g G.hom))
+    (H := Over.mk (pullback.fst (b ≫ g) G.hom)) b _ _
+    (baseChangeMonObj_one_left_comp_pullbackMap g b)
+    (baseChangeMonObj_mul_left_comp_pullbackMap g b) c
 
 /-- Transporting a line-bundle class along the identification of the base changes of `G` along
 two equal morphisms does not change whether its Mumford class is trivial. -/
@@ -107,12 +102,9 @@ private lemma mumfordClass_pullback_congrHom_eq_one_iff {S' : Scheme.{u}} {g₁ 
     (h : g₁ = g₂) (c : LineBundleClass (pullback g₂ G.hom)) :
     mumfordClass (Over.mk (pullback.fst g₁ G.hom))
         (LineBundleClass.pullback (pullback.congrHom h rfl).hom c) = 1 ↔
-      mumfordClass (Over.mk (pullback.fst g₂ G.hom)) c = 1 := by
-  subst h
-  have hc : LineBundleClass.pullback (pullback.congrHom (rfl : g₁ = g₁) rfl).hom c = c := by
-    rw [pullback.congrHom_hom, pullback.map_id]
-    exact LineBundleClass.pullback_id c
-  rw [hc]
+      mumfordClass (Over.mk (pullback.fst g₂ G.hom)) c = 1 :=
+  Iff.of_eq (LineBundleClass.apply_pullback_congrHom_hom h
+    (fun g c ↦ mumfordClass (Over.mk (pullback.fst g G.hom)) c = 1) c)
 
 /-- The fibre over `t` of the base change of `G` along `g` is the base change of `G` along
 `t ≫ g`, through `pullbackRightPullbackFstIso`, and this identification preserves triviality of
@@ -123,62 +115,19 @@ private lemma mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff
     mumfordClass (Over.mk (pullback.fst (t ≫ g) G.hom))
         (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x) = 1 ↔
       mumfordClass (Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)) x = 1 := by
-  let e : pullback t (Over.mk (pullback.fst g G.hom)).hom ≅ pullback (t ≫ g) G.hom :=
-    pullbackRightPullbackFstIso g G.hom t
-  have hψ : (Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)).hom ≫ 𝟙 S₂ =
-      e.hom ≫ (Over.mk (pullback.fst (t ≫ g) G.hom)).hom := by
-    simp [e]
-  have hone : η[Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)].left ≫ e.hom =
-      𝟙 S₂ ≫ η[Over.mk (pullback.fst (t ≫ g) G.hom)].left := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullbackRightPullbackFstIso_hom_fst, Category.id_comp]
-      exact (baseChangeMonObj_one_left_fst (G := Over.mk (pullback.fst g G.hom)) t).trans
-        (baseChangeMonObj_one_left_fst (t ≫ g)).symm
-    · rw [Category.assoc, pullbackRightPullbackFstIso_hom_snd, Category.id_comp]
-      have h₁ := baseChangeMonObj_one_left_snd (G := Over.mk (pullback.fst g G.hom)) t
-      simp only [Over.mk_hom] at h₁
-      rw [reassoc_of% h₁]
-      simp
-  have hmul : μ[Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)].left ≫ e.hom =
-      pullback.map _ _ _ _ e.hom e.hom (𝟙 S₂) hψ hψ ≫
-        μ[Over.mk (pullback.fst (t ≫ g) G.hom)].left := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullbackRightPullbackFstIso_hom_fst, Category.assoc,
-        baseChangeMonObj_mul_left_fst (t ≫ g)]
-      have h₁ := baseChangeMonObj_mul_left_fst (G := Over.mk (pullback.fst g G.hom)) t
-      simp only [Over.mk_hom] at h₁
-      rw [h₁]
-      simp [e]
-    · rw [Category.assoc, pullbackRightPullbackFstIso_hom_snd, Category.assoc,
-        baseChangeMonObj_mul_left_snd (t ≫ g)]
-      have h₂ := baseChangeMonObj_mul_left_snd (G := Over.mk (pullback.fst g G.hom)) t
-      simp only [Over.mk_hom] at h₂
-      rw [reassoc_of% h₂, baseChangeMonObj_mul_left_snd, ← Category.assoc, ← Category.assoc]
-      congr 1
-      apply pullback.hom_ext <;> simp [e]
-  have key := pullback_map_mumfordClass (G := Over.mk (pullback.fst (t ≫ g) G.hom))
-    (H := Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)) (𝟙 S₂) e.hom hψ hone hmul
-    (LineBundleClass.pullback e.inv x)
-  have hx : LineBundleClass.pullback e.hom (LineBundleClass.pullback e.inv x) = x := by
-    rw [LineBundleClass.pullback_comp, e.hom_inv_id]
-    exact LineBundleClass.pullback_id x
-  rw [hx] at key
-  rw [← key]
-  have h := (LineBundleClass.pullbackEquiv
-    (asIso (pullback.map _ _ _ _ e.hom e.hom (𝟙 S₂) hψ hψ))).map_eq_one_iff
-    (x := mumfordClass (Over.mk (pullback.fst (t ≫ g) G.hom)) (LineBundleClass.pullback e.inv x))
-  rw [LineBundleClass.pullbackEquiv_apply, asIso_hom] at h
-  exact h.symm
+  have h := mumfordClass_pullback_eq_one_iff_of_isIso
+    (G := Over.mk (pullback.fst (t ≫ g) G.hom))
+    (H := Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom))
+    (pullbackRightPullbackFstIso g G.hom t).hom (by simp)
+    ((baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom g t).trans
+      (Category.id_comp _).symm)
+    (baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom g t)
+    (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x)
+  rwa [LineBundleClass.pullback_comp, Iso.hom_inv_id, LineBundleClass.pullback_id, Iff.comm] at h
 
 end Fiber
 
 variable {S : Scheme.{u}} (G : Over S) [MonObj G]
-
-/-- The morphism from the fibre `Spec Ω ×_S G` over a point `t : Spec Ω ⟶ T` to the base change
-`G_T = T ×_S G`. -/
-private abbrev fiberToBaseChange {T : Over S} {Ω : Type u} [Field Ω]
-    (t : Spec (.of Ω) ⟶ T.left) : pullback (t ≫ T.hom) G.hom ⟶ pullback T.hom G.hom :=
-  pullback.map _ _ _ _ t (𝟙 G.left) (𝟙 S) (by simp) (by simp)
 
 /-- **The translation-invariant rigidified classes.** For a scheme `T` over `S`, the subgroup of
 classes of line bundles on `G_T = T ×_S G` rigidified along the unit section whose restriction to
@@ -190,7 +139,7 @@ def rigidifiedPicardZeroSubgroup (T : Over S) :
       (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) where
   carrier := {a | ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ T.left),
     mumfordClass (Over.mk (pullback.fst (t ≫ T.hom) G.hom))
-      (LineBundleClass.pullback (fiberToBaseChange G t)
+      (LineBundleClass.pullback (fiberToBaseChange G.hom t)
         (RigidifiedLineBundleClass.toLineBundleClass a)) = 1}
   one_mem' _ _ _ _ := by
     rw [RigidifiedLineBundleClass.toLineBundleClass_one, LineBundleClass.pullback_one, map_one]
@@ -227,21 +176,12 @@ theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgC
         (RigidifiedLineBundleClass.toLineBundleClass a) = 1 := by
   refine ⟨fun ha ↦ ?_, fun ha Ω' _ _ t ↦ ?_⟩
   · have h := ha Ω (𝟙 _)
-    have hmap : fiberToBaseChange G (T := Over.mk g) (𝟙 _) =
+    have hmap : fiberToBaseChange G.hom (T := Over.mk g) (𝟙 (Spec (.of Ω))) =
         (pullback.congrHom (Category.id_comp g) rfl).hom := by
       apply pullback.hom_ext <;> simp [fiberToBaseChange]
     rwa [hmap, mumfordClass_pullback_congrHom_eq_one_iff] at h
   · exact (pullback_map_mumfordClass_baseChange g t _).symm.trans
       (by rw [ha, LineBundleClass.pullback_one])
-
-omit [MonObj G] in
-/-- The fibre over `t'` of the base change along `φ : T' ⟶ T` is the fibre over `t' ≫ φ`. -/
-private lemma fiberToBaseChange_comp_pullback_map {T T' : Over S} (φ : T' ⟶ T) {Ω : Type u}
-    [Field Ω] (t' : Spec (.of Ω) ⟶ T'.left) :
-    fiberToBaseChange G t' ≫ ((Over.pullback G.hom).map φ).left =
-      (pullback.congrHom (by rw [Category.assoc, Over.w φ]) rfl).hom ≫
-        fiberToBaseChange G (t' ≫ φ.left) := by
-  apply pullback.hom_ext <;> simp [fiberToBaseChange]
 
 /-- Pullback along a morphism of test schemes preserves `Pic⁰`. -/
 lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
@@ -375,23 +315,18 @@ private lemma mumfordClass_fiber_baseChange_eq_one_iff {T : Over S'} {Ω : Type 
     (t : Spec (.of Ω) ⟶ T.left)
     (c : LineBundleClass (pullback T.hom (Over.mk (pullback.fst g G.hom)).hom)) :
     mumfordClass (Over.mk (pullback.fst (t ≫ ((Over.map g).obj T).hom) G.hom))
-        (LineBundleClass.pullback (fiberToBaseChange G (T := (Over.map g).obj T) t)
+        (LineBundleClass.pullback (fiberToBaseChange G.hom (T := (Over.map g).obj T) t)
           (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom T.hom).inv c)) = 1 ↔
       mumfordClass
           (Over.mk (pullback.fst (t ≫ T.hom) (Over.mk (pullback.fst g G.hom)).hom))
-        (LineBundleClass.pullback (fiberToBaseChange (Over.mk (pullback.fst g G.hom)) t) c) =
+        (LineBundleClass.pullback (fiberToBaseChange (Over.mk (pullback.fst g G.hom)).hom t) c) =
         1 := by
-  have h : t ≫ ((Over.map g).obj T).hom = (t ≫ T.hom) ≫ g := (Category.assoc _ _ _).symm
-  have hmap : fiberToBaseChange G (T := (Over.map g).obj T) t ≫
-        (pullbackRightPullbackFstIso g G.hom T.hom).inv =
-      (pullback.congrHom h rfl).hom ≫ (pullbackRightPullbackFstIso g G.hom (t ≫ T.hom)).inv ≫
-        fiberToBaseChange (Over.mk (pullback.fst g G.hom)) t := by
-    apply pullback.hom_ext
-    · simp [fiberToBaseChange]
-    · apply pullback.hom_ext <;> simp [fiberToBaseChange]
-  rw [LineBundleClass.pullback_comp, hmap, ← LineBundleClass.pullback_comp,
-    mumfordClass_pullback_congrHom_eq_one_iff, ← LineBundleClass.pullback_comp,
+  rw [LineBundleClass.pullback_comp, fiberToBaseChange_comp_pullbackRightPullbackFstIso_inv,
+    ← LineBundleClass.pullback_comp, mumfordClass_pullback_congrHom_eq_one_iff,
+    ← LineBundleClass.pullback_comp,
     mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff]
+  -- The shared lemma names the projection `pullback.fst g G.hom` rather than its `Over.mk`.
+  exact Iff.rfl
 
 /-- **`Pic⁰` commutes with base change.** For a scheme `T` over `S'`, pullback along
 `T ×_S G ≅ T ×_{S'} G_{S'}` identifies the rigidified classes on the base change of
@@ -413,7 +348,7 @@ theorem pullback_mem_rigidifiedPicardZeroSubgroup_map_iff (T : Over S')
   refine forall_congr' fun Ω ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun t ↦ ?_
   exact (Iff.of_eq (congrArg
     (fun c ↦ mumfordClass (Over.mk (pullback.fst (t ≫ ((Over.map g).obj T).hom) G.hom))
-      (LineBundleClass.pullback (fiberToBaseChange G (T := (Over.map g).obj T) t) c) = 1)
+      (LineBundleClass.pullback (fiberToBaseChange G.hom (T := (Over.map g).obj T) t) c) = 1)
     (RigidifiedLineBundleClass.toLineBundleClass_pullback _ a))).trans
       (mumfordClass_fiber_baseChange_eq_one_iff G g t _)
 
@@ -484,6 +419,17 @@ lemma rigidifiedPicardZeroFunctorBaseChangeIso_hom_comp_ι :
         (rigidifiedPicardFunctorBaseChangeIso G.hom g η[G].left
           (η[G].w.trans Over.tensorUnit_hom)).hom :=
   rigidifiedPicardZeroFunctor.lift_comp_ι G _ _
+
+/-- The inverse of `rigidifiedPicardZeroFunctorBaseChangeIso` is the restriction of the inverse of
+the base-change comparison `rigidifiedPicardFunctorBaseChangeIso`. -/
+@[reassoc (attr := simp)]
+lemma rigidifiedPicardZeroFunctorBaseChangeIso_inv_comp_ι :
+    (rigidifiedPicardZeroFunctorBaseChangeIso G g).inv ≫
+        rigidifiedPicardZeroFunctorι (Over.mk (pullback.fst g G.hom)) =
+      Functor.whiskerLeft (Over.map g).op (rigidifiedPicardZeroFunctorι G) ≫
+        (rigidifiedPicardFunctorBaseChangeIso G.hom g η[G].left
+          (η[G].w.trans Over.tensorUnit_hom)).inv :=
+  rigidifiedPicardZeroFunctor.lift_comp_ι _ _ _
 
 end BaseChange
 
