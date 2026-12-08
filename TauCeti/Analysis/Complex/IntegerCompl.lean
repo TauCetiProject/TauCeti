@@ -25,6 +25,12 @@ namespace Complex
 theorem dense_integerComplement : Dense integerComplement :=
   (Set.countable_range ((↑) : ℤ → ℂ)).dense_compl ℂ
 
+/-- A continuous complex function that vanishes off the integers vanishes everywhere. -/
+theorem eq_zero_of_forall_ne_intCast {f : ℂ → ℂ} (hf : Continuous f)
+    (h : ∀ b : ℂ, (∀ n : ℤ, b ≠ n) → f b = 0) (b : ℂ) : f b = 0 :=
+  congrFun (hf.ext_on dense_integerComplement continuous_const
+    fun c hc => h c fun n hn => hc ⟨n, hn.symm⟩) b
+
 /-- A nonzero real number of absolute value below one is in the complex integer complement. -/
 theorem ofReal_mem_integerComplement_of_abs_lt_one {t : ℝ} (ht : |t| < 1)
     (ht0 : t ≠ 0) : (t : ℂ) ∈ integerComplement := by

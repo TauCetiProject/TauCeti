@@ -21,8 +21,9 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 The derivative `U'(a, b, z) = -a U(a + 1, b + 1, z)` of Tricomi's function (DLMF 13.3.22), its
 iterated form (DLMF 13.3.23), and the contiguous relations DLMF 13.3.8–13.3.12 and 13.3.14.
 
-Every statement is first proved for the entire function `Complex.kummerULog` on the logarithmic
-plane, where `z = e^w`, and then read on the principal branch. For `b ∉ ℤ` the function
+Write `L(a, b, w) = Complex.kummerULog a b w` for the entire logarithmic lift, so that the
+principal branch is `U(a, b, z) = L(a, b, log z)`. The derivative and two basic contiguous
+relations are first proved for `L`, then read on the principal branch. For `b ∉ ℤ` the function
 `Complex.kummerULog a b` is `π / sin πb` times Tricomi's bracket `Complex.kummerUBracket a b`, a
 combination of two regularized Kummer functions, and the statements for the bracket follow from
 the derivative and the contiguous relations of the regularized Kummer function with
@@ -30,12 +31,13 @@ the derivative and the contiguous relations of the regularized Kummer function w
 is dense, they extend to integer `b`. Two relations, DLMF 13.3.9 and 13.3.10, are proved in this
 way; the other four are linear combinations of these at shifted parameters.
 
-The contiguous relations for the principal branch need `z ≠ 0`; the derivative formulas need `z`
-in the slit plane, where `U(a, b, ·)` is holomorphic.
+The contiguous relations for the principal branch need `z ≠ 0`, except for DLMF 13.3.9, which
+holds for all `z`; the derivative formulas need `z` in the slit plane, where `U(a, b, ·)` is
+holomorphic.
 
 ## Main results
 
-* `Complex.hasDerivAt_kummerULog`: `∂_w U(a, b, e^w) = -a e^w U(a + 1, b + 1, e^w)`.
+* `Complex.hasDerivAt_kummerULog`: `∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`.
 * `Complex.hasDerivAt_kummerU`, `Complex.deriv_kummerU`: DLMF 13.3.22.
 * `Complex.iteratedDeriv_kummerU`: DLMF 13.3.23.
 * `Complex.kummerULog_contiguous_upper_add_one_lower_sub_one`,
@@ -89,6 +91,8 @@ private theorem hasDerivAt_kummerUBracket (a b w : ℂ) :
   have h₃ : exp ((1 - (b + 1)) * w) * exp w = exp ((1 - b) * w) := by
     rw [← exp_add]
     ring_nf
+  -- Match the shifted function arguments in h₂ and the target to those in h:
+  -- linear_combination treats function values as atoms, so ring cannot align their arguments.
   rw [show (1 : ℂ) - b + 1 = 2 - b by ring, show (1 : ℂ) - b + 2 = 2 - b + 1 by ring] at h₂
   rw [kummerUBracket_def, show a + 1 - (b + 1) + 1 = a - b + 1 by ring,
     show (2 : ℂ) - (b + 1) = 1 - b by ring]
@@ -108,6 +112,8 @@ private theorem kummerUBracket_contiguous_upper_add_one_lower_sub_one (a b w : �
     rw [← exp_add]
     ring_nf
   rw [sub_add_cancel] at h₃
+  -- Align the bracket's shifted arguments with h₁–h₄ before linear_combination treats
+  -- the regularized function values as atoms; ring alone cannot rewrite their arguments.
   simp only [kummerUBracket_def, h₅, show a + 1 - b + 1 = a - b + 1 + 1 by ring,
     show a - (b - 1) + 1 = a - b + 1 + 1 by ring, show (2 : ℂ) - (b - 1) = 2 - b + 1 by ring]
   simp only [div_eq_mul_inv]
@@ -129,6 +135,8 @@ private theorem kummerUBracket_contiguous_upper_sub_one_lower_add_one (a b w : �
     rw [← exp_add]
     ring_nf
   rw [sub_add_cancel] at h₁ h₃
+  -- Align the shifted arguments in h₄ and the bracket with h₁–h₃. The ring normalization
+  -- in linear_combination cannot identify function values at algebraically equal arguments.
   rw [show (1 : ℂ) - b + 1 = 2 - b by ring] at h₄
   simp only [kummerUBracket_def, show a - 1 - b + 1 = a - b by ring,
     show a - (b + 1) + 1 = a - b by ring, show (2 : ℂ) - (b + 1) = 1 - b by ring]
@@ -154,14 +162,8 @@ private theorem kummerULog_sub_one_eq (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b �
   rw [kummerULog_eq_div_sin a (fun n h => hb (n + 1) (by push_cast; linear_combination h)),
     mul_sub, mul_one, sin_sub_pi, div_neg]
 
-/-- A continuous function of the parameter `b` that vanishes off the integers vanishes. -/
-private theorem eq_zero_of_forall_ne_intCast {f : ℂ → ℂ} (hf : Continuous f)
-    (h : ∀ b : ℂ, (∀ n : ℤ, b ≠ n) → f b = 0) (b : ℂ) : f b = 0 :=
-  congrFun (hf.ext_on dense_integerComplement continuous_const
-    fun c hc => h c fun n hn => hc ⟨n, hn.symm⟩) b
-
 /-- The contiguous relation DLMF 13.3.9 for Tricomi's function on the logarithmic plane:
-`U(a, b, e^w) - a U(a + 1, b, e^w) - U(a, b - 1, e^w) = 0`, for all `a`, `b` and `w`. -/
+`L(a, b, w) - a L(a + 1, b, w) - L(a, b - 1, w) = 0`, for all `a`, `b` and `w`. -/
 theorem kummerULog_contiguous_upper_add_one_lower_sub_one (a b w : ℂ) :
     kummerULog a b w - a * kummerULog (a + 1) b w - kummerULog a (b - 1) w = 0 := by
   refine eq_zero_of_forall_ne_intCast (f := fun b =>
@@ -172,7 +174,7 @@ theorem kummerULog_contiguous_upper_add_one_lower_sub_one (a b w : ℂ) :
     kummerUBracket_contiguous_upper_add_one_lower_sub_one a c w
 
 /-- The contiguous relation DLMF 13.3.10 for Tricomi's function on the logarithmic plane:
-`(b - a) U(a, b, e^w) + U(a - 1, b, e^w) - e^w U(a, b + 1, e^w) = 0`, for all `a`, `b`
+`(b - a) L(a, b, w) + L(a - 1, b, w) - e^w L(a, b + 1, w) = 0`, for all `a`, `b`
 and `w`. -/
 theorem kummerULog_contiguous_upper_sub_one_lower_add_one (a b w : ℂ) :
     (b - a) * kummerULog a b w + kummerULog (a - 1) b w - exp w * kummerULog a (b + 1) w = 0 := by
@@ -185,7 +187,7 @@ theorem kummerULog_contiguous_upper_sub_one_lower_add_one (a b w : ℂ) :
     kummerUBracket_contiguous_upper_sub_one_lower_add_one a c w
 
 /-- The derivative of Tricomi's function on the logarithmic plane,
-`∂_w U(a, b, e^w) = -a e^w U(a + 1, b + 1, e^w)`, for all `a`, `b` and `w` (DLMF 13.3.22 in the
+`∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`, for all `a`, `b` and `w` (DLMF 13.3.22 in the
 logarithmic coordinate). -/
 theorem hasDerivAt_kummerULog (a b w : ℂ) :
     HasDerivAt (kummerULog a b) (-a * exp w * kummerULog (a + 1) (b + 1) w) w := by
@@ -296,6 +298,8 @@ theorem kummerU_contiguous_diagonal (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
   have h₂ := kummerU_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) z
   have h₃ := kummerU_contiguous_upper_add_one_lower_sub_one a (b + 1) z
   rw [add_sub_cancel_right] at h₁ h₃
+  -- Put all shifted U arguments in the target's form before combining h₁–h₃;
+  -- linear_combination normalizes coefficients, but cannot rewrite inside U arguments.
   rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring,
     show b + 1 + 1 = b + 2 by ring] at *
   linear_combination -h₁ - z * h₂ + h₃
