@@ -121,6 +121,52 @@ private theorem dpDerivationPoly_mul (f : M →ₗ[R] P) (p q : MvPolynomial (�
   haveI := polyModule_isScalarTower (R := R) (M := M) (P := P)
   (MvPolynomial.mkDerivation R (dpDerivationGen f)).leibniz p q
 
+/-- Pascal's rule in the form needed for the product relation
+`dp R (j + 1) a * dp R (k + 1) a = (j + k + 2).choose (j + 1) • dp R (j + k + 2) a`. -/
+private theorem choose_add_choose_eq_choose (j k : ℕ) :
+    (j + k + 1).choose (j + 1) + (j + k + 1).choose (k + 1) = (j + k + 1 + 1).choose (j + 1) := by
+  rw [Nat.choose_succ_succ' (j + k + 1) j, add_comm, show j + k + 1 = j + (k + 1) by omega,
+    Nat.choose_symm_add]
+
+private theorem dpDerivationPoly_rel_smul (f : M →ₗ[R] P) (r : R) (n : ℕ) (a : M) :
+    dpDerivationPoly f (MvPolynomial.X (n, r • a)) =
+      dpDerivationPoly f (r ^ n • MvPolynomial.X (n, a)) := by
+  cases n with
+  | zero => simp [dpDerivationPoly_X_zero]
+  | succ n =>
+    simp only [dpDerivationPoly_X_succ, map_smul, dp_smul, smul_assoc, smul_comm _ r, smul_smul,
+      pow_succ']
+
+private theorem dpDerivationPoly_rel_mul (f : M →ₗ[R] P) (j k : ℕ) (a : M) :
+    dpDerivationPoly f (MvPolynomial.X (j, a) * MvPolynomial.X (k, a)) =
+      dpDerivationPoly f ((j + k).choose j • MvPolynomial.X (j + k, a)) := by
+  rw [dpDerivationPoly_mul, map_nsmul]
+  simp only [← dp_def]
+  cases j with
+  | zero => cases k <;> simp [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, dp_zero]
+  | succ j =>
+    cases k with
+    | zero => simp [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, dp_zero]
+    | succ k =>
+      simp only [dpDerivationPoly_X_succ, smul_smul, dp_mul, smul_assoc,
+        show j + 1 + k = j + k + 1 by omega, show k + 1 + j = j + k + 1 by omega,
+        show j + 1 + (k + 1) = j + k + 1 + 1 by omega, ← add_nsmul,
+        choose_add_choose_eq_choose]
+
+private theorem dpDerivationPoly_rel_add (f : M →ₗ[R] P) (n : ℕ) (a b : M) :
+    dpDerivationPoly f (MvPolynomial.X (n, a + b)) =
+      dpDerivationPoly f (∑ k ∈ Finset.antidiagonal n,
+        MvPolynomial.X (k.1, a) * MvPolynomial.X (k.2, b)) := by
+  rw [map_sum]
+  simp only [dpDerivationPoly_mul, ← dp_def, Finset.sum_add_distrib]
+  cases n with
+  | zero => simp [dpDerivationPoly_X_zero]
+  | succ n =>
+    rw [Finset.Nat.sum_antidiagonal_succ', Finset.Nat.sum_antidiagonal_succ]
+    simp only [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, smul_zero, zero_add, map_add,
+      smul_add, dp_add, Finset.sum_smul, smul_smul, mul_comm (dp R _ b)]
+    exact add_comm _ _
+
 /-- The derivation of the polynomial presentation respects each defining relation of the divided
 power algebra. -/
 private theorem dpDerivationPoly_eq_of_rel (f : M →ₗ[R] P) {p q : MvPolynomial (ℕ × M) R}
@@ -128,45 +174,9 @@ private theorem dpDerivationPoly_eq_of_rel (f : M →ₗ[R] P) {p q : MvPolynomi
   induction h with
   | rfl_zero => rfl
   | zero => rw [dpDerivationPoly_X_zero, ← MvPolynomial.C_1, dpDerivationPoly_C]
-  | @smul r n a =>
-    rw [map_smul]
-    cases n with
-    | zero => simp [dpDerivationPoly_X_zero]
-    | succ n =>
-      rw [dpDerivationPoly_X_succ, dpDerivationPoly_X_succ, dp_smul, map_smul, smul_assoc,
-        smul_comm _ r, smul_smul, pow_succ]
-  | @mul j k a =>
-    rw [dpDerivationPoly_mul, map_nsmul]
-    simp only [← dp_def]
-    cases j with
-    | zero => cases k <;> simp [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, dp_zero]
-    | succ j =>
-      cases k with
-      | zero => simp [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, dp_zero]
-      | succ k =>
-        have h₁ : j + 1 + (k + 1) = j + k + 1 + 1 := by omega
-        have h₂ : j + 1 + k = j + k + 1 := by omega
-        have h₃ : k + 1 + j = j + k + 1 := by omega
-        rw [h₁, dpDerivationPoly_X_succ, dpDerivationPoly_X_succ, dpDerivationPoly_X_succ,
-          smul_smul, smul_smul, ← add_smul, dp_mul, dp_mul, h₂, h₃, ← add_nsmul, smul_assoc]
-        congr 1
-        rw [Nat.choose_succ_succ' (j + k + 1) j,
-          Nat.choose_symm_of_eq_add (n := j + k + 1) (a := k + 1) (b := j) (by omega), add_comm]
-  | @add n a b =>
-    rw [map_sum]
-    simp only [dpDerivationPoly_mul, ← dp_def, Finset.sum_add_distrib]
-    cases n with
-    | zero => simp [dpDerivationPoly_X_zero]
-    | succ n =>
-      rw [Finset.Nat.sum_antidiagonal_succ', Finset.Nat.sum_antidiagonal_succ,
-        dpDerivationPoly_X_zero, dpDerivationPoly_X_zero, smul_zero, smul_zero, zero_add,
-        zero_add, dpDerivationPoly_X_succ, map_add, smul_add, dp_add, Finset.sum_smul,
-        Finset.sum_smul]
-      simp only [dpDerivationPoly_X_succ, smul_smul]
-      rw [add_comm]
-      congr 1
-      refine Finset.sum_congr rfl fun kl _ ↦ ?_
-      rw [mul_comm]
+  | smul => exact dpDerivationPoly_rel_smul f _ _ _
+  | mul => exact dpDerivationPoly_rel_mul f _ _ _
+  | add => exact dpDerivationPoly_rel_add f _ _ _
 
 /-- The ring congruence identifying two polynomials when they have the same class and the same
 derivative. -/
@@ -182,35 +192,53 @@ private theorem dpDerivationPoly_eq_of_ringCon (f : M →ₗ[R] P) {p q : MvPoly
   (RingCon.ringConGen_le.mpr (fun _ _ h ↦ ⟨RingCon.eq _ |>.mpr (RingCon.le_ringConGen _ _ h),
     dpDerivationPoly_eq_of_rel f h⟩) : ringCon R M ≤ dpDerivationCon f) h |>.2
 
+/-- Every element of the divided power algebra is the class of a polynomial. -/
+private theorem exists_coe_eq (x : DividedPowerAlgebra R M) :
+    ∃ p : MvPolynomial (ℕ × M) R, (p : DividedPowerAlgebra R M) = x := by
+  simpa [RingCon.coe_mk'] using RingCon.mk'_surjective (ringCon R M) x
+
+/-- The divided-power derivation as a function, descended from the polynomial presentation. -/
+private def dpDerivationFun (f : M →ₗ[R] P) (x : DividedPowerAlgebra R M) : P :=
+  Quotient.liftOn' x (dpDerivationPoly f) fun _ _ h ↦ dpDerivationPoly_eq_of_ringCon f h
+
+private theorem dpDerivationFun_coe (f : M →ₗ[R] P) (p : MvPolynomial (ℕ × M) R) :
+    dpDerivationFun f (p : DividedPowerAlgebra R M) = dpDerivationPoly f p :=
+  Quotient.liftOn'_mk'' _ _ p
+
 /-- The *divided-power derivation* of `DividedPowerAlgebra R M` with values in a module `P`
 along a linear map `f : M →ₗ[R] P`: the `R`-derivation `D` with
 `D (dp R (n + 1) m) = dp R n m • f m` for all `n` and `m`, hence `D (dp R 0 m) = 0` and
 `D (dp R 1 m) = f m`. -/
 def dpDerivation (f : M →ₗ[R] P) : Derivation R (DividedPowerAlgebra R M) P where
-  toFun x := Quotient.liftOn' x (dpDerivationPoly f) fun _ _ h ↦ dpDerivationPoly_eq_of_ringCon f h
+  toFun := dpDerivationFun f
   map_add' x y := by
-    induction x using Quotient.inductionOn
-    induction y using Quotient.inductionOn
-    exact map_add (dpDerivationPoly f) _ _
+    obtain ⟨p, rfl⟩ := exists_coe_eq x
+    obtain ⟨q, rfl⟩ := exists_coe_eq y
+    rw [← RingCon.coe_add, dpDerivationFun_coe, dpDerivationFun_coe, dpDerivationFun_coe, map_add]
   map_smul' r x := by
-    induction x using Quotient.inductionOn
-    exact map_smul (dpDerivationPoly f) r _
+    obtain ⟨p, rfl⟩ := exists_coe_eq x
+    rw [← RingCon.coe_smul, dpDerivationFun_coe, dpDerivationFun_coe, map_smul, RingHom.id_apply]
   map_one_eq_zero' := by
-    rw [← RingCon.coe_one (c := ringCon R M), ← MvPolynomial.C_1]
-    exact dpDerivationPoly_C f 1
+    rw [LinearMap.coe_mk, AddHom.coe_mk, ← RingCon.coe_one, ← MvPolynomial.C_1,
+      dpDerivationFun_coe, dpDerivationPoly_C]
   leibniz' x y := by
-    induction x using Quotient.inductionOn
-    induction y using Quotient.inductionOn
-    exact dpDerivationPoly_mul f _ _
+    obtain ⟨p, rfl⟩ := exists_coe_eq x
+    obtain ⟨q, rfl⟩ := exists_coe_eq y
+    rw [LinearMap.coe_mk, AddHom.coe_mk, ← RingCon.coe_mul, dpDerivationFun_coe,
+      dpDerivationFun_coe, dpDerivationFun_coe, dpDerivationPoly_mul]
+
+private theorem dpDerivation_coe (f : M →ₗ[R] P) (p : MvPolynomial (ℕ × M) R) :
+    dpDerivation f (p : DividedPowerAlgebra R M) = dpDerivationPoly f p :=
+  dpDerivationFun_coe f p
 
 @[simp]
 theorem dpDerivation_dp_succ (f : M →ₗ[R] P) (n : ℕ) (m : M) :
-    dpDerivation f (dp R (n + 1) m) = dp R n m • f m :=
-  dpDerivationPoly_X_succ f n m
+    dpDerivation f (dp R (n + 1) m) = dp R n m • f m := by
+  rw [dp_def, dpDerivation_coe, dpDerivationPoly_X_succ]
 
 @[simp]
-theorem dpDerivation_dp_zero (f : M →ₗ[R] P) (m : M) : dpDerivation f (dp R 0 m) = 0 :=
-  dpDerivationPoly_X_zero f m
+theorem dpDerivation_dp_zero (f : M →ₗ[R] P) (m : M) : dpDerivation f (dp R 0 m) = 0 := by
+  rw [dp_def, dpDerivation_coe, dpDerivationPoly_X_zero]
 
 @[simp]
 theorem dpDerivation_embed (f : M →ₗ[R] P) (m : M) : dpDerivation f (embed R M m) = f m := by
@@ -233,6 +261,20 @@ theorem dpDerivation_injective :
 @[simp]
 theorem dpDerivation_inj {f g : M →ₗ[R] P} : dpDerivation f = dpDerivation g ↔ f = g :=
   dpDerivation_injective.eq_iff
+
+@[simp]
+theorem dpDerivation_zero : dpDerivation (0 : M →ₗ[R] P) = 0 :=
+  (eq_dpDerivation_iff.mpr fun _ _ ↦ by simp).symm
+
+@[simp]
+theorem dpDerivation_add (f g : M →ₗ[R] P) :
+    dpDerivation (f + g) = dpDerivation f + dpDerivation g :=
+  (eq_dpDerivation_iff.mpr fun _ _ ↦ by simp [smul_add]).symm
+
+@[simp]
+theorem dpDerivation_smul (c : R) (f : M →ₗ[R] P) :
+    dpDerivation (c • f) = c • dpDerivation f :=
+  (eq_dpDerivation_iff.mpr fun _ _ ↦ by simp [smul_comm c]).symm
 
 /-- The divided-power derivation along `f` vanishes on the image of `Γ_R(K)` under a linear map
 `g : K →ₗ[R] M` killed by `f`. -/
@@ -277,6 +319,16 @@ theorem dpDifferential_dp_zero (m : M) : dpDifferential R M (dp R 0 m) = 0 :=
 theorem dpDifferential_embed (m : M) : dpDifferential R M (embed R M m) = 1 ⊗ₜ m :=
   dpDerivation_embed _ m
 
+/-- A derivation is the universal divided-power derivation exactly when it sends every
+`dp R (n + 1) m` to `dp R n m ⊗ₜ m`. -/
+theorem eq_dpDifferential_iff
+    {D : Derivation R (DividedPowerAlgebra R M) (DividedPowerAlgebra R M ⊗[R] M)} :
+    D = dpDifferential R M ↔ ∀ n m, D (dp R (n + 1) m) = dp R n m ⊗ₜ m := by
+  refine ⟨fun h n m ↦ by rw [h, dpDifferential_dp_succ], fun h ↦ derivation_ext fun n m ↦ ?_⟩
+  cases n with
+  | zero => simp [dp_zero]
+  | succ n => rw [h, dpDifferential_dp_succ]
+
 end DividedPowerAlgebra
 
 namespace LinearMap
@@ -287,13 +339,21 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   {P : Type*} [AddCommMonoid P] [Module (DividedPowerAlgebra R M) P] [Module R P]
   [IsScalarTower R (DividedPowerAlgebra R M) P]
 
+/-- Post-composing a divided-power derivation with a `Γ_R(M)`-linear map `φ` gives the
+divided-power derivation along the composite of `φ` with `f`. -/
+@[simp]
+theorem compDer_dpDerivation {Q : Type*} [AddCommMonoid Q] [Module (DividedPowerAlgebra R M) Q]
+    [Module R Q] [IsScalarTower R (DividedPowerAlgebra R M) Q]
+    (φ : P →ₗ[DividedPowerAlgebra R M] Q) (f : M →ₗ[R] P) :
+    φ.compDer (dpDerivation f) = dpDerivation (φ.restrictScalars R ∘ₗ f) :=
+  eq_dpDerivation_iff.mpr fun n m ↦ by simp
+
 /-- Composing the universal divided-power derivation with a linear map
 `l : Γ_R(M) ⊗[R] M → P` gives the divided-power derivation along `m ↦ l (1 ⊗ₜ m)`. -/
 theorem compDer_dpDifferential (l : DividedPowerAlgebra R M ⊗[R] M →ₗ[DividedPowerAlgebra R M] P) :
     l.compDer (dpDifferential R M) =
       dpDerivation (l.restrictScalars R ∘ₗ TensorProduct.mk R (DividedPowerAlgebra R M) M 1) :=
-  eq_dpDerivation_iff.mpr fun n m ↦ by
-    simp [← map_smul, TensorProduct.smul_tmul']
+  compDer_dpDerivation l _
 
 /-- Every divided-power derivation factors through the universal one: `dpDerivation f` is the
 composite of `dpDifferential R M` with the `Γ_R(M)`-linear extension of `f`. -/
