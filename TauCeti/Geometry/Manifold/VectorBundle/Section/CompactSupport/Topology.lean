@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
 import TauCeti.Analysis.Distribution.TestFunction.WeakWhitney
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
+import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
 
 /-!
 # The fixed-compact inductive topology on bundle tests
@@ -35,11 +36,12 @@ transition matrix, and both operations are continuous in the weak Whitney topolo
 functions (`Bundle.Trivialization.continuous_frameCoordinates_chartTestSection_ofSupportedIn`).
 
 Each fixed-support stage is closed in the compact derivative topology of a covering frame system
-(`ContMDiffSection.isClosed_supportedIn`), being cut out by the vanishing of the continuous point
-evaluations off the support set. The test topology is Hausdorff for a covering frame system, is
-independent of that frame cover, and on a compact base agrees with the compact derivative
-topology on all sections. In particular, taking the final topology does not discard the section
-values. Convergence in a single fixed-support stage implies convergence in the test topology.
+(`ContMDiffSection.isClosed_supportedIn`), being the closed submodule of sections vanishing off the
+support set (`ContMDiffSection.isClosed_vanishingOn`). The test topology is Hausdorff for a
+covering frame system, is independent of that frame cover, and on a compact base agrees with the
+compact derivative topology on all sections. In particular, taking the final topology does not
+discard the section values. Convergence in a single fixed-support stage implies convergence in the
+test topology.
 
 We reuse `TauCeti.finalLocallyConvexTopology`, rather than the final topology of topological
 spaces, so the test topology is a locally convex vector topology. No completeness or strict
@@ -76,16 +78,11 @@ theorem isClosed_supportedIn (hcover : ∀ x, ∃ i, x ∈ U i) {K : Set M} (hK 
     let _ := frameTopology (I := I) (n := n) e U hU
     IsClosed (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) := by
   let _ := frameTopology (I := I) (n := n) e U hU
-  have h : (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) =
-      ⋂ x ∈ Kᶜ, {s : Cₛ^n⟮I; F, V⟯ | s x = 0} := by
+  have h : (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) = vanishingOn I F n V Kᶜ := by
     ext s
-    simp [tsupport_subset_iff hK]
+    simp [mem_vanishingOn, tsupport_subset_iff hK]
   rw [h]
-  refine isClosed_biInter fun x _ ↦ ?_
-  -- The fibre `V x` is Hausdorff, being linearly homeomorphic to the model fibre.
-  have : T2Space (V x) := ((trivializationAt F V x).continuousLinearEquivAt 𝕜 x
-    (FiberBundle.mem_baseSet_trivializationAt' x)).toHomeomorph.isEmbedding.t2Space
-  exact isClosed_eq (continuous_eval_const e U hU hcover x) continuous_const
+  exact isClosed_vanishingOn e U hU hcover Kᶜ
 
 end ClosedStage
 
