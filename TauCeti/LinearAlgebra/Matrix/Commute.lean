@@ -140,7 +140,10 @@ theorem eq_scalar_add_smul_of_commute_fin_two {u : R} (hu : u * M 1 0 = 1) (h : 
     N = Matrix.scalar (Fin 2) (N 0 0 - u * N 1 0 * M 0 0) + (u * N 1 0) • M := by
   obtain ⟨h1, -, h3⟩ := commute_fin_two_iff_entries.mp h
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.scalar_apply]
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, scalar_apply, Matrix.add_apply, ne_eq,
+      zero_ne_one, one_ne_zero, not_false_eq_true, diagonal_apply_eq, diagonal_apply_ne,
+      Matrix.smul_apply, smul_eq_mul, zero_add, sub_add_cancel]
   · linear_combination (-N 0 1) * hu - u * h1
   · linear_combination (-N 1 0) * hu
   · linear_combination (N 0 0 - N 1 1) * hu - u * h3

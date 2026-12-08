@@ -110,7 +110,7 @@ private theorem toMatrix_mulLeft_add_mul
       x • LinearMap.id + y • LinearMap.mulLeft ℝ α := by
     ext v
     simp [add_mul, mul_assoc, Complex.real_smul]
-  rw [hl, map_add, map_smul, map_smul, LinearMap.toMatrix_id, ← hA, pencil,
+  rw [hl, map_add, map_smul, map_smul, LinearMap.toMatrix_id, ← hA, pencil_def,
     Matrix.smul_one_eq_diagonal, Matrix.scalar_apply]
 
 /-- The coefficient matrix of the tautological representation in the basis `b`, as the rational
@@ -121,17 +121,17 @@ private theorem commute_map_genericMatrix_rationalCoordinateMap
     Commute (A.map (algebraMap ℚ S))
       ((genericMatrix ℚ 2).map (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom) := by
   let := tautologicalComodule
-  have hc : (genericMatrix ℚ 2).map (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom =
-      Comodule.coefficientMatrix (C := S) b := by
-    ext i j
-    simp only [Matrix.map_apply, RingHom.toRatAlgHom_apply]
-    exact rationalCoordinateMap_comoduleDeligneHom_genericMatrix b i j
-  have hA' : A.map (algebraMap ℚ S) =
-      (LinearMap.toMatrix b b (LinearMap.mulLeft ℝ α)).map (algebraMap ℝ S) := by
-    rw [← hA, Matrix.map_map, IsScalarTower.algebraMap_eq ℚ ℝ S, RingHom.coe_comp]
-  rw [hc, hA', Commute, SemiconjBy]
-  exact ((Module.Basis.map_coact_iff_coefficientMatrix _ _ _).mp
-    (map_mulLeft_comp_tautologicalComodule_coact α)).symm
+  -- the rational coordinate map kills the centralizer ideal, which contains the Mumford–Tate ideal
+  have h := (centralizerHopfIdeal_le_ker_iff_commute _
+    (toConv (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom)).mp fun x hx ↦ by
+      rw [RingHom.mem_ker, ofConv_toConv, RingHom.toRatAlgHom_apply, rationalCoordinateMap_apply]
+      exact mem_rationalCoordinateKernel.mp
+        (mumfordTateHopfIdeal_toIdeal_le_rationalCoordinateKernel _
+          (centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom b _
+            (map_mulLeft_comp_tautologicalComodule_coact α) A hA hx))
+  rw [LinearEquiv.apply_symm_apply, pointsMulEquiv_apply,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
+  exact h.symm
 
 /-- A polynomial killed by the lift `ℚ[x, y] → O(S)` of the coefficient matrix vanishes at every
 nonzero real point `(x₀, y₀)`: there it is the value of the real point `x₀ + y₀ α` of `S`. -/
@@ -155,10 +155,9 @@ private theorem aeval_eq_zero_of_aeval_pencilCoord_eq_zero (hα : α.im ≠ 0)
     have hc : ((genericMatrix ℚ 2).map
         (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom).map
           (g.ofConv.restrictScalars ℚ) =
-        (Comodule.coefficientMatrix (C := S) b).map g.ofConv := by
-      ext i j
-      simp only [Matrix.map_apply, AlgHom.restrictScalars_apply, RingHom.toRatAlgHom_apply]
-      rw [rationalCoordinateMap_comoduleDeligneHom_genericMatrix]
+        (Comodule.coefficientMatrix (C := S) b).map g.ofConv :=
+      congrArg (Matrix.map · g.ofConv)
+        (map_genericMatrix_rationalCoordinateMap_comoduleDeligneHom b)
     rw [map_pencilCoord, hc, map_coefficientMatrix_realPoint, Units.val_mk0,
       toMatrix_mulLeft_add_mul b hA, pencilCoord_pencil A (apply_one_zero_ne_zero b hα hA)]
   have h := congrArg (g.ofConv.restrictScalars ℚ) hp

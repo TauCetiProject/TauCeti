@@ -39,7 +39,7 @@ the kernel of this point is the Hopf ideal of the centralizer of `A`.
   centralizer of `A` in `GL₂`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -53,6 +53,17 @@ variable {k : Type*} [Field k] (A : Matrix (Fin 2) (Fin 2) k) {R R' : Type*} [Co
 /-- The matrix `x • 1 + y • A` over a `k`-algebra. -/
 def pencil (x y : R) : Matrix (Fin 2) (Fin 2) R :=
   Matrix.scalar (Fin 2) x + y • A.map (algebraMap k R)
+
+/-- Unfolding `pencil`: it is the matrix `x • 1 + y • A`. -/
+theorem pencil_def (x y : R) :
+    pencil A x y = Matrix.scalar (Fin 2) x + y • A.map (algebraMap k R) := by
+  rw [pencil]
+
+/-- The entries of `x • 1 + y • A`. -/
+@[simp]
+theorem pencil_apply (x y : R) (i j : Fin 2) :
+    pencil A x y i j = (if i = j then x else 0) + y * algebraMap k R (A i j) := by
+  simp [pencil_def, Matrix.scalar_apply, Matrix.diagonal_apply]
 
 /-- Algebra maps commute with forming `x • 1 + y • A`. -/
 theorem map_pencil (f : R →ₐ[k] R') (x y : R) :
@@ -90,7 +101,10 @@ theorem pencilCoord_pencil (hA : A 1 0 ≠ 0) (v : Fin 2 → R) :
   have h : algebraMap k R (A 1 0)⁻¹ * algebraMap k R (A 1 0) = 1 := by
     rw [← map_mul, inv_mul_cancel₀ hA, map_one]
   ext l
-  fin_cases l <;> simp [pencilCoord, pencil, Matrix.scalar_apply]
+  fin_cases l <;>
+    simp only [pencilCoord, Fin.isValue, pencil_apply, ↓reduceIte, one_ne_zero, zero_add,
+      Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]
   · linear_combination (-(v 1 * algebraMap k R (A 0 0))) * h
   · linear_combination v 1 * h
 
@@ -118,6 +132,7 @@ def pencilPoint : coordinateHopfAlgebra k 2 →ₐ[k] PencilRing A :=
     (Matrix.GeneralLinearGroup.mk'' _ (isUnit_det_pencil A))).ofConv
 
 /-- The point `pencilPoint A` sends the generic matrix to `x • 1 + y • A`. -/
+@[simp]
 theorem map_genericMatrix_pencilPoint :
     (genericMatrix k 2).map (pencilPoint A) =
       pencil A (algebraMap (MvPolynomial (Fin 2) k) (PencilRing A) (MvPolynomial.X 0))
@@ -141,6 +156,7 @@ def pencilLift (hA : A 1 0 ≠ 0) (ψ : coordinateHopfAlgebra k 2 →ₐ[k] R)
       exact (isUnit_det_genericMatrix k 2).map ψ
 
 /-- The algebra map `pencilLift hA ψ hψ` evaluates a polynomial at the coordinates of `ψ`. -/
+@[simp]
 theorem pencilLift_algebraMap (hA : A 1 0 ≠ 0) (ψ : coordinateHopfAlgebra k 2 →ₐ[k] R)
     (hψ : Commute (A.map (algebraMap k R)) ((genericMatrix k 2).map ψ))
     (p : MvPolynomial (Fin 2) k) :
@@ -150,6 +166,7 @@ theorem pencilLift_algebraMap (hA : A 1 0 ≠ 0) (ψ : coordinateHopfAlgebra k 2
 
 /-- **The point `x • 1 + y • A` is universal among points commuting with `A`**: a point `ψ` of
 `GL₂` commuting with `A` is the composite of `pencilPoint A` with `pencilLift hA ψ hψ`. -/
+@[simp]
 theorem pencilLift_comp_pencilPoint (hA : A 1 0 ≠ 0) (ψ : coordinateHopfAlgebra k 2 →ₐ[k] R)
     (hψ : Commute (A.map (algebraMap k R)) ((genericMatrix k 2).map ψ)) :
     (pencilLift hA ψ hψ).comp (pencilPoint A) = ψ := by
