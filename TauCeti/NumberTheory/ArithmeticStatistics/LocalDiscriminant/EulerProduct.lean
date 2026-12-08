@@ -93,9 +93,10 @@ theorem monicLocalFactor_of_eq_two {n : ℕ} (hn : 2 ≤ n) {p : ℕ+} (hp : (p 
     monicProportion_one_eq_zero_of_eq_two hp, hp']
   norm_num
 
-/-- **The quadratic local factor at odd moduli.** For odd `p`, `λ₂(p) = 1 - 1/p²`: the
-discriminant of a monic quadratic modulo `p` is a unit with probability `1 - 1/p` and has
-valuation exactly one with probability `p⁻¹ (1 - 1/p)`. -/
+/-- **The quadratic local factor at odd moduli.** For odd `p`, `λ₂(p) = 1 - 1/p²`, since
+`ν₀(2, p) = 1 - 1/p` and `ν₁(2, p) = p⁻¹ (1 - 1/p)`. For an odd prime `p` these are the
+proportions of monic quadratics over `ℤ_p` whose discriminant is a unit and has valuation exactly
+one, respectively. -/
 theorem monicLocalFactor_quadratic_of_odd {p : ℕ+} (hodd : Odd (p : ℕ)) :
     monicLocalFactor 2 p = 1 - 1 / (p : ℝ) ^ 2 := by
   rw [monicLocalFactor_def, monicProportion_quadratic_eq_one_sub_one_div_div_pow hodd,
