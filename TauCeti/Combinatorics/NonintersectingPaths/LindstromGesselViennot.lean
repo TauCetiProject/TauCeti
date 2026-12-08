@@ -273,17 +273,15 @@ private theorem IsExchange.prod_weight [Fintype ι] [CommMonoid R] (w : ∀ {x y
   have hij : i ≠ j := hj.1.1.symm
   obtain ⟨hGi, hGj, hG⟩ :=
     update_update_apply F hij (⟨t, q₁.comp p₂⟩ : Σ s, Path (a s) (b i)) ⟨s, p₁.comp q₂⟩
-  have hj' : j ∈ (univ : Finset ι).erase i := mem_erase.2 ⟨hij.symm, mem_univ j⟩
-  rw [← mul_prod_erase _ _ (mem_univ i), ← mul_prod_erase _ _ hj',
-    ← mul_prod_erase _ (fun k ↦ (F k).2.weight w) (mem_univ i),
-    ← mul_prod_erase _ (fun k ↦ (F k).2.weight w) hj', ← mul_assoc, ← mul_assoc]
+  -- The two families agree away from `{i, j}`, and on `{i, j}` they use the same four pieces.
+  rw [← prod_mul_prod_compl {i, j}, ← prod_mul_prod_compl {i, j} fun k ↦ (F k).2.weight w]
   congr 1
-  · rw [hGi, hGj, hFi, hFj]
+  · rw [prod_pair hij, prod_pair hij, hGi, hGj, hFi, hFj]
     simp only [Path.weight_comp]
     ac_rfl
   · refine prod_congr rfl fun k hk ↦ ?_
-    obtain ⟨hkj, hk⟩ := mem_erase.1 hk
-    rw [hG k (mem_erase.1 hk).1 hkj]
+    simp only [mem_compl, mem_insert, mem_singleton, not_or] at hk
+    rw [hG k hk.1 hk.2]
 
 /-- The exchange of an intersecting family, chosen by `exists_isExchange`. -/
 private noncomputable def exchange [Finite ι] (F : ∀ k, Σ s, Path (a s) (b k))
@@ -345,8 +343,8 @@ private theorem sum_sign_smul_prod_weight_eq_zero [CommRing R] [Fintype ι] [Lin
       Equiv.ext fun k ↦ congrFun hsrc k
     have hw := hE.prod_weight w
     simp only [ofSigmaFamily] at hσ hw ⊢
-    rw [hw, hσ, Perm.sign_mul, Perm.sign_swap hij, mul_neg, mul_one, Units.neg_smul]
-    simp only [toSigmaFamily, add_neg_cancel]
+    rw [hw, hσ]
+    simp [Perm.sign_mul, Perm.sign_swap hij, toSigmaFamily]
   · intro x hx _ hfix
     obtain ⟨i, j, hij, hsrc⟩ := (isExchange_exchange (toSigmaFamily x) ((hmem x).1 hx)).exists_swap
     have h1 := congrArg (fun y : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k) ↦ y.1 i) hfix
@@ -367,6 +365,17 @@ private theorem sum_sign_smul_prod_weight_eq_zero [CommRing R] [Fintype ι] [Lin
       exact ofSigmaFamily_toSigmaFamily x hG
     exact key _ _ hback
 
+open Classical in
+/-- With finitely many families of paths, `disjointWeight` is the finite sum over the
+vertex-disjoint ones. -/
+private theorem disjointWeight_eq_sum_filter [AddCommMonoid R] [CommMonoid R] [Fintype ι]
+    (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) [Fintype (∀ k, Path (a k) (b k))] :
+    disjointWeight w a b =
+      ∑ P : ∀ k, Path (a k) (b k) with IsVertexDisjoint P, ∏ k, (P k).weight w := by
+  rw [disjointWeight_def, finsum_eq_sum_of_fintype]
+  exact (sum_subtype _ (fun P ↦ by simp)
+    fun P : ∀ k, Path (a k) (b k) ↦ ∏ k, (P k).weight w).symm
+
 /-- The Lindström–Gessel–Viennot lemma, for a linearly ordered index type. -/
 private theorem det_pathMatrix_of_linearOrder [CommRing R] [Fintype ι] [LinearOrder ι]
     (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) [∀ i j, Finite (Path (a i) (b j))] :
@@ -383,10 +392,8 @@ private theorem det_pathMatrix_of_linearOrder [CommRing R] [Fintype ι] [LinearO
       Perm.sign σ • disjointWeight w (a ∘ σ) b =
       ∑ P : ∀ k, Path (a (σ k)) (b k) with ¬IsVertexDisjoint P,
         Perm.sign σ • ∏ k, (P k).weight w := by
-    rw [Function.comp_def, disjointWeight_def, finsum_eq_sum_of_fintype,
-      ← sum_subtype (univ.filter fun P ↦ IsVertexDisjoint P) (fun P ↦ by simp)
-        (fun P : ∀ k, Path (a (σ k)) (b k) ↦ ∏ k, (P k).weight w), smul_sum,
-      ← sum_filter_add_sum_filter_not univ (fun P ↦ IsVertexDisjoint P), add_sub_cancel_left]
+    rw [Function.comp_def, disjointWeight_eq_sum_filter, smul_sum, sub_eq_iff_eq_add',
+      sum_filter_add_sum_filter_not]
   rw [hdet, ← sub_eq_zero, ← sum_sub_distrib, sum_congr rfl fun σ _ ↦ hrhs σ, sum_sigma']
   exact sum_sign_smul_prod_weight_eq_zero w
 
