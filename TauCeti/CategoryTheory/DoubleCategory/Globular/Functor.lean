@@ -134,39 +134,77 @@ variable (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁}
   {p p' : Edge H₁ a b} {q q' : Edge H₁ c d}
   {l l' : Edge V₁ a c} {r r' : Edge V₁ b d}
 
+/-- A strict double functor preserves pasting a globular cell above a square. -/
+@[simp]
+theorem map_prependTop (β : (⟨p'⟩ : D₁.HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (α : D₁.Cell p q l r) :
+    F.map (D₁.prependTop β α) =
+      D₂.prependTop ((F.horizontalGlobularFunctor a b).map β) (F.map α) := by
+  dsimp only [horizontalGlobularFunctor]
+  simp [prependTop_def]
+
+/-- A strict double functor preserves pasting a globular cell below a square. -/
+@[simp]
+theorem map_appendBottom (β : (⟨q⟩ : D₁.HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (α : D₁.Cell p q l r) :
+    F.map (D₁.appendBottom β α) =
+      D₂.appendBottom ((F.horizontalGlobularFunctor c d).map β) (F.map α) := by
+  dsimp only [horizontalGlobularFunctor]
+  simp [appendBottom_def]
+
+/-- A strict double functor preserves pasting a globular cell to the left of a square. -/
+@[simp]
+theorem map_prependLeft (β : (⟨l'⟩ : D₁.VerticalGlobular a c) ⟶ ⟨l⟩)
+    (α : D₁.Cell p q l r) :
+    F.map (D₁.prependLeft β α) =
+      D₂.prependLeft ((F.verticalGlobularFunctor a c).map β) (F.map α) := by
+  rw [D₁.prependLeft_eq_transpose_prependTop]
+  -- The target globular functor's endpoints reduce through transposition.
+  erw [D₂.prependLeft_eq_transpose_prependTop]
+  exact F.transpose.map_prependTop β α
+
+/-- A strict double functor preserves pasting a globular cell to the right of a square. -/
+@[simp]
+theorem map_appendRight (β : (⟨r⟩ : D₁.VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (α : D₁.Cell p q l r) :
+    F.map (D₁.appendRight β α) =
+      D₂.appendRight ((F.verticalGlobularFunctor b d).map β) (F.map α) := by
+  rw [D₁.appendRight_eq_transpose_appendBottom]
+  -- The target globular functor's endpoints reduce through transposition.
+  erw [D₂.appendRight_eq_transpose_appendBottom]
+  exact F.transpose.map_appendBottom β α
+
 /-- Mapping a square commutes with changing its top boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeTop (e : D₁.HorizontalIso p p') (α : D₁.Cell p q l r) :
     F.map (D₁.changeTop e α) =
       D₂.changeTop ((F.horizontalGlobularFunctor a b).mapIso e) (F.map α) := by
-  dsimp only [horizontalGlobularFunctor, Functor.mapIso]
-  simp [changeTop_def]
+  rw [← D₁.prependTop_inv e, F.map_prependTop]
+  exact D₂.prependTop_inv ((F.horizontalGlobularFunctor a b).mapIso e) (F.map α)
 
 /-- Mapping a square commutes with changing its bottom boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeBottom (e : D₁.HorizontalIso q q') (α : D₁.Cell p q l r) :
     F.map (D₁.changeBottom e α) =
       D₂.changeBottom ((F.horizontalGlobularFunctor c d).mapIso e) (F.map α) := by
-  dsimp only [horizontalGlobularFunctor, Functor.mapIso]
-  simp [changeBottom_def]
+  rw [← D₁.appendBottom_hom e, F.map_appendBottom]
+  exact D₂.appendBottom_hom ((F.horizontalGlobularFunctor c d).mapIso e) (F.map α)
 
 /-- Mapping a square commutes with changing its left boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeLeft (e : D₁.VerticalIso l l') (α : D₁.Cell p q l r) :
     F.map (D₁.changeLeft e α) =
       D₂.changeLeft ((F.verticalGlobularFunctor a c).mapIso e) (F.map α) := by
-  rw [D₁.changeLeft_eq_transpose_changeTop]
-  erw [D₂.changeLeft_eq_transpose_changeTop]
-  exact F.transpose.map_changeTop e α
+  rw [← D₁.prependLeft_inv e, F.map_prependLeft]
+  exact D₂.prependLeft_inv ((F.verticalGlobularFunctor a c).mapIso e) (F.map α)
 
 /-- Mapping a square commutes with changing its right boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeRight (e : D₁.VerticalIso r r') (α : D₁.Cell p q l r) :
     F.map (D₁.changeRight e α) =
       D₂.changeRight ((F.verticalGlobularFunctor b d).mapIso e) (F.map α) := by
-  rw [D₁.changeRight_eq_transpose_changeBottom]
-  erw [D₂.changeRight_eq_transpose_changeBottom]
-  exact F.transpose.map_changeBottom e α
+  rw [← D₁.appendRight_hom e, F.map_appendRight]
+  exact D₂.appendRight_hom ((F.verticalGlobularFunctor b d).mapIso e) (F.map α)
 
 end BoundaryChange
 
