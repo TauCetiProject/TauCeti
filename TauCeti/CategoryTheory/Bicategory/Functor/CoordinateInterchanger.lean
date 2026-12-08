@@ -65,7 +65,7 @@ theorem coordinateInterchanger_inv (F : Pseudofunctor (B × D) C)
         F.map₂ (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm).inv ≫
           (F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d)) ((f, 𝟙 d) : (a, d) ⟶ (b, d))).hom := by
   unfold coordinateInterchanger
-  simp only [Iso.trans_inv, Iso.symm_inv, Category.assoc]
+  simp only [Iso.trans_inv, Iso.symm_inv, PrelaxFunctor.map₂Iso_inv, Category.assoc]
 
 /-- Naturality of coordinate interchange in the first factor's 2-cell. -/
 @[reassoc]
@@ -83,8 +83,8 @@ theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
   apply (cancel_mono (F.mapComp ((f', 𝟙 c) : (a, c) ⟶ (b, c))
     ((𝟙 b, g) : (b, c) ⟶ (b, d))).inv).1
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
-    Category.comp_id, Category.id_comp]
-  rw [← F.map₂_whisker_right, ← F.map₂_whisker_left,
+    Category.comp_id]
+  rw [← F.map₂_whisker_right, ← F.map₂_whisker_left_assoc,
     ← F.map₂_comp, ← F.map₂_comp]
   congr 1
   apply Prod.ext <;>
@@ -107,8 +107,8 @@ theorem coordinateInterchanger_naturality_right (F : Pseudofunctor (B × D) C)
   apply (cancel_mono (F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c))
     ((𝟙 b, g') : (b, c) ⟶ (b, d))).inv).1
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
-    Category.comp_id, Category.id_comp]
-  rw [← F.map₂_whisker_left, ← F.map₂_whisker_right,
+    Category.comp_id]
+  rw [← F.map₂_whisker_left, ← F.map₂_whisker_right_assoc,
     ← F.map₂_comp, ← F.map₂_comp]
   congr 1
   apply Prod.ext <;>
@@ -127,7 +127,9 @@ theorem comp_coordinateInterchanger {E : Type u₄} [Bicategory.{w₄, v₄} E]
             (F.map ((𝟙 b, g) : (b, c) ⟶ (b, d))) := by
   let l := F.mapComp ((𝟙 a, g) : (a, c) ⟶ (a, d)) ((f, 𝟙 d) : (a, d) ⟶ (b, d))
   let r := F.mapComp ((f, 𝟙 c) : (a, c) ⟶ (b, c)) ((𝟙 b, g) : (b, c) ⟶ (b, d))
-  let k := F.map₂Iso (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm)
+  let k := F.map₂Iso (a := (a, c)) (b := (b, d))
+    (f := (𝟙 a ≫ f, g ≫ 𝟙 d)) (g := (f ≫ 𝟙 b, 𝟙 c ≫ g))
+    (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm)
   let hl := H.mapComp (F.map ((𝟙 a, g) : (a, c) ⟶ (a, d)))
     (F.map ((f, 𝟙 d) : (a, d) ⟶ (b, d)))
   let hr := H.mapComp (F.map ((f, 𝟙 c) : (a, c) ⟶ (b, c)))
