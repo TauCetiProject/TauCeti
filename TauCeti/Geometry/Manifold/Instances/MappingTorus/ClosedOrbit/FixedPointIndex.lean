@@ -63,8 +63,9 @@ period up to a common cutoff of nondegeneracy
 (`TauCeti.SmoothMappingTorus.orbitZeta_symm_congrDiffeotopy_eq_orbitZeta_symm_congrDiffeotopy`,
 `TauCeti.SmoothMappingTorus.`
 `orbitZeta_symm_congrDiffeotopy_sub_orbitZeta_symm_congrDiffeotopy_mem_periodFiltration`). When
-`H₁(Y_φ; ℤ)` has torsion, the specialization forgets the torsion parts of the classes, and these
-results say nothing about them.
+the time period is not injective, the specialization forgets the components of the classes in its
+kernel, the image of the fibre `H₁(M; ℤ) / (1 - φ_*)`: torsion classes, and also free classes when
+`b₁(Y_φ) > 1`, as for the identity of a torus. These results say nothing about those components.
 
 The fixed-point index zeta function `ContinuousMap.fixedPointIndexZeta` is defined for every
 continuous map and needs no product over primitive periodic orbits, so it is the extension of the
