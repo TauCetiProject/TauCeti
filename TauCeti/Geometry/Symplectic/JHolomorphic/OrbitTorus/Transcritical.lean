@@ -18,9 +18,9 @@ map `Q` gives an orbit torus `S¹ × γ` in `S¹ × Y_φ`, with the four-twist s
 `sgn det (1 - Q)` on the trivial character and `sgn det (1 + Q)` on the character nontrivial on
 `γ` only. Taubes's count of embedded tori is invariant under the bifurcations of a generic path.
 This file treats the *transcritical resonance* of period `m ≥ 2`
-(`ContinuousMap.Homotopy.IsTranscritical`): an orbit of period `m` crosses an elliptic fixed point
-whose return map passes through a primitive `m`-th root of unity, as happens generically for
-`m = 3`. As in
+(`ContinuousMap.Homotopy.IsTranscritical`): an orbit of period `m` crosses a fixed point whose
+return map passes through a primitive `m`-th root of unity (an elliptic fixed point when `m ≥ 3`),
+as happens generically for `m = 3`. As in
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.PeriodDoubling`, it assumes the
 finite-dimensional reduction that identifies the tori near the bifurcation with the fixed points of
 the plane return maps (not formalized here): the weights of the tori are hypotheses, required to be
@@ -29,15 +29,18 @@ the labels that the return maps prescribe.
 The fixed-point index of the `m`-th iterate gives `sgn det (1 - Q₁) = sgn det (1 - Q₀)` for the
 return maps `Q₀` and `Q₁` of the orbit before and after the crossing
 (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_eq`). The index does not see the signs of
-`det (1 + Q)`. They are positive on both sides close to the bifurcation: there `Q` is close to
-`Pᵐ` for a return map `P` of the fixed point with eigenvalues primitive `m`-th roots of unity,
-so `Pᵐ = 1`, and `det (1 + Q) > 0` for every `Q` close to the identity
-(`Matrix.eventually_det_one_add_pos`). The torus of the orbit therefore keeps all four of its
-labels, and the weighted count is unchanged when it is replaced by the torus of the orbit after the
-crossing (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`). The torus of the
-fixed point is not treated here: the index only shows that the fixed point keeps the sign of
-`det (1 - Pᵐ)` (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_eq`). Generically it
-stays elliptic, of label `(+, 0)` and local series `1 / (1 - t)`, but this is not formalized here.
+`det (1 + Q)`; they enter as hypotheses. For `m ≥ 3` they are positive on both sides close to
+the bifurcation: there `Q` is close to `Pᵐ` for a return map `P` of the fixed point whose
+eigenvalues are two distinct conjugate primitive `m`-th roots of unity, so `P` is diagonalizable
+over `ℂ` and `Pᵐ = 1`, and `det (1 + Q) > 0` for every `Q` close to the identity
+(`Matrix.eventually_det_one_add_pos`). This heuristic does not cover `m = 2`, where the
+eigenvalue `-1` of `P` may sit in a Jordan block. With these hypotheses the torus of the orbit
+keeps all four of its labels, and the weighted count is unchanged when it is replaced by the torus
+of the orbit after the crossing (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`).
+The torus of the fixed point is not treated here: the index only shows that the fixed point keeps
+the sign of `det (1 - Pᵐ)` (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_eq`).
+For `m ≥ 3` it generically stays elliptic, of label `(+, 0)` and local series `1 / (1 - t)`, but
+this is not formalized here.
 For instance, at `m = 3` a positive hyperbolic orbit, of label `(-, 0)` and local series `1 - t`,
 passes through an elliptic fixed point and remains positive hyperbolic.
 

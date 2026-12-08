@@ -389,8 +389,8 @@ theorem configurationCount_image_equiv (σ : ι ≃ ι)
       exact ((hr c (hS hc) d (hS hd) hcd').2 ⟨h hc hd hcd', h hd hc hcd'.symm⟩).1
   -- Relabeling a configuration relabels its support.
   have hsupp' (τ : ι ≃ ι) (l : ι →₀ ℕ) :
-      (↑(Finsupp.equivMapDomain τ l).support : Set ι) = τ '' l.support :=
-    Finset.coe_map τ.toEmbedding l.support
+      (↑(Finsupp.equivMapDomain τ l).support : Set ι) = τ '' l.support := by
+    ext; simp [Equiv.image_eq_preimage_symm]
   have himage : compatibleConfigurations r cls (σ '' s) A =
       Finsupp.equivMapDomain σ '' compatibleConfigurations r cls s A := by
     ext l
