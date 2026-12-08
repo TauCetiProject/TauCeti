@@ -94,6 +94,12 @@ variable (A G) in
 abbrev ι : SmoothRep.{w} A G ⥤ Rep.{w} A G :=
   ObjectProperty.ι _
 
+/-- Forgetting smoothness preserves addition of morphisms. -/
+@[simp]
+theorem hom_add {V W : SmoothRep.{w} A G} (f g : V ⟶ W) :
+    (f + g).hom = f.hom + g.hom :=
+  (ι A G).map_add
+
 /-- A smooth representation `ρ`, bundled as an object of `SmoothRep A G`. -/
 abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ] :
     SmoothRep.{w} A G :=
@@ -125,6 +131,18 @@ instance isEquivalence_ι [DiscreteTopology G] : (ι.{w} A G).IsEquivalence wher
 end SmoothRep
 
 end Semiring
+
+namespace SmoothRep
+
+variable {A G} [CommSemiring A]
+
+/-- Forgetting smoothness preserves scalar multiplication of morphisms. -/
+@[simp]
+theorem hom_smul {V W : SmoothRep.{w} A G} (r : A) (f : V ⟶ W) :
+    (r • f).hom = r • f.hom :=
+  (ι A G).map_smul r f
+
+end SmoothRep
 
 /-! ### The smooth part -/
 

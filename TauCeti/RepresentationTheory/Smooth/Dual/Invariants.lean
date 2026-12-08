@@ -12,10 +12,11 @@ import TauCeti.RepresentationTheory.Dual
 /-!
 # Fixed vectors of the smooth dual
 
-Restriction of linear forms to fixed vectors commutes with intertwining maps for every subgroup.
 For a smooth representation and a compact open subgroup of invertible pro-order, restriction
 identifies the fixed smooth functionals with the algebraic dual of the fixed vectors. Its inverse
-extends a functional by precomposing with the averaging projector.
+extends a functional by precomposing with the averaging projector. This fixed-space dual
+equivalence commutes with smooth transposes for compact open subgroups of invertible pro-order.
+The general restriction square for every subgroup is proved in `RepresentationTheory.Dual`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
 at a prescribed compact open subgroup of invertible pro-order. For two smooth representations,

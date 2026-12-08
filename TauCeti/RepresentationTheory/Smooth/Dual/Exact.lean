@@ -13,15 +13,12 @@ public import TauCeti.RepresentationTheory.Smooth.Exact
 /-!
 # Exactness of the smooth dual
 
-The smooth dual carries a right exact pair to an exact pair over any commutative ring.
-Over a field, the smooth transpose of an injective intertwining map into a smooth representation
-is surjective when compact open subgroups of invertible pro-order are cofinal. Consequently,
-short exact sequences dualize to short exact sequences under these hypotheses.
-
-The prescribed-subgroup lifting theorems in `Smooth.Dual.Invariants` lift a fixed functional
-along an injective map into a smooth representation. Cofinality of compact open subgroups of
-invertible pro-order turns this local lifting into global surjectivity. The fixed-space dual
-comparison in that module commutes with intertwining maps.
+This file contains categorical short-exactness and `PreservesHomology` results for the smooth
+dual functor over a field, when compact open subgroups of invertible pro-order are cofinal.
+They combine `IntertwiningMap.smoothDualMap_exact_of_exact_of_surjective` from
+`Smooth.Dual.LeftExact` with `IntertwiningMap.smoothDualMap_surjective_of_injective` from
+`Smooth.Dual.Invariants`. The component theorems in those modules supply pair exactness and
+global smooth-transpose surjectivity, respectively.
 
 ## References
 

@@ -86,20 +86,16 @@ theorem smoothDualFunctor_map_unop_hom_hom {V W : SmoothRep.{max u w} A G} (f : 
 instance additive_smoothDualFunctor : (smoothDualFunctor.{w} A G).Additive where
   map_add := by
     intros
-    have hadd {X Y : SmoothRep.{max u w} A G} (f g : X ⟶ Y) :
-        (f + g).hom = f.hom + g.hom := (ι A G).map_add
     apply Quiver.Hom.unop_inj
     ext v l
-    simp [hadd, Rep.add_hom]
+    simp [hom_add, Rep.add_hom]
 
 /-- The smooth transpose preserves scalar multiplication of intertwining maps. -/
 instance linear_smoothDualFunctor : (smoothDualFunctor.{w} A G).Linear A where
   map_smul f r := by
-    have hsmul {X Y : SmoothRep.{max u w} A G} (f : X ⟶ Y) (r : A) :
-        (r • f).hom = r • f.hom := (ι A G).map_smul r f
     apply Quiver.Hom.unop_inj
     ext v l
-    simp [hsmul, Rep.smul_hom]
+    simp [hom_smul, Rep.smul_hom]
 
 variable (A G) in
 /-- **The smooth dual is adjoint to its opposite**: `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)` naturally in
