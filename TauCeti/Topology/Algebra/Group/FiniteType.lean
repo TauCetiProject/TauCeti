@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.Quotient.Translates
 
 /-!
 # Finite class sets of compact quotients
@@ -87,16 +88,6 @@ theorem exists_isCompact_mul_eq_univ_of_finite_doubleCoset (Γ K : Subgroup G)
   apply mem_iUnion.mpr
   refine ⟨DoubleCoset.mk Γ K g, ?_⟩
   exact ⟨_, mem_singleton _, k⁻¹, K.inv_mem hk, by rw [hout]; simp⟩
-
-/-- If the left `Γ`-translates of a compact set `C` cover `G`, then `G ⧸ Γ` is compact: it is the
-image of `C⁻¹`. -/
-theorem compactSpace_quotient_of_isCompact_mul_eq_univ (Γ : Subgroup G) {C : Set G}
-    (hC : IsCompact C) (hΓC : (Γ : Set G) * C = univ) : CompactSpace (G ⧸ Γ) := by
-  have hCΓ : C⁻¹ * (Γ : Set G) = univ := by
-    have hinv := congrArg (fun S : Set G ↦ S⁻¹) hΓC
-    simpa only [mul_inv_rev, inv_coe_set, inv_univ] using hinv
-  have himage := QuotientGroup.image_mk_eq_univ_iff.mpr hCΓ
-  exact isCompact_univ_iff.mp (himage ▸ hC.inv.image QuotientGroup.continuous_mk)
 
 /-- For a compact subgroup `K`, finiteness of `Γ \ G / K` implies compactness of `G ⧸ Γ`. -/
 theorem compactSpace_quotient_of_finite_doubleCoset

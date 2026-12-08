@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!

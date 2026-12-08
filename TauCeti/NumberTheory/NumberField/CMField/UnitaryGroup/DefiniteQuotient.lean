@@ -12,9 +12,9 @@ public import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Group.Quotient.Translates
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -35,10 +35,8 @@ isometry, up to a compact set.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_norm_traceCoords_sq_le`: for signs
-  `(1, …, 1)`, `Λ_V` contains a basis of `E^n` with squared trace lengths at most
-  `[E : ℚ] · n² · |disc E|^(2/[E : ℚ])`.
-* `TauCeti.FramedHermitianSpace.exists_finite_forall_exists_gram_mem`: these bases have finitely
+* `TauCeti.FramedHermitianSpace.exists_finite_forall_exists_gram_mem`: the short bases of
+  `TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_norm_traceCoords_sq_le` have finitely
   many Gram matrices.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_finiteRationalPoints_mul_eq_univ` and
   `TauCeti.FramedHermitianSpace.exists_isCompact_rationalPoints_mul_eq_univ`: some compact set
@@ -77,19 +75,6 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
 /-! ### Short bases and their Gram matrices -/
-
-/-- **Short bases of definite lattices.** For a space of signs `(1, …, 1)`, `Λ_V` contains a basis
-of `E^n` whose vectors have squared trace length at most `[E : ℚ] · k² · (|disc E|²)^(1/[E : ℚ])`,
-`k` the rank. -/
-theorem exists_basis_mem_lattice_norm_traceCoords_sq_le
-    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
-    ∃ b : Basis ι E (ι → E), ∀ i, b i ∈ V.lattice ∧ ‖V.traceCoords (b i)‖ ^ 2 ≤
-      (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 *
-        (((discr E).natAbs : ℝ) ^ 2) ^ ((finrank ℚ E : ℝ)⁻¹) := by
-  -- `Λ_V` contains its hermitian dual, so the dual index is `1`.
-  have h := V.exists_basis_traceCoords_sq_le_discr_relIndex V.lattice
-  rwa [AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono V.gramDual_lattice_le),
-    Nat.cast_one, mul_one] at h
 
 /-- **Short bases have finitely many Gram matrices.** There is a finite set `S` of matrices over
 `E` such that every space `W` of signs `(1, …, 1)` has an invertible `Y` whose columns lie in
