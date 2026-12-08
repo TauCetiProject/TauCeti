@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.LinearMap.GroupInverse
+public import TauCeti.LinearAlgebra.End.GroupInverse
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
