@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.Tactic.Lift
 public import TauCeti.GroupTheory.Presentation.Relator
 
 /-!
@@ -28,13 +26,18 @@ and the two agree in every group and along every homomorphism.
 Registers are numbered from zero in the order of insertion. An instruction can refer only to
 earlier registers, so forward and out-of-range references cannot be written. Products are taken in
 the order indicated: `.mul i j` is the value of register `i` times the value of register `j`.
+A register given by a literal number is read with `StraightLineProgram.eval_snoc_apply` and
+`StraightLineProgram.expand_snoc_apply`.
 
 Evaluation and expansion are two instances of one interpretation, `StraightLineProgram.fold`,
 which reads a program in any type carrying a value for each generator, a binary operation and a
-unary operation. Its compatibility with maps preserving these, `StraightLineProgram.fold_hom`, is
-the single induction behind the comparison theorems.
+unary operation. `StraightLineProgram.fold_hom` transfers register values between two
+interpretations whose operations are preserved by a map.
 
-`TauCeti.NormalClosureProgram` is a different format: its registers are built from one
+The register format and its interpretation follow `TauCeti.NormalClosureProgram` and
+`TauCeti.NormalClosureProgram.eval`: a program is built by appending instructions, and
+`StraightLineProgram.fold` extends the tuple of earlier values with `Fin.snoc` in the same way.
+The instructions differ: the registers of a `TauCeti.NormalClosureProgram` are built from one
 distinguished element by products, inverses and conjugation by ambient words, and those words are
 not registers, so that every register stays in the normal closure of that element. A register of a
 straight-line program is an arbitrary word in the generators.
@@ -46,14 +49,15 @@ straight-line program is an arbitrary word in the generators.
 * `TauCeti.StraightLineProgram.fold`: the registers of a program interpreted in any type with
   interpretations of the generators, of products and of inverses.
 * `TauCeti.StraightLineProgram.eval`: the values of the registers under an assignment of the
-  generators to a group.
+  generators to a type with a multiplication and an inversion, such as a group.
 * `TauCeti.StraightLineProgram.expand`: the words denoted by the registers.
 
 ## Main results
 
 * `TauCeti.StraightLineProgram.eval_expand`: the value of the expansion of a register is the value
   of the register.
-* `TauCeti.StraightLineProgram.map_eval`: evaluation commutes with group homomorphisms.
+* `TauCeti.StraightLineProgram.map_eval`: evaluation commutes with monoid homomorphisms from a
+  group, in particular with group homomorphisms.
 * `TauCeti.StraightLineProgram.toFreeGroup_expand`: the free-group element denoted by the
   expansion of a register is its value at the free generators.
 * `TauCeti.StraightLineProgram.eval_mem_closure`: every register value lies in the subgroup
@@ -136,7 +140,7 @@ inductive StraightLineProgram (α : Type*) : ℕ → Type _ where
 
 namespace StraightLineProgram
 
-variable {α β γ G H : Type*} [Group G] [Group H] {n : ℕ}
+variable {α β γ G H : Type*} {n : ℕ}
 
 /-- Interpret all registers of a program in a type `β`, given the interpretations of the
 generators, of products and of inverses. Existing registers keep their numbers when an instruction
@@ -150,12 +154,36 @@ def fold (gen : α → β) (mul : β → β → β) (inv : β → β) :
 
 /-- Appending an instruction extends the tuple of interpreted registers by the interpretation of
 that instruction on the earlier ones. -/
-@[simp]
 theorem fold_snoc (gen : α → β) (mul : β → β → β) (inv : β → β) (p : StraightLineProgram α n)
     (s : StraightLineStep α n) :
     (p.snoc s).fold gen mul inv =
       Fin.snoc (p.fold gen mul inv) (s.fold gen mul inv (p.fold gen mul inv)) := by
   rfl
+
+/-- Appending an instruction leaves the interpretations of the earlier registers unchanged. -/
+@[simp]
+theorem fold_snoc_castSucc (gen : α → β) (mul : β → β → β) (inv : β → β)
+    (p : StraightLineProgram α n) (s : StraightLineStep α n) (i : Fin n) :
+    (p.snoc s).fold gen mul inv i.castSucc = p.fold gen mul inv i := by
+  rw [fold_snoc, Fin.snoc_castSucc]
+
+/-- The last register of an appended program is the interpretation of the appended instruction on
+the earlier registers. -/
+@[simp]
+theorem fold_snoc_last (gen : α → β) (mul : β → β → β) (inv : β → β)
+    (p : StraightLineProgram α n) (s : StraightLineStep α n) :
+    (p.snoc s).fold gen mul inv (Fin.last n) = s.fold gen mul inv (p.fold gen mul inv) := by
+  rw [fold_snoc, Fin.snoc_last]
+
+/-- The interpretation of an appended program at an arbitrary register, including a literal one:
+an earlier register keeps its interpretation, and the last one is the interpretation of the
+appended instruction on the earlier registers. -/
+theorem fold_snoc_apply (gen : α → β) (mul : β → β → β) (inv : β → β)
+    (p : StraightLineProgram α n) (s : StraightLineStep α n) (i : Fin (n + 1)) :
+    (p.snoc s).fold gen mul inv i =
+      if hi : (i : ℕ) < n then p.fold gen mul inv ⟨i, hi⟩
+      else s.fold gen mul inv (p.fold gen mul inv) := by
+  refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
 
 /-- A map that preserves the interpretations of generators, products and inverses commutes with
 the interpretation of a program, register by register. -/
@@ -171,14 +199,18 @@ theorem fold_hom (h : β → γ) {gen : α → β} {mul : β → β → β} {inv
   | snoc p s ih =>
     rw [fold_snoc, fold_snoc, Fin.comp_snoc, ih, StraightLineStep.fold_hom h hgen hmul hinv]
 
-/-- The values of all registers of a program under an assignment of the generators to a group.
-A multiplication instruction multiplies two earlier values and an inverse instruction inverts
-one, so no word is expanded. -/
+section Eval
+
+variable [Mul G] [Inv G]
+
+/-- The values of all registers of a program under an assignment of the generators to a type with
+a multiplication and an inversion, such as a group. A multiplication instruction multiplies two
+earlier values and an inverse instruction inverts one, so no word is expanded. -/
 def eval (p : StraightLineProgram α n) (f : α → G) : Fin n → G :=
   p.fold f (· * ·) (·⁻¹)
 
-/-- Evaluation is the interpretation of a program by the assignment, the multiplication and the
-inversion of the group, so `StraightLineProgram.fold_hom` applies to it. -/
+/-- Evaluation is the interpretation of a program in which a generator is read as its assigned
+value, a product as the multiplication of `G` and an inverse as the inversion of `G`. -/
 theorem eval_def (p : StraightLineProgram α n) (f : α → G) :
     p.eval f = p.fold f (· * ·) (·⁻¹) := by
   rfl
@@ -186,10 +218,33 @@ theorem eval_def (p : StraightLineProgram α n) (f : α → G) :
 /-- Appending an instruction extends the tuple of register values by the value of that
 instruction on the earlier ones: an assigned generator, a product of two earlier values, or the
 inverse of one. -/
-@[simp]
 theorem eval_snoc (p : StraightLineProgram α n) (s : StraightLineStep α n) (f : α → G) :
     (p.snoc s).eval f = Fin.snoc (p.eval f) (s.fold f (· * ·) (·⁻¹) (p.eval f)) := by
   rfl
+
+/-- Appending an instruction leaves the values of the earlier registers unchanged. -/
+@[simp]
+theorem eval_snoc_castSucc (p : StraightLineProgram α n) (s : StraightLineStep α n) (f : α → G)
+    (i : Fin n) : (p.snoc s).eval f i.castSucc = p.eval f i := by
+  rw [eval_snoc, Fin.snoc_castSucc]
+
+/-- The last register of an appended program holds the value of the appended instruction on the
+earlier registers. -/
+@[simp]
+theorem eval_snoc_last (p : StraightLineProgram α n) (s : StraightLineStep α n) (f : α → G) :
+    (p.snoc s).eval f (Fin.last n) = s.fold f (· * ·) (·⁻¹) (p.eval f) := by
+  rw [eval_snoc, Fin.snoc_last]
+
+/-- The value of an appended program at an arbitrary register, including a literal one: an
+earlier register keeps its value, and the last one is the value of the appended instruction on
+the earlier registers. -/
+theorem eval_snoc_apply (p : StraightLineProgram α n) (s : StraightLineStep α n) (f : α → G)
+    (i : Fin (n + 1)) :
+    (p.snoc s).eval f i =
+      if hi : (i : ℕ) < n then p.eval f ⟨i, hi⟩ else s.fold f (· * ·) (·⁻¹) (p.eval f) := by
+  simp only [eval_def, fold_snoc_apply]
+
+end Eval
 
 /-- The words denoted by the registers of a program: a generator instruction denotes its
 generator, and a multiplication or inverse instruction denotes the product or the inverse of the
@@ -198,17 +253,42 @@ so the expansion can be exponentially longer than the program. -/
 def expand (p : StraightLineProgram α n) : Fin n → Relator α :=
   p.fold .gen .mul .inv
 
-/-- Expansion is the interpretation of a program by the generator, product and inverse
-constructors of relator expressions, so `StraightLineProgram.fold_hom` applies to it. -/
+/-- Expansion is the interpretation of a program in which a generator, a product and an inverse
+are read as the corresponding constructors of relator expressions. -/
 theorem expand_def (p : StraightLineProgram α n) : p.expand = p.fold .gen .mul .inv := by
   rfl
 
 /-- Appending an instruction extends the tuple of expansions by the expression that instruction
 builds from the earlier ones. -/
-@[simp]
 theorem expand_snoc (p : StraightLineProgram α n) (s : StraightLineStep α n) :
     (p.snoc s).expand = Fin.snoc p.expand (s.fold .gen .mul .inv p.expand) := by
   rfl
+
+/-- Appending an instruction leaves the words of the earlier registers unchanged. -/
+@[simp]
+theorem expand_snoc_castSucc (p : StraightLineProgram α n) (s : StraightLineStep α n)
+    (i : Fin n) : (p.snoc s).expand i.castSucc = p.expand i := by
+  rw [expand_snoc, Fin.snoc_castSucc]
+
+/-- The word of the last register of an appended program is the expression that the appended
+instruction builds from the earlier words. -/
+@[simp]
+theorem expand_snoc_last (p : StraightLineProgram α n) (s : StraightLineStep α n) :
+    (p.snoc s).expand (Fin.last n) = s.fold .gen .mul .inv p.expand := by
+  rw [expand_snoc, Fin.snoc_last]
+
+/-- The expansion of an appended program at an arbitrary register, including a literal one: an
+earlier register keeps its word, and the last one is the expression that the appended instruction
+builds from the earlier words. -/
+theorem expand_snoc_apply (p : StraightLineProgram α n) (s : StraightLineStep α n)
+    (i : Fin (n + 1)) :
+    (p.snoc s).expand i =
+      if hi : (i : ℕ) < n then p.expand ⟨i, hi⟩ else s.fold .gen .mul .inv p.expand := by
+  simp only [expand_def, fold_snoc_apply]
+
+section Group
+
+variable [Group G]
 
 /-- **A straight-line program evaluates to the value of its expansion.**
 
@@ -217,24 +297,27 @@ right-hand side is computed from the values of the earlier registers and never f
 the left. -/
 @[simp]
 theorem eval_expand (p : StraightLineProgram α n) (f : α → G) (i : Fin n) :
-    (p.expand i).eval f = p.eval f i :=
-  (fold_hom (Relator.eval f) (Relator.eval_gen f) (Relator.eval_mul f) (Relator.eval_inv f)
-    p i).symm
+    (p.expand i).eval f = p.eval f i := by
+  rw [expand_def, eval_def]
+  exact (fold_hom (Relator.eval f) (Relator.eval_gen f) (Relator.eval_mul f)
+    (Relator.eval_inv f) p i).symm
 
-/-- Evaluation of a straight-line program commutes with group homomorphisms, register by
-register. -/
+/-- Evaluation of a straight-line program commutes with monoid homomorphisms from a group,
+register by register. -/
 @[simp]
-theorem map_eval {F : Type*} [FunLike F G H] [MonoidHomClass F G H] (φ : F)
+theorem map_eval [DivisionMonoid H] {F : Type*} [FunLike F G H] [MonoidHomClass F G H] (φ : F)
     (p : StraightLineProgram α n) (f : α → G) (i : Fin n) :
-    φ (p.eval f i) = p.eval (φ ∘ f) i :=
-  (fold_hom φ (fun _ ↦ rfl) (map_mul φ) (map_inv φ) p i).symm
+    φ (p.eval f i) = p.eval (φ ∘ f) i := by
+  rw [eval_def, eval_def]
+  exact (fold_hom φ (fun _ ↦ rfl) (map_mul φ) (map_inv φ) p i).symm
 
 /-- The free-group element denoted by the expansion of a register is the value of that register
 at the free generators. -/
 @[simp]
 theorem toFreeGroup_expand (p : StraightLineProgram α n) (i : Fin n) :
-    (p.expand i).toFreeGroup = p.eval FreeGroup.of i :=
-  (fold_hom Relator.toFreeGroup Relator.toFreeGroup_gen Relator.toFreeGroup_mul
+    (p.expand i).toFreeGroup = p.eval FreeGroup.of i := by
+  rw [expand_def, eval_def]
+  exact (fold_hom Relator.toFreeGroup Relator.toFreeGroup_gen Relator.toFreeGroup_mul
     Relator.toFreeGroup_inv p i).symm
 
 /-- Every register value lies in each subgroup containing the values of the generators. -/
@@ -249,6 +332,8 @@ program is therefore a witness that its values belong to a subgroup given by gen
 theorem eval_mem_closure (p : StraightLineProgram α n) (f : α → G) (i : Fin n) :
     p.eval f i ∈ Subgroup.closure (Set.range f) :=
   p.eval_mem f _ (fun a ↦ Subgroup.subset_closure (Set.mem_range_self a)) i
+
+end Group
 
 end StraightLineProgram
 

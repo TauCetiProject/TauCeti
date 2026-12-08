@@ -12,7 +12,8 @@ public import TauCeti.GroupTheory.Presentation.StraightLine
 
 Repeated squaring is the standard example of a word that is short as a straight-line program and
 long as a word: `k + 1` registers hold a generator and its first `k` iterated squares, and the
-last of them denotes a word with `2 ^ k` letters. Its value is computed with `k` multiplications.
+last of them denotes a word with `2 ^ k` letters. The program has `k` multiplication instructions,
+so evaluating each register once uses `k` multiplications in the group.
 
 A five-register program in two generators exercises all three instructions and a register that is
 used twice; its value and its expansion are computed at a literal register number.
@@ -34,7 +35,7 @@ def squaring : (k : ℕ) → StraightLineProgram Unit (k + 1)
 theorem eval_squaring_last (k : ℕ) (f : Unit → G) :
     (squaring k).eval f (Fin.last k) = f () ^ 2 ^ k := by
   induction k with
-  | zero => simp [squaring, Fin.snoc]
+  | zero => simp [squaring, StraightLineProgram.eval_snoc_apply]
   | succ k ih => simp [squaring, ih, ← pow_add, pow_succ, Nat.mul_two]
 
 /-- The word denoted by the last register of the squaring program has `2 ^ k` letters, while the
@@ -42,7 +43,7 @@ program has `k + 1` registers. -/
 theorem length_expand_squaring_last (k : ℕ) :
     ((squaring k).expand (Fin.last k)).length = 2 ^ k := by
   induction k with
-  | zero => simp [squaring, Fin.snoc]
+  | zero => simp [squaring, StraightLineProgram.expand_snoc_apply]
   | succ k ih => simp [squaring, ih, pow_succ, Nat.mul_two]
 
 /-- The registers `a`, `b`, `a * b`, `(a * b)⁻¹` and `(a * b)⁻¹ * (a * b)⁻¹` in two generators.
@@ -53,12 +54,12 @@ def inverseSquare : StraightLineProgram (Fin 2) 5 :=
 -- The value of the last register, in the order of multiplication of the group.
 example (f : Fin 2 → G) :
     inverseSquare.eval f 4 = (f 0 * f 1)⁻¹ * (f 0 * f 1)⁻¹ := by
-  simp [inverseSquare, Fin.snoc]
+  simp [inverseSquare, StraightLineProgram.eval_snoc_apply]
 
 -- The word of the last register repeats the word of the register it uses twice.
 example :
     inverseSquare.expand 4 =
       .mul (.inv (.mul (.gen 0) (.gen 1))) (.inv (.mul (.gen 0) (.gen 1))) := by
-  simp [inverseSquare, Fin.snoc]
+  simp [inverseSquare, StraightLineProgram.expand_snoc_apply]
 
 end TauCeti.Examples.StraightLine
