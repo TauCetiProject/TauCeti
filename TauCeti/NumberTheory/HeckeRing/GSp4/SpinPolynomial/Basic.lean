@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.BigOperators
 
+public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
+
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import TauCeti.Algebra.Polynomial.Reverse
 
-import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.LinearCombination
 
@@ -57,8 +59,8 @@ polynomial with `T₁` and `T₂` exchanged.
 
 ## Main results
 
-* `TauCeti.coeff_zero_gsp4SpinPolynomial` through `TauCeti.coeff_four_gsp4SpinPolynomial`: the
-  coefficients of `Q`; in particular `Q(0) = 1`.
+* `TauCeti.coeff_gsp4SpinPolynomial`, and `TauCeti.coeff_zero_gsp4SpinPolynomial` through
+  `TauCeti.coeff_four_gsp4SpinPolynomial`: the coefficients of `Q`; in particular `Q(0) = 1`.
 * `TauCeti.map_gsp4SpinPolynomial`, `TauCeti.map_gsp4DualSpinPolynomial`: compatibility with
   every ring homomorphism.
 * `TauCeti.reflect_gsp4SpinPolynomial`, `TauCeti.monic_reflect_gsp4SpinPolynomial` and
@@ -66,8 +68,12 @@ polynomial with `T₁` and `T₂` exchanged.
   term `q⁶ T₀²`.
 * `TauCeti.gsp4DualSpinPolynomial_eq_reflect`: `P` is the monic spin polynomial at the dual
   parameters.
+* `TauCeti.reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial` and
+  `TauCeti.gsp4DualSpinPolynomial_eq_glnHeckePolynomial`: both monic polynomials are `GL₄` Hecke
+  polynomials (`TauCeti.glnHeckePolynomial`).
 * `TauCeti.C_mul_gsp4DualSpinPolynomial` and `TauCeti.mul_coeff_gsp4DualSpinPolynomial`: the
-  scaled reciprocal identity, as polynomials and coefficientwise.
+  scaled reciprocal identity, as polynomials and coefficientwise, deduced from the `GL₄`
+  inversion formula `TauCeti.coeff_glnHeckePolynomial_sub_mul_coeff_zero`.
 * `TauCeti.gsp4DualSpinPolynomial_eq_prod`: if `Q⁺ = ∏ⱼ (X - ξⱼ)` with unit roots, then
   `P = ∏ⱼ (X - q³ / ξⱼ)`.
 
@@ -108,51 +114,48 @@ theorem gsp4SpinPolynomial_def :
         C (q ^ 6 * T₀ ^ 2) * X ^ 4 :=
   (rfl)
 
+/-- The coefficient of `X^n` in the spin polynomial, as a sum over its five monomials. -/
+theorem coeff_gsp4SpinPolynomial (n : ℕ) :
+    (gsp4SpinPolynomial q T₀ T₁ T₂).coeff n =
+      (if n = 0 then 1 else 0) - (if n = 1 then T₂ else 0) +
+        (if n = 2 then q * (T₁ + (q ^ 2 + 1) * T₀) else 0) -
+          (if n = 3 then q ^ 3 * T₂ * T₀ else 0) + (if n = 4 then q ^ 6 * T₀ ^ 2 else 0) := by
+  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
+    coeff_C_mul_X_pow]
+
 /-- The constant term of the spin polynomial is `1`. -/
 @[simp]
 theorem coeff_zero_gsp4SpinPolynomial : (gsp4SpinPolynomial q T₀ T₁ T₂).coeff 0 = 1 := by
-  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
-    coeff_C_mul_X_pow]
-  norm_num
+  simp [coeff_gsp4SpinPolynomial]
 
 /-- The linear coefficient of the spin polynomial is `-T₂`. -/
 @[simp]
 theorem coeff_one_gsp4SpinPolynomial : (gsp4SpinPolynomial q T₀ T₁ T₂).coeff 1 = -T₂ := by
-  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
-    coeff_C_mul_X_pow]
-  norm_num
+  simp [coeff_gsp4SpinPolynomial]
 
 /-- The quadratic coefficient of the spin polynomial is `q (T₁ + (q² + 1) T₀)`. -/
 @[simp]
 theorem coeff_two_gsp4SpinPolynomial :
     (gsp4SpinPolynomial q T₀ T₁ T₂).coeff 2 = q * (T₁ + (q ^ 2 + 1) * T₀) := by
-  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
-    coeff_C_mul_X_pow]
-  norm_num
+  simp [coeff_gsp4SpinPolynomial]
 
 /-- The cubic coefficient of the spin polynomial is `-q³ T₂ T₀`. -/
 @[simp]
 theorem coeff_three_gsp4SpinPolynomial :
     (gsp4SpinPolynomial q T₀ T₁ T₂).coeff 3 = -(q ^ 3 * T₂ * T₀) := by
-  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
-    coeff_C_mul_X_pow]
-  norm_num
+  simp [coeff_gsp4SpinPolynomial]
 
 /-- The quartic coefficient of the spin polynomial is `q⁶ T₀²`. -/
 @[simp]
 theorem coeff_four_gsp4SpinPolynomial :
     (gsp4SpinPolynomial q T₀ T₁ T₂).coeff 4 = q ^ 6 * T₀ ^ 2 := by
-  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
-    coeff_C_mul_X_pow]
-  norm_num
+  simp [coeff_gsp4SpinPolynomial]
 
 /-- The spin polynomial has no coefficients above degree four. -/
 theorem coeff_gsp4SpinPolynomial_of_lt {n : ℕ} (hn : 4 < n) :
     (gsp4SpinPolynomial q T₀ T₁ T₂).coeff n = 0 := by
-  simp only [gsp4SpinPolynomial_def, coeff_add, coeff_sub, coeff_one, coeff_C_mul_X,
-    coeff_C_mul_X_pow]
-  simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,
-    show n ≠ 4 by omega]
+  simp [coeff_gsp4SpinPolynomial, show n ≠ 0 by omega, show n ≠ 1 by omega,
+    show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega]
 
 /-- The spin polynomial has degree at most four. -/
 theorem natDegree_gsp4SpinPolynomial_le : (gsp4SpinPolynomial q T₀ T₁ T₂).natDegree ≤ 4 :=
@@ -179,6 +182,16 @@ theorem reflect_gsp4SpinPolynomial :
     mul_one, pow_one]
   rw [show q * (T₁ + (q ^ 2 + 1) * T₀) = q * T₁ + (q ^ 3 + q) * T₀ by noncomm_ring]
 
+/-- **The monic spin polynomial is a `GL₄` Hecke polynomial**, with the operators
+`1, T₂, T₁ + (q² + 1) T₀, T₂ T₀, T₀²`. -/
+theorem reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial :
+    (gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4 =
+      glnHeckePolynomial 4 q ![1, T₂, T₁ + (q ^ 2 + 1) * T₀, T₂ * T₀, T₀ ^ 2] := by
+  rw [reflect_gsp4SpinPolynomial, glnHeckePolynomial_def, Fin.sum_univ_five]
+  simp only [Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.reduceMod, Matrix.cons_val, Nat.choose,
+    Nat.reduceAdd, Nat.reduceSub, map_add, map_mul, map_pow, map_neg, map_one]
+  noncomm_ring
+
 /-- The coefficients of the monic spin polynomial are those of the spin polynomial in reverse
 order. -/
 theorem coeff_reflect_gsp4SpinPolynomial {i : ℕ} (hi : i ≤ 4) :
@@ -193,15 +206,15 @@ theorem coeff_zero_reflect_gsp4SpinPolynomial :
 
 /-- The monic spin polynomial has degree at most four. -/
 theorem natDegree_reflect_gsp4SpinPolynomial_le :
-    ((gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4).natDegree ≤ 4 :=
-  natDegree_reflect_le.trans (max_le le_rfl (natDegree_gsp4SpinPolynomial_le q T₀ T₁ T₂))
+    ((gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4).natDegree ≤ 4 := by
+  rw [reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial]
+  exact natDegree_glnHeckePolynomial_le q _
 
 /-- The reflection of the spin polynomial in degree four is monic, even in the zero ring. -/
 theorem monic_reflect_gsp4SpinPolynomial :
-    ((gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4).Monic :=
-  monic_of_natDegree_le_of_coeff_eq_one 4 (natDegree_reflect_gsp4SpinPolynomial_le q T₀ T₁ T₂)
-    (by rw [coeff_reflect_gsp4SpinPolynomial q T₀ T₁ T₂ le_rfl, Nat.sub_self,
-      coeff_zero_gsp4SpinPolynomial])
+    ((gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4).Monic := by
+  rw [reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial]
+  exact monic_glnHeckePolynomial rfl
 
 end Spin
 
@@ -239,6 +252,14 @@ theorem gsp4DualSpinPolynomial_eq_reflect :
   simp only [map_mul, map_pow]
   ring
 
+/-- **The dual spin polynomial is a `GL₄` Hecke polynomial**, with the operators
+`1, T₀⁻¹ T₂, T₀⁻² T₁ + (q² + 1) T₀⁻¹, T₀⁻¹ T₂ T₀⁻¹, T₀⁻²`. -/
+theorem gsp4DualSpinPolynomial_eq_glnHeckePolynomial :
+    gsp4DualSpinPolynomial q T₀ T₁ T₂ =
+      glnHeckePolynomial 4 q ![1, ↑T₀⁻¹ * T₂, (↑T₀⁻¹ : A) ^ 2 * T₁ + (q ^ 2 + 1) * ↑T₀⁻¹,
+        ↑T₀⁻¹ * T₂ * ↑T₀⁻¹, (↑T₀⁻¹ : A) ^ 2] := by
+  rw [gsp4DualSpinPolynomial_eq_reflect, reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial]
+
 /-- The constant term of the dual spin polynomial is `q⁶ T₀⁻²`. -/
 @[simp]
 theorem coeff_zero_gsp4DualSpinPolynomial :
@@ -269,19 +290,25 @@ polynomial `Q⁺`, is `q^(3 i)` times the coefficient of `X^i` in `Q⁺`. -/
 theorem mul_coeff_gsp4DualSpinPolynomial {i : ℕ} (hi : i ≤ 4) :
     q ^ 6 * (T₀ : A) ^ 2 * (gsp4DualSpinPolynomial q T₀ T₁ T₂).coeff (4 - i) =
       q ^ (3 * i) * ((gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4).coeff i := by
-  have h := T₀.mul_inv
-  rw [coeff_reflect_gsp4SpinPolynomial q T₀ T₁ T₂ hi, gsp4DualSpinPolynomial_def]
-  interval_cases i <;>
-    simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X_pow, coeff_C_mul_X, coeff_C,
-      coeff_zero_gsp4SpinPolynomial, coeff_one_gsp4SpinPolynomial, coeff_two_gsp4SpinPolynomial,
-      coeff_three_gsp4SpinPolynomial, coeff_four_gsp4SpinPolynomial, Nat.reduceSub,
-      Nat.reduceMul, Nat.reduceEqDiff, ↓reduceIte, mul_one, mul_zero, add_zero, sub_zero,
-      zero_sub, zero_add]
-  · ring
-  · linear_combination (-(q ^ 6 * T₀ * T₂)) * h
-  · linear_combination q ^ 6 * (q * T₁ + (q ^ 3 + q) * T₀) * (T₀ * ↑T₀⁻¹ + 1) * h
-  · linear_combination (-(q ^ 9 * T₂ * (T₀ * ↑T₀⁻¹ + 1))) * h
-  · linear_combination q ^ 12 * (T₀ * ↑T₀⁻¹ + 1) * h
+  -- This is the `GL₄` inversion formula: the dual operators `T'ⱼ` satisfy `T'ⱼ T₀² = T_{4-j}`.
+  have hinv : (↑T₀⁻¹ : A) * T₀ = 1 := T₀.inv_mul
+  have hinv2 : (↑T₀⁻¹ : A) ^ 2 * T₀ ^ 2 = 1 := by rw [← mul_pow, hinv, one_pow]
+  have hT' (j : Fin 5) :
+      ![1, ↑T₀⁻¹ * T₂, (↑T₀⁻¹ : A) ^ 2 * T₁ + (q ^ 2 + 1) * ↑T₀⁻¹, ↑T₀⁻¹ * T₂ * ↑T₀⁻¹,
+          (↑T₀⁻¹ : A) ^ 2] j * ![1, T₂, T₁ + (q ^ 2 + 1) * T₀, T₂ * T₀, (T₀ : A) ^ 2] (Fin.last 4) =
+        ![1, T₂, T₁ + (q ^ 2 + 1) * T₀, T₂ * T₀, (T₀ : A) ^ 2] j.rev := by
+    fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Fin.reduceLast,
+        Fin.rev_zero, Fin.reduceRev, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+        one_mul]
+    · linear_combination T₂ * (T₀ : A) * hinv
+    · linear_combination T₁ * hinv2 + (q ^ 2 + 1) * (T₀ : A) * hinv
+    · linear_combination T₂ * hinv2
+    · exact hinv2
+  have h := coeff_glnHeckePolynomial_sub_mul_coeff_zero q _ hT' ⟨i, Nat.lt_succ_of_le hi⟩
+  rw [← gsp4DualSpinPolynomial_eq_glnHeckePolynomial,
+    ← reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial, coeff_zero_reflect_gsp4SpinPolynomial] at h
+  rw [mul_comm, h, mul_comm 3 i]
 
 /-- **Scaled reciprocal identity.** Clearing the constant term `Q⁺(0) = q⁶ T₀²` of the monic spin
 polynomial `Q⁺`, the dual spin polynomial is `X⁴ Q⁺(q³ / X)`: the reflection in degree four of

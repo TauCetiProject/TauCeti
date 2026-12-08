@@ -29,8 +29,8 @@ polynomials (`TauCeti.Determinant.charpoly_inv`).
 ## Main results
 
 * `TauCeti.Determinant.charpoly_smul_inv_eq_gsp4DualSpinPolynomial`: `χ_D(q³ u⁻¹) = P`.
-* `TauCeti.Determinant.charpoly_dual_smul_of_eq_gsp4DualSpinPolynomial`: `χ_{D∨}(q³ g) = P`.
-* `TauCeti.Determinant.charpoly_twist_dual_of_eq_gsp4DualSpinPolynomial`:
+* `TauCeti.Determinant.charpoly_dual_smul_eq_gsp4DualSpinPolynomial`: `χ_{D∨}(q³ g) = P`.
+* `TauCeti.Determinant.charpoly_twist_dual_eq_gsp4DualSpinPolynomial`:
   `χ_{D∨ ⊗ θ}(g) = P` when `θ(g) = q³`.
 
 ## References
@@ -86,11 +86,16 @@ variable {G : Type*} [Group G] (D : Determinant A (MonoidAlgebra A G) 4) (g : G)
 four-dimensional determinant `D` on `A[G]` at `g` is the monic spin polynomial with parameters
 `q, T₀, T₁, T₂`, then the characteristic polynomial of the contragredient `D∨` at `q³ g` is the
 dual spin polynomial. -/
-theorem charpoly_dual_smul_of_eq_gsp4DualSpinPolynomial
+theorem charpoly_dual_smul_eq_gsp4DualSpinPolynomial
     (h : D.charpoly (MonoidAlgebra.of A G g) = (gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4) :
     D.dual.charpoly (q ^ 3 • MonoidAlgebra.of A G g) = gsp4DualSpinPolynomial q T₀ T₁ T₂ := by
-  simpa using D.charpoly_smul_inv_eq_gsp4DualSpinPolynomial
-    (Units.map (MonoidAlgebra.of A G) (toUnits g)) (by simpa using h)
+  -- `g` as a unit of `A[G]`, whose inverse is `g⁻¹`.
+  set u := Units.map (MonoidAlgebra.of A G) (toUnits g)
+  have hu : (u : MonoidAlgebra A G) = MonoidAlgebra.of A G g := rfl
+  have hu_inv : (↑u⁻¹ : MonoidAlgebra A G) = MonoidAlgebra.of A G g⁻¹ := rfl
+  rw [charpoly_dual, LinearMap.map_smul, MonoidAlgebra.of_apply, MonoidAlgebra.antipode_single,
+    HopfAlgebra.antipode_one, ← MonoidAlgebra.of_apply, ← hu_inv]
+  exact D.charpoly_smul_inv_eq_gsp4DualSpinPolynomial u (hu ▸ h)
 
 /-- **Geometric-Frobenius dual spin conversion.** If the characteristic polynomial of a
 four-dimensional determinant `D` on `A[G]` at `g` is the monic spin polynomial with parameters
@@ -98,11 +103,11 @@ four-dimensional determinant `D` on `A[G]` at `g` is the monic spin polynomial w
 the twisted contragredient `D∨ ⊗ θ` at `g` is the dual spin polynomial. For `g` a geometric
 Frobenius element and `θ = ε⁻³`, with `ε` the cyclotomic character, this is the characteristic
 polynomial of `ρ∨ ⊗ ε⁻³` when `D = det ∘ ρ`. -/
-theorem charpoly_twist_dual_of_eq_gsp4DualSpinPolynomial (θ : G →* Aˣ) (hθ : (θ g : A) = q ^ 3)
+theorem charpoly_twist_dual_eq_gsp4DualSpinPolynomial (θ : G →* Aˣ) (hθ : (θ g : A) = q ^ 3)
     (h : D.charpoly (MonoidAlgebra.of A G g) = (gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4) :
     (D.dual.twist θ).charpoly (MonoidAlgebra.of A G g) = gsp4DualSpinPolynomial q T₀ T₁ T₂ := by
   rw [charpoly_twist, MonoidAlgebra.charTwist_of, hθ]
-  exact D.charpoly_dual_smul_of_eq_gsp4DualSpinPolynomial g h
+  exact D.charpoly_dual_smul_eq_gsp4DualSpinPolynomial g h
 
 end Group
 
