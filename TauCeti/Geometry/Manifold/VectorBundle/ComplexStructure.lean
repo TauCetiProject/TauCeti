@@ -238,11 +238,10 @@ theorem contMDiffAt_hom_fiberEquiv {b₀ : B}
     exact hb
   have hbV := J.unitSet_subset b₀ hb
   ext z
-  rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hbG, ContinuousLinearEquiv.coe_coe,
-    J.trivializationAt_symm_apply G hb, ← Trivialization.symmL_apply (R := ℝ) _ hbV,
-    Trivialization.continuousLinearMapAt_symmL _ hbV, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe]
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+    Trivialization.symmL_apply _ hbG, ContinuousLinearEquiv.coe_coe,
+    J.trivializationAt_symm_apply G hb, Trivialization.continuousLinearMapAt_apply,
+    Trivialization.linearMapAt_symm _ hbV]
 
 variable (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
     (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)))

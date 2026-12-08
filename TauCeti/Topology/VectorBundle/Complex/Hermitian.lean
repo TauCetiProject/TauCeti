@@ -155,13 +155,19 @@ section Inner
 
 open scoped _root_.Bundle
 
+/-- The inner product of `J.Fiber` is its fibre metric
+`TauCeti.Bundle.ContinuousComplexStructure.riemannianMetric`. -/
+theorem inner_eq_riemannianMetric_inner (b : B) (u v : J.Fiber b) :
+    inner ℝ u v = J.riemannianMetric.inner b u v :=
+  -- The inner product of a `RiemannianBundle` is its metric by definition.
+  (rfl)
+
 /-- **The inner product of `J.Fiber`** is the inner product of `V` averaged over `J`:
 `⟪u, v⟫_J = (⟪u, v⟫ + ⟪J u, J v⟫) / 2`. -/
 theorem inner_def (b : B) (u v : J.Fiber b) :
     inner ℝ u v = 2⁻¹ * (inner ℝ (J.fiberEquiv b u) (J.fiberEquiv b v) +
       inner ℝ (J b (J.fiberEquiv b u)) (J b (J.fiberEquiv b v))) :=
-  -- The inner product of a `RiemannianBundle` is its metric by definition.
-  J.riemannianMetric_inner_apply b u v
+  (J.inner_eq_riemannianMetric_inner b u v).trans (J.riemannianMetric_inner_apply b u v)
 
 /-- **Multiplication by `i` is orthogonal** for the inner product of `J.Fiber`. -/
 @[simp]
@@ -195,11 +201,9 @@ private theorem apply_symm_trivializationAt {b₀ b : B}
     (hb : b ∈ (trivializationAt F V b₀).baseSet) (x : F) :
     J b ((trivializationAt F V b₀).symm b x) =
       (trivializationAt F V b₀).symm b (J.coord b₀ b x) := by
-  have h := J.coord_apply hb ((trivializationAt F V b₀).symm b x)
-  rw [← Trivialization.symmL_apply (R := ℝ) _ hb, Trivialization.continuousLinearMapAt_symmL _ hb]
-    at h
-  rw [h, ← Trivialization.symmL_apply (R := ℝ) _ hb, ← Trivialization.symmL_apply (R := ℝ) _ hb,
-    Trivialization.symmL_continuousLinearMapAt _ hb]
+  simp only [coord_eq_inCoordinates, ContinuousLinearMap.inCoordinates,
+    ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hb,
+    Trivialization.continuousLinearMapAt_apply, Trivialization.symm_linearMapAt _ hb]
 
 /-- **The metric of `J.Fiber` in its trivialization at `b₀`.** Over `J.unitSet b₀`, the fibre
 metric of `J.Fiber` read in its trivialization at `b₀` is the pullback, along
@@ -247,7 +251,7 @@ theorem isContinuousRiemannianBundle_fiber [IsContinuousRiemannianBundle F V] :
   have := FiniteDimensional.completeSpace ℝ F
   obtain ⟨g, hg, hgi⟩ := (inferInstance : IsContinuousRiemannianBundle F V).exists_continuous
   refine ⟨⟨J.riemannianMetric.inner, continuous_iff_continuousAt.2 fun b₀ ↦ ?_,
-    fun b u v ↦ (J.inner_def b u v).trans (J.riemannianMetric_inner_apply b u v).symm⟩⟩
+    J.inner_eq_riemannianMetric_inner⟩⟩
   rw [continuousAt_hom_bundle]
   refine ⟨continuousAt_id, ?_⟩
   have hV : (trivializationAt F V b₀).baseSet ∈ 𝓝 b₀ :=

@@ -84,12 +84,7 @@ theorem isContMDiffRiemannianBundle_fiber [IsContMDiffRiemannianBundle IB n F V]
   have hg : g.inner = J.riemannianMetric.inner := by
     funext b
     ext u v
-    rw [Bundle.ContMDiffRiemannianMetric.hermitianAverage_inner,
-      Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv_inner,
-      Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv_inner, fiberEquiv_I_smul,
-      fiberEquiv_I_smul, Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
-      Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace_inner, riemannianMetric_inner_apply]
-  exact ⟨⟨J.riemannianMetric.inner, hg ▸ g.contMDiff,
-    fun b u v ↦ (J.inner_def b u v).trans (J.riemannianMetric_inner_apply b u v).symm⟩⟩
+    simp [g]
+  exact ⟨⟨J.riemannianMetric.inner, hg ▸ g.contMDiff, J.inner_eq_riemannianMetric_inner⟩⟩
 
 end TauCeti.Bundle.ContinuousComplexStructure
