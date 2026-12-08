@@ -99,6 +99,13 @@ theorem laplaceFundamentalSolution_sub_comm (x y : F) :
     laplaceFundamentalSolution F (x - y) = laplaceFundamentalSolution F (y - x) := by
   rw [← neg_sub, laplaceFundamentalSolution_neg]
 
+/-- The fundamental solution is measurable. -/
+@[fun_prop]
+theorem measurable_laplaceFundamentalSolution [MeasurableSpace F] [BorelSpace F] :
+    Measurable (laplaceFundamentalSolution F) := by
+  unfold laplaceFundamentalSolution
+  split_ifs <;> fun_prop
+
 /-- **In the plane the fundamental solution is Tau Ceti's planar Newtonian kernel**, after any
 linear isometry onto `ℂ`. -/
 theorem laplaceFundamentalSolution_eq_planarNewtonianKernel (e : F ≃ₗᵢ[ℝ] ℂ) (z : F) :
