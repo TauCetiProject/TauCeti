@@ -162,25 +162,13 @@ theorem exists_johnsonRel_eq (hn : 2 * k ≤ Fintype.card α)
   obtain ⟨B, hB⟩ := card_pos.mp hpos
   exact ⟨B, (mem_filter.mp hB).2⟩
 
-omit [DecidableEq α] in
-/-- Counting `k`-sets is invariant under a permutation of the ground type. -/
-private theorem card_filter_map_perm (σ : Equiv.Perm α) (p : Set.powersetCard α k → Prop)
-    [DecidablePred p] :
-    #{C | p (Set.powersetCard.map k σ.toEmbedding C)} = #{C | p C} := by
-  let e : Set.powersetCard α k ≃ Set.powersetCard α k :=
-    σ.finsetCongr.subtypeEquiv (by intro s; simp)
-  have he (C : Set.powersetCard α k) : e C = Set.powersetCard.map k σ.toEmbedding C :=
-    Subtype.ext (by simp only [e, Equiv.subtypeEquiv_apply, Equiv.finsetCongr_apply,
-      Set.powersetCard.val_map])
-  exact card_equiv e fun C => by simp [he]
-
 /-- Johnson intersection counts depend only on the class of the pair. -/
 theorem card_filter_johnsonRel_and_eq_of_johnsonRel_eq (i j : Fin (k + 1))
     (A B A' B' : Set.powersetCard α k) (h : johnsonRel A B = johnsonRel A' B') :
     #{C | johnsonRel A C = i ∧ johnsonRel C B = j} =
       #{C | johnsonRel A' C = i ∧ johnsonRel C B' = j} := by
   obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_of_johnsonRel_eq A B A' B' h
-  rw [eq_comm, ← card_filter_map_perm σ]
+  rw [eq_comm, ← Set.powersetCard.card_filter_map_equiv k σ]
   simp only [← hA, ← hB, johnsonRel_map]
 
 /-- The Johnson relations form a symmetric association scheme whenever `2 * k ≤ |α|`. -/
@@ -250,7 +238,7 @@ theorem card_filter_johnsonRel_and_subset_eq_of_card_inter_eq (i : Fin (k + 1))
   obtain ⟨σ, hT', hB'⟩ := exists_perm_map_eq_and_map_eq hT
     ((Set.powersetCard.card_eq B).trans (Set.powersetCard.card_eq B').symm) h
   have hB : Set.powersetCard.map k σ.toEmbedding B = B' := Subtype.ext hB'
-  rw [eq_comm, ← card_filter_map_perm σ]
+  rw [eq_comm, ← Set.powersetCard.card_filter_map_equiv k σ]
   simp only [← hB, johnsonRel_map, ← hT', Set.powersetCard.val_map, map_subset_map]
 
 /-- `A_i (T.containsVec k)` is a function of `#(T ∩ B)` alone, the same function for every
@@ -281,22 +269,6 @@ private theorem exists_adjMat_johnsonRel_mulVec_containsVec_sub_smul_mem_span
     rw [sum_powerset_apply_card (fun r => (-1) ^ (#T.val - r) * f r), Set.powersetCard.card_eq T]
   rw [funext (hf T), ← hc]
   exact apply_inter_sub_smul_containsVec_mem_span (fun R => f #R) T.val k
-
-omit [Fintype α] in
-/-- For `j ≤ k`, the indicators `S.containsVec k` of the proper subsets `S` of a set with at most
-`j + 1` elements lie in `U_j`. -/
-private theorem span_image_containsVec_ssubset_le [Finite α] {T : Finset α} {j : ℕ}
-    (hT : #T ≤ j + 1)
-    (hj : j ≤ k) :
-    Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T}) ≤
-      Submodule.span ℝ (Set.range fun S : Set.powersetCard α j => S.val.containsVec k) := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨S, hS : S ⊂ T, rfl⟩
-  have hS' : #S ≤ j := by
-    have := card_lt_card hS
-    omega
-  exact span_range_containsVec_mono hS' hj
-    (Submodule.subset_span ⟨Set.powersetCard.ofCard rfl, rfl⟩)
 
 /-- **The Johnson matrices preserve the filtration.** Every adjacency matrix `A_i` of the Johnson
 relations on the `k`-sets maps `U_j`, the span of the indicators `T.containsVec k` of the `j`-sets

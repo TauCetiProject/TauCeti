@@ -49,6 +49,8 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
   and `j + k ≤ n`, the vectors `T.containsVec k` with `#T = j` are linearly independent and span a
   space of dimension `C(n, j)`.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
+* `Finset.span_image_containsVec_ssubset_le`: for `j ≤ k`, the indicators of the proper subsets
+  of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
 * `Finset.span_range_containsVec_self_eq_top`: the vectors `T.containsVec k` with `#T = k` span
   everything.
 
@@ -234,9 +236,12 @@ theorem apply_inter_sub_smul_containsVec_mem_span (φ : Finset α → ℝ) (T : 
       rw [sum_powerset_insert_neg_one_pow_mul ha, sub_add_cancel, mul_sub, mul_smul_comm,
         containsVec_mul, ← insert_eq]
       ext B
-      by_cases haB : a ∈ B.val <;> by_cases hTB : T ⊆ B.val <;>
-        simp [ψ, haB, hTB, insert_inter_of_mem, insert_inter_of_notMem, insert_subset_iff]
-      ring
+      by_cases haB : a ∈ B.val
+      · by_cases hTB : T ⊆ B.val
+        · simp [ψ, haB, hTB, insert_subset_iff]
+          ring
+        · simp [ψ, haB, hTB, insert_inter_of_mem, insert_subset_iff]
+      · simp [haB, insert_inter_of_notMem, insert_subset_iff]
     rw [key]
     refine add_mem (hmul _ (ih ψ)) (add_mem (hmono (ih φ)) (Submodule.smul_mem _ _ ?_))
     exact Submodule.subset_span ⟨T, ssubset_insert ha, rfl⟩
@@ -321,6 +326,21 @@ theorem span_range_containsVec_mono [Finite α] {i j k : ℕ} (hij : i ≤ j) (h
       ⟨⟨insert a T.val, ?_⟩, rfl⟩)
     rw [Set.powersetCard.mem_iff, card_insert_of_notMem (by simpa using ha),
       Set.powersetCard.card_eq T]
+
+omit [Fintype α] in
+/-- For `j ≤ k`, the indicators `S.containsVec k` of the proper subsets `S` of a set with at most
+`j + 1` elements lie in the span of the indicators of the `j`-element subsets. -/
+theorem span_image_containsVec_ssubset_le [Finite α] {T : Finset α} {j k : ℕ}
+    (hT : #T ≤ j + 1) (hjk : j ≤ k) :
+    Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T}) ≤
+      Submodule.span ℝ (Set.range fun S : Set.powersetCard α j => S.val.containsVec k) := by
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨S, hS : S ⊂ T, rfl⟩
+  have hS' : #S ≤ j := by
+    have := card_lt_card hS
+    omega
+  exact span_range_containsVec_mono hS' hjk
+    (Submodule.subset_span ⟨Set.powersetCard.ofCard rfl, rfl⟩)
 
 omit [Fintype α] in
 /-- The indicators `T.containsVec k` of the `k`-element subsets `T` are the standard basis of the
