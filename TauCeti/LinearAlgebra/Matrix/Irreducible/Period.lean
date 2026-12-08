@@ -33,6 +33,12 @@ when it is irreducible of period one.
 The period is the invariant behind the cyclic structure of irreducible nonnegative matrices, and,
 through the `0/1` pattern of the finite entries, behind the cyclicity of max-plus matrices.
 
+The development adapts the period of a Markov kernel in `TauCeti.Probability.MarkovChain.Period`:
+the arguments here for `Matrix.period_eq_period_of_pow_pos` and `Matrix.modEq_period_of_pow_pos`
+follow those of `ProbabilityTheory.Kernel.period_eq_period_of_pos` and
+`ProbabilityTheory.Kernel.modEq_period_of_pos`, with powers of a nonnegative matrix in place of
+powers of a kernel.
+
 ## Main definitions
 
 * `Matrix.returnLengths A i`: the `k ≥ 1` with `0 < (A ^ k) i i`.
@@ -99,9 +105,17 @@ theorem period_def : A.period i = Nat.setGcd (A.returnLengths i) :=
 theorem period_dvd_of_mem_returnLengths (h : k ∈ A.returnLengths i) : A.period i ∣ k :=
   Nat.setGcd_dvd_of_mem h
 
+/-- The period of an index divides every `k` with `0 < (A ^ k) i i`; for `k = 0` this is
+trivial. -/
+theorem period_dvd_of_pow_apply_pos (h : 0 < (A ^ k) i i) : A.period i ∣ k := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · exact dvd_zero _
+  · exact period_dvd_of_mem_returnLengths ⟨hk, h⟩
+
 /-- The characterizing property of the period: it is the greatest common divisor of the return
 lengths. -/
-theorem dvd_period_iff {d : ℕ} : d ∣ A.period i ↔ ∀ k ∈ A.returnLengths i, d ∣ k :=
+theorem dvd_period_iff_forall_mem_returnLengths {d : ℕ} :
+    d ∣ A.period i ↔ ∀ k ∈ A.returnLengths i, d ∣ k :=
   Nat.dvd_setGcd_iff
 
 /-- An index has period zero exactly when it has no return length. -/
@@ -135,13 +149,10 @@ theorem period_dvd_period_of_pow_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ}
     (hij : 0 < (A ^ a) i j) (hji : 0 < (A ^ b) j i) : A.period i ∣ A.period j := by
   -- A round trip `i → j → i` has length `a + b`, and inserting a closed walk of length `m` at `j`
   -- gives one of length `a + m + b`; the period of `i` divides both.
-  have hdvd {k : ℕ} (hk : 0 < (A ^ k) i i) : A.period i ∣ k := by
-    rcases k.eq_zero_or_pos with rfl | hk0
-    · exact dvd_zero _
-    · exact period_dvd_of_mem_returnLengths ⟨hk0, hk⟩
-  refine dvd_period_iff.mpr fun m hm ↦ ?_
-  have hab := hdvd (pow_add_apply_pos hA hij hji)
-  have hamb := hdvd (pow_add_apply_pos hA (pow_add_apply_pos hA hij hm.2) hji)
+  refine dvd_period_iff_forall_mem_returnLengths.mpr fun m hm ↦ ?_
+  have hab := period_dvd_of_pow_apply_pos (pow_add_apply_pos hA hij hji)
+  have hamb :=
+    period_dvd_of_pow_apply_pos (pow_add_apply_pos hA (pow_add_apply_pos hA hij hm.2) hji)
   rw [show a + m + b = m + (a + b) by lia] at hamb
   exact (Nat.dvd_add_left hab).mp hamb
 
@@ -158,13 +169,9 @@ theorem period_eq_period_of_pow_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ}
 theorem modEq_period_of_pow_pos (hA : ∀ i j, 0 ≤ A i j) {a a' b : ℕ}
     (ha : 0 < (A ^ a) i j) (ha' : 0 < (A ^ a') i j) (hb : 0 < (A ^ b) j i) :
     a ≡ a' [MOD A.period i] := by
-  have hdvd {k : ℕ} (hk : 0 < (A ^ (k + b)) i i) : A.period i ∣ k + b := by
-    rcases (k + b).eq_zero_or_pos with h | h
-    · exact h ▸ dvd_zero _
-    · exact period_dvd_of_mem_returnLengths ⟨h, hk⟩
   exact Nat.ModEq.add_right_cancel' b <|
-    (Nat.modEq_zero_iff_dvd.2 (hdvd (pow_add_apply_pos hA ha hb))).trans
-      (Nat.modEq_zero_iff_dvd.2 (hdvd (pow_add_apply_pos hA ha' hb))).symm
+    (Nat.modEq_zero_iff_dvd.2 (period_dvd_of_pow_apply_pos (pow_add_apply_pos hA ha hb))).trans
+      (Nat.modEq_zero_iff_dvd.2 (period_dvd_of_pow_apply_pos (pow_add_apply_pos hA ha' hb))).symm
 
 /-- For an entrywise nonnegative matrix, every sufficiently large multiple of the period of `i` is
 the length of a closed walk at `i`. For an index of period zero this only says

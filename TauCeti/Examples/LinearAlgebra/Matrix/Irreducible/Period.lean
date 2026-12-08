@@ -49,7 +49,7 @@ theorem swap_pow (k : ℕ) : swap ^ k = if Even k then 1 else swap := by
 theorem period_swap (i : Fin 2) : swap.period i = 2 := by
   refine Nat.dvd_antisymm
     (period_dvd_of_mem_returnLengths (mem_returnLengths.mpr ⟨two_pos, ?_⟩))
-    (dvd_period_iff.mpr fun k hk ↦ ?_)
+    (dvd_period_iff_forall_mem_returnLengths.mpr fun k hk ↦ ?_)
   · simp [swap_sq]
   · -- An odd power of the swap is the swap, whose diagonal entries vanish.
     rw [mem_returnLengths, swap_pow] at hk
@@ -70,6 +70,10 @@ def fib : Matrix (Fin 2) (Fin 2) ℝ :=
 theorem isPrimitive_fib : fib.IsPrimitive := by
   refine ⟨fun i j ↦ ?_, 2, two_pos, fun i j ↦ ?_⟩ <;>
     fin_cases i <;> fin_cases j <;> norm_num [fib, sq, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- The first index of `[[1, 1], [1, 0]]` has period one, through its loop. -/
+theorem period_fib_zero : fib.period 0 = 1 :=
+  period_eq_one_of_pos (by norm_num [fib])
 
 /-- The second index of `[[1, 1], [1, 0]]` has period one, although it carries no loop. -/
 theorem period_fib_one : fib.period 1 = 1 :=
