@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
+public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -32,6 +33,8 @@ hypercontractive inequality on the cube, and the base of its proof by induction 
 
 ## Main results
 
+* `TauCeti.cubeNorm_add_mul_walsh_singleton`: on a cube of any dimension, the norm of
+  `a + b χ` for the Walsh character `χ` of one coordinate is `twoPointNorm p a b`.
 * `TauCeti.mul_add_mul_le_twoPointNorm_mul_twoPointNorm`: Hölder's inequality for two points.
 * `TauCeti.twoPointNorm_mul_le`: **Bonami's two-point inequality**.
 
@@ -103,6 +106,17 @@ lemma twoPointNorm_mul_mul {p : ℝ} (hp : p ≠ 0) (c a b : ℝ) :
 @[simp] lemma twoPointNorm_abs_abs (p a b : ℝ) : twoPointNorm p |a| |b| = twoPointNorm p a b := by
   rcases abs_choice a with ha | ha <;> rcases abs_choice b with hb | hb <;> simp [ha, hb]
 
+/-- On a cube of any dimension, the norm of `a + b χ` for the Walsh character `χ` of a single
+coordinate is the two-point norm: the other coordinates average out. -/
+lemma cubeNorm_add_mul_walsh_singleton {ι : Type*} [Fintype ι] [DecidableEq ι] (p a b : ℝ)
+    (i : ι) : cubeNorm p (fun x ↦ a + b * walsh {i} x) = twoPointNorm p a b := by
+  -- As `χ = ±1`, the function `|a + b χ| ^ p` is affine in `χ`, and `χ` has mean zero.
+  have h (x : ι → ZMod 2) : |a + b * walsh {i} x| ^ p =
+      (|a + b| ^ p + |a - b| ^ p) / 2 + (|a + b| ^ p - |a - b| ^ p) / 2 * walsh {i} x := by
+    rcases walsh_eq_one_or_eq_neg_one {i} x with hx | hx <;> rw [hx] <;> ring_nf
+  simp [cubeNorm_def, h, Finset.expect_add_distrib, ← Finset.mul_expect, expect_walsh,
+    twoPointNorm_def]
+
 /-- **Hölder's inequality** for two points: for conjugate exponents `p` and `p'`, the mean
 `a * c + b * d` of the product of `a + b x` and `c + d x` is at most the product of their norms. -/
 theorem mul_add_mul_le_twoPointNorm_mul_twoPointNorm {p p' : ℝ} (h : p.HolderConjugate p')
@@ -117,6 +131,12 @@ theorem mul_add_mul_le_twoPointNorm_mul_twoPointNorm {p p' : ℝ} (h : p.HolderC
 
 /-! ### Exponents at most `2` -/
 
+/-- The noise parameter of the two-point inequality satisfies `|ρ| ≤ 1`. -/
+private lemma abs_le_one_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
+    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) : |ρ| ≤ 1 := by
+  rw [← sq_le_one_iff_abs_le_one]
+  nlinarith
+
 /-- The coefficients of the two binomial series compare: for exponents `1 ≤ p ≤ q ≤ 2` and
 `0 ≤ r ≤ 1` with `r * (q - 1) ≤ p - 1`, the coefficient `r ^ (k + 1) * (p / q) * (q choose 2k+2)`
 is nonnegative and at most `p choose 2k+2`. -/
@@ -125,15 +145,6 @@ private lemma choose_two_mul_add_two_le {p q r : ℝ} (hp : 1 ≤ p) (hpq : p �
     0 ≤ r ^ (k + 1) * (p / q * Ring.choose q (2 * k + 2)) ∧
       r ^ (k + 1) * (p / q * Ring.choose q (2 * k + 2)) ≤ Ring.choose p (2 * k + 2) := by
   have hq0 : q ≠ 0 := by linarith
-  -- Two steps of the product recursion `(n + 1) (a choose n + 1) = (a choose n) (a - n)`.
-  have hrec (a : ℝ) (n : ℕ) : Ring.choose a (n + 2) =
-      Ring.choose a n * ((a - n) * (a - (n + 1)) / ((n + 1) * (n + 2))) := by
-    have h₁ := TauCeti.Ring.add_one_nsmul_choose_add_one a n
-    have h₂ := TauCeti.Ring.add_one_nsmul_choose_add_one a (n + 1)
-    simp only [nsmul_eq_mul] at h₁ h₂
-    push_cast at h₁ h₂
-    field_simp
-    linear_combination (↑n + 1) * h₂ + (a - (↑n + 1)) * h₁
   induction k with
   | zero =>
     simp only [zero_add, mul_zero, pow_one, TauCeti.Ring.choose_two_right]
@@ -142,7 +153,8 @@ private lemma choose_two_mul_add_two_le {p q r : ℝ} (hp : 1 ≤ p) (hpq : p �
     exact ⟨by positivity, by nlinarith⟩
   | succ k ih =>
     have hm : (2 : ℝ) ≤ 2 * k + 2 := by linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-    rw [show 2 * (k + 1) + 2 = (2 * k + 2) + 2 by ring, hrec q, hrec p, pow_succ]
+    rw [show 2 * (k + 1) + 2 = (2 * k + 2) + 2 by ring, TauCeti.Ring.choose_add_two_eq q,
+      TauCeti.Ring.choose_add_two_eq p, pow_succ]
     push_cast
     set D : ℝ := (2 * k + 2 + 1) * (2 * k + 2 + 2)
     have hD : 0 < D := by positivity
@@ -169,11 +181,8 @@ private lemma choose_two_mul_add_two_le {p q r : ℝ} (hp : 1 ≤ p) (hpq : p �
 sides raised to the power `p`. Both sides are sums of binomial series with nonnegative even
 terms. -/
 private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hq : q ≤ 2)
-    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hρ₁ : |ρ| ≤ 1) (hb : |b| < 1) :
+    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hρ₁ : |ρ| ≤ 1) (hb : |b| < 1) (hρb : |ρ * b| < 1) :
     (((1 + ρ * b) ^ q + (1 - ρ * b) ^ q) / 2) ^ (p / q) ≤ ((1 + b) ^ p + (1 - b) ^ p) / 2 := by
-  have hρb : |ρ * b| < 1 := by
-    rw [abs_mul]
-    exact (mul_le_of_le_one_left (abs_nonneg _) hρ₁).trans_lt hb
   -- The even part of the binomial series of `(1 + x) ^ a`.
   have heven (a x : ℝ) (hx : |x| < 1) : HasSum
       (fun n : ℕ ↦ Ring.choose a n * x ^ n * ((1 + (-1) ^ n) / 2))
@@ -205,12 +214,9 @@ private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤
         have hb2 : 0 ≤ b ^ (2 * k + 2) := by
           rw [pow_add, pow_mul]
           positivity
-        have := mul_le_mul_of_nonneg_right hcoef hb2
-        simp only [show 2 * (k + 1) = 2 * k + 2 by ring, pow_add, pow_mul, mul_pow, neg_one_sq,
-          one_pow, mul_one, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false,
-          ite_false, add_zero] at this ⊢
-        rw [show (1 + 1 : ℝ) / 2 = 1 by norm_num, mul_one, mul_one]
-        linarith
+        have hsign : (1 + (-1 : ℝ) ^ (2 * (k + 1))) / 2 = 1 := by norm_num [pow_mul]
+        rw [hsign, ite_eq_right (by omega)]
+        linear_combination mul_le_mul_of_nonneg_right hcoef hb2
     · simp [pow_succ, pow_mul]
   -- Bernoulli's inequality `(1 + t) ^ θ ≤ 1 + θ t` for `0 ≤ θ ≤ 1`.
   have hbern : Mq ^ θ ≤ 1 + θ * (Mq - 1) := by
@@ -221,9 +227,7 @@ private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤
 private lemma twoPointNorm_one_mul_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q)
     (hq : q ≤ 2) (hq₁ : 1 < q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hb : |b| < 1) :
     twoPointNorm q 1 (ρ * b) ≤ twoPointNorm p 1 b := by
-  have hρ₁ : |ρ| ≤ 1 := by
-    rw [← sq_le_one_iff_abs_le_one]
-    nlinarith
+  have hρ₁ := abs_le_one_of_sq_mul_le hpq hq₁ hρ
   have hρb : |ρ * b| < 1 := by
     rw [abs_mul]
     exact (mul_le_of_le_one_left (abs_nonneg _) hρ₁).trans_lt hb
@@ -239,7 +243,7 @@ private lemma twoPointNorm_one_mul_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) 
       = ((((1 + ρ * b) ^ q + (1 - ρ * b) ^ q) / 2) ^ (p / q)) ^ p⁻¹ := by
         rw [← rpow_mul hMq0, div_mul_eq_mul_div, mul_inv_cancel₀ hp0.ne', one_div]
     _ ≤ (((1 + b) ^ p + (1 - b) ^ p) / 2) ^ p⁻¹ :=
-        rpow_le_rpow (rpow_nonneg hMq0 _) (rpow_div_le_of_abs_lt hp hpq hq hρ hρ₁ hb)
+        rpow_le_rpow (rpow_nonneg hMq0 _) (rpow_div_le_of_abs_lt hp hpq hq hρ hρ₁ hb hρb)
           (inv_nonneg.2 hp0.le)
 
 /-- The two-point inequality for exponents `1 ≤ p ≤ q ≤ 2` and `a = 1`, `|b| ≤ 1`, by continuity
@@ -249,10 +253,7 @@ private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p �
     twoPointNorm q 1 (ρ * b) ≤ twoPointNorm p 1 b := by
   have hcont (s c : ℝ) (hs : 0 < s) : Continuous fun t : ℝ ↦ twoPointNorm s 1 (c * t) := by
     simp only [twoPointNorm_def]
-    refine (((continuous_const.add (continuous_const.mul continuous_id)).abs.rpow_const
-      fun _ ↦ Or.inr hs.le).add ((continuous_const.sub
-        (continuous_const.mul continuous_id)).abs.rpow_const fun _ ↦ Or.inr hs.le)).div_const
-          2 |>.rpow_const fun _ ↦ Or.inr (inv_nonneg.2 hs.le)
+    fun_prop (disch := intros; right; positivity)
   have hlim (s c : ℝ) (hs : 0 < s) := ((hcont s c hs).tendsto 1).mono_left
     (nhdsWithin_le_nhds (s := Set.Iio 1))
   have h := le_of_tendsto_of_tendsto (hlim q (ρ * b) (by linarith)) (hlim p b (by linarith)) ?_
@@ -317,9 +318,7 @@ private lemma twoPointNorm_mul_le_of_le_two {p q ρ : ℝ} (hp : 1 ≤ p) (hpq :
     twoPointNorm q a (ρ * b) ≤ twoPointNorm p a b := by
   have hq0 : q ≠ 0 := by linarith
   have hp0 : p ≠ 0 := by linarith
-  have hρ₁ : |ρ| ≤ 1 := by
-    rw [← sq_le_one_iff_abs_le_one]
-    nlinarith
+  have hρ₁ := abs_le_one_of_sq_mul_le hpq hq₁ hρ
   -- The case `|b| ≤ |a|` reduces to `a = 1` by homogeneity.
   have hle (a b : ℝ) (hab : |b| ≤ |a|) : twoPointNorm q a (ρ * b) ≤ twoPointNorm p a b := by
     rcases eq_or_ne a 0 with rfl | ha
@@ -345,7 +344,7 @@ private lemma twoPointNorm_mul_le_of_le_two {p q ρ : ℝ} (hp : 1 ≤ p) (hpq :
 
 /-! ### Exponents at least `2`, and the general case -/
 
-/-- **Duality.** If the noise parameter `ρ` maps `L^p'` to `L^q'` for the conjugate exponents
+/-- **Duality.** If the noise parameter `ρ` maps `L^q'` to `L^p'` for the conjugate exponents
 `p'` of `p` and `q'` of `q`, then it maps `L^p` to `L^q`. -/
 private lemma twoPointNorm_mul_le_of_holderConjugate {p p' q q' ρ : ℝ}
     (hpp' : p.HolderConjugate p') (hqq' : q.HolderConjugate q')
