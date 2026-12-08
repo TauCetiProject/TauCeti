@@ -43,6 +43,8 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
+* `TauCeti.norm_inv_factorial_le_pow`: in any normed division ring over `ℚ_[p]`,
+  `‖((n ! : ℕ) : K)⁻¹‖ ≤ (p : ℝ) ^ n`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
 * `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
@@ -246,6 +248,16 @@ theorem factorial_dvd_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n :
   PadicInt.dvd_of_norm_le <| by
     rw [norm_mul, norm_pow]
     exact (norm_factorial_eq_norm_factorial_div_mul_pow h n).ge
+
+/-- In a normed division ring that is a normed `ℚ_p`-algebra,
+`‖((n.factorial : ℕ) : K)⁻¹‖ ≤ (p : ℝ) ^ n`. -/
+theorem norm_inv_factorial_le_pow (p : ℕ) [hp : Fact p.Prime] {K : Type*} [NormedDivisionRing K]
+    [NormedAlgebra ℚ_[p] K] (n : ℕ) :
+    ‖((n.factorial : ℕ) : K)⁻¹‖ ≤ (p : ℝ) ^ n := by
+  rw [norm_inv, ← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap',
+    Padic.norm_natCast_eq_zpow (Nat.factorial_ne_zero n)]
+  simp only [Nat.padicValNat_def, zpow_neg, zpow_natCast, inv_inv]
+  exact pow_le_pow_right₀ (by exact_mod_cast hp.out.one_le) (multiplicity_factorial_le p n)
 
 end TauCeti
 

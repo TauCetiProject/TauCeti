@@ -54,6 +54,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
   `b i ≠ 0`; in an ordered field with `b i > 0` this sum is nonnegative.
 * `Finset.sum_Ico_inv_add_one_mul_add_two`: for `k ≤ N`, the telescoping sum
   `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹` in a field of characteristic zero.
+* `Finset.eq_neg_div_add_sum_erase_of_add_sum_mul_eq_zero`: isolating a nonzero-coefficient term
+  `x i₀` from an inhomogeneous linear relation `a₀ + ∑ i ∈ s, a i * x i = 0` over a finite set.
 -/
 
 public section
@@ -208,5 +210,20 @@ theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [Field K] [CharZero K] {k N 
     push_cast
     field_simp
     ring
+
+/-- Isolating `x i₀` from an inhomogeneous linear relation `a₀ + ∑ i ∈ s, a i * x i = 0` over a
+finite set `s` when `i₀ ∈ s` and `a i₀ ≠ 0`. -/
+theorem eq_neg_div_add_sum_erase_of_add_sum_mul_eq_zero {ι K : Type*} [DecidableEq ι] [Field K]
+    (s : Finset ι) {a x : ι → K} {a₀ : K} (hrel : a₀ + ∑ i ∈ s, a i * x i = 0) {i₀ : ι}
+    (hi₀s : i₀ ∈ s) (hi₀ : a i₀ ≠ 0) :
+    x i₀ = -a₀ / a i₀ + ∑ i ∈ s.erase i₀, (-a i / a i₀) * x i := by
+  rw [← add_sum_erase s _ hi₀s, add_left_comm] at hrel
+  have hmul : a i₀ * x i₀ = -a₀ + ∑ i ∈ s.erase i₀, (-a i) * x i := by
+    simpa only [neg_add, neg_mul, sum_neg_distrib] using eq_neg_of_add_eq_zero_left hrel
+  apply mul_left_cancel₀ hi₀
+  rw [hmul, mul_add, mul_div_cancel₀ _ hi₀, mul_sum]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← mul_assoc, mul_div_cancel₀ _ hi₀]
 
 end Finset

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.Exp.Derivative
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
 
@@ -29,8 +30,11 @@ in coordinate `0`. The definition assumes no such relation.
 
 The relation `ψ t = a t + ∑ i, c t i` gives
 `TauCeti.Baker.derivative_diagonalAuxiliarySeries`: the derivative on the diagonal is the sum
-of the mixed derivatives with one coordinate order increased. Iterating this identity turns
-vanishing of mixed derivatives into a univariate zero with multiplicity. The proof uses
+of the mixed derivatives with one coordinate order increased. Iterating this identity
+(`TauCeti.Baker.exists_iterate_derivative_diagonalAuxiliarySeries_eq_sum`) writes the `j`-th
+derivative as a sum of diagonal series with coordinatewise nondecreasing orders summing to
+`m₀ + ∑ i, m i + j`, turning vanishing of mixed derivatives into a univariate zero with
+multiplicity. The proof uses
 `PowerSeries.derivative_coe_mul_of_derivative_eq_C_mul` and `Polynomial.expDerivFactor_succ`.
 `TauCeti.Baker.hasSum_coeff_diagonalAuxiliarySeries` evaluates the series wherever all its
 exponential arguments `ψ t * x` lie in the open `p`-adic convergence disc, using
@@ -117,6 +121,46 @@ theorem derivative_diagonalAuxiliarySeries [DecidableEq ι] {ψ a : T → A}
   rw [Polynomial.expDerivFactor_one, Polynomial.expDerivFactor_succ, hψ t]
   push_cast [PowerSeries.smul_eq_C_mul, map_add, map_mul]
   ring
+
+/-- When `∀ t, ψ t = a t + ∑ i, c t i`, iterating `PowerSeries.derivative` along the diagonal
+expresses `(d⁄dX)^[j]` of `diagonalAuxiliarySeries ψ a c m₀ m Q` as a list sum of
+`diagonalAuxiliarySeries` terms whose multi-index orders satisfy `m₀ ≤ q.1`, `∀ i, m i ≤ q.2 i`,
+and `q.1 + ∑ i, q.2 i = m₀ + ∑ i, m i + j`. -/
+theorem exists_iterate_derivative_diagonalAuxiliarySeries_eq_sum {ψ a : T → A}
+    {c : T → ι → A} (hψ : ∀ t, ψ t = a t + ∑ i, c t i) (m₀ : ℕ) (m : ι → ℕ) (Q : T → A[X])
+    (j : ℕ) :
+    ∃ s : List (ℕ × (ι → ℕ)),
+      (∀ q ∈ s, m₀ ≤ q.1 ∧ (∀ i, m i ≤ q.2 i) ∧ q.1 + ∑ i, q.2 i = m₀ + ∑ i, m i + j) ∧
+      (PowerSeries.derivative (R := A))^[j] (diagonalAuxiliarySeries ψ a c m₀ m Q) =
+        (s.map fun q ↦ diagonalAuxiliarySeries ψ a c q.1 q.2 Q).sum := by
+  classical
+  induction j with
+  | zero =>
+    exact ⟨[(m₀, m)], fun q hq ↦ by
+      obtain rfl := List.mem_singleton.mp hq
+      exact ⟨le_rfl, fun _ ↦ le_rfl, rfl⟩, by simp⟩
+  | succ j ih =>
+    obtain ⟨s, hsdeg, hssum⟩ := ih
+    let step (q : ℕ × (ι → ℕ)) : List (ℕ × (ι → ℕ)) :=
+      (q.1 + 1, q.2) :: Finset.univ.toList.map fun i ↦ (q.1, Function.update q.2 i (q.2 i + 1))
+    refine ⟨s.flatMap step, fun r hr ↦ ?_, ?_⟩
+    · obtain ⟨q, hq, hrq⟩ := List.mem_flatMap.mp hr
+      obtain ⟨hm₀, hm, hdeg⟩ := hsdeg q hq
+      rcases List.mem_cons.mp hrq with rfl | hrq
+      · exact ⟨by omega, hm, by dsimp only; omega⟩
+      · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hrq
+        have hupd := Finset.sum_update_add_of_mem (Finset.mem_univ i) q.2 1
+        refine ⟨hm₀, fun i' ↦ ?_, by dsimp only; omega⟩
+        by_cases h : i' = i <;> simp [h, hm, Nat.le_succ_of_le]
+    · have hstep (q : ℕ × (ι → ℕ)) :
+          PowerSeries.derivative (diagonalAuxiliarySeries ψ a c q.1 q.2 Q) =
+            ((step q).map fun r ↦ diagonalAuxiliarySeries ψ a c r.1 r.2 Q).sum := by
+        rw [derivative_diagonalAuxiliarySeries hψ q.1 q.2 Q]
+        simp [step, Function.comp_def, Finset.sum_map_toList]
+      rw [Function.iterate_succ_apply', hssum, map_list_sum, List.map_map]
+      simp only [Function.comp_def, hstep]
+      simp only [List.flatMap_def, List.map_flatten, List.sum_flatten, List.map_map,
+        Function.comp_def]
 
 /-- Evaluation on the common convergence disc of the exponential factors in the diagonal series. -/
 theorem hasSum_coeff_diagonalAuxiliarySeries {p : ℕ} [Fact p.Prime] {L : Type*}

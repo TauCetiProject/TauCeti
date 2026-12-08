@@ -87,7 +87,10 @@ injective, such as `ℕ` or a `ℚ`-algebra, a polynomial is determined by its d
 with its value at one point (`Polynomial.eq_of_derivative_eq_of_eval_eq`).
 
 The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `0` otherwise
-(`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+(`Polynomial.coeff_zero_iterate_derivative_X_pow`). Over any commutative semiring, evaluating
+`derivative^[d] P` at `c` expands over `Finset.range (P.natDegree + 1)` as
+`∑ s, P.coeff s * s.descFactorial d * c ^ (s - d)`
+(`Polynomial.eval_iterate_derivative_eq_sum_range`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
@@ -529,5 +532,18 @@ theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
   | succ m =>
     simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
     exact (Nat.cast_comm _ _).symm
+
+/-- Evaluating the `d`-th formal derivative of a polynomial `P` at `c`, expanded over
+`Finset.range (P.natDegree + 1)`. -/
+theorem eval_iterate_derivative_eq_sum_range {R : Type*} [CommSemiring R] (P : R[X]) (c : R)
+    (d : ℕ) :
+    (derivative^[d] P).eval c =
+      ∑ s ∈ Finset.range (P.natDegree + 1),
+        P.coeff s * (s.descFactorial d : R) * c ^ (s - d) := by
+  conv_lhs =>
+    rw [P.as_sum_range_C_mul_X_pow, iterate_derivative_sum, eval_finsetSum]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [iterate_derivative_C_mul, iterate_derivative_X_pow_eq_natCast_mul]
+  simp only [eval_C_mul, eval_natCast_mul, eval_X_pow, mul_assoc]
 
 end Polynomial

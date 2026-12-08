@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.Algebra.Polynomial.ExpDerivFactor
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -27,8 +28,18 @@ any power series `f` over a commutative semiring.
 * `PowerSeries.derivative_rescale_exp`: `d/dX exp (ψ X) = ψ exp (ψ X)`.
 * `PowerSeries.iterate_derivative_coe_mul_of_derivative_eq_C_mul`: if `f′ = c f`, then the `m`-th
   derivative of `Q f` is `((D + c) ^ m Q) f`.
+* `PowerSeries.factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul`: if `f′ = c f`, then
+  `s! * coeff s (Q f)` equals `(Polynomial.expDerivFactor c s Q).eval 0 * constantCoeff f`.
+* `PowerSeries.sum_range_coeff_mul_factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul`: if
+  `f′ = c f`, pairing the coefficients of `P` with `s! * coeff s (Q f)` yields
+  `(∑ d ≤ natDegree Q, Q.coeff d * (derivative^[d] P).eval c) * constantCoeff f`.
 * `PowerSeries.iterate_derivative_coe_mul_rescale_exp`: the `m`-th derivative of
   `Q (X) exp (ψ X)` is `((D + ψ) ^ m Q) (X) exp (ψ X)`.
+* `PowerSeries.factorial_mul_coeff_coe_mul_rescale_exp`: `s! * coeff s (Q * exp (ψ X))` equals
+  `(Polynomial.expDerivFactor ψ s Q).eval 0`.
+* `PowerSeries.sum_range_coeff_mul_factorial_mul_coeff_coe_mul_rescale_exp`: pairing the
+  coefficients of a polynomial `P` with `s! * coeff s (Q * exp (ψ X))` yields
+  `∑ d ≤ natDegree Q, Q.coeff d * (derivative^[d] P).eval ψ`.
 
 ## References
 
@@ -60,6 +71,41 @@ theorem iterate_derivative_coe_mul_of_derivative_eq_C_mul {A : Type*} [CommSemir
     rw [Function.iterate_succ_apply', ih, derivative_coe_mul_of_derivative_eq_C_mul hf,
       ← Polynomial.expDerivFactor_add, add_comm]
 
+/-- If `f′ = c f`, then multiplying the `s`-th coefficient of `Q f` by `s!` yields
+`(Polynomial.expDerivFactor c s Q).eval 0 * constantCoeff f`. -/
+theorem factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul {A : Type*} [CommSemiring A] {f : A⟦X⟧}
+    {c : A} (hf : d⁄dX f = C c * f) (Q : A[X]) (s : ℕ) :
+    (s.factorial : A) * coeff s ((Q : A⟦X⟧) * f) =
+      (Polynomial.expDerivFactor c s Q).eval 0 * constantCoeff f := by
+  rw [← constantCoeff_iterate_derivative, iterate_derivative_coe_mul_of_derivative_eq_C_mul hf,
+    map_mul]
+  simp [← coeff_zero_eq_constantCoeff, Polynomial.coeff_zero_eq_eval_zero]
+
+/-- If `f′ = c f`, then pairing the coefficients of a polynomial `P` against `s! * coeff s (Q f)`
+evaluates the iterated derivatives of `P` at `c`, weighted by the coefficients of `Q`, times
+`constantCoeff f`. -/
+theorem sum_range_coeff_mul_factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul {A : Type*}
+    [CommSemiring A] {f : A⟦X⟧} {c : A} (hf : d⁄dX f = C c * f) (Q P : A[X]) :
+    ∑ s ∈ Finset.range (P.natDegree + 1),
+        P.coeff s * ((s.factorial : A) * coeff s ((Q : A⟦X⟧) * f)) =
+      (∑ d ∈ Finset.range (Q.natDegree + 1),
+        Q.coeff d * (Polynomial.derivative^[d] P).eval c) * constantCoeff f := by
+  have hterm (s : ℕ) :
+      P.coeff s * ((s.factorial : A) * coeff s ((Q : A⟦X⟧) * f)) =
+        ∑ d ∈ Finset.range (Q.natDegree + 1),
+          P.coeff s *
+            ((Polynomial.expDerivFactor c s
+              (Polynomial.C (Q.coeff d) * Polynomial.X ^ d)).eval 0 * constantCoeff f) := by
+    conv_lhs =>
+      rw [factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul hf, Q.as_sum_range_C_mul_X_pow]
+      simp only [map_sum, Polynomial.eval_finsetSum, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_congr rfl fun s _ ↦ hterm s, Finset.sum_comm, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  simp only [← Polynomial.smul_eq_C_mul, LinearMap.map_smul, Polynomial.eval_smul, smul_eq_mul,
+    Polynomial.eval_zero_expDerivFactor_X_pow]
+  rw [Polynomial.eval_iterate_derivative_eq_sum_range, Finset.mul_sum, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun s _ ↦ by ring
+
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
 
 /-- The derivative of `exp (ψ X)` is `ψ exp (ψ X)`. -/
@@ -74,5 +120,25 @@ theorem iterate_derivative_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (m : ℕ) :
     (d⁄dX)^[m] ((Q : A⟦X⟧) * rescale ψ (exp A)) =
       ((Polynomial.expDerivFactor ψ m Q : A[X]) : A⟦X⟧) * rescale ψ (exp A) :=
   iterate_derivative_coe_mul_of_derivative_eq_C_mul (derivative_rescale_exp ψ) Q m
+
+/-- Multiplying the `s`-th coefficient of `Q (X) exp (ψ X)` by `s!` yields the constant term of
+`Polynomial.expDerivFactor ψ s Q`. -/
+theorem factorial_mul_coeff_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (s : ℕ) :
+    (s.factorial : A) * coeff s ((Q : A⟦X⟧) * rescale ψ (exp A)) =
+      (Polynomial.expDerivFactor ψ s Q).eval 0 := by
+  simpa [← coeff_zero_eq_constantCoeff] using
+    factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul (derivative_rescale_exp ψ) Q s
+
+/-- Pairing the coefficients of a polynomial `P` against `s! * coeff s (Q * exp (ψ X))` evaluates
+the iterated derivatives of `P` at `ψ` weighted by the coefficients of `Q`. -/
+theorem sum_range_coeff_mul_factorial_mul_coeff_coe_mul_rescale_exp (Q : A[X]) (ψ : A)
+    (P : A[X]) :
+    ∑ s ∈ Finset.range (P.natDegree + 1),
+        P.coeff s * ((s.factorial : A) * coeff s ((Q : A⟦X⟧) * rescale ψ (exp A))) =
+      ∑ d ∈ Finset.range (Q.natDegree + 1),
+        Q.coeff d * (Polynomial.derivative^[d] P).eval ψ := by
+  simpa [← coeff_zero_eq_constantCoeff] using
+    sum_range_coeff_mul_factorial_mul_coeff_coe_mul_of_derivative_eq_C_mul
+      (derivative_rescale_exp ψ) Q P
 
 end PowerSeries
