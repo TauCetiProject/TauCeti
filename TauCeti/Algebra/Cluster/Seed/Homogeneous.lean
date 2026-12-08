@@ -22,9 +22,18 @@ namespace TauCeti.Seed
 open Finsupp
 
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
-  [Fintype I] [DecidableEq I] [DecidableEq K]
-  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-  {s t : Seed c row u B} {i : K}
+  [Fintype I] [DecidableEq I] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
+
+/-- An exchange element is homogeneous if all its monomial exponents have the same degree. -/
+theorem exchangeElement_mem_grade {G : Type*} [AddMonoid G] (s : Seed c row u B) (i : K)
+    (d : (I →₀ ℤ) →+ G) (g : G)
+    (hg : ∀ l ≤ (s.state.polynomial i).degree, d (s.state.exchangeExponent i l) = g) :
+    s.exchangeElement i ∈ s.chart.grade d g := by
+  rw [s.exchangeElement_def]
+  exact Submodule.sum_mem _ fun l hl ↦ Submodule.smul_mem _ _
+    (hg l (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)) ▸ s.chart.monomial_mem_grade d _)
+
+variable [DecidableEq K] {s t : Seed c row u B} {i : K}
 
 variable {G : Type*} [AddCommGroup G]
   {d d' : (I →₀ ℤ) →+ G}
