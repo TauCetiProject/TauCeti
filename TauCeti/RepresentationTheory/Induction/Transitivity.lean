@@ -411,6 +411,27 @@ noncomputable def Rep.indFunctorSubgroupOfIso {S T : Subgroup G} (h : S ≤ T) :
       (Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h))
       (Rep.indFunctor.{max u v z} k S.subtype)
 
+-- Specialize the native induced-map rule to the last subgroup transport component.
+-- Its source is an `indFunctor.obj`; the consumer uses the underlying `Representation.ind`.
+@[simp↓]
+private lemma Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one {S T : Subgroup G}
+    (h : S ≤ T) (A : Rep.{max u v z} k (S.subgroupOf T)) (g : G) (a : A) :
+    (Rep.indMap S.subtype
+        ((Rep.indFunctorMulEquivIso.{u, v, v, z}
+          (Subgroup.subgroupOfEquivOfLe h)).hom.app A)).hom
+        (Representation.IndV.mk S.subtype
+          (Representation.ind (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A.ρ) g
+          (Representation.IndV.mk (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A.ρ 1 a)) =
+      Representation.IndV.mk S.subtype
+        (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ g a := by
+  have generator := Rep.indMap_hom_mk S.subtype
+    ((Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h)).hom.app A)
+  simp only [Rep.indFunctor_obj] at generator
+  rw [generator, Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
+  -- `Rep.res` is composition of actions, and the inverse subgroup identifications
+  -- cancel; both coefficient maps therefore act as the identity on `a`.
+  rfl
+
 /-- Induction in stages through `S ≤ T ≤ G` sends the nested generator with group coordinates
 `g` and `t` to the generator with coordinate `t * g`. -/
 @[simp↓]
@@ -427,10 +448,7 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
   rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
   rw [Rep.indFunctorSubgroupOfCompEqIso_hom_app_hom_apply_mk]
   rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
-  -- The remaining restricted action unfolds `Rep.res` along the inverse of
-  -- `subgroupOfEquivOfLe`; its two inverse subgroup identifications cancel on vectors.
-  simp only [Rep.indFunctor_obj, Rep.indMap_hom_mk,
-    Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
+  simp only [Rep.indFunctor_obj, Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one]
 
 /-- The inverse of induction in stages through `S ≤ T ≤ G` inserts the identity as the inner
 group coordinate. -/
