@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.PeriodicDeriv.UniformConvergence
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization

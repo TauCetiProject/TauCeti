@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Analysis.Calculus.PeriodicDeriv.UniformConvergence
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
@@ -349,9 +350,11 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
   have hUF (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :=
     ω.floerOperator_comp_positiveEndChart_eq_zero_of_two_le (hH q) hHs' (hT₀.trans hζ)
       (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 (hud ζ hζ) (hF ζ hζ)
-  -- The stationary model is bounded, and far out the coefficient field along `U` is close to it.
-  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hH'2 hJq.continuous hxc
-  set BF := |Bst| + 1 + |Bv|
+  -- Far out the coefficient field along `U` is bounded by `BU`, that along `v` by `B_v`.
+  obtain ⟨BU, hBU⟩ := exists_eventually_forall_norm_floerJetCoeff_le ω hH'p hH'2 hJq hJqp hxc hxp
+    hUx hdUx
+  obtain ⟨s₀, hs₀⟩ := eventually_atTop.1 hBU
+  set BF := |BU| + |Bv|
   have hBF0 : 0 ≤ BF := by positivity
   set ε₁ := min 1 (ε / (2 * (2 * BF + 2)))
   obtain ⟨hε₁, hε₁1⟩ : 0 < ε₁ ∧ ε₁ ≤ 1 := ⟨lt_min one_pos (by positivity), min_le_left _ _⟩
@@ -359,9 +362,6 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     calc (2 * BF + 2) * ε₁ ≤ (2 * BF + 2) * (ε / (2 * (2 * BF + 2))) :=
           mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
       _ = ε / 2 := by field_simp
-  have hUst := tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJq hJqp hH'2 hH'p hxc hxp
-    hUx hdUx
-  obtain ⟨s₀, hs₀⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hUst 1 one_pos)
   -- The coefficient field along the pre-glued cylinder is close to the glued one.
   have hcl := ω.eventually_forall_norm_floerJetCoeff_preglue_sub_le
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
@@ -419,16 +419,8 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     rw [gluedCoeff_of_neg _ _ _ (by linarith : s - R < 0), curry_apply, sub_add_cancel] at hcl'
     have hF' : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q)
-        (s, t)‖ ≤ BF := by
-      have h := hs₀ s hss₀ t
-      rw [dist_comm, dist_eq_norm] at h
-      have hb := hBst t ht
-      linarith [hb, norm_le_norm_add_norm_sub' (ω.floerJetCoeff
-        (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) (s, t))
-        (stationaryJetCoeff (fun t ↦ Jq t (x t))
-          (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (x t))
-          (0, t)), le_abs_self Bst, abs_nonneg Bv]
+        (s, t)‖ ≤ BF :=
+      (hs₀ s hss₀ t ht).trans (by linarith [le_abs_self BU, abs_nonneg Bv])
     have hFu : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) (s, t) =
         firstOrderJetCoeff (Jq t (u (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap
@@ -445,7 +437,7 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     rw [gluedCoeff_of_nonneg _ _ _ (by linarith : 0 ≤ s - R), curry_apply,
       show s - R - R = s - 2 * R by ring] at hcl'
     rw [endModelRotation_eq_of_snd_eq q _ (show (s - 2 * R, t).2 = (s, t).2 from rfl)]
-    have hF' := (hvB (s - 2 * R, t)).trans (by linarith [le_abs_self Bv, abs_nonneg Bst] :
+    have hF' := (hvB (s - 2 * R, t)).trans (by linarith [le_abs_self Bv, abs_nonneg BU] :
       Bv ≤ BF)
     have hFv : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v (s - 2 * R, t) =
