@@ -297,17 +297,16 @@ least `n - 1`, that is, when the form has `n` distinct roots on the projective l
 simple root at infinity when `G` has degree `n - 1`. -/
 theorem formDiscr_ne_zero_iff {K : Type*} [Field K] {n : ℕ} (hn : 2 ≤ n) {G : K[X]}
     (hG : G.natDegree ≤ n) : G.formDiscr n ≠ 0 ↔ G.Separable ∧ n - 1 ≤ G.natDegree := by
-  rcases (show G.natDegree = n ∨ G.natDegree = n - 1 ∨ G.natDegree ≤ n - 2 by omega)
-    with h | h | h
-  · have hG0 : G ≠ 0 := by rintro rfl; simp at h; omega
-    rw [formDiscr_of_natDegree_eq h, discr_ne_zero_iff hG0]
-    simp [h]
-  · have hG0 : G ≠ 0 := by rintro rfl; simp at h; omega
-    rw [formDiscr_of_natDegree_eq_pred hn h, mul_ne_zero_iff, discr_ne_zero_iff hG0]
-    simp [hG0, h]
+  rcases (show G.natDegree ≤ n - 2 ∨ n - 1 ≤ G.natDegree by omega) with h | h
   · rw [formDiscr_eq_zero_of_natDegree_le hn h]
     simp only [ne_eq, not_true_eq_false, false_iff, not_and, not_le]
     omega
+  have hG0 : G ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
+  rcases (show G.natDegree = n ∨ G.natDegree = n - 1 by omega) with h | h
+  · rw [formDiscr_of_natDegree_eq h, discr_ne_zero_iff hG0]
+    simp [h]
+  · rw [formDiscr_of_natDegree_eq_pred hn h, mul_ne_zero_iff, discr_ne_zero_iff hG0]
+    simp [hG0, h]
 
 /-- The universal form of homogeneity: over the domain `ℤ[a₀, …, aₙ][Y]`, scaling the universal
 polynomial by `Y` scales its discriminant by `Y ^ (2n - 2)`. -/

@@ -172,9 +172,7 @@ example [Fact (Nat.Prime 5)] :
       rintro rfl
       exact RatFunc.X_ne_zero (by simpa using hb.symm)
     have hdeg := congrArg RatFunc.intDegree hb
-    simp only [pow_succ, pow_zero, one_mul, RatFunc.intDegree_X] at hdeg
-    rw [RatFunc.intDegree_mul (by simp [hb0]) hb0, RatFunc.intDegree_mul (by simp [hb0]) hb0,
-      RatFunc.intDegree_mul (by simp [hb0]) hb0, RatFunc.intDegree_mul hb0 hb0] at hdeg
+    simp [pow_succ, RatFunc.intDegree_mul, hb0] at hdeg
     omega
   · rw [isSmooth_iff_separable_of_h_eq_zero h2 rfl]
     rintro ⟨hsep, -⟩
