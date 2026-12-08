@@ -61,6 +61,12 @@ variable {K n} {B : Type*} [CommSemiring B] [Algebra K B]
 noncomputable def lift (b : Fin (n + 1) → B) : MvPolynomial (Fin n) K →ₐ[K] B :=
   MvPolynomial.aeval fun j ↦ b j.succ
 
+/-- The lift evaluates each independent variable without a sum-one hypothesis. -/
+@[simp]
+theorem lift_X (b : Fin (n + 1) → B) (j : Fin n) :
+    lift (K := K) b (MvPolynomial.X j) = b j.succ := by
+  simp [lift]
+
 /-- A family summing to one is the image of every barycentric coordinate under its lift. -/
 @[simp]
 theorem lift_coordinate (b : Fin (n + 1) → B) (hb : ∑ i, b i = 1) (i : Fin (n + 1)) :
@@ -70,8 +76,8 @@ theorem lift_coordinate (b : Fin (n + 1) → B) (hb : ∑ i, b i = 1) (i : Fin (
     rw [Fin.sum_univ_succ] at hb
     exact sub_eq_iff_eq_add.mpr hb.symm
   refine Fin.cases ?_ (fun j ↦ ?_) i
-  · simpa [lift, map_sub, map_sum] using hzero
-  · simp [lift]
+  · simpa [map_sub, map_sum] using hzero
+  · simp
 
 /-- Algebra maps agreeing on all barycentric coordinates are equal. -/
 theorem algHom_ext_coordinate {f g : MvPolynomial (Fin n) K →ₐ[K] B}

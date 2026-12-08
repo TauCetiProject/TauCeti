@@ -39,6 +39,13 @@ theorem pullback_coordinate (θ : Fin (m + 1) → Fin (n + 1)) (i : Fin (n + 1))
       ∑ j ∈ Finset.univ.filter (fun j ↦ θ j = i), coordinate K m j :=
   lift_coordinate _ (sum_coordinate_fibers K θ) i
 
+/-- Vertex pullback evaluates each independent variable by the corresponding coordinate fiber. -/
+@[simp]
+theorem pullback_X (θ : Fin (m + 1) → Fin (n + 1)) (j : Fin n) :
+    pullback K θ (MvPolynomial.X j) =
+      ∑ k ∈ Finset.univ.filter (fun k ↦ θ k = j.succ), coordinate K m k := by
+  simpa only [coordinate_succ] using pullback_coordinate K θ j.succ
+
 /-- Identity vertex maps induce identity algebra maps. -/
 @[simp]
 theorem pullback_id : pullback K (id : Fin (n + 1) → Fin (n + 1)) = AlgHom.id K _ := by
