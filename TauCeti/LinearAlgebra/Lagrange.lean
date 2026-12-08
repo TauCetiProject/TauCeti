@@ -92,7 +92,7 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
-* `Lagrange.eval_neg_nodal_range_of_symm`: for nodes `v 0, …, v n` symmetric about `0`
+* `Lagrange.eval_nodal_range_at_neg_of_symm`: for nodes `v 0, …, v n` symmetric about `0`
   (`v (n - j) = -v j`), `p(-c) = (-1) ^ (n + 1) p(c)`.
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
@@ -416,7 +416,7 @@ variable {R : Type*} [CommRing R]
 /-- For nodes `v 0, …, v n` symmetric about `0`, that is `v (n - j) = -v j`, the nodal polynomial
 `p = ∏_{0 ≤ j ≤ n} (X - v j)` satisfies `p(-c) = (-1) ^ (n + 1) p(c)`: it is even when the number
 `n + 1` of nodes is even and odd when it is odd. -/
-theorem eval_neg_nodal_range_of_symm {n : ℕ} {v : ℕ → R} (hv : ∀ j ≤ n, v (n - j) = -v j)
+theorem eval_nodal_range_at_neg_of_symm {n : ℕ} {v : ℕ → R} (hv : ∀ j ≤ n, v (n - j) = -v j)
     (c : R) :
     (nodal (range (n + 1)) v).eval (-c) = (-1) ^ (n + 1) * (nodal (range (n + 1)) v).eval c := by
   have hreflect : ∏ j ∈ range (n + 1), (c - v (n - j)) = ∏ j ∈ range (n + 1), (c - v j) := by

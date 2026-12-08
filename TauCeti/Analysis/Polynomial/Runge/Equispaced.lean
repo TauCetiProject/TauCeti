@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Polynomial.Runge.Basic
+public import TauCeti.Analysis.Polynomial.Runge.EquispacedNode
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
@@ -47,8 +48,6 @@ interpolants diverge near `1`.
 
 ## Main results
 
-* `TauCeti.equispacedNode`: the equally spaced points `-1 + 2 j / n` of `[-1, 1]`, with their
-  injectivity, membership in `[-1, 1]` and symmetry `x_{n - j} = -xⱼ`.
 * `TauCeti.two_div_exp_one_pow_div_le_prod_abs_sub_equispaced`: the lower bound at `1 - 1 / n`.
 * `TauCeti.prod_equispaced_sq_add_sq_le`: the upper bound for `∏ⱼ (xⱼ ^ 2 + c ^ 2)`, `c ≠ 0`.
 * `TauCeti.pow_div_le_prod_abs_sub_div_sqrt_prod_equispaced`: the combined bound for `c = 1 / 5`.
@@ -69,45 +68,6 @@ open Finset Real
 open scoped Nat
 
 namespace TauCeti
-
-/-- The equally spaced points `-1 + 2 j / n` of `[-1, 1]`. For `n ≥ 1` the points with `j ≤ n`
-are the `n + 1` points of step `2 / n` from `-1` to `1`; for `n = 0` every point is `-1`, since
-`2 j / 0 = 0` in Lean. -/
-noncomputable def equispacedNode (n j : ℕ) : ℝ :=
-  -1 + 2 * j / n
-
-/-- The defining formula of `equispacedNode`. -/
-theorem equispacedNode_def (n j : ℕ) : equispacedNode n j = -1 + 2 * j / n :=
-  (rfl)
-
-/-- For `n ≥ 1` the equally spaced points are pairwise distinct. -/
-theorem equispacedNode_injective {n : ℕ} (hn : n ≠ 0) : Function.Injective (equispacedNode n) := by
-  intro i j h
-  have hn' : (n : ℝ) ≠ 0 := by positivity
-  rw [equispacedNode_def, equispacedNode_def] at h
-  field_simp at h
-  exact_mod_cast (by linarith : (i : ℝ) = j)
-
-/-- For `n ≥ 1` the points with `j ≤ n` lie in `[-1, 1]`. -/
-theorem equispacedNode_mem_Icc {n j : ℕ} (hn : n ≠ 0) (hj : j ≤ n) :
-    equispacedNode n j ∈ Set.Icc (-1) 1 := by
-  have hn' : (0 : ℝ) < n := by positivity
-  have hj' : (j : ℝ) ≤ n := by exact_mod_cast hj
-  have h₀ : 0 ≤ 2 * (j : ℝ) / n := by positivity
-  have h₁ : 2 * (j : ℝ) / n ≤ 2 := by
-    rw [div_le_iff₀ hn']
-    linarith
-  rw [equispacedNode_def]
-  constructor <;> linarith
-
-/-- For `n ≥ 1` the equally spaced points are symmetric about `0`: reflecting the index `j ≤ n`
-to `n - j` negates the point. -/
-theorem equispacedNode_symm {n j : ℕ} (hn : n ≠ 0) (hj : j ≤ n) :
-    equispacedNode n (n - j) = -equispacedNode n j := by
-  have hn' : (n : ℝ) ≠ 0 := by positivity
-  rw [equispacedNode_def, equispacedNode_def, Nat.cast_sub hj]
-  field_simp
-  ring
 
 /-- For `n ≥ 1`, at the midpoint `1 - 1 / n` of the last gap between the `n + 1` equally spaced
 points `-1 + 2 j / n` of `[-1, 1]`, their node polynomial has absolute value at least
@@ -313,16 +273,24 @@ section Interpolation
 
 open Complex ComplexConjugate
 
+/-- For real `x`, `|x - i / 5| ^ 2 = x ^ 2 + 1 / 25`. -/
+private theorem normSq_ofReal_sub_I_div_five (x : ℝ) :
+    normSq ((x : ℂ) - I / 5) = x ^ 2 + 1 / 25 := by
+  rw [normSq_apply]
+  simp only [sub_re, sub_im, ofReal_re, ofReal_im, div_ofNat_re, div_ofNat_im, I_re, I_im]
+  ring
+
 /-- If `W` is real, or purely imaginary and `x ≥ 1 / 5`, then `|Im (W (x - i / 5))| ≥ |W| / 5`. -/
 private theorem norm_div_five_le_abs_im_mul_sub {W : ℂ} {x : ℝ}
     (h : W.im = 0 ∨ W.re = 0 ∧ 1 / 5 ≤ x) : ‖W‖ / 5 ≤ |(W * (x - I / 5)).im| := by
   have him : (W * (x - I / 5)).im = W.im * x - W.re / 5 := by
-    simp [mul_im]
+    simp only [mul_im, sub_re, sub_im, ofReal_re, ofReal_im, div_ofNat_re, div_ofNat_im, I_re,
+      I_im]
     ring
   rw [him]
   rcases h with h | ⟨h, hx⟩
-  · rw [h, zero_mul, zero_sub, abs_neg, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 5),
-      abs_re_eq_norm.2 h]
+  · rw [← abs_re_eq_norm.2 h]
+    simp [h, abs_div]
   · rw [h, zero_div, sub_zero, abs_mul, ← abs_im_eq_norm.2 h, div_eq_mul_one_div]
     gcongr
     exact hx.trans (le_abs_self x)
@@ -334,7 +302,7 @@ private theorem conj_eval_nodal_equispacedNode {n : ℕ} (hn : n ≠ 0) :
     conj ((Lagrange.nodal (range (n + 1)) fun j ↦ (equispacedNode n j : ℂ)).eval (I / 5)) =
       (-1) ^ (n + 1) *
         (Lagrange.nodal (range (n + 1)) fun j ↦ (equispacedNode n j : ℂ)).eval (I / 5) := by
-  rw [← Lagrange.eval_neg_nodal_range_of_symm
+  rw [← Lagrange.eval_nodal_range_at_neg_of_symm
       (fun j hj ↦ by rw [equispacedNode_symm hn hj, ofReal_neg]),
     ← Lagrange.eval_map_nodal]
   simp [conj_ofReal, map_ofNat, neg_div]
@@ -352,8 +320,7 @@ private theorem norm_div_five_le_abs_im_eval_nodal_equispacedNode_mul {n : ℕ} 
   rcases Nat.even_or_odd n with he | ho
   · refine Or.inr ⟨?_, ?_⟩
     · have h := congrArg re hconj
-      rw [pow_succ, he.neg_one_pow, one_mul, conj_re] at h
-      simp at h
+      rw [pow_succ, he.neg_one_pow, one_mul, conj_re, neg_one_mul, neg_re] at h
       linarith
     · have h2 : (2 : ℝ) ≤ n := by
         obtain ⟨k, rfl⟩ := he
@@ -371,9 +338,7 @@ private theorem normSq_eval_nodal_equispacedNode (n : ℕ) :
       ∏ j ∈ range (n + 1), (equispacedNode n j ^ 2 + 1 / 25) := by
   rw [Lagrange.eval_nodal, map_prod]
   refine prod_congr rfl fun j _ ↦ ?_
-  rw [normSq_apply]
-  simp
-  ring
+  rw [← normSq_neg, neg_sub, normSq_ofReal_sub_I_div_five]
 
 /-- Divergence of equally spaced interpolation for Runge's function: for `n ≥ 1`, at the midpoint
 `1 - 1 / n` of the last gap between the `n + 1` equally spaced points of `[-1, 1]`, the interpolant
@@ -402,11 +367,7 @@ theorem pow_div_le_abs_rungeFunction_sub_interpolate_equispaced {n : ℕ} (hn : 
     rw [norm_def, hnormSq]
     exact Real.sqrt_pos.2 (prod_pos fun _ _ ↦ by positivity)
   have hnormSq_mul : normSq (W * (x - I / 5)) = ‖W‖ ^ 2 * (x ^ 2 + 1 / 25) := by
-    rw [map_mul, normSq_eq_norm_sq]
-    congr 1
-    rw [normSq_apply]
-    simp
-    ring
+    rw [map_mul, normSq_eq_norm_sq, normSq_ofReal_sub_I_div_five]
   calc (7 / 5 : ℝ) ^ n / (1352 * n ^ 2)
       ≤ A / (26 * ‖W‖) := by
         rw [hA, Lagrange.eval_nodal, abs_prod, norm_def, hnormSq]
@@ -419,10 +380,9 @@ theorem pow_div_le_abs_rungeFunction_sub_interpolate_equispaced {n : ℕ} (hn : 
     _ ≤ A * |(W * (x - I / 5)).im| / (‖W‖ ^ 2 * (x ^ 2 + 1 / 25)) / 5 := by
         gcongr
     _ = _ := by
-        rw [inv_im, hnormSq_mul, abs_div, abs_mul, abs_div, abs_neg,
-          abs_of_pos (by positivity : 0 < ‖W‖ ^ 2 * (x ^ 2 + 1 / 25)),
-          abs_of_pos (by norm_num : (0 : ℝ) < 5)]
-        ring
+        rw [inv_im, hnormSq_mul]
+        generalize (W * (x - I / 5)).im = m
+        simp [hA, abs_div, abs_mul, abs_of_pos (by positivity : 0 < x ^ 2 + 25⁻¹), mul_div_assoc]
 
 end Interpolation
 
