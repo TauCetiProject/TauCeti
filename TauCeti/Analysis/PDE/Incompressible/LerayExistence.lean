@@ -690,16 +690,6 @@ theorem exists_subseq_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν 
   · filter_upwards [hconv] with t ht
     exact ht.inner tendsto_const_nhds
 
-/-- Normalized bump functions with radii `1 / (n + 1)`, as elements of `L²(E; ℝ)`. -/
-private theorem exists_bump_kernels : ∃ (phi : ℕ → ContDiffBump (0 : E))
-    (ρ : ℕ → Lp ℝ 2 (volume : Measure E)), Tendsto (fun n ↦ (phi n).rOut) atTop (𝓝 0) ∧
-      ∀ n, (ρ n : E → ℝ) =ᵐ[volume] (phi n).normed volume := by
-  let phi (n : ℕ) : ContDiffBump (0 : E) :=
-    ⟨1 / ((n : ℝ) + 1) / 2, 1 / ((n : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
-  exact ⟨phi, fun n ↦ (((phi n).continuous_normed (μ := volume)).memLp_of_hasCompactSupport
-    ((phi n).hasCompactSupport_normed (μ := volume))).toLp _,
-    tendsto_one_div_add_atTop_nhds_zero_nat, fun n ↦ MemLp.coeFn_toLp _⟩
-
 /-- **Leray's existence theorem** on a bounded time interval. In dimension `d ∈ {2, 3}`, for
 `ν > 0`, `a < b`, `f ∈ L²(a, b; L²(E; E))` and `u₀ ∈ L²_σ(E)`, there is a Leray–Hopf solution of
 the Navier–Stokes equations on `(a, b)` with initial value `u₀` that satisfies the strong energy
@@ -710,7 +700,8 @@ theorem exists_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν : 0 < �
     (u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
     ∃ v : ℝ → SolenoidalW1p E 2 volume,
       IsLerayHopfSolution ν f u₀ a b v ∧ SatisfiesStrongEnergyInequality ν f u₀ a b v := by
-  obtain ⟨phi, ρ, hphi, hρ⟩ := exists_bump_kernels (E := E)
+  obtain ⟨phi, ρ, hphi, hρ⟩ :=
+    TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
   choose u w hu hw hae hw₀ using fun n ↦ exists_isLerayRegularizedSolution hν hab.le (ρ n) hf u₀
   obtain ⟨-, v, -, -, hv, hS, -⟩ :=
     exists_subseq_isLerayHopfSolution hd hν hab hf hphi hρ hu hw hae hw₀
@@ -726,7 +717,8 @@ theorem exists_forall_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν 
     (u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
     ∃ v : ℝ → SolenoidalW1p E 2 volume, ∀ b,
       IsLerayHopfSolution ν f u₀ a b v ∧ SatisfiesStrongEnergyInequality ν f u₀ a b v := by
-  obtain ⟨phi, ρ, hphi, hρ⟩ := exists_bump_kernels (E := E)
+  obtain ⟨phi, ρ, hphi, hρ⟩ :=
+    TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
   choose u w hu hw hae hw₀ using fun n ↦
     exists_forall_isLerayRegularizedSolution (a := a) hν (ρ n) hf u₀
   have hak (k : ℕ) : a < a + k + 1 := by linarith [k.cast_nonneg (α := ℝ)]

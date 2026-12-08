@@ -123,11 +123,7 @@ theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k =
   IsZero.of_iso (isZero_twistedCochainComplex_X
       (0 : TwistingCocycle 𝒜 d {x // ind x = i + 1} fun x ↦ ind x) hM hℳ
       fun x ↦ by rw [x.property]; exact hik)
-    ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
-        Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
-          (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i))
+    ((HomologicalComplex.eval _ _ k).mapIso (m.twistedIndexSubobjectCokernelIso dM hM i))
 
 /-- **The graded piece `F_{i+1} / F_i` of the index filtration has no cohomology in degree `k` when
 `H^{k+i+1}(ℳ) = 0`.** It is the twisted complex of the zero cocycle on the generators of index
@@ -138,11 +134,8 @@ theorem isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_b
     IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
       (m.twistedIndexSubobject hM (i + 1))
       (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology k) :=
-  (isZero_indexGradedPieceComplex_homology hM ind hH).of_iso (HomologicalComplex.homologyMapIso
-    ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
-      Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
-        (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i) k)
+  (isZero_indexGradedPieceComplex_homology hM ind hH).of_iso
+    (HomologicalComplex.homologyMapIso (m.twistedIndexSubobjectCokernelIso dM hM i) k)
 
 /-- If every generator has index greater than `a`, then each stage `F_j` of the index filtration
 with `j ≤ a` is zero, so it has no cohomology. -/

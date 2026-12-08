@@ -50,6 +50,8 @@ self-adjoint (`TauCeti.isFormalAdjoint_hodgeLaplacianSection`), so it is its own
 
 * `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection`: `d*` is a formal adjoint of `d`
   for the Gram inner product of forms and the Riemannian volume.
+* `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric`:
+  the same for the smooth Gram metrics `TauCeti.alternatingFormRiemannianMetric` on forms.
 * `TauCeti.formalAdjoint_mextDerivSection`, `TauCeti.formalAdjoint_codifferentialSection`: the
   formal adjoint of `d` is `d*`, and that of `d*` is `d`.
 * `TauCeti.isFormalAdjoint_hodgeLaplacianSection`, `TauCeti.formalAdjoint_hodgeLaplacianSection`:
@@ -192,6 +194,29 @@ theorem isFormalAdjoint_mextDerivSection_codifferentialSection
     (ofContMDiffSection_codifferentialSection o hkl) (tsupport_mextDerivSection_apply_subset)
     (tsupport_codifferentialSection_apply_subset o hkl)
     (SmoothForm.integralTopForm_inner_mextDeriv_eq_inner_codifferential o hkl)
+
+/-- **The codifferential is a formal adjoint of the exterior derivative for the smooth Gram
+metrics**: `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection`, with the bundles of
+forms carrying the smooth Riemannian metrics `TauCeti.alternatingFormRiemannianMetric` instead of
+the continuous metrics `TauCeti.formMetric`. Both are the Gram inner product of forms. -/
+theorem isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          (k + 1)).toContinuousRiemannianMetric).toLinearMap ∘ₗ mextDerivSection I M k ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).toLinearMap ∘ₗ codifferentialSection o hkl ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          (k + 1)).toContinuousRiemannianMetric).symm.toLinearMap)
+      (riemannianVolume I M) := by
+  have h := isFormalAdjoint_mextDerivSection_codifferentialSection o hkl
+  rwa [formMetric_eq_toContinuousRiemannianMetric (n := ∞),
+    formMetric_eq_toContinuousRiemannianMetric (n := ∞)] at h
 
 /-- **The formal adjoint of the exterior derivative is the codifferential**: on an oriented
 Riemannian manifold without boundary, of dimension `m = k + 1 + l`, the formal adjoint of

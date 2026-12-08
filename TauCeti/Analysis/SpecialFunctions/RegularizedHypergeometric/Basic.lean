@@ -77,10 +77,13 @@ with no condition on the lower parameters.
   maps on complex normed spaces.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
+* `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
+  parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
-  combines both cases on the unit disk.
+  combines both cases on the unit disk, and
+  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`.
 * `Complex.regularizedHGFun_singleton_zero` — the binomial series
   `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.regularizedHGFunCoeff_one_left` — the coefficients `1 / ∏ᵢ Γ(bᵢ + n)` of
@@ -227,6 +230,14 @@ theorem summable_norm_regularizedHGFun_of_card_eq_add_one {a b : Multiset ℂ}
       rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
 
 /-- When there is at most one more upper than lower parameter, the regularized hypergeometric
+series has radius of convergence at least `1`. -/
+theorem radius_regularizedHGFunSeries_ge_one_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) : 1 ≤ (regularizedHGFunSeries a b).radius := by
+  rcases h.lt_or_eq with h | h
+  · simp [radius_regularizedHGFunSeries_eq_top (Nat.lt_succ_iff.mp h)]
+  · exact radius_regularizedHGFunSeries_ge_one h
+
+/-- When there is at most one more upper than lower parameter, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
 theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
     (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
@@ -234,6 +245,14 @@ theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
   rcases h.lt_or_eq with h | h
   · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
   · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- Adding an upper parameter `a₀` and a lower parameter `b₀` multiplies the `n`-th coefficient of
+the regularized hypergeometric series by `(a₀)ₙ / Γ(b₀ + n)`, for all parameters. -/
+theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
+      regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
 
 /-- The shift relation raising a lower parameter, for the coefficients of the regularized
 hypergeometric series and all parameters: the `n`-th coefficient of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)` is
