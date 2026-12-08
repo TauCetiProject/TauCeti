@@ -83,9 +83,10 @@ private theorem mul_add_bregmanDiv_sum_mul_log_eq {z : ι → ℝ} (hz : ∀ a, 
   have hφ : φ y = ∑ a, y a * φ (Pi.single a 1) := by
     conv_lhs => rw [pi_eq_sum_univ' y]
     simp only [map_sum, map_smul, smul_eq_mul]
-  rw [bregmanDiv_sum_mul_log y fun a ↦ (hz a).ne', hφ, mul_sum,
-    ← sum_add_distrib, sum_congr rfl fun a _ ↦ hterm a, sum_add_distrib, sum_sub_distrib,
-    (mem_simplex_iff.1 hy).2]
+  rw [bregmanDiv_sum_mul_log y fun a ↦ (hz a).ne', hφ, mul_sum, ← sum_add_distrib,
+    sum_congr rfl fun a _ ↦ hterm a]
+  -- Split the sum and use that the coordinates of `y` sum to `1`.
+  simp only [sum_add_distrib, sum_sub_distrib, (mem_simplex_iff.1 hy).2]
 
 /-- **A step of exponentiated gradient.** For a point `z` with positive coordinates, a point `y`
 of the simplex minimizes the objective `y ↦ η * φ y + bregmanDiv ψ y z` of mirror descent with the

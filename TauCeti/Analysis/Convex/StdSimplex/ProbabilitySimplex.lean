@@ -143,7 +143,8 @@ theorem simplex_nonempty [Nonempty ι] : (simplex ι).Nonempty :=
   Set.range_nonempty _
 
 /-- There is an action as soon as there is a mixed strategy. -/
-theorem nonempty_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) : Nonempty ι :=
-  hp.choose.nonempty
+theorem nonempty_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) : Nonempty ι := by
+  rw [simplex_def] at hp
+  exact (Set.mem_range.1 hp).choose.nonempty
 
 end TauCeti
