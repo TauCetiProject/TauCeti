@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Cusp forms with nebentypus and multiplication by `θ` in half-integral weight
@@ -144,17 +143,10 @@ theorem cuspCharSpace_eq_bot_of_odd (hN : 4 ∣ N) {χ : DirichletCharacter ℂ 
 `Γ₁(N)` is a sum of cusp forms with characters, because the diamond operators preserve the cusp
 forms. -/
 theorem iSup_cuspCharSpace_eq_cuspSpace (hN : 4 ∣ N) :
-    ⨆ χ : DirichletCharacter ℂ N, cuspCharSpace hN k χ = cuspSpace k (Gamma1 N) := by
-  have : NeZero (Monoid.exponent (ZMod N)ˣ) := ⟨Monoid.exponent_ne_zero_of_finite⟩
-  have : NeZero (Monoid.exponent (ZMod N)ˣ : ℂ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne _)⟩
-  have h := iSup_inf_iInf_eigenspace_unitHom_of_invariant_of_commGroup (ρ := diamondOpHom hN k)
-    (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne')) (cuspSpace k (Gamma1 N))
-    fun d _ hf ↦ by
-      rw [diamondOpHom_apply, mem_cuspSpace]
-      exact (mem_cuspSpace.mp hf).diamondOp hN d
-  rw [← h]
-  exact MulChar.equivToUnitHom.iSup_congr fun χ ↦ by
-    simp only [cuspCharSpace_def, charSpace_def, MulChar.coe_equivToUnitHom]
+    ⨆ χ : DirichletCharacter ℂ N, cuspCharSpace hN k χ = cuspSpace k (Gamma1 N) :=
+  iSup_inf_charSpace_of_invariant hN _ fun d _ hf ↦ by
+    rw [diamondOpHom_apply, mem_cuspSpace]
+    exact (mem_cuspSpace.mp hf).diamondOp hN d
 
 /-- **The spaces `S_{k+1/2}(N, χ)` are independent.** -/
 theorem iSupIndep_cuspCharSpace (hN : 4 ∣ N) : iSupIndep (cuspCharSpace (k := k) hN) :=
@@ -181,7 +173,8 @@ theorem coe_mul_mem_functionCharSpace (hN : 4 ∣ N) {χ ξ : DirichletCharacter
   refine (SL_slash (f := ⇑f * ⇑g) (k := k + l + 1) γ).symm.trans (h.trans ?_)
   congr 1
   simp only [MulChar.coe_equivToUnitHom, MonoidHom.coe_toHomUnits, Gamma0Map_apply,
-    MulChar.mul_apply, changeLevel_χ₄_pow_apply hN _ γ.property]
+    MulChar.mul_apply, DirichletCharacter.changeLevel_ringHomComp_pow_intCast_apply hN _ _
+      (isCoprime_apply_one_one_of_mem_Gamma0 γ.property)]
 
 /-! ### Multiplication by `θ` at level `N` -/
 

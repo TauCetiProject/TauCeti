@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Products of half-integral-weight forms with integral-weight forms
@@ -209,18 +210,7 @@ theorem mulModularForm_zero (f : HalfIntegralForm k Γ) :
 
 /-! ### Nebentypus -/
 
-variable {N : ℕ}
-
-/-- The character `χ₄` lifted to level `N`, `4 ∣ N`, and its powers take the value `χ₄(d)^n` at
-the lower-right entry `d` of `γ ∈ Γ₀(N)`. -/
-theorem changeLevel_χ₄_pow_apply (hN : 4 ∣ N) (n : ℕ) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) :
-    (DirichletCharacter.changeLevel hN (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) ^ n)
-      (γ 1 1 : ZMod N) = (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ n := by
-  have hc := isCoprime_apply_one_one_of_mem_Gamma0 hγ
-  rw [← ZMod.coe_unitOfIsCoprime _ hc, MulChar.pow_apply_coe, ZMod.coe_unitOfIsCoprime,
-    DirichletCharacter.changeLevel_eq_cast_of_dvd' _ hN hc, MulChar.ringHomComp_apply, eq_intCast]
-
-variable [NeZero N]
+variable {N : ℕ} [NeZero N]
 
 /-- **The nebentypus of a product.** For `4 ∣ N`, the product of `f ∈ M_{k+1/2}(N, χ)` and
 `g ∈ M_l(Γ₁(N), ξ)` lies in `M_{k+l+1/2}(N, χ ξ χ₄^l)`, where `χ₄` is lifted to level `N`. -/
@@ -243,7 +233,9 @@ theorem mulModularForm_mem_charSpace (hN : 4 ∣ N) {χ ξ : DirichletCharacter 
     simp only [h, Pi.smul_apply, smul_eq_mul, MulChar.coe_equivToUnitHom,
       MonoidHom.coe_toHomUnits, Gamma0Map_apply]
     ring
-  rw [MulChar.mul_apply, MulChar.mul_apply, changeLevel_χ₄_pow_apply hN l hγ]
+  rw [MulChar.mul_apply, MulChar.mul_apply,
+    DirichletCharacter.changeLevel_ringHomComp_pow_intCast_apply hN _ l
+      (isCoprime_apply_one_one_of_mem_Gamma0 hγ)]
   exact mul_apply_smul_of_mem_Gamma0 hγ₀ ((mem_charSpace_iff_nebentypus hN).mp hf γ hγ)
     hgγ z
 

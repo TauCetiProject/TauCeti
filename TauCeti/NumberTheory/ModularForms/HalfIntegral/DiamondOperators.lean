@@ -58,6 +58,8 @@ forms on `Γ₁(N)` as an internal direct sum. Since `-1 ∈ Γ₀(N)` acts triv
 * `TauCeti.HalfIntegralForm.mem_charSpace_iff_nebentypus`: the nebentypus transformation law.
 * `TauCeti.HalfIntegralForm.isInternal_charSpace`: the forms on `Γ₁(N)` are the internal direct
   sum of the spaces `M_{k+1/2}(N, χ)`.
+* `TauCeti.HalfIntegralForm.iSup_inf_charSpace_of_invariant`: a diamond-invariant submodule is
+  the supremum of its intersections with the spaces `M_{k+1/2}(N, χ)`.
 * `TauCeti.HalfIntegralForm.charSpace_eq_bot_of_odd`: `M_{k+1/2}(N, χ) = 0` for odd `χ`.
 * `TauCeti.HalfIntegralForm.thetaPow_mem_charSpace_one`: `θ^{2k+1} ∈ M_{k+1/2}(N, 1)`.
 
@@ -338,18 +340,27 @@ theorem thetaPow_mem_charSpace_one (hN : 4 ∣ N) :
 
 /-! ### The character decomposition -/
 
-/-- **The nebentypus spaces span**: every form of weight `k + 1/2` on `Γ₁(N)` is a sum of forms
-with characters, by simultaneous diagonalisation of the diamond operators of the finite abelian
-group `(ZMod N)ˣ`. -/
-theorem iSup_charSpace_eq_top (hN : 4 ∣ N) :
-    ⨆ χ : DirichletCharacter ℂ N, charSpace hN k χ = ⊤ := by
+/-- **Character decomposition of a diamond-invariant submodule**: a submodule `p` of the forms of
+weight `k + 1/2` on `Γ₁(N)` that is stable under every diamond operator is the supremum of its
+intersections with the nebentypus spaces, by simultaneous diagonalisation of the diamond operators
+of the finite abelian group `(ZMod N)ˣ`. -/
+theorem iSup_inf_charSpace_of_invariant (hN : 4 ∣ N)
+    (p : Submodule ℂ (HalfIntegralForm k (Gamma1 N)))
+    (hp : ∀ d : (ZMod N)ˣ, ∀ f ∈ p, diamondOpHom hN k d f ∈ p) :
+    ⨆ χ : DirichletCharacter ℂ N, p ⊓ charSpace hN k χ = p := by
   have : NeZero (Monoid.exponent (ZMod N)ˣ) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   have : NeZero (Monoid.exponent (ZMod N)ˣ : ℂ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne _)⟩
-  have h := iSup_iInf_eigenspace_unitHom_eq_top_of_commGroup (ρ := diamondOpHom hN k)
-    (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
-  rw [← h]
-  exact MulChar.equivToUnitHom.iSup_congr fun χ ↦ by
-    simp only [charSpace_def, MulChar.coe_equivToUnitHom]
+  refine (MulChar.equivToUnitHom.iSup_congr fun χ ↦ ?_).trans
+    (iSup_inf_iInf_eigenspace_unitHom_of_invariant_of_commGroup (ρ := diamondOpHom hN k)
+      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne')) p hp)
+  simp only [charSpace_def, MulChar.coe_equivToUnitHom]
+
+/-- **The nebentypus spaces span**: every form of weight `k + 1/2` on `Γ₁(N)` is a sum of forms
+with characters. -/
+theorem iSup_charSpace_eq_top (hN : 4 ∣ N) :
+    ⨆ χ : DirichletCharacter ℂ N, charSpace hN k χ = ⊤ := by
+  simpa only [top_inf_eq] using
+    iSup_inf_charSpace_of_invariant (k := k) hN ⊤ fun _ _ _ ↦ Submodule.mem_top
 
 /-- **The nebentypus spaces are independent.** -/
 theorem iSupIndep_charSpace (hN : 4 ∣ N) : iSupIndep (charSpace (k := k) hN) := by
