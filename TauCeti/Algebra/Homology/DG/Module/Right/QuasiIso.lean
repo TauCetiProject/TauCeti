@@ -55,6 +55,8 @@ roofs `M ← P → N` are Mathlib's right fractions for it.
   (`TauCeti.DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq`), so it
   induces bijections `TauCeti.DGRightModuleHom.cohomologyGradingMap` in each degree
   (`TauCeti.DGRightModuleHom.IsQuasiIso.bijective_cohomologyGradingMap`).
+* `TauCeti.DGRightModuleHom.surjective_cohomologyMap_of_forall_mem_cohomologyGrading`: a
+  morphism that is surjective in each degree of cohomology is surjective on cohomology.
 * `TauCeti.DGRightModuleHom.IsQuasiIso.bijective_of_differential_eq_zero`,
   `TauCeti.DGRightModuleCat.IsQuasiIso.bijective_of_differential_eq_zero`: a quasi-isomorphism
   between modules with zero differentials is bijective.
@@ -296,6 +298,17 @@ theorem cohomologyMap_mem_cohomologyGrading (f : DGRightModuleHom hM hN) {p : �
   exact hN.quotientMk_mem_cohomologyGrading (by
     rw [cyclesMap_apply_coe]
     exact GradedFunLike.map_mem f hz)
+
+/-- **A morphism is surjective on cohomology when it is surjective in each degree**: the classes
+of degree `p` span the cohomology. -/
+theorem surjective_cohomologyMap_of_forall_mem_cohomologyGrading (f : DGRightModuleHom hM hN)
+    (hf : ∀ p, ∀ y ∈ hN.cohomologyGrading p, ∃ x, f.cohomologyMap x = y) :
+    Function.Surjective f.cohomologyMap := fun y ↦ by
+  classical
+  have hy : y ∈ LinearMap.range f.cohomologyMap := by
+    rw [← DirectSum.sum_support_decompose hN.cohomologyGrading y]
+    exact Submodule.sum_mem _ fun p _ ↦ hf p _ (SetLike.coe_mem _)
+  exact LinearMap.mem_range.1 hy
 
 /-- The map induced on the cohomology of degree `p` by a morphism of DG right modules. -/
 noncomputable def cohomologyGradingMap (f : DGRightModuleHom hM hN) (p : ℤ) :

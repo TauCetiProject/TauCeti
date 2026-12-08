@@ -575,21 +575,14 @@ truncation degree.** -/
 theorem isQuasiIso_ιTruncLE {m : ℤ}
     (hM : ∀ p, m < p → M.isDGRightModule.cohomologyGrading p = ⊥) :
     IsQuasiIso (M.ιTruncLE h𝒜 m) := by
-  classical
-  refine (DGRightModuleHom.isQuasiIso_iff _).2 ⟨injective_cohomologyMap_ιTruncLE m, fun x ↦ ?_⟩
-  have hx : x ∈ LinearMap.range (DGRightModuleHom.cohomologyMap (M.ιTruncLE h𝒜 m)) := by
-    rw [← sum_support_decompose M.isDGRightModule.cohomologyGrading x]
-    refine Submodule.sum_mem _ fun p _ ↦ ?_
-    rcases le_or_gt p m with hpm | hpm
-    · obtain ⟨y, -, hy⟩ := exists_cohomologyMap_ιTruncLE_eq (h𝒜 := h𝒜) hpm
-        (SetLike.coe_mem (decompose M.isDGRightModule.cohomologyGrading x p))
-      exact ⟨y, hy⟩
-    · have h0 : (decompose M.isDGRightModule.cohomologyGrading x p :
-          M.isDGRightModule.Cohomology) = 0 :=
-        (Submodule.mem_bot R).1 ((hM p hpm).le (SetLike.coe_mem _))
-      rw [h0]
-      exact zero_mem _
-  exact LinearMap.mem_range.1 hx
+  refine (DGRightModuleHom.isQuasiIso_iff _).2 ⟨injective_cohomologyMap_ιTruncLE m,
+    DGRightModuleHom.surjective_cohomologyMap_of_forall_mem_cohomologyGrading _
+      fun p x hx ↦ ?_⟩
+  rcases le_or_gt p m with hpm | hpm
+  · obtain ⟨y, -, hy⟩ := exists_cohomologyMap_ιTruncLE_eq (h𝒜 := h𝒜) hpm hx
+    exact ⟨y, hy⟩
+  · rw [(Submodule.mem_bot R).1 ((hM p hpm).le hx)]
+    exact ⟨0, map_zero _⟩
 
 /-! ### Functoriality of the truncation -/
 
@@ -646,7 +639,6 @@ theorem truncLEMap_comp (f : M ⟶ N) (g : N ⟶ P) (m : ℤ) :
 and `0` above. -/
 theorem isQuasiIso_truncLEMap {f : M ⟶ N} (hf : IsQuasiIso f) (m : ℤ) :
     IsQuasiIso (truncLEMap h𝒜 f m) := by
-  classical
   have hcomm (y : (M.truncLE h𝒜 m).isDGRightModule.Cohomology) :
       DGRightModuleHom.cohomologyMap (N.ιTruncLE h𝒜 m)
           (DGRightModuleHom.cohomologyMap (truncLEMap h𝒜 f m) y) =
@@ -656,27 +648,24 @@ theorem isQuasiIso_truncLEMap {f : M ⟶ N} (hf : IsQuasiIso f) (m : ℤ) :
       ((congrArg DGRightModuleHom.cohomologyMap (truncLEMap_ιTruncLE f m)).trans
         (DGRightModuleHom.cohomologyMap_comp _ _))) y
   have hfb := (DGRightModuleHom.isQuasiIso_iff f).1 hf
-  refine (DGRightModuleHom.isQuasiIso_iff _).2 ⟨fun y y' hyy' ↦ ?_, fun z ↦ ?_⟩
+  refine (DGRightModuleHom.isQuasiIso_iff _).2 ⟨fun y y' hyy' ↦ ?_, ?_⟩
   · have := congrArg (DGRightModuleHom.cohomologyMap (N.ιTruncLE h𝒜 m)) hyy'
     rw [hcomm, hcomm] at this
     exact injective_cohomologyMap_ιTruncLE m (hfb.1 this)
-  -- Every component of `z` has a preimage: in degrees `p ≤ m` through `H^p(τ^{≤ m}) ≅ H^p` on
-  -- both sides, and above `m` it vanishes.
-  have hz : z ∈ LinearMap.range (DGRightModuleHom.cohomologyMap (truncLEMap h𝒜 f m)) := by
-    rw [← sum_support_decompose (N.truncLE h𝒜 m).isDGRightModule.cohomologyGrading z]
-    refine Submodule.sum_mem _ fun p _ ↦ ?_
-    rcases le_or_gt p m with hpm | hpm
-    · obtain ⟨v, hv, hfv⟩ :=
-        DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq hf
-          (DGRightModuleHom.cohomologyMap_mem_cohomologyGrading (N.ιTruncLE h𝒜 m)
-          (SetLike.coe_mem (decompose (N.truncLE h𝒜 m).isDGRightModule.cohomologyGrading z p)))
-      obtain ⟨y, -, hy⟩ := exists_cohomologyMap_ιTruncLE_eq (h𝒜 := h𝒜) hpm hv
-      refine ⟨y, injective_cohomologyMap_ιTruncLE m ?_⟩
-      rw [hcomm, hy, hfv]
-    · rw [(Submodule.mem_bot R).1 ((cohomologyGrading_truncLE_eq_bot (M := N) (h𝒜 := h𝒜)
-        hpm).le (SetLike.coe_mem _))]
-      exact zero_mem _
-  exact LinearMap.mem_range.1 hz
+  -- Every class of degree `p` has a preimage: for `p ≤ m` through `H^p(τ^{≤ m}) ≅ H^p` on both
+  -- sides, and above `m` it vanishes.
+  refine DGRightModuleHom.surjective_cohomologyMap_of_forall_mem_cohomologyGrading
+    (truncLEMap h𝒜 f m) fun p z hz ↦ ?_
+  rcases le_or_gt p m with hpm | hpm
+  · obtain ⟨v, hv, hfv⟩ :=
+      DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq hf
+        (DGRightModuleHom.cohomologyMap_mem_cohomologyGrading (N.ιTruncLE h𝒜 m) hz)
+    obtain ⟨y, -, hy⟩ := exists_cohomologyMap_ιTruncLE_eq (h𝒜 := h𝒜) hpm hv
+    refine ⟨y, injective_cohomologyMap_ιTruncLE m ?_⟩
+    rw [hcomm, hy, hfv]
+  · rw [(Submodule.mem_bot R).1
+      ((cohomologyGrading_truncLE_eq_bot (M := N) (h𝒜 := h𝒜) hpm).le hz)]
+    exact ⟨0, map_zero _⟩
 
 variable (h h𝒜) in
 /-- **The canonical truncation `τ^{≤ m}` as a functor** on DG right modules over a nonpositively
