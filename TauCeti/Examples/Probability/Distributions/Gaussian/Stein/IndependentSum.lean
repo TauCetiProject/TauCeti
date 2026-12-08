@@ -44,10 +44,6 @@ example [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun ε P)
   set n : ℝ := (Fintype.card ι : ℝ) with hn_def
   have hn : 0 < n := by simpa [hn_def] using Fintype.card_pos
   have hs : 0 < √n := Real.sqrt_pos.2 hn
-  have hint (g : ℝ → ℝ) (i : ι) : ∫ ω, g (ε i ω) ∂P = (g (-1) + g 1) / 2 := by
-    rw [(hε i).integral_comp_rademacherMeasure]
-    simp only [smul_eq_mul]
-    ring
   have hs3 : √n ^ 3 = n * √n := by rw [pow_succ, Real.sq_sqrt hn.le]
   have h1 (i : ι) : ∫ ω, ε i ω / √n ∂P = 0 := by
     rw [integral_div, (hε i).integral_rademacherMeasure, zero_div]
@@ -55,18 +51,17 @@ example [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun ε P)
     simp_rw [div_pow]
     rw [integral_div, (hε i).integral_pow_rademacherMeasure 2, Real.sq_sqrt hn.le]
     simp
-  have h3 (i : ι) : ∫ ω, |ε i ω / √n| ∂P = 1 / √n := by
-    rw [hint (fun x => |x / √n|) i]
-    simp only [abs_div, abs_neg, abs_one, abs_of_pos hs]
-    ring
+  -- each scaled sign has absolute value `1 / √n` almost surely
+  have habs (i : ι) : ∀ᵐ ω ∂P, |ε i ω / √n| = 1 / √n :=
+    (hε i).ae_norm_eq_one_of_rademacherMeasure.mono fun ω hω => by
+      rw [abs_div, ← Real.norm_eq_abs, hω, abs_of_pos hs]
+  have h3 (i : ι) : ∫ ω, |ε i ω / √n| ∂P = 1 / √n := integral_eq_const (habs i)
   have h4 (i : ι) : ∫ ω, |ε i ω / √n| ^ 3 ∂P = 1 / (n * √n) := by
-    rw [hint (fun x => |x / √n| ^ 3) i]
-    simp only [abs_div, abs_neg, abs_one, abs_of_pos hs, div_pow, one_pow, hs3]
-    ring
+    rw [integral_eq_const ((habs i).mono fun ω hω => congrArg (· ^ 3) hω), div_pow, one_pow,
+      hs3]
   have hX : ∀ i, MemLp (fun ω => ε i ω / √n) 3 P := fun i =>
     .of_bound ((hε i).aemeasurable.div_const _).aestronglyMeasurable (1 / √n)
-      ((hε i).ae_norm_eq_one_of_rademacherMeasure.mono fun ω hω => by
-        rw [norm_div, hω, Real.norm_of_nonneg hs.le])
+      ((habs i).mono fun ω hω => ((Real.norm_eq_abs _).trans hω).le)
   have hvar : ∑ i, ∫ ω, (ε i ω / √n) ^ 2 ∂P = 1 := by
     simp only [h2, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hn_def]
     field_simp
@@ -94,9 +89,7 @@ example {Z : Ω → ℝ} (hZ : HasLaw Z (gaussianReal 0 1) P) :
   have hπ : 9 / 16 < 2 / π := by
     rw [lt_div_iff₀ pi_pos]
     linarith [pi_lt_d2]
-  have h34 : 3 / 4 < √(2 / π) := by
-    rw [show (3 : ℝ) / 4 = √((3 / 4) ^ 2) by rw [Real.sqrt_sq (by norm_num)]]
-    exact Real.sqrt_lt_sqrt (by positivity) (by linarith)
+  have h34 : 3 / 4 < √(2 / π) := Real.lt_sqrt_of_sq_lt (by linarith)
   linarith
 
 end TauCeti.Examples.SteinIndependentSum

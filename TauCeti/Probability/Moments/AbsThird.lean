@@ -55,13 +55,18 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
       (|X ω| ^ 3 - m * X ω ^ 2) + (m ^ 3 - m ^ 2 * |X ω|) := by
     rw [← sq_abs (X ω)]
     ring
+  have hA :
+      ∫ ω, (|X ω| ^ 3 - m * X ω ^ 2) ∂μ = ∫ ω, |X ω| ^ 3 ∂μ - m * ∫ ω, X ω ^ 2 ∂μ := by
+    rw [integral_sub h3 (h2.const_mul m), integral_const_mul]
+  -- the second part integrates to `m³ - m² m = 0`
+  have hB : ∫ ω, (m ^ 3 - m ^ 2 * |X ω|) ∂μ = 0 := by
+    rw [integral_sub (integrable_const _) (h1.const_mul _), integral_const_mul, integral_const,
+      probReal_univ, one_smul]
+    ring
   have hnonneg := integral_nonneg (μ := μ) fun ω =>
     mul_nonneg (sq_nonneg (|X ω| - m)) (add_nonneg (abs_nonneg (X ω)) hm)
   simp only [hexp] at hnonneg
-  rw [integral_add (by fun_prop) (by fun_prop), integral_sub h3 (by fun_prop),
-    integral_sub (by fun_prop) (by fun_prop), integral_const_mul, integral_const_mul,
-    integral_const] at hnonneg
-  simp only [probReal_univ, smul_eq_mul, one_mul] at hnonneg
+  rw [integral_add (by fun_prop) (by fun_prop), hA, hB] at hnonneg
   nlinarith
 
 end MeasureTheory.MemLp

@@ -97,11 +97,9 @@ theorem abs_sub_sub_mul_deriv_le_sq {f : ℝ → ℝ} (hf : f ∈ steinClass) (x
   obtain ⟨hfd, -, -, hf3⟩ := mem_steinClass.1 hf
   -- `f′`, as a continuous linear map `ℝ →L[ℝ] ℝ`, is `2`-Lipschitz, so the quadratic mean value
   -- inequality bounds the Taylor remainder by `(2 / 2) h²`
-  have hlip : LipschitzWith 2 fun w => ContinuousLinearMap.toSpanSingleton ℝ (deriv f w) :=
-    .of_dist_le_mul fun a b => by
-      rw [dist_eq_norm, ← ContinuousLinearMap.toSpanSingleton_sub,
-        ContinuousLinearMap.norm_toSpanSingleton, ← dist_eq_norm]
-      exact hf3.dist_le_mul a b
+  have hlip : LipschitzWith 2 fun w => ContinuousLinearMap.toSpanSingleton ℝ (deriv f w) := by
+    simpa [Function.comp_def] using
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).isometry.lipschitzWith.comp hf3
   have hR := convex_univ.norm_image_sub_sub_le_of_lipschitzOnWith
     (fun w _ => (hfd w).hasDerivAt.hasFDerivAt.hasFDerivWithinAt) hlip.lipschitzOnWith
     (Set.mem_univ x) (Set.mem_univ x) (Set.mem_univ (x + h))
