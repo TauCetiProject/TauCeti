@@ -43,6 +43,10 @@ identity, and their factor sets are normalized cocycles.
 
 ## References
 
+* Mathlib's `Mathlib.AlgebraicTopology.DoldKan.Normalized` and
+  `Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence` (Joël Riou), for the simplicial
+  constructions dualized here: `AlgebraicTopology.DoldKan.PInftyToNormalizedMooreComplex` and
+  `AlgebraicTopology.DoldKan.homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex`.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Section 8.3, for the normalized complex
   of a simplicial object, of which this is the dual.
 * S. Mac Lane, *Homology*, Chapter VIII, Section 6, for the normalization theorem.
@@ -72,6 +76,7 @@ theorem normalizedCochains_zero : X.normalizedCochains 0 = ⊤ :=
   (rfl)
 
 /-- A cochain of positive degree is normalized exactly when every codegeneracy kills it. -/
+@[simp]
 theorem mem_normalizedCochains_succ {n : ℕ} {x : X.obj ⦋n + 1⦌} :
     x ∈ X.normalizedCochains (n + 1) ↔ ∀ i : Fin (n + 1), X.σ i x = 0 :=
   (Submodule.mem_iInf _).trans (forall_congr' fun _ ↦ LinearMap.mem_ker)
@@ -205,7 +210,7 @@ projector. -/
 @[reassoc (attr := simp)]
 theorem PInftyToNormalizedCochainComplex_comp_inclusionOfNormalizedCochainComplex :
     X.PInftyToNormalizedCochainComplex ≫ X.inclusionOfNormalizedCochainComplex = PInfty X :=
-  HomologicalComplex.hom_ext _ _ fun _ ↦ (rfl)
+  HomologicalComplex.hom_ext _ _ fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl
 
 /-- The projection onto the normalized cochain complex is a retraction of its inclusion. -/
 @[reassoc (attr := simp)]

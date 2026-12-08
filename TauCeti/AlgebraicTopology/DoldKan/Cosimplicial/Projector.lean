@@ -69,6 +69,9 @@ private lemma op_obj_d (n : ℕ) :
     (((alternatingCofaceMapComplex C).obj X).d n (n + 1)).op =
       ((alternatingFaceMapComplex Cᵒᵖ).obj (opSimplicial X)).d (n + 1) n := by
   rw [alternatingCofaceMapComplex_obj_d, d_eq_unop_d, alternatingFaceMapComplex_obj_d]
+  -- Both sides are now the opposite of the differential `AlternatingFaceMapComplex.objD` of a
+  -- simplicial object of `Cᵒᵖ`: the one `d_eq_unop_d` builds from `X` on the left and
+  -- `opSimplicial X` on the right, which is that simplicial object by definition.
   rfl
 
 /-- The components of the projector, with the terms of the alternating coface map complex as
@@ -89,16 +92,10 @@ def PInfty : (alternatingCofaceMapComplex C).obj X ⟶ (alternatingCofaceMapComp
     rw [op_comp, op_comp, op_obj_d]
     exact ((DoldKan.PInfty (X := opSimplicial X)).comm (i + 1) i).symm
 
-/-- The components of the projector of a cosimplicial object are the opposites of the components
-of the projector of the corresponding simplicial object of the opposite category. -/
-private lemma op_PInfty_f (n : ℕ) :
-    ((PInfty X).f n).op = (DoldKan.PInfty (X := opSimplicial X)).f n :=
-  rfl
-
 /-- The projector is the identity in degree zero. -/
 @[simp]
 theorem PInfty_f_zero : (PInfty X).f 0 = 𝟙 _ :=
-  (rfl)
+  Quiver.Hom.op_inj (DoldKan.PInfty_f_0 (X := opSimplicial X))
 
 /-- The projector is idempotent in each degree. -/
 @[reassoc (attr := simp)]

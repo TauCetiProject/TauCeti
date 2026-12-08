@@ -103,15 +103,6 @@ theorem mem_hochschildNormalizedCochains_one {x : hochschildCochains R H M 1} :
         obtain rfl : i = Fin.last 0 := Subsingleton.elim (α := Fin 1) _ _
         exact (congrArg (· x) (hochschildCodegeneracy_last R H M 0)).trans h⟩
 
-/-- The alternating sum of the cofaces of the cosimplicial module of Hochschild cochains is the
-Hochschild differential. -/
-private lemma objD_hochschildCosimplicial_apply (n : ℕ) (x : hochschildCochains R H M n) :
-    AlternatingCofaceMapComplex.objD (hochschildCosimplicial R H M) n x =
-      hochschildDifferential R H M n x := by
-  have h := (alternatingCofaceMapComplex_obj_d (hochschildCosimplicial R H M) n).symm.trans
-    (hochschildComplex_d R H M n)
-  exact ConcreteCategory.congr_hom h x
-
 variable {R H M} in
 /-- The Hochschild differential of a normalized cochain is normalized. -/
 theorem hochschildDifferential_mem_hochschildNormalizedCochains {n : ℕ}
