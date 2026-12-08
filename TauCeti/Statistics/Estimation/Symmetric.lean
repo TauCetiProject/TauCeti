@@ -20,9 +20,12 @@ identity statistic is complete, and consider the nonparametric `n`-sample model
 `{Pⁿ | P ∈ C}`. In this model every square-integrable unbiased estimator that is a symmetric
 function of the observations is a uniformly minimum variance unbiased (UMVU) estimator. In
 particular, a square-integrable U-statistic `uStatistic m n h` with `m ≤ n` is the UMVU estimator
-of `P ↦ ∫ h dPᵐ`: for instance the sample mean, and the sample variance with divisor `n - 1`,
-have the smallest variance among unbiased estimators of the mean and the variance, uniformly over
-every such model.
+of `P ↦ ∫ h dPᵐ`. For instance, for real observations the U-statistic with kernel `x₁` (the sample
+mean) is the UMVU estimator of the mean in such a model whose laws have finite second moments, and
+the U-statistic with kernel `(x₁ - x₂)² / 2` (which is the sample variance with divisor `n - 1`)
+is the UMVU estimator of the variance in such a model whose laws have finite fourth moments; these
+moment conditions are what make the estimators square-integrable under every `Pⁿ`. This file
+does not prove these identifications of the U-statistics with the sample mean and variance.
 
 ## Main results
 
