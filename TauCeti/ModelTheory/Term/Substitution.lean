@@ -73,6 +73,14 @@ theorem subst_subst (t : L.Term α) (f : α → L.Term β) (g : β → L.Term γ
   | var => rfl
   | func F ts ih => simp [ih]
 
+/-- Substitution commutes with replacing one argument of a function application. -/
+theorem subst_func_update {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α)
+    (i : Fin n) (s : L.Term α) (σ : α → L.Term β) :
+    (func f (Function.update ts i s)).subst σ =
+      func f (Function.update (fun j ↦ (ts j).subst σ) i (s.subst σ)) := by
+  simpa only [subst, Function.comp_def] using
+    congrArg (func f) (Function.comp_update (fun t ↦ t.subst σ) ts i s)
+
 /-- Two substitutions that agree on the variables of a term agree on the term. -/
 theorem subst_congr [DecidableEq α] {t : L.Term α} {f g : α → L.Term β}
     (h : ∀ a ∈ t.varFinset, f a = g a) : t.subst f = t.subst g := by

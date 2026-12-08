@@ -24,6 +24,7 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_iff`: `a` is a left variable of `t` exactly when
   `Sum.inl a` is a variable of `t`.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_relabel`: the left variables of a relabelled term.
+* `FirstOrder.Language.Term.varFinset_subst`: the variables of a substituted term.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_subst`: the left variables of a substituted term.
 * `FirstOrder.Language.Term.toVar`: in a relational language every term is a variable, and
   `Term.toVar` is that variable (`FirstOrder.Language.Term.var_toVar`); it commutes with
@@ -90,17 +91,20 @@ theorem mem_varFinsetLeft_relabel [DecidableEq α] [DecidableEq β] (f : α → 
       ih]
     grind
 
+/-- The variables of a substituted term are those of the images of its occurring variables. -/
+theorem varFinset_subst [DecidableEq α] [DecidableEq β] (t : L.Term α) (σ : α → L.Term β) :
+    (t.subst σ).varFinset = t.varFinset.biUnion (fun a ↦ (σ a).varFinset) := by
+  induction t with
+  | var => simp
+  | func f ts ih => simp only [subst, varFinset, ih, Finset.biUnion_biUnion]
+
 /-- The left variables of `t.subst σ` are the left variables of `σ x` for the variables `x`
 of `t`. -/
 theorem mem_varFinsetLeft_subst [DecidableEq α] [DecidableEq β] (σ : α → L.Term (β ⊕ γ))
     {t : L.Term α} {b : β} :
     b ∈ (t.subst σ).varFinsetLeft ↔ ∃ x ∈ t.varFinset, b ∈ (σ x).varFinsetLeft := by
-  induction t with
-  | var x => simp
-  | func g ts ih =>
-    simp only [subst, varFinsetLeft, varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
-      ih]
-    grind
+  classical
+  simp only [mem_varFinsetLeft_iff, varFinset_subst, Finset.mem_biUnion]
 
 /-- In a relational language every term is a variable (`Term.var_toVar`): this is that
 variable. -/
