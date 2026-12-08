@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.Proper
 public import TauCeti.NumberTheory.QuadraticOrder.Ideal
 public import Mathlib.RingTheory.ClassGroup.Basic
+import TauCeti.Algebra.Order.Group.ZMultiples
 import TauCeti.Data.Rat.PrimitiveDenominator
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -106,29 +107,30 @@ private theorem mul_im_eq_half_of_proper (D : ℤ) [Fact (¬ IsSquare D)]
     (I : FractionalIdeal (nonZeroDivisors (QuadraticOrder.numberFieldOrder D hD).toSubalgebra)
       (QuadraticAlgebra ℚ (D : ℚ) 0))
     (hI : (QuadraticOrder.numberFieldOrder D hD).IsProperFractionalIdeal I)
-    (q : ℚ) (β τ : QuadraticAlgebra ℚ (D : ℚ) 0) (hq : 0 < q)
+    (q : ℚ) (β τ : QuadraticAlgebra ℚ (D : ℚ) 0)
     (hgen : ∀ z, z ∈ I ↔ ∃ m n : ℤ, m • (q : QuadraticAlgebra ℚ (D : ℚ) 0) + n • β = z)
     (hτim : 0 < τ.im) (hβτ : (q : QuadraticAlgebra ℚ (D : ℚ) 0) * τ = β) (a b e : ℤ) (ha : 0 < a)
     (hrel : (a : QuadraticAlgebra ℚ (D : ℚ) 0) * (τ * τ) =
       (b : QuadraticAlgebra ℚ (D : ℚ) 0) * τ + (e : QuadraticAlgebra ℚ (D : ℚ) 0))
     (hprim : ∃ u v w : ℤ, u * a + v * b + w * e = 1) :
     (a : ℚ) * τ.im = 1 / 2 := by
+  have hq : q ≠ 0 := by
+    rintro rfl
+    apply hI.ne_zero
+    ext z
+    simp [hgen, ← hβτ, eq_comm]
   let O := QuadraticOrder.numberFieldOrder D hD
   let θ : QuadraticAlgebra ℚ (D : ℚ) 0 := (a : QuadraticAlgebra ℚ (D : ℚ) 0) * τ
   -- Properness identifies the computed multiplier lattice with the given quadratic order.
   have hmult (x : QuadraticAlgebra ℚ (D : ℚ) 0) :
       (∀ z ∈ I, x * z ∈ I) ↔
         ∃ m n : ℤ, x = m • (1 : QuadraticAlgebra ℚ (D : ℚ) 0) + n • θ :=
-    QuadraticOrder.forall_mul_mem_iff_exists_int_coefficients D hD I q β τ hq.ne'
+    QuadraticOrder.forall_mul_mem_iff_exists_int_coefficients D hD I q β τ hq
       hτim.ne' hgen hβτ a b e hrel hprim x
   have hθ : θ ∈ O.toSubalgebra := by
     apply (O.isProperFractionalIdeal_iff I).mp hI θ
     exact (hmult θ).mpr ⟨0, 1, by simp⟩
-  have hgenO : QuadraticOrder.generator D ∈ O.toSubalgebra := by
-    dsimp only [O]
-    rw [QuadraticOrder.numberFieldOrder_toSubalgebra]
-    exact (QuadraticOrder.mem_toSubalgebra_iff D hD (QuadraticOrder.generator D)).mpr
-      ⟨0, 1, by simp⟩
+  have hgenO : QuadraticOrder.generator D ∈ O.toSubalgebra := by simp [O]
   have hgen_stable : ∀ z ∈ I, QuadraticOrder.generator D * z ∈ I := by
     intro z hz
     have h := (I : Submodule O.toSubalgebra (QuadraticAlgebra ℚ (D : ℚ) 0)).smul_mem
@@ -143,8 +145,14 @@ private theorem mul_im_eq_half_of_proper (D : ℤ) [Fact (¬ IsSquare D)]
     (hmult (QuadraticOrder.generator D)).mp hgen_stable
   -- Compare the integral order generators, with positivity fixing their orientation: mutual
   -- integral coordinates force the positive imaginary coefficient to be one half.
-  exact QuadraticOrder.mul_im_eq_half_of_mutual_generators D a ha τ hτim
-    M N r s hθrep hgenrep
+  have hθim : 0 < θ.im := by
+    simpa [θ] using mul_pos (Int.cast_pos.mpr ha) hτim
+  have h1 : θ.im ∈ AddSubgroup.zmultiples (1 / 2 : ℚ) :=
+    ⟨N, by simpa [zsmul_eq_mul, div_eq_mul_inv] using (congrArg QuadraticAlgebra.im hθrep).symm⟩
+  have h2 : (1 / 2 : ℚ) ∈ AddSubgroup.zmultiples θ.im :=
+    ⟨s, by simpa [zsmul_eq_mul] using (congrArg QuadraticAlgebra.im hgenrep).symm⟩
+  simpa [θ] using le_antisymm (le_of_mem_zmultiples hθim h2 (by norm_num))
+    (le_of_mem_zmultiples (by norm_num) h1 hθim)
 
 /-- Every proper fractional ideal of the nonsquare quadratic order is a positive rational
 multiple of the ideal of a primitive positive-leading form of the given discriminant. -/
@@ -162,7 +170,7 @@ theorem exists_pos_primitive_form_fractionalIdeal_eq (D : ℤ) [Fact (¬ IsSquar
   obtain ⟨τ, a, b, e, hτim, hβτ, ha, hb, he, hrel, hprim⟩ :=
     exists_primitive_relation_of_axis D q β hq hβ
   obtain ⟨u, v, w, huvw⟩ := hprim
-  have hhalf := mul_im_eq_half_of_proper D hD I hI q β τ hq hgen hτim hβτ a b e ha hrel
+  have hhalf := mul_im_eq_half_of_proper D hD I hI q β τ hgen hτim hβτ a b e ha hrel
     ⟨u, v, w, huvw⟩
   -- Recover the discriminant and primitive coefficients from the cleared relation.
   have hdisc : b ^ 2 + 4 * a * e = D := by
