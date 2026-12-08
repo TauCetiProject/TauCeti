@@ -158,11 +158,13 @@ private theorem differentiableAt_tubeCovector_and_fderiv_apply {y : V} (hy : IsF
   have hL : HasFDerivAt (tubeCovector J p) _ y :=
     ((innerSL ℝ).hasFDerivAt.comp y hg).clm_comp hdp.hasFDerivAt
   refine ⟨hL.differentiableAt, fun v w ↦ ?_⟩
+  -- `innerSL` enters the derivative as a map `V →L[ℝ] V →L[ℝ] ℝ`, so `innerSL_apply_apply` is
+  -- restated at that type for `simp` to match it.
+  have hinner (a b : V) : (innerSL ℝ : V →L[ℝ] V →L[ℝ] ℝ) a b = ⟪a, b⟫_ℝ :=
+    innerSL_apply_apply ℝ a b
   rw [hL.fderiv]
-  -- The displacement `y - p y` vanishes, killing every term but one; what remains is
-  -- `innerSL` applied twice, which is the inner product by definition.
-  simp [hy.eq, inner_sub_left]
-  rfl
+  -- The displacement `y - p y` vanishes, killing every term but one.
+  simp [hy.eq, inner_sub_left, hinner]
 
 /-- **The exterior derivative of the tube primitive at a fixed point.** At a fixed point `y` of a
 `C²` map `p`, the exterior derivative of the tube primitive is
