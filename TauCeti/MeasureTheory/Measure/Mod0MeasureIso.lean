@@ -38,7 +38,7 @@ The original work is copyright Cameron Freer and licensed under Apache 2.0.
   between that space and the unit interval.
 
 The instance built from the cumulative distribution function and the quantile of an atomless
-real law is `MeasureTheory.Measure.realMod0MeasureIso`, in `TauCeti.Probability.Quantile`.
+real law is `MeasureTheory.Measure.realMod0MeasureIso`, in `TauCeti.Probability.Quantile.Basic`.
 -/
 
 public section

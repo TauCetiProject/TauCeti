@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.WrappedCauchy.Density
 public import TauCeti.Probability.Moments.IntegrableExpMul
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import TauCeti.Probability.Distributions.Dirac
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity

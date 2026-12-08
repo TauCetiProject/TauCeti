@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Bernoulli.Cdf
 public import TauCeti.Probability.Distributions.Bernoulli.Support
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import TauCeti.Probability.Quantile.Map
 
 /-!

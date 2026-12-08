@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Mixture.Basic
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 
 /-!
 # Quantiles of probability mixtures

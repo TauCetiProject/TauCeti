@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import Mathlib.Probability.HasLaw
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlidingWindow
 
 /-!
 # Windows of quantile levels

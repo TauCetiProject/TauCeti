@@ -11,7 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import TauCeti.Probability.Distributions.OrderStatistic.Independent
 public import TauCeti.Probability.Distributions.Uniform.Basic
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Binomial.Tail

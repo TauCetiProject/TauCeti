@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import Mathlib.Data.Finset.Max
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 

@@ -6,7 +6,7 @@ Authors: Claude
 module
 
 public import TauCeti.Probability.Density
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.SpecialFunctions.Sigmoid

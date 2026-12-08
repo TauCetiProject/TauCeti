@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.MeasureTheory.Group.Measure
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import Mathlib.Topology.Algebra.Group.Order
 
 /-!

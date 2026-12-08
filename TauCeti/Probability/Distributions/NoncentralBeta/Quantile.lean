@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.NoncentralBeta.Cdf
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.Probability.Distributions.Dirac
 
 /-!

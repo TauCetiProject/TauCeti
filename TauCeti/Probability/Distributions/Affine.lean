@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Density
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Translation
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure

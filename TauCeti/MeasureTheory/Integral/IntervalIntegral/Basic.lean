@@ -634,6 +634,16 @@ theorem MeasureTheory.IntegrableOn.setIntegral_Ioo_eq_sub {E : Type*} [NormedAdd
       (hf.intervalIntegrable_of_mem_Icc hc ⟨has, hst.trans htb⟩),
     intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo]
 
+/-- The integral over `(p, q)` of a function integrable there splits at any `β ∈ [p, q]`. -/
+theorem TauCeti.setIntegral_Ioo_add_setIntegral_Ioo {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {h : ℝ → E} {p q : ℝ}
+    (hh : IntegrableOn h (Ioo p q)) {β : ℝ} (hpβ : p ≤ β) (hβq : β ≤ q) :
+    (∫ v in Ioo p β, h v) + ∫ v in Ioo β q, h v = ∫ v in Ioo p q, h v := by
+  rw [hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 (hpβ.trans hβq)) le_rfl hpβ hβq,
+    hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 (hpβ.trans hβq)) hpβ hβq le_rfl,
+    hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 (hpβ.trans hβq)) le_rfl (hpβ.trans hβq) le_rfl]
+  abel
+
 /-- The norm of an interval integral of an integrable function is at most the integral of its
 norm over the whole space. -/
 theorem MeasureTheory.Integrable.norm_intervalIntegral_le_integral_norm {E : Type*}

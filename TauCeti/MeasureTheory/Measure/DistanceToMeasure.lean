@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic

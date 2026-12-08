@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.Option
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
-import TauCeti.Probability.Quantile
+import TauCeti.Probability.Quantile.Basic
 
 /-!
 # Measurable selection of an occurrence

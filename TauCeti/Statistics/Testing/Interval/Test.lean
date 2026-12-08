@@ -9,6 +9,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Experiments.Tests
 
 import Mathlib.Probability.HasLaw
+import TauCeti.Probability.Moments.Tilted
 import TauCeti.Probability.Quantile.Window
 import TauCeti.Analysis.SpecialFunctions.Exp.TwoExponentials
 import TauCeti.Statistics.Testing.Interval.Weight
@@ -17,11 +18,12 @@ import TauCeti.Statistics.Testing.NeymanPearson.ExponentialFamily
 /-!
 # Uniformly most powerful interval tests in one-parameter exponential families
 
-Let `P_η = exponentialFamilyMeasure ν T η` be a one-parameter exponential family with a real
-statistic `T` and a nonzero reference measure `ν`. For `η₁ < η₂` in the natural parameter space
+Let `P_η = exponentialFamilyMeasure ν T η` be a one-parameter exponential family with a measurable
+real statistic `T` and a nonzero reference measure `ν`. For `η₁ < η₂` in the natural parameter space
 and `α ∈ [0, 1)` there is an interval test `intervalTest (T x) c₁ c₂ γ₁ γ₂` of size exactly `α`
 at `η₁` and at `η₂`. It is uniformly most powerful of level `α` for the null hypothesis
-`η ≤ η₁ ∨ η ≥ η₂` against the alternative `η₁ < η < η₂`.
+`η ≤ η₁ ∨ η ≥ η₂` against the alternative `η₁ < η < η₂`. Parameters outside the natural
+parameter space index zero measures and have zero power, rather than probability laws.
 
 The sizes come from a window of quantile levels of the law of `T` under `η₁`: the likelihood
 ratio `dP_{η₂}/dP_{η₁}` is an increasing function of `T`, so the intermediate value theorem
@@ -36,6 +38,8 @@ the level follow from the generalized Neyman–Pearson lemma in exponential fami
 
 ## Main results
 
+* `TauCeti.isUniformlyMostPowerfulTest_intervalTest`: certifies prescribed interval cutoffs
+  from equal boundary sizes.
 * `TauCeti.exists_ump_interval_test`: UMP interval tests in a one-parameter exponential family.
 
 ## References
@@ -71,6 +75,7 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
     ∃ c₁ c₂ γ₁ γ₂ : ℝ, c₁ ≤ c₂ ∧ γ₁ ∈ Icc 0 1 ∧ γ₂ ∈ Icc 0 1 ∧
       ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₁ = α ∧
       ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₂ = α := by
+  -- First realize the second boundary law as an exponential tilt of the first.
   have := isProbabilityMeasure_exponentialFamilyMeasure hη₁
   set P₁ := exponentialFamilyMeasure ν T η₁ with hP₁
   set μ₁ := P₁.map T
@@ -79,10 +84,14 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
     simp only [d, Real.inner_apply]
     ring
   have hd : Integrable (fun x ↦ exp (d x)) P₁ := by
-    rw [hP₁, exponentialFamilyMeasure_def,
-      integrable_tilted_iff (mem_naturalParameterSpace.mp hη₁)]
-    simpa only [smul_eq_mul, ← exp_add, hsum] using
-      (mem_naturalParameterSpace.mp hη₂)
+    have hη₂' : η₂ ∈ integrableExpSet T ν := by
+      rwa [← naturalParameterSpace_eq_integrableExpSet]
+    have hshift : η₂ - η₁ ∈ integrableExpSet T (ν.tilted (fun x ↦ η₁ * T x)) := by
+      rw [integrableExpSet_tilted_mul (by
+        simpa only [Real.inner_apply, mul_comm] using mem_naturalParameterSpace.mp hη₁)]
+      simpa only [mem_preimage, add_sub_cancel] using hη₂'
+    simpa only [P₁, exponentialFamilyMeasure_def, Real.inner_apply, d] using
+      integrable_of_mem_integrableExpSet hshift
   have hP₂ : exponentialFamilyMeasure ν T η₂ = P₁.tilted d := by
     simpa only [hP₁, exponentialFamilyMeasure_def,
       tilted_tilted (mem_naturalParameterSpace.mp hη₁), Pi.add_def] using
@@ -101,6 +110,7 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
   have hL1 : ∫ t, L t ∂μ₁ = 1 := by
     rw [← hmap.integral_comp hLm.aestronglyMeasurable]
     exact (integral_div Z (fun x ↦ exp (d x))).trans (div_self hZ.ne')
+  -- Choose one window balancing the likelihood ratio, then its two endpoint weights.
   obtain ⟨a, ha0, ha1, ha⟩ := exists_setIntegral_comp_quantile_eq_mul μ₁ hLmono hLi hα
   rw [hL1, mul_one] at ha
   obtain ⟨γ₁, γ₂, hγ₁, hγ₂, -, -, hW⟩ := exists_integral_intervalTest_mul_eq_setIntegral_quantile μ₁
@@ -109,6 +119,7 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
   set c₂ := μ₁.quantile (a + α)
   have hIm : Measurable fun t ↦ intervalTest t c₁ c₂ γ₁ γ₂ :=
     (isStatisticalTest_intervalTest measurable_id c₁ c₂ hγ₁ hγ₂).measurable
+  -- Transport this same weighted window to each boundary law.
   refine ⟨c₁, c₂, γ₁, γ₂, μ₁.monotoneOn_quantile ⟨ha0, by linarith [hα.1]⟩
     ⟨by linarith [hα.1], ha1⟩ (by linarith [hα.1]), hγ₁, hγ₂, ?_, ?_⟩
   · have h := hW (fun _ ↦ 1) (integrable_const _)
@@ -130,9 +141,7 @@ private theorem intervalTest_eq_of_le_one_iff {g : ℝ → ℝ} {c₁ c₂ : ℝ
     (1 < g t → intervalTest t c₁ c₂ γ₁ γ₂ = 0) ∧ (g t < 1 → intervalTest t c₁ c₂ γ₁ γ₂ = 1) := by
   refine ⟨fun h ↦ ?_, fun h ↦ intervalTest_of_mem_Ioo ((hg t).2.mp h) _ _⟩
   have ht : t ∉ Icc c₁ c₂ := fun ht ↦ h.not_ge ((hg t).1.mpr ht)
-  simp only [mem_Icc, not_and_or, not_le] at ht
-  refine intervalTest_of_notMem_Ioo (fun h' ↦ ht.elim (·.not_gt h'.1) (·.not_gt h'.2))
-    ?_ ?_ _ _ <;> rintro rfl <;> rcases ht with ht | ht <;> linarith [ht, hc]
+  exact intervalTest_of_notMem_Icc hc ht γ₁ γ₂
 
 /-- **Level of the interval test.** Let the interval test in `T` have size `α` at `η₁ < η₂`.
 At every parameter `θ` of the natural parameter space outside `[η₁, η₂]`, its power is at most
@@ -158,19 +167,21 @@ private theorem integral_intervalTest_le {η₁ η₂ θ : ℝ}
     obtain ⟨w, hw0, hwe⟩ := hw (T x)
     have h := intervalTest_eq_of_le_one_iff hc hg γ₁ γ₂ (T x)
     exact ⟨fun hlt ↦ h.1 (by nlinarith), fun hlt ↦ h.2 (by nlinarith)⟩
+  have factor (a b A B t : ℝ) (hA : 0 < A) :
+      (1 / A) * exp (a * t) + (-B / A) * exp (b * t) - 1 =
+        (exp (a * t) / A) * (1 - (A * exp (-a * t) + B * exp ((b - a) * t))) := by
+    simp only [neg_mul, sub_mul, exp_neg, exp_sub]
+    field_simp
+    ring
   rcases hθη with hθη | hθη
   · obtain ⟨A, B, hA, -, hg⟩ := exists_mul_exp_add_mul_exp_le_one_iff
       (β₁ := -(η₁ - θ)) (β₂ := (η₂ - θ) - (η₁ - θ)) (by linarith) (by linarith) c₁ c₂
     refine reduce (1 / A) (-B / A) A B _ _ hg fun t ↦ ⟨exp ((η₁ - θ) * t) / A, by positivity, ?_⟩
-    simp only [neg_mul, sub_mul, exp_neg, exp_sub]
-    field_simp
-    ring
+    exact factor _ _ _ _ _ hA
   · obtain ⟨A, B, -, hB, hg⟩ := exists_mul_exp_add_mul_exp_le_one_iff
       (β₁ := (η₁ - θ) - (η₂ - θ)) (β₂ := -(η₂ - θ)) (by linarith) (by linarith) c₁ c₂
     refine reduce (-A / B) (1 / B) A B _ _ hg fun t ↦ ⟨exp ((η₂ - θ) * t) / B, by positivity, ?_⟩
-    simp only [neg_mul, sub_mul, exp_neg, exp_sub]
-    field_simp
-    ring
+    simpa only [add_comm] using factor (η₂ - θ) (η₁ - θ) B A t hB
 
 /-- **Optimality of the interval test.** Let the interval test in `T` have size `α` at
 `η₁ < η₂`. At every `θ ∈ (η₁, η₂)` its power is at least that of every test `ψ` with power at
@@ -194,13 +205,42 @@ private theorem integral_le_integral_intervalTest {η₁ η₂ θ : ℝ}
   have h := intervalTest_eq_of_le_one_iff hc hg γ₁ γ₂ (T x)
   exact ⟨h.2, h.1⟩
 
+/-- **UMP criterion for prescribed interval cutoffs.** A statistical interval test with ordered
+cutoffs and equal size `α` at two natural parameters `η₁ < η₂` is uniformly most powerful for
+`η ≤ η₁ ∨ η ≥ η₂` against `η₁ < η < η₂`. Parameters in `U` outside the natural parameter space
+index zero measures and have zero power. -/
+theorem isUniformlyMostPowerfulTest_intervalTest (U : Set ℝ) (η₁ η₂ : U)
+    (hη₁ : η₁.val ∈ naturalParameterSpace ν T) (hη₂ : η₂.val ∈ naturalParameterSpace ν T)
+    (hη : η₁.val < η₂.val) {α c₁ c₂ γ₁ γ₂ : ℝ} (hc : c₁ ≤ c₂)
+    (hφ : IsStatisticalTest fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂)
+    (h₁ : ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₁.val = α)
+    (h₂ : ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₂.val = α) :
+    IsUniformlyMostPowerfulTest (fun η : U ↦ exponentialFamilyMeasure ν T η.val)
+      {η | η.val ≤ η₁.val ∨ η₂.val ≤ η.val} {η | η₁.val < η.val ∧ η.val < η₂.val} α
+      (fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂) := by
+  refine .mk (.mk hφ fun θ hθ ↦ ?_) fun ψ hψ θ hθ ↦ ?_
+  · simp only [testPower_def]
+    rcases hθ with hθ | hθ
+    · rcases hθ.lt_or_eq with hθ | hθ
+      · exact integral_intervalTest_le hη₁ hη₂ hη hc hφ h₁ h₂ (Or.inl hθ)
+      · rw [hθ]; exact h₁.le
+    · rcases hθ.lt_or_eq with hθ | hθ
+      · exact integral_intervalTest_le hη₁ hη₂ hη hc hφ h₁ h₂ (Or.inr hθ)
+      · rw [← hθ]; exact h₂.le
+  · obtain ⟨hψt, hψl⟩ := hasTestLevel_iff.1 hψ
+    have hψ₁ := hψl η₁ (Or.inl le_rfl)
+    have hψ₂ := hψl η₂ (Or.inr le_rfl)
+    simp only [testPower_def] at hψ₁ hψ₂ ⊢
+    exact integral_le_integral_intervalTest hη₁ hη₂ hθ hc hφ h₁ h₂ hψt hψ₁ hψ₂
+
 /-- **Uniformly most powerful interval tests** (Schervish, Theorem 4.82). Let
 `P_η = exponentialFamilyMeasure ν T η` be a one-parameter exponential family with a measurable
 real statistic `T` and a nonzero reference measure `ν`, indexed by a set `U` of parameters. For
 `η₁ < η₂` in `U` and in the natural parameter space and `α ∈ [0, 1)`, some interval test
 `intervalTest (T x) c₁ c₂ γ₁ γ₂` with `c₁ ≤ c₂` has power exactly `α` at `η₁` and at `η₂` and is
 uniformly most powerful of level `α` for the null hypothesis `η ≤ η₁ ∨ η ≥ η₂` against the
-alternative `η₁ < η < η₂`. -/
+alternative `η₁ < η < η₂`. Parameters in `U` outside the natural parameter space index
+zero measures and have zero power, rather than probability laws. -/
 theorem exists_ump_interval_test [NeZero ν] (hT : Measurable T) (U : Set ℝ) (η₁ η₂ : U)
     (hη₁ : η₁.val ∈ naturalParameterSpace ν T) (hη₂ : η₂.val ∈ naturalParameterSpace ν T)
     (hη : η₁.val < η₂.val) {α : ℝ} (hα : α ∈ Ico 0 1) :
@@ -215,19 +255,6 @@ theorem exists_ump_interval_test [NeZero ν] (hT : Measurable T) (U : Set ℝ) (
   have hφ := isStatisticalTest_intervalTest hT c₁ c₂ hγ₁ hγ₂
   refine ⟨c₁, c₂, γ₁, γ₂, hc, hγ₁, hγ₂, (testPower_def _ _ _).trans h₁,
     (testPower_def _ _ _).trans h₂,
-    .mk (.mk hφ fun θ hθ ↦ ?_) fun ψ hψ θ hθ ↦ ?_⟩
-  · simp only [testPower_def, P]
-    rcases hθ with hθ | hθ
-    · rcases hθ.lt_or_eq with hθ | hθ
-      · exact integral_intervalTest_le hη₁ hη₂ hη hc hφ h₁ h₂ (Or.inl hθ)
-      · rw [hθ]; exact h₁.le
-    · rcases hθ.lt_or_eq with hθ | hθ
-      · exact integral_intervalTest_le hη₁ hη₂ hη hc hφ h₁ h₂ (Or.inr hθ)
-      · rw [← hθ]; exact h₂.le
-  · obtain ⟨hψt, hψl⟩ := hasTestLevel_iff.1 hψ
-    have hψ₁ := hψl η₁ (Or.inl le_rfl)
-    have hψ₂ := hψl η₂ (Or.inr le_rfl)
-    simp only [testPower_def, P] at hψ₁ hψ₂ ⊢
-    exact integral_le_integral_intervalTest hη₁ hη₂ hθ hc hφ h₁ h₂ hψt hψ₁ hψ₂
+    isUniformlyMostPowerfulTest_intervalTest U η₁ η₂ hη₁ hη₂ hη hc hφ h₁ h₂⟩
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 

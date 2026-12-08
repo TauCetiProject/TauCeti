@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Probability.Independence.Lattice

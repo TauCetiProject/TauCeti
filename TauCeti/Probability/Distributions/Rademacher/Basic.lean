@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 

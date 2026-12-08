@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Cdf
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!

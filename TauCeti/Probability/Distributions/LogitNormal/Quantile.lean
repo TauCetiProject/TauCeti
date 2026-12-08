@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.LogitNormal.Basic
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.Probability.Distributions.Gaussian.Quantile
 import TauCeti.Probability.Quantile.Map
 

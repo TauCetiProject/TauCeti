@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Section
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 -- Proof-only: almost every point of a convex set is interior, derivatives of quotients and
 -- of local inverses, integrals of inner products, and integrability under conditioning.
 import Mathlib.Analysis.Calculus.Deriv.Inverse

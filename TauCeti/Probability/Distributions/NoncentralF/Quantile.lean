@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.NoncentralF.Cdf
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 
 /-!
 # Quantiles of noncentral F laws

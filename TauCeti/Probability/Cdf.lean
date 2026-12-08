@@ -134,7 +134,7 @@ under the same names; the graphon-specific packaging was removed. The original w
 copyright Cameron Freer and licensed under Apache 2.0.
 
 These two results are the input to the probability integral transform
-`MeasureTheory.Measure.cdf_map_eq_volume_restrict` in `TauCeti.Probability.Quantile`, which is
+`MeasureTheory.Measure.cdf_map_eq_volume_restrict` in `TauCeti.Probability.Quantile.Basic`, which is
 adapted from the same source, and they realize the measure-preserving equivalence of an
 atomless standard-Borel space with the unit interval proved as Theorem A.7 in S. Janson,
 *Graphons, cut norm and distance, couplings and rearrangements*, Arkiv för Matematik 52 (2014).

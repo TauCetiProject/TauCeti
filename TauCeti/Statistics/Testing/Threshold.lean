@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import TauCeti.Statistics.Experiments.Tests
 
 /-!

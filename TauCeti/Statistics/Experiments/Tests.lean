@@ -439,6 +439,16 @@ theorem intervalTest_of_notMem_Ioo {t c₁ c₂ : ℝ} (h : t ∉ Ioo c₁ c₂)
     (h₂ : t ≠ c₂) (γ₁ γ₂ : ℝ) : intervalTest t c₁ c₂ γ₁ γ₂ = 0 := by
   simp_all [intervalTest_def]
 
+/-- An interval test with ordered cutoffs vanishes outside the closed interval. -/
+@[simp]
+theorem intervalTest_of_notMem_Icc {t c₁ c₂ : ℝ} (hc : c₁ ≤ c₂) (ht : t ∉ Icc c₁ c₂)
+    (γ₁ γ₂ : ℝ) : intervalTest t c₁ c₂ γ₁ γ₂ = 0 := by
+  apply intervalTest_of_notMem_Ioo (fun h ↦ ht (Ioo_subset_Icc_self h))
+  · rintro rfl
+    exact ht ⟨le_rfl, hc⟩
+  · rintro rfl
+    exact ht ⟨hc, le_rfl⟩
+
 /-- An interval test in a measurable real statistic, with randomizations in `[0, 1]`, is a
 test. -/
 theorem isStatisticalTest_intervalTest {T : X → ℝ} (hT : Measurable T) (c₁ c₂ : ℝ)

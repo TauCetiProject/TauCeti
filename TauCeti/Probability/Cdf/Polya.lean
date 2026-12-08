@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 public import TauCeti.Probability.Cdf.KolmogorovDist
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 
 /-!
 # Pólya's theorem

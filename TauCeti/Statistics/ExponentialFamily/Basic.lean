@@ -96,14 +96,6 @@ theorem exponentialFamilyMeasure_of_notMem_naturalParameterSpace
     (hη : η ∉ naturalParameterSpace ν T) : exponentialFamilyMeasure ν T η = 0 := by
   rw [exponentialFamilyMeasure_def, tilted_of_not_integrable (mt mem_naturalParameterSpace.mpr hη)]
 
-/-- The density `e^{⟪η, T⟫} / ∫ e^{⟪η, T⟫} dν` of the exponential-family measure is integrable
-under the reference measure (off the natural parameter space it is the junk value `0`). -/
-theorem integrable_exp_inner_div_integral (ν : Measure X) (T : X → E) (η : E) :
-    Integrable (fun x ↦ exp ⟪η, T x⟫ / ∫ y, exp ⟪η, T y⟫ ∂ν) ν := by
-  by_cases hη : Integrable (fun x ↦ exp ⟪η, T x⟫) ν
-  · exact hη.div_const _
-  · simp [integral_undef hη]
-
 /-- On the natural parameter space, an observable with values in a real normed space is
 integrable under the exponential-family measure iff its product with the exponential weight is
 integrable under the reference measure. -/

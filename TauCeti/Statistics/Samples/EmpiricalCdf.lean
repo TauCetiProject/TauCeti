@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.Probability.Quantile.Finite
 
 /-!

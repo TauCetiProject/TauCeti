@@ -44,7 +44,7 @@ density `TauCeti.Probability.map_abs_withDensity` is in `TauCeti.MeasureTheory.M
 the cdf formulas `MeasureTheory.Measure.cdf_map_abs_of_nonneg`,
 `MeasureTheory.Measure.cdf_map_abs_of_neg` and `MeasureTheory.Measure.cdf_map_abs_of_isNegInvariant`
 are in `TauCeti.Probability.Cdf`, and the quantile formula `MeasureTheory.Measure.quantile_map_abs`
-is in `TauCeti.Probability.Quantile`.
+is in `TauCeti.Probability.Quantile.Basic`.
 -/
 
 public section

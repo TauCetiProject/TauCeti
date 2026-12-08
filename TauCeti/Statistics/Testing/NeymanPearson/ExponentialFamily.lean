@@ -53,8 +53,10 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {T : X → ℝ}
 
-/-- **Generalized Neyman–Pearson comparison in a one-parameter exponential family.** If `φ`
-rejects where `K₁ e^{(ζ₁ - θ) T} + K₂ e^{(ζ₂ - θ) T} < 1` and accepts where it exceeds `1`, and
+/-- **Generalized Neyman–Pearson comparison in a one-parameter exponential family.**
+Let `ζ₁` and `ζ₂` belong to the natural parameter space, and let `φ` and `ψ` be statistical
+tests. The target parameter `θ` is unrestricted. If `φ` rejects where
+`K₁ e^{(ζ₁ - θ) T} + K₂ e^{(ζ₂ - θ) T} < 1` and accepts where it exceeds `1`, and
 `ψ` satisfies the side conditions `Kᵢ E_{ζᵢ} ψ ≤ Kᵢ E_{ζᵢ} φ`, then `E_θ ψ ≤ E_θ φ`. -/
 theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
     (hζ₁ : ζ₁ ∈ naturalParameterSpace ν T)
@@ -74,46 +76,45 @@ theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
   swap
   · simp only [exponentialFamilyMeasure_of_notMem_naturalParameterSpace hθ,
       integral_zero_measure, le_refl]
-  set p : ℝ → X → ℝ := fun s x ↦ exp ⟪s, T x⟫ / ∫ y, exp ⟪s, T y⟫ ∂ν with hp
-  set Z : ℝ → ℝ := fun s ↦ ∫ y, exp ⟪s, T y⟫ ∂ν with hZ
+  set f : ℝ → X → ℝ := fun s x ↦ exp ⟪s, T x⟫
+  set Z : ℝ → ℝ := fun s ↦ ∫ y, f s y ∂ν
   have hZθ : 0 < Z θ := integral_exp_pos (mem_naturalParameterSpace.mp hθ)
   have hZζ₁ : 0 < Z ζ₁ := integral_exp_pos (mem_naturalParameterSpace.mp hζ₁)
   have hZζ₂ : 0 < Z ζ₂ := integral_exp_pos (mem_naturalParameterSpace.mp hζ₂)
-  -- Change of reference parameter for the densities.
-  have hch (ζ : ℝ) (hZζ : 0 < Z ζ) (K : ℝ) (x : X) :
-      K * (Z ζ / Z θ) * p ζ x = p θ x * (K * exp ((ζ - θ) * T x)) := by
-    simp only [hp, hZ] at hZζ hZθ ⊢
-    have hdiff : ⟪ζ, T x⟫ = ⟪θ, T x⟫ + (ζ - θ) * T x := by
-      simp only [Real.inner_apply]
-      ring
-    rw [hdiff, exp_add]
-    field_simp [hZζ.ne', hZθ.ne']
-  simp only [exponentialFamilyMeasure_def, integral_tilted, smul_eq_mul, mul_comm _ (ψ _),
-    mul_comm _ (φ _)]
-  have hf (i : Fin 2) : Integrable (![p ζ₁, p ζ₂] i) ν := by
+  have hint (s : ℝ) (g : X → ℝ) :
+      ∫ x, g x ∂exponentialFamilyMeasure ν T s = (∫ x, g x * f s x ∂ν) / Z s := by
+    simpa only [f, Z, mul_comm] using (integral_exponentialFamilyMeasure_eq_div g
+      (ν := ν) (T := T) (η := s))
+  have hch (ζ : ℝ) (x : X) : f ζ x = f θ x * exp ((ζ - θ) * T x) := by
+    simp only [f, Real.inner_apply]
+    rw [← exp_add]
+    congr 1
+    ring
+  have hf (i : Fin 2) : Integrable (![f ζ₁, f ζ₂] i) ν := by
     fin_cases i
-    exacts [integrable_exp_inner_div_integral ν T ζ₁, integrable_exp_inner_div_integral ν T ζ₂]
-  refine integral_le_of_generalized_neyman_pearson (ι := Fin 2) ν (p θ) ![p ζ₁, p ζ₂]
-    ![K₁ * (Z ζ₁ / Z θ), K₂ * (Z ζ₂ / Z θ)] (integrable_exp_inner_div_integral ν T θ) hf
+    exacts [mem_naturalParameterSpace.mp hζ₁, mem_naturalParameterSpace.mp hζ₂]
+  rw [hint θ ψ, hint θ φ]
+  apply (div_le_div_iff_of_pos_right hZθ).2
+  refine integral_le_of_generalized_neyman_pearson (ι := Fin 2) ν (f θ) ![f ζ₁, f ζ₂]
+    ![K₁, K₂] (mem_naturalParameterSpace.mp hθ) hf
     φ ψ (fun i ↦ hφ.integrable_mul (hf i)) hψ (ae_of_all _ fun x ↦ ?_) ?_
-  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hch ζ₁ hZζ₁,
-      hch ζ₂ hZζ₂, ← mul_add]
-    have hpos : 0 < p θ x :=
-      div_pos (exp_pos _) hZθ
-    exact ⟨fun h ↦ (hthr x).1 (by simpa using (mul_lt_iff_lt_one_right hpos).1 h),
-      fun h ↦ (hthr x).2 (by simpa using (lt_mul_iff_one_lt_right hpos).1 h)⟩
-  · have hZ₁ : 0 ≤ Z ζ₁ / Z θ :=
-      div_nonneg hZζ₁.le hZθ.le
-    have hZ₂ : 0 ≤ Z ζ₂ / Z θ :=
-      div_nonneg hZζ₂.le hZθ.le
-    simp only [exponentialFamilyMeasure_def, integral_tilted, smul_eq_mul,
-      mul_comm _ (ψ _), mul_comm _ (φ _)] at h₁ h₂
-    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-    have e₁ := mul_le_mul_of_nonneg_right h₁ hZ₁
-    have e₂ := mul_le_mul_of_nonneg_right h₂ hZ₂
-    linarith
+  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hch ζ₁,
+      hch ζ₂]
+    rw [mul_left_comm K₁, mul_left_comm K₂, ← mul_add]
+    have hpos : 0 < f θ x := exp_pos _
+    exact ⟨fun h ↦ (hthr x).1 ((mul_lt_iff_lt_one_right hpos).1 h),
+      fun h ↦ (hthr x).2 ((lt_mul_iff_one_lt_right hpos).1 h)⟩
+  · rw [hint ζ₁ ψ, hint ζ₁ φ] at h₁
+    rw [hint ζ₂ ψ, hint ζ₂ φ] at h₂
+    have e₁ : K₁ * ∫ x, ψ x * f ζ₁ x ∂ν ≤ K₁ * ∫ x, φ x * f ζ₁ x ∂ν :=
+      (div_le_div_iff_of_pos_right hZζ₁).1 (by simpa only [mul_div_assoc] using h₁)
+    have e₂ : K₂ * ∫ x, ψ x * f ζ₂ x ∂ν ≤ K₂ * ∫ x, φ x * f ζ₂ x ∂ν :=
+      (div_le_div_iff_of_pos_right hZζ₂).1 (by simpa only [mul_div_assoc] using h₂)
+    simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using add_le_add e₁ e₂
 
-/-- The flipped comparison: if `φ` has size `α` at `ζ₁` and `ζ₂`, accepts where
+/-- The flipped comparison: let `ζ₁` and `ζ₂` belong to the natural parameter space and let
+`φ` be a statistical test. The target parameter `θ` is unrestricted. If `φ` has size `α` at
+`ζ₁` and `ζ₂`, accepts where
 `K₁ e^{(ζ₁ - θ) T} + K₂ e^{(ζ₂ - θ) T} < 1` and rejects where it exceeds `1`, then
 `E_θ φ ≤ α`: this is `integral_le_of_exponentialFamily_neyman_pearson` for `1 - φ` against
 the constant test `1 - α`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Cdf
 public import TauCeti.Probability.Density
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 public import TauCeti.Probability.Distributions.Gaussian.OwensT
 import TauCeti.Probability.Distributions.Affine
 

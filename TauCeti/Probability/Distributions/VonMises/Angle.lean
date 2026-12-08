@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.VonMises.Basic
 public import TauCeti.Probability.Moments.IntegrableExpMul
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 

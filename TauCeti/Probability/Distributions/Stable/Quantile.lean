@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Stable.Cdf
 public import TauCeti.Probability.Distributions.Stable.Support
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.Probability.Distributions.Dirac
 
 /-!

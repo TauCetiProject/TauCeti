@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.WrappedNormal.Density
 public import TauCeti.Probability.Moments.IntegrableExpMul
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.Periodization
 import TauCeti.MeasureTheory.Measure.AddCircle

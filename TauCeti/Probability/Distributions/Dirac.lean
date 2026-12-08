@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
-public import TauCeti.Probability.Quantile
+public import TauCeti.Probability.Quantile.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
