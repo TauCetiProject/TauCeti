@@ -168,6 +168,13 @@ theorem indivisible_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValued
     (i j : {i // P.IsIndivisible i}) : P.indivisible.pairingIn S i j = P.pairingIn S i j :=
   (rfl)
 
+/-- An element of the Weyl group of the indivisible subsystem permutes the indivisible roots by its
+action on the weight space. -/
+theorem root_indivisible_weylGroupToPerm (w : P.indivisible.weylGroup)
+    (i : {i // P.IsIndivisible i}) :
+    P.root (P.indivisible.weylGroupToPerm w i) = w • P.root i :=
+  (P.indivisible.weylGroup_apply_root w i).symm
+
 /-! ### Finite crystallographic root pairings -/
 
 section Crystallographic

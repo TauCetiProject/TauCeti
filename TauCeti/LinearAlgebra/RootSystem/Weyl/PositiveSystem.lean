@@ -74,7 +74,7 @@ theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.ro
   -- The corresponding element of the Weyl group of the reduced indivisible subsystem keeps the
   -- positive roots of `b` positive, so it is the identity.
   have h1 : w' = 1 := TauCeti.eq_one_of_mapsTo_posRoots (b := b) fun j hj ↦ by
-    rw [hb, ← indivisible_root, ← weylGroup_apply_root, indivisible_root, hw']
+    rw [hb, root_indivisible_weylGroupToPerm, hw']
     exact h j ((hb j).mp hj)
   exact weylGroup.eq_one_of_smul_eq_self fun x ↦ by rw [← hw' x, h1, one_smul]
 
@@ -95,7 +95,7 @@ theorem existsUnique_weylGroup_forall_pos_iff (f g : Dual K M) (hf : ∀ i, f (P
     pos_apply_smul_root_iff_of_forall_isIndivisible hf
       (fun j hj hfj ↦ by
         have := (hbg _).mp (hw' ((hbf ⟨j, hj⟩).mpr hfj))
-        rwa [← indivisible_root, ← weylGroup_apply_root, indivisible_root, ← hw] at this) i
+        rwa [root_indivisible_weylGroupToPerm, ← hw] at this) i
   refine ⟨w, hwf, fun v hv ↦ ?_⟩
   -- If `v` also does, then `w⁻¹ v` preserves the positive system of `f`.
   refine (inv_mul_eq_one.mp (P.eq_one_of_forall_pos_apply_smul_root f hf fun i hi ↦ ?_)).symm
