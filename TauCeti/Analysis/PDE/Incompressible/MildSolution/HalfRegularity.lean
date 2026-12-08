@@ -22,7 +22,8 @@ with a Leray–Hopf solution `v` that has a continuous representative `w` in `L�
 
 `sup_{t ∈ [0, T]} |w(t)|_{\dot H^{1/2}} < ∞`  and  `∫₀ᵀ |v(r)|²_{\dot H^{3/2}} dr < ∞`,
 
-with an explicit bound (`TauCeti.IsNavierStokesMildSolutionAE.exists_eHomogeneousSobolevNorm_le`).
+with a bound uniform in `t ∈ [0, T]`
+(`TauCeti.IsNavierStokesMildSolutionAE.exists_eHomogeneousSobolevNorm_le`).
 This is the regularity `L^∞(0, T; H^{1/2}) ∩ L²(0, T; H^{3/2})` of Fujita and Kato. Continuity in
 time with values in `H^{1/2}` and the smoothing of the solution for positive times are not proved
 here.
