@@ -100,6 +100,14 @@ theorem keplerRadialAction_apply (m κ : ℝ) (x : V × V) :
         |angularMomentum (b 0) (b 1) x| :=
   (rfl)
 
+/-- The radial action of the Kepler problem is the function
+`(E, ℓ) ↦ κ √(m / (-2E)) - |ℓ|` of the energy and the angular momentum. -/
+theorem keplerRadialAction_eq_comp (m κ : ℝ) :
+    keplerRadialAction b m κ = (fun c : Fin 2 → ℝ ↦ κ * √(m / (-2 * c 0)) - |c 1|) ∘
+      centralForceEnergyMomentum b m (fun r ↦ -κ / r) := by
+  ext x
+  simp [keplerRadialAction_apply]
+
 /-- On the bound phase space, the radial action is the radial quadrature
 `TauCeti.radialAction` of the level between its two turning radii. -/
 theorem keplerRadialAction_eq_radialAction (hm : 0 < m) {x : V × V}
@@ -274,7 +282,7 @@ private theorem hasDerivAt_rotation_comp_kepler [Fact (finrank ℝ V = 2)]
 
 /-- The inverse radial frequency `κ √(m / (-2E)) / (-2E)` at a negative energy `E` is
 `√(m / κ) a^(3/2)` for `a = κ / (-2E)`, so that `2π` times it is the Kepler period. -/
-private theorem mul_sqrt_div_div_eq_sqrt_mul_rpow (hm : 0 < m) (hκ : 0 < κ) {E : ℝ}
+theorem mul_sqrt_div_div_eq_sqrt_mul_rpow (hm : 0 < m) (hκ : 0 < κ) {E : ℝ}
     (hE : E < 0) :
     κ * √(m / (-2 * E)) / (-2 * E) = √(m / κ) * (κ / (-2 * E)) ^ (3 / 2 : ℝ) := by
   have hu : 0 < -2 * E := by linarith
