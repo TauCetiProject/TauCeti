@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
-public import Mathlib.CategoryTheory.Functor.Currying
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Square
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
+public import TauCeti.CategoryTheory.Square
 
 /-!
 # The cartesian nerve of a category with two classes of morphisms
@@ -23,13 +23,13 @@ The *cartesian nerve* `δ*₂N(C)^cart_{E₁,E₂}` of Liu and Zheng is the simp
 `n`-simplices are the cartesian grids `[n] × [n] ⥤ C`, a monotone map `θ : [m] → [n]` acting by
 precomposition with `θ × θ`. Restricting a grid to the diagonal `i ↦ (i, i)` is a map of
 simplicial sets `cartesianNerveToNerve` to the nerve of `C`. Liu and Zheng prove that it is a
-categorical equivalence when `C` has pullbacks, `E₁` and `E₂` contain the identities, are stable
-under base change and right cancellative, and every morphism factors as a morphism of `E₂`
-followed by one of `E₁` (for instance proper maps and open immersions of schemes, by Nagata
-compactification). A functor out of the nerve of `C` can then be built from data on the grids,
-where the two classes of morphisms are handled separately; this is how six-functor formalisms
-are assembled from an exceptional pushforward defined separately on open immersions and on
-proper maps.
+categorical equivalence when `C` has pullbacks, `E₁` and `E₂` are admissible (they contain the
+identities, are stable under base change, and for `p ∈ Eᵢ` one has `q ≫ p ∈ Eᵢ` if and only if
+`q ∈ Eᵢ`), and every morphism factors as a morphism of `E₂` followed by one of `E₁` (for instance
+proper maps and open immersions of schemes, by Nagata compactification). A functor out of the
+nerve of `C` can then be built from data on the grids, where the two classes of morphisms are
+handled separately; this is how six-functor formalisms are assembled from an exceptional
+pushforward defined separately on open immersions and on proper maps.
 
 This file defines these objects and describes their low-dimensional simplices and their
 functoriality. When `E₁` and `E₂` contain the identities, the vertices of the cartesian nerve are
@@ -92,6 +92,14 @@ structure IsCartesianGrid {ι : Type w} {κ : Type w'} [Preorder ι] [Preorder �
 
 variable {E₁ E₂} {ι : Type w} {κ : Type w'} [Preorder ι] [Preorder κ]
 
+/-- A functor out of a product of two preorders sends parallel morphisms to the same morphism. -/
+private lemma map_eq_of_prod (F : ι × κ ⥤ C) {x y : ι × κ} (f g : x ⟶ y) : F.map f = F.map g :=
+  congrArg F.map (Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _))
+
+/-- A functor out of a product of two preorders sends every endomorphism to the identity. -/
+private lemma map_eq_id_of_prod (F : ι × κ ⥤ C) {x : ι × κ} (f : x ⟶ x) : F.map f = 𝟙 _ :=
+  (map_eq_of_prod F f (𝟙 x)).trans (F.map_id x)
+
 namespace IsCartesianGrid
 
 /-- Cartesian grids are stable under reindexing along monotone maps in both directions. -/
@@ -129,19 +137,21 @@ lemma of_lt {ι : Type w} {κ : Type w'} [PartialOrder ι] [PartialOrder κ]
     IsCartesianGrid E₁ E₂ F where
   fst_mem i i' hi j := by
     obtain rfl | hi := hi.eq_or_lt
-    · simpa only [homOfLE_refl, ← prod_id', F.map_id] using E₁.id_mem (F.obj (i, j))
+    · rw [map_eq_id_of_prod]
+      exact E₁.id_mem _
     · exact fst_mem hi j
   snd_mem i j j' hj := by
     obtain rfl | hj := hj.eq_or_lt
-    · simpa only [homOfLE_refl, ← prod_id', F.map_id] using E₂.id_mem (F.obj (i, j))
+    · rw [map_eq_id_of_prod]
+      exact E₂.id_mem _
     · exact snd_mem i hj
   isPullback i i' j j' hi hj := by
     obtain rfl | hi := hi.eq_or_lt
-    · simpa only [homOfLE_refl, ← prod_id', F.map_id] using
-        IsPullback.id_vert (F.map ((𝟙 i, homOfLE hj) : ((i, j) : ι × κ) ⟶ (i, j')))
+    · rw [map_eq_id_of_prod F (x := (i, j)), map_eq_id_of_prod F (x := (i, j'))]
+      exact IsPullback.id_vert _
     obtain rfl | hj := hj.eq_or_lt
-    · simpa only [homOfLE_refl, ← prod_id', F.map_id] using
-        IsPullback.id_horiz (F.map ((homOfLE hi.le, 𝟙 j) : ((i, j) : ι × κ) ⟶ (i', j)))
+    · rw [map_eq_id_of_prod F (x := (i, j)), map_eq_id_of_prod F (x := (i', j))]
+      exact IsPullback.id_horiz _
     · exact isPullback hi hj
 
 end IsCartesianGrid
@@ -172,7 +182,6 @@ def cartesianNerve : SSet.{max u v} where
 
 /-- The map from the cartesian nerve to the nerve of `C`, restricting a grid `[n] × [n] ⥤ C` along
 the diagonal `i ↦ (i, i)`. -/
-@[expose]
 def cartesianNerveToNerve : cartesianNerve C E₁ E₂ ⟶ nerve C where
   app _ := TypeCat.ofHom fun F => Functor.diag _ ⋙ F.val
   naturality _ _ _ := rfl
@@ -211,9 +220,8 @@ def vertexEquiv : (cartesianNerve C E₁ E₂) _⦋0⦌ ≃ C where
     · obtain ⟨i, j⟩ := x
       obtain ⟨i', j'⟩ := y
       fin_cases i; fin_cases j; fin_cases i'; fin_cases j'
-      obtain rfl : f = 𝟙 _ := Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-      simp only [CategoryTheory.Functor.map_id, eqToHom_refl, Category.id_comp]
-      rfl
+      rw [map_eq_id_of_prod F.val f]
+      simp
   right_inv _ := rfl
 
 @[simp]
@@ -234,14 +242,9 @@ section Edge
 with corners `F (0, 0)`, `F (0, 1)`, `F (1, 0)` and `F (1, 1)`: its top and bottom sides are the
 morphisms `(i, 0) ⟶ (i, 1)`, which lie in `E₂`, and its left and right sides the morphisms
 `(0, j) ⟶ (1, j)`, which lie in `E₁`. -/
-def square (F : (cartesianNerve C E₁ E₂) _⦋1⦌) : Square C where
-  f₁₂ := F.val.map ((𝟙 0, homOfLE (Fin.zero_le 1)) : ((0, 0) : Fin 2 × Fin 2) ⟶ (0, 1))
-  f₁₃ := F.val.map ((homOfLE (Fin.zero_le 1), 𝟙 0) : ((0, 0) : Fin 2 × Fin 2) ⟶ (1, 0))
-  f₂₄ := F.val.map ((homOfLE (Fin.zero_le 1), 𝟙 1) : ((0, 1) : Fin 2 × Fin 2) ⟶ (1, 1))
-  f₃₄ := F.val.map ((𝟙 1, homOfLE (Fin.zero_le 1)) : ((1, 0) : Fin 2 × Fin 2) ⟶ (1, 1))
-  fac := by
-    rw [← F.val.map_comp, ← F.val.map_comp]
-    exact congrArg F.val.map (Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _))
+@[expose, simps!]
+def square (F : (cartesianNerve C E₁ E₂) _⦋1⦌) : Square C :=
+  Square.ofFunctor F.val
 
 /-- The square of an edge of the cartesian nerve is a pullback square whose top and bottom sides lie
 in `E₂` and whose left and right sides lie in `E₁`. -/
@@ -251,55 +254,29 @@ lemma square_spec (F : (cartesianNerve C E₁ E₂) _⦋1⦌) :
   ⟨F.property.snd_mem _ _, F.property.fst_mem _ _, F.property.fst_mem _ _,
     F.property.snd_mem _ _, F.property.isPullback _ _⟩
 
-/-- The grid `[1] × [1] ⥤ C` with a given square: the first coordinate selects the top or bottom
-side of the square, and the second coordinate the left or right corner of that side. -/
-private def ofSquare (sq : Square C) : Fin 2 × Fin 2 ⥤ C :=
-  Functor.uncurry.obj (ComposableArrows.mk₁
-    (ComposableArrows.homMk₁ (F := .mk₁ sq.f₁₂) (G := .mk₁ sq.f₃₄) sq.f₁₃ sq.f₂₄ sq.fac))
-
-/-- A grid `[1] × [1] ⥤ C` is recovered from its square. -/
-private lemma ofSquare_square (F : (cartesianNerve C E₁ E₂) _⦋1⦌) :
-    ofSquare (square F) = F.val := by
-  refine CategoryTheory.Functor.hext (fun x => ?_) fun x y f => ?_
-  · obtain ⟨i, j⟩ := x
-    fin_cases i <;> fin_cases j <;> rfl
-  · obtain ⟨i, j⟩ := x
-    obtain ⟨i', j'⟩ := y
-    obtain ⟨f, g⟩ := f
-    have hi := leOfHom f
-    have hj := leOfHom g
-    -- Of the sixteen pairs of objects, the seven without a morphism between them are discarded.
-    -- On the other nine, both functors send the morphism to an identity or to a side of the
-    -- square, and morphisms of `Fin 2 × Fin 2` with the same ends are equal.
-    fin_cases i <;> fin_cases i' <;> fin_cases j <;> fin_cases j' <;> simp at hi hj
-    all_goals
-      refine heq_of_eq ?_
-      simp only [ofSquare, square, Functor.uncurry_obj_obj, Functor.uncurry_obj_map,
-        ComposableArrows.mk₁_obj, ComposableArrows.mk₁_map, ComposableArrows.Mk₁.obj,
-        ComposableArrows.Mk₁.map, ComposableArrows.homMk₁_app, NatTrans.id_app, Category.id_comp,
-        Category.comp_id, prod_comp, ← CategoryTheory.Functor.map_comp, Fin.isValue, Fin.mk_one,
-        Fin.zero_eta, Nat.reduceAdd]
-      first
-        | exact congrArg F.val.map (Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _))
-        | exact (F.val.map_id _).symm.trans
-            (congrArg F.val.map (Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)))
-
 /-- An edge of the cartesian nerve is determined by its square. -/
 lemma square_injective : Function.Injective (square (C := C) (E₁ := E₁) (E₂ := E₂)) :=
-  fun F G h => Subtype.ext (by rw [← ofSquare_square F, ← ofSquare_square G, h])
+  fun F G h => Subtype.ext <| (Square.toFunctor_ofFunctor F.val).symm.trans <|
+    (congrArg Square.toFunctor h).trans (Square.toFunctor_ofFunctor G.val)
 
-private lemma isCartesianGrid_ofSquare [E₁.ContainsIdentities] [E₂.ContainsIdentities]
+private lemma isCartesianGrid_toFunctor [E₁.ContainsIdentities] [E₂.ContainsIdentities]
     {sq : Square C} (h : E₂ sq.f₁₂ ∧ E₁ sq.f₁₃ ∧ E₁ sq.f₂₄ ∧ E₂ sq.f₃₄ ∧ sq.IsPullback) :
-    IsCartesianGrid E₁ E₂ (ofSquare sq) := by
+    IsCartesianGrid E₁ E₂ sq.toFunctor := by
   obtain ⟨h₁₂, h₁₃, h₂₄, h₃₄, h⟩ := h
   refine .of_lt (fun i i' hi j => ?_) (fun i j j' hj => ?_) (fun i i' j j' hi hj => ?_)
   · obtain ⟨rfl, rfl⟩ : i = 0 ∧ i' = 1 := by omega
-    fin_cases j <;> simpa [ofSquare]
+    obtain rfl | rfl : j = 0 ∨ j = 1 := by omega
+    · exact sq.toFunctor_map_f₁₃ ▸ h₁₃
+    · exact sq.toFunctor_map_f₂₄ ▸ h₂₄
   · obtain ⟨rfl, rfl⟩ : j = 0 ∧ j' = 1 := by omega
-    fin_cases i <;> simpa [ofSquare]
+    obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
+    · exact sq.toFunctor_map_f₁₂ ▸ h₁₂
+    · exact sq.toFunctor_map_f₃₄ ▸ h₃₄
   · obtain ⟨rfl, rfl⟩ : i = 0 ∧ i' = 1 := by omega
     obtain ⟨rfl, rfl⟩ : j = 0 ∧ j' = 1 := by omega
-    simpa [ofSquare, Square.IsPullback] using h
+    simp only [Square.toFunctor_map_f₁₂, Square.toFunctor_map_f₁₃, Square.toFunctor_map_f₂₄,
+      Square.toFunctor_map_f₃₄]
+    exact h
 
 variable [E₁.ContainsIdentities] [E₂.ContainsIdentities]
 
@@ -308,12 +285,9 @@ squares whose top and bottom sides lie in `E₂` and whose left and right sides 
 def edgeEquiv : (cartesianNerve C E₁ E₂) _⦋1⦌ ≃
     {sq : Square C // E₂ sq.f₁₂ ∧ E₁ sq.f₁₃ ∧ E₁ sq.f₂₄ ∧ E₂ sq.f₃₄ ∧ sq.IsPullback} where
   toFun F := ⟨square F, square_spec F⟩
-  invFun sq := ⟨ofSquare sq.val, isCartesianGrid_ofSquare sq.property⟩
-  left_inv F := Subtype.ext (ofSquare_square F)
-  right_inv sq := by
-    obtain ⟨⟨f₁₂, f₁₃, f₂₄, f₃₄, fac⟩, h⟩ := sq
-    refine Subtype.ext ?_
-    simp [square, ofSquare]
+  invFun sq := ⟨sq.val.toFunctor, isCartesianGrid_toFunctor sq.property⟩
+  left_inv F := Subtype.ext (Square.toFunctor_ofFunctor F.val)
+  right_inv sq := Subtype.ext (Square.ofFunctor_toFunctor sq.val)
 
 @[simp]
 lemma edgeEquiv_apply_coe (F : (cartesianNerve C E₁ E₂) _⦋1⦌) : (edgeEquiv F).val = square F :=
@@ -357,8 +331,7 @@ lemma cartesianNerveToNerve_app_one (F : (cartesianNerve C E₁ E₂) _⦋1⦌) 
     (cartesianNerveToNerve C E₁ E₂).app (op ⦋1⦌) F =
       ComposableArrows.mk₁ ((cartesianNerve.square F).f₁₂ ≫ (cartesianNerve.square F).f₂₄) := by
   refine (ComposableArrows.mk₁_hom _).symm.trans (congrArg ComposableArrows.mk₁ ?_)
-  simp only [cartesianNerve.square, ← CategoryTheory.Functor.map_comp]
-  exact congrArg F.val.map (Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _))
+  exact (map_eq_of_prod F.val _ _).trans (F.val.map_comp _ _)
 
 section Functoriality
 
@@ -367,7 +340,6 @@ variable {D D' : Type u} [Category.{v} D] [Category.{v} D'] {E₁' E₂' : Morph
 
 /-- A functor `G : C ⥤ D` that preserves pullbacks and carries `E₁` and `E₂` into `E₁'` and `E₂'`
 induces a map of cartesian nerves, composing grids with `G`. -/
-@[expose]
 def cartesianNerveMap (G : C ⥤ D) [PreservesLimitsOfShape WalkingCospan G]
     (h₁ : E₁ ≤ E₁'.inverseImage G) (h₂ : E₂ ≤ E₂'.inverseImage G) :
     cartesianNerve C E₁ E₂ ⟶ cartesianNerve D E₁' E₂' where
@@ -387,25 +359,25 @@ lemma cartesianNerveMap_app_apply_coe {n : SimplexCategoryᵒᵖ} (F : (cartesia
 lemma cartesianNerveMap_comp_cartesianNerveToNerve :
     cartesianNerveMap G h₁ h₂ ≫ cartesianNerveToNerve D E₁' E₂' =
       cartesianNerveToNerve C E₁ E₂ ≫ nerveMap G :=
-  rfl
+  (rfl)
 
 /-- The square of the image of an edge is the image of its square. -/
 @[simp]
 lemma cartesianNerve.square_cartesianNerveMap_app (F : (cartesianNerve C E₁ E₂) _⦋1⦌) :
     square ((cartesianNerveMap G h₁ h₂).app (op ⦋1⦌) F) = (square F).map G :=
-  (rfl)
+  Square.ofFunctor_comp F.val G
 
 @[simp]
 lemma cartesianNerveMap_id (h₁ : E₁ ≤ E₁.inverseImage (𝟭 C)) (h₂ : E₂ ≤ E₂.inverseImage (𝟭 C)) :
     cartesianNerveMap (𝟭 C) h₁ h₂ = 𝟙 (cartesianNerve C E₁ E₂) :=
-  rfl
+  (rfl)
 
 lemma cartesianNerveMap_comp (G' : D ⥤ D') [PreservesLimitsOfShape WalkingCospan G']
     (h₁' : E₁' ≤ E₁''.inverseImage G') (h₂' : E₂' ≤ E₂''.inverseImage G')
     (h₁'' : E₁ ≤ E₁''.inverseImage (G ⋙ G')) (h₂'' : E₂ ≤ E₂''.inverseImage (G ⋙ G')) :
     cartesianNerveMap (G ⋙ G') h₁'' h₂'' =
       cartesianNerveMap G h₁ h₂ ≫ cartesianNerveMap G' h₁' h₂' :=
-  rfl
+  (rfl)
 
 end Functoriality
 
