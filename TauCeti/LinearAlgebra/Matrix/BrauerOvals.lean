@@ -264,6 +264,16 @@ section NormedAlgebra
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [NormedField K] [NormedAlgebra ℝ K]
 
+/-- A nonnegative real radius keeps its value when embedded in `K`. -/
+private theorem norm_algebraMap_of_nonneg {x : ℝ} (hx : 0 ≤ x) : ‖algebraMap ℝ K x‖ = x := by
+  rw [norm_algebraMap', Real.norm_of_nonneg hx]
+
+omit [DecidableEq n] in
+/-- With at least three indices, any two indices leave a third one distinct from both. -/
+private theorem exists_ne_ne_of_three_le_card (hn : 3 ≤ Fintype.card n) (a b : n) :
+    ∃ m, m ≠ a ∧ m ≠ b :=
+  ENat.exists_ne_ne_of_three_le (by simpa [ENat.card_eq_coe_fintype_card] using hn) a b
+
 /-- Every point `z` of an oval of Cassini of `A` is an eigenvalue of a matrix with the diagonal of
 `A` and deleted row sums at most those of `A`: for `z` in the oval of `i ≠ j`, the matrix with the
 off-diagonal entries `r i` at `(i, j)` and `(z - A i i) * (z - A j j) / r i` at `(j, i)`. -/
@@ -276,7 +286,7 @@ private theorem exists_mem_spectrum_rowRadius_le_of_mem_brauerSet {A : Matrix n 
   have hr0 (p : n) : 0 ≤ r p := by positivity
   set w := (z - A i i) * (z - A j j) with hw
   set s : K := algebraMap ℝ K (r i) with hs
-  have hns : ‖s‖ = r i := by rw [hs, norm_algebraMap', Real.norm_of_nonneg (hr0 i)]
+  have hns : ‖s‖ = r i := by rw [hs, norm_algebraMap_of_nonneg (hr0 i)]
   have hwle : ‖w‖ ≤ r i * r j := by rw [hw, norm_mul]; exact hz
   have hst : s * (w / s) = w := by
     by_cases hs0 : s = 0
@@ -310,9 +320,7 @@ private theorem exists_mem_spectrum_rowRadius_eq_diag (A : Matrix n n K)
     ∃ B : Matrix n n K, (∀ p, B p p = A p p) ∧
       (∀ p, ∑ k ∈ univ.erase p, ‖B p k‖ = ∑ k ∈ univ.erase p, ‖A p k‖) ∧
       A i i ∈ spectrum K B := by
-  have hm (p : n) : ∃ m, m ≠ p ∧ m ≠ i :=
-    ENat.exists_ne_ne_of_three_le (by simpa [ENat.card_eq_coe_fintype_card] using hn) p i
-  choose m hmp hmi using hm
+  choose m hmp hmi using fun p ↦ exists_ne_ne_of_three_le_card hn p i
   let B : Matrix n n K := of fun p q ↦
     if p = q then A p p else if q = m p then algebraMap ℝ K (∑ k ∈ univ.erase p, ‖A p k‖) else 0
   have hBii : B i i = A i i := by simp [B]
@@ -322,7 +330,7 @@ private theorem exists_mem_spectrum_rowRadius_eq_diag (A : Matrix n n K)
       simp [B, (ne_of_mem_erase hk).symm, hkm]]
     have hBm : B p (m p) = algebraMap ℝ K (∑ k ∈ univ.erase p, ‖A p k‖) := by
       simp [B, (hmp p).symm]
-    rw [hBm, norm_algebraMap', Real.norm_of_nonneg (by positivity)]
+    rw [hBm, norm_algebraMap_of_nonneg (by positivity)]
   · simp [B, hp, (hmi p).symm]
 
 /-- The matrix realising a point `z` of the oval of `i ≠ j` with prescribed deleted row sums `R`,
@@ -347,14 +355,14 @@ private theorem fillMatrix_rowSum {A : Matrix n n K} {R : n → ℝ} {i j k : n}
     (hij : i ≠ j) (hki : k ≠ i) (hkj : k ≠ j) (hR : ∀ p, 0 ≤ R p) (ht : 0 < t)
     (hti : ‖z - A i i‖ * t ≤ R i) (htj : ‖z - A j j‖ = t * R j) (p : n) :
     ∑ q ∈ univ.erase p, ‖fillMatrix A R i j k z t p q‖ = R p := by
-  have hnt : ‖algebraMap ℝ K t‖ = t := by rw [norm_algebraMap', Real.norm_of_nonneg ht.le]
+  have hnt : ‖algebraMap ℝ K t‖ = t := norm_algebraMap_of_nonneg ht.le
   by_cases hpi : p = i
   · subst hpi
     rw [sum_eq_add_of_mem j k (mem_erase.mpr ⟨hij.symm, mem_univ j⟩)
       (mem_erase.mpr ⟨hki, mem_univ k⟩) hkj.symm fun q hq hqjk ↦ by
         simp [fillMatrix, (ne_of_mem_erase hq).symm, hqjk.1, hqjk.2]]
     simp only [fillMatrix, of_apply, hij, hki.symm, hkj, ite_true, ite_false, norm_mul, hnt,
-      norm_algebraMap', Real.norm_of_nonneg (sub_nonneg.mpr hti)]
+      norm_algebraMap_of_nonneg (sub_nonneg.mpr hti)]
     ring
   by_cases hpj : p = j
   · subst hpj
@@ -366,8 +374,7 @@ private theorem fillMatrix_rowSum {A : Matrix n n K} {R : n → ℝ} {i j k : n}
       (mem_erase.mpr ⟨Ne.symm hpj, mem_univ j⟩) hij fun q hq hqij ↦ by
         simp [fillMatrix, (ne_of_mem_erase hq).symm, hqij.1, hqij.2, hpi, hpj]]
     simp only [fillMatrix, of_apply, hpi, hpj, hij.symm, ite_true, ite_false, norm_neg, norm_mul,
-      hnt, norm_algebraMap',
-      Real.norm_of_nonneg (div_nonneg (hR p) (by positivity : (0 : ℝ) ≤ 1 + t))]
+      hnt, norm_algebraMap_of_nonneg (div_nonneg (hR p) (by positivity : (0 : ℝ) ≤ 1 + t))]
     field_simp
 
 /-- For `t ≠ 0`, `t • e i + e j` is an eigenvector of `fillMatrix A R i j k z t` for `z`. -/
@@ -423,8 +430,7 @@ theorem setOf_mem_spectrum_rowRadius_eq_eq_brauerSet (A : Matrix n n K)
   by_cases hzj : z = A j j
   · rw [hzj]
     exact exists_mem_spectrum_rowRadius_eq_diag A hn j
-  obtain ⟨k, hki, hkj⟩ := ENat.exists_ne_ne_of_three_le
-    (by simpa [ENat.card_eq_coe_fintype_card] using hn) i j
+  obtain ⟨k, hki, hkj⟩ := exists_ne_ne_of_three_le_card hn i j
   -- the ratio `x i / x j = t` of the eigenvector, chosen so that row `j` is filled exactly
   set r : n → ℝ := fun p ↦ ∑ k ∈ univ.erase p, ‖A p k‖
   have hr0 (p : n) : 0 ≤ r p := by positivity

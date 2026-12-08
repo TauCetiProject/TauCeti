@@ -88,7 +88,8 @@ theorem diag_mem_spectrum_of_forall_ne_eq_zero {R : Type*} [CommRing R] [Nontriv
   refine spectrum.mem_iff.mpr fun hu ↦ ?_
   have hv : (algebraMap R (Matrix n n R) (A i i) - A) *ᵥ Pi.single i 1 = 0 := by
     ext p
-    rw [mulVec_single_one, col_apply, Matrix.sub_apply, algebraMap_matrix_apply, Pi.zero_apply]
+    simp only [mulVec_single_one, col_apply, Matrix.sub_apply, algebraMap_matrix_apply,
+      Pi.zero_apply]
     by_cases hp : p = i
     · subst hp
       simp
