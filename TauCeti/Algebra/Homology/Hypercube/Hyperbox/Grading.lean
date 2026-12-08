@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Hypercube.Grading
-public import TauCeti.Algebra.Homology.Hypercube.Hyperbox.Basic
+public import TauCeti.Algebra.Homology.Hypercube.Hyperbox
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
