@@ -77,7 +77,7 @@ theorem labelMap_surjective {P : Finpartition (univ : Finset α)} (e : P.parts �
   exact ⟨a, labelMap_eq_iff.2 ha⟩
 
 /-- A partition of `α` into blocks labelled by `ι` is determined by its labelling map. -/
-theorem labelMap_injective {P Q : Finpartition (univ : Finset α)} (e : P.parts ≃ ι)
+theorem sigma_eq_of_labelMap_eq {P Q : Finpartition (univ : Finset α)} (e : P.parts ≃ ι)
     (e' : Q.parts ≃ ι) (h : labelMap e = labelMap e') :
     (⟨P, e⟩ : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) = ⟨Q, e'⟩ := by
   classical
@@ -126,7 +126,7 @@ private theorem bijective_labelMap :
     Function.Bijective fun x : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι =>
       (⟨labelMap x.2, labelMap_surjective x.2⟩ : {f : α → ι // Function.Surjective f}) := by
   classical
-  refine ⟨fun x y h => labelMap_injective x.2 y.2 (congrArg Subtype.val h), fun f => ?_⟩
+  refine ⟨fun x y h => sigma_eq_of_labelMap_eq x.2 y.2 (congrArg Subtype.val h), fun f => ?_⟩
   obtain ⟨e, h⟩ := exists_labelMap_eq f.property
   exact ⟨⟨_, e⟩, Subtype.ext h⟩
 

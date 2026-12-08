@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.RingTheory.PowerSeries.Order
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -146,13 +147,8 @@ variable [CommSemiring R] [Algebra ℚ R]
 @[simp]
 theorem derivative_egf (a : ℕ → R) : d⁄dX (egf a) = egf fun n => a (n + 1) := by
   ext n
-  rw [coeff_derivative, coeff_egf, coeff_egf, mul_right_comm, ← Nat.cast_succ,
-    ← map_natCast (algebraMap ℚ R), ← map_mul]
-  -- The remaining identity `1 / (n + 1)! * (n + 1) = 1 / n!` holds in `ℚ`.
-  congr 2
-  field_simp
-  push_cast [Nat.factorial_succ]
-  ring
+  rw [coeff_derivative, coeff_egf, coeff_egf, mul_right_comm,
+    ← Nat.algebraMap_one_div_factorial_eq_mul]
 
 /-- **Labelled products of exponential generating functions.** For a finite family `c` of
 sequences, `n!` times the coefficient of `Xⁿ` in `∏ᵢ egf (cᵢ)` is the sum over all maps
