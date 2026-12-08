@@ -63,21 +63,11 @@ section Filling
 variable {N : ℕ} {ι κ ι' κ' : Type*} [LinearOrder ι] [LinearOrder κ] [LinearOrder ι']
   [LinearOrder κ']
 
-/-- A filling of a finite set of cells by letters is semistandard when it weakly increases along
-each row and strictly increases down each column. The first coordinate of a cell is its row. -/
-private def IsSemistandard (C : Finset (ι × κ)) (f : C → Fin N) : Prop :=
-  ∀ c d : C, (c.val.1 = d.val.1 → c.val.2 < d.val.2 → f c ≤ f d) ∧
-    (c.val.2 = d.val.2 → c.val.1 < d.val.1 → f c < f d)
-
-private instance (C : Finset (ι × κ)) : DecidablePred (IsSemistandard (N := N) C) := fun f => by
-  unfold IsSemistandard
-  infer_instance
-
 variable (N) (R : Type*) [CommSemiring R]
 
 /-- The weight generating function of the semistandard fillings of a finite set of cells. -/
 private noncomputable def fillingPoly (C : Finset (ι × κ)) : MvPolynomial (Fin N) R :=
-  ∑ f : C → Fin N, if IsSemistandard C f then ∏ c, X (f c) else 0
+  ∑ f : C → Fin N, if IsSemistandardFilling C f then ∏ c, X (f c) else 0
 
 variable {N R}
 
@@ -85,7 +75,7 @@ variable {N R}
 the letters have generating functions related by renaming the variables. -/
 private theorem fillingPoly_eq_rename {C : Finset (ι × κ)} {C' : Finset (ι' × κ')} (e : C ≃ C')
     (g : Fin N ≃ Fin N)
-    (h : ∀ f : C → Fin N, IsSemistandard C' (g ∘ f ∘ e.symm) ↔ IsSemistandard C f) :
+    (h : ∀ f : C → Fin N, IsSemistandardFilling C' (g ∘ f ∘ e.symm) ↔ IsSemistandardFilling C f) :
     fillingPoly N R C' = rename g (fillingPoly N R C) := by
   rw [fillingPoly, fillingPoly, map_sum]
   refine (Fintype.sum_equiv (e.arrowCongr g) _ _ fun f => ?_).symm
@@ -94,44 +84,32 @@ private theorem fillingPoly_eq_rename {C : Finset (ι × κ)} {C' : Finset (ι' 
   congr 1
   exact (e.symm.prod_comp fun c => X (g (f c))).symm
 
-/-- The cells of `C` correspond to their images under a map that is injective in each
-coordinate. -/
-private noncomputable def imageEquiv (C : Finset (ι × κ)) {φ : ι → ι'} {ψ : κ → κ'}
-    (hφ : Function.Injective φ) (hψ : Function.Injective ψ) :
-    C ≃ C.image fun c => (φ c.1, ψ c.2) :=
-  Equiv.ofBijective (fun c => ⟨(φ c.val.1, ψ c.val.2), mem_image_of_mem _ c.property⟩)
-    ⟨fun _ _ hcd => Subtype.ext (Prod.ext (hφ (congrArg (·.val.1) hcd))
-      (hψ (congrArg (·.val.2) hcd))), fun d => by
-        obtain ⟨c, hc, hcd⟩ := mem_image.1 d.property
-        exact ⟨⟨c, hc⟩, Subtype.ext hcd⟩⟩
-
-omit [LinearOrder ι] [LinearOrder κ] in
-private theorem coe_imageEquiv_apply (C : Finset (ι × κ)) {φ : ι → ι'} {ψ : κ → κ'}
-    (hφ : Function.Injective φ) (hψ : Function.Injective ψ) (c : C) :
-    (imageEquiv C hφ hψ c : ι' × κ') = (φ c.val.1, ψ c.val.2) :=
-  (rfl)
-
-omit [LinearOrder ι] [LinearOrder κ] in
-/-- Semistandardness of a filling of the moved cells, read on the original cells. -/
-private theorem isSemistandard_image_iff (C : Finset (ι × κ)) {φ : ι → ι'} {ψ : κ → κ'}
-    (hφ : Function.Injective φ) (hψ : Function.Injective ψ) (g : Fin N → Fin N)
-    (f : C → Fin N) :
-    IsSemistandard _ (g ∘ f ∘ (imageEquiv C hφ hψ).symm) ↔
-      ∀ c d : C, (c.val.1 = d.val.1 → ψ c.val.2 < ψ d.val.2 → g (f c) ≤ g (f d)) ∧
-        (c.val.2 = d.val.2 → φ c.val.1 < φ d.val.1 → g (f c) < g (f d)) := by
-  simp only [IsSemistandard, ← (imageEquiv C hφ hψ).forall_congr_right, coe_imageEquiv_apply,
-    Function.comp_apply, Equiv.symm_apply_apply, hφ.eq_iff, hψ.eq_iff]
+/-- Moving the cells by a map `(i, j) ↦ (φ i, ψ j)` with injective coordinates renames the
+variables of the generating function of the semistandard fillings by a bijection `g` of the
+letters, provided `g` matches the semistandardness conditions read through the move. -/
+private theorem fillingPoly_image_eq_rename (C : Finset (ι × κ)) {φ : ι → ι'} {ψ : κ → κ'}
+    (hφ : Function.Injective φ) (hψ : Function.Injective ψ) (g : Fin N ≃ Fin N)
+    (h : ∀ f : C → Fin N,
+      (∀ c d : C, (c.val.1 = d.val.1 → ψ c.val.2 < ψ d.val.2 → g (f c) ≤ g (f d)) ∧
+        (c.val.2 = d.val.2 → φ c.val.1 < φ d.val.1 → g (f c) < g (f d))) ↔
+      IsSemistandardFilling C f) :
+    fillingPoly N R (C.image fun c => (φ c.1, ψ c.2)) = rename g (fillingPoly N R C) := by
+  -- The cells of `C` correspond to their images under the embedding `Prod.map φ ψ`.
+  let e : C ≃ C.image fun c => (φ c.1, ψ c.2) :=
+    (C.equivMap ((Function.Embedding.mk φ hφ).prodMap ⟨ψ, hψ⟩)).trans
+      (Equiv.subtypeEquivRight fun _ => by rw [map_eq_image]; rfl)
+  exact fillingPoly_eq_rename e g fun f =>
+    (isSemistandardFilling_comp_symm_iff hφ hψ e (fun _ => rfl) g f).trans (h f)
 
 /-- Moving the cells by a map that is strictly increasing in each coordinate preserves the
 generating function of the semistandard fillings. -/
 private theorem fillingPoly_image_of_strictMono (C : Finset (ι × κ)) {φ : ι → ι'} {ψ : κ → κ'}
     (hφ : StrictMono φ) (hψ : StrictMono ψ) :
     fillingPoly N R (C.image fun c => (φ c.1, ψ c.2)) = fillingPoly N R C := by
-  rw [fillingPoly_eq_rename (imageEquiv C hφ.injective hψ.injective) (Equiv.refl _),
-    Equiv.coe_refl, rename_id_apply]
+  rw [fillingPoly_image_eq_rename C hφ.injective hψ.injective (Equiv.refl _), Equiv.coe_refl,
+    rename_id_apply]
   intro f
-  rw [isSemistandard_image_iff]
-  simp only [IsSemistandard, Equiv.refl_apply, hφ.lt_iff_lt, hψ.lt_iff_lt]
+  simp only [isSemistandardFilling_iff, Equiv.refl_apply, hφ.lt_iff_lt, hψ.lt_iff_lt]
 
 /-- Moving the cells by a map that is strictly decreasing in each coordinate reverses the
 alphabet in the generating function of the semistandard fillings. -/
@@ -139,11 +117,10 @@ private theorem fillingPoly_image_of_strictAnti (C : Finset (ι × κ)) {φ : ι
     (hφ : StrictAnti φ) (hψ : StrictAnti ψ) :
     fillingPoly N R (C.image fun c => (φ c.1, ψ c.2)) = rename Fin.rev (fillingPoly N R C) := by
   have hrev : (Fin.revPerm : Fin N → Fin N) = Fin.rev := funext Fin.revPerm_apply
-  rw [fillingPoly_eq_rename (imageEquiv C hφ.injective hψ.injective) Fin.revPerm, hrev]
+  rw [fillingPoly_image_eq_rename C hφ.injective hψ.injective Fin.revPerm, hrev]
   intro f
-  rw [isSemistandard_image_iff]
-  simp only [IsSemistandard, Fin.revPerm_apply, hφ.lt_iff_gt, hψ.lt_iff_gt, Fin.rev_le_rev,
-    Fin.rev_lt_rev]
+  simp only [isSemistandardFilling_iff, Fin.revPerm_apply, hφ.lt_iff_gt, hψ.lt_iff_gt,
+    Fin.rev_le_rev, Fin.rev_lt_rev]
   -- The half turn exchanges the roles of the two cells being compared.
   exact ⟨fun H c d => by simpa only [eq_comm] using H d c,
     fun H c d => by simpa only [eq_comm] using H d c⟩
@@ -155,33 +132,28 @@ private theorem fillingPoly_union {A B : Finset (ι × κ)} (hrow : ∀ a ∈ A,
     fillingPoly N R (A ∪ B) = fillingPoly N R A * fillingPoly N R B := by
   have hd : Disjoint A B := disjoint_left.2 fun a ha hb => hrow a ha a hb rfl
   set e := Equiv.Finset.union A B hd
-  -- A filling of `A ∪ B` is a pair of fillings of `A` and of `B`, through `e : A ⊕ B ≃ A ∪ B`.
-  have hss : ∀ (f : A → Fin N) (g : B → Fin N),
-      IsSemistandard (A ∪ B) (Sum.elim f g ∘ e.symm) ↔
-        IsSemistandard A f ∧ IsSemistandard B g := by
-    intro f g
-    simp only [IsSemistandard, ← e.forall_congr_right, Function.comp_apply,
-      Equiv.symm_apply_apply, Sum.forall, Sum.elim_inl, Sum.elim_inr, e, Equiv.Finset.union_inl,
-      Equiv.Finset.union_inr]
+  rw [fillingPoly, fillingPoly, fillingPoly, sum_mul_sum, ← Fintype.sum_prod_type']
+  -- A filling of `A ∪ B` is a pair of fillings of `A` and of `B`, through `Equiv.piFinsetUnion`;
+  -- its cells are read on `A` and on `B` through `e : A ⊕ B ≃ A ∪ B`.
+  refine (Fintype.sum_equiv (Equiv.piFinsetUnion (fun _ => Fin N) hd) _ _ fun p => ?_).symm
+  obtain ⟨f, g⟩ := p
+  have hss : IsSemistandardFilling (A ∪ B) (Equiv.piFinsetUnion (fun _ => Fin N) hd (f, g)) ↔
+      IsSemistandardFilling A f ∧ IsSemistandardFilling B g := by
+    simp only [isSemistandardFilling_iff, ← e.forall_congr_right, Sum.forall, e,
+      Equiv.Finset.union_inl, Equiv.Finset.union_inr, Equiv.piFinsetUnion_left,
+      Equiv.piFinsetUnion_right, Finset.coe_mem]
     refine ⟨fun H => ⟨fun a a' => (H.1 a).1 a', fun b b' => (H.2 b).2 b'⟩,
       fun H => ⟨fun a => ⟨H.1 a, fun b => ⟨?_, ?_⟩⟩, fun b => ⟨fun a => ⟨?_, ?_⟩, H.2 b⟩⟩⟩
     · exact fun h => absurd h (hrow a a.property b b.property)
     · exact fun h => absurd h (hcol a a.property b b.property)
     · exact fun h => absurd h.symm (hrow a a.property b b.property)
     · exact fun h => absurd h.symm (hcol a a.property b b.property)
-  rw [fillingPoly, fillingPoly, fillingPoly, sum_mul_sum, ← Fintype.sum_prod_type']
-  refine (Fintype.sum_equiv ((Equiv.sumArrowEquivProdArrow _ _ _).symm.trans
-    (e.arrowCongr (Equiv.refl _))) _ _ fun p => ?_).symm
-  obtain ⟨f, g⟩ := p
-  have hfg : ((Equiv.sumArrowEquivProdArrow _ _ _).symm.trans (e.arrowCongr (Equiv.refl _)))
-      (f, g) = Sum.elim f g ∘ e.symm := by
-    funext c
-    obtain ⟨s, rfl⟩ := e.surjective c
-    cases s <;> simp
-  have hprod : ∏ c, X ((Sum.elim f g ∘ e.symm) c) = (∏ a, X (f a)) * ∏ b, (X (g b) :
-      MvPolynomial (Fin N) R) :=
-    (e.symm.prod_comp fun s => X (Sum.elim f g s)).trans (Fintype.prod_sum_type _)
-  simp only [hfg, hss, hprod, ite_zero_mul_ite_zero]
+  have hprod : ∏ c, X (Equiv.piFinsetUnion (fun _ => Fin N) hd (f, g) c) =
+      (∏ a, X (f a)) * ∏ b, (X (g b) : MvPolynomial (Fin N) R) := by
+    rw [← e.prod_comp, Fintype.prod_sum_type]
+    simp only [e, Equiv.Finset.union_inl, Equiv.Finset.union_inr, Equiv.piFinsetUnion_left,
+      Equiv.piFinsetUnion_right, Finset.coe_mem]
+  simp only [hss, hprod, ite_zero_mul_ite_zero]
 
 end Filling
 
@@ -191,91 +163,6 @@ section Tableau
 
 variable {N : ℕ} {inner outer : YoungDiagram}
 
-/-- A bounded skew tableau, read as a filling of its skew cells. -/
-private def toFilling (T : BoundedSkewSSYT N inner outer) :
-    (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N :=
-  fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩
-
-private theorem coe_toFilling (T : BoundedSkewSSYT N inner outer)
-    (c : (outer.cells \ inner.cells : Finset (ℕ × ℕ))) :
-    (toFilling T c : ℕ) = T.val c.val.1 c.val.2 :=
-  (rfl)
-
-private theorem isSemistandard_toFilling (T : BoundedSkewSSYT N inner outer) :
-    IsSemistandard _ (toFilling T) := by
-  rintro ⟨⟨i, j⟩, hc⟩ ⟨⟨i', j'⟩, hd⟩
-  simp only [mem_sdiff, YoungDiagram.mem_cells] at hc hd
-  simp only [Fin.le_def, Fin.lt_def, coe_toFilling]
-  refine ⟨fun hr hj => ?_, fun hj hr => ?_⟩
-  · subst hr
-    exact T.val.row_weak hj hd.1
-  · subst hj
-    exact T.val.col_strict hr hc.2 hd.1
-
-/-- The filling of the skew cells by a function on them, extended by zero. -/
-private def fillingEntry (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N)
-    (i j : ℕ) : ℕ :=
-  if h : (i, j) ∈ outer.cells \ inner.cells then f ⟨(i, j), h⟩ else 0
-
-private theorem fillingEntry_of_mem (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N)
-    {i j : ℕ} (h : (i, j) ∈ outer.cells \ inner.cells) : fillingEntry f i j = f ⟨(i, j), h⟩ :=
-  dite_eq_left h
-
-private theorem fillingEntry_of_notMem
-    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N) {i j : ℕ}
-    (h : (i, j) ∉ outer.cells \ inner.cells) : fillingEntry f i j = 0 :=
-  dite_eq_right h
-
-/-- A semistandard filling of the skew cells, as a skew tableau. -/
-private def ofFillingTableau (hle : inner ≤ outer)
-    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N) (hf : IsSemistandard _ f) :
-    SkewSemistandardYoungTableau inner outer where
-  entry := fillingEntry f
-  le := hle
-  row_weak' {i _ _} hj h₁ h₂ := by
-    obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨le_rfl, hj.le⟩) h₁ h₂
-    rw [fillingEntry_of_mem f m₁, fillingEntry_of_mem f m₂]
-    exact Fin.le_def.1 ((hf ⟨_, m₁⟩ ⟨_, m₂⟩).1 rfl hj)
-  col_strict' {_ _ j} hi h₁ h₂ := by
-    obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
-    rw [fillingEntry_of_mem f m₁, fillingEntry_of_mem f m₂]
-    exact Fin.lt_def.1 ((hf ⟨_, m₁⟩ ⟨_, m₂⟩).2 rfl hi)
-  zeros_inner' h := fillingEntry_of_notMem f fun hm => (mem_sdiff.1 hm).2 h
-  zeros' h := fillingEntry_of_notMem f fun hm => h (mem_sdiff.1 hm).1
-
-private theorem ofFillingTableau_apply (hle : inner ≤ outer)
-    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N) (hf : IsSemistandard _ f)
-    (i j : ℕ) : ofFillingTableau hle f hf i j = fillingEntry f i j :=
-  (rfl)
-
-/-- A semistandard filling of the skew cells, as a bounded skew tableau. -/
-private def ofFilling (hle : inner ≤ outer)
-    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N) (hf : IsSemistandard _ f) :
-    BoundedSkewSSYT N inner outer :=
-  ⟨ofFillingTableau hle f hf, fun i j h => by
-    rw [ofFillingTableau_apply, fillingEntry_of_mem f h]
-    exact (f _).is_lt⟩
-
-private theorem coe_ofFilling (hle : inner ≤ outer)
-    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N) (hf : IsSemistandard _ f) :
-    (ofFilling hle f hf).val = ofFillingTableau hle f hf :=
-  (rfl)
-
-/-- Bounded skew tableaux are the semistandard fillings of the skew cells. -/
-private def tableauEquiv (hle : inner ≤ outer) :
-    BoundedSkewSSYT N inner outer ≃
-      {f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N // IsSemistandard _ f} where
-  toFun T := ⟨toFilling T, isSemistandard_toFilling T⟩
-  invFun f := ofFilling hle f.val f.property
-  left_inv T := BoundedSkewSSYT.ext fun i j h => by
-    rw [coe_ofFilling, ofFillingTableau_apply, fillingEntry_of_mem _ h, coe_toFilling]
-  right_inv f := Subtype.ext <| funext fun c => Fin.ext <| by
-    rw [coe_toFilling, coe_ofFilling, ofFillingTableau_apply, fillingEntry_of_mem _ c.property]
-
-private theorem coe_tableauEquiv_apply (hle : inner ≤ outer) (T : BoundedSkewSSYT N inner outer) :
-    (tableauEquiv hle T : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin N) = toFilling T :=
-  (rfl)
-
 variable (N) (R : Type*) [CommSemiring R]
 
 /-- A skew Schur polynomial is the generating function of the semistandard fillings of the skew
@@ -283,9 +170,9 @@ cells. -/
 private theorem skewSchurPoly_eq_fillingPoly (hle : inner ≤ outer) :
     skewSchurPoly N R inner outer = fillingPoly N R (outer.cells \ inner.cells) := by
   rw [skewSchurPoly_eq_sum, fillingPoly, ← sum_filter, sum_subtype _ mem_filter_univ]
-  refine Fintype.sum_equiv (tableauEquiv hle) _ _ fun T => ?_
-  rw [T.monomial_weight_eq_prod_X, coe_tableauEquiv_apply]
-  exact prod_congr rfl fun c _ => congrArg X (Fin.ext (coe_toFilling T c).symm)
+  refine Fintype.sum_equiv (BoundedSkewSSYT.equivFilling hle) _ _ fun T => ?_
+  rw [T.monomial_weight_eq_prod_X, BoundedSkewSSYT.coe_equivFilling_apply]
+  exact prod_congr rfl fun c _ => congrArg X (Fin.ext (BoundedSkewSSYT.coe_toFilling T c).symm)
 
 /-- A skew Schur polynomial is the generating function of the semistandard fillings of the skew
 cells, placed at the integer points of the plane. -/
