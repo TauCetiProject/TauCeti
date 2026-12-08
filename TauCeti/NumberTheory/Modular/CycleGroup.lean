@@ -430,9 +430,13 @@ theorem periodicCenter_injective (hdigits : ∀ d ∈ n, 2 ≤ d) :
 theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
     {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
     a + 2 ≤ b ∨ b + 2 ≤ a := by
-  obtain ⟨i, rfl⟩ := mem_cycleCenters_iff_exists_periodicCenter.mp ha
-  obtain ⟨j, rfl⟩ := mem_cycleCenters_iff_exists_periodicCenter.mp hb
-  exact periodicCenter_separated hdigits (fun h ↦ hab (congrArg (periodicCenter n) h))
+  obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
+  obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
+  have hij : ((⟨i, hi⟩, p) : Fin n.length × ℤ) ≠ (⟨j, hj⟩, q) := by
+    intro h
+    apply hab
+    simpa only [periodicCenter_def] using congrArg (periodicCenter n) h
+  simpa only [periodicCenter_def] using periodicCenter_separated hdigits hij
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by
