@@ -41,8 +41,16 @@ characteristic `p` the roots of `Xᵖ - a` all coincide, and the argument uses t
 multiplicity. Degree one is genuinely excluded: `Fˣ` is divisible but contains the roots of
 unity.
 
+More elementarily, a product `{bᵐ} y` is `m ({b} y)`. So if every element of a set `S` of units
+is an `m`-th power, the subgroup `S · K_nᴹ(R)` spanned by the products `{a} y` with `a ∈ S` lies
+in `m K_{n+1}ᴹ(R)`. When `m` is invertible in the residue field of a henselian discretely valued
+field, its principal units are `m`-th powers, and this gives the rigidity of its Milnor K-groups
+modulo `m`.
+
 ## Main results
 
+* `TauCeti.MilnorK.exists_nsmul_eq_of_mem_span_mul`: if every element of `S` is an `m`-th power,
+  then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`.
 * `TauCeti.exists_ofMul_tmul_ofMul_eq_nsmul_sum`: if `a + b = 1` and `Xⁿ - a` splits, then
   `a ⊗ b = n • ∑ᵢ cᵢ ⊗ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`; here
   `n` is the multiplier.
@@ -114,6 +122,29 @@ theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ
 namespace MilnorK
 
 open Function
+
+/-- If every element of a set `S` of units is an `m`-th power, then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`:
+every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` is `m` times an element of
+`K_{n+1}ᴹ(R)`. -/
+theorem exists_nsmul_eq_of_mem_span_mul {S : Set Rˣ} {m : ℕ} (hS : ∀ a ∈ S, ∃ b, b ^ m = a)
+    {n : ℕ} {x : MilnorK R} (hx : x ∈ Submodule.span ℤ (ofUnit '' S) * degree R n) :
+    ∃ y ∈ degree R (n + 1), m • y = x := by
+  refine Submodule.mul_induction_on hx (fun z hz w hw ↦ ?_) fun x x' ⟨y, hy, hyx⟩ ⟨y', hy', hyx'⟩ ↦
+    ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx']⟩
+  induction hz using Submodule.span_induction with
+  | mem z hz =>
+    obtain ⟨a, ha, rfl⟩ := hz
+    obtain ⟨b, rfl⟩ := hS a ha
+    refine ⟨ofUnit b * w, ?_, by rw [ofUnit_pow, smul_mul_assoc]⟩
+    simpa [add_comm] using SetLike.mul_mem_graded (ofUnit_mem_degree_one b) hw
+  | zero => exact ⟨0, zero_mem _, by simp⟩
+  | add z z' _ _ h h' =>
+    obtain ⟨y, hy, hyx⟩ := h
+    obtain ⟨y', hy', hyx'⟩ := h'
+    exact ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx', add_mul]⟩
+  | smul r z _ h =>
+    obtain ⟨y, hy, hyx⟩ := h
+    exact ⟨r • y, zsmul_mem hy r, by rw [smul_comm, hyx, smul_mul_assoc]⟩
 
 /-- If `Xᵐ - a` splits for every unit `a`, the Steinberg relation modules are `m`-divisible. -/
 theorem steinbergRelations_le_smul {m : ℕ} (hm : m ≠ 0)

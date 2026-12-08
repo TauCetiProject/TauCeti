@@ -19,7 +19,8 @@ statements for products over several variables.
 ## Main results
 
 * `IsPrimitiveRoot.sum_pow_pow_eq`: in a commutative semiring with cancellation of nonzero
-  factors, `∑ a : Fin m, (ζ ^ e) ^ a` is `m` if `m ∣ e`, and zero otherwise.
+  factors, `∑ a : Fin m, (ζ ^ e) ^ a` is `m` if `m ∣ e`, and zero otherwise;
+  `IsPrimitiveRoot.sum_range_pow_pow_eq` is the same sum over `Finset.range m`.
 * `IsPrimitiveRoot.sum_units_zpow_pow_eq`: the integral-exponent version for a unit in the same
   semiring.
 * `IsPrimitiveRoot.sum_map_units_zpow_mul_eq`: integral-exponent orthogonality after mapping the
@@ -57,6 +58,12 @@ theorem sum_pow_pow_eq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (e : ℕ)
     rw [one_mul, Finset.mul_sum, Finset.sum_range_succ, Finset.sum_range_succ', ← pow_succ', hw1,
       pow_zero]
     simp only [← pow_succ']
+
+/-- **Orthogonality of characters** over `Finset.range`: the sum of the powers `(ζ ^ e) ^ a` over
+`a < m` of a primitive `m`-th root of unity `ζ` is `m` if `m` divides `e`, and zero otherwise. -/
+theorem sum_range_pow_pow_eq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (e : ℕ) :
+    ∑ a ∈ Finset.range m, (ζ ^ e) ^ a = if m ∣ e then (m : R) else 0 := by
+  rw [← hζ.sum_pow_pow_eq e, Fin.sum_univ_eq_sum_range (fun a ↦ (ζ ^ e) ^ a)]
 
 /-- For a unit whose image is a primitive `m`-th root of unity, the sum of the powers of its
 integer power `e` over the first `m` exponents is `m` if `m` divides `e` and zero otherwise. -/

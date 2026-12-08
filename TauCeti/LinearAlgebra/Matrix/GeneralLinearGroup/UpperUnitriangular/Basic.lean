@@ -35,6 +35,9 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
   by their entries strictly above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_lt`: the entries strictly above the diagonal of
   a product.
+* `TauCeti.UpperUnitriangularGroup.mul_apply_of_covBy`: for a covering pair `i ⋖ j`, the
+  `(i, j)` entry of a product is the sum of the entries of the factors;
+  `TauCeti.UpperUnitriangularGroup.inv_apply_of_covBy` is the corresponding inverse entry.
 * `TauCeti.UpperUnitriangularGroup.map`: base change along a ring homomorphism.
 * `OrderIso.reindexUpperUnitriangularGroup`: order-preserving reindexing as a group isomorphism.
 * `TauCeti.UpperUnitriangularGroup.isUnipotent_toLin`: the natural representation of every
@@ -210,6 +213,38 @@ theorem mul_apply_of_lt [LocallyFiniteOrder m] (g h : upperUnitriangularGroup m 
         ∑ k ∈ Finset.Ioo i j,
           ((g : GL m R) : Matrix m m R) i k * ((h : GL m R) : Matrix m m R) k j := by
   rw [coe_mul, (isUpperUnitriangular g).mul_apply_of_lt (isUpperUnitriangular h) hij]
+
+/-- For a covering pair `i ⋖ j`, the `(i, j)` entry of a product in `Uₙ(R)` is the sum of the
+`(i, j)` entries of the factors, since no index lies strictly between `i` and `j`. -/
+theorem mul_apply_of_covBy (g h : upperUnitriangularGroup m R) {i j : m} (hij : i ⋖ j) :
+    (((g * h : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) i j =
+      ((g : GL m R) : Matrix m m R) i j + ((h : GL m R) : Matrix m m R) i j := by
+  let := Fintype.toLocallyFiniteOrder (α := m)
+  have hIoo : Finset.Ioo i j = ∅ :=
+    Finset.coe_eq_empty.1 (by rw [Finset.coe_Ioo]; exact hij.Ioo_eq)
+  rw [mul_apply_of_lt g h hij.lt, hIoo, Finset.sum_empty, add_zero]
+
+/-- For a covering pair `i ⋖ j`, the `(i, j)` entry of the inverse of an element of `Uₙ(R)` is the
+negative of its `(i, j)` entry. -/
+theorem inv_apply_of_covBy (g : upperUnitriangularGroup m R) {i j : m} (hij : i ⋖ j) :
+    (((g⁻¹ : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) i j =
+      -((g : GL m R) : Matrix m m R) i j := by
+  have h := mul_apply_of_covBy g g⁻¹ hij
+  rw [mul_inv_cancel, OneMemClass.coe_one, Units.val_one, Matrix.one_apply_ne hij.lt.ne] at h
+  exact eq_neg_of_add_eq_zero_right h.symm
+
+/-- `TauCeti.UpperUnitriangularGroup.mul_apply_of_covBy` for upper-unitriangular elements of
+`GL m R`. -/
+theorem mul_apply_of_covBy_of_mem {g h : GL m R} (hg : g ∈ upperUnitriangularGroup m R)
+    (hh : h ∈ upperUnitriangularGroup m R) {i j : m} (hij : i ⋖ j) :
+    ((g * h : GL m R) : Matrix m m R) i j = (g : Matrix m m R) i j + (h : Matrix m m R) i j :=
+  mul_apply_of_covBy ⟨g, hg⟩ ⟨h, hh⟩ hij
+
+/-- `TauCeti.UpperUnitriangularGroup.inv_apply_of_covBy` for upper-unitriangular elements of
+`GL m R`. -/
+theorem inv_apply_of_covBy_of_mem {g : GL m R} (hg : g ∈ upperUnitriangularGroup m R) {i j : m}
+    (hij : i ⋖ j) : ((g⁻¹ : GL m R) : Matrix m m R) i j = -(g : Matrix m m R) i j :=
+  inv_apply_of_covBy ⟨g, hg⟩ hij
 
 /-- Column `i` of an element of `Uₙ(R)` at a least index `i` is that of the identity, so
 multiplying a row vector by it keeps the entry at `i`. -/
