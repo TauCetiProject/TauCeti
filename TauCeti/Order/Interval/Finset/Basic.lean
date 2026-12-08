@@ -30,8 +30,6 @@ and shows that this count separates points in different gaps of a finset.
 * `Finset.Icc_self_add_one`: `Finset.Icc a (a + 1) = {a, a + 1}` in a `SuccAddOrder`.
 * `Finset.card_Icc_lt_card_Icc_left`, `Finset.card_Icc_lt_card_Icc_right`: moving either endpoint
   strictly inwards on a nonempty closed interval strictly decreases its cardinality.
-* `Finset.card_filter_mem_Icc_le_of_injOn`: a map injective on `s` sends at most `#(Icc a b)`
-  elements of `s` into `[a, b]`.
 -/
 
 public section
@@ -98,13 +96,6 @@ endpoint not outwards (`a₂ ≤ a₁`) and the right endpoint strictly inwards 
 theorem card_Icc_lt_card_Icc_left (hI : a₂ ≤ b₂) (ha : a₂ < a₁) (hb : b₁ ≤ b₂) :
     #(Icc a₁ b₁) < #(Icc a₂ b₂) :=
   card_lt_card (Icc_ssubset_Icc_left hI ha hb)
-
-/-- A map injective on `s` sends at most `#(Icc a b)` elements of `s` into `[a, b]`. -/
-theorem card_filter_mem_Icc_le_of_injOn {ι : Type*} {s : Finset ι} {v : ι → α}
-    (hv : Set.InjOn v s) (a b : α) [DecidablePred (v · ∈ Icc a b)] :
-    #{j ∈ s | v j ∈ Icc a b} ≤ #(Icc a b) :=
-  card_le_card_of_injOn v (fun _ hj ↦ (mem_filter.1 hj).2) fun _ hi _ hj ↦
-    hv (mem_filter.1 hi).1 (mem_filter.1 hj).1
 
 end Preorder
 

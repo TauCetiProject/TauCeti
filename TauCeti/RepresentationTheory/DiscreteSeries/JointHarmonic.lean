@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Bool
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Data.Int.Interval
-import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # Matched parameters and joint harmonics on the Fock module
@@ -26,8 +26,8 @@ parameter `l = 2λ` of the rows with a doubled parameter `m` of the columns. Wit
   sign, that is, when the variable `z r c` is even.
 * The parameters **match** if both have the gap of the block rule, every row is matched or has
   `|L r| < n - n'`, and every column is matched or has `|M c| < n' - n`. This is
-  `TauCeti.DiscreteSeries.IsMatching` for the signs `TauCeti.blockSign ∘ ε'`,
-  `TauCeti.blockSign ∘ ε` of the columns and the rows, which is the block rule
+  `TauCeti.DiscreteSeries.IsMatching` for the signs `Bool.toUnitsInt ∘ ε'`,
+  `Bool.toUnitsInt ∘ ε` of the columns and the rows, which is the block rule
   (`TauCeti.DiscreteSeries.isBlockRule_iff_isMatching`).
 
 A matched row has one partner (`TauCeti.DiscreteSeries.IsMatching.col_eq_of_isMatchedPair`), and
@@ -59,7 +59,6 @@ above are those of the datum.
 
 ## Main definitions
 
-* `TauCeti.blockSign`: the sign `±1` of a block.
 * `TauCeti.DiscreteSeries.IsMatchedPair`: a matched row and column.
 * `TauCeti.fockRelWeight`: the weight of the lowest `K`-type of a row relative to the vacuum.
 * `TauCeti.IsJointHarmonic`, `TauCeti.IsPreJointHarmonic`: joint and pre-joint harmonics.
@@ -92,43 +91,6 @@ above are those of the datum.
 
 public section
 
-namespace TauCeti
-
-open Finset Fintype
-
-/-! ### Signs of blocks -/
-
-/-- The sign of a block of indices: `1` for the positive block `true` and `-1` for `false`. -/
-def blockSign (e : Bool) : ℤˣ :=
-  if e then 1 else -1
-
-/-- The positive block has the sign `1`. -/
-@[simp]
-theorem blockSign_true : blockSign true = 1 := by
-  simp [blockSign]
-
-/-- The negative block has the sign `-1`. -/
-@[simp]
-theorem blockSign_false : blockSign false = -1 := by
-  simp [blockSign]
-
-/-- The product of the signs of two blocks is `1` when the blocks agree and `-1` otherwise. -/
-theorem blockSign_mul_blockSign (e e' : Bool) :
-    blockSign e * blockSign e' = if e = e' then 1 else -1 := by
-  cases e <;> cases e' <;> simp
-
-/-- The product of the signs of two blocks, as an integer. -/
-theorem coe_blockSign_mul_blockSign (e e' : Bool) :
-    ((blockSign e * blockSign e' : ℤˣ) : ℤ) = if e = e' then 1 else -1 := by
-  cases e <;> cases e' <;> simp
-
-/-- Two blocks have the same sign exactly when they agree. -/
-theorem blockSign_injective : Function.Injective blockSign := by
-  intro e e'
-  cases e <;> cases e' <;> simp [Units.ext_iff]
-
-end TauCeti
-
 namespace TauCeti.DiscreteSeries
 
 open Finset Fintype
@@ -148,7 +110,7 @@ sign. -/
 def IsMatchedPair (r : I) (c : I') : Prop :=
   shiftedEntry γ (card I') l r = shiftedEntry γ' (card I) m c ∧
     |(card I : ℤ) - card I'| <
-      (blockSign (ε r) * blockSign (ε' c) : ℤˣ) * shiftedEntry γ (card I') l r
+      ((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) * shiftedEntry γ (card I') l r
 
 variable {ε ε' γ γ' l m}
 
@@ -157,21 +119,21 @@ theorem isMatchedPair_iff {r : I} {c : I'} :
     IsMatchedPair ε ε' γ γ' l m r c ↔
       shiftedEntry γ (card I') l r = shiftedEntry γ' (card I) m c ∧
         |(card I : ℤ) - card I'| <
-          (blockSign (ε r) * blockSign (ε' c) : ℤˣ) * shiftedEntry γ (card I') l r :=
+          ((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) * shiftedEntry γ (card I') l r :=
   Iff.rfl
 
 /-- Exchanging the rows and the columns preserves matched pairs. -/
 theorem IsMatchedPair.symm {r : I} {c : I'} (h : IsMatchedPair ε ε' γ γ' l m r c) :
     IsMatchedPair ε' ε γ' γ m l c r := by
   obtain ⟨h_eq, h_lt⟩ := h
-  exact ⟨h_eq.symm, by rwa [abs_sub_comm, mul_comm (blockSign (ε' c)), ← h_eq]⟩
+  exact ⟨h_eq.symm, by rwa [abs_sub_comm, mul_comm ((ε' c).toUnitsInt), ← h_eq]⟩
 
 /-- A matched row is not in the inner block: its centred entry exceeds `|n - n'|` in absolute
 value. -/
 theorem IsMatchedPair.abs_lt {r : I} {c : I'} (h : IsMatchedPair ε ε' γ γ' l m r c) :
     |(card I : ℤ) - card I'| < |shiftedEntry γ (card I') l r| := by
   refine h.2.trans_le ?_
-  rcases Int.units_eq_one_or (blockSign (ε r) * blockSign (ε' c)) with h_s | h_s <;>
+  rcases Int.units_eq_one_or ((ε r).toUnitsInt * (ε' c).toUnitsInt) with h_s | h_s <;>
     simp [h_s, le_abs_self, neg_le_abs]
 
 end Matched
@@ -179,7 +141,7 @@ end Matched
 namespace IsMatching
 
 variable {gap : ℕ} {ε : I → Bool} {ε' : I' → Bool} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
-  (hm : IsMatching gap (blockSign ∘ ε') (blockSign ∘ ε) γ γ' m l)
+  (hm : IsMatching gap (Bool.toUnitsInt ∘ ε') (Bool.toUnitsInt ∘ ε) γ γ' m l)
 include hm
 
 /-- For matching parameters every row is matched with a column or lies in the inner block. -/
@@ -292,14 +254,14 @@ same sign. -/
 theorem two_mul_fockRelWeight (hl : Function.Injective l)
     (hpar : ∀ i, Even (l i + card I - 1)) (r : I) :
     2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
-      ∑ j, ((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) * (l j - l r).sign -
-        ∑ c, ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) := by
+      ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign -
+        ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by
   have h_rows : twoRhoOn l (fun a b ↦ ε a ≠ ε b) r - twoRhoOn l (fun a b ↦ ε a = ε b) r =
-      ∑ j, ((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) * (l j - l r).sign := by
+      ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign := by
     simp only [twoRhoOn_def, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
       Nat.cast_zero, ← sum_sub_distrib]
     refine sum_congr rfl fun j _ ↦ ?_
-    rw [coe_blockSign_mul_blockSign]
+    rw [Bool.coe_toUnitsInt_mul_toUnitsInt]
     rcases lt_trichotomy (l j) (l r) with h | h | h
     · rw [Int.sign_eq_neg_one_of_neg (by omega)]
       by_cases he : ε r = ε j <;> simp [he, h, h.not_gt]
@@ -307,8 +269,8 @@ theorem two_mul_fockRelWeight (hl : Function.Injective l)
     · rw [Int.sign_eq_one_of_pos (by omega)]
       by_cases he : ε r = ε j <;> simp [he, h, h.not_gt]
   have h_cols : (2 * #{c | ε r ≠ ε' c} : ℤ) =
-      card I' - ∑ c, ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) := by
-    simp only [coe_blockSign_mul_blockSign, card_filter, Nat.cast_sum, Nat.cast_ite,
+      card I' - ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by
+    simp only [Bool.coe_toUnitsInt_mul_toUnitsInt, card_filter, Nat.cast_sum, Nat.cast_ite,
       Nat.cast_one, Nat.cast_zero, mul_sum, Fintype.card_eq_sum_ones, ← sum_sub_distrib]
     refine sum_congr rfl fun c _ ↦ ?_
     by_cases he : ε r = ε' c <;> simp [he]
@@ -333,12 +295,12 @@ variable (e₁ e₂ e₃ e₄ : Bool) {k a b x y : ℤ}
 Here `e₁`, `e₂` are the signs of the rows `r`, `j`, and `e₃`, `e₄` those of the columns `c`, `d`,
 `a`, `b` the common centred entries of the two pairs. -/
 private theorem matched_summand_eq
-    (ha : 0 < ((blockSign e₁ * blockSign e₃ : ℤˣ) : ℤ) * a)
-    (hb : 0 < ((blockSign e₂ * blockSign e₄ : ℤˣ) : ℤ) * b) :
-    ((blockSign e₃ * blockSign e₄ : ℤˣ) : ℤ) * (b - a).sign +
-        ((blockSign e₁ * blockSign e₄ : ℤˣ) : ℤ) =
-      ((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign +
-        ((blockSign e₃ * blockSign e₂ : ℤˣ) : ℤ) := by
+    (ha : 0 < ((e₁.toUnitsInt * e₃.toUnitsInt : ℤˣ) : ℤ) * a)
+    (hb : 0 < ((e₂.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) * b) :
+    ((e₃.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign +
+        ((e₁.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) =
+      ((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign +
+        ((e₃.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) := by
   rcases lt_trichotomy (b - a) 0 with h | h | h <;>
     simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
     cases e₁ <;> cases e₂ <;> cases e₃ <;> cases e₄ <;> simp at ha hb ⊢ <;> omega
@@ -347,9 +309,9 @@ private theorem matched_summand_eq
 `e₁` is the sign of the matched index, `e₃` that of its partner and `a` its centred entry, and
 `e₂` is the sign of the inner index and `b` its centred entry. -/
 private theorem inner_summand_eq_zero
-    (h : |b| < ((blockSign e₁ * blockSign e₃ : ℤˣ) : ℤ) * a) :
-    ((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign +
-      ((blockSign e₃ * blockSign e₂ : ℤˣ) : ℤ) = 0 := by
+    (h : |b| < ((e₁.toUnitsInt * e₃.toUnitsInt : ℤˣ) : ℤ) * a) :
+    ((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign +
+      ((e₃.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) = 0 := by
   rw [abs_lt] at h
   rcases lt_trichotomy (b - a) 0 with h' | h' | h' <;>
     simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h', Int.sign_zero] <;>
@@ -360,10 +322,10 @@ at a matched pair `(j, d)`. Here `e₁`, `e₂` are the signs of the rows `r`, `
 the column `d`, `a`, `b` the centred entries of `r`, `j`, `k = n - n'`, and `s a + k = 2 y + 1`,
 `s b + k = 2 x + 1`. -/
 private theorem matched_summand_le (s : ℤˣ) (ha : -k < s * a)
-    (hb : |k| < ((blockSign e₂ * blockSign e₄ : ℤˣ) : ℤ) * b)
+    (hb : |k| < ((e₂.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) * b)
     (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
-    s * ((blockSign e₁ * blockSign e₄ : ℤˣ) : ℤ) - 1 ≤
-      s * (((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign) +
+    s * ((e₁.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) - 1 ≤
+      s * (((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign) +
         (if x ∈ Icc 0 y then 2 else 0) - 1 := by
   rw [abs_lt] at hb
   simp only [mem_Icc]
@@ -379,7 +341,7 @@ and `s a + k = 2 y + 1`, `s b + k = 2 x + 1`. -/
 private theorem inner_summand_nonneg (s : ℤˣ) (ha : -k < s * a) (hb : |b| < k)
     (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|)
     (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
-    0 ≤ s * (((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign) +
+    0 ≤ s * (((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign) +
         (if x ∈ Icc 0 y then 2 else 0) - 1 := by
   rw [abs_lt] at hb
   rw [le_abs'] at hgap
@@ -397,7 +359,7 @@ open Finset Fintype
 
 variable {I I' : Type*} [Fintype I] [Fintype I'] {gap : ℕ} {ε : I → Bool} {ε' : I' → Bool}
   {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
-  (hm : IsMatching gap (blockSign ∘ ε') (blockSign ∘ ε) γ γ' m l)
+  (hm : IsMatching gap (Bool.toUnitsInt ∘ ε') (Bool.toUnitsInt ∘ ε) γ γ' m l)
 include hm
 
 /-- **Matched weights agree.** For matching parameters, the weights relative to the vacuum of the
@@ -406,10 +368,10 @@ theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m
     fockRelWeight ε ε' γ l r = fockRelWeight ε' ε γ' m c := by
   -- By `two_mul_fockRelWeight` this is an equality of two sums over the rows and the columns,
   -- which agree termwise along the matching and vanish on the inner blocks.
-  let F (j : I) : ℤ := ((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) * (l j - l r).sign +
-    ((blockSign (ε' c) * blockSign (ε j) : ℤˣ) : ℤ)
-  let G (d : I') : ℤ := ((blockSign (ε' c) * blockSign (ε' d) : ℤˣ) : ℤ) * (m d - m c).sign +
-    ((blockSign (ε r) * blockSign (ε' d) : ℤˣ) : ℤ)
+  let F (j : I) : ℤ := (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign +
+    (((ε' c).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ)
+  let G (d : I') : ℤ := (((ε' c).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ) * (m d - m c).sign +
+    (((ε r).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ)
   have h_sum : ∑ d, G d = ∑ j, F j := by
     refine hm.sum_eq_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d hd ↦ ?_)
     · simp only [F, G, ← shiftedEntry_sub_shiftedEntry γ (card I') l,
@@ -425,10 +387,10 @@ theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m
   have h_col := two_mul_fockRelWeight (ε := ε') (ε' := ε) (γ := γ') hm.left.injective
     hm.left.parity c
   simp only [F, G, sum_add_distrib] at h_sum
-  have : ∑ d, ((blockSign (ε r) * blockSign (ε' d) : ℤˣ) : ℤ) =
-      ∑ d, ((blockSign (ε' d) * blockSign (ε r) : ℤˣ) : ℤ) := by simp only [mul_comm]
-  have : ∑ j, ((blockSign (ε' c) * blockSign (ε j) : ℤˣ) : ℤ) =
-      ∑ j, ((blockSign (ε j) * blockSign (ε' c) : ℤˣ) : ℤ) := by simp only [mul_comm]
+  have : ∑ d, (((ε r).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ) =
+      ∑ d, (((ε' d).toUnitsInt * (ε r).toUnitsInt : ℤˣ) : ℤ) := by simp only [mul_comm]
+  have : ∑ j, (((ε' c).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) =
+      ∑ j, (((ε j).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by simp only [mul_comm]
   have h_param := hrc.1
   linarith
 
@@ -456,15 +418,16 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
         have := h_odd j
         omega
   have h_card : (#{j | v j ∈ Icc 0 (v r)} : ℤ) ≤ v r + 1 := by
-    have := card_filter_mem_Icc_le_of_injOn (s := univ) hv_inj.injOn 0 (v r)
+    have := card_le_card_of_injOn v (s := {j | v j ∈ Icc 0 (v r)}) (t := Icc 0 (v r))
+      (fun _ hj ↦ (mem_filter.1 hj).2) hv_inj.injOn
     rw [Int.card_Icc] at this
     have := h_odd r
     omega
   have hr' : -((card I : ℤ) - card I') < s * shiftedEntry γ (card I') l r := by rwa [neg_sub]
   -- Compare `∑ c, η(r, c)` with `∑ j, η(r, j) sign (l j - l r)` along the matching.
-  let F (j : I) : ℤ := s * (((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) * (l j - l r).sign) +
+  let F (j : I) : ℤ := s * ((((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign) +
     (if v j ∈ Icc 0 (v r) then 2 else 0) - 1
-  let G (c : I') : ℤ := s * ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) - 1
+  let G (c : I') : ℤ := s * (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) - 1
   have h_le : ∑ c, G c ≤ ∑ j, F j := by
     refine hm.sum_le_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d _ ↦ ?_)
     · simp only [F, G, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
@@ -473,18 +436,18 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
       simp only [F, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
       refine inner_summand_nonneg _ _ s hr' hj (fun h_ne ↦ ?_) (h_odd j) (h_odd r)
       rw [shiftedEntry_sub_shiftedEntry]
-      exact le_trans (by omega) (hm.right.gap_le j r fun h ↦ h_ne (blockSign_injective h).symm)
-    · rcases Int.units_eq_one_or (s * (blockSign (ε r) * blockSign (ε' d))) with h | h <;>
+      exact le_trans (by omega) (hm.right.gap_le j r (Bool.toUnitsInt_injective.ne h_ne.symm))
+    · rcases Int.units_eq_one_or (s * ((ε r).toUnitsInt * (ε' d).toUnitsInt)) with h | h <;>
         simp [G, ← Units.val_mul, h]
   have h_two := congrArg ((s : ℤ) * ·) <| two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ)
     hm.right.injective hm.right.parity r
-  have h_F : ∑ j, F j = s * ∑ j, ((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) *
+  have h_F : ∑ j, F j = s * ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) *
       (l j - l r).sign + 2 * #{j | v j ∈ Icc 0 (v r)} - card I := by
     simp only [F, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, card_univ, mul_one,
       sum_ite, nsmul_eq_mul]
     push_cast
     ring
-  have h_G : ∑ c, G c = s * ∑ c, ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) - card I' := by
+  have h_G : ∑ c, G c = s * ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) - card I' := by
     simp [G, sum_sub_distrib, ← mul_sum]
   have h_vr := h_odd r
   simp only [mul_add, mul_sub, mul_left_comm (s : ℤ) 2] at h_two
