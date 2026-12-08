@@ -75,8 +75,8 @@ same root system; `Valid` keeps only `B 2` of those two names.
   Cartan type `t`.
 * `TauCeti.hasCartanType_map_iff` and `TauCeti.HasCartanType.map`: equivalences of root pairings
   preserve and reflect `TauCeti.HasCartanType` over any commutative ring (transporting Mathlib's
-  chosen integer lifts `RootPairing.pairingIn ℤ`, which recover the unique integral Cartan type
-  when `ℤ → R` is injective).
+  chosen integer lifts `RootPairing.pairingIn ℤ`, which uniquely determine the integral Cartan
+  matrix when `ℤ → R` is injective).
 * `TauCeti.HasCartanType.exists_supportEquiv_cartanMatrix_eq`: two bases of the same Cartan type
   are related by a relabelling of their supports that matches their Cartan matrices.
 
@@ -484,8 +484,8 @@ theorem hasCartanType_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Mod
 
 /-- **An equivalence of root pairings transports `TauCeti.HasCartanType`.** Like
 `TauCeti.hasCartanType_map_iff`, this holds over any commutative ring for the predicate defined via
-Mathlib's chosen integer lifts `RootPairing.pairingIn ℤ`, which recover the unique integral Cartan
-type when `ℤ → R` is injective. -/
+Mathlib's chosen integer lifts `RootPairing.pairingIn ℤ`, which uniquely determine the integral
+Cartan matrix when `ℤ → R` is injective. -/
 theorem HasCartanType.map {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [P₂.IsCrystallographic]
     {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) (e : P.Equiv P₂) :
