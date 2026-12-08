@@ -17,6 +17,8 @@ import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
@@ -70,7 +72,16 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
 
 Combined with the Banach–Alaoglu theorem, the representation `(Lᵠ)⋆ = Lᵖ` gives weak-* limits of
 bounded families in `Lᵖ`, `1 < p ≤ ∞`, along ultrafilters
-(`MeasureTheory.Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le`).
+(`MeasureTheory.Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le`). On a separable measure
+space `Lᵠ` is separable, so the sequential Banach–Alaoglu theorem gives every bounded sequence in
+`Lᵖ` a weak-* convergent subsequence
+(`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`). This is how a sequence
+of coefficients that is only bounded, such as the zero-order coefficients of a family of elliptic
+operators, is made to converge. Testing against indicators of sets of finite measure shows that
+weak-* limits keep almost everywhere bounds (`MeasureTheory.Lp.ae_le_of_tendsto_integral_mul`,
+`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
+weak-* convergent sequence paired with a strongly convergent one converges
+(`MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`).
 
 ## Main declarations
 
@@ -90,11 +101,16 @@ bounded families in `Lᵖ`, `1 < p ≤ ∞`, along ultrafilters
   functionals on `Lᵠ(μ; F)`, for a complex inner product space `F`, by `Lᵖ(μ; F)`.
 * `MeasureTheory.Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le`: weak-* limits of
   bounded families in `Lᵖ` along ultrafilters, for `1 < p ≤ ∞`.
+* `MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`: weak-* convergent
+  subsequences of bounded sequences in `Lᵖ`, for `1 < p ≤ ∞` on a separable measure space.
+* `MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`: `∫ c n v n → ∫ c₀ v₀` when
+  `c n → c₀` weak-* boundedly and `v n → v₀` in norm.
 
 ## References
 
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
-  Theorem 4.14 (the dual of `L¹`).
+  Theorem 4.14 (the dual of `L¹`), Corollary 3.30 (the sequential Banach–Alaoglu theorem) and
+  Proposition 3.13 (weak-* against strong convergence).
 * G. B. Folland, *Real Analysis*, second edition, Theorems 6.15 and 6.16.
 * J. Diestel, J. J. Uhl, *Vector Measures*, Mathematical Surveys 15, AMS, 1977, Chapter IV, §1
   (the dual of the Lebesgue–Bochner space `Lᵠ(μ; X)` is `Lᵖ(μ; X⋆)` when `X⋆` has the
@@ -399,6 +415,141 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
   · rw [integral_dualEquiv_symm_mul hq_top]
     exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
       (hΛ.mono fun i hi => hi ψ)
+
+open Filter Topology NNReal in
+/-- **Sequential Banach–Alaoglu theorem in `Lᵖ`.** On a separable σ-finite measure space, every
+sequence bounded by `C` in `Lᵖ`, `1 < p ≤ ∞`, has a weak-* convergent subsequence: there are
+`H ∈ Lᵖ` with `‖H‖_p ≤ C` and a strictly increasing `φ` such that `∫ u (φ n) ψ → ∫ H ψ` for every
+`ψ` in the conjugate space `Lᵠ`, `q < ∞`. This is the sequential Banach–Alaoglu theorem for
+`(Lᵠ)⋆ = Lᵖ`, which applies because `Lᵠ` is separable. -/
+theorem exists_strictMono_tendsto_integral_mul_of_eLpNorm_le [IsSeparable μ] (hq_top : q ≠ ∞)
+    {u : ℕ → α → ℝ} (C : ℝ≥0) (hu : ∀ n, eLpNorm (u n) p μ ≤ C) :
+    ∃ H : Lp ℝ p μ, eLpNorm H p μ ≤ C ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ψ : Lp ℝ q μ,
+      Tendsto (fun n => ∫ x, u (φ n) x * ψ x ∂μ) atTop (𝓝 (∫ x, H x * ψ x ∂μ)) := by
+  have : Fact (q ≠ ∞) := ⟨hq_top⟩
+  have hu' (n : ℕ) : MemLp (u n) p μ := memLp_iff.2 ((hu n).trans_lt ENNReal.coe_lt_top)
+  -- The functionals `ψ ↦ ∫ u n ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
+  let Λ : ℕ → StrongDual ℝ (Lp ℝ q μ) := fun n => dualEquiv ℝ μ p q hq_top ((hu' n).toLp (u n))
+  have hΛ (n : ℕ) : StrongDual.toWeakDual (Λ n) ∈
+      WeakDual.toStrongDual ⁻¹' Metric.closedBall 0 C := by
+    simp only [Set.mem_preimage, mem_closedBall_zero_iff, StrongDual.toStrongDual_toWeakDual, Λ,
+      LinearIsometryEquiv.norm_map, Lp.norm_toLp]
+    exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg
+      (by rw [ENNReal.ofReal_coe_nnreal]; exact hu n)
+  -- Since `Lᵠ` is separable, a subsequence converges weak-*, and its limit is integration
+  -- against some `H ∈ Lᵖ`.
+  obtain ⟨Λ₀, hΛ₀, φ, hφ, hlim⟩ := WeakDual.isSeqCompact_closedBall ℝ (Lp ℝ q μ) 0 C hΛ
+  refine ⟨(dualEquiv ℝ μ p q hq_top).symm (WeakDual.toStrongDual Λ₀), ?_, φ, hφ, fun ψ => ?_⟩
+  · have h₁ : ‖(dualEquiv ℝ μ p q hq_top).symm (WeakDual.toStrongDual Λ₀)‖ ≤ C := by
+      simpa using hΛ₀
+    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal h₁
+  · rw [integral_dualEquiv_symm_mul hq_top]
+    refine (((WeakDual.continuous_eval continuous_id ψ).tendsto Λ₀).comp hlim).congr fun n => ?_
+    simp only [Function.comp_apply, id, Λ, StrongDual.toWeakDual_apply, dualEquiv_apply]
+    exact integral_congr_ae ((hu' (φ n)).coeFn_toLp.mono fun x hx => by simp only [hx])
+
+omit [Fact (1 ≤ q)] [p.HolderConjugate q] in
+open Filter in
+/-- **Weak-* limits keep upper bounds.** On a σ-finite measure space, if `u n ≤ b` almost
+everywhere for every `n` and `∫ u n ψ → ∫ H ψ` for every `ψ ∈ Lᵠ`, then `H ≤ b` almost
+everywhere. -/
+theorem ae_le_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → α → ℝ}
+    (hu : ∀ n, MemLp (u n) p μ) {H : α → ℝ} (hH : MemLp H p μ)
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, u n x * ψ x ∂μ) l
+      (nhds (∫ x, H x * ψ x ∂μ)))
+    {b : ℝ} (hb : ∀ n, ∀ᵐ x ∂μ, u n x ≤ b) : ∀ᵐ x ∂μ, H x ≤ b := by
+  have hint {f : α → ℝ} (hf : MemLp f p μ) {s : Set α} (hμs : μ s < ∞) : IntegrableOn f s μ :=
+    have : Fact (μ s < ∞) := ⟨hμs⟩
+    (hf.restrict s).integrable Fact.out
+  -- Test against the indicator of a set `s` of finite measure.
+  have hset {f : α → ℝ} {s : Set α} (hs : MeasurableSet s) (hμs : μ s < ∞) :
+      ∫ x, f x * indicatorConstLp q hs hμs.ne (1 : ℝ) x ∂μ = ∫ x in s, f x ∂μ := by
+    rw [← integral_indicator hs]
+    refine integral_congr_ae ((indicatorConstLp_coeFn (p := q) (hs := hs) (hμs := hμs.ne)
+      (c := (1 : ℝ))).mono fun x hx => ?_)
+    simp only [hx]
+    by_cases hxs : x ∈ s <;> simp [hxs]
+  have hle : ∀ s, MeasurableSet s → μ s < ∞ → ∫ x in s, H x ∂μ ≤ μ.real s * b := by
+    intro s hs hμs
+    refine le_of_tendsto' (by simpa only [hset hs hμs] using hlim (indicatorConstLp q hs hμs.ne 1))
+      fun n => ?_
+    calc ∫ x in s, u n x ∂μ ≤ ∫ _ in s, b ∂μ :=
+          integral_mono_ae (hint (hu n) hμs) (integrableOn_const hμs.ne)
+            (ae_restrict_of_ae (hb n))
+      _ = μ.real s * b := by rw [setIntegral_const, smul_eq_mul]
+  -- The function `b - H` has nonnegative integral over every set of finite measure.
+  have hnonneg := ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite (μ := μ)
+    (f := fun x => b - H x) (fun s _ hμs => (integrableOn_const hμs.ne).sub (hint hH hμs))
+    fun s hs hμs => by
+      rw [integral_sub (integrableOn_const hμs.ne) (hint hH hμs), setIntegral_const, smul_eq_mul,
+        sub_nonneg]
+      exact hle s hs hμs
+  filter_upwards [hnonneg] with x hx
+  simpa using hx
+
+omit [Fact (1 ≤ q)] [p.HolderConjugate q] in
+open Filter in
+/-- **Weak-* limits keep lower bounds.** On a σ-finite measure space, if `a ≤ u n` almost
+everywhere for every `n` and `∫ u n ψ → ∫ H ψ` for every `ψ ∈ Lᵠ`, then `a ≤ H` almost
+everywhere. -/
+theorem ae_ge_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → α → ℝ}
+    (hu : ∀ n, MemLp (u n) p μ) {H : α → ℝ} (hH : MemLp H p μ)
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, u n x * ψ x ∂μ) l
+      (nhds (∫ x, H x * ψ x ∂μ)))
+    {a : ℝ} (ha : ∀ n, ∀ᵐ x ∂μ, a ≤ u n x) : ∀ᵐ x ∂μ, a ≤ H x := by
+  -- Apply the upper bound to `-u n`, which converges to `-H`.
+  have := ae_le_of_tendsto_integral_mul (fun n => (hu n).neg) hH.neg
+    (fun ψ => by simpa only [Pi.neg_apply, neg_mul, integral_neg] using (hlim ψ).neg)
+    (b := -a) fun n => (ha n).mono fun x hx => neg_le_neg hx
+  filter_upwards [this] with x hx
+  simpa using hx
+
+omit [SigmaFinite μ] [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
+open Filter NNReal in
+/-- **Weak-* convergence against strong convergence.** If `‖c n‖_p ≤ C`, `∫ c n ψ → ∫ c₀ ψ` for
+every `ψ ∈ Lᵠ`, and `v n → v₀` in `Lᵠ`, then `∫ c n v n → ∫ c₀ v₀`. -/
+theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} {c : ι → α → ℝ}
+    {C : ℝ≥0} (hc : ∀ n, eLpNorm (c n) p μ ≤ C) {c₀ : α → ℝ}
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, c n x * ψ x ∂μ) l
+      (nhds (∫ x, c₀ x * ψ x ∂μ)))
+    {v : ι → α → ℝ} (hv : ∀ n, MemLp (v n) q μ) {v₀ : α → ℝ} (hv₀ : MemLp v₀ q μ)
+    (hvlim : Tendsto (fun n => eLpNorm (v n - v₀) q μ) l (nhds 0)) :
+    Tendsto (fun n => ∫ x, c n x * v n x ∂μ) l (nhds (∫ x, c₀ x * v₀ x ∂μ)) := by
+  have hc' (n : ι) : MemLp (c n) p μ := memLp_iff.2 ((hc n).trans_lt ENNReal.coe_lt_top)
+  -- By Hölder's inequality, `|∫ c n (v n - v₀)| ≤ C ‖v n - v₀‖_q → 0`.
+  have hzero : Tendsto (fun n => ∫ x, c n x * (v n x - v₀ x) ∂μ) l (nhds 0) := by
+    have hbound (n : ι) :
+        ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖ ≤ C * (eLpNorm (v n - v₀) q μ).toReal := by
+      have hw := (hv n).sub hv₀
+      have hfin : eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ ≠ ∞ :=
+        ENNReal.mul_ne_top (hc' n).eLpNorm_ne_top hw.eLpNorm_ne_top
+      calc ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖ = ‖∫ x, (c n • (v n - v₀)) x ∂μ‖ₑ.toReal := by
+            simp only [toReal_eNorm, Pi.mul_apply, Pi.sub_apply, smul_eq_mul]
+        _ ≤ (eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ).toReal := by
+            refine ENNReal.toReal_mono hfin ((eNorm_integral_le_lintegral_eNorm _).trans ?_)
+            rw [← eLpNorm_one_eq_lintegral_eNorm ((hc' n).smul hw (r := 1)).aestronglyMeasurable]
+            exact eLpNorm_smul_le_mul_eLpNorm (hc' n).aestronglyMeasurable hw.aestronglyMeasurable
+        _ ≤ C * (eLpNorm (v n - v₀) q μ).toReal := by
+            rw [ENNReal.toReal_mul]
+            gcongr
+            exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg
+              (by rw [ENNReal.ofReal_coe_nnreal]; exact hc n)
+    refine squeeze_zero_norm hbound ?_
+    simpa using ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hvlim).const_mul (C : ℝ)
+  -- The remaining term `∫ c n v₀` converges by weak-* convergence.
+  have hfix : Tendsto (fun n => ∫ x, c n x * v₀ x ∂μ) l (nhds (∫ x, c₀ x * v₀ x ∂μ)) := by
+    have hcongr (f : α → ℝ) : ∫ x, f x * hv₀.toLp v₀ x ∂μ = ∫ x, f x * v₀ x ∂μ :=
+      integral_congr_ae (hv₀.coeFn_toLp.mono fun x hx => by simp only [hx])
+    simpa only [hcongr] using hlim (hv₀.toLp v₀)
+  have hsum := hzero.add hfix
+  rw [zero_add] at hsum
+  refine hsum.congr fun n => ?_
+  have h₁ : Integrable (fun x => c n x * (v n x - v₀ x)) μ :=
+    memLp_one_iff_integrable.1 ((hc' n).fun_mul ((hv n).sub hv₀))
+  rw [← integral_add h₁ (memLp_one_iff_integrable.1 ((hc' n).fun_mul hv₀))]
+  congr 1 with x
+  ring
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a
