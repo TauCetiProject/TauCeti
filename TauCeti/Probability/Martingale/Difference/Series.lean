@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -50,19 +51,22 @@ theorem stronglyMeasurable_sum_range_of_succ {M : Type*} [AddCommMonoid M] [Topo
   Finset.stronglyMeasurable_fun_sum _ fun s hs ↦
     (hY s).mono (ℱ.mono (Nat.succ_le_of_lt (mem_range.1 hs)))
 
-/-- The partial sums of integrable martingale differences form a martingale. -/
+/-- The partial sums of integrable martingale differences form a martingale. The filtration
+only needs to be σ-finite, so the measure may be infinite. -/
 theorem martingale_sum_range {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [IsFiniteMeasure μ] {Y : ℕ → Ω → E}
+    [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] {Y : ℕ → Ω → E}
     (hY : ∀ s, StronglyMeasurable[ℱ (s + 1)] (Y s)) (hint : ∀ s, Integrable (Y s) μ)
     (hc : ∀ s, μ[Y s | ℱ s] =ᵐ[μ] 0) :
-    Martingale (fun t ω ↦ ∑ s ∈ range t, Y s ω) ℱ μ :=
-  martingale_of_condExp_sub_eq_zero_nat (stronglyMeasurable_sum_range_of_succ hY)
-    (fun t ↦ integrable_finsetSum _ fun s _ ↦ hint s) fun t ↦ by
-      have h : ((fun ω ↦ ∑ s ∈ range (t + 1), Y s ω) - fun ω ↦ ∑ s ∈ range t, Y s ω) = Y t := by
-        ext ω
-        simp [sum_range_succ]
-      rw [h]
-      exact hc t
+    Martingale (fun t ω ↦ ∑ s ∈ range t, Y s ω) ℱ μ := by
+  refine (StronglyAdapted.martingale_iff_setIntegral_eq (stronglyMeasurable_sum_range_of_succ hY)
+    fun t ↦ integrable_finsetSum _ fun s _ ↦ hint s).2 fun s t hst A hA ↦ ?_
+  -- Each later difference has zero integral over the earlier event `A`.
+  have hzero (r : ℕ) (hr : r ∈ Ico s t) : ∫ ω in A, Y r ω ∂μ = 0 := by
+    rw [← setIntegral_condExp (ℱ.le r) (hint r) (ℱ.mono (mem_Ico.1 hr).1 A hA)]
+    exact (integral_congr_ae (ae_restrict_of_ae (hc r))).trans (integral_zero _ _)
+  rw [integral_finsetSum _ fun r _ ↦ (hint r).integrableOn,
+    integral_finsetSum _ fun r _ ↦ (hint r).integrableOn, ← sum_range_add_sum_Ico _ hst,
+    sum_eq_zero hzero, add_zero]
 
 variable {Y : ℕ → Ω → ℝ}
 
