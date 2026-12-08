@@ -90,6 +90,23 @@ example (n : ℕ) (q : ℙ ℝ (Fin (n + 2 + 1) → ℝ)) :
     ¬ Function.Surjective fun a : π_ (n + 2) (ℙ ℝ (Fin (n + 2 + 1) → ℝ)) q ↦ a ^ 2 :=
   RealProjectiveSpace.not_surjective_pow_homotopyGroup_projectivization n q (by decide)
 
+/-- A continuous right inverse `j` of `π ∘ φ : S → ℝPᴺ` makes `ℝPᴺ` a retract of `S`, so `π ∘ φ`
+is a left inverse of `j` on `Hₙ(-; ℤ/2)`. -/
+private lemma map_comp_map_proj_comp_eq_id {S : Type} [TopologicalSpace S] (n : ℕ)
+    (φ : C(S, CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ))))
+    (j : C(ℙ ℝ (Fin (N + 1) → ℝ), S))
+    (hj : (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ).comp j =
+      .id _) :
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ZMod 2))).map
+        (TopCat.ofHom j) ≫
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ZMod 2))).map
+        (TopCat.ofHom (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ)) =
+      𝟙 _ :=
+  (Retract.map ⟨TopCat.ofHom j,
+    TopCat.ofHom (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ),
+    by rw [← TopCat.ofHom_comp, hj, TopCat.ofHom_id]⟩
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ZMod 2)))).retract
+
 /-- **The mod-two degree hypothesis of Theorem C** holds for `φ : S → T*ℝPᴺ` as soon as
 `π ∘ φ : S → ℝPᴺ` has a continuous right inverse `j`, since `H_N(ℝPᴺ; ℤ/2)` is not zero. -/
 theorem map_proj_comp_ne_zero_of_comp_eq_id {S : Type} [TopologicalSpace S]
@@ -103,16 +120,9 @@ theorem map_proj_comp_ne_zero_of_comp_eq_id {S : Type} [TopologicalSpace S]
           C(CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ)),
             ℙ ℝ (Fin (N + 1) → ℝ))).comp φ)) ≠ 0 := by
   intro h
-  -- `j` makes `ℝPᴺ` a retract of `S`, and so `H_N(ℝPᴺ; ℤ/2)` a retract of `H_N(S; ℤ/2)`
-  have hid := (Retract.map ⟨TopCat.ofHom j,
-    TopCat.ofHom (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ),
-    by rw [← TopCat.ofHom_comp, hj, TopCat.ofHom_id]⟩
-    ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
-      (ModuleCat.of ℤ (ZMod 2)))).retract
-  rw [Retract.map_i, Retract.map_r, Module.finrank_fin_fun] at hid
-  rw [Module.finrank_fin_fun] at h
   apply RealProjectiveSpace.not_isZero_singularHomology_projectivization_zmod_two (N := N)
-  rw [IsZero.iff_id_eq_zero, ← hid, h, comp_zero]
+    (Module.finrank_fin_fun ℝ).le
+  rw [IsZero.iff_id_eq_zero, ← map_comp_map_proj_comp_eq_id _ φ j hj, h, comp_zero]
 
 /-- **The mod-two degree hypothesis of Theorem C for sections.** If `φ : ℝPᴺ → T*ℝPᴺ` is a
 section of the bundle projection, such as the zero section or the graph of a one-form, then
@@ -185,19 +195,9 @@ theorem map_proj_comp_sum_add_eq_zero
           (ModuleCat.of ℤ (ZMod 2))).map (TopCat.ofHom ⟨Sum.inl, continuous_inl⟩) x +
         ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
           (ModuleCat.of ℤ (ZMod 2))).map (TopCat.ofHom ⟨Sum.inr, continuous_inr⟩) x) = 0 := by
-  -- each inclusion makes `ℝPᴺ` a retract of `ℝPᴺ ⊔ ℝPᴺ`, with retraction `π ∘ φ`
-  have hl := (Retract.map ⟨TopCat.ofHom ⟨Sum.inl, continuous_inl⟩,
-    TopCat.ofHom (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ),
-    by rw [← TopCat.ofHom_comp, ← TopCat.ofHom_id]; exact congrArg _ (ContinuousMap.ext hφl)⟩
-    ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
-      (ModuleCat.of ℤ (ZMod 2)))).retract
-  have hr := (Retract.map ⟨TopCat.ofHom ⟨Sum.inr, continuous_inr⟩,
-    TopCat.ofHom (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ),
-    by rw [← TopCat.ofHom_comp, ← TopCat.ofHom_id]; exact congrArg _ (ContinuousMap.ext hφr)⟩
-    ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
-      (ModuleCat.of ℤ (ZMod 2)))).retract
-  rw [Retract.map_i, Retract.map_r] at hl hr
-  rw [map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, hl, hr,
+  rw [map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    map_comp_map_proj_comp_eq_id _ φ ⟨Sum.inl, continuous_inl⟩ (ContinuousMap.ext hφl),
+    map_comp_map_proj_comp_eq_id _ φ ⟨Sum.inr, continuous_inr⟩ (ContinuousMap.ext hφr),
     ConcreteCategory.id_apply, ← two_nsmul]
   -- `2` kills `ℤ/2`, so it kills `H_N(ℝPᴺ; ℤ/2)` since homology is additive in the coefficients
   refine (ModuleCat.prop_isKilledBy_iff 2 _).1 ((ObjectProperty.prop_isKilledBy_functor_iff _ _).1
