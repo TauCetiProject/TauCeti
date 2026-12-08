@@ -303,7 +303,7 @@ theorem regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer
       ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s) * regularizedZetaFunctional ν ω s f -
         ν.real (unitFiltration K 0 : Set Kˣ) * (f : LocallyConstant K ℂ) 0 := by
   have h1 (x : Kˣ) (hx : x ∈ (unitFiltration K 0 : Set Kˣ)) : (ω x : ℂ) = 1 := by
-    have hωx : ω x = 1 := hω hx
+    have hωx : ω x = 1 := MonoidHom.mem_ker.1 (hω hx)
     rw [hωx, Units.val_one]
   rw [regularizedZetaFunctional_compactlySupportedRep,
     regularizedZetaFunctional_compactlySupportedRep_indicatorInteger_of_isUniformizer _ _ _ hϖ,
@@ -413,7 +413,7 @@ theorem normalizedZetaFunctional_of_unramified (hω : unitFiltration K 0 ≤ ω.
   -- An unramified character takes the same value at all uniformizers.
   have hωϖ : ω ϖ₀ = ω ϖ := by
     exact (apply_eq_unramifiedCharacter_of_isUniformizer (δ := ω.toMonoidHom)
-      (fun u hu ↦ hω ((mem_unitFiltration_zero u).2 hu)) hϖ ϖ₀).trans
+      (fun u hu ↦ MonoidHom.mem_ker.1 (hω ((mem_unitFiltration_zero u).2 hu))) hϖ ϖ₀).trans
       (unramifiedCharacter_apply_of_isUniformizer _ hϖ₀)
   ext f
   rw [normalizedZetaFunctional_apply_of_unramified_choose ν s hω, map_sub,
@@ -503,10 +503,8 @@ theorem normalizedZetaFunctional_indicatorInteger_of_unramified
     (hω : unitFiltration K 0 ≤ ω.ker) :
     normalizedZetaFunctional ν ω s (indicatorInteger K) = ν.real (unitFiltration K 0 : Set Kˣ) := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
-  rw [normalizedZetaFunctional_of_unramified ν s hω hϖ, LinearMap.add_apply, LinearMap.smul_apply,
-    regularizedZetaFunctional_indicatorInteger, smul_zero, zero_add, LinearMap.smul_apply,
-    compactlySupported.evalₗ_apply, coe_indicatorInteger, Set.indicator_of_mem (zero_mem _),
-    Pi.one_apply, smul_eq_mul, mul_one]
+  rw [normalizedZetaFunctional_of_unramified ν s hω hϖ]
+  simp [regularizedZetaFunctional_indicatorInteger, coe_indicatorInteger]
 
 /-- **`z₀(s, ω)` is nonzero** for every `s ∈ ℂ`: it takes the value `ν(𝒪[K]ˣ)` at `1_𝒪` for
 unramified `ω`, and the value `ν(U(K, c(ω)))` at Tate's test vector for ramified `ω`. -/
@@ -543,7 +541,7 @@ theorem normalizedZetaFunctional_eq_smul_evalₗ_zero
   have hωx (x : Kˣ) : (ω x : ℂ) * (normalizedAbsCpowCharacter K s x : ℂ) = 1 := by
     rw [← Units.val_mul, ← ContinuousMonoidHom.mul_apply, h, ContinuousMonoidHom.coe_one,
       Pi.one_apply, Units.val_one]
-  have hω : unitFiltration K 0 ≤ ω.ker := fun u hu ↦ Units.ext <| by
+  have hω : unitFiltration K 0 ≤ ω.ker := fun u hu ↦ MonoidHom.mem_ker.2 <| Units.ext <| by
     simpa [coe_normalizedAbsCpowCharacter_apply,
       normalizedAbsoluteValue_of_mem_unitFiltration_zero hu]
       using hωx u
