@@ -18,9 +18,11 @@ Let `Ω = ∑_A q^A Ω_A` be a Novikov series of trilinear forms over a class gr
 symplectic manifold and its Poincaré pairing this is the small quantum product, on series with
 coefficients in the rational cohomology. Fix finite bases `bV`, `bW`, `bM` of the coefficient
 modules, indexed by the generators of three capped complexes, with capped generators `Tₗ` and
-reference generators `sₗ`, torsors under the period group `Γ = PeriodGroup ω c`; for the Morse
-side of the PSS comparison these are the critical points of three Morse functions, matched with
-the cohomology classes they represent by the Morse–singular comparison and Poincaré duality.
+reference generators `sₗ`, torsors under the period group `Γ = PeriodGroup ω c`. On the Morse
+side of the PSS comparison these are the critical points of three Morse functions. Critical points
+index a basis of cohomology only when the Morse differential vanishes, as for a perfect Morse
+function; then each critical point represents a cohomology class, matched with a basis vector by
+the Morse–singular comparison and Poincaré duality.
 
 A Novikov series `a` with coefficients in the module of `bV` has the coordinate series
 `basisCoords bV a i` over `G`. Carried to the Floer Novikov ring by the coefficient comparison
@@ -35,8 +37,9 @@ counts given by its structure constants:
   `TauCeti.NovikovSeries.trilinearProductMatrix`
   (`TauCeti.Floer.coordinates_symm_coefficientComparison_basisCoords_trilinearProduct`). So the
   counts `M` of the Morse quantum product of `TauCeti.Geometry.Symplectic.Floer.Cap.Comparison`
-  compute the quantum product when they are its structure constants; in the left dual
-  basis of a basis `e`, the coefficient of `q^A` in the `(i, j, k)` constant is
+  compute the quantum product when they are its structure constants, which needs critical points
+  indexing cohomology bases as above; in the left dual basis of a basis `e`, the coefficient of
+  `q^A` in the `(i, j, k)` constant is
   `Ω_A(bV i, bW j, e_k)` (`TauCeti.NovikovSeries.coeff_trilinearProductMatrix_leftDualBasis`), the
   formula of the quantum product through left Poincaré duals.
 * **The index condition.** If the basis vectors `bV i`, `bW j` and `e l` have degrees given by the
