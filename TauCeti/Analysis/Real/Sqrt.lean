@@ -39,10 +39,10 @@ A real number `x` of the same sign as `c` is rescaled to `c` by the positive squ
 the square of any `a ≥ √(q / p)` gives at most `q`. For `-√2 - 1 < t < √2 - 1`, completing
 `(t + 1)² < 2` bounds the quadratic majorant `2 t + t² < 1`.
 
-Whenever `0 ≤ a + b`, the geometric mean is at most the arithmetic mean,
-`√(ab) ≤ (a + b) / 2`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`, and for nonnegative `a`
-and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually nonnegative function
-tends to `0` along a filter exactly when its square root does.
+Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing to the AM–GM
+inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`), and for
+nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
+nonnegative function tends to `0` along a filter exactly when its square root does.
 
 The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, so `HolderWith 1 (1/2)`
 holds for `Real.sqrt`; it is `(2 √ε)⁻¹`-Lipschitz on `[ε, ∞)` for `ε > 0`, and two displacement
@@ -87,7 +87,7 @@ natural numbers to real arguments.
 * `Real.sq_sqrt_one_sub_sq`: `√(1 - t²)² = 1 - t²` for `|t| ≤ 1`.
 * `Real.sq_div_one_add_sqrt_one_sub_sq`:
   `(t / (1 + √(1 - t²)))² = (1 - √(1 - t²)) / (1 + √(1 - t²))` for `|t| ≤ 1`.
-* `Real.sq_sqrt_one_sub_sq_div`: the same identity for `t = b / a` whenever `|b| ≤ |a|`.
+* `Real.sq_sqrt_one_sub_sq_div`: `√(1 - (b / a)²)² = 1 - (b / a)²` whenever `|b| ≤ |a|`.
 * `Real.sq_sqrt_one_sub_sq_lt_one`: `√(1 - t²)² < 1` for nonzero `t`.
 * `Real.sqrt_one_sub_sq_pos`: `0 < √(1 - t²)` for `t ∈ (-1, 1)`.
 * `Real.sqrt_div_pos`, `Real.pos_of_lt_sqrt_div`: for `0 < b`, `0 < √(a / b)` when `0 < a`, and
@@ -95,7 +95,8 @@ natural numbers to real arguments.
 * `Real.exists_pos_sq_mul_eq_of_mul_pos`: `μ ^ 2 * x = c` for some `μ > 0` when `0 < c * x`.
 * `Real.sqrt_div_le_one_of_nonpos_of_le`, `Real.sq_mul_le_of_sqrt_div_le`: for `p ≤ 0` and
   `p ≤ q`, `√(q / p) ≤ 1`, and `a ^ 2 * p ≤ q` whenever `√(q / p) ≤ a`.
-* `Real.two_mul_add_sq_lt_one`: `2 * t + t ^ 2 < 1` for `-√2 - 1 < t < √2 - 1`.
+* `Real.two_mul_add_sq_lt_one`, `Real.two_mul_add_sq_lt_one_of_nonneg`: `2 * t + t ^ 2 < 1` for
+  `-√2 - 1 < t < √2 - 1` (and in particular for `0 ≤ t < √2 - 1`).
 * `Real.sqrt_mul_le_half_add`: `√(ab) ≤ (a + b) / 2` whenever `0 ≤ a + b`.
 * `Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt`: `|√x - √y| (√x + √y) = |x - y|` for `0 ≤ x` and
   `0 ≤ y`.
@@ -147,8 +148,8 @@ natural numbers to real arguments.
 * `Real.nat_sqrt_floor_le_real_sqrt`, `Real.real_sqrt_lt_nat_sqrt_floor_add_one`,
   `Real.nat_floor_real_sqrt_eq_nat_sqrt_floor`: for every real `x`, the natural square root of
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
-* `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: `d ≤ √(2 * v * D)` holds iff
-  `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
+* `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
+  iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
 
@@ -385,9 +386,15 @@ theorem two_mul_add_sq_lt_one {t : ℝ} (ht₀ : -√2 - 1 < t) (ht : t < √2 -
   rw [sq_abs, sq_sqrt zero_le_two] at hsq
   linarith
 
-/-- Whenever `0 ≤ a + b`, the geometric mean is at most the arithmetic mean:
-`√(ab) ≤ (a + b) / 2`. This extends `NNReal.sqrt_mul_le_half_add` to real numbers (if one of `a`,
-`b` is negative while `0 ≤ a + b`, then `a * b ≤ 0` and the left-hand side vanishes). -/
+/-- Nonnegative special case of `two_mul_add_sq_lt_one`: whenever `0 ≤ t < √2 - 1`,
+`2 * t + t ^ 2 < 1`. -/
+theorem two_mul_add_sq_lt_one_of_nonneg {t : ℝ} (ht₀ : 0 ≤ t) (ht : t < √2 - 1) :
+    2 * t + t ^ 2 < 1 :=
+  two_mul_add_sq_lt_one (by linarith [sqrt_nonneg 2]) ht
+
+/-- Whenever `0 ≤ a + b`, `√(ab) ≤ (a + b) / 2`. For nonnegative `a` and `b` this is the AM–GM
+inequality (extending `NNReal.sqrt_mul_le_half_add` to real numbers); if one of `a`, `b` is
+negative while `0 ≤ a + b`, then `a * b ≤ 0` and the left-hand side vanishes. -/
 theorem sqrt_mul_le_half_add {a b : ℝ} (h : 0 ≤ a + b) :
     √(a * b) ≤ (a + b) / 2 :=
   sqrt_le_iff.mpr ⟨by linarith, by nlinarith [sq_nonneg (a - b)]⟩
