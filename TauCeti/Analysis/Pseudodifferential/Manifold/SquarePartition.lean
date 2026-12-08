@@ -111,12 +111,6 @@ theorem mulLeft_comp_sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodiffer
   have hdisj : Disjoint (tsupport θ) (tsupport ⇑(h - 1)) :=
     (disjoint_compl_right.mono_left hθU).mono_right (closure_minimal hsub hU.isClosed_compl)
   have hsmooth := mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP hdisj
-  have hcomm : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      classicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_classicalPseudodifferentialOperators
-          (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
   -- `2 θ (∑ᵢ gᵢ P gᵢ - P) = θ P (h - 1) - θ ∑ᵢ [[P, gᵢ], gᵢ]`.
   have key : (2 : ℂ) • (LinearMap.mulLeft ℂ θ ∘ₗ
       (∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) - P)) =
@@ -143,7 +137,8 @@ theorem mulLeft_comp_sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodiffer
   rw [this]
   exact Submodule.smul_mem _ _ (sub_mem
     (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _ hsmooth)
-    (mulLeft_comp_mem_classicalPseudodifferentialOperators hcomm θ))
+    (mulLeft_comp_mem_classicalPseudodifferentialOperators
+      (sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators hP g) θ))
 
 /-! ### Locally finite square partitions -/
 
