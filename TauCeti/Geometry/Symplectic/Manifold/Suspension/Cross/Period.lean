@@ -197,6 +197,7 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilin
 /-- **The period of `ds ∧ dt` on `[ℝ / ℤ] × c` is the time period of `c`.** For a class
 `c ∈ H₁(Y_φ; ℤ)`, the period of `ds ∧ dt` on the cross product `[ℝ / ℤ] × c` of the circuit class of
 the circle with `c` is the time period `N(c) = ∫_c dt`. -/
+@[simp]
 theorem closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fundamentalClass
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     closedFormHomologyPeriod (wedgeTimeForm φ)
@@ -233,6 +234,7 @@ theorem closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fun
 /-- **The period of `Ω` on `[ℝ / ℤ] × c` is the time period of `c`.** For a class
 `c ∈ H₁(Y_φ; ℤ)`, the period of `Ω = ds ∧ dt + ω_v` on the cross product `[ℝ / ℤ] × c` is the
 time period `N(c) = ∫_c dt`. -/
+@[simp]
 theorem closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilinear_fundamentalClass
     (hσc : σ.IsClosed)
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
