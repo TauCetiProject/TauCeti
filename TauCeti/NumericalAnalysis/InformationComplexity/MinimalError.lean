@@ -152,13 +152,13 @@ theorem singularValue_le_minimalError_closedBall (S : H →L[ℝ] G) (n : ℕ)
   simp only [comp_apply, Submodule.subtypeL_apply]
   have hx1 : x ∈ closedBall (0 : H) 1 := by
     simpa only [mem_closedBall_zero_iff, ← Submodule.norm_coe] using hx
-  have hxN : x ∈ N.ker := hK.symm ▸ hxK
+  have hxN : x ∈ N.ker := by rwa [hK]
   have hN (f : H) : N.toAddMonoidHom f = fun i ↦ L i f := by
     funext i
     simp only [N, LinearMap.toAddMonoidHom_coe, LinearMap.pi_apply, coe_coe]
   simpa only [hN] using
     (enorm_le_initialError (S := S) (F := closedBall 0 1 ∩ N.toAddMonoidHom.ker)
-      ⟨hx1, hxN⟩).trans hbound
+      ⟨hx1, AddMonoidHom.mem_ker.2 (LinearMap.mem_ker.1 hxN)⟩).trans hbound
 
 /-- **The minimal error on the unit ball is the approximation number** (Novak–Wozniakowski,
 Corollary 4.12, p. 119, there for compact `S` between Hilbert spaces). For a bounded linear map

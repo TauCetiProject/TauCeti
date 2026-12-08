@@ -206,6 +206,13 @@ theorem le_minimalError_iff {c : ℝ≥0∞} :
       ∀ L : Fin n → StrongDual ℝ E, (∀ i, L i ∈ Λ) → ∀ φ, c ≤ algorithmError S F L φ := by
   simp only [minimalError_def, le_iInf_iff]
 
+/-- The minimal error is strictly below `c` exactly when an admissible algorithm has
+worst-case error strictly below `c`. This does not require the infimum to be attained. -/
+theorem minimalError_lt_iff {c : ℝ≥0∞} :
+    minimalError S F Λ n < c ↔ ∃ L : Fin n → StrongDual ℝ E,
+      (∀ i, L i ∈ Λ) ∧ ∃ φ : (Fin n → ℝ) → G, algorithmError S F L φ < c := by
+  simp only [minimalError_def, iInf_lt_iff, exists_prop]
+
 /-- With an empty class and a positive budget there is no algorithm, so `e(n + 1) = ⊤`. -/
 @[simp]
 theorem minimalError_empty_succ : minimalError S F ∅ (n + 1) = ⊤ :=
@@ -306,8 +313,7 @@ theorem informationComplexity_eq_top_iff :
 `n(ε) ≤ n`. -/
 theorem informationComplexity_le_of_minimalError_lt (h : minimalError S F Λ n < ε) :
     informationComplexity S F Λ ε ≤ n := by
-  simp only [minimalError_def, iInf_lt_iff] at h
-  obtain ⟨L, hL, φ, hφ⟩ := h
+  obtain ⟨L, hL, φ, hφ⟩ := minimalError_lt_iff.1 h
   exact informationComplexity_le hL hφ.le
 
 /-- For a nonempty class `Λ`, `n(ε) ≤ n` gives `e(n) ≤ ε`. -/
@@ -395,8 +401,8 @@ theorem initialError_closedBall {𝕜 𝕜₂ E G : Type*} [DenselyNormedField �
   have hnorm : ‖Q'‖₊ = ‖S‖₊ := by
     apply NNReal.coe_injective
     simp only [coe_nnNorm, Q', SeparationQuotient.norm_liftCLM]
-    simp only [norm_def, Q, comp_apply, SeparationQuotient.mkCLM_apply,
-      SeparationQuotient.norm_mk]
+    exact Q.opNorm_ext S fun x ↦ by
+      simp only [Q, comp_apply, SeparationQuotient.mkCLM_apply, SeparationQuotient.norm_mk]
   have hbdd : BddAbove ((fun x ↦ ‖Q' x‖₊) '' closedBall 0 1) :=
     ⟨‖Q'‖₊, fun _ ⟨x, hx, h⟩ ↦ h ▸ Q'.unit_le_opNorm x (mem_closedBall_zero_iff.1 hx)⟩
   rw [← hnorm, ← Q'.sSup_unitClosedBall_eq_nnNorm, ENNReal.coe_sSup hbdd]
@@ -408,10 +414,9 @@ theorem initialError_closedBall {𝕜 𝕜₂ E G : Type*} [DenselyNormedField �
         SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, le_refl])
   · refine iSup₂_le fun x hx ↦ ?_
     obtain ⟨x, rfl⟩ := SeparationQuotient.surjective_mk x
-    simpa only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
-      SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, initialError_def,
-      eNorm_eq_nnNorm] using
-      (enorm_le_initialError (S := S) (F := closedBall 0 1)
-        (by simpa only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk] using hx))
+    exact le_iSup₂_of_le x
+      (by simpa only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk] using hx)
+      (by simp only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
+        SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, le_refl])
 
 end ContinuousLinearMap

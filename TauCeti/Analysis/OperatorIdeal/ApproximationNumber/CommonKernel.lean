@@ -80,6 +80,6 @@ theorem singularValue_le_nnnorm_comp_iInf_ker (T : E →L[𝕜] F) {n : ℕ}
     exact hi.symm.trans (Submodule.inner_right_of_mem_orthogonal
       (Submodule.subset_span (Set.mem_range_self i)) x.property)
   simpa only [comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe, NNReal.coe_mul,
-    coe_nnNorm] using hc ⟨x, hxK⟩
+    coe_nnNorm] using hc ⟨x, LinearMap.mem_ker.2 hxK⟩
 
 end ContinuousLinearMap
