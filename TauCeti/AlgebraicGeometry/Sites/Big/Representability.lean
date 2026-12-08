@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Cover.Directed
 public import TauCeti.CategoryTheory.Adjunction.Representable
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Sites.Over.Basic
-import TauCeti.AlgebraicGeometry.RelativeGluing
+import TauCeti.AlgebraicGeometry.Gluing.Relative
 
 /-!
 # Representability on the big Zariski site is local on the base

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
-import TauCeti.AlgebraicGeometry.RelativeGluing
+import TauCeti.AlgebraicGeometry.Gluing.Relative
 import TauCeti.AlgebraicGeometry.Sites.Etale.Opens
 
 /-!
@@ -212,8 +212,8 @@ private theorem isPullback_transition {V W : ReprOpens F} (h : V.val ≤ W.val) 
   have hkfst : kE ≫ fst = transition h :=
     MorphismProperty.Over.Hom.ext (pullback.lift_fst (transition h).left (repOver V).hom.left _)
   have hkm : kE ≫ m = 𝟙 _ := map_univ_injective (by
-    rw [op_comp, F.obj.map_comp_apply, hm, ← F.obj.map_comp_apply, ← op_comp, hkfst,
-      map_transition_univ, op_id, F.obj.map_id_apply])
+    simpa only [← hkfst, op_comp, op_id, Functor.map_comp_apply,
+      Functor.map_id_apply, hm] using map_transition_univ h)
   have hmt : m ≫ transition h = fst := comp_transition_eq h hm
   have hk₁ : k ≫ pullback.fst g (S.homOfLE h) = (transition h).left := pullback.lift_fst _ _ _
   have hk₂ : k ≫ pullback.snd g (S.homOfLE h) = (repOver V).hom.left := pullback.lift_snd _ _ _
@@ -366,6 +366,13 @@ private theorem exists_univGlued :
     fun V W Z z₁ z₂ h ↦ map_univ_eq_of_comp_ιGlued_eq hF h
   exact ⟨ξ, hξ⟩
 
+/-- Pulling the glued section back along a morphism which factors through the scheme representing
+`F` over `V` gives the pullback of the universal section over `V`. -/
+private theorem map_univGlued_eq {V : ReprOpens F} {T : S.Etale} {b : T ⟶ repObj V}
+    {g : T ⟶ (toEtale S).obj (glued hF)} (hb : b ≫ ιGlued hF V = g) :
+    F.obj.map g.op (exists_univGlued hF).choose = F.obj.map b.op (univ V) := by
+  rw [← hb, op_comp, F.obj.map_comp_apply, (exists_univGlued hF).choose_spec]
+
 /-- The part of an étale `S`-scheme `T` lying over the open `V`. -/
 private noncomputable abbrev piece (T : S.Etale) (V : ReprOpens F) : S.Etale :=
   Scheme.Etale.mk (pullback.fst (T.hom : T.left ⟶ S) V.val.ι ≫ T.hom)
@@ -400,9 +407,8 @@ private theorem map_univGlued_injective {T : S.Etale} {g g' : T ⟶ (toEtale S).
     obtain ⟨b, hb⟩ := exists_comp_ιGlued hF (pieceOver T V) (pieceHom T V ≫ g)
     obtain ⟨b', hb'⟩ := exists_comp_ιGlued hF (pieceOver T V) (pieceHom T V ≫ g')
     have : b = b' := map_univ_injective (by
-      rw [← (exists_univGlued hF).choose_spec V, ← F.obj.map_comp_apply,
-        ← F.obj.map_comp_apply, ← op_comp, ← op_comp, hb, hb', op_comp, op_comp,
-        F.obj.map_comp_apply, F.obj.map_comp_apply, h])
+      simp only [← map_univGlued_eq hF hb, ← map_univGlued_eq hF hb', op_comp,
+        Functor.map_comp_apply, h])
     rw [← hb, ← hb', this]
   exact MorphismProperty.Over.Hom.ext (Scheme.Cover.hom_ext ((reprCover hF).pullback₁ T.hom)
     _ _ fun V ↦ congrArg (fun f ↦ f.left) (key V))
@@ -454,8 +460,7 @@ private theorem exists_map_univGlued {T : S.Etale} (ζ : F.obj.obj (op T)) :
       (pieceHom T V ≫ g : piece T V ⟶ (toEtale S).obj (glued hF)) = a V ≫ ιGlued hF V :=
     MorphismProperty.Over.Hom.ext (hg₀ V)
   refine ⟨g, eq_of_forall_map_pieceHom hF fun V ↦ ?_⟩
-  rw [← F.obj.map_comp_apply, ← op_comp, hg V, op_comp,
-    F.obj.map_comp_apply, (exists_univGlued hF).choose_spec, ha V]
+  rw [← F.obj.map_comp_apply, ← op_comp, map_univGlued_eq hF (hg V).symm, ha V]
 
 /-- The glued scheme represents `F`. -/
 private noncomputable def representableByGlued :
