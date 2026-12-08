@@ -39,8 +39,9 @@ equation.
 This is the one-dimensional case of the divergence-form Schauder estimate, where the datum may lie
 in `L^q` for every `q > n = 1`, with the exponent `min α (1 - 1 / q)`. The estimates of
 `TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled` and the files beside it are proved
-in every dimension `d` for `q ≥ 2`, which leaves out exactly the range `1 < q < 2` in dimension
-one.
+in every dimension `d` for `q ≥ 2`. On balls of the Euclidean line,
+`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line` derives the scaled interior estimate
+from the one here for every `q ≥ 1`.
 
 ## The argument
 
