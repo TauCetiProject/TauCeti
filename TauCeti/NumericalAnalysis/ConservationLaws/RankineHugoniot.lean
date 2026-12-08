@@ -305,14 +305,15 @@ theorem isWeakConservationLaw_singleJump_iff [CompleteSpace E] (f : E → E) (a 
     simp_rw [apply_ite f, riemannData_def]
     exact integral_jump_eq hφ hφs a b (f a) (f b) s
   have hdefect : f a - f b - s • (a - b) = 0 ↔ f b - f a = s • (b - a) := by
-    rw [sub_eq_zero, ← neg_sub (f b), ← neg_sub b, smul_neg, neg_inj]
+    constructor <;> intro h <;> linear_combination (norm := module) -h
   constructor
   · intro H
     obtain ⟨φ, hφ, hφs, hpos⟩ := exists_integral_jump_pos s
-    have h := (hres φ hφ hφs).symm.trans (H.2.2.2 φ hφ hφs)
+    have h := (hres φ hφ hφs).symm.trans ((isWeakConservationLaw_iff.1 H).2.2.2 φ hφ hφs)
     exact hdefect.1 ((smul_eq_zero.1 h).resolve_left hpos.ne')
   · intro H
-    refine ⟨locallyIntegrable_riemannData a b, hmeas, ⟨_, hbdd⟩, fun φ hφ hφs ↦ ?_⟩
+    refine isWeakConservationLaw_iff.2
+      ⟨locallyIntegrable_riemannData a b, hmeas, ⟨_, hbdd⟩, fun φ hφ hφs ↦ ?_⟩
     rw [hres φ hφ hφs, hdefect.2 H, smul_zero]
 
 end TauCeti
