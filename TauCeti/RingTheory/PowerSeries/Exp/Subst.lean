@@ -187,6 +187,9 @@ theorem derivative_subst_exp {g : S⟦X⟧} (hg : HasSubst g) :
     d⁄dX ((exp A).subst g) = d⁄dX g * (exp A).subst g := by
   have h : (exp A).subst g = (map (algebraMap A S) (exp A)).subst g := by
     rw [← coe_substAlgHom hg]
+    -- `PowerSeries.substAlgHom hg` is by definition `MvPowerSeries.substAlgHom hg.const`, and
+    -- `PowerSeries.subst` and `PowerSeries.map` unfold to their `MvPowerSeries` counterparts,
+    -- so the multivariate interchange of substitution and coefficient map closes the goal
     exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const (exp A)
   rw [h, derivative_subst hg, derivative_map, derivative_exp, mul_comm]
 
