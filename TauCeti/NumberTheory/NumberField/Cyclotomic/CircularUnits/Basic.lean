@@ -598,6 +598,14 @@ theorem smoothedCyclotomicUnit_inv {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hN : O
       (Int.ModEq.refl _).add ((Int.ModEq.sub_right _ hh.symm |>.trans (by simp)).mul_right _)
     _ = h * (1 - b) := by ring
 
+/-- The smoothed circular unit of a primitive `N`-th root of unity, with `1 < N` and `b` prime
+to `N`, is nonzero. -/
+theorem smoothedCyclotomicUnit_ne_zero {ζ : K} {N : ℕ} (hζ : IsPrimitiveRoot ζ N) (hN1 : 1 < N)
+    {b : ℕ} (hb : b.Coprime N) : smoothedCyclotomicUnit ζ N b ≠ 0 := by
+  have hζ0 : ζ ≠ 0 := hζ.ne_zero (by omega)
+  have hζb : ζ ^ b ≠ 1 := (hζ.pow_of_coprime b hb).ne_one hN1
+  simp [smoothedCyclotomicUnit_def, cyclotomicRatio_def, hζ0, sub_ne_zero, hζb, hζ.ne_one hN1]
+
 /-- **The smoothed circular unit is real.** For odd `N` and `ζ ^ N = 1`, it lies in the maximal
 real subfield. -/
 theorem smoothedCyclotomicUnit_mem_maximalRealSubfield {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1)

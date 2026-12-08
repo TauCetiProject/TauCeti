@@ -129,16 +129,9 @@ theorem map_realCyclotomicUnits_eq_closure_smoothedCyclotomicUnit_pow [NumberFie
   have h1 : 1 < p ^ a := Nat.one_lt_pow ha.ne' hp.out.one_lt
   have hζ1 : ζ ≠ 1 := hζ.ne_one h1
   have hbp := hb.coprime_of_natCast.coprime_dvd_right (dvd_pow_self p ha.ne')
-  -- The smoothed units of primitive roots at exponents prime to `p` are values of units, so they
-  -- are nonzero.
-  have hne {η : K} (hη : IsPrimitiveRoot η (p ^ a)) {c : ℕ} (hc : c.Coprime p) :
-      smoothedCyclotomicUnit η (p ^ a) c ≠ 0 := by
-    obtain ⟨v, -, hv⟩ :=
-      exists_mem_realCyclotomicUnits_val_eq_smoothedCyclotomicUnit hη hodd h1 (hc.pow_right a)
-    rw [← hv]
-    simp
   have hneb (k : ℕ) : smoothedCyclotomicUnit (ζ ^ b ^ k) (p ^ a) b ≠ 0 :=
-    hne (hζ.pow_of_coprime _ ((hbp.pow_left k).pow_right a)) hbp
+    smoothedCyclotomicUnit_ne_zero (hζ.pow_of_coprime _ ((hbp.pow_left k).pow_right a)) h1
+      (hbp.pow_right a)
   rw [map_realCyclotomicUnits_eq_closure hζ hp2]
   refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
   · -- `γ(c) = γ(b ^ k) = ∏_{i < k} γ_{ζ ^ b ^ i}(b)` for `c ≡ b ^ k`; the sign is `γ(p ^ a - 1)`.
@@ -165,8 +158,8 @@ theorem map_realCyclotomicUnits_eq_closure_smoothedCyclotomicUnit_pow [NumberFie
       Subgroup.subset_closure (Or.inr ⟨c, hc, rfl⟩)
     have hcoc := smoothedCyclotomicUnit_mul hζ.pow_eq_one hodd b (b ^ k)
     rw [← pow_succ'] at hcoc
-    have hk0 := hne hζ (hbp.pow_left k)
-    have hk1 := hne hζ (hbp.pow_left (k + 1))
+    have hk0 := smoothedCyclotomicUnit_ne_zero hζ h1 ((hbp.pow_left k).pow_right a)
+    have hk1 := smoothedCyclotomicUnit_ne_zero hζ h1 ((hbp.pow_left (k + 1)).pow_right a)
     rw [show u = Units.mk0 _ hk1 * (Units.mk0 _ hk0)⁻¹ from Units.ext (by simp [hu, hcoc])]
     exact mul_mem (hgen (hbp.pow_left (k + 1)) hk1) (inv_mem (hgen (hbp.pow_left k) hk0))
 
