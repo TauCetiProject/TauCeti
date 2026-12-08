@@ -59,6 +59,10 @@ old weight — are also the combinatorial input an invariance proof for lattice 
   agrees with the old one exactly at the exceptional multiplicities `s = 0` and `s = ε`, and
   `TauCeti.PlumbingGraph.characteristicWeight_le_blowUpCharacteristic`: for unit `ε`, elsewhere it
   is larger.
+* `TauCeti.PlumbingGraph.characteristicWeight_le_blowUpVertex_add` and
+  `TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex`: for the exceptional value
+  `2 m + 1`, the blown-up weight is at least the old one minus `m (m + 1) / 2`, at lattice points
+  and on cubes.
 * `TauCeti.PlumbingGraph.sInfCharacteristicWeight_blowUpCharacteristic` and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_canonicalCharacteristic_blowUpVertex`: the
   infimum of the characteristic weights is unchanged by the blow-up move; for negative-definite
@@ -166,15 +170,39 @@ theorem characteristicWeight_le_blowUpCharacteristic (k : P.characteristicVector
   have hnn := Int.zero_le_mul_sub_of_abs_le_one (Int.isUnit_iff_abs_eq.mp δ.isUnit).le s
   linarith
 
-/-- Forgetting the exceptional coordinate cannot increase a cube's characteristic weight
-when the characteristic covector has exceptional value `±1`. This includes cubes containing
-the exceptional direction. -/
-theorem characteristicWeight_dropNone_le_blowUpVertex (k : P.characteristicVectors)
-    (δ : ℤˣ) (C : PlumbingCube (Option V)) :
+/-- The characteristic weight of an arbitrary lattice point `y` of the blow-up: twice it is twice
+the weight of the lattice point `fun w => y (some w)` of `P` below it plus `s * (s - ε)`, where
+`s = y none - y v` is the exceptional multiplicity of `y`. -/
+theorem two_mul_characteristicWeight_blowUpVertex (k : P.characteristicVectors) (ε : ℤ)
+    (hε : Odd ε) (y : Option V → ℤ) :
+    2 * (P.blowUpVertex v).characteristicWeight (P.blowUpCharacteristic v k ε hε) y =
+      2 * P.characteristicWeight k (fun w => y (some w)) +
+        (y none - y (some v)) * (y none - y (some v) - ε) := by
+  have h := P.two_mul_characteristicWeight_blowUpCharacteristic v k ε hε
+    (fun w => y (some w)) (y none - y (some v))
+  rwa [← blowUpVertexEquiv_symm_apply v y, LinearEquiv.apply_symm_apply] at h
+
+/-- **The blow-up lowers the weight by at most `m (m + 1) / 2`.** For the exceptional value
+`2 m + 1`, every lattice point of the blow-up has characteristic weight at least that of the lattice
+point of `P` below it minus `m (m + 1) / 2`. The shift vanishes for the exceptional values `±1`. -/
+theorem characteristicWeight_le_blowUpVertex_add (k : P.characteristicVectors) (m : ℤ)
+    (y : Option V → ℤ) :
+    P.characteristicWeight k (fun w => y (some w)) ≤
+      (P.blowUpVertex v).characteristicWeight
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) y + m * (m + 1) / 2 := by
+  have h := P.two_mul_characteristicWeight_blowUpVertex v k _ (odd_two_mul_add_one m) y
+  have hm := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self m)
+  nlinarith [Int.zero_le_mul_sub_one (y none - y (some v) - m)]
+
+/-- Forgetting the exceptional coordinate raises a cube's characteristic weight by at most
+`m (m + 1) / 2`, for the characteristic covector with exceptional value `2 m + 1`; for the
+exceptional values `±1` it does not raise it. This includes cubes containing the exceptional
+direction. -/
+theorem characteristicWeight_dropNone_le_blowUpVertex (k : P.characteristicVectors) (m : ℤ)
+    (C : PlumbingCube (Option V)) :
     PlumbingCube.characteristicWeight P k C.dropNone ≤
       PlumbingCube.characteristicWeight (P.blowUpVertex v)
-        (P.blowUpCharacteristic v k (δ : ℤ) (by
-          rcases Int.units_eq_one_or δ with rfl | rfl <;> norm_num)) C := by
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) C + m * (m + 1) / 2 := by
   classical
   rw [PlumbingCube.characteristicWeight_def]
   apply P.characteristicCubeWeight_le k
@@ -183,10 +211,7 @@ theorem characteristicWeight_dropNone_le_blowUpVertex (k : P.characteristicVecto
     simpa only [PlumbingCube.vertices_def] using hz
   rw [PlumbingCube.vertices_dropNone, Finset.mem_image] at hz'
   obtain ⟨y, hy, rfl⟩ := hz'
-  have h := P.characteristicWeight_le_blowUpCharacteristic v k δ
-    (fun w => y (some w)) (y none - y (some v))
-  rw [← blowUpVertexEquiv_symm_apply v y, LinearEquiv.apply_symm_apply] at h
-  apply h.trans
+  refine (P.characteristicWeight_le_blowUpVertex_add v k m y).trans (add_le_add_left ?_ _)
   simpa only [PlumbingCube.characteristicWeight_def] using
     (P.blowUpVertex v).characteristicWeight_le_characteristicCubeWeight _
       (by simpa only [PlumbingCube.vertices_def] using hy)

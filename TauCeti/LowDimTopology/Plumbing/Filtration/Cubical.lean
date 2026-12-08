@@ -89,7 +89,8 @@ the inclusions, such as those of Némethi's proof of blow-up invariance, act on 
   and projection are chain maps.
 * `TauCeti.PlumbingGraph.X_smul_characteristicWeightEmbedding` and
   `TauCeti.PlumbingGraph.characteristicWeightProjection_X_smul`: `U` is the inclusion
-  `S_n ⊆ S_{n + 1}`.
+  `S_n ⊆ S_{n + 1}`, and `TauCeti.PlumbingGraph.X_pow_smul_characteristicWeightEmbedding`: `U ^ j`
+  is the inclusion `S_n ⊆ S_{n + j}`.
 * `TauCeti.PlumbingGraph.latticeDifferential_characteristicWeightDecomposition` and
   `TauCeti.PlumbingGraph.X_smul_characteristicWeightDecomposition`: the decomposition carries the
   cubical boundaries to the lattice differential and the inclusions to `U`.
@@ -331,6 +332,18 @@ theorem X_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →�
   have hexp : (n + 1 - C.characteristicWeight P k).toNat =
       (n - C.characteristicWeight P k).toNat + 1 := by omega
   rw [hexp]
+
+/-- Multiplying the weight-`n` embedding of a chain of `S_n` by `U ^ j` gives its
+weight-`(n + j)` embedding: `U ^ j` is the inclusion `S_n ⊆ S_{n + j}`. -/
+theorem X_pow_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →₀ ZMod 2}
+    (hc : c ∈ P.sublevelCubeChains k n) (j : ℕ) :
+    (X : PlumbingCoefficient) ^ j • P.characteristicWeightEmbedding k n c =
+      P.characteristicWeightEmbedding k (n + j) c := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ', mul_smul, ih, X_smul_characteristicWeightEmbedding _ _
+      (P.sublevelCubeChains_mono k (by omega) hc), Nat.cast_succ, add_assoc]
 
 /-- The weight-`(n + 1)` projection of `U • c` is the weight-`n` projection of `c`. -/
 theorem characteristicWeightProjection_X_smul (n : ℤ) (c : PlumbingChain V) :
