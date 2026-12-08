@@ -56,9 +56,9 @@ a case of `TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`). Its
 for the taming form `Ω = K π^*β + dη` of a compactly supported two-form `β` on an oriented surface
 `S`, `∫_{S × ℂ} Φ^*Θ ∧ Ω = K m ∫_S β` with `m` that flux
 (`IsHermitianLine.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ`, a case of
-`TauCeti.integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ`). With `∫_S β = area(S)` this is
-the identity `T(Ω) = K m area(S)` through which, together with the cone defect, the taming form
-controls the mass of the dilated current.
+`TauCeti.SmoothForm.IsClosed.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ`).
+With `∫_S β = area(S)` this is the identity `T(Ω) = K m area(S)` through which, together with the
+cone defect, the taming form controls the mass of the dilated current.
 
 ## Main results
 
@@ -222,7 +222,9 @@ a compactly supported two-form `β` on `S`, a one-form `η` on `S × ℂ` and a 
 `∫_{S × ℂ} Φ^*Θ ∧ (K π^*β + dη) = K m ∫_S β`,
 
 where `m` is the integral of `Θ` over the normal disc `w ↦ Φ (x₀, w)` through any point `x₀`,
-for the product of the orientation of `S` and the standard orientation of `ℂ`. -/
+for the product of the orientation of `S` and the standard orientation of `ℂ`. This is
+`TauCeti.SmoothForm.IsClosed.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ`,
+since `Θ` is closed and supported in `{|α|² ≤ c}`. -/
 theorem integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
     {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES]
     [TopologicalSpace HS] {IS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S]
@@ -241,10 +243,13 @@ theorem integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
           mextDerivₗ (IS.prod 𝓘(ℝ, ℂ)) (F := ℝ) 1 η)).val =
       K * (∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I (fun w ↦ Φ (x₀, w)) (cov.cutoffCurrent J χ α) w
         ![(1 : ℂ), Complex.I]) * integralTopForm o β.val := by
-  rw [integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ o
-    (mpullback_cutoffCurrent_mem_compactlySupportedClosedForms hL hα hχ hχ₀ hχ₁ hΘ hΦ hK)
-    x₀ K hβ η, SmoothForm.coe_mpullback, hΘ,
-    RoughForm.fiberFlux_mpullback fun w ↦ (hΦ.mdifferentiable (by simp)).mdifferentiableAt]
+  -- `c ≥ 0`, since otherwise `χ 0` would be both `0` and `1`.
+  have hc : 0 ≤ c := le_of_not_gt fun h ↦ by simpa [hχ₀.eq_of_nhds] using hχ₁ h
+  rw [← hΘ]
+  exact SmoothForm.IsClosed.integralTopForm_mpullback_wedge_smul_mpullback_fst_add_mextDerivₗ
+    ((SmoothForm.isClosed_def _).2 (hΘ ▸ hL.mextDeriv_cutoffCurrent hα hχ hχ₀)) o hΦ
+    (hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ.continuous)
+      (Set.preimage_mono (hΘ ▸ hL.tsupport_cutoffCurrent_subset hα hc hχ₁))) x₀ K hβ η
 
 end Tube
 
