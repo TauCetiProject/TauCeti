@@ -57,7 +57,8 @@ theorem lintegral_rpow_mul_setLAverage_translateLp_sub_rpow (hp : p ≠ ∞) {s 
       (Lp.aestronglyMeasurable f)]
   congr 1
   apply lintegral_congr_ae
-  filter_upwards [ae_iff.2 (show μ {h : E | ¬h ≠ 0} = 0 by simp)] with h hh
+  have hne : μ {h : E | ¬h ≠ 0} = 0 := by simp
+  filter_upwards [ae_iff.2 hne] with h hh
   rw [Measure.enorm_translateLp_sub, div_eq_mul_inv, ← ofReal_norm,
     ENNReal.ofReal_rpow_of_pos (norm_pos_iff.mpr hh), Real.rpow_neg (norm_nonneg h),
     ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos (norm_pos_iff.mpr hh) _)]
@@ -74,13 +75,15 @@ theorem lintegral_setLAverage_translateLp_sub_le_slobodeckijEnergy (hp : p ≠ �
   have hm : Measurable fun h ↦ ‖μ.translateLp p h f - f‖ₑ :=
     ((Measure.continuous_translateLp hp f).sub continuous_const).eNorm.measurable
   have hP : 1 ≤ p.toReal := by
-    simpa using ENNReal.toReal_mono hp (show 1 ≤ p from Fact.out)
+    have hp_one : 1 ≤ p := Fact.out
+    simpa using ENNReal.toReal_mono hp hp_one
   convert lintegral_rpow_mul_setLAverage_rpow_le (μ := μ) hm hP hs using 1
   rw [← lintegral_rpow_mul_setLAverage_ball (hm.pow_const _) hs,
     lintegral_rpow_mul_setLAverage_translateLp_sub_rpow hp hs f]
 
-/-- The ball-average translation modulus, integrated against `t^(-sp) dt/t`, is controlled by
-the fractional Sobolev energy. The averages here are ordinary real Bochner averages. -/
+/-- The `p`-th power of the ball-average translation modulus, integrated against `t^(-sp) dt/t`,
+is bounded by the Slobodeckij energy divided by `(dim E + sp) μ(B(0,1))`.
+The averages here are ordinary real Bochner averages. -/
 theorem lintegral_setAverage_norm_translateLp_sub_le_slobodeckijEnergy (hp : p ≠ ∞) {s : ℝ}
     (hs : 0 < (Module.finrank ℝ E : ℝ) + s * p.toReal) (f : Lp F p μ) :
     ∫⁻ t, ENNReal.ofReal (t ^ (-(s * p.toReal))) *

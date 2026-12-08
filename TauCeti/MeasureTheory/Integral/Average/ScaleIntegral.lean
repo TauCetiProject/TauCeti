@@ -53,15 +53,19 @@ theorem lintegral_rpow_mul_setLIntegral_ball {X : Type*} [MetricSpace X] [Measur
       ((measurable_fst.pow_const _).ennreal_ofReal.mul (hu.comp measurable_snd)) measurable_const
   have hball (t : ℝ) : ENNReal.ofReal (t ^ (-a)) * (∫⁻ x in ball c t, u x ∂μ) =
       ∫⁻ x, K t x ∂μ := by
+    classical
     rw [← lintegral_const_mul _ hu, ← lintegral_indicator measurableSet_ball]
-    rfl
+    simp only [K, Set.indicator_apply, Metric.mem_ball]
   simp_rw [hball]
   rw [lintegral_lintegral_swap hK.aemeasurable, ← lintegral_const_mul _ (by fun_prop)]
   apply lintegral_congr_ae
-  filter_upwards [ae_iff.2 (show μ {x | ¬x ≠ c} = 0 by simpa using hc)] with x hx
+  have hne : μ {x | ¬x ≠ c} = 0 := by simpa using hc
+  filter_upwards [ae_iff.2 hne] with x hx
   have hxc : 0 < dist x c := dist_pos.mpr hx
   have heq : (fun t ↦ K t x) = (Ioi (dist x c)).indicator
-      (fun t ↦ ENNReal.ofReal (t ^ (-a)) * u x) := rfl
+      (fun t ↦ ENNReal.ofReal (t ^ (-a)) * u x) := by
+    funext t
+    simp only [K, Set.indicator_apply, Set.mem_Ioi]
   rw [heq, lintegral_indicator measurableSet_Ioi, lintegral_mul_const _ (by fun_prop),
     Measure.restrict_congr_set (Ioi_ae_eq_Ici (μ := multHaar)),
     lintegral_Ici_multHaar_rpow_neg ha hxc, ENNReal.ofReal_mul (by positivity)]
