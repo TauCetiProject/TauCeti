@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Idempotents
-import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -42,11 +41,11 @@ The three implications are proved separately, each under its own hypotheses.
   identity of a line is the identity, and these copies are idempotent but neither orthogonal nor
   of total rank `1`.
 
-For symmetric endomorphisms of a finite-dimensional inner product space satisfying these
-conditions, the ranges are moreover pairwise orthogonal and each `A i` is the orthogonal
-projection onto its range (`OrthogonalIdempotents.pairwise_isOrtho_range` and
-`LinearMap.IsSymmetricProjection.coe_starProjection_range`, in
-`TauCeti.Analysis.InnerProductSpace.Symmetric.Projection`).
+For symmetric endomorphisms of an inner product space satisfying these conditions, the ranges
+are moreover pairwise orthogonal (`LinearMap.IsSymmetric.pairwise_isOrtho_range`, in
+`TauCeti.Analysis.InnerProductSpace.Symmetric.Projection`) and each `A i` is the orthogonal
+projection onto its range (Mathlib's
+`LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range`).
 
 ## Main results
 
@@ -113,8 +112,7 @@ section Field
 variable [Field K] [CharZero K] [Module K V] [FiniteDimensional K V] {A : ι → Module.End K V}
 
 /-- In characteristic zero, idempotent endomorphisms of a finite-dimensional vector space that sum
-to the identity have ranks adding up to the dimension: each has trace equal to its rank, and the
-traces add up to the trace of the identity. -/
+to the identity have ranks adding up to the dimension. -/
 theorem sum_finrank_range_eq_finrank_of_isIdempotentElem (hsum : ∑ i, A i = 1)
     (hidem : ∀ i, IsIdempotentElem (A i)) :
     ∑ i, finrank K (range (A i)) = finrank K V := by

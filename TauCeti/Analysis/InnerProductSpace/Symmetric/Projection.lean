@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.RingTheory.Idempotents
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
 
 /-!
 # Symmetric projections
@@ -19,10 +18,10 @@ the operator `p` instead of a subspace with an orthogonal projection. In particu
 `1 - p` do not increase norms. Mathlib's `IsStarProjection.norm_le` gives the first bound only on
 a complete space.
 
-The quadratic form of `p` is `⟪y, p y⟫ = ‖p y‖²`, and whenever the range of `p` is given an
-orthogonal projection instance (as it is in finite dimension), `p` is that projection. This is
-the forward direction of Mathlib's
-`LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range` for the given instance.
+The quadratic form of `p` is `⟪y, p y⟫ = ‖p y‖²`. By Mathlib's
+`LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range`, `p` is the orthogonal
+projection onto its range, whose orthogonal projection instance is
+`LinearMap.IsSymmetricProjection.hasOrthogonalProjection_range`.
 
 A symmetric `A` with `A * B = 0` has range orthogonal to that of `B`, since
 `⟪A x, B y⟫ = ⟪x, A (B y)⟫`. So a family of symmetric orthogonal idempotents is a family of
@@ -38,13 +37,11 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
 * `LinearMap.IsSymmetricProjection.norm_apply_le`: `‖p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.norm_sub_apply_le`: `‖y - p y‖ ≤ ‖y‖`.
-* `LinearMap.IsSymmetricProjection.inner_apply_self`: `⟪y, p y⟫ = ‖p y‖²`.
-* `LinearMap.IsSymmetricProjection.coe_starProjection_range`: `p` is the orthogonal projection
-  onto its range.
+* `LinearMap.IsSymmetricProjection.inner_self_apply`: `⟪y, p y⟫ = ‖p y‖²`.
 * `LinearMap.IsSymmetric.isOrtho_range_of_mul_eq_zero`: if `A` is symmetric and `A * B = 0`, the
   ranges of `A` and `B` are orthogonal.
-* `OrthogonalIdempotents.pairwise_isOrtho_range`: symmetric orthogonal idempotents have pairwise
-  orthogonal ranges.
+* `LinearMap.IsSymmetric.pairwise_isOrtho_range`: symmetric endomorphisms whose pairwise
+  products vanish have pairwise orthogonal ranges.
 -/
 
 public section
@@ -80,17 +77,10 @@ theorem norm_sub_apply_le {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) 
 
 /-- The quadratic form of a symmetric projection is the squared norm of the projection:
 `⟪y, p y⟫ = ‖p y‖²`. -/
-theorem inner_apply_self {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
+theorem inner_self_apply {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
     ⟪y, p y⟫_𝕜 = (‖p y‖ : 𝕜) ^ 2 := by
   have h : p (p y) = p y := by rw [← mul_apply_eq_comp, hp.isIdempotentElem.eq]
   rw [← h, ← hp.isSymmetric, h, inner_self_eq_norm_sq_to_K]
-
-/-- A symmetric projection is the orthogonal projection onto its range. -/
-theorem coe_starProjection_range {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection)
-    [(LinearMap.range p).HasOrthogonalProjection] :
-    ((LinearMap.range p).starProjection : E →ₗ[𝕜] E) = p := by
-  obtain ⟨_, h⟩ := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hp
-  exact h.symm
 
 end LinearMap.IsSymmetricProjection
 
@@ -105,19 +95,14 @@ theorem isOrtho_range_of_mul_eq_zero {A B : E →ₗ[𝕜] E} (hA : A.IsSymmetri
   rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
   rw [hA, ← mul_apply_eq_comp, h, LinearMap.zero_apply, inner_zero_right]
 
-end LinearMap.IsSymmetric
-
-namespace OrthogonalIdempotents
-
-variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- Symmetric orthogonal idempotents have pairwise orthogonal ranges. -/
-theorem pairwise_isOrtho_range {A : ι → E →ₗ[𝕜] E} (he : OrthogonalIdempotents A)
-    (hA : ∀ i, (A i).IsSymmetric) :
+/-- Symmetric endomorphisms whose pairwise products vanish have pairwise orthogonal ranges. This
+applies to symmetric orthogonal idempotents through `OrthogonalIdempotents.ortho`. -/
+theorem pairwise_isOrtho_range {ι : Type*} {A : ι → E →ₗ[𝕜] E} (hA : ∀ i, (A i).IsSymmetric)
+    (h : Pairwise (A · * A · = 0)) :
     Pairwise fun i j ↦ LinearMap.range (A i) ⟂ LinearMap.range (A j) :=
-  fun _ _ hij ↦ (hA _).isOrtho_range_of_mul_eq_zero (he.ortho hij)
+  fun _ _ hij ↦ (hA _).isOrtho_range_of_mul_eq_zero (h hij)
 
-end OrthogonalIdempotents
+end LinearMap.IsSymmetric
 
 namespace ContinuousLinearMap
 

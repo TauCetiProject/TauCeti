@@ -116,12 +116,12 @@ variable {K : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [FiniteDimen
 
 /-- **Subspaces that span a finite-dimensional vector space and whose dimensions add up to at
 most its dimension form an internal direct sum.** This is the converse of
-`TauCeti.finrank_eq_sum_finrank_of_isInternal`: the canonical map `⨁ i, V i → M` is surjective
-because the `V i` span, and a surjection from a space of at most the dimension of its target is
-a bijection. -/
+`TauCeti.finrank_eq_sum_finrank_of_isInternal`. -/
 theorem isInternal_of_iSup_eq_top_of_sum_finrank_le [Fintype ι] [DecidableEq ι]
     (htop : ⨆ i, V i = ⊤) (hrank : ∑ i, finrank K (V i) ≤ finrank K M) :
     DirectSum.IsInternal V := by
+  -- The canonical map `⨁ i, V i → M` is surjective because the `V i` span, and a surjection
+  -- from a space of at most the dimension of its target is a bijection.
   have hsurj : Function.Surjective (DirectSum.coeLinearMap V) := by
     rw [← LinearMap.range_eq_top, DirectSum.range_coeLinearMap, htop]
   have hdim : finrank K (DirectSum ι fun i ↦ V i) = finrank K M := by
