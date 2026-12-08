@@ -189,6 +189,12 @@ theorem spectrum_subset_brauerSet [Nontrivial n] (A : Matrix n n K) :
       linarith
     exact le_of_mul_le_mul_right hprod (mul_pos hxi (norm_pos_iff.mpr hxj))
 
+/-- The `p`-th entry of `B *ᵥ (Pi.single i a + Pi.single j b)` is `B p i * a + B p j * b`. -/
+private theorem mulVec_single_add_single_apply (B : Matrix n n K) (i j p : n) (a b : K) :
+    (B *ᵥ (Pi.single i a + Pi.single j b)) p = B p i * a + B p j * b := by
+  rw [mulVec_add, Pi.add_apply, mulVec_single, mulVec_single]
+  simp
+
 /-- The matrix with the diagonal of `A`, the entry `s` at `(i, j)`, the entry `t` at `(j, i)` and
 no other nonzero off-diagonal entry. -/
 private def pairMatrix (A : Matrix n n K) (i j : n) (s t : K) : Matrix n n K :=
@@ -231,15 +237,26 @@ private theorem mem_spectrum_pairMatrix {A : Matrix n n K} {i j : n} (hij : i �
       ⟨Pi.single i s + Pi.single j (z - A i i), fun h ↦ hzi ?_, ?_⟩
     · simpa [hij.symm, sub_eq_zero] using congrFun h j
     ext p
+    rw [mulVec_single_add_single_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply]
     by_cases hpi : p = i
     · subst hpi
-      simp [pairMatrix, mulVec_add, mulVec_single, hij]
-      ring_nf
+      -- row `i`: `A i i * s + s * (z - A i i) = z * s`
+      have hBii : pairMatrix A p j s t p p = A p p := by simp [pairMatrix]
+      have hBij : pairMatrix A p j s t p j = s := by simp [pairMatrix, hij]
+      rw [hBii, hBij, Pi.single_eq_same, Pi.single_eq_of_ne hij]
+      ring
     by_cases hpj : p = j
     · subst hpj
-      simp [pairMatrix, mulVec_add, mulVec_single, hpi, hst]
-      ring_nf
-    · simp [pairMatrix, mulVec_add, mulVec_single, hpi, hpj]
+      -- row `j`: `t * s + A j j * (z - A i i) = z * (z - A i i)`
+      have hBji : pairMatrix A i p s t p i = t := by simp [pairMatrix, hpi]
+      have hBjj : pairMatrix A i p s t p p = A p p := by simp [pairMatrix]
+      rw [hBji, hBjj, Pi.single_eq_of_ne hpi, Pi.single_eq_same, mul_comm t s, hst]
+      ring
+    · -- every other row vanishes
+      have hBpi : pairMatrix A i j s t p i = 0 := by simp [pairMatrix, hpi, hpj]
+      have hBpj : pairMatrix A i j s t p j = 0 := by simp [pairMatrix, hpi, hpj]
+      rw [hBpi, hBpj, Pi.single_eq_of_ne hpi, Pi.single_eq_of_ne hpj]
+      ring
 
 end NormedField
 
@@ -361,17 +378,31 @@ private theorem mem_spectrum_fillMatrix {A : Matrix n n K} {R : n → ℝ} {i j 
     ⟨Pi.single i (algebraMap ℝ K t) + Pi.single j 1,
       fun h ↦ by simpa [hij.symm] using congrFun h j, ?_⟩
   ext p
+  rw [mulVec_single_add_single_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply]
   by_cases hpi : p = i
   · subst hpi
-    simp [fillMatrix, mulVec_add, mulVec_single, hij, Function.swap, Algebra.smul_def]
-    ring_nf
+    -- row `i`: `A i i * t + (z - A i i) * t = z * t`
+    have hBii : fillMatrix A R p j k z t p p = A p p := by simp [fillMatrix]
+    have hBij : fillMatrix A R p j k z t p j = (z - A p p) * algebraMap ℝ K t := by
+      simp [fillMatrix, hij]
+    rw [hBii, hBij, Pi.single_eq_same, Pi.single_eq_of_ne hij]
+    ring
   by_cases hpj : p = j
   · subst hpj
-    simp [fillMatrix, mulVec_add, mulVec_single, hpi, Function.swap, Algebra.smul_def]
-    field
-  · simp [fillMatrix, mulVec_add, mulVec_single, hpi, hpj, hij.symm, Function.swap,
-      Algebra.smul_def]
-    ring_nf
+    -- row `j`: `(z - A j j) / t * t + A j j = z`
+    have hBji : fillMatrix A R i p k z t p i = (z - A p p) / algebraMap ℝ K t := by
+      simp [fillMatrix, hpi]
+    have hBjj : fillMatrix A R i p k z t p p = A p p := by simp [fillMatrix]
+    rw [hBji, hBjj, Pi.single_eq_of_ne hpi, Pi.single_eq_same, div_mul_cancel₀ _ hT]
+    ring
+  · -- row `p`: `c * t - c * t = 0` with `c = R p / (1 + t)`
+    have hBpi : fillMatrix A R i j k z t p i = algebraMap ℝ K (R p / (1 + t)) := by
+      simp [fillMatrix, hpi, hpj]
+    have hBpj : fillMatrix A R i j k z t p j =
+        -(algebraMap ℝ K (R p / (1 + t)) * algebraMap ℝ K t) := by
+      simp [fillMatrix, hpi, hpj, hij.symm]
+    rw [hBpi, hBpj, Pi.single_eq_of_ne hpi, Pi.single_eq_of_ne hpj]
+    ring
 
 /-- **Sharpness of Brauer's theorem with prescribed row sums** (Varga–Krautstengl): if `n` has at
 least three elements, `A.brauerSet` is exactly the set of eigenvalues of the matrices `B` with the
