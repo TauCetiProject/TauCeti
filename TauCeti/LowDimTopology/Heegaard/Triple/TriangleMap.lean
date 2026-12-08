@@ -57,16 +57,18 @@ Otherwise the counts may be infinite, and the coefficients are `0` by the conven
 **Gradings.** For Maslov gradings of the three diagrams, a counted domain `D` contributes the term
 `U ^ n_z(D) w` of degree `gr(w) - 2 n_z(D)` to the image of `x ⊗ y`, so that the map has degree
 `gr(w) - 2 n_z(D) - gr(x) - gr(y)` on it, its grading shift
-(`TauCeti.HeegaardTripleRegionSystem.gradingShift`). For two counted domains whose corners are
-joined by disk domains `D₁`, `D₂`, `D₃` with matching basepoint multiplicities, these degrees agree
-when every triply periodic domain is a sum of doubly periodic domains
-(`sub_sub_eq_of_hatTriangleCoefficient_ne_zero` and
-`sub_sub_eq_of_coeff_minusTriangleCoefficient_ne_zero`): the triangle maps are homogeneous.
+(`TauCeti.HeegaardTripleRegionSystem.gradingShift`). When every triply periodic domain is a sum
+of doubly periodic domains, these degrees agree for two counted domains whose corners are joined
+by disk domains `D₁`, `D₂`, `D₃`: for the hat map when the multiplicities of `D₁ + D₂ + D₃` vanish
+at every basepoint (`sub_sub_eq_of_hatTriangleCoefficient_ne_zero`), and for the minus map of a
+singly pointed triple, at terms `U ^ k w` and `U ^ k' w'`, when the total basepoint multiplicity of
+`D₁ + D₂ + D₃` is `k - k'` (`sub_sub_eq_of_coeff_minusTriangleCoefficient_ne_zero`). In this sense
+the triangle maps are homogeneous.
 
 As for the differentials, these are counts of domains, not of holomorphic triangles. They agree
-with the holomorphic counts only for triples in which every counted domain carries exactly one
-holomorphic triangle, as for the small triangles of the push-off triple; neither that condition
-nor the agreement is formalized here, and neither is the statement that the maps are chain maps.
+with the holomorphic counts when, for instance, every counted domain carries exactly one
+holomorphic triangle (as for the small triangles of the push-off triple); no such agreement is
+formalized here, and neither is the statement that the maps are chain maps.
 
 ## Main definitions
 
@@ -299,26 +301,20 @@ variable {χ : Region → ℤ}
 theorem hatTriangleMap_single_single_apply (x : T.alphaBeta.Generator)
     (y : T.betaGamma.Generator) (w : T.alphaGamma.Generator) (a b : ZMod 2) :
     T.hatTriangleMap χ (Finsupp.single x a) (Finsupp.single y b) w =
-      a * b * T.hatTriangleCoefficient χ x y w := by
-  rw [hatTriangleMap_def, Finsupp.linearCombination_single, LinearMap.smul_apply,
-    Finsupp.smul_apply, Finsupp.linearCombination_equivFunOnFinite_symm_single_apply, smul_eq_mul,
-    mul_assoc]
+      a * b * T.hatTriangleCoefficient χ x y w :=
+  Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_single_single_apply _ x y w a b
 
 /-- The coefficient of `w` in the image of a pair of chains under the hat triangle map. -/
 theorem hatTriangleMap_apply (c : T.alphaBeta.Generator →₀ ZMod 2)
     (d : T.betaGamma.Generator →₀ ZMod 2) (w : T.alphaGamma.Generator) :
     T.hatTriangleMap χ c d w =
-      c.sum fun x a => d.sum fun y b => a * b * T.hatTriangleCoefficient χ x y w := by
-  simp [hatTriangleMap_def, Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum, mul_assoc]
+      c.sum fun x a => d.sum fun y b => a * b * T.hatTriangleCoefficient χ x y w :=
+  Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_apply _ c d w
 
 /-- The hat triangle map vanishes exactly when all of its coefficients vanish. -/
 theorem hatTriangleMap_eq_zero_iff :
-    T.hatTriangleMap χ = 0 ↔ ∀ x y w, T.hatTriangleCoefficient χ x y w = 0 := by
-  refine ⟨fun h x y w => ?_, fun h => ?_⟩
-  · simpa using DFunLike.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun h
-      (Finsupp.single x 1)) (Finsupp.single y 1)) w
-  · ext x y w
-    simp [h]
+    T.hatTriangleMap χ = 0 ↔ ∀ x y w, T.hatTriangleCoefficient χ x y w = 0 :=
+  Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_eq_zero_iff
 
 end Map
 
@@ -432,27 +428,20 @@ variable {χ : Region → ℤ}
 theorem minusTriangleMap_single_single_apply (x : T.alphaBeta.Generator)
     (y : T.betaGamma.Generator) (w : T.alphaGamma.Generator) (a b : (ZMod 2)[X]) :
     T.minusTriangleMap χ (Finsupp.single x a) (Finsupp.single y b) w =
-      a * b * T.minusTriangleCoefficient χ x y w := by
-  rw [minusTriangleMap_def, Finsupp.linearCombination_single, LinearMap.smul_apply,
-    Finsupp.smul_apply, Finsupp.linearCombination_equivFunOnFinite_symm_single_apply, smul_eq_mul,
-    mul_assoc]
+      a * b * T.minusTriangleCoefficient χ x y w :=
+  Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_single_single_apply _ x y w a b
 
 /-- The coefficient of `w` in the image of a pair of chains under the minus triangle map. -/
 theorem minusTriangleMap_apply (c : T.alphaBeta.Generator →₀ (ZMod 2)[X])
     (d : T.betaGamma.Generator →₀ (ZMod 2)[X]) (w : T.alphaGamma.Generator) :
     T.minusTriangleMap χ c d w =
-      c.sum fun x a => d.sum fun y b => a * b * T.minusTriangleCoefficient χ x y w := by
-  simp [minusTriangleMap_def, Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum,
-    mul_assoc]
+      c.sum fun x a => d.sum fun y b => a * b * T.minusTriangleCoefficient χ x y w :=
+  Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_apply _ c d w
 
 /-- The minus triangle map vanishes exactly when all of its coefficients vanish. -/
 theorem minusTriangleMap_eq_zero_iff :
-    T.minusTriangleMap χ = 0 ↔ ∀ x y w, T.minusTriangleCoefficient χ x y w = 0 := by
-  refine ⟨fun h x y w => ?_, fun h => ?_⟩
-  · simpa using DFunLike.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun h
-      (Finsupp.single x 1)) (Finsupp.single y 1)) w
-  · ext x y w
-    simp [h]
+    T.minusTriangleMap χ = 0 ↔ ∀ x y w, T.minusTriangleCoefficient χ x y w = 0 :=
+  Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_eq_zero_iff
 
 /-- **Setting `U = 0` gives the hat triangle map.** When the counts are finite, reducing the
 coefficients of chains modulo `U` (taking constant coefficients) intertwines the minus triangle map
@@ -517,21 +506,21 @@ private theorem sum_add_add_add_apply_basepoint (D₁ D₂ E' D₃ : Region → 
 triply periodic domain is a sum of doubly periodic domains, two nonzero coefficients of the hat
 triangle map, on `x ⊗ y` at `w` and on `x' ⊗ y'` at `w'`, have the same degree
 `gr(w) - gr(x) - gr(y)`, provided the corners are joined by disk domains `D₁` from `x` to `x'`, `D₂`
-from `y` to `y'` and `D₃` from `w'` to `w` with multiplicity zero at every basepoint. -/
+from `y` to `y'` and `D₃` from `w'` to `w` whose multiplicities add up to zero at every
+basepoint. -/
 theorem sub_sub_eq_of_hatTriangleCoefficient_ne_zero
     (hle : T.triplyPeriodicDomains ≤ T.doublyPeriodicDomains)
     (hAB : T.IsAlphaBetaMaslovGrading χ grAB) (hBC : T.IsBetaGammaMaslovGrading χ grBC)
     (hAC : T.IsAlphaGammaMaslovGrading χ grAC) (h : T.hatTriangleCoefficient χ x y w ≠ 0)
     (h' : T.hatTriangleCoefficient χ x' y' w' ≠ 0) (hD₁ : T.IsAlphaBetaDomainBetween x x' D₁)
     (hD₂ : T.IsBetaGammaDomainBetween y y' D₂) (hD₃ : T.IsAlphaGammaDomainBetween w' w D₃)
-    (hz₁ : ∀ z, D₁ (T.basepoint z) = 0) (hz₂ : ∀ z, D₂ (T.basepoint z) = 0)
-    (hz₃ : ∀ z, D₃ (T.basepoint z) = 0) :
+    (hz : ∀ z, D₁ (T.basepoint z) + D₂ (T.basepoint z) + D₃ (T.basepoint z) = 0) :
     grAC w - grAB x - grBC y = grAC w' - grAB x' - grBC y' := by
   obtain ⟨E, hE, hzE, -, hμ⟩ := nonempty_hatTriangleDomains_of_hatTriangleCoefficient_ne_zero h
   obtain ⟨E', hE', hzE', -, hμ'⟩ :=
     nonempty_hatTriangleDomains_of_hatTriangleCoefficient_ne_zero h'
   have := hE.sub_sub_eq_of_triplyPeriodicDomains_le hle hAB hBC hAC hE' hD₁ hD₂ hD₃
-    (fun z => by simp [hz₁ z, hz₂ z, hz₃ z, hzE z, hzE' z]) hμ hμ'
+    (fun z => by simp only [Pi.add_apply, hzE z, hzE' z]; linarith [hz z]) hμ hμ'
   simpa [hzE, hzE'] using this
 
 /-- **Homogeneity of the minus triangle map.** For Maslov gradings of the three diagrams, when

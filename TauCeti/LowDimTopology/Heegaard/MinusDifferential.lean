@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
+import TauCeti.Algebra.Polynomial.Coeff.Finsum
 
 /-!
 # The combinatorial minus, infinity and plus differentials of a Heegaard diagram
@@ -274,16 +275,8 @@ theorem minusCoefficient_eq_sum (hfin : (H.minusDomains χ x y).Finite) :
 two, of counted domains from `x` to `y` with total multiplicity `k` at the basepoints. -/
 theorem coeff_minusCoefficient (hfin : (H.minusDomains χ x y).Finite) (k : ℕ) :
     (H.minusCoefficient χ x y).coeff k =
-      {D ∈ H.minusDomains χ x y | ∑ z, D (H.basepoint z) = k}.ncard := by
-  rw [minusCoefficient_eq_sum hfin, finsetSum_coeff]
-  simp only [coeff_X_pow, Finset.sum_boole]
-  rw [← Set.ncard_coe_finset]
-  congr 2
-  ext D
-  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  refine and_congr_right fun hD => ?_
-  have h := sum_basepoint_nonneg_of_mem_minusDomains hD
-  omega
+      {D ∈ H.minusDomains χ x y | ∑ z, D (H.basepoint z) = k}.ncard :=
+  coeff_finsum_mem_X_pow_toNat hfin _ (fun _ hD => sum_basepoint_nonneg_of_mem_minusDomains hD) k
 
 /-- The constant coefficient of the minus coefficient is the hat coefficient: the counted domains
 with multiplicity zero at the basepoints are those counted by the hat differential. -/
@@ -300,8 +293,7 @@ theorem coeff_zero_minusCoefficient (hfin : (H.minusDomains χ x y).Finite) :
 /-- When infinitely many domains are counted, the minus coefficient is `0`. -/
 theorem minusCoefficient_eq_zero_of_infinite (h : (H.minusDomains χ x y).Infinite) :
     H.minusCoefficient χ x y = 0 :=
-  finsum_mem_eq_zero_of_infinite <| by
-    rwa [Set.inter_eq_left.mpr fun _ _ => Function.mem_support.mpr (monic_X_pow _).ne_zero]
+  finsum_mem_X_pow_eq_zero_of_infinite h _
 
 /-- The minus coefficient vanishes when no domain is counted. -/
 theorem minusCoefficient_eq_zero_of_minusDomains_eq_empty (h : H.minusDomains χ x y = ∅) :
