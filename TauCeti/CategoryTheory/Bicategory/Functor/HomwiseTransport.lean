@@ -111,7 +111,7 @@ private lemma homwiseTransportCoherence :
     simp only [← Category.assoc, hn]
     simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc] <;>
       simp only [← comp_whiskerRight_assoc, he] <;>
-      simp only [comp_whiskerRight, Category.assoc, ← whisker_exchange_assoc]
+      simp only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc]
   · intro a b c f g g' η
     have hn := (e a c).inv.naturality (f ◁ η)
     have he := (e b c).hom.naturality η
@@ -143,8 +143,9 @@ private lemma homwiseTransportCoherence :
     simp only [whisker_exchange_assoc ((e a c).inv.app (f ≫ g)) ((e c d).hom.app h)]
     simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app, id_whiskerRight,
       Category.id_comp]
-    simp only [whisker_exchange_assoc, associator_naturality_left_assoc,
-      associator_naturality_middle_assoc, associator_naturality_right]
+    simp only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc,
+      associator_naturality_left_assoc, associator_naturality_middle_assoc,
+      associator_naturality_right]
 
 /-- Left naturality of the transported compositor. -/
 @[reassoc]
