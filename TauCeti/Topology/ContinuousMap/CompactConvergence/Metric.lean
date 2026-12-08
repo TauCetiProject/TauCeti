@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.UniformSpace.CompactConvergence
+public import TauCeti.Topology.Compactness.SigmaCompact
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecificLimits.HalfPowSucc
@@ -66,10 +67,6 @@ variable {X β : Type*} [TopologicalSpace X] [PseudoMetricSpace β] (K : Compact
 
 /-! ### Sup-distances on the stages -/
 
-/-- The stages of a compact exhaustion are compact spaces. -/
-private local instance compactSpace_stage (n : ℕ) : CompactSpace (K n) :=
-  isCompact_iff_compactSpace.mp (K.isCompact n)
-
 /-- The sup-distance `sup_{x ∈ K n} dist (f x) (g x)` of two continuous maps on the stage `K n`
 of a compact exhaustion; it is `0` when `K n` is empty. -/
 noncomputable def stageDist (n : ℕ) (f g : C(X, β)) : ℝ :=
@@ -77,7 +74,7 @@ noncomputable def stageDist (n : ℕ) (f g : C(X, β)) : ℝ :=
 
 /-- The sup-distance on a stage is the distance of the restrictions in Mathlib's sup metric on
 continuous maps from the compact stage. -/
-theorem stageDist_eq_dist_restrict (n : ℕ) [CompactSpace (K n)] (f g : C(X, β)) :
+theorem stageDist_eq_dist_restrict (n : ℕ) (f g : C(X, β)) :
     K.stageDist n f g = dist (f.restrict (K n)) (g.restrict (K n)) := by
   simp only [stageDist, ContinuousMap.dist_eq_iSup, ContinuousMap.restrict_apply]
 
@@ -186,8 +183,7 @@ theorem compactConvergenceDist_triangle :
   gcongr
   calc K.stageDist n f h / (1 + K.stageDist n f h)
       ≤ (K.stageDist n f g + K.stageDist n g h) / (1 + (K.stageDist n f g + K.stageDist n g h)) :=
-        (TauCeti.div_one_add_le_div_one_add_iff stageDist_nonneg
-          (add_nonneg stageDist_nonneg stageDist_nonneg)).mpr stageDist_triangle
+        TauCeti.div_one_add_mono stageDist_nonneg stageDist_triangle
     _ ≤ _ := TauCeti.div_one_add_add_le stageDist_nonneg stageDist_nonneg
 
 /-- Each term of the series is bounded by the comparison distance. -/
@@ -231,7 +227,8 @@ theorem compactConvergenceDist_le_of_forall_dist_le {N : ℕ} {δ : ℝ} (hδ : 
           exact (TauCeti.div_one_add_le_self stageDist_nonneg).trans hs
     _ = δ + 2⁻¹ ^ N := by
         rw [hhead.summable.tsum_add (htail.mul_left _), hhead.tsum_eq, tsum_mul_left,
-          tsum_geometric_inv_two_ge, ← mul_assoc, inv_mul_cancel₀ two_ne_zero, one_mul]
+          tsum_geometric_inv_two_ge]
+        ring
 
 /-- The comparison distance vanishes exactly when the maps agree up to distance zero at every
 point; this uses that the stages cover `X`. -/

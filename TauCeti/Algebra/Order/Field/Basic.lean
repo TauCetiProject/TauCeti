@@ -73,8 +73,8 @@ elements the sum `1 + ∑ i ∈ s, (x i)⁻¹` is positive and bounds each recip
 Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 ≤ A`, and for
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
-zero only at `0`; in a linearly ordered field it also reflects the order on `[0, ∞)`
-(`TauCeti.div_one_add_le_div_one_add_iff`), is at most `t`, and is comparable to `min 1 t`:
+zero only at `0`; in a linearly ordered field it also reflects the strict order on `[0, ∞)`
+(`TauCeti.div_one_add_lt_div_one_add_iff`), is at most `t`, and is comparable to `min 1 t`:
 `min 1 t / 2 ≤ t / (1 + t) ≤ min 1 t`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between
 `0` and `w` when `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
 Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
@@ -592,18 +592,13 @@ theorem div_one_add_eq_zero_iff {α : Type*} [Semifield α] [LinearOrder α] [Is
     {t : α} (ht : 0 ≤ t) : t / (1 + t) = 0 ↔ t = 0 :=
   div_eq_zero_iff.trans (or_iff_left (add_pos_of_pos_of_nonneg zero_lt_one ht).ne')
 
-/-- On `[0, ∞)`, the bounded-metric gauge `t ↦ t / (1 + t)` is monotone and reflects the order. -/
-theorem div_one_add_le_div_one_add_iff {α : Type*} [Field α] [LinearOrder α]
-    [IsStrictOrderedRing α] {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    a / (1 + a) ≤ b / (1 + b) ↔ a ≤ b := by
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  constructor <;> intro h <;> linarith
-
-/-- On `[0, ∞)`, the bounded-metric gauge `t ↦ t / (1 + t)` is strictly monotone. -/
+/-- On `[0, ∞)`, the bounded-metric gauge `t ↦ t / (1 + t)` is strictly monotone and reflects
+the strict order. -/
 theorem div_one_add_lt_div_one_add_iff {α : Type*} [Field α] [LinearOrder α]
     [IsStrictOrderedRing α] {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     a / (1 + a) < b / (1 + b) ↔ a < b := by
-  simp only [← not_le, div_one_add_le_div_one_add_iff hb ha]
+  rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+  constructor <;> intro h <;> linarith
 
 /-- For `0 ≤ t`, the bounded-metric gauge `t / (1 + t)` is at most `t`. -/
 theorem div_one_add_le_self {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
