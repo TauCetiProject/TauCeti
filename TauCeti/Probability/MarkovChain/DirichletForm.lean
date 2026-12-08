@@ -95,6 +95,14 @@ def dirichletForm (κ : Kernel S S) (π : Measure S) (f : S → ℝ) : ℝ :=
 theorem dirichletForm_def (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
     κ.dirichletForm π f = (∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) / 2 := (rfl)
 
+/-- The conductance-weighted sum of squared increments is twice the Dirichlet form. -/
+theorem sum_sum_mul_sub_sq_eq_two_mul_dirichletForm
+    (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * (f x - f y) ^ 2 =
+      2 * κ.dirichletForm π f := by
+  rw [dirichletForm_def, mul_div_cancel₀ _ two_ne_zero]
+  exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+
 variable (κ : Kernel S S) (π : Measure S) (f : S → ℝ)
 
 /-- The Dirichlet form is nonnegative. -/

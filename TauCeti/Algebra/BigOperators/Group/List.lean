@@ -44,6 +44,8 @@ In a commutative group, the quotients of consecutive entries of a list `a :: l` 
 end point `b` telescope: their product is `b / a` (`List.prod_zipWith_div_append_singleton_cons`).
 Additively, the differences of consecutive entries sum to `b - a`
 (`List.sum_zipWith_sub_append_singleton_cons`).
+For a function along a nonempty list, `List.prod_consecutivePairs_div_eq_div` and
+`List.sum_consecutivePairs_sub_eq_sub` telescope between its `head?` and `getLast?` endpoints.
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
@@ -77,6 +79,8 @@ and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` teles
 * `List.prod_zipWith_div_append_singleton_cons`, `List.sum_zipWith_sub_append_singleton_cons`:
   the quotients (differences) of consecutive entries of `a :: l`, closed up by `b`, have product
   `b / a` (sum `b - a`).
+* `List.prod_consecutivePairs_div_eq_div`, `List.sum_consecutivePairs_sub_eq_sub`: function
+  quotients (differences) along consecutive pairs telescope between the list's endpoints.
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
 * `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
@@ -272,42 +276,30 @@ theorem prod_zipWith_div_append_singleton_cons (a b : G) (l : List G) :
   | cons c l ih =>
     rw [cons_append, zipWith_cons_cons, prod_cons, ih c, mul_comm, div_mul_div_cancel]
 
-end Telescope
-
-/-- The differences of the values of a function along consecutive pairs telescope to the
-difference between its values at the last and first entries. -/
-theorem sum_consecutivePairs_sub_eq_sub {α A : Type*} [AddCommGroup A] (f : α → A)
+/-- The quotients of a function's values along consecutive pairs telescope to the quotient
+of its values at the last and first entries. -/
+@[to_additive
+  /-- The differences of a function's values along consecutive pairs telescope to the difference
+  between its values at the last and first entries. -/]
+theorem prod_consecutivePairs_div_eq_div {α : Type*} (f : α → G)
     {l : List α} {a b : α} (ha : l.head? = some a) (hb : l.getLast? = some b) :
-    (l.consecutivePairs.map (fun e => f e.2 - f e.1)).sum = f b - f a := by
-  obtain ⟨t, rfl⟩ := head?_eq_some_iff.mp ha
-  obtain ⟨s, hs⟩ := getLast?_eq_some_iff.mp hb
-  cases s with
-  | nil =>
-    have hab : a = b := (List.cons.inj hs).1
-    have ht : t = [] := (List.cons.inj hs).2
-    simp [ht, hab, consecutivePairs]
-  | cons c m =>
-    have ht : t = m ++ [b] := (List.cons.inj hs).2
-    subst t
-    rw [consecutivePairs, tail_cons, zip_eq_zipWith]
-    -- After the zip equation, the pair constructor's projections reduce to their arguments.
-    change ((zipWith Prod.mk (a :: (m ++ [b])) (m ++ [b])).map
-      (fun e => f e.2 - f e.1)).sum = f b - f a
-    rw [map_zipWith, ← zipWith_map (f := fun x y : A => y - x) (g := f) (h := f),
-      map_cons, map_append, map_singleton]
-    have hzip : zipWith (fun x y : A => y - x) (f a :: (m.map f ++ [f b]))
-        (m.map f ++ [f b]) =
-        zipWith (fun x y : A => y - x) (f a :: m.map f) (m.map f ++ [f b]) := by
-      simpa only [cons_append, append_nil, zipWith_nil] using
-        (zipWith_append (f := fun x y : A => y - x)
-          (l₁ := f a :: m.map f) (l₁' := [f b])
-          (l₂ := m.map f ++ [f b]) (l₂' := []) (by simp))
-    rw [hzip]
-    -- The adjacent difference is definitionally subtraction with its arguments flipped.
-    change (zipWith (flip (· - ·)) (f a :: m.map f)
-      (m.map f ++ [f b])).sum = f b - f a
-    rw [zipWith_flip]
-    exact sum_zipWith_sub_append_singleton_cons (f a) (f b) (m.map f)
+    (l.consecutivePairs.map (fun e => f e.2 / f e.1)).prod = f b / f a := by
+  induction l generalizing a with
+  | nil => simp at ha
+  | cons c t ih =>
+    have hca : c = a := by simpa using ha
+    subst a
+    cases t with
+    | nil =>
+      have hcb : c = b := by simpa using hb
+      simp [consecutivePairs, hcb]
+    | cons d t =>
+      have htail : (d :: t).getLast? = some b := by simpa using hb
+      have hstep : (c :: d :: t).consecutivePairs = (c, d) :: (d :: t).consecutivePairs := rfl
+      rw [hstep, map_cons, prod_cons,
+        ih rfl htail, mul_comm, div_mul_div_cancel]
+
+end Telescope
 
 section OfFn
 

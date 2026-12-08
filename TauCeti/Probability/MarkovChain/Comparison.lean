@@ -19,6 +19,10 @@ Its load weights each path contribution by the target pair's conductance and the
 counts every passage through an edge, and multiplies by the number of transitions in the path.
 Repeated passages are counted with multiplicity. Singleton paths have length zero.
 
+`dirichletForm_le_of_edgeLoad_le` bounds the target Dirichlet form by `B` times the source
+form when an admissible flow has load at most `B` times each positive source conductance
+between distinct states.
+
 The definitions require no Markov, stationarity, reversibility, or probability hypotheses.
 
 ## References
@@ -73,6 +77,14 @@ theorem not_isChainPath_nil (κ : Kernel S S) (π : Measure S) (x y : S) :
 theorem isChainPath_singleton (κ : Kernel S S) (π : Measure S) (x y z : S) :
     IsChainPath κ π x y [z] ↔ z = x ∧ z = y := by
   simp [isChainPath_iff]
+
+/-- A path with at least two vertices consists of its first transition and an admissible tail. -/
+@[simp]
+theorem isChainPath_cons_cons (κ : Kernel S S) (π : Measure S) (x z u v : S)
+    (t : List S) :
+    IsChainPath κ π x z (u :: v :: t) ↔ u = x ∧
+      0 < π.real {u} * (κ u).real {v} ∧ IsChainPath κ π v z (v :: t) := by
+  simp [isChainPath_iff, List.isChain_cons_cons, and_assoc, and_left_comm]
 
 /-- A singleton is a path from its vertex to itself, with no transition conditions. -/
 theorem IsChainPath.singleton (κ : Kernel S S) (π : Measure S) (x : S) :
@@ -146,32 +158,35 @@ noncomputable def edgeLoad [Fintype S] (κ' : Kernel S S) (π' : Measure S)
     (ν x y).sum (fun l r =>
       r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ))
 
-open Classical in
 /-- The length-weighted edge-load formula, with every repeated traversal counted. -/
-theorem edgeLoad_def [Fintype S] (κ' : Kernel S S) (π' : Measure S)
+theorem edgeLoad_def [Fintype S] [DecidableEq S] (κ' : Kernel S S) (π' : Measure S)
     (ν : S → S → List S →₀ ℝ) (z w : S) :
     edgeLoad κ' π' ν z w = ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
       (ν x y).sum (fun l r =>
         r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ)) := by
-  classical
-  rfl
+  unfold edgeLoad
+  congr!
 
-open Classical in
-/-- The load of a unit-mass single-path flow is the sum of its weighted traversal counts. -/
-theorem edgeLoad_single [Fintype S] (κ' : Kernel S S) (π' : Measure S)
+/-- The load of a unit-mass single-path flow sums each traversal count times the target
+conductance times the chosen path's number of transitions. -/
+theorem edgeLoad_single [Fintype S] [DecidableEq S] (κ' : Kernel S S) (π' : Measure S)
     (paths : S → S → List S) (z w : S) :
     edgeLoad κ' π' (fun x y => Finsupp.single (paths x y) 1) z w =
       ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
         ((paths x y).consecutivePairs.count (z, w) : ℝ) *
           ((paths x y).consecutivePairs.length : ℝ) := by
-  classical
   simp [edgeLoad_def, mul_assoc]
 
 /-- Zero routing has zero load on every edge, without restrictions on the target data. -/
 @[simp]
 theorem edgeLoad_zero [Fintype S] (κ' : Kernel S S) (π' : Measure S) (z w : S) :
     edgeLoad κ' π' (fun _ _ => 0) z w = 0 := by
+  classical
   simp [edgeLoad_def]
+
+private theorem conductance_eq_zero_or_pos (κ : Kernel S S) (π : Measure S) (x y : S) :
+    0 = π.real {x} * (κ x).real {y} ∨ 0 < π.real {x} * (κ x).real {y} :=
+  (mul_nonneg measureReal_nonneg measureReal_nonneg).eq_or_lt
 
 section Finite
 
@@ -185,9 +200,9 @@ theorem edgeLoad_nonneg {κ' : Kernel S S} {π' : Measure S}
       ∀ l ∈ (ν x y).support, 0 ≤ ν x y l) (z w : S) :
     0 ≤ edgeLoad κ' π' ν z w := by
   classical
-  unfold edgeLoad
+  rw [edgeLoad_def]
   refine Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => ?_
-  rcases (show 0 ≤ π'.real {x} * (κ' x).real {y} by positivity).eq_or_lt with hxy | hpos
+  rcases conductance_eq_zero_or_pos κ' π' x y with hxy | hpos
   · simp [← hxy]
   · apply mul_nonneg hpos.le
     exact Finsupp.sum_nonneg fun l hl => mul_nonneg
@@ -203,9 +218,9 @@ theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S}
     {z w : S}
     (hzw : π.real {z} * (κ z).real {w} = 0) : edgeLoad κ' π' ν z w = 0 := by
   classical
-  unfold edgeLoad
+  rw [edgeLoad_def]
   refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
-  rcases (show 0 ≤ π'.real {x} * (κ' x).real {y} by positivity).eq_or_lt with hxy | hpos
+  rcases conductance_eq_zero_or_pos κ' π' x y with hxy | hpos
   · simp [← hxy]
   · have hsum : (ν x y).sum (fun l r =>
         r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ)) = 0 := by
@@ -278,7 +293,7 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
         ∑ e : S × S, ∑ e' : S × S, F e.1 e.2 e'.1 e'.2 := by
       simp only [Fintype.sum_prod_type]
     _ = ∑ e' : S × S, ∑ e : S × S, F e.1 e.2 e'.1 e'.2 := Finset.sum_comm
-    _ = _ := by simp only [Fintype.sum_prod_type, F, edgeLoad, Finset.mul_sum]
+    _ = _ := by simp only [Fintype.sum_prod_type, F, edgeLoad_def, Finset.mul_sum]
 
 /-- **Comparison by paths.** An admissible flow whose load is at most `B` times each positive
 source conductance between distinct states bounds the target Dirichlet form by `B` times the
@@ -292,15 +307,14 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   classical
   have hbound (z w : S) (hne : z ≠ w) : edgeLoad κ' π' ν z w ≤
       B * (π.real {z} * (κ z).real {w}) := by
-    rcases (show 0 ≤ π.real {z} * (κ z).real {w} by positivity).eq_or_lt with hzw | hpos
-    · rw [edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero
-        (fun _ _ hxy _ hl => (hν.isChainPath hxy hl).isChain) hzw.symm, ← hzw, mul_zero]
+    rcases conductance_eq_zero_or_pos κ π z w with hzw | hpos
+    · rw [hν.edgeLoad_eq_zero_of_conductance_eq_zero hzw.symm, ← hzw, mul_zero]
     · exact hB z w hne hpos
   have hroute : (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} * (f y - f x) ^ 2) ≤
       ∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w := by
     rw [← sum_path_energy_eq]
     refine Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_
-    rcases (show 0 ≤ π'.real {x} * (κ' x).real {y} by positivity).eq_or_lt with hxy | hpos
+    rcases conductance_eq_zero_or_pos κ' π' x y with hxy | hpos
     · simp [← hxy]
     · have hpathbound := List.sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum f
         (fun _ hl => ⟨(hν.isChainPath hpos hl).head?_eq,
@@ -309,11 +323,8 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have henergy (κ₀ : Kernel S S) (π₀ : Measure S) :
       (∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f y - f x) ^ 2) =
         2 * κ₀.dirichletForm π₀ f := by
-    calc
-      _ = ∑ x, ∑ y, (f x - f y) ^ 2 * π₀.real {x} * (κ₀ x).real {y} := by
-        refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-        ring
-      _ = _ := by rw [dirichletForm_def]; ring
+    simpa only [sq_sub_comm] using
+      sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ₀ π₀ f
   have hload : (∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w) ≤
       B * (∑ z, ∑ w, π.real {z} * (κ z).real {w} * (f w - f z) ^ 2) := by
     simp only [Finset.mul_sum]
