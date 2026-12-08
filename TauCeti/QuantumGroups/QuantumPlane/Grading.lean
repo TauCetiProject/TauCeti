@@ -50,7 +50,8 @@ def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmod
 @[simp]
 theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
     (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
-  simp [homogeneousBasis, Finset.Nat.antidiagonalEquivFin, basis_apply]
+  rw [homogeneousBasis, Module.Basis.reindex_apply, Module.Basis.coe_span_apply]
+  exact basis_apply q (j : ℕ) (n - j)
 
 /-- Multiplication of homogeneous elements adds their total degrees. -/
 theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
@@ -66,7 +67,8 @@ theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
       apply Submodule.smul_mem
       have hjk' := Finset.mem_antidiagonal.mp hjk
       have hst' := Finset.mem_antidiagonal.mp hst
-      convert basis_mem_homogeneousSubmodule q (j + s) (k + t) using 1 <;> congr 1 <;> omega
+      have hsum : (j + s) + (k + t) = n + m := by omega
+      simpa only [hsum] using basis_mem_homogeneousSubmodule q (j + s) (k + t)
     | zero => simp
     | add b c _ _ hb hc =>
       rw [mul_add]
@@ -98,7 +100,10 @@ private theorem homogeneousDecompose_comp_subtype (n : ℕ) :
       DirectSum.lof R ℕ (fun n => homogeneousSubmodule q n) n := by
   apply (homogeneousBasis q n).ext
   intro j
-  rw [LinearMap.comp_apply, coe_homogeneousBasis, ← basis_apply, homogeneousDecompose_basis]
+  rw [LinearMap.comp_apply]
+  change homogeneousDecompose q (homogeneousBasis q n j : QuantumPlane q) =
+    DirectSum.of (fun n => homogeneousSubmodule q n) n (homogeneousBasis q n j)
+  rw [coe_homogeneousBasis, ← basis_apply, homogeneousDecompose_basis]
   have hj : (j : ℕ) + (n - j) = n := Nat.add_sub_of_le (Nat.le_of_lt_succ j.isLt)
   simp only [hj, DirectSum.lof_eq_of]
   congr 1
@@ -119,16 +124,23 @@ private theorem homogeneousDecompose_rightInverse :
   intro n
   apply LinearMap.ext
   intro x
+  have h := DFunLike.congr_fun (homogeneousDecompose_comp_subtype q n) x
+  change homogeneousDecompose q (x : QuantumPlane q) =
+    DirectSum.lof R ℕ (fun n => homogeneousSubmodule q n) n x at h
   simpa only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply] using
-    DFunLike.congr_fun (homogeneousDecompose_comp_subtype q n) x
+    h
 
 /-- The quantum plane is graded by total degree, with finite monomial bases in each degree. -/
 instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
   one_mem := by
     simpa only [zero_add, basis_zero_zero] using basis_mem_homogeneousSubmodule q 0 0
-  mul_mem := mul_mem_homogeneousSubmodule q
+  mul_mem := by
+    intro n m a b ha hb
+    exact mul_mem_homogeneousSubmodule q ha hb
   toDecomposition := DirectSum.Decomposition.ofLinearMap (homogeneousSubmodule q)
-    (homogeneousDecompose q) (homogeneousDecompose_leftInverse q)
-    (homogeneousDecompose_rightInverse q)
+    ((basis q).constr R fun p => DirectSum.of (fun n => homogeneousSubmodule q n)
+      (p.1 + p.2) ⟨basis q p, basis_mem_homogeneousSubmodule q p.1 p.2⟩)
+    (by exact homogeneousDecompose_leftInverse q)
+    (by exact homogeneousDecompose_rightInverse q)
 
 end TauCeti.QuantumPlane
