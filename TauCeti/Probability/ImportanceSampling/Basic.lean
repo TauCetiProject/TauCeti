@@ -35,6 +35,9 @@ written `p.withDensity (‖f ·‖ₑ) ≪ q`. It is weaker than `p ≪ q`. Unde
 * `TauCeti.variance_isEstimator`: for pairwise independent samples and `f w ∈ L²(q)`, the
   estimate has variance `(∫ f² w dp - (∫ f dp)²) / n`.
 
+Without any support condition, the estimate is additive in `f` (`TauCeti.isEstimator_add`) and
+has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`).
+
 `TauCeti.variance_mul_isWeight_le_of_le` bounds the variance of the weighted integrand in terms
 of an upper bound on the weight. A defensive mixture dominates a positive multiple of
 the target, so `TauCeti.isWeight_le_inv_of_smul_le` bounds the weight by the reciprocal of the
@@ -115,6 +118,11 @@ theorem isEstimator_zero (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω →
   ext ω
   simp [isEstimator_def]
 
+/-- The importance sampling estimate is additive in the integrand. -/
+theorem isEstimator_add (p q : Measure α) (f g : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    isEstimator p q (f + g) X n ω = isEstimator p q f X n ω + isEstimator p q g X n ω := by
+  simp only [isEstimator_def, Pi.add_apply, add_mul, sum_add_distrib, mul_add]
+
 /-- The importance sampling estimate is measurable when `f` and the samples are. -/
 @[fun_prop]
 theorem measurable_isEstimator (hf : Measurable f) {X : ℕ → Ω → α} (hX : ∀ i, Measurable (X i))
@@ -153,6 +161,40 @@ theorem integrable_isEstimator [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω 
   have hfw := integrable_mul_isWeight (q := q) hf
   unfold isEstimator
   exact (integrable_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hfw).const_mul _
+
+/-- If `f` is integrable for the target `p`, the importance sampling estimate from samples of law
+`q` has mean absolute value at most `∫ |f| dp`. Neither independence nor a support condition is
+needed. -/
+theorem integral_abs_isEstimator_le [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω → α}
+    (hX : ∀ i, HasLaw (X i) q P) (hf : Integrable f p) (n : ℕ) :
+    ∫ ω, |isEstimator p q f X n ω| ∂P ≤ ∫ x, |f x| ∂p := by
+  have hfw := (integrable_mul_isWeight (q := q) hf).abs
+  have hint (i : ℕ) : Integrable (fun ω ↦ |f (X i ω) * isWeight p q (X i ω)|) P :=
+    (hX i).integrable_fun_comp hfw
+  have hterm (i : ℕ) : ∫ ω, |f (X i ω) * isWeight p q (X i ω)| ∂P ≤ ∫ x, |f x| ∂p := by
+    rw [← Function.comp_def (fun x ↦ |f x * isWeight p q x|) (X i),
+      (hX i).integral_comp hfw.aestronglyMeasurable]
+    calc ∫ x, |f x * isWeight p q x| ∂q = ∫ x, |f x| ∂q.withDensity (p.rnDeriv q) := by
+          rw [integral_withDensity_rnDeriv_eq_integral_mul_isWeight]
+          simp_rw [abs_mul, abs_of_nonneg (isWeight_nonneg p q _)]
+      _ ≤ ∫ x, |f x| ∂p := integral_mono_measure (Measure.withDensity_rnDeriv_le p q)
+          (ae_of_all _ fun x ↦ abs_nonneg _) hf.abs
+  calc ∫ ω, |isEstimator p q f X n ω| ∂P
+      ≤ ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, |f (X i ω) * isWeight p q (X i ω)| ∂P := by
+        refine integral_mono_of_nonneg (ae_of_all _ fun ω ↦ abs_nonneg _)
+          ((integrable_finsetSum _ fun i _ ↦ hint i).const_mul _) (ae_of_all _ fun ω ↦ ?_)
+        dsimp only
+        rw [isEstimator_def, abs_mul, abs_of_nonneg (by positivity)]
+        gcongr
+        exact abs_sum_le_sum_abs _ _
+    _ ≤ (n : ℝ)⁻¹ * ∑ _i ∈ range n, ∫ x, |f x| ∂p := by
+        rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ hint i]
+        exact mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦ hterm i) (by positivity)
+    _ ≤ ∫ x, |f x| ∂p := by
+        rw [sum_const, card_range, nsmul_eq_mul, ← mul_assoc]
+        rcases eq_or_ne n 0 with rfl | hn
+        · simpa using integral_nonneg fun x ↦ abs_nonneg (f x)
+        · rw [inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul]
 
 /-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
 minus its integral against the singular part of `p` with respect to `q`: importance sampling
