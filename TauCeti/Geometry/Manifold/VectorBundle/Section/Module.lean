@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Topology.VectorBundle.Pullback
@@ -40,6 +41,9 @@ a `𝕜`-manifold form a module over the `𝕜'`-valued functions
 function action and the `𝕜'`-scalar action through constant functions, and commutes with pullback
 and restriction. For `𝕜 = ℝ` and `𝕜' = ℂ` it makes the sections of a complex bundle over a real
 manifold a module over the complex-valued functions.
+
+A `C^n` bundle map `φ : V₁ → V₂` over the identity acts on `C^n` sections linearly over the `C^n`
+functions (`ContMDiffSection.clmApplyLinearMap`).
 -/
 
 public section
@@ -438,5 +442,35 @@ instance instIsScalarTowerContMDiffMapContMDiffMapOfNormedAlgebra
     exact smul_assoc (f x) (g x) (s x)
 
 end NormedAlgebra
+
+section BundleMap
+
+variable {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {V₁ V₂ : M → Type*}
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul 𝕜 (V₂ x)]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
+
+@[simp]
+theorem clmApply_smul (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) : φ.clmApply (f • s) = f • φ.clmApply s := by
+  ext x
+  simp
+
+/-- A `C^n` bundle map `φ : V₁ → V₂` over the identity, acting on `C^n` sections linearly over the
+`C^n` functions. -/
+def clmApplyLinearMap (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    Cₛ^n⟮I; F₁, V₁⟯ →ₗ[C^n⟮I, M; 𝕜⟯] Cₛ^n⟮I; F₂, V₂⟯ where
+  toFun := φ.clmApply
+  map_add' := φ.clmApply_add
+  map_smul' := φ.clmApply_smul
+
+@[simp]
+theorem clmApplyLinearMap_apply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (s : Cₛ^n⟮I; F₁, V₁⟯) : φ.clmApplyLinearMap s = φ.clmApply s := (rfl)
+
+end BundleMap
 
 end ContMDiffSection
