@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
 # Young's convolution inequality for discrete convolution
@@ -34,8 +35,6 @@ variations of a stationary Gaussian sequence (Nourdin–Peccati, (7.3.2), p. 135
   for the convolution `a ⋆ b` along a continuous bilinear map `L`, in terms of extended norms.
 * `DiscreteConvolution.addConvolutionExists_of_summable_norm_rpow`: if `‖a ·‖ ^ p` and `‖b ·‖ ^ r`
   are summable and the target is complete, the convolution `a ⋆ b` exists at every point.
-* `TauCeti.tsum_eNorm_rpow_eq_ofReal`: for summable `‖h ·‖ ^ s`, the extended sum
-  `∑' x, ‖h x‖ₑ ^ s` is the real sum; it transfers the bounds in `ℝ≥0∞` to real sums.
 * `DiscreteConvolution.summable_norm_addConvolution_rpow` and
   `DiscreteConvolution.tsum_norm_addConvolution_rpow_le`: under the same hypotheses
   `‖(a ⋆ b) ·‖ ^ q` is summable and
@@ -47,9 +46,10 @@ In the case `1/p + 1/r = 1 + 1/q`, the inequality for `ℝ≥0∞`-valued famili
 for the lower Lebesgue convolution (`MeasureTheory.eLpNorm_lconvolution_le`) for the counting
 measure, which is invariant under
 translation and negation and is σ-finite on a countable group; for it, lower integrals are
-unconditional sums (`MeasureTheory.lintegral_count`). The convolution along `L` is bounded
-pointwise by `‖L‖` times the convolution of the norms
-(`DiscreteConvolution.enorm_addConvolution_le`).
+unconditional sums (`MeasureTheory.lintegral_count`) and `L^p` seminorms are `ℓ^p` sums
+(`MeasureTheory.eLpNorm_count_eq_tsum`). The convolution along `L` is bounded pointwise by `‖L‖`
+times the convolution of the norms (`DiscreteConvolution.enorm_addConvolution_le`). The bounds in
+`ℝ≥0∞` are transferred to real sums by `TauCeti.tsum_eNorm_rpow_eq_ofReal`.
 
 ## References
 
@@ -62,18 +62,6 @@ public section
 open scoped ENNReal DiscreteConvolution
 
 open MeasureTheory
-
-namespace TauCeti
-
-/-- If `‖h ·‖ ^ s` is summable for some `s ≥ 0`, the extended sum `∑' x, ‖h x‖ₑ ^ s` is its real
-sum viewed as an extended real. -/
-theorem tsum_eNorm_rpow_eq_ofReal {α X : Type*} [SeminormedAddCommGroup X] {h : α → X} {s : ℝ}
-    (hs : 0 ≤ s) (hh : Summable fun x ↦ ‖h x‖ ^ s) :
-    ∑' x, ‖h x‖ₑ ^ s = ENNReal.ofReal (∑' x, ‖h x‖ ^ s) := by
-  rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hh]
-  simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs]
-
-end TauCeti
 
 namespace DiscreteConvolution
 
@@ -95,8 +83,7 @@ private theorem tsum_addRingConvolution_rpow_le_of_eq (f g : G → ℝ≥0∞) {
     rw [lconvolution_def, lintegral_count, addRingConvolution_eq_tsum_neg_add]
   have hnorm (h : G → ℝ≥0∞) {s : ℝ} (hs : 0 < s) :
       eLpNorm h (ENNReal.ofReal s) Measure.count = (∑' x, h x ^ s) ^ (1 / s) := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hs) ENNReal.ofReal_ne_top
-      Measurable.of_discrete.aestronglyMeasurable, lintegral_count,
+    rw [eLpNorm_count_eq_tsum (by simpa using hs) ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal hs.le]
     simp only [eNorm_eq_self]
   have hpqr' : (ENNReal.ofReal p)⁻¹ + (ENNReal.ofReal r)⁻¹ = 1 + (ENNReal.ofReal q)⁻¹ := by
