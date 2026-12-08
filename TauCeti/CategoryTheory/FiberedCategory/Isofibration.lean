@@ -17,9 +17,9 @@ isomorphism `e : R ≅ p.obj a` in the base admits an isomorphic lift `φ : b �
 
 Isofibrations are self-dual (`p.op.IsIsofibration ↔ p.IsIsofibration`), include all fibrations
 and opfibrations (`IsFibered` and `p.op.IsFibered`), and are closed under identity, composition,
-and products. In the theory of fibered categories and equipments, being an isofibration is the exact
-condition needed to transport fibrations and fiberwise equivalences across equivalences over a base
-equivalence.
+and products. In the theory of fibered categories and equipments, isofibrations are the natural
+hypothesis under which fibrations and fiberwise equivalences transfer across equivalences over a
+base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence`).
 
 ## Main definitions and results
 

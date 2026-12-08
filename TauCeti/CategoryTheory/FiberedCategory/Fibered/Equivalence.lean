@@ -27,19 +27,20 @@ This module develops two closely related pieces of fibered-category theory:
    commuting strictly with a base equivalence `e₀ : 𝒮 ≌ 𝒯` on both functors and lifts of units
    and counits preserves and reflects strongly cartesian and strongly cocartesian morphisms,
    transports `IsFibered` and `IsFibered p.op` whenever both projections are isofibrations, and
-   induces equivalences on all fibers when `p` is an isofibration. Conversely, between fibrations
-   (or opfibrations), a morphism `F` over `f` extends to a `CompatibleEquivalence` iff `f` is an
-   equivalence and every fiber functor `Fiber.map w S` is an equivalence (Grothendieck–Raynaud
-   *SGA 1* Exposé VI; Shulman, *Framed bicategories and monoidal fibrations*, Propositions 7.5,
-   7.7, and Corollary 7.9).
+   induces equivalences on all fibers when `p` is an isofibration. Conversely, when `p` is
+   prefibered and `p`, `q` are isofibrations (in particular, between fibrations), a cartesian
+   morphism `F` over `f` extends to a `CompatibleEquivalence` iff `f` is an equivalence and
+   every fiber functor `Fiber.map w S` is an equivalence; dually, when `p.op` is prefibered and
+   `p`, `q` are isofibrations (in particular, between opfibrations), a cocartesian morphism `F`
+   over `f` extends to a `CompatibleEquivalence` iff `f` is an equivalence and every fiber
+   functor `Fiber.map w S` is an equivalence (Grothendieck–Raynaud *SGA 1* Exposé VI; Shulman,
+   *Framed bicategories and monoidal fibrations*, Propositions 7.5, 7.7, and Corollary 7.9).
 
 Sharpness examples at the end of the file show that `IsIsofibration` cannot be dropped from either
 transfer of fibrations or the fiberwise essential-surjectivity criterion.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.Fiber.map`: the fiber functor `Fiber p S ⥤ Fiber q (f.obj S)`
-  induced by `w : F ⋙ q = p ⋙ f`.
 * `CategoryTheory.Functor.isEquivalence_of_fiberMap`: `F` is an equivalence from cartesian
   preservation, `p.IsPreFibered`, `q.IsIsofibration`, `f.IsEquivalence`, and fiberwise
   equivalences.
@@ -52,8 +53,8 @@ transfer of fibrations or the fiberwise essential-surjectivity criterion.
   `CategoryTheory.Functor.CompatibleEquivalence.isFibered_op_iff_of_isIsofibration`: transfer of
   fibrations and opfibrations across a compatible equivalence of isofibrations.
 * `CategoryTheory.Functor.CompatibleEquivalence.exists_compatibleEquivalence_iff` and
-  `CategoryTheory.Functor.CompatibleEquivalence.exists_compatibleEquivalence_op_iff`: full
-  fiberwise equivalence criteria for fibrations and opfibrations.
+  `CompatibleEquivalence.exists_compatibleEquivalence_iff_of_isPreFibered_op`:
+  full fiberwise equivalence criteria for cartesian and cocartesian morphisms.
 
 ## References
 
@@ -67,154 +68,6 @@ public section
 open CategoryTheory Category IsHomLift Opposite
 
 namespace CategoryTheory
-
-section SquareLifts
-
-variable {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴]
-variable {p : 𝒳 ⥤ 𝒮} {q : 𝒴 ⥤ 𝒯}
-
-private lemma comp_obj_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (a : 𝒳) :
-    q.obj (F.obj a) = f.obj (p.obj a) :=
-  Functor.congr_obj w a
-
-namespace IsHomLift
-
-/-- A commuting square `w : F ⋙ q = p ⋙ f` carries a `p`-lift of `u` to a `q`-lift of
-`f.map u`. -/
-lemma map_of_comp_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) {R S : 𝒮} {a b : 𝒳}
-    (u : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift u φ] : q.IsHomLift (f.map u) (F.map φ) := by
-  subst_hom_lift p u φ
-  refine IsHomLift.of_commsq q (f.map (p.map φ)) (F.map φ) (comp_obj_eq w _)
-    (comp_obj_eq w _) ?_
-  simpa using (eqToIso w).hom.naturality φ
-
-/-- A commuting square `w : F ⋙ q = p ⋙ f` sends vertical morphisms over `S` to vertical
-morphisms over `f.obj S`. -/
-lemma map_id_of_comp_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) {S : 𝒮} {a b : 𝒳}
-    (φ : a ⟶ b) [p.IsHomLift (𝟙 S) φ] : q.IsHomLift (𝟙 (f.obj S)) (F.map φ) := by
-  simpa using map_of_comp_eq w (𝟙 S) φ
-
-/-- When `f` is faithful, a commuting square `w : F ⋙ q = p ⋙ f` reflects `IsHomLift` along
-known endpoint equalities. -/
-lemma of_map_of_comp_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} [f.Faithful] (w : F ⋙ q = p ⋙ f)
-    {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) (ha : p.obj a = R) (hb : p.obj b = S)
-    [q.IsHomLift (f.map u) (F.map φ)] : p.IsHomLift u φ := by
-  subst ha hb
-  have : q.IsHomLift (f.map (p.map φ)) (F.map φ) := map_of_comp_eq w (p.map φ) φ
-  have hmap : f.map (p.map φ) = f.map u :=
-    (IsHomLift.fac q (f.map (p.map φ)) (F.map φ)).trans
-      (IsHomLift.fac q (f.map u) (F.map φ)).symm
-  exact (f.map_injective hmap) ▸ IsHomLift.map (p := p) φ
-
-private lemma of_app_eq {C : Type*} [Category* C] {F G : C ⥤ 𝒮} (α : F ⟶ G)
-    {A B : C} {a b : 𝒳} {φ : a ⟶ b} (h : A = B) (hφ : p.IsHomLift (α.app A) φ) :
-    p.IsHomLift (α.app B) φ := by
-  subst h
-  exact hφ
-
-end IsHomLift
-
-namespace Functor.Fiber
-
-/-- The functor `Fiber p S ⥤ Fiber q (f.obj S)` induced by a strictly commuting square
-`w : F ⋙ q = p ⋙ f`. -/
--- Exposed: `fiberInclusion_map_map_map` and `opFunctor_comp_map_op` only typecheck when
--- `map` unfolds.
-@[expose]
-def map {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) :
-    Fiber p S ⥤ Fiber q (f.obj S) :=
-  Fiber.inducedFunctor (F := fiberInclusion ⋙ F)
-    (by
-      rw [Functor.assoc, w, ← Functor.assoc, fiberInclusion_comp_eq_const]
-      exact Functor.ext (fun _ => rfl) (fun _ => by simp))
-
-section Map
-
-variable {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮)
-
-/-- `Fiber.map w S` acts on underlying objects by `F`. -/
-@[simp]
-lemma fiberInclusion_obj_map_obj (x : Fiber p S) :
-    fiberInclusion.obj ((Fiber.map w S).obj x) = F.obj (fiberInclusion.obj x) :=
-  (rfl)
-
-/-- `Fiber.map w S` acts on underlying morphisms by `F`. -/
-@[simp]
-lemma fiberInclusion_map_map_map {x y : Fiber p S} (φ : x ⟶ y) :
-    fiberInclusion.map ((Fiber.map w S).map φ) = F.map (fiberInclusion.map φ) :=
-  (rfl)
-
-/-- `Fiber.map w S` intertwines the fiber inclusions with `F`. -/
-lemma map_comp_fiberInclusion : Fiber.map w S ⋙ fiberInclusion = fiberInclusion ⋙ F :=
-  (rfl)
-
-/-- `Fiber.map` on the identity square is the identity functor on the fiber. -/
-@[simp]
-lemma map_id (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    Fiber.map (p := p) (q := p) (F := 𝟭 𝒳) (f := 𝟭 𝒮) rfl S = 𝟭 (Fiber p S) :=
-  (rfl)
-
-/-- `Fiber.map` respects vertical composition of commuting squares. -/
-lemma map_comp {𝒵 𝒰 : Type*} [Category* 𝒵] [Category* 𝒰] {r : 𝒵 ⥤ 𝒰}
-    {G : 𝒴 ⥤ 𝒵} {g : 𝒯 ⥤ 𝒰} (w₂ : G ⋙ r = q ⋙ g)
-    (w₁₂ : (F ⋙ G) ⋙ r = p ⋙ (f ⋙ g)) :
-    Fiber.map w S ⋙ Fiber.map w₂ (f.obj S) = Fiber.map w₁₂ S :=
-  (rfl)
-
-/-- If `F` is faithful, every induced fiber functor `Fiber.map w S` is faithful. -/
-lemma map_faithful [F.Faithful] : (Fiber.map w S).Faithful where
-  map_injective h := Fiber.hom_ext <| F.map_injective <| congrArg fiberInclusion.map h
-
-/-- If `F` is full and `f` is faithful, every induced fiber functor `Fiber.map w S` is full. -/
-lemma map_full [F.Full] [f.Faithful] : (Fiber.map w S).Full where
-  map_surjective {x y} ψ := by
-    let ψ' : F.obj (fiberInclusion.obj x) ⟶ F.obj (fiberInclusion.obj y) :=
-      fiberInclusion.map ψ
-    have hpre : F.map (F.preimage ψ') = ψ' := F.map_preimage ψ'
-    have hq0 : q.IsHomLift (𝟙 (f.obj S)) ψ' := ψ.property
-    have hq : q.IsHomLift (f.map (𝟙 S)) (F.map (F.preimage ψ')) := by
-      rw [hpre]
-      simpa using hq0
-    have hlift : p.IsHomLift (𝟙 S) (F.preimage ψ') :=
-      IsHomLift.of_map_of_comp_eq w (𝟙 S) _ x.property y.property
-    refine ⟨Fiber.homOfLift (F.preimage ψ'), Fiber.hom_ext ?_⟩
-    simp only [fiberInclusion_map_map_map, Fiber.fiberInclusion_map_homOfLift]
-    rw [hpre]
-
-/-- Under `Fiber.opFunctor`, `Fiber.map` of the opposite square intertwines with
-`(Fiber.map w S).op`. -/
-lemma opFunctor_comp_map_op (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
-    opFunctor p S ⋙ Fiber.map wop (op S) =
-      (Fiber.map w S).op ⋙ opFunctor q (f.obj S) :=
-  (rfl)
-
-/-- A fiber functor `Fiber.map w S` is an equivalence iff the opposite fiber functor is an
-equivalence. -/
-lemma isEquivalence_map_op_iff (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
-    (Fiber.map wop (op S)).IsEquivalence ↔ (Fiber.map w S).IsEquivalence := by
-  have hqop : (opFunctor q (f.obj S)).IsEquivalence :=
-    (opEquivalence q (f.obj S)).isEquivalence_functor
-  have hpop : (opFunctor p S).IsEquivalence :=
-    (opEquivalence p S).isEquivalence_functor
-  constructor
-  · intro _
-    have h1 : ((Fiber.map w S).op ⋙ opFunctor q (f.obj S)).IsEquivalence :=
-      (opFunctor_comp_map_op w S wop) ▸ inferInstance
-    have h2 : (Fiber.map w S).op.IsEquivalence :=
-      Functor.isEquivalence_of_comp_right (Fiber.map w S).op (opFunctor q (f.obj S))
-    have h3 : (Fiber.map w S).op.unop.IsEquivalence :=
-      (Functor.asEquivalence (Fiber.map w S).op).unop.isEquivalence_functor
-    exact Functor.isEquivalence_of_iso (Functor.opUnopIso (Fiber.map w S))
-  · intro _
-    have h1 : (opFunctor p S ⋙ Fiber.map wop (op S)).IsEquivalence :=
-      (opFunctor_comp_map_op w S wop).symm ▸ inferInstance
-    exact Functor.isEquivalence_of_comp_left (opFunctor p S) (Fiber.map wop (op S))
-
-end Map
-
-end Functor.Fiber
-
-end SquareLifts
 
 namespace Functor
 
@@ -239,7 +92,6 @@ lemma IsCartesian.of_map_of_comp_eq [F.Full] [F.Faithful] [f.Faithful] (w : F �
     refine ⟨F.preimage χ, ⟨hlift, F.map_injective (by simp [χ])⟩, ?_⟩
     intro τ ⟨hτ₁, hτ₂⟩
     apply F.map_injective
-    have := hτ₁
     have : q.IsHomLift (𝟙 (f.obj R)) (F.map τ) := IsHomLift.map_id_of_comp_eq w τ
     have huniq := IsCartesian.map_uniq q (f.map u) (F.map φ) (F.map φ') (F.map τ)
       (by rw [← F.map_comp, hτ₂])
@@ -262,35 +114,35 @@ lemma IsStronglyCartesian.of_map_of_comp_eq [F.Full] [F.Faithful] [f.Faithful]
     refine ⟨F.preimage χ, ⟨hlift, F.map_injective (by simp [χ])⟩, ?_⟩
     intro τ ⟨hτ₁, hτ₂⟩
     apply F.map_injective
-    have := hτ₁
     have : q.IsHomLift (f.map g) (F.map τ) := IsHomLift.map_of_comp_eq w g τ
     have huniq := IsStronglyCartesian.map_uniq q (f.map u) (F.map φ) (g := f.map g) rfl
       (F.map φ') (F.map τ) (by rw [← F.map_comp, hτ₂])
     simpa [χ] using huniq
 
-private lemma fiberMap_pullback_factor_comp {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯]
+private lemma exists_fiber_factor_pullback {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯]
     [Category* 𝒳] [Category* 𝒴] {p : 𝒳 ⥤ 𝒮} {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯}
     (w : F ⋙ q = p ⋙ f) [p.IsPreFibered] {a b : 𝒳} {u : p.obj a ⟶ p.obj b} (g : a ⟶ b)
     (hg : p.IsHomLift u g) :
-    let ψ := IsPreFibered.pullbackMap (p := p) (a := b) rfl u
-    let a' : Fiber p (p.obj a) := Fiber.mk rfl
-    let b' : Fiber p (p.obj a) := Fiber.mk (IsPreFibered.pullbackObj_proj (p := p) rfl u)
-    let m : Fiber.fiberInclusion.obj a' ⟶ Fiber.fiberInclusion.obj b' :=
-      @IsCartesian.map _ _ _ _ p _ _ _ _ u ψ _ a g hg
-    let k : a' ⟶ b' := @Fiber.homOfLift _ _ _ _ p (p.obj a) a' b' m
-      (@IsCartesian.map_isHomLift _ _ _ _ p _ _ _ _ u ψ _ a g hg)
-    Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k) ≫ F.map ψ = F.map g := by
-  intro ψ a' b' m k
-  have hk : Fiber.fiberInclusion.map k = m :=
-    @Fiber.fiberInclusion_map_homOfLift _ _ _ _ p (p.obj a) a' b' m
-      (@IsCartesian.map_isHomLift _ _ _ _ p _ _ _ _ u ψ _ a g hg)
-  have hstep : Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k) = F.map m :=
+    ∃ k : Fiber.mk (p := p) (S := p.obj a) (a := a) rfl ⟶
+        Fiber.mk (IsPreFibered.pullbackObj_proj (p := p) (a := b) rfl u),
+      Fiber.fiberInclusion.map k ≫ IsPreFibered.pullbackMap (p := p) (a := b) rfl u = g ∧
+        Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k) ≫
+          F.map (IsPreFibered.pullbackMap (p := p) (a := b) rfl u) = F.map g := by
+  have := hg
+  let ψ := IsPreFibered.pullbackMap (p := p) (a := b) rfl u
+  let a' : Fiber p (p.obj a) := Fiber.mk rfl
+  let b' : Fiber p (p.obj a) := Fiber.mk (IsPreFibered.pullbackObj_proj (p := p) rfl u)
+  let m := IsCartesian.map p u ψ g
+  let m' : Fiber.fiberInclusion.obj a' ⟶ Fiber.fiberInclusion.obj b' := m
+  have : p.IsHomLift (𝟙 (p.obj a)) m' := IsCartesian.map_isHomLift p u ψ g
+  let k : a' ⟶ b' := Fiber.homOfLift m'
+  have hk : Fiber.fiberInclusion.map k = m' := Fiber.fiberInclusion_map_homOfLift m'
+  have hstep : Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k) = F.map m' :=
     (Fiber.fiberInclusion_map_map_map w (p.obj a) k).trans (congrArg F.map hk)
   have hm : F.map m ≫ F.map ψ = F.map g :=
-    (F.map_comp m ψ).symm.trans
-      (congrArg F.map (@IsCartesian.fac _ _ _ _ p _ _ _ _ u ψ _ a g hg))
-  exact (congrArg (fun φ : F.obj a ⟶ F.obj (IsPreFibered.pullbackObj rfl u) =>
-    φ ≫ F.map ψ) hstep).trans hm
+    (F.map_comp m ψ).symm.trans (congrArg F.map (IsCartesian.fac p u ψ g))
+  exact ⟨k, (congrArg (· ≫ ψ) hk).trans (IsCartesian.fac p u ψ g),
+    (congrArg (· ≫ F.map ψ) hstep).trans hm⟩
 
 /-- A cartesian functor over a faithful base functor that is faithful on all fibers is faithful. -/
 lemma faithful_of_fiberMap (w : F ⋙ q = p ⋙ f) [p.IsPreFibered] [f.Faithful]
@@ -304,39 +156,23 @@ lemma faithful_of_fiberMap (w : F ⋙ q = p ⋙ f) [p.IsPreFibered] [f.Faithful]
       exact (IsHomLift.fac q (f.map (p.map g₁)) (F.map g₁)).trans
         (by simpa [h] using (IsHomLift.fac q (f.map (p.map g₂)) (F.map g₂)).symm)
     let ψ := IsPreFibered.pullbackMap (p := p) (a := b) rfl (p.map g₁)
-    let b' : Fiber p (p.obj a) := Fiber.mk (IsPreFibered.pullbackObj_proj (p := p) rfl (p.map g₁))
-    let a' : Fiber p (p.obj a) := Fiber.mk rfl
     have h₁ : p.IsHomLift (p.map g₁) g₁ := IsHomLift.map g₁
     have h₂ : p.IsHomLift (p.map g₁) g₂ := hu ▸ IsHomLift.map g₂
-    let m₁ := @IsCartesian.map _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₁ h₁
-    let m₂ := @IsCartesian.map _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₂ h₂
-    let k₁ : a' ⟶ b' := @Fiber.homOfLift _ _ _ _ p (p.obj a) a' b' m₁
-      (@IsCartesian.map_isHomLift _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₁ h₁)
-    let k₂ : a' ⟶ b' := @Fiber.homOfLift _ _ _ _ p (p.obj a) a' b' m₂
-      (@IsCartesian.map_isHomLift _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₂ h₂)
+    obtain ⟨k₁, hk₁_fac, hk₁_F⟩ := exists_fiber_factor_pullback w g₁ h₁
+    obtain ⟨k₂, hk₂_fac, hk₂_F⟩ := exists_fiber_factor_pullback w g₂ h₂
     have hq : q.IsCartesian (f.map (p.map g₁)) (F.map ψ) := hcart (p.map g₁) ψ
-    have hq₁ : q.IsHomLift (𝟙 (f.obj (p.obj a)))
-        (Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k₁)) :=
+    let m₁' : F.obj a ⟶ F.obj (IsPreFibered.pullbackObj rfl (p.map g₁)) :=
+      Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k₁)
+    let m₂' : F.obj a ⟶ F.obj (IsPreFibered.pullbackObj rfl (p.map g₁)) :=
+      Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k₂)
+    have hq₁ : q.IsHomLift (𝟙 (f.obj (p.obj a))) m₁' :=
       IsHomLift.map_id_of_comp_eq w (Fiber.fiberInclusion.map k₁)
-    have hq₂ : q.IsHomLift (𝟙 (f.obj (p.obj a)))
-        (Fiber.fiberInclusion.map ((Fiber.map w (p.obj a)).map k₂)) :=
+    have hq₂ : q.IsHomLift (𝟙 (f.obj (p.obj a))) m₂' :=
       IsHomLift.map_id_of_comp_eq w (Fiber.fiberInclusion.map k₂)
     have hk : k₁ = k₂ := (hfib (p.obj a)).map_injective <| Fiber.hom_ext <|
-      @IsCartesian.ext _ _ _ _ q _ _ _ _ (f.map (p.map g₁)) (F.map ψ) hq _ _ _ hq₁ hq₂
-        ((fiberMap_pullback_factor_comp w g₁ h₁).trans
-          (h.trans (fiberMap_pullback_factor_comp w g₂ h₂).symm))
-    have hk₁ : Fiber.fiberInclusion.map k₁ = m₁ :=
-      @Fiber.fiberInclusion_map_homOfLift _ _ _ _ p (p.obj a) a' b' m₁
-        (@IsCartesian.map_isHomLift _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₁ h₁)
-    have hk₂ : Fiber.fiberInclusion.map k₂ = m₂ :=
-      @Fiber.fiberInclusion_map_homOfLift _ _ _ _ p (p.obj a) a' b' m₂
-        (@IsCartesian.map_isHomLift _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₂ h₂)
-    have hval : m₁ = m₂ := by
-      have hk' := congrArg Fiber.fiberInclusion.map hk
-      rwa [hk₁, hk₂] at hk'
-    rw [← @IsCartesian.fac _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₁ h₁,
-      ← @IsCartesian.fac _ _ _ _ p _ _ _ _ (p.map g₁) ψ _ a g₂ h₂]
-    exact congrArg (· ≫ ψ) hval
+      IsCartesian.ext q (f.map (p.map g₁)) (F.map ψ) m₁' m₂'
+        (hk₁_F.trans (h.trans hk₂_F.symm))
+    rw [← hk₁_fac, ← hk₂_fac, hk]
 
 /-- A cartesian functor over a full base functor that is full on all fibers is full. -/
 lemma full_of_fiberMap (w : F ⋙ q = p ⋙ f) [p.IsPreFibered] [f.Full]
@@ -345,10 +181,11 @@ lemma full_of_fiberMap (w : F ⋙ q = p ⋙ f) [p.IsPreFibered] [f.Full]
     (hfib : ∀ S : 𝒮, (Fiber.map w S).Full) : F.Full where
   map_surjective {a b} φ := by
     let u₀ : f.obj (p.obj a) ⟶ f.obj (p.obj b) :=
-      eqToHom (comp_obj_eq w a).symm ≫ q.map φ ≫ eqToHom (comp_obj_eq w b)
+      eqToHom (Functor.congr_obj w a).symm ≫ q.map φ ≫ eqToHom (Functor.congr_obj w b)
     let u : p.obj a ⟶ p.obj b := f.preimage u₀
     have hφlift : q.IsHomLift (f.map u) φ :=
-      IsHomLift.of_commsq q (f.map u) φ (comp_obj_eq w a) (comp_obj_eq w b) (by simp [u, u₀])
+      IsHomLift.of_commsq q (f.map u) φ (Functor.congr_obj w a) (Functor.congr_obj w b)
+        (by simp [u, u₀])
     let ψ := IsPreFibered.pullbackMap (p := p) (a := b) rfl u
     have hq : q.IsCartesian (f.map u) (F.map ψ) := hcart u ψ
     let χ := IsCartesian.map q (f.map u) (F.map ψ) φ
@@ -357,16 +194,17 @@ lemma full_of_fiberMap (w : F ⋙ q = p ⋙ f) [p.IsPreFibered] [f.Full]
     have hχlift : q.IsHomLift (𝟙 (f.obj (p.obj a))) χ := by
       have := IsCartesian.map_isHomLift q (f.map u) (F.map ψ) φ
       simpa using this
+    let χ₀ : Fiber.fiberInclusion.obj ((Fiber.map w (p.obj a)).obj a') ⟶
+        Fiber.fiberInclusion.obj ((Fiber.map w (p.obj a)).obj b') := χ
+    have : q.IsHomLift (𝟙 (f.obj (p.obj a))) χ₀ := hχlift
     let χ' : (Fiber.map w (p.obj a)).obj a' ⟶ (Fiber.map w (p.obj a)).obj b' :=
-      @Fiber.homOfLift _ _ _ _ q (f.obj (p.obj a)) _ _ χ hχlift
+      Fiber.homOfLift χ₀
     obtain ⟨k, hk⟩ := (hfib (p.obj a)).map_surjective χ'
     let k' : a ⟶ IsPreFibered.pullbackObj (p := p) (a := b) rfl u :=
       Fiber.fiberInclusion.map k
     refine ⟨k' ≫ ψ, ?_⟩
     have hval : F.map k' = χ := by
-      have hχ : Fiber.fiberInclusion.map χ' = χ :=
-        @Fiber.fiberInclusion_map_homOfLift _ _ _ _ q (f.obj (p.obj a))
-          ((Fiber.map w (p.obj a)).obj a') ((Fiber.map w (p.obj a)).obj b') χ hχlift
+      have hχ : Fiber.fiberInclusion.map χ' = χ₀ := Fiber.fiberInclusion_map_homOfLift χ₀
       have hk' := congrArg Fiber.fiberInclusion.map hk
       rw [Fiber.fiberInclusion_map_map_map, hχ] at hk'
       exact hk'
@@ -426,6 +264,12 @@ namespace CompatibleEquivalence
 
 variable {p : 𝒳 ⥤ 𝒮} {q : 𝒴 ⥤ 𝒯} {e₀ : 𝒮 ≌ 𝒯}
 
+private lemma isHomLift_app_eq {C : Type*} [Category* C] {F G : C ⥤ 𝒮} (α : F ⟶ G)
+    {A B : C} {a b : 𝒳} {φ : a ⟶ b} (h : A = B) (hφ : p.IsHomLift (α.app A) φ) :
+    p.IsHomLift (α.app B) φ := by
+  subst h
+  exact hφ
+
 /-- The inverse unit of `equiv` lifts the inverse unit of `e₀`. -/
 lemma unitInv_isHomLift (e : CompatibleEquivalence p q e₀) (x : 𝒳) :
     p.IsHomLift (e₀.unitInv.app (p.obj x)) (e.equiv.unitInv.app x) := by
@@ -483,7 +327,7 @@ def trans {𝒵 𝒰 : Type*} [Category* 𝒵] [Category* 𝒰] {r : 𝒵 ⥤ �
     have hu₁ := e₁.unit_isHomLift x
     have h1 : q.IsHomLift (e₀'.unit.app (e₀.functor.obj (p.obj x)))
         (e₂.equiv.unit.app (e₁.equiv.functor.obj x)) :=
-      IsHomLift.of_app_eq e₀'.unit (comp_obj_eq e₁.functor_comp x)
+      isHomLift_app_eq e₀'.unit (Functor.congr_obj e₁.functor_comp x)
         (e₂.unit_isHomLift (e₁.equiv.functor.obj x))
     have h2 : p.IsHomLift (e₀.inverse.map (e₀'.unit.app (e₀.functor.obj (p.obj x))))
         (e₁.equiv.inverse.map (e₂.equiv.unit.app (e₁.equiv.functor.obj x))) :=
@@ -493,12 +337,12 @@ def trans {𝒵 𝒰 : Type*} [Category* 𝒵] [Category* 𝒰] {r : 𝒵 ⥤ �
         (e₁.equiv.unit.app x ≫
           e₁.equiv.inverse.map (e₂.equiv.unit.app (e₁.equiv.functor.obj x))) :=
       inferInstance
-    simpa [Equivalence.trans] using hc
+    simpa [Equivalence.unit] using hc
   counit_isHomLift y := by
     have hc₂ := e₂.counit_isHomLift y
     have h1 : q.IsHomLift (e₀.counit.app (e₀'.inverse.obj (r.obj y)))
         (e₁.equiv.counit.app (e₂.equiv.inverse.obj y)) :=
-      IsHomLift.of_app_eq e₀.counit (comp_obj_eq e₂.inverse_comp y)
+      isHomLift_app_eq e₀.counit (Functor.congr_obj e₂.inverse_comp y)
         (e₁.counit_isHomLift (e₂.equiv.inverse.obj y))
     have h2 : r.IsHomLift (e₀'.functor.map (e₀.counit.app (e₀'.inverse.obj (r.obj y))))
         (e₂.equiv.functor.map (e₁.equiv.counit.app (e₂.equiv.inverse.obj y))) :=
@@ -508,7 +352,7 @@ def trans {𝒵 𝒰 : Type*} [Category* 𝒵] [Category* 𝒰] {r : 𝒵 ⥤ �
         (e₂.equiv.functor.map (e₁.equiv.counit.app (e₂.equiv.inverse.obj y)) ≫
           e₂.equiv.counit.app y) :=
       inferInstance
-    simpa [Equivalence.trans] using hc
+    simpa [Equivalence.counit] using hc
 
 /-- The underlying equivalence of `e₁.trans e₂` is `e₁.equiv.trans e₂.equiv`. -/
 @[simp]
@@ -525,12 +369,12 @@ def op (e : CompatibleEquivalence p q e₀) : CompatibleEquivalence p.op q.op e�
   unit_isHomLift x := by
     have : p.IsHomLift (e₀.unitInv.app (p.obj x.unop)) (e.equiv.unitInv.app x.unop) :=
       e.unitInv_isHomLift x.unop
-    simpa [Equivalence.op] using IsHomLift.op (p := p)
+    simpa [Equivalence.unit, Equivalence.unitInv] using IsHomLift.op (p := p)
       (e₀.unitInv.app (p.obj x.unop)) (e.equiv.unitInv.app x.unop)
   counit_isHomLift y := by
     have : q.IsHomLift (e₀.counitInv.app (q.obj y.unop)) (e.equiv.counitInv.app y.unop) :=
       e.counitInv_isHomLift y.unop
-    simpa [Equivalence.op] using IsHomLift.op (p := q)
+    simpa [Equivalence.counit, Equivalence.counitInv] using IsHomLift.op (p := q)
       (e₀.counitInv.app (q.obj y.unop)) (e.equiv.counitInv.app y.unop)
 
 /-- The underlying equivalence of `e.op` is `e.equiv.op`. -/
@@ -638,7 +482,7 @@ lemma isFibered_of_isIsofibration (e : CompatibleEquivalence p q e₀) [q.IsFibe
     [p.IsIsofibration] : p.IsFibered := by
   refine (IsFibered.iff_exists_isStronglyCartesian p).mpr fun a R u => ?_
   obtain ⟨y, ψ, hψ⟩ :=
-    IsPreFibered.exists_isCartesian q (comp_obj_eq e.functor_comp a) (e₀.functor.map u)
+    IsPreFibered.exists_isCartesian q (Functor.congr_obj e.functor_comp a) (e₀.functor.map u)
   have hψcart : p.IsStronglyCartesian (e₀.inverse.map (e₀.functor.map u))
       (e.equiv.inverse.map ψ) :=
     e.symm.isStronglyCartesian_map (e₀.functor.map u) ψ
@@ -653,7 +497,8 @@ lemma isFibered_of_isIsofibration (e : CompatibleEquivalence p q e₀) [q.IsFibe
         (e₀.inverse.map (e₀.functor.map u) ≫ e₀.unitInv.app (p.obj a))
         (e.equiv.inverse.map ψ ≫ e.equiv.unitInv.app a))
   have hy : p.obj (e.equiv.inverse.obj y) = e₀.inverse.obj (e₀.functor.obj R) := by
-    rw [comp_obj_eq e.inverse_comp y, IsHomLift.domain_eq q (e₀.functor.map u) ψ]
+    rw [← Functor.comp_obj, Functor.congr_obj e.inverse_comp y, Functor.comp_obj,
+      IsHomLift.domain_eq q (e₀.functor.map u) ψ]
   obtain ⟨b, φ₀, hφ₀⟩ := IsIsofibration.exists_iso_lift p hy (e₀.unitIso.app R)
   have hφ₀_lift : p.IsHomLift (e₀.unit.app R) φ₀.hom := hφ₀
   have hφ₀_cart : p.IsStronglyCartesian (e₀.unit.app R) φ₀.hom :=
@@ -683,43 +528,24 @@ private lemma essSurj_fiberMap (e : CompatibleEquivalence p q e₀) [p.IsIsofibr
     (Fiber.map e.functor_comp S).EssSurj := by
   refine ⟨fun y => ?_⟩
   have hx : p.obj (e.equiv.inverse.obj y.val) = e₀.inverse.obj (e₀.functor.obj S) := by
-    rw [comp_obj_eq e.inverse_comp y.val, y.property]
+    rw [← Functor.comp_obj, Functor.congr_obj e.inverse_comp y.val, Functor.comp_obj, y.property]
   obtain ⟨x, φ, hφ⟩ := IsIsofibration.exists_iso_lift p hx (e₀.unitIso.app S)
   have hlift_φ : p.IsHomLift (e₀.unit.app S) φ.hom := hφ
   have hxS : p.obj x = S := IsHomLift.domain_eq p (e₀.unit.app S) φ.hom
   have h1 : q.IsHomLift (e₀.functor.map (e₀.unit.app S)) (e.equiv.functor.map φ.hom) :=
     IsHomLift.map_of_comp_eq e.functor_comp _ φ.hom
   have h2 : q.IsHomLift (e₀.counit.app (e₀.functor.obj S)) (e.equiv.counit.app y.val) :=
-    IsHomLift.of_app_eq e₀.counit y.property (e.counit_isHomLift y.val)
+    isHomLift_app_eq e₀.counit y.property (e.counit_isHomLift y.val)
   have hlift : q.IsHomLift (𝟙 (e₀.functor.obj S))
       (e.equiv.functor.map φ.hom ≫ e.equiv.counit.app y.val) := by
     simpa using (inferInstance : q.IsHomLift
       (e₀.functor.map (e₀.unit.app S) ≫ e₀.counit.app (e₀.functor.obj S))
       (e.equiv.functor.map φ.hom ≫ e.equiv.counit.app y.val))
-  let ψ_amb : (e.equiv.functor.obj x) ≅ y.val :=
+  let ψ_amb : Fiber.fiberInclusion.obj ((Fiber.map e.functor_comp S).obj (Fiber.mk hxS)) ≅
+      Fiber.fiberInclusion.obj y :=
     e.equiv.functor.mapIso φ ≪≫ e.equiv.counitIso.app y.val
-  have hψ_amb : q.IsHomLift (Iso.refl (e₀.functor.obj S)).hom ψ_amb.hom := hlift
-  have hinv : q.IsHomLift (𝟙 (e₀.functor.obj S))
-      (e.equiv.counitInv.app y.val ≫ e.equiv.functor.map φ.inv) := by
-    simpa [ψ_amb] using IsHomLift.inv_lift_inv q (Iso.refl (e₀.functor.obj S)) ψ_amb
-  let z := (Fiber.map e.functor_comp S).obj (Fiber.mk hxS)
-  let ψ_hom : z ⟶ y := @Fiber.homOfLift _ _ _ _ q (e₀.functor.obj S) z y _ hlift
-  let ψ_inv : y ⟶ z := @Fiber.homOfLift _ _ _ _ q (e₀.functor.obj S) y z _ hinv
-  have hm1 : Fiber.fiberInclusion.map ψ_hom =
-      e.equiv.functor.map φ.hom ≫ e.equiv.counit.app y.val :=
-    @Fiber.fiberInclusion_map_homOfLift _ _ _ _ q (e₀.functor.obj S) z y _ hlift
-  have hm2 : Fiber.fiberInclusion.map ψ_inv =
-      e.equiv.counitInv.app y.val ≫ e.equiv.functor.map φ.inv :=
-    @Fiber.fiberInclusion_map_homOfLift _ _ _ _ q (e₀.functor.obj S) y z _ hinv
-  let ψ : z ≅ y :=
-    { hom := ψ_hom, inv := ψ_inv
-      hom_inv_id := Fiber.hom_ext <| by
-        rw [Fiber.fiberInclusion.map_comp, Fiber.fiberInclusion.map_id, hm1, hm2]
-        exact ψ_amb.hom_inv_id
-      inv_hom_id := Fiber.hom_ext <| by
-        rw [Fiber.fiberInclusion.map_comp, Fiber.fiberInclusion.map_id, hm1, hm2]
-        exact ψ_amb.inv_hom_id }
-  exact ⟨Fiber.mk hxS, ⟨ψ⟩⟩
+  have : q.IsHomLift (𝟙 (e₀.functor.obj S)) ψ_amb.hom := hlift
+  exact ⟨Fiber.mk hxS, ⟨Fiber.isoOfIsHomLift ψ_amb⟩⟩
 
 /-- A compatible equivalence out of an isofibration induces an equivalence on every fiber. -/
 lemma isEquivalence_fiberMap (e : CompatibleEquivalence p q e₀) [p.IsIsofibration] (S : 𝒮) :
@@ -747,7 +573,7 @@ private noncomputable def mkPreimageFibData {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p
   let e₁ : y₀ ≅ y := φ₁.choose_spec.choose
   have he₁ : q.IsHomLift (e₀.counit.app (q.obj y)) e₁.hom := φ₁.choose_spec.choose_spec
   let y₀_fib : Fiber q (e₀.functor.obj S) :=
-    Fiber.mk (@IsHomLift.domain_eq _ _ _ _ q _ _ _ _ (e₀.counit.app (q.obj y)) e₁.hom he₁)
+    Fiber.mk (IsHomLift.domain_eq q (e₀.counit.app (q.obj y)) e₁.hom)
   let x_fib : Fiber p S := (Fiber.map w S).objPreimage y₀_fib
   let e₂ : F.obj x_fib.val ≅ y₀ :=
     Fiber.fiberInclusion.mapIso ((Fiber.map w S).objObjPreimageIso y₀_fib)
@@ -760,7 +586,7 @@ private noncomputable def mkPreimageFibData {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p
         simpa using (inferInstance : q.IsHomLift
           (𝟙 (e₀.functor.obj S) ≫ e₀.counit.app (q.obj y)) (e₂.hom ≫ e₁.hom)) }
 
-private noncomputable def ofFullyFaithfulInverse {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
+private noncomputable def compatibleInverse {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
     [F.Full] [F.Faithful] [q.IsIsofibration] (hfib : ∀ S : 𝒮, (Fiber.map w S).EssSurj)
     (d : ∀ y : 𝒴, PreimageFibData p q e₀ w hfib y) : 𝒴 ⥤ 𝒳 where
   obj y := (d y).obj.val
@@ -768,10 +594,10 @@ private noncomputable def ofFullyFaithfulInverse {F : 𝒳 ⥤ 𝒴} (w : F ⋙ 
   map_id y := F.map_injective (by simp)
   map_comp f g := F.map_injective (by simp)
 
-private lemma ofFullyFaithful_inverse_comp {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
+private lemma compatibleInverse_comp {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
     [F.Full] [F.Faithful] [q.IsIsofibration] (hfib : ∀ S : 𝒮, (Fiber.map w S).EssSurj)
     (d : ∀ y : 𝒴, PreimageFibData p q e₀ w hfib y) :
-    ofFullyFaithfulInverse w hfib d ⋙ p = q ⋙ e₀.inverse := by
+    compatibleInverse w hfib d ⋙ p = q ⋙ e₀.inverse := by
   refine Functor.ext (fun y => (d y).obj.property) fun {y₁ y₂} g => ?_
   have : q.IsHomLift (e₀.counit.app (q.obj y₁)) (d y₁).counit.hom := (d y₁).counit_isHomLift
   have hc₂' : q.IsHomLift (e₀.counitIso.app (q.obj y₂)).hom (d y₂).counit.hom :=
@@ -779,44 +605,41 @@ private lemma ofFullyFaithful_inverse_comp {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p 
   have : q.IsHomLift (e₀.counitInv.app (q.obj y₂)) (d y₂).counit.inv :=
     IsHomLift.inv_lift_inv q (e₀.counitIso.app (q.obj y₂)) (d y₂).counit
   have hq : q.IsHomLift (e₀.functor.map (e₀.inverse.map (q.map g)))
-      (F.map ((ofFullyFaithfulInverse w hfib d).map g)) := by
+      (F.map ((compatibleInverse w hfib d).map g)) := by
     have hcomp : q.IsHomLift (e₀.counit.app (q.obj y₁) ≫ q.map g ≫ e₀.counitInv.app (q.obj y₂))
         ((d y₁).counit.hom ≫ g ≫ (d y₂).counit.inv) := inferInstance
-    simpa [ofFullyFaithfulInverse, e₀.fun_inv_map] using hcomp
+    simpa [compatibleInverse, e₀.fun_inv_map] using hcomp
   have hp : p.IsHomLift (e₀.inverse.map (q.map g))
-      ((ofFullyFaithfulInverse w hfib d).map g) :=
+      ((compatibleInverse w hfib d).map g) :=
     IsHomLift.of_map_of_comp_eq w (e₀.inverse.map (q.map g)) _
       (d y₁).obj.property (d y₂).obj.property
   simpa using IsHomLift.fac' p (e₀.inverse.map (q.map g))
-    ((ofFullyFaithfulInverse w hfib d).map g)
+    ((compatibleInverse w hfib d).map g)
 
 /-- Extend a full, faithful, fiberwise essentially surjective functor `F : 𝒳 ⥤ 𝒴` over
 `e₀.functor` (into an isofibration `q`) to a `CompatibleEquivalence`. -/
-noncomputable def ofFullyFaithful {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor) [F.Full]
-    [F.Faithful] [q.IsIsofibration] (hfib : ∀ S : 𝒮, (Fiber.map w S).EssSurj) :
+noncomputable def ofFullyFaithfulOfFiberwiseEssSurj {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
+    [F.Full] [F.Faithful] [q.IsIsofibration] (hfib : ∀ S : 𝒮, (Fiber.map w S).EssSurj) :
     CompatibleEquivalence p q e₀ :=
   let d := mkPreimageFibData w hfib
-  let G := ofFullyFaithfulInverse w hfib d
+  let G := compatibleInverse w hfib d
   let counitIso : G ⋙ F ≅ 𝟭 𝒴 :=
     NatIso.ofComponents (fun y => (d y).counit) fun {y₁ y₂} g => by
-      simp [G, ofFullyFaithfulInverse]
+      simp [G, compatibleInverse]
   let unitIso : 𝟭 𝒳 ≅ F ⋙ G :=
     NatIso.ofComponents (fun x => (F.preimageIso (d (F.obj x)).counit).symm) fun {x₁ x₂} g => by
       apply F.map_injective
-      simp [G, ofFullyFaithfulInverse]
+      simp [G, compatibleInverse]
   { equiv :=
       { functor := F
         inverse := G
         unitIso := unitIso
         counitIso := counitIso
-        functor_unitIso_comp := fun x => by
-          have h1 : unitIso.hom.app x = (F.preimageIso (d (F.obj x)).counit).inv := rfl
-          have h2 : counitIso.hom.app (F.obj x) = (d (F.obj x)).counit.hom := rfl
-          rw [h1, h2]
-          erw [F.map_preimage]
-          exact Iso.inv_hom_id _ }
+        functor_unitIso_comp := fun x =>
+          (congrArg (· ≫ _) (F.map_preimage (d (F.obj x)).counit.inv)).trans
+            (d (F.obj x)).counit.inv_hom_id }
     functor_comp := w
-    inverse_comp := ofFullyFaithful_inverse_comp w hfib d
+    inverse_comp := compatibleInverse_comp w hfib d
     unit_isHomLift := fun x => by
       have hc : q.IsHomLift (e₀.counitIso.app (q.obj (F.obj x))).hom (d (F.obj x)).counit.hom :=
         (d (F.obj x)).counit_isHomLift
@@ -830,21 +653,22 @@ noncomputable def ofFullyFaithful {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.
           (F.map (unitIso.hom.app x)) := by
         have hcomp : q.IsHomLift (e₀.counitInv.app (e₀.functor.obj (p.obj x)))
             (d (F.obj x)).counit.inv :=
-          IsHomLift.of_app_eq e₀.counitInv (comp_obj_eq w x) hcinv
+          isHomLift_app_eq e₀.counitInv (Functor.congr_obj w x) hcinv
         have hq' : q.IsHomLift (e₀.functor.map (e₀.unit.app (p.obj x)))
             (d (F.obj x)).counit.inv := by
           simpa [e₀.counitInv_app_functor] using hcomp
         rw [hunit]
         exact hq'
       exact IsHomLift.of_map_of_comp_eq w (e₀.unit.app (p.obj x)) (unitIso.hom.app x)
-        rfl ((d (F.obj x)).obj.property.trans (congrArg e₀.inverse.obj (comp_obj_eq w x)))
+        rfl ((d (F.obj x)).obj.property.trans (congrArg e₀.inverse.obj (Functor.congr_obj w x)))
     counit_isHomLift := fun y => (d y).counit_isHomLift }
 
-/-- The underlying forward functor of `ofFullyFaithful w hfib` is `F`. -/
+/-- The underlying forward functor of `ofFullyFaithfulOfFiberwiseEssSurj w hfib` is `F`. -/
 @[simp]
-lemma ofFullyFaithful_equiv_functor {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor) [F.Full]
-    [F.Faithful] [q.IsIsofibration] (hfib : ∀ S : 𝒮, (Fiber.map w S).EssSurj) :
-    (ofFullyFaithful w hfib).equiv.functor = F :=
+lemma ofFullyFaithfulOfFiberwiseEssSurj_equiv_functor {F : 𝒳 ⥤ 𝒴}
+    (w : F ⋙ q = p ⋙ e₀.functor) [F.Full] [F.Faithful] [q.IsIsofibration]
+    (hfib : ∀ S : 𝒮, (Fiber.map w S).EssSurj) :
+    (ofFullyFaithfulOfFiberwiseEssSurj w hfib).equiv.functor = F :=
   (rfl)
 
 /-- Extend a cartesian functor `F : 𝒳 ⥤ 𝒴` over `e₀.functor` (from a prefibered category `p`
@@ -856,7 +680,7 @@ noncomputable def ofFiberMap {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.funct
     (hfib : ∀ S : 𝒮, (Fiber.map w S).IsEquivalence) : CompatibleEquivalence p q e₀ :=
   have : F.Full := full_of_fiberMap w hcart fun S => (hfib S).full
   have : F.Faithful := faithful_of_fiberMap w hcart fun S => (hfib S).faithful
-  ofFullyFaithful w fun S => (hfib S).essSurj
+  ofFullyFaithfulOfFiberwiseEssSurj w fun S => (hfib S).essSurj
 
 /-- The underlying forward functor of `ofFiberMap w hcart hfib` is `F`. -/
 @[simp]
@@ -868,10 +692,11 @@ lemma ofFiberMap_equiv_functor {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.fun
     (ofFiberMap w hcart hfib).equiv.functor = F :=
   (rfl)
 
-/-- Between fibrations, a cartesian functor `F` over a base equivalence `e₀` extends to a
-compatible equivalence iff every induced fiber functor is an equivalence. -/
+/-- Between isofibrations with prefibered domain (in particular, between fibrations), a cartesian
+functor `F` over a base equivalence `e₀` extends to a compatible equivalence iff every induced
+fiber functor is an equivalence. -/
 lemma exists_compatibleEquivalence_over_iff {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
-    [p.IsFibered] [q.IsFibered]
+    [p.IsPreFibered] [p.IsIsofibration] [q.IsIsofibration]
     (hcart : ∀ {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) [p.IsCartesian u φ],
       q.IsCartesian (e₀.functor.map u) (F.map φ)) :
     (∃ e : CompatibleEquivalence p q e₀, e.equiv.functor = F) ↔
@@ -882,11 +707,12 @@ lemma exists_compatibleEquivalence_over_iff {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p
   · intro hfib
     exact ⟨ofFiberMap w hcart hfib, rfl⟩
 
-/-- Between fibrations, a cartesian functor `F` over `f` extends to a compatible equivalence over
-some base equivalence extending `f` iff `f` is an equivalence and every fiber functor is an
-equivalence (Shulman [Sh, Corollary 7.9]). -/
+/-- Between isofibrations with prefibered domain (in particular, between fibrations), a cartesian
+functor `F` over `f` extends to a compatible equivalence over some base equivalence extending `f`
+iff `f` is an equivalence and every fiber functor is an equivalence
+(Shulman [Sh, Corollary 7.9]). -/
 lemma exists_compatibleEquivalence_iff {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f)
-    [p.IsFibered] [q.IsFibered]
+    [p.IsPreFibered] [p.IsIsofibration] [q.IsIsofibration]
     (hcart : ∀ {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) [p.IsCartesian u φ],
       q.IsCartesian (f.map u) (F.map φ)) :
     (∃ (e₀ : 𝒮 ≌ 𝒯) (_ : e₀.functor = f) (e : CompatibleEquivalence p q e₀),
@@ -896,8 +722,8 @@ lemma exists_compatibleEquivalence_iff {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (
   · rintro ⟨e₀, rfl, e, rfl⟩
     exact ⟨e₀.isEquivalence_functor, fun S => e.isEquivalence_fiberMap S⟩
   · rintro ⟨hf, hfib⟩
-    refine ⟨f.asEquivalence, rfl, ?_⟩
-    exact ⟨ofFiberMap (e₀ := f.asEquivalence) w hcart hfib, rfl⟩
+    exact ⟨f.asEquivalence, rfl,
+      (exists_compatibleEquivalence_over_iff (e₀ := f.asEquivalence) w hcart).mpr hfib⟩
 
 private lemma isHomLift_changeFunctor_unit {𝒮 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒳]
     [Category* 𝒴] {p : 𝒳 ⥤ 𝒮} (e : 𝒳 ≌ 𝒴) {G : 𝒳 ⥤ 𝒴} (h : e.functor = G)
@@ -913,11 +739,11 @@ private lemma isHomLift_changeFunctor_counit {𝒯 𝒳 𝒴 : Type*} [Category*
   subst h
   simpa using hc
 
-/-- Dual over a base equivalence for opfibrations (`p.op.IsFibered`, `q.op.IsFibered`): a
-cocartesian-preserving functor `F` over `e₀` extends to a compatible equivalence iff every induced
-fiber functor is an equivalence. -/
-lemma exists_compatibleEquivalence_over_op_iff {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q = p ⋙ e₀.functor)
-    [p.op.IsFibered] [q.op.IsFibered]
+/-- Dual over a base equivalence for isofibrations with `p.op.IsPreFibered` (in particular,
+opfibrations): a cocartesian-preserving functor `F` over `e₀` extends to a compatible equivalence
+iff every induced fiber functor is an equivalence. -/
+lemma exists_compatibleEquivalence_over_iff_of_isPreFibered_op {F : 𝒳 ⥤ 𝒴}
+    (w : F ⋙ q = p ⋙ e₀.functor) [p.op.IsPreFibered] [p.IsIsofibration] [q.IsIsofibration]
     (hcocart : ∀ {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) [p.IsCocartesian u φ],
       q.IsCocartesian (e₀.functor.map u) (F.map φ)) :
     (∃ e : CompatibleEquivalence p q e₀, e.equiv.functor = F) ↔
@@ -947,24 +773,22 @@ lemma exists_compatibleEquivalence_over_op_iff {F : 𝒳 ⥤ 𝒴} (w : F ⋙ q 
           have hu : p.op.IsHomLift (e₀.unit.app (p.obj x)).op (eop.equiv.unop.unit.app x).op :=
             eop.unitInv_isHomLift (Opposite.op x)
           have hu' : p.IsHomLift (e₀.unit.app (p.obj x)) (eop.equiv.unop.unit.app x) :=
-            @IsHomLift.of_op _ _ _ _ p _ _ _ _ (e₀.unit.app (p.obj x))
-              (eop.equiv.unop.unit.app x) hu
+            IsHomLift.of_op (p := p) (e₀.unit.app (p.obj x)) (eop.equiv.unop.unit.app x)
           exact isHomLift_changeFunctor_unit eop.equiv.unop hfun (e₀.unit.app (p.obj x)) x hu'
         counit_isHomLift := fun y => by
           have hc : q.op.IsHomLift (e₀.counit.app (q.obj y)).op (eop.equiv.unop.counit.app y).op :=
             eop.counitInv_isHomLift (Opposite.op y)
           have hc' : q.IsHomLift (e₀.counit.app (q.obj y)) (eop.equiv.unop.counit.app y) :=
-            @IsHomLift.of_op _ _ _ _ q _ _ _ _ (e₀.counit.app (q.obj y))
-              (eop.equiv.unop.counit.app y) hc
+            IsHomLift.of_op (p := q) (e₀.counit.app (q.obj y)) (eop.equiv.unop.counit.app y)
           exact isHomLift_changeFunctor_counit eop.equiv.unop hfun (e₀.counit.app (q.obj y)) y
             hc' }
     exact ⟨hcompat, rfl⟩
 
-/-- Dual for opfibrations (`p.op.IsFibered`, `q.op.IsFibered`): a cocartesian-preserving functor
-`F` over `f` extends to a compatible equivalence over some base equivalence extending `f` iff `f`
-is an equivalence and every fiber functor is an equivalence. -/
-lemma exists_compatibleEquivalence_op_iff {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f)
-    [p.op.IsFibered] [q.op.IsFibered]
+/-- Dual for isofibrations with `p.op.IsPreFibered` (in particular, opfibrations): a
+cocartesian-preserving functor `F` over `f` extends to a compatible equivalence over some base
+equivalence extending `f` iff `f` is an equivalence and every fiber functor is an equivalence. -/
+lemma exists_compatibleEquivalence_iff_of_isPreFibered_op {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯}
+    (w : F ⋙ q = p ⋙ f) [p.op.IsPreFibered] [p.IsIsofibration] [q.IsIsofibration]
     (hcocart : ∀ {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) [p.IsCocartesian u φ],
       q.IsCocartesian (f.map u) (F.map φ)) :
     (∃ (e₀ : 𝒮 ≌ 𝒯) (_ : e₀.functor = f) (e : CompatibleEquivalence p q e₀),
@@ -974,8 +798,9 @@ lemma exists_compatibleEquivalence_op_iff {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯
   · rintro ⟨e₀, rfl, e, rfl⟩
     exact ⟨e₀.isEquivalence_functor, fun S => e.isEquivalence_fiberMap S⟩
   · rintro ⟨hf, hfib⟩
-    refine ⟨f.asEquivalence, rfl, ?_⟩
-    exact (exists_compatibleEquivalence_over_op_iff (e₀ := f.asEquivalence) w hcocart).mpr hfib
+    exact ⟨f.asEquivalence, rfl,
+      (exists_compatibleEquivalence_over_iff_of_isPreFibered_op
+        (e₀ := f.asEquivalence) w hcocart).mpr hfib⟩
 
 end CompatibleEquivalence
 
@@ -1050,39 +875,28 @@ private lemma sharpExample_fiber_isEquivalence (S : Discrete Unit) :
   let invS : Fiber q (f.obj S) ⥤ Fiber p S :=
     { obj _ := Fiber.mk (p := p) (a := S) (Subsingleton.elim _ _), map _ := 𝟙 _ }
   let mapS := Fiber.map (p := p) (q := q) (F := F) (f := f) rfl S
-  let unitH (x : Fiber p S) : (x ⟶ (mapS ⋙ invS).obj x) :=
-    @Fiber.homOfLift _ _ _ _ p S _ _ (Discrete.eqToHom (Subsingleton.elim _ _))
-      (IsHomLift.of_fac p _ _ (Subsingleton.elim _ _)
-        (Subsingleton.elim _ _) (Subsingleton.elim _ _))
-  let unitI (x : Fiber p S) : ((mapS ⋙ invS).obj x ⟶ x) :=
-    @Fiber.homOfLift _ _ _ _ p S _ _ (Discrete.eqToHom (Subsingleton.elim _ _))
-      (IsHomLift.of_fac p _ _ (Subsingleton.elim _ _)
-        (Subsingleton.elim _ _) (Subsingleton.elim _ _))
-  let counitH (y : Fiber q (f.obj S)) : (invS ⋙ mapS).obj y ⟶ y :=
-    have hy0 : (invS ⋙ mapS).obj y = Fiber.mk (p := q) (a := (⟨false⟩ : Discrete Bool)) rfl :=
-      Subtype.ext rfl
-    have hy : ((invS ⋙ mapS).obj y).val.as = y.val.as :=
-      (congrArg (fun z : q.Fiber (f.obj S) => z.val.as) hy0).trans
-        (congrArg Codiscrete.as y.property).symm
-    @Fiber.homOfLift _ _ _ _ q (f.obj S) _ _ (Discrete.eqToHom hy)
-      (IsHomLift.of_fac q _ _ ((invS ⋙ mapS).obj y).property y.property (Subsingleton.elim _ _))
-  let counitI (y : Fiber q (f.obj S)) : y ⟶ (invS ⋙ mapS).obj y :=
-    have hy0 : (invS ⋙ mapS).obj y = Fiber.mk (p := q) (a := (⟨false⟩ : Discrete Bool)) rfl :=
-      Subtype.ext rfl
-    have hy : y.val.as = ((invS ⋙ mapS).obj y).val.as :=
-      (congrArg Codiscrete.as y.property).trans
-        (congrArg (fun z : q.Fiber (f.obj S) => z.val.as) hy0).symm
-    @Fiber.homOfLift _ _ _ _ q (f.obj S) _ _ (Discrete.eqToHom hy)
-      (IsHomLift.of_fac q _ _ y.property ((invS ⋙ mapS).obj y).property (Subsingleton.elim _ _))
   let eS : Fiber p S ≌ Fiber q (f.obj S) :=
     { functor := mapS, inverse := invS
-      unitIso := NatIso.ofComponents
-        (fun x => ⟨unitH x, unitI x, Fiber.hom_ext (Subsingleton.elim _ _),
-          Fiber.hom_ext (Subsingleton.elim _ _)⟩)
+      unitIso := NatIso.ofComponents (fun x =>
+        let iso : Fiber.fiberInclusion.obj x ≅ Fiber.fiberInclusion.obj ((mapS ⋙ invS).obj x) :=
+          Discrete.eqToIso (Subsingleton.elim _ _)
+        have : p.IsHomLift (𝟙 S) iso.hom :=
+          IsHomLift.of_fac p _ _ (Subsingleton.elim _ _)
+            (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+        Fiber.isoOfIsHomLift iso)
         (fun _ => Fiber.hom_ext (Subsingleton.elim _ _))
-      counitIso := NatIso.ofComponents
-        (fun y => ⟨counitH y, counitI y, Fiber.hom_ext (Subsingleton.elim _ _),
-          Fiber.hom_ext (Subsingleton.elim _ _)⟩)
+      counitIso := NatIso.ofComponents (fun y =>
+        have hy0 : (invS ⋙ mapS).obj y = Fiber.mk (p := q) (a := (⟨false⟩ : Discrete Bool)) rfl :=
+          Subtype.ext rfl
+        have hy : ((invS ⋙ mapS).obj y).val.as = y.val.as :=
+          (congrArg (fun z : q.Fiber (f.obj S) => z.val.as) hy0).trans
+            (congrArg Codiscrete.as y.property).symm
+        let iso : Fiber.fiberInclusion.obj ((invS ⋙ mapS).obj y) ≅ Fiber.fiberInclusion.obj y :=
+          Discrete.eqToIso hy
+        have : q.IsHomLift (𝟙 (f.obj S)) iso.hom :=
+          IsHomLift.of_fac q _ _ ((invS ⋙ mapS).obj y).property y.property
+            (Subsingleton.elim _ _)
+        Fiber.isoOfIsHomLift iso)
         (fun _ => Fiber.hom_ext (Subsingleton.elim _ _)) }
   exact eS.isEquivalence_functor
 
