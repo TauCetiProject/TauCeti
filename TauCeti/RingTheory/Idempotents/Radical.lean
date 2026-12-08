@@ -318,14 +318,14 @@ theorem semiconjBy_radicalHom_aeval_sub {k A : Type*} [CommSemiring k] [Ring A] 
     he.coe_radicalHom_of_mem (aeval_sub_aeval_mem_upperBlocks hg h_mem p)]
   exact semiconjBy_one_add_aeval_sub h_range h_fix h_mem
 
+/-- An element commuting with the idempotent `e` satisfies `e * (g * e) = g * e`. -/
+theorem mul_mul_eq_mul_of_commute {M : Type*} [Semigroup M] {e g : M} (he : IsIdempotentElem e)
+    (hg : Commute g e) : e * (g * e) = g * e := by
+  rw [← mul_assoc, ← hg.eq, mul_assoc, he.eq]
+
 section Centralizer
 
 variable {A : Type*} [Ring A] {e : A}
-
-/-- An element commuting with `e` satisfies `e * (g * e) = g * e`. -/
-theorem mul_mul_eq_mul_of_commute (he : IsIdempotentElem e) {g : A} (hg : Commute g e) :
-    e * (g * e) = g * e := by
-  rw [← mul_assoc, ← hg.eq, mul_assoc, he.eq]
 
 /-- **The centralizer normalises the radical.** The units commuting with the idempotent `e`
 normalise the range of `he.radicalHom`. -/
