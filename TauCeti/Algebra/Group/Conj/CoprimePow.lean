@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Group.Conj
 public import TauCeti.Algebra.Group.Exponent
 
 /-!
-# Powers coprime to the exponent permute the conjugacy classes
+# Exponent congruence and coprime powers of conjugacy classes
+
+Powers of conjugacy classes depend only on the exponent modulo `Monoid.exponent M`.
 
 If `n` is coprime to the exponent of a monoid `M`, then `g ↦ g ^ n` has an inverse of the same
 form, since `n` is invertible modulo the exponent (`Monoid.exists_forall_pow_mul_eq_self`). Hence
@@ -21,6 +23,8 @@ columns of a character table: see J.-P. Serre, *Linear Representations of Finite
 
 ## Main statements
 
+* `ConjClasses.pow_eq_pow_of_modEq`: congruent exponents modulo `Monoid.exponent M`
+  give the same power of a conjugacy class.
 * `ConjClasses.powEquiv`: the permutation `C ↦ C ^ n` of the conjugacy classes.
 * `ConjClasses.powEquiv_one`: this permutation fixes the class of the identity.
 * `ConjClasses.card_carrier_pow`: a power coprime to the exponent preserves class sizes.
