@@ -11,6 +11,8 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import Mathlib.Topology.UnitInterval
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
@@ -19,9 +21,9 @@ import TauCeti.Topology.ContinuousMap.Ascoli
 For lattice functions `v 0, …, v N`, a mesh `h` and a time step `k`, `timeInterp h k N v` is the
 polygonal interpolation `TauCeti.polygonalInterpolation 0 k N` of the points
 `m ↦ interp h (v m) x`, where each `interp h (v m)` is multilinear on each spatial cell. For
-`k > 0` it equals `interp h (v m)` at the time `m k`, `m ≤ N`, and is affine in `t` between two
-such times. Through it the iterates of a difference scheme become functions on
-`[0, N k] × ℝⁿ`.
+`k > 0` it equals `interp h (v m)` at the time `m k`, `m ≤ N` (`timeInterp_natCast_mul`), and
+is affine in `t` between two such times (`timeInterp_eq_of_mem_Icc`). Through it the iterates
+of a difference scheme become functions on `[0, N k] × ℝⁿ`.
 
 Bounds on the values, on the forward differences in space and on the increments in time make the
 interpolant bounded and Lipschitz in `(t, x)` (`norm_timeInterp_le`, `norm_timeInterp_sub_le`),
@@ -33,7 +35,6 @@ along which the interpolants converge uniformly on `[0, T] × ℝⁿ`
 ## References
 
 * F. John, *Partial Differential Equations*, 4th ed., Springer, 1982, Ch. 5 §3 (b).
-* TauCetiRoadmap, SymmetricHyperbolicSystems, §6.1.
 -/
 
 public section
@@ -69,7 +70,19 @@ theorem timeInterp_natCast_mul (h : ℝ) {k : ℝ} (hk : 0 < k) {N m : ℕ} (hm 
   simpa [timeInterp_def] using
     polygonalInterpolation_apply_grid (a := 0) (fun m ↦ interp h (v m) x) hk hm
 
+/-- **The affine formula on a time step.** On `[m k, (m + 1) k]`, for `m < N`, the space-time
+interpolant is the affine segment from the interpolant of `v m` to that of `v (m + 1)`. -/
+theorem timeInterp_eq_of_mem_Icc (h : ℝ) {k : ℝ} (hk : 0 < k) {N m : ℕ} (hm : m < N)
+    (v : ℕ → (Fin n → ℤ) → E) {t : ℝ} (ht : t ∈ Icc (m * k) ((m + 1) * k))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k N v t x =
+      interp h (v m) x + ((t - m * k) / k) • (interp h (v (m + 1)) x - interp h (v m) x) := by
+  simpa [timeInterp_def] using
+    polygonalInterpolation_eq_of_mem_Icc (a := 0) (fun m ↦ interp h (v m) x) hk hm
+      (by simpa using ht)
+
 /-- A linear map commutes with the space-time interpolant. -/
+@[simp]
 theorem map_timeInterp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →ₗ[ℝ] E') (h k : ℝ)
     (N : ℕ) (v : ℕ → (Fin n → ℤ) → E) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     L (timeInterp h k N v t x) = timeInterp h k N (fun m j ↦ L (v m j)) t x := by
@@ -91,7 +104,7 @@ theorem timeInterp_eq_zero_of_lt_abs {h k R : ℝ} (hh : 0 < h) {N : ℕ} {v : �
     omega
   have hxJ : h * ((⌊R / h⌋ - 1 : ℤ) + 1) < |x i| := by
     have := (le_div_iff₀ hh).1 (Int.floor_le (R / h))
-    rw [Int.cast_sub, Int.cast_one, sub_add_cancel, mul_comm]
+    push_cast
     linarith
   rw [timeInterp_def, polygonalInterpolation_def]
   refine Finset.sum_eq_zero fun m hm ↦ ?_
@@ -128,8 +141,8 @@ theorem norm_timeInterp_sub_le (hh : 0 < h) (hk : 0 < k)
     have hmk (z : EuclideanSpace ℝ (Fin n)) : interp h (fun j ↦ SeparationQuotient.mk (v m j)) z =
         SeparationQuotient.mk (interp h (v m) z) :=
       (map_interp (SeparationQuotient.mkCLM ℝ E).toLinearMap h (v m) z).symm
-    rwa [hmk, hmk, ← SeparationQuotient.mk_sub, SeparationQuotient.norm_mk, abs_of_pos hh,
-      mul_div_cancel_right₀ _ hh.ne'] at this
+    rw [hmk, hmk] at this
+    simpa [← SeparationQuotient.mk_sub, abs_of_pos hh, hh.ne'] using this
   have ht' : ‖timeInterp h k N v t y - timeInterp h k N v s y‖ ≤ M * |t - s| := by
     rw [timeInterp_def, timeInterp_def]
     refine (norm_polygonalInterpolation_sub_le (L := M * k) (fun m hm ↦ ?_)
@@ -148,43 +161,32 @@ section Normed
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k T L M : ℝ} {N : ℕ}
   {v : ℕ → (Fin n → ℤ) → E}
 
-/-- Clamping the time to `[0, T]` does not increase distances. -/
-private theorem abs_clamp_sub_le_dist (T : ℝ) (p q : ℝ × EuclideanSpace ℝ (Fin n)) :
-    |max 0 (min p.1 T) - max 0 (min q.1 T)| ≤ dist p q := by
-  rw [max_comm 0, max_comm 0]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ((abs_min_sub_min_le_max _ _ _ _).trans ?_)
-  rw [sub_self, abs_zero, max_eq_left (abs_nonneg _), ← Real.dist_eq, Prod.dist_eq]
-  exact le_max_left _ _
-
-/-- The `ℓ¹` distance of the space components is at most `n` times the distance in `ℝ × ℝⁿ`. -/
-private theorem sum_abs_sub_le_dist (p q : ℝ × EuclideanSpace ℝ (Fin n)) :
-    ∑ i, |p.2 i - q.2 i| ≤ n * dist p q := by
-  have hs : dist p.2 q.2 ≤ dist p q := by rw [Prod.dist_eq]; exact le_max_right _ _
-  calc ∑ i, |p.2 i - q.2 i| ≤ ∑ _i : Fin n, dist p q := Finset.sum_le_sum fun i _ ↦ by
-        rw [← Real.dist_eq]
-        exact (PiLp.dist_apply_le p.2 q.2 i).trans hs
-    _ = n * dist p q := by simp
-
-/-- With the time clamped to `[0, T] ⊆ [0, N k]`, the space-time interpolant is Lipschitz on
+/-- With the time projected onto `[0, T] ⊆ [0, N k]`, the space-time interpolant is Lipschitz on
 `ℝ × ℝⁿ`, with a constant depending only on the bounds `L` and `M`. -/
-private theorem lipschitzWith_timeInterp_clamp (hT : 0 ≤ T) (hTN : T ≤ N * k) (hh : 0 < h)
+private theorem lipschitzWith_timeInterp_projIcc (hT : 0 ≤ T) (hTN : T ≤ N * k) (hh : 0 < h)
     (hk : 0 < k) (hL : ∀ m ≤ N, ∀ i j, ‖v m (j + Pi.single i 1) - v m j‖ ≤ L * h)
     (hM : ∀ m < N, ∀ j, ‖v (m + 1) j - v m j‖ ≤ M * k) :
-    LipschitzWith (max M 0 + n * |L|).toNNReal
-      fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ timeInterp h k N v (max 0 (min p.1 T)) p.2 := by
-  have hc (s : ℝ) : max 0 (min s T) ∈ Icc 0 (N * k) :=
-    ⟨le_max_left _ _, max_le (hT.trans hTN) ((min_le_right _ _).trans hTN)⟩
+    LipschitzWith (max M 0 + √n * |L|).toNNReal
+      fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ timeInterp h k N v (projIcc 0 T hT p.1) p.2 := by
+  have hc (s : ℝ) : (projIcc 0 T hT s : ℝ) ∈ Icc 0 (N * k) :=
+    Icc_subset_Icc_right hTN (projIcc 0 T hT s).property
   refine LipschitzWith.of_dist_le_mul fun p q ↦ ?_
   rw [dist_eq_norm, Real.coe_toNNReal']
   refine (norm_timeInterp_sub_le hh hk hL hM (hc q.1) (hc p.1) p.2 q.2).trans ?_
-  have h0 := mul_le_mul_of_nonneg_right (le_max_left M 0)
-    (abs_nonneg (max 0 (min p.1 T) - max 0 (min q.1 T)))
-  have h1 := mul_le_mul_of_nonneg_left (abs_clamp_sub_le_dist T p q) (le_max_right M 0)
-  have h2 := mul_le_mul_of_nonneg_left (sum_abs_sub_le_dist p q) (abs_nonneg L)
+  have hd := Prod.dist_eq (x := p) (y := q)
+  have h1 : |(projIcc 0 T hT p.1 : ℝ) - projIcc 0 T hT q.1| ≤ dist p q :=
+    (abs_projIcc_sub_projIcc hT).trans (by rw [← Real.dist_eq, hd]; exact le_max_left _ _)
+  have h2 : ∑ i, |p.2 i - q.2 i| ≤ √n * dist p q := by
+    have := PiLp.sum_norm_le_sqrt_card_mul_norm (p.2 - q.2)
+    simp only [PiLp.sub_apply, Fintype.card_fin, ← dist_eq_norm] at this
+    exact this.trans (by gcongr; rw [hd]; exact le_max_right _ _)
+  have h0 := mul_le_mul_of_nonneg_right (le_max_left M 0) (abs_nonneg
+    ((projIcc 0 T hT p.1 : ℝ) - projIcc 0 T hT q.1))
   have h3 := mul_le_mul_of_nonneg_right (le_abs_self L)
     (Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ abs_nonneg (p.2 i - q.2 i))
-  nlinarith [mul_le_mul_of_nonneg_right (le_max_left (max M 0 + n * |L|) 0)
-    (dist_nonneg (x := p) (y := q))]
+  nlinarith [mul_le_mul_of_nonneg_left h1 (le_max_right M 0),
+    mul_le_mul_of_nonneg_left h2 (abs_nonneg L),
+    mul_le_mul_of_nonneg_right (le_max_left (max M 0 + √n * |L|) 0) (dist_nonneg (x := p) (y := q))]
 
 /-- **Arzelà–Ascoli for space-time interpolants.** Let `h l, k l > 0` be meshes and time steps
 and `N l` numbers of steps with `N l * k l ≥ T`, and let the grid functions `v l m`, `m ≤ N l`,
@@ -205,9 +207,9 @@ theorem exists_strictMono_tendstoUniformlyOn_timeInterp [FiniteDimensional ℝ E
   rcases lt_or_ge T 0 with hT | hT
   · exact ⟨id, strictMono_id, 0, by simp [Icc_eq_empty_of_lt hT, tendstoUniformlyOn_empty]⟩
   set G : ℕ → ℝ × EuclideanSpace ℝ (Fin n) → E :=
-    fun l p ↦ timeInterp (h l) (k l) (N l) (v l) (max 0 (min p.1 T)) p.2
+    fun l p ↦ timeInterp (h l) (k l) (N l) (v l) (projIcc 0 T hT p.1) p.2
   have hequi : EquicontinuousOn G univ :=
-    (LipschitzOnWith.uniformEquicontinuousOn G _ fun l ↦ (lipschitzWith_timeInterp_clamp hT
+    (LipschitzOnWith.uniformEquicontinuousOn G _ fun l ↦ (lipschitzWith_timeInterp_projIcc hT
       (hN l) (hh l) (hk l) (hL l) (hM l)).lipschitzOnWith).equicontinuousOn
   obtain ⟨φ, hφ, g, hgc, hconv⟩ := exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn
     isOpen_univ hequi fun p _ ↦ ⟨_, isCompact_closedBall 0 C, fun l ↦
@@ -228,7 +230,7 @@ theorem exists_strictMono_tendstoUniformlyOn_timeInterp [FiniteDimensional ℝ E
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
     (Metric.tendstoUniformlyOn_iff.1 hK ε hε).mono fun l hl p hp ↦ ?_
   have hGp : timeInterp (h (φ l)) (k (φ l)) (N (φ l)) (v (φ l)) p.1 p.2 = G (φ l) p := by
-    simp only [G, min_eq_left hp.1.2, max_eq_right hp.1.1]
+    simp only [G, projIcc_of_mem hT hp.1]
   rw [uncurry_curry, hGp]
   by_cases hp' : ∃ i, R < |p.2 i|
   · obtain ⟨i, hi⟩ := hp'

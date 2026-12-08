@@ -176,6 +176,11 @@ noncomputable def ctrQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State 
     fwdQuot h d v j = h⁻¹ • (v (j + d) - v j) := by
   simp [fwdQuot]
 
+/-- The mesh times the forward difference quotient is the forward difference. -/
+theorem smul_fwdQuot_apply {h : ℝ} (hh : h ≠ 0) (d j : Fin n → ℤ) (v : State n N) :
+    h • fwdQuot h d v j = v (j + d) - v j := by
+  simp [smul_smul, hh]
+
 /-- Evaluation of the backward difference quotient. -/
 @[simp] theorem bwdQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
     bwdQuot h d v j = h⁻¹ • (v j - v (j - d)) := by

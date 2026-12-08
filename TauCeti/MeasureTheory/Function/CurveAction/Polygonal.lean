@@ -42,7 +42,9 @@ measures.
 
 ## Main results
 
-* `TauCeti.polygonalInterpolation_eq_of_mem_Icc`: the affine formula on each cell.
+* `TauCeti.polygonalInterpolation_eq_of_mem_Icc`: the affine formula on each cell, and
+  `TauCeti.polygonalInterpolation_eq_of_le`, `TauCeti.polygonalInterpolation_eq_of_add_mul_le`:
+  before `a` and after `a + N * h` only the hat function of `x 0`, respectively `x N`, remains.
 * `TauCeti.polygonalInterpolation_apply_grid`: the interpolation passes through `x k` at time
   `a + k * h`.
 * `TauCeti.map_polygonalInterpolation`, `TauCeti.polygonalInterpolation_sub`: linearity in the
@@ -102,6 +104,7 @@ theorem map_polygonalInterpolation {F : Type*} [AddCommGroup F] [Module ℝ F] (
 
 /-- The polygonal interpolation of a difference of point sequences is the difference of their
 interpolations. -/
+@[simp]
 theorem polygonalInterpolation_sub (a h : ℝ) (N : ℕ) (x y : ℕ → E) (t : ℝ) :
     polygonalInterpolation a h N (x - y) t =
       polygonalInterpolation a h N x t - polygonalInterpolation a h N y t := by
@@ -223,16 +226,20 @@ private lemma exists_lt_mem_Icc_add_natCast_mul (hh : 0 < h) (hN : N ≠ 0)
     · rw [min_eq_right hle, Nat.cast_sub (by omega), Nat.cast_one, sub_add_cancel]
       exact ht.2
 
-/-- Before the first grid time only the first hat function is nonzero. -/
-private lemma polygonalInterpolation_eq_of_le (x : ℕ → E) (hh : 0 < h) (ht : t ≤ a) :
+/-- **Before the first grid time.** For `t ≤ a` only the hat function of the first point is
+nonzero: the interpolation is `x 0` scaled by `max 0 (1 - |t - a| / h)`, which decreases from `1`
+at `a` to `0` at `a - h`. -/
+theorem polygonalInterpolation_eq_of_le (x : ℕ → E) (hh : 0 < h) (ht : t ≤ a) :
     polygonalInterpolation a h N x t = max 0 (1 - |t - a| / h) • x 0 := by
   rw [polygonalInterpolation_def, Finset.sum_eq_single 0 (fun k _ hk ↦ ?_) (by simp)]
   · simp
   · have : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
     rw [max_zero_one_sub_abs_div_eq_zero_of_le hh (le_abs.2 (Or.inr (by nlinarith))), zero_smul]
 
-/-- After the last grid time only the last hat function is nonzero. -/
-private lemma polygonalInterpolation_eq_of_add_mul_le (x : ℕ → E) (hh : 0 < h)
+/-- **After the last grid time.** For `t ≥ a + N * h` only the hat function of the last point is
+nonzero: the interpolation is `x N` scaled by `max 0 (1 - |t - (a + N * h)| / h)`, which decreases
+from `1` at `a + N * h` to `0` at `a + (N + 1) * h`. -/
+theorem polygonalInterpolation_eq_of_add_mul_le (x : ℕ → E) (hh : 0 < h)
     (ht : a + N * h ≤ t) :
     polygonalInterpolation a h N x t = max 0 (1 - |t - (a + N * h)| / h) • x N := by
   rw [polygonalInterpolation_def, Finset.sum_eq_single N (fun k hk hkN ↦ ?_) (by simp)]
@@ -281,11 +288,10 @@ private lemma norm_polygonalInterpolation_sub_le_of_mem_Icc (hh : 0 < h) (hk : k
     (ht : t ∈ Icc (a + k * h) (a + (k + 1) * h)) :
     ‖polygonalInterpolation a h N x t - polygonalInterpolation a h N x s‖ ≤ L / h * |t - s| := by
   rw [polygonalInterpolation_eq_of_mem_Icc x hh hk ht,
-    polygonalInterpolation_eq_of_mem_Icc x hh hk hs, add_sub_add_left_eq_sub, ← sub_smul,
-    norm_smul, Real.norm_eq_abs,
-    show (t - (a + k * h)) / h - (s - (a + k * h)) / h = (t - s) / h by ring, abs_div,
-    abs_of_pos hh, div_mul_eq_mul_div, div_mul_eq_mul_div, mul_comm L]
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hL (abs_nonneg _)) hh.le
+    polygonalInterpolation_eq_of_mem_Icc x hh hk hs,
+    show _ - _ = ((t - s) / h) • (x (k + 1) - x k) by module, norm_smul, Real.norm_eq_abs,
+    abs_div, abs_of_pos hh, div_mul_comm]
+  gcongr
 
 /-- The Lipschitz bound between a time of the cell `k` and a later time of the cell `k + d`, by
 induction on `d` through the grid times in between. -/

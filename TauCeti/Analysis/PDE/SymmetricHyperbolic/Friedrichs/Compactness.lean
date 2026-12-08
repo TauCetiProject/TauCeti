@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.TimeDifference
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Time
+import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.Matrix.DotProduct.Norm
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Coefficients
 
 /-!
@@ -34,7 +36,6 @@ uniformly on `[0, T + 1] × ℝⁿ` (`exists_strictMono_tendstoUniformlyOn_fried
 ## References
 
 * F. John, *Partial Differential Equations*, 4th ed., Springer, 1982, Ch. 5 §3 (b).
-* TauCetiRoadmap, SymmetricHyperbolicSystems, §6.1.
 -/
 
 public section
@@ -45,26 +46,6 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
 
-/-- A vector whose Euclidean length is at most `B` has sup norm at most `B`. -/
-private theorem norm_le_of_dotProduct_self_le_sq {w : Fin N → ℝ} {B : ℝ} (hB : 0 ≤ B)
-    (hw : w ⬝ᵥ w ≤ B ^ 2) : ‖w‖ ≤ B := by
-  refine (pi_norm_le_iff_of_nonneg hB).2 fun a ↦ ?_
-  rw [Real.norm_eq_abs, ← Real.sqrt_sq hB]
-  refine Real.abs_le_sqrt (le_trans ?_ hw)
-  rw [dotProduct, sq]
-  exact Finset.single_le_sum (f := fun b ↦ w b * w b) (fun b _ ↦ mul_self_nonneg (w b))
-    (Finset.mem_univ a)
-
-/-- A forward difference is bounded by the mesh times any bound on the difference quotient. -/
-private theorem norm_sub_le_of_norm_fwdQuot_le {h B : ℝ} (hh : 0 < h) (d : Fin n → ℤ)
-    {v : State n N} {j : Fin n → ℤ} (hv : ‖fwdQuot h d v j‖ ≤ B) :
-    ‖v (j + d) - v j‖ ≤ B * h := by
-  have : v (j + d) - v j = h • fwdQuot h d v j := by
-    rw [congrFun (coe_fwdQuot h d v) j, fwdQuotFun_apply, smul_smul, mul_inv_cancel₀ hh.ne',
-      one_smul]
-  rw [this, norm_smul, Real.norm_of_nonneg hh.le, mul_comm]
-  exact mul_le_mul_of_nonneg_right hv hh.le
-
 /-- Bounds on the difference quotients of order at most `3` of `v` bound the pair
 `(v, (D₊ᵢ v)ᵢ)` and, after multiplication by the mesh, its forward differences. -/
 private theorem norm_pair_le {h K : ℝ} (hh : 0 < h) (hK : 0 ≤ K) {v : State n N}
@@ -74,13 +55,17 @@ private theorem norm_pair_le {h K : ℝ} (hh : 0 < h) (hK : 0 ≤ K) {v : State 
     ∀ i j, ‖((v (j + Pi.single i 1), fun i' ↦ fwdQuot h (Pi.single i' 1) v (j + Pi.single i 1)) -
       (v j, fun i' ↦ fwdQuot h (Pi.single i' 1) v j) :
         (Fin N → ℝ) × (Fin n → Fin N → ℝ))‖ ≤ K * h := by
+  have hd {w : State n N} (d j : Fin n → ℤ) {B : ℝ} (hB : ‖fwdQuot h d w j‖ ≤ B) :
+      ‖w (j + d) - w j‖ ≤ B * h := by
+    rw [← smul_fwdQuot_apply hh.ne', norm_smul, Real.norm_of_nonneg hh.le, mul_comm]
+    exact mul_le_mul_of_nonneg_right hB hh.le
   have h1 (i : Fin n) (j : Fin n → ℤ) : ‖fwdQuot h (Pi.single i 1) v j‖ ≤ K := by
     simpa [fwdQuotPow_single_apply] using hv (Pi.single i 1) (by simp) j
   refine ⟨fun j ↦ norm_prod_le_iff.2 ⟨by simpa using hv 0 (by simp) j,
     (pi_norm_le_iff_of_nonneg hK).2 fun i ↦ h1 i j⟩, fun i j ↦ norm_prod_le_iff.2
-      ⟨norm_sub_le_of_norm_fwdQuot_le hh _ (h1 i j),
+      ⟨hd _ j (h1 i j),
         (pi_norm_le_iff_of_nonneg (mul_nonneg hK hh.le)).2 fun i' ↦
-          norm_sub_le_of_norm_fwdQuot_le hh _ ?_⟩⟩
+          hd _ _ ?_⟩⟩
   have := hv (Pi.single i 1 + Pi.single i' 1) (by simp [Finset.sum_add_distrib]) j
   rwa [fwdQuotPow_add_apply, fwdQuotPow_single_apply, fwdQuotPow_single_apply] at this
 
@@ -106,10 +91,11 @@ section Bounds
 variable {μ L Λ U G T δ K M : ℝ} {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
   {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ℕ → State n N} {u₀ : State n N}
 
-/-- The bounds of §5.2 in the sup norm up to the time `T + 1 + μ`, for one mesh `δ ∈ (0, 1]`:
-the difference quotients of order at most `3` of the iterates are bounded by `K`, and one step
-moves the iterates and their first difference quotients by at most `M k`. The constants `K` and
-`M` depend on the mesh only through the hypotheses. -/
+/-- The bounds of `dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le` and
+`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le` in the sup norm up to the time
+`T + 1 + μ`, for one mesh `δ ∈ (0, 1]`: the difference quotients of order at most `3` of the
+iterates are bounded by `K`, and one step moves the iterates and their first difference quotients
+by at most `M k`. The constants `K` and `M` depend on the mesh only through the hypotheses. -/
 private theorem norm_fwdQuotPow_friedrichsIter_le (hn : n ≠ 0) (hμ : 0 < μ) (hδ : δ ∈ Ioc 0 1)
     (hsymm : ∀ m i j, (a m i j).IsSymm)
     (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * μ * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
@@ -233,19 +219,6 @@ private theorem mul_abs_add_one_le_of_friedrichsIter_ne_zero {μ R T δ : ℝ} (
   have hji' : ((|j i| : ℤ) : ℝ) ≤ J + m + 1 := by exact_mod_cast hji
   linarith [mul_le_mul_of_nonneg_left hji' hδ.1.le, hδ.2]
 
-/-- `⌈T / k⌉` steps of length `k > 0` reach the time `T`. -/
-private theorem le_ceil_div_mul {T k : ℝ} (hk : 0 < k) : T ≤ ⌈T / k⌉₊ * k := by
-  have := mul_le_mul_of_nonneg_right (Nat.le_ceil (T / k)) hk.le
-  rwa [div_mul_cancel₀ _ hk.ne'] at this
-
-/-- For `T ≥ 0`, at most `⌈T / k⌉` steps of length `k > 0` reach at most the time `T + k`. -/
-private theorem natCast_mul_le_add_of_le_ceil_div {T k : ℝ} (hT : 0 ≤ T) (hk : 0 < k) {m : ℕ}
-    (hm : m ≤ ⌈T / k⌉₊) : m * k ≤ T + k := by
-  have h1 : (m : ℝ) ≤ T / k + 1 :=
-    (Nat.cast_le.2 hm).trans (Nat.ceil_lt_add_one (div_nonneg hT hk.le)).le
-  have h2 := mul_le_mul_of_nonneg_right h1 hk.le
-  rwa [add_mul, div_mul_cancel₀ _ hk.ne', one_mul] at h2
-
 section Compactness
 
 variable {μ Λ U G R T : ℝ} {h : ℕ → ℝ} {J : ℕ → ℤ}
@@ -253,7 +226,7 @@ variable {μ Λ U G R T : ℝ} {h : ℕ → ℝ} {J : ℕ → ℤ}
   {b : ℕ → ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ℕ → ℕ → State n N}
   {u₀ : ℕ → State n N}
 
-/-- **Compactness of Friedrichs' scheme** (§6.1). Let `h_l ∈ (0, 1]` be meshes, `μ > 0` a mesh
+/-- **Compactness of Friedrichs' scheme.** Let `h_l ∈ (0, 1]` be meshes, `μ > 0` a mesh
 ratio satisfying the CFL condition, and let the coefficients `a_l`, `b_l`, the sources `g_l` and
 the initial values `u⁰_l` satisfy, uniformly in `l`, the hypotheses of the uniform bounds
 (`higherGridNorm_friedrichsIter_le_of_le`) of order `n + 3`. Let the initial values and the
@@ -292,8 +265,7 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
           p.1 p.2)
         (uncurry (w i)) atTop (Icc 0 (T + 1) ×ˢ univ) := by
   rcases lt_or_ge (T + 1) 0 with hT | hT
-  · refine ⟨id, strictMono_id, 0, 0, ?_⟩
-    simp [Icc_eq_empty_of_lt hT, tendstoUniformlyOn_empty]
+  · exact ⟨id, strictMono_id, 0, 0, by simp [Icc_eq_empty_of_lt hT, tendstoUniformlyOn_empty]⟩
   set K := Real.exp ((n * |Λ| / 2 + friedrichsOrderConst n (n + 3) |Λ|) * (T + 1 + μ)) *
     (U + (T + 1 + μ) * G)
   have hG : 0 ≤ G := (higherGridNorm_nonneg _ _ _).trans (hg 0 0)
@@ -308,8 +280,9 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
     positivity
   set u : ℕ → ℕ → State n N := fun l ↦ friedrichsIter (h l) (μ * h l) (a l) (b l) (g l) (u₀ l)
   have hk (l : ℕ) : 0 < μ * h l := mul_pos hμ (hh l).1
-  have hN (l : ℕ) {m : ℕ} (hm : m ≤ ⌈(T + 1) / (μ * h l)⌉₊) :=
-    natCast_mul_le_add_of_le_ceil_div hT (hk l) hm
+  have hN (l : ℕ) {m : ℕ} (hm : m ≤ ⌈(T + 1) / (μ * h l)⌉₊) : m * (μ * h l) ≤ T + 1 + μ * h l :=
+    (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hm) (hk l).le).trans
+      (ceil_div_mul_lt_add hT (hk l)).le
   have hb (l : ℕ) {m : ℕ} (hm : m ≤ ⌈(T + 1) / (μ * h l)⌉₊) :=
     norm_fwdQuotPow_friedrichsIter_le' hn hμ (hh l) (hsymm l) (hcfl l) (hA l) (hB l)
       (hu₀ l) (hg l) hT le_rfl le_rfl

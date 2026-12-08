@@ -266,7 +266,7 @@ noncomputable def interpLinearMap (h : ℝ) :
     interpLinearMap_apply]
 
 /-- A linear map commutes with the interpolant. -/
-theorem map_interp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →ₗ[ℝ] E') (h : ℝ)
+@[simp] theorem map_interp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →ₗ[ℝ] E') (h : ℝ)
     (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
     L (interp h v x) = interp h (fun j ↦ L (v j)) x := by
   simp only [interp_def, map_sum, map_smul]
