@@ -79,6 +79,7 @@ theorem homwiseMapComp_inv {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
   change (((M a b).obj f ◁ (e b c).inv.app g ≫
     (e a b).inv.app f ▷ F.map g) ≫ (F.mapComp f g).inv) ≫
       (e a c).hom.app (f ≫ g) = _
+  dsimp only [PrelaxFunctor.mapFunctor_obj] at *
   simp only [Category.assoc]
 
 /-- Left naturality of the transported compositor. -/
@@ -89,7 +90,7 @@ theorem homwiseMapComp_naturality_left {a b c : B} {f f' : a ⟶ b}
       (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g := by
   have hn := (e a c).inv.naturality (η ▷ g)
   have he := (e a b).hom.naturality η
-  simp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn he
+  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn he ⊢
   simp only [homwiseMapComp_hom, ← Category.assoc, hn]
   simp only [Category.assoc,
     F.map₂_whisker_right, Iso.inv_hom_id_assoc]
@@ -104,7 +105,7 @@ theorem homwiseMapComp_naturality_right {a b c : B} (f : a ⟶ b)
       (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η := by
   have hn := (e a c).inv.naturality (f ◁ η)
   have he := (e b c).hom.naturality η
-  simp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn he
+  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn he ⊢
   simp only [homwiseMapComp_hom, ← Category.assoc, hn]
   simp only [Category.assoc,
     F.map₂_whisker_left, Iso.inv_hom_id_assoc]
@@ -118,7 +119,7 @@ theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
         (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫
           (λ_ ((M a b).obj f)).hom := by
   have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
-  simp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn
+  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn ⊢
   simp only [hn, homwiseMapComp_hom, homwiseMapId_hom,
     F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
   simp only [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc]
@@ -131,7 +132,7 @@ theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
         (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫
           (ρ_ ((M a b).obj f)).hom := by
   have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
-  simp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn
+  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn ⊢
   simp only [hn, homwiseMapComp_hom, homwiseMapId_hom,
     F.map₂_right_unitor, Category.assoc]
   simp only [← whisker_exchange_assoc, whiskerLeft_comp, whiskerLeft_hom_inv_assoc]
@@ -146,7 +147,7 @@ theorem homwiseMapComp_associator {a b c d : B}
         (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
           (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom := by
   have hn := (e a d).inv.naturality (α_ f g h).hom
-  simp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn
+  dsimp only [PrelaxFunctor.mapFunctor_obj, PrelaxFunctor.mapFunctor_map] at hn ⊢
   simp only [homwiseMapComp_hom, ← Category.assoc, hn]
   simp only [Category.assoc,
     whiskerLeft_comp, comp_whiskerRight, whiskerLeft_hom_inv_assoc]
