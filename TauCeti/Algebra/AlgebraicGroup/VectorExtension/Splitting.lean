@@ -50,6 +50,8 @@ the construction and conjugacy of Levi complements of a general affine group.
   extension splits exactly when the factor set of a regular section is a coboundary.
 * `TauCeti.CommHopfAlgCat.IsShortExact.exists_d_eq_zero_of_comp_eq_id`: two group-scheme sections
   differ by a regular one-cocycle.
+* `TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_eq_conj_of_mapDomain_mul_eq`: sections that
+  differ by the coboundary of `v` are conjugate by `i(-v)`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.exists_mapDomain_eq_conj_of_comp_eq_id`: when regular
   one-cocycles are coboundaries, two group-scheme sections are conjugate by a rational point of
   the kernel.
@@ -193,27 +195,33 @@ theorem exists_d_eq_zero_of_comp_eq_id {σ τ : E ⟶ D} (hσ : p ≫ σ = 𝟙 
   rw [BialgHom.mapDomain_apply σ.hom g]
   exact ha' A g
 
-/-- If every regular one-cocycle is a coboundary, any two group-scheme sections `σ` and `τ` of a
-vector extension are conjugate by a single rational point `x` of the kernel: on the points over
-every commutative algebra, `τ(g) = x σ(g) x⁻¹`. -/
-theorem exists_mapDomain_eq_conj_of_comp_eq_id
-    (hH1 : ∀ a : Module.Dual R P ⊗[R] D, Comodule.Cohomology.d R D (Module.Dual R P) 1 a = 0 →
-      ∃ v : Module.Dual R P, Comodule.Cohomology.d R D (Module.Dual R P) 0 v = a)
-    {σ τ : E ⟶ D} (hσ : p ≫ σ = 𝟙 D) (hτ : p ≫ τ = 𝟙 D) :
-    ∃ x : WithConv (E →ₐ[R] R), BialgHom.mapDomain p.hom x = 1 ∧
-      ∀ (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)),
-        BialgHom.mapDomain τ.hom g = AlgHom.mapValue (Algebra.ofId R A) x *
-          BialgHom.mapDomain σ.hom g * (AlgHom.mapValue (Algebra.ofId R A) x)⁻¹ := by
-  obtain ⟨a, ha₀, ha⟩ := h.exists_d_eq_zero_of_comp_eq_id hconj hσ hτ
-  obtain ⟨v, rfl⟩ := hH1 a ha₀
+omit h in
+/-- If a group-scheme section `σ` and a section `τ` of a vector extension differ by the coboundary
+`g ↦ g • v - v` of some `v ∈ P*`, then `τ` is the conjugate of `σ` by the rational point
+`x = i(-v)` of the kernel: on the points over every commutative algebra,
+`τ(g) = x σ(g) x⁻¹`. -/
+theorem mapDomain_eq_conj_of_mapDomain_mul_eq {σ τ : E ⟶ D} (hσ : p ≫ σ = 𝟙 D)
+    (v : Module.Dual R P)
+    (ha : ∀ (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)),
+      BialgHom.mapDomain i.hom (AdditiveGroup.tensorPointsMulEquiv P A
+          (Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv
+            (Comodule.Cohomology.d R D (Module.Dual R P) 0 v)))) *
+        BialgHom.mapDomain σ.hom g = BialgHom.mapDomain τ.hom g)
+    (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :
+    BialgHom.mapDomain τ.hom g =
+      AlgHom.mapValue (Algebra.ofId R A) (BialgHom.mapDomain i.hom
+          (AdditiveGroup.tensorPointsMulEquiv P (CommAlgCat.of R R)
+            (Multiplicative.ofAdd (-((1 : R) ⊗ₜ[R] v))))) *
+        BialgHom.mapDomain σ.hom g *
+      (AlgHom.mapValue (Algebra.ofId R A) (BialgHom.mapDomain i.hom
+          (AdditiveGroup.tensorPointsMulEquiv P (CommAlgCat.of R R)
+            (Multiplicative.ofAdd (-((1 : R) ⊗ₜ[R] v))))))⁻¹ := by
   let inl (A : CommAlgCat.{u} R) : Multiplicative (A ⊗[R] Module.Dual R P) →*
       WithConv (E →ₐ[R] A) :=
     (BialgHom.mapDomain i.hom).comp (AdditiveGroup.tensorPointsMulEquiv P A).toMonoidHom
-  refine ⟨inl (CommAlgCat.of R R) (Multiplicative.ofAdd (-((1 : R) ⊗ₜ[R] v))), ?_,
-    fun A g ↦ ?_⟩
-  · exact (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R R)).ge ⟨_, rfl⟩
-  have hx : AlgHom.mapValue (Algebra.ofId R A)
-      (inl (CommAlgCat.of R R) (Multiplicative.ofAdd (-((1 : R) ⊗ₜ[R] v)))) =
+  have hx : AlgHom.mapValue (Algebra.ofId R A) (BialgHom.mapDomain i.hom
+      (AdditiveGroup.tensorPointsMulEquiv P (CommAlgCat.of R R)
+        (Multiplicative.ofAdd (-((1 : R) ⊗ₜ[R] v))))) =
         inl A (Multiplicative.ofAdd (-((1 : A) ⊗ₜ[R] v))) := by
     simp only [inl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
       ← BialgHom.mapDomain_mapValue_apply, AdditiveGroup.mapValue_tensorPointsMulEquiv, map_neg,
@@ -236,6 +244,22 @@ theorem exists_mapDomain_eq_conj_of_comp_eq_id
   rw [hx, hinv, hc, ← ha, Comodule.pointCochain_d_zero, sub_eq_neg_add, ofAdd_add]
   simp only [inl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, map_mul]
   group
+
+/-- If every regular one-cocycle is a coboundary, any two group-scheme sections `σ` and `τ` of a
+vector extension are conjugate by a single rational point `x` of the kernel: on the points over
+every commutative algebra, `τ(g) = x σ(g) x⁻¹`. -/
+theorem exists_mapDomain_eq_conj_of_comp_eq_id
+    (hH1 : ∀ a : Module.Dual R P ⊗[R] D, Comodule.Cohomology.d R D (Module.Dual R P) 1 a = 0 →
+      ∃ v : Module.Dual R P, Comodule.Cohomology.d R D (Module.Dual R P) 0 v = a)
+    {σ τ : E ⟶ D} (hσ : p ≫ σ = 𝟙 D) (hτ : p ≫ τ = 𝟙 D) :
+    ∃ x : WithConv (E →ₐ[R] R), BialgHom.mapDomain p.hom x = 1 ∧
+      ∀ (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)),
+        BialgHom.mapDomain τ.hom g = AlgHom.mapValue (Algebra.ofId R A) x *
+          BialgHom.mapDomain σ.hom g * (AlgHom.mapValue (Algebra.ofId R A) x)⁻¹ := by
+  obtain ⟨a, ha₀, ha⟩ := h.exists_d_eq_zero_of_comp_eq_id hconj hσ hτ
+  obtain ⟨v, rfl⟩ := hH1 a ha₀
+  exact ⟨_, (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R R)).ge ⟨_, rfl⟩,
+    mapDomain_eq_conj_of_mapDomain_mul_eq hconj hσ v ha⟩
 
 end Ring
 
