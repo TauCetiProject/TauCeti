@@ -622,7 +622,7 @@ theorem frobenius_norm_sq_eq_sum_norm_col_sq [SeminormedAddCommGroup E] (A : Mat
 
 /-- Columnwise comparison of Frobenius norms: if every column of `A` has Euclidean norm at most
 `c` times that of the same column of `B`, then `‖A‖ ≤ c * ‖B‖`. No sign condition on `c` is
-needed: for `c < 0` the hypothesis forces `A = 0` and `B = 0`. -/
+needed: for `c < 0` the hypothesis forces `‖A‖ = ‖B‖ = 0`. -/
 theorem frobenius_norm_le_of_forall_norm_col_le [SeminormedAddCommGroup E] {A B : Matrix m n E}
     {c : ℝ} (h : ∀ j, ‖WithLp.toLp 2 (A.col j)‖ ≤ c * ‖WithLp.toLp 2 (B.col j)‖) :
     ‖A‖ ≤ c * ‖B‖ := by

@@ -31,6 +31,10 @@ bound in the Frobenius norm (`open scoped Matrix.Norms.Frobenius`).
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
   Lemma 18.3, p. 367.
 * J. W. Demmel, *Applied Numerical Linear Algebra*, SIAM, 1997, Theorem 3.5, p. 124.
+* Related prior formalizations in [lean-NASC](https://github.com/bjbraams/lean-NASC)
+  (Apache 2.0), not ported: the accumulation of one-sided orthogonal steps in the Frobenius norm,
+  `NASC.exists_frobenius_norm_mul_sub_le_of_orthogonal_step`, and its case of exact Householder
+  steps, `NASC.exists_orthogonal_mul_of_householder_step_bound` (`NASC/DirectMethods`).
 -/
 
 public section
@@ -79,8 +83,7 @@ private theorem exists_eq_prod_mul_of_column_steps_col {r : ℕ} {η : ℝ}
     have hstep : ‖WithLp.toLp 2 ((E (Fin.last N)).col j)‖ ≤
         η * (1 + η) ^ N * ‖WithLp.toLp 2 ((B 0).col j)‖ := by
       refine (hE (Fin.last N) j).trans ?_
-      rw [hBN, col_mul_eq_mulVec_col,
-        norm_toLp_mulVec_of_conjTranspose_mul_self (mem_unitaryGroup_iff'.1 hQ)]
+      rw [hBN, norm_toLp_col_mul_of_conjTranspose_mul_self (mem_unitaryGroup_iff'.1 hQ)]
       rcases le_or_gt 0 η with hη | hη
       · rw [mul_assoc]
         refine mul_le_mul_of_nonneg_left ?_ hη
@@ -93,9 +96,9 @@ private theorem exists_eq_prod_mul_of_column_steps_col {r : ℕ} {η : ℝ}
     -- `Q'ᴴ` also preserves column norms, so the step error adds to `ΔA` without growing.
     have hadd := norm_add_le (WithLp.toLp 2 (ΔA.col j))
       (WithLp.toLp 2 ((Q'ᴴ * E (Fin.last N)).col j))
-    rw [col_mul_eq_mulVec_col, norm_toLp_mulVec_of_conjTranspose_mul_self
+    rw [norm_toLp_col_mul_of_conjTranspose_mul_self
       (by rw [conjTranspose_conjTranspose, hQ'Q'])] at hadd
-    rw [col_add, Pi.add_apply, WithLp.toLp_add, col_mul_eq_mulVec_col, pow_succ]
+    rw [col_add, Pi.add_apply, WithLp.toLp_add, pow_succ]
     linarith [hΔ j]
 
 /-- **Accumulation of one-sided unitary steps.** Let `B_(k+1) = P_k B_k + E_k` for `k < r`, with
