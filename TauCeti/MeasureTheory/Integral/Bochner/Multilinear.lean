@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -41,14 +42,11 @@ theorem integrable_pi [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
     (L : ContinuousMultilinearMap 𝕜 E F) {μ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)]
     {f : ∀ i, X i → E i} (hf : ∀ i, Integrable (f i) (μ i)) :
     Integrable (fun x ↦ L (fun i ↦ f i (x i))) (Measure.pi μ) := by
-  classical
   have hm (i : ι) : AEStronglyMeasurable (fun x : ∀ j, X j ↦ f i (x i)) (Measure.pi μ) :=
     (hf i).aestronglyMeasurable.comp_quasiMeasurePreserving
       (Measure.quasiMeasurePreserving_eval μ i)
-  have htuple : AEStronglyMeasurable (fun x : ∀ j, X j ↦ fun i ↦ f i (x i)) (Measure.pi μ) := by
-    simpa only [Finset.univ_sum_single] using
-      Finset.aestronglyMeasurable_fun_sum Finset.univ
-        (fun i _ ↦ (continuous_single (A := E) i).comp_aestronglyMeasurable (hm i))
+  have htuple : AEStronglyMeasurable (fun x : ∀ j, X j ↦ fun i ↦ f i (x i)) (Measure.pi μ) :=
+    aestronglyMeasurable_pi_lambda _ hm
   exact ((Integrable.fintype_prod_dep fun i ↦ (hf i).norm).const_mul ‖L‖).mono'
     (L.coe_continuous.comp_aestronglyMeasurable htuple) (.of_forall fun x ↦ L.le_opNorm _)
 
