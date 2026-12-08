@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multip
 import Mathlib.Analysis.Complex.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
 
 /-!
 # Gram isometry and norm submultiplicativity for the multiplication matrix
@@ -155,7 +154,7 @@ theorem gramPoly_eq_mul_of_mulMatrix_mulVec_eq (h : ∀ i, ν.rowLen i = μ.rowL
   have hG : gramMatrix R N ν *ᵥ ζ =
       (fun p ↦ (gramMatrix R N μ *ᵥ ξ) p.1 * (gramMatrix R N μ' *ᵥ η) p.2) ᵥ* mulMatrix R N h := by
     rw [← transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix h,
-      ← mulVec_mulVec, ← mulVec_mulVec, hζ, kronecker_mulVec_pureTensor, mulVec_transpose]
+      ← mulVec_mulVec, ← mulVec_mulVec, hζ, kronecker_mulVec_mul, mulVec_transpose]
   rw [gramPoly_apply, gramPoly_apply, gramPoly_apply, hG, sum_vecMul_mulMatrix_smul_bideterminant]
 
 end TauCeti.DualWeylModule

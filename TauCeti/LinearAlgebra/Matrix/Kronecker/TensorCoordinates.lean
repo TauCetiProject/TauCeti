@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Module.Pi
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
@@ -17,14 +16,12 @@ import Mathlib.LinearAlgebra.StdBasis
 # Pure tensors in Kronecker coordinates
 
 Via the tensor product of the standard coordinate bases, products of spanning families give
-a spanning family in the tensor coordinates. A Kronecker product of matrices acts on a pure tensor
-`fun p ↦ ξ p.1 * η p.2` factorwise (`TauCeti.kronecker_mulVec_pureTensor`).
+a spanning family in the tensor coordinates.
 -/
 
 public section
 
 open Module
-open scoped Matrix Kronecker
 
 namespace TauCeti
 
@@ -49,15 +46,5 @@ theorem span_range_prod_coordinates_eq_top {R : Type*} [CommSemiring R]
   have he := congrArg (Submodule.map e.toLinearMap) (PiTensorProduct.submodule_span_eq_top hv)
   simpa only [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearEquiv.coe_toLinearMap,
     h, Submodule.map_top, LinearEquiv.range] using he
-
-/-- A Kronecker product of matrices sends the pure tensor of `ξ` and `η` to the pure tensor of
-their images. -/
-theorem kronecker_mulVec_pureTensor {R l m l' m' : Type*} [CommSemiring R] [Fintype m]
-    [Fintype m'] (A : Matrix l m R) (B : Matrix l' m' R) (ξ : m → R) (η : m' → R) :
-    (A ⊗ₖ B) *ᵥ (fun p ↦ ξ p.1 * η p.2) = fun p ↦ (A *ᵥ ξ) p.1 * (B *ᵥ η) p.2 := by
-  ext p
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,
-    Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 end TauCeti

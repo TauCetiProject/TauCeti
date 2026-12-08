@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
-import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Multiplication of dual Weyl vectors
@@ -284,7 +284,7 @@ theorem mulMatrix_mulVec_schurMatrix_mulVec_single_highestWeight
           ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hN)) 1) p.2 := by
   rw [mulVec_mulVec, ← schurMatrix_kronecker_schurMatrix_mul_mulMatrix, ← mulVec_mulVec,
     ← evalVector_one_eq_single_highestWeight, mulMatrix_mulVec_evalVector,
-    kronecker_mulVec_pureTensor, evalVector_one_eq_single_highestWeight,
+    kronecker_mulVec_mul, evalVector_one_eq_single_highestWeight,
     evalVector_one_eq_single_highestWeight]
 
 end DualWeylModule

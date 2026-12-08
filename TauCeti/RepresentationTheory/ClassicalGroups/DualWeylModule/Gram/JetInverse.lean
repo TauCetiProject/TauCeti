@@ -38,8 +38,6 @@ Since `G` is invertible over `ℂ` (`TauCeti.DualWeylModule.det_gramMatrix_ne_ze
   `TauCeti.DualWeylModule.jetPairing_gramPoly_gramPoly`: pairing `gramPoly` with a standard
   bideterminant or another `gramPoly` recovers `hookNumber * ξ U` and
   `hookNumber * (ξ ⬝ᵥ (G *ᵥ η))`.
-* `TauCeti.DualWeylModule.exists_gramPoly_eq_hookNumber_smul`: the hook number times any element
-  of the dual Weyl module is the Gram polynomial of a vector over the same ring.
 
 ## References
 
@@ -120,18 +118,6 @@ theorem jetPairing_gramPoly_gramPoly
   classical
   simpa [gramPoly_apply] using
     jetPairing_sum_gramMatrix_mulVec_sum hμ (gramMatrix_mul_jetPairingMatrix hN hμ) ξ η
-
-/-- Every element of the dual Weyl module of `μ` becomes, after multiplication by the hook
-number of `μ`, the Gram polynomial of a vector with coefficients in the same ring. -/
-theorem exists_gramPoly_eq_hookNumber_smul (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
-    {f : MvPolynomial (Fin N × Fin n) R} (hf : f ∈ dualWeylModule R N fun s : Fin n ↦ μ.rowLen s) :
-    ∃ η : BoundedSSYT N μ → R, gramPoly R N μ hμ η = hookNumber R μ hN hμ • f := by
-  classical
-  set a := (standardBasis R N hμ).repr ⟨f, hf⟩
-  refine ⟨jetPairingMatrix R N μ hμ *ᵥ a, ?_⟩
-  rw [gramPoly_apply, mulVec_mulVec, gramMatrix_mul_jetPairingMatrix hN hμ, smul_mulVec,
-    one_mulVec, ← sum_standardBasis_repr_smul hμ hf, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun T _ ↦ by rw [Pi.smul_apply, smul_assoc]
 
 end SinglePlace
 
