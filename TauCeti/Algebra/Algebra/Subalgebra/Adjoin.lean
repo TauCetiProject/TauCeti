@@ -23,7 +23,13 @@ Adjoining the identity to a nonunital subalgebra adds just the scalar line. The 
 subspace calculation generalizes Mathlib's `Algebra.adjoin_nonUnitalSubalgebra_eq_span`
 to noncommutative ambient algebras, using the same span calculation.
 
+A linear map with a twisted Leibniz rule preserves a generated subalgebra once it sends the unit
+and its generators into that subalgebra and the twist preserves it.
+
 ## Main results
+
+* `Subalgebra.apply_mem_of_adjoin_eq`: preservation of a generated subalgebra by a twisted
+  Leibniz linear map.
 
 * `AlgHom.sub_dvd_sub_of_adjoin_singleton_eq_top`: differences between two algebra maps
   are divisible by their difference on a single generator.
@@ -179,7 +185,7 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- A twisted Leibniz linear map preserves a generated subalgebra if it preserves the generators
 and the unit, and its twist preserves the subalgebra. -/
-theorem map_mem_of_adjoin_eq (T : Subalgebra R A) (d : A →ₗ[R] A) (σ : A → A)
+theorem apply_mem_of_adjoin_eq (T : Subalgebra R A) (d : A →ₗ[R] A) (σ : A → A)
     (hl : ∀ a b, d (a * b) = d a * b + σ a * d b) (h1 : d 1 ∈ T)
     (hσ : ∀ a ∈ T, σ a ∈ T) {S : Set A} (hS : Algebra.adjoin R S = T)
     (hdS : ∀ a ∈ S, d a ∈ T) {a : A} (ha : a ∈ T) : d a ∈ T := by
