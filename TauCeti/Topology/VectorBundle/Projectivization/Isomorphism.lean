@@ -29,7 +29,7 @@ underlying vector bundle.
   isomorphisms `Φ b : E' b ≃L E (f b)` of the fibres, continuous as a map of total spaces and not
   necessarily isometric, `f^* wᵢ(E) = wᵢ(E')`
   (`TauCeti.singularCohomologyMap_stiefelWhitneyClass_of_continuousLinearEquiv`). Pulling the
-  metric of `E` back along `Φ` (`Bundle.ContinuousRiemannianMetric.induced`) makes `Φ` an
+  metric of `E` back along `Φ` (`TauCeti.inducedMetric`) makes `Φ` an
   isometry, and the previous item changes the metric of `E'` back to its own. Over the identity,
   isomorphic bundles have the same classes
   (`TauCeti.stiefelWhitneyClass_eq_of_continuousLinearEquiv`).
@@ -110,7 +110,7 @@ theorem singularCohomologyMap_stiefelWhitneyClass_of_continuousLinearEquiv
     (i : ℕ) :
     TopCat.singularCohomologyMap (TopCat.ofHom f) i (stiefelWhitneyClass F E V i) =
       stiefelWhitneyClass F' E' V i := by
-  let k := ContinuousRiemannianMetric.induced Φ hΦ
+  let k := inducedMetric Φ hΦ
   -- For the induced metric `k`, every `Φ b` is an isometry onto the fibre of `E`.
   let Ψ (b : B') : WithFiberMetric k b ≃ₗᵢ[ℝ] E (f b) :=
     ((WithFiberMetric.toWithFiberMetric k b).symm.trans (Φ b)).toLinearEquiv.isometryOfInner
@@ -118,7 +118,7 @@ theorem singularCohomologyMap_stiefelWhitneyClass_of_continuousLinearEquiv
         simp only [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.trans_apply,
           WithFiberMetric.toWithFiberMetric_symm_apply]
         rw [WithFiberMetric.inner_eq]
-        exact (ContinuousRiemannianMetric.induced_inner Φ hΦ b u v).symm
+        exact (inducedMetric_inner_apply Φ hΦ b u v).symm
   have hΨ : Continuous fun v : TotalSpace F' (WithFiberMetric k) ↦
       TotalSpace.mk' F (f v.proj) (Ψ v.proj v.snd) :=
     (hΦ.comp (WithFiberMetric.continuous_totalSpaceMk_toWithFiberMetric_symm k)).congr fun v ↦ by
