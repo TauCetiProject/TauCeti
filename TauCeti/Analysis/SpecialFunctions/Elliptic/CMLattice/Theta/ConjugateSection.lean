@@ -12,22 +12,31 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSe
 # Sections of a Galois conjugate normalised pointed lattice
 
 Let `σ` be a field automorphism of `ℂ` and let `(L, t, a₁)`, `(L', t', σ a₁)` be normalised pointed
-lattices. Write `θ = L.translatedTheta t`, `θ' = L'.translatedTheta t'`, `σ(F)` for a power series
-`F` with `σ` applied to its coefficients, and `Q = θ' · σ(θ)⁻¹` for the quotient of the Taylor
-series at `0` (the series of `θ` has constant term `1`).
+lattices. We use the following notation for `L`, and the same letters with a prime for `L'` (with
+`t'` and `σ a₁` in place of `t` and `a₁`):
 
-* `PeriodPair.IsNormalizedPointed.taylorSeries_monomialSection_conj`: the Taylor series of the
-  monomial section `θ'^a (σ'²)^b G'^c` of `L'` is `Q^(a + 2 b + 3 c)` times the conjugate of that
-  of `L`.
+* `Λ = L.lattice`;
+* `θ = L.translatedTheta t`, the translated theta function;
+* `s = L.reducedSigma`, the reduced sigma function, so `s²` is the section `L.reducedSigma ^ 2`;
+* `G = L.cubicSection t a₁`, the cubic section;
+* `x = L.translatedX t` and `y = L.translatedY t a₁`, the translated Weierstrass coordinates.
+
+For a power series `F` write `σ(F)` for `F` with `σ` applied to its coefficients
+(`PowerSeries.map`), and let `Q = θ' · σ(θ)⁻¹` be the quotient of the Taylor series at `0` (the
+series of `θ` has constant term `1`, so `σ(θ)` is invertible).
+
+* `PeriodPair.IsNormalizedPointed.taylorSeries_monomialSection_eq_pow_mul_map`: the Taylor series
+  of the monomial section `θ'^a (s'²)^b G'^c` of `L'` is `Q^(a + 2 b + 3 c)` times `σ` applied to
+  that of `θ^a (s²)^b G^c`.
 * `PeriodPair.IsNormalizedPointed.exists_conjugate_point`: for every `z` there are `u` and
-  `μ ≠ 0`, with `u = t` when `θ'(z) = 0`, such that the values at `z` of `θ'`, `σ'²` and `G'` are
-  `μ`, `μ²`, `μ³` times the conjugates of the values at `u` of `θ`, `σ²` and `G`.
+  `μ ≠ 0`, with `u = t` when `θ'(z) = 0`, such that the values at `z` of `θ'`, `s'²` and `G'` are
+  `μ`, `μ²`, `μ³` times the images under `σ` of the values at `u` of `θ`, `s²` and `G`.
 * `PeriodPair.IsNormalizedPointed.exists_conjugate_section`: for the same `u` and `μ`, every theta
   function `f` of degree `m` of `L` has a theta function `g` of degree `m` of `L'` with Taylor
   series `Q^m σ(f)` and `g(z) = μ^m σ(f(u))`.
 
 The point `u` comes from uniformisation: the point `(x'(z), y'(z))` of the curve
-`y² + σ(a₁) x y = x³ + x` pulled back by `σ` lies on `y² + a₁ x y = x³ + x`, so it is
+`Y² + σ(a₁) X Y = X³ + X` pulled back by `σ` lies on `Y² + a₁ X Y = X³ + X`, so it is
 `(x(u), y(u))` for some `u`.
 
 ## References
@@ -46,26 +55,29 @@ public section
 
 open TauCeti WeierstrassCurve
 
-namespace PeriodPair.IsNormalizedPointed
-
-variable {L L' : PeriodPair} {t t' a₁ : ℂ}
-
-/-- The Taylor series at `0` of `θ = L.translatedTheta t`, with `σ` applied to its coefficients,
-is invertible, with constant term `1`. -/
-theorem map_taylorSeries_translatedTheta_inv_mul (h : L.IsNormalizedPointed t a₁) (σ : ℂ →+* ℂ) :
+/-- For `t ∉ L.lattice`, the Taylor series at `0` of `θ = L.translatedTheta t`, with a ring hom `σ`
+applied to its coefficients, has constant term `1`, so it cancels against its inverse. -/
+theorem PeriodPair.inv_map_taylorSeries_translatedTheta_mul_cancel (L : PeriodPair) {t : ℂ}
+    (ht : t ∉ L.lattice) (σ : ℂ →+* ℂ) :
     (PowerSeries.map σ (taylorSeries (L.translatedTheta t) 0))⁻¹ *
       PowerSeries.map σ (taylorSeries (L.translatedTheta t) 0) = 1 :=
   PowerSeries.inv_mul_cancel _ (by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
       PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries,
-      L.translatedTheta_zero h.notMem, map_one]
+      L.translatedTheta_zero ht, map_one]
     exact one_ne_zero)
 
+namespace PeriodPair.IsNormalizedPointed
+
+variable {L L' : PeriodPair} {t t' a₁ : ℂ}
+
 /-- **Conjugate monomial sections.** If `(L, t, a₁)` and `(L', t', σ a₁)` are normalised pointed
-lattices, the Taylor series at `0` of the monomial section `θ'^a (σ'²)^b G'^c` of `L'` is
-`Q^(a + 2 b + 3 c)` times the conjugate by `σ` of that of `L`, where `Q = θ' · σ(θ)⁻¹` is the
-quotient of the Taylor series of the two translated theta functions. -/
-theorem taylorSeries_monomialSection_conj (h : L.IsNormalizedPointed t a₁) (σ : ℂ →+* ℂ)
+lattices, the Taylor series at `0` of the monomial section `θ'^a (s'²)^b G'^c` of `L'` is
+`Q^(a + 2 b + 3 c)` times `σ` applied to the Taylor series of `θ^a (s²)^b G^c`, where
+`Q = θ' · σ(θ)⁻¹` is the quotient of the Taylor series of the two translated theta functions.
+Here `θ`, `s` and `G` are the translated theta function, the reduced sigma function and the cubic
+section of `L`, and the primed letters are those of `L'`. -/
+theorem taylorSeries_monomialSection_eq_pow_mul_map (h : L.IsNormalizedPointed t a₁) (σ : ℂ →+* ℂ)
     (h' : L'.IsNormalizedPointed t' (σ a₁)) (a b c : ℕ) :
     taylorSeries (L'.monomialSection t' (σ a₁) a b c) 0 =
       (taylorSeries (L'.translatedTheta t') 0 *
@@ -75,17 +87,18 @@ theorem taylorSeries_monomialSection_conj (h : L.IsNormalizedPointed t a₁) (σ
     map_pow, map_pow, h.map_taylorSeries_translatedX σ h', h.map_taylorSeries_translatedY σ h',
     show ∀ (A B C D : PowerSeries ℂ) (n : ℕ), (A * B) ^ n * (C ^ n * D) = A ^ n * (B * C) ^ n * D
       from fun _ _ _ _ _ ↦ by ring,
-    h.map_taylorSeries_translatedTheta_inv_mul, one_pow, mul_one]
+    L.inv_map_taylorSeries_translatedTheta_mul_cancel h.notMem, one_pow, mul_one]
 
-/-- The case `θ'(z) = 0` of `exists_conjugate_point`: the values at `z` of `θ'`, `σ'²` and `G'`
-are `μ`, `μ²`, `μ³` times the conjugates of the values at `t` of `θ`, `σ²` and `G`. -/
+/-- The case `θ'(z) = 0` of `exists_conjugate_point`: the values at `z` of `θ'`, `s'²` and `G'`
+(the translated theta function, the square of the reduced sigma function and the cubic section of
+`L'`) are `μ`, `μ²`, `μ³` times the images under `σ` of the values at `t` of those of `L`. -/
 theorem exists_conjugate_factor_of_add_mem (h : L.IsNormalizedPointed t a₁) (σ : ℂ →+* ℂ)
     (h' : L'.IsNormalizedPointed t' (σ a₁)) {z : ℂ} (hz : z + t' ∈ L'.lattice) :
     ∃ μ ≠ (0 : ℂ),
       L'.translatedTheta t' z = μ * σ (L.translatedTheta t t) ∧
       L'.reducedSigma z ^ 2 = μ ^ 2 * σ (L.reducedSigma t ^ 2) ∧
       L'.cubicSection t' (σ a₁) z = μ ^ 3 * σ (L.cubicSection t a₁ t) := by
-  -- Both `θ'(z)` and `θ(t)` vanish, so the curve equation reads `G² = σ⁶` at both points.
+  -- Both `θ'(z)` and `θ(t)` vanish, so the curve equation reads `G² = s⁶` at both points.
   have hθz : L'.translatedTheta t' z = 0 := (L'.translatedTheta_eq_zero_iff h'.notMem).2 hz
   have hθt : L.translatedTheta t t = 0 :=
     (L.translatedTheta_eq_zero_iff h.notMem).2 (by rw [← two_mul]; exact h.two_mul_mem)
@@ -98,7 +111,7 @@ theorem exists_conjugate_factor_of_add_mem (h : L.IsNormalizedPointed t a₁) (�
   have hσt : σ (L.reducedSigma t) ≠ 0 :=
     (map_ne_zero σ).2 (mt L.reducedSigma_eq_zero_iff.1 h.notMem)
   have hGt : σ (L.cubicSection t a₁ t) ≠ 0 := fun h0 ↦ hσt (by simpa [h0] using h_t.symm)
-  -- With `r`, `q` the ratios of the values of `G` and of `σ`, `r² = q⁶`; so `μ = r / q²` has
+  -- With `r`, `q` the ratios of the values of `G` and of `s`, `r² = q⁶`; so `μ = r / q²` has
   -- `μ² = q²` and `μ³ = r`.
   set r := L'.cubicSection t' (σ a₁) z / σ (L.cubicSection t a₁ t) with hr
   set q := L'.reducedSigma z / σ (L.reducedSigma t) with hq
@@ -113,8 +126,9 @@ theorem exists_conjugate_factor_of_add_mem (h : L.IsNormalizedPointed t a₁) (�
     mul_zero], ?_, by rw [hμ₃, hr, div_mul_cancel₀ _ hGt]⟩
   rw [hμ₂, map_pow, ← mul_pow, hq, div_mul_cancel₀ _ hσt]
 
-/-- The case `θ'(z) ≠ 0` of `exists_conjugate_point`: the point `(x'(z), y'(z))` pulled back by
-`σ` is `(x(u), y(u))` for some `u` with `u + t ∉ Λ`. -/
+/-- The case `θ'(z) ≠ 0` of `exists_conjugate_point`: the point `(x'(z), y'(z))` of translated
+Weierstrass coordinates of `L'`, pulled back by `σ`, is the point `(x(u), y(u))` of translated
+Weierstrass coordinates of `L` for some `u` with `u + t ∉ L.lattice`. -/
 theorem exists_translatedX_translatedY_eq_symm (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* ℂ)
     (h' : L'.IsNormalizedPointed t' (σ a₁)) {z : ℂ} (hz : z + t' ∉ L'.lattice) :
     ∃ u : ℂ, u + t ∉ L.lattice ∧ L.translatedX t u = σ.symm (L'.translatedX t' z) ∧
@@ -137,9 +151,9 @@ theorem exists_translatedX_translatedY_eq_symm (h : L.IsNormalizedPointed t a₁
   exact ⟨w - t, hwt, hw.1.symm, hw.2.symm⟩
 
 /-- **Conjugate points.** If `(L, t, a₁)` and `(L', t', σ a₁)` are normalised pointed lattices,
-then for every `z` there are `u` and `μ ≠ 0` such that the values at `z` of `θ'`, `σ'²` and `G'`
+then for every `z` there are `u` and `μ ≠ 0` such that the values at `z` of `θ'`, `s'²` and `G'`
 (the translated theta function, the square of the reduced sigma function and the cubic section of
-`L'`) are `μ`, `μ²`, `μ³` times the conjugates by `σ` of the values at `u` of those of `L`; if
+`L'`) are `μ`, `μ²`, `μ³` times the images under `σ` of the values at `u` of those of `L`; if
 `θ'(z) = 0`, then `u = t`. -/
 theorem exists_conjugate_point (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* ℂ)
     (h' : L'.IsNormalizedPointed t' (σ a₁)) (z : ℂ) :
@@ -151,7 +165,7 @@ theorem exists_conjugate_point (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+
   · obtain ⟨μ, hμ, hvals⟩ := h.exists_conjugate_factor_of_add_mem (σ : ℂ →+* ℂ) h' hz
     exact ⟨t, μ, hμ, fun _ ↦ rfl, hvals⟩
   obtain ⟨u, hu, hx, hy⟩ := h.exists_translatedX_translatedY_eq_symm σ h' hz
-  -- Off the zeros of the theta functions, `σ² = x θ²` and `G = y θ³` at both points, and `x`, `y`
+  -- Off the zeros of the theta functions, `s² = x θ²` and `G = y θ³` at both points, and `x`, `y`
   -- are conjugate there; take `μ = θ'(z) / σ(θ(u))`.
   have hθz : L'.translatedTheta t' z ≠ 0 := mt (L'.translatedTheta_eq_zero_iff h'.notMem).1 hz
   have hθu : σ (L.translatedTheta t u) ≠ 0 :=
@@ -198,34 +212,28 @@ theorem exists_conjugate_section (h : L.IsNormalizedPointed t a₁) (σ : ℂ �
       a + 2 * b + 3 * c = m ∧ L.monomialSection t a₁ a b c = f}) : AnalyticAt ℂ f 0 :=
     (AppellHumbertData.differentiable_of_mem_thetaSpace
       ((h.thetaSpace_eq_span_monomialSection m).ge hf)).analyticAt 0
+  have hdiff' {g : ℂ → ℂ} (hg : g ∈ Submodule.span ℂ {g | ∃ a b c : ℕ, c ≤ 1 ∧
+      a + 2 * b + 3 * c = m ∧ L'.monomialSection t' (σ a₁) a b c = g}) : AnalyticAt ℂ g 0 :=
+    (AppellHumbertData.differentiable_of_mem_thetaSpace
+      ((h'.thetaSpace_eq_span_monomialSection m).ge hg)).analyticAt 0
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨a, b, c, hc, rfl, rfl⟩ := hf
     refine ⟨L'.monomialSection t' (σ a₁) a b c, Submodule.subset_span ⟨a, b, c, hc, rfl, rfl⟩,
-      h.taylorSeries_monomialSection_conj (σ : ℂ →+* ℂ) h' a b c, ?_⟩
+      h.taylorSeries_monomialSection_eq_pow_mul_map (σ : ℂ →+* ℂ) h' a b c, ?_⟩
     simp only [monomialSection_apply, hθ, hσ, hG, map_mul, map_pow]
     ring
   | zero => exact ⟨0, zero_mem _, by simp [taylorSeries_zero], by simp⟩
   | add f₁ f₂ hf₁ hf₂ ih₁ ih₂ =>
     obtain ⟨g₁, hg₁, hs₁, hv₁⟩ := ih₁
     obtain ⟨g₂, hg₂, hs₂, hv₂⟩ := ih₂
-    have hg₁' := (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h'.thetaSpace_eq_span_monomialSection m).ge hg₁)).analyticAt (0 : ℂ)
-    have hg₂' := (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h'.thetaSpace_eq_span_monomialSection m).ge hg₂)).analyticAt (0 : ℂ)
     refine ⟨g₁ + g₂, add_mem hg₁ hg₂, ?_, by simp [hv₁, hv₂, mul_add]⟩
-    rw [taylorSeries_add hg₁' hg₂', taylorSeries_add (hdiff hf₁) (hdiff hf₂), map_add, hs₁, hs₂,
-      mul_add]
+    rw [taylorSeries_add (hdiff' hg₁) (hdiff' hg₂), taylorSeries_add (hdiff hf₁) (hdiff hf₂),
+      map_add, hs₁, hs₂, mul_add]
   | smul c f hf ih =>
     obtain ⟨g, hg, hs, hv⟩ := ih
-    have hg' := (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h'.thetaSpace_eq_span_monomialSection m).ge hg)).analyticAt (0 : ℂ)
     refine ⟨σ c • g, Submodule.smul_mem _ _ hg, ?_, by simp [hv, mul_left_comm]⟩
-    have hsmul (a : ℂ) (k : ℂ → ℂ) : a • k = (fun _ ↦ a) * k := by
-      funext w
-      simp
-    rw [hsmul, taylorSeries_mul analyticAt_const hg', hsmul,
-      taylorSeries_mul analyticAt_const (hdiff hf), taylorSeries_const, taylorSeries_const, map_mul,
+    rw [taylorSeries_const_smul _ (hdiff' hg), taylorSeries_const_smul _ (hdiff hf), map_mul,
       PowerSeries.map_C, hs, mul_left_comm, RingEquiv.coe_toRingHom]
 
 end PeriodPair.IsNormalizedPointed
