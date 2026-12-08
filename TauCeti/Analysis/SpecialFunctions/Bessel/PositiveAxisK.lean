@@ -549,8 +549,24 @@ theorem re_positiveAxisBesselK_add_one_sub_sub_one (σ c : ℝ) :
     c * ((positiveAxisBesselK ((σ : ℂ) + 1) c).re - (positiveAxisBesselK ((σ : ℂ) - 1) c).re) =
       2 * σ * (positiveAxisBesselK σ c).re := by
   have h := congrArg re (positiveAxisBesselK_add_one_sub_sub_one σ c)
-  rwa [re_ofReal_mul, sub_re, show (2 : ℂ) * σ = ((2 * σ : ℝ) : ℂ) by push_cast; rfl,
-    re_ofReal_mul] at h
+  simpa only [mul_re, mul_im, sub_re, ofReal_re, ofReal_im, re_ofNat, im_ofNat,
+    mul_zero, zero_mul, add_zero, sub_zero] using h
+
+/-- The order-three-halves Bessel function in terms of the half-order function, by the
+adjacent-order recurrence (DLMF 10.29.1) and evenness in the order. The identity also holds
+for the zero extension to nonpositive arguments. -/
+theorem positiveAxisBesselK_three_halves (c : ℝ) :
+    positiveAxisBesselK (3 / 2) c = ((1 + 1 / c : ℝ) : ℂ) * positiveAxisBesselK (1 / 2) c := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp [positiveAxisBesselK_of_nonpos _ hc]
+  have h := positiveAxisBesselK_add_one_sub_sub_one (1 / 2) c
+  have hsub : (1 / 2 : ℂ) - 1 = -(1 / 2) := by norm_num
+  have hadd : (1 / 2 : ℂ) + 1 = 3 / 2 := by norm_num
+  rw [hsub, hadd, positiveAxisBesselK_neg] at h
+  have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
+  push_cast
+  field_simp
+  linear_combination h
 
 /-- The modified Bessel equation (DLMF 10.25.1) for `positiveAxisBesselK` at positive real
 arguments and arbitrary complex order. The equation also holds for the zero extension to

@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Degree.Defs
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
-import Mathlib.Algebra.Polynomial.Degree.Operations
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The Matérn correlation function
@@ -23,11 +18,12 @@ For a smoothness `ν` and a scale `θ`, the Matérn correlation function is
 `Complex.positiveAxisBesselK`. It is used for `ν, θ > 0`. For `θ ≤ 0` and `t ≠ 0` the value is
 `0`, because `Complex.positiveAxisBesselK` vanishes at nonpositive arguments.
 
-At half-integer orders the Matérn correlation is elementary: `φ_{1/2,θ}(t) = e^{-t/θ}`,
+For `θ > 0` and `t ≥ 0`, at half-integer orders the Matérn correlation is elementary:
+`φ_{1/2,θ}(t) = e^{-t/θ}`,
 `φ_{3/2,θ}(t) = (1 + t/θ) e^{-t/θ}`, and in general `φ_{m+1/2,θ}(t)` is `e^{-t/θ}` times a
-polynomial of degree `m` in `t/θ`, for `t ≥ 0`. This follows from `K_{1/2}` and from the
+polynomial of degree `m` in `t/θ`. This follows from `K_{1/2}` and from the
 recurrence `φ_{ν+1,θ}(t) = φ_{ν,θ}(t) + (t/θ)² / (4 ν (ν - 1)) φ_{ν-1,θ}(t)`, a form of the
-three-term recurrence of `K_ν` in the order.
+three-term recurrence of `K_ν` in the order, for `ν ≠ 0, 1`.
 
 ## Main definitions
 
@@ -38,12 +34,15 @@ three-term recurrence of `K_ν` in the order.
 * `TauCeti.maternCorrelation_zero`, `TauCeti.maternCorrelation_of_ne_zero`,
   `TauCeti.maternCorrelation_neg`, `TauCeti.maternCorrelation_abs`,
   `TauCeti.maternCorrelation_of_nonpos`: the values at `0` and off `0`, evenness in `t`, and the
-  value `0` for `θ ≤ 0`.
+  value `0` for `θ ≤ 0` and `t ≠ 0`.
 * `TauCeti.maternCorrelation_add_one`: the recurrence in the order, for `ν ≠ 0, 1`.
-* `TauCeti.maternCorrelation_half`: `φ_{1/2,θ}(t) = e^{-t/θ}`.
-* `TauCeti.maternCorrelation_threeHalves`: `φ_{3/2,θ}(t) = (1 + t/θ) e^{-t/θ}`.
-* `TauCeti.maternCorrelation_halfInteger`: `φ_{m+1/2,θ}(t)` is `e^{-t/θ}` times a polynomial of
-  degree `m` in `t/θ`.
+* For `θ > 0` and `t ≥ 0`, `TauCeti.maternCorrelation_half` gives
+  `φ_{1/2,θ}(t) = e^{-t/θ}`.
+* For `θ > 0` and `t ≥ 0`, `TauCeti.maternCorrelation_threeHalves` gives
+  `φ_{3/2,θ}(t) = (1 + t/θ) e^{-t/θ}`.
+* `TauCeti.maternCorrelation_halfInteger_exists_polynomial` supplies a polynomial of degree `m`
+  working for every `θ > 0` and `t ≥ 0`; `TauCeti.maternCorrelation_halfInteger` specializes it
+  to a fixed positive scale: `φ_{m+1/2,θ}(t)` is `e^{-t/θ}` times that polynomial in `t/θ`.
 
 ## References
 
@@ -104,6 +103,7 @@ theorem maternCorrelation_abs (ν θ t : ℝ) :
 
 /-- For `θ ≤ 0` the Matérn correlation is `0` off `t = 0`, because `K_ν` is extended by `0` to
 nonpositive arguments. -/
+@[simp]
 theorem maternCorrelation_of_nonpos (ν : ℝ) {θ t : ℝ} (hθ : θ ≤ 0) (ht : t ≠ 0) :
     maternCorrelation ν θ t = 0 := by
   rw [maternCorrelation_of_ne_zero ν θ ht, Complex.positiveAxisBesselK_of_nonpos _
@@ -128,11 +128,14 @@ theorem maternCorrelation_add_one {ν : ℝ} (hν₀ : ν ≠ 0) (hν₁ : ν �
       linear_combination -Complex.re_positiveAxisBesselK_add_one_sub_sub_one ν (|t| / θ)
   have hΓ : Real.Gamma ν = (ν - 1) * Real.Gamma (ν - 1) := by
     rw [← Real.Gamma_add_one (sub_ne_zero.2 hν₁), sub_add_cancel]
-  rw [maternCorrelation_of_ne_zero _ _ ht, maternCorrelation_of_ne_zero _ _ ht,
-    maternCorrelation_of_ne_zero _ _ ht, hsq, Complex.ofReal_add, Complex.ofReal_sub,
-    Complex.ofReal_one, hK, Real.Gamma_add_one hν₀, hΓ, show 1 - (ν + 1) = 1 - ν - 1 by ring,
-    show 1 - (ν - 1) = 1 - ν + 1 by ring, Real.rpow_sub two_pos, Real.rpow_add two_pos,
-    Real.rpow_add hx, Real.rpow_sub hx, Real.rpow_one, Real.rpow_one]
+  simp only [maternCorrelation_of_ne_zero _ _ ht, hsq, Complex.ofReal_add,
+    Complex.ofReal_sub, Complex.ofReal_one]
+  -- Shift each exponent to expose the powers occurring at order `ν`.
+  have hexp_add : 1 - (ν + 1) = (1 - ν) - 1 := by ring
+  have hexp_sub : 1 - (ν - 1) = (1 - ν) + 1 := by ring
+  rw [hK, Real.Gamma_add_one hν₀, hΓ]
+  simp only [hexp_add, hexp_sub, Real.rpow_add two_pos, Real.rpow_sub two_pos,
+    Real.rpow_add hx, Real.rpow_sub hx, Real.rpow_one]
   rcases eq_or_ne (Real.Gamma (ν - 1)) 0 with hg | hg
   · simp only [hg, mul_zero, div_zero, zero_mul, add_zero]
   have hν₁' : ν - 1 ≠ 0 := sub_ne_zero.2 hν₁
@@ -150,10 +153,12 @@ theorem maternCorrelation_half {θ : ℝ} (hθ : 0 < θ) {t : ℝ} (ht : 0 ≤ t
   have h2 : √2 ≠ 0 := by positivity
   have hπ : √Real.pi ≠ 0 := by positivity
   have hsx : √(t / θ) ≠ 0 := by positivity
-  rw [maternCorrelation_of_ne_zero _ _ ht.ne', abs_of_pos ht,
-    show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by push_cast; rfl, Complex.positiveAxisBesselK_one_half,
-    Complex.ofReal_re, Real.Gamma_one_half_eq, show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num,
-    ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, Real.sqrt_div Real.pi_pos.le,
+  simp only [maternCorrelation_of_ne_zero _ _ ht.ne', abs_of_pos ht,
+    Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
+  have hexp : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
+  rw [hexp]
+  rw [Complex.positiveAxisBesselK_one_half, Complex.ofReal_re, Real.Gamma_one_half_eq]
+  simp only [← Real.sqrt_eq_rpow, Real.sqrt_div Real.pi_pos.le,
     Real.sqrt_mul zero_le_two, neg_div]
   field_simp
 
@@ -164,45 +169,36 @@ theorem maternCorrelation_threeHalves {θ : ℝ} (hθ : 0 < θ) {t : ℝ} (ht : 
   rcases ht.eq_or_lt with rfl | ht
   · simp
   have hx : 0 < t / θ := div_pos ht hθ
-  -- `K_{3/2}(x) = (1 + 1/x) K_{1/2}(x)`, from the recurrence at `ν = 1/2` and `K_{-1/2} = K_{1/2}`
-  have hK := Complex.re_positiveAxisBesselK_add_one_sub_sub_one (1 / 2) (t / θ)
-  rw [show ((1 / 2 : ℝ) : ℂ) - 1 = -((1 / 2 : ℝ) : ℂ) by push_cast; ring,
-    Complex.positiveAxisBesselK_neg, show ((1 / 2 : ℝ) : ℂ) + 1 = ((3 / 2 : ℝ) : ℂ) by
-      push_cast; ring] at hK
-  have hK' : (positiveAxisBesselK ((3 / 2 : ℝ) : ℂ) (t / θ)).re =
-      (1 + 1 / (t / θ)) * (positiveAxisBesselK ((1 / 2 : ℝ) : ℂ) (t / θ)).re := by
-    generalize t / θ = x at hx hK ⊢
-    field_simp
-    linear_combination hK
   have h := maternCorrelation_half hθ ht.le
-  rw [maternCorrelation_of_ne_zero _ _ ht.ne', abs_of_pos ht] at h ⊢
-  have hΓ : Real.Gamma (3 / 2) = 1 / 2 * Real.Gamma (1 / 2) := by
-    rw [← Real.Gamma_add_one (by norm_num)]
-    norm_num
-  have hg : Real.Gamma (1 / 2) ≠ 0 := by
-    rw [Real.Gamma_one_half_eq]
-    positivity
-  rw [hK', ← h, hΓ, show (1 - 3 / 2 : ℝ) = 1 - 1 / 2 - 1 by norm_num,
-    show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.rpow_sub two_pos, Real.rpow_add hx,
-    Real.rpow_one, Real.rpow_one]
+  simp only [maternCorrelation_of_ne_zero _ _ ht.ne', abs_of_pos ht] at h ⊢
+  simp only [Complex.ofReal_div, Complex.ofReal_ofNat, Complex.ofReal_one,
+    Complex.positiveAxisBesselK_three_halves, Complex.re_ofReal_mul] at h ⊢
+  have hπ : √Real.pi ≠ 0 := by positivity
+  -- These shifts recover the powers in the half-order expression.
+  have hexp : (1 - 3 / 2 : ℝ) = (1 - 1 / 2) - 1 := by norm_num
+  have horder : (3 / 2 : ℝ) = 1 / 2 + 1 := by norm_num
+  rw [← h, Real.Gamma_three_halves, Real.Gamma_one_half_eq, hexp]
+  rw [horder]
+  simp only [Real.rpow_sub two_pos, Real.rpow_add hx, Real.rpow_one]
   field_simp
   ring
 
-/-- **Half-integer orders.** For `θ > 0` and a natural number `m`, the Matérn correlation of
-order `m + 1/2` is, for `t ≥ 0`, `e^{-t/θ}` times a polynomial of degree `m` in `t/θ`. -/
-theorem maternCorrelation_halfInteger {θ : ℝ} (hθ : 0 < θ) (m : ℕ) :
-    ∃ p : Polynomial ℝ, p.natDegree = m ∧ ∀ t, 0 ≤ t →
+/-- At each half-integer order, one polynomial of degree `m` gives the Matérn correlation
+at every positive scale: for `θ > 0` and `t ≥ 0` it is `e^{-t/θ} p(t/θ)`. -/
+theorem maternCorrelation_halfInteger_exists_polynomial (m : ℕ) :
+    ∃ p : Polynomial ℝ, p.natDegree = m ∧ ∀ θ, 0 < θ → ∀ t, 0 ≤ t →
       maternCorrelation (m + 1 / 2) θ t = Real.exp (-t / θ) * p.eval (t / θ) := by
   induction m using Nat.twoStepInduction with
   | zero =>
-    refine ⟨1, Polynomial.natDegree_one, fun t ht ↦ ?_⟩
+    refine ⟨1, Polynomial.natDegree_one, fun θ hθ t ht ↦ ?_⟩
     rw [Nat.cast_zero, zero_add, Polynomial.eval_one, mul_one, maternCorrelation_half hθ ht]
   | one =>
-    refine ⟨Polynomial.X + 1, ?_, fun t ht ↦ ?_⟩
+    refine ⟨Polynomial.X + 1, ?_, fun θ hθ t ht ↦ ?_⟩
     · rw [← Polynomial.C_1, Polynomial.natDegree_X_add_C]
-    · rw [Nat.cast_one, show (1 + 1 / 2 : ℝ) = 3 / 2 by norm_num,
-        maternCorrelation_threeHalves hθ ht, Polynomial.eval_add, Polynomial.eval_X,
-        Polynomial.eval_one]
+    · have horder : (1 + 1 / 2 : ℝ) = 3 / 2 := by norm_num
+      rw [Nat.cast_one, horder]
+      simp only [maternCorrelation_threeHalves hθ ht, Polynomial.eval_add,
+        Polynomial.eval_X, Polynomial.eval_one]
       ring
   | more n hn hsucc =>
     obtain ⟨p, hp, hpval⟩ := hn
@@ -211,25 +207,34 @@ theorem maternCorrelation_halfInteger {θ : ℝ} (hθ : 0 < θ) (m : ℕ) :
       mul_pos (by positivity) (by linarith [Nat.cast_nonneg (α := ℝ) n])
     -- the value `1` at `t = 0` shows that `p` is nonzero
     have hpnz : p ≠ 0 := fun h ↦ by
-      have h0 := hpval 0 le_rfl
+      have h0 := hpval 1 zero_lt_one 0 le_rfl
       rw [maternCorrelation_zero, h, Polynomial.eval_zero, mul_zero] at h0
       exact one_ne_zero h0
     have hdeg : (Polynomial.C (4 * (n + 3 / 2) * (n + 3 / 2 - 1) : ℝ)⁻¹ *
         (Polynomial.X ^ 2 * p)).natDegree = n + 2 := by
       rw [Polynomial.natDegree_C_mul (inv_ne_zero hν.ne'),
-        Polynomial.natDegree_mul (pow_ne_zero _ Polynomial.X_ne_zero) hpnz,
-        Polynomial.natDegree_X_pow, hp, Nat.add_comm]
+        Polynomial.natDegree_X_pow_mul 2 hpnz, hp]
     refine ⟨q + Polynomial.C (4 * (n + 3 / 2) * (n + 3 / 2 - 1) : ℝ)⁻¹ * (Polynomial.X ^ 2 * p),
       (Polynomial.natDegree_add_eq_right_of_natDegree_lt (by rw [hq, hdeg]; omega)).trans hdeg,
-      fun t ht ↦ ?_⟩
+      fun θ hθ t ht ↦ ?_⟩
     have h := maternCorrelation_add_one (ν := n + 3 / 2) (by positivity)
       (by linarith [Nat.cast_nonneg (α := ℝ) n]) θ t
-    rw [show (n : ℝ) + 3 / 2 + 1 = (n + 2 : ℕ) + 1 / 2 by push_cast; ring,
-      show (n : ℝ) + 3 / 2 - 1 = n + 1 / 2 by ring, hpval t ht,
-      show (n : ℝ) + 3 / 2 = (n + 1 : ℕ) + 1 / 2 by push_cast; ring, hqval t ht] at h
-    rw [h, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_pow,
+    -- Align the three orders with the two induction hypotheses and the new order.
+    have hnext : (n : ℝ) + 3 / 2 + 1 = (n + 2 : ℕ) + 1 / 2 := by push_cast; ring
+    have hprev : (n : ℝ) + 3 / 2 - 1 = n + 1 / 2 := by ring
+    have hcurr : (n : ℝ) + 3 / 2 = (n + 1 : ℕ) + 1 / 2 := by push_cast; ring
+    rw [hnext, hprev, hcurr, hpval θ hθ t ht, hqval θ hθ t ht] at h
+    simp only [h, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
       Polynomial.eval_C, Polynomial.eval_X]
     push_cast
     ring
+
+/-- **Half-integer orders.** For `θ > 0` and a natural number `m`, the Matérn correlation of
+order `m + 1/2` is, for `t ≥ 0`, `e^{-t/θ}` times a polynomial of degree `m` in `t/θ`. -/
+theorem maternCorrelation_halfInteger {θ : ℝ} (hθ : 0 < θ) (m : ℕ) :
+    ∃ p : Polynomial ℝ, p.natDegree = m ∧ ∀ t, 0 ≤ t →
+      maternCorrelation (m + 1 / 2) θ t = Real.exp (-t / θ) * p.eval (t / θ) := by
+  obtain ⟨p, hp, hval⟩ := maternCorrelation_halfInteger_exists_polynomial m
+  exact ⟨p, hp, hval θ hθ⟩
 
 end TauCeti
