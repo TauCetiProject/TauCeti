@@ -72,7 +72,7 @@ namespace Polynomial
 
 /-- Along `x = 2t - 1` the Jacobi weight on `[0, 1]` is `2 ^ (a + b)` times the integrand of the
 Beta integral `B(b + 1, a + 1)`, in the shape of `TauCeti.integral_rpow_mul_one_sub_rpow`. -/
-private theorem jacobiWeight_two_mul_sub_one (a b : ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem jacobiWeight_two_mul_sub_one (a b : ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     (1 - (2 * t - 1)) ^ a * (1 + (2 * t - 1)) ^ b =
       2 ^ (a + b) * (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1)) := by
   have h1 : 1 - (2 * t - 1) = 2 * (1 - t) := by ring
@@ -93,10 +93,10 @@ private theorem intervalIntegrable_comp_two_mul_sub_one_iff {f : ℝ → ℝ} :
 
 /-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: an integral over `[-1, 1]` is
 twice the integral of the composite over `[0, 1]`. -/
-private theorem integral_comp_two_mul_sub_one (f : ℝ → ℝ) :
+theorem integral_comp_two_mul_sub_one (f : ℝ → ℝ) :
     ∫ x in (-1)..1, f x = 2 * ∫ t in 0..1, f (2 * t - 1) := by
   have h := intervalIntegral.smul_integral_comp_mul_add f (a := 0) (b := 1) 2 (-1)
-  rw [show (2 : ℝ) * 0 + -1 = -1 by norm_num, show (2 : ℝ) * 1 + -1 = 1 by norm_num] at h
+  norm_num only [mul_zero, zero_add, mul_one] at h
   simpa only [smul_eq_mul, ← sub_eq_add_neg] using h.symm
 
 /-- The substitution `x = 2t - 1` identifies interval integrability of the Jacobi weight on

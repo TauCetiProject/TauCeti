@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-public import TauCeti.Analysis.SpecialFunctions.Zonal.DiskPolynomial
+public import TauCeti.Analysis.SpecialFunctions.Zonal.Disk.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -88,6 +88,7 @@ private theorem diskPolynomial_normSq_aux {α : ℝ} (hα : ∀ m : ℕ, α + 1 
   have hnd := ascPochhammer_eval_ne_zero hα (n + d)
   have h0 : 2 * (n : ℝ) + d + α + 1 ≠ 0 := fun h ↦ hα (2 * n + d) (by push_cast; linarith)
   have h2 : (2 : ℝ) ^ (α + d + 1) ≠ 0 := (Real.rpow_pos_of_pos two_pos _).ne'
+  -- Match the denominator order in the disk norm with the Jacobi norm formula.
   rw [jacobiNormSq_natCast_right hα,
     show 2 * (n : ℝ) + α + d + 1 = 2 * n + d + α + 1 by ring]
   field_simp
@@ -105,27 +106,23 @@ theorem integral_diskPolynomial_mul_conj {α : ℝ} (hα : -1 < α) (p q p' q' :
   have hpoch (n : ℕ) : (ascPochhammer ℝ n).eval (α + 1) ≠ 0 :=
     (ascPochhammer_pos n (α + 1) (by linarith)).ne'
   -- The integrand is a function of `|w|²` times a monomial in `w` and `conj w`.
+  set g : ℝ → ℂ := fun t ↦ (((α + 1) / π * (1 - t) ^ α *
+    (((min p q)! : ℝ) / (ascPochhammer ℝ (min p q)).eval (α + 1) *
+      (jacobi α ((Nat.dist p q : ℕ) : ℝ) (min p q)).eval (2 * t - 1) *
+    (((min p' q')! : ℝ) / (ascPochhammer ℝ (min p' q')).eval (α + 1) *
+      (jacobi α ((Nat.dist p' q' : ℕ) : ℝ) (min p' q')).eval (2 * t - 1))) : ℝ) : ℂ)
   have hform (w : ℂ) : (((α + 1) / π * (1 - ‖w‖ ^ 2) ^ α : ℝ) : ℂ) *
       diskPolynomial α p q w * conj (diskPolynomial α p' q' w) =
-      (((α + 1) / π * (1 - ‖w‖ ^ 2) ^ α *
-        (((min p q)! : ℝ) / (ascPochhammer ℝ (min p q)).eval (α + 1) *
-          (jacobi α ((Nat.dist p q : ℕ) : ℝ) (min p q)).eval (2 * ‖w‖ ^ 2 - 1) *
-        (((min p' q')! : ℝ) / (ascPochhammer ℝ (min p' q')).eval (α + 1) *
-          (jacobi α ((Nat.dist p' q' : ℕ) : ℝ) (min p' q')).eval (2 * ‖w‖ ^ 2 - 1))) : ℝ) : ℂ) *
-        w ^ (p - q + (q' - p')) * conj w ^ (q - p + (p' - q')) := by
+      g (‖w‖ ^ 2) * w ^ (p - q + (q' - p')) * conj w ^ (q - p + (p' - q')) := by
     rw [diskPolynomial_eq_jacobi_mul_pow_mul_conj_pow (hpoch _),
       diskPolynomial_eq_jacobi_mul_pow_mul_conj_pow (p := p') (hpoch _), map_mul, map_mul,
       Complex.conj_ofReal, map_pow, map_pow, Complex.conj_conj]
+    dsimp only [g]
     push_cast
     ring
   simp only [hform]
-  rw [setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow
-    (fun t : ℝ ↦ (((α + 1) / π * (1 - t) ^ α *
-      (((min p q)! : ℝ) / (ascPochhammer ℝ (min p q)).eval (α + 1) *
-        (jacobi α ((Nat.dist p q : ℕ) : ℝ) (min p q)).eval (2 * t - 1) *
-      (((min p' q')! : ℝ) / (ascPochhammer ℝ (min p' q')).eval (α + 1) *
-        (jacobi α ((Nat.dist p' q' : ℕ) : ℝ) (min p' q')).eval (2 * t - 1))) : ℝ) : ℂ))
-    _ _ zero_le_one, one_pow]
+  rw [setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow g _ _ zero_le_one, one_pow]
+  dsimp only [g]
   by_cases hAB : p - q + (q' - p') = q - p + (p' - q')
   · -- Equal angular frequencies: `|p - q| = |p' - q'|`, and the radial integral is a Jacobi one.
     have hd : Nat.dist p' q' = Nat.dist p q := by unfold Nat.dist; lia
@@ -135,15 +132,13 @@ theorem integral_diskPolynomial_mul_conj {α : ℝ} (hα : -1 < α) (p q p' q' :
     · obtain ⟨rfl, rfl⟩ : p = p' ∧ q = q' := by lia
       rw [ite_eq_left rfl, ite_eq_left ⟨rfl, rfl⟩, ← Complex.ofReal_mul, mul_comm (π : ℝ),
         diskPolynomial_normSq_aux fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)]]
-      rcases le_total q p with h | h
-      · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-        rw [min_eq_right h, Nat.dist_eq_sub_of_le_right h, Nat.add_sub_cancel_left]
+      rcases le_total q p with h | h <;>
+        obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+      all_goals
+        simp only [min_eq_right h, min_eq_left h, Nat.dist_eq_sub_of_le_right h,
+          Nat.dist_eq_sub_of_le h, Nat.add_sub_cancel_left]
         push_cast
-        ring_nf
-      · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-        rw [min_eq_left h, Nat.dist_eq_sub_of_le h, Nat.add_sub_cancel_left]
-        push_cast
-        ring_nf
+        ring
     · rw [ite_eq_right hn, ite_eq_right (fun h ↦ hn (by rw [h.1, h.2])), mul_zero,
         Complex.ofReal_zero, mul_zero]
   · rw [ite_eq_right hAB, ite_eq_right (fun h ↦ hAB (by rw [h.1, h.2]; lia))]

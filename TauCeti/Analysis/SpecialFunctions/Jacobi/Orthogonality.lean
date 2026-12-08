@@ -346,19 +346,16 @@ theorem integral_jacobi_mul_jacobi_two_mul_sub_one {α β : ℝ} (hα : -1 < α)
     rw [intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo,
       ← integral_jacobiMeasure]
     exact integral_jacobi_mul_jacobi_jacobiMeasure hα hβ m n
-  have h₂ : ∫ t in (0 : ℝ)..1, f (2 * t + -1) = 2⁻¹ * ∫ x in (-1 : ℝ)..1, f x := by
-    have h := intervalIntegral.integral_comp_mul_add f (a := 0) (b := 1) two_ne_zero (-1)
-    rwa [mul_zero, zero_add, mul_one, show (2 : ℝ) + -1 = 1 by norm_num, smul_eq_mul] at h
+  have h₂ : ∫ t in (0 : ℝ)..1, f (2 * t - 1) = 2⁻¹ * ∫ x in (-1 : ℝ)..1, f x := by
+    linarith [integral_comp_two_mul_sub_one f]
   have h₃ : ∀ t ∈ Ioo (0 : ℝ) 1, (1 - t) ^ α * t ^ β *
       ((jacobi α β m).eval (2 * t - 1) * (jacobi α β n).eval (2 * t - 1)) =
-        (2 ^ (α + β))⁻¹ * f (2 * t + -1) := by
+        (2 ^ (α + β))⁻¹ * f (2 * t - 1) := by
     intro t ht
-    have e₁ : 1 - (2 * t - 1) = 2 * (1 - t) := by ring
-    have e₂ : 1 + (2 * t - 1) = 2 * t := by ring
     rw [hf]
-    simp only [smul_eq_mul, ← sub_eq_add_neg]
-    rw [e₁, e₂, mul_rpow zero_le_two (sub_nonneg.2 ht.2.le), mul_rpow zero_le_two ht.1.le,
-      rpow_add two_pos]
+    simp only [smul_eq_mul]
+    rw [jacobiWeight_two_mul_sub_one α β ⟨ht.1.le, ht.2.le⟩]
+    simp only [add_sub_cancel_right]
     field_simp
   rw [setIntegral_congr_fun measurableSet_Ioo h₃, integral_const_mul,
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one, h₂, h₁]
@@ -385,9 +382,7 @@ theorem jacobiNormSq_natCast_right {α : ℝ} (hα : ∀ m : ℕ, α + 1 ≠ -m)
     push_cast
     ring_nf
   have h₃ : Gamma ((n : ℝ) + d + 1) = (n + d).factorial := by
-    rw [← Gamma_nat_eq_factorial]
-    push_cast
-    rfl
+    simpa only [Nat.cast_add] using Gamma_nat_eq_factorial (n + d)
   have hP := TauCeti.ascPochhammer_eval_ne_zero hα (n + d)
   rw [jacobiNormSq_eq_div h0, h₁, h₂, h₃]
   field_simp

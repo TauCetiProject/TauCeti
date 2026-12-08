@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -344,36 +345,11 @@ theorem setIntegral_closedBall_inv_one_add_sq_norm {a : ℝ} (ha : 0 ≤ a) :
 
 open scoped ComplexConjugate
 
-/-- The angular integral of `e^{iaθ} e^{-ibθ}` over `(-π, π)` is `2π` for `a = b` and `0`
-otherwise. -/
-private theorem integral_exp_pow_mul_exp_neg_pow (a b : ℕ) :
-    ∫ θ in Ioo (-π) π, exp (θ * I) ^ a * exp (-(θ * I)) ^ b =
-      if a = b then (2 * π : ℂ) else 0 := by
-  split_ifs with h
-  · subst h
-    have h1 (θ : ℝ) : exp (θ * I) ^ a * exp (-(θ * I)) ^ a = 1 := by
-      rw [← mul_pow, ← exp_add, add_neg_cancel, exp_zero, one_pow]
-    simp only [h1, setIntegral_const, Real.volume_real_Ioo_of_le (neg_le_self Real.pi_nonneg),
-      real_smul, mul_one]
-    push_cast
-    ring
-  · have hc : ((a : ℂ) - b) * I ≠ 0 :=
-      mul_ne_zero (sub_ne_zero.2 (mod_cast h)) I_ne_zero
-    have h1 (θ : ℝ) : exp (θ * I) ^ a * exp (-(θ * I)) ^ b = exp (((a : ℂ) - b) * I * θ) := by
-      rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
-      congr 1
-      ring
-    have h2 : exp (((a : ℂ) - b) * I * π) = exp (((a : ℂ) - b) * I * (-π : ℝ)) :=
-      exp_eq_exp_iff_exists_int.2 ⟨(a : ℤ) - b, by push_cast; ring⟩
-    simp only [h1]
-    rw [← integral_Ioc_eq_integral_Ioo,
-      ← intervalIntegral.integral_of_le (neg_le_self Real.pi_nonneg),
-      integral_exp_mul_complex hc, h2, sub_self, zero_div]
-
 /-- Polar coordinates on `ℂ` for a function of `|w|²` times a monomial `w ^ a * conj w ^ b`: the
 integral vanishes unless `a = b`, and for `a = b` it is `π` times the integral of `g t * t ^ a`
-over `t > 0`. No integrability is assumed: when one side is not integrable, neither is the other
-and both are `0`. -/
+over `t > 0`. No integrability is assumed. When `a = b`, nonintegrability on one side implies
+nonintegrability on the other, so both integrals are `0`. For `a ≠ b`, the integral vanishes
+without any integrability assumption. -/
 theorem integral_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b : ℕ) :
     ∫ w : ℂ, g (‖w‖ ^ 2) * w ^ a * conj w ^ b =
       if a = b then π * ∫ t in Ioi (0 : ℝ), g t * t ^ a else 0 := by
@@ -400,12 +376,25 @@ theorem integral_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b : ℕ) 
     simp only [Real.rpow_two, h1, Real.rpow_one, abs_two, real_smul]
     push_cast
     ring
+  have hang : ∫ θ in Ioo (-π) π, exp (θ * I) ^ a * exp (-(θ * I)) ^ b =
+      if a = b then (2 * π : ℂ) else 0 := by
+    have hexp (θ : ℝ) : exp (θ * I) ^ a * exp (-(θ * I)) ^ b =
+        exp ((((a : ℤ) - b : ℤ) : ℂ) * θ * I) := by
+      rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
+      congr 1
+      push_cast
+      ring
+    simp_rw [hexp]
+    rw [← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le (neg_le_self Real.pi_nonneg),
+      integral_cexp_intCast_mul_mul_I]
+    simp only [sub_eq_zero, Nat.cast_inj]
   rw [← Complex.integral_comp_polarCoord_symm, _root_.polarCoord_target,
     setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) hprod,
     Measure.volume_eq_prod,
     setIntegral_prod_mul (fun r : ℝ ↦ (r : ℂ) * (g (r ^ 2) * (r : ℂ) ^ (a + b)))
       (fun θ : ℝ ↦ exp (θ * I) ^ a * exp (-(θ * I)) ^ b),
-    integral_exp_pow_mul_exp_neg_pow]
+    hang]
   split_ifs with h
   · subst h
     rw [hrad]
@@ -429,10 +418,7 @@ theorem setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b
         (not_lt.2 (pow_le_pow_left₀ hR (not_lt.1 h) 2)), zero_mul, zero_mul]
   have hind' : (fun t : ℝ ↦ (Iio (R ^ 2)).indicator g t * (t : ℂ) ^ a) =
       (Iio (R ^ 2)).indicator fun t : ℝ ↦ g t * (t : ℂ) ^ a := by
-    funext t
-    by_cases h : t ∈ Iio (R ^ 2)
-    · rw [indicator_of_mem h, indicator_of_mem h]
-    · rw [indicator_of_notMem h, indicator_of_notMem h, zero_mul]
+    exact funext fun t ↦ (indicator_mul_left (Iio (R ^ 2)) g (fun t : ℝ ↦ (t : ℂ) ^ a)).symm
   rw [← integral_indicator Metric.isOpen_ball.measurableSet, hind,
     integral_fun_sq_norm_mul_pow_mul_conj_pow, hind', setIntegral_indicator measurableSet_Iio,
     Ioi_inter_Iio]
