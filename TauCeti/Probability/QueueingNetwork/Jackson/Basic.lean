@@ -11,6 +11,7 @@ public import Mathlib.Basic.NNReal.Basic
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Algebra.Ring.Basic
+import TauCeti.Logic.Function.Update
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -164,47 +165,6 @@ private theorem jacksonWeight_mul_of_pos {α : Fin J → ℝ≥0} {φ : Fin J �
     (by rw [update_self]; exact hφ j _ (by omega))
   rwa [update_self, update_idem, Nat.sub_add_cancel hj, update_eq_self] at h
 
-/-- A move from `j` to `k` leads from `n` to `m` exactly when it is the reverse move from `k`
-to `j` that leads from `m` to `n`. -/
-private theorem move_iff {n m : Fin J → ℕ} {j k : Fin J} :
-    (j ≠ k ∧ 0 < n j ∧ m = update (update n j (n j - 1)) k (n k + 1)) ↔
-      (j ≠ k ∧ 0 < m k) ∧ n = update (update m k (m k - 1)) j (m j + 1) := by
-  constructor
-  · rintro ⟨hjk, hn, rfl⟩
-    refine ⟨⟨hjk, by simp⟩, funext fun i ↦ ?_⟩
-    simp only [update_apply]
-    split_ifs <;> grind
-  · rintro ⟨⟨hjk, hm⟩, rfl⟩
-    refine ⟨hjk, by simp, funext fun i ↦ ?_⟩
-    simp only [update_apply]
-    split_ifs <;> grind
-
-/-- An exit from `j` leads from `n` to `m` exactly when `n` has one more customer at `j`. -/
-private theorem exit_iff {n m : Fin J → ℕ} {j : Fin J} :
-    (0 < n j ∧ m = update n j (n j - 1)) ↔ n = update m j (m j + 1) := by
-  constructor
-  · rintro ⟨hn, rfl⟩
-    funext i
-    simp only [update_apply]
-    split_ifs <;> grind
-  · rintro rfl
-    refine ⟨by simp, funext fun i ↦ ?_⟩
-    simp only [update_apply]
-    split_ifs <;> grind
-
-/-- An entry at `k` leads from `n` to `m` exactly when `n` has one customer fewer at `k`. -/
-private theorem entry_iff {n m : Fin J → ℕ} {k : Fin J} :
-    m = update n k (n k + 1) ↔ 0 < m k ∧ n = update m k (m k - 1) := by
-  constructor
-  · rintro rfl
-    refine ⟨by simp, funext fun i ↦ ?_⟩
-    simp only [update_apply]
-    split_ifs <;> grind
-  · rintro ⟨hm, rfl⟩
-    funext i
-    simp only [update_apply]
-    split_ifs <;> grind
-
 /-- The total rate out of a state `m` of an open migration process: each occupied station `j`
 contributes `φ j (m j) * (μ j + ∑_{k ≠ j} lam j k)`, and each station `k` contributes the entry
 rate `ν k`. -/
@@ -250,9 +210,9 @@ private theorem tsum_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν 
   simp only [hself]
   simp only [jacksonRate_def, mul_add, mul_sum, mul_ite, mul_zero, tsum_add,
     Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
-  simp only [move_iff, tsum_ite_and_eq]
-  simp only [exit_iff, tsum_ite_eq]
-  simp only [entry_iff, tsum_ite_and_eq]
+  simp only [update_update_sub_one_add_one_eq_iff, tsum_ite_and_eq]
+  simp only [← eq_update_add_one_iff, tsum_ite_eq]
+  simp only [eq_update_add_one_iff, tsum_ite_and_eq]
   rw [sum_comm, add_right_comm, ← sum_add_distrib]
   congr 1
   · refine sum_congr rfl fun k _ ↦ ?_
@@ -348,7 +308,7 @@ private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0
   congr 1
   · congr 1
     · refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ mul_ite_zero_eq_mul_ite_zero
-        (by rw [move_iff, ne_comm, and_assoc]) ?_
+        (by rw [update_update_sub_one_add_one_eq_iff, ne_comm, and_assoc]) ?_
       rintro ⟨hjk, hm, rfl⟩
       have e1 := jacksonWeight_mul_of_pos (α := α) (fun j r hr _ ↦ hφ j r hr) hm
       have e2 := jacksonWeight_update_succ_mul (α := α) (n := update m j (m j - 1)) (j := k)
@@ -362,12 +322,12 @@ private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0
         _ = _ := by
             rw [mul_left_comm (jacksonWeight α φ (update (update m j (m j - 1)) k (m k + 1))), e2]
             ring
-    · refine sum_congr rfl fun j _ ↦ mul_ite_zero_eq_mul_ite_zero exit_iff ?_
+    · refine sum_congr rfl fun j _ ↦ mul_ite_zero_eq_mul_ite_zero eq_update_add_one_iff.symm ?_
       rintro ⟨hm, rfl⟩
       rw [ENNReal.coe_mul, ENNReal.coe_mul, mul_left_comm,
         jacksonWeight_mul_of_pos (fun j r hr _ ↦ hφ j r hr) hm]
       ring
-  · refine sum_congr rfl fun k _ ↦ mul_ite_zero_eq_mul_ite_zero entry_iff ?_
+  · refine sum_congr rfl fun k _ ↦ mul_ite_zero_eq_mul_ite_zero eq_update_add_one_iff ?_
     rintro rfl
     simp only [update_self, ENNReal.coe_mul]
     rw [mul_left_comm, jacksonWeight_update_succ_mul (α := α) fun _ ↦ hφ k _ (by omega),
