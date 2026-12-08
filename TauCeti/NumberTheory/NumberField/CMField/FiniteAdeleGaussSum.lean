@@ -26,7 +26,7 @@ produced by the finite cocycle of the Weil representation of a unitary group, fo
 
 * If `conj v ≠ v`, the indicator `e` of `{v}` acts as the identity on `Q` and `conj e · e = 0`,
   so every term `ψ(γ(q)) = ψ(γ(e q))` is `1` and the Gauss sum is `#Q`. Then
-  `c m₁ m₂ = (∑_q ψ(γ(q))) m₃` with `m₃ / m₂ / m₁ ≥ 0` forces `c = 1`.
+  `c m₁ m₂ = (∑_q ψ(γ(q))) m₃` with `m₁ ≠ 0`, `m₂ ≠ 0` and `m₃ / m₂ / m₁ ≥ 0` forces `c = 1`.
 * If `conj v = v` and `E` contains a primitive fourth and a primitive seventh root of unity, then
   `2 ∉ v`, so `Q` has no `2`-torsion; a unit `ν` of `Ô` with `conj ν · ν = -1` makes the Gauss sum
   real; and multiplication by a square root `i` of `-1` permutes `Q` with square `-1` and preserves
@@ -37,19 +37,15 @@ produced by the finite cocycle of the Weil representation of a unitary group, fo
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.indicatorOne_smul_eq_self`,
-  `IsDedekindDomain.FiniteAdeleRing.eq_zero_of_algebraMap_smul_eq_zero`: on a module over `Ô`
-  living at `v`, the indicator of `{v}` acts as the identity, and an element `r ∉ v` of the
-  Dedekind domain acts injectively.
 * `NumberField.IsCMField.isOfFinOrder_addChar`, `NumberField.IsCMField.isSelfAdjoint_sum_addChar`:
   the terms of the Gauss sum are roots of unity, and the sum is real when `conj ν · ν = -1` for a
   unit `ν` of `Ô`.
 * `NumberField.IsCMField.addChar_eq_one_of_conjPlace_ne`: if `conj v ≠ v`, every term of the
   Gauss sum is `1`.
-* `NumberField.IsCMField.eq_one_of_gaussSum_of_conjPlace_ne`: the sign at a place `v` with
-  `conj v ≠ v`.
-* `NumberField.IsCMField.eq_one_of_gaussSum_of_conjPlace_eq`: the sign at a place `v` with
-  `conj v = v`.
+* `NumberField.IsCMField.eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne`: the sign at a place
+  `v` with `conj v ≠ v`.
+* `NumberField.IsCMField.eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq`: the sign at a place
+  `v` with `conj v = v`.
 
 ## References
 
@@ -73,55 +69,6 @@ public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
 open scoped NumberField.AdeleRing ComplexOrder
-
-namespace IsDedekindDomain.FiniteAdeleRing
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] {v : HeightOneSpectrum R} {Q : Type*} [AddCommGroup Q]
-  [Module (integralAdeles R K) Q]
-
-/-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
-than `v` acts by zero, the indicator of `{v}` acts as the identity. -/
-theorem indicatorOne_smul_eq_self
-    (h_kill : ∀ q : Q,
-      (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0)
-    (q : Q) :
-    (⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = q := by
-  have h_one : (⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) +
-      ⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ = 1 :=
-    Subtype.ext (by simpa using add_sub_cancel (indicatorOne (K := K) {v}) 1)
-  rw [← add_zero (_ • q), ← h_kill q, ← add_smul, h_one, one_smul]
-
-/-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
-than `v` acts by zero, every `r ∉ v` acts injectively: `r q = 0` implies `q = 0`. -/
-theorem eq_zero_of_algebraMap_smul_eq_zero {r : R} (hr : r ∉ v.asIdeal)
-    (h_kill : ∀ q : Q,
-      (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0)
-    {q : Q} (hq : algebraMap R (integralAdeles R K) r • q = 0) : q = 0 := by
-  have hrK : algebraMap R K r ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 fun h ↦ hr (h ▸ v.asIdeal.zero_mem)
-  -- `x` has component `r⁻¹` at `v` and `0` elsewhere; it is integral as `r` is a unit at `v`.
-  set x := indicatorOne (K := K) {v} * algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹
-    with hx_def
-  have hx : x ∈ integralAdeles R K := by
-    refine mem_integralAdeles.2 fun w ↦ ?_
-    obtain rfl | hw := eq_or_ne w v
-    · rw [mul_apply, indicatorOne_apply_of_mem rfl, one_mul]
-      refine (HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff _ _).2
-        ((map_inv₀ (w.valuation K) _).trans ?_).le
-      rw [HeightOneSpectrum.valuation_of_algebraMap,
-        HeightOneSpectrum.intValuation_eq_one_iff.2 hr, inv_one]
-    · rw [mul_apply, indicatorOne_apply_of_notMem hw, zero_mul]
-      exact zero_mem _
-  have hx_mul : (⟨x, hx⟩ : integralAdeles R K) * algebraMap R _ r =
-      ⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ := by
-    apply Subtype.ext
-    rw [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
-      Subtype.coe_mk, hx_def, mul_assoc, ← map_mul, inv_mul_cancel₀ hrK, map_one, mul_one]
-  -- `q` equals its part at `v`, which is `x (r q) = 0`.
-  rw [← indicatorOne_smul_eq_self h_kill q, ← hx_mul, mul_smul, hq, smul_zero]
-
-end IsDedekindDomain.FiniteAdeleRing
 
 namespace NumberField.IsCMField
 
@@ -184,7 +131,7 @@ CM field `E` with `conj v ≠ v`, and `Q` a finite module over the integral fini
 which the indicator of the places other than `v` acts by zero. Let `ψ(γ(t q)) = ψ(conj t · t ·
 γ(q))` for `t ∈ Ô`. If `‖c‖ = 1`, `m₁ ≠ 0`, `m₂ ≠ 0`, `0 ≤ m₃ / m₂ / m₁` and
 `c m₁ m₂ = (∑_q ψ(γ(q))) m₃`, then `c = 1`. -/
-theorem eq_one_of_gaussSum_of_conjPlace_ne [Fintype Q] (hv : v.conjPlace ≠ v)
+theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne [Fintype Q] (hv : v.conjPlace ≠ v)
     (h_smul : ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
       ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q))
     (h_kill : ∀ q : Q,
@@ -204,8 +151,8 @@ a primitive fourth and a primitive seventh root of unity, `v` a finite place wit
 and `Q` a finite module over the integral finite adeles `Ô` on which the indicator of the places
 other than `v` acts by zero. Let `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô`, and
 `r ≡ 1 (mod 4)`. If `‖c‖ = 1` and `c r ^ k = (∑_q ψ(γ(q))) r ^ m`, then `c = 1`. -/
-theorem eq_one_of_gaussSum_of_conjPlace_eq [Fintype Q] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) (hv : v.conjPlace = v)
+theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (hv : v.conjPlace = v)
     (h_smul : ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
       ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q))
     (h_kill : ∀ q : Q,
@@ -232,8 +179,9 @@ theorem eq_one_of_gaussSum_of_conjPlace_eq [Fintype Q] {ζ₄ ζ₇ : E} (h₄ :
       inv_mul_cancel₀ (h₄.ne_zero four_ne_zero), map_one]
   -- The two `𝓞 E`-algebra structures on `𝔸_f` (through `Ô` and through `E`) agree.
   have hi_coe : ((algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) i : integralAdeles (𝓞 E) E) :
-      𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] i :=
-    IsScalarTower.algebraMap_apply (𝓞 E) E 𝔸ᶠ[E] i
+      𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] i := by
+    -- `rw` closes the goal with `rfl`: the coercion `(i : E)` is `algebraMap (𝓞 E) E i`.
+    rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply (𝓞 E) E]
   let rot (q : Q) : Q := algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) i • q
   have h_rot_term (q : Q) : (ψ (γ (rot q)) : ℂ) = ψ (γ q) := by
     rw [h_smul, hi_coe, hi_star, one_mul]

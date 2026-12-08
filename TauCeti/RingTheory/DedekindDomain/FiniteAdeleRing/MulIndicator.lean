@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Multiplicative indicators on finite adeles
@@ -21,6 +22,12 @@ Applied to `0` on the complement of a set `S` of places, it gives the idempotent
 elsewhere. Multiplying by it keeps the components on `S` and kills the others, so it cuts objects
 over the finite adeles (for instance invertible matrices, through `IsIdempotentElem.cutGL`) into
 their parts at the places of `S` and away from `S`.
+
+On a module over the integral finite adeles on which `indicatorOne {v}ᶜ` acts by zero, so that the
+module lives at the single place `v`, the indicator of `{v}` acts as the identity
+(`IsDedekindDomain.FiniteAdeleRing.indicatorOne_smul_eq_self`) and every element of the Dedekind
+domain outside `v` acts injectively
+(`IsDedekindDomain.FiniteAdeleRing.eq_zero_of_algebraMap_smul_eq_zero`).
 -/
 
 public noncomputable section
@@ -160,5 +167,51 @@ theorem mem_iff_indicatorOne_smul_mem_and_indicatorOne_compl_smul_mem
     one_sub_indicatorOne] using
     L.mem_iff_smul_mem_and_one_sub_smul_mem
       (⟨_, indicatorOne_mem_integralAdeles S⟩ : integralAdeles R K)
+
+section Module
+
+variable {v : HeightOneSpectrum R} {Q : Type*} [AddCommGroup Q] [Module (integralAdeles R K) Q]
+
+/-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
+than `v` acts by zero, the indicator of `{v}` acts as the identity. -/
+theorem indicatorOne_smul_eq_self
+    (h_kill : ∀ q : Q,
+      (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0)
+    (q : Q) :
+    (⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = q := by
+  have h_one : (⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) +
+      ⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ = 1 :=
+    Subtype.ext (by simpa using add_sub_cancel (indicatorOne (K := K) {v}) 1)
+  rw [← add_zero (_ • q), ← h_kill q, ← add_smul, h_one, one_smul]
+
+/-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
+than `v` acts by zero, every `r ∉ v` acts injectively: `r q = 0` implies `q = 0`. -/
+theorem eq_zero_of_algebraMap_smul_eq_zero {r : R} (hr : r ∉ v.asIdeal)
+    (h_kill : ∀ q : Q,
+      (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0)
+    {q : Q} (hq : algebraMap R (integralAdeles R K) r • q = 0) : q = 0 := by
+  have hrK : algebraMap R K r ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 fun h ↦ hr (h ▸ v.asIdeal.zero_mem)
+  -- `x` has component `r⁻¹` at `v` and `0` elsewhere; it is integral as `r` is a unit at `v`.
+  set x := indicatorOne (K := K) {v} * algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹
+    with hx_def
+  have hx : x ∈ integralAdeles R K := by
+    refine mem_integralAdeles.2 fun w ↦ ?_
+    obtain rfl | hw := eq_or_ne w v
+    · rw [mul_apply, indicatorOne_apply_of_mem rfl, one_mul]
+      refine (HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff _ _).2
+        ((map_inv₀ (w.valuation K) _).trans ?_).le
+      rw [HeightOneSpectrum.valuation_of_algebraMap,
+        HeightOneSpectrum.intValuation_eq_one_iff.2 hr, inv_one]
+    · rw [mul_apply, indicatorOne_apply_of_notMem hw, zero_mul]
+      exact zero_mem _
+  have hx_mul : (⟨x, hx⟩ : integralAdeles R K) * algebraMap R _ r =
+      ⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ :=
+    Subtype.ext <| by
+      simp [hx_def, IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], mul_assoc, ← map_mul, hrK]
+  -- `q` equals its part at `v`, which is `x (r q) = 0`.
+  rw [← indicatorOne_smul_eq_self h_kill q, ← hx_mul, mul_smul, hq, smul_zero]
+
+end Module
 
 end IsDedekindDomain.FiniteAdeleRing
