@@ -14,9 +14,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.Invariants.OrbitType
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Geometry.Manifold.ConstantRank.Level
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.PullbackGroupoid
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.Geometry.Symplectic.Lagrangian.Presymplectic
@@ -256,6 +253,23 @@ private theorem exists_forall_range_mfderiv_components_comp_eq (hσ : σ.IsNonde
     (Eq.trans ?_ (h.range_mfderiv_components_comp_eq hσ hι (hKc y₀) (hK y₀) (hrange y₀)).symm)⟩
   rw [Lie.isotropy_fundamental_eq_of_stabilizer_eq ((hK y).trans (hK y₀).symm)]
 
+omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [BoundarylessManifold I' M]
+  [IsManifold J ∞ N] in
+/-- If `j` parametrizes a level of the components of `μ ∘ ι`, its tangent image at `z` being the
+kernel of their differential, then `ι ∘ j` maps the tangent space at `z` onto `im dι ∩ ker dμ`. -/
+private theorem range_mfderiv_comp_eq_range_inf_ker (hι : ContMDiff J I' ∞ ι) {m : ℕ}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace (Fin m → ℝ) P] {j : P → N} {z : P}
+    (hj : MDifferentiableAt 𝓘(ℝ, Fin m → ℝ) J j z)
+    (htan : (mfderiv 𝓘(ℝ, Fin m → ℝ) J j z).range =
+      (mfderiv J 𝓘(ℝ, Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ)
+        (fun y i ↦ μ (ι y) (Module.finBasis ℝ (GroupLieAlgebra I G) i)) (j z)).ker) :
+    LinearMap.range (mfderiv 𝓘(ℝ, Fin m → ℝ) I' (ι ∘ j) z).toLinearMap =
+      LinearMap.range (mfderiv J I' ι (j z)).toLinearMap ⊓
+        LinearMap.ker (h.toIsMomentMap.differential (ι (j z))) := by
+  rw [mfderiv_comp z ((hι (j z)).mdifferentiableAt (by simp)) hj,
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, htan,
+    h.ker_mfderiv_components_comp hι, Submodule.map_comap_eq]
+
 /-- **Levels of a moment map along an orbit-type piece are embedded submanifolds.** Let `σ` be
 nondegenerate, let `K` be a subgroup of `G`, compact unless `N` is empty, and let `ι : N → M` be a
 smooth map whose values all have stabilizer `K` and whose tangent images are the tangent vectors
@@ -279,10 +293,10 @@ theorem exists_isSmoothEmbedding_coe_setOf_apply_eq (hσ : σ.IsNondegenerate)
   have hf : ContMDiff J 𝓘(ℝ, Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ) ∞ f :=
     (h.toIsMomentMap.contMDiff_components b).comp hι
   obtain ⟨V, hV⟩ := h.exists_forall_range_mfderiv_components_comp_eq hσ hι hKc hK hrange
-  have hp (y : N) : μ (ι y) = c ↔ f y = fun i ↦ c (b i) :=
-    ⟨fun hy ↦ by simp [f, hy], fun hy ↦ b.ext fun i ↦ congrFun hy i⟩
-  -- The level of `f` is an embedded submanifold by the constant-rank level theorem, and its atlas
-  -- is carried to `{y | μ (ι y) = c}` along the identity of points.
+  -- The level of `μ ∘ ι` is the level of `f`, an embedded submanifold by the constant-rank level
+  -- theorem.
+  have hp : (fun y ↦ μ (ι y) = c) = fun y ↦ f y = fun i ↦ c (b i) :=
+    funext fun y ↦ propext ⟨fun hy ↦ by simp [f, hy], fun hy ↦ b.ext fun i ↦ congrFun hy i⟩
   obtain ⟨a, hman, hemb, htan⟩ := exists_constantRankFiber_smoothEmbedding (c := fun i ↦ c (b i))
     (r := finrank ℝ V)
     hf.contMDiffOn isOpen_univ (by simp) (fun _ _ ↦ Set.mem_univ _)
@@ -290,34 +304,10 @@ theorem exists_isSmoothEmbedding_coe_setOf_apply_eq (hσ : σ.IsNondegenerate)
       rw [mfderivRank_def]
       exact congrArg (fun W : Submodule ℝ (Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ) ↦
         finrank ℝ W) (hV y))
-  let e : {y : N // μ (ι y) = c} ≃ₜ {y : N // f y = fun i ↦ c (b i)} :=
-    (Homeomorph.refl N).subtype hp
-  let := a
-  let := e.pullbackChartedSpace (H := Fin (finrank ℝ F - finrank ℝ V) → ℝ)
-  let D := e.pullbackDiffeomorph 𝓘(ℝ, Fin (finrank ℝ F - finrank ℝ V) → ℝ) ∞
-  -- `D` does not move points.
-  have hD : (Subtype.val : {y : N // μ (ι y) = c} → N) = Subtype.val ∘ D := by
-    funext z
-    rw [Function.comp_apply, Homeomorph.coe_pullbackDiffeomorph,
-      Homeomorph.subtype_apply_coe (Homeomorph.refl N) hp z, Homeomorph.refl_apply, id_eq]
-  have := e.pullback_isManifold 𝓘(ℝ, Fin (finrank ℝ F - finrank ℝ V) → ℝ) ∞
-  refine ⟨finrank ℝ F - finrank ℝ V, inferInstance, inferInstance, ?_, fun z ↦ ?_⟩
-  · rw [hD]
-    exact isSmoothEmbedding_comp_diffeomorph D hemb
-  -- On the level of `f`, `dι` maps `T (level) = ker df = dι⁻¹ (ker dμ)` onto `im dι ∩ ker dμ`.
-  have hlevel (w : {y : N // f y = fun i ↦ c (b i)}) (x : N) (hx : w.val = x) :
-      LinearMap.range (mfderiv 𝓘(ℝ, Fin (finrank ℝ F - finrank ℝ V) → ℝ) I' (ι ∘ Subtype.val)
-          w).toLinearMap =
-        LinearMap.ker (h.toIsMomentMap.differential (ι x)) ⊓ fixedTangentSubspace I' K (ι x) := by
-    subst hx
-    rw [mfderiv_comp w ((hι w.val).mdifferentiableAt (by simp))
-        (hemb.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp,
-      LinearMap.range_comp, htan, h.ker_mfderiv_components_comp hι, Submodule.map_comap_eq,
-      hrange, inf_comm]
-  -- Precomposing with the diffeomorphism `D` does not change the tangent image.
-  conv_lhs => rw [hD, ← Function.comp_assoc]
-  rw [(D.isLocalDiffeomorph z).range_mfderiv_comp (by simp)]
-  exact hlevel (D z) z (congrFun hD z).symm
+  rw [hp]
+  refine ⟨_, a, hman, hemb, fun z ↦ ?_⟩
+  rw [h.range_mfderiv_comp_eq_range_inf_ker hι (hemb.contMDiff.mdifferentiableAt (by simp))
+    (htan z), hrange, inf_comm]
 
 end Level
 
