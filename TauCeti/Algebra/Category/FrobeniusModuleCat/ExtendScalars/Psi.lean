@@ -53,10 +53,10 @@ then the operator `ψ` of the base change along `f` sends `1 ⊗ m` to `1 ⊗ ψ
 theorem extendScalars_psi_one_tmul (hr : ∀ s : S, r' (f s) = f (r s)) (M : FrobeniusModuleCat σ)
     (m : M.carrier) :
     ((extendScalars f h).obj M).psi r' ((1 : S') ⊗ₜ[S,f] m) = (1 : S') ⊗ₜ[S,f] M.psi r m := by
-  -- Both sides are additive in `m`, and every `m` is a sum of elements `s • F m'`. As in
-  -- `extendScalars_frobenius_tmul`, the pure tensors live in `S' ⊗[S] M` rather than in the base
-  -- change, where `ψ` and the scalar action are stated; the two agree only up to unfolding, so the
-  -- steps are chained with `trans` rather than rewritten.
+  -- Both sides are additive in `m`, and every `m` is a sum of elements `s • F m'`
+  -- (`induction_on_smul_frobenius`). As in `extendScalars_frobenius_tmul`, the pure tensors live
+  -- in `S' ⊗[S] M` rather than in the base change, where `ψ` and the scalar action are stated; the
+  -- two agree only up to unfolding, so the steps are chained with `trans` rather than rewritten.
   have key (s : S) (m' : M.carrier) :
       ((extendScalars f h).obj M).psi r' ((1 : S') ⊗ₜ[S,f] (s • M.frobenius m')) =
         (1 : S') ⊗ₜ[S,f] M.psi r (s • M.frobenius m') := by
@@ -72,18 +72,13 @@ theorem extendScalars_psi_one_tmul (hr : ∀ s : S, r' (f s) = f (r s)) (M : Fro
       ((ModuleCat.ExtendScalars.smul_one_tmul f _ m').trans ?_)
     exact (ModuleCat.ExtendScalars.one_tmul_smul f M.carrier (r s) m').symm.trans
       (congrArg _ (psi_smul_frobenius r M s m').symm)
-  -- `m ↦ 1 ⊗ m` is the unit of the extension-restriction adjunction.
-  let U := ((ModuleCat.extendRestrictScalarsAdj f).unit.app M.carrier).hom.toAddMonoidHom
-  let E := AddMonoidHom.eqLocusM ((((extendScalars f h).obj M).psi r').hom.toAddMonoidHom.comp U)
-    (U.comp (M.psi r).hom.toAddMonoidHom)
-  obtain ⟨t, rfl⟩ : ∃ t, M.linearization.hom t = m := ⟨M.linearization.inv m, by simp⟩
-  -- Membership in the equalizer `E` of two additive maps is, by definition, the equation between
-  -- their values, which is the goal.
-  change M.linearization.hom t ∈ E
-  induction t using TensorProduct.inductionOn with
-  | tmul s m' =>
-    exact (congrArg (· ∈ E) (M.linearization_hom_tmul s m')).mpr (key s m')
+  induction m using M.induction_on_smul_frobenius with
+  | smul s m' => exact key s m'
   | add x y hx hy =>
-    exact (congrArg (· ∈ E) (map_add M.linearization.hom.hom x y)).mpr (E.add_mem hx hy)
+    -- `m ↦ 1 ⊗ m` is the unit of the extension-restriction adjunction, an additive map.
+    let U := ((ModuleCat.extendRestrictScalarsAdj f).unit.app M.carrier).hom
+    exact (congrArg _ (map_add U x y)).trans <| (map_add _ _ _).trans <|
+      (congrArg₂ (· + ·) hx hy).trans <| (map_add U _ _).symm.trans
+        (congrArg U (map_add _ x y).symm)
 
 end TauCeti.FrobeniusModuleCat

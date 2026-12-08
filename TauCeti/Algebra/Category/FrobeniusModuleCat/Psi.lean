@@ -53,7 +53,7 @@ while `a⁻¹ * r 1 = (1/2, 1/3)`. Replacing `e` by `b • e` for a unit `b` rep
 * `TauCeti.FrobeniusModuleCat.psi_sum_smul_of_frobenius_eq_smul`: the same formula on a family of
   vectors on which the Frobenius is diagonal.
 * `TauCeti.FrobeniusModuleCat.frobenius_units_smul_of_frobenius_eq_smul` and
-  `TauCeti.FrobeniusModuleCat.map_inv_mul_eq_inv_mul_map_inv_mul`: under `e ↦ b • e` the
+  `LinearMap.map_inv_mul_inv_mul_eq_inv_mul_map_inv_mul`: under `e ↦ b • e` the
   coefficient `a` becomes `a' = σ b * a * b⁻¹`, and `r (a'⁻¹ * (b⁻¹ * f)) = b⁻¹ * r (a⁻¹ * f)`.
 
 ## References
@@ -116,6 +116,18 @@ theorem eq_psi_iff (g : (ModuleCat.restrictScalars σ).obj M.carrier ⟶ M.carri
   -- `L (s ⊗ m) = s • F m`, with `s ⊗ m` in the module `S` over itself as in `psi_smul_frobenius`.
   exact forall₂_congr fun s m ↦ by rw [← M.linearization_hom_tmul s m]; rfl
 
+/-- **Induction on elements of a linearized Frobenius module.** Every element is a finite sum of
+elements `s • F m`, since the linearization `s ⊗ m ↦ s • F m` is surjective. So a property that
+holds for every `s • F m` and is closed under addition holds everywhere. -/
+@[elab_as_elim]
+theorem induction_on_smul_frobenius {P : M.carrier → Prop}
+    (smul : ∀ (s : S) (m : M.carrier), P (s • M.frobenius m))
+    (add : ∀ x y, P x → P y → P (x + y)) (m : M.carrier) : P m := by
+  obtain ⟨t, rfl⟩ : ∃ t, M.linearization.hom t = m := ⟨M.linearization.inv m, by simp⟩
+  induction t using TensorProduct.inductionOn with
+  | tmul s m' => exact (congrArg P (M.linearization_hom_tmul s m')).mpr (smul s m')
+  | add x y hx hy => exact (congrArg P (map_add M.linearization.hom.hom x y)).mpr (add _ _ hx hy)
+
 /-- `ψ (σ a • x) = a • ψ x`. -/
 @[simp]
 theorem psi_smul (a : S) (x : M.carrier) : M.psi r (σ a • x) = a • M.psi r x :=
@@ -174,16 +186,26 @@ theorem psi_sum_smul_of_frobenius_eq_smul {ι : Type*} (s : Finset ι) {e : ι �
 coefficient `a` by `σ b * a * b⁻¹`. -/
 theorem frobenius_units_smul_of_frobenius_eq_smul (he : M.frobenius e = (a : S) • e) (b : Sˣ) :
     M.frobenius ((b : S) • e) = (σ b * a * (↑b⁻¹ : S)) • ((b : S) • e) := by
-  rw [M.frobenius.map_smulₛₗ, he, smul_smul, smul_smul, mul_assoc, mul_assoc, Units.inv_mul,
-    mul_one]
+  rw [M.frobenius.map_smulₛₗ, he]
+  simp [smul_smul, mul_assoc]
+
+end RankOne
+
+end TauCeti.FrobeniusModuleCat
+
+namespace LinearMap
+
+variable {S : Type u} [CommRing S] {σ : S →+* S}
+  (r : (ModuleCat.restrictScalars σ).obj (ModuleCat.of S S) →ₗ[S] S)
 
 /-- **Change of basis in the rank-one formula.** Replacing `e` by `b • e` for a unit `b` replaces
 the Frobenius coefficient `a` by `a' = σ b * a * b⁻¹`
 (`TauCeti.FrobeniusModuleCat.frobenius_units_smul_of_frobenius_eq_smul`) and the coordinate `f` of
 `f • e` by `b⁻¹ * f`. The rank-one formula transforms accordingly:
 `r (a'⁻¹ * (b⁻¹ * f)) = b⁻¹ * r (a⁻¹ * f)`. -/
-theorem map_inv_mul_eq_inv_mul_map_inv_mul {a' : Sˣ} (b : Sˣ) (ha' : (a' : S) = σ b * a * ↑b⁻¹)
-    (f : S) : r ((↑a'⁻¹ : S) * ((↑b⁻¹ : S) * f)) = (↑b⁻¹ : S) * r ((↑a⁻¹ : S) * f) := by
+theorem map_inv_mul_inv_mul_eq_inv_mul_map_inv_mul {a a' : Sˣ} (b : Sˣ)
+    (ha' : (a' : S) = σ b * a * ↑b⁻¹) (f : S) :
+    r ((↑a'⁻¹ : S) * ((↑b⁻¹ : S) * f)) = (↑b⁻¹ : S) * r ((↑a⁻¹ : S) * f) := by
   have h : (↑a'⁻¹ : S) * ((↑b⁻¹ : S) * f) = σ (↑b⁻¹ : S) * ((↑a⁻¹ : S) * f) := by
     rw [Units.inv_mul_eq_iff_eq_mul, ha']
     calc (↑b⁻¹ : S) * f = (↑b⁻¹ : S) * f * (σ (↑b * ↑b⁻¹ : S) * (↑a * ↑a⁻¹ : S)) := by simp
@@ -192,6 +214,4 @@ theorem map_inv_mul_eq_inv_mul_map_inv_mul {a' : Sˣ} (b : Sˣ) (ha' : (a' : S) 
   -- `σ c * x` is, by definition, the action of `c` on the restriction of scalars of `S` along `σ`.
   exact r.map_smul (↑b⁻¹ : S) ((↑a⁻¹ : S) * f)
 
-end RankOne
-
-end TauCeti.FrobeniusModuleCat
+end LinearMap
