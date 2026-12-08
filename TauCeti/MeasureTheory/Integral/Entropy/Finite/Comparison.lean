@@ -48,11 +48,6 @@ theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
   let M := ⨆ x, μ.real {x} / ν.real {x}
   let m := ∫ x, g x ∂ν
   have hgμ : 0 ≤ᵐ[μ] g := hg.filter_mono hμν.ae_le
-  have hmass (x : S) : μ.real {x} ≤ M * ν.real {x} := by
-    by_cases hx : ν {x} = 0
-    · simp [measureReal_def, hx, hμν hx]
-    · exact (div_le_iff₀ (ENNReal.toReal_pos hx (measure_ne_top _ _))).mp
-        (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
   by_cases hm : m = 0
   · have hzero : g =ᵐ[ν] fun _ => 0 := by
       simpa only [Pi.zero_def] using
@@ -68,7 +63,7 @@ theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
         (∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂μ) ≤
           M * ∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂ν := by
       exact μ.integral_le_mul_integral_of_measureReal_le ν Integrable.of_finite
-        hgap hmass
+        hgap (μ.measureReal_singleton_le_iSup_div_mul ν hμν)
     have heq : (∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂ν) =
         ν.entropy g := by
       rw [ν.integral_mul_log_sub_eq_entropy_add Integrable.of_finite Integrable.of_finite m]

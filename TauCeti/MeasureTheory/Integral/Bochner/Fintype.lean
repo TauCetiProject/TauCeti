@@ -49,6 +49,16 @@ end MeasureTheory
 
 namespace MeasureTheory.Measure
 
+/-- Under absolute continuity, a singleton mass is bounded by the largest singleton-mass ratio
+times the reference mass. The reference measure is finite; the source measure is arbitrary. -/
+theorem measureReal_singleton_le_iSup_div_mul {S : Type*} [Finite S] [MeasurableSpace S]
+    (μ ν : Measure S) [IsFiniteMeasure ν] (hμν : μ ≪ ν) (x : S) :
+    μ.real {x} ≤ (⨆ z, μ.real {z} / ν.real {z}) * ν.real {x} := by
+  by_cases hx : ν {x} = 0
+  · simp [measureReal_def, hx, hμν hx]
+  · exact (div_le_iff₀ (ENNReal.toReal_pos hx (measure_ne_top _ _))).mp
+      (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
+
 /-- Singleton-mass domination compares integrals on a finite space. Nonnegativity is only
 required almost everywhere for the measure on the right, and no sign condition on the
 domination coefficient is needed. -/

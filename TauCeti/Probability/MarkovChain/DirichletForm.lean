@@ -516,12 +516,20 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
     [IsProbabilityMeasure π'] (hπ' : ∀ x, π' {x} ≠ 0) {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f) :
     κ'.spectralGap π' ≤ (⨆ x, π.real {x} / π'.real {x}) * a * κ.spectralGap π := by
+  rcases le_or_gt 0 a with ha | ha
+  swap
+  · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
+    rw [spectralGap_eq_zero_of_forall_dirichletForm_eq_zero hform,
+      spectralGap_eq_zero_of_forall_dirichletForm_eq_zero hform', mul_zero]
   set M := ⨆ x, π.real {x} / π'.real {x}
-  -- The variance under `π` is at most `M` times the variance under `π'`, as `π {x} ≤ M π' {x}`.
+  have hππ' : π ≪ π' := by
+    intro s hs
+    have h : s = ∅ := Set.eq_empty_iff_forall_not_mem.mpr fun x hx =>
+      hπ' x (measure_mono_null (Set.singleton_subset_iff.mpr hx) hs)
+    simp [h]
   have hVar (f : S → ℝ) : Var[f; π] ≤ M * Var[f; π'] :=
-    TauCeti.variance_le_mul_variance_of_measureReal_le (fun x =>
-      (div_le_iff₀ (ENNReal.toReal_pos (hπ' x) (measure_ne_top _ _))).1
-        (le_ciSup (f := fun z => π.real {z} / π'.real {z}) (Set.finite_range _).bddAbove x)) f
+    TauCeti.variance_le_mul_variance_of_measureReal_le
+      (π.measureReal_singleton_le_iSup_div_mul π' hππ') f
   by_cases h : ∃ f : S → ℝ, Var[f; π] ≠ 0
   · -- Test `γ'` on a function `f` attaining `γ`.
     obtain ⟨f, hf, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := κ) h
@@ -531,23 +539,17 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
     refine (spectralGap_le_dirichletForm_div_variance hV'.ne').trans ?_
     rw [← hγ, div_le_iff₀ hV']
     have hE₀ := dirichletForm_nonneg κ π f
-    have hE'₀ := dirichletForm_nonneg κ' π' f
-    rcases le_or_gt 0 a with ha | ha
-    · calc κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f := hE f
-        _ ≤ a * κ.dirichletForm π f * (M * Var[f; π'] / Var[f; π]) :=
-            le_mul_of_one_le_right (mul_nonneg ha hE₀) ((one_le_div hV).2 (hVar f))
-        _ = M * a * (κ.dirichletForm π f / Var[f; π]) * Var[f; π'] := by ring
-    · -- For `a < 0` both Dirichlet forms vanish at `f`.
-      have h₀ : κ.dirichletForm π f = 0 := by nlinarith [hE f]
-      have h₀' : κ'.dirichletForm π' f = 0 := le_antisymm (by simpa [h₀] using hE f) hE'₀
-      simp [h₀, h₀']
+    calc κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f := hE f
+      _ ≤ a * κ.dirichletForm π f * (M * Var[f; π'] / Var[f; π]) :=
+          le_mul_of_one_le_right (mul_nonneg ha hE₀) ((one_le_div hV).2 (hVar f))
+      _ = M * a * (κ.dirichletForm π f / Var[f; π]) * Var[f; π'] := by ring
   · -- If every function has `π`-variance `0`, then `E ≤ 2 Var_π = 0`, so `E' = 0` and `γ' = 0`.
     push Not at h
     rw [spectralGap_eq_zero_of_forall_variance_eq_zero h, mul_zero]
-    refine (spectralGap_eq_zero_of_forall_dirichletForm_eq_zero fun f => ?_).le
-    have h₀ : κ.dirichletForm π f = 0 := le_antisymm
+    have h₀ (f : S → ℝ) : κ.dirichletForm π f = 0 := le_antisymm
       (by simpa [h f] using hπ.dirichletForm_le_two_mul_variance f) (dirichletForm_nonneg κ π f)
-    exact le_antisymm (by simpa [h₀] using hE f) (dirichletForm_nonneg κ' π' f)
+    exact (spectralGap_eq_zero_of_forall_dirichletForm_eq_zero
+      (dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul hE h₀)).le
 
 end SpectralGap
 
