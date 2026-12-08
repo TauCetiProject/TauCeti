@@ -212,11 +212,7 @@ theorem prod_one_add_pairSum_eq_sum_esymm :
   rw [Finset.prod_congr rfl (g := fun i ↦ 1 + C (monomial (multiplierWeight g)) * X ^ 2 +
     X * C (pairSum i)) fun _ _ ↦ by ring, h]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [MvPolynomial.esymm_eq_multiset_esymm, ← Multiset.esymm_map, Multiset.map_map,
-    ← Multiset.esymm_map, Multiset.map_map]
-  congr 4
-  funext i
-  simp
+  simp [MvPolynomial.esymm_eq_multiset_esymm, ← Multiset.esymm_map, Function.comp_def]
 
 end Expansion
 
