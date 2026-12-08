@@ -253,9 +253,10 @@ noncomputable def ofIsZero (hE : IsZero E) : Z.HNFiltration E where
 @[simp]
 lemma ofIsZero_n (hE : IsZero E) : (ofIsZero (Z := Z) hE).n = 0 := (rfl)
 
-/-- Every step of the filtration of a zero object is `⊤`. -/
+/-- The filtration of a zero object is `⊤` after step `0` (step `0` is `⊥` by `chain_zero`). -/
 @[simp]
-lemma ofIsZero_chain (hE : IsZero E) (i : ℕ) : (ofIsZero (Z := Z) hE).chain i = ⊤ := (rfl)
+lemma ofIsZero_chain_succ (hE : IsZero E) (i : ℕ) :
+    (ofIsZero (Z := Z) hE).chain (i + 1) = ⊤ := (rfl)
 
 /-- A quotient `T / B` of subobjects of `E` with `B = ⊥` and `T = ⊤` is semistable exactly when
 `E` is. -/
