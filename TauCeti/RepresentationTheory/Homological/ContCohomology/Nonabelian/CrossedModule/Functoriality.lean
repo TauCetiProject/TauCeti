@@ -93,8 +93,7 @@ def map : ZeroCocycle G M →* ZeroCocycle G' M' where
     { elem := f.right z.elem
       cocycle := z.cocycle.map ψ f.continuousLeft (f.continuousLeft_smul hl)
       boundary_cocycle g := by
-        rw [Cocycle.map_apply, Hom.continuousLeft_apply, f.boundary_left, z.boundary_cocycle,
-          map_mul, map_inv, hr] }
+        simp [f.boundary_left, z.boundary_cocycle, hr] }
   map_one' := ZeroCocycle.ext (map_one f.right) (Cocycle.map_one _ _ _)
   map_mul' _ _ := ZeroCocycle.ext (map_mul f.right _ _) <| Cocycle.ext fun _ ↦ by
     simp only [Cocycle.map_apply, Hom.continuousLeft_apply, mul_cocycle_apply, map_mul,
@@ -178,7 +177,7 @@ theorem toH1_map (x : H0 G M) :
     toH1 (map ψ f hl hr x) =
       NonabelianH1.map ψ f.continuousLeft (f.continuousLeft_smul hl) (toH1 x) := by
   induction x using induction_on with | mk z =>
-  rw [map_mk, toH1_mk, toH1_mk, NonabelianH1.map_mk, ZeroCocycle.map_cocycle]
+  simp
 
 end H0
 
@@ -297,7 +296,7 @@ induced on nonabelian `H¹`. -/
 theorem map_ofH1 (c : NonabelianH1 G H) :
     map ψ f hl hr hc (ofH1 c) = ofH1 (NonabelianH1.map ψ ⟨f.right, hc⟩ hr c) := by
   induction c using NonabelianH1.induction_on with | mk u =>
-  rw [ofH1_mk, map_mk, OneCocycle.map_ofCocycle, NonabelianH1.map_mk, ofH1_mk]
+  simp
 
 end H1
 
