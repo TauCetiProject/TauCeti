@@ -14,7 +14,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.LFunction
 Mathlib's `ArithmeticFunction.eulerProduct f` is the formal product of a family of arithmetic
 functions, and `ArithmeticFunction.tendsTo_eulerProduct_of_tendsTo` and
 `ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries` say that, at each coefficient, the finite
-partial products are eventually equal to it. This file turns that eventual equality into three
+partial products are eventually equal to it. This file turns that eventual equality into
 coefficientwise comparisons of Euler products, each obtained from the same comparison of the
 factors.
 
@@ -25,18 +25,16 @@ factors.
   factors gives the coefficient bound of the `L`-function of an elliptic curve.
 * **Ring homomorphisms.** A ring homomorphism carrying every factor of `f` to the corresponding
   factor of `g` carries the Euler product of `f` to the Euler product of `g`.
-* **Products.** The Euler product of the factorwise Dirichlet convolution of two families is the
-  Dirichlet convolution of their Euler products.
 
-Each statement takes, for every family whose Euler product it mentions, the eventual equality of
-partial products as a hypothesis, which is what the two Mathlib theorems above provide.
+The domination theorem takes eventual equality of partial products for both families. The mapping
+theorem only needs it for the source family: the mapped partial products already stabilize.
 
 ## Main results
 
 * `ArithmeticFunction.norm_prod_apply_le`, `ArithmeticFunction.norm_eulerProduct_apply_le`:
   domination of finite and of formal Euler products.
-* `ArithmeticFunction.map_eulerProduct_apply`: compatibility with a ring homomorphism.
-* `ArithmeticFunction.eulerProduct_mul`: the Euler product of factorwise products.
+* `ArithmeticFunction.eulerProduct_eq_of_eventually_prod_eq`: identify a coefficientwise limit.
+* `RingHom.map_arithmeticFunction_eulerProduct_apply`: compatibility with a ring homomorphism.
 -/
 
 public section
@@ -49,7 +47,7 @@ variable {ι : Type*}
 
 section Norm
 
-variable {R : Type*} [NormedCommRing R] [NormOneClass R]
+variable {R : Type*} [SeminormedCommRing R] [NormOneClass R]
 
 /-- **Domination of finite products.** If `‖f i n‖ ≤ w n * g i n` for every factor, where the
 weight `w` is completely multiplicative and `g` has real coefficients, then the same bound holds
@@ -94,13 +92,35 @@ theorem norm_eulerProduct_apply_le {f : ι → ArithmeticFunction R} {g : ι →
 
 end Norm
 
-section CommSemiring
+/-- If every coefficient of the finite partial products eventually equals that of `F`, then
+`F` is the formal Euler product. Coefficientwise stabilization determines the product without a
+topology on the coefficient semiring. -/
+theorem eulerProduct_eq_of_eventually_prod_eq {R : Type*} [CommSemiring R]
+    {f : ι → ArithmeticFunction R} {F : ArithmeticFunction R}
+    (hf : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, f i) n = F n) : eulerProduct f = F := by
+  let : UniformSpace R := ⊥
+  let : UniformSpace (ArithmeticFunction R) :=
+    .comap ((↑) : ArithmeticFunction R → (ℕ → R)) inferInstance
+  have hi : Topology.IsInducing ((↑) : ArithmeticFunction R → (ℕ → R)) := ⟨rfl⟩
+  have he : Topology.IsEmbedding ((↑) : ArithmeticFunction R → (ℕ → R)) :=
+    ⟨hi, DFunLike.coe_injective⟩
+  let : T2Space (ArithmeticFunction R) := he.t2Space
+  apply HasProd.tprod_eq
+  apply hi.tendsto_nhds_iff.mpr
+  simpa [tendsto_pi_nhds] using hf
 
-variable {R S : Type*} [CommSemiring R] [CommSemiring S]
+end ArithmeticFunction
+
+namespace RingHom
+
+open ArithmeticFunction
+
+variable {ι R S : Type*} [CommSemiring R] [CommSemiring S]
 
 /-- A ring homomorphism carrying every factor of `f` to the corresponding factor of `g` carries
 each coefficient of a finite product of the `f i` to that of the `g i`. -/
-theorem map_prod_apply (φ : R →+* S) {f : ι → ArithmeticFunction R} {g : ι → ArithmeticFunction S}
+theorem map_arithmeticFunction_prod_apply (φ : R →+* S)
+    {f : ι → ArithmeticFunction R} {g : ι → ArithmeticFunction S}
     (hfg : ∀ i n, φ (f i n) = g i n) (s : Finset ι) (n : ℕ) :
     φ ((∏ i ∈ s, f i) n) = (∏ i ∈ s, g i) n := by
   classical
@@ -113,34 +133,17 @@ theorem map_prod_apply (φ : R →+* S) {f : ι → ArithmeticFunction R} {g : �
 
 /-- **Euler products and ring homomorphisms.** A ring homomorphism carrying every factor of `f` to
 the corresponding factor of `g` carries each coefficient of `eulerProduct f` to that of
-`eulerProduct g`. The hypotheses `hf` and `hg` say that the partial products of both families
-eventually compute their Euler products. -/
-theorem map_eulerProduct_apply (φ : R →+* S) {f : ι → ArithmeticFunction R}
-    {g : ι → ArithmeticFunction S} (hfg : ∀ i n, φ (f i n) = g i n)
-    (hf : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, f i) n = eulerProduct f n)
-    (hg : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, g i) n = eulerProduct g n) (n : ℕ) :
+`eulerProduct g`. Only the partial products of the source family need to be known to stabilize. -/
+theorem map_arithmeticFunction_eulerProduct_apply (φ : R →+* S)
+    {f : ι → ArithmeticFunction R} {g : ι → ArithmeticFunction S}
+    (hfg : ∀ i n, φ (f i n) = g i n)
+    (hf : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, f i) n = eulerProduct f n) (n : ℕ) :
     φ (eulerProduct f n) = eulerProduct g n := by
-  obtain ⟨s, hfs, hgs⟩ := ((hf n).and (hg n)).exists
-  rw [← hfs, ← hgs, map_prod_apply φ hfg]
+  let F : ArithmeticFunction S := ⟨fun n ↦ φ (eulerProduct f n), by simp⟩
+  have h : eulerProduct g = F := eulerProduct_eq_of_eventually_prod_eq fun m ↦ by
+    filter_upwards [hf m] with s hs
+    rw [← φ.map_arithmeticFunction_prod_apply hfg, hs]
+    rfl
+  exact (congrArg (fun F : ArithmeticFunction S ↦ F n) h).symm
 
-/-- **The Euler product of factorwise products** is the Dirichlet convolution of the two Euler
-products. The hypotheses say that the partial products of the three families eventually compute
-their Euler products. -/
-theorem eulerProduct_mul {f g : ι → ArithmeticFunction R}
-    (hf : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, f i) n = eulerProduct f n)
-    (hg : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, g i) n = eulerProduct g n)
-    (hfg : ∀ n, ∀ᶠ s in atTop,
-      (∏ i ∈ s, (f i * g i)) n = eulerProduct (fun i ↦ f i * g i) n) :
-    eulerProduct (fun i ↦ f i * g i) = eulerProduct f * eulerProduct g := by
-  ext n
-  -- choose one finite set on which the three families are already exact at all divisors of `n`
-  obtain ⟨s, hs, hfs, hgs⟩ := ((hfg n).and (((eventually_all_finset n.divisors).mpr
-    fun d _ ↦ hf d).and ((eventually_all_finset n.divisors).mpr fun d _ ↦ hg d))).exists
-  rw [← hs, Finset.prod_mul_distrib, ArithmeticFunction.mul_apply, ArithmeticFunction.mul_apply]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [hfs x.1 (Nat.fst_mem_divisors_of_mem_antidiagonal hx),
-    hgs x.2 (Nat.snd_mem_divisors_of_mem_antidiagonal hx)]
-
-end CommSemiring
-
-end ArithmeticFunction
+end RingHom

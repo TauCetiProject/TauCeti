@@ -69,10 +69,7 @@ theorem powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one {R : Type*} [CommRing R]
       ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1 := by
     rw [mul_mul_mul_comm, powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one,
       powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one, one_mul]
-  calc f = f * ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) *
-        (PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n)) := by
-        rw [mul_assoc, mul_comm (_ * _) (PowerSeries.mk _ * _), hab, mul_one]
-    _ = _ := by rw [h, one_mul]
+  exact left_inv_eq_right_inv h ((mul_comm _ _).trans hab)
 
 /-- **The logarithmic derivative of the geometric series** `g = ∑ aⁿ Xⁿ = (1 - a X)⁻¹`:
 `X g' = g · a X g`, that is `X g' / g = a X / (1 - a X)`. -/
