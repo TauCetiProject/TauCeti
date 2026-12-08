@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.HomotopyGroup
 
-import TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence
+import TauCeti.Algebra.Category.ModuleCat.Annihilated
+import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
 # The hypotheses of Theorem C on even-dimensional real projective spaces
@@ -88,6 +89,23 @@ example (n : ℕ) (q : ℙ ℝ (Fin (n + 2 + 1) → ℝ)) :
     ¬ Function.Surjective fun a : π_ (n + 2) (ℙ ℝ (Fin (n + 2 + 1) → ℝ)) q ↦ a ^ 2 :=
   RealProjectiveSpace.not_surjective_pow_homotopyGroup_projectivization n q (by decide)
 
+/-- A continuous right inverse `j` of `π ∘ φ : S → ℝPᴺ` stays a right inverse of the induced map on
+`H_N(-; ℤ/2)`. -/
+theorem map_comp_map_proj_comp_eq_id {S : Type} [TopologicalSpace S]
+    (φ : C(S, CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ))))
+    (j : C(ℙ ℝ (Fin (N + 1) → ℝ), S))
+    (hj : (ContinuousMap.comp ⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ φ).comp j =
+      .id _) :
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
+        (ModuleCat.of ℤ (ZMod 2))).map (TopCat.ofHom j) ≫
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
+        (ModuleCat.of ℤ (ZMod 2))).map (TopCat.ofHom
+          ((⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ :
+            C(CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ)),
+              ℙ ℝ (Fin (N + 1) → ℝ))).comp φ)) = 𝟙 _ := by
+  rw [← Functor.map_comp, ← TopCat.ofHom_comp, hj, TopCat.ofHom_id,
+    CategoryTheory.Functor.map_id]
+
 /-- **The mod-two degree hypothesis of Theorem C** holds for `φ : S → T*ℝPᴺ` as soon as
 `π ∘ φ : S → ℝPᴺ` has a continuous right inverse `j`, since `H_N(ℝPᴺ; ℤ/2)` is not zero. -/
 theorem map_proj_comp_ne_zero_of_comp_eq_id {S : Type} [TopologicalSpace S]
@@ -100,11 +118,11 @@ theorem map_proj_comp_ne_zero_of_comp_eq_id {S : Type} [TopologicalSpace S]
         ((⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ :
           C(CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ)),
             ℙ ℝ (Fin (N + 1) → ℝ))).comp φ)) ≠ 0 := by
-  rw [Module.finrank_fin_fun]
   intro h
+  have hid := map_comp_map_proj_comp_eq_id φ j hj
+  rw [Module.finrank_fin_fun] at h hid
   apply RealProjectiveSpace.not_isZero_singularHomology_projectivization_zmod_two (N := N)
-  rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id, ← TopCat.ofHom_id, ← hj,
-    TopCat.ofHom_comp, Functor.map_comp, h, comp_zero]
+  rw [IsZero.iff_id_eq_zero, ← hid, h, comp_zero]
 
 /-- **The mod-two degree hypothesis of Theorem C for sections.** If `φ : ℝPᴺ → T*ℝPᴺ` is a
 section of the bundle projection, such as the zero section or the graph of a one-form, then
@@ -178,12 +196,15 @@ theorem map_proj_comp_sum_add_eq_zero
         ((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
           (ModuleCat.of ℤ (ZMod 2))).map (TopCat.ofHom ⟨Sum.inr, continuous_inr⟩) x) = 0 := by
   rw [map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    ← Functor.map_comp, ← Functor.map_comp, ← TopCat.ofHom_comp, ← TopCat.ofHom_comp,
-    show ContinuousMap.comp _ ⟨Sum.inl, continuous_inl⟩ = .id _ from ContinuousMap.ext hφl,
-    show ContinuousMap.comp _ ⟨Sum.inr, continuous_inr⟩ = .id _ from ContinuousMap.ext hφr,
-    TopCat.ofHom_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply, ← two_zsmul]
-  exact TopCat.zsmul_eq_zero_singularHomology_of_forall_zsmul_eq_zero
-    (fun a : ZMod 2 ↦ by rw [two_zsmul]; exact CharTwo.add_self_eq_zero a) _ _ x
+    map_comp_map_proj_comp_eq_id φ ⟨Sum.inl, continuous_inl⟩ (ContinuousMap.ext hφl),
+    map_comp_map_proj_comp_eq_id φ ⟨Sum.inr, continuous_inr⟩ (ContinuousMap.ext hφr),
+    ConcreteCategory.id_apply, ← two_nsmul]
+  -- `2` kills `ℤ/2`, so it kills `H_N(ℝPᴺ; ℤ/2)` since homology is additive in the coefficients
+  refine (ModuleCat.prop_isKilledBy_iff 2 _).1 ((ObjectProperty.prop_isKilledBy_functor_iff _ _).1
+    (ObjectProperty.isKilledBy_le_inverseImage (singularHomologyFunctor (ModuleCat.{0} ℤ) _) 2 _
+      ((ModuleCat.prop_isKilledBy_iff 2 _).2 fun a : ZMod 2 ↦ ?_)) _) x
+  rw [two_nsmul]
+  exact CharTwo.add_self_eq_zero a
 
 end Examples.RealProjectiveAlmostExistence
 
