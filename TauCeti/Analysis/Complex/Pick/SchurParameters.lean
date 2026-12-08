@@ -79,33 +79,87 @@ theorem schurParam_succ (f : ℂ → ℂ) (n : ℕ) :
     schurParam f (n + 1) = schurParam (schurStep f) n := by
   rw [schurParam_apply, schurParam_apply, Function.iterate_succ_apply]
 
-/-- Every Schur parameter of a function that vanishes on the open unit disc is `0`. -/
-theorem schurParam_eq_zero_of_eqOn_zero {f : ℂ → ℂ} (h : EqOn f 0 (ball 0 1)) (n : ℕ) :
-    schurParam f n = 0 := by
-  induction n generalizing f with
-  | zero => simpa only [schurParam_zero, Pi.zero_apply] using h (mem_ball_self zero_lt_one)
+/-- If `g 0 = 0` and near `0` every value of `g` is `0` or has norm at least one, then the Schur
+step of `g` has the same two properties. -/
+private theorem schurStep_apply_zero_eq_zero_and_eventually {g : ℂ → ℂ} (h₀ : g 0 = 0)
+    (hg : ∀ᶠ z in 𝓝 0, g z = 0 ∨ 1 ≤ ‖g z‖) :
+    schurStep g 0 = 0 ∧ ∀ᶠ z in 𝓝 0, schurStep g z = 0 ∨ 1 ≤ ‖schurStep g z‖ := by
+  have hd : deriv g 0 = 0 := by
+    by_cases hdg : DifferentiableAt ℂ g 0
+    · -- `g` is continuous at `0`, so near `0` its values have norm less than one and are `0`.
+      have hev : g =ᶠ[𝓝 0] fun _ ↦ 0 := by
+        filter_upwards [hg, hdg.continuousAt.preimage_mem_nhds (ball_mem_nhds (g 0) one_pos)]
+          with z hz hz'
+        rw [mem_preimage, h₀, mem_ball_zero_iff] at hz'
+        exact hz.resolve_right hz'.not_ge
+      rw [hev.deriv_eq, deriv_const]
+    · exact deriv_zero_of_not_differentiableAt hdg
+  refine ⟨by simp [hd], ?_⟩
+  filter_upwards [hg, ball_mem_nhds (0 : ℂ) one_pos] with z hz hz1
+  rcases eq_or_ne z 0 with rfl | hne
+  · simp [hd]
+  · rw [schurStep_apply_of_ne hne, h₀, map_zero, zero_mul, sub_zero, sub_zero, div_one]
+    rcases hz with hz | hz
+    · simp [hz]
+    · rw [mem_ball_zero_iff] at hz1
+      exact Or.inr ((one_le_div (norm_pos_iff.mpr hne)).mpr (hz1.le.trans hz) |>.trans_eq
+        (norm_div _ _).symm)
+
+/-- If `‖f 0‖ = 1`, then the Schur step of `f` vanishes at `0`, and near `0` each of its values is
+`0` or has norm at least one: off `0` it is `0` or `-f 0 / z`. -/
+private theorem schurStep_apply_zero_eq_zero_and_eventually_of_norm_eq_one {f : ℂ → ℂ}
+    (h : ‖f 0‖ = 1) :
+    schurStep f 0 = 0 ∧ ∀ᶠ z in 𝓝 0, schurStep f z = 0 ∨ 1 ≤ ‖schurStep f z‖ := by
+  have hconj : (starRingEnd ℂ) (f 0) * f 0 = 1 := by
+    rw [Complex.conj_mul', h, Complex.ofReal_one, one_pow]
+  refine ⟨by rw [schurStep_apply_zero, hconj, sub_self, div_zero], ?_⟩
+  filter_upwards [ball_mem_nhds (0 : ℂ) one_pos] with z hz1
+  rcases eq_or_ne z 0 with rfl | hne
+  · rw [schurStep_apply_zero, hconj, sub_self, div_zero]
+    exact Or.inl rfl
+  · rw [schurStep_apply_of_ne hne]
+    by_cases hfz : f z = f 0
+    · simp [hfz]
+    · have hD : 1 - (starRingEnd ℂ) (f 0) * f z = (starRingEnd ℂ) (f 0) * (f 0 - f z) := by
+        rw [mul_sub, hconj]
+      have hnum : ‖(f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z)‖ = 1 := by
+        rw [hD, norm_div, norm_mul, Complex.norm_conj, h, one_mul, norm_sub_rev,
+          div_self (norm_ne_zero_iff.mpr (sub_ne_zero.mpr (Ne.symm hfz)))]
+      rw [mem_ball_zero_iff] at hz1
+      exact Or.inr (by rw [norm_div, hnum]; exact (one_le_div (norm_pos_iff.mpr hne)).mpr hz1.le)
+
+/-- If `g 0 = 0` and near `0` every value of `g` is `0` or has norm at least one, then every Schur
+parameter of `g` is `0`. -/
+private theorem schurParam_eq_zero_of_eventually {g : ℂ → ℂ} (h₀ : g 0 = 0)
+    (hg : ∀ᶠ z in 𝓝 0, g z = 0 ∨ 1 ≤ ‖g z‖) (n : ℕ) : schurParam g n = 0 := by
+  induction n generalizing g with
+  | zero => rwa [schurParam_zero]
   | succ n ih =>
+    obtain ⟨h₁, hg₁⟩ := schurStep_apply_zero_eq_zero_and_eventually h₀ hg
     rw [schurParam_succ]
-    exact ih (schurStep_zero ▸ eqOn_schurStep_of_eqOn h)
+    exact ih h₁ hg₁
+
+/-- After a Schur parameter of norm one, every Schur parameter is `0`. This uses the convention
+`x / 0 = 0` and holds for every function. -/
+theorem schurParam_eq_zero_of_lt {f : ℂ → ℂ} {N n : ℕ} (hN : ‖schurParam f N‖ = 1) (hn : N < n) :
+    schurParam f n = 0 := by
+  induction N generalizing f n with
+  | zero =>
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
+    rw [schurParam_zero] at hN
+    obtain ⟨h₁, hg₁⟩ := schurStep_apply_zero_eq_zero_and_eventually_of_norm_eq_one hN
+    rw [zero_add, schurParam_succ]
+    exact schurParam_eq_zero_of_eventually h₁ hg₁ m
+  | succ N ih =>
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (Nat.zero_lt_of_lt hn)
+    rw [schurParam_succ] at hN
+    rw [zero_add, schurParam_succ]
+    exact ih hN (by omega)
 
 /-- Every Schur parameter of a Schur function has norm at most one. -/
 theorem IsSchurFunction.norm_schurParam_le_one {f : ℂ → ℂ} (hf : IsSchurFunction f) (n : ℕ) :
     ‖schurParam f n‖ ≤ 1 :=
   (hf.iterate_schurStep n).norm_apply_le_one (mem_ball_self zero_lt_one)
-
-/-- After a Schur parameter of norm one, every Schur parameter of a Schur function is `0`. -/
-theorem IsSchurFunction.schurParam_eq_zero_of_lt {f : ℂ → ℂ} (hf : IsSchurFunction f) {N n : ℕ}
-    (hN : ‖schurParam f N‖ = 1) (hn : N < n) : schurParam f n = 0 := by
-  induction N generalizing f n with
-  | zero =>
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
-    rw [zero_add, schurParam_succ]
-    exact schurParam_eq_zero_of_eqOn_zero
-      (hf.eqOn_schurStep_zero_of_norm_apply_zero_eq_one (by rwa [schurParam_zero] at hN)) m
-  | succ N ih =>
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (Nat.zero_lt_of_lt hn)
-    rw [zero_add, schurParam_succ] at *
-    exact ih hf.schurStep hN (by omega)
 
 /-! ### Schur sequences -/
 
@@ -115,19 +169,31 @@ later term is `0` (Simon, *OPUC on one foot*, p. 6). -/
 def IsSchurSequence (γ : ℕ → ℂ) : Prop :=
   (∀ n, ‖γ n‖ < 1) ∨ ∃ N, (∀ n < N, ‖γ n‖ < 1) ∧ ‖γ N‖ = 1 ∧ ∀ n, N < n → γ n = 0
 
+/-- The defining property of a Schur sequence. -/
+theorem isSchurSequence_iff {γ : ℕ → ℂ} :
+    IsSchurSequence γ ↔
+      (∀ n, ‖γ n‖ < 1) ∨ ∃ N, (∀ n < N, ‖γ n‖ < 1) ∧ ‖γ N‖ = 1 ∧ ∀ n, N < n → γ n = 0 := by
+  rw [IsSchurSequence]
+
 /-- The Schur parameters of a Schur function form a Schur sequence
 (Simon, *OPUC on one foot*, (3.2)). -/
 theorem IsSchurFunction.isSchurSequence_schurParam {f : ℂ → ℂ} (hf : IsSchurFunction f) :
     IsSchurSequence (schurParam f) := by
   classical
+  rw [isSchurSequence_iff]
   by_cases h : ∃ n, ‖schurParam f n‖ = 1
   · refine Or.inr ⟨Nat.find h, fun n hn ↦ ?_, Nat.find_spec h, fun n hn ↦
-      hf.schurParam_eq_zero_of_lt (Nat.find_spec h) hn⟩
+      schurParam_eq_zero_of_lt (Nat.find_spec h) hn⟩
     exact (hf.norm_schurParam_le_one n).lt_of_ne (Nat.find_min h hn)
   · simp only [not_exists] at h
     exact Or.inl fun n ↦ (hf.norm_schurParam_le_one n).lt_of_ne (h n)
 
 /-! ### Uniqueness -/
+
+/-- A Schur function is analytic at every point of the open unit disc. -/
+theorem IsSchurFunction.analyticOnNhd {f : ℂ → ℂ} (hf : IsSchurFunction f) :
+    AnalyticOnNhd ℂ f (ball 0 1) :=
+  hf.differentiableOn.analyticOnNhd isOpen_ball
 
 /-- If `f` and `g` are analytic at `0`, then the difference of their inverse Schur steps at `γ`
 vanishes at `0` to an order at least one more than the order of `f - g`. -/
@@ -176,12 +242,10 @@ theorem IsSchurFunction.natCast_le_analyticOrderAt_sub_of_schurParam_eq {f g : �
         have hgz := eqOn_schurUnstep_schurStep hg.mapsTo (h₀ ▸ hγ) hz
         rw [← h₀] at hgz
         rw [Pi.sub_apply, Pi.sub_apply, eqOn_schurUnstep_schurStep hf.mapsTo hγ hz, hgz]
-      have han : ∀ {u : ℂ → ℂ}, IsSchurFunction u → AnalyticAt ℂ u 0 := fun hu ↦
-        hu.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem)
       rw [analyticOrderAt_congr hev, Nat.cast_succ]
       exact (add_le_add ih' le_rfl).trans
         (analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub _
-          (han hf.schurStep) (han hg.schurStep))
+          (hf.schurStep.analyticOnNhd 0 hmem) (hg.schurStep.analyticOnNhd 0 hmem))
     · have hev : f - g =ᶠ[𝓝 0] 0 := by
         filter_upwards [isOpen_ball.mem_nhds hmem] with z hz
         rw [Pi.sub_apply, hf.eqOn_const_of_norm_apply_zero_eq_one hγ hz,
@@ -198,8 +262,8 @@ theorem IsSchurFunction.eqOn_of_schurParam_eq {f g : ℂ → ℂ} (hf : IsSchurF
     hf.natCast_le_analyticOrderAt_sub_of_schurParam_eq hg fun k _ ↦ congrFun h k
   have hev : f =ᶠ[𝓝 0] g :=
     (analyticOrderAt_eq_top.mp htop).mono fun z hz ↦ sub_eq_zero.mp hz
-  exact (hf.differentiableOn.analyticOnNhd isOpen_ball).eqOn_of_preconnected_of_eventuallyEq
-    (hg.differentiableOn.analyticOnNhd isOpen_ball) (convex_ball 0 1).isPreconnected
+  exact hf.analyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hg.analyticOnNhd
+    (convex_ball 0 1).isPreconnected
     (mem_ball_self zero_lt_one) hev
 
 end TauCeti
