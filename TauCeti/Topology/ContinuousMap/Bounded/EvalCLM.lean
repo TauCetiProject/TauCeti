@@ -22,8 +22,8 @@ value `sign (w i)` at `x i`.
 * `BoundedContinuousFunction.exists_norm_le_one_forall_apply_eq`: at finitely many distinct points
   of a T₃.₅ space, a bounded continuous function of norm at most `1` takes any prescribed values
   in `[-1, 1]`.
-* `BoundedContinuousFunction.sum_smul_evalCLM_apply`: the value of `∑ i, w i • evalCLM ℝ (x i)`
-  at `g` is `∑ i, w i * g (x i)`.
+* `BoundedContinuousFunction.sum_smul_evalCLM_apply`: the value of `∑ i, w i • evalCLM 𝕜 (x i)`
+  at `g` is `∑ i, w i • g (x i)`.
 * `BoundedContinuousFunction.norm_sum_smul_evalCLM`: the norm of `∑ i, w i • evalCLM ℝ (x i)`
   is `∑ i, |w i|` for injective `x`.
 * `BoundedContinuousFunction.exists_sum_abs_le_of_forall_bounded`: a family of such functionals,
@@ -40,10 +40,10 @@ namespace BoundedContinuousFunction
 variable {ι Y : Type*} [TopologicalSpace Y]
 
 /-- A weighted sum of point evaluations sends `g` to the weighted sum of its values. -/
-theorem sum_smul_evalCLM_apply [Fintype ι] (x : ι → Y) (w : ι → ℝ) (g : Y →ᵇ ℝ) :
-    (∑ i, w i • evalCLM ℝ (x i) : (Y →ᵇ ℝ) →L[ℝ] ℝ) g = ∑ i, w i * g (x i) := by
-  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, evalCLM_apply,
-    smul_eq_mul]
+theorem sum_smul_evalCLM_apply {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [Fintype ι] (x : ι → Y) (w : ι → 𝕜) (g : Y →ᵇ E) :
+    (∑ i, w i • evalCLM 𝕜 (x i) : (Y →ᵇ E) →L[𝕜] E) g = ∑ i, w i • g (x i) := by
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, evalCLM_apply]
 
 variable [T35Space Y]
 
@@ -78,7 +78,8 @@ of the absolute values of the weights. -/
 theorem norm_sum_smul_evalCLM [Fintype ι] {x : ι → Y} (hx : Function.Injective x) (w : ι → ℝ) :
     ‖(∑ i, w i • evalCLM ℝ (x i) : (Y →ᵇ ℝ) →L[ℝ] ℝ)‖ = ∑ i, |w i| := by
   set Q : (Y →ᵇ ℝ) →L[ℝ] ℝ := ∑ i, w i • evalCLM ℝ (x i)
-  have happly (g : Y →ᵇ ℝ) : Q g = ∑ i, w i * g (x i) := sum_smul_evalCLM_apply x w g
+  have happly (g : Y →ᵇ ℝ) : Q g = ∑ i, w i * g (x i) := by
+    simp only [Q, sum_smul_evalCLM_apply, smul_eq_mul]
   refine le_antisymm (Q.opNorm_le_bound (Finset.sum_nonneg fun i _ ↦ abs_nonneg _) fun g ↦ ?_) ?_
   · rw [happly, Finset.sum_mul]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
@@ -103,7 +104,7 @@ theorem exists_sum_abs_le_of_forall_bounded {κ : Type*} {ν : κ → Type*} [�
     ∃ C, ∀ n, ∑ i, |w n i| ≤ C := by
   obtain ⟨C, hC⟩ := banach_steinhaus
     (g := fun n ↦ (∑ i, w n i • evalCLM ℝ (x n i) : (Y →ᵇ ℝ) →L[ℝ] ℝ)) fun g ↦ by
-      simpa only [sum_smul_evalCLM_apply, Real.norm_eq_abs] using h g
+      simpa only [sum_smul_evalCLM_apply, smul_eq_mul, Real.norm_eq_abs] using h g
   exact ⟨C, fun n ↦ (norm_sum_smul_evalCLM (hx n) (w n)).ge.trans (hC n)⟩
 
 end BoundedContinuousFunction
