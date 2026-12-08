@@ -376,8 +376,8 @@ theorem isEichlerOrder_map_M2O0 {I : Ideal A} (hI : I ≠ ⊥) :
   exact isEichlerOrder_map_M2O0_span_singleton fun hr => hI (by simp [hr])
 
 /-- **Orders containing the diagonal idempotents.** Over a principal ideal domain, an order of
-`M₂(K)` containing `e₀₀` and `e₁₁` is a conjugate `d O₀(I) d⁻¹` of a standard order, for a nonzero
-ideal `I` and a diagonal `d`. Its diagonal entries lie in `A`, and its upper-right and lower-left
+`M₂(K)` containing `e₀₀` and `e₁₁` is a conjugate `g O₀(I) g⁻¹` of a standard order, for a nonzero
+ideal `I` and some `g ∈ GL₂(K)`. Its diagonal entries lie in `A`, and its upper-right and lower-left
 entries form nonzero principal `A`-submodules `Aβ` and `Aγ` of `K` with `βγ ∈ A`. -/
 theorem IsOrder.exists_eq_map_innerAut_map_M2O0_of_single_mem (hΛ : IsOrder K Λ)
     (h : ∀ i, single i i (1 : K) ∈ Λ) :
