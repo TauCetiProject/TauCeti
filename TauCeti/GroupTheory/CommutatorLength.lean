@@ -170,12 +170,7 @@ theorem commutatorLength_prod
         (commutator G : Set G) ⊆ commutatorSet G ^ n ∧
         (commutator H : Set H) ⊆ commutatorSet H ^ n := by
     rw [coe_commutator_prod, commutatorSet_prod, Set.prod_pow]
-    constructor
-    · intro h
-      exact ⟨fun x hx => (h ⟨hx, (commutator H).one_mem⟩).1,
-        fun y hy => (h ⟨(commutator G).one_mem, hy⟩).2⟩
-    · rintro ⟨hG, hH⟩ _ ⟨hx, hy⟩
-      exact ⟨hG hx, hH hy⟩
+    exact Set.prod_subset_prod_iff' ⟨(1, 1), (commutator G).one_mem, (commutator H).one_mem⟩
   have hmax := (hbound (max (commutatorLength G) (commutatorLength H))).mpr
     ⟨(commutatorLength_le_iff hG).mp (Nat.le_max_left _ _),
       (commutatorLength_le_iff hH).mp (Nat.le_max_right _ _)⟩
