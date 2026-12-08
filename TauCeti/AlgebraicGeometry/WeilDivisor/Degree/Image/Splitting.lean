@@ -29,15 +29,13 @@ right inverse. So:
 * `weightedDegreeClass_range_eq_top_of_weight_one` restates surjectivity at the `AddSubgroup`
   level as `(weightedDegreeClass w h).range = ⊤`, the weight-one special case of the general
   `weightedDegreeClass_range_eq_top`;
-* `classGroupQuotientPicZeroEquivIntOfWeightOne` builds `Cl(X) ⧸ Pic⁰ ≃+ ℤ` from that right
-  inverse, giving an explicit inverse and, together with the splitting
-  `classGroupAddEquivPicZeroProdInt : Cl(X) ≃+ picZero × ℤ`, exhibiting the degree as the
-  projection to the `ℤ` factor.
+* `classGroupQuotientPicZeroEquivInt_symm_apply_of_weight_one` computes the inverse of the
+  degree quotient `classGroupQuotientPicZeroEquivInt : Cl(X) ⧸ Pic⁰ ≃+ ℤ` at a weight-one base
+  point through that right inverse: it sends `n` to the class of `n • [x₀]`.
 
 This file reuses the image computation of
 `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Image.Basic`, `degreeSection` and
-`weightedDegreeClass_surjective` from `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting`, and
-Mathlib's `QuotientAddGroup.quotientKerEquivOfRightInverse`.
+`weightedDegreeClass_surjective` from `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting`.
 -/
 
 public section
@@ -59,29 +57,16 @@ lemma weightedDegreeClass_range_eq_top_of_weight_one (w : X → ℤ) (h : S.IsWe
   exact AddMonoidHom.range_eq_top.mpr (S.weightedDegreeClass_surjective w h hx₀)
 
 /-- **The degree quotient at a weight-one base point.** With a weight-one base point the degree
-section `n ↦ n • [x₀]` is a genuine right inverse of the descended weighted degree, so the class
-group modulo the abstract `Pic⁰` is `ℤ`, `Cl(X) ⧸ Pic⁰ ≃+ ℤ`, with an explicit inverse. Together
-with the splitting `classGroupAddEquivPicZeroProdInt : Cl(X) ≃+ picZero × ℤ` this exhibits the
-degree as the projection to the `ℤ` factor. -/
-@[expose] noncomputable def classGroupQuotientPicZeroEquivIntOfWeightOne (w : X → ℤ)
-    (h : S.IsWeightedDegreeZero w) {x₀ : X} (hx₀ : w x₀ = 1) :
-    S.ClassGroup ⧸ picZero w h ≃+ ℤ :=
-  QuotientAddGroup.quotientKerEquivOfRightInverse (weightedDegreeClass w h) (S.degreeSection x₀)
-    fun n => S.weightedDegreeClass_degreeSection_of_weight_one w h hx₀ n
-
-@[simp]
-lemma classGroupQuotientPicZeroEquivIntOfWeightOne_mk (w : X → ℤ) (h : S.IsWeightedDegreeZero w)
-    {x₀ : X} (hx₀ : w x₀ = 1) (c : S.ClassGroup) :
-    S.classGroupQuotientPicZeroEquivIntOfWeightOne w h hx₀ (QuotientAddGroup.mk c) =
-      weightedDegreeClass w h c :=
-  rfl
-
-@[simp]
-lemma classGroupQuotientPicZeroEquivIntOfWeightOne_symm_apply (w : X → ℤ)
+section `n ↦ n • [x₀]` is a right inverse of the descended weighted degree, so the inverse of
+`classGroupQuotientPicZeroEquivInt : Cl(X) ⧸ Pic⁰ ≃+ ℤ` sends `n` to the class of `n • [x₀]`.
+Together with the splitting `classGroupAddEquivPicZeroProdInt : Cl(X) ≃+ picZero × ℤ` this
+exhibits the degree as the projection to the `ℤ` factor. -/
+lemma classGroupQuotientPicZeroEquivInt_symm_apply_of_weight_one (w : X → ℤ)
     (h : S.IsWeightedDegreeZero w) {x₀ : X} (hx₀ : w x₀ = 1) (n : ℤ) :
-    (S.classGroupQuotientPicZeroEquivIntOfWeightOne w h hx₀).symm n =
-      QuotientAddGroup.mk (S.degreeSection x₀ n) :=
-  rfl
+    (S.classGroupQuotientPicZeroEquivInt w h (S.weightedDegreeClass_surjective w h hx₀)).symm n =
+      QuotientAddGroup.mk (S.degreeSection x₀ n) := by
+  rw [AddEquiv.symm_apply_eq, classGroupQuotientPicZeroEquivInt_mk,
+    S.weightedDegreeClass_degreeSection_of_weight_one w h hx₀ n]
 
 end OrderSystem
 

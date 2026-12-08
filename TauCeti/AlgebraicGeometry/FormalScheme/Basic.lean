@@ -424,19 +424,6 @@ instance : ofScheme.Full := fullyFaithfulOfScheme.full
 
 instance : ofScheme.Faithful := fullyFaithfulOfScheme.faithful
 
-/-- An affine open `U` of a scheme `X` is an affine formal open of `X` regarded as a formal
-scheme: it is the image of the formal spectrum of the discrete ring `Γ(X, U)`. -/
-theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : Scheme.{u}}
-    {U : X.Opens} (hU : AlgebraicGeometry.IsAffineOpen U) : X.toFormalScheme.IsAffineOpen U := by
-  let : TopologicalSpace Γ(X, U) := ⊥
-  have : DiscreteTopology Γ(X, U) := ⟨rfl⟩
-  let e := (Spf.discreteIsoSpec Γ(X, U)).symm
-  -- `X.toFormalScheme` has the locally ringed space of `X`, so `hU.fromSpec` lands in it
-  exact (isAffineOpen_def X.toFormalScheme U).mpr ⟨Γ(X, U), inferInstance, inferInstance,
-    inferInstance, inferInstance, e.inv ≫ hU.fromSpec.toLRSHom,
-    @LocallyRingedSpace.IsOpenImmersion.comp _ _ _ e.inv inferInstance hU.fromSpec.toLRSHom
-      hU.isOpenImmersion_fromSpec,
-    (LocallyRingedSpace.range_iso_inv_comp e _).trans hU.range_fromSpec⟩
 
 /-- Forgetting the formal atlas of an ordinary scheme recovers the original scheme's
 locally ringed space, on objects and morphisms. -/

@@ -76,54 +76,6 @@ section LocallyNoetherian
 variable [IsLocallyNoetherian X] {D : SchemeWeilDivisor X} {y : CodimensionOnePoint X}
   {g : X.functionFieldˣ}
 
-/-- If `g` has order `D(y) + 1` at `y`, then `g` times a section of `𝒪_X(D + y)` over an open
-subset containing `y` lies in the local ring at `y`. -/
-private lemma exists_algebraMap_eq_mul
-    (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1) {U : X.Opens} [Nonempty U]
-    (hy : (y : X) ∈ U) {s : Γ(Scheme.rationalFunctions X, U)}
-    (hs : s ∈ sections (D + WeilDivisor.ofPoint y) U) :
-    ∃ r : X.presheaf.stalk (y : X),
-      algebraMap _ X.functionField r = g * Scheme.rationalFunctionsEquiv U s := by
-  refine Scheme.exists_algebraMap_stalk_eq_of_ord_nonneg ?_
-  rcases eq_or_ne (Scheme.rationalFunctionsEquiv U s) 0 with hf | hf
-  · simp [hf]
-  · have h := (mem_sections_iff.mp hs).resolve_left hf y hy
-    rw [Scheme.ord_mul g.ne_zero hf, hg]
-    simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at h
-    omega
-
-/-- A section `s` of `𝒪_X(D + y)` over an open subset containing `y` is a section of `𝒪_X(D)`
-exactly when the regular function `g s` at `y` vanishes at `y`, where `g` has order `D(y) + 1`
-at `y`. -/
-private lemma mem_sections_iff_mem_maximalIdeal
-    (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1) {U : X.Opens} [Nonempty U]
-    (hy : (y : X) ∈ U) {s : Γ(Scheme.rationalFunctions X, U)}
-    (hs : s ∈ sections (D + WeilDivisor.ofPoint y) U) {r : X.presheaf.stalk (y : X)}
-    (hr : algebraMap _ X.functionField r = g * Scheme.rationalFunctionsEquiv U s) :
-    s ∈ sections D U ↔ r ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk (y : X)) := by
-  rw [mem_sections_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  rcases eq_or_ne (Scheme.rationalFunctionsEquiv U s) 0 with hf | hf
-  · have : r = 0 :=
-      IsFractionRing.injective _ X.functionField (by rw [hr, hf, mul_zero, map_zero])
-    simp [hf, this]
-  have hr0 : algebraMap _ X.functionField r ≠ 0 := by
-    rw [hr]
-    exact mul_ne_zero g.ne_zero hf
-  -- In a discrete valuation ring the units are the elements of order zero.
-  have hunit : IsUnit r ↔ X.ord (algebraMap _ X.functionField r) y = 0 := by
-    rw [Scheme.ord_eq_iff y.property hr0, ofAdd_zero]
-    exact Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing
-  rw [hunit, hr, Scheme.ord_mul g.ne_zero hf, hg]
-  have hs' := (mem_sections_iff.mp hs).resolve_left hf
-  have hy' := hs' y hy
-  simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at hy'
-  simp only [hf, false_or]
-  refine ⟨fun h ↦ by have := h y hy; omega, fun h z hz ↦ ?_⟩
-  by_cases hzy : z = y
-  · subst hzy
-    omega
-  · simpa [WeilDivisor.coeff_ofPoint_of_ne hzy] using hs' z hz
-
 /-- The residue at `y` of `g` times a section of `𝒪_X(D + y)` over an open subset containing
 `y`. -/
 private def localResidueFun (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)

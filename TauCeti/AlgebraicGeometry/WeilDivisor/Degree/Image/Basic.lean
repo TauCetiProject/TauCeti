@@ -116,8 +116,8 @@ lemma classGroupQuotientPicZeroEquivDegreeRange_symm_apply (w : X → ℤ)
 
 /-- **The degree quotient at a surjective degree.** When the descended weighted degree is
 surjective — equivalently when the weights generate `ℤ`, see `weightedDegreeClass_range_eq_top` —
-the class group modulo the abstract `Pic⁰` is `ℤ`, `Cl(X) ⧸ Pic⁰ ≃+ ℤ`. A weight-one base point
-is the special case `classGroupQuotientPicZeroEquivIntOfWeightOne`. -/
+the class group modulo the abstract `Pic⁰` is `ℤ`, `Cl(X) ⧸ Pic⁰ ≃+ ℤ`. At a weight-one base point
+the inverse is computed by `classGroupQuotientPicZeroEquivInt_symm_apply_of_weight_one`. -/
 @[expose] noncomputable def classGroupQuotientPicZeroEquivInt (w : X → ℤ)
     (h : S.IsWeightedDegreeZero w)
     (hsurj : Function.Surjective (weightedDegreeClass w h)) : S.ClassGroup ⧸ picZero w h ≃+ ℤ :=
