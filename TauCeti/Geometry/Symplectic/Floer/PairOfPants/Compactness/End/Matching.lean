@@ -11,6 +11,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
 
 /-!
 # Matching the levels along an end of the pair of pants with its end orbits
@@ -50,6 +51,8 @@ Gromov–Floer compactness off their finitely many bubbling points. These are th
 for Floer cylinders of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied
 to the readings `uₖ ∘ φ'_q` beyond the height `max T₀ 2`, where they solve the Floer equation of the
 end (`TauCeti.SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`).
+The cylindrical data of the end satisfy the hypotheses of these matching conditions
+(`contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian`).
 
 ## References
 
@@ -80,11 +83,17 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 /-! ### The end data -/
 
 omit [FiniteDimensional ℝ F] in
-/-- The cylindrical data `H'_q(t) dt` and `J_q(t)` of the end `q` satisfy the hypotheses of the
-matching conditions for Floer cylinders: the end Hamiltonian is `C²` and of period one, the data
-read on the cylinder are `C²` in the charts of `M`, the structures are uniformly tame through `e`,
-and the one-periodic orbits of the end Hamiltonian are isolated. -/
-private theorem endData (hω : ω.IsNondegenerate) (hH : Periodic (H q) 1)
+/-- **The cylindrical data of an end satisfy the hypotheses of the matching conditions.** Let `ω`
+be a nondegenerate two-form on a closed manifold `M`, let `H_q` be `C³` and of period one, with
+every one-periodic orbit of the end Hamiltonian `H'_q = positiveEndHamiltonian H q` nondegenerate,
+let `J_q(t)` be structures on the tangent spaces of `M`, of period one, tamed by `ω` and `C²` in
+the charts of `M`, and let `e : M → F` be an injective `C¹` map. Then the cylindrical data
+`H'_q(t) dt` and `J_q(t)` satisfy the hypotheses of the matching conditions for Floer cylinders
+of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`: the end Hamiltonian is `C²`
+and of period one, the data read on the cylinder are `C²` in the charts of `M`, the structures are
+uniformly tame through `e`, and the one-periodic orbits of the end Hamiltonian are isolated. -/
+theorem contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian
+    (hω : ω.IsNondegenerate) (hH : Periodic (H q) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
     (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
@@ -171,7 +180,8 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart (hω : �
       (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+    hω.contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian
+      hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data, and the
@@ -229,7 +239,8 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+    hω.contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian
+      hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
@@ -247,8 +258,7 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
     obtain ⟨ρ, hρ⟩ := hE δ hδ
     exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
       (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  exact (tendstoUniformlyOn_comp_add_const_atTop_iff T₁).1 hlev
 
 /-! ### The end orbit of the solutions -/
 
@@ -292,7 +302,8 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart
       Tendsto (fun k ↦ e (u k (positiveEndChart q (s + R k, t)))) atTop (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+    hω.contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian
+      hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
@@ -351,7 +362,8 @@ theorem tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiv
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+    hω.contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian
+      hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
@@ -367,7 +379,6 @@ theorem tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiv
       ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv)
     obtain ⟨ρ, hρ⟩ := hE δ hδ
     exact ⟨ρ - T₁, by simpa only [add_sub_cancel] using hρ⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  exact (tendstoUniformlyOn_comp_add_const_atTop_iff T₁).1 hlev
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

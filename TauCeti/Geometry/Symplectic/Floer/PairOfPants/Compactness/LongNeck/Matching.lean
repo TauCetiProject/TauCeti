@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
-import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
+import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
 
 /-!
 # Matching the levels along the necks of the comparison family in a closed manifold
@@ -35,15 +34,9 @@ pieces:
 For the limit configuration to be a broken solution, consecutive pieces must meet at orbits of the
 end Hamiltonian `H'_q = TauCeti.Floer.positiveEndHamiltonian H q`. This file proves these
 matching conditions, assuming that every one-periodic orbit of `H'_q` is nondegenerate and that no
-energy is lost between the pieces.
+energy is lost between the pieces. The results are in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`.
 
-* **The necks are Floer cylinders.** At the points `(s, t)` with `2 ≤ s ≤ R + 1`, a solution of the
-  comparison family read in `φ'_q` solves the Floer equation of the cylindrical datum `H'_q(t) dt`
-  for the end structures `J_q(±t)`
-  (`isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck` in the
-  namespace `TauCeti.SmoothTwoForm`; the other results are in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`).
-  These are the points with `s ≤ -2` of the PSS plane piece, where the plane data are cylindrical.
 * **Two neck levels meet.** For heights `2 ≤ aₖ` and `bₖ ≤ Rₖ + 1` with `bₖ - aₖ → ∞` and no energy
   lost between them, the level at `aₖ` ends at a loop `x` exactly when the level at `bₖ` starts at
   `x` (`tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck`).
@@ -58,14 +51,18 @@ energy is lost between the pieces.
   limit and the plane limit share their orbit at the end `q`
   (`tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedComparison_plane`).
 
-The last three are the cases `aₖ = 2` and `bₖ = Rₖ + 1` of the second, the pair-of-pants limit and
+The last three are the cases `aₖ = 2` and `bₖ = Rₖ + 1` of the first, the pair-of-pants limit and
 the plane limit being the neck levels at these constant offsets from the ends of the neck. All are
 the matching conditions for Floer cylinders of
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied to the readings
-`uₖ ∘ φ'_q` on the necks. Convergence is uniform in `t ∈ [0, 1]` after applying an injective
-immersion `e : M → F` into a finite-dimensional normed space, such as a Whitney embedding, and the
-convergence of the solutions to the pieces is only assumed pointwise at heights far enough out, as
-for the limits of Gromov–Floer compactness off their finitely many bubbling points.
+`uₖ ∘ φ'_q` on the necks, where they solve the Floer equation of the cylindrical datum `H'_q(t) dt`
+for the end structures `J_q(±t)`
+(`isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck` in the
+namespace `TauCeti.SmoothTwoForm`). Convergence is uniform in `t ∈ [0, 1]` after applying an
+injective immersion `e : M → F` into a finite-dimensional normed space, such as a Whitney
+embedding, and the convergence of the solutions to the pieces is only assumed pointwise at heights
+far enough out, as for the limits of Gromov–Floer compactness off their finitely many bubbling
+points.
 
 ## References
 
@@ -82,62 +79,6 @@ open Bundle Complex Filter Function MeasureTheory Set Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal Manifold
 
-namespace TauCeti.SmoothTwoForm
-
-open Floer
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I (⊤ : ℕ∞) M] {H : Puncture → ℝ → M → ℝ} {q : Puncture} {R : ℝ}
-
-/-- **The necks of the comparison family solve the cylindrical Floer equation.** For `R ≥ 2` and
-an end `q` whose end structures have period one, at a point `z = (s, t)` of the neck
-`2 ≤ s ≤ R + 1` of the positive end chart `φ'_q`, if `u : ℝ × ℝ → M` solves the Floer equation of
-the comparison family at `φ'_q(z)`, then `u ∘ φ'_q` solves at `z` the Floer equation
-`∂ₛw + J_q(±t)(w) (∂ₜw - X_{H'_q(t)}(w)) = 0` of the end Hamiltonian
-`H'_q = positiveEndHamiltonian H q`. -/
-theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck
-    (ω : SmoothTwoForm I M) {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
-    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} {hJ : ∀ q t, ω.Tames (J q t)}
-    (hJp : Periodic (J q) 1) (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hR : 2 ≤ R)
-    {z : ℝ × ℝ} (hz : z.1 ∈ Icc 2 (R + 1)) {u : ℝ × ℝ → M}
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (positiveEndChart q z))
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      ((h₀.cappedComparisonAlmostComplex J hJ R
-        (equivRealProdCLM.symm (positiveEndChart q z))).almostComplexStructureAt
-          (u (positiveEndChart q z)))
-      (ω.perturbedMFDeriv
-        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
-        u (positiveEndChart q z)).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      ((J q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q z)))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian H q z.2)
-        (fun z ↦ u (positiveEndChart q z)) z).toLinearMap := by
-  -- `z` is the translate by `(R + 3, 0)` of the point `y` of the PSS plane piece, with `y.1 ≤ -2`.
-  set y : ℝ × ℝ := z - (R + 3, 0) with hy
-  have hyz : y + (R + 3, 0) = z := sub_add_cancel z _
-  have hy₁ : y.1 = z.1 - (R + 3) := by simp [hy]
-  have hy₂ : y.2 = z.2 := by simp [hy]
-  rw [← hyz] at hu h
-  -- On the plane piece the translate solves the plane equation, whose data are cylindrical there.
-  have hp := ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison h₀
-    hJp hH hHs hR (z := y) (by linarith [hz.1]) hu h
-  obtain ⟨hKs, hKt, hJy⟩ := h₀.negativePlane_data_eq_cylindrical_of_le_neg_two (fun _ ↦ hJ q _)
-    (periodic_comp_endSign_mul hJp) (periodic_positiveEndHamiltonian (hH q))
-    (z := y) (by linarith [hz.2])
-  rw [hJy, ω.perturbedMFDeriv_congr_perturbation (Ks' := fun _ _ ↦ 0)
-    (Kt' := fun z ↦ positiveEndHamiltonian H q z.2) _ hKs hKt] at hp
-  -- The cylindrical data do not change under the translation by `(R + 3, 0)`.
-  have htr := ω.perturbedMFDeriv_comp_add_right (fun _ _ ↦ 0)
-    (fun z ↦ positiveEndHamiltonian H q z.2) (fun z ↦ u (positiveEndChart q z)) (R + 3, 0) y
-  simp only [Prod.snd_add, add_zero] at htr
-  rw [htr, hyz, hy₂] at hp
-  exact hp
-
-end TauCeti.SmoothTwoForm
-
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
@@ -149,63 +90,7 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {e : M → F}
 
-/-! ### The data of the necks -/
-
-omit [FiniteDimensional ℝ F] in
-/-- The cylindrical data `H'_q(t) dt` and `J_q(±t)` of the necks of the end `q` satisfy the
-hypotheses of the matching conditions for Floer cylinders: the end Hamiltonian is `C²` and of
-period one, the data read on the cylinder are `C²` in the charts of `M`, the structures are
-uniformly tame through `e`, and the one-periodic orbits of the end Hamiltonian are isolated. -/
-private theorem neckData (hω : ω.IsNondegenerate) (hJ : ∀ q t, ω.Tames (J q t)) (q : Puncture)
-    (hJp : Periodic (J q) 1)
-    (hJs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    (hHq : Periodic (H q) 1) (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hnd : ∀ x ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0)) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (positiveEndHamiltonian H q)) ∧
-      Periodic (positiveEndHamiltonian H q) 1 ∧
-      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α
-          fun z : ℝ × ℝ ↦ (J q (q.endSign * z.2)).almostComplexStructureAt)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 2
-        (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-        hω.symplecticFormAt x v ((J q (q.endSign * t)).almostComplexStructureAt x v)) ∧
-      ∀ x ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-          x' 0 = y → x' = x := by
-  have hH' := contMDiff_uncurry_positiveEndHamiltonian hHqs
-  -- The end structures `t ↦ J_q(±t)` are `C²` and of period one.
-  have hJqs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q (q.endSign * p.1)).toEndomorphism p.2)) :=
-    hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  have hJqp := periodic_comp_endSign_mul (q := q) hJp
-  have hcyl (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
-      hH' (contDiffOn_almostComplexInChartAt_almostComplexStructureAt
-        (J := fun t ↦ J q (q.endSign * t)) (U := univ)
-        (fun _ _ _ ↦ hJqs.contMDiffAt)) α
-  -- Uniform tameness on the period window `[0, 1]`, which periodicity spreads to every `t`.
-  obtain ⟨c, hc, hJc⟩ :=
-    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic hJqs one_pos
-      hJqp (fun _ ↦ hJ q _) isCompact_univ he
-  -- Nondegenerate orbits are isolated.
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  exact ⟨hH'.of_le (by norm_num), periodic_positiveEndHamiltonian hHq, fun α ↦ (hcyl α).1,
-    fun α ↦ (hcyl α).2, ⟨c, hc, fun t x v ↦ hJc t x (mem_univ x) v⟩, fun x hx ↦
-      hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq (hH'.of_le (by norm_num))
-        hx (hnd x hx)⟩
+/-! ### The readings of the necks -/
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The reading `u ∘ φ'_q` of a `C³` solution of the comparison family is `C³`, of period one in
@@ -232,6 +117,16 @@ private theorem neckReading (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames 
     fun s t ↦ by simp only [positiveEndChart_add_one],
     fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck h₀
       hJp hH hHs hR hz (hu.mdifferentiableAt (by norm_num)) (hfl _)⟩
+
+/-- If no energy is lost on the windows `(aₖ + ρ, bₖ - ρ) × T` for large `ρ`, then none is lost on
+the smaller windows `(a'ₖ + ρ, b'ₖ - ρ) × T` with `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. -/
+private theorem exists_eventually_lintegral_Ioo_prod_lt_of_le {ι : Type*} {l : Filter ι}
+    {f : ι → ℝ × ℝ → ℝ≥0∞} {T : Set ℝ} {a b a' b' : ι → ℝ} {C : ℝ} (ha : ∀ k, a k ≤ a' k + C)
+    (hb : ∀ k, b' k ≤ b k + C)
+    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a k + ρ) (b k - ρ) ×ˢ T, f k z < ENNReal.ofReal δ) :
+    ∀ δ > 0, ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a' k + ρ) (b' k - ρ) ×ˢ T, f k z < ENNReal.ofReal δ :=
+  fun δ hδ ↦ (hE δ hδ).elim fun ρ hρ ↦ ⟨ρ + C, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
+    (Ioo_subset_Ioo (by linarith [ha k]) (by linarith [hb k])) subset_rfl)).trans_lt hk⟩
 
 /-! ### Matching across the necks -/
 
@@ -287,8 +182,20 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_n
     {x : ℝ → M} :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) ↔
       TendstoUniformlyOn (fun s t ↦ e (g' (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
+  -- The cylindrical data `H'_q(t) dt` and `J_q(±t)` of the neck satisfy the hypotheses of the
+  -- matching conditions for Floer cylinders.
+  have hJqs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q (q.endSign * p.1)).toEndomorphism p.2)) :=
+    hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
   obtain ⟨hH₂, hHper, hJt, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    neckData hω hJ q hJp hJs (hH q) hHqs he he_inj hnd
+    hω.contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian
+      (hH q) hHqs (contDiffOn_almostComplexInChartAt_almostComplexStructureAt
+        (J := fun t ↦ J q (q.endSign * t)) (U := univ) fun _ _ _ ↦ hJqs.contMDiffAt)
+      (fun _ x ↦ hω.tames_iff.1 (hJ q _) x)
+      (fun t ↦ congrArg (·.almostComplexStructureAt) (periodic_comp_endSign_mul (q := q) hJp t)) he
+      he_inj hnd
   -- Eventually the neck between the two heights has length at least `1`, so `Rₖ ≥ 2` and the
   -- comparison datum is cylindrical on it; pass to that tail of the sequence.
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hab.eventually_ge_atTop 1)
@@ -296,20 +203,20 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_n
     linarith [ha (k + N), hb (k + N), hN (k + N) (Nat.le_add_left N k)]
   have hr (k : ℕ) := neckReading h₀ hJ q hJp hH hHs (hRN k) (hu (k + N)) (hfl (k + N))
   have hN' := tendsto_add_atTop_nat N
-  -- Along the tail, the two levels have a common limit loop at the neck.
-  obtain ⟨y, hgy, hg'y⟩ :=
-    exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω
-      hH₂ hHper hJt hX he he_inj hde hc hJc hiso (H := positiveEndHamiltonian H q)
-      (J := fun t ↦ (J q (q.endSign * t)).almostComplexStructureAt)
-      (u := fun k z ↦ u (k + N) (positiveEndChart q z)) (σ := fun k ↦ a (k + N))
-      (σ' := fun k ↦ b (k + N)) (fun k ↦ (hr k).1.contMDiffOn) (fun k s _ ↦ (hr k).2.1 s)
-      (fun k z hz ↦ (hr k).2.2 z ⟨(ha _).trans hz.1.1.le, hz.1.2.le.trans (hb _)⟩)
-      (hab.comp hN') (fun δ hδ ↦ (hE δ hδ).imp fun _ hρ ↦ hN'.eventually hρ)
-      (hg.mono fun s hs t ht ↦ (hs t ht).comp hN') (hg'.mono fun s hs t ht ↦ (hs t ht).comp hN')
-  exact ⟨fun hgx ↦ hg'y.congr_right fun t ht ↦
-      tendsto_nhds_unique (hgy.tendsto_at ht) (hgx.tendsto_at ht),
-    fun hg'x ↦ hgy.congr_right fun t ht ↦
-      tendsto_nhds_unique (hg'y.tendsto_at ht) (hg'x.tendsto_at ht)⟩
+  -- Along the tail, the readings solve the Floer equation of the neck between the two heights.
+  have hu' (k : ℕ) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (fun z ↦ u (k + N) (positiveEndChart q z))
+      (Ioo (a (k + N)) (b (k + N)) ×ˢ univ) := (hr k).1.contMDiffOn
+  have hfl' (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ioo (a (k + N)) (b (k + N)) ×ˢ univ) :=
+    (hr k).2.2 z ⟨(ha _).trans hz.1.1.le, hz.1.2.le.trans (hb _)⟩
+  have hper' (k : ℕ) (s : ℝ) (_ : s ∈ Ioo (a (k + N)) (b (k + N))) := (hr k).2.1 s
+  have hE' (δ : ℝ) (hδ : δ > 0) := (hE δ hδ).imp fun _ hρ ↦ hN'.eventually hρ
+  have hgN := hg.mono fun s hs t ht ↦ (hs t ht).comp hN'
+  have hg'N := hg'.mono fun s hs t ht ↦ (hs t ht).comp hN'
+  -- The two levels match by the matching conditions for Floer cylinders.
+  exact ⟨tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJt hX he he_inj hde hc
+      hJc hiso hu' hper' hfl' (hab.comp hN') hE' hgN hg'N,
+    tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJt hX he he_inj hde hc
+      hJc hiso hu' hper' hfl' (hab.comp hN') hE' hgN hg'N⟩
 
 /-- **The pair-of-pants limit at the long-neck end ends where the first neck level starts.** Under
 the hypotheses on the data and the solutions of
@@ -362,14 +269,11 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck hω h₀ hJ
     q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (a := fun _ ↦ 2) (fun _ ↦ le_rfl) hb
     (tendsto_atTop_add_const_right atTop (-2) hbt)
-    (fun δ hδ ↦ (hE δ hδ).imp fun ρ hρ ↦ hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk)
+    (exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := b) (C := 0)
+      (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
     (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2)))
     ((tendsto_atTop_add_const_right atTop 2 tendsto_id).eventually hv) hg (x := x)
-  refine Iff.trans ⟨fun h ↦ h.comp_tendsto (tendsto_atTop_add_const_right atTop 2 tendsto_id),
-    fun h ↦ ?_⟩ hlev
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    h.comp_tendsto (tendsto_atTop_add_const_right atTop (-2) tendsto_id)
+  exact (tendstoUniformlyOn_comp_add_const_atTop_iff (2 : ℝ)).symm.trans hlev
 
 /-- **The last neck level at the long-neck end ends where the PSS plane limit starts.** Under the
 hypotheses on the data and the solutions of
@@ -422,20 +326,16 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_p
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck hω h₀ hJ
     q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl ha (b := fun k ↦ R k + 1) (fun _ ↦ le_rfl)
     (by simpa only [add_sub_right_comm] using tendsto_atTop_add_const_right atTop 1 haR)
-    (fun δ hδ ↦ (hE δ hδ).elim fun ρ hρ ↦ ⟨ρ + 1, hρ.mono fun k hk ↦ (lintegral_mono_set
-      (prod_mono (Ioo_subset_Ioo (by linarith) (by linarith)) subset_rfl)).trans_lt hk⟩)
-    hg (g' := fun z ↦ w (z.1 - 2, z.2))
+    (exists_eventually_lintegral_Ioo_prod_lt_of_le (C := 1) (fun _ ↦ by linarith)
+      (fun _ ↦ le_rfl) hE)
+    hg (g' := fun z ↦ w (z.1 + -2, z.2))
     (((tendsto_atBot_add_const_right atBot (-2) tendsto_id).eventually hw).mono
       fun s hs t ht ↦ by
-        have h := hs t ht
-        simp only [id_eq, Prod.mk_add_mk, add_zero, ← sub_eq_add_neg] at h
-        simpa only [show ∀ r : ℝ, s - 2 + (r + 3) = s + (r + 1) from fun r ↦ by ring] using h)
+        simpa only [id_eq, Prod.mk_add_mk, add_zero,
+          show ∀ r : ℝ, s + -2 + (r + 3) = s + (r + 1) from fun r ↦ by ring] using hs t ht)
     (x := x)
-  refine hlev.trans ⟨fun h ↦ ?_,
-    fun h ↦ by simpa only [comp_def, id_eq, sub_eq_add_neg] using
-      h.comp_tendsto (tendsto_atBot_add_const_right atBot (-2) tendsto_id)⟩
-  simpa only [comp_def, id_eq, add_sub_cancel_right] using
-    h.comp_tendsto (tendsto_atBot_add_const_right atBot 2 tendsto_id)
+  exact hlev.trans
+    (tendstoUniformlyOn_comp_add_const_atBot_iff (Φ := fun s t ↦ e (w (s, t))) (-2))
 
 /-- **Without breaking along a neck of the comparison family, the pair-of-pants limit and the PSS
 plane limit share their orbit.** Under the hypotheses on the data and the solutions of
@@ -487,15 +387,13 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
       TendstoUniformlyOn (fun s t ↦ e (w (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   -- The limit along the end is the neck level at the constant height `2`, and the plane limit is
   -- matched with that level across the whole neck.
-  refine Iff.trans ⟨fun h ↦ h.comp_tendsto (tendsto_atTop_add_const_right atTop 2 tendsto_id),
-    fun h ↦ ?_⟩ (tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_plane hω h₀
-      hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (a := fun _ ↦ 2) (fun _ ↦ le_rfl)
+  exact (tendstoUniformlyOn_comp_add_const_atTop_iff (2 : ℝ)).symm.trans
+    (tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_plane hω h₀ hJ q hJp
+      hJs hH hHs hHqs he he_inj hde hnd hu hfl (a := fun _ ↦ 2) (fun _ ↦ le_rfl)
       (tendsto_atTop_add_const_right atTop (-2) hR)
-      (fun δ hδ ↦ (hE δ hδ).imp fun ρ hρ ↦ hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-        (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk)
+      (exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+        (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
       (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2)))
       ((tendsto_atTop_add_const_right atTop 2 tendsto_id).eventually hv) hw)
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    h.comp_tendsto (tendsto_atTop_add_const_right atTop (-2) tendsto_id)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

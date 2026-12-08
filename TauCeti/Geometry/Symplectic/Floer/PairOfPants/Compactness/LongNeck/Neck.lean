@@ -33,6 +33,10 @@ plane piece, `s' = s + R + 3`, these are the points with `-1 - R ≤ s ≤ -2`, 
 are cylindrical
 (`TauCeti.SmoothTwoForm.Compatible.negativePlane_data_eq_cylindrical_of_le_neg_two`).
 
+* **The necks solve the cylindrical equation.** At every point `(s', t)` of the neck, a solution
+  of the comparison family read in `φ'_q` solves the Floer equation of `H'_q(t) dt` and `J_q(±t)`
+  (`isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck` in the
+  namespace `TauCeti.SmoothTwoForm`).
 * **The necks are Floer bands.** Read a solution `u` at a height `ρ` along the neck,
   `w(z) = u(φ'_q(z + (ρ, 0)))`. Then `w` solves the Floer equation of `H'_q(t) dt` and `J_q(±t)`
   on the band `2 - ρ ≤ s ≤ R + 1 - ρ`, and its energy over the rectangle
@@ -74,6 +78,62 @@ public section
 open Bundle Complex Filter Function MeasureTheory Metric Set Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
+
+namespace TauCeti.SmoothTwoForm
+
+open Floer
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I (⊤ : ℕ∞) M] {H : Puncture → ℝ → M → ℝ} {q : Puncture} {R : ℝ}
+
+/-- **The necks of the comparison family solve the cylindrical Floer equation.** For `R ≥ 2` and
+an end `q` whose end structures have period one, at a point `z = (s, t)` of the neck
+`2 ≤ s ≤ R + 1` of the positive end chart `φ'_q`, if `u : ℝ × ℝ → M` solves the Floer equation of
+the comparison family at `φ'_q(z)`, then `u ∘ φ'_q` solves at `z` the Floer equation
+`∂ₛw + J_q(±t)(w) (∂ₜw - X_{H'_q(t)}(w)) = 0` of the end Hamiltonian
+`H'_q = positiveEndHamiltonian H q`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck
+    (ω : SmoothTwoForm I M) {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} {hJ : ∀ q t, ω.Tames (J q t)}
+    (hJp : Periodic (J q) 1) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hR : 2 ≤ R)
+    {z : ℝ × ℝ} (hz : z.1 ∈ Icc 2 (R + 1)) {u : ℝ × ℝ → M}
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (positiveEndChart q z))
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedComparisonAlmostComplex J hJ R
+        (equivRealProdCLM.symm (positiveEndChart q z))).almostComplexStructureAt
+          (u (positiveEndChart q z)))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+        u (positiveEndChart q z)).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((J q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q z)))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian H q z.2)
+        (fun z ↦ u (positiveEndChart q z)) z).toLinearMap := by
+  -- `z` is the translate by `(R + 3, 0)` of the point `y` of the PSS plane piece, with `y.1 ≤ -2`.
+  set y : ℝ × ℝ := z - (R + 3, 0) with hy
+  have hyz : y + (R + 3, 0) = z := sub_add_cancel z _
+  have hy₁ : y.1 = z.1 - (R + 3) := by simp [hy]
+  have hy₂ : y.2 = z.2 := by simp [hy]
+  rw [← hyz] at hu h
+  -- On the plane piece the translate solves the plane equation, whose data are cylindrical there.
+  have hp := ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison h₀
+    hJp hH hHs hR (z := y) (by linarith [hz.1]) hu h
+  obtain ⟨hKs, hKt, hJy⟩ := h₀.negativePlane_data_eq_cylindrical_of_le_neg_two (fun _ ↦ hJ q _)
+    (periodic_comp_endSign_mul hJp) (periodic_positiveEndHamiltonian (hH q))
+    (z := y) (by linarith [hz.2])
+  rw [hJy, ω.perturbedMFDeriv_congr_perturbation (Ks' := fun _ _ ↦ 0)
+    (Kt' := fun z ↦ positiveEndHamiltonian H q z.2) _ hKs hKt] at hp
+  -- The cylindrical data do not change under the translation by `(R + 3, 0)`.
+  have htr := ω.perturbedMFDeriv_comp_add_right (fun _ _ ↦ 0)
+    (fun z ↦ positiveEndHamiltonian H q z.2) (fun z ↦ u (positiveEndChart q z)) (R + 3, 0) y
+  simp only [Prod.snd_add, add_zero] at htr
+  rw [htr, hyz, hy₂] at hp
+  exact hp
+
+end TauCeti.SmoothTwoForm
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 

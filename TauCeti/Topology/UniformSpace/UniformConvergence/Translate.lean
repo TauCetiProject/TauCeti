@@ -23,6 +23,11 @@ convergence is uniform on each window and the limit is continuous there
 (`TauCeti.apply_eq_apply_of_tendstoLocallyUniformlyOn_comp_add`), as for boundary conditions
 along the end.
 
+Shifting the parameter by a constant does not affect uniform convergence as the parameter tends
+to `+∞` or to `-∞` (`TauCeti.tendstoUniformlyOn_comp_add_const_atTop_iff`,
+`TauCeti.tendstoUniformlyOn_comp_add_const_atBot_iff`), as for the loops of a map along an end
+read from two different heights.
+
 This is the setting of translates along a cylindrical end, as for Floer cylinders: of a single
 map `u i = u`, or of a sequence of solutions translated along their necks.
 -/
@@ -75,5 +80,28 @@ theorem apply_eq_apply_of_tendstoLocallyUniformlyOn_comp_add [l.NeBot] [T2Space 
     (hv.tendsto_at ⟨mem_univ r, ht₁⟩)
   filter_upwards [hper] with i hi
   simpa using hi
+
+section Shift
+
+variable {G α : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G] {Φ : G → α → γ}
+  {f : α → γ} {S : Set α}
+
+/-- Shifting the parameter by a constant `c` does not affect uniform convergence as the parameter
+tends to `+∞`. -/
+theorem tendstoUniformlyOn_comp_add_const_atTop_iff (c : G) :
+    TendstoUniformlyOn (fun s ↦ Φ (s + c)) f atTop S ↔ TendstoUniformlyOn Φ f atTop S := by
+  refine ⟨fun h u hu ↦ ?_,
+    fun h u hu ↦ (tendsto_atTop_add_const_right atTop c tendsto_id).eventually (h u hu)⟩
+  filter_upwards [(tendsto_atTop_add_const_right atTop (-c) tendsto_id).eventually (h u hu)]
+    with s hs
+  simpa only [id_eq, neg_add_cancel_right] using hs
+
+/-- Shifting the parameter by a constant `c` does not affect uniform convergence as the parameter
+tends to `-∞`. -/
+theorem tendstoUniformlyOn_comp_add_const_atBot_iff (c : G) :
+    TendstoUniformlyOn (fun s ↦ Φ (s + c)) f atBot S ↔ TendstoUniformlyOn Φ f atBot S :=
+  tendstoUniformlyOn_comp_add_const_atTop_iff (G := Gᵒᵈ) c
+
+end Shift
 
 end TauCeti
