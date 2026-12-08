@@ -187,6 +187,25 @@ theorem mulHeight_eq_finprod_iSup_normalizedAbsValue {ι : Type*} [Finite ι] {x
     exact Finite.map_iSup_of_monotoneOn (pow_left_monotoneOn (M₀ := ℝ))
       fun i ↦ Set.mem_Ici.mpr (apply_nonneg w (x i))
 
+/-- The degree-normalized multiplicative height is the product of the local sup norms for
+the degree-normalized absolute values. At the zero tuple both sides are one by the conventions
+for projective height and for a product with infinite multiplicative support. -/
+theorem mulHeight_rpow_inv_finrank_eq_finprod_iSup_normAbs {ι : Type*} [Finite ι] (x : ι → K) :
+    mulHeight x ^ (Module.finrank ℚ K : ℝ)⁻¹ =
+      ∏ᶠ v : Place K, ⨆ i, normAbs v (x i) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hz : (⨆ _i : ι, (0 : ℝ)) = 0 :=
+      le_antisymm (Real.iSup_nonpos fun _ ↦ le_rfl) (Real.iSup_nonneg fun _ ↦ le_rfl)
+    simp only [mulHeight_zero, Real.one_rpow, Pi.zero_apply, map_zero, hz]
+    have : Infinite (Place K) := Infinite.of_injective Sum.inl Sum.inl_injective
+    rw [finprod_of_infinite_mulSupport]
+    simpa [Function.mulSupport] using (Set.infinite_univ (α := Place K))
+  rw [mulHeight_eq_finprod_iSup_normalizedAbsValue hx]
+  simp_rw [← iSup_normAbs_pow_finrank]
+  rw [← finprod_pow (hasFiniteMulSupport_iSup_normAbs hx),
+    Real.pow_rpow_inv_natCast (finprod_nonneg fun v ↦
+      Real.iSup_nonneg fun i ↦ normAbs_nonneg v (x i)) Module.finrank_pos.ne']
+
 section Finset
 
 variable (S : Finset (HeightOneSpectrum (𝓞 K))) {x : K}

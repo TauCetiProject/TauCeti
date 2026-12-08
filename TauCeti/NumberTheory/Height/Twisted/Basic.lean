@@ -229,12 +229,8 @@ theorem twistedHeight_one {x : Fin n → K} (hx : x ≠ 0) :
 absolute multiplicative height `Height.mulHeight x ^ (1 / [K : ℚ])`. -/
 theorem twistedHeight_coordForms_zero {x : Fin n → K} (hx : x ≠ 0) :
     twistedHeight (coordForms K n) 0 Q x = Height.mulHeight x ^ ((1 : ℝ) / finrank ℚ K) := by
-  have hD : finrank ℚ K ≠ 0 := finrank_pos.ne'
-  rw [twistedHeight_of_ne_zero hx, mulHeight_eq_finprod_iSup_normalizedAbsValue hx]
-  simp_rw [twistedLocalHeight_coordForms_zero, ← iSup_normAbs_pow_finrank]
-  rw [← finprod_pow (hasFiniteMulSupport_iSup_normAbs hx), one_div,
-    Real.pow_rpow_inv_natCast (finprod_nonneg fun v ↦
-      Real.iSup_nonneg fun i ↦ normAbs_nonneg v (x i)) hD]
+  simp_rw [twistedHeight_of_ne_zero hx, twistedLocalHeight_coordForms_zero, one_div,
+    mulHeight_rpow_inv_finrank_eq_finprod_iSup_normAbs x]
 
 /-- Shifting the weights at each place `v` by a finitely supported `θ v` multiplies the twisted
 height of `x` by `Q ^ (∑ᶠ v, θ v)`, provided the local factors at `x` are `1` at all but finitely
