@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import TauCeti.LinearAlgebra.HermiteInterpolation
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.Polynomial.HasseDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
@@ -27,6 +28,12 @@ values and derivatives at each node. Then at every `x ∈ [a, b]` the error is
 polynomial of `f` and this is the Lagrange form of the remainder; with simple nodes it is the error
 formula of Lagrange interpolation.
 
+For two nodes `a ≠ b` of multiplicity `2` the interpolant is the cubic Hermite interpolant
+`Polynomial.hermiteCubic`, and the error is `f(x) - p(x) = f⁽⁴⁾(ξ) / 24 · (x - a)² (x - b)²`
+(`TauCeti.exists_sub_eval_hermiteCubic_eq`); on `[0, 1]` this is `f⁽⁴⁾(ξ) / 24 · x² (x - 1)²`.
+Since `|(x - a)(x - b)| ≤ (b - a)² / 4` on `[a, b]`, the error is at most `M (b - a)⁴ / 384` when
+`|f⁽⁴⁾| ≤ M` there (`TauCeti.abs_sub_eval_hermiteCubic_le`).
+
 Derivatives of `f` are taken within `[a, b]`. The proof applies Rolle's theorem with
 multiplicities (`TauCeti.exists_iteratedDerivWithin_eq_zero`) to
 `f - p - c · ∏ᵢ (X - xᵢ)^{mᵢ}`, where the constant `c` makes this function vanish at `x`.
@@ -34,6 +41,8 @@ multiplicities (`TauCeti.exists_iteratedDerivWithin_eq_zero`) to
 ## Main results
 
 * `TauCeti.exists_sub_eval_eq_hermite`: the error formula of Hermite interpolation.
+* `TauCeti.exists_sub_eval_hermiteCubic_eq`, `TauCeti.abs_sub_eval_hermiteCubic_le`: the error of
+  cubic Hermite interpolation and its uniform bound.
 
 ## References
 
@@ -158,5 +167,56 @@ theorem exists_sub_eval_eq_hermite {ι : Type*} {s : Finset ι} {v : ι → ℝ}
     zero_add] at hξq
   have hN! : (N.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr N.factorial_ne_zero
   exact ⟨ξ, hξ, by rw [hξq, mul_div_cancel_right₀ _ hN!, div_mul_cancel₀ _ h0]⟩
+
+/-- **The error of cubic Hermite interpolation.** If `f` is four times continuously
+differentiable on `[a, b]` and `p` is the cubic Hermite interpolant of the values and derivatives
+(within `[a, b]`) of `f` at `a` and `b`, then for every `x ∈ [a, b]` there is `ξ ∈ [a, b]` with
+`f x - p x = f⁽⁴⁾(ξ) / 24 * (x - a) ^ 2 * (x - b) ^ 2`. -/
+theorem exists_sub_eval_hermiteCubic_eq {a b : ℝ} {f : ℝ → ℝ}
+    (hf : ContDiffOn ℝ 4 f (Set.Icc a b)) {x : ℝ} (hx : x ∈ Set.Icc a b) :
+    ∃ ξ ∈ Set.Icc a b, f x - (hermiteCubic a b (f a) (derivWithin f (Set.Icc a b) a) (f b)
+      (derivWithin f (Set.Icc a b) b)).eval x =
+        iteratedDerivWithin 4 f (Set.Icc a b) ξ / 24 * ((x - a) ^ 2 * (x - b) ^ 2) := by
+  rcases eq_or_ne a b with rfl | hab
+  · obtain rfl : x = a := by simpa using hx
+    exact ⟨x, hx, by simp⟩
+  have h4 : ∑ i ∈ (univ : Finset (Fin 2)), (![2, 2] : Fin 2 → ℕ) i = 4 := by
+    simp [Fin.sum_univ_two]
+  obtain ⟨ξ, hξ, h⟩ := exists_sub_eval_eq_hermite (s := univ) (v := ![a, b])
+    (p := hermiteCubic a b (f a) (derivWithin f (Set.Icc a b) a) (f b)
+      (derivWithin f (Set.Icc a b) b))
+    (by simpa [Set.InjOn, Fin.forall_fin_two] using ⟨hab, hab.symm⟩) ![2, 2]
+    (by simp [Fin.forall_fin_two, hx.1.trans hx.2]) (by rwa [h4])
+    (by rw [h4]; exact degree_hermiteCubic_lt) (fun i _ k hk => by
+      fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero,
+        Matrix.cons_val_one] at hk ⊢ <;> interval_cases k <;>
+        simp [iteratedDerivWithin_one, eval_hermiteCubic_right hab,
+          eval_derivative_hermiteCubic_right hab]) hx
+  refine ⟨ξ, hξ, ?_⟩
+  rw [h, h4]
+  norm_num [Fin.prod_univ_two, Nat.factorial]
+
+/-- **The uniform error bound of cubic Hermite interpolation.** If `f` is four times continuously
+differentiable on `[a, b]` with `|f⁽⁴⁾| ≤ M` there, then its cubic Hermite interpolant `p` at `a`
+and `b` satisfies `|f x - p x| ≤ M (b - a) ^ 4 / 384` for every `x ∈ [a, b]`. -/
+theorem abs_sub_eval_hermiteCubic_le {a b : ℝ} {f : ℝ → ℝ}
+    (hf : ContDiffOn ℝ 4 f (Set.Icc a b)) {M : ℝ}
+    (hM : ∀ y ∈ Set.Icc a b, |iteratedDerivWithin 4 f (Set.Icc a b) y| ≤ M) {x : ℝ}
+    (hx : x ∈ Set.Icc a b) :
+    |f x - (hermiteCubic a b (f a) (derivWithin f (Set.Icc a b) a) (f b)
+      (derivWithin f (Set.Icc a b) b)).eval x| ≤ M * (b - a) ^ 4 / 384 := by
+  obtain ⟨ξ, hξ, h⟩ := exists_sub_eval_hermiteCubic_eq hf hx
+  -- On `[a, b]`, `0 ≤ (x - a) (b - x) ≤ (b - a)² / 4`.
+  have h₀ : 0 ≤ (x - a) * (b - x) := mul_nonneg (sub_nonneg.2 hx.1) (sub_nonneg.2 hx.2)
+  have h₁ : (x - a) * (b - x) ≤ (b - a) ^ 2 / 4 := by nlinarith [sq_nonneg (2 * x - a - b)]
+  have h₂ : (x - a) ^ 2 * (x - b) ^ 2 ≤ (b - a) ^ 4 / 16 := by
+    nlinarith [pow_le_pow_left₀ h₀ h₁ 2]
+  rw [h, abs_mul, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (x - a) ^ 2 * (x - b) ^ 2),
+    abs_of_pos (by norm_num : (0 : ℝ) < 24)]
+  have hξM := hM ξ hξ
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans hξM
+  calc |iteratedDerivWithin 4 f (Set.Icc a b) ξ| / 24 * ((x - a) ^ 2 * (x - b) ^ 2)
+      ≤ M / 24 * ((b - a) ^ 4 / 16) := by gcongr
+    _ = M * (b - a) ^ 4 / 384 := by ring
 
 end TauCeti
