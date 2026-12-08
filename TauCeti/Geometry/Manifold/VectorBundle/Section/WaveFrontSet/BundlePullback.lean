@@ -595,12 +595,27 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
   [∀ z, IsTopologicalAddGroup (W z)] [∀ z, ContinuousSMul ℝ (W z)]
   [FiberBundle F W] [VectorBundle ℝ F W] [ContMDiffVectorBundle ∞ F W K]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [LindelofSpace X]
+  [MeasurableSpace E] [BorelSpace E] in
+/-- If the wave front set of a distributional section `T` of `W` meets neither the normal set of
+`g` nor that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`, so
+that `f^* (g^* T)` is defined. This is the bundle form of
+`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_pullback`. -/
+theorem comp_mfderiv_ne_zero_of_comp_bundlePullback (g : C^∞⟮J, Y; K, Z⟯)
+    {T : BundleDistribution K Z F W}
+    (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
+    (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
+      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
+    ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0 :=
+  fun p hp ↦ comp_mfderiv_ne_zero_of_comp g f hgf p (waveFrontSet_bundlePullback_subset g hg hp)
+
 /-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4, for distributional sections of a
 vector bundle). Let `f : X → Y` and `g : Y → Z` be smooth maps and `T` a distributional section of
 a vector bundle `W` over `Z`. If the wave front set of `T` meets neither the normal set of `g` nor
 that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`
-(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp`), so that `f^* (g^* T)` is defined,
-and
+(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_bundlePullback`), so that
+`f^* (g^* T)` is defined, and
 
 `(g ∘ f)^* T = f^* (g^* T)`,
 
@@ -614,11 +629,9 @@ theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution 
     T.bundlePullback (g.comp f) hgf =
       mapCLM (V := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ W))
         (W := (ContinuousMap.ofClass (g.comp f)) *ᵖ W) (Pullback.contMDiff_compEquiv g f)
-        ((T.bundlePullback g hg).bundlePullback f fun p hp ↦
-          comp_mfderiv_ne_zero_of_comp g f hgf p (waveFrontSet_bundlePullback_subset g hg hp)) := by
-  have hf : ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
-      p.snd ∘L mfderiv I J f x ≠ 0 :=
-    fun p hp ↦ comp_mfderiv_ne_zero_of_comp g f hgf p (waveFrontSet_bundlePullback_subset g hg hp)
+        ((T.bundlePullback g hg).bundlePullback f
+          (comp_mfderiv_ne_zero_of_comp_bundlePullback f g hg hgf)) := by
+  have hf := comp_mfderiv_ne_zero_of_comp_bundlePullback f g hg hgf
   refine ((eq_bundlePullback_iff (g.comp f) hgf).2 fun ε hε ↦ ?_).symm
   -- The contraction `⟨T, ε⟩` satisfies the hypotheses of the composition of scalar pullbacks.
   have hg' : ∀ p ∈ BundleTest.waveFrontSet K (mapCLM hε T), ∀ y, g y = p.proj →
