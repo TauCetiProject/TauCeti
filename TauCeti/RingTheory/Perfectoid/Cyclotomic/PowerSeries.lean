@@ -64,15 +64,27 @@ namespace PreTilt.IsPrimitiveRootSystem
 variable {A : Type*} [CommRing A] {p : ℕ} [hp : Fact p.Prime] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {ε : PreTilt A p}
 
+/-- The untilt of `ε - 1` is divisible by `p`, as `ε♯ = 1` and untilting is additive modulo `p`. -/
+private theorem natCast_dvd_untilt_sub_one (h : IsPrimitiveRootSystem ε) :
+    (p : A) ∣ (ε - 1).untilt := by
+  rw [← mem_span_singleton, ← Quotient.eq_zero_iff_mem, mk_untilt_eq_coeff_zero, map_sub, map_one,
+    ← mk_untilt_eq_coeff_zero, h.untilt_eq_one, map_one, sub_self]
+
+omit [IsAdicComplete (span {(p : A)}) A] in
+/-- `μ(x)` lies in the ideal `(p, μ(x))` of `A_inf`. -/
+private theorem mu_mem_span_natCast_mu (x : PreTilt A p) :
+    mu p x ∈ span {(p : WittVector p (PreTilt A p)), mu p x} :=
+  subset_span (by simp)
+
 /-- For a primitive root system `ε`, the tilt is complete for `ε ^ (1 / p ^ j) - 1`: the
 `p ^ j`-th power of this element is `ε - 1`, whose untilt is divisible by `p`. -/
 theorem isAdicComplete_span_iterate_frobeniusEquiv_symm_sub_one (h : IsPrimitiveRootSystem ε)
     (j : ℕ) :
     IsAdicComplete (span {(frobeniusEquiv (PreTilt A p) p).symm^[j] ε - 1}) (PreTilt A p) := by
+  -- The `p ^ j`-th power of `ε ^ (1 / p ^ j) - 1` is `ε - 1`.
   refine isAdicComplete_span_singleton_of_dvd_untilt_pow (n := p ^ j) ?_
-  rw [← map_pow, sub_pow_char_pow, iterate_frobeniusEquiv_symm_pow_p_pow, one_pow,
-    ← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, mk_untilt_eq_coeff_zero,
-    map_sub, map_one, ← mk_untilt_eq_coeff_zero, h.untilt_eq_one, map_one, sub_self]
+  rw [← map_pow, sub_pow_char_pow, iterate_frobeniusEquiv_symm_pow_p_pow, one_pow]
+  exact h.natCast_dvd_untilt_sub_one
 
 /-- For a primitive root system `ε`, `A_inf = W(A♭)` is complete for the ideal
 `(p, [ε ^ (1 / p ^ j)] - 1)`. -/
@@ -91,9 +103,7 @@ theorem existsUnique_ringHom_apply_X_eq_mu (h : IsPrimitiveRootSystem ε) (j : �
     ∃! ψ : ℤ_[p]⟦X⟧ →+* WittVector p (PreTilt A p),
       ψ X = mu p ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε) := by
   have := h.isAdicComplete_span_natCast_mu j
-  have ha : mu p ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε) ∈
-      span {(p : WittVector p (PreTilt A p)), mu p ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε)} :=
-    subset_span (by simp)
+  have ha := mu_mem_span_natCast_mu ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε)
   let φ : ℤ_[p] →+* WittVector p (PreTilt A p) :=
     (WittVector.map (ZMod.castHom dvd_rfl _)).comp (WittVector.equiv p).symm.toRingHom
   refine ⟨adicEval₂Hom φ _ ha, adicEval₂Hom_X _ _ _, fun ψ hψ ↦ eq_adicEval₂Hom _ _ ha ?_ hψ⟩
@@ -109,9 +119,7 @@ theorem faithfullyFlat_of_apply_X_eq_mu [IsDomain A] (h : IsPrimitiveRootSystem 
     ψ.FaithfullyFlat := by
   have := h.isAdicComplete_span_iterate_frobeniusEquiv_symm_sub_one j
   have := h.isAdicComplete_span_natCast_mu j
-  have ha : mu p ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε) ∈
-      span {(p : WittVector p (PreTilt A p)), mu p ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε)} :=
-    subset_span (by simp)
+  have ha := mu_mem_span_natCast_mu ((frobeniusEquiv (PreTilt A p) p).symm^[j] ε)
   rw [eq_adicEval₂Hom (ψ.comp C) _ ha rfl hψ, TauCeti.WittVector.faithfullyFlat_adicEval₂Hom_iff _
     _ _ PadicInt.maximalIdeal_eq_span_p, coeff_zero_mu]
   refine ⟨IsLeftRegular.isSMulRegular (isRegular_iff_ne_zero.mpr ?_).left,

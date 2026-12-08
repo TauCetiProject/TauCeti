@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.PowerSeries.Ideal
 Let `R` be a commutative ring and `π ∈ R` an element generating a maximal ideal, for instance a
 uniformizer of a discrete valuation ring such as `ℤ_p` or the Witt vectors `W(k)` of a perfect
 field. Reducing coefficients modulo `π` identifies `R⟦X⟧ ⧸ (C π)` with `(R ⧸ (π))⟦X⟧`
-(`PowerSeries.quotientSpanCEquiv`), a power series ring over a field, hence a discrete valuation
+(`PowerSeries.quotientMapCEquiv`), a power series ring over a field, hence a discrete valuation
 ring with uniformizer `X`. Over it a module is flat exactly when `X` acts injectively
 (`PowerSeries.flat_quotient_span_C_iff`).
 
@@ -57,19 +57,22 @@ it is flat exactly when `X` acts on it injectively. -/
 theorem flat_quotient_span_C_iff (hπ : (span {π}).IsMaximal) {N : Type*} [AddCommGroup N]
     [Module (R⟦X⟧ ⧸ span {C π}) N] :
     Flat (R⟦X⟧ ⧸ span {C π}) N ↔ IsSMulRegular N (Ideal.Quotient.mk (span {C π}) X) := by
+  -- `(C π) = (π).map C`, so `R⟦X⟧ ⧸ (C π) ≅ (R ⧸ (π))⟦X⟧`.
+  have hfg : (span {π}).FG := Submodule.fg_span_singleton π
+  let e := (quotEquivOfEq (by rw [map_span, Set.image_singleton])).trans
+    (quotientMapCEquiv (span {π}) hfg)
+  have he : e.symm X = Ideal.Quotient.mk (span {C π}) X := by simp [e]
   let : Field (R ⧸ span {π}) := Quotient.field _
-  set e := quotientSpanCEquiv π
   have : IsDomain (R⟦X⟧ ⧸ span {C π}) := e.toMulEquiv.isDomain
   have : IsPrincipalIdealRing (R⟦X⟧ ⧸ span {C π}) :=
     .of_surjective e.symm.toRingHom e.symm.surjective
   refine ⟨fun _ ↦ Flat.isSMulRegular_of_isRegular (isRegular_iff_ne_zero.mpr ?_), fun h ↦ ?_⟩
-  · rw [← quotientSpanCEquiv_symm_X]
+  · rw [← he]
     exact (map_ne_zero_iff _ e.symm.injective).mpr X_ne_zero
   -- A nonzero element of `(R ⧸ (π))⟦X⟧` is a power of `X` times a unit.
   have : IsTorsionFree (R⟦X⟧ ⧸ span {C π}) N := ⟨fun r hr ↦ by
     have hr0 : e r ≠ 0 := by simpa using hr.ne_zero
-    rw [← e.symm_apply_apply r, ← X_pow_order_mul_divXPowOrder (f := e r), map_mul, map_pow,
-      quotientSpanCEquiv_symm_X]
+    rw [← e.symm_apply_apply r, ← X_pow_order_mul_divXPowOrder (f := e r), map_mul, map_pow, he]
     refine (h.pow _).mul (IsUnit.isSMulRegular _ (IsUnit.map _ ?_))
     rw [isUnit_iff_constantCoeff, isUnit_iff_ne_zero, ne_eq, constantCoeff_divXPowOrder_eq_zero_iff]
     exact hr0⟩
