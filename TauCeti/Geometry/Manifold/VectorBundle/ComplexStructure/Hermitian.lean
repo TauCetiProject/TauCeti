@@ -8,9 +8,8 @@ module
 public import TauCeti.Topology.VectorBundle.Complex.Hermitian
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 
 /-!
 # Smoothness of the Hermitian fibre metric of the complex bundle of a complex structure
@@ -33,11 +32,12 @@ complex structure, `J.Fiber` is the bundle `f^*(TN, J)` on which the linearized 
 
 ## The argument
 
-The metric is the pullback, along the identification `J.fiberEquiv` of `J.Fiber` with `V`, of the
-average `(g + J^* g) / 2` of the inner product `g` of `V` and its pullback along `J`. Both
-pullbacks are pullbacks of a `C^n` bilinear field along a `C^n` field of linear maps
-(`ContMDiffAt.bilinearComp_bundle`), the identification being `C^n` when `J` is
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffAt_hom_fiberEquiv`).
+The metric is the Hermitian average
+(`Bundle.ContMDiffRiemannianMetric.hermitianAverage`) of the pullback
+(`Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv`) of the inner product of `V` along the
+identification `J.fiberEquiv` of `J.Fiber` with `V`, which is `C^n` when `J` is
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffAt_hom_fiberEquiv`): multiplication by `i`
+on `J.Fiber` is `J` on `V`, so this average is `(g + J^* g) / 2`.
 
 ## Main results
 
@@ -74,20 +74,22 @@ theorem isContMDiffRiemannianBundle_fiber [IsContMDiffRiemannianBundle IB n F V]
     letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
     IsContMDiffRiemannianBundle IB n G J.Fiber := by
   let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
-  let : ∀ b, IsNormableSpace ℝ (J.Fiber b) := fun b ↦ (J.fiberEquiv b).isNormableSpace
-  refine ⟨⟨J.riemannianMetric.inner, fun b₀ ↦ ?_,
+  have hfib : ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun b ↦ J.Fiber b →L[ℝ] V b) b
+        (J.fiberEquiv b : J.Fiber b →L[ℝ] V b)) :=
+    fun _ ↦ J.contMDiffAt_hom_fiberEquiv G hJ.contMDiffAt
+  -- The Hermitian average of the inner product of `V`, pulled back to `J.Fiber`.
+  let g := ((_root_.Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace IB n F V)
+    |>.pullbackBundleEquiv J.fiberEquiv hfib).hermitianAverage
+  have hg : g.inner = J.riemannianMetric.inner := by
+    funext b
+    ext u v
+    rw [Bundle.ContMDiffRiemannianMetric.hermitianAverage_inner,
+      Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv_inner,
+      Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv_inner, fiberEquiv_I_smul,
+      fiberEquiv_I_smul, Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
+      Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace_inner, riemannianMetric_inner_apply]
+  exact ⟨⟨J.riemannianMetric.inner, hg ▸ g.contMDiff,
     fun b u v ↦ (J.inner_def b u v).trans (J.riemannianMetric_inner_apply b u v).symm⟩⟩
-  -- The average `(g + J^* g) / 2` of the inner product `g` of `V`, pulled back to `J.Fiber`.
-  have hg : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n (fun b ↦ TotalSpace.mk'
-      (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (innerSL ℝ)) b₀ :=
-    IsContMDiffRiemannianBundle.contMDiff_innerSL b₀
-  have hβ := ((hg.add_section (hg.bilinearComp_bundle (hJ b₀))).const_smul_section
-    (a := (2⁻¹ : ℝ))).bilinearComp_bundle (J.contMDiffAt_hom_fiberEquiv G (hJ b₀))
-  refine hβ.congr_of_eventuallyEq (Filter.Eventually.of_forall fun b ↦
-    congrArg (TotalSpace.mk' (G →L[ℝ] G →L[ℝ] ℝ) b) ?_)
-  ext u v
-  simp only [riemannianMetric_inner_apply, ContinuousLinearMap.bilinearComp_apply, Pi.smul_apply,
-    Pi.add_apply, smul_apply, add_apply, smul_eq_mul, ContinuousLinearEquiv.coe_coe]
-  rw [innerSL_apply_apply, innerSL_apply_apply]
 
 end TauCeti.Bundle.ContinuousComplexStructure

@@ -42,6 +42,13 @@ of `V` at `b₀`, `A b = (1 - J' b ∘ J' b₀) / 2` is the complex linear part 
 (`TauCeti.Bundle.ContinuousComplexStructure.inCoordinates_riemannianMetric_inner`). Its regularity
 on a manifold is in `TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Hermitian`.
 
+On a manifold, the same average of a `C^n` metric is
+`Bundle.ContMDiffRiemannianMetric.hermitianAverage` (an instance of
+`Bundle.ContMDiffRiemannianMetric.pullbackAverage`), through which the regularity is proved. Those
+constructions take a `C^n` metric and a `C^n` field of automorphisms, so they cannot define the
+metric here, where `V` and `J` are only continuous and the metric is needed as a
+`RiemannianBundle` instance.
+
 ## Main definitions
 
 * `TauCeti.Bundle.ContinuousComplexStructure.riemannianMetric`: the average
@@ -264,10 +271,12 @@ theorem isContinuousRiemannianBundle_fiber [IsContinuousRiemannianBundle F V] :
   -- Pulling a bilinear form back along a linear map is jointly continuous in the two.
   have hPF : Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦
       p.1.bilinearComp p.2 p.2 :=
-    (ContinuousLinearMap.contDiff_precomp_comp (n := 0)).continuous
+    (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
+      contDiffOn_snd)).continuous
   have hPG : Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (G →L[ℝ] F) ↦
       p.1.bilinearComp p.2 p.2 :=
-    (ContinuousLinearMap.contDiff_precomp_comp (n := 0)).continuous
+    (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
+      contDiffOn_snd)).continuous
   clear_value gc
   have hJg : ContinuousAt (fun b ↦ (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b)) b₀ :=
     ContinuousAt.comp' (g := fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦ p.1.bilinearComp p.2 p.2)
