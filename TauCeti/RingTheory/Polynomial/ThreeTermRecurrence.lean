@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
@@ -38,6 +39,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   degree `n` (the degree statement over a nontrivial ring).
 * `Polynomial.map_monicThreeTerm`: the recurrence polynomials commute with ring homomorphisms
   applied to the coefficients.
+* `Polynomial.monicThreeTerm_congr`: `p_n` depends only on `α₀, …, α_{n-1}` and
+  `β₁, …, β_{n-1}`.
 * `Polynomial.eval_monicThreeTerm_add_two`, `Polynomial.aeval_monicThreeTerm_add_two`: the scalar
   recurrence satisfied by the values `p_n(x)`.
 * `Polynomial.corecursive_succ_eq_monicThreeTerm`: the corecursive polynomials are the shifted
@@ -54,6 +57,9 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
 * `TauCeti.charpoly_jacobiMatrix`: the characteristic polynomial of `J_n` is the recurrence
   polynomial `p_n` with `α_k = b_k` and `β_k = a_{k-1} c_k`.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
+* `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
+  `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
+  eigenvector of `J_{n+1}` is determined by its first coordinate.
 * `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_U` and
   `Polynomial.monicThreeTerm_natCast_eq_map_hermite`: the constant recurrence `α = 0`,
   `β = 1/4` gives the rescaled Chebyshev polynomials of the second kind `2^{-n} U_n`, and `α = 0`,
@@ -169,6 +175,18 @@ theorem eval_monicThreeTerm_add_two (x : R) (n : ℕ) :
       (x - α (n + 1)) * (monicThreeTerm α β (n + 1)).eval x -
         β (n + 1) * (monicThreeTerm α β n).eval x := by
   simp
+
+variable {α β} in
+/-- The recurrence polynomial `p_n` depends only on `α₀, …, α_{n-1}` and `β₁, …, β_{n-1}`. -/
+theorem monicThreeTerm_congr {α' β' : ℕ → R} {n : ℕ} (hα : ∀ k < n, α k = α' k)
+    (hβ : ∀ k, 0 < k → k < n → β k = β' k) : monicThreeTerm α β n = monicThreeTerm α' β' n := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp [hα 0 one_pos]
+  | more n ih₀ ih₁ =>
+    rw [monicThreeTerm_add_two, monicThreeTerm_add_two, hα (n + 1) (by omega),
+      hβ (n + 1) (by omega) (by omega), ih₀ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦
+        hβ k hk (by omega), ih₁ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦ hβ k hk (by omega)]
 
 /-! ## Corecursive and associated polynomials -/
 
@@ -431,5 +449,52 @@ theorem charpoly_jacobiMatrix (n : ℕ) :
   | more n ih₀ ih₁ =>
     rw [det_jacobiMatrix_add_two, ih₀, ih₁, monicThreeTerm_add_two]
     simp
+
+/-! ### Eigenvectors of Jacobi matrices -/
+
+section Eigenvector
+
+open scoped Matrix
+
+variable {R : Type*} [CommRing R] (a b c : ℕ → R)
+
+/-- Subtracting `μ` from a Jacobi matrix subtracts it from the diagonal. -/
+theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
+    jacobiMatrix a b c n - μ • (1 : Matrix (Fin n) (Fin n) R) =
+      jacobiMatrix a (fun k ↦ b k - μ) c n := by
+  ext i j
+  rw [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, jacobiMatrix_apply,
+    jacobiMatrix_apply]
+  by_cases h : i = j
+  · subst h
+    simp
+  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
+    simp [h, h']
+
+variable [IsDomain R]
+
+/-- **An eigenvector of a Jacobi matrix is determined by its first coordinate.** If the entries
+`a₀, …, a_{n-1}` above the diagonal of `J_{n+1}` do not vanish, a vector `v` with
+`J_{n+1} v = 0` and `v₀ = 0` is zero: the rows `0, …, n - 1` of `J_{n+1}`, restricted to the
+coordinates `1, …, n`, form a lower triangular matrix with diagonal `a₀, …, a_{n-1}`. -/
+theorem eq_zero_of_jacobiMatrix_mulVec_eq_zero {n : ℕ} (ha : ∀ i < n, a i ≠ 0)
+    {v : Fin (n + 1) → R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = 0) (h₀ : v 0 = 0) : v = 0 := by
+  set S : Matrix (Fin n) (Fin n) R :=
+    (jacobiMatrix a b c (n + 1)).submatrix Fin.castSucc Fin.succ with hS
+  have hlow : S.IsLowerTriangular := fun i j hij ↦ by
+    have hij : i < j := OrderDual.toDual_lt_toDual.1 hij
+    rw [hS, Matrix.submatrix_apply, jacobiMatrix_apply_eq_zero _ _ _
+      (Or.inl (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))]
+  have hdet : S.det ≠ 0 := by
+    rw [Matrix.det_of_isLowerTriangular S hlow, prod_ne_zero_iff]
+    intro i _
+    rw [hS, Matrix.submatrix_apply, jacobiMatrix_apply_superdiag _ _ _ (by simp)]
+    exact ha i i.isLt
+  have hSv : S *ᵥ (v ∘ Fin.succ) = 0 := funext fun i ↦ by
+    simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, h₀, hS] using congrFun hv i.castSucc
+  have h := Matrix.eq_zero_of_mulVec_eq_zero hdet hSv
+  exact funext fun i ↦ Fin.cases h₀ (fun j ↦ congrFun h j) i
+
+end Eigenvector
 
 end TauCeti
