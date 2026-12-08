@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 
 /-!
 # Banach-valued Sobolev spaces of arbitrary order
@@ -42,6 +44,19 @@ the iterated weak derivative of its value along `v`
 derivatives along words in a basis of `E` are assembled into a field of multilinear maps, which is
 then shown to be the weak derivative of the previous highest field.
 
+Forgetting the derivatives of order above `n` maps the graph of order `k ≥ n` to the graph of
+order `n` (`TauCeti.sobolevGraphToOrderL`). Evaluating the highest field of that image at
+`v : Fin n → E` gives the weak iterated line derivative along `v` as a continuous linear map on the
+graph (`TauCeti.sobolevGraphIteratedLineDerivL`); it is the unique `Lᵖ` weak derivative and does not
+depend on the order of the directions. For a basis `b` of `E` indexed by a linearly ordered finite
+type, the weak partial derivatives `∂ᵅu`, `|α| ≤ k`, indexed by nondecreasing words in `b` so that
+each multi-index occurs once, form the coordinate map `TauCeti.sobolevGraphCoordinatesL`. The sum
+of their `Lᵖ` norms is equivalent to the graph norm, and the coordinate map has closed range in
+the finite product of copies of `Lᵖ(Ω; X)`. The bound of the graph norm by the coordinates rests on
+the control of a field of multilinear maps by its values on basis words
+(`ContinuousMultilinearMap.eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis`) and on the symmetry of
+weak derivatives.
+
 ## Main declarations
 
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
@@ -53,6 +68,19 @@ then shown to be the weak derivative of the previous highest field.
 * `TauCeti.sobolevGraph_value_injective`: an element of the graph is determined by its value.
 * `TauCeti.memWkp_iff_existsUnique_sobolevGraph_value_eq`: the graph realizes exactly the functions
   in `W^{k,p}(Ω; X)`.
+* `TauCeti.sobolevGraphToOrderL`: the map from the graph of order `k` to the graph of order
+  `n ≤ k`, with `TauCeti.norm_sq_eq_norm_sobolevGraphToOrderL_sq_add_norm_highest_sq`.
+* `TauCeti.norm_sobolevGraph_zero_highest`, `TauCeti.SobolevGraphStage.norm_next_highest_apply`:
+  the norm of the highest field at order zero and of the stage adjoining a weak derivative.
+* `TauCeti.sobolevGraphIteratedLineDerivL`, `TauCeti.sobolevGraphIteratedLineDerivL_apply_eq_iff`,
+  `TauCeti.sobolevGraphIteratedLineDerivL_comp_perm`: the weak iterated line derivative maps, their
+  characterization and their symmetry.
+* `TauCeti.norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL`: the graph norm is bounded
+  by the weak derivatives along all words in a basis.
+* `TauCeti.sobolevGraphCoordinatesL`, `TauCeti.norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply`,
+  `TauCeti.sum_norm_sobolevGraphCoordinatesL_apply_le`,
+  `TauCeti.isClosed_range_sobolevGraphCoordinatesL`: the weak partial derivatives in the coordinates
+  of a basis, the equivalence of their norm with the graph norm, and the closedness of their range.
 
 ## Implementation notes
 
@@ -60,7 +88,10 @@ As for the scalar `TauCeti.Wkp`, the stages are bundled in a structure so that t
 change the carrier type. `TauCeti.SobolevGraphStage.base` and `TauCeti.SobolevGraphStage.next` are
 reducible, so the carrier of `(sobolevGraph μ Ω p X k).next` is literally a `TauCeti.WeakDerivStep`
 and its API applies. The body of the recursion `TauCeti.sobolevGraph` is not exposed; use
-`TauCeti.sobolevGraph_zero` and `TauCeti.sobolevGraph_succ` to unfold it.
+`TauCeti.sobolevGraph_zero` and `TauCeti.sobolevGraph_succ` to unfold it. In particular, other
+files pass to lower orders through `TauCeti.sobolevGraphToOrderL`, which is defined here, where
+the carrier of the graph of order `k + 1` is the `TauCeti.WeakDerivStep` over the graph of order
+`k`.
 
 ## References
 
@@ -220,6 +251,15 @@ theorem SobolevGraphStage.next_highest_apply_ae (S : SobolevGraphStage μ Ω p X
   refine (congrArg (· v) hx).trans ?_
   rw [WeakDerivStep.weakFDerivL_apply]
   exact continuousMultilinearCurryLeftEquiv_symm_apply _ v
+
+/-- The highest field of the next stage has the norm of the adjoined weak derivative: uncurrying
+is an isometry. -/
+theorem SobolevGraphStage.norm_next_highest_apply (S : SobolevGraphStage μ Ω p X n)
+    (u : S.next.Carrier) :
+    ‖S.next.highest u‖ = ‖WeakDerivStep.weakFDeriv S.highest u‖ :=
+  (ContinuousLinearMap.norm_compLp_of_isometry
+    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm.isometry) _).trans
+    (congrArg norm (WeakDerivStep.weakFDerivL_apply _ u))
 
 end Graph
 
@@ -409,5 +449,366 @@ theorem memWkp_iff_existsUnique_sobolevGraph_value_eq [BorelSpace E] {k : ℕ}
   exact ⟨u, hu, fun w hw => sobolevGraph_value_injective k (hw.trans hu.symm)⟩
 
 end Characterization
+
+/-! ### Lower orders and coordinate derivatives -/
+
+section Coordinates
+
+variable [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] [CompleteSpace X] {m n k : ℕ}
+
+/-- Forgetting the weak derivatives of order above `n` maps the graph of order `k ≥ n` to the
+graph of order `n`. -/
+def sobolevGraphToOrderL (h : n ≤ k) :
+    (sobolevGraph μ Ω p X k).Carrier →L[ℝ] (sobolevGraph μ Ω p X n).Carrier :=
+  Nat.leRec (motive := fun k _ =>
+      (sobolevGraph μ Ω p X k).Carrier →L[ℝ] (sobolevGraph μ Ω p X n).Carrier)
+    (ContinuousLinearMap.id ℝ _)
+    (fun k _ L => L.comp (WeakDerivStep.prevL (sobolevGraph μ Ω p X k).highest)) h
+
+/-- Forgetting no derivatives is the identity. -/
+@[simp]
+theorem sobolevGraphToOrderL_self (n : ℕ) (u : (sobolevGraph μ Ω p X n).Carrier) :
+    sobolevGraphToOrderL (le_refl n) u = u := by
+  rw [sobolevGraphToOrderL, Nat.leRec_self, ContinuousLinearMap.id_apply]
+
+/-- One step down, from order `k + 1` to order `k`, forgets the adjoined weak derivative. -/
+private theorem sobolevGraphToOrderL_le_succ_apply
+    (u : (sobolevGraph μ Ω p X (k + 1)).Carrier) :
+    sobolevGraphToOrderL k.le_succ u =
+      WeakDerivStep.prev (sobolevGraph μ Ω p X k).highest u := by
+  rw [sobolevGraphToOrderL, Nat.leRec_succ']
+  -- In this file `sobolevGraph μ Ω p X (k + 1)` unfolds to `(sobolevGraph μ Ω p X k).next`, whose
+  -- carrier is a `WeakDerivStep`; there `id ∘ prevL` is applied by definition. The statement uses
+  -- the same unfolding, so it typechecks only where the body of `sobolevGraph` is visible.
+  exact WeakDerivStep.prevL_apply _ u
+
+private theorem sobolevGraphToOrderL_succ_apply (h : n ≤ k)
+    (u : (sobolevGraph μ Ω p X (k + 1)).Carrier) :
+    sobolevGraphToOrderL (h.trans k.le_succ) u =
+      sobolevGraphToOrderL h (sobolevGraphToOrderL k.le_succ u) := by
+  rw [sobolevGraphToOrderL_le_succ_apply, sobolevGraphToOrderL, Nat.leRec_succ _ _ h]
+  -- As above, the composite with `prevL` on the `WeakDerivStep` carrier is applied by definition.
+  exact congrArg _ (WeakDerivStep.prevL_apply _ u)
+
+/-- Forgetting derivatives in two stages is forgetting them at once. -/
+@[simp]
+theorem sobolevGraphToOrderL_toOrderL (hmn : m ≤ n) (hnk : n ≤ k)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    sobolevGraphToOrderL hmn (sobolevGraphToOrderL hnk u) =
+      sobolevGraphToOrderL (hmn.trans hnk) u := by
+  induction k, hnk using Nat.le_induction with
+  | base => rw [sobolevGraphToOrderL_self]
+  | succ k hnk ih =>
+    rw [sobolevGraphToOrderL_succ_apply hnk, ih, ← sobolevGraphToOrderL_succ_apply]
+
+/-- Forgetting derivatives does not change the underlying function. -/
+@[simp]
+theorem sobolevGraph_value_toOrderL (h : n ≤ k) (u : (sobolevGraph μ Ω p X k).Carrier) :
+    (sobolevGraph μ Ω p X n).value (sobolevGraphToOrderL h u) =
+      (sobolevGraph μ Ω p X k).value u := by
+  induction k, h using Nat.le_induction with
+  | base => rw [sobolevGraphToOrderL_self]
+  | succ k h ih =>
+    rw [sobolevGraphToOrderL_succ_apply h, ih, sobolevGraphToOrderL_le_succ_apply]
+    exact ((sobolevGraph μ Ω p X k).next_value_apply u).symm
+
+/-- Forgetting derivatives does not increase the graph norm. -/
+theorem norm_sobolevGraphToOrderL_apply_le (h : n ≤ k) (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ‖sobolevGraphToOrderL h u‖ ≤ ‖u‖ := by
+  induction k, h using Nat.le_induction with
+  | base => rw [sobolevGraphToOrderL_self]
+  | succ k h ih =>
+    rw [sobolevGraphToOrderL_succ_apply h]
+    refine (ih _).trans ?_
+    rw [sobolevGraphToOrderL_le_succ_apply]
+    exact WeakDerivStep.norm_prev_le _ u
+
+/-- The highest field of the graph of order `k + 1` has the norm of the adjoined weak derivative. -/
+private theorem norm_sobolevGraph_succ_highest (u : (sobolevGraph μ Ω p X (k + 1)).Carrier) :
+    ‖(sobolevGraph μ Ω p X (k + 1)).highest u‖ =
+      ‖WeakDerivStep.weakFDeriv (sobolevGraph μ Ω p X k).highest u‖ :=
+  -- In this file `sobolevGraph μ Ω p X (k + 1)` unfolds to `(sobolevGraph μ Ω p X k).next`, so the
+  -- stage lemma applies. (`rw [sobolevGraph_succ]` is not possible here: `u` depends on the graph,
+  -- and the statement typechecks only where the body of `sobolevGraph` is visible, so it is
+  -- private; `TauCeti.SobolevGraphStage.norm_next_highest_apply` is the public form.)
+  (sobolevGraph μ Ω p X k).norm_next_highest_apply u
+
+/-- At order zero the highest field is the function itself, with the same norm. -/
+theorem norm_sobolevGraph_zero_highest (u : (sobolevGraph μ Ω p X 0).Carrier) :
+    ‖(sobolevGraph μ Ω p X 0).highest u‖ = ‖u‖ :=
+  -- In this file `sobolevGraph μ Ω p X 0` unfolds to `SobolevGraphStage.base`, whose highest field
+  -- is by definition the function viewed as a field of `0`-linear maps, through an isometry.
+  ContinuousLinearMap.norm_compLp_of_isometry
+    (continuousMultilinearCurryFin0 ℝ E X).symm.isometry u
+
+/-- The highest weak-derivative field has norm at most the graph norm. -/
+theorem norm_sobolevGraph_highest_apply_le (u : (sobolevGraph μ Ω p X n).Carrier) :
+    ‖(sobolevGraph μ Ω p X n).highest u‖ ≤ ‖u‖ := by
+  cases n with
+  | zero => exact (norm_sobolevGraph_zero_highest u).le
+  | succ k =>
+    rw [norm_sobolevGraph_succ_highest]
+    exact WeakDerivStep.norm_weakFDeriv_le _ u
+
+/-- **The graph norm of order `k + 1`**: the square of the norm is the square of the norm in the
+graph of order `k` plus the square of the `Lᵖ` norm of the highest weak-derivative field. -/
+theorem norm_sq_eq_norm_sobolevGraphToOrderL_sq_add_norm_highest_sq
+    (u : (sobolevGraph μ Ω p X (k + 1)).Carrier) :
+    ‖u‖ ^ 2 = ‖sobolevGraphToOrderL k.le_succ u‖ ^ 2 +
+      ‖(sobolevGraph μ Ω p X (k + 1)).highest u‖ ^ 2 := by
+  rw [sobolevGraphToOrderL_le_succ_apply, norm_sobolevGraph_succ_highest]
+  exact WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq _ u
+
+/-- The graph norm of order `k + 1` is at most the norm in the graph of order `k` plus the `Lᵖ`
+norm of the highest weak-derivative field. -/
+theorem norm_le_norm_sobolevGraphToOrderL_add_norm_highest
+    (u : (sobolevGraph μ Ω p X (k + 1)).Carrier) :
+    ‖u‖ ≤ ‖sobolevGraphToOrderL k.le_succ u‖ +
+      ‖(sobolevGraph μ Ω p X (k + 1)).highest u‖ := by
+  rw [sobolevGraphToOrderL_le_succ_apply, norm_sobolevGraph_succ_highest]
+  exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv _ u
+
+/-- The weak iterated line derivative along `v : Fin n → E` of an element of the graph of order
+`k ≥ n`: the highest field of its image in the graph of order `n`, evaluated at `v`. -/
+def sobolevGraphIteratedLineDerivL (h : n ≤ k) (v : Fin n → E) :
+    (sobolevGraph μ Ω p X k).Carrier →L[ℝ] Lp X p (μ.restrict Ω) :=
+  ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => E) X v).compLpL p (μ.restrict Ω)).comp
+    ((sobolevGraph μ Ω p X n).highest.comp (sobolevGraphToOrderL h))
+
+/-- The weak iterated line derivative along `v` is the highest field of the image in the graph of
+order `n`, evaluated at `v`, almost everywhere. -/
+theorem coeFn_sobolevGraphIteratedLineDerivL (h : n ≤ k) (v : Fin n → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    sobolevGraphIteratedLineDerivL h v u =ᵐ[μ.restrict Ω]
+      fun x => (sobolevGraph μ Ω p X n).highest (sobolevGraphToOrderL h u) x v :=
+  ContinuousLinearMap.coeFn_compLpL _ _
+
+/-- The weak iterated line derivative of a lower-order image is computed in the original graph. -/
+@[simp]
+theorem sobolevGraphIteratedLineDerivL_toOrderL (hmn : m ≤ n) (hnk : n ≤ k) (v : Fin m → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    sobolevGraphIteratedLineDerivL hmn v (sobolevGraphToOrderL hnk u) =
+      sobolevGraphIteratedLineDerivL (hmn.trans hnk) v u := by
+  simp only [sobolevGraphIteratedLineDerivL, ContinuousLinearMap.comp_apply,
+    sobolevGraphToOrderL_toOrderL]
+
+/-- On the graph of order `n`, the weak iterated line derivative of order `n` evaluates the highest
+field. -/
+theorem sobolevGraphIteratedLineDerivL_self (v : Fin n → E)
+    (u : (sobolevGraph μ Ω p X n).Carrier) :
+    sobolevGraphIteratedLineDerivL (le_refl n) v u =
+      (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => E) X v).compLpL p (μ.restrict Ω)
+        ((sobolevGraph μ Ω p X n).highest u) := by
+  rw [sobolevGraphIteratedLineDerivL, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, sobolevGraphToOrderL_self]
+
+/-- The weak iterated line derivative of order zero is the value. -/
+@[simp]
+theorem sobolevGraphIteratedLineDerivL_zero (h : 0 ≤ k) (v : Fin 0 → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    sobolevGraphIteratedLineDerivL h v u = (sobolevGraph μ Ω p X k).value u := by
+  rw [← sobolevGraph_value_toOrderL h u]
+  refine Lp.ext ((coeFn_sobolevGraphIteratedLineDerivL h v u).trans ?_)
+  -- In this file `sobolevGraph μ Ω p X 0` unfolds to `SobolevGraphStage.base`, whose value map is
+  -- the identity.
+  exact SobolevGraphStage.base_highest_apply_ae (sobolevGraphToOrderL h u) v
+
+/-- The weak iterated line derivative along `v` has `Lᵖ` norm at most `∏ i, ‖v i‖` times the graph
+norm. -/
+theorem norm_sobolevGraphIteratedLineDerivL_apply_le (h : n ≤ k) (v : Fin n → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ‖sobolevGraphIteratedLineDerivL h v u‖ ≤ (∏ i, ‖v i‖) * ‖u‖ := by
+  set H := (sobolevGraph μ Ω p X n).highest (sobolevGraphToOrderL h u)
+  calc ‖sobolevGraphIteratedLineDerivL h v u‖ ≤ (∏ i, ‖v i‖) * ‖H‖ := by
+        refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+        filter_upwards [coeFn_sobolevGraphIteratedLineDerivL h v u] with x hx
+        rw [hx, mul_comm]
+        exact (H x).le_opNorm v
+    _ ≤ (∏ i, ‖v i‖) * ‖u‖ := by
+        gcongr
+        exact (norm_sobolevGraph_highest_apply_le _).trans
+          (norm_sobolevGraphToOrderL_apply_le h u)
+
+/-- The highest field of the graph of order `n` is controlled by the weak iterated line derivatives
+of order `n` along all words in a basis `b`. -/
+private theorem norm_sobolevGraph_highest_le_pow_mul_sum {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ E) (u : (sobolevGraph μ Ω p X n).Carrier) :
+    ‖(sobolevGraph μ Ω p X n).highest u‖ ≤ ‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ ^ n *
+      ∑ w : Fin n → ι, ‖sobolevGraphIteratedLineDerivL (le_refl n) (b ∘ w) u‖ := by
+  simp only [sobolevGraphIteratedLineDerivL_self]
+  exact Lp.norm_le_pow_mul_sum_norm_compLpL_apply_basis _ b
+
+/-- **The graph norm is controlled by the weak coordinate derivatives.** For a basis `b` of `E`, the
+norm of an element `u` of the graph of order `k` is at most the sum over the orders `n ≤ k` of
+`‖b.equivFunL‖ ^ n` times the sum of the `Lᵖ` norms of the weak iterated line derivatives of `u`
+along all words of length `n` in `b`. -/
+theorem norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ E) (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ‖u‖ ≤ ∑ n : Fin (k + 1), ‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ ^ (n : ℕ) *
+      ∑ w : Fin n → ι, ‖sobolevGraphIteratedLineDerivL n.is_le (b ∘ w) u‖ := by
+  -- The last term, of order `k`, controls the highest field; the others come from order `k - 1`.
+  induction k with
+  | zero =>
+    rw [Fin.sum_univ_castSucc, Fin.sum_univ_zero, zero_add, ← norm_sobolevGraph_zero_highest]
+    exact norm_sobolevGraph_highest_le_pow_mul_sum b u
+  | succ k ih =>
+    rw [Fin.sum_univ_castSucc]
+    refine (norm_le_norm_sobolevGraphToOrderL_add_norm_highest u).trans
+      (add_le_add ?_ (norm_sobolevGraph_highest_le_pow_mul_sum b u))
+    refine (ih (sobolevGraphToOrderL k.le_succ u)).trans_eq (Finset.sum_congr rfl fun n _ => ?_)
+    simp only [sobolevGraphIteratedLineDerivL_toOrderL]
+    -- The order `Fin.castSucc n` is `n` by definition; `Fin.coe_castSucc` cannot rewrite it here,
+    -- since the order also appears in the type of the words.
+    rfl
+
+section Uniqueness
+
+variable [FiniteDimensional ℝ E]
+
+/-- The weak iterated line derivative map gives a weak iterated line derivative of the value. -/
+theorem hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL (h : n ≤ k) (v : Fin n → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    HasWeakIteratedLineDerivOn μ Ω ((sobolevGraph μ Ω p X k).value u)
+      (sobolevGraphIteratedLineDerivL h v u) v := by
+  have hw := hasWeakIteratedLineDerivOn_sobolevGraph_highest (sobolevGraphToOrderL h u) v
+  rw [sobolevGraph_value_toOrderL] at hw
+  exact hw.congr_ae_deriv (coeFn_sobolevGraphIteratedLineDerivL h v u).symm
+
+variable [BorelSpace E]
+
+/-- **Characterization of the weak iterated line derivative map.** Its value at `u` is the unique
+`g ∈ Lᵖ(Ω; X)` that is a weak iterated line derivative along `v` of the value of `u`. -/
+theorem sobolevGraphIteratedLineDerivL_apply_eq_iff (h : n ≤ k) (v : Fin n → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) (g : Lp X p (μ.restrict Ω)) :
+    sobolevGraphIteratedLineDerivL h v u = g ↔
+      HasWeakIteratedLineDerivOn μ Ω ((sobolevGraph μ Ω p X k).value u) g v := by
+  refine ⟨fun hg => hg ▸ hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u,
+    fun hg => Lp.ext ?_⟩
+  exact (hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u).ae_eq hg
+
+/-- **Symmetry of weak derivatives.** Reordering the directions does not change the weak iterated
+line derivative map. -/
+@[simp]
+theorem sobolevGraphIteratedLineDerivL_comp_perm (h : n ≤ k) (v : Fin n → E)
+    (σ : Equiv.Perm (Fin n)) :
+    sobolevGraphIteratedLineDerivL (μ := μ) (Ω := Ω) (p := p) (X := X) h (v ∘ σ) =
+      sobolevGraphIteratedLineDerivL h v := by
+  ext1 u
+  exact (sobolevGraphIteratedLineDerivL_apply_eq_iff h (v ∘ σ) u _).2
+    ((hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u).comp_perm σ)
+
+end Uniqueness
+
+section CoordinateWords
+
+variable {ι : Type*} [LinearOrder ι]
+
+/-- **The weak partial derivatives in the coordinates of a basis.** For a basis `b` of `E` indexed
+by a linearly ordered type, this maps an element `u` of the graph of order `k` to its weak partial
+derivatives `∂ᵅu`, `|α| ≤ k`. A multi-index of order `n` is listed once, as a nondecreasing word
+`w : Fin n → ι`, and `∂ᵅu` is the weak iterated line derivative along `b ∘ w`; the empty word gives
+the value of `u` (`TauCeti.sobolevGraphCoordinatesL_apply_of_fst_eq_zero`). -/
+def sobolevGraphCoordinatesL (b : Module.Basis ι ℝ E) (k : ℕ) :
+    (sobolevGraph μ Ω p X k).Carrier →L[ℝ]
+      ((a : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}) → Lp X p (μ.restrict Ω)) :=
+  ContinuousLinearMap.pi fun a => sobolevGraphIteratedLineDerivL a.1.is_le (b ∘ a.2.val)
+
+/-- Each coordinate is a weak iterated line derivative along a nondecreasing basis word. -/
+@[simp]
+theorem sobolevGraphCoordinatesL_apply (b : Module.Basis ι ℝ E)
+    (u : (sobolevGraph μ Ω p X k).Carrier)
+    (a : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}) :
+    sobolevGraphCoordinatesL b k u a = sobolevGraphIteratedLineDerivL a.1.is_le (b ∘ a.2.val) u :=
+  (rfl)
+
+/-- The coordinate of order zero, at the empty word, is the value. -/
+theorem sobolevGraphCoordinatesL_apply_of_fst_eq_zero (b : Module.Basis ι ℝ E)
+    (u : (sobolevGraph μ Ω p X k).Carrier)
+    {a : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}} (ha : (a.1 : ℕ) = 0) :
+    sobolevGraphCoordinatesL b k u a = (sobolevGraph μ Ω p X k).value u := by
+  obtain ⟨⟨n, hn⟩, w⟩ := a
+  obtain rfl : n = 0 := ha
+  exact sobolevGraphIteratedLineDerivL_zero _ _ u
+
+variable [Fintype ι]
+
+/-- The sum of the `Lᵖ` norms of the coordinate derivatives is at most a constant times the graph
+norm. -/
+theorem sum_norm_sobolevGraphCoordinatesL_apply_le (b : Module.Basis ι ℝ E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ∑ a, ‖sobolevGraphCoordinatesL b k u a‖ ≤
+      (∑ a : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}, ∏ j, ‖b (a.2.val j)‖) * ‖u‖ := by
+  rw [Finset.sum_mul]
+  gcongr with a
+  exact norm_sobolevGraphIteratedLineDerivL_apply_le _ _ u
+
+variable [BorelSpace E]
+
+/-- Sorting the words: the weak iterated line derivatives along all words of length `n` in `b` are
+controlled by those along the nondecreasing words. -/
+private theorem sum_norm_sobolevGraphIteratedLineDerivL_le_card_pow_mul (b : Module.Basis ι ℝ E)
+    (h : n ≤ k) (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ∑ w : Fin n → ι, ‖sobolevGraphIteratedLineDerivL h (b ∘ w) u‖ ≤
+      (Fintype.card ι : ℝ) ^ n *
+        ∑ m : {m : Fin n → ι // Monotone m}, ‖sobolevGraphIteratedLineDerivL h (b ∘ m.val) u‖ := by
+  have := Module.Finite.of_basis b
+  refine (Finset.sum_le_card_nsmul _ _ (∑ m : {m : Fin n → ι // Monotone m},
+    ‖sobolevGraphIteratedLineDerivL h (b ∘ m.val) u‖) fun w _ => ?_).trans_eq ?_
+  · -- Reordering `w` by the permutation sorting it does not change the derivative.
+    have hle := Finset.single_le_sum (f := fun m : {m : Fin n → ι // Monotone m} =>
+      ‖sobolevGraphIteratedLineDerivL h (b ∘ m.val) u‖) (fun _ _ => norm_nonneg _)
+      (Finset.mem_univ ⟨w ∘ Tuple.sort w, Tuple.monotone_sort w⟩)
+    refine Eq.trans_le ?_ hle
+    dsimp only
+    rw [← Function.comp_assoc, sobolevGraphIteratedLineDerivL_comp_perm]
+  · rw [nsmul_eq_mul, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
+
+/-- **Equivalence of the graph norm with the coordinate norm.** The graph norm of `u` is at most a
+constant, depending only on `b` and `k`, times the sum of the `Lᵖ` norms of its weak partial
+derivatives `∂ᵅu`, `|α| ≤ k`, each multi-index counted once. -/
+theorem norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply (b : Module.Basis ι ℝ E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ‖u‖ ≤ (∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)) *
+      ∑ a, ‖sobolevGraphCoordinatesL b k u a‖ := by
+  calc ‖u‖ ≤ ∑ n : Fin (k + 1), ‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ ^ (n : ℕ) *
+        ∑ w : Fin n → ι, ‖sobolevGraphIteratedLineDerivL n.is_le (b ∘ w) u‖ :=
+        norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL b u
+    _ ≤ ∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ) *
+        ∑ m : {m : Fin n → ι // Monotone m},
+          ‖sobolevGraphIteratedLineDerivL n.is_le (b ∘ m.val) u‖ := by
+        refine Finset.sum_le_sum fun n _ => ?_
+        rw [mul_pow, mul_assoc]
+        exact mul_le_mul_of_nonneg_left
+          (sum_norm_sobolevGraphIteratedLineDerivL_le_card_pow_mul b n.is_le u) (by positivity)
+    _ ≤ ∑ n : Fin (k + 1),
+        (∑ j : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (j : ℕ)) *
+          ∑ m : {m : Fin n → ι // Monotone m},
+            ‖sobolevGraphIteratedLineDerivL n.is_le (b ∘ m.val) u‖ := by
+        gcongr with n
+        exact Finset.single_le_sum (f := fun j : Fin (k + 1) =>
+          (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (j : ℕ))
+          (fun _ _ => by positivity) (Finset.mem_univ n)
+    _ = _ := by simp only [← Finset.mul_sum, Fintype.sum_sigma, sobolevGraphCoordinatesL_apply]
+
+omit [Fintype ι] in
+/-- **The coordinate map has closed range.** The weak partial derivatives `∂ᵅu`, `|α| ≤ k`, of the
+elements `u` of the graph of order `k` form a closed subspace of the finite product of copies of
+`Lᵖ(Ω; X)`. -/
+theorem isClosed_range_sobolevGraphCoordinatesL [Finite ι] (b : Module.Basis ι ℝ E) (k : ℕ) :
+    IsClosed (Set.range (sobolevGraphCoordinatesL (μ := μ) (Ω := Ω) (p := p) (X := X) b k)) := by
+  have := Fintype.ofFinite ι
+  set A := ∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)
+  set N := Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w})
+  refine (ContinuousLinearMap.antilipschitz_of_bound (K := (A * N).toNNReal) _
+    fun u => ?_).isClosed_range (ContinuousLinearMap.uniformContinuous _)
+  refine (norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u).trans ?_
+  rw [Real.coe_toNNReal _ (by positivity), mul_assoc]
+  gcongr
+  exact (Pi.sum_norm_apply_le_norm _).trans_eq (nsmul_eq_mul _ _)
+
+end CoordinateWords
+
+end Coordinates
 
 end TauCeti
