@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.LocalizedModule.Idempotent
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Summand
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
@@ -51,9 +52,17 @@ grading, a normalization that is not part of this file.
   degree of an actual class.
 * **Rank one.** When `HF⁻(c)` has rank one, as for a rational homology sphere, the image is a
   single tower, whose classes killed by `U` are `0` and the class of `U⁻¹`
-  (`TauCeti.HeegaardRegionSystem.eq_of_X_smul_eq_zero_of_finrank_eq_one`). The degrees of the
-  tower and of the non-torsion classes of `HF⁻(c)` are computed from this in
-  `TauCeti.LowDimTopology.Heegaard.Flavor.NonTorsion`.
+  (`TauCeti.HeegaardRegionSystem.eq_of_X_smul_eq_zero_of_finrank_eq_one`).
+* **The degrees of the tower.** For a Maslov grading, `U` lowers degrees by two, so it kills the
+  classes of the tower of `c` at its bottom
+  (`IsMaslovGrading.X_smul_eq_zero_of_mem_plusHomologyGrading_piece_epsilonTowerBottom`). In rank
+  one these span the `U`-kernel of the tower, so a nonzero class of the tower killed by `U` lies at
+  the bottom (`IsMaslovGrading.eq_epsilonTowerBottom_of_X_smul_eq_zero`). Every class of the tower
+  is killed by a power of `U`, and the last nonzero power lies at the bottom
+  (`IsMaslovGrading.exists_lt_eq_epsilonTowerBottom_add_two_mul`); so in rank one the tower degrees
+  are exactly `epsilonTowerBottom + 2 k`, `k : ℕ`
+  (`IsMaslovGrading.epsilonTowerDegrees_eq_range_of_finrank_eq_one`). The non-torsion degrees of
+  `HF⁻(c)` are computed from this in `TauCeti.LowDimTopology.Heegaard.Flavor.NonTorsion`.
 
 As in `TauCeti.LowDimTopology.Heegaard.Flavor.Homology`, the complexes count domains, and
 `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
@@ -76,6 +85,10 @@ As in `TauCeti.LowDimTopology.Heegaard.Flavor.Homology`, the complexes count dom
 * `TauCeti.HeegaardRegionSystem.range_infinityToPlus_inf_plusHomologySummand_eq_bot_iff` and
   `HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_nonempty_iff_finrank_ne_zero`: the
   tower of `c` is empty exactly when `HF⁻(c)` has rank zero.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.eq_epsilonTowerBottom_of_X_smul_eq_zero`: in rank
+  one, a nonzero class of the tower killed by `U` lies at the bottom.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_eq_range_of_finrank_eq_one`:
+  in rank one, the tower degrees are `epsilonTowerBottom + 2 k`.
 
 ## References
 
@@ -234,6 +247,75 @@ theorem epsilonTowerDegrees_nonempty_iff_finrank_ne_zero (h : H.IsMaslovGrading 
       Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) ≠ 0 := by
   rw [h.epsilonTowerDegrees_nonempty_iff, Ne, Ne,
     range_infinityToPlus_inf_plusHomologySummand_eq_bot_iff]
+
+/-- **The bottom of the tower of `c` is killed by `U`.** `U` maps a class of the tower of `c` at
+the bottom into the tower of `c` in degree two lower, where it vanishes. -/
+theorem X_smul_eq_zero_of_mem_plusHomologyGrading_piece_epsilonTowerBottom
+    (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass} {y : H.plusHomology χ hd}
+    (hy : y ∈ (h.plusHomologyGrading hd).piece (h.epsilonTowerBottom hd c))
+    (hyr : y ∈ LinearMap.range (H.infinityToPlus hd)) (hyc : y ∈ H.plusHomologySummand hd c) :
+    (X : (ZMod 2)[X]) • y = 0 := by
+  by_contra hXy
+  have hle := h.epsilonTowerBottom_le (q := h.epsilonTowerBottom hd c - 2)
+    (h.mem_epsilonTowerDegrees_iff.mpr ⟨_, h.X_smul_mem_plusHomologyGrading_piece hy,
+      Submodule.smul_mem _ _ hyr, Submodule.smul_mem _ _ hyc, hXy⟩)
+  linarith
+
+variable {c : H.EpsilonClass}
+
+/-- **In rank one, the `U`-kernel of the tower of `c` lies at the bottom.** If `HF⁻(c)` has rank
+one, a nonzero class of the tower of `c` of degree `q` killed by `U` has `q = epsilonTowerBottom`:
+the tower has a one-dimensional `U`-kernel, which contains the nonzero classes at the bottom. -/
+theorem eq_epsilonTowerBottom_of_X_smul_eq_zero (h : H.IsMaslovGrading χ gr)
+    (hc : Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) = 1) {q : ℚ}
+    {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q)
+    (hyr : y ∈ LinearMap.range (H.infinityToPlus hd)) (hyc : y ∈ H.plusHomologySummand hd c)
+    (hX : (X : (ZMod 2)[X]) • y = 0) (hy0 : y ≠ 0) : q = h.epsilonTowerBottom hd c := by
+  obtain ⟨z, hz, hzr, hzc, hz0⟩ := h.mem_epsilonTowerDegrees_iff.mp
+    (h.isLeast_epsilonTowerBottom ⟨q, h.mem_epsilonTowerDegrees_iff.mpr ⟨y, hy, hyr, hyc, hy0⟩⟩).1
+  obtain rfl := eq_of_X_smul_eq_zero_of_finrank_eq_one hd hc ⟨hyr, hyc⟩ ⟨hzr, hzc⟩ hX
+    (h.X_smul_eq_zero_of_mem_plusHomologyGrading_piece_epsilonTowerBottom hz hzr hzc) hy0 hz0
+  by_contra hq
+  exact hy0 (by rw [← DirectSum.decompose_of_mem_same _ hy, DirectSum.decompose_of_mem_ne _ hz
+    (Ne.symm hq)])
+
+/-- In rank one, a nonzero class of the tower of `c` of degree `q` killed by `U ^ N` has
+`q = epsilonTowerBottom + 2 k` for some `k < N`: if `U ^ (k + 1)` is the least power of `U`
+killing it, then `U ^ k` times it is a nonzero class of degree `q - 2 k` killed by `U`. -/
+theorem exists_lt_eq_epsilonTowerBottom_add_two_mul (h : H.IsMaslovGrading χ gr)
+    (hc : Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) = 1) {q : ℚ}
+    {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q)
+    (hyr : y ∈ LinearMap.range (H.infinityToPlus hd)) (hyc : y ∈ H.plusHomologySummand hd c)
+    (hy0 : y ≠ 0) {N : ℕ} (hN : (X : (ZMod 2)[X]) ^ N • y = 0) :
+    ∃ k < N, q = h.epsilonTowerBottom hd c + 2 * k := by
+  classical
+  have hex : ∃ m, (X : (ZMod 2)[X]) ^ m • y = 0 := ⟨N, hN⟩
+  obtain ⟨k, hk⟩ : ∃ k, Nat.find hex = k + 1 :=
+    Nat.exists_eq_succ_of_ne_zero fun h0 => hy0 (by simpa [h0] using Nat.find_spec hex)
+  have hkN : k < N := by have := Nat.find_min' hex hN; omega
+  refine ⟨k, hkN, ?_⟩
+  have hdeg := h.eq_epsilonTowerBottom_of_X_smul_eq_zero hc
+    (h.X_pow_smul_mem_plusHomologyGrading_piece hy k) (Submodule.smul_mem _ _ hyr)
+    (Submodule.smul_mem _ _ hyc) (by rw [← mul_smul, ← pow_succ', ← hk]; exact Nat.find_spec hex)
+    (Nat.find_min hex (by omega))
+  linarith
+
+/-- **The tower degrees of a class of rank one.** If `HF⁻(c)` has rank one, the degrees of the
+tower of `c` are exactly `epsilonTowerBottom + 2 k` for `k : ℕ`. -/
+theorem epsilonTowerDegrees_eq_range_of_finrank_eq_one (h : H.IsMaslovGrading χ gr)
+    (hc : Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) = 1) :
+    h.epsilonTowerDegrees hd c = Set.range fun k : ℕ => h.epsilonTowerBottom hd c + 2 * k := by
+  have hne : (h.epsilonTowerDegrees hd c).Nonempty :=
+    (h.epsilonTowerDegrees_nonempty_iff_finrank_ne_zero c).mpr (by rw [hc]; exact one_ne_zero)
+  ext q
+  refine ⟨fun hq => ?_, ?_⟩
+  · obtain ⟨y, hy, hyr, hyc, hy0⟩ := h.mem_epsilonTowerDegrees_iff.mp hq
+    obtain ⟨b, rfl⟩ := id hyr
+    obtain ⟨N, hN⟩ := exists_X_pow_smul_infinityToPlus_eq_zero hd b
+    obtain ⟨k, -, rfl⟩ := h.exists_lt_eq_epsilonTowerBottom_add_two_mul hc hy hyr hyc hy0 hN
+    exact ⟨k, rfl⟩
+  · rintro ⟨k, rfl⟩
+    exact h.epsilonTowerBottom_add_two_mul_mem_epsilonTowerDegrees hne k
 
 end IsMaslovGrading
 

@@ -172,7 +172,7 @@ theorem T_one_mul_mem_range_toLaurent_iff {f : R[T;T⁻¹]} :
     have hf : f = toLaurent q.divX + C (q.coeff 0) * T (-1) := by
       rw [← toLaurent_mul_T_neg_one, hq, T_mul_mul_T_neg]
     have hcoeff : f.coeff (-1) = q.coeff 0 := by
-      simp [hf, Finsupp.mapDomain_of_notMem_range]
+      simp [hf, -coeff_toLaurent, coeff_toLaurent_eq_zero_of_neg _ neg_one_lt_zero]
     exact ⟨q.divX, by rw [hcoeff, ← hf]⟩
   · rintro ⟨p, hp⟩
     refine ⟨X * p + Polynomial.C (f.coeff (-1)), ?_⟩
@@ -213,7 +213,7 @@ theorem X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one {K : Type*} [CommRing K
       hmem] at ha
     obtain ⟨p, hp⟩ := ha
     have hcoeff : f.coeff (-1) = a := by
-      simpa [Finsupp.mapDomain_of_notMem_range, sub_eq_zero] using
+      simpa [-coeff_toLaurent, coeff_toLaurent_eq_zero_of_neg _ neg_one_lt_zero, sub_eq_zero] using
         (congrArg (fun g : K[T;T⁻¹] => g.coeff (-1)) hp).symm
     exact ⟨p, by rw [hcoeff, hp, sub_add_cancel]⟩
 
