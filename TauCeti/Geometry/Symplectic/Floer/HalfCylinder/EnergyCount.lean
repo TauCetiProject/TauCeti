@@ -167,6 +167,56 @@ theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction
       fun z hz ↦ hfl z ⟨hz.1.1, hz.2⟩
   rw [setLIntegral_Ici_prod_eq_ofReal_of_tendsto hE hL.neg, sub_neg_eq_add, neg_add_eq_sub]
 
+omit [I.Boundaryless] [T2Space M] in
+/-- The energy of a Floer half-cylinder over a window `(c, d) × [0, 1]` beyond the heights `a` and
+`b` is less than `δ` when the action drops by less than `δ` across it. -/
+private theorem lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_sub_lt
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {u : ℝ × ℝ → M} {a b : ℝ}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioi a ×ˢ univ)) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hfl : ∀ z : ℝ × ℝ, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hcap : ∃ s₀ > a, ∃ w, IsCap I w fun t ↦ u (s₀, t)) {c d δ : ℝ} (hac : a < c) (hbc : b ≤ c)
+    (hcd : c ≤ d) (hδ : 0 < δ)
+    (h : (contractibleLoopAction ω.val H fun t ↦ u (c, t)) -
+      (contractibleLoopAction ω.val H fun t ↦ u (d, t)) < δ) :
+    ∫⁻ z in Ioo c d ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
+        ENNReal.ofReal δ := by
+  calc _ ≤ ∫⁻ z in Icc c d ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) :=
+        lintegral_mono_set (prod_mono Ioo_subset_Icc_self le_rfl)
+    _ = _ :=
+        hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn
+          hωe hH hJt hu hper hcap hac hcd fun z hz ↦ hfl z (hbc.trans hz.1.1)
+    _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 h
+
+omit [I.Boundaryless] [T2Space M] in
+/-- The energy of a Floer half-cylinder over `(c, ∞) × [0, 1]` beyond the heights `a` and `b` is
+less than `δ` when the action drops by less than `δ` from `c` to its limit `L` as `s → ∞`. -/
+private theorem lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_sub_lt
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {u : ℝ × ℝ → M} {a b : ℝ}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioi a ×ˢ univ)) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hfl : ∀ z : ℝ × ℝ, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hcap : ∃ s₀ > a, ∃ w, IsCap I w fun t ↦ u (s₀, t)) {L : ℝ}
+    (hL : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L))
+    {c δ : ℝ} (hac : a < c) (hbc : b ≤ c) (hδ : 0 < δ)
+    (h : (contractibleLoopAction ω.val H fun t ↦ u (c, t)) - L < δ) :
+    ∫⁻ z in Ioi c ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
+        ENNReal.ofReal δ := by
+  calc _ ≤ ∫⁻ z in Ici c ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) :=
+        lintegral_mono_set (prod_mono Ioi_subset_Ici_self le_rfl)
+    _ = _ :=
+        hω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction_of_contMDiffOn
+          hωe hH hJt hu hper hcap hac (fun z hz ↦ hfl z (hbc.trans hz.1)) hL
+    _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 h
+
 /-! ### Actions of converging loops -/
 
 section Actions
@@ -258,17 +308,9 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoL
     linarith
   filter_upwards [(h₁.sub h₂).eventually (gt_mem_nhds hlt), hR.eventually_ge_atTop (2 * ρ)]
     with k hk hkR
-  -- Over the window the energy is the drop of the action.
-  calc _ ≤ ∫⁻ z in Icc ρ (R k + -ρ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) :=
-        lintegral_mono_set (prod_mono (Ioo_subset_Icc_self.trans (by rw [← sub_eq_add_neg]))
-          le_rfl)
-    _ = ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u k (ρ, t)) -
-          contractibleLoopAction ω.val H fun t ↦ u k (R k + -ρ, t)) :=
-        hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn
-          hωe hH hJt (hu k) (hper k) (hcap k) hρa (by linarith)
-          fun z hz ↦ hfl k z (hρb.trans hz.1.1)
-    _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 hk
+  rw [sub_eq_add_neg]
+  exact lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
+    (hper k) (hfl k) (hcap k) hρa hρb (by linarith) hδ hk
 
 /-- **No energy is lost along the neck between two levels of the ends.** Under the hypotheses of
 `forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocallyUniformlyOn` on the
@@ -328,17 +370,10 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_contMDiffOn
   filter_upwards [(h₁.sub h₂).eventually (gt_mem_nhds hlt), hσ.eventually_ge_atTop (2 * ρ),
     hσ₀.eventually (eventually_gt_atTop (max a b - ρ))] with k hk hkσ hkσ₀
   have hab : max a b < σ k + ρ := by linarith
-  -- Over the window the energy is the drop of the action.
-  calc _ ≤ ∫⁻ z in Icc (σ k + ρ) (σ' k + -ρ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) :=
-        lintegral_mono_set (prod_mono (Ioo_subset_Icc_self.trans (by rw [← sub_eq_add_neg]))
-          le_rfl)
-    _ = ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u k (σ k + ρ, t)) -
-          contractibleLoopAction ω.val H fun t ↦ u k (σ' k + -ρ, t)) :=
-        hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn
-          hωe hH hJt (hu k) (hper k) (hcap k) ((le_max_left _ _).trans_lt hab) (by linarith)
-          fun z hz ↦ hfl k z (((le_max_right _ _).trans hab.le).trans hz.1.1)
-    _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 hk
+  rw [sub_eq_add_neg (σ' k)]
+  exact lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
+    (hper k) (hfl k) (hcap k) ((le_max_left _ _).trans_lt hab)
+    ((le_max_right _ _).trans hab.le) (by linarith) hδ hk
 
 /-- **No energy is lost beyond a level whose end action is that of the ends.** Under the hypotheses
 of `forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocallyUniformlyOn` on
@@ -381,14 +416,9 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_add_lt_of_cont
   filter_upwards [h₁.eventually (gt_mem_nhds hρ),
     hR.eventually (eventually_gt_atTop (max a b - ρ))] with k hk hkR
   have hab : max a b < R k + ρ := by linarith
-  calc _ ≤ ∫⁻ z in Ici (R k + ρ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) :=
-        lintegral_mono_set (prod_mono Ioi_subset_Ici_self le_rfl)
-    _ = ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u k (R k + ρ, t)) - a₁) :=
-        hω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction_of_contMDiffOn
-          hωe hH hJt (hu k) (hper k) (hcap k) ((le_max_left _ _).trans_lt hab)
-          (fun z hz ↦ hfl k z (((le_max_right _ _).trans hab.le).trans hz.1)) (hu₁ k)
-    _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 (by linarith)
+  exact lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
+    (hper k) (hfl k) (hcap k) (hu₁ k) ((le_max_left _ _).trans_lt hab)
+    ((le_max_right _ _).trans hab.le) hδ (by linarith)
 
 /-- **No energy is lost along the end when the limit keeps the end action.** Under the hypotheses
 of `forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocallyUniformlyOn` on
@@ -427,13 +457,8 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_lt_of_tendstoL
   have h₁ := tendsto_contractibleLoopAction_of_contMDiffOn hωe hH.continuous he he_inj hu hper hcap
     hv hvper hvconv hvd hρa
   filter_upwards [h₁.eventually (gt_mem_nhds hρ)] with k hk
-  calc _ ≤ ∫⁻ z in Ici ρ ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) :=
-        lintegral_mono_set (prod_mono Ioi_subset_Ici_self le_rfl)
-    _ = ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u k (ρ, t)) - a₁) :=
-        hω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction_of_contMDiffOn
-          hωe hH hJt (hu k) (hper k) (hcap k) hρa (fun z hz ↦ hfl k z (hρb.trans hz.1)) (hu₁ k)
-    _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 (by linarith)
+  exact lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
+    (hper k) (hfl k) (hcap k) (hu₁ k) hρa hρb hδ (by linarith)
 
 end Actions
 

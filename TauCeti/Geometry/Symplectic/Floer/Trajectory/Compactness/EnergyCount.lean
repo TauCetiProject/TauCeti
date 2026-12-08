@@ -489,7 +489,7 @@ theorem
   -- Translation preserves the energy.
   refine ⟨R, hR.mono fun k hk ↦ ?_⟩
   rwa [← setLIntegral_prod_Icc_floerEnergyDensity_comp_add (u k) (σ k - k) (B := Ioi (k + R))
-    (by rw [preimage_add_const_Ioi]; ring_nf)]
+    (by rw [preimage_add_const_Ioi]; congr 1; ring)]
 
 end Neck
 
