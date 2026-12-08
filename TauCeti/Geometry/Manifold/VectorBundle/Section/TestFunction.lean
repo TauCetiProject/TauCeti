@@ -237,8 +237,8 @@ theorem exists_contMDiffSection_chartReading_eventuallyEq [FiniteDimensional ℝ
   have hxΩ : c x ∈ Ω := ⟨hcx, by
     rwa [mem_preimage, hsymm, c.left_inv hxc]⟩
   obtain ⟨χ, -, hχone, hχΩ⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨b.target, b.open_target⟩) (n := n) isCompact_singleton hΩ
-    (singleton_subset_iff.2 hxΩ) inter_subset_left
+    (Ω := ⟨b.target, b.open_target⟩) (n := n) isCompact_singleton
+    (hΩ.mem_nhdsSet.2 (singleton_subset_iff.2 hxΩ)) (singleton_subset_iff.2 hcx)
   have hχg : tsupport ((χ : E → ℝ) • g) ⊆ Ω :=
     (tsupport_smul_subset_left χ g).trans hχΩ
   let φ : 𝓓^{n}(⟨b.target, b.open_target⟩, F) :=

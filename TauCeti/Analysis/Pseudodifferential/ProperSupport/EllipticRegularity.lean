@@ -279,18 +279,19 @@ theorem exists_cutoffs_of_mem_nhds {V W : Type*} [NormedAddCommGroup V] [NormedS
       (φS : CoordinateSpace n → ℂ) = φ ∧ HasCompactSupport φS ∧
       ∀ᶠ y in 𝓝ˢ (tsupport φS), ∀ ξ,
         (smulLeft ψ.contDiff a).coefficient (y, ξ) = a.coefficient (y, ξ) := by
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
-  obtain ⟨φ, hφx, hφs⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⊤) isCompact_singleton (Metric.isOpen_ball : IsOpen (Metric.ball x (ε / 2)))
-    (singleton_subset_iff.2 (Metric.mem_ball_self (half_pos hε))) (by simp)
-  obtain ⟨ψ, hψ1, hψs⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    φ.hasCompactSupport.isCompact (Metric.isOpen_ball : IsOpen (Metric.ball x ε))
-    (hφs.trans (Metric.ball_subset_ball (by linarith))) (by simp)
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    (ψ.hasCompactSupport.isCompact.cthickening (r := R)) isOpen_univ (subset_univ _) (by simp)
+  obtain ⟨φ, hφx, hφs⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (Ω := ⊤)
+      (isCompact_singleton (x := x)) (by rw [nhdsSet_singleton]; exact interior_mem_nhds.2 hU)
+      (by simp)
+  obtain ⟨ψ, hψ1, hψs⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (Ω := ⊤)
+      φ.hasCompactSupport.isCompact (subset_interior_iff_mem_nhdsSet.1 hφs) (by simp)
+  obtain ⟨χ, hχ1, -⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (Ω := ⊤)
+      (ψ.hasCompactSupport.isCompact.cthickening (r := R)) Filter.univ_mem (by simp)
   -- Near the support of `φ`, `ψ = 1`, so `ψ a` agrees with `a` there.
   obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ1
-  exact ⟨φ, ψ, χ, φS, by rwa [nhdsSet_singleton] at hφx, hψs.trans hεU,
+  exact ⟨φ, ψ, χ, φS, by rwa [nhdsSet_singleton] at hφx, hψs,
     fun y hy ↦ subset_tsupport _ (by simp [hψ1.self_of_nhdsSet y hy]),
     fun y hy ↦ hχ1.self_of_nhdsSet y hy, hφS, hφSc, hca⟩
 
@@ -425,9 +426,10 @@ theorem memSobolev_cutoffTempered_quantizeDistribution (ha : a.HasNearDiagonalKe
     {ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)} {s : ℝ}
     (h : ∀ y ∈ Metric.cthickening R (tsupport ψ), T.IsLocallySobolevAt (s + m) y) :
     MemSobolev s 2 ((quantizeDistribution ha T).cutoffTempered ψ) := by
-  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    (ψ.hasCompactSupport.isCompact.cthickening (r := R)) (isOpen_setOf_isLocallySobolevAt _ T)
-    h (by simp)
+  obtain ⟨χ, hχ1, hχU⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (Ω := ⊤)
+      (ψ.hasCompactSupport.isCompact.cthickening (r := R))
+      ((isOpen_setOf_isLocallySobolevAt _ T).mem_nhdsSet.2 h) (by simp)
   have hp := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
   have hpa (x ξ : CoordinateSpace n) := coefficient_smulLeft ψ.contDiff a (x, ξ)
   rw [← quantizeTempered_cutoffTempered ha hp.isUniform hpa

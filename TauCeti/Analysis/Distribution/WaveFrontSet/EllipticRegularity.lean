@@ -1016,7 +1016,8 @@ theorem IsMicrolocallySmoothAt.of_sum_sum_smul_smulLeftCLM_iteratedLineDerivOp {
         hC hT
       obtain ⟨r, C', hC', h⟩ := hdecay N
       exact ⟨r, C', hC', fun j φ hφ B hB η hη ↦ h j φ (hφ.trans hKU₂) B hB η hη.2⟩
-  obtain ⟨φ, hφK, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hKx hKΩ (1 : ℂ)
+  obtain ⟨φ, hφK, hφx⟩ :=
+    exists_tsupport_subset_apply_eq (n := ⊤) hKx (hKΩ (mem_of_mem_nhds hKx)) (1 : ℂ)
   refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ₁ ∩ Γ₂, hΓ₁.inter hΓ₂, ⟨hξ₁, hξ₂⟩,
     fun t ht η hη ↦ ⟨hcone₁ t ht η hη.1, hcone₂ t ht η hη.2⟩, fun N ↦ ?_⟩
   obtain ⟨ρ, C, -, h⟩ := hind (k₀ + N)

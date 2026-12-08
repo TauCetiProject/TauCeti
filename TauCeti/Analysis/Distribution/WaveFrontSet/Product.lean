@@ -418,8 +418,7 @@ private theorem isMicrolocallySmoothAt_cutoffProduct_of_notMem_add {φ : 𝓓(Ω
   obtain ⟨U₁, U₂, hU₁, hU₂, hsub₁, hsub₂, hcU₁, hcU₂, Γ, hΓ, hζΓ, hΓc, c, hc, hgeom⟩ :=
     TauCeti.exists_cones_of_notMem_add h₁ h₂ h0₁ h0₂ hc₁ hc₂ hopp hζ
   -- A cutoff at `x`, and the localized Fourier transforms of `φ S` and of `χ φ T`.
-  obtain ⟨χ, -, hχx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx)
-    subset_rfl (1 : ℂ)
+  obtain ⟨χ, -, hχx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   set ψ := bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff χ
   have hψ : tsupport ψ ⊆ tsupport φ := by
     simp only [ψ, bilinLeftCLM_apply, ContinuousLinearMap.mul_apply']
@@ -648,10 +647,10 @@ theorem cutoffProduct_congr {φ φ' : 𝓓(Ω, ℂ)} (h : NoOppositeCovectorsOn 
     S.cutoffProduct T φ h ψ = S.cutoffProduct T φ' h' ψ := by
   obtain ⟨U, hU, hψU, hUφ⟩ := mem_nhdsSet_iff_exists.1 (hφ.and hφ')
   obtain ⟨χ, -, hχψ, hχU⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-    (hU.inter Ω.isOpen) (subset_inter hψU ψ.tsupport_subset) inter_subset_right
-  rw [cutoffProduct_apply_eq_integral h (fun x hx ↦ (hUφ (hχU hx).1).1) fun x hx ↦
+    (hU.mem_nhdsSet.2 hψU) ψ.tsupport_subset
+  rw [cutoffProduct_apply_eq_integral h (fun x hx ↦ (hUφ (hχU hx)).1) fun x hx ↦
       hχψ.self_of_nhdsSet x hx,
-    cutoffProduct_apply_eq_integral h' (fun x hx ↦ (hUφ (hχU hx).1).2) fun x hx ↦
+    cutoffProduct_apply_eq_integral h' (fun x hx ↦ (hUφ (hχU hx)).2) fun x hx ↦
       hχψ.self_of_nhdsSet x hx]
 
 /-- **The cut-off product is commutative.** -/
@@ -849,12 +848,12 @@ theorem dsupport_product_subset (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
   have hS : IsVanishingOn (S.product T h) (dsupport S)ᶜ :=
     isVanishingOn_product h isClosed_dsupport.isOpen_compl fun φ hφ U hU hφU ψ hψ ↦ by
       obtain ⟨χ, -, hχψ, hχ⟩ := exists_cutoff_tsupport_subset (n := ⊤)
-        ψ.hasCompactSupport.isCompact ((hU.inter isClosed_dsupport.isOpen_compl).inter Ω.isOpen)
-        (subset_inter hψ ψ.tsupport_subset) inter_subset_right
+        ψ.hasCompactSupport.isCompact ((hU.inter isClosed_dsupport.isOpen_compl).mem_nhdsSet.2 hψ)
+        ψ.tsupport_subset
       have hdis : Disjoint (tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (dsupport S) :=
         disjoint_compl_left.mono_left ((tsupport_postcompCLM_subset _ _).trans
-          (hχ.trans (inter_subset_left.trans inter_subset_right)))
-      rw [cutoffProduct_apply_eq_integral hφ (fun x hx ↦ hφU (hχ hx).1.1) fun x hx ↦
+          (hχ.trans inter_subset_right))
+      rw [cutoffProduct_apply_eq_integral hφ (fun x hx ↦ hφU (hχ hx).1) fun x hx ↦
         hχψ.self_of_nhdsSet x hx]
       simp [localFourier_eq_zero_of_disjoint_dsupport hdis]
   have hT : IsVanishingOn (S.product T h) (dsupport T)ᶜ :=
@@ -874,12 +873,12 @@ theorem product_apply_of_apply_eq_integral_right (h : ∀ x, NoOppositeCovectors
     (hT : ∀ χ : 𝓓(Ω, ℝ), tsupport χ ⊆ U → T χ = ∫ y, χ y • g y) {ψ : 𝓓(Ω, ℝ)}
     (hψU : tsupport ψ ⊆ U) {χ : 𝓓(Ω, ℂ)} (hχ : ∀ x, χ x = ψ x * g x) :
     S.product T h ψ = S.complexPairing χ := by
-  obtain ⟨φ, hφ1, hφU⟩ := exists_complex_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-    (hU.inter Ω.isOpen) (subset_inter hψU ψ.tsupport_subset) inter_subset_right
+  obtain ⟨φ, hφ1, hφU⟩ := exists_eventually_eq_one_tsupport_subset (𝕜 := ℂ)
+    ψ.hasCompactSupport.isCompact (hU.mem_nhdsSet.2 hψU) ψ.tsupport_subset
   have hφ : NoOppositeCovectorsOn S T (tsupport φ) :=
-    noOppositeCovectorsOn_of_apply_eq_integral_right hU hg hT (hφU.trans inter_subset_left)
+    noOppositeCovectorsOn_of_apply_eq_integral_right hU hg hT hφU
   rw [product_apply_of_eventuallyEq_one h hφ hφ1,
-    cutoffProduct_apply_of_apply_eq_integral_right hU hg hT (hφU.trans inter_subset_left) hφ ψ
+    cutoffProduct_apply_of_apply_eq_integral_right hU hg hT hφU hφ ψ
       fun x ↦ ?_]
   by_cases hx : x ∈ tsupport ψ
   · simp [hχ, hφ1.self_of_nhdsSet x hx]
@@ -893,12 +892,12 @@ theorem product_apply_of_apply_eq_integral_left (h : ∀ x, NoOppositeCovectorsO
     (hS : ∀ χ : 𝓓(Ω, ℝ), tsupport χ ⊆ U → S χ = ∫ y, χ y • g y) {ψ : 𝓓(Ω, ℝ)}
     (hψU : tsupport ψ ⊆ U) {χ : 𝓓(Ω, ℂ)} (hχ : ∀ x, χ x = ψ x * g x) :
     S.product T h ψ = T.complexPairing χ := by
-  obtain ⟨φ, hφ1, hφU⟩ := exists_complex_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-    (hU.inter Ω.isOpen) (subset_inter hψU ψ.tsupport_subset) inter_subset_right
+  obtain ⟨φ, hφ1, hφU⟩ := exists_eventually_eq_one_tsupport_subset (𝕜 := ℂ)
+    ψ.hasCompactSupport.isCompact (hU.mem_nhdsSet.2 hψU) ψ.tsupport_subset
   have hφ : NoOppositeCovectorsOn S T (tsupport φ) :=
-    noOppositeCovectorsOn_of_apply_eq_integral_left hU hg hS (hφU.trans inter_subset_left)
+    noOppositeCovectorsOn_of_apply_eq_integral_left hU hg hS hφU
   rw [product_apply_of_eventuallyEq_one h hφ hφ1,
-    cutoffProduct_apply_of_apply_eq_integral_left hU hg hS (hφU.trans inter_subset_left) hφ ψ
+    cutoffProduct_apply_of_apply_eq_integral_left hU hg hS hφU hφ ψ
       fun x ↦ ?_]
   by_cases hx : x ∈ tsupport ψ
   · simp [hχ, hφ1.self_of_nhdsSet x hx]
@@ -937,8 +936,8 @@ theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞
   obtain ⟨φ, hφ, U, hU, hxU, hφU, hPU⟩ := (eq_product_iff h).1 rfl x hx
   refine ⟨φ, hφ.smulLeftCLMOfContDiffOn_left hg, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩
   -- A Schwartz function `a`, equal to `g` on the support of `φ`, carries `g` across the product.
-  obtain ⟨χ, -, hχ1, -⟩ := exists_cutoff_tsupport_subset (n := ⊤)
-    φ.hasCompactSupport.isCompact Ω.isOpen φ.tsupport_subset subset_rfl
+  obtain ⟨χ, hχ1, -⟩ := exists_eventually_eq_one (n := ⊤)
+    φ.hasCompactSupport.isCompact φ.tsupport_subset
   set a : 𝓢(E, ℂ) := toSchwartzMapCLM ℂ
     (TestFunction.smulLeftCLMOfContDiffOn hg (postcompCLM (𝕜 := ℝ) ofRealCLM χ))
   have ha (y : E) (hy : φ y ≠ 0) : a y = g y := by

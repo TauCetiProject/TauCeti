@@ -307,7 +307,7 @@ end Intertwining
 /-- **Chart compressions of differential operators between bundles.** Every entry of the chart
 compression of a differential operator `Γ(V) → Γ(W)` of order at most `m` is a differential
 operator of order at most `m` on `C^∞(E)`. -/
-theorem sectionChartCompression_mem_differentialOperators [FiniteDimensional ℝ E]
+theorem sectionChartCompression_mem_differentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F)
     {P : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F', W⟯} {m : ℕ}
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
@@ -320,7 +320,7 @@ theorem sectionChartCompression_mem_differentialOperators [FiniteDimensional ℝ
 
 /-- The `(ℓ, v)` entry of the chart compression of differential operators `Γ(V) → Γ(W)` of order at
 most `m`, as a linear map to the differential operators of order at most `m` on `C^∞(E)`. -/
-def sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ E]
+def sectionChartCompressionDifferentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F) (m : ℕ) :
     differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m →ₗ[ℝ]
       differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m :=
@@ -328,7 +328,7 @@ def sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ E]
     e.sectionChartCompression_mem_differentialOperators he tV hV tW hW φ ψ ℓ v
 
 @[simp]
-theorem coe_sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ E]
+theorem coe_sectionChartCompressionDifferentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F) {m : ℕ}
     (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m) :
@@ -337,7 +337,7 @@ theorem coe_sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ 
       e.sectionChartCompression he tV hV tW hW φ ψ ℓ v P :=
   (rfl)
 
-theorem sectionChartCompressionDifferentialOperators_apply [FiniteDimensional ℝ E]
+theorem sectionChartCompressionDifferentialOperators_apply
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F) {m : ℕ}
     (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m)

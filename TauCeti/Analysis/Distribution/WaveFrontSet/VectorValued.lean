@@ -388,12 +388,12 @@ theorem notMem_vectorWaveFrontSet_iff {T : 𝓓'(Ω, F)} {x ξ : E} (hx : x ∈ 
         (mem_waveFrontSet_iff.2 ⟨hx, hξ, hi⟩))
     choose U hU Γ hΓ hξΓ hcone hdecay using fun i ↦ (hb i).exists_nhds_cone
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (Filter.iInter_mem.2 hU) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+      (Filter.iInter_mem.2 hU) hx (1 : ℂ)
     refine ⟨φ, by simp [hφx], ⋂ i, Γ i, isOpen_iInter_of_finite hΓ, mem_iInter.2 hξΓ,
       fun t ht η hη ↦ mem_iInter.2 fun i ↦ hcone i t ht η (mem_iInter.1 hη i), fun ℓ N ↦ ?_⟩
     -- Expand the component along `ℓ` in the frame components and add up their bounds.
     choose C hC using fun i ↦ hdecay i φ
-      (hφ.trans (inter_subset_left.trans (iInter_subset U i))) N
+      (hφ.trans (iInter_subset U i)) N
     refine ⟨∑ i, ‖ℓ (b i)‖ * C i, fun η hη ↦ ?_⟩
     rw [mapCLM_eq_sum_basis b, localFourier_sum]
     refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_

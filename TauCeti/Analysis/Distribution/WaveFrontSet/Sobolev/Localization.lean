@@ -321,13 +321,12 @@ theorem IsMicrolocallySobolevAt.add {s : ℝ} {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hLS⟩ := hS.exists_nhds_cone
   obtain ⟨V, hV, Γ', hΓ', hξ', hcone', hLT⟩ := hT.exists_nhds_cone
   -- A cutoff supported in `U ∩ V` serves for both distributions, on the cone `Γ ∩ Γ'`.
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU hV) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (inter_mem hU hV) hx (1 : ℂ)
   refine isMicrolocallySobolevAt_iff.2 ⟨ψ, by simp [hψx], Γ ∩ Γ', hΓ.inter hΓ', ⟨hξ, hξ'⟩,
     fun t ht η hη ↦ ⟨hcone t ht η hη.1, hcone' t ht η hη.2⟩, ?_⟩
-  have h₁ := (hLS ψ (hψ.trans (inter_subset_left.trans inter_subset_left))).mono_measure
+  have h₁ := (hLS ψ (hψ.trans inter_subset_left)).mono_measure
     (Measure.restrict_mono_set volume (inter_subset_left (t := Γ')))
-  have h₂ := (hLT ψ (hψ.trans (inter_subset_left.trans inter_subset_right))).mono_measure
+  have h₂ := (hLT ψ (hψ.trans inter_subset_right)).mono_measure
     (Measure.restrict_mono_set volume (inter_subset_right (s := Γ)))
   convert h₁.add h₂ using 1
   ext η
@@ -453,11 +452,10 @@ theorem isMicrolocallySobolevAt_restrictCLM_iff (h : Ω' ≤ Ω) {s : ℝ} {T : 
   · -- Every cutoff supported near `x` works for `T`; take one supported in `Ω'`.
     intro hT
     obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hL⟩ := hT.exists_nhds_cone
-    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤)
-      (inter_mem hU (Ω'.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤) hU hx (1 : ℂ)
     refine isMicrolocallySobolevAt_iff.2 ⟨φ, by simp [hφx], Γ, hΓ, hξ, hcone, ?_⟩
     simp only [localFourier_restrictCLM]
-    exact hL _ (by simpa [h] using hφ.trans inter_subset_left)
+    exact hL _ (by simpa [h] using hφ)
 
 /-- **Restriction** to an open subset `Ω' ≤ Ω` cuts the `H^s` wave front set down to the points
 of `Ω'`. -/

@@ -1037,8 +1037,9 @@ theorem vectorSobolevWaveFrontSet_inter_subset_quantizeDistribution_of_isEllipti
   -- on the closed `R`-neighbourhood of the support of `ψ`.
   obtain ⟨ψ, O, hO, hxO, hψO, -⟩ := TestFunction.exists_eqOn_one_tsupport_subset (n := ⊤)
     (𝕜 := ℂ) (Ω := ⊤) Filter.univ_mem (mem_univ x)
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    (ψ.hasCompactSupport.isCompact.cthickening (r := R)) isOpen_univ (subset_univ _) (by simp)
+  obtain ⟨χ, hχ1, -⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (Ω := ⊤)
+      (ψ.hasCompactSupport.isCompact.cthickening (r := R)) Filter.univ_mem (by simp)
   have hχψ (y : CoordinateSpace n) (hy : y ∈ cthickening R (tsupport ψ)) : χ y = 1 :=
     hχ1.self_of_nhdsSet y hy
   have hOψ : O ⊆ tsupport ψ := fun y hy ↦ subset_tsupport _ (by simp [hψO hy])
