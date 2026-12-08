@@ -270,6 +270,9 @@ theorem isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_sing
   -- Read a covector `ν` as the trace-zero matrix `Y(ν)` with `ν = ν_(Y(ν))`, whose entries depend
   -- linearly, hence continuously, on `ν`.
   let e := tracePairingEquiv (Fin 2) ≪≫ₗ LinearMap.toContinuousLinearMap
+  have he (w : LinearMap.ker (traceLinearMap (Fin 2) ℝ ℝ)) :
+      e w = LinearMap.toContinuousLinearMap (tracePairing (Fin 2) w) := by
+    rw [LinearEquiv.trans_apply, tracePairingEquiv_apply]
   let Y : StrongDual ℝ 𝔰𝔩₂ → Matrix (Fin 2) (Fin 2) ℝ := fun ν ↦ (e.symm ν : Matrix _ _ ℝ)
   have hY (i j : Fin 2) : Continuous fun ν ↦ Y ν i j :=
     (entryLinearMap ℝ ℝ i j ∘ₗ Submodule.subtype _ ∘ₗ
@@ -279,7 +282,7 @@ theorem isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_sing
     exact ((hY 0 0).mul (hY 1 1)).sub ((hY 0 1).mul (hY 1 0))
   have htr (ν) : (Y ν).trace = 0 := LinearMap.mem_ker.mp (e.symm ν).property
   have hTY (ν) : LinearMap.toContinuousLinearMap (tracePairing (Fin 2) (Y ν)) = ν :=
-    e.apply_symm_apply ν
+    (he _).symm.trans (e.apply_symm_apply ν)
   have hrange : LinearMap.toContinuousLinearMap ''
       Set.range (Representation.orbitMap Ad* (tracePairing (Fin 2) (single 0 1 1))) =
       {ν | ν ≠ 0} ∩ {ν | (Y ν).det = 0 ∧ 0 ≤ Y ν 0 1 ∧ Y ν 1 0 ≤ 0} := by
@@ -288,7 +291,8 @@ theorem isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_sing
     refine ⟨?_, fun ⟨hν, hdet, h01, h10⟩ ↦ ⟨Y ν, ⟨htr ν, hdet, fun h0 ↦ hν ?_, h01, h10⟩, hTY ν⟩⟩
     · rintro ⟨Z, ⟨hZtr, hZdet, hZ, hZ01, hZ10⟩, rfl⟩
       have hYZ : Y (LinearMap.toContinuousLinearMap (tracePairing (Fin 2) Z)) = Z :=
-        congrArg Subtype.val (e.symm_apply_apply ⟨Z, LinearMap.mem_ker.mpr hZtr⟩)
+        congrArg Subtype.val ((congrArg e.symm (he ⟨Z, LinearMap.mem_ker.mpr hZtr⟩)).symm.trans
+          (e.symm_apply_apply _))
       refine ⟨fun h ↦ hZ ((tracePairing_eq_zero_iff hZtr).mp ?_), ?_⟩
       · simpa using h
       · simpa only [Set.mem_ofPred_eq, hYZ] using ⟨hZdet, hZ01, hZ10⟩
@@ -314,12 +318,11 @@ theorem isEmbedding_orbitMap_coadjointRepresentation_tracePairing_single :
     ).toContinuousLinearEquivOfIsModuleTopology
   have he : ⇑e = ⇑(LinearMap.toContinuousLinearMap : Module.Dual ℝ 𝔰𝔩₂ ≃ₗ[ℝ] StrongDual ℝ 𝔰𝔩₂) :=
     LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _
-  have h := isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_single.preimage
-    e.continuous
-  rw [← he, e.injective.preimage_image] at h
   rw [← he]
-  exact e.toHomeomorph.isEmbedding.comp
-    ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff _).2 h)
+  refine (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff
+    e.toHomeomorph _).2 ?_
+  simpa only [ContinuousLinearEquiv.coe_toHomeomorph, Set.range_comp, he] using
+    isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_single
 
 end Nilpotent
 

@@ -118,7 +118,7 @@ theorem isEmbedding_ofQuotientStabilizer_iff [LocallyCompactSpace G] [SigmaCompa
     IsEmbedding (ofQuotientStabilizer G x) ↔ IsLocallyClosed (orbit G x) := by
   have hrange : range (ofQuotientStabilizer G x) = orbit G x :=
     (range_subset_iff.2 (ofQuotientStabilizer_mem_orbit G x)).antisymm
-      fun _ ⟨g, hg⟩ ↦ ⟨g, hg⟩
+      fun _ ⟨g, hg⟩ ↦ ⟨g, by rwa [ofQuotientStabilizer_mk]⟩
   rw [isEmbedding_iff_isLocallyClosed_range (injective_ofQuotientStabilizer G x)
     (ofQuotientStabilizer_smul G x), hrange]
 

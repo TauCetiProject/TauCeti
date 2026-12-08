@@ -188,15 +188,14 @@ theorem isSmoothEmbedding_fst_orbitFiberProduct_of_isLocallyClosed [SigmaCompact
   -- Read `𝔤*` with its module topology, through the coordinates `ν ↦ (ν (b i))ᵢ`.
   let _ : TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
   have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  let e := b.dualBasis.equivFun.toContinuousLinearEquivOfIsModuleTopology
+  let e := ModuleTopology.equivFunHomeomorph b.dualBasis
   have he : (fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦
       fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c o (b i)) =
         e ∘ (Lie.coadjointRepresentation ℝ I G).orbitMap c :=
-    funext fun o ↦ funext fun i ↦ by simp [e]
-  rw [he, Set.range_comp] at hO
-  refine h.isSmoothEmbedding_fst_orbitFiberProduct hreg b (he ▸ e.toHomeomorph.isEmbedding.comp ?_)
-  refine (Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff c).2 ?_
-  simpa only [e.injective.preimage_image] using hO.preimage e.continuous
+    funext fun o ↦ funext fun i ↦ by simp [e, ModuleTopology.equivFunHomeomorph_apply]
+  rw [he] at hO
+  exact h.isSmoothEmbedding_fst_orbitFiberProduct hreg b
+    (he ▸ (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff e c).2 hO)
 
 end IsEquivariantMomentMap
 
