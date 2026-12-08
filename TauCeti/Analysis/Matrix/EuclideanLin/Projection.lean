@@ -31,8 +31,6 @@ left exactly when it annihilates `B`.
 * `Matrix.exists_rangeProj_eq_mul`: `rangeProj B = B * M` for some `M`.
 * `Matrix.mul_rangeProj_conjTranspose`: `B * rangeProj Bᴴ = B`.
 * `Matrix.mul_rangeProj_eq_zero_iff`: `E * rangeProj B = 0 ↔ E * B = 0`.
-* `Matrix.exists_isStarProjection_mul_eq_self_and_eq_mul`: the column-space projector of `B`, a
-  star projection `P` with `P * B = B` and `P = B * M` for some `M`.
 -/
 
 public section
@@ -111,14 +109,5 @@ theorem mul_rangeProj_eq_zero_iff {p : Type*} (E : Matrix p n 𝕜)
   rw [hM, ← Matrix.mul_assoc, h, Matrix.zero_mul]
 
 end RangeProj
-
-/-- **The orthogonal projector onto the column space of `B`**: a star projection `P` with
-`P * B = B` and `P = B * M` for some `M`. It is `Matrix.rangeProj B`
-(`Matrix.exists_rangeProj_eq_mul`). -/
-theorem exists_isStarProjection_mul_eq_self_and_eq_mul (B : Matrix n m 𝕜) :
-    ∃ P : Matrix n n 𝕜, ∃ M : Matrix m n 𝕜, IsStarProjection P ∧ P * B = B ∧ P = B * M := by
-  classical
-  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul B
-  exact ⟨rangeProj B, M, isStarProjection_rangeProj B, rangeProj_mul_self B, hM⟩
 
 end Matrix
