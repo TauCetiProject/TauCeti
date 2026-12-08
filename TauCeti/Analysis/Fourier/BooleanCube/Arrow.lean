@@ -108,10 +108,12 @@ omit [DecidableEq ι] in
 kernel at `-1/3`. -/
 private lemma two_pow_card_ne_eq_three_pow_mul_noiseKernel (x y : ι → ZMod 2) :
     (2 : ℝ) ^ #{i | x i ≠ y i} = 3 ^ Fintype.card ι * noiseKernel (-1 / 3) x y := by
-  rw [noiseKernel_eq_prod_ite, ← prod_const, ← card_univ, ← prod_const, ← prod_mul_distrib,
-    prod_filter]
+  -- Both sides are products over the coordinates.
+  have h2 : (2 : ℝ) ^ #{i | x i ≠ y i} = ∏ i, if x i = y i then 1 else 2 := by
+    simp [prod_ite]
+  rw [h2, noiseKernel_eq_prod_ite, ← card_univ, pow_card_mul_prod]
   refine prod_congr rfl fun i _ ↦ ?_
-  by_cases h : x i = y i <;> simp [h] <;> norm_num
+  split_ifs <;> norm_num
 
 /-- The sum of `f x * g y` over the not-all-equal profiles `(x, y, z)` is `6 ^ n` times the
 correlation of `f` with the image of `g` under the noise operator at `-1/3`. -/
@@ -123,8 +125,9 @@ private lemma sum_naeProfiles_mul (f g : (ι → ZMod 2) → ℝ) :
   have hxy (x y : ι → ZMod 2) :
       ∑ z, (if (x, y, z) ∈ naeProfiles ι then f x * g y else 0) =
         3 ^ Fintype.card ι * (f x * (noiseKernel (-1 / 3) x y * g y)) := by
-    rw [← sum_filter, sum_const, card_filter_mem_naeProfiles, nsmul_eq_mul, Nat.cast_pow,
-      Nat.cast_ofNat, two_pow_card_ne_eq_three_pow_mul_noiseKernel]
+    simp only [← sum_filter, sum_const, card_filter_mem_naeProfiles, nsmul_eq_mul]
+    push_cast
+    rw [two_pow_card_ne_eq_three_pow_mul_noiseKernel]
     ring
   rw [← univ_inter (naeProfiles ι), ← sum_ite_mem]
   simp only [Fintype.sum_prod_type, hxy, ← mul_sum, noise_def, Fintype.expect_eq_sum_div_card,
@@ -158,17 +161,13 @@ private lemma ite_not_and_eq {u v w : ℝ} (hu : u = 1 ∨ u = -1) (hv : v = 1 �
     (if ¬(u = v ∧ v = w) then 1 else 0 : ℝ) = 3 / 4 - (u * v + v * w + w * u) / 4 := by
   rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> rcases hw with rfl | rfl <;> norm_num
 
-/-- The sums of `F x * F y`, `F y * F z` and `F z * F x` over the not-all-equal profiles agree. -/
-private lemma sum_naeProfiles_mul_rotate (F : (ι → ZMod 2) → ℝ) :
-    ∑ p ∈ naeProfiles ι, F p.2.1 * F p.2.2 = ∑ p ∈ naeProfiles ι, F p.1 * F p.2.1 ∧
-      ∑ p ∈ naeProfiles ι, F p.2.2 * F p.1 = ∑ p ∈ naeProfiles ι, F p.1 * F p.2.1 := by
-  constructor
-  · exact sum_nbij' (fun p ↦ (p.2.1, p.2.2, p.1)) (fun p ↦ (p.2.2, p.1, p.2.1))
-      (fun p hp ↦ mk_mem_naeProfiles_rotate.2 hp) (fun p hp ↦ mk_mem_naeProfiles_rotate.1 hp)
-      (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-  · exact sum_nbij' (fun p ↦ (p.2.2, p.1, p.2.1)) (fun p ↦ (p.2.1, p.2.2, p.1))
-      (fun p hp ↦ mk_mem_naeProfiles_rotate.1 hp) (fun p hp ↦ mk_mem_naeProfiles_rotate.2 hp)
-      (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+/-- A sum over the not-all-equal profiles is unchanged by the cyclic shift
+`(x, y, z) ↦ (y, z, x)`. -/
+private lemma sum_naeProfiles_rotate (φ : (ι → ZMod 2) × (ι → ZMod 2) × (ι → ZMod 2) → ℝ) :
+    ∑ p ∈ naeProfiles ι, φ (p.2.1, p.2.2, p.1) = ∑ p ∈ naeProfiles ι, φ p :=
+  sum_nbij' (fun p ↦ (p.2.1, p.2.2, p.1)) (fun p ↦ (p.2.2, p.1, p.2.1))
+    (fun _ hp ↦ mk_mem_naeProfiles_rotate.2 hp) (fun _ hp ↦ mk_mem_naeProfiles_rotate.1 hp)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- **Kalai's formula.** For a sign-valued `f`, the fraction of the not-all-equal profiles
 `(x, y, z)` at which `f x`, `f y` and `f z` are not all equal is
@@ -176,13 +175,21 @@ private lemma sum_naeProfiles_mul_rotate (F : (ι → ZMod 2) → ℝ) :
 theorem card_filter_naeProfiles_div {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
     (#{p ∈ naeProfiles ι | ¬(f p.1 = f p.2.1 ∧ f p.2.1 = f p.2.2)} : ℝ) / #(naeProfiles ι) =
       3 / 4 - 3 / 4 * noiseStability (-1 / 3) f := by
-  obtain ⟨hB, hC⟩ := sum_naeProfiles_mul_rotate (ι := ι) f
+  -- By the cyclic symmetry of the profiles, the three correlations agree.
+  have hB : ∑ p ∈ naeProfiles ι, f p.2.1 * f p.2.2 = ∑ p ∈ naeProfiles ι, f p.1 * f p.2.1 :=
+    sum_naeProfiles_rotate fun q ↦ f q.1 * f q.2.1
+  have hC : ∑ p ∈ naeProfiles ι, f p.2.2 * f p.1 = ∑ p ∈ naeProfiles ι, f p.1 * f p.2.1 :=
+    (sum_naeProfiles_rotate fun q ↦ f q.2.1 * f q.2.2).trans hB
   have hA := sum_naeProfiles_mul f f
   rw [← noiseStability_def] at hA
-  rw [natCast_card_filter,
-    sum_congr rfl fun p _ ↦ ite_not_and_eq (hf p.1) (hf p.2.1) (hf p.2.2), sum_sub_distrib,
-    sum_const, nsmul_eq_mul, ← sum_div, sum_add_distrib, sum_add_distrib, hB, hC, hA,
-    card_naeProfiles]
+  -- Count the rational outcomes termwise.
+  have hcount : (#{p ∈ naeProfiles ι | ¬(f p.1 = f p.2.1 ∧ f p.2.1 = f p.2.2)} : ℝ) =
+      ∑ p ∈ naeProfiles ι,
+        (3 / 4 - (f p.1 * f p.2.1 + f p.2.1 * f p.2.2 + f p.2.2 * f p.1) / 4) := by
+    rw [natCast_card_filter]
+    exact sum_congr rfl fun p _ ↦ ite_not_and_eq (hf p.1) (hf p.2.1) (hf p.2.2)
+  simp only [hcount, sum_sub_distrib, sum_const, nsmul_eq_mul, ← sum_div, sum_add_distrib, hB, hC,
+    hA, card_naeProfiles]
   push_cast
   field_simp
   ring
@@ -202,15 +209,6 @@ private lemma neg_one_div_twenty_seven_le_pow {k : ℕ} (hk : k ≠ 1) :
         exact pow_le_pow_of_le_one (by norm_num) (by norm_num) hk'
     _ ≤ (-1 / 3 : ℝ) ^ k := neg_abs_le _
 
-/-- The sum of `walshCoeff f S ^ 2` over the sets with one element is the sum over the
-coordinates of `walshCoeff f {i} ^ 2`. -/
-private lemma sum_filter_card_eq_one_sq_walshCoeff (f : (ι → ZMod 2) → ℝ) :
-    ∑ S with #S = 1, walshCoeff f S ^ 2 = ∑ i, walshCoeff f {i} ^ 2 := by
-  have hfilter : ({S | #S = 1} : Finset (Finset ι)) = univ.map ⟨_, singleton_injective⟩ := by
-    rw [← powersetCard_one, powersetCard_eq_filter, powerset_univ]
-  rw [hfilter, sum_map]
-  rfl
-
 /-- For a sign-valued `f`, the fraction of the not-all-equal profiles at which `f` gives a
 rational outcome is at most `7/9 + 2/9 * ∑ i, walshCoeff f {i} ^ 2`. -/
 theorem card_filter_naeProfiles_div_le {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
@@ -228,7 +226,7 @@ theorem card_filter_naeProfiles_div_le {f : (ι → ZMod 2) → ℝ} (hf : ∀ x
   have hstab := sum_le_sum fun S (_ : S ∈ univ) ↦ hterm S
   rw [← noiseStability_eq_sum] at hstab
   simp only [mul_ite, mul_one, mul_zero, sub_mul, sum_sub_distrib, ← mul_sum, ite_mul, zero_mul,
-    ← sum_filter, sum_sq_walshCoeff_eq_one hf, sum_filter_card_eq_one_sq_walshCoeff] at hstab
+    ← sum_filter, sum_sq_walshCoeff_eq_one hf, univ_filter_card_eq, sum_powersetCard_one] at hstab
   rw [card_filter_naeProfiles_div hf]
   linarith
 

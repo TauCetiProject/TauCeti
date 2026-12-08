@@ -74,7 +74,7 @@ lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).
 
 /-- A coordinate function takes the same value at two points exactly when the points agree at
 that coordinate. -/
-lemma walsh_singleton_eq_walsh_singleton_iff {i : ι} {x y : ι → ZMod 2} :
+@[simp] lemma walsh_singleton_eq_walsh_singleton_iff {i : ι} {x y : ι → ZMod 2} :
     walsh {i} x = walsh {i} y ↔ x i = y i := by
   rw [walsh_singleton, walsh_singleton]
   refine ⟨fun h ↦ eq_of_neg_one_pow_val_mul_eq (c := (1 : ℝ)) (by norm_num) ?_, fun h ↦ by rw [h]⟩
