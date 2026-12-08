@@ -8,11 +8,16 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
-# Pulling back bicategorical operations through a locally fully faithful pseudofunctor
+# Pulling back bicategorical operations and extensionality for pseudofunctors
 
-Local preimages preserve whiskering and coherence after inserting the pseudofunctor's
-comparison maps. These formulas supply the coherence laws for inverse constructions,
-including when the comparisons reduce to identities for a strict 2-functor.
+Pointwise heterogeneous extensionality (`CategoryTheory.Pseudofunctor.hext`) compares two
+pseudofunctors from their actions on objects, 1-morphisms, 2-morphisms, and comparison
+isomorphisms without manually transporting between equal endpoints.
+
+Local preimages through a locally fully faithful pseudofunctor preserve whiskering and
+coherence after inserting the pseudofunctor's comparison maps. These formulas supply the
+coherence laws for inverse constructions, including when the comparisons reduce to
+identities for a strict 2-functor.
 -/
 
 public section
@@ -25,7 +30,33 @@ open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
-  (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+
+/-- Pointwise extensionality for pseudofunctors. Heterogeneous equalities allow the
+object, 1-morphism, 2-morphism, and comparison isomorphism data to be compared without
+manually transporting between equal endpoints. -/
+theorem hext {F G : B ⥤ᵖ C}
+    (h_obj : ∀ a, F.obj a = G.obj a)
+    (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
+    (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α))
+    (h_mapId : ∀ a, HEq (F.mapId a) (G.mapId a))
+    (h_mapComp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c),
+      HEq (F.mapComp f g) (G.mapComp f g)) :
+    F = G := by
+  rcases F with ⟨⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩, Fi, Fc, _, _, _, _, _⟩
+  rcases G with ⟨⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩, Gi, Gc, _, _, _, _, _⟩
+  obtain rfl : Fo = Go := funext h_obj
+  obtain rfl : @Fm = @Gm :=
+    funext fun _ ↦ funext fun _ ↦ funext fun f ↦ eq_of_heq (h_map f)
+  obtain rfl : @F₂ = @G₂ :=
+    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun α ↦
+      eq_of_heq (h_map₂ α)
+  obtain rfl : Fi = Gi := funext fun a ↦ eq_of_heq (h_mapId a)
+  obtain rfl : @Fc = @Gc :=
+    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun f ↦ funext fun g ↦
+      eq_of_heq (h_mapComp f g)
+  rfl
+
+variable (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 
 /-- Pull back left whiskering with the composition comparisons at its endpoints. -/
 theorem preimage_whiskerLeft {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c}

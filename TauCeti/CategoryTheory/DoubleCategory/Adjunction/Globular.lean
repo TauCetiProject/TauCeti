@@ -21,9 +21,11 @@ by Mathlib's conjugate equivalence, including the unitors on both sides.
 Right-adjoint vertical globular evaluation takes values in the opposite hom-category of
 the bicategory of specified adjunctions. Its right component is the actual right-adjoint
 cell, and its left component is the inverse conjugate. Every specified adjunction is the
-evaluation of its singleton path, so evaluation is an equivalence of hom-categories. It
-commutes with mates as an equality of functors. Thus the two globular presentations retain
-the same conjugate pair, with both its components and the specified units and counits.
+evaluation of its singleton path, so evaluation is an equivalence of hom-categories, and
+every vertical globular square is recovered from its evaluated right component by
+reinserting the horizontal unitors. Evaluation commutes with mates as an equality of
+functors. Thus the two globular presentations retain the same conjugate pair, with both
+its components and the specified units and counits.
 
 ## References
 
@@ -167,6 +169,37 @@ instance (a b : B) : (verticalEvaluation B a b).EssSurj where
 bicategory of specified adjunctions, with their full units and counits retained. -/
 instance (a b : B) : (verticalEvaluation B a b).IsEquivalence where
 
+/-- Every vertical globular morphism in `R(B)` has underlying 2-cell equal to its
+evaluated right component flanked by the horizontal unitors. -/
+theorem verticalGlobular_cell {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
+    {l r : (rightAdjointDoubleCategory B).VerticalGlobular a b} (β : l ⟶ r) :
+    β.cell = (ρ_ l.edge.evalAdjunction.r).hom ≫
+      ((verticalEvaluation B a b).map β).unop.τr ≫
+        (λ_ r.edge.evalAdjunction.r).inv := by
+  have h : (verticalCellEquiv l.edge r.edge).symm
+      (verticalCellEquiv l.edge r.edge β.cell) = β.cell :=
+    (verticalCellEquiv l.edge r.edge).symm_apply_apply β.cell
+  rw [← verticalEvaluation_map_τr] at h
+  exact h.symm.trans (verticalCellEquiv_symm_apply l.edge r.edge _)
+
+/-- If vertical evaluation of a right-adjoint globular morphism is an equality transport,
+its underlying 2-cell is the corresponding transport between evaluated right adjoints
+flanked by the horizontal unitors. -/
+theorem verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
+    {l r : (rightAdjointDoubleCategory B).VerticalGlobular a b} (β : l ⟶ r)
+    (h : l.edge.evalAdjunction = r.edge.evalAdjunction)
+    (hβ : (verticalEvaluation B a b).map β = eqToHom (congrArg Opposite.op h)) :
+    β.cell = (ρ_ l.edge.evalAdjunction.r).hom ≫
+      eqToHom (congrArg Adj.Hom.r h) ≫ (λ_ r.edge.evalAdjunction.r).inv := by
+  have hτ : ((verticalEvaluation B a b).map β).unop.τr = eqToHom (congrArg Adj.Hom.r h) :=
+    (congrArg (fun σ ↦ σ.unop.τr) hβ).trans
+      ((congrArg Adj.Hom₂.τr (CategoryTheory.eqToHom_unop (congrArg Opposite.op h))).trans
+        (Adj.eqToHom_τr h.symm))
+  exact (verticalGlobular_cell β).trans
+    (congrArg (fun σ ↦ (ρ_ l.edge.evalAdjunction.r).hom ≫ σ ≫
+      (λ_ r.edge.evalAdjunction.r).inv) hτ)
+
 /-- Taking mates preserves the full conjugate pair, not just one of its components. -/
 @[simp]
 theorem mates_verticalEvaluation (a b : B) :
@@ -185,5 +218,28 @@ theorem mates_verticalEvaluation (a b : B) :
   dsimp only [StrictDoubleFunctor.verticalGlobularFunctor,
     StrictDoubleFunctor.horizontalGlobularFunctor, StrictDoubleFunctor.transpose]
   rfl
+
+/-- Taking mates commutes with vertical globular evaluation on every morphism. -/
+@[simp]
+theorem verticalEvaluation_mates_map {a b : B}
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r) :
+    (verticalEvaluation B a b).map (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α) =
+      (leftAdjointDoubleCategory.verticalEvaluation B a b).map α :=
+  eq_of_heq (congr_arg_heq (fun F ↦ F.map α) (mates_verticalEvaluation B a b))
+
+/-- Two vertical globular squares in `L(B)` and `R(B)` with the same evaluated
+conjugate pair correspond under mates. -/
+theorem mates_map_cell_eq_of_verticalEvaluation_eq {a b : B}
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    (β : (⟨l⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    (h : (leftAdjointDoubleCategory.verticalEvaluation B a b).map α =
+      (verticalEvaluation B a b).map β) :
+    (matesDoubleIso B).hom.map α.cell = β.cell := by
+  have hm : ((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α = β :=
+    (verticalEvaluation B a b).map_injective ((verticalEvaluation_mates_map B α).trans h)
+  exact (DoubleCategoryStruct.Cell.cast_rfl ((matesDoubleIso B).hom.map α.cell)).symm.trans
+    ((StrictDoubleFunctor.verticalGlobularFunctor_map_cell _ α).symm.trans
+      (congrArg HorizontalGlobular.Hom.cell hm))
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

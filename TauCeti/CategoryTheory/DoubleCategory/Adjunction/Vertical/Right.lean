@@ -176,14 +176,20 @@ theorem verticalPathEvaluation_map {a b : (rightAdjointDoubleCategory B).Vertica
 theorem verticalPathEvaluation_mapFunctor
     (a b : (rightAdjointDoubleCategory B).VerticalBicategory) :
     (verticalPathEvaluation B).mapFunctor a b = verticalEvaluation B a.obj b.obj := by
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
-  intro p q α
-  -- Unfold `verticalPathEvaluation` and the opposite functor composition before cancelling casts.
-  change (leftAdjointDoubleCategory.verticalEvaluation B a.obj b.obj).map
-      (((matesDoubleIso B).inv.transpose.horizontalGlobularFunctor a.obj b.obj).map α) =
-    𝟙 _ ≫ (verticalEvaluation B a.obj b.obj).map α ≫ 𝟙 _
-  simp only [Category.id_comp, Category.comp_id]
-  rfl
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) fun p q α ↦ ?_
+  -- Both functors act on `α` via `(matesDoubleIso B).inv` and left-adjoint evaluation.
+  have hmap : ((verticalPathEvaluation B).mapFunctor a b).map α =
+      (verticalEvaluation B a.obj b.obj).map α := (rfl)
+  have h1 : (verticalEvaluation B a.obj b.obj).map α =
+      eqToHom (rfl : ((verticalPathEvaluation B).mapFunctor a b).obj p =
+        (verticalEvaluation B a.obj b.obj).obj p) ≫
+        (verticalEvaluation B a.obj b.obj).map α ≫
+        eqToHom (rfl : (verticalEvaluation B a.obj b.obj).obj q =
+          ((verticalPathEvaluation B).mapFunctor a b).obj q) :=
+    (Category.id_comp _).symm.trans (congrArg₂ (· ≫ ·) (eqToHom_refl _ rfl).symm
+      ((Category.comp_id _).symm.trans
+        (congrArg ((verticalEvaluation B a.obj b.obj).map α ≫ ·) (eqToHom_refl _ rfl).symm)))
+  exact hmap.trans h1
 
 /-- The identity comparison of `verticalPathEvaluation` is the identity 2-isomorphism. -/
 @[simp]
@@ -193,9 +199,14 @@ theorem verticalPathEvaluation_mapId
   dsimp only [verticalPathEvaluation]
   rw [Pseudofunctor.comp_mapId, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
   apply Iso.ext
-  -- Strictness of mates reduces its identity comparison to an identity before evaluation.
-  erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
-    leftAdjointDoubleCategory.verticalPathEvaluation_mapId, Iso.refl_hom, Category.id_comp]
+  have hm : ((leftAdjointDoubleCategory.verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
+      (eqToIso (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_id a))).hom =
+      eqToHom (congrArg (leftAdjointDoubleCategory.verticalPathEvaluation B).map
+        (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_id a)) := by
+    rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
+  exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
+    ((Category.id_comp _).trans (congrArg Iso.hom
+      (leftAdjointDoubleCategory.verticalPathEvaluation_mapId B ⟨a.obj⟩))))
 
 /-- The composition comparison of `verticalPathEvaluation` is the opposite inverse
 adjunction path comparison. -/
@@ -207,43 +218,14 @@ theorem verticalPathEvaluation_mapComp
   dsimp only [verticalPathEvaluation]
   rw [Pseudofunctor.comp_mapComp, StrictPseudofunctor.mapComp_eq_eqToIso]
   apply Iso.ext
-  -- Strictness of mates reduces its composition comparison to an identity before evaluation.
-  erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
-    leftAdjointDoubleCategory.verticalPathEvaluation_mapComp, Category.id_comp]
-  rfl
-
-/-- Taking mates commutes with vertical globular evaluation on every morphism. -/
-@[simp]
-theorem verticalEvaluation_mates_map {a b : B}
-    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r) :
-    (verticalEvaluation B a b).map (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α) =
-      (leftAdjointDoubleCategory.verticalEvaluation B a b).map α := by
-  have h := Functor.congr_hom (mates_verticalEvaluation B a b) α
-  -- Unfold functor composition and collapse the reflexive object casts before projecting.
-  erw [Functor.comp_map, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at h
-  exact h
-
-private theorem pseudofunctor_hext {C D : Type*} [Bicategory C] [Bicategory D]
-    {F G : C ⥤ᵖ D}
-    (h_obj : ∀ a, F.obj a = G.obj a)
-    (h_map : ∀ {a b : C} (f : a ⟶ b), HEq (F.map f) (G.map f))
-    (h_map₂ : ∀ {a b : C} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α))
-    (h_mapId : ∀ a, HEq (F.mapId a) (G.mapId a))
-    (h_mapComp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c),
-      HEq (F.mapComp f g) (G.mapComp f g)) :
-    F = G := by
-  rcases F with ⟨⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩, Fi, Fc, _, _, _, _, _⟩
-  rcases G with ⟨⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩, Gi, Gc, _, _, _, _, _⟩
-  obtain rfl : Fo = Go := funext h_obj
-  obtain rfl : @Fm = @Gm := funext fun _ ↦ funext fun _ ↦ funext fun f ↦ eq_of_heq (h_map f)
-  obtain rfl : @F₂ = @G₂ :=
-    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun α ↦
-      eq_of_heq (h_map₂ α)
-  obtain rfl : Fi = Gi := funext fun a ↦ eq_of_heq (h_mapId a)
-  obtain rfl : @Fc = @Gc :=
-    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun f ↦ funext fun g ↦
-      eq_of_heq (h_mapComp f g)
-  rfl
+  have hm : ((leftAdjointDoubleCategory.verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
+      (eqToIso (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_comp p q))).hom =
+      eqToHom (congrArg (leftAdjointDoubleCategory.verticalPathEvaluation B).map
+        (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_comp p q)) := by
+    rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
+  exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
+    ((Category.id_comp _).trans (congrArg Iso.hom
+      (leftAdjointDoubleCategory.verticalPathEvaluation_mapComp B _ _))))
 
 /-- Taking mates intertwines `verticalPathEvaluation` with left-adjoint path evaluation. -/
 @[simp]
@@ -251,20 +233,27 @@ theorem mates_verticalPathEvaluation :
     (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
       (verticalPathEvaluation B) =
         leftAdjointDoubleCategory.verticalPathEvaluation B := by
-  refine pseudofunctor_hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
+  refine Pseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
     (fun α ↦ heq_of_eq (verticalEvaluation_mates_map B α)) (fun a ↦ heq_of_eq ?_)
     (fun p q ↦ heq_of_eq ?_)
   · rw [Pseudofunctor.comp_mapId, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
     apply Iso.ext
-    -- Strictness of mates reduces its identity comparison to an identity before evaluation.
-    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
-      verticalPathEvaluation_mapId, Iso.refl_hom, Category.id_comp]
+    have hm : ((verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
+        (eqToIso (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_id a))).hom =
+        eqToHom (congrArg (verticalPathEvaluation B).map
+          (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_id a)) := by
+      rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
+    exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
+      ((Category.id_comp _).trans (congrArg Iso.hom (verticalPathEvaluation_mapId B _))))
   · rw [Pseudofunctor.comp_mapComp, StrictPseudofunctor.mapComp_eq_eqToIso]
     apply Iso.ext
-    -- Strictness of mates reduces its composition comparison to an identity before evaluation.
-    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
-      verticalPathEvaluation_mapComp, Category.id_comp]
-    rfl
+    have hm : ((verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
+        (eqToIso (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_comp p q))).hom =
+        eqToHom (congrArg (verticalPathEvaluation B).map
+          (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_comp p q)) := by
+      rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
+    exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
+      ((Category.id_comp _).trans (congrArg Iso.hom (verticalPathEvaluation_mapComp B _ _))))
 
 /-- Evaluating the right-adjoint vertical nullary comparison gives the identity conjugate pair. -/
 @[simp]
@@ -308,31 +297,51 @@ theorem verticalEvaluation_repIso_hom {a b : B} (l : @Path B (adjunctionQuiver B
     (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom =
       eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
         (verticalRepresentation_rep B l).symm) := by
-  induction l with
-  | nil =>
-    -- `VerticalGlobular` endpoints compute `edgeId` to `Path.nil`.
-    erw [HorizontalRepresentation.repIso_nil, verticalEvaluation_unitIso_hom]
+  let α := ((leftAdjointDoubleCategory.verticalRepresentation B).repIso l).hom
+  have h1 : (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α).cell ≍
+      ((matesDoubleIso B).hom.map α.cell).cast ((matesDoubleIso B).hom.hMap_id a)
+        ((matesDoubleIso B).hom.hMap_id b) rfl rfl :=
+    heq_of_eq (StrictDoubleFunctor.verticalGlobularFunctor_map_cell (matesDoubleIso B).hom α)
+  have h2 := DoubleCategoryStruct.Cell.cast_heq
+    (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct)
+    ((matesDoubleIso B).hom.hMap_id a) ((matesDoubleIso B).hom.hMap_id b) rfl rfl
+    ((matesDoubleIso B).hom.map α.cell)
+  have h3 := heq_of_eq ((mates_preservesVerticalRepresentation B).map_repIso_hom l)
+  have h4 := DoubleCategoryStruct.Cell.cast_heq rfl
+    ((congrArg (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _)
+      ((mates_preservesVerticalRepresentation B).map_rep l)).trans
+      ((matesFunctor B).transpose.hMap_toPath _)).symm
+    ((matesFunctor B).transpose.vMap_id a).symm ((matesFunctor B).transpose.vMap_id b).symm
+    ((verticalRepresentation B).repIso ((matesFunctor B).transpose.hMap l)).hom.cell
+  have hcell : (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α).cell ≍
+      ((verticalRepresentation B).repIso l).hom.cell :=
+    h1.trans (h2.trans (h3.trans (h4.trans
+      (HEq.rfl : ((verticalRepresentation B).repIso ((matesFunctor B).transpose.hMap l)).hom.cell ≍
+        ((verticalRepresentation B).repIso l).hom.cell))))
+  have hmap {p q p' q' : (rightAdjointDoubleCategory B).VerticalGlobular a b}
+      (hp : p = p') (hq : q = q') {γ : p ⟶ q} {γ' : p' ⟶ q'} (hc : γ.cell ≍ γ'.cell) :
+      (verticalEvaluation B a b).map γ ≍ (verticalEvaluation B a b).map γ' := by
+    subst hp hq
+    rw [HorizontalGlobular.hom_ext (eq_of_heq hc)]
+  have hq : ((matesDoubleIso B).hom.verticalGlobularFunctor a b).obj
+      ⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+        ((leftAdjointDoubleCategory.verticalRepresentation B).rep l)⟩ =
+      ⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep l)⟩ :=
+    congrArg (fun x ↦ (⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ x⟩ :
+      (rightAdjointDoubleCategory B).VerticalGlobular a b))
+      ((leftAdjointDoubleCategory.verticalRepresentation_rep B l).trans
+        (verticalRepresentation_rep B l).symm)
+  have hfe : (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom ≍
+      eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
+        (leftAdjointDoubleCategory.verticalRepresentation_rep B l).symm) :=
+    (hmap rfl hq hcell).symm.trans
+      (heq_of_eq ((verticalEvaluation_mates_map B α).trans
+        (leftAdjointDoubleCategory.verticalRepresentation_repIso_hom l)))
+  have heq_toHom {x y₁ y₂ : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩)ᵒᵖ} (p₁ : x = y₁) (p₂ : x = y₂) :
+      eqToHom p₁ ≍ eqToHom p₂ := by
+    subst p₁ p₂
     rfl
-  | cons l f ih =>
-    cases l with
-    | nil =>
-      -- Singleton paths compute `Quiver.Hom.toPath` to `nil.cons f`.
-      erw [HorizontalRepresentation.repIso_cons_nil, Iso.refl_hom,
-        (verticalEvaluation B a _).map_id]
-      rfl
-    | cons l g =>
-      -- erw unfolds the transposed globular endpoints in the evaluation functor.
-      erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
-        verticalEvaluation_mulIso_hom, Category.comp_id]
-      apply Quiver.Hom.unop_inj
-      exact (verticalEvaluation_hWhiskerRight_toPath (r := @Path.nil B (adjunctionQuiver B) a)
-        ((verticalRepresentation B).repIso
-          (@Path.cons B (adjunctionQuiver B) _ _ _ l g)).hom f).trans
-        (by
-          -- Unop exposes the adjunction equality map and its right whiskering.
-          erw [congrArg Quiver.Hom.unop ih, eqToHom_unop, eqToHom_unop,
-            eqToHom_whiskerRight]
-          rfl)
+  exact eq_of_heq (hfe.trans (heq_toHom _ _))
 
 /-- Evaluating the inverse recursive vertical comparison of `R(B)` gives the opposite
 equality map. -/
@@ -352,42 +361,46 @@ theorem verticalEvaluation_repIso_inv {a b : B} (l : @Path B (adjunctionQuiver B
 /-- The forward vertical nullary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the identity `1`-cell. -/
 theorem verticalRepresentation_unitIso_hom_cell (a : B) :
-    ((verticalRepresentation B).unitIso a).hom.cell = (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv := by
-  have hc := verticalGlobular_cell ((verticalRepresentation B).unitIso a).hom
-  -- Unfold the transposed globular endpoints when substituting the evaluated identity.
-  erw [verticalEvaluation_unitIso_hom, unop_id, Adj.id_τr, Category.id_comp] at hc
-  exact hc
+    ((verticalRepresentation B).unitIso a).hom.cell = (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).unitIso a).hom rfl
+    ((verticalEvaluation_unitIso_hom B a).trans (eqToHom_refl _ _).symm)).trans
+    (by rw [eqToHom_refl, Category.id_comp] :
+      (ρ_ (𝟙 a)).hom ≫ eqToHom (rfl : 𝟙 a = 𝟙 a) ≫ (λ_ (𝟙 a)).inv = _)
 
 /-- The inverse vertical nullary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the identity `1`-cell. -/
 theorem verticalRepresentation_unitIso_inv_cell (a : B) :
-    ((verticalRepresentation B).unitIso a).inv.cell = (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv := by
-  have hc := verticalGlobular_cell ((verticalRepresentation B).unitIso a).inv
-  -- Unfold the transposed globular endpoints when substituting the evaluated identity.
-  erw [verticalEvaluation_unitIso_inv, unop_id, Adj.id_τr, Category.id_comp] at hc
-  exact hc
+    ((verticalRepresentation B).unitIso a).inv.cell = (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).unitIso a).inv rfl
+    ((verticalEvaluation_unitIso_inv B a).trans (eqToHom_refl _ _).symm)).trans
+    (by rw [eqToHom_refl, Category.id_comp] :
+      (ρ_ (𝟙 a)).hom ≫ eqToHom (rfl : 𝟙 a = 𝟙 a) ≫ (λ_ (𝟙 a)).inv = _)
 
 /-- The forward vertical binary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the reversed composite right adjoint `g.r ≫ f.r`. -/
 theorem verticalRepresentation_mulIso_hom_cell {a b c : B}
     (f : Adj.Hom a b) (g : Adj.Hom b c) :
     ((verticalRepresentation B).mulIso f g).hom.cell =
-      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv := by
-  have hc := verticalGlobular_cell ((verticalRepresentation B).mulIso f g).hom
-  -- Unfold the transposed globular endpoints when substituting the evaluated identity.
-  erw [verticalEvaluation_mulIso_hom, unop_id, Adj.id_τr, Category.id_comp] at hc
-  exact hc
+      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).mulIso f g).hom rfl
+    ((verticalEvaluation_mulIso_hom B f g).trans (eqToHom_refl _ _).symm)).trans
+    (by rw [eqToHom_refl, Category.id_comp] :
+      (ρ_ (g.r ≫ f.r)).hom ≫ eqToHom (rfl : g.r ≫ f.r = g.r ≫ f.r) ≫ (λ_ (g.r ≫ f.r)).inv = _)
 
 /-- The inverse vertical binary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the reversed composite right adjoint `g.r ≫ f.r`. -/
 theorem verticalRepresentation_mulIso_inv_cell {a b c : B}
     (f : Adj.Hom a b) (g : Adj.Hom b c) :
     ((verticalRepresentation B).mulIso f g).inv.cell =
-      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv := by
-  have hc := verticalGlobular_cell ((verticalRepresentation B).mulIso f g).inv
-  -- Unfold the transposed globular endpoints when substituting the evaluated identity.
-  erw [verticalEvaluation_mulIso_inv, unop_id, Adj.id_τr, Category.id_comp] at hc
-  exact hc
+      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).mulIso f g).inv rfl
+    ((verticalEvaluation_mulIso_inv B f g).trans (eqToHom_refl _ _).symm)).trans
+    (by rw [eqToHom_refl, Category.id_comp] :
+      (ρ_ (g.r ≫ f.r)).hom ≫ eqToHom (rfl : g.r ≫ f.r = g.r ≫ f.r) ≫ (λ_ (g.r ≫ f.r)).inv = _)
 
 /-- The forward recursive vertical comparison cell of `R(B)` is the equality transport
 between evaluated right adjoints flanked by the horizontal unitors. -/
@@ -396,11 +409,10 @@ theorem verticalRepresentation_repIso_hom_cell {a b : B}
     ((verticalRepresentation B).repIso l).hom.cell =
       (ρ_ l.evalAdjunction.r).hom ≫
         eqToHom (congrArg Adj.Hom.r (verticalRepresentation_rep B l).symm) ≫
-          (λ_ ((verticalRepresentation B).rep l).r).inv := by
-  have hc := verticalGlobular_cell ((verticalRepresentation B).repIso l).hom
-  -- Unfold the transposed globular endpoints when substituting the evaluated transport.
-  erw [verticalEvaluation_repIso_hom, CategoryTheory.eqToHom_unop, Adj.eqToHom_τr] at hc
-  exact hc
+          (λ_ ((verticalRepresentation B).rep l).r).inv :=
+  verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).repIso l).hom (verticalRepresentation_rep B l).symm
+    (verticalEvaluation_repIso_hom B l)
 
 /-- The inverse recursive vertical comparison cell of `R(B)` is the reversed equality
 transport between evaluated right adjoints flanked by the horizontal unitors. -/
@@ -409,11 +421,10 @@ theorem verticalRepresentation_repIso_inv_cell {a b : B}
     ((verticalRepresentation B).repIso l).inv.cell =
       (ρ_ ((verticalRepresentation B).rep l).r).hom ≫
         eqToHom (congrArg Adj.Hom.r (verticalRepresentation_rep B l)) ≫
-          (λ_ l.evalAdjunction.r).inv := by
-  have hc := verticalGlobular_cell ((verticalRepresentation B).repIso l).inv
-  -- Unfold the transposed globular endpoints when substituting the evaluated transport.
-  erw [verticalEvaluation_repIso_inv, CategoryTheory.eqToHom_unop, Adj.eqToHom_τr] at hc
-  exact hc
+          (λ_ l.evalAdjunction.r).inv :=
+  verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).repIso l).inv (verticalRepresentation_rep B l)
+    (verticalEvaluation_repIso_inv B l)
 
 /-! ### Explicit inclusion cells and generator coherence -/
 
@@ -423,10 +434,14 @@ reversed conjugate pair. -/
 theorem verticalGeneratorInclusion_map₂_cell {a b : Co (Adj B)} {f g : a ⟶ b} (α : f ⟶ g) :
     ((verticalGeneratorInclusion B).map₂ α).hom.cell =
       (ρ_ (Opposite.unop f).r).hom ≫ α.unop.τr ≫ (λ_ (Opposite.unop g).r).inv := by
-  -- Unfold the generator induction wrappers when cancelling evaluation against insertion.
-  erw [verticalGlobular_cell, ← verticalGeneratorEvaluation_map₂,
-    verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂]
-  rfl
+  have hτ : ((verticalEvaluation B a.unco.obj b.unco.obj).map
+      ((verticalGeneratorInclusion B).map₂ α).hom).unop.τr = α.unop.τr :=
+    congrArg (fun σ ↦ σ.unop.τr)
+      ((verticalGeneratorEvaluation_map₂ B _).symm.trans
+        (verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂ B α))
+  exact (verticalGlobular_cell ((verticalGeneratorInclusion B).map₂ α).hom).trans
+    (congrArg (fun σ ↦ (ρ_ (Opposite.unop f).r).hom ≫ σ ≫
+      (λ_ (Opposite.unop g).r).inv) hτ)
 
 /-- Vertical singleton evaluation sends the generator left unitor of `R(B)` to the left
 unitor in the 2-cell dual of specified adjunctions. -/
@@ -438,11 +453,10 @@ theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
   have h := (verticalGeneratorEvaluation B).toPseudofunctor.map₂_left_unitor
     (a := ⟨a⟩) (b := ⟨b⟩) F
-  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso] at h
-  -- `verticalGeneratorEvaluation` has reflexive unit and multiplication comparisons.
-  erw [eqToIso_refl, eqToIso_refl, Iso.refl_hom, id_whiskerRight, Category.id_comp,
-    Category.id_comp] at h
-  exact h
+  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
+    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToHom_whiskerRight,
+    eqToHom_trans_assoc] at h
+  exact eq_of_heq ((heq_of_eq h).trans (eqToHom_comp_heq _ _))
 
 /-- Vertical singleton evaluation sends the generator right unitor to the right
 unitor in the 2-cell dual of specified adjunctions. -/
@@ -454,11 +468,10 @@ theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
   have h := (verticalGeneratorEvaluation B).toPseudofunctor.map₂_right_unitor
     (a := ⟨a⟩) (b := ⟨b⟩) F
-  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso] at h
-  -- `verticalGeneratorEvaluation` has reflexive unit and multiplication comparisons.
-  erw [eqToIso_refl, eqToIso_refl, Iso.refl_hom, whiskerLeft_id, Category.id_comp,
-    Category.id_comp] at h
-  exact h
+  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
+    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, whiskerLeft_eqToHom,
+    eqToHom_trans_assoc] at h
+  exact eq_of_heq ((heq_of_eq h).trans (eqToHom_comp_heq _ _))
 
 /-- Vertical singleton evaluation sends the generator associator of `R(B)` to the
 associator in the 2-cell dual of specified adjunctions. -/
@@ -472,12 +485,10 @@ theorem verticalEvaluation_map_associator_hom {a b c d : B}
         (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)).hom := by
   have h := (verticalGeneratorEvaluation B).toPseudofunctor.map₂_associator
     (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) F₁ F₂ F₃
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso] at h
-  -- `verticalGeneratorEvaluation` preserves compositions definitionally.
-  erw [eqToIso_refl, eqToIso_refl, eqToIso_refl, eqToIso_refl, Iso.refl_hom, Iso.refl_inv,
-    id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.id_comp, Category.comp_id,
-    Category.comp_id] at h
-  exact h
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+    eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_trans] at h
+  exact eq_of_heq ((heq_of_eq h).trans
+    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)))
 
 /-- Taking mates sends the vertical left-unitor cell of `L(B)` to that of `R(B)`. -/
 theorem mates_map_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
@@ -488,13 +499,10 @@ theorem mates_map_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
             _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
         (@CategoryTheory.Bicategory.leftUnitor
-          (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell := by
-  apply congrArg HorizontalGlobular.Hom.cell
-  apply (verticalEvaluation B a b).map_injective
-  -- Mates preserves vertical evaluation and generator unitors match in `Co (Adj B)`.
-  erw [verticalEvaluation_mates_map,
-    leftAdjointDoubleCategory.verticalEvaluation_map_leftUnitor_hom,
-    verticalEvaluation_map_leftUnitor_hom]
+          (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell :=
+  mates_map_cell_eq_of_verticalEvaluation_eq B _ _
+    ((leftAdjointDoubleCategory.verticalEvaluation_map_leftUnitor_hom F).trans
+      (verticalEvaluation_map_leftUnitor_hom B F).symm)
 
 /-- Taking mates sends the vertical right-unitor cell of `L(B)` to that of `R(B)`. -/
 theorem mates_map_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
@@ -505,13 +513,10 @@ theorem mates_map_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
             _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
         (@CategoryTheory.Bicategory.rightUnitor
-          (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell := by
-  apply congrArg HorizontalGlobular.Hom.cell
-  apply (verticalEvaluation B a b).map_injective
-  -- Mates preserves vertical evaluation and generator unitors match in `Co (Adj B)`.
-  erw [verticalEvaluation_mates_map,
-    leftAdjointDoubleCategory.verticalEvaluation_map_rightUnitor_hom,
-    verticalEvaluation_map_rightUnitor_hom]
+          (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell :=
+  mates_map_cell_eq_of_verticalEvaluation_eq B _ _
+    ((leftAdjointDoubleCategory.verticalEvaluation_map_rightUnitor_hom F).trans
+      (verticalEvaluation_map_rightUnitor_hom B F).symm)
 
 /-- The vertical left-unitor cell of `R(B)` evaluates to the right unitor of `F.r` flanked
 by the vertical globular unitors. -/
@@ -521,12 +526,17 @@ theorem verticalLeftUnitor_hom_cell {a b : B} (F : Adj.Hom a b) :
           (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (ρ_ (𝟙 (⟨a⟩ : Adj B) ≫ F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩).r).hom ≫
         (ρ_ F.r).hom ≫ (λ_ F.r).inv := by
-  have hc := verticalGlobular_cell
-    (@CategoryTheory.Bicategory.leftUnitor
-      (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom.hom
-  -- Unfold the generator induction endpoints when substituting the evaluated left unitor.
-  erw [verticalEvaluation_map_leftUnitor_hom, Co.unop_leftUnitor_hom, Adj.leftUnitor_inv_τr] at hc
-  exact hc
+  have hτ : ((verticalEvaluation B a b).map
+      (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
+        _ ⟨a⟩ ⟨b⟩ F).hom.hom).unop.τr = (ρ_ F.r).hom :=
+    (congrArg (fun σ ↦ σ.unop.τr) (verticalEvaluation_map_leftUnitor_hom B F)).trans
+      ((congrArg Adj.Hom₂.τr
+        (Co.unop_leftUnitor_hom (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
+          (Opposite.op F))).trans (Adj.leftUnitor_inv_τr F))
+  exact (verticalGlobular_cell (@CategoryTheory.Bicategory.leftUnitor
+    (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom.hom).trans
+    (congrArg (fun σ ↦ (ρ_ (𝟙 (⟨a⟩ : Adj B) ≫ F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩).r).hom ≫ σ ≫
+      (λ_ F.r).inv) hτ)
 
 /-- The vertical right-unitor cell of `R(B)` evaluates to the left unitor of `F.r` flanked
 by the vertical globular unitors. -/
@@ -536,12 +546,16 @@ theorem verticalRightUnitor_hom_cell {a b : B} (F : Adj.Hom a b) :
           (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (ρ_ (F ≫ 𝟙 (⟨b⟩ : Adj B) : (⟨a⟩ : Adj B) ⟶ ⟨b⟩).r).hom ≫
         (λ_ F.r).hom ≫ (λ_ F.r).inv := by
-  have hc := verticalGlobular_cell
-    (@CategoryTheory.Bicategory.rightUnitor
-      (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom.hom
-  -- Unfold the generator induction endpoints when substituting the evaluated right unitor.
-  erw [verticalEvaluation_map_rightUnitor_hom, Co.unop_rightUnitor_hom,
-    Adj.rightUnitor_inv_τr] at hc
-  exact hc
+  have hτ : ((verticalEvaluation B a b).map
+      (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
+        _ ⟨a⟩ ⟨b⟩ F).hom.hom).unop.τr = (λ_ F.r).hom :=
+    (congrArg (fun σ ↦ σ.unop.τr) (verticalEvaluation_map_rightUnitor_hom B F)).trans
+      ((congrArg Adj.Hom₂.τr
+        (Co.unop_rightUnitor_hom (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
+          (Opposite.op F))).trans (Adj.rightUnitor_inv_τr F))
+  exact (verticalGlobular_cell (@CategoryTheory.Bicategory.rightUnitor
+    (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom.hom).trans
+    (congrArg (fun σ ↦ (ρ_ (F ≫ 𝟙 (⟨b⟩ : Adj B) : (⟨a⟩ : Adj B) ⟶ ⟨b⟩).r).hom ≫ σ ≫
+      (λ_ F.r).inv) hτ)
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

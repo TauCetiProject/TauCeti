@@ -407,12 +407,11 @@ theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
         (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
           _ ⟨a⟩ ⟨b⟩ F).hom.hom =
       (@CategoryTheory.Bicategory.leftUnitor (Co (Adj B)) _
-        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
-  have hp := verticalPreimage_leftUnitor (B := B)
-    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F)
-  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map hp
-  erw [Functor.FullyFaithful.map_preimage] at ha
-  exact ha.symm
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom :=
+  (congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map
+    (verticalPreimage_leftUnitor (B := B) (a := Co.co (⟨a⟩ : Adj B))
+      (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F))).symm.trans
+    ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage _)
 
 /-- Vertical singleton evaluation sends the generator right unitor to the right unitor in the
 2-cell dual of specified adjunctions. -/
@@ -421,12 +420,11 @@ theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
         (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
           _ ⟨a⟩ ⟨b⟩ F).hom.hom =
       (@CategoryTheory.Bicategory.rightUnitor (Co (Adj B)) _
-        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
-  have hp := verticalPreimage_rightUnitor (B := B)
-    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F)
-  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map hp
-  erw [Functor.FullyFaithful.map_preimage] at ha
-  exact ha.symm
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom :=
+  (congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map
+    (verticalPreimage_rightUnitor (B := B) (a := Co.co (⟨a⟩ : Adj B))
+      (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F))).symm.trans
+    ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage _)
 
 /-- The reversed left component of the vertical left-unitor square of `L(B)` is the inverse
 ambient left unitor on `F.l`. -/
@@ -440,9 +438,13 @@ theorem verticalCellEquiv_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (λ_ F.l).inv := by
   have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_leftUnitor_hom F)
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, Co.unop_leftUnitor_hom,
-    Adj.leftUnitor_inv_τl] at hτ
-  exact hτ
+  have h₁ := (verticalEvaluation_map_τl (B := B)
+      (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
+        _ ⟨a⟩ ⟨b⟩ F).hom.hom).trans
+    (congrArg (verticalCellEquiv _ _) (VerticalGlobular.homEquiv_apply _))
+  exact h₁.symm.trans (hτ.trans ((congrArg Adj.Hom₂.τl
+    (Co.unop_leftUnitor_hom (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
+      (Opposite.op F))).trans (Adj.leftUnitor_inv_τl F)))
 
 /-- The reversed left component of the vertical right-unitor square of `L(B)` is the inverse
 ambient right unitor on `F.l`. -/
@@ -456,9 +458,13 @@ theorem verticalCellEquiv_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (ρ_ F.l).inv := by
   have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_rightUnitor_hom F)
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, Co.unop_rightUnitor_hom,
-    Adj.rightUnitor_inv_τl] at hτ
-  exact hτ
+  have h₁ := (verticalEvaluation_map_τl (B := B)
+      (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
+        _ ⟨a⟩ ⟨b⟩ F).hom.hom).trans
+    (congrArg (verticalCellEquiv _ _) (VerticalGlobular.homEquiv_apply _))
+  exact h₁.symm.trans (hτ.trans ((congrArg Adj.Hom₂.τl
+    (Co.unop_rightUnitor_hom (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
+      (Opposite.op F))).trans (Adj.rightUnitor_inv_τl F)))
 
 variable (B)
 
