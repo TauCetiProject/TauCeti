@@ -57,20 +57,20 @@ theorem coe_commutatorMap_mk (a b : G) :
 theorem commutatorMap_one_left (y : G ⧸ Subgroup.center G) :
     commutatorMap G 1 y = 1 := by
   obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) y
+  rw [← QuotientGroup.mk_one]
   apply Subtype.ext
-  change (commutatorMap G ((1 : G) : G ⧸ Subgroup.center G)
-    (b : G ⧸ Subgroup.center G) : G) = 1
-  simp only [coe_commutatorMap_mk, commutatorElement_one_left]
+  simp only [QuotientGroup.mk'_apply, coe_commutatorMap_mk, Subgroup.coe_one,
+    commutatorElement_one_left]
 
 /-- The commutator map is one when its second argument is one. -/
 @[simp]
 theorem commutatorMap_one_right (x : G ⧸ Subgroup.center G) :
     commutatorMap G x 1 = 1 := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
+  rw [← QuotientGroup.mk_one]
   apply Subtype.ext
-  change (commutatorMap G (a : G ⧸ Subgroup.center G)
-    ((1 : G) : G ⧸ Subgroup.center G) : G) = 1
-  simp only [coe_commutatorMap_mk, commutatorElement_one_right]
+  simp only [QuotientGroup.mk'_apply, coe_commutatorMap_mk, Subgroup.coe_one,
+    commutatorElement_one_right]
 
 /-- The commutator map is one on the diagonal of the central quotient. -/
 @[simp]
