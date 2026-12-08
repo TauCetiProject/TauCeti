@@ -23,6 +23,8 @@ multiset of the products `θ η` of an adjacency eigenvalue `θ` of `G` and an a
 ## Main definitions
 
 * `SimpleGraph.tensorProd G H`: the tensor product, on `V × W`.
+* `SimpleGraph.Hom.tensorProdFst`, `SimpleGraph.Hom.tensorProdSnd`,
+  `SimpleGraph.Hom.tensorProdLift`: projections and pairing for its universal property.
 
 ## Main results
 
@@ -89,6 +91,63 @@ theorem bot_tensorProd (H : SimpleGraph W) : (⊥ : SimpleGraph V).tensorProd H 
   ext p q
   simp only [tensorProd_adj, bot_adj, false_and]
 
+/-! ### The universal property -/
+
+/-- The first projection from the tensor product is a graph homomorphism. -/
+def Hom.tensorProdFst (G : SimpleGraph V) (H : SimpleGraph W) : G.tensorProd H →g G where
+  toFun := Prod.fst
+  map_rel' h := (tensorProd_adj.mp h).1
+
+/-- The second projection from the tensor product is a graph homomorphism. -/
+def Hom.tensorProdSnd (G : SimpleGraph V) (H : SimpleGraph W) : G.tensorProd H →g H where
+  toFun := Prod.snd
+  map_rel' h := (tensorProd_adj.mp h).2
+
+/-- The first projection acts on vertices by taking the first coordinate. -/
+@[simp]
+theorem Hom.tensorProdFst_apply (p : V × W) : Hom.tensorProdFst G H p = p.1 := (rfl)
+
+/-- The second projection acts on vertices by taking the second coordinate. -/
+@[simp]
+theorem Hom.tensorProdSnd_apply (p : V × W) : Hom.tensorProdSnd G H p = p.2 := (rfl)
+
+variable {U : Type*} {K : SimpleGraph U}
+
+/-- Pair two graph homomorphisms with a common source into the tensor product. -/
+def Hom.tensorProdLift (f : K →g G) (g : K →g H) : K →g G.tensorProd H where
+  toFun x := (f x, g x)
+  map_rel' h := tensorProd_adj.mpr ⟨f.map_adj h, g.map_adj h⟩
+
+/-- Pairing acts on vertices by pairing their images. -/
+@[simp]
+theorem Hom.tensorProdLift_apply (f : K →g G) (g : K →g H) (x : U) :
+    f.tensorProdLift g x = (f x, g x) := (rfl)
+
+/-- The first projection of a pairing is its first homomorphism. -/
+@[simp]
+theorem Hom.tensorProdFst_comp_tensorProdLift (f : K →g G) (g : K →g H) :
+    (Hom.tensorProdFst G H).comp (f.tensorProdLift g) = f := by
+  ext x
+  simp only [RelHom.comp_apply, tensorProdLift_apply, tensorProdFst_apply]
+
+/-- The second projection of a pairing is its second homomorphism. -/
+@[simp]
+theorem Hom.tensorProdSnd_comp_tensorProdLift (f : K →g G) (g : K →g H) :
+    (Hom.tensorProdSnd G H).comp (f.tensorProdLift g) = g := by
+  ext x
+  simp only [RelHom.comp_apply, tensorProdLift_apply, tensorProdSnd_apply]
+
+/-- A homomorphism into the tensor product is uniquely determined by its two projections. -/
+theorem Hom.tensorProdLift_unique (f : K →g G) (g : K →g H) (k : K →g G.tensorProd H)
+    (hfst : (Hom.tensorProdFst G H).comp k = f)
+    (hsnd : (Hom.tensorProdSnd G H).comp k = g) : k = f.tensorProdLift g := by
+  apply RelHom.ext
+  intro x
+  rw [tensorProdLift_apply]
+  apply Prod.ext
+  · simpa only [RelHom.comp_apply, tensorProdFst_apply] using DFunLike.congr_fun hfst x
+  · simpa only [RelHom.comp_apply, tensorProdSnd_apply] using DFunLike.congr_fun hsnd x
+
 /-! ### Neighbourhoods and degrees -/
 
 /-- The neighbours of `p` in the tensor product are the pairs of a neighbour of `p.1` and a
@@ -107,9 +166,8 @@ instance tensorProdFintypeNeighborSet (p : V × W) [Fintype (G.neighborSet p.1)]
 coordinates. -/
 theorem neighborFinset_tensorProd (p : V × W) [Fintype (G.neighborSet p.1)]
     [Fintype (H.neighborSet p.2)] [Fintype ((G.tensorProd H).neighborSet p)] :
-    (G.tensorProd H).neighborFinset p = G.neighborFinset p.1 ×ˢ H.neighborFinset p.2 :=
-  (@Set.toFinset_congr _ _ _ _ (tensorProdFintypeNeighborSet p) rfl).trans
-    (Set.toFinset_ofFinset _ _)
+    (G.tensorProd H).neighborFinset p = G.neighborFinset p.1 ×ˢ H.neighborFinset p.2 := by
+  simp only [neighborFinset, neighborSet_tensorProd, Set.toFinset_prod]
 
 /-- Degrees multiply in the tensor product. -/
 theorem degree_tensorProd (p : V × W) [Fintype (G.neighborSet p.1)]
