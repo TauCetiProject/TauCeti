@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.KyFan
 import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
@@ -34,6 +35,8 @@ Hilbert–Schmidt pairing, and `Tr (T† T) = ‖T‖_HS²`.
   coefficients are absolutely summable.
 * `ContinuousLinearMap.nuclearENorm_comp_le`: `ν(S T) ≤ E_c(S)^(1/2) E_b(T)^(1/2)`, with no
   hypothesis on `S` or `T`.
+* `ContinuousLinearMap.nuclearENorm_adjoint_comp_self`: the extended trace norm of `T† T` equals
+  the Hilbert–Schmidt energy of `T`.
 * `TauCeti.OperatorIdealFamily.gauge_traceClass_comp_le`: the same bound for the trace-class and
   Hilbert–Schmidt gauges.
 * `TauCeti.OperatorIdealFamily.comp_mem_traceClass`: the composite of two Hilbert–Schmidt
@@ -125,6 +128,39 @@ theorem nuclearENorm_comp_le (S : F →L[𝕜] G) (T : E →L[𝕜] F) (b : Hilb
         nuclearENorm_le_tsum_of_hasSum (hasSum_rankOne_comp S T c h)
     _ = ∑' i, ‖adjoint T (c i)‖ₑ * ‖S (c i)‖ₑ := by simp [nuclearENorm_rankOne, mul_comm]
     _ ≤ _ := hbound
+
+/-- The extended trace norm of `T† T` equals the Hilbert–Schmidt energy of `T` in any Hilbert
+basis. The identity also holds when both sides are infinite. -/
+theorem nuclearENorm_adjoint_comp_self (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
+    (adjoint T ∘L T).nuclearENorm = T.hilbertSchmidtEnergy b := by
+  refine le_antisymm ?_ ?_
+  · obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
+    calc
+      (adjoint T ∘L T).nuclearENorm ≤
+          (adjoint T).hilbertSchmidtEnergy c ^ (1 / 2 : ℝ) *
+            T.hilbertSchmidtEnergy b ^ (1 / 2 : ℝ) := (adjoint T).nuclearENorm_comp_le T b c
+      _ = T.hilbertSchmidtEnergy b := by
+        rw [hilbertSchmidtEnergy_adjoint T b c,
+          ← ENNReal.rpow_add_of_nonneg _ _ (by positivity) (by positivity), add_halves,
+          ENNReal.rpow_one]
+  · classical
+    -- The Ky Fan bound controls each finite diagonal sum of `T† T` in the basis `b`.
+    rw [hilbertSchmidtEnergy_def, tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    have hb := b.orthonormal.comp (Subtype.val : s → ι) Subtype.val_injective
+    have hdiag (x : E) : ⟪x, (adjoint T ∘L T) x⟫_𝕜 = (‖T x‖ ^ 2 : ℝ) := by
+      rw [comp_apply, adjoint_inner_right, inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
+    have hbound := (adjoint T ∘L T).norm_sum_inner_le_kyFanGauge hb hb
+    simp only [Function.comp_apply, hdiag, ← RCLike.ofReal_sum, RCLike.norm_ofReal] at hbound
+    rw [abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at hbound
+    calc
+      ∑ i ∈ s, ‖T (b i)‖ₑ ^ 2 = ENNReal.ofReal (∑ i : s, ‖T (b i)‖ ^ 2) := by
+        rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _),
+          ← Finset.sum_coe_sort s (fun i ↦ ‖T (b i)‖ₑ ^ 2)]
+        simp [← ofReal_norm, ENNReal.ofReal_pow]
+      _ ≤ ((adjoint T ∘L T).kyFanGauge (Fintype.card s) : ℝ≥0∞) := by
+        simpa using ENNReal.ofReal_le_ofReal hbound
+      _ ≤ (adjoint T ∘L T).nuclearENorm := (adjoint T ∘L T).kyFanGauge_le_nuclearENorm _
 
 end ContinuousLinearMap
 
