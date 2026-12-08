@@ -341,6 +341,30 @@ theorem toPartialDiffeomorphOfContMDiffOn_toPartialEquiv (hΘ : ContMDiffOn I J 
     (Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm).toPartialEquiv = Θ.toPartialEquiv :=
   (rfl)
 
+/-- The forward map of `Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm` is `Θ`. -/
+theorem coe_toPartialDiffeomorphOfContMDiffOn (hΘ : ContMDiffOn I J n Θ Θ.source)
+    (hΘsymm : ContMDiffOn J I n Θ.symm Θ.target) :
+    ⇑(Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm) = Θ :=
+  (rfl)
+
+/-- The inverse of `Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm` is `Θ.symm`. -/
+theorem coe_toPartialDiffeomorphOfContMDiffOn_symm (hΘ : ContMDiffOn I J n Θ Θ.source)
+    (hΘsymm : ContMDiffOn J I n Θ.symm Θ.target) :
+    ⇑(Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm).symm = Θ.symm :=
+  (rfl)
+
+/-- The source of `Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm` is that of `Θ`. -/
+theorem toPartialDiffeomorphOfContMDiffOn_source (hΘ : ContMDiffOn I J n Θ Θ.source)
+    (hΘsymm : ContMDiffOn J I n Θ.symm Θ.target) :
+    (Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm).source = Θ.source :=
+  (rfl)
+
+/-- The target of `Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm` is that of `Θ`. -/
+theorem toPartialDiffeomorphOfContMDiffOn_target (hΘ : ContMDiffOn I J n Θ Θ.source)
+    (hΘsymm : ContMDiffOn J I n Θ.symm Θ.target) :
+    (Θ.toPartialDiffeomorphOfContMDiffOn hΘ hΘsymm).target = Θ.target :=
+  (rfl)
+
 /-- An open partial homeomorphism which is `C^n` in both directions is a `C^n` local
 diffeomorphism at every point of its source. -/
 theorem isLocalDiffeomorphAt_of_contMDiffOn (hΘ : ContMDiffOn I J n Θ Θ.source)
