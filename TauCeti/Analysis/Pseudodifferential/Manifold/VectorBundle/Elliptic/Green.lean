@@ -63,9 +63,6 @@ shows that `G [u]` lies in every Sobolev space, hence is smooth, for smooth `u`.
 
 ## Main results
 
-* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection`: the
-  orthogonal projection onto a finite-dimensional space of classes of smooth sections is given on
-  smooth sections by an operator of order `-∞`.
 * `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_greenOperator`: the Green operator preserves
   smooth sections.
 * `mem_sectionClassicalPseudodifferentialOperators_of_toLp_eq_greenOperator` and
@@ -99,39 +96,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-
-/-! ### Projections onto finite-dimensional spaces of smooth sections -/
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] in
-/-- **Projections onto smooth sections have smooth kernels.** On a compact manifold, let `μ` be a
-finite measure with a smooth positive density and let the Hermitian metric of `E` be smooth. If a
-finite-dimensional subspace `K` of `L²(E, μ)` consists of classes of smooth sections, the
-orthogonal projection onto `K` is given on smooth sections by an operator `Q` of order `-∞`:
-`[Q s] = Π_K [s]`. -/
-theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (K : Submodule ℂ (LpSection ℂ V E 2 μ)) [FiniteDimensional ℂ K]
-    (hK : ∀ f ∈ K, ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f) :
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
-        ContMDiffSection.toLp 2 μ (Q s) = K.starProjection (ContMDiffSection.toLp 2 μ s) := by
-  -- An orthonormal basis of `K` consisting of the classes of smooth sections `u k`.
-  let B := stdOrthonormalBasis ℂ K
-  choose u hu using fun k ↦ hK _ (B k).property
-  -- The finite-rank operator `s ↦ ∑ₖ ⟪u k, s⟫_{L²} u k` on smooth sections.
-  let Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-    ∑ k, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (u k))).comp
-      (ContMDiffSection.toLp 2 μ)).smulRight (u k)
-  have hQ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      Q s = ∑ k, (∫ y, ⟪u k y, s y⟫_ℂ ∂μ) • u k := by
-    simp [Q, ContMDiffSection.inner_toLp]
-  refine ⟨Q, mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul
-    (fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ hρ ↦ ⟨hρ.1, hρ.2.2⟩) hE
-    (fun k _ ↦ (u k).isClosed_tsupport.isCompact) (fun k _ ↦ (u k).isClosed_tsupport.isCompact) hQ,
-    fun s ↦ ?_⟩
-  simp [Q, B.starProjection_eq_sum_rankOne, hu]
 
 /-! ### The Green operator on smooth sections -/
 
@@ -183,7 +147,8 @@ theorem exists_toLp_eq_greenOperator (hP : P ∈ sectionClassicalPseudodifferent
   · exact ContMDiffSection.toLp_injective 2 μ (by simp [hQ])
 
 /-- If `Q` agrees with the Green operator on smooth sections, there is an operator `R` of order
-`-∞`, the projection onto the kernel, such that `Q + R` is a left inverse of `P + R`. -/
+`-∞`, the projection onto the kernel, such that `P + R` is an elliptic classical operator of order
+`m` with left inverse `Q + R`. -/
 private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_add_comp_add_eq_id
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
@@ -192,8 +157,9 @@ private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_add_comp_
     (hQ : ∀ u, ContMDiffSection.toLp 2 μ (Q u) =
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
         hm).greenOperator hA h (ContMDiffSection.toLp 2 μ u)) :
-    ∃ R ∈ sectionSmoothingPseudodifferentialOperators (V := V) (E := E) (W := V) (F := E),
-      (Q + R) ∘ₗ (P + R) = LinearMap.id := by
+    ∃ R, (∀ r, R ∈ sectionClassicalPseudodifferentialOperators r) ∧
+      P + R ∈ sectionClassicalPseudodifferentialOperators m ∧
+        IsSectionClassicalElliptic m (P + R) ∧ (Q + R) ∘ₗ (P + R) = LinearMap.id := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
   have := h.finiteDimensional_ker
@@ -202,7 +168,10 @@ private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_add_comp_
     exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection hμ hE A.ker
       fun _ hf ↦ hPe.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ
         hρψ he ψ t ρ hρ b hψ hρψ hP hm hf
-  refine ⟨R, hR, LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ ?_⟩
+  have hR' (r : ℝ) :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators r hR
+  refine ⟨R, hR', add_mem hP (hR' m), (isSectionClassicalElliptic_add_iff (hR' _)).2 hPe,
+    LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ ?_⟩
   -- With `f = [u]`: `G (A f) + G (Π f) + Π (A f) + Π (Π f) = (f - Π f) + 0 + 0 + Π f = f`.
   set f := ContMDiffSection.toLp 2 μ u
   let x : A.domain := ⟨f, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he
@@ -239,19 +208,11 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_toLp_eq_greenOperator
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
         hm).greenOperator hA h (ContMDiffSection.toLp 2 μ u)) :
     Q ∈ sectionClassicalPseudodifferentialOperators (-m) := by
-  obtain ⟨R, hR, hQR⟩ :=
+  obtain ⟨R, hR, hPR, hPRe, hQR⟩ :=
     exists_mem_sectionSmoothingPseudodifferentialOperators_add_comp_add_eq_id hA h hP hPe hE hQ
-  -- `P + R` is elliptic of order `m`, so its left inverse `Q + R` has order `-m`, and so has `Q`.
-  have hPR := (isSectionClassicalElliptic_add_iff
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-      hR)).2 hPe
-  have hQR' := hPR.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id
-    (add_mem hP
-      (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-        hR)) hQR
-  simpa using sub_mem hQR'
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-      hR)
+  -- The left inverse `Q + R` of the elliptic `P + R` has order `-m`, and so has `Q`.
+  simpa using sub_mem (hPRe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hPR hQR)
+    (hR _)
 
 /-- **The principal symbol of the Green operator.** Under the hypotheses of
 `mem_sectionClassicalPseudodifferentialOperators_of_toLp_eq_greenOperator`, in the same namespace,
@@ -271,22 +232,13 @@ theorem sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_toLp_eq_gre
         LinearMap.id ∧
       sectionClassicalPrincipalSymbol m P x ξ ∘ₗ sectionClassicalPrincipalSymbol (-m) Q x ξ =
         LinearMap.id := by
-  obtain ⟨R, hR, hQR⟩ :=
+  obtain ⟨R, hR, hPR, hPRe, hQR⟩ :=
     exists_mem_sectionSmoothingPseudodifferentialOperators_add_comp_add_eq_id hA h hP hPe hE hQ
-  have hPR := (isSectionClassicalElliptic_add_iff
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-      hR)).2 hPe
   -- `R` has order `-∞`, so adding it changes neither principal symbol.
-  have key := hPR.sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id
-    (add_mem hP
-      (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-        hR)) hQR x hξ
-  rwa [sectionClassicalPrincipalSymbol_add_of_mem_sub_one
-      (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-        hR),
-    sectionClassicalPrincipalSymbol_add_of_mem_sub_one
-      (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-        hR)] at key
+  have key :=
+    hPRe.sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id hPR hQR x hξ
+  rwa [sectionClassicalPrincipalSymbol_add_of_mem_sub_one (hR _),
+    sectionClassicalPrincipalSymbol_add_of_mem_sub_one (hR _)] at key
 
 end IsSectionClassicalElliptic
 
