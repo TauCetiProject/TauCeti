@@ -17,6 +17,8 @@ of `S`, one direction per theorem.
 
 ## Main results
 
+* `TauCeti.IsFractionRing.iff_injective_and_closure_range`: a field is the fraction field of
+  a ring exactly when the algebra map is injective and its image generates the field.
 * `TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`: for commutative rings and
   `M ≤ nonZeroDivisors R`, a total ring of fractions of `S` is one of `R`. The bound on `M` is a
   hypothesis here. The proof uses that `R → S` is injective, which needs commutative rings: in a
@@ -43,6 +45,23 @@ The file also records how a ring isomorphism acts on fraction rings of quotients
 public section
 
 namespace TauCeti.IsFractionRing
+
+/-- A field is the fraction field of a commutative ring exactly when the algebra map is
+injective and its image generates the field. -/
+theorem iff_injective_and_closure_range (R F : Type*) [CommRing R] [Field F] [Algebra R F] :
+    IsFractionRing R F ↔
+      Function.Injective (algebraMap R F) ∧ Subfield.closure (Set.range (algebraMap R F)) = ⊤ := by
+  constructor
+  · intro h
+    exact ⟨IsFractionRing.injective R F, IsFractionRing.closure_range_algebraMap R F⟩
+  · rintro ⟨hinj, hgen⟩
+    let : FaithfulSMul R F := (faithfulSMul_iff_algebraMap_injective R F).2 hinj
+    apply IsFractionRing.of_field
+    intro z
+    have hz : z ∈ Subfield.closure (Set.range (algebraMap R F)) := hgen ▸ Subfield.mem_top z
+    rw [Subfield.mem_closure_iff, ← (algebraMap R F).coe_range, Subring.closure_eq] at hz
+    obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hz
+    exact ⟨a, b, hab.symm⟩
 
 variable {R : Type*} [CommRing R] (M : Submonoid R) (S T : Type*) [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
