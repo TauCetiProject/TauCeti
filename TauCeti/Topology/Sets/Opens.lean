@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Compactness.SigmaCompact
@@ -37,10 +38,13 @@ indexed by.
   `TopologicalSpace.Opens.exists_mem_and_isCompact_closure` is the case of a point.
 * `TopologicalSpace.Opens.le_iSup_iff_subset_iUnion` : an open set lies below the supremum of a
   family of open sets exactly when their underlying sets cover it.
+* `TopologicalSpace.Opens.isBasis_setOf_exists_mem_subset` : the open sets contained in a member
+  of an open cover form a basis.
 * `TopologicalSpace.Opens.isEmpty_of_iSup_eq_top` : an empty family of open sets covers only the
   empty space.
 * `TopologicalSpace.Opens.eq_bot_of_not_nonempty` : an open set with no points is the empty open
   set.
+* `TopologicalSpace.Opens.isEmpty_bot` : the empty open set has no points.
 * `TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top` : every member of a
   pairwise-disjoint open cover is clopen.
 * `TopologicalSpace.Opens.isCompl_comap_iff` : the preimages of two open sets under a continuous
@@ -56,6 +60,8 @@ indexed by.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
 * `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
+* `TopologicalSpace.Opens.coe_piObj` : a finite categorical product of open sets is their
+  intersection.
 -/
 
 public section
@@ -133,6 +139,13 @@ theorem le_iSup_iff_subset_iUnion {ι : Sort*} {U : Opens X} {V : ι → Opens X
     U ≤ ⨆ i, V i ↔ (U : Set X) ⊆ ⋃ i, (V i : Set X) := by
   rw [← SetLike.coe_subset_coe, coe_iSup]
 
+/-- The open sets contained in a member of an open cover `𝒰` form a basis of the topology. -/
+theorem isBasis_setOf_exists_mem_subset {𝒰 : Set (Set X)} (h𝒰o : ∀ U ∈ 𝒰, IsOpen U)
+    (h𝒰c : ⋃₀ 𝒰 = Set.univ) : Opens.IsBasis {V : Opens X | ∃ U ∈ 𝒰, (V : Set X) ⊆ U} := by
+  refine Opens.isBasis_iff_nbhd.2 fun {O x} hx ↦ ?_
+  obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.1 (h𝒰c.symm ▸ Set.mem_univ x)
+  exact ⟨O ⊓ ⟨U, h𝒰o U hU⟩, ⟨U, hU, Set.inter_subset_right⟩, ⟨hx, hxU⟩, inf_le_left⟩
+
 /-- An empty family of open sets covers only the empty space. -/
 theorem isEmpty_of_iSup_eq_top {ι : Sort*} [IsEmpty ι] {U : ι → Opens X}
     (hcover : ⨆ i, U i = ⊤) : IsEmpty X :=
@@ -141,6 +154,10 @@ theorem isEmpty_of_iSup_eq_top {ι : Sort*} [IsEmpty ι] {U : ι → Opens X}
 /-- An open set with no points is the empty open set. -/
 theorem eq_bot_of_not_nonempty {U : Opens X} (h : ¬ Nonempty U) : U = ⊥ :=
   (not_nonempty_iff_eq_bot U).mp fun hne ↦ h (Set.nonempty_coe_sort.mpr hne)
+
+/-- The empty open set has no points. -/
+instance isEmpty_bot : IsEmpty (⊥ : Opens X) :=
+  ⟨fun x ↦ x.property⟩
 
 /-- Every member of a pairwise-disjoint open cover is clopen, without a finiteness assumption
 on the indexing type. -/
@@ -188,6 +205,15 @@ instance instLocallyCompactSpace [LocallyCompactSpace X] (U : Opens X) : Locally
 instance sigmaCompactSpace_top [SigmaCompactSpace X] : SigmaCompactSpace (⊤ : Opens X) :=
   IsClosed.sigmaCompactSpace (by simp)
 
+open CategoryTheory Limits in
+/-- A finite product of open sets, in the category of open sets, is their intersection. -/
+@[simp, norm_cast]
+theorem coe_piObj {J : Type*} [Finite J] (U : J → Opens X) :
+    ((∏ᶜ U : Opens X) : Set X) = ⋂ j, (U j : Set X) := by
+  let W : Opens X := ⟨⋂ j, (U j : Set X), isOpen_iInter_of_finite fun j ↦ (U j).isOpen⟩
+  exact (Set.subset_iInter fun j ↦ leOfHom (Pi.π U j)).antisymm
+    (leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j) : W ⟶ ∏ᶜ U))
+
 end TopologicalSpace.Opens
 
 namespace TopologicalSpace.Opens.IsBasis
@@ -232,18 +258,8 @@ theorem IsCompact.preimage_val_of_pairwise_disjoint {X ι : Type*} [TopologicalS
     {U : ι → TopologicalSpace.Opens X} {A : Set X} (hA : IsCompact A)
     (hU : Pairwise fun i k ↦ Disjoint (A ∩ U i) (A ∩ U k)) (hAU : A ⊆ ⋃ i, (U i : Set X))
     (i : ι) : IsCompact ((Subtype.val : U i → X) ⁻¹' A) := by
-  -- `A` lies in `U i` together with the open union of the other `U k`, which misses `A ∩ U i`.
-  refine (U i).isOpenEmbedding'.isInducing.isCompact_preimage_of_subset_union
-    (V := ⋃ (k : ι) (_ : k ≠ i), (U k : Set X))
-    (isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ (U k).isOpen) hA (fun x hx ↦ ?_) ?_
-  · obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-    rw [Subtype.range_val]
-    by_cases hki : k = i
-    · exact .inl (hki ▸ hxk)
-    · exact .inr (mem_iUnion₂.2 ⟨k, hki, hxk⟩)
-  · rw [Subtype.range_val]
-    refine disjoint_left.2 fun x hx hxV ↦ ?_
-    obtain ⟨k, hki, hxk⟩ := mem_iUnion₂.1 hxV
-    exact disjoint_left.1 (hU hki) ⟨hx.1, hxk⟩ hx
+  rw [← preimage_inter_range, Subtype.range_val]
+  exact (U i).isOpenEmbedding'.isInducing.isCompact_preimage'
+    (hA.inter_of_subset_iUnion (fun k ↦ (U k).isOpen) hU hAU i) (by simp)
 
 end

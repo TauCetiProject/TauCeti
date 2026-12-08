@@ -44,15 +44,17 @@ derivative of the corresponding affine expression vanish.
 * `HasFDerivWithinAt.clm_apply_of_eq_zero`: the derivative of `y ↦ c y (u y)` at a zero of
   `u`, assuming only continuity of `c`.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
-  `Dc(w) v`; `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
+  `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
+  `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
 * `TauCeti.hasFDerivAt_pairing`: the derivative of the evaluation pairing `(x, φ) ↦ φ x` of a
   space with its continuous linear maps, in particular with its continuous dual.
 * `TauCeti.fderiv_bilin_apply`: the product rule for `y ↦ c y (A y) (B y)`.
 * `HasDerivWithinAt.clm_apply_self`, `HasDerivAt.clm_apply_self`: the derivative of a
   time-dependent symmetric scalar-valued bilinear form evaluated along a curve.
-* `TauCeti.fderiv_apply_apply_comm`: the derivative of a field of bilinear maps that is symmetric
-  near a point takes symmetric values there.
+* `TauCeti.fderivWithin_apply_apply_comm`, `TauCeti.fderiv_apply_apply_comm`: the derivative,
+  within a set or not, of a field of bilinear maps that is symmetric near a point takes symmetric
+  values there.
 * `TauCeti.fderiv_apply_apply_eq_neg_of_eventually_sq`: each derivative of a family of continuous
   linear maps squaring to `-1` near a point anticommutes with its value there.
 * `TauCeti.clm_apply_fderiv_eq_zero`: a continuous linear map that vanishes on `g` near a point
@@ -133,6 +135,14 @@ theorem fderiv_clm_apply_const_apply {c : E → F →L[𝕜] F'} {x : E} (hc : D
   rw [fderiv_clm_apply hc (differentiableAt_const v)]
   simp
 
+/-- The derivative of `y ↦ c y v` for a fixed vector `v` has norm at most `‖D c(x)‖ ‖v‖`. -/
+theorem norm_fderiv_clm_apply_const_le {c : E → F →L[𝕜] F'} {x : E}
+    (hc : DifferentiableAt 𝕜 c x) (v : F) :
+    ‖fderiv 𝕜 (fun y ↦ c y v) x‖ ≤ ‖fderiv 𝕜 c x‖ * ‖v‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  rw [fderiv_clm_apply_const_apply hc v w, mul_right_comm]
+  exact ((fderiv 𝕜 c x w).le_opNorm v).trans (by gcongr; exact (fderiv 𝕜 c x).le_opNorm w)
+
 /-- Differentiating `y ↦ c y v w` for a field `c` of bilinear maps and fixed vectors `v` and `w`
 in the direction `u` gives the derivative of `c` in the direction `u`, applied to `v` and `w`. -/
 theorem fderiv_clm_apply_const_apply₂ {c : E → F →L[𝕜] F' →L[𝕜] G} {x : E}
@@ -193,16 +203,32 @@ theorem _root_.HasDerivAt.clm_apply_self {c : 𝕜 → F →L[𝕜] F →L[𝕜]
     (f := c) (f' := c') (x := t) (s := univ) hc
   exact hasDerivWithinAt_univ.mp (hc'.clm_apply_self hu.hasDerivWithinAt hsym)
 
+/-- If a field `c` of bilinear maps takes symmetric values on a set `s` near a point `x` of `s` at
+which `s` has unique derivatives, then so does each directional derivative of `c` within `s` at
+`x`. -/
+theorem fderivWithin_apply_apply_comm {c : E → F →L[𝕜] F →L[𝕜] G} {s : Set E} {x : E}
+    (hs : UniqueDiffWithinAt 𝕜 s x) (hx : x ∈ s)
+    (hc : ∀ᶠ y in 𝓝[s] x, ∀ v w, c y v w = c y w v) (u : E) (v w : F) :
+    fderivWithin 𝕜 c s x u v w = fderivWithin 𝕜 c s x u w v := by
+  by_cases hd : DifferentiableWithinAt 𝕜 c s x
+  · -- Both sides are derivatives within `s` of functions of `y` which agree near `x` in `s`.
+    have hderiv (a b : F) : fderivWithin 𝕜 (fun y ↦ c y a b) s x u =
+        fderivWithin 𝕜 c s x u a b := by
+      rw [((hd.hasFDerivWithinAt.clm_apply (hasFDerivWithinAt_const a x s)).clm_apply
+        (hasFDerivWithinAt_const b x s)).fderivWithin hs]
+      simp
+    have heq : (fun y ↦ c y v w) =ᶠ[𝓝[s] x] fun y ↦ c y w v := hc.mono fun y hy ↦ hy v w
+    rw [← hderiv, ← hderiv, heq.fderivWithin_eq_of_mem hx]
+  · simp [fderivWithin_zero_of_not_differentiableWithinAt hd]
+
 /-- If a field `c` of bilinear maps takes symmetric values near `x`, then so does each directional
 derivative of `c` at `x`. -/
 theorem fderiv_apply_apply_comm {c : E → F →L[𝕜] F →L[𝕜] G} {x : E}
     (hc : ∀ᶠ y in 𝓝 x, ∀ v w, c y v w = c y w v) (u : E) (v w : F) :
     fderiv 𝕜 c x u v w = fderiv 𝕜 c x u w v := by
-  by_cases hd : DifferentiableAt 𝕜 c x
-  · -- Both sides are derivatives of functions of `y` which agree near `x`.
-    have heq : (fun y ↦ c y v w) =ᶠ[𝓝 x] fun y ↦ c y w v := hc.mono fun y hy ↦ hy v w
-    rw [← fderiv_clm_apply_const_apply₂ hd, ← fderiv_clm_apply_const_apply₂ hd, heq.fderiv_eq]
-  · simp [fderiv_zero_of_not_differentiableAt hd]
+  simpa only [fderivWithin_univ] using
+    fderivWithin_apply_apply_comm uniqueDiffWithinAt_univ (mem_univ x)
+      (by rwa [nhdsWithin_univ]) u v w
 
 /-- If the square of an endomorphism field is locally constant on a fixed vector, its
 derivative anticommutes with its value on that vector, including for totalized derivatives. -/

@@ -18,7 +18,11 @@ public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Region.Height.Bounda
   `(2,1)` to `(1,1)` along the boundary path `(2,1) → (3,2) → (2,2) → (1,2) → (1,1)`, while the
   step `(2,1) → (1,1)` along the interior edge `((1,1),0)` is negative, so
   `ρ_R((2,1),(1,1)) = 0`: the inequality fails and `R₆'` has no tiling, although it has three
-  faces of each colour.
+  faces of each colour. It does have a boundary height, `h = 0` at `(0,0)`, `(1,0)`, `(2,0)`,
+  `(2,1)` and `h = 1` at `(3,2)`, `(2,2)`, `(1,2)`, `(1,1)`.
+* Unit hexagon: `h = -1` where `x + y < 0` and `h = 0` elsewhere is a boundary height, and the
+  inequalities `h(v) − h(u) ≤ ρ_R(u,v)` hold on `∂R` because `h` rises by `0` or `1` along every
+  edge and the hexagon is connected; so by the criterion the unit hexagon has a tiling.
 -/
 
 public section
@@ -97,5 +101,72 @@ example : ¬ ∃ M, IsTiling sixFaces M := by
     (v_mem_boundaryVertices (mem_boundaryEdges_sixFaces ⟨(1, 1), 1⟩))
   rw [orientedDist_sixFaces, sub_eq_one_of_isBoundaryHeight_sixFaces hb] at this
   omega
+
+/-- The explicit boundary height of `R₆'`: `0` at `(0,0)`, `(1,0)`, `(2,0)`, `(2,1)` and `1` at
+`(3,2)`, `(2,2)`, `(1,2)`, `(1,1)`. -/
+def sixFacesHeight (p : ℤ × ℤ) : ℤ := if p.2 = 2 ∨ p = (1, 1) then 1 else 0
+
+/-- `sixFacesHeight` is a boundary height of `R₆'`: `R₆'` passes the boundary test of Thurston's
+criterion and fails only the inequality. -/
+theorem isBoundaryHeight_sixFacesHeight : IsBoundaryHeight sixFaces sixFacesHeight := by
+  rw [isBoundaryHeight_def]
+  rintro ⟨⟨x, y⟩, k⟩ he
+  rw [mem_boundaryEdges_iff] at he
+  fin_cases k <;>
+    simp [sixFaces, Prod.ext_iff, sixFacesHeight, neutralIncrement_def] at he ⊢ <;>
+    split_ifs <;> omega
+
+/-! ### The unit hexagon -/
+
+open LozengeBoundaryHeightChecks
+
+/-- A height function on the whole lattice: `-1` where `x + y < 0` and `0` elsewhere. On the
+boundary of the unit hexagon it is `0` at `(1,0)`, `(1,1)`, `(0,1)` and `-1` at `(-1,0)`,
+`(-1,-1)`, `(0,-1)`. -/
+def hexagonHeight (p : ℤ × ℤ) : ℤ := if p.1 + p.2 < 0 then -1 else 0
+
+/-- `hexagonHeight` rises by `0` or `1` along every edge, so it is a height function on every
+region. -/
+theorem isHeightFunctionOn_hexagonHeight (R : Set TriFace) :
+    IsHeightFunctionOn R hexagonHeight := by
+  rw [isHeightFunctionOn_def]
+  rintro ⟨⟨x, y⟩, k⟩ -
+  fin_cases k <;> simp [hexagonHeight] <;> split_ifs <;> omega
+
+/-- `hexagonHeight` is a boundary height of the unit hexagon. -/
+theorem isBoundaryHeight_hexagonHeight : IsBoundaryHeight hexagon hexagonHeight := by
+  rw [isBoundaryHeight_def]
+  rintro ⟨⟨x, y⟩, k⟩ he
+  rw [mem_boundaryEdges_iff] at he
+  fin_cases k <;>
+    simp [hexagon, vertexFaces_def, Prod.ext_iff, hexagonHeight, neutralIncrement_def] at he ⊢ <;>
+    split_ifs <;> omega
+
+/-- The unit hexagon is connected: its six faces share the vertex `0`. -/
+theorem isConnectedRegion_hexagon : IsConnectedRegion hexagon := by
+  simp only [hexagon, vertexFaces_def, Finset.coe_insert, Finset.coe_singleton]
+  refine .insert_of_mem_regionVertices (u := (0, 0)) ?_ (by simp) (by simp)
+  refine .insert_of_mem_regionVertices (u := (0, 0)) ?_ (by simp) (by simp)
+  refine .insert_of_mem_regionVertices (u := (0, 0)) ?_ (by simp) (by simp)
+  refine .insert_of_mem_regionVertices (u := (0, 0)) ?_ (by simp) (by simp)
+  exact .insert_of_mem_regionVertices (u := (0, 0)) (isConnectedRegion_singleton _) (by simp)
+    (by simp)
+
+/-- **The unit hexagon satisfies Thurston's inequalities** for `hexagonHeight`:
+`h(v) − h(u) ≤ ρ_R(u,v)` on `∂R`, since `hexagonHeight` is a height function on the connected
+region `R`. -/
+theorem hexagonHeight_sub_le_orientedDist {u v : ℤ × ℤ} (hu : u ∈ boundaryVertices hexagon)
+    (hv : v ∈ boundaryVertices hexagon) :
+    hexagonHeight v - hexagonHeight u ≤ orientedDist hexagon u v :=
+  (isHeightFunctionOn_hexagonHeight _).sub_le_orientedDist
+    (isConnectedRegion_def.1 isConnectedRegion_hexagon _
+      (boundaryVertices_subset_regionVertices hu) _
+      (boundaryVertices_subset_regionVertices hv))
+
+/-- **The unit hexagon is tileable** by Thurston's criterion, with a tiling whose height cochain is
+exact. -/
+example : ∃ M, IsTiling hexagon M ∧ IsExactCochainOn hexagon (heightCochain M) :=
+  (exists_isTiling_isExactCochainOn_iff (Set.toFinite _) isConnectedRegion_hexagon).2
+    ⟨_, isBoundaryHeight_hexagonHeight, fun _ hu _ hv => hexagonHeight_sub_le_orientedDist hu hv⟩
 
 end TauCeti.Examples.LozengeThurstonChecks

@@ -127,8 +127,8 @@ variable {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K] [Small.{u
 
 /-- The two maps into the copy `Shrink K` of `K` in the universe of `X` and `Y` agree on `S`. -/
 private theorem shrink_comp_eq (a : C(X, K)) (b : C(Y, K)) (h : ∀ s, a (i s) = b (j s)) :
-    i ≫ CompHausLike.ofHom (Y := Shrink.{u} K) _ (((Shrink.homeomorph K) : C(K, _)).comp a) =
-      j ≫ CompHausLike.ofHom (Y := Shrink.{u} K) _ (((Shrink.homeomorph K) : C(K, _)).comp b) :=
+    i ≫ CompHausLike.ofHom (Y := Shrink.{u} K) _ ((Shrink.homeomorph K).toContinuousMap.comp a) =
+      j ≫ CompHausLike.ofHom (Y := Shrink.{u} K) _ ((Shrink.homeomorph K).toContinuousMap.comp b) :=
   ConcreteCategory.hom_ext _ _ fun s ↦ by simp [h s]
 
 /-- Gluing into a compact Hausdorff space `K` of an arbitrary universe: transport to the copy
@@ -136,7 +136,7 @@ private theorem shrink_comp_eq (a : C(X, K)) (b : C(Y, K)) (h : ∀ s, a (i s) =
 applies. -/
 private def descCompact (a : C(X, K)) (b : C(Y, K)) (h : ∀ s, a (i s) = b (j s)) :
     C((pushout i j : CompHaus.{u}), K) :=
-  ((Shrink.homeomorph K).symm : C(Shrink.{u} K, K)).comp
+  (Shrink.homeomorph K).symm.toContinuousMap.comp
     (ConcreteCategory.hom (pushout.desc _ _ (shrink_comp_eq i j a b h)))
 
 private theorem descCompact_inl (a : C(X, K)) (b : C(Y, K)) (h : ∀ s, a (i s) = b (j s))
@@ -227,7 +227,7 @@ def continuousMapPushoutAlgEquiv [T2Space A] :
   right_inv p := Subtype.ext (Prod.ext (by ext; simp) (by ext; simp))
   map_mul' f g := by ext <;> simp
   map_add' f g := by ext <;> simp
-  commutes' r := Subtype.ext (Prod.ext (by ext; simp) (by ext; simp))
+  map_smul' r f := Subtype.ext (Prod.ext (by ext; simp) (by ext; simp))
 
 /-- `CompHaus.continuousMapPushoutAlgEquiv` sends a function to its restrictions to `X` and `Y`. -/
 @[simp]

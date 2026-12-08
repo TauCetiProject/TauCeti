@@ -95,8 +95,8 @@ instance isProbabilityMeasure_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure
   exact MeasureTheory.isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
     (ae_of_all _ fun n => inferInstance)
 
-/-- A compound Poisson law with an s-finite jump measure is s-finite. -/
-instance sfinite_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) [SFinite μ] :
+/-- A compound Poisson law is s-finite, whatever its jump measure. -/
+instance sfinite_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) :
     SFinite (compoundPoissonMeasure r μ) := by
   rw [compoundPoissonMeasure_eq_sum]
   infer_instance
@@ -197,7 +197,7 @@ theorem compoundPoissonMeasure_dirac [MeasurableAdd₂ α] (r : ℝ≥0) (x : α
 
 /-- Compound Poisson laws with the same jump law convolve by adding their rates. -/
 theorem compoundPoissonMeasure_conv_compoundPoissonMeasure [MeasurableAdd₂ α] (r s : ℝ≥0)
-    (μ : Measure α) [SFinite μ] :
+    (μ : Measure α) :
     compoundPoissonMeasure r μ ∗ compoundPoissonMeasure s μ = compoundPoissonMeasure (r + s) μ := by
   simp only [compoundPoissonMeasure_def]
   rw [Measure.bind_conv_bind (Measure.convolutionPower_add μ), poissonMeasure_conv_poissonMeasure]
@@ -245,7 +245,7 @@ theorem _root_.ProbabilityTheory.HasLaw.neg_compoundPoissonMeasure
 and a common jump law `μ` is compound Poisson with rate `r + s` and jump law `μ`. -/
 theorem _root_.ProbabilityTheory.IndepFun.hasLaw_add_compoundPoissonMeasure {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] [MeasurableAdd₂ α] {r s : ℝ≥0}
-    {μ : Measure α} [SFinite μ] {X Y : Ω → α}
+    {μ : Measure α} {X Y : Ω → α}
     (hXY : IndepFun X Y P) (hX : HasLaw X (compoundPoissonMeasure r μ) P)
     (hY : HasLaw Y (compoundPoissonMeasure s μ) P) :
     HasLaw (X + Y) (compoundPoissonMeasure (r + s) μ) P := by

@@ -36,11 +36,13 @@ reversing either factor reverses both the orientation and the product of the mod
 
 These identities are the Whitney product formulas `U(E₁ ⊕ E₂) = p₁^* U(E₁) ⌣ p₂^* U(E₂)` and
 `e(E₁ ⊕ E₂) = e(E₁) ⌣ e(E₂)` for genuine Thom and Euler classes when `g₁`, `g₂` and their
-product `complZeroPairCross g₁ g₂` are generators of the local cohomology groups. This file does
-not prove that `complZeroPairCross` sends generators to a generator, for any coefficients; in
-particular, the integral form for `TauCeti.VectorBundleOrientation.thomClass`, normalized by the
-generators `Orientation.localCohomologyClass`, further needs the product of the generators
-selected by `ω₁` and `ω₂` to be the generator selected by `ω₁.prod ω₂`.
+product `complZeroPairCross g₁ g₂` are generators of the local cohomology groups. With
+coefficients in a commutative ring `K`, paired by multiplication, the product of generators is a
+generator (`TauCeti.span_complZeroPairCross_eq_top`). The integral form for
+`TauCeti.VectorBundleOrientation.thomClass`, normalized by the generators
+`Orientation.localCohomologyClass`, further needs the product of the generators selected by `ω₁`
+and `ω₂` to be the generator selected by `ω₁.prod ω₂` rather than its negative, which is not
+determined here.
 
 ## Main results
 
@@ -87,7 +89,8 @@ normalize classes of their Thom pairs by orientations `ω₁`, `ω₂` of the mo
 orientation `o₁.prod o₂` and normalized by `ω₁.prod ω₂` and the product of `g₁` and `g₂`, is the
 product `p₁^* U₁ ⌣ p₂^* U₂` of the normalized classes `U₁`, `U₂` of `E₁` and `E₂`
 (`TauCeti.thomPairCup`). It is the Whitney product formula for Thom classes when `g₁`, `g₂` and
-`complZeroPairCross g₁ g₂` are generators, which is not proved here. -/
+`complZeroPairCross g₁ g₂` are generators; with coefficients in `K` paired by multiplication, the
+last holds when the first two do (`TauCeti.span_complZeroPairCross_eq_top`). -/
 theorem thomClassOfModel_prod (o₁ : VectorBundleOrientation F₁ E₁ (Fin m))
     (o₂ : VectorBundleOrientation F₂ E₂ (Fin n)) (hm : finrank ℝ F₁ = m) (hn : finrank ℝ F₂ = n)
     (ω₁ : Orientation ℝ F₁ (Fin m)) (ω₂ : Orientation ℝ F₂ (Fin n)) (u : R₃ ⟶ R₁ ⊗ R₂)
@@ -143,8 +146,9 @@ real vector bundles `E₁` and `E₂` over a common base, the Euler class of the
 of the direct sum `E₁ ⊕ E₂`, with the orientation `o₁.prod o₂` and normalized by `ω₁.prod ω₂` and
 the product of the model classes `g₁` and `g₂`, is the cup product of the Euler classes of the
 classes of `E₁` and `E₂` normalized by `ω₁, g₁` and `ω₂, g₂`. It is the Whitney product formula
-`e(E₁ ⊕ E₂) = e(E₁) ⌣ e(E₂)` when `g₁`, `g₂` and `complZeroPairCross g₁ g₂` are generators, which
-is not proved here. -/
+`e(E₁ ⊕ E₂) = e(E₁) ⌣ e(E₂)` when `g₁`, `g₂` and `complZeroPairCross g₁ g₂` are generators; with
+coefficients in `K` paired by multiplication, the last holds when the first two do
+(`TauCeti.span_complZeroPairCross_eq_top`). -/
 theorem eulerClass_thomClassOfModel_prod (o₁ : VectorBundleOrientation F₁ E₁ (Fin m))
     (o₂ : VectorBundleOrientation F₂ E₂ (Fin n)) (hm : finrank ℝ F₁ = m) (hn : finrank ℝ F₂ = n)
     (ω₁ : Orientation ℝ F₁ (Fin m)) (ω₂ : Orientation ℝ F₂ (Fin n)) (u : R₃ ⟶ R₁ ⊗ R₂)

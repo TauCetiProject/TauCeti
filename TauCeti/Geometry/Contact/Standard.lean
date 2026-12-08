@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -123,7 +123,7 @@ theorem standardContactForm_apply (p : ℝ × ℝ × ℝ)
     (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) :
     standardContactForm.val p ![v] = v.2.2 - p.1 * v.2.1 := by
   simp only [standardContactForm, standardNegXDy, SmoothForm.add_toRoughForm, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    _root_.add_apply, _root_.smul_apply,
     SmoothForm.const_apply_one]
   rw [standardDz_apply, standardDy_apply, smul_eq_mul, neg_mul, ← sub_eq_add_neg,
     Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) v ![]]
@@ -142,7 +142,7 @@ theorem mextDeriv_standardContactForm_apply (p : ℝ × ℝ × ℝ)
     mextDeriv_fun_smul_apply
       (contDiff_fst.neg.contMDiff.contMDiffAt.mdifferentiableAt one_ne_zero)
       ((SmoothForm.const standardDy).mdifferentiableAt p), hdy]
-  simp only [SmoothForm.const_apply_one, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+  simp only [SmoothForm.const_apply_one, Pi.zero_apply, FunLike.coe_zero,
     mul_zero, add_zero]
   rw [standardDy_apply, standardDy_apply, mvfderiv_neg_fst, mvfderiv_neg_fst,
     Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) v ![], Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) w ![]]
@@ -470,7 +470,7 @@ theorem mpullback_innerProductContactForm_smul (c : ℝ) :
     (ContinuousLinearMap.fst ℝ V (V × ℝ)).prod (c • ContinuousLinearMap.snd ℝ V (V × ℝ))
   exact mpullback_innerProductContactForm_linear_eq V L (by funext x; simp [L]) _
     fun x w ↦ by
-      rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+      rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply,
         innerProductContactForm_apply]
       obtain ⟨a, b, d⟩ := w
       simp [L, inner_smul_left, mul_sub]

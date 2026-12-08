@@ -35,6 +35,8 @@ anticyclic functions.
 `TauCeti.homotopyIndexEquiv` splits `Fin (n + 1) × Fin (n + 2)` into off-diagonal, diagonal, and
 superdiagonal pairs.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
+`Fin.divNat_finProdFinEquiv` reads back the first component of `finProdFinEquiv (a, b)` with
+`Fin.divNat`.
 -/
 
 public section
@@ -47,6 +49,13 @@ theorem Fin.option_elim'_comp_finSuccEquiv {α : Type*} {n : ℕ} (a : Fin (n + 
   cases i using Fin.cases <;>
     simp only [Function.comp_apply, finSuccEquiv_zero, finSuccEquiv_succ, Option.elim',
       Fin.tail_def]
+
+/-- `Fin.divNat` reads back the first component of the index `finProdFinEquiv (a, b)`. -/
+@[simp]
+theorem Fin.divNat_finProdFinEquiv {m n : ℕ} (a : Fin m) (b : Fin n) :
+    (finProdFinEquiv (a, b)).divNat = a := by
+  simpa only [finProdFinEquiv_symm_apply] using
+    congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (a, b))
 
 namespace TauCeti
 

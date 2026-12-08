@@ -29,9 +29,11 @@ Mihlin's condition of every order with constant `1`:
   (`TauCeti.isStarProjection_rieszProjection`), of norm `1` (`TauCeti.norm_rieszProjection`);
 * `P₊` is bounded in the `Lᵖ` norm for `1 < p < ∞`, by the Mihlin–Hörmander multiplier theorem
   (`TauCeti.exists_eLpNorm_rieszProjection_le`);
-* `P₊` is not bounded in the `L¹` norm (`TauCeti.not_exists_eLpNorm_one_rieszProjection_le`):
-  otherwise `H = -i (2 P₊ - 1)` would be, and it is not
-  (`TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le`).
+* `P₊` is not bounded in the `L¹` norm (`TauCeti.not_exists_eLpNorm_one_rieszProjection_le`)
+  nor in the `L^∞` norm (`TauCeti.not_exists_eLpNorm_top_rieszProjection_le`): otherwise
+  `H = -i (2 P₊ - 1)` would be, and it is not
+  (`TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le`,
+  `TauCeti.not_exists_eLpNorm_top_rieszTransform_real_le`).
 
 ## References
 
@@ -196,15 +198,13 @@ theorem exists_eLpNorm_rieszProjection_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top 
     _ coeFn_rieszProjectionSymbolLp f
   rwa [ENNReal.coe_one, mul_one, ← rieszProjection_def] at h
 
-/-- **The Riesz projection is not bounded on `L¹`.** For nonzero `F` there is no constant `C` with
-`‖P₊ f‖₁ ≤ C ‖f‖₁` for every `f ∈ L²(ℝ, F)`: otherwise the Hilbert transform `H = -i (2 P₊ - 1)`
-would satisfy such a bound, and it does not
-(`TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le`). -/
-theorem not_exists_eLpNorm_one_rieszProjection_le [Nontrivial F] :
-    ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure ℝ),
-      eLpNorm (rieszProjection F f) 1 volume ≤ C * eLpNorm f 1 volume := by
-  rintro ⟨C, hC⟩
-  refine not_exists_eLpNorm_one_rieszTransform_real_le (F := F) one_ne_zero ⟨2 * C + 1, fun f ↦ ?_⟩
+/-- A bound `‖P₊ f‖_p ≤ C ‖f‖_p` on the Riesz projection, `1 ≤ p`, gives the bound
+`‖H f‖_p ≤ (2 C + 1) ‖f‖_p` on the Hilbert transform `H = -i (2 P₊ - 1)`. -/
+private theorem eLpNorm_rieszTransform_le_of_eLpNorm_rieszProjection_le {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {C : ℝ≥0} (hC : ∀ f : Lp F 2 (volume : Measure ℝ),
+      eLpNorm (rieszProjection F f) p volume ≤ C * eLpNorm f p volume)
+    (f : Lp F 2 (volume : Measure ℝ)) :
+    eLpNorm (rieszTransform F (1 : ℝ) f) p volume ≤ ↑(2 * C + 1) * eLpNorm f p volume := by
   -- `H f = -i (2 P₊ f - f)`.
   have hH : rieszTransform F (1 : ℝ) f = (-Complex.I) • ((2 : ℂ) • rieszProjection F f - f) := by
     rw [rieszProjection_eq_smul_add]
@@ -219,15 +219,35 @@ theorem not_exists_eLpNorm_one_rieszProjection_le [Nontrivial F] :
   have hI : ‖-Complex.I‖ₑ = 1 := by simp [eNorm_eq_nnNorm]
   have h2 : ‖(2 : ℂ)‖ₑ = 2 := by simp [eNorm_eq_nnNorm]
   rw [eLpNorm_congr_ae hae, eLpNorm_const_smul, hI, one_mul]
-  calc eLpNorm ((2 : ℂ) • ⇑(rieszProjection F f) - ⇑f) 1 volume
-      ≤ eLpNorm ((2 : ℂ) • ⇑(rieszProjection F f)) 1 volume + eLpNorm f 1 volume :=
-        eLpNorm_sub_le le_rfl
-    _ ≤ 2 * (C * eLpNorm f 1 volume) + eLpNorm f 1 volume := by
+  calc eLpNorm ((2 : ℂ) • ⇑(rieszProjection F f) - ⇑f) p volume
+      ≤ eLpNorm ((2 : ℂ) • ⇑(rieszProjection F f)) p volume + eLpNorm f p volume :=
+        eLpNorm_sub_le hp
+    _ ≤ 2 * (C * eLpNorm f p volume) + eLpNorm f p volume := by
         rw [eLpNorm_const_smul, h2]
         gcongr
         exact hC f
-    _ = ↑(2 * C + 1) * eLpNorm f 1 volume := by
+    _ = ↑(2 * C + 1) * eLpNorm f p volume := by
         push_cast
         ring
+
+/-- **The Riesz projection is not bounded on `L¹`.** For nonzero `F` there is no constant `C` with
+`‖P₊ f‖₁ ≤ C ‖f‖₁` for every `f ∈ L²(ℝ, F)`: otherwise the Hilbert transform `H = -i (2 P₊ - 1)`
+would satisfy such a bound, and it does not
+(`TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le`). -/
+theorem not_exists_eLpNorm_one_rieszProjection_le [Nontrivial F] :
+    ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure ℝ),
+      eLpNorm (rieszProjection F f) 1 volume ≤ C * eLpNorm f 1 volume := fun ⟨C, hC⟩ ↦
+  not_exists_eLpNorm_one_rieszTransform_real_le (F := F) one_ne_zero
+    ⟨2 * C + 1, eLpNorm_rieszTransform_le_of_eLpNorm_rieszProjection_le le_rfl hC⟩
+
+/-- **The Riesz projection is not bounded on `L^∞`.** For nonzero `F` there is no constant `C`
+with `‖P₊ f‖_∞ ≤ C ‖f‖_∞` for every `f ∈ L²(ℝ, F)`: otherwise the Hilbert transform
+`H = -i (2 P₊ - 1)` would satisfy such a bound, and it does not
+(`TauCeti.not_exists_eLpNorm_top_rieszTransform_real_le`). -/
+theorem not_exists_eLpNorm_top_rieszProjection_le [Nontrivial F] :
+    ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure ℝ),
+      eLpNorm (rieszProjection F f) ∞ volume ≤ C * eLpNorm f ∞ volume := fun ⟨C, hC⟩ ↦
+  not_exists_eLpNorm_top_rieszTransform_real_le (F := F) one_ne_zero
+    ⟨2 * C + 1, eLpNorm_rieszTransform_le_of_eLpNorm_rieszProjection_le le_top hC⟩
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Descent of morphisms of locally ringed spaces along contractions
@@ -106,7 +106,7 @@ private theorem comp_descPsh_c_app (W : Opens Z) :
 private theorem comp_descPsh : c.toHom ≫ descPsh c hq hc h hh = h.toHom := by
   refine PresheafedSpace.ext_of_app (comp_descBase c hq h hh) fun W ↦ ?_
   rw [comp_descPsh_c_app]
-  exact TopCat.Presheaf.comp_map_comp_map_eq_self _ _ _
+  exact Functor.comp_map_comp_map_eq_self _ _ _
 
 private theorem isLocalHom_stalkMap_descPsh (y : Y) :
     IsLocalHom ((descPsh c hq hc h hh).stalkMap y).hom := by

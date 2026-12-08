@@ -30,6 +30,8 @@ where `W` is an abelian group, and the residue field `k` of a discrete valuation
 
 * `TauCeti.reductionK0_congr`: equivalent representations have equal reduction classes.
 * `TauCeti.reductionK0_eq_zero_of_subsingleton`: the reduction class of a zero module is zero.
+* `TauCeti.exactK0_of_asModuleFG_baseChange`: the reduction class is the class of the
+  bundled module `Representation.asModuleFG` of the base-changed representation.
 -/
 
 public section
@@ -58,11 +60,19 @@ the class in `G₀(k[G])` of its scalar extension `k ⊗_O W`, with `G` acting o
 For `O = ℤ`, `W` is an abelian group. -/
 noncomputable def reductionK0 (ρ : Representation O G W) :
     ExactK0 (finiteModulesExactStructure k[G]) :=
-  ExactK0.of (FGModuleCat.of k[G] (Representation.baseChange k ρ).asModule)
+  ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ))
 
 /-- The reduction class is the class of the `k[G]`-module of the base-changed representation. -/
 theorem reductionK0_def (ρ : Representation O G W) :
     reductionK0 k ρ = ExactK0.of (FGModuleCat.of k[G] (Representation.baseChange k ρ).asModule) :=
+  (rfl)
+
+/-- The reduction class is the class of the bundled module of the base-changed
+representation. -/
+@[simp]
+theorem exactK0_of_asModuleFG_baseChange (ρ : Representation O G W) :
+    ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ)) =
+      reductionK0 k ρ :=
   (rfl)
 
 /-- Equivalent scalar extensions have equal reduction classes. -/

@@ -50,7 +50,9 @@ through the orbit `x` on the neck `R - 1 ≤ s ≤ R + 1` and is the translate `
 * **In the end chart it is the translated pre-glued cylinder.** If `x` and `v` have period one in
   `t` and `R ≥ 1`, the pre-glued plane read in `φ` is `y ↦ preglue x U v R (y - (R, 0))`
   (`TauCeti.Floer.PSSPlane.preglueEnd_comp_realChart`); beyond the height `R + 1` it is
-  `v(s - 2R, t)` (`TauCeti.Floer.PSSPlane.preglueEnd_realChart_of_add_one_le`).
+  `v(s - 2R, t)` (`TauCeti.Floer.PSSPlane.preglueEnd_realChart_of_add_one_le`), so near a point
+  of height greater than `R + 1` it is `y ↦ v(y - (2R, 0))` in `φ`
+  (`TauCeti.Floer.PSSPlane.preglueEnd_comp_realChart_eventuallyEq`).
 * **It is smooth.** For `R ≥ 1` the pre-glued plane of `Cⁿ` data is `Cⁿ` on the whole plane, at
   the pole included (`TauCeti.Floer.PSSPlane.contDiff_preglueEnd`).
 * **The pre-gluing error is exponentially small.** If `U` converges to `x` in `C¹` at an
@@ -127,6 +129,13 @@ theorem preglueEnd_def (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : �
       else u z := by
   rw [preglueEnd, preglueEndChart_def]
 
+/-- The pre-glued plane is the pre-glued map of the end lift of the positive plane. -/
+theorem preglueEnd_eq_preglueEndChart (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) :
+    preglueEnd x u v R = preglueEndChart (realChart positive.cylindricalEndLift)
+      (fun z ↦ ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re,
+        (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
+  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
+
 variable {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
 
 /-- **Away from the neck the pre-glued plane is `u`.** At a point of height at most `R - 1` in the
@@ -186,6 +195,16 @@ theorem preglueEnd_realChart_of_add_one_le (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {s : ℝ} (hs : R + 1 ≤ s) (t : ℝ) :
     preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t)) = v (s - 2 * R, t) :=
   preglueEndChart_chart_of_add_one_le isEndChart_realChart_positive hx hv hR hs t
+
+/-- **Far out on the end the pre-glued plane is locally the translated cylinder.** If the loop `x`
+and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ = (s, t)` with
+`s > R + 1`, the pre-glued plane read in the end lift is `y ↦ v(y - (2R, 0))`. -/
+theorem preglueEnd_comp_realChart_eventuallyEq (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
+    preglueEnd x u v R ∘ realChart positive.cylindricalEndLift =ᶠ[𝓝 ζ]
+      fun y ↦ v (y - (2 * R, 0)) := by
+  rw [preglueEnd_eq_preglueEndChart]
+  exact preglueEndChart_comp_chart_eventuallyEq isEndChart_realChart_positive hx hv hR hζ
 
 /-- **The pre-glued plane is smooth.** If `u` is `Cⁿ` on the plane, the loop `x` and the map `v`
 are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued plane is `Cⁿ` on the whole plane. -/

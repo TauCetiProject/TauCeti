@@ -8,8 +8,9 @@ module
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.TorusAutomorphism.Torsion.Zeta
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel.Torus
 import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!
 # The orbit zeta function of the mapping torus of a linear torus automorphism
@@ -89,8 +90,6 @@ periods `d i`; such a choice exists
   `det A = 1` it is `det (1 - t A) / (1 - t)²`.
 * `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul`: for
   the cat map it is `1 - t - 2 t² - 3 t³ - ⋯`.
-* `TauCeti.SmoothMappingTorus.timePeriodHom_fiberCokernelHom`: the classes coming from the fibre
-  have time period zero.
 * `TauCeti.SmoothMappingTorus.orbitZeta_eq_mapRingHom_orbitZeta_torsionLabel_of_coe_eq_smul`: the
   orbit zeta function indexed by `H₁(Y_φ; ℤ)` is the pushforward of the torsion-labelled one.
 * `TauCeti.SmoothMappingTorus.orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul`: the orbit
@@ -190,8 +189,10 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_subst_exp_of_coe_eq_smul :
       ofPowerSeries (1 : ℤ) (by simp) ((PowerSeries.exp k).subst
         (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : k))) := by
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep k,
-    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ,
-    Matrix.lefschetzZeta_smulVecHom _ k (Fact.out : 0 < p).ne']
+    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ]
+  -- `continuousMap_eq_smulVecHom` produces `ContinuousMap.ofClass`, while
+  -- `lefschetzZeta_smulVecHom` is stated with `toContinuousMap`; the two agree by unfolding.
+  erw [Matrix.lefschetzZeta_smulVecHom _ k (Fact.out : 0 < p).ne']
 
 /-- **The orbit zeta function of the mapping torus of an area-preserving linear map of the
 two-torus.** Under the hypotheses of
@@ -216,8 +217,9 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_charpolyRev_mul_of_coe_eq_smul {A 
         ((((A : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom k)).charpolyRev : PowerSeries k) *
           PowerSeries.mk 1 ^ 2) := by
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep k,
-    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ,
-    Matrix.lefschetzZeta_smulVecHom_fin_two_of_det_eq_one hdet k (Fact.out : 0 < p).ne']
+    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ]
+  -- As above, `ContinuousMap.ofClass` and `toContinuousMap` agree by unfolding.
+  erw [Matrix.lefschetzZeta_smulVecHom_fin_two_of_det_eq_one hdet k (Fact.out : 0 < p).ne']
 
 /-- **The orbit zeta function of the mapping torus of Arnold's cat map.** Let `φ` be the cat map
 `x ↦ P • x` of the torus `Fin 2 → AddCircle p`, `P = !![2, 1; 1, 1]`, and let `x i` be points of
@@ -241,23 +243,15 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul
     rw [coe_catMapUnit]
     exact (det_one_sub_catMap_pow_neg hn.ne').ne
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep ℚ,
-    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ, coe_catMapUnit,
-    lefschetzZeta_smulVecHom_catMap]
+    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ, coe_catMapUnit]
+  -- As above, `ContinuousMap.ofClass` and `toContinuousMap` agree by unfolding.
+  erw [lefschetzZeta_smulVecHom_catMap]
 
 /-! ### The orbit zeta function indexed by `H₁(Y_φ; ℤ)` -/
 
 section Homology
 
-variable (h0 : IsPeriodicPt φ 1 0) (K : Type*) [CommRing K] [Algebra ℚ K]
-
-/-- **Fibre classes have time period zero.** The classes of `H₁(Y_φ; ℤ)` coming from
-`ℤⁱ / (1 - A) ℤⁱ` through the inclusion of the fibre have time period zero. -/
-@[simp]
-theorem timePeriodHom_fiberCokernelHom
-    (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :
-    timePeriodHom φ (fiberCokernelHom φ hφ c) = 0 := by
-  induction c using QuotientAddGroup.induction_on with
-  | H v => rw [fiberCokernelHom_mk, timePeriodHom_singularHomologyMap_fiberInclusion]
+variable (K : Type*) [CommRing K] [Algebra ℚ K]
 
 /-- The map `(c, n) ↦ n [γ₀] - ι c` rescales time periods by `1`: it is an exponent map along which
 Novikov series indexed by torsion labels and periods push forward to series indexed by
@@ -332,8 +326,9 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul :
             ⟨x i, ((hxd i).mul_const n).eq⟩))) =
       1 + (∑ᶠ c, single (-fiberCokernelHom φ hφ c)
           (algebraMap ℚ K ((1 - (A : Matrix ι ι ℤ)).det.natAbs : ℚ)⁻¹)) *
-        (ofPowerSeries (closedOrbitHomologyClass h0)
-          (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos) ((PowerSeries.exp K).subst
+        (ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
+          (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1)
+            one_pos) ((PowerSeries.exp K).subst
             (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) - 1) := by
   have : Finite ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
     Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero
@@ -386,7 +381,8 @@ theorem coeff_orbitZeta_closedOrbitHomologyClass_of_coe_eq_smul
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff
-        (k • closedOrbitHomologyClass h0 - fiberCokernelHom φ hφ c) =
+        (k • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) -
+          fiberCokernelHom φ hφ c) =
       algebraMap ℚ K ((1 - (A : Matrix ι ι ℤ)).det.natAbs : ℚ)⁻¹ *
         PowerSeries.coeff k ((PowerSeries.exp K).subst
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) := by
@@ -406,7 +402,8 @@ that is not of the form `n • [γ₀] - j c` with `n ≥ 0`, where
 theorem coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul
     {h : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hh : ∀ (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup)
-      (n : ℕ), n • closedOrbitHomologyClass h0 - fiberCokernelHom φ hφ c ≠ h) :
+      (n : ℕ), n • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) -
+        fiberCokernelHom φ hφ c ≠ h) :
     (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
@@ -443,15 +440,15 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩))) =
-      ofPowerSeries (closedOrbitHomologyClass h0)
-        (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos) ((PowerSeries.exp K).subst
+      ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
+        (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1)
+          one_pos) ((PowerSeries.exp K).subst
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) := by
   -- `ℤⁱ / (1 - A) ℤⁱ` has `|det (1 - A)| = 1` element, so the average over it is `1`.
   have hsub : Subsingleton
       ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    (Nat.card_eq_one_iff_unique.1 ((Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det
-      (1 - (A : Matrix ι ι ℤ))).trans hdet)).1
-  rw [orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul hφ hA hxd hd hmin hrep h0 K,
+    Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det (Int.isUnit_iff_natAbs_eq.2 hdet)
+  rw [orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul hφ hA hxd hd hmin hrep K,
     finsum_eq_single _ 0 fun c hc ↦ absurd (Subsingleton.elim c 0) hc, hdet]
   simp
 
@@ -469,19 +466,19 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit
     (hφ : ⇑φ = fun y ↦ catMapUnit • y) {x : κ → Fin 2 → AddCircle p}
     (hxd : ∀ i, IsPeriodicPt φ (d i) (x i)) (hd : ∀ i, 0 < d i)
     (hmin : ∀ i, minimalPeriod φ (x i) = d i)
-    (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y) (h0 : IsPeriodicPt φ 1 0) :
+    (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y) :
     orbitZeta ℚ (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩))) =
-      ofPowerSeries (closedOrbitHomologyClass h0)
-        (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos)
+      ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
+        (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1) one_pos)
         (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
   have hA (n : ℕ) (hn : 0 < n) : (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
     rw [coe_catMapUnit]
     exact (det_one_sub_catMap_pow_neg hn.ne').ne
   rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ hA hxd hd hmin
-    hrep h0 ℚ (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl), coe_catMapUnit,
+    hrep ℚ (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl), coe_catMapUnit,
     ← subst_exp_two_sub_trace_catMap_pow]
   congr 3
   ext n

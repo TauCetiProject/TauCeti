@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.KrullDimension.Field
+import Mathlib.RingTheory.KrullDimension.Polynomial
 
 /-!
 # The affine blowup algebra of a regular pair
@@ -19,7 +23,9 @@ of `aX - g`. This file shows that `aX - g` generates all the relations, so that 
 isomorphism `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]`. The blowup algebra is thereby a hypersurface algebra
 in one variable, to which flatness and syntomicity criteria for a single equation apply.
 Modulo `a` the relation `aX - g` becomes `-g`, so the exceptional fibre `R[g/a] ⧸ (a)` is the
-polynomial ring `(R ⧸ (a, g))[X]`.
+polynomial ring `(R ⧸ (a, g))[X]`. When `(a, g)` is a maximal ideal of a Noetherian ring, the
+maximal ideals of `R[g/a]` containing `a` therefore have height two, so the local rings of the
+blowup at the closed points of the exceptional line are again two-dimensional.
 
 The key point is that `a` remains a nonzerodivisor on `R[X] ⧸ (aX - g)`: if `a h = (aX - g) k`,
 then `g k = a (X k - h)`, so every coefficient of `k` lies in `(a)` because `g` is regular modulo
@@ -41,6 +47,9 @@ The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2
   `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` sending `X` to `g/a`.
 * `Ideal.affineBlowupQuotEquivPolynomial`: for a regular pair `a, g`, the exceptional fibre
   `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]`, sending `g/a` to `X`.
+* `RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal_of_mem_affineBlowup`: when
+  `a, g` generate a maximal ideal of a Noetherian ring `R`, every maximal ideal of `R[g/a]`
+  containing `a` has height two.
 
 ## References
 
@@ -205,5 +214,41 @@ theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]
   rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, quotientEquivAlgOfEq_mk,
     quotientKerAlgEquivOfSurjective_mk]
   simp [toPolynomialQuot]
+
+/-- **Closed points of the exceptional fibre have height two.** Let `a, g` be a weakly regular
+sequence on a Noetherian ring `R` generating a maximal ideal, and let `S` be a localization of `R`
+away from `a`. Every maximal ideal `q` of the chart `R[(a, g)/a]` that contains `a`, a closed point
+of the exceptional divisor of the blowup of `Spec R` at `V(a, g)`, has height two, so the local
+ring of the blowup at such a point is again two-dimensional. -/
+theorem _root_.RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal_of_mem_affineBlowup
+    [IsNoetherianRing R] (hag : IsWeaklyRegular R [a, g]) [(span {a, g}).IsMaximal]
+    (q : Ideal ((span {a, g}).affineBlowup a S)) [q.IsMaximal]
+    (hq : algebraMap R ((span {a, g}).affineBlowup a S) a ∈ q) :
+    q.height = 2 := by
+  have : IsNoetherianRing ((span {a, g}).affineBlowup a S) :=
+    isNoetherianRing_of_ringEquiv _ (adjoinRootEquivAffineBlowup S hag).toRingEquiv
+  let := Quotient.field (span {a, g})
+  let e := (affineBlowupQuotEquivPolynomial S hag).toRingEquiv
+  -- The exceptional divisor `(a)` is prime, as its quotient is the affine line over a field.
+  have : (span {algebraMap R ((span {a, g}).affineBlowup a S) a}).IsPrime := by
+    rw [← Quotient.isDomain_iff_prime]
+    exact e.toMulEquiv.isDomain _
+  -- It is strictly contained in `q`, since the affine line is not a field.
+  have hlt : span {algebraMap R ((span {a, g}).affineBlowup a S) a} < q := by
+    refine lt_of_le_of_ne ((span_singleton_le_iff_mem _).mpr hq) fun h ↦ ?_
+    have hmax := h ▸ ‹q.IsMaximal›
+    rw [Quotient.maximal_ideal_iff_isField_quotient] at hmax
+    exact Polynomial.not_isField _ (e.symm.toMulEquiv.isField hmax)
+  have ha := (isRegular_algebraMap_affineBlowup (I := span {a, g}) (a := a)
+    (S := S)).mem_nonZeroDivisors
+  have hone := height_span_singleton_eq_one_of_mem_nonZeroDivisors ha
+    fun hu ↦ IsPrime.ne_top' (q.eq_top_of_isUnit_mem hq hu)
+  refine le_antisymm ?_ ?_
+  · -- Krull: `ht q ≤ dim (R[(a, g)/a] ⧸ (a)) + 1 = dim (R ⧸ (a, g))[X] + 1 = 2`.
+    have h := height_le_ringKrullDim_quotient_add_one hq
+    rw [ringKrullDim_eq_of_ringEquiv e, Polynomial.ringKrullDim_of_isNoetherianRing,
+      ringKrullDim_eq_zero_of_field] at h
+    exact WithBot.coe_le_coe.mp (by simpa [one_add_one_eq_two] using h)
+  · simpa [hone, one_add_one_eq_two] using height_add_one_le_of_lt_of_isPrime hlt
 
 end Ideal

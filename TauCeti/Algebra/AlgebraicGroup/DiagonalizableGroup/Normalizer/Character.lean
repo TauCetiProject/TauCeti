@@ -115,7 +115,7 @@ private theorem normalizerCoordinateMap_apply (g : normalizerPoints π hπ) (x :
     apply EquivLike.injective (HopfIdeal.kerLiftBialgEquiv π hπ)
     rw [(HopfIdeal.kerLiftBialgEquiv π hπ).apply_symm_apply,
       HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
-  simp only [normalizerCoordinateMap, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe,
+  simp only [normalizerCoordinateMap, BialgHom.comp_apply,
     BialgEquiv.coe_toBialgHom, he, HopfIdeal.quotientPointConjugation_mk,
     HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
 

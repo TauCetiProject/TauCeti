@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.RootsOfUnity
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.HilbertPairing
 public import TauCeti.NumberTheory.LocalField.Cohomology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.TrivialAction
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.ZMod
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Cup
 import TauCeti.Algebra.Module.ZMod.Dual
 
@@ -41,7 +42,7 @@ graded commutativity (`TauCeti.cupFp_eq_zero_comm`) it separates those of its fi
 and `H¹(G_K, ℤ/n)` and its `ℤ/n`-linear maps to `H²(G_K, ℤ/n) ≃ ℤ/n` (`h2FpEquivZMod`) are finite
 of the same order, so the injection `a ↦ (a ⌣ -)` is a bijection. In degrees `(0, 2)` and `(2, 0)`
 the duality maps are scalar multiplication on `H²(G_K, ℤ/n) ≃ ℤ/n`; `α₂` is bijective for every
-group acting trivially (`TauCeti.ContCohomology.dualityMap2_zmod_bijective`), and `α₀` because
+continuous action (`TauCeti.ContCohomology.dualityMap2_zmod_bijective`), and `α₀` because
 `H²(G_K, ℤ/n)` is `ℤ/n` (`TauCeti.ContCohomology.dualityMap0_zmod_bijective_of_addEquiv`).
 
 The duality maps are stated for any topological group `H` isomorphic to `G_K`, the form in which an
@@ -203,7 +204,7 @@ theorem dualityMap0_bijective_of_isPrimitiveRoot
   dualityMap0_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
-    (dualityMap2_zmod_bijective htriv).1 A hA hAtriv
+    (dualityMap2_zmod_bijective (G := H) (n := n)).1 A hA hAtriv
 
 /-- **Tate's duality map `α₁` on a finite module with trivial action is bijective** for a
 topological group `H` isomorphic to `G_K`, when the local field `K` contains a primitive `n`th
@@ -217,7 +218,7 @@ theorem dualityMap1_bijective_of_isPrimitiveRoot
   dualityMap1_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
-    (dualityMap2_zmod_bijective htriv).1 A hA hAtriv
+    (dualityMap2_zmod_bijective (G := H) (n := n)).1 A hA hAtriv
 
 /-- **Tate's duality map `α₂` on a finite module with trivial action is bijective** for a
 topological group `H` isomorphic to `G_K`, when the local field `K` contains a primitive `n`th
@@ -230,6 +231,6 @@ theorem dualityMap2_bijective_of_isPrimitiveRoot
   dualityMap2_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
-    (dualityMap2_zmod_bijective htriv).1 A hA hAtriv
+    (dualityMap2_zmod_bijective (G := H) (n := n)).1 A hA hAtriv
 
 end TauCeti.ClassFieldTheory

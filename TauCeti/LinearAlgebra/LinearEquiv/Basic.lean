@@ -42,6 +42,8 @@ Following the identification of equal submodules by an inclusion is the other in
 Index-cast equivalences `LinearEquiv.cast` satisfy generic reflexive, symmetry, and composition
 laws (`LinearEquiv.cast_refl`, `LinearEquiv.cast_refl_apply`, `LinearEquiv.cast_symm`,
 `LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`).
+Linear maps intertwined by linear equivalences are simultaneously bijective
+(`LinearEquiv.bijective_iff_of_comp_eq`).
 -/
 
 public section
@@ -230,6 +232,19 @@ theorem conjAlgEquiv_toAlgHom_comp_eq_iff {R S A M₁ M₂ : Type*}
       congrArg (fun f : A →ₐ[R] Module.End S M₂ ↦ f a (e t)) h
   · obtain ⟨t, rfl⟩ := e.surjective y
     simp [LinearEquiv.conjAlgEquiv_apply, h]
+
+/-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
+bijective if and only if `g` is bijective. -/
+theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
+    [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
+    [Module R M₁] [Module R M₂] [Module R M₃] [Module R M₄]
+    {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (eL : M₂ ≃ₗ[R] M₁) (eR : M₄ ≃ₗ[R] M₃)
+    (h : eR.toLinearMap.comp g = f.comp eL.toLinearMap) :
+    Function.Bijective f ↔ Function.Bijective g := by
+  have hfn : ⇑eR ∘ ⇑g = ⇑f ∘ ⇑eL := by
+    rw [← coe_toLinearMap, ← coe_toLinearMap, ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
+  rw [← Function.Bijective.of_comp_iff' eR.bijective g, hfn,
+    Function.Bijective.of_comp_iff f eL.bijective]
 
 end LinearEquiv
 
