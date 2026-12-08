@@ -25,8 +25,6 @@ invariant under the corresponding rotations, is not treated here.
 
 The main results are:
 
-* `TauCeti.measurePreserving_fract_add_restrict_Ico`: rotation of `[0, 1)` by any real `s`,
-  `t ↦ fract (t + s)`, preserves Lebesgue measure on `[0, 1)`.
 * `TauCeti.eLpNorm_rotationAverage_le`: every rotation average is a contraction on `Lᵖ` for
   `1 ≤ p ≤ ∞`, Banach-valued; `TauCeti.rotationAverage_const` shows the bound is attained by
   every constant function when `m ≠ 0`.
@@ -55,17 +53,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Rotation of the circle `ℝ / ℤ`, read in the chart `[0, 1)`, by any real `s` preserves
-Lebesgue measure on `[0, 1)`. -/
-theorem measurePreserving_fract_add_restrict_Ico (s : ℝ) :
-    MeasurePreserving (fun t ↦ Int.fract (t + s)) (volume.restrict (Ico (0 : ℝ) 1))
-      (volume.restrict (Ico (0 : ℝ) 1)) := by
-  have h := (measurePreserving_add_right volume s).restrict_preimage
-    (measurableSet_Ioc (a := s) (b := s + 1))
-  rw [preimage_add_const_Ioc, sub_self, add_sub_cancel_left,
-    ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at h
-  exact (measurePreserving_fract_restrict_Ioc s).comp h
-
 /-- The **rotation average** of order `m` of `u : ℝ → E`, in the chart `[0, 1)` of the circle
 `ℝ / ℤ`: the average of the `m` translates of `u` by the multiples of `1 / m`, reduced modulo one,
 `t ↦ m⁻¹ • ∑_{j < m} u (fract (t + j / m))`. The empty average of order `0` is zero. -/
@@ -82,8 +69,14 @@ theorem rotationAverage_def (m : ℕ) (u : ℝ → E) :
   ext t
   simp [rotationAverage_apply, Finset.sum_apply]
 
+/-- The rotation average of order `0` is the empty average, zero. -/
 @[simp]
-theorem rotationAverage_zero (u : ℝ → E) : rotationAverage 0 u = 0 := by
+theorem rotationAverage_zero_left (u : ℝ → E) : rotationAverage 0 u = 0 := by
+  ext t
+  simp [rotationAverage_apply]
+
+@[simp]
+theorem rotationAverage_zero_right (m : ℕ) : rotationAverage m (0 : ℝ → E) = 0 := by
   ext t
   simp [rotationAverage_apply]
 
@@ -98,6 +91,12 @@ theorem rotationAverage_add (m : ℕ) (u v : ℝ → E) :
     rotationAverage m (u + v) = rotationAverage m u + rotationAverage m v := by
   ext t
   simp [rotationAverage_apply, Finset.sum_add_distrib, smul_add]
+
+@[simp]
+theorem rotationAverage_neg (m : ℕ) (u : ℝ → E) :
+    rotationAverage m (-u) = -rotationAverage m u := by
+  ext t
+  simp [rotationAverage_apply, Finset.sum_neg_distrib, smul_neg]
 
 theorem rotationAverage_sub (m : ℕ) (u v : ℝ → E) :
     rotationAverage m (u - v) = rotationAverage m u - rotationAverage m v := by
