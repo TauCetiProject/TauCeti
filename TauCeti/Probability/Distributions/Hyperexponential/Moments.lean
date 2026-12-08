@@ -40,8 +40,7 @@ variable {ι : Type*} [Fintype ι] {p : StdSimplex ℝ≥0 ι} {r : ι → ℝ}
 theorem integrable_pow_hyperexponentialMeasure (p : StdSimplex ℝ≥0 ι) (r : ι → ℝ) (n : ℕ) :
     Integrable (fun x : ℝ ↦ x ^ n) (hyperexponentialMeasure p r) := by
   by_cases hr : ∀ i, 0 < p.weights i → 0 < r i
-  · exact (integrable_hyperexponentialMeasure_iff hr).mpr fun i hi ↦
-      integrable_pow_expMeasure (hr i hi) n
+  · exact (integrable_hyperexponentialMeasure_iff hr).mpr fun _ _ ↦ integrable_pow_expMeasure n
   · simp [hyperexponentialMeasure_of_not_pos hr]
 
 /-- The natural moments of a valid hyperexponential law, including order zero. -/

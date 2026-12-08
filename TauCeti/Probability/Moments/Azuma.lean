@@ -132,9 +132,16 @@ theorem hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero [StandardBorelSpace 
     exact hsub.mgf_le q
 
 /-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
-for `a ≤ 0 ≤ b`, by Hoeffding's lemma applied to the mean-zero two-point law on `{a, b}`. -/
-theorem chord_le_exp {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) (hab : a < b) (t : ℝ) :
+for `a ≤ 0 ≤ b`, by Hoeffding's lemma applied to the mean-zero two-point law on `{a, b}`. For
+`a = b = 0` the left side is `0 / 0 = 0`. -/
+theorem chord_le_exp {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) (t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+  rcases lt_or_ge a b with hab | hab
+  swap
+  · obtain rfl : b = 0 := le_antisymm (hab.trans ha) hb
+    obtain rfl : a = 0 := le_antisymm ha hab
+    simp only [sub_self, div_zero]
+    positivity
   have hba : 0 < b - a := sub_pos.2 hab
   have hp : b / (b - a) ∈ unitInterval :=
     ⟨div_nonneg hb hba.le, (div_le_one hba).2 (by linarith)⟩
@@ -190,7 +197,7 @@ theorem condExp_exp_mul_le [IsProbabilityMeasure μ] {m : MeasurableSpace Ω} (h
     filter_upwards [h1, h2, h3, hmean] with ω h1 h2 h3 h4
     have h3' : μ[fun x ↦ (exp (t * b) - exp (t * a)) / (b - a) * X x | m] ω =
         (exp (t * b) - exp (t * a)) / (b - a) * μ[X | m] ω := h3
-    refine h1.trans ((le_of_eq (h2.trans ?_)).trans (chord_le_exp ha hb hab t))
+    refine h1.trans ((le_of_eq (h2.trans ?_)).trans (chord_le_exp ha hb t))
     rw [Pi.add_apply, h3', h4]
     simp
 

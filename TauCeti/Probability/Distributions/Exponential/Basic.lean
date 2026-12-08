@@ -45,7 +45,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   integrability and integration against the exponential law, transferred to the real density;
 * `ae_pos_of_hasLaw_expMeasure`, `pos_of_hasLaw_expMeasure` — an exponential random variable is
   almost surely positive, and on a probability space its rate is positive;
-* `integrable_pow_expMeasure` — every moment is integrable, for `0 < r`;
+* `integrable_pow_expMeasure` — every moment is integrable (for `r ≤ 0` the measure is zero);
 * `integral_pow_expMeasure` — the `n`-th moment, `n ! / r ^ n`, for `0 < r`;
 * `integrable_rpow_expMeasure_iff`, `integral_rpow_expMeasure` — the exact real-power moment
   threshold `-1 < q` and formula `Gamma (1 + q) / r ^ q`, for `0 < r`;
@@ -245,10 +245,13 @@ theorem integral_rpow_expMeasure (hr : 0 < r) {q : ℝ} (hq : -1 < q) :
 
 /-- **Every moment of the exponential law is integrable.** This is not implied by the moment
 formula below: Lean's integral is defined for non-integrable functions too, so an integral equality
-alone says nothing about finiteness. -/
+alone says nothing about finiteness. For a nonpositive rate the totalized measure is zero. -/
 @[simp]
-theorem integrable_pow_expMeasure (hr : 0 < r) (n : ℕ) :
+theorem integrable_pow_expMeasure (n : ℕ) :
     Integrable (fun x => x ^ n) (expMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [expMeasure_of_nonpos hr]
+    exact integrable_zero_measure
   rw [expMeasure]
   exact integrable_pow_gammaMeasure one_pos hr n
 
@@ -672,10 +675,7 @@ theorem integral_rpow_expMeasure (hX : HasLaw X (expMeasure r) P)
 nonpositive rate, when the totalized exponential measure is zero. -/
 theorem integrable_pow_expMeasure (hX : HasLaw X (expMeasure r) P) (n : ℕ) :
     Integrable (fun ω ↦ X ω ^ n) P := by
-  apply hX.integrable_fun_comp
-  by_cases hr : 0 < r
-  · exact TauCeti.Probability.integrable_pow_expMeasure hr n
-  · simp [ProbabilityTheory.expMeasure_of_nonpos (le_of_not_gt hr)]
+  exact hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_expMeasure n)
 
 /-- The natural raw moments of an exponential random variable. -/
 theorem integral_pow_expMeasure (hX : HasLaw X (expMeasure r) P)
