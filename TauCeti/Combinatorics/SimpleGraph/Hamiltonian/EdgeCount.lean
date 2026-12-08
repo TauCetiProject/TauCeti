@@ -186,7 +186,7 @@ open TauCeti
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- A graph whose degrees match those of `C(m, n)` under a bijection `e` of its vertices with
-`Fin n` is isomorphic to `C(m, n)`, through `e`. -/
+`Fin n` is isomorphic to `C(m, n)`. -/
 theorem nonempty_iso_chvatalGraph_of_forall_degree_eq {m n : ℕ} (e : V ≃ Fin n)
     (h : ∀ v, G.degree v = (chvatalGraph m n).degree (e v)) :
     Nonempty (G ≃g chvatalGraph m n) := by
