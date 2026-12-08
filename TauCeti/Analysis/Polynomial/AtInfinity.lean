@@ -14,6 +14,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Integral.Asymptotics
+import TauCeti.Analysis.Polynomial.L1Norm
 
 /-!
 # Complex polynomials at infinity
@@ -298,21 +299,17 @@ theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
   obtain ⟨c, hc, hO⟩ := (isBigO_cobounded_of_degree_le h).exists_pos
   obtain ⟨r, -, hr⟩ :=
     (Metric.hasBasis_cobounded_compl_closedBall (0 : R)).eventually_iff.mp hO.bound
-  let B := ∑ k ∈ Finset.range (A.natDegree + 1), ‖A.coeff k‖ * max r 0 ^ k
-  have hB : 0 ≤ B := Finset.sum_nonneg fun k _ ↦ by positivity
+  let B := A.l1Norm * max 1 r ^ A.natDegree
+  have hB : 0 ≤ B := mul_nonneg A.l1Norm_nonneg (by positivity)
   refine ⟨max c B, by positivity, fun z ↦ ?_⟩
   have hQ : 0 ≤ ‖Q.eval z‖ := norm_nonneg _
   by_cases hz : z ∈ Metric.closedBall (0 : R) r
   · have hz0 : ‖z‖ ≤ r := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
     have hzB : ‖A.eval z‖ ≤ B := by
-      rw [eval_eq_sum_range' (Nat.lt_succ_self A.natDegree)]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-      calc
-        ‖A.coeff k * z ^ k‖ ≤ ‖A.coeff k‖ * ‖z ^ k‖ := norm_mul_le _ _
-        _ ≤ ‖A.coeff k‖ * max r 0 ^ k := by
-          gcongr
-          exact (norm_pow_le z k).trans
-            (pow_le_pow_left₀ (norm_nonneg z) (hz0.trans (le_max_left r 0)) k)
+      exact (norm_eval_le_l1Norm_mul A z).trans (by
+        dsimp only [B]
+        gcongr
+        exact max_le_max le_rfl hz0)
     calc ‖A.eval z‖ ≤ B := hzB
       _ ≤ max c B * (1 + ‖Q.eval z‖) := by
         nlinarith [le_max_right c B]
