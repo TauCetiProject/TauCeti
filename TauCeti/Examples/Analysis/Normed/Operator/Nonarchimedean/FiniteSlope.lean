@@ -29,7 +29,7 @@ spectral summands attached to these slopes:
   `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_pureSlope` are of this form.
 
 In both cases the range is spanned by the `eᵢ` for which `d i` is a root of the reversed factor
-(`ContinuousLinearMap.IsRieszColemanProjection.range_diagonalCLM_eq_span`).
+(`ContinuousLinearMap.IsRieszColemanProjection.range_eq_span_of_diagonalCLM`).
 
 Two diagonal examples follow, with `v ϖ = 1`:
 
@@ -86,10 +86,22 @@ private theorem coe_untop₀ (hdec : StrictAnti fun i ↦ ‖d i‖) (i : ℕ) :
     (((v (d i)).untop₀ : ℝ) : WithTop ℝ) = v (d i) :=
   WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (TauCeti.ne_zero_of_strictAnti_norm hdec i))
 
+/-- A diagonal operator whose entries tend to zero is row-compact. -/
+private theorem isRowCompact (hd₀ : Tendsto d atTop (𝓝 0)) : (diagonalCLM d).IsRowCompact :=
+  isRowCompact_diagonalCLM (by rwa [Nat.cofinite_eq_atTop])
+
 variable [IsUltrametricDist K] [CompleteSpace K] {b : ℝ} (hb : 1 < b)
   (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
 
 include hb hv
+
+/-- The multiplicity of a slope `σ` of the Fredholm series of `diag (d i)` is the number of
+entries of valuation `σ`. -/
+private theorem newtonSlopeMultiplicity_eq_ncard (hdec : StrictAnti fun i ↦ ‖d i‖)
+    (hd₀ : Tendsto d atTop (𝓝 0)) (σ : ℝ) :
+    (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v σ = {i | v (d i) = σ}.ncard := by
+  rw [(isRowCompact hd₀).charPowerSeries_eq_charPowerSeries_matrixCoeff]
+  exact DominantMinorExample.newtonSlopeMultiplicity_diagonalCLM v hb hv d hdec hd₀ σ
 
 /-- **Pure-slope summands of a diagonal operator.** Let the entries of `d` have strictly
 decreasing norms tending to zero. If `g` is a nonzero polynomial all of whose finite slopes equal
@@ -113,12 +125,10 @@ theorem range_eq_span_of_forall_mem_newtonSlopes_eq (hdec : StrictAnti fun i ↦
       hv _ (TauCeti.ne_zero_of_strictAnti_norm hdec j), Set.mem_ofPred_eq.mp hi,
       Set.mem_ofPred_eq.mp hj]
   have hZ := hT.subset hZT
-  have hrange := hE.range_diagonalCLM_eq_span hZ
+  have hrange := hE.range_eq_span_of_diagonalCLM hZ
   -- The dimension count `|T| = dim (range E) ≤ |Z|` upgrades `Z ⊆ T` to an equality.
   have hcard : T.ncard ≤ Z.ncard := by
-    rw [← DominantMinorExample.newtonSlopeMultiplicity_diagonalCLM v hb hv d hdec hd₀,
-      ← (isRowCompact_diagonalCLM (by rwa [Nat.cofinite_eq_atTop])
-        ).charPowerSeries_eq_charPowerSeries_matrixCoeff]
+    rw [← newtonSlopeMultiplicity_eq_ncard v hb hv hdec hd₀]
     refine hrank.trans ?_
     rw [hrange]
     exact (finrank_span_le_ncard _ (hZ.image _)).trans (Set.ncard_image_le hZ)
@@ -139,13 +149,12 @@ theorem range_eq_span_of_isEntirePreparation (hdec : StrictAnti fun i ↦ ‖d i
       (diagonalCLM d).charPowerSeries Q S)
     (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
     E.range = Submodule.span K ((fun i ↦ single i (1 : K)) '' {i | v (d i) ≤ h}) := by
-  have hu : (diagonalCLM d).IsPrCompact := isPrCompact_iff_isRowCompact.2 <|
-    isRowCompact_diagonalCLM (by rwa [Nat.cofinite_eq_atTop])
+  have hu : (diagonalCLM d).IsPrCompact := isPrCompact_iff_isRowCompact.2 (isRowCompact hd₀)
   have hQ : Q ≠ 0 := fun h0 ↦ by simpa [h0] using hQS.coeff_zero_eq_one
   have hZ : {i | Q.reverse.IsRoot (d i)}.Finite :=
     (finite_setOfPred_isRoot (mt reverse_eq_zero.mp hQ)).preimage
       ((Function.Injective.of_comp (f := norm) hdec.injective).injOn)
-  rw [hE.range_diagonalCLM_eq_span hZ]
+  rw [hE.range_eq_span_of_diagonalCLM hZ]
   congr 2
   ext i
   simp only [Set.mem_ofPred_eq]
@@ -163,7 +172,7 @@ theorem range_eq_span_of_isEntirePreparation (hdec : StrictAnti fun i ↦ ‖d i
       rw [range_eq_span_of_forall_mem_newtonSlopes_eq v hb hv hdec hd₀
         (fun h0 ↦ by simp [h0] at hg) hgσ hE' hrank.ge]
       exact Submodule.subset_span ⟨i, (coe_untop₀ v hdec i).symm, rfl⟩
-    simpa using (hE.mem_range_diagonalCLM_iff).1 (hle E hE hmem) i
+    simpa using (hE.mem_range_iff_of_diagonalCLM).1 (hle E hE hmem) i
 
 section Examples
 
@@ -171,12 +180,17 @@ variable {ϖ : K} (hϖ : v ϖ = (1 : ℝ))
 include hϖ
 
 omit [IsUltrametricDist K] [CompleteSpace K] in
+/-- A scalar `ϖ` with `v ϖ = 1` satisfies `0 < ‖ϖ‖ < 1`. -/
+private theorem norm_pos_and_lt_one : 0 < ‖ϖ‖ ∧ ‖ϖ‖ < 1 :=
+  ⟨norm_pos_iff.2 fun h ↦ by simp [h] at hϖ,
+    (v.norm_lt_one_iff hb hv).2 (hϖ ▸ WithTop.coe_pos.2 one_pos)⟩
+
+omit [IsUltrametricDist K] [CompleteSpace K] in
 /-- The entries `d i = c * ϖ ^ i`, for `c ≠ 0` and `v ϖ = 1`, have strictly decreasing norms
 tending to zero. -/
 private theorem strictAnti_norm_and_tendsto {c : K} (hc : c ≠ 0) (hd : ∀ i, d i = c * ϖ ^ i) :
     (StrictAnti fun i ↦ ‖d i‖) ∧ Tendsto d atTop (𝓝 0) := by
-  have hϖ1 : ‖ϖ‖ < 1 := (v.norm_lt_one_iff hb hv).2 (hϖ ▸ WithTop.coe_pos.2 one_pos)
-  have hϖ0 : 0 < ‖ϖ‖ := norm_pos_iff.2 fun h ↦ by simp [h] at hϖ
+  obtain ⟨hϖ0, hϖ1⟩ := norm_pos_and_lt_one v hb hv hϖ
   refine ⟨fun i j hij ↦ ?_, ?_⟩
   · simpa only [hd, norm_mul, norm_pow] using
       mul_lt_mul_of_pos_left (pow_lt_pow_right_of_lt_one₀ hϖ0 hϖ1 hij) (norm_pos_iff.2 hc)
@@ -198,8 +212,7 @@ theorem range_eq_span_of_forall_apply_eq_pow (hd : ∀ i, d i = ϖ ^ i) {h : ℝ
   rw [range_eq_span_of_isEntirePreparation v hb hv hdec hd₀ hQS hE]
   congr 2
   ext i
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hd, v.map_pow, hϖ, ← WithTop.coe_nsmul, nsmul_eq_mul,
-    mul_one, WithTop.coe_le_coe]
+  simp [hd, hϖ, ← WithTop.coe_natCast]
 
 /-- For a negative cutoff `h`, the finite-slope summand `M_(≤h)` of `diag (ϖ ^ i)` is zero. -/
 theorem range_eq_bot_of_forall_apply_eq_pow (hd : ∀ i, d i = ϖ ^ i) {h : ℝ} (hh : h < 0)
@@ -221,8 +234,7 @@ include hd
 omit [IsUltrametricDist K] [CompleteSpace K] hb hv in
 /-- The entries `ϖ⁻¹ * ϖ ^ i` of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)` have valuation `i - 1`. -/
 private theorem addValuation_apply_eq (i : ℕ) : v (d i) = ((i - 1 : ℝ) : WithTop ℝ) := by
-  rw [hd, v.map_mul, v.map_inv, v.map_pow, hϖ, ← WithTop.coe_nsmul, nsmul_eq_mul, mul_one,
-    sub_eq_neg_add, WithTop.coe_add, WithTop.LinearOrderedAddCommGroup.coe_neg]
+  simp [hd, hϖ, sub_eq_add_neg, add_comm]
 
 omit [IsUltrametricDist K] [CompleteSpace K] in
 private theorem strictAnti_norm_and_tendsto_inv_mul_pow :
@@ -233,8 +245,7 @@ omit [IsUltrametricDist K] [CompleteSpace K] in
 /-- If `v ϖ = 1` and `d i = ϖ⁻¹ * ϖ ^ i`, the operator `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)` has norm
 greater than one: its entry `ϖ⁻¹` has norm `‖ϖ‖⁻¹ > 1`. -/
 theorem one_lt_norm_diagonalCLM_of_forall_apply_eq_inv_mul_pow : 1 < ‖diagonalCLM d‖ := by
-  have hϖ1 : ‖ϖ‖ < 1 := (v.norm_lt_one_iff hb hv).2 (hϖ ▸ WithTop.coe_pos.2 one_pos)
-  have hϖ0 : 0 < ‖ϖ‖ := norm_pos_iff.2 fun h ↦ by simp [h] at hϖ
+  obtain ⟨hϖ0, hϖ1⟩ := norm_pos_and_lt_one v hb hv hϖ
   have hnorm : 1 < ‖d 0‖ := by
     rw [hd, pow_zero, mul_one, norm_inv]
     exact (one_lt_inv₀ hϖ0).2 hϖ1
@@ -246,12 +257,10 @@ theorem one_lt_norm_diagonalCLM_of_forall_apply_eq_inv_mul_pow : 1 < ‖diagonal
 theorem newtonSlopeMultiplicity_neg_one_of_forall_apply_eq_inv_mul_pow :
     (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v (-1) = 1 := by
   obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
-  rw [(isRowCompact_diagonalCLM (by rwa [Nat.cofinite_eq_atTop])
-    ).charPowerSeries_eq_charPowerSeries_matrixCoeff,
-    DominantMinorExample.newtonSlopeMultiplicity_diagonalCLM v hb hv _ hdec hd₀, Set.ncard_eq_one]
+  rw [newtonSlopeMultiplicity_eq_ncard v hb hv hdec hd₀, Set.ncard_eq_one]
   refine ⟨0, Set.ext fun i ↦ ?_⟩
-  rw [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_eq_coe,
-    Set.mem_singleton_iff, sub_eq_neg_self, Nat.cast_eq_zero]
+  rw [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_eq_coe]
+  simp
 
 /-- **The finite-slope summand at `0` of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`.** If `v ϖ = 1` and
 `d i = ϖ⁻¹ * ϖ ^ i`, the summand `M_(≤0)` of `diag (d i)` is spanned by `e₀` and `e₁`: it contains
@@ -266,8 +275,9 @@ theorem range_eq_span_pair_of_forall_apply_eq_inv_mul_pow {Q : K[X]} {S : K⟦X�
   obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
   have hset : {i | v (d i) ≤ ((0 : ℝ) : WithTop ℝ)} = {0, 1} := by
     ext i
-    rw [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_le_coe, sub_nonpos,
-      ← Nat.cast_one, Nat.cast_le, Set.mem_insert_iff, Set.mem_singleton_iff]
+    simp only [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_le_coe, sub_nonpos,
+      Set.mem_insert_iff, Set.mem_singleton_iff]
+    norm_cast
     omega
   rw [range_eq_span_of_isEntirePreparation v hb hv hdec hd₀ hQS hE, hset, Set.image_pair]
 
@@ -284,8 +294,7 @@ theorem range_eq_span_singleton_of_forall_apply_eq_inv_mul_pow {g : K[X]}
   obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
   have hset : {i | v (d i) = ((0 : ℝ) : WithTop ℝ)} = {1} := by
     ext i
-    rw [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_eq_coe, sub_eq_zero,
-      Nat.cast_eq_one, Set.mem_singleton_iff]
+    simp [addValuation_apply_eq v hϖ hd]
   rw [range_eq_span_of_forall_mem_newtonSlopes_eq v hb hv hdec hd₀ hg hg0 hE hrank, hset,
     Set.image_singleton]
 

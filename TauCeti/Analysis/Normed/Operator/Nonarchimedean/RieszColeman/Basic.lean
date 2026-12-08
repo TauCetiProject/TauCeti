@@ -63,9 +63,9 @@ dividing `Q* - Q*(0)` by `X` expresses `E = u * ((-lc(Q)⁻¹) • (Q*.divX)(u) 
   `R` Noetherian or reduced;
 * on a model space, the range of a Riesz–Coleman projection of a diagonal operator `diag (d i)`
   consists of the families `x` with `x i * Q*(d i) = 0`
-  (`ContinuousLinearMap.IsRieszColemanProjection.mem_range_diagonalCLM_iff`); over a ring without
+  (`ContinuousLinearMap.IsRieszColemanProjection.mem_range_iff_of_diagonalCLM`); over a ring without
   zero divisors it is spanned by the unit vectors at the indices where `Q*(d i) = 0`, when there
-  are finitely many (`ContinuousLinearMap.IsRieszColemanProjection.range_diagonalCLM_eq_span`);
+  are finitely many (`ContinuousLinearMap.IsRieszColemanProjection.range_eq_span_of_diagonalCLM`);
 * Riesz–Coleman projections compress along continuous linear retracts `r ∘ i = id`, and when
   `lc(Q)` is a unit the extension `i ∘ E ∘ r` recovers the ambient projection on `N` and `i`, `r`
   identify `range E` with `range E'`
@@ -562,7 +562,7 @@ end RowCompact
 
 section Diagonal
 
-variable {I R : Type*} [TopologicalSpace I] [DiscreteTopology I] [NormedCommRing R]
+variable {I R : Type*} [TopologicalSpace I] [DiscreteTopology I] [SeminormedCommRing R]
   [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} {Q : R[X]} {E : C₀(I, R) →L[R] C₀(I, R)}
 
 namespace IsRieszColemanProjection
@@ -571,7 +571,7 @@ open ZeroAtInftyContinuousMap
 
 /-- The range `ker Q*(u)` of a Riesz–Coleman projection of the diagonal operator `u = diag (d i)`
 consists of the families `x` with `x i * Q*(d i) = 0` for every `i`. -/
-theorem mem_range_diagonalCLM_iff (hE : IsRieszColemanProjection (diagonalCLM d) Q E)
+theorem mem_range_iff_of_diagonalCLM (hE : IsRieszColemanProjection (diagonalCLM d) Q E)
     {x : C₀(I, R)} : x ∈ E.range ↔ ∀ i, x i * Q.reverse.eval (d i) = 0 := by
   rw [hE.toIsSpectralProjection.range_eq_ker_spectral, LinearMap.mem_ker, coe_coe,
     ZeroAtInftyContinuousMap.ext_iff]
@@ -580,13 +580,13 @@ theorem mem_range_diagonalCLM_iff (hE : IsRieszColemanProjection (diagonalCLM d)
 /-- **Riesz–Coleman summands of diagonal operators.** Over a ring without zero divisors, if only
 finitely many diagonal entries `d i` are roots of `Q*`, the range `ker Q*(u)` of a Riesz–Coleman
 projection of `u = diag (d i)` is spanned by the unit vectors `single i 1` at these indices. -/
-theorem range_diagonalCLM_eq_span [NoZeroDivisors R] [DecidableEq I]
+theorem range_eq_span_of_diagonalCLM [NoZeroDivisors R] [DecidableEq I]
     (hE : IsRieszColemanProjection (diagonalCLM d) Q E)
     (hfin : {i | Q.reverse.IsRoot (d i)}.Finite) :
     E.range = Submodule.span R
       ((fun i ↦ ZeroAtInftyContinuousMap.single i (1 : R)) '' {i | Q.reverse.IsRoot (d i)}) := by
   ext x
-  rw [hE.mem_range_diagonalCLM_iff, mem_span_image_single_one_iff hfin]
+  rw [hE.mem_range_iff_of_diagonalCLM, mem_span_image_single_one_iff hfin]
   simp only [mul_eq_zero, Set.mem_ofPred_eq, IsRoot.def]
   exact ⟨fun h i hi ↦ (h i).resolve_right hi, fun h i ↦ or_iff_not_imp_right.2 (h i)⟩
 
