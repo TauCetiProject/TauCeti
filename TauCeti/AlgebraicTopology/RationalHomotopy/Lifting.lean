@@ -138,11 +138,13 @@ private theorem exists_gradedLift_on_generators (hx : IsFreeGradedCommutative �
   · intro hi
     simpa only [hLx] using hsi hi
 
-/-- Under the lifting lemma hypotheses, over a commutative base ring in which `2` is invertible,
-a lift through a surjective quasi-isomorphism with graded-commutative source can preserve a
-prescribed map on a downward-closed generator subalgebra. The source is free graded-commutative
-on well-ordered generators with triangular differential. The prescribed graded algebra map
-only needs to commute with the differential and lift the target map on those generators. -/
+/-- Over a commutative base ring in which `2` is invertible, let `g : A → C` and `π : B → C`
+be differential graded algebra maps. Assume that `A`, the domain of `g`, is free graded-commutative
+on well-ordered generators with triangular differential, that `B`, the domain of `π`, is
+graded-commutative, and that `π` is a surjective quasi-isomorphism. A lift `h : A → B` with
+`π.comp h = g` can preserve a prescribed graded algebra map on a downward-closed generator
+subalgebra of `A`. The prescribed map only needs to commute with the differential and lift `g`
+on those generators. -/
 theorem exists_dgAlgHom_comp_eq_and_eqOn (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hd : ∀ i, dA (x i) ∈ Algebra.adjoin K (x '' Set.Iio i))
     (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
