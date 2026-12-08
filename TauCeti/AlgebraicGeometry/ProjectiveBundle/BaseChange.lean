@@ -168,6 +168,27 @@ def pullbackHomTwistingSheafHom (m : ℤ) :
       ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).hom
       (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso _ U) m
 
+/-- The comparison `pullbackHomTwistingSheafHom` is the comparison of twisting sheaves along the
+base change `Proj_X (g^* Sym F) ⟶ Proj_Y (Sym F)` of relative `Proj`, pulled back along the
+identification `relativeProjPullbackIso`, followed by the comparison of twisting sheaves along this
+identification; `pullbackHom_def` transports the source. -/
+theorem pullbackHomTwistingSheafHom_def (m : ℤ) :
+    pullbackHomTwistingSheafHom g F m =
+      (Scheme.Modules.pullbackCongr (pullbackHom_def g F)).hom.app _ ≫
+      (Scheme.Modules.pullbackComp (relativeProjPullbackIso g F).hom
+          (relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g)).inv.app _ ≫
+        (Scheme.Modules.pullback (relativeProjPullbackIso g F).hom).map
+          (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m) ≫
+        (Scheme.Modules.pullbackCongr (relativeProjPullbackIso_hom g F)).hom.app _ ≫
+        CommMon.relativeProjTwistingSheafMap
+          (A := ((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj F)).obj)
+          (B := ((GradedQuasicoherentAlgebra.pullback g).obj
+            ((gradedSymmetricAlgebra Y).obj F)).obj)
+          ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).hom
+          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso _ U) m := by
+  rw [pullbackHomTwistingSheafHom]
+  exact (Category.id_comp _).symm
+
 /-- The comparison of twisting sheaves along `P(g^* F) ⟶ P(F)` is an isomorphism. -/
 instance isIso_pullbackHomTwistingSheafHom (m : ℤ) :
     IsIso (pullbackHomTwistingSheafHom g F m) := by
@@ -188,9 +209,11 @@ instance isIso_pullbackHomTwistingSheafHom (m : ℤ) :
   have e₃ : IsIso ((Scheme.Modules.pullback (relativeProjPullbackIso g F).hom).map
       (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m)) :=
     Functor.map_isIso _ _
-  rw [pullbackHomTwistingSheafHom]
-  exact IsIso.comp_isIso' ((Scheme.Modules.pullbackComp _ _).app _).isIso_inv
-    (IsIso.comp_isIso' e₃ (IsIso.comp_isIso' ((Scheme.Modules.pullbackCongr _).app _).isIso_hom e₂))
+  rw [pullbackHomTwistingSheafHom_def]
+  exact IsIso.comp_isIso' ((Scheme.Modules.pullbackCongr (pullbackHom_def g F)).app _).isIso_hom
+    (IsIso.comp_isIso' ((Scheme.Modules.pullbackComp _ _).app _).isIso_inv
+      (IsIso.comp_isIso' e₃
+        (IsIso.comp_isIso' ((Scheme.Modules.pullbackCongr _).app _).isIso_hom e₂)))
 
 /-- The canonical isomorphism `pullbackHom g F ^* 𝒪(m) ≅ 𝒪(m)` of the twisting sheaves of `P(F)`
 and `P(g^* F)`. -/
@@ -354,7 +377,7 @@ theorem pullbackHomTwistingSheafHom_app_pullbackSectionsLE {U : Y.Opens}
       ((gradedSymmetricAlgebraXOneIso F).inv.app U s))).trans (congrArg _
     (relativeProjPullbackTwistingSheafHom_app_relativeProjToTwistingSheaf _ g 1 Nat.cast_one
       (V := ⟨V, hV⟩) (U := ⟨U, hU⟩) hVU ((gradedSymmetricAlgebraXOneIso F).inv.app U s)))
-  rw [pullbackHomTwistingSheafHom, hx]
+  rw [pullbackHomTwistingSheafHom_def, hx]
   refine (congrArg (fun z ↦
     ((Scheme.Modules.pullbackCongr (relativeProjPullbackIso_hom g F)).hom.app
       (((GradedQuasicoherentAlgebra.pullback g).obj
