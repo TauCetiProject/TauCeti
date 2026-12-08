@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
@@ -60,6 +61,12 @@ proves that its cokernel is finite-dimensional too, so that `D_u` is Fredholm
   `finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setIntegral_norm_sq_le` in
   the namespace `TauCeti.SymplecticForm`, then shows that the orthogonal complement of the range
   is finite-dimensional.
+* **The injectivity estimate kills the cokernel.** If the formal adjoint `D_u^*` satisfies an
+  injectivity estimate `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²`, for the energy `E_u(η)` of `η` on the ends
+  and on a truncation (`TauCeti.SymplecticForm.adjointEnergy`), then the same cutoffs show that a
+  cokernel element vanishes, so the orthogonal complement of the range is zero
+  (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot`).
+  This is the form in which the regularity of `u` enters the gluing of Floer cylinders to the ends.
 
 The target is a symplectic vector space. The index of `D_u` is not computed here.
 
@@ -463,12 +470,9 @@ private theorem
     (continuous_iff_continuousAt.2 fun t ↦ (hxout t).continuousAt).continuousOn
     hJout.continuous hJeq hJoutq
     (fun z hz ↦ ((hJ z hz).comp₂ contDiffAt_id (hu z hz)).continuousAt) hux huxout
-  obtain ⟨M, hM⟩ := exists_cutoff_puncturedPlaneHeight
-    (fun i j h ↦ by_contra fun hij ↦ by
-      have : ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖ := hsep hij
-      rw [h, sub_self, norm_zero] at this
-      linarith [half_pos (norm_pos_iff.2 (ha i)), half_pos (norm_pos_iff.2 (ha j))])
-    (inv_sqrt_movingEndsWeight_le c) fun z i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz
+  obtain ⟨M, hM⟩ :=
+    exists_cutoff_puncturedPlaneHeight (injective_of_pairwise_add_le_norm_sub ha hsep)
+      (inv_sqrt_movingEndsWeight_le c) fun z i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz
   have hY (i : ι) : 0 < ‖a i‖ * Real.exp (-(2 * π * (T + 1))) / 2 :=
     half_pos (mul_pos (norm_pos_iff.2 (ha i)) (Real.exp_pos _))
   refine ⟨max 1 ((1 + B) ^ 2) * max C 0 * max Kw 1, T + 1, fun η hη hD hηi ↦
@@ -622,5 +626,93 @@ theorem isFredholm_floerConformalSobolevOperator_of_movingEnds (ω : SymplecticF
         hδout)
       (isCompact_preimage_puncturedSphereTruncation c a T)
       (preimage_puncturedSphereTruncation_subset ha T) hglob)
+
+/-! ### The injectivity estimate kills the cokernel -/
+
+/-- **The injectivity estimate of the formal adjoint kills the cokernel on a sphere with moving
+input ends.** Let the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends be pairwise disjoint and lie
+in the disc `‖w‖ ≤ 2 exp (2π)`, with nonzero scales. Let `J` be `C³` and `K_s`, `K_t` be `C⁴` at the
+points `(z, u z)` along a map `u` that is `C³` on the plane minus the centers `c i`, and let the
+coefficient field of the linearized Floer operator `D_u` on the conformal jets of the weight
+`ρ = TauCeti.Floer.movingEndsWeight c` be essentially bounded there. Suppose that for some `T ≥ 1`
+the formal adjoint satisfies the injectivity estimate `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every `C²`
+covector field `η` with compact support in the plane minus the centers, where `E_u(η)` is the
+energy `TauCeti.SymplecticForm.adjointEnergy` of `η`: the energies of its pullbacks beyond the
+height `T` in the end charts `TauCeti.Floer.movingEndChart c a`, plus its `W^{1,2}` energy on the
+truncation `Σ_T`. Then the orthogonal complement of the range of the realization
+`D_u : W^{1,2}_0 → L²` of `D_u` on the plane minus the centers is zero. -/
+theorem orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot (ω : SymplecticForm V)
+    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 3
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 4 (uncurry Ks) (z, u z))
+    (hKt : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 4 (uncurry Kt) (z, u z))
+    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 3 u z)
+    (hM : MemLp (ω.floerConformalJetCoeff (movingEndsWeight c)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}))
+    {T C : ℝ} (hT : 1 ≤ T)
+    (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
+      tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} →
+      adjointEnergy (movingEndChart c a)
+          (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T)
+          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u T η ≤
+        C * ∫ z, (movingEndsWeight c z)⁻¹ * ‖ω.floerLinearizationAdjoint
+          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
+    (ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+      u).rangeᗮ = ⊥ := by
+  have hρ := isWeight_movingEndsWeight c
+  have hJ₁ (z : ℝ × ℝ) (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) :=
+    (hJ z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
+  have hu₁ (z : ℝ × ℝ) (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) :=
+    (hu z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
+  -- The constants: a bound of `J` along `u` and the cutoffs of the plane minus the centers.
+  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_memLp_floerConformalJetCoeff ω hρ.isOpen
+    (fun z hz ↦ ((hJ₁ z hz).comp₂ contDiffAt_id (hu₁ z hz)).continuousAt.continuousWithinAt) hM
+  obtain ⟨M, hcut⟩ :=
+    exists_cutoff_puncturedPlaneHeight (injective_of_pairwise_add_le_norm_sub ha hsep)
+      (inv_sqrt_movingEndsWeight_le c) fun z i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz
+  -- The a priori estimate: `∫ ‖g‖²` is at most `(1 + B)²` times the energies on the bands of the
+  -- ends plus the energy on `Σ_T`, and these energies are at most `C ∫ ρ⁻¹ ‖D_u^* g‖²`.
+  have hpri : ∀ ⦃g : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 g → HasCompactSupport g →
+      tsupport g ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} →
+      ∫ z in {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ‖g z‖ ^ 2 ≤
+        max 1 ((1 + B) ^ 2) * max C 0 * ((∫ z, (movingEndsWeight c z)⁻¹ *
+          ‖ω.floerLinearizationAdjoint (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+            Ks Kt u g z‖ ^ 2) + ∫ z in (∅ : Set (ℝ × ℝ)), ‖g z‖ ^ 2) := by
+    intro g hg hgc hgU
+    have hL := setIntegral_norm_sq_le_of_movingEnds ha hsep hout hJ₁ hu₁ hB (hg.of_le one_le_two)
+      hgc hgU hT
+    have hest' := hest hg hgc hgU
+    rw [adjointEnergy_def, Fintype.sum_option, movingEndChart_none] at hest'
+    simp only [movingEndChart_some] at hest'
+    have hIoi : MeasurableSet (Ioi T ×ˢ Icc (0 : ℝ) 1) :=
+      measurableSet_Ioi.prod measurableSet_Icc
+    have h := le_max_mul_max_mul_max_mul_add_of_le (C := C) (k := 1)
+      (W := ∫ z, (movingEndsWeight c z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u g z‖ ^ 2) hL
+      (add_nonneg (Finset.sum_nonneg fun i _ ↦ setIntegral_nonneg hIoi fun ζ _ ↦
+          sobolevDensity_nonneg _ ζ)
+        (setIntegral_nonneg hIoi fun ζ _ ↦ sobolevDensity_nonneg _ ζ))
+      (setIntegral_nonneg (isCompact_preimage_puncturedSphereTruncation c a T).measurableSet
+        fun z _ ↦ sobolevDensity_nonneg _ z) zero_le_one
+      (integral_nonneg fun z ↦ by have := movingEndsWeight_pos c z; positivity)
+      (le_refl (0 : ℝ)) (by rw [one_mul, add_zero]; linarith)
+    rw [Measure.restrict_empty, integral_zero_measure]
+    simpa only [max_self, mul_one] using h
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos hρ
+    hJ hKs hKt hu hM fun η hη hD hηi ↦ ?_
+  -- Cutting `η` off along the height and applying the a priori estimate gives `∫ ‖η‖² ≤ 0`.
+  have hle := ω.setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff hρ.isOpen
+    (fun z _ ↦ movingEndsWeight_pos c z) hJ₁ hu₁ hB (measurable_puncturedPlaneHeight c)
+    (hcut.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩) MeasurableSet.empty
+    (empty_subset _) (N := 0) (fun z hz ↦ absurd hz (notMem_empty z)) (by positivity) hpri hη hD
+    hηi
+  rwa [Measure.restrict_empty, integral_zero_measure, mul_zero] at hle
 
 end TauCeti.SymplecticForm
