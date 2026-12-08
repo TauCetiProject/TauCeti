@@ -92,6 +92,42 @@ theorem expand_changeTop {a b c d : O}
       rw [expandHorizontalEval_mapIso]
       exact D.changeTop_eqToIso _ α
 
+/-- Evaluating a cell after changing its empty top boundary to the singleton identity
+generator gives the original cell with boundary transport. -/
+theorem expandEval_map_changeTop_unitIso {a c d : O}
+    {q : Edge (pathCategory O H.toQuiver) c d}
+    {l : Edge (pathCategory O V.toQuiver) a c}
+    {r : Edge (pathCategory O V.toQuiver) a d}
+    (α : D.expand.Cell (@Quiver.Path.nil O H.toQuiver a) q l r) :
+    D.expandEval.map
+      (D.expand.changeTop (D.expandRepresentation.horizontal.unitIso a) α) =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (composePath_toPath (edgeId H a)).symm rfl rfl rfl α := by
+  rw [expandEval_map]
+  -- Rewriting the representation record would vary its dependent boundary indices.
+  -- Fix the horizontal comparison first, then use its characterization.
+  change D.expand.changeTop (D.expandHorizontalRepresentation.unitIso a) α = _
+  rw [expandHorizontalRepresentation_unitIso]
+  simp only [edgeId, Quiver.pathCategory_id]
+  -- The comparison endpoints contain the semireducible chosen unit generator.
+  erw [expand_changeTop]
+  -- Empty paths evaluate to identities; the cast proofs are proof-irrelevant.
+  rfl
+
+/-- Evaluating the horizontal identity after changing its empty top boundary to the
+singleton identity generator gives the original horizontal identity, with boundary transport. -/
+theorem expandEval_map_changeTop_unitIso_hId {a b : O} (l : Edge V a b) :
+    D.expandEval.map
+      (D.expand.changeTop (D.expandRepresentation.horizontal.unitIso a)
+        (D.expand.hId (@Quiver.Hom.toPath O V.toQuiver a b l))) =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (composePath_toPath (edgeId H a)).symm rfl
+        (composePath_toPath l).symm (composePath_toPath l).symm (D.hId l) := by
+  rw [expandEval_map_changeTop_unitIso, expand_hId]
+  rw [← D.toDoubleCategoryStruct.cast_hId (composePath_toPath l), Cell.cast_cast]
+  -- Empty paths evaluate to identities; the remaining cast proofs are proof-irrelevant.
+  rfl
+
 /-- Changing an expanded bottom boundary by its canonical comparison evaluates to equality
 transport in the original double category. -/
 @[simp]
@@ -110,5 +146,123 @@ theorem expand_changeBottom {a b c d : O}
     _ = _ := by
       rw [expandHorizontalEval_mapIso]
       exact D.changeBottom_eqToIso _ α
+
+/-- Changing an expanded left boundary by its canonical comparison evaluates to equality
+transport in the original double category. -/
+@[simp]
+theorem expand_changeLeft {a b c d : O}
+    {p : Edge (pathCategory O H.toQuiver) a b}
+    {q : Edge (pathCategory O H.toQuiver) c d}
+    {l l' : Edge (pathCategory O V.toQuiver) a c}
+    {r : Edge (pathCategory O V.toQuiver) b d}
+    (hl : @composePath O V _ _ l = @composePath O V _ _ l')
+    (α : D.expand.Cell p q l r) :
+    D.expand.changeLeft (D.transpose.expandHorizontalIso hl) α =
+      Cell.cast (D := D.toDoubleCategoryStruct) rfl rfl hl rfl α :=
+  (D.expand.changeLeft_eq_transpose_changeTop _ _).trans
+    ((D.transpose.expand_changeTop hl α).trans
+      (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct hl rfl rfl rfl α))
+
+/-- Changing an expanded right boundary by its canonical comparison evaluates to equality
+transport in the original double category. -/
+@[simp]
+theorem expand_changeRight {a b c d : O}
+    {p : Edge (pathCategory O H.toQuiver) a b}
+    {q : Edge (pathCategory O H.toQuiver) c d}
+    {l : Edge (pathCategory O V.toQuiver) a c}
+    {r r' : Edge (pathCategory O V.toQuiver) b d}
+    (hr : @composePath O V _ _ r = @composePath O V _ _ r')
+    (α : D.expand.Cell p q l r) :
+    D.expand.changeRight (D.transpose.expandHorizontalIso hr) α =
+      Cell.cast (D := D.toDoubleCategoryStruct) rfl rfl rfl hr α :=
+  (D.expand.changeRight_eq_transpose_changeBottom _ _).trans
+    ((D.transpose.expand_changeBottom hr α).trans
+      (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct rfl hr rfl rfl α))
+
+/-- Every recursive horizontal representation comparison in an expansion is the canonical
+comparison between the path and its evaluated singleton. -/
+theorem expandHorizontalRepresentation_repIso {a b : O}
+    (p : Edge (pathCategory O H.toQuiver) a b) :
+    D.expandHorizontalRepresentation.repIso p =
+      D.expandHorizontalIso
+        (p := p)
+        (q := @Quiver.Hom.toPath O H.toQuiver a b
+          (D.expandHorizontalRepresentation.rep p))
+        (by simp) := by
+  induction p with
+  | nil =>
+    rw [HorizontalRepresentation.repIso_nil, expandHorizontalRepresentation_unitIso]
+    rfl
+  | @cons b c p f ih =>
+    cases p with
+    | nil =>
+      rw [HorizontalRepresentation.repIso_cons_nil]
+      apply (D.expandHorizontalEval a c).mapIso_injective
+      apply Iso.ext
+      apply HorizontalGlobular.hom_ext
+      -- Unfold `HorizontalGlobular` identity cells behind `mapIso_refl`.
+      erw [Functor.mapIso_refl, Iso.refl_hom, HorizontalGlobular.id_cell,
+        Functor.mapIso_hom, expandHorizontalEval_map_cell, expandHorizontalIso_hom_cell]
+      exact (DoubleCategoryStruct.cast_vId (D := D.toDoubleCategoryStruct) _).symm
+    | @cons d _ p g =>
+      rw [HorizontalRepresentation.repIso_cons_cons]
+      apply (D.expandHorizontalEval a c).mapIso_injective
+      apply Iso.ext
+      apply HorizontalGlobular.hom_ext
+      dsimp only [Functor.mapIso, Iso.trans, expandHorizontalEval]
+      -- Unfold `HorizontalGlobular` composition and expanded operations to evaluate cells.
+      erw [HorizontalGlobular.comp_cell, D.expand_cast,
+        StrictDoubleCategory.hWhiskerRight_map_cell,
+        ih, expandHorizontalRepresentation_mulIso, D.expand_vComp, D.expand_hComp,
+        D.expand_vId, expandHorizontalIso_hom_cell, expandHorizontalIso_hom_cell,
+        expandHorizontalIso_hom_cell]
+      simp only [DoubleCategoryStruct.Cell.cast_cast]
+      -- Remove the outer transport, then evaluate the whiskered prefix comparison and
+      -- the outer binary comparison as identity cells. Horizontal composition combines
+      -- the two vertical identities; vertical composition cancels the remaining identity.
+      apply eq_of_heq
+      refine (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vComp _ _)).trans ?_
+      refine (DoubleCategoryStruct.vComp_heq rfl rfl rfl rfl rfl rfl
+        (heq_of_eq (by simp)) (heq_of_eq (by simp)) (heq_of_eq (by simp))
+        (heq_of_eq (by simp)) HEq.rfl HEq.rfl (heq_of_eq (by simp))
+        ((DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.hComp _ _)).trans
+          (DoubleCategoryStruct.hComp_heq rfl rfl rfl rfl rfl rfl HEq.rfl HEq.rfl
+            (heq_of_eq (by simp)) HEq.rfl (heq_of_eq (by simp)) HEq.rfl HEq.rfl
+            (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)) HEq.rfl))
+        ((DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)).trans
+          (congr_arg_heq D.vId (by simp)))).trans ?_
+      exact (heq_of_eq (D.vComp_vId _)).trans
+        ((DoubleCategoryStruct.Cell.cast_heq _ _ _ _ _).trans
+          ((heq_of_eq (D.vId_comp _ _).symm).trans
+            ((congr_arg_heq D.vId (by simp)).trans
+              (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)).symm)))
+
+/-- Every recursive vertical representation comparison in an expansion is the canonical
+comparison in the transposed expansion between the path and its evaluated singleton. -/
+theorem expandRepresentation_vertical_repIso {a b : O}
+    (l : Edge (pathCategory O V.toQuiver) a b) :
+    D.expandRepresentation.vertical.repIso l =
+      D.transpose.expandHorizontalIso
+        (p := l)
+        (q := @Quiver.Hom.toPath O V.toQuiver a b
+          (D.expandRepresentation.vertical.rep l))
+        (by simp) := by
+  have transport {D₂ : StrictDoubleCategory.{s} O (pathCategory O V.toQuiver)
+      (pathCategory O H.toQuiver)} (e : D.transpose.expand = D₂)
+      (R : D.transpose.expand.HorizontalRepresentation)
+      (R₂ : D₂.HorizontalRepresentation) (hR₂ : R₂ = e ▸ R)
+      (hp : @composePath O V _ _ l = @composePath O V _ _
+        (@Quiver.Hom.toPath O V.toQuiver a b (R₂.rep l)))
+      (hp' : @composePath O V _ _ l = @composePath O V _ _
+        (@Quiver.Hom.toPath O V.toQuiver a b (R.rep l)))
+      (hR : R.repIso l = D.transpose.expandHorizontalIso hp') :
+      R₂.repIso l ≍ D.transpose.expandHorizontalIso hp := by
+    subst hR₂
+    cases e
+    exact heq_of_eq hR
+  apply eq_of_heq
+  exact transport D.expand_transpose D.transpose.expandHorizontalRepresentation
+    D.expandRepresentation.vertical D.expandRepresentation_vertical _ (by simp)
+    (D.transpose.expandHorizontalRepresentation_repIso l)
 
 end TauCeti.StrictDoubleCategory

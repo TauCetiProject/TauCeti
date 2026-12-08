@@ -53,6 +53,7 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
+* `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
 -/
 
 public section
@@ -202,3 +203,12 @@ theorem iteratedDeriv_succ_log_one_add_exp (n : ℕ) :
   rw [iteratedDeriv_succ', deriv_log_one_add_exp]
 
 end Real
+
+namespace unitInterval
+
+/-- The sigmoid into the unit interval is the real sigmoid. -/
+@[simp]
+theorem coe_sigmoid (x : ℝ) : (sigmoid x : ℝ) = Real.sigmoid x :=
+  rfl
+
+end unitInterval

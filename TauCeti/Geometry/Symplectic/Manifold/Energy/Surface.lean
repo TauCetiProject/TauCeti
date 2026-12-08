@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Energy
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -468,7 +469,7 @@ theorem energy_comp_diffeomorph
   rw [energy, show form.energyForm J j' (u ∘ Φ) =
       mpullback I'' I' Φ (form.energyForm J j u) from
     funext fun c' ↦ energyForm_comp_apply_of_mfderiv_comp (hΦ c')
-      (Φ.mfderiv_comp_diffeomorph hn u c')]
+      ((Φ.isLocalDiffeomorph c').mfderiv_comp hn u)]
   exact Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
     (fun c' ↦ (hΦ c').isOrientationPreservingAt (ho' c') (ho (Φ c'))
       ((Φ.mfderiv_ne_zero_iff hn).2 inferInstance))

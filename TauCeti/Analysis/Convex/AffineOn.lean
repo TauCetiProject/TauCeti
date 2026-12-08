@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+import Mathlib.Analysis.Convex.Slope
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Functions that are both convex and concave
@@ -15,6 +17,10 @@ combinations of points of `s`: `f (a • x + b • y) = a • f x + b • f y` f
 `a, b ≥ 0` with `a + b = 1`. This recognizes the two properties from the affine combination
 identity, for instance for a Lagrangian that is affine in each variable separately, whose
 convexity and concavity feed Sion's minimax theorem.
+
+A function of one variable that is both convex and concave on a set agrees there with an affine
+function `x ↦ a * x + b` (`ConvexOn.exists_forall_eq_mul_add_of_concaveOn`), since its adjacent
+slopes agree.
 -/
 
 public section
@@ -33,3 +39,40 @@ theorem Convex.convexOn_and_concaveOn_iff (hs : Convex 𝕜 s) :
   ⟨fun h _ hx _ hy _ _ ha hb hab ↦ (h.1.2 hx hy ha hb hab).antisymm (h.2.2 hx hy ha hb hab),
     fun h ↦ ⟨⟨hs, fun x hx y hy a b ha hb hab ↦ (h x hx y hy a b ha hb hab).le⟩,
       ⟨hs, fun x hx y hy a b ha hb hab ↦ (h x hx y hy a b ha hb hab).ge⟩⟩⟩
+
+/-- A function of one variable that is both convex and concave on a set `s` agrees on `s` with an
+affine function `x ↦ a * x + b`. -/
+theorem ConvexOn.exists_forall_eq_mul_add_of_concaveOn {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {s : Set 𝕜} {f : 𝕜 → 𝕜} (hf : ConvexOn 𝕜 s f)
+    (hf' : ConcaveOn 𝕜 s f) : ∃ a b : 𝕜, ∀ x ∈ s, f x = a * x + b := by
+  -- On three points `x < y < z` of `s` the two adjacent slopes agree.
+  have hslope {x y z : 𝕜} (hx : x ∈ s) (hz : z ∈ s) (hxy : x < y) (hyz : y < z) :
+      (f y - f x) / (y - x) = (f z - f y) / (z - y) :=
+    (hf.slope_mono_adjacent hx hz hxy hyz).antisymm (hf'.slope_anti_adjacent hx hz hxy hyz)
+  rcases s.subsingleton_or_nontrivial with hs | ⟨p, hp, q, hq, hpq⟩
+  · rcases s.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
+    · exact ⟨0, 0, by simp⟩
+    · exact ⟨0, f p, fun x hx ↦ by rw [hs hx hp, zero_mul, zero_add]⟩
+  wlog hlt : p < q generalizing p q
+  · exact this q hq p hp hpq.symm (hpq.lt_or_gt.resolve_left hlt)
+  refine ⟨(f q - f p) / (q - p), f p - (f q - f p) / (q - p) * p, fun z hz ↦ ?_⟩
+  have hqp : q - p ≠ 0 := sub_ne_zero.2 hlt.ne'
+  -- With cleared denominators: `(z, f z)` lies on the line through `(p, f p)` and `(q, f q)`.
+  have hline : (f z - f p) * (q - p) = (f q - f p) * (z - p) := by
+    rcases lt_trichotomy z p with hzp | rfl | hpz
+    · have h := hslope hz hq hzp hlt
+      rw [div_eq_div_iff (sub_ne_zero.2 hzp.ne') hqp] at h
+      linear_combination -h
+    · ring
+    rcases lt_trichotomy z q with hzq | rfl | hqz
+    · have h := hslope hp hq hpz hzq
+      rw [div_eq_div_iff (sub_ne_zero.2 hpz.ne') (sub_ne_zero.2 hzq.ne')] at h
+      linear_combination h
+    · ring
+    · have h := hslope hp hz hlt hqz
+      rw [div_eq_div_iff hqp (sub_ne_zero.2 hqz.ne')] at h
+      linear_combination -h
+  have hz' : f z - f p = (f q - f p) * (z - p) / (q - p) := by
+    rw [eq_div_iff hqp]
+    exact hline
+  linear_combination hz'

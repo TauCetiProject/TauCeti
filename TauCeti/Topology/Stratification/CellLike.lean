@@ -24,6 +24,9 @@ A *stratification* of a topological space `X` by a poset `S` (Pardon, Definition
 and more generally the preimages of all lower sets, are closed as well
 (`TauCeti.IsStratification.isClosed_preimage`), so a stratification by a finite poset is a
 continuous map to `S` with the upper set topology (`TauCeti.isStratification_iff_continuous`).
+In such a stratification, if the closed stratum `X^≤s` of an `s ≥ σ x` is not a neighbourhood of
+`x`, then `x` lies strictly below a stratum not below `s`
+(`TauCeti.IsStratification.exists_lt_of_preimage_Iic_notMem_nhds`).
 Stratifications pull back along continuous maps (`TauCeti.IsStratification.comp`).
 
 A stratification with a dimension function `dim : S → ℤ` is *cell-like* (Pardon, Definition 6.1.2)
@@ -44,11 +47,15 @@ smaller moduli spaces. A consequence of cell-likeness is that a point lying stri
 stratum `t` is a boundary point of `X^≤t`, so `dim t ≥ 1`
 (`TauCeti.IsCellLikeOn.one_le_of_lt`).
 
-A manifold with boundary contained in a subspace is one in the subspace
-(`TauCeti.IsManifoldBoundaryPair.preimage_subtypeVal`). Stratifications and cell-like
-stratifications restrict to the preimage `σ⁻¹(L)` of a lower set `L`, stratified by `L`
-(`TauCeti.IsStratification.restrictPreimage`, `TauCeti.IsCellLike.restrictPreimage`), since the
-closed strata of the elements of `L` lie in `σ⁻¹(L)`. A chart with values in a product `F × G`
+The preimage of a manifold with boundary under an embedding whose range contains it is one
+(`TauCeti.IsManifoldBoundaryPair.preimage_isEmbedding`). In particular, a manifold with boundary
+contained in a subspace is one in the subspace
+(`TauCeti.IsManifoldBoundaryPair.preimage_subtypeVal`), and the preimage of a manifold with
+boundary under a homeomorphism is one (`TauCeti.IsManifoldBoundaryPair.preimage_homeomorph`).
+Stratifications and cell-like stratifications restrict to the preimage `σ⁻¹(L)` of a lower set
+`L`, stratified by `L` (`TauCeti.IsStratification.restrictPreimage`,
+`TauCeti.IsCellLike.restrictPreimage`), since the closed strata of the elements of `L` lie in
+`σ⁻¹(L)`. A chart with values in a product `F × G`
 that reads a subset `P` as `Y × G`, for a manifold with boundary `(Y, B)` in `F`, gives charts of
 `P` as a manifold with boundary times `G`
 (`TauCeti.IsManifoldBoundaryPair.exists_openPartialHomeomorph_prod`); this is how the local product
@@ -121,6 +128,20 @@ theorem IsStratification.isClosed_preimage_Iio [Finite S] {σ : X → S} (hσ : 
     (s : S) : IsClosed (σ ⁻¹' Iio s) :=
   hσ.isClosed_preimage (IsLowerSet.Iio s)
 
+/-- In a stratification by a finite poset, let `σ x ≤ s`. If the closed stratum `X^≤s` is not a
+neighbourhood of `x`, then `x` lies strictly below a stratum `r` that is not below `s`: the points
+off `X^≤s` lie in the finitely many closed strata `X^≤r` with `r ≰ s`, whose union is closed. -/
+theorem IsStratification.exists_lt_of_preimage_Iic_notMem_nhds [Finite S] {σ : X → S}
+    (hσ : IsStratification σ) {x : X} {s : S} (hxs : σ x ≤ s) (h : σ ⁻¹' Iic s ∉ 𝓝 x) :
+    ∃ r, σ x < r ∧ ¬r ≤ s := by
+  have hC := hσ.isClosed_preimage (lowerClosure {r : S | ¬r ≤ s}).lower
+  obtain ⟨r, hrs, hxr⟩ : ∃ r ∈ {r : S | ¬r ≤ s}, σ x ≤ r := by
+    refine mem_lowerClosure.1 (by_contra fun hx ↦ h ?_)
+    refine Filter.mem_of_superset (hC.isOpen_compl.mem_nhds hx) fun y hy ↦ ?_
+    by_contra hys
+    exact hy (subset_lowerClosure (s := {r : S | ¬r ≤ s}) hys)
+  exact ⟨r, lt_of_le_not_ge hxr fun hrx ↦ hrs (hrx.trans hxs), hrs⟩
+
 /-- For a finite poset, a stratification is exactly a continuous map to `S` with the upper set
 topology (`Topology.WithUpperSet`), whose closed sets are the lower sets. -/
 theorem isStratification_iff_continuous [Finite S] {σ : X → S} :
@@ -187,17 +208,35 @@ theorem boundary_eq_empty_of_nonpos (h : IsManifoldBoundaryPair Y B n) (hn : n �
 
 end IsManifoldBoundaryPair
 
+/-- **Manifolds with boundary pull back along embeddings.** The preimage of a manifold with
+boundary `(Y, B)` of dimension `n` under a topological embedding `f` whose range contains `Y` is a
+manifold with boundary `(f⁻¹(Y), f⁻¹(B))` of the same dimension. -/
+theorem IsManifoldBoundaryPair.preimage_isEmbedding {X' : Type*} [TopologicalSpace X']
+    {Y B : Set X'} {n : ℤ} (h : IsManifoldBoundaryPair Y B n) {f : X → X'} (hf : IsEmbedding f)
+    (hY : Y ⊆ range f) : IsManifoldBoundaryPair (f ⁻¹' Y) (f ⁻¹' B) n := by
+  -- Read the charts of the subspace `Y` on the subspace `f⁻¹(Y)` through `f`.
+  let ψ := hf.homeomorphOfSubsetRange hY
+  have hψ (z : f ⁻¹' Y) : ψ z = ⟨f z, z.property⟩ :=
+    Subtype.ext (hf.homeomorphOfSubsetRange_apply_coe hY z)
+  refine ⟨preimage_mono h.1, fun y hy ↦ ?_⟩
+  rcases h.2 (f y) hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
+    exact ⟨m, hm, ψ.toOpenPartialHomeomorph.trans c, by simpa [hψ] using hyc,
+      fun z hz ↦ by simpa [hψ] using hcB (ψ z) (by simpa using hz)⟩
+
 /-- A manifold with boundary `(Y, B)` contained in a subset `Z` of `X` is a manifold with boundary
 of the same dimension in the subspace `Z`. -/
 theorem IsManifoldBoundaryPair.preimage_subtypeVal {Y B Z : Set X} {n : ℤ}
     (h : IsManifoldBoundaryPair Y B n) (hYZ : Y ⊆ Z) :
-    IsManifoldBoundaryPair (Subtype.val ⁻¹' Y : Set Z) (Subtype.val ⁻¹' B) n := by
-  -- Read the charts of the subspace `Y` of `X` on the subspace `Y` of `Z`.
-  let φ := Homeomorph.Set.preimageVal hYZ
-  refine ⟨fun y hy ↦ h.1 hy, fun y hy ↦ ?_⟩
-  rcases h.2 y.val hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
-    exact ⟨m, hm, φ.toOpenPartialHomeomorph.trans c, by simpa [φ] using hyc,
-      fun z hz ↦ by simpa [φ] using hcB (φ z) (by simpa using hz)⟩
+    IsManifoldBoundaryPair (Subtype.val ⁻¹' Y : Set Z) (Subtype.val ⁻¹' B) n :=
+  h.preimage_isEmbedding IsEmbedding.subtypeVal (by rwa [Subtype.range_val])
+
+/-- **Manifolds with boundary are invariant under homeomorphisms.** The preimage of a manifold
+with boundary `(Y, B)` of dimension `n` under a homeomorphism `φ` is a manifold with boundary
+`(φ⁻¹(Y), φ⁻¹(B))` of the same dimension. -/
+theorem IsManifoldBoundaryPair.preimage_homeomorph {X' : Type*} [TopologicalSpace X']
+    {Y B : Set X'} {n : ℤ} (h : IsManifoldBoundaryPair Y B n) (φ : X ≃ₜ X') :
+    IsManifoldBoundaryPair (φ ⁻¹' Y) (φ ⁻¹' B) n :=
+  h.preimage_isEmbedding φ.isEmbedding (by simp)
 
 /-- The empty set is a manifold with empty boundary in every dimension. -/
 theorem isManifoldBoundaryPair_empty (n : ℤ) : IsManifoldBoundaryPair (∅ : Set X) ∅ n :=

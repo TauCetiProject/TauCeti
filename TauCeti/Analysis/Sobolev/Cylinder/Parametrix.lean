@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -76,11 +75,6 @@ regularity theory for weak solutions of the adjoint equation.
 * `TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le`:
   zeroth-order operators with coefficients supported in a band `T₀ < s < T₁` are compact on
   `W^{1,p}`.
-* `TauCeti.CylinderSobolev.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`: an
-  invertible first-order operator on the cylinder stays invertible under small perturbations of
-  its coefficient field.
-* `TauCeti.CylinderSobolev.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`: the
-  quantitative form, with the inverse of the perturbed operator at most twice that of the original.
 
 ## References
 
@@ -205,61 +199,6 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
   · exact Or.inl (by linarith [neg_abs_le T₀, le_max_left |T₀| |T₁|])
 
 end Operator
-
-/-! ### Small perturbations of an invertible operator -/
-
-section Perturbation
-
-/-- **A small perturbation of an invertible first-order operator on the cylinder is invertible,
-with a uniform bound on the inverse.** If the operator `D` of an essentially bounded coefficient
-field `G₀` is an isomorphism from `W^{1,p}` onto `Lᵖ`, and `P` is essentially bounded with
-`‖P z‖ ≤ ε` almost everywhere and `‖D⁻¹‖ ε ≤ 1 / 2`, then the operator of `G₀ + P` is an
-isomorphism whose inverse has norm at most `2 ‖D⁻¹‖`. -/
-theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le [CompleteSpace V]
-    {G₀ P : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ stripMeasure)
-    (hP : MemLp P ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).IsInvertible) {ε : ℝ}
-    (hε : 0 ≤ ε) (hPb : ∀ᵐ z ∂stripMeasure, ‖P z‖ ≤ ε)
-    (hsmall : ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖ * ε ≤ 1 / 2) :
-    ((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).IsInvertible ∧
-      ‖((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).inverse‖ ≤
-        2 * ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖ := by
-  -- The difference with the invertible operator is the operator of `P`, of norm at most `ε`.
-  have hnorm : ‖(jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL -
-      (jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL‖ ≤ ε := by
-    rw [jetOperator_add hG₀ hP, ContinuousLinearMap.add_comp,
-      add_sub_cancel_left ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL)]
-    refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
-    exact norm_jetOperator_apply_le hP hPb _
-  set D := (jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL
-  set M := ‖D.inverse‖
-  have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
-  have hMB : M * ‖(jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL - D‖ ≤ 1 / 2 :=
-    (mul_le_mul_of_nonneg_left hnorm hM).trans hsmall
-  refine ⟨hD.of_mul_norm_sub_lt le_rfl (by linarith),
-    (hD.norm_inverse_le_of_mul_norm_sub_lt le_rfl (by linarith)).trans ?_⟩
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith
-
-/-- **Invertibility of a first-order operator on the cylinder is stable under small perturbations
-of its coefficient field.** If the operator of an essentially bounded coefficient field `G₀` is an
-isomorphism from `W^{1,p}` onto `Lᵖ`, there is `ε > 0` such that the operator of `G₀ + P` is an
-isomorphism for every essentially bounded `P` with `‖P z‖ ≤ ε` almost everywhere. -/
-theorem exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL [CompleteSpace V]
-    {G₀ : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).IsInvertible) :
-    ∃ ε > 0, ∀ {P : ℝ × ℝ → V × V × V →L[ℝ] W}, MemLp P ∞ stripMeasure →
-      (∀ᵐ z ∂stripMeasure, ‖P z‖ ≤ ε) →
-      ((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).IsInvertible := by
-  set C := ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖
-  refine ⟨1 / (2 * (C + 1)), by positivity, fun {P} hPm hPb ↦
-    (isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le hG₀ hPm hD (by positivity) hPb
-      ?_).1⟩
-  rw [mul_one_div, div_le_iff₀ (by positivity)]
-  linarith
-
-end Perturbation
 
 /-! ### The parametrix of an operator with invertible models at the ends -/
 

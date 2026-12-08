@@ -24,6 +24,7 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
   `m % n + 1 < n` then `(m + 1) / n = m / n` and `(m + 1) % n = m % n + 1`.
 * `Int.add_one_ediv_of_emod_add_one_eq`, `Int.add_one_emod_of_emod_add_one_eq`: if
   `m % n + 1 = n` then `(m + 1) / n = m / n + 1` (for `n ≠ 0`) and `(m + 1) % n = 0`.
+* `Int.exists_lt_eq_add_mul`: every integer is `k + n * q` with `k : ℕ`, `k < n`, for `n > 0`.
 * `Int.ediv_add_sub_ediv_eq_zero_or_one`: the quotient by `N` rises by `0` or `1` when the
   numerator rises by `d ∈ [0, N]`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
@@ -86,6 +87,15 @@ theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
   · simp [hd]
   · simp only [hd, mul_one]
     omega
+
+/-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
+`n > 0`. -/
+theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
+    ∃ k < n, ∃ q : ℤ, m = k + n * q := by
+  have h0 := emod_nonneg m (by omega : (n : ℤ) ≠ 0)
+  have hlt := emod_lt_of_pos m (by omega : (0 : ℤ) < n)
+  refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
+  rw [toNat_of_nonneg h0, emod_add_mul_ediv]
 
 end Int
 

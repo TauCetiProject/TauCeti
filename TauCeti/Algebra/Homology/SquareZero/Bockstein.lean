@@ -74,6 +74,8 @@ The connecting map is additive, and semilinear in the reverse direction: `δ (σ
 * `LinearMap.exact_bockstein_smul`: the Bocksteins are exactly the classes killed by `r`.
 * `LinearMap.bockstein_eq_zero_iff`: every class of `H(q)` comes from `H(d)` exactly when `r` acts
   injectively on `H(d)`.
+* `LinearMap.homologyMap_surjective_iff_isSMulRegular`: the same, stated as surjectivity of
+  `H(d) → H(q)`.
 
 ## References
 
@@ -335,6 +337,15 @@ theorem bockstein_eq_zero_iff :
     rw [coe_homologyMap_lsmul]
     -- `IsSMulRegular (d.homology hd) r` is by definition the injectivity of `r • ·`.
     exact .rfl
+
+include hr hπ hexact in
+/-- **`H(d) → H(q)` is onto exactly when `H(d)` has no `r`-torsion**: by exactness at `H(q)`, the
+reduction map on homology is onto exactly when the Bockstein map vanishes. -/
+theorem homologyMap_surjective_iff_isSMulRegular :
+    Surjective (homologyMap π hd hq hπd) ↔ IsSMulRegular (d.homology hd) r := by
+  have h := exact_homologyMap_bockstein hd hq hr hπ hexact hπd
+  rw [← bockstein_eq_zero_iff hd hq hr hπ hexact hπd]
+  exact ⟨fun hs ↦ AddMonoidHom.ext fun x ↦ (h x).mpr (hs x), fun h0 x ↦ (h x).mp (by rw [h0]; rfl)⟩
 
 end Bockstein
 

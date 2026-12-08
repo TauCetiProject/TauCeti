@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -15,6 +16,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -66,6 +68,8 @@ finitely many vectors.
   and `trans`.
 * `TauCeti.ContinuousRep.ofCharacter`: the rank-one representation of a continuous character
   `Γ →ₜ* Aˣ`.
+* `TauCeti.ContinuousRep.characterExtension`: the unipotent extension of the trivial line by
+  itself on `A × A` attached to a continuous additive character `Γ →ₜ* Multiplicative A`.
 * `TauCeti.ContinuousRep.baseChange`: extension of scalars `B ⊗[A] M` along a continuous
   coefficient map, using `Representation.baseChange`.
 * `TauCeti.ContinuousRep.Iso.baseChange`: extension of scalars of an isomorphism.
@@ -249,6 +253,18 @@ theorem coe_subrepresentation_apply (ρ : ContinuousRep Γ A M) (W : Submodule A
     (hW : ∀ g, ∀ x ∈ W, ρ g x ∈ W) (g : Γ) (x : W) :
     (ρ.subrepresentation W hW g x : M) = ρ g x :=
   (rfl)
+
+-- Not `@[simp]`: `toRepresentation_subrepresentation` already rewrites the left-hand side to
+-- `ρ.toRepresentation.subrepresentation σ.toSubmodule _`, so marking this `@[simp]` would
+-- trigger `simpNF`.
+/-- Restricting `ρ` to the submodule carried by a subrepresentation `σ` of `ρ.toRepresentation`
+has `σ.toRepresentation` as its underlying representation. -/
+theorem toRepresentation_subrepresentation_toSubmodule (ρ : ContinuousRep Γ A M)
+    (σ : Subrepresentation ρ.toRepresentation) :
+    (ρ.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation =
+      σ.toRepresentation := by
+  ext g x
+  rfl
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] [TopologicalSpace V]
 
@@ -667,6 +683,40 @@ theorem nonempty_iso_ofCharacter_iff (χ ψ : Γ →ₜ* Aˣ) :
 
 end ofCharacter
 
+section characterExtension
+
+variable {Γ A : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommSemiring A] [TopologicalSpace A]
+  [IsTopologicalSemiring A]
+
+/-- **The extension representation `E(ψ)` of an additive character** `ψ : Γ → A`, written as a
+continuous homomorphism to `Multiplicative A`: the module `A × A`, on which `g` acts by the
+unipotent matrix `[[1, ψ g], [0, 1]]`, that is `g • (x, y) = (x + ψ(g) y, y)`. It is an extension
+of the trivial line by itself. -/
+def characterExtension (ψ : Γ →ₜ* Multiplicative A) : ContinuousRep Γ A (A × A) where
+  toRepresentation :=
+    { toFun g := LinearMap.transvection (LinearMap.snd A A A) ((ψ g).toAdd, 0)
+      map_one' := by ext <;> simp [LinearMap.transvection.apply]
+      map_mul' g h := by ext <;> simp [LinearMap.transvection.apply, add_comm] }
+  continuous_action := by
+    have hψ : Continuous fun g : Γ => (ψ g).toAdd := continuous_toAdd.comp ψ.continuous
+    exact continuous_snd.add ((continuous_snd.comp continuous_snd).smul
+      ((hψ.comp continuous_fst).prodMk continuous_const))
+
+/-- `g` acts on `E(ψ)` by `(x, y) ↦ (x + ψ(g) y, y)`. -/
+@[simp]
+theorem characterExtension_apply (ψ : Γ →ₜ* Multiplicative A) (g : Γ) (x : A × A) :
+    characterExtension ψ g x = (x.1 + (ψ g).toAdd * x.2, x.2) := by
+  rw [← coe_toRepresentation]
+  ext <;> simp [characterExtension, LinearMap.transvection.apply, mul_comm]
+
+/-- The extension representation of the trivial character is the trivial representation. -/
+@[simp]
+theorem characterExtension_one :
+    characterExtension (1 : Γ →ₜ* Multiplicative A) = trivial Γ A (A × A) :=
+  ext fun g x => by simp
+
+end characterExtension
+
 section BaseChange
 
 variable {Γ A M : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommSemiring A] [TopologicalSpace A]
@@ -683,17 +733,14 @@ private theorem continuous_baseChange_action (ρ : ContinuousRep Γ A M) :
   obtain ⟨n, m, hm⟩ := Module.Finite.exists_fin (R := A) (M := M)
   have := IsModuleTopology.toContinuousAdd B (B ⊗[A] M)
   -- The coefficient-extension map `x ↦ 1 ⊗ x` is continuous, being semilinear over `A → B`.
-  let ι : M →ₛₗ[algebraMap A B] B ⊗[A] M :=
-    { toFun x := (1 : B) ⊗ₜ x
-      map_add' := TensorProduct.tmul_add 1
-      map_smul' a x := by simp [TensorProduct.tmul_smul, algebraMap_smul] }
-  have hι : Continuous ι := IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap A B) ι
+  have hι : Continuous (TensorProduct.mkSemilinear A B (T := M)) :=
+    IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap A B) _
   -- The family `1 ⊗ m i` spans `B ⊗[A] M`, and its orbits `g ↦ 1 ⊗ ρ g (m i)` are continuous.
   have hspan := span_one_tmul_eq_top (A := B) hm
   refine (IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top
     (Representation.baseChange B ρ.toRepresentation) hspan).mpr fun i => ?_
   refine (hι.comp (ρ.continuous_orbit (m i))).congr fun g => ?_
-  simp [ι, Representation.baseChange_apply]
+  simp [TensorProduct.mkSemilinear_apply, Representation.baseChange_apply]
 
 /-- **Extension of scalars of a continuous representation** along a continuous coefficient map
 `A → B`, for a finite module `M` with its module topology. The action on `B ⊗[A] M` is

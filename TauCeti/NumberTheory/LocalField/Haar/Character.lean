@@ -67,6 +67,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   for every `a ∈ K`, including `a = 0`.
 * `MeasureTheory.Measure.map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul`: for `a ≠ 0`,
   multiplication by `a` pushes `μ` forward to `|a|_K⁻¹ • μ`.
+* `MeasureTheory.Measure.eq_normalizedAbsoluteValue_of_addHaar_smul_integer`: the only real factor
+  by which `a ≠ 0` can scale the Haar mass of `𝒪[K]` is `|a|_K`.
 * `MeasureTheory.Measure.addHaar_preimage_mul_left`,
   `MeasureTheory.Measure.map_units_mul_left_addHaar`,
   `MeasureTheory.Measure.map_mul_left_addHaar_of_isUniformizer`,
@@ -355,6 +357,25 @@ theorem map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul {a : K} (ha : a ≠
   rw [map_apply (measurable_const_smul a) hs, Set.preimage_smul₀ ha,
     addHaar_smul_eq_normalizedAbsoluteValue_mul, map_inv₀, smul_apply]
   simp
+
+/-- **The modulus is the normalized absolute value.** If multiplication by `a ≠ 0` scales the
+Haar mass of `𝒪[K]` by a real factor `c`, then `c = |a|_K`. -/
+theorem eq_normalizedAbsoluteValue_of_addHaar_smul_integer {a : K} (ha : a ≠ 0) {c : ℝ}
+    (h : μ (a • (𝒪[K] : Set K)) = ENNReal.ofReal c * μ 𝒪[K]) :
+    c = normalizedAbsoluteValue K a := by
+  have h0 : μ 𝒪[K] ≠ 0 := by
+    rw [← coe_integerPositiveCompacts K]
+    exact (measure_pos_of_nonempty_interior μ (integerPositiveCompacts K).interior_nonempty).ne'
+  have htop : μ 𝒪[K] ≠ ∞ := by
+    rw [← coe_integerPositiveCompacts K]
+    exact (integerPositiveCompacts K).isCompact.measure_ne_top
+  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul, ENNReal.mul_left_inj h0 htop] at h
+  have hpos : (0 : ℝ) < normalizedAbsoluteValue K a := by
+    exact_mod_cast (normalizedAbsoluteValue K).pos ha
+  have hc : 0 < c := ENNReal.ofReal_pos.1 (h ▸ by exact_mod_cast hpos)
+  have h' := congrArg ENNReal.toReal h
+  rw [ENNReal.toReal_ofReal hc.le, ENNReal.coe_toReal] at h'
+  exact_mod_cast h'.symm
 
 /-- **Haar measure of a closed ball.** For every additive Haar measure `μ` on `K` and every
 `a ∈ K`, the ball `|x|_K ≤ |a|_K` has mass `|a|_K μ(𝒪[K])`. -/

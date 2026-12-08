@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage
+public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Regular.NatCast
 

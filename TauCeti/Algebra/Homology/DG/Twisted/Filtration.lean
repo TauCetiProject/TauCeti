@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.Subobject
+import TauCeti.LinearAlgebra.ExtendByZero
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
@@ -33,7 +34,10 @@ module indexed by generators of index exactly `p`. Under this identification its
 differential acts coordinatewise by the coefficient differential. These are the filtered-complex
 and associated-graded inputs to the spectral sequence of a twisted complex. Restriction to the
 generators of a fixed index gives a short exact sequence of the filtration stages and the
-zero-cocycle complex, with the restriction map as cokernel of the stage inclusion.
+zero-cocycle complex, with the restriction map as cokernel of the stage inclusion. For
+coefficients concentrated in degree zero, extension by zero identifies the families on the
+generators of one index with the chains of the corresponding total degree
+(`TauCeti.indexExtendEquivTwistedTotalGrading`).
 
 ## References
 
@@ -163,8 +167,19 @@ theorem indexExtend_apply_of_ne (f : {x : P // ind x = p} → M) {x : P} (hx : i
 @[simp]
 theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
     LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) (indexExtend R M ind p f) =
-      f :=
-  funext fun x ↦ indexExtend_apply_of_eq (R := R) f x.property
+      f := by
+  rw [indexExtend]
+  exact Function.ExtendByZero.funLeft_linearMap R Subtype.val_injective f
+
+/-- A sum over all generators of terms that vanish where the family vanishes only sees the
+generators of index `p` when the family is extended by zero from them. -/
+theorem sum_indexExtend [Fintype P] {N : Type*} [AddCommMonoid N] (F : P → M → N)
+    (hF : ∀ x, F x 0 = 0) (f : {x : P // ind x = p} → M) :
+    ∑ x, F x (indexExtend R M ind p f x) = ∑ x : {x : P // ind x = p}, F x (f x) := by
+  rw [← Fintype.sum_subtype_add_sum_subtype (fun x ↦ ind x = p),
+    Fintype.sum_eq_zero (fun x : {x : P // ¬ind x = p} ↦ _)
+      fun x ↦ by rw [indexExtend_apply_of_ne f x.property, hF], add_zero]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [indexExtend_apply_of_eq f x.property]
 
 /-- A family extended by zero from the generators of index `p` lies in the `p`-th piece of the
 index filtration. -/
@@ -182,6 +197,49 @@ theorem indexExtend_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : �
   -- `{x | ind x = p}` is definitionally `{x : P // ind x = p}`.
   unfold indexExtend
   exact extendByZero_mem_twistedTotalGrading (S := {x | ind x = p}) hf
+
+/-- **Families on the generators of one index as chains of one total degree.** For coefficients
+concentrated in degree zero, the chains of total degree `n` for the grading `ind'` are the
+families supported on the generators sitting in degree `n`. When these are the generators of
+index `p` for `ind`, extension by zero identifies the families indexed by them with the chains of
+total degree `n`; the inverse restricts a chain to them. -/
+noncomputable def indexExtendEquivTwistedTotalGrading {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0) :
+    ({x : P // ind x = p} → M) ≃ₗ[R] twistedTotalGrading (trivialGrading R M) ind' n :=
+  LinearEquiv.ofLinearMap
+    (LinearMap.codRestrict _ (indexExtend R M ind p) fun g ↦
+      mem_twistedTotalGrading_iff.2 fun x ↦ (mem_trivialGrading_iff R M).2 <| by
+        by_cases hx : ind x = p
+        · exact Or.inl ((h x).1 hx)
+        · exact Or.inr (indexExtend_apply_of_ne g hx))
+    (LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) ∘ₗ Submodule.subtype _)
+    (LinearMap.ext fun g ↦ Subtype.ext <| funext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.codRestrict_apply, LinearMap.id_apply]
+      by_cases hx : ind x = p
+      · exact indexExtend_apply_of_eq _ hx
+      · rw [indexExtend_apply_of_ne _ hx]
+        rcases (mem_trivialGrading_iff R M).1 (mem_twistedTotalGrading_iff.1 g.property x) with
+          hn | hg
+        · exact (hx ((h x).2 hn)).elim
+        · exact hg.symm)
+    (LinearMap.ext fun g ↦ funLeft_indexExtend (R := R) g)
+
+/-- The identification of the families on the generators of index `p` with the chains of total
+degree `n` is extension by zero. -/
+@[simp]
+theorem coe_indexExtendEquivTwistedTotalGrading_apply {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0) (g : {x : P // ind x = p} → M) :
+    (indexExtendEquivTwistedTotalGrading (R := R) h g : P → M) = indexExtend R M ind p g :=
+  (rfl)
+
+/-- The inverse of the identification of the families on the generators of index `p` with the
+chains of total degree `n` restricts a chain to the generators of index `p`. -/
+@[simp]
+theorem indexExtendEquivTwistedTotalGrading_symm_apply {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0)
+    (g : twistedTotalGrading (trivialGrading R M) ind' n) (x : {x : P // ind x = p}) :
+    (indexExtendEquivTwistedTotalGrading (R := R) h).symm g x = (g : P → M) x :=
+  (rfl)
 
 end IndexExtend
 
@@ -615,6 +673,33 @@ theorem TwistingCocycle.twistedIndexSubobject_eq_bot {p : ℤ} (hp : ∀ x, p < 
   exact (mem_twistedIndexFiltration_iff (R := R) ind).mp
     (m.twistedIndexCochainComplexXEquiv hM p n f).property.1 x (hp x)
 
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the stage `F_p` of the index
+filtration vanishes in each degree `k` with `k + p < k₀`: the component of an element of degree `k`
+at a generator `x` lies in `ℳ (k + ind x)`, and it vanishes unless `ind x ≤ p`. -/
+theorem TwistingCocycle.isZero_twistedIndexCochainComplex_X {k₀ : ℤ}
+    (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexCochainComplex hM p).X k) := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun f g ↦ (m.twistedIndexCochainComplexXEquiv hM p k).injective
+    (Subtype.ext (funext fun x ↦ ?_))⟩
+  have hf := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k f).property
+  have hg := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k g).property
+  rcases lt_or_ge p (ind x) with hx | hx
+  · rw [hf.1 x hx, hg.1 x hx]
+  · have hfx := hf.2 x
+    have hgx := hg.2 x
+    rw [hℳ _ (by omega), Submodule.mem_bot] at hfx hgx
+    rw [hfx, hgx]
+
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the subobject `F_p` of the
+index filtration vanishes in each degree `k` with `k + p < k₀`. -/
+theorem TwistingCocycle.isZero_twistedIndexSubobject_X {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥)
+    {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexSubobject hM p : CochainComplex (ModuleCat.{max uP uM} R) ℤ).X k) := by
+  rw [m.twistedIndexSubobject_eq_mk]
+  exact (m.isZero_twistedIndexCochainComplex_X hM hℳ hpk).of_iso
+    ((HomologicalComplex.eval _ _ k).mapIso (Subobject.underlyingIso _))
+
 /-- The actual subcomplex filtration is bounded below and exhaustive for finite generators. -/
 theorem TwistingCocycle.twistedIndexSubobject_bounded :
     ∃ a b : ℤ, m.twistedIndexSubobject hM a = ⊥ ∧ m.twistedIndexSubobject hM b = ⊤ := by
@@ -622,6 +707,15 @@ theorem TwistingCocycle.twistedIndexSubobject_bounded :
   obtain ⟨b, hb⟩ := Finite.exists_le ind
   exact ⟨a - 1, b, m.twistedIndexSubobject_eq_bot hM
     (fun x ↦ lt_of_lt_of_le (by omega) (ha x)), m.twistedIndexSubobject_eq_top hM hb⟩
+
+/-- **The index filtration is exhaustive**: every element of the twisted complex lies in some
+stage. -/
+theorem TwistingCocycle.exists_mem_range_twistedIndexSubobject_arrow_f (n : ℤ)
+    (f : (m.twistedCochainComplex dM hM).X n) :
+    ∃ i, f ∈ LinearMap.range ((m.twistedIndexSubobject hM i).arrow.f n).hom := by
+  obtain ⟨b, hb⟩ := Finite.exists_le ind
+  exact ⟨b, (m.mem_range_twistedIndexSubobject_arrow_f_iff hM b n f).2
+    fun x hx ↦ absurd (hb x) (not_le.2 hx)⟩
 
 namespace TwistingCocycle
 

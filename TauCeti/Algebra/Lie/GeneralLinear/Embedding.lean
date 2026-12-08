@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Data.Matrix.Basis
-public import TauCeti.LinearAlgebra.Matrix.Submatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Corner embeddings of general linear Lie algebras

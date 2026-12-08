@@ -159,7 +159,7 @@ private theorem sobolevReducedFunctional_le_of_forall_integral_eq_zero (hm : 0 <
   -- The weak equation in the direction `v - u`, split into its two zeroth-order terms.
   have hE :=
     W1p.inner_gradient_add_integral_mul_value_eq_zero (memLp_reducedSource hm u) hweak (v - u)
-  rw [integral_reducedSource_mul_value_sub hm, W1p.gradient_sub] at hE
+  rw [integral_reducedSource_mul_value_sub hm, map_sub] at hE
   -- The Dirichlet energy lies above its tangent.
   have hG : ‖W1p.gradient u‖ ^ 2 / 2 + ⟪W1p.gradient u, W1p.gradient v - W1p.gradient u⟫ ≤
       ‖W1p.gradient v‖ ^ 2 / 2 := by

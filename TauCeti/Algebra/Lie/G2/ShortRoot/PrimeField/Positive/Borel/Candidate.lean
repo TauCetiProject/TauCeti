@@ -60,8 +60,6 @@ universe v
 
 noncomputable section
 
-local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
-
 /-- A positive numbered simple-root point of the carrier is an upper-triangular matrix. -/
 theorem isUpperTriangular_rootSubgroupPoints_inl (i : Fin 2) (A : Type v) [CommRing A]
     [Algebra (ZMod 3) A] (u : Multiplicative A) :

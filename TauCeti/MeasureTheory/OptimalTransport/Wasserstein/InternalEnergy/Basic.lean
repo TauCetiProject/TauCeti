@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.Convex.Recession.Constant
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.PotentialEnergy
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Internal energy and the signed Boltzmann entropy
@@ -29,6 +30,8 @@ separately in `ℝ≥0∞`, and the energy is `⊤` when the positive sum is inf
 otherwise (`TauCeti.internalEnergy`). For an absolutely continuous measure it is the potential
 energy of `U(ρ)` against `m` (`TauCeti.internalEnergy_of_absolutelyContinuous`), and it does not
 depend on the chosen density (`TauCeti.internalEnergy_withDensity`).
+Transporting the Lebesgue decomposition by a measurable equivalence gives
+`MeasurableEquiv.internalEnergy_map`.
 
 The formula needs a Lebesgue decomposition of `μ` whose density `ρ` is finite `m`-almost
 everywhere. Both hold when `μ` and `m` are σ-finite (`Measure.rnDeriv_ne_top`), in particular for
@@ -70,6 +73,8 @@ particular never `⊥`.
 * `TauCeti.klDiv_eq_boltzmannEntropy_add_sub`: `klDiv μ m = Ent_m(μ) + m(X) - μ(X)` for finite
   measures.
 * `TauCeti.boltzmannEntropy_eq_potentialEnergy_llr`: for `μ ≪ m`, the entropy is `∫ log ρ dμ`.
+* `TauCeti.boltzmannEntropy_smul_left`: rescaling the reference by `c` shifts the entropy by
+  `-μ(X) log c`.
 * `TauCeti.boltzmannEntropy_tilted`, `TauCeti.klDiv_tilted_eq_boltzmannEntropy`: change of
   reference to a Gibbs measure.
 * `TauCeti.boltzmannEntropy_ne_bot_of_integrable_exp`: the entropy is not `⊥` when some `exp f`
@@ -121,6 +126,23 @@ theorem internalEnergy_def (U : ℝ → ℝ) (m μ : Measure X) :
           + (recessionConstant U).toENNReal * μ.singularPart m univ : ℝ≥0∞) : EReal)
         - ((∫⁻ x, ENNReal.ofReal (-U (μ.rnDeriv m x).toReal) ∂m
           + (-recessionConstant U).toENNReal * μ.singularPart m univ : ℝ≥0∞) : EReal) := (rfl)
+
+/-- A measurable equivalence preserves internal energy when both measures are pushed forward
+and the reference measure is σ-finite. -/
+theorem _root_.MeasurableEquiv.internalEnergy_map {Y : Type*} [MeasurableSpace Y]
+    (e : X ≃ᵐ Y) [SigmaFinite m] :
+    internalEnergy U (m.map e) (μ.map e) = internalEnergy U m μ := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have hmass : (μ.map e).singularPart (m.map e) univ = μ.singularPart m univ := by
+    rw [e.singularPart_map, he.map_apply, preimage_univ]
+  have hIntegral (φ : ℝ≥0∞ → ℝ≥0∞) :
+      ∫⁻ y, φ ((μ.map e).rnDeriv (m.map e) y) ∂m.map e =
+        ∫⁻ x, φ (μ.rnDeriv m x) ∂m := by
+    rw [he.lintegral_map]
+    exact lintegral_congr_ae ((e.rnDeriv_map μ m).fun_comp φ)
+  rw [internalEnergy_def, internalEnergy_def, hmass,
+    hIntegral (fun r ↦ ENNReal.ofReal (U r.toReal)),
+    hIntegral (fun r ↦ ENNReal.ofReal (-U r.toReal))]
 
 /-- Without singular part, the internal energy is the potential energy of `U(ρ)` against `m`. -/
 theorem internalEnergy_of_singularPart_eq_zero (h : μ.singularPart m = 0) :
@@ -362,6 +384,28 @@ theorem boltzmannEntropy_eq_potentialEnergy_llr [SigmaFinite μ] [SigmaFinite m]
   · rw [potentialEnergy_eq_top_iff.2 hA, potentialEnergy_eq_top_iff.2 (hpos.trans hA)]
   rw [potentialEnergy_of_lintegral_ne_top hA, potentialEnergy_of_lintegral_ne_top (hpos ▸ hA),
     hpos, hneg]
+
+/-- **Rescaling the reference measure.** For a positive finite constant `c`, a σ-finite reference
+`m` and a finite measure `μ`, `Ent_{c • m}(μ) = Ent_m(μ) - μ(X) log c`, including the infinite
+values. -/
+theorem boltzmannEntropy_smul_left [SigmaFinite m] [IsFiniteMeasure μ] {c : ℝ≥0∞} (hc : c ≠ 0)
+    (hc_top : c ≠ ∞) :
+    boltzmannEntropy (c • m) μ =
+      boltzmannEntropy m μ - ((μ.real univ * Real.log c.toReal : ℝ) : EReal) := by
+  have : SigmaFinite (c • m) := by
+    rw [← ENNReal.coe_toNNReal hc_top, Measure.coe_nnreal_smul]
+    infer_instance
+  by_cases hac : μ ≪ m
+  swap
+  · have hac' : ¬ μ ≪ c • m := fun h ↦ hac (h.trans Measure.smul_absolutelyContinuous)
+    rw [boltzmannEntropy_of_not_absolutelyContinuous hac,
+      boltzmannEntropy_of_not_absolutelyContinuous hac', EReal.top_sub_coe]
+  have hac' : μ ≪ c • m := hac.trans (Measure.absolutelyContinuous_smul hc)
+  rw [boltzmannEntropy_eq_potentialEnergy_llr hac', boltzmannEntropy_eq_potentialEnergy_llr hac,
+    potentialEnergy_congr_ae (llr_smul_right hac c hc hc_top)]
+  simp_rw [sub_eq_add_neg]
+  rw [potentialEnergy_add_of_integrable (measurable_llr μ m).aestronglyMeasurable
+    (integrable_const _), integral_const, smul_eq_mul, mul_neg, EReal.coe_neg]
 
 /-- **Change of reference for the Boltzmann entropy.** If `exp f` is integrable against `m`, so
 that the tilted measure `m.tilted f = Z⁻¹ exp(f) m` with `Z = ∫ exp f dm` is a finite reference

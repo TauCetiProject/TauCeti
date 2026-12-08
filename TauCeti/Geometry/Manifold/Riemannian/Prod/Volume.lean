@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.Measure.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Gram
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # The Riemannian volume of a product

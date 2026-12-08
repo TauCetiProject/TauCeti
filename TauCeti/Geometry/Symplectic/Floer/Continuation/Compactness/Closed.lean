@@ -32,9 +32,10 @@ It is the case `a = 0`, `b = 1` of the theorem for Floer data of period one in `
 of `s` for `s ≤ a` and `s ≥ b`, in the same namespace,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`, whose
 hypotheses on the Hamiltonian part hold for the continuation homotopy of `C³` Hamiltonians: it is
-`C³` (`TauCeti.Floer.contMDiff_uncurry_linearHomotopy`), of period one in `t`, and equal to `H₀`
-for `s ≤ 0` and to `H₁` for `s ≥ 1` (`TauCeti.Floer.continuationHomotopy_of_nonpos`,
-`TauCeti.Floer.continuationHomotopy_of_one_le`). As in
+`C³` (`TauCeti.Floer.contMDiff_uncurry_continuationHomotopy`), of period one in `t`
+(`TauCeti.Floer.continuationHomotopy_add_one`), and equal to `H₀` for `s ≤ 0` and to `H₁` for
+`s ≥ 1` (`TauCeti.Floer.continuationHomotopy_eq_of_nonpos`,
+`TauCeti.Floer.continuationHomotopy_eq_of_one_le`). As in
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed`, sizes in `M` are measured
 through an injective `C¹` map `e : M → F` into a normed space, such as the Whitney embedding; the
 solutions converge locally uniformly after applying `e`, and pointwise in `M`. For a symplectic
@@ -42,8 +43,10 @@ vector space target, compactness of continuation cylinders on compact windows of
 one is in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness`.
 
 Energy may escape along the cylinder as `s → ±∞`, which is how broken configurations of a
-continuation cylinder and Floer cylinders arise; that, the regularity of the limit and the bubbles
-at the points of `Z` are not treated here.
+continuation cylinder and Floer cylinders arise; that is not treated here. The `C¹` regularity of
+the limit and the energy at the bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Regularity`, and the bubbles at the
+points of `Z` are in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Bubble`.
 
 ## References
 
@@ -116,21 +119,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_conti
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
-          Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  have hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (continuationHomotopy H₀ H₁)) := by
-    rw [continuationHomotopy_eq_linearHomotopy]
-    exact contMDiff_uncurry_linearHomotopy smoothTransition.contDiff hH₀ hH₁
-  exact hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends
-    contMDiff_const hK hJ hJt (fun _ _ ↦ rfl)
-    (fun s t ↦ funext fun x ↦ by simp [continuationHomotopy_def, hH₀per t, hH₁per t]) hJper
-    (a := 0) (b := 1) (fun _ _ _ ↦ rfl)
-    (fun s t hs ↦ funext fun x ↦ by
-      rw [continuationHomotopy_of_nonpos (z := (s, t)) hs,
-        continuationHomotopy_of_nonpos (z := (0, t)) le_rfl])
-    hJ₀ (fun _ _ _ ↦ rfl)
-    (fun s t hs ↦ funext fun x ↦ by
-      rw [continuationHomotopy_of_one_le (z := (s, t)) hs,
-        continuationHomotopy_of_one_le (z := (1, t)) le_rfl])
-    hJ₁ he he_inj
+          Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) :=
+  hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends
+      contMDiff_const (contMDiff_uncurry_continuationHomotopy hH₀ hH₁) hJ hJt (fun _ _ ↦ rfl)
+      (continuationHomotopy_add_one hH₀per hH₁per) hJper
+      (a := 0) (b := 1) (fun _ _ _ ↦ rfl)
+      (fun _ t hs ↦ continuationHomotopy_eq_of_nonpos hs t) hJ₀
+      (fun _ _ _ ↦ rfl) (fun _ t hs ↦ continuationHomotopy_eq_of_one_le hs t) hJ₁ he he_inj
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

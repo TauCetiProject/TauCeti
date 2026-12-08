@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The generation kernel of a Galton–Watson process
@@ -94,6 +95,34 @@ theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k 
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
 
+/-- A nonzero offspring mean makes the PGF strictly below one on `(-1, 1)`. -/
+theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) {s : ℝ} (hs : |s| < 1) :
+    pgf id ν s < 1 := by
+  have hint : Integrable (fun k : ℕ ↦ s ^ k) ν :=
+    integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id hs.le
+  have hmass : 0 < ν {k | k ≠ 0} := by
+    by_contra! h
+    have hae := measure_eq_zero_iff_ae_notMem.mp (nonpos_iff_eq_zero.mp h)
+    have heq : ∀ᵐ k : ℕ ∂ν, (k : ℝ≥0∞) = 0 := hae.mono fun k hk ↦ by simpa using hk
+    apply hm
+    rw [Measure.offspringMean_def, lintegral_congr_ae heq, lintegral_zero]
+  have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
+  have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
+  have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
+    sub_nonneg.mpr <|
+      (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
+        (one_pow k))
+  have hint' : Integrable (fun k : ℕ ↦ 1 - s ^ k) ν := (integrable_const 1).sub hint
+  have hsubset : {k : ℕ | k ≠ 0} ⊆ Function.support (fun k : ℕ ↦ 1 - s ^ k) := by
+    intro k hk
+    exact (sub_pos.mpr ((Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk))).ne'
+  have h := (integral_pos_iff_support_of_nonneg hn hint').mpr
+    (hmass.trans_le (measure_mono hsubset))
+  rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,
+    smul_eq_mul, one_mul] at h
+  exact sub_pos.mp h
+
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has
 the law of the `n`-fold convolution power of `ν`. -/
@@ -106,7 +135,7 @@ theorem gwKernel_apply (ν : Measure ℕ) (n : ℕ) : ν.gwKernel n = ν.convolu
 instance [IsProbabilityMeasure ν] : IsMarkovKernel ν.gwKernel :=
   ⟨fun n => by rw [gwKernel_apply]; infer_instance⟩
 
-instance [SFinite ν] (n : ℕ) : SFinite (ν.gwKernel n) := by
+instance (n : ℕ) : SFinite (ν.gwKernel n) := by
   rw [gwKernel_apply]; infer_instance
 
 /-- If every individual has exactly `m` children, `n` individuals have `n * m` children. -/
@@ -123,12 +152,12 @@ theorem gwKernel_one [SFinite ν] : ν.gwKernel 1 = ν := by
 
 /-- The branching property of one generation: the offspring of `j + k` individuals have the law of
 the sum of independent offspring of `j` and of `k` individuals. -/
-theorem gwKernel_add [SFinite ν] (j k : ℕ) : ν.gwKernel (j + k) = ν.gwKernel j ∗ ν.gwKernel k := by
+theorem gwKernel_add (j k : ℕ) : ν.gwKernel (j + k) = ν.gwKernel j ∗ ν.gwKernel k := by
   simp only [gwKernel_apply, convolutionPower_add]
 
 /-- The branching property after `n` generations: the descendants in generation `n` of `j + k`
 individuals have the law of the sum of independent descendants of `j` and of `k` individuals. -/
-theorem gwKernel_pow_apply_add [SFinite ν] (n j k : ℕ) :
+theorem gwKernel_pow_apply_add (n j k : ℕ) :
     (ν.gwKernel ^ n) (j + k) = (ν.gwKernel ^ n) j ∗ (ν.gwKernel ^ n) k := by
   induction n with
   | zero => simp [Kernel.one_def, Kernel.id_apply]
@@ -143,7 +172,7 @@ theorem gwKernel_pow_apply_zero (n : ℕ) : (ν.gwKernel ^ n) 0 = dirac 0 :=
 
 /-- After `n` generations, the descendants of `j` individuals have the law of the sum of `j`
 independent copies of the descendants of one individual. -/
-theorem gwKernel_pow_apply [SFinite ν] (n j : ℕ) :
+theorem gwKernel_pow_apply (n j : ℕ) :
     (ν.gwKernel ^ n) j = ((ν.gwKernel ^ n) 1).convolutionPower j := by
   induction j with
   | zero => simp

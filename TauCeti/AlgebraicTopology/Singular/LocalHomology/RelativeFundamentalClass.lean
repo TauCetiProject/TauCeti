@@ -393,6 +393,18 @@ theorem fundamentalClassRel_ne_zero [Nonempty M] : o.fundamentalClassRel hn hι 
   rw [hz, map_zero] at h₁
   exact zero_ne_one h₁
 
+/-- The restriction of `d • [X, ∂X]` to an interior point `ι x` is nonzero exactly when `d ≠ 0`:
+it is `d` times the image of the local orientation at `x`, which has infinite order. -/
+theorem localHomologyRestriction_zsmul_fundamentalClassRel_eq_zero_iff (d : ℤ) (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (singleton_subset_iff.2 (mem_range_self x)) n
+        (d • o.fundamentalClassRel hn hι hιf hf) = 0 ↔ d = 0 := by
+  rw [map_zsmul, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, ← map_zsmul,
+    map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom).1]
+  exact ⟨fun h ↦ o.zsmul_left_injective hn x (h.trans (zero_smul ℤ _).symm),
+    fun h ↦ h ▸ zero_smul ℤ _⟩
+
 /-- Reversing the orientation negates the relative fundamental class. -/
 @[simp]
 theorem fundamentalClassRel_neg :

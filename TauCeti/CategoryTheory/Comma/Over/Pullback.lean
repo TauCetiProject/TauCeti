@@ -26,7 +26,9 @@ equalities `f ≫ 𝟙 Y = f`, `𝟙 X ≫ f = f` and `f ≫ g ≫ h = (f ≫ g)
   change along `f ≫ g ≫ h` with the composite of the three base changes agree;
 * `CategoryTheory.Over.pullback_iso_triangle`: for an isomorphism `e : X ≅ Y`, the unit and
   counit built from `pullbackId` and `pullbackComp` satisfy the triangle identity for
-  `pullback e.hom` and `pullback e.inv`.
+  `pullback e.hom` and `pullback e.inv`;
+* `CategoryTheory.Over.pullbackMapIso`: pullback symmetry identifies the underlying base-change
+  morphism `((Over.pullback t).map f).left` with the corresponding `pullback.map` as arrows.
 
 For a commuting square `i' ≫ g = t ≫ i`, the natural isomorphism
 `CategoryTheory.Over.pullbackPullbackIsoOfComm` identifies base change along `g` and then along
@@ -64,7 +66,10 @@ Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Cheval
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
 exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
-(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`).
+(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`). An isomorphism over `W₁₂` between
+the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i₂` exhibits the base change of
+`Y₁`, mapped into `Y₂`, as the base change of `Y₂` along `i₂`
+(`CategoryTheory.IsPullback.of_over_pullback_iso`).
 -/
 
 public section
@@ -78,6 +83,42 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+/-- Pullback symmetry identifies the pullback map with the base first and the underlying
+morphism obtained by applying `Over.pullback`. -/
+noncomputable def pullbackMapIso {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
+    {X Y : Over S} (f : X ⟶ Y) [HasPullback t X.hom] [HasPullback t Y.hom] :
+    Arrow.mk (pullback.map t X.hom t Y.hom (𝟙 T) f.left (𝟙 S) (by simp) (by simp)) ≅
+      Arrow.mk ((pullback t).map f).left :=
+  Arrow.isoMk (pullbackSymmetry t X.hom) (pullbackSymmetry t Y.hom) (by
+    apply pullback.hom_ext <;> simp)
+
+section
+
+variable {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
+  {X Y : Over S} (f : X ⟶ Y) [HasPullback t X.hom] [HasPullback t Y.hom]
+
+@[simp]
+theorem pullbackMapIso_hom_left :
+    (pullbackMapIso t f).hom.left = (pullbackSymmetry t X.hom).hom := by
+  simp only [pullbackMapIso, Arrow.isoMk_hom_left]
+
+@[simp]
+theorem pullbackMapIso_hom_right :
+    (pullbackMapIso t f).hom.right = (pullbackSymmetry t Y.hom).hom := by
+  simp only [pullbackMapIso, Arrow.isoMk_hom_right]
+
+@[simp]
+theorem pullbackMapIso_inv_left :
+    (pullbackMapIso t f).inv.left = (pullbackSymmetry t X.hom).inv := by
+  simp only [pullbackMapIso, Arrow.isoMk_inv_left]
+
+@[simp]
+theorem pullbackMapIso_inv_right :
+    (pullbackMapIso t f).inv.right = (pullbackSymmetry t Y.hom).inv := by
+  simp only [pullbackMapIso, Arrow.isoMk_inv_right]
+
+end
 
 section Coherence
 
@@ -471,6 +512,18 @@ theorem bijective_over_pullback_map_iff [HasPullbacksAlong f] (sq : IsPullback f
   rw [← (Over.mapPullbackAdj f).map_comp_bijective_iff, ← he]
   simp_rw [Category.assoc]
   exact (Iso.homFromEquiv (Z := A) e.symm).bijective.of_comp_iff' _
+
+/-- Let `Y₁` over `W₁` and `Y₂` over `W₂` have base changes along `i₁ : W₁₂ ⟶ W₁` and
+`i₂ : W₁₂ ⟶ W₂` identified by an isomorphism `e` over `W₁₂`. The base change `Y₁ ×_{W₁} W₁₂`,
+mapped into `Y₂` through `e`, is the base change of `Y₂` along `i₂`. This is the cartesian square
+over `i₂` needed to glue `Y₁` and `Y₂` along `e`. -/
+theorem of_over_pullback_iso {W₁ W₂ W₁₂ : C} {i₁ : W₁₂ ⟶ W₁} {i₂ : W₁₂ ⟶ W₂}
+    [HasPullbacksAlong i₁] [HasPullbacksAlong i₂] {Y₁ : Over W₁} {Y₂ : Over W₂}
+    (e : (Over.pullback i₁).obj Y₁ ≅ (Over.pullback i₂).obj Y₂) :
+    IsPullback (e.hom.left ≫ pullback.fst Y₂.hom i₂) (pullback.snd Y₁.hom i₁) Y₂.hom i₂ := by
+  have hw : e.hom.left ≫ pullback.snd Y₂.hom i₂ = pullback.snd Y₁.hom i₁ := Over.w e.hom
+  exact IsPullback.of_iso_pullback ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hw]⟩
+    ((Over.forget _).mapIso e) rfl hw
 
 end IsPullback
 
