@@ -28,7 +28,7 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
 
 /-- A sufficiently late tail of the backward recurrence has a unique bounded solution,
 including when the delay is zero. -/
-theorem existsUnique_bounded_backward_tail {q : 𝕜} (hq : ‖q‖ < 1)
+theorem existsUnique_bounded_backwardRecurrence_tail {q : 𝕜} (hq : ‖q‖ < 1)
     (d : ℕ) (B : E →L[𝕜] E) (b : ℕ →ᵇ E) :
     ∃ N : ℕ, ∃! x : ℕ →ᵇ E, ∀ n,
       x n = q ^ (n + N) • B (x (n + d)) + b (n + N) := by
@@ -100,10 +100,10 @@ private theorem extendBackward_eq (q : 𝕜) (d : ℕ) (hd : 0 < d) (B : E →L[
       ht (n - N), Nat.sub_add_cancel (by omega : N ≤ n), hshift]
 
 /-- With bounded forcing, the entire backward recurrence has one bounded solution. -/
-theorem existsUnique_bounded_backward {q : 𝕜} (hq : ‖q‖ < 1)
+theorem existsUnique_bounded_backwardRecurrence {q : 𝕜} (hq : ‖q‖ < 1)
     {d : ℕ} (hd : 0 < d) (B : E →L[𝕜] E) (b : ℕ →ᵇ E) :
     ∃! x : ℕ →ᵇ E, ∀ n, x n = q ^ n • B (x (n + d)) + b n := by
-  obtain ⟨N, tail, ht, hu⟩ := existsUnique_bounded_backward_tail hq d B b
+  obtain ⟨N, tail, ht, hu⟩ := existsUnique_bounded_backwardRecurrence_tail hq d B b
   let x := extendBackward q d hd B b N tail
   have hb (n : ℕ) : ‖x n‖ ≤ ‖tail‖ + ∑ k ∈ Finset.range N, ‖x k‖ := by
     by_cases hn : n < N
@@ -114,8 +114,9 @@ theorem existsUnique_bounded_backward {q : 𝕜} (hq : ‖q‖ < 1)
       exact (tail.norm_coe_le_norm _).trans
         (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _))
   let X := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete x _ hb
-  have hX (n : ℕ) : X n = q ^ n • B (X (n + d)) + b n :=
-    extendBackward_eq q d hd B b N tail ht n
+  have hX (n : ℕ) : X n = q ^ n • B (X (n + d)) + b n := by
+    simpa only [X, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete, x]
+      using extendBackward_eq q d hd B b N tail ht n
   refine ⟨X, hX, fun y hy ↦ ?_⟩
   have htail : ∀ n, y (n + N) = tail n := by
     let shift := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
@@ -135,5 +136,63 @@ theorem existsUnique_bounded_backward {q : 𝕜} (hq : ‖q‖ < 1)
         simp only [X, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete, x]
         exact extendBackward_of_not_lt q d hd B b N tail h
       rw [he, ← htail, Nat.sub_add_cancel (by omega)]
+
+omit [CompleteSpace E] in
+/-- Rescaling by powers of a nonzero weight turns the shifted coefficient equation into a
+backward recurrence. -/
+theorem weighted_backwardRecurrence_iff {q r : 𝕜} (hr : r ≠ 0) (d n : ℕ) (C : E ≃L[𝕜] E)
+    (u v w : E) :
+    r ^ n • u = q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
+      (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) ↔ q ^ (n + d) • v - C u = w := by
+  have hc : (r ^ d)⁻¹ * r ^ (n + d) = r ^ n := by
+    rw [pow_add]
+    field_simp [pow_ne_zero d hr]
+  have hq : q ^ n * (r ^ (n + d) * (q ^ d / r ^ d)) = r ^ n * q ^ (n + d) := by
+    simp only [pow_add]
+    field_simp [pow_ne_zero d hr]
+  have hweighted :
+      q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
+        (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) =
+        r ^ n • C.symm (q ^ (n + d) • v - w) := by
+    simp [smul_apply, map_smul, sub_eq_add_neg, smul_smul, hq, neg_mul, hc, neg_smul]
+  rw [hweighted, smul_right_inj (pow_ne_zero n hr), C.eq_symm_apply]
+  constructor <;> intro h <;> linear_combination (norm := abel) -h
+
+/-- A geometrically bounded forcing sequence gives a geometrically bounded solution
+to the shifted coefficient equation with invertible continuous linear coefficient. -/
+theorem exists_weighted_backwardRecurrence {q r : 𝕜} (hq : ‖q‖ < 1) (hr : r ≠ 0)
+    {d : ℕ} (hd : 0 < d) (C : E ≃L[𝕜] E) (y : ℕ → E)
+    {M : ℝ} (hy : ∀ n, ‖r ^ n • y n‖ ≤ M) :
+    ∃ x : ℕ → E, ∃ A : ℝ, (∀ n, ‖r ^ n • x n‖ ≤ A) ∧
+      ∀ n, q ^ (n + d) • x (n + d) - C (x n) = y (n + d) := by
+  let B := (q ^ d / r ^ d) • C.symm.toContinuousLinearMap
+  let b := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
+    (fun n ↦ (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • y (n + d)))
+    (‖(r ^ d)⁻¹‖ * (‖C.symm.toContinuousLinearMap‖ * M)) fun n ↦ by
+      rw [norm_smul, norm_neg]
+      gcongr
+      exact (C.symm.toContinuousLinearMap.le_opNorm _).trans (by gcongr; exact hy _)
+  obtain ⟨X, hX, _⟩ := existsUnique_bounded_backwardRecurrence hq hd B b
+  let x (n : ℕ) := (r ^ n)⁻¹ • X n
+  have hx (n : ℕ) : r ^ n • x n = X n := by
+    simp [x, smul_smul, pow_ne_zero n hr]
+  refine ⟨x, ‖X‖, fun n ↦ by rw [hx]; exact X.norm_coe_le_norm _, fun n ↦ ?_⟩
+  apply (weighted_backwardRecurrence_iff hr d n C ..).mp
+  simpa only [hx, B, b, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete] using hX n
+
+/-- A geometrically bounded solution of the homogeneous shifted coefficient equation is zero. -/
+theorem eq_zero_of_weighted_backwardRecurrence {q r : 𝕜} (hq : ‖q‖ < 1) (hr : r ≠ 0)
+    {d : ℕ} (hd : 0 < d) (C : E ≃L[𝕜] E) {x : ℕ → E} {M : ℝ}
+    (hx : ∀ n, ‖r ^ n • x n‖ ≤ M)
+    (he : ∀ n, q ^ (n + d) • x (n + d) - C (x n) = 0) : x = 0 := by
+  let B := (q ^ d / r ^ d) • C.symm.toContinuousLinearMap
+  let X := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun n ↦ r ^ n • x n) M hx
+  obtain ⟨Z, _, hu⟩ := existsUnique_bounded_backwardRecurrence hq hd B (0 : ℕ →ᵇ E)
+  have hX : X = Z := hu X fun n ↦ by
+    simpa [X, B] using (weighted_backwardRecurrence_iff hr d n C ..).2 (he n)
+  have hZ : (0 : ℕ →ᵇ E) = Z := hu 0 (by simp)
+  funext n
+  have hn := congrArg (fun z : ℕ →ᵇ E ↦ z n) (hX.trans hZ.symm)
+  exact (smul_eq_zero.mp hn).resolve_left (pow_ne_zero n hr)
 
 end TauCeti

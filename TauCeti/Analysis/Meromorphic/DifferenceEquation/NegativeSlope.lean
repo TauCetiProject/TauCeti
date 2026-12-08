@@ -33,70 +33,9 @@ bounded weighted sequences, where sufficiently late coefficients give a contract
 public noncomputable section
 
 open Function HahnSeries
-open scoped BoundedContinuousFunction Matrix NNReal Topology
+open scoped Matrix NNReal
 
 namespace TauCeti.meromorphicGerms
-
-section
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-
-omit [CompleteSpace E] in
-private theorem weighted_backward_iff {q r : ℂ} (hr : r ≠ 0) (d n : ℕ) (C : E ≃L[ℂ] E)
-    (u v w : E) :
-    r ^ n • u = q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
-      (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) ↔ q ^ (n + d) • v - C u = w := by
-  have hc : (r ^ d)⁻¹ * r ^ (n + d) = r ^ n := by
-    rw [pow_add]
-    field_simp [pow_ne_zero d hr]
-  have hq : q ^ n * (r ^ (n + d) * (q ^ d / r ^ d)) = r ^ n * q ^ (n + d) := by
-    simp only [pow_add]
-    field_simp [pow_ne_zero d hr]
-  have hweighted :
-      q ^ n • ((q ^ d / r ^ d) • C.symm.toContinuousLinearMap) (r ^ (n + d) • v) +
-        (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • w) =
-        r ^ n • C.symm (q ^ (n + d) • v - w) := by
-    simp [smul_apply, map_smul, sub_eq_add_neg, smul_smul, hq, neg_mul, hc, neg_smul]
-  rw [hweighted, smul_right_inj (pow_ne_zero n hr), C.eq_symm_apply]
-  constructor <;> intro h <;> linear_combination (norm := abel) -h
-
-/-- A Taylor tail of geometric growth has a solution of geometric growth. -/
-private theorem exists_weighted_backward {q r : ℂ} (hq : ‖q‖ < 1) (hr : r ≠ 0)
-    {d : ℕ} (hd : 0 < d) (C : E ≃L[ℂ] E) (y : ℕ → E)
-    {M : ℝ} (hy : ∀ n, ‖r ^ n • y n‖ ≤ M) :
-    ∃ x : ℕ → E, ∃ A : ℝ, (∀ n, ‖r ^ n • x n‖ ≤ A) ∧
-      ∀ n, q ^ (n + d) • x (n + d) - C (x n) = y (n + d) := by
-  let B := (q ^ d / r ^ d) • C.symm.toContinuousLinearMap
-  let b := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun n ↦ (-(r ^ d)⁻¹) • C.symm (r ^ (n + d) • y (n + d)))
-    (‖(r ^ d)⁻¹‖ * (‖C.symm.toContinuousLinearMap‖ * M)) fun n ↦ by
-      rw [norm_smul, norm_neg]
-      gcongr
-      exact (C.symm.toContinuousLinearMap.le_opNorm _).trans (by gcongr; exact hy _)
-  obtain ⟨X, hX, _⟩ := existsUnique_bounded_backward hq hd B b
-  let x (n : ℕ) := (r ^ n)⁻¹ • X n
-  have hx (n : ℕ) : r ^ n • x n = X n := by
-    simp [x, smul_smul, pow_ne_zero n hr]
-  refine ⟨x, ‖X‖, fun n ↦ by rw [hx]; exact X.norm_coe_le_norm _, fun n ↦ ?_⟩
-  apply (weighted_backward_iff hr d n C ..).mp
-  simpa only [hx, B, b, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete] using hX n
-
-/-- A homogeneous Taylor tail of geometric growth is zero. -/
-private theorem eq_zero_of_weighted_backward {q r : ℂ} (hq : ‖q‖ < 1) (hr : r ≠ 0)
-    {d : ℕ} (hd : 0 < d) (C : E ≃L[ℂ] E) {x : ℕ → E} {M : ℝ}
-    (hx : ∀ n, ‖r ^ n • x n‖ ≤ M)
-    (he : ∀ n, q ^ (n + d) • x (n + d) - C (x n) = 0) : x = 0 := by
-  let B := (q ^ d / r ^ d) • C.symm.toContinuousLinearMap
-  let X := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun n ↦ r ^ n • x n) M hx
-  obtain ⟨Z, _, hu⟩ := existsUnique_bounded_backward hq hd B (0 : ℕ →ᵇ E)
-  have hX : X = Z := hu X fun n ↦ by
-    simpa [X, B] using (weighted_backward_iff hr d n C ..).2 (he n)
-  have hZ : (0 : ℕ →ᵇ E) = Z := hu 0 (by simp)
-  funext n
-  have hn := congrArg (fun z : ℕ →ᵇ E ↦ z n) (hX.trans hZ.symm)
-  exact (smul_eq_zero.mp hn).resolve_left (pow_ne_zero n hr)
-
-end
 
 section Matrix
 
@@ -119,11 +58,6 @@ theorem rescaleSubMonomial_apply (q : ℂˣ) (d : ℕ) (C : Matrix ι ι ℂ) (x
       coordinate (0 : ℂ) ^ d * ∑ j, C i j • x j := by
   simp [rescaleSubMonomial, smul_eq_mul]
 
-private theorem coeff_laurentSeries_smul (c : ℂ) (x : K) (m : ℤ) :
-    (laurentSeries 0 (c • x)).coeff m = c * (laurentSeries 0 x).coeff m := by
-  rw [Algebra.smul_def, map_mul, AlgHom.commutes, LaurentSeries.algebraMap_apply,
-    HahnSeries.C_apply, HahnSeries.coeff_single_zero_mul]
-
 /-- The Laurent coefficient of the normalized difference operator in each coordinate. -/
 theorem coeff_laurentSeries_rescaleSubMonomial (q : ℂˣ) (d : ℕ) (C : Matrix ι ι ℂ)
     (x : ι → K) (i : ι) (m : ℤ) :
@@ -137,58 +71,49 @@ theorem coeff_laurentSeries_rescaleSubMonomial (q : ℂˣ) (d : ℕ) (C : Matrix
   rw [← RatFunc.single_one_eq_pow, coeff_single_mul, one_mul, map_sum, HahnSeries.coeff_sum]
   exact Finset.sum_congr rfl fun j _ ↦ coeff_laurentSeries_smul (C i j) (x j) (m - d)
 
-private def vectorCoeff (x : ι → K) (m : ℤ) : ι → ℂ :=
-  fun i ↦ (laurentSeries 0 (x i)).coeff m
+private def vectorCoeff (m : ℤ) : (ι → K) →ₗ[ℂ] (ι → ℂ) :=
+  LinearMap.pi fun i ↦
+    { toFun := fun x ↦ (laurentSeries 0 (x i)).coeff m
+      map_add' := fun x y ↦ by simp
+      map_smul' := fun c x ↦ by simpa using coeff_laurentSeries_smul c (x i) m }
 
 omit [Fintype ι] in
-private theorem vectorCoeff_zero (m : ℤ) : vectorCoeff (0 : ι → K) m = 0 := by
-  ext i
+private theorem vectorCoeff_apply (m : ℤ) (x : ι → K) (i : ι) :
+    vectorCoeff m x i = (laurentSeries 0 (x i)).coeff m := by
   simp [vectorCoeff]
 
 omit [Fintype ι] in
 private theorem vectorCoeff_injective :
-    Injective (vectorCoeff : (ι → K) → ℤ → ι → ℂ) := by
+    Injective (fun x : ι → K ↦ fun m : ℤ ↦ vectorCoeff m x) := by
   intro x y h
   funext i
   apply laurentSeries_injective
   ext m
-  exact congrArg (fun c : ℤ → ι → ℂ ↦ c m i) h
-
-omit [Fintype ι] in
-private theorem vectorCoeff_add (x y : ι → K) (m : ℤ) :
-    vectorCoeff (x + y) m = vectorCoeff x m + vectorCoeff y m := by
-  ext i
-  simp [vectorCoeff]
-
-omit [Fintype ι] in
-private theorem vectorCoeff_sub (x y : ι → K) (m : ℤ) :
-    vectorCoeff (x - y) m = vectorCoeff x m - vectorCoeff y m := by
-  ext i
-  simp [vectorCoeff]
+  simpa only [vectorCoeff_apply] using congrArg (fun c : ℤ → ι → ℂ ↦ c m i) h
 
 private theorem vectorCoeff_rescaleSubMonomial (q : ℂˣ) (d : ℕ) (C : Matrix ι ι ℂ)
     (x : ι → K) (m : ℤ) :
-    vectorCoeff (rescaleSubMonomial q d C x) m =
-      (q : ℂ) ^ m • vectorCoeff x m - C *ᵥ vectorCoeff x (m - d) := by
+    vectorCoeff m (rescaleSubMonomial q d C x) =
+      (q : ℂ) ^ m • vectorCoeff m x - C *ᵥ vectorCoeff (m - d) x := by
   ext i
-  simpa only [vectorCoeff, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct]
-    using coeff_laurentSeries_rescaleSubMonomial q d C x i m
+  simpa only [vectorCoeff_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec,
+    dotProduct] using coeff_laurentSeries_rescaleSubMonomial q d C x i m
 
 private def vectorMonomial (m : ℤ) (a : ι → ℂ) : ι → K :=
   fun i ↦ a i • coordinate (0 : ℂ) ^ m
 
 omit [Fintype ι] in
 private theorem vectorCoeff_vectorMonomial (m n : ℤ) (a : ι → ℂ) :
-    vectorCoeff (vectorMonomial m a) n = if n = m then a else 0 := by
+    vectorCoeff n (vectorMonomial m a) = if n = m then a else 0 := by
   ext i
-  simp only [vectorCoeff, vectorMonomial]
+  simp only [vectorCoeff_apply, vectorMonomial, ite_apply, Pi.zero_apply]
   rw [coeff_laurentSeries_smul, map_zpow₀, laurentSeries_coordinate,
     ← RatFunc.single_zpow, coeff_single]
   split <;> simp
 
 omit [Fintype ι] in
 private theorem exists_vectorCoeff_lower_bound [Finite ι] (x : ι → K) :
-    ∃ N : ℕ, ∀ m < -(N : ℤ), vectorCoeff x m = 0 := by
+    ∃ N : ℕ, ∀ m < -(N : ℤ), vectorCoeff m x = 0 := by
   let := Fintype.ofFinite ι
   let L (i : ι) := (laurentSeries 0 (x i)).order
   refine ⟨∑ i, (L i).natAbs, fun m hm ↦ ?_⟩
@@ -200,7 +125,7 @@ private theorem exists_vectorCoeff_lower_bound [Finite ι] (x : ι → K) :
 
 private theorem exists_weighted_vectorCoeff_bound (x : ι → K) :
     ∃ (r : NNReal) (M : ℝ), 0 < r ∧
-      ∀ n : ℕ, ‖((r : ℝ) : ℂ) ^ n • vectorCoeff x n‖ ≤ M := by
+      ∀ n : ℕ, ‖((r : ℝ) : ℂ) ^ n • vectorCoeff n x‖ ≤ M := by
   choose M R hM hR hbound using fun i ↦ norm_coeff_laurentSeries_le_mul_pow (x i)
   have hMs : 0 ≤ ∑ i, M i := Finset.sum_nonneg fun i _ ↦ (hM i).le
   have hRs : 0 ≤ ∑ i, R i := Finset.sum_nonneg fun i _ ↦ (hR i).le
@@ -208,7 +133,7 @@ private theorem exists_weighted_vectorCoeff_bound (x : ι → K) :
   let B := 1 + ∑ i, R i
   have hA : 0 < A := add_pos_of_pos_of_nonneg zero_lt_one hMs
   have hB : 0 < B := add_pos_of_pos_of_nonneg zero_lt_one hRs
-  have hbound' (n : ℕ) : ‖vectorCoeff x n‖ ≤ A * B ^ n := by
+  have hbound' (n : ℕ) : ‖vectorCoeff n x‖ ≤ A * B ^ n := by
     refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ (hbound i n).trans ?_
     have h₁ : M i ≤ A :=
       (Finset.single_le_sum (fun j _ ↦ (hM j).le) (Finset.mem_univ i)).trans (by simp [A])
@@ -225,8 +150,8 @@ private theorem exists_weighted_vectorCoeff_bound (x : ι → K) :
 
 private theorem exists_vector_of_weighted_coeff {r : NNReal} (hr : 0 < r)
     {c : ℕ → ι → ℂ} {M : ℝ} (hc : ∀ n, ‖((r : ℝ) : ℂ) ^ n • c n‖ ≤ M) :
-    ∃ x : ι → K, (∀ m < 0, vectorCoeff x m = 0) ∧ (∀ n : ℕ, vectorCoeff x n = c n) := by
-  have h (i : ι) := exists_laurentSeries_of_coeff_bound (a := (0 : ℂ)) hr
+    ∃ x : ι → K, (∀ m < 0, vectorCoeff m x = 0) ∧ (∀ n : ℕ, vectorCoeff n x = c n) := by
+  have h (i : ι) := exists_meromorphicGerm_with_laurentSeries_coeff_of_coeff_bound (a := (0 : ℂ)) hr
     (c := fun n ↦ c n i) (M := M) fun n ↦ by
       have hi := (norm_le_pi_norm (((r : ℝ) : ℂ) ^ n • c n) i).trans (hc n)
       simpa [Pi.smul_apply, norm_smul, norm_pow, Complex.norm_real,
@@ -236,7 +161,7 @@ private theorem exists_vector_of_weighted_coeff {r : NNReal} (hr : 0 < r)
 
 /-- Embed the coefficient vectors of a polynomial of degree less than `d` as meromorphic
 germs at zero. -/
-def polynomialBand (d : ℕ) : (Fin d → ι → ℂ) →ₗ[ℂ] (ι → K) :=
+def polynomialDegreeLTToGerm (d : ℕ) : (Fin d → ι → ℂ) →ₗ[ℂ] (ι → K) :=
   LinearMap.pi fun i ↦ ∑ j : Fin d,
     ((LinearMap.proj i : (ι → ℂ) →ₗ[ℂ] ℂ).comp (LinearMap.proj j)).smulRight
       (coordinate (0 : ℂ) ^ (j : ℕ))
@@ -244,25 +169,25 @@ def polynomialBand (d : ℕ) : (Fin d → ι → ℂ) →ₗ[ℂ] (ι → K) :=
 omit [Fintype ι] in
 /-- Evaluate the polynomial at the meromorphic coordinate germ. -/
 @[simp]
-theorem polynomialBand_apply (d : ℕ) (a : Fin d → ι → ℂ) (i : ι) :
-    polynomialBand d a i = ∑ j : Fin d, a j i • coordinate (0 : ℂ) ^ (j : ℕ) := by
-  simp [polynomialBand]
+theorem polynomialDegreeLTToGerm_apply (d : ℕ) (a : Fin d → ι → ℂ) (i : ι) :
+    polynomialDegreeLTToGerm d a i = ∑ j : Fin d, a j i • coordinate (0 : ℂ) ^ (j : ℕ) := by
+  simp [polynomialDegreeLTToGerm]
 
 omit [Fintype ι] in
-private theorem vectorCoeff_polynomialBand (d : ℕ) (a : Fin d → ι → ℂ) (m : ℤ) :
-    vectorCoeff (polynomialBand d a) m =
-      if h : 0 ≤ m ∧ m < d then a ⟨m.toNat, by omega⟩ else 0 := by
+/-- The Laurent coefficients are the input coefficients in degrees `0 ≤ m < d` and zero
+in every other degree. -/
+theorem coeff_laurentSeries_polynomialDegreeLTToGerm (d : ℕ) (a : Fin d → ι → ℂ)
+    (i : ι) (m : ℤ) :
+    (laurentSeries 0 (polynomialDegreeLTToGerm d a i)).coeff m =
+      if h : 0 ≤ m ∧ m < d then a ⟨m.toNat, by omega⟩ i else 0 := by
   classical
-  have he (j : Fin d) (i : ι) : a j i • coordinate (0 : ℂ) ^ (j : ℕ) =
-      vectorMonomial (j : ℕ) (a j) i := by simp [vectorMonomial]
-  have hsum : vectorCoeff (polynomialBand d a) m =
-      ∑ j : Fin d, if m = (j : ℕ) then a j else 0 := by
-    ext i
-    simp only [vectorCoeff, polynomialBand_apply, he, map_sum, HahnSeries.coeff_sum,
-      Finset.sum_apply]
+  have hsum : (laurentSeries 0 (polynomialDegreeLTToGerm d a i)).coeff m =
+      ∑ j : Fin d, if m = (j : ℕ) then a j i else 0 := by
+    simp only [polynomialDegreeLTToGerm_apply, map_sum, HahnSeries.coeff_sum]
     apply Finset.sum_congr rfl
     intro j _
-    exact congrFun (vectorCoeff_vectorMonomial (j : ℕ) m (a j)) i
+    simpa only [vectorCoeff_apply, vectorMonomial, zpow_natCast, ite_apply, Pi.zero_apply] using
+      congrFun (vectorCoeff_vectorMonomial (j : ℕ) m (a j)) i
   rw [hsum]
   split_ifs with h
   · let j : Fin d := ⟨m.toNat, by omega⟩
@@ -278,28 +203,52 @@ private theorem vectorCoeff_polynomialBand (d : ℕ) (a : Fin d → ι → ℂ) 
     omega
 
 omit [Fintype ι] in
-private theorem eq_polynomialBand_of_coeff_support (d : ℕ) (y : ι → K)
-    (hy : ∀ m : ℤ, (m < 0 ∨ d ≤ m) → vectorCoeff y m = 0) :
-    y = polynomialBand d (fun j ↦ vectorCoeff y (j : ℕ)) := by
-  apply vectorCoeff_injective
-  funext m
-  rw [vectorCoeff_polynomialBand]
-  split_ifs with h
-  · rw [Fin.val_mk, Int.toNat_of_nonneg h.1]
-  · exact hy m (by omega)
+/-- At each index of the input, the Laurent coefficient recovers that input coefficient. -/
+@[simp↓]
+theorem coeff_laurentSeries_polynomialDegreeLTToGerm_fin {d : ℕ} (a : Fin d → ι → ℂ)
+    (i : ι) (j : Fin d) :
+    (laurentSeries 0 (polynomialDegreeLTToGerm d a i)).coeff (j : ℕ) = a j i := by
+  have hj := j.isLt
+  rw [coeff_laurentSeries_polynomialDegreeLTToGerm, dite_eq_left (by omega)]
+  exact congrArg (fun k ↦ a k i) (Fin.ext (Int.toNat_natCast _))
+
+omit [Fintype ι] in
+/-- Outside degrees `0 ≤ m < d`, the Laurent coefficient is zero. -/
+@[simp↓]
+theorem coeff_laurentSeries_polynomialDegreeLTToGerm_eq_zero {d : ℕ} (a : Fin d → ι → ℂ)
+    (i : ι) {m : ℤ} (hm : m < 0 ∨ d ≤ m) :
+    (laurentSeries 0 (polynomialDegreeLTToGerm d a i)).coeff m = 0 := by
+  rw [coeff_laurentSeries_polynomialDegreeLTToGerm, dite_eq_right (by omega)]
+
+omit [Fintype ι] in
+/-- A vector germ comes from a polynomial of degree less than `d` exactly when its
+Laurent coefficients vanish outside degrees `0 ≤ m < d`. -/
+theorem mem_range_polynomialDegreeLTToGerm_iff (d : ℕ) (y : ι → K) :
+    y ∈ LinearMap.range (polynomialDegreeLTToGerm d) ↔
+      ∀ (m : ℤ), (m < 0 ∨ d ≤ m) → ∀ i, (laurentSeries 0 (y i)).coeff m = 0 := by
+  constructor
+  · rintro ⟨a, rfl⟩ m hm i
+    exact coeff_laurentSeries_polynomialDegreeLTToGerm_eq_zero a i hm
+  · intro hy
+    refine ⟨fun j ↦ vectorCoeff (j : ℕ) y, vectorCoeff_injective ?_⟩
+    funext m i
+    simp only [vectorCoeff_apply, coeff_laurentSeries_polynomialDegreeLTToGerm]
+    split_ifs with h
+    · rw [Int.toNat_of_nonneg h.1]
+    · exact (hy m (by omega) i).symm
 
 private theorem exists_sub_rescaleSubMonomial_without_principalPart (q : ℂˣ)
     {d : ℕ} (hd : 0 < d) (C : Matrix ι ι ℂ) (y : ι → K) :
-    ∃ z, ∀ m < 0, vectorCoeff (y - rescaleSubMonomial q d C z) m = 0 := by
+    ∃ z, ∀ m < 0, vectorCoeff m (y - rescaleSubMonomial q d C z) = 0 := by
   obtain ⟨N, hN⟩ := exists_vectorCoeff_lower_bound y
   induction N generalizing y with
   | zero => exact ⟨0, by simpa using hN⟩
   | succ N ih =>
     let k : ℤ := -(N + 1 : ℕ)
-    let z := vectorMonomial k (((q : ℂ) ^ k)⁻¹ • vectorCoeff y k)
-    have hz : ∀ m < -(N : ℤ), vectorCoeff (y - rescaleSubMonomial q d C z) m = 0 := by
+    let z := vectorMonomial k (((q : ℂ) ^ k)⁻¹ • vectorCoeff k y)
+    have hz : ∀ m < -(N : ℤ), vectorCoeff m (y - rescaleSubMonomial q d C z) = 0 := by
       intro m hm
-      rw [vectorCoeff_sub, vectorCoeff_rescaleSubMonomial]
+      rw [map_sub, vectorCoeff_rescaleSubMonomial]
       dsimp only [z]
       rw [vectorCoeff_vectorMonomial, vectorCoeff_vectorMonomial]
       have hmd : m - d ≠ k := by dsimp [k]; omega
@@ -314,8 +263,8 @@ private theorem exists_sub_rescaleSubMonomial_without_principalPart (q : ℂˣ)
 
 private theorem vectorCoeff_neg_eq_zero_of_rescaleSubMonomial (q : ℂˣ)
     {d : ℕ} (hd : 0 < d) (C : Matrix ι ι ℂ) (x : ι → K)
-    (hx : ∀ m < 0, vectorCoeff (rescaleSubMonomial q d C x) m = 0) :
-    ∀ m < 0, vectorCoeff x m = 0 := by
+    (hx : ∀ m < 0, vectorCoeff m (rescaleSubMonomial q d C x) = 0) :
+    ∀ m < 0, vectorCoeff m x = 0 := by
   obtain ⟨N, hN⟩ := exists_vectorCoeff_lower_bound x
   induction N with
   | zero => simpa using hN
@@ -331,115 +280,130 @@ private theorem vectorCoeff_neg_eq_zero_of_rescaleSubMonomial (q : ℂˣ)
 
 variable [DecidableEq ι]
 
-private def matrixContinuousLinearEquiv (C : Matrix.GeneralLinearGroup ι ℂ) :
-    (ι → ℂ) ≃L[ℂ] (ι → ℂ) :=
-  (Matrix.GeneralLinearGroup.toLin C).toLinearEquiv.toContinuousLinearEquiv
-
-private theorem matrixContinuousLinearEquiv_apply (C : Matrix.GeneralLinearGroup ι ℂ)
-    (v : ι → ℂ) : matrixContinuousLinearEquiv C v = (C : Matrix ι ι ℂ) *ᵥ v :=
-  Matrix.GeneralLinearGroup.toLin_apply C v
+private theorem vectorCoeff_rescaleSubMonomial_natAdd (q : ℂˣ) (d : ℕ)
+    (C : Matrix.GeneralLinearGroup ι ℂ) (x : ι → K) (n : ℕ) :
+    vectorCoeff (↑(n + d)) (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) =
+      (q : ℂ) ^ (n + d) • vectorCoeff (↑(n + d)) x -
+        C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorCoeff n x) := by
+  have hshift : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
+  rw [vectorCoeff_rescaleSubMonomial, hshift, zpow_natCast,
+    LinearEquiv.coe_toContinuousLinearEquiv', LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+    Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
 
 private theorem exists_rescaleSubMonomial_taylor_tail (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) (y : ι → K) :
-    ∃ x, (∀ m < 0, vectorCoeff x m = 0) ∧
+    ∃ x, (∀ m < 0, vectorCoeff m x = 0) ∧
       ∀ m : ℤ, d ≤ m →
-        vectorCoeff (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) m = vectorCoeff y m := by
+        vectorCoeff m (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) = vectorCoeff m y := by
   obtain ⟨r, M, hr, hy⟩ := exists_weighted_vectorCoeff_bound y
-  obtain ⟨c, A, ha, hc⟩ := exists_weighted_backward (r := (r : ℝ)) hq
-    (by exact_mod_cast hr.ne') hd (matrixContinuousLinearEquiv C)
-    (fun n ↦ vectorCoeff y n) hy
+  obtain ⟨c, A, ha, hc⟩ := exists_weighted_backwardRecurrence (𝕜 := ℂ) (r := (r : ℝ)) hq
+    (by exact_mod_cast hr.ne') hd C.toLin.toLinearEquiv.toContinuousLinearEquiv
+    (fun n ↦ vectorCoeff n y) hy
   obtain ⟨x, hx, hx'⟩ := exists_vector_of_weighted_coeff hr ha
   refine ⟨x, hx, fun m hm ↦ ?_⟩
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = ↑(n + d) := ⟨(m - d).toNat, by omega⟩
-  have he : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
-  rw [vectorCoeff_rescaleSubMonomial, he, hx', hx', ← matrixContinuousLinearEquiv_apply,
-    zpow_natCast]
+  rw [vectorCoeff_rescaleSubMonomial_natAdd, hx', hx']
   exact hc n
 
 private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) (x : ι → K)
     (hx : ∀ m : ℤ, (m < 0 ∨ d ≤ m) →
-      vectorCoeff (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) m = 0) : x = 0 := by
+      vectorCoeff m (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x) = 0) : x = 0 := by
   have hn := vectorCoeff_neg_eq_zero_of_rescaleSubMonomial q hd _ x (fun m hm ↦ hx m (.inl hm))
   obtain ⟨r, M, hr, hb⟩ := exists_weighted_vectorCoeff_bound x
   have he (n : ℕ) :
-      (q : ℂ) ^ (n + d) • vectorCoeff x (↑(n + d)) -
-        matrixContinuousLinearEquiv C (vectorCoeff x n) = 0 := by
-    have hn' := hx (↑(n + d)) (.inr (by omega))
-    have hshift : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
-    rw [vectorCoeff_rescaleSubMonomial, zpow_natCast, hshift, ← matrixContinuousLinearEquiv_apply]
-      at hn'
-    exact hn'
-  have hz := eq_zero_of_weighted_backward (r := (r : ℝ)) hq
-    (by exact_mod_cast hr.ne') hd (matrixContinuousLinearEquiv C) hb he
+      (q : ℂ) ^ (n + d) • vectorCoeff (↑(n + d)) x -
+        C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorCoeff n x) = 0 := by
+    rw [← vectorCoeff_rescaleSubMonomial_natAdd]
+    exact hx (↑(n + d)) (.inr (by omega))
+  have hz := eq_zero_of_weighted_backwardRecurrence (𝕜 := ℂ) (r := (r : ℝ)) hq
+    (by exact_mod_cast hr.ne') hd C.toLin.toLinearEquiv.toContinuousLinearEquiv hb he
   apply vectorCoeff_injective
   funext m
-  have h : vectorCoeff x m = 0 := by
+  have h : vectorCoeff m x = 0 := by
     by_cases hm : m < 0
     · exact hn m hm
     · have hm' : (m.toNat : ℤ) = m := by omega
       rw [← hm']
       exact congrFun hz m.toNat
-  rw [h, vectorCoeff_zero]
+  exact h.trans (map_zero _).symm
 
 /-- Each meromorphic vector germ is the sum of an image under the normalized negative-slope
 difference map and a polynomial of degree less than `d`. -/
-private theorem exists_rescaleSubMonomial_add_polynomialBand (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
-    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) (y : ι → K) :
-    ∃ x a, rescaleSubMonomial q d (C : Matrix ι ι ℂ) x + polynomialBand d a = y := by
+private theorem rescaleSubMonomial_coprod_surjective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
+    Surjective ((rescaleSubMonomial q d (C : Matrix ι ι ℂ)).coprod
+      (polynomialDegreeLTToGerm d)) := by
+  intro y
   let D := rescaleSubMonomial q d (C : Matrix ι ι ℂ)
   obtain ⟨z, hz⟩ := exists_sub_rescaleSubMonomial_without_principalPart q hd _ y
   obtain ⟨w, hw, hw'⟩ := exists_rescaleSubMonomial_taylor_tail q hq hd C (y - D z)
   let r := y - D z - D w
-  have hr (m : ℤ) (hm : m < 0 ∨ d ≤ m) : vectorCoeff r m = 0 := by
+  have hr (m : ℤ) (hm : m < 0 ∨ d ≤ m) : vectorCoeff m r = 0 := by
     dsimp only [r]
-    rw [vectorCoeff_sub]
+    rw [map_sub]
     rcases hm with hm | hm
     · rw [hz m hm, vectorCoeff_rescaleSubMonomial, hw m hm, hw (m - d) (by omega)]
       simp
     · rw [hw' m hm, sub_self]
-  refine ⟨z + w, fun j ↦ vectorCoeff r (j : ℕ), ?_⟩
-  rw [← eq_polynomialBand_of_coeff_support d r hr, map_add]
+  obtain ⟨a, ha⟩ := (mem_range_polynomialDegreeLTToGerm_iff d r).2
+    fun m hm i ↦ by simpa only [vectorCoeff_apply, Pi.zero_apply] using congrFun (hr m hm) i
+  refine ⟨(z + w, a), ?_⟩
+  rw [LinearMap.coprod_apply, ha, map_add]
   dsimp only [r, D]
   abel
 
-/-- The normalized negative-slope equation and the degree band split the space of
-meromorphic vector germs. Both the solution and the degree-band representative are unique. -/
+private theorem rescaleSubMonomial_coprod_bijective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
+    Bijective ((rescaleSubMonomial q d (C : Matrix ι ι ℂ)).coprod
+      (polynomialDegreeLTToGerm d)) := by
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, rescaleSubMonomial_coprod_surjective q hq hd C⟩
+  rw [Submodule.eq_bot_iff]
+  rintro ⟨x, a⟩ h
+  have e := LinearMap.mem_ker.mp h
+  rw [LinearMap.coprod_apply] at e
+  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x fun m hm ↦ by
+    funext i
+    have hh := congrArg (vectorCoeff m) e
+    rw [map_add, map_zero] at hh
+    simpa only [Pi.add_apply, Pi.zero_apply, vectorCoeff_apply,
+      coeff_laurentSeries_polynomialDegreeLTToGerm_eq_zero a i hm, add_zero] using congrFun hh i
+  subst x
+  have ea : polynomialDegreeLTToGerm d a = 0 := by simpa using e
+  suffices a = 0 by simp [this]
+  funext j i
+  have ha := congrArg (vectorCoeff (j : ℕ)) ea
+  rw [map_zero] at ha
+  simpa only [Pi.zero_apply, vectorCoeff_apply,
+    coeff_laurentSeries_polynomialDegreeLTToGerm_fin] using congrFun ha i
+
+/-- The normalized negative-slope equation splits meromorphic vector germs into an image
+and a polynomial of degree less than `d`. Both the solution and the polynomial are unique. -/
 def rescaleSubMonomialEquiv (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
-    ((ι → K) × (Fin d → ι → ℂ)) ≃ₗ[ℂ] (ι → K) := by
-  let D := rescaleSubMonomial q d (C : Matrix ι ι ℂ)
-  let L := D.coprod (polynomialBand (ι := ι) d)
-  refine LinearEquiv.ofBijective L ⟨LinearMap.ker_eq_bot.mp ?_, ?_⟩
-  · rw [Submodule.eq_bot_iff]
-    rintro ⟨x, a⟩ h
-    have e : D x + polynomialBand d a = 0 := LinearMap.mem_ker.mp h
-    have hx : x = 0 := eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x fun m hm ↦ by
-      have hh := congrArg (fun y ↦ vectorCoeff y m) e
-      rw [vectorCoeff_add, vectorCoeff_polynomialBand, dite_eq_right (by omega), add_zero] at hh
-      exact hh.trans (vectorCoeff_zero m)
-    subst x
-    have ea : polynomialBand d a = 0 := by simpa using e
-    suffices a = 0 by simp [this]
-    funext j
-    have ha := congrArg (fun y ↦ vectorCoeff y (j : ℕ)) ea
-    have hj := j.isLt
-    rw [vectorCoeff_polynomialBand, dite_eq_left (by omega)] at ha
-    have hj' : (⟨((j : ℕ) : ℤ).toNat, by simp⟩ : Fin d) = j :=
-      Fin.ext (Int.toNat_natCast _)
-    rw [hj'] at ha
-    exact ha.trans (vectorCoeff_zero _)
-  · intro y
-    obtain ⟨x, a, h⟩ := exists_rescaleSubMonomial_add_polynomialBand q hq hd C y
-    exact ⟨(x, a), h⟩
+    ((ι → K) × (Fin d → ι → ℂ)) ≃ₗ[ℂ] (ι → K) :=
+  LinearEquiv.ofBijective ((rescaleSubMonomial q d (C : Matrix ι ι ℂ)).coprod
+    (polynomialDegreeLTToGerm d))
+    (rescaleSubMonomial_coprod_bijective q hq hd C)
 
-/-- The splitting sends a solution and a coefficient band to their combined right-hand side. -/
+/-- The splitting sends a solution and polynomial coefficients to their combined right-hand side. -/
 @[simp]
 theorem rescaleSubMonomialEquiv_apply (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ)
     (x : ι → K) (a : Fin d → ι → ℂ) :
     rescaleSubMonomialEquiv q hq hd C (x, a) =
-      rescaleSubMonomial q d (C : Matrix ι ι ℂ) x + polynomialBand d a := (rfl)
+      rescaleSubMonomial q d (C : Matrix ι ι ℂ) x + polynomialDegreeLTToGerm d a := by
+  rw [rescaleSubMonomialEquiv, LinearEquiv.ofBijective_apply, LinearMap.coprod_apply]
+
+/-- The inverse splitting recovers the solution and coefficients from a known decomposition. -/
+@[simp]
+theorem rescaleSubMonomialEquiv_symm_apply (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ)
+    (x : ι → K) (a : Fin d → ι → ℂ) :
+    (rescaleSubMonomialEquiv q hq hd C).symm
+      (rescaleSubMonomial q d (C : Matrix ι ι ℂ) x + polynomialDegreeLTToGerm d a) =
+        (x, a) := by
+  rw [← rescaleSubMonomialEquiv_apply q hq hd C, LinearEquiv.symm_apply_apply]
 
 /-- A negative integral slope has no nonzero meromorphic horizontal germ. -/
 theorem rescaleSubMonomial_injective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
@@ -451,35 +415,62 @@ theorem rescaleSubMonomial_injective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
       rescaleSubMonomialEquiv q hq hd C (y, 0))
   exact congrArg Prod.fst he
 
-/-- Polynomials of degrees `0, …, d-1` give the classes in the cokernel of the normalized
-negative-slope difference map. -/
-def polynomialBandEquivQuotientRange (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+private theorem mkQ_comp_polynomialDegreeLTToGerm_surjective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
-    (Fin d → ι → ℂ) ≃ₗ[ℂ] ((ι → K) ⧸ LinearMap.range
-      (rescaleSubMonomial q d (C : Matrix ι ι ℂ))) := by
+    Surjective ((rescaleSubMonomial q d (C : Matrix ι ι ℂ)).range.mkQ.comp
+      (polynomialDegreeLTToGerm d)) := by
+  let D := rescaleSubMonomial q d (C : Matrix ι ι ℂ)
+  intro y
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective D.range y
+  obtain ⟨⟨x, a⟩, h⟩ := (rescaleSubMonomialEquiv q hq hd C).surjective z
+  have hz : D x + polynomialDegreeLTToGerm d a = z := by simpa only
+    [rescaleSubMonomialEquiv_apply, D] using h
+  have hx : D.range.mkQ (D x) = 0 := (Submodule.Quotient.mk_eq_zero D.range).mpr ⟨x, rfl⟩
+  refine ⟨a, ?_⟩
+  rw [← hz, LinearMap.comp_apply, ← Submodule.mkQ_apply, map_add, hx, zero_add]
+
+private theorem mkQ_comp_polynomialDegreeLTToGerm_bijective (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
+    Bijective ((rescaleSubMonomial q d (C : Matrix ι ι ℂ)).range.mkQ.comp
+      (polynomialDegreeLTToGerm d)) := by
   let D := rescaleSubMonomial q d (C : Matrix ι ι ℂ)
   let e := rescaleSubMonomialEquiv q hq hd C
-  refine LinearEquiv.ofBijective (D.range.mkQ.comp (polynomialBand d))
-    ⟨LinearMap.ker_eq_bot.mp ?_, ?_⟩
-  · rw [Submodule.eq_bot_iff]
-    intro a ha
-    obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero D.range).mp (LinearMap.mem_ker.mp ha)
-    have h : e (x, 0) = e (0, a) := by simpa [e, D] using hx
-    exact congrArg Prod.snd (e.injective h).symm
-  · intro y
-    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective D.range y
-    obtain ⟨⟨x, a⟩, h⟩ := e.surjective z
-    refine ⟨a, ?_⟩
-    have hz : D x + polynomialBand d a = z := by simpa [e, D] using h
-    have hx : D.range.mkQ (D x) = 0 := (Submodule.Quotient.mk_eq_zero D.range).mpr ⟨x, rfl⟩
-    rw [← hz, LinearMap.comp_apply, ← Submodule.mkQ_apply, map_add, hx, zero_add]
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, mkQ_comp_polynomialDegreeLTToGerm_surjective q hq hd C⟩
+  rw [Submodule.eq_bot_iff]
+  intro a ha
+  have hzero : (Submodule.Quotient.mk (polynomialDegreeLTToGerm d a) :
+      (ι → K) ⧸ D.range) = 0 := by
+    simpa only [LinearMap.comp_apply, Submodule.mkQ_apply] using LinearMap.mem_ker.mp ha
+  obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero D.range).mp hzero
+  have h : e (x, 0) = e (0, a) := by simpa [e, D] using hx
+  exact congrArg Prod.snd (e.injective h).symm
+
+/-- Polynomials of degree less than `d` represent the cokernel of the normalized
+negative-slope difference map. -/
+def polynomialDegreeLTEquivQuotientRange (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
+    (Fin d → ι → ℂ) ≃ₗ[ℂ] ((ι → K) ⧸ LinearMap.range
+      (rescaleSubMonomial q d (C : Matrix ι ι ℂ))) :=
+  LinearEquiv.ofBijective ((rescaleSubMonomial q d (C : Matrix ι ι ℂ)).range.mkQ.comp
+    (polynomialDegreeLTToGerm d))
+    (mkQ_comp_polynomialDegreeLTToGerm_bijective q hq hd C)
 
 /-- The cokernel equivalence is induced by the inclusion of polynomial germs. -/
 @[simp]
-theorem polynomialBandEquivQuotientRange_apply (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+theorem polynomialDegreeLTEquivQuotientRange_apply (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) (a : Fin d → ι → ℂ) :
-    polynomialBandEquivQuotientRange q hq hd C a =
-      Submodule.Quotient.mk (polynomialBand d a) := (rfl)
+    polynomialDegreeLTEquivQuotientRange q hq hd C a =
+      Submodule.Quotient.mk (polynomialDegreeLTToGerm d a) := by
+  rw [polynomialDegreeLTEquivQuotientRange, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
+    Submodule.mkQ_apply]
+
+/-- The inverse cokernel equivalence recovers the coefficients of a polynomial representative. -/
+@[simp]
+theorem polynomialDegreeLTEquivQuotientRange_symm_apply (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) (a : Fin d → ι → ℂ) :
+    (polynomialDegreeLTEquivQuotientRange q hq hd C).symm
+      (Submodule.Quotient.mk (polynomialDegreeLTToGerm d a)) = a := by
+  rw [← polynomialDegreeLTEquivQuotientRange_apply q hq hd C, LinearEquiv.symm_apply_apply]
 
 /-- The cokernel dimension for the normalized difference map for `z^d C` is `d` times
 the number of vector coordinates. -/
@@ -487,7 +478,7 @@ theorem finrank_quotient_range_rescaleSubMonomial (q : ℂˣ) (hq : ‖(q : ℂ)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι ℂ) :
     Module.finrank ℂ ((ι → K) ⧸ LinearMap.range (rescaleSubMonomial q d (C : Matrix ι ι ℂ))) =
       d * Fintype.card ι := by
-  rw [← (polynomialBandEquivQuotientRange q hq hd C).finrank_eq, Module.finrank_pi_fintype]
+  rw [← (polynomialDegreeLTEquivQuotientRange q hq hd C).finrank_eq, Module.finrank_pi_fintype]
   simp [Module.finrank_fintype_fun_eq_card]
 
 end Matrix

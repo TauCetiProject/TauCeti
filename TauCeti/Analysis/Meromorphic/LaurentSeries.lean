@@ -206,6 +206,12 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
     laurentSeries a (mk f hf.meromorphicAt) = ofPowerSeries ℤ 𝕜 (taylorSeries f a) := by
   rw [laurentSeries_eq hf (N := 0) (by simp), Nat.cast_zero, neg_zero, single_zero_one, one_mul]
 
+/-- Taking a Laurent coefficient commutes with multiplication by a constant scalar. -/
+theorem coeff_laurentSeries_smul (c : 𝕜) (x : meromorphicGerms 𝕜 a) (m : ℤ) :
+    (laurentSeries a (c • x)).coeff m = c * (laurentSeries a x).coeff m := by
+  rw [Algebra.smul_def, map_mul, AlgHom.commutes, laurentSeries_algebraMap_mul_eq_smul]
+  simp [smul_eq_mul]
+
 /-- The nonnegative Laurent coefficients of a meromorphic germ have at most geometric growth. -/
 theorem norm_coeff_laurentSeries_le_mul_pow (x : meromorphicGerms 𝕜 a) :
     ∃ M R : ℝ, 0 < M ∧ 0 < R ∧
@@ -222,8 +228,8 @@ theorem norm_coeff_laurentSeries_le_mul_pow (x : meromorphicGerms 𝕜 a) :
 
 /-- A geometrically bounded sequence is realized by a Laurent expansion with no negative
 terms, hence by a germ regular at the center. -/
-theorem exists_laurentSeries_of_coeff_bound [CompleteSpace 𝕜] {r : ℝ≥0} (hr : 0 < r)
-    {c : ℕ → 𝕜} {M : ℝ} (hc : ∀ n, ‖c n‖ * (r : ℝ) ^ n ≤ M) :
+theorem exists_meromorphicGerm_with_laurentSeries_coeff_of_coeff_bound [CompleteSpace 𝕜]
+    {r : ℝ≥0} (hr : 0 < r) {c : ℕ → 𝕜} {M : ℝ} (hc : ∀ n, ‖c n‖ * (r : ℝ) ^ n ≤ M) :
     ∃ x : meromorphicGerms 𝕜 a, (∀ m < 0, (laurentSeries a x).coeff m = 0) ∧
       ∀ n : ℕ, (laurentSeries a x).coeff n = c n := by
   let p := mkPiRingSeries 𝕜 c
