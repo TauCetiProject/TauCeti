@@ -113,7 +113,8 @@ lemma tangentSpaceProdEquiv_symm_apply (A B : AbelianVariety K)
 
 /-- The differential of the group law `prod.fst * prod.snd : A × A ⟶ A` is addition of the two
 components. -/
-lemma tangentSpaceMap_fst_mul_snd_apply (A : AbelianVariety K) (v : (prod A A).TangentSpace) :
+private lemma tangentSpaceMap_fst_mul_snd_apply (A : AbelianVariety K)
+    (v : (prod A A).TangentSpace) :
     tangentSpaceMap (prod.fst A A * prod.snd A A) v =
       tangentSpaceMap (prod.fst A A) v + tangentSpaceMap (prod.snd A A) v := by
   conv_lhs => rw [← (tangentSpaceProdEquiv A A).symm_apply_apply v]
