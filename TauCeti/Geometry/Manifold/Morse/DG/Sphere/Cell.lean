@@ -144,7 +144,7 @@ def sphereHeightCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S 
       rw [S.chain_eq_zero_of_le (hind y hy), map_zero, LinearMap.zero_apply])
       (fun h ↦ absurd (Finset.mem_univ q) h)]
     simp only [sphereCellChain, hxq, ↓reduceIte, cubicalChainDifferential_lof_succ]
-    rw [cubicalChainSumPairing_cubicalChainPoint]
+    rw [cubicalChainSumPairing_cubicalChainPoint_right]
     -- The chain of `S` from `x` to `q` is a cycle of dimension `m + 1`.
     set s := S.chain x q (m + 1)
     have hdeg : (0 : ℤ) - (m + 2 : ℕ) + 1 = -((m + 1 : ℕ) : ℤ) := by push_cast; ring

@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 Let `f` be a Morse function on a compact boundaryless manifold, with an adapted pseudo-gradient,
 and record broken half-trajectories on the levels of a family `c` that avoids the critical values.
 Every critical point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`,
-as a point of its Latour cell `Ū(x)` (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`).
+as a point of its Latour cell `Ū(x)` (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic`).
 
 For a second critical point `z`, putting a broken trajectory `w` from `x` to `z` in front of the
 trivial half-trajectory at `z` is the composition map `κ (w, (z, (z)ᵢ))` of the Latour cells
@@ -39,8 +40,6 @@ map, which the homotopy makes a boundary.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseLatourCellBase`: the trivial half-trajectory at a critical point, as a point of its Latour
-  cell.
 * `morseLatourCellSlide`: the homotopy from the constant map at the trivial half-trajectory at `x`
   to `w ↦ κ (w, (z, (z)ᵢ))`, sliding along the trajectories from `x` to `z`.
 
@@ -75,30 +74,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X)
-
-/-! ### The trivial half-trajectory -/
-
-section Base
-
-variable (c : ι → ℝ)
-
-/-- **The trivial half-trajectory at a critical point** `x`, which stays at `x`: the end `x` with
-every record equal to `x`, as a point of the Latour cell of `x`. -/
-def morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) : hX.morseLatourCell c x :=
-  ⟨((x : M), fun _ ↦ (x : M)), by
-    have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-    rw [mem_morseLatourCell, mem_morseBrokenUnstableRecords]
-    exact ⟨0, fun _ ↦ x, Fin.elim0, rfl, fun _ ↦ hx,
-      fun j ↦ j.elim0, fun j ↦ j.elim0, hX.mem_unstableSet_self x.property, fun i ↦
-        ⟨(max_eq_left i.property.le).symm, Or.inr ⟨0, hX.flow_apply_of_mfderiv_eq_zero hx 0⟩⟩⟩⟩
-
-/-- The trivial half-trajectory at `x` ends at `x`, with every record equal to `x`. -/
-@[simp]
-theorem coe_morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) :
-    (hX.morseLatourCellBase c x : M × (c ⁻¹' Iio (f x) → M)) = ((x : M), fun _ ↦ (x : M)) :=
-  (rfl)
-
-end Base
 
 /-! ### Sliding along the trajectories -/
 
@@ -152,8 +127,9 @@ private theorem slideRecord_eq_of_slideLevel_eq (w : hX.morseBrokenTrajectorySpa
 /-- At the level of `x`, the slide is the trivial half-trajectory at `x`. -/
 private theorem slideRecord_eq_of_slideLevel_eq_left (w : hX.morseBrokenTrajectorySpace c x z)
     {t : I} (ht : slideLevel (f x) (f z) t = f x) :
-    hX.slideRecord x z (t, w) = (hX.morseLatourCellBase c x : M × (c ⁻¹' Iio (f x) → M)) :=
-  Prod.ext (hX.morseLevelPoint_of_apply_le ht.ge)
+    hX.slideRecord x z (t, w) = (hX.morseLatourCellBase c x : M × (c ⁻¹' Iio (f x) → M)) := by
+  rw [coe_morseLatourCellBase]
+  exact Prod.ext (hX.morseLevelPoint_of_apply_le ht.ge)
     (funext fun _ ↦ hX.morseLevelPoint_of_apply_le (le_max_of_le_left ht.ge))
 
 include hc hf hdense hxz in
@@ -187,20 +163,21 @@ private theorem slideRecord_mem (q : I × hX.morseBrokenTrajectorySpace c x z) :
   -- Strictly between the levels, the point lies on a trajectory from `x` to `z`.
   have hyu := hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hdense' hx hz hne hwu
     ⟨haz, hax⟩
-  rw [mem_morseLatourCell, mem_morseBrokenUnstableRecords]
-  refine ⟨0, fun _ ↦ x, Fin.elim0, rfl, fun _ ↦ hx,
-    fun j ↦ j.elim0, fun j ↦ j.elim0, hyu.1, fun i ↦ ⟨?_, Or.inr ?_⟩⟩
+  -- The slide is unbroken: each record is the point of the orbit through the end on the level
+  -- `max a (c i)`, its upper level point.
+  rw [mem_morseLatourCell]
+  refine hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property)
+    (hX.mem_morseUnstableRecords.2 ⟨hyu.1, fun i ↦ ?_⟩)
+  have hbi : max a (c i) ∈ Ioo (f z) (f x) :=
+    ⟨haz.trans_le (le_max_left _ _), max_lt hax i.property⟩
+  obtain ⟨s, hs⟩ :=
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hyu hbi.1 hbi.2).exists
+  refine (hX.upperLevelPoint_eq_of_apply_eq_max hyu.1 i.property (t := s) ?_ ?_).symm
   · simp only [slideRecord, ← ha_def]
-    rw [hX.apply_morseLevelPoint hw (hb i), hX.apply_morseLevelPoint hw ha, domRestrict_apply]
-  · -- The record on the level `max a (c i)` is a point of the orbit through the end.
-    have hbi : max a (c i) ∈ Ioo (f z) (f x) :=
-      ⟨haz.trans_le (le_max_left _ _), max_lt hax i.property⟩
-    obtain ⟨s, hs⟩ :=
-      (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hyu hbi.1 hbi.2).exists
-    refine ⟨s, ?_⟩
-    simp only [slideRecord, ← ha_def]
     rw [← hs, hX.morseLevelPoint_apply_flow hf hdense' hw ha
       (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hyu) s]
+  · simp only [slideRecord, ← ha_def]
+    rw [hX.apply_morseLevelPoint hw (hb i), hX.apply_morseLevelPoint hw ha]
 
 /-- **Sliding along the trajectories from `x` to `z`.** Let no level of `c` be a critical value,
 let the levels be dense between `f z` and `f x`, and let no trajectory from `x` to `z` break. Then
