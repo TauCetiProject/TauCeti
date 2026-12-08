@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.Dual.Annihilator
 import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -124,36 +123,37 @@ theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
   symm
   exact T.range.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
 
-/-- The bidual map of an open continuous linear quotient is surjective. -/
-theorem surjective_precomp_precomp_of_isOpenQuotientMap
-    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+/-- The adjoint of an open continuous linear map is bounded below. -/
+theorem exists_norm_le_mul_norm_precomp_of_isOpenMap
+    [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (T : E →L[𝕜] F) (hT : IsOpenQuotientMap T) :
-    Surjective (precomp 𝕜 (T.precomp 𝕜) :
-      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F)) := by
-  intro φ
+    (T : E →L[𝕜] F) (hT : IsOpenMap T) :
+    ∃ C > 0, ∀ v : StrongDual 𝕜 F, ‖v‖ ≤ C * ‖T.precomp 𝕜 v‖ := by
   let A : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E := T.precomp 𝕜
-  obtain ⟨C, hC, hpre⟩ := T.toLinearMap.exists_preimage_norm_le_of_isOpenMap hT.isOpenMap
-  have hbound (v : StrongDual 𝕜 F) : ‖v‖ ≤ C * ‖A v‖ := by
-    refine v.opNorm_le_bound (mul_nonneg hC.le (norm_nonneg _)) fun y ↦ ?_
-    obtain ⟨x, rfl, hx⟩ := hpre y
-    calc
-      ‖v (T x)‖ = ‖A v x‖ := by simp only [A, ContinuousLinearMap.precomp_apply,
-        ContinuousLinearMap.comp_apply]
-      _ ≤ ‖A v‖ * ‖x‖ := (A v).le_opNorm x
-      _ ≤ C * ‖A v‖ * ‖T x‖ := by
-        rw [mul_comm C, mul_assoc]
-        exact mul_le_mul_of_nonneg_left hx (norm_nonneg _)
-  have hφ (v : StrongDual 𝕜 F) : ‖φ v‖ ≤ (‖φ‖ * C) * ‖A v‖ := by
-    rw [mul_assoc]
-    exact (φ.le_opNorm v).trans (mul_le_mul_of_nonneg_left (hbound v) (norm_nonneg _))
-  obtain ⟨ψ, hψ, -⟩ := φ.toLinearMap.exists_comp_eq_of_norm_le A.toLinearMap
-    (C := ‖φ‖ * C) (mul_nonneg (norm_nonneg φ) hC.le) hφ
-  refine ⟨ψ, ?_⟩
-  ext v
-  simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, A, precomp_apply,
-    comp_apply] using LinearMap.congr_fun hψ v
+  obtain ⟨C, hC, hpre⟩ := T.toLinearMap.exists_preimage_norm_le_of_isOpenMap hT
+  refine ⟨C, hC, fun v ↦ ?_⟩
+  refine v.opNorm_le_bound (mul_nonneg hC.le (norm_nonneg _)) fun y ↦ ?_
+  obtain ⟨x, rfl, hx⟩ := hpre y
+  calc
+    ‖v (T x)‖ = ‖A v x‖ := by simp only [A, ContinuousLinearMap.precomp_apply,
+      ContinuousLinearMap.comp_apply]
+    _ ≤ ‖A v‖ * ‖x‖ := (A v).le_opNorm x
+    _ ≤ C * ‖A v‖ * ‖T x‖ := by
+      rw [mul_comm C, mul_assoc]
+      exact mul_le_mul_of_nonneg_left hx (norm_nonneg _)
+
+/-- Precomposition reverses a continuous linear splitting. -/
+theorem leftInverse_precomp_of_leftInverse
+    [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {P : E →L[𝕜] F} {J : F →L[𝕜] E} (hPJ : Function.LeftInverse P J) :
+    Function.LeftInverse (J.precomp 𝕜 : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F)
+      (P.precomp 𝕜) := by
+  intro v
+  ext x
+  simp only [precomp_apply, comp_apply, hPJ x]
 
 section HahnBanach
 
