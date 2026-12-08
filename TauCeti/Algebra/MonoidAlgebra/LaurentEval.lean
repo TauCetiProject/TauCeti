@@ -51,6 +51,16 @@ theorem groupAlgebraUnit_add (y z : Y) :
 theorem groupAlgebraUnit_neg (y : Y) : groupAlgebraUnit R (-y) = (groupAlgebraUnit R y)⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← groupAlgebraUnit_add, neg_add_cancel, groupAlgebraUnit_zero])
 
+/-- Raising a group-algebra monomial unit to a natural power scales its exponent. -/
+theorem groupAlgebraUnit_pow (y : Y) (n : ℕ) :
+    groupAlgebraUnit R y ^ n = groupAlgebraUnit R (n • y) := by
+  simp only [groupAlgebraUnit, ofAdd_nsmul, map_pow]
+
+/-- Raising a group-algebra monomial unit to an integer power scales its exponent. -/
+theorem groupAlgebraUnit_zpow (y : Y) (n : ℤ) :
+    groupAlgebraUnit R y ^ n = groupAlgebraUnit R (n • y) := by
+  simp only [groupAlgebraUnit, ofAdd_zsmul, map_zpow]
+
 @[simp] theorem val_inv_groupAlgebraUnit (y : Y) :
     (((groupAlgebraUnit R y)⁻¹ : (AddMonoidAlgebra R Y)ˣ) : AddMonoidAlgebra R Y) =
       AddMonoidAlgebra.single (-y) 1 := by

@@ -36,16 +36,6 @@ variable {R I J K : Type*} [CommSemiring R] {row : K ↪ I}
 
 local notation "zMon" => groupAlgebraUnit R
 
-private theorem groupAlgebraUnit_pow (a : J →₀ ℤ) (n : ℕ) :
-    zMon a ^ n = zMon (n • a) := by
-  exact Units.ext (by simp [Units.val_pow_eq_pow_val])
-
-private theorem groupAlgebraUnit_zpow (a : J →₀ ℤ) (n : ℤ) :
-    zMon a ^ n = zMon (n • a) := by
-  cases n
-  · simpa using groupAlgebraUnit_pow (R := R) a _
-  · simp [groupAlgebraUnit_neg, groupAlgebraUnit_pow]
-
 private theorem nsmul_negPart_add_nsmul (a : J →₀ ℤ) (n : ℕ) :
     n • a⁻ + n • a = n • a⁺ := by
   rw [← nsmul_add, add_comm a⁻, ← sub_eq_iff_eq_add.mp (posPart_sub_negPart a)]
