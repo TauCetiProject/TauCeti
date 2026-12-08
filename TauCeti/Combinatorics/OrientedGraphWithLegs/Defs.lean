@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Data.Set.Operations
 
 /-!
@@ -15,6 +16,8 @@ public import Mathlib.Data.Set.Operations
 relatively compact edge and one marked endpoint for each leg. The optional endpoints
 `src?` and `tgt?` give a uniform interface for both kinds of edge.
 `LocallyFiniteNonLoop` bounds the non-loop edges incident to each vertex.
+`compactGraph` forgets the legs and the orientation, giving a multigraph (`Graph`) on all
+vertices whose edges are the relatively compact edges.
 
 See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiques*, §1.1.
 -/
@@ -100,6 +103,34 @@ This is not a simp lemma: routine simplification should preserve the named predi
 theorem locallyFiniteNonLoop_iff :
     G.LocallyFiniteNonLoop ↔
       ∀ v, {e | G.src? e ≠ G.tgt? e ∧ (G.src? e = some v ∨ G.tgt? e = some v)}.Finite :=
+  Iff.rfl
+
+/-- The multigraph on all vertices whose edges are the relatively compact edges, each joining its
+origin and its end. Legs are discarded; loops and parallel edges remain distinct edges. -/
+def compactGraph : Graph G.Vertex G.Edge where
+  vertexSet := Set.univ
+  edgeSet := G.compactEdges
+  IsLink e x y := ∃ he : e ∈ G.compactEdges, s(G.src ⟨e, he⟩, G.tgt ⟨e, he⟩) = s(x, y)
+  isLink_symm _ _ := ⟨fun _ _ ⟨he, hxy⟩ ↦ ⟨he, hxy.trans Sym2.eq_swap⟩⟩
+  eq_or_eq_of_isLink_of_isLink _ _ _ _ _ := fun ⟨_, hxy⟩ ⟨_, hvw⟩ ↦ by
+    rcases Sym2.eq_iff.mp (hxy.symm.trans hvw) with h | h
+    · exact Or.inl h.1
+    · exact Or.inr h.1
+  edge_mem_iff_exists_isLink _ := ⟨fun he ↦ ⟨_, _, he, rfl⟩, fun ⟨_, _, he, _⟩ ↦ he⟩
+  left_mem_of_isLink _ _ _ _ := Set.mem_univ _
+
+@[simp]
+theorem vertexSet_compactGraph : G.compactGraph.vertexSet = Set.univ := (rfl)
+
+@[simp]
+theorem edgeSet_compactGraph : G.compactGraph.edgeSet = G.compactEdges := (rfl)
+
+/-- An edge of `compactGraph` joins `x` and `y` exactly when it is relatively compact and its
+origin and end are `x` and `y` in some order. -/
+@[simp]
+theorem compactGraph_isLink (e : G.Edge) (x y : G.Vertex) :
+    G.compactGraph.IsLink e x y ↔
+      ∃ he : e ∈ G.compactEdges, s(G.src ⟨e, he⟩, G.tgt ⟨e, he⟩) = s(x, y) :=
   Iff.rfl
 
 end OrientedGraphWithLegs
