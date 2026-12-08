@@ -57,6 +57,12 @@ become a contour cycle.
 * `TauCeti.Contour.Cycle.integral_eq_sum_segments_complex`: lowers the universe level of a
   segment-sum integration formula from `Type u`-valued continuous functions to `ℂ`-valued ones.
 
+The quadrilateral winding numbers are computed edge by edge: a point strictly on one side of a
+directed segment sees it with winding number of real part in `(0, 1/2)` (or `(-1/2, 0)`), and the
+only integer in `(0, 2)` is `1`. This adapts the argument of
+`TauCeti.Green.windingNumber_triangleCurve_eq_one`, which evaluates the winding number of a
+counterclockwise triangle in the same way.
+
 ## References
 
 * W. Rudin, *Real and Complex Analysis*, third edition, Theorem 13.5.

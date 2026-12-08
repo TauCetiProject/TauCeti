@@ -52,10 +52,10 @@ quadrilateral winds once around it
   of the points with coordinates in `[0, 1]`, not both in `(0, 1)`.
 * `PeriodPair.boundary_parallelogramPolygon`: the boundary of the polygon is the frontier of the
   parallelogram.
-* `PeriodPair.windingNumber_parallelogramPolygon_of_mem_interior`: the winding number about an
-  interior point is the sign of `Im(ω₂ / ω₁)`.
-* `PeriodPair.windingNumber_parallelogramPolygon_of_notMem_closure`: it vanishes outside the
-  closure.
+* `PeriodPair.windingNumber_parallelogramPolygon_eq_sign_of_mem_interior`: the winding number
+  about an interior point is the sign of `Im(ω₂ / ω₁)`.
+* `PeriodPair.windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure`: it vanishes outside
+  the closure.
 * `PeriodPair.integral_parallelogramPolygon_eq_zero`: a function with periods `ω₁` and `ω₂`,
   continuous on the frontier, has contour integral `0`.
 * `PeriodPair.integral_parallelogramPolygon_eq_finsum_residue`: the residue theorem on the
@@ -276,7 +276,7 @@ private theorem exists_pos_triangleDet_eq_mul {a z : ℂ}
 
 /-- **The boundary of a period parallelogram winds once around each interior point**,
 counterclockwise when `Im(ω₂ / ω₁) > 0` and clockwise when `Im(ω₂ / ω₁) < 0`. -/
-theorem windingNumber_parallelogramPolygon_of_mem_interior {a z : ℂ}
+theorem windingNumber_parallelogramPolygon_eq_sign_of_mem_interior {a z : ℂ}
     (hz : z ∈ interior (L.periodParallelogram a)) :
     Cycle.windingNumber z (L.parallelogramPolygon a).contourCycle =
       SignType.sign (L.ω₂ / L.ω₁).im := by
@@ -298,7 +298,7 @@ theorem windingNumber_parallelogramPolygon_of_mem_interior {a z : ℂ}
 
 /-- **The boundary of a period parallelogram does not wind around points outside its
 closure.** -/
-theorem windingNumber_parallelogramPolygon_of_notMem_closure {a z : ℂ}
+theorem windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure {a z : ℂ}
     (hz : z ∉ closure (L.periodParallelogram a)) :
     Cycle.windingNumber z (L.parallelogramPolygon a).contourCycle = 0 := by
   -- The period parallelogram is a translate of the fundamental domain, hence convex.
@@ -364,11 +364,11 @@ private theorem sum_windingNumber_smul_residue_eq {g : ℂ → E} {a : ℂ} {S :
   rw [← Finset.sum_filter_add_sum_filter_not S (· ∈ interior P)]
   rw [Finset.sum_eq_zero (s := S.filter (· ∉ interior P)) fun s hs ↦ by
     rw [Finset.mem_filter] at hs
-    rw [windingNumber_parallelogramPolygon_of_notMem_closure fun h ↦
+    rw [windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure fun h ↦
       hs.2 (closure_sdiff_frontier P ▸ ⟨h, hSfr s hs.1⟩), zero_smul]]
   -- Those in the interior all have the same winding number.
   rw [add_zero, Finset.sum_congr rfl fun s hs ↦ by
-    rw [windingNumber_parallelogramPolygon_of_mem_interior (Finset.mem_filter.1 hs).2],
+    rw [windingNumber_parallelogramPolygon_eq_sign_of_mem_interior (Finset.mem_filter.1 hs).2],
     ← Finset.smul_sum]
   congr 1
   refine (finsum_mem_eq_sum_of_subset _ (fun z hz ↦ ?_) fun z hz ↦
@@ -415,7 +415,7 @@ theorem integral_parallelogramPolygon_eq_finsum_residue {g : ℂ → E} {a : ℂ
     (fun s hs h ↦ hSfr s hs (by rwa [Polygon.trace_contourCycle,
       boundary_parallelogramPolygon] at h))
     (Cycle.isNullHomologous_iff.2 fun w hw ↦
-      windingNumber_parallelogramPolygon_of_notMem_closure fun h ↦ hw (hPU h)),
+      windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure fun h ↦ hw (hPU h)),
     sum_windingNumber_smul_residue_eq hSfr fun z hz hres ↦
       hS.2 ⟨hUK (hPU (subset_closure hz)), fun h ↦ hres (residue_eq_zero_of_analyticAt h)⟩,
     mul_smul (2 * π * I : ℂ)]
