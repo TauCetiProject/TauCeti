@@ -212,15 +212,13 @@ theorem typeAABoxMapAct_idMorphism_eq_zero (hMm : Mm.IsStrictlyUnital ιB ι) {i
     -- The entry of the path at the slot `l` is an entry of `fromBlocks 0 I 0 0`: zero, or the
     -- idempotent `ι (idem a)` on a step from `inl a` to `inr a`.
     split_ifs
-    · rcases ha : x l.castSucc with a | a <;> rcases hb : x l.succ with a' | a'
-      · rw [(Mm.act i n b).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-      · by_cases haa : a = a'
-        · subst haa
-          rw [hMm.act_eq_zero_of_right (by have := l.isLt; omega) b (l := l) (t := N.idem a)
-            (by simp [ha, hb]), LinearMap.zero_apply]
-        · rw [(Mm.act i n b).map_coord_zero l (by simp [ha, hb, haa]), LinearMap.zero_apply]
-      · rw [(Mm.act i n b).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-      · rw [(Mm.act i n b).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
+    · by_cases hd : ∃ a, x l.castSucc = .inl a ∧ x l.succ = .inr a
+      · obtain ⟨a, ha, hb⟩ := hd
+        rw [hMm.act_eq_zero_of_right (by have := l.isLt; omega) b (l := l) (t := N.idem a)
+          (by simp [ha, hb]), LinearMap.zero_apply]
+      · rw [(Mm.act i n b).map_coord_zero l ?_, LinearMap.zero_apply]
+        rcases ha : x l.castSucc with a | a <;> rcases hb : x l.succ with a' | a' <;>
+          simp_all [eq_comm]
     · rfl
   · rw [finsum_of_infinite_support hfin, _root_.zero_apply, LinearMap.zero_apply, Pi.zero_apply]
 

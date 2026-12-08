@@ -11,6 +11,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Homology.AInfinity.Module.Right.Block
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
+import TauCeti.LinearAlgebra.Multilinear.Restrict
 
 /-!
 # Morphisms of ungraded `A∞` right modules
@@ -1055,44 +1056,28 @@ variable {M'' : Type*} [AddCommGroup M''] [Module R M''] {Mm : UngradedAInfinity
   (hPm' : ∀ n (a : Fin n → A) (m : P'), (Pm'.act n a m : M') = Mm'.act n a m)
   (hPm'' : ∀ n (a : Fin n → A) (m : P''), (Pm''.act n a m : M'') = Mm''.act n a m)
 
-/-- The components of a family of maps `M ⊗ A^{⊗ n} → M'` sending `P` into `P'`, restricted to
-maps `P ⊗ A^{⊗ n} → P'`. -/
-private def restrictMap
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
-    (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] P') where
-  toFun a := (φ n a).restrict (hφ n a)
-  map_update_add' a l x y := LinearMap.ext fun m => Subtype.ext (by simp)
-  map_update_smul' a l c x := LinearMap.ext fun m => Subtype.ext (by simp)
-
-private theorem coe_restrictMap_apply
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
-    (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
-    (restrictMap φ hφ n a m : M') = φ n a m :=
-  (rfl)
-
 include hPm hPm' in
 /-- The relation of length `n` of a restricted family, read in `M'`, is the relation of the
 family at an element of `P`. -/
-private theorem coe_restrictMap_stasheff
+private theorem coe_restrictLinearMap_stasheff
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
     (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
-    ((∑ k : Fin (n + 1), restrictMap φ hφ (n - k)
+    ((∑ k : Fin (n + 1), (φ (n - k)).restrictLinearMap (hφ _)
         (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
         (Pm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
       ∑ k : Fin (n + 1), Pm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-        (restrictMap φ hφ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
-      ungradedStasheffDiff (restrictMap φ hφ) d n a m +
-      ungradedStasheffMul (restrictMap φ hφ) n a m : P') : M') =
+        ((φ k).restrictLinearMap (hφ k)
+          (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ungradedStasheffDiff (fun k => (φ k).restrictLinearMap (hφ k)) d n a m +
+      ungradedStasheffMul (fun k => (φ k).restrictLinearMap (hφ k)) n a m : P') : M') =
     ∑ k : Fin (n + 1), φ (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
         (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
       ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
         (φ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
       ungradedStasheffDiff φ d n a m + ungradedStasheffMul φ n a m := by
   cases n with
-  | zero => simp [ungradedStasheffDiff_apply, coe_restrictMap_apply, hPm, hPm']
-  | succ n => simp [ungradedStasheffDiff_apply, ungradedStasheffMul_succ_apply,
-      coe_restrictMap_apply, hPm, hPm']
+  | zero => simp [ungradedStasheffDiff_apply, hPm, hPm']
+  | succ n => simp [ungradedStasheffDiff_apply, ungradedStasheffMul_succ_apply, hPm, hPm']
 
 /-- **The restriction of a morphism to submodules.** Let `P ⊆ M` and `P' ⊆ M'` carry `A∞` module
 structures whose operations are those of `M` and `M'`, such as the restrictions
@@ -1102,16 +1087,16 @@ morphism between these modules. -/
 noncomputable def restrict (f : UngradedAInfinityRightModuleHom Mm Mm')
     (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') :
     UngradedAInfinityRightModuleHom Pm Pm' where
-  map := restrictMap f.map hf
+  map n := (f.map n).restrictLinearMap (hf n)
   stasheff n a m := Subtype.ext <| by
-    rw [coe_restrictMap_stasheff hPm hPm', f.stasheff, ZeroMemClass.coe_zero]
+    rw [coe_restrictLinearMap_stasheff hPm hPm', f.stasheff, ZeroMemClass.coe_zero]
 
 /-- The components of the restriction of `f` are those of `f`. -/
 @[simp]
 theorem coe_restrict_map_apply (f : UngradedAInfinityRightModuleHom Mm Mm')
     (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
     ((f.restrict hPm hPm' hf).map n a m : M') = f.map n a m :=
-  (rfl)
+  (f.map n).coe_restrictLinearMap_apply (hf n) a m
 
 /-- The restriction of the identity morphism is the identity morphism. -/
 @[simp]
@@ -1146,10 +1131,10 @@ noncomputable def Homotopy.restrict {f g : UngradedAInfinityRightModuleHom Mm Mm
     (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
     (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') :
     Homotopy (f.restrict hPm hPm' hf) (g.restrict hPm hPm' hg) where
-  map := restrictMap H.map hH
+  map n := (H.map n).restrictLinearMap (hH n)
   stasheff n a m := Subtype.ext <| by
-    rw [coe_restrictMap_stasheff hPm hPm', H.stasheff, Submodule.coe_add, coe_restrict_map_apply,
-      coe_restrict_map_apply]
+    rw [coe_restrictLinearMap_stasheff hPm hPm', H.stasheff, Submodule.coe_add,
+      coe_restrict_map_apply, coe_restrict_map_apply]
 
 /-- The components of the restriction of `H` are those of `H`. -/
 @[simp]
@@ -1158,7 +1143,16 @@ theorem Homotopy.coe_restrict_map_apply {f g : UngradedAInfinityRightModuleHom M
     (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
     (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
     ((H.restrict hPm hPm' hf hg hH).map n a m : M') = H.map n a m :=
-  (rfl)
+  (H.map n).coe_restrictLinearMap_apply (hH n) a m
+
+/-- The restriction of a strictly unital homotopy is strictly unital. -/
+theorem Homotopy.IsStrictlyUnital.restrict {S : Type*} {ι : S → A}
+    {f g : UngradedAInfinityRightModuleHom Mm Mm'} {H : Homotopy f g} (hH : H.IsStrictlyUnital ι)
+    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
+    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
+    (hHP : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') :
+    (H.restrict hPm hPm' hf hg hHP).IsStrictlyUnital ι := fun _ _ _ _ hi =>
+  LinearMap.ext fun _ => Subtype.ext (by simp [hH.map_eq_zero hi])
 
 end Restrict
 
