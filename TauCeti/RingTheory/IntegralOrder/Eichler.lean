@@ -69,8 +69,6 @@ lies in `A`, and conjugation by `diag(1, β)` carries `Λ` onto `O₀(βγ)`.
   Eichler order is an order.
 * `TauCeti.IntegralOrder.IsEichlerOrder.exists_innerAut_single_mem`: over a principal ideal
   domain, an Eichler order of `M_n(K)` contains a conjugate of every diagonal idempotent.
-* `TauCeti.IntegralOrder.mem_map_M2O0_iff`: the image of `O₀(I)` in `M₂(K)` consists of the
-  matrices with entries in `A` and lower-left entry in `I`.
 * `TauCeti.IntegralOrder.map_M2O0_span_singleton_eq_inf`: `O₀(r) = M₂(A) ∩ d M₂(A) d⁻¹`.
 * `TauCeti.IntegralOrder.isEichlerOrder_map_M2O0_span_singleton`: over an integrally closed
   domain, `O₀(r)` is an Eichler order for `r ≠ 0`.
@@ -269,27 +267,6 @@ private theorem IsOrder.exists_map_entryLinearMap_eq_span {Λ : Subalgebra A (Ma
     (Submodule.IsPrincipal.span_singleton_generator M).symm⟩
 
 end Diagonal
-
-section StandardOrder
-
-variable {A K : Type*} [CommRing A] [CommRing K] [Algebra A K]
-
-/-- A matrix over `K` lies in the image of the standard order `O₀(I)` of `M₂(A)` exactly when its
-entries come from `A` and its lower-left entry comes from `I`. -/
-theorem mem_map_M2O0_iff {I : Ideal A} {x : Matrix (Fin 2) (Fin 2) K} :
-    x ∈ (M2O0 I).map (Algebra.ofId A K).mapMatrix ↔
-      x ∈ (⊥ : Subalgebra A K).matrix ∧ x 1 0 ∈ Submodule.map (Algebra.linearMap A K) I := by
-  rw [Subalgebra.mem_map]
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨fun i j => Algebra.mem_bot.2 ⟨y i j, rfl⟩, ⟨y 1 0, (mem_M2O0 I).1 hy, rfl⟩⟩
-  · rintro ⟨hx, c, hc, hcx⟩
-    choose z hz using fun i j => Algebra.mem_bot.1 (hx i j)
-    refine ⟨!![z 0 0, z 0 1; c, z 1 1], by simpa using hc, ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hz, ← hcx]
-
-end StandardOrder
 
 section Field
 
