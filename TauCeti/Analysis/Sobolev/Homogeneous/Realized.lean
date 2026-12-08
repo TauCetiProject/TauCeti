@@ -224,13 +224,25 @@ theorem toDistr_smul (c : ℂ) (u : HomogeneousSobolevSpace F φ s p) :
 theorem rieszDeriv_smul (c : ℂ) (u : HomogeneousSobolevSpace F φ s p) :
     (c • u).rieszDeriv = c • u.rieszDeriv := (rfl)
 
+@[simp]
 theorem toDistr_nsmul (n : ℕ) (u : HomogeneousSobolevSpace F φ s p) :
     (n • u).toDistr = n • u.toDistr :=
   Nat.cast_smul_eq_nsmul ℂ n u.toDistr
 
+@[simp]
+theorem rieszDeriv_nsmul (n : ℕ) (u : HomogeneousSobolevSpace F φ s p) :
+    (n • u).rieszDeriv = n • u.rieszDeriv :=
+  Nat.cast_smul_eq_nsmul ℂ n u.rieszDeriv
+
+@[simp]
 theorem toDistr_zsmul (n : ℤ) (u : HomogeneousSobolevSpace F φ s p) :
     (n • u).toDistr = n • u.toDistr :=
   Int.cast_smul_eq_zsmul ℂ n u.toDistr
+
+@[simp]
+theorem rieszDeriv_zsmul (n : ℤ) (u : HomogeneousSobolevSpace F φ s p) :
+    (n • u).rieszDeriv = n • u.rieszDeriv :=
+  Int.cast_smul_eq_zsmul ℂ n u.rieszDeriv
 
 instance : AddCommGroup (HomogeneousSobolevSpace F φ s p) :=
   fast_instance% Function.Injective.addCommGroup toDistr (fun _ _ ↦ ext) toDistr_zero
@@ -402,6 +414,12 @@ theorem toDistr_orderZeroEquivLp_symm [Nontrivial E] (hp : p ≠ ∞)
     ((orderZeroEquivLp F φ p hp).symm g).toDistr = g := by
   rw [← toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero, ← orderZeroEquivLp_apply hp,
     LinearIsometryEquiv.apply_symm_apply]
+
+@[simp]
+theorem rieszDeriv_orderZeroEquivLp_symm [Nontrivial E] (hp : p ≠ ∞)
+    (g : Lp F p (volume : Measure E)) :
+    ((orderZeroEquivLp F φ p hp).symm g).rieszDeriv = g := by
+  rw [← orderZeroEquivLp_apply hp, LinearIsometryEquiv.apply_symm_apply]
 
 end HomogeneousSobolevSpace
 
