@@ -210,25 +210,6 @@ theorem IsCutOut.ncard_sdiff_reducedLeadingExponents_le [Finite σ] (φ : A →+
     exact isHomogeneous_cofactorForm _ fun l ↦ (hμ l).1
   exact h_not_lead <| mem_reducedLeadingExponents.mpr ⟨g, hg_mem, rfl, hg_form, h_top⟩
 
-/-- Let `X c - 1 ∈ T`, `1 < r`, and let `N ≤ M` be ideals of `R[X]` with `N` containing the image
-of `T` along `ρ`. If no nonzero polynomial supported on the monomials of degree `r ^ f.totalDegree`
-that are not reduced leading exponents of `T` lies in `M`, then `f ∈ M` implies `f ∈ N`: the
-remainder of `f` modulo `N` supported on these monomials lies in `M`, so is `0`. -/
-private theorem mem_of_mem_of_forall_mem_restrictSupport_eq_zero [Finite σ] (φ : A →+* k)
-    (T : Ideal (MvPolynomial σ A)) (o : MonomialOrder σ) {r : ℕ} (hr : 1 < r) {c : σ}
-    (h_chart : X c - 1 ∈ T) {R : Type*} [CommRing R] (ρ : A →+* R)
-    (hρ : ∀ a, IsUnit (φ a) → IsUnit (ρ a)) {N M : Ideal (MvPolynomial σ R)}
-    (hN : ∀ f ∈ T, f.map ρ ∈ N) (hNM : N ≤ M) {f : MvPolynomial σ R}
-    (h_free : ∀ s ∈ restrictSupport R ({m : σ →₀ ℕ | m.degree = r ^ f.totalDegree} \
-      reducedLeadingExponents φ T o), s ∈ M → s = 0)
-    (hf : f ∈ M) : f ∈ N := by
-  obtain ⟨s, hs, hsf⟩ := exists_mem_restrictSupport_sdiff_reducedLeadingExponents_mkₐ_eq φ T o hr
-    h_chart ρ hρ hN (le_refl f.totalDegree)
-  rw [mkₐ_eq_mk] at hsf
-  have hsf' : s - f ∈ N := Ideal.Quotient.eq.mp hsf
-  have hs0 : s = 0 := h_free s hs ((M.sub_mem_iff_left hf).mp (hNM hsf'))
-  simpa [hs0] using hsf'
-
 /-- Let `φ : A →+* k` be a local homomorphism to a field, `ψ b : A →+* K` ring maps to a field
 with no common nonzero kernel element, `1 < r`, and `i` a degree bound for the counts `n`. If `I₀`
 is cut out in the chart `c` by the points `φ ∘ P a` and each `I b` by the points `ψ b ∘ P a`, all

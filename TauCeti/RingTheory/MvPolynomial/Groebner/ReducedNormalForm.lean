@@ -34,6 +34,9 @@ standard monomials of degree `d`.
 * `TauCeti.exists_mem_restrictSupport_sdiff_reducedLeadingExponents_mkₐ_eq`: if `X c - 1 ∈ T`,
   homogenization by `X c` makes every polynomial of total degree at most `j` congruent to one
   supported on the standard monomials of degree `r ^ j`.
+* `TauCeti.mem_of_mem_of_forall_mem_restrictSupport_eq_zero`: if `X c - 1 ∈ T` and no nonzero
+  polynomial supported on the standard monomials of degree `r ^ f.totalDegree` lies in `M ≥ N`,
+  then `f ∈ M` implies `f ∈ N`.
 * `TauCeti.eq_zero_of_mem_restrictSupport_sdiff_reducedLeadingExponents`: over a field, if the
   standard monomials of degree `d` are no more than the rank of the forms of degree `d` modulo an
   ideal containing the image of `T`, they are independent modulo it.
@@ -95,8 +98,14 @@ theorem map_homogeneousSubmodule_eq_map_restrictSupport [Finite σ] (φ : A →+
     simpa [G, coeff_map] using o.coeff_eq_zero_of_lt h_lt
   have h_diag (m : V) : φ (G m m) ≠ 0 := by simpa [G, coeff_map] using hg_coeff m
   have h_det : IsUnit (φ G.det) := by
+    -- Order `V` by `o`: pull the order of `o.syn` back along `o.toSyn` and restrict it to `V`.
     let synOrder : LinearOrder (σ →₀ ℕ) := o.toSyn.linearOrder
-    rw [φ.map_det, det_of_isLowerTriangular (φ.mapMatrix G) h_tri]
+    -- For this order, `m < m'` on `V` is by definition `o.toSyn m.val < o.toSyn m'.val`: `<` on a
+    -- subtype compares the values (`Subtype.coe_lt_coe`) and the pulled-back `<` compares the
+    -- images under `o.toSyn` (`Equiv.lt_def`), both `Iff.rfl`. So `h_tri` is lower triangularity.
+    -- (Rewriting with these lemmas instead would re-synthesize `<` on `σ →₀ ℕ`, and instance
+    -- search picks the pointwise order `Finsupp.preorder` over `synOrder`.)
+    rw [φ.map_det, det_of_isLowerTriangular (φ.mapMatrix G) fun m m' h_lt ↦ h_tri m m' h_lt]
     exact (Finset.prod_ne_zero_iff.mpr fun m _ ↦ h_diag m).isUnit
   -- So the image of `G` along `ρ` is invertible too.
   have hG : IsUnit (ρ.mapMatrix G) := by
@@ -178,6 +187,25 @@ theorem exists_mem_restrictSupport_sdiff_reducedLeadingExponents_mkₐ_eq [Finit
     (fun _ ↦ mem_reducedLeadingExponents.mp) ρ hρ hN (r ^ j)).le
       ⟨G, (mem_homogeneousSubmodule _ _).mpr hG, rfl⟩
   exact ⟨s, hs, hsG.trans hGx'⟩
+
+/-- Let `X c - 1 ∈ T`, `1 < r`, and let `N ≤ M` be ideals of `R[X]` with `N` containing the image
+of `T` along `ρ`. If no nonzero polynomial supported on the monomials of degree `r ^ f.totalDegree`
+that are not reduced leading exponents of `T` lies in `M`, then `f ∈ M` implies `f ∈ N`: the
+remainder of `f` modulo `N` supported on these monomials lies in `M`, so is `0`. -/
+theorem mem_of_mem_of_forall_mem_restrictSupport_eq_zero [Finite σ] (φ : A →+* k)
+    (T : Ideal (MvPolynomial σ A)) (o : MonomialOrder σ) {r : ℕ} (hr : 1 < r) {c : σ}
+    (h_chart : X c - 1 ∈ T) {R : Type*} [CommRing R] (ρ : A →+* R)
+    (hρ : ∀ a, IsUnit (φ a) → IsUnit (ρ a)) {N M : Ideal (MvPolynomial σ R)}
+    (hN : ∀ f ∈ T, f.map ρ ∈ N) (hNM : N ≤ M) {f : MvPolynomial σ R}
+    (h_free : ∀ s ∈ restrictSupport R ({m : σ →₀ ℕ | m.degree = r ^ f.totalDegree} \
+      reducedLeadingExponents φ T o), s ∈ M → s = 0)
+    (hf : f ∈ M) : f ∈ N := by
+  obtain ⟨s, hs, hsf⟩ := exists_mem_restrictSupport_sdiff_reducedLeadingExponents_mkₐ_eq φ T o hr
+    h_chart ρ hρ hN (le_refl f.totalDegree)
+  rw [mkₐ_eq_mk] at hsf
+  have hsf' : s - f ∈ N := Ideal.Quotient.eq.mp hsf
+  have hs0 : s = 0 := h_free s hs ((M.sub_mem_iff_left hf).mp (hNM hsf'))
+  simpa [hs0] using hsf'
 
 /-- Let `ρ : A →+* K` be a ring map to a field sending every element whose image under `φ` is a unit
 to a unit, and let `J` be an ideal of `K[X]` containing the image of `T` along `ρ`. If the
