@@ -282,11 +282,8 @@ theorem weightSpace_eq_map_of_surjective (π : C →ₗc[R] MonoidAlgebra R X)
   let : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict (M := W) π
   rw [weightSpace_eq_comoduleWeightSpace, weightSpace_eq_comoduleWeightSpace,
     ← Comodule.corestrictHom_toLinearMap π f]
-  refine le_antisymm (fun w hw ↦ ?_) ((Comodule.corestrictHom π f).map_weightSpace_le x)
-  obtain ⟨v, rfl⟩ := hf w
-  refine ⟨Comodule.weightProj R X V x v, Comodule.weightProj_mem_weightSpace x v, ?_⟩
-  rw [Comodule.Hom.coe_toLinearMap, Comodule.Hom.map_weightProj, Comodule.corestrictHom_apply,
-    Comodule.weightProj_of_mem hw]
+  exact (Comodule.corestrictHom π f).weightSpace_eq_map_of_surjective
+    (fun w ↦ by simpa only [Comodule.corestrictHom_apply] using hf w) x
 
 variable [Module.Flat R C]
 

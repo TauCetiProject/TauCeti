@@ -365,7 +365,7 @@ theorem comapMkQOrderIso_symm_apply (Q : Set.Ici N) :
   (rfl)
 
 /-- The quotient of a comodule by a subcomodule `N` is simple exactly when `N` is a maximal proper
-subcomodule. -/
+subcomodule. This is the analogue for comodules of Mathlib's `isSimpleModule_iff_isCoatom`. -/
 theorem isSimpleOrder_quotient_iff_isCoatom :
     IsSimpleOrder (Subcomodule R C (M ⧸ N.toSubmodule)) ↔ IsCoatom N :=
   N.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
