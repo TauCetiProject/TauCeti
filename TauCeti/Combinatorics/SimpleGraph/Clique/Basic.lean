@@ -53,6 +53,10 @@ These are used to count the principal minors of an adjacency matrix.
   number.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
+* `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
+  exactly when no edge has both ends in it.
+* `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
+  two adjacent vertices.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
 -/
@@ -156,6 +160,24 @@ theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet 
     simpa only [hfin.coe_toFinset] using hs
   rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
   exact hi.card_le_indepNum
+
+/-- A set of vertices that is not independent contains two adjacent vertices. -/
+theorem exists_adj_of_not_isIndepSet {s : Set V} (h : ¬G.IsIndepSet s) :
+    ∃ v ∈ s, ∃ w ∈ s, G.Adj v w := by
+  simp only [isIndepSet_iff, Set.Pairwise, not_forall, not_not] at h
+  obtain ⟨v, hv, w, hw, -, hvw⟩ := h
+  exact ⟨v, hv, w, hw, hvw⟩
+
+/-- A finset of vertices is independent exactly when no edge of `G` has both ends in it. -/
+theorem isIndepSet_iff_disjoint_edgeFinset_sym2 [Fintype G.edgeSet] {s : Finset V} :
+    G.IsIndepSet (s : Set V) ↔ Disjoint G.edgeFinset s.sym2 := by
+  rw [Finset.disjoint_left]
+  refine ⟨fun h e he hes ↦ ?_, fun h a ha b hb _ hadj ↦
+    h (mem_edgeFinset.2 hadj) (Finset.mk_mem_sym2_iff.2 ⟨ha, hb⟩)⟩
+  induction e using Sym2.ind with | _ a b =>
+  have hadj : G.Adj a b := mem_edgeFinset.1 he
+  rw [Finset.mk_mem_sym2_iff] at hes
+  exact h hes.1 hes.2 hadj.ne hadj
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by
