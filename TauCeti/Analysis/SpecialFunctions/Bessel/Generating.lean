@@ -393,18 +393,18 @@ theorem hasSum_besselI_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
 /-- `I_{2k}(z) = (−1)ᵏ J_{2k}(iz)`. -/
 private theorem besselI_two_mul (k : ℕ) (z : ℂ) :
     besselI (2 * k) z = (-1) ^ k * besselJ (2 * k) (I * z) := by
-  have h := besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (2 * k) z
-  push_cast at h
-  rw [h, zpow_mul, zpow_ofNat, neg_sq, I_sq, zpow_natCast]
+  simpa [zpow_mul] using besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (2 * k) z
 
 /-- `I_{2k+1}(z) = −i (−1)ᵏ J_{2k+1}(iz)`. -/
 private theorem besselI_two_mul_add_one (k : ℕ) (z : ℂ) :
     besselI (2 * k + 1) z = -I * ((-1) ^ k * besselJ (2 * k + 1) (I * z)) := by
   have h := besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (2 * k + 1) z
-  push_cast at h
-  rw [h, zpow_add_one₀ (neg_ne_zero.2 I_ne_zero), zpow_mul, zpow_ofNat, neg_sq, I_sq,
-    zpow_natCast]
-  ring
+  simp [zpow_add_one₀, zpow_mul] at h
+  linear_combination h
+
+/-- `I₀(z) = J₀(iz)`. -/
+private theorem besselI_zero_eq_besselJ_I_mul (z : ℂ) : besselI 0 z = besselJ 0 (I * z) := by
+  simpa using besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul 0 z
 
 /-- The even part of the expansion of `e^{z cos θ}` (DLMF 10.35.2):
 `cosh(z cos θ) = I₀(z) + 2 ∑_{k ≥ 1} cos 2kθ I_{2k}(z)`. -/
@@ -412,10 +412,8 @@ theorem hasSum_cos_mul_besselI_even (z θ : ℂ) :
     HasSum (fun k : ℕ => 2 * (cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z))
       (cosh (z * cos θ) - besselI 0 z) := by
   have h := hasSum_neg_one_pow_mul_cos_mul_besselJ_even (I * z) θ
-  have h₀ := besselI_two_mul 0 z
   rw [show I * z * cos θ = z * cos θ * I by ring, cos_mul_I] at h
-  simp only [Nat.cast_zero, mul_zero, pow_zero, one_mul] at h₀
-  rw [h₀]
+  rw [besselI_zero_eq_besselJ_I_mul]
   refine h.congr_fun fun k => ?_
   have hk := besselI_two_mul (k + 1) z
   push_cast at hk
@@ -455,10 +453,8 @@ theorem hasSum_neg_one_pow_mul_cos_mul_besselI_even (z θ : ℂ) :
     HasSum (fun k : ℕ => 2 * ((-1) ^ (k + 1) * cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z))
       (cosh (z * sin θ) - besselI 0 z) := by
   have h := hasSum_cos_mul_besselJ_even (I * z) θ
-  have h₀ := besselI_two_mul 0 z
   rw [show I * z * sin θ = z * sin θ * I by ring, cos_mul_I] at h
-  simp only [Nat.cast_zero, mul_zero, pow_zero, one_mul] at h₀
-  rw [h₀]
+  rw [besselI_zero_eq_besselJ_I_mul]
   refine h.congr_fun fun k => ?_
   have hk := besselI_two_mul (k + 1) z
   push_cast at hk

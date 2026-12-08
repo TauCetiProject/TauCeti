@@ -348,12 +348,7 @@ sides are entire, so unlike `Complex.besselI_eq_exp_mul_besselJ_I_mul` no condit
 needed. -/
 theorem besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (n : ℤ) (z : ℂ) :
     besselI n z = (-I) ^ n * besselJ n (I * z) := by
-  have hJ : besselJ n (I * z) =
-      I ^ n * ((z / 2) ^ n * regularizedHGFun 0 {(n : ℂ) + 1} ((z / 2) ^ 2)) := by
-    simp only [besselJ_def, cpow_intCast, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg,
-      mul_zpow, mul_assoc]
-  rw [hJ, besselI_def, cpow_intCast, ← mul_assoc, ← mul_zpow, neg_mul, I_mul_I, neg_neg, one_zpow,
-    one_mul]
+  simp [besselI_def, besselJ_def, mul_div_assoc, mul_pow, ← mul_assoc, ← mul_zpow]
 
 end Complex
 
