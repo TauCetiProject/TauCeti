@@ -12,26 +12,20 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 /-!
 # Changes of basis between integral frames
 
-Let `f : R →+* S` be an injective map of commutative rings, such as the inclusion of the ring of
-integers of a nonarchimedean field. A change of column basis over `S` between two unimodular
-frames over `R` is already invertible over `R`. Hence, once one change of basis `g` takes an
-`n × k` matrix `X` over `S` to a unimodular frame over `R`, the changes of basis that do so are
-exactly the left coset `g GL_k(R)`: the property depends only on the coset in
-`GL_k(S) / GL_k(R)`. This singles out one coset in a sum over `GL_k(S) / GL_k(R)` whose summand
-is supported on integral unimodular frames.
+For an injective map `f : R →+* S` of commutative rings, a change of column basis over `S`
+between two unimodular frames over `R` is invertible over `R`. So once `g` takes an `n × k`
+matrix `X` over `S` to a frame over `R`, the changes of basis that do so form the left coset
+`g GL_k(R)`, and the property depends only on the coset in `GL_k(S) / GL_k(R)`.
 
 ## Main results
 
-* `TauCeti.mem_range_map_of_unimodularFrames`: a change of basis between frames over `R` comes
-  from `GL_k(R)`.
-* `TauCeti.exists_mul_eq_map_unimodularFrames_iff_quotient_eq`: the changes of basis taking `X`
-  to a frame over `R` form one left coset of `GL_k(R)`.
+* `TauCeti.mem_range_map_of_unimodularFrames`: changes of basis between frames are integral.
+* `TauCeti.exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk`: they form one coset.
 
 ## Formalization source
 
 Adapted from TauCetiProject/TauCeti#50311 by sqrt-of-2. The normalization is used by
-`New.exists_isCommonCosetRep` in the construction of `New.localSection` in
-[grh-lean, `New/Determinant/Exchange/MatchingPartners.lean`][source].
+`New.exists_isCommonCosetRep` (for `New.localSection`) in [grh-lean][source].
 
 [source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/MatchingPartners.lean
 -/
@@ -64,7 +58,7 @@ theorem mem_range_map_of_unimodularFrames (hf : Function.Injective f)
 
 /-- Once one change of column basis `g` takes `X` to a unimodular frame over `R`, the changes of
 basis that do so are exactly the elements of the left coset `g GL_k(R)`. -/
-theorem exists_mul_eq_map_unimodularFrames_iff_quotient_eq (hf : Function.Injective f)
+theorem exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk (hf : Function.Injective f)
     {X : Matrix n k S} {A : Matrix n k R} (hA : A ∈ unimodularFrames R n k)
     {g g' : GL k S} (hg : X * (g : Matrix k k S) = A.map f) :
     (∃ B ∈ unimodularFrames R n k, X * (g' : Matrix k k S) = B.map f) ↔
@@ -77,9 +71,7 @@ theorem exists_mul_eq_map_unimodularFrames_iff_quotient_eq (hf : Function.Inject
     rw [g.mul_inv, Matrix.mul_one, hB']
   · rintro ⟨u, hu⟩
     refine ⟨A * (u : Matrix k k R), mul_units_mem_unimodularFrames hA u, ?_⟩
-    have hmap : (u : Matrix k k R).map f = (GeneralLinearGroup.map f u : Matrix k k S) :=
-      Matrix.ext fun i j ↦ (GeneralLinearGroup.map_apply f i j u).symm
-    rw [Matrix.map_mul, hmap, ← hg, Matrix.mul_assoc]
+    rw [Matrix.map_mul, ← GeneralLinearGroup.coe_map, ← hg, Matrix.mul_assoc]
     rw [← Units.val_mul, hu, mul_inv_cancel_left]
 
 end TauCeti

@@ -75,11 +75,6 @@ theorem submatrix_mem_unimodularFrames {A : Matrix n k R} (hA : A ∈ unimodular
   exact ⟨B.submatrix f id, by
     rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hB, submatrix_one _ hf]⟩
 
-/-- A left inverse of a frame stays a left inverse after an entrywise ring homomorphism. -/
-theorem map_mul_map_eq_one {S : Type*} [Ring S] (f : R →+* S) {B : Matrix k n R}
-    {A : Matrix n k R} (h : B * A = 1) : B.map f * A.map f = 1 := by
-  rw [← Matrix.map_mul, h, Matrix.map_one f (map_zero f) (map_one f)]
-
 /-- Frames are stable under right multiplication by the general linear group of the columns. -/
 theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
     (hA : A ∈ unimodularFrames R n k) (u : GL k R) :
