@@ -23,6 +23,9 @@ Multiplicative morphisms between slices over different bases preserve products o
 the target is a group object they preserve identities, and between group objects they preserve
 inversion. These statements require only a category with pullbacks.
 
+Left whiskering in `Over S` is base change of the right factor along the second product
+projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`.
+
 This file also records `CategoryTheory.Over.exists_pullback_snd_comp_eq_of_pullback`: if
 the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
 projection in `Over R`, then the restriction of `f.left` to the fibre of
@@ -55,6 +58,15 @@ theorem comp_pullback_fst_of_toUnit_comp_eq {S' : C} (e : S' ⟶ S) {Y : Over S}
     (c : 𝟙_ (Over S') ⟶ (Over.pullback e).obj Y) (hc : toUnit Z ≫ c = g) :
     g.left ≫ pullback.fst Y.hom e = Z.hom ≫ c.left ≫ pullback.fst Y.hom e := by
   rw [← hc, Over.comp_left, Over.toUnit_left, Category.assoc]
+
+/-- Whiskering in the slice is pullback along the second product projection. -/
+theorem isPullback_whiskerLeft (G : Over S) {A B : Over S} (p : A ⟶ B) :
+    IsPullback (pullback.snd G.hom A.hom) (G ◁ p).left p.left
+      (pullback.snd G.hom B.hom) := by
+  refine IsPullback.of_bot ?_ (Over.whiskerLeft_left_snd p).symm
+    (IsPullback.of_hasPullback G.hom B.hom).flip
+  simpa only [Over.whiskerLeft_left_fst, Over.w] using
+    (IsPullback.of_hasPullback G.hom A.hom).flip
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
