@@ -26,6 +26,7 @@ nonzero set, which identifies its initial and final spaces.
 public noncomputable section
 
 open MeasureTheory
+open scoped InnerProductSpace
 
 namespace TauCeti.ProjValMeasure
 
