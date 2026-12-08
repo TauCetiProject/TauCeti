@@ -11,7 +11,7 @@ public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Algebra.MvPolynomial.Degrees
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.Algebra.MvPolynomial.SumsOfSquares
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
@@ -118,7 +118,8 @@ private theorem isSumSq_of_totalDegree_le_two_of_finite [Finite σ] {f : MvPolyn
       exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by rw [add_comm, transpose_apply]
     calc f = (2⁻¹ : ℝ) • (∑ a, ∑ b, monomial (linearExponent a + linearExponent b) (U a b) +
           ∑ a, ∑ b, monomial (linearExponent a + linearExponent b) (Uᵀ a b)) := by
-          rw [hT, ← hU, ← two_smul ℝ f, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+          rw [hT, ← hU]
+          module
       _ = _ := by
           simp_rw [← sum_add_distrib, ← map_add, smul_sum, smul_monomial]
           simp only [G, Matrix.smul_apply, Matrix.add_apply]
@@ -155,7 +156,9 @@ theorem isSumSq_of_totalDegree_le_two {f : MvPolynomial σ ℝ} (hf : f.totalDeg
   classical
   obtain ⟨s, g, rfl⟩ := exists_finset_rename f
   have hg : g.totalDegree ≤ 2 := by
-    rwa [← totalDegree_rename_of_injective Subtype.val_injective]
+    have h := weightedTotalDegree_rename_of_injective (w := 1) (P := g) Subtype.val_injective
+    rw [Pi.one_comp, weightedTotalDegree_one, weightedTotalDegree_one] at h
+    exact h ▸ hf
   -- `g` is nonnegative, extending a point of `s → ℝ` by zero.
   have hgnn (x : s → ℝ) : 0 ≤ eval x g := by
     have hx : (fun i : σ ↦ if h : i ∈ s then x ⟨i, h⟩ else 0) ∘ (Subtype.val : s → σ) = x :=
