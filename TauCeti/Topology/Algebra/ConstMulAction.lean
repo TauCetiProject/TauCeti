@@ -30,10 +30,9 @@ cannot otherwise reach, and continuity of maps equal to fixed-element scalar act
 A trivial action, fixing every point, is jointly continuous for any topologies.
 A continuous monoid action on a Hausdorff space has closed fixed sets, both of single elements and
 of the whole monoid, and a group action with continuous orbit maps on a `T₁` space has closed
-point stabilisers. Under an action by continuous maps, the saturation of an open set, made of
-the points whose orbit meets it, is open. A continuous action of a compact monoid has compact
-orbits. If every orbit of a group action is open, then every orbit is also closed, and if a set
-meets only finitely many orbits, all closed, then every orbit is open and closed in that set.
+point stabilisers. A continuous action of a compact monoid has compact orbits. If every orbit of
+a group action is open, then every orbit is also closed, and if a set meets only finitely many
+orbits, all closed, then every orbit is open and closed in that set.
 Scaling by a nonzero element of a group with zero commutes with taking the frontier.
 A submonoid, and hence a subgroup, inherits `ContinuousConstSMul` from
 an ambient scalar action, and the `ℕ`-action `IterateMulAct f` of a continuous map is by
@@ -70,9 +69,6 @@ injective, the orbit projection is an open partial homeomorphism onto its image.
   points whose whole orbit lies in an open set form an open set.
 * `TopologicalSpace.Opens.invariantCore`: the largest invariant open subset of an open set, under
   a continuous action of a compact monoid, together with the restricted action on it.
-* `TauCeti.isOpen_setOf_exists_smul_mem`: under an action by continuous maps, the saturation of
-  an open set is open; it is invariant under a group action
-  (`TauCeti.smul_mem_setOf_exists_smul_mem_iff`).
 * `TauCeti.isCompact_orbit`: every orbit of a continuous action of a compact monoid is compact.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
@@ -158,21 +154,6 @@ theorem isOpen_setOf_forall_smul_mem {G X : Type*} [SMul G X] [TopologicalSpace 
     IsOpen {x : X | ∀ g : G, g • x ∈ s} :=
   isOpen_forall_prodMk_mem (ι := id) continuous_id
     (hs.preimage (continuous_snd.smul continuous_fst))
-
-/-- Under an action by continuous maps, the saturation `{x | ∃ g, g • x ∈ s}` of an open set `s`,
-made of the points whose orbit meets `s`, is open: it is the union of the preimages of `s` under
-the maps `x ↦ g • x`. -/
-theorem isOpen_setOf_exists_smul_mem {G X : Type*} [SMul G X] [TopologicalSpace X]
-    [ContinuousConstSMul G X] {s : Set X} (hs : IsOpen s) :
-    IsOpen {x : X | ∃ g : G, g • x ∈ s} := by
-  rw [Set.ofPred_exists]
-  exact isOpen_iUnion fun g : G ↦ hs.preimage (continuous_const_smul g)
-
-/-- The saturation `{x | ∃ g, g • x ∈ s}` of a set `s` under a group action is invariant. -/
-theorem smul_mem_setOf_exists_smul_mem_iff {G X : Type*} [Group G] [MulAction G X] {s : Set X}
-    (g : G) {x : X} : g • x ∈ {y : X | ∃ h : G, h • y ∈ s} ↔ x ∈ {y : X | ∃ h : G, h • y ∈ s} :=
-  ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, by rwa [mul_smul]⟩,
-    fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, by rwa [smul_smul, inv_mul_cancel_right]⟩⟩
 
 /-- Every orbit of a jointly continuous action of a compact monoid is compact: it is the image of
 the compact monoid under the orbit map. -/

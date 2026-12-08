@@ -59,15 +59,14 @@ moreover prescribes the differential at `x₁`. Here neither averaging nor a cut
   (`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_opens`), which is open,
   contains the zeros of `β` and is invariant under every symmetry of the data. The neighbourhood
   `W` is chosen inside the region where the path `θ + s Δ`, `s ∈ [0, 1]`, is nondegenerate, as the
-  saturation `G • W₀` of a small neighbourhood `W₀` of `y₀`
-  (`TauCeti.isOpen_setOf_exists_smul_mem`): this uses no uniform radius around the noncompact
-  orbit.
+  saturation `G • W₀` of a small neighbourhood `W₀` of `y₀` (`IsOpen.smul_left`): this uses no
+  uniform radius around the noncompact orbit.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq`: Moser's
   argument along an orbit admitting an equivariant fibre-scaling homotopy.
-* `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_of_eval₂_eq_of_fiberScaling`: two equivariant
+* `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_of_eval₂_eq_of_homotopy`: two equivariant
   charts of such a model with the same symplectic data at `y₀` give equivariantly
   symplectomorphic neighbourhoods of the two image orbits.
 * `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul`: orbits of
@@ -89,7 +88,7 @@ public section
 noncomputable section
 
 open Function Set Manifold Filter TopologicalSpace
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Pointwise Topology
 
 namespace TauCeti.SmoothTwoForm
 
@@ -258,17 +257,23 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     ((S₀.isOpen.isOpenMap_subtypeVal NS hNS).mem_nhds ⟨x₀, hx₀NS (mem_singleton x₀), rfl⟩)
   -- Its saturation `W` is open, invariant, stable under the homotopy and inside the source of `Ψ`.
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
-  set W : Set Y := {y | ∃ g : G, g • y ∈ W₀}
-  have hWo : IsOpen W := isOpen_setOf_exists_smul_mem hW₀
-  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W := smul_mem_setOf_exists_smul_mem_iff g
+  set W : Set Y := (univ : Set G) • W₀
+  have hWo : IsOpen W := hW₀.smul_left
+  have hW (y : Y) : y ∈ W ↔ ∃ g : G, g • y ∈ W₀ :=
+    ⟨fun ⟨g, _, w, hw, hgw⟩ ↦ ⟨g⁻¹, by rwa [← hgw, inv_smul_smul]⟩,
+      fun ⟨g, hg⟩ ↦ ⟨g⁻¹, mem_univ _, g • y, hg, inv_smul_smul g y⟩⟩
+  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W := by
+    rw [hW, hW]
+    exact ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, by rwa [mul_smul]⟩,
+      fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, by rwa [smul_smul, inv_mul_cancel_right]⟩⟩
   have hWS (y : Y) (hy : y ∈ W) : y ∈ S₀ := by
-    obtain ⟨g, hg⟩ := hy
+    obtain ⟨g, hg⟩ := (hW y).1 hy
     obtain ⟨x, -, hx⟩ := hW₀N hg
     have h := hsrc g⁻¹ _ x.property
     rwa [hx, inv_smul_smul] at h
   have hWt (y : Y) (hy : y ∈ W) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : S t y ∈ W := by
-    obtain ⟨g, hg⟩ := hy
-    exact ⟨g, by rw [← hSG]; exact hW₀S _ hg t ht⟩
+    obtain ⟨g, hg⟩ := (hW y).1 hy
+    exact (hW _).2 ⟨g, by rw [← hSG]; exact hW₀S _ hg t ht⟩
   -- On the open subset `W'` of `S₀` corresponding to `W`, the path is nondegenerate. By the
   -- definition of `W'`, a point of `S₀` lies in `W'` exactly when the underlying point lies in `W`.
   set W' : Opens S₀ := ⟨Subtype.val ⁻¹' W, hWo.preimage continuous_subtypeVal⟩
@@ -277,7 +282,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     rw [hW', hW', hgS, hWG]
   have hnd' (x : S₀) (hx : x ∈ W') (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
       ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate := by
-    obtain ⟨g, hg⟩ := hx
+    obtain ⟨g, hg⟩ := (hW _).1 hx
     obtain ⟨x', hx', hxx'⟩ := hW₀N hg
     have h : x' = gS g x := Subtype.ext (by rw [hxx', hgS])
     exact (hndG g x s).1 (h ▸ hndNS x' hx' s hs)
@@ -303,7 +308,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   -- The points of the orbit of `y₀`, as points of `W'`, are fixed by the homotopy.
   have hxg (g : G) : gS g x₀ ∈ W' := by
     rw [hW', hgS]
-    exact (hWG g y₀).2 ⟨1, by rwa [one_smul]⟩
+    exact (hWG g y₀).2 ((hW y₀).2 ⟨1, by rwa [one_smul]⟩)
   have hβxg (g : G) : β.val ⟨gS g x₀, hxg g⟩ = 0 :=
     hβ0 _ fun t ↦ Subtype.ext (Subtype.ext (by rw [hSWv, hgS, hSG, hSy₀]))
   -- Moser's argument on the domain of the flow, in `W'`.
@@ -360,7 +365,7 @@ an equivariant fibre-scaling homotopy, as in
 `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq`, then the two
 images of the orbit have equivariantly symplectomorphic invariant neighbourhoods, by a map sending
 `Φ₁ y₀` to `Φ₂ y₀`. -/
-theorem exists_partialDiffeomorph_of_eval₂_eq_of_fiberScaling {σ₁ : SmoothTwoForm I₁ M₁}
+theorem exists_partialDiffeomorph_of_eval₂_eq_of_homotopy {σ₁ : SmoothTwoForm I₁ M₁}
     {σ₂ : SmoothTwoForm I₂ M₂} (hσ₁ : σ₁.IsClosed) (hσ₂ : σ₂.IsClosed)
     (hG₁ : ∀ g : G, mpullback I₁ I₁ (g • ·) σ₁.val = σ₁.val)
     (hG₂ : ∀ g : G, mpullback I₂ I₂ (g • ·) σ₂.val = σ₂.val)
@@ -496,7 +501,7 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
     rw [hΦ₁]
     exact BalancedProduct.contMDiff_liftRightTranslation hι₁
   -- Moser's argument along the orbit of `y₀`, by fibre scaling, compares the two tubes.
-  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ⟩ := exists_partialDiffeomorph_of_eval₂_eq_of_fiberScaling (I := I)
+  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ⟩ := exists_partialDiffeomorph_of_eval₂_eq_of_homotopy (I := I)
     hσ₁ hσ₂ hG₁ hG₂ Φ₁ Φ₂ hΦ₁s
     (fun g y ↦ by rw [hΦ₁]; exact BalancedProduct.liftRightTranslation_smul ι₁ g y)
     (fun g y ↦ by rw [hΦ₂]; exact BalancedProduct.liftRightTranslation_smul ι₂ g y)
