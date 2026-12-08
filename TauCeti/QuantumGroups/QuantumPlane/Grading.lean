@@ -50,7 +50,8 @@ def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmod
 @[simp]
 theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
     (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
-  rw [homogeneousBasis, Module.Basis.reindex_apply, Module.Basis.coe_span_apply]
+  unfold homogeneousBasis homogeneousSubmodule
+  rw [Module.Basis.reindex_apply, Module.Basis.coe_span_apply]
   exact basis_apply q (j : ℕ) (n - j)
 
 /-- Multiplication of homogeneous elements adds their total degrees. -/
@@ -100,14 +101,15 @@ private theorem homogeneousDecompose_comp_subtype (n : ℕ) :
       DirectSum.lof R ℕ (fun n => homogeneousSubmodule q n) n := by
   apply (homogeneousBasis q n).ext
   intro j
+  have hj : (j : ℕ) + (n - j) = n := Nat.add_sub_of_le (Nat.le_of_lt_succ j.isLt)
+  have hb : (homogeneousBasis q n j : QuantumPlane q) = basis q (j, n - j) :=
+    (coe_homogeneousBasis q n j).trans (basis_apply q (j : ℕ) (n - j)).symm
   rw [LinearMap.comp_apply]
   change homogeneousDecompose q (homogeneousBasis q n j : QuantumPlane q) =
     DirectSum.of (fun n => homogeneousSubmodule q n) n (homogeneousBasis q n j)
-  rw [coe_homogeneousBasis, ← basis_apply, homogeneousDecompose_basis]
-  have hj : (j : ℕ) + (n - j) = n := Nat.add_sub_of_le (Nat.le_of_lt_succ j.isLt)
-  simp only [hj, DirectSum.lof_eq_of]
+  rw [hb, homogeneousDecompose_basis, hj]
   congr 1
-  exact Subtype.ext ((basis_apply q (j : ℕ) (n - j)).trans (coe_homogeneousBasis q n j).symm)
+  exact Subtype.ext hb.symm
 
 private theorem homogeneousDecompose_leftInverse :
     (DirectSum.coeLinearMap (homogeneousSubmodule q)).comp (homogeneousDecompose q) =
