@@ -14,10 +14,10 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 
 For weights `w : ℕ → ℝ≥0∞` and `t ∈ [0, ∞]`, let `Φ(t) = ∑ w_k t^k`. The *tilted law*
 `TauCeti.Probability.tiltedLaw w t` is the measure on `ℕ` with mass `w_k t^k / Φ(t)` at `k`. When
-`0 < Φ(t) < ∞` it is a probability measure, an offspring law for Bienaymé–Galton–Watson (BGW)
-trees, and these laws are the offspring laws whose size-conditioned BGW trees are the simply
-generated trees of `w` (Janson, Lemmas 4.1 and 4.2); that identification needs simply generated
-laws and is not part of this file.
+`0 < Φ(t) < ∞` it is a probability measure and an offspring law for Bienaymé–Galton–Watson (BGW)
+trees. If additionally `0 < t < ∞`, then for sizes with positive conditioning probability its
+size-conditioned BGW trees are the simply generated trees of `w` (Janson, Lemmas 4.1 and 4.2);
+that identification needs simply generated laws and is not part of this file.
 
 ## Main definitions
 
