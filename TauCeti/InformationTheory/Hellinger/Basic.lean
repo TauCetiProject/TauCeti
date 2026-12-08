@@ -146,7 +146,7 @@ theorem hellingerAffinity_le_add_div_two (P Q : Measure X) [IsFiniteMeasure P]
       ≤ ∫ x, ((P.rnDeriv (P + Q) x).toReal + (Q.rnDeriv (P + Q) x).toReal) / 2 ∂(P + Q) :=
         integral_mono (Measure.integrable_sqrt_toReal_rnDeriv_mul P Q _)
           ((Measure.integrable_toReal_rnDeriv.add Measure.integrable_toReal_rnDeriv).div_const 2)
-          fun _ ↦ Real.sqrt_mul_le_half_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+          fun _ ↦ Real.sqrt_mul_le_half_add (by positivity)
     _ = (P.real univ + Q.real univ) / 2 := by
         rw [integral_div, integral_add Measure.integrable_toReal_rnDeriv
           Measure.integrable_toReal_rnDeriv, Measure.integral_toReal_rnDeriv hP,
