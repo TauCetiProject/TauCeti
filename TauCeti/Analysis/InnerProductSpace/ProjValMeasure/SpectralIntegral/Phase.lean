@@ -67,8 +67,8 @@ private theorem spectralIntegral_norm_mul_phase (P : ProjValMeasure X H)
       ((fun x => (‖f x‖ : ℂ)) * (BoundedBorelFunction.phase hf : X → ℂ))
       ((Complex.measurable_ofReal.comp hf.norm).mul
         (BoundedBorelFunction.phase hf).measurable) = P.spectralIntegral f hf := by
-simpa only [mul_comm (BoundedBorelFunction.phase hf : X → ℂ)
-  (fun x => (‖f x‖ : ℂ))] using spectralIntegral_phase_mul_norm P hf
+  simpa only [mul_comm (BoundedBorelFunction.phase hf : X → ℂ)
+    (fun x => (‖f x‖ : ℂ))] using spectralIntegral_phase_mul_norm P hf
 
 /-- The natural domain of modulus after bounded phase is the original full domain. -/
 theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure X H)
@@ -147,10 +147,10 @@ theorem integral_phase_mul_star_integral_phase (P : ProjValMeasure X H)
     P.integral (BoundedBorelFunction.phase hf) *
       star (P.integral (BoundedBorelFunction.phase hf)) =
       P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl := by
-have h := ((Commute.all (BoundedBorelFunction.phase hf)
-  (star (BoundedBorelFunction.phase hf))).map P.integral).eq
-rw [map_star] at h
-exact h.trans (P.star_integral_phase_mul_integral_phase hf)
+  have h := ((Commute.all (BoundedBorelFunction.phase hf)
+    (star (BoundedBorelFunction.phase hf))).map P.integral).eq
+  rw [map_star] at h
+  exact h.trans (P.star_integral_phase_mul_integral_phase hf)
 
 /-- The bounded phase integral is a partial isometry. -/
 theorem isPartialIsometry_integral_phase (P : ProjValMeasure X H)

@@ -25,20 +25,26 @@ variable {X : Type*} [MeasurableSpace X]
 /-- The bounded phase of a measurable function, with value zero at its zeros. -/
 def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
   ofFunction (fun x => NormedSpace.normalize (f x))
-    (by simpa only [Complex.normalize_eq_div_norm] using
-      hf.div (Complex.measurable_ofReal.comp hf.norm))
+    (by
+      have heq : (fun x => NormedSpace.normalize (f x)) =
+          (fun x => f x / (‖f x‖ : ℂ)) :=
+        funext fun x => Complex.normalize_eq_div_norm (f x)
+      rw [heq]
+      exact hf.div (Complex.measurable_ofReal.comp hf.norm))
     ⟨1, zero_le_one, fun x => by
       rw [Complex.normalize_eq_div_norm, Complex.norm_div_ofReal_norm]
       split <;> norm_num⟩
 
 /-- Coercing the phase constructor gives the original normalization function. -/
 @[simp] theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
-    ⇑(phase hf) = fun x => NormedSpace.normalize (f x) := rfl
+    ⇑(phase hf) = fun x => NormedSpace.normalize (f x) := by
+  funext x
+  simp only [phase, ofFunction_apply]
 
 /-- The phase is the quotient by the modulus, including the zero value at zero. -/
 @[simp] theorem phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     phase hf x = f x / (‖f x‖ : ℂ) := by
-  exact Complex.normalize_eq_div_norm (f x)
+  simpa only [coe_phase] using Complex.normalize_eq_div_norm (f x)
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
 @[simp] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
@@ -56,16 +62,17 @@ theorem norm_phase_le_one {f : X → ℂ} (hf : Measurable f) : ‖phase hf‖ �
 /-- Multiplying the phase by the complex-valued modulus recovers the function. -/
 theorem phase_mul_norm {f : X → ℂ} (hf : Measurable f) :
     (phase hf : X → ℂ) * (fun x => (‖f x‖ : ℂ)) = f := by
-funext x
-simpa only [Pi.mul_apply, Complex.real_smul, mul_comm] using
-  NormedSpace.norm_smul_normalize (f x)
+  rw [coe_phase]
+  funext x
+  simpa only [Pi.mul_apply, Complex.real_smul, mul_comm] using
+    NormedSpace.norm_smul_normalize (f x)
 
 /-- The adjoint square of the phase is the indicator of the nonzero set. -/
 theorem star_phase_mul_phase {f : X → ℂ} (hf : Measurable f) :
     star (phase hf) * phase hf =
       indicator {x | f x = 0}ᶜ (hf (measurableSet_singleton 0)).compl 1 := by
-ext x
-rw [_root_.mul_apply, star_apply, indicator_apply, Complex.star_def, Complex.conj_mul']
-by_cases hx : f x = 0 <;> simp [norm_phase_apply, hx]
+  ext x
+  rw [_root_.mul_apply, star_apply, indicator_apply, Complex.star_def, Complex.conj_mul']
+  by_cases hx : f x = 0 <;> simp [norm_phase_apply, hx]
 
 end TauCeti.BoundedBorelFunction
