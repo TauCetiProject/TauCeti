@@ -53,8 +53,9 @@ coroots is decided by computation.
   (`TauCeti.PGSp6.exists_eq_sum_nsmul_simpleCoroot`).
   `TauCeti.PGSp6.image_corootReflection_erase_simpleCoroot` says that a simple reflection
   permutes the positive coroots other than its own, which it negates.
-* `TauCeti.PGSp6.rootHyperplanes`: the nine root hyperplanes (`TauCeti.PGSp6.mem_rootHyperplanes`),
-  permuted by every simple reflection (`TauCeti.PGSp6.image_map_simpleReflection_rootHyperplanes`).
+* `TauCeti.PGSp6.rootHyperplanes`: the root hyperplanes of the nine positive coroots
+  (`TauCeti.PGSp6.mem_rootHyperplanes`), permuted by every simple reflection
+  (`TauCeti.PGSp6.image_map_simpleReflection_rootHyperplanes`).
 * `TauCeti.PGSp6.forall_pos_pairing_positiveCoroots_iff`: strict positivity on all positive
   coroots is equivalent to `s₁ > s₂ > |s₃|`.
 
@@ -170,6 +171,12 @@ theorem simpleReflection_symm (j : Fin 3) :
     (simpleReflection (R := R) j).symm = simpleReflection j :=
   Module.reflection_symm _
 
+/-- A simple reflection negates its own simple root. -/
+@[simp]
+theorem simpleReflection_simpleRoot (j : Fin 3) :
+    simpleReflection j (fun i ↦ (simpleRoot j i : R)) = -fun i ↦ (simpleRoot j i : R) :=
+  Module.reflection_apply_self _
+
 /-! ### The invariant quadratic form -/
 
 /-- The quadratic form `∑ sᵢ² + (∑ sᵢ)²` on characters. -/
@@ -181,8 +188,10 @@ theorem invariantForm_apply (s : Fin 3 → R) :
     invariantForm s = s 0 ^ 2 + s 1 ^ 2 + s 2 ^ 2 + (s 0 + s 1 + s 2) ^ 2 := by
   simp [invariantForm, dotProduct, Fin.sum_univ_three]; ring
 
-/-- The polar form of `invariantForm` against a simple root is a multiple of the simple coroot,
-so each simple reflection is the orthogonal reflection in its simple root. -/
+/-- The polar form of `invariantForm` against a simple root is a multiple of the simple coroot.
+When `2` is not a zero divisor in `R`, this makes each simple reflection the orthogonal
+reflection in its simple root; that every simple reflection preserves the form holds over any `R`
+(`invariantForm_simpleReflection`). -/
 theorem polar_invariantForm_simpleRoot (j : Fin 3) (s : Fin 3 → R) :
     QuadraticMap.polar invariantForm (fun i ↦ (simpleRoot j i : R)) s =
       invariantForm (fun i ↦ (simpleRoot j i : R)) * pairing (simpleCoroot j) s := by
@@ -220,6 +229,18 @@ theorem corootReflection_one_apply (c : Fin 3 → ℤ) :
 theorem corootReflection_two_apply (c : Fin 3 → ℤ) :
     corootReflection 2 c = ![c 0, c 0 - c 2, c 0 - c 1] := by
   ext i; fin_cases i <;> simp [corootReflection_apply, dotProduct, Fin.sum_univ_three] <;> ring
+
+@[simp]
+theorem corootReflection_corootReflection (j : Fin 3) (c : Fin 3 → ℤ) :
+    corootReflection j (corootReflection j c) = c :=
+  Module.involutive_reflection _ c
+
+theorem involutive_corootReflection (j : Fin 3) : Function.Involutive (corootReflection j) :=
+  corootReflection_corootReflection j
+
+@[simp]
+theorem corootReflection_symm (j : Fin 3) : (corootReflection j).symm = corootReflection j :=
+  Module.reflection_symm _
 
 @[simp]
 theorem corootReflection_simpleCoroot (j : Fin 3) :
@@ -304,8 +325,8 @@ theorem map_simpleReflection_rootHyperplane (j : Fin 3) (c : Fin 3 → ℤ) :
   rw [Submodule.mem_map_equiv, simpleReflection_symm, mem_rootHyperplane, mem_rootHyperplane,
     pairing_corootReflection]
 
-/-- The nine root hyperplanes `sᵢ - sⱼ = 0` and `sᵢ + sⱼ = 0` for `i < j`, and
-`sᵢ + ∑ⱼ sⱼ = 0`. -/
+/-- The root hyperplanes of the nine positive coroots: `sᵢ - sⱼ = 0` and `sᵢ + sⱼ = 0` for
+`i < j`, and `sᵢ + ∑ⱼ sⱼ = 0`. Over a ring of characteristic `2` some of them coincide. -/
 def rootHyperplanes : Set (Submodule R (Fin 3 → R)) :=
   rootHyperplane '' positiveCoroots
 
@@ -314,7 +335,7 @@ theorem mem_rootHyperplanes {H : Submodule R (Fin 3 → R)} :
     H ∈ rootHyperplanes ↔ ∃ c ∈ positiveCoroots, rootHyperplane c = H :=
   Iff.rfl
 
-/-- Every simple reflection permutes the nine root hyperplanes. -/
+/-- Every simple reflection permutes the root hyperplanes of the nine positive coroots. -/
 theorem image_map_simpleReflection_rootHyperplanes (j : Fin 3) :
     (·.map (simpleReflection (R := R) j).toLinearMap) '' rootHyperplanes = rootHyperplanes := by
   have key : ∀ c ∈ positiveCoroots,
