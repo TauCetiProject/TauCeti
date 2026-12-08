@@ -181,14 +181,16 @@ noncomputable def coprimeMoebiusTerm (q d : ℕ) : ℝ :=
 
 /-- At an index coprime to the modulus, the term is the Möbius coefficient divided by its
 square. -/
-@[simp] theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.Coprime q) :
+@[simp] theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.gcd q = 1) :
     coprimeMoebiusTerm q d = (μ d : ℝ) * (1 / (d : ℝ) ^ 2) := by
-  rw [coprimeMoebiusTerm, ite_eq_left h]
+  unfold coprimeMoebiusTerm
+  exact ite_eq_left h
 
 /-- At an index sharing a factor with the modulus, the term is zero. -/
 @[simp] theorem coprimeMoebiusTerm_of_not_coprime {q d : ℕ} (h : ¬d.Coprime q) :
     coprimeMoebiusTerm q d = 0 := by
-  rw [coprimeMoebiusTerm, ite_eq_right h]
+  unfold coprimeMoebiusTerm
+  exact ite_eq_right h
 
 /-- The coprime Möbius term at index zero vanishes for every modulus. -/
 @[simp] theorem coprimeMoebiusTerm_zero_right (q : ℕ) : coprimeMoebiusTerm q 0 = 0 := by
@@ -198,7 +200,7 @@ square. -/
   · exact coprimeMoebiusTerm_of_not_coprime h
 
 /-- The coprime Möbius term at index one is one for every modulus. -/
-@[simp] theorem coprimeMoebiusTerm_one_right (q : ℕ) : coprimeMoebiusTerm q 1 = 1 := by
+@[simp high] theorem coprimeMoebiusTerm_one_right (q : ℕ) : coprimeMoebiusTerm q 1 = 1 := by
   rw [coprimeMoebiusTerm_of_coprime (Nat.coprime_one_left q)]
   simp
 
