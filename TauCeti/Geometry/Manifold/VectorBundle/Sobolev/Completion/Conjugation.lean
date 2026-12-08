@@ -52,10 +52,9 @@ and whose basis `(b_k)` of the model fibre is real, `conj (b_k) = b_k`.
   elliptic operator as a real Fredholm operator between real Sobolev spaces, on which orientations
   of real determinant lines are defined and transported.
 
-This is the analytic setting in which Taubes's complex orientation of the complex-linear deformation
-operator `δ_ω` of an almost Kähler four-manifold is transported along the elliptic path `δ_t` to
-the Atiyah–Hitchin–Singer operator `δ₀` (`TauCeti.SeibergWitten.deformationHomotopySection`,
-`TauCeti.detLineOrientationTransport`).
+Real Fredholm operators between these real Sobolev spaces are the input for transporting
+orientations of real determinant lines along continuous paths of Fredholm operators
+(`TauCeti.detLineOrientationTransport`).
 
 ## Main definitions
 
@@ -81,77 +80,6 @@ noncomputable section
 open Bundle Set TauCeti OpenPartialHomeomorph ContMDiffSection
 open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace ComplexConjugate
   TensorProduct
-
-/-! ### Coordinates of conjugate vectors -/
-
-namespace Bundle.Trivialization
-
-variable {B : Type*} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type*} [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
-  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
-  [VectorBundle ℝ F E] [∀ x, TopologicalSpace (ℂ ⊗[ℝ] E x)] [∀ x, IsComplexificationTopology (E x)]
-  (t : Trivialization F (π F E)) [MemTrivializationAtlas t]
-
-/-- **Complexified frames read conjugation as conjugation of the model fibre.** In the frame
-`t.complexification`, the coordinates of `conj w` are the conjugates of those of `w`. -/
-theorem continuousLinearMapAt_complexification_tmulConj (x : B) (w : ℂ ⊗[ℝ] E x) :
-    t.complexification.continuousLinearMapAt ℂ x (tmulConj (E x) w) =
-      Complexification.conj F (t.complexification.continuousLinearMapAt ℂ x w) := by
-  by_cases hx : x ∈ t.baseSet
-  · rw [continuousLinearMapAt_complexification t ℂ hx,
-      continuousLinearMapAt_complexification t ℂ hx]
-    ext <;> simp
-  · have hx' : x ∉ t.complexification.baseSet := by simpa using hx
-    simp [continuousLinearMapAt_apply, linearMapAt_def_of_notMem _ hx']
-
-end Bundle.Trivialization
-
-namespace Module.Basis
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {κ : Type*} [Finite κ]
-  {b : Module.Basis κ ℂ (Complexification F)}
-
-/-- **A real basis reads conjugation as conjugation of coordinates.** If every vector of a basis
-of the complexification is real, `conj (b_k) = b_k`, then the coordinates of `conj z` are the
-conjugates of those of `z`. -/
-@[simp]
-theorem repr_conj_apply (hb : ∀ k, Complexification.conj F (b k) = b k) (z : Complexification F)
-    (k : κ) : b.repr (Complexification.conj F z) k = conj (b.repr z k) := by
-  have := Fintype.ofFinite κ
-  conv_lhs => rw [← b.sum_repr z]
-  rw [map_sum]
-  simp_rw [map_smulₛₗ, hb]
-  rw [b.repr_sum_self]
-
-end Module.Basis
-
-/-! ### Conjugation of sections commutes with complexified operators -/
-
-namespace ContMDiffSection
-
-variable {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
-  {I : ModelWithCorners ℝ EM HM} [TopologicalSpace M] [ChartedSpace HM M] {r r' : ℕ∞ω}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {W : M → Type*}
-  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [FiberBundle G W] [VectorBundle ℝ G W]
-  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)]
-
-/-- **Complexified operators commute with conjugation**: the complexification of a real operator
-`D` applies `D` to the real and imaginary parts, and conjugation negates the imaginary part. -/
-theorem complexifyLinearMap_conjEquiv (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
-    (σ : Cₛ^r⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
-    complexifyLinearMap D (conjEquiv I F r V σ) =
-      conjEquiv I G r' W (complexifyLinearMap D σ) := by
-  apply (complexificationEquivProd I G r' W).injective
-  simp
-
-end ContMDiffSection
 
 namespace TauCeti
 
@@ -180,6 +108,7 @@ theorem sectionChartPiConj_apply (s : ℝ) (x : PiLp 2 (fun _ : ι × κ ↦ H^{
         (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (x ik) := by
   simp [sectionChartPiConj]
 
+@[simp]
 theorem sectionChartPiConj_sectionChartPiConj (s : ℝ)
     (x : PiLp 2 (fun _ : ι × κ ↦ H^{s}(CoordinateSpace n))) :
     sectionChartPiConj n ι κ s (sectionChartPiConj n ι κ s x) = x := by
@@ -204,7 +133,7 @@ variable [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   (t : ι → Trivialization F (π F E)) [∀ i, MemTrivializationAtlas (t i)]
   (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
   (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).complexification.baseSet)
-  (b : Module.Basis κ ℂ (Complexification F)) [Finite κ]
+  (b : Module.Basis κ ℂ (Complexification F))
 
 local notation "Γℂ" =>
   Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯
@@ -274,10 +203,17 @@ theorem sectionChartSobolevConj_toSectionChartSobolevSpace
     rw [coe_sectionChartSobolevConj_apply, LinearMap.coe_toRangeClosure,
       LinearMap.coe_toRangeClosure, sectionChartReading_conjEquiv he ψ t ρ hρ b hb]
 
+@[simp]
+theorem sectionChartSobolevConj_sectionChartSobolevConj
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (s : ℝ)
+    (x : sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) :
+    sectionChartSobolevConj he ψ t ρ hρ b hb s (sectionChartSobolevConj he ψ t ρ hρ b hb s x) = x :=
+  Subtype.ext (sectionChartPiConj_sectionChartPiConj s x.val)
+
 /-- Conjugation on `H^s(M; ℂ ⊗ E)` is an involution. -/
 theorem sectionChartSobolevConj_involutive (hb : ∀ k, Complexification.conj F (b k) = b k)
     (s : ℝ) : Function.Involutive (sectionChartSobolevConj he ψ t ρ hρ b hb s) :=
-  fun x ↦ Subtype.ext (sectionChartPiConj_sectionChartPiConj s x.val)
+  sectionChartSobolevConj_sectionChartSobolevConj he ψ t ρ hρ b hb s
 
 /-! ### Real Sobolev spaces -/
 
