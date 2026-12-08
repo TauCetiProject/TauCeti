@@ -109,7 +109,7 @@ private theorem contMDiffWithinAt_complexLinearPart_of_coord {b₀ b : B} {s : S
 
 omit [FiniteDimensional ℝ F] in
 /-- If `J` is `C^n` within `s` at `b₀`, then so is the correction `J.complexLinearPart b₀`. -/
-private theorem contMDiffWithinAt_complexLinearPart_self {b₀ : B} {s : Set B}
+theorem contMDiffWithinAt_complexLinearPart_self {b₀ : B} {s : Set B}
     (hJ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) s b₀) :
     ContMDiffWithinAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) s b₀ := by
