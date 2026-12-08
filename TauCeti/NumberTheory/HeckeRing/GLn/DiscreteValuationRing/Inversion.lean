@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 
@@ -31,15 +32,26 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
   how the slash operators of the inverse elements are expressed through the operators
   `T^{(j)}`; at a split place `v = w w^c` of a unitary group the operators at `w^c` are of this
   form.
+* **The Hecke involution.** Inversion `g ↦ g⁻¹` is an anti-involution of the Hecke datum
+  (`HeckeRing.GLn.inverseAntiInvolutionIntegralGL`), so `ι = [K g K] ↦ [K g⁻¹ K]` is an
+  anti-automorphism of `H` (`HeckeAntiInvolution.heckeLinearEquiv`), and the inversion formula
+  computes it on the generators: `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`. This is the involution
+  through which a maximal ideal of a spherical Hecke algebra has a dual ideal.
 
 ## Main definitions
 
 * `HeckeRing.GLn.scalarCosetUnit R S π n`: the unit `[K π K]` of the local Hecke ring.
+* `HeckeRing.GLn.inverseAntiInvolutionIntegralGL R K n`: inversion as an anti-involution of the
+  Hecke datum `(GL_n(K), GL_n(R))`.
 
 ## Main results
 
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
+* `HeckeRing.GLn.heckeLinearEquiv_inverseAntiInvolutionIntegralGL_single_minusculeCoset`:
+  `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`, and
+  `HeckeRing.GLn.heckeLinearEquiv_inverseAntiInvolutionIntegralGL_val_scalarCosetUnit`:
+  `ι(T^{(n)}) = (T^{(n)})⁻¹`.
 
 ## References
 
@@ -159,5 +171,54 @@ theorem single_inv_minusculeDiag_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
     ← val_scalarCosetUnit, Units.inv_mul, _root_.one_mul]
 
 end Units
+
+section Involution
+
+/-- Inversion `g ↦ g⁻¹` as an anti-involution of the Hecke datum `(GL_n(K), GL_n(R))`. The
+anti-automorphism of the local Hecke ring it induces
+(`HeckeAntiInvolution.heckeLinearEquiv`) is the involution `[K g K] ↦ [K g⁻¹ K]`. -/
+noncomputable def inverseAntiInvolutionIntegralGL (R K : Type*) [CommRing R] [Field K]
+    [Algebra R K] (n : ℕ) :
+    HeckeAntiInvolution (⊤ : Submonoid (GL (Fin n) K)) (integralGL R K (Fin n)) :=
+  HeckeAntiInvolution.ofAmbient (MulEquiv.inv' (GL (Fin n) K)).toMonoidHom (fun g ↦ inv_inv g)
+    (fun _ hg ↦ inv_mem hg) (fun _ _ ↦ Submonoid.mem_top _)
+
+/-- The anti-involution acts as inversion. -/
+@[simp]
+theorem inverseAntiInvolutionIntegralGL_bar {x : GL (Fin n) K}
+    (hx : x ∈ (⊤ : Submonoid (GL (Fin n) K))) :
+    (inverseAntiInvolutionIntegralGL R K n).bar x hx = x⁻¹ :=
+  HeckeAntiInvolution.ofAmbient_bar _ _ _ _ x hx
+
+variable [IsFractionRing R K] [Ring.HasFiniteQuotients R] (S : Type*)
+
+/-- Inversion sends `T^{(j)} = [K η_j K]` to `[K η_j⁻¹ K]`. -/
+theorem inverseAntiInvolutionIntegralGL_onHeckeCoset_minusculeCoset (π : Kˣ) (j : ℕ) :
+    (inverseAntiInvolutionIntegralGL R K n).onHeckeCoset (minusculeCoset R π n j) =
+      HeckeCoset.mk _ _ ⟨(minusculeDiag π n j)⁻¹, Submonoid.mem_top _⟩ := by
+  rw [minusculeCoset_def, HeckeAntiInvolution.onHeckeCoset_mk]
+  exact HeckeCoset.mk_congr_val (inverseAntiInvolutionIntegralGL_bar _)
+
+/-- **The Hecke involution on the operators `T^{(j)}`**: the involution
+`ι = [K g K] ↦ [K g⁻¹ K]` of the local Hecke ring sends `T^{(j)}` to `(T^{(n)})⁻¹ T^{(n - j)}`
+for `0 ≤ j ≤ n`, over any coefficient semiring. -/
+theorem heckeLinearEquiv_inverseAntiInvolutionIntegralGL_single_minusculeCoset [Semiring S]
+    (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
+    (inverseAntiInvolutionIntegralGL R K n).heckeLinearEquiv S
+        (single S (minusculeCoset R π n j) 1) =
+      ↑(scalarCosetUnit R S π n)⁻¹ * single S (minusculeCoset R π n (n - j)) 1 := by
+  rw [HeckeAntiInvolution.heckeLinearEquiv_single,
+    inverseAntiInvolutionIntegralGL_onHeckeCoset_minusculeCoset,
+    single_inv_minusculeDiag_eq S π hj]
+
+/-- The Hecke involution inverts the central operator: `ι(T^{(n)}) = (T^{(n)})⁻¹`. -/
+theorem heckeLinearEquiv_inverseAntiInvolutionIntegralGL_val_scalarCosetUnit [Semiring S]
+    (π : Kˣ) :
+    (inverseAntiInvolutionIntegralGL R K n).heckeLinearEquiv S (scalarCosetUnit R S π n) =
+      ↑(scalarCosetUnit R S π n)⁻¹ := by
+  rw [val_scalarCosetUnit, heckeLinearEquiv_inverseAntiInvolutionIntegralGL_single_minusculeCoset
+    S π le_rfl, Nat.sub_self, minusculeCoset_zero, ← one_def, _root_.mul_one]
+
+end Involution
 
 end HeckeRing.GLn
