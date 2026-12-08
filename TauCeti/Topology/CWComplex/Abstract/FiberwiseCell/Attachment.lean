@@ -418,8 +418,7 @@ theorem exists_homotopyRel_fiberwiseCellComparison_comp_id :
   have h₁ (t y) : (F₁ (t, y)).1 = y.1 := by
     simp [F₁, hH, hΨ'P, hg₀P]
   have h₂ (t y) : (F₂ (t, y)).1 = y.1 := by
-    rw [ContinuousMap.HomotopyRel.compContinuousMap_apply, ContinuousMap.HomotopyRel.mono_apply,
-      ContinuousMap.HomotopyRel.precomp_apply, fst_fiberwiseCellComparison, hH'', hg₀P]
+    simpa [F₂, hH'', hg₀P] using fst_fiberwiseCellComparison α₀ χ₀ hχ₀ (H'' (t, g₀ y))
   exact ⟨F₁.trans (F₂.trans G₀'), ContinuousMap.Homotopy.trans_apply_mem
     (S := fun y : P × Y ↦ Prod.fst ⁻¹' {y.1}) h₁ (ContinuousMap.Homotopy.trans_apply_mem h₂ hG₀')⟩
 
