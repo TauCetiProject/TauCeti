@@ -303,4 +303,11 @@ theorem rangeClosureCongr_symm_toRangeClosure {R' : D →ₗ[𝕜] H'}
   rw [rangeClosureCongr, LinearEquiv.extend_symm_eq, LinearEquiv.refl_symm,
     LinearEquiv.refl_apply]
 
+/-- The isomorphism from the range closure of `R` to itself is the identity. -/
+@[simp]
+theorem rangeClosureCongr_self (h : ∃ C, ∀ u, ‖R u‖ ≤ C * ‖R u‖)
+    (h' : ∃ C, ∀ u, ‖R u‖ ≤ C * ‖R u‖) :
+    R.rangeClosureCongr R h h' = ContinuousLinearEquiv.refl 𝕜 _ :=
+  ContinuousLinearEquiv.coe_injective (rangeClosure_ext _ fun u ↦ by simp)
+
 end LinearMap
