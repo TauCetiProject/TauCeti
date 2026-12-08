@@ -211,6 +211,13 @@ def cechCohomologyRestrict :
   TopCat.Hom.cechCohomologyPullback W.inclusion' n
     (Functor.whiskerRight (NatTrans.op W.isOpenEmbedding.isOpenMap.adjunction.counit) P)
 
+/-- Restriction to an open subspace is pullback along its inclusion, for the counit of the
+adjunction between images and inverse images of opens. -/
+theorem cechCohomologyRestrict_eq :
+    cechCohomologyRestrict W n P = TopCat.Hom.cechCohomologyPullback W.inclusion' n
+      (Functor.whiskerRight (NatTrans.op W.isOpenEmbedding.isOpenMap.adjunction.counit) P) :=
+  (rfl)
+
 /-- Restriction on cover-colimit cohomology agrees with fixed-cover restriction along
 every small cover. In particular it is independent of refinement functions. -/
 @[reassoc (attr := simp)]
