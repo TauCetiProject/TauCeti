@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.WithZero
 public import TauCeti.Algebra.MonoidAlgebra.ZeroSumFree
 import TauCeti.Data.Nat.Cast.ZeroSumFree
-import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # The universal coefficient semifield
