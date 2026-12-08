@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 public import TauCeti.Analysis.Normed.Module.InfDist
 public import TauCeti.Geometry.Symplectic.Lagrangian.NormalPrimitive.Basic
 
+import TauCeti.Topology.Algebra.Module.BilinearForm
+
 /-!
 # The normal primitive of a totally real subspace for a varying almost complex structure
 
@@ -41,8 +43,8 @@ only near `L`:
   (`Submodule.IsTopCompl.normalPrimitive_apply_of_mem_right`).
 * **The distance bound.** `‖β_x‖ ≤ ‖G(P x)‖ ‖J(P x)‖ ‖P‖² ‖x - P x‖`
   (`Submodule.IsTopCompl.norm_normalPrimitive_le`), and `‖x - P x‖` is at most a constant times
-  the distance from `x` to `L`
-  (`Submodule.IsTopCompl.norm_projectionL_symm_apply_le_mul_infDist`, in
+  the distance from `x` to `L`, since the projection `x ↦ x - P x` vanishes on `L`
+  (`ContinuousLinearMap.norm_apply_le_mul_infDist_of_le_ker`, in
   `TauCeti.Analysis.Normed.Module.InfDist`).
   So if `J` and `G` are continuous on a compact set `K`, then `‖β_x‖ ≤ C dist(x, L)` whenever
   `P x ∈ K` (`Submodule.IsTopCompl.exists_forall_norm_normalPrimitive_le_mul_infDist`).
@@ -50,17 +52,18 @@ only near `L`:
   derivative survives: `dβ_y(v)(ζ) = G(y)(P (J(y) (v - P v)), P ζ)`
   (`Submodule.IsTopCompl.fderiv_normalPrimitive_apply_of_mem`), and the exterior derivative is
   `dβ_y(v, w) = G(y)(P (J(y) (v - P v)), P w) - G(y)(P (J(y) (w - P w)), P v)`
-  (`Submodule.IsTopCompl.extDeriv_normalPrimitive_of_mem`).
+  (`Submodule.IsTopCompl.extDeriv_normalPrimitiveForm_of_mem`).
 * **Taming along `L`.** If `J(y)` maps `L` into `F` and `F` into `L`, `J(y)² = -1`, and `G(y)` is
   positive definite on `L`, then
   `dβ_y(v, J(y) v) = G(y)(J(y) ν, J(y) ν) + G(y)(P v, P v) > 0` for `v ≠ 0`, with `ν = v - P v`
-  (`Submodule.IsTopCompl.extDeriv_normalPrimitive_apply_self_of_mem`,
-  `Submodule.IsTopCompl.extDeriv_normalPrimitive_pos_of_mem`).
+  (`Submodule.IsTopCompl.extDeriv_normalPrimitiveForm_apply_self_of_mem`,
+  `Submodule.IsTopCompl.extDeriv_normalPrimitiveForm_pos_of_mem`).
 * **Taming near a compact core.** In finite dimension, if `J` and `G` are `C¹` near a compact
   subset `K` of `L` on which these conditions hold, then `dβ` tames `J` on a uniform
   neighbourhood of `K`: there is `δ > 0` with `dβ_x(v, J(x) v) > 0` for `v ≠ 0` whenever `x` lies
-  within `δ` of `K` (`Submodule.IsTopCompl.exists_pos_forall_extDeriv_normalPrimitive_pos`). The
-  proof is continuity of `dβ` and `J` and compactness of `K` times the unit sphere.
+  within `δ` of `K` (`Submodule.IsTopCompl.exists_pos_forall_extDeriv_normalPrimitiveForm_pos`).
+  The proof is continuity of `dβ` and `J`, openness of the taming condition and compactness of
+  `K`.
 
 In the model `L = ℝ ⊆ ℂ = V`, `F = i ℝ`, `J = i` and `G` the Euclidean product, `β = -y dx`,
 `dβ = dx ∧ dy` and `|β| = |y|` is the distance to `L`.
@@ -150,13 +153,14 @@ theorem exists_forall_norm_normalPrimitive_le_mul_infDist {K : Set V} (hK : IsCo
         mul_le_mul (hCG _ hx) (hCJ _ hx) (norm_nonneg _) hG0
       rw [hQ]
       exact mul_le_mul (mul_le_mul_of_nonneg_right hGJ (by positivity))
-        (h.norm_projectionL_symm_apply_le_mul_infDist x) (norm_nonneg _)
+        ((F.projectionL L h.symm).norm_apply_le_mul_infDist_of_le_ker (ker_projectionL h.symm).ge x)
+        (norm_nonneg _)
         (mul_nonneg (mul_nonneg hG0 ((norm_nonneg _).trans (hCJ _ hx))) (by positivity))
     _ = _ := by ring
 
 variable {J G}
 
-/-- The normal primitive is `C¹` wherever `J` and `G` are `C¹` at the foot `P x`. -/
+/-- The normal primitive is `C^n` on `P⁻¹ W` when `J` and `G` are `C^n` on `W`. -/
 theorem contDiffOn_normalPrimitive {W : Set V} {n : WithTop ℕ∞} (hJ : ContDiffOn ℝ n J W)
     (hG : ContDiffOn ℝ n G W) :
     ContDiffOn ℝ n (h.normalPrimitive J G) (L.projectionL F h ⁻¹' W) := by
@@ -200,7 +204,9 @@ theorem fderiv_normalPrimitive_apply_of_mem {y : V} (hy : y ∈ L) (hJ : Differe
   have hb := P.hasFDerivAt.comp y (hJP.clm_apply ((hasFDerivAt_id y).sub P.hasFDerivAt))
   have hβ : HasFDerivAt (h.normalPrimitive J G) _ y :=
     (hGP.clm_apply hb).clm_comp (hasFDerivAt_const P y)
-  have hPy' : L.projection F h.isCompl y = y := hPy
+  have hPy' : L.projection F h.isCompl y = y := by
+    rw [← coe_projectionL h]
+    exact hPy
   rw [hβ.fderiv]
   simp [P, hPy']
 
@@ -251,9 +257,7 @@ theorem extDeriv_normalPrimitiveForm_apply_self_of_mem {y : V} (hy : y ∈ L)
   set P := L.projectionL F h with hP
   -- `v = a + ν` with `a = P v ∈ L` and `ν = v - P v ∈ F`, and `J(y)` swaps the two summands.
   have ha : P v ∈ L := projectionL_apply_mem h v
-  have hν : v - P v ∈ F := by
-    rw [← projectionL_eq_self_sub_projectionL h v]
-    exact projectionL_apply_mem h.symm v
+  have hν : v - P v ∈ F := sub_projection_mem h.isCompl v
   have hPJa : P (J y (P v)) = 0 := projectionL_apply_eq_zero_of_mem_right h (hJL _ ha)
   have hPJν : P (J y (v - P v)) = J y (v - P v) := (projectionL_eq_self_iff h _).2 (hJF _ hν)
   have hPJv : P (J y v) = J y (v - P v) := by
@@ -262,8 +266,8 @@ theorem extDeriv_normalPrimitiveForm_apply_self_of_mem {y : V} (hy : y ∈ L)
   have hJv : J y v - P (J y v) = J y (P v) := by
     rw [hPJv, ← map_sub, sub_sub_cancel]
   have hPPv : P (P v) = P v := (projectionL_eq_self_iff h _).2 ha
-  rw [h.extDeriv_normalPrimitiveForm_of_mem hy hJ hG, ← hP, hJv, hPJν, hPJv, hJJ, map_neg, hPPv,
-    map_neg, neg_apply, sub_neg_eq_add]
+  rw [h.extDeriv_normalPrimitiveForm_of_mem hy hJ hG, ← hP, hJv, hPJν]
+  simp [hPJv, hJJ, hPPv]
 
 /-- **`dβ` tames `J` along `L`.** At `y ∈ L`, if `J(y)` maps `L` into `F` and `F` into `L`,
 squares to `-1`, and `G(y)` is positive definite on `L`, then `dβ_y(v, J(y) v) > 0` for `v ≠ 0`. -/
@@ -277,9 +281,7 @@ theorem extDeriv_normalPrimitiveForm_pos_of_mem {y : V} (hy : y ∈ L)
     rcases eq_or_ne a 0 with rfl | ha0
     · simp
     · exact (hGpos a ha ha0).le
-  have hν : v - P v ∈ F := by
-    rw [← projectionL_eq_self_sub_projectionL h v]
-    exact projectionL_apply_mem h.symm v
+  have hν : v - P v ∈ F := sub_projection_mem h.isCompl v
   have hJν : J y (v - P v) ∈ L := hJF _ hν
   rw [h.extDeriv_normalPrimitiveForm_apply_self_of_mem hy hJ hG hJL hJF hJJ]
   rcases eq_or_ne (P v) 0 with ha | ha
@@ -289,24 +291,6 @@ theorem extDeriv_normalPrimitiveForm_pos_of_mem {y : V} (hy : y ∈ L)
       rwa [h0, map_zero, ha, sub_zero, zero_eq_neg] at hν0
     exact add_pos_of_pos_of_nonneg (hGpos _ hJν hJν0) (hGnn _ (projectionL_apply_mem h v))
   · exact add_pos_of_nonneg_of_pos (hGnn _ hJν) (hGpos _ (projectionL_apply_mem h v) ha)
-
-/-- The taming expression `(x, v) ↦ dβ_x(v)(J(x) v) - dβ_x(J(x) v)(v)` is continuous on
-`(W ∩ P⁻¹ W) × V` when `J` and `G` are `C¹` on the open set `W`. -/
-private theorem continuousOn_fderiv_normalPrimitive_sub {W : Set V} (hW : IsOpen W)
-    (hJ : ContDiffOn ℝ 1 J W) (hG : ContDiffOn ℝ 1 G W) :
-    ContinuousOn (fun p : V × V ↦ fderiv ℝ (h.normalPrimitive J G) p.1 p.2 (J p.1 p.2) -
-        fderiv ℝ (h.normalPrimitive J G) p.1 (J p.1 p.2) p.2)
-      ((W ∩ L.projectionL F h ⁻¹' W) ×ˢ univ) := by
-  set U := W ∩ L.projectionL F h ⁻¹' W
-  have hd : ContinuousOn (fun p : V × V ↦ fderiv ℝ (h.normalPrimitive J G) p.1) (U ×ˢ univ) :=
-    ((h.contDiffOn_normalPrimitive hJ hG).continuousOn_fderiv_of_isOpen
-      (hW.preimage (L.projectionL F h).continuous) le_rfl).comp continuousOn_fst
-      fun p (hp : p ∈ U ×ˢ univ) ↦ hp.1.2
-  have hJv : ContinuousOn (fun p : V × V ↦ J p.1 p.2) (U ×ˢ univ) :=
-    (hJ.continuousOn.comp continuousOn_fst fun p (hp : p ∈ U ×ˢ univ) ↦ hp.1.1).clm_apply
-      continuousOn_snd
-  exact ((hd.clm_apply continuousOn_snd).clm_apply hJv).sub
-    ((hd.clm_apply hJv).clm_apply continuousOn_snd)
 
 /-- **`dβ` tames `J` near a compact subset of `L`.** Let `J` and `G` be `C¹` on an open set `W`
 containing a compact subset `K` of `L`, and suppose that at every point `y ∈ K`, `J(y)` maps `L`
@@ -321,51 +305,43 @@ theorem exists_pos_forall_extDeriv_normalPrimitiveForm_pos [FiniteDimensional �
       0 < extDeriv (h.normalPrimitiveForm J G) x ![v, J x v] := by
   set P := L.projectionL F h
   set β := h.normalPrimitive J G
+  have hβ : ContDiffOn ℝ 1 β (P ⁻¹' W) := h.contDiffOn_normalPrimitive hJ hG
   have hPW : IsOpen (P ⁻¹' W) := hW.preimage P.continuous
-  have hβd {x : V} (hx : x ∈ P ⁻¹' W) : DifferentiableAt ℝ β x :=
-    ((h.contDiffOn_normalPrimitive hJ hG).differentiableOn one_ne_zero x hx).differentiableAt
-      (hPW.mem_nhds hx)
-  -- The taming expression `Φ(x, v) = dβ_x(v, J(x) v)`, continuous on `(W ∩ P⁻¹ W) × V`.
+  -- The bilinear form `B x = dβ_x - (dβ_x)ᵀ`, so that `dβ_x(v, w) = B x v w`, is continuous on
+  -- `U = W ∩ P⁻¹ W`.
   set U := W ∩ P ⁻¹' W
-  set Φ : V × V → ℝ := fun p ↦ fderiv ℝ β p.1 p.2 (J p.1 p.2) - fderiv ℝ β p.1 (J p.1 p.2) p.2
-  have hΦ : ContinuousOn Φ (U ×ˢ univ) := h.continuousOn_fderiv_normalPrimitive_sub hW hJ hG
-  have hΦx {x : V} (hx : x ∈ U) (v : V) :
-      extDeriv (h.normalPrimitiveForm J G) x ![v, J x v] = Φ (x, v) :=
-    h.extDeriv_normalPrimitiveForm_apply (hβd hx.2) v (J x v)
-  -- It is positive on `K` times the unit sphere, hence on a product neighbourhood of it.
-  have hS : IsOpen (U ×ˢ univ ∩ Φ ⁻¹' Ioi 0) :=
-    hΦ.isOpen_inter_preimage ((hW.inter hPW).prod isOpen_univ) isOpen_Ioi
-  have hKU {y : V} (hy : y ∈ K) : y ∈ U := by
-    have hPy : P y = y := (projectionL_eq_self_iff h y).2 (hKL hy)
-    refine ⟨hKW hy, ?_⟩
-    rw [mem_preimage, hPy]
-    exact hKW hy
-  have hsub : K ×ˢ sphere (0 : V) 1 ⊆ U ×ˢ univ ∩ Φ ⁻¹' Ioi 0 := by
-    rintro ⟨y, v⟩ ⟨hy, hv⟩
-    have hv0 : v ≠ 0 := ne_zero_of_mem_unit_sphere ⟨v, hv⟩
-    refine ⟨⟨hKU hy, mem_univ _⟩, ?_⟩
+  set B : V → V →L[ℝ] V →L[ℝ] ℝ := fun x ↦ fderiv ℝ β x - (fderiv ℝ β x).flip
+  have hd : ContinuousOn (fderiv ℝ β) U :=
+    (hβ.continuousOn_fderiv_of_isOpen hPW le_rfl).mono inter_subset_right
+  -- `B` is `dβ` followed by the continuous linear map `id - flip`.
+  have hB : ContinuousOn B U :=
+    (ContinuousLinearMap.id ℝ _ -
+      (ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).toContinuousLinearEquiv.toContinuousLinearMap
+      ).continuous.comp_continuousOn hd
+  have hdβ {x : V} (hx : x ∈ U) (v : V) :
+      extDeriv (h.normalPrimitiveForm J G) x ![v, J x v] = B x v (J x v) := by
+    rw [h.extDeriv_normalPrimitiveForm_apply
+      ((hβ.differentiableOn one_ne_zero x hx.2).differentiableAt (hPW.mem_nhds hx.2))]
+    simp [B, β]
+  -- Taming of `J(x)` by `B x` is an open condition on `(B x, J x)`, and it holds on `K`.
+  set O := U ∩ (fun x ↦ (B x, J x)) ⁻¹' {p | ∀ u, u ≠ 0 → 0 < p.1 u (p.2 u)}
+  have hO : IsOpen O :=
+    (hB.prodMk (hJ.continuousOn.mono inter_subset_left)).isOpen_inter_preimage (hW.inter hPW)
+      TauCeti.isOpen_setOf_forall_bilinear_apply_endomorphism_pos
+  have hKO : K ⊆ O := by
+    intro y hy
     have hyW : y ∈ W := hKW hy
-    rw [mem_preimage, ← hΦx (hKU hy)]
+    have hyU : y ∈ U := ⟨hyW, by rwa [mem_preimage, (projectionL_eq_self_iff h y).2 (hKL hy)]⟩
+    refine ⟨hyU, fun v hv ↦ ?_⟩
+    rw [← hdβ hyU]
     exact h.extDeriv_normalPrimitiveForm_pos_of_mem (hKL hy)
       ((hJ.differentiableOn one_ne_zero y hyW).differentiableAt (hW.mem_nhds hyW))
       ((hG.differentiableOn one_ne_zero y hyW).differentiableAt (hW.mem_nhds hyW))
-      (hJL y hy) (hJF y hy) (hJJ y hy) (hGpos y hy) hv0
-  obtain ⟨u, s, hu, -, hKu, hs, hus⟩ :=
-    generalized_tube_lemma hK (isCompact_sphere 0 1) hS hsub
-  obtain ⟨δ, hδ, hδu⟩ := hK.exists_thickening_subset_open hu hKu
+      (hJL y hy) (hJF y hy) (hJJ y hy) (hGpos y hy) hv
+  obtain ⟨δ, hδ, hδO⟩ := hK.exists_thickening_subset_open hO hKO
   refine ⟨δ, hδ, fun x hx v hv ↦ ?_⟩
-  -- Rescale `v` to the unit sphere: `Φ(x, v) = ‖v‖² Φ(x, v / ‖v‖)`.
-  have hv' : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by
-    simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hv)]
-  obtain ⟨⟨hxU, -⟩, hpos⟩ := hus (mk_mem_prod (hδu hx) (hs hv'))
-  have hscale : Φ (x, v) = ‖v‖ ^ 2 * Φ (x, ‖v‖⁻¹ • v) := by
-    have hvv : v = ‖v‖ • (‖v‖⁻¹ • v) := by
-      rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.2 hv), one_smul]
-    conv_lhs => rw [hvv]
-    simp only [Φ, map_smul, smul_apply, smul_eq_mul]
-    ring
-  rw [hΦx hxU, hscale]
-  exact mul_pos (pow_pos (norm_pos_iff.2 hv) 2) hpos
+  rw [hdβ (hδO hx).1]
+  exact (hδO hx).2 v hv
 
 /-- **The constant model.** For a constant almost complex structure `J₀`, with `L` maximal totally
 real and `F = J₀ L`, and a constant bilinear form `g`, the normal primitive is the normal primitive
@@ -384,8 +360,7 @@ theorem normalPrimitive_const_apply {J₀ : TauCeti.AlmostComplexStructure V}
   have hPJP : L.projection (L.map J₀.toLinearMap) hL.isCompl
       (J₀ (L.projection (L.map J₀.toLinearMap) hL.isCompl x)) = 0 :=
     projection_apply_of_mem_right hL.isCompl (mem_map_of_mem (projection_apply_mem _ _))
-  rw [normalPrimitive_apply, TauCeti.IsMaximalTotallyReal.normalPrimitive_apply, hP, hP, hP, hJ,
-    TauCeti.AlmostComplexStructure.apply_sub, map_sub, hPJP, sub_zero,
-    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+  simp [TauCeti.IsMaximalTotallyReal.normalPrimitive_apply, hP, hJ,
+    TauCeti.AlmostComplexStructure.apply_sub, hPJP]
 
 end Submodule.IsTopCompl
