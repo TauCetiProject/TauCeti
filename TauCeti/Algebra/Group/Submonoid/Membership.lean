@@ -58,7 +58,6 @@ theorem comap_powers_of_injective (f : F) (hf : Function.Injective f) (m : M) :
   exact ⟨n, hf ((map_pow f m n).trans hn)⟩
 
 /-- The exponentiation map `Submonoid.pow x` sends a sum of exponents to a product. -/
-@[simp]
 theorem pow_add (x : M) (m n : ℕ) : pow x (m + n) = pow x m * pow x n :=
   Subtype.ext (_root_.pow_add x m n)
 

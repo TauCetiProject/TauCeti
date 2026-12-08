@@ -447,6 +447,22 @@ private theorem laurentCoeff_of_not_exists {m : ℕ}
     laurentCoeff m x p = 0 := by
   simp [laurentCoeff, Function.extend_apply' _ _ _ hp]
 
+/-- The coefficients of `x / t^m` are the family that agrees with those of `x` along the shift
+`laurentShift m` and vanishes off its range. -/
+private theorem laurentCoeff_eq_iff {m : ℕ}
+    {x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))}
+    {c : (ι →₀ ℤ) × Q → R} :
+    laurentCoeff m x = c ↔ (∀ q, completedChartCoeff x q = c (laurentShift m q)) ∧
+      ∀ p, (¬∃ q, laurentShift m q = p) → c p = 0 := by
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ funext fun p ↦ ?_⟩
+  · rintro rfl
+    exact ⟨fun q ↦ (laurentCoeff_laurentShift m x q).symm,
+      fun p hp ↦ laurentCoeff_of_not_exists x hp⟩
+  by_cases hp : ∃ q, laurentShift m q = p
+  · obtain ⟨q, rfl⟩ := hp
+    rw [laurentCoeff_laurentShift, h₁]
+  · rw [laurentCoeff_of_not_exists x hp, h₂ p hp]
+
 /-- A nonzero coefficient of `x / t^m` sits at a shifted exponent. -/
 private theorem exists_laurentShift_eq_of_laurentCoeff_ne_zero {m : ℕ}
     {x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))}
@@ -457,23 +473,20 @@ private theorem exists_laurentShift_eq_of_laurentCoeff_ne_zero {m : ℕ}
 private theorem laurentCoeff_pow_mul (m k : ℕ)
     (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) :
     laurentCoeff (m + k) (completedBoundaryMonomial R ι Q ^ k * x) = laurentCoeff m x := by
-  funext p
-  by_cases hp : ∃ q, laurentShift m q = p
-  · obtain ⟨q, rfl⟩ := hp
-    rw [laurentCoeff_laurentShift, ← laurentShift_add_pow m k q, laurentCoeff_laurentShift,
+  refine laurentCoeff_eq_iff.mpr ⟨fun q ↦ ?_, fun p hp ↦ laurentCoeff_of_not_exists x
+    fun ⟨q, hq⟩ ↦ hp ⟨_, (laurentShift_add_pow m k q).trans hq⟩⟩
+  by_cases hq : ∀ i, k ≤ q.1 i
+  · have hq' : (∑ i, Finsupp.single i k, 0) + (q.1 - ∑ i, Finsupp.single i k, q.2) = q :=
+      Prod.ext (Finsupp.ext fun i ↦ by simp; have := hq i; omega) (zero_add _)
+    rw [← hq', laurentShift_add_pow, laurentCoeff_laurentShift,
       completedChartCoeff_completedBoundaryMonomial_pow_mul]
-  rw [laurentCoeff_of_not_exists x hp]
-  by_cases hp' : ∃ q, laurentShift (m + k) q = p
-  · obtain ⟨q, rfl⟩ := hp'
-    rw [laurentCoeff_laurentShift]
-    by_cases hq : ∀ i, k ≤ q.1 i
-    · refine (hp ⟨(q.1 - ∑ i, Finsupp.single i k, q.2), ?_⟩).elim
-      rw [← laurentShift_add_pow m k]
-      exact congrArg _ (Prod.ext (Finsupp.ext fun i ↦ by simp; have := hq i; omega) (zero_add _))
-    · simp only [not_forall, not_le] at hq
-      obtain ⟨i, hi⟩ := hq
-      exact completedChartCoeff_completedBoundaryMonomial_pow_mul_eq_zero_of_lt x hi
-  · exact laurentCoeff_of_not_exists _ hp'
+  · simp only [not_forall, not_le] at hq
+    obtain ⟨i, hi⟩ := hq
+    rw [completedChartCoeff_completedBoundaryMonomial_pow_mul_eq_zero_of_lt x hi]
+    refine (laurentCoeff_of_not_exists x fun ⟨r, hr⟩ ↦ ?_).symm
+    have := congrArg (fun r ↦ r.1 i) hr
+    simp only [laurentShift_fst_apply] at this
+    omega
 
 private theorem laurentCoeff_eq_of_pow_mul_eq {m n : ℕ}
     {x y : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))}
@@ -606,14 +619,10 @@ theorem completedChartLaurentCoeff_one :
     ← IsLocalization.mk'_one (M := Submonoid.powers (completedBoundaryMonomial R ι Q)),
     ← Submonoid.pow_zero, completedChartLaurentCoeff_mk'_eq_laurentCoeff]
   have hzero : laurentShift 0 (0 : (ι →₀ ℕ) × Q) = 0 := Prod.ext (Finsupp.ext fun i ↦ by simp) rfl
-  funext p
-  simp only [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single]
-  by_cases hp : ∃ q, laurentShift 0 q = p
-  · obtain ⟨q, rfl⟩ := hp
-    rw [laurentCoeff_laurentShift, completedChartCoeff_one, AddMonoidAlgebra.one_def,
-      AddMonoidAlgebra.coeff_single, ← hzero, Finsupp.single_apply_left (laurentShift_injective 0)]
-  · rw [laurentCoeff_of_not_exists _ hp]
-    exact (Finsupp.single_eq_of_ne fun h ↦ hp ⟨0, hzero.trans h.symm⟩).symm
+  simp only [laurentCoeff_eq_iff, completedChartCoeff_one, AddMonoidAlgebra.one_def,
+    AddMonoidAlgebra.coeff_single]
+  exact ⟨fun q ↦ by rw [← hzero, Finsupp.single_apply_left (laurentShift_injective 0)],
+    fun p hp ↦ Finsupp.single_eq_of_ne fun h ↦ hp ⟨0, hzero.trans h.symm⟩⟩
 
 /-- For each `h`, only finitely many coefficients of an element of the localization at exponents
 with some `a_i < h` are nonzero. -/
@@ -664,14 +673,9 @@ theorem exists_completedChartLaurentCoeff_eq {c : (ι →₀ ℤ) × Q → R}
     exact ⟨⟨i, by rw [laurentShift_fst_apply]; omega⟩, hq⟩
   obtain ⟨x, hx⟩ := exists_completedChartCoeff_eq hd
   refine ⟨IsLocalization.mk' _ x (Submonoid.pow (completedBoundaryMonomial R ι Q) m), ?_⟩
-  rw [completedChartLaurentCoeff_mk'_eq_laurentCoeff]
-  funext p
-  by_cases hp : ∃ q, laurentShift m q = p
-  · obtain ⟨q, rfl⟩ := hp
-    rw [laurentCoeff_laurentShift, hx, Function.comp_apply]
-  · rw [laurentCoeff_of_not_exists x hp]
-    by_contra hcp
-    exact hp (exists_laurentShift_eq (hm p (Ne.symm hcp)))
+  rw [completedChartLaurentCoeff_mk'_eq_laurentCoeff, laurentCoeff_eq_iff]
+  exact ⟨fun q ↦ by rw [hx, Function.comp_apply],
+    fun p hp ↦ by_contra fun hcp ↦ hp (exists_laurentShift_eq (hm p hcp))⟩
 
 variable (R ι Q) in
 /-- **Coefficients of a completed regular chart with the boundary inverted.** For at least one
@@ -749,12 +753,11 @@ theorem completedChartLaurentCoeff_mul (z w : Localization.Away (completedBounda
   rw [← IsLocalization.mk'_mul, ← Submonoid.pow_add, completedChartLaurentCoeff_mk'_eq_laurentCoeff,
     completedChartLaurentCoeff_mk'_eq_laurentCoeff, completedChartLaurentCoeff_mk'_eq_laurentCoeff,
     ← finsum_laurentCoeff_mul_eq]
-  by_cases hp : ∃ q, laurentShift (m + n) q = p
-  · obtain ⟨q, rfl⟩ := hp
-    simp_rw [laurentCoeff_laurentShift, (laurentShift_injective (m + n)).eq_iff]
+  revert p
+  refine funext_iff.mp (laurentCoeff_eq_iff.mpr ⟨fun q ↦ ?_, fun p hp ↦ ?_⟩)
+  · simp_rw [(laurentShift_injective (m + n)).eq_iff]
     exact completedChartCoeff_mul x y q
-  · rw [laurentCoeff_of_not_exists _ hp, eq_comm]
-    refine finsum_eq_zero_of_forall_eq_zero fun q ↦ ?_
+  · refine finsum_eq_zero_of_forall_eq_zero fun q ↦ ?_
     have hq : ¬laurentShift (m + n) (q.1 + q.2) = p := fun hq ↦ hp ⟨_, hq⟩
     simp [hq]
 
