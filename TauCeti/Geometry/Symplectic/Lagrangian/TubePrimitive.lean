@@ -202,9 +202,9 @@ theorem extDeriv_tubePrimitive_apply_map_self {y : V} (hy : IsFixedPt p y)
       (Submodule.le_orthogonal_orthogonal N (hJT b hb))
   rw [extDeriv_tubePrimitive_apply_pair_of_isFixedPt hy hp hJ, hdp]
   simp only [← hb_def]
-  rw [hv, map_add, map_add, hPa, hPb, add_zero, show a + b - b = a by abel,
-    show J y a + J y b - J y a = J y b by abel, hJsq, inner_neg_left, sub_neg_eq_add,
-    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  rw [hv]
+  simp only [map_add, hPa, hPb, add_zero, add_sub_cancel_right, add_sub_cancel_left, hJsq,
+    inner_neg_left, sub_neg_eq_add, real_inner_self_eq_norm_sq]
 
 /-- **The exterior derivative of the tube primitive tames `J` along the submanifold.** Under the
 hypotheses of `TauCeti.extDeriv_tubePrimitive_apply_map_self`, `dβ_y(v, J y v) > 0` for every
