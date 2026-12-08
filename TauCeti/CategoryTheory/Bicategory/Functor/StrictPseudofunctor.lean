@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
 # Forgetful projections, extensionality, unitors and reflection of strictness for strict 2-functors
@@ -70,18 +71,7 @@ theorem hext {F G : StrictPseudofunctor B C}
     (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
     F = G := by
   apply ext
-  rcases F with ⟨⟨⟨⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩, _, _, _⟩, _, _⟩, _, _⟩
-  rcases G with ⟨⟨⟨⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩, _, _, _⟩, _, _⟩, _, _⟩
-  obtain rfl : Fo = Go := funext h_obj
-  have hm : @Fm = @Gm := by
-    funext a b f
-    exact eq_of_heq (h_map f)
-  cases hm
-  have h₂ : @F₂ = @G₂ := by
-    funext a b f g α
-    exact eq_of_heq (h_map₂ α)
-  cases h₂
-  rfl
+  exact PrelaxFunctor.hext h_obj h_map h_map₂
 
 open Bicategory
 

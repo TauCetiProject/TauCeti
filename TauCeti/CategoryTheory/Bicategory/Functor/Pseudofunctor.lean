@@ -8,11 +8,7 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
-# Extensionality and pulling back bicategorical operations
-
-A pseudofunctor is determined by its object, arrow and 2-cell actions together
-with its identity and composition comparisons. Heterogeneous equalities record
-these dependent data without requiring explicit endpoint transports.
+# Pulling back bicategorical operations through a locally fully faithful pseudofunctor
 
 Local preimages preserve whiskering and coherence after inserting the pseudofunctor's
 comparison maps. These formulas supply the coherence laws for inverse constructions,
@@ -29,38 +25,7 @@ open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
-
-/-- Pointwise extensionality for pseudofunctors, including both comparison maps.
-Heterogeneous equalities allow objects and arrows to have different displayed endpoints. -/
-theorem hext {F G : B ⥤ᵖ C}
-    (h_obj : ∀ a, F.obj a = G.obj a)
-    (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
-    (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α))
-    (h_mapId : ∀ a, HEq (F.mapId a) (G.mapId a))
-    (h_mapComp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c),
-      HEq (F.mapComp f g) (G.mapComp f g)) : F = G := by
-  rcases F with ⟨⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩, Fi, Fc, _⟩
-  rcases G with ⟨⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩, Gi, Gc, _⟩
-  obtain rfl : Fo = Go := funext h_obj
-  have hm : @Fm = @Gm := by
-    funext a b f
-    exact eq_of_heq (h_map f)
-  cases hm
-  have h₂ : @F₂ = @G₂ := by
-    funext a b f g α
-    exact eq_of_heq (h_map₂ α)
-  cases h₂
-  have hi : Fi = Gi := by
-    funext a
-    exact eq_of_heq (h_mapId a)
-  cases hi
-  have hc : @Fc = @Gc := by
-    funext a b c f g
-    exact eq_of_heq (h_mapComp f g)
-  cases hc
-  rfl
-
-variable (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+  (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 
 /-- Pull back left whiskering with the composition comparisons at its endpoints. -/
 theorem preimage_whiskerLeft {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c}
