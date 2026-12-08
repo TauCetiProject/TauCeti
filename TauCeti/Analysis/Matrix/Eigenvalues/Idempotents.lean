@@ -67,7 +67,8 @@ theorem finrank_eigenspace_mulVecLin_sum_smul (hE : CompleteOrthogonalIdempotent
     finrank K (End.eigenspace (∑ i, c i • E i).mulVecLin μ) = ∑ i with c i = μ, (E i).rank := by
   -- Transport the family to endomorphisms along the algebra isomorphism `toLinAlgEquiv'`.
   let φ := (toLinAlgEquiv' : Matrix n n K ≃ₐ[K] End K (n → K))
-  have hφ (A : Matrix n n K) : φ A = A.mulVecLin := LinearMap.ext fun _ ↦ rfl
+  have hφ (A : Matrix n n K) : φ A = A.mulVecLin :=
+    LinearMap.ext fun v ↦ (toLinAlgEquiv'_apply A v).trans (mulVecLin_apply A v).symm
   have hE' : CompleteOrthogonalIdempotents fun i ↦ (E i).mulVecLin := by
     simpa [Function.comp_def, hφ] using hE.map (φ : Matrix n n K →+* End K (n → K))
   have h := hE'.eigenspace_sum_smul c μ
