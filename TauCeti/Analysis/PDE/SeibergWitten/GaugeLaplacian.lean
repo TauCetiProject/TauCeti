@@ -244,6 +244,12 @@ theorem re_inner_I_smul_gaugeDirection_snd (ψ : (x : M) → W x) (f : M → ℝ
 
 /-! ### Rescaling the spinor: the rows at coupling `t` -/
 
+/-- A real scalar on the right of a Hermitian pairing comes out of its real part. -/
+private theorem re_inner_real_smul_right {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] (a b : F) (t : ℝ) :
+    Complex.re ⟪a, t • b⟫_ℂ = t * Complex.re ⟪a, b⟫_ℂ := by
+  rw [inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+
 /-- **The formal adjoint at a rescaled spinor.** Rescaling the spinor of `d₀*` by a real `t` is
 the same as weighting its spinor input by `t`:
 `d₀*_{t ψ}(X, φ) = d₀*_ψ(X, t φ) = 2 div X + t Re ⟪i ψ, φ⟫`. It is the adjoint of `d₀` for the
@@ -253,7 +259,7 @@ theorem gaugeAdjoint_smul_left (t : ℝ) (ψ : (x : M) → W x)
     (p : ((x : M) → TangentSpace I x) × ((x : M) → W x)) (x : M) :
     gaugeAdjoint I (t • ψ) p x = gaugeAdjoint I ψ (p.1, t • p.2) x := by
   simp only [gaugeAdjoint_apply, Pi.smul_apply, smul_comm Complex.I, inner_smul_left_eq_smul,
-    inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+    Complex.smul_re, smul_eq_mul, re_inner_real_smul_right]
 
 /-- **Changing the coupling.** The gauge rows at the couplings `s` and `t` differ by
 `(s - t) Re ⟪i ψ, φ⟫`. -/
@@ -261,8 +267,8 @@ theorem gaugeAdjoint_smul_left_sub_gaugeAdjoint_smul_left (s t : ℝ) (ψ : (x :
     (p : ((x : M) → TangentSpace I x) × ((x : M) → W x)) (x : M) :
     gaugeAdjoint I (s • ψ) p x - gaugeAdjoint I (t • ψ) p x =
       (s - t) * Complex.re ⟪Complex.I • ψ x, p.2 x⟫_ℂ := by
-  simp only [gaugeAdjoint_apply, Pi.smul_apply, smul_comm Complex.I, inner_smul_left_eq_smul,
-    Complex.smul_re, smul_eq_mul]
+  rw [gaugeAdjoint_smul_left, gaugeAdjoint_smul_left]
+  simp only [gaugeAdjoint_apply, Pi.smul_apply, re_inner_real_smul_right]
   ring
 
 /-- **The gauge-fixing Laplacian at coupling `t`.** For a `C²` function `f`,
@@ -277,9 +283,9 @@ theorem gaugeAdjoint_smul_left_gaugeDirection (t : ℝ) (ψ : (x : M) → W x) {
       x :=
     ((contMDiff_mgradient (n := 1) (by rwa [one_add_one_eq_two])) x).mdifferentiableAt one_ne_zero
   have hdiv := divergence_smul (I := I) (-2 : ℝ) (mgradient I f) x hgrad
-  rw [gaugeAdjoint_apply, Pi.smul_apply, smul_comm Complex.I, inner_smul_left_eq_smul,
-    Complex.smul_re, smul_eq_mul, re_inner_I_smul_gaugeDirection_snd, gaugeDirection_fst, hdiv,
-    laplaceBeltrami_def]
+  rw [gaugeAdjoint_smul_left]
+  simp only [gaugeAdjoint_apply, Pi.smul_apply, re_inner_real_smul_right,
+    re_inner_I_smul_gaugeDirection_snd, gaugeDirection_fst, hdiv, laplaceBeltrami_def]
   ring
 
 /-- **The gauge-fixing Laplacian.** For a `C²` function `f`, `d₀* d₀ f = -4 Δ f + |ψ|² f`, that is
@@ -312,8 +318,8 @@ theorem gaugeAdjoint_two_smul_smul_prodMk_two_smul_smul (s : ℝ) (χ : (x : M) 
     (hb : MDifferentiableAt I I.tangent (fun y ↦ (⟨y, b y⟩ : TangentBundle I M)) x) :
     gaugeAdjoint I ((2 : ℝ) • s • χ) ((2 : ℝ) • b, s • ζ) x =
       4 * (divergence I b x + 2 * s ^ 2 * Complex.re ⟪Complex.I • χ x, ζ x⟫_ℂ / 4) := by
-  simp only [gaugeAdjoint_apply, divergence_smul I 2 b x hb, Pi.smul_apply, smul_comm Complex.I,
-    inner_smul_left_eq_smul, inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+  rw [gaugeAdjoint_smul_left, gaugeAdjoint_smul_left, gaugeAdjoint_apply]
+  simp only [divergence_smul I 2 b x hb, Pi.smul_apply, re_inner_real_smul_right]
   ring
 
 end Pointwise
@@ -411,11 +417,11 @@ theorem integral_inner_gaugeDirection_eq_integral_mul_gaugeAdjoint_smul_left (t 
       ∫ x, f x * gaugeAdjoint I (t • ψ) (X, φ) x ∂riemannianVolume I M := by
   have hφt : Continuous fun x ↦ Complex.re ⟪Complex.I • ψ x, (t • φ) x⟫_ℂ :=
     (continuous_const.mul hφ).congr fun x ↦ by
-      rw [Pi.mul_apply, Pi.smul_apply, inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+      rw [Pi.mul_apply, Pi.smul_apply, re_inner_real_smul_right]
   have h := integral_inner_gaugeDirection_eq_integral_mul_gaugeAdjoint ψ hf hX hφt
   have hre (x : M) : Complex.re ⟪(gaugeDirection I ψ f).2 x, (t • φ) x⟫_ℂ =
       t * Complex.re ⟪(gaugeDirection I ψ f).2 x, φ x⟫_ℂ := by
-    rw [Pi.smul_apply, inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+    rw [Pi.smul_apply, re_inner_real_smul_right]
   simp only [hre] at h
   rw [h]
   congr 1 with x
