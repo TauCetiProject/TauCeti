@@ -510,11 +510,7 @@ let `γ = (q, p)` be a motion of the Kepler problem, a solution of Hamilton's eq
 `-κ / (2a)` and nonzero Runge–Lenz vector, that is, not a circular motion. If at time `s` the
 distance `‖q‖` to the centre and the pairing `⟪q, p⟫` take their values at time `0` again, in
 particular if `γ s = γ 0`, then `s` is a whole multiple of the period `2π √(m / κ) a^(3/2)`.
-
-The two quantities determine the eccentric anomaly modulo `2π`, since `a - ‖q‖ = a e cos ψ` and
-`⟪q, p⟫` is a nonzero multiple of `e sin ψ` for the eccentricity `e > 0`, and Kepler's equation
-`ψ - e sin ψ = n t + c₀` then forces `n s ∈ 2πℤ`. For a circular motion both quantities are
-constant, and the conclusion fails. -/
+For a circular motion both quantities are constant, and the conclusion fails. -/
 theorem exists_int_eq_mul_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0 < a)
     (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (γ t)) t)
@@ -545,13 +541,15 @@ theorem exists_int_eq_mul_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ
     rw [zero_div, zero_pow two_ne_zero, eq_comm, sub_eq_zero, eq_div_iff (by positivity)] at he2
     field_simp
     linear_combination (m * κ) * he2
-  -- Both quantities determine the eccentric anomaly modulo `2π`.
+  -- Both quantities determine the eccentric anomaly modulo `2π`, since `a - ‖q‖ = ρ cos ψ` and
+  -- `⟪q, p⟫` is a nonzero multiple of `ρ sin ψ` for the radius `ρ = a e ≠ 0`.
   have hcos : cos (ψ s) = cos (ψ 0) :=
     mul_left_cancel₀ hρ (by linarith [(hrel s).1, (hrel 0).1])
   have hsin : sin (ψ s) = sin (ψ 0) :=
     mul_left_cancel₀ hρ (by rw [← (hrel s).2, ← (hrel 0).2, hs])
   obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 (Real.Angle.cos_sin_inj hcos hsin)
-  -- By Kepler's equation the mean motion advances by `ψ s - ψ 0 = 2π k` over the time `s`.
+  -- By Kepler's equation `ψ - e sin ψ = n t + c₀` the mean motion advances by
+  -- `ψ s - ψ 0 = 2π k` over the time `s`, so `n s ∈ 2πℤ`.
   have hK := keplerEquation_kepler (q := fun t ↦ (γ t).1) (ρ := ρ) hm ha hq hψ
     (fun t ↦ by linarith [(hrel t).1]) s
   have hcn : c / (m * a ^ 2) = n := by

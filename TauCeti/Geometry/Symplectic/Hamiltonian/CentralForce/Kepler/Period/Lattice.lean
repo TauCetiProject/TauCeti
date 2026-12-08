@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Action
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 import TauCeti.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Period
+import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Period.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Rotation
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
@@ -243,14 +243,9 @@ theorem mem_periodLattice_kepler_iff (hm : 0 < m) (hκ : 0 < κ) {U : Opens (Fin
     simp [hv, dotProduct, mul_comm]
   have hdα : mvfderiv 𝓘(ℝ, Fin 2 → ℝ) (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ))
       ⟨centralForceEnergyMomentum b m (fun r ↦ -κ / r) x.val.val, x.property⟩ = α := by
-    have hφ : (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = α ∘ Subtype.val :=
-      funext fun c ↦ (hα c).symm
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [hφ, Manifold.mvfderiv_comp_subtype_val]
-    refine (mvfderiv_eq_fderiv_apply (𝕜 := ℝ) α _ w).trans ?_
-    -- The tangent space at a point of `U` is the model space `Fin 2 → ℝ` itself.
-    rw [α.fderiv]
-    rfl
+    rw [show (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = α ∘ Subtype.val from
+      funext fun c ↦ (hα c).symm]
+    exact α.mvfderiv_comp_subtype_val _
   rw [h.mem_periodLattice_iff_mem_hamiltonianFlowStabilizer _ _ hκv ⟨x, rfl⟩ v hdα]
   refine (mem_hamiltonianFlowStabilizer_kepler_iff b hm hκ (fun y ↦ hU y.property) rfl _ rfl _ _ _
     x v).trans ?_
@@ -312,7 +307,7 @@ theorem periodLattice_kepler_eq_closure_fderiv (hm : 0 < m) (hκ : 0 < κ)
     field_simp
   have hT : 2 * π * (κ * √(m / (-2 * E)) / (-2 * E)) =
       2 * π * √(m / κ) * (κ / (-2 * E)) ^ (3 / 2 : ℝ) := by
-    rw [mul_sqrt_div_div_eq_sqrt_mul_rpow hm hκ hE]
+    rw [mul_sqrt_div_div_eq_sqrt_mul_rpow_kepler hm hκ hE]
     ring
   rw [hd.fderiv, periodLattice_kepler_eq_closure b hm hκ hU c, ← hEdef]
   -- The sign of `ℓ` is a unit, so it changes the basis by an integral shear.
