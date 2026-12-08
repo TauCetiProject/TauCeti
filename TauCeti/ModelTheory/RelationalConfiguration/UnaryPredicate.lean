@@ -57,6 +57,8 @@ exactly `k` elements in the predicate.
   complement is a dense Gδ set when the carrier is infinite.
 * `TauCeti.RelationalConfiguration.not_isGδ_setOf_finite_codeSet`: on an infinite carrier this
   class is not Gδ.
+* `TauCeti.RelationalConfiguration.exists_eq_atom_unaryPredicateSymb`: every atom of the language
+  of one unary predicate is `P(v)` for some `v`.
 * `TauCeti.RelationalConfiguration.unaryPredicateHomeomorph_perm_smul`: for one unary predicate,
   the logic action permutes the coordinates of Cantor space.
 * `TauCeti.RelationalConfiguration.isoSetoid_unaryPredicateLanguage_iff`: configurations of one
@@ -245,7 +247,7 @@ namespace TauCeti.RelationalConfiguration
 variable {V : Type w}
 
 /-- Every atom of `unaryPredicateLanguage` is `P(v)` for its argument `v`. -/
-private theorem eq_atom_unaryPredicateSymb (a : Atom unaryPredicateLanguage V) :
+theorem exists_eq_atom_unaryPredicateSymb (a : Atom unaryPredicateLanguage V) :
     ∃ v, a = atom unaryPredicateSymb ![v] := by
   induction a using Atom.induction_atom with
   | h R x =>
@@ -259,7 +261,7 @@ theorem codeSet_unaryPredicateSymb_injective :
       (codeSet unaryPredicateSymb : RelationalConfiguration unaryPredicateLanguage V → Set V) := by
   intro c d h
   ext a
-  obtain ⟨v, rfl⟩ := eq_atom_unaryPredicateSymb a
+  obtain ⟨v, rfl⟩ := exists_eq_atom_unaryPredicateSymb a
   rw [Bool.eq_iff_iff, ← mem_codeSet, ← mem_codeSet, h]
 
 /-- **The coding space of one unary predicate is Cantor space**: a configuration of
@@ -270,14 +272,14 @@ noncomputable def unaryPredicateHomeomorph :
   toFun c v := c.eval (atom unaryPredicateSymb ![v])
   invFun f := mk (Function.extend (fun v => atom unaryPredicateSymb ![v]) f fun _ => false)
   left_inv c := ext fun a => by
-    obtain ⟨v, rfl⟩ := eq_atom_unaryPredicateSymb a
+    obtain ⟨v, rfl⟩ := exists_eq_atom_unaryPredicateSymb a
     rw [eval_mk, (atom_unary_injective _).extend_apply]
   right_inv f := funext fun v => by
     dsimp only
     rw [eval_mk, (atom_unary_injective _).extend_apply]
   continuous_toFun := continuous_pi fun v => continuous_eval _
   continuous_invFun := continuous_iff.2 fun a => by
-    obtain ⟨v, rfl⟩ := eq_atom_unaryPredicateSymb a
+    obtain ⟨v, rfl⟩ := exists_eq_atom_unaryPredicateSymb a
     simpa only [eval_mk, (atom_unary_injective _).extend_apply] using continuous_apply v
 
 /-- The coordinate of a configuration at `v` is the truth value of the atom `P(v)`. -/
