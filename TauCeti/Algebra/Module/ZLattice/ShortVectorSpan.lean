@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
+import TauCeti.Analysis.Normed.Group.SubgroupGeneration
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -19,9 +20,16 @@ minima of a lattice and its inner-product dual leave a common perpendicular to t
 Such a vector makes the Fourier phase constant on the short lattice vectors while translating the
 short dual-lattice vectors in a direction orthogonal to them. Testing coverage along a normal
 to the short-vector span also bounds the last successive minimum by twice the covering radius.
+Conversely, in any real normed space, if every point lies within distance `r` of `L` then the
+vectors of `L` shorter than any `s > 2r` already span the real span of `L`.
 
 The use of the two short-vector spans is from W. Banaszczyk, *New bounds in some transference
 theorems in the geometry of numbers*, Math. Ann. 296 (1993), proof of Theorem 2.1.
+The step from a covering bound to spanning short vectors is from J. C. Lagarias, H. W. Lenstra and
+C.-P. Schnorr, *Korkin–Zolotarev bases and successive minima of a lattice and its reciprocal
+lattice*, Combinatorica 10 (1990); it is the covering-to-span step toward
+`New.Space.exists_short_basis` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
+lsernau/grh-lean at `72fead1`.
 -/
 
 public section
@@ -82,6 +90,26 @@ theorem shortVectorSpan_smul (L : Submodule ℤ E) {c : ℝ} (hc : c ≠ 0) (r :
       refine ⟨(mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, hy, rfl⟩, ?_⟩
       simpa only [norm_smul, Real.norm_eq_abs, mul_lt_mul_iff_right₀ (abs_pos.mpr hc)] using hyr
   rw [shortVectorSpan_def, shortVectorSpan_def, hs, span_smul_eq_of_isUnit _ _ hc.isUnit]
+
+/-- If closed balls of radius `r` centered at the points of `L` cover the space, the vectors of
+`L` strictly shorter than any `s > 2r` span the real span of `L`. -/
+theorem shortVectorSpan_eq_span_of_exists_dist_le (L : Submodule ℤ E) {r s : ℝ}
+    (hrs : 2 * r < s) (hcover : ∀ x : E, ∃ y ∈ L, dist x y ≤ r) :
+    shortVectorSpan L s = span ℝ (L : Set E) := by
+  refine le_antisymm (shortVectorSpan_le_iff.mpr fun x hx _ ↦ subset_span hx)
+    (span_le.mpr fun x hx ↦ ?_)
+  have hx' : x ∈ AddSubgroup.closure ((L.toAddSubgroup : Set E) ∩ Metric.ball 0 s) := by
+    rw [L.toAddSubgroup.closure_inter_ball_eq_of_forall_exists_dist_le hrs hcover]
+    exact Submodule.mem_toAddSubgroup L |>.mpr hx
+  rw [SetLike.mem_coe]
+  clear hx
+  induction hx' using AddSubgroup.closure_induction with
+  | mem y hy =>
+    exact mem_shortVectorSpan (Submodule.mem_toAddSubgroup L |>.mp hy.1)
+      (mem_ball_zero_iff.mp hy.2)
+  | zero => exact zero_mem _
+  | add _ _ _ _ hy hz => exact add_mem hy hz
+  | neg _ _ hy => exact neg_mem hy
 
 end Normed
 
