@@ -24,6 +24,8 @@ import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
 import TauCeti.Dynamics.Flow.Interval
 import TauCeti.Dynamics.Flow.Variational
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.Topology.MetricSpace.LogLipschitz
 
 /-!
 # The continuity equation with a log-Lipschitz velocity
@@ -92,52 +94,6 @@ lemma mul_one_add_posLog_inv_le_three_mul_sqrt {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : 
     _ = s * s + 2 * s := by
         rw [mul_add, mul_one, show s * s * (2 * s⁻¹) = 2 * s by field_simp]
     _ ≤ 3 * s := by nlinarith
-
-/-- The modulus `C ℓ(ρ)`, `ℓ(ρ) = ρ (1 + log⁺ ρ⁻¹)`, is small for small `ρ ≥ 0`. -/
-lemma exists_pos_forall_mul_one_add_posLog_inv_lt {C ε : ℝ} (hC : 0 ≤ C) (hε : 0 < ε) :
-    ∃ δ > 0, ∀ ρ, 0 ≤ ρ → ρ < δ → C * (ρ * (1 + log⁺ ρ⁻¹)) < ε := by
-  have hC1 : 0 < 3 * C + 1 := by linarith
-  refine ⟨min 1 ((ε / (3 * C + 1)) ^ 2), lt_min one_pos (pow_pos (div_pos hε hC1) 2),
-    fun ρ h0 hρ ↦ ?_⟩
-  have h2 : √ρ < ε / (3 * C + 1) := by
-    rw [← Real.sqrt_sq (div_pos hε hC1).le]
-    exact Real.sqrt_lt_sqrt h0 (hρ.trans_le (min_le_right _ _))
-  calc C * (ρ * (1 + log⁺ ρ⁻¹)) ≤ C * (3 * √ρ) := mul_le_mul_of_nonneg_left
-        (mul_one_add_posLog_inv_le_three_mul_sqrt h0 (hρ.le.trans (min_le_left _ _))) hC
-    _ ≤ (3 * C + 1) * √ρ := by nlinarith [Real.sqrt_nonneg ρ]
-    _ < (3 * C + 1) * (ε / (3 * C + 1)) := mul_lt_mul_of_pos_left h2 hC1
-    _ = ε := by field_simp
-
-/-- A function with `‖f x - f y‖ ≤ C ℓ(d(x, y))`, `ℓ(ρ) = ρ (1 + log⁺ ρ⁻¹)`, is continuous. -/
-lemma continuous_of_logLipschitz {X Y : Type*} [PseudoMetricSpace X] [SeminormedAddCommGroup Y]
-    {f : X → Y} {C : ℝ} (hC : 0 ≤ C)
-    (hfC : ∀ x y, ‖f x - f y‖ ≤ C * (dist x y * (1 + log⁺ (dist x y)⁻¹))) : Continuous f := by
-  refine Metric.continuous_iff.2 fun x ε hε ↦ ?_
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mul_one_add_posLog_inv_lt hC hε
-  exact ⟨δ, hδ, fun y hy ↦ by rw [dist_eq_norm]; exact (hfC y x).trans_lt (h _ dist_nonneg hy)⟩
-
-/-- **Joint continuity of log-Lipschitz fields.** If every `v t`, `t ∈ [a, c]`, satisfies
-`‖v t x - v t y‖ ≤ C ℓ(d(x, y))` and `t ↦ v t x` is continuous on `[a, c]` for every `x`, then
-`(t, x) ↦ v t x` is continuous on `[a, c] × X`. -/
-lemma continuousOn_uncurry_of_logLipschitz {X Y : Type*} [PseudoMetricSpace X]
-    [SeminormedAddCommGroup Y] {a c : ℝ} {v : ℝ → X → Y} {C : ℝ} (hC : 0 ≤ C)
-    (hvC : ∀ t ∈ Icc a c, ∀ x y, ‖v t x - v t y‖ ≤ C * (dist x y * (1 + log⁺ (dist x y)⁻¹)))
-    (hcont : ∀ x, ContinuousOn (fun t ↦ v t x) (Icc a c)) :
-    ContinuousOn (fun p : ℝ × X ↦ v p.1 p.2) (Icc a c ×ˢ univ) := by
-  rintro p ⟨hp, -⟩
-  refine Metric.continuousWithinAt_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ₁, hδ₁, h₁⟩ := exists_pos_forall_mul_one_add_posLog_inv_lt hC (half_pos hε)
-  obtain ⟨δ₂, hδ₂, h₂⟩ := Metric.continuousWithinAt_iff.1 (hcont p.2 p.1 hp) (ε / 2) (half_pos hε)
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {q} hq hqp ↦ ?_⟩
-  rw [Prod.dist_eq] at hqp
-  have hq1 : dist q.1 p.1 < δ₂ := (le_max_left _ _).trans_lt (hqp.trans_le (min_le_right _ _))
-  have hq2 : dist q.2 p.2 < δ₁ := (le_max_right _ _).trans_lt (hqp.trans_le (min_le_left _ _))
-  calc dist (v q.1 q.2) (v p.1 p.2) ≤ dist (v q.1 q.2) (v q.1 p.2) + dist (v q.1 p.2) (v p.1 p.2) :=
-        dist_triangle _ _ _
-    _ < ε / 2 + ε / 2 := by
-        refine add_lt_add ?_ (h₂ hq.1 hq1)
-        rw [dist_eq_norm]; exact (hvC q.1 hq.1 _ _).trans_lt (h₁ _ dist_nonneg hq2)
-    _ = ε := add_halves ε
 
 section Mollifier
 
@@ -954,7 +910,12 @@ lemma abs_integral_mul_le_exp_neg (hac : a < c) {A V C : ℝ}
     |∫ x, ρ T x * ζ x| ≤ A * Lζ * (1 + 3 * C) * √2 * exp (C * mollifierMoment E * (T - a)) *
       (T - a) * exp (-(m : ℝ)) := by
   set K₁ := mollifierMoment E
-  have hv := continuousOn_uncurry_of_logLipschitz hC hvC hcont
+  have hv : ContinuousOn (fun p : ℝ × E ↦ v p.1 p.2) (Icc a c ×ˢ univ) :=
+    LogLipschitzWith.continuousOn_uncurry (C := C.toNNReal) (fun t ht ↦ logLipschitzWith_iff.2
+      fun x y hxy ↦ by
+        rw [dist_eq_norm, ← Real.mul_one_add_posLog_inv_of_le_one dist_nonneg hxy,
+          Real.coe_toNNReal _ hC]
+        exact hvC t ht x y) hcont
   obtain ⟨W, K, hW, hWs, hWV, hL, hB⟩ :=
     exists_smooth_approx hac hV hC hvC hv (hζc.isCompact.cthickening (r := V * (c - a + 2))) hm
   set e := exp (-(2 * (m : ℝ))) with he_def

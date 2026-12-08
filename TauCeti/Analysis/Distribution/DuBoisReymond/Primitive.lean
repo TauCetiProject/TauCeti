@@ -202,9 +202,7 @@ lemma eq_const_add_primitive {g k : ℝ → ℝ} {c : ℝ} (hab : a < b) (hgc : 
     exact continuousOn_const.fun_add (intervalIntegral.continuousOn_primitive_interval hkI)
   have hae := ae_eq_const_add_primitive hab
     ((hgc.integrableOn_Icc).mono_set Ioo_subset_Icc_self) hk h
-  have hEq : EqOn g (fun t ↦ c + ∫ s in a..t, k s) (Ioo a b) :=
-    Measure.eqOn_open_of_ae_eq hae isOpen_Ioo (hgc.mono Ioo_subset_Icc_self)
-      (hGc.mono Ioo_subset_Icc_self)
-  exact hEq.of_subset_closure hgc hGc Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Icc] at hae
+  exact Measure.eqOn_Icc_of_ae_eq volume hab.ne hae hgc hGc
 
 end TauCeti

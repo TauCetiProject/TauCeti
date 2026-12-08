@@ -347,25 +347,6 @@ namespace IsYudovichSolution
 
 /-! ### A weakly continuous representative -/
 
-/-- A function continuous on `[a, b]` and bounded by `C` at almost every time of `(a, b)` is
-bounded by `C` on all of `[a, b]`. -/
-lemma forall_le_of_ae_le {f : ℝ → ℝ} {C : ℝ} (hab : a < b) (hf : ContinuousOn f (Icc a b))
-    (h : ∀ᵐ t ∂volume.restrict (Ioo a b), f t ≤ C) : ∀ t ∈ Icc a b, f t ≤ C := fun t ht ↦ by
-  have hS : ∀ᵐ s ∂volume.restrict (Ioo a b), s ∈ {s | f s ≤ C} ∩ Icc a b := by
-    filter_upwards [h, ae_restrict_mem measurableSet_Ioo] with s hs hs' using
-      ⟨hs, Ioo_subset_Icc_self hs'⟩
-  exact ContinuousWithinAt.closure_le (Icc_subset_closure_of_ae_restrict_Ioo hab hS ht)
-    ((hf t ht).mono inter_subset_right) continuousWithinAt_const fun _ hs ↦ hs.1
-
-/-- Functions continuous on `[a, b]` and equal almost everywhere on `(a, b)` agree on `[a, b]`. -/
-lemma eqOn_of_ae_eq {f g : ℝ → ℝ} (hab : a < b) (hf : ContinuousOn f (Icc a b))
-    (hg : ContinuousOn g (Icc a b)) (h : f =ᵐ[volume.restrict (Ioo a b)] g) :
-    EqOn f g (Icc a b) := fun t ht ↦ by
-  have h₁ := forall_le_of_ae_le (C := 0) hab (hf.sub hg) (h.mono fun s hs ↦ by simp [hs]) t ht
-  have h₂ := forall_le_of_ae_le (C := 0) hab (hg.sub hf) (h.mono fun s hs ↦ by simp [hs]) t ht
-  simp only [Pi.sub_apply, sub_nonpos] at h₁ h₂
-  exact le_antisymm h₁ h₂
-
 /-- **A weakly continuous representative.** A Yudovich solution on `[a, b)` agrees at almost every
 time with a family `ω'` of `L²` functions that is weakly continuous in `L²` on `[a, b]` and starts
 at `ω₀` in the sense of distributions. -/
@@ -415,9 +396,12 @@ theorem exists_weaklyContinuous (h : o.IsYudovichSolution ω₀ ω a b) (hab : a
     rw [← ht, hut]; exact hm.coeFn_toLp
   · exact (hwc (hg.toLp g)).congr fun t _ ↦ (inner_eq_integral_mul hg.coeFn_toLp).symm
   · have hmζ : MemLp ζ 2 := hζ.continuous.memLp_of_hasCompactSupport hζc
-    have heq := eqOn_of_ae_eq hab (hwc (hmζ.toLp ζ)) (hF ζ hζ hζc).1 (by
-      filter_upwards [hwu, hu, (hF ζ hζ hζc).2] with t ht ⟨hm, hut, _⟩ hFt
-      rw [← ht, hpair t hm hut hmζ.coeFn_toLp, hFt]) (left_mem_Icc.2 hab.le)
+    have heq := Measure.eqOn_Icc_of_ae_eq volume hab.ne
+      (by
+        rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
+        filter_upwards [hwu, hu, (hF ζ hζ hζc).2] with t ht ⟨hm, hut, _⟩ hFt
+        rw [← ht, hpair t hm hut hmζ.coeFn_toLp, hFt])
+      (hwc (hmζ.toLp ζ)) (hF ζ hζ hζc).1 (left_mem_Icc.2 hab.le)
     simpa [F, inner_eq_integral_mul hmζ.coeFn_toLp] using heq
 
 /-- A bound valid at almost every time passes to the weakly continuous representative at every
@@ -428,7 +412,7 @@ lemma abs_integral_mul_le_of_ae {ω' : ℝ → E → ℝ} (hab : a < b)
     {g : E → ℝ} (hg : MemLp g 2) {C : ℝ}
     (hC : ∀ᵐ t ∂volume.restrict (Ioo a b), |∫ x, ω t x * g x| ≤ C) {t : ℝ}
     (ht : t ∈ Icc a b) : |∫ x, ω' t x * g x| ≤ C :=
-  forall_le_of_ae_le hab (hc g hg).abs (by
+  (hc g hg).abs.le_of_ae_restrict_Ioo hab (by
     filter_upwards [hω', hC] with s hs hsC
     have : ∫ x, ω' s x * g x = ∫ x, ω s x * g x :=
       integral_congr_ae (hs.mono fun x hx ↦ by simp only [hx])
