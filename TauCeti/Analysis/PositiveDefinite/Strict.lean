@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Analysis.PositiveDefinite.FourierAtom
-import Mathlib.GroupTheory.CosetCover
+public import TauCeti.Analysis.InnerProductSpace.FiniteSeparation
+public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Bochner.Fourier.Convention
 
@@ -28,16 +29,16 @@ on every nonempty open set.
 
 ## Main results
 
-* `Matrix.posDef_map_ofReal_iff`: a real matrix is positive definite exactly when it is positive
-  definite as a complex matrix.
+* `TauCeti.Matrix.posDef_map_ofReal_iff`: a real matrix is positive definite exactly when it is
+  positive definite as a complex matrix.
 * `TauCeti.posDef_ofReal_iff`: a real function is strictly positive definite with complex
   coefficients exactly when it is with real ones.
-* `TauCeti.exists_injective_inner_left`: finitely many distinct vectors have distinct inner
+* `TauCeti.exists_injective_inner_right`: finitely many distinct vectors have distinct inner
   products with some vector.
 * `TauCeti.eq_zero_of_sum_fourierAtom_eq_zero`: Fourier atoms at distinct points are linearly
   independent on every nonempty open set.
-* `TauCeti.posDef_of_interior_support_nonempty`: the strict form of the easy half of Bochner's
-  theorem.
+* `MeasureTheory.Measure.posDef_of_interior_support_nonempty`: the strict form of the
+  easy half of Bochner's theorem.
 
 The linear independence of the exponentials and the strict positivity follow
 `NASC/SplinesAndKernels/PositiveDefiniteKernels.lean` of B. Braams, `lean-NASC`
@@ -57,82 +58,12 @@ open scoped ComplexOrder ComplexConjugate Matrix
 
 /-! ### Real and complex coefficients -/
 
-section OfReal
-
-variable {n : Type*} {A : Matrix n n ℝ}
-
-/-- The Hermitian form of a real symmetric matrix at a complex vector is the sum of the forms at
-the real and the imaginary part. -/
-private theorem sum_star_mul_ofReal_mul (hA : A.IsHermitian) (s : Finset n) (z : n → ℂ) :
-    ∑ i ∈ s, ∑ j ∈ s, star (z i) * (A i j : ℂ) * z j =
-      ((∑ i ∈ s, ∑ j ∈ s, (z i).re * A i j * (z j).re +
-        ∑ i ∈ s, ∑ j ∈ s, (z i).im * A i j * (z j).im : ℝ) : ℂ) := by
-  have hre (i j : n) : (star (z i) * (A i j : ℂ) * z j).re =
-      (z i).re * A i j * (z j).re + (z i).im * A i j * (z j).im := by
-    simp only [Complex.star_def, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-      Complex.ofReal_re, Complex.ofReal_im]
-    ring
-  have him (i j : n) : (star (z i) * (A i j : ℂ) * z j).im =
-      (z i).re * A i j * (z j).im - (z i).im * A i j * (z j).re := by
-    simp only [Complex.star_def, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-      Complex.ofReal_re, Complex.ofReal_im]
-    ring
-  apply Complex.ext
-  · simp only [Complex.re_sum, hre, Finset.sum_add_distrib, Complex.ofReal_re]
-  · simp only [Complex.im_sum, him, Finset.sum_sub_distrib, Complex.ofReal_im]
-    rw [sub_eq_zero, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hij : A j i = A i j := hA.apply i j
-    rw [hij]
-    ring
-
-/-- The form of a real matrix at a finitely supported real vector, as a sum over any finite set
-containing the support. -/
-private theorem finsuppSum_eq_sum {x : n →₀ ℝ} {s : Finset n} (hs : x.support ⊆ s) :
-    (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * A i j * xj) =
-      ∑ i ∈ s, ∑ j ∈ s, x i * A i j * x j := by
-  rw [Finsupp.sum_of_support_subset _ hs _ (by simp)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finsupp.sum_of_support_subset _ hs _ (by simp)]
-  simp
-
-/-- A real matrix is positive definite exactly when it is positive definite as a complex matrix:
-a complex coefficient vector `a + ib` gives the form `aᵀAa + bᵀAb` when `A` is symmetric.
-Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
-theorem Matrix.posDef_map_ofReal_iff : (A.map ((↑) : ℝ → ℂ)).PosDef ↔ A.PosDef := by
-  have hherm : (A.map ((↑) : ℝ → ℂ)).IsHermitian ↔ A.IsHermitian := by
-    simp [Matrix.IsHermitian.ext_iff, Matrix.IsSymm.ext_iff]
-  refine ⟨fun hA ↦ ⟨hherm.1 hA.1, fun x hx ↦ ?_⟩, fun hA ↦ ⟨hherm.2 hA.1, fun z hz ↦ ?_⟩⟩
-  · have hy : x.mapRange ((↑) : ℝ → ℂ) Complex.ofReal_zero ≠ 0 := by
-      rw [← Finsupp.mapRange_zero (f := ((↑) : ℝ → ℂ)) (hf := Complex.ofReal_zero)]
-      exact (Finsupp.mapRange_injective _ Complex.ofReal_zero Complex.ofReal_injective).ne hx
-    have h := hA.2 hy
-    rw [Finsupp.sum_mapRange_index fun i ↦ by simp] at h
-    simp only [Finsupp.sum_mapRange_index, Complex.star_def, Complex.conj_ofReal,
-      Matrix.map_apply, mul_zero, implies_true] at h
-    simp only [Finsupp.sum, star_trivial] at h ⊢
-    exact_mod_cast h
-  · let a : n →₀ ℝ := z.mapRange Complex.re Complex.zero_re
-    let b : n →₀ ℝ := z.mapRange Complex.im Complex.zero_im
-    have hQ : (z.sum fun i zi ↦ z.sum fun j zj ↦ star zi * A.map ((↑) : ℝ → ℂ) i j * zj) =
-        (((a.sum fun i xi ↦ a.sum fun j xj ↦ star xi * A i j * xj) +
-          b.sum fun i xi ↦ b.sum fun j xj ↦ star xi * A i j * xj : ℝ) : ℂ) := by
-      rw [finsuppSum_eq_sum Finsupp.support_mapRange, finsuppSum_eq_sum Finsupp.support_mapRange]
-      exact sum_star_mul_ofReal_mul hA.1 z.support z
-    rw [hQ, Complex.zero_lt_real]
-    by_cases ha : a = 0
-    · have hb : b ≠ 0 := fun hb ↦ hz <| Finsupp.ext fun i ↦
-        Complex.ext (DFunLike.congr_fun ha i) (DFunLike.congr_fun hb i)
-      exact add_pos_of_nonneg_of_pos (hA.posSemidef.2 a) (hA.2 hb)
-    · exact add_pos_of_pos_of_nonneg (hA.2 ha) (hA.posSemidef.2 b)
-
-end OfReal
-
 namespace TauCeti
 
 /-- A real function on a type with a subtraction, such as an additive group, is strictly positive
 definite with complex coefficients exactly when it is with real ones; the real condition
-includes that the function is even. Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
+includes symmetry of the kernel (and hence evenness of the function on an additive group).
+Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
 theorem posDef_ofReal_iff {G : Type*} [Sub G] (Φ : G → ℝ) :
     Matrix.PosDef (fun x y : G ↦ (Φ (x - y) : ℂ)) ↔ Matrix.PosDef (fun x y : G ↦ Φ (x - y)) :=
   Matrix.posDef_map_ofReal_iff (A := fun x y : G ↦ Φ (x - y))
@@ -140,32 +71,6 @@ theorem posDef_ofReal_iff {G : Type*} [Sub G] (Φ : G → ℝ) :
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### Exponentials are independent on open sets -/
-
-/-- Finitely many distinct vectors have distinct inner products with some vector: a real vector
-space is not a finite union of proper subspaces. -/
-theorem exists_injective_inner_left {ι : Type*} [Finite ι] {x : ι → E}
-    (hx : Function.Injective x) : ∃ v : E, Function.Injective fun i ↦ inner ℝ v (x i) := by
-  classical
-  have _i : Fintype ι := Fintype.ofFinite ι
-  let H (ij : ι × ι) : Subspace ℝ E := (innerSL ℝ (x ij.1 - x ij.2)).ker
-  let S := (Finset.univ.filter fun ij : ι × ι ↦ ij.1 ≠ ij.2).image H
-  have hS : ⊤ ∉ S := by
-    intro h
-    obtain ⟨⟨i, j⟩, hij, htop⟩ := Finset.mem_image.mp h
-    have hm : x i - x j ∈ H (i, j) := by rw [htop]; exact Submodule.mem_top
-    have hz : inner ℝ (x i - x j) (x i - x j) = 0 := LinearMap.mem_ker.mp hm
-    exact sub_ne_zero.mpr (hx.ne (Finset.mem_filter.mp hij).2) (inner_self_eq_zero.mp hz)
-  obtain ⟨v, hv⟩ := (Set.ne_univ_iff_exists_notMem _).mp
-    (Subspace.biUnion_ne_univ_of_top_notMem hS)
-  refine ⟨v, fun i j hij ↦ ?_⟩
-  by_contra h
-  refine hv (Set.mem_iUnion₂.mpr ⟨H (i, j),
-    Finset.mem_image.mpr ⟨(i, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩, rfl⟩, ?_⟩)
-  have hij' : inner ℝ (x i) v = inner ℝ (x j) v :=
-    (real_inner_comm v (x i)).trans (hij.trans (real_inner_comm v (x j)).symm)
-  apply LinearMap.mem_ker.mpr
-  simpa only [ContinuousLinearMap.coe_coe, innerSL_apply_apply, inner_sub_left, sub_eq_zero]
-    using hij'
 
 /-- A step `δ` so small that `N` steps from `w` in the direction `v` stay in the ball of radius
 `ε`, and that the phases `δ t i` stay in `(-1/2, 1/2)`. -/
@@ -193,55 +98,35 @@ private theorem exists_sample_step {N : ℕ} (t : Fin N → ℝ) (v w : E) {ε :
       _ < δ * (((N : ℝ) + 1) * (‖v‖ + 1)) := mul_lt_mul_of_pos_left hprod hδ
       _ ≤ ε := (le_div_iff₀ (by positivity)).mp (min_le_left _ _)
 
-/-- Along a segment, the values of a Fourier atom at equally spaced points are a geometric
-sequence. -/
-private theorem fourierAtom_add_natCast_mul_smul (q w v : E) (δ : ℝ) (k : ℕ) :
-    fourierAtom q (w + ((k : ℝ) * δ) • v) = fourierAtom q w * fourierAtom q (δ • v) ^ k := by
-  simp only [fourierAtom_apply, inner_add_left, real_inner_smul_left, ← Complex.exp_natCast_mul,
-    ← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
-
-/-- Two Fourier atoms with phases in `(-1/2, 1/2)` agree only when the phases agree. -/
-private theorem inner_eq_of_fourierAtom_smul_eq {q r v : E} {δ : ℝ} (hδ : 0 < δ)
-    (hq : |δ * inner ℝ v q| < 1 / 2) (hr : |δ * inner ℝ v r| < 1 / 2)
-    (h : fourierAtom q (δ • v) = fourierAtom r (δ • v)) : inner ℝ v q = inner ℝ v r := by
-  rw [fourierAtom_apply, fourierAtom_apply, Complex.exp_eq_exp_iff_exists_int] at h
-  obtain ⟨m, hm⟩ := h
-  simp only [real_inner_smul_left] at hm
-  have hre : δ * inner ℝ v r - δ * inner ℝ v q = (m : ℝ) := by
-    have hc : ((δ * inner ℝ v r - δ * inner ℝ v q : ℝ) : ℂ) = ((m : ℝ) : ℂ) := by
-      push_cast at hm ⊢
-      apply mul_right_cancel₀ Complex.two_pi_I_ne_zero
-      linear_combination hm
-    exact_mod_cast hc
-  have hm0 : m = 0 := by
-    have hlt : |(m : ℝ)| < 1 := by
-      rw [← hre, abs_lt]
-      constructor <;> linarith [abs_lt.mp hq, abs_lt.mp hr]
-    exact Int.abs_lt_one_iff.mp (by exact_mod_cast hlt)
-  rw [hm0, Int.cast_zero, sub_eq_zero] at hre
-  exact (mul_left_cancel₀ hδ.ne' hre).symm
-
 /-- **Fourier atoms at distinct points are linearly independent on every nonempty open set**: if
 `∑ⱼ cⱼ e^{-2πi⟪xⱼ, ω⟫} = 0` for all `ω` in a nonempty open set and the `xⱼ` are distinct, then
 `c = 0`. Wendland, *Scattered Data Approximation*, Lemma 6.7. -/
-theorem eq_zero_of_sum_fourierAtom_eq_zero {N : ℕ} {x : Fin N → E} (hx : Function.Injective x)
-    {U : Set E} (hU : IsOpen U) (hU' : U.Nonempty) (c : Fin N → ℂ)
+theorem eq_zero_of_sum_fourierAtom_eq_zero {ι : Type*} [Fintype ι] {x : ι → E}
+    (hx : Function.Injective x) {U : Set E} (hU : IsOpen U) (hU' : U.Nonempty) (c : ι → ℂ)
     (h : ∀ ω ∈ U, ∑ j, c j * fourierAtom (x j) ω = 0) : c = 0 := by
+  let e := (Fintype.equivFin ι).symm
+  suffices hc : c ∘ e = 0 by
+    funext i
+    simpa [e] using congrFun hc (e.symm i)
+  let x' := x ∘ e
+  have hx' : Function.Injective x' := hx.comp e.injective
+  have h' (ω : E) (hω : ω ∈ U) : ∑ j, (c ∘ e) j * fourierAtom (x' j) ω = 0 := by
+    dsimp only [x', Function.comp_apply]
+    rw [Equiv.sum_comp e fun a ↦ c a * fourierAtom (x a) ω]
+    exact h ω hω
   obtain ⟨w, hw⟩ := hU'
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU w hw
-  obtain ⟨v, hv⟩ := exists_injective_inner_left hx
-  obtain ⟨δ, hδ, harg, hsample⟩ := exists_sample_step (fun i ↦ inner ℝ v (x i)) v w hε
-  have hz : Function.Injective fun i ↦ fourierAtom (x i) (δ • v) := fun i j hij ↦
+  obtain ⟨v, hv⟩ := exists_injective_inner_right hx'
+  obtain ⟨δ, hδ, harg, hsample⟩ := exists_sample_step (fun i ↦ inner ℝ v (x' i)) v w hε
+  have hz : Function.Injective fun i ↦ fourierAtom (x' i) (δ • v) := fun i j hij ↦
     hv (inner_eq_of_fourierAtom_smul_eq hδ (harg i) (harg j) hij)
-  have hb : (Matrix.vandermonde fun i ↦ fourierAtom (x i) (δ • v))ᵀ *ᵥ
-      (fun i ↦ c i * fourierAtom (x i) w) = 0 := by
+  have hb : (Matrix.vandermonde fun i ↦ fourierAtom (x' i) (δ • v))ᵀ *ᵥ
+      (fun i ↦ (c ∘ e) i * fourierAtom (x' i) w) = 0 := by
     funext k
     simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
-    refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_) (h _ (hball (hsample k)))
-    rw [Matrix.transpose_apply, Matrix.vandermonde_apply, fourierAtom_add_natCast_mul_smul]
+    refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_) (h' _ (hball (hsample k)))
+    rw [Matrix.transpose_apply, Matrix.vandermonde_apply, fourierAtom_add_right,
+      mul_smul, Nat.cast_smul_eq_nsmul ℝ, fourierAtom_nsmul_right]
     ring
   have hb0 := Matrix.mulVec_injective_of_det_ne_zero
     (by rw [Matrix.det_transpose]; exact Matrix.det_vandermonde_ne_zero_iff.mpr hz)
@@ -252,14 +137,13 @@ theorem eq_zero_of_sum_fourierAtom_eq_zero {N : ℕ} {x : Fin N → E} (hx : Fun
 
 /-! ### Strict positivity from the spectral support -/
 
-/-- A Fourier atom at a difference of points is a product of an atom and a conjugate atom. -/
-private theorem fourierAtom_sub_left (q r v : E) :
-    fourierAtom (q - r) v = fourierAtom q v * conj (fourierAtom r v) := by
-  simp only [fourierAtom_apply, ← Complex.exp_conj, ← Complex.exp_add, inner_sub_right, map_mul,
-    map_neg, map_ofNat, Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_sub]
-  congr 1
-  ring
+end TauCeti
 
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- The quadratic form of the Fourier transform of a finite measure is the integral of the
@@ -269,7 +153,7 @@ private theorem sum_integral_fourierAtom_sub (μ : Measure E) [IsFiniteMeasure �
       ((∫ q, ‖∑ x ∈ c.support, star (c x) * fourierAtom x q‖ ^ 2 ∂μ : ℝ) : ℂ) := by
   have hpt (q : E) : ((‖∑ x ∈ c.support, star (c x) * fourierAtom x q‖ ^ 2 : ℝ) : ℂ) =
       ∑ x ∈ c.support, ∑ y ∈ c.support, star (c x) * fourierAtom (x - y) q * c y := by
-    rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, Finset.sum_mul_sum]
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', _root_.map_sum, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
     rw [fourierAtom_sub_left, map_mul, Complex.star_def, Complex.conj_conj]
     ring
@@ -307,17 +191,16 @@ theorem posDef_of_interior_support_nonempty (μ : Measure E) [IsFiniteMeasure μ
   have hzero : {q | g q = 0} ∈ ae μ := ((integral_eq_zero_iff_of_nonneg hnn hI).mp h0).mono
     fun q hq ↦ norm_eq_zero.mp (sq_eq_zero_iff.mp hq)
   have hsupp := Measure.support_subset_of_isClosed (isClosed_eq hg continuous_const) hzero
-  let e := c.support.equivFin
-  have hc' := eq_zero_of_sum_fourierAtom_eq_zero (x := fun k ↦ ((e.symm k : c.support) : E))
-    (Subtype.val_injective.comp e.symm.injective) isOpen_interior hμ
-    (fun k ↦ star (c (e.symm k))) fun ω hω ↦ by
-      rw [Equiv.sum_comp e.symm fun a : c.support ↦ star (c a) * fourierAtom (a : E) ω,
-        Finset.sum_coe_sort c.support fun a ↦ star (c a) * fourierAtom a ω]
+  classical
+  have hc' := eq_zero_of_sum_fourierAtom_eq_zero (x := fun k : c.support ↦ (k : E))
+    Subtype.val_injective isOpen_interior hμ
+    (fun k ↦ star (c k)) fun ω hω ↦ by
+      rw [Finset.sum_coe_sort c.support fun a ↦ star (c a) * fourierAtom a ω]
       exact hsupp (interior_subset hω)
   ext a
   by_contra ha
-  have h := congrFun hc' (e ⟨a, Finsupp.mem_support_iff.mpr ha⟩)
-  simp only [Equiv.symm_apply_apply, Pi.zero_apply, star_eq_zero] at h
+  have h := congrFun hc' ⟨a, Finsupp.mem_support_iff.mpr ha⟩
+  simp only [Pi.zero_apply, star_eq_zero] at h
   exact ha h
 
-end TauCeti
+end MeasureTheory.Measure

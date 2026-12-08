@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -99,6 +100,42 @@ theorem fourierAtom_add_left (q r v : V) :
 theorem fourierAtom_add_right (q v w : V) :
     fourierAtom q (v + w) = fourierAtom q v * fourierAtom q w := by
   simp only [fourierAtom, inner_add_left, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul]
+
+/-- Negating the frequency conjugates a Fourier atom. -/
+theorem fourierAtom_neg_left (q v : V) :
+    fourierAtom (-q) v = conj (fourierAtom q v) := by
+  simp only [fourierAtom, inner_neg_right, neg_neg, Circle.starRingEnd_addChar]
+
+/-- A Fourier atom at a difference of frequencies is a product of an atom and a conjugate atom. -/
+theorem fourierAtom_sub_left (q r v : V) :
+    fourierAtom (q - r) v = fourierAtom q v * conj (fourierAtom r v) := by
+  rw [sub_eq_add_neg, fourierAtom_add_left, fourierAtom_neg_left]
+
+/-- Natural multiples in the spatial argument give powers of a Fourier atom. -/
+theorem fourierAtom_nsmul_right (q v : V) (k : ℕ) :
+    fourierAtom q (k • v) = fourierAtom q v ^ k := by
+  induction k with
+  | zero => rw [zero_nsmul, fourierAtom_zero_right, pow_zero]
+  | succ k hk => rw [succ_nsmul, fourierAtom_add_right, hk, pow_succ]
+
+/-- Two Fourier atoms with phases in `(-1/2, 1/2)` agree only when the phases agree. -/
+theorem inner_eq_of_fourierAtom_smul_eq {q r v : V} {δ : ℝ} (hδ : 0 < δ)
+    (hq : |δ * inner ℝ v q| < 1 / 2) (hr : |δ * inner ℝ v r| < 1 / 2)
+    (h : fourierAtom q (δ • v) = fourierAtom r (δ • v)) : inner ℝ v q = inner ℝ v r := by
+  rw [fourierAtom_apply, fourierAtom_apply] at h
+  have bounds (t : ℝ) (ht : |δ * t| < 1 / 2) :
+      -Real.pi < (-2 * (Real.pi : ℂ) * I * (δ * t)).im ∧
+        (-2 * (Real.pi : ℂ) * I * (δ * t)).im ≤ Real.pi := by
+    norm_num [mul_im, mul_re]
+    constructor <;> nlinarith [mul_lt_mul_of_pos_left (abs_lt.mp ht).1 Real.pi_pos,
+      mul_lt_mul_of_pos_left (abs_lt.mp ht).2 Real.pi_pos]
+  simp only [real_inner_smul_left, Complex.ofReal_mul] at h
+  have he := Complex.exp_inj_of_neg_pi_lt_of_le_pi
+    (bounds _ hq).1 (bounds _ hq).2 (bounds _ hr).1 (bounds _ hr).2 h
+  have hi : -2 * Real.pi * (δ * inner ℝ v q) = -2 * Real.pi * (δ * inner ℝ v r) := by
+    simpa using congrArg Complex.im he
+  exact mul_left_cancel₀ hδ.ne'
+    (mul_left_cancel₀ (mul_ne_zero (by norm_num) Real.pi_ne_zero) hi)
 
 /-- Fourier atoms turn spatial subtraction into a rank-one positive-definite kernel. -/
 theorem fourierAtom_sub (q v w : V) :
