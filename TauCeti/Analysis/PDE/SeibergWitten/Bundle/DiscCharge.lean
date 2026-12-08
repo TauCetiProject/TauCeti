@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Circle.FreeLoop
 
 /-!
@@ -133,8 +134,9 @@ theorem integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree
   obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J e hL.contMDiff he
   set τ := cov.cutoffPhaseForm J χ α
   have hτ : IsSmoothForm I ∞ τ := isSmoothForm_cutoffPhaseForm hL.contMDiff hα hχ hχ₀
-  have hψc : HasCompactSupport ψ := hasCompactSupport_of_tsupport_subset_image_ball
-    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hψb
+  have hψc : HasCompactSupport ψ := .of_tsupport_subset_image (isCompact_closedBall 0 b)
+    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt)
+    (hψb.trans (image_mono ball_subset_closedBall))
   let b₂ : Module.Basis (Fin 2) ℝ E :=
     Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   have hi {φ : RoughForm I M ℝ 2} (hφ : IsSmoothForm I 0 φ) :

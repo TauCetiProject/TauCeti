@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Stokes.Winding
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The cutoff integral of an angle form around a puncture
@@ -276,15 +277,6 @@ theorem lt_of_forall_mem_closedBall_eq_one {U : Opens (EuclideanSpace ℝ (Fin 2
     (hψr _ (mem_closedBall_zero_iff.2 (hx.le.trans (not_lt.1 hbr))))).ne hx
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
-/-- A function supported in `g (ball 0 b)`, for `g` continuous on `closedBall 0 b`, has compact
-support. -/
-theorem hasCompactSupport_of_tsupport_subset_image_ball {g : EuclideanSpace ℝ (Fin 2) → M}
-    {b : ℝ} (hg : ContinuousOn g (closedBall 0 b)) {ψ : M → ℝ}
-    (hψb : tsupport ψ ⊆ g '' ball 0 b) : HasCompactSupport ψ :=
-  ((isCompact_closedBall 0 b).image_of_continuousOn hg).of_isClosed_subset (isClosed_tsupport ψ)
-    (hψb.trans (image_mono ball_subset_closedBall))
-
-omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- A cutoff `ψ` equal to `1` on `g (closedBall 0 r)` and supported in `g (ball 0 b)`, for `r > 0`
 and `g` an open embedding of an open set containing `closedBall 0 b`, is locally constant at every
 point of `g (ball 0 r)`. -/
@@ -365,9 +357,8 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
   have hsupp : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ g '' closedBall 0 b :=
     htsβ.trans (hψb.trans (image_mono ball_subset_closedBall))
   have hβi : IntegrableTopForm β := hβc.integrableTopForm
-    ((hasCompactSupport_of_tsupport_subset_image_ball
-      (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hψb).isCompact.of_isClosed_subset
-        (isClosed_tsupport _) htsβ)
+    (HasCompactSupport.of_tsupport_subset_image (isCompact_closedBall 0 b)
+      (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hsupp).isCompact
     (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))
   -- Move the integral to the plane, and then to `ℂ`.
   rw [integralTopForm_eq_setIntegral_mpullback o isClosed_closedBall hbU hg ho hβi hsupp,

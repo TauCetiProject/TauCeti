@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Winding
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The curvature integral of a Hermitian line over a surface and local degrees
@@ -205,8 +206,9 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
         ((hu x hx hxr).mdifferentiableAt (by simp))
         (Filter.eventually_of_mem (hW.mem_nhds (hgW hx)) he₁) (hu₁ x hx hxr) (hθ (g x))
         (hη x hx hxr)
-  have hψc : HasCompactSupport ψ := hasCompactSupport_of_tsupport_subset_image_ball
-    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hψb
+  have hψc : HasCompactSupport ψ := .of_tsupport_subset_image (isCompact_closedBall 0 b)
+    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt)
+    (hψb.trans (image_mono ball_subset_closedBall))
   have hc (β : RoughForm I M ℝ 1) : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ)
       ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β)) :=
     hψc.isCompact.of_isClosed_subset (isClosed_tsupport _)
