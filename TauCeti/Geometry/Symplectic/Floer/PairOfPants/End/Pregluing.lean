@@ -206,6 +206,28 @@ theorem preglueEnd_eventuallyEq_of_add_one_lt (hR : 0 ≤ R)
   simp only [fst_positiveEndCoord] at hc
   exact (continuousAt_const.eventually_lt hc h).mono fun _ hw ↦ preglueEnd_of_add_one_le hR hw.le
 
+/-- At a point other than the center of the end `q`, the pre-glued pair of pants only depends on
+the value of `u` at that point. -/
+theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : u z = u' z) :
+    preglueEnd q x u v R z = preglueEnd q x u' v R z := by
+  rw [preglueEnd_def, preglueEnd_def]
+  split_ifs
+  · -- The pre-glued map reads `u` only at the point itself, through the end chart.
+    refine preglue_apply_eq_of_apply_eq ?_
+    simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
+      positiveEndChart_endSign_mul_endCoord hz, h]
+  · exact h
+
+/-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on
+the germ of `u`. -/
+theorem preglueEnd_eventuallyEq_of_eventuallyEq {u' : ℝ × ℝ → V}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : u =ᶠ[𝓝 z] u') :
+    preglueEnd q x u v R =ᶠ[𝓝 z] preglueEnd q x u' v R := by
+  filter_upwards [h, Complex.equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hz]
+    with w hw hwc
+  exact preglueEnd_apply_eq_of_apply_eq hwc hw
+
 /-- **The pre-glued pair of pants on the end.** At the image under the positive end chart of a
 point `(s, t)` with `s > 0`, the pre-glued pair of pants is the pre-glued map at `(s - R, t)`,
 when the loop `x` and the map `v` have period one in `t`. -/
