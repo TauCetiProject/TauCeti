@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Limits.HasLimits
 public import Mathlib.Order.Interval.Set.Basic
-public import Mathlib.SetTheory.Cardinal.Arithmetic
 public import TauCeti.CategoryTheory.Filtered.ArrowClosure
+public import TauCeti.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Ordinal assembly of cofiltered limits
@@ -228,14 +228,6 @@ noncomputable def ordinalAssemblyIsLimit [Preorder ι] [IsDirectedOrder ι]
     [∀ a, HasLimit ((ordinalAssembly e a).cofilteredArrowClosureι ⋙ F)] [HasLimit F] :
     IsLimit (assemblyCone (ordinalAssembly e) F) :=
   assemblyIsLimit _ F (exists_mem_cofilteredArrowClosure_ordinalAssembly e he)
-
-/-- A closed initial segment has at most one element more than the open one, so it has at most
-`max ℵ₀ #(Iio a)` elements. -/
-private theorem mk_Iic_le_max_aleph0_mk_Iio [PartialOrder ι] (a : ι) :
-    #(Set.Iic a) ≤ max ℵ₀ #(Set.Iio a) := by
-  rw [← Set.insert_Iio]
-  refine mk_insert_le.trans ((add_le_max _ _).trans_eq ?_)
-  rw [max_assoc, max_eq_right one_le_aleph0, max_comm]
 
 /-- Stage `a` of the ordinal assembly has at most `max ℵ₀ #(Iio a)` objects and arrows
 together. -/
