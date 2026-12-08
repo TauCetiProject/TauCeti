@@ -543,6 +543,15 @@ theorem positiveAxisBesselK_add_one_sub_sub_one (ν : ℂ) (c : ℝ) :
   simp only [positiveAxisBesselK_eq_integral]
   linear_combination -hz
 
+/-- The real part of the adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1) at a
+real order `σ`: `c (Re K_{σ+1}(c) − Re K_{σ−1}(c)) = 2σ Re K_σ(c)`. -/
+theorem re_positiveAxisBesselK_add_one_sub_sub_one (σ c : ℝ) :
+    c * ((positiveAxisBesselK ((σ : ℂ) + 1) c).re - (positiveAxisBesselK ((σ : ℂ) - 1) c).re) =
+      2 * σ * (positiveAxisBesselK σ c).re := by
+  have h := congrArg re (positiveAxisBesselK_add_one_sub_sub_one σ c)
+  rwa [re_ofReal_mul, sub_re, show (2 : ℂ) * σ = ((2 * σ : ℝ) : ℂ) by push_cast; rfl,
+    re_ofReal_mul] at h
+
 /-- The modified Bessel equation (DLMF 10.25.1) for `positiveAxisBesselK` at positive real
 arguments and arbitrary complex order. The equation also holds for the zero extension to
 nonpositive arguments. -/
