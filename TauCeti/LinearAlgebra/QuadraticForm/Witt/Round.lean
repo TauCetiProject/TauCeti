@@ -15,8 +15,11 @@ import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 # Round one- and two-fold Pfister forms
 
 This file proves that the one- and two-fold Pfister forms are round: their represented units
-are exactly their unit similarity factors. The results hold over any commutative ring, and
-the parameters of the forms need not be units.
+are exactly their unit similarity factors. These roundness results hold over any commutative
+ring, and the parameters of the forms need not be units. The file then specializes them to the
+sum of four squares `⟨1, 1, 1, 1⟩`, and deduces that `4 • ⟨c⟩ = 4 • ⟨1⟩` in
+`TauCeti.RegularFormClass` over a field when `c` is a sum of four squares, in particular when
+`c` is the image of a natural number.
 
 ## Main results
 
