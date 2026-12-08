@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Squares of Gaussian variables
@@ -51,6 +52,10 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
 * `TauCeti.Probability.variance_sq_gaussianReal_zero_one` and
   `TauCeti.Probability.variance_sum_mul_sq_pi_gaussianReal` — the square of a standard Gaussian
   variable has variance `2`, and the weighted sum of squares has variance `2 * ∑ j, w j ^ 2`.
+
+The variance results are adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Geostatistics/VariogramEstimation.lean`
+(`integral_variance_sum_mul_sq_pi_gaussianReal`).
 
 ## References
 
@@ -165,12 +170,6 @@ theorem mgf_mul_sq_gaussianReal (ht : 2 * t * w < 1) :
     mgf_id_chiSquaredMeasure zero_le_one (by linarith), mul_comm w t, ← mul_assoc]
   norm_num
 
-/-- The square of a real Gaussian variable has finite moments of all orders. -/
-theorem memLp_sq_gaussianReal (m : ℝ) (v p : ℝ≥0) :
-    MemLp (fun x : ℝ ↦ x ^ 2) p (gaussianReal m v) := by
-  have h := (memLp_id_gaussianReal (μ := m) (v := v) (p * 2)).norm_rpow_div 2
-  simpa [ENNReal.mul_div_cancel_right] using h
-
 /-- The square of a standard Gaussian variable has variance `2`. -/
 @[simp]
 theorem variance_sq_gaussianReal_zero_one : Var[fun x : ℝ ↦ x ^ 2; gaussianReal 0 1] = 2 := by
@@ -211,8 +210,13 @@ Gaussian coordinates is `2 * ∑ j, w j ^ 2`. -/
 theorem variance_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
     Var[fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2; Measure.pi fun _ : ι ↦ gaussianReal 0 1] =
       2 * ∑ j, w j ^ 2 := by
+  have hmem : MemLp (fun x : ℝ ↦ x ^ 2) 2 (gaussianReal 0 1) := by
+    have hpoly : MemLp (fun x : ℝ ↦ Polynomial.eval x (Polynomial.X ^ 2 : Polynomial ℝ)) 2
+        (gaussianReal 0 1) := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (by simp)
+    simp_rw [Polynomial.eval_pow, Polynomial.eval_X] at hpoly
+    exact hpoly
   have h := variance_sum_pi (μ := fun _ : ι ↦ gaussianReal 0 1)
-    (X := fun j (x : ℝ) ↦ w j * x ^ 2) fun j ↦ (memLp_sq_gaussianReal 0 1 2).const_mul (w j)
+    (X := fun j (x : ℝ) ↦ w j * x ^ 2) fun j ↦ hmem.const_mul (w j)
   have hfun : (∑ j, fun c : ι → ℝ ↦ w j * c j ^ 2) = fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2 :=
     funext fun c ↦ Finset.sum_apply c Finset.univ _
   rw [hfun] at h

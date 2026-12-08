@@ -87,19 +87,9 @@ theorem variance_inner_toEuclideanLin_sub_multivariateGaussian (m : EuclideanSpa
       2 * ((Θ * S) ^ 2).trace := by
   have hB := Matrix.isHermitian_sqrt_mul_mul_sqrt S hΘ
   rw [← variance_id_map (by fun_prop), map_inner_toEuclideanLin_sub_multivariateGaussian m S hB,
+    ← map_inner_toEuclideanLin_stdGaussian hB,
     variance_id_map (Measurable.aemeasurable (by fun_prop)),
-    variance_sum_mul_sq_pi_gaussianReal]
-  have htr := hB.trace_pow_eq_sum_eigenvalues_pow 2
-  simp only [RCLike.ofReal_real_eq_id, id_eq] at htr
-  rw [← htr]
-  -- Cyclicity of the trace: `tr((√S Θ √S)²) = tr((Θ S)²)`.
-  have hR : CFC.sqrt S * CFC.sqrt S = S := CFC.sqrt_mul_sqrt_self S hS.nonneg
-  generalize CFC.sqrt S = R at hR
-  subst hR
-  calc 2 * ((R * Θ * R) ^ 2).trace = 2 * (R * (Θ * (R * R) * Θ * R)).trace := by
-        simp only [pow_two, mul_assoc]
-    _ = 2 * ((Θ * (R * R)) ^ 2).trace := by
-        rw [Matrix.trace_mul_comm, pow_two]
-        simp only [mul_assoc]
+    variance_inner_toEuclideanLin_stdGaussian hB, pow_two, pow_two,
+    hS.trace_sqrt_mul_mul_sqrt_mul_self Θ, Matrix.mul_assoc]
 
 end TauCeti.Probability

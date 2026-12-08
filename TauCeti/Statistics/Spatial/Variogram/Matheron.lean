@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
@@ -25,8 +26,8 @@ The estimator is the quadratic form `zᵀ A(h) z` of the matrix
 `A(h) = (2 |N(h)|)⁻¹ ∑_{N(h)} (eᵢ - eⱼ)(eᵢ - eⱼ)ᵀ`, which is positive semidefinite and
 annihilates the constant vectors; `1` denotes the all-ones vector. Hence, for Gaussian data
 `N(μ • 1, S)`, the estimator does not depend on `μ`, it has the law of `∑ᵢ λᵢ uᵢ²` with `u`
-standard Gaussian and `λᵢ` the eigenvalues of `√S A(h) √S`, and its mean and variance are
-`tr(A(h) S)` and `2 tr((A(h) S)²)`.
+standard Gaussian and `λᵢ` the eigenvalues of `√S A(h) √S`. For `S` positive semidefinite,
+its mean and variance are `tr(A(h) S)` and `2 tr((A(h) S)²)`.
 
 ## Main definitions
 
@@ -43,9 +44,10 @@ standard Gaussian and `λᵢ` the eigenvalues of `√S A(h) √S`, and its mean 
 * `TauCeti.matheronEstimator_ofLp_eq_inner`: `γ̂(h)` is the quadratic form of `A(h)` at
   `z - μ • 1`, for every `μ`.
 * `TauCeti.map_matheronEstimator_multivariateGaussian`: the law of `γ̂(h)` under `N(μ • 1, S)`, and
-  the equality of the characteristic polynomials of `√S A(h) √S` and `A(h) S`.
+  for `S` positive semidefinite, the equality of the characteristic polynomials of
+  `√S A(h) √S` and `A(h) S`.
 * `TauCeti.moments_matheronEstimator_multivariateGaussian`: the mean and the variance of `γ̂(h)`
-  under `N(μ • 1, S)`.
+  under `N(μ • 1, S)` with `S` positive semidefinite.
 
 ## References
 
@@ -137,13 +139,6 @@ theorem matheronMatrix_def (s : ι → E) (h : E) :
 theorem matheronMatrix_of_lagPairs_eq_empty {s : ι → E} {h : E} (hN : lagPairs s h = ∅) :
     matheronMatrix s h = 0 := by
   rw [matheronMatrix_def, hN, Finset.sum_empty, smul_zero]
-
-/-- The rank-one matrix `(eᵢ - eⱼ)(eᵢ - eⱼ)ᵀ` sends `z` to `(zᵢ - zⱼ)(eᵢ - eⱼ)`. -/
-private theorem vecMulVec_single_sub_single_mulVec (i j : ι) (z : ι → ℝ) :
-    vecMulVec (Pi.single i 1 - Pi.single j 1) (Pi.single i 1 - Pi.single j 1) *ᵥ z =
-      (z i - z j) • (Pi.single i 1 - Pi.single j 1 : ι → ℝ) := by
-  rw [vecMulVec_mulVec, sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
-  exact funext fun k ↦ mul_comm _ _
 
 /-- The matrix of Matheron's estimator is positive semidefinite. -/
 theorem posSemidef_matheronMatrix (s : ι → E) (h : E) : (matheronMatrix s h).PosSemidef := by

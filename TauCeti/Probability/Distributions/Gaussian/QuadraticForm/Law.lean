@@ -37,6 +37,10 @@ space.
 The central case of the first statement is adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>, `CKSD/LinearModels/Multivariate/SampleLaws.lean`).
 
+The eigenbasis law of the centred quadratic form is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Geostatistics/VariogramEstimation.lean`
+(`map_matheronEstimator_gaussianLaw`).
+
 ## Main results
 
 * `TauCeti.Probability.map_quadForm_inv_multivariateGaussian`: the noncentral chi-squared law of
