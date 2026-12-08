@@ -104,10 +104,6 @@ public theorem exists_reduced_halfTurnWord {n : List ℕ} {g : PSL(2, ℤ)} (hg 
 private def centerNormSq (a : ℤ) (z : UpperHalfPlane) : ℝ :=
   Complex.normSq ((z : ℂ) - (a : ℂ))
 
-private theorem centerNormSq_eq (a : ℤ) (z : UpperHalfPlane) :
-    centerNormSq a z = (z.re - (a : ℝ)) ^ 2 + z.im ^ 2 := by
-  rw [centerNormSq, ← Complex.ofReal_intCast, Complex.normSq_sub_ofReal, coe_re, coe_im]
-
 private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
     (hz : 1 < centerNormSq a z) : centerNormSq a (halfTurn a • z) < 1 := by
   rw [centerNormSq, normSq_sub_halfTurn_smul]
@@ -116,12 +112,12 @@ private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
 
 private theorem one_lt_centerNormSq_of_one_lt_im (a : ℤ) {z : UpperHalfPlane} (hz : 1 < z.im) :
     1 < centerNormSq a z := by
-  rw [centerNormSq_eq]
+  rw [centerNormSq, Complex.normSq_sub_intCast, coe_re, coe_im]
   nlinarith [sq_nonneg (z.re - (a : ℝ))]
 
 private theorem one_lt_centerNormSq_of_separated {a b : ℤ} {z : UpperHalfPlane}
     (hsep : a + 2 ≤ b ∨ b + 2 ≤ a) (hz : centerNormSq b z < 1) : 1 < centerNormSq a z := by
-  rw [centerNormSq_eq] at hz ⊢
+  simp only [centerNormSq, Complex.normSq_sub_intCast, coe_re, coe_im] at hz ⊢
   have hsep' : (a : ℝ) + 2 ≤ b ∨ (b : ℝ) + 2 ≤ a := by exact_mod_cast hsep
   rcases hsep' with hab | hba
   · nlinarith [sq_nonneg z.im, sq_nonneg (z.re - (a : ℝ) - 1), sq_nonneg (z.re - (b : ℝ) + 1)]

@@ -74,6 +74,11 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
 
+/-- The squared distance from `z` to an integer point `c` on the real axis, in coordinates. -/
+theorem normSq_sub_intCast (z : ℂ) (c : ℤ) :
+    normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
+  rw [← ofReal_intCast, normSq_sub_ofReal]
+
 /-- The transformation `z ↦ z / (z - 1)` has modulus greater than one precisely to the right of
 the line `re z = 1 / 2`, except at `1`, where Lean's division by zero gives zero. -/
 theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 1 ∧ 1 / 2 < z.re := by

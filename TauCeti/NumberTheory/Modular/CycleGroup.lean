@@ -360,10 +360,6 @@ theorem mem_cycleCenters_iff {c : ℤ} :
     c ∈ cycleCenters n ↔ ∃ k < n.length, ∃ j : ℤ, c = (n.take k).sum + j * n.sum :=
   Iff.rfl
 
-/-- The centre at the given prefix index, shifted by the given number of periods. -/
-abbrev periodicCenter (n : List ℕ) (i : Fin n.length × ℤ) : ℤ :=
-  (n.take i.1.val).sum + i.2 * (n.sum : ℤ)
-
 private theorem center_add_two_le_of_period_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
     {k l : ℕ} (hk : k < n.length) {u v : ℤ} (huv : u < v) :
     ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + v * n.sum := by
@@ -395,23 +391,6 @@ theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
     · exact Or.inl (center_add_two_le_of_index_lt hdigits hi h p)
     · exact Or.inr (center_add_two_le_of_index_lt hdigits hj h p)
   · exact Or.inr (center_add_two_le_of_period_lt hdigits hj hqp)
-
-/-- If every digit is at least two, distinct prefix-index and period pairs give centres at
-least two apart. -/
-theorem periodicCenter_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
-    {i j : Fin n.length × ℤ} (hij : i ≠ j) :
-    periodicCenter n i + 2 ≤ periodicCenter n j ∨
-      periodicCenter n j + 2 ≤ periodicCenter n i := by
-  obtain ⟨i, p⟩ := i
-  obtain ⟨j, q⟩ := j
-  simp only [periodicCenter]
-  rcases lt_trichotomy p q with hpq | rfl | hqp
-  · exact Or.inl (center_add_two_le_of_period_lt hdigits i.isLt hpq)
-  · have hne : i ≠ j := fun h ↦ hij (by rw [h])
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact Or.inl (center_add_two_le_of_index_lt hdigits i.isLt h p)
-    · exact Or.inr (center_add_two_le_of_index_lt hdigits j.isLt h p)
-  · exact Or.inr (center_add_two_le_of_period_lt hdigits j.isLt hqp)
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by
