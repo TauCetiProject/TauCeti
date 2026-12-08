@@ -35,8 +35,12 @@ models (`TauCeti.RegularProperModel.subsingleton_hom`). When moreover `O` is noe
 regular proper model is the same thing as a marked model of `C` over the scheme `Spec O`
 (`TauCeti.MarkedModel`) which is proper and has regular total space: the category of regular
 proper models is equivalent to that full subcategory of marked models
-(`TauCeti.RegularProperModel.regularProperModelEquivalence`), and the equivalence identifies the
-two notions of minimality (`TauCeti.RegularProperModel.isMinimal_iff_forall_isIso_functor_obj`).
+(`TauCeti.RegularProperModel.regularProperModelEquivalence`). Through it, a regular proper model is
+minimal exactly when the corresponding marked model is minimal among proper marked models with
+regular total space, that is, every morphism out of it to such a marked model is an isomorphism
+(`TauCeti.RegularProperModel.isMinimal_iff_isMinimalRegularProper`). The comparison follows
+`TauCeti.Model.markedModelEquivalence` in `TauCeti.AlgebraicGeometry.MarkedModel.DVR` and reuses
+`TauCeti.MarkedModel.isPullback_specMap`.
 
 ## Main definitions
 
@@ -45,6 +49,8 @@ two notions of minimality (`TauCeti.RegularProperModel.isMinimal_iff_forall_isIs
 * `TauCeti.RegularProperModel.IsMinimal`: every morphism out of the model is an isomorphism.
 * `TauCeti.MarkedModel.IsRegularProper`: the marked models which are proper with regular total
   space.
+* `TauCeti.MarkedModel.IsMinimalRegularProper`: every morphism out of a proper marked model with
+  regular total space to another such marked model is an isomorphism.
 * `TauCeti.RegularProperModel.regularProperModelEquivalence`: over a noetherian domain with
   fraction field `F`, regular proper models are the proper marked models with regular total space.
 
@@ -55,11 +61,11 @@ two notions of minimality (`TauCeti.RegularProperModel.isMinimal_iff_forall_isIs
 * `TauCeti.RegularProperModel.isMinimal_iff_forall_isIso`: a model is minimal exactly when every
   morphism out of it is an isomorphism of models; `TauCeti.RegularProperModel.IsMinimal.of_iso`:
   minimality is invariant under isomorphism of models.
-* `TauCeti.RegularProperModel.isMinimal_of_isIso_specMap`: over a field, such as `O = F`, every
-  regular proper model is minimal.
-* `TauCeti.RegularProperModel.isMinimal_iff_forall_isIso_functor_obj`: a regular proper model is
-  minimal exactly when every morphism from the corresponding marked model to a proper marked model
-  with regular total space is an isomorphism.
+* `TauCeti.RegularProperModel.isMinimal_of_isIso_specMap`: when `Spec F ⟶ Spec O` is an
+  isomorphism, for instance `O = F`, every regular proper model is minimal.
+* `TauCeti.RegularProperModel.isMinimal_iff_isMinimalRegularProper`: a regular proper model is
+  minimal exactly when the corresponding marked model is minimal among proper marked models with
+  regular total space.
 
 ## References
 
@@ -262,11 +268,15 @@ the same marked scheme is an isomorphism of total spaces. -/
 def IsMinimal (M : RegularProperModel O F C toField) : Prop :=
   ∀ (N : RegularProperModel O F C toField) (f : Hom M N), IsIso f.hom
 
+lemma isMinimal_iff (M : RegularProperModel O F C toField) :
+    M.IsMinimal ↔ ∀ (N : RegularProperModel O F C toField) (f : Hom M N), IsIso f.hom :=
+  Iff.rfl
+
 /-- A regular proper model is minimal exactly when every morphism out of it is an isomorphism of
 regular proper models. -/
 theorem isMinimal_iff_forall_isIso (M : RegularProperModel O F C toField) :
     M.IsMinimal ↔ ∀ (N : RegularProperModel O F C toField) (f : M ⟶ N), IsIso f := by
-  simp only [IsMinimal, isIso_iff_isIso_hom]
+  simp only [isMinimal_iff, isIso_iff_isIso_hom]
   rfl
 
 /-- Minimality is invariant under isomorphism of regular proper models. -/
@@ -346,6 +356,19 @@ def IsRegularProper : ObjectProperty (MarkedModel S C toK) :=
 lemma isRegularProper_iff (M : MarkedModel S C toK) :
     IsRegularProper M ↔
       M.IsProper ∧ ∀ x : M.total, IsRegularLocalRing (M.total.presheaf.stalk x) :=
+  Iff.rfl
+
+/-- **Minimality** of a proper marked model with regular total space: every morphism to another
+proper marked model with regular total space is an isomorphism. -/
+def IsMinimalRegularProper
+    (M : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) : Prop :=
+  ∀ (N : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) (f : M ⟶ N), IsIso f
+
+lemma isMinimalRegularProper_iff
+    (M : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) :
+    IsMinimalRegularProper M ↔
+      ∀ (N : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) (f : M ⟶ N),
+        IsIso f :=
   Iff.rfl
 
 end MarkedModel
@@ -499,31 +522,32 @@ spaces. -/
   functor := toMarkedModelFunctor
   inverse := ofMarkedModelFunctor
   unitIso := NatIso.ofComponents
-    (fun M ↦ ({
-      hom := ⟨𝟙 M.X, Category.id_comp _, (Category.comp_id _).trans
-        (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
-          M.isRegularProper_toMarkedModel).symm⟩
-      inv := ⟨𝟙 M.X, Category.id_comp _, (Category.comp_id _).trans
-        (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
-          M.isRegularProper_toMarkedModel)⟩
-      hom_inv_id := hom_ext (by rw [comp_hom, id_hom]; exact Category.id_comp _)
-      inv_hom_id := hom_ext (by rw [comp_hom, id_hom]; exact Category.id_comp _) } :
+    (fun M ↦ (isoMk (Iso.refl M.X) (Category.id_comp _) ((Category.comp_id _).trans
+      (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
+        M.isRegularProper_toMarkedModel).symm) :
         M ≅ M.toMarkedModel.toRegularProperModel M.isRegularProper_toMarkedModel))
-    fun f ↦ hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+    fun f ↦ by
+      apply hom_ext
+      rw [comp_hom, comp_hom]
+      erw [isoMk_hom_hom, isoMk_hom_hom]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
   counitIso := NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _ ({
-      hom := ⟨𝟙 M.obj.total, Category.id_comp _, (Category.comp_id _).trans
-        (MarkedModel.toRegularProperModel_genericFibreInclusion M.obj M.property)⟩
-      inv := ⟨𝟙 M.obj.total, Category.id_comp _, (Category.comp_id _).trans
-        (MarkedModel.toRegularProperModel_genericFibreInclusion M.obj M.property).symm⟩
-      hom_inv_id := MarkedModel.hom_ext (by
-        rw [MarkedModel.comp_hom, MarkedModel.id_hom]; exact Category.id_comp _)
-      inv_hom_id := MarkedModel.hom_ext (by
-        rw [MarkedModel.comp_hom, MarkedModel.id_hom]; exact Category.id_comp _) } :
+    (fun M ↦ ObjectProperty.isoMk _ (MarkedModel.isoMk (Iso.refl M.obj.total) (Category.id_comp _)
+      ((Category.comp_id _).trans
+        (MarkedModel.toRegularProperModel_genericFibreInclusion M.obj M.property)) :
         (M.obj.toRegularProperModel M.property).toMarkedModel ≅ M.obj))
-    fun f ↦ ObjectProperty.hom_ext _ (MarkedModel.hom_ext
-      ((Category.comp_id _).trans (Category.id_comp _).symm))
-  functor_unitIso_comp M := ObjectProperty.hom_ext _ (MarkedModel.hom_ext (Category.id_comp _))
+    fun f ↦ by
+      apply ObjectProperty.hom_ext
+      apply MarkedModel.hom_ext
+      -- The components are stated between the objects of the composite functor, which agree
+      -- with the given marked models only up to unfolding the exposed functors.
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        MarkedModel.comp_hom, MarkedModel.comp_hom]
+      erw [MarkedModel.isoMk_hom_hom, MarkedModel.isoMk_hom_hom]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
+  functor_unitIso_comp M := ObjectProperty.hom_ext _ (MarkedModel.hom_ext
+    ((congrArg (· ≫ _) (isoMk_hom_hom _ _ _)).trans
+      ((Category.id_comp _).trans (MarkedModel.isoMk_hom_hom _ _ _))))
 
 @[simp]
 lemma regularProperModelEquivalence_functor :
@@ -540,34 +564,37 @@ lemma regularProperModelEquivalence_inverse :
 @[simp]
 lemma regularProperModelEquivalence_unitIso_hom_app_hom (M : RegularProperModel O F C toField) :
     (regularProperModelEquivalence.unitIso.hom.app M).hom = 𝟙 M.X :=
-  (rfl)
+  isoMk_hom_hom _ _ _
 
 @[simp]
 lemma regularProperModelEquivalence_unitIso_inv_app_hom (M : RegularProperModel O F C toField) :
     (regularProperModelEquivalence.unitIso.inv.app M).hom = 𝟙 M.X :=
-  (rfl)
+  isoMk_inv_hom (N := M.toMarkedModel.toRegularProperModel M.isRegularProper_toMarkedModel)
+    (Iso.refl M.X) (Category.id_comp _) ((Category.comp_id _).trans
+      (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
+        M.isRegularProper_toMarkedModel).symm)
 
 @[simp]
 lemma regularProperModelEquivalence_counitIso_hom_app_hom_hom
     (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
       (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
     (regularProperModelEquivalence.counitIso.hom.app M).hom.hom = 𝟙 M.obj.total :=
-  (rfl)
+  MarkedModel.isoMk_hom_hom _ _ _
 
 @[simp]
 lemma regularProperModelEquivalence_counitIso_inv_app_hom_hom
     (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
       (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
     (regularProperModelEquivalence.counitIso.inv.app M).hom.hom = 𝟙 M.obj.total :=
-  (rfl)
+  MarkedModel.isoMk_inv_hom _ _ _
 
 /-- **Minimality through the equivalence with marked models.** A regular proper model is minimal
-exactly when every morphism from the corresponding marked model to a proper marked model with
-regular total space is an isomorphism. -/
-theorem isMinimal_iff_forall_isIso_functor_obj (M : RegularProperModel O F C toField) :
-    M.IsMinimal ↔ ∀ (N : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
-        (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory)
-      (f : regularProperModelEquivalence.functor.obj M ⟶ N), IsIso f := by
+exactly when the corresponding marked model is minimal among proper marked models with regular total
+space: every morphism from it to such a marked model is an isomorphism. -/
+theorem isMinimal_iff_isMinimalRegularProper (M : RegularProperModel O F C toField) :
+    M.IsMinimal ↔
+      MarkedModel.IsMinimalRegularProper (regularProperModelEquivalence.functor.obj M) := by
+  rw [MarkedModel.isMinimalRegularProper_iff]
   refine ⟨fun h N f ↦ ?_, fun h N f ↦ ?_⟩
   · -- `f` is a morphism of total spaces from `M` to the model attached to `N`
     have : IsIso f.hom.hom := h (N.obj.toRegularProperModel N.property)
