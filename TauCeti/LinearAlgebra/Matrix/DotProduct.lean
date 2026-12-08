@@ -11,53 +11,45 @@ import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Data.Int.SumSquares
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Dot products
 
-This file collects algebraic, sesquilinear, linear-algebraic, and order-theoretic identities for
-the matrix dot product `v ⬝ᵥ w`.
+This file collects sesquilinear, linear-algebraic, and order-theoretic results for the matrix dot
+product `v ⬝ᵥ w` beyond the elementary algebraic identities and inequalities in
+`TauCeti.Data.Matrix.DotProduct`.
 
-Relabelling the row and column indices of a rectangular matrix `M` along equivalences `e₁`, `e₂`
-preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, and the bilinear and sesquilinear forms of framed
-matrices `Pᵀ * N * Q`, `Aᴴ * M * B`, and `Aᴴ * B` pull back along the outer factors. When `A`
-scales `x` to a multiple of `x'` and `Aᵀ` scales `y'` to a multiple of `y`, the scalars transform
-the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each other; for the character-lattice matrix of a
-special isogeny acting on roots and coroots, this is the rule by which the Cartan integers
-transform (R. Steinberg, *Endomorphisms of Linear Algebraic Groups*, §11). Over a non-unital ring,
-the bilinear form of a matrix with its diagonal removed is the sum over ordered off-diagonal index
-pairs.
+The sesquilinear forms of framed matrices `Aᴴ * M * B` and `Aᴴ * B` pull back along the outer
+factors. When `A` scales `x` to a multiple of `x'` and `Aᵀ` scales `y'` to a multiple of `y`, the
+scalars transform the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each other; for the
+character-lattice matrix of a special isogeny acting on roots and coroots, this is the rule by
+which the Cartan integers transform (R. Steinberg, *Endomorphisms of Linear Algebraic Groups*, §11).
 
 For a self-adjoint unit `ρ`, the difference of two values of the sesquilinear form
 `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` is `ρ` times a sum of two values at the differences divided by `ρ`. A
 self-map preserving the sesquilinear form of an invertible matrix is multiplication by an
 invertible matrix, hence bijective.
 
-A family of `n` linearly independent forms `l i` over a commutative semiring cannot all vanish at
-a nonzero point. Orthogonality to a set under `w ⬝ᵥ ·`, `w ⬝ᵥ J *ᵥ ·`, or `star · ⬝ᵥ w` extends to
-its span. Over a field in which `2 ≠ 0`, every unit vector in a space of dimension at least two
-has an orthogonal unit vector.
+A linearly independent family of linear forms `l : ι → ι → K` over a commutative semiring,
+indexed by the same finite type `ι` as the coordinates, cannot all vanish at a nonzero point.
+Orthogonality to a set under `w ⬝ᵥ ·`, `w ⬝ᵥ J *ᵥ ·`, or `star · ⬝ᵥ w` extends to its span. Over a
+field in which `2 ≠ 0`, every unit vector in a space of dimension at least two has an orthogonal
+unit vector.
 
-Over an ordered ring, `v ⬝ᵥ v` is nonnegative and satisfies the Cauchy–Schwarz inequality and the
-Frobenius matrix bound `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ)`. Over an ordered
-field, if the form of a symmetric matrix `M` is nonpositive at `z` and `(M *ᵥ z) u < 0`, then a
-small push of `z` at the coordinate `u` makes the form negative.
+Over a strictly linearly ordered commutative ring, `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `0 ≤ Λ` gives
+`|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`, and two vectors of squared length two with integral dot product, neither
+equal nor opposite, have dot product `-1`, `0`, or `1`. Over a linearly ordered field, if the form
+of a symmetric matrix `M` is nonpositive at `z` and `(M *ᵥ z) u < 0`, then a small push of `z` at
+the coordinate `u` makes the form negative.
 
 ## Main results
 
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
-* `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the row and column indices
-  preserves the matrix pairing.
-* `Matrix.dotProduct_transpose_mul_mul_mulVec`: the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
-  is that of `N` at `(P *ᵥ x, Q *ᵥ y)`.
-* `Matrix.sum_mulVec_dotProduct`: `(∑ j ∈ s, A j *ᵥ w j) ⬝ᵥ u = ∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
-* `Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag`: the zero-diagonal part of a matrix
-  bilinear form is its sum over ordered off-diagonal pairs.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
@@ -77,22 +69,22 @@ small push of `z` at the coordinate `u` makes the form negative.
   a unit, then the last coordinate of `v` is determined by its other coordinates.
 * `Module.Dual.apply_prod_eq_dotProduct_add_mul`: a linear functional on `(ι → R) × R` is
   `(v, t) ↦ v ⬝ᵥ u + t * s`.
-* `LinearIndependent.exists_dotProduct_ne_zero`: `n` linearly independent forms on `ι → K` over a
-  commutative semiring do not all vanish at a nonzero point.
+* `LinearIndependent.exists_dotProduct_ne_zero`: a linearly independent family of forms
+  `l : ι → ι → K` over a commutative semiring, indexed by the same finite type `ι` as the
+  coordinates, does not all vanish at any nonzero point.
 * `Matrix.dotProduct_eq_zero_of_mem_span`, `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_eq_zero_of_mem_span`, `Matrix.star_dotProduct_eq_of_sub_mem_span`:
   orthogonality to a set extends to its span.
 * `TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero`: over a field in which `2 ≠ 0`,
   every unit vector in a space of dimension at least two has an orthogonal unit vector.
-* `Matrix.dotProduct_self_nonneg`: over an ordered semiring, `v ⬝ᵥ v` is nonnegative.
-* `Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self`: Cauchy–Schwarz for `⬝ᵥ`.
-* `Matrix.dotProduct_self_mulVec_le`, `Matrix.dotProduct_self_mulVec_le_of_abs_le`: Frobenius and
-  entrywise bounds on `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ)`.
-* `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over an ordered ring, two
-  vectors of squared length two with integral dot product, neither equal nor opposite, have dot
-  product `-1`, `0` or `1`.
-* `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: a nonpositive symmetric form at
-  `z` becomes negative after a small push of `z` at a coordinate where `M *ᵥ z` is negative.
+* `Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le`: over a strictly linearly
+  ordered commutative ring, `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `0 ≤ Λ` implies `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`.
+* `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over a strictly linearly
+  ordered commutative ring, two vectors of squared length two with integral dot product, neither
+  equal nor opposite, have dot product `-1`, `0` or `1`.
+* `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: over a linearly ordered field, a
+  nonpositive symmetric form at `z` becomes negative after a small push of `z` at a coordinate
+  where `M *ᵥ z` is negative.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
@@ -102,7 +94,7 @@ public section
 
 open Matrix
 
-/-! ### Algebraic and matrix identities -/
+/-! ### Algebraic and scaling identities -/
 
 /-- A dot product of vectors whose coordinates lie in a set closed under addition and
 multiplication, such as a subsemiring, lies in it. -/
@@ -110,33 +102,6 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
     [AddSubmonoidClass S α] [MulMemClass S α] {s : S} {v w : n → α} (hv : ∀ i, v i ∈ s)
     (hw : ∀ i, w i ∈ s) : v ⬝ᵥ w ∈ s :=
   sum_mem fun i _ ↦ mul_mem (hv i) (hw i)
-
-/-- **Relabelling the indices preserves the matrix pairing**: for relabellings `e₁ : I₁ ≃ J₁` and
-`e₂ : I₂ ≃ J₂` of the rows and columns of `M`, the vectors `u ∘ e₁.symm` and `v ∘ e₂.symm` pair
-under `M.reindex e₁ e₂` as `u` and `v` do under `M`. -/
-theorem Matrix.comp_equiv_symm_dotProduct_reindex_mulVec {I₁ I₂ J₁ J₂ α : Type*}
-    [Fintype I₁] [Fintype I₂] [Fintype J₁] [Fintype J₂] [NonUnitalNonAssocSemiring α]
-    (e₁ : I₁ ≃ J₁) (e₂ : I₂ ≃ J₂) (M : Matrix I₁ I₂ α) (u : I₁ → α) (v : I₂ → α) :
-    u ∘ e₁.symm ⬝ᵥ M.reindex e₁ e₂ *ᵥ (v ∘ e₂.symm) = u ⬝ᵥ M *ᵥ v := by
-  simp [submatrix_mulVec_equiv, Function.comp_assoc]
-
-/-- The bilinear pairing of a framed matrix `Pᵀ * N * Q` at `(x, y)` is that of `N` at
-`(P *ᵥ x, Q *ᵥ y)`. -/
-theorem Matrix.dotProduct_transpose_mul_mul_mulVec {ι₁ ι₂ κ₁ κ₂ S : Type*}
-    [NonUnitalCommSemiring S] [Fintype ι₁] [Fintype ι₂] [Fintype κ₁] [Fintype κ₂]
-    (P : Matrix ι₁ κ₁ S) (N : Matrix ι₁ ι₂ S) (Q : Matrix ι₂ κ₂ S) (x : κ₁ → S) (y : κ₂ → S) :
-    x ⬝ᵥ ((Pᵀ * N * Q) *ᵥ y) = (P *ᵥ x) ⬝ᵥ (N *ᵥ (Q *ᵥ y)) := by
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_transpose]
-
-/-- Pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` of images under a family of rectangular matrices
-`A j` with a vector `u` gives the sum of the pairings `w j ⬝ᵥ (A j)ᵀ *ᵥ u`. -/
-theorem Matrix.sum_mulVec_dotProduct {ι n R : Type*} [Fintype n] {m : ι → Type*}
-    [∀ j, Fintype (m j)] [NonUnitalCommSemiring R] (s : Finset ι) (A : ∀ j, Matrix n (m j) R)
-    (w : ∀ j, m j → R) (u : n → R) :
-    (∑ j ∈ s, A j *ᵥ w j) ⬝ᵥ u = ∑ j ∈ s, w j ⬝ᵥ ((A j)ᵀ *ᵥ u) := by
-  rw [sum_dotProduct]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [dotProduct_comm, dotProduct_transpose_mulVec]
 
 /-- **Scaling by a matrix and by its transpose transforms the dot product.** If `A` sends `x` to
 `a • x'` and `Aᵀ` sends `y'` to `b • y`, then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`. For the
@@ -150,19 +115,6 @@ theorem TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul {m n R : Type*} [Fintype m] 
   have key := dotProduct_transpose_mulVec A x y'
   rwa [hx, hy, dotProduct_comm x, dotProduct_comm y', smul_dotProduct, smul_dotProduct,
     dotProduct_comm y, eq_comm] at key
-
-/-- The zero-diagonal part of a matrix bilinear form is its sum over ordered off-diagonal pairs. -/
-theorem Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {n 𝕜 : Type*}
-    [Fintype n] [DecidableEq n] [NonUnitalRing 𝕜] (A : Matrix n n 𝕜) (u v : n → 𝕜) :
-    u ⬝ᵥ (A - diagonal A.diag) *ᵥ v =
-      ∑ p ∈ (Finset.univ : Finset n).offDiag, u p.1 * A p.1 p.2 * v p.2 := by
-  let f (p : n × n) := u p.1 * (A - diagonal A.diag) p.1 p.2 * v p.2
-  have he : u ⬝ᵥ (A - diagonal A.diag) *ᵥ v =
-      ∑ p ∈ (Finset.univ : Finset n) ×ˢ (Finset.univ : Finset n), f p := by
-    rw [dot_mulVec_eq_sum_sum, Finset.sum_comm, Finset.sum_product]
-  rw [he, ← Finset.sum_offDiag_eq_sum_product _ fun a _ ↦ by simp [f]]
-  exact Finset.sum_congr rfl fun _ hp ↦ by
-    simp only [f, Matrix.sub_apply, diagonal_apply_ne _ (Finset.mem_offDiag.mp hp).2.2, sub_zero]
 
 /-! ### Sesquilinear and star identities -/
 
@@ -289,8 +241,9 @@ theorem Module.Dual.apply_prod_eq_dotProduct_add_mul {ι R : Type*} [Fintype ι]
   rw [hsplit, map_add, map_sum, map_smul, smul_eq_mul]
   simp only [map_smul, smul_eq_mul, dotProduct]
 
-/-- `n` linearly independent linear forms on `ι → K` over a commutative semiring do not all vanish
-at a nonzero point. -/
+/-- A linearly independent family of linear forms `l : ι → ι → K` over a commutative semiring,
+indexed by the same finite type `ι` as the coordinates, does not all vanish at any nonzero
+point. -/
 theorem LinearIndependent.exists_dotProduct_ne_zero {K ι : Type*} [CommSemiring K] [Fintype ι]
     {l : ι → ι → K} (hl : LinearIndependent K l) {x : ι → K} (hx : x ≠ 0) :
     ∃ i, l i ⬝ᵥ x ≠ 0 := by
@@ -301,10 +254,9 @@ theorem LinearIndependent.exists_dotProduct_ne_zero {K ι : Type*} [CommSemiring
   refine hx <| funext fun k ↦ hA (x k) 0 ?_
   have heq : (Matrix.of l).adjp 1 * Matrix.of l + (Matrix.of l).detp (-1) • 1 =
       (Matrix.of l).adjp (-1) * Matrix.of l + (Matrix.of l).detp 1 • 1 := by
-    ext a b
-    obtain rfl | hab := eq_or_ne a b
-    · simp [adjp_mul_apply_eq, add_comm]
-    · simp [adjp_mul_apply_ne, hab]
+    simpa only [transpose_add, transpose_mul, transpose_smul, transpose_one, transpose_transpose,
+      adjp_transpose, detp_transpose] using
+      congrArg Matrix.transpose (Matrix.mul_adjp_add_detp (Matrix.of l)ᵀ)
   have hk := congrFun (congrArg (· *ᵥ x) heq) k
   simpa [IsDetpBalanced, add_mulVec, smul_mulVec, ← mulVec_mulVec, hAx, mul_comm] using hk.symm
 
@@ -375,54 +327,8 @@ theorem TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero {ι K : Type*} 
 
 /-! ### Ordered rings and inequalities -/
 
-/-- Over an ordered semiring, the dot product `v ⬝ᵥ v`, a sum of squares, is nonnegative. -/
-@[simp]
-theorem Matrix.dotProduct_self_nonneg {n R : Type*} [Fintype n] [Semiring R] [LinearOrder R]
-    [IsOrderedRing R] [ExistsAddOfLE R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
-  Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
-
-/-- **Cauchy–Schwarz** for the dot product over an ordered commutative semiring:
-`(u ⬝ᵥ v)² ≤ (u ⬝ᵥ u) (v ⬝ᵥ v)`. -/
-theorem Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self {n R : Type*} [Fintype n]
-    [CommSemiring R] [LinearOrder R] [IsOrderedRing R] [ExistsAddOfLE R] (u v : n → R) :
-    (u ⬝ᵥ v) ^ 2 ≤ (u ⬝ᵥ u) * (v ⬝ᵥ v) := by
-  classical
-  have h2 (a b : R) : 2 * (a * b) ≤ a ^ 2 + b ^ 2 := by
-    wlog hab : a ≤ b generalizing a b
-    · simpa [mul_comm, add_comm] using this b a (le_of_not_ge hab)
-    obtain ⟨d, rfl⟩ := exists_add_of_le hab
-    calc 2 * (a * (a + d)) = 2 * (a * a) + 2 * (a * d) := by ring
-      _ ≤ 2 * (a * a) + 2 * (a * d) + d ^ 2 := le_add_of_nonneg_right (sq_nonneg d)
-      _ = a ^ 2 + (a + d) ^ 2 := by ring
-  suffices ∀ s : Finset n,
-      (∑ i ∈ s, u i * v i) ^ 2 ≤ (∑ i ∈ s, u i * u i) * (∑ i ∈ s, v i * v i) from
-    this Finset.univ
-  intro s
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, Finset.sum_insert ha]
-    have hcross : 2 * (u a * v a * ∑ i ∈ s, u i * v i) ≤
-        u a * u a * ∑ i ∈ s, v i * v i + (∑ i ∈ s, u i * u i) * (v a * v a) := by
-      calc 2 * (u a * v a * ∑ i ∈ s, u i * v i)
-          = ∑ i ∈ s, 2 * ((u a * v i) * (u i * v a)) := by
-            rw [Finset.mul_sum, Finset.mul_sum]
-            exact Finset.sum_congr rfl fun i _ ↦ by ring
-        _ ≤ ∑ i ∈ s, ((u a * v i) ^ 2 + (u i * v a) ^ 2) :=
-            Finset.sum_le_sum fun i _ ↦ h2 _ _
-        _ = u a * u a * ∑ i ∈ s, v i * v i + (∑ i ∈ s, u i * u i) * (v a * v a) := by
-            rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
-            congr 1 <;> exact Finset.sum_congr rfl fun i _ ↦ by ring
-    calc (u a * v a + ∑ i ∈ s, u i * v i) ^ 2
-        = u a * u a * (v a * v a) + 2 * (u a * v a * ∑ i ∈ s, u i * v i) +
-            (∑ i ∈ s, u i * v i) ^ 2 := by ring
-      _ ≤ u a * u a * (v a * v a) +
-            (u a * u a * ∑ i ∈ s, v i * v i + (∑ i ∈ s, u i * u i) * (v a * v a)) +
-            (∑ i ∈ s, u i * u i) * ∑ i ∈ s, v i * v i :=
-          add_le_add (add_le_add_right hcross _) ih
-      _ = (u a * u a + ∑ i ∈ s, u i * u i) * (v a * v a + ∑ i ∈ s, v i * v i) := by ring
-
-/-- If `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `Λ ≥ 0`, then `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`. -/
+/-- Over a strictly linearly ordered commutative ring, if `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `Λ ≥ 0`,
+then `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`. -/
 theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R : Type*}
     [Fintype n] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {u v : n → R} {Λ : R}
     (hΛ : 0 ≤ Λ) (huv : u ⬝ᵥ u ≤ Λ ^ 2 * (v ⬝ᵥ v)) : |v ⬝ᵥ u| ≤ Λ * (v ⬝ᵥ v) := by
@@ -433,36 +339,11 @@ theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R 
     _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
     _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
 
-/-- **Frobenius bound** for matrix-vector multiplication:
-`(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ)`. -/
-theorem Matrix.dotProduct_self_mulVec_le {m n R : Type*} [Fintype m] [Fintype n]
-    [CommSemiring R] [LinearOrder R] [IsOrderedRing R] [ExistsAddOfLE R]
-    (B : Matrix m n R) (ξ : n → R) :
-    (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) := by
-  calc (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ)
-      = ∑ p, (B p ⬝ᵥ ξ) ^ 2 := by simp [dotProduct, mulVec_apply, sq]
-    _ ≤ ∑ p, (B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) :=
-      Finset.sum_le_sum fun p _ ↦ dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
-    _ = (∑ p, B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) := (Finset.sum_mul ..).symm
-
-/-- A matrix whose entries are bounded by `M` in absolute value satisfies
-`|B ξ|² ≤ #m #n M² |ξ|²`. -/
-theorem Matrix.dotProduct_self_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [Fintype n]
-    [CommRing R] [LinearOrder R] [IsOrderedRing R] {M : R} {B : Matrix m n R}
-    (hB : ∀ p q, |B p q| ≤ M) (ξ : n → R) :
-    (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
-  refine (dotProduct_self_mulVec_le B ξ).trans <|
-    mul_le_mul_of_nonneg_right ?_ (dotProduct_self_nonneg ξ)
-  calc ∑ p, B p ⬝ᵥ B p
-      ≤ ∑ _p : m, ∑ _q : n, M ^ 2 := Finset.sum_le_sum fun p _ ↦ Finset.sum_le_sum fun q _ ↦ by
-        rw [← sq, ← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
-    _ = Fintype.card m * Fintype.card n * M ^ 2 := by simp [mul_assoc]
-
 /-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
 have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
-for the standard dot product over an ordered ring, where `(v ∓ w) ⬝ᵥ (v ∓ w) = 4 ∓ 2 (v ⬝ᵥ w)` is
-positive, so the integer `v ⬝ᵥ w` lies strictly between `-2` and `2`. -/
+for the standard dot product over a strictly linearly ordered commutative ring, where
+`(v ∓ w) ⬝ᵥ (v ∓ w) = 4 ∓ 2 (v ⬝ᵥ w)` is positive, so the integer `v ⬝ᵥ w` lies strictly between
+`-2` and `2`. -/
 theorem Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two {I R : Type*} [Fintype I]
     [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {v w : I → R} (hv : v ⬝ᵥ v = 2)
     (hw : w ⬝ᵥ w = 2) (hvw : ∃ z : ℤ, v ⬝ᵥ w = z) (hne : v ≠ w) (hneg : v ≠ -w) :
@@ -481,8 +362,8 @@ theorem Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two {I R : 
   all_goals simp
 
 /-- **A small push at a coordinate makes a nonpositive form negative.** If the form of a
-symmetric matrix `M` over an ordered field is nonpositive at `z` and `(M *ᵥ z) u < 0`, then it is
-negative at `z + ε • Pi.single u 1` for some `ε > 0`: the push changes the form by
+symmetric matrix `M` over a linearly ordered field is nonpositive at `z` and `(M *ᵥ z) u < 0`, then
+it is negative at `z + ε • Pi.single u 1` for some `ε > 0`: the push changes the form by
 `2 ε (M *ᵥ z) u + ε ^ 2 M u u`, which is negative for small `ε`. -/
 theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} [Fintype n]
     [DecidableEq n] [Field R] [LinearOrder R] [IsStrictOrderedRing R] {M : Matrix n n R}

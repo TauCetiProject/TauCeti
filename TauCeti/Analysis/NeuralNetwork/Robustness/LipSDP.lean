@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import Mathlib.Algebra.Order.Star.Real

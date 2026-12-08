@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Basic
 public import TauCeti.Algebra.Lie.NormTwoShell.Reindex
 public import TauCeti.LinearAlgebra.Matrix.Reindex
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Cover lifts and relabellings over a full Cartan lattice
