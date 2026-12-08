@@ -431,23 +431,6 @@ theorem lt_apply_add_of_norm_fderiv_le {w : E → ℝ} (hw : Differentiable ℝ 
     nlinarith [mul_nonneg hL (norm_nonneg z), hs₀I.1, hs₁I.2]
   linarith
 
-open Metric in
-/-- The mean value inequality: if `h` fixes `c` and `h - id` has derivative of norm at most `δ` on
-the closed ball of radius `2 r` about `c`, then `h - id` moves points of this ball by at most
-`δ * (2 * r)`. -/
-theorem norm_sub_le_of_norm_fderiv_sub_id_le {c : E} {h : E → E} {r δ : ℝ}
-    (hhc : h c = c)
-    (hhd : ∀ x ∈ closedBall c (2 * r),
-      HasFDerivAt (fun y ↦ h y - y) (fderiv ℝ h x - ContinuousLinearMap.id ℝ E) x)
-    (hδ : ∀ x ∈ closedBall c (2 * r), ‖fderiv ℝ h x - ContinuousLinearMap.id ℝ E‖ ≤ δ)
-    {x : E} (hx : x ∈ closedBall c (2 * r)) : ‖h x - x‖ ≤ δ * (2 * r) := by
-  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ x hx)
-  have := Convex.norm_image_sub_le_of_norm_fderiv_le (fun y hy ↦ (hhd y hy).differentiableAt)
-    (fun y hy ↦ (hhd y hy).fderiv ▸ hδ y hy) (convex_closedBall c (2 * r))
-    (mem_closedBall_self ((dist_nonneg).trans (mem_closedBall.1 hx))) hx
-  rw [hhc, sub_self, sub_zero] at this
-  exact this.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) hδ0)
-
 /-- **Displacement near fixed points.** On a convex set on which the derivative of `h` is within
 `κ` of the identity, `h` moves each point `p` by at most `κ ‖p - p₀‖`, for a point `p₀` of the set
 fixed by `h`. -/
@@ -461,6 +444,22 @@ theorem _root_.Convex.norm_sub_le_of_norm_fderiv_sub_id_le {S : Set E} (hS : Con
   have := hS.norm_image_sub_le_of_norm_fderiv_le (C := κ) (fun q hq ↦ (hd' q hq).differentiableAt)
     (fun q hq ↦ by rw [(hd' q hq).fderiv]; exact hκ q hq) hp₀ hp
   simpa [hfix] using this
+
+open Metric in
+/-- The mean value inequality: if `h` fixes `c` and `h - id` has derivative of norm at most `δ` on
+the closed ball of radius `2 r` about `c`, then `h - id` moves points of this ball by at most
+`δ * (2 * r)`. -/
+theorem norm_sub_le_of_norm_fderiv_sub_id_le {c : E} {h : E → E} {r δ : ℝ}
+    (hhc : h c = c)
+    (hhd : ∀ x ∈ closedBall c (2 * r),
+      HasFDerivAt (fun y ↦ h y - y) (fderiv ℝ h x - ContinuousLinearMap.id ℝ E) x)
+    (hδ : ∀ x ∈ closedBall c (2 * r), ‖fderiv ℝ h x - ContinuousLinearMap.id ℝ E‖ ≤ δ)
+    {x : E} (hx : x ∈ closedBall c (2 * r)) : ‖h x - x‖ ≤ δ * (2 * r) := by
+  have hd : ∀ y ∈ closedBall c (2 * r), DifferentiableAt ℝ h y := fun y hy ↦ by
+    simpa using (hhd y hy).differentiableAt.add differentiableAt_id
+  exact ((convex_closedBall c (2 * r)).norm_sub_le_of_norm_fderiv_sub_id_le hd hδ
+    (mem_closedBall_self (dist_nonneg.trans (mem_closedBall.1 hx))) hx hhc).trans
+    (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) ((norm_nonneg _).trans (hδ x hx)))
 
 open scoped NNReal in
 /-- The mean value theorem: if `f` has derivative `f' x` at every point `x` and `‖f' x‖ ≤ K`, then

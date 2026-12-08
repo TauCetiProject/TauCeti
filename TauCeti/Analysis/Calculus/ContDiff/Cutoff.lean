@@ -41,12 +41,14 @@ order `1 / ε`, coming from the derivative of the weight. When `h` moves `p` by 
 as it does when `h` fixes the hyperplane `ℓ = 0` and has derivative within `κ` of the identity,
 this term is at most `κ |u χ'(u)|` with `u = ℓ p / ε`, bounded independently of `ε`. So the
 derivative of the straightening is within `κ (1 + B)` of the identity, where `B` bounds
-`|u χ'(u)|` (`TauCeti.norm_fderiv_cutoff_perturbation_comp_div_sub_id_le`). Moving `p` by such a
-displacement at most doubles `|ℓ p|` (`TauCeti.abs_apply_add_smul_le_two_mul`).
+`|u χ'(u)|` (`TauCeti.norm_fderiv_cutoff_perturbation_comp_div_sub_id_le`). When `κ ≤ 1`, moving
+`p` by `w (h p - p)` with `|w| ≤ 1` at most doubles `|ℓ p|`
+(`TauCeti.abs_apply_add_smul_le_two_mul`).
 
 A `C¹` profile `χ : ℝ → ℝ` with compact support has `|u| |χ'(u)|` bounded and vanishes outside an
-interval `(-R, R)` (`TauCeti.exists_bound_of_hasCompactSupport`), and a profile vanishing outside
-`(-R, R)` vanishes at `x / ε` once `R ε ≤ |x|` (`TauCeti.comp_div_eq_zero_of_mul_le_abs`).
+interval `(-R, R)` (`TauCeti.exists_abs_mul_abs_deriv_le_and_eq_zero_of_le_abs`), and a profile
+vanishing outside `(-R, R)` vanishes at `x / ε` once `R ε ≤ |x|`
+(`TauCeti.comp_div_eq_zero_of_mul_le_abs`).
 
 ## References
 
@@ -240,8 +242,8 @@ end Perturbation
 
 /-- A `C¹` profile with compact support has `|u| |χ'(u)|` bounded and vanishes outside an
 interval `(-R, R)`. -/
-theorem exists_bound_of_hasCompactSupport {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ)
-    (hχc : HasCompactSupport χ) :
+theorem exists_abs_mul_abs_deriv_le_and_eq_zero_of_le_abs {χ : ℝ → ℝ}
+    (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) :
     ∃ B R : ℝ, 0 ≤ B ∧ 0 < R ∧ (∀ u, |u| * |deriv χ u| ≤ B) ∧ ∀ u, R ≤ |u| → χ u = 0 := by
   obtain ⟨B, hB⟩ :=
     (continuous_id.mul (hχ.continuous_deriv le_rfl)).bounded_above_of_compact_support

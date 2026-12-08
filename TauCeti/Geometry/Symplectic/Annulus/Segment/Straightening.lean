@@ -573,7 +573,8 @@ theorem exists_pos_forall_injOn_stripSegmentStraightening (hh : ContDiff ℝ 1 h
         (fderiv ℝ (stripSegmentStraightening h χ ε t) p).IsInvertible := by
   -- The constants of `injOn_stripSegmentStraightening_of_le`: `B` and `R` from the compact
   -- support of `χ`, then `κ`, the band width `η` and the separation `m`.
-  obtain ⟨B, R, hB0, hR, hBu, hχR⟩ := exists_bound_of_hasCompactSupport hχ hχc
+  obtain ⟨B, R, hB0, hR, hBu, hχR⟩ :=
+    exists_abs_mul_abs_deriv_le_and_eq_zero_of_le_abs hχ hχc
   obtain ⟨κ, hκ, hκB⟩ : ∃ κ > 0, κ * (1 + B) = 1 / 2 :=
     ⟨(2 * (1 + B))⁻¹, by positivity, by field_simp⟩
   obtain ⟨η₁, hη₁, hDh⟩ := exists_pos_forall_norm_fderiv_sub_id_lt hh hedge hκ

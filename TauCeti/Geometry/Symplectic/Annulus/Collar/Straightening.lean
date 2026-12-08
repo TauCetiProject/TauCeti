@@ -347,7 +347,8 @@ theorem exists_pos_forall_injOn_stripCollarStraightening (hh : ContDiff ℝ 1 h)
   -- height at least `η` at height at least `m`. For `R ε ≤ η` and `2 R ε ≤ m`, the map `H_t` is
   -- injective on the band and equal to `h` above the collar `|y| < R ε`, and it keeps the collar
   -- below height `m`, which separates the two regions.
-  obtain ⟨B, R, hB0, hR, hB, hχR⟩ := exists_bound_of_hasCompactSupport hχ hχc
+  obtain ⟨B, R, hB0, hR, hB, hχR⟩ :=
+    exists_abs_mul_abs_deriv_le_and_eq_zero_of_le_abs hχ hχc
   obtain ⟨κ, hκ, hκB⟩ : ∃ κ > 0, κ * (1 + B) = 1 / 2 :=
     ⟨(2 * (1 + B))⁻¹, by positivity, by field_simp⟩
   obtain ⟨η₀, hη₀, hDh⟩ := exists_pos_forall_norm_fderiv_sub_id_lt hh hper hedge hκ
