@@ -49,7 +49,7 @@ Cauchy–Schwarz step of the type II bound consumes.
 * `TauCeti.SieveVaughan.sum_Ioc_incompleteLog_smul_eq_sub`: the small-`m` inner sum
   `∑_{V < ℓ ≤ L} λ_V(ℓ) w(ℓ)` as the difference of the two type I sums
   `∑_{ℓ ≤ L} log ℓ · w(ℓ)` and `∑_{d ≤ V} Λ(d) ∑_{k ≤ L/d} w(dk)`.
-* `TauCeti.SieveVaughan.sum_Ioc_sum_Ioc_vonMangoldt_mul_le`: merging `m ≤ M` and `d ≤ V` into
+* `ArithmeticFunction.sum_Ioc_sum_Ioc_vonMangoldt_mul_le`: merging `m ≤ M` and `d ≤ V` into
   `r = md ≤ MV` costs at most the weight `∑_{d ∣ r} Λ(d) = log r`.
 * `TauCeti.SieveVaughan.sum_Ioc_incompleteLog_sq_le`: the coefficient energy of `λ_V`; the Möbius
   energy is `ArithmeticFunction.sum_Ioc_moebius_sq_le`.
@@ -69,6 +69,34 @@ Mathlib's `ArithmeticFunction.sum_Ioc_mul_eq_sum_sum` used here, is in
 public section
 
 open Finset
+
+namespace ArithmeticFunction
+
+/-- **Merging the type I variables.** For a nonnegative `g`,
+`∑_{0 < m ≤ M} ∑_{0 < d ≤ V} Λ(d) g(md) ≤ ∑_{0 < r ≤ MV} log r · g(r)`: the pairs `(m, d)` with
+`md = r` carry total weight at most `∑_{d ∣ r} Λ(d) = log r`. -/
+theorem sum_Ioc_sum_Ioc_vonMangoldt_mul_le (M V : ℕ) {g : ℕ → ℝ} (hg : ∀ r, 0 ≤ g r) :
+    ∑ m ∈ Ioc 0 M, ∑ d ∈ Ioc 0 V, Λ d * g (m * d) ≤
+      ∑ r ∈ Ioc 0 (M * V), Real.log r * g r := by
+  rw [← sum_product']
+  have hmaps : ∀ x ∈ Ioc 0 M ×ˢ Ioc 0 V, x.1 * x.2 ∈ Ioc 0 (M * V) := fun x hx ↦ by
+    simp only [mem_product, mem_Ioc] at hx ⊢
+    exact ⟨Nat.mul_pos hx.1.1 hx.2.1, Nat.mul_le_mul hx.1.2 hx.2.2⟩
+  rw [← sum_fiberwise_of_maps_to hmaps]
+  refine sum_le_sum fun r hr ↦ ?_
+  calc ∑ x ∈ Ioc 0 M ×ˢ Ioc 0 V with x.1 * x.2 = r, Λ x.2 * g (x.1 * x.2)
+      = (∑ x ∈ Ioc 0 M ×ˢ Ioc 0 V with x.1 * x.2 = r, Λ x.2) * g r := by
+        rw [sum_mul]
+        exact sum_congr rfl fun x hx ↦ by rw [(mem_filter.1 hx).2]
+    _ ≤ (∑ x ∈ r.divisorsAntidiagonal, Λ x.2) * g r := by
+        refine mul_le_mul_of_nonneg_right (sum_le_sum_of_subset_of_nonneg (fun x hx ↦ ?_)
+          fun _ _ _ ↦ vonMangoldt_nonneg) (hg r)
+        rw [Nat.mem_divisorsAntidiagonal]
+        exact ⟨(mem_filter.1 hx).2, (mem_Ioc.1 hr).1.ne'⟩
+    _ = Real.log r * g r := by
+        rw [Nat.sum_divisorsAntidiagonal' (fun _ d ↦ Λ d), vonMangoldt_sum]
+
+end ArithmeticFunction
 
 namespace TauCeti.SieveVaughan
 
@@ -286,30 +314,6 @@ theorem sum_Ioc_incompleteLog_smul_eq_sub (V L : ℕ) (w : ℕ → A) :
   exact sum_congr rfl fun ℓ _ ↦ by rw [incompleteLog_eq_log_sub, sub_smul]
 
 end TypeI
-
-/-- **Merging the type I variables.** For a nonnegative `g`,
-`∑_{0 < m ≤ M} ∑_{0 < d ≤ V} Λ(d) g(md) ≤ ∑_{0 < r ≤ MV} log r · g(r)`: the pairs `(m, d)` with
-`md = r` carry total weight at most `∑_{d ∣ r} Λ(d) = log r`. -/
-theorem sum_Ioc_sum_Ioc_vonMangoldt_mul_le (M V : ℕ) {g : ℕ → ℝ} (hg : ∀ r, 0 ≤ g r) :
-    ∑ m ∈ Ioc 0 M, ∑ d ∈ Ioc 0 V, Λ d * g (m * d) ≤
-      ∑ r ∈ Ioc 0 (M * V), Real.log r * g r := by
-  rw [← sum_product']
-  have hmaps : ∀ x ∈ Ioc 0 M ×ˢ Ioc 0 V, x.1 * x.2 ∈ Ioc 0 (M * V) := fun x hx ↦ by
-    simp only [mem_product, mem_Ioc] at hx ⊢
-    exact ⟨Nat.mul_pos hx.1.1 hx.2.1, Nat.mul_le_mul hx.1.2 hx.2.2⟩
-  rw [← sum_fiberwise_of_maps_to hmaps]
-  refine sum_le_sum fun r hr ↦ ?_
-  calc ∑ x ∈ Ioc 0 M ×ˢ Ioc 0 V with x.1 * x.2 = r, Λ x.2 * g (x.1 * x.2)
-      = (∑ x ∈ Ioc 0 M ×ˢ Ioc 0 V with x.1 * x.2 = r, Λ x.2) * g r := by
-        rw [sum_mul]
-        exact sum_congr rfl fun x hx ↦ by rw [(mem_filter.1 hx).2]
-    _ ≤ (∑ x ∈ r.divisorsAntidiagonal, Λ x.2) * g r := by
-        refine mul_le_mul_of_nonneg_right (sum_le_sum_of_subset_of_nonneg (fun x hx ↦ ?_)
-          fun _ _ _ ↦ vonMangoldt_nonneg) (hg r)
-        rw [Nat.mem_divisorsAntidiagonal]
-        exact ⟨(mem_filter.1 hx).2, (mem_Ioc.1 hr).1.ne'⟩
-    _ = Real.log r * g r := by
-        rw [Nat.sum_divisorsAntidiagonal' (fun _ d ↦ Λ d), vonMangoldt_sum]
 
 /-- The incomplete-logarithm coefficient energy: `∑_{L < ℓ ≤ M} λ_V(ℓ)² ≤ (M - L) (log M)²`. -/
 theorem sum_Ioc_incompleteLog_sq_le (V L M : ℕ) :

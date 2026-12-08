@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -416,17 +417,16 @@ theorem norm_sum_Ioc_log_smul_expTwoPiI_le {L : ℕ} {Y : ℝ} (hL : (L : ℝ) �
   set B := if distInt β = 0 then Y else min Y (distInt β)⁻¹
   rcases Nat.eq_zero_or_pos L with rfl | hL0
   · simp
-  have hshift (k : ℕ) (f : ℕ → ℂ) :
-      ∑ i ∈ Finset.range k, f (i + 1) = ∑ i ∈ Finset.Ioc 0 k, f i := by
-    rw [Finset.range_eq_Ico, Finset.sum_Ico_add' f 0 k 1, ← Finset.Ico_add_one_add_one_eq_Ioc]
   have hprefix : ∀ k ≤ L, ‖∑ i ∈ Finset.range k, expTwoPiI ((i + 1 : ℕ) * β)‖ ≤ B :=
     fun k hk ↦ by
-      rw [hshift k fun i ↦ expTwoPiI (i * β)]
-      exact norm_sum_Ioc_expTwoPiI_le_ite_min_inv_distInt
+      have h := norm_sum_Ioc_expTwoPiI_le_ite_min_inv_distInt (A := 0) (B := k) (Y := Y)
         (by rw [Nat.sub_zero]; exact (Nat.cast_le.2 hk).trans hL) β
+      rw [Finset.sum_Ioc_eq_sum_range, Nat.sub_zero] at h
+      simpa only [zero_add, add_comm 1] using h
   have h := norm_sum_range_smul_le_of_bounded_prefix (w := fun i ↦ Real.log (i + 1 : ℕ))
     hprefix
-  rw [hshift L fun i ↦ Real.log i • expTwoPiI (i * β)] at h
+  rw [Finset.sum_Ioc_eq_sum_range, Nat.sub_zero]
+  simp only [zero_add, add_comm 1] at h ⊢
   -- The weights `log ℓ` increase, so their total variation telescopes to `log L`.
   have hvar : ∑ i ∈ Finset.range (L - 1),
       ‖Real.log ((i + 1 + 1 : ℕ) : ℝ) - Real.log ((i + 1 : ℕ) : ℝ)‖ = Real.log L := by

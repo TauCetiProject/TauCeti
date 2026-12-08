@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.ArithmeticFunction.Vaughan
 public import TauCeti.NumberTheory.CircleMethod.BilinearSum
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
@@ -68,30 +69,34 @@ open scoped ArithmeticFunction.Moebius
 
 /-! ### The type I piece -/
 
+/-- The capped type I term `min(N/r, 1/‖rα‖)`, taking the value `N/r` when `‖rα‖ = 0`, as in
+`TauCeti.sum_min_inv_distInt_le`. -/
+private def typeICap (α : ℝ) (N r : ℕ) : ℝ :=
+  if distInt (r * α) = 0 then (N : ℝ) / r else min ((N : ℝ) / r) (distInt (r * α))⁻¹
+
+private theorem typeICap_nonneg (α : ℝ) (N r : ℕ) : 0 ≤ typeICap α N r :=
+  ite_min_inv_distInt_nonneg (by positivity)
+
 /-- The logarithmic type I sum: `|∑_{0 < ℓ ≤ N/m} log ℓ · e(mℓα)| ≤ 2 log N · min(N/m, 1/‖mα‖)`. -/
 private theorem norm_sum_Ioc_log_smul_expTwoPiI_mul_le (α : ℝ) (m N : ℕ) :
     ‖∑ ℓ ∈ Ioc 0 (N / m), Real.log ℓ • expTwoPiI ((m * ℓ : ℕ) * α)‖ ≤
-      2 * Real.log N * if distInt (m * α) = 0 then (N : ℝ) / m
-        else min ((N : ℝ) / m) (distInt (m * α))⁻¹ := by
+      2 * Real.log N * typeICap α N m := by
   have h := norm_sum_Ioc_log_smul_expTwoPiI_le (Nat.cast_div_le (m := N) (n := m)) (m * α)
   have hsum : ∑ ℓ ∈ Ioc 0 (N / m), Real.log ℓ • expTwoPiI ((m * ℓ : ℕ) * α) =
       ∑ ℓ ∈ Ioc 0 (N / m), Real.log ℓ • expTwoPiI (ℓ * (m * α)) :=
-    sum_congr rfl fun ℓ _ ↦ by push_cast; ring_nf
+    sum_congr rfl fun ℓ _ ↦ by
+      congr 2
+      push_cast
+      ring
   rw [hsum]
-  refine h.trans (mul_le_mul_of_nonneg_right ?_
-    (ite_min_inv_distInt_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))))
-  rcases Nat.eq_zero_or_pos (N / m) with h0 | h0
-  · rw [h0, Nat.cast_zero, Real.log_zero, mul_zero]
-    exact mul_nonneg zero_le_two (Real.log_natCast_nonneg N)
-  · exact mul_le_mul_of_nonneg_left (Real.log_le_log (by exact_mod_cast h0)
-      (by exact_mod_cast Nat.div_le_self N m)) zero_le_two
+  exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (Real.log_natCast_le_log_natCast (Nat.div_le_self N m)) zero_le_two) (typeICap_nonneg α N m))
 
 /-- The short-divisor type I sum: for `m` fixed,
 `|∑_{0 < d ≤ V} Λ(d) ∑_{0 < k ≤ N/m/d} e(mdkα)| ≤ ∑_{0 < d ≤ V} Λ(d) min(N/(md), 1/‖mdα‖)`. -/
 private theorem norm_sum_Ioc_vonMangoldt_smul_sum_expTwoPiI_le (α : ℝ) (m V N : ℕ) :
     ‖∑ d ∈ Ioc 0 V, Λ d • ∑ k ∈ Ioc 0 (N / m / d), expTwoPiI ((m * (d * k) : ℕ) * α)‖ ≤
-      ∑ d ∈ Ioc 0 V, Λ d * if distInt ((m * d : ℕ) * α) = 0 then (N : ℝ) / (m * d : ℕ)
-        else min ((N : ℝ) / (m * d : ℕ)) (distInt ((m * d : ℕ) * α))⁻¹ := by
+      ∑ d ∈ Ioc 0 V, Λ d * typeICap α N (m * d) := by
   refine (norm_sum_le _ _).trans (sum_le_sum fun d _ ↦ ?_)
   rw [norm_smul, Real.norm_of_nonneg vonMangoldt_nonneg]
   refine mul_le_mul_of_nonneg_left ?_ vonMangoldt_nonneg
@@ -112,16 +117,14 @@ private theorem sum_norm_sum_Ioc_vonMangoldt_smul_le {α : ℝ} {a : ℤ} {q : �
     ∑ m ∈ Ioc 0 M,
         ‖∑ d ∈ Ioc 0 V, Λ d • ∑ k ∈ Ioc 0 (N / m / d), expTwoPiI ((m * (d * k) : ℕ) * α)‖ ≤
       16 * ((N : ℝ) / q + M * V + q) * Real.log (2 * M * V * q) * Real.log (M * V) := by
-  set G : ℕ → ℝ := fun r ↦ if distInt (r * α) = 0 then (N : ℝ) / r
-    else min ((N : ℝ) / r) (distInt (r * α))⁻¹
-  have hG0 (r : ℕ) : 0 ≤ G r := ite_min_inv_distInt_nonneg (by positivity)
+  set G := typeICap α N
   calc _ ≤ ∑ m ∈ Ioc 0 M, ∑ d ∈ Ioc 0 V, Λ d * G (m * d) :=
         sum_le_sum fun m _ ↦ norm_sum_Ioc_vonMangoldt_smul_sum_expTwoPiI_le α m V N
-    _ ≤ ∑ r ∈ Ioc 0 (M * V), Real.log r * G r := sum_Ioc_sum_Ioc_vonMangoldt_mul_le M V hG0
+    _ ≤ ∑ r ∈ Ioc 0 (M * V), Real.log r * G r :=
+        sum_Ioc_sum_Ioc_vonMangoldt_mul_le M V (typeICap_nonneg α N)
     _ ≤ ∑ r ∈ Ioc 0 (M * V), Real.log (M * V) * G r := by
-        refine sum_le_sum fun r hr ↦ mul_le_mul_of_nonneg_right ?_ (hG0 r)
-        rw [mem_Ioc] at hr
-        exact_mod_cast Real.log_le_log (by exact_mod_cast hr.1) (by exact_mod_cast hr.2)
+        refine sum_le_sum fun r hr ↦ mul_le_mul_of_nonneg_right ?_ (typeICap_nonneg α N r)
+        exact_mod_cast Real.log_natCast_le_log_natCast (mem_Ioc.1 hr).2
     _ = Real.log (M * V) * ∑ r ∈ Icc 1 (M * V), G r := by
         rw [mul_sum, ← Icc_add_one_left_eq_Ioc, zero_add]
     _ ≤ Real.log (M * V) *
@@ -143,8 +146,7 @@ theorem norm_typeI_vaughan_le {α : ℝ} {a : ℤ} {q : ℕ} (hq : 0 < q) (ha : 
         incompleteLog V ℓ • expTwoPiI ((m * ℓ : ℕ) * α)‖ ≤
       32 * ((N : ℝ) / q + M + q) * Real.log (2 * M * q) * Real.log N +
         16 * ((N : ℝ) / q + M * V + q) * Real.log (2 * M * V * q) * Real.log (M * V) := by
-  set G : ℕ → ℝ := fun r ↦ if distInt (r * α) = 0 then (N : ℝ) / r
-    else min ((N : ℝ) / r) (distInt (r * α))⁻¹
+  set G := typeICap α N
   set P₁ : ℕ → ℂ := fun m ↦ ∑ ℓ ∈ Ioc 0 (N / m), Real.log ℓ • expTwoPiI ((m * ℓ : ℕ) * α)
   set P₂ : ℕ → ℂ := fun m ↦
     ∑ d ∈ Ioc 0 V, Λ d • ∑ k ∈ Ioc 0 (N / m / d), expTwoPiI ((m * (d * k) : ℕ) * α)
@@ -195,9 +197,10 @@ private theorem sum_Ioc_moebius_smul_eq_sum_sum_mul (α : ℝ) (s : Finset ℕ) 
   refine sum_congr rfl fun m _ ↦ ?_
   rw [← sum_Ioc_zero_incompleteLog_smul, smul_sum]
   refine sum_congr rfl fun ℓ _ ↦ ?_
-  rw [Complex.real_smul, Complex.real_smul, ← mul_assoc]
-  push_cast
-  ring_nf
+  have harg : ((m * ℓ : ℕ) : ℝ) * α = α * m * ℓ := by
+    push_cast
+    ring
+  rw [Complex.real_smul, Complex.real_smul, ← mul_assoc, harg, Complex.ofReal_intCast]
 
 /-- The coefficient energy of `λ_V` on `0 < ℓ ≤ N / M`: `∑ λ_V(ℓ)² ≤ (N / M) (log N)²`. -/
 private theorem sum_Ioc_norm_incompleteLog_sq_le (V N M : ℕ) :
@@ -206,13 +209,8 @@ private theorem sum_Ioc_norm_incompleteLog_sq_le (V N M : ℕ) :
   rw [Nat.sub_zero] at h
   refine le_of_eq_of_le (sum_congr rfl fun ℓ _ ↦ ?_) (h.trans ?_)
   · rw [Complex.norm_real, Real.norm_of_nonneg incompleteLog_nonneg]
-  · have hlog : Real.log (N / M : ℕ) ≤ Real.log N := by
-      rcases Nat.eq_zero_or_pos (N / M) with h0 | h0
-      · rw [h0, Nat.cast_zero, Real.log_zero]
-        exact Real.log_natCast_nonneg N
-      · exact Real.log_le_log (by exact_mod_cast h0) (by exact_mod_cast Nat.div_le_self N M)
-    exact mul_le_mul Nat.cast_div_le (pow_le_pow_left₀ (Real.log_natCast_nonneg _) hlog 2)
-      (sq_nonneg _) (by positivity)
+  · exact mul_le_mul Nat.cast_div_le (pow_le_pow_left₀ (Real.log_natCast_nonneg _)
+      (Real.log_natCast_le_log_natCast (Nat.div_le_self N M)) 2) (sq_nonneg _) (by positivity)
 
 /-- One dyadic block of the type II piece, by the bilinear bound `TauCeti.norm_typeII_le` and the
 coefficient energies `∑ μ(m)² ≤ M` and `∑_{ℓ ≤ N/M} λ_V(ℓ)² ≤ (N/M) (log N)²`. -/
