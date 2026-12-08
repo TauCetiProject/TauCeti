@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Relative
 Let `C ⊆ X` be a relative CW complex with skeleta `Xⁿ = skeletonLT C (n + 1)` and base
 `X⁻¹ = skeletonLT C 0`, and let `L` be a local coefficient system on `C`. Restricting `L` to the
 skeleta (`TauCeti.skeletonSystem`), the relative cohomology groups `Hⁿ(Xⁿ, Xⁿ⁻¹; L)` with values
-in `L` (`TopPair.cohomology`) form a cochain complex (`TauCeti.twistedCellularCochainComplex`),
+in `L` (`TopPair.directCohomology`) form a cochain complex (`TauCeti.directCellularCochainComplex`),
 the cellular cochain complex of `C` with values in `L`. It is the cohomological counterpart of
 `TauCeti.twistedCellularChainComplex`.
 
@@ -23,7 +23,7 @@ connecting morphism of the pair `(Xⁿ⁺¹, Xⁿ)`, after the canonical identif
 restriction of `L` to `Xⁿ⁺¹` and then to `Xⁿ` with its restriction to `Xⁿ` directly
 (`TauCeti.skeletonPairSubspaceSystemIso`). Two consecutive coboundaries compose to zero because
 `Hⁿ(Xⁿ; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹; L)` are consecutive maps in the long exact sequence
-of that pair (`TopPair.cohomologyδ_comp_cohomologyπ`).
+of that pair (`TopPair.directCohomologyδ_comp_directCohomologyπ`).
 
 With values in the local system of fibre cohomology of a fibration over a CW complex
 (`TauCeti.TopCat.serreFiberCohomologyLocalSystem`), this is the complex through which the second
@@ -35,9 +35,9 @@ made here.
 
 ## Main definitions
 
-* `TauCeti.twistedCellularCochainGroup C L n`: the group `Hⁿ(Xⁿ, Xⁿ⁻¹; L)`.
-* `TauCeti.twistedCellularCodifferential C L n`: the cellular coboundary.
-* `TauCeti.twistedCellularCochainComplex C L`: the cellular cochain complex with values in `L`.
+* `TauCeti.directCellularCochainGroup C L n`: the group `Hⁿ(Xⁿ, Xⁿ⁻¹; L)`.
+* `TauCeti.directCellularCodifferential C L n`: the cellular coboundary.
+* `TauCeti.directCellularCochainComplex C L`: the cellular cochain complex with values in `L`.
 
 ## References
 
@@ -61,79 +61,80 @@ variable {R : Type u} [Ring R] {X : Type w} [TopologicalSpace X] [T2Space X] {D 
 
 /-- The cellular cochain group of a relative CW complex in degree `n` with values in a local
 system `L`: the relative cohomology `Hⁿ(Xⁿ, Xⁿ⁻¹; L)` of the pair of consecutive skeleta. -/
-abbrev twistedCellularCochainGroup (n : ℕ) : ModuleCat.{max w v} R :=
-  (skeletonPair C n).cohomology (skeletonSystem C L (n + 1)) n
+abbrev directCellularCochainGroup (n : ℕ) : ModuleCat.{max w v} R :=
+  (skeletonPair C n).directCohomology (skeletonSystem C L (n + 1)) n
 
 /-- The cellular coboundary `Hⁿ(Xⁿ, Xⁿ⁻¹; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L)` with values in a local system:
 the map to `Hⁿ(Xⁿ; L)`, followed by the identification of the coefficients and the connecting
 morphism of the pair `(Xⁿ⁺¹, Xⁿ)`. -/
-def twistedCellularCodifferential (n : ℕ) :
-    twistedCellularCochainGroup C L n ⟶ twistedCellularCochainGroup C L (n + 1) :=
-  ((skeletonPair C n).cohomologyπ (skeletonSystem C L (n + 1)) n ≫
+def directCellularCodifferential (n : ℕ) :
+    directCellularCochainGroup C L n ⟶ directCellularCochainGroup C L (n + 1) :=
+  ((skeletonPair C n).directCohomologyπ (skeletonSystem C L (n + 1)) n ≫
     LocalCoefficientSystem.cohomologyCoefficientMap (skeletonPairSubspaceSystemIso C L (n + 1)).inv
       n) ≫
-    (skeletonPair C (n + 1)).cohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1)
+    (skeletonPair C (n + 1)).directCohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1)
 
 /-- The cellular coboundary is the map to absolute cohomology, followed by the coefficient
 identification and the connecting morphism of the next skeletal pair. -/
-lemma twistedCellularCodifferential_def (n : ℕ) :
-    twistedCellularCodifferential C L n =
-      ((skeletonPair C n).cohomologyπ (skeletonSystem C L (n + 1)) n ≫
+lemma directCellularCodifferential_def (n : ℕ) :
+    directCellularCodifferential C L n =
+      ((skeletonPair C n).directCohomologyπ (skeletonSystem C L (n + 1)) n ≫
         LocalCoefficientSystem.cohomologyCoefficientMap
           (skeletonPairSubspaceSystemIso C L (n + 1)).inv n) ≫
-        (skeletonPair C (n + 1)).cohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1) :=
+        (skeletonPair C (n + 1)).directCohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1) :=
   (rfl)
 
 /-- The cellular coboundary lands in the kernel of the map from `Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L)` to
 `Hⁿ⁺¹(Xⁿ⁺¹; L)`. -/
-private lemma twistedCellularCodifferential_comp_cohomologyπ (n : ℕ) :
-    twistedCellularCodifferential C L n ≫
-      (skeletonPair C (n + 1)).cohomologyπ (skeletonSystem C L (n + 1 + 1)) (n + 1) = 0 := by
+private lemma directCellularCodifferential_comp_directCohomologyπ (n : ℕ) :
+    directCellularCodifferential C L n ≫
+      (skeletonPair C (n + 1)).directCohomologyπ (skeletonSystem C L (n + 1 + 1)) (n + 1) = 0 := by
   -- The ambient space of the pair `(Xⁿ⁺¹, Xⁿ)` is the stage `Xⁿ⁺¹` only up to unfolding
   -- `MorphismProperty.Arrow.mk`, so the composites are reassociated by unification rather than
   -- by rewriting.
-  rw [twistedCellularCodifferential_def]
+  rw [directCellularCodifferential_def]
   exact (Category.assoc _ _ _).trans
-    ((whisker_eq _ ((skeletonPair C (n + 1)).cohomologyδ_comp_cohomologyπ _ n (n + 1))).trans
-      comp_zero)
+    ((whisker_eq _
+      ((skeletonPair C (n + 1)).directCohomologyδ_comp_directCohomologyπ _ n (n + 1))).trans
+        comp_zero)
 
 /-- Two consecutive cellular coboundaries with values in a local system compose to zero. -/
 @[reassoc (attr := simp)]
-lemma twistedCellularCodifferential_comp_twistedCellularCodifferential (n : ℕ) :
-    twistedCellularCodifferential C L n ≫ twistedCellularCodifferential C L (n + 1) = 0 := by
-  -- As in `twistedCellularCodifferential_comp_cohomologyπ`, the composites are reassociated by
+lemma directCellularCodifferential_comp_directCellularCodifferential (n : ℕ) :
+    directCellularCodifferential C L n ≫ directCellularCodifferential C L (n + 1) = 0 := by
+  -- As in `directCellularCodifferential_comp_directCohomologyπ`, the composites are reassociated by
   -- unification rather than by rewriting.
-  rw [twistedCellularCodifferential_def C L (n + 1)]
+  rw [directCellularCodifferential_def C L (n + 1)]
   exact (Category.assoc _ _ _).symm.trans
     ((eq_whisker ((Category.assoc _ _ _).symm.trans
-      ((eq_whisker (twistedCellularCodifferential_comp_cohomologyπ C L n) _).trans zero_comp))
+      ((eq_whisker (directCellularCodifferential_comp_directCohomologyπ C L n) _).trans zero_comp))
         _).trans zero_comp)
 
 /-- The cellular cochain complex of a relative CW complex `C` with values in a local system `L` on
 `C`. -/
-def twistedCellularCochainComplex : CochainComplex (ModuleCat.{max w v} R) ℕ :=
-  CochainComplex.of (twistedCellularCochainGroup C L) (twistedCellularCodifferential C L)
-    (twistedCellularCodifferential_comp_twistedCellularCodifferential C L)
+def directCellularCochainComplex : CochainComplex (ModuleCat.{max w v} R) ℕ :=
+  CochainComplex.of (directCellularCochainGroup C L) (directCellularCodifferential C L)
+    (directCellularCodifferential_comp_directCellularCodifferential C L)
 
 /-- The objects of the cellular cochain complex with values in a local system are the cellular
 cochain groups. -/
 @[simp]
-lemma twistedCellularCochainComplex_X (n : ℕ) :
-    (twistedCellularCochainComplex C L).X n = twistedCellularCochainGroup C L n := (rfl)
+lemma directCellularCochainComplex_X (n : ℕ) :
+    (directCellularCochainComplex C L).X n = directCellularCochainGroup C L n := (rfl)
 
 /-- The differentials of the cellular cochain complex with values in a local system are the
-cellular coboundaries, transported across `TauCeti.twistedCellularCochainComplex_X`. -/
+cellular coboundaries, transported across `TauCeti.directCellularCochainComplex_X`. -/
 @[simp]
-lemma twistedCellularCochainComplex_d (n : ℕ) :
-    (twistedCellularCochainComplex C L).d n (n + 1) =
-      eqToHom (twistedCellularCochainComplex_X C L n) ≫ twistedCellularCodifferential C L n ≫
-        eqToHom (twistedCellularCochainComplex_X C L (n + 1)).symm := by
+lemma directCellularCochainComplex_d (n : ℕ) :
+    (directCellularCochainComplex C L).d n (n + 1) =
+      eqToHom (directCellularCochainComplex_X C L n) ≫ directCellularCodifferential C L n ≫
+        eqToHom (directCellularCochainComplex_X C L (n + 1)).symm := by
   -- The object equations hold by definition, so both transports are identities; the body of
-  -- `twistedCellularCochainComplex` is not exposed, so reducing its differential needs an
+  -- `directCellularCochainComplex` is not exposed, so reducing its differential needs an
   -- `unfold`.
-  have h : ∀ m : ℕ, twistedCellularCochainComplex_X C L m = rfl := fun _ ↦ Subsingleton.elim _ _
+  have h : ∀ m : ℕ, directCellularCochainComplex_X C L m = rfl := fun _ ↦ Subsingleton.elim _ _
   rw [h n, h (n + 1)]
-  unfold twistedCellularCochainComplex
+  unfold directCellularCochainComplex
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
   exact CochainComplex.of_d _ _ n
 
