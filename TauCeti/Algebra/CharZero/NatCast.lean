@@ -13,9 +13,9 @@ import Mathlib.Algebra.CharP.Invertible
 
 In a ring without zero divisors of prime characteristic `q`, the cast of a natural number `n` is
 zero when `q ∣ n` and a unit otherwise. So a ring without zero divisors in which some natural
-number has a cast that is neither zero nor a unit has characteristic zero. For example, a domain
-in which the cast of a prime `p` is a prime element, such as `ℤ_p` or the ring of integers of a
-finite extension of `ℚ_p`, has characteristic zero.
+number has a cast that is neither zero nor a unit has characteristic zero. For example, `ℤ_p`
+and the ring of integers of any finite extension of `ℚ_p` have characteristic zero, since in each
+of them the cast of `p` is nonzero and not a unit.
 
 ## Main results
 

@@ -89,8 +89,6 @@ theorem finrank_baseChange_le_rootMultiplicity_sub_one [CharZero O] [Algebra O�
     Module.finrank L (L ⊗[O⟦X⟧] M) ≤
       ((charPoly O M).map (algebraMap O L)).rootMultiplicity (ζ - 1) := by
   let := FractionRing.liftAlgebra O L
-  have : CharZero (FractionRing O) :=
-    charZero_of_injective_algebraMap (IsFractionRing.injective O (FractionRing O))
   let φ : O⟦X⟧ →ₐ[O] L := IsScalarTower.toAlgHom O O⟦X⟧ L
   have H := TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one (R := O) hp hpO n
   have hroot : aeval (φ PowerSeries.X) ((1 + X) ^ p ^ n - 1 : O[X]) = 0 := by
@@ -151,8 +149,6 @@ theorem rootMultiplicity_charPoly_sub_one_eq_of_isPrimitiveRoot (hpO : Prime (p 
   -- of the torsion submodule. That comparison is made over the fraction field of `O`, which has
   -- characteristic zero: in characteristic `q > 0` the cast of `p` would be zero or a unit.
   have : CharZero O := charZero_of_natCast_ne_zero_of_not_isUnit hpO.ne_zero hpO.not_isUnit
-  have : CharZero (FractionRing O) :=
-    charZero_of_injective_algebraMap (IsFractionRing.injective O (FractionRing O))
   let := FractionRing.liftAlgebra O L
   let := FractionRing.liftAlgebra O L'
   have hpm : (p : O) ∈ maximalIdeal O := (mem_maximalIdeal _).mpr hpO.not_isUnit
