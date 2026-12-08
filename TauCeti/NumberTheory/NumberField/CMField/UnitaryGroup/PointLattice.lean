@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Algebra.Module.Lattice
+import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -24,6 +27,9 @@ the finite component of the rational embedding of `γ`.
 These are modules over the integral finite adeles, rather than the modules of rational
 integral vectors `V.lattice`. The latter are recovered by intersecting with the rational
 vectors. No condition on roots of unity, grading, or unramifiedness is needed here.
+
+For every choice of signs, `V.lattice` lies between `m 𝓞_Eⁿ` and `m⁻¹ 𝓞_Eⁿ` for some positive
+integer `m`, so it is a full `ℤ`-lattice in `E^n` (`instIsFullLatticeLattice`).
 
 ## References
 
@@ -268,5 +274,64 @@ theorem mulVec_mem_finiteLattice_rationalEmbedding_mul_iff (γ : unitaryGroupOf 
     rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
   rw [V.mem_finiteLattice_iff, V.mem_finiteLattice_iff, hframe, _root_.mul_inv_rev,
     Units.val_mul, ← mulVec_mulVec, hγ]
+
+/-! ### The lattice is a full lattice -/
+
+/-- **The lattice of a space lies between `m 𝓞_Eⁿ` and `m⁻¹ 𝓞_Eⁿ`** for some positive integer
+`m`: multiplication by `m` carries the vectors with coordinates in `𝓞_E` into `Λ_V`, and `Λ_V`
+into the vectors with coordinates in `𝓞_E`. -/
+theorem exists_nsmul_mem_lattice_and_nsmul_mem_range :
+    ∃ m : ℕ, m ≠ 0 ∧
+      (∀ y : ι → E, (∀ i, y i ∈ (algebraMap (𝓞 E) E).range) → m • y ∈ V.lattice) ∧
+      ∀ y ∈ V.lattice, ∀ i, (m • y) i ∈ (algebraMap (𝓞 E) E).range := by
+  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
+  obtain ⟨m, hm, hma⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
+    (Sum.elim (fun p : ι × ι ↦ (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) p.1 p.2)
+      fun p : ι × ι ↦ (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) p.1 p.2)
+  have hcomp (y : ι → E) :
+      algebraMap E 𝔸ᶠ[E] ∘ (m • y) = (m : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ y) := by
+    ext i
+    simp [nsmul_eq_mul]
+  -- If `m A` and `z` are integral, so is `A (m z)`.
+  have hmul (A : Matrix ι ι 𝔸ᶠ[E]) (hA : ∀ i j, (m : 𝔸ᶠ[E]) * A i j ∈ O) (z : ι → 𝔸ᶠ[E])
+      (hz : ∀ j, z j ∈ O) (i : ι) : (A *ᵥ ((m : 𝔸ᶠ[E]) • z)) i ∈ O := by
+    rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, mulVec, dotProduct, Finset.mul_sum]
+    refine sum_mem fun j _ ↦ ?_
+    rw [← mul_assoc]
+    exact mul_mem (hA i j) (hz j)
+  refine ⟨m, hm, fun y hy ↦ ?_, fun y hy i ↦ ?_⟩
+  · rw [mem_lattice_iff]
+    intro i
+    rw [hcomp]
+    refine hmul _ (fun i j ↦ hma (Sum.inr (i, j))) _ (fun j ↦ ?_) i
+    obtain ⟨a, ha⟩ := hy j
+    rw [Function.comp_apply, ← ha, ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ a
+  · -- `m y = x_f (m (x_f⁻¹ y))`
+    have hy' : (m : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ y) = (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
+        ((m : 𝔸ᶠ[E]) • ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y))) := by
+      rw [mulVec_smul, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+    rw [← FiniteAdeleRing.algebraMap_mem_integralAdeles_iff,
+      show algebraMap E 𝔸ᶠ[E] ((m • y) i) = _ from congrFun (hcomp y) i, hy']
+    exact hmul _ (fun i j ↦ hma (Sum.inl (i, j))) _ (V.mem_lattice_iff.1 hy) i
+
+open scoped Pointwise in
+/-- **The lattice of a space is a full lattice**: `Λ_V` is a finitely generated `ℤ`-submodule of
+`E^n` spanning it over `ℚ`. -/
+instance instIsFullLatticeLattice : (V.lattice.restrictScalars ℤ).IsFullLattice ℚ := by
+  -- `𝓞_Eⁿ`, a full lattice as the coordinatewise span of an integral basis
+  let Λ₀ : Submodule ℤ (ι → E) :=
+    Submodule.pi Set.univ fun _ ↦ Submodule.span ℤ (Set.range (integralBasis E))
+  have hΛ₀ (y : ι → E) : y ∈ Λ₀ ↔ ∀ i, y i ∈ (algebraMap (𝓞 E) E).range := by
+    simp [Λ₀, Submodule.mem_pi, mem_span_integralBasis]
+  obtain ⟨m, hm, hin, hout⟩ := V.exists_nsmul_mem_lattice_and_nsmul_mem_range
+  let u : ℚˣ := Units.mk0 (m : ℚ) (Nat.cast_ne_zero.2 hm)
+  have hle₁ : u • Λ₀ ≤ V.lattice.restrictScalars ℤ := by
+    rintro _ ⟨y, hy, rfl⟩
+    simpa [u, Nat.cast_smul_eq_nsmul] using hin y ((hΛ₀ y).1 hy)
+  have hle₂ : V.lattice.restrictScalars ℤ ≤ u⁻¹ • Λ₀ := fun y hy ↦
+    ⟨m • y, (hΛ₀ _).2 (hout y hy), by simp [u, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hm]⟩
+  have : (V.lattice.restrictScalars ℤ).IsLattice ℚ := Submodule.IsLattice.mono ℚ hle₂
+  exact Submodule.IsFullLattice.of_le ℚ hle₁
 
 end TauCeti.FramedHermitianSpace
