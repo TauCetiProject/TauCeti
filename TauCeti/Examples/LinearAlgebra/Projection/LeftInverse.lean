@@ -93,12 +93,12 @@ theorem exists_not_surjective_fixedSubmoduleToKer (R : Type*) [CommRing R] [Nont
     ∃ (φ ψ : Module.End R R[X]) (h : ψ ∘ₗ φ = LinearMap.id),
       ¬ Function.Surjective (LinearMap.fixedSubmoduleToKer h) := by
   have h3 : (3 : ℕ) ≠ 0 := by norm_num
-  refine ⟨(expand R 3).toLinearMap, contractLinearMap h3,
-    LinearMap.ext fun x ↦ (contractLinearMap_apply h3 _).trans (contract_expand _ h3), fun hs ↦ ?_⟩
+  refine ⟨(expand R 3).toLinearMap, contractLinearMap h3, contractLinearMap_comp_expand h3,
+    fun hs ↦ ?_⟩
   have hX : X ∈ LinearMap.ker (contractLinearMap (R := R) h3) := by
     rw [LinearMap.mem_ker]
     ext n
-    simp only [coeff_contractLinearMap, coeff_X, coeff_zero, ite_eq_right_iff]
+    simp only [contractLinearMap_apply, coeff_contract h3, coeff_X, coeff_zero, ite_eq_right_iff]
     omega
   obtain ⟨⟨x, hx⟩, hxX⟩ := hs ⟨X, hX⟩
   rw [LinearMap.mem_fixedSubmodule_iff] at hx
@@ -111,7 +111,7 @@ theorem exists_not_surjective_fixedSubmoduleToKer (R : Type*) [CommRing R] [Nont
   have hpow (k : ℕ) : x.coeff (3 ^ k) = 1 := by
     induction k with
     | zero => simpa using hx1
-    | succ k ih => rw [pow_succ, ← coeff_contractLinearMap h3, hx, ih]
+    | succ k ih => rw [pow_succ, ← coeff_contract h3, ← contractLinearMap_apply h3, hx, ih]
   have hlt : x.natDegree < 3 ^ x.natDegree := Nat.lt_pow_self (by norm_num)
   exact one_ne_zero ((hpow _).symm.trans (coeff_eq_zero_of_natDegree_lt hlt))
 

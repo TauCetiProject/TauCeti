@@ -71,10 +71,10 @@ theorem contractLinearMap_apply {R : Type*} [CommSemiring R] {p : ℕ} (hp : p �
     contractLinearMap hp f = contract p f :=
   (rfl)
 
-/-- The `n`-th coefficient of the contraction is the `n * p`-th coefficient. -/
-theorem coeff_contractLinearMap {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) (f : R[X])
-    (n : ℕ) : (contractLinearMap hp f).coeff n = f.coeff (n * p) :=
-  coeff_contract hp f n
+/-- `Polynomial.contractLinearMap hp` is a left inverse of `Polynomial.expand R p`. -/
+theorem contractLinearMap_comp_expand {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) :
+    contractLinearMap hp ∘ₗ (expand R p).toLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ contract_expand _ hp
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p]
 
