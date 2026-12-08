@@ -51,8 +51,9 @@ also that of the counterpart: absolute continuity for Cauchy's theorem, for Cauc
 formula in every derivative order, and for the residue theorem and the argument principle with
 singularities off the curve, and the immersion regularity where a principal value is taken.
 
-The other route to null-homology is `TauCeti.Contour.isNullHomologous_of_pathHomotopy_refl`, for a
-piecewise-`C¹` loop that is contracted inside the domain. For such loops the relation is one-way:
+The other route to null-homology is
+`AbsolutelyContinuousOnInterval.isNullHomologous_of_pathHomotopy_refl`, for an absolutely
+continuous loop that is contracted inside the domain. For such loops the relation is one-way:
 a star-shaped domain contracts, so every loop in it is null-homotopic there and the homotopy
 hypothesis is implied. The value of the statements below is that the caller never has to build
 that homotopy. Conversely the homotopy route reaches strictly more domains, at the cost of
