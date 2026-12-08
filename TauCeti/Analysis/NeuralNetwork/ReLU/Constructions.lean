@@ -366,16 +366,23 @@ theorem reluNetComputes_depth_two_iff {k : ℕ} {f : (Fin n → ℝ) → ℝ} :
   constructor
   · rintro ⟨W, b, g', hg', hf⟩
     obtain ⟨-, -, V, c, hV⟩ := reluNetRealizes_depth_one_iff.1 hg'
+    -- The hidden width `![k, 1] 0` unfolds to `k`, so the rows of `W` are vectors on `Fin k`.
     refine ⟨fun i => W i, b, fun i => V 0 i, c 0, fun x => ?_⟩
     have := congrFun (hf x) 0
     rw [hV] at this
     simp only [Pi.add_apply, mulVec, dotProduct] at this
+    -- `this` matches the goal up to the same unfolding of the hidden width.
     exact this
   · rintro ⟨w, b, v, c, hf⟩
-    refine ⟨Matrix.of w, b, fun y _ => v ⬝ᵥ y + c, reluNetRealizes_depth_one_iff.2
-      ⟨rfl, rfl, Matrix.of fun _ => v, fun _ => c, fun y => rfl⟩, fun x => funext fun _ => ?_⟩
-    simp only [mulVec, dotProduct]
-    -- The hidden width `![k, 1] 0` unfolds to `k`, and `Matrix.of w` to `w`.
+    refine ⟨Matrix.of (m := Fin k) w, b, fun y _ => v ⬝ᵥ y + c, reluNetRealizes_depth_one_iff.2
+      ⟨rfl, rfl, Matrix.of (n := Fin k) fun _ => v, fun _ => c, fun y => by
+        ext
+        simp only [Pi.add_apply, mulVec, dotProduct]
+        -- The two sums differ only in writing the hidden width as `k` or as `![k, 1] 0`.
+        rfl⟩,
+      fun x => funext fun _ => ?_⟩
+    simp only [mulVec, Matrix.of_apply, dotProduct]
+    -- The hidden width `![k, 1] 0` unfolds to `k`.
     exact hf x
 
 /-- Composing a network that realizes `g : ℝⁿ → ℝᵏ` with one that computes `h : ℝᵏ → ℝ`, as in
