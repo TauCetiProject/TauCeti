@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
-import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block.Polynomial
 
 /-!
