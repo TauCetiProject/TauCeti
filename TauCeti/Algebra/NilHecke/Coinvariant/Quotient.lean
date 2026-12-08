@@ -75,8 +75,8 @@ private theorem coinvariantIdeal_le_ker :
   apply LinearMap.ext
   intro q
   obtain ⟨f, rfl⟩ := mk_surjective q
-  have hz : mk R (Fin n) p = 0 := PolynomialCoinvariant.mk_eq_zero_iff.mpr
-    (symmetricAugmentationIdeal_le_iff.mp le_rfl p hp hzero)
+  have hz : mk R (Fin n) p = 0 := by
+    simpa only [hzero, map_zero] using PolynomialCoinvariant.mk_of_isSymmetric hp
   calc
     _ = mk R (Fin n) (p * f) := by
       simpa only [polynomialRepresentation_polynomialMap_apply] using
@@ -101,6 +101,8 @@ private theorem mem_coinvariantIdeal_of_coinvariantRepresentation_eq_zero
   intro j _
   have hc : constantCoeff (e a i j : MvPolynomial (Fin n) R) = 0 := by
     exact (congrArg (fun m ↦ m i j) hz).symm
+  -- The local equivalence hides the matrix function coercion from reducible matching;
+  -- `erw` unfolds it to match the symmetric scalar action.
   erw [Algebra.smul_def, algebraMap_symmetricSubalgebra_apply]
   exact (coinvariantIdeal R n).mul_mem_right _ _
     (polynomialMap_mem_coinvariantIdeal
@@ -126,26 +128,28 @@ theorem coinvariantRepresentation_eq_zero_iff (a : NilHeckeAlgebra R n) :
 
 variable (R n)
 
+private theorem coinvariantIdeal_ringCon_eq_ker :
+    (coinvariantIdeal R n).ringCon = RingCon.ker (coinvariantRepresentation R n).toRingHom := by
+  rw [← ker_coinvariantRepresentation]
+  ext a b
+  exact (TwoSidedIdeal.ker_ringCon _).trans (RingCon.ker_apply _).symm
+
 /-- The nilHecke algebra modulo its symmetric augmentation ideal is the full
 endomorphism algebra of the rank-`n!` polynomial coinvariant module.
 No field or nonzero-ring hypothesis is required. -/
 def coinvariantQuotientEquivEnd : (coinvariantIdeal R n).ringCon.Quotient ≃ₐ[R]
-    Module.End R (PolynomialCoinvariant R (Fin n)) := by
-  let f := coinvariantRepresentation R n
-  have hker : (coinvariantIdeal R n).ringCon = RingCon.ker f.toRingHom := by
-    rw [← ker_coinvariantRepresentation]
-    ext a b
-    exact (TwoSidedIdeal.ker_ringCon _).trans (RingCon.ker_apply _).symm
-  exact AlgEquiv.ofBijective ((coinvariantIdeal R n).ringCon.liftₐ f hker.le)
-    (RingCon.lift_bijective_iff.mpr ⟨hker, coinvariantRepresentation_surjective⟩)
+    Module.End R (PolynomialCoinvariant R (Fin n)) :=
+  AlgEquiv.ofBijective
+    ((coinvariantIdeal R n).ringCon.liftₐ (coinvariantRepresentation R n)
+      (coinvariantIdeal_ringCon_eq_ker R n).le)
+    (RingCon.lift_bijective_iff.mpr
+      ⟨coinvariantIdeal_ringCon_eq_ker R n, coinvariantRepresentation_surjective⟩)
 
 /-- The quotient isomorphism is induced by the original coinvariant representation. -/
 @[simp]
 theorem coinvariantQuotientEquivEnd_mk (a : NilHeckeAlgebra R n) :
     coinvariantQuotientEquivEnd R n (a : (coinvariantIdeal R n).ringCon.Quotient) =
       coinvariantRepresentation R n a := by
-  unfold coinvariantQuotientEquivEnd
-  dsimp only
-  erw [AlgEquiv.ofBijective_apply, RingCon.liftₐ_mk]
+  exact (AlgEquiv.ofBijective_apply _ _ _).trans (RingCon.liftₐ_mk _ _ _ _)
 
 end TauCeti.NilHeckeAlgebra
