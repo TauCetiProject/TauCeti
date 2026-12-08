@@ -97,6 +97,15 @@ instance (I : S.couponSignature.Interpretation C) : I.ribbonEvaluation.Monoidal 
   exact inferInstanceAs ((DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
     (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap).Monoidal)
 
+/-- The interpreter inherits the actual strong monoidal data of the native lift. -/
+theorem ribbonEvaluation_monoidal_def (I : S.couponSignature.Interpretation C) :
+    MonoidalFunctor.of I.ribbonEvaluation =
+      MonoidalFunctor.of (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+        (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap) := by
+  dsimp only [ribbonEvaluation,
+    instMonoidalFreeRigidToDualitySignatureRibbonEvaluation]
+  rfl
+
 /-- The interpreter preserves the native tensor object, with a public endpoint comparison. -/
 theorem ribbonEvaluation_obj_tensor (I : S.couponSignature.Interpretation C)
     (X Y : S.toDualitySignature.FreeRigid) :
