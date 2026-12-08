@@ -51,6 +51,8 @@ version of Higman's criterion up to `c`. Such weights are characterised in
 ## Main declarations
 
 * `Representation.funLeft ρ X`: the representation of `G` on `X → A`.
+* `Representation.funLeft_trivial_apply`: for the trivial representation on `A`, the translation
+  of functions.
 * `Representation.mem_invariants_funLeft_iff`: the invariant functions.
 * `Representation.map_proj_invariants_funLeft`: the values at `x` of the invariant functions are
   the invariants of the stabilizer of `x`.
@@ -103,6 +105,12 @@ variable {X}
 
 @[simp]
 theorem funLeft_apply (g : G) (φ : X → A) (x : X) : ρ.funLeft X g φ x = ρ g (φ (g⁻¹ • x)) :=
+  (rfl)
+
+/-- For the trivial representation on `A`, `Representation.funLeft` only translates the argument:
+`g • φ = φ ∘ (g⁻¹ • ·)`. -/
+theorem funLeft_trivial_apply (g : G) (φ : X → A) :
+    (trivial k G A).funLeft X g φ = fun x ↦ φ (g⁻¹ • x) :=
   (rfl)
 
 end FunLeft

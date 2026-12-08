@@ -73,6 +73,18 @@ theorem permMatrix_mul_adjMatrix_comm_iff {V : Type*} [Fintype V] [DecidableEq V
       simpa only [Equiv.apply_symm_apply] using h x (σ.symm y)
     simp only [Matrix.submatrix_apply, id_eq, adjMatrix_apply, hxy]
 
+/-- The permutation matrix of an automorphism of `G` commutes with the adjacency matrix of `G`,
+over any (not necessarily associative) semiring. -/
+theorem Iso.commute_adjMatrix_permMatrix {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (R : Type*) [NonAssocSemiring R] (φ : G ≃g G) :
+    Commute (G.adjMatrix R) (Equiv.Perm.permMatrix R φ.toEquiv) := by
+  rw [commute_iff_eq, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+  ext x y
+  have hxy : G.Adj (φ x) y ↔ G.Adj x (φ.symm y) := by
+    simpa only [φ.apply_symm_apply] using φ.map_adj_iff (v := x) (w := φ.symm y)
+  simp only [Matrix.submatrix_apply, id_eq, adjMatrix_apply, RelIso.coe_fn_toEquiv]
+  exact if_congr hxy.symm rfl rfl
+
 open Matrix
 
 section Eigenspace
@@ -102,11 +114,11 @@ theorem adjMatrix_mulVec_comp_symm [NonAssocSemiring R] (φ : G ≃g G) {θ : R}
 omit [Fintype V] [DecidableRel G.Adj] in
 /-- In the representation of `G ≃g G` on functions on the vertices, the automorphism `φ` acts by
 `f ↦ f ∘ φ⁻¹`. -/
-private theorem funLeft_trivial_apply [Semiring R] (φ : G ≃g G) (f : V → R) :
+private theorem funLeft_trivial_apply_eq_comp_symm [Semiring R] (φ : G ≃g G) (f : V → R) :
     (Representation.trivial R (G ≃g G) R).funLeft V φ f = f ∘ φ.symm := by
+  rw [Representation.funLeft_trivial_apply]
   ext x
-  rw [Representation.funLeft_apply, Representation.trivial_apply, RelIso.smul_def,
-    Function.comp_apply, φ.symm_apply_eq.mpr (φ.apply_inv_self x).symm]
+  rw [RelIso.smul_def, Function.comp_apply, φ.symm_apply_eq.mpr (φ.apply_inv_self x).symm]
 
 variable (R) [CommRing R]
 
@@ -117,7 +129,8 @@ def adjEigenspaceSubrepresentation (θ : R) :
     Subrepresentation ((Representation.trivial R (G ≃g G) R).funLeft V) where
   toSubmodule := Module.End.eigenspace (G.adjMatrix R).mulVecLin θ
   apply_mem_toSubmodule φ f hf := by
-    simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, funLeft_trivial_apply] at hf ⊢
+    simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply,
+      funLeft_trivial_apply_eq_comp_symm] at hf ⊢
     exact G.adjMatrix_mulVec_comp_symm φ hf
 
 variable {G R}
@@ -142,9 +155,8 @@ theorem mem_adjEigenspaceSubrepresentation {θ : R} {f : V → R} :
 theorem coe_adjEigenspaceSubrepresentation_toRepresentation_apply {θ : R} (φ : G ≃g G)
     (f : (G.adjEigenspaceSubrepresentation R θ).toSubmodule) :
     ((G.adjEigenspaceSubrepresentation R θ).toRepresentation φ f : V → R) = f ∘ φ.symm :=
-  (LinearMap.coe_restrict_apply
-    (fun _ hv ↦ (G.adjEigenspaceSubrepresentation R θ).apply_mem_toSubmodule φ hv) f).trans
-    (funLeft_trivial_apply G φ (f : V → R))
+  (Subrepresentation.toRepresentation_apply_coe.mp rfl).symm.trans
+    (funLeft_trivial_apply_eq_comp_symm G φ (f : V → R))
 
 end Eigenspace
 
@@ -152,10 +164,15 @@ section SimpleSpectrum
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- The real permutation matrix of an automorphism commutes with the real adjacency matrix. -/
-private theorem commute_adjMatrix_permMatrix (φ : G ≃g G) :
-    Commute (G.adjMatrix ℝ) (Equiv.Perm.permMatrix ℝ φ.toEquiv) :=
-  ((G.permMatrix_mul_adjMatrix_comm_iff φ.toEquiv).mpr fun _ _ ↦ φ.map_adj_iff).symm
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- Multiplication of automorphisms is composition of the underlying permutations. -/
+private theorem toEquiv_mul (φ ψ : G ≃g G) : (φ * ψ).toEquiv = φ.toEquiv * ψ.toEquiv :=
+  rfl
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- The identity automorphism has the identity permutation as underlying permutation. -/
+private theorem toEquiv_one : (1 : G ≃g G).toEquiv = 1 :=
+  rfl
 
 /-- Simplicity of the sorted adjacency eigenvalues is simplicity of the eigenvalues of the real
 adjacency matrix indexed by the vertices. -/
@@ -170,10 +187,11 @@ theorem mul_self_eq_one_of_injective_adjEigenvalues (h : Function.Injective G.ad
     (φ : G ≃g G) : φ * φ = 1 := by
   have hP := ((G.isHermitian_adjMatrix ℝ).isHermitian_of_commute_of_injective_eigenvalues
     (injective_eigenvalues_of_injective_adjEigenvalues h)
-    (commute_adjMatrix_permMatrix φ)).eq
-  rw [conjTranspose_permMatrix, Equiv.Perm.permMatrix_inj, Equiv.Perm.inv_def] at hP
-  ext x
-  simpa using (congrArg (fun σ : V ≃ V ↦ σ (φ x)) hP).symm.trans (φ.toEquiv.symm_apply_apply x)
+    (φ.commute_adjMatrix_permMatrix ℝ)).eq
+  rw [conjTranspose_permMatrix, Equiv.Perm.permMatrix_inj] at hP
+  -- `hP : φ⁻¹ = φ` as permutations, so `φ * φ = 1`.
+  refine RelIso.toEquiv_injective ?_
+  rw [toEquiv_mul, toEquiv_one, mul_eq_one_iff_eq_inv, hP]
 
 /-- **Simple spectrum.** If every adjacency eigenvalue of `G` is simple, any two automorphisms of
 `G` commute: with `SimpleGraph.mul_self_eq_one_of_injective_adjEigenvalues`, the automorphism group
@@ -181,11 +199,12 @@ is an elementary abelian `2`-group. -/
 theorem commute_of_injective_adjEigenvalues (h : Function.Injective G.adjEigenvalues)
     (φ ψ : G ≃g G) : φ * ψ = ψ * φ := by
   have hPQ := ((G.isHermitian_adjMatrix ℝ).commute_of_injective_eigenvalues
-    (injective_eigenvalues_of_injective_adjEigenvalues h) (commute_adjMatrix_permMatrix φ)
-    (commute_adjMatrix_permMatrix ψ)).eq
+    (injective_eigenvalues_of_injective_adjEigenvalues h) (φ.commute_adjMatrix_permMatrix ℝ)
+    (ψ.commute_adjMatrix_permMatrix ℝ)).eq
   rw [← permMatrix_mul, ← permMatrix_mul, Equiv.Perm.permMatrix_inj] at hPQ
-  ext x
-  simpa using congrArg (fun σ : Equiv.Perm V ↦ σ x) hPQ.symm
+  -- `hPQ : ψ * φ = φ * ψ` as permutations.
+  refine RelIso.toEquiv_injective ?_
+  rw [toEquiv_mul, toEquiv_mul, hPQ]
 
 end SimpleSpectrum
 
