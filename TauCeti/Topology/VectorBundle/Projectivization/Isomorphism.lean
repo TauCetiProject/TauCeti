@@ -72,7 +72,6 @@ section Riemannian
 
 variable {E : B → Type} [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-  [IsContinuousRiemannianBundle F E]
 
 omit [Fact (finrank ℝ V = finrank ℝ F')] in
 /-- **The Stiefel–Whitney classes do not depend on the metric.** For a bundle whose fibre inner
@@ -80,18 +79,20 @@ products vary continuously, and a second continuous Riemannian metric `h`, the c
 `WithFiberMetric h` of the bundle carrying `h` are those of the bundle: the metric change
 isometries are a continuous family of isometries between the two. -/
 @[simp]
-theorem stiefelWhitneyClass_withFiberMetric (h : ContinuousRiemannianMetric F E) (i : ℕ) :
+theorem stiefelWhitneyClass_withFiberMetric [IsContinuousRiemannianBundle F E]
+    (h : ContinuousRiemannianMetric F E) (i : ℕ) :
     stiefelWhitneyClass F (WithFiberMetric h) V i = stiefelWhitneyClass F E V i :=
   have := VectorBundle.finiteDimensional ℝ F E
   stiefelWhitneyClass_eq_of_linearIsometryEquiv (F' := F)
     (Φ := fun b ↦ (h.metricChangeIsometry b).symm) h.continuous_metricChangeIsometry_symm i
 
 /-- **Isomorphic bundles have the same Stiefel–Whitney classes.** For linear isomorphisms
-`Φ b : E' b ≃L E b` of the fibres of two bundles with continuously varying fibre inner products
-over the same compact base, continuous as a map of total spaces, `wᵢ(E') = wᵢ(E)` for every `i`.
-The isomorphisms need not be isometric: they are isometries for the metric on `E'` induced from
-`E`, which gives the same classes as the inner products of `E'`. -/
-theorem stiefelWhitneyClass_eq_of_continuousLinearEquiv {E' : B → Type}
+`Φ b : E' b ≃L E b` of the fibres of two bundles over the same compact base, continuous as a map
+of total spaces, `wᵢ(E') = wᵢ(E)` for every `i`. The fibre inner products of `E'` vary
+continuously, and those of `E` have continuously varying norms. The isomorphisms need not be
+isometric: they are isometries for the metric on `E'` induced from `E`, which gives the same
+classes as the inner products of `E'`. -/
+theorem stiefelWhitneyClass_eq_of_continuousLinearEquiv [ContinuousFiberNorm F E] {E' : B → Type}
     [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace ℝ (E' b)]
     [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
     [IsContinuousRiemannianBundle F' E'] {Φ : ∀ b, E' b ≃L[ℝ] E b}
@@ -108,7 +109,8 @@ theorem stiefelWhitneyClass_eq_of_continuousLinearEquiv {E' : B → Type}
         exact (ContinuousRiemannianMetric.induced_inner Φ hΦ b u v).symm
   have hΨ : Continuous fun v : TotalSpace F' (WithFiberMetric k) ↦
       TotalSpace.mk' F v.proj (Ψ v.proj v.snd) :=
-    hΦ.congr fun v ↦ by simp [Ψ, WithFiberMetric.toWithFiberMetric_symm_apply]
+    (hΦ.comp (WithFiberMetric.continuous_totalSpaceMk_toWithFiberMetric_symm k)).congr fun v ↦ by
+      simp [Ψ]
   rw [← stiefelWhitneyClass_withFiberMetric k]
   exact stiefelWhitneyClass_eq_of_linearIsometryEquiv hΨ i
 
@@ -138,11 +140,10 @@ theorem stiefelWhitneyClass_withFiberMetric_eq_of_continuousLinearEquiv {E' : B 
       ((Φ b).trans (WithFiberMetric.toWithFiberMetric g b))
   have hΨ : Continuous fun v : TotalSpace F' (WithFiberMetric g') ↦
       TotalSpace.mk' F (E := WithFiberMetric g) v.proj (Ψ v.proj v.snd) :=
-    hΦ.congr fun v ↦ by
-      simp only [Ψ, ContinuousLinearEquiv.trans_apply, WithFiberMetric.toWithFiberMetric_apply,
-        WithFiberMetric.toWithFiberMetric_symm_apply]
-      -- The two sides differ only in writing the second component as `v.snd` or `v.2`.
-      rfl
+    ((WithFiberMetric.continuous_totalSpaceMk_toWithFiberMetric_iff g (p := TotalSpace.proj)
+      (s := fun v ↦ Φ v.proj ((WithFiberMetric.toWithFiberMetric g' v.proj).symm v.snd))).2
+      (hΦ.comp (WithFiberMetric.continuous_totalSpaceMk_toWithFiberMetric_symm g'))).congr
+        fun v ↦ by simp [Ψ]
   exact stiefelWhitneyClass_eq_of_continuousLinearEquiv hΨ i
 
 omit [Fact (finrank ℝ V = finrank ℝ F')] in
@@ -152,7 +153,7 @@ the copies of the bundle carrying `g` and `h` agree. -/
 theorem stiefelWhitneyClass_withFiberMetric_eq (g h : ContinuousRiemannianMetric F E) (i : ℕ) :
     stiefelWhitneyClass F (WithFiberMetric g) V i = stiefelWhitneyClass F (WithFiberMetric h) V i :=
   stiefelWhitneyClass_withFiberMetric_eq_of_continuousLinearEquiv (F' := F) g h
-    (Φ := fun b ↦ ContinuousLinearEquiv.refl ℝ (E b)) continuous_id i
+    (Φ := fun b ↦ ContinuousLinearEquiv.refl ℝ (E b)) (continuous_id.congr fun v ↦ by simp) i
 
 end WithFiberMetric
 

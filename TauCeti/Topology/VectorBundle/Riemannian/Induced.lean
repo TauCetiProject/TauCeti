@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.VectorBundle.Riemannian
-import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.VectorBundle.Bilinear
 
 /-!
 # Metrics induced along isomorphisms of vector bundles
 
 Let `E' → B` and `E → B` be real vector bundles over the same base, the fibres of `E` carrying
-inner products that vary continuously, and let `Φ b : E' b ≃L E b` be linear isomorphisms of the
-fibres, continuous as a map of total spaces. Pulling the inner products of `E` back along `Φ`,
-`(u, v) ↦ ⟪Φ u, Φ v⟫`, gives a continuous Riemannian metric on `E'`
-(`Bundle.ContinuousRiemannianMetric.induced`), for which every `Φ b` is an isometry. This is how a
-bundle isomorphism that is not isometric is turned into an isometric one, by changing the metric
-of its source.
+inner products whose norms vary continuously (`TauCeti.ContinuousFiberNorm`), and let
+`Φ b : E' b ≃L E b` be linear isomorphisms of the fibres, continuous as a map of total spaces.
+Pulling the inner products of `E` back along `Φ`, `(u, v) ↦ ⟪Φ u, Φ v⟫`, gives a continuous
+Riemannian metric on `E'` (`Bundle.ContinuousRiemannianMetric.induced`), for which every `Φ b` is
+an isometry. This is how a bundle isomorphism that is not isometric is turned into an isometric
+one, by changing the metric of its source.
 
 ## Main definitions
 
@@ -43,7 +43,7 @@ variable {B : Type*} [TopologicalSpace B]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, InnerProductSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
-  [IsContinuousRiemannianBundle F E]
+  [TauCeti.ContinuousFiberNorm F E]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ b, NormedAddCommGroup (E' b)]
   [∀ b, NormedSpace ℝ (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
@@ -56,39 +56,23 @@ private theorem continuous_innerSL_bilinearComp
     Continuous fun b ↦ TotalSpace.mk' (F' →L[ℝ] F' →L[ℝ] ℝ)
       (E := fun b ↦ E' b →L[ℝ] E' b →L[ℝ] ℝ) b
       ((innerSL ℝ : E b →L[ℝ] E b →L[ℝ] ℝ).bilinearComp (Φ b : E' b →L[ℝ] E b)
-        (Φ b : E' b →L[ℝ] E b)) := by
-  refine continuous_iff_continuousAt.2 fun b₀ ↦ ?_
-  set e := trivializationAt F' E' b₀
-  -- Read in the chart `e` at `b₀`, the form at `b` is `(v, w) ↦ ⟪Φ (e⁻¹ v), Φ (e⁻¹ w)⟫`.
-  have hU : ContinuousOn (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F' →L[ℝ] ℝ)
-      (E := fun b ↦ E' b →L[ℝ] E' b →L[ℝ] ℝ) b
-      ((innerSL ℝ : E b →L[ℝ] E b →L[ℝ] ℝ).bilinearComp (Φ b : E' b →L[ℝ] E b)
-        (Φ b : E' b →L[ℝ] E b))) e.baseSet := by
-    rw [Trivialization.continuousOn_section_iff (F := F' →L[ℝ] F' →L[ℝ] ℝ)
-      (E := fun b ↦ E' b →L[ℝ] E' b →L[ℝ] ℝ) (trivializationAt _ _ b₀)
-      (by simp [hom_trivializationAt_baseSet, e])]
-    refine ContinuousOn.congr
-      (f := fun b ↦ ((innerSL ℝ : E b →L[ℝ] E b →L[ℝ] ℝ).bilinearComp
-        (Φ b : E' b →L[ℝ] E b) (Φ b : E' b →L[ℝ] E b)).bilinearComp (e.symmL ℝ b) (e.symmL ℝ b))
-      (continuousOn_clm_apply.2 fun v ↦ continuousOn_clm_apply.2 fun w ↦ ?_) fun b hb ↦ ?_
-    · -- Each chart entry is the inner product of two maps into `E`, continuous on the base set.
-      have hmove (u : F') : ContinuousOn (fun b ↦ TotalSpace.mk' F b (Φ b (e.symm b u)))
-          e.baseSet := by
-        have h : ContinuousOn (fun b ↦ TotalSpace.mk' F' b (e.symm b u)) e.baseSet :=
-          e.continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)
-            fun b hb ↦ ⟨hb, mem_univ _⟩
-        exact hΦ.comp_continuousOn h
-      refine ((hmove v).inner_bundle (hmove w)).congr fun b hb ↦ ?_
-      simp [e.symmL_apply hb]
-    · ext v w
-      simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hb, e]
-  exact hU.continuousAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F' E' b₀))
+        (Φ b : E' b →L[ℝ] E b)) :=
+  TauCeti.continuous_totalSpaceMk_bilinear_of_continuousOn fun b₀ v w ↦ by
+    set e := trivializationAt F' E' b₀
+    -- Read in the chart `e` at `b₀`, each entry is the inner product `⟪Φ (e⁻¹ v), Φ (e⁻¹ w)⟫` of
+    -- two maps into `E`, continuous on the base set.
+    have hmove (u : F') : ContinuousOn (fun b ↦ TotalSpace.mk' F b (Φ b (e.symm b u)))
+        e.baseSet :=
+      hΦ.comp_continuousOn (e.continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)
+        fun b hb ↦ ⟨hb, mem_univ _⟩)
+    exact ((hmove v).inner_bundle_of_continuousFiberNorm (𝕜 := ℝ) (b := id) (hmove w)).congr
+      fun b _ ↦ by simp
 
 /-- The **metric induced along a bundle isomorphism**. For linear isomorphisms
 `Φ b : E' b ≃L E b` of the fibres, continuous as a map of total spaces, into a bundle whose fibre
-inner products vary continuously, the continuous Riemannian metric `(u, v) ↦ ⟪Φ u, Φ v⟫` on `E'`
-(`Bundle.ContinuousRiemannianMetric.induced_inner`). Every `Φ b` is an isometry from it to the
-inner product of `E b`. -/
+inner products have continuously varying norms, the continuous Riemannian metric
+`(u, v) ↦ ⟪Φ u, Φ v⟫` on `E'` (`Bundle.ContinuousRiemannianMetric.induced_inner`). Every `Φ b`
+is an isometry from it to the inner product of `E b`. -/
 def induced
     (hΦ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (Φ v.proj v.snd)) :
     ContinuousRiemannianMetric F' E' where
