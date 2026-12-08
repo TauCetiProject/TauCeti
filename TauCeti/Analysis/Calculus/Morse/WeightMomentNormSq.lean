@@ -294,6 +294,21 @@ theorem morseIndex_norm_add_sum_smul_sq {x₀ : W × (ι → ℂ)}
   rw [morseIndex_def, sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀,
     finrank_range_descExt]
 
+/-- **The dimension of `Σ`.** At a critical point `x₀` of `p = ‖u‖²`, with residual `b = u(x₀)`, the
+dimension of `Σ = {v | vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}` plus the Morse index of `p` at `x₀` is the
+dimension of `W × ℂ^ι`. So `Σ` attains the bound `TauCeti.finrank_add_morseIndex_le` for the
+subspaces on which the Hessian is positive semidefinite. -/
+theorem finrank_add_morseIndex_norm_add_sum_smul_sq {x₀ : W × (ι → ℂ)}
+    (hx₀ : fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ = 0) :
+    finrank ℝ ((⊤ : Submodule ℝ W).prod
+      (Submodule.pi {i | ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ < 0}
+        fun _ ↦ (⊥ : Submodule ℝ ℂ))) +
+      morseIndex (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ =
+      finrank ℝ (W × (ι → ℂ)) := by
+  rw [prod_pi_eq_ker_descRestr, morseIndex_def,
+    sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀, add_comm]
+  exact Submodule.finrank_add_eq_of_isCompl (isCompl_range_descExt_ker_descRestr _)
+
 /-- **`Σ` is a maximal subspace on which the Hessian is positive semidefinite.** At a critical
 point `x₀` of `p = ‖u‖²`, with residual `b = u(x₀)`, every subspace on which the Hessian of `p` is
 nonnegative has dimension at most that of `Σ = {v | vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}`. -/
@@ -306,14 +321,8 @@ theorem finrank_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq
     finrank ℝ V ≤ finrank ℝ ((⊤ : Submodule ℝ W).prod
       (Submodule.pi {i | ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ < 0}
         fun _ ↦ (⊥ : Submodule ℝ ℂ))) := by
-  have hle := QuadraticForm.sigPos_add_finrank_le_of_nonpos (Q := -hessianQuadraticForm
-    (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀) (V := V)
-    fun v hv ↦ neg_nonpos.2 (hV v hv)
-  rw [sigPos_neg, sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀] at hle
-  set b := ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i
-  rw [prod_pi_eq_ker_descRestr]
-  have := Submodule.finrank_add_eq_of_isCompl
-    (isCompl_range_descExt_ker_descRestr (W := W) (w := w) b)
+  have h₁ := finrank_add_morseIndex_le hV
+  have h₂ := finrank_add_morseIndex_norm_add_sum_smul_sq hx₀
   omega
 
 /-- **`Σ` is a maximal subspace on which the Hessian is positive semidefinite.** At a critical
@@ -334,21 +343,6 @@ theorem eq_of_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq
         fun _ ↦ (⊥ : Submodule ℝ ℂ)) :=
   (Submodule.eq_of_le_of_finrank_le hSV
     (finrank_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq hx₀ hV)).symm
-
-/-- **The dimension of `Σ`.** At a critical point `x₀` of `p = ‖u‖²`, with residual `b = u(x₀)`, the
-dimension of `Σ = {v | vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}` plus the Morse index of `p` at `x₀` is the
-dimension of `W × ℂ^ι`. So `Σ` attains the bound `TauCeti.finrank_add_morseIndex_le` for the
-subspaces on which the Hessian is positive semidefinite. -/
-theorem finrank_add_morseIndex_norm_add_sum_smul_sq {x₀ : W × (ι → ℂ)}
-    (hx₀ : fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ = 0) :
-    finrank ℝ ((⊤ : Submodule ℝ W).prod
-      (Submodule.pi {i | ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ < 0}
-        fun _ ↦ (⊥ : Submodule ℝ ℂ))) +
-      morseIndex (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ =
-      finrank ℝ (W × (ι → ℂ)) := by
-  rw [prod_pi_eq_ker_descRestr, morseIndex_def,
-    sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀, add_comm]
-  exact Submodule.finrank_add_eq_of_isCompl (isCompl_range_descExt_ker_descRestr _)
 
 /-! ### Pulling back along a submersion
 
@@ -406,8 +400,7 @@ theorem eventually_fderiv_eq_zero_iff_of_eventuallyEq_norm_add_sum_smul_sq_comp
   filter_upwards [hcrit, hΦ.continuousAt.eventually
     (eventually_fderiv_norm_add_sum_smul_sq_eq_zero_iff_and_eq (hcrit.self_of_nhds.1 hx)), hf]
     with y h₁ h₂ hy
-  rw [h₁, h₂, hy, hf.self_of_nhds]
-  rfl
+  rw [h₁, h₂, hy, hf.self_of_nhds, Function.comp_apply, Function.comp_apply]
 
 omit [FiniteDimensional ℝ W] in
 /-- **The Hessian read through a submersion is positive semidefinite on the tangent space of

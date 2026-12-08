@@ -98,7 +98,7 @@ private theorem exists_eventuallyEq_norm_add_sum_smul_sq_comp
       x₀ ∈ ψ.source ∧ ContDiffAt ℝ ∞ Φ (ψ x₀) ∧ fderiv ℝ Φ (ψ x₀) ∘L R = .id ℝ _ ∧
         (fun y ↦ ‖T (μ y)‖ ^ 2) ∘ ψ.symm =ᶠ[𝓝 (ψ x₀)]
           (fun x : W × (s → ℂ) ↦ ‖ν + x.1 + ∑ k, ‖x.2 k‖ ^ 2 • w k‖ ^ 2) ∘ Φ := by
-  obtain ⟨n, F, β, ψ, hx₀, hψ0, hg, hgF, hrange, hvan⟩ :=
+  obtain ⟨n, F, β, ψ, -, hx₀, hψ0, hg, hgF, hrange, hvan⟩ :=
     h.exists_weightChart_comp_eq_weightMomentMap hσ hG x₀
   set m : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
   -- Read `T` as a continuous linear map `T'` on the continuous dual `𝔤*`.
@@ -132,7 +132,7 @@ private theorem eventually_le_and_mvfderiv_eq_zero_iff (hx₀ψ : x₀ ∈ ψ.so
     (hR : fderiv ℝ Φ (ψ x₀) ∘L R = .id ℝ _)
     (hf : f ∘ ψ.symm =ᶠ[𝓝 (ψ x₀)]
       (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ k, ‖x.2 k‖ ^ 2 • w k‖ ^ 2) ∘ Φ)
-    (hx₀ : mvfderiv I' f x₀ = 0) :
+    (hcrit : fderiv ℝ (f ∘ ψ.symm) (ψ x₀) = 0) :
     ∀ᶠ x in 𝓝 x₀,
       ((∀ i, ⟪ν + (Φ (ψ x₀)).1 + ∑ j, ‖(Φ (ψ x₀)).2 j‖ ^ 2 • w j, w i⟫ < 0 →
         (Φ (ψ x)).2 i = 0) → f x₀ ≤ f x) ∧
@@ -141,10 +141,6 @@ private theorem eventually_le_and_mvfderiv_eq_zero_iff (hx₀ψ : x₀ ∈ ψ.so
           (Φ (ψ x)).2 i = 0) ∧ f x = f x₀) := by
   have hn : (∞ : WithTop ℕ∞) ≠ 0 := by simp
   have hΦ1 : ContDiffAt ℝ 1 Φ (ψ x₀) := hΦ.of_le one_le_two
-  -- `x₀` is a critical point of the reading `f ∘ ψ⁻¹` of `f` through `ψ`.
-  have hcrit : fderiv ℝ (f ∘ ψ.symm) (ψ x₀) = 0 :=
-    (ψ.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero hn hx₀ψ
-      ((hfM x₀).mdifferentiableAt two_ne_zero)).1 hx₀
   have hψc : Tendsto ψ (𝓝 x₀) (𝓝 (ψ x₀)) :=
     (ψ.contMDiffOn_toFun.continuousOn.continuousAt (ψ.open_source.mem_nhds hx₀ψ)).tendsto
   have hfψ : ∀ᶠ x in 𝓝 x₀, (f ∘ ψ.symm) (ψ x) = f x :=
@@ -169,7 +165,7 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
     (hR : fderiv ℝ Φ (ψ x₀) ∘L R = .id ℝ _)
     (hf : f ∘ ψ.symm =ᶠ[𝓝 (ψ x₀)]
       (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ k, ‖x.2 k‖ ^ 2 • w k‖ ^ 2) ∘ Φ)
-    (hx₀ : mvfderiv I' f x₀ = 0) :
+    (hx₀ : mvfderiv I' f x₀ = 0) (hcrit : fderiv ℝ (f ∘ ψ.symm) (ψ x₀) = 0) :
     (∀ v : TangentSpace I' x₀,
       (∀ i, ⟪ν + (Φ (ψ x₀)).1 + ∑ j, ‖(Φ (ψ x₀)).2 j‖ ^ 2 • w j, w i⟫ < 0 →
         (fderiv ℝ Φ (ψ x₀) (mvfderiv I' ψ x₀ v)).2 i = 0) →
@@ -180,9 +176,6 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
       finrank ℝ K + manifoldMorseIndex I' f x₀ = finrank ℝ E' := by
   have hn : (∞ : WithTop ℕ∞) ≠ 0 := by simp
   have : FiniteDimensional ℝ (TangentSpace I' x₀) := inferInstanceAs (FiniteDimensional ℝ E')
-  have hcrit : fderiv ℝ (f ∘ ψ.symm) (ψ x₀) = 0 :=
-    (ψ.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero hn hx₀ψ
-      ((hfM x₀).mdifferentiableAt two_ne_zero)).1 hx₀
   -- The critical Hessian of `f` at `x₀` is the Hessian of `f ∘ ψ⁻¹` read through `dψ_{x₀}`.
   have hQ := toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph (κ := ψ)
     (by simp) hx₀ψ (hfM x₀) hx₀
@@ -213,7 +206,8 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
     LinearEquiv.ofBijective (mvfderiv I' ψ x₀ : TangentSpace I' x₀ →ₗ[ℝ] N)
       (ψ.bijective_mvfderiv hn hx₀ψ)
   rw [show (mvfderiv I' ψ x₀ : TangentSpace I' x₀ →ₗ[ℝ] N) = (Lψ : TangentSpace I' x₀ →ₗ[ℝ] N)
-    from LinearMap.ext fun _ ↦ rfl, Submodule.comap_equiv_eq_map_symm,
+    from LinearMap.ext fun v ↦ (LinearEquiv.ofBijective_apply _ v).symm,
+    Submodule.comap_equiv_eq_map_symm,
     LinearEquiv.finrank_map_eq, hidx,
     finrank_comap_add_morseIndex_of_eventuallyEq_norm_add_sum_smul_sq_comp hf hΦ hR hcrit]
   exact Lψ.finrank_eq.symm
@@ -253,9 +247,13 @@ theorem exists_minimizingManifold_norm_apply_sq
     exists_eventuallyEq_norm_add_sum_smul_sq_comp h hσ hG T x₀
   have hfM : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 := h.contMDiff_two_norm_apply_sq T
   have hΦ2 : ContDiffAt ℝ 2 Φ (ψ x₀) := hΦ.of_le (by simp)
-  have hA := eventually_le_and_mvfderiv_eq_zero_iff hx₀ψ hfM hΦ2 hR hf hx₀
+  -- `x₀` is a critical point of the reading `f ∘ ψ⁻¹` of `f` through `ψ`.
+  have hcrit : fderiv ℝ ((fun y ↦ ‖T (μ y)‖ ^ 2) ∘ ψ.symm) (ψ x₀) = 0 :=
+    (ψ.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (by simp) hx₀ψ
+      ((hfM x₀).mdifferentiableAt two_ne_zero)).1 hx₀
+  have hA := eventually_le_and_mvfderiv_eq_zero_iff hx₀ψ hfM hΦ2 hR hf hcrit
   obtain ⟨hB₁, hB₂⟩ :=
-    criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex hx₀ψ hfM hΦ2 hR hf hx₀
+    criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex hx₀ψ hfM hΦ2 hR hf hx₀ hcrit
   -- `Ψ` is `Φ ∘ ψ` followed by a linear identification `e` of the model with a Euclidean space,
   -- and `S` is the image of `Σ₀` under `e`.
   set e : (W × (s → ℂ)) ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ (W × (s → ℂ)))) :=

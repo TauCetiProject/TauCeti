@@ -618,6 +618,7 @@ theorem exists_weightChart_comp_eq_weightMomentMap
     ∃ (n : ℕ) (F : Submodule ℝ E) (β : Fin n → StrongDual ℝ F)
       (chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
         M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞),
+      (∀ ξ, ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ↔ ξ ∈ F) ∧
       x ∈ chart.source ∧ chart x = 0 ∧
       ContDiffAt ℝ ∞ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘
         chart.symm) 0 ∧
@@ -637,7 +638,7 @@ theorem exists_weightChart_comp_eq_weightMomentMap
   have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
     hcx ▸ chart.map_source hx
   have hs0 : chart.symm 0 = x := hcx ▸ chart.left_inv hx
-  refine ⟨n, F, β, chart, hx, hcx, ((contMDiffOn_iff_contDiffOn.1
+  refine ⟨n, F, β, chart, hiso, hx, hcx, ((contMDiffOn_iff_contDiffOn.1
       (h.contMDiff_toContinuousLinearMap.comp_contMDiffOn chart.symm.contMDiffOn_toFun)).contDiffAt
         (chart.open_target.mem_nhds h0)),
     eventually_of_mem (chart.open_target.mem_nhds h0) fun v hv ↦ ?_,

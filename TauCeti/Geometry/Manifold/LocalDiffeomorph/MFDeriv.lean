@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -454,10 +455,9 @@ theorem mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I
   rw [← ψ.left_inv hx] at hf'
   have hg : MDifferentiableAt 𝓘(𝕜, G') 𝓘(𝕜, G) (f ∘ ψ.symm) (ψ x) :=
     hf'.comp (ψ x) (ψ.symm.mdifferentiableAt hn (ψ.map_source hx))
-  ext v
-  rw [hev.mvfderiv_eq, mvfderiv_comp_apply x hg (ψ.mdifferentiableAt hn hx),
-    TauCeti.mvfderiv_eq_fderiv_apply, h]
-  rfl
+  rw [hev.mvfderiv_eq,
+    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible hg (ψ.isInvertible_mfderiv hn hx),
+    mvfderiv_eq_fderiv, h, ContinuousLinearMap.zero_comp]
 
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed
 spaces whose sources contain `x`, the derivative of the transition `ψ ∘ φ⁻¹` at `φ x` is the

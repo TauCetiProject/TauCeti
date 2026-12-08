@@ -91,7 +91,7 @@ private theorem exists_chart_mul_abs_sub_rpow_le_norm_fderiv
         c * |‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2 -
           ‖T (LinearMap.toContinuousLinearMap (μ x₀))‖ ^ 2| ^ (3 / 4 : ℝ) ≤
         ‖fderiv ℝ (fun v ↦ ‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2) v‖ := by
-  obtain ⟨n, F, β, ψ, hx₀, hψ0, hg, hgF, hrange, hvan⟩ :=
+  obtain ⟨n, F, β, ψ, -, hx₀, hψ0, hg, hgF, hrange, hvan⟩ :=
     h.exists_weightChart_comp_eq_weightMomentMap hσ hG x₀
   refine ⟨n, ψ, hx₀, hψ0, ?_⟩
   have hs0 : ψ.symm 0 = x₀ := hψ0 ▸ ψ.left_inv hx₀
