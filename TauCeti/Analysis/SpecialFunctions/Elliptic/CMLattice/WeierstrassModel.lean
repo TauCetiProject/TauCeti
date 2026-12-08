@@ -39,7 +39,8 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
 
 ## Main results
 
-* `PeriodPair.IsNormalizedPointed.twelve_mul_g₂`: `12 g₂ = a₁⁴ - 48`.
+* `PeriodPair.IsNormalizedPointed.twelve_mul_g₂`: `12 g₂ = a₁⁴ - 48`, and
+  `PeriodPair.IsNormalizedPointed.two_hundred_sixteen_mul_g₃`: `216 g₃ = 72 a₁² - a₁⁶`.
 * `PeriodPair.IsNormalizedPointed.weierstrassCurve_Δ`: `g₂³ - 27 g₃² = a₁⁴ - 64`.
 * `PeriodPair.IsNormalizedPointed.variableChange_weierstrassCurve`: the change of variables
   `(u, r, s, t) = (1, e, a₁ / 2, 0)` carries the Weierstrass curve of `Λ` to `W_C`.
@@ -120,13 +121,21 @@ namespace IsNormalizedPointed
 theorem twelve_mul_g₂ (h : L.IsNormalizedPointed t a₁) : 12 * L.g₂ = a₁ ^ 4 - 48 := by
   linear_combination 12 * h.g₂_eq - (a₁ ^ 2 + 12 * ℘[L] t) * h.a₁_sq
 
+/-- For a normalised pointed lattice, `216 g₃ = 72 a₁² - a₁⁶`: the cubic
+`4 ℘(t)³ - g₂ ℘(t) - g₃ = 0` at the point of order two `t`, with `g₂` and `℘(t)` written
+through `a₁`. -/
+theorem two_hundred_sixteen_mul_g₃ (h : L.IsNormalizedPointed t a₁) :
+    216 * L.g₃ = 72 * a₁ ^ 2 - a₁ ^ 6 := by
+  linear_combination -216 * L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem -
+    216 * ℘[L] t * h.g₂_eq + (a₁ ^ 4 + 12 * ℘[L] t * a₁ ^ 2 + 144 * ℘[L] t ^ 2 - 72) * h.a₁_sq
+
 /-- **The discriminant of a normalised pointed lattice** is `g₂³ - 27 g₃² = a₁⁴ - 64`. -/
 theorem weierstrassCurve_Δ (h : L.IsNormalizedPointed t a₁) :
     L.weierstrassCurve.Δ = a₁ ^ 4 - 64 := by
-  have hg₃ : L.g₃ = 4 * ℘[L] t ^ 3 - L.g₂ * ℘[L] t := by
-    linear_combination -L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem
-  rw [L.weierstrassCurve_Δ, hg₃, h.g₂_eq]
-  linear_combination -(a₁ ^ 2 + 12 * ℘[L] t) * h.a₁_sq
+  rw [L.weierstrassCurve_Δ]
+  linear_combination
+    ((12 * L.g₂) ^ 2 + 12 * L.g₂ * (a₁ ^ 4 - 48) + (a₁ ^ 4 - 48) ^ 2) / 1728 * h.twelve_mul_g₂ -
+      (216 * L.g₃ + 72 * a₁ ^ 2 - a₁ ^ 6) / 1728 * h.two_hundred_sixteen_mul_g₃
 
 /-! ### The change of variables -/
 
