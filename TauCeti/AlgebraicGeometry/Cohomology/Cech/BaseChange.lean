@@ -52,12 +52,11 @@ degrees zero and one on a two-affine cover, along any base-ring map in degree on
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.sectionsPullbackExtend`: the map of presheaves of `R'`-modules
-  `R' ⊗_R Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)`, `s ⊗ m ↦ s • g^* m`, adjoint to pulling back sections
-  (`extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply`).
 * `TauCeti.AlgebraicGeometry.cechComplexBaseChangeIso`: the isomorphism of complexes
   `R' ⊗_R Č(U, M) ≅ Č(g⁻¹ U, g^* M)`, along any ring map `R → R'`. Its factors are the components
-  of `sectionsPullbackExtend` (`cechComplexBaseChangeIso_hom_f_π`).
+  of the map of presheaves `TauCeti.AlgebraicGeometry.sectionsPullbackExtend`
+  `R' ⊗_R Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)` from
+  `TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange` (`cechComplexBaseChangeIso_hom_f_π`).
 
 ## Main results
 
@@ -98,127 +97,8 @@ section FlatBaseChange
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
   {g : Y ⟶ X}
-  (C : CommSq g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
-    (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
   (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
-
-/-- The presheaf of `R'`-modules of sections of `g^* M` over the inverse images of the opens of
-`X`. -/
-private abbrev pullbackSectionsPresheaf (g : Y ⟶ X) (M : X.Modules) :
-    X.Opensᵒᵖ ⥤ ModuleCat.{u} R' :=
-  (Opens.map g.base).op ⋙ (sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M)
-
-section SectionsPullback
-
-variable (M : X.Modules) (W : X.Opens)
-
-include C in
-/-- Pulling back sections over `W` along `g`, as an `R`-linear map: this is
-`Scheme.Hom.pullbackSectionsBaseLinear`, for the actions of `R` and `R'` on sections through
-`Scheme.baseRingToStructurePresheaf`. -/
-private def sectionsPullbackApp :
-    ((sectionsBasePresheafFunctor R).obj M).obj (op W) ⟶
-      (pullbackSectionsPresheaf (R' := R') g M ⋙
-        ModuleCat.restrictScalars (algebraMap R R')).obj (op W) := by
-  letI : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
-  letI : Algebra R' Γ(Y, g ⁻¹ᵁ W) :=
-    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ W))).hom.toAlgebra
-  letI := sectionsBaseModule R M W
-  letI := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ W)
-  letI : Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    Module.compHom _ (algebraMap R R')
-  letI : Module R ((pullbackSectionsPresheaf (R' := R') g M).obj (op W)) :=
-    Module.compHom _ (algebraMap R R')
-  haveI : IsScalarTower R Γ(X, W) Γ(M, W) := .of_algebraMap_smul fun _ _ ↦ rfl
-  haveI : IsScalarTower R' Γ(Y, g ⁻¹ᵁ W) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  haveI : IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  exact ModuleCat.ofHom (g.pullbackSectionsBaseLinear M W C)
-
-private lemma sectionsPullbackApp_hom_apply (x : Γ(M, W)) :
-    (sectionsPullbackApp C M W).hom x = g.pullbackSections M W x := by
-  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
-  let : Algebra R' Γ(Y, g ⁻¹ᵁ W) :=
-    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ W))).hom.toAlgebra
-  let := sectionsBaseModule R M W
-  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ W)
-  let : Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    Module.compHom _ (algebraMap R R')
-  have : IsScalarTower R Γ(X, W) Γ(M, W) := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower R' Γ(Y, g ⁻¹ᵁ W) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  exact g.pullbackSectionsBaseLinear_apply M W C x
-
-end SectionsPullback
-
-/-- Pulling back sections along `g`, as a morphism of presheaves of `R`-modules on `X`. -/
-private def sectionsPullback (M : X.Modules) :
-    (sectionsBasePresheafFunctor R).obj M ⟶
-      pullbackSectionsPresheaf (R' := R') g M ⋙ ModuleCat.restrictScalars (algebraMap R R') where
-  app W := sectionsPullbackApp C M W.unop
-  naturality _ _ i := by
-    ext (x : Γ(M, _))
-    exact (sectionsPullbackApp_hom_apply C M _ _).trans
-      ((g.pullbackSections_restrict M _ i.unop x).symm.trans
-        (congrArg _ (sectionsPullbackApp_hom_apply C M _ x).symm))
-
-/-- The morphism of presheaves of `R'`-modules `R' ⊗[R] Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)` on `X`,
-`s ⊗ m ↦ s • g^* m`: the adjoint, under extension and restriction of scalars along `R → R'`, of
-pulling back sections along `g` (`AlgebraicGeometry.Scheme.Hom.pullbackSectionsBaseLinear`). -/
-def sectionsPullbackExtend (M : X.Modules) :
-    (sectionsBasePresheafFunctor R).obj M ⋙ ModuleCat.extendScalars (algebraMap R R') ⟶
-      (Opens.map g.base).op ⋙
-        (sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M) where
-  app W := ((ModuleCat.extendRestrictScalarsAdj (algebraMap R R')).homEquiv _ _).symm
-    ((sectionsPullback C M).app W)
-  naturality W V i := by
-    rw [Functor.comp_map, ← Adjunction.homEquiv_naturality_left_symm,
-      (sectionsPullback C M).naturality, Functor.comp_map,
-      Adjunction.homEquiv_naturality_right_symm]
-
-/-- `sectionsPullbackExtend` is adjoint to pulling back sections along `g`: its adjoint under
-extension and restriction of scalars along `R → R'` sends a section `m` of `M` to `g^* m`. -/
-theorem extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply (M : X.Modules)
-    (W : X.Opensᵒᵖ) (m : Γ(M, W.unop)) :
-    ((ModuleCat.extendRestrictScalarsAdj (algebraMap R R')).homEquiv _ _
-      ((sectionsPullbackExtend C M).app W)).hom m = g.pullbackSections M W.unop m := by
-  dsimp only [sectionsPullbackExtend]
-  rw [Equiv.apply_symm_apply]
-  exact sectionsPullbackApp_hom_apply C M W.unop m
-
-/-- On an affine open, sections of `g^* M` are the base change of sections of `M`, so the
-adjoint of the pullback of sections is an isomorphism. -/
-theorem isIso_sectionsPullbackExtend_app (M : X.Modules) [M.IsQuasicoherent] {W : X.Opens}
-    (hW : IsAffineOpen W) : IsIso ((sectionsPullbackExtend H.toCommSq M).app (op W)) := by
-  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
-  let : Algebra R' Γ(Y, g ⁻¹ᵁ W) :=
-    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ W))).hom.toAlgebra
-  let := sectionsBaseModule R M W
-  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ W)
-  let : Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    Module.compHom _ (algebraMap R R')
-  have : IsScalarTower R Γ(X, W) Γ(M, W) := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower R' Γ(Y, g ⁻¹ᵁ W) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  have h := ModuleCat.isIso_extendRestrictScalarsAdj_homEquiv_symm_of_isBaseChange
-    (g.isBaseChange_pullbackSections M W H hW)
-  have e : (sectionsPullback H.toCommSq M).app (op W) = ModuleCat.ofHom
-      (g.pullbackSectionsBaseLinear M W H.toCommSq) ≫
-        (ModuleCat.restrictScalarsAlgebraMapIso _).inv :=
-    ModuleCat.hom_ext (LinearMap.ext fun x ↦ (sectionsPullbackApp_hom_apply H.toCommSq M W x).trans
-      ((g.pullbackSectionsBaseLinear_apply M W H.toCommSq x).symm.trans
-        (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := R) (S := R')
-          Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) _).symm))
-  -- The component of `sectionsPullbackExtend` is the adjoint of that of `sectionsPullback`.
-  dsimp only [sectionsPullbackExtend]
-  rw [e]
-  exact h
 
 section CechComplex
 
@@ -370,11 +250,9 @@ theorem isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison [Finite �
     (asIso (e.hom.f 1)) ((e.hom.comm 0 1).symm)
   have hcomm : (sectionsPullbackExtend H.toCommSq M).app (op ⊤) ≫ j =
       F.map i ≫ kernelComparison (C.d 0 1) F ≫ k.hom := by
-    refine (cancel_mono (kernel.ι (D.d 0 1))).1 ?_
-    simp only [Category.assoc, k, kernel.mapIso_hom, kernel.lift_ι, kernel.map,
-      kernelComparison_comp_ι_assoc, ← F.map_comp_assoc, i]
-    exact (Category.assoc _ _ _).trans <| (_ ≫= kernel.lift_ι _ _ _).trans
-      (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU).symm
+    simp only [i, k, map_lift_kernelComparison_assoc, kernel.mapIso_hom, asIso_hom]
+    exact (kernel.lift_map _ _ _ _ _ (cechAugmentation₀_comp_d V isTerminalTop Q) _ _ _
+      (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU) _).symm
   have : IsIso (F.map i ≫ kernelComparison (C.d 0 1) F ≫ k.hom) := inferInstance
   exact (isIso_comp_right_iff _ j).1 (hcomm ▸ this)
 

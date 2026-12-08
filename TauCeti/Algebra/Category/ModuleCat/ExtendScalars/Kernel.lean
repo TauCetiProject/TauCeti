@@ -47,10 +47,8 @@ lemma isIso_kernelComparison_extendScalars_of_projective_quotient
     ModuleCat.extendScalarsAlgebraMapIso_hom_naturality d
   let eK' := kernel.mapIso (F.map d) d' eM eN hcomm ≪≫ ModuleCat.kernelIsoKer d'
   let c := eK.inv ≫ kernelComparison d F ≫ eK'.hom
-  have hc : c ≫ ModuleCat.ofHom (d.hom.baseChange S).ker.subtype =
+  have hc : c ≫ ModuleCat.ofHom d'.hom.ker.subtype =
       ModuleCat.ofHom (d.hom.ker.subtype.baseChange S) := by
-    -- Identify both kernel inclusions with the underlying linear maps.
-    change c ≫ ModuleCat.ofHom d'.hom.ker.subtype = _
     have h' : eK'.hom ≫ ModuleCat.ofHom d'.hom.ker.subtype =
         kernel.ι (F.map d) ≫ eM.hom := by
       dsimp only [eK', Iso.trans_hom]
@@ -65,7 +63,9 @@ lemma isIso_kernelComparison_extendScalars_of_projective_quotient
     refine ⟨fun x y h ↦ hk ((happ x).symm.trans ((congrArg Subtype.val h).trans (happ y))), ?_⟩
     intro y
     have hy : y.val ∈ d.hom.ker.baseChange S := by
-      rw [← LinearMap.ker_baseChange_of_flat_quotient_range S d.hom]
+      -- The kernel of `d'` is that of the base change of the underlying linear map of `d`.
+      rw [← LinearMap.ker_baseChange_of_flat_quotient_range S d.hom,
+        ← ModuleCat.hom_ofHom (d.hom.baseChange S)]
       exact y.property
     obtain ⟨x, hx⟩ := d.hom.ker.toBaseChange_surjective' S hy
     exact ⟨x, Subtype.ext ((happ x).trans hx)⟩

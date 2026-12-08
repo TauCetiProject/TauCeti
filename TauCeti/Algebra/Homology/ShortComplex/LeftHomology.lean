@@ -54,21 +54,10 @@ lemma isIso_kernel_map_of_quasiIso_of_f_eq_zero {C : Type*} [Category C] [HasZer
     {S T : ShortComplex C} [S.HasHomology] [T.HasHomology] [HasKernel S.g] [HasKernel T.g]
     (f : S ⟶ T) [QuasiIso f]
     (hS : S.f = 0) (hT : T.f = 0) :
-    IsIso (kernel.map S.g T.g f.τ₂ f.τ₃ f.comm₂₃.symm) := by
-  let e := (S.asIsoHomologyπ hS).symm ≪≫ S.cyclesIsoKernel
-  let e' := (T.asIsoHomologyπ hT).symm ≪≫ T.cyclesIsoKernel
-  have h :
-      kernel.map S.g T.g f.τ₂ f.τ₃ f.comm₂₃.symm =
-        e.inv ≫ ShortComplex.homologyMap f ≫ e'.hom := by
-    apply (cancel_mono (kernel.ι T.g)).1
-    simp only [kernel.map, kernel.lift_ι, Category.assoc, e', Iso.trans_hom,
-      ShortComplex.cyclesIsoKernel_hom, e, Iso.trans_inv, Iso.symm_inv, Iso.symm_hom,
-      ShortComplex.asIsoHomologyπ_hom]
-    rw [ShortComplex.homologyπ_naturality_assoc,
-      ShortComplex.homologyπ_comp_asIsoHomologyπ_inv_assoc,
-      ShortComplex.cyclesMap_i, ← Category.assoc S.cyclesIsoKernel.inv,
-      ShortComplex.cyclesIsoKernel_inv, ShortComplex.liftCycles_i]
-  rw [h]
-  infer_instance
+    IsIso (kernel.map S.g T.g f.τ₂ f.τ₃ f.comm₂₃.symm) :=
+  -- With zero first differentials, the kernels are left homology data and the kernel map is the
+  -- induced map on left homology.
+  (LeftHomologyMapData.ofIsLimitKernelFork f hS _ (kernelIsKernel S.g) hT _ (kernelIsKernel T.g)
+    (kernel.map S.g T.g f.τ₂ f.τ₃ f.comm₂₃.symm) (by simp)).quasiIso_iff.mp inferInstance
 
 end CategoryTheory.ShortComplex

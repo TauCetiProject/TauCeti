@@ -34,12 +34,14 @@ The input, imported from `TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 integral fibre universally closed over its residue field a section of a trivial line bundle is
 either zero or nowhere vanishing.
 
-Over an affine base `Spec R`, if the degree-zero base change maps of `L` to the residue fields
-are surjective, every section of `L` along `e` lifts to a global section
+Over an affine base `Spec R`, let `L` be trivial on every residue fibre. If the degree-zero base
+change maps of `L` to the residue fields are surjective, every section of `L` along `e` lifts to a
+global section
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackSections_surjective_of_fiberwise_trivial`).
 When `R` is reduced and Noetherian and `X ⟶ Spec R` is proper, flat and geometrically integral,
-the canonical degree-zero Grauert comparison gives this surjectivity for a line bundle with
-finite cohomology. Such a line bundle is trivial once it is trivial on every fibre and along `e`
+fibrewise triviality makes the degree-zero cohomology of every residue fibre one-dimensional, so
+for a line bundle with finite cohomology the canonical degree-zero Grauert comparison gives this
+surjectivity. Such a line bundle is therefore trivial once it is moreover trivial along `e`
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`). For a flat
 projective family with geometrically integral fibres this gives the seesaw equality
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial`): the
@@ -139,39 +141,36 @@ private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBas
     have : Nonempty (Spec (.of K)) := inferInstance
     have hp : this.some ∈ (⊥ : (Spec (.of K)).Opens) := hh.symm ▸ Opens.mem_top this.some
     exact hp
-  -- A section that vanishes after every ordinary pullback still vanishes on their scalar span.
-  have hall (z : K ⊗[R] Cohomology L.obj 0) :
-      j.pullbackSections N ⊤ (cohomologyZeroEquiv N (cohomologyBaseChange H L.obj 0 z)) = 0 := by
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy, add_zero]
-    | tmul c x =>
-      rw [cohomologyBaseChange_tmul, base_smul_cohomology, ← cohomologyZeroLinearEquiv_apply,
-        LinearEquiv.map_smul, cohomologyZeroLinearEquiv_apply,
-        Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback]
-      exact ((j.pullbackSections N ⊤).map_smulₛₗ _ _).trans (by rw [hzero, smul_zero])
-  obtain ⟨z, hz⟩ := hBC ((cohomologyZeroEquiv N).symm v)
+  -- By surjectivity the pullbacks of the classes on `X` span `H⁰(Y, N)` over `K`, and a section
+  -- that vanishes after every such pullback still vanishes on their span.
+  have hspan : Submodule.span K (Set.range (i.cohomologyPullback L.obj 0)) = ⊤ :=
+    (range_cohomologyBaseChange H L.obj 0).symm.trans (LinearMap.range_eq_top.mpr hBC)
+  have hall (y : Cohomology N 0) : j.pullbackSections N ⊤ (cohomologyZeroEquiv N y) = 0 := by
+    induction hspan ▸ Submodule.mem_top (x := y) using Submodule.span_induction with
+    | mem _ hx =>
+      obtain ⟨x, rfl⟩ := hx
+      rw [Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback]
+      exact hzero _
+    | zero => rw [map_zero, map_zero]
+    | add _ _ _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
+    | smul c x _ hx =>
+      rw [base_smul_cohomology, ← cohomologyZeroLinearEquiv_apply, LinearEquiv.map_smul,
+        cohomologyZeroLinearEquiv_apply]
+      exact ((j.pullbackSections N ⊤).map_smulₛₗ _ _).trans (by rw [hx, smul_zero])
   apply hv
-  simpa only [hz, AddEquiv.apply_symm_apply] using hall z
+  simpa only [AddEquiv.apply_symm_apply] using hall ((cohomologyZeroEquiv N).symm v)
 
 private theorem exists_sectionPullbackLinear (L : InvertibleSheaf X) {e : Spec (.of R) ⟶ X}
     (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _) :
     ∃ F : Γ(L.obj, ⊤) →ₗ[R] Γ((Scheme.Modules.pullback e).obj L.obj, ⊤),
       ∀ s, F s = e.pullbackSections L.obj ⊤ s := by
-  have he' : CommSq e ((Spec (.of R)) ↘ Spec (.of R)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := ⟨by simpa [specOverSpec_over] using he⟩
-  let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
-  let : IsScalarTower R Γ(X, ⊤) Γ(L.obj, ⊤) :=
-    IsScalarTower.of_algebraMap_smul fun r s ↦
-      (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R X L.obj r s).symm
-  let N := (Scheme.Modules.pullback e).obj L.obj
-  let : Algebra R Γ(Spec (.of R), e ⁻¹ᵁ ⊤) :=
-    (((Spec (.of R)).baseRingToStructurePresheaf R).app (op (e ⁻¹ᵁ ⊤))).hom.toAlgebra
-  let : Module R Γ(N, e ⁻¹ᵁ ⊤) := inferInstanceAs (Module R Γ(N, ⊤))
-  let : IsScalarTower R Γ(Spec (.of R), e ⁻¹ᵁ ⊤) Γ(N, e ⁻¹ᵁ ⊤) :=
-    IsScalarTower.of_algebraMap_smul fun r s ↦
-      (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R (Spec (.of R)) N r s).symm
-  refine ⟨e.pullbackSectionsBaseLinear L.obj ⊤ he', ?_⟩
-  exact e.pullbackSectionsBaseLinear_apply L.obj ⊤ he'
+  have : e.IsOver (Spec (.of R)) := ⟨by simpa [specOverSpec_over] using he⟩
+  refine ⟨{ toFun := e.pullbackSections L.obj ⊤, map_add' := map_add _, map_smul' := ?_ },
+    fun _ ↦ rfl⟩
+  -- `R` acts on both sides through global functions, which `e` preserves as it lies over `Spec R`.
+  intro r s
+  exact ((e.pullbackSections L.obj ⊤).map_smulₛₗ _ s).trans
+    (congrArg (· • e.pullbackSections L.obj ⊤ s) (e.appTop_baseRingToGlobalSections r))
 
 private theorem exists_residueFieldSectionsEquiv (N : InvertibleSheaf (Spec (.of R)))
     (p : PrimeSpectrum R) :
@@ -190,20 +189,20 @@ private theorem exists_residueFieldSectionsEquiv (N : InvertibleSheaf (Spec (.of
         N.obj r s).symm
   let : Algebra k Γ(Spec (.of k), t ⁻¹ᵁ ⊤) :=
     (((Spec (.of k)).baseRingToStructurePresheaf k).app (op (t ⁻¹ᵁ ⊤))).hom.toAlgebra
-  let : Module k Γ(T, t ⁻¹ᵁ ⊤) := inferInstanceAs (Module k Γ(T, ⊤))
-  let : IsScalarTower k Γ(Spec (.of k), t ⁻¹ᵁ ⊤) Γ(T, t ⁻¹ᵁ ⊤) :=
-    IsScalarTower.of_algebraMap_smul fun r s ↦
-      (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul k (Spec (.of k)) T r s).symm
+  let := sectionsBaseModule k T (t ⁻¹ᵁ ⊤)
+  have : IsScalarTower k Γ(Spec (.of k), t ⁻¹ᵁ ⊤) Γ(T, t ⁻¹ᵁ ⊤) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
   let : Module R Γ(T, t ⁻¹ᵁ ⊤) := Module.compHom _ (algebraMap R k)
-  let : IsScalarTower R k Γ(T, t ⁻¹ᵁ ⊤) := IsScalarTower.of_compHom R k Γ(T, t ⁻¹ᵁ ⊤)
+  have : IsScalarTower R k Γ(T, t ⁻¹ᵁ ⊤) := IsScalarTower.of_compHom R k Γ(T, t ⁻¹ᵁ ⊤)
   have H : IsPullback t (Spec (.of k) ↘ Spec (.of k))
       (Spec (.of R) ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R k))) := by
     simpa [specOverSpec_over] using (IsPullback.id_horiz t).flip
   have h := t.isBaseChange_pullbackSections N.obj ⊤ H (isAffineOpen_top _)
-  refine ⟨h.equiv, fun v ↦ ?_⟩
+  refine ⟨h.equiv.trans (globalSectionsLinearEquivSectionsBaseTop k T).symm, fun v ↦ ?_⟩
   have hv := h.equiv_tmul (1 : k) v
   rw [one_smul] at hv
-  exact hv.trans (t.pullbackSectionsBaseLinear_apply N.obj ⊤ H.toCommSq v)
+  exact (globalSectionsLinearEquivSectionsBaseTop_symm_apply k T _).trans
+    (hv.trans (t.pullbackSectionsBaseLinear_apply N.obj ⊤ H.toCommSq v))
 
 private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
     {e : Spec (.of R) ⟶ X} (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _)

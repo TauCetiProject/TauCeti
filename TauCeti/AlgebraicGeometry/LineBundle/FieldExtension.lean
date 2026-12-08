@@ -173,11 +173,11 @@ theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial {X S : Scheme.{u}}
     universallyClosed_snd f (S.fromSpecResidueField t)
   have : QuasiSeparated p :=
     inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField t)))
+  -- The geometric fibre over `b` is the base change of the residue fibre along `b`.
   let e : Limits.pullback p b ⟶ Limits.pullback f (b ≫ S.fromSpecResidueField t) :=
-    Limits.pullback.lift (i ≫ f.fiberι t) j (by
-      rw [Category.assoc, f.fiber_fac, ← Category.assoc, H.w, Category.assoc])
+    (Limits.pullbackLeftPullbackSndIso f (S.fromSpecResidueField t) b).hom
   have he : e ≫ Limits.pullback.fst f (b ≫ S.fromSpecResidueField t) = i ≫ f.fiberι t :=
-    Limits.pullback.lift_fst _ _ _
+    Limits.pullbackLeftPullbackSndIso_hom_fst f (S.fromSpecResidueField t) b
   apply LineBundleClass.pullback_injective (k := k) (fX := p) H
   rw [pullback_one, pullback_comp, ← he, ← pullback_comp, hc, pullback_one]
 
