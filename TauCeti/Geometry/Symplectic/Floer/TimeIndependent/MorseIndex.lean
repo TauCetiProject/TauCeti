@@ -267,10 +267,8 @@ theorem index_floerSobolevOperator_eq_morseIndex_sub_morseIndex
   have hHp₂ : ContDiff ℝ 2 Hp := hHp.of_le (by norm_num)
   have hXz {G : F → ℝ} {p : F} (hp : fderiv ℝ G p = 0) : ω.hamiltonianVectorField G p = 0 :=
     (ω.hamiltonianVectorField_eq_zero_iff G p).2 hp
-  have hx {G : F → ℝ} {p : F} (hp : fderiv ℝ G p = 0) (t : ℝ) :
-      HasDerivAt (fun _ : ℝ ↦ p) (ω.hamiltonianVectorField G p) t := by
-    rw [hXz hp]
-    exact hasDerivAt_const t p
+  have hxm := ω.hasDerivAt_const_hamiltonianVectorField hpm
+  have hxp := ω.hasDerivAt_const_hamiltonianVectorField hpp
   set Jc := AlmostComplexStructure.ofComplexModule F
   have hJc₀ (z : ℝ × ℝ) (y : F) : ω.Compatible ((fun _ _ ↦ Jc : ℝ × ℝ → F → _) z y) :=
     ω.compatible_ofComplexModule_of_forall_eq_im_inner hω
@@ -290,11 +288,11 @@ theorem index_floerSobolevOperator_eq_morseIndex_sub_morseIndex
       contDiffAt_hamiltonianT := fun _ ↦ hKt₀.contDiffAt }
   -- Along `u`, the operator of the comparison data is Fredholm, with the index of `D_u`.
   have h₀ := ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible hω (hcyl₀ u)
-    contDiff_const contDiff_const hKt₀ hJc₀ hu hXm (hHm.comp contDiff_snd) (fun _ ↦ rfl) (hx hpm)
-    (fun _ ↦ rfl) hndm hum hδm hXp (hHp.comp contDiff_snd) (fun _ ↦ rfl) (hx hpp) (fun _ ↦ rfl)
+    contDiff_const contDiff_const hKt₀ hJc₀ hu hXm (hHm.comp contDiff_snd) (fun _ ↦ rfl) hxm
+    (fun _ ↦ rfl) hndm hum hδm hXp (hHp.comp contDiff_snd) (fun _ ↦ rfl) hxp (fun _ ↦ rfl)
     hndp hup hδp
   have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcyl₀ u) hcyl contDiff_const
-    contDiff_const hKt₀ hJ hKs hKt hJc₀ hJc hu hXm (hx hpm) hndm hum hδm hXp (hx hpp) hndp hup hδp
+    contDiff_const hKt₀ hJ hKs hKt hJc₀ hJc hu hXm hxm hndm hum hδm hXp hxp hndp hup hδp
     h₀
   -- The comparison cylinder over the path `γ` from `pm` to `pp` along the segment.
   have hγ := contDiff_smoothSegmentPath (n := 1) pm pp
@@ -304,7 +302,7 @@ theorem index_floerSobolevOperator_eq_morseIndex_sub_morseIndex
     (eventuallyEq_smoothSegmentPath_atTop pm pp) (fun _ ↦ hXz hpp)
   have hγu : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ smoothSegmentPath pm pp z.1 := hγ.comp contDiff_fst
   have hmap := index_floerSobolevOperator_eq_of_cylindrical ω (hcyl₀ u) contDiff_const
-    contDiff_const hKt₀ hJc₀ hu hγu hXm (hx hpm) hndm hum hδm hγm.1 hγm.2 hXp (hx hpp) hndp hup
+    contDiff_const hKt₀ hJc₀ hu hγu hXm hxm hndm hum hδm hγm.1 hγm.2 hXp hxp hndp hup
     hδp hγp.1 hγp.2 h₀
   rw [hdata, ← hmap]
   exact index_floerSobolevOperator_comparisonHamiltonian hω hHm₂ hHp₂ ham hap
@@ -353,14 +351,10 @@ theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZeh
           (continuous_const : Continuous fun _ : ℝ ↦ pp) -
         ω.orbitConleyZehnderIndex (H := fun _ ↦ Hm) ((hHm.comp contDiff_snd).of_le (by norm_num))
           (continuous_const : Continuous fun _ : ℝ ↦ pm) := by
-  -- A critical point is a rest point of `X_H`, so its constant loop is an orbit.
-  have hx {G : F → ℝ} {p : F} (hp : fderiv ℝ G p = 0) (t : ℝ) :
-      HasDerivAt (fun _ : ℝ ↦ p) (ω.hamiltonianVectorField G p) t := by
-    rw [(ω.hamiltonianVectorField_eq_zero_iff G p).2 hp]
-    exact hasDerivAt_const t p
   exact ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hcyl hJ hKs hKt hJc hu hXm
-    (hHm.comp contDiff_snd) (fun _ ↦ rfl) (hx hpm) (fun _ ↦ rfl) hndm hum hδm hXp
-    (hHp.comp contDiff_snd) (fun _ ↦ rfl) (hx hpp) (fun _ ↦ rfl) hndp hup hδp
+    (hHm.comp contDiff_snd) (fun _ ↦ rfl) (ω.hasDerivAt_const_hamiltonianVectorField hpm)
+    (fun _ ↦ rfl) hndm hum hδm hXp (hHp.comp contDiff_snd) (fun _ ↦ rfl)
+    (ω.hasDerivAt_const_hamiltonianVectorField hpp) (fun _ ↦ rfl) hndp hup hδp
 
 end Unitary
 
