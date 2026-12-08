@@ -139,9 +139,9 @@ private theorem condExp_prod_blockAverage_disjointWindow_ae_eq {μ : Measure Ω}
     rw [Finset.sum_apply, Finset.sum_congr rfl fun js hjs => hω js hjs]
     simp [hc, Finset.card_univ]
   calc _ =ᵐ[μ] μ[c⁻¹ • ∑ js, G js | tailProcess X] := by
+        refine .of_eq <| congrArg (μ[· | tailProcess X]) ?_
         rw [prod_blockAverage_eq_smul_sum ℝ _ (fun i : Fin r => disjointWindow (i : ℕ) n)]
-        simp only [disjointWindow_apply, c, G]
-        rfl
+        simp only [disjointWindow_apply, hc, G]
     _ =ᵐ[μ] c⁻¹ • μ[∑ js, G js | tailProcess X] := condExp_smul _ _ _
     _ =ᵐ[μ] _ := by
         filter_upwards [hsum] with ω hω

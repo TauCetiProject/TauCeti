@@ -323,8 +323,12 @@ theorem setIntegral_weight_mul_prefix_mul_indicator_eq_condExp
   have hw' : Measurable w := hw.mono (MeasurableSpace.invariants_le _) le_rfl
   have hgm : Measurable fun x : ℕ → α ↦ g (prefixProj α r x) := hg.comp (measurable_prefixProj r)
   set φ : (ℕ → α) → ℝ := fun y : ℕ → α ↦ B.indicator (fun _ ↦ (1 : ℝ)) (y r) with hφdef
-  have hφ_int : Integrable φ ρ :=
-    (integrable_const (1 : ℝ)).indicator (hB.preimage (measurable_pi_apply r))
+  have hφ_int : Integrable φ ρ := by
+    have hφ_eq : φ = ((fun y : ℕ → α ↦ y r) ⁻¹' B).indicator (fun _ ↦ (1 : ℝ)) := by
+      funext y
+      exact (Set.indicator_comp_right (fun y : ℕ → α ↦ y r) (g := fun _ ↦ (1 : ℝ))).symm
+    rw [hφ_eq]
+    exact (integrable_const (1 : ℝ)).indicator (hB.preimage (measurable_pi_apply r))
   set F : (ℕ → α) → ℝ := ρ[φ | MeasurableSpace.invariants (shift α)] with hFdef
   have havg_int : ∀ n : ℕ, Integrable (birkhoffAverage ℝ (shift α) φ n) ρ := fun _ ↦
     integrable_birkhoffAverage hρ.measurePreserving_shift hφ_int
