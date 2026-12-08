@@ -88,8 +88,7 @@ theorem motionSphericalFunction_inl (n : ℕ) (lam : ℂ) (a : EuclideanSpace �
 @[simp]
 theorem motionSphericalFunction_inv (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
     motionSphericalFunction n lam g⁻¹ = motionSphericalFunction n lam g := by
-  rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.inv_left_toAdd,
-    norm_neg, Matrix.specialUnitaryGroup.norm_toEuclideanLin]
+  simp [motionSphericalFunction_def]
 
 /-- `φ_λ(k g) = φ_λ(g)` for a rotation `k`. -/
 @[simp]

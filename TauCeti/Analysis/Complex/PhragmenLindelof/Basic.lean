@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.PhragmenLindelof
+public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 
 /-!
 # Phragmén–Lindelöf principles on the upper half-plane and in sectors
@@ -19,8 +20,9 @@ It is the form of the maximum principle used for correlation functions that cont
 analytically into the upper half-plane, such as those of ground states of C⋆-dynamics.
 
 `TauCeti.PhragmenLindelof.sector` is the principle for growth `B exp (A ρᵖ)` in a sector
-of opening less than `π / p`, for `p > 0`, when the function is holomorphic in the open sector
-and continuous on its closure.
+with `p (b - a) < π`, when the function is holomorphic in the open sector and continuous on
+its closure. For `p > 0`, the opening must be less than `π / p`; nonpositive exponents
+are also allowed.
 It follows from Mathlib's strip version `PhragmenLindelof.horizontal_strip` through the
 exponential map. By `TauCeti.PhragmenLindelof.norm_le_of_even_of_forall_norm_le`, an even entire
 function of exponential type bounded on the real axis and on one further ray is bounded.
@@ -149,14 +151,14 @@ theorem norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp {a : ℝ} (hf : Differe
 
 /-- **Phragmén–Lindelöf principle in a sector.** Let `f` be holomorphic in the open sector
 `{ρ e^{it} | ρ > 0, a < t < b}`, continuous on its closure, with growth
-`‖f (ρ e^{it})‖ ≤ B e^{Aρᵖ}` for `0 < p` and `p (b - a) < π`. If `f` is bounded by `C` on
+`‖f (ρ e^{it})‖ ≤ B e^{Aρᵖ}` with `p (b - a) < π`. If `f` is bounded by `C` on
 the two rays `ρ e^{ia}` and `ρ e^{ib}` (`ρ ≥ 0`), then it is bounded by `C` on the closed sector. -/
 theorem sector {a b A B p : ℝ}
     (hd : DiffContOnCl ℂ f
       {z | ∃ ρ t : ℝ, 0 < ρ ∧ a < t ∧ t < b ∧ (ρ : ℂ) * Complex.exp (t * I) = z})
     (hgrowth : ∀ ρ t : ℝ, 0 < ρ → a < t → t < b →
       ‖f (ρ * Complex.exp (t * I))‖ ≤ B * Real.exp (A * ρ ^ p))
-    (hp : 0 < p) (hba : p * (b - a) < Real.pi)
+    (hba : p * (b - a) < Real.pi)
     (ha : ∀ ρ : ℝ, 0 ≤ ρ → ‖f (ρ * Complex.exp (a * I))‖ ≤ C)
     (hb : ∀ ρ : ℝ, 0 ≤ ρ → ‖f (ρ * Complex.exp (b * I))‖ ≤ C) {ρ t : ℝ} (hρ : 0 ≤ ρ)
     (hat : a ≤ t) (htb : t ≤ b) : ‖f (ρ * Complex.exp (t * I))‖ ≤ C := by
@@ -165,22 +167,39 @@ theorem sector {a b A B p : ℝ}
     exact ha ρ hρ
   -- on the line `im z = c`, `exp z = e^{re z} e^{ic}` lies on the ray of angle `c`
   have hexp (z : ℂ) : Complex.exp z = (Real.exp z.re : ℂ) * Complex.exp (z.im * I) := by
-    rw [ofReal_exp, ← Complex.exp_add, re_add_im]
+    simpa only [Complex.norm_exp] using (Complex.norm_exp_mul_exp_im_mul_I z).symm
   -- `exp` maps the open strip `a < im z < b` into the open sector
   have hmaps : MapsTo Complex.exp (im ⁻¹' Ioo a b)
       {z | ∃ ρ t : ℝ, 0 < ρ ∧ a < t ∧ t < b ∧ (ρ : ℂ) * Complex.exp (t * I) = z} :=
     fun z hz => ⟨Real.exp z.re, z.im, Real.exp_pos _, hz.1, hz.2, (hexp z).symm⟩
+  -- Continuity bounds the part near the vertex, even when `p` is negative.
+  obtain ⟨M, hM⟩ :=
+    ((isCompact_closedBall (0 : ℂ) 1).inter_right isClosed_closure).exists_bound_of_continuousOn
+      (hd.continuousOn.mono inter_subset_right)
   have hstrip (z : ℂ) (hza : a ≤ z.im) (hzb : z.im ≤ b) : ‖f (Complex.exp z)‖ ≤ C := by
     refine PhragmenLindelof.horizontal_strip (f := fun z => f (Complex.exp z))
       (hd.comp differentiable_exp.diffContOnCl hmaps)
-      ⟨p, (lt_div_iff₀ (sub_pos.2 hab)).2 hba, |A|, Asymptotics.IsBigO.of_bound |B|
+      ⟨max p 0, max_lt ((lt_div_iff₀ (sub_pos.2 hab)).2 hba)
+        (div_pos Real.pi_pos (sub_pos.2 hab)), |A|,
+        Asymptotics.IsBigO.of_bound (max |B| |M|)
         (eventually_inf_principal.2 (Eventually.of_forall fun w hw => ?_))⟩
       (fun w hw => by simpa only [hexp w, hw] using ha _ (Real.exp_pos _).le)
       (fun w hw => by simpa only [hexp w, hw] using hb _ (Real.exp_pos _).le) hza hzb
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, hexp w]
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    rcases le_total w.re 0 with hwre | hwre
+    · calc
+        ‖f (Complex.exp w)‖ ≤ M := hM _ ⟨by
+          simpa [Complex.norm_exp] using Real.exp_le_one_iff.mpr hwre,
+          subset_closure (hmaps hw)⟩
+        _ ≤ max |B| |M| := (le_abs_self M).trans (le_max_right _ _)
+        _ ≤ _ := le_mul_of_one_le_right (by positivity) (Real.one_le_exp (by positivity))
+    rw [hexp w]
     refine (hgrowth _ _ (Real.exp_pos _) hw.1 hw.2).trans ?_
-    rw [← Real.exp_mul, mul_comm w.re p]
-    gcongr <;> exact le_abs_self _
+    rw [← Real.exp_mul, mul_comm w.re p, abs_of_nonneg hwre]
+    gcongr
+    · exact (le_abs_self B).trans (le_max_left _ _)
+    · exact le_abs_self A
+    · exact le_max_left _ _
   rcases hρ.eq_or_lt with rfl | hρ
   · simpa using ha 0 le_rfl
   have hre : (Real.log ρ + t * I).re = Real.log ρ := by simp
@@ -208,10 +227,10 @@ theorem norm_le_of_even_of_forall_norm_le {θ A B : ℝ} (hf : Differentiable �
     rw [← norm_mul_exp_arg_mul_I w]
     rcases le_total (arg w) θ with hwθ | hwθ
     · exact sector (p := 1) hf.diffContOnCl
-        (fun ρ t hρ _ _ => by simpa using hpolar ρ t hρ) zero_lt_one (by linarith) h0 hray
+        (fun ρ t hρ _ _ => by simpa using hpolar ρ t hρ) (by linarith) h0 hray
         (norm_nonneg w) (by simpa using hw) hwθ
     · exact sector (p := 1) hf.diffContOnCl
-        (fun ρ t hρ _ _ => by simpa using hpolar ρ t hρ) zero_lt_one (by linarith) hray hπ
+        (fun ρ t hρ _ _ => by simpa using hpolar ρ t hρ) (by linarith) hray hπ
         (norm_nonneg w) hwθ (arg_le_pi w)
   rcases le_or_gt 0 (arg z) with hz | hz
   · exact hupper z hz
