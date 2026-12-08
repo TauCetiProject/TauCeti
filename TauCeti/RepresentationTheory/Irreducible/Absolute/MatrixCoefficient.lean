@@ -42,15 +42,19 @@ of these `V_i` has dimension at least `d(n)`.
 
 ## Main results
 
-* `Representation.eq_zero_of_forall_sum_apply_eq_zero`: matrix coefficients of pairwise
-  inequivalent absolutely irreducible representations are linearly independent.
-* `Representation.sum_finrank_sq_le_finrank`: a finite-dimensional space of functions containing
-  all their matrix coefficients has dimension at least `∑ i, (dim V_i)²`.
-* `Representation.sum_finrank_sq_le_natCard`: for a finite monoid, `∑ i, (dim V_i)² ≤ |G|`.
-* `Representation.sum_finrank_sq_le_index`: for representations trivial on a subgroup `N` of
-  finite index, `∑ i, (dim V_i)² ≤ [G : N]`.
-* `Representation.finite_of_forall_apply_eq_one`: a family of pairwise inequivalent absolutely
-  irreducible representations trivial on a subgroup of finite index is finite.
+* `Representation.eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible`: matrix
+  coefficients of pairwise inequivalent absolutely irreducible representations are linearly
+  independent.
+* `Representation.sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible`: a finite-dimensional
+  space of functions containing all their matrix coefficients has dimension at least
+  `∑ i, (dim V_i)²`.
+* `Representation.sum_finrank_sq_le_natCard_of_isAbsolutelyIrreducible`: for a finite monoid,
+  `∑ i, (dim V_i)² ≤ |G|`.
+* `Representation.sum_finrank_sq_le_index_of_isAbsolutelyIrreducible`: for representations trivial
+  on a subgroup `N` of finite index, `∑ i, (dim V_i)² ≤ [G : N]`.
+* `Representation.finite_of_forall_apply_eq_one_of_isAbsolutelyIrreducible`: a family of pairwise
+  inequivalent absolutely irreducible representations trivial on a subgroup of finite index is
+  finite.
 
 ## References
 
@@ -79,8 +83,8 @@ open scoped MonoidAlgebra in
 Let `ρ i` be finitely many pairwise inequivalent absolutely irreducible representations of a monoid
 over any field. If linear forms `φ i` on `End_k(V i)` satisfy `∑ i, φ i (ρ i g) = 0` for every
 `g`, then every `φ i` is zero. -/
-theorem eq_zero_of_forall_sum_apply_eq_zero [Fintype ι] (ρ : ∀ i, Representation k G (V i))
-    (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
+theorem eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible [Fintype ι]
+    (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
     (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     {φ : ∀ i, Module.Dual k (Module.End k (V i))} (hφ : ∀ g, ∑ i, φ i (ρ i g) = 0) :
     φ = 0 := by
@@ -105,8 +109,8 @@ theorem eq_zero_of_forall_sum_apply_eq_zero [Fintype ι] (ρ : ∀ i, Representa
 representations of a monoid over any field. A finite-dimensional space `W` of functions on the
 monoid containing every matrix coefficient `g ↦ φ (ρ i g)` has dimension at least
 `∑ i, (dim V i)²`. -/
-theorem sum_finrank_sq_le_finrank [Fintype ι] (ρ : ∀ i, Representation k G (V i))
-    (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
+theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
+    (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
     (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) (W : Submodule k (G → k))
     [FiniteDimensional k W]
     (hW : ∀ i (φ : Module.Dual k (Module.End k (V i))), (fun g ↦ φ (ρ i g)) ∈ W) :
@@ -120,8 +124,9 @@ theorem sum_finrank_sq_le_finrank [Fintype ι] (ρ : ∀ i, Representation k G (
       map_smul' r φ := by ext; simp [Finset.mul_sum] }
   have hc : Function.Injective c := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    exact fun φ hφ ↦ eq_zero_of_forall_sum_apply_eq_zero ρ hρ h fun g ↦
-      congrFun (congrArg Subtype.val hφ) g
+    refine fun φ hφ ↦ eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible ρ hρ h
+      fun g ↦ ?_
+    simpa [c] using congr_arg (fun w : W ↦ (w : G → k) g) hφ
   calc ∑ i, finrank k (V i) ^ 2
       = finrank k (∀ i, Module.Dual k (Module.End k (V i))) := by
         simp [Module.finrank_pi_fintype, Subspace.dual_finrank_eq, Module.finrank_linearMap, sq]
@@ -130,13 +135,14 @@ theorem sum_finrank_sq_le_finrank [Fintype ι] (ρ : ∀ i, Representation k G (
 /-- **The squared dimensions of absolutely irreducible representations of a finite monoid sum to
 at most its order.** For finitely many pairwise inequivalent absolutely irreducible representations
 `ρ i` of a finite monoid `G` over any field, `∑ i, (dim V i)² ≤ |G|`. -/
-theorem sum_finrank_sq_le_natCard [Finite G] [Fintype ι] (ρ : ∀ i, Representation k G (V i))
-    (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
+theorem sum_finrank_sq_le_natCard_of_isAbsolutelyIrreducible [Finite G] [Fintype ι]
+    (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
     (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) :
     ∑ i, finrank k (V i) ^ 2 ≤ Nat.card G := by
   have := Fintype.ofFinite G
   calc ∑ i, finrank k (V i) ^ 2 ≤ finrank k (⊤ : Submodule k (G → k)) :=
-        sum_finrank_sq_le_finrank ρ hρ h ⊤ fun _ _ ↦ Submodule.mem_top
+        sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible ρ hρ h ⊤ fun _ _ ↦
+          Submodule.mem_top
     _ = Nat.card G := by
         rw [finrank_top, Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
 
@@ -150,8 +156,8 @@ variable [Group G]
 inequivalent absolutely irreducible representations of a group `G` over any field, all trivial on a
 subgroup `N` of finite index. Then `∑ i, (dim V i)² ≤ [G : N]`: the matrix coefficients are
 functions on `G ⧸ N`. -/
-theorem sum_finrank_sq_le_index [Fintype ι] (ρ : ∀ i, Representation k G (V i))
-    (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
+theorem sum_finrank_sq_le_index_of_isAbsolutelyIrreducible [Fintype ι]
+    (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
     (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) (N : Subgroup G) [N.FiniteIndex]
     (hN : ∀ i, ∀ n ∈ N, ρ i n = 1) :
     ∑ i, finrank k (V i) ^ 2 ≤ N.index := by
@@ -159,7 +165,8 @@ theorem sum_finrank_sq_le_index [Fintype ι] (ρ : ∀ i, Representation k G (V 
   -- The functions on `G` pulled back from `G ⧸ N`.
   let W := LinearMap.range (LinearMap.funLeft k k (QuotientGroup.mk : G → G ⧸ N))
   calc ∑ i, finrank k (V i) ^ 2 ≤ finrank k W := by
-        refine sum_finrank_sq_le_finrank ρ hρ h W fun i φ ↦ ⟨fun q ↦ φ (ρ i q.out), ?_⟩
+        refine sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible ρ hρ h W fun i φ ↦
+          ⟨fun q ↦ φ (ρ i q.out), ?_⟩
         funext g
         obtain ⟨n, hn⟩ := QuotientGroup.mk_out_eq_mul N g
         simp [hn, hN i n n.property]
@@ -170,8 +177,8 @@ theorem sum_finrank_sq_le_index [Fintype ι] (ρ : ∀ i, Representation k G (V 
 /-- **Finiteness of absolutely irreducible representations trivial on a subgroup of finite
 index.** A family of pairwise inequivalent absolutely irreducible representations `ρ i` of a group
 over any field, all trivial on a common subgroup of finite index, is finite. -/
-theorem finite_of_forall_apply_eq_one (ρ : ∀ i, Representation k G (V i))
-    (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
+theorem finite_of_forall_apply_eq_one_of_isAbsolutelyIrreducible
+    (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
     (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) (N : Subgroup G) [N.FiniteIndex]
     (hN : ∀ i, ∀ n ∈ N, ρ i n = 1) :
     Finite ι := by
@@ -179,11 +186,12 @@ theorem finite_of_forall_apply_eq_one (ρ : ∀ i, Representation k G (V i))
   rw [not_finite_iff_infinite] at hι
   obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq ι (N.index + 1)
   -- The subfamily indexed by `s` has `N.index + 1` members, each of dimension at least one.
-  have hsum := sum_finrank_sq_le_index (fun i : s ↦ ρ i) (fun i ↦ hρ i)
-    (fun i j hij ↦ h (Subtype.coe_injective.ne hij)) N fun i ↦ hN i
-  have hle : s.card ≤ ∑ i : s, finrank k (V i) ^ 2 := by
-    rw [← Finset.card_attach (s := s), Finset.card_eq_sum_ones, Finset.univ_eq_attach]
-    exact Finset.sum_le_sum fun i _ ↦ Nat.one_le_pow _ _ (hρ i).finrank_pos
+  have hsum := sum_finrank_sq_le_index_of_isAbsolutelyIrreducible (fun i : s ↦ ρ i)
+    (fun i ↦ hρ i) (fun i j hij ↦ h (Subtype.coe_injective.ne hij)) N fun i ↦ hN i
+  have hle : s.card ≤ ∑ i : s, finrank k (V i) ^ 2 :=
+    calc s.card = ∑ _i : s, 1 := by simp
+      _ ≤ ∑ i : s, finrank k (V i) ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ Nat.one_le_pow _ _ (hρ i).finrank_pos
   omega
 
 end Group
