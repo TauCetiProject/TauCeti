@@ -149,12 +149,13 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
 
 /-- The step `E₁` of a Harder–Narasimhan filtration with a factor is isomorphic to the first
 factor `A₀`. -/
-lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) (hn : 0 < F.n) :
-    Nonempty (F.obj (⟨0, hn⟩ : Fin F.n).succ ≅ F.factor ⟨0, hn⟩) := by
-  obtain ⟨g, h, hT⟩ := F.exists_distTriang ⟨0, hn⟩
-  have h₀ : (⟨0, hn⟩ : Fin F.n).castSucc = 0 := Fin.ext (by simp)
-  have : IsIso g :=
-    (Triangle.isZero₁_iff_isIso₂ _ hT).1 (F.isZero_obj_zero.of_iso (eqToIso (congrArg F.obj h₀)))
+lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) [NeZero F.n] :
+    Nonempty (F.obj (0 : Fin F.n).succ ≅ F.factor 0) := by
+  obtain ⟨g, h, hT⟩ := F.exists_distTriang 0
+  have h₀ : IsZero (F.obj (0 : Fin F.n).castSucc) := by
+    rw [Fin.castSucc_zero]
+    exact F.isZero_obj_zero
+  have : IsIso g := (Triangle.isZero₁_iff_isIso₂ _ hT).1 h₀
   exact ⟨asIso g⟩
 
 /-- Every Harder–Narasimhan filtration of a nonzero object has a factor. -/
@@ -162,14 +163,15 @@ lemma n_pos (F : HNFiltration P E) (hE : ¬ IsZero E) : 0 < F.n :=
   Nat.pos_of_ne_zero fun h ↦ hE (F.isZero_of_n_eq_zero h)
 
 /-- Every phase of a Harder–Narasimhan filtration is at most the first phase `φ₀`. -/
-lemma phase_le_phase_zero (F : HNFiltration P E) (j : Fin F.n) :
-    F.phase j ≤ F.phase ⟨0, j.pos⟩ :=
-  F.phase_strictAnti.antitone (Fin.le_def.2 (Nat.zero_le _))
+lemma phase_le_phase_zero (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
+    F.phase j ≤ F.phase 0 :=
+  F.phase_strictAnti.antitone (Fin.zero_le j)
 
-/-- The last phase `φₙ₋₁` of a Harder–Narasimhan filtration is at most every phase. -/
-lemma phase_last_le_phase (F : HNFiltration P E) (j : Fin F.n) :
-    F.phase ⟨F.n - 1, Nat.sub_one_lt_of_lt j.pos⟩ ≤ F.phase j :=
-  F.phase_strictAnti.antitone (Fin.le_def.2 (Nat.le_sub_one_of_lt j.isLt))
+/-- The last phase `φₙ₋₁` of a Harder–Narasimhan filtration, at the last index `⊤`, is at most
+every phase. -/
+lemma phase_last_le_phase (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
+    F.phase ⊤ ≤ F.phase j :=
+  F.phase_strictAnti.antitone le_top
 
 /-- The isomorphism `Eⱼ ≅ E` of the top step, for an index `j` equal to the last one. -/
 @[simps!]
@@ -200,6 +202,13 @@ def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X 
   not_isZero_factor i h :=
     F.not_isZero_factor i (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C a) _ h)
   mem_factor i := hP _ _ (F.mem_factor i)
+
+/-- The phases of `F.shift a hP` at its own indices: the phase at `j : Fin (F.shift a hP).n` is
+`φⱼ + a`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n`. -/
+lemma shift_phase_cast (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
+    (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
+  (rfl)
 
 end HNFiltration
 
