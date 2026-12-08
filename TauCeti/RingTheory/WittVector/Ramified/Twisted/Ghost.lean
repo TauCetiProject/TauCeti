@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.RingTheory.WittVector.Ramified.Ghost
+public import Mathlib.Algebra.Ring.NonZeroDivisors
+public import Mathlib.RingTheory.Ideal.Quotient.Basic
 
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 
@@ -19,21 +20,30 @@ coefficientwise. Write `Q_m` for the `m`-fold iterate of evaluation at `Q`, so `
 
 `w_{n,Q}(x) = ∑_{i ≤ n} π ^ i * Q_{n - i}(x_i)`.
 
-For `Q = X ^ q` these are the ramified ghost components `TauCeti.ramifiedGhost`. In general they
-satisfy the recursion `w_{n+1,Q}(x) = w_{n,Q}(Q(x)) + π ^ (n + 1) x_{n+1}`, in which `Q` replaces
-the `q`-th power map, and they are natural in `A`. No additivity or multiplicativity of `Q` is
-used. For instance `Q = (1 + X) ^ p - 1` over `ℤ_[p]` is neither, and for `Q = X ^ q + π X` the
-first twisted ghost is `w_{1,Q}(x) = x_0 ^ q + π x_0 + π x_1`.
+For `Q = X ^ q` these are the ramified ghost components `TauCeti.ramifiedGhost`
+(`TauCeti.twistedGhost_X_pow`, in `TauCeti.RingTheory.WittVector.Ramified.Ghost`, which derives
+the ramified results below as that special case). In general they satisfy the recursion
+`w_{n+1,Q}(x) = w_{n,Q}(Q(x)) + π ^ (n + 1) x_{n+1}`, in which `Q` replaces the `q`-th power map,
+and they are natural in `A`. No additivity or multiplicativity of `Q` is used. For instance
+`Q = (1 + X) ^ p - 1` over `ℤ_[p]` is neither, and for `Q = X ^ q + π X` the first twisted ghost
+is `w_{1,Q}(x) = x_0 ^ q + π x_0 + π x_1`.
 
 These are the ghost components of the `Q`-twisted Witt vectors of Fargues and Fontaine, whose
-comparison with the ramified Witt vectors is built from the two Dwork criteria in this file.
+comparison with the ramified Witt vectors is built from the twisted Dwork criterion in this file
+together with its case `Q = X ^ q`, the ramified Dwork criterion
+`TauCeti.exists_ramifiedGhost_eq_iff`.
 
 If moreover `π ∣ q`, then `Q` improves congruences: `a ≡ b` modulo `π` implies
-`Q_m(a) ≡ Q_m(b)` modulo `π ^ (m + 1)`, and `Q(a) ≡ a ^ q` modulo `π`. Consequently, for an
-`O`-algebra endomorphism `σ` of `A` lifting `a ↦ a ^ q` modulo `π`, the twisted ghost image is
-described by the same Dwork congruences `y (n + 1) ≡ σ (y n)` modulo `π ^ (n + 1)` as the ramified
-ghost image (`TauCeti.exists_ramifiedGhost_eq_iff`). When `π` is a nonzerodivisor of `A`, a
-sequence is determined by its twisted ghost components.
+`Q_m(a) ≡ Q_m(b)` modulo `π ^ (m + 1)`, and `Q(a) ≡ a ^ q` modulo `π`
+(`Polynomial.pow_succ_dvd_iterate_aeval_sub` and `Polynomial.dvd_aeval_sub_pow`). Consequently,
+for an `O`-algebra endomorphism `σ` of `A` lifting `a ↦ a ^ q` modulo `π`, the twisted ghost image
+is described by the Dwork congruences `y (n + 1) ≡ σ (y n)` modulo `π ^ (n + 1)`, independently
+of `Q`. When `π` is a nonzerodivisor of `A`, a sequence is determined by its twisted ghost
+components.
+
+The recursive construction of twisted ghost preimages is adapted from the one that proved the
+ramified Dwork criterion in `TauCeti.RingTheory.WittVector.Ramified.Ghost`, with evaluation at `Q`
+in place of the `q`-th power map; that criterion is now its special case.
 
 ## Main definitions
 
@@ -43,9 +53,8 @@ sequence is determined by its twisted ghost components.
 
 * `TauCeti.twistedGhost_succ`: `w_{n+1,Q}(x) = w_{n,Q}(Q(x)) + π ^ (n + 1) x_{n+1}`.
 * `TauCeti.map_twistedGhost`: twisted ghost components commute with `O`-algebra maps.
-* `TauCeti.twistedGhost_X_pow`: for `Q = X ^ q` they are the ramified ghost components.
-* `TauCeti.pow_succ_dvd_iterate_aeval_sub`: `a ≡ b` modulo `π` implies `Q_m(a) ≡ Q_m(b)` modulo
-  `π ^ (m + 1)`.
+* `TauCeti.pow_succ_dvd_twistedGhost_sub_twistedGhost`: `x_i ≡ y_i` modulo `π` for `i ≤ n`
+  implies `w_{n,Q}(x) ≡ w_{n,Q}(y)` modulo `π ^ (n + 1)`.
 * `TauCeti.twistedGhost_injective`: the twisted ghost map is injective when `π` is a nonzerodivisor.
 * `TauCeti.exists_twistedGhost_eq_iff`: the twisted Dwork criterion for the twisted ghost image.
 
@@ -111,50 +120,12 @@ theorem map_twistedGhost (f : A →ₐ[O] B) (n : ℕ) (x : ℕ → A) :
   simp only [twistedGhost_def, map_sum, map_mul, map_pow, AlgHom.commutes]
   exact sum_congr rfl fun i _ ↦ congrArg (_ * ·) (hf.iterate_right (n - i) (x i))
 
-/-- For `Q = X ^ q` the twisted ghost components are the ramified ghost components. -/
-@[simp]
-theorem twistedGhost_X_pow (q n : ℕ) (x : ℕ → A) :
-    twistedGhost π (X ^ q) n x = ramifiedGhost π q n x := by
-  have h : (fun a : A ↦ aeval a (X ^ q : O[X])) = (· ^ q) := funext fun a ↦ by simp
-  simp only [twistedGhost_def, ramifiedGhost_def, h, pow_iterate]
-
 end Ghost
 
 section Congruence
 
 variable {O : Type*} [CommRing O] {A : Type*} [CommRing A] [Algebra O A] {π : O} {Q : O[X]}
   {q : ℕ}
-
-/-- The congruence `Q ≡ X ^ q` modulo `π` over `O` gives the same congruence for the image of `Q`
-over `A`, modulo the image of `π`. -/
-private theorem map_map_mk_eq_X_pow (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) :
-    (Q.map (algebraMap O A)).map (Ideal.Quotient.mk (Ideal.span {algebraMap O A π})) = X ^ q := by
-  have hle : Ideal.span {π} ≤ (Ideal.span {algebraMap O A π}).comap (algebraMap O A) :=
-    (Ideal.span_singleton_le_iff_mem _).2
-      (Ideal.mem_comap.2 (Ideal.mem_span_singleton_self _))
-  rw [Polynomial.map_map, ← Ideal.quotientMap_comp_mk hle, ← Polynomial.map_map, hQ,
-    Polynomial.map_pow, map_X]
-
-/-- If `Q ≡ X ^ q` modulo `π`, then `Q(a) ≡ a ^ q` modulo `π` in every `O`-algebra. -/
-theorem dvd_aeval_sub_pow (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) (a : A) :
-    algebraMap O A π ∣ aeval a Q - a ^ q := by
-  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, ← eval_map_algebraMap,
-    map_eval_of_map_eq_X_pow (map_map_mk_eq_X_pow hQ), map_pow]
-
-/-- **Contraction.** If `Q ≡ X ^ q` modulo `π` and `π ∣ q`, then `a ≡ b` modulo `π` implies
-`Q_m(a) ≡ Q_m(b)` modulo `π ^ (m + 1)` for the `m`-fold iterate `Q_m` of evaluation at `Q`. -/
-theorem pow_succ_dvd_iterate_aeval_sub (hq : algebraMap O A π ∣ (q : A))
-    (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) {a b : A}
-    (h : algebraMap O A π ∣ a - b) (m : ℕ) :
-    algebraMap O A π ^ (m + 1) ∣
-      (fun c ↦ aeval c Q)^[m] a - (fun c ↦ aeval c Q)^[m] b := by
-  have heval : (fun c : A ↦ aeval c Q) = (Q.map (algebraMap O A)).eval :=
-    funext fun c ↦ (eval_map_algebraMap Q c).symm
-  rw [heval, ← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow]
-  exact (Q.map (algebraMap O A)).iterate_eval_sub_eval_mem_pow_succ
-    (Ideal.mem_span_singleton.2 h) m fun _ _ ↦
-      derivative_eval_mem_of_map_eq_X_pow (Ideal.mem_span_singleton.2 hq)
-        (map_map_mk_eq_X_pow hQ) _
 
 /-- If `x_i ≡ y_i` modulo `π` for every `i ≤ n`, then `w_{n,Q}(x) ≡ w_{n,Q}(y)` modulo
 `π ^ (n + 1)`. -/

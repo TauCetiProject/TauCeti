@@ -40,6 +40,11 @@ representative `[a]_Q` of Fargues and Fontaine, through which compatible systems
 Fontaine's map. If `Q(0) ≠ 0`, the zero sequence over `O` has first twisted ghost component
 `Q(0) ≠ 0`, so it is not the zero vector.
 
+The universal conversion polynomials, built with the Dwork criteria over `MvPolynomial ℕ O`,
+follow the construction in `TauCeti.RingTheory.WittVector.Ramified.Uniformizer`, and the
+transported ring and algebra structure, the ghost components and the coordinatewise `map` API
+follow `TauCeti.RingTheory.WittVector.Ramified.Basic`.
+
 ## Main definitions
 
 * `TauCeti.TwistedRamifiedWittVector π Q A`: the `Q`-twisted ramified Witt vectors of `A`.
