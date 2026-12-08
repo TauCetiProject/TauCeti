@@ -69,7 +69,7 @@ null sets and almost-everywhere filter. The null-set statement covers all sets. 
 theorem exists_isFiniteMeasure_ae_eq_of_total [Countable J] (P : ProjValMeasure X H)
     (u : J → H) (htotal : (Submodule.span ℂ (Set.range u)).topologicalClosure = ⊤) :
     ∃ ν : Measure X, IsFiniteMeasure ν ∧
-      (∀ s : Set X, ν s = 0 ↔ ∀ x : H, P.diag x s = 0) ∧ ae ν = P.ae := by
+      (∀ s : Set X, ν s = 0 ↔ ∀ x : H, P.diag x s = 0) ∧ MeasureTheory.ae ν = P.ae := by
   let ρ : Measure X := Measure.sum (fun j => P.diag (u j))
   obtain ⟨ν, hfinite, hρν, hνρ⟩ := exists_isFiniteMeasure_absolutelyContinuous ρ
   have hnull (s : Set X) : ν s = 0 ↔ ∀ x : H, P.diag x s = 0 := by
@@ -88,7 +88,7 @@ its null sets and almost-everywhere filter; the zero Hilbert space is included. 
 theorem exists_isFiniteMeasure_ae_eq [TopologicalSpace.SeparableSpace H]
     (P : ProjValMeasure X H) :
     ∃ ν : Measure X, IsFiniteMeasure ν ∧
-      (∀ s : Set X, ν s = 0 ↔ ∀ x : H, P.diag x s = 0) ∧ ae ν = P.ae := by
+      (∀ s : Set X, ν s = 0 ↔ ∀ x : H, P.diag x s = 0) ∧ MeasureTheory.ae ν = P.ae := by
   let u : ℕ → H := TopologicalSpace.denseSeq H
   have hdense : Dense (Set.range u) := TopologicalSpace.denseRange_denseSeq H
   have hspan : Dense (Submodule.span ℂ (Set.range u) : Set H) :=
