@@ -243,6 +243,22 @@ theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
 
+/-- At a vertex of nonnegative degree, the diagonal entry of the normalized Laplacian is
+`(dᵢ - Wᵢᵢ) / dᵢ`. -/
+theorem normalizedLaplacian_apply_self_of_nonneg {W : Matrix V V ℝ} {i : V}
+    (hd : 0 ≤ degree W i) :
+    normalizedLaplacian W i i = (degree W i - W i i) / degree W i := by
+  rw [normalizedLaplacian_apply, laplacian_apply_self, mul_right_comm, ← mul_inv,
+    Real.mul_self_sqrt hd, mul_comm, ← div_eq_mul_inv]
+
+/-- Without loops and with positive degrees, every diagonal entry of the normalized Laplacian is
+`1`, so its trace is the number of vertices. -/
+theorem trace_normalizedLaplacian_eq_card {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
+    (hloop : ∀ i, W i i = 0) : (normalizedLaplacian W).trace = Fintype.card V := by
+  rw [trace]
+  refine (sum_congr rfl fun i _ ↦ (?_ : diag (normalizedLaplacian W) i = 1)).trans (by simp)
+  simp [diag_apply, normalizedLaplacian_apply_self_of_nonneg (hdeg i).le, hloop, (hdeg i).ne']
+
 /-- The normalized Laplacian of a symmetric weight matrix is symmetric. -/
 theorem isHermitian_normalizedLaplacian {W : Matrix V V ℝ} (hW : W.IsSymm) :
     (normalizedLaplacian W).IsHermitian := by

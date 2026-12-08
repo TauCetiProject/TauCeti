@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.WeightedGraph.SpectralGap
+import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 
 /-!
 # The normalized Laplacian of a simple graph: trace and extreme eigenvalues
 
 For a simple graph `G` on `n` vertices, the normalized Laplacian is
-`𝓛 = TauCeti.WeightedGraph.normalizedLaplacian (G.adjMatrix ℝ)` and its second smallest
-eigenvalue is the spectral gap `λ₁ = TauCeti.WeightedGraph.fiedlerValue (G.adjMatrix ℝ)`.
+`𝓛 = TauCeti.WeightedGraph.normalizedLaplacian (G.adjMatrix ℝ)`. When every degree is positive
+and `n ≥ 2`, its second smallest eigenvalue is the spectral gap
+`λ₁ = TauCeti.WeightedGraph.fiedlerValue (G.adjMatrix ℝ)`. For `n < 2`, the spectral gap is `0`.
 
 ## Main results
 
@@ -73,9 +75,8 @@ theorem fiedlerValue_adjMatrix_top :
     have hsum : ∑ i, g i = 0 := by
       simp only [hdeg, ← mul_sum] at hgd
       exact (mul_eq_zero.1 hgd).resolve_left (sub_pos.2 hn).ne'
-    have hsq : ∑ i, g i ^ 2 ≠ 0 := fun h0 ↦ hg <| funext fun i ↦ by
-      have := (sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg (g i)).1 h0 i (mem_univ i)
-      simpa using this
+    have hsq : ∑ i, g i ^ 2 ≠ 0 := by
+      simpa [dotProduct, pow_two] using dotProduct_self_eq_zero.not.2 hg
     have hnum : g ⬝ᵥ (laplacian ((⊤ : SimpleGraph V).adjMatrix ℝ) *ᵥ g) =
         Fintype.card V * ∑ i, g i ^ 2 := by
       have hJ : (of (1 : V → V → ℝ)) *ᵥ g = 0 := by
@@ -92,8 +93,8 @@ theorem fiedlerValue_adjMatrix_top :
     simp [hst] at this
   have hgd0 : ∑ i, WeightedGraph.degree ((⊤ : SimpleGraph V).adjMatrix ℝ) i *
       (Pi.single s (1 : ℝ) - Pi.single t 1 : V → ℝ) i = 0 := by
-    simp only [hdeg, Pi.sub_apply, mul_sub, sum_sub_distrib, Pi.single_apply, mul_ite, mul_one,
-      mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, sub_self]
+    rw [← dotProduct]
+    simp only [dotProduct_sub, dotProduct_single, hdeg, mul_one, sub_self]
   exact le_antisymm
     ((fiedlerValue_le (isWeightedGraph_adjMatrix _) hg0 hgd0).trans_eq (hray _ hg0 hgd0))
     (le_fiedlerValue hg0 hgd0 fun g hg hgd ↦ (hray g hg hgd).ge)
@@ -110,7 +111,8 @@ Cvetković–Rowlinson–Simić, Theorem 7.7.2). For a simple graph `G` without 
 `n` vertices, with normalized Laplacian `𝓛` and spectral gap `λ₁`: the trace of `𝓛` is `n`;
 `λ₁ = n / (n - 1)` exactly when `G` is complete; `λ₁ ≤ 1` when `G` is not complete; and the
 largest eigenvalue of `𝓛` is at least `n / (n - 1)`. A graph without isolated vertices has
-`n = 0` or `n ≥ 2`, and for `n = 0` all four statements hold with both sides `0`. -/
+`n = 0` or `n ≥ 2`. For `n = 0`, the graph is complete, the spectral gap, trace and
+supremum are `0`, and the assertion for noncomplete graphs holds vacuously. -/
 theorem normalizedLaplacian_bounds (G : SimpleGraph V) [DecidableRel G.Adj]
     (h : ∀ v, 0 < G.degree v) :
     (normalizedLaplacian (G.adjMatrix ℝ)).trace = Fintype.card V ∧

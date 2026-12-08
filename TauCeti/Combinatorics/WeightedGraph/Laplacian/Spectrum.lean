@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Bipartite
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Kernel
 
@@ -45,6 +47,8 @@ eigenvalue of `𝓛` exactly in that case.
   without loops, `2` is an eigenvalue of `𝓛` exactly when some connected component of the graph
   of positive weights is bipartite.
 * `TauCeti.WeightedGraph.spectrum_normalizedLaplacian`: both statements together.
+* `TauCeti.WeightedGraph.card_div_le_iSup_eigenvalues_normalizedLaplacian`: without loops and
+  with positive degrees, the largest eigenvalue is at least `n / (n - 1)`.
 
 The proofs are adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean`
 (`spectrum_normalizedLaplacian` and its helpers `dotProduct_mulVec_degree_add`,
@@ -54,7 +58,7 @@ project `lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 ## References
 
 * F. R. K. Chung, *Spectral Graph Theory*, CBMS Regional Conference Series in Mathematics 92,
-  American Mathematical Society, 1997, Lemma 1.7(v), pp. 6–7.
+  American Mathematical Society, 1997, Lemma 1.7(i), (v), pp. 6–7.
 * A. Grigor'yan, *Introduction to Analysis on Graphs*, University Lecture Series 71, American
   Mathematical Society, 2018, Theorem 2.7, p. 32.
 -/
@@ -211,5 +215,48 @@ theorem spectrum_normalizedLaplacian (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 <
           ((positiveGraph W).induce c.supp).IsBipartite)) :=
   ⟨fun _ hμ ↦ mem_Icc_of_hasEigenvalue_normalizedLaplacian hW hμ,
     hasEigenvalue_two_normalizedLaplacian_iff hW hdeg⟩
+
+/-- **The largest eigenvalue of the normalized Laplacian.** For a weighted graph without loops
+and with positive degrees on `n` vertices, the largest eigenvalue of `𝓛` is at least
+`n / (n - 1)`: the smallest eigenvalue is `0`, and the other `n - 1` sum to the trace `n`. The
+hypotheses exclude `n = 1`, and for `n = 0` both sides are `0`. -/
+theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
+    (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 < degree W i) (hloop : ∀ i, W i i = 0) :
+    (Fintype.card V : ℝ) / (Fintype.card V - 1) ≤
+      ⨆ i, (isHermitian_normalizedLaplacian hW.symm).eigenvalues i := by
+  rcases isEmpty_or_nonempty V with hE | ⟨⟨v⟩⟩
+  · simp
+  have hV : 2 ≤ Fintype.card V := by
+    by_contra hlt
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
+    have hv := hdeg v
+    rw [degree_def, Fintype.sum_subsingleton _ v, hloop] at hv
+    exact lt_irrefl _ hv
+  have hP := posSemidef_normalizedLaplacian hW
+  set c := ⨆ i, (isHermitian_normalizedLaplacian hW.symm).eigenvalues i
+  let l : Fin (Fintype.card V) := ⟨Fintype.card V - 1, by omega⟩
+  have h (i : Fin (Fintype.card V)) :
+      hP.isHermitian.eigenvalues₀ i ≤ c - (if i = l then c else 0) := by
+    by_cases hi : i = l
+    · simp only [hi, ↓reduceIte, sub_self]
+      exact (eigenvalues₀_normalizedLaplacian_eq_zero hW l (by simp only [l]; omega)).le
+    · simp only [hi, ↓reduceIte, sub_zero]
+      -- `eigenvalues` is `eigenvalues₀` reindexed along an equivalence `Fin n ≃ V`.
+      have he : hP.isHermitian.eigenvalues₀ i = hP.isHermitian.eigenvalues
+          (Fintype.equivOfCardEq (Fintype.card_fin _) i) := by
+        simp [IsHermitian.eigenvalues]
+      rw [he]
+      exact le_ciSup (Set.finite_range hP.isHermitian.eigenvalues).bddAbove _
+  have hn : (0 : ℝ) < Fintype.card V - 1 := by
+    have : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hV
+    linarith
+  have hsum : ∑ i, hP.isHermitian.eigenvalues₀ i = Fintype.card V := by
+    rw [hP.isHermitian.sum_eigenvalues₀_eq_re_trace, RCLike.re_to_real,
+      trace_normalizedLaplacian_eq_card hdeg hloop]
+  rw [div_le_iff₀ hn]
+  calc (Fintype.card V : ℝ) = ∑ i, hP.isHermitian.eigenvalues₀ i := hsum.symm
+    _ ≤ ∑ i : Fin (Fintype.card V), (c - (if i = l then c else 0)) := sum_le_sum fun i _ ↦ h i
+    _ = c * (Fintype.card V - 1) := by
+      simp [sum_sub_distrib, sub_mul, mul_comm]
 
 end TauCeti.WeightedGraph
