@@ -14,9 +14,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 For a `T`-periodic function `f : ℝ → ℝ≥0∞`, the lower integral of `f` over an interval
 `(t, t + T]` does not depend on `t` (`Function.Periodic.setLIntegral_Ioc_add_eq`). This is the
-lower-integral version of Mathlib's `Function.Periodic.intervalIntegral_add_eq`; unlike the Bochner
-version it needs neither measurability nor integrability of `f`, since every interval of length
-`T > 0` is a fundamental domain for the translations by multiples of `T`.
+lower-integral version of Mathlib's `Function.Periodic.intervalIntegral_add_eq`. Like that lemma,
+it holds for every periodic `f`, because every interval of length `T > 0` is a fundamental domain
+for the translations by multiples of `T`.
 -/
 
 public section
