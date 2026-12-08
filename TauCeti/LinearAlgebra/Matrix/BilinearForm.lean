@@ -217,6 +217,17 @@ section BilinearAlternation
 
 variable {R I J : Type*} [CommSemiring R] [DecidableEq I] [Fintype I]
 
+/-- In any finite basis, the bilinear form of a matrix is alternating exactly when its
+coordinate form is alternating. -/
+theorem isAlt_toBilin_iff {M : Type*} [AddCommMonoid M] [Module R M]
+    (b : Module.Basis I R M) (A : Matrix I I R) :
+    (Matrix.toBilin b A).IsAlt ↔ A.toBilin'.IsAlt := by
+  have h (x : M) : Matrix.toBilin b A x x = A.toBilin' (b.equivFun x) (b.equivFun x) := by
+    rw [Matrix.toBilin_apply, Matrix.toBilin'_apply, Module.Basis.equivFun_apply]
+  refine ⟨fun hA x ↦ ?_, fun hA x ↦ (h x).trans (hA _)⟩
+  obtain ⟨y, rfl⟩ := b.equivFun.surjective x
+  exact (h y).symm.trans (hA y)
+
 /-- Pulling back an alternating matrix form along a rectangular matrix preserves alternation. -/
 theorem isAlt_toBilin'_transpose_mul_mul [DecidableEq J] [Fintype J]
     {Λ : Matrix I I R} (hΛ : Λ.toBilin'.IsAlt) (E : Matrix I J R) :
