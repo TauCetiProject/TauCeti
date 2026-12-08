@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
-import TauCeti.Data.Finsupp.Single
 
 /-!
 # Monomial quasisymmetric polynomials
@@ -31,10 +30,13 @@ alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 The product of two of them is a sum of `M_γ` with natural-number multiplicities, acting by
 repeated addition (`TauCeti.monomialQuasisymmetric_mul`): the multiplicity of the summand `M_γ` in
 `M_α M_β` is the number of quasi-shuffles of `α` and `β` with weight `γ`
-(`Composition.quasiShuffles`). A monomial
-`x_(φ 0)^(a_0) ⋯ x_(ψ 0)^(b_0) ⋯` of `M_α M_β` arises from a pair of strictly increasing maps
-`φ`, `ψ`; it factors as `φ = χ ∘ f`, `ψ = χ ∘ g` through the increasing enumeration `χ` of the
-union of their images and a unique quasi-shuffle `(f, g)`, and is then a monomial of `M_γ`.
+(`Composition.quasiShuffles`). Expanding `M_α M_β` gives one monomial
+`x_(φ 0)^(a_0) ⋯ x_(ψ 0)^(b_0) ⋯` for each pair of strictly increasing maps `φ`, `ψ`. Each such
+pair factors uniquely as `φ = χ ∘ f`, `ψ = χ ∘ g` through a strictly increasing map `χ`, the
+increasing enumeration of the union of their images, and a quasi-shuffle `(f, g)` with some weight
+`γ`, and its monomial is then the monomial of `M_γ` indexed by `χ`. Different pairs can give the
+same monomial, through different quasi-shuffles with the same weight, and this is where the
+multiplicities come from.
 
 ## Main definitions
 
@@ -98,12 +100,11 @@ increasing map `φ`, since the letters it involves are the range of `φ`. -/
 private theorem strictMono_eq_of_sum_single_eq (α : Composition n) {φ ψ : Fin α.length → σ}
     (hφ : StrictMono φ) (hψ : StrictMono ψ)
     (h : ∑ i, single (φ i) (α.blocksFun i) = ∑ i, single (ψ i) (α.blocksFun i)) : φ = ψ := by
-  rw [← mapDomain_equivFunOnFinite_symm, ← mapDomain_equivFunOnFinite_symm] at h
-  refine Set.range_injOn_strictMono_of_wellFoundedLT hφ hψ (Set.Subset.antisymm ?_ ?_)
-  · rintro _ ⟨i, rfl⟩
-    exact mem_range_of_mapDomain_eq α hφ.injective h i
-  · rintro _ ⟨i, rfl⟩
-    exact mem_range_of_mapDomain_eq α hψ.injective h.symm i
+  refine (hφ.range_inj_of_wellFoundedLT hψ).mp ?_
+  have hs := congrArg Finsupp.support h
+  rw [α.support_sum_single_blocksFun hφ.injective,
+    α.support_sum_single_blocksFun hψ.injective] at hs
+  simpa using congrArg ((↑) : Finset σ → Set σ) hs
 
 open Classical in
 /-- **The coefficients of `M_α`**: the coefficient of `M_α` at an exponent vector `t` is `1` when
@@ -209,42 +210,29 @@ theorem monomialQuasisymmetric_mul {m : ℕ} (α : Composition n) (β : Composit
     ← Finset.sum_product', Finset.smul_sum]
   simp only [← Finset.sum_const, ← Finset.sum_product']
   rw [Finset.sum_sigma']
-  -- The exponent vector of `x^(γ ∘ χ)` along a quasi-shuffle `(f, g)` with weight `γ` is that of
-  -- `x^(α ∘ (χ ∘ f)) x^(β ∘ (χ ∘ g))`.
-  have hexp {γ : Composition (n + m)} {p} (hp : p ∈ α.quasiShuffles β γ) (χ : Fin γ.length → σ) :
-      ∑ t, single (χ t) (γ.blocksFun t) =
-        ∑ i, single (χ (p.1 i)) (α.blocksFun i) + ∑ j, single (χ (p.2 j)) (β.blocksFun j) :=
-    Composition.sum_blocksFun_of_mem_quasiShuffles hp fun t => singleAddHom (χ t)
   symm
   refine Finset.sum_bij (fun x _ => (x.2.1 ∘ x.2.2.1, x.2.1 ∘ x.2.2.2)) ?_ ?_ ?_ ?_
   · rintro ⟨γ, χ, f, g⟩ hx
     simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and,
       Composition.mem_quasiShuffles] at hx ⊢
     exact ⟨hx.1.comp hx.2.1, hx.1.comp hx.2.2.1⟩
-  · -- `(χ ∘ f, χ ∘ g)` determines the exponent vector of `x^(γ ∘ χ)`, hence `γ`, then `χ`, then
-    -- `f` and `g`, since `χ` is injective.
+  · -- `(χ ∘ f, χ ∘ g)` factors uniquely through a quasi-shuffle.
     rintro ⟨γ, χ, f, g⟩ hx ⟨γ', χ', f', g'⟩ hx' h
     simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter, Finset.mem_univ,
       true_and] at hx hx'
     obtain ⟨hf, hg⟩ := Prod.mk.inj h
-    have he : ∑ t, single (χ t) (γ.blocksFun t) = ∑ t, single (χ' t) (γ'.blocksFun t) := by
-      have hf' (i : Fin α.length) : χ (f i) = χ' (f' i) := congrFun hf i
-      have hg' (j : Fin β.length) : χ (g j) = χ' (g' j) := congrFun hg j
-      simp only [hexp hx.2, hexp hx'.2, hf', hg']
-    obtain rfl : γ = γ' := Composition.ext <|
-      (γ.blocks_eq_map_sort_support hx.1 he).trans (γ'.blocks_eq_map_sort_support hx'.1 rfl).symm
-    obtain rfl : χ = χ' := strictMono_eq_of_sum_single_eq γ hx.1 hx'.1 he
-    obtain rfl : f = f' := funext fun i => hx.1.injective (congrFun hf i)
-    obtain rfl : g = g' := funext fun j => hx.1.injective (congrFun hg j)
-    rfl
+    obtain ⟨hfm, hgm, -⟩ := Composition.mem_quasiShuffles.mp hx.2
+    exact (Composition.existsUnique_mem_quasiShuffles_comp_eq (hx.1.comp hfm)
+      (hx.1.comp hgm)).unique ⟨hx.1, hx.2, rfl, rfl⟩ ⟨hx'.1, hx'.2, hf.symm, hg.symm⟩
   · rintro ⟨φ, ψ⟩ hφψ
     simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hφψ
-    obtain ⟨γ, χ, p, hχ, hp, hφ, hψ⟩ := Composition.exists_mem_quasiShuffles_comp_eq hφψ.1 hφψ.2
+    obtain ⟨⟨γ, χ, p⟩, ⟨hχ, hp, hφ, hψ⟩, -⟩ :=
+      Composition.existsUnique_mem_quasiShuffles_comp_eq hφψ.1 hφψ.2
     exact ⟨⟨γ, χ, p⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ γ, Finset.mem_product.mpr
       ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ χ, hχ⟩, hp⟩⟩, Prod.ext hφ hψ⟩
   · rintro ⟨γ, χ, f, g⟩ hx
     simp only [Finset.mem_sigma, Finset.mem_product] at hx
-    rw [hexp hx.2.2]
+    rw [Composition.sum_single_blocksFun_of_mem_quasiShuffles hx.2.2]
     simp only [Function.comp_apply]
 
 end TauCeti
