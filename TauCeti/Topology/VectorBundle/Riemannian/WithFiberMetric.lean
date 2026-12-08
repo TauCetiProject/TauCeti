@@ -186,6 +186,14 @@ theorem continuous_totalSpaceMk_toWithFiberMetric_iff {X : Type*} [TopologicalSp
       Continuous (fun x ↦ TotalSpace.mk' F (p x) (s x)) :=
   Iff.rfl
 
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The identity of total spaces, from the copy carrying `g` back to `E`, is continuous: both total
+spaces carry the same topology. -/
+theorem continuous_totalSpaceMk_toWithFiberMetric_symm :
+    Continuous fun v : TotalSpace F (WithFiberMetric g) ↦
+      TotalSpace.mk' F v.proj ((toWithFiberMetric g v.proj).symm v.snd) :=
+  continuous_id
+
 /-- The inner product of the copy carrying `g` is `g`. -/
 theorem inner_eq (b : B) (u v : WithFiberMetric g b) : ⟪u, v⟫_ℝ = g.inner b u v :=
   (rfl)
