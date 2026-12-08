@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Diam
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
-import TauCeti.Data.Nat.Order.Lemmas
+import Mathlib.Order.Interval.Set.Union
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -98,11 +98,13 @@ theorem monotoneOn_cadlagModulus (f : ℝ≥0 → E) (δ : ℝ≥0) :
   intro T hT T' _ hTT'
   simp only [cadlagModulus, le_iInf_iff]
   intro n p hp0 hgap _ hle
-  -- An admissible partition for `T'` stops at its first point `p (k + 1) ≥ T` to give one for `T`.
-  obtain ⟨k, hkn, hk, hk'⟩ := Nat.exists_lt_not_and_succ (P := fun k ↦ T ≤ p k)
-    (by simpa [hp0] using (mem_Ioi.1 hT).ne') (hTT'.trans hle)
+  -- An admissible partition for `T'` stops at the point `p (k + 1)` with `p k < T ≤ p (k + 1)`
+  -- to give one for `T`.
+  obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
+    Ioc_subset_biUnion_Ioc n p ⟨hp0 ▸ mem_Ioi.1 hT, hTT'.trans hle⟩
+  rw [Finset.mem_range] at hkn
   refine (cadlagModulus_le hp0 (fun j hj ↦ hgap j (by omega))
-    (by rwa [Nat.add_sub_cancel, ← not_le]) hk').trans ?_
+    (by rwa [Nat.add_sub_cancel]) hk').trans ?_
   exact biSup_mono fun j hj ↦ by omega
 
 /-- On a partition whose oscillations are all less than `c`, two values on the same interval are
@@ -124,14 +126,15 @@ theorem isCadlag_of_forall_cadlagModulus_zero_eq_zero [CompleteSpace E]
     ((h T hT).trans_lt hε)
   classical
   refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
-  · -- The interval `[p (k - 1), p k)` containing `t` is a right neighbourhood of `t`.
+  · -- The interval `[p k, p (k + 1))` containing `t` is a right neighbourhood of `t`.
     refine EMetric.tendsto_nhds.2 fun ε hε ↦ ?_
     obtain ⟨n, p, hp0, -, -, hle, hosc⟩ := hfine (T := t + 1) (by positivity) hε
-    obtain ⟨k, hkn, hk, hk'⟩ := Nat.exists_lt_not_and_succ (P := fun k ↦ t < p k)
-      (by simp [hp0]) ((lt_add_one t).trans_le hle)
-    have hIco : Ico t (p (k + 1)) ⊆ Ico (p k) (p (k + 1)) := Ico_subset_Ico_left (not_lt.1 hk)
+    obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
+      Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, (lt_add_one t).trans_le hle⟩
+    have hIco : Ico t (p (k + 1)) ⊆ Ico (p k) (p (k + 1)) := Ico_subset_Ico_left hk
     filter_upwards [Ioo_mem_nhdsGT hk'] with s hs
-    exact edist_lt_of_iSup_ediam_lt hosc hkn (hIco ⟨hs.1.le, hs.2⟩) (hIco ⟨le_rfl, hk'⟩)
+    exact edist_lt_of_iSup_ediam_lt hosc (Finset.mem_range.1 hkn) (hIco ⟨hs.1.le, hs.2⟩)
+      (hIco ⟨le_rfl, hk'⟩)
   · rcases eq_zero_or_pos t with rfl | ht
     · exact ⟨f 0, by simp⟩
     -- The values on the last interval `[p (n - 1), p n) ⊇ (p (n - 1), t)` form a Cauchy filter.
