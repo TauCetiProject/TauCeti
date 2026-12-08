@@ -32,6 +32,11 @@ quasicategory is essentially surjective on homotopy categories exactly when ever
 target is joined by an equivalence to a vertex of the image
 (`SSet.essSurj_mapHomotopyCategory_iff`).
 
+For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
+up to identifications of their endpoints
+(`SSet.HomotopyCategory.eqToHom_comp_homMk_comp_eqToHom`), and the induced functors of homotopy
+categories compose (`SSet.mapHomotopyCategory_comp`).
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, §1.2.3 and §1.2.4.
@@ -220,6 +225,29 @@ lemma nonempty_iso_mk_iff : Nonempty (mk x ≅ mk y) ↔ ∃ e : X.Edge x y, e.I
 end SSet.HomotopyCategory
 
 namespace SSet
+
+namespace HomotopyCategory
+
+/-- Two edges with the same underlying `1`-simplex have the same class in the homotopy category,
+up to identifications of their endpoints. -/
+lemma eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCategory}
+    {x y x' y' : V _⦋0⦌} (e : Edge x y) (e' : Edge x' y') (h : e.edge = e'.edge)
+    (hx : a = mk x) (hy : mk y = b) (hx' : a = mk x') (hy' : mk y' = b) :
+    eqToHom hx ≫ homMk e ≫ eqToHom hy = eqToHom hx' ≫ homMk e' ≫ eqToHom hy' := by
+  obtain rfl : x = x' := by rw [← e.src_eq, ← e'.src_eq, h]
+  obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
+  obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
+  rfl
+
+end HomotopyCategory
+
+/-- The functor of homotopy categories induced by a composite of maps of simplicial sets is the
+composite of the induced functors. -/
+@[simp]
+lemma mapHomotopyCategory_comp {X Y Z : SSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    mapHomotopyCategory (f ≫ g) = mapHomotopyCategory f ⋙ mapHomotopyCategory g :=
+  congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f g)
+
 
 /-- A map `f : X ⟶ Y` to a quasicategory is essentially surjective on homotopy categories exactly
 when every vertex of `Y` is joined by an equivalence to a vertex in the image of `f`. -/

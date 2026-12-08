@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete

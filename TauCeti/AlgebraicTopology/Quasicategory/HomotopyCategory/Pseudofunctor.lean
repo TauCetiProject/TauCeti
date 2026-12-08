@@ -52,21 +52,6 @@ open CategoryTheory MonoidalClosed Simplicial
 
 namespace SSet
 
-namespace HomotopyCategory
-
-/-- Two edges with the same underlying `1`-simplex have the same class in the homotopy category,
-up to identifications of their endpoints. -/
-private lemma eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCategory}
-    {x y x' y' : V _⦋0⦌} (e : Edge x y) (e' : Edge x' y') (h : e.edge = e'.edge)
-    (hx : a = mk x) (hy : mk y = b) (hx' : a = mk x') (hy' : mk y' = b) :
-    eqToHom hx ≫ homMk e ≫ eqToHom hy = eqToHom hx' ≫ homMk e' ≫ eqToHom hy' := by
-  obtain rfl : x = x' := by rw [← e.src_eq, ← e'.src_eq, h]
-  obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
-  obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
-  rfl
-
-end HomotopyCategory
-
 namespace QCat
 
 variable {X Y Z : QCat.{u}}
@@ -80,10 +65,6 @@ private lemma exists_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') :
   have := Y.property
   obtain ⟨e, he⟩ := HomotopyCategory.homMk_surjective (X := (ihom X.obj).obj Y.obj) α.base
   exact ⟨e, he.symm.trans ((Category.id_comp _).trans (Category.comp_id _)).symm⟩
-
-private lemma mapHomotopyCategory_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
-    mapHomotopyCategory (f ≫ g).hom = mapHomotopyCategory f.hom ⋙ mapHomotopyCategory g.hom :=
-  congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f.hom g.hom)
 
 /-- The functor of homotopy categories induced by a composite, as a composite with `ho g`. -/
 lemma homotopyCategoryFunctor_obj_comp_eq_comp_mapHomotopyCategory (f : X ⟶ Y) (g : Y ⟶ Z) :
@@ -254,14 +235,6 @@ private lemma map₂_eq_comp {f g h : X ⟶ Y} (α : f ⟶ g) (β : g ⟶ h) (γ
   rw [hγ]
   simp
 
-/-- The `2`-morphisms whose image under `homotopyCategoryFunctor` is an `eqToHom`. -/
-private lemma map₂_eq_eqToHom {f g : X ⟶ Y} (β : f ⟶ g) (p : f = g)
-    (hβ : (homotopyCategoryFunctor X Y).map β = eqToHom (congrArg _ p)) :
-    homotopyCategoryMap₂ β =
-      eqToHom (congrArg (fun h ↦ hoFunctor.map (InducedCategory.Hom.hom h)) p) := by
-  subst p
-  exact map₂_eq_id β hβ
-
 /-- `homotopyCategoryMap₂` on `2`-morphisms whose image under `homotopyCategoryFunctor` is a
 whiskering on the left; stated for arbitrary maps `h` and `h'` in place of the composites. -/
 private lemma map₂_eq_whiskerLeft (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g') {h h' : X ⟶ Z}
@@ -321,12 +294,6 @@ lemma homotopyCategoryMap₂_comp {f g h : X ⟶ Y} (α : f ⟶ g) (β : g ⟶ h
     homotopyCategoryMap₂ (α ≫ β) = homotopyCategoryMap₂ α ≫ homotopyCategoryMap₂ β :=
   map₂_eq_comp α β _ ((homotopyCategoryFunctor X Y).map_comp α β)
 
-/-- `homotopyCategoryMap₂` sends identifications of `1`-morphisms to identifications. -/
-lemma homotopyCategoryMap₂_eqToHom {f g : X ⟶ Y} (p : f = g) :
-    homotopyCategoryMap₂ (eqToHom p) =
-      eqToHom (congrArg (fun h ↦ hoFunctor.map (InducedCategory.Hom.hom h)) p) :=
-  map₂_eq_eqToHom _ p (eqToHom_map (homotopyCategoryFunctor X Y) p)
-
 /-- `homotopyCategoryMap₂` turns whiskering on the left into whiskering on the left. -/
 lemma homotopyCategoryMap₂_whiskerLeft (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g') :
     homotopyCategoryMap₂ (Bicategory.whiskerLeft f α) =
@@ -354,7 +321,7 @@ of categories: it sends a quasicategory `X` to its homotopy category, a map `f` 
 the nose. -/
 @[expose] noncomputable def homotopyCategoryPseudofunctor :
     StrictPseudofunctor QCat.{u} Cat.{u, u} :=
-  StrictPseudofunctor.mk'
+  StrictPseudofunctor.mk''
     { obj X := hoFunctor.obj X.obj
       map f := hoFunctor.map f.hom
       map₂ := homotopyCategoryMap₂
@@ -363,13 +330,7 @@ the nose. -/
       map_id X := hoFunctor.map_id X.obj
       map_comp f g := hoFunctor.map_comp f.hom g.hom
       map₂_whisker_left f _ _ α := homotopyCategoryMap₂_whiskerLeft f α
-      map₂_whisker_right α g := homotopyCategoryMap₂_whiskerRight α g
-      map₂_left_unitor f := (homotopyCategoryMap₂_eqToHom (Category.id_comp f)).trans
-        (by ext x; simp [Cat.Hom₂.eqToHom_toNatTrans]; rfl)
-      map₂_right_unitor f := (homotopyCategoryMap₂_eqToHom (Category.comp_id f)).trans
-        (by ext x; simp [Cat.Hom₂.eqToHom_toNatTrans]; rfl)
-      map₂_associator f g h := (homotopyCategoryMap₂_eqToHom (Category.assoc f g h)).trans
-        (by ext x; simp [Cat.Hom₂.eqToHom_toNatTrans]; rfl) }
+      map₂_whisker_right α g := homotopyCategoryMap₂_whiskerRight α g }
 
 /-- The homotopy category `2`-functor sends a quasicategory to its homotopy category. -/
 @[simp]

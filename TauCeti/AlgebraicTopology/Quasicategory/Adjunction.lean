@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategoryPseudofunctor
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 
 /-!
@@ -45,15 +45,6 @@ noncomputable def mapHomotopyCategory (adj : Bicategory.Adjunction F G) :
     SSet.mapHomotopyCategory F.hom ⊣ SSet.mapHomotopyCategory G.hom :=
   CategoryTheory.Adjunction.ofCat (homotopyCategoryPseudofunctor.mapAdjunction adj)
 
-/-- The natural transformation underlying a `2`-morphism of `Cat` conjugated by identifications. -/
-private lemma toNatTrans_eqToHom_comp_comp_eqToHom {C D : Cat.{u, u}} {F F' G G' : C ⟶ D}
-    (p : F = F') (φ : F' ⟶ G') (q : G' = G) :
-    (eqToHom p ≫ φ ≫ eqToHom q).toNatTrans =
-      eqToHom (congrArg Cat.Hom.toFunctor p) ≫ φ.toNatTrans ≫
-        eqToHom (congrArg Cat.Hom.toFunctor q) := by
-  subst p q
-  simp
-
 /-- The unit of the induced adjunction of homotopy categories is induced by the unit of the
 adjunction of quasicategories. -/
 lemma mapHomotopyCategory_unit (adj : Bicategory.Adjunction F G) :
@@ -61,9 +52,11 @@ lemma mapHomotopyCategory_unit (adj : Bicategory.Adjunction F G) :
       eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_id X.obj)).symm ≫
         (homotopyCategoryMap₂ adj.unit).toNatTrans ≫
         eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp F.hom G.hom)) := by
-  exact (congrArg Cat.Hom₂.toNatTrans
-    (StrictPseudofunctor.mapAdjunction_unit' homotopyCategoryPseudofunctor adj)).trans
-    (toNatTrans_eqToHom_comp_comp_eqToHom _ _ _)
+  refine (congrArg Cat.Hom₂.toNatTrans
+    (homotopyCategoryPseudofunctor.mapAdjunction_unit' adj)).trans ?_
+  simp only [Cat.Hom.toNatTrans_comp, Cat.Hom₂.eqToHom_toNatTrans]
+  -- The pseudofunctor acts on `2`-morphisms by `homotopyCategoryMap₂` by definition.
+  rfl
 
 /-- The counit of the induced adjunction of homotopy categories is induced by the counit of the
 adjunction of quasicategories. -/
@@ -72,8 +65,10 @@ lemma mapHomotopyCategory_counit (adj : Bicategory.Adjunction F G) :
       eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp G.hom F.hom)).symm ≫
         (homotopyCategoryMap₂ adj.counit).toNatTrans ≫
         eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_id Y.obj)) := by
-  exact (congrArg Cat.Hom₂.toNatTrans
-    (StrictPseudofunctor.mapAdjunction_counit' homotopyCategoryPseudofunctor adj)).trans
-    (toNatTrans_eqToHom_comp_comp_eqToHom _ _ _)
+  refine (congrArg Cat.Hom₂.toNatTrans
+    (homotopyCategoryPseudofunctor.mapAdjunction_counit' adj)).trans ?_
+  simp only [Cat.Hom.toNatTrans_comp, Cat.Hom₂.eqToHom_toNatTrans]
+  -- The pseudofunctor acts on `2`-morphisms by `homotopyCategoryMap₂` by definition.
+  rfl
 
 end CategoryTheory.Bicategory.Adjunction
