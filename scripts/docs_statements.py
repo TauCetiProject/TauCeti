@@ -33,7 +33,12 @@ from docs_facts import FactsError, _require
 SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
-_LINE_BREAK = re.compile(r"(«[^»]*»)|\r?\n[ \t]*")
+# A string literal, a character literal (Lean's escapes; a prime ending a name opens none) or
+# an escaped identifier is kept whole; any other line break with its indentation is layout.
+# `statement_sha256` depends on this text: the format's consumers hold a copy of it.
+_LINE_BREAK = re.compile(
+    r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
+    re.S)
 # A character literal (a prime after a name opens none), a string literal or an escaped
 # identifier: a space inside any of them is content. Layout is ASCII whitespace only, so a
 # no-break space is content wherever it stands.
@@ -52,8 +57,8 @@ _IMPLICIT = '<span class="impl_arg">'
 
 def statement_text(args, type_text) -> str:
     """The normalised statement: binders, `:` and type joined by spaces, each line break and the
-    indentation after it replaced by one space, except inside `«…»`. Spaces on a line are kept:
-    they may be a string literal's."""
+    indentation after it replaced by one space, except inside a string or character literal or
+    `«…»`. Spaces on a line are kept: they may be a string literal's."""
     joined = " ".join([*(a["binder"] for a in args), ":", type_text])
     return _LINE_BREAK.sub(lambda m: m.group(1) or " ", joined).strip(" ")
 

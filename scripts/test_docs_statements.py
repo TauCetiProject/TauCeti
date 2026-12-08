@@ -17,6 +17,7 @@ import html
 import io
 import json
 import pathlib
+import re
 import sqlite3
 import sys
 import tempfile
@@ -196,6 +197,32 @@ class StatementTextTests(unittest.TestCase):
         # a line break inside an escaped identifier is part of the name
         self.assertEqual(statements.statement_text([], "«a\n b» =\n  «a b»"), ": «a\n b» = «a b»")
         self.assertEqual(statements.statement_text([], "a b"), ": a b")
+
+    def test_hash_reads_literals_and_escaped_identifiers_as_units(self):
+        # docs-facts.md and the consumers of the statements file hold this text verbatim.
+        self.assertEqual(
+            statements._LINE_BREAK.pattern,
+            r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""")
+        self.assertTrue(statements._LINE_BREAK.flags & re.S)
+        text, sha = statements.statement_text, statements.statement_sha256
+        self.assertEqual(sha([], "'«' = '«' ∧ True ∧ '»' = '»'"),
+                         sha([], "'«' = '«' ∧\n  True ∧ '»' = '»'"))
+        self.assertNotEqual(sha([], "'«' = '«' ∧ True"), sha([], "'«' = '»' ∧ True"))
+        self.assertEqual(text([], 's = "«" ∧\n  t = "»"'), ': s = "«" ∧ t = "»"')
+        self.assertEqual(text([], "«a\"b» =\n  «c\"d»"), ': «a"b» = «c"d»')
+        self.assertEqual(text([], "«a'b» =\n  «c'd»"), ": «a'b» = «c'd»")
+        for escape in ["\\'", "\\\\", '\\"', "\\n", "\\t", "\\x41", "\\u00AB", '"', "«"]:
+            self.assertEqual(text([], f"'{escape}' =\n  «x»"), f": '{escape}' = «x»")
+        self.assertEqual(text([], "f' a' b' =\n  g'' x!' y?'"), ": f' a' b' = g'' x!' y?'")
+        self.assertEqual(text([], "f' «a' =\n  b»"), ": f' «a' =\n  b»")
+        # Lean prints a line break in a string as `\n`; a raw one is content.
+        self.assertEqual(text([], 's = "a\n  b"'), ': s = "a\n  b"')
+        self.assertNotEqual(sha([], 's = "a\n  b"'), sha([], 's = "a b"'))
+        self.assertEqual(text([], 's = "a\\\n  b" ∧\n t'), ': s = "a\\\n  b" ∧ t')
+        self.assertEqual(text([], 's = "\\"«" ∧\n t = "»"'), ': s = "\\"«" ∧ t = "»"')
+        # an opener without a closer is ordinary text
+        for odd in ['a " b =\n  c', "a « b =\n  c", "a ' b =\n  c", "'\\q' =\n  c"]:
+            self.assertEqual(text([], odd), ": " + odd.replace("\n  ", " "))
 
     def test_page_comparison_keeps_tokens_and_literal_whitespace(self):
         self.assertEqual(statements._layout(' f  x =\n  "a  b" ∧ c = \'"\' ∧ d  = "\\" e"'),

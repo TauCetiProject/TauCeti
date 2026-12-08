@@ -90,21 +90,30 @@ The hash of the normalised statement text, which a consumer recomputes from `arg
 
 1. Join `binder` of each argument in order, then `:`, then `type`, separated by single spaces. A
    declaration without arguments gives `: <type>`.
-2. Replace every line break (U+000A, with a U+000D before it if there is one) together with the
-   spaces and tabs that follow it by one space, except inside an escaped identifier `«…»`, which
-   is kept as it is, and remove leading and trailing spaces. Nothing
-   else is changed: a run of spaces on one line is kept, since it may be the content of a string
+2. Scan the text from left to right. A string literal (`"` to the next `"` not escaped by `\`,
+   a raw line break and a `\`-newline gap included), a character literal (`'`, then one
+   character other than `\` and `'` or one of Lean's escapes `\\ \" \' \n \r \t \xHH \uHHHH`,
+   then `'`, where the opening `'` does not follow a letter, digit, `_`, `'`, `!` or `?`, so a
+   prime ending a name opens none) and an escaped identifier (`«` to the next `»`) are each kept
+   as they are. Outside them, replace every line break (U+000A, with a U+000D before it if there
+   is one) together with the spaces and tabs that follow it by one space. An opener with no
+   closer after it is ordinary text. Then remove leading and trailing spaces. Nothing else is
+   changed: a run of spaces on one line is kept, since it may be the content of a string
    literal, and no Unicode normalisation is applied.
 3. Take the SHA-256 of the UTF-8 bytes, as 64 lowercase hexadecimal digits.
 
 ```python
+LINE_BREAK = re.compile(
+    r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
+    re.S)
 text = " ".join([a["binder"] for a in args] + [":", type])
-text = re.sub(r"(«[^»]*»)|\r?\n[ \t]*", lambda m: m.group(1) or " ", text).strip(" ")
+text = LINE_BREAK.sub(lambda m: m.group(1) or " ", text).strip(" ")
 hashlib.sha256(text.encode()).hexdigest()
 ```
 
-The normalisation removes only line breaking, which depends on the printer's width. It relies on
-a printed string literal holding no line break, which is how Lean prints one (`"\n"`). Anything else
+The normalisation removes only line breaking, which depends on the printer's width. Lean prints a
+line break in a string or character literal as `\n`, so a printed literal holds none; one that
+does is content, and literals that differ give different hashes. Anything else
 the printer changes changes the hash: a Lean or doc-gen4 bump that prints a statement differently
 changes its hash without the statement having changed. Compare hashes between files with the
 same `toolchain` and `doc_gen`, or treat a change across a bump as a prompt to look again.
