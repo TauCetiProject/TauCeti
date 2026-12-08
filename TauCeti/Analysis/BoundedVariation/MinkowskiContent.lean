@@ -400,9 +400,9 @@ theorem ContDiff.tendsto_volume_thickening_sdiff_div {u : E → ℝ} (hu : ContD
   obtain ⟨w, hw, hK, hnorm, hset⟩ := hu.exists_contDiff_setOf_pos_eq_setOf_lt huc ht hreg
   -- The closed superlevel set `{u ≥ t}` is `{w ≥ 0}`, the closure of `{u > t} = {w > 0}`.
   have hs : {x | t ≤ u x} = {x | 0 ≤ w x} := by
-    rw [← hu.continuous.closure_setOf_lt_eq_of_fderiv_ne_zero hreg, ← hset,
-      hw.continuous.closure_setOf_lt_eq_of_fderiv_ne_zero fun x hx h0 => by
-        simpa [h0] using hnorm x hx]
+    rw [← closure_setOf_lt_eq_of_fderiv_ne_zero (isClosed_le continuous_const hu.continuous) hreg,
+      ← hset, closure_setOf_lt_eq_of_fderiv_ne_zero (isClosed_le continuous_const hw.continuous)
+        fun x hx h0 => by simpa [h0] using hnorm x hx]
   rw [hs]
   set s := {x | 0 ≤ w x}
   have hsc : IsClosed s := isClosed_le continuous_const hw.continuous
