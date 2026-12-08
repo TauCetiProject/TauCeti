@@ -142,14 +142,9 @@ theorem φ_of_f_eq_some (hf : c.f i x = some y) : c.φ i y + 1 = c.φ i x :=
 /-- No raising operator fixes an element, since `ε i x + 1 ≠ ε i x` when `ε i x ≠ ⊥`. -/
 theorem e_ne_some_self : c.e i x ≠ some x := by
   intro he
-  have hne := c.ε_ne_bot_of_e_eq_some he
-  have hε := c.ε_of_e_eq_some he
-  cases hx : c.ε i x with
-  | bot => exact hne hx
-  | coe a =>
-    rw [hx] at hε
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj] at hε
-    omega
+  have h1 : c.ε i x + 1 = c.ε i x + 0 := by simpa using c.ε_of_e_eq_some he
+  have h0 : (1 : WithBot ℤ) = 0 := (WithBot.add_left_inj (c.ε_ne_bot_of_e_eq_some he)).mp h1
+  norm_cast at h0
 
 /-- No lowering operator fixes an element. -/
 theorem f_ne_some_self : c.f i x ≠ some x :=
@@ -307,8 +302,8 @@ theorem ε_of_eIter_eq_some (he : c.eIter i n x = some y) :
   | succ n ih =>
     rw [eIter_succ, Option.bind_eq_some_iff] at he
     obtain ⟨z, hz, hzx⟩ := he
-    rw [← c.ε_of_e_eq_some hz, ← ih hzx]
-    simp [add_assoc, ← WithBot.coe_one, ← WithBot.coe_add]
+    rw [← c.ε_of_e_eq_some hz, ← ih hzx, add_assoc]
+    norm_cast
 
 /-- Raising `n` times increases `φ i` by `n`. -/
 theorem φ_of_eIter_eq_some (he : c.eIter i n x = some y) :
@@ -389,17 +384,13 @@ theorem isSome_eIter_iff (i : ι) (n : ℕ) (x : B) :
     cases he : c.e i x with
     | none =>
       have h0 : c.ε i x = 0 := (hc.ε_eq_zero_iff i x).mpr he
-      simp only [Option.bind_none, Option.isSome_none, Bool.false_eq_true, h0, Nat.cast_add,
-        Nat.cast_one, ← WithBot.coe_zero, WithBot.coe_le_coe, false_iff, not_le]
+      simp only [Option.bind_none, Option.isSome_none, Bool.false_eq_true, h0, false_iff, not_le]
+      norm_cast
       omega
     | some z =>
-      rw [Option.bind_some, ih]
-      have hε := c.ε_of_e_eq_some he
-      obtain ⟨m, hm⟩ := hc.exists_nat_ε i z
-      rw [hm] at hε ⊢
-      rw [← hε]
-      simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_le_coe]
-      omega
+      rw [Option.bind_some, ih, ← c.ε_of_e_eq_some he]
+      have h1 : (((n + 1 : ℕ) : ℤ) : WithBot ℤ) = ((n : ℤ) : WithBot ℤ) + 1 := by norm_cast
+      rw [h1, WithBot.add_le_add_iff_right WithBot.one_ne_bot]
 
 include hc in
 /-- In a seminormal crystal, `e i ^ n x = none` if and only if `ε i x < n`. -/
@@ -437,25 +428,31 @@ theorem isSeminormal_iff_string_length (c : AbstractCrystal α h B) :
     obtain ⟨n, hn⟩ := hc.exists_nat_ε i x
     obtain ⟨m, hm⟩ := hc.exists_nat_φ i x
     refine ⟨⟨n, hn, fun k => ?_⟩, ⟨m, hm, fun k => ?_⟩⟩
-    · rw [hc.isSome_eIter_iff, hn, WithBot.coe_le_coe, Int.ofNat_le]
-    · rw [hc.isSome_fIter_iff, hm, WithBot.coe_le_coe, Int.ofNat_le]
+    · rw [hc.isSome_eIter_iff, hn]
+      norm_cast
+    · rw [hc.isSome_fIter_iff, hm]
+      norm_cast
   · intro hstr
     refine ⟨fun i x => ?_, fun i x => ?_, fun i x => ?_, fun i x => ?_⟩
     · obtain ⟨⟨n, hn, _⟩, _⟩ := hstr i x
       rw [hn]
-      exact WithBot.coe_le_coe.mpr (Int.natCast_nonneg n)
+      norm_cast
+      omega
     · obtain ⟨_, ⟨m, hm, _⟩⟩ := hstr i x
       rw [hm]
-      exact WithBot.coe_le_coe.mpr (Int.natCast_nonneg m)
+      norm_cast
+      omega
     · obtain ⟨⟨n, hn, hk⟩, _⟩ := hstr i x
       have h1 := hk 1
       rw [eIter_one, Option.isSome_iff_ne_none, ← not_iff_not, not_ne_iff] at h1
-      rw [hn, ← WithBot.coe_zero, WithBot.coe_inj, Int.natCast_eq_zero, h1]
+      rw [hn, h1]
+      norm_cast
       omega
     · obtain ⟨_, ⟨m, hm, hk⟩⟩ := hstr i x
       have h1 := hk 1
       rw [fIter_one, Option.isSome_iff_ne_none, ← not_iff_not, not_ne_iff] at h1
-      rw [hm, ← WithBot.coe_zero, WithBot.coe_inj, Int.natCast_eq_zero, h1]
+      rw [hm, h1]
+      norm_cast
       omega
 
 /-! ### Empty index set -/

@@ -115,7 +115,8 @@ def elementary [DecidableEq ι] (α : ι → X) (h : ι → X →ₗ[ℤ] ℤ) (
   φ_eq j n := by
     split_ifs with hj
     · subst hj
-      simp only [map_zsmul, hi, smul_eq_mul, ← WithBot.coe_add, WithBot.coe_inj]
+      simp only [map_zsmul, hi, smul_eq_mul]
+      norm_cast
       omega
     · simp
   f_eq_some_iff {j x y} := by
@@ -132,12 +133,15 @@ def elementary [DecidableEq ι] (α : ι → X) (h : ι → X →ₗ[ℤ] ℤ) (
     split_ifs at he with hj
     subst hj
     cases he
-    simp [← WithBot.coe_one, ← WithBot.coe_add]
+    simp only [↓reduceIte]
+    norm_cast
+    omega
   φ_of_e_eq_some {j x y} he := by
     split_ifs at he with hj
     subst hj
     cases he
-    simp [← WithBot.coe_one, ← WithBot.coe_add]
+    simp only [↓reduceIte]
+    norm_cast
   e_eq_none_of_φ_eq_bot {j n} hbot := by
     split_ifs at hbot with hj
     · exact absurd hbot WithBot.coe_ne_bot
@@ -196,7 +200,8 @@ theorem not_isSeminormal_elementary [DecidableEq ι] (i : ι) (hi : h i (α i) =
     ¬ (elementary α h i hi).IsSeminormal := by
   intro hs
   have h1 := hs.ε_nonneg i 1
-  simp [← WithBot.coe_zero, WithBot.coe_le_coe] at h1
+  simp only [elementary_ε_self] at h1
+  norm_cast at h1
 
 /-- The rank-one seminormal crystal string `B(n)` of length `n` starting at a weight `λ` with
 `⟨h, λ⟩ = n`. -/
@@ -233,13 +238,15 @@ def rankOneString (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h ()
   ε_of_e_eq_some {_ x y} he := by
     split_ifs at he with hk
     cases he
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj]
+    dsimp
+    norm_cast
     omega
   φ_of_e_eq_some {_ x y} he := by
     split_ifs at he with hk
     cases he
     have := x.isLt
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj]
+    dsimp
+    norm_cast
     omega
   e_eq_none_of_φ_eq_bot {_ x} hbot := absurd hbot WithBot.coe_ne_bot
   f_eq_none_of_φ_eq_bot {_ x} hbot := absurd hbot WithBot.coe_ne_bot
@@ -275,20 +282,21 @@ theorem rankOneString_φ (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα
 theorem isSeminormal_rankOneString (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2)
     (n : ℕ) (lam : X) (hlam : h () lam = n) :
     (rankOneString α h hα n lam hlam).IsSeminormal := by
-  refine ⟨fun _ k => by simp [← WithBot.coe_zero, WithBot.coe_le_coe],
-    fun _ k => by simp [← WithBot.coe_zero, WithBot.coe_le_coe], fun _ k => ?_, fun _ k => ?_⟩
+  refine ⟨fun _ k => by simp only [rankOneString_ε]; norm_cast; omega,
+    fun _ k => by simp only [rankOneString_φ]; norm_cast; omega, fun _ k => ?_, fun _ k => ?_⟩
   · simp only [rankOneString_ε, rankOneString_e]
     split_ifs with hk
     · simp only [iff_false]
-      rw [← WithBot.coe_zero, WithBot.coe_inj]
-      omega
+      intro h0
+      norm_cast at h0
+      simp [h0] at hk
     · simp only [iff_true]
       have hk0 : (k : ℕ) = 0 := by omega
       simp [hk0]
   · simp only [rankOneString_φ, rankOneString_f]
     split_ifs with hk
     · simp only [iff_false]
-      rw [← WithBot.coe_zero, WithBot.coe_inj]
+      norm_cast
       omega
     · simp only [iff_true]
       have hkn : n - (k : ℕ) = 0 := by omega

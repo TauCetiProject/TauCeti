@@ -58,18 +58,17 @@ def toAbstractCrystal (c : NormalCrystal P b B) :
   φ i x := ((c.φ i x : ℤ) : WithBot ℤ)
   φ_eq i x := by
     have hsub := c.φ_sub_ε i x
-    simp only [LinearMap.flip_apply, ← WithBot.coe_add, WithBot.coe_inj]
+    simp only [LinearMap.flip_apply]
+    norm_cast
     omega
   f_eq_some_iff := c.f_eq_some_iff
   wt_of_e_eq_some := c.wt_of_e_eq_some
   ε_of_e_eq_some {i x y} he := by
     have hε := c.ε_of_e_eq_some he
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj]
-    omega
+    norm_cast
   φ_of_e_eq_some {i x y} he := by
     have hφ := c.φ_of_e_eq_some he
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj]
-    omega
+    norm_cast
   e_eq_none_of_φ_eq_bot hbot := absurd hbot WithBot.coe_ne_bot
   f_eq_none_of_φ_eq_bot hbot := absurd hbot WithBot.coe_ne_bot
 
@@ -96,14 +95,14 @@ theorem toAbstractCrystal_φ (c : NormalCrystal P b B) (i : b.support) (x : B) :
 /-- Every `NormalCrystal` yields a seminormal `AbstractCrystal`. -/
 theorem isSeminormal_toAbstractCrystal (c : NormalCrystal P b B) :
     c.toAbstractCrystal.IsSeminormal where
-  ε_nonneg i x := WithBot.coe_le_coe.mpr (Int.natCast_nonneg (c.ε i x))
-  φ_nonneg i x := WithBot.coe_le_coe.mpr (Int.natCast_nonneg (c.φ i x))
+  ε_nonneg i x := by simp only [toAbstractCrystal_ε]; norm_cast; exact Nat.zero_le _
+  φ_nonneg i x := by simp only [toAbstractCrystal_φ]; norm_cast; exact Nat.zero_le _
   ε_eq_zero_iff i x := by
-    rw [toAbstractCrystal_ε, ← WithBot.coe_zero, WithBot.coe_inj, Int.natCast_eq_zero]
-    exact c.ε_eq_zero_iff
+    simp only [toAbstractCrystal_ε, toAbstractCrystal_e, ← c.ε_eq_zero_iff]
+    norm_cast
   φ_eq_zero_iff i x := by
-    rw [toAbstractCrystal_φ, ← WithBot.coe_zero, WithBot.coe_inj, Int.natCast_eq_zero]
-    exact c.φ_eq_zero_iff
+    simp only [toAbstractCrystal_φ, toAbstractCrystal_f, ← c.φ_eq_zero_iff]
+    norm_cast
 
 end NormalCrystal
 
@@ -124,24 +123,26 @@ def toNormalCrystal
   wt_of_e_eq_some := c.wt_of_e_eq_some
   ε_eq_zero_iff {i x} := by
     obtain ⟨n, hn⟩ := hc.exists_nat_ε i x
-    rw [← hc.ε_eq_zero_iff i x, hn, WithBot.unbotD_coe, Int.toNat_natCast,
-      ← WithBot.coe_zero, WithBot.coe_inj, Int.natCast_eq_zero]
+    rw [← hc.ε_eq_zero_iff i x, hn, WithBot.unbotD_coe, Int.toNat_natCast]
+    norm_cast
   ε_of_e_eq_some {i x y} he := by
     obtain ⟨nx, hnx⟩ := hc.exists_nat_ε i x
     obtain ⟨ny, hny⟩ := hc.exists_nat_ε i y
     have hε := c.ε_of_e_eq_some he
-    rw [hnx, hny, ← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj] at hε
+    rw [hnx, hny] at hε
+    norm_cast at hε
     simp only [hnx, hny, WithBot.unbotD_coe, Int.toNat_natCast]
     omega
   φ_eq_zero_iff {i x} := by
     obtain ⟨n, hn⟩ := hc.exists_nat_φ i x
-    rw [← hc.φ_eq_zero_iff i x, hn, WithBot.unbotD_coe, Int.toNat_natCast,
-      ← WithBot.coe_zero, WithBot.coe_inj, Int.natCast_eq_zero]
+    rw [← hc.φ_eq_zero_iff i x, hn, WithBot.unbotD_coe, Int.toNat_natCast]
+    norm_cast
   φ_sub_ε i x := by
     obtain ⟨nε, hnε⟩ := hc.exists_nat_ε i x
     obtain ⟨nφ, hnφ⟩ := hc.exists_nat_φ i x
     have hφ := c.φ_eq i x
-    rw [hnε, hnφ, LinearMap.flip_apply, ← WithBot.coe_add, WithBot.coe_inj] at hφ
+    rw [hnε, hnφ, LinearMap.flip_apply] at hφ
+    norm_cast at hφ
     simp only [hnε, hnφ, WithBot.unbotD_coe, Int.toNat_natCast]
     omega
 
@@ -306,34 +307,26 @@ def strictHomEquivAbstractCrystalHom (c : NormalCrystal P b B) (d : NormalCrysta
         ψ.IsStrict ∧ ∀ x, (ψ x).isSome} where
   toFun ψ := ⟨ψ.toAbstractCrystalHom, ψ.toAbstractCrystalHom_isStrict, fun _ => rfl⟩
   invFun ψ :=
-    { toFun := fun x => (ψ.val x).get (ψ.property.2 x)
-      wt_toFun := fun x => ψ.val.wt_of_eq_some (Option.some_get _).symm
-      e_toFun := fun i x => by
-        have h1 := ψ.property.1.e_bind i x
-        have hx : ψ.val x = some ((ψ.val x).get (ψ.property.2 x)) := (Option.some_get _).symm
-        rw [hx, Option.bind_some] at h1
-        simp only [toAbstractCrystal_e] at h1
-        rw [h1]
-        cases hcx : c.e i x with
-        | none => rfl
-        | some x' =>
-          have hx' : ψ.val x' = some ((ψ.val x').get (ψ.property.2 x')) :=
-            (Option.some_get _).symm
-          rw [Option.bind_some, hx', Option.map_some] }
-  left_inv _ := StrictHom.ext fun _ => rfl
-  right_inv _ := Subtype.ext (AbstractCrystal.Hom.ext fun _ => Option.some_get _)
+    { toFun := ψ.val.totalMap ψ.property.2
+      wt_toFun := ψ.val.wt_totalMap ψ.property.2
+      e_toFun := ψ.property.1.e_totalMap ψ.property.2 }
+  left_inv ψ := StrictHom.ext fun x =>
+    Option.some.inj (ψ.toAbstractCrystalHom.some_totalMap (fun _ => rfl) x)
+  right_inv ψ := Subtype.ext (AbstractCrystal.Hom.ext fun x => ψ.val.some_totalMap ψ.property.2 x)
 
 @[simp]
 theorem strictHomEquivAbstractCrystalHom_apply (c : NormalCrystal P b B)
     (d : NormalCrystal P b B') (ψ : NormalCrystal.StrictHom c d) :
-    (strictHomEquivAbstractCrystalHom c d ψ).val = ψ.toAbstractCrystalHom := (rfl)
+    (strictHomEquivAbstractCrystalHom c d ψ).val = ψ.toAbstractCrystalHom := by
+  rfl
 
 @[simp]
 theorem strictHomEquivAbstractCrystalHom_symm_apply (c : NormalCrystal P b B)
     (d : NormalCrystal P b B')
     (ψ : {ψ : AbstractCrystal.Hom c.toAbstractCrystal d.toAbstractCrystal //
       ψ.IsStrict ∧ ∀ x, (ψ x).isSome}) (x : B) :
-    (strictHomEquivAbstractCrystalHom c d).symm ψ x = (ψ.val x).get (ψ.property.2 x) := (rfl)
+    (strictHomEquivAbstractCrystalHom c d).symm ψ x = ψ.val.totalMap ψ.property.2 x := by
+  rfl
 
 namespace StrictIso
 
