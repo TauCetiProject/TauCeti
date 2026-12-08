@@ -11,10 +11,10 @@ public import TauCeti.LinearAlgebra.Matrix.Metzler
 /-!
 # Balance equations for jump rates
 
-Jump rates on a type `S` are a function `q : S → S → ℝ≥0∞`; the rate `q i j` of a jump from `i`
-to `j` is read only for `j ≠ i`. Weights `π : S → ℝ≥0∞` are not normalised. Nothing is assumed
-about summability or finiteness: zero and infinite rates and weights are allowed, and sums are
-`tsum`s in `ℝ≥0∞`.
+Jump rates on a type `S` are a function `q : S → S → ℝ≥0∞`; only the off-diagonal entries
+`q i j` (`j ≠ i`) are rates of jumps from `i` to `j`, and `outRate` and `IsBalanced` ignore the
+diagonal. Weights `π : S → ℝ≥0∞` are not normalised. Nothing is assumed about summability or
+finiteness: zero and infinite rates and weights are allowed, and sums are `tsum`s in `ℝ≥0∞`.
 
 * `TauCeti.Probability.outRate q i` is the total rate `∑_{j ≠ i} q i j` of leaving `i`.
 * `TauCeti.Probability.IsBalanced q π` says that the flow `∑_{i ≠ j} π i * q i j` into every
@@ -68,8 +68,8 @@ variable {q q' : S → S → ℝ≥0∞} {π : S → ℝ≥0∞}
 
 /-- The **reversed rates** of `q` with respect to the weights `π`:
 `reverseRate q π j k = π k * q k j / π j` (Kelly, Theorem 1.12). Division is that of `ℝ≥0∞`,
-so at a state of weight `0` or `⊤` the values are degenerate; the lemmas below that divide by a
-weight assume it is neither. -/
+so at a state of weight `0` or `⊤` the values are degenerate, and the lemmas below cancel a
+weight against this division only where it is neither. -/
 noncomputable def reverseRate (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) : S → S → ℝ≥0∞ :=
   fun j k ↦ π k * q k j / π j
 

@@ -25,7 +25,8 @@ Worked cases of `TauCeti.Probability.IsBalanced` and `TauCeti.Probability.revers
   rates no flow enters `0` and one unit leaves it.
 * The single-server queue on `ℕ` with arrival rate `1` and service rate `2`: the geometric
   weights `2⁻ⁿ` are in detailed balance, so they are balanced, and their restriction to
-  `{0, …, K}` is balanced for the rates truncated there (the queue with waiting room `K`).
+  `{0, …, K}` is balanced for the rates truncated there (the queue that holds at most `K`
+  customers, including the one in service).
 
 ## References
 
