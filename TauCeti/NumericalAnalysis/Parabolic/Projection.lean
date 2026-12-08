@@ -127,16 +127,15 @@ theorem exists_continuousLinearMap_isRitzProjection [FiniteDimensional ℝ S]
     refine (injective_iff_map_eq_zero B).2 fun r hr =>
       Subtype.ext <| hnd r r.property fun χ hχ => ?_
     simpa [B, LinearMap.domRestrict₁₂_apply] using congr($hr ⟨χ, hχ⟩)
-  have hBs : Function.Surjective B := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (Subspace.dual_finrank_eq (K := ℝ) (V := S)).symm).1 hB
-  let e : S ≃ₗ[ℝ] Module.Dual ℝ S := .ofBijective B ⟨hB, hBs⟩
+  let e : S ≃ₗ[ℝ] Module.Dual ℝ S :=
+    B.linearEquivOfInjective hB (Subspace.dual_finrank_eq (K := ℝ) (V := S)).symm
   -- Inverting `B` on the continuous functionals, a finite-dimensional normed space, is
   -- continuous.
   have : FiniteDimensional ℝ (S →L[ℝ] ℝ) :=
     .of_injective (ContinuousLinearMap.coeLM ℝ) ContinuousLinearMap.coe_injective
   let L : (S →L[ℝ] ℝ) →ₗ[ℝ] S := e.symm.toLinearMap ∘ₗ ContinuousLinearMap.coeLM ℝ
   let φ := a.bilinearComp (ContinuousLinearMap.id ℝ V) S.subtypeL
-  refine ⟨S.subtypeL ∘L ⟨L, L.continuous_of_finiteDimensional⟩ ∘L φ,
+  refine ⟨S.subtypeL ∘L LinearMap.toContinuousLinearMap L ∘L φ,
     fun w => ⟨by simp, fun χ hχ => ?_⟩⟩
   have h : B (L (φ w)) = φ w := e.apply_symm_apply _
   simpa [B, φ, LinearMap.domRestrict₁₂_apply] using congr($h ⟨χ, hχ⟩)
