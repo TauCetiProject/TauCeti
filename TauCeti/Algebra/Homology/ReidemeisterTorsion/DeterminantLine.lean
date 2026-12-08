@@ -95,8 +95,8 @@ On an acyclic complex this is the Reidemeister torsion `HomologicalComplex.reide
 A two-periodic complex with one vanishing differential is a two-term complex, and its readout is
 the determinant line `LinearMap.detLine d = det (ker d) ⊗ (det (coker d))^*` of the other
 differential `d`. If `d₁ = 0`, then `H₀ = ker d₀` and `H₁ = coker d₀`
-(`HomologicalComplex.homologyLinearEquivKerOfDEqZero`,
-`HomologicalComplex.homologyLinearEquivQuotientRangeOfDEqZero`), and through these identifications
+(`HomologicalComplex.homologyLinearEquivKerOfIncomingDEqZero`,
+`HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero`), and through these identifications
 the readout is the isomorphism `det C₀ ⊗ (det C₁)^* ≃ det d₀` of the exact sequence
 `0 → ker d₀ → C₀ → C₁ → coker d₀ → 0` (`HomologicalComplex.congr_parityDetLineEquiv_of_d_one_zero`).
 If `d₀ = 0`, then `H₀ = coker d₁` and `H₁ = ker d₁`, and the readout is the inverse transpose of the
@@ -604,47 +604,50 @@ section TwoTerm
 omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
 /-- If `d₁ = 0`, the identification `Z₀ ≃ H₀ ≃ ker d₀` is compatible with the inclusions into
 `C₀`. -/
-private theorem subtype_comp_homologyLinearEquivKerOfDEqZero (hd : C.d 1 0 = 0)
+private theorem subtype_comp_homologyLinearEquivKerOfIncomingDEqZero (hd : C.d 1 0 = 0)
     (hπ : Function.Bijective (C.homologyπ 0).hom) :
     (LinearMap.ker (C.d 0 1).hom).subtype ∘ₗ (LinearEquiv.ofBijective _ hπ ≪≫ₗ
-      C.homologyLinearEquivKerOfDEqZero prev_zmod_two_zero next_zmod_two_zero hd).toLinearMap =
+      C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_zero next_zmod_two_zero
+        hd).toLinearMap =
       (LinearEquiv.refl K (C.X 0)).toLinearMap ∘ₗ (C.iCycles 0).hom := by
   refine LinearMap.ext fun z ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     LinearEquiv.ofBijective_apply, LinearEquiv.refl_apply]
-  rw [homologyLinearEquivKerOfDEqZero_homologyπ, Submodule.subtype_apply,
+  rw [homologyLinearEquivKerOfIncomingDEqZero_homologyπ, Submodule.subtype_apply,
     coe_moduleCatCyclesToKer]
 
 omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
 /-- If `d₁ = 0`, the identification `C₁ / B₁ ≃ H₁ ≃ coker d₀` is compatible with the projections
 from `C₁`. -/
-private theorem mkQ_comp_homologyLinearEquivQuotientRangeOfDEqZero (hd : C.d 1 0 = 0)
+private theorem mkQ_comp_homologyLinearEquivQuotOfOutgoingDEqZero (hd : C.d 1 0 = 0)
     (hι : Function.Bijective (C.homologyι 1).hom) :
     (LinearMap.range (C.d 0 1).hom).mkQ ∘ₗ (LinearEquiv.refl K (C.X 1)).toLinearMap =
-      ((LinearEquiv.ofBijective _ hι).symm ≪≫ₗ C.homologyLinearEquivQuotientRangeOfDEqZero
+      ((LinearEquiv.ofBijective _ hι).symm ≪≫ₗ C.homologyLinearEquivQuotOfOutgoingDEqZero
         prev_zmod_two_one next_zmod_two_one hd).toLinearMap ∘ₗ (C.pOpcycles 1).hom := by
   refine LinearMap.ext fun x ↦ ?_
   have hx : (LinearEquiv.ofBijective _ hι).symm ((C.pOpcycles 1).hom x) =
-      (C.homologyLinearEquivQuotientRangeOfDEqZero prev_zmod_two_one next_zmod_two_one hd).symm
+      (C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_one next_zmod_two_one hd).symm
         (Submodule.Quotient.mk x) := by
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply]
-    exact (C.homologyι_homologyLinearEquivQuotientRangeOfDEqZero_symm_mk prev_zmod_two_one _ hd
+    exact (C.homologyι_homologyLinearEquivQuotOfOutgoingDEqZero_symm_mk prev_zmod_two_one _ hd
       x).symm
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
   rw [hx, LinearEquiv.apply_symm_apply, LinearEquiv.refl_apply, Submodule.mkQ_apply]
 
 omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
 /-- If `d₀ = 0`, the identification `H₁ ≃ ker d₁` is compatible with `H₁ → C₁ / B₁ ≃ C₁`. -/
-private theorem subtype_comp_homologyLinearEquivKerOfDEqZero_eq (hd : C.d 0 1 = 0)
+private theorem subtype_comp_homologyLinearEquivKerOfIncomingDEqZero_eq (hd : C.d 0 1 = 0)
     (hp : Function.Bijective (C.pOpcycles 1).hom) :
     (LinearMap.ker (C.d 1 0).hom).subtype ∘ₗ
-      (C.homologyLinearEquivKerOfDEqZero prev_zmod_two_one next_zmod_two_one hd).toLinearMap =
+      (C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_one next_zmod_two_one
+        hd).toLinearMap =
       (LinearEquiv.ofBijective _ hp).symm.toLinearMap ∘ₗ (C.homologyι 1).hom := by
   refine LinearMap.ext fun h ↦ ?_
   obtain ⟨y, rfl⟩ := C.moduleCat_homologyπ_surjective 1 h
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [homologyLinearEquivKerOfDEqZero_homologyπ, Submodule.subtype_apply, coe_moduleCatCyclesToKer,
-    C.moduleCat_homologyι_homologyπ_apply, LinearEquiv.ofBijective_symm_apply_apply]
+  rw [homologyLinearEquivKerOfIncomingDEqZero_homologyπ, Submodule.subtype_apply,
+    coe_moduleCatCyclesToKer, C.moduleCat_homologyι_homologyπ_apply,
+    LinearEquiv.ofBijective_symm_apply_apply]
 
 omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
 /-- The differential `d₁` is compatible with the map `C₁ / B₁ → Z₀` it induces, through
@@ -667,14 +670,15 @@ isomorphism `det C₀ ⊗ (det C₁)^* ≃ det (ker d₀) ⊗ (det (coker d₀))
 theorem congr_parityDetLineEquiv_of_d_one_zero (hd : C.d 1 0 = 0)
     (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1))) :
     TensorProduct.congr
-        (C.homologyLinearEquivKerOfDEqZero prev_zmod_two_zero next_zmod_two_zero hd).detLineCongr
-        (C.homologyLinearEquivQuotientRangeOfDEqZero prev_zmod_two_one next_zmod_two_one
+        (C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_zero next_zmod_two_zero
+          hd).detLineCongr
+        (C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_one next_zmod_two_one
           hd).detLineCongr.symm.dualMap (C.parityDetLineEquiv t) =
       detLineFourTermEquiv (LinearMap.ker (C.d 0 1).hom).injective_subtype
         (C.d 0 1).hom.exact_subtype_ker_map (C.d 0 1).hom.exact_map_mkQ_range
         (LinearMap.range (C.d 0 1).hom).mkQ_surjective t := by
-  set E₀ := C.homologyLinearEquivKerOfDEqZero prev_zmod_two_zero next_zmod_two_zero hd
-  set E₁ := C.homologyLinearEquivQuotientRangeOfDEqZero prev_zmod_two_one next_zmod_two_one hd
+  set E₀ := C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_zero next_zmod_two_zero hd
+  set E₁ := C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_one next_zmod_two_one hd
   have h₀ : (C.opcyclesToCycles 1 0).hom = 0 := by
     rw [C.opcyclesToCycles_eq_zero_of_d_eq_zero hd, ModuleCat.hom_zero]
   -- The odd sequence `0 → H₁ → C₁ / B₁ → Z₀ → H₀ → 0` has zero middle map.
@@ -699,8 +703,9 @@ theorem congr_parityDetLineEquiv_of_d_one_zero (hd : C.d 1 0 = 0)
     (LinearMap.ker (C.d 0 1).hom).injective_subtype
     (C.d 0 1).hom.exact_subtype_ker_map (C.d 0 1).hom.exact_map_mkQ_range
     (LinearMap.range (C.d 0 1).hom).mkQ_surjective (eπ ≪≫ₗ E₀) (LinearEquiv.refl K _)
-    (LinearEquiv.refl K _) (eι.symm ≪≫ₗ E₁) (subtype_comp_homologyLinearEquivKerOfDEqZero hd _) rfl
-    (mkQ_comp_homologyLinearEquivQuotientRangeOfDEqZero hd _) t
+    (LinearEquiv.refl K _) (eι.symm ≪≫ₗ E₁)
+    (subtype_comp_homologyLinearEquivKerOfIncomingDEqZero hd _) rfl
+    (mkQ_comp_homologyLinearEquivQuotOfOutgoingDEqZero hd _) t
   rw [hread]
   simp only [LinearEquiv.detLineCongr_refl, LinearEquiv.refl_symm, LinearEquiv.dualMap_refl,
     TensorProduct.congr_refl_refl, LinearEquiv.refl_apply] at hcongr
@@ -721,16 +726,16 @@ theorem dualFlipEquiv_parityDetLineEquiv_of_d_zero_one (hd : C.d 0 1 = 0)
     (w : detLine K (C.X 1) ⊗[K] Dual K (detLine K (C.X 0))) :
     dualFlipEquiv K (detLine K (C.homology 0)) (detLine K (C.homology 1)) (C.parityDetLineEquiv t)
         (TensorProduct.congr
-          (C.homologyLinearEquivKerOfDEqZero prev_zmod_two_one next_zmod_two_one
+          (C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_one next_zmod_two_one
             hd).symm.detLineCongr
-          (C.homologyLinearEquivQuotientRangeOfDEqZero prev_zmod_two_zero next_zmod_two_zero
+          (C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_zero next_zmod_two_zero
             hd).symm.detLineCongr.symm.dualMap
           (detLineFourTermEquiv (LinearMap.ker (C.d 1 0).hom).injective_subtype
             (C.d 1 0).hom.exact_subtype_ker_map (C.d 1 0).hom.exact_map_mkQ_range
             (LinearMap.range (C.d 1 0).hom).mkQ_surjective w)) =
       dualFlipEquiv K (detLine K (C.X 0)) (detLine K (C.X 1)) t w := by
-  set E₀ := C.homologyLinearEquivQuotientRangeOfDEqZero prev_zmod_two_zero next_zmod_two_zero hd
-  set E₁ := C.homologyLinearEquivKerOfDEqZero prev_zmod_two_one next_zmod_two_one hd
+  set E₀ := C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_zero next_zmod_two_zero hd
+  set E₁ := C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_one next_zmod_two_one hd
   have hd' : (C.d 0 1).hom = 0 := by rw [hd, ModuleCat.hom_zero]
   -- The even sequence `0 → Z₀ → C₀ → C₁ → C₁ / B₁ → 0` has zero middle map.
   set eZ := LinearEquiv.ofBijective (C.iCycles 0).hom ⟨C.moduleCat_iCycles_injective 0,
@@ -762,9 +767,9 @@ theorem dualFlipEquiv_parityDetLineEquiv_of_d_zero_one (hd : C.d 0 1 = 0)
       (C.moduleCat_homologyπ_surjective 0) (LinearMap.ker (C.d 1 0).hom).injective_subtype
       (C.d 1 0).hom.exact_subtype_ker_map (C.d 1 0).hom.exact_map_mkQ_range
       (LinearMap.range (C.d 1 0).hom).mkQ_surjective E₁ eQ.symm eZ E₀
-      (subtype_comp_homologyLinearEquivKerOfDEqZero_eq hd _)
+      (subtype_comp_homologyLinearEquivKerOfIncomingDEqZero_eq hd _)
       (d_comp_symm_eq_comp_opcyclesToCycles _ _)
-      (LinearMap.ext fun z ↦ (C.homologyLinearEquivQuotientRangeOfDEqZero_homologyπ _ _ hd z).symm)
+      (LinearMap.ext fun z ↦ (C.homologyLinearEquivQuotOfOutgoingDEqZero_homologyπ _ _ hd z).symm)
       (TensorProduct.congr eQ.detLineCongr eZ.symm.detLineCongr.symm.dualMap w)
     rw [hN, LinearEquiv.symm_apply_apply] at h
     rw [h, hM, LinearEquiv.symm_apply_apply]

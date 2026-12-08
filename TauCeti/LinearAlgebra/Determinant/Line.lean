@@ -561,7 +561,7 @@ theorem detLineCongrKerCoker_trans (e₁ : ker f ≃ₗ[R] ker g)
     (e₂' : (N' ⧸ range g) ≃ₗ[R] (N'' ⧸ range k)) :
     detLineCongrKerCoker (e₁.trans e₁') (e₂.trans e₂') =
       (detLineCongrKerCoker e₁ e₂).trans (detLineCongrKerCoker e₁' e₂') :=
-  LinearEquiv.toLinearMap_injective (TensorProduct.ext' fun x φ ↦ by simp [comp_assoc])
+  (LinearEquiv.tensorProductCongr_detLineCongr_trans e₁ e₁' e₂ e₂').symm
 
 variable {g : M' →ₗ[R] N'} in
 /-- The inverse of the isomorphism induced by isomorphisms of kernels and cokernels is induced by
@@ -569,10 +569,8 @@ their inverses. -/
 @[simp]
 theorem detLineCongrKerCoker_symm (e₁ : ker f ≃ₗ[R] ker g)
     (e₂ : (N ⧸ range f) ≃ₗ[R] (N' ⧸ range g)) :
-    (detLineCongrKerCoker e₁ e₂).symm = detLineCongrKerCoker e₁.symm e₂.symm := by
-  refine LinearEquiv.ext fun z ↦ ?_
-  rw [LinearEquiv.symm_apply_eq, ← LinearEquiv.trans_apply, ← detLineCongrKerCoker_trans]
-  simp
+    (detLineCongrKerCoker e₁ e₂).symm = detLineCongrKerCoker e₁.symm e₂.symm :=
+  LinearEquiv.tensorProductCongr_detLineCongr_symm e₁ e₂
 
 variable {g : M' →ₗ[R] N'} in
 /-- The isomorphism of determinant lines induced by isomorphisms of kernels and cokernels is

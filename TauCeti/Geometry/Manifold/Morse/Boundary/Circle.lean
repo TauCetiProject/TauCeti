@@ -1047,7 +1047,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ :
       LinearMap.ker (hX.signedMorseBoundaryAt 𝔬 hf R 0) := by
     rintro j rfl
     exact congrArg LinearMap.ker (LinearMap.ext (signedMorseComplex_d_apply hsq 0))
-  have e₁ := K.homologyLinearEquivKerOfDEqZero (by simp) rfl hd21
+  have e₁ := K.homologyLinearEquivKerOfIncomingDEqZero (by simp) rfl hd21
   have e₂ := LinearEquiv.ofEq (LinearMap.ker (K.d 1 ((ComplexShape.down ℕ).next 1)).hom)
     (LinearMap.range φ) ((hg _ (ChainComplex.next_nat_succ 0)).trans hrange.symm)
   exact ⟨e₁.trans (e₂.trans (LinearEquiv.ofInjective φ hφ).symm)⟩
@@ -1131,7 +1131,7 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   have hd : (K.d (0 + 1) 0).hom = hX.signedMorseBoundaryAt 𝔬 hf R 0 :=
     LinearMap.ext (signedMorseComplex_d_apply hsq 0)
   rw [← hd, ← ChainComplex.prev ℕ 0] at hexact
-  exact ⟨(K.homologyLinearEquivQuotientRangeOfDEqZero rfl ChainComplex.next_nat_zero
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero rfl ChainComplex.next_nat_zero
     (K.shape 0 0 (by simp))).trans (hexact.linearEquivOfSurjective hψ)⟩
 
 /-- **Morphisms out of the integral Morse complex of the circle are determined on the critical

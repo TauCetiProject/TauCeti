@@ -783,7 +783,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   have hd : (K.d (1 + 1) 1).hom = hX.signedMorseBoundaryAt 𝔬 hf ℤ 1 :=
     LinearMap.ext (signedMorseComplex_d_apply hsq 1)
   rw [← hd, ← ChainComplex.prev ℕ 1] at hexact
-  exact ⟨(K.homologyLinearEquivQuotientRangeOfDEqZero rfl hm hd0).trans
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero rfl hm hd0).trans
     (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
@@ -954,9 +954,8 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
   have hd' : (K.d 1 (1 + 1)).hom = LinearMap.lcomp ℤ ℤ (hX.signedMorseBoundaryAt 𝔬 hf ℤ 1) :=
     (congrArg ModuleCat.Hom.hom (signedMorseCochainComplex_d hsq 1)).trans (ModuleCat.hom_ofHom _)
   rw [← hd'] at hexact
-  exact ⟨(K.homologyIsoSc' 1 2 3 (by simp) (by simp) ≪≫ (K.sc' 1 2 3).asIsoHomologyι hd ≪≫
-    (K.sc' 1 2 3).moduleCatOpcyclesIso).toLinearEquiv.trans
-      (hexact.linearEquivOfSurjective hψ)⟩
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero (by simp) (by simp) hd).trans
+    (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
 /-- On `ℝℙ²`, the integral Morse cohomology in degree `2` is killed by `2`. -/

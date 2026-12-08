@@ -777,11 +777,10 @@ theorem nonempty_linearEquiv_homology_signedMorseComplex_sphereHeight_sq_add_smu
     LinearMap.ext (signedMorseComplex_d_apply hsq (j + 1))
   rw [← hd] at hP
   -- Nothing has index `n + 1`, so the homology in degree `n` is the kernel of `K.d n (n - 1)`.
-  exact ⟨((K.isoHomologyπ _ _ (ChainComplex.prev ℕ _)
-      ((isZero_signedMorseComplex_X_of_finrank_lt hsq (by simp)).eq_of_src _ _)).symm ≪≫
-        K.cyclesIsoSc' _ _ _ (ChainComplex.prev ℕ _) (ChainComplex.next_nat_succ _) ≪≫
-          (K.sc' _ (j + 1 + 1) (j + 1)).moduleCatCyclesIso).toLinearEquiv.trans
-            (LinearEquiv.ofBijective _ hP)⟩
+  exact ⟨(K.homologyLinearEquivKerOfIncomingDEqZero (ChainComplex.prev ℕ _)
+      (ChainComplex.next_nat_succ _)
+      ((isZero_signedMorseComplex_X_of_finrank_lt hsq (by simp)).eq_of_src _ _)).trans
+    (LinearEquiv.ofBijective _ hP)⟩
 
 /-- **The other integral homology groups of the sphere with two maxima vanish.** For `n ≥ 2`,
 the integral Morse homology of `hᵤ² + t hᵥ`, with coefficients in any ring, vanishes in every
