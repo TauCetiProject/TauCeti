@@ -892,7 +892,9 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢
     simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, hg] using
       hw.map (Lp.toTemperedDistributionCLM F volume ∞)
         (Lp.toTemperedDistributionCLM F volume ∞).continuous
-  have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
+  have hlim := Filter.Tendsto.sum_Ioc_prod_atBot_atTop
+    ((TauCeti.tendsto_sum_Ioc_atBot_iff (c := 0)).2
+      (by simpa only [zero_sub] using hlow.tendsto_sum_nat)) hhigh
   exact ⟨_, hlim, isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ hlim⟩
 
 end Lp

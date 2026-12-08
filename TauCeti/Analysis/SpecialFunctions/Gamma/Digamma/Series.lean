@@ -98,15 +98,16 @@ conditionally. -/
 theorem tendsto_digamma_half_sub {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
     Tendsto (fun N : ℕ ↦ 2 * ∑ k ∈ range N, (-1) ^ k / (k + z)) atTop
       (𝓝 (digamma ((z + 1) / 2) - digamma (z / 2))) := by
-  have hterm : Tendsto (fun k : ℕ ↦ 2 * (-1) ^ k / ((k : ℂ) + z)) atTop (𝓝 0) := by
-    have hk : Tendsto (fun k : ℕ ↦ (k : ℂ) + z) atTop (Bornology.cobounded ℂ) :=
-      (tendsto_add_const_cobounded z).comp tendsto_natCast_atTop_cobounded
+  have hterm : Tendsto (fun k : ℕ ↦ 2 * (-1) ^ (2 * k) / (((2 * k : ℕ) : ℂ) + z)) atTop (𝓝 0) := by
+    have h2 : Tendsto (fun k : ℕ ↦ 2 * k) atTop atTop :=
+      tendsto_atTop_mono (fun k ↦ Nat.le_mul_of_pos_left k two_pos) tendsto_id
+    have hk : Tendsto (fun k : ℕ ↦ ((2 * k : ℕ) : ℂ) + z) atTop (Bornology.cobounded ℂ) :=
+      (tendsto_add_const_cobounded z).comp (tendsto_natCast_atTop_cobounded.comp h2)
     rw [tendsto_zero_iff_norm_tendsto_zero]
     simpa [norm_div, norm_pow, norm_neg, norm_one, div_eq_mul_inv, norm_inv] using
       (tendsto_inv₀_cobounded.comp hk).norm.const_mul 2
-  simpa only [mul_sum, mul_div_assoc] using
-    (hasSum_two_mul_neg_one_pow_div_add_pair hz).tendsto_sum_nat_of_even_add_odd_of_tendsto_zero
-      hterm
+  simp only [mul_sum, ← mul_div_assoc]
+  exact (hasSum_two_mul_neg_one_pow_div_add_pair hz).tendsto_sum_nat.sum_range_of_even_add_odd hterm
 
 /-- **The imaginary part of `ψ` on the line `1 + i ℝ`** (DLMF 5.7.8): for every real `y`,
 `∑_{k ≥ 0} y / ((k + 1)² + y²) = Im ψ(1 + i y)`. -/
