@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.Data.Fin.Tuple.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
@@ -93,13 +94,6 @@ private theorem commute_blockE {z : QuiverHeckeAlgebra P m} (hz : ∀ j, Commute
     (i : Fin n → I) : Commute z (blockE a n m h i) :=
   Commute.sum_right _ _ _ fun j _ ↦ hz j
 
-/-- Swapping two adjacent strands inside a block swaps the corresponding strands of the block. -/
-private theorem val_swap_add (r : Fin (n - 1)) (t : Fin n) :
-    (Equiv.swap (⟨a + r, by omega⟩ : Fin m) ⟨a + r + 1, by omega⟩ ⟨a + t, by omega⟩ : ℕ) =
-      a + (Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩ t : ℕ) := by
-  simp only [Equiv.swap_apply_def, Fin.ext_iff]
-  split_ifs <;> simp_all <;> omega
-
 /-- A crossing inside the block permutes the colours read on the block. -/
 private theorem psi_mul_blockE_of_inside (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) ⟨a + r, by omega⟩ * blockE a n m h i =
@@ -111,7 +105,13 @@ private theorem psi_mul_blockE_of_inside (r : Fin (n - 1)) (i : Fin n → I) :
         (fun t : Fin n ↦ j ⟨a + t, by omega⟩) ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := by
     funext t
     simp only [Function.comp_apply]
-    exact congrArg j (Fin.ext (val_swap_add (h := h) r t))
+    let f : Fin n → Fin m := fun t ↦ ⟨a + t, by omega⟩
+    have hf : Function.Injective f := by
+      intro x y hxy
+      apply Fin.ext
+      simpa [f, Fin.ext_iff] using hxy
+    exact congrArg j (by
+      simpa only [f, Nat.add_assoc] using hf.swap_apply ⟨r, by omega⟩ ⟨r + 1, by omega⟩ t)
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, hj]
   constructor
   · rintro rfl
@@ -210,22 +210,6 @@ theorem blockMap_comp (b l : ℕ) (h' : b + m ≤ l) :
   simp only [e_mul_blockMap_e, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and,
     Nat.add_assoc]
 
-/-- A representation commutes with an element as soon as its values on the generators do. -/
-private theorem commute_map_of_commute {n : ℕ} {B : Type*} [Ring B] [Algebra k B]
-    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
-    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
-    (z : QuiverHeckeAlgebra P n) : Commute (f z) c := by
-  have hz : z ∈ Algebra.adjoin k (Set.range e ∪ Set.range y ∪ Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    trivial
-  induction hz using Algebra.adjoin_induction with
-  | mem x hx =>
-    rcases hx with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
-    exacts [he i, hy r, hpsi r]
-  | algebraMap a => simpa using Algebra.commute_algebraMap_left a c
-  | add x w _ _ hx hw => simpa using hx.add_left hw
-  | mul x w _ _ hx hw => simpa using hx.mul_left hw
-
 /-- Consecutive blocks that do not overlap have commuting images. The blocks may have a gap
 between them, and either block may be empty. -/
 theorem commute_blockMap {a b n n' m : ℕ} (h : a + n ≤ m) (h' : b + n' ≤ m)
@@ -294,40 +278,17 @@ theorem concat_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P n) (w : QuiverHeckeAlg
       blockMap P 0 n (n + m) (by omega) z * blockMap P n m (n + m) (by omega) w :=
   Algebra.TensorProduct.lift_tmul _ _ _ _ _
 
-omit [Fintype I] [DecidableEq I] in
-/-- A colour sequence of length `n + m` is the concatenation of two given sequences exactly when
-it reads the first on the initial `n` strands and the second on the final `m` strands. -/
-private theorem eq_append_iff {n m : ℕ} (l : Fin (n + m) → I) (i : Fin n → I) (j : Fin m → I) :
-    l = Fin.append i j ↔
-      (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = i ∧ (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = j := by
-  constructor
-  · rintro rfl
-    constructor <;> funext r
-    · rw [← Fin.append_left i j r]
-      congr 1
-      ext
-      simp
-    · rw [← Fin.append_right i j r]
-      congr 1
-  · rintro ⟨rfl, rfl⟩
-    funext x
-    refine Fin.addCases (fun r ↦ ?_) (fun r ↦ ?_) x
-    · rw [Fin.append_left]
-      congr 1
-      ext
-      simp
-    · rw [Fin.append_right]
-      congr 1
-
 /-- Concatenation sends a tensor product of sequence idempotents to the idempotent of the
 concatenated sequence. -/
+-- Run before concat_tmul expands the tensor into a product of block-map images.
+@[simp 1100]
 theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
     concat P n m (e i ⊗ₜ[k] e j) = e (Fin.append i j) := by
   refine eq_of_forall_e_mul_eq fun l ↦ ?_
   rw [concat_tmul, ← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, e_mul_blockMap_e]
   by_cases h₁ : (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = i <;>
     by_cases h₂ : (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = j <;>
-    simp_all [e_mul_e, eq_append_iff]
+    simp_all [e_mul_e, Fin.eq_append_iff, Fin.castAdd, Fin.natAdd, Fin.castLE]
 
 /-- Placing a concatenation inside a larger algebra places the two factors on their
 corresponding consecutive blocks. -/

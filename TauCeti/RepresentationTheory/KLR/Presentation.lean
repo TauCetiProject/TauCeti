@@ -706,6 +706,18 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
     Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
   exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
 
+/-- A representation commutes with an element as soon as its values on the generators do. -/
+theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
+    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
+    (z : QuiverHeckeAlgebra P n) : Commute (f z) c := by
+  have hz : f z ∈ Algebra.adjoin k (f '' (Set.range e ∪ Set.range y ∪ Set.range psi)) := by
+    rw [Algebra.adjoin_image, adjoin_range_e_union_range_y_union_range_psi]
+    exact ⟨z, trivial, rfl⟩
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm
+  rintro _ ⟨_, (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩, rfl⟩
+  exacts [(he i).symm, (hy r).symm, (hpsi r).symm]
+
 end QuiverHeckeAlgebra
 
 end TauCeti.KLR
