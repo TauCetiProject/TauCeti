@@ -108,11 +108,8 @@ private theorem exists_forall_inv_diagonal_mul_mem_of_finset (T : Finset Nat.Pri
     obtain ⟨q, hq⟩ := ih ((diagonal r)⁻¹ * j) fun p hp ↦ by
       rcases eq_or_ne p ℓ with rfl | hpℓ
       · rw [Padic.mem_unitFiltration_zero_iff_norm_eq_one]
-        simp only [Prod.snd_mul, Prod.snd_inv, RestrictedProduct.mul_apply,
-          RestrictedProduct.inv_apply, Units.val_mul, Units.val_inv_eq_inv_val, norm_mul, norm_inv,
-          coe_diagonal_snd_apply, r, Units.val_zpow_eq_zpow_val, Units.val_mk0, Rat.cast_zpow,
-          Rat.cast_natCast, Padic.norm_p_zpow, k, Padic.norm_eq_zpow_neg_valuation (j.2 p).ne_zero]
-        exact inv_mul_cancel₀ (zpow_ne_zero _ (Nat.cast_ne_zero.mpr p.prop.ne_zero))
+        have hp0 : ((p : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr p.prop.ne_zero
+        simp [r, k, -map_zpow, Padic.norm_eq_zpow_neg_valuation (j.2 p).ne_zero, zpow_ne_zero _ hp0]
       · exact mul_mem (inv_mem (diagonal_snd_apply_mem_of_ne hpℓ k))
           (hj p (by simp [hpℓ, hp]))
     exact ⟨r * q, by simpa [mul_assoc] using hq⟩

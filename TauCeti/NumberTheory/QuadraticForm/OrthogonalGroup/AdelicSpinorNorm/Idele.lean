@@ -135,9 +135,8 @@ theorem mk_snd_apply_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
   -- So `q` is positive and has even valuation at every prime: it is a square.
   have heven (p : Nat.Primes) : Even (padicValRat p q) := by
     have hmem : (((RatIdeleGroup.diagonal q * j).2 p : ℚ_[p]ˣ) :
-        ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ) ∈ unitSquareClasses ℚ_[p] := by
-      rw [← map_unitFiltration_zero_eq_unitSquareClasses]
-      exact Subgroup.mem_map_of_mem _ (he p)
+        ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ) ∈ unitSquareClasses ℚ_[p] :=
+      mk_mem_unitSquareClasses_of_mem_unitFiltration_zero (he p)
     rwa [← hloc p, mk_mem_unitSquareClasses_padic_iff,
       RatIdeleGroup.coe_diagonal_snd_apply, Padic.valuation_ratCast] at hmem
   obtain ⟨r, hr⟩ : IsSquare (q : ℚ) := by
@@ -178,9 +177,7 @@ private theorem mem_spinorIdeleSubgroup_of_forall_mem (T : Set Nat.Primes)
   by_cases hp : p ∈ T
   · rw [hsq p hp]
     exact one_mem _
-  · refine hT p hp ?_
-    rw [← map_unitFiltration_zero_eq_unitSquareClasses]
-    exact Subgroup.mem_map_of_mem _ (hunit p)
+  · exact hT p hp (mk_mem_unitSquareClasses_of_mem_unitFiltration_zero (hunit p))
 
 /-- **`ℚˣ J_U` has finite index.** If the spinor-norm images of the special orthogonal reference
 subgroups of `U` contain the unit square classes at almost every prime, then the subgroup of the

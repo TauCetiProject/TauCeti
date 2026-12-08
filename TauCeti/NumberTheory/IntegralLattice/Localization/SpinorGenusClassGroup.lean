@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Stabilizer
 public import TauCeti.NumberTheory.QuadraticForm.OrthogonalGroup.AdelicSpinorNorm.Idele
+import TauCeti.NumberTheory.LocalField.Squares
 
 /-!
 # The group of proper spinor genera of a lattice
@@ -116,11 +117,9 @@ theorem infinite_properSpinorGenusClassGroup (hL : finrank ℤ L ≤ 1) :
   -- At every prime `ℓ` choose a unit `u ℓ` of `ℤ_ℓ` which is not a square in `ℚ_ℓ`.
   have hu (ℓ : Nat.Primes) : ∃ u ∈ unitFiltration ℚ_[ℓ] 0,
       (u : ℚ_[ℓ]ˣ ⧸ Subgroup.square ℚ_[ℓ]ˣ) ≠ 1 := by
-    obtain ⟨c, hc⟩ :=
-      Subgroup.ne_bot_iff_exists_ne_one.mp (unitSquareClasses_ne_bot ℚ_[ℓ] two_ne_zero)
-    obtain ⟨x, hx, hxc⟩ := (map_unitFiltration_zero_eq_unitSquareClasses (K := ℚ_[ℓ])).ge c.prop
-    refine ⟨x, hx, ?_⟩
-    rwa [← QuotientGroup.mk'_apply, hxc, ne_eq, OneMemClass.coe_eq_one]
+    obtain ⟨x, hx, hsq⟩ := exists_mem_unitFiltration_not_isSquare (K := ℚ_[ℓ]) two_ne_zero
+    exact ⟨x, unitFiltration_antitone (Nat.zero_le _) hx,
+      fun h ↦ hsq (Subgroup.mem_square.mp ((QuotientGroup.eq_one_iff _).mp h))⟩
   choose u hu hu1 using hu
   -- The idele `e ℓ` is `u ℓ` at `ℓ` and `1` at every other place.
   let e (ℓ : Nat.Primes) : RatIdeleGroup := (1, RestrictedProduct.mulSingle _ ℓ (u ℓ))
