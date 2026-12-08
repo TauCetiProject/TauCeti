@@ -61,7 +61,9 @@ In the trivializations at a point, the coordinate expression of a bilinear fibre
 the coordinates of two fibre vectors is the coordinate of its value on them
 (`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂`); for a bilinear fibre map with
 values in a fixed space this is its value on the two fibre vectors
-(`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂_eq_apply`).
+(`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂_eq_apply`). Conversely, the
+Hom-bundle vector with coordinates `T` in these trivializations sends a fibre vector to the vector
+whose coordinates are `T` applied to its coordinates (`TauCeti.hom_trivializationAt_symm_apply`).
 
 Read in the trivializations of a fibrewise product bundle `E₂ ×ᵇ E₃`, a linear map into the
 product is the `prod` of the readings of its two components, at every point of both base sets
@@ -768,6 +770,22 @@ theorem Bundle.Trivialization.continuousLinearEquivAt_continuousLinearMap (e : T
     ContinuousLinearEquiv.arrowCongr_apply]
   rw [e.symmL_apply hx.1, Trivialization.continuousLinearEquivAt_symm_apply]
   simp [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 d hx.2]
+
+/-- Read in the preferred trivializations at `x₀`, the value at `v ∈ V x` of the Hom-bundle vector
+with coordinates `T` is `T` applied to the coordinates of `v`. -/
+theorem TauCeti.hom_trivializationAt_symm_apply {x₀ x : B}
+    (hV : x ∈ (trivializationAt F V x₀).baseSet) (hL : x ∈ (trivializationAt G L x₀).baseSet)
+    (T : F →L[𝕜] G) (v : V x) :
+    (trivializationAt G L x₀
+        ⟨x, (trivializationAt (F →L[𝕜] G) (fun x ↦ V x →L[𝕜] L x) x₀).symm x T v⟩).2 =
+      T (trivializationAt F V x₀ ⟨x, v⟩).2 := by
+  -- `T` is the reading of `(trivializationAt _ _ x₀).symm x T` in the trivializations at `x₀`.
+  have hT : (trivializationAt (F →L[𝕜] G) (fun x ↦ V x →L[𝕜] L x) x₀
+      ⟨x, (trivializationAt (F →L[𝕜] G) (fun x ↦ V x →L[𝕜] L x) x₀).symm x T⟩).2 = T := by
+    rw [Trivialization.apply_mk_symm _ (by exact ⟨hV, hL⟩)]
+  rw [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates_eq hV hL] at hT
+  conv_rhs => rw [← hT]
+  simp [hV]
 
 end HomFrame
 

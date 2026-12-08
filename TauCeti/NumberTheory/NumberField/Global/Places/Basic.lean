@@ -55,7 +55,8 @@ products over the places give absolute heights.
   has normalized absolute value `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.finprod_normalizedAbsValue_eq_one`: the product formula, as a single
   product over all places of `K`; `TauCeti.GlobalNumberFields.finprod_normAbs_eq_one` is its
-  degree-normalized form.
+  degree-normalized form, and `TauCeti.GlobalNumberFields.prod_rpow_mul_finprod_rpow_eq_one`
+  splits it into the infinite places and the finite places, with norms in the completions.
 * `TauCeti.GlobalNumberFields.finprod_eq_prod_sum_infinitePlace`: a product over the places
   that is supported on a finite set `S` of finite places and the infinite places is a finite
   product indexed by `S ⊕ InfinitePlace K`.
@@ -330,6 +331,24 @@ theorem finprod_normAbs_eq_one (hx : x ≠ 0) : ∏ᶠ v : Place K, normAbs v x 
     (Module.finrank_pos (R := ℚ) (M := K)).ne', finprod_pow (hasFiniteMulSupport_normAbs hx)]
   simp_rw [normAbs_pow_finrank]
   exact finprod_normalizedAbsValue_eq_one hx
+
+/-- **The product formula** for the degree-normalized absolute values, split into a finite product
+over the infinite places and a product over the finite places, with the finite factors written as
+norms in the completions `v.adicCompletion K`. -/
+theorem prod_rpow_mul_finprod_rpow_eq_one (hx : x ≠ 0) :
+    (∏ w : InfinitePlace K, w x ^ ((w.mult : ℝ) / Module.finrank ℚ K)) *
+      ∏ᶠ v : HeightOneSpectrum (𝓞 K),
+        ‖algebraMap K (v.adicCompletion K) x‖ ^ ((1 : ℝ) / Module.finrank ℚ K) = 1 := by
+  have h := finprod_normAbs_eq_one hx
+  rw [finprod_sum_type _ ((hasFiniteMulSupport_normAbs hx).comp_of_injective
+    Sum.inl_injective) (Set.toFinite _),
+    finprod_eq_prod_of_fintype (fun w : InfinitePlace K ↦ normAbs (.inr w) x)] at h
+  simp only [normAbs_inl, normAbs_inr] at h
+  rw [mul_comm]
+  refine Eq.trans ?_ h
+  congr 1
+  refine finprod_congr fun v ↦ ?_
+  rw [FinitePlace.norm_algebraMap_adicCompletion_eq_adicAbv]
 
 /-- A function on the places which is `1` at every finite place outside a finite set `S` has
 product over all places equal to its product over the places of `S` and the infinite places. -/

@@ -37,6 +37,8 @@ derivatives; the existence results for `W^{1,p}_loc` maps are corollaries.
   `Diffeomorph.hasWeakMFDerivOnGroupoid_diffeomorph_comp_iff`,
   `Diffeomorph.hasWeakMFDerivOnGroupoid_comp_diffeomorph_iff`: chain rule and diffeomorphism
   invariance.
+* `TauCeti.HasWeakMFDerivOnGroupoid.hasWeakFDerivOn_comp_sourceChart`: the weak chain rule for a
+  Euclidean-valued probe read in a single source chart.
 * `TauCeti.exists_hasWeakMFDerivOnGroupoid_iff_chartAt`: a map has a weak differential on an open
   set iff it is continuous there and its preferred-chart readings have weak Fréchet derivatives,
   including at sources with boundary.
@@ -180,7 +182,7 @@ theorem hasWeakMFDerivOnGroupoid_iff_of_subset_maximalAtlas [I.Boundaryless] [Co
       ((hc.isOpen_inter_preimage hs (ψ.open_source.inter ψ'.open_source)).mem_nhds
         ⟨(interior_subset hz).2.1, hxψ, (interior_subset hz).2.2⟩),
     (hasWeakFDerivOn_extend_comp (hB hψB) hψ' contMDiffOn_id isOpen_univ (h1.mono hWsub)
-      (φ'.continuousOn_extend_comp_symm ψ hc (hWsub.trans interior_subset))
+      ((hc.extend_comp_extend_symm φ' ψ).mono (hWsub.trans interior_subset))
       fun w hw ↦ ⟨(interior_subset hw).2.2.1, mem_univ _, (interior_subset hw).2.2.2⟩
       ).congr_ae_deriv ?_⟩
   filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with w _
@@ -289,7 +291,8 @@ theorem HasWeakMFDerivOnGroupoid.contMDiffOn_comp [IsManifold I ∞ M] [I.Bounda
         fun _ hx ↦ ⟨hx.1.1, hx.1.2, hx.2.2⟩),
     hasWeakFDerivOn_extend_comp (IsManifold.chart_mem_maximalAtlas y₀) hψ' (hf.of_le hn) ht
       ((hu.hasWeakFDerivOn_chart hφ (IsManifold.chart_mem_maximalAtlas y₀)).mono hWsub)
-      (φ.continuousOn_extend_comp_symm (chartAt H y₀) hu.continuousOn (hWsub.trans interior_subset))
+      ((hu.continuousOn.extend_comp_extend_symm φ (chartAt H y₀)).mono
+        (hWsub.trans interior_subset))
       fun w hw ↦ ⟨(interior_subset hw).2.2.1, hst (interior_subset hw).2.1,
         (interior_subset hw).2.2.2⟩⟩
 
@@ -539,6 +542,40 @@ end Existence
 end Transitions
 
 /-! ### Riemann surfaces without boundary -/
+
+section SourceChart
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] {G : StructureGroupoid ℂ}
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [I.Boundaryless] [IsManifold I ∞ M]
+
+/-- Read the weak chain rule for a Euclidean-valued test map in one source chart. -/
+theorem HasWeakMFDerivOnGroupoid.hasWeakFDerivOn_comp_sourceChart {u : X → M}
+    {du : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace I (u x)}
+    {s : Set X} (hu : HasWeakMFDerivOnGroupoid G 𝓘(ℝ, ℂ) I u du s) (hs : IsOpen s)
+    {q : OpenPartialHomeomorph X ℂ} (hq : q ∈ G.maximalAtlas X)
+    {Ω : Opens ℂ} (hΩq : (Ω : Set ℂ) ⊆ q.target) (hΩ : MapsTo q.symm Ω s)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {f : M → F} {n : ℕ∞ω} (hf : ContMDiff I 𝓘(ℝ, F) n f) (hn : 1 ≤ n) :
+    HasWeakFDerivOn volume Ω (f ∘ u ∘ q.symm) (fun z ↦
+      (mvfderiv I f (u (q.symm z))).comp (q.sourceChartTangentHom u du z)) := by
+  have hcomp := hu.contMDiffOn_comp hf.contMDiffOn hn hs isOpen_univ (mapsTo_univ _ _)
+  have h := hcomp.hasWeakFDerivOn_chart hq (IsManifold.chart_mem_maximalAtlas (0 : F))
+  rw [chartAt_self_eq] at h
+  have hsub : (Ω : Set ℂ) ⊆ interior ((q.extend 𝓘(ℝ, ℂ)).target ∩
+      (q.extend 𝓘(ℝ, ℂ)).symm ⁻¹' (s ∩ (f ∘ u) ⁻¹' (OpenPartialHomeomorph.refl F).source)) :=
+    Ω.isOpen.subset_interior_iff.2 fun z hz ↦ by simpa only [mfld_simps] using ⟨hΩq hz, hΩ hz⟩
+  have h' := h.mono hsub
+  convert h' using 1
+  · ext z
+    simp [mfld_simps]
+  · funext z
+    rw [chartTangentHom_refl_target]
+    simp only [mvfderiv, Function.comp_apply, OpenPartialHomeomorph.sourceChartTangentHom_def,
+      ContinuousLinearMap.comp_assoc]
+
+end SourceChart
 
 section BoundarylessSurface
 

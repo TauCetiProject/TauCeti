@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
@@ -175,7 +176,8 @@ variable {G P} in
 private noncomputable def liftAux (f : G →* P) :
     ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G) →ₜ* P :=
   ContinuousMonoidHom.comp
-    (ProfiniteGrp.continuousMulEquivLimittoFiniteQuotientFunctor (ProfiniteGrp.of P)).symm
+    (ProfiniteGrp.continuousMulEquivLimittoFiniteQuotientFunctor
+      (ProfiniteGrp.of P)).symm.toContinuousMonoidHom
     (liftToLimit f)
 
 variable {G P} in
@@ -394,22 +396,22 @@ whose coordinates at all members of `𝒩` are trivial. For the principal congru
 arithmetic group this is the congruence kernel. -/
 def familyKernel (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     Subgroup (ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G)) :=
-  ⨅ H ∈ 𝒩, (coordinateHom G H).ker
+  MonoidHom.kerOn (coordinateHom G) 𝒩
 
 variable {G}
 
 theorem mem_familyKernel_iff {𝒩 : Set (FiniteIndexNormalSubgroup G)}
     {x : ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G)} :
-    x ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, coordinateHom G H x = 1 := by
-  simp [familyKernel]
+    x ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, coordinateHom G H x = 1 :=
+  MonoidHom.mem_kerOn
 
 instance familyKernel_normal (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     (familyKernel G 𝒩).Normal :=
-  Subgroup.normal_iInf_normal fun _ ↦ Subgroup.normal_iInf_normal fun _ ↦ inferInstance
+  MonoidHom.kerOn_normal (coordinateHom G) 𝒩
 
 theorem isClosed_familyKernel (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     IsClosed (SetLike.coe (familyKernel G 𝒩)) := by
-  simp only [familyKernel, Subgroup.coe_iInf]
+  simp only [familyKernel, MonoidHom.kerOn_eq_iInf, Subgroup.coe_iInf]
   exact isClosed_iInter fun H ↦ isClosed_iInter fun _ ↦ isClosed_ker_coordinateHom G H
 
 /-- The canonical image of `g` lies in the family kernel exactly when `g` lies in every member of
@@ -417,14 +419,15 @@ the family. -/
 @[simp]
 theorem etaFn_mem_familyKernel_iff {𝒩 : Set (FiniteIndexNormalSubgroup G)} {g : G} :
     ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G) g ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, g ∈ H := by
-  simp only [familyKernel, Subgroup.mem_iInf, etaFn_mem_ker_coordinateHom_iff]
+  simp only [familyKernel, MonoidHom.kerOn_eq_iInf, Subgroup.mem_iInf,
+    etaFn_mem_ker_coordinateHom_iff]
 
 /-- The family kernel is the intersection of the closures in the profinite completion of the
 canonical images of the members of the family. -/
 theorem familyKernel_eq_iInf_topologicalClosure (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     familyKernel G 𝒩 = ⨅ H ∈ 𝒩, (H.toSubgroup.map
       (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom).topologicalClosure := by
-  unfold familyKernel
+  rw [familyKernel, MonoidHom.kerOn_eq_iInf]
   exact iInf_congr fun H ↦ iInf_congr fun _ ↦ (topologicalClosure_map_eta G H).symm
 
 /-- Passing to a cofinal family can only shrink the family kernel: if every member of `𝒩`

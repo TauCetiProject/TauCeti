@@ -174,7 +174,7 @@ theorem fluxForm_cylinderShearDiffeotopy_cylinderAreaForm :
           SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × AddCircle p) ℝ 1).val y v = g y.1 * (v 0).1 := by
       refine (SmoothForm.mpullback_fst_apply _ y v).trans ?_
       rw [SmoothForm.coe_funSMulₗ]
-      simp only [ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+      simp only [FunLike.coe_smul, Pi.smul_apply,
         SmoothForm.realLineCoordForm_apply]
       -- The identification of the tangent space of the product with the product of the tangent
       -- spaces is the identity of `ℝ × ℝ`, and scalar multiplication on `ℝ` is multiplication.
@@ -333,14 +333,9 @@ theorem final_cylinderShearDiffeotopy_notMem_compactHamiltonianGroup (g : C^∞�
       SmoothForm.diffeomorphStabilizer (cylinderAreaClosedForm p).val := by
     rw [coe_cylinderAreaClosedForm]
     exact timeSlice_cylinderShearDiffeotopy_mem_diffeomorphStabilizer p g
-  have hker := compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux
-    (cylinderAreaClosedForm p) (x := ⟨_, SmoothForm.final_mem_compactIsotopyStabilizer hK hΦK hΦ⟩)
-    (Subgroup.mem_subgroupOf.2 h)
-  rw [MonoidHom.mem_ker, compactEndpointFlux_apply _ hK hΦK hΦ rfl
-      (fluxForm_cylinderShearDiffeotopy_mem_compactlySupportedForms p g hgc),
-    ofAdd_eq_one, QuotientAddGroup.eq_zero_iff, compactFluxGroup_cylinderAreaClosedForm_eq_bot,
-    AddSubgroup.mem_bot, compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc] at hker
-  exact hg hker
+  exact hg ((compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc).1
+    (Diffeotopy.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup
+      ((coe_cylinderAreaClosedForm p).symm ▸ cylinderAreaForm_mem_exactForms p) hK hΦK hΦ h _ _))
 
 end Hamiltonian
 

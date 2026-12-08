@@ -39,6 +39,11 @@ sequences and pairings `μ₁₃ : M₁ ⊗ N₃ ⟶ P` and `μ₃₁ : M₃ ⊗
 pairing `μ : M₂ ⊗ N₂ ⟶ P`, the Leibniz rule applied to lifts of two
 cocycles to `M₂` and `N₂` gives `δ x ⌣ y = (-1)^(p + 1) • x ⌣ δ y`
 (`TauCeti.ChainComplex.cup_δ_eq_zsmul`).
+When moreover the pairings take values in a third short exact sequence
+`0 ⟶ P₁ ⟶ P₂ ⟶ P₃ ⟶ 0`, with `μ : M₂ ⊗ N₂ ⟶ P₂` inducing a pairing `μ₃₃ : M₃ ⊗ N₃ ⟶ P₃` and
+mapping `M₁ ⊗ N₂` and `M₂ ⊗ N₁` into `P₁`, the connecting morphism is a derivation of the cup
+product, `δ (x ⌣ y) = δ x ⌣ y + (-1)ᵖ • x ⌣ δ y` (`TauCeti.ChainComplex.δ_cup`), an instance of the
+same rule for products of cochains (`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`).
 
 ## Main definitions and results
 
@@ -58,6 +63,8 @@ cocycles to `M₂` and `N₂` gives `δ x ⌣ y = (-1)^(p + 1) • x ⌣ δ y`
   factor, or of the product, is changing the pairing.
 * `TauCeti.ChainComplex.cup_δ_eq_zsmul`: the cup product of a connecting morphism with a
   class, `δ x ⌣ y = (-1)^(p + 1) • x ⌣ δ y`.
+* `TauCeti.ChainComplex.δ_cup`: the connecting morphism is a derivation of the cup product,
+  `δ (x ⌣ y) = δ x ⌣ y + (-1)ᵖ • x ⌣ δ y`.
 
 ## References
 
@@ -173,6 +180,34 @@ private lemma d_cupCochainHom (p q n : ℕ) (h : p + q = n) (φ : (A.linearYoned
   simp only [cupCochainHom, linearYonedaObj_d_apply]
   exact d_comp_cupCochain D μ p q n h φ ψ
 
+/-- Changing the coefficients of a product of cochains along `g : P ⟶ P'` is cupping along the
+pairing `μ ≫ g`. -/
+private lemma linearYonedaObjMap_cupCochainHom {P' : C} (g : P ⟶ P') (p q n : ℕ) (h : p + q = n)
+    (φ : (A.linearYonedaObj k M).X p) (ψ : (B.linearYonedaObj k N).X q) :
+    ((E.linearYonedaObjMap k g).f n).hom (cupCochainHom k D μ p q n h φ ψ) =
+      cupCochainHom k D (μ ≫ g) p q n h φ ψ :=
+  (E.linearYonedaObjMap_f_hom_apply k g n _).trans (cupCochain_comp D μ g p q n h φ ψ)
+
+/-- Changing the coefficients of the first factor along `f : M ⟶ M'` and cupping along
+`μ' : M' ⊗ N ⟶ P` is cupping along the pairing `(f ▷ N) ≫ μ'`, on cochains. -/
+private lemma cupCochainHom_linearYonedaObjMap_left {M' : C} (f : M ⟶ M') (μ' : M' ⊗ N ⟶ P)
+    (p q n : ℕ) (h : p + q = n) (φ : (A.linearYonedaObj k M).X p)
+    (ψ : (B.linearYonedaObj k N).X q) :
+    cupCochainHom k D μ' p q n h (((A.linearYonedaObjMap k f).f p).hom φ) ψ =
+      cupCochainHom k D ((f ▷ N) ≫ μ') p q n h φ ψ :=
+  (congrArg (cupCochain k D μ' p q n h · ψ) (A.linearYonedaObjMap_f_hom_apply k f p φ)).trans
+    (cupCochain_whiskerRight_comp D f μ' p q n h φ ψ).symm
+
+/-- Changing the coefficients of the second factor along `f : N ⟶ N'` and cupping along
+`μ' : M ⊗ N' ⟶ P` is cupping along the pairing `(M ◁ f) ≫ μ'`, on cochains. -/
+private lemma cupCochainHom_linearYonedaObjMap_right {N' : C} (f : N ⟶ N') (μ' : M ⊗ N' ⟶ P)
+    (p q n : ℕ) (h : p + q = n) (φ : (A.linearYonedaObj k M).X p)
+    (ψ : (B.linearYonedaObj k N).X q) :
+    cupCochainHom k D μ' p q n h φ (((B.linearYonedaObjMap k f).f q).hom ψ) =
+      cupCochainHom k D ((M ◁ f) ≫ μ') p q n h φ ψ :=
+  (congrArg (cupCochain k D μ' p q n h φ) (B.linearYonedaObjMap_f_hom_apply k f q ψ)).trans
+    (cupCochain_whiskerLeft_comp D f μ' p q n h φ ψ).symm
+
 variable (k) in
 /-- **The cup product of cocycles**: the cup product `TauCeti.ChainComplex.cupCochain` of the
 underlying cochains, which is a cocycle by the Leibniz rule
@@ -182,8 +217,9 @@ def cupCycles (p q n : ℕ) (h : p + q = n) :
       (E.linearYonedaObj k P).cycles n :=
   TauCeti.CochainComplex.moduleCatCyclesMap₂ (cupCochainHom k D μ) (d_cupCochainHom D μ) p q n h
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- On underlying cochains, the cup product of cocycles is the cup product of cochains. -/
-@[simp]
 lemma iCycles_cupCycles (p q n : ℕ) (h : p + q = n) (a : (A.linearYonedaObj k M).cycles p)
     (b : (B.linearYonedaObj k N).cycles q) :
     (E.linearYonedaObj k P).iCycles n (cupCycles k D μ p q n h a b) =
@@ -352,8 +388,6 @@ theorem cup_δ_eq_zsmul (hμ₁₃ : (S.f ▷ S'.X₂) ≫ μ = (S.X₁ ◁ S'.g
       ← cupCochain_whiskerRight_comp D S.g μ₃₁ _ _ _ h₂ φ iβ, ← hμ₁₃, ← hμ₃₁,
       cupCochain_whiskerLeft_comp D S'.f μ _ _ _ h₂ φ iβ,
       cupCochain_whiskerRight_comp D S.f μ _ _ _ h₁ iα ψ]
-    -- The two sides differ only in the proofs of the degree equations.
-    rfl
   -- So the classes satisfy `[α ⌣ b] + (-1)ᵖ [a ⌣ β] = 0`.
   have hkey := congrArg ((E.linearYonedaObj k P).homologyπ (p + q + 1)) key
   rw [map_add, map_zsmul, linearYonedaObj_homologyπ_toCycles_apply (p + q) (p + q + 1)
@@ -362,5 +396,61 @@ theorem cup_δ_eq_zsmul (hμ₁₃ : (S.f ▷ S'.X₂) ≫ μ = (S.X₁ ◁ S'.g
     mul_neg_one, neg_smul]
 
 end Connecting
+
+section Leibniz
+
+variable [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C] {A B E : ChainComplex C ℕ}
+  [A.HasTensor B] [∀ i, Projective (A.X i)] [∀ i, Projective (B.X i)] [∀ i, Projective (E.X i)]
+  {k : Type*} [CommRing k] [Linear k C] [MonoidalLinear k C]
+  (D : E ⟶ HomologicalComplex.tensorObj A B) {S S' S'' : ShortComplex C} (hS : S.ShortExact)
+  (hS' : S'.ShortExact) (hS'' : S''.ShortExact) (μ : S.X₂ ⊗ S'.X₂ ⟶ S''.X₂)
+  (μ₃₃ : S.X₃ ⊗ S'.X₃ ⟶ S''.X₃) (μ₁₃ : S.X₁ ⊗ S'.X₃ ⟶ S''.X₁) (μ₃₁ : S.X₃ ⊗ S'.X₁ ⟶ S''.X₁)
+
+/-- **The connecting morphism is a derivation of the cup product.** Let
+`0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, `0 ⟶ N₁ ⟶ N₂ ⟶ N₃ ⟶ 0` and `0 ⟶ P₁ ⟶ P₂ ⟶ P₃ ⟶ 0` be short exact
+sequences of coefficients, with connecting morphisms `δ` on the cohomology of `Hom(A, -)`,
+`Hom(B, -)` and `Hom(E, -)`, whose terms are projective. Let `μ : M₂ ⊗ N₂ ⟶ P₂` be a pairing which
+induces `μ₃₃ : M₃ ⊗ N₃ ⟶ P₃` on the quotients, and whose restrictions to `M₁ ⊗ N₂` and `M₂ ⊗ N₁`
+factor through `μ₁₃ : M₁ ⊗ N₃ ⟶ P₁` and `μ₃₁ : M₃ ⊗ N₁ ⟶ P₁` followed by `P₁ ⟶ P₂`. Then for
+`x ∈ Hᵖ(Hom(A, M₃))` and `y ∈ H^q(Hom(B, N₃))`,
+
+`δ (x ⌣ y) = δ x ⌣ y + (-1)ᵖ • x ⌣ δ y`   in `H^(p + q + 1)(Hom(E, P₁))`,
+
+the cup products being taken along `D` with the pairings `μ₃₃`, `μ₁₃` and `μ₃₁`. -/
+theorem δ_cup (hμ₃₃ : μ ≫ S''.g = (S.g ⊗ₘ S'.g) ≫ μ₃₃)
+    (hμ₁₃ : (S.f ▷ S'.X₂) ≫ μ = (S.X₁ ◁ S'.g) ≫ μ₁₃ ≫ S''.f)
+    (hμ₃₁ : (S.X₂ ◁ S'.f) ≫ μ = (S.g ▷ S'.X₁) ≫ μ₃₁ ≫ S''.f) (p q n : ℕ) (h : p + q = n)
+    (x : (A.linearYonedaObj k S.X₃).homology p) (y : (B.linearYonedaObj k S'.X₃).homology q) :
+    (E.shortExact_map_linearYonedaObjFunctor k hS'').δ n (n + 1) rfl (cup k D μ₃₃ p q n h x y) =
+      cup k D μ₁₃ (p + 1) q (n + 1) (by omega)
+          ((A.shortExact_map_linearYonedaObjFunctor k hS).δ p (p + 1) rfl x) y +
+        ((-1 : ℤ) ^ p) • cup k D μ₃₁ p (q + 1) (n + 1) (by omega) x
+          ((B.shortExact_map_linearYonedaObjFunctor k hS').δ q (q + 1) rfl y) :=
+  TauCeti.CochainComplex.δ_moduleCatHomologyMap₂ (A.shortExact_map_linearYonedaObjFunctor k hS)
+    (B.shortExact_map_linearYonedaObjFunctor k hS') (E.shortExact_map_linearYonedaObjFunctor k hS'')
+    (cupCochainHom k D μ) (d_cupCochainHom D μ) (cupCochainHom k D μ₃₃) (d_cupCochainHom D μ₃₃)
+    (cupCochainHom k D μ₁₃) (d_cupCochainHom D μ₁₃) (cupCochainHom k D μ₃₁)
+    (d_cupCochainHom D μ₃₁)
+    -- Each compatibility is a change of pairing. The three goals are stated through the terms of
+    -- `S.map (A.linearYonedaObjFunctor k)`, which are the cochain modules of `Hom(A, -)` only after
+    -- unfolding the functor; `rw` and `simp` cannot see through this (the rewrite motive is not
+    -- type correct, and `ChainComplex.linearYonedaObjFunctor_obj` is not a `dsimp` lemma), so the
+    -- change-of-coefficient lemmas are composed as terms.
+    (fun p q n h φ ψ ↦ (linearYonedaObjMap_cupCochainHom D μ S''.g p q n h φ ψ).trans <|
+      (congrArg (cupCochainHom k D · p q n h φ ψ)
+        (by rw [hμ₃₃, tensorHom_def', Category.assoc])).trans
+        ((cupCochainHom_linearYonedaObjMap_left D S.g μ₃₃ p q n h φ _).trans
+          (cupCochainHom_linearYonedaObjMap_right D S'.g _ p q n h φ ψ)).symm)
+    (fun p q n h φ ψ ↦ (cupCochainHom_linearYonedaObjMap_left D S.f μ p q n h φ ψ).trans <|
+      (congrArg (cupCochainHom k D · p q n h φ ψ) hμ₁₃).trans
+        ((linearYonedaObjMap_cupCochainHom D μ₁₃ S''.f p q n h φ _).trans
+          (cupCochainHom_linearYonedaObjMap_right D S'.g _ p q n h φ ψ)).symm)
+    (fun p q n h φ ψ ↦ (cupCochainHom_linearYonedaObjMap_right D S'.f μ p q n h φ ψ).trans <|
+      (congrArg (cupCochainHom k D · p q n h φ ψ) hμ₃₁).trans
+        ((linearYonedaObjMap_cupCochainHom D μ₃₁ S''.f p q n h _ ψ).trans
+          (cupCochainHom_linearYonedaObjMap_left D S.g _ p q n h φ ψ)).symm)
+    p q n h x y
+
+end Leibniz
 
 end TauCeti.ChainComplex

@@ -166,7 +166,7 @@ theorem shearDiffeomorph_mk (a : ℝ) (v : Fin 3 → ℝ) (hv : v ≠ 0) :
       mk ℝ (shearFinThree a v) ((shearFinThree a).map_ne_zero_iff.2 hv) := by
   unfold shearDiffeomorph
   rw [coe_mapDiffeomorph, map_mk]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
 
 /-- The inverse of the projective shear sends `[u]` to `[σₐ⁻¹ u]`. -/
 @[simp]
@@ -175,7 +175,7 @@ theorem shearDiffeomorph_symm_mk (a : ℝ) (u : Fin 3 → ℝ) (hu : u ≠ 0) :
       mk ℝ ((shearFinThree a).symm u) ((shearFinThree a).symm.map_ne_zero_iff.2 hu) := by
   unfold shearDiffeomorph
   rw [mapDiffeomorph_symm, coe_mapDiffeomorph, map_mk]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
 
 /-- The shears fix `[e₀]`. -/
 private theorem shearDiffeomorph_mk_single_zero (a : ℝ) :

@@ -1,0 +1,188 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
+import TauCeti.Probability.Distributions.Gaussian.Integrable
+import TauCeti.Probability.Distributions.Gaussian.Stein.Bounds
+import TauCeti.Probability.Distributions.Gaussian.Stein.Derivative
+import TauCeti.Probability.Distributions.Gaussian.Stein.SecondDerivative
+
+/-!
+# The Wasserstein distance to the standard normal law through the Stein class
+
+Let `γ = gaussianReal 0 1`. The *Stein class* `TauCeti.Probability.steinClass` is the set of
+differentiable `f : ℝ → ℝ` with `|f| ≤ 1`, `|f′| ≤ √(2/π)` and `f′` `2`-Lipschitz. By the bounds
+on the Stein solution, it contains the solution `f_h` of the Stein equation
+`f′(w) - w f(w) = h(w) - ∫ h dγ` for every `1`-Lipschitz `h`.
+
+Integrating the Stein equation against a law `μ` turns `∫ h dμ - ∫ h dγ` into the integral of the
+Stein operator `f ↦ f′(x) - x f(x)` applied to `f_h`. Combined with the Kantorovich–Rubinstein
+duality, this bounds the `1`-Wasserstein distance from `μ` to `γ` by the supremum, over the Stein
+class, of `|∫ (f′(x) - x f(x)) dμ(x)|`. This is the form in which Stein's method bounds the
+distance to the normal law: a normal approximation theorem in `W₁` only has to control the
+Stein operator, uniformly over a class of functions with explicit bounds.
+
+The bound needs no moment hypothesis on `μ`. If `μ` has no finite first moment, the supremum is
+infinite: the truncations `x ↦ min |x| n` are `1`-Lipschitz and bounded, so their integrals
+against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ = ∞`.
+
+## Main definitions
+
+* `TauCeti.Probability.steinClass`: differentiable `f` with `|f| ≤ 1`, `|f′| ≤ √(2/π)` and
+  `f′` `2`-Lipschitz.
+
+## Main results
+
+* `TauCeti.Probability.steinSolution_mem_steinClass`: the Stein solution of a `1`-Lipschitz test
+  function lies in the Stein class.
+* `TauCeti.Probability.integral_stein_steinSolution`: for continuous `h` integrable against `γ`
+  and against a probability measure `μ`, `∫ (f_h′(x) - x f_h(x)) dμ(x) = ∫ h dμ - ∫ h dγ`.
+* `TauCeti.Probability.iSup_steinClass_eq_top_of_not_hasFiniteMoment`: without a finite first
+  moment, the supremum of the Stein operator over the Stein class is infinite.
+* `TauCeti.Probability.wassersteinEDist_le_iSup_steinClass`: for every probability measure `μ`
+  on `ℝ`, `W₁(μ, γ) ≤ ⨆ f ∈ steinClass, |∫ (f′(x) - x f(x)) dμ(x)|`.
+
+## Implementation notes
+
+The class here bounds `f` by `1` and asks `f′` to be `2`-Lipschitz, where Ross bounds `f` and
+`f''` by `2`: the bound `|f_h| ≤ ‖h′‖` is Daly's sharper one, and a `2`-Lipschitz derivative
+is what the Taylor expansions of Stein's method use, with no second derivative needed.
+
+## References
+
+* N. Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210–293,
+  Theorem 3.1.
+* F. Daly, *Upper bounds for Stein-type operators*, Electronic Journal of Probability 13 (2008),
+  566–587, (1.6) and Theorem 1.1.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Real
+open scoped NNReal ENNReal
+
+namespace TauCeti.Probability
+
+/-- The **Stein class** of the standard normal law: the differentiable `f : ℝ → ℝ` with
+`|f| ≤ 1`, `|f′| ≤ √(2/π)` and `f′` `2`-Lipschitz. It contains the Stein solution of every
+`1`-Lipschitz test function. -/
+def steinClass : Set (ℝ → ℝ) :=
+  {f | Differentiable ℝ f ∧ (∀ x, |f x| ≤ 1) ∧ (∀ x, |deriv f x| ≤ √(2 / π)) ∧
+    LipschitzWith 2 (deriv f)}
+
+@[simp]
+theorem mem_steinClass {f : ℝ → ℝ} :
+    f ∈ steinClass ↔ Differentiable ℝ f ∧ (∀ x, |f x| ≤ 1) ∧
+      (∀ x, |deriv f x| ≤ √(2 / π)) ∧ LipschitzWith 2 (deriv f) := by
+  rw [steinClass]
+  exact Iff.rfl
+
+/-- The Stein solution of a `1`-Lipschitz test function lies in the Stein class. See Ross,
+Lemma 2.5, and Daly, (1.6) and Theorem 1.1. -/
+theorem steinSolution_mem_steinClass {h : ℝ → ℝ} (hh : LipschitzWith 1 h) :
+    steinSolution h ∈ steinClass := by
+  refine mem_steinClass.2 ⟨differentiable_steinSolution
+    (IsGaussian.integrable_of_lipschitzWith hh) hh.continuous, fun w => ?_, fun w => ?_, ?_⟩
+  · simpa using abs_steinSolution_le hh w
+  · simpa using abs_deriv_steinSolution_le hh w
+  · simpa using lipschitzWith_deriv_steinSolution hh
+
+/-- **The integrated Stein equation.** For a continuous `h` integrable against both the standard
+normal law and a probability measure `μ`, the Stein operator applied to the Stein solution `f_h`
+integrates against `μ` to `∫ h dμ - ∫ h dγ`. -/
+theorem integral_stein_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
+    (hc : Continuous h) {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : Integrable h μ) :
+    ∫ x, (deriv (steinSolution h) x - x * steinSolution h x) ∂μ =
+      ∫ x, h x ∂μ - ∫ x, h x ∂gaussianReal 0 1 := by
+  have hstein (x : ℝ) : deriv (steinSolution h) x - x * steinSolution h x =
+      h x - ∫ y, h y ∂gaussianReal 0 1 := by
+    rw [deriv_steinSolution hh hc.continuousAt]
+    ring
+  simp [hstein, integral_sub hμ (integrable_const _)]
+
+/-- For a `1`-Lipschitz `h` integrable against a probability measure `μ`, the Stein solution `f_h`
+bounds `∫ h dμ - ∫ h dγ` by the supremum of the Stein operator over the Stein class. -/
+private theorem ofReal_integral_sub_integral_le_iSup_steinClass {h : ℝ → ℝ}
+    (hh : LipschitzWith 1 h) {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : Integrable h μ) :
+    ENNReal.ofReal (∫ x, h x ∂μ - ∫ x, h x ∂gaussianReal 0 1) ≤
+      ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ := by
+  rw [← integral_stein_steinSolution (IsGaussian.integrable_of_lipschitzWith hh) hh.continuous hμ]
+  exact (ofReal_le_eNorm _).trans <|
+    le_iSup₂ (f := fun f _ => ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ) (steinSolution h)
+      (steinSolution_mem_steinClass hh)
+
+/-- The truncation `x ↦ min ‖x‖ n` of the norm bounds the integral of `‖x‖ₑ ⊓ n` against a
+probability measure by the supremum of the Stein operator over the Stein class, up to the
+constant `∫ |x| dγ`. -/
+private theorem lintegral_enorm_inf_natCast_le_iSup_steinClass (μ : Measure ℝ)
+    [IsProbabilityMeasure μ] (n : ℕ) :
+    ∫⁻ x, ‖x‖ₑ ⊓ n ∂μ ≤ (⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ) +
+      ENNReal.ofReal (∫ x, ‖x‖ ∂gaussianReal 0 1) := by
+  have hg : LipschitzWith 1 fun x : ℝ => min ‖x‖ (n : ℝ) := lipschitzWith_one_norm.min_const n
+  set g : ℝ → ℝ := fun x => min ‖x‖ (n : ℝ)
+  have hg0 (x : ℝ) : 0 ≤ g x := le_min (norm_nonneg x) n.cast_nonneg
+  have hgμ : Integrable g μ := Integrable.of_bound hg.continuous.aestronglyMeasurable n
+    (.of_forall fun x => by rw [Real.norm_of_nonneg (hg0 x)]; exact min_le_right _ _)
+  have hgγ : Integrable g (gaussianReal 0 1) := IsGaussian.integrable_of_lipschitzWith hg
+  have hnorm : Integrable (fun x : ℝ => ‖x‖) (gaussianReal 0 1) :=
+    IsGaussian.integrable_of_lipschitzWith lipschitzWith_one_norm
+  calc ∫⁻ x, ‖x‖ₑ ⊓ n ∂μ = ENNReal.ofReal (∫ x, g x ∂μ) := by
+        rw [ofReal_integral_eq_lintegral_ofReal hgμ (.of_forall hg0)]
+        refine lintegral_congr fun x => ?_
+        simp [g, Real.eNorm_eq_ofReal_abs]
+    _ = ENNReal.ofReal ((∫ x, g x ∂μ - ∫ x, g x ∂gaussianReal 0 1) +
+          ∫ x, g x ∂gaussianReal 0 1) := by rw [sub_add_cancel]
+    _ ≤ ENNReal.ofReal (∫ x, g x ∂μ - ∫ x, g x ∂gaussianReal 0 1) +
+          ENNReal.ofReal (∫ x, g x ∂gaussianReal 0 1) := ENNReal.ofReal_add_le
+    _ ≤ _ := by
+      gcongr
+      · exact ofReal_integral_sub_integral_le_iSup_steinClass hg hgμ
+      · exact fun x => min_le_left _ _
+
+/-- **Without a finite first moment, the Stein operator is unbounded on the Stein class.** If a
+probability measure `μ` on `ℝ` has no finite first moment, then the supremum of
+`|∫ (f′(x) - x f(x)) dμ(x)|` over the Stein class is infinite. -/
+theorem iSup_steinClass_eq_top_of_not_hasFiniteMoment {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : ¬HasFiniteMoment 1 μ) :
+    ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ = ∞ := by
+  by_contra hS
+  refine hμ (hasFiniteMoment_iff_memLp_id.2 (memLp_one_iff_integrable.2
+    ⟨aestronglyMeasurable_id, ?_⟩))
+  -- the truncations `‖x‖ₑ ⊓ n` increase to `‖x‖ₑ`, so monotone convergence bounds `∫⁻ ‖x‖ₑ dμ`
+  have hsup (x : ℝ) : ⨆ n : ℕ, ‖x‖ₑ ⊓ (n : ℝ≥0∞) = ‖x‖ₑ := by
+    rw [← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
+  have hmono : Monotone fun (n : ℕ) (x : ℝ) => ‖x‖ₑ ⊓ (n : ℝ≥0∞) :=
+    fun m n hmn x => inf_le_inf_left _ (Nat.cast_le.2 hmn)
+  have hlint : ∫⁻ x, ‖x‖ₑ ∂μ = ⨆ n : ℕ, ∫⁻ x, ‖x‖ₑ ⊓ n ∂μ := by
+    refine (lintegral_congr fun x => (hsup x).symm).trans ?_
+    exact lintegral_iSup (fun n => measurable_eNorm.inf measurable_const) hmono
+  rw [hasFiniteIntegral_def]
+  simp only [id_eq, hlint]
+  exact lt_of_le_of_lt (iSup_le (lintegral_enorm_inf_natCast_le_iSup_steinClass μ))
+    (ENNReal.add_lt_top.2 ⟨lt_top_iff_ne_top.2 hS, ENNReal.ofReal_lt_top⟩)
+
+/-- **The Wasserstein distance to the standard normal law through the Stein class.** For every
+probability measure `μ` on `ℝ`, `W₁(μ, γ)` is at most the supremum over the Stein class of
+`|∫ (f′(x) - x f(x)) dμ(x)|`. No moment hypothesis is needed: without a finite first moment the
+right side is infinite. A variant of Ross, Theorem 3.1: the class here bounds `f` by `1` and asks
+`f′` to be `2`-Lipschitz, where Ross bounds `f` and `f''` by `2`, so neither class contains the
+other. -/
+theorem wassersteinEDist_le_iSup_steinClass (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    wassersteinEDist 1 μ (gaussianReal 0 1) ≤
+      ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ := by
+  by_cases hμ : HasFiniteMoment 1 μ
+  · rw [wassersteinEDist_one_eq_iSup hμ
+      (hasFiniteMoment_iff_memLp_id.2 (memLp_id_gaussianReal' 1 ENNReal.one_ne_top))]
+    exact iSup₂_le fun h hh =>
+      ofReal_integral_sub_integral_le_iSup_steinClass hh (hμ.integrable_of_lipschitzWith hh)
+  · rw [iSup_steinClass_eq_top_of_not_hasFiniteMoment hμ]
+    exact le_top
+
+end TauCeti.Probability

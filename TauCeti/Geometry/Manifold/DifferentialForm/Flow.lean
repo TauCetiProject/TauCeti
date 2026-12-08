@@ -294,7 +294,7 @@ theorem mpullback_eq_of_forall_mlieDerivForm_eq_zero {ψ : ℝ → M → M}
   have hderiv (u : ℝ) :
       HasDerivAt (F := E [⋀^Fin k]→L[ℝ] F) (fun u ↦ mpullback I I (ψ u) α x) 0 u := by
     have h := hd u x
-    rwa [hV u, mpullback_zero] at h
+    rwa [hV u, _root_.map_zero] at h
   exact is_const_of_deriv_eq_zero (fun u ↦ (hderiv u).differentiableAt)
     (fun u ↦ (hderiv u).deriv) s t
 
@@ -469,7 +469,7 @@ theorem mpullback_flowOf_apply_of_interior_mextDeriv_eq_zero {α : SmoothForm I 
     refine ContinuousAlternatingMap.ext fun v ↦ ?_
     obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
     have h0 := congrArg (fun β : RoughForm I M F 1 ↦ β y ![w]) hZα
-    simp only [RoughForm.interior_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at h0
+    simp only [RoughForm.interior_apply, Pi.zero_apply, FunLike.coe_zero] at h0
     rw [mlieDerivForm_apply_eq_mextDeriv_add hαZ (α.mdifferentiable y)
       (hZ.mdifferentiable one_ne_zero y), h0]
     simp [mvfderiv_const]

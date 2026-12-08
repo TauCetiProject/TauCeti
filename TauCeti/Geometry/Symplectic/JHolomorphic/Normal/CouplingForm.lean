@@ -53,7 +53,9 @@ are specializations of the general minimal coupling form results.
   nondegenerate at `(z, w)` exactly when `ω + (|w|² / 2) dA` is nondegenerate at `z`. For a flat
   connection, `dA = 0`, this is nondegeneracy of `ω`, on the whole normal line.
 * **Regularity.** `ω_N` is `C^n` where `ω` is `C^n` and `A` is `C^(n+1)`
-  (`TauCeti.contDiffAt_normalCouplingForm`, `TauCeti.contDiff_normalCouplingForm`).
+  (`TauCeti.contDiffAt_normalCouplingForm`, `TauCeti.contDiff_normalCouplingForm`), and it is
+  continuous on the disk bundles over a set where `ω` is continuous and `A` is `C¹`
+  (`TauCeti.continuousOn_normalCouplingForm`).
 * **Closedness.** `ω_N` is closed where `ω` is (`TauCeti.extDeriv_normalCouplingForm_eq_zero`),
   being the sum of a pullback of `ω` and an exact form.
 * **Taming.** If `ω` tames the complex structure of the curve and the almost complex structure
@@ -129,7 +131,7 @@ theorem normalCouplingPrimitive_apply (A : E → E [⋀^Fin 1]→L[ℝ] ℝ) (z 
     normalCouplingPrimitive A (z, w) (fun _ ↦ (v, n)) =
       (conj w * (n + I * A z (fun _ ↦ v) * w)).im / 2 := by
   rw [normalCouplingPrimitive_eq_smul_cutoffPhaseForm, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, cutoffPhaseForm_id_apply_eq_im, covariantDeriv_apply,
+    _root_.smul_apply, cutoffPhaseForm_id_apply_eq_im, covariantDeriv_apply,
     fderiv_snd]
   simp only [compContinuousLinearMap_apply, Function.comp_def, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_snd', smul_eq_mul, Complex.real_smul]
@@ -277,6 +279,14 @@ theorem contDiff_normalCouplingForm {n : WithTop ℕ∞} (hω : ContDiff ℝ n �
   contDiff_iff_contDiffAt.2 fun p ↦
     contDiffAt_normalCouplingForm hω.contDiffAt hA.contDiffAt p.2
 
+/-- The coupling form of a two-form continuous on a set `B` of base points and a connection form
+that is `C¹` at the points of `B` is continuous on `B ×ˢ s` for every set `s` of fibre points. -/
+theorem continuousOn_normalCouplingForm {B : Set E} (hω : ContinuousOn ω B)
+    (hA : ∀ z ∈ B, ContDiffAt ℝ 1 A z) (s : Set ℂ) :
+    ContinuousOn (normalCouplingForm ω A) (B ×ˢ s) := by
+  rw [normalCouplingForm_eq_minimalCouplingForm]
+  exact continuousOn_minimalCouplingForm hω (fun z hz ↦ contDiffAt_normalConnectionForm (hA z hz)) s
+
 /-- **The coupling form on a pair of vectors.** Where `A` is differentiable,
 
 `ω_N((v, n), (v', n')) = ω(v, v') + Im (conj (∇_u w) ∇_{u'} w) + (|w|² / 2) dA(v, v')`,
@@ -401,7 +411,7 @@ theorem exists_forall_div_two_mul_norm_sq_le_normalCouplingForm
   refine ⟨K₀, fun K hK z hz w hw u ↦ ?_⟩
   have h := hK₀ K hK z hz w hw u
   rw [normalCouplingForm_apply, Matrix.comp_vec2, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   simpa [hσ] using h
 
 end TauCeti

@@ -26,10 +26,15 @@ Euclidean domains.
 * `Module.Basis.euclideanEquivL`: the coordinates in a finite basis, as a continuous linear
   equivalence with Euclidean space.
 * `Module.Basis.fderiv_comp_euclideanEquivL_symm_single`: derivatives in Euclidean coordinates
-  along standard basis vectors are directional derivatives along the given basis.
+  along standard basis vectors are directional derivatives along the given basis; so are
+  derivatives in the coordinates `Module.Basis.equivFunL` with values in `ι → 𝕜`, over any
+  complete nontrivially normed field (`Module.Basis.fderiv_comp_equivFunL_symm_single`).
 * `Module.Basis.measurePreserving_euclideanEquivL` and
   `Module.Basis.measurePreserving_euclideanEquivL_symm`: transport between the Haar measure
-  of a real basis and Lebesgue measure.
+  of a real basis and Lebesgue measure; so do the coordinates `Module.Basis.equivFunL`
+  (`Module.Basis.measurePreserving_equivFunL`), and for an orthonormal basis of an inner product
+  space they carry Lebesgue measure to its volume
+  (`OrthonormalBasis.measurePreserving_toBasis_equivFunL_symm`).
 -/
 
 public section
@@ -134,6 +139,52 @@ theorem map_euclideanEquivL_symm_volume :
     (volume : Measure (EuclideanSpace ℝ ι)).map b.euclideanEquivL.symm = b.addHaar :=
   b.measurePreserving_euclideanEquivL_symm.map_eq
 
+/-- The inverse of the coordinate map `Module.Basis.equivFunL` to `ι → ℝ` preserves Lebesgue
+measure and the Haar measure of the basis. -/
+theorem measurePreserving_equivFunL_symm :
+    MeasurePreserving b.equivFunL.symm volume b.addHaar :=
+  b.measurePreserving_euclideanEquivL_symm.comp (PiLp.volume_preserving_toLp ι)
+
+/-- The coordinate map `Module.Basis.equivFunL` to `ι → ℝ` preserves the Haar measure of the basis
+and Lebesgue measure. -/
+theorem measurePreserving_equivFunL :
+    MeasurePreserving b.equivFunL b.addHaar volume :=
+  MeasurePreserving.symm b.equivFunL.symm.toHomeomorph.toMeasurableEquiv
+    b.measurePreserving_equivFunL_symm
+
 end Measure
+
+end Module.Basis
+
+namespace OrthonormalBasis
+
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (b : OrthonormalBasis ι ℝ E)
+
+/-- The linear coordinates `y ↦ ∑ᵢ yᵢ bᵢ` of an orthonormal basis carry Lebesgue measure on `ι → ℝ`
+to the volume of `E`. -/
+theorem measurePreserving_toBasis_equivFunL_symm :
+    MeasurePreserving b.toBasis.equivFunL.symm volume volume := by
+  simpa only [b.addHaar_eq_volume] using b.toBasis.measurePreserving_equivFunL_symm
+
+end OrthonormalBasis
+
+namespace Module.Basis
+
+variable {ι 𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Finite ι]
+  [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  (b : Basis ι 𝕜 E)
+
+/-- The derivative of a function read in the coordinates `ι → 𝕜` of a finite basis, along a
+standard basis vector, is the derivative of the function along the corresponding vector of the
+basis. -/
+theorem fderiv_comp_equivFunL_symm_single (f : E → F) (x : ι → 𝕜) (i : ι) :
+    fderiv 𝕜 (fun y ↦ f (b.equivFunL.symm y)) x (Pi.single i 1) =
+      fderiv 𝕜 f (b.equivFunL.symm x) (b i) := by
+  let := Fintype.ofFinite ι
+  have hi : b.equivFunL.symm (Pi.single i 1) = b i :=
+    b.equivFunL.symm_apply_eq.mpr <| by ext j; simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
+  rw [← Function.comp_def f b.equivFunL.symm, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hi]
 
 end Module.Basis

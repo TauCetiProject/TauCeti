@@ -316,7 +316,7 @@ theorem realImage_graphFrame_inf_realImage_graphFrame_one (A : Matrix (n ⊕ n) 
       (Module.End.eigenspace (toLin' A) 1).map (graphFrameLin A) := by
   ext v
   simp only [Submodule.mem_inf, mem_realImage_iff_exists_mulVec, Submodule.mem_map,
-    Module.End.mem_eigenspace_iff, toLin'_apply, one_smul, graphFrameLin_apply]
+    Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, one_smul, graphFrameLin_apply]
   constructor
   · rintro ⟨⟨x, rfl⟩, y, hy⟩
     obtain ⟨rfl, h⟩ := (graphFrame_mulVec_eq_iff _ _ _ _).1 (WithLp.toLp_injective 2 hy).symm

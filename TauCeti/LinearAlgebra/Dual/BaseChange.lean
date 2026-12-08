@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Localization.BaseChange
@@ -40,6 +41,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `Module.Dual.baseChange_apply_one_tmul`, `Module.Dual.baseChange_apply_toAddMonoidHom_mk_one`,
   `Module.Dual.baseChange_apply_one`: the value of a base-changed functional at `1 ⊗ m`, at
   `(TensorProduct.mk ℤ A M 1).toAddMonoidHom m`, and at the unit of a base-changed algebra.
+* `LinearMap.tensorComponent_distribBaseChange`: contracting a scalar-extended tensor by a
+  base-changed functional is the scalar extension of the contraction.
 * `AddMonoidHom.apply_liftBaseChangeSemilinear_baseChange`: compatibility between a semilinear
   extension of `f : X →+ V` and the base change of an integral linear form agreeing with a linear
   form on `f(X)`.
@@ -56,6 +59,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
+* `TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul`: when `A` is projective over `R`,
+  elements of `A ⊗[R] Module.Dual R M` are determined by their `baseChangeEvaluation` values
+  on `1 ⊗ₜ m`.
 * `TauCeti.Module.Dual.eq_zero_of_forall_baseChange_eq_zero`: base changes to a fraction ring of
   a set of functionals separating points separate points.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
@@ -182,6 +188,18 @@ theorem _root_.Module.Dual.baseChange_rTensor {B : Type*} [CommSemiring B] [Alge
   | tmul a m =>
     simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R A B]
   | add v w hv hw => simp only [map_add, hv, hw]
+
+/-- Contracting a scalar-extended tensor by a scalar-extended functional is the scalar extension
+of the contraction. -/
+@[simp]
+theorem _root_.LinearMap.tensorComponent_distribBaseChange {N : Type*} [AddCommMonoid N]
+    [Module R N] (φ : Module.Dual R N) (a : A) (z : M ⊗[R] N) :
+    LinearMap.tensorComponent (Module.Dual.baseChange A φ)
+        (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N (a ⊗ₜ[R] z)) =
+      a ⊗ₜ[R] LinearMap.tensorComponent φ z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => simp [TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
 
 /-- The base change of a functional `φ` on an `R`-algebra `S` takes the unit of `A ⊗[R] S` to
 the image of `φ 1` in `A`. -/
@@ -335,6 +353,30 @@ theorem eq_zero_of_forall_baseChange_eq_zero {R M K : Type*} [CommRing R] [AddCo
       Submonoid.smul_def, LinearMap.map_smul_of_tower, h φ hφ, smul_zero]
   rw [hm, map_zero, Submonoid.smul_def, ← algebraMap_smul K] at hv
   exact (IsLocalization.map_units K r).smul_eq_zero.mp hv
+
+/-- When `A` is projective over `R`, elements of `A ⊗[R] Module.Dual R M` are determined by their
+values under `baseChangeEvaluation` on pure tensors `1 ⊗ₜ m`, with no finiteness hypothesis on
+`M`. -/
+theorem ext_baseChangeEvaluation_one_tmul [Module.Projective R A]
+    {x y : A ⊗[R] Module.Dual R M}
+    (h : ∀ m : M,
+      baseChangeEvaluation (R := R) (M := M) (A := A) x (1 ⊗ₜ[R] m) =
+        baseChangeEvaluation (R := R) (M := M) (A := A) y (1 ⊗ₜ[R] m)) :
+    x = y := by
+  have hcomm (z : A ⊗[R] Module.Dual R M) (ψ : Module.Dual R A) (m : M) :
+      LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) z) m =
+        ψ (baseChangeEvaluation (R := R) (M := M) (A := A) z (1 ⊗ₜ[R] m)) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a f =>
+      calc LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) (a ⊗ₜ f)) m
+          = ψ a * f m := by simp
+        _ = ψ (f m • a) := by simp [map_smul, mul_comm]
+        _ = ψ (baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ f) (1 ⊗ₜ[R] m)) := by
+          simp [Algebra.smul_def, mul_comm]
+    | add _ _ h₁ h₂ => simp [h₁, h₂]
+  apply (TensorProduct.comm R A (Module.Dual R M)).injective
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ LinearMap.ext fun m ↦ ?_
+  rw [hcomm, hcomm, h m]
 
 end TauCeti.Module.Dual
 

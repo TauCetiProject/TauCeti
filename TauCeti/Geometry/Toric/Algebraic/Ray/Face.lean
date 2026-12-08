@@ -49,6 +49,8 @@ rays are indexed by those vectors, which are primitive, and the basis extends th
   subset of rays is the cone spanned by the corresponding primitive ray generators.
 * `TauCeti.Toric.isRegularCone_hull_image_basis`: the cone spanned by the images of some vectors
   of an integral basis is regular.
+* `TauCeti.Toric.IsExtendingBasis.surjective_of_span_eq_top`: the primitive ray generators of a
+  regular cone spanning the ambient space form an integral basis.
 
 ## References
 
@@ -283,5 +285,25 @@ theorem isRegularCone_hull_image_basis (hi : IsIntegralLattice i) {κ : Type*}
     Equiv.symm_apply_apply]
   exact isPrimitiveGenerator_iff.2
     ⟨(apply_mem_iff_toricRayEquivOfLinearIndependent w hw hcone ρ (e ρ)).2 rfl, b.isPrimitive _⟩
+
+/-- An extending basis of a cone spanning the ambient space has every index a ray index: the
+primitive ray generators of a regular cone spanning the ambient space form an integral basis. -/
+theorem IsExtendingBasis.surjective_of_span_eq_top (hi : IsIntegralLattice i)
+    (hσ : IsToricCone i σ) {n : ℕ} {b : Module.Basis (Fin n) ℤ N} {r : ToricRay σ ↪ Fin n}
+    (hb : IsExtendingBasis i b r) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    Function.Surjective r := by
+  intro j
+  by_contra hj
+  have hσle : (σ : Set V) ⊆ Submodule.span ℝ ((fun l ↦ i (b l)) '' Set.range r) := by
+    intro x hx
+    rw [← hσ.hull_primitiveGenerator hi] at hx
+    refine Submodule.span_mono ?_ (PointedCone.hull_le_span ℝ _ hx)
+    rintro _ ⟨_, ⟨ρ, rfl⟩, rfl⟩
+    exact ⟨r ρ, ⟨ρ, rfl⟩, by rw [← (hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator hi hσ]⟩
+  refine (hi.linearIndependent_basis b).notMem_span_image (s := Set.range r) (x := j)
+    (by simpa using hj) ?_
+  have hle := Submodule.span_le.2 hσle
+  rw [hspan] at hle
+  exact hle Submodule.mem_top
 
 end TauCeti.Toric

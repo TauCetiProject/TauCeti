@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 -- `TauCeti.GL2Borel.index_eq` computes the index of the Borel subgroup of `GL₂(𝔽_q)`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 
 /-!
 # Iwahori subgroups of `GL_m` over a local ring
@@ -38,6 +39,7 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
   the upper-triangular subgroup of `GL_m(k)`.
 * `TauCeti.index_iwahori`: `[GL_m(R) : Iw]` is the index of the upper-triangular subgroup of
   `GL_m(k)`.
+* `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
@@ -141,6 +143,14 @@ theorem index_iwahoriOne :
     (iwahoriOne m R).index = (upperUnitriangularGroup m (ResidueField R)).index :=
   -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
   index_upperUnitriangularCongruenceSubgroup (ringJacobson_eq_maximalIdeal R).ge
+
+variable (m R) in
+/-- The Iwahori index over a local ring with finite residue field of size `q` is the
+q-factorial of the matrix size. Taking the order dual of the index type gives the same
+formula for lower-triangular reduction. -/
+theorem index_iwahori_eq_qFactorial [Finite (ResidueField R)] :
+    (iwahori m R).index = qFactorial (Nat.card (ResidueField R)) (Fintype.card m) := by
+  rw [index_iwahori, index_upperTriangularGroup_eq_qFactorial]
 
 /-- For a finite residue field with `q` elements, the Iwahori subgroup of `GL₂(R)` has index
 `q + 1`, the number of points of the projective line over the residue field. -/

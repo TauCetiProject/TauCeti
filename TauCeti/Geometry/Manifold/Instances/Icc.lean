@@ -28,9 +28,10 @@ on. Run at double speed on each half of the interval it gives the time maps
 `TauCeti.collaredFirstHalf` and `TauCeti.collaredSecondHalf` of a stationary-time concatenation,
 which glue two `C^n` maps on `M × [0, 1]` agreeing at the seam into a `C^n` map
 (`ContMDiff.glue_collaredHalves`). Convex combinations of smooth interval-valued maps are smooth
-(`ContMDiff.convexComb`), and the inclusion `[a, b] → ℝ` is the bundled `C^n` map
-`ContMDiffMap.subtypeValIcc`. These support reversal, rescaling, straight-line homotopies and
-stationary-time concatenation of smooth isotopies.
+(`ContMDiff.convexComb`). The inclusion `[a, b] → ℝ` is the bundled `C^n` map
+`ContMDiffMap.subtypeValIcc`, and the map `(x, t) ↦ (t, x)` from `M × [a, b]` to `ℝ × M` is
+`C^n` (`TauCeti.contMDiff_subtypeVal_snd_prodMk_fst`). These support reversal, rescaling,
+straight-line homotopies and stationary-time concatenation of smooth isotopies.
 
 The constructions reuse Mathlib’s interval immersion and `Real.smoothTransition`.
 The preferred interval charts also expose their actual affine coordinate formulas and the
@@ -114,6 +115,12 @@ theorem coe_subtypeValIcc {a b : ℝ} [Fact (a < b)] :
 end ContMDiffMap
 
 namespace TauCeti
+
+/-- The map `(x, t) ↦ (t, x)` from the cylinder `M × [x₀, x₁]` to `ℝ × M` is smooth. Composing a
+homotopy `F : ℝ × M → N` with it gives its restriction `Φ (x, t) = F (t, x)` to the cylinder. -/
+theorem contMDiff_subtypeVal_snd_prodMk_fst {x₀ x₁ : ℝ} [Fact (x₀ < x₁)] :
+    ContMDiff (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I) n fun p : M × Set.Icc x₀ x₁ ↦ ((p.2 : ℝ), p.1) :=
+  (contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst
 
 /-- The time reparametrization `t ↦ Real.smoothTransition (2 * t - 1 / 2)`, as a map into the
 unit interval: a smooth transition from `0` to `1` which is constant on neighborhoods of both ends
@@ -224,6 +231,36 @@ theorem collaredSecondHalf_zero (hn : n ≤ ∞) : collaredSecondHalf hn 0 = 0 :
 /-- The second half time map fixes `1`. -/
 theorem collaredSecondHalf_one (hn : n ≤ ∞) : collaredSecondHalf hn 1 = 1 :=
   collaredSecondHalf_eq_one_of_ge hn (by norm_num)
+
+section Eventually
+
+open Filter Topology
+
+/-- The first half time map is `0` on a neighborhood of `0`. -/
+theorem collaredFirstHalf_eventually_eq_zero (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (0 : unitInterval), collaredFirstHalf hn t = 0 :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl |>.eventually (eventually_le_nhds
+    (by norm_num : (0 : ℝ) < 1 / 8))).mono fun _ ↦ collaredFirstHalf_eq_zero_of_le hn
+
+/-- The first half time map is `1` on a neighborhood of `1`. -/
+theorem collaredFirstHalf_eventually_eq_one (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (1 : unitInterval), collaredFirstHalf hn t = 1 :=
+  (continuous_subtypeVal.tendsto' 1 1 rfl |>.eventually (eventually_ge_nhds
+    (by norm_num : (3 / 8 : ℝ) < 1))).mono fun _ ↦ collaredFirstHalf_eq_one_of_ge hn
+
+/-- The second half time map is `0` on a neighborhood of `0`. -/
+theorem collaredSecondHalf_eventually_eq_zero (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (0 : unitInterval), collaredSecondHalf hn t = 0 :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl |>.eventually (eventually_le_nhds
+    (by norm_num : (0 : ℝ) < 5 / 8))).mono fun _ ↦ collaredSecondHalf_eq_zero_of_le hn
+
+/-- The second half time map is `1` on a neighborhood of `1`. -/
+theorem collaredSecondHalf_eventually_eq_one (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (1 : unitInterval), collaredSecondHalf hn t = 1 :=
+  (continuous_subtypeVal.tendsto' 1 1 rfl |>.eventually (eventually_ge_nhds
+    (by norm_num : (7 / 8 : ℝ) < 1))).mono fun _ ↦ collaredSecondHalf_eq_one_of_ge hn
+
+end Eventually
 
 end TauCeti
 
@@ -580,3 +617,26 @@ theorem hasMFDerivAt_prodMk_projIcc {γ : ℝ → M} {s t : ℝ} (hγ : MDiffere
   exact hγ.hasMFDerivAt.prodMap (p := (s, t)) (mdifferentiableAt_projIcc ht).hasMFDerivAt
 
 end TauCeti
+
+namespace unitInterval
+
+/-- The derivative of the rescaling `s ↦ s t` of `[0, 1]` sends the unit tangent vector to `t`
+times the unit tangent vector. -/
+theorem mfderiv_mul_const_one (s t : unitInterval) :
+    mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s' : unitInterval ↦ s' * t) s 1 =
+      (t : ℝ) • (1 : TangentSpace (𝓡∂ 1) (s * t)) := by
+  -- Compare both sides after the injective derivative of the inclusion `[0, 1] → ℝ`.
+  obtain ⟨e, he⟩ := TauCeti.isInvertible_mfderiv_subtypeVal_Icc (s * t)
+  refine e.injective ?_
+  have hmul : ContMDiff (𝓡∂ 1) (𝓡∂ 1) 1 fun s' : unitInterval ↦ s' * t := contMDiff_mul_right
+  have hcomp : (Subtype.val : unitInterval → ℝ) ∘ (fun s' : unitInterval ↦ s' * t) =
+      (fun r : ℝ ↦ r * t) ∘ Subtype.val :=
+    funext fun _ ↦ Set.Icc.coe_mul _ _
+  have hval : MDifferentiable (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : unitInterval → ℝ) :=
+    contMDiff_subtypeVal_Icc.mdifferentiable one_ne_zero
+  rw [← e.coe_coe, map_smul, he,
+    ← mfderiv_comp_apply (hg := hval _) (hf := hmul.mdifferentiableAt one_ne_zero), hcomp,
+    mfderiv_subtypeVal_Icc_one]
+  exact ((hasDerivAt_mul_const (t : ℝ)).mvfderiv_comp_subtypeVal_Icc_one).trans (mul_one _).symm
+
+end unitInterval

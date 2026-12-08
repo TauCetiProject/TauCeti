@@ -49,7 +49,9 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
 * `TauCeti.Floer.PSSPlane.contMDiff_perturbation`: it is smooth on the whole of `ℂ × M`,
   including across the pole, and its components in the real coordinates `ℝ × ℝ ≃ ℂ` are `C^n`
   for a `C^n` Hamiltonian (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation`, and
-  `TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation` for a manifold target);
+  `TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation` for a manifold target), jointly in a
+  parameter for a family of Hamiltonians
+  (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation_family`);
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift`: its pullback along the end lift is the
   continuation datum `β(ε s - 1) H(t) dt` at every point of the cylinder;
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift_of_two_le` and
@@ -64,6 +66,9 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   those of the positive plane traversed backwards
   (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_endSign_mul`), and its angular coordinate
   is the negative of that of the positive plane (`TauCeti.Floer.PSSPlane.im_endCoord_negative`).
+  The end lift of the negative plane is also the end lift `z ↦ 2 exp (-2πz)` of the output end at
+  `∞` of the thrice-punctured sphere, shifted by `log 2 / (2π)`
+  (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_eq_inf_add`).
 
 The angular coordinate is defined only modulo `1`, which is why `H` is required to have period
 one. Smoothness across the ray where it jumps reuses the corresponding statement for the end at
@@ -178,6 +183,26 @@ theorem cylindricalEndLift_negative_endSign_mul (R t : ℝ) :
   congr 1
   simp only [endSign_negative, endSign_positive]
   push_cast
+  ring
+
+/-- **The end of the negative plane is the output end of the pair of pants, shifted.** The end
+lift `z ↦ exp (-2πz)` of the negative plane is the end lift `z ↦ 2 exp (-2πz)` of the output end
+at `∞` of the pair of pants shifted by `log 2 / (2π)`. -/
+theorem cylindricalEndLift_negative_eq_inf_add (z : ℂ) :
+    negative.cylindricalEndLift z =
+      ThricePuncturedSphere.Puncture.inf.cylindricalEndLift (z + (Real.log 2 / (2 * π) : ℝ)) := by
+  have h2 : Complex.exp (-((Real.log 2 : ℝ) : ℂ)) = 1 / 2 := by
+    rw [← Complex.ofReal_neg, ← Complex.ofReal_exp, Real.exp_neg, Real.exp_log two_pos]
+    push_cast
+    ring
+  have he : -(2 * (π : ℂ)) * (z + ((Real.log 2 / (2 * π) : ℝ) : ℂ)) =
+      ((2 * π * negative.endSign : ℝ) : ℂ) * z + -((Real.log 2 : ℝ) : ℂ) := by
+    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+    push_cast [endSign_negative]
+    field_simp
+    ring
+  simp only [cylindricalEndLift_def, ThricePuncturedSphere.Puncture.cylindricalEndLift_inf]
+  rw [he, Complex.exp_add, h2]
   ring
 
 /-- The end lift sends the circle `s = ε R` of the end to the circle of radius `exp (2πR)`,
@@ -620,6 +645,31 @@ theorem contDiff_uncurry_perturbation {V : Type*} [NormedAddCommGroup V] [Normed
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd)).clm_apply
     contDiff_const
 
+/-- **The perturbations of a family of Hamiltonians.** For period-one Hamiltonians `H_a` jointly
+`C^n` in the parameter `a`, the time and the point, the component of the perturbation of a PSS
+plane given by `H_a` along a tangent vector `v`, in the real coordinates `ℝ × ℝ ≃ ℂ` of the plane,
+is `C^n` jointly in the parameter, the domain point and the target point. -/
+theorem contDiff_uncurry_perturbation_family {V P : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {H : P → ℝ → V → ℝ}
+    (hH : ∀ a, Function.Periodic (H a) 1)
+    (hHs : ContDiff ℝ n fun r : P × ℝ × V ↦ H r.1 r.2.1 r.2.2) (v : ℂ) :
+    ContDiff ℝ n (Function.uncurry fun (q : P × (ℝ × ℝ)) x ↦
+      p.perturbation (H q.1) (Complex.equivRealProdCLM.symm q.2) x v) := by
+  -- The parameter is carried along as a coordinate of the target point.
+  set G : ℝ → P × V → ℝ := fun t y ↦ H y.1 t y.2
+  have hG : Function.Periodic G 1 := fun t ↦ funext fun y ↦ by simp only [G, hH y.1 t]
+  have hGs : ContDiff ℝ n (Function.uncurry G) :=
+    hHs.comp (contDiff_snd.fst.prodMk (contDiff_fst.prodMk contDiff_snd.snd))
+  have hfun : (Function.uncurry fun (q : P × (ℝ × ℝ)) x ↦
+      p.perturbation (H q.1) (Complex.equivRealProdCLM.symm q.2) x v) =
+      (Function.uncurry fun z y ↦ p.perturbation G (Complex.equivRealProdCLM.symm z) y v) ∘
+        fun r : (P × (ℝ × ℝ)) × V ↦ (r.1.2, (r.1.1, r.2)) := by
+    funext ⟨⟨a, z⟩, x⟩
+    simp only [Function.comp_apply, Function.uncurry_apply_pair, perturbation_def, G]
+  rw [hfun]
+  exact (contDiff_uncurry_perturbation hG hGs v).comp
+    (contDiff_fst.snd.prodMk (contDiff_fst.fst.prodMk contDiff_snd))
+
 /-- In the end coordinates of the plane, the component of the perturbation of a PSS plane along a
 tangent vector `v` is `C^n` jointly in the domain point and the target point, for a period-one
 `C^n` Hamiltonian. -/
@@ -642,6 +692,22 @@ theorem contMDiff_uncurry_perturbation {n : ℕ∞} (hH : Function.Periodic H 1)
   ((contMDiff_perturbation hH hHs).comp
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
       contMDiff_snd)).clm_apply contMDiff_const
+
+/-- In the end coordinates of the plane, the component of the perturbation of a PSS plane along a
+tangent vector `v` is `C^n` jointly in the domain point and the point of the manifold, for a
+period-one `C^n` Hamiltonian. -/
+theorem contMDiff_uncurry_endComponent {n : ℕ∞} (hH : Function.Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry H)) (v : ℂ) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (Function.uncurry (p.endComponent H v)) := by
+  rw [endComponent_eq hH]
+  have hβ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (fun q : (ℝ × ℝ) × M ↦ smoothTransition (p.endSign * q.1.1 - 1)) :=
+    (smoothTransition.contDiff.comp
+      ((contDiff_const.mul contDiff_fst).sub contDiff_const)).contMDiff.comp contMDiff_fst
+  have hHq : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (fun q : (ℝ × ℝ) × M ↦ H q.1.2 q.2) :=
+    hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  -- Products of real-valued functions are scalar multiplications.
+  exact (contMDiff_const (I' := 𝓘(ℝ)) (c := v.im)).smul (hβ.smul hHq)
 
 /-- In the real coordinates `ℝ × ℝ ≃ ℂ` of the plane, the component of the perturbation of a PSS
 plane along a tangent vector `v` is differentiable in the domain point, for a period-one `C¹`

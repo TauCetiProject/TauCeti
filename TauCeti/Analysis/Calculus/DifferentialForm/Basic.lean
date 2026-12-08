@@ -37,7 +37,9 @@ function, again with values in any normed field acting on the coefficients.
 `HasCompactSupport.extDeriv` are the versions of `tsupport_fderiv_subset` and
 `HasCompactSupport.fderiv`. `TauCeti.extDerivWithin_of_isOpen` is the version of
 `fderivWithin_of_isOpen`. `TauCeti.extDeriv_comp_add_smul` says that precomposing the
-coefficients with an affine dilation `z ↦ x₀ + c • z` multiplies the exterior derivative by `c`.
+coefficients with an affine dilation `z ↦ x₀ + c • z` multiplies the exterior derivative by `c`,
+so blowing a form up to `z ↦ c • ω (x₀ + c • z)` multiplies the norm of its exterior derivative
+by `‖c‖²` (`TauCeti.norm_extDeriv_comp_add_smul`).
 `TauCeti.extDeriv_apply_pair` and `TauCeti.extDeriv_apply_triple`
 evaluate the exterior derivative of a one-form and of a two-form in terms of the derivative of the
 form, and `TauCeti.extDeriv_apply_pair_eq_sum` writes the exterior derivative of a
@@ -82,6 +84,14 @@ theorem extDeriv_comp_add_smul (x₀ : E) (c : 𝕜) (ω : E → E [⋀^Fin n]�
     extDeriv (fun z ↦ ω (x₀ + c • z)) y = c • extDeriv ω (x₀ + c • y) := by
   rw [extDeriv, fderiv_comp_add_smul, ContinuousAlternatingMap.alternatizeUncurryFin_smul,
     extDeriv]
+
+/-- **The size of the exterior derivative of a blown-up form.** Blowing a form `ω` up about `x₀`
+by `c`, which turns it into `z ↦ c • ω (x₀ + c • z)`, multiplies the norm of its exterior
+derivative by `‖c‖²`; for a connection form this is the scaling of its curvature. -/
+theorem norm_extDeriv_comp_add_smul (x₀ : E) (c : 𝕜) (ω : E → E [⋀^Fin n]→L[𝕜] F) (y : E) :
+    ‖extDeriv (fun z ↦ c • ω (x₀ + c • z)) y‖ = ‖c‖ ^ 2 * ‖extDeriv ω (x₀ + c • y)‖ := by
+  rw [← Pi.smul_def, extDeriv_fun_smul, extDeriv_comp_add_smul, smul_smul, ← sq, norm_smul,
+    norm_pow]
 
 /-- The exterior derivative of a one-form on an ordered pair is the alternating part of its
 Fréchet derivative. This formula also respects the derivative's junk-value convention. -/
@@ -363,7 +373,7 @@ theorem fderiv_fderiv_apply_sub_add_eq_zero {ω : E → E [⋀^Fin 2]→L[𝕜] 
       fderiv 𝕜 ω y q ![a, p]) =ᶠ[𝓝 x] fun _ ↦ 0 :=
     hdω.mono fun y hy ↦ by
       dsimp only
-      rw [← extDeriv_apply_triple, hy, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      rw [← extDeriv_apply_triple, hy, FunLike.coe_zero, Pi.zero_apply]
   have h := congrArg (· u) ((((H a ![p, q]).sub (H p ![a, q])).add (H q ![a, p])).unique
     ((hasFDerivAt_const 0 x).congr_of_eventuallyEq hev))
   simpa using h

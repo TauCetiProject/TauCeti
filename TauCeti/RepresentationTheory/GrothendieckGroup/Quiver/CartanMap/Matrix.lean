@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Specialization
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Matrix
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.ExtEuler
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.ForgetGrading
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedCartanMatrix
@@ -112,7 +112,7 @@ theorem cartanMatrix_vertexProjective_eq_map_gradedCartanMatrix :
     -- vertex simples.
     rw [simpleClassBasis_apply, LaurentSpecialization.basis_apply,
       gradedVertexSimpleClassBasis_apply, ← gradedFiniteModulesForgetK0Equiv_symm_vertexSimple,
-      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_coe,
+      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
 
 variable [DecidableEq Q]

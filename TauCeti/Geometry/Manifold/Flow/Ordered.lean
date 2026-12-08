@@ -22,7 +22,9 @@ Let `v₀, …, v_(k-1)` be vector fields on a manifold `M`, with flows `ψ^(v i
 `ψ^(v (k-1))_(-s (k-1)) ∘ ⋯ ∘ ψ^(v 0)_(-s 0)`, inverts the ordered flow
 (`TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`), so
 the ordered flows of complete smooth fields are diffeomorphisms depending smoothly on the times,
-with inverses depending smoothly on the times as well.
+with inverses depending smoothly on the times as well. An ordered flow of `C¹` fields fixes every
+point at which all the fields vanish (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`), so
+ordered flows of fields vanishing outside a set `L` are the identity outside `L`.
 
 ## Main definitions
 
@@ -34,6 +36,8 @@ with inverses depending smoothly on the times as well.
 * `TauCeti.contMDiff_orderedFlowOf_uncurry`: joint smoothness in the times and the point.
 * `TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`:
   the reversed ordered flow for the negated times is the inverse of the ordered flow.
+* `TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`: ordered flows fix the common zeros of the
+  fields.
 
 ## References
 
@@ -161,6 +165,18 @@ theorem orderedFlowOf_orderedFlowOf_rev_neg
     simp only [Function.comp_apply, Fin.rev_last, Fin.rev_castSucc]
     rw [ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ s i.succ)]
     exact flowOf_flowOf_neg (hv 0) (hc 0) (s 0) _
+
+/-- **Ordered flows fix common zeros.** For `C¹` vector fields, the ordered flow
+`ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` fixes every point at which all the fields vanish. -/
+theorem orderedFlowOf_eq_self_of_forall_eq_zero
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M))) {x : M}
+    (hx : ∀ i, v i x = 0) (s : Fin k → ℝ) : orderedFlowOf v s x = x := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [orderedFlowOf_succ, Function.comp_apply,
+      ih (fun i ↦ hv i.succ) (fun i ↦ hx i.succ) (fun i ↦ s i.succ)]
+    exact flowOf_eq_of_isMIntegralCurve (hv 0) (isMIntegralCurve_const (hx 0)) (s 0)
 
 end Inverse
 

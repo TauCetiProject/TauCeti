@@ -62,6 +62,8 @@ adjoints and eigenvalues assume `E` finite-dimensional.
 * `TauCeti.isPositive_frameOperator`, `TauCeti.isPositive_gramOperator`: both are positive.
 * `OrthonormalBasis.frameOperator_eq_id`: an orthonormal basis has the identity as frame
   operator.
+* `TauCeti.exists_orthonormalBasis_of_frameOperator_eq_id`: a unit-norm Parseval frame is an
+  orthonormal basis with the same vectors.
 * `OrthonormalBasis.synthesisMap_eq_repr_symm`: the synthesis map of an orthonormal basis is the
   inverse of its coordinate map.
 * `TauCeti.norm_analysisMap_sq`: `‖analysis x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`.
@@ -131,7 +133,7 @@ theorem synthesisMap_apply (v : ι → E) (a : EuclideanSpace 𝕜 ι) :
 theorem linearIndependent_iff_injective_synthesisMap (v : ι → E) :
     LinearIndependent 𝕜 v ↔ Function.Injective (synthesisMap 𝕜 v) := by
   rw [linearIndependent_iff_injective_fintypeLinearCombination, synthesisMap, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, EquivLike.injective_comp]
+    LinearEquiv.coe_toLinearMap, EquivLike.injective_comp]
 
 theorem synthesisMap_single [DecidableEq ι] (v : ι → E) (i : ι) (c : 𝕜) :
     synthesisMap 𝕜 v (EuclideanSpace.single i c) = c • v i := by
@@ -237,8 +239,8 @@ theorem _root_.Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator {𝕜 m 
 /-- The sesquilinear form of the frame operator is the inner product of analysis
 coefficients. -/
 theorem inner_frameOperator_left (v : ι → E) (x y : E) :
-    ⟪frameOperator 𝕜 v x, y⟫_𝕜 = ⟪analysisMap 𝕜 v x, analysisMap 𝕜 v y⟫_𝕜 :=
-  inner_synthesisMap_left v _ y
+    ⟪frameOperator 𝕜 v x, y⟫_𝕜 = ⟪analysisMap 𝕜 v x, analysisMap 𝕜 v y⟫_𝕜 := by
+  rw [frameOperator_def, LinearMap.comp_apply, inner_synthesisMap_left]
 
 /-- The sesquilinear form of the Gram operator is the inner product of the synthesized
 vectors. -/
@@ -337,6 +339,29 @@ theorem adjoint_overlapOperator (u : ι → E) (v : κ → E) :
 end Overlap
 
 /-! ### Parseval frames -/
+
+/-- A finite Parseval frame of unit vectors is an orthonormal basis with the same vectors. -/
+theorem exists_orthonormalBasis_of_frameOperator_eq_id {v : ι → E} (hv : ∀ i, ‖v i‖ = 1)
+    (hframe : frameOperator 𝕜 v = LinearMap.id) : ∃ b : OrthonormalBasis ι 𝕜 E, ⇑b = v := by
+  classical
+  have hon : Orthonormal 𝕜 v := by
+    refine ⟨hv, fun i j hij ↦ ?_⟩
+    -- The diagonal term accounts for the whole Parseval sum at `v j`.
+    have hsq := (re_inner_frameOperator_apply_self (𝕜 := 𝕜) v (v j)).symm
+    rw [hframe, LinearMap.id_apply, inner_self_eq_norm_sq, hv j, one_pow] at hsq
+    have hdiag : ‖⟪v j, v j⟫_𝕜‖ ^ 2 = 1 := by
+      rw [inner_self_eq_one_of_norm_eq_one (hv j), norm_one, one_pow]
+    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j), hdiag, add_eq_right] at hsq
+    exact norm_eq_zero.mp ((Finset.sum_sq_eq_zero_iff _ _).mp hsq i
+      (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩))
+  have hspan : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
+    rw [← range_synthesisMap]
+    calc
+      ⊤ = LinearMap.range (frameOperator 𝕜 v) := by simp [hframe]
+      _ ≤ _ := by
+        rw [frameOperator_def]
+        exact LinearMap.range_comp_le_range _ _
+  exact ⟨OrthonormalBasis.mk hon hspan, OrthonormalBasis.coe_mk _ _⟩
 
 /-- A family whose frame operator is the identity, a *Parseval frame*, has an isometric analysis
 map: `‖(⟪vᵢ, x⟫)ᵢ‖ = ‖x‖`. -/

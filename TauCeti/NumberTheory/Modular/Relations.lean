@@ -36,6 +36,9 @@ and hence also its opposite group.
 * `TauCeti.ModularGroup.tPrime`, `TauCeti.ModularGroup.coe_tPrime`,
   `TauCeti.ModularGroup.coe_T_mul_coe_S_sq_mul_coe_S`: the matrix `T′ = (1 0; 1 1)` and
   `U² * S = T′`.
+* `TauCeti.ModularGroup.T_eq_transvection`, `TauCeti.ModularGroup.tPrime_eq_transvection`: `T`
+  and `T′` are the elementary transvections `Matrix.SpecialLinearGroup.transvection` with
+  parameter `1`.
 * `TauCeti.ModularGroup.coe_tPrime_sq`, `TauCeti.ModularGroup.tPrime_sq_eq`: the matrix
   `T′² = (1 0; 2 1)` and `T′² = S T⁻² S⁻¹`.
 * `TauCeti.ModularGroup.closure_T_tPrime`: `T` and `T′` generate `SL(2, ℤ)`.
@@ -155,6 +158,18 @@ def tPrime : SL(2, ℤ) := .mk !![1, 0; 1, 1] (by decide +kernel)
 @[simp]
 theorem coe_tPrime : (tPrime : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 1, 1] :=
   (rfl)
+
+/-- `T = (1 1; 0 1)` is the elementary transvection adding the second coordinate to the first. -/
+theorem T_eq_transvection :
+    T = Matrix.SpecialLinearGroup.transvection (zero_ne_one : (0 : Fin 2) ≠ 1) 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.SpecialLinearGroup.transvection_coe]
+
+/-- `T′ = (1 0; 1 1)` is the elementary transvection adding the first coordinate to the second. -/
+theorem tPrime_eq_transvection :
+    tPrime = Matrix.SpecialLinearGroup.transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.SpecialLinearGroup.transvection_coe]
 
 /-- The matrix of `T′² = (1 0; 2 1)`. -/
 theorem coe_tPrime_sq : ((tPrime ^ 2 : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 2, 1] := by

@@ -105,7 +105,7 @@ quaternion with those coordinates. -/
 theorem coe_homeomorphSphere_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     ((homeomorphSphere.symm x : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) =
       Quaternion.toComplexMatrix (Quaternion.linearIsometryEquivTuple.symm x) := by
-  simp [homeomorphSphere, ContinuousMulEquiv.toHomeomorph_eq_coe,
+  simp [homeomorphSphere,
     Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
     Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply]
 
@@ -182,6 +182,13 @@ theorem toMatrix_nativeLieEquiv_torusGenerator :
   rw [nativeLieEquiv_torusGenerator, map_smul, toMatrix_suTwoEquiv_single_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- `TauCeti.SU2.torusGenerator`, the element `diag(i, -i)`, is nonzero. -/
+theorem torusGenerator_ne_zero : torusGenerator ≠ 0 := by
+  intro h
+  have h' := toMatrix_nativeLieEquiv_torusGenerator
+  rw [h, map_zero, map_zero] at h'
+  exact Complex.I_ne_zero (by simpa using (congrFun (congrFun h' 0) 0).symm)
 
 /-- **The one-parameter subgroup of `diag(i, -i)` is the diagonal torus of `SU(2)`**:
 `exp(s diag(i, -i)) = diag(e^{is}, e^{-is})`. -/

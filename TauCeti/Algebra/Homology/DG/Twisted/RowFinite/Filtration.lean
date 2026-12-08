@@ -658,6 +658,12 @@ theorem indexSubobject_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
   have := HomologicalComplex.Hom.isIso_of_components (m.indexCochainComplexι hM hm p)
   exact Subobject.mk_eq_top_of_isIso _
 
+/-- Above every generator index the inclusion of the stage `F_p` into the coefficient complex is
+an isomorphism. -/
+theorem isIso_indexCochainComplexι {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    IsIso (m.indexCochainComplexι hM hm p) :=
+  (Subobject.isIso_iff_mk_eq_top _).2 (m.indexSubobject_eq_top hM hm hp)
+
 /-! ### The graded pieces of the index filtration -/
 
 /-- The restriction `F_p ⟶ ⊕_{ind x = p} ℳ` from the `p`th stage of the index filtration to the
@@ -678,7 +684,8 @@ noncomputable def indexCochainComplexProj (p : ℤ) :
       (rowFiniteIndexGradedPieceComplexXEquiv hM p (i + 1)).injective (Subtype.ext ?_))
     ext x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d, LinearEquiv.coe_coe,
+      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d,
+          LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, rowFiniteIndexProjection_apply,
       Submodule.coe_inclusion, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply]
     exact (m.coefficientDifferential_apply_of_eq hM hm
@@ -692,7 +699,7 @@ theorem indexCochainComplexProj_f_apply (p n : ℤ) (f : (m.indexCochainComplex 
       rowFiniteIndexProjection ind p ⟨_, rowFiniteIndexGrading_le_rowFiniteIndexFiltration p n
         (m.indexCochainComplexXEquiv hM hm p n f).property⟩ := by
   simp only [indexCochainComplexProj, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
     Submodule.inclusion_apply]
 
 @[reassoc (attr := simp)]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -12,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
@@ -24,7 +26,10 @@ power `(1 + ‖x‖ ^ 2) ^ (-s / 2)` of the Japanese bracket is square integrabl
 Haar measure (`TauCeti.memLp_rpow_neg_one_add_norm_sq`), since its square is the integrable
 function `(1 + ‖x‖ ^ 2) ^ (-2s / 2)` (`integrable_rpow_neg_one_add_norm_sq`). More generally, on a
 nontrivial space and for `0 < p < ∞`, the power lies in `Lᵖ` exactly when `d < p s`
-(`TauCeti.memLp_rpow_neg_one_add_norm_sq_iff`). A
+(`TauCeti.memLp_rpow_neg_one_add_norm_sq_iff`), and so does every function dominated by a
+multiple of it (`TauCeti.memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq`); in particular, the
+`k`-th derivative of `(1 + ‖x‖ ^ 2) ^ r` lies in `Lᵖ` once `d < p (k - 2r)`
+(`TauCeti.memLp_iteratedFDeriv_one_add_norm_sq_rpow`). A
 function of polynomial growth `C (1 + ‖x‖) ^ k` becomes square integrable after multiplication by
 `(1 + ‖x‖ ^ 2) ^ (s / 2)` once `d < -2 (s + k)`
 (`TauCeti.memLp_two_one_add_norm_sq_rpow_smul_of_norm_le`), and rescaled weights
@@ -95,6 +100,36 @@ theorem memLp_rpow_neg_one_add_norm_sq_iff [NormedSpace ℝ V] [FiniteDimensiona
   dsimp only
   rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_mul (by positivity)]
   ring_nf
+
+omit [NormedSpace ℝ F] in
+/-- A function dominated by a multiple of `(1 + ‖x‖ ^ 2) ^ (-s / 2)` lies in `Lᵖ` for every
+additive Haar measure when `d < p s`, where `d` is the dimension of `V`; this forces
+`0 < p < ∞`. -/
+theorem memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [BorelSpace V] [Nontrivial V] {μ : Measure V} [μ.IsAddHaarMeasure] {s : ℝ} {p : ℝ≥0∞}
+    (hps : (finrank ℝ V : ℝ) < p.toReal * s) {G : V → F}
+    (hG : AEStronglyMeasurable G μ) {C : ℝ} (hle : ∀ x, ‖G x‖ ≤ C * (1 + ‖x‖ ^ 2) ^ (-s / 2)) :
+    MemLp G p μ := by
+  obtain ⟨hp0, hp⟩ := ENNReal.toReal_ne_zero.1 fun h ↦ by
+    rw [h, zero_mul] at hps
+    exact (Nat.cast_nonneg _).not_gt hps
+  exact ((memLp_rpow_neg_one_add_norm_sq_iff μ s hp0 hp).2 hps).of_le_mul hG
+    (Filter.Eventually.of_forall fun x ↦
+      (hle x).trans_eq (by rw [Real.norm_of_nonneg (by positivity)]))
+
+/-- The `k`-th derivative of `(1 + ‖x‖ ^ 2) ^ r` lies in `Lᵖ` for every additive Haar measure when
+`d < p (k - 2r)`, where `d` is the dimension of `V`: it is dominated by a multiple of
+`(1 + ‖x‖ ^ 2) ^ (r - k / 2)`. -/
+theorem memLp_iteratedFDeriv_one_add_norm_sq_rpow [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [BorelSpace V] [Nontrivial V] (μ : Measure V) [μ.IsAddHaarMeasure] (r : ℝ) (k : ℕ)
+    {p : ℝ≥0∞} (hpk : (finrank ℝ V : ℝ) < p.toReal * (k - 2 * r)) :
+    MemLp (iteratedFDeriv ℝ k fun x : V ↦ (1 + ‖x‖ ^ 2) ^ r) p μ := by
+  obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_le (E := V) r k
+  refine memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq hpk
+    ((contDiff_one_add_norm_sq_rpow r (n := k)).continuous_iteratedFDeriv
+      le_rfl).aestronglyMeasurable (C := C) fun x ↦ (hC x).trans_eq ?_
+  congr 2
+  ring
 
 /-- **A negative Japanese bracket weight makes polynomial growth square integrable.** If
 `‖f x‖ ≤ C (1 + ‖x‖) ^ k` almost everywhere, then `x ↦ (1 + ‖x‖ ^ 2) ^ (s / 2) • f x` is square

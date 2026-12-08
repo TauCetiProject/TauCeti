@@ -330,9 +330,8 @@ theorem _root_.IsSelfAdjoint.intertwines_spectralPVM_proj (hA : IsSelfAdjoint A)
 commutes with its resolvent at every resolvent point. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_integral_resolvent (hA : IsSelfAdjoint A)
     (f : BoundedBorelFunction ℝ) {z : ℂ} (hz : z ∈ A.resolventSet) :
-    Commute ((A.spectralPVM hA).integral f) (A.resolvent z) := by
-  have h := (intertwines_iff_comp_resolvent_eq hz hz).mp (hA.intertwines_spectralPVM_integral f)
-  rwa [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def] at h
+    Commute ((A.spectralPVM hA).integral f) (A.resolvent z) :=
+  (intertwines_self_iff_commute_resolvent hz).mp (hA.intertwines_spectralPVM_integral f)
 
 /-- The spectral projections of a self-adjoint partial linear map commute with its resolvent at
 every resolvent point. -/
@@ -355,9 +354,8 @@ theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
     refine ((A.cayley.forall_commute_spectralPVM_proj_iff X).2 ((commute_iff_eq _ _).2 ?_) _ _).symm
     rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
     exact h.comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet
-  · rw [intertwines_iff_comp_resolvent_eq hI hI, ← hA.integral_spectralPVM_resolventSymbol
-      (by simp : I.im ≠ 0), ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def,
-      ← commute_iff_eq]
+  · rw [intertwines_self_iff_commute_resolvent hI,
+      ← hA.integral_spectralPVM_resolventSymbol (by simp : I.im ≠ 0)]
     exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real

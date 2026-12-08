@@ -16,7 +16,7 @@ import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Integer matrices acting on tori, and straight loops
@@ -39,7 +39,8 @@ intertwines `Matrix.smulVecHom A` with multiplication of vectors by `A`
 `A t` has its coordinates in `pℤ` (`Matrix.coe_mem_ker_smulVecHom_iff`). The kernel is stated for
 the coercion of `Matrix.smulVecHom A` to an additive monoid homomorphism, the simp-normal form of
 `(Matrix.smulVecHom A).toAddMonoidHom`. For a square matrix `A`, the points of period `n` of the
-map induced by `A` form the kernel of the map induced by `1 - Aⁿ`; the map induced by `A`
+map induced by `A` form the kernel of the map induced by `1 - Aⁿ`
+(`Matrix.fixedPoints_smulVecHom`, `Matrix.fixedPoints_iterate_smulVecHom`); the map induced by `A`
 preserves them (`Matrix.smulVecHom_mem_ker_one_sub_pow`), and they have period `n k` as well
 (`Matrix.ker_smulVecHom_one_sub_pow_le_mul`). Over a topological field `K` of characteristic
 zero, such as `ℝ`, and for `p ≠ 0`, the kernel of a square integer matrix `A` acting on the torus
@@ -115,6 +116,21 @@ section PeriodicPoints
 variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Ring K] [TopologicalSpace K]
   [IsTopologicalAddGroup K] {p : K}
 
+/-- The fixed points of the map of the torus induced by a square integer matrix `A` are the kernel
+of the map induced by `1 - A`. -/
+theorem fixedPoints_smulVecHom (A : Matrix ι ι ℤ) :
+    Function.fixedPoints (A.smulVecHom (AddCircle p)) =
+      ((1 - A).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  ext x
+  simp [Function.IsFixedPt, smulVecHom_sub_apply, sub_eq_zero, eq_comm (a := x)]
+
+/-- The fixed points of the `n`-th iterate of the map of the torus induced by a square integer
+matrix `A` are the kernel of the map induced by `1 - Aⁿ`. -/
+theorem fixedPoints_iterate_smulVecHom (A : Matrix ι ι ℤ) (n : ℕ) :
+    Function.fixedPoints (⇑(A.smulVecHom (AddCircle p)))^[n] =
+      ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [iterate_smulVecHom, fixedPoints_smulVecHom]
+
 /-- The map of the torus induced by a square integer matrix `A` preserves the points of period `n`,
 the kernel of the map induced by `1 - Aⁿ`. -/
 theorem smulVecHom_mem_ker_one_sub_pow (A : Matrix ι ι ℤ) (n : ℕ) {x : ι → AddCircle p}
@@ -148,7 +164,7 @@ variable {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℤ) (p : ℝ)
 
 /-- An integer matrix sends the straight loop of `n` to the straight loop of `A *ᵥ n`. -/
 theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
-    (A.smulVecHom (AddCircle p) : C(ι → AddCircle p, κ → AddCircle p)).comp
+    (ContinuousMap.ofClass (A.smulVecHom (AddCircle p))).comp
         (TauCeti.torusLoop (fun _ ↦ p) n).toContinuousMap =
       (TauCeti.torusLoop (fun _ ↦ p) (A *ᵥ n)).toContinuousMap := by
   ext t k

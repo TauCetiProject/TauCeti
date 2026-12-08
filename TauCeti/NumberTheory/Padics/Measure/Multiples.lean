@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Division
 public import TauCeti.NumberTheory.Padics.Measure.Weight
 import TauCeti.NumberTheory.Padics.Measure.FiniteProjection
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Measures restricted to multiples of `p` and to the units

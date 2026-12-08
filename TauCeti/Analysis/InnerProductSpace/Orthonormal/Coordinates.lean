@@ -54,6 +54,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   empty type is trivial.
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
+* `OrthonormalBasis.eq_of_repr_ne_zero_of_apply_eq_smul`: a nonzero coordinate of an
+  eigenvector in an orthonormal eigenbasis identifies its eigenvalue.
 * `OrthonormalBasis.norm_sq_smul_eq_inner_smul`: if the coordinates of `x` and `y` satisfy
   `xᵢ yⱼ = xⱼ yᵢ`, then `‖x‖² y = ⟪x, y⟫ x`.
 * `OrthonormalBasis.toBasis_equiv_refl`: for two finite orthonormal bases over the same index type,
@@ -151,6 +153,15 @@ theorem repr_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) (S : E →ₗ[
   conv_lhs => rw [← b.sum_repr x]
   simp [map_sum, hb, smul_smul, mul_comm, Pi.single_apply]
 
+/-- In an orthonormal eigenbasis of `S`, a nonzero `i`-th coordinate of a vector
+satisfying `S x = c • x` forces the `i`-th basis eigenvalue to equal `c`. -/
+theorem eq_of_repr_ne_zero_of_apply_eq_smul (b : OrthonormalBasis ι 𝕜 E) {S : E →ₗ[𝕜] E}
+    {μ : ι → 𝕜} (hb : ∀ i, S (b i) = μ i • b i) {x : E} {c : 𝕜}
+    (hx : S x = c • x) {i : ι} (hi : b.repr x i ≠ 0) : μ i = c := by
+  apply mul_right_cancel₀ hi
+  rw [← b.repr_apply_of_eigenbasis S hb x i, hx]
+  simp only [OrthonormalBasis.repr_apply_apply, inner_smul_right]
+
 /-- If the coordinates of `x` and `y` in an orthonormal basis satisfy `xᵢ yⱼ = xⱼ yᵢ`, then
 `‖x‖² y = ⟪x, y⟫ x`. -/
 theorem norm_sq_smul_eq_inner_smul (b : OrthonormalBasis ι 𝕜 E) {x y : E}
@@ -170,7 +181,7 @@ theorem toBasis_equiv_refl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
     d₀.toBasis.equiv c.toBasis (Equiv.refl ι) = (d₀.repr.trans c.repr.symm).toLinearEquiv := by
   classical
   refine LinearEquiv.toLinearMap_injective (d₀.toBasis.ext fun i ↦ ?_)
-  rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+  rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
   simp
 
 end OrthonormalBasis
