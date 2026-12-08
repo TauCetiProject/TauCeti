@@ -25,10 +25,14 @@ exponential and logarithm on these discs are therefore the cases of
 `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt` and
 `TauCeti.log_mul_of_norm_sub_one_lt` given by that inequality.
 
+The depth-zero step `U(ℚ_p,0)`, the image of `ℤ_pˣ` in `ℚ_pˣ`, is the unit circle `‖x‖ = 1`.
+
 ## Main results
 
 * `Padic.mem_unitFiltration_iff_norm_sub_one_le`: the unit filtration `U(ℚ_p,i)` is the disc
   `‖x - 1‖ ≤ p ^ (-i)`.
+* `Padic.mem_unitFiltration_zero_iff_norm_eq_one`: the depth-zero step `U(ℚ_p,0)` consists of
+  the units of norm one.
 
 ## References
 
@@ -49,5 +53,12 @@ theorem mem_unitFiltration_iff_norm_sub_one_le {i : ℕ} (hi : i ≠ 0) {x : ℚ
     x ∈ TauCeti.unitFiltration ℚ_[p] i ↔ ‖(x : ℚ_[p]) - 1‖ ≤ (p : ℝ) ^ (-(i : ℤ)) := by
   rw [TauCeti.mem_unitFiltration_iff_valuation_sub_one_le hi
     (TauCeti.Padic.irreducible_natCast_self p), valuation_le_valuation_natCast_pow_iff]
+
+/-- A unit of `ℚ_[p]` lies in the depth-zero step `U(ℚ_p,0)` of the unit filtration, that is, is
+a unit of `ℤ_[p]`, exactly when it has norm one. -/
+theorem mem_unitFiltration_zero_iff_norm_eq_one {x : ℚ_[p]ˣ} :
+    x ∈ TauCeti.unitFiltration ℚ_[p] 0 ↔ ‖(x : ℚ_[p])‖ = 1 := by
+  rw [TauCeti.mem_unitFiltration_zero, ← map_one (ValuativeRel.valuation ℚ_[p]),
+    valuation_eq_valuation_iff_norm_eq, norm_one]
 
 end Padic
