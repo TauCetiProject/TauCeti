@@ -553,24 +553,22 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_
     (hH : ContDiff ℝ 2 (uncurry (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q))) :
     (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = q.endSign * Module.finrank ℂ F := by
-  rw [orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq]
-  have h₀ : -1 < c q / (2 * π) := by rw [lt_div_iff₀ two_pi_pos]; linarith [hc.1]
-  have h₁ : c q / (2 * π) < 0 := div_neg_of_neg_of_pos hc.2 two_pi_pos
+  rw [orbitConleyZehnderIndex_congr _ hH continuous_const
+    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl]
+  -- The model is `a ‖y‖²` with `a = ±c_q / 2`, in `(-π, 0)` on the input ends and in `(0, π)` on
+  -- the output end.
   rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
-  · have hfl : ⌊c q / (2 * π)⌋ = -1 := Int.floor_eq_iff.2 ⟨by push_cast; linarith, by
-      push_cast; linarith⟩
-    have hce : ⌈c q / (2 * π)⌉ = 0 := Int.ceil_eq_iff.2 ⟨by push_cast; linarith, by
-      push_cast; linarith⟩
-    rw [hq, one_mul, hfl, hce]
-    push_cast
-    ring
-  · have hfl : ⌊-(c q / (2 * π))⌋ = 0 := Int.floor_eq_iff.2 ⟨by push_cast; linarith, by
-      push_cast; linarith⟩
-    have hce : ⌈-(c q / (2 * π))⌉ = 1 := Int.ceil_eq_iff.2 ⟨by push_cast; linarith, by
-      push_cast; linarith⟩
-    rw [hq, neg_one_mul, neg_div, hfl, hce]
-    push_cast
-    ring
+  · rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1) ?_, hq]
+    · push_cast
+      ring
+    · simp only [hq, Set.mem_Ioo]
+      constructor <;> push_cast <;> linarith [hc.1, hc.2]
+  · rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0) ?_, hq]
+    · push_cast
+      ring
+    · simp only [hq, Set.mem_Ioo]
+      constructor <;> push_cast <;> linarith [hc.1, hc.2]
 
 /-- A map of the end cylinder that vanishes near a point has vanishing slice defect there for the
 end Hamiltonian `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians. -/
