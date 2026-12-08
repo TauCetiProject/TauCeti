@@ -79,6 +79,28 @@ theorem schurParam_succ (f : ℂ → ℂ) (n : ℕ) :
     schurParam f (n + 1) = schurParam (schurStep f) n := by
   rw [schurParam_apply, schurParam_apply, Function.iterate_succ_apply]
 
+/-- Two functions that agree near `0` have the same Schur parameters. -/
+theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam f = schurParam g := by
+  ext n
+  induction n generalizing f g with
+  | zero => rw [schurParam_zero, schurParam_zero, h.eq_of_nhds]
+  | succ n ih =>
+    rw [schurParam_succ, schurParam_succ]
+    refine ih ?_
+    filter_upwards [h] with z hz
+    rcases eq_or_ne z 0 with rfl | hne
+    · rw [schurStep_apply_zero, schurStep_apply_zero, h.deriv_eq, hz]
+    · simp only [schurStep_apply_of_ne hne, hz, h.eq_of_nhds]
+
+/-- For `‖γ‖ < 1` and a function `g` that maps the open unit disc into the closed unit disc and is
+continuous at `0`, the Schur parameter of index `n + 1` of `schurUnstep γ g` is the Schur
+parameter of index `n` of `g`. -/
+theorem schurParam_schurUnstep_succ {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
+    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) (n : ℕ) :
+    schurParam (schurUnstep γ g) (n + 1) = schurParam g n := by
+  rw [schurParam_succ, schurParam_congr (eventuallyEq_of_mem
+    (isOpen_ball.mem_nhds (mem_ball_self zero_lt_one)) (eqOn_schurStep_schurUnstep hγ hg hg₀))]
+
 /-- If `g 0 = 0` and near `0` every value of `g` is `0` or has norm at least one, then the Schur
 step of `g` has the same two properties. -/
 private theorem schurStep_apply_zero_eq_zero_and_eventually {g : ℂ → ℂ} (h₀ : g 0 = 0)
@@ -99,7 +121,7 @@ private theorem schurStep_apply_zero_eq_zero_and_eventually {g : ℂ → ℂ} (h
   filter_upwards [hg, ball_mem_nhds (0 : ℂ) one_pos] with z hz hz1
   rcases eq_or_ne z 0 with rfl | hne
   · exact Or.inl hs₀
-  · rw [schurStep_apply_of_ne hne, h₀, map_zero, zero_mul, sub_zero, sub_zero, div_one]
+  · simp only [schurStep_apply_of_ne hne, h₀, map_zero, zero_mul, sub_zero, div_one]
     rcases hz with hz | hz
     · simp [hz]
     · rw [mem_ball_zero_iff] at hz1
@@ -124,8 +146,8 @@ private theorem schurStep_apply_zero_eq_zero_and_eventually_of_norm_eq_one {f : 
     · have hD : 1 - (starRingEnd ℂ) (f 0) * f z = (starRingEnd ℂ) (f 0) * (f 0 - f z) := by
         rw [mul_sub, hconj]
       have hnum : ‖(f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z)‖ = 1 := by
-        rw [hD, norm_div, norm_mul, Complex.norm_conj, h, one_mul, norm_sub_rev,
-          div_self (norm_ne_zero_iff.mpr (sub_ne_zero.mpr (Ne.symm hfz)))]
+        rw [hD]
+        simp [h, norm_sub_rev, sub_eq_zero, hfz]
       rw [mem_ball_zero_iff] at hz1
       exact Or.inr (by rw [norm_div, hnum]; exact (one_le_div (norm_pos_iff.mpr hne)).mpr hz1.le)
 
@@ -194,8 +216,8 @@ theorem IsSchurFunction.isSchurSequence_schurParam {f : ℂ → ℂ} (hf : IsSch
 
 /-- If `f` and `g` are analytic at `0`, then the difference of their inverse Schur steps at `γ`
 vanishes at `0` to an order at least one more than the order of `f - g`. -/
-theorem analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub (γ : ℂ) {f g : ℂ → ℂ}
-    (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+theorem analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub_schurUnstep (γ : ℂ)
+    {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
     analyticOrderAt (f - g) 0 + 1 ≤
       analyticOrderAt (schurUnstep γ f - schurUnstep γ g) 0 := by
   set D : (ℂ → ℂ) → ℂ → ℂ := fun h z ↦ 1 - (starRingEnd ℂ) (-γ) * (z * h z)
@@ -241,7 +263,7 @@ theorem IsSchurFunction.natCast_le_analyticOrderAt_sub_of_schurParam_eq {f g : �
         rw [Pi.sub_apply, Pi.sub_apply, eqOn_schurUnstep_schurStep hf.mapsTo hγ hz, hgz]
       rw [analyticOrderAt_congr hev, Nat.cast_succ]
       exact (add_le_add ih' le_rfl).trans
-        (analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub _
+        (analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub_schurUnstep _
           (hf.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem))
           (hg.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem)))
     · have hev : f - g =ᶠ[𝓝 0] 0 := by
