@@ -47,6 +47,7 @@ theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)
   rw [hg]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Int.cast_smul_eq_zsmul 𝕜, generator_smul]
-  simp only [TauCeti.Ring.choose_intCast]
+  congr 1
+  exact Ring.map_choose (Int.castRingHom 𝕜) m i
 
 end TauCeti.FormalVertexAxioms.ModeQuotient
