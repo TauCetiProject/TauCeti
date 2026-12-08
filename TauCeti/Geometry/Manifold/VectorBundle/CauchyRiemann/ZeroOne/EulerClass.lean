@@ -12,7 +12,6 @@ import TauCeti.Topology.VectorBundle.Orientation.Complex.Conjugate
 import TauCeti.Topology.VectorBundle.Orientation.Complex.DisjointZeros
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The first Chern class of the bundle of `(0,1)`-forms on a Riemann surface
@@ -112,10 +111,10 @@ private def conjApplyCLM (b : M) {η : TangentSpace 𝓘(ℝ, ℂ) b →L[ℝ] V
   toFun v := η (Conjugate.ofConj (V := TangentSpace 𝓘(ℂ, ℂ) b) v)
   map_add' v w := map_add _ _ _
   map_smul' c v := by
-    let w : ℂ := Conjugate.ofConj (V := TangentSpace 𝓘(ℂ, ℂ) b) v
-    have h := hη.apply_eq_conj_smul (starRingEnd ℂ c * w)
-    rw [map_mul, Complex.conj_conj, mul_smul, ← hη.apply_eq_conj_smul w] at h
-    -- `ofConj (c • v)` is `conj c * w` by the definition of the conjugate scalar action.
+    rw [RingHom.id_apply, Conjugate.ofConj_smul]
+    have h := hη.apply_mul (starRingEnd ℂ c) (Conjugate.ofConj v)
+    rw [Complex.conj_conj] at h
+    -- The scalar action of `ℂ` on the tangent plane `ℂ` is multiplication.
     exact h
   cont := η.continuous
 
@@ -135,54 +134,30 @@ private theorem exists_zeroOneForm_equiv_of_ne_zero
           (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) ↦
             TotalSpace.mk' ℂ p.proj (φ p.proj p.snd)) (π _ _ ⁻¹' Zᶜ) ∧
         ∀ b ∉ Z, ∀ η, φ b η = (η : TangentSpace 𝓘(ℝ, ℂ) b →L[ℝ] V b) (X b) := by
-  classical
   let := subbundleTopology (ℂ →L[ℝ] ℂ) (F' := Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
     ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V))
   let := (ofComplexManifold ℂ M).zeroOneFiberBundle (F := ℂ) (V := V) ∞ le_rfl
   let := (ofComplexManifold ℂ M).zeroOneVectorBundle (F := ℂ) (V := V) ∞ le_rfl
   intro Z hX₀
-  let := VectorBundle.isTopologicalAddGroup ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-    (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x)
-  let := VectorBundle.continuousSMul ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-    (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x)
-  let (b : M) : T2Space ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) b) :=
-    (VectorBundle.continuousLinearEquivAt ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) b).symm.toHomeomorph.t2Space
-  let (b : M) : T2Space (V b) :=
-    (VectorBundle.continuousLinearEquivAt ℂ ℂ V b).symm.toHomeomorph.t2Space
-  have hW (b : M) : finrank ℂ ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) b) = 1 :=
-    (VectorBundle.finrank_eq ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) b).trans
-        finrank_zeroOneFormModel
-  have hV (b : M) : finrank ℂ (V b) = 1 := (VectorBundle.finrank_eq ℂ ℂ V b).trans (finrank_self ℂ)
   -- Evaluation at a nonzero vector is nonzero, since a nonzero `(0,1)`-form vanishes only at `0`.
   have hev (b : M) (hb : b ∉ Z) : evalCLM (V := V) b (X b) ≠ 0 := by
-    have := Module.nontrivial_of_finrank_eq_succ (hW b)
+    have := Module.nontrivial_of_finrank_eq_succ ((VectorBundle.finrank_eq ℂ
+      (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
+        (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) b).trans
+          finrank_zeroOneFormModel)
     obtain ⟨η, hη⟩ := exists_ne (0 : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) b)
     exact fun h ↦ (((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff b _).1
       η.property).apply_ne_zero (fun h' ↦ hη (Subtype.ext h')) (w := X b) (hX₀ b hb)
         (DFunLike.congr_fun h η)
-  -- Where `X` vanishes, any isomorphism will do.
-  let e : (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) ≃L[ℂ] ℂ :=
-    ContinuousLinearEquiv.ofFinrankEq (finrank_zeroOneFormModel.trans (finrank_self ℂ).symm)
-  let φ (b : M) : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) b ≃L[ℂ] V b :=
-    if h : b ∉ Z then
-      (evalCLM (V := V) b (X b)).continuousLinearEquivOfRankOne (hW b) (hV b) (hev b h)
-    else ((VectorBundle.continuousLinearEquivAt ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) b).trans e).trans
-        (VectorBundle.continuousLinearEquivAt ℂ ℂ V b).symm
-  have hφ (b : M) (hb : b ∉ Z) (η) :
-      φ b η = (η : TangentSpace 𝓘(ℝ, ℂ) b →L[ℝ] V b) (X b) := by
-    simp only [φ, hb, not_false_eq_true, ↓reduceDIte]
-    exact (evalCLM b (X b)).continuousLinearEquivOfRankOne_apply _ _ _ η
   -- Continuity is that of evaluation in the real Hom bundle.
   have hincl : Continuous fun p : TotalSpace (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
       (fun x ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) ↦
       TotalSpace.mk' (ℂ →L[ℝ] ℂ) (E := fun x ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) p.proj
         (p.snd : TangentSpace 𝓘(ℝ, ℂ) p.proj →L[ℝ] V p.proj) :=
     (isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) _ _).continuous
-  exact ⟨φ, (hincl.clm_bundle_apply (hX.comp (FiberBundle.continuous_proj _ _))).continuousOn.congr
-    fun p hp ↦ congrArg (TotalSpace.mk' ℂ p.proj) (hφ p.proj hp p.snd), hφ⟩
+  exact exists_continuousLinearEquiv_eq_of_ne_zero finrank_zeroOneFormModel (finrank_self ℂ)
+    (f := fun b ↦ evalCLM (V := V) b (X b))
+    (hincl.clm_bundle_apply (hX.comp (FiberBundle.continuous_proj _ _))).continuousOn hev
 
 /-- Off the zeros of a continuous `(0,1)`-form `η₀`, the maps `conj v ↦ η₀ v` are a continuous
 family of isomorphisms `conj TM ≃ L`. -/
@@ -200,38 +175,15 @@ private theorem exists_conjugateBundle_equiv_of_ne_zero :
             TotalSpace.mk' ℂ p.proj (φ p.proj p.snd)) (π _ _ ⁻¹' Zᶜ) ∧
         ∀ b ∉ Z, ∀ v, φ b v = (η₀ b : TangentSpace 𝓘(ℝ, ℂ) b →L[ℝ] V b)
           (Conjugate.ofConj (V := TangentSpace 𝓘(ℂ, ℂ) b) v) := by
-  classical
   let := subbundleTopology (ℂ →L[ℝ] ℂ) (F' := Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
     ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V))
   let := (ofComplexManifold ℂ M).zeroOneFiberBundle (F := ℂ) (V := V) ∞ le_rfl
   intro η₀ hη Z hη₀
-  let := VectorBundle.isTopologicalAddGroup ℂ (Conjugate ℂ)
-    (ConjugateBundle (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
-  let := VectorBundle.continuousSMul ℂ (Conjugate ℂ)
-    (ConjugateBundle (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
-  let (b : M) : T2Space (V b) :=
-    (VectorBundle.continuousLinearEquivAt ℂ ℂ V b).symm.toHomeomorph.t2Space
-  have hV (b : M) : finrank ℂ (V b) = 1 := (VectorBundle.finrank_eq ℂ ℂ V b).trans (finrank_self ℂ)
-  have hT (b : M) : finrank ℂ (Conjugate (TangentSpace 𝓘(ℂ, ℂ) b)) = 1 :=
-    Conjugate.finrank_complex.trans (finrank_self ℂ)
   have hη01 (x : M) := ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).1 (η₀ x).property
   -- A nonzero `(0,1)`-form does not vanish at `1`.
   have hmul (b : M) (hb : b ∉ Z) : conjApplyCLM b (hη01 b) ≠ 0 := fun h ↦
     (hη01 b).apply_ne_zero (fun h' ↦ hη₀ b hb (Subtype.ext h')) one_ne_zero
       (DFunLike.congr_fun h (Conjugate.toConj (1 : ℂ)))
-  -- Where `η₀` vanishes, any isomorphism will do.
-  let e : Conjugate ℂ ≃L[ℂ] ℂ := ContinuousLinearEquiv.ofFinrankEq Conjugate.finrank_complex
-  let φ (b : M) : Conjugate (TangentSpace 𝓘(ℂ, ℂ) b) ≃L[ℂ] V b :=
-    if h : b ∉ Z then
-      (conjApplyCLM b (hη01 b)).continuousLinearEquivOfRankOne (hT b) (hV b) (hmul b h)
-    else ((VectorBundle.continuousLinearEquivAt ℂ (Conjugate ℂ)
-      (ConjugateBundle (TangentSpace 𝓘(ℂ, ℂ) : M → Type)) b).trans e).trans
-        (VectorBundle.continuousLinearEquivAt ℂ ℂ V b).symm
-  have hφ (b : M) (hb : b ∉ Z) (v) :
-      φ b v = (η₀ b : TangentSpace 𝓘(ℝ, ℂ) b →L[ℝ] V b)
-        (Conjugate.ofConj (V := TangentSpace 𝓘(ℂ, ℂ) b) v) := by
-    simp only [φ, hb, not_false_eq_true, ↓reduceDIte]
-    exact (conjApplyCLM b (hη01 b)).continuousLinearEquivOfRankOne_apply _ _ _ v
   -- Continuity is that of evaluation in the real Hom bundle, along the identity of tangent
   -- spaces from the conjugate holomorphic tangent bundle to the real tangent bundle.
   have hconj : Continuous fun p : TotalSpace (Conjugate ℂ)
@@ -249,9 +201,10 @@ private theorem exists_conjugateBundle_equiv_of_ne_zero :
       (E := fun x ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) x
         (η₀ x : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) :=
     (isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) _ _).continuous.comp hη
-  exact ⟨φ, ((hηhom.comp (FiberBundle.continuous_proj _ _)).clm_bundle_apply
-    hconj).continuousOn.congr fun p hp ↦ congrArg (TotalSpace.mk' ℂ p.proj) (hφ p.proj hp p.snd),
-    hφ⟩
+  exact exists_continuousLinearEquiv_eq_of_ne_zero
+    (Conjugate.finrank_complex.trans (finrank_self ℂ)) (finrank_self ℂ)
+    (f := fun b ↦ conjApplyCLM b (hη01 b))
+    ((hηhom.comp (FiberBundle.continuous_proj _ _)).clm_bundle_apply hconj).continuousOn hmul
 
 /-- **Euler classes from a vector field and a `(0,1)`-form with disjoint zeros.** If a continuous
 vector field `X` and a continuous `(0,1)`-form `η₀` with values in `L` have their zeros in disjoint
