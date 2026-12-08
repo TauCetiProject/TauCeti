@@ -64,7 +64,7 @@ theorem spectralIntegral_inv_apply_mem_spectralIntegral_domain (P : ProjValMeasu
     (x : (P.spectralIntegral f⁻¹ hf.inv).domain) :
     P.spectralIntegral f⁻¹ hf.inv x ∈ (P.spectralIntegral f hf).domain := by
   have hproduct := spectralIntegral_inv_mul_eq_proj P hf
-  rw [mul_comm] at hproduct
+  simp only [mul_comm] at hproduct
   apply (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     (f := f) (g := f⁻¹) hf hf.inv x).2
   rw [hproduct]
@@ -87,7 +87,9 @@ theorem spectralIntegral_inv_apply_spectralIntegral_apply (P : ProjValMeasure X 
     _ = P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl (x : H) :=
       LinearPMap.congr_fun (spectralIntegral_inv_mul_eq_proj P hf)
       _ (by trivial)
-    _ = (x : H) := by rw [P.proj_compl, hzero, sub_zero]; rfl
+    _ = (x : H) := by
+      rw [P.proj_compl (hf (measurableSet_singleton 0)), hzero, sub_zero]
+      rfl
 
 /-- The original integral is a left inverse on the reciprocal integral's full domain. -/
 theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X H)
@@ -98,7 +100,7 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
       ⟨P.spectralIntegral f⁻¹ hf.inv x,
         P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x⟩ = x := by
   have hproduct := spectralIntegral_inv_mul_eq_proj P hf
-  rw [mul_comm] at hproduct
+  simp only [mul_comm] at hproduct
   calc
     _ = P.spectralIntegral (f * f⁻¹) (hf.mul hf.inv)
         ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
@@ -108,7 +110,9 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
     _ = P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl (x : H) :=
       LinearPMap.congr_fun hproduct
       _ (by trivial)
-    _ = (x : H) := by rw [P.proj_compl, hzero, sub_zero]; rfl
+    _ = (x : H) := by
+      rw [P.proj_compl (hf (measurableSet_singleton 0)), hzero, sub_zero]
+      rfl
 
 /-- Composing the reciprocal after the original integral gives the identity on the
 original full domain. The image-admission theorem supplies the composition premise. -/
