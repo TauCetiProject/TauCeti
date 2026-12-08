@@ -634,8 +634,8 @@ theorem restrictRows_mutation (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e
     · simp
     · simp [mutatedPolynomial_of_ne _ _ hj]
 
-/-- The upper blocks of all mutated exchange data can be computed without the added frozen
-rows. -/
+/-- Restricting rows which retain every mutable row commutes with polynomial mutation along
+any word. -/
 @[simp]
 theorem restrictRows_mutationWord (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
     (w : List K) :

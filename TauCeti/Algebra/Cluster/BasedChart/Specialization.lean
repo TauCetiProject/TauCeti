@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Basic
-public import Mathlib.LinearAlgebra.Finsupp.Defs
 
 /-!
 # Specialization of central frozen coordinates
