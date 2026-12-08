@@ -158,20 +158,13 @@ theorem base_trivial : (trivial K m n).base = GaloisSet.trivial K n :=
 
 end Base
 
-/-- Relabelling the points along an equivalence keeps the kernel of a permutation representation
-open. -/
-private theorem isOpen_ker_permCongrHom_comp {G α β : Type*} [Group G] [TopologicalSpace G]
-    (e : α ≃ β) {ρ : G →* Equiv.Perm α} (h : IsOpen (ρ.ker : Set G)) :
-    IsOpen ((e.permCongrHom.toMonoidHom.comp ρ).ker : Set G) := by
-  rwa [MonoidHom.ker_comp_of_injective _ _ (MulEquiv.injective _)]
-
 /-- For `m = 1` the fibres are points and `S_1 ≀ S_n = S_n`: a wreath Galois set is determined
 by its base, and every Galois set of size `n` is a base. -/
 def baseEquiv : WreathGaloisSet K 1 n ≃ GaloisSet K n where
   toFun ρ := ρ.base
   invFun τ :=
     ⟨(Equiv.prodUnique (Fin n) (Fin 1)).symm.permCongrHom.toMonoidHom.comp τ.val,
-      isOpen_ker_permCongrHom_comp _ τ.property, fun σ x y h ↦ by simp [Equiv.permCongr_apply, h]⟩
+      by simpa using τ.property, fun σ x y h ↦ by simp [Equiv.permCongr_apply, h]⟩
   left_inv ρ := by
     refine ext fun σ x ↦ Prod.ext ?_ (Subsingleton.elim _ _)
     simp [Equiv.permCongr_apply]
@@ -203,10 +196,10 @@ on that fibre, and every Galois set of size `m` arises. -/
 def fiberEquiv : WreathGaloisSet K m 1 ≃ GaloisSet K m where
   toFun ρ :=
     ⟨(Equiv.uniqueProd (Fin m) (Fin 1)).permCongrHom.toMonoidHom.comp ρ.val,
-      isOpen_ker_permCongrHom_comp _ ρ.isOpen_ker⟩
+      by simpa using ρ.isOpen_ker⟩
   invFun τ :=
     ⟨(Equiv.uniqueProd (Fin m) (Fin 1)).symm.permCongrHom.toMonoidHom.comp τ.val,
-      isOpen_ker_permCongrHom_comp _ τ.property, fun _ _ _ _ ↦ Subsingleton.elim _ _⟩
+      by simpa using τ.property, fun _ _ _ _ ↦ Subsingleton.elim _ _⟩
   left_inv ρ := by
     refine ext fun σ ⟨i, j⟩ ↦ Prod.ext (Subsingleton.elim _ _) ?_
     obtain rfl := Subsingleton.elim i 0
