@@ -10,8 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 import TauCeti.Geometry.Convex.ConvexSpace.ContractibleSpaceStdSimplex
 import TauCeti.Geometry.Convex.ConvexSpace.LocallyPathConnectedSpaceStdSimplex
-import Mathlib.Topology.Covering.AddCircle
-import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
 # An explicit cocycle for the angular class of `ℝ / pℤ`
@@ -25,10 +24,10 @@ integer
 
 the number of times the lift of the edge crosses the lattice `pℤ`, counted with sign, does not
 depend on the lift (`AddCircle.angularCochainValue_eq_floor_sub_floor`). These values form the
-**angular cocycle** `AddCircle.angularCocycle p`, the cocycle that Hatcher writes `Δy` on the
-edges of the torus (Example 3.31). It is a cocycle because on a `2`-simplex with lift `G` the
-three edges have the lifts `G` restricted to them, so the alternating sum of the values
-telescopes. A constant `1`-simplex has value `0`
+**angular cocycle** `AddCircle.angularCocycle p`, whose pull-back along the second projection of
+the torus is the cocycle Hatcher writes `Δy` (Example 3.31). It is a cocycle because on a
+`2`-simplex with lift `G` the three edges have the lifts `G` restricted to them, so the
+alternating sum of the values telescopes. A constant `1`-simplex has value `0`
 (`AddCircle.angularCochainValue_const`), and the circuit simplex `t ↦ [t p]`, whose lift
 `t ↦ t p` crosses `pℤ` once, has value `1`
 (`AddCircle.angularCochainValue_circuitSimplex`). Hence the class of the angular cocycle pairs to
@@ -74,45 +73,13 @@ namespace AddCircle
 
 variable (p : ℝ)
 
-/-! ### Lifts of singular simplices -/
-
-/-- **Singular simplices of a circle lift to `ℝ`**: the standard simplex is simply connected and
-locally path connected, so every continuous map from it to `ℝ / pℤ` lifts through the covering
-map `ℝ → ℝ / pℤ`. -/
-private theorem exists_lift_stdSimplex {n : ℕ} (σ : C(StdSimplex ℝ (Fin (n + 1)), AddCircle p)) :
-    ∃ g : C(StdSimplex ℝ (Fin (n + 1)), ℝ), ∀ x, (g x : AddCircle p) = σ x := by
-  obtain ⟨e, he⟩ := QuotientAddGroup.mk_surjective (σ default)
-  obtain ⟨g, ⟨-, hg⟩, -⟩ :=
-    (isCoveringMap_coe p).existsUnique_continuousMap_lifts σ default e he
-  exact ⟨g, fun x ↦ congrFun hg x⟩
-
-/-- **Two lifts of a singular simplex differ by a constant multiple of `p`.** -/
-private theorem exists_eq_add_zsmul_of_lift {n : ℕ} {σ : C(StdSimplex ℝ (Fin (n + 1)), AddCircle p)}
-    {g g' : C(StdSimplex ℝ (Fin (n + 1)), ℝ)} (hg : ∀ x, (g x : AddCircle p) = σ x)
-    (hg' : ∀ x, (g' x : AddCircle p) = σ x) :
-    ∃ m : ℤ, ∀ x, g' x = g x + m * p := by
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, m • p = g' default - g default := by
-    rw [← AddSubgroup.mem_zmultiples_iff, ← QuotientAddGroup.eq_iff_sub_mem]
-    exact (hg' default).trans (hg default).symm
-  refine ⟨m, fun x ↦ ?_⟩
-  -- Translating `g` by `m p` gives a lift of `σ` agreeing with `g'` at the base point.
-  let g'' : C(StdSimplex ℝ (Fin (n + 1)), ℝ) := g + ContinuousMap.const _ (m * p)
-  have hg'' : ∀ y, (g'' y : AddCircle p) = σ y := fun y ↦ by
-    simp only [g'', ContinuousMap.add_apply, ContinuousMap.const_apply, QuotientAddGroup.mk_add,
-      ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero, add_zero, hg]
-  obtain ⟨F, -, hF⟩ := (isCoveringMap_coe p).existsUnique_continuousMap_lifts σ default
-    (g' default) (hg' default)
-  have h₁ := hF g' ⟨rfl, funext hg'⟩
-  have h₂ := hF g'' ⟨by simp [g'', ← zsmul_eq_mul, hm], funext hg''⟩
-  exact congrFun (congrArg DFunLike.coe (h₁.trans h₂.symm)) x
-
 /-! ### The angular cocycle -/
 
 /-- **The angular value of a singular `1`-simplex** `σ` of `ℝ / pℤ`: for a lift `g` of `σ` to
 `ℝ`, the number `⌊g(e₁) / p⌋ - ⌊g(e₀) / p⌋` of crossings of `pℤ` by `g`, counted with sign. It
 does not depend on the lift (`AddCircle.angularCochainValue_eq_floor_sub_floor`). -/
 def angularCochainValue (σ : (TopCat.toSSet.obj (TopCat.of (AddCircle p))) _⦋1⦌) : ℤ :=
-  let g := (exists_lift_stdSimplex p ((TopCat.of (AddCircle p)).toSSetObjEquiv _ σ)).choose
+  let g := (exists_continuousMap_lift ((TopCat.of (AddCircle p)).toSSetObjEquiv _ σ)).choose
   ⌊g (.single 1) / p⌋ - ⌊g (.single 0) / p⌋
 
 /-- The angular cochain, as a singular `1`-cochain of `ℝ / pℤ` with integral values. -/
@@ -144,8 +111,9 @@ theorem angularCochainValue_eq_floor_sub_floor
     (g : C(StdSimplex ℝ (Fin 2), ℝ))
     (hg : ∀ x, (g x : AddCircle p) = (TopCat.of (AddCircle p)).toSSetObjEquiv _ σ x) :
     angularCochainValue p σ = ⌊g (.single 1) / p⌋ - ⌊g (.single 0) / p⌋ := by
-  have hg₀ := (exists_lift_stdSimplex p ((TopCat.of (AddCircle p)).toSSetObjEquiv _ σ)).choose_spec
-  obtain ⟨m, hm⟩ := exists_eq_add_zsmul_of_lift p hg₀ hg
+  have hg₀ := (exists_continuousMap_lift ((TopCat.of (AddCircle p)).toSSetObjEquiv _ σ)).choose_spec
+  obtain ⟨m, hm⟩ := exists_int_forall_eq_add_mul_of_lift (map_continuous g) (map_continuous _)
+    fun x ↦ (hg x).trans (hg₀ x).symm
   have hp : p ≠ 0 := (Fact.out : 0 < p).ne'
   simp only [angularCochainValue, hm, add_div, mul_div_cancel_right₀ _ hp, Int.floor_add_intCast]
   ring
@@ -188,7 +156,7 @@ private theorem angularCochainValue_δ_sub_add
     angularCochainValue p ((TopCat.toSSet.obj (TopCat.of (AddCircle p))).δ 0 τ) -
         angularCochainValue p ((TopCat.toSSet.obj (TopCat.of (AddCircle p))).δ 1 τ) +
         angularCochainValue p ((TopCat.toSSet.obj (TopCat.of (AddCircle p))).δ 2 τ) = 0 := by
-  obtain ⟨G, hG⟩ := exists_lift_stdSimplex p ((TopCat.of (AddCircle p)).toSSetObjEquiv _ τ)
+  obtain ⟨G, hG⟩ := exists_continuousMap_lift ((TopCat.of (AddCircle p)).toSSetObjEquiv _ τ)
   simp only [angularCochainValue_δ p τ G hG]
   simp [Fin.succAbove]
 
@@ -201,10 +169,12 @@ def angularCocycle :
     refine (cochainValuesEquiv ℤ (ModuleCat.of ℤ ℤ) _ 2).injective (funext fun τ ↦ ?_)
     refine (cochainValuesEquiv_linearYonedaObj_d_one_two ℤ (ModuleCat.of ℤ ℤ) _
       (angularCochain p) τ).trans ?_
-    rw [cochainValuesEquiv_angularCochain, angularCochainValue_δ_sub_add, map_zero]
-    rfl
+    rw [cochainValuesEquiv_angularCochain, angularCochainValue_δ_sub_add, map_zero,
+      Pi.zero_apply]
 
 /-- The angular cocycle is the angular cochain. -/
+-- Not a simp lemma: `simp` first rewrites the type of the cochains through
+-- `ChainComplex.linearYonedaObj_X`, so the `simpNF` linter rejects it.
 theorem iCycles_angularCocycle :
     ((TopCat.of (AddCircle p)).singularCochainComplex (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ))).iCycles 1 (angularCocycle p) = angularCochain p :=
@@ -227,11 +197,7 @@ theorem homologyπ_angularCocycle :
       (hx := singularChains_d_circuitSimplex p)
     rw [eq_firstHomologyAddEquiv_zsmul_fundamentalClass p c]
     -- Both pairings are additive, and they agree on the circuit class.
-    refine (map_zsmul (ConcreteCategory.hom ((TopCat.of (AddCircle p)).singularKronecker ℤ 1
-      (((TopCat.of (AddCircle p)).singularCochainComplex (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-        (𝟙_ (ModuleCat.{0} ℤ))).homologyπ 1 (angularCocycle p)))) _ _).trans
-      (Eq.trans ?_ (map_zsmul (ConcreteCategory.hom ((TopCat.of (AddCircle p)).singularKronecker ℤ 1
-        (angularClass p))) _ _).symm)
+    refine (map_zsmul _ _ _).trans (Eq.trans ?_ (map_zsmul _ _ _).symm)
     rw [singularKronecker_angularClass_fundamentalClass, fundamentalClass_eq_homologyπ p _ hz]
     congr 1
     refine (ConcreteCategory.congr_hom (TopCat.singularKronecker_homologyπ

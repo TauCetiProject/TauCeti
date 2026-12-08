@@ -46,7 +46,8 @@ which is the sign `(-1)^(n k)` with `n = k = 1` of the general formula.
 ## Main definitions
 
 * `TauCeti.torusAngularCocycle`: the cocycle `Δy`, the pull-back of the angular cocycle of the
-  second circle.
+  second circle. Its value on a singular edge is the angular value of the edge's `y`-coordinate
+  (`TauCeti.cochainValuesEquiv_torusAngularCocycle`).
 
 ## Main results
 
@@ -98,7 +99,9 @@ theorem homologyπ_torusAngularCocycle :
     ← HomologicalComplex.homologyπ_naturality, ModuleCat.comp_apply]
 
 /-- The value of `Δy` on a singular edge of the torus is the angular value of its `y`-coordinate. -/
-private theorem cochainValuesEquiv_torusAngularCocycle
+-- Not a simp lemma: `TauCeti.cochainValuesEquiv_apply` rewrites the left-hand side first, so the
+-- `simpNF` linter rejects it.
+theorem cochainValuesEquiv_torusAngularCocycle
     (σ : (TopCat.toSSet.obj (TopCat.of (𝕋 × 𝕋))) _⦋1⦌) :
     cochainValuesEquiv ℤ (ModuleCat.of ℤ ℤ) (TopCat.toSSet.obj (TopCat.of (𝕋 × 𝕋))) 1
         (((TopCat.of (𝕋 × 𝕋)).singularCochainComplex (𝟙_ (ModuleCat.{0} ℤ)) ℤ
@@ -116,7 +119,24 @@ private theorem cochainValuesEquiv_torusAngularCocycle
 local notation "torusCore₀" =>
   TopCat.ofHom (ContinuousMap.mk (torusCore 0) (IsFramedTube.continuous (isFramedTube_torusTube 0)))
 
-/-- The `y`-coordinate of the front edge `[v₀₀, v₁₀]` of the first triangle `(s₁ x, s₀ x)` is
+/-- A face of the product `(s_j x, s_k y)` of two degenerate edges of `ℝ/ℤ`: at a point `w` of the
+standard simplex, its two coordinates are `x` and `y` at the images of `w` under the composites
+`s_j ∘ d_i` and `s_k ∘ d_i` on vertices. -/
+private theorem toSSetObjEquiv_δ_μ_σ_σ (i : Fin 3) (j k : Fin 2)
+    (x y : (TopCat.toSSet.obj (TopCat.of 𝕋)) _⦋1⦌) (w : StdSimplex ℝ (Fin 2)) :
+    (TopCat.of (𝕋 × 𝕋)).toSSetObjEquiv _ ((TopCat.toSSet.obj (TopCat.of (𝕋 × 𝕋))).δ i
+        ((Functor.LaxMonoidal.μ TopCat.toSSet (TopCat.of 𝕋) (TopCat.of 𝕋)).app _
+          (((TopCat.toSSet.obj (TopCat.of 𝕋)).σ j x, (TopCat.toSSet.obj (TopCat.of 𝕋)).σ k y) :
+            (TopCat.toSSet.obj (TopCat.of 𝕋) ⊗ TopCat.toSSet.obj (TopCat.of 𝕋)) _⦋2⦌))) w =
+      ((TopCat.of 𝕋).toSSetObjEquiv _ x (w.map fun v ↦ j.predAbove (i.succAbove v)),
+        (TopCat.of 𝕋).toSSetObjEquiv _ y (w.map fun v ↦ k.predAbove (i.succAbove v))) := by
+  -- The singular simplices of `T²` are those of the monoidal product `ℝ/ℤ ⊗ ℝ/ℤ` only after
+  -- unfolding, so their evaluation lemmas are rewritten with `erw`.
+  erw [TopCat.toSSetObjEquiv_δ_apply, TopCat.toSSetObjEquiv_μ_apply]
+  rw [TopCat.toSSetObjEquiv_σ_apply, TopCat.toSSetObjEquiv_σ_apply, StdSimplex.map_map,
+    StdSimplex.map_map]
+
+/-- The `y`-coordinate of the front edge `[v₀₀, v₁₀]` of the first triangle `(s₁ x, s₀ y)` is
 constant. -/
 private theorem toSSetObjEquiv_snd_δ_two_μ_σ_one_σ_zero
     (x y : (TopCat.toSSet.obj (TopCat.of 𝕋)) _⦋1⦌) (w : StdSimplex ℝ (Fin 2)) :
@@ -126,13 +146,11 @@ private theorem toSSetObjEquiv_snd_δ_two_μ_σ_one_σ_zero
           (((TopCat.toSSet.obj (TopCat.of 𝕋)).σ 1 x, (TopCat.toSSet.obj (TopCat.of 𝕋)).σ 0 y) :
             (TopCat.toSSet.obj (TopCat.of 𝕋) ⊗ TopCat.toSSet.obj (TopCat.of 𝕋)) _⦋2⦌)))) w =
       (TopCat.of 𝕋).toSSetObjEquiv _ y (.single 0) := by
-  have h : (fun j : Fin 2 ↦ (0 : Fin 2).predAbove ((2 : Fin 3).succAbove j)) = fun _ ↦ 0 := by
+  have h : (fun v : Fin 2 ↦ (0 : Fin 2).predAbove ((2 : Fin 3).succAbove v)) = fun _ ↦ 0 := by
     decide
-  rw [TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply]
-  -- The singular simplices of `T²` are those of the monoidal product `ℝ/ℤ ⊗ ℝ/ℤ` only after
-  -- unfolding, so their evaluation lemmas are rewritten with `erw`.
-  erw [TopCat.toSSetObjEquiv_δ_apply, TopCat.toSSetObjEquiv_μ_apply, TopCat.toSSetObjEquiv_σ_apply]
-  rw [StdSimplex.map_map, h, StdSimplex.map_const]
+  rw [TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply, toSSetObjEquiv_δ_μ_σ_σ, h,
+    StdSimplex.map_const]
+  simp
 
 /-- The `y`-coordinate of the front edge `[v₀₀, v₀₁]` of the second triangle `(s₀ x, s₁ y)` is the
 edge `y`. -/
@@ -143,13 +161,11 @@ private theorem toSSet_map_snd_δ_two_μ_σ_zero_σ_one
         ((Functor.LaxMonoidal.μ TopCat.toSSet (TopCat.of 𝕋) (TopCat.of 𝕋)).app _
           (((TopCat.toSSet.obj (TopCat.of 𝕋)).σ 0 x, (TopCat.toSSet.obj (TopCat.of 𝕋)).σ 1 y) :
             (TopCat.toSSet.obj (TopCat.of 𝕋) ⊗ TopCat.toSSet.obj (TopCat.of 𝕋)) _⦋2⦌))) = y := by
-  have h : (fun j : Fin 2 ↦ (1 : Fin 2).predAbove ((2 : Fin 3).succAbove j)) = id := by
-    decide
+  have h : (fun v : Fin 2 ↦ (1 : Fin 2).predAbove ((2 : Fin 3).succAbove v)) = id := by decide
   refine ((TopCat.of 𝕋).toSSetObjEquiv _).injective (ContinuousMap.ext fun w ↦ ?_)
-  rw [TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply]
-  -- As above, the evaluation lemmas are rewritten with `erw`.
-  erw [TopCat.toSSetObjEquiv_δ_apply, TopCat.toSSetObjEquiv_μ_apply, TopCat.toSSetObjEquiv_σ_apply]
-  rw [StdSimplex.map_map, h, StdSimplex.map_id]
+  rw [TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply, toSSetObjEquiv_δ_μ_σ_σ, h,
+    StdSimplex.map_id]
+  simp
 
 /-- The back edge `[v₀₁, v₁₁]` of the second triangle `(s₀ x, s₁ x)` of the torus, for the circuit
 simplex `x` of `ℝ/ℤ`, is the edge `x ↦ (x, 0)`: a copy of `a`. -/
@@ -160,22 +176,14 @@ private theorem δ_zero_μ_σ_zero_σ_one_circuitSimplex :
             (TopCat.toSSet.obj (TopCat.of 𝕋)).σ 1 (AddCircle.circuitSimplex 1)) :
             (TopCat.toSSet.obj (TopCat.of 𝕋) ⊗ TopCat.toSSet.obj (TopCat.of 𝕋)) _⦋2⦌)) =
       (TopCat.toSSet.map torusCore₀).app _ (AddCircle.circuitSimplex 1) := by
-  have h₀ : (fun j : Fin 2 ↦ (0 : Fin 2).predAbove ((0 : Fin 3).succAbove j)) = id := by
-    decide
-  have h₁ : (fun j : Fin 2 ↦ (1 : Fin 2).predAbove ((0 : Fin 3).succAbove j)) = fun _ ↦ 1 := by
+  have h₀ : (fun v : Fin 2 ↦ (0 : Fin 2).predAbove ((0 : Fin 3).succAbove v)) = id := by decide
+  have h₁ : (fun v : Fin 2 ↦ (1 : Fin 2).predAbove ((0 : Fin 3).succAbove v)) = fun _ ↦ 1 := by
     decide
   refine ((TopCat.of (𝕋 × 𝕋)).toSSetObjEquiv _).injective (ContinuousMap.ext fun w ↦ ?_)
-  rw [TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply]
-  -- As above, the evaluation lemmas are rewritten with `erw`.
-  erw [TopCat.toSSetObjEquiv_δ_apply, TopCat.toSSetObjEquiv_μ_apply]
-  simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, torusCore_apply, Prod.mk.injEq]
-  constructor
-  · erw [TopCat.toSSetObjEquiv_σ_apply]
-    rw [StdSimplex.map_map, h₀, StdSimplex.map_id]
-  · erw [TopCat.toSSetObjEquiv_σ_apply]
-    rw [StdSimplex.map_map, h₁, StdSimplex.map_const, AddCircle.toSSetObjEquiv_circuitSimplex_apply,
-      StdSimplex.homeomorphI_single_one]
-    simp
+  rw [TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply, toSSetObjEquiv_δ_μ_σ_σ, h₀,
+    h₁, StdSimplex.map_id, StdSimplex.map_const,
+    AddCircle.toSSetObjEquiv_circuitSimplex_apply 1 (.single 1), StdSimplex.homeomorphI_single_one]
+  simp [torusCore_apply]
 
 /-- **Hatcher's computation of `[T²] ⌢ β` on chains** (Example 3.31). The fundamental cycle of the
 torus is the difference of the two triangles `[v₀₀, v₁₀, v₁₁]` and `[v₀₀, v₀₁, v₁₁]` of the unit
