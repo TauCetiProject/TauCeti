@@ -318,22 +318,38 @@ theorem normalizer_le_of_isNormal_map {I J : HopfIdeal k H} (hIJ : I ≤ J)
 
 /-- **The rational points of the normalizer.** A rational point `g` lies in the normalizer of
 the closed subgroup cut out by `J` exactly when conjugation by `g` fixes `J`. -/
-theorem mem_quotientPointsSubgroup_normalizer_iff_conjugate_eq {H : _root_.CommHopfAlgCat.{u} k}
-    (J : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) :
+theorem mem_quotientPointsSubgroup_normalizer_iff_conjugate_eq (J : HopfIdeal k H)
+    (g : WithConv (H →ₐ[k] k)) :
     g ∈ CommHopfAlgCat.quotientPointsSubgroup H J.normalizer (CommAlgCat.of k k) ↔
       J.conjugate g = J := by
-  rw [mem_quotientPointsSubgroup_normalizer_iff.{u, u, u}]
+  -- The points criterion tests value algebras in universe `max u v`, so lift `k` there.
+  let ι : k →ₐ[k] ULift.{v} k := ULift.algEquiv.symm.toAlgHom
+  have hι : Function.Injective ι := ULift.algEquiv.symm.injective
+  rw [← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff H _ hι,
+    mem_quotientPointsSubgroup_normalizer_iff.{u, v, u}]
   -- Over any value algebra, the image of `g` is its extension along the structure map.
-  have hφ (C : CommAlgCat.{u} k) (φ : CommAlgCat.of k k ⟶ C) :
-      HopfAlgebra.mapPoints φ g = AlgHom.mapValue (Algebra.ofId k C) g := by
-    rw [HopfAlgebra.mapPoints_apply, AlgHom.mapValue_apply, Subsingleton.elim φ.hom]
+  have hφ (C : CommAlgCat.{max u v} k) (φ : CommAlgCat.of k (ULift.{v} k) ⟶ C) :
+      HopfAlgebra.mapPoints φ (AlgHom.mapValue ι g) = AlgHom.mapValue (Algebra.ofId k C) g := by
+    rw [HopfAlgebra.mapPoints_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply,
+      ofConv_toConv, ← AlgHom.comp_assoc, Subsingleton.elim (φ.hom.comp ι) (Algebra.ofId k C)]
   -- Destruct the bundle so the type-level conjugation API uses the same bundled algebra.
   cases H
   constructor
   · intro hN
     refine (eq_conjugate_of_forall_mem_iff g fun C x ↦ ?_).symm
-    rw [← hφ C (CommAlgCat.ofHom (Algebra.ofId k C))]
-    exact (hN C _ x).symm
+    -- Test a point with values in universe `v` after lifting it to universe `max u v`.
+    obtain ⟨C⟩ := C
+    let χ : C →ₐ[k] ULift.{u} C := ULift.algEquiv.symm.toAlgHom
+    have hχ : Function.Injective χ := ULift.algEquiv.symm.injective
+    have hg : AlgHom.mapValue χ (AlgHom.mapValue (Algebra.ofId k C) g) =
+        AlgHom.mapValue (Algebra.ofId k (ULift.{u} C)) g := by
+      rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv,
+        ← AlgHom.comp_assoc, Subsingleton.elim (χ.comp (Algebra.ofId k C))]
+    rw [← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff _ J hχ,
+      ← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff _ J hχ, map_mul, map_mul, map_inv,
+      hg, ← hφ (CommAlgCat.of k (ULift.{u} C))
+        (CommAlgCat.ofHom ((Algebra.ofId k _).comp ULift.algEquiv.toAlgHom))]
+    exact (hN _ _ _).symm
   · intro hg C φ h
     rw [hφ, ← CommHopfAlgCat.pointConjugation_mem_conjugate_iff J g C h, hg]
 
