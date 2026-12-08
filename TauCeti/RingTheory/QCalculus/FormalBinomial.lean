@@ -65,10 +65,6 @@ the terms with `n ≤ d` contribute to the coefficient of `X ^ d`. -/
 private noncomputable def qBinomialSum (a b : R⟦X⟧) : R⟦X⟧ :=
   mk fun d ↦ ∑ n ∈ range (d + 1), coeff d (qBinomialTerm a b n)
 
-private theorem qPochhammer_X_X_mul_invOfUnit (n : ℕ) :
-    qPochhammer (X : R⟦X⟧) X n * (qPochhammer X X n).invOfUnit 1 = 1 :=
-  mul_invOfUnit _ _ (by simp [qPochhammer_def, map_prod])
-
 private theorem coeff_qBinomialTerm_of_lt (a b : R⟦X⟧) {d n : ℕ} (h : d < n) :
     coeff d (qBinomialTerm a b n) = 0 :=
   X_pow_dvd_iff.mp ⟨qPochhammer a X n * b ^ n * (qPochhammer X X n).invOfUnit 1,
@@ -118,15 +114,12 @@ private theorem sum_range_succ_qBinomialTerm_sub (a b : R⟦X⟧) (M : ℕ) :
           ← sum_sub_distrib]
         exact sum_congr rfl fun n _ ↦ by ring
 
-private theorem eq_zero_of_forall_X_pow_dvd {f : R⟦X⟧} (h : ∀ M, X ^ M ∣ f) : f = 0 := by
-  ext d
-  simpa using X_pow_dvd_iff.mp (h (d + 1)) d (by omega)
-
 /-- **The functional equation** `(1 - b X) S(b) = (1 - a b X) S(b X)`. -/
 private theorem one_sub_mul_X_mul_qBinomialSum (a b : R⟦X⟧) :
     (1 - b * X) * qBinomialSum a b = (1 - a * b * X) * qBinomialSum a (b * X) := by
   rw [← sub_eq_zero]
-  refine eq_zero_of_forall_X_pow_dvd fun M ↦ ?_
+  refine eq_of_forall_jet_eq fun M ↦ ?_
+  rw [map_zero, jet_eq_zero_iff]
   set P := fun c M ↦ ∑ n ∈ range M, qBinomialTerm a c n
   have hX {c : R⟦X⟧} : X ^ (M + 1) ∣ X * (qBinomialSum a c - P c M) := by
     rw [pow_succ']
@@ -214,7 +207,7 @@ theorem hasSum_qPochhammer_mul_pow_mul_invOfUnit_qPochhammer [TopologicalSpace R
       formalQPochhammerTail (a * b) *
         (qPochhammer (C (a * b) * X) X k * formalQPochhammerTail b).invOfUnit 1 := by
     rw [← qBinomialSum_mul_qPochhammer_mul_formalQPochhammerTail a b k, mul_assoc,
-      mul_invOfUnit _ _ (by simp [qPochhammer_def, map_prod]), mul_one]
+      mul_invOfUnit _ _ (by simp), mul_one]
   rw [← hS, hasSum_iff_hasSum_coeff]
   intro d
   rw [qBinomialSum, coeff_mk]

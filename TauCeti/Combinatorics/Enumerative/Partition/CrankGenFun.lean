@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Partition.RankCrank
 public import TauCeti.Combinatorics.Enumerative.Partition.VectorPartition
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
+import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.QCalculus.FormalBinomial
 
 /-!
@@ -54,7 +55,7 @@ the correction `(1 - z) X` removed from the term `o = 0`.
 public section
 
 open Finset LaurentPolynomial PowerSeries PowerSeries.WithPiTopology
-open TauCeti (formalQPochhammerTail qPochhammer qPochhammer_def qPochhammer_one qPochhammer_zero)
+open TauCeti (formalQPochhammerTail qPochhammer qPochhammer_one qPochhammer_zero)
 
 namespace Nat.Partition
 
@@ -77,17 +78,18 @@ private theorem toFinsupp_prod_crankWeight {n o : ℕ} (ho : 1 ≤ o) (g : ℕ �
   rw [prod_ite, filter_eq']
   congr 1
   · split_ifs <;> simp_all
-  · have h₁ : (if o < 1 then (T 1 : R[T;T⁻¹]) else 1) ^ p.parts.count 1 = 1 := by
-      simp [show ¬o < 1 by omega]
-    -- The parts larger than `o` are counted with their multiplicities.
+  · -- The parts larger than `o` are counted with their multiplicities.
     have hcard : Multiset.card (p.parts.filter (o < ·)) =
         ∑ i ∈ p.parts.toFinset with o < i, p.parts.count i := by
       rw [← Multiset.toFinset_sum_count_eq, Multiset.toFinset_filter]
       exact sum_congr rfl fun i hi ↦ Multiset.count_filter_of_pos (mem_filter.mp hi).2
-    rw [filter_ne', prod_erase (f := fun x ↦ (if o < x then (T 1 : R[T;T⁻¹]) else 1) ^
-      p.parts.count x) _ h₁, hcard, ← mul_one ((_ : ℕ) : ℤ), ← T_pow,
-      ← prod_pow_eq_pow_sum, prod_filter]
-    exact prod_congr rfl fun i _ ↦ by split_ifs <;> simp
+    have hT (i : ℕ) : (if o < i then (T 1 : R[T;T⁻¹]) else 1) ^ p.parts.count i =
+        T 1 ^ (if o < i then p.parts.count i else 0) := by
+      split_ifs <;> simp
+    rw [prod_congr rfl fun i _ ↦ hT i, prod_pow_eq_pow_sum, T_pow, mul_one, hcard, sum_filter,
+      sum_filter]
+    congr 2
+    exact sum_congr rfl fun i _ ↦ by split_ifs <;> omega
 
 /-- The series `G_o` of partitions with no part `1`, weighting each part larger than `o` by
 `z`. -/
@@ -100,33 +102,11 @@ private theorem crankWeight_succ_succ (o : ℕ) (g : ℕ → R[T;T⁻¹]) {i : �
       (PowerSeries.C (if o < i + 1 then T 1 else 1) * X ^ (i + 1)) ^ (j + 1) := by
   rw [crankWeight, ite_eq_right (by omega), PowerSeries.smul_eq_C_mul, mul_pow, map_pow, pow_mul]
 
-/-- The geometric series `1 + ∑_{j ≥ 1} (c X ^ m) ^ j` inverts `1 - c X ^ m` for `m ≥ 1`. -/
-private theorem one_add_tsum_mul_one_sub [TopologicalSpace R] [DiscreteTopology R] (c : R)
-    {m : ℕ} (hm : m ≠ 0) :
-    (1 + ∑' j : ℕ, (PowerSeries.C c * X ^ m) ^ (j + 1)) * (1 - PowerSeries.C c * X ^ m) = 1 := by
-  have h : constantCoeff (PowerSeries.C c * X ^ m : R⟦X⟧) = 0 := by simp [hm]
-  have hs := (summable_pow_of_constantCoeff_eq_zero h).tsum_eq_zero_add
-  rw [pow_zero] at hs
-  rw [← hs]
-  exact tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h
-
-/-- The finite product `(a X; X)_o` as a product over `ℕ` with factors `1` from index `o` on. -/
-private theorem hasProd_ite_lt_one_sub_C_mul_X_pow {K : Type*} [CommRing K] [TopologicalSpace K]
-    (a : K) (o : ℕ) :
-    HasProd (fun i ↦ if i < o then 1 - PowerSeries.C a * X ^ (i + 1) else 1)
-      (qPochhammer (PowerSeries.C a * X) X o) := by
-  convert hasProd_prod_of_ne_finset_one (L := .unconditional ℕ) (s := range o)
-    (f := fun i ↦ if i < o then 1 - PowerSeries.C a * X ^ (i + 1) else 1)
-    fun i hi ↦ ite_eq_right (show ¬i < o by simpa using hi) using 1
-  rw [qPochhammer_def]
-  exact prod_congr rfl fun i hi ↦ by rw [ite_eq_left (show i < o by simpa using hi)]; ring
-
 /-- `G_o (X; X)_o (z X; X)_∞ = (1 - X) (z X; X)_o` for `o ≥ 1`. -/
-private theorem crankSeries_mul (o : ℕ) (ho : 1 ≤ o) :
+private theorem crankSeries_mul [TopologicalSpace R[T;T⁻¹]] [DiscreteTopology R[T;T⁻¹]] (o : ℕ)
+    (ho : 1 ≤ o) :
     crankSeries (R := R) o * (qPochhammer X X o * formalQPochhammerTail (T 1)) =
       (1 - X) * qPochhammer (PowerSeries.C (T 1) * X) X o := by
-  let _ : TopologicalSpace R[T;T⁻¹] := ⊥
-  have _ : DiscreteTopology R[T;T⁻¹] := ⟨rfl⟩
   set c : ℕ → R[T;T⁻¹] := fun i ↦ if o < i + 1 then T 1 else 1
   have hfac (i : ℕ) : (1 + ∑' j, crankWeight (R := R) o (fun _ ↦ 0) (i + 1) (j + 1) •
       (X : R[T;T⁻¹]⟦X⟧) ^ ((i + 1) * (j + 1))) * (1 - PowerSeries.C (c i) * X ^ (i + 1)) =
@@ -134,11 +114,11 @@ private theorem crankSeries_mul (o : ℕ) (ho : 1 ≤ o) :
     rcases eq_or_ne i 0 with rfl | hi
     · simp [crankWeight, c, show o ≠ 0 by omega]
     · simp_rw [crankWeight_succ_succ (R := R) o (fun _ ↦ 0) hi, ite_eq_right hi]
-      exact one_add_tsum_mul_one_sub _ (by omega)
+      exact one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero (by simp [hi])
   have hk : HasProd (fun i ↦ if i < o then 1 - X ^ (i + 1) else 1)
       (qPochhammer (X : R[T;T⁻¹]⟦X⟧) X o) := by
-    simpa using hasProd_ite_lt_one_sub_C_mul_X_pow (1 : R[T;T⁻¹]) o
-  have hg := hasProd_ite_lt_one_sub_C_mul_X_pow (T 1 : R[T;T⁻¹]) o
+    simpa using TauCeti.hasProd_ite_lt_one_sub_C_mul_X_pow (1 : R[T;T⁻¹]) o
+  have hg := TauCeti.hasProd_ite_lt_one_sub_C_mul_X_pow (T 1 : R[T;T⁻¹]) o
   have hkl (i : ℕ) : (if i < o then (1 : R[T;T⁻¹]⟦X⟧) - X ^ (i + 1) else 1) *
       (1 - PowerSeries.C (T 1) * X ^ (i + 1)) = (1 - PowerSeries.C (c i) * X ^ (i + 1)) *
         (if i < o then 1 - PowerSeries.C (T 1) * X ^ (i + 1) else 1) := by
@@ -152,11 +132,10 @@ private theorem crankSeries_mul (o : ℕ) (ho : 1 ≤ o) :
 
 /-- `∑_λ g(o₁(λ)) z^{#{parts > o}}`, where `o₁(λ)` is the number of ones, is
 `(1 + ∑_{c ≥ 1} g(c) X^c) G_o`. -/
-private theorem genFun_crankWeight (o : ℕ) (ho : 1 ≤ o) :
+private theorem genFun_crankWeight [TopologicalSpace R[T;T⁻¹]] [DiscreteTopology R[T;T⁻¹]]
+    (o : ℕ) (ho : 1 ≤ o) :
     genFun (crankWeight o fun c ↦ if c = o then (1 : R[T;T⁻¹]) else 0) =
       (1 + X ^ o) * crankSeries o := by
-  let _ : TopologicalSpace R[T;T⁻¹] := ⊥
-  have _ : DiscreteTopology R[T;T⁻¹] := ⟨rfl⟩
   rw [crankSeries]
   refine (hasProd_genFun _).unique ?_
   convert (hasProd_ite_eq 0 (1 + X ^ o : R[T;T⁻¹]⟦X⟧)).mul
@@ -181,6 +160,8 @@ private theorem sum_filter_count_one_eq_coeff (N : ℕ) {o : ℕ} (ho : 1 ≤ o)
     ∑ p : N.Partition with p.parts.count 1 = o,
         (T (Multiset.card (p.parts.filter (o < ·)) : ℤ) : R[T;T⁻¹]) =
       coeff N (X ^ o * crankSeries o) := by
+  let _ : TopologicalSpace R[T;T⁻¹] := ⊥
+  have _ : DiscreteTopology R[T;T⁻¹] := ⟨rfl⟩
   have h := congrArg (coeff N) (genFun_crankWeight (R := R) o ho)
   rw [add_mul, one_mul, map_add] at h
   rw [eq_sub_of_add_eq' h.symm, crankSeries, coeff_genFun, coeff_genFun, ← sum_sub_distrib,
@@ -281,8 +262,7 @@ private theorem hasSum_vectorCrankTerm [TopologicalSpace R[T;T⁻¹]] [DiscreteT
   rw [← T_add, add_neg_cancel, T_zero, map_one, one_mul, pow_one, qPochhammer_one] at hq
   convert hq.mul_left ((1 - X) * F) using 1
   · funext n
-    have hu : qPochhammer (X : R[T;T⁻¹]⟦X⟧) X n * (qPochhammer X X n).invOfUnit 1 = 1 :=
-      mul_invOfUnit _ _ (by simp [qPochhammer_def, map_prod])
+    have hu := TauCeti.qPochhammer_X_X_mul_invOfUnit (R := R[T;T⁻¹]) n
     rcases eq_or_ne n 0 with rfl | hn
     · simp only [vectorCrankTerm, ite_true]
       simp only [qPochhammer_zero, one_mul, pow_zero] at hu ⊢
