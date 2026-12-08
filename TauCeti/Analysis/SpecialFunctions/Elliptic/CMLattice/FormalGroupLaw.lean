@@ -57,7 +57,7 @@ theorem IsNormalizedPointed.subst_add_mem_substSubring_taylorSeries_translatedY
         (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) R) ∈
       MvPowerSeries.substSubring 𝒪
         (fun i : Fin 2 ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (MvPowerSeries.X i))
-        (MvPowerSeries.hasSubst_subst_X
+        (PowerSeries.hasSubst_subst_X
           (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y) :=
   -- `R` is a `ℚ`-algebra through `ι`, so it has no additive torsion
   letI : Module ℚ R := (ι.comp (algebraMap ℚ ℂ)).toModule
@@ -78,7 +78,7 @@ theorem IsCMLattice.subst_add_mem_substSubring_unitClosedBall (hd : d % 8 = 7)
         (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) R) ∈
       MvPowerSeries.substSubring (Subring.unitClosedBall R)
         (fun i : Fin 2 ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (MvPowerSeries.X i))
-        (MvPowerSeries.hasSubst_subst_X
+        (PowerSeries.hasSubst_subst_X
           (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
             ι).constantCoeff_y) :=
   h.isNormalizedPointed.subst_add_mem_substSubring_taylorSeries_translatedY ι

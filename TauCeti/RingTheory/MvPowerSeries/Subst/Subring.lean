@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Subst.Subring
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Subrings of multivariate power series in a family of generators
@@ -24,8 +25,6 @@ the multivariate analogue of `PowerSeries.substSubring`.
   is a unit of `𝒪` is invertible in `𝒪⟦a⟧`.
 * `MvPowerSeries.powerSeries_subst_mem_substSubring`: if `a i = y(L)` for a one-variable series `y`
   and some `L`, then `v(L) ∈ 𝒪⟦a⟧` for every `v ∈ 𝒪⟦y⟧`.
-* `MvPowerSeries.hasSubst_subst_X`: for `y` without constant term, the family `y(X_i)` over a
-  finite index type can be substituted.
 
 ## References
 
@@ -62,6 +61,7 @@ theorem mem_substSubring_iff {ha : HasSubst a} {f : MvPowerSeries τ K} :
   simp [substSubring_def, coe_substAlgHom]
 
 /-- Each generator `a i` belongs to `MvPowerSeries.substSubring 𝒪 a ha`. -/
+@[simp]
 theorem apply_mem_substSubring (𝒪 : Subring K) (ha : HasSubst a) (i : σ) :
     a i ∈ substSubring 𝒪 a ha :=
   mem_substSubring_iff.2 ⟨X i, by rw [map_X, subst_X ha]⟩
@@ -83,10 +83,8 @@ keeps the constant term. -/
 theorem constantCoeff_map_subtype_subst (ha : HasSubst a) (ha₀ : ∀ i, constantCoeff (a i) = 0)
     (G : MvPowerSeries σ 𝒪) :
     constantCoeff ((G.map 𝒪.subtype).subst a) = constantCoeff G := by
-  -- `G` minus its constant term stays without constant term after the substitution
-  have h := constantCoeff_subst_eq_zero ha ha₀
-    (f := G.map 𝒪.subtype - C (constantCoeff (G.map 𝒪.subtype))) (by simp)
-  rwa [subst_sub ha, subst_C, map_sub, constantCoeff_C, sub_eq_zero, constantCoeff_map] at h
+  rw [constantCoeff_subst_of_constantCoeff_zero ha ha₀, constantCoeff_map, Subring.coe_subtype,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- If every generator has constant term zero, every element of `MvPowerSeries.substSubring 𝒪 a ha`
 has constant term in `𝒪`. -/
@@ -127,16 +125,8 @@ theorem powerSeries_subst_mem_substSubring {ha : HasSubst a} {y : PowerSeries K}
   -- If `v = g(y)` with `g` over `𝒪`, then `v(L) = g(a i)` is `g(X i)` evaluated at `a`.
   obtain ⟨g, rfl⟩ := PowerSeries.mem_substSubring_iff.1 hv
   refine mem_substSubring_iff.2 ⟨g.subst (X i), ?_⟩
-  rw [PowerSeries.map_subst (PowerSeries.HasSubst.X i), map_X, PowerSeries.subst_def,
-    subst_comp_subst_apply (PowerSeries.HasSubst.X i).const ha, subst_X ha, hi,
+  rw [PowerSeries.map_subst (PowerSeries.HasSubst.X i), map_X,
+    subst_powerSeriesSubst ha (PowerSeries.HasSubst.X i), subst_X ha, hi,
     PowerSeries.subst_comp_subst_apply (PowerSeries.HasSubst.of_constantCoeff_zero' hy₀) hL]
-  exact (PowerSeries.subst_def _ _).symm
-
-/-- For a one-variable series `y` without constant term and a finite index type `σ`, the family
-`y(X_i)` can be substituted. -/
-theorem hasSubst_subst_X [Finite σ] {y : PowerSeries K} (hy₀ : PowerSeries.constantCoeff y = 0) :
-    HasSubst fun i : σ ↦ y.subst (X i : MvPowerSeries σ K) :=
-  hasSubst_of_constantCoeff_zero fun i ↦
-    PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X i) y hy₀
 
 end MvPowerSeries

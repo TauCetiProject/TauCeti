@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Subst.Subring
+public import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
@@ -277,7 +278,7 @@ theorem subst_add_mem_substSubring_of_cubic_series {S : Type*} [CommRing S] [IsA
     (hd : derivative y = 1 + 3 * x ^ 2 - C a * y) :
     y.subst (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) S) ∈
       MvPowerSeries.substSubring 𝒪 (fun i : Fin 2 ↦ y.subst (MvPowerSeries.X i))
-        (MvPowerSeries.hasSubst_subst_X hy) := by
+        (PowerSeries.hasSubst_subst_X hy) := by
   obtain ⟨G, hG⟩ := 𝒪.subtype.exists_map_subst_eq_subst_add_of_cubic_series ⟨a, ha⟩ hx hy h hd
   have hfam : (fun i : Fin 2 ↦ y.subst (MvPowerSeries.X i : MvPowerSeries (Fin 2) S)) =
       ![y.subst (MvPowerSeries.X 0), y.subst (MvPowerSeries.X 1)] := by
