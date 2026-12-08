@@ -131,9 +131,8 @@ theorem motionSphericalFunction_eq_iff_sq_eq {n : ℕ} (hn : 1 ≤ n) (lam μ : 
   -- the motions translating by `r e₀` give `Ω_n(λ, ·) = Ω_n(μ, ·)`
   have hΩ : besselZonal n lam = besselZonal n μ := funext fun r => by
     have hr := congrFun h
-      (⟨Multiplicative.ofAdd (EuclideanSpace.single ⟨0, hn⟩ r), 1⟩ : MotionGroup n)
-    simpa only [SemidirectProduct.mk_eq_inl_mul_inr, motionSphericalFunction_mul_inr,
-      motionSphericalFunction_inl, PiLp.norm_single, Real.norm_eq_abs,
+      (SemidirectProduct.inl (Multiplicative.ofAdd (EuclideanSpace.single ⟨0, hn⟩ r)))
+    simpa only [motionSphericalFunction_inl, PiLp.norm_single, Real.norm_eq_abs,
       besselZonal_abs] using hr
   exact (besselZonal_eq_besselZonal_iff hn).1 hΩ
 
