@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.WithDensity
 
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
-import TauCeti.MeasureTheory.Measure.WithDensity.Inv
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Whittle's equation in spectral form
@@ -20,7 +20,7 @@ Whittle's equation `(κ² - Δ)^{α/2} x = W` on `ℝ^d`, with `W` Gaussian whit
 `(κ² - Δ)^{α/2}` is the Fourier multiplier `(κ² + ‖k‖²)^{α/2}` and the spectral measure of white
 noise is `(2π)^{-d}` times Lebesgue measure, so a stationary field with spectral measure `F`
 solves the equation when `(κ² + ‖k‖²)^α F = (2π)^{-d} dk`. This file states that spectral form
-and solves it: the only solution is the measure with the Whittle density
+and solves it: for `κ ≠ 0`, the only solution is the measure with the Whittle density
 `(2π)^{-d} (κ² + ‖k‖²)^{-α}`.
 
 ## Main definitions
@@ -34,7 +34,7 @@ and solves it: the only solution is the measure with the Whittle density
 
 * `TauCeti.Probability.isWhittleSpectral_iff`: for `κ ≠ 0`, a measure solves Whittle's equation
   in spectral form if and only if it is the measure with density `whittleDensity d ν κ`.
-* `TauCeti.Probability.IsWhittleSpectral.eq`: the solution is unique.
+* `TauCeti.Probability.IsWhittleSpectral.eq`: for `κ ≠ 0`, the solution is unique.
 
 The exponential solutions `x ↦ exp (κ ⟪e, x⟫)` of `(κ² - Δ) u = 0`, which show that the equation
 itself has nonstationary solutions, are `TauCeti.helmholtz_exp_inner`.
@@ -73,7 +73,7 @@ theorem whittleDensity_def (d : ℕ) (ν κ : ℝ) (k : EuclideanSpace ℝ (Fin 
 
 /-- The Whittle density depends on `κ` only through `κ²`. -/
 @[simp]
-theorem whittleDensity_neg (d : ℕ) (ν κ : ℝ) (k : EuclideanSpace ℝ (Fin d)) :
+theorem whittleDensity_neg_kappa (d : ℕ) (ν κ : ℝ) (k : EuclideanSpace ℝ (Fin d)) :
     whittleDensity d ν (-κ) k = whittleDensity d ν κ k := by
   rw [whittleDensity_def, whittleDensity_def, neg_sq]
 
@@ -114,9 +114,10 @@ theorem isWhittleSpectral_def (d : ℕ) (ν κ : ℝ) (F : Measure (EuclideanSpa
         ENNReal.ofReal ((2 * Real.pi) ^ (-(d : ℝ))) • volume :=
   Iff.rfl
 
-/-- **The spectral equation has a unique solution**: a measure solves Whittle's equation in
-spectral form if and only if it has the density `whittleDensity d ν κ`. For `ν ≤ 0` and `d ≥ 1`
-that measure is infinite, so that no finite measure solves the equation. -/
+/-- **For `κ ≠ 0`, the spectral equation has a unique solution**: a measure solves Whittle's
+equation in spectral form if and only if it has the density `whittleDensity d ν κ`. Under the same
+assumption on `κ`, for `ν ≤ 0` and `d ≥ 1` that measure is infinite, so that no finite measure
+solves the equation. -/
 theorem isWhittleSpectral_iff (hκ : κ ≠ 0) (F : Measure (EuclideanSpace ℝ (Fin d))) :
     IsWhittleSpectral d ν κ F ↔
       F = volume.withDensity fun k ↦ ENNReal.ofReal (whittleDensity d ν κ k) := by
@@ -139,7 +140,7 @@ theorem isWhittleSpectral_iff (hκ : κ ≠ 0) (F : Measure (EuclideanSpace ℝ 
     (.of_forall fun _ ↦ ENNReal.ofReal_ne_top), withDensity_smul_measure, hw,
     withDensity_smul _ (by fun_prop)]
 
-/-- Whittle's equation in spectral form has at most one solution. -/
+/-- For `κ ≠ 0`, Whittle's equation in spectral form has at most one solution. -/
 theorem IsWhittleSpectral.eq (hκ : κ ≠ 0) {F G : Measure (EuclideanSpace ℝ (Fin d))}
     (hF : IsWhittleSpectral d ν κ F) (hG : IsWhittleSpectral d ν κ G) : F = G := by
   rw [(isWhittleSpectral_iff hκ F).1 hF, (isWhittleSpectral_iff hκ G).1 hG]
