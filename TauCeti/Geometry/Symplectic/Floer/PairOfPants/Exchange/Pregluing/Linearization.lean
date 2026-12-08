@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
 import TauCeti.MeasureTheory.Group.Measure
@@ -152,38 +153,6 @@ private theorem exists_forall_abs_one_sub_sqrt_cylindricalWeight_div_le (c : ℝ
   rw [inv_div] at h₂z
   exact ⟨h₁z.le, h₂z.le⟩
 
-/-- Away from the disc `|w| < 2`, the translate by `(c, 0)`, `0 ≤ c ≤ 1`, of the cylindrical
-weight is at most `9 / |w|²`. -/
-private theorem sqrt_cylindricalWeight_add_le {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {z : ℝ × ℝ} (hz : 2 ≤ ‖Complex.equivRealProdCLM.symm z‖) :
-    √(cylindricalWeight (z + (c, 0))) ≤ 3 / ‖Complex.equivRealProdCLM.symm z‖ := by
-  set Z := Complex.equivRealProdCLM.symm z
-  -- Both `Z + c` and `Z + c - 1` are at distance at least `|Z| / 2` from `0`.
-  have h₁ : ‖Z‖ / 2 ≤ ‖Z + c‖ := by
-    have h := norm_sub_norm_le Z (-(c : ℂ))
-    rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_of_nonneg hc₀] at h
-    linarith
-  have h₂ : ‖Z‖ / 2 ≤ ‖Z + c - 1‖ := by
-    have h := norm_sub_norm_le Z (1 - (c : ℂ))
-    rw [show Z - (1 - (c : ℂ)) = Z + c - 1 by ring,
-      show (1 - (c : ℂ)) = ((1 - c : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
-      Real.norm_of_nonneg (by linarith)] at h
-    linarith
-  have hinv {W : ℂ} (hW : ‖Z‖ / 2 ≤ ‖W‖) : (Complex.normSq W)⁻¹ ≤ 4 / ‖Z‖ ^ 2 := by
-    rw [Complex.normSq_eq_norm_sq, show 4 / ‖Z‖ ^ 2 = ((‖Z‖ / 2) ^ 2)⁻¹ by field_simp; ring]
-    exact inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) hW 2)
-  rw [cylindricalWeight_apply, TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero,
-    show 3 / ‖Z‖ = √((3 / ‖Z‖) ^ 2) from (Real.sqrt_sq (by positivity)).symm]
-  refine Real.sqrt_le_sqrt ?_
-  have := hinv h₁
-  have := hinv h₂
-  rw [div_pow]
-  have : 4 / ‖Z‖ ^ 2 + 4 / ‖Z‖ ^ 2 ≤ 3 ^ 2 / ‖Z‖ ^ 2 := by
-    rw [← add_div]
-    gcongr
-    norm_num
-  linarith
-
 /-- An almost everywhere statement on `S` holds almost everywhere on `S` at the translates
 `z - (c, 0)` that lie in `S`. -/
 private theorem ae_restrict_sub_of_ae_restrict {P : ℝ × ℝ → Prop} (c : ℝ)
@@ -213,20 +182,6 @@ private theorem floerConformalJetCoeff_comp_congr (ω : SymplecticForm V) (ρ : 
   rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ _ _ _ (h.fun_comp u)]
   exact ω.floerConformalJetCoeff_congr_data ρ _ (congrArg J hy) (congrArg Ks hy)
     (congrArg Kt hy)
-
-/-- Where a map `f` agrees near `y` with the translation by `w`, the perturbed derivative at `y` of
-data and a map read through `f` is the perturbed derivative of the data and the map at `y + w`. -/
-private theorem perturbedFDeriv_comp_of_eventuallyEq_add (ω : SymplecticForm V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {f : ℝ × ℝ → ℝ × ℝ} {y w : ℝ × ℝ}
-    (h : f =ᶠ[𝓝 y] (· + w)) :
-    ω.perturbedFDeriv (fun z ↦ Ks (f z)) (fun z ↦ Kt (f z)) (u ∘ f) y =
-      ω.perturbedFDeriv Ks Kt u (y + w) := by
-  have hy : f y = y + w := h.eq_of_nhds
-  have hd : fderiv ℝ (u ∘ f) y = fderiv ℝ u (y + w) :=
-    (h.fun_comp u).fderiv_eq.trans (fderiv_comp_add_right w)
-  refine ContinuousLinearMap.ext fun p ↦ ?_
-  simp only [SymplecticForm.perturbedFDeriv_apply, hd, comp_apply, hy]
-
 
 /-- **Translating the data at most doubles the coefficient field** where the ratio
 `√ρ(z + v) / √ρ(z)` of the weights is within `1` of `1`. -/
@@ -466,18 +421,6 @@ private theorem mem_thricePuncturedSphereReal_of_two_lt_norm_sub {c : ℝ} (hc�
       Real.norm_of_nonneg (by linarith)] at h
     linarith
 
-/-- Far out on the output end recentred at `c`, `0 ≤ c ≤ 1`, the points lie in `S`. -/
-private theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal := by
-  refine mem_thricePuncturedSphereReal_of_two_lt_norm_sub hc₀ hc₁ ?_
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, add_sub_cancel_right]
-  have h := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter inf ζ
-  rw [endCenter_inf, sub_zero, endScale_inf, endSign_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at h
-  rw [h]
-  have := Real.one_lt_exp_iff.2 (by nlinarith [Real.pi_pos] : 0 < -(2 * Real.pi * (-1 * ζ.1)))
-  linarith
-
 /-- The end cutoff of the output end at the height `2`, moved by `(c, 0)` with `0 ≤ c ≤ 1`, is
 supported in `S` away from the moved center `(c, 0)`. -/
 private theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff_two_sub {c : ℝ}
@@ -523,7 +466,7 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
     ∃ τ : ℝ, ∀ ζ, ‖((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V)
       cylindricalWeight (fun z ↦ endCutoff inf 2 (z - (c, 0))) ζ‖ ≤ τ := by
   obtain ⟨B, -, hB⟩ := exists_endCutoff_bound inf
-  refine ⟨6 * Real.pi + 2 * Real.pi * B + 2 * B, fun ζ ↦ ?_⟩
+  refine ⟨14 * Real.pi + 2 * Real.pi * B + 2 * B, fun ζ ↦ ?_⟩
   rw [ConformalBandChart.transferCoeff_translate]
   simp only [add_sub_cancel_right]
   refine ((positiveEndBandChart inf).norm_transferCoeff_le _ _ ζ).trans ?_
@@ -533,23 +476,36 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
     hB 2 one_le_two _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ)
   rw [endCenter_inf, sub_zero] at h₃
   set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
-  -- The value term: `2π |Z| √ρ(φ(ζ) + (c, 0)) |β| ≤ 6π`, as `β` vanishes for `|Z| ≤ 2`.
+  -- The value term: `2π |Z| √ρ(φ(ζ) + (c, 0)) |β| ≤ 14π`, as `β` vanishes for `|Z| ≤ 2` and
+  -- `ρ(φ(ζ) + (c, 0)) ≤ 8 ρ(φ(ζ)) ≤ 40 / |Z|²` beyond.
   have hval : 2 * Real.pi * ‖Z‖ * (√(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) *
-      |endCutoff inf 2 (positiveEndChart inf ζ)|) ≤ 6 * Real.pi := by
+      |endCutoff inf 2 (positiveEndChart inf ζ)|) ≤ 14 * Real.pi := by
     rcases le_or_gt ζ.1 1 with hζ | hζ
     · rw [endCutoff_positiveEndChart_eq_zero inf (by linarith), abs_zero, mul_zero, mul_zero]
       positivity
-    · have hZ : 2 ≤ ‖Z‖ := by
-        have h := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter inf ζ
-        rw [endCenter_inf, sub_zero, endScale_inf, endSign_inf] at h
-        rw [h, show ‖(2 : ℂ)‖ = 2 by norm_num]
-        nlinarith [Real.one_le_exp (by nlinarith [Real.pi_pos] : 0 ≤ -(2 * Real.pi * (-1 * ζ.1)))]
-      have hρ := sqrt_cylindricalWeight_add_le hc₀ hc₁ hZ
+    · have hZ : 4 ≤ ‖Z‖ := by
+        have hn : ‖Z‖ = 2 * Real.exp (2 * Real.pi * ζ.1) :=
+          norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
+        have h2π : 2 * Real.pi ≤ 2 * Real.pi * ζ.1 :=
+          le_mul_of_one_le_right (by positivity) hζ.le
+        linarith [Real.add_one_le_exp (2 * Real.pi * ζ.1), Real.two_le_pi]
+      have h5 : ‖Z‖ ^ 2 * cylindricalWeight (positiveEndChart inf ζ) ≤ 5 := by
+        have h := norm_sub_endCenter_sq_mul_cylindricalWeight_le inf
+          (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
+          (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
+        rwa [endCenter_inf, sub_zero] at h
+      have h8 := mul_le_mul_of_nonneg_right (cylindricalWeight_add_le hc₀ hc₁ hZ)
+        (sq_nonneg ‖Z‖)
+      have hρ : √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) ≤ 7 / ‖Z‖ := by
+        rw [show 7 / ‖Z‖ = √((7 / ‖Z‖) ^ 2) from (Real.sqrt_sq (by positivity)).symm]
+        refine Real.sqrt_le_sqrt ?_
+        rw [div_pow, le_div_iff₀ (by positivity)]
+        linarith
       have hβ1 : |endCutoff inf 2 (positiveEndChart inf ζ)| ≤ 1 := by
         rw [abs_of_nonneg (endCutoff_nonneg _ _ _)]
         exact endCutoff_le_one _ _ _
-      calc _ ≤ 2 * Real.pi * ‖Z‖ * (3 / ‖Z‖ * 1) := by gcongr
-        _ = 6 * Real.pi := by field_simp; ring
+      calc _ ≤ 2 * Real.pi * ‖Z‖ * (7 / ‖Z‖ * 1) := by gcongr
+        _ = 14 * Real.pi := by field_simp; ring
   have hder : 2 * Real.pi * ‖Z‖ * ‖fderiv ℝ (endCutoff inf 2) (positiveEndChart inf ζ)‖ ≤
       2 * Real.pi * B := by
     rw [mul_assoc]
@@ -823,7 +779,8 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff_tra
       ((exchangeMap_eventuallyEq_add_of_one_lt
         (by rwa [fst_positiveEndCoord_positiveEndChart])).fun_comp u)
       (isWeight_cylindricalWeight.pos _
-        (positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc₀ hc₁ (by linarith))))
+        (positiveEndChart_inf_add_mem_thricePuncturedSphereReal
+          (abs_le.2 ⟨by linarith, hc₁⟩) (by linarith))))
 
 /-- **Far out on the recentred end, the pre-glued map is the pre-glued pair of pants read through
 `ψ`.** For `R ≥ 2`, if beyond the height `R` of the standard output end the coefficient field along
@@ -851,7 +808,8 @@ private theorem ae_norm_floerConformalJetCoeff_preglueAffineEnd_comp_transferCoe
   rw [← floerConformalJetCoeff_comp_exchangeMap_comp_transferCoeff ω J Ks Kt hζ1
     (preglueEnd_comp_exchangeMap_eventuallyEq (by rwa [fst_positiveEndCoord_positiveEndChart]))
     (isWeight_cylindricalWeight.pos _
-      (positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc₀ hc₁ (by linarith)))]
+      (positiveEndChart_inf_add_mem_thricePuncturedSphereReal
+        (abs_le.2 ⟨by linarith, hc₁⟩) (by linarith)))]
   exact hζ hRζ
 
 /-- **The data read through `ψ` satisfy the gluing hypotheses at the standard output end.** Under
@@ -982,8 +940,14 @@ private theorem exists_forall_pos_eventually_floerConformalJetCoeff_comp_exchang
       (fun ζ hζ ↦ by simp only [(hψζ ζ (by linarith)).eq_of_nhds]; exact hK ζ hζ) hx hxp
       (hu.comp (contDiff_exchangeMap c).contDiffOn hψS)
       (fun ζ hζ ↦ by
-        rw [perturbedFDeriv_comp_of_eventuallyEq_add ω Ks Kt u (hψζ ζ (by linarith)), comp_apply,
-          (hψζ ζ (by linarith)).eq_of_nhds]
+        have h := hψζ ζ (by linarith)
+        rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (u' := fun w ↦ u (w + (c, 0)))
+            (h.fun_comp u),
+          ω.perturbedFDeriv_congr (Ks := fun z ↦ Ks (exchangeMap c z))
+            (Kt := fun z ↦ Kt (exchangeMap c z)) (Ks' := fun w ↦ Ks (w + (c, 0)))
+            (Kt' := fun w ↦ Kt (w + (c, 0))) _ (congrArg Ks h.eq_of_nhds)
+            (congrArg Kt h.eq_of_nhds),
+          ω.perturbedFDeriv_comp_add_right, comp_apply, h.eq_of_nhds]
         exact hF ζ hζ)
       hv hvp hvF hvB hκ
       (by
