@@ -131,10 +131,15 @@ theorem normDet_sq_mul_prod_norm_pow_eq_of_inner_map_map_eq :
     pow_right_comm ‖q‖ m (finrank 𝕜 U)]
   ring
 
+omit [FiniteDimensional 𝕜 U] in
 /-- Under the factored Gram identities, an injective chain with nonzero lift scales has
 strictly positive single-lift Gram determinants. No nonvanishing hypothesis on `q` is needed. -/
-theorem normDet_sq_pos_of_chain_injective (ha : ∀ j, a j ≠ 0) (hinj : Function.Injective f)
-    (j : Fin m) : 0 < (g j).normDet ^ 2 := by
+theorem single_normDet_sq_pos_of_chain_injective
+    (ha : ∀ j, a j ≠ 0) (hinj : Function.Injective f) (j : Fin m) : 0 < (g j).normDet ^ 2 := by
+  by_cases hU : finrank 𝕜 U = 0
+  · have : Subsingleton (S j) := finrank_zero_iff.mp ((hdim j).trans hU)
+    simpa only [(g j).normDet_of_subsingleton, one_pow] using (zero_lt_one : (0 : ℝ) < 1)
+  have : FiniteDimensional 𝕜 U := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero hU)
   have hchain : f.normDet ≠ 0 := fun h ↦
     normDet_eq_zero_iff_ker_ne_bot.mp h (ker_eq_bot.mpr hinj)
   have hscale : (∏ k, ‖a k‖ ^ finrank 𝕜 U) ≠ 0 :=
