@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Compact.FormalDegree
+public import TauCeti.RepresentationTheory.Compact.FormalDegree.Basic
 public import TauCeti.RepresentationTheory.Continuous.TensorProduct
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
@@ -45,11 +45,13 @@ theorem hasFormalDegree_haarProb_externalTensor
     (hiτ : Representation.IsIrreducible τ.toRepresentation) :
     HasFormalDegree (σ.externalTensor τ) (haarProb (G × H))
       (formalDegree σ (haarProb G) * formalDegree τ (haarProb H)) := by
+  -- Restrict the 𝕜-action so the real normed space and scalar tower use the same action;
+  -- the separate `SMul` fixes this choice before instance search selects the native left action.
   let : SMul ℝ (V ⊗[𝕜] W) := (Module.restrictScalars ℝ 𝕜 (V ⊗[𝕜] W)).toSMul
   let : Module ℝ (V ⊗[𝕜] W) := Module.restrictScalars ℝ 𝕜 _
   let : NormedSpace ℝ (V ⊗[𝕜] W) := NormedSpace.restrictScalars ℝ 𝕜 _
   let : IsScalarTower ℝ 𝕜 (V ⊗[𝕜] W) :=
-    IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+    IsScalarTower.restrictScalars ℝ 𝕜 _
   have hi : Representation.IsIrreducible (σ.externalTensor τ).toRepresentation := by
     rw [toRepresentation_externalTensor]
     exact Representation.isIrreducible_externalTensor _ _ hiσ hiτ
