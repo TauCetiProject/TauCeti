@@ -130,45 +130,31 @@ private theorem sub_compactlySupportedRep_apply_zero (a : Kˣ) (f : compactlySup
   simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
     compactlySupportedRep_apply_coe, smul_zero, sub_self]
 
-omit [MeasurableSpace K] [BorelSpace K] in
-/-- On units, `1_𝒪 - 1_𝒪(ϖ⁻¹ ·)` is the indicator of `𝒪[K]ˣ`, for a uniformizer `ϖ`. -/
-private theorem indicator_integer_sub_indicator_integer_inv_mul {ϖ : Kˣ}
-    (hϖ : IsUniformizer K ϖ) (x : Kˣ) :
-    (𝒪[K] : Set K).indicator (1 : K → ℂ) x -
-        (𝒪[K] : Set K).indicator 1 ((ϖ⁻¹ : Kˣ) * (x : K)) =
-      (unitFiltration K 0 : Set Kˣ).indicator 1 x := by
-  have h₁ := mem_integer_iff_toAdd_normalizedValuation_nonneg x
-  have h₂ := mem_integer_iff_toAdd_normalizedValuation_nonneg (ϖ⁻¹ * x)
-  have h₀ : x ∈ unitFiltration K 0 ↔ (normalizedValuation K x).toAdd = 0 := by
-    rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, ← toAdd_eq_zero]
-  have hv : (normalizedValuation K (ϖ⁻¹ * x)).toAdd = (normalizedValuation K x).toAdd - 1 := by
-    rw [map_mul, map_inv, (isUniformizer_def ϖ).1 hϖ, toAdd_mul, toAdd_inv, toAdd_ofAdd]
-    ring
-  rw [Units.val_mul] at h₂
-  rw [hv] at h₂
-  by_cases hx : 0 ≤ (normalizedValuation K x).toAdd - 1
-  · rw [Set.indicator_of_mem (h₁.2 (by omega)), Set.indicator_of_mem (h₂.2 hx),
-      Set.indicator_of_notMem (mt h₀.1 (by omega))]
-    simp
-  · rw [Set.indicator_of_notMem (mt h₂.1 hx), sub_zero]
-    by_cases hx' : (normalizedValuation K x).toAdd = 0
-    · rw [Set.indicator_of_mem (h₁.2 hx'.ge), Set.indicator_of_mem (h₀.2 hx')]
-      simp
-    · rw [Set.indicator_of_notMem (mt h₁.1 (by omega)), Set.indicator_of_notMem (mt h₀.1 hx')]
-
 /-! ### The regularized zeta distribution -/
 
 variable (ν : Measure Kˣ) [ν.IsHaarMeasure] (ω : Kˣ →ₜ* ℂˣ) (s : ℂ)
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- `f - f(0) 1_𝒪` is continuous and vanishes on all but finitely many valuation shells. -/
+private theorem continuous_sub_indicator_and_exists_forall_valuationShell
+    (f : compactlySupported ℂ K ℂ) :
+    Continuous (fun x ↦ (f : LocallyConstant K ℂ) x -
+        (f : LocallyConstant K ℂ) 0 * (𝒪[K] : Set K).indicator 1 x) ∧
+      ∃ a b : ℤ, ∀ n, n < a ∨ b ≤ n → ∀ x ∈ valuationShell K n,
+        (f : LocallyConstant K ℂ) x - (f : LocallyConstant K ℂ) 0 *
+          (𝒪[K] : Set K).indicator 1 x = 0 :=
+  ⟨(f : LocallyConstant K ℂ).continuous.sub
+      (continuous_const.mul (continuous_indicator_integer K)),
+    exists_forall_valuationShell_sub_indicator_eq_zero
+      (f : LocallyConstant K ℂ).isLocallyConstant (mem_compactlySupported.1 f.property)⟩
 
 /-- The integrand of `z(s, ω; f - f(0) 1_𝒪)` is integrable for every `s`. -/
 private theorem integrable_sub_indicator (f : compactlySupported ℂ K ℂ) :
     Integrable (fun x : Kˣ ↦ ((f : LocallyConstant K ℂ) x - (f : LocallyConstant K ℂ) 0 *
       (𝒪[K] : Set K).indicator 1 (x : K)) * (ω x : ℂ) *
         ((normalizedAbsoluteValue K x : ℝ) : ℂ) ^ s) ν := by
-  obtain ⟨a, b, hab⟩ := exists_forall_valuationShell_sub_indicator_eq_zero
-    (f : LocallyConstant K ℂ).isLocallyConstant (mem_compactlySupported.1 f.property)
-  exact integrable_of_forall_valuationShell ν ω ((f : LocallyConstant K ℂ).continuous.sub
-    (continuous_const.mul (continuous_indicator_integer K))) hab s
+  obtain ⟨hc, a, b, hab⟩ := continuous_sub_indicator_and_exists_forall_valuationShell f
+  exact integrable_of_forall_valuationShell ν ω hc hab s
 
 /-- **The regularized zeta distribution** `R_s : f ↦ z(s, ω; f - f(0) 1_𝒪)` on `S(K)`. Since
 `f - f(0) 1_𝒪` vanishes near `0`, the integral converges absolutely for every `s ∈ ℂ`. For
@@ -223,11 +209,8 @@ theorem regularizedZetaFunctional_indicatorInteger :
 /-- `s ↦ R_s(f)` is entire: it is a Laurent polynomial in `q ^ (-s)`. -/
 theorem differentiable_regularizedZetaFunctional_apply (f : compactlySupported ℂ K ℂ) :
     Differentiable ℂ fun s ↦ regularizedZetaFunctional ν ω s f := by
-  obtain ⟨a, b, hab⟩ := exists_forall_valuationShell_sub_indicator_eq_zero
-    (f : LocallyConstant K ℂ).isLocallyConstant (mem_compactlySupported.1 f.property)
-  exact differentiable_localZetaIntegral_of_forall_valuationShell ν ω
-    ((f : LocallyConstant K ℂ).continuous.sub
-      (continuous_const.mul (continuous_indicator_integer K))) hab
+  obtain ⟨hc, a, b, hab⟩ := continuous_sub_indicator_and_exists_forall_valuationShell f
+  exact differentiable_localZetaIntegral_of_forall_valuationShell ν ω hc hab
 
 /-- **The zeta distribution in terms of the regularized one.** On the half-plane `re s + r > 0`
 of absolute convergence, `z(s, ω) = R_s + z(s, ω; 1_𝒪) δ₀`. -/
@@ -367,8 +350,7 @@ theorem exists_apply_extendByZeroUnits_ne_integral {T : Module.Dual ℂ (compact
     ⟨⟨unitFiltration K 0, isCompact_unitFiltration 0⟩, isOpen_unitFiltration 0⟩
   have hU1 : ⇑(compactOpenIndicator U (1 : ℂ)) = (unitFiltration K 0 : Set Kˣ).indicator 1 := by
     simp only [U, coe_compactOpenIndicator, TopologicalSpace.CompactOpens.coe_mk,
-      TopologicalSpace.Compacts.coe_mk]
-    rfl
+      TopologicalSpace.Compacts.coe_mk, Pi.one_def]
   refine ⟨⟨compactOpenIndicator U (1 : ℂ), compactOpenIndicator_mem_compactlySupported U 1⟩, ?_⟩
   have hext : extendByZeroUnits ℂ K ℂ
       ⟨compactOpenIndicator U (1 : ℂ), compactOpenIndicator_mem_compactlySupported U 1⟩ =
@@ -446,8 +428,8 @@ theorem normalizedZetaFunctional_apply_of_unramified (hω : unitFiltration K 0 �
   have hfun : ⇑((f - compactlySupportedRep ℂ Kˣ K ℂ ϖ f : compactlySupported ℂ K ℂ) :
       LocallyConstant K ℂ) = fun x ↦ (f : LocallyConstant K ℂ) x -
         (f : LocallyConstant K ℂ) ((ϖ⁻¹ : Kˣ) * x) := by
-    rw [Submodule.coe_sub, LocallyConstant.coe_sub, coe_compactlySupportedRep_units]
-    rfl
+    ext x
+    rw [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply, coe_compactlySupportedRep_units]
   rw [← hfun, ← regularizedZetaFunctional_apply_of_apply_zero ν ω s
     (sub_compactlySupportedRep_apply_zero ϖ f), map_sub,
     regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer ν s hω hϖ,
@@ -532,16 +514,9 @@ theorem normalizedZetaFunctional_ne_zero (ω : Kˣ →ₜ* ℂˣ) : normalizedZe
   · have := normalizedZetaFunctional_indicatorInteger_of_unramified ν s hω
     rw [h, LinearMap.zero_apply] at this
     exact (measureReal_unitFiltration_pos ν 0).ne' (ofReal_eq_zero.1 this.symm)
-  · set f₀ : compactlySupported ℂ K ℂ :=
-      ⟨⟨gammaTestFunction ω, isLocallyConstant_gammaTestFunction ω⟩,
-        mem_compactlySupported.2 (hasCompactSupport_gammaTestFunction ω)⟩
-    have h0 : gammaTestFunction ω 0 = 0 := by
-      rw [gammaTestFunction_def, Set.indicator_of_notMem]
-      rintro ⟨u, -, hu⟩
-      exact u.ne_zero hu
-    have := LinearMap.congr_fun h f₀
+  · have := LinearMap.congr_fun h (gammaTestVector ω)
     rw [normalizedZetaFunctional_of_ramified ν s hω, regularizedZetaFunctional_apply_of_apply_zero
-      ν ω s (f := f₀) h0, LinearMap.zero_apply] at this
+      ν ω s (gammaTestVector_apply_zero ω), coe_gammaTestVector, LinearMap.zero_apply] at this
     exact (measureReal_unitFiltration_pos ν _).ne' (ofReal_eq_zero.1
       ((localZetaIntegral_gammaTestFunction ω ν s).symm.trans this))
 

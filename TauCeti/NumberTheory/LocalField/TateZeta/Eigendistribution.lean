@@ -53,6 +53,8 @@ nonarchimedean local field.
 * `TauCeti.TateZeta.restrictUnits ω`: restriction `S′(ω) → C_c^∞(G₀ˣ)′(ω)`.
 * `TauCeti.TateZeta.localZetaFunctional ν ω hs`: for a nonarchimedean local field `K` and
   `re s + r > 0` (`r` the exponent of `ω`), the zeta distribution `f ↦ z(s, ω; f)` on `S(K)`.
+* `TauCeti.TateZeta.gammaTestVector ω`: Tate's test vector, the indicator of `U(K, c(ω))`, as a
+  test function in `S(K)`.
 
 ## Main results
 
@@ -270,14 +272,35 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
   rw [localZetaFunctional_apply, localZetaFunctional_apply, coe_compactlySupportedRep_units,
     localZetaIntegral_comp_inv_mul, MonoidHom.coe_ofClass]
 
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- Tate's test vector `TauCeti.TateZeta.gammaTestFunction ω`, the indicator of `U(K, c(ω))`, as a
+test function in `S(K)`. -/
+def gammaTestVector (ω : Kˣ →ₜ* ℂˣ) : compactlySupported ℂ K ℂ :=
+  ⟨⟨gammaTestFunction ω, isLocallyConstant_gammaTestFunction ω⟩,
+    mem_compactlySupported.2 (hasCompactSupport_gammaTestFunction ω)⟩
+
+omit [MeasurableSpace K] [BorelSpace K] in
+@[simp]
+theorem coe_gammaTestVector (ω : Kˣ →ₜ* ℂˣ) :
+    ⇑(gammaTestVector ω : LocallyConstant K ℂ) = gammaTestFunction ω :=
+  (rfl)
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- Tate's test vector vanishes at `0`: it is supported on units. -/
+@[simp]
+theorem gammaTestVector_apply_zero (ω : Kˣ →ₜ* ℂˣ) :
+    (gammaTestVector ω : LocallyConstant K ℂ) 0 = 0 := by
+  rw [coe_gammaTestVector, gammaTestFunction_def, Set.indicator_of_notMem]
+  rintro ⟨u, -, hu⟩
+  exact u.ne_zero hu
+
 /-- **The zeta distribution is nonzero**: it takes the value `ν(U(K, c(ω))) ≠ 0` on Tate's test
 vector, the indicator of the unit subgroup on which `ω` is trivial. -/
 theorem localZetaFunctional_ne_zero (ν : Measure Kˣ) [ν.IsHaarMeasure] (ω : Kˣ →ₜ* ℂˣ) {s : ℂ}
     (hs : 0 < s.re + characterExponent K ω) : localZetaFunctional ν ω hs ≠ 0 := by
   intro h
-  have := LinearMap.congr_fun h ⟨⟨gammaTestFunction ω, isLocallyConstant_gammaTestFunction ω⟩,
-    mem_compactlySupported.2 (hasCompactSupport_gammaTestFunction ω)⟩
-  rw [localZetaFunctional_apply, LinearMap.zero_apply] at this
+  have := LinearMap.congr_fun h (gammaTestVector ω)
+  rw [localZetaFunctional_apply, coe_gammaTestVector, LinearMap.zero_apply] at this
   exact (measureReal_unitFiltration_pos ν _).ne' (Complex.ofReal_eq_zero.1
     ((localZetaIntegral_gammaTestFunction ω ν s).symm.trans this))
 
