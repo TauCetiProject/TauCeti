@@ -99,6 +99,12 @@ theorem sum_normalizeWeights [Fintype ι] {x : ι → ℝ} (hsum : ∑ i, x i �
     ∑ i, normalizeWeights x i = 1 := by
   simp only [normalizeWeights_apply, ← Finset.sum_div, div_self hsum]
 
+/-- Normalizing positive weights gives positive weights. -/
+theorem normalizeWeights_pos [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 < x i) (i : ι) :
+    0 < normalizeWeights x i := by
+  rw [normalizeWeights_apply]
+  exact div_pos (hx i) (Finset.sum_pos (fun j _ ↦ hx j) ⟨i, Finset.mem_univ i⟩)
+
 /-- Normalizing nonnegative weights with nonzero total gives a point of the simplex. -/
 theorem normalizeWeights_mem_simplex [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
     (hsum : ∑ i, x i ≠ 0) : normalizeWeights x ∈ simplex ι := by
