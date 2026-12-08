@@ -19,8 +19,8 @@ Let `S : ι → Finset α` be a family of subsets of a finite type `α`. A confi
 The exact cover problem has the penalty formulation
 `exactCoverEnergy S A B x = A * ∑ a, (1 - #{i | x i ∧ a ∈ S i}) ^ 2 + B * #{i | x i}`.
 It is a quadratic function of the bits `bit x i` plus the constant `A * card α`, with the explicit
-coefficient matrix of `TauCeti.exactCoverEnergy_eq_qubo_add_const`. Its first term vanishes
-exactly at the exact covers, and is at least `A` elsewhere. Consequently:
+coefficient matrix of `TauCeti.exactCoverEnergy_eq_qubo_add_const`. For `A ≠ 0` its first term
+vanishes exactly at the exact covers, and for `A ≥ 0` it is at least `A` elsewhere. Consequently:
 
 * for `A > 0` and `B = 0`, if an exact cover exists, the minimizers are exactly the exact covers;
 * for `A > card α * B > 0`, if an exact cover exists, the minimizers are exactly the exact covers
@@ -155,9 +155,9 @@ omit [Fintype α] in
 /-- The number of selected sets containing `a`, as a sum of bits. -/
 private theorem cast_card_filter_eq_sum_bit (S : ι → Finset α) (x : ι → Bool) (a : α) :
     (#{i | x i ∧ a ∈ S i} : ℝ) = ∑ i, bit x i * if a ∈ S i then 1 else 0 := by
-  rw [natCast_card_filter]
-  refine sum_congr rfl fun i _ ↦ ?_
-  cases h : x i <;> simp [h]
+  simp_rw [mul_ite, mul_one, mul_zero]
+  rw [← sum_filter, sum_bit_eq_card_filter, filter_filter]
+  simp [and_comm]
 
 /-- Counting incidences between elements and selected sets: summing over `a` the number of
 selected sets containing `a` gives the total size of the selected sets. -/
@@ -191,9 +191,6 @@ theorem exactCoverEnergy_eq_qubo_add_const [DecidableEq ι] (S : ι → Finset �
     exactCoverEnergy S A B x =
       qubo (A • Matrix.of (fun i j ↦ (#(S i ∩ S j) : ℝ)) -
           Matrix.diagonal fun i ↦ 2 * A * #(S i) - B) x + A * Fintype.card α := by
-  have hsel : (#{i | x i} : ℝ) = ∑ i, bit x i := by
-    rw [natCast_card_filter]
-    exact sum_congr rfl fun i _ ↦ by cases h : x i <;> simp [h]
   have hexp : ∑ a, (1 - (#{i | x i ∧ a ∈ S i} : ℝ)) ^ 2 =
       Fintype.card α - 2 * ∑ a, (#{i | x i ∧ a ∈ S i} : ℝ) +
         ∑ a, (#{i | x i ∧ a ∈ S i} : ℝ) ^ 2 := by
@@ -202,7 +199,7 @@ theorem exactCoverEnergy_eq_qubo_add_const [DecidableEq ι] (S : ι → Finset �
       2 * A * ∑ i, (#(S i) : ℝ) * bit x i - B * ∑ i, bit x i := by
     simp [sub_mul, sum_sub_distrib, mul_sum, mul_assoc]
   rw [exactCoverEnergy_def, qubo_sub, qubo_smul, qubo_diagonal, hlin, hexp, sum_cast_card_filter,
-    sum_cast_card_filter_sq, hsel, qubo_def]
+    sum_cast_card_filter_sq, sum_bit_eq_card_filter, qubo_def]
   simp only [Matrix.of_apply]
   ring
 
