@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RCLike.Basic
+public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -22,12 +23,17 @@ A linear map out of this topology into a locally convex space is continuous exac
 composites with the generating maps are continuous. When the source spaces are topological additive
 groups, a seminorm on the target is continuous for the final locally convex topology if and only if
 its composites with all generating maps are continuous
-(`TauCeti.FinalLocallyConvexTopology.continuous_seminorm_iff`). When a scalar action `R` on `F` is
-distributive and commutes with real scalars, each generator is `R`-equivariant, and constant
-`R`-scalar multiplication is continuous on each source, constant `R`-scalar multiplication is also
-continuous on the target (`TauCeti.FinalLocallyConvexTopology.continuousConstSMul`); for `ℝ` or `ℂ`
-(`RCLike R`), `RCLike.continuousSMul_of_continuousConstSMul` upgrades this to joint continuity of
-scalar multiplication (`TauCeti.FinalLocallyConvexTopology.continuousSMul`). More precisely, over
+(`TauCeti.FinalLocallyConvexTopology.continuous_seminorm_iff`). Hence, when the source spaces are
+barrelled, so is the final locally convex topology
+(`TauCeti.FinalLocallyConvexTopology.barrelledSpace`): a lower semicontinuous seminorm on `F`
+restricts along each generating map to a lower semicontinuous, hence continuous, seminorm.
+
+When a scalar action `R` on `F` is distributive and commutes with real scalars, each generator is
+`R`-equivariant, and constant `R`-scalar multiplication is continuous on each source, constant
+`R`-scalar multiplication is also continuous on the target
+(`TauCeti.FinalLocallyConvexTopology.continuousConstSMul`); for `ℝ` or `ℂ` (`RCLike R`),
+`RCLike.continuousSMul_of_continuousConstSMul` upgrades this to joint continuity of scalar
+multiplication (`TauCeti.FinalLocallyConvexTopology.continuousSMul`). More precisely, over
 `ℝ` or `ℂ` scalar multiplication is jointly continuous exactly when multiplication by `RCLike.I`
 composed with each generating map is continuous
 (`TauCeti.FinalLocallyConvexTopology.continuousSMul_rclike_iff`).
@@ -118,6 +124,21 @@ theorem continuous_seminorm_iff {𝕜 : Type*} [SeminormedRing 𝕜] [SMul ℝ �
     (le_iff f t).2 fun i ↦ hp.continuous_of_continuous_comp (f i) fun _ ↦ hq i
   exact @Continuous.comp F F ℝ (finalLocallyConvexTopology f) t inferInstance id (p ())
     (hp.continuous_seminorm ()) (@continuous_id_of_le F (finalLocallyConvexTopology f) t hle)
+
+/-- **Final locally convex topologies of barrelled spaces are barrelled.** If every source space
+is a barrelled real topological additive group, then the final locally convex topology is
+barrelled, over every seminormed ring `𝕜` compatible with `ℝ`. For instance, the final locally
+convex topology of a family of Fréchet spaces is barrelled, so the Banach–Steinhaus theorem applies
+to continuous linear maps out of it. -/
+theorem barrelledSpace {𝕜 : Type*} [SeminormedRing 𝕜] [SMul ℝ 𝕜] [NormSMulClass ℝ 𝕜]
+    [NormOneClass 𝕜] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F] [∀ i, IsTopologicalAddGroup (E i)]
+    [∀ i, BarrelledSpace ℝ (E i)] :
+    @BarrelledSpace 𝕜 F _ _ _ (finalLocallyConvexTopology f) := by
+  let := finalLocallyConvexTopology f
+  refine ⟨fun q hq ↦ (continuous_seminorm_iff f q).2 fun i ↦ ?_⟩
+  refine ((q.restrictScalars ℝ).comp (f i)).continuous_of_lowerSemicontinuous ?_
+  rw [Seminorm.coe_comp, Seminorm.coe_restrictScalars]
+  exact hq.comp (continuous f i)
 
 section UniversalProperty
 
