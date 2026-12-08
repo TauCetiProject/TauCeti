@@ -61,8 +61,9 @@ restricted series that takes the value `1` at infinitely many points of `ℤ_2` 
 
 For field-valued weights, `‖T_κ‖ < 1` and `r_j → 1`, so every weight satisfies these conditions at
 all large levels (`TauCeti.WeightSpace.eventually_norm_coord_lt_amiceRadius`). The same holds over
-every complete ultrametric normed `ℤ_p`-algebra with multiplicative norm, so such a weight is
-analytic on the unit discs of all large levels
+every complete ultrametric normed `ℤ_p`-algebra with multiplicative norm that is also a normed
+`ℚ_p`-module (`‖r • x‖ = ‖r‖ ‖x‖`), so such a weight is analytic on the unit discs of all large
+levels
 (`TauCeti.WeightSpace.eventually_exists_eval_eq_weight`). For locally algebraic weights the level
 is controlled by the conductor:
 
@@ -269,7 +270,8 @@ theorem exists_eval_eq_principalChar_iff (κ : WeightSpace p K) {j : ℕ} :
   exact AnalyticStage.exists_eval_eq_addChar_iff S κ.tendsto_coord_pow
 
 /-- **The analytic level of a weight on the units.** Let `K` be a complete ultrametric normed
-`ℤ_p`-algebra with multiplicative norm, such as a complete normed field over `ℚ_p`, let
+`ℤ_p`-algebra with multiplicative norm that is also a normed `ℚ_p`-module
+(`‖r • x‖ = ‖r‖ ‖x‖`), such as a complete normed field over `ℚ_p`, let
 `q = p ^ k` with `k = padicUnitsDepth p`, and let `κ` be a `K`-valued weight. Then `κ` agrees on
 `ℤ_pˣ` with the evaluation of a vector of the analytic stage `LA_{h+k}(K)`, that is, `κ` is
 analytic on the cosets of `1 + p ^ (h + k) ℤ_p`, exactly when `‖T_κ‖ < r_h`, equivalently
