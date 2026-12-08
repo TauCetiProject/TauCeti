@@ -402,8 +402,8 @@ theorem inverseTranspose_mem_dynamicLevi_iff :
     inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicLevi Xᵀ ↔
       g ∈ G.dynamicLevi X := by
   rw [mem_dynamicLevi, mem_dynamicLevi, mem_map_equiv, inverseTranspose_symm,
-    inverseTranspose_inverseTranspose, coe_inverseTranspose, commute_iff_eq, ← transpose_mul,
-    ← transpose_mul, transpose_inj, eq_comm, ← commute_iff_eq, Commute.units_inv_left_iff]
+    inverseTranspose_inverseTranspose, coe_inverseTranspose, commute_transpose_iff,
+    Commute.units_inv_left_iff]
 
 /-- **Transport of the dynamic parabolic subgroup.** The inverse transpose `θ g = (g⁻¹)ᵀ` maps the
 dynamic parabolic subgroup of `X` in `G` onto that of `-Xᵀ` in `θ G`. -/
