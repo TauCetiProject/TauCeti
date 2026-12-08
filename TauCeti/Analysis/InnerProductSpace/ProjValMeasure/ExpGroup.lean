@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.Semigroups.Group.Unitary
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -93,6 +93,10 @@ theorem expSymbol_add (s t : ℝ) : expSymbol (s + t) = expSymbol s * expSymbol 
   ring
 
 @[simp]
+theorem expSymbol_neg_mul_self (t : ℝ) : expSymbol (-t) * expSymbol t = 1 := by
+  rw [← expSymbol_add, neg_add_cancel, expSymbol_zero]
+
+@[simp]
 theorem star_expSymbol (t : ℝ) : star (expSymbol t) = expSymbol (-t) := by
   ext s
   rw [star_apply, expSymbol_apply, expSymbol_apply, RCLike.star_def, ← Complex.exp_conj]
@@ -141,8 +145,8 @@ theorem isUnitary_expGroup : P.expGroup.IsUnitary := by
   -- `star (exp(i t s)) * exp(i t s) = exp(-i t s) * exp(i t s) = 1`.
   have h := P.inner_integral_star_left (star (expSymbol t)) x (P.integral (expSymbol t) y)
   rw [star_star] at h
-  rw [expGroup_apply, expGroup_apply, h, ← mul_apply_eq_comp, ← map_mul, star_expSymbol,
-    ← expSymbol_add, neg_add_cancel, expSymbol_zero, map_one, one_apply_eq_self]
+  rw [expGroup_apply, expGroup_apply, h, ← mul_apply_eq_comp, ← map_mul]
+  simp
 
 /-- The diagonal matrix elements of the exponential group are the Fourier transforms of the
 diagonal measures: `⟪ξ, V(t) ξ⟫ = ∫ exp(i t s) dμ_ξ(s)`. -/
@@ -162,15 +166,8 @@ theorem proj_expGroup_apply {B : Set ℝ} (hB : MeasurableSet B) (t : ℝ) (x : 
 private theorem norm_slope_expSymbol_sub_le (t s : ℝ) :
     ‖((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1) - I * s‖ ≤ 2 * ‖(s : ℂ)‖ := by
   have hq : ‖((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1)‖ ≤ ‖(s : ℂ)‖ := by
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp
-    rw [norm_mul, norm_real, Real.norm_eq_abs, abs_inv, ← ofReal_mul]
-    calc |t|⁻¹ * ‖cexp (I * ((t * s : ℝ) : ℂ)) - 1‖ ≤ |t|⁻¹ * ‖t * s‖ := by
-          gcongr
-          exact Real.norm_exp_I_mul_ofReal_sub_one_le
-      _ = ‖(s : ℂ)‖ := by
-          rw [norm_mul, Real.norm_eq_abs, ← mul_assoc, inv_mul_cancel₀ (abs_ne_zero.2 ht),
-            one_mul, norm_real]
+    rw [norm_real, Real.norm_eq_abs, ← mul_assoc, mul_right_comm I, ← Complex.real_smul]
+    exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le s t
   calc _ ≤ ‖((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1)‖ + ‖I * s‖ := norm_sub_le _ _
     _ ≤ ‖(s : ℂ)‖ + ‖(s : ℂ)‖ := by
           gcongr
@@ -182,13 +179,9 @@ private theorem norm_slope_expSymbol_sub_le (t s : ℝ) :
 private theorem tendsto_slope_expSymbol_sub (s : ℝ) :
     Tendsto (fun t : ℝ => ((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1) - I * s)
       (𝓝[≠] 0) (𝓝 0) := by
-  have h : HasDerivAt (fun t : ℝ => cexp (I * ((t : ℂ) * (s : ℂ)))) (I * s) 0 := by
-    have := (((hasDerivAt_id (0 : ℝ)).ofReal_comp).mul_const (s : ℂ)).const_mul I |>.cexp
-    simpa using this
-  rw [hasDerivAt_iff_tendsto_slope] at h
   rw [← sub_self (I * (s : ℂ))]
-  refine (h.sub_const (I * (s : ℂ))).congr fun t => ?_
-  simp [slope_def_module, Complex.real_smul]
+  refine ((tendsto_inv_smul_exp_mul_ofReal_sub_one (I * s)).sub_const (I * s)).congr fun t => ?_
+  rw [Complex.real_smul, mul_right_comm I, mul_assoc]
 
 /-- For `x` in the domain of the coordinate integral `T = ∫ s dP(s)`, the difference quotient
 `t⁻¹ (V(t) x - x) - i T x` of the exponential group is the spectral integral of the symbol
@@ -254,8 +247,8 @@ private theorem tendsto_integral_norm_sq_slope_expSymbol_sub {x : H}
     (ae_of_all _ fun s => by simpa using ((tendsto_slope_expSymbol_sub s).norm).pow 2)
   simpa only [integral_zero] using this
 
-/-- **The orbits of the exponential group are differentiable on the domain of the coordinate
-integral.** For `x` in the domain of `∫ s dP(s)`, the orbit `t ↦ V(t) x` has derivative
+/-- **The orbits of the exponential group are differentiable at `0` on the domain of the
+coordinate integral.** For `x` in the domain of `∫ s dP(s)`, the orbit `t ↦ V(t) x` has derivative
 `i ∫ s dP(s) x` at `0`. -/
 theorem hasDerivAt_expGroup_apply {x : H}
     (hx : x ∈ (P.spectralIntegral (fun s : ℝ => (s : ℂ)) continuous_ofReal.measurable).domain) :
