@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierOperatorMultiplier
+public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
@@ -34,16 +35,20 @@ lies in every `Hʳ`, with `‖P_N u‖_{Hʳ} ≤ ⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}
 (`BesselPotentialSpace.norm_truncationCLM_apply_le`). For `r ≤ s` the frequencies `‖ξ‖ > N` of
 `u ∈ Hˢ` have `Hʳ` norm at most `⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}`
 (`BesselPotentialSpace.norm_inclusion_sub_truncationCLM_le`), and `P_N u → u` in `Hˢ`
-(`BesselPotentialSpace.tendsto_truncationCLM_self`). On `Hˢ`, `P_N` is an orthogonal projection
-that commutes with the Leray projection and with conjugation.
+(`BesselPotentialSpace.tendsto_truncationCLM_self`). Above the Sobolev threshold the lift
+`P_N u ∈ Hʳ` of a band-limited `u` has the continuous representative of `u`
+(`BesselPotentialSpace.toZeroAtInfty_truncationCLM_of_eq`). On `Hˢ`, `P_N` is an orthogonal
+projection that commutes with the Leray projection and with conjugation.
 
-The **truncated Laplacian** `Δ_N = -A_N²`, where `A_N` has the symbol `2π ‖ξ‖ 1_{‖ξ‖ ≤ N}`, is a
-bounded operator on `Hˢ` with symbol `-4π² ‖ξ‖² 1_{‖ξ‖ ≤ N}`, and it is dissipative:
+The **truncated Laplacian** `Δ_N = -A_N²`, where `A_N = (-Δ_N) ^ (1 / 2)` has the symbol
+`2π ‖ξ‖ 1_{‖ξ‖ ≤ N}` (`BesselPotentialSpace.sqrtNegLaplacianTruncationCLM`), is a bounded operator
+on `Hˢ` with symbol `-4π² ‖ξ‖² 1_{‖ξ‖ ≤ N}`
+(`BesselPotentialSpace.coeFn_fourier_toLp_laplacianTruncationCLM`), and it is dissipative:
 `Re ⟪Δ_N u, u⟫_{Hˢ} = -‖A_N u‖² ≤ 0` (`BesselPotentialSpace.re_inner_laplacianTruncationCLM_self`).
 
 These are the operators of the Fourier-truncated Euler and Navier–Stokes equations
-`∂ₜu = -P_N ℙ ((u · ∇) u) + ν Δ_N u`, whose solutions approximate those of the full equations in
-Kato's existence theorem.
+`∂ₜu = -P_N ℙ ((u · ∇) P_N u) + ν Δ_N u`, the approximations used in the proof of Kato's existence
+theorem.
 
 ## Main declarations
 
@@ -52,10 +57,13 @@ Kato's existence theorem.
   `BesselPotentialSpace.norm_fourierMultiplierLinftyCLM_apply_le`,
   `BesselPotentialSpace.fourierOperatorMultiplierCLM_fourierMultiplierLinftyCLM` and
   `BesselPotentialSpace.fourierMultiplierLinftyCLM_conjPostcomp`.
-* `BesselPotentialSpace.toDistr_eq_of_fourier_toLp_ae_eq`: elements of two spaces `Hˢ`, `Hᵗ`
-  whose weighted Fourier transforms differ by the weight `⟨ξ⟩ ^ (t - s)` are the same distribution.
-* `BesselPotentialSpace.truncationCLM N r s : Hˢ(E, F) →L[ℂ] Hʳ(E, F)`, the Fourier truncation.
-* `BesselPotentialSpace.laplacianTruncationCLM N s`, the truncated Laplacian on `Hˢ`.
+* `BesselPotentialSpace.truncationCLM N r s : Hˢ(E, F) →L[ℂ] Hʳ(E, F)`, the Fourier truncation,
+  with symbol `BesselPotentialSpace.truncationSymbol N (r - s)`
+  (`BesselPotentialSpace.coeFn_fourier_toLp_truncationCLM`).
+* `BesselPotentialSpace.sqrtNegLaplacianTruncationCLM N s`, the operator `A_N` on `Hˢ`, with symbol
+  `BesselPotentialSpace.sqrtNegLaplacianTruncationSymbol N`
+  (`BesselPotentialSpace.coeFn_fourier_toLp_sqrtNegLaplacianTruncationCLM`).
+* `BesselPotentialSpace.laplacianTruncationCLM N s`, the truncated Laplacian `Δ_N = -A_N²` on `Hˢ`.
 -/
 
 public section
@@ -71,38 +79,6 @@ namespace BesselPotentialSpace
 variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F] [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G] {r s t : ℝ}
-
-/-! ### Comparing elements of `Hˢ` on the Fourier side -/
-
-/-- Two elements of `Hˢ` whose weighted Fourier transforms agree almost everywhere are equal. -/
-theorem ext_of_fourier_toLp_ae_eq {u v : H^{s}(E, F)}
-    (h : ⇑(𝓕 u.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
-      ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E))) : u = v :=
-  injective_toLp E F s 2 ((Lp.fourierTransformₗᵢ E F).injective (Lp.ext h))
-
-/-- **Norms on the Fourier side.** If the weighted Fourier transform of `v ∈ Hʳ` is pointwise at
-most `C` times that of `u ∈ Hˢ`, then `‖v‖ ≤ C ‖u‖`. -/
-theorem norm_le_of_fourier_toLp {u : H^{s}(E, F)} {v : H^{r}(E, G)} {C : ℝ}
-    (h : ∀ᵐ ξ, ‖(𝓕 v.toLp : Lp G 2 (volume : Measure E)) ξ‖ ≤
-      C * ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖) :
-    ‖v‖ ≤ C * ‖u‖ := by
-  rw [← norm_toLp_eq, ← norm_toLp_eq u, ← Lp.norm_fourier_eq, ← Lp.norm_fourier_eq u.toLp]
-  exact Lp.norm_le_mul_norm_of_ae_le_mul h
-
-/-- **Equal distributions from the Fourier side.** If the weighted Fourier transforms of `u ∈ Hˢ`
-and `v ∈ Hᵗ` are related by the weight `⟨ξ⟩ ^ (t - s)`, then `u` and `v` are the same tempered
-distribution. This is the converse of `BesselPotentialSpace.fourier_toLp_ae_eq_of_toDistr_eq`. -/
-theorem toDistr_eq_of_fourier_toLp_ae_eq {u : H^{s}(E, F)} {v : H^{t}(E, F)}
-    (h : ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦
-      (((1 + ‖ξ‖ ^ 2) ^ ((t - s) / 2) : ℝ) : ℂ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ) :
-    u.toDistr = v.toDistr := by
-  have huv : inclusion (min_le_left s t) u = inclusion (min_le_right s t) v := by
-    refine ext_of_fourier_toLp_ae_eq ?_
-    filter_upwards [coeFn_fourier_toLp_inclusion (min_le_left s t) u,
-      coeFn_fourier_toLp_inclusion (min_le_right s t) v, h] with ξ h₁ h₂ h₃
-    rw [h₁, h₂, h₃, smul_smul, ← Complex.ofReal_mul, ← Real.rpow_add (by positivity),
-      show (min s t - t) / 2 + (t - s) / 2 = (min s t - s) / 2 by ring]
-  rw [← toDistr_inclusion (min_le_left s t) u, huv, toDistr_inclusion]
 
 /-! ### Scalar Fourier multipliers between the spaces `Hˢ` -/
 
@@ -190,15 +166,6 @@ theorem fourierMultiplierLinftyCLM_conjPostcomp {m : Lp ℂ ∞ (volume : Measur
   simp only [toLp_fourierMultiplierLinftyCLM, toLp_conjPostcomp]
   exact Lp.fourierMultiplierCLM_conj_compLp hm L u.toLp
 
-/-- A symbol that is almost everywhere a function `g` with `g (-ξ) = conj (g ξ)` satisfies the same
-relation almost everywhere. -/
-theorem ae_eq_conj_neg_of_ae_eq {m : Lp ℂ ∞ (volume : Measure E)} {g : E → ℂ}
-    (hm : m =ᵐ[volume] g) (hg : ∀ ξ, g ξ = conj (g (-ξ))) : ∀ᵐ ξ, m ξ = conj (m (-ξ)) := by
-  have hneg : ∀ᵐ ξ : E, m (-ξ) = g (-ξ) :=
-    (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae hm
-  filter_upwards [hm, hneg] with ξ h₁ h₂
-  rw [h₁, h₂, hg]
-
 /-! ### The truncation symbols -/
 
 /-- The weight `⟨ξ⟩ ^ a = (1 + ‖ξ‖²) ^ (a / 2)` cut off to the closed ball `‖ξ‖ ≤ N`. -/
@@ -210,6 +177,7 @@ theorem measurable_truncationSymbol (N a : ℝ) : Measurable (truncationSymbol (
   Measurable.indicator (by fun_prop) Metric.isClosed_closedBall.measurableSet
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+@[simp]
 theorem truncationSymbol_mul_truncationSymbol (N a b : ℝ) (ξ : E) :
     truncationSymbol N a ξ * truncationSymbol N b ξ = truncationSymbol N (a + b) ξ := by
   unfold truncationSymbol
@@ -230,23 +198,23 @@ theorem weight_mul_truncationSymbol (N a b : ℝ) (ξ : E) :
   · rw [Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ, mul_zero]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The truncation symbol is real and even. -/
+/-- The truncation symbol is even. -/
+@[simp]
 theorem truncationSymbol_neg (N a : ℝ) (ξ : E) :
-    truncationSymbol N a ξ = conj (truncationSymbol N a (-ξ)) := by
+    truncationSymbol N a (-ξ) = truncationSymbol N a ξ := by
+  classical
   unfold truncationSymbol
-  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
-  · have hξ' : -ξ ∈ Metric.closedBall (0 : E) N := by simpa using hξ
-    rw [Set.indicator_of_mem hξ, Set.indicator_of_mem hξ', Complex.conj_ofReal, norm_neg]
-  · have hξ' : -ξ ∉ Metric.closedBall (0 : E) N := by simpa using hξ
-    rw [Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ', map_zero]
+  simp only [Set.indicator_apply, Metric.mem_closedBall, dist_zero_right, norm_neg]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The truncation symbol is real. -/
+@[simp]
 theorem conj_truncationSymbol (N a : ℝ) (ξ : E) :
     conj (truncationSymbol N a ξ) = truncationSymbol N a ξ := by
+  classical
   unfold truncationSymbol
-  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
-  · rw [Set.indicator_of_mem hξ, Complex.conj_ofReal]
-  · rw [Set.indicator_of_notMem hξ, map_zero]
+  rw [Set.indicator_apply]
+  split_ifs <;> simp only [Complex.conj_ofReal, map_zero]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem norm_truncationSymbol_le_one {a : ℝ} (ha : a ≤ 0) (N : ℝ) (ξ : E) :
@@ -302,6 +270,11 @@ as distributions on elements of `Hˢ` and `Hᵗ` that are the same distribution
 def truncationCLM (N r s : ℝ) : H^{s}(E, F) →L[ℂ] H^{r}(E, F) :=
   fourierMultiplierLinftyCLM r s (truncationSymbolLinfty N (r - s))
 
+theorem truncationCLM_def (N r s : ℝ) :
+    truncationCLM (E := E) (F := F) N r s =
+      fourierMultiplierLinftyCLM r s (truncationSymbolLinfty N (r - s)) :=
+  (rfl)
+
 /-- The weighted Fourier transform of the truncation `P_N u ∈ Hʳ` of `u ∈ Hˢ` is
 `1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` times that of `u`. -/
 theorem coeFn_fourier_toLp_truncationCLM (N : ℝ) (u : H^{s}(E, F)) :
@@ -333,7 +306,8 @@ theorem toDistr_truncationCLM_eq_of_eq {N : ℝ} {u : H^{s}(E, F)} (h : truncati
   conv_rhs => rw [← h]
   exact toDistr_truncationCLM_eq_of_toDistr_eq N rfl
 
-/-- **Composition of truncations.** -/
+/-- **Composition of truncations.** In particular the truncation `P_N` on `Hˢ` is idempotent. -/
+@[simp]
 theorem truncationCLM_truncationCLM (N : ℝ) (u : H^{t}(E, F)) :
     truncationCLM N r s (truncationCLM N s t u) = truncationCLM N r t u := by
   refine ext_of_fourier_toLp_ae_eq ?_
@@ -407,15 +381,18 @@ theorem tendsto_truncationCLM_self (u : H^{s}(E, F)) :
   have h2 := ((toLpₗᵢ E F s 2).symm.continuous.tendsto _).comp h
   rw [toLpₗᵢ_symm_apply_eq_ofLp, ofLp_toLp] at h2
   refine Tendsto.congr (fun n ↦ injective_toLp E F s 2 ?_) h2
-  rw [Function.comp_apply, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp, truncationCLM,
+  rw [Function.comp_apply, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp, truncationCLM_def,
     toLp_fourierMultiplierLinftyCLM]
 
-/-! ### The truncation on `Hˢ` -/
+/-- **Continuous representatives of band-limited fields.** For `s, r > dim E / 2`, the lift
+`P_N u ∈ Hʳ` of a band-limited `u ∈ Hˢ`, `P_N u = u`, has the continuous representative of `u`. -/
+theorem toZeroAtInfty_truncationCLM_of_eq {N : ℝ} {u : H^{s}(E, F)}
+    (h : truncationCLM N s s u = u) (hs : Module.finrank ℝ E < 2 * s)
+    (hr : Module.finrank ℝ E < 2 * r) :
+    toZeroAtInfty hr (truncationCLM N r s u) = toZeroAtInfty hs u :=
+  toZeroAtInfty_congr (toDistr_truncationCLM_eq_of_eq h)
 
-/-- The truncation `P_N` on `Hˢ` is idempotent. -/
-theorem truncationCLM_idem (N : ℝ) (u : H^{s}(E, F)) :
-    truncationCLM N s s (truncationCLM N s s u) = truncationCLM N s s u :=
-  truncationCLM_truncationCLM N u
+/-! ### The truncation on `Hˢ` -/
 
 /-- The truncation `P_N` on `Hˢ` is self-adjoint. -/
 theorem inner_truncationCLM_left (N : ℝ) (u v : H^{s}(E, F)) :
@@ -434,18 +411,38 @@ theorem fourierOperatorMultiplierCLM_truncationCLM (N : ℝ)
 theorem truncationCLM_conjPostcomp (N : ℝ) (L : F →L⋆[ℂ] G) (u : H^{s}(E, F)) :
     truncationCLM N r s (conjPostcomp E s 2 L u) = conjPostcomp E r 2 L (truncationCLM N r s u) :=
   fourierMultiplierLinftyCLM_conjPostcomp
-    (ae_eq_conj_neg_of_ae_eq (coeFn_truncationSymbolLinfty N _) (truncationSymbol_neg N _)) L u
+    (Lp.ae_eq_conj_neg_of_ae_eq (coeFn_truncationSymbolLinfty N _) fun ξ ↦ by
+      rw [truncationSymbol_neg, conj_truncationSymbol]) L u
 
 /-! ### The truncated Laplacian -/
 
 /-- The symbol `2π ‖ξ‖` of `(-Δ) ^ (1 / 2)`, cut off to the closed ball `‖ξ‖ ≤ N`. -/
-def gradTruncationSymbol (N : ℝ) (ξ : E) : ℂ :=
+def sqrtNegLaplacianTruncationSymbol (N : ℝ) (ξ : E) : ℂ :=
   (Metric.closedBall (0 : E) N).indicator (fun ξ ↦ ((2 * π * ‖ξ‖ : ℝ) : ℂ)) ξ
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem norm_gradTruncationSymbol_le (N : ℝ) (ξ : E) :
-    ‖gradTruncationSymbol N ξ‖ ≤ 2 * π * |N| := by
-  unfold gradTruncationSymbol
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` is even. -/
+@[simp]
+theorem sqrtNegLaplacianTruncationSymbol_neg (N : ℝ) (ξ : E) :
+    sqrtNegLaplacianTruncationSymbol N (-ξ) = sqrtNegLaplacianTruncationSymbol N ξ := by
+  classical
+  unfold sqrtNegLaplacianTruncationSymbol
+  simp only [Set.indicator_apply, Metric.mem_closedBall, dist_zero_right, norm_neg]
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` is real. -/
+@[simp]
+theorem conj_sqrtNegLaplacianTruncationSymbol (N : ℝ) (ξ : E) :
+    conj (sqrtNegLaplacianTruncationSymbol N ξ) = sqrtNegLaplacianTruncationSymbol N ξ := by
+  classical
+  unfold sqrtNegLaplacianTruncationSymbol
+  rw [Set.indicator_apply]
+  split_ifs <;> simp only [Complex.conj_ofReal, map_zero]
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+theorem norm_sqrtNegLaplacianTruncationSymbol_le (N : ℝ) (ξ : E) :
+    ‖sqrtNegLaplacianTruncationSymbol N ξ‖ ≤ 2 * π * |N| := by
+  unfold sqrtNegLaplacianTruncationSymbol
   by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
   · rw [Set.indicator_of_mem hξ, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     have hξN : ‖ξ‖ ≤ N := by simpa using hξ
@@ -454,38 +451,80 @@ theorem norm_gradTruncationSymbol_le (N : ℝ) (ξ : E) :
   · rw [Set.indicator_of_notMem hξ, norm_zero]
     positivity
 
-theorem memLp_gradTruncationSymbol (N : ℝ) : MemLp (gradTruncationSymbol (E := E) N) ∞ volume :=
+theorem memLp_sqrtNegLaplacianTruncationSymbol (N : ℝ) :
+    MemLp (sqrtNegLaplacianTruncationSymbol (E := E) N) ∞ volume :=
   memLp_top_of_bound (Measurable.indicator (by fun_prop)
     Metric.isClosed_closedBall.measurableSet).aestronglyMeasurable (2 * π * |N|)
-    (.of_forall (norm_gradTruncationSymbol_le N))
+    (.of_forall (norm_sqrtNegLaplacianTruncationSymbol_le N))
 
-/-- The operator `A_N = (-Δ_N) ^ (1 / 2)` on `Hˢ`, with symbol `2π ‖ξ‖ 1_{‖ξ‖ ≤ N}`. -/
-def gradTruncationCLM (N s : ℝ) : H^{s}(E, F) →L[ℂ] H^{s}(E, F) :=
-  fourierMultiplierLinftyCLM s s (memLp_gradTruncationSymbol N).toLp
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` as an element of `L^∞`. -/
+def sqrtNegLaplacianTruncationSymbolLinfty (N : ℝ) : Lp ℂ ∞ (volume : Measure E) :=
+  (memLp_sqrtNegLaplacianTruncationSymbol N).toLp _
 
-/-- The **truncated Laplacian** `Δ_N = -A_N²` on `Hˢ`, with symbol `-4π² ‖ξ‖² 1_{‖ξ‖ ≤ N}`. -/
-def laplacianTruncationCLM (N s : ℝ) : H^{s}(E, F) →L[ℂ] H^{s}(E, F) :=
-  -(gradTruncationCLM N s ∘L gradTruncationCLM N s)
+theorem coeFn_sqrtNegLaplacianTruncationSymbolLinfty (N : ℝ) :
+    ⇑(sqrtNegLaplacianTruncationSymbolLinfty (E := E) N) =ᵐ[volume]
+      sqrtNegLaplacianTruncationSymbol N :=
+  (memLp_sqrtNegLaplacianTruncationSymbol N).coeFn_toLp
 
-theorem star_gradTruncationSymbolLinfty (N : ℝ) :
-    star ((memLp_gradTruncationSymbol (E := E) N).toLp _) =
-      (memLp_gradTruncationSymbol (E := E) N).toLp _ := by
+theorem star_sqrtNegLaplacianTruncationSymbolLinfty (N : ℝ) :
+    star (sqrtNegLaplacianTruncationSymbolLinfty (E := E) N) =
+      sqrtNegLaplacianTruncationSymbolLinfty N := by
   refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_star ((memLp_gradTruncationSymbol (E := E) N).toLp _),
-    (memLp_gradTruncationSymbol (E := E) N).coeFn_toLp] with ξ h₁ h₂
-  rw [h₁, Pi.star_apply, h₂, Complex.star_def]
-  unfold gradTruncationSymbol
-  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
-  · rw [Set.indicator_of_mem hξ, Complex.conj_ofReal]
-  · rw [Set.indicator_of_notMem hξ, map_zero]
+  filter_upwards [Lp.coeFn_star (sqrtNegLaplacianTruncationSymbolLinfty (E := E) N),
+    coeFn_sqrtNegLaplacianTruncationSymbolLinfty (E := E) N] with ξ h₁ h₂
+  rw [h₁, Pi.star_apply, h₂, Complex.star_def, conj_sqrtNegLaplacianTruncationSymbol]
+
+/-- The operator `A_N = (-Δ_N) ^ (1 / 2)` on `Hˢ`, with symbol `2π ‖ξ‖ 1_{‖ξ‖ ≤ N}`
+(`BesselPotentialSpace.coeFn_fourier_toLp_sqrtNegLaplacianTruncationCLM`). -/
+def sqrtNegLaplacianTruncationCLM (N s : ℝ) : H^{s}(E, F) →L[ℂ] H^{s}(E, F) :=
+  fourierMultiplierLinftyCLM s s (sqrtNegLaplacianTruncationSymbolLinfty N)
+
+theorem sqrtNegLaplacianTruncationCLM_def (N s : ℝ) :
+    sqrtNegLaplacianTruncationCLM (E := E) (F := F) N s =
+      fourierMultiplierLinftyCLM s s (sqrtNegLaplacianTruncationSymbolLinfty N) :=
+  (rfl)
+
+/-- The weighted Fourier transform of `A_N u` is `2π ‖ξ‖ 1_{‖ξ‖ ≤ N}` times that of `u`. -/
+theorem coeFn_fourier_toLp_sqrtNegLaplacianTruncationCLM (N : ℝ) (u : H^{s}(E, F)) :
+    ⇑(𝓕 (sqrtNegLaplacianTruncationCLM N s u).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ sqrtNegLaplacianTruncationSymbol N ξ •
+        (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
+  filter_upwards [coeFn_fourier_toLp_fourierMultiplierLinftyCLM (r := s)
+      (sqrtNegLaplacianTruncationSymbolLinfty N) u,
+    coeFn_sqrtNegLaplacianTruncationSymbolLinfty (E := E) N] with ξ h₁ h₂
+  rw [← h₂]
+  exact h₁
+
+/-- The **truncated Laplacian** `Δ_N = -A_N²` on `Hˢ`, with symbol `-4π² ‖ξ‖² 1_{‖ξ‖ ≤ N}`
+(`BesselPotentialSpace.coeFn_fourier_toLp_laplacianTruncationCLM`). -/
+def laplacianTruncationCLM (N s : ℝ) : H^{s}(E, F) →L[ℂ] H^{s}(E, F) :=
+  -(sqrtNegLaplacianTruncationCLM N s ∘L sqrtNegLaplacianTruncationCLM N s)
+
+theorem laplacianTruncationCLM_def (N s : ℝ) :
+    laplacianTruncationCLM (E := E) (F := F) N s =
+      -(sqrtNegLaplacianTruncationCLM N s ∘L sqrtNegLaplacianTruncationCLM N s) :=
+  (rfl)
+
+/-- The weighted Fourier transform of `Δ_N u` is `-(2π ‖ξ‖ 1_{‖ξ‖ ≤ N}) ^ 2` times that of `u`. -/
+theorem coeFn_fourier_toLp_laplacianTruncationCLM (N : ℝ) (u : H^{s}(E, F)) :
+    ⇑(𝓕 (laplacianTruncationCLM N s u).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (-sqrtNegLaplacianTruncationSymbol N ξ ^ 2) •
+        (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
+  rw [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply, toLp_neg,
+    FourierTransform.fourier_neg]
+  filter_upwards [Lp.coeFn_neg (𝓕 (sqrtNegLaplacianTruncationCLM N s
+      (sqrtNegLaplacianTruncationCLM N s u)).toLp : Lp F 2 (volume : Measure E)),
+    coeFn_fourier_toLp_sqrtNegLaplacianTruncationCLM N (sqrtNegLaplacianTruncationCLM N s u),
+    coeFn_fourier_toLp_sqrtNegLaplacianTruncationCLM N u] with ξ h₁ h₂ h₃
+  rw [h₁, Pi.neg_apply, h₂, h₃, smul_smul, neg_smul, sq]
 
 /-- **The truncated Laplacian is dissipative**: `Re ⟪Δ_N u, u⟫_{Hˢ} = -‖A_N u‖² ≤ 0`. -/
 theorem re_inner_laplacianTruncationCLM_self (N : ℝ) (u : H^{s}(E, F)) :
-    (⟪laplacianTruncationCLM N s u, u⟫_ℂ).re = -‖gradTruncationCLM N s u‖ ^ 2 := by
-  have h : ⟪gradTruncationCLM N s (gradTruncationCLM N s u), u⟫_ℂ =
-      ⟪gradTruncationCLM N s u, gradTruncationCLM N s u⟫_ℂ :=
-    inner_fourierMultiplierLinftyCLM_left (star_gradTruncationSymbolLinfty N) _ u
-  rw [laplacianTruncationCLM, neg_apply, ContinuousLinearMap.comp_apply,
+    (⟪laplacianTruncationCLM N s u, u⟫_ℂ).re = -‖sqrtNegLaplacianTruncationCLM N s u‖ ^ 2 := by
+  have h : ⟪sqrtNegLaplacianTruncationCLM N s (sqrtNegLaplacianTruncationCLM N s u), u⟫_ℂ =
+      ⟪sqrtNegLaplacianTruncationCLM N s u, sqrtNegLaplacianTruncationCLM N s u⟫_ℂ :=
+    inner_fourierMultiplierLinftyCLM_left (star_sqrtNegLaplacianTruncationSymbolLinfty N) _ u
+  rw [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply,
     inner_neg_left, h, Complex.neg_re, inner_self_eq_norm_sq_to_K]
   norm_cast
 
@@ -497,13 +536,13 @@ theorem re_inner_laplacianTruncationCLM_self_nonpos (N : ℝ) (u : H^{s}(E, F)) 
 /-- The truncated Laplacian is bounded, with norm at most `4π² N²`. -/
 theorem norm_laplacianTruncationCLM_apply_le (N : ℝ) (u : H^{s}(E, F)) :
     ‖laplacianTruncationCLM N s u‖ ≤ (2 * π * |N|) ^ 2 * ‖u‖ := by
-  have hA (v : H^{s}(E, F)) : ‖gradTruncationCLM N s v‖ ≤ 2 * π * |N| * ‖v‖ :=
+  have hA (v : H^{s}(E, F)) : ‖sqrtNegLaplacianTruncationCLM N s v‖ ≤ 2 * π * |N| * ‖v‖ :=
     (norm_fourierMultiplierLinftyCLM_apply_le _ v).trans (mul_le_mul_of_nonneg_right
       (Lp.norm_le_of_ae_bound_top (by positivity) (by
-        filter_upwards [(memLp_gradTruncationSymbol (E := E) N).coeFn_toLp] with ξ hξ
+        filter_upwards [coeFn_sqrtNegLaplacianTruncationSymbolLinfty (E := E) N] with ξ hξ
         rw [hξ]
-        exact norm_gradTruncationSymbol_le N ξ)) (norm_nonneg v))
-  rw [laplacianTruncationCLM, neg_apply, norm_neg,
+        exact norm_sqrtNegLaplacianTruncationSymbol_le N ξ)) (norm_nonneg v))
+  rw [laplacianTruncationCLM_def, neg_apply, norm_neg,
     ContinuousLinearMap.comp_apply, sq, mul_assoc]
   exact (hA _).trans (mul_le_mul_of_nonneg_left (hA u) (by positivity))
 
@@ -511,8 +550,8 @@ theorem norm_laplacianTruncationCLM_apply_le (N : ℝ) (u : H^{s}(E, F)) :
 theorem laplacianTruncationCLM_truncationCLM (N M : ℝ) (u : H^{s}(E, F)) :
     laplacianTruncationCLM N r (truncationCLM M r s u) =
       truncationCLM M r s (laplacianTruncationCLM N s u) := by
-  simp only [laplacianTruncationCLM, neg_apply, ContinuousLinearMap.comp_apply,
-    map_neg, gradTruncationCLM, truncationCLM]
+  simp only [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply,
+    map_neg, sqrtNegLaplacianTruncationCLM_def, truncationCLM_def]
   rw [fourierMultiplierLinftyCLM_comm (truncationSymbolLinfty M (r - s)),
     fourierMultiplierLinftyCLM_comm (truncationSymbolLinfty M (r - s))]
 
@@ -521,22 +560,17 @@ theorem fourierOperatorMultiplierCLM_laplacianTruncationCLM (N : ℝ)
     (p : Lp (F →L[ℂ] G) ∞ (volume : Measure E)) (u : H^{s}(E, F)) :
     fourierOperatorMultiplierCLM s p (laplacianTruncationCLM N s u) =
       laplacianTruncationCLM N s (fourierOperatorMultiplierCLM s p u) := by
-  simp only [laplacianTruncationCLM, neg_apply, ContinuousLinearMap.comp_apply,
-    map_neg, gradTruncationCLM, fourierOperatorMultiplierCLM_fourierMultiplierLinftyCLM]
+  simp only [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply,
+    map_neg, sqrtNegLaplacianTruncationCLM_def,
+    fourierOperatorMultiplierCLM_fourierMultiplierLinftyCLM]
 
 /-- The truncated Laplacian commutes with a conjugate-linear map applied to the values. -/
 theorem laplacianTruncationCLM_conjPostcomp (N : ℝ) (L : F →L⋆[ℂ] G) (u : H^{s}(E, F)) :
     laplacianTruncationCLM N s (conjPostcomp E s 2 L u) =
       conjPostcomp E s 2 L (laplacianTruncationCLM N s u) := by
-  have hm := ae_eq_conj_neg_of_ae_eq (memLp_gradTruncationSymbol (E := E) N).coeFn_toLp
-    fun ξ ↦ by
-      unfold gradTruncationSymbol
-      by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
-      · have hξ' : -ξ ∈ Metric.closedBall (0 : E) N := by simpa using hξ
-        rw [Set.indicator_of_mem hξ, Set.indicator_of_mem hξ', Complex.conj_ofReal, norm_neg]
-      · have hξ' : -ξ ∉ Metric.closedBall (0 : E) N := by simpa using hξ
-        rw [Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ', map_zero]
-  simp only [laplacianTruncationCLM, neg_apply, ContinuousLinearMap.comp_apply,
-    gradTruncationCLM, fourierMultiplierLinftyCLM_conjPostcomp hm, map_neg]
+  have hm := Lp.ae_eq_conj_neg_of_ae_eq (coeFn_sqrtNegLaplacianTruncationSymbolLinfty (E := E) N)
+    fun ξ ↦ by rw [sqrtNegLaplacianTruncationSymbol_neg, conj_sqrtNegLaplacianTruncationSymbol]
+  simp only [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply,
+    sqrtNegLaplacianTruncationCLM_def, fourierMultiplierLinftyCLM_conjPostcomp hm, map_neg]
 
 end BesselPotentialSpace

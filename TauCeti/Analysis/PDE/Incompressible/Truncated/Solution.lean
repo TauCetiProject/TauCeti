@@ -24,7 +24,7 @@ in `Hˢ(E; E_ℂ)` for band-limited real solenoidal fields `u`, where `P_N` keep
 `‖ξ‖ ≤ N` (`BesselPotentialSpace.truncationCLM`), `ℙ` is the Leray projection, `Δ_N = P_N Δ` and
 the convective term `(u · ∇) v` takes the lift `P_N u ∈ H^{s+1}` of `u`
 (`BesselPotentialSpace.convectiveCLM`). The band-limited real solenoidal fields are the range of
-the projection `S_N = P_N ℙ R` (`BesselPotentialSpace.truncatedProjection`), `R` the real part.
+the projection `S_N = P_N ℙ R` (`BesselPotentialSpace.truncatedProjectionCLM`), `R` the real part.
 
 For every such initial field `u₀` the equation has a solution on `[0, T]` whenever
 `2 C T ‖u₀‖_{Hˢ} ≤ 1`, with `‖u(t)‖_{Hˢ} ≤ ‖u₀‖ / (1 - C t ‖u₀‖) ≤ 2 ‖u₀‖`, where the constant `C`
@@ -36,7 +36,7 @@ depends only on `s` and `E`: not on `N`, `ν` or `u₀`
 
 ## Main declarations
 
-* `BesselPotentialSpace.truncatedProjection N s`: the projection `S_N = P_N ℙ R` onto the
+* `BesselPotentialSpace.truncatedProjectionCLM N s`: the projection `S_N = P_N ℙ R` onto the
   band-limited real solenoidal fields.
 * `BesselPotentialSpace.truncatedField hs ν N u`: the right-hand side
   `-P_N ℙ ((u · ∇) P_N u) + ν Δ_N u`.
@@ -57,6 +57,16 @@ The field is only locally Lipschitz. The solution is the global solution
 there, the energy estimate holds for it and keeps it inside the ball up to time `T`, where it solves
 the truncated equations. Since `S_N` contains the real part, no separate argument is needed for the
 realness of the solution.
+
+## References
+
+* T. Kato, *Nonstationary flows of viscous and ideal fluids in `ℝ³`*, J. Funct. Anal. **9** (1972),
+  296–305 (local existence in `Hˢ` by approximation, energy estimate and Riccati bound).
+* A. J. Majda and A. L. Bertozzi, *Vorticity and Incompressible Flow*, Cambridge University Press,
+  2002, Section 3.2 (the approximating ODEs on Banach spaces, uniform energy estimates and the
+  Riccati comparison).
+* T. Tao, *254A, Notes 3: Local well-posedness for the Euler equations*, 2019 (the
+  Fourier-truncated Euler equations as the approximating ODEs, and persistence of regularity).
 -/
 
 public section
@@ -77,86 +87,73 @@ local notation "E_ℂ" => WithLp 2 (Complexification E)
 
 /-! ### Band-limited real solenoidal fields -/
 
-/-- The Leray projection commutes with the truncations. -/
-theorem lerayProjectionCLM_truncationCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    lerayProjectionCLM r (truncationCLM N r s u) =
-      truncationCLM N r s (lerayProjectionCLM s u) := by
-  rw [lerayProjectionCLM_eq_fourierOperatorMultiplierCLM,
-    lerayProjectionCLM_eq_fourierOperatorMultiplierCLM, fourierOperatorMultiplierCLM_truncationCLM]
-
-/-- The Leray projection is symmetric. -/
-theorem inner_lerayProjectionCLM_left (u v : H^{s}(E, E_ℂ)) :
-    ⟪lerayProjectionCLM s u, v⟫_ℂ = ⟪u, lerayProjectionCLM s v⟫_ℂ :=
-  isStarProjection_lerayProjectionCLM.isSelfAdjoint.isSymmetric u v
-
 theorem truncationCLM_complexRealPartCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    truncationCLM N r s (complexRealPartCLM s u) = complexRealPartCLM r (truncationCLM N r s u) :=
+    truncationCLM N r s (complexRealPartCLM E s u) =
+      complexRealPartCLM E r (truncationCLM N r s u) :=
   map_complexRealPartCLM (truncationCLM_complexConjCLM N) u
 
-theorem lerayProjectionCLM_complexRealPartCLM (u : H^{s}(E, E_ℂ)) :
-    lerayProjectionCLM s (complexRealPartCLM s u) = complexRealPartCLM s (lerayProjectionCLM s u) :=
-  map_complexRealPartCLM lerayProjectionCLM_complexConjCLM u
-
 theorem laplacianTruncationCLM_complexRealPartCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    laplacianTruncationCLM N s (complexRealPartCLM s u) =
-      complexRealPartCLM s (laplacianTruncationCLM N s u) :=
+    laplacianTruncationCLM N s (complexRealPartCLM E s u) =
+      complexRealPartCLM E s (laplacianTruncationCLM N s u) :=
   map_complexRealPartCLM (laplacianTruncationCLM_complexConjCLM N) u
 
 /-- The projection `S_N = P_N ℙ R` of `Hˢ(E; E_ℂ)` onto the **band-limited real solenoidal
 fields**: the real part `R`, followed by the Leray projection `ℙ` and the truncation `P_N` to the
 frequencies `‖ξ‖ ≤ N`. The three commute, so `S_N` is a projection
-(`BesselPotentialSpace.truncatedProjection_truncatedProjection`) whose range consists of the fields
-fixed by each of them (`BesselPotentialSpace.truncatedProjection_eq_self_iff`). -/
-def truncatedProjection (N s : ℝ) : H^{s}(E, E_ℂ) →L[ℝ] H^{s}(E, E_ℂ) :=
+(`BesselPotentialSpace.truncatedProjectionCLM_truncatedProjectionCLM`) whose range consists of
+the fields fixed by each of them (`BesselPotentialSpace.truncatedProjectionCLM_eq_self_iff`). -/
+def truncatedProjectionCLM (N s : ℝ) : H^{s}(E, E_ℂ) →L[ℝ] H^{s}(E, E_ℂ) :=
   ((truncationCLM N s s).restrictScalars ℝ ∘L (lerayProjectionCLM s).restrictScalars ℝ) ∘L
-    complexRealPartCLM s
+    complexRealPartCLM E s
 
-theorem truncatedProjection_apply (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    truncatedProjection N s u =
-      truncationCLM N s s (lerayProjectionCLM s (complexRealPartCLM s u)) :=
+theorem truncatedProjectionCLM_apply (N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    truncatedProjectionCLM N s u =
+      truncationCLM N s s (lerayProjectionCLM s (complexRealPartCLM E s u)) :=
   (rfl)
 
 @[simp]
-theorem truncatedProjection_truncatedProjection (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    truncatedProjection N s (truncatedProjection N s u) = truncatedProjection N s u := by
-  simp only [truncatedProjection_apply, ← truncationCLM_complexRealPartCLM,
-    ← lerayProjectionCLM_complexRealPartCLM, lerayProjectionCLM_truncationCLM, truncationCLM_idem,
-    lerayProjectionCLM_lerayProjectionCLM, complexRealPartCLM_complexRealPartCLM]
+theorem truncatedProjectionCLM_truncatedProjectionCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    truncatedProjectionCLM N s (truncatedProjectionCLM N s u) = truncatedProjectionCLM N s u := by
+  simp only [truncatedProjectionCLM_apply, ← truncationCLM_complexRealPartCLM,
+    ← lerayProjectionCLM_complexRealPartCLM, lerayProjectionCLM_truncationCLM,
+    truncationCLM_truncationCLM, lerayProjectionCLM_lerayProjectionCLM,
+    complexRealPartCLM_complexRealPartCLM]
 
 /-- A field is band-limited, real and solenoidal exactly when `S_N` fixes it. -/
-theorem truncatedProjection_eq_self_iff {N : ℝ} {u : H^{s}(E, E_ℂ)} :
-    truncatedProjection N s u = u ↔
-      truncationCLM N s s u = u ∧ lerayProjectionCLM s u = u ∧ complexConjCLM s u = u := by
+theorem truncatedProjectionCLM_eq_self_iff {N : ℝ} {u : H^{s}(E, E_ℂ)} :
+    truncatedProjectionCLM N s u = u ↔
+      truncationCLM N s s u = u ∧ lerayProjectionCLM s u = u ∧ complexConjCLM E s u = u := by
   refine ⟨fun h ↦ ⟨?_, ?_, ?_⟩, fun ⟨hN, hP, hc⟩ ↦ ?_⟩
-  · rw [← h, truncatedProjection_apply, truncationCLM_idem]
-  · rw [← h, truncatedProjection_apply, lerayProjectionCLM_truncationCLM,
+  · rw [← h, truncatedProjectionCLM_apply, truncationCLM_truncationCLM]
+  · rw [← h, truncatedProjectionCLM_apply, lerayProjectionCLM_truncationCLM,
       lerayProjectionCLM_lerayProjectionCLM]
   · refine complexRealPartCLM_eq_self_iff.1 ?_
     rw [← h]
-    simp only [truncatedProjection_apply, ← truncationCLM_complexRealPartCLM,
+    simp only [truncatedProjectionCLM_apply, ← truncationCLM_complexRealPartCLM,
       ← lerayProjectionCLM_complexRealPartCLM, complexRealPartCLM_complexRealPartCLM]
-  · rw [truncatedProjection_apply, complexRealPartCLM_eq_self_iff.2 hc, hP, hN]
+  · rw [truncatedProjectionCLM_apply, complexRealPartCLM_eq_self_iff.2 hc, hP, hN]
 
 /-- `S_N` is symmetric for the real inner product `Re ⟪·, ·⟫`. -/
-theorem re_inner_truncatedProjection_left {N : ℝ} {u : H^{s}(E, E_ℂ)}
-    (hu : truncatedProjection N s u = u) (z : H^{s}(E, E_ℂ)) :
-    (⟪truncatedProjection N s z, u⟫_ℂ).re = (⟪z, u⟫_ℂ).re := by
-  obtain ⟨hN, hP, hc⟩ := truncatedProjection_eq_self_iff.1 hu
-  rw [truncatedProjection_apply, inner_truncationCLM_left, hN, inner_lerayProjectionCLM_left, hP,
-    re_inner_complexRealPartCLM_left, complexRealPartCLM_eq_self_iff.2 hc]
+theorem re_inner_truncatedProjectionCLM_left (N : ℝ) (z w : H^{s}(E, E_ℂ)) :
+    (⟪truncatedProjectionCLM N s z, w⟫_ℂ).re = (⟪z, truncatedProjectionCLM N s w⟫_ℂ).re := by
+  rw [truncatedProjectionCLM_apply, inner_truncationCLM_left, inner_lerayProjectionCLM_left,
+    re_inner_complexRealPartCLM_left, truncatedProjectionCLM_apply,
+    lerayProjectionCLM_truncationCLM, lerayProjectionCLM_complexRealPartCLM,
+    truncationCLM_complexRealPartCLM]
 
 /-- `S_N` does not increase norms. -/
-theorem norm_truncatedProjection_apply_le (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    ‖truncatedProjection N s u‖ ≤ ‖u‖ := by
-  rw [truncatedProjection_apply]
+theorem norm_truncatedProjectionCLM_apply_le (N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    ‖truncatedProjectionCLM N s u‖ ≤ ‖u‖ := by
+  rw [truncatedProjectionCLM_apply]
   exact (norm_truncationCLM_apply_le_of_le le_rfl N _).trans
     ((norm_lerayProjectionCLM_apply_le _).trans (norm_complexRealPartCLM_apply_le u))
 
 /-- The truncated Laplacian commutes with `S_N`. -/
-theorem laplacianTruncationCLM_truncatedProjection (N M : ℝ) (u : H^{s}(E, E_ℂ)) :
-    laplacianTruncationCLM N s (truncatedProjection M s u) =
-      truncatedProjection M s (laplacianTruncationCLM N s u) := by
-  rw [truncatedProjection_apply, truncatedProjection_apply, laplacianTruncationCLM_truncationCLM,
+theorem laplacianTruncationCLM_truncatedProjectionCLM (N M : ℝ) (u : H^{s}(E, E_ℂ)) :
+    laplacianTruncationCLM N s (truncatedProjectionCLM M s u) =
+      truncatedProjectionCLM M s (laplacianTruncationCLM N s u) := by
+  rw [truncatedProjectionCLM_apply, truncatedProjectionCLM_apply,
+    laplacianTruncationCLM_truncationCLM,
     lerayProjectionCLM_eq_fourierOperatorMultiplierCLM,
     ← fourierOperatorMultiplierCLM_laplacianTruncationCLM,
     laplacianTruncationCLM_complexRealPartCLM]
@@ -167,7 +164,7 @@ theorem laplacianTruncationCLM_truncatedProjection (N M : ℝ) (u : H^{s}(E, E_�
 `C` such that `|Re ⟪(u · ∇) P_N u, u⟫_{Hˢ}| ≤ C ‖u‖³` for every `N` and every band-limited real
 solenoidal field `u ∈ Hˢ`. -/
 theorem exists_abs_re_inner_convectiveCLM_truncation_le (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ {N : ℝ} {u : H^{s}(E, E_ℂ)}, truncatedProjection N s u = u →
+    ∃ C, 0 ≤ C ∧ ∀ {N : ℝ} {u : H^{s}(E, E_ℂ)}, truncatedProjectionCLM N s u = u →
       |(⟪convectiveCLM (by exact_mod_cast (by linarith : (finrank ℝ E : ℝ) < 2 * s)) u
         (truncationCLM N (s + 1) s u), u⟫_ℂ).re| ≤ C * ‖u‖ ^ 3 := by
   have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
@@ -175,13 +172,15 @@ theorem exists_abs_re_inner_convectiveCLM_truncation_le (hs : (finrank ℝ E : �
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
     (X := E) hs
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun {N u} hu ↦ ?_⟩
-  obtain ⟨hN, hP, hc⟩ := truncatedProjection_eq_self_iff.1 hu
+  obtain ⟨hN, hP, hc⟩ := truncatedProjectionCLM_eq_self_iff.1 hu
   have hU := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hc
-  let K : ℝ≥0 := ⟨C₂ * ‖u‖, mul_nonneg hC₂ (norm_nonneg u)⟩
-  calc _ ≤ C₁ * K * ‖u‖ ^ 2 :=
-        h₁ hN hU (fun x ↦ h₂ hU x) (trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self hs hU hP)
+  have hK : ((C₂ * ‖u‖).toNNReal : ℝ) = C₂ * ‖u‖ :=
+    Real.coe_toNNReal _ (mul_nonneg hC₂ (norm_nonneg u))
+  calc _ ≤ C₁ * (C₂ * ‖u‖).toNNReal * ‖u‖ ^ 2 :=
+        h₁ hN hU (fun x ↦ (h₂ hU x).trans hK.ge)
+          (trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self hs hU hP)
     _ = C₁ * C₂ * ‖u‖ ^ 3 := by
-        change C₁ * (C₂ * ‖u‖) * ‖u‖ ^ 2 = _
+        rw [hK]
         ring
 
 /-! ### The truncated equations -/
@@ -194,24 +193,30 @@ def truncatedField (ν N : ℝ) (u : H^{s}(E, E_ℂ)) : H^{s}(E, E_ℂ) :=
   -truncationCLM N s s (lerayProjectionCLM s (convectiveCLM hs u (truncationCLM N (s + 1) s u))) +
     (ν : ℂ) • laplacianTruncationCLM N s u
 
+theorem truncatedField_def (ν N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    truncatedField hs ν N u = -truncationCLM N s s
+      (lerayProjectionCLM s (convectiveCLM hs u (truncationCLM N (s + 1) s u))) +
+        (ν : ℂ) • laplacianTruncationCLM N s u :=
+  (rfl)
+
 /-- `u` is a **solution of the Fourier-truncated Navier–Stokes equations** on `[0, T]`: a
 band-limited real solenoidal field (`S_N u = u`) with derivative
 `u' = -P_N ℙ ((u · ∇) P_N u) + ν Δ_N u` within `[0, T]` at every time of `[0, T]`, so only the
 values of `u` on `[0, T]` matter. -/
 structure IsTruncatedSolution (ν N T : ℝ) (u : ℝ → H^{s}(E, E_ℂ)) : Prop where
-  truncatedProjection_eq : ∀ t ∈ Icc 0 T, truncatedProjection N s (u t) = u t
+  truncatedProjectionCLM_eq : ∀ t ∈ Icc 0 T, truncatedProjectionCLM N s (u t) = u t
   hasDerivWithinAt : ∀ t ∈ Icc 0 T, HasDerivWithinAt u (truncatedField hs ν N (u t)) (Icc 0 T) t
 
 /-- The globally Lipschitz field `u ↦ S_N (-(πu · ∇) P_N πu + ν Δ_N u)`, where `π` is the radial
 retraction onto the ball of radius `ρ`. -/
 private def clampedField (ν N ρ : ℝ) (u : H^{s}(E, E_ℂ)) : H^{s}(E, E_ℂ) :=
-  truncatedProjection N s (-convectiveCLM hs (radialRetraction ρ u)
+  truncatedProjectionCLM N s (-convectiveCLM hs (radialRetraction ρ u)
     (truncationCLM N (s + 1) s (radialRetraction ρ u)) +
       ((ν : ℂ) • laplacianTruncationCLM N s) u)
 
-private theorem truncatedProjection_clampedField (ν N ρ : ℝ) (u : H^{s}(E, E_ℂ)) :
-    truncatedProjection N s (clampedField hs ν N ρ u) = clampedField hs ν N ρ u := by
-  rw [clampedField, truncatedProjection_truncatedProjection]
+private theorem truncatedProjectionCLM_clampedField (ν N ρ : ℝ) (u : H^{s}(E, E_ℂ)) :
+    truncatedProjectionCLM N s (clampedField hs ν N ρ u) = clampedField hs ν N ρ u := by
+  rw [clampedField, truncatedProjectionCLM_truncatedProjectionCLM]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The Lipschitz bound of a quadratic map `a ↦ B a (L a)` on a ball, plus a linear map. -/
@@ -237,11 +242,11 @@ private theorem norm_quadratic_sub_le {X Y : Type*} [NormedAddCommGroup X] [Norm
 
 private theorem lipschitzWith_clampedField (ν N : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
     ∃ K, LipschitzWith K (clampedField hs ν N ρ) := by
-  refine ⟨_, LipschitzWith.of_dist_le' (K := ‖truncatedProjection (E := E) N s‖ *
+  refine ⟨_, LipschitzWith.of_dist_le' (K := ‖truncatedProjectionCLM (E := E) N s‖ *
     (4 * ‖convectiveCLM (E := E) hs‖ * ‖truncationCLM (E := E) (F := E_ℂ) N (s + 1) s‖ * ρ +
       ‖(ν : ℂ) • laplacianTruncationCLM (E := E) (F := E_ℂ) N s‖)) fun u v ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm, clampedField, clampedField, ← map_sub, mul_assoc]
-  exact ((truncatedProjection N s).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+  exact ((truncatedProjectionCLM N s).le_opNorm _).trans (mul_le_mul_of_nonneg_left
     (norm_quadratic_sub_le _ _ _ ((norm_radialRetraction hρ.le u).trans_le (min_le_right _ _))
       ((norm_radialRetraction hρ.le v).trans_le (min_le_right _ _)) (by
         simpa [dist_eq_norm] using
@@ -251,7 +256,7 @@ private theorem lipschitzWith_clampedField (ν N : ℝ) {ρ : ℝ} (hρ : 0 < ρ
 /-- The clamped field pairs with a band-limited real solenoidal field `u` at most as
 `|Re ⟪(u · ∇) P_N u, u⟫|`. -/
 private theorem re_inner_clampedField_le {ν : ℝ} (hν : 0 ≤ ν) (N : ℝ) {ρ : ℝ} (hρ : 0 < ρ)
-    {u : H^{s}(E, E_ℂ)} (hu : truncatedProjection N s u = u) :
+    {u : H^{s}(E, E_ℂ)} (hu : truncatedProjectionCLM N s u = u) :
     (⟪clampedField hs ν N ρ u, u⟫_ℂ).re ≤
       |(⟪convectiveCLM hs u (truncationCLM N (s + 1) s u), u⟫_ℂ).re| := by
   obtain ⟨c, hc0, hc1, hc⟩ : ∃ c : ℝ, 0 ≤ c ∧ c ≤ 1 ∧ radialRetraction ρ u = c • u :=
@@ -259,7 +264,7 @@ private theorem re_inner_clampedField_le {ν : ℝ} (hν : 0 ≤ ν) (N : ℝ) {
       radialRetraction_def ρ u⟩
   have hc' : radialRetraction ρ u = (c : ℂ) • u := hc.trans (real_smul_eq_coe_smul c u)
   have hΔ := re_inner_laplacianTruncationCLM_self_nonpos N u
-  rw [clampedField, re_inner_truncatedProjection_left hu, hc']
+  rw [clampedField, re_inner_truncatedProjectionCLM_left, hu, hc']
   simp only [map_smul, smul_apply, smul_smul, inner_add_left, inner_neg_left,
     inner_smul_left, Complex.add_re, Complex.neg_re, Complex.conj_ofReal, ← Complex.ofReal_mul,
     Complex.re_ofReal_mul]
@@ -270,16 +275,16 @@ private theorem re_inner_clampedField_le {ν : ℝ} (hν : 0 ≤ ν) (N : ℝ) {
 
 /-- Inside the ball, the clamped field is the truncated field. -/
 private theorem clampedField_eq_truncatedField {ν N ρ : ℝ} {u : H^{s}(E, E_ℂ)}
-    (hu : truncatedProjection N s u = u) (hr : radialRetraction ρ u = u) :
+    (hu : truncatedProjectionCLM N s u = u) (hr : radialRetraction ρ u = u) :
     clampedField hs ν N ρ u = truncatedField hs ν N u := by
-  obtain ⟨-, -, hc⟩ := truncatedProjection_eq_self_iff.1 hu
-  have hB : complexRealPartCLM s (convectiveCLM hs u (truncationCLM N (s + 1) s u)) =
+  obtain ⟨-, -, hc⟩ := truncatedProjectionCLM_eq_self_iff.1 hu
+  have hB : complexRealPartCLM E s (convectiveCLM hs u (truncationCLM N (s + 1) s u)) =
       convectiveCLM hs u (truncationCLM N (s + 1) s u) :=
     complexRealPartCLM_eq_self_iff.2 (complexConjCLM_convectiveCLM hs hc
       (by rw [← truncationCLM_complexConjCLM, hc]))
-  rw [clampedField, truncatedField, hr, map_add, map_neg, smul_apply,
-    ← real_smul_eq_coe_smul, map_smul, ← laplacianTruncationCLM_truncatedProjection, hu,
-    real_smul_eq_coe_smul, truncatedProjection_apply, hB]
+  rw [clampedField, truncatedField_def, hr, map_add, map_neg, smul_apply,
+    ← real_smul_eq_coe_smul, map_smul, ← laplacianTruncationCLM_truncatedProjectionCLM, hu,
+    real_smul_eq_coe_smul, truncatedProjectionCLM_apply, hB]
 
 omit hs in
 private theorem rpow_two_rpow_half {a : ℝ} (ha : 0 ≤ a) : (a ^ 2) ^ ((1 : ℝ) / 2) = a := by
@@ -292,16 +297,29 @@ private theorem rpow_two_rpow_three_halves {a : ℝ} (ha : 0 ≤ a) :
   rw [← Real.rpow_natCast, ← Real.rpow_mul ha]
   norm_num
 
+omit hs in
+/-- The derivative of `‖f‖²` along a curve `f` in a complex inner product space is
+`2 Re ⟪f, f'⟫`. -/
+private theorem hasDerivWithinAt_norm_sq {X : Type*} [NormedAddCommGroup X]
+    [InnerProductSpace ℂ X] {f : ℝ → X} {f' : X} {S : Set ℝ} {t : ℝ}
+    (hf : HasDerivWithinAt f f' S t) :
+    HasDerivWithinAt (fun τ ↦ ‖f τ‖ ^ 2) (2 * (⟪f t, f'⟫_ℂ).re) S t := by
+  have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt t (hf.inner ℂ hf)
+  convert this using 1
+  · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (f σ)).symm
+  · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm f', Complex.conj_re]
+    ring
+
 /-- A solution of the clamped equation that starts in the range of `S_N` stays there, since its
 derivative lies in that range. -/
-private theorem truncatedProjection_eq_of_hasDerivAt {ν N ρ : ℝ} {u : ℝ → H^{s}(E, E_ℂ)}
+private theorem truncatedProjectionCLM_eq_of_hasDerivAt {ν N ρ : ℝ} {u : ℝ → H^{s}(E, E_ℂ)}
     (hu : ∀ t, HasDerivAt u (clampedField hs ν N ρ (u t)) t)
-    (h0 : truncatedProjection N s (u 0) = u 0) (t : ℝ) :
-    truncatedProjection N s (u t) = u t := by
-  have he (τ : ℝ) : HasDerivAt (fun τ ↦ u τ - truncatedProjection N s (u τ)) 0 τ := by
+    (h0 : truncatedProjectionCLM N s (u 0) = u 0) (t : ℝ) :
+    truncatedProjectionCLM N s (u t) = u t := by
+  have he (τ : ℝ) : HasDerivAt (fun τ ↦ u τ - truncatedProjectionCLM N s (u τ)) 0 τ := by
     refine ((hu τ).sub
-      ((truncatedProjection N s).hasFDerivAt.comp_hasDerivAt τ (hu τ))).congr_deriv ?_
-    rw [truncatedProjection_clampedField, sub_self]
+      ((truncatedProjectionCLM N s).hasFDerivAt.comp_hasDerivAt τ (hu τ))).congr_deriv ?_
+    rw [truncatedProjectionCLM_clampedField, sub_self]
   have h := is_const_of_deriv_eq_zero (fun τ ↦ (he τ).differentiableAt) (fun τ ↦ (he τ).deriv) t 0
   beta_reduce at h
   rw [h0, sub_self] at h
@@ -311,20 +329,15 @@ private theorem truncatedProjection_eq_of_hasDerivAt {ν N ρ : ℝ} {u : ℝ �
 range of `S_N`, a solution of the clamped equation in that range satisfies
 `‖u(t)‖ ≤ ‖u(0)‖ / (1 - C t ‖u(0)‖)` while `C t ‖u(0)‖ ≤ 1 / 2`. -/
 private theorem norm_le_of_hasDerivAt_clampedField {C ν N ρ : ℝ} (hν : 0 ≤ ν) (hρ : 0 < ρ)
-    (hE : ∀ {u : H^{s}(E, E_ℂ)}, truncatedProjection N s u = u →
+    (hE : ∀ {u : H^{s}(E, E_ℂ)}, truncatedProjectionCLM N s u = u →
       |(⟪convectiveCLM hs u (truncationCLM N (s + 1) s u), u⟫_ℂ).re| ≤ C * ‖u‖ ^ 3)
     {u : ℝ → H^{s}(E, E_ℂ)} (hu : ∀ t, HasDerivAt u (clampedField hs ν N ρ (u t)) t)
-    (hS : ∀ t, truncatedProjection N s (u t) = u t) {t : ℝ} (ht : 0 ≤ t)
+    (hS : ∀ t, truncatedProjectionCLM N s (u t) = u t) {t : ℝ} (ht : 0 ≤ t)
     (hCt : C * t * ‖u 0‖ ≤ 1 / 2) : ‖u t‖ ≤ ‖u 0‖ / (1 - C * t * ‖u 0‖) := by
   -- `‖u‖²` has derivative `2 Re ⟪u, G u⟫ ≤ 2 C ‖u‖³`.
   have hy' (τ : ℝ) : HasDerivAt (fun τ ↦ ‖u τ‖ ^ 2)
-      (2 * (⟪u τ, clampedField hs ν N ρ (u τ)⟫_ℂ).re) τ := by
-    have := Complex.reCLM.hasFDerivAt.comp_hasDerivAt τ ((hu τ).inner ℂ (hu τ))
-    convert this using 1
-    · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (u σ)).symm
-    · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (clampedField hs ν N ρ (u τ)),
-        Complex.conj_re]
-      ring
+      (2 * (⟪u τ, clampedField hs ν N ρ (u τ)⟫_ℂ).re) τ :=
+    hasDerivWithinAt_univ.1 (hasDerivWithinAt_norm_sq (hu τ).hasDerivWithinAt)
   have hle (τ : ℝ) : 2 * (⟪u τ, clampedField hs ν N ρ (u τ)⟫_ℂ).re ≤
       2 * C * (‖u τ‖ ^ 2) ^ ((1 : ℝ) / 2 + 1) := by
     rw [rpow_two_rpow_three_halves (norm_nonneg _), ← inner_conj_symm, Complex.conj_re]
@@ -347,7 +360,7 @@ whenever `2 C T ‖u₀‖ ≤ 1`, and it satisfies the Riccati bound
 `‖u(t)‖ ≤ ‖u₀‖ / (1 - C t ‖u₀‖) ≤ 2 ‖u₀‖`. -/
 theorem exists_isTruncatedSolution (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
     ∃ C, 0 ≤ C ∧ ∀ {ν : ℝ}, 0 ≤ ν → ∀ (N : ℝ) {u₀ : H^{s}(E, E_ℂ)},
-      truncatedProjection N s u₀ = u₀ → ∀ {T : ℝ}, 2 * C * T * ‖u₀‖ ≤ 1 →
+      truncatedProjectionCLM N s u₀ = u₀ → ∀ {T : ℝ}, 2 * C * T * ‖u₀‖ ≤ 1 →
         ∃ u : ℝ → H^{s}(E, E_ℂ), u 0 = u₀ ∧ IsTruncatedSolution (by linarith) ν N T u ∧
           ∀ t ∈ Icc 0 T, ‖u t‖ ≤ ‖u₀‖ / (1 - C * t * ‖u₀‖) ∧ ‖u t‖ ≤ 2 * ‖u₀‖ := by
   have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
@@ -361,7 +374,7 @@ theorem exists_isTruncatedSolution (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
   have hu (t : ℝ) : HasDerivAt u (clampedField hs0 ν N (2 * ‖u₀‖ + 1) (u t)) t :=
     ODE.hasDerivAt_nonautonomousSolution _ _ _ 0 u₀ t
   have hu0 : u 0 = u₀ := ODE.nonautonomousSolution_self _ _ _ 0 u₀
-  have hS := truncatedProjection_eq_of_hasDerivAt hs0 hu (by rw [hu0]; exact hu₀)
+  have hS := truncatedProjectionCLM_eq_of_hasDerivAt hs0 hu (by rw [hu0]; exact hu₀)
   have hCt (t : ℝ) (ht : t ∈ Icc 0 T) : C * t * ‖u₀‖ ≤ 1 / 2 := by
     have : 2 * C * t * ‖u₀‖ ≤ 2 * C * T * ‖u₀‖ := by gcongr; exact ht.2
     linarith
@@ -384,7 +397,7 @@ theorem exists_isTruncatedSolution (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
 `u` is the truncation of the convective term of order `s + 1` of its lift `w = P_N u`: both
 convective terms are the complexification of `x ↦ ∇U(x) U(x)`, `U` the real field of `u`. -/
 private theorem truncationCLM_convectiveCLM {N : ℝ} {u : H^{s}(E, E_ℂ)}
-    (hu : truncatedProjection N s u = u) :
+    (hu : truncatedProjectionCLM N s u = u) :
     truncationCLM N (s + 1) s (convectiveCLM hs u (truncationCLM N (s + 1) s u)) =
       truncationCLM N (s + 1) (s + 1) (convectiveCLM (s := s + 1) (by linarith)
         (truncationCLM N (s + 1) s u)
@@ -392,18 +405,16 @@ private theorem truncationCLM_convectiveCLM {N : ℝ} {u : H^{s}(E, E_ℂ)}
   have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul hs
   have hs₁ : (finrank ℝ E : ℝ) < 2 * (s + 1) := by linarith
   have hs₂ : (finrank ℝ E : ℝ) < 2 * (s + 1 + 1) := by linarith
-  obtain ⟨hN, -, hc⟩ := truncatedProjection_eq_self_iff.1 hu
-  have hwu : (truncationCLM N (s + 1) s u).toDistr = u.toDistr := toDistr_truncationCLM_eq_of_eq hN
+  obtain ⟨hN, -, hc⟩ := truncatedProjectionCLM_eq_self_iff.1 hu
   have hU := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs hc
   have hw (x : E) : toZeroAtInfty hs₁ (truncationCLM N (s + 1) s u) x =
       complexificationOfRealₗᵢ E (complexificationReCLM E (toZeroAtInfty hs u x)) := by
-    rw [toZeroAtInfty_congr (hr := hs) hwu]
+    rw [toZeroAtInfty_truncationCLM_of_eq hN hs]
     exact hU x
   have hLw (x : E) : toZeroAtInfty hs₂
       (truncationCLM N (s + 1 + 1) (s + 1) (truncationCLM N (s + 1) s u)) x =
         complexificationOfRealₗᵢ E (complexificationReCLM E (toZeroAtInfty hs u x)) := by
-    rw [toZeroAtInfty_congr (hr := hs)
-      ((toDistr_truncationCLM_eq_of_eq (truncationCLM_truncationCLM N u)).trans hwu)]
+    rw [truncationCLM_truncationCLM, toZeroAtInfty_truncationCLM_of_eq hN hs]
     exact hU x
   refine ext (toDistr_truncationCLM_eq_of_toDistr_eq N ?_)
   rw [toDistr_eq_toDistr_iff_inclusionLp_ae_eq h0 (by linarith : (0 : ℝ) ≤ s + 1)]
@@ -416,7 +427,7 @@ omit hs in
 lift `w = P_N u ∈ H^{s+1}` evolves under the truncated equations as
 `Re ⟪P_N F(u), w⟫_{H^{s+1}} ≤ C ‖u‖_{Hˢ} ‖w‖²_{H^{s+1}}`, where `F` is the truncated field. -/
 theorem exists_re_inner_truncationCLM_truncatedField_le (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ {ν N : ℝ} {u : H^{s}(E, E_ℂ)}, 0 ≤ ν → truncatedProjection N s u = u →
+    ∃ C, 0 ≤ C ∧ ∀ {ν N : ℝ} {u : H^{s}(E, E_ℂ)}, 0 ≤ ν → truncatedProjectionCLM N s u = u →
       (⟪truncationCLM N (s + 1) s (truncatedField (by linarith) ν N u),
         truncationCLM N (s + 1) s u⟫_ℂ).re ≤ C * ‖u‖ * ‖truncationCLM N (s + 1) s u‖ ^ 2 := by
   have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
@@ -425,7 +436,7 @@ theorem exists_re_inner_truncationCLM_truncatedField_le (hs : (finrank ℝ E : �
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
     (X := E) hs
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun {ν N u} hν hu ↦ ?_⟩
-  obtain ⟨hN, hP, hc⟩ := truncatedProjection_eq_self_iff.1 hu
+  obtain ⟨hN, hP, hc⟩ := truncatedProjectionCLM_eq_self_iff.1 hu
   have hNw : truncationCLM N (s + 1) (s + 1) (truncationCLM N (s + 1) s u) =
       truncationCLM N (s + 1) s u :=
     truncationCLM_truncationCLM N u
@@ -435,13 +446,14 @@ theorem exists_re_inner_truncationCLM_truncatedField_le (hs : (finrank ℝ E : �
   have hU := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hc
   have hw (x : E) : toZeroAtInfty hs₁ (truncationCLM N (s + 1) s u) x =
       complexificationOfRealₗᵢ E (complexificationReCLM E (toZeroAtInfty hs0 u x)) := by
-    rw [toZeroAtInfty_congr (hr := hs0) (toDistr_truncationCLM_eq_of_eq hN)]
+    rw [toZeroAtInfty_truncationCLM_of_eq hN hs0]
     exact hU x
-  let K : ℝ≥0 := ⟨C₂ * ‖u‖, mul_nonneg hC₂ (norm_nonneg u)⟩
-  have hE := h₁ hNw hw (K := K) (fun x ↦ h₂ hU x)
+  have hK : ((C₂ * ‖u‖).toNNReal : ℝ) = C₂ * ‖u‖ :=
+    Real.coe_toNNReal _ (mul_nonneg hC₂ (norm_nonneg u))
+  have hE := h₁ hNw hw (K := (C₂ * ‖u‖).toNNReal) (fun x ↦ (h₂ hU x).trans hK.ge)
     (trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self hs hU hP)
   have hΔ := re_inner_laplacianTruncationCLM_self_nonpos N (truncationCLM N (s + 1) s u)
-  rw [truncatedField, map_add, map_neg, map_smul, truncationCLM_truncationCLM,
+  rw [truncatedField_def, map_add, map_neg, map_smul, truncationCLM_truncationCLM,
     ← lerayProjectionCLM_truncationCLM, ← laplacianTruncationCLM_truncationCLM,
     truncationCLM_convectiveCLM hs0 hu, inner_add_left, inner_neg_left,
     inner_lerayProjectionCLM_left, hPw, inner_truncationCLM_left, hNw, inner_smul_left,
@@ -452,9 +464,9 @@ theorem exists_re_inner_truncationCLM_truncatedField_le (hs : (finrank ℝ E : �
         nlinarith [neg_le_abs (⟪convectiveCLM hs₁ (truncationCLM N (s + 1) s u)
           (truncationCLM N (s + 1 + 1) (s + 1) (truncationCLM N (s + 1) s u)),
             truncationCLM N (s + 1) s u⟫_ℂ).re, mul_nonneg hν (neg_nonneg.2 hΔ)]
-    _ ≤ C₁ * K * ‖truncationCLM N (s + 1) s u‖ ^ 2 := hE
+    _ ≤ C₁ * (C₂ * ‖u‖).toNNReal * ‖truncationCLM N (s + 1) s u‖ ^ 2 := hE
     _ = C₁ * C₂ * ‖u‖ * ‖truncationCLM N (s + 1) s u‖ ^ 2 := by
-        change C₁ * (C₂ * ‖u‖) * _ = _
+        rw [hK]
         ring
 
 omit hs in
@@ -475,11 +487,8 @@ theorem exists_norm_truncationCLM_le_of_isTruncatedSolution
     L.hasFDerivAt.comp_hasDerivWithinAt τ (hu.hasDerivWithinAt τ hτ)
   have hy (τ : ℝ) (hτ : τ ∈ Icc 0 T) : HasDerivWithinAt (fun τ ↦ ‖L (u τ)‖ ^ 2)
       (2 * (⟪L (truncatedField (by linarith) ν N (u τ)), L (u τ)⟫_ℂ).re) (Icc 0 T) τ := by
-    have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt τ ((hw τ hτ).inner ℂ (hw τ hτ))
-    convert this using 1
-    · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (L (u σ))).symm
-    · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (L (u τ)), Complex.conj_re]
-      ring
+    rw [← inner_conj_symm, Complex.conj_re]
+    exact hasDerivWithinAt_norm_sq (hw τ hτ)
   have hsub : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2
   have h := le_mul_exp_integral_of_deriv_le_mul (q := fun _ ↦ 2 * C * M) ht.1
     (fun τ hτ ↦ (hy τ (hsub hτ)).continuousWithinAt.mono hsub) continuousOn_const
@@ -487,7 +496,7 @@ theorem exists_norm_truncationCLM_le_of_isTruncatedSolution
     (fun τ hτ ↦ (hy τ (hsub (Ioo_subset_Icc_self hτ))).hasDerivAt
       (Icc_mem_nhds hτ.1 (hτ.2.trans_le ht.2))) (fun τ hτ ↦ by
       have hτ' := hsub (Ioo_subset_Icc_self hτ)
-      have h₁ := hE hν (hu.truncatedProjection_eq τ hτ')
+      have h₁ := hE hν (hu.truncatedProjectionCLM_eq τ hτ')
       have h₂ : C * ‖u τ‖ * ‖L (u τ)‖ ^ 2 ≤ C * M * ‖L (u τ)‖ ^ 2 := by
         gcongr
         exact hM τ hτ'
