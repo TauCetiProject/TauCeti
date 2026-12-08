@@ -274,7 +274,7 @@ private theorem isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one
     · rw [mul_min, mul_one, ENNReal.mul_div_cancel h0 (hp_top x)]
   rw [isReversible_deterministicMetropolisHastings_iff hf hff ha,
     ← MeasureTheory.withDensity_mul _ hp ha,
-    Measure.map_withDensity_of_involutive hf hff hj.aemeasurable hlam
+    Measure.map_withDensity_of_involutive hf.aemeasurable hff hj.aemeasurable hlam
       (hp.mul ha).aemeasurable]
   refine MeasureTheory.withDensity_congr_ae ?_
   filter_upwards [hjj] with x hx
@@ -297,7 +297,7 @@ theorem isReversible_deterministicMetropolisHastings_of_map_eq_withDensity {lam 
     (deterministicMetropolisHastings f fun x ↦ min 1 (p (f x) * j x / p x)).IsReversible
       (lam.withDensity p) :=
   isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one hf hff hj hlam
-    (Measure.ae_mul_comp_eq_one_of_involutive hf hff hj.aemeasurable hlam) hp hp_top
+    (Measure.ae_mul_comp_eq_one_of_involutive hf.aemeasurable hff hj.aemeasurable hlam) hp hp_top
 
 /-- **Involutive Metropolis–Hastings for a measure-preserving involution.** If a measurable
 involution `f` preserves `lam`, then for a measurable density `p` with finite values, accepting the

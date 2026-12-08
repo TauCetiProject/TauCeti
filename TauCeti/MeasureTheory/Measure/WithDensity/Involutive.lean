@@ -12,8 +12,9 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 /-!
 # Weighted measures along an involution
 
-Let a measurable involution `f` send a measure `lam` to `lam.withDensity j`, so that `j` is the
-Jacobian factor of `f` with respect to `lam`; such an `f` is quasi-measure-preserving for `lam`
+Let an almost everywhere measurable involution `f` send a measure `lam` to `lam.withDensity j`,
+so that `j` is the Jacobian factor of `f` with respect to `lam`; such an `f` is
+quasi-measure-preserving for `lam`
 (`MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`). Pushing
 `lam.withDensity φ` forward along `f` composes the density with `f` and multiplies it by `j`
 (`MeasureTheory.Measure.map_withDensity_of_involutive`). Applying `f` twice gives back `lam`, so
@@ -31,30 +32,31 @@ variable {α : Type*} [MeasurableSpace α] {lam : Measure α} {f : α → α} {j
 
 /-- Pushing a density forward along an involution `f` that maps `lam` to `lam.withDensity j`
 composes the density with `f` and multiplies it by the Jacobian factor `j`. -/
-theorem map_withDensity_of_involutive (hf : Measurable f) (hff : Function.Involutive f)
+theorem map_withDensity_of_involutive (hf : AEMeasurable f lam) (hff : Function.Involutive f)
     (hj : AEMeasurable j lam) (hlam : lam.map f = lam.withDensity j) {φ : α → ℝ≥0∞}
     (hφ : AEMeasurable φ lam) :
     (lam.withDensity φ).map f = lam.withDensity fun x ↦ j x * φ (f x) := by
-  have hqmp := quasiMeasurePreserving_of_map_eq_withDensity hf.aemeasurable hlam
+  have hqmp := quasiMeasurePreserving_of_map_eq_withDensity hf hlam
   have hφf : AEMeasurable (φ ∘ f) lam := hφ.comp_quasiMeasurePreserving hqmp
   calc (lam.withDensity φ).map f = (lam.withDensity ((φ ∘ f) ∘ f)).map f := by
         rw [Function.comp_assoc, hff.comp_self, Function.comp_id]
     _ = (lam.withDensity j).withDensity (φ ∘ f) := by
-        rw [map_withDensity_comp hf.aemeasurable (hφf.mono_ac hqmp.absolutelyContinuous), hlam]
+        rw [map_withDensity_comp hf (hφf.mono_ac hqmp.absolutelyContinuous), hlam]
     _ = lam.withDensity fun x ↦ j x * φ (f x) := (withDensity_mul₀ hj hφf).symm
 
-/-- **The Jacobian factors of an involution multiply to one.** If a measurable involution `f`
-maps the σ-finite measure `lam` to `lam.withDensity j`, then `j x * j (f x) = 1` for
+/-- **The Jacobian factors of an involution multiply to one.** If an almost everywhere measurable
+involution `f` maps the σ-finite measure `lam` to `lam.withDensity j`, then `j x * j (f x) = 1` for
 `lam`-almost every `x`. -/
-theorem ae_mul_comp_eq_one_of_involutive [SigmaFinite lam] (hf : Measurable f)
+theorem ae_mul_comp_eq_one_of_involutive [SigmaFinite lam] (hf : AEMeasurable f lam)
     (hff : Function.Involutive f) (hj : AEMeasurable j lam)
     (hlam : lam.map f = lam.withDensity j) :
     ∀ᵐ x ∂lam, j x * j (f x) = 1 := by
-  have hqmp := quasiMeasurePreserving_of_map_eq_withDensity hf.aemeasurable hlam
+  have hqmp := quasiMeasurePreserving_of_map_eq_withDensity hf hlam
   -- Applying `f` twice gives back `lam`, so `lam.withDensity (j * j ∘ f) = lam`.
   have h : lam.withDensity 1 = lam.withDensity fun x ↦ j x * j (f x) :=
     calc lam.withDensity 1 = (lam.map f).map f := by
-          simp [map_map hf hf, hff.comp_self]
+          simp [AEMeasurable.map_map_of_aemeasurable (hf.mono_ac hqmp.absolutelyContinuous) hf,
+            hff.comp_self]
       _ = lam.withDensity fun x ↦ j x * j (f x) := by
           rw [hlam, map_withDensity_of_involutive hf hff hj hlam hj]
   filter_upwards [(withDensity_eq_iff_of_sigmaFinite aemeasurable_const
