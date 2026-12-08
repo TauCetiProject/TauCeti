@@ -61,12 +61,13 @@ theorem functor_map_hom {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : 
 theorem functor_map_eq {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
     (functor R).map f = eqToHom (functor_obj A) ≫ DGAlgCat.ofHom (map f.hom) ≫
       eqToHom (functor_obj B).symm := by
-  -- Within this module the object formulas are definitionally reflexive, so the
-  -- transports are definitionally identity morphisms by the definition of eqToHom.
-  change DGAlgCat.ofHom (map f.hom) =
-    (𝟙 (DGAlgCat.of R (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A))) ≫
-      DGAlgCat.ofHom (map f.hom) ≫
-        (𝟙 (DGAlgCat.of R (A := ExteriorAlgebra B Ω[B⁄R]) (isDGAlgebra R B)))
-  simp only [Category.id_comp, Category.comp_id]
+  have hA : eqToHom (functor_obj A) =
+      𝟙 (DGAlgCat.of R (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A)) :=
+    eqToHom_refl _ _
+  have hB : eqToHom (functor_obj B).symm =
+      𝟙 (DGAlgCat.of R (A := ExteriorAlgebra B Ω[B⁄R]) (isDGAlgebra R B)) :=
+    eqToHom_refl _ _
+  rw [hA, hB]
+  simp only [functor, Category.id_comp, Category.comp_id]
 
 end TauCeti.KaehlerDeRham
