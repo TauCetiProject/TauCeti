@@ -15,7 +15,9 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 `TauCeti.differentialEntropy` is the negative of `TauCeti.boltzmannEntropy` relative to `volume`,
 which is Lebesgue measure on finite-dimensional real Euclidean spaces. The codomain `EReal`
-retains both infinite values. `TauCeti.differentialEntropy_map_of_measurePreserving` gives
+retains both infinite values; a measure without a density has entropy `⊥`
+(`TauCeti.differentialEntropy_of_not_absolutelyContinuous`).
+`TauCeti.differentialEntropy_map_of_measurePreserving` gives
 invariance under volume-preserving measurable equivalences via internal energy.
 `TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
 
@@ -48,6 +50,14 @@ noncomputable def differentialEntropy {X : Type*} [MeasureSpace X] (μ : Measure
 /-- Differential entropy is the negative of Boltzmann entropy relative to `volume`. -/
 theorem differentialEntropy_eq_neg_boltzmannEntropy {X : Type*} [MeasureSpace X]
     {μ : Measure X} : differentialEntropy μ = -boltzmannEntropy volume μ := (rfl)
+
+/-- A measure that is not absolutely continuous with respect to `volume`, for instance a point
+mass on Euclidean space of positive dimension, has differential entropy `⊥`. -/
+theorem differentialEntropy_of_not_absolutelyContinuous {X : Type*} [MeasureSpace X]
+    {μ : Measure X} [μ.HaveLebesgueDecomposition volume] (h : ¬ μ ≪ volume) :
+    differentialEntropy μ = ⊥ := by
+  rw [differentialEntropy_eq_neg_boltzmannEntropy,
+    boltzmannEntropy_of_not_absolutelyContinuous h, EReal.neg_top]
 
 /-- A measurable equivalence preserving σ-finite `volume` preserves differential entropy,
 including infinite values. -/
