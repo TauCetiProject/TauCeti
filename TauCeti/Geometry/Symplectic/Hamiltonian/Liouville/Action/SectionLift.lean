@@ -43,10 +43,11 @@ Simple connectivity cannot be dropped: over an annulus of values, a section wind
 the orbits relative to `s` has no continuous lift.
 
 This supplies the move `h` taken as given in
-`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Gauge`, and so completes the local
-uniqueness of action-angle coordinates. Over a star-convex open set `D` of values, two systems of
-isotropic action-angle data `(s, λ, A)` and `(s', λ', A')`, whose sections pass through the same
-orbits, are related by an integral affine change of the actions and an angle gauge,
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Gauge`, so the uniqueness there extends
+from a moved section `h • s` to any second isotropic section through the same orbits. Over a
+star-convex open set `D` of values, two systems of isotropic action-angle data `(s, λ, A)` and
+`(s', λ', A')`, whose sections pass through the same orbits, are related by an integral affine
+change of the actions and an angle gauge,
 
 `A' = P A + b` and `Ψ'(θ, c) = Ψ(θ P + g(c), c)` with `∑ᵢ gᵢ dAᵢ = dS`
 
@@ -110,8 +111,9 @@ variable {U : TopologicalSpace.Opens (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ
   (hcont : ∀ l, Continuous fun c : U ↦ P c l) (hinj : ∀ c, Injective (P c))
   (hFs : ∀ c ∈ U, F (s c) = c)
 
-include hσ hF hcomm hc hper hstab hcont hinj hFs
+include hσ hF hcomm hc hstab hcont hinj
 
+include hper hFs in
 /-- **A section through the same orbits is a move by the flows.** On a manifold of dimension
 `2 · |ι|`, let `s` be a smooth section of `F` over a simply connected open set `U` of values, and
 `P` a continuous family of full lattices over `U` whose lattice at `c` is exactly the group of
@@ -163,24 +165,25 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
     (hhc.prodMk continuousOn_id)).1 (hs'.congr fun c hcU ↦ (hhs c hcU).symm)
   exact contMDiffOn_iff_contDiffOn.1 (contMDiff_fst.comp_contMDiffOn hg)
 
-/-- **The move between two sections is unique up to a period.** Let `s` be a section of `F` over
-a preconnected open set `U` of values, and `P` a continuous family of lattices over `U` whose
-lattice at `c` is exactly the group of periods of `s c`. If two continuous maps `h` and `h'` on
-`U` move `s` to the same section, `h'(c) • s c = h(c) • s c`, then they differ by a single lattice
-vector: `h' c = h c + P c l` for one `l : Λ` and every `c ∈ U`. -/
+/-- **The move between two sections is unique up to a period.** Let `U` be a preconnected open set
+of values, `s` a map from `U` to `M`, and `P` a continuous family of lattices over `U` whose lattice
+at `c` contains every period of `s c`. If two continuous maps `h` and `h'` on `U` move `s` to the
+same map, `h'(c) • s c = h(c) • s c`, then they differ by a single lattice vector:
+`h' c = h c + P c l` for one `l : Λ` and every `c ∈ U`. -/
 theorem exists_eq_add_of_hamiltonianFlowAction_section_eq
     (hU : IsPreconnected (U : Set (ι → ℝ))) {h h' : (ι → ℝ) → ι → ℝ} (hh : ContinuousOn h U)
     (hh' : ContinuousOn h' U)
     (hhh' : ∀ c ∈ U, (hσ.hamiltonianFlowAction hF hcomm hc (h' c)).toMul (s c) =
       (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c)) :
     ∃ l : Λ, ∀ c : U, h' c = h c + P c l := by
-  let _ := periodAddAction P
   have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.1 hU
   have : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
-  exact exists_eq_add_period_of_mk_eq_mk P hcont hinj continuous_id hh.domRestrict hh'.domRestrict
-    fun c ↦ hσ.injective_torusFamilyMap hF hcomm hc s P hper hFs hstab <| by
-      rw [torusFamilyMap_mk, torusFamilyMap_mk]
-      exact hhh' c c.property
+  -- At each `c`, the difference `h' c - h c` fixes `s c`, so it is a lattice vector.
+  obtain ⟨l, hl⟩ := exists_eq_period_of_mem_range P hcont hinj continuous_id
+    (hh'.domRestrict.sub hh.domRestrict) fun c ↦ hstab c _ <| by
+      rw [Pi.sub_apply, ← neg_add_eq_sub]
+      exact (hσ.hamiltonianFlowAction_apply_eq_iff hF hcomm hc).1 (hhh' c c.property).symm
+  exact ⟨l, fun c ↦ eq_add_of_sub_eq' (hl c)⟩
 
 end Lift
 
