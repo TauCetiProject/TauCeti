@@ -21,8 +21,10 @@ identity neighbourhoods `U`. For every test function `a`, the convolutions
 seminorm and hence in the LF topology of test functions. There is no convolution unit when `G` has
 positive dimension, so this approximation is what replaces one.
 
-The fixed-support seminorms are built from left differentiations `L_X`, which a convolution moves
-onto its first factor, `L_X (u * a) = L_X u * a`, whose derivatives blow up as `U` shrinks. Right
+The fixed-support seminorms are built from left differentiations `L_X`, which do not pass to the
+second factor of a convolution: for a left-invariant `μ` they move onto the first factor,
+`L_X (u * a) = L_X u * a` (`TauCeti.LieTestFunction.leftDeriv_convolution`), whose derivatives
+blow up as `U` shrinks. Right
 differentiations instead act on the second factor, `R(X) (u * a) = u * R(X) a`
 (`TauCeti.LieTestFunction.rightDeriv_convolution`). On a compact set, the seminorm along `Y :: w`
 is bounded by the seminorms along `w` of the right derivatives `R(Yᵢ) f` in a basis `Yᵢ`

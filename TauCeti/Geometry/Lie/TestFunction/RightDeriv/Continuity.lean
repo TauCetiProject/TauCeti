@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Continuity
 public import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Basic
 import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Continuity of right differentiation of test functions
@@ -80,26 +81,6 @@ theorem rightDeriv_apply_eq_leftDeriv_adjoint (X : GroupLieAlgebra I G) (a : Lie
   rw [rightDeriv_apply, leftDeriv_apply,
     mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
 
-/-- On a compact set `C`, a combination `∑ i, r g i * s i` with coefficients `r · i` continuous
-in `g` is bounded by a constant, which depends only on `C` and `r`, times any common bound `S` of
-the `‖s i‖`. -/
-private theorem exists_norm_sum_mul_le {α ι : Type*} [TopologicalSpace α] [Fintype ι] {C : Set α}
-    (hC : IsCompact C) {r : α → ι → ℝ} (hr : ∀ i, Continuous fun g ↦ r g i) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ g ∈ C, ∀ (s : ι → ℂ) (S : ℝ), 0 ≤ S → (∀ i, ‖s i‖ ≤ S) →
-      ‖∑ i, (r g i : ℂ) * s i‖ ≤ K * S := by
-  obtain ⟨K, hK⟩ := hC.exists_bound_of_continuousOn
-    (continuous_finsetSum _ fun i _ ↦ (hr i).norm).continuousOn
-  refine ⟨max K 0, le_max_right _ _, fun g hg s S hS hs ↦ ?_⟩
-  calc ‖∑ i, (r g i : ℂ) * s i‖ ≤ ∑ i, ‖r g i‖ * S := norm_sum_le_of_le _ fun i _ ↦ by
-        rw [norm_mul, Complex.norm_real]
-        exact mul_le_mul_of_nonneg_left (hs i) (norm_nonneg _)
-    _ = (∑ i, ‖r g i‖) * S := (Finset.sum_mul _ _ _).symm
-    _ ≤ max K 0 * S := by
-        refine mul_le_mul_of_nonneg_right ?_ hS
-        have := hK g hg
-        rw [Real.norm_of_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)] at this
-        exact this.trans (le_max_left _ _)
-
 /-- **The seminorm bound for right differentiation.** On test functions supported in a compact
 set `C`, each fixed-support seminorm of `R(X) a` along a word `w` is bounded by a constant, which
 depends only on `C` and `X`, times the sum of the fixed-support seminorms of `a` along the words
@@ -116,7 +97,8 @@ theorem exists_fixedSupportSeminorm_rightDeriv_le {ι : Type*} [Fintype ι]
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   have := FiniteDimensional.completeSpace ℝ E
   -- The coordinates of `Ad_g X` are continuous in `g`.
-  obtain ⟨K, hK0, hK⟩ := exists_norm_sum_mul_le hC (continuous_repr_adjoint b X)
+  obtain ⟨K, hK0, hK⟩ := hC.exists_norm_sum_smul_le (F := ℂ)
+    fun i ↦ (continuous_repr_adjoint b X i).continuousOn
   refine ⟨K, hK0, fun w a ha ↦ ?_⟩
   have hS : 0 ≤ ∑ i, fixedSupportSeminorm (b i :: w) a :=
     Finset.sum_nonneg fun i _ ↦ apply_nonneg _ _
@@ -124,6 +106,7 @@ theorem exists_fixedSupportSeminorm_rightDeriv_le {ι : Type*} [Fintype ι]
     ((tsupport_rightDeriv_subset X a).trans ha) (mul_nonneg hK0 hS) fun g hg ↦ ?_
   rw [leftDerivWord_rightDeriv, rightDeriv_apply_eq_leftDeriv_adjoint,
     leftDeriv_apply_eq_sum_basis b]
+  simp_rw [← Complex.real_smul]
   refine hK g hg _ _ hS fun i ↦ ?_
   have hi := norm_leftDerivWord_le (b i :: w) a g
   rw [leftDerivWord_cons, LinearMap.comp_apply] at hi
@@ -173,9 +156,9 @@ theorem exists_fixedSupportSeminorm_cons_le_rightDeriv {ι : Type*} [Fintype ι]
   have := FiniteDimensional.completeSpace ℝ E
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   -- The coordinates of `Ad_{g⁻¹} Y` are continuous in `g`.
-  obtain ⟨K, hK0, hK⟩ := exists_norm_sum_mul_le hC
+  obtain ⟨K, hK0, hK⟩ := hC.exists_norm_sum_smul_le (F := ℂ)
     (r := fun g i ↦ b.repr (adjointContinuousLinearMap (I := I) g⁻¹ Y) i)
-    fun i ↦ (continuous_repr_adjoint b Y i).comp continuous_inv
+    fun i ↦ ((continuous_repr_adjoint b Y i).comp continuous_inv).continuousOn
   refine ⟨K, hK0, fun w a ha ↦ ?_⟩
   have hS : 0 ≤ ∑ i, fixedSupportSeminorm w (rightDeriv (b i) a) :=
     Finset.sum_nonneg fun i _ ↦ apply_nonneg _ _
@@ -183,6 +166,7 @@ theorem exists_fixedSupportSeminorm_cons_le_rightDeriv {ι : Type*} [Fintype ι]
     fun g hg ↦ ?_
   rw [leftDerivWord_cons, LinearMap.comp_apply, leftDeriv_apply_eq_rightDeriv_adjoint,
     rightDeriv_apply_eq_sum_basis b]
+  simp_rw [← Complex.real_smul]
   refine hK g hg _ _ hS fun i ↦ ?_
   rw [← leftDerivWord_rightDeriv]
   exact (norm_leftDerivWord_le w _ g).trans <|
