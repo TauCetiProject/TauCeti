@@ -87,24 +87,11 @@ theorem isWeilPolynomial_iff_realWeilPolynomial (hq : 0 < q) (hP : IsWeilSymmetr
       ∀ z ∈ (realWeilPolynomial q g P).aroots ℂ, z.im = 0 ∧ |z.re| ≤ 2 * √q := by
   refine ⟨fun hW u hu ↦ ?_, fun H ↦ ⟨hm, fun _ hz ↦ hP.norm_eq_sqrt_of_mem_aroots hq H hz⟩⟩
   obtain ⟨-, hu⟩ := mem_aroots.1 hu
-  -- a root `z` of `z ^ 2 - u z + q` is a root of `P`, since `z * (u - z) = q`
-  obtain ⟨z, hz⟩ := exists_quadratic_eq_zero (a := (1 : ℂ)) (b := -u) (c := q) one_ne_zero
-    (IsAlgClosed.isSquare _)
-  have hzw : z * (u - z) = q := by linear_combination -hz
-  have hz' : ‖z‖ = √q := hW.norm_eq_of_mem_aroots <| mem_aroots.2 ⟨hW.monic.ne_zero, by
-    rw [hP.aeval_eq_pow_mul_aeval_add hq hzw, add_sub_cancel, hu, mul_zero]⟩
-  have hnorm : Complex.normSq z = q := by
-    rw [← Complex.sq_norm, hz', Real.sq_sqrt (Nat.cast_nonneg _)]
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp only [Complex.normSq_zero] at hnorm
-    exact hq.ne (by exact_mod_cast hnorm)
-  -- the other root `u - z = q / z` is `conj z`, so `u = 2 Re z`
-  have hu' : u = z + conj z := by
-    apply mul_left_cancel₀ hz0
-    rw [mul_add, Complex.mul_conj, hnorm]
-    linear_combination hzw
-  rw [hu', Complex.add_conj, Complex.ofReal_im, Complex.ofReal_re, abs_mul, abs_two, ← hz']
-  exact ⟨rfl, mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z) zero_le_two⟩
+  -- each root `z` of `z ^ 2 - u z + q` is a root of `P`, since `z * (u - z) = q`
+  refine im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt fun z hz ↦
+    hW.norm_eq_of_mem_aroots <| mem_aroots.2 ⟨hW.monic.ne_zero, ?_⟩
+  rw [Complex.ofReal_natCast] at hz
+  rw [hP.aeval_eq_pow_mul_aeval_add hq (y := u - z) (by linear_combination -hz), add_sub_cancel,
+    hu, mul_zero]
 
 end TauCeti

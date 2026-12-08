@@ -129,29 +129,12 @@ private lemma aeval_symmetricQuartic_eq_mul {q : ℕ} {a b : ℤ} {z t : ℂ}
 private lemma exists_real_of_isWeilPolynomial {q : ℕ} {a b : ℤ}
     (h : IsWeilPolynomial q (symmetricQuartic q a b)) {t : ℂ}
     (ht : t ^ 2 + a * t + (b - 2 * q) = 0) : ∃ u : ℝ, t = u ∧ u ^ 2 ≤ 4 * q := by
-  have hroot {z : ℂ} (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = √q :=
-    h.norm_eq_of_mem_aroots <| mem_aroots.mpr
-      ⟨(monic_symmetricQuartic q a b).ne_zero, by rw [aeval_symmetricQuartic_eq_mul hz, ht,
-        mul_zero]⟩
-  obtain ⟨z, hz⟩ := exists_quadratic_eq_zero (a := (1 : ℂ)) (b := -t) (c := q) one_ne_zero
-    (IsAlgClosed.isSquare _)
-  replace hz : z ^ 2 - t * z + q = 0 := by linear_combination hz
-  have hnorm : Complex.normSq z = q := by
-    rw [← Complex.sq_norm, hroot hz, Real.sq_sqrt (Nat.cast_nonneg _)]
-  rcases eq_or_ne z 0 with rfl | hz0
-  · -- Then `q = 0`, so `t` itself is a root of `X² - t X + q`, hence of norm `0`.
-    have hq : (q : ℂ) = 0 := by simpa using hz
-    have ht0 : ‖t‖ = 0 := by
-      rw [hroot (z := t) (by rw [hq]; ring)]
-      simp [show q = 0 by exact_mod_cast hq]
-    exact ⟨0, by simpa using ht0, by rw [sq, zero_mul]; positivity⟩
-  · -- Otherwise `z conj z = q` and `t z = z² + q` give `t = z + conj z = 2 Re z`.
-    have htz : t = z + conj z := by
-      apply mul_right_cancel₀ hz0
-      rw [add_mul, mul_comm (conj z), Complex.mul_conj, hnorm]
-      linear_combination -hz
-    refine ⟨2 * z.re, by simp [htz, Complex.add_conj], ?_⟩
-    nlinarith [Complex.re_sq_le_normSq z]
+  obtain ⟨him, hre⟩ := im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt (u := t) fun z hz ↦
+    h.norm_eq_of_mem_aroots <| mem_aroots.mpr ⟨(monic_symmetricQuartic q a b).ne_zero, by
+      rw [Complex.ofReal_natCast] at hz
+      rw [aeval_symmetricQuartic_eq_mul hz, ht, mul_zero]⟩
+  refine ⟨t.re, Complex.ext (by simp) (by simp [him]), ?_⟩
+  nlinarith [abs_nonneg t.re, sq_abs t.re, Real.sq_sqrt (Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
 
 /-- The coefficients of a Weil quartic satisfy the integer inequalities of
 `isWeilPolynomial_symmetricQuartic_iff`. -/

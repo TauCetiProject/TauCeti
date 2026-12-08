@@ -64,6 +64,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
+* `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
+  `X² - u X + q` has absolute value `√q`, then `u` is real in `[-2 √q, 2 √q]`.
 
 The file closes with the basic examples: the roots of `X² - X + 2` are Weil `2`-numbers of
 weight `1`, roots of unity have weight `0`, `1 + √2` is a Weil number for no `q` and no weight
@@ -329,6 +331,33 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 �
       subst hx
       linear_combination -hre
   rw [Complex.norm_def, hnorm]
+
+open ComplexConjugate in
+/-- If every complex root of `X² - u X + q` has absolute value `√q`, then `u` is a real number
+in `[-2 √q, 2 √q]`. This is the converse of `norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`. -/
+theorem im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt {u : ℂ}
+    (h : ∀ z : ℂ, z ^ 2 - u * z + q = 0 → ‖z‖ = √q) : u.im = 0 ∧ |u.re| ≤ 2 * √q := by
+  obtain ⟨z, hz⟩ := exists_quadratic_eq_zero (a := (1 : ℂ)) (b := -u) (c := q) one_ne_zero
+    (IsAlgClosed.isSquare _)
+  replace hz : z ^ 2 - u * z + q = 0 := by linear_combination hz
+  rcases eq_or_ne z 0 with rfl | hz0
+  · -- then `q = 0`, so `u` itself is a root, of absolute value `√0 = 0`
+    have hq : q = 0 := by exact_mod_cast (by simpa using hz : (q : ℂ) = 0)
+    have hu : u = 0 := norm_eq_zero.1 <| by
+      rw [h u (by rw [hq, Complex.ofReal_zero]; ring), hq, Real.sqrt_zero]
+    simp [hu]
+  -- otherwise `q > 0`, and `z * conj z = q` with `u * z = z ^ 2 + q` gives `u = z + conj z`
+  have hq : 0 ≤ q := by
+    by_contra! hq
+    exact hz0 (norm_eq_zero.1 (by rw [h z hz, Real.sqrt_eq_zero_of_nonpos hq.le]))
+  have hnorm : Complex.normSq z = q := by
+    rw [← Complex.sq_norm, h z hz, Real.sq_sqrt hq]
+  have hu : u = z + conj z := by
+    apply mul_right_cancel₀ hz0
+    rw [add_mul, mul_comm (conj z), Complex.mul_conj, hnorm]
+    linear_combination -hz
+  rw [hu, Complex.add_conj, Complex.ofReal_im, Complex.ofReal_re, abs_mul, abs_two, ← h z hz]
+  exact ⟨rfl, mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z) zero_le_two⟩
 
 /-! ### Examples -/
 

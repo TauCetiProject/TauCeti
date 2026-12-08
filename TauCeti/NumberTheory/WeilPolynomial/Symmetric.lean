@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Dickson
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Symmetric Weil polynomials and the real Weil polynomial
@@ -148,24 +149,30 @@ theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq 
     aeval x P = x ^ g * aeval (x + y) (realWeilPolynomial q g P) := by
   have hD (i : ℕ) : aeval (x + y) (dickson 1 (q : ℤ) i) = x ^ i + y ^ i := by
     rw [aeval_def, eval₂_eq_eval_map, map_dickson, map_natCast, dickson_one_eval_add hxy]
-  -- each pair of coefficients `a_{g-(k+1)}`, `a_{g+(k+1)}` comes from one Dickson term
-  have hterm (k : ℕ) (hk : k ∈ range g) : x ^ g * ((P.coeff (g + (1 + k)) : A) *
-      (x ^ (1 + k) + y ^ (1 + k))) = (P.coeff (g - 1 - k) : A) * x ^ (g - 1 - k) +
-      (P.coeff (g + 1 + k) : A) * x ^ (g + 1 + k) := by
-    have hk : k + 1 ≤ g := mem_range.1 hk
-    rw [show g - 1 - k = g - (k + 1) by omega, show g + 1 + k = g + (1 + k) by omega,
-      hP.coeff_sub_eq hq hk, add_comm 1 k]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-    have hp : x ^ (k + 1) * y ^ (k + 1) = (q : A) ^ (k + 1) := by rw [← mul_pow, hxy]
+  -- the coefficients `a_{g-i}` and `a_{g+i}` pair into one Dickson term
+  have hterm (i : ℕ) (hi : i ∈ Icc 1 g) : (P.coeff (g - i) : A) * x ^ (g - i) +
+      (P.coeff (g + i) : A) * x ^ (g + i) =
+      x ^ g * ((P.coeff (g + i) : A) * (x ^ i + y ^ i)) := by
+    rw [hP.coeff_sub_eq hq (mem_Icc.1 hi).2]
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (mem_Icc.1 hi).2
+    have hp : x ^ i * y ^ i = (q : A) ^ i := by rw [← mul_pow, hxy]
     rw [Nat.add_sub_cancel_left]
     push_cast
-    linear_combination (P.coeff (k + 1 + m + (k + 1)) : A) * x ^ m * hp
-  rw [aeval_eq_sum_range, hP.natDegree_eq, realWeilPolynomial_def, ← Ico_add_one_right_eq_Icc,
-    sum_Ico_eq_sum_range, Nat.add_sub_cancel, show 2 * g + 1 = (g + 1) + g by omega,
-    sum_range_add, sum_range_succ, ← sum_range_reflect]
-  simp only [map_add, map_sum, map_mul, aeval_C, algebraMap_int_eq, Int.coe_castRingHom, hD,
-    zsmul_eq_mul]
-  rw [mul_add, mul_sum, sum_congr rfl hterm, sum_add_distrib]
+    linear_combination -(P.coeff (i + m + i) : A) * x ^ m * hp
+  -- split `∑_{j ≤ 2g}` into the middle term and the pairs `j = g - i`, `2 g - j = g + i`
+  have hsplit : ∑ j ∈ range (2 * g + 1), (P.coeff j : A) * x ^ j = (P.coeff g : A) * x ^ g +
+      ∑ i ∈ Icc 1 g, ((P.coeff (g - i) : A) * x ^ (g - i) +
+        (P.coeff (g + i) : A) * x ^ (g + i)) := by
+    rw [sum_range_two_mul_add_one_eq_sum_add_add, add_comm]
+    congr 1
+    refine sum_nbij' (g - ·) (g - ·) (fun j hj ↦ ?_) (fun i hi ↦ ?_) (fun j hj ↦ ?_)
+      (fun i hi ↦ ?_) fun j hj ↦ ?_ <;> simp only [mem_range, mem_Icc] at * <;> try omega
+    rw [Nat.sub_sub_self hj.le, show g + (g - j) = 2 * g - j by omega]
+  rw [aeval_eq_sum_range, hP.natDegree_eq]
+  simp only [zsmul_eq_mul]
+  rw [hsplit, sum_congr rfl hterm, realWeilPolynomial_def]
+  simp only [map_add, map_sum, map_mul, aeval_C, algebraMap_int_eq, Int.coe_castRingHom, hD]
+  rw [mul_add, mul_sum]
   ring
 
 /-- **The defining identity of the real Weil polynomial**, as a polynomial identity: for `0 < q`
