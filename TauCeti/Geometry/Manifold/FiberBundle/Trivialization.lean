@@ -208,8 +208,8 @@ theorem exists_contMDiff_lift_eq_mpullback_prodVectorField [FiniteDimensional �
     (he : ∀ b, ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E × E') ∞ (e b) (e b).source)
     (he' : ∀ b, ContMDiffOn 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ (e b).toOpenPartialHomeomorph.symm
       (e b).target)
-    {S : Set B} (hS : S.Finite) {K : B → Set B} (hKc : ∀ a, IsClosed (K a))
-    (hKe : ∀ a, K a ⊆ (e a).baseSet) (hKd : S.PairwiseDisjoint K) :
+    {S : Set B} (hS : S.Finite) {K : B → Set B} (hKc : ∀ a ∈ S, IsClosed (K a))
+    (hKe : ∀ a ∈ S, K a ⊆ (e a).baseSet) (hKd : S.PairwiseDisjoint K) :
     ∃ Y : (z : Z) → TangentSpace 𝓘(ℝ, F) z,
       ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, F).tangent ∞ (fun z ↦ (⟨z, Y z⟩ : TangentBundle 𝓘(ℝ, F) Z)) ∧
       (∀ z, mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) proj z (Y z) = X (proj z)) ∧
@@ -239,11 +239,11 @@ theorem exists_contMDiff_lift_eq_mpullback_prodVectorField [FiniteDimensional �
     obtain ⟨b, hb⟩ : ∃ b, z₀ ∈ (e b).source ∧ ∀ a ∈ S, proj z₀ ∈ K a → a = b := by
       by_cases h : ∃ a ∈ S, proj z₀ ∈ K a
       · obtain ⟨a, ha, hz₀⟩ := h
-        exact ⟨a, (e a).mem_source.2 (hKe a hz₀), fun a' ha' hz' ↦ hKd.elim ha' ha
+        exact ⟨a, (e a).mem_source.2 (hKe a ha hz₀), fun a' ha' hz' ↦ hKd.elim ha' ha
           (Set.not_disjoint_iff.2 ⟨proj z₀, hz', hz₀⟩)⟩
       · exact ⟨proj z₀, hsrc z₀, fun a ha hz ↦ absurd ⟨a, ha, hz⟩ h⟩
     have hKc' : IsClosed (⋃ a ∈ {a ∈ S | a ≠ b}, K a) :=
-      (hS.subset (sep_subset _ _)).isClosed_biUnion fun a _ ↦ hKc a
+      (hS.subset (sep_subset _ _)).isClosed_biUnion fun a ha ↦ hKc a ha.1
     refine ⟨(e b).source ∩ proj ⁻¹' (⋃ a ∈ {a ∈ S | a ≠ b}, K a)ᶜ,
       ((e b).open_source.inter (hKc'.isOpen_compl.preimage hπc)).mem_nhds ⟨hb.1, ?_⟩,
       L b, ((e b).contMDiffOn_mpullback_prodVectorField (he b) (he' b) (by simp) hX).mono

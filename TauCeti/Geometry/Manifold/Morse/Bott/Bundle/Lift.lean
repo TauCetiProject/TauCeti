@@ -223,8 +223,8 @@ theorem IsBottAdaptedPseudoGradient.exists_isBottAdaptedPseudoGradient_comp
       ((e a).open_baseSet.mem_nhds (hmem a)))
   choose K hKn hKc hKU using hK
   obtain ⟨Y, hYs, hYπ, hYK⟩ :=
-    exists_contMDiff_lift_eq_mpullback_prodVectorField hX.contMDiff e hmem he he' hcrit hKc
-    (fun a ↦ (hKU a).trans inter_subset_right)
+    exists_contMDiff_lift_eq_mpullback_prodVectorField hX.contMDiff e hmem he he' hcrit
+    (fun a _ ↦ hKc a) (fun a _ ↦ (hKU a).trans inter_subset_right)
     (hUd.mono fun a ↦ (hKU a).trans inter_subset_left)
   refine ⟨Y, ⟨hYs, fun z hz ↦ ?_, fun z hz ↦ ?_⟩, hYπ, fun b hb ↦ ⟨K b, hKn b, fun z hz ↦ ?_⟩⟩
   · -- `f ∘ π` decreases along `Y` since `dπ (Y z) = X (π z)`.
