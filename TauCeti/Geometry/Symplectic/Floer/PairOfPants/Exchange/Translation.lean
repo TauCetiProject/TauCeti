@@ -314,7 +314,7 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_of_norm_lt (ω : Symplec
         (fun w ↦ Kt (exchangeMap (-c) w)) (fun w ↦ u (exchangeMap (-c) w)) z =
       ω.floerConformalJetCoeff ρ J Ks Kt u z :=
   have h := exchangeMap_eventuallyEq_id (c := -c) hz
-  ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq ρ J Ks Kt h (h.fun_comp u)
+  ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq ρ J Ks Kt h.eq_of_nhds (h.fun_comp u)
 
 /-- Off the disc `|z| ≤ 8`, data and a map read through the cut-off translation have the
 coefficient field of their translates by `c`. -/
@@ -326,7 +326,7 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_of_lt_norm (ω : Symplec
       ω.floerConformalJetCoeff ρ (fun w ↦ J (w - (c, 0))) (fun w ↦ Ks (w - (c, 0)))
         (fun w ↦ Kt (w - (c, 0))) (fun w ↦ u (w - (c, 0))) z :=
   have h := exchangeMap_neg_eventuallyEq_sub c hz
-  ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq ρ J Ks Kt h (h.fun_comp u)
+  ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq ρ J Ks Kt h.eq_of_nhds (h.fun_comp u)
 
 /-- The coefficient fields of data and a map read through the cut-off translations `ψ_c` are
 jointly continuous in `c` and the point, at every point of `S` and every `|c₀| ≤ 1`, when the data

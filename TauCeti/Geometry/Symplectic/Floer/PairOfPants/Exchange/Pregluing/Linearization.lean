@@ -179,8 +179,8 @@ private theorem norm_floerConformalJetCoeff_comp_exchangeMap_le_two_mul (ω : Sy
     linarith
   refine ⟨hzc, ?_⟩
   have hψ := exchangeMap_eventuallyEq_add (c := c) h8
-  rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq cylindricalWeight J Ks Kt hψ
-    (hψ.fun_comp u)]
+  rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq cylindricalWeight J Ks Kt
+    (g := (· + (c, 0))) hψ.eq_of_nhds (hψ.fun_comp u)]
   exact norm_floerConformalJetCoeff_comp_add_le_two_mul ω J Ks Kt u
     (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos _ hzc)) hr
 
@@ -231,8 +231,8 @@ private theorem memLp_floerConformalJetCoeff_comp_exchangeMap (ω : SymplecticFo
   rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ 3 with h3 | h3
   · -- Near the punctures `ψ` is the identity.
     have hψ := exchangeMap_eventuallyEq_id (c := c) h3
-    have h := ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq cylindricalWeight J Ks Kt hψ
-      (hψ.fun_comp u)
+    have h := ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq cylindricalWeight J Ks Kt
+      hψ.eq_of_nhds (hψ.fun_comp u)
     simp only [id_eq, comp_id] at h
     rw [h]
     exact le_max_of_le_left (le_max_of_le_left hzM)
@@ -267,8 +267,9 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_comp_transferCoeff (ω :
         (((positiveEndBandChart inf).translate (c, 0)).chart ζ)).comp
       (((positiveEndBandChart inf).translate (c, 0)).transferCoeff cylindricalWeight
         (fun _ ↦ 1) ζ) := by
-  rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq _ _ _ _
-      (exchangeMap_eventuallyEq_add_of_one_lt (by rwa [fst_positiveEndCoord_positiveEndChart])) hw,
+  rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq _ _ _ _ (g := (· + (c, 0)))
+      (exchangeMap_eventuallyEq_add_of_one_lt
+        (by rwa [fst_positiveEndCoord_positiveEndChart])).eq_of_nhds hw,
     SymplecticForm.floerConformalJetCoeff_comp_add_right,
     ConformalBandChart.transferCoeff_translate, ConformalBandChart.translate_chart,
     positiveEndBandChart_chart,
@@ -463,7 +464,8 @@ private theorem norm_floerConformalJetCoeff_comp_exchangeMap_sub_le (ω : Symple
     |1 - √(cylindricalWeight (z - (c, 0))) / √(cylindricalWeight z)| *
       ‖ω.floerConformalJetCoeff cylindricalWeight (fun y ↦ J (exchangeMap c y))
         (fun y ↦ Ks (exchangeMap c y)) (fun y ↦ Kt (exchangeMap c y)) w' (z - (c, 0))‖ := by
-  rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq _ _ _ _ hψ hw]
+  rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq _ _ _ _ (g := (· + (c, 0)))
+    hψ.eq_of_nhds hw]
   have h := ω.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le cylindricalWeight
     (fun y ↦ J (y + (c, 0))) (fun y ↦ Ks (y + (c, 0))) (fun y ↦ Kt (y + (c, 0)))
     (fun y ↦ w (y + (c, 0))) (v := -(c, 0)) (w := z) (sub_eq_add_neg z (c, 0)).symm hρ
