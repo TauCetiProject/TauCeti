@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.BettiNumber
+public import TauCeti.Geometry.Manifold.Morse.Bott.Count
 import TauCeti.AlgebraicTopology.Singular.Sublevel
 
 /-!
@@ -31,7 +32,10 @@ the band, for `a < c ≤ b`, is the homology of `X`, so its dimension is `bⱼ(X
 critical set is the Betti polynomial of the space itself. On a compact boundaryless manifold `M`
 and over a division ring `k` this is the sum of the `bⱼ(C; k)` over the components
 (`TauCeti.finrank_singularHomology_sublevelPair_const`), as the Morse–Bott contribution of the
-critical submanifolds `C` is computed.
+critical submanifolds `C` is computed. Accordingly the Morse–Bott count of the components in degree
+`j`, the sum of the `bⱼ(C; k)`, is `bⱼ(M; k)` whenever `Hⱼ(M; k)` is finite-dimensional
+(`TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const`): the Morse–Bott polynomial of a constant
+function on a compact boundaryless manifold is the Poincaré polynomial of the manifold.
 
 ## Main results
 
@@ -39,6 +43,8 @@ critical submanifolds `C` is computed.
   across the level of a constant function has dimension the Betti number of the space.
 * `TauCeti.finrank_singularHomology_sublevelPair_const`: on a compact manifold, the same dimension
   is the sum of the Betti numbers of the components.
+* `TauCeti.IsMorseBottFamily.morseBottCount_ofOpens_const`: the Morse–Bott count of the components
+  of `M` for a constant function is the Betti number of `M`.
 
 ## References
 
@@ -64,6 +70,34 @@ theorem finrank_singularHomology_sublevelPair_const_eq_bettiNumber {X : Type u}
         (ModuleCat.of k k) j : ModuleCat k) = bettiNumber k X j := by
   rw [bettiNumber_def, (singularHomologyIsoSublevelPair (ha.le.trans hb) (fun _ ↦ ha) (fun _ ↦ hb)
     (ModuleCat.of k k) j).toLinearEquiv.finrank_eq]
+
+section MorseBottCount
+
+open AlgebraicTopology
+
+variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [LocallyConnectedSpace M]
+  [Finite (ConnectedComponents M)] {n : ℕ∞ω} [IsManifold I n M]
+
+/-- **The Morse–Bott count of a constant function is the Betti number of the space.** Let the
+inclusions of the finitely many connected components `C` of a locally connected manifold `M`
+exhibit the constant function `f = c` as a Morse–Bott function
+(`TauCeti.isMorseBottFamily_ofOpens_const`), and let `k` be a division ring. Every component has
+index `0`, so the Morse–Bott count in degree `j` is `∑_C bⱼ(C; k)`, which is `bⱼ(M; k)` when
+`Hⱼ(M; k)` is finite-dimensional, for instance on a compact boundaryless manifold
+(`TauCeti.IsMorse.finite_singularHomology`). -/
+theorem IsMorseBottFamily.morseBottCount_ofOpens_const {c : ℝ}
+    (h : IsMorseBottFamily
+      (fun C : ConnectedComponents M ↦ SmoothEmbedding.ofOpens (I := I) (n := n) C.opens)
+      fun _ ↦ c)
+    (k : Type u) [DivisionRing k] (j : ℕ)
+    [Module.Finite k (((singularHomologyFunctor (ModuleCat.{u} k) j).obj (ModuleCat.of k k)).obj
+      (TopCat.of M))] :
+    h.morseBottCount k j = bettiNumber k M j := by
+  have := Fintype.ofFinite (ConnectedComponents M)
+  rw [h.morseBottCount_const, bettiNumber_eq_sum_connectedComponents j, Nat.cast_sum]
+
+end MorseBottCount
 
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [FiniteDimensional ℝ E]
