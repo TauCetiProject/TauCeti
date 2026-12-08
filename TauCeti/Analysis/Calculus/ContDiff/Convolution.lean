@@ -80,6 +80,9 @@ kernel allows, hence Lipschitz.
   directional derivative falls on the kernel, `∂ᵥ (f ⋆ g) = ∂ᵥ f ⋆ g`.
 * `HasCompactSupport.fderiv_fderiv_convolution_right_apply`: the same for two directional
   derivatives, `∂ᵥ ∂ᵥ' (f ⋆ g) = f ⋆ ∂ᵥ ∂ᵥ' g`.
+* `HasCompactSupport.iteratedFDeriv_convolution_left_apply`: for `f` compactly supported and
+  `C^N`, every iterated directional derivative of order `n ≤ N` falls on the kernel,
+  `Dⁿ (f ⋆ g) x v = ((Dⁿ f · v) ⋆ g) x`.
 * `HasCompactSupport.fderiv_convolution_left_apply_le`: mollifying by a nonnegative kernel of
   integral `1` turns a one-sided bound `u (y + s • d) ≤ u y + s * c` on forward differences into
   the bound `∂_d (ρ ⋆ u) ≤ c` on the directional derivative.
@@ -389,6 +392,18 @@ theorem _root_.HasCompactSupport.fderiv_fderiv_convolution_right_apply (hcg : Ha
   have h₁ : (fun y => fderiv ℝ (f ⋆[L, μ] g) y w) = f ⋆[L, μ] fun y => fderiv ℝ g y w :=
     funext fun y => hcg.fderiv_convolution_right_apply L hf (hg.of_le (by norm_num)) y w
   rw [h₁, hcw.fderiv_convolution_right_apply L hf hfw x v]
+
+/-- **Iterated directional derivatives of a convolution, on the kernel.** If `f` is `C^N` with
+compact support and `g` is locally integrable, then for `n ≤ N` the `n`-th derivative of `f ⋆ g`
+in the directions `v` is the convolution of the corresponding derivative of `f` with `g`. -/
+theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_left_apply [μ.IsNegInvariant]
+    (hcf : HasCompactSupport f) (hf : ContDiff ℝ N f) {n : ℕ} (hn : n ≤ N)
+    (hg : LocallyIntegrable g μ) (x : G) (v : Fin n → G) :
+    iteratedFDeriv ℝ n (f ⋆[L, μ] g) x v = ((fun y => iteratedFDeriv ℝ n f y v) ⋆[L, μ] g) x := by
+  rw [← convolution_flip, hcf.iteratedFDeriv_convolution_right L.flip hg hf hn, convolution_def,
+    ContinuousMultilinearMap.integral_apply ((hcf.iteratedFDeriv n).convolutionExists_right _ hg
+      (hf.continuous_iteratedFDeriv (by exact_mod_cast hn)) x).integrable, convolution_eq_swap]
+  simp
 
 section Mollifier
 
