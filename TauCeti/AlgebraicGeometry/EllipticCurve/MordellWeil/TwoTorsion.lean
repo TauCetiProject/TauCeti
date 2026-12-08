@@ -69,7 +69,7 @@ theorem card_ker_nsmul_two : Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker 
       induction P with
       | zero => exact Set.mem_insert _ _
       | some x y h =>
-        have hy := y_eq_zero_of_order_two h2F h (hP : (2 : ℕ) • (Point.some x y h : W.Point) = 0)
+        have hy := (Point.two_nsmul_some_eq_zero_iff h2F h).mp hP
         subst hy
         have hx : W.f.eval x = 0 := by
           have := (W.equation_iff_eval_f_eq_sq x 0).mp h.1
@@ -78,8 +78,7 @@ theorem card_ker_nsmul_two : Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker 
     · intro hP
       rcases Set.mem_insert_iff.mp hP with rfl | ⟨x, rfl⟩
       · exact zero_mem _
-      · simp only [SetLike.mem_coe, AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, two_nsmul]
-        exact Point.add_self_of_Y_eq (by rw [negY_of_isCharNeTwoNF, neg_zero])
+      · exact (Point.two_nsmul_some_eq_zero_iff h2F _).mpr rfl
   calc Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker
       = ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point).ncard := Nat.card_coe_set_eq _
     _ = (insert 0 (Set.range pt)).ncard := by rw [hset]
