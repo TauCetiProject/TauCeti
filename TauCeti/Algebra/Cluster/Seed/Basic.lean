@@ -147,6 +147,14 @@ theorem exchangeElement_def (s : Seed c row u B) (k : K) :
           (s.chart.monomial (s.state.exchangeExponent k l) : B) :=
   (rfl)
 
+/-- A binary exchange is the sum of its two normalized endpoint monomials. -/
+theorem exchangeElement_of_binary (s : Seed c row u B) (k : K)
+    (hk : s.state.polynomial k = ExchangePolynomial.binary) :
+    s.exchangeElement k = (s.chart.monomial (s.state.exchangeExponent k 0) : B) +
+      (s.chart.monomial (s.state.exchangeExponent k 1) : B) := by
+  rw [exchangeElement_def]
+  simp [hk, Finset.sum_range_succ]
+
 /-- The exchange element is the evaluation of its formal based-torus sum. -/
 theorem exchangeElement_eq_eval (s : Seed c row u B) (k : K) :
     s.exchangeElement k = s.chart.eval
