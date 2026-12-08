@@ -528,7 +528,7 @@ private theorem eqOn_zero_of_modelSlope (ha : ∀ i, a i ≠ 0)
     equivRealProdCLM.symm.continuous.continuousAt).continuousWithinAt
   set K := 1 + ∑ i, ‖a i‖ ^ 2
   rw [hU]
-  refine HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
+  refine HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
     (Set.finite_range c)
     (fun w hw ↦ hasFDerivAt_modelWeight ha b bout fun i h ↦ hw ⟨i, h.symm⟩)
     (fun z hz ↦ (hξ.contDiffAt (hρ.isOpen.mem_nhds fun i h ↦ hz ⟨i, h.symm⟩)).differentiableAt

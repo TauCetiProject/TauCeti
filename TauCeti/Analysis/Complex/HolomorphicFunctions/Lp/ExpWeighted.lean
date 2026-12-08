@@ -44,7 +44,8 @@ vanishing theorem: if `ξ` solves the twisted equation off a finite set `S` and
 * `TauCeti.HolomorphicFunctions.differentiableAt_exp_neg_mul_inner`: the `e^{-g}`-weighted
   components of a solution of `∂_{\bar z} ξ = (∂_{\bar z} g) ξ` are holomorphic.
 * `TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq`:
-  the vanishing theorem in weighted `L²`.
+  the vanishing theorem in weighted `L²`, with its form in the real coordinates `ℝ × ℝ ≃ ℂ`
+  `HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq`.
 
 ## References
 
@@ -91,11 +92,48 @@ theorem differentiableAt_exp_neg_mul_inner {g : ℂ → ℝ} {g' : ℂ →L[ℝ]
   linear_combination 2⁻¹ * hv
 
 /-- **Vanishing of square-integrable solutions of `∂_{\bar z} ξ = (∂_{\bar z} g) ξ`.** Let `S ⊆ ℂ`
-be finite, let `g : ℂ → ℝ` have derivative `g' w` at every `w ∉ S`, and let `ξ` be a field on `ℂ`,
-read in the real coordinates `ℝ × ℝ ≃ ℂ` (`Complex.equivRealProdCLM`), real-differentiable off `S`
-with `∂ₓ ξ + i ∂_y ξ = g'(1) ξ + g'(i) (i ξ)` there. If `e^{-2g} ‖ξ‖² / (1 + |w|)²` is integrable
-off `S`, then `ξ` vanishes off `S`. -/
+be finite, let `g : ℂ → ℝ` have derivative `g' w` at every `w ∉ S`, and let `ξ : ℂ → F` be
+real-differentiable off `S` with `∂ₓ ξ + i ∂_y ξ = g'(1) ξ + g'(i) (i ξ)` there. If
+`e^{-2g} ‖ξ‖² / (1 + |w|)²` is integrable off `S`, then `ξ` vanishes off `S`: Liouville's theorem
+in weighted `L²` applies to the holomorphic functions `e^{-g} ⟪ξ(z), ξ⟫`. -/
 theorem eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
+    {S : Set ℂ} (hS : S.Finite) {g : ℂ → ℝ} {g' : ℂ → ℂ →L[ℝ] ℝ}
+    (hg : ∀ w ∉ S, HasFDerivAt g (g' w) w) {ξ : ℂ → F} (hξ : ∀ w ∉ S, DifferentiableAt ℝ ξ w)
+    (hD : ∀ w ∉ S, fderiv ℝ ξ w 1 + I • fderiv ℝ ξ w I = g' w 1 • ξ w + g' w I • (I • ξ w))
+    (hi : IntegrableOn (fun w ↦ Real.exp (-(2 * g w)) * ‖ξ w‖ ^ 2 / (1 + ‖w‖) ^ 2) Sᶜ) :
+    EqOn ξ 0 Sᶜ := by
+  have hm : MeasurableSet Sᶜ := hS.isClosed.isOpen_compl.measurableSet
+  intro z hz
+  set f := fun w : ℂ ↦ (Real.exp (-g w) : ℂ) * ⟪ξ z, ξ w⟫_ℂ
+  have hf : DifferentiableOn ℂ f Sᶜ := fun w hw ↦
+    (differentiableAt_exp_neg_mul_inner (hg w hw) (hξ w hw) (hD w hw) (ξ z)).differentiableWithinAt
+  -- `f` is square integrable for the weight `(1 + |w|)⁻²`.
+  have hint : IntegrableOn (fun w ↦ ‖f w‖ ^ 2 / (1 + ‖w‖) ^ 2) Sᶜ := by
+    refine (hi.const_mul (‖ξ z‖ ^ 2)).mono'
+      (((hf.continuousOn.norm.pow 2).div
+        (by fun_prop : Continuous fun w : ℂ ↦ (1 + ‖w‖) ^ 2).continuousOn
+        fun w _ ↦ by positivity).aestronglyMeasurable hm) ?_
+    refine (ae_restrict_iff' hm).2 (Filter.Eventually.of_forall fun w _ ↦ ?_)
+    have hexp : Real.exp (-g w) ^ 2 = Real.exp (-(2 * g w)) := by
+      rw [← Real.exp_natCast_mul]
+      ring_nf
+    have hf2 : ‖f w‖ ^ 2 ≤ ‖ξ z‖ ^ 2 * (Real.exp (-(2 * g w)) * ‖ξ w‖ ^ 2) := by
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, hexp,
+        mul_left_comm, ← mul_pow]
+      gcongr
+      exact norm_inner_le_norm _ _
+    rw [Real.norm_of_nonneg (by positivity), ← mul_div_assoc]
+    gcongr
+  have h0 := eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq hS hf hint hz
+  simp only [f, Pi.zero_apply, mul_eq_zero, Complex.ofReal_eq_zero, Real.exp_ne_zero, false_or,
+    inner_self_eq_zero] at h0
+  exact h0
+
+/-- **Vanishing of square-integrable solutions of `∂_{\bar z} ξ = (∂_{\bar z} g) ξ`, in real
+coordinates.** The form of `eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq` for a
+field `ξ` on `ℂ` read in the real coordinates `ℝ × ℝ ≃ ℂ` (`Complex.equivRealProdCLM`), with the
+derivatives `∂ₓ ξ = dξ(1, 0)` and `∂_y ξ = dξ(0, 1)`. -/
+theorem eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
     {S : Set ℂ} (hS : S.Finite) {g : ℂ → ℝ} {g' : ℂ → ℂ →L[ℝ] ℝ}
     (hg : ∀ w ∉ S, HasFDerivAt g (g' w) w) {ξ : ℝ × ℝ → F}
     (hξ : ∀ z, equivRealProdCLM.symm z ∉ S → DifferentiableAt ℝ ξ z)
@@ -104,58 +142,33 @@ theorem eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
     (hi : IntegrableOn (fun z ↦ Real.exp (-(2 * g (equivRealProdCLM.symm z))) * ‖ξ z‖ ^ 2 /
       (1 + ‖equivRealProdCLM.symm z‖) ^ 2) (equivRealProdCLM.symm ⁻¹' Sᶜ)) :
     EqOn ξ 0 (equivRealProdCLM.symm ⁻¹' Sᶜ) := by
-  have hm : MeasurableSet Sᶜ := hS.isClosed.isOpen_compl.measurableSet
-  -- The field on `ℂ`, and its derivatives in the directions `1` and `i`.
-  set ξ' : ℂ → F := fun w ↦ ξ (equivRealProdCLM w)
-  have hξ' (w : ℂ) (hw : w ∉ S) : HasFDerivAt ξ'
+  -- Read the field in the complex coordinate, with its derivatives in the directions `1` and `i`.
+  have hξ' (w : ℂ) (hw : w ∉ S) : HasFDerivAt (fun w ↦ ξ (equivRealProdCLM w))
       (fderiv ℝ ξ (equivRealProdCLM w) ∘L (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) w :=
     (hξ _ (by rwa [ContinuousLinearEquiv.symm_apply_apply])).hasFDerivAt.comp w
       equivRealProdCLM.hasFDerivAt
   have hpre : equivRealProdCLM ⁻¹' (equivRealProdCLM.symm ⁻¹' Sᶜ) = Sᶜ := by
     ext w
     simp
-  intro z hz
-  set f := fun w : ℂ ↦ (Real.exp (-g w) : ℂ) * ⟪ξ z, ξ' w⟫_ℂ
-  have hf : DifferentiableOn ℂ f Sᶜ := fun w hw ↦ by
-    refine (differentiableAt_exp_neg_mul_inner (hg w hw) (hξ' w hw).differentiableAt ?_
-      (ξ z)).differentiableWithinAt
-    have h := hD (equivRealProdCLM w) (by rwa [ContinuousLinearEquiv.symm_apply_apply])
+  have h0 := eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq hS hg
+    (fun w hw ↦ (hξ' w hw).differentiableAt) (fun w hw ↦ ?_) ?_
+  · intro z hz
+    simpa using h0 (x := equivRealProdCLM.symm z) hz
+  · have h := hD (equivRealProdCLM w) (by rwa [ContinuousLinearEquiv.symm_apply_apply])
     have he1 : equivRealProdCLM (1 : ℂ) = (1, 0) := by simp [equivRealProdCLM_apply]
     have heI : equivRealProdCLM I = (0, 1) := by simp [equivRealProdCLM_apply]
     rw [ContinuousLinearEquiv.symm_apply_apply] at h
     rw [(hξ' w hw).fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, he1, heI]
     exact h
-  -- `f` is square integrable for the weight `(1 + |w|)⁻²`.
-  have hiℂ : IntegrableOn (fun w ↦ Real.exp (-(2 * g w)) * ‖ξ' w‖ ^ 2 / (1 + ‖w‖) ^ 2) Sᶜ := by
-    have h := (Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
-      equivRealProdCLM.toHomeomorph.measurableEmbedding).2 hi
-    have he : ⇑Complex.measurableEquivRealProd = ⇑equivRealProdCLM := by
-      funext w
-      simp [Complex.measurableEquivRealProd_apply, equivRealProdCLM_apply]
-    rw [he, hpre] at h
-    refine h.congr_fun (fun w _ ↦ ?_) hm
-    simp only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply, ξ']
-  have hint : IntegrableOn (fun w ↦ ‖f w‖ ^ 2 / (1 + ‖w‖) ^ 2) Sᶜ := by
-    refine (hiℂ.const_mul (‖ξ z‖ ^ 2)).mono'
-      (((hf.continuousOn.norm.pow 2).div
-        (by fun_prop : Continuous fun w : ℂ ↦ (1 + ‖w‖) ^ 2).continuousOn
-        fun w _ ↦ by positivity).aestronglyMeasurable hm) ?_
-    refine (ae_restrict_iff' hm).2 (Filter.Eventually.of_forall fun w _ ↦ ?_)
-    have hexp : Real.exp (-g w) ^ 2 = Real.exp (-(2 * g w)) := by
-      rw [← Real.exp_natCast_mul]
-      ring_nf
-    have hf2 : ‖f w‖ ^ 2 ≤ ‖ξ z‖ ^ 2 * (Real.exp (-(2 * g w)) * ‖ξ' w‖ ^ 2) := by
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, hexp,
-        mul_left_comm, ← mul_pow]
-      gcongr
-      exact norm_inner_le_norm _ _
-    rw [Real.norm_of_nonneg (by positivity), ← mul_div_assoc]
-    gcongr
-  have h0 := eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq hS hf hint (x :=
-    equivRealProdCLM.symm z) hz
-  simp only [f, ξ', ContinuousLinearEquiv.apply_symm_apply, Pi.zero_apply, mul_eq_zero,
-    Complex.ofReal_eq_zero, Real.exp_ne_zero, false_or, inner_self_eq_zero] at h0
-  exact h0
+  -- The integrability hypothesis, transported along `ℝ × ℝ ≃ ℂ`.
+  have h := (Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
+    equivRealProdCLM.toHomeomorph.measurableEmbedding).2 hi
+  have he : ⇑Complex.measurableEquivRealProd = ⇑equivRealProdCLM := by
+    funext w
+    simp [Complex.measurableEquivRealProd_apply, equivRealProdCLM_apply]
+  rw [he, hpre] at h
+  refine h.congr_fun (fun w _ ↦ ?_) hS.isClosed.isOpen_compl.measurableSet
+  simp only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply]
 
 end TauCeti.HolomorphicFunctions

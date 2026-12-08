@@ -466,7 +466,7 @@ private theorem eqOn_zero_of_modelSlope {c : Puncture → ℝ} (hc₀ : -(2 * π
     rw [hU]
     exact hz
   rw [hU]
-  refine HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
+  refine HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
     (Set.toFinite _) (fun w hw' ↦ hasFDerivAt_modelWeight c (hw w hw'))
     (fun z hz ↦ (hξ.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
       (hzU z hz))).differentiableAt one_ne_zero) (fun z hz ↦ hD z (hzU z hz)) ?_
