@@ -491,13 +491,16 @@ theorem isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
         (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).IsFredholm := by
   -- The origin is a nondegenerate orbit of `(b_i / 2) ‖y‖²` and of `-(b_∞ / 2) ‖y‖²`.
-  have hnd (i : ι) := exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq (G := F)
-    (a := b i / 2) (fun m hm ↦ hb' i m (by linarith))
-  choose L hX hnd using hnd
-  have hndout := exists_lipschitzWith_isNondegenerateFixedPt_mul_norm_sq (G := F)
-    (a := -(bout / 2)) (fun m hm ↦ hbout' (-m) (by push_cast; linarith))
-  rw [← neg_div_two_mul_norm_sq_output] at hndout
-  obtain ⟨Lout, hXout, hndout⟩ := hndout
+  have hX (i : ι) :=
+    lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (b i / 2)
+  have hnd (i : ι) := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _
+    (hX i) (s := 0) (t := 1) fun m hm ↦ hb' i m (by linarith)
+  have hXout := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-(bout / 2))
+  have hndout := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _ hXout
+    (s := 0) (t := 1) fun m hm ↦ hbout' (-m) (by push_cast; linarith)
+  revert hXout hndout
+  rw [← neg_div_two_mul_norm_sq_output]
+  intro hXout hndout
   -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
   have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
     (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
