@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -35,7 +35,7 @@ monic polynomial with root multiset `s`. This file records elementary estimates 
   `exp (u + log |∏_{a ∈ F} (w - a)|)`;
 * `TauCeti.norm_deriv_prod_sub_le`: **Cauchy's estimate**, for complex points within `R` of `z₀`,
   bounds its derivative at `z₀` by `(2 R) ^ card s / R`;
-* `TauCeti.contDiffAt_log_norm_prod_sub`, `TauCeti.laplacian_log_norm_prod_sub`: over `ℂ`, off
+* `TauCeti.contDiffAt_log_norm_prod_sub`, `TauCeti.harmonicAt_log_norm_prod_sub`: over `ℂ`, off
   the points of `s`, `log |∏ (w - a)|` is smooth and harmonic.
 -/
 
@@ -152,9 +152,9 @@ theorem contDiffAt_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
     (norm_ne_zero_iff.2 hw)
 
 /-- Off the points of `s`, `log |∏_{a ∈ s} (w - a)|` is harmonic. -/
-theorem laplacian_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
-    Δ (fun w : ℂ ↦ Real.log ‖(s.map fun a ↦ w - a).prod‖) w = 0 :=
-  (((differentiable_prod_sub s).analyticAt w).harmonicAt_log_norm hw).2.self_of_nhds
+theorem harmonicAt_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
+    InnerProductSpace.HarmonicAt (fun w : ℂ ↦ Real.log ‖(s.map fun a ↦ w - a).prod‖) w :=
+  ((differentiable_prod_sub s).analyticAt w).harmonicAt_log_norm hw
 
 end Complex
 

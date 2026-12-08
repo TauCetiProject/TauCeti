@@ -9,12 +9,11 @@ public import TauCeti.Analysis.PDE.Vortex.AmplitudeForm
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.Polynomial.ProdSub
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import TauCeti.Combinatorics.Pigeonhole.PowerIntervals
+import TauCeti.Combinatorics.Pigeonhole.Scales
 
 /-!
 # Uniform first-order bounds for plane vortices
@@ -154,7 +153,7 @@ private theorem laplacian_add_log_norm_prod_sub_mem_Icc {N F : Multiset ℂ} {u 
     -(1 / 8) ≤ Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w ∧
       Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w ≤ 0 := by
   rw [(hu.contDiffAt.of_le (by simp)).laplacian_add ((contDiffAt_log_norm_prod_sub hw).of_le
-    (by simp)), laplacian_log_norm_prod_sub hw, hΔ]
+    (by simp)), (harmonicAt_log_norm_prod_sub hw).2.self_of_nhds, Pi.zero_apply, hΔ]
   constructor <;> nlinarith [hle w, Real.exp_pos (2 * u w),
     sq_nonneg ‖((N + F).map fun a ↦ w - a).prod‖]
 
@@ -308,7 +307,7 @@ private theorem norm_fderiv_le_localBound_mul {D : Multiset ℂ} {u : ℂ → �
     hu.contDiffAt.add (contDiffAt_log_norm_prod_sub (hF₀ z₀ hz₀))
   rw [heq.fderiv_eq]
   refine (norm_fderiv_exp_two_mul_mul_sq_norm_le (hUz.differentiableAt (by simp))
-    (differentiable_prod_sub N z₀)).trans ?_
+    ((differentiable_prod_sub N z₀).restrictScalars ℝ)).trans ?_
   -- `exp U |f_N| = exp u |f| = |α| ≤ 1` at `z₀`, `U (z₀) ≤ ε`, and Cauchy's estimate for `f_N'`.
   have hS : Real.exp (U z₀) * ‖(N.map fun a ↦ z₀ - a).prod‖ =
       Real.exp (u z₀) * ‖((N + F).map fun a ↦ z₀ - a).prod‖ := by
@@ -324,13 +323,13 @@ private theorem norm_fderiv_le_localBound_mul {D : Multiset ℂ} {u : ℂ → �
     rw [hU_def, hε_def, Pi.add_apply, amplitudeBound]
     exact (le_abs_self _).trans (abs_add_log_norm_prod_sub_le hu hΔ hbc hle hR hN hF
       (mem_closedBall_self (by linarith)))
-  have hder : ‖deriv (fun w ↦ (N.map fun a ↦ w - a).prod) z₀‖ ≤ (2 * R) ^ m / R :=
-    (norm_deriv_prod_sub_le hR₀ fun a ha ↦ (hN a ha).le).trans (div_le_div_of_nonneg_right
-      (pow_le_pow_right₀ (by linarith) (Multiset.card_le_card (Multiset.le_add_right N F)))
-      hR₀.le)
-  have hA : Real.exp (U z₀) * ‖deriv (fun w ↦ (N.map fun a ↦ w - a).prod) z₀‖ ≤
-      Real.exp ε * ((2 * R) ^ m / R) :=
-    mul_le_mul (Real.exp_le_exp.2 hup) hder (norm_nonneg _) (Real.exp_pos _).le
+  have hA : Real.exp (U z₀) * ‖fderiv ℝ (fun w ↦ (N.map fun a ↦ w - a).prod) z₀‖ ≤
+      Real.exp ε * ((2 * R) ^ m / R) := by
+    rw [(differentiable_prod_sub N z₀).fderiv_restrictScalars ℝ,
+      ContinuousLinearMap.norm_restrictScalars, ← norm_deriv_eq_norm_fderiv]
+    gcongr
+    exact (norm_deriv_prod_sub_le hR₀ fun a ha ↦ (hN a ha).le).trans (by
+      gcongr; exacts [by linarith, Multiset.card_le_card (Multiset.le_add_right N F)])
   have hB : S * ‖fderiv ℝ U z₀‖ ≤ 8 * ε / R + 340 * (1 / 8) * R :=
     (mul_le_of_le_one_left (norm_nonneg _) hS₁).trans
       (norm_fderiv_add_log_norm_prod_sub_le hu hΔ hbc hle hR hN hF)
