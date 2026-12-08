@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -128,7 +129,7 @@ theorem setIntegral_mul_gradient_mul_deriv_eq_of_energyFormH1_eq
     rw [h1, h2]
   have hφt : ∀ t, φ (lineEquiv t) = ψ t := fun t => by simp [hφ]
   have hdφ : ∀ t, ∇ φ (lineEquiv t) 0 = deriv ψ t := fun t => by
-    rw [hφ, gradient_comp_lineEquiv_symm_ofLp_zero, lineEquiv_apply_zero]
+    rw [hφ, gradient_comp_lineEquiv_symm, lineEquiv_apply_zero, lineEquiv_apply_zero]
   calc _ = ∫ t in Ioo c d, matrixBilinearForm (a (lineEquiv t)) (∇ φ (lineEquiv t))
         (W1p.gradient u (lineEquiv t)) := integral_congr_ae <| hgrad.mono fun t ht => by
           simp only [matrixBilinearForm_apply, ht, hdφ, Matrix.mulVec, dotProduct,
@@ -146,7 +147,7 @@ theorem setIntegral_mul_gradient_mul_deriv_eq_of_energyFormH1_eq
 `TauCeti.PDE.lineEquiv` into the ball `B(x₀, R)` of the line. -/
 private theorem mapsTo_lineEquiv_Icc_ball {x₀ : EuclideanSpace ℝ (Fin 1)} {s R : ℝ} (hsR : s < R) :
     MapsTo lineEquiv (Icc (x₀ 0 - s) (x₀ 0 + s)) (ball x₀ R) := fun t ht => by
-  rw [mem_ball, ← dist_ofLp_zero, lineEquiv_apply_zero, Real.dist_eq]
+  rw [mem_ball, ← PiLp.dist_apply_eq_dist, lineEquiv_apply_zero, Real.dist_eq]
   exact (abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩).trans_lt hsR
 
 /-- A uniformly elliptic `α`-Hölder coefficient on `B(x₀, R)` restricts, along the line, to a
@@ -289,7 +290,7 @@ private theorem holderOnWith_preciseRepresentative_and_norm_le_of_ae_eq
     (IntegrableOn.locallyIntegrableOn (hmem.integrable one_le_two)) hae
     (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 1) => lineEquiv (g (x 0))).continuousOn
   have hx0 : ∀ x ∈ ball x₀ r, x 0 ∈ Icc (x₀ 0 - r) (x₀ 0 + r) := fun x hx => by
-    rw [mem_ball, ← dist_ofLp_zero, Real.dist_eq, abs_lt] at hx
+    rw [mem_ball, ← PiLp.dist_apply_eq_dist, Real.dist_eq, abs_lt] at hx
     constructor <;> linarith [hx.1, hx.2]
   have hsub : ball x₀ r ⊆ ball x₀ ρ := ball_subset_ball hrρ.le
   refine ⟨?_, fun x hx => ?_⟩

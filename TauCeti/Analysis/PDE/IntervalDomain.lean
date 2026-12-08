@@ -120,19 +120,13 @@ the simp lemma `TauCeti.PDE.lineEquiv_symm_apply`, this lets `simp` close
 @[simp] theorem lineEquiv_ofLp_zero (x : EuclideanSpace ℝ (Fin 1)) : lineEquiv (x 0) = x := by
   rw [← lineEquiv_symm_apply, LinearIsometryEquiv.apply_symm_apply]
 
-/-- The distance of two points of the Euclidean line is the distance of their coordinates. -/
-theorem dist_ofLp_zero (x y : EuclideanSpace ℝ (Fin 1)) : dist (x 0) (y 0) = dist x y := by
-  simpa using lineEquiv.symm.dist_map x y
-
 open scoped Gradient in
-/-- The coordinate of the gradient of `x ↦ ψ (x 0)` on the Euclidean line is the derivative
-`ψ' (x 0)`. No differentiability of `ψ` is needed. -/
-theorem gradient_comp_lineEquiv_symm_ofLp_zero (ψ : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
-    ∇ (ψ ∘ lineEquiv.symm) x 0 = deriv ψ (x 0) := by
-  have h := lineEquiv.symm.toContinuousLinearEquiv.comp_right_fderiv (𝕜 := ℝ) (f := ψ) (x := x)
-  rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at h
-  rw [gradient_apply_eq_fderiv_apply_single, h]
-  simp
+/-- The gradient of `ψ ∘ lineEquiv.symm`, that is of `x ↦ ψ (x 0)`, on the Euclidean line is
+`ψ' (x 0)` along the unit vector. No differentiability of `ψ` is needed. -/
+theorem gradient_comp_lineEquiv_symm (ψ : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    ∇ (ψ ∘ lineEquiv.symm) x = lineEquiv (deriv ψ (x 0)) := by
+  rw [gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.symm_symm,
+    gradient_eq_deriv', lineEquiv_symm_apply]
 
 /-- The bilinear form of a `1 × 1` matrix at the unit vector `lineEquiv 1` is its entry. -/
 theorem matrixBilinearForm_lineEquiv_one (A : Matrix (Fin 1) (Fin 1) ℝ) :

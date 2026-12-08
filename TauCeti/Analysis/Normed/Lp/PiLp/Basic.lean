@@ -54,7 +54,8 @@ coordinates of `Lᵖ(Fin n, E)`, for `k ≤ n`, places its coordinates in the sl
 vectors so obtained are those whose coordinates `j ≥ k` vanish.
 The finite sum against a zero-extended vector reduces to the sum over its original coordinates.
 Over an index type with at most one element and for `p ≠ 0`, the `Lᵖ` norm is the norm of the
-coordinate.
+coordinate; for `p ≥ 1` the `Lᵖ` distance is the distance of the coordinates
+(`PiLp.dist_apply_eq_dist`).
 Reindexing the coordinates along the identity bijection is the identity.
 Maps into `PiLp p β` converge uniformly exactly when each coordinate does. A product
 `PiLp p E` of nonempty uniform spaces is complete if and only if every factor `E i` is
@@ -265,6 +266,15 @@ theorem norm_apply_eq_norm [∀ i, SeminormedAddGroup (E i)] [Subsingleton ι] (
       norm_rpow_eq_sum hp_pos, Fintype.sum_subsingleton _ i]
 
 variable [∀ i, SeminormedAddCommGroup (E i)]
+
+/-- Over an index type with at most one element, the distance of two vectors of `Lᵖ`, `p ≥ 1`, is
+the distance of each pair of their coordinates. -/
+@[simp]
+theorem dist_apply_eq_dist [Fact (1 ≤ p)] [Subsingleton ι] (x y : PiLp p E) (i : ι) :
+    dist (x i) (y i) = dist x y := by
+  rw [dist_eq_norm, dist_eq_norm,
+    ← norm_apply_eq_norm (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' _ i,
+    WithLp.ofLp_sub, Pi.sub_apply]
 
 /-- At most `k` coordinates have norm exceeding a nonnegative threshold `t` when the squared
 norm is at most `(k + 1) * t²`. -/
