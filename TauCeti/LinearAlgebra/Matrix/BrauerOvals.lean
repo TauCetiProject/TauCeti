@@ -122,9 +122,9 @@ theorem isClosed_brauerSet (A : Matrix n n K) : IsClosed A.brauerSet := by
 
 end SeminormedAddCommGroup
 
-section NormedField
+section SeminormedRing
 
-variable {n K : Type*} [Fintype n] [DecidableEq n] [NormedField K]
+variable {n K : Type*} [Fintype n] [DecidableEq n] [SeminormedRing K] [NormMulClass K]
 
 /-- Row-norm estimate for an eigenvector `A *ᵥ x = μ • x`: in every row `p`,
 `‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖`. -/
@@ -151,6 +151,12 @@ theorem norm_sub_diag_mul_le_mul_of_mulVec_eq_smul {A : Matrix n n K} {μ : K} {
   by_cases hA : A p k = 0
   · simp [hA]
   · exact mul_le_mul_of_nonneg_left (hM k (ne_of_mem_erase hk) hA) (norm_nonneg _)
+
+end SeminormedRing
+
+section NormedField
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [NormedField K]
 
 /-- **Brauer's theorem (ovals of Cassini)**: if `n` has at least two elements, every eigenvalue of
 a square matrix `A` over a normed field lies in `A.brauerSet`. -/

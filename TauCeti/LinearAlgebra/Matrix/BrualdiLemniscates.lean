@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.LinearAlgebra.Matrix.BrauerOvals
-import TauCeti.Algebra.Order.BigOperators.Ring.Perm
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -98,8 +98,9 @@ set of `A` lies in the union of its ovals of Cassini. -/
 theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brauerSet := by
   intro z hz
   obtain ⟨c, hc, -, hz⟩ := mem_brualdiSet.mp hz
-  obtain ⟨i, hi, hle⟩ := Perm.exists_mul_le_mul_of_prod_le_prod
-    (fun _ ha ↦ Perm.apply_mem_support.mpr ha) hc.nonempty_support (fun _ _ ↦ norm_nonneg _)
+  obtain ⟨i, hi, hle⟩ := Finset.exists_mul_le_mul_of_prod_le_prod
+    (fun _ ha ↦ Perm.apply_mem_support.mpr ha) c.injective.injOn hc.nonempty_support
+    (fun _ _ ↦ norm_nonneg _)
     (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
   exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_support.mp hi).symm, hle⟩
 
