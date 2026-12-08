@@ -26,7 +26,8 @@ then the external products built from them in
 tensor products of the fibre representations. This holds for
 
 * the small-cone cut-off external product `A_ε`, and so for `A_χ = A_1`
-  (`HomogeneousSymbol.coefficient_smallConeExternalProduct_comp_withLpProdMap_mapL`);
+  (`HomogeneousSymbol.coefficient_smallConeExternalProduct_comp_withLpProdMap_mapL`,
+  `HomogeneousSymbol.coefficient_smallConeExternalProduct_comp_withLpProd_externalTensor`);
 * every stage of the homotopy from the uncut block `A` to `A_χ`
   (`HomogeneousSymbol.externalProductHomotopy_comp_withLpProdMap_mapL`,
   `HomogeneousSymbol.externalProductHomotopy_comp_withLpProd_externalTensor`);
@@ -39,10 +40,8 @@ tensor products of the fibre representations. This holds for
 
 The normalization of the factors is equivariant as well: the polar factor and the normalization
 `‖ξ‖ ^ m U` of an elliptic symbol are equivariant when the symbol is
-(`HomogeneousSymbol.coefficient_polarFactor_comp_of_mem_unitary`,
-`HomogeneousSymbol.coefficient_normalize_comp_of_mem_unitary`,
-`HomogeneousSymbol.coefficient_normalize_comp_of_isUnitary`), and so is every point of the
-straight line from the symbol to its normalization, by linearity.
+(`TauCeti.Analysis.Pseudodifferential.PolarDecomposition.Equivariant`), and so is every point of
+the straight line from the symbol to its normalization, by linearity.
 
 So for equivariant factors no averaging over `G × H` is needed at the level of symbols: the
 symbols in these homotopies are already invariant. The cutoffs only depend on the norms `‖ξ‖` and
@@ -161,6 +160,29 @@ variable {G H : Type*} [Group G] [Group H] {ρX : ContRepresentation ℝ G X}
   {σV₀ : ContRepresentation ℂ G V₀} {σV₁ : ContRepresentation ℂ G V₁}
   {σW₀ : ContRepresentation ℂ H W₀} {σW₁ : ContRepresentation ℂ H W₁}
 
+/-- **The small-cone cut-off external product is `G × H`-equivariant**, for the actions of
+`HomogeneousSymbol.externalProductHomotopy_comp_withLpProd_externalTensor`. At `ε = 1` this is the
+equivariance of the cut-off external product `A_χ`. -/
+theorem coefficient_smallConeExternalProduct_comp_withLpProd_externalTensor (χ : ConicCutoff)
+    (ε : ℝ) (hκE : ∀ g ξ, ‖κE g ξ‖ = ‖ξ‖) (hκF : ∀ h η, ‖κF h η‖ = ‖η‖)
+    (hσV₀ : σV₀.IsUnitary) (hσV₁ : σV₁.IsUnitary) (hσW₀ : σW₀.IsUnitary)
+    (hσW₁ : σW₁.IsUnitary)
+    (ha : ∀ g x ξ, a.coefficient (ρX g x, κE g ξ) ∘L σV₀ g = σV₁ g ∘L a.coefficient (x, ξ))
+    (hb : ∀ h y η, b.coefficient (ρY h y, κF h η) ∘L σW₀ h = σW₁ h ∘L b.coefficient (y, η))
+    (g : G × H) (p : (X × Y) × (E × F)) :
+    (a.smallConeExternalProduct χ ε b).coefficient
+        (((ρX.restrict (MonoidHom.fst G H)).prod (ρY.restrict (MonoidHom.snd G H))) g p.1,
+          ((κE.restrict (MonoidHom.fst G H)).prod (κF.restrict (MonoidHom.snd G H))) g p.2) ∘L
+        (σV₀.externalTensor σW₀).withLpProd 2 (σV₁.externalTensor σW₁) g =
+      (σV₁.externalTensor σW₀).withLpProd 2 (σV₀.externalTensor σW₁) g ∘L
+        (a.smallConeExternalProduct χ ε b).coefficient p := by
+  simp only [ContRepresentation.withLpProd_apply_eq_withLpProdMap,
+    ContRepresentation.externalTensor_apply, ContRepresentation.prod_apply,
+    ContRepresentation.restrict_apply, coe_prodMap', MonoidHom.coe_fst, MonoidHom.coe_snd]
+  exact coefficient_smallConeExternalProduct_comp_withLpProdMap_mapL χ ε
+    (hσV₀.mem_unitary g.1) (hσV₁.mem_unitary g.1) (hσW₀.mem_unitary g.2) (hσW₁.mem_unitary g.2)
+    (hκE g.1 p.2.1) (hκF g.2 p.2.2) (ha g.1 p.1.1 p.2.1) (hb g.2 p.1.2 p.2.2)
+
 /-- **The homotopy from the uncut to the cut-off external product is `G × H`-equivariant.** Let
 `G` act on positions `X` by `ρX`, on frequencies `E` by norm-preserving maps `κE` and on the fibres
 by unitary representations `σV₀`, `σV₁`, and `H` likewise on `Y`, `F`, `W₀`, `W₁`. If `a` and `b`
@@ -192,7 +214,8 @@ at every time `t`, for the actions of
 `t = 1` this is the equivariance of `A_ε` and `A_χ`. Together with
 `HomogeneousSymbol.contDiffOn_smallConeExternalProductHomotopy` and
 `HomogeneousSymbol.IsElliptic.isInvertible_smallConeExternalProductHomotopy` it joins `A_ε` to
-`A_χ` through equivariant elliptic symbols, jointly smoothly in the time. -/
+`A_χ` through maps that are equivariant, jointly smooth in the time and the point at nonzero
+covectors and, for elliptic factors and `0 < |ε| ≤ 1`, invertible there. -/
 theorem smallConeExternalProductHomotopy_comp_withLpProd_externalTensor (χ : ConicCutoff)
     (ε : ℝ) (hκE : ∀ g ξ, ‖κE g ξ‖ = ‖ξ‖) (hκF : ∀ h η, ‖κF h η‖ = ‖η‖)
     (hσV₀ : σV₀.IsUnitary) (hσV₁ : σV₁.IsUnitary) (hσW₀ : σW₀.IsUnitary)
@@ -214,55 +237,6 @@ theorem smallConeExternalProductHomotopy_comp_withLpProd_externalTensor (χ : Co
     (hκE g.1 p.2.1) (hκF g.2 p.2.2) (ha g.1 p.1.1 p.2.1) (hb g.2 p.1.2 p.2.2)
 
 end ExternalProduct
-
-/-! ### Equivariance of the normalization -/
-
-section Normalize
-
-variable {X E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-  [FiniteDimensional ℂ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-  {m : ℝ} {a : HomogeneousSymbol X E V W m} {u : V →L[ℂ] V} {v : W →L[ℂ] W} {x x' : X}
-  {ξ ξ' : E}
-
-/-- **The polar factor of an elliptic symbol is equivariant.** If unitaries `u` and `v` carry
-`a (x, ξ)` to `a (x', ξ')`, they carry the polar factor of `a` at `(x, ξ)` to its value at
-`(x', ξ')`. -/
-theorem coefficient_polarFactor_comp_of_mem_unitary (ha : a.IsElliptic)
-    (hu : u ∈ unitary (V →L[ℂ] V)) (hv : v ∈ unitary (W →L[ℂ] W))
-    (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) :
-    (a.polarFactor ha).coefficient (x', ξ') ∘L u = v ∘L (a.polarFactor ha).coefficient (x, ξ) := by
-  rw [coefficient_polarFactor, coefficient_polarFactor]
-  exact polarFactor_comp_eq_comp_polarFactor_of_mem_unitary hu hv h
-
-/-- **The normalization of an elliptic symbol is equivariant.** If `‖ξ'‖ = ‖ξ‖` and unitaries `u`
-and `v` carry `a (x, ξ)` to `a (x', ξ')`, they carry the normalization `‖ξ‖ ^ m U` of `a` at
-`(x, ξ)` to its value at `(x', ξ')`. -/
-theorem coefficient_normalize_comp_of_mem_unitary (ha : a.IsElliptic)
-    (hu : u ∈ unitary (V →L[ℂ] V)) (hv : v ∈ unitary (W →L[ℂ] W)) (hξ : ‖ξ'‖ = ‖ξ‖)
-    (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) :
-    (a.normalize ha).coefficient (x', ξ') ∘L u = v ∘L (a.normalize ha).coefficient (x, ξ) := by
-  rw [coefficient_normalize, coefficient_normalize]
-  dsimp only
-  rw [hξ]
-  ext w
-  simpa using congr(‖ξ‖ ^ m • $(polarFactor_comp_eq_comp_polarFactor_of_mem_unitary hu hv h) w)
-
-/-- **The normalization of an equivariant elliptic symbol is equivariant**, for a group `G` acting
-on positions by `ρ`, on frequencies by norm-preserving maps `κ` and on the fibres by unitary
-representations `σV`, `σW`. -/
-theorem coefficient_normalize_comp_of_isUnitary {G : Type*} [Group G]
-    {ρ : ContRepresentation ℝ G X} {κ : ContRepresentation ℝ G E} {σV : ContRepresentation ℂ G V}
-    {σW : ContRepresentation ℂ G W} (ha : a.IsElliptic) (hκ : ∀ g ξ, ‖κ g ξ‖ = ‖ξ‖)
-    (hσV : σV.IsUnitary) (hσW : σW.IsUnitary)
-    (h : ∀ g x ξ, a.coefficient (ρ g x, κ g ξ) ∘L σV g = σW g ∘L a.coefficient (x, ξ))
-    (g : G) (x : X) (ξ : E) :
-    (a.normalize ha).coefficient (ρ g x, κ g ξ) ∘L σV g =
-      σW g ∘L (a.normalize ha).coefficient (x, ξ) :=
-  coefficient_normalize_comp_of_mem_unitary ha (hσV.mem_unitary g) (hσW.mem_unitary g) (hκ g ξ)
-    (h g x ξ)
-
-end Normalize
 
 end HomogeneousSymbol
 
