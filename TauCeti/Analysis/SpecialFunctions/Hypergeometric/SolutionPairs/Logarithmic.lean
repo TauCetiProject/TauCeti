@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The logarithmic solution of the hypergeometric equation at `0` for `c = n`
@@ -25,7 +26,8 @@ When the third parameter of the hypergeometric equation (DLMF 15.10.1)
 `z (1 − z) w'' + (c − (a + b + 1) z) w′ − a b w = 0`
 
 is a positive integer `c = n`, its exponents `0` and `1 − n` at `z = 0` differ by an integer, the
-second function `z^{1−c} F(a − c + 1, b − c + 1; 2 − c; z)` of the pair 15.10.2 is not defined,
+second function `z^{1−c} F(a − c + 1, b − c + 1; 2 − c; z)` of the pair 15.10.2 is not defined
+for `n ≥ 2` (`2 − c` is a nonpositive integer) and coincides with `F(a, b; 1; z)` for `n = 1`,
 and for general `a`, `b` the second local solution at `0` carries a logarithm. For
 `a, b ∉ {n − 1, n − 2, …}` it is (DLMF 15.10.8)
 
@@ -279,11 +281,10 @@ private theorem hasDerivAt_deriv_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz 
       (logLaurentCoeff a b n k)
 
 /-- For `x ∉ {n − 1, n − 2, …}`, the Pochhammer symbol `(1 − x)ₖ` does not vanish for `k < n`. -/
-private theorem ascPochhammer_eval_one_sub_ne_zero {x : ℂ} {n : ℕ} (hx : ∀ k : ℤ, k < n → x ≠ k)
-    {k : ℕ} (hk : k < n) : (ascPochhammer ℂ k).eval (1 - x) ≠ 0 := by
-  rw [Ne, ascPochhammer_eval_eq_zero_iff]
-  rintro ⟨j, hj, hjx⟩
-  exact hx (j + 1) (by omega) (by push_cast; linear_combination -hjx)
+private theorem ascPochhammer_eval_one_sub_ne_zero_of_lt {x : ℂ} {n : ℕ}
+    (hx : ∀ k : ℤ, k < n → x ≠ k) {k : ℕ} (hk : k < n) : (ascPochhammer ℂ k).eval (1 - x) ≠ 0 :=
+  TauCeti.ascPochhammer_eval_one_sub_ne_zero fun j hj ↦ by
+    exact_mod_cast hx (j + 1) (by omega)
 
 /-- The coefficients `pₖ` of the finite sum of DLMF 15.10.8 satisfy
 `pₖ₊₁ (k + 1 − a) (k + 1 − b) = −k (k − (n − 1)) pₖ` for `1 ≤ k` and `k + 1 < n`, here with
@@ -292,8 +293,8 @@ private theorem logLaurentCoeff_succ {a b : ℂ} {m i : ℕ} (hi : i + 2 ≤ m)
     (ha : ∀ k : ℤ, k < (m + 1 : ℕ) → a ≠ k) (hb : ∀ k : ℤ, k < (m + 1 : ℕ) → b ≠ k) :
     logLaurentCoeff a b (m + 1) (1 + i + 1) * ((1 + i + 1 : ℕ) - a) * ((1 + i + 1 : ℕ) - b) =
       -((1 + i : ℕ) * ((1 + i : ℕ) - m) * logLaurentCoeff a b (m + 1) (1 + i)) := by
-  have hA := ascPochhammer_eval_one_sub_ne_zero ha (k := 1 + i + 1) (by omega)
-  have hB := ascPochhammer_eval_one_sub_ne_zero hb (k := 1 + i + 1) (by omega)
+  have hA := ascPochhammer_eval_one_sub_ne_zero_of_lt ha (k := 1 + i + 1) (by omega)
+  have hB := ascPochhammer_eval_one_sub_ne_zero_of_lt hb (k := 1 + i + 1) (by omega)
   rw [ascPochhammer_succ_eval] at hA hB
   obtain ⟨hA, hA'⟩ := mul_ne_zero_iff.mp hA
   obtain ⟨hB, hB'⟩ := mul_ne_zero_iff.mp hB
@@ -357,8 +358,8 @@ private theorem logLaurent_telescope {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
   · simp
   rw [ite_eq_left hm]
   -- the first term is `p₁ (1 − a) (1 − b) = m`
-  have hA := ascPochhammer_eval_one_sub_ne_zero ha (k := 1) (by omega)
-  have hB := ascPochhammer_eval_one_sub_ne_zero hb (k := 1) (by omega)
+  have hA := ascPochhammer_eval_one_sub_ne_zero_of_lt ha (k := 1) (by omega)
+  have hB := ascPochhammer_eval_one_sub_ne_zero_of_lt hb (k := 1) (by omega)
   simp only [ascPochhammer_one, Polynomial.eval_X] at hA hB
   simp only [logLaurentCoeff, add_zero, Nat.cast_zero, neg_zero, zpow_zero, mul_one,
     ascPochhammer_one, Polynomial.eval_X]
@@ -669,8 +670,8 @@ theorem wronskian_ordinaryHypergeometric_hypergeometricLogSolution_ne_zero {a b 
         deriv (ordinaryHypergeometric a b (n : ℂ) : ℂ → ℂ) z *
           hypergeometricLogSolution a b n z ≠ 0 := by
   rw [wronskian_ordinaryHypergeometric_hypergeometricLogSolution hn ha hb hz hz₁]
-  have hA := ascPochhammer_eval_one_sub_ne_zero ha (k := n - 1) (by omega)
-  have hB := ascPochhammer_eval_one_sub_ne_zero hb (k := n - 1) (by omega)
+  have hA := ascPochhammer_eval_one_sub_ne_zero_of_lt ha (k := n - 1) (by omega)
+  have hB := ascPochhammer_eval_one_sub_ne_zero_of_lt hb (k := n - 1) (by omega)
   have hz₀ := slitPlane_ne_zero hz
   have hz₂ := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz₁)
   have hf : ((n - 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
