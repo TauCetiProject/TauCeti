@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Analysis.Normed.Group.BallSphere
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -84,14 +86,6 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : AlmostComplexStructure V} {a c τ : ℝ} {W : Set V}
 
-omit [FiniteDimensional ℝ V] in
-/-- On the model space, an integral curve of a vector field is a curve with the field as its
-derivative; `IsIntegralCurve` is by definition this condition. -/
-private theorem isMIntegralCurve_iff_hasDerivAt {X : V → V} {γ : ℝ → V} :
-    IsMIntegralCurve (I := 𝓘(ℝ, V)) γ X ↔ ∀ t, HasDerivAt γ (X (γ t)) t :=
-  isMIntegralCurve_iff_isMIntegralCurveOn.trans <|
-    isMIntegralCurveOn_iff_isIntegralCurveOn.trans isIntegralCurveOn_univ
-
 /-- **The characteristic foliation of the spheres.** If the inner product of `V` is the metric
 `ω(·, J ·)`, a curve is an integral curve of the Hamiltonian vector field of `y ↦ a ‖y‖²` for the
 constant form `ω` exactly when it is the rotation `t ↦ cos (2 a t) γ(0) - sin (2 a t) J γ(0)` of
@@ -100,36 +94,11 @@ theorem isMIntegralCurve_constSmooth_hamiltonianVectorField_mul_norm_sq_iff
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {γ : ℝ → V} :
     IsMIntegralCurve γ (ω.constSmooth.hamiltonianVectorField fun y ↦ a * ‖y‖ ^ 2) ↔
       ∀ t, γ t = Real.cos (2 * a * t) • γ 0 - Real.sin (2 * a * t) • J (γ 0) := by
-  rw [hamiltonianVectorField_constSmooth, isMIntegralCurve_iff_hasDerivAt]
-  refine ⟨fun h ↦ eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg h, fun h t ↦ ?_⟩
+  rw [hamiltonianVectorField_constSmooth]
+  refine isMIntegralCurve_iff_isIntegralCurve.trans
+    ⟨fun h ↦ eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg h, fun h t ↦ ?_⟩
   have key := hasDerivAt_hamiltonianVectorField_mul_norm_sq hg a (γ 0) t
   rwa [← funext h, ← h t] at key
-
-omit [FiniteDimensional ℝ V] in
-/-- If the inner product of `V` is the metric `ω(·, J ·)`, the rotations along the complex lines
-of `J` preserve the norm. -/
-private theorem norm_cos_smul_sub_sin_smul (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (θ : ℝ) (x : V) :
-    ‖Real.cos θ • x - Real.sin θ • J x‖ = ‖x‖ := by
-  -- `x` and `J x` are orthogonal and have the same norm.
-  have horth : ⟪x, J x⟫ = 0 := by
-    rw [← hg, J.apply_apply]
-    simp
-  have hJ := ω.norm_apply_eq_norm_of_apply_apply_self_eq_inner (fun v ↦ hg v v) x
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real, inner_smul_left,
-    inner_smul_right, horth, norm_smul, norm_smul, hJ, Real.norm_eq_abs, Real.norm_eq_abs]
-  simp only [mul_zero, mul_pow, sq_abs]
-  linear_combination ‖x‖ ^ 2 * Real.cos_sq_add_sin_sq θ
-
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- For `a c > 0`, the level `a ‖y‖² = c` is the sphere of radius `√(c / a)` about the origin. -/
-private theorem setOf_mul_norm_sq_eq (ha : a ≠ 0) (hc : 0 < a * c) :
-    {y : V | a * ‖y‖ ^ 2 = c} = sphere 0 √(c / a) := by
-  have hca : 0 < c / a := by
-    rw [show c / a = a * c / a ^ 2 by field_simp]
-    positivity
-  ext y
-  rw [mem_ofPred_eq, mem_sphere_zero_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _),
-    Real.sq_sqrt hca.le, eq_div_iff ha, mul_comm]
 
 /-- **Spheres carry closed characteristics of period `π / |a|`.** If the inner product of `V` is
 the metric `ω(·, J ·)`, `a ≠ 0` and `a c > 0`, the sphere `a ‖y‖² = c` carries a closed
@@ -139,8 +108,13 @@ theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq [Nontrivial V]
     (hcW : {y | a * ‖y‖ ^ 2 = c} ⊆ W) :
     ω.constSmooth.HasContractibleClosedCharacteristicOfPeriodLE W (fun y ↦ a * ‖y‖ ^ 2) c
       (Real.pi / |a|) := by
+  -- The level is the sphere of radius `√(c / a)`.
+  have hca : 0 ≤ c / a := by
+    rw [← mul_div_mul_left c a ha]
+    exact div_nonneg hc.le (mul_self_nonneg a)
+  have hr : a * √(c / a) ^ 2 = c := by rw [Real.sq_sqrt hca, mul_div_cancel₀ _ ha]
   obtain ⟨x, hx⟩ : ({y | a * ‖y‖ ^ 2 = c} : Set V).Nonempty := by
-    rw [setOf_mul_norm_sq_eq ha hc]
+    rw [setOf_mul_norm_sq_eq_eq_sphere ha (Real.sqrt_nonneg _) hr]
     exact NormedSpace.sphere_nonempty.2 (Real.sqrt_nonneg _)
   rw [mem_ofPred_eq] at hx
   have hx0 : x ≠ 0 := by
@@ -193,9 +167,9 @@ theorem pi_div_abs_le_of_hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_
   have ha : a ≠ 0 := by
     rintro rfl
     exact ht (by simpa using hrot t)
-  rw [hamiltonianVectorField_constSmooth, isMIntegralCurve_iff_hasDerivAt] at hγ
-  obtain h0 | ⟨k, hk⟩ := (periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg hγ T).1
-    hper
+  rw [hamiltonianVectorField_constSmooth] at hγ
+  obtain h0 | ⟨k, hk⟩ := (periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg
+    (isMIntegralCurve_iff_isIntegralCurve.1 hγ) T).1 hper
   · exact absurd (by simpa [h0] using hrot t) ht
   -- The period satisfies `a T = k π` with `k ≠ 0`, so `|a| T = |k| π ≥ π`.
   have hk0 : k ≠ 0 := by
@@ -236,8 +210,12 @@ theorem hasContractibleAlmostExistence_mul_norm_sq [Nontrivial V]
     rintro rfl
     simp at hc
   -- By compactness of the sphere, its dilations by factors near `1` stay in the interior of `W`.
+  have hca : 0 ≤ c / a := by
+    rw [← mul_div_mul_left c a ha]
+    exact div_nonneg hc.le (mul_self_nonneg a)
+  have hr : a * √(c / a) ^ 2 = c := by rw [Real.sq_sqrt hca, mul_div_cancel₀ _ ha]
   have hS : IsCompact S := by
-    rw [show S = _ from setOf_mul_norm_sq_eq ha hc]
+    rw [show S = _ from setOf_mul_norm_sq_eq_eq_sphere ha (Real.sqrt_nonneg _) hr]
     exact isCompact_sphere _ _
   have hdil : ∀ᶠ s : ℝ in 𝓝 1, ∀ y ∈ S, s • y ∈ interior W :=
     hS.eventually_forall_of_forall_eventually fun y hy ↦
@@ -257,14 +235,12 @@ theorem hasContractibleAlmostExistence_mul_norm_sq [Nontrivial V]
     have hc'0 : c' ≠ 0 := by
       rintro rfl
       simp at hc'
-    set s := √(c' / c)
-    have hs : 0 < s := Real.sqrt_pos.2 hcc'
+    have hs : 0 < √(c' / c) := Real.sqrt_pos.2 hcc'
     refine (hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq hg hW ha hc' fun y hy ↦
       interior_subset ?_).hasContractibleClosedCharacteristic
     rw [mem_ofPred_eq] at hy
-    have hmem : s⁻¹ • y ∈ S := by
-      rw [mem_ofPred_eq, norm_smul, mul_pow, norm_inv, Real.norm_eq_abs, abs_of_pos hs, inv_pow,
-        Real.sq_sqrt hcc'.le, ← mul_assoc, mul_comm a, mul_assoc, hy]
+    have hmem : (√(c' / c))⁻¹ • y ∈ S := by
+      rw [mem_ofPred_eq, norm_inv_sqrt_smul_sq hcc'.le, mul_div_assoc', hy]
       field_simp
     simpa [smul_smul, hs.ne'] using hc'S _ hmem
   obtain ⟨ε, hε, hεP⟩ := Metric.eventually_nhds_iff.1 hP
@@ -300,12 +276,8 @@ theorem isMIntegralCurve_imInnerSymplecticForm_norm_sq_div_two_iff {γ : ℝ →
     rw [Circle.coe_exp, Complex.exp_mul_I]
     push_cast
     simp [Complex.cos_neg, Complex.sin_neg, sub_eq_add_neg]
-  have hrot : Circle.exp (-t) • γ 0 =
-      Real.cos (2 * (1 / 2) * t) • γ 0 -
-        Real.sin (2 * (1 / 2) * t) • AlmostComplexStructure.ofComplexModule G (γ 0) := by
-    rw [Circle.smul_def, hexp, sub_smul, mul_smul, Complex.coe_smul, Complex.coe_smul,
-      AlmostComplexStructure.ofComplexModule_apply, show (2 : ℝ) * (1 / 2) * t = t by ring]
-  rw [hrot]
+  rw [show (2 : ℝ) * (1 / 2) * t = t by ring, Circle.smul_def, hexp]
+  simp only [sub_smul, mul_smul, Complex.coe_smul, AlmostComplexStructure.ofComplexModule_apply]
 
 end Hopf
 
