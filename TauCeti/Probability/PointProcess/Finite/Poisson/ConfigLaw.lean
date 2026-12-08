@@ -35,6 +35,8 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   it.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
+* `TauCeti.measurable_prod_config`: for a measurable diagonal and a measurable `g`, the product
+  `x ↦ ∏_{u ∈ x} g(u)` over the points of a configuration is measurable.
 * `TauCeti.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
   into a sum over mapped tuple measures without measurability of the integrand.
 * `TauCeti.lintegral_poissonConfigLaw`: integrals against the Poisson law are Poisson sums of
@@ -315,6 +317,32 @@ theorem measurable_sum_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset 
     (hg : Measurable (uncurry g)) :
     Measurable fun x : Finset S ↦ ∑ ξ ∈ x, g ξ (x.erase ξ) :=
   measurable_sum_erase_of_measurable_comp_toConfig hg.comp_toConfig_snd
+
+/-- For a measurable diagonal and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` over the
+points of a configuration is measurable. -/
+theorem measurable_prod_config [MeasurableEq S] {M : Type*} [CommMonoid M] [MeasurableSpace M]
+    [MeasurableMul₂ M] {g : S → M} (hg : Measurable g) :
+    Measurable fun x : Finset S ↦ ∏ u ∈ x, g u := by
+  classical
+  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have htail : Measurable fun x : Fin (n + 1) → S ↦ ∏ u ∈ toConfig (Fin.tail x), g u :=
+      ih.comp (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply i.succ)
+    have hmem : MeasurableSet {x : Fin (n + 1) → S | x 0 ∈ toConfig (Fin.tail x)} := by
+      simp only [mem_toConfig, Fin.tail]
+      exact measurableSet_setOfPred.2 <| Measurable.exists fun i ↦ measurableSet_setOfPred.1 <|
+        measurableSet_eq_fun (measurable_pi_apply i.succ) (measurable_pi_apply 0)
+    have h (x : Fin (n + 1) → S) : ∏ u ∈ toConfig x, g u =
+        if x 0 ∈ toConfig (Fin.tail x) then ∏ u ∈ toConfig (Fin.tail x), g u
+        else g (x 0) * ∏ u ∈ toConfig (Fin.tail x), g u := by
+      conv_lhs => rw [← Fin.cons_self_tail x, toConfig_cons]
+      split_ifs with hx
+      · rw [insert_eq_of_mem hx]
+      · rw [prod_insert hx]
+    simp_rw [h]
+    exact Measurable.ite hmem htail ((hg.comp (measurable_pi_apply 0)).mul htail)
 
 /-- The **Poisson reference law** on the window `W` with intensity measure `μ`: the sum of
 pushforward measures `∑ₙ e^{-μ(W)} / n! · toConfig_* (μ|W)ⁿ` on finite configurations.

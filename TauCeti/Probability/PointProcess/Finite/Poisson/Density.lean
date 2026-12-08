@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.InfinitePi
@@ -31,8 +31,6 @@ points and the two Poisson sums no longer match term by term.
 
 ## Main statements
 
-* `TauCeti.measurable_prod_config`: for a measurable diagonal, the product `∏_{u ∈ x} g(u)` over
-  the points of a configuration is measurable.
 * `TauCeti.poissonConfigLaw_withDensity_eq`: the Poisson law with intensity `ρ · μ` is
   `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`.
 
@@ -54,32 +52,6 @@ open scoped ENNReal NNReal TauCeti.FiniteConfiguration
 namespace TauCeti
 
 variable {S : Type*} [MeasurableSpace S]
-
-/-- For a measurable diagonal and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` over the
-points of a configuration is measurable. -/
-theorem measurable_prod_config [MeasurableEq S] {M : Type*} [CommMonoid M] [MeasurableSpace M]
-    [MeasurableMul₂ M] {g : S → M} (hg : Measurable g) :
-    Measurable fun x : Finset S ↦ ∏ u ∈ x, g u := by
-  classical
-  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have htail : Measurable fun x : Fin (n + 1) → S ↦ ∏ u ∈ toConfig (Fin.tail x), g u :=
-      ih.comp (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply i.succ)
-    have hmem : MeasurableSet {x : Fin (n + 1) → S | x 0 ∈ toConfig (Fin.tail x)} := by
-      simp only [mem_toConfig, Fin.tail]
-      exact measurableSet_setOfPred.2 <| Measurable.exists fun i ↦ measurableSet_setOfPred.1 <|
-        measurableSet_eq_fun (measurable_pi_apply i.succ) (measurable_pi_apply 0)
-    have h (x : Fin (n + 1) → S) : ∏ u ∈ toConfig x, g u =
-        if x 0 ∈ toConfig (Fin.tail x) then ∏ u ∈ toConfig (Fin.tail x), g u
-        else g (x 0) * ∏ u ∈ toConfig (Fin.tail x), g u := by
-      conv_lhs => rw [← Fin.cons_self_tail x, toConfig_cons]
-      split_ifs with hx
-      · rw [insert_eq_of_mem hx]
-      · rw [prod_insert hx]
-    simp_rw [h]
-    exact Measurable.ite hmem htail ((hg.comp (measurable_pi_apply 0)).mul htail)
 
 /-- The density `e^{μ(W) - ∫_W ρ dμ} ∏_{u ∈ x} ρ(u)` of the Poisson law with intensity `ρ · μ`
 against the Poisson law with intensity `μ` on the window `W`. The factor `e^{-∫_W ρ dμ}` is
@@ -149,10 +121,7 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
     simp_rw [restrict_withDensity hWm]
     exact pi_withDensity _ fun _ ↦ hρ'
   -- The normalising constants cancel against the Poisson weights.
-  have hexp : (ENNReal.expNeg (μ W) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (μ W).toReal) = 1 := by
-    lift μ W to ℝ≥0 using hW with r
-    rw [ENNReal.expNeg_coe, ENNReal.ofNNReal_toNNReal, ENNReal.coe_toReal, ← ENNReal.ofReal_mul
-      (Real.exp_nonneg _), ← Real.exp_add, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one]
+  have hexp := ENNReal.ofReal_exp_toReal_mul_expNeg_self hW
   ext s hs
   have hdens := measurable_poissonConfigDensity μ W hρ
   rw [withDensity_apply _ hs, ← lintegral_indicator hs,

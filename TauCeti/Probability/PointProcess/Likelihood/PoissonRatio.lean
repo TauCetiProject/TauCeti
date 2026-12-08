@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Probability.PointProcess.Finite.PoissonDensity
+public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
@@ -71,6 +71,22 @@ theorem poissonLikelihoodRatio_def (μ : Measure S) (W : Set S) (ρ₀ ρ₁ : S
         ∏ u ∈ x, ((ρ₁ u : ℝ≥0∞) / ρ₀ u) :=
   (rfl)
 
+/-- At the empty configuration the likelihood ratio is the normalising constant
+`e^{∫_W (ρ₀ - ρ₁) dμ}`. -/
+@[simp] theorem poissonLikelihoodRatio_empty (μ : Measure S) (W : Set S) (ρ₀ ρ₁ : S → ℝ≥0) :
+    poissonLikelihoodRatio μ W ρ₀ ρ₁ ∅ =
+      ENNReal.ofReal (Real.exp (∫ u in W, ((ρ₀ u : ℝ) - ρ₁ u) ∂μ)) := by
+  simp [poissonLikelihoodRatio_def]
+
+/-- Adding a new point `ξ` to a configuration multiplies the likelihood ratio by
+`ρ₁(ξ) / ρ₀(ξ)`. -/
+theorem poissonLikelihoodRatio_insert [DecidableEq S] (μ : Measure S) (W : Set S)
+    (ρ₀ ρ₁ : S → ℝ≥0) {x : Finset S} {ξ : S} (hξ : ξ ∉ x) :
+    poissonLikelihoodRatio μ W ρ₀ ρ₁ (insert ξ x) =
+      (ρ₁ ξ : ℝ≥0∞) / ρ₀ ξ * poissonLikelihoodRatio μ W ρ₀ ρ₁ x := by
+  simp only [poissonLikelihoodRatio_def, prod_insert hξ]
+  ring
+
 /-- The likelihood ratio of measurable intensity functions is measurable in the configuration,
 for a measurable diagonal. -/
 @[fun_prop] theorem measurable_poissonLikelihoodRatio [MeasurableEq S] (μ : Measure S) (W : Set S)
@@ -124,9 +140,7 @@ theorem poissonConfigLaw_withDensity_eq_withDensity_poissonLikelihoodRatio [Meas
         ENNReal.ofReal (Real.exp (∫ u in W, ((ρ₀ u : ℝ) - ρ₁ u) ∂μ)) := by
     rw [integral_sub (hint hρ₀ hρ₀W).1 (hint hρ₁ hρ₁W).1, (hint hρ₀ hρ₀W).2, (hint hρ₁ hρ₁W).2,
       hμ₀W, hhW]
-    lift ∫⁻ u in W, ρ₁ u ∂μ to ℝ≥0 using hρ₁W with r
-    rw [ENNReal.expNeg_coe, ENNReal.ofNNReal_toNNReal, ENNReal.coe_toReal,
-      ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add, sub_eq_add_neg]
+    exact ENNReal.ofReal_exp_mul_expNeg _ hρ₁W
   -- The points of almost every configuration lie in `W`, where `ρ₀ ≠ 0`.
   have hprod : ∏ u ∈ x, (h u : ℝ≥0∞) = ∏ u ∈ x, ((ρ₁ u : ℝ≥0∞) / ρ₀ u) :=
     prod_congr rfl fun u hu ↦ ENNReal.coe_div (hpos u (hx hu)).ne'
