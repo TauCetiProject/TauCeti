@@ -89,6 +89,13 @@ theorem _root_.NormedSpace.normalize_eq_div_norm {𝕜 : Type*} [NormedField �
     (x : 𝕜) : normalize x = x / algebraMap ℝ 𝕜 ‖x‖ := by
   rw [normalize, Algebra.smul_def, map_inv₀, div_eq_inv_mul]
 
+open Classical in
+/-- Normalization has norm zero at zero and norm one at every nonzero vector. -/
+@[simp]
+theorem _root_.NormedSpace.norm_normalize_eq_ite (x : E) :
+    ‖normalize x‖ = if x = 0 then 0 else 1 := by
+  by_cases hx : x = 0 <;> simp [hx]
+
 /-- Normalizing `y` at most doubles its distance to a unit vector `x`. This includes `y = 0`,
 whose normalization is `0`. -/
 theorem _root_.NormedSpace.dist_normalize_le_two_mul_dist {x : E} (hx : ‖x‖ = 1) (y : E) :

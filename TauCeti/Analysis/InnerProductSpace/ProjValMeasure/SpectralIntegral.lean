@@ -213,23 +213,26 @@ theorem mem_spectralIntegral_domain_iff (P : ProjValMeasure X H) {f : X → ℂ}
     x ∈ (P.spectralIntegral f hf).domain ↔ ∫⁻ t, ‖f t‖ₑ ^ 2 ∂(P.diag x) < ∞ :=
   Iff.rfl
 
-/-- Measurable symbols with equal pointwise norms have the same maximal spectral domain. -/
+/-- Measurable symbols with PVM-almost-everywhere equal norms have the same maximal domain. -/
 theorem spectralIntegral_domain_eq_of_norm_eq (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
-    (hfg : ∀ t, ‖f t‖ = ‖g t‖) :
+    (hfg : (fun t => ‖f t‖) =ᶠ[P.ae] (fun t => ‖g t‖)) :
     (P.spectralIntegral f hf).domain = (P.spectralIntegral g hg).domain := by
   ext x
-  simp only [P.mem_spectralIntegral_domain_iff, ← ofReal_norm, hfg]
+  rw [P.mem_spectralIntegral_domain_iff, P.mem_spectralIntegral_domain_iff]
+  have hmoment : (fun t => ‖f t‖ₑ ^ 2) =ᵐ[P.diag x] (fun t => ‖g t‖ₑ ^ 2) :=
+    (P.ae_diag_of_ae x hfg).mono fun t ht => by simp only [← ofReal_norm, ht]
+  rw [lintegral_congr_ae hmoment]
 
 /-- Taking the modulus preserves the full natural domain of a spectral integral. -/
+@[simp]
 theorem spectralIntegral_norm_domain (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     (P.spectralIntegral (fun x => (‖f x‖ : ℂ))
       (Complex.measurable_ofReal.comp hf.norm)).domain =
       (P.spectralIntegral f hf).domain := by
   apply P.spectralIntegral_domain_eq_of_norm_eq
-  intro x
-  simp [Complex.norm_real]
+  exact Filter.Eventually.of_forall fun x => by simp [Complex.norm_real]
 
 /-- Conjugating the symbol preserves the domain of the unbounded spectral integral. -/
 @[simp]
@@ -237,7 +240,8 @@ theorem spectralIntegral_star_domain (P : ProjValMeasure X H) {f : X → ℂ}
     {hsf : Measurable (star f)} :
     (P.spectralIntegral (star f) hsf).domain =
       (P.spectralIntegral f (star_star f ▸ continuous_star.measurable.comp hsf)).domain := by
-  exact P.spectralIntegral_domain_eq_of_norm_eq hsf _ (fun t => norm_star (f t))
+  exact P.spectralIntegral_domain_eq_of_norm_eq hsf _
+    (Filter.Eventually.of_forall fun t => norm_star (f t))
 
 /-- A vector `x : H` belongs to the domain of `P.spectralIntegral f hf` if and only if `f` belongs
 to `L²(P.diag x)` (`MemLp f 2 (P.diag x)`). -/
@@ -566,6 +570,23 @@ theorem spectralIntegral_apply_of_ae_eq_boundedBorelFunction (P : ProjValMeasure
   refine (P.spectralIntegral_apply_congr_ae hf g.measurable h _).trans ?_
   rw [LinearPMap.congr_fun (P.spectralIntegral_coe_boundedBorelFunction g) _ (by simp)]
   simp
+
+/-- Every original vector belongs to the maximal domain of a bounded Borel symbol. -/
+@[simp]
+theorem mem_spectralIntegral_domain_coe_boundedBorelFunction (P : ProjValMeasure X H)
+    (g : BoundedBorelFunction X) (x : H) :
+    x ∈ (P.spectralIntegral g g.measurable).domain := by
+  rw [P.spectralIntegral_coe_boundedBorelFunction g]
+  simp
+
+/-- The spectral integral of a bounded Borel symbol acts as its bounded integral. -/
+@[simp]
+theorem spectralIntegral_coe_boundedBorelFunction_apply (P : ProjValMeasure X H)
+    (g : BoundedBorelFunction X) (x : H) :
+    P.spectralIntegral g g.measurable
+      ⟨x, P.mem_spectralIntegral_domain_coe_boundedBorelFunction g x⟩ = P.integral g x := by
+  exact P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+    g.measurable (Filter.Eventually.of_forall fun _ => rfl)
 
 /-- If `f` agrees with a bounded Borel symbol `g` `P.diag x`-almost everywhere on a measurable set
 `B`, then `P.spectralIntegral f hf` acts on `P.proj B hB x` as the bounded Borel integral of

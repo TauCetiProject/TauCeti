@@ -37,18 +37,6 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-private theorem bounded_domain (P : ProjValMeasure X H)
-    (g : BoundedBorelFunction X) (x : H) :
-    x ∈ (P.spectralIntegral g g.measurable).domain := by
-  rw [P.spectralIntegral_coe_boundedBorelFunction g]
-  simp
-
-private theorem bounded_apply (P : ProjValMeasure X H)
-    (g : BoundedBorelFunction X) (x : H) :
-    P.spectralIntegral g g.measurable ⟨x, bounded_domain P g x⟩ = P.integral g x := by
-  exact P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-    g.measurable (Filter.Eventually.of_forall fun _ => rfl)
-
 private theorem spectralIntegral_phase_mul_norm (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     P.spectralIntegral
@@ -78,14 +66,14 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
         (Complex.measurable_ofReal.comp hf.norm)).domain ↔
       x ∈ (P.spectralIntegral f hf).domain := by
   let u := BoundedBorelFunction.phase hf
-  have hx := bounded_domain P u x
+  have hx := P.mem_spectralIntegral_domain_coe_boundedBorelFunction u x
   have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
     Complex.measurable_ofReal.comp hf.norm
   have h := P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     (f := fun t => (‖f t‖ : ℂ)) (g := (u : X → ℂ)) hn u.measurable ⟨x, hx⟩
   have hp := spectralIntegral_norm_mul_phase P hf
   rw [hp] at h
-  have hv := bounded_apply P u x
+  have hv := P.spectralIntegral_coe_boundedBorelFunction_apply u x
   simpa only [hv] using h
 
 /-- Bounded phase after modulus recovers the original integral on its full domain. -/
@@ -99,13 +87,13 @@ theorem integral_phase_apply_spectralIntegral_norm_apply (P : ProjValMeasure X H
       P.spectralIntegral f hf
         ⟨x, (P.spectralIntegral_norm_domain hf) ▸ x.property⟩ := by
   let u := BoundedBorelFunction.phase hf
-  have hx := bounded_domain P u
+  have hx := P.mem_spectralIntegral_domain_coe_boundedBorelFunction u
     (P.spectralIntegral (fun t => (‖f t‖ : ℂ))
       (Complex.measurable_ofReal.comp hf.norm) x)
   have h := P.spectralIntegral_apply_spectralIntegral_apply u.measurable
     (Complex.measurable_ofReal.comp hf.norm) x hx
   have hp := spectralIntegral_phase_mul_norm P hf
-  exact (bounded_apply P u _).symm.trans
+  exact (P.spectralIntegral_coe_boundedBorelFunction_apply u _).symm.trans
     (h.trans (LinearPMap.congr_fun hp _ _))
 
 /-- Modulus after bounded phase recovers the original integral on the entire natural domain. -/
@@ -117,8 +105,8 @@ theorem spectralIntegral_norm_apply_integral_phase_apply (P : ProjValMeasure X H
         (P.integral_phase_mem_spectralIntegral_norm_domain_iff hf x).2 x.property⟩ =
       P.spectralIntegral f hf x := by
   let u := BoundedBorelFunction.phase hf
-  have hx := bounded_domain P u (x : H)
-  have hv := bounded_apply P u (x : H)
+  have hx := P.mem_spectralIntegral_domain_coe_boundedBorelFunction u (x : H)
+  have hv := P.spectralIntegral_coe_boundedBorelFunction_apply u (x : H)
   have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
     Complex.measurable_ofReal.comp hf.norm
   have ha : P.spectralIntegral u u.measurable ⟨x, hx⟩ ∈

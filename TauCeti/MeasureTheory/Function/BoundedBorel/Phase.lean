@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
-public import TauCeti.Analysis.Complex.Basic
+public import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 
 /-!
 # Bounded phases of measurable complex functions
@@ -25,14 +25,9 @@ variable {X : Type*} [MeasurableSpace X]
 /-- The bounded phase of a measurable function, with value zero at its zeros. -/
 def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
   ofFunction (fun x => NormedSpace.normalize (f x))
-    (by
-      have heq : (fun x => NormedSpace.normalize (f x)) =
-          (fun x => f x / (‖f x‖ : ℂ)) :=
-        funext fun x => Complex.normalize_eq_div_norm (f x)
-      rw [heq]
-      exact hf.div (Complex.measurable_ofReal.comp hf.norm))
+    (TauCeti.measurable_normalize.comp hf)
     ⟨1, zero_le_one, fun x => by
-      rw [Complex.normalize_eq_div_norm, Complex.norm_div_ofReal_norm]
+      rw [NormedSpace.norm_normalize_eq_ite]
       split <;> norm_num⟩
 
 /-- Coercing the phase constructor gives the original normalization function. -/
@@ -44,13 +39,12 @@ def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
 /-- The phase is the quotient by the modulus, including the zero value at zero. -/
 @[simp] theorem phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     phase hf x = f x / (‖f x‖ : ℂ) := by
-  simpa only [coe_phase] using Complex.normalize_eq_div_norm (f x)
+  simpa only [coe_phase] using NormedSpace.normalize_eq_div_norm (𝕜 := ℂ) (f x)
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
 @[simp↓] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     ‖phase hf x‖ = if f x = 0 then 0 else 1 := by
-  rw [phase_apply]
-  exact Complex.norm_div_ofReal_norm (f x)
+  simpa only [coe_phase] using NormedSpace.norm_normalize_eq_ite (f x)
 
 /-- The supremum norm of the phase is at most one, including on an empty domain. -/
 theorem norm_phase_le_one {f : X → ℂ} (hf : Measurable f) : ‖phase hf‖ ≤ 1 := by
