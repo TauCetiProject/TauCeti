@@ -11,8 +11,10 @@ public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Convex.Majorization
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -145,10 +147,6 @@ private lemma abs_le_one_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q
   rw [← sq_le_one_iff_abs_le_one]
   nlinarith
 
-/-- A noise parameter `|ρ| ≤ 1` keeps `ρ * b` inside the open unit interval. -/
-private lemma abs_mul_lt_one {ρ b : ℝ} (hρ : |ρ| ≤ 1) (hb : |b| < 1) : |ρ * b| < 1 :=
-  (abs_mul ρ b).trans_lt ((mul_le_of_le_one_left (abs_nonneg b) hρ).trans_lt hb)
-
 /-- The coefficients of the two binomial series compare: for exponents `1 ≤ p ≤ q ≤ 2` and
 `0 ≤ r ≤ 1` with `r * (q - 1) ≤ p - 1`, the coefficient `r ^ (k + 1) * (p / q) * (q choose 2k+2)`
 is nonnegative and at most `p choose 2k+2`. -/
@@ -195,7 +193,7 @@ terms. -/
 private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hq : q ≤ 2)
     (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hρ₁ : |ρ| ≤ 1) (hb : |b| < 1) :
     (((1 + ρ * b) ^ q + (1 - ρ * b) ^ q) / 2) ^ (p / q) ≤ ((1 + b) ^ p + (1 - b) ^ p) / 2 := by
-  have hρb := abs_mul_lt_one hρ₁ hb
+  have hρb := abs_mul_lt_of_abs_le_one hρ₁ hb
   set θ := p / q
   have hθ0 : 0 ≤ θ := div_nonneg (by linarith) (by linarith)
   have hθ1 : θ ≤ 1 := (div_le_one (by linarith)).2 hpq
@@ -229,7 +227,7 @@ private lemma twoPointNorm_one_mul_le_of_abs_lt {p q ρ b : ℝ} (hpq : p ≤ q)
     twoPointNorm q 1 (ρ * b) ≤ twoPointNorm p 1 b := by
   have hp := one_le_of_sq_mul_le hq₁.le hρ
   have hρ₁ := abs_le_one_of_sq_mul_le hpq hq₁ hρ
-  have hρb := abs_mul_lt_one hρ₁ hb
+  have hρb := abs_mul_lt_of_abs_le_one hρ₁ hb
   have hp0 : 0 < p := by linarith
   have habs (s x : ℝ) (hx : |x| < 1) :
       ((|1 + x| ^ s + |1 - x| ^ s) / 2) = ((1 + x) ^ s + (1 - x) ^ s) / 2 := by
@@ -265,22 +263,6 @@ private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hpq : p ≤ q) (hq : q �
     refine twoPointNorm_one_mul_le_of_abs_lt hpq hq hq₁ hρ ?_
     rw [abs_mul, abs_of_pos ht.1]
     exact (mul_le_of_le_one_left ht.1.le hb).trans_lt ht.2
-
-/-- For `0 ≤ q`, the function `t ↦ (max t 0) ^ q` is monotone. -/
-private lemma monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ ↦ max t 0 ^ q :=
-  fun _ _ hst ↦ rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) hq
-
-/-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
-function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
-private lemma convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
-    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
-  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
-    ext t
-    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
-  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
-    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
-  · exact convexOn_rpow hq
-  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
 
 /-- For `|a| ≤ |b|` and `|ρ| ≤ 1`, the norm of `a + ρ b x` is at most that of `b + ρ a x`: the
 values `|a| + |ρ b|` and `||a| - |ρ b||` of the first function in absolute value are weakly
