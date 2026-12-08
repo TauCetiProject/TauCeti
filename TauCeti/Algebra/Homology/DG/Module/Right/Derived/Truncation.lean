@@ -79,6 +79,7 @@ def ιTruncLENatTrans (m : ℤ) : truncLEFunctor.{uR, uA, uM} h h𝒜 m ⟶ 𝟭
 variable {h} in
 /-- On a DG module, the derived inclusion is the inclusion of its truncation, through the lifting
 isomorphism. -/
+@[simp]
 theorem ιTruncLENatTrans_app_Q_obj (m : ℤ) (M : DGRightModuleCat.{uR, uA, uM} h) :
     (ιTruncLENatTrans h h𝒜 m).app ((Q h).obj M) =
       (truncLEFunctorFactors h h𝒜 m).hom.app M ≫
