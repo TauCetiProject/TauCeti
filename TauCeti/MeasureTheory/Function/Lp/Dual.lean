@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
+import TauCeti.Analysis.Normed.Module.WeakDual.SeqCompact
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
@@ -379,6 +380,26 @@ theorem integral_dualEquiv_symm_mul (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (
     (f : Lp 𝕜 q μ) : ∫ x, (dualEquiv 𝕜 μ p q hq_top).symm Λ x * f x ∂μ = Λ f := by
   rw [← dualEquiv_apply hq_top, LinearIsometryEquiv.apply_symm_apply]
 
+open NNReal in
+/-- An `Lᵖ` function of `Lᵖ` norm at most `C` represents a functional of norm at most `C`. -/
+private theorem norm_dualEquiv_toLp_le (hq_top : q ≠ ∞) {u : α → ℝ} (hu : MemLp u p μ)
+    {C : ℝ≥0} (huC : eLpNorm u p μ ≤ C) : ‖dualEquiv ℝ μ p q hq_top (hu.toLp u)‖ ≤ C := by
+  rw [LinearIsometryEquiv.norm_map, Lp.norm_toLp]
+  exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by rwa [ENNReal.ofReal_coe_nnreal])
+
+/-- The functional represented by an `Lᵖ` function `u` is integration against `u`. -/
+private theorem dualEquiv_toLp_apply (hq_top : q ≠ ∞) {u : α → ℝ} (hu : MemLp u p μ)
+    (ψ : Lp ℝ q μ) : dualEquiv ℝ μ p q hq_top (hu.toLp u) ψ = ∫ x, u x * ψ x ∂μ := by
+  rw [dualEquiv_apply]
+  exact integral_congr_ae (hu.coeFn_toLp.mono fun x hx => by simp only [hx])
+
+open NNReal in
+/-- The density of a functional of norm at most `C` has `Lᵖ` norm at most `C`. -/
+private theorem eLpNorm_dualEquiv_symm_le (hq_top : q ≠ ∞) {Λ : StrongDual ℝ (Lp ℝ q μ)}
+    {C : ℝ≥0} (hΛ : ‖Λ‖ ≤ C) : eLpNorm ((dualEquiv ℝ μ p q hq_top).symm Λ) p μ ≤ C := by
+  rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal (by simpa using hΛ)
+
 open Filter Topology NNReal in
 /-- Bounded families in `Lᵖ`, `1 < p ≤ ∞`, have weak-* limits along ultrafilters: if
 `‖u i‖_p ≤ C` eventually along an ultrafilter `U`, there is `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
@@ -396,25 +417,19 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
     else 0
   have hΛnorm (i : ι) : ‖Λ i‖ ≤ C := by
     by_cases hi : eLpNorm (u i) p μ ≤ C
-    · simp only [Λ, hi, ↓reduceDIte, LinearIsometryEquiv.norm_map]
-      rw [Lp.norm_toLp]
-      exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by rwa [ENNReal.ofReal_coe_nnreal])
+    · simp only [Λ, hi, ↓reduceDIte]
+      exact norm_dualEquiv_toLp_le hq_top _ hi
     · simp [Λ, hi]
   have hΛ : ∀ᶠ i in (U : Filter ι), ∀ ψ : Lp ℝ q μ, Λ i ψ = ∫ x, u i x * ψ x ∂μ := by
     filter_upwards [hu] with i hi ψ
-    simp only [Λ, hi, ↓reduceDIte, dualEquiv_apply]
-    exact integral_congr_ae ((memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)).coeFn_toLp.mono
-      fun x hx => by simp only [hx])
+    simp only [Λ, hi, ↓reduceDIte]
+    exact dualEquiv_toLp_apply hq_top _ ψ
   -- A weak-* limit, by Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
   obtain ⟨Λ₀, hΛ₀, hUΛ₀⟩ := U.exists_tendsto_toWeakDual Λ (Eventually.of_forall hΛnorm)
-  set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm Λ₀
-  refine ⟨H, ?_, fun ψ => ?_⟩
-  · have h₁ : ‖H‖ ≤ C := by simpa [H] using hΛ₀
-    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal h₁
-  · rw [integral_dualEquiv_symm_mul hq_top]
-    exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
-      (hΛ.mono fun i hi => hi ψ)
+  refine ⟨(dualEquiv ℝ μ p q hq_top).symm Λ₀, eLpNorm_dualEquiv_symm_le hq_top hΛ₀, fun ψ => ?_⟩
+  rw [integral_dualEquiv_symm_mul hq_top]
+  exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
+    (hΛ.mono fun i hi => hi ψ)
 
 open Filter Topology NNReal in
 /-- **Sequential Banach–Alaoglu theorem in `Lᵖ`.** On a separable σ-finite measure space, every
@@ -428,26 +443,16 @@ theorem exists_strictMono_tendsto_integral_mul_of_eLpNorm_le [IsSeparable μ] (h
       Tendsto (fun n => ∫ x, u (φ n) x * ψ x ∂μ) atTop (𝓝 (∫ x, H x * ψ x ∂μ)) := by
   have : Fact (q ≠ ∞) := ⟨hq_top⟩
   have hu' (n : ℕ) : MemLp (u n) p μ := memLp_iff.2 ((hu n).trans_lt ENNReal.coe_lt_top)
-  -- The functionals `ψ ↦ ∫ u n ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
-  let Λ : ℕ → StrongDual ℝ (Lp ℝ q μ) := fun n => dualEquiv ℝ μ p q hq_top ((hu' n).toLp (u n))
-  have hΛ (n : ℕ) : StrongDual.toWeakDual (Λ n) ∈
-      WeakDual.toStrongDual ⁻¹' Metric.closedBall 0 C := by
-    simp only [Set.mem_preimage, mem_closedBall_zero_iff, StrongDual.toStrongDual_toWeakDual, Λ,
-      LinearIsometryEquiv.norm_map, Lp.norm_toLp]
-    exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg
-      (by rw [ENNReal.ofReal_coe_nnreal]; exact hu n)
-  -- Since `Lᵠ` is separable, a subsequence converges weak-*, and its limit is integration
-  -- against some `H ∈ Lᵖ`.
-  obtain ⟨Λ₀, hΛ₀, φ, hφ, hlim⟩ := WeakDual.isSeqCompact_closedBall ℝ (Lp ℝ q μ) 0 C hΛ
-  refine ⟨(dualEquiv ℝ μ p q hq_top).symm (WeakDual.toStrongDual Λ₀), ?_, φ, hφ, fun ψ => ?_⟩
-  · have h₁ : ‖(dualEquiv ℝ μ p q hq_top).symm (WeakDual.toStrongDual Λ₀)‖ ≤ C := by
-      simpa using hΛ₀
-    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal h₁
-  · rw [integral_dualEquiv_symm_mul hq_top]
-    refine (((WeakDual.continuous_eval continuous_id ψ).tendsto Λ₀).comp hlim).congr fun n => ?_
-    simp only [Function.comp_apply, id, Λ, StrongDual.toWeakDual_apply, dualEquiv_apply]
-    exact integral_congr_ae ((hu' (φ n)).coeFn_toLp.mono fun x hx => by simp only [hx])
+  -- The functionals `ψ ↦ ∫ u n ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`. Since `Lᵠ` is
+  -- separable, a subsequence converges weak-*, and its limit is integration against some `H ∈ Lᵖ`.
+  obtain ⟨φ, hφ, W, hW, hlim⟩ := TauCeti.exists_strictMono_tendsto_apply_of_isSeparable
+    (fun n => norm_dualEquiv_toLp_le hq_top (hu' n) (hu n))
+    (TopologicalSpace.isSeparable_univ_iff.2 inferInstance)
+  refine ⟨(dualEquiv ℝ μ p q hq_top).symm W, eLpNorm_dualEquiv_symm_le hq_top hW, φ, hφ,
+    fun ψ => ?_⟩
+  rw [integral_dualEquiv_symm_mul hq_top]
+  simpa only [dualEquiv_toLp_apply] using
+    hlim ψ (Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_univ ψ)))
 
 omit [Fact (1 ≤ q)] [p.HolderConjugate q] in
 open Filter in
