@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Operator.TraceInner
 public import TauCeti.Analysis.InnerProductSpace.Polar.Norm
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
@@ -142,6 +143,13 @@ theorem _root_.LinearMap.trace_adjoint_comp_polarFactor (A : E →ₗ[𝕜] F) :
     LinearMap.trace 𝕜 E (LinearMap.adjoint A ∘ₗ A.polarFactor) = (nuclear 𝕜 E F A : 𝕜) := by
   rw [← RCLike.conj_ofReal, ← A.trace_operatorAbs, ← A.adjoint_polarFactor_comp,
     ← LinearMap.trace_adjoint, LinearMap.adjoint_comp, LinearMap.adjoint_adjoint]
+
+/-- The real trace pairing of the map with its canonical polar factor is the nuclear seminorm:
+`⟪A, U_A⟫ = ‖A‖₁`. -/
+@[simp]
+theorem _root_.LinearMap.traceInner_polarFactor (A : E →ₗ[𝕜] F) :
+    LinearMap.traceInner A A.polarFactor = nuclear 𝕜 E F A := by
+  rw [LinearMap.traceInner_def, A.trace_adjoint_comp_polarFactor, RCLike.ofReal_re]
 
 /-- **Attainment of trace duality for the nuclear seminorm**: every map `B` admits a contraction
 `U` (`‖U‖ ≤ 1`) with `range U ≤ range B`, `range U† ≤ range B†`, and `tr (U† B) = ‖B‖₁`. -/

@@ -97,7 +97,7 @@ theorem spectral_descent_polarFactor (hη : 0 ≤ η) (hL₀ : 0 ≤ L)
     f (W - η • LinearMap.toContinuousLinearMap G.polarFactor) ≤
       f W - η * nuclear ℝ E F G + L / 2 * η ^ 2 := by
   have hκ : 1 * nuclear ℝ E F G ≤ LinearMap.traceInner G G.polarFactor := by
-    simp [LinearMap.traceInner_def]
+    rw [one_mul, G.traceInner_polarFactor]
   simpa using spectral_descent hη hL₀ hG G.opNorm_polarFactor_le_one hκ hf hL
 
 /-- **Steepest descent with step size `‖G‖₁ / L`.** Let `G` be the gradient of `f` at `W` for the
