@@ -26,13 +26,13 @@ grading of the parity of `n + 1`
 Consequently every map between the capped generators that raises the cochain degree `n + 1 - μ` by
 an odd integer vanishes (`TauCeti.Floer.exists_pos_forall_eq_zero_of_odd_momentFunction`). This
 applies to every Laurent kernel of odd degree (`TauCeti.NovikovModule.IsLaurentKernel`) of the
-finite Laurent model: the Floer differential, of degree `1`, and the homotopies of degree `-1` of
-its comparison with the Morse complex are zero, whatever the moduli spaces count.
+finite Laurent model: the Floer differential, of degree `1`, and the homotopy of degree `-1` on the
+Floer complex in its comparison with the Morse complex are zero, whatever the moduli spaces count.
 
 The specialization `t ↦ 1` of a Laurent differential is the cyclic complex
 (`TauCeti.NovikovModule.cyclicComplex`), with one generator for each orbit, graded by the cochain
 degree modulo `2 (n + 2)`. It has zero differential, so its homology has total rank the number of
-orbits, `n + 2`, over every field
+orbits, `n + 2`, over every nontrivial commutative ring
 (`TauCeti.Floer.exists_pos_forall_sum_finrank_homology_cyclicComplex_momentFunction`). This is the
 total Betti number of `CPⁿ⁺¹`, so here the chain-rank bound
 `TauCeti.NovikovModule.sum_finrank_homology_cyclicComplex_le_card` for the number of orbits is an
@@ -166,8 +166,8 @@ the autonomous Hamiltonian `Ham t = ε • momentFunction w`, every function `m`
 orbits of `X` that is nonzero only where it raises the cochain degree `n + 1 - μ` by an odd integer
 `k` vanishes. Every Laurent kernel of degree `k` has this property
 (`TauCeti.NovikovModule.IsLaurentKernel.degree_eq`): so the Floer differential of the finite
-Laurent model, of degree `1`, and the homotopies of degree `-1` of its comparison with the Morse
-complex are zero. -/
+Laurent model, of degree `1`, and the homotopy of degree `-1` on the Floer complex in its
+comparison with the Morse complex are zero. -/
 theorem exists_pos_forall_eq_zero_of_odd_momentFunction (hw : Injective w) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
       ∀ {X : ℝ → (x : ComplexProjectiveSpace (n + 1)) → TangentSpace 𝓘(ℝ, Fin (n + 1) → ℂ) x}
@@ -191,7 +191,7 @@ theorem exists_pos_forall_eq_zero_of_odd_momentFunction (hw : Injective w) :
   have hev := h ε hε hεle hX hXH hHam hHamε
   -- Read modulo `2`, every cochain degree is `0` and `k` is `1`.
   refine gradedMatrix_eq_zero_of_map_eq (D := m) hm (Int.castAddHom (ZMod 2)) ?_ fun p q ↦ ?_
-  · rwa [Int.coe_castAddHom, ne_eq, ZMod.intCast_eq_zero_iff_even, Int.not_even_iff_odd]
+  · simpa [ZMod.intCast_eq_zero_iff_even] using hk
   · simp only [Int.coe_castAddHom, intCast_sub_eq_zero (hev q), intCast_sub_eq_zero (hev p)]
 
 include hc in
@@ -199,9 +199,10 @@ include hc in
 weights `w`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of
 the autonomous Hamiltonian `Ham t = ε • momentFunction w` the following holds. Grade the capped
 orbits of `X` by the cochain degree `d = n + 1 - μ` read modulo `2 (n + 2)`, which recapping
-preserves (`TauCeti.Floer.CappedOrbit.grading_vadd_modEq_projectiveSpace`). Then over every field,
-the cyclic complex of every Laurent differential on the capped orbits has zero differential, and
-its homology has total rank `n + 2`, the number of orbits. -/
+preserves (`TauCeti.Floer.CappedOrbit.grading_vadd_modEq_projectiveSpace`). Then over every
+nontrivial commutative ring, the homology of the cyclic complex of every Laurent differential on
+the capped orbits has total rank `n + 2`, the number of orbits, because all the cochain degrees
+are even and so the differential vanishes. -/
 theorem exists_pos_forall_sum_finrank_homology_cyclicComplex_momentFunction (hw : Injective w) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
       ∀ {X : ℝ → (x : ComplexProjectiveSpace (n + 1)) → TangentSpace 𝓘(ℝ, Fin (n + 1) → ℂ) x}
@@ -214,27 +215,26 @@ theorem exists_pos_forall_sum_finrank_homology_cyclicComplex_momentFunction (hw 
         (hXH : ∀ t, (fubiniStudyForm (n + 1)).IsHamiltonianVectorField (Ham t) (X t))
         (hHam : ∀ t, ContMDiff 𝓘(ℝ, Fin (n + 1) → ℂ) 𝓘(ℝ) 2 (Ham t)),
         (∀ t, Ham t = ε • momentFunction w) →
-        ∀ [Fintype (contractiblePeriodicSolutions X 1)] {𝕜 : Type*} [Field 𝕜]
+        ∀ [Fintype (contractiblePeriodicSolutions X 1)] {R : Type*} [CommRing R] [Nontrivial R]
           {d : CappedOrbit ω c X → ZMod (2 * (n + 2))},
           (∀ p, d p = (((n + 1 : ℤ) -
             CappedOrbit.grading hX isSymplectic_fubiniStudyForm hXH hHam hc p : ℤ) :
               ZMod (2 * (n + 2)))) →
           ∀ (hd : ∀ x (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x),
               d ⟨x, B +ᵥ q⟩ = d ⟨x, q⟩)
-            {δ : CappedOrbit ω c X → CappedOrbit ω c X → 𝕜} (hδ : IsLaurentKernel d d 1 δ)
+            {δ : CappedOrbit ω c X → CappedOrbit ω c X → R} (hδ : IsLaurentKernel d d 1 δ)
             (hδδ : ∀ p q, kernelComp δ δ p q = 0),
-            ∑ a, finrank 𝕜 ((cyclicComplex 𝕜 d hd δ hδ hδδ).homology a) = n + 2 := by
+            ∑ a, finrank R ((cyclicComplex R d hd δ hδ hδδ).homology a) = n + 2 := by
   obtain ⟨ε₁, hε₁, hev⟩ := exists_pos_forall_even_grading_add_momentFunction hc hw
   obtain ⟨ε₂, hε₂, hcard⟩ :=
     exists_pos_forall_encard_contractiblePeriodicSolutions_momentFunction hw
   refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂,
-    fun ε hε hεle X hX Ham hXH hHam hHamε _ 𝕜 _ d hdeg hd δ hδ hδδ ↦ ?_⟩
+    fun ε hε hεle X hX Ham hXH hHam hHamε _ R _ _ d hdeg hd δ hδ hδδ ↦ ?_⟩
   -- Read modulo `2`, every cochain degree is `0`, so the differential vanishes.
   have hχd (p : CappedOrbit ω c X) :
       (ZMod.castHom (dvd_mul_right 2 (n + 2)) (ZMod 2)).toAddMonoidHom (d p) = 0 := by
-    rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, hdeg, ZMod.castHom_apply,
-      ZMod.cast_intCast (dvd_mul_right 2 (n + 2))]
-    exact intCast_sub_eq_zero (hev ε hε (hεle.trans (min_le_left _ _)) hX hXH hHam hHamε p)
+    simpa [hdeg, ZMod.cast_intCast (dvd_mul_right 2 (n + 2))] using
+      intCast_sub_eq_zero (hev ε hε (hεle.trans (min_le_left _ _)) hX hXH hHam hHamε p)
   rw [sum_finrank_homology_cyclicComplex_of_map_eq
     (ZMod.castHom (dvd_mul_right 2 (n + 2)) (ZMod 2)).toAddMonoidHom (by simp)
     fun p q ↦ by rw [hχd, hχd]]
