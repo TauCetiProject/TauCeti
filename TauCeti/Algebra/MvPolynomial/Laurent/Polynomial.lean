@@ -276,27 +276,48 @@ instance isLocalization :
     exact Submonoid.prod_mem _ fun i _ ↦ pow_mem (Submonoid.subset_closure (Set.mem_range_self i)) _
   exists_of_eq h := ⟨1, by simpa using toLaurent_injective h⟩
 
-private theorem regulars_comap_algebraMap :
-    (regulars (LaurentRing R K)).comap (algebraMap (MvPolynomial K R) _) =
-      regulars (MvPolynomial K R) := by
-  have hM : Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)) ≤ regulars _ :=
+/-- The total quotient of the Laurent ring is the localization of the polynomial semiring
+at all its regular elements. -/
+theorem isLocalization_totalQuotient :
+    IsLocalization (regulars (MvPolynomial K R)) (TotalQuotient (LaurentRing R K)) := by
+  have hM : Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)) ≤
+      regulars (MvPolynomial K R) :=
     Submonoid.closure_le.mpr <| Set.range_subset_iff.mpr fun _ ↦
       mem_regulars.mpr MvPolynomial.isRegular_X
-  ext p
-  rw [Submonoid.mem_comap, mem_regulars, mem_regulars,
-    ← IsLocalization.mk'_one
-      (M := Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R))) _ p]
-  exact IsLocalization.isRegular_mk' (fun a ha ↦ mem_regulars.mp (hM ha))
-
-/-- Inverting the variables before passing to the total quotient leaves the same fractions. -/
-noncomputable def totalQuotientEquiv :
-    TotalQuotient (LaurentRing R K) ≃ₐ[R] TotalQuotient (MvPolynomial K R) := by
   have h := IsLocalization.localization_localization_isLocalization_of_has_all_units
     (Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)))
     (regulars (LaurentRing R K)) (TotalQuotient (LaurentRing R K))
     (fun _ hu ↦ mem_regulars.mpr hu.isRegular)
-  rw [regulars_comap_algebraMap] at h
-  exact (IsLocalization.algEquiv (regulars (MvPolynomial K R)) _ _).restrictScalars R
+  rwa [TauCeti.IsLocalization.comap_regulars_algebraMap _ _ hM] at h
+
+/-- Inverting the variables before passing to the total quotient leaves the same fractions. -/
+noncomputable def totalQuotientEquiv :
+    TotalQuotient (LaurentRing R K) ≃ₐ[R] TotalQuotient (MvPolynomial K R) :=
+  haveI := isLocalization_totalQuotient (R := R) (K := K)
+  (IsLocalization.algEquiv (regulars (MvPolynomial K R))
+    (TotalQuotient (LaurentRing R K)) (TotalQuotient (MvPolynomial K R))).restrictScalars R
+
+/-- The total quotient comparison preserves the canonical polynomial embedding. -/
+@[simp]
+theorem totalQuotientEquiv_algebraMap_polynomial (p : MvPolynomial K R) :
+    totalQuotientEquiv (algebraMap (MvPolynomial K R) (TotalQuotient (LaurentRing R K)) p) =
+      algebraMap (MvPolynomial K R) (TotalQuotient (MvPolynomial K R)) p := by
+  have := isLocalization_totalQuotient (R := R) (K := K)
+  exact (IsLocalization.algEquiv (regulars (MvPolynomial K R))
+    (TotalQuotient (LaurentRing R K)) (TotalQuotient (MvPolynomial K R))).commutes p
+
+/-- Along `MvPolynomial.toLaurent`, evaluation at the canonical variable units of the
+polynomial total quotient is the canonical embedding of polynomials. -/
+theorem aeval_polynomialX_comp_toLaurent :
+    (aeval (TotalQuotient.polynomialX (R := R) :
+      K → (TotalQuotient (MvPolynomial K R))ˣ)).comp toLaurent =
+      IsScalarTower.toAlgHom R (MvPolynomial K R) (TotalQuotient (MvPolynomial K R)) := by
+  rw [aeval_comp_toLaurent]
+  have hx : (fun i ↦ (TotalQuotient.polynomialX (R := R) i : TotalQuotient (MvPolynomial K R))) =
+      (IsScalarTower.toAlgHom R (MvPolynomial K R) (TotalQuotient (MvPolynomial K R))) ∘
+        MvPolynomial.X :=
+    funext fun i ↦ TotalQuotient.val_polynomialX i
+  rw [hx, ← MvPolynomial.aeval_unique]
 
 /-- The total quotient comparison sends each Laurent polynomial to its evaluation at the
 canonical variable units of the polynomial total quotient. -/
@@ -304,20 +325,19 @@ canonical variable units of the polynomial total quotient. -/
 theorem totalQuotientEquiv_algebraMap (p : LaurentRing R K) :
     totalQuotientEquiv (algebraMap (LaurentRing R K) (TotalQuotient (LaurentRing R K)) p) =
       aeval (TotalQuotient.polynomialX (R := R)) p := by
-  have h : (totalQuotientEquiv.toRingHom.comp (algebraMap (LaurentRing R K) _)) =
-      (aeval (TotalQuotient.polynomialX (R := R))).toRingHom := by
-    apply IsLocalization.ringHom_ext
+  have h : totalQuotientEquiv.toAlgHom.comp
+        (Algebra.algHom R (LaurentRing R K) (TotalQuotient (LaurentRing R K))) =
+      aeval (TotalQuotient.polynomialX (R := R)) := by
+    apply IsLocalization.algHom_ext
       (Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)))
-    have hpoly : (aeval (TotalQuotient.polynomialX (R := R))).comp toLaurent =
-        IsScalarTower.toAlgHom R (MvPolynomial K R) (TotalQuotient (MvPolynomial K R)) :=
-      MvPolynomial.algHom_ext fun i ↦ by simp [TotalQuotient.val_polynomialX]
-    refine RingHom.ext fun q ↦ ?_
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-      AlgEquiv.coe_toRingEquiv,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-    rw [← IsScalarTower.algebraMap_apply, algebraMap_eq_toLaurent, ← AlgHom.comp_apply, hpoly]
-    simp [totalQuotientEquiv, IsScalarTower.toAlgHom]
-  exact RingHom.congr_fun h p
+    refine AlgHom.ext fun q ↦ ?_
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+    change totalQuotientEquiv (algebraMap (LaurentRing R K) _ (algebraMap (MvPolynomial K R) _ q)) =
+      aeval TotalQuotient.polynomialX (algebraMap (MvPolynomial K R) _ q)
+    rw [← IsScalarTower.algebraMap_apply, totalQuotientEquiv_algebraMap_polynomial,
+      algebraMap_eq_toLaurent, ← AlgHom.comp_apply, aeval_polynomialX_comp_toLaurent]
+    rfl
+  exact AlgHom.congr_fun h p
 
 /-- Evaluation of Laurent polynomials at a family of units is injective exactly when evaluation
 of polynomials at the underlying family of elements is: inverting the variables neither creates

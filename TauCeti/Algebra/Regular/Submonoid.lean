@@ -52,4 +52,21 @@ theorem mem_regulars_iff_ne_zero {M : Type*} [MonoidWithZero M] [IsCancelMulZero
     {a : M} : a ∈ regulars M ↔ a ≠ 0 :=
   isRegular_iff_ne_zero
 
+/-- A multiplicative equivalence maps the regular submonoid onto the regular submonoid. -/
+theorem map_regulars {M N F : Type*} [Monoid M] [Monoid N]
+    [EquivLike F M N] [MulEquivClass F M N] (e : F) :
+    (regulars M).map (e : M →* N) = regulars N := by
+  let e' : M ≃* N := e
+  change Submonoid.map e' (regulars M) = regulars N
+  ext b
+  rw [Submonoid.map_equiv_eq_comap_symm, Submonoid.mem_comap, mem_regulars, mem_regulars]
+  refine ⟨fun h ↦ ⟨fun x y hxy ↦ e'.symm.injective (h.left ?_),
+      fun x y hxy ↦ e'.symm.injective (h.right ?_)⟩,
+    fun h ↦ ⟨fun x y hxy ↦ e'.injective (h.left ?_),
+      fun x y hxy ↦ e'.injective (h.right ?_)⟩⟩
+  · simpa [map_mul] using congrArg e'.symm hxy
+  · simpa [map_mul] using congrArg e'.symm hxy
+  · simpa [map_mul] using congrArg e' hxy
+  · simpa [map_mul] using congrArg e' hxy
+
 end TauCeti

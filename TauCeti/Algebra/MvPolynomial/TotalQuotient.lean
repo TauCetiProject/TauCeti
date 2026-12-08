@@ -65,7 +65,8 @@ theorem polynomialEval_algebraMap (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0
   rw [polynomialEval, liftToSemifield_algebraMap, MvPolynomial.coe_eval₂Hom]
 
 @[simp]
-theorem polynomialEval_coeff (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0) (x : I → Sˣ) (a : R) :
+theorem polynomialEval_algebraMap_C (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0) (x : I → Sˣ)
+    (a : R) :
     polynomialEval f hf x (algebraMap R _ a) = f a := by
   rw [IsScalarTower.algebraMap_apply R (MvPolynomial I R) (TotalQuotient (MvPolynomial I R)),
     MvPolynomial.algebraMap_eq]
@@ -103,10 +104,10 @@ theorem polynomialRename_X (r : I → J) (i : I) :
   rw [polynomialRename, polynomialEval_X]
 
 @[simp]
-theorem polynomialRename_coeff (r : I → J) (a : R) :
+theorem polynomialRename_algebraMap_C (r : I → J) (a : R) :
     polynomialRename r (algebraMap R (TotalQuotient (MvPolynomial I R)) a) =
       algebraMap R (TotalQuotient (MvPolynomial J R)) a := by
-  rw [polynomialRename, polynomialEval_coeff]
+  rw [polynomialRename, polynomialEval_algebraMap_C]
 
 @[simp]
 theorem polynomialRename_algebraMap (r : I → J) (p : MvPolynomial I R) :
@@ -118,8 +119,8 @@ theorem polynomialRename_algebraMap (r : I → J) (p : MvPolynomial I R) :
         (MvPolynomial.rename r).toRingHom :=
     MvPolynomial.ringHom_ext (fun a ↦ by
       simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-        ← MvPolynomial.algebraMap_eq,
-        AlgHom.commutes, ← IsScalarTower.algebraMap_apply, polynomialRename_coeff]) fun i ↦ by
+        ← MvPolynomial.algebraMap_eq, AlgHom.commutes, ← IsScalarTower.algebraMap_apply,
+        polynomialRename_algebraMap_C]) fun i ↦ by
       simp [← val_polynomialX]
   exact RingHom.congr_fun h p
 

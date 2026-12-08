@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.PositiveRational
 public import TauCeti.Algebra.Cluster.CoefficientSystem.Normalized
-public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Basic
 
 /-!
 # Seeds in the positive rational-function semifield
@@ -18,9 +18,10 @@ of the positive rational-function semifield. The formal coefficient monomials re
 multiplicative group of the coefficient semifield, so normalization still uses its own auxiliary
 addition.
 
-In a zero-sum-free ambient semifield the constant-endpoint summand of each exchange is a
-unit. Hence the whole exchange sum is nonzero and is a unit. This applies to every seed
-in the positive ambient semifield, including mutated charts and zero exchange columns.
+Because `PosZero P I` is a zero-sum-free semifield,
+`TauCeti.Seed.isUnit_exchangeElement_of_subsingleton_addUnits` and
+`TauCeti.Seed.existsUnique_isMutation_of_subsingleton_addUnits` apply to every seed in this
+ambient semifield.
 
 ## References
 

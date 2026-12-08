@@ -106,4 +106,17 @@ theorem mk'_eq_div [IsDomain R] (r : R) (s : regulars R) :
 
 end TotalQuotient
 
+namespace IsLocalization
+
+/-- Localizing a commutative semiring at regular elements preserves and reflects regularity. -/
+theorem comap_regulars_algebraMap {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*)
+    [CommSemiring S] [Algebra R S] [IsLocalization M S] (hM : M ≤ regulars R) :
+    (regulars S).comap (algebraMap R S) = regulars R := by
+  ext r
+  rw [Submonoid.mem_comap, mem_regulars, mem_regulars,
+    ← _root_.IsLocalization.mk'_one (M := M) S r]
+  exact _root_.IsLocalization.isRegular_mk' fun a ha ↦ mem_regulars.mp (hM ha)
+
+end IsLocalization
+
 end TauCeti
