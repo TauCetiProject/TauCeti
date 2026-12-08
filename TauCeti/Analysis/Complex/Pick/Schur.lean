@@ -182,9 +182,7 @@ theorem IsSchurFunction.schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
 
 /-- Every iterate of the Schur step of a Schur function is a Schur function. -/
 theorem IsSchurFunction.iterate_schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) (n : ℕ) :
-    IsSchurFunction (TauCeti.schurStep^[n] f) := by
-  induction n generalizing f with
-  | zero => exact hf
-  | succ _ ih => exact ih hf.schurStep
+    IsSchurFunction (TauCeti.schurStep^[n] f) :=
+  Function.Iterate.rec IsSchurFunction hf (fun _ hg ↦ hg.schurStep) n
 
 end TauCeti
