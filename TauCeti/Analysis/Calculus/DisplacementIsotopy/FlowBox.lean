@@ -25,7 +25,7 @@ back through `Ψ` gives the **steered field**
 Its suspension still advances the time coordinate at unit speed. It agrees with `v` outside the open
 slab `τ₀ < τ < τ₁` when `ρ` is constant on each side of it
 (`TauCeti.timeDependentFlowBoxPushforward_displacementIsotopyGenerator_of_notMem_Ioo`). Its integral
-curves are the images `t ↦ (t, φ(τ₀, t) (h_t w))` of the tracks of the isotopy
+curves include the images `t ↦ (t, φ(τ₀, t) (h_t w))` of the tracks of the isotopy
 (`TauCeti.isIntegralCurve_timeDependentFlowBoxPushforward_displacementIsotopyGenerator`), and for a
 cutoff with `ρ τ₀ = 0` and `ρ τ₁ = 1` its transit map from the level `τ₀` to the level `τ₁` is
 `φ(τ₀, τ₁) ∘ h`, where that of `v` is `φ(τ₀, τ₁)`
