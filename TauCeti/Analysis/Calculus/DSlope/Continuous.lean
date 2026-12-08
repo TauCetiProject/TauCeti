@@ -27,9 +27,8 @@ These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs
 * `TauCeti.continuousOn_dslope_prod` — joint continuity of `(c, w) ↦ dslope f c w` on `U ×ˢ U`.
 * `TauCeti.continuousOn_dslope_first_arg` — continuity of `c ↦ dslope f c w₀` on a set `U`, for
   `f` continuous on `U` and differentiable at `w₀` (over any nontrivially normed field).
-* `TauCeti.continuous_dslope_dslope`, `TauCeti.sub_mul_sub_smul_dslope_dslope_of_zero` — a
-  continuous function vanishing at two distinct points where it is differentiable is
-  `(z - a) (z - b)` times the continuous function `dslope (dslope f a) b`.
+* `TauCeti.continuous_dslope_dslope` — continuity of the double divided difference
+  `dslope (dslope f a) b` for `f` continuous and differentiable at the distinct points `a`, `b`.
 * `TauCeti.dslope_dslope_dslope_zero_apply` — closed form of the third divided difference at `0`
   in terms of the limit of the second one, with no continuity hypothesis.
 * `TauCeti.deriv_dslope_bounded_on_compact` — for holomorphic `f`, a uniform bound on
@@ -74,15 +73,6 @@ theorem continuous_dslope_dslope {a b : 𝕜} (hf : Continuous f) (ha : Differen
   rcases eq_or_ne z b with rfl | hz
   · exact continuousAt_dslope_same.2 ((differentiableAt_dslope_of_ne hab.symm).2 hb)
   · exact (continuousAt_dslope_of_ne hz).2 h₁.continuousAt
-
-/-- **Factoring out two zeros.** A function vanishing at two distinct points `a` and `b` is
-`(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`, which is continuous
-when `f` is continuous and differentiable at `a` and `b` (`TauCeti.continuous_dslope_dslope`). -/
-theorem sub_mul_sub_smul_dslope_dslope_of_zero {a b : 𝕜} (ha : f a = 0) (hb : f b = 0) (hab : a ≠ b)
-    (z : 𝕜) : ((z - a) * (z - b)) • dslope (dslope f a) b z = f z := by
-  have h₁ : dslope f a b = 0 := by
-    rw [dslope_of_ne f hab.symm, slope_def_module, ha, hb, sub_zero, smul_zero]
-  rw [mul_smul, sub_smul_dslope_of_zero h₁, sub_smul_dslope_of_zero ha]
 
 /-- Closed form of the third divided difference at `0`: if
 `(q w - q 0 - M * w) / w ^ 2` tends to `C` as `w` tends to `0`, then the third divided difference of

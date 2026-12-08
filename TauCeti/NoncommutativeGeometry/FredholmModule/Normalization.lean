@@ -214,9 +214,7 @@ theorem sineReplacement_eq_perturb :
     M.sineReplacement = M.perturb (M.sineReplacement.operator - M.operator)
       (M.sineReplacement.isSelfAdjoint_operator.sub M.isSelfAdjoint_operator)
       M.isCompactOperator_sineReplacement_operator_sub_operator_mul := by
-  ext1
-  · rw [sineReplacement_rep, perturb_rep]
-  · rw [perturb_operator, add_sub_cancel]
+  ext1 <;> simp
 
 /-- If `F² = 1`, the sine replacement does nothing: the spectrum of `F` lies in `{-1, 1}`, where
 `sin (π x / 2) = x`. -/
@@ -346,29 +344,41 @@ private theorem negZero_operator : M.negZero.operator = -M.operator :=
 
 /-- The doubling of `M` minus the direct sum `M ⊕ (H, 0, -F)` is the off-diagonal block operator
 `[[0, √(1 - F²)], [√(1 - F²), 0]]`, which is compact after multiplication by `π(a) ⊕ 0`. -/
-private theorem isCompactOperator_prod_negZero_operator_sub_doublingOperator_mul (a : A) :
-    IsCompactOperator ⇑(((M.prod M.negZero).operator - doublingOperator M.operator) *
-      (M.rep a).withLpProdMap 2 (0 : H →L[ℂ] H)) := by
-  have h : ((M.prod M.negZero).operator - doublingOperator M.operator) *
-      (M.rep a).withLpProdMap 2 (0 : H →L[ℂ] H) =
-        WithLp.blockL2 0 0 (-(CFC.sqrt (1 - M.operator * M.operator) * M.rep a)) 0 := by
-    rw [prod_operator, negZero_operator, doublingOperator_def]
-    simp only [← WithLp.blockL2_zero_zero, WithLp.blockL2_sub_blockL2,
+private theorem isCompactOperator_doublingOperator_sub_prod_negZero_operator_mul (a : A) :
+    IsCompactOperator ⇑((doublingOperator M.operator - (M.prod M.negZero).operator) *
+      (M.prod M.negZero).rep a) := by
+  have h : (doublingOperator M.operator - (M.prod M.negZero).operator) * (M.prod M.negZero).rep a =
+      WithLp.blockL2 0 0 (CFC.sqrt (1 - M.operator * M.operator) * M.rep a) 0 := by
+    simp only [prod_operator, prod_rep_apply, negZero_operator, negZero_rep_apply,
+      doublingOperator_def, ← WithLp.blockL2_zero_zero, WithLp.blockL2_sub_blockL2,
       WithLp.blockL2_mul_blockL2]
     simp [← mul_def]
   rw [h]
   exact WithLp.isCompactOperator_blockL2 isCompactOperator_zero isCompactOperator_zero
-    (M.isCompactOperator_sqrt_mul_rep a).neg isCompactOperator_zero
+    (M.isCompactOperator_sqrt_mul_rep a) isCompactOperator_zero
+
+/-- **The doubling as a perturbation.** The doubling of `M` is the relatively compact perturbation
+(`FredholmModule.perturb`) of the direct sum `M ⊕ (H, 0, -F)` by the off-diagonal blocks
+`[[0, √(1 - F²)], [√(1 - F²), 0]]` of its operator. -/
+private theorem double_eq_perturb (hF₁ : ‖M.operator‖ ≤ 1) :
+    M.double hF₁ = (M.prod M.negZero).perturb
+      (doublingOperator M.operator - (M.prod M.negZero).operator)
+      ((isSelfAdjoint_doublingOperator M.isSelfAdjoint_operator).sub
+        (M.prod M.negZero).isSelfAdjoint_operator)
+      M.isCompactOperator_doublingOperator_sub_prod_negZero_operator_mul := by
+  ext1
+  · ext1 a
+    simp [negZero_rep_apply]
+  · simp
 
 /-- If `F² = 1`, the off-diagonal blocks `√(1 - F²)` of the doubling vanish, and the doubling of
 `M` is the direct sum `M ⊕ (H, 0, -F)`. -/
 private theorem double_eq_prod_negZero (hF : M.operator * M.operator = 1)
     (hF₁ : ‖M.operator‖ ≤ 1) : M.double hF₁ = M.prod M.negZero := by
-  ext1
-  · ext1 a
-    rw [double_rep_apply, prod_rep_apply, negZero_rep_apply]
-  · rw [double_operator, prod_operator, negZero_operator, doublingOperator_def, hF, sub_self,
-      CFC.sqrt_zero, WithLp.blockL2_zero_zero]
+  have hK : doublingOperator M.operator - (M.prod M.negZero).operator = 0 := by
+    simp [negZero_operator, doublingOperator_def, hF, ← WithLp.blockL2_zero_zero]
+  rw [M.double_eq_perturb hF₁]
+  ext1 <;> simp only [perturb_rep, perturb_operator, hK, add_zero]
 
 /-- **The normalization** of a Fredholm module: the doubling of its sine replacement, a Fredholm
 module on `H ⊕ H` with representation `π ⊕ 0` whose operator squares to `1`
@@ -476,13 +486,9 @@ theorem normalize_grading :
     M.normalize.grading = M.grading.withLpProdMap 2 (-M.grading) :=
   (rfl)
 
-/-- The operator of the sine replacement is a contraction. -/
-theorem norm_sineReplacement_operator_le_one : ‖M.sineReplacement.operator‖ ≤ 1 := by
-  rw [sineReplacement_toFredholmModule]
-  exact M.toFredholmModule.norm_sineReplacement_operator_le_one
-
 theorem normalize_def :
-    M.normalize = M.sineReplacement.double M.norm_sineReplacement_operator_le_one :=
+    M.normalize = M.sineReplacement.double
+      (by simpa using M.toFredholmModule.norm_sineReplacement_operator_le_one) :=
   (rfl)
 
 /-! ### The even index pairing of the normalized module -/
@@ -503,12 +509,7 @@ theorem sineReplacement_eq_perturb :
       (M.toFredholmModule.sineReplacement.isSelfAdjoint_operator.sub M.isSelfAdjoint_operator)
       M.isCompactOperator_sineReplacement_operator_sub_operator_mul
       M.grading_mul_sineReplacement_operator_sub_operator := by
-  ext1
-  · rw [sineReplacement_toFredholmModule, perturb_toFredholmModule,
-      FredholmModule.sineReplacement_rep, FredholmModule.perturb_rep]
-  · rw [sineReplacement_toFredholmModule, perturb_toFredholmModule,
-      FredholmModule.perturb_operator, add_sub_cancel]
-  · rw [sineReplacement_grading, perturb_grading]
+  ext1 <;> simp
 
 /-- **The sine replacement preserves the even index pairing** with every idempotent. -/
 theorem indexPairing_sineReplacement {e : A} (he : IsIdempotentElem e) :
@@ -534,39 +535,52 @@ private theorem negZero_toFredholmModule :
 private theorem negZero_grading : M.negZero.grading = -M.grading :=
   (rfl)
 
+/-- The grading `γ ⊕ -γ` of the doubling anticommutes with its off-diagonal blocks, since it
+anticommutes with the operators of both the doubling and `M ⊕ (H, 0, -F, -γ)`. -/
+private theorem grading_mul_doublingOperator_sub_prod_negZero_operator (hF₁ : ‖M.operator‖ ≤ 1) :
+    (M.prod M.negZero).grading * (doublingOperator M.operator - (M.prod M.negZero).operator) =
+      -((doublingOperator M.operator - (M.prod M.negZero).operator) *
+        (M.prod M.negZero).grading) := by
+  have h := (M.double hF₁).grading_mul_operator
+  have hγ : (M.double hF₁).grading = (M.prod M.negZero).grading := by simp [negZero_grading]
+  rw [hγ, double_toFredholmModule, FredholmModule.double_operator] at h
+  rw [mul_sub, sub_mul, h, (M.prod M.negZero).grading_mul_operator]
+  abel
+
+/-- The off-diagonal blocks of the doubling are compact after multiplication by `π(a) ⊕ 0`, even
+version. -/
+private theorem isCompactOperator_doublingOperator_sub_prod_negZero_operator_mul (a : A) :
+    IsCompactOperator ⇑((doublingOperator M.operator - (M.prod M.negZero).operator) *
+      (M.prod M.negZero).rep a) := by
+  rw [prod_toFredholmModule, negZero_toFredholmModule]
+  exact M.toFredholmModule.isCompactOperator_doublingOperator_sub_prod_negZero_operator_mul a
+
+/-- **The doubling as a perturbation**, even version: the doubling of `M` is the relatively
+compact perturbation (`EvenFredholmModule.perturb`) of `M ⊕ (H, 0, -F, -γ)` by the off-diagonal
+blocks of its operator. -/
+private theorem double_eq_perturb (hF₁ : ‖M.operator‖ ≤ 1) :
+    M.double hF₁ = (M.prod M.negZero).perturb
+      (doublingOperator M.operator - (M.prod M.negZero).operator)
+      ((isSelfAdjoint_doublingOperator M.isSelfAdjoint_operator).sub
+        (M.prod M.negZero).isSelfAdjoint_operator)
+      M.isCompactOperator_doublingOperator_sub_prod_negZero_operator_mul
+      (M.grading_mul_doublingOperator_sub_prod_negZero_operator hF₁) := by
+  ext1 <;>
+    simp [negZero_toFredholmModule, negZero_grading, M.toFredholmModule.double_eq_perturb hF₁]
+
 /-- **The doubling preserves the even index pairing.** For an even Fredholm module whose operator
 is a contraction, the index pairing of the doubled module with an idempotent is that of the
 module. -/
 theorem indexPairing_double (hF₁ : ‖M.operator‖ ≤ 1) {e : A} (he : IsIdempotentElem e) :
     (M.double hF₁).indexPairing e = M.indexPairing e := by
-  -- The doubling is the relatively compact perturbation of `M ⊕ (H, 0, -F, -γ)` by the
-  -- off-diagonal blocks of its operator, and the degenerate summand pairs to zero.
-  have hγ : (M.double hF₁).grading = (M.prod M.negZero).grading := by
-    rw [double_grading, prod_grading, negZero_grading]
-  have hK := (M.prod M.negZero).isSelfAdjoint_operator.sub (M.double hF₁).isSelfAdjoint_operator
-  have hKc (a : A) : IsCompactOperator
-      ⇑(((M.prod M.negZero).operator - (M.double hF₁).operator) * (M.double hF₁).rep a) := by
-    rw [prod_toFredholmModule, negZero_toFredholmModule, double_toFredholmModule,
-      FredholmModule.double_operator, FredholmModule.double_rep_apply]
-    exact M.toFredholmModule.isCompactOperator_prod_negZero_operator_sub_doublingOperator_mul a
-  have hγK : (M.double hF₁).grading * ((M.prod M.negZero).operator - (M.double hF₁).operator) =
-      -(((M.prod M.negZero).operator - (M.double hF₁).operator) * (M.double hF₁).grading) := by
-    rw [mul_sub, sub_mul, (M.double hF₁).grading_mul_operator, hγ,
-      (M.prod M.negZero).grading_mul_operator]
-    abel
-  have hN : (M.double hF₁).perturb _ hK hKc hγK = M.prod M.negZero := by
-    ext1
-    · ext1 a
-      rw [perturb_toFredholmModule, FredholmModule.perturb_rep, double_toFredholmModule,
-        FredholmModule.double_rep_apply, prod_toFredholmModule, FredholmModule.prod_rep_apply,
-        negZero_toFredholmModule, FredholmModule.negZero_rep_apply]
-    · rw [perturb_toFredholmModule, FredholmModule.perturb_operator, add_sub_cancel]
-    · rw [perturb_grading, hγ]
+  -- The doubling is a relatively compact perturbation of `M ⊕ (H, 0, -F, -γ)`, and the
+  -- degenerate summand pairs to zero.
   have h₀ : M.negZero.indexPairing e = 0 := by
     refine M.negZero.indexPairing_eq_zero_of_commute he ?_ ?_ <;>
       rw [negZero_toFredholmModule, FredholmModule.negZero_rep_apply]
     exacts [Commute.zero_right _, mul_zero _]
-  rw [← indexPairing_perturb _ _ hK hKc hγK he, hN, indexPairing_prod _ _ he, h₀, add_zero]
+  rw [M.double_eq_perturb hF₁, indexPairing_perturb _ _ _ _ _ he, indexPairing_prod _ _ he, h₀,
+    add_zero]
 
 /-- **Normalization preserves the even index pairing.** The index pairing of the normalized
 module `M.normalize`, on `H ⊕ H` with `F² = 1`, with an idempotent `e` is the index of the
