@@ -64,6 +64,7 @@ theorem card_ker_nsmul_two : Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker 
   have hset : ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point) =
       insert 0 (Set.range pt) := by
     ext P
+    simp only [SetLike.mem_coe, AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply]
     constructor
     · intro hP
       induction P with
@@ -77,7 +78,7 @@ theorem card_ker_nsmul_two : Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker 
         exact Set.mem_insert_of_mem _ ⟨⟨x, hx⟩, rfl⟩
     · intro hP
       rcases Set.mem_insert_iff.mp hP with rfl | ⟨x, rfl⟩
-      · exact zero_mem _
+      · exact smul_zero 2
       · exact (Point.two_nsmul_some_eq_zero_iff h2F _).mpr rfl
   calc Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker
       = ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point).ncard := Nat.card_coe_set_eq _
