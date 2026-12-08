@@ -62,6 +62,8 @@ complex conjugation, which carries its values on pure tensors and its Gram matri
 * `LinearMap.BilinForm.IsSymm.sesqComplexification`: `h` is Hermitian when `B` is symmetric.
 * `LinearMap.BilinForm.sesqComplexification_one_tmul_add_I_tmul_self`: for symmetric `B`,
   `h (a + i b, a + i b) = B (a, a) + B (b, b)`.
+* `LinearMap.BilinForm.baseChange_one_tmul_add_I_tmul_self`: for symmetric `B`,
+  `B_ℂ (a + i b, a + i b) = B (a, a) - B (b, b) + 2 i B (a, b)`.
 * `QuadraticForm.polar_baseChange_tmulConj_eq_two_mul_sesqComplexification`: for symmetric `B` and
   `Q v = B v v`, `polar (Q.baseChange ℂ) (conj x) y = 2 * B.sesqComplexification x y`.
 * `LinearMap.BilinForm.IsPosSemidef.sesqComplexification` and
@@ -240,6 +242,17 @@ theorem sesqComplexification_one_tmul_add_I_tmul_self (hB : B.IsSymm) (a b : V) 
   simp only [map_add, LinearMap.add_apply, sesqComplexification_tmul_tmul, map_one,
     Complex.conj_I, hba, Complex.ofReal_add]
   linear_combination (-(B b b : ℂ)) * Complex.I_mul_I
+
+/-- **The diagonal of the bilinear complexification of a symmetric form**: writing a vector of the
+complexification as `a + i b` with `a`, `b` real,
+`B_ℂ (a + i b, a + i b) = B (a, a) - B (b, b) + 2 i B (a, b)`. -/
+theorem baseChange_one_tmul_add_I_tmul_self (hB : B.IsSymm) (a b : V) :
+    B.baseChange ℂ ((1 : ℂ) ⊗ₜ a + Complex.I ⊗ₜ b) ((1 : ℂ) ⊗ₜ a + Complex.I ⊗ₜ b) =
+      ((B a a - B b b : ℝ) : ℂ) + ((2 * B a b : ℝ) : ℂ) * Complex.I := by
+  have hba : B b a = B a b := hB.eq b a
+  simp only [map_add, LinearMap.add_apply, baseChange_tmul, hba, Complex.real_smul]
+  push_cast
+  linear_combination (B b b : ℂ) * Complex.I_mul_I
 
 /-- **The polar form of a complexified quadratic form against complex conjugation**: for a
 symmetric real bilinear form `B` and a quadratic form `Q` with `Q v = B v v`,
