@@ -134,8 +134,8 @@ theorem maternCorrelation_add_one {ν : ℝ} (hν₀ : ν ≠ 0) (hν₁ : ν �
   have hexp_add : 1 - (ν + 1) = (1 - ν) - 1 := by ring
   have hexp_sub : 1 - (ν - 1) = (1 - ν) + 1 := by ring
   rw [hK, Real.Gamma_add_one hν₀, hΓ]
-  simp only [hexp_add, hexp_sub, Real.rpow_add two_pos, Real.rpow_sub two_pos,
-    Real.rpow_add hx, Real.rpow_sub hx, Real.rpow_one]
+  simp only [hexp_add, hexp_sub, Real.rpow_add_one two_ne_zero, Real.rpow_sub_one two_ne_zero,
+    Real.rpow_add_one hx.ne', Real.rpow_sub_one hx.ne']
   rcases eq_or_ne (Real.Gamma (ν - 1)) 0 with hg | hg
   · simp only [hg, mul_zero, div_zero, zero_mul, add_zero]
   have hν₁' : ν - 1 ≠ 0 := sub_ne_zero.2 hν₁
@@ -179,7 +179,7 @@ theorem maternCorrelation_threeHalves {θ : ℝ} (hθ : 0 < θ) {t : ℝ} (ht : 
   have horder : (3 / 2 : ℝ) = 1 / 2 + 1 := by norm_num
   rw [← h, Real.Gamma_three_halves, Real.Gamma_one_half_eq, hexp]
   rw [horder]
-  simp only [Real.rpow_sub two_pos, Real.rpow_add hx, Real.rpow_one]
+  simp only [Real.rpow_sub_one two_ne_zero, Real.rpow_add_one hx.ne']
   field_simp
   ring
 
