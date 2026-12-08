@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Strip.Glued.Index
+public import TauCeti.Analysis.Sobolev.Strip.Glued.GluingMap
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Fredholm.Criteria
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Analysis.Sobolev.Strip.Glued.Index
+import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -39,7 +42,9 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   interval `[0, 1]`.
 * **Convergence of the coefficients.** Along a map converging to `x` in `C¹` at an end, the
   coefficients converge uniformly to those `J_t(x t)` and `-J_t(x t) dX_{H_t}(x t)` of the
-  stationary cylinder over `x` (`TauCeti.SymplecticForm.tendstoUniformly_floerLinearizationCoeff`).
+  stationary cylinder over `x` (`TauCeti.SymplecticForm.tendstoUniformly_floerLinearizationCoeff`),
+  so the coefficient field on jets converges uniformly to that of the stationary cylinder operator
+  (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`).
 * **The uniform estimate.** These are the closeness hypotheses of the splicing estimate
   `TauCeti.SymplecticForm.setIntegral_sobolev_le_mul_setIntegral_floerLinearization_of_splice`,
   on the half-cylinders `s ≤ T` and `s ≥ -T` for the neck length `T = R / 2`, which grows with
@@ -279,6 +284,36 @@ theorem tendstoUniformly_floerLinearizationCoeff (ω : SymplecticForm V)
   · rw [dist_comm, dist_eq_norm]
     exact (hs t).2
 
+/-- **The coefficient field along a map converging to an orbit.** For a `C¹` loop `J_t` of
+almost complex structures and a `C²` Hamiltonian `H_t`, both of period one, if `u(s, ·)` converges
+in `C¹` to an orbit `x` of `X_{H_t}` along `l`, uniformly in `t`, then the coefficient field on jets
+of the linearized operator along `u` of the datum `H_t dt` converges uniformly to that of the
+stationary cylinder operator `∂s + J_t(x) (∂t - dX_{H_t}(x))`. -/
+theorem tendstoUniformly_floerJetCoeff_stationaryJetCoeff (ω : SymplecticForm V)
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJqp : Periodic Jq 1) (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
+    (hx : Continuous x) (hxp : Periodic x 1) {l : Filter ℝ}
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x l)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l) :
+    TendstoUniformly
+      (fun s t ↦ ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ H p.2) u (s, t))
+      (fun t ↦ stationaryJetCoeff (fun t ↦ Jq t (x t))
+        (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t)) l := by
+  obtain ⟨h₁, h₂⟩ := ω.tendstoUniformly_floerLinearizationCoeff
+    (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) hJq hH
+    (fun t ↦ funext fun y ↦ by simp only [hJqp t]) hHp hx hxp hux hdux
+  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+  filter_upwards [Metric.tendstoUniformly_iff.1 h₁ (ε / 2) (half_pos hε),
+    Metric.tendstoUniformly_iff.1 h₂ (ε / 2) (half_pos hε)] with s hs₁ hs₂ t
+  have e₁ := hs₁ t
+  have e₂ := hs₂ t
+  rw [dist_comm, dist_eq_norm] at e₁ e₂ ⊢
+  rw [floerJetCoeff_def, stationaryJetCoeff_eq_firstOrderJetCoeff]
+  exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans_lt (by linarith)
+
 omit [FiniteDimensional ℝ V] in
 /-- **The jet of the pre-glued map on the neck.** If the map `u` is within `δ` of the loop `x` at
 `(s + R, t)`, and `v` at `(s - R, t)`, both in value and in derivative measured against the
@@ -509,7 +544,7 @@ private theorem floerJetCoeff_comp_add_eq (ω : SymplecticForm V) (J : ℝ → V
 
 /-- For the datum `K = H_t dt`, the coefficient field along the translate `w(· - R, ·)` at `(s, t)`
 is that along `w` at `(s - R, t)`. -/
-private theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
     (H : ℝ → V → ℝ) (w : ℝ × ℝ → V) (R s t : ℝ) :
     ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ w (p - (R, 0)))
         (s, t) =
@@ -865,7 +900,7 @@ theorem eventually_surjective_floerSobolevOperator_preglue (ω : SymplecticForm 
         (preglue x u v R)) := by
   filter_upwards [ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx
     hxp hu hv hux hdux hvx hdvx hQu hQv] with R ⟨Q, hQ, _⟩
-  exact fun f ↦ ⟨Q f, by simpa using DFunLike.congr_fun hQ f⟩
+  exact surjective_of_comp_eq_id hQ
 
 /-- **The index along the pre-glued map is additive.** Let `J` be a `C¹` family of endomorphisms and
 `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of `X_{H_t}` of period
@@ -958,9 +993,9 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglu
               v).ker := by
   -- A right inverse makes each piece onto, hence Fredholm of index the dimension of its kernel.
   have hsu : Surjective (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) u) := fun f ↦ ⟨Qu f, by simpa using DFunLike.congr_fun hQu f⟩
+      (fun p ↦ H p.2) u) := surjective_of_comp_eq_id hQu
   have hsv : Surjective (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) v) := fun f ↦ ⟨Qv f, by simpa using DFunLike.congr_fun hQv f⟩
+      (fun p ↦ H p.2) v) := surjective_of_comp_eq_id hQv
   filter_upwards [ω.eventually_isFredholm_and_index_floerSobolevOperator_preglue hq hJ hH hJp hHp
     hx hxp hu hv hux hdux hvx hdvx hMu hMv (IsFredholm.of_surjective hsu)
     (IsFredholm.of_surjective hsv),

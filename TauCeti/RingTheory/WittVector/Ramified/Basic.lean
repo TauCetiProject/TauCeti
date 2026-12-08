@@ -247,8 +247,8 @@ private theorem ramifiedGhost_aeval (n : ℕ) (Φ : MvPolynomial ι O) (x : ι �
 /-- Compatibility with polynomial evaluation gives an algebra homomorphism.
 Inlining keeps the resulting function computable when `g` is, even though the Witt operations
 in its proof are noncomputable. -/
-@[macro_inline]
-private def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
+@[expose, macro_inline]
+def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
     (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
       g (aeval x Φ) = aeval (fun i ↦ g (x i)) Φ) : W A →ₐ[O] B where
   toFun := g
@@ -267,6 +267,13 @@ private def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
   commutes' a := by
     simpa only [aeval_C] using
       hg (C a : MvPolynomial Empty O) (Empty.elim : Empty → W A)
+
+@[simp]
+theorem algHomOfAeval_apply {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
+    (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
+      g (aeval x Φ) = aeval (fun i ↦ g (x i)) Φ) (x : W A) :
+    algHomOfAeval g hg x = g x :=
+  (rfl)
 
 /-- The `n`-th ramified ghost component as an algebra homomorphism. -/
 noncomputable def ghostComponent (n : ℕ) : W A →ₐ[O] A :=

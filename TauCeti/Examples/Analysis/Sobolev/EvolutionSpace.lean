@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.SmulConst
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 
 /-!

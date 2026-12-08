@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Tangent images on open submanifolds
@@ -35,6 +36,9 @@ differential of the inclusion of an open subset leaves it unchanged
 A map read in the coordinate of a chart of the maximal atlas, `x ↦ g (e x)`, is differentiable on
 every open subset of the chart's source where `g` is differentiable at the chart image
 (`TauCeti.Manifold.mdifferentiable_restrict_comp_chart`).
+
+The inverse of a preferred extended chart of an open subset has the derivative of the inverse of
+the ambient preferred extended chart (`TopologicalSpace.Opens.mfderivWithin_extChartAt_symm`).
 -/
 
 public section
@@ -204,3 +208,35 @@ theorem mdifferentiable_restrict_comp_chart {e : OpenPartialHomeomorph N H'}
     ((hg x x.property).comp (x : N) (mdifferentiableAt_of_mem_maximalAtlas he (hW x.property)))
 
 end TauCeti.Manifold
+
+namespace TopologicalSpace.Opens
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-- The inverse of the preferred extended chart of an open subset `U` at `x` has the same derivative
+as the inverse of the preferred extended chart of `M` at `x`, at every point of its target. Both
+are maps from the model space to the common tangent space. -/
+theorem mfderivWithin_extChartAt_symm [IsManifold I 1 M] (U : Opens M) (x : U) {z : E}
+    (hz : z ∈ (extChartAt I x).target) :
+    mfderivWithin 𝓘(𝕜, E) I (extChartAt I x).symm (Set.range I) z =
+      mfderivWithin 𝓘(𝕜, E) I (extChartAt I (x : M)).symm (Set.range I) z := by
+  have hzM := U.extChartAt_target_subset x hz
+  rw [(mdifferentiableWithinAt_extChartAt_symm hz).mfderivWithin_abuse,
+    (mdifferentiableWithinAt_extChartAt_symm hzM).mfderivWithin_abuse]
+  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe,
+    Set.preimage_id_eq, id_eq, modelWithCornersSelf_coe, Set.range_id, Set.inter_univ]
+  -- Read in charts, both inverse charts are the identity near `z`, since the inverse chart of `U`
+  -- followed by the inclusion is the inverse chart of `M` on the target of the chart of `U`.
+  refine Filter.EventuallyEq.fderivWithin_eq ?_ ?_
+  · filter_upwards [extChartAt_target_mem_nhdsWithin_of_mem hz] with w hw
+    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
+      PartialEquiv.refl_coe, Function.comp_apply, id_eq, U.extChartAt_apply,
+      U.coe_extChartAt_symm_apply x hw, U.coe_extChartAt_symm_apply x hz]
+  · simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
+      PartialEquiv.refl_coe, Function.comp_apply, id_eq, U.extChartAt_apply,
+      U.coe_extChartAt_symm_apply x hz]
+
+end TopologicalSpace.Opens

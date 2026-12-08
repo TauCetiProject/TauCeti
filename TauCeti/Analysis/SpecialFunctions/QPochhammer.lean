@@ -116,6 +116,8 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   `1 / (z; q)_∞ = ∑_{k ≥ 0} zᵏ / (q; q)_k` for `‖z‖ < 1`, the latter absolutely convergent
   (`TauCeti.summable_norm_pow_div_qPochhammer`). Both follow from the q-difference equation
   `F(z) = (1 - z) F(z q)` of `F = (z; q)_∞`, iterated towards `z = 0`.
+* `TauCeti.summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer`:
+  the Euler expansion of the infinite product is absolutely summable for every `z` when `‖q‖ < 1`.
 * `TauCeti.hasProdLocallyUniformlyOn_one_sub_pow_mul`: for `q` and `w` continuous on an open set
   `U` with `‖q‖ < 1` there, `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`.
 * `TauCeti.differentiableOn_tprod_one_sub_pow_mul`: for `q` and `w` holomorphic on such a `U`,
@@ -664,7 +666,8 @@ private theorem euler_term_succ {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) (k : �
 
 omit [CompleteSpace 𝕜] in
 /-- The terms of Euler's expansion of `(z; q)_∞` are absolutely summable for `‖q‖ < 1`. -/
-private theorem summable_norm_euler_term {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
+theorem summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer {q : 𝕜}
+    (hq : ‖q‖ < 1) (z : 𝕜) :
     Summable fun k : ℕ ↦ ‖(-1) ^ k * q ^ k.choose 2 * z ^ k / qPochhammer q q k‖ := by
   have hq₁ : 0 < 1 - ‖q‖ := by linarith
   have ht : Tendsto (fun k : ℕ ↦ ‖z‖ / (1 - ‖q‖) * ‖q‖ ^ k) atTop (𝓝 0) := by
@@ -687,7 +690,8 @@ equation `F(z) = (1 - z) F(z q)` of `(z; q)_∞`. -/
 private theorem tsum_euler_term_eq {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
     ∑' k : ℕ, (-1) ^ k * q ^ k.choose 2 * z ^ k / qPochhammer q q k =
       (1 - z) * ∑' k : ℕ, (-1) ^ k * q ^ k.choose 2 * (z * q) ^ k / qPochhammer q q k := by
-  have hs := (summable_norm_euler_term hq (z * q)).of_norm
+  have hs :=
+    (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq (z * q)).of_norm
   refine ((hasSum_nat_add_iff' 1).mp ?_).tsum_eq
   convert ((hasSum_nat_add_iff' 1).mpr hs.hasSum).sub (hs.hasSum.mul_left z) using 1
   · funext k
@@ -708,7 +712,8 @@ theorem hasSum_tprod_one_sub_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
   -- `f` is continuous at `0`, where it takes the value `1`.
   have hcont : ContinuousAt f 0 := by
     refine (continuousOn_tsum (u := fun k ↦ ‖a k 1‖) (s := Metric.closedBall 0 1)
-      (fun k ↦ by simp only [a]; fun_prop) (summable_norm_euler_term hq 1)
+      (fun k ↦ by simp only [a]; fun_prop)
+      (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq 1)
       fun k x hx ↦ ?_).continuousAt (Metric.closedBall_mem_nhds 0 one_pos)
     rw [mem_closedBall_zero_iff] at hx
     simp only [a, one_pow, mul_one, norm_div, norm_mul, norm_pow]
@@ -736,7 +741,7 @@ theorem hasSum_tprod_one_sub_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
     simpa using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).const_mul z
   rw [hf0, mul_one] at hlim
   rw [← tendsto_nhds_unique (tendsto_const_nhds.congr (hiter · z)) hlim]
-  exact (summable_norm_euler_term hq z).of_norm.hasSum
+  exact (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq z).of_norm.hasSum
 
 omit [CompleteSpace 𝕜] in
 /-- For `‖q‖ < 1` and `0 ≤ ρ < 1` the series `∑_{k ≥ 0} ρᵏ / ‖(q; q)_k‖` converges. -/

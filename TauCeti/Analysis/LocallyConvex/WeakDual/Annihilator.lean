@@ -11,7 +11,10 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.Normed.Module.Annihilator
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.LocallyConvex.StrongTopology
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 
 /-!
@@ -24,6 +27,10 @@ weak-star closure. These statements use `Submodule.orthogonalBilin` for the cano
 `topDualPairing`; `StrongDual.toWeakDual` explicitly transports the continuous dual to the
 weak-star topology. No completeness, separation, or local convexity of the original space is
 needed.
+
+When canonical evaluation into the strong bidual is surjective, strong and weak-star closedness
+agree for subspaces of the dual. This comparison is used in closed-range transposition for
+reflexive Fréchet spaces.
 
 For a seminormed space `E`, combining this with the norm double-annihilator theorem shows that
 annihilators and preannihilators are mutually inverse, inclusion-reversing bijections between the
@@ -39,6 +46,9 @@ For sums, `Submodule.orthogonalBilin_sup` gives the annihilator and preannihilat
   closed.
 * `Submodule.map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure`: the annihilator of
   the preannihilator of a subspace of the dual is its weak-star closure.
+* `Submodule.isClosed_iff_isClosed_map_toWeakDual_of_surjective_applyₗ`: a subspace of the dual
+  is strongly closed if and only if it is weak-star closed when canonical evaluation into the
+  strong bidual is surjective.
 * `Submodule.map_orthogonalBilin_inf_topDualPairing_flip_eq_topologicalClosure`: in a
   polynormable space over `RCLike` scalars, the annihilator of the intersection of two subspace
   closures is the weak-star closure of the sum of their annihilators.
@@ -57,6 +67,8 @@ weak dual.
 public section
 
 open Set
+
+open scoped ComplexOrder
 
 namespace Submodule
 
@@ -124,6 +136,40 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
   · exact H.topologicalClosure_minimal
       (map_mono (G.le_orthogonalBilin_flip_orthogonalBilin (B := topDualPairing 𝕜 E)))
       (G.orthogonalBilin (topDualPairing 𝕜 E)).isClosed_map_orthogonalBilin_topDualPairing_flip
+
+/-- In the dual of a topological vector space whose canonical evaluation into the strong bidual is
+surjective, a subspace is strongly closed if and only if it is weak-star closed. -/
+theorem isClosed_iff_isClosed_map_toWeakDual_of_surjective_applyₗ
+    [ContinuousSMul 𝕜 E]
+    (hsurj : Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E → StrongDual 𝕜 (StrongDual 𝕜 E)))
+    (S : Submodule 𝕜 (StrongDual 𝕜 E)) :
+    IsClosed (S : Set (StrongDual 𝕜 E)) ↔
+      IsClosed (S.map StrongDual.toWeakDual.toLinearMap : Set (WeakDual 𝕜 E)) := by
+  constructor
+  · intro hS
+    have : ContinuousSMul ℝ (StrongDual 𝕜 E) := IsScalarTower.continuousSMul 𝕜
+    have : LocallyConvexSpace 𝕜 (StrongDual 𝕜 E) :=
+      TauCeti.locallyConvexSpace_RCLike_iff.2 inferInstance
+    have : PolynormableSpace 𝕜 (StrongDual 𝕜 E) := LocallyConvexSpace.toPolynormableSpace
+    let M : Submodule 𝕜 E := S.orthogonalBilin (topDualPairing 𝕜 E)
+    have hcl := S.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+    rw [hS.submodule_topologicalClosure_eq] at hcl
+    have hSM : S = M.orthogonalBilin (topDualPairing 𝕜 E).flip := by
+      refine le_antisymm (fun φ hφ x hx ↦ hx φ hφ) fun φ hφ ↦ ?_
+      rw [← hcl]
+      intro Φ hΦ
+      obtain ⟨x, rfl⟩ := hsurj Φ
+      exact hφ x fun ψ hψ ↦ hΦ ψ hψ
+    rw [hSM]
+    exact Submodule.isClosed_map_orthogonalBilin_topDualPairing_flip M
+  · intro hW
+    have hpre : StrongDual.toWeakDual ⁻¹'
+        (S.map StrongDual.toWeakDual.toLinearMap : Set (WeakDual 𝕜 E)) = (S : Set _) := by
+      ext φ
+      simp [StrongDual.toWeakDual.injective.eq_iff]
+    rw [← hpre]
+    exact hW.preimage WeakDual.continuous_toWeakDual
 
 section Lattice
 

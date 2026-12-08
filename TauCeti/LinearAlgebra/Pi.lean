@@ -85,6 +85,8 @@ weights.
   inclusion `s ⊆ t` is a linear equivalence whenever all omitted factors are subsingletons.
 * `LinearEquiv.conj_lsmul_eq_piMap`: conjugating by an `A`-linear equivalence onto a product
   turns the action of `a : A` into the coordinatewise action of `a` on the factors.
+* `Algebra.lmul_pi`: multiplication by `x` on a product of algebras is the coordinatewise map
+  `LinearMap.piMap` of multiplication by the coordinates of `x`.
 * `LinearMap.compLeft_single`: applying a linear map coordinatewise to the one-point family
   `Pi.single i x` gives the one-point family `Pi.single i (f x)`.
 * `LinearMap.map_single_one_one_eq_sub`: a linear map on `Fin 2 → K` takes `Pi.single 1 1` to
@@ -108,6 +110,8 @@ weights.
 * `LinearMap.sum_finrank_add_finrank_ker_of_surjective`: rank–nullity for a surjection from a
   finite-dimensional space onto a finite dependent product, whose factors are then finite
   (`LinearMap.finite_of_surjective_pi`).
+* `LinearMap.finrank_range_const`: over a nonempty index type, the constant tuples form a
+  submodule of the same dimension as `M`.
 * `TauCeti.exists_isRegular_single_sub_single_sub`: an ordered difference of standard coordinate
   vectors on two different coordinates and any other ordered difference differ regularly at some
   coordinate.
@@ -587,6 +591,14 @@ public theorem conj_lsmul_eq_piMap {R A M : Type*} [CommSemiring R] [Semiring A]
 
 end LinearEquiv
 
+/-- Multiplication by `x` on a product of algebras acts coordinatewise: it is
+`LinearMap.piMap` of multiplication by the coordinates of `x`. -/
+public theorem Algebra.lmul_pi {R ι : Type*} [CommSemiring R] {A : ι → Type*}
+    [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] (x : ∀ i, A i) :
+    lmul R (∀ i, A i) x = LinearMap.piMap fun i ↦ lmul R (A i) (x i) := by
+  ext
+  simp
+
 namespace LinearMap
 
 /-- Applying a linear map coordinatewise to the one-point family `Pi.single i x` gives the
@@ -671,6 +683,13 @@ public theorem sum_finrank_add_finrank_ker_of_surjective {K M ι : Type*} [Divis
   have := finite_of_surjective_pi Φ hΦ
   rw [← Module.finrank_pi_fintype, ← finrank_top K, ← range_eq_top.2 hΦ]
   exact finrank_range_add_finrank_ker Φ
+
+/-- Over a nonempty index type, the constant tuples in `ι → M` form a submodule of the same
+dimension as `M`. -/
+public theorem finrank_range_const (R M ι : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
+    [Nonempty ι] :
+    Module.finrank R (range (LinearMap.const : M →ₗ[R] ι → M)) = Module.finrank R M :=
+  finrank_range_of_inj (Function.const_injective (α := ι) (β := M))
 
 /-- For a linear map `A` on `Fin 2 → K`, the value at `Pi.single 1 1` is the difference of the
 values at `1` and at `Pi.single 0 1`, since `1 = Pi.single 0 1 + Pi.single 1 1`. -/

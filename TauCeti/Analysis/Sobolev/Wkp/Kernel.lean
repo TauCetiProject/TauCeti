@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.MvPolynomial.Poincare

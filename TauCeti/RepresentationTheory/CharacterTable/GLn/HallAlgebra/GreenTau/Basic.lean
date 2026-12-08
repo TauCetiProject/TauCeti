@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.MulChar.ThetaChar
+public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 
 import TauCeti.Algebra.GroupWithZero.Basic
@@ -23,7 +23,7 @@ multiplicative character. For a polynomial `P ∈ k[X]` of degree `d`, let `x �
 in `K`, for instance when `K` is algebraically closed and `P` is nonconstant; otherwise `x` is
 arbitrary and the value is
 unspecified), and let `θ_x = T.thetaChar (q ^ d - 1) x` be the root-indexed character from
-`TauCeti.NumberTheory.MulChar.ThetaChar`. **Green's cuspidal function** of `P` is
+`TauCeti.NumberTheory.MulChar.ThetaChar.Basic`. **Green's cuspidal function** of `P` is
 
 `τ_P := (-1) ^ d • (C_{θ_x})|_d ∈ HallAlgebra k`,
 
@@ -151,21 +151,9 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
     rankPart n (greenCuspidal (k := k) K (T.thetaChar (Nat.card k ^ n - 1) (x ^ a))) =
       rankPart n (greenCuspidal (k := k) K
         fun z : K ↦ T.thetaChar (Nat.card k ^ n - 1) x (z ^ a)) := by
-  have := Fintype.ofFinite k
   have hQ : 2 ≤ Nat.card k ^ n := Nat.one_lt_pow hn Finite.one_lt_card
-  ext c
-  rw [← ofEnd_rep c, rankPart_apply, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
-  by_cases hc : c.dim = n
-  · simp only [hc, ↓reduceIte]
-    refine (greenCuspidal_ofEnd_eq_mul (a := 1) fun z _ hz_fix ↦ ?_).trans (one_mul _)
-    by_cases hz : z = 0
-    · simp [hz, zero_pow ha, MulChar.map_zero]
-    · have hz_fix' : z ^ Nat.card k ^ n = z := by
-        simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
-      have hz_pow : z ^ (Nat.card k ^ n - 1) = 1 :=
-        pow_sub_one_eq_one_of_pow_eq_self hz hz_fix'
-      rw [one_mul, T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a]
-  · simp only [hc, ↓reduceIte]
+  exact rankPart_greenCuspidal_congr (by simp [zero_pow ha, MulChar.map_zero]) fun z _ hz_pow ↦
+    T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a
 
 /-- For an irreducible polynomial `P ∈ k[X]`, any root `x ∈ K` of `P` may replace the chosen root
 in `TauCeti.HallAlgebra.greenTau T P`. -/

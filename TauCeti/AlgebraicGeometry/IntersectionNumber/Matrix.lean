@@ -285,11 +285,8 @@ theorem specialFiberIntersectionMatrix_eq_finsum {i j} (hij : i ≠ j) :
   have := isClosedImmersion_Spec_map_residue R
   have h :=
     (LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_residueDegree_eq
-      (ResidueField R) _ toBase (fun y ↦ by
-        have h := congrArg (fun g ↦ Scheme.Hom.residueDegree g y)
-          (subschemeOverResidueField_comp hI)
-        simpa only [Scheme.Hom.residueDegree_comp,
-          Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks, mul_one, one_mul] using h)
+      (ResidueField R) _ toBase
+      (Scheme.Hom.residueDegree_eq_of_comp_eq (subschemeOverResidueField_comp hI))
       (isEffectiveCartier_vanishingIdeal_closure_singleton
         (j : CodimensionOnePoint X).property)
       (isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton
@@ -309,25 +306,6 @@ private theorem iUnion_closure_eq_preimage_closedPoint :
   rw [← toBase.biUnion_closure_eq_preimage_closedPoint hη, Set.iUnion_subtype]
   simp
 
-/-- **A connected special fibre has a connected intersection graph.** Under the hypotheses of
-`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if the special fibre is
-connected then any two of its components are joined by a chain of components in which consecutive
-components are distinct with positive intersection number. The components are finitely many
-closed sets covering the special fibre, and distinct components meet exactly when their
-intersection number is positive. -/
-theorem specialFiberIntersectionMatrix_reflTransGen
-    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (i j) :
-    Relation.ReflTransGen
-      (fun i j ↦ i ≠ j ∧ 0 < toBase.specialFiberIntersectionMatrix hη i j) i j := by
-  rw [← iUnion_closure_eq_preimage_closedPoint toBase hη] at hconn
-  have h := hconn.transGen_of_iUnion_of_isClosed (locallyFinite_of_finite _)
-    (fun _ ↦ isClosed_closure) i j
-    ⟨_, subset_closure rfl⟩ ⟨_, subset_closure rfl⟩
-  refine Relation.reflTransGen_closed (fun a b hab ↦ ?_) i j h.to_reflTransGen
-  by_cases hab' : a = b
-  · exact hab' ▸ .refl
-  · exact .single ⟨hab', (toBase.specialFiberIntersectionMatrix_pos_iff hX hη h₁ hab').mpr hab⟩
-
 /-- **The special fibre is connected exactly when its intersection graph is.** Under the
 hypotheses of `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, the special
 fibre is connected if and only if any two of its components are joined by a chain of components in
@@ -337,12 +315,23 @@ the components with an edge where `(Cⱼ · Cᵢ) > 0` is connected
 theorem isPreconnected_preimage_closedPoint_iff_reflTransGen :
     _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}) ↔ ∀ i j, Relation.ReflTransGen
       (fun i j ↦ i ≠ j ∧ 0 < toBase.specialFiberIntersectionMatrix hη i j) i j := by
-  refine ⟨toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₁, fun h ↦ ?_⟩
-  -- Chained components with positive intersection number meet, so their union is connected.
+  -- The components are finitely many closed sets covering the special fibre, and distinct
+  -- components meet exactly when their intersection number is positive.
   rw [← iUnion_closure_eq_preimage_closedPoint toBase hη]
-  exact IsPreconnected.iUnion_of_reflTransGen (fun _ ↦ isPreconnected_singleton.closure)
-    fun i j ↦ Relation.ReflTransGen.mono (fun _ _ hab ↦
-      (toBase.specialFiberIntersectionMatrix_pos_iff hX hη h₁ hab.1).mp hab.2) _ _ (h i j)
+  exact isPreconnected_iUnion_iff_reflTransGen (locallyFinite_of_finite _)
+    (fun _ ↦ isClosed_closure) (fun _ ↦ isPreconnected_singleton.closure)
+    (fun _ ↦ ⟨_, subset_closure rfl⟩)
+    fun _ _ hij ↦ toBase.specialFiberIntersectionMatrix_pos_iff hX hη h₁ hij
+
+/-- **A connected special fibre has a connected intersection graph.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if the special fibre is
+connected then any two of its components are joined by a chain of components in which consecutive
+components are distinct with positive intersection number. -/
+theorem specialFiberIntersectionMatrix_reflTransGen
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (i j) :
+    Relation.ReflTransGen
+      (fun i j ↦ i ≠ j ∧ 0 < toBase.specialFiberIntersectionMatrix hη i j) i j :=
+  (toBase.isPreconnected_preimage_closedPoint_iff_reflTransGen hX hη h₁).mp hconn i j
 
 section Multiplicity
 

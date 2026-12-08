@@ -26,6 +26,8 @@ Inverting the Gram map with `TauCeti.PDE.galerkin_equation_iff` turns the tested
 into an affine ODE in trial coordinates. Uniqueness uses
 `Convex.eqOn_of_hasDerivWithinAt_clm_apply`, based on Mathlib’s
 `ODE_solution_unique_of_mem_Icc_right`, the interval result underlying `ODE_solution_unique`.
+For a normed trial space the problem is linear in the pair of forcing and solution:
+`TauCeti.PDE.IsSemidiscreteSolution.add`, `neg`, `sub` and `const_smul`.
 
 See Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, (1.21).
 -/
@@ -223,3 +225,63 @@ theorem exists_isSemidiscreteSolution_uniqueOn [FiniteDimensional ℝ S] (hι : 
   exact ⟨e ∘ c, hu₀, hu, fun _ hw₀ hw ↦ hw.eqOn_of_initial_eq hu hι (hw₀.trans hu₀.symm)⟩
 
 end TauCeti.PDE
+
+/-! ### Linearity
+
+Mathlib's derivative rules for sums and scalar multiples need a normed codomain, so the trial
+space is normed in this section. -/
+
+namespace TauCeti.PDE.IsSemidiscreteSolution
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V}
+  {f g : ℝ → H} {u w : ℝ → V}
+
+/-- The zero curve solves the semidiscrete problem with zero forcing. -/
+theorem zero : IsSemidiscreteSolution ι A S 0 0 where
+  mem_trial _ _ := S.zero_mem
+  differentiableOn := differentiableOn_const 0
+  equation _ _ _ _ := by simp
+
+/-- The sum of two semidiscrete solutions solves the problem with the sum of the forcings. -/
+theorem add (hu : IsSemidiscreteSolution ι A S f u) (hw : IsSemidiscreteSolution ι A S g w) :
+    IsSemidiscreteSolution ι A S (f + g) (u + w) where
+  mem_trial t ht := S.add_mem (hu.mem_trial t ht) (hw.mem_trial t ht)
+  differentiableOn := hu.differentiableOn.add hw.differentiableOn
+  equation t ht v hv := by
+    rw [derivWithin_add (hu.differentiableOn t ht) (hw.differentiableOn t ht)]
+    simp only [Pi.add_apply, map_add, add_apply, inner_add_left,
+      ← hu.equation t ht v hv, ← hw.equation t ht v hv]
+    ring
+
+/-- The negation of a semidiscrete solution solves the problem with the negated forcing. -/
+theorem neg (hu : IsSemidiscreteSolution ι A S f u) :
+    IsSemidiscreteSolution ι A S (-f) (-u) where
+  mem_trial t ht := S.neg_mem (hu.mem_trial t ht)
+  differentiableOn := hu.differentiableOn.neg
+  equation t ht v hv := by
+    rw [derivWithin.neg]
+    simp only [Pi.neg_apply, map_neg, neg_apply, inner_neg_left,
+      ← hu.equation t ht v hv]
+    ring
+
+/-- The difference of two semidiscrete solutions solves the problem with the difference of the
+forcings. -/
+theorem sub (hu : IsSemidiscreteSolution ι A S f u) (hw : IsSemidiscreteSolution ι A S g w) :
+    IsSemidiscreteSolution ι A S (f - g) (u - w) := by
+  simpa only [sub_eq_add_neg] using hu.add hw.neg
+
+/-- A scalar multiple of a semidiscrete solution solves the problem with the same multiple of
+the forcing. -/
+theorem const_smul (hu : IsSemidiscreteSolution ι A S f u) (c : ℝ) :
+    IsSemidiscreteSolution ι A S (c • f) (c • u) where
+  mem_trial t ht := S.smul_mem c (hu.mem_trial t ht)
+  differentiableOn := hu.differentiableOn.const_smul c
+  equation t ht v hv := by
+    rw [derivWithin_const_smul c (hu.differentiableOn t ht)]
+    simp only [Pi.smul_apply, map_smul, smul_apply, inner_smul_left,
+      ← hu.equation t ht v hv, smul_eq_mul, RCLike.conj_to_real]
+    ring
+
+end TauCeti.PDE.IsSemidiscreteSolution

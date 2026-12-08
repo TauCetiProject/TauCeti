@@ -39,14 +39,6 @@ open MvPolynomial Finset
 
 variable {R : Type*} [CommRing R] {σ : Type*} [DecidableEq σ]
 
-/-- Divided differences depend only on the two variables, so equal pairs of variables give the
-same operator. This transports divided differences between different descriptions of the same
-indices. -/
-theorem demazure_congr {i i' j j' : σ} (hi : i = i') (hj : j = j') (h : i ≠ j) (h' : i' ≠ j') :
-    demazure R h = demazure R h' := by
-  subst hi hj
-  rfl
-
 variable (R) in
 /-- The iterated divided difference along an injective chain of variables `v 0, …, v k`. It
 applies `∂_(v 0, v 1)` first and `∂_(v (k-1), v k)` last; on a single variable it is the

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Retract
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Commutativity
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -55,6 +55,18 @@ on the manifold intrinsic, and no smooth structure is used:
   every fixed point has index `1` (`TauCeti.localFixedPointIndex_of_subsingleton`).
 * **The model space.** On `E` itself, with its trivial chart, the index is the local fixed-point
   index of `f` on any open set containing `x` (`TauCeti.localFixedPointIndex_modelSpace`).
+* **The index of a finite fixed set.** If `M` is a Euclidean neighbourhood retract, as every
+  compact smooth manifold is (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), the
+  restriction of `f` to an open set `U` has Dold's fixed-point index
+  `ContinuousMap.retractFixedPointIndex`. When `f` has finitely many fixed points in `U`, this
+  index is the sum of the local indices at them
+  (`TauCeti.retractFixedPointIndex_eq_sum_localFixedPointIndex`); in particular the local index
+  at a fixed point `x` is the index of the restriction of `f` to any open neighbourhood of `x`
+  containing no other fixed point (`TauCeti.retractFixedPointIndex_eq_localFixedPointIndex`). The
+  global index brings the commutativity and homotopy invariance of Dold's index to the local
+  indices. When all the fixed points of `f` are nondegenerate, the index of `f` on all of `M`
+  (`ContinuousMap.globalFixedPointIndex`) is therefore the count of its fixed points with their
+  signs `sgn det (1 - df_x)` (`TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`).
 
 These local indices are the terms of the Lefschetz fixed-point formula
 `∑ₓ i(f, x) = ∑ₖ (-1) ^ k tr (f_* | Hₖ(M; ℚ))` for a self-map of a compact manifold with isolated
@@ -82,6 +94,13 @@ indices.
   conjugation.
 * `TauCeti.localFixedPointIndex_eq_fixedPointSign`: the index at a fixed point with
   `det (1 - df_x) ≠ 0` is `sgn det (1 - df_x)`.
+* `TauCeti.retractFixedPointIndex_eq_sum_localFixedPointIndex`: on a Euclidean neighbourhood
+  retract, the fixed-point index of a map with finitely many fixed points is the sum of their
+  local indices.
+* `TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`: the fixed-point index of a self-map whose
+  fixed points are finitely many and nondegenerate is their signed count.
+* `TauCeti.globalFixedPointIndex_eq_finsum_sign_det`: on a compact manifold, the fixed-point index
+  of a self-map whose fixed points are nondegenerate is their signed count.
 
 ## References
 
@@ -389,6 +408,155 @@ theorem chartLocalFixedPointIndex_eq_localFixedPointIndex {c : OpenPartialHomeom
   · exact (chartLocalFixedPointIndex_eq_of_openPartialHomeomorph (Φ := OpenPartialHomeomorph.refl M)
       hfx hx (mem_univ x) (mem_chart_source H x) (.of_forall fun _ ↦ rfl)).symm
   · rw [chartLocalFixedPointIndex_of_ne _ hfx, localFixedPointIndex_of_ne hfx]
+
+/-! ### The fixed-point index of a finite fixed set -/
+
+section Retract
+
+variable [IsEuclideanNeighborhoodRetract M]
+
+variable (I) in
+/-- **The fixed-point index at an isolated fixed point is the local index.** Let `M` be a Euclidean
+neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f : U → M` be the restriction of
+a continuous self-map `F` of `M` to an open set `U ∋ x`. If `x` is the only possible fixed point of
+`f`, the fixed-point index `ContinuousMap.retractFixedPointIndex` of `f` is the local fixed-point
+index of `F` at `x`. -/
+theorem retractFixedPointIndex_eq_localFixedPointIndex {U : Opens M} {f : C(U, M)} {F : C(M, M)}
+    (hf : ∀ y : U, f y = F y) {x : M} (hxU : x ∈ U) (hfix : ∀ y : U, f y = y → (y : M) = x) :
+    f.retractFixedPointIndex = localFixedPointIndex I F x := by
+  by_cases hFx : F x = x
+  swap
+  · rw [localFixedPointIndex_of_ne hFx]
+    refine f.retractFixedPointIndex_eq_zero_of_forall_ne fun y hy ↦ hFx ?_
+    rw [← hfix y hy, ← hf y, hy]
+  -- The chart `c` at `x`, as a homeomorphism `e` of open subsets of `M` and `E`.
+  set c := chartAt H x
+  set e : OpenPartialHomeomorph M E := c.extendTrans I (Homeomorph.refl E)
+  have he : ⇑e = c.extend I := c.coe_extendTrans_refl I
+  have he' : ⇑e.symm = (c.extend I).symm := c.coe_extendTrans_refl_symm I
+  have hsrc : e.source = c.source := c.extendTrans_source I _
+  have htgt : e.target = (c.extend I).target := c.extendTrans_target' I (Homeomorph.refl E)
+  have hxc : x ∈ c.source := mem_chart_source H x
+  -- The coordinate expression `g` of `F` in `c`, at the coordinates of the points of `U`.
+  set V : Opens E := ⟨e.target ∩ e.symm ⁻¹' ((U : Set M) ∩ F ⁻¹' e.source),
+    e.isOpen_inter_preimage_symm (U.isOpen.inter (e.open_source.preimage F.continuous))⟩
+  have hVD : V ≤ chartFixedPointDomain I c F := fun z hz ↦
+    ⟨htgt ▸ hz.1, by rw [← he', ← hsrc]; exact hz.2.2⟩
+  set g := (chartFixedPointMap I c F).comp (ContinuousMap.inclusion hVD)
+  have hincl (z : V) : ((ContinuousMap.inclusion hVD z : chartFixedPointDomain I c F) : E) = z :=
+    ContinuousMap.inclusion_apply_coe hVD z
+  have hxV : c.extend I x ∈ V := by
+    refine ⟨htgt ▸ (c.extend I).map_source (by rwa [c.extend_source]), ?_, ?_⟩ <;>
+      simp only [mem_preimage, he', c.extend_left_inv hxc, hFx, hsrc, hxc, SetLike.mem_coe, hxU]
+  -- The only fixed point of `g` is the coordinate of `x`.
+  have hgfix : {z : V | g z = z} = {⟨c.extend I x, hxV⟩} := by
+    ext z
+    refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
+    · have hzU : (c.extend I).symm z ∈ U := by rw [← he']; exact z.property.2.1
+      have hFz := chartFixedPointMap_apply_eq_self_iff.1 hz
+      have hzx : (c.extend I).symm z = x := hfix ⟨_, hzU⟩ (by rw [hf]; exact hFz)
+      refine Subtype.ext ?_
+      calc (z : E) = c.extend I ((c.extend I).symm z) :=
+            ((c.extend I).right_inv (htgt ▸ z.property.1)).symm
+        _ = c.extend I x := by rw [hzx]
+    · rw [mem_singleton_iff.1 hz, mem_ofPred_eq]
+      simp [g, hincl, c.left_inv hxc, hFx]
+  rw [← ContinuousMap.retractFixedPointIndex_eq_of_openPartialHomeomorph hf (e := e)
+      (fun y hy ↦ hsrc ▸ hfix y hy ▸ hxc) rfl (g := g) fun z ↦ by
+      simp [g, hincl, he, he'],
+    ContinuousMap.retractFixedPointIndex_eq_fixedPointIndex,
+    g.fixedPointIndex_eq_localFixedPointIndex hgfix,
+    ContinuousMap.localFixedPointIndex_comp_inclusion,
+    localFixedPointIndex_eq_localFixedPointIndex_chartFixedPointMap hFx]
+  -- `extChartAt I x` is by definition the extension `c.extend I` of the chart `c` at `x`.
+  simp only [extChartAt]
+  exact congrArg _ (Subtype.ext (hincl _))
+
+variable (I) in
+/-- **The fixed-point index of a finite fixed set is the sum of the local indices.** Let `M` be a
+Euclidean neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f : U → M` be the restriction of
+a continuous self-map `F` of `M` to an open set `U`. If the fixed points of `F` in `U` are the
+points of a finite set `s`, the fixed-point index `ContinuousMap.retractFixedPointIndex` of `f` is
+the sum over `s` of the local fixed-point indices of `F`. -/
+theorem retractFixedPointIndex_eq_sum_localFixedPointIndex {U : Opens M} {f : C(U, M)}
+    {F : C(M, M)} (hf : ∀ y : U, f y = F y) {s : Finset M}
+    (hs : ∀ x, x ∈ s ↔ x ∈ U ∧ F x = x) :
+    f.retractFixedPointIndex = ∑ x ∈ s, localFixedPointIndex I F x := by
+  classical
+  induction s using Finset.induction_on generalizing U with
+  | empty =>
+    refine f.retractFixedPointIndex_eq_zero_of_forall_ne fun y hy ↦ ?_
+    simpa using (hs y).2 ⟨y.property, by rw [← hf, hy]⟩
+  | insert a s ha ih =>
+    -- Split `U` into a neighbourhood `V` of `a` free of `s` and a neighbourhood `W` of `s` free of
+    -- `a`.
+    obtain ⟨V, hV⟩ : ∃ V : Opens M, (V : Set M) = (U : Set M) ∩ (s : Set M)ᶜ :=
+      ⟨⟨_, U.isOpen.inter s.finite_toSet.isClosed.isOpen_compl⟩, rfl⟩
+    obtain ⟨W, hW⟩ : ∃ W : Opens M, (W : Set M) = (U : Set M) ∩ {a}ᶜ :=
+      ⟨⟨_, U.isOpen.inter isClosed_singleton.isOpen_compl⟩, rfl⟩
+    have hVU : V ≤ U := fun y hy ↦ (hV.subset hy).1
+    have hWU : W ≤ U := fun y hy ↦ (hW.subset hy).1
+    have hmem (y : U) (hy : f y = y) : (y : M) ∈ insert a s :=
+      (hs y).2 ⟨y.property, by rw [← hf, hy]⟩
+    have hfin : {y : U | f y = y}.Finite := ((insert a s).finite_toSet.preimage
+      Subtype.val_injective.injOn).subset fun y hy ↦ hmem y hy
+    have haV : a ∈ V := hV.superset ⟨((hs a).1 (Finset.mem_insert_self a s)).1, ha⟩
+    rw [f.retractFixedPointIndex_eq_add hVU hWU hfin.isCompact (fun y hy ↦ ?_) (fun y hy hyV ↦ ?_),
+      Finset.sum_insert ha]
+    · congr 1
+      · refine retractFixedPointIndex_eq_localFixedPointIndex I (U := V) (fun y ↦ hf _) haV
+          fun y hy ↦ ?_
+        exact (Finset.mem_insert.1 (hmem _ hy)).resolve_right (hV.subset y.property).2
+      · refine ih (fun y ↦ hf _) fun x ↦ ⟨fun hx ↦ ?_, fun ⟨hxW, hFx⟩ ↦ ?_⟩
+        · obtain ⟨hxU, hFx⟩ := (hs x).1 (Finset.mem_insert_of_mem hx)
+          exact ⟨hW.superset ⟨hxU, fun h ↦ ha (mem_singleton_iff.1 h ▸ hx)⟩, hFx⟩
+        · have hxW' := hW.subset hxW
+          exact (Finset.mem_insert.1 ((hs x).2 ⟨hxW'.1, hFx⟩)).resolve_left hxW'.2
+    · rcases Finset.mem_insert.1 (hmem y hy) with h | h
+      · exact .inl (hV.superset ⟨y.property, h ▸ ha⟩)
+      · exact .inr (hW.superset ⟨y.property, fun h' ↦ ha (mem_singleton_iff.1 h' ▸ h)⟩)
+    · intro hyW
+      exact (hV.subset hyV).2 ((Finset.mem_insert.1 (hmem y hy)).resolve_left (hW.subset hyW).2)
+
+variable (I) in
+/-- **The fixed-point index of a self-map with nondegenerate fixed points** is the signed count of
+its fixed points. Let `M` be a Euclidean neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous self-map of
+`M` whose fixed points are the points of a finite set `s`, all of them nondegenerate. Then the
+fixed-point index `ContinuousMap.globalFixedPointIndex` of `f` is `∑_{x ∈ s} sgn det (1 - df_x)`. -/
+theorem globalFixedPointIndex_eq_sum_fixedPointSign {f : C(M, M)} {s : Finset M}
+    (hs : ∀ x, x ∈ s ↔ f x = x) (h : ∀ x ∈ s, IsNondegenerateFixedPt I f x) :
+    f.globalFixedPointIndex = ∑ x ∈ s, fixedPointSign I f x := by
+  rw [ContinuousMap.globalFixedPointIndex_def,
+    retractFixedPointIndex_eq_sum_localFixedPointIndex I (U := ⊤) (F := f) (s := s) (fun _ ↦ rfl)
+      fun x ↦ by simp [hs]]
+  exact Finset.sum_congr rfl fun x hx ↦ (h x hx).localFixedPointIndex_eq_fixedPointSign
+
+variable (I) in
+/-- **The fixed-point index of a self-map of a compact manifold with nondegenerate fixed points.**
+Let `M` be a compact Euclidean neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous self-map of
+`M` all of whose fixed points are nondegenerate. They are then finitely many, and the fixed-point
+index `ContinuousMap.globalFixedPointIndex` of `f` is the count of its fixed points `x` with their
+signs `sgn det (1 - df_x)`, for the differential read as an endomorphism of `T_x M`. -/
+theorem globalFixedPointIndex_eq_finsum_sign_det [CompactSpace M] {f : C(M, M)}
+    (h : ∀ x, f x = x → IsNondegenerateFixedPt I f x) :
+    f.globalFixedPointIndex = ∑ᶠ x : {x : M // f x = x},
+      (SignType.sign (LinearMap.det (LinearMap.id - fixedPointDerivative I f x)) : ℤ) := by
+  have hfin : (fixedPoints f).Finite :=
+    finite_fixedPoints_of_isNondegenerateFixedPt f.continuous fun x hx ↦ h x hx
+  have hmem (x : M) : x ∈ hfin.toFinset ↔ f x = x := by simp [IsFixedPt]
+  have : Finite {x : M // f x = x} := hfin.to_subtype
+  have := Fintype.ofFinite {x : M // f x = x}
+  rw [globalFixedPointIndex_eq_sum_fixedPointSign I hmem fun x hx ↦ h x ((hmem x).1 hx),
+    finsum_eq_sum_of_fintype, Finset.sum_subtype _ hmem]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [(h x x.property).fixedPointSign_eq_sign,
+    fixedPointDet_eq_det_id_sub_fixedPointDerivative x.property]
+
+end Retract
 
 /-! ### Invariance under conjugation -/
 

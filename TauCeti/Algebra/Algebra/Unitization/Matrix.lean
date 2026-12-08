@@ -29,6 +29,9 @@ matrices multiply through the quasi-product of `Mₙ(A)`:
   matrices with identity scalar part are quasi-inverse.
 * `Matrix.map_starMap_one_add_map_inr`: the unitization of a star homomorphism `φ` sends `1 + x`
   to `1 + φ(x)`.
+* `Matrix.map_starMap_eq_mul_of_orthogonal`: on a matrix with identity scalar part, the
+  unitization of an orthogonal sum `χ = φ + ψ` of star homomorphisms acts as the product of the
+  unitizations of `φ` and `ψ`.
 -/
 
 public section
@@ -118,5 +121,34 @@ theorem map_snd_add_map_snd_add_mul_eq_zero {M N : Matrix n n (Unitization R A)}
     N.map (fun x ↦ x.snd) + M.map (fun x ↦ x.snd) +
       M.map (fun x ↦ x.snd) * N.map (fun x ↦ x.snd) = 0 := by
   rw [← map_snd_mul_of_map_fst_eq_one hM hN, hMN, map_snd_one]
+
+section StarMap
+
+variable {B : Type*} [StarRing R] [StarRing A] [NonUnitalSemiring B] [StarRing B] [Module R B]
+  [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B]
+
+/-- On a matrix over `A⁺` with identity scalar part, the unitization of an orthogonal sum
+`χ = φ + ψ` of star homomorphisms acts as the product of the unitizations of `φ` and `ψ`:
+`1 + χ(x) = 1 + (ψ(x) + φ(x) + φ(x) ψ(x)) = (1 + φ(x)) (1 + ψ(x))`. -/
+theorem map_starMap_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[R] B} (hχ : ∀ a, χ a = φ a + ψ a)
+    (hφψ : ∀ a b, φ a * ψ b = 0) {M : Matrix n n (Unitization R A)}
+    (hM : M.map (fun x ↦ x.fst) = 1) :
+    M.map (starMap χ) = M.map (starMap φ) * M.map (starMap ψ) := by
+  set N := M.map fun x ↦ x.snd
+  have hN (θ : A →⋆ₙₐ[R] B) :
+      M.map (starMap θ) = 1 + (N.map θ).map ((↑) : B → Unitization R B) := by
+    conv_lhs => rw [← one_add_map_inr_map_snd hM]
+    ext i j : 1
+    by_cases hij : i = j <;> simp [N, hij]
+  have hsum : N.map χ = N.map φ + N.map ψ := by
+    ext i j
+    simp [hχ]
+  have hXY : N.map φ * N.map ψ = 0 := by
+    refine Matrix.ext fun i j ↦ ?_
+    simp only [Matrix.mul_apply, Matrix.map_apply, hφψ, Finset.sum_const_zero, Matrix.zero_apply]
+  rw [hN χ, hN φ, hN ψ, one_add_map_inr_mul_one_add_map_inr, hXY, add_zero, add_comm (N.map ψ),
+    hsum]
+
+end StarMap
 
 end Matrix

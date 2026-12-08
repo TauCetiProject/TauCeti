@@ -25,9 +25,8 @@ smooth; such charts are recorded by `OpenPartialHomeomorph.IsExtendTransChart`.
   `OpenPartialHomeomorph.toPartialEquiv_extendTrans_refl` relate them to
   `OpenPartialHomeomorph.extend`.
 * `OpenPartialHomeomorph.IsExtendTransChart`, with its characterisation
-  `OpenPartialHomeomorph.isExtendTransChart_iff`, its intro lemma
-  `OpenPartialHomeomorph.isExtendTransChart_extendTrans` and its smooth transition maps
-  `OpenPartialHomeomorph.IsExtendTransChart.contDiffOn_comp_symm`.
+  `OpenPartialHomeomorph.isExtendTransChart_iff` and its intro lemma
+  `OpenPartialHomeomorph.isExtendTransChart_extendTrans`.
 
 The smoothness of these charts and of their inverses on the manifold is in
 `TauCeti.Geometry.Manifold.ContMDiff.Atlas`.
@@ -165,15 +164,6 @@ theorem isExtendTransChart_extendTrans {c : OpenPartialHomeomorph M H}
     (hc : c ∈ IsManifold.maximalAtlas I m M) {Ψ : E ≃ₜ F} (hΨ : ContDiff 𝕜 m Ψ)
     (hΨ' : ContDiff 𝕜 m Ψ.symm) : (c.extendTrans I Ψ).IsExtendTransChart I m :=
   ⟨c, Ψ, hc, hΨ, hΨ', rfl⟩
-
-/-- The transition map between two charts satisfying `OpenPartialHomeomorph.IsExtendTransChart`
-for `C^m` is `C^m`. -/
-theorem IsExtendTransChart.contDiffOn_comp_symm {e₁ e₂ : OpenPartialHomeomorph M F}
-    (he₁ : e₁.IsExtendTransChart I m) (he₂ : e₂.IsExtendTransChart I m) :
-    ContDiffOn 𝕜 m (e₂ ∘ e₁.symm) (e₁.symm ≫ₕ e₂).source := by
-  obtain ⟨c₁, Ψ₁, hc₁, -, hΨ₁, rfl⟩ := he₁
-  obtain ⟨c₂, Ψ₂, hc₂, hΨ₂, -, rfl⟩ := he₂
-  exact contDiffOn_extendTrans_comp_symm I hc₁ hc₂ hΨ₁.contDiffOn hΨ₂.contDiffOn
 
 end IsExtendTransChart
 

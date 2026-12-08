@@ -65,6 +65,19 @@ theorem minusOrdinal_obj_loopPow (n : ℕ) :
   -- swap_minus identifies the exchanged endpoint with plus.
   exact congrArg op (plusOrdinal_obj_loopPow n)
 
+/-- The cardinality of the opposite augmented ordinal of a negative endopath is half
+its path length. -/
+@[simp]
+theorem card_minusOrdinal_obj (p : minus ⟶ minus) :
+    (unop (minusOrdinal.obj p)).card = p.length / 2 := by
+  have hp : p = (g ≫ f).loopPow (p.length / 2) :=
+    WalkingAdjunctionQuiver.length_injective _ _ (by
+      have hp_mod : p.length % 2 = 0 := p.walkingAdjunction_length_mod_two
+      erw [length_gf_loopPow]
+      omega)
+  conv_lhs => rw [hp]
+  rw [minusOrdinal_obj_loopPow, unop_op, card_ofCard]
+
 /-- The negative empty path gives the opposite empty ordinal. -/
 @[simp]
 theorem minusOrdinal_obj_id : minusOrdinal.obj (𝟙 minus) = op .star := by

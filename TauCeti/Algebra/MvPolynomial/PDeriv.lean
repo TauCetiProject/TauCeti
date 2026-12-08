@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
@@ -65,6 +65,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   the variables of `p`.
 * `Derivation.map_aeval_eq_aeval_pderiv`: a derivation dual to `x` along the index `i` acts on
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
+* `MvPolynomial.pderiv_rename_of_fiber`: renaming commutes with differentiation when the
+  differentiated variable has a singleton fiber.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
@@ -72,6 +74,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   are nonzero.
 * `MvPolynomial.derivation_apply_eq_sum_vars`: every derivation `D` on `MvPolynomial σ R` satisfies
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
+* `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
+  `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
@@ -206,6 +210,18 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
   rw [derivation_apply_eq_sum_vars]
   exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
     rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]
+
+/-- The Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial `∏ₖ Xₖ ^ βₖ` by its degree `βⱼ` in
+`Xⱼ`. -/
+theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
+    X j * pderiv j (∏ k, X k ^ β k : MvPolynomial σ R) =
+      (β j : MvPolynomial σ R) * ∏ k, X k ^ β k := by
+  have hm : (∏ k, X k ^ β k : MvPolynomial σ R) =
+      monomial (Finsupp.equivFunOnFinite.symm β) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (by simp)]
+    simp
+  rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
+  simp
 
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
@@ -586,3 +602,23 @@ theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R
       mul_smul, apply_ite, ite_smul]
 
 end Derivation
+
+namespace MvPolynomial
+
+variable {R σ τ : Type*} [CommSemiring R]
+
+/-- Partial differentiation commutes with renaming when the selected fiber is a singleton. -/
+theorem pderiv_rename_of_fiber {e : σ → τ} {i : σ}
+    (he : ∀ j, e j = e i → j = i) (P : MvPolynomial σ R) :
+    pderiv (e i) (rename e P) = rename e (pderiv i P) := by
+  classical
+  have heq : ∀ j, e j = e i ↔ i = j := by
+    intro j
+    exact ⟨fun h ↦ (he j h).symm, fun h ↦ congrArg e h.symm⟩
+  have hx : ∀ j, pderiv (R := R) (e i) ((X ∘ e) j) = if i = j then 1 else 0 := by
+    intro j
+    simp only [Function.comp_apply, pderiv_X, Pi.single_apply, heq j]
+  simpa only [rename_eq_aeval] using
+    Derivation.map_aeval_eq_aeval_pderiv (pderiv (R := R) (e i)) hx P
+
+end MvPolynomial

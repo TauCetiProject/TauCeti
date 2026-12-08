@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Order.Lattice.Nat
 public import TauCeti.Combinatorics.DecisionTree.Basic
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Pairwise
 
@@ -103,6 +104,12 @@ theorem flipBlock_apply_of_notMem {x : Fin n → Bool} {B : Finset (Fin n)} {i :
 @[simp]
 theorem flipBlock_empty (x : Fin n → Bool) : flipBlock x ∅ = x :=
   piecewise_empty _ _
+
+/-- Flipping the singleton block `{i}` is the bit flip `bitFlip i`. -/
+@[simp]
+theorem flipBlock_singleton (x : Fin n → Bool) (i : Fin n) : flipBlock x {i} = bitFlip i x := by
+  ext j
+  by_cases h : j = i <;> simp [h]
 
 /-- Flipping the block `B` and then the block `C` flips the symmetric difference `B ∆ C`. -/
 @[simp]

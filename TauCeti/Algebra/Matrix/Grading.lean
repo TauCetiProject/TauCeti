@@ -39,6 +39,9 @@ span `A` independently is never needed.
   degree.
 * `TauCeti.map_mem_homogeneousMatrices`: a linear map shifting degrees by `l` shifts the degree of
   a homogeneous matrix by `l` entrywise.
+* `TauCeti.submatrix_mem_homogeneousMatrices` and `TauCeti.mem_homogeneousMatrices_comp`:
+  restricting the rows and columns, or pushing the gradings forward along an equivariant map,
+  keeps the degree.
 * `TauCeti.mem_homogeneousMatrices_smul_smul_iff` and
   `TauCeti.mem_homogeneousMatrices_smul_right_iff`: translating both gradings by a central
   element `k` keeps the degree, and translating the column grading alone multiplies it by `k`.
@@ -116,6 +119,25 @@ theorem map_mem_homogeneousMatrices {d : A →ₗ[R] A} {l : G}
   rintro ⟨g, hg⟩ a ha
   exact Submodule.mem_iSup_of_mem ⟨l * g, by rw [mul_smul, hg, smul_smul]⟩ (hd ha)
 
+/-- **Restricting a homogeneous matrix** to the rows `e` and the columns `e'` keeps its degree for
+the restricted gradings. -/
+theorem submatrix_mem_homogeneousMatrices {Z Z' : Type*} {gr : X → T} {gr' : X' → T} {c : G}
+    {F : Matrix X X' A} (hF : F ∈ homogeneousMatrices Ag gr gr' c) (e : Z → X) (e' : Z' → X') :
+    F.submatrix e e' ∈ homogeneousMatrices Ag (gr ∘ e) (gr' ∘ e') c :=
+  fun z z' ↦ hF (e z) (e' z')
+
+/-- **Pushing the gradings forward** along a `G`-equivariant map `φ : T → T'` keeps the degree of a
+homogeneous matrix. -/
+theorem mem_homogeneousMatrices_comp {T' : Type*} [MulAction G T'] {φ : T → T'}
+    (hφ : ∀ (g : G) t, φ (g • t) = g • φ t) {gr : X → T} {gr' : X' → T} {c : G}
+    {F : Matrix X X' A} (hF : F ∈ homogeneousMatrices Ag gr gr' c) :
+    F ∈ homogeneousMatrices Ag (φ ∘ gr) (φ ∘ gr') c := by
+  intro x x'
+  have hle : (⨆ g : {g : G // g • gr' x' = c • gr x}, Ag g) ≤
+      ⨆ g : {g : G // g • φ (gr' x') = c • φ (gr x)}, Ag g :=
+    iSup_mono' fun g ↦ ⟨⟨g.val, by rw [← hφ, ← hφ, g.property]⟩, le_rfl⟩
+  exact hle (hF x x')
+
 /-- **Translating both gradings by a central element** does not change the degree of a
 homogeneous matrix. -/
 theorem mem_homogeneousMatrices_smul_smul_iff {k : G} (hk : k ∈ Subgroup.center G)
@@ -188,21 +210,23 @@ end TauCeti
 open TauCeti
 
 /-- **Multilinear expressions in homogeneous coefficients along a path.** Let `F₀, …, Fₙ₋₁` be
-matrices homogeneous of degree `c` and `x 0, …, x n` a path of indices. A multilinear map `f`
-sends the coefficients `Fᵢ (x i) (x (i + 1))` along the path into a submodule `p` as soon as it
-sends there every family of homogeneous inputs `aᵢ ∈ Ag gᵢ` of the degrees allowed along the path,
-`gᵢ • gr (x (i + 1)) = c • gr (x i)`. -/
+matrices, `Fᵢ` homogeneous of degree `cᵢ` from the grading `grᵢ` to the grading `gr'ᵢ`, and
+`x 0, …, x n` a path of indices. A multilinear map `f` sends the coefficients
+`Fᵢ (x i) (x (i + 1))` along the path into a submodule `p` as soon as it sends there every family
+of homogeneous inputs `aᵢ ∈ Ag gᵢ` of the degrees allowed along the path,
+`gᵢ • gr'ᵢ (x (i + 1)) = cᵢ • grᵢ (x i)`. -/
 theorem MultilinearMap.map_mem_of_mem_homogeneousMatrices {R A : Type*} [CommSemiring R]
     [Semiring A] [Module R A] {G : Type*} [Group G] {Ag : G → Submodule R A} {T : Type*}
     [MulAction G T] {X N : Type*} [AddCommMonoid N] [Module R N] {n : ℕ}
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N) {p : Submodule R N}
-    {gr : X → T} {c : G} {F : Fin n → Matrix X X A} (hF : ∀ i, F i ∈ homogeneousMatrices Ag gr gr c)
-    (x : Fin (n + 1) → X)
-    (h : ∀ (g : Fin n → G) (a : Fin n → A), (∀ i, g i • gr (x i.succ) = c • gr (x i.castSucc)) →
-      (∀ i, a i ∈ Ag (g i)) → f a ∈ p) :
+    {gr gr' : Fin n → X → T} {c : Fin n → G} {F : Fin n → Matrix X X A}
+    (hF : ∀ i, F i ∈ homogeneousMatrices Ag (gr i) (gr' i) (c i)) (x : Fin (n + 1) → X)
+    (h : ∀ (g : Fin n → G) (a : Fin n → A),
+      (∀ i, g i • gr' i (x i.succ) = c i • gr i (x i.castSucc)) → (∀ i, a i ∈ Ag (g i)) →
+        f a ∈ p) :
     f (fun i ↦ F i (x i.castSucc) (x i.succ)) ∈ p := by
   let D (i : Fin n) : Set A :=
-    ⋃ g : {g : G // g • gr (x i.succ) = c • gr (x i.castSucc)}, (Ag g : Set A)
+    ⋃ g : {g : G // g • gr' i (x i.succ) = c i • gr i (x i.castSucc)}, (Ag g : Set A)
   have hspan (i : Fin n) : F i (x i.castSucc) (x i.succ) ∈ Submodule.span R (D i) := by
     rw [← Submodule.iSup_eq_span]
     exact mem_homogeneousMatrices_iff.mp (hF i) _ _

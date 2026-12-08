@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Cyclotomic
-public import TauCeti.Algebra.NilHecke.Polynomial
+public import TauCeti.Algebra.NilHecke.Scalars
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Chain
 
-import TauCeti.Algebra.Polynomial.Semiconj
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -50,44 +49,6 @@ open MvPolynomial BraidGroup
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-private theorem d_mul_x_strand (r : Fin (n - 1)) :
-    d r * x (strand r) = x (R := R) (strandSucc r) * d r + 1 := by
-  have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
-  have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
-  simpa [hs, ht] using d_mul_x (R := R) r
-
-private theorem d_mul_polynomialMap_X (r : Fin (n - 1)) (i : Fin n) :
-    d r * polynomialMap R n (X i) =
-      polynomialMap R n (rename (Equiv.swap (strand r) (strandSucc r)) (X i)) * d r +
-        polynomialMap R n (demazure R (strand_ne_strandSucc r) (X i)) := by
-  have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
-  have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
-  by_cases hi : i = strand r
-  · subst i
-    simpa using d_mul_x_strand (R := R) r
-  · by_cases hj : i = strandSucc r
-    · subst i
-      simp only [polynomialMap_X, rename_X, Equiv.swap_apply_right, demazure_X_right, map_neg,
-        map_one, ← sub_eq_add_neg, hs, ht]
-      exact eq_sub_of_add_eq (x_mul_d (R := R) r).symm
-    · simpa [Equiv.swap_apply_of_ne_of_ne hi hj, demazure_X_of_ne _ hi hj] using
-        (commute_d_x (R := R) r i (fun h ↦ hi (Fin.ext (h.trans (val_strand r).symm)))
-          (fun h ↦ hj (Fin.ext (h.trans (val_strandSucc r).symm)))).eq
-
-/-- Moving a polynomial in dots through a crossing transposes its two variables and adds its
-Demazure divided difference, with the positive nilHecke sign convention. -/
-private theorem d_mul_polynomialMap (r : Fin (n - 1)) (p : MvPolynomial (Fin n) R) :
-    d r * polynomialMap R n p =
-      polynomialMap R n (rename (Equiv.swap (strand r) (strandSucc r)) p) * d r +
-        polynomialMap R n (demazure R (strand_ne_strandSucc r) p) := by
-  induction p using MvPolynomial.induction_on with
-  | C c => simp [Algebra.commutes]
-  | add p q hp hq => simp only [map_add, mul_add, add_mul]; rw [hp, hq]; abel
-  | mul_X p i hp =>
-    simp only [map_mul, demazure_mul, map_add]
-    rw [← mul_assoc, hp, add_mul, mul_assoc, d_mul_polynomialMap_X, mul_add]
-    noncomm_ring
-
 /-- Sandwiching a polynomial in dots between two equal crossings leaves its divided difference
 followed by the crossing. -/
 private theorem d_mul_polynomialMap_mul_d (r : Fin (n - 1)) (p : MvPolynomial (Fin n) R) :
@@ -106,9 +67,18 @@ theorem polynomialMap_demazure_mem {J : TwoSidedIdeal (NilHeckeAlgebra R n)} (r 
     have hx : x (strandSucc r) * q = q * x (strandSucc r) := by
       simpa using ((Commute.all (X (strandSucc r)) (demazure R (strand_ne_strandSucc r) p)).map
         (polynomialMap R n)).eq
-    rw [d_mul_polynomialMap_mul_d, mul_assoc, ← mul_assoc (x _), hx, mul_assoc q,
-      ← mul_sub, d_mul_x_strand]
-    noncomm_ring
+    symm
+    calc
+      _ = q * d r * x (strand r) - x (strandSucc r) * (q * d r) := by
+        rw [d_mul_polynomialMap_mul_d]
+      _ = q * (d r * x (strand r) - x (strandSucc r) * d r) := by
+        rw [← mul_assoc (x _), hx]
+        noncomm_ring
+      _ = q := by
+        -- Match the explicit finite indices in the presentation's dot relation.
+        have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
+        have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
+        rw [hs, ht, d_mul_x, add_sub_cancel_left, mul_one]
   rw [hq]
   exact J.sub_mem (J.mul_mem_right _ _ (J.mul_mem_right _ _ (J.mul_mem_left _ _ hp)))
     (J.mul_mem_left _ _ (J.mul_mem_right _ _ (J.mul_mem_left _ _ hp)))
@@ -125,20 +95,6 @@ theorem polynomialMap_demazureChain_mem {J : TwoSidedIdeal (NilHeckeAlgebra R n)
   have ht : Fin.castLEEmb hk i.succ = strandSucc (⟨i, by omega⟩ : Fin (n - 1)) := Fin.ext (by simp)
   rw [Set.mem_ofPred_eq, demazure_congr hs ht _ (strand_ne_strandSucc _)]
   exact polynomialMap_demazure_mem (J := J) ⟨i, by omega⟩ hf
-
-/-- Membership of a polynomial relation in a dot in a two-sided ideal is independent of the
-strand. -/
-theorem aeval_x_mem_iff {J : TwoSidedIdeal (NilHeckeAlgebra R n)} (g : Polynomial R)
-    (i j : Fin n) : Polynomial.aeval (x i) g ∈ J ↔ Polynomial.aeval (x j) g ∈ J := by
-  have transport {i j : Fin n} (hi : Polynomial.aeval (x (R := R) i) g ∈ J) :
-      Polynomial.aeval (x j) g ∈ J := by
-    obtain ⟨u, hu⟩ := isConj_x (R := R) i j
-    have hm := J.mul_mem_right _ (↑u⁻¹) (J.mul_mem_left (↑u) _ hi)
-    have hc : SemiconjBy (u : NilHeckeAlgebra R n) (Polynomial.aeval (x i) g)
-        (Polynomial.aeval (x j) g) := by
-      simpa only [Polynomial.aeval_eq_smeval] using hu.smeval_right g
-    simpa only [hc.eq, mul_assoc, Units.mul_inv, mul_one] using hm
-  exact ⟨transport, transport⟩
 
 /-- A two-sided ideal of the nilHecke algebra on `n` strands containing a monic polynomial of
 degree less than `n` in one dot is the whole algebra. -/

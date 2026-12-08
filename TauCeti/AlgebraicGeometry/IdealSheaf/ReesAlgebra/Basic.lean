@@ -144,6 +144,16 @@ theorem reesMul_sheafι (i j : ℕ) :
   have h := I.reesMul_sheafιUnit i j
   rwa [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def] at h
 
+/-- On sections over any open, Rees multiplication sends a pure tensor to the product of the
+underlying regular functions in the structure sheaf. -/
+lemma sheafι_app_reesMul_μ_tmul {m n : ℕ} (U : X.Opens) (s : Γ((I ^ m).sheaf, U))
+    (t : Γ((I ^ n).sheaf, U)) :
+    (I ^ (m + n)).sheafι.app U ((I.reesMul m n).app U
+      (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (s ⊗ₜ t))) =
+        -- The product is taken in `Γ(X, U)`, as in `Scheme.app_μ_tmul_eq_mul_of_comp_eq`.
+        (· * · : Γ(X, U) → Γ(X, U) → Γ(X, U)) ((I ^ m).sheafι.app U s) ((I ^ n).sheafι.app U t) :=
+  Scheme.app_μ_tmul_eq_mul_of_comp_eq (I.reesMul_sheafι m n) U s t
+
 /-- The unit `𝒪_X ⟶ I⁰` of the Rees algebra of `I`: every regular function is a section of
 `I⁰ = 𝒪_X`. -/
 def reesOne : 𝟙_ X.Modules ⟶ I.reesComponent 0 :=
@@ -307,13 +317,8 @@ private lemma reesSec_gMul {i j : ℕ} (x : Γ(I.reesAlgebra.obj.X i, U))
     (y : Γ(I.reesAlgebra.obj.X j, U)) :
     I.reesSec U (i + j) (GradedMonoid.GMul.mul (A := fun n ↦ Γ(I.reesAlgebra.obj.X n, U)) x y) =
       I.reesSec U i x * I.reesSec U j y := by
-  have h := ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) (I.reesι_mul i j))
-    (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (x ⊗ₜ y))
-  have hμ := ConcreteCategory.congr_hom (Functor.LaxMonoidal.μ_natural
-    (Scheme.Modules.sectionsFunctor U) (I.reesι i) (I.reesι j)) (x ⊗ₜ y)
   rw [CommMon.sections_gMul_def]
-  exact h.trans ((congrArg ((λ_ (𝟙_ X.Modules)).hom.app U) hμ.symm).trans
-    (Scheme.leftUnitor_hom_app_μ_tmul U _ _))
+  exact Scheme.app_μ_tmul_eq_mul_of_comp_eq (I.reesι_mul i j) U x y
 
 /-- The inclusion `I⁰ ⟶ 𝒪_X` sends the structure map of the graded ring of sections of the Rees
 algebra to the identity of `Γ(X, U)`. -/

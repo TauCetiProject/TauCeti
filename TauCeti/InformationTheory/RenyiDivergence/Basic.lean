@@ -21,16 +21,41 @@ infinite divergence using `hellingerIntegral_lt_top` and `hellingerIntegral_eq_z
 The skew symmetry `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub` follows from
 `hellingerIntegral_one_sub`.
 
+Only the orders `0 < α`, `α ≠ 1` are meaningful: at `α = 1` the formula divides by `0` and gives
+`0`, and at `α = 0` it gives `0` for every pair of probability measures. At order `1/2` it is
+`-2 log` of the Hellinger affinity, at order `2` it is `log (1 + χ²)` with `χ²` the chi-squared
+divergence, and the Kullback–Leibler divergence is its limit as `α → 1` (not proved here). It is
+the divergence behind Rényi differential privacy.
+
+## Main results
+
+* `log_toReal_hellingerIntegral_div_nonneg`: for probability measures and `α ≥ 0` the real
+  number `log H / (α - 1)` is never negative, so the definition loses nothing to truncation.
+* `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
+  `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
+  recovers the Hellinger integral from a finite divergence.
+* `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
+  order `α` with `0 < α`, `α ≠ 1`.
+* `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
+  `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
+* `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α > 1` the divergence is `∞` unless
+  `P ≪ Q`.
+* `renyiDiv_eq_zero_iff`: for probability measures and an order `α`, the divergence vanishes
+  exactly when `P = Q`.
+* `renyiDiv_eq_top_iff_mutuallySingular`: for `0 < α < 1` the divergence of finite measures is
+  `∞` exactly when they are mutually singular.
+
 ## References
 
 * T. van Erven and P. Harremoës, *Rényi divergence and Kullback–Leibler divergence*,
-  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459, Definition 2.
+  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459: Definition 2, p. 4; Example 1, p. 1;
+  Proposition 2, p. 11; Theorem 8, p. 8; Theorem 24, p. 15.
 -/
 
 public section
 
-open MeasureTheory
-open scoped ENNReal
+open MeasureTheory Set
+open scoped ENNReal ProbabilityTheory
 
 namespace TauCeti
 
@@ -114,5 +139,89 @@ theorem ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub {P Q : Measur
     have hαne : α ≠ 0 := ne_of_gt hα₀
     have hαsubne : α - 1 ≠ 0 := sub_ne_zero.mpr hα₁.ne
     field_simp [hαne, hαsubne]
+
+variable {α : ℝ} {P Q : Measure X}
+
+/-- For probability measures and `α ≥ 0`, the real number `log H / (α - 1)` is nonnegative, `H`
+being the Hellinger integral of order `α`: `H ≤ 1` for `α ≤ 1` and `H ≥ 1` for `α ≥ 1`. -/
+theorem log_toReal_hellingerIntegral_div_nonneg [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (hα : 0 ≤ α) : 0 ≤ Real.log (hellingerIntegral α P Q).toReal / (α - 1) := by
+  by_cases htop : hellingerIntegral α P Q = ∞
+  · simp [htop]
+  rcases le_or_gt α 1 with hα1 | hα1
+  · refine div_nonneg_of_nonpos (Real.log_nonpos ENNReal.toReal_nonneg ?_) (sub_nonpos.mpr hα1)
+    simpa using ENNReal.toReal_mono ENNReal.one_ne_top (hellingerIntegral_le_one hα hα1)
+  · refine div_nonneg (Real.log_nonneg ?_) (sub_pos.mpr hα1).le
+    simpa using ENNReal.toReal_mono htop (one_le_hellingerIntegral (P := P) (Q := Q) hα1.le)
+
+/-- For probability measures and `α ≥ 0`, the Rényi divergence, read as a real number, is
+`log H / (α - 1)` with `H` the Hellinger integral of order `α`: by
+`log_toReal_hellingerIntegral_div_nonneg` the truncation at `0` in the definition loses nothing.
+When the divergence is `∞` both sides are `0`. -/
+theorem toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα : 0 ≤ α) :
+    (renyiDiv α P Q).toReal = Real.log (hellingerIntegral α P Q).toReal / (α - 1) := by
+  by_cases h : hellingerIntegral α P Q = 0 ∨ hellingerIntegral α P Q = ∞
+  · rw [renyiDiv_eq_top_iff.mpr h, ENNReal.toReal_top]
+    rcases h with h | h <;> simp [h]
+  obtain ⟨h0, htop⟩ := not_or.mp h
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
+    ENNReal.toReal_ofReal (log_toReal_hellingerIntegral_div_nonneg hα)]
+
+/-- For probability measures and `α ≥ 0`, a finite Rényi divergence determines the Hellinger
+integral: `H = exp ((α - 1) D_α(P ‖ Q))`. -/
+theorem hellingerIntegral_eq_ofReal_exp [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (hα : 0 ≤ α) (h : renyiDiv α P Q ≠ ∞) :
+    hellingerIntegral α P Q = ENNReal.ofReal (Real.exp ((α - 1) * (renyiDiv α P Q).toReal)) := by
+  obtain ⟨h0, htop⟩ := not_or.mp (renyiDiv_eq_top_iff.not.mp h)
+  rcases eq_or_ne α 1 with rfl | hα1
+  · simp
+  rw [toReal_renyiDiv hα, mul_div_cancel₀ _ (sub_ne_zero.mpr hα1),
+    Real.exp_log (ENNReal.toReal_pos h0 htop), ENNReal.ofReal_toReal htop]
+
+/-- The Rényi divergence of a probability measure from itself is `0`, for every order. -/
+@[simp]
+theorem renyiDiv_self (α : ℝ) (P : Measure X) [IsProbabilityMeasure P] : renyiDiv α P P = 0 := by
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp) (by simp)]
+  simp
+
+/-- The Rényi divergence of the conditional law `Q[|A]` from a finite measure `Q` is `-log Q(A)`
+for every order `α` with `0 < α`, `α ≠ 1`, when `A` is measurable with `Q(A) ≠ 0`: the Hellinger
+integral is `Q(A)^(1-α)`. -/
+theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQA : Q A ≠ 0)
+    (hα0 : 0 < α) (hα1 : α ≠ 1) :
+    renyiDiv α Q[|A] Q = ENNReal.ofReal (-Real.log (Q.real A)) := by
+  have hQA' : Q A ≠ ∞ := measure_ne_top Q A
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top, hellingerIntegral_cond hA hQA hα0,
+    ← ENNReal.toReal_rpow, Real.log_rpow (ENNReal.toReal_pos hQA hQA'), measureReal_def]
+  · congr 1
+    field_simp [sub_ne_zero.mpr hα1]
+    ring
+  · rw [hellingerIntegral_cond hA hQA hα0]
+    exact (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hQA) hQA').ne'
+  · rw [hellingerIntegral_cond hA hQA hα0]
+    exact ENNReal.rpow_ne_top_of_ne_zero hQA hQA'
+
+/-- For `α > 1`, the Rényi divergence is `∞` unless `P` is absolutely continuous with respect to
+`Q`. The converse fails: a finite Hellinger integral is not implied by `P ≪ Q`. -/
+theorem renyiDiv_eq_top_of_not_absolutelyContinuous [SigmaFinite P] [SigmaFinite Q]
+    (hα : 1 < α) (hPQ : ¬P ≪ Q) : renyiDiv α P Q = ∞ :=
+  renyiDiv_eq_top_iff.mpr (.inr (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ))
+
+/-- For probability measures and `α ≥ 0`, the Rényi divergence vanishes exactly when the
+Hellinger integral is `1`. -/
+theorem renyiDiv_eq_zero_iff_hellingerIntegral_eq_one [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] (hα : 0 ≤ α) : renyiDiv α P Q = 0 ↔ hellingerIntegral α P Q = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [hellingerIntegral_eq_ofReal_exp hα (h ▸ ENNReal.zero_ne_top), h]
+    simp
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (h ▸ one_ne_zero) (h ▸ ENNReal.one_ne_top),
+    h]
+  simp
+
+/-- Positivity of the Rényi divergence: for probability measures and an order `α`
+(`0 < α`, `α ≠ 1`), `D_α(P ‖ Q) = 0` exactly when `P = Q`. -/
+theorem renyiDiv_eq_zero_iff [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα0 : 0 < α)
+    (hα1 : α ≠ 1) : renyiDiv α P Q = 0 ↔ P = Q := by
+  rw [renyiDiv_eq_zero_iff_hellingerIntegral_eq_one hα0.le, hellingerIntegral_eq_one_iff hα0 hα1]
 
 end TauCeti

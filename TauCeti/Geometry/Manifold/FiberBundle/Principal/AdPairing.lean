@@ -118,12 +118,8 @@ theorem isBasic_wedgeWith
       (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
     (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     RoughForm.IsBasic (V := ℝ) IB (proj G P) (SmoothForm.wedgeWith κ η η').val := by
-  refine RoughForm.isBasic_of_mpullback_eq (σ := fun g : G ↦ fun x ↦ op g • x)
-    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG |>.mdifferentiable one_ne_zero)
-    (fun g ↦ (contMDiff_const_smul (op g)).mdifferentiable one_ne_zero)
-    (fun g ↦ funext (ManifoldTotalSpace.proj_smul (op g)))
-    (fun x y h ↦ .inr (exists_op_smul_eq_of_proj_eq h))
-    (fun x v j hj ↦ wedgeWith_apply_eq_zero_of_mfderiv_proj_eq_zero κ hη hη' v hj) fun g ↦ ?_
+  refine isBasic_proj_of_mpullback_eq
+    (fun _ v _ hj ↦ wedgeWith_apply_eq_zero_of_mfderiv_proj_eq_zero κ hη hη' v hj) fun g ↦ ?_
   -- Right translation by `g` transforms both factors by `Ad(g⁻¹)`, which `κ` does not see.
   refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [mpullback_apply, SmoothForm.wedgeWith_apply, SmoothForm.wedgeWith_apply]

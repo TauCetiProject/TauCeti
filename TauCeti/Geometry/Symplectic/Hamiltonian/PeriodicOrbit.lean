@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Geometry.Manifold.Flow.ShortPeriod
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
@@ -163,6 +165,21 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
   [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M] {σ : SmoothTwoForm I M}
   {H : ℝ → M → ℝ}
+
+omit [T2Space M] in
+/-- **Regularity of Hamiltonian trajectories.** Let `σ` be a nondegenerate two-form on a
+boundaryless manifold modelled on a finite-dimensional space. The solutions of Hamilton's equation
+`γ' t = X_{H t} (γ t)` for a jointly `C^(n + 1)` time-dependent Hamiltonian `H`, in particular its
+periodic orbits, are `C^(n + 1)`. -/
+theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondegenerate)
+    (n : ℕ) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 1 : ℕ) (uncurry H)) {γ : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (σ.hamiltonianVectorField (H t) (γ t)))) :
+    ContMDiff 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ :=
+  -- The Hamiltonian vector field is jointly `C^n`, so its solutions are `C^(n + 1)`.
+  contMDiff_succ_of_forall_hasMFDerivAt_timeDependent n
+    (h.contMDiff_hamiltonianVectorField_uncurry (n := n) (by exact_mod_cast le_top)
+      (by exact_mod_cast hH)) hγ
 
 /-- **Nondegenerate 1-periodic orbits are isolated.** Let `σ` be a nondegenerate two-form on a
 Hausdorff boundaryless manifold modelled on a finite-dimensional space, and `H` a time-dependent

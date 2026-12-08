@@ -218,6 +218,16 @@ theorem relabel_rowYoungConjugator_rowSuperstandard {μ : YoungDiagram} (t : You
   rowYoungConjugator_injective <| by
     rw [rowYoungConjugator_relabel, rowYoungConjugator_rowSuperstandard, mul_one]
 
+/-- The Young conjugator carries each row-reading label to the same column of its tableau. -/
+@[simp]
+theorem colIndex_rowYoungConjugator {μ : YoungDiagram} (t : YoungTableau μ)
+    (k : Fin μ.card) :
+    colIndex t (rowYoungConjugator t k) =
+      colIndex (StandardYoungTableau.rowSuperstandard μ).toTableau k := by
+  have h := congrArg (fun s => colIndex s (rowYoungConjugator t k))
+    (relabel_rowYoungConjugator_rowSuperstandard t)
+  simpa only [colIndex_relabel, Equiv.Perm.inv_def, Equiv.symm_apply_apply] using h.symm
+
 /-- The relabeling from the row-superstandard tableau to `t` is its Young conjugator. -/
 @[simp]
 theorem relabelPerm_rowSuperstandard {μ : YoungDiagram} (t : YoungTableau μ) :

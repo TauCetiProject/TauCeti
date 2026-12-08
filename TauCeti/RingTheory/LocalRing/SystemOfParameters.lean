@@ -42,6 +42,8 @@ a power of `𝔪` lies in `(x₁, …, x_d)`, a module `M` satisfies `(x₁, …
 * `TauCeti.isSystemOfParameters_nil_iff` and
   `TauCeti.IsSystemOfParameters.eq_nil_of_ringKrullDim_eq_zero`: the empty list is a system of
   parameters exactly in dimension zero, where it is the only one.
+* `TauCeti.exists_radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one`: in dimension at
+  most one the maximal ideal is the radical of a principal ideal.
 
 ## References
 
@@ -199,5 +201,17 @@ theorem exists_isSystemOfParameters [IsNoetherianRing R] :
     rintro p ⟨hsp, hp⟩
     have hpm : p ≤ maximalIdeal R := le_maximalIdeal hp.ne_top
     exact (hmin.2 ⟨hp, hsp⟩ hpm) hx
+
+/-- A Noetherian local ring of Krull dimension at most one has a principal ideal whose radical is
+the maximal ideal. -/
+theorem exists_radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one [IsNoetherianRing R]
+    (h : ringKrullDim R ≤ 1) : ∃ a : R, (span {a}).radical = maximalIdeal R := by
+  -- A system of parameters has at most one entry.
+  obtain ⟨xs, hxs⟩ := exists_isSystemOfParameters R
+  have hle : xs.length ≤ 1 := by exact_mod_cast hxs.length_eq.le.trans h
+  match xs, hxs, hle with
+  | [], hxs, _ => exact ⟨0, by simpa [ofList] using hxs.radical_ofList_eq⟩
+  | [a], hxs, _ => exact ⟨a, by simpa [ofList] using hxs.radical_ofList_eq⟩
+  | _ :: _ :: _, _, hle => simp at hle
 
 end TauCeti

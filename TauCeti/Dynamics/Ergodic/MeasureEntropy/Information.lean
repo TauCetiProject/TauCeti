@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Future
-public import TauCeti.InformationTheory.CondExpPartitionEntropy.SupInformation
+public import TauCeti.InformationTheory.CondExpPartitionEntropy.SupInformation.Basic
 
 /-!
 # Information telescoping along itineraries

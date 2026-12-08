@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -82,9 +83,11 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.isAdicComplete_span_p`: `ℤ_[p]` is complete for the `p`-adic topology.
 * `PadicInt.isAdicComplete_span_natCast`: `ℤ_[p]` is complete for the `p`-adic topology as a
   `ℤ`-module, whose steps `(p) ^ n • ℤ_[p]` are the multiples of `p ^ n`
-  (`PadicInt.mem_span_natCast_pow_smul_top_iff`, and
+  (`Ideal.mem_span_natCast_pow_smul_top_iff`, and
   `PadicInt.intCast_mem_span_natCast_pow_smul_top_iff` for integers).
 * `PadicInt.intCast_not_surjective`: not every `p`-adic integer is an integer.
+* `PadicInt.bijective_zsmul_quotient_intCast_range`: multiplication by `p` is bijective on
+  `ℤ_[p] ⧸ ℤ`.
 * `PadicInt.inv_eq_inverse`, `PadicInt.continuous_inverse`: Mathlib's `PadicInt.inv` is
   `Ring.inverse`, the inverse on units extended by `0`, and it is continuous because the nonunits
   `pℤ_p` form an open set.
@@ -138,6 +141,14 @@ particular on `ℤ_p` itself). -/
 theorem isSMulRegular_natCast_p {M : Type*} [AddCommMonoid M] [Module ℤ_[p] M]
     [Module.IsTorsionFree ℤ_[p] M] : IsSMulRegular M (p : ℤ_[p]) :=
   .of_ne_zero (NeZero.ne _)
+
+/-- Scalar multiplication by `(p : ℤ_[p])` is injective on every `ℚ_p`-module: such a module has
+no `p`-torsion, whatever its `ℤ_p`-module structure. -/
+theorem isSMulRegular_natCast_p_of_module_padic {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
+    [Module ℚ_[p] M] : IsSMulRegular M (p : ℤ_[p]) := fun x y hxy ↦ by
+  have hp0 : (p : ℚ_[p]) ≠ 0 := NeZero.ne _
+  simp only [Nat.cast_smul_eq_nsmul ℤ_[p], ← Nat.cast_smul_eq_nsmul ℚ_[p]] at hxy
+  rw [← inv_smul_smul₀ hp0 x, hxy, inv_smul_smul₀ hp0 y]
 
 /-- `(p : ℤ_[p])` is a nonzerodivisor of `ℤ_p`. -/
 theorem isRegular_natCast_p : IsRegular (p : ℤ_[p]) :=
@@ -278,6 +289,34 @@ theorem intCast_not_surjective : ¬Function.Surjective (Int.cast : ℤ → ℤ_[
     Int.cast_injective (α := ℤ_[p]) <| by rw [Int.cast_mul, hm, IsUnit.mul_val_inv, Int.cast_one]
   rcases Int.eq_one_or_neg_one_of_mul_eq_one hmul with h1 | h1 <;> omega
 
+/-- Multiplication by `p` is bijective on `ℤ_[p] ⧸ ℤ`. -/
+theorem bijective_zsmul_quotient_intCast_range :
+    Function.Bijective fun x : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range ↦ (p : ℤ) • x := by
+  have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
+  refine ⟨(injective_iff_map_eq_zero
+    (zsmulAddGroupHom (α := ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) (p : ℤ))).2 fun x h ↦ ?_, ?_⟩
+  · induction x using QuotientAddGroup.induction_on with | H y => ?_
+    rw [zsmulAddGroupHom_apply, ← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff] at h
+    obtain ⟨m, hm⟩ := h
+    replace hm : (m : ℤ_[p]) = p * y := by simpa [zsmul_eq_mul] using hm
+    -- `p` divides `m` in `ℤ_[p]`, so `m` is not a unit there, so `p` divides `m` in `ℤ`.
+    obtain ⟨k, rfl⟩ : (p : ℤ) ∣ m :=
+      not_not.1 (mt isUnit_intCast_iff.2 (not_isUnit_iff_dvd.2 ⟨y, hm⟩))
+    refine (QuotientAddGroup.eq_zero_iff _).2 ⟨k, mul_left_cancel₀ hp ?_⟩
+    simpa [zsmul_eq_mul] using hm
+  · intro x
+    induction x using QuotientAddGroup.induction_on with | H x => ?_
+    obtain ⟨n, -, hn⟩ := exists_mem_range x
+    rw [maximalIdeal_eq_span_p, Ideal.mem_span_singleton'] at hn
+    obtain ⟨y, hy⟩ := hn
+    refine ⟨(y : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range), ?_⟩
+    dsimp only
+    rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_iff_sub_mem]
+    refine ⟨-(n : ℤ), ?_⟩
+    simp only [Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast, zsmul_eq_mul]
+    rw [mul_comm, hy]
+    ring
+
 /-- The unit ball contains a p-adic number outside the rational subfield. -/
 theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
     ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
@@ -316,22 +355,14 @@ instance isAdicComplete_span_p : IsAdicComplete (Ideal.span {(p : ℤ_[p])}) ℤ
 
 /-- `ℤ_[p]` is complete for the `p`-adic topology as a `ℤ`-module: the ideal `(p)` of `ℤ`
 extends to the ideal `(p)` of `ℤ_[p]`. -/
-instance isAdicComplete_span_natCast : IsAdicComplete (Ideal.span {(p : ℤ)}) ℤ_[p] := by
-  rw [← IsAdicComplete.map_algebraMap_iff (S := ℤ_[p]), Ideal.map_span, Set.image_singleton,
-    map_natCast]
-  infer_instance
-
-/-- An element of `ℤ_[p]` lies in the step `(p) ^ n • ℤ_[p]` of the `p`-adic filtration of the
-`ℤ`-module `ℤ_[p]` exactly when `p ^ n` divides it. -/
-theorem mem_span_natCast_pow_smul_top_iff (n : ℕ) (x : ℤ_[p]) :
-    x ∈ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ ℤ_[p]) ↔ (p : ℤ_[p]) ^ n ∣ x := by
-  rw [Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
+instance isAdicComplete_span_natCast : IsAdicComplete (Ideal.span {(p : ℤ)}) ℤ_[p] :=
+  (IsAdicComplete.span_natCast_iff (S := ℤ_[p]) p).mpr inferInstance
 
 /-- An integer lies in the step `(p) ^ n • ℤ_[p]` of the `p`-adic filtration of the `ℤ`-module
 `ℤ_[p]` exactly when `p ^ n` divides it in `ℤ`. -/
 theorem intCast_mem_span_natCast_pow_smul_top_iff (n : ℕ) (a : ℤ) :
     (a : ℤ_[p]) ∈ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ ℤ_[p]) ↔ (p : ℤ) ^ n ∣ a := by
-  rw [mem_span_natCast_pow_smul_top_iff, pow_p_dvd_int_iff]
+  rw [Ideal.mem_span_natCast_pow_smul_top_iff, pow_p_dvd_int_iff]
 
 /-- `ℤ_pˣ` is compact: Mathlib's `Units.instCompactSpaceOfT1SpaceOfContinuousMul` for the units
 of the compact `T₁` topological monoid `ℤ_p`. It is recorded as a shortcut instance because the

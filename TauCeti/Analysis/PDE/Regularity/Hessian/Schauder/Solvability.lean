@@ -35,7 +35,9 @@ Theorem 6.8 for this setting.
 * **The a priori estimate on `X`.** There is a constant `C`, depending only on `Ω`, `α`, the
   ellipticity constant `λ` and a bound `K` on the norms of the coefficients, such that
   `‖u‖_{C^{2,α}(Ω)} ≤ C ‖L u‖_{C^{0,α}(Ω)}` for every `u ∈ X`
-  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL`).
+  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL`). With boundary
+  values, `‖u‖_{C^{2,α}(Ω)} ≤ C (‖L u‖_{C^{0,α}(Ω)} + ‖φ‖_{C^{2,α}(Ω)})` whenever `u - φ ∈ X`
+  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm`).
 * **The method of continuity.** `L` maps `X` onto `C^{0,α}(Ω)` if and only if the Laplacian does
   (`TauCeti.CkHolderSpaceOn.surjective_nonDivergenceOperatorL_comp_subtypeL_iff`). The Laplacian
   does by Kellogg's theorem (`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`), so `L`
@@ -209,6 +211,50 @@ theorem exists_norm_le_mul_norm_nonDivergenceOperatorL (hα₀ : 0 < α) (hα₁
   · simpa using (h0 x (subset_closure x.property)).trans (by push_cast; gcongr; simp)
   · simpa [norm_iteratedFDeriv_one] using h1 x (subset_closure x.property)
   · exact_mod_cast h2' x (subset_closure x.property)
+
+/-- **The a priori estimate with boundary values.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded
+open set with `C^{2,α}` boundary, and let `0 < λ` and `K` be given. There is a constant `C` such
+that for all coefficients `aⁱʲ`, `bⁱ`, `c` in `C^{0,α}(Ω)` with `λ ‖ξ‖² ≤ ξᵀ a ξ` on `Ω`, norms at
+most `K` and `c ≤ 0`, and all `u, φ ∈ C^{2,α}(Ω)` with `u - φ` vanishing on `∂Ω`,
+`‖u‖_{C^{2,α}(Ω)} ≤ C (‖L u‖_{C^{0,α}(Ω)} + ‖φ‖_{C^{2,α}(Ω)})`, where
+`L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u`. The constant depends only on `Ω`, `α`, `λ` and `K`
+(Gilbarg–Trudinger, Theorem 6.6, with `sup |u|` bounded by the maximum principle). -/
+theorem exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm (hα₀ : 0 < α) (hα₁ : α < 1)
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) {lam : ℝ}
+    (hlam : 0 < lam) (K : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ)
+      (b : Fin (n + 1) → HolderSpace α Ω ℝ) (c : HolderSpace α Ω ℝ),
+      (∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+        lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ) →
+      (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K → (∀ x, c x ≤ 0) →
+      ∀ u φ : CkHolderSpaceOn 2 α Ω ℝ, u - φ ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ →
+        ‖u‖ ≤ C * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ + ‖φ‖) := by
+  obtain ⟨C₀, hC₀, hC⟩ := exists_norm_le_mul_norm_nonDivergenceOperatorL hΩ hb hα₀ hα₁ hbdry hlam K
+  obtain ⟨C₁, hC₁⟩ := exists_norm_nonDivergenceOperatorL_le (ι := Fin (n + 1)) hΩ hb hα₁.le
+  -- A bound on the operator norm of `L` in terms of `K` alone.
+  set D := max 0 C₁ * (∑ _i : Fin (n + 1), ∑ _j : Fin (n + 1), (K : ℝ) +
+    ∑ _i : Fin (n + 1), (K : ℝ) + K)
+  have hD : 0 ≤ D := by positivity
+  refine ⟨C₀ * (1 + D) + 1, by positivity, fun a b c ha hak hbk hck hc u φ huφ ↦ ?_⟩
+  have hL : ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c‖ ≤ D := by
+    refine (hC₁ a b c).trans ((mul_le_mul_of_nonneg_right (le_max_right 0 C₁)
+      (by positivity)).trans (mul_le_mul_of_nonneg_left ?_ (le_max_left 0 C₁)))
+    gcongr <;> first | exact hak _ _ | exact hbk _
+  -- Apply the estimate on the elements vanishing on `∂Ω` to `u - φ`.
+  have h := hC a b c ha hak hbk hck hc (u - φ) huφ
+  rw [map_sub] at h
+  have hφ := (nonDivergenceOperatorL hΩ hb hα₁.le a b c).le_opNorm φ
+  calc ‖u‖ = ‖(u - φ) + φ‖ := by rw [sub_add_cancel]
+    _ ≤ ‖u - φ‖ + ‖φ‖ := norm_add_le _ _
+    _ ≤ C₀ * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ + D * ‖φ‖) + ‖φ‖ := by
+      gcongr
+      refine h.trans (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) hC₀)
+      gcongr
+      exact hφ.trans (mul_le_mul_of_nonneg_right hL (norm_nonneg φ))
+    _ ≤ (C₀ * (1 + D) + 1) * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ + ‖φ‖) := by
+      have := norm_nonneg (nonDivergenceOperatorL hΩ hb hα₁.le a b c u)
+      have := norm_nonneg φ
+      nlinarith [mul_nonneg hC₀ hD, mul_nonneg (mul_nonneg hC₀ hD) this]
 
 /-! ### The method of continuity -/
 

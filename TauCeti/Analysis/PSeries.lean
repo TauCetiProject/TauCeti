@@ -60,6 +60,16 @@ public section
 
 namespace TauCeti
 
+/-- Shifting the natural index by one preserves the sum of its real powers. -/
+theorem tsum_nat_add_one_rpow (r : ℝ) :
+    (∑' n : ℕ, ((n + 1 : ℕ) : ℝ) ^ r) = ∑' n : ℕ, (n : ℝ) ^ r := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp only [Real.rpow_zero]
+  apply Nat.succ_injective.tsum_eq (f := fun n : ℕ ↦ (n : ℝ) ^ r)
+  rintro (_ | n) hn
+  · exact (hn (by simp [Real.zero_rpow hr])).elim
+  · exact ⟨n, rfl⟩
+
 /-- **The `p`-series over `ℕ` is at most `2` beyond exponent two.** For `2 ≤ t`,
 `∑' m : ℕ, m ^ (-t) ≤ 2`, the case `t = 2` being `ζ(2) = π ^ 2 / 6 < 2`.  The `m = 0` term is
 `0`, by the junk value of `0 ^ (-t)`. -/

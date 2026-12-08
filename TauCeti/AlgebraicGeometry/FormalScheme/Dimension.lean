@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Noetherian
+public import TauCeti.AlgebraicGeometry.FormalScheme.Regular
+public import TauCeti.RingTheory.AdicRing.Quotient
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.Topology.KrullDimension
 
 import Mathlib.AlgebraicGeometry.Properties
+import TauCeti.RingTheory.CohenMacaulay.Codimension
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -35,6 +38,8 @@ the dimension is already the supremum of the local dimensions at the closed poin
 has *pure dimension* `d` (`TauCeti.FormalScheme.HasPureDim`) when its local ring at every closed
 point has dimension `d`; a nonempty noetherian formal scheme of pure dimension `d` has dimension
 `d`. For `Spf A` with `A` noetherian, purity says that every maximal ideal of `A` has height `d`.
+If `Spf A` is moreover Cohen–Macaulay, the height of a proper ideal `𝔞` of `A`, which is then the
+codimension of `V(𝔞)` computed at the closed points of `Spf A`, is `d - dim Spf (A ⧸ 𝔞)`.
 
 ## Main definitions
 
@@ -57,6 +62,8 @@ point has dimension `d`; a nonempty noetherian formal scheme of pure dimension `
   `d` has dimension `d`.
 * `TauCeti.FormalScheme.hasPureDim_ofSpf_iff`: `Spf A` has pure dimension `d` exactly when every
   maximal ideal of `A` has height `d`.
+* `TauCeti.FormalScheme.HasPureDim.height_add_dim_ofSpf_quotient`: if `Spf A` is Cohen–Macaulay of
+  pure dimension `d`, then `ht 𝔞 + dim Spf (A ⧸ 𝔞) = d` for every proper ideal `𝔞` of `A`.
 
 ## References
 
@@ -213,6 +220,20 @@ theorem hasPureDim_ofSpf_iff_of_isLocalRing [IsLocalRing A] {d : ℕ} :
   refine ⟨fun h ↦ by exact_mod_cast h _ (IsLocalRing.maximalIdeal.isMaximal A), fun h m hm ↦ ?_⟩
   rw [IsLocalRing.eq_maximalIdeal hm]
   exact_mod_cast h
+
+/-- **The codimension formula on a Cohen–Macaulay formal spectrum.** If the formal spectrum of a
+noetherian adic ring `A` is Cohen–Macaulay of pure dimension `d`, then for every proper ideal `𝔞`
+of `A`, with the quotient topology on `A ⧸ 𝔞`, `ht 𝔞 + dim Spf (A ⧸ 𝔞) = d`. The height of `𝔞` is
+the infimum over the closed points `m ⊇ 𝔞` of `Spf A` of the local codimension
+`ht m - ht (m / 𝔞)` (`Ideal.iInf_isMaximal_height_sub_height_map_quotientMk`), so this says that
+this codimension is `d - dim Spf (A ⧸ 𝔞)`. -/
+theorem HasPureDim.height_add_dim_ofSpf_quotient [(ofSpf A).IsCohenMacaulay] {d : ℕ}
+    (h : (ofSpf A).HasPureDim d) {𝔞 : Ideal A} (h𝔞 : 𝔞 ≠ ⊤) :
+    𝔞.height + (ofSpf (A ⧸ 𝔞)).dim = d := by
+  have := (isCohenMacaulay_ofSpf_iff A).mp ‹_›
+  rw [dim_ofSpf]
+  exact 𝔞.height_add_ringKrullDim_quotient_eq_of_forall_isMaximal
+    (fun m hm ↦ by exact_mod_cast hasPureDim_ofSpf_iff.mp h m hm) h𝔞
 
 end Spf
 

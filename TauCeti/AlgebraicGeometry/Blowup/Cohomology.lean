@@ -423,9 +423,7 @@ private theorem localization_vanishingIdeal_closure_singleton {U : X.Opens} (hU 
   obtain ⟨x, hx⟩ := x
   by_cases he : x = p
   · subst x
-    have hJ := map_ideal_vanishingIdeal_closure_singleton_of_specializes
-      (U := ⟨U, hU⟩) hx (specializes_rfl : p ⤳ p)
-    rw [TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id] at hJ
+    have hJ := map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal (U := ⟨U, hU⟩) hx
     exact Or.inr (hJ.symm ▸ TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal hdim)
   · have hns : ¬ p ⤳ x := by
       simpa [specializes_iff_mem_closure, hp.closure_eq] using he

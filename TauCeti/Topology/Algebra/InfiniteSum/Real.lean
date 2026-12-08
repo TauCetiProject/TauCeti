@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Algebra.Order.Group
+import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -26,15 +29,21 @@ Natural multiplicities can also be expressed by repeating each nonnegative real 
 through a finite fiber. Summability of the repeated family is equivalent to summability of
 the original family weighted by those multiplicities.
 
-A sum of two nonnegative real families is summable exactly when both are. A summable real
-family times a bounded one is summable. Mixing families `ν i`, each nonnegative
-and summing to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
+`μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
+and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
+then so do `x` and `∑ z`. A summable real family times a bounded one is summable. Mixing
+families `ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing
+to `A` gives a family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
 
 A square-summable real family is eventually small: `b i * C ≤ 1` for all but finitely many
 `i`, for any fixed real `C`.
+
+Countably many continuous real functions on a `σ`-compact space admit positive weights making
+their weighted series summable at every point.
 
 The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease, and satisfy a discrete
 analogue of the power-rule integral identity for tails.
@@ -50,6 +59,8 @@ analogue of the power-rule integral identity for tails.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
+* `TauCeti.exists_pos_forall_summable_mul`: positive weights `c i` making `∑' i, c i * F i x`
+  summable everywhere, for countably many continuous real functions `F i` on a `σ`-compact space.
 * `Summable.antitone_tsum_Ioi`: the tails `∑_{m > n} a m` of a nonnegative summable sequence
   decrease with `n`.
 * `Summable.mul_pow_tsum_Ioi`: the sequence `a m * (∑_{j > m} a j) ^ k` is summable for a
@@ -60,6 +71,8 @@ analogue of the power-rule integral identity for tails.
   `Ψ x = ∫_x^∞ a`.
 * `TauCeti.summable_add_iff_of_nonneg`: a sum of two nonnegative families is summable exactly
   when both are.
+* `TauCeti.summable_and_tendsto_of_tendsto_add_sum`: if `x n, z i ≥ 0` and
+  `x n + ∑_{i<n} z i` converges, then `z` is summable and `x` converges.
 * `TauCeti.summable_mul_pow_of_le`: weighted powers with nonnegative real weights stay summable
   when the nonnegative radius decreases.
 * `TauCeti.summable_sigma_fin_iff`: repeating each nonnegative term `m i` times is summable
@@ -280,6 +293,38 @@ theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 
   ⟨fun h ↦ ⟨h.of_nonneg_of_le hf fun i ↦ le_add_of_nonneg_right (hg i),
     h.of_nonneg_of_le hg fun i ↦ le_add_of_nonneg_left (hf i)⟩, fun h ↦ h.1.add h.2⟩
 
+/-- For nonnegative `μ` and `ν`, the weights `μᵢ + νⱼ + 1` are square summable against `a` exactly
+when both `μᵢ + 1` and `νⱼ + 1` are. These are the weights of `H¹` of a product, and of the two
+completed tensor products `H¹ ⊗̂ L²` and `L² ⊗̂ H¹`, in a product eigenbasis. -/
+theorem summable_add_add_one_mul_sq_iff {ι κ : Type*} {μ : ι → ℝ} {ν : κ → ℝ}
+    (hμ : ∀ i, 0 ≤ μ i) (hν : ∀ j, 0 ≤ ν j) (a : ι × κ → ℝ) :
+    (Summable fun p ↦ (μ p.1 + ν p.2 + 1) * a p ^ 2) ↔
+      (Summable fun p ↦ (μ p.1 + 1) * a p ^ 2) ∧ Summable fun p ↦ (ν p.2 + 1) * a p ^ 2 := by
+  have hμa (p : ι × κ) : 0 ≤ μ p.1 * a p ^ 2 := mul_nonneg (hμ p.1) (sq_nonneg _)
+  have hνa (p : ι × κ) : 0 ≤ ν p.2 * a p ^ 2 := mul_nonneg (hν p.2) (sq_nonneg _)
+  -- Split each weighted family into the nonnegative families `μᵢ aᵢⱼ²`, `νⱼ aᵢⱼ²` and `aᵢⱼ²`.
+  rw [show (fun p ↦ (μ p.1 + ν p.2 + 1) * a p ^ 2) =
+      fun p ↦ (μ p.1 * a p ^ 2 + a p ^ 2) + ν p.2 * a p ^ 2 from funext fun p ↦ by ring,
+    show (fun p ↦ (μ p.1 + 1) * a p ^ 2) = fun p ↦ μ p.1 * a p ^ 2 + a p ^ 2 from
+      funext fun p ↦ by ring,
+    show (fun p ↦ (ν p.2 + 1) * a p ^ 2) = fun p ↦ ν p.2 * a p ^ 2 + a p ^ 2 from
+      funext fun p ↦ by ring,
+    summable_add_iff_of_nonneg (fun p ↦ add_nonneg (hμa p) (sq_nonneg _)) hνa,
+    summable_add_iff_of_nonneg hμa fun p ↦ sq_nonneg _,
+    summable_add_iff_of_nonneg hνa fun p ↦ sq_nonneg _]
+  tauto
+
+/-- If `x n ≥ 0`, `z i ≥ 0` and `x n + ∑_{i<n} z i` converges, then `z` is summable and `x`
+converges. -/
+theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
+    (hx : ∀ n, 0 ≤ x n) (hz : ∀ n, 0 ≤ z n)
+    (h : Tendsto (fun n ↦ x n + ∑ i ∈ range n, z i) atTop (𝓝 L)) :
+    Summable z ∧ ∃ l, Tendsto x atTop (𝓝 l) := by
+  obtain ⟨C, hC⟩ := h.bddAbove_range
+  have hzs : Summable z := summable_of_sum_range_le hz fun n ↦
+    (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
+  exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
+
 /-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
 theorem summable_mul_pow_of_le {ι : Type*} {w : ι → ℝ} {degree : ι → ℕ}
@@ -373,6 +418,37 @@ theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
     rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]
     exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
   exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
+
+/-- Countably many continuous real functions on a `σ`-compact space admit positive weights `c i`
+for which the series `∑' i, c i * F i x` is summable at every point `x`. -/
+theorem exists_pos_forall_summable_mul {X ι : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
+    [Countable ι] {F : ι → X → ℝ} (hF : ∀ i, Continuous (F i)) :
+    ∃ c : ι → ℝ, (∀ i, 0 < c i) ∧ ∀ x, Summable fun i => c i * F i x := by
+  -- Weight `F i` by `2⁻¹ ^ e i` divided by a bound of `|F i|` on the `e i`-th set of a monotone
+  -- compact covering, for an injection `e` of the index type into `ℕ`.
+  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
+  have hbound (i : ι) : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ compactCovering X (e i), |F i x| ≤ M := by
+    obtain ⟨M, hM⟩ := (isCompact_compactCovering X (e i)).bddAbove_image (hF i).abs.continuousOn
+    exact ⟨max M 0, le_max_right _ _, fun x hx => (hM (Set.mem_image_of_mem _ hx)).trans
+      (le_max_left _ _)⟩
+  choose M hM0 hM using hbound
+  set c : ι → ℝ := fun i => (1 / 2 : ℝ) ^ e i / (1 + M i)
+  have hc (i : ι) : 0 < c i := div_pos (by positivity) (by linarith [hM0 i])
+  refine ⟨c, hc, fun x => ?_⟩
+  -- Only the finitely many indices with `e i < n`, for `x` in the `n`-th compact set, escape the
+  -- geometric bound.
+  obtain ⟨n, hn⟩ := exists_mem_compactCovering x
+  refine Summable.of_norm_bounded_eventually (summable_geometric_two.comp_injective he) ?_
+  have hfin : {i | ¬ ‖c i * F i x‖ ≤ (1 / 2 : ℝ) ^ e i} ⊆ e ⁻¹' Set.Iio n := by
+    intro i hi
+    by_contra hlt
+    refine hi ?_
+    have hx : x ∈ compactCovering X (e i) := compactCovering_subset X (not_lt.1 hlt) hn
+    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (hc i)]
+    calc c i * |F i x| ≤ c i * (1 + M i) :=
+          mul_le_mul_of_nonneg_left (by linarith [hM i x hx]) (hc i).le
+      _ = (1 / 2 : ℝ) ^ e i := div_mul_cancel₀ _ (by linarith [hM0 i])
+  exact eventually_cofinite.2 (((Set.finite_Iio _).preimage he.injOn).subset hfin)
 
 end TauCeti
 

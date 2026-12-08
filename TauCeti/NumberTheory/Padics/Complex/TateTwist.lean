@@ -393,11 +393,31 @@ theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 
 theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
   simp only [twist, map_inv, inv_zpow', zpow_neg]
 
+/-- `twist_one` for the identity algebra automorphism over a subfield `K`. -/
+theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
+    twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
+  twist_one i
+
+/-- `twist_inv` for algebra automorphisms over a subfield `K`. -/
+@[simp]
+theorem twist_algEquiv_inv {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    twist i σ⁻¹.toRingEquiv = twist (-i) σ.toRingEquiv :=
+  twist_inv i σ.toRingEquiv
+
 /-- Twisting by `i` and by `-i` are multiplicative inverses. -/
 @[simp]
 theorem twist_mul_twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist i σ * twist (-i) σ = 1 := by
   rw [← twist_add, add_neg_cancel, twist_zero]
+
+/-- Applying the twisted action of `σ` cancels the twisted action of `σ⁻¹`. -/
+theorem twist_mul_smul_twist_inv_mul_inv_smul {K : Type*} [Field K] [Algebra ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ℂ_[p]) :
+    twist i σ.toRingEquiv * σ • (twist i σ⁻¹.toRingEquiv * σ⁻¹ • x) = x := by
+  rw [twist_algEquiv_inv, algEquiv_smul_mul, smul_twist, algEquiv_smul_inv_smul, ← mul_assoc,
+    twist_mul_twist_neg, one_mul]
 
 /-- Twisting by `-i` and by `i` are multiplicative inverses. -/
 @[simp]
@@ -578,7 +598,9 @@ end PadicComplex
 
 namespace TauCeti
 
-variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
+section CyclotomicCharacter
+
+variable (p : ℕ) [Fact p.Prime] (K : Type*) [Field K] [Algebra K (PadicAlgCl p)]
 
 /-- The continuous cyclotomic character on the native Galois group `Gal(PadicAlgCl p / K)`. -/
 noncomputable def padicAlgClContinuousCyclotomicCharacter :
@@ -594,6 +616,10 @@ theorem padicAlgClContinuousCyclotomicCharacter_apply
     padicAlgClContinuousCyclotomicCharacter p K σ =
       cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv := by
   simp [padicAlgClContinuousCyclotomicCharacter]
+
+end CyclotomicCharacter
+
+variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 
 /-- The Tate twist `ℂ_p(i)` as a continuous representation on the fixed carrier `ℂ_p`. -/
 noncomputable def padicComplexTateTwistContinuousRep (i : ℤ) :
@@ -620,3 +646,21 @@ noncomputable abbrev padicComplexTateTwist (i : ℤ) :
   BanachRep.of (padicComplexTateTwistContinuousRep p K i)
 
 end TauCeti
+
+/-- The Tate-twist scalar `τ ↦ PadicComplex.twist i τ.toRingEquiv` is continuous on
+`Gal(PadicAlgCl p / K)`. -/
+@[fun_prop]
+theorem PadicComplex.continuous_twist (p : ℕ) [Fact p.Prime]
+    {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
+    Continuous fun τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦
+      PadicComplex.twist i τ.toRingEquiv := by
+  have hcont : Continuous fun τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦
+      algebraMap ℚ_[p] ℂ_[p]
+        (((TauCeti.padicIntUnitsInclusion p).comp
+          (TauCeti.padicAlgClContinuousCyclotomicCharacter p K ^ i) τ : ℚ_[p]ˣ) : ℚ_[p]) :=
+    (continuous_algebraMap ℚ_[p] ℂ_[p]).comp <| Units.continuous_val.comp
+      ((TauCeti.padicIntUnitsInclusion p).comp
+        (TauCeti.padicAlgClContinuousCyclotomicCharacter p K ^ i)).continuous
+  refine hcont.congr fun τ ↦ ?_
+  simp only [PadicComplex.twist_def, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.zpow_apply,
+    TauCeti.coe_padicIntUnitsInclusion_apply, TauCeti.padicAlgClContinuousCyclotomicCharacter_apply]

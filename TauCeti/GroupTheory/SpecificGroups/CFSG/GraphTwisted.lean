@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TrialityD4.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TwistedE6.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeA.Index
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeB.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeC.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeE6.Index
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeE7.Index
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 

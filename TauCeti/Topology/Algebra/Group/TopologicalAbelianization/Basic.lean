@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.GroupTheory.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -269,10 +270,9 @@ theorem conjAct_smul_mem_topologicalClosure_commutator (g : ConjAct G) {n : N}
 
 /-- Conjugation by `G` on a normal subgroup `N` descends to the topological abelianization of
 `N`. -/
-instance : MulAction.QuotientAction (ConjAct G) (commutator N).topologicalClosure where
-  inv_mul_mem g _ _ h := by
-    rw [← smul_inv', ← smul_mul']
-    exact conjAct_smul_mem_topologicalClosure_commutator N g h
+instance : MulAction.QuotientAction (ConjAct G) (commutator N).topologicalClosure :=
+  MulAction.quotientAction_of_smul_mem fun g _ ↦
+    conjAct_smul_mem_topologicalClosure_commutator N g
 
 /-- **Conjugation on the topological abelianization of a normal subgroup.** The group `G`, as
 `ConjAct G`, acts on `N^{ab}` by group automorphisms, with `g • (n : N^{ab}) = (g • n : N)`

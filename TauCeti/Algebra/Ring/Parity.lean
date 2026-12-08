@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Nat.Choose.Basic
 
 /-!
 # Parity of exponents of `-1`, of negated elements, and of nonzero elements
@@ -14,9 +15,11 @@ This file records the identity `a - (-x)^{2n+1} = a + x^{2n+1}` in a ring, which
 of factors `1 - (-q)^{2n+1}` into a product of factors `1 + q^{2n+1}`, and sign cancellations for
 powers of `-1` in a monoid with a distributive negation: an even summand of the exponent can be
 dropped, two equal powers of `-1` cancel (also against a further factor),
-`(-1)^{m + i} (-1)^m = (-1)^i`, and `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`. It also records
-that a power of `-1` moves to the front of a product, and that multiplying by a power of `-1`
-gives a sign `±1` exactly when the other factor is a sign.
+`(-1)^{m + i} (-1)^m = (-1)^i`, and `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, and the
+recursion `(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also records
+that a power of `-1` moves to the front of a product, that multiplying by a power of `-1`
+gives a sign `±1` exactly when the other factor is a sign, and that the signs of `(-a)^n` and
+`(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -61,6 +64,12 @@ theorem neg_one_pow_add_eq_sub {m h : ℕ} (hm : m ≤ h) : (-1 : α) ^ (m + h) 
   have hexp : m + h = (h - m) + 2 * m := by omega
   rw [hexp, neg_one_pow_add_two_mul]
 
+/-- The sign `(-1)^{C(n, 2)}` changes by `(-1)^n` from `n` to `n + 1`, since
+`C(n + 1, 2) = n + C(n, 2)`. -/
+theorem neg_one_pow_add_one_choose_two (n : ℕ) :
+    (-1 : α) ^ (n + 1).choose 2 = (-1) ^ n * (-1) ^ n.choose 2 := by
+  rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add]
+
 /-- A power of `-1` moves to the front past any element:
 `z * ((-1)^n * w) = (-1)^n * (z * w)`. -/
 theorem mul_neg_one_pow_mul (z : α) (n : ℕ) (w : α) : z * ((-1) ^ n * w) = (-1) ^ n * (z * w) :=
@@ -70,6 +79,12 @@ theorem mul_neg_one_pow_mul (z : α) (n : ℕ) (w : α) : z * ((-1) ^ n * w) = (
 theorem neg_one_pow_mul_eq_or_iff {μ : α} (n : ℕ) :
     (-1 : α) ^ n * μ = 1 ∨ (-1 : α) ^ n * μ = -1 ↔ μ = 1 ∨ μ = -1 := by
   rcases neg_one_pow_eq_or α n with h | h <;> simp [h, neg_eq_iff_eq_neg, or_comm]
+
+/-- The signs `(-1) ^ n` of `(-a) ^ n` and `(-1) ^ (n - 1)` combine to `-1` for `n ≠ 0`, since
+`n + (n - 1)` is odd: `(-a) ^ n * (-1) ^ (n - 1) = -a ^ n`. -/
+theorem neg_pow_mul_neg_one_pow_sub_one (a : α) {n : ℕ} (hn : n ≠ 0) :
+    (-a) ^ n * (-1) ^ (n - 1) = -a ^ n := by
+  rw [neg_pow', mul_assoc, ← pow_add, Odd.neg_one_pow ⟨n - 1, by omega⟩, mul_neg_one]
 
 end NegOnePow
 

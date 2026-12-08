@@ -31,7 +31,7 @@ monomials `1, X, X², …` then produces the *monic orthogonal polynomials* `mon
 monic polynomials of degree `n` orthogonal to every polynomial of lower degree.
 
 The Gram–Schmidt recursion is total: `monic μ n` is defined, and monic of degree `n`, for every
-measure. Its orthogonality and uniqueness only need finite moments and a
+measure. Its orthogonality only needs finite moments, and its uniqueness finite moments and a
 support of at least `n` points, so they are stated under these weaker hypotheses: a measure whose
 support is a finite set of `N` points has a finite system `monic μ 0, …, monic μ N`, whose last
 member vanishes on the support. This is the starting point of the general theory of orthogonal
@@ -50,6 +50,7 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 
 ## Main results
 
+* `pairing_X_mul`: multiplication by `x` is symmetric, `⟨x p, q⟩ = ⟨p, x q⟩`.
 * `pairing_self_eq_zero_iff`: for finite moments, `⟨q, q⟩ = 0` iff `q` vanishes on the support.
 * `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero `q` whose degree is less than
   the number of points of the support; `IsOrthogonalityMeasure.pairing_self_pos` is the case of
@@ -155,6 +156,12 @@ theorem pairing_neg_right (μ : Measure ℝ) (p q : ℝ[X]) :
     pairing μ p (-q) = -pairing μ p q := by
   rw [pairing_comm, pairing_neg_left, pairing_comm]
 
+/-- Multiplication by `x` is symmetric for the pairing: `⟨x p, q⟩ = ⟨p, x q⟩`, without a moment
+hypothesis. -/
+theorem pairing_X_mul (μ : Measure ℝ) (p q : ℝ[X]) :
+    pairing μ (X * p) q = pairing μ p (X * q) := by
+  simp only [pairing_def, eval_mul, eval_X, mul_assoc, mul_left_comm]
+
 theorem pairing_self_nonneg (μ : Measure ℝ) (q : ℝ[X]) : 0 ≤ pairing μ q q :=
   integral_nonneg fun _ => mul_self_nonneg _
 
@@ -194,6 +201,19 @@ theorem pairing_sum_right {ι : Type*} (s : Finset ι) (p : ℝ[X]) (f : ι → 
     pairing μ p (∑ i ∈ s, f i) = ∑ i ∈ s, pairing μ p (f i) := by
   rw [pairing_comm, pairing_sum_left hint]
   exact Finset.sum_congr rfl fun i _ => pairing_comm μ _ _
+
+/-- With finite moments, a polynomial orthogonal to every member of a family of polynomials is
+orthogonal to their span. -/
+theorem pairing_eq_zero_of_mem_span {ι : Type*} {f : ι → ℝ[X]} {s : Set ι} {r : ℝ[X]}
+    (hq : ∀ i ∈ s, pairing μ q (f i) = 0) (hr : r ∈ Submodule.span ℝ (f '' s)) :
+    pairing μ q r = 0 := by
+  induction hr using Submodule.span_induction with
+  | mem t ht =>
+    obtain ⟨i, hi, rfl⟩ := ht
+    exact hq i hi
+  | zero => exact pairing_zero_right μ q
+  | add t u _ _ ht hu => rw [pairing_add_right hint, ht, hu, add_zero]
+  | smul c t _ ht => rw [pairing_smul_right, ht, mul_zero]
 
 omit hint in
 /-- A polynomial vanishing on the support of `μ` pairs to zero with every polynomial. -/
@@ -290,9 +310,9 @@ theorem isOrthogonalityMeasure_iff_pairing_self_pos :
 `monic μ n = Xⁿ - ∑_{k<n} (⟨Xⁿ, monic μ k⟩ / ⟨monic μ k, monic μ k⟩) • monic μ k`.
 
 It is monic of degree `n` for every measure (`monic_monic`, `natDegree_monic`). When `μ` has finite
-moments and at least `n` points in its support, it is orthogonal to every polynomial of lower
-degree (`pairing_monic_eq_zero`) and is the only monic polynomial of degree `n` that is
-(`eq_monic_iff`). -/
+moments, it is orthogonal to every polynomial of lower degree (`pairing_monic_eq_zero`); when
+moreover the support has at least `n` points, it is the only monic polynomial of degree `n` that
+is (`eq_monic_iff`). -/
 noncomputable def monic (μ : Measure ℝ) (n : ℕ) : ℝ[X] :=
   X ^ n - ∑ k : Fin n,
     (pairing μ (X ^ n) (monic μ k) / pairing μ (monic μ k) (monic μ k)) • monic μ k
@@ -363,9 +383,9 @@ theorem pairing_monic_self_pos {k : ℕ} (hk : (k : ℕ∞) < μ.support.encard)
   pairing_self_pos_of_natDegree_lt hint (monic_ne_zero μ k) (by rwa [natDegree_monic])
 
 /-- The monic orthogonal polynomials are pairwise orthogonal: `⟨monic μ n, monic μ m⟩ = 0` for
-`m < n`, as long as the support of `μ` has at least `n` points. -/
-theorem pairing_monic_monic_eq_zero {m n : ℕ} (hmn : m < n)
-    (hn : (n : ℕ∞) ≤ μ.support.encard) : pairing μ (monic μ n) (monic μ m) = 0 := by
+`m < n`. (If `⟨monic μ m, monic μ m⟩ = 0`, then `monic μ m` vanishes on the support.) -/
+theorem pairing_monic_monic_eq_zero {m n : ℕ} (hmn : m < n) :
+    pairing μ (monic μ n) (monic μ m) = 0 := by
   induction n using Nat.strong_induction_on generalizing m with
   | _ n ih =>
     -- The lower polynomials `monic μ k`, `k < n`, are pairwise orthogonal by induction.
@@ -373,32 +393,33 @@ theorem pairing_monic_monic_eq_zero {m n : ℕ} (hmn : m < n)
       intro k hkm
       rcases lt_or_gt_of_ne hkm with hk | hk
       · rw [pairing_comm]
-        exact ih m hmn hk ((Nat.cast_le.2 hmn.le).trans hn)
-      · exact ih k k.isLt hk ((Nat.cast_le.2 k.isLt.le).trans hn)
-    have hpos := pairing_monic_self_pos hint ((Nat.cast_lt.2 hmn).trans_le hn)
+        exact ih m hmn hk
+      · exact ih k k.isLt hk
+    by_cases h0 : pairing μ (monic μ m) (monic μ m) = 0
+    · rw [pairing_comm]
+      exact pairing_eq_zero_of_forall_mem_support ((pairing_self_eq_zero_iff hint).1 h0) _
+    have hpos := (pairing_self_nonneg μ (monic μ m)).lt_of_ne' h0
     rw [monic_def, pairing_sub_left hint, pairing_sum_left hint,
       Finset.sum_eq_single ⟨m, hmn⟩ (fun k _ hk => by
         rw [pairing_smul_left, horth k fun h => hk (Fin.ext h), mul_zero])
         (fun h => absurd (Finset.mem_univ _) h),
       pairing_smul_left, div_mul_cancel₀ _ hpos.ne', sub_self]
 
-/-- `monic μ n` is orthogonal to the monomials `Xʲ` with `j < n`, as long as the support of `μ` has
-at least `n` points. -/
-theorem pairing_monic_X_pow_eq_zero {j n : ℕ} (hjn : j < n)
-    (hn : (n : ℕ∞) ≤ μ.support.encard) : pairing μ (monic μ n) (X ^ j) = 0 := by
+/-- `monic μ n` is orthogonal to the monomials `Xʲ` with `j < n`. -/
+theorem pairing_monic_X_pow_eq_zero {j n : ℕ} (hjn : j < n) :
+    pairing μ (monic μ n) (X ^ j) = 0 := by
   rw [X_pow_eq_monic_add_sum μ j, pairing_add_right hint, pairing_sum_right hint,
-    pairing_monic_monic_eq_zero hint hjn hn, zero_add]
+    pairing_monic_monic_eq_zero hint hjn, zero_add]
   refine Finset.sum_eq_zero fun k _ => ?_
-  rw [pairing_smul_right, pairing_monic_monic_eq_zero hint (k.isLt.trans hjn) hn, mul_zero]
+  rw [pairing_smul_right, pairing_monic_monic_eq_zero hint (k.isLt.trans hjn), mul_zero]
 
 /-- **Orthogonality.** `monic μ n` is orthogonal to every polynomial of degree less than `n`, as
-long as `μ` has finite moments and its support has at least `n` points. -/
-theorem pairing_monic_eq_zero {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
-    (hq : q.natDegree < n) : pairing μ (monic μ n) q = 0 := by
+long as `μ` has finite moments. -/
+theorem pairing_monic_eq_zero {n : ℕ} (hq : q.natDegree < n) : pairing μ (monic μ n) q = 0 := by
   rw [q.as_sum_range_C_mul_X_pow, pairing_sum_right hint]
   refine Finset.sum_eq_zero fun i hi => ?_
   rw [pairing_C_mul_right,
-    pairing_monic_X_pow_eq_zero hint ((Finset.mem_range_succ_iff.1 hi).trans_lt hq) hn, mul_zero]
+    pairing_monic_X_pow_eq_zero hint ((Finset.mem_range_succ_iff.1 hi).trans_lt hq), mul_zero]
 
 /-- **Uniqueness.** If the support of `μ` has at least `n` points, then a monic polynomial of
 degree `n` orthogonal to every polynomial of lower degree is `monic μ n`. -/
@@ -413,7 +434,7 @@ theorem eq_monic {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (hp : p.Mon
       (by rw [hp.leadingCoeff, (monic_monic μ n).leadingCoeff]))
     rwa [hdeg] at this
   have hpos := pairing_self_pos_of_natDegree_lt hint hr ((Nat.cast_lt.2 hlt).trans_le hn)
-  rw [pairing_sub_left hint, horth _ hlt, pairing_monic_eq_zero hint hn hlt, sub_zero] at hpos
+  rw [pairing_sub_left hint, horth _ hlt, pairing_monic_eq_zero hint hlt, sub_zero] at hpos
   exact hpos.ne rfl
 
 /-- **Characterization of the monic orthogonal polynomials.** If `μ` has finite moments and its
@@ -424,7 +445,7 @@ theorem eq_monic_iff {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
       p.Monic ∧ p.natDegree = n ∧ ∀ q : ℝ[X], q.natDegree < n → pairing μ p q = 0 := by
   refine ⟨?_, fun ⟨hp, hdeg, horth⟩ => eq_monic hint hn hp hdeg horth⟩
   rintro rfl
-  exact ⟨monic_monic μ n, natDegree_monic μ n, fun q hq => pairing_monic_eq_zero hint hn hq⟩
+  exact ⟨monic_monic μ n, natDegree_monic μ n, fun q hq => pairing_monic_eq_zero hint hq⟩
 
 /-- **The last polynomial of a finite system.** If the support of `μ` has exactly `n` points,
 then `monic μ n` vanishes on the support. -/

@@ -37,6 +37,8 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   `0 ≤ β < 1`.
 * `TauCeti.cos_mul_norm_rpow_le_re_cpow` bounds the real part of `z ^ y` below by
   `cos (y π) ‖z‖ ^ y` on the whole plane, for `|y| ≤ 1`.
+* `TauCeti.mul_exp_mul_I_cpow_of_arg_eq`: `(z e^{iφ})^s = e^{iφs} z^s` when the principal phase
+  of `z e^{iφ}` is `arg z + φ`.
 -/
 
 public section
@@ -168,6 +170,23 @@ theorem cos_mul_norm_rpow_le_re_cpow {z : ℂ} {y : ℝ} (hy : |y| ≤ 1) :
     (by nlinarith [Real.pi_pos])
   rw [← abs_of_pos Real.pi_pos, ← abs_mul, Real.cos_abs] at h
   simpa using h
+
+/-- Rotating `z` by the angle `φ` multiplies its principal powers by `e^{iφs}`:
+`(z e^{iφ})^s = e^{iφs} z^s`, provided the principal phase of `z e^{iφ}` is `arg z + φ` (for
+`z = 0` this forces `φ = 0`). -/
+theorem mul_exp_mul_I_cpow_of_arg_eq {z : ℂ} {φ : ℝ} (h : arg (z * exp (φ * I)) = arg z + φ)
+    (s : ℂ) : (z * exp (φ * I)) ^ s = exp (φ * I * s) * z ^ s := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp only [zero_mul, arg_zero, zero_add] at h
+    simp [← h]
+  have hzφ : z * exp (φ * I) ≠ 0 := mul_ne_zero hz (exp_ne_zero _)
+  have hlog : log (z * exp (φ * I)) = log z + φ * I := by
+    apply Complex.ext
+    · simp [log_re, norm_exp_ofReal_mul_I]
+    · simp [log_im, h]
+  rw [cpow_def_of_ne_zero hzφ, cpow_def_of_ne_zero hz, hlog, ← exp_add]
+  congr 1
+  ring
 
 end TauCeti
 
