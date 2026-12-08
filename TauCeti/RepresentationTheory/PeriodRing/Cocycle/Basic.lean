@@ -25,8 +25,6 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
-* `Representation.periodAction_smul_of_smul_eq`: `ρ.periodAction B g` commutes with
-  multiplication by an element of `B` fixed by `g`.
 * `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
   `Representation.mem_periodCocycles_comp_of_mem`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
@@ -88,11 +86,6 @@ def periodCocycles (ρ : Representation F G V) : Submodule F (G → V) where
       MulSemiringAction.toRingHom_apply, smul_algebraMap, smul_sub]
 
 variable {B}
-
-/-- `ρ.periodAction B g` commutes with multiplication by an element `u : B` fixed by `g`. -/
-theorem periodAction_smul_of_smul_eq (ρ : Representation F G V) {g : G} {u : B} (hu : g • u = u)
-    (x : B ⊗[F] V) : ρ.periodAction B g (u • x) = u • ρ.periodAction B g x := by
-  rw [map_smulₛₗ, MulSemiringAction.toRingHom_apply, hu]
 
 /-- A map `c : G → V` lies in `ρ.periodCocycles B` if and only if `1 ⊗ c` is a coboundary in
 `B ⊗[F] V`. -/
