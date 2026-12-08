@@ -291,7 +291,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
     refine isTransverseAlong_iff.2 fun s h ↦ htrU s s.property u hu ?_
     rw [hres, reebVectorField_mpullback_subtype_val] at h
     exact (Manifold.mem_range_mfderiv_restrictPreimage_iff hι.continuous W).1 h
-  obtain ⟨φ, hsrc, htgt, hfix, hφ⟩ :=
+  obtain ⟨φ, hsrc, -, hfix, hφ⟩ :=
     exists_partialDiffeomorph_mpullback_eq_of_forall_isContactFormAt hι₂
       (fun s ↦ (Manifold.injective_mfderiv_restrictPreimage_iff hι.continuous W).2 (himm s))
       (hind.restrictPreimage W)
@@ -303,7 +303,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
         ((hval y hy).trans (coe_mpullback_subtype_val_apply α₀ y).symm)
   -- Read `φ` in `M`.
   obtain ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens
-    (by simp) (W := W) hKU φ hsrc htgt hfix
+    (W := W) hKU φ hsrc hfix
   refine ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, fun x hx ↦ ?_⟩
   obtain ⟨y, hy, rfl, hΦy⟩ := hΦ x hx
   rw [hΦy α₁.val, ← coe_mpullback]

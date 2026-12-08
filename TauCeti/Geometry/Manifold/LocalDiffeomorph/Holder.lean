@@ -85,12 +85,11 @@ theorem IsLocalDiffeomorphAt.exists_partialDiffeomorph_contMDiffHolderOn_symm {f
     (hfs : TauCeti.ContMDiffHolderOn I J k α f s) (hs : s ∈ 𝓝 x) :
     ∃ Φ : PartialDiffeomorph I J M N k, x ∈ Φ.source ∧ Φ.source ⊆ s ∧ EqOn f Φ Φ.source ∧
       TauCeti.ContMDiffHolderOn J I k α Φ.symm Φ.target := by
-  obtain ⟨Φ, hxΦ, hΦs, hfΦ⟩ :=
-    hf.exists_partialDiffeomorph_eqOn isOpen_interior (mem_interior_iff_mem_nhds.2 hs)
-  refine ⟨Φ, hxΦ, hΦs.trans interior_subset, hfΦ, Φ.contMDiffHolderOn_symm hk hα <|
+  obtain ⟨Φ, hxΦ, hΦs, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn hs
+  refine ⟨Φ, hxΦ, hΦs, hfΦ, Φ.contMDiffHolderOn_symm hk hα <|
     TauCeti.contMDiffHolderOn_iff.2 fun z hz ↦ ?_⟩
   -- On the open source of `Φ`, `f` agrees with `Φ`, so `Φ` is `C^{k,α}` there.
-  exact (TauCeti.contMDiffHolderOn_iff.1 hfs z (interior_subset (hΦs hz))).congr_of_eventuallyEq
+  exact (TauCeti.contMDiffHolderOn_iff.1 hfs z (hΦs hz)).congr_of_eventuallyEq
     (Filter.eventually_of_mem (Φ.open_source.mem_nhds hz) fun _ hz' ↦ (hfΦ hz').symm)
 
 namespace TauCeti

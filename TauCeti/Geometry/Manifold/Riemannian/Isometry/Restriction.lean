@@ -128,11 +128,11 @@ theorem RiemannianIsometry.inner_mfderiv_liftOpens
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
     {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V) (hU : Nonempty U)
-    (hV : Nonempty V) {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
-    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV) y u)
-      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV) y v) =
+    {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
+    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU) y u)
+      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU) y v) =
         inner ℝ u v := by
-  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV
+  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU
   let yU : U := ⟨y, hy⟩
   have hιU := IsLocalRiemannianIsometry.subtype_val (I := I) U
   have hιV := IsLocalRiemannianIsometry.subtype_val (I := J) V

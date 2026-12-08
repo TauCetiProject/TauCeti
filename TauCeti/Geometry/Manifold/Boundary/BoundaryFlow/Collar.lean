@@ -290,9 +290,8 @@ private theorem boundary_union_image_collarMap_mem_nhds {c : ℝ} (hc : c < 0) {
   obtain ⟨Ψ, haΨ, hΨs, hΨ⟩ :=
     (hV.isLocalDiffeomorphAt_flowOut_zero ⟨y, hy⟩).exists_partialDiffeomorph_eqOn
     (s := {q | q.2.val 0 < -c})
-    (isOpen_lt ((EuclideanSpace.proj (0 : Fin 1)).continuous.comp
-      (continuous_subtypeVal.comp continuous_snd)) continuous_const)
-    (by simpa using hc)
+    ((isOpen_lt ((EuclideanSpace.proj (0 : Fin 1)).continuous.comp
+      (continuous_subtypeVal.comp continuous_snd)) continuous_const).mem_nhds (by simpa using hc))
   have hy' : y ∈ Ψ.target := by
     have h := Ψ.toPartialEquiv.map_source haΨ
     rw [← hΨ haΨ] at h

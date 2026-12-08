@@ -63,14 +63,11 @@ theorem exists_chart_source_subset [BoundarylessManifold I P] {n : ℕ∞ω} [Is
     {U : Set P} (hU : IsOpen U) {x : P} (hx : x ∈ U) :
     ∃ c : OpenPartialHomeomorph P E, ContMDiffOn I 𝓘(ℝ, E) n c c.source ∧
       ContMDiffOn 𝓘(ℝ, E) I n c.symm c.target ∧ c.source ⊆ U ∧ x ∈ c.source := by
-  let e := TauCeti.extChartPartialDiffeomorph I n x
-  refine ⟨e.toOpenPartialHomeomorph.restrOpen U hU,
-    e.contMDiffOn_toOpenPartialHomeomorph_restrOpen hU,
-    PartialDiffeomorph.contMDiffOn_toOpenPartialHomeomorph_restrOpen_symm e hU, ?_, ?_⟩
-  · rw [OpenPartialHomeomorph.restrOpen_source]
+  let e := (TauCeti.extChartPartialDiffeomorph I n x).restrOpen U hU
+  refine ⟨e.toOpenPartialHomeomorph, e.contMDiffOn, e.symm.contMDiffOn, ?_, ?_⟩
+  · rw [PartialDiffeomorph.toOpenPartialHomeomorph_source, PartialDiffeomorph.restrOpen_source]
     exact inter_subset_right
-  · rw [OpenPartialHomeomorph.restrOpen_source,
-      PartialDiffeomorph.toOpenPartialHomeomorph_source]
+  · rw [PartialDiffeomorph.toOpenPartialHomeomorph_source, PartialDiffeomorph.restrOpen_source]
     exact ⟨(TauCeti.mem_extChartPartialDiffeomorph_source I n x).2
       (BoundarylessManifold.isInteriorPoint (I := I)), hx⟩
 

@@ -230,7 +230,7 @@ theorem image_of_diffeomorph
         L.toHomeomorph.isOpenMap U h.isOpen
     obtain ⟨Ψ, hΨ, hΨsub, heqΨ⟩ :=
       ((h1.comp (hg := hloc)).comp (hg := Φ.isLocalDiffeomorph _)).exists_partialDiffeomorph_eqOn
-        hopen ⟨v, hv, rfl⟩
+        (hopen.mem_nhds ⟨v, hv, rfl⟩)
     refine isLocalDiffeomorphAt_of_eqOn hΨ fun w hw ↦ ?_
     obtain ⟨u, hu, rfl⟩ := hΨsub hw
     simpa only [Function.comp_apply, L.symm_apply_apply, ← heqΨ hw] using hexp u hu

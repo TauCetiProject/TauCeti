@@ -112,8 +112,6 @@ diffeomorphism of the model space read through it has explicit source and forwar
   diffeomorphism is itself one.
 * `IsLocalDiffeomorphAt.comp_iff_right`: the resulting characterisation of local
   diffeomorphisms out of the target of a local diffeomorphism.
-* `TauCeti.isLocalDiffeomorph_inclusion`: the inclusion between two open subsets is a local
-  diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_left`: a continuous map followed by a local diffeomorphism is a
   local diffeomorphism if the composite is one.
 * `TauCeti.isLocalDiffeomorphAt_of_writtenInExtChartAt`: at an interior point with interior image,
@@ -689,14 +687,6 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_left {F' : Type*} [NormedAddCommGrou
   · simp [hxΨ, hxt, ← hfeΨ hxΨ, hf.localInverse_mem_source]
   · obtain ⟨⟨hyΨ, hyt⟩, -⟩ : (y ∈ Ψ.source ∧ y ∈ t) ∧ _ := by simpa using hy
     simp [← hfeΨ hyΨ, hf.localInverse_left_inv (hte hyt)]
-
-/-- The inclusion of an open subset `U` into a larger open subset `V`, both charted by the
-restrictions of the charts of `M`, is a `C^n` local diffeomorphism. -/
-theorem isLocalDiffeomorph_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) :
-    IsLocalDiffeomorph I I n (TopologicalSpace.Opens.inclusion h) := fun x ↦
-  IsLocalDiffeomorphAt.of_comp_left (f := (Subtype.val : V → M))
-    (isLocalDiffeomorph_subtype_val x) (isLocalDiffeomorph_subtype_val _)
-    (continuous_inclusion h).continuousAt
 
 /-- The extended chart at `x` is a `C^n` local diffeomorphism to the model vector space at every
 point of its source whose chart image lies in the interior of the chart target. -/
