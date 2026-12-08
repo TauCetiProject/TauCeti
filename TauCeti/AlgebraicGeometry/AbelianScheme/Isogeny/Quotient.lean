@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 
 /-!
