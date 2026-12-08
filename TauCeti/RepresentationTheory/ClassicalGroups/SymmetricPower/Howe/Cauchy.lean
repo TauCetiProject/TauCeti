@@ -146,19 +146,31 @@ private theorem tmulTensorPower_youngSymmetrizer_tmul_mem_range (μ : d.Partitio
     SymmetricPower.tmulTensorPower k (Fin d) (Fin m → k) (Fin n → k)
         ((permTensorAction k m d).asAlgebraHom (μ.youngSymmetrizer k) x ⊗ₜ y) ∈
       LinearMap.range (cauchyMap k m n d) := by
+  set P := SymmetricPower.tmulTensorPower k (Fin d) (Fin m → k) (Fin n → k)
   set c := μ.youngSymmetrizer k
   set Am := (permTensorAction k m d).asAlgebraHom
   set An := (permTensorAction k n d).asAlgebraHom
   obtain ⟨r, hr⟩ := μ.exists_antipode_youngSymmetrizer_mul_youngSymmetrizer_mul_eq k
   have hκ := μ.isUnit_algebraMap_factorial_div_finrank_spechtModule k
-  have hmem : SymmetricPower.tmulTensorPower k (Fin d) (Fin m → k) (Fin n → k)
-      (Am c (Am c x) ⊗ₜ An c (An r y)) ∈ LinearMap.range (cauchyMap k m n d) :=
-    ⟨DirectSum.lof k _ _ μ (⟨_, LinearMap.mem_range_self _ _⟩ ⊗ₜ ⟨_, LinearMap.mem_range_self _ _⟩),
-      cauchyMap_lof_tmul _ _ _⟩
-  rwa [tmulTensorPower_permTensorAction_tmul, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
-    ← map_mul, ← map_mul, hr, ← tmulTensorPower_permTensorAction_tmul, ← mul_apply_eq_comp,
-    ← map_mul, μ.youngSymmetrizer_mul_self k, map_smul, LinearMap.smul_apply,
-    ← TensorProduct.smul_tmul', map_smul, Submodule.smul_mem_iff _ hκ.ne_zero] at hmem
+  -- `⟨c c x, c r y⟩ = ⟨c x, S(c) c r y⟩`: move one `c` to the second factor.
+  have h₁ : P (Am c (Am c x) ⊗ₜ An c (An r y)) =
+      P (Am c x ⊗ₜ An (HopfAlgebra.antipode k c * c * r) y) := by
+    rw [tmulTensorPower_permTensorAction_tmul, map_mul, map_mul, mul_apply_eq_comp,
+      mul_apply_eq_comp]
+  -- `⟨c x, S(c) c r y⟩ = ⟨c x, S(c) y⟩`.
+  have h₂ : P (Am c x ⊗ₜ An (HopfAlgebra.antipode k c * c * r) y) =
+      P (Am c x ⊗ₜ An (HopfAlgebra.antipode k c) y) := by
+    rw [hr]
+  -- `⟨c x, S(c) y⟩ = ⟨c c x, y⟩ = κ ⟨c x, y⟩`: move `c` back and use `c² = κ c`.
+  have h₃ : P (Am c x ⊗ₜ An (HopfAlgebra.antipode k c) y) =
+      algebraMap ℚ k ((d.factorial : ℚ) / finrank ℚ (spechtModule (R := ℚ) μ)) •
+        P (Am c x ⊗ₜ y) := by
+    rw [← tmulTensorPower_permTensorAction_tmul, ← mul_apply_eq_comp, ← map_mul,
+      μ.youngSymmetrizer_mul_self k, map_smul, LinearMap.smul_apply, ← TensorProduct.smul_tmul',
+      map_smul]
+  rw [← Submodule.smul_mem_iff _ hκ.ne_zero, ← h₃, ← h₂, ← h₁]
+  exact ⟨DirectSum.lof k _ _ μ (⟨_, LinearMap.mem_range_self _ _⟩ ⊗ₜ
+    ⟨_, LinearMap.mem_range_self _ _⟩), cauchyMap_lof_tmul _ _ _⟩
 
 /-- The pairing restricted to the pairs of images of the Young symmetrizers is onto. -/
 private theorem cauchyMap_surjective : Function.Surjective (cauchyMap k m n d) := by
@@ -184,6 +196,23 @@ private theorem cauchyMap_surjective : Function.Surjective (cauchyMap k m n d) :
 
 variable (k m n d)
 
+/-- A shape with more than `min m n` rows has a zero Weyl module on `kᵐ` or on `kⁿ`. -/
+private theorem weylModuleOfShape_eq_bot_or_eq_bot {μ : d.Partition}
+    (hμ : ¬μ.parts.card ≤ min m n) :
+    weylModuleOfShape k m (YoungDiagram.ofPartition μ) = ⊥ ∨
+      weylModuleOfShape k n (YoungDiagram.ofPartition μ) = ⊥ := by
+  simp_rw [weylModuleOfShape_eq_bot_iff, YoungDiagram.colLen_zero_ofPartition]
+  exact min_lt_iff.mp (not_le.mp hμ)
+
+/-- A summand whose shape has more than `min m n` rows is zero, since one of its two Weyl modules
+is. -/
+private theorem subsingleton_weylModuleOfShape_tensorProduct {μ : d.Partition}
+    (hμ : ¬μ.parts.card ≤ min m n) :
+    Subsingleton ((weylModuleOfShape k m (YoungDiagram.ofPartition μ)).toSubmodule ⊗[k]
+      (weylModuleOfShape k n (YoungDiagram.ofPartition μ)).toSubmodule) := by
+  rcases weylModuleOfShape_eq_bot_or_eq_bot k m n d hμ with h | h <;>
+    rw [h, Subrepresentation.toSubmodule_bot] <;> infer_instance
+
 /-- **The Cauchy dimension count**: `dim k[Mat_{m × n}]_d = ∑_{μ ⊢ d} dim 𝕊^μ(kᵐ) dim 𝕊^μ(kⁿ)`. -/
 private theorem finrank_cauchySource :
     finrank k
@@ -195,11 +224,8 @@ private theorem finrank_cauchySource :
   have hzero (μ : d.Partition) (hμ : ¬μ.parts.card ≤ min m n) :
       finrank k (weylModuleOfShape k m (YoungDiagram.ofPartition μ)).toSubmodule *
         finrank k (weylModuleOfShape k n (YoungDiagram.ofPartition μ)).toSubmodule = 0 := by
-    rcases min_lt_iff.mp (not_le.mp hμ) with h | h
-    · rw [(weylModuleOfShape_eq_bot_iff k m _).mpr (by rwa [YoungDiagram.colLen_zero_ofPartition]),
-        Subrepresentation.toSubmodule_bot, finrank_bot, zero_mul]
-    · rw [(weylModuleOfShape_eq_bot_iff k n _).mpr (by rwa [YoungDiagram.colLen_zero_ofPartition]),
-        Subrepresentation.toSubmodule_bot, finrank_bot, mul_zero]
+    rcases weylModuleOfShape_eq_bot_or_eq_bot k m n d hμ with h | h <;>
+      simp [h, Subrepresentation.toSubmodule_bot]
   have hchar := char_rectangularHomogeneousMatrixRep_diagGL_eq_sum (k := k) (m := m) (n := n) d 1 1
   rw [_root_.map_one, _root_.map_one, Prod.mk_one_one, char_one] at hchar
   simp_rw [_root_.FDRep.char_one] at hchar
@@ -260,22 +286,6 @@ private noncomputable def cauchyDecompositionAll :
       (weylRepOfShapeEquivRange k n d μ)).trans
     (.mk (cauchyLinearEquiv k m n d) (cauchyLinearEquiv_comp k m n d))).trans
     (symmetricPowerExternalTensorStdEquivMatrixForms k m n d)
-
-/-- A summand whose shape has more than `min m n` rows is zero, since one of its two Weyl modules
-is. -/
-private theorem subsingleton_weylModuleOfShape_tensorProduct {μ : d.Partition}
-    (hμ : ¬μ.parts.card ≤ min m n) :
-    Subsingleton ((weylModuleOfShape k m (YoungDiagram.ofPartition μ)).toSubmodule ⊗[k]
-      (weylModuleOfShape k n (YoungDiagram.ofPartition μ)).toSubmodule) := by
-  rcases min_lt_iff.mp (not_le.mp hμ) with h | h
-  · have : Subsingleton (weylModuleOfShape k m (YoungDiagram.ofPartition μ)).toSubmodule := by
-      rw [Submodule.subsingleton_iff_eq_bot, (weylModuleOfShape_eq_bot_iff k m _).mpr
-        (by rwa [YoungDiagram.colLen_zero_ofPartition]), Subrepresentation.toSubmodule_bot]
-    infer_instance
-  · have : Subsingleton (weylModuleOfShape k n (YoungDiagram.ofPartition μ)).toSubmodule := by
-      rw [Submodule.subsingleton_iff_eq_bot, (weylModuleOfShape_eq_bot_iff k n _).mpr
-        (by rwa [YoungDiagram.colLen_zero_ofPartition]), Subrepresentation.toSubmodule_bot]
-    infer_instance
 
 /-- **The Cauchy decomposition.** Over a field `k` of characteristic zero, the degree-`d` forms
 in the entries of an `m × n` matrix, with `GL_m(k) × GL_n(k)` acting by `P(Z) ↦ P(gᵀ * Z * h)`,

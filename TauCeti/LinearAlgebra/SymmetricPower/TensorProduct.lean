@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 public import TauCeti.LinearAlgebra.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.SumSplit
 
 /-!
 # Symmetric powers of a tensor product from pairs of tensor powers
@@ -59,16 +60,6 @@ theorem tmulTensorPower_tprod_tmul_tprod (x : ι → M) (y : ι → N) :
   simp only [tmulTensorPower, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.tensorDistribEquiv_symm_tmul, tprod, LinearMap.compMultilinearMap_apply]
 
-omit [Finite ι] in
-/-- Two linear maps out of `(⨂_ι M) ⊗ (⨂_ι N)` agree once they agree on the tensor products of
-pure tensors. -/
-private theorem ext_tprod_tmul_tprod {P : Type*} [AddCommMonoid P] [Module R P]
-    {f g : (⨂[R] (_ : ι), M) ⊗[R] (⨂[R] (_ : ι), N) →ₗ[R] P}
-    (h : ∀ (x : ι → M) (y : ι → N), f ((⨂ₜ[R] i, x i) ⊗ₜ (⨂ₜ[R] i, y i)) =
-      g ((⨂ₜ[R] i, x i) ⊗ₜ (⨂ₜ[R] i, y i))) : f = g :=
-  TensorProduct.ext <| PiTensorProduct.ext <| MultilinearMap.ext fun x =>
-    PiTensorProduct.ext <| MultilinearMap.ext fun y => h x y
-
 /-- **Simultaneous permutation invariance**: permuting the factors of both tensor powers by the
 same permutation does not change the product. -/
 theorem tmulTensorPower_reindex_tmul_reindex (σ : Equiv.Perm ι) (x : ⨂[R] (_ : ι), M)
@@ -79,7 +70,7 @@ theorem tmulTensorPower_reindex_tmul_reindex (σ : Equiv.Perm ι) (x : ⨂[R] (_
   have h : tmulTensorPower R ι M N ∘ₗ
       TensorProduct.map (PiTensorProduct.reindex R (fun _ => M) σ).toLinearMap
         (PiTensorProduct.reindex R (fun _ => N) σ).toLinearMap = tmulTensorPower R ι M N :=
-    ext_tprod_tmul_tprod fun x y => by
+    TauCeti.PiTensorProduct.ext_tprod_tmul_tprod fun x y => by
       simpa [PiTensorProduct.reindex_tprod] using
         tprod_equiv (R := R) σ.symm fun i => x i ⊗ₜ[R] y i
   exact LinearMap.congr_fun h (x ⊗ₜ y)
@@ -95,7 +86,7 @@ theorem tmulTensorPower_map_tmul_map {M' N' : Type*} [AddCommMonoid M'] [Module 
   have h : tmulTensorPower R ι M' N' ∘ₗ
       TensorProduct.map (PiTensorProduct.map fun _ => f) (PiTensorProduct.map fun _ => g) =
         map (TensorProduct.map f g) ∘ₗ tmulTensorPower R ι M N :=
-    ext_tprod_tmul_tprod fun x y => by simp
+    TauCeti.PiTensorProduct.ext_tprod_tmul_tprod fun x y => by simp
   exact LinearMap.congr_fun h (x ⊗ₜ y)
 
 /-- The product of tensor factors in pairs is onto: every symmetric tensor is a sum of symmetric
