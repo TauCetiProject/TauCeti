@@ -25,7 +25,9 @@ form sends `x` to `l i ⬝ᵥ x`, is linearly independent exactly when the squar
 
 Relabelling the indices of a square matrix `M` along `e : I ≃ J` is an isometry of the pairing
 `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, and the sesquilinear form of a compression `Aᴴ * M * A` is that of `M`
-pulled back along `A`; for `M = 1` this is the form of the Gram matrix `Aᴴ * A`.
+pulled back along `A`; for `M = 1` this is the form of the Gram matrix `Aᴴ * A`. Hence the form
+of `B - Gᴴ * A * G` is the form of `B` minus that of `A` pulled back along a rectangular `G`; for
+`B = A` its value at `x` is the decrement of the form of `A` from `x` to `G *ᵥ x`.
 
 When `A` scales `x` to a multiple of `x'` and `Aᵀ` scales `y'` to a multiple of `y`, the scalars
 transform the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each other. For the character-lattice
@@ -55,6 +57,8 @@ Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the indices is an isometry.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of a compression
   `Aᴴ * M * A` is that of `M` pulled back along `A`.
+* `Matrix.star_dotProduct_sub_conjTranspose_mul_mul_mulVec`: the sesquilinear form of
+  `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G = G * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G *ᵥ η) = star ξ ⬝ᵥ (G *ᵥ (T *ᵥ η))`.
 * `Matrix.dotProduct_transpose_mul_mul_mulVec`: the quadratic expression of a framed matrix
@@ -152,6 +156,14 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k l α : Type*} [Fi
     [Fintype l] [NonUnitalSemiring α] [StarRing α] (A : Matrix k l α) (M : Matrix k k α)
     (x y : l → α) : star x ⬝ᵥ (Aᴴ * M * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (A *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
+
+/-- The sesquilinear form of `B - Gᴴ * A * G` is the form of `B` minus the form of `A` pulled back
+along `G`. For `B = A` and `x = y`, it is the decrement of the form of `A` from `x` to `G *ᵥ x`. -/
+theorem Matrix.star_dotProduct_sub_conjTranspose_mul_mul_mulVec {k l R : Type*} [Fintype k]
+    [Fintype l] [NonUnitalRing R] [StarRing R] (A : Matrix k k R) (B : Matrix l l R)
+    (G : Matrix k l R) (x y : l → R) :
+    star x ⬝ᵥ (B - Gᴴ * A * G) *ᵥ y = star x ⬝ᵥ B *ᵥ y - star (G *ᵥ x) ⬝ᵥ A *ᵥ (G *ᵥ y) := by
+  rw [sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec]
 
 /-- If `Sᴴ * G = G * T`, then `T` is the right adjoint of `S` for the sesquilinear form of `G`:
 `star (S *ᵥ ξ) ⬝ᵥ (G *ᵥ η) = star ξ ⬝ᵥ (G *ᵥ (T *ᵥ η))`. -/
