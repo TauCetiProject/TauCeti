@@ -26,7 +26,8 @@ The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)
 denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
 
 Every nonzero `n` splits as `a * c` with `a ∣ p ^ n` and `c` prime to `p`, for an arbitrary `p`:
-take `a = gcd n (p ^ n)`.
+take `a = gcd n (p ^ n)`. For any base `p` coprime to both `m'` and `n'`, the gcd of `p ^ a * m'`
+and `p ^ b * n'` splits as `gcd m' n' * p ^ min a b` (`Nat.gcd_pow_mul_pow_mul`).
 
 If a nonzero `m` does not divide some `b`, then `m ≠ 1`, so `2 ≤ m`. Conversely, if `b` is prime to
 `m ≥ 2`, then `m ∤ b`, since a divisor of `b` prime to `b` is `1`.
@@ -57,6 +58,7 @@ coprime only to `1`.
 * `Nat.gcd_sq_eq_gcd_mul_gcd_div`: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`.
 * `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
   to `p`.
+* `Nat.gcd_pow_mul_pow_mul`: the gcd splits at a base `p` coprime to the complementary factors.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
 * `Nat.div_gcd_eq_two_iff`: for `c < m`, `m / gcd (m, c) = 2` exactly when `2 * c = m`.
@@ -188,6 +190,20 @@ theorem exists_eq_mul_dvd_pow_coprime {n : ℕ} (hn : n ≠ 0) (p : ℕ) :
   by_contra hd
   exact (Nat.lt_pow_self (by unfold Coprime at hd; lia)).not_ge
     (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdn)
+
+/-- **The gcd splits at a coprime base.** If `p` is coprime to both `m'` and `n'`, then
+`gcd (p^a·m') (p^b·n') = gcd m' n' · p ^ min a b`.
+
+No primality or positivity is assumed: for `p = 0`, coprimality forces `m' = n' = 1`, and for
+`m' = 0` or `n' = 0`, it forces `p = 1`. -/
+theorem gcd_pow_mul_pow_mul {p a b m' n' : ℕ} (hm' : p.Coprime m') (hn' : p.Coprime n') :
+    Nat.gcd (p ^ a * m') (p ^ b * n') = Nat.gcd m' n' * p ^ min a b := by
+  have hgcd_pp : Nat.gcd (p ^ a) (p ^ b) = p ^ min a b := by
+    rcases le_total a b with h | h
+    · rw [Nat.gcd_eq_left (pow_dvd_pow p h), min_eq_left h]
+    · rw [Nat.gcd_eq_right (pow_dvd_pow p h), min_eq_right h]
+  rw [(hm'.pow_left a).mul_gcd, (hn'.pow_left a).symm.gcd_mul_right_cancel_right,
+    (hm'.pow_left b).gcd_mul_left_cancel_right, hgcd_pp, mul_comm]
 
 /-- If a nonzero `m` does not divide `b`, then `2 ≤ m`. -/
 theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=

@@ -6,30 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.Data.Nat.GCD
 
 /-!
-# Splitting a gcd at a base or prime
+# Splitting a gcd at a prime
 
-Write two natural numbers as `p ^ a * m'` and `p ^ b * n'` with `p` coprime to both `m'` and
-`n'`. Their gcd then splits into the gcd of the `p`-free parts times `p` to the smaller of the
-two exponents:
-
-`gcd (p^a·m') (p^b·n') = gcd m' n' · p ^ min a b`.
-
-`Nat.gcd_pow_mul_pow_mul` is that statement for an arbitrary base `p` and splitting, and
-`Nat.gcd_eq_gcd_ordCompl_mul_pow_min` is its canonical instance, where the splitting is the one
-`Nat.ordProj` and `Nat.ordCompl` perform. The canonical form is stated for every `p`: when `p` is
-not prime, both factorization exponents are zero and both complements are the numbers themselves,
-so it holds trivially. Passing to `p`-free parts commutes with the gcd (`Nat.ordCompl_gcd`).
-Together with `TauCeti.ordCompl_lt_self_iff`, this shows that passing to the `p`-free parts
-strictly shrinks the gcd exactly when `p ∈ (Nat.gcd m n).primeFactors`, which lets an induction
-on the gcd terminate. Prime divisibility alone does not suffice: every prime divides
+For a base `p` coprime to `m'` and `n'`, `Nat.gcd_pow_mul_pow_mul` (in `TauCeti.Data.Nat.GCD`)
+splits the gcd as `gcd (p^a·m') (p^b·n') = gcd m' n' · p ^ min a b`.
+`Nat.gcd_eq_gcd_ordCompl_mul_pow_min` is its canonical factorization instance, where the splitting
+is the one `Nat.ordProj` and `Nat.ordCompl` perform. The canonical form is stated for every `p`:
+when `p` is not prime, both factorization exponents are zero and both complements are the numbers
+themselves, so it holds trivially. Passing to `p`-free parts commutes with the gcd
+(`Nat.ordCompl_gcd`). Together with `TauCeti.ordCompl_lt_self_iff`, this shows that passing to the
+`p`-free parts strictly shrinks the gcd exactly when `p ∈ (Nat.gcd m n).primeFactors`, which lets
+an induction on the gcd terminate. Prime divisibility alone does not suffice: every prime divides
 `Nat.gcd 0 0 = 0`, but `ordCompl[p] 0 = 0`, so the gcd does not shrink when `m = n = 0`.
 
 ## Main results
 
-* `Nat.gcd_pow_mul_pow_mul`: the gcd splits at a base `p` coprime to the complementary factors.
-* `Nat.gcd_eq_gcd_ordCompl_mul_pow_min`: the same for the `ordProj`/`ordCompl` splitting,
+* `Nat.gcd_eq_gcd_ordCompl_mul_pow_min`: the gcd splits at `p` via `ordProj`/`ordCompl`,
   for any `p` (trivially when `p` is not prime).
 * `Nat.ordCompl_gcd`: removing the `p`-part commutes with the gcd.
 * `Nat.coprime_iff_coprime_ordCompl`: coprimality to `n` splits into a condition at `p`
@@ -42,20 +37,6 @@ on the gcd terminate. Prime divisibility alone does not suffice: every prime div
 public section
 
 namespace Nat
-
-/-- **The gcd splits at a coprime base.** If `p` is coprime to both `m'` and `n'`, then
-`gcd (p^a·m') (p^b·n') = gcd m' n' · p ^ min a b`.
-
-No primality or positivity is assumed: for `p = 0`, coprimality forces `m' = n' = 1`, and for
-`m' = 0` or `n' = 0`, it forces `p = 1`. -/
-theorem gcd_pow_mul_pow_mul {p a b m' n' : ℕ} (hm' : p.Coprime m') (hn' : p.Coprime n') :
-    Nat.gcd (p ^ a * m') (p ^ b * n') = Nat.gcd m' n' * p ^ min a b := by
-  have hgcd_pp : Nat.gcd (p ^ a) (p ^ b) = p ^ min a b := by
-    rcases le_total a b with h | h
-    · rw [Nat.gcd_eq_left (pow_dvd_pow p h), min_eq_left h]
-    · rw [Nat.gcd_eq_right (pow_dvd_pow p h), min_eq_right h]
-  rw [(hm'.pow_left a).mul_gcd, (hn'.pow_left a).symm.gcd_mul_right_cancel_right,
-    (hm'.pow_left b).gcd_mul_left_cancel_right, hgcd_pp, mul_comm]
 
 /-- **The gcd splits at a prime, canonically**: for nonzero `m` and `n` and any `p`,
 
