@@ -106,9 +106,10 @@ ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousIn
   `IsOpenUnits` packages both.
 * `TauCeti.NovikovSeries.posIdeal_ne_top`: over nontrivial coefficients the positive ideal is
   proper, so its elements are not units of the nonnegative subring.
-* `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
-  `TauCeti.NovikovSeries.tsum_mul_one_sub_single`: the two inverse identities of the monomial
-  geometric series `∑ₖ rᵏ e^(k • g)` for `N g > 0`.
+* `TauCeti.NovikovSeries.summable_single_nsmul_pow`,
+  `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
+  `TauCeti.NovikovSeries.tsum_mul_one_sub_single`: the monomial geometric series
+  `∑ₖ rᵏ e^(k • g)` is summable for `N g > 0`, and its two inverse identities.
 * `TauCeti.NovikovSeries.isUnit_one_sub_single`: `1 - r e^g` is a unit for `N g > 0`.
 * `TauCeti.NovikovSeries.ringInverse_one_add_single`,
   `TauCeti.NovikovSeries.coeff_ringInverse_one_add_single_nsmul` and
@@ -261,6 +262,11 @@ theorem isTopologicallyNilpotent_of_mem_periodFiltration (hC : 0 < C)
 theorem isTopologicallyNilpotent_single {g : H} (hg : 0 < N g) (r : R) :
     IsTopologicallyNilpotent (single g r : NovikovSeries R H N) :=
   isTopologicallyNilpotent_of_mem_periodFiltration hg (single_mem_periodFiltration g r)
+
+/-- The monomial geometric series `∑ₖ rᵏ e^(k • g)` is summable for `N g > 0`. -/
+theorem summable_single_nsmul_pow {g : H} (hg : 0 < N g) (r : R) :
+    Summable fun k : ℕ => (single (k • g) (r ^ k) : NovikovSeries R H N) := by
+  simpa only [single_pow] using (isTopologicallyNilpotent_single hg r).summable_pow
 
 /-- **Geometric series of a monomial**, left inverse identity: for `N g > 0`,
 `(1 - r e^g) * ∑ₖ rᵏ e^(k • g) = 1`. -/
@@ -442,11 +448,6 @@ theorem isUnit_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
     IsUnit (1 - single g r : NovikovSeries R H N) := by
   simpa using (unitsOneSubSingle hg r).isUnit.map (nonnegSubring R N).subtype
 
-/-- The monomials `(-r)ᵏ e^(k • g)` are summable for `N g > 0`. -/
-private theorem summable_single_nsmul_neg_pow {g : H} (hg : 0 < N g) (r : R) :
-    Summable fun k : ℕ => (single (k • g) ((-r) ^ k) : NovikovSeries R H N) := by
-  simpa only [single_pow] using (isTopologicallyNilpotent_single hg (-r)).summable_pow
-
 /-- **The inverse of `1 + r e^g`** is the geometric series `∑ₖ (-r)ᵏ e^(k • g)`, for `N g > 0`. -/
 theorem ringInverse_one_add_single {g : H} (hg : 0 < N g) (r : R) :
     Ring.inverse (1 + single g r : NovikovSeries R H N) =
@@ -462,7 +463,7 @@ theorem coeff_ringInverse_one_add_single_nsmul {g : H} (hg : 0 < N g) (r : R) (k
     (Ring.inverse (1 + single g r : NovikovSeries R H N)).coeff (k • g) = (-r) ^ k := by
   rw [ringInverse_one_add_single hg]
   exact coeff_of_hasSum_single (N.nsmul_left_injective_of_map_ne_zero hg.ne')
-    (summable_single_nsmul_neg_pow hg r).hasSum k
+    (summable_single_nsmul_pow hg (-r)).hasSum k
 
 /-- The inverse of `1 + r e^g` vanishes at every exponent that is not a multiple of `g`. -/
 theorem coeff_ringInverse_one_add_single_of_notMem {g : H} (hg : 0 < N g) (r : R) {h : H}
