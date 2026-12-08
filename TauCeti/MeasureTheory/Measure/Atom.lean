@@ -45,8 +45,10 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_smul` — a finite measure on a
   standard Borel space that is proportional to each of its restrictions is a multiple of a point
   mass;
-* `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which the σ-algebra of the
-  target pulls back to the whole σ-algebra of the source sends a measure without atoms to a
+* `MeasureTheory.Measure.noAtoms_map_of_forall_ae_eq_preimage`,
+  `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which every measurable set of the
+  source is almost everywhere a preimage, in particular one along which the σ-algebra of the
+  target pulls back to the whole σ-algebra of the source, sends a measure without atoms to a
   measure without atoms;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
@@ -152,23 +154,37 @@ theorem _root_.MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_
     (measure_ne_top ν Set.univ) hatom
   exact ⟨z, by simpa using hz⟩
 
+/-- A measurable map `f` along which every measurable set of the source agrees `μ`-almost
+everywhere with the preimage of a measurable set sends a measure without atoms to a measure without
+atoms. An atom `s` of the image would pull back to an atom `f ⁻¹' s` of `μ`: each measurable subset
+of `f ⁻¹' s` agrees almost everywhere with a preimage `f ⁻¹' B`, hence has the measure of the
+preimage of the measurable subset `B ∩ s` of `s`. -/
+theorem _root_.MeasureTheory.Measure.noAtoms_map_of_forall_ae_eq_preimage
+    {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+    {μ : Measure α} [NoAtoms μ] {f : α → β} (hf : Measurable f)
+    (h : ∀ t, MeasurableSet t → ∃ B, MeasurableSet B ∧ f ⁻¹' B =ᵐ[μ] t) :
+    NoAtoms (Measure.map f μ) := by
+  refine ⟨fun s hs => NoAtoms.not_isAtom (μ := μ) (f ⁻¹' s)
+    ⟨hf hs.measurableSet, ?_, fun t hts ht => ?_⟩⟩
+  · rw [← Measure.map_apply hf hs.measurableSet]
+    exact hs.pos
+  obtain ⟨B, hB, hBt⟩ := h t ht
+  have hμt : μ t = Measure.map f μ (B ∩ s) := by
+    rw [Measure.map_apply hf (hB.inter hs.measurableSet), Set.preimage_inter,
+      ← Set.inter_eq_left.mpr hts]
+    exact measure_congr (hBt.symm.inter Filter.EventuallyEqSet.rfl)
+  rw [hμt, ← Measure.map_apply hf hs.measurableSet]
+  exact hs.measure_eq_zero_or_eq' _ inter_subset_right (hB.inter hs.measurableSet)
+
 /-- A map `f` along which the σ-algebra of the target pulls back to the whole σ-algebra of the
-source sends a measure without atoms to a measure without atoms. An atom `s` of the image would
-pull back to an atom `f ⁻¹' s` of `μ`: each measurable subset of `f ⁻¹' s` is a preimage `f ⁻¹' B`,
-hence the preimage of the measurable subset `B ∩ s` of `s`. -/
+source sends a measure without atoms to a measure without atoms. -/
 theorem _root_.MeasureTheory.Measure.noAtoms_map_of_comap_eq
     {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
     {μ : Measure α} [NoAtoms μ] {f : α → β} (hf : mβ.comap f = mα) :
-    NoAtoms (Measure.map f μ) := by
-  have hfm : Measurable f := Measurable.of_comap_le hf.le
-  refine ⟨fun s hs => NoAtoms.not_isAtom (μ := μ) (f ⁻¹' s)
-    ⟨hfm hs.measurableSet, ?_, fun t hts ht => ?_⟩⟩
-  · rw [← Measure.map_apply hfm hs.measurableSet]
-    exact hs.pos
-  obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hf.symm ▸ ht)
-  rw [← Set.inter_eq_left.mpr hts, ← Set.preimage_inter,
-    ← Measure.map_apply hfm (hB.inter hs.measurableSet), ← Measure.map_apply hfm hs.measurableSet]
-  exact hs.measure_eq_zero_or_eq' _ inter_subset_right (hB.inter hs.measurableSet)
+    NoAtoms (Measure.map f μ) :=
+  Measure.noAtoms_map_of_forall_ae_eq_preimage (Measurable.of_comap_le hf.le) fun _ ht => by
+    obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hf.symm ▸ ht)
+    exact ⟨B, hB, Filter.EventuallyEqSet.rfl⟩
 
 end MeasureTheory
 

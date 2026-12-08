@@ -41,6 +41,7 @@ the indicator class of `θ s`, which is the subject of `TauCeti.IsMeasureAlgebra
 * `TauCeti.IsMeasureAlgebraHom.ae_eq_iff`: the class of `θ s` modulo null sets depends only on,
   and determines, the class of `s`.
 * `TauCeti.IsMeasureAlgebraHom.union_ae_eq`: compatibility with unions.
+* `TauCeti.IsMeasureAlgebraHom.measure_symmDiff`: preservation of the distance `μ (s ∆ t)`.
 * `TauCeti.IsMeasureAlgebraHom.exists_inverse`: a homomorphism that is onto up to null sets has an
   inverse homomorphism.
 * `TauCeti.IsMeasureAlgebraHom.measure_univ_le`: a σ-finite target of a homomorphism that is onto
@@ -59,7 +60,7 @@ the indicator class of `θ s`, which is the subject of `TauCeti.IsMeasureAlgebra
 public section
 
 open MeasureTheory Set Filter
-open scoped ENNReal
+open scoped ENNReal symmDiff
 
 namespace TauCeti
 
@@ -150,6 +151,23 @@ theorem union_ae_eq (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : Measurabl
     ((hθ.measurableSet hs hμs).union (hθ.measurableSet ht hμt)).nullMeasurableSet
     (hθ.measure_ne_top hst hμst)).symm
   rw [hθ.measure_eq hst hμst, hmeas]
+
+/-- A measure-preserving homomorphism of measure algebras preserves the measure of differences. -/
+theorem measure_diff (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) : ν (θ s \ θ t) = μ (s \ t) := by
+  have h := measure_inter_add_sdiff₀ (θ s) (hθ.measurableSet ht hμt).nullMeasurableSet (μ := ν)
+  rw [hθ.measure_inter hs hμs ht hμt, hθ.measure_eq hs hμs,
+    ← measure_inter_add_sdiff₀ s ht.nullMeasurableSet] at h
+  exact (ENNReal.add_right_inj (ne_top_of_le_ne_top hμs (measure_mono inter_subset_left))).1 h
+
+/-- A measure-preserving homomorphism of measure algebras preserves the measure of symmetric
+differences, that is, the distance `μ (s ∆ t)` of the measure algebra. -/
+theorem measure_symmDiff (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) : ν (θ s ∆ θ t) = μ (s ∆ t) := by
+  rw [measure_symmDiff_eq (hθ.measurableSet hs hμs).nullMeasurableSet
+      (hθ.measurableSet ht hμt).nullMeasurableSet,
+    measure_symmDiff_eq hs.nullMeasurableSet ht.nullMeasurableSet, hθ.measure_diff hs hμs ht hμt,
+    hθ.measure_diff ht hμt hs hμs]
 
 /-- **Inverse of a measure algebra isomorphism.** If every measurable set of finite `ν`-measure
 agrees up to a null set with an image `θ s`, then `θ` represents an isomorphism of measure
