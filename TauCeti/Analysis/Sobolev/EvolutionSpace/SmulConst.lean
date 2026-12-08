@@ -116,12 +116,21 @@ vanishes (`TauCeti.EvolutionSpace.timeDeriv_const`). It is the separated energy 
 def const (v : V) : EvolutionSpace ι a b :=
   smulConst hasWeakLineDerivOn_lpConst_one v
 
+/-- The value of the energy function constant in time is the constant `v` in `L²(a, b; V)`. -/
+@[simp]
+theorem value_const (v : V) :
+    value (const (ι := ι) (a := a) (b := b) v) = Lp.const 2 (volume.restrict (Ioo a b)) v := by
+  refine Lp.ext ?_
+  filter_upwards [value_smulConst_ae (ι := ι) hasWeakLineDerivOn_lpConst_one v,
+    Lp.coeFn_const 2 (volume.restrict (Ioo a b)) (1 : ℝ),
+    Lp.coeFn_const 2 (volume.restrict (Ioo a b)) v] with t hv h1 hc
+  rw [const, hv, h1, hc, Function.const_apply, Function.const_apply, one_smul]
+
 /-- The value of the energy function constant in time is `t ↦ v`. -/
 theorem value_const_ae (v : V) :
     value (const (ι := ι) (a := a) (b := b) v) =ᵐ[volume.restrict (Ioo a b)] fun _ ↦ v := by
-  filter_upwards [value_smulConst_ae (ι := ι) hasWeakLineDerivOn_lpConst_one v,
-    Lp.coeFn_const 2 (volume.restrict (Ioo a b)) (1 : ℝ)] with t hv h1
-  rw [const, hv, h1, Function.const_apply, one_smul]
+  rw [value_const]
+  exact Lp.coeFn_const 2 _ v
 
 /-- The weak time derivative of the energy function constant in time is `0`. -/
 @[simp]
@@ -133,18 +142,15 @@ theorem timeDeriv_const (v : V) : timeDeriv (const (ι := ι) (a := a) (b := b) 
 
 /-- The energy function constant in time has energy norm at most `√(b - a) ‖v‖`. -/
 theorem norm_const_le (v : V) : ‖const (ι := ι) (a := a) (b := b) v‖ ≤ √(b - a) * ‖v‖ := by
-  have hv : value (const (ι := ι) (a := a) (b := b) v) = Lp.const 2 _ v :=
-    Lp.ext <| (value_const_ae v).trans (Lp.coeFn_const 2 _ v).symm
   calc ‖const (ι := ι) (a := a) (b := b) v‖
       ≤ ‖value (const (ι := ι) (a := a) (b := b) v)‖ +
         ‖timeDeriv (const (ι := ι) (a := a) (b := b) v)‖ := norm_le_norm_value_add_norm_timeDeriv _
-    _ = ‖Lp.const 2 (volume.restrict (Ioo a b)) v‖ := by simp [hv]
-    _ ≤ √(b - a) * ‖v‖ := (Lp.norm_const_le _ _ _).trans_eq <| by
-      rw [measureReal_restrict_apply_univ, Real.volume_real_Ioo, ENNReal.toReal_ofNat,
-        ← Real.sqrt_eq_rpow, mul_comm]
+    _ = ‖Lp.const 2 (volume.restrict (Ioo a b)) v‖ := by simp
+    _ ≤ √(b - a) * ‖v‖ := by
+      refine (Lp.norm_const_le _ _ _).trans_eq ?_
       rcases le_total a b with h | h
-      · rw [max_eq_left (sub_nonneg.2 h)]
-      · rw [max_eq_right (sub_nonpos.2 h), Real.sqrt_zero, Real.sqrt_eq_zero'.2 (sub_nonpos.2 h)]
+      · simp [Real.volume_real_Ioo_of_le h, Real.sqrt_eq_rpow, mul_comm]
+      · simp [h, Real.sqrt_eq_zero'.2 (sub_nonpos.2 h)]
 
 variable [CompleteSpace V] [CompleteSpace H]
 
@@ -196,7 +202,8 @@ theorem toContinuousMap_const_apply (hab : a < b) (v : V) (t : Icc a b) :
 
 /-- **Lower bound for the time-trace constant.** The operator norm of the map
 `L²(a, b; V) ∩ H¹(a, b; V*) → C([a, b]; H)` is at least `‖ι‖ / √(b - a)`, as functions constant in
-time show. The matching upper bound is `TauCeti.EvolutionSpace.opNorm_toContinuousMap_le`. -/
+time show. The corresponding upper bound `√(1 + ‖ι‖² / (b - a))` is
+`TauCeti.EvolutionSpace.opNorm_toContinuousMap_le`. -/
 theorem opNorm_le_sqrt_mul_opNorm_toContinuousMap (hab : a < b) :
     ‖ι‖ ≤ √(b - a) * ‖toContinuousMap (ι := ι) hab‖ := by
   refine ι.opNorm_le_bound (by positivity) fun v ↦ ?_

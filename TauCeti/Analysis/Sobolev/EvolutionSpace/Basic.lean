@@ -29,7 +29,7 @@ space in which energy solutions of parabolic equations have a meaningful initial
 The energy identity is stated for the canonical representative.
 
 The time-trace map has operator norm at most `√(1 + ‖ι‖² / (b - a))`
-(`TauCeti.EvolutionSpace.opNorm_toContinuousMap_le`). The matching lower bound `‖ι‖ / √(b - a)`,
+(`TauCeti.EvolutionSpace.opNorm_toContinuousMap_le`). A lower bound `‖ι‖ / √(b - a)`,
 witnessed by functions constant in time, is in `TauCeti.Analysis.Sobolev.EvolutionSpace.SmulConst`.
 
 The construction reuses `WeakDerivStep` for the closed graph and
@@ -390,13 +390,13 @@ theorem norm_toContinuousMap_apply_sq_le (hab : a < b) (u : EvolutionSpace ι a 
   simp only [Function.comp_apply, projIcc_of_mem hab.le t.property] at h
   -- The average of `‖ι u‖²` is at most `‖ι‖² / (b - a)` times `‖u‖²_{L²(a,b;V)}`.
   have havg : ⨍ s in Ioo a b, ‖ι (value u s)‖ ^ 2 ≤ ‖ι‖ ^ 2 / (b - a) * ‖value u‖ ^ 2 := by
-    have hba : 0 < b - a := sub_pos.2 hab
     rw [setAverage_eq, smul_eq_mul, Real.volume_real_Ioo_of_le hab.le,
       ← Lp.integral_norm_sq_eq_norm_sq]
-    have h := integral_norm_sq_le_sq_mul_of_norm_le (ι.comp_memLp' hval) hval
+    have hint := integral_norm_sq_le_sq_mul_of_norm_le (ι.comp_memLp' hval) hval
       (.of_forall fun s ↦ ι.le_opNorm _)
-    field_simp
-    exact h
+    calc (b - a)⁻¹ * ∫ s in Ioo a b, ‖ι (value u s)‖ ^ 2
+        ≤ (b - a)⁻¹ * (‖ι‖ ^ 2 * ∫ s in Ioo a b, ‖value u s‖ ^ 2) := by gcongr; exact hint
+      _ = ‖ι‖ ^ 2 / (b - a) * ∫ s in Ioo a b, ‖value u s‖ ^ 2 := by ring
   -- Pointwise `2 |u'(u)| ≤ ‖u'‖² + ‖u‖²`, integrated.
   have hpair : 2 * ∫ s in Ioo a b, |timeDeriv u s (value u s)| ≤
       ‖timeDeriv u‖ ^ 2 + ‖value u‖ ^ 2 := by
