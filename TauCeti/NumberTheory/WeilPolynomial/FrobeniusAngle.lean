@@ -30,8 +30,8 @@ For a Weil `q`-polynomial the angles and `q` determine the complex roots,
 polynomial itself (`TauCeti.IsWeilPolynomial.eq_of_frobeniusAngles_eq`).
 
 The *angle rank* (`TauCeti.angleRank`) is `dim_ℚ span_ℚ ({1} ∪ {θ_i}) - 1`. It vanishes exactly
-when every angle is rational (`TauCeti.angleRank_eq_zero_iff`), it is at most half the degree
-(`TauCeti.two_mul_angleRank_le_natDegree`), and it is subadditive on products
+when every angle is rational (`TauCeti.angleRank_eq_zero_iff_forall_eq_ratCast`), it is at most
+half the degree (`TauCeti.two_mul_angleRank_le_natDegree`), and it is subadditive on products
 (`TauCeti.angleRank_mul_le`).
 
 ## References
@@ -75,6 +75,12 @@ theorem frobeniusAngles_zero : frobeniusAngles 0 = 0 := by
 theorem frobeniusAngles_C (a : ℤ) : frobeniusAngles (C a) = 0 := by
   simp [frobeniusAngles_def]
 
+/-- A constant polynomial, written as the cast of an integer (the `simp` normal form of `C a`), has
+no Frobenius angles. -/
+@[simp]
+theorem frobeniusAngles_intCast (a : ℤ) : frobeniusAngles (a : ℤ[X]) = 0 := by
+  rw [← eq_intCast C, frobeniusAngles_C]
+
 /-- The polynomial `1` has no Frobenius angles. -/
 @[simp]
 theorem frobeniusAngles_one : frobeniusAngles 1 = 0 := by
@@ -103,10 +109,7 @@ theorem frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two :
       simp only [C_add, C_mul]
       ring
     have h2 : (1 + I) + (1 - I) = 2 := by ring
-    have h3 : (1 + I) * (1 - I) = 2 := by
-      ring_nf
-      rw [I_sq]
-      ring
+    have h3 : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
     rw [h1, h2, h3]
     simp [map_ofNat]
   have harg : arg (1 + I) = Real.pi / 4 := by
@@ -117,11 +120,11 @@ theorem frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two :
       ring
     rw [← arg_ofReal_mul (r := Real.sqrt 2 / 2) (by positivity), h]
     exact arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+  have hπ : Real.pi / 4 / Real.pi = 1 / 4 := by field_simp
   rw [frobeniusAngles_def, aroots_def, hfac,
     roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), roots_X_sub_C,
     roots_X_sub_C]
-  norm_num [harg, Multiset.filter_singleton]
-  field_simp
+  norm_num [harg, hπ, Multiset.filter_singleton]
 
 /-- The Frobenius angles of a product are the union of the Frobenius angles of the factors. -/
 theorem frobeniusAngles_mul {P Q : ℤ[X]} (h : P * Q ≠ 0) :
@@ -136,43 +139,18 @@ theorem mem_Icc_of_mem_frobeniusAngles {P : ℤ[X]} {θ : ℝ} (hθ : θ ∈ fro
   exact ⟨div_nonneg (arg_nonneg_iff.mpr hz) Real.pi_pos.le,
     (div_le_one Real.pi_pos).mpr (arg_le_pi z)⟩
 
-/-- A multiset of complex numbers splits into the part in the open upper half-plane and the real
-part, inside the closed upper half-plane. -/
-private theorem filter_im_nonneg (s : Multiset ℂ) :
-    s.filter (fun z => 0 ≤ z.im) = s.filter (fun z => 0 < z.im) + s.filter (fun z => z.im = 0) := by
-  ext z
-  simp only [Multiset.count_add, Multiset.count_filter]
-  rcases lt_trichotomy z.im 0 with h | h | h
-  · simp [h.not_ge, h.ne, h.not_gt]
-  · simp [h]
-  · simp [h, h.le, h.ne']
-
-/-- The complex roots of an integer polynomial are those in the open upper half-plane, the real
-ones, and the complex conjugates of the first. -/
-private theorem aroots_eq_filter_add (P : ℤ[X]) :
-    P.aroots ℂ = (P.aroots ℂ).filter (fun z => 0 < z.im) + (P.aroots ℂ).filter (fun z => z.im = 0)
-      + ((P.aroots ℂ).filter (fun z => 0 < z.im)).map conj := by
-  have hneg := filter_im_neg_aroots (P.map (algebraMap ℤ ℝ))
-  rw [aroots_map] at hneg
-  rw [← hneg]
-  ext z
-  simp only [Multiset.count_add, Multiset.count_filter]
-  rcases lt_trichotomy z.im 0 with h | h | h
-  · simp [h, h.ne, h.not_gt]
-  · simp [h]
-  · simp [h, h.ne', h.not_gt]
-
 /-- The number of Frobenius angles of `P` is half the sum of the degree of `P` and the number of its
 real roots, counted with multiplicity: the non-real roots pair off under complex conjugation, and
 each real root contributes one angle. -/
 theorem card_frobeniusAngles (P : ℤ[X]) :
     2 * Multiset.card (frobeniusAngles P) =
       P.natDegree + Multiset.card ((P.aroots ℂ).filter fun z => z.im = 0) := by
-  have hdeg : Multiset.card (P.aroots ℂ) = P.natDegree := IsAlgClosed.card_aroots_eq_natDegree
-  rw [aroots_eq_filter_add P] at hdeg
-  rw [frobeniusAngles_def, Multiset.card_map, filter_im_nonneg, Multiset.card_add, ← hdeg]
-  simp only [Multiset.card_add, Multiset.card_map]
-  ring
+  have hdeg := natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero
+    (P.map (algebraMap ℤ ℝ))
+  rw [natDegree_map_eq_of_injective (RingHom.injective_int _), aroots_map] at hdeg
+  rw [frobeniusAngles_def, Multiset.card_map, ← Multiset.filter_im_pos_add_filter_im_eq_zero,
+    Multiset.card_add]
+  omega
 
 /-- A complex root in the closed upper half-plane has angle in `(0, 1)` exactly when it is not
 real. -/
@@ -220,8 +198,10 @@ theorem IsWeilPolynomial.aroots_eq_frobeniusAngles {q : ℕ} {P : ℤ[X]}
       simp only [Function.comp_apply]
       exact ⟨fun h => (arg_div_pi_mem_Ioo_iff h.2).mp h.1,
         fun h => ⟨(arg_div_pi_mem_Ioo_iff h.le).mpr h, h.le⟩⟩
-  rw [hreal, hfilter, Multiset.map_map, filter_im_nonneg]
-  conv_lhs => rw [aroots_eq_filter_add P]
+  have hsplit := aroots_eq_filter_add (P.map (algebraMap ℤ ℝ))
+  rw [aroots_map] at hsplit
+  rw [hreal, hfilter, Multiset.map_map, ← Multiset.filter_im_pos_add_filter_im_eq_zero]
+  conv_lhs => rw [hsplit]
   congr 1
   exact Multiset.map_congr rfl fun z hz => (hconj z (Multiset.mem_of_mem_filter hz)).symm
 
@@ -308,9 +288,9 @@ theorem angleRank_one : angleRank 1 = 0 :=
 for each conjugate pair, can contribute. In particular a polynomial of degree `2 g` has angle rank
 at most `g`. -/
 theorem two_mul_angleRank_le_natDegree (P : ℤ[X]) : 2 * angleRank P ≤ P.natDegree := by
-  have hdeg : Multiset.card (P.aroots ℂ) = P.natDegree := IsAlgClosed.card_aroots_eq_natDegree
-  rw [aroots_eq_filter_add P] at hdeg
-  simp only [Multiset.card_add, Multiset.card_map] at hdeg
+  have hdeg := natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero
+    (P.map (algebraMap ℤ ℝ))
+  rw [natDegree_map_eq_of_injective (RingHom.injective_int _), aroots_map] at hdeg
   -- Only the angles of the roots in the open upper half-plane matter: the others are `0` or `1`.
   let T := (((P.aroots ℂ).filter fun z => 0 < z.im).map fun z => arg z / Real.pi).toFinset
   have hle : Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) ≤
@@ -346,7 +326,7 @@ theorem angleRank_mul_le (P Q : ℤ[X]) : angleRank (P * Q) ≤ angleRank P + an
         Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles Q}) := by
     rw [← Submodule.span_union, ← Set.insert_union_distrib, frobeniusAngles_mul h]
     simp only [Multiset.mem_add]
-    rfl
+    rw [Set.ofPred_or]
   have hinf : 1 ≤ Module.finrank ℚ ↥(Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) ⊓
       Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles Q})) := by
     rw [← finrank_span_singleton (K := ℚ) (one_ne_zero (α := ℝ))]
