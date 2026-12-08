@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
@@ -36,32 +36,6 @@ open TauCeti.LaurentSeries
 variable {K ι : Type*} [Field K] {σ : K⸨X⸩ →+* K⸨X⸩}
   (M : FrobeniusModuleCat σ)
 
-private theorem sub_id_bijective_of_iterate_mem_lattice_succ [Finite ι]
-    (F : M.carrier →+ M.carrier) (b : Basis ι K⸨X⸩ M.carrier) (r : ℕ)
-    (h : ∀ (a : ℤ) (x : M.carrier), (∀ i, b.equivFun x i ∈ lattice K K a) →
-      ∀ i, b.equivFun (F^[r] x) i ∈ lattice K K (a + 1)) :
-    Function.Bijective (fun x ↦ F x - x) := by
-  let e : M.carrier ≃ₗ[ℤ] (ι → K⸨X⸩) := b.equivFun.restrictScalars ℤ
-  let U : Module.End ℤ M.carrier := F.toIntLinearMap
-  let T := e.conjRingEquiv U
-  have hU : ⇑U = ⇑F := AddMonoidHom.coe_toIntLinearMap F
-  have he (x : M.carrier) : e x = b.equivFun x := LinearEquiv.restrictScalars_apply ℤ _ x
-  have hT (a : ℤ) (x : ι → K⸨X⸩) (hx : ∀ i, x i ∈ lattice K K a) (i : ι) :
-      (T ^ r) x i ∈ lattice K K (a + 1) := by
-    have hx' : ∀ j, b.equivFun (e.symm x) j ∈ lattice K K a := by
-      rw [← he, e.apply_symm_apply]
-      exact hx
-    rw [← (e.conjRingEquiv).map_pow]
-    simpa only [LinearEquiv.conjRingEquiv_apply_apply, pow_apply_eq_iterate, hU, he] using
-      h a (e.symm x) hx' i
-  have hbij := e.symm.bijective.comp ((sub_one_bijective_of_pow_mem_lattice_succ T r hT).comp
-    e.bijective)
-  have hdiff : (fun x ↦ e.symm ((T - 1) (e x))) = (fun x ↦ F x - x) := by
-    funext x
-    simp only [T, LinearMap.sub_apply, one_apply_eq_self, map_sub,
-      LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply, hU]
-  simpa only [Function.comp_def, hdiff] using hbij
-
 /-- If a positive iterate of Frobenius raises Laurent order in a basis, the formal
 difference differential is bijective. -/
 theorem frobeniusSubOne_bijective_of_iterate_mem_lattice_succ [Finite ι]
@@ -72,7 +46,7 @@ theorem frobeniusSubOne_bijective_of_iterate_mem_lattice_succ [Finite ι]
   have hd : (fun x ↦ M.frobenius x - x) = ⇑M.frobeniusSubOne :=
     (funext M.frobeniusSubOne_apply).symm
   rw [← hd]
-  exact M.sub_id_bijective_of_iterate_mem_lattice_succ M.frobenius.toAddMonoidHom b r h
+  exact M.frobenius.toAddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ b r h
 
 section InverseIterate
 
@@ -88,7 +62,7 @@ theorem frobeniusSubOne_bijective_of_inverse_iterate_mem_lattice_succ [Finite ι
       ∀ i, b.equivFun (N.frobeniusEquiv.symm^[r] x) i ∈ lattice K K (a + 1)) :
     Function.Bijective N.frobeniusSubOne := by
   let F := N.frobeniusEquiv.symm.toAddEquiv.toAddMonoidHom
-  have hinv := N.sub_id_bijective_of_iterate_mem_lattice_succ F b r h
+  have hinv := F.sub_id_bijective_of_iterate_mem_lattice_succ b r h
   have hd : (fun x : N.carrier ↦ -(F (N.frobeniusEquiv x) - N.frobeniusEquiv x)) =
       ⇑N.frobeniusSubOne := by
     funext x
@@ -153,19 +127,5 @@ theorem frobeniusSubOne_bijective_of_systemMatrix_eq_monomial (d : ℤ) (C : GL 
   · exact Or.inl fun i j ↦ hA ▸ hpos d hpos' C.val i j
 
 end SystemMatrix
-
-/-- The formal difference complex has zero cohomology in every degree when its
-differential is bijective. -/
-theorem isZero_homology_of_bijective_frobeniusSubOne (n : ℤ)
-    (h : Function.Bijective M.frobeniusSubOne) :
-    IsZero (M.cochainComplex.homology n) := by
-  rw [frobeniusSubOne_def] at h
-  rcases eq_or_ne n 0 with rfl | h₀
-  · exact (M.fixedRingFrobenius.isZero_subOneComplex_homology₀_iff
-      ComplexShape.up_rel_zero_one).mpr h.injective
-  rcases eq_or_ne n 1 with rfl | h₁
-  · exact (M.fixedRingFrobenius.isZero_subOneComplex_homology₁_iff
-      ComplexShape.up_rel_zero_one).mpr h.surjective
-  exact M.fixedRingFrobenius.isZero_subOneComplex_homology ComplexShape.up_rel_zero_one n h₀ h₁
 
 end TauCeti.FrobeniusModuleCat
