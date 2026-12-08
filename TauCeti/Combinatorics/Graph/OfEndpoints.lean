@@ -24,7 +24,7 @@ variable {V E : Type*} (S : Set E) (src tgt : S → V)
 
 /-- The multigraph on all vertices whose edges are the elements of `S`, each joining `src e` and
 `tgt e`. Loops and parallel edges remain distinct edges. -/
-@[expose] def ofEndpoints : Graph V E where
+def ofEndpoints : Graph V E where
   vertexSet := Set.univ
   edgeSet := S
   IsLink e x y := ∃ he : e ∈ S, s(src ⟨e, he⟩, tgt ⟨e, he⟩) = s(x, y)
