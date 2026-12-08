@@ -49,7 +49,6 @@ theorem simplicialAlgebra_map {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     ((simplicialAlgebra K).map f).hom = pullback K f.unop.toOrderHom := rfl
 
 /-- The simplicial map has the vertex-fiber formula on barycentric coordinates. -/
-@[simp]
 theorem simplicialAlgebra_map_coordinate {m n : SimplexCategoryᵒᵖ}
     (f : m ⟶ n) (i : Fin (m.unop.len + 1)) :
     ((simplicialAlgebra K).map f).hom (coordinate K m.unop.len i) =
