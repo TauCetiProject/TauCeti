@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.HahnSeries.Primitive
 public import TauCeti.RingTheory.LaurentSeries.Primitive
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.ContinuousDerivation
 
+import TauCeti.RingTheory.LaurentSeries.LogDeriv
+
 /-!
 # Residues and primitives of Puiseux series
 
