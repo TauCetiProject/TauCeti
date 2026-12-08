@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.KrullTopology
-public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -16,8 +14,10 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.IsometricAction
-import TauCeti.FieldTheory.Normal.Closure
+import TauCeti.FieldTheory.Galois.Quotient
+import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 
 /-!
@@ -31,9 +31,8 @@ Frobenius element `g ∈ Gal(PadicAlgCl p / K)` for `p ^ f` on `𝒪[PadicAlgCl 
 
 We also record the shared root-of-unity criterion (`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
 inertia membership for automorphisms fixing `K^{ur}`
-(`TauCeti.PadicAlgCl.mem_inertiaGroup_of_fixes_maximalUnramified`), coset approximation modulo an
-open subgroup (`TauCeti.PadicAlgCl.exists_nat_pow_mul_mem_coset_of_isOpen`), and density of
-`{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
+(`TauCeti.PadicAlgCl.mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one`),
+and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
 (`TauCeti.PadicAlgCl.exists_isFrob_and_fixingSubgroup_subset_closure`).
 
 ## Provenance
@@ -51,14 +50,6 @@ open ValuativeRel
 namespace TauCeti.PadicAlgCl
 
 variable {p : ℕ} [hp : Fact p.Prime]
-
-instance instIsAlgebraic {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
-    [IsScalarTower ℚ_[p] K (PadicAlgCl p)] : Algebra.IsAlgebraic K (PadicAlgCl p) :=
-  Algebra.IsAlgebraic.tower_top (K := ℚ_[p]) K
-
-instance instNormal {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
-    [IsScalarTower ℚ_[p] K (PadicAlgCl p)] : Normal K (PadicAlgCl p) :=
-  Normal.tower_top_of_normal ℚ_[p] K (PadicAlgCl p)
 
 /-- Every element of a group acting isometrically on `PadicAlgCl p` lies in the decomposition
 group of `𝒪[PadicAlgCl p]`. -/
@@ -104,14 +95,7 @@ section LocalField
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
-
-/-- The residue field of a finite local-field extension `K / ℚ_[p]` has cardinality
-`p ^ inertiaDegree ℚ_[p] K`. -/
-theorem natCard_residueField_eq_pow_inertiaDegree :
-    Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K := by
-  rw [TauCeti.natCard_residueField ℚ_[p] K, Padic.natCard_residueField]
-
-variable [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
 /-- Lifting `maximalUnramifiedFrobenius K (PadicAlgCl p)` to `Gal(PadicAlgCl p / K)` yields a
 Frobenius element for `p ^ inertiaDegree ℚ_[p] K` on `𝒪[PadicAlgCl p]`. -/
@@ -119,7 +103,8 @@ theorem isFrob_liftNormal_maximalUnramifiedFrobenius :
     (PadicAlgCl.integerValuationSubring p).IsFrob
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (p ^ inertiaDegree ℚ_[p] K)
       ((maximalUnramifiedFrobenius K (PadicAlgCl p)).liftNormal (PadicAlgCl p)) := by
-  have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K := natCard_residueField_eq_pow_inertiaDegree
+  have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K :=
+    natCard_residueField_eq_pow_inertiaDegree p K
   refine isFrob_of_smul_rootOfUnity (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne'
     (pow_ne_zero _ hp.out.ne_zero) fun m ζ hm hζ ↦ ?_
   rw [← hq]
@@ -135,82 +120,25 @@ theorem exists_isFrob_inertiaDegree :
 
 /-- An element of `Gal(PadicAlgCl p / K)` that fixes `maximalUnramifiedExtension K (PadicAlgCl p)`
 pointwise lies in the inertia group of `𝒪[PadicAlgCl p]`. -/
-theorem mem_inertiaGroup_of_fixes_maximalUnramified {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
+theorem mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
+    {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
     (hσ : AlgEquiv.restrictNormalHom (maximalUnramifiedExtension K (PadicAlgCl p)) σ = 1) :
     σ.restrictScalars ℚ_[p] ∈
       (PadicAlgCl.integerValuationSubring p).inertiaGroup
         (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
   rw [ValuationSubring.mem_inertiaGroup_iff]
-  have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K := natCard_residueField_eq_pow_inertiaDegree
+  have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K :=
+    natCard_residueField_eq_pow_inertiaDegree p K
   refine isFrob_of_smul_rootOfUnity (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne' one_ne_zero
     fun m ζ hm hζ ↦ ?_
-  have hζ_mem : ζ ∈ maximalUnramifiedExtension K (PadicAlgCl p) := by
-    refine mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) (Ω := PadicAlgCl p)
-      (n := Nat.card 𝓀[K] ^ m - 1) ?_ (by rw [hq]; exact hζ)
-    have hprime_rc : Nat.Prime (ringChar 𝓀[K]) :=
-      (CharP.char_is_prime_or_zero 𝓀[K] (ringChar 𝓀[K])).resolve_right
-        (CharP.ringChar_ne_zero_of_finite 𝓀[K])
-    have hrc_eq : ringChar 𝓀[K] = p := by
-      have hdvd : ringChar 𝓀[K] ∣ p ^ inertiaDegree ℚ_[p] K := by
-        let _ := Fintype.ofFinite 𝓀[K]
-        rw [← hq, Nat.card_eq_fintype_card]
-        obtain ⟨n, -, hcard⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
-        rw [hcard]
-        exact dvd_pow_self _ n.ne_zero
-      exact ((hp.out.dvd_iff_eq hprime_rc.ne_one).mp (hprime_rc.dvd_of_dvd_pow hdvd)).symm
-    rw [hrc_eq, hq, ← pow_mul]
-    have hp_dvd : p ∣ p ^ (inertiaDegree ℚ_[p] K * m) :=
-      dvd_pow_self p (mul_ne_zero (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne' hm)
-    exact fun hdvd ↦ hp.out.not_dvd_one
-      ((Nat.dvd_sub_iff_right (one_le_pow₀ hp.out.one_le) hp_dvd).mp hdvd)
+  have hζ_mem : ζ ∈ maximalUnramifiedExtension K (PadicAlgCl p) :=
+    mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one hm (by rwa [hq])
   have hσζ : σ ζ = ζ := by
     simpa [hσ] using (AlgEquiv.restrictNormalHom_apply
       (maximalUnramifiedExtension K (PadicAlgCl p)) σ ⟨ζ, hζ_mem⟩).symm
   simpa [AlgEquiv.smul_def] using hσζ
 
 end LocalField
-
-/-- Given an element `φK` lifting `maximalUnramifiedFrobenius K (PadicAlgCl p)`, any `gK` in
-`Gal(PadicAlgCl p / K)` and any open subgroup `H ≤ Gal(PadicAlgCl p / K)` can be matched
-modulo `H` by `φK ^ k * iK` with `k : ℕ` and `iK` fixing `K^{ur}` pointwise. -/
-theorem exists_nat_pow_mul_mem_coset_of_isOpen {K : Type*} [Field K]
-    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K]
-    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-    {φK gK : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
-    (hπφ : AlgEquiv.restrictNormalHom (maximalUnramifiedExtension K (PadicAlgCl p)) φK =
-      maximalUnramifiedFrobenius K (PadicAlgCl p))
-    (H : Subgroup (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))
-    (hH_open : IsOpen (H : Set (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))) :
-    ∃ (k : ℕ) (iK : PadicAlgCl p ≃ₐ[K] PadicAlgCl p),
-      AlgEquiv.restrictNormalHom (maximalUnramifiedExtension K (PadicAlgCl p)) iK = 1 ∧
-      gK⁻¹ * (φK ^ k * iK) ∈ H := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : IsGalois K (PadicAlgCl p) := ⟨⟩
-  set Kur := maximalUnramifiedExtension K (PadicAlgCl p)
-  let π : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (Kur ≃ₐ[K] Kur) := AlgEquiv.restrictNormalHom Kur
-  have hπ_surj : Function.Surjective π :=
-    AlgEquiv.restrictNormalHom_surjective (K₁ := Kur) (PadicAlgCl p)
-  have : H.FiniteIndex :=
-    have := Subgroup.quotient_finite_of_isOpen H hH_open
-    Subgroup.finiteIndex_of_finite_quotient
-  set Uur : Subgroup (Kur ≃ₐ[K] Kur) := H.map π
-  have : Uur.FiniteIndex :=
-    ⟨ne_zero_of_dvd_ne_zero Subgroup.FiniteIndex.index_ne_zero (H.index_map_dvd hπ_surj)⟩
-  have hUur_open : IsOpen (Uur : Set (Kur ≃ₐ[K] Kur)) := Uur.isOpen_of_isClosed_of_finiteIndex
-    (((H.isClosed_of_isOpen hH_open).isCompact.image
-      (InfiniteGalois.restrictNormalHom_continuous Kur)).isClosed)
-  have hmem_clos : π gK ∈ closure (Set.range (π φK ^ · : ℕ → Kur ≃ₐ[K] Kur)) := by
-    rw [← closure_range_zpow_eq_pow, ← Subgroup.coe_zpowers, ← Subgroup.topologicalClosure_coe,
-      hπφ, topologicalClosure_zpowers_maximalUnramifiedFrobenius]
-    exact Subgroup.mem_top _
-  obtain ⟨_, ⟨u, hu, rfl⟩, ⟨k, hk⟩⟩ := (mem_closure_iff.mp hmem_clos) _
-    ((Homeomorph.mulLeft (π gK)).isOpenMap _ hUur_open) ⟨1, Uur.one_mem, mul_one _⟩
-  rcases hu with ⟨h, hh, rfl⟩
-  have hπgK : AlgEquiv.restrictNormalHom Kur gK =
-      AlgEquiv.restrictNormalHom Kur (φK ^ k) * (AlgEquiv.restrictNormalHom Kur h)⁻¹ := by
-    simpa [π, map_pow, eq_mul_inv_iff_mul_eq] using hk.symm
-  refine ⟨k, (φK ^ k)⁻¹ * gK * h, ?_, by simpa [mul_assoc] using hh⟩
-  simp [Kur, map_mul, map_inv, hπgK, mul_assoc]
 
 /-- For a finite extension `K / ℚ_[p]` inside `PadicAlgCl p`, there is a Frobenius element
 `φ ∈ K.fixingSubgroup` for `p ^ inertiaDegree ℚ_[p] K` such that `K.fixingSubgroup` is contained
@@ -231,45 +159,44 @@ theorem exists_isFrob_and_fixingSubgroup_subset_closure
   let _ := algebraicExtensionNormedFieldTopology ℚ_[p] K
   have _ := finiteExtension_isNonarchimedeanLocalField ℚ_[p] K
   have _ := algebraicExtension_valuativeExtension ℚ_[p] K
+  have _ : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  have _ : IsGalois K (PadicAlgCl p) := ⟨⟩
+  set Kur := maximalUnramifiedExtension K (PadicAlgCl p)
   set φK : PadicAlgCl p ≃ₐ[K] PadicAlgCl p :=
     (maximalUnramifiedFrobenius K (PadicAlgCl p)).liftNormal (PadicAlgCl p)
   set φ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p := φK.restrictScalars ℚ_[p]
-  have hπφ : AlgEquiv.restrictNormalHom (maximalUnramifiedExtension K (PadicAlgCl p)) φK =
-      maximalUnramifiedFrobenius K (PadicAlgCl p) :=
+  set π : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (Kur ≃ₐ[K] Kur) := AlgEquiv.restrictNormalHom Kur
+  have hπφ : π φK = maximalUnramifiedFrobenius K (PadicAlgCl p) :=
     (maximalUnramifiedFrobenius K (PadicAlgCl p)).restrict_liftNormal (PadicAlgCl p)
   refine ⟨inertiaDegree ℚ_[p] K, φ, (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne',
-    fun x ↦ φK.commutes x, isFrob_liftNormal_maximalUnramifiedFrobenius.restrictScalars,
-    fun g hg ↦ ?_⟩
-  rw [mem_closure_iff_nhds]
-  intro t ht
-  obtain ⟨L, hLfin, hLt⟩ := (krullTopology_mem_nhds_one_iff ℚ_[p] (PadicAlgCl p) _).mp
-    (by simpa [mul_one] using (continuous_const_mul g).continuousAt.preimage_mem_nhds ht)
-  have : FiniteDimensional ℚ_[p] L := hLfin
-  obtain ⟨MK, hLMK, hMKfin, hMKnorm⟩ := IntermediateField.exists_le_finiteDimensional_normal K L
-  have : FiniteDimensional K MK := hMKfin
-  have : Normal K MK := hMKnorm
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : IsGalois K (PadicAlgCl p) := ⟨⟩
-  have : IsGalois K MK := ⟨⟩
-  let gK : PadicAlgCl p ≃ₐ[K] PadicAlgCl p := (IntermediateField.fixingSubgroupEquiv K) ⟨g, hg⟩
-  obtain ⟨k, iK, hiK_ker, hmemH⟩ := exists_nat_pow_mul_mem_coset_of_isOpen
-    hπφ MK.fixingSubgroup (IntermediateField.fixingSubgroup_isOpen MK)
-  refine ⟨φ ^ k * iK.restrictScalars ℚ_[p], ?_, ⟨k, iK.restrictScalars ℚ_[p], fun x ↦ iK.commutes x,
-    mem_inertiaGroup_of_fixes_maximalUnramified hiK_ker, rfl⟩⟩
-  have hprod_eq :
-      φ ^ k * iK.restrictScalars ℚ_[p] = g * (gK⁻¹ * (φK ^ k * iK)).restrictScalars ℚ_[p] := by
-    have hgK : gK.restrictScalars ℚ_[p] = g := by
-      have h1 : ((IntermediateField.fixingSubgroupEquiv K).symm gK).val = g :=
-        congrArg Subtype.val ((IntermediateField.fixingSubgroupEquiv K).symm_apply_apply _)
-      exact (AlgEquiv.ext fun x ↦
-        congrFun (IntermediateField.coe_fixingSubgroupEquiv_symm_apply K gK) x).symm.trans h1
-    calc φ ^ k * iK.restrictScalars ℚ_[p]
-        = (AlgEquiv.restrictScalarsHom ℚ_[p]) (φK ^ k * iK) := by simp [φ, map_mul, map_pow]
-      _ = (AlgEquiv.restrictScalarsHom ℚ_[p]) (gK * (gK⁻¹ * (φK ^ k * iK))) := by
+    K.restrictScalars_mem_fixingSubgroup φK,
+    isFrob_liftNormal_maximalUnramifiedFrobenius.restrictScalars, fun g hg ↦ ?_⟩
+  -- Pull density of `ℕ`-powers of Frobenius back along the open restriction `π`.
+  have hclos_ur : π (K.fixingSubgroupEquiv ⟨g, hg⟩) ∈
+      closure (Set.range (π φK ^ · : ℕ → Kur ≃ₐ[K] Kur)) := by
+    rw [← closure_range_zpow_eq_pow, ← Subgroup.coe_zpowers, ← Subgroup.topologicalClosure_coe,
+      hπφ, topologicalClosure_zpowers_maximalUnramifiedFrobenius]
+    exact Subgroup.mem_top _
+  have hclos_K : K.fixingSubgroupEquiv ⟨g, hg⟩ ∈
+      closure (π ⁻¹' Set.range (π φK ^ · : ℕ → Kur ≃ₐ[K] Kur)) :=
+    (TauCeti.isOpenMap_restrictNormalHom Kur).preimage_closure_subset_closure_preimage hclos_ur
+  -- Push the closure inclusion forward along `restrictScalarsHom ℚ_[p]`.
+  have hclos_img : g ∈ closure ((AlgEquiv.restrictScalarsHom ℚ_[p]) ''
+      (π ⁻¹' Set.range (π φK ^ · : ℕ → Kur ≃ₐ[K] Kur))) :=
+    image_closure_subset_closure_image
+      (AlgEquiv.continuous_restrictScalarsHom ℚ_[p] K (PadicAlgCl p))
+      ⟨K.fixingSubgroupEquiv ⟨g, hg⟩, hclos_K, K.restrictScalars_fixingSubgroupEquiv ⟨g, hg⟩⟩
+  refine closure_mono ?_ hclos_img
+  rintro _ ⟨x, ⟨k, hk⟩, rfl⟩
+  refine ⟨k, ((φK ^ k)⁻¹ * x).restrictScalars ℚ_[p],
+    K.restrictScalars_mem_fixingSubgroup _,
+    mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one ?_, ?_⟩
+  · change π ((φK ^ k)⁻¹ * x) = 1
+    simp [map_mul, map_inv, map_pow, ← hk]
+  · calc (AlgEquiv.restrictScalarsHom ℚ_[p]) x
+        = (AlgEquiv.restrictScalarsHom ℚ_[p]) (φK ^ k * ((φK ^ k)⁻¹ * x)) := by
             rw [mul_inv_cancel_left]
-      _ = g * (gK⁻¹ * (φK ^ k * iK)).restrictScalars ℚ_[p] := by
-            rw [map_mul, AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalarsHom_apply, hgK]
-  rw [hprod_eq]
-  exact hLt (fun x ↦ hmemH ⟨x.val, hLMK x.prop⟩)
+      _ = φ ^ k * ((φK ^ k)⁻¹ * x).restrictScalars ℚ_[p] := by
+            rw [map_mul, map_pow]; rfl
 
 end TauCeti.PadicAlgCl

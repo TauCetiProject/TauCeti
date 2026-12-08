@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
-public import TauCeti.RingTheory.WittVector.ArtinSchreier.Lang
+public import TauCeti.RingTheory.WittVector.TensorMap
 
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -95,7 +95,6 @@ theorem fontaineThetaTensor_one_tmul
   simp [fontaineThetaTensor_tmul]
 
 /-- Galois naturality of `fontaineThetaTensor` on pure tensors. -/
-@[simp]
 theorem fontaineThetaTensor_mapTensor_tmul
     [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
     (O : PadicAlgCl.CoeffRing p) (s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)

@@ -94,10 +94,14 @@ theorem of_isAlgClosed_of_denseRange {K L : Type*} [Field K] [NormedField L] [Co
   exact ⟨fun f ↦ by simpa only [Polynomial.map_map, RingEquiv.toRingHom_comp_symm_toRingHom,
     Polynomial.map_id] using (IsAlgClosed.splits (f.map e.symm.toRingHom)).map e.toRingHom⟩
 
+end IsAlgClosed
+
+namespace TauCeti
+
 /-- In an algebraically closed normed field `K`, every `b` with `‖1 - b‖ < 1` has an `f`-th root
 `a` with `‖1 - a‖ < 1` for any `f ≠ 0`. -/
-theorem exists_root_norm_sub_lt_one {K : Type*} [NormedField K] [IsAlgClosed K] {b : K} {f : ℕ}
-    (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) : ∃ a : K, a ^ f = b ∧ ‖1 - a‖ < 1 := by
+theorem exists_pow_nat_eq_and_norm_sub_lt_one {K : Type*} [NormedField K] [IsAlgClosed K]
+    {b : K} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) : ∃ a : K, a ^ f = b ∧ ‖1 - a‖ < 1 := by
   by_contra! hfar
   set P : K[X] := X ^ f - C b
   have hmonic : P.Monic := monic_X_pow_sub_C b hf
@@ -109,7 +113,7 @@ theorem exists_root_norm_sub_lt_one {K : Type*} [NormedField K] [IsAlgClosed K] 
       hfar r (sub_eq_zero.mp (by simpa [P] using (mem_roots hmonic.ne_zero).mp hr))
   exact hb.not_ge hnorm
 
-end IsAlgClosed
+end TauCeti
 
 namespace UniformSpace.Completion
 

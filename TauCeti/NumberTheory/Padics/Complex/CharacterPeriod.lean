@@ -11,11 +11,12 @@ import TauCeti.Analysis.Normed.Field.IsAlgClosed
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 import TauCeti.NumberTheory.Padics.Complex.PreTilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.FrobeniusResidue
+import TauCeti.RingTheory.WittVector.ArtinSchreier.Lang
 
 /-!
 # Unramified period units for continuous `ℚ̄_p`-valued characters
 
-Let `Γ` be a topological group equipped with an open embedding `j : Γ →* Gal(ℚ̄_p / ℚ_p)` and let
+Let `Γ` be a group with a topology and an open embedding `j : Γ →* Gal(ℚ̄_p / ℚ_p)` and let
 `ν : Γ →* ℚ̄_pˣ` be a continuous character that is trivial on inertia near `1`. Using Lang's
 equation over `A_inf = W(PreTilt 𝓞_ℂ_[p] p)` (`TauCeti.WittVector.exists_unramified_period`), we
 construct a coefficient ring `O : PadicAlgCl.CoeffRing p` (the ring of integers of a finite Galois
@@ -28,9 +29,9 @@ extension of `ℚ_p` in `ℚ̄_p`) and a unit `y ∈ (A_inf ⊗[ℤ_p] O)ˣ` suc
 ## Main results
 
 * `TauCeti.PadicComplexInt.exists_unramified_period_coeffRing`: specialization of Lang's equation
-  to `W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_p] O`.
+  to `W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O`.
 * `TauCeti.PadicComplexInt.exists_period_of_character`: existence of the coefficient ring `O` and
-  unit period `y ∈ A_inf ⊗[ℤ_p] O` for a continuous character `ν : Γ →* ℚ̄_pˣ` trivial on inertia
+  unit period `y ∈ A_inf ⊗[ℤ_[p]] O` for a continuous character `ν : Γ →* ℚ̄_pˣ` trivial on inertia
   near `1`.
 
 ## Provenance
@@ -119,15 +120,52 @@ theorem exists_unramified_period_coeffRing
         simpa only [RingEquiv.symm_apply_apply, RingEquiv.toRingHom_eq_coe,
           RingHom.coe_coe] using galoisEquiv_symm_sub_pow_mem_maximalIdeal hs' (galoisEquiv s b)) x
 
+private theorem fontaineThetaTensor_eq_of_dense_frob
+    [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : IsOpenEmbedding j)
+    {ν : Γ →* (PadicAlgCl p)ˣ} (hν : Continuous ν)
+    {O : PadicAlgCl.CoeffRing p} {y : WittVector p (PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O.val}
+    {K : IntermediateField ℚ_[p] (PadicAlgCl p)} {φ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
+    (hdense : (K.fixingSubgroup : Set (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ⊆
+      closure {g | ∃ (k : ℕ) (i : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
+        i ∈ K.fixingSubgroup ∧
+        i ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+          (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ∧
+        g = φ ^ k * i})
+    (hS_frob : ∀ (k : ℕ) (i : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), i ∈ K.fixingSubgroup →
+      i ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) →
+      ∃ u : Γ,
+        fontaineThetaTensor O (TauCeti.WittVector.mapTensor p O.val
+            (PreTilt.map p (galoisEquiv (j u)⁻¹).toRingHom) y) =
+          algebraMap (PadicAlgCl p) ℂ_[p] (ν u : PadicAlgCl p) * fontaineThetaTensor O y ∧
+        j u = φ ^ k * i)
+    {g : Γ} (hg : j g ∈ K.fixingSubgroup) :
+    fontaineThetaTensor O (TauCeti.WittVector.mapTensor p O.val
+        (PreTilt.map p (galoisEquiv (j g)).toRingHom) y) =
+      algebraMap (PadicAlgCl p) ℂ_[p] (ν g⁻¹ : PadicAlgCl p) * fontaineThetaTensor O y := by
+  let S : Set Γ := {u : Γ | fontaineThetaTensor O (TauCeti.WittVector.mapTensor p O.val
+      (PreTilt.map p (galoisEquiv (j u)⁻¹).toRingHom) y) =
+    algebraMap (PadicAlgCl p) ℂ_[p] (ν u : PadicAlgCl p) * fontaineThetaTensor O y}
+  have hS_closed : IsClosed S := isClosed_eq
+    ((continuous_fontaineThetaTensor_mapTensor O y).comp (continuous_inv.comp hj.continuous))
+    (((UniformSpace.Completion.continuous_coe (PadicAlgCl p)).comp
+      (Units.continuous_val.comp hν)).mul continuous_const)
+  have happly := hj.isClosed_iff'.mp hS_closed g⁻¹ (closure_mono
+    (by rintro _ ⟨k, i, hiK, hiI, rfl⟩; exact hS_frob k i hiK hiI)
+    (hdense (by simpa [map_inv] using K.fixingSubgroup.inv_mem hg)))
+  simpa only [S, Set.mem_ofPred_eq, map_inv, inv_inv] using happly
+
 /-- **Existence of an unramified period unit for a continuous character trivial on inertia near
-`1`.** Let `Γ` be a topological group with an open embedding `j : Γ →* Gal(ℚ̄_p / ℚ_p)`, and let
-`ν : Γ →* ℚ̄_pˣ` be a continuous character such that `ν g = 1` for `g` near `1` with `(j g)⁻¹` in
-inertia. Then there exist a coefficient ring `O : PadicAlgCl.CoeffRing p` and a unit
+`1`.** Let `Γ` be a group with a topology and an open embedding `j : Γ →* Gal(ℚ̄_p / ℚ_p)`, and
+let `ν : Γ →* ℚ̄_pˣ` be a continuous character such that `ν g = 1` for `g` near `1` with `(j g)⁻¹`
+in inertia. Then there exist a coefficient ring `O : PadicAlgCl.CoeffRing p` and a unit
 `y : W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O` such that every Weil pair `(s, k)` satisfies
 `φ ^ k (s • y) = y`, and for `g` near `1` in `Γ`, `j g` multiplies `y` by `1 ⊗ ν g⁻¹`. -/
 theorem exists_period_of_character
     [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
-    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : IsOpenEmbedding j)
     {ν : Γ →* (PadicAlgCl p)ˣ} (hν : Continuous ν)
     (hν_inertia : ∀ᶠ g : Γ in 𝓝 1,
@@ -140,52 +178,48 @@ theorem exists_period_of_character
           (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ k) s⁻¹ →
         (TauCeti.WittVector.frobeniusTensor p (PreTilt 𝓞_ℂ_[p] p) O.val ^ k)
           (TauCeti.WittVector.mapTensor p O.val (PreTilt.map p (galoisEquiv s).toRingHom) y) = y) ∧
-      ∀ᶠ g : Γ in Filter.comap j (𝓝 1), ∃ o : O.val,
+      ∀ᶠ g : Γ in 𝓝 1, ∃ o : O.val,
         TauCeti.WittVector.mapTensor p O.val (PreTilt.map p (galoisEquiv (j g)).toRingHom) y =
           (1 ⊗ₜ[ℤ_[p]] o) * y ∧ (o : PadicAlgCl p) = (ν g⁻¹ : PadicAlgCl p) := by
+  -- Choose a finite extension `K / ℚ_[p]` whose fixing subgroup lies in the good neighborhood.
   obtain ⟨K, hKfin, hKsub⟩ := exists_fixingSubgroup_of_isOpenEmbedding hj hν hν_inertia
   have : FiniteDimensional ℚ_[p] K := hKfin
   obtain ⟨f, φ, hf, hφK, hφ_frob, hdense⟩ :=
     PadicAlgCl.exists_isFrob_and_fixingSubgroup_subset_closure K
+  -- Extract an `f`-th root `a` of `ν γ` near `1`, and pick a coefficient ring `O` containing `a`.
   obtain ⟨γ, hγ⟩ := (hKsub φ hφK).left
   obtain ⟨a, ha_pow, ha_near⟩ :=
-    IsAlgClosed.exists_root_norm_sub_lt_one hf ((hKsub φ hφK).right γ hγ).right
+    TauCeti.exists_pow_nat_eq_and_norm_sub_lt_one hf ((hKsub φ hφK).right γ hγ).right
   obtain ⟨O, hO⟩ := (PadicAlgCl.CoeffRing.eventually_mem ha_near.le).exists
   let a₀ : O.val := 1 - ⟨1 - a, hO⟩
   have ha₀_coe : (a₀ : PadicAlgCl p) = a := by simp [a₀]
+  -- Apply Lang's equation over `W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O`.
   obtain ⟨y, hy, hline, hweil⟩ := exists_unramified_period_coeffRing a₀
     (PadicAlgCl.CoeffRing.exists_dvd_pow_of_norm_lt_one (x := 1 - a₀)
       (by simpa [ha₀_coe] using ha_near))
-  refine ⟨O, y, hy, fun s k hs ↦ (hweil s k hs).left, Filter.mem_of_superset
-    (Filter.preimage_mem_comap ((IntermediateField.fixingSubgroup_isOpen K).mem_nhds
-      K.fixingSubgroup.one_mem)) fun g hg ↦ ?_⟩
-  obtain ⟨o, ho⟩ := hline (j g); refine ⟨o, ho, ?_⟩
-  let S : Set Γ := {u : Γ | fontaineThetaTensor O (TauCeti.WittVector.mapTensor p O.val
-      (PreTilt.map p (galoisEquiv (j u⁻¹)).toRingHom) y) =
-    algebraMap (PadicAlgCl p) ℂ_[p] (ν u : PadicAlgCl p) * fontaineThetaTensor O y}
-  have hS_closed : IsClosed S := isClosed_eq
-    ((continuous_fontaineThetaTensor_mapTensor O y).comp (hj.continuous.comp continuous_inv))
-    (((UniformSpace.Completion.continuous_coe (PadicAlgCl p)).comp
-      (Units.continuous_val.comp hν)).mul continuous_const)
-  have hS_frob : ∀ (k : ℕ) (i : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), i ∈ K.fixingSubgroup →
-      i ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
-        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → φ ^ k * i ∈ j '' S := fun k i hiK hiI ↦ by
+  have hKnhds :
+      j ⁻¹' (K.fixingSubgroup : Set (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ∈ 𝓝 (1 : Γ) :=
+    hj.continuous.continuousAt.preimage_mem_nhds
+      (by simpa [map_one] using
+        (IntermediateField.fixingSubgroup_isOpen K).mem_nhds K.fixingSubgroup.one_mem)
+  refine ⟨O, y, hy, fun s k hs ↦ (hweil s k hs).left, Filter.mem_of_superset hKnhds fun g hg ↦ ?_⟩
+  obtain ⟨o, ho⟩ := hline (j g)
+  refine ⟨o, ho, ?_⟩
+  -- Propagate the character identity from `{φ ^ k * i}` to `K.fixingSubgroup` by density.
+  have happly := fontaineThetaTensor_eq_of_dense_frob (O := O) (y := y) hj hν hdense
+    (fun k i hiK hiI ↦ by
     obtain ⟨u, hu⟩ := (hKsub i hiK).left
     refine ⟨γ ^ k * u, ?_, by simp [hγ, hu]⟩
     have hpair : (PadicAlgCl.integerValuationSubring p).IsFrob
-        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ (f * k)) (j (γ ^ k * u)⁻¹)⁻¹ := by
-      rw [map_inv, inv_inv, map_mul, map_pow, hγ, hu, pow_mul]
+        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ (f * k)) ((j (γ ^ k * u))⁻¹)⁻¹ := by
+      rw [inv_inv, map_mul, map_pow, hγ, hu, pow_mul]
       simpa only [mul_one] using (hφ_frob.pow k).mul_iff.mpr
         ((ValuationSubring.mem_inertiaGroup_iff _ _).mp hiI)
     have hνu : ν u = 1 := ((hKsub i hiK).right u hu).left (by
       rw [hu, ← ValuationSubring.mem_inertiaGroup_iff]; exact Subgroup.inv_mem _ hiI)
-    simp only [S, Set.mem_ofPred_eq, (hweil (j (γ ^ k * u)⁻¹) (f * k) hpair).right, map_mul,
-      fontaineThetaTensor_one_tmul]
-    simp [ha₀_coe, pow_mul, ha_pow, hνu]
-  have happly := hj.isClosed_iff'.mp hS_closed g⁻¹ (closure_mono
-    (by rintro _ ⟨k, i, hiK, hiI, rfl⟩; exact hS_frob k i hiK hiI)
-    (hdense (by simpa [map_inv] using K.fixingSubgroup.inv_mem hg)))
-  simp only [S, Set.mem_ofPred_eq, inv_inv, ho, map_mul, fontaineThetaTensor_one_tmul] at happly
+    rw [(hweil (j (γ ^ k * u))⁻¹ (f * k) hpair).right, map_mul, fontaineThetaTensor_one_tmul]
+    simp [ha₀_coe, pow_mul, ha_pow, hνu]) hg
+  rw [ho, map_mul, fontaineThetaTensor_one_tmul] at happly
   exact (algebraMap (PadicAlgCl p) ℂ_[p]).injective
     (mul_right_cancel₀ (hy.map (fontaineThetaTensor O)).ne_zero happly)
 

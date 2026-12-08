@@ -278,26 +278,3 @@ theorem AlgHom.map_normalClosure_le {F K L L' : Type*} [Field F] [Field K] [Fiel
   rw [normalClosure_def, IntermediateField.map_iSup]
   exact iSup_le fun f ↦
     (AlgHom.map_fieldRange f σ).trans_le (σ.comp f).fieldRange_le_normalClosure
-
-/-- Given intermediate fields `K` and `L` of an extension `E / F` with `E / K` normal and
-`L / F` finite, there exists a finite normal intermediate field `M` of `E / K` containing `L`. -/
-theorem IntermediateField.exists_le_finiteDimensional_normal {F E : Type*} [Field F] [Field E]
-    [Algebra F E] (K L : IntermediateField F E) [Normal K E] [FiniteDimensional F L] :
-    ∃ M : IntermediateField K E,
-      L ≤ M.restrictScalars F ∧ FiniteDimensional K M ∧ Normal K M := by
-  let b := Module.finBasis F L
-  set S : Set E := Set.range fun i ↦ (b i : E)
-  have : Finite S := Set.finite_range _
-  let LK : IntermediateField K E := IntermediateField.adjoin K S
-  have : FiniteDimensional K LK := IntermediateField.finiteDimensional_adjoin fun x _ ↦
-    (Algebra.IsAlgebraic.isAlgebraic (R := K) x).isIntegral
-  refine ⟨IntermediateField.normalClosure K LK E, fun x hx ↦ ?_, inferInstance, inferInstance⟩
-  have hx' : x = ∑ i, (b.repr ⟨x, hx⟩ i) • (b i : E) := by
-    simpa only [map_sum, LinearMap.map_smul, AlgHom.toLinearMap_apply,
-      IntermediateField.coe_val] using congrArg L.val.toLinearMap (b.sum_repr ⟨x, hx⟩).symm
-  rw [IntermediateField.mem_restrictScalars, hx']
-  refine (IntermediateField.normalClosure K LK E).sum_mem fun i _ ↦ ?_
-  rw [Algebra.smul_def]
-  exact (IntermediateField.normalClosure K LK E).mul_mem
-    ((IntermediateField.normalClosure K LK E).algebraMap_mem (algebraMap F K (b.repr ⟨x, hx⟩ i)))
-    (IntermediateField.le_normalClosure LK (IntermediateField.subset_adjoin K S ⟨i, rfl⟩))
