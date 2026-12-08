@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
 # The Struve functions `𝐇_ν` and `𝐋_ν`
@@ -56,9 +58,12 @@ This file defines `Complex.struveH` and `Complex.struveL` and proves:
   (`Complex.struveH_ode`, `Complex.struveL_ode`).
 
 The derivative formulas come from two first-order identities for the series
-`F(x) = 𝐅₁₂(3/2, ν + 3/2; x)` in the variable `x`, read off from its coefficients with the Gamma
-recurrence in the form `(Γ s)⁻¹ = s (Γ(s + 1))⁻¹`; Struve's equations then follow from the two
-derivative formulas, as Bessel's equation does from DLMF 10.6.2.
+`F(x) = 𝐅₁₂(3/2, ν + 3/2; x)` in the variable `x`: the lowering relation of the regularized
+hypergeometric series in the lower parameter `ν + 3/2`
+(`Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`), and the same in the lower
+parameter `3/2` followed by the shift of both lower parameters
+(`Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`); Struve's equations then follow from the
+two derivative formulas, as Bessel's equation does from DLMF 10.6.2.
 
 ## References
 
@@ -123,51 +128,38 @@ private theorem hasSum_struveSeries (ν x : ℂ) :
 private theorem differentiable_struveSeries (ν : ℂ) : Differentiable ℂ (𝐅 ν) :=
   differentiable_regularizedHGFun_of_card_le (card_le_struve ν)
 
-/-- `x F′(x)` is the series `∑ₖ k cₖ xᵏ`. -/
-private theorem hasSum_mul_deriv_struveSeries (ν x : ℂ) :
-    HasSum (fun k : ℕ => k * ((Gamma (3 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹) * x ^ k)
-      (x * deriv (𝐅 ν) x) := by
-  have h := (hasSum_deriv_regularizedHGFun (card_le_struve ν) x).mul_left x
-  refine (hasSum_nat_add_iff' 1).mp ?_
-  simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-  refine h.congr_fun fun k => ?_
-  simp only [Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair, Nat.cast_add, Nat.cast_one,
-    pow_succ]
-  ring
-
 /-- The first identity for `F = 𝐅₁₂(3/2, ν + 3/2; ·)`: `(ν + ½) F_ν(x) + x F_ν′(x) = F_{ν−1}(x)`. -/
 private theorem struveSeries_sub_one (ν x : ℂ) :
     (ν + 1 / 2) * (𝐅 ν) x + x * deriv (𝐅 ν) x = (𝐅 (ν - 1)) x := by
-  refine (((hasSum_struveSeries ν x).mul_left (ν + 1 / 2)).add
-    (hasSum_mul_deriv_struveSeries ν x)).unique ((hasSum_struveSeries (ν - 1) x).congr_fun ?_)
-  intro k
-  rw [show ν - 1 + 3 / 2 + k = ν + 1 / 2 + k by ring,
-    inv_Gamma_eq_mul_inv_Gamma (show ν + 1 / 2 + k + 1 = ν + 3 / 2 + k by ring)]
-  ring
+  have e₁ : ν + 3 / 2 - 1 = ν + 1 / 2 := by ring
+  have e₂ : ν - 1 + 3 / 2 = ν + 1 / 2 := by ring
+  -- the lowering relation in the lower parameter `ν + 3/2`
+  have h := sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right (a := {1})
+    (b := {ν + 3 / 2, 3 / 2}) (by simp) (Multiset.mem_cons_self _ _) x
+  rw [Multiset.insert_eq_cons, Multiset.erase_cons_head, e₁] at h
+  simp only [← Multiset.insert_eq_cons] at h
+  rw [Multiset.pair_comm (ν + 3 / 2), Multiset.pair_comm (ν + 1 / 2)] at h
+  rw [e₂, h]
 
 /-- The second identity for `F = 𝐅₁₂(3/2, ν + 3/2; ·)`:
 `½ F_ν(x) + x F_ν′(x) = (Γ(½) Γ(ν + 3/2))⁻¹ + x F_{ν+1}(x)`. -/
 private theorem struveSeries_add_one (ν x : ℂ) :
     1 / 2 * (𝐅 ν) x + x * deriv (𝐅 ν) x =
       (Gamma (1 / 2))⁻¹ * (Gamma (ν + 3 / 2))⁻¹ + x * (𝐅 (ν + 1)) x := by
-  -- both sides are the series `∑ₖ (Γ(½ + k) Γ(ν + 3/2 + k))⁻¹ xᵏ`, the right one split at `k = 0`
-  have hl : HasSum (fun k : ℕ => (Gamma (1 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)
-      (1 / 2 * (𝐅 ν) x + x * deriv (𝐅 ν) x) := by
-    refine (((hasSum_struveSeries ν x).mul_left (1 / 2)).add
-      (hasSum_mul_deriv_struveSeries ν x)).congr_fun fun k => ?_
-    rw [inv_Gamma_eq_mul_inv_Gamma (show 1 / 2 + (k : ℂ) + 1 = 3 / 2 + k by ring)]
-    ring
-  have hr := (hasSum_nat_add_iff 1
-    (f := fun k : ℕ => (Gamma (1 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)).mp
-    (((hasSum_struveSeries (ν + 1) x).mul_left x).congr_fun fun k => by
-      push_cast
-      rw [show 1 / 2 + ((k : ℂ) + 1) = 3 / 2 + k by ring,
-        show ν + 3 / 2 + ((k : ℂ) + 1) = ν + 1 + 3 / 2 + k by ring, pow_succ]
-      ring)
-  rw [Finset.range_one, Finset.sum_singleton] at hr
-  rw [hl.unique hr]
-  simp only [CharP.cast_eq_zero, add_zero, pow_zero, mul_one]
-  ring
+  have e₁ : (3 / 2 : ℂ) - 1 = 1 / 2 := by norm_num
+  have e₂ : (1 / 2 : ℂ) + 1 = 3 / 2 := by norm_num
+  have e₃ : ν + 3 / 2 + 1 = ν + 1 + 3 / 2 := by ring
+  -- the lowering relation in the lower parameter `3/2` gives `𝐅₁₂(½, ν + 3/2; x)` ...
+  have h := sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right (card_le_struve ν)
+    (Multiset.mem_cons_self _ _) x
+  rw [Multiset.insert_eq_cons, Multiset.erase_cons_head, e₁] at h
+  simp only [← Multiset.insert_eq_cons] at h
+  -- ... whose lower parameters the shift raises back to `3/2` and `ν + 5/2`
+  have hs := regularizedHGFun_one_left_eq_inv_prod_add_mul (b := {1 / 2, ν + 3 / 2}) (by simp) x
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton, mul_inv] at hs
+  simp only [← Multiset.insert_eq_cons] at hs
+  rw [h, hs, e₂, e₃]
 
 /-! ### The common shape of `𝐇_ν` and `𝐋_ν` -/
 

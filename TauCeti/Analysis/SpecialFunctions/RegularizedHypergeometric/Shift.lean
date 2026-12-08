@@ -37,10 +37,22 @@ and `Complex.hasSum_regularizedHGFunCoeff_shift_top`, live in
 relations in `TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Gauss.lean` are derived
 from them. This file states them for `regularizedHGFun` on the unit disk.
 
+For the upper parameter `1` and at most as many upper as lower parameters, raising every lower
+parameter by one is a shift of the series itself, valid on the whole plane:
+
+```text
+𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)
+```
+
+since the `(n + 1)`-st coefficient `1/∏ⱼ Γ(bⱼ + n + 1)` of the left side is the `n`-th coefficient
+of `𝐅(1; 𝐛 + 1; ·)`.
+
 ## Main results
 
 * `Complex.regularizedHGFun_shift_bottom`, `Complex.regularizedHGFun_shift_top`: the shift
   relations of `regularizedHGFun` on the unit disk, when `a.card ≤ b.card + 1`.
+* `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`: the shift of all lower parameters of
+  `𝐅(1; 𝐛; ·)` on the whole plane.
 
 ## References
 
@@ -88,5 +100,23 @@ theorem regularizedHGFun_shift_top {a₀ b₀ : ℂ} {a b : Multiset ℂ} (h : a
     hasSum_regularizedHGFunCoeff_shift_top
       (hasSum_regularizedHGFun_of_card_le_add_one (hc _ _) hz)
       (hasSum_regularizedHGFun_of_card_le_add_one hc' hz)
+
+/-- The shift of the lower parameters of the entire series with upper parameter `1`:
+`𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)`, for all lower parameters (at least one) and every
+`z`. -/
+theorem regularizedHGFun_one_left_eq_inv_prod_add_mul {b : Multiset ℂ} (hb : 1 ≤ b.card) (z : ℂ) :
+    regularizedHGFun {1} b z =
+      ((b.map Gamma).prod)⁻¹ + z * regularizedHGFun {1} (b.map (· + 1)) z := by
+  have hc : ({1} : Multiset ℂ).card ≤ b.card := by simpa using hb
+  have hc' : ({1} : Multiset ℂ).card ≤ (b.map (· + 1)).card := by simpa using hb
+  have hr := (hasSum_nat_add_iff 1 (f := fun n : ℕ => regularizedHGFunCoeff {1} b n * z ^ n)).mp
+    (((hasSum_regularizedHGFun hc' z).mul_left z).congr_fun fun n => by
+      simp only [regularizedHGFunCoeff_one_left, Multiset.map_map, Function.comp_def, pow_succ]
+      push_cast
+      simp only [add_assoc, add_comm (1 : ℂ)]
+      ring)
+  rw [Finset.range_one, Finset.sum_singleton] at hr
+  rw [(hasSum_regularizedHGFun hc z).unique hr]
+  simp [regularizedHGFunCoeff_one_left, add_comm]
 
 end Complex

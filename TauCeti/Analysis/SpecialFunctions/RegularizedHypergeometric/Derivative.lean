@@ -8,34 +8,30 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
-# Lowering relations of the entire regularized hypergeometric series
+# The lowering relation of the entire regularized hypergeometric series
 
 When there are at most as many upper as lower parameters, the regularized hypergeometric series
-`𝐅(𝐚; 𝐛; z) = Complex.regularizedHGFun a b z` is entire, and two first-order relations lower its
-lower parameters:
+`𝐅(𝐚; 𝐛; z) = Complex.regularizedHGFun a b z` is entire, and a first-order relation lowers each of
+its lower parameters:
 
 ```text
 (z d/dz + u − 1) 𝐅(𝐚; u, 𝐛′; z) = 𝐅(𝐚; u − 1, 𝐛′; z)                (u a lower parameter)
-𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)
 ```
 
-The first is the regularized form of the contiguous relation
+This is the regularized form of the contiguous relation
 `(z d/dz + b − 1) F = (b − 1) F(b − 1)` for `ₚF_q` (DLMF §16.3(i)); it comes from
-`1/Γ(u + n) = (u − 1 + n)⁻¹ · 1/Γ(u − 1 + n)`, read as Mathlib's
-`Complex.mul_regularizedHGFunCoeff_of_mem_right`, and needs no pole-avoidance hypothesis. The
-second, for the upper parameter `1`, shifts every lower parameter by one: the `(n + 1)`-st
-coefficient `1/∏ⱼ Γ(bⱼ + n + 1)` of the left side is the `n`-th coefficient of
-`𝐅(1; 𝐛 + 1; ·)`.
+`(u − 1 + n) / Γ(u + n) = 1 / Γ(u − 1 + n)`, read as Mathlib's
+`Complex.mul_regularizedHGFunCoeff_of_mem_right`, and needs no pole-avoidance hypothesis.
 
-Together they give the second-order equations of the particular solutions of inhomogeneous Bessel
-equations built from `𝐅(1; b₁, b₂; −z²/4)`, such as the Struve and Lommel functions.
+Together with the shift `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul` of
+`TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Shift.lean`, it gives the
+second-order equations of the particular solutions of inhomogeneous Bessel equations built from
+`𝐅(1; b₁, b₂; −z²/4)`, such as the Struve and Lommel functions.
 
 ## Main results
 
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
-* `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`: the shift of the lower parameters of
-  `𝐅(1; 𝐛; ·)`.
 
 ## References
 
@@ -69,23 +65,5 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
   ring
-
-/-- The shift of the lower parameters of the entire series with upper parameter `1`:
-`𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)`, for all lower parameters (at least one) and every
-`z`. -/
-theorem regularizedHGFun_one_left_eq_inv_prod_add_mul {b : Multiset ℂ} (hb : 1 ≤ b.card) (z : ℂ) :
-    regularizedHGFun {1} b z =
-      ((b.map Gamma).prod)⁻¹ + z * regularizedHGFun {1} (b.map (· + 1)) z := by
-  have hc : ({1} : Multiset ℂ).card ≤ b.card := by simpa using hb
-  have hc' : ({1} : Multiset ℂ).card ≤ (b.map (· + 1)).card := by simpa using hb
-  have hr := (hasSum_nat_add_iff 1 (f := fun n : ℕ => regularizedHGFunCoeff {1} b n * z ^ n)).mp
-    (((hasSum_regularizedHGFun hc' z).mul_left z).congr_fun fun n => by
-      simp only [regularizedHGFunCoeff_one_left, Multiset.map_map, Function.comp_def, pow_succ]
-      push_cast
-      simp only [add_assoc, add_comm (1 : ℂ)]
-      ring)
-  rw [Finset.range_one, Finset.sum_singleton] at hr
-  rw [(hasSum_regularizedHGFun hc z).unique hr]
-  simp [regularizedHGFunCoeff_one_left, add_comm]
 
 end Complex
