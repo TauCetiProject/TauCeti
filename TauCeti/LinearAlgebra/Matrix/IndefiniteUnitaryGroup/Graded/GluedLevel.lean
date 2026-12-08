@@ -46,6 +46,17 @@ def oddGluedExtension (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) (p : O) (c t : X 
     (of fun (i : Fin 2) j ↦ if i = 0 then -t j else p * star p * t j)
     !![1, -w; 0, H (.inr ()) (.inr ())]
 
+omit [Fintype X] [DecidableEq X] in
+/-- The block form of `oddGluedExtension`, for use without unfolding the definition. -/
+theorem oddGluedExtension_def (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) (p : O) (c t : X → O)
+    (w : O) :
+    oddGluedExtension H p c t w =
+      fromBlocks (of fun i j : X ↦ H (.inl i) (.inl j))
+        (of fun i (j : Fin 2) ↦ if j = 0 then 0 else c i)
+        (of fun (i : Fin 2) j ↦ if i = 0 then -t j else p * star p * t j)
+        !![1, -w; 0, H (.inr ()) (.inr ())] :=
+  (rfl)
+
 variable [CommRing R] [StarRing R]
 
 /-- The middle-block intertwining behind `oddGluedBasis_mul_map_oddGluedExtension`. -/
@@ -71,20 +82,28 @@ private theorem oddGluedExtension_intertwine (f : O →+* R) (u : unitary R) (π
   have hw' : f (H (.inr ()) (.inr ())) = 1 + (↑π * star (↑π : R)) * f w := by
     rw [sub_eq_iff_eq_add] at hw
     simp [hw, hp, hs, add_comm]
-  simp only [oddGluedExtension, fromBlocks_map, fromBlocks_multiply, Matrix.one_mul,
+  simp only [oddGluedExtension_def, fromBlocks_map, fromBlocks_multiply, Matrix.one_mul,
     Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
   congr 1
   · ext i j
-    fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hc, hs]
-    linear_combination -f (c i) * hπs
+    fin_cases j
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, hc, hs]
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, hc, hs]
+      linear_combination -f (c i) * hπs
   · ext i j
-    fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ht, hp, hs]
-    · linear_combination (u : R) * f (t j) * hboth
-    · linear_combination (π : R) * f (t j) * hπs
+    fin_cases i
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, ht, hp, hs]
+      linear_combination (u : R) * f (t j) * hboth
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, ht, hp, hs]
+      linear_combination (π : R) * f (t j) * hπs
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hw']
-    · linear_combination (u : R) * f w * hboth
-    · ring
+    fin_cases i <;> fin_cases j
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, hw']
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, hw']
+      linear_combination (u : R) * f w * hboth
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, hw']
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, hw']
+      ring
 
 /-- In the odd glued basis, the extension of `H` by the identity on the string has matrix the
 image under `f` of the integral matrix with middle block `oddGluedExtension` and an identity block
@@ -110,7 +129,8 @@ theorem oddGluedBasis_mul_map_oddGluedExtension (f : O →+* R) (r : ℕ) (u : u
 
 omit [Fintype X] in
 /-- If `p * star p` becomes a unit under `g` and `H` reduces to the identity, then so does
-`oddGluedExtension H p c t w`. -/
+`oddGluedExtension H p c t w`, when `c`, `t` and `w` are the divided last column, last row and
+diagonal defect of `H`, as in `oddGluedBasis_mul_map_oddGluedExtension`. -/
 theorem oddGluedExtension_map_eq_one {S : Type*} [CommRing S] (g : O →+* S)
     (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) {p : O} {c t : X → O} {w : O}
     (hc : ∀ i, H (.inl i) (.inr ()) = star p * c i) (ht : ∀ j, H (.inr ()) (.inl j) = p * t j)
@@ -130,6 +150,6 @@ theorem oddGluedExtension_map_eq_one {S : Type*} [CommRing S] (g : O →+* S)
     apply hg.mul_left_cancel
     simpa [hentry, mul_assoc] using (congrArg g hw).symm
   ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;>
-    simp [oddGluedExtension, hentry, hc', ht', hw', Matrix.one_apply]
+    simp [oddGluedExtension_def, hentry, hc', ht', hw', Matrix.one_apply]
 
 end TauCeti
