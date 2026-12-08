@@ -12,8 +12,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 
 This file connects nondegenerate real Gaussian laws to `HasPDF` and identifies `pdf` at every
 variance, including the singular zero-variance boundary. It also computes the logarithm of the
-density and, for a nonzero variance, writes the real mass of a set as the integral of the density
-over it (`measureReal_gaussianReal_eq_setIntegral`).
+density, shows that the density decreases away from the mean, and, for a nonzero variance, writes
+the real mass of a set as the integral of the density over it
+(`measureReal_gaussianReal_eq_setIntegral`).
 -/
 public section
 noncomputable section
@@ -44,6 +45,13 @@ theorem log_gaussianPDFReal (m : ℝ) (w : ℝ≥0) (y : ℝ) :
   rw [gaussianPDFReal_def, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_inv,
     Real.log_sqrt (by positivity), Real.log_exp]
   ring
+/-- The Gaussian density decreases away from its mean: if `x` is at least as close to `m` as `y`,
+then the density at `y` is at most the density at `x`. -/
+theorem gaussianPDFReal_le_gaussianPDFReal_of_abs_sub_le {m : ℝ} {v : ℝ≥0} {x y : ℝ}
+    (h : |x - m| ≤ |y - m|) : gaussianPDFReal m v y ≤ gaussianPDFReal m v x := by
+  rw [gaussianPDFReal_def]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
+  exact div_le_div_of_nonneg_right (neg_le_neg (sq_le_sq.2 h)) (by positivity)
 /-- For a nonzero variance, the real mass of a set `s` under `gaussianReal m v` is the integral
 of the Gaussian density over `s`. -/
 theorem measureReal_gaussianReal_eq_setIntegral (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (s : Set ℝ) :
