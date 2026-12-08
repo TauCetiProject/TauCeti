@@ -38,9 +38,6 @@ common side is either a partner of a common-initial-side source or cut at the tu
 
 ## Main results
 
-* `TauCeti.GridPentagonRectangleDecomposition.hasOneCommonSide_of_left_eq_right` and
-  `TauCeti.GridPentagonRectangleDecomposition.hasOneCommonSide_of_right_eq_left`: the two mixed
-  orientations with distinct other sides share exactly one side column.
 * `TauCeti.GridDiagram.mem_initialOverlapPartners_iff_sides`: the partners of the
   common-initial-side sources are the counted pentagon--rectangle domains of the two kinds above.
 
@@ -59,21 +56,27 @@ variable {n : ℕ} {a s : Fin n} {x z : GridState n}
 
 /-- A pentagon followed by a rectangle starting on the pentagon's terminal side has exactly one
 common side column when its two other sides differ. -/
-theorem hasOneCommonSide_of_left_eq_right (E : GridPentagonRectangleDecomposition a s x z)
+private theorem hasOneCommonSide_of_left_eq_right (E : GridPentagonRectangleDecomposition a s x z)
     (hcommon : E.rectangle.left = E.pentagon.right)
     (hother : E.rectangle.right ≠ E.pentagon.left) :
     E.toRectangleDecomposition.HasOneCommonSide :=
-  E.toRectangleDecomposition.hasOneCommonSide_of_right_eq_left (by simpa using hcommon.symm)
-    (by simpa using hother.symm)
+  E.toRectangleDecomposition.hasOneCommonSide_of_right_eq_left
+    (by simpa only [toRectangleDecomposition_first_right,
+      toRectangleDecomposition_second_left] using hcommon.symm)
+    (by simpa only [toRectangleDecomposition_first_left,
+      toRectangleDecomposition_second_right] using hother.symm)
 
 /-- A pentagon followed by a rectangle ending on the pentagon's initial side has exactly one
 common side column when its two other sides differ. -/
-theorem hasOneCommonSide_of_right_eq_left (E : GridPentagonRectangleDecomposition a s x z)
+private theorem hasOneCommonSide_of_right_eq_left (E : GridPentagonRectangleDecomposition a s x z)
     (hcommon : E.rectangle.right = E.pentagon.left)
     (hother : E.rectangle.left ≠ E.pentagon.right) :
     E.toRectangleDecomposition.HasOneCommonSide :=
-  E.toRectangleDecomposition.hasOneCommonSide_of_left_eq_right (by simpa using hcommon.symm)
-    (by simpa using hother.symm)
+  E.toRectangleDecomposition.hasOneCommonSide_of_left_eq_right
+    (by simpa only [toRectangleDecomposition_first_left,
+      toRectangleDecomposition_second_right] using hcommon.symm)
+    (by simpa only [toRectangleDecomposition_first_right,
+      toRectangleDecomposition_second_left] using hother.symm)
 
 /-- If the intermediate state of a two-step decomposition exchanges two rows of the source state,
 the second rectangle ends on the column of its top row, when that row is neither of the two. -/
