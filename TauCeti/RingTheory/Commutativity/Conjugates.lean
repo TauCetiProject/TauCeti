@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Commutativity.CartanBrauerHua
-public import Mathlib.Basic.Finite.Prod
-public import Mathlib.Data.Fintype.Option
-public import Mathlib.Data.Fintype.Pigeonhole
+public import TauCeti.RingTheory.Commutativity.CenterFiniteIndex
 public import Mathlib.GroupTheory.GroupAction.ConjAct
-public import Mathlib.RingTheory.LittleWedderburn
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Noncentral elements of a division ring have infinitely many conjugates
@@ -29,11 +24,10 @@ conjugates `u * a * u⁻¹`, where `u` runs over the units of `D`.
 
 Suppose that the set `S` of conjugates of `a` is finite. The centralizer of `S` is a division
 subring that every inner automorphism carries into itself, so by the Cartan–Brauer–Hua theorem
-(`Subfield.cartan_brauer_hua`) it lies in the center. Two units that act in the same way on `S`
-differ by a central factor, and there are only finitely many maps `S → S`. If `D` is finite,
-it is commutative by `littleWedderburn`. If `D` is infinite, a pigeonhole argument shows that
-the center is infinite, and a second pigeonhole argument on the elements `a + l`, with `l`
-central, shows that `a` is central. Both cases contradict the choice of `a`.
+(`Subfield.cartan_brauer_hua`) it lies in the center. So a unit that fixes each element of `S`
+is central, and the center of `Dˣ` contains the kernel of the action of `Dˣ` on the finite set
+`S`. This kernel has finite index, so `D` is commutative by
+`Subring.mem_center_of_finiteIndex`. This contradicts the choice of `a`.
 
 ## References
 
@@ -72,56 +66,13 @@ private theorem centralizer_orbit_subset_center (ha : a ∉ Subring.center D) :
     exact (hg a (mem_orbit_self a)).symm
   · exact fun x hx => hcenter ((hmem x).2 hx)
 
-/-- If two units `u` and `v` act in the same way on the conjugates of a noncentral `a`, then
-`v⁻¹ * u` is central. -/
-private theorem val_inv_mul_mem_center (ha : a ∉ Subring.center D) {u v : Dˣ}
-    (h : ∀ s ∈ orbit (ConjAct Dˣ) a, toConjAct u • s = toConjAct v • s) :
-    ((v⁻¹ * u : Dˣ) : D) ∈ Subring.center D := by
+/-- If a unit `u` fixes each conjugate of a noncentral `a`, then `u` is central. -/
+private theorem val_mem_center (ha : a ∉ Subring.center D) {u : Dˣ}
+    (h : ∀ s ∈ orbit (ConjAct Dˣ) a, toConjAct u • s = s) : (u : D) ∈ Subring.center D := by
   refine centralizer_orbit_subset_center ha fun s hs => ?_
-  have hs' : toConjAct (v⁻¹ * u) • s = s := by
-    rw [map_mul, map_inv, mul_smul, h s hs, inv_smul_smul]
+  have hs' := h s hs
   rw [units_smul_def, ofConjAct_toConjAct, Units.mul_inv_eq_iff_eq_mul] at hs'
   exact hs'.symm
-
-/-- Let `F` be a map from the units of `D` to a finite type such that `F u = F v` makes
-`v⁻¹ * u` central. Then every element of `D` is central. -/
-private theorem mem_center_of_map_eq {β : Type*} [Finite β] (F : Dˣ → β)
-    (hF : ∀ u v, F u = F v → ((v⁻¹ * u : Dˣ) : D) ∈ Subring.center D) (x : D) :
-    x ∈ Subring.center D := by
-  rcases finite_or_infinite Dˣ with hD | hD
-  · -- A finite division ring is a field by `littleWedderburn`, with the multiplication of `D`.
-    have : Finite D := Finite.of_surjective (fun o : Option Dˣ => o.elim 0 Units.val) fun y => by
-      rcases eq_or_ne y 0 with rfl | hy
-      exacts [⟨none, rfl⟩, ⟨some (Units.mk0 y hy), rfl⟩]
-    exact Subring.mem_center_iff.2 fun g => mul_comm g x
-  -- The center is infinite: `u ↦ v⁻¹ * u` embeds an infinite fiber of `F` into it.
-  obtain ⟨y, hy⟩ := Finite.exists_infinite_fiber F
-  obtain ⟨⟨v, hv⟩⟩ := hy.nonempty
-  have : Infinite (Subring.center D) := Infinite.of_injective
-    (fun u : F ⁻¹' {y} => (⟨_, hF u v ((Set.mem_singleton_iff.1 u.property).trans
-      (Set.mem_singleton_iff.1 hv).symm)⟩ : Subring.center D))
-    fun u w huw => Subtype.ext (mul_left_cancel (Units.ext (congrArg Subtype.val huw)))
-  by_contra hx
-  have hne : ∀ l : Subring.center D, x + l ≠ 0 := fun l h =>
-    hx (eq_neg_of_add_eq_zero_left h ▸ neg_mem l.property)
-  -- Two of the elements `x + l` with `l` central have the same image under `F`.
-  obtain ⟨l, m, hlm, hG⟩ := Finite.exists_ne_map_eq_of_infinite fun l : Subring.center D =>
-    F (Units.mk0 _ (hne l))
-  have hc := hF _ _ hG
-  set c := (((Units.mk0 _ (hne m))⁻¹ * Units.mk0 _ (hne l) : Dˣ) : D) with hc_def
-  have h : x + l = (x + m) * c := by simp [hc_def, mul_inv_cancel_left₀ (hne m)]
-  rcases eq_or_ne c 1 with hc₁ | hc₁
-  · rw [hc₁, mul_one, add_right_inj] at h
-    exact hlm (Subtype.ext h)
-  -- From `x * (1 - c) = m * c - l` and `c ≠ 1`, the element `x` is a quotient of central ones.
-  have h' : x * (1 - c) = m * c - l := by linear_combination (norm := noncomm_ring) h
-  rw [← eq_div_iff (sub_ne_zero.2 hc₁.symm)] at h'
-  have hZ : ∀ z ∈ Subring.center D, z ∈ Set.center D := fun z hz => by
-    rwa [← Subring.coe_center, SetLike.mem_coe]
-  apply hx
-  rw [h', ← SetLike.mem_coe, Subring.coe_center]
-  exact Set.div_mem_center (hZ _ (sub_mem (mul_mem m.property hc) l.property))
-    (hZ _ (sub_mem (one_mem _) hc))
 
 /-- **Herstein's theorem.** In a division ring, an element outside the center has infinitely
 many conjugates `u * a * u⁻¹`. -/
@@ -136,11 +87,17 @@ theorem infinite_conjugates_of_notMem_center (ha : a ∉ Subring.center D) :
   rw [hS]
   intro hO
   have : Finite (orbit (ConjAct Dˣ) a) := hO.to_subtype
-  -- `F u` is the map `O → O` given by conjugation by `u`.
-  let F : Dˣ → orbit (ConjAct Dˣ) a → orbit (ConjAct Dˣ) a := fun u s =>
-    ⟨toConjAct u • (s : D), mem_orbit_of_mem_orbit _ s.property⟩
-  have hF : ∀ u v, F u = F v → ((v⁻¹ * u : Dˣ) : D) ∈ Subring.center D := fun u v h =>
-    val_inv_mul_mem_center ha fun s hs => congrArg Subtype.val (congrFun h ⟨s, hs⟩)
-  exact ha (mem_center_of_map_eq F hF a)
+  -- `φ u` is the permutation of the conjugates of `a` given by conjugation by `u`. Its kernel
+  -- has finite index and lies in the center of `Dˣ`.
+  let φ : Dˣ →* Equiv.Perm (orbit (ConjAct Dˣ) a) :=
+    (toPermHom (ConjAct Dˣ) (orbit (ConjAct Dˣ) a)).comp toConjAct.toMonoidHom
+  have hker : φ.ker ≤ Subgroup.center Dˣ := fun u hu => by
+    have hu' : (u : D) ∈ Subring.center D := val_mem_center ha fun s hs =>
+      congrArg Subtype.val (Equiv.ext_iff.1 (MonoidHom.mem_ker.1 hu) ⟨s, hs⟩)
+    rw [← SetLike.mem_coe, Subgroup.coe_center]
+    refine Set.subset_center_units ?_
+    rwa [Set.mem_preimage, ← Subring.coe_center, SetLike.mem_coe]
+  have : (Subgroup.center Dˣ).FiniteIndex := Subgroup.finiteIndex_of_le hker
+  exact ha (Subring.mem_center_of_finiteIndex a)
 
 end TauCeti
