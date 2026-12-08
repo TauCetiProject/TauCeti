@@ -93,8 +93,8 @@ the ball of radius `p^N`. On a function with values killed by `t`, `u(b)` multip
 * `Representation.forall_kirillovAction_inl_eq_self_iff`: for `ε` trivial on `ℤ_p` with
   `ε(p⁻¹) - 1` a unit, the functions fixed by `u(p^N ℤ_p)` are those with values killed by `t`
   that vanish for `‖x‖ > p^N`; hence (`Representation.exists_forall_kirillovAction_inl_eq_self_iff`)
-  a function in `LP(ℚ_pˣ, X)^Γ` is fixed by an open subgroup of `u(ℚ_p)` exactly when `t` kills
-  its values.
+  a function with bounded support, such as one in `LP(ℚ_pˣ, X)^Γ`, is fixed by an open subgroup
+  of `u(ℚ_p)` exactly when `t` kills its values.
 
 ## References
 
@@ -580,6 +580,13 @@ theorem kirillovTwist_apply_of_smul_eq_zero {v : X} (hv : t • v = 0) (y : F) :
   rw [kirillovTwist_apply_eq_sum ht ε (k := 1) (by rwa [pow_one]) y]
   simp
 
+/-- **`t` preserves the vectors fixed by `ε(y) e^{t y}`.** If `v` is fixed, so is `t v`, which is
+killed by a smaller power of `t`; this is the induction step for the fixed vectors below. -/
+theorem kirillovTwist_apply_smul_eq_self {y : F} {v : X}
+    (hv : ε.kirillovTwist t ht (ofAdd y) v = v) :
+    ε.kirillovTwist t ht (ofAdd y) (t • v) = t • v := by
+  rw [map_smul, hv]
+
 /-- **If `ε(y) = 1` and `y` is a unit, `ε(y) e^{t y}` fixes exactly the vectors killed by `t`.** -/
 theorem kirillovTwist_apply_eq_self_iff_smul_eq_zero {y : F} (hy : IsUnit y) (hεy : ε y = 1)
     {v : X} : ε.kirillovTwist t ht (ofAdd y) v = v ↔ t • v = 0 := by
@@ -594,7 +601,7 @@ theorem kirillovTwist_apply_eq_self_iff_smul_eq_zero {y : F} (hy : IsUnit y) (h�
     -- `ε(y) e^{t y}` acts on `v` by `v ↦ v + y t v`.
     have ht2 : t ^ 2 • v = 0 := by
       rw [pow_two, mul_smul]
-      exact ih (by rw [map_smul, hv]) (by rwa [smul_smul, ← pow_succ])
+      exact ih (kirillovTwist_apply_smul_eq_self ht ε hv) (by rwa [smul_smul, ← pow_succ])
     rw [kirillovTwist_apply_eq_sum ht ε ht2, hεy, one_smul, Finset.sum_range_succ,
       Finset.sum_range_one] at hv
     have hyt : algebraMap F K y • t • v = 0 := by
@@ -617,7 +624,8 @@ theorem eq_zero_of_kirillovTwist_apply_eq_self {y : F} (hy : IsUnit (ε y - 1)) 
   | succ k ih =>
     -- `t v` is again fixed and is killed by `t ^ k`, so `t v = 0` by induction, and then
     -- `ε(y) e^{t y}` acts on `v` by the scalar `ε(y)`.
-    have htv : t • v = 0 := ih (by rw [map_smul, hv]) (by rwa [smul_smul, ← pow_succ])
+    have htv : t • v = 0 :=
+      ih (kirillovTwist_apply_smul_eq_self ht ε hv) (by rwa [smul_smul, ← pow_succ])
     rw [kirillovTwist_apply_of_smul_eq_zero ht ε htv] at hv
     refine (hy.smul_left_cancel).1 ?_
     rw [sub_smul, hv, one_smul, sub_self, smul_zero]
@@ -650,6 +658,12 @@ variable {p : ℕ} [Fact p.Prime] {K X : Type*} [CommSemiring K] [Algebra ℚ_[p
   [AddCommGroup X] [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
   (ε : AddChar ℚ_[p] K)
 
+/-- `p^N x` lies in `ℤ_p` exactly when `‖x‖ ≤ p^N`. -/
+private theorem norm_p_zpow_mul_le_one_iff {N : ℤ} {x : ℚ_[p]} :
+    ‖(p : ℚ_[p]) ^ N * x‖ ≤ 1 ↔ ‖x‖ ≤ (p : ℝ) ^ N := by
+  rw [norm_mul, Padic.norm_p_zpow, zpow_neg,
+    inv_mul_le_iff₀ (zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) N), mul_one]
+
 /-- If `ε` is trivial on `ℤ_p`, a function `ℚ_pˣ → X` fixed by `u(p^N ℤ_p)` under the Kirillov
 action of `ε(y) e^{t y}` takes values killed by `t`. -/
 theorem smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self
@@ -662,8 +676,8 @@ theorem smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self
   -- `y = p^(N+m) x ∈ ℤ_p` nonzero.
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖(p : ℚ_[p]) ^ N * x‖ hp
   have hy : ‖(p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x‖ ≤ 1 := by
-    rw [mul_right_comm, norm_mul, Padic.norm_p_pow, zpow_neg, zpow_natCast, mul_comm]
-    exact (inv_mul_le_one₀ (by positivity)).2 hm.le
+    rw [mul_right_comm, mul_comm, ← zpow_natCast]
+    exact norm_p_zpow_mul_le_one_iff.2 (by simpa using hm.le)
   have hy0 : (p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x ≠ 0 := by simp [hp0, zpow_ne_zero]
   refine (ε.kirillovTwist_apply_eq_self_iff_smul_eq_zero ht (Ne.isUnit hy0)
     (hε ⟨_, hy⟩)).1 ?_
@@ -671,40 +685,38 @@ theorem smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self
 
 /-- If `ε` is trivial on `ℤ_p`, a function `ℚ_pˣ → X` whose values are killed by `t` and vanish
 for `‖x‖ > p^N` is fixed by `u(p^N ℤ_p)` under the Kirillov action of `ε(y) e^{t y}`. -/
-theorem kirillovAction_inl_eq_self (hε : ∀ c : ℤ_[p], ε c = 1) {N : ℤ} {φ : ℚ_[p]ˣ → X}
-    (htφ : ∀ x, t • φ x = 0) (hφ : ∀ x : ℚ_[p]ˣ, φ x ≠ 0 → ‖(x : ℚ_[p])‖ ≤ (p : ℝ) ^ N)
-    (c : ℤ_[p]) :
+theorem kirillovAction_kirillovTwist_inl_pow_mul_eq_self (hε : ∀ c : ℤ_[p], ε c = 1) {N : ℤ}
+    {φ : ℚ_[p]ˣ → X} (htφ : ∀ x, t • φ x = 0)
+    (hφ : ∀ x : ℚ_[p]ˣ, φ x ≠ 0 → ‖(x : ℚ_[p])‖ ≤ (p : ℝ) ^ N) (c : ℤ_[p]) :
     kirillovAction (ε.kirillovTwist t ht) (inl (ofAdd ((p : ℚ_[p]) ^ N * c))) φ = φ := by
   ext x
-  rw [kirillovAction_apply_apply, left_inl, right_inl, toAdd_ofAdd, one_mul]
+  simp only [kirillovAction_apply_apply, left_inl, right_inl, toAdd_ofAdd, one_mul]
   by_cases hx : φ x = 0
   · rw [hx, map_zero]
   -- `u(p^N c)` multiplies the value at `x` by `ε(p^N c x)`, and `p^N c x ∈ ℤ_p`.
   have hy : ‖(p : ℚ_[p]) ^ N * c * x‖ ≤ 1 := by
-    rw [norm_mul, norm_mul, Padic.norm_p_zpow, zpow_neg]
-    calc ((p : ℝ) ^ N)⁻¹ * ‖(c : ℚ_[p])‖ * ‖(x : ℚ_[p])‖ ≤ ((p : ℝ) ^ N)⁻¹ * 1 * (p : ℝ) ^ N := by
-          gcongr
-          exacts [c.norm_le_one, hφ x hx]
-      _ = 1 := by
-          rw [mul_one, inv_mul_cancel₀ (zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) N).ne']
+    rw [mul_right_comm, norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (norm_p_zpow_mul_le_one_iff.2 (hφ x hx))).trans
+      c.norm_le_one
   rw [ε.kirillovTwist_apply_of_smul_eq_zero ht (htφ x), hε ⟨_, hy⟩, one_smul]
 
-/-- **The `u`-smooth vectors of `LP(ℚ_pˣ, X)^Γ`.** If `ε` is trivial on `ℤ_p`, a function in
-`LP(ℚ_pˣ, X)^Γ` is fixed by some open subgroup `u(p^N ℤ_p)` of the unipotent subgroup under the
-Kirillov action of `ε(y) e^{t y}` exactly when `t` kills all its values. -/
-theorem exists_forall_kirillovAction_inl_eq_self_iff {L : Type*} [CommSemiring L] [Module L X]
-    {σ : Representation L ℤ_[p]ˣ X} (hε : ∀ c : ℤ_[p], ε c = 1) {φ : ℚ_[p]ˣ → X}
-    (hφ : φ ∈ σ.kirillovFunctions) :
+/-- **The `u`-smooth functions with bounded support.** If `ε` is trivial on `ℤ_p`, a function
+`ℚ_pˣ → X` with bounded support, such as one in `LP(ℚ_pˣ, X)^Γ`
+(`(mem_kirillovFunctions_iff.1 hφ).2.isBounded`), is fixed by some open subgroup `u(p^N ℤ_p)` of
+the unipotent subgroup under the Kirillov action of `ε(y) e^{t y}` exactly when `t` kills all its
+values. -/
+theorem exists_forall_kirillovAction_inl_eq_self_iff (hε : ∀ c : ℤ_[p], ε c = 1)
+    {φ : ℚ_[p]ˣ → X} (hφ : Bornology.IsBounded (((↑) : ℚ_[p]ˣ → ℚ_[p]) '' support φ)) :
     (∃ N : ℤ, ∀ c : ℤ_[p], kirillovAction (ε.kirillovTwist t ht)
       (inl (ofAdd ((p : ℚ_[p]) ^ N * c))) φ = φ) ↔ ∀ x, t • φ x = 0 := by
   refine ⟨fun ⟨N, h⟩ ↦ smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self ht ε hε h,
     fun htφ ↦ ?_⟩
   -- The support of `φ` is bounded, so it lies in a ball of radius `p ^ n`.
-  obtain ⟨R, hR⟩ := (mem_kirillovFunctions_iff.1 hφ).2.isBounded.exists_norm_le
+  obtain ⟨R, hR⟩ := hφ.exists_norm_le
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt R (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
-  refine ⟨n, kirillovAction_inl_eq_self ht ε hε htφ fun x hx ↦ ?_⟩
+  refine ⟨n, kirillovAction_kirillovTwist_inl_pow_mul_eq_self ht ε hε htφ fun x hx ↦ ?_⟩
   rw [zpow_natCast]
-  exact (hR _ (subset_closure ⟨x, hx, rfl⟩)).trans hn.le
+  exact (hR _ ⟨x, hx, rfl⟩).trans hn.le
 
 end Padic
 
@@ -733,15 +745,14 @@ theorem apply_eq_zero_of_forall_kirillovAction_inl_eq_self
           rw [← zpow_add₀ hp.ne', show -(N + 1) + N = -1 by ring, zpow_neg_one]
       _ < (p : ℝ) ^ (-(N + 1)) * ‖(x : ℚ_[p])‖ := by gcongr
   have hc : ‖c‖ ≤ 1 := by
-    rw [← zpow_zero (p : ℝ), Padic.norm_le_pow_iff_norm_lt_pow_add_one, zero_add, zpow_one,
-      norm_inv]
-    exact inv_lt_of_inv_lt₀ hp hpx
+    simpa using (Padic.norm_le_pow_iff_norm_lt_pow_add_one c 0).2
+      (by simpa [c] using inv_lt_of_inv_lt₀ hp hpx)
   refine ε.eq_zero_of_kirillovTwist_apply_eq_self ht (y := (p : ℚ_[p])⁻¹) hε ?_
   have h := congr_fun (hφ ⟨c, hc⟩) x
   have hyx : (p : ℚ_[p]) ^ N * c * x = (p : ℚ_[p])⁻¹ := by
     simp only [c]
-    field_simp
     rw [zpow_add_one₀ hp0]
+    field_simp
   simpa [hyx] using h
 
 /-- **The functions fixed by `u(p^N ℤ_p)`.** Let `ε` be trivial on `ℤ_p` with `ε(p⁻¹) - 1` a unit,
@@ -756,7 +767,7 @@ theorem forall_kirillovAction_inl_eq_self_iff (hε : ∀ c : ℤ_[p], ε c = 1)
   ⟨fun hφ ↦ ⟨smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self ht ε hε hφ,
     fun _ hx ↦ le_of_not_gt fun h ↦ hx
       (apply_eq_zero_of_forall_kirillovAction_inl_eq_self ht ε hεp hφ h)⟩,
-    fun h ↦ kirillovAction_inl_eq_self ht ε hε h.1 h.2⟩
+    fun h ↦ kirillovAction_kirillovTwist_inl_pow_mul_eq_self ht ε hε h.1 h.2⟩
 
 end PadicRing
 
