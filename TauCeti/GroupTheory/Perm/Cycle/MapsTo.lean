@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Factors
 import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.Logic.Equiv.BijOn
 
 /-!
 # A cycle inside an invariant set of a self-map
@@ -45,17 +47,14 @@ theorem exists_isCycle (hs : MapsTo f s s) (hf : ∀ x ∈ s, f x ≠ x) (hne : 
   -- `σ` acts as `f` on the periodic points of `f` and fixes every other point
   let σ : Perm α := ofSubtype ((bijOn_periodicPts f).equiv f)
   have hσ {x : α} (hx : x ∈ periodicPts f) : σ x = f x := by
-    simp only [σ, ofSubtype_apply_of_mem _ hx, BijOn.equiv, Equiv.ofBijective_apply,
-      MapsTo.val_restrict_apply]
-  have hpow (k : ℕ) : (σ ^ k) y ∈ periodicPts f ∧ (σ ^ k) y ∈ s := by
-    induction k with
-    | zero => exact ⟨hyp, hys⟩
-    | succ k ih =>
-      rw [pow_succ', mul_apply, hσ ih.1]
-      exact ⟨(bijOn_periodicPts f).mapsTo ih.1, hs ih.2⟩
-  have hmem {x : α} (hx : x ∈ (σ.cycleOf y).support) : x ∈ periodicPts f ∧ x ∈ s := by
+    rw [ofSubtype_apply_of_mem _ hx, BijOn.equiv_apply]
+  -- the periodic points of `f` in `s` form a `σ`-invariant set
+  have hInv : MapsTo σ (periodicPts f ∩ s) (periodicPts f ∩ s) := fun x hx ↦ by
+    rw [hσ hx.1]
+    exact ⟨(bijOn_periodicPts f).mapsTo hx.1, hs hx.2⟩
+  have hmem {x : α} (hx : x ∈ (σ.cycleOf y).support) : x ∈ periodicPts f ∩ s := by
     obtain ⟨k, rfl⟩ := ((mem_support_cycleOf_iff.mp hx).1).exists_nat_pow_eq
-    exact hpow k
+    exact hInv.perm_pow k ⟨hyp, hys⟩
   refine ⟨σ.cycleOf y, isCycle_cycleOf σ (by rw [hσ hyp]; exact hf y hys), fun x hx ↦
     ⟨(hmem hx).2, ?_⟩⟩
   rw [((mem_support_cycleOf_iff.mp hx).1).cycleOf_apply, hσ (hmem hx).1]
