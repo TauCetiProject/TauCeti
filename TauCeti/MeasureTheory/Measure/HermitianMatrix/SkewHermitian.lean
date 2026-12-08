@@ -8,9 +8,11 @@ module
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Jacobian
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.Complex.Module
+public import TauCeti.Analysis.Matrix.SkewAdjoint
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
+import TauCeti.Logic.Equiv.StrictUpper
 
 /-!
 # Lebesgue measure on skew-Hermitian matrices
@@ -30,7 +32,8 @@ compact-dual normalisation of the Cayley measure (`Matrix.unitaryGroupOf.cayleyM
   `TauCeti.lintegral_eq_inv_two_pow_mul_lintegral_lintegral_I_smul_add` with `S = i H`.
 * `TauCeti.lintegral_skewHermitianLebesgue_eq_lintegral_upper`: integrals for
   `TauCeti.skewHermitianLebesgue p` are Lebesgue integrals over the entries `S_ab` (`a < b`) in
-  `ℂ` and the numbers `Im S_aa` in `ℝ`.
+  `ℂ` and the numbers `Im S_aa` in `ℝ`, with
+  `S = TauCeti.skewAdjointOfStrictUpper (S_ab) + diag(i Im S_aa)`.
 -/
 
 public section
@@ -63,7 +66,10 @@ instance isAddHaarMeasure_skewHermitianLebesgue : (skewHermitianLebesgue p).IsAd
   (skewAdjointEquivSelfAdjoint _ _).symm.toContinuousLinearEquiv.isAddHaarMeasure_map _
 
 /-- `TauCeti.skewHermitianLebesgue p` is σ-finite, as the image of the σ-finite measure
-`TauCeti.hermitianLebesgue p` under a measurable equivalence. -/
+`TauCeti.hermitianLebesgue p` under a measurable equivalence. It is not found by instance search
+from `TauCeti.isAddHaarMeasure_skewHermitianLebesgue`: that route needs `SigmaCompactSpace` or
+`SecondCountableTopology` on the submodule of skew-Hermitian matrices, which instance search does
+not find either. -/
 instance sigmaFinite_skewHermitianLebesgue : SigmaFinite (skewHermitianLebesgue p) := by
   rw [skewHermitianLebesgue_def]
   exact (skewAdjointEquivSelfAdjoint (-Units.mk0 I I_ne_zero) (neg_mem
@@ -94,38 +100,17 @@ theorem lintegral_eq_inv_two_pow_mul_lintegral_lintegral_add
   exact lintegral_congr fun T ↦ (lintegral_skewHermitianLebesgue p
     fun M ↦ g (M + (2⁻¹ : ℝ) • (T : Matrix (Fin p) (Fin p) ℂ))).symm
 
-/-- The pairs `(a, b)` of `Fin p × Fin p` as the pairs above the diagonal, the pairs below it (each
-given by its transpose, which lies above the diagonal) and the diagonal. -/
-def finProdFinEquivStrictUpperSum (p : ℕ) :
-    ({ab : Fin p × Fin p // ab.1 < ab.2} ⊕ {ab : Fin p × Fin p // ab.1 < ab.2}) ⊕ Fin p ≃
-      Fin p × Fin p where
-  toFun := Sum.elim (Sum.elim Subtype.val fun ab ↦ ab.val.swap) fun a ↦ (a, a)
-  invFun ab :=
-    if h : ab.1 < ab.2 then .inl (.inl ⟨ab, h⟩)
-    else if h' : ab.2 < ab.1 then .inl (.inr ⟨ab.swap, h'⟩) else .inr ab.1
-  left_inv := by
-    rintro ((⟨ab, h⟩ | ⟨ab, h⟩) | a)
-    · simp [h]
-    · simp [h, h.not_gt]
-    · simp
-  right_inv := by
-    rintro ⟨a, b⟩
-    rcases lt_trichotomy a b with h | rfl | h
-    · simp [h]
-    · simp
-    · simp [h, h.not_gt]
-
 variable {p} in
 /-- Real coordinates for the pairs `(q₁, q₂)` of complex entries above the diagonal and real
 numbers on it, preserving Lebesgue measure: `Im q₁` above the diagonal, `-Re q₁` below it and `q₂`
 on it. These are the Hermitian coordinates of `-i S` for the skew-Hermitian `S` with entries `q₁`
 above the diagonal and `i q₂` on it. -/
 private theorem exists_measurePreserving_upperCoords :
-    ∃ E : ({ab : Fin p × Fin p // ab.1 < ab.2} → ℂ) × (Fin p → ℝ) ≃ᵐ (Fin p × Fin p → ℝ),
+    ∃ E : (FinStrictUpper p → ℂ) × (Fin p → ℝ) ≃ᵐ (Fin p × Fin p → ℝ),
       MeasurePreserving E volume volume ∧ ∀ q a b, E q (a, b) =
         if h : a < b then (q.1 ⟨(a, b), h⟩).im
         else if h' : b < a then -(q.1 ⟨(b, a), h'⟩).re else q.2 a := by
-  let L := {ab : Fin p × Fin p // ab.1 < ab.2}
+  let L := FinStrictUpper p
   -- the real coordinates `(Im z, -Re z)` of `-i z`
   let e : ℂ ≃ᵐ ℝ × ℝ := measurableEquivRealProd.trans
     (MeasurableEquiv.prodComm.trans (MeasurableEquiv.prodCongr (.refl ℝ) (.neg ℝ)))
@@ -138,8 +123,8 @@ private theorem exists_measurePreserving_upperCoords :
       ((MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ L).trans
         (MeasurableEquiv.sumPiEquivProdPi fun _ ↦ ℝ).symm)) (.refl _)).trans
       ((MeasurableEquiv.sumPiEquivProdPi fun _ ↦ ℝ).symm.trans
-        (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) (finProdFinEquivStrictUpperSum p))), ?_,
-      fun q a b ↦ ?_⟩
+        (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) (Equiv.prodEquivStrictUpperSum (Fin p)).symm)),
+      ?_, fun q a b ↦ ?_⟩
   · have h1 := (measurePreserving_arrowProdEquivProdArrow ℝ ℝ L (fun _ ↦ volume)
       (fun _ ↦ volume)).comp (measurePreserving_pi _ _ fun _ ↦ he)
     have h2 := (measurePreserving_sumPiEquivProdPi_symm (X := fun _ : L ⊕ L ↦ ℝ)
@@ -147,41 +132,39 @@ private theorem exists_measurePreserving_upperCoords :
     have h3 := (measurePreserving_sumPiEquivProdPi_symm (X := fun _ : (L ⊕ L) ⊕ Fin p ↦ ℝ)
       (fun _ ↦ volume)).comp (h2.prod (MeasurePreserving.id (volume : Measure (Fin p → ℝ))))
     exact (measurePreserving_piCongrLeft (fun _ : Fin p × Fin p ↦ (volume : Measure ℝ))
-      (finProdFinEquivStrictUpperSum p)).comp h3
+      (Equiv.prodEquivStrictUpperSum (Fin p)).symm).comp h3
   simp only [MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
-    Equiv.piCongrLeft_apply_eq_cast, cast_eq]
+    Equiv.piCongrLeft_apply_eq_cast, Equiv.symm_symm, cast_eq]
+  -- the coordinate `(a, b)` is read off the summand of `Equiv.prodEquivStrictUpperSum` it lies in
   rcases lt_trichotomy a b with h | rfl | h
-  · simp [finProdFinEquivStrictUpperSum, h, MeasurableEquiv.sumPiEquivProdPi,
-      MeasurableEquiv.arrowProdEquivProdArrow, MeasurableEquiv.prodCongr,
-      MeasurableEquiv.piCongrRight, MeasurableEquiv.prodComm, e]
-  · simp [finProdFinEquivStrictUpperSum, MeasurableEquiv.sumPiEquivProdPi,
-      MeasurableEquiv.prodCongr]
-  · simp [finProdFinEquivStrictUpperSum, h, h.not_gt, MeasurableEquiv.sumPiEquivProdPi,
-      MeasurableEquiv.arrowProdEquivProdArrow, MeasurableEquiv.prodCongr,
-      MeasurableEquiv.piCongrRight, MeasurableEquiv.prodComm, e]
+  · simp only [Equiv.prodEquivStrictUpperSum_apply_of_lt h, h, ↓reduceDIte]
+    rfl
+  · simp only [Equiv.prodEquivStrictUpperSum_apply_self, lt_irrefl, ↓reduceDIte]
+    rfl
+  · simp only [Equiv.prodEquivStrictUpperSum_apply_of_gt h, h, h.not_gt, ↓reduceDIte]
+    rfl
 
 variable {p} in
 /-- **`TauCeti.skewHermitianLebesgue p` in the entries above the diagonal and on it.** Integrals for
-it are Lebesgue integrals of the skew-Hermitian matrix `S` with the entries `S_ab = q₁(a, b)` in `ℂ`
-for `a < b` and `S_aa = i q₂(a)` with `q₂(a)` in `ℝ`, whose entries below the diagonal are
-`S_ba = -conj q₁(a, b)`. -/
+it are Lebesgue integrals of the skew-Hermitian matrix `skewAdjointOfStrictUpper q₁ + diag(i q₂)`,
+with the entries `q₁(a, b)` in `ℂ` above the diagonal (`a < b`), `-conj q₁(a, b)` below it and
+`i q₂(a)` with `q₂(a)` in `ℝ` on it. -/
 theorem lintegral_skewHermitianLebesgue_eq_lintegral_upper
     (g : Matrix (Fin p) (Fin p) ℂ → ℝ≥0∞) :
     ∫⁻ S, g S ∂skewHermitianLebesgue p =
-      ∫⁻ q : ({ab : Fin p × Fin p // ab.1 < ab.2} → ℂ) × (Fin p → ℝ), g (Matrix.of fun a b ↦
-        if h : a < b then q.1 ⟨(a, b), h⟩
-        else if h' : b < a then -star (q.1 ⟨(b, a), h'⟩) else I * q.2 a) := by
+      ∫⁻ q : (FinStrictUpper p → ℂ) × (Fin p → ℝ),
+        g (skewAdjointOfStrictUpper q.1 + Matrix.diagonal fun a ↦ I * q.2 a) := by
   obtain ⟨E, hE, hEq⟩ := exists_measurePreserving_upperCoords (p := p)
   rw [lintegral_skewHermitianLebesgue,
     ← (measurePreserving_hermitianCoordinates_symm p).lintegral_comp_emb
       (hermitianCoordinates p).symm.toHomeomorph.measurableEmbedding
       (fun H ↦ g (I • (H : Matrix (Fin p) (Fin p) ℂ))),
     ← hE.lintegral_comp_emb E.measurableEmbedding]
-  congr! with q
+  refine lintegral_congr fun q ↦ congrArg g ?_
   ext a b
   rcases lt_trichotomy a b with h | rfl | h
-  · simp [hEq, h, h.not_gt, Complex.ext_iff]
+  · simp [hEq, h, h.not_gt, h.ne, Complex.ext_iff]
   · simp [hEq]
-  · simp [hEq, h, h.not_gt, Complex.ext_iff]
+  · simp [hEq, h, h.not_gt, h.ne', Complex.ext_iff]
 
 end TauCeti

@@ -110,8 +110,7 @@ theorem exists_besselU0_mul_besselDualCols (N : ℂ) (a : Matrix (Fin ϱ) (Fin �
     simp [IsSelfAdjoint, Matrix.star_eq_conjTranspose, add_comm aᴴ]
   have h : ((2⁻¹ : ℝ) • (a + aᴴ + cᴴ * c) - a) + ((2⁻¹ : ℝ) • (a + aᴴ + cᴴ * c) - a)ᴴ =
       (-c)ᴴ * -c := by
-    rw [conjTranspose_sub, conjTranspose_smul, star_trivial, ← Matrix.star_eq_conjTranspose
-      (a + aᴴ + cᴴ * c), hT.star_eq, conjTranspose_neg, Matrix.neg_mul, Matrix.mul_neg, neg_neg]
+    simp
     module
   refine ⟨besselEichlerU0 N h, ⟨_, hT⟩, ?_⟩
   rw [coe_besselEichlerU0, besselEichler_mul_besselDualCols, Matrix.mul_zero, add_zero, zero_sub,
@@ -148,7 +147,7 @@ theorem lintegral_besselU0Volume_mul_besselDualCols {N : ℂ} (hN : N ≠ 0)
     simp
   rw [Homeomorph.toMeasurableEquiv_symm_coe, besselU0FreeEntriesHomeomorph_symm_apply,
     coe_besselEichlerU0, besselEichler_mul_besselDualCols, Matrix.mul_zero, add_zero, zero_sub,
-    besselMuOfFreeCoords_mk_eq_add x q, hω, ← neg_besselMuOfFreeCoords_mk_zero (κ := κ)]
+    besselMuOfFreeCoords_mk_eq_add x q, hω, ← neg_besselMuOfFreeCoords_zero_mk (κ := κ)]
   exact congrArg (fun a ↦ K (besselDualCols a _)) (by abel)
 
 /-- **Lebesgue measure on the tuples `e* + e a + x c` in the coordinates of `U⁰`.** For the split

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Matrix.SkewAdjoint
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 
 /-!
@@ -257,16 +258,19 @@ theorem besselMuOfFreeCoords_mk_eq_add (x : Fin ϱ → κ → ℂ)
   simp only [besselMuOfFreeCoords_apply, Matrix.add_apply]
   split_ifs <;> simp [besselOmegaOfFreeCoords, Matrix.mul_apply] <;> ring
 
-/-- The free coordinates `(0, q)` have `μ = -S` for the skew-Hermitian matrix `S` with entries
-`q₁(a, b)` above the diagonal and `i q₂(a)` on it. -/
-theorem neg_besselMuOfFreeCoords_mk_zero
+/-- The free coordinates `(0, q)` have `μ = -S` for the skew-Hermitian matrix
+`S = skewAdjointOfStrictUpper q₁ + diag(i q₂)`, with entries `q₁(a, b)` above the diagonal and
+`i q₂(a)` on it. -/
+theorem neg_besselMuOfFreeCoords_zero_mk
     (q : ({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ)) :
-    -besselMuOfFreeCoords ((0 : Fin ϱ → κ → ℂ), q) = Matrix.of fun a b ↦
-        if h : a < b then q.1 ⟨(a, b), h⟩
-        else if h' : b < a then -star (q.1 ⟨(b, a), h'⟩) else Complex.I * q.2 a := by
+    -besselMuOfFreeCoords ((0 : Fin ϱ → κ → ℂ), q) =
+      skewAdjointOfStrictUpper q.1 + Matrix.diagonal fun a ↦ Complex.I * q.2 a := by
   ext a b
-  simp only [besselMuOfFreeCoords_apply, Matrix.neg_apply, of_apply]
-  split_ifs <;> simp [besselOmegaOfFreeCoords, Matrix.mul_apply]
+  rcases lt_trichotomy a b with h | rfl | h
+  · simp [besselMuOfFreeCoords_apply, h, h.ne]
+  · simp [besselMuOfFreeCoords_apply, besselOmegaOfFreeCoords, Matrix.mul_apply]
+  · simp [besselMuOfFreeCoords_apply, besselOmegaOfFreeCoords, Matrix.mul_apply, h, h.ne',
+      h.not_gt]
 
 /-- The free entries of the Eichler matrix attached to free coordinates `c` are `c`. -/
 @[simp]
