@@ -257,6 +257,14 @@ theorem isUnit_toBlocks₁₁ {J₀ : Matrix κ κ R} {g : Matrix (ι ⊕ κ ⊕
   · simpa [transpose_mul] using congrArg transpose h₂
   · simpa [transpose_mul] using congrArg transpose h₁
 
+/-- The middle diagonal block of an element of the stabilizer, in position `(2, 2)`, preserves
+`J₀`. -/
+theorem toBlocks₂₂_toBlocks₁₁_mem_isometryMatrices {J₀ : Matrix κ κ R}
+    {g : Matrix (ι ⊕ κ ⊕ ι) (ι ⊕ κ ⊕ ι) R} (hg : g ∈ stabilizer ι J₀) :
+    g.toBlocks₂₂.toBlocks₁₁ ∈ isometryMatrices J₀ := by
+  rw [eq_fromBlocks_of_toBlocks₂₁_eq_zero (mem_stabilizer_iff.1 hg).2] at hg
+  exact mem_isometryMatrices.2 (block_eqs hg).2.2.2.1
+
 /-! ### Levi and unipotent matrices -/
 
 omit [DecidableEq κ] in
