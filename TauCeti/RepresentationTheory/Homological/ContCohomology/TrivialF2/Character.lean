@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.InhomogeneousF2
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.F2
 
 /-!
 # The degree-one class of a continuous homomorphism to `𝔽₂`
@@ -91,10 +91,6 @@ section HomClass
 variable (H : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
 attribute [local instance] TopRep.distribMulAction
-
-/-- `H` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance continuousSMul_trivialF2_homClass : ContinuousSMul H (trivialF2 H).V :=
-  (isSmoothDiscrete_trivialF2 H).continuousSMul
 
 /-- The class of a continuous homomorphism `α : H → 𝔽₂` in `continuousCohomology 1 (trivialF2 H)`:
 the explicit class of `α`, read as a continuous `1`-cocycle for the trivial action, carried to the
@@ -197,11 +193,6 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
 attribute [local instance] TopRep.distribMulAction
-
-/-- A group acts continuously on its trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance continuousSMul_trivialF2_homClass_naturality (K : Type u) [Group K]
-    [TopologicalSpace K] [IsTopologicalGroup K] : ContinuousSMul K (trivialF2 K).V :=
-  (isSmoothDiscrete_trivialF2 K).continuousSMul
 
 /-- **Naturality of the class of a homomorphism.** For a continuous homomorphism `φ : H → G`,
 pulling the class of a continuous `α : G → 𝔽₂` back along `φ` gives the class of `α ∘ φ`. -/

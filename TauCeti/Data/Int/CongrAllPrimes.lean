@@ -6,17 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Data.Nat.Prime.Infinite
+public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Order.Filter.Cofinite
+public import TauCeti.Data.Int.Divisibility
 
 /-!
-# Integers pinned by their residues at all but finitely many primes
+# Integer vanishing and equality from divisibility
 
-An integer divisible by every prime outside a finite set is zero, and consequently two integers
-congruent modulo every prime outside a finite set are equal. "All but finitely many" is expressed
-as `∀ᶠ ℓ in Filter.cofinite`. A nonzero integer has finitely many prime divisors while the
-remaining primes are infinite in number, so some prime both divides it and exceeds its absolute
-value.
+An integer divisible by every prime outside a finite set is zero by
+`Int.eq_zero_of_infinite_dvd`, and two integers congruent modulo every prime outside a finite set
+are equal. "All but finitely many" is expressed as `∀ᶠ ℓ in Filter.cofinite`.
 
 The exceptions are what make these usable: an argument that produces congruences one prime at a
 time is typically forced to omit a characteristic, and may omit it without weakening the
@@ -43,15 +42,12 @@ public section
 
 namespace Int
 
-/-- **An integer divisible by all but finitely many primes is zero.**
-
-A nonzero integer is divisible only by primes at most its absolute value, but the primes outside
-a finite set are unbounded, so one of them both divides it and exceeds it. -/
+/-- **An integer divisible by all but finitely many primes is zero.** -/
 theorem eq_zero_of_eventually_prime_dvd {D : ℤ}
     (h : ∀ᶠ ℓ : ℕ in Filter.cofinite, ℓ.Prime → (ℓ : ℤ) ∣ D) : D = 0 := by
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (Nat.cofinite_eq_atTop ▸ h)
-  obtain ⟨ℓ, hℓN, hℓ⟩ := Nat.exists_infinite_primes (max N (D.natAbs + 1))
-  exact eq_zero_of_dvd_of_natAbs_lt_natAbs (hN ℓ (by omega) hℓ) (by rw [natAbs_natCast]; omega)
+  refine eq_zero_of_infinite_dvd D
+    (Nat.infinite_setOfPred_prime.sdiff (Filter.eventually_cofinite.mp h)) ?_
+  exact fun ℓ hℓ ↦ not_not.mp hℓ.2 hℓ.1
 
 /-- **Two integers agreeing modulo all but finitely many primes are equal.** -/
 theorem eq_of_eventually_prime_intCast_eq {A B : ℤ}

@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.TensorProduct.Basic
 
@@ -142,6 +144,16 @@ theorem sub_inv_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n
   refine quantumFactorial_ne_zero_of_le (Nat.one_le_iff_ne_zero.mpr hn₀) hn ?_
   simp [quantumInteger_def, hd]
 
+/-- A nonzero quantum factorial `[n]_q!` with `n ≥ 1` forces `q ≠ 0`. -/
+theorem ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : quantumFactorial q n ≠ 0) : q ≠ 0 :=
+  ne_zero_of_sub_inv_ne_zero (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn)
+
+/-- A nonzero quantum factorial `[n + 1]_q!` forces its last factor `[n + 1]_q` to be nonzero. -/
+theorem quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ}
+    (hn : quantumFactorial q (n + 1) ≠ 0) : quantumInteger q ((n : ℤ) + 1) ≠ 0 := by
+  rw [quantumFactorial_succ] at hn; exact_mod_cast right_ne_zero_of_mul hn
+
 /-- Quantum factorials do not vanish at a generic quantum parameter. -/
 theorem quantumFactorial_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
     quantumFactorial q n ≠ 0 :=
@@ -273,6 +285,31 @@ theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     MulOpposite.unop (quantumDividedPower q x n) =
       quantumDividedPower q (MulOpposite.unop x) n := by simp [quantumDividedPower_def]
 
+/-- For any `K`-scalar-closed `SetLike.GradedMonoid` family `𝒜 : ι → S` (`[SMulMemClass S K A]`,
+without requiring an internal direct-sum decomposition), the `n`-th quantum divided power of an
+element in `𝒜 c` lies in `𝒜 (n • c)` for any parameter `u : K`, even when `[n]_u! = 0` (where
+the divided power vanishes). -/
+theorem quantumDividedPower_mem_graded {ι S : Type*} [AddMonoid ι]
+    [SetLike S A] [SMulMemClass S K A] {𝒜 : ι → S} [SetLike.GradedMonoid 𝒜]
+    (u : K) {c : ι} {x : A} (hx : x ∈ 𝒜 c) (n : ℕ) :
+    quantumDividedPower u x n ∈ 𝒜 (n • c) := by
+  rw [quantumDividedPower_def]
+  exact SMulMemClass.smul_mem _ (SetLike.pow_mem_graded n hx)
+
+/-- The `n`-th quantum divided power of a homogeneous direct-sum injection
+`DirectSum.of (fun c => 𝒜 c) c x` equals the direct-sum injection of the underlying divided power
+`quantumDividedPower u (x : A) n` into degree `n • c`. -/
+@[simp]
+theorem quantumDividedPower_of {Γ : Type*} [AddMonoid Γ] [DecidableEq Γ]
+    {𝒜 : Γ → Submodule K A} [SetLike.GradedMonoid 𝒜]
+    (u : K) (c : Γ) (x : 𝒜 c) (n : ℕ) :
+    quantumDividedPower u (DirectSum.of (fun c => 𝒜 c) c x) n =
+      DirectSum.of (fun c => 𝒜 c) (n • c)
+        ⟨quantumDividedPower u (x : A) n, quantumDividedPower_mem_graded u x.property n⟩ := by
+  simp only [quantumDividedPower_def, DirectSum.ofPow, ← DirectSum.of_smul]
+  exact congrArg (DirectSum.of (fun c => ↥(𝒜 c)) (n • c))
+    (Subtype.ext (by simp only [SetLike.val_smul, SetLike.coe_gnpow]))
+
 open scoped TensorProduct in
 /-- The quantum divided power of a pure tensor `u ⊗ₜ[K] v` in `A ⊗[K] B`, placing the divided
 power on the left factor: `(u ⊗ₜ v)^(n) = u^(n) ⊗ₜ v^n`. -/
@@ -295,6 +332,17 @@ theorem quantumFactorial_smul_quantumDividedPower {q : K} {n : ℕ}
     (hn : quantumFactorial q n ≠ 0) (x : A) :
     quantumFactorial q n • quantumDividedPower q x n = x ^ n := by
   rw [quantumDividedPower_def, smul_smul, mul_inv_cancel₀ hn, one_smul]
+
+/-- Divided powers of an element commuting with `y` commute with `y`. -/
+theorem _root_.Commute.quantumDividedPower_left {x y : A} (h : Commute x y) (q : K) (n : ℕ) :
+    Commute (quantumDividedPower q x n) y := by
+  rw [quantumDividedPower_def]; exact (h.pow_left n).smul_left _
+
+/-- At `q = 0` every divided power of positive order vanishes, since `[1]_0 = 0`. -/
+theorem quantumDividedPower_zero_left_of_ne_zero (x : A) {m : ℕ} (hm : m ≠ 0) :
+    quantumDividedPower (0 : K) x m = 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
+  simp [quantumDividedPower_def, quantumFactorial_succ, quantumInteger_def]
 
 /-- Commuting an element past a quantum divided power under `u x = c • (x u)`. -/
 theorem mul_quantumDividedPower_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
@@ -338,6 +386,25 @@ theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
     quantumBinomial_eq_div hab (Nat.le_add_right a b), Nat.add_sub_cancel_left]
   congr 1; field_simp
 
+/-- `z z^(m) = [m + 1]_q z^(m + 1)` when `[m + 1]_q! ≠ 0`. -/
+theorem mul_quantumDividedPower_self {q : K} (z : A) {m : ℕ}
+    (hm : quantumFactorial q (m + 1) ≠ 0) :
+    z * quantumDividedPower q z m = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
+  have hq : q - q⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero m) hm
+  have h := quantumDividedPower_mul_quantumDividedPower (q := q) z (a := 1) (b := m)
+    (by rwa [add_comm])
+  rw [quantumDividedPower_one hq, add_comm 1 m] at h
+  rw [h, add_comm m 1, quantumBinomial_one_right hq]
+  push_cast; ring_nf
+
+
+/-- `z^(m) z = [m + 1]_q z^(m + 1)` when `[m + 1]_q! ≠ 0`. -/
+theorem quantumDividedPower_mul_self {q : K} (z : A) {m : ℕ}
+    (hm : quantumFactorial q (m + 1) ≠ 0) :
+    quantumDividedPower q z m * z = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
+  rw [quantumDividedPower_def, smul_mul_assoc, ← pow_succ, pow_succ', ← mul_smul_comm,
+    ← quantumDividedPower_def, mul_quantumDividedPower_self z hm]
+
 /-- **The divided-power `q`-binomial theorem**, in `quantumDividedPower` form: if `y x = q² x y`
 and `[n]_q! ≠ 0`, then `(x + y)^(n) = ∑_k q^(k(n-k)) • (x^(k) * y^(n-k))`. -/
 theorem quantumDividedPower_add {q : K} {x y : A} (h : y * x = q ^ 2 • (x * y)) {n : ℕ}
@@ -365,6 +432,31 @@ theorem unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul (q : K) (m : ℕ) 
     smul_smul, hsign]
 
 end DividedPower
+
+theorem prod_range_zpow_sub_zpow_neg_eq (u : K) (n : ℕ) :
+    ∏ s ∈ range n, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1))) =
+      (u - u⁻¹) ^ n * quantumFactorial u n := by
+  by_cases hu : u - u⁻¹ = 0
+  · cases n with
+    | zero => simp
+    | succ n => rw [prod_range_succ', hu, zero_pow n.succ_ne_zero, zero_mul]; simp [hu]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hq : (u - u⁻¹) * quantumInteger u ((n : ℤ) + 1) =
+        u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) := by
+      rw [quantumInteger_def]; exact mul_div_cancel₀ _ hu
+    rw [prod_range_succ, ih, quantumFactorial_succ, ← hq]
+    ring
+
+theorem zpow_sub_zpow_neg_ne_zero {u : K} (hu : IsGenericQuantumParameter u) (n : ℕ) :
+    u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0 :=
+  sub_ne_zero.mpr fun h => by have := hu.zpow_injective h; omega
+
+theorem ne_zero_of_zpow_sub_zpow_neg_ne_zero {u : K} {n : ℕ}
+    (hn : u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0) : u ≠ 0 := by
+  rintro rfl
+  exact hn (by rw [zero_zpow _ (by omega), zero_zpow _ (by omega), sub_zero])
 
 end Field
 

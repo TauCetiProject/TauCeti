@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.Huber.Padic.Basic
-public import TauCeti.RingTheory.Huber.Restricted.Comparison
-import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.RingTheory.Huber.Restricted.Comparison.Basic
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Restricted power series over `ℤ_[p]`

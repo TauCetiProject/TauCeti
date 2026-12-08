@@ -7,10 +7,9 @@ module
 
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Etale
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.OpenSubfunctor
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
-
-import TauCeti.Algebra.Category.CommAlgCat.Localization
 
 /-!
 # Étale charts, atlases and charting subfunctors
@@ -90,17 +89,16 @@ variable {X : CommAlgCat.{u} k ⥤ Type w} {R : CommAlgCat.{u} k} (y : X.obj R) 
 /-- The points of `X` that come from the image of `y ∈ X(R)` in `X(R[1/r])` are those that come
 from `y` along maps `R ⟶ A` sending `r` to a unit. -/
 private lemma mem_ofElement_map_away_iff {A : CommAlgCat.{u} k} {x : X.obj A} :
-    x ∈ (Subfunctor.ofElement (X.map (CommAlgCat.ofHom
-      (IsScalarTower.toAlgHom k R (Localization.Away r))) y)).obj A ↔
+    x ∈ (Subfunctor.ofElement (X.map (CommAlgCat.principalLocalizationMap R r) y)).obj A ↔
       ∃ φ : R ⟶ A, IsUnit (φ r) ∧ X.map φ y = x := by
   rw [Subfunctor.mem_ofElement_obj_iff]
   constructor
   · rintro ⟨ψ, rfl⟩
-    exact ⟨_ ≫ ψ, (IsLocalization.Away.algebraMap_isUnit r).map ψ.hom,
+    exact ⟨_ ≫ ψ, CommAlgCat.isUnit_principalLocalizationMap_comp_apply r ψ,
       Functor.map_comp_apply X _ ψ y⟩
   · rintro ⟨φ, hφ, rfl⟩
-    obtain ⟨g, hg⟩ := CommAlgCat.exists_away_comp_eq φ hφ
-    exact ⟨g, by rw [← Functor.map_comp_apply, hg]⟩
+    exact ⟨CommAlgCat.awayLift r φ hφ, by
+      rw [← Functor.map_comp_apply, CommAlgCat.principalLocalizationMap_awayLift]⟩
 
 /-- If distinct maps out of `R` carry `y` to distinct points, then distinct maps out of `R[1/r]`
 carry the image of `y` in `X(R[1/r])` to distinct points: maps out of a localization are
@@ -108,11 +106,10 @@ determined on `R`. -/
 private lemma injective_map_away (hy : ∀ {A : CommAlgCat.{u} k},
       Function.Injective fun φ : R ⟶ A ↦ X.map φ y) {A : CommAlgCat.{u} k} :
     Function.Injective fun φ : CommAlgCat.of k (Localization.Away r) ⟶ A ↦
-      X.map φ (X.map (CommAlgCat.ofHom (IsScalarTower.toAlgHom k R (Localization.Away r))) y) := by
+      X.map φ (X.map (CommAlgCat.principalLocalizationMap R r) y) := by
   intro φ ψ h
   simp only [← Functor.map_comp_apply] at h
-  ext1
-  exact IsLocalization.algHom_ext (Submonoid.powers r) congr(($(hy h)).hom)
+  exact CommAlgCat.away_hom_ext (hy h)
 
 end Away
 
@@ -204,8 +201,7 @@ lemma etale_aeval_away (r : c.R) : (MvPolynomial.aeval (R := k)
 /-- The points of `X` that come from the image of the point of a chart in `X(R[1/r])` form the
 image in `X` of the basic open subfunctor `D(r)` of the locus, which is corepresented by `R`. -/
 private lemma ofElement_map_away (r : c.R) :
-    Subfunctor.ofElement (X.map (CommAlgCat.ofHom
-      (IsScalarTower.toAlgHom k c.R (Localization.Away r))) c.pt) =
+    Subfunctor.ofElement (X.map (CommAlgCat.principalLocalizationMap c.R r) c.pt) =
       (c.locusCorepresentableBy.basicOpen (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) r).image
         c.locus.ι := by
   ext A x
@@ -234,7 +230,7 @@ transitive (`CategoryTheory.Subfunctor.IsOpen.image_ι`). -/
   R := CommAlgCat.of k (Localization.Away r)
   coord := z
   etale_aeval := hz
-  pt := X.map (CommAlgCat.ofHom (IsScalarTower.toAlgHom k c.R (Localization.Away r))) c.pt
+  pt := X.map (CommAlgCat.principalLocalizationMap c.R r) c.pt
   injective {_} _ _ h := by exact injective_map_away c.pt r (fun h ↦ c.injective h) h
   isOpen_ofElement := by
     rw [ofElement_map_away]
@@ -259,7 +255,7 @@ lemma away_coord : (c.away r z hz).coord = z :=
 /-- The point of the restriction of a chart to `D(r)` is the image of the point of the chart. -/
 @[simp]
 lemma away_pt : (c.away r z hz).pt =
-    X.map (CommAlgCat.ofHom (IsScalarTower.toAlgHom k c.R (Localization.Away r))) c.pt :=
+    X.map (CommAlgCat.principalLocalizationMap c.R r) c.pt :=
   rfl
 
 end away
@@ -292,8 +288,7 @@ lemma awayProd_coord (i : Fin d) :
 /-- The point of `c.awayProd` is the image of the point of `c` in `X(R[1/(x₁ ⋯ x_d)])`. -/
 @[simp]
 lemma awayProd_pt : c.awayProd.pt =
-    X.map (CommAlgCat.ofHom
-      (IsScalarTower.toAlgHom k c.R (Localization.Away (∏ i, c.coord i)))) c.pt :=
+    X.map (CommAlgCat.principalLocalizationMap c.R (∏ i, c.coord i)) c.pt :=
   rfl
 
 /-- The coordinates of `c.awayProd` are units. -/
@@ -423,8 +418,7 @@ lemma locus_etaleChart (x : Fin d → R) (hx : (MvPolynomial.aeval (R := k) x).t
 /-- The points of a functor corepresented by `R` that come from the image of the universal point
 in `X(R[1/r])` are those of the basic open subfunctor `D(r)`. -/
 private lemma ofElement_map_away (r : R) :
-    Subfunctor.ofElement (X.map (CommAlgCat.ofHom
-      (IsScalarTower.toAlgHom k R (Localization.Away r))) (e.homEquiv (𝟙 R))) =
+    Subfunctor.ofElement (X.map (CommAlgCat.principalLocalizationMap R r) (e.homEquiv (𝟙 R))) =
       e.basicOpen (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) r := by
   ext A x
   rw [mem_ofElement_map_away_iff, mem_basicOpen_obj_iff]
@@ -444,7 +438,7 @@ and the image of the universal point under `R ⟶ R[1/r]`. Its locus is the basi
   R := CommAlgCat.of k (Localization.Away r)
   coord := y
   etale_aeval := hy
-  pt := X.map (CommAlgCat.ofHom (IsScalarTower.toAlgHom k R (Localization.Away r)))
+  pt := X.map (CommAlgCat.principalLocalizationMap R r)
     (e.homEquiv (𝟙 R))
   injective {_} _ _ h := by exact injective_map_away _ r (fun h ↦ e.etaleChart_injective h) h
   isOpen_ofElement := by
@@ -470,7 +464,7 @@ lemma etaleChartAway_coord : (e.etaleChartAway r y hy).coord = y :=
 point. -/
 @[simp]
 lemma etaleChartAway_pt : (e.etaleChartAway r y hy).pt =
-    X.map (CommAlgCat.ofHom (IsScalarTower.toAlgHom k R (Localization.Away r)))
+    X.map (CommAlgCat.principalLocalizationMap R r)
       (e.homEquiv (𝟙 R)) :=
   rfl
 

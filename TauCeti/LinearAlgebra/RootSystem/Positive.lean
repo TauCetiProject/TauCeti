@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Positive and negative roots
@@ -60,10 +61,14 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `TauCeti.bijOn_reflectionPerm_posRoots_diff_singleton` says a simple reflection permutes the
   positive roots other than its own simple root, and
   `TauCeti.sum_posRootsFinset_erase_comp_reflectionPerm` is the resulting reindexing rule for sums
-  over those roots. For a simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`,
+  over those roots; `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says it also preserves
+  the negative roots other than the negative of its simple root. For a simple root `αᵢ`, a
+  positive root `γ ≠ αᵢ` and `n > 0`,
   `TauCeti.mem_posRoots_of_root_eq_nsmul_reflectionPerm_self_add` and
   `TauCeti.ne_of_root_eq_nsmul_reflectionPerm_self_add` say a root `m(-αᵢ) + nγ` is positive and
-  different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent.
+  different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent, and
+  `TauCeti.ne_of_root_eq_nsmul_add` says a root `mα + nγ` with `n > 0` is not `α`, when `α` and
+  `γ` are linearly independent.
 * `TauCeti.mem_support_iff_isPos_and_forall_ne_add` says the simple roots are exactly the
   indecomposable positive roots: those that are not the sum of two positive roots.
 * `RootPairing.Base.isPos_flip_iff` says a root is positive for a base exactly when its
@@ -91,11 +96,9 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `TauCeti.exists_intCast_eq_coroot'_of_mem_posRootCone` says a coroot functional takes integer
   values on `Q⁺`, and `RootPairing.exists_intCast_eq_coroot'_of_forall_mem_support` says every
   coroot functional takes an integer value on a weight on which the simple ones do.
-* `RootPairing.coroot'_eq_zero_of_forall_mem_support` says a weight killed by the simple coroots
-  is killed by every coroot, `RootPairing.mul_coroot'_eq_of_forall_mem_support` extends scalar
-  proportionality of simple coroot pairings to all coroots, and
-  `TauCeti.smul_eq_self_of_forall_coroot'_eq_zero` deduces that the whole Weyl group fixes a weight
-  killed by the simple coroots.
+* `RootPairing.mul_coroot'_eq_of_forall_mem_support` extends scalar proportionality of simple coroot
+  pairings to all coroots, and `TauCeti.smul_eq_self_of_forall_coroot'_eq_zero` says a weight killed
+  by the simple coroots is fixed by the whole Weyl group.
 * `RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone` says a member of `Q⁺` is nonnegative
   at a point of the coweight space where every simple root is nonnegative.
   `TauCeti.toWeightBasis_repr_nonneg_of_mem_posRootCone` says its coordinates in the basis of
@@ -302,6 +305,13 @@ lemma isPos_reflectionPerm_self_iff_mem_negRoots (i : ι) :
 lemma reflectionPerm_self_mem_posRoots_iff_mem_negRoots (i : ι) :
     P.reflectionPerm i i ∈ posRoots P b ↔ i ∈ negRoots P b := by
   exact (mem_posRoots P b _).trans (isPos_reflectionPerm_self_iff_mem_negRoots P b i)
+
+/-- The negative of a root `j` is a positive root other than `i` exactly when `j` is a negative
+root other than `-i`. -/
+lemma reflectionPerm_self_mem_posRoots_diff_singleton_iff (i j : ι) :
+    P.reflectionPerm j j ∈ posRoots P b \ {i} ↔ j ∈ negRoots P b \ {P.reflectionPerm i i} := by
+  rw [Set.mem_sdiff, Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_singleton_iff,
+    (reflectionPerm_self_involutive P).eq_iff, reflectionPerm_self_mem_posRoots_iff_mem_negRoots]
 
 /-- Neither set contains a root together with its negative. -/
 lemma reflectionPerm_self_notMem_posRoots {i : ι} (hi : i ∈ posRoots P b) :
@@ -545,14 +555,6 @@ theorem _root_.RootPairing.exists_intCast_eq_coroot'_of_forall_mem_support {x : 
     exact ⟨z * m, by simp [hm]⟩
 
 omit [CharZero R] in
-/-- **A weight killed by the simple coroots is killed by every coroot**, since every coroot is an
-integer combination of the simple coroots. -/
-theorem _root_.RootPairing.coroot'_eq_zero_of_forall_mem_support {x : M}
-    (hx : ∀ i ∈ b.support, P.coroot' i x = 0) (j : ι) : P.coroot' j x = 0 :=
-  LinearMap.eqOn_span (R := ℤ) (f := (P.toLinearMap x).toAddMonoidHom.toIntLinearMap) (g := 0)
-    (by rintro _ ⟨i, hi, rfl⟩; exact hx i hi) (b.coroot_mem_span_int j)
-
-omit [CharZero R] in
 /-- **Scalar proportionality of simple coroot pairings extends to all coroots**, since every
 coroot is an integer combination of the simple coroots. -/
 theorem _root_.RootPairing.mul_coroot'_eq_of_forall_mem_support {𝕜 : Type*} [Ring 𝕜] [Algebra R 𝕜]
@@ -574,16 +576,9 @@ variable {P} in
 coroot (`RootPairing.coroot'_eq_zero_of_forall_mem_support`), so every reflection generating the
 Weyl group fixes it. -/
 theorem smul_eq_self_of_forall_coroot'_eq_zero {x : M} (hx : ∀ i ∈ b.support, P.coroot' i x = 0)
-    (w : P.weylGroup) : w • x = x := by
-  obtain ⟨w, hw⟩ := w
-  induction hw using RootPairing.weylGroup.induction with
-  | mem i =>
-    rw [Subgroup.mk_smul, RootPairing.Equiv.reflection_smul, P.reflection_apply,
-      P.coroot'_eq_zero_of_forall_mem_support b hx i, zero_smul, sub_zero]
-  | one => exact one_smul _ x
-  | mul w₁ w₂ _ _ h₁ h₂ =>
-    rw [Subgroup.mk_smul] at h₁ h₂ ⊢
-    rw [mul_smul, h₂, h₁]
+    (w : P.weylGroup) : w • x = x :=
+  RootPairing.weylGroup_smul_eq_self_of_mem_corootKer
+    (RootPairing.mem_corootKer.mpr (P.coroot'_eq_zero_of_forall_mem_support b hx)) w
 
 omit [CharZero R] in
 variable {P b} in
@@ -913,6 +908,16 @@ theorem ne_of_root_eq_nsmul_reflectionPerm_self_add {i γ δ : ι}
       RootPairing.root_reflectionPerm_self, add_neg_cancel])
   exact hn.ne' (by exact_mod_cast h.2)
 
+variable {P} in
+/-- A root `mα + nγ` with `n > 0` is not `α`, when `α` and `γ` are linearly independent. -/
+theorem ne_of_root_eq_nsmul_add {i γ δ : ι} (hlin : LinearIndependent R ![P.root i, P.root γ])
+    {m n : ℕ} (hn : 0 < n) (hδ : P.root δ = m • P.root i + n • P.root γ) :
+    δ ≠ i := by
+  rintro rfl
+  have h := (LinearIndependent.pair_iff.mp hlin) ((m : R) - 1) n (by
+    rw [← sub_eq_zero.mpr hδ.symm]; module)
+  exact hn.ne' (by exact_mod_cast h.2)
+
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
 /-- A simple reflection preserves the set of positive roots other than its own simple root. Both
@@ -926,6 +931,20 @@ lemma reflectionPerm_mem_posRoots_diff_singleton_iff {i : ι} (hi : i ∈ b.supp
       by simpa using reflectionPerm_ne_of_mem_posRoots P b hi hkpos⟩
   refine ⟨fun h ↦ ?_, key j⟩
   simpa only [P.reflectionPerm_self i j] using key _ h
+
+/-- A simple reflection preserves the set of negative roots other than the negative of its own
+simple root: `sᵢ` commutes with negation, and negation exchanges these roots with the positive
+roots other than `αᵢ`. -/
+lemma reflectionPerm_mem_negRoots_diff_singleton_iff {i : ι} (hi : i ∈ b.support) (j : ι) :
+    P.reflectionPerm i j ∈ negRoots P b \ {P.reflectionPerm i i} ↔
+      j ∈ negRoots P b \ {P.reflectionPerm i i} := by
+  have hneg : P.reflectionPerm (P.reflectionPerm i j) (P.reflectionPerm i j) =
+      P.reflectionPerm i (P.reflectionPerm j j) :=
+    P.root.injective (by
+      simp only [RootPairing.root_reflectionPerm_self, RootPairing.root_reflectionPerm, map_neg])
+  rw [← reflectionPerm_self_mem_posRoots_diff_singleton_iff, hneg,
+    reflectionPerm_mem_posRoots_diff_singleton_iff P b hi,
+    reflectionPerm_self_mem_posRoots_diff_singleton_iff]
 
 variable {P b} in
 /-- A root `m(-αᵢ) + nγ`, for a simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`, is positive

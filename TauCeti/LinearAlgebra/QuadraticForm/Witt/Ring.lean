@@ -49,6 +49,8 @@ also contains formal differences.
 * `TauCeti.mem_hyperbolicIdeal_iff`: the hyperbolic ideal is the cyclic subgroup on `[ℍ]`.
 * `TauCeti.wittClass_eq_iff_anisotropicPart_eq`: two forms have the same Witt class exactly when
   their anisotropic parts agree.
+* `QuadraticMap.Anisotropic.wittClass_formClass_eq_zero_iff`: an anisotropic regular form has
+  trivial Witt class only on the zero space.
 * `TauCeti.wittClass_surjective`: every element of the Witt ring is the class of a form.
 
 ## References
@@ -62,7 +64,7 @@ open QuadraticMap QuadraticForm
 
 namespace TauCeti
 
-universe u
+universe u v
 
 variable {K : Type u} [Field K] [Invertible (2 : K)]
 
@@ -88,20 +90,6 @@ theorem RegularFormClass.mul_hyperbolicClass (x : RegularFormClass K) :
     rw [add_mul, ih, RegularFormClass.mk_rankOne_mul_hyperbolicClass,
       RegularFormClass.rank_add, RegularFormClass.rank_mk, add_nsmul, one_nsmul]
 
-/-- Adding a rank-one class to its scaling by `-1` produces a hyperbolic plane:
-`⟨a, -a⟩ ≅ ℍ`. -/
-theorem RegularFormClass.mk_rankOne_add_neg_one_mul (a : Kˣ) :
-    Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
-        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => (-1 : Kˣ)⟩ *
-          Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ = hyperbolicClass K := by
-  refine RegularFormClass.eq_hyperbolicClass_of_rank_eq_two_of_discr_eq_neg_one ?_ ?_
-  · simp
-  · rw [RegularFormClass.discr_add, RegularFormClass.discr_mk_rankOne_mul]
-    simp only [RegularFormClass.discr_mk, RegularFormClass.rank_mk, Fin.prod_univ_one, one_nsmul]
-    rw [← add_assoc, add_comm (squareClass a) (squareClass (-1 : Kˣ)), add_assoc, ← two_nsmul,
-      ZModModule.char_nsmul_eq_zero 2 (squareClass a : SquareClassGroup K)]
-    abel
-
 /-- **Scaling by `-1` inverts a form modulo hyperbolic planes**: `q ⊥ (-q)` is `dim q` copies of
 `ℍ`. This is what makes the Witt class of every form invertible in `W(K)` without leaving the
 image of the forms. -/
@@ -111,8 +99,9 @@ theorem RegularFormClass.add_neg_one_mul (x : RegularFormClass K) :
   induction x using RegularFormClass.induction_on_rankOne with
   | zero => simp
   | add_rankOne y a ih =>
-    rw [mul_add, RegularFormClass.rank_add, RegularFormClass.rank_mk, add_nsmul, one_nsmul, ← ih,
-      ← RegularFormClass.mk_rankOne_add_neg_one_mul a]
+    rw [mul_add, RegularFormClass.mk_rankOne_mul_mk_rankOne, neg_one_mul, RegularFormClass.rank_add,
+      RegularFormClass.rank_mk, add_nsmul, one_nsmul, ← ih,
+      ← RegularFormClass.mk_rankOne_add_mk_rankOne_neg a]
     abel
 
 /-! ### The Witt-Grothendieck ring -/
@@ -365,6 +354,15 @@ theorem wittClass_eq_zero_iff {x : RegularFormClass K} :
     wittClass x = 0 ↔ RegularFormClass.anisotropicPart x = 0 := by
   rw [← map_zero (wittClass (K := K)), wittClass_eq_iff_anisotropicPart_eq,
     RegularFormClass.anisotropicPart_eq_self RegularFormClass.anisotropic_zero]
+
+/-- An anisotropic regular form has trivial Witt class exactly when its space is zero: an
+anisotropic class is its own anisotropic part. -/
+theorem _root_.QuadraticMap.Anisotropic.wittClass_formClass_eq_zero_iff {V : Type v}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
+    (hA : Q.Anisotropic) (hQ : Q.Nondegenerate) :
+    wittClass (formClass Q hQ) = 0 ↔ Module.finrank K V = 0 := by
+  rw [wittClass_eq_zero_iff, RegularFormClass.anisotropicPart_eq_self
+    ((anisotropic_formClass Q hQ).mpr hA), ← RegularFormClass.rank_eq_zero_iff, rank_formClass]
 
 /-- **Every element of the Witt ring is the Witt class of a form.** The inverse of the class of
 `q` is the class of `-q`, by `TauCeti.RegularFormClass.add_neg_one_mul`. -/

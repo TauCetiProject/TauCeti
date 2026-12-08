@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Analysis.Contour.Winding.Number.Segment.Formula
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Complex.WindingNormalization
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
+import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-public import Mathlib.Analysis.Convex.Segment
 
 /-!
 # Winding bounds for a straight segment
@@ -94,24 +92,21 @@ theorem windingNumber_segment_re_mem_Ioo {p q z : ℂ} (hleft : 0 < ((z - p) / (
   rw [he]
   exact windingNumber_unitSegment_re_bounds hleft
 
-/-- An increasing affine parametrization preserves the winding number of a straight segment. -/
-theorem windingNumber_segment_interval {p q z : ℂ} {a b : ℝ} (hab : a < b)
-    (hz : z ∉ segment ℝ p q) :
+/-- An affine parametrization of a straight segment over a nondegenerate interval, in either
+orientation, has the winding number of the segment parametrized over `[0, 1]`. -/
+theorem windingNumber_segment_interval {p q z : ℂ} {a b : ℝ} (hab : a ≠ b) :
     windingNumber (fun t : ℝ ↦ p + ((t - a) / (b - a)) • (q - p)) a b z =
       windingNumber (fun t : ℝ ↦ p + t • (q - p)) 0 1 z := by
-  let θ := fun t : ℝ ↦ (t - a) / (b - a)
-  have hγ : AbsolutelyContinuousOnInterval (fun t : ℝ ↦ p + t • (q - p)) 0 1 :=
-    (contDiff_const.add (contDiff_id.smul_const (q - p))).contDiffOn.absolutelyContinuousOnInterval
-  have hθ : AbsolutelyContinuousOnInterval θ a b := by
-    have h : ContDiffOn ℝ 1 θ (uIcc a b) := by dsimp [θ]; fun_prop
-    exact h.absolutelyContinuousOnInterval
-  have hmono : MonotoneOn θ (Icc a b) := by
-    intro x _ y _ hxy
-    exact div_le_div_of_nonneg_right (sub_le_sub_right hxy a) (sub_pos.mpr hab).le
-  have havoid : z ∉ (fun t : ℝ ↦ p + t • (q - p)) '' uIcc 0 1 := by
-    simpa only [uIcc_of_le zero_le_one, ← segment_eq_image'] using hz
-  exact AbsolutelyContinuousOnInterval.windingNumber_comp_of_monotoneOn
-    hγ hθ hab.le hmono (by simp) (by simp [(sub_pos.mpr hab).ne']) havoid
+  have hba : b - a ≠ 0 := sub_ne_zero.2 hab.symm
+  -- The parametrization is the segment over `[0, 1]` read through `t ↦ (t - a) / (b - a)`.
+  have hcurve : (fun t : ℝ ↦ p + ((t - a) / (b - a)) • (q - p)) =
+      (fun t : ℝ ↦ p + t • (q - p)) ∘ fun t ↦ (b - a)⁻¹ * t + -a / (b - a) := by
+    funext t
+    simp only [Function.comp_apply]
+    congr 2
+    ring
+  rw [hcurve, windingNumber_comp_mul_add]
+  congr 1 <;> field_simp <;> ring
 
 /-- Reversing a straight segment negates its winding number away from that segment. -/
 theorem windingNumber_segment_swap {p q z : ℂ} (hz : z ∉ segment ℝ p q) :
@@ -124,7 +119,8 @@ theorem windingNumber_segment_swap {p q z : ℂ} (hz : z ∉ segment ℝ p q) :
     exact h.absolutelyContinuousOnInterval
   have h := hγ.windingNumber_comp_of_antitoneOn hθ
     zero_le_one (fun x _ y _ hxy ↦ sub_le_sub_left hxy 1) (by norm_num) (by norm_num)
-    (by simpa only [uIcc_of_le zero_le_one, ← segment_eq_image'] using hz)
+    (hγ.cauchyPVExistsAt_inv_sub_of_mem_uIcc left_mem_uIcc right_mem_uIcc
+      (by simpa only [uIcc_of_le zero_le_one, ← segment_eq_image'] using hz))
   apply Eq.trans _ h
   apply windingNumber_congr_curve
   intro t _
@@ -133,32 +129,13 @@ theorem windingNumber_segment_swap {p q z : ℂ} (hz : z ∉ segment ℝ p q) :
   ring
 
 
-/-- On a cell `[p, q]` where `γ` is affine and whose trace avoids `z`, the winding number of `γ`
-equals that of the straight segment parametrised over `[0, 1]`. -/
-theorem windingNumber_eq_of_affine_cell {γ : ℝ → ℂ} {p q : ℝ} {z : ℂ} (hpq : p < q)
-    (hsegments : ∀ t ∈ Icc p q, γ t = γ p + ((t - p) / (q - p)) • (γ q - γ p))
-    (hzcell : z ∉ γ '' uIcc p q) :
+/-- On a nondegenerate cell between `p` and `q`, in either order, where `γ` is affine, the winding
+number of `γ` about every point equals that of the straight segment parametrised over `[0, 1]`. -/
+theorem windingNumber_eq_of_affine_cell {γ : ℝ → ℂ} {p q : ℝ} {z : ℂ} (hpq : p ≠ q)
+    (hsegments : ∀ t ∈ uIcc p q, γ t = γ p + ((t - p) / (q - p)) • (γ q - γ p)) :
     windingNumber γ p q z =
       windingNumber (fun t : ℝ ↦ γ p + t • (γ q - γ p)) 0 1 z := by
-  have hzedge : z ∉ segment ℝ (γ p) (γ q) := by
-    rw [segment_eq_image']
-    rintro ⟨t, ht, heq⟩
-    let u := p + t * (q - p)
-    have hu : u ∈ Icc p q := by
-      dsimp [u]
-      constructor <;> nlinarith [ht.1, ht.2]
-    have hratio : (u - p) / (q - p) = t := by
-      dsimp [u]
-      rw [add_sub_cancel_left, mul_div_cancel_right₀ _ (sub_pos.mpr hpq).ne']
-    apply hzcell
-    refine ⟨u, (uIcc_of_le hpq.le).symm ▸ hu, ?_⟩
-    rw [hsegments u hu, hratio]
-    exact heq
-  have hw : windingNumber γ p q z =
-      windingNumber (fun t : ℝ ↦ γ p + ((t - p) / (q - p)) • (γ q - γ p)) p q z := by
-    apply windingNumber_congr_curve
-    intro t ht
-    exact hsegments t (by simpa only [uIcc_of_le hpq.le] using uIoo_subset_uIcc_self ht)
-  rw [← windingNumber_segment_interval hpq hzedge, ← hw]
+  rw [← windingNumber_segment_interval hpq]
+  exact windingNumber_congr_curve fun t ht ↦ hsegments t (uIoo_subset_uIcc_self ht)
 
 end TauCeti.Contour

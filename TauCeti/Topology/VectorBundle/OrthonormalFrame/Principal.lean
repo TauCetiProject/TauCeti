@@ -253,8 +253,9 @@ theorem isEquivariant_orthonormalFrameBundleFiber_iff :
     (orthonormalFrameBundleFiber t).IsEquivariant ↔
       ∀ p : OrthonormalFrameBundle 𝕜 F E V, p.proj ∈ t.baseSet →
         ∀ g : unitary (V →L[𝕜] V), (t (op g • p)).2 = (t p).2 * g :=
-  ⟨fun h p hp g ↦ h.snd_apply_smul p.proj hp (.ofFrame p.frame) g,
-    fun h ↦ ⟨fun b hb φ g ↦ h (totalSpaceEquiv ⟨b, φ⟩) hb g⟩⟩
+  isEquivariant_iff_of_equiv (orthonormalFrameBundleFiber t) t totalSpaceEquiv
+    (baseSet_orthonormalFrameBundleFiber t) proj_totalSpaceEquiv
+    (orthonormalFrameBundleFiber_apply t) fun g p ↦ totalSpaceEquiv_smul (op g) p
 
 /-- The Gram–Schmidt trivialization of the frame bundle over a linear trivialization of `E` gives
 an equivariant trivialization of `Fiber 𝕜 F E V`. -/
@@ -379,10 +380,10 @@ variable [CompleteSpace V] [TopologicalSpace B]
 
 /-- For any principal bundle structure on the orthonormal frames, such as
 `TauCeti.OrthonormalFrameBundle.instPrincipalBundleFiber`, the division map sends two frames
-`φ, ψ` of `E b` to the unitary transformation `φ⁻¹ ∘ ψ` of `V`. -/
+`φ, ψ` of `E b` to the unitary transformation `φ⁻¹ ∘ ψ` of `V`
+(`TauCeti.OrthonormalFrameBundle.frameDivision`). -/
 theorem division_eq {b : B} (φ ψ : Fiber 𝕜 F E V b) :
-    PrincipalBundle.division (unitary (V →L[𝕜] V)) φ ψ =
-      Unitary.linearIsometryEquiv.symm (ψ.frame.trans φ.frame.symm) := by
+    PrincipalBundle.division (unitary (V →L[𝕜] V)) φ ψ = frameDivision φ.frame ψ.frame := by
   refine PrincipalBundle.division_eq_iff.2 (Fiber.ext ?_)
   ext v
   simp

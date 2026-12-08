@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Isotropic, coisotropic and Lagrangian maps into a symplectic manifold
@@ -44,6 +45,9 @@ dimension is Lagrangian. Every map from a manifold of dimension at most one is i
 finite-dimensional, a coisotropic map from a
 nonempty `N` satisfies `dim M ≤ 2 dim N` without any injectivity. From an empty source every
 map satisfies all three predicates vacuously, and no dimension constraint follows.
+A map of codimension at most one with injective differentials, such as an immersed hypersurface,
+is coisotropic
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isCoisotropicMap_of_finrank_le_finrank_add_one`).
 
 A **Lagrangian immersion** (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianImmersion`)
 into a finite-dimensional manifold is a smooth immersion with isotropic tangent images from a
@@ -234,7 +238,8 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Topol
 /-- Precomposing with a diffeomorphism of the source does not change isotropy. -/
 theorem isIsotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.IsIsotropicMap K (f ∘ φ) ↔ hσ.IsIsotropicMap J f := by
-  simp only [IsIsotropicMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsIsotropicMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -242,7 +247,8 @@ theorem isIsotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : 
 /-- Precomposing with a diffeomorphism of the source does not change coisotropy. -/
 theorem isCoisotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.IsCoisotropicMap K (f ∘ φ) ↔ hσ.IsCoisotropicMap J f := by
-  simp only [IsCoisotropicMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsCoisotropicMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -251,7 +257,8 @@ theorem isCoisotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn 
 does not change whether a map is Lagrangian. -/
 theorem isLagrangianMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.IsLagrangianMap K (f ∘ φ) ↔ hσ.IsLagrangianMap J f := by
-  simp only [IsLagrangianMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsLagrangianMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -342,6 +349,13 @@ theorem isIsotropicMap_of_finrank_le_one [FiniteDimensional ℝ E'] (hE' : finra
   SymplecticForm.isIsotropic_of_finrank_le_one
     ((LinearMap.finrank_range_le (mfderiv J I f x).toLinearMap).trans
       (by rwa [finrank_tangentSpace]))
+
+/-- **Hypersurfaces are coisotropic.** A map of codimension at most one with injective
+differentials, such as an immersed hypersurface, has coisotropic tangent images. -/
+theorem isCoisotropicMap_of_finrank_le_finrank_add_one (hdim : finrank ℝ E ≤ finrank ℝ E' + 1)
+    (hinj : ∀ x, Function.Injective (mfderiv J I f x)) : hσ.IsCoisotropicMap J f := fun x ↦
+  SymplecticForm.isCoisotropic_of_finrank_le_finrank_add_one (by
+    rwa [LinearMap.finrank_range_of_inj (hinj x), finrank_tangentSpace, finrank_tangentSpace])
 
 end Dimension
 

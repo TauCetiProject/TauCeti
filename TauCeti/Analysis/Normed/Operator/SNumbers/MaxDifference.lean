@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Operator.SNumbers.Hilbert
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -35,8 +35,8 @@ sequence (the approximation numbers `aₙ = singularValue`) and the Hilbert numb
 Together these recursions characterize positivity of `Δₙ₊₁(T)` by `0 < aₙ(T)`
 (`ContinuousLinearMap.detNumber_succ_pos_iff`) and yield the sharp maximal difference bound
 `aₙ(T) ≤ ((n + 1)ⁿ⁺¹ / nⁿ) hₙ(T)`
-(`ContinuousLinearMap.singularValue_le_pow_div_pow_mul_hilbertNumber`), Pietsch's maximal
-difference bound `aₙ(T) ≤ e (n + 1) hₙ(T)`
+(`ContinuousLinearMap.singularValue_le_pow_div_pow_mul_hilbertNumber`), the maximal difference
+bound `aₙ(T) ≤ e (n + 1) hₙ(T)` of Ullrich (arXiv:2608.05024, Theorem 1)
 (`ContinuousLinearMap.singularValue_le_exp_mul_hilbertNumber`), and the vanishing equivalence
 `hₙ(T) = 0 ↔ aₙ(T) = 0` (`ContinuousLinearMap.hilbertNumber_eq_zero_iff`).
 
@@ -68,7 +68,6 @@ difference bound `aₙ(T) ≤ e (n + 1) hₙ(T)`
 * M. Ullrich, *Inequalities between s-numbers*, Adv. Oper. Theory 9 (2024), art. 82.
 * M. Ullrich, *On bounds between all s-numbers and widths of convex sets*, arXiv:2608.05024
   (2026), Theorem 1 and Lemmas 3–4.
-* M. Ullrich, *Formalizing s-numbers of operators in Lean*, arXiv:2603.22592 (2026).
 * M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
   `SNumbers/MaxDifference.lean` and `BasicResults/Determinant.lean`: an earlier Lean formalization
   of the determinant quantities and maximal difference inequality.

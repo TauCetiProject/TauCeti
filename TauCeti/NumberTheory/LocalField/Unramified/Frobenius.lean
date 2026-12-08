@@ -308,7 +308,7 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
         algebraMap L (Unramified E) z :=
       Subtype.ext (hcoe.trans (IntermediateField.coe_inclusion _ _).symm)
     rw [Completion.algebraMap_def, frobenius_pow_coe, hU]
-  let σL : Breve E ≃ₐ[L] Breve E := { (frobenius E ^ n).toRingEquiv with commutes' := hfixL }
+  let σL : Breve E ≃ₐ[L] Breve E := .ofCommutes (frobenius E ^ n).toRingEquiv hfixL
   have hcardL : Nat.card 𝓀[L] = Nat.card 𝓀[E] ^ n := by
     rw [natCard_residueField E L, IsUnramified.inertiaDegree_eq_finrank,
       finrank_unramifiedExtension hn]

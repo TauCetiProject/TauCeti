@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Data.PNat.Defs
+public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Ring.GeomSum
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -69,12 +71,18 @@ coordinates over `K` and the opposite of `K⟦X⟧ ≃ₐ[K] K⟦X⟧`, with inv
 * `TauCeti.FormalCoordinate.substAlgEquiv_mul`: `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`.
 * `TauCeti.FormalCoordinate.inv_ofStrictCoeffs_single_of_mul_self_eq_zero`: if `e² = 0`, the
   inverse of `X + e X^(n + 1)` is `X - e X^(n + 1)`.
+* `TauCeti.FormalCoordinate.toPowerSeries_inv_ofStrictCoeffs_single_one`: the inverse of
+  `X + a X²` is `∑_{n ≥ 0} (-a)ⁿ Cₙ X^(n + 1)`, with `Cₙ` the Catalan numbers.
 * `TauCeti.FormalCoordinate.homothety_inv_mul_ofStrictCoeffs_mul_homothety`: conjugating
   `X + ∑ bᵢ X^(i + 1)` by the homothety by `u` gives `X + ∑ uⁱ bᵢ X^(i + 1)`.
 * `TauCeti.FormalCoordinate.map_substAlgEquiv`: substitution commutes with base change of the
   coefficients.
 * `TauCeti.FormalCoordinate.constantCoeff_substAlgEquiv`: substitution automorphisms preserve
   constant coefficients.
+* `TauCeti.FormalCoordinate.map_ker_constantCoeff_substAlgEquiv` and
+  `TauCeti.FormalCoordinate.comap_ker_constantCoeff_substAlgEquiv`: substitution automorphisms
+  fix the kernel of `PowerSeries.constantCoeff`, which is `(X)` by
+  `PowerSeries.ker_constantCoeff`.
 * `TauCeti.FormalCoordinate.substAlgEquiv_ofAlgEquiv`: over a field, every automorphism of
   `K⟦X⟧` is the substitution of its value at `X`.
 -/
@@ -298,6 +306,25 @@ theorem constantCoeff_substAlgEquiv (φ : FormalCoordinate R) (f : R⟦X⟧) :
     constantCoeff (φ.substAlgEquiv f) = constantCoeff f := by
   simp
 
+/-- The substitution equivalence `φ.substAlgEquiv` preserves the kernel of
+`PowerSeries.constantCoeff` under preimage. -/
+@[simp]
+theorem comap_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
+    (RingHom.ker (constantCoeff (R := R))).comap φ.substAlgEquiv =
+      RingHom.ker (constantCoeff (R := R)) := by
+  ext f
+  simp
+
+/-- The substitution equivalence `φ.substAlgEquiv` maps the kernel of
+`PowerSeries.constantCoeff` onto itself. -/
+@[simp]
+theorem map_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
+    (RingHom.ker (constantCoeff (R := R))).map φ.substAlgEquiv =
+      RingHom.ker (constantCoeff (R := R)) := by
+  simpa only [comap_ker_constantCoeff_substAlgEquiv] using
+    Ideal.map_comap_of_surjective φ.substAlgEquiv φ.substAlgEquiv.surjective
+      (RingHom.ker (constantCoeff (R := R)))
+
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of `R⟦X⟧`.
 It is a homomorphism because `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`. -/
 noncomputable def substAlgEquivHom : FormalCoordinate R →* (R⟦X⟧ ≃ₐ[R] R⟦X⟧)ᵐᵒᵖ where
@@ -409,6 +436,23 @@ theorem inv_ofStrictCoeffs_single_of_mul_self_eq_zero (n : ℕ+) {e : R} (he : e
   change _ + C e * _ = _
   rw [mul_add_mul_pow_of_mul_eq_zero hC, map_neg]
   ring
+
+/-- The inverse of the coordinate `X + a X²` is `X C(-a X) = ∑_{n ≥ 0} (-a)ⁿ Cₙ X^(n + 1)`, where
+`C = ∑ Cₙ Xⁿ` is the generating series of the Catalan numbers. -/
+theorem toPowerSeries_inv_ofStrictCoeffs_single_one (a : R) :
+    (ofStrictCoeffs (Pi.single 1 a))⁻¹.toPowerSeries =
+      X * rescale (-a) (catalanSeries.map (Nat.castRingHom R)) := by
+  have h : (ofStrictCoeffs (Pi.single 1 a)).toPowerSeries = X + C a * X ^ 2 := by
+    simpa using toPowerSeries_ofStrictCoeffs_single 1 a
+  rw [toPowerSeries_inv, substInvOfIsUnit_congr h _ (by rw [← h]; simp),
+    substInvOfIsUnit_X_add_C_mul_X_sq]
+
+-- The inverse of `X + X²` is `X - X² + 2 X³ - 5 X⁴ + 14 X⁵ - ⋯`, with signed Catalan coefficients.
+example :
+    (List.range 6).map (fun n ↦ coeff n (ofStrictCoeffs (Pi.single 1 (1 : ℤ)))⁻¹.toPowerSeries) =
+      [0, 1, -1, 2, -5, 14] := by
+  simp only [toPowerSeries_inv_ofStrictCoeffs_single_one]
+  simp [List.range_succ, catalanSeries_coeff, catalan_succ', Finset.Nat.sum_antidiagonal_succ]
 
 /-- The coordinates `X + ∑ bᵢ X^(i + 1)` are strict: their linear coefficient is `1`. -/
 theorem ofStrictCoeffs_mem_ker_linearCoeff (b : ℕ+ → R) :

@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Circle
+public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Algebra.AddCircle
+import TauCeti.Geometry.Manifold.Morse.Boundary.AddCircle
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -36,13 +38,18 @@ minima, which are therefore `q_0` and `q_1`
   `ε_j = ±1` (`exists_augmentationSign_mul_signedMorseBoundaryCoeff_circleCosTwo_eq` in the
   namespace `TauCeti.IsAdaptedPseudoGradient`).
 
-These signs are determined by the orientations. The point `r + j π + π / 4`, where `f = 0`, lies
+These signs are determined by the orientations. For every adapted pseudo-gradient, the stable
+manifold of the minimum `q_j` is the open arc `(r + j π, r + j π + π)` between its two neighbouring
+maxima (`mem_stableSet_circleCosTwoMin_iff`), and the unstable manifold of the maximum `p_j` is the
+open arc `(r + j π - π / 2, r + j π + π / 2)` between its two neighbouring minima
+(`mem_unstableSet_circleCosTwoMax_iff`): an orbit cannot cross a maximum forward in time, nor a
+minimum backward, since `f` is monotone along it and takes its extreme values only there
+(`coe_mem_stableSet_circleCosTwo_of_mem_Ioo`, `coe_mem_unstableSet_circleCosTwo_of_mem_Ioo`, for
+any lifts of the critical points). In particular the point `r + j π + π / 4`, where `f = 0`, lies
 on the trajectory from `p_j` to `q_j` (`coe_mem_unstableSet_circleCosTwoMax`,
-`coe_mem_stableSet_circleCosTwoMin`): its orbit cannot cross the maxima `r + j π` and
-`r + (j + 1) π` forward in time, nor the minima `r + j π ∓ π / 2` backward, since `f` is monotone
-along it. That trajectory leaves `p_j` in the direction `+∂_θ`, along which `f` decreases, and its
-sign is read off the orientation of the circle
-(`fundamentalSign_mul_trajectorySign_of_finrank_eq_one`). With `ε_j` the fundamental sign of `p_j`
+`coe_mem_stableSet_circleCosTwoMin`). That trajectory leaves `p_j` in the direction `+∂_θ`, along
+which `f` decreases, and its sign is read off the orientation of the circle
+(`trajectorySign_coe_of_mvfderiv_eq`). With `ε_j` the fundamental sign of `p_j`
 for the positive orientation `AddCircle.orientation` of the circle, `1` exactly when `W^u(p_j)` is
 oriented by `+∂_θ`, and `η_i` the augmentation sign of `q_i`, the coefficient of `q_i` in the
 integral Morse boundary of `p_j` is `-ε_j η_i` for `i = j` and `ε_j η_i` otherwise
@@ -75,30 +82,52 @@ homotopy from `S` to the identity (`circleCosTwoExchangeHomotopy`), and `S` indu
 homology (`homologyMap_circleCosTwoExchange`). These are the matrices `D = I - S`, `S` and
 `K = -I` of the circle continuation examples, where continuation maps computed along different
 paths differ on chains by the exchange `S` (modulo two,
-`TauCeti.morseContinuationMap_single_circleCosTwoMaxCrit_add_pi`). Continuation maps on homology
-are not treated here.
+`TauCeti.morseContinuationMap_single_circleCosTwoMaxCrit_add_pi`). The integral continuation maps
+on homology are compared in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Homology`.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isMorseSmale_circleCosTwo`: every pseudo-gradient adapted to `f_r` is Morse–Smale.
+* `isMorseSmalePair_circleCosTwo`: pseudo-gradients adapted to `f_r` and to `f_{r + π / 4}` form a
+  Morse–Smale pair.
 * `IsMorseSmale.morseBoundary_single_apply_circleCosTwo`: the mod-two Morse boundary of a maximum
   is the sum of the two minima.
 * `exists_augmentationSign_mul_signedMorseBoundaryCoeff_circleCosTwo_eq`: the weighted integral
   boundary coefficients of `p_j` at `q_0` and `q_1` are `ε_j` and `-ε_j`.
+* `coe_mem_stableSet_circleCosTwo_of_mem_Ioo`, `coe_mem_unstableSet_circleCosTwo_of_mem_Ioo`: the
+  open arc between two consecutive maxima flows to the minimum between them, and the open arc
+  between two consecutive minima flows from the maximum between them.
+* `mem_stableSet_circleCosTwoMin_iff`, `mem_unstableSet_circleCosTwoMax_iff`: the stable manifold
+  of `q_j` and the unstable manifold of `p_j` are exactly these open arcs.
 * `coe_mem_stableSet_circleCosTwoMin`, `coe_mem_unstableSet_circleCosTwoMax`: the point
   `r + j π + π / 4` lies on a trajectory from `p_j` to `q_j`.
+* `eq_of_mem_stableSet_circleCosTwoMin`, `eq_of_mem_unstableSet_circleCosTwoMax`: a point lies on
+  the stable manifold of at most one minimum and the unstable manifold of at most one maximum.
 * `morseTrajectorySlice_circleCosTwo_eq`: it is the only trajectory from `p_j` to `q_j`.
 * `signedMorseBoundaryCoeff_circleCosTwo`: the integral Morse differential for any orientations,
   in terms of the fundamental signs of the maxima and the augmentation signs of the minima.
 * `signedMorseBoundaryCoeff_circleCosTwo_eq_ite`: for the orientations `+∂_θ` of the maxima and
   the negative orientations of the minima, the integral Morse differential is `I - S`.
 * `exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one`: these orientations exist.
+* `signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite`: for the differential `I - S`, the
+  boundary of `p_j` is `q_j - q_{j + 1}`.
+* `signedMorseFundamentalChain_circleCosTwo`: the fundamental chain is `σ₀ p₀ + σ₁ p₁`, for the
+  fundamental signs `σⱼ` of the maxima.
+* `signedMorseBoundaryCoeff_mul_self_circleCosTwo`: the boundary coefficients from the maxima to
+  the minima are signs.
+* `fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo`: the coefficient
+  `σ₀ c₀ + σ₁ c₁` of `q₀` in the boundary of the fundamental chain vanishes.
+* `signedMorseBoundary_single_circleCosTwoMaxCrit`: the integral Morse boundary of a maximum is
+  the combination of the two minima with its boundary coefficients.
 * `signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff`: the cycles of degree one.
 * `mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff`: the boundaries of degree zero.
 * `nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo`,
   `nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo`: `H₀ = H₁ = R`.
+* `signedMorseComplex_circleCosTwo_hom_ext`: a morphism out of the integral Morse complex is
+  determined by its values on the critical points.
 * `circleCosTwoExchange`, `circleCosTwoExchange_f_zero_single`,
   `circleCosTwoExchange_f_one_single`: the exchange `S` as a chain map, when `D = I - S`.
 * `circleCosTwoExchangeHomotopy`, `circleCosTwoExchangeHomotopy_hom_zero_one_single`: the chain
@@ -145,6 +174,12 @@ private theorem eq_or_eq_of_manifoldMorseIndex_eq_zero (hδ : 0 < δ)
     | exact Or.inl (Subtype.ext (hi.trans hi₀.symm))
     | exact Or.inr (Subtype.ext (hi.trans hi₁.symm))
 
+/-- **The maxima have top index**: the Morse index `1` of a maximum is the dimension of the
+circle. -/
+theorem manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank (hδ : 0 < δ) (r : ℝ) (j : Fin 2) :
+    manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) = finrank ℝ ℝ :=
+  (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
+
 namespace IsAdaptedPseudoGradient
 
 /-- **Every pseudo-gradient adapted to `θ ↦ δ cos (2 (θ - r))` is Morse–Smale**, as on every
@@ -152,6 +187,18 @@ one-dimensional manifold. -/
 theorem isMorseSmale_circleCosTwo (hδ : δ ≠ 0)
     (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) : hX.IsMorseSmale :=
   hX.isMorseSmale_of_finrank_eq_one (isMorse_circleCosTwo hδ r) (finrank_self ℝ)
+
+/-- **Pseudo-gradients of `θ ↦ δ cos (2 (θ - r))` and of its rotation by `π / 4` form a
+Morse–Smale pair**, as on every one-dimensional manifold for two functions without common critical
+points. -/
+theorem isMorseSmalePair_circleCosTwo {δ' r' : ℝ}
+    {X' : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x} (hδ : δ ≠ 0) (hδ' : δ' ≠ 0)
+    (hr : r' = r + π / 4)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (hX' : IsAdaptedPseudoGradient (circleCosTwo δ' r') X') : IsMorseSmalePair hX hX' :=
+  IsMorseSmalePair.of_finrank_eq_one (isMorse_circleCosTwo hδ r) (finrank_self ℝ)
+    fun _ hx _ hx' _ ↦ notMem_criticalPoints_circleCosTwo_of_eq_add_pi_div_four hδ hδ' hr
+      (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx) (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx')
 
 namespace IsMorseSmale
 
@@ -268,23 +315,17 @@ private theorem circleCosTwo_coe_add_pi_div_four (δ r : ℝ) (j : ℕ) :
   rw [circleCosTwo_coe, show 2 * (r + j * π + π / 4 - r) = π / 2 + (j : ℝ) * (2 * π) by ring,
     Real.cos_add_nat_mul_two_pi, Real.cos_pi_div_two, mul_zero]
 
-/-- At the maxima `r + n π`, `f = δ`. -/
-private theorem circleCosTwo_coe_add_nat_mul_pi (δ r : ℝ) (n : ℕ) :
+/-- At the maxima `r + n π`, `n ∈ ℤ`, `f = δ`. -/
+private theorem circleCosTwo_coe_add_int_mul_pi (δ r : ℝ) (n : ℤ) :
     circleCosTwo δ r ((r + n * π : ℝ) : AddCircle (2 * π)) = δ := by
   rw [circleCosTwo_coe, show 2 * (r + n * π - r) = (n : ℝ) * (2 * π) by ring,
-    Real.cos_nat_mul_two_pi, mul_one]
+    Real.cos_int_mul_two_pi, mul_one]
 
-/-- At the minimum `r + j π - π / 2`, `f = -δ`. -/
-private theorem circleCosTwo_coe_add_nat_mul_pi_sub_pi_div_two (δ r : ℝ) (j : ℕ) :
-    circleCosTwo δ r ((r + j * π - π / 2 : ℝ) : AddCircle (2 * π)) = -δ := by
-  rw [circleCosTwo_coe, show 2 * (r + j * π - π / 2 - r) = -π + (j : ℝ) * (2 * π) by ring,
-    Real.cos_add_nat_mul_two_pi, Real.cos_neg, Real.cos_pi, mul_neg_one]
-
-/-- At the minimum `r + j π + π / 2`, `f = -δ`. -/
-private theorem circleCosTwo_coe_add_nat_mul_pi_add_pi_div_two (δ r : ℝ) (j : ℕ) :
-    circleCosTwo δ r ((r + j * π + π / 2 : ℝ) : AddCircle (2 * π)) = -δ := by
-  rw [circleCosTwo_coe, show 2 * (r + j * π + π / 2 - r) = π + (j : ℝ) * (2 * π) by ring,
-    Real.cos_add_nat_mul_two_pi, Real.cos_pi, mul_neg_one]
+/-- At the minima `r + n π + π / 2`, `n ∈ ℤ`, `f = -δ`. -/
+private theorem circleCosTwo_coe_add_int_mul_pi_add_pi_div_two (δ r : ℝ) (n : ℤ) :
+    circleCosTwo δ r ((r + n * π + π / 2 : ℝ) : AddCircle (2 * π)) = -δ := by
+  rw [circleCosTwo_coe, show 2 * (r + n * π + π / 2 - r) = π + (n : ℝ) * (2 * π) by ring,
+    Real.cos_add_int_mul_two_pi, Real.cos_pi, mul_neg_one]
 
 /-- At the point `r + j π + π / 4`, the sine `sin (2 (θ - r))` is `1`. -/
 private theorem sin_two_mul_add_pi_div_four_sub (r : ℝ) (j : ℕ) :
@@ -292,60 +333,240 @@ private theorem sin_two_mul_add_pi_div_four_sub (r : ℝ) (j : ℕ) :
   rw [show 2 * (r + j * π + π / 4 - r) = π / 2 + (j : ℝ) * (2 * π) by ring,
     Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
 
-/-- The angle `c + i π` of the circle has a lift in `[c + j π - π / 2, c + j π + π / 2]` only for
-`i = j`. -/
-private theorem eq_of_coe_eq_coe_add_mul_pi {c x : ℝ} {i j : Fin 2}
-    (h : (x : AddCircle (2 * π)) = ((c + i * π : ℝ) : AddCircle (2 * π)))
-    (hx : x ∈ Icc (c + j * π - π / 2) (c + j * π + π / 2)) : i = j := by
+/-- Within `π` of `r + n π`, `cos (2 (y - r)) = 1` only at `y = r + n π`. -/
+private theorem cos_two_mul_sub_eq_one_iff {n : ℤ} {y : ℝ} (h₁ : r + n * π - π < y)
+    (h₂ : y < r + n * π + π) : Real.cos (2 * (y - r)) = 1 ↔ y = r + n * π := by
+  rw [← Real.cos_sub_int_mul_two_pi _ n,
+    Real.cos_eq_one_iff_of_lt_of_lt (by linarith) (by linarith)]
+  constructor <;> intro h <;> linarith
+
+/-- Within `π` of `r + n π + π / 2`, `cos (2 (y - r)) = -1` only at `y = r + n π + π / 2`. -/
+private theorem cos_two_mul_sub_eq_neg_one_iff {n : ℤ} {y : ℝ} (h₁ : r + n * π - π / 2 < y)
+    (h₂ : y < r + n * π + 3 * π / 2) :
+    Real.cos (2 * (y - r)) = -1 ↔ y = r + n * π + π / 2 := by
+  rw [show 2 * (y - r) = 2 * (y - (r + π / 2)) + π by ring, Real.cos_add_pi, neg_inj,
+    cos_two_mul_sub_eq_one_iff (n := n) (by linarith) (by linarith)]
+  constructor <;> intro h <;> linarith
+
+/-- On the open arc `(r + n π, r + n π + π)` between two consecutive maxima, `f < δ`. -/
+private theorem circleCosTwo_coe_lt (hδ : 0 < δ) {n : ℤ} {y : ℝ}
+    (hy : y ∈ Ioo (r + n * π) (r + n * π + π)) :
+    circleCosTwo δ r (y : AddCircle (2 * π)) < δ := by
   have hπ := Real.pi_pos
-  obtain ⟨hx₁, hx₂⟩ := hx
-  -- Both lifts lie within `3π / 2 < 2π` of each other, so they are equal.
-  have hxc : x = c + i * π := AddCircle.eq_of_coe_eq_of_abs_sub_lt h (by
-    rw [abs_lt]
-    fin_cases i <;> fin_cases j <;> simp at hx₁ hx₂ ⊢ <;> constructor <;> linarith)
-  fin_cases i <;> fin_cases j <;> simp at hxc hx₁ hx₂ ⊢ <;> linarith
+  rw [circleCosTwo_coe]
+  refine mul_lt_of_lt_one_right hδ ((Real.cos_le_one _).lt_of_ne fun h ↦ ?_)
+  have := (cos_two_mul_sub_eq_one_iff (n := n) (by linarith [hy.1]) hy.2).1 h
+  linarith [hy.1]
+
+/-- On the open arc `(r + n π - π / 2, r + n π + π / 2)` between two consecutive minima,
+`-δ < f`. -/
+private theorem lt_circleCosTwo_coe (hδ : 0 < δ) {n : ℤ} {y : ℝ}
+    (hy : y ∈ Ioo (r + n * π - π / 2) (r + n * π + π / 2)) :
+    -δ < circleCosTwo δ r (y : AddCircle (2 * π)) := by
+  have hπ := Real.pi_pos
+  rw [circleCosTwo_coe, ← mul_neg_one δ]
+  refine mul_lt_mul_of_pos_left ((Real.neg_one_le_cos _).lt_of_ne fun h ↦ ?_) hδ
+  have := (cos_two_mul_sub_eq_neg_one_iff (n := n - 1) (by push_cast; linarith [hy.1])
+    (by push_cast; linarith [hy.2])).1 h.symm
+  push_cast at this
+  linarith [hy.1]
+
+/-- A lift in `[r + n π, r + n π + π]` of a point where `f = -δ` is the minimum
+`r + n π + π / 2`. -/
+private theorem eq_of_mem_Icc_of_circleCosTwo_eq_neg (hδ : δ ≠ 0) {n : ℤ} {x : ℝ}
+    (hx : x ∈ Icc (r + n * π) (r + n * π + π))
+    (h : circleCosTwo δ r (x : AddCircle (2 * π)) = -δ) : x = r + n * π + π / 2 := by
+  have hπ := Real.pi_pos
+  rw [circleCosTwo_coe, ← mul_neg_one δ] at h
+  exact (cos_two_mul_sub_eq_neg_one_iff (by linarith [hx.1]) (by linarith [hx.2])).1
+    (mul_left_cancel₀ hδ h)
+
+/-- A lift in `[r + n π - π / 2, r + n π + π / 2]` of a point where `f = δ` is the maximum
+`r + n π`. -/
+private theorem eq_of_mem_Icc_of_circleCosTwo_eq (hδ : δ ≠ 0) {n : ℤ} {x : ℝ}
+    (hx : x ∈ Icc (r + n * π - π / 2) (r + n * π + π / 2))
+    (h : circleCosTwo δ r (x : AddCircle (2 * π)) = δ) : x = r + n * π := by
+  have hπ := Real.pi_pos
+  rw [circleCosTwo_coe] at h
+  exact (cos_two_mul_sub_eq_one_iff (by linarith [hx.1]) (by linarith [hx.2])).1
+    (mul_left_cancel₀ hδ (h.trans (mul_one δ).symm))
+
+/-- **The open arc between two consecutive maxima flows to the minimum between them.** For
+`δ > 0`, every adapted pseudo-gradient and every integer `n`, the points of the arc
+`(r + n π, r + n π + π)` lie on the stable manifold of the minimum `r + n π + π / 2`. -/
+theorem coe_mem_stableSet_circleCosTwo_of_mem_Ioo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) {n : ℤ} {y : ℝ}
+    (hy : y ∈ Ioo (r + n * π) (r + n * π + π)) :
+    (y : AddCircle (2 * π)) ∈ hX.flow.stableSet ((r + n * π + π / 2 : ℝ) : AddCircle (2 * π)) := by
+  obtain ⟨c, hc, hyc⟩ := hX.exists_mem_stableSet (y : AddCircle (2 * π))
+  -- Along the forward orbit of `y`, `f ≤ f y < δ`.
+  have hle (t : ℝ) (ht : 0 ≤ t) :
+      circleCosTwo δ r (hX.flow t (y : AddCircle (2 * π))) ≤ circleCosTwo δ r y := by
+    simpa only [Flow.map_zero_apply] using hX.antitone_flow (y : AddCircle (2 * π)) ht
+  have hfy := circleCosTwo_coe_lt hδ hy
+  -- So it never meets the maxima `r + m π`, where `f = δ`, and the limit `c` has a lift `x` in
+  -- `[r + n π, r + n π + π]`.
+  have hne (t : ℝ) (ht : 0 ≤ t) (m : ℤ) :
+      hX.flow t (y : AddCircle (2 * π)) ≠ ((r + m * π : ℝ) : AddCircle (2 * π)) := fun he ↦ by
+    have h := hle t ht
+    rw [he, circleCosTwo_coe_add_int_mul_pi] at h
+    linarith
+  obtain ⟨x, hx, hxc⟩ := exists_mem_Icc_coe_eq_of_tendsto hX (Ioo_subset_Icc_self hy)
+    (fun t ht ↦ by rw [uIcc_of_le ht]; exact fun s hs ↦ hs.1)
+    (fun t ht ↦ ⟨hne t ht n, fun he ↦ hne t ht (n + 1) (by rw [he]; congr 1; push_cast; ring)⟩)
+    (Ici_mem_atTop 0) (Flow.mem_stableSet.1 hyc)
+  -- As `f c < δ`, `c` is not a maximum: it is a minimum, so `x = r + n π + π / 2`.
+  have hfc : circleCosTwo δ r c < δ :=
+    (le_of_tendsto (((contMDiff_circleCosTwo δ r).continuous.tendsto c).comp
+      (Flow.mem_stableSet.1 hyc)) (eventually_atTop.2 ⟨0, hle⟩)).trans_lt hfy
+  obtain ⟨i, hi | hi⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ.ne' r).1
+    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
+  · rw [hi, circleCosTwo_circleCosTwoMax] at hfc
+    exact absurd hfc (lt_irrefl δ)
+  · have hfx : circleCosTwo δ r (x : AddCircle (2 * π)) = -δ := by
+      rw [hxc, hi, circleCosTwo_circleCosTwoMin]
+    rwa [← eq_of_mem_Icc_of_circleCosTwo_eq_neg hδ.ne' hx hfx, hxc]
+
+/-- **The open arc between two consecutive minima flows from the maximum between them.** For
+`δ > 0`, every adapted pseudo-gradient and every integer `n`, the points of the arc
+`(r + n π - π / 2, r + n π + π / 2)` lie on the unstable manifold of the maximum `r + n π`. -/
+theorem coe_mem_unstableSet_circleCosTwo_of_mem_Ioo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) {n : ℤ} {y : ℝ}
+    (hy : y ∈ Ioo (r + n * π - π / 2) (r + n * π + π / 2)) :
+    (y : AddCircle (2 * π)) ∈ hX.flow.unstableSet ((r + n * π : ℝ) : AddCircle (2 * π)) := by
+  obtain ⟨c, hc, hyc⟩ := hX.exists_mem_unstableSet (y : AddCircle (2 * π))
+  -- Along the backward orbit of `y`, `-δ < f y ≤ f`.
+  have hge (t : ℝ) (ht : t ≤ 0) :
+      circleCosTwo δ r y ≤ circleCosTwo δ r (hX.flow t (y : AddCircle (2 * π))) := by
+    simpa only [Flow.map_zero_apply] using hX.antitone_flow (y : AddCircle (2 * π)) ht
+  have hfy := lt_circleCosTwo_coe hδ hy
+  -- So it never meets the minima `r + m π + π / 2`, where `f = -δ`, and the limit `c` has a lift
+  -- `x` in `[r + n π - π / 2, r + n π + π / 2]`.
+  have hne (t : ℝ) (ht : t ≤ 0) (m : ℤ) :
+      hX.flow t (y : AddCircle (2 * π)) ≠ ((r + m * π + π / 2 : ℝ) : AddCircle (2 * π)) :=
+    fun he ↦ by
+      have h := hge t ht
+      rw [he, circleCosTwo_coe_add_int_mul_pi_add_pi_div_two] at h
+      linarith
+  obtain ⟨x, hx, hxc⟩ := exists_mem_Icc_coe_eq_of_tendsto hX (Ioo_subset_Icc_self hy)
+    (fun t ht ↦ by rw [uIcc_of_ge ht]; exact fun s hs ↦ hs.2)
+    (fun t ht ↦ ⟨fun he ↦ hne t ht (n - 1) (by rw [he]; congr 1; push_cast; ring), hne t ht n⟩)
+    (Iic_mem_atBot 0) (Flow.mem_unstableSet.1 hyc)
+  -- As `-δ < f c`, `c` is not a minimum: it is a maximum, so `x = r + n π`.
+  have hfc : -δ < circleCosTwo δ r c :=
+    hfy.trans_le (ge_of_tendsto (((contMDiff_circleCosTwo δ r).continuous.tendsto c).comp
+      (Flow.mem_unstableSet.1 hyc)) (eventually_atBot.2 ⟨0, hge⟩))
+  obtain ⟨i, hi | hi⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ.ne' r).1
+    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
+  · have hfx : circleCosTwo δ r (x : AddCircle (2 * π)) = δ := by
+      rw [hxc, hi, circleCosTwo_circleCosTwoMax]
+    rwa [← eq_of_mem_Icc_of_circleCosTwo_eq hδ.ne' hx hfx, hxc]
+  · rw [hi, circleCosTwo_circleCosTwoMin] at hfc
+    exact absurd hfc (lt_irrefl _)
+
+/-- The minimum `q_j` is the class of `r + j π + π / 2`, with `j` read as an integer. -/
+private theorem circleCosTwoMin_eq_coe_int (r : ℝ) (j : Fin 2) :
+    circleCosTwoMin r j = ((r + ((j : ℕ) : ℤ) * π + π / 2 : ℝ) : AddCircle (2 * π)) := by
+  rw [circleCosTwoMin_def]
+  congr 1
+  push_cast
+  ring
+
+/-- The maximum `p_j` is the class of `r + j π`, with `j` read as an integer. -/
+private theorem circleCosTwoMax_eq_coe_int (r : ℝ) (j : Fin 2) :
+    circleCosTwoMax r j = ((r + ((j : ℕ) : ℤ) * π : ℝ) : AddCircle (2 * π)) := by
+  rw [circleCosTwoMax_def, Int.cast_natCast]
+
+/-- **The stable manifold of a minimum is the open arc between its two neighbouring maxima.** For
+`δ > 0` and every adapted pseudo-gradient, a point lies on the stable manifold of the minimum
+`q_j = r + π / 2 + j π` exactly when it is the class of a point of `(r + j π, r + j π + π)`. -/
+theorem mem_stableSet_circleCosTwoMin_iff (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) (j : Fin 2) {x : AddCircle (2 * π)} :
+    x ∈ hX.flow.stableSet (circleCosTwoMin r j) ↔
+      ∃ y ∈ Ioo (r + j * π) (r + j * π + π), (y : AddCircle (2 * π)) = x := by
+  have hπ := Real.pi_pos
+  rw [circleCosTwoMin_eq_coe_int]
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy, hyx⟩ ↦
+    hyx ▸ coe_mem_stableSet_circleCosTwo_of_mem_Ioo hδ hX (by push_cast; exact hy)⟩
+  -- Lift `x` to `[r + j π, r + j π + 2 π)`.
+  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ Ico (r + j * π) (r + j * π + 2 * π),
+      (y : AddCircle (2 * π)) = x := by
+    rw [← mem_image, AddCircle.coe_image_Ico_eq]
+    exact mem_univ x
+  -- The maxima are fixed by the flow, so they do not flow to `q_j`.
+  have hmax (m : ℤ) : ((r + m * π : ℝ) : AddCircle (2 * π)) ∉
+      hX.flow.stableSet ((r + ((j : ℕ) : ℤ) * π + π / 2 : ℝ) : AddCircle (2 * π)) := fun h ↦ by
+    obtain ⟨i, hi⟩ := exists_circleCosTwoMax_eq r m
+    rw [← hi, ← circleCosTwoMin_eq_coe_int] at h
+    exact circleCosTwoMax_ne_circleCosTwoMin r i j (Flow.eq_of_mem_stableSet
+      (hX.flow_apply_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+        (circleCosTwoMax_mem_criticalPoints δ r i))) h)
+  rcases hy.1.eq_or_lt with hy₁ | hy₁
+  · exact absurd hx (by rw [← hy₁]; simpa using hmax (j : ℕ))
+  rcases lt_trichotomy y (r + j * π + π) with hy₂ | rfl | hy₂
+  · exact ⟨y, ⟨hy₁, hy₂⟩, rfl⟩
+  · exact absurd hx (by simpa [add_mul, add_assoc] using hmax ((j : ℕ) + 1))
+  -- A point of `(r + j π + π, r + j π + 2 π)` flows to the other minimum instead.
+  have h := coe_mem_stableSet_circleCosTwo_of_mem_Ioo hδ hX (n := (j : ℕ) + 1) (y := y)
+    ⟨by push_cast; linarith, by push_cast; linarith [hy.2]⟩
+  refine absurd (tendsto_nhds_unique (Flow.mem_stableSet.1 h) (Flow.mem_stableSet.1 hx)) ?_
+  rw [AddCircle.coe_eq_coe_iff_of_mem_Ico (a := r + j * π)
+    (by push_cast; constructor <;> linarith) (by push_cast; constructor <;> linarith)]
+  push_cast
+  intro he
+  linarith
+
+/-- **The unstable manifold of a maximum is the open arc between its two neighbouring minima.**
+For `δ > 0` and every adapted pseudo-gradient, a point lies on the unstable manifold of the
+maximum `p_j = r + j π` exactly when it is the class of a point of
+`(r + j π - π / 2, r + j π + π / 2)`. -/
+theorem mem_unstableSet_circleCosTwoMax_iff (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) (j : Fin 2) {x : AddCircle (2 * π)} :
+    x ∈ hX.flow.unstableSet (circleCosTwoMax r j) ↔
+      ∃ y ∈ Ioo (r + j * π - π / 2) (r + j * π + π / 2), (y : AddCircle (2 * π)) = x := by
+  have hπ := Real.pi_pos
+  rw [circleCosTwoMax_eq_coe_int]
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy, hyx⟩ ↦
+    hyx ▸ coe_mem_unstableSet_circleCosTwo_of_mem_Ioo hδ hX (by push_cast; exact hy)⟩
+  -- Lift `x` to `[r + j π - π / 2, r + j π + 3 π / 2)`.
+  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ Ico (r + j * π - π / 2) (r + j * π - π / 2 + 2 * π),
+      (y : AddCircle (2 * π)) = x := by
+    rw [← mem_image, AddCircle.coe_image_Ico_eq]
+    exact mem_univ x
+  -- The minima are fixed by the flow, so they do not flow from `p_j`.
+  have hmin (m : ℤ) : ((r + m * π + π / 2 : ℝ) : AddCircle (2 * π)) ∉
+      hX.flow.unstableSet ((r + ((j : ℕ) : ℤ) * π : ℝ) : AddCircle (2 * π)) := fun h ↦ by
+    obtain ⟨i, hi⟩ := exists_circleCosTwoMin_eq r m
+    rw [show r + m * π + π / 2 = r + π / 2 + m * π by ring, ← hi,
+      ← circleCosTwoMax_eq_coe_int] at h
+    exact circleCosTwoMax_ne_circleCosTwoMin r j i (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 (circleCosTwoMin_mem_criticalPoints δ r i)) h).symm
+  rcases hy.1.eq_or_lt with hy₁ | hy₁
+  · refine absurd hx ?_
+    rw [← hy₁,
+      show r + j * π - π / 2 = r + (((j : ℕ) - 1 : ℤ) : ℝ) * π + π / 2 by push_cast; ring]
+    exact hmin _
+  rcases lt_trichotomy y (r + j * π + π / 2) with hy₂ | rfl | hy₂
+  · exact ⟨y, ⟨hy₁, hy₂⟩, rfl⟩
+  · exact absurd hx (by simpa using hmin (j : ℕ))
+  -- A point of `(r + j π + π / 2, r + j π + 3 π / 2)` flows from the other maximum instead.
+  have h := coe_mem_unstableSet_circleCosTwo_of_mem_Ioo hδ hX (n := (j : ℕ) + 1) (y := y)
+    ⟨by push_cast; linarith, by push_cast; linarith [hy.2]⟩
+  refine absurd (tendsto_nhds_unique (Flow.mem_unstableSet.1 h) (Flow.mem_unstableSet.1 hx)) ?_
+  rw [AddCircle.coe_eq_coe_iff_of_mem_Ico (a := r + j * π - π / 2)
+    (by push_cast; constructor <;> linarith) (by push_cast; constructor <;> linarith)]
+  push_cast
+  intro he
+  linarith
 
 /-- **The point `r + j π + π / 4` flows to the minimum `q_j`.** For `δ > 0` and every adapted
 pseudo-gradient, the point halfway between the maximum `p_j = r + j π` and the minimum
 `q_j = r + π / 2 + j π` lies on the stable manifold of `q_j`. -/
 theorem coe_mem_stableSet_circleCosTwoMin (hδ : 0 < δ)
     (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) (j : Fin 2) :
-    ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ∈ hX.flow.stableSet (circleCosTwoMin r j) := by
+    ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ∈ hX.flow.stableSet (circleCosTwoMin r j) :=
   have hπ := Real.pi_pos
-  obtain ⟨c, hc, hac⟩ := hX.exists_mem_stableSet
-    ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))
-  -- Along the forward orbit of `r + j π + π / 4`, where `f` starts at `0`, `f ≤ 0`.
-  have hle (t : ℝ) (ht : 0 ≤ t) :
-      circleCosTwo δ r (hX.flow t ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))) ≤ 0 := by
-    simpa only [Flow.map_zero_apply, circleCosTwo_coe_add_pi_div_four] using
-      hX.antitone_flow ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ht
-  -- So it never meets the maxima `r + j π` and `r + j π + π`, where `f = δ`, and the limit `c`
-  -- has a lift between them.
-  obtain ⟨x, hx, hxc⟩ := exists_mem_Icc_coe_eq_of_tendsto hX (u := r + j * π)
-    (v := r + j * π + π) (by constructor <;> linarith)
-    (fun t ht ↦ by rw [uIcc_of_le ht]; exact fun s hs ↦ hs.1)
-    (fun t ht ↦ ⟨fun he ↦ by
-      have h := hle t ht
-      rw [he, circleCosTwo_coe_add_nat_mul_pi] at h
-      linarith, fun he ↦ by
-      have h := hle t ht
-      rw [he, show r + j * π + π = r + ((j + 1 : ℕ) : ℝ) * π by push_cast; ring,
-        circleCosTwo_coe_add_nat_mul_pi] at h
-      linarith⟩)
-    (Ici_mem_atTop 0) (Flow.mem_stableSet.1 hac)
-  -- As `f c ≤ 0`, `c` is the minimum `q_j`.
-  have hfc : circleCosTwo δ r c ≤ 0 :=
-    le_of_tendsto (((contMDiff_circleCosTwo δ r).continuous.tendsto c).comp
-      (Flow.mem_stableSet.1 hac))
-      (eventually_atTop.2 ⟨0, hle⟩)
-  obtain ⟨i, hi | hi⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ.ne' r).1
-    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
-  · rw [hi, circleCosTwo_circleCosTwoMax] at hfc
-    linarith
-  · rw [hi, circleCosTwoMin_def] at hxc
-    obtain rfl := eq_of_coe_eq_coe_add_mul_pi (j := j) hxc
-      (by constructor <;> linarith [hx.1, hx.2])
-    exact hi ▸ hac
+  (mem_stableSet_circleCosTwoMin_iff hδ hX j).2 ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
 
 /-- **The point `r + j π + π / 4` comes from the maximum `p_j`.** For `δ > 0` and every adapted
 pseudo-gradient, the point halfway between the maximum `p_j = r + j π` and the minimum
@@ -353,40 +574,29 @@ pseudo-gradient, the point halfway between the maximum `p_j = r + j π` and the 
 theorem coe_mem_unstableSet_circleCosTwoMax (hδ : 0 < δ)
     (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) (j : Fin 2) :
     ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ∈
-      hX.flow.unstableSet (circleCosTwoMax r j) := by
+      hX.flow.unstableSet (circleCosTwoMax r j) :=
   have hπ := Real.pi_pos
-  obtain ⟨c, hc, hac⟩ := hX.exists_mem_unstableSet
-    ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))
-  -- Along the backward orbit of `r + j π + π / 4`, where `f` starts at `0`, `f ≥ 0`.
-  have hge (t : ℝ) (ht : t ≤ 0) :
-      0 ≤ circleCosTwo δ r (hX.flow t ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))) := by
-    simpa only [Flow.map_zero_apply, circleCosTwo_coe_add_pi_div_four] using
-      hX.antitone_flow ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ht
-  -- So it never meets the minima `r + j π ∓ π / 2`, where `f = -δ`, and the limit `c` has a lift
-  -- between them.
-  obtain ⟨x, hx, hxc⟩ := exists_mem_Icc_coe_eq_of_tendsto hX (u := r + j * π - π / 2)
-    (v := r + j * π + π / 2) (by constructor <;> linarith)
-    (fun t ht ↦ by rw [uIcc_of_ge ht]; exact fun s hs ↦ hs.2)
-    (fun t ht ↦ ⟨fun he ↦ by
-      have h := hge t ht
-      rw [he, circleCosTwo_coe_add_nat_mul_pi_sub_pi_div_two] at h
-      linarith, fun he ↦ by
-      have h := hge t ht
-      rw [he, circleCosTwo_coe_add_nat_mul_pi_add_pi_div_two] at h
-      linarith⟩)
-    (Iic_mem_atBot 0) (Flow.mem_unstableSet.1 hac)
-  -- As `f c ≥ 0`, `c` is the maximum `p_j`.
-  have hfc : 0 ≤ circleCosTwo δ r c :=
-    ge_of_tendsto (((contMDiff_circleCosTwo δ r).continuous.tendsto c).comp
-      (Flow.mem_unstableSet.1 hac))
-      (eventually_atBot.2 ⟨0, hge⟩)
-  obtain ⟨i, hi | hi⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ.ne' r).1
-    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
-  · rw [hi, circleCosTwoMax_def] at hxc
-    obtain rfl := eq_of_coe_eq_coe_add_mul_pi hxc hx
-    exact hi ▸ hac
-  · rw [hi, circleCosTwo_circleCosTwoMin] at hfc
-    linarith
+  (mem_unstableSet_circleCosTwoMax_iff hδ hX j).2 ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
+
+/-- **A point flows to at most one minimum.** For every pseudo-gradient `X` adapted to a function on
+the circle, a point on the stable manifolds of the minima `q_i` and `q_l` of `cos (2 (θ - r))` has
+`l = i`. -/
+theorem eq_of_mem_stableSet_circleCosTwoMin {f : AddCircle (2 * π) → ℝ}
+    (hX : IsAdaptedPseudoGradient f X) {i l : Fin 2} {x : AddCircle (2 * π)}
+    (hi : x ∈ hX.flow.stableSet (circleCosTwoMin r i))
+    (hl : x ∈ hX.flow.stableSet (circleCosTwoMin r l)) : l = i :=
+  (circleCosTwoMin_inj r).1
+    (tendsto_nhds_unique (Flow.mem_stableSet.1 hl) (Flow.mem_stableSet.1 hi))
+
+/-- **A point comes from at most one maximum.** For every pseudo-gradient `X` adapted to a function
+on the circle, a point on the unstable manifolds of the maxima `p_i` and `p_l` of `cos (2 (θ - r))`
+has `l = i`. -/
+theorem eq_of_mem_unstableSet_circleCosTwoMax {f : AddCircle (2 * π) → ℝ}
+    (hX : IsAdaptedPseudoGradient f X) {i l : Fin 2} {x : AddCircle (2 * π)}
+    (hi : x ∈ hX.flow.unstableSet (circleCosTwoMax r i))
+    (hl : x ∈ hX.flow.unstableSet (circleCosTwoMax r l)) : l = i :=
+  (circleCosTwoMax_inj r).1
+    (tendsto_nhds_unique (Flow.mem_unstableSet.1 hl) (Flow.mem_unstableSet.1 hi))
 
 /-! ### The integral Morse differential for the orientation of the circle -/
 
@@ -431,45 +641,24 @@ private theorem signedMorseBoundaryCoeff_circleCosTwo_self (hδ : 0 < δ)
           ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
           (circleCosTwoMaxCrit δ r j) *
         𝔬.augmentationSign (circleCosTwoMinCrit δ r j) := by
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
   have hpq : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) =
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMinCrit δ r j) + 1 := by
     rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMinCrit hδ]
-  set z := ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))
-  have hz : z ∈ hX.flow.unstableSet (circleCosTwoMaxCrit δ r j) ∩
-      hX.flow.stableSet (circleCosTwoMinCrit δ r j) := by
+  have hz : ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ∈
+      hX.flow.unstableSet (circleCosTwoMaxCrit δ r j) ∩
+        hX.flow.stableSet (circleCosTwoMinCrit δ r j) := by
     rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMinCrit]
     exact ⟨coe_mem_unstableSet_circleCosTwoMax hδ hX j, coe_mem_stableSet_circleCosTwoMin hδ hX j⟩
-  set b := (Module.Basis.singleton (Fin 1) ℝ).reindex (finCongr (finrank_self ℝ).symm)
-  -- The tangent spaces of the circle are `ℝ`, read through the local real lifts.
-  have hb : b.orientation = oM.orientationAt z := by
-    rw [Manifold.Orientation.orientationAt_reindex, AddCircle.orientationAt_orientation,
-      Module.Basis.orientation_reindex]
-    rfl
-  have hsign := fundamentalSign_mul_trajectorySign_of_finrank_eq_one
-    (isMorse_circleCosTwo hδ.ne' r) (finrank_self ℝ) 𝔬 oM hpq hz b hb ⟨0, by simp⟩
-  -- At `z`, `df` is `-2 δ` on the positive tangent vector `b 0 = 1`.
-  have hd : mvfderiv 𝓘(ℝ) (circleCosTwo δ r) z (b ⟨0, by simp⟩) = -(2 * δ) := by
-    have hb0 : b ⟨0, by simp⟩ = 1 := by simp [b]
-    rw [mvfderiv_circleCosTwo_coe, sin_two_mul_add_pi_div_four_sub, mul_one, hb0]
-    -- The map `u ↦ u • c` is applied to `1`, a tangent vector of the circle read in `ℝ`.
-    exact (ContinuousLinearMap.smulRight_apply (c := (1 : ℝ →L[ℝ] ℝ)) (x := (1 : ℝ))).trans
-      (by rw [one_apply_eq_self, one_smul])
-  have hs : 𝔬.augmentationSign (circleCosTwoMinCrit δ r j) *
-        (SignType.sign (mvfderiv 𝓘(ℝ) (circleCosTwo δ r) z (b ⟨0, by simp⟩)) : ℤ) =
-      -𝔬.augmentationSign (circleCosTwoMinCrit δ r j) := by
-    rw [hd, sign_neg (by linarith)]
-    simp
-  have hsign' := hsign.trans hs
   have hslice : hX.morseTrajectorySlice (circleCosTwoMaxCrit δ r j)
-      (circleCosTwoMinCrit δ r j) = {z} := by
+      (circleCosTwoMinCrit δ r j) = {((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))} := by
     rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMinCrit]
     exact morseTrajectorySlice_circleCosTwo_eq hδ hX j
+  -- At `r + j π + π / 4`, `df` is multiplication by `-2 δ`.
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
-    finsum_mem_singleton]
-  rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM)
-    ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm) with h | h <;>
-    rw [h] at hsign' ⊢ <;> linarith
+    finsum_mem_singleton, hX.trajectorySign_coe_of_mvfderiv_eq (isMorse_circleCosTwo hδ.ne' r) 𝔬
+      hpq hz ((mvfderiv_circleCosTwo_coe δ r _).trans
+        (by rw [sin_two_mul_add_pi_div_four_sub, mul_one])), sign_neg (by linarith)]
+  simp
 
 /-- **The integral Morse differential of the circle.** For `δ > 0`, every adapted pseudo-gradient
 and every choice of orientations of the unstable manifolds, the coefficient of the minimum
@@ -533,6 +722,31 @@ theorem signedMorseBoundaryCoeff_circleCosTwo_eq_ite (hδ : 0 < δ)
   rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j, hmax, hmin]
   split_ifs <;> norm_num
 
+/-- **The boundary of a maximum for the differential `I - S`.** For `δ > 0` and orientations for
+which the coefficient of `q_i` in the integral Morse boundary of `p_j` is `1` when `i = j` and `-1`
+otherwise, the integral Morse boundary of `a • p_j`, with coefficients in any ring, is
+`a • q_j - a • q_{j + 1}`. -/
+theorem signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite (hδ : 0 < δ)
+    {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
+    {𝔬 : MorseOrientation (circleCosTwo δ r) X}
+    (hD : ∀ i j : Fin 2, hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+      (circleCosTwoMinCrit δ r i) = if i = j then 1 else -1)
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) {R : Type*} [Ring R] (j : Fin 2) (a : R) :
+    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) a) =
+      Finsupp.single (circleCosTwoMinCrit δ r j) a -
+        Finsupp.single (circleCosTwoMinCrit δ r (j + 1)) a := by
+  ext q
+  rw [signedMorseBoundary_single_apply, Finsupp.sub_apply, Finsupp.single_apply,
+    Finsupp.single_apply]
+  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r q
+  · -- The maxima have the index of `p_j`, so their coefficients vanish.
+    rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by
+      rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ]
+      omega)]
+    simp
+  · simp only [hD, circleCosTwoMinCrit_inj]
+    fin_cases i <;> fin_cases j <;> simp
+
 /-- **Orientations `+∂_θ` exist.** For `δ > 0` and every pseudo-gradient adapted to
 `θ ↦ δ cos (2 (θ - r))`, there are orientations of the unstable manifolds orienting both maxima by
 `+∂_θ` (fundamental sign `1` for the positive orientation of the circle) and both minima
@@ -551,7 +765,7 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
   -- Reverse the orientations at the maxima of sign `-1` and at the minima of sign `1`.
   refine ⟨𝔬₀.reverse {p | hX.fundamentalSign 𝔬₀ oM p = -1 ∨ 𝔬₀.augmentationSign p = 1},
     fun j ↦ ?_, fun i ↦ ?_⟩
-  · have hj := (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
+  · have hj := manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j
     have haug : 𝔬₀.augmentationSign (circleCosTwoMaxCrit δ r j) = 0 :=
       𝔬₀.augmentationSign_of_morseIndex_ne_zero (by rw [hj, finrank_self]; exact one_ne_zero)
     rw [fundamentalSign_reverse]
@@ -564,6 +778,86 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
     rcases 𝔬₀.augmentationSign_eq_one_or_eq_neg_one
       (manifoldMorseIndex_circleCosTwoMinCrit hδ r i) with h | h <;> simp [h, hfund]
 
+/-- **The fundamental chain of the circle.** For `δ > 0`, every adapted pseudo-gradient, all
+orientation data and every orientation `oS` of the circle, the fundamental chain is
+`σ₀ p₀ + σ₁ p₁`, for the fundamental signs `σⱼ` of the two maxima `pⱼ`: the minima have
+index `0`. -/
+theorem signedMorseFundamentalChain_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
+    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
+    hX.signedMorseFundamentalChain 𝔬 oS hf R =
+      Finsupp.single (circleCosTwoMaxCrit δ r 0)
+          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) +
+        Finsupp.single (circleCosTwoMaxCrit δ r 1)
+          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) := by
+  ext x
+  obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · fin_cases j <;> simp
+  · rw [signedMorseFundamentalChain_apply, fundamentalSign_of_morseIndex_ne (by
+      rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one)]
+    simp
+
+/-- **The boundary coefficients of the circle are signs.** For `δ > 0`, every adapted
+pseudo-gradient and all orientation data, the integral Morse boundary coefficient from either
+maximum to either minimum squares to `1` in every commutative ring. -/
+theorem signedMorseBoundaryCoeff_mul_self_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) {R : Type*} [CommRing R] (i j : Fin 2) :
+    (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) : R) *
+      hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) =
+        1 := by
+  have hε := fundamentalSign_mul_self (R := R) (hX := hX) (𝔬 := 𝔬)
+    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
+  have hη := 𝔬.augmentationSign_mul_self (R := R) (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
+  rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j]
+  split_ifs <;> push_cast <;>
+    linear_combination hη + (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) ^ 2 * hε
+
+/-- **The fundamental chain of the circle is a cycle at `q₀`.** For `δ > 0`, every adapted
+pseudo-gradient, all orientation data and every orientation `oS` of the circle, the boundary
+coefficients `cⱼ` from the two maxima `pⱼ` to the minimum `q₀` satisfy `σ₀ c₀ + σ₁ c₁ = 0`, for
+the fundamental signs `σⱼ`: this is the coefficient of `q₀` in the boundary of the fundamental
+cycle. -/
+theorem fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
+    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
+    (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) *
+        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 0) (circleCosTwoMinCrit δ r 0) +
+      (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) *
+        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 1) (circleCosTwoMinCrit δ r 0) =
+      0 := by
+  have h := congrArg (· (circleCosTwoMinCrit δ r 0))
+    (IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oS) hf (R := R)
+      (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)))
+  simpa [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R,
+    signedMorseBoundary_single_apply] using h
+
+/-- **The boundary of a maximum of the circle.** For `δ > 0`, every adapted pseudo-gradient and
+all orientation data, the integral Morse boundary of the maximum `p_j` is the combination of the two
+minima `q_0` and `q_1` with the boundary coefficients from `p_j`. -/
+theorem signedMorseBoundary_single_circleCosTwoMaxCrit (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
+    (R : Type*) [Ring R] (j : Fin 2) :
+    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) 1) =
+      Finsupp.single (circleCosTwoMinCrit δ r 0)
+          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+            (circleCosTwoMinCrit δ r 0) : R) +
+        Finsupp.single (circleCosTwoMinCrit δ r 1)
+          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+            (circleCosTwoMinCrit δ r 1) : R) := by
+  ext x
+  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · rw [signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
+      (by rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ];
+          omega)]
+    simp
+  · fin_cases i <;> simp
 
 /-! ### The integral Morse homology of the circle -/
 
@@ -613,24 +907,6 @@ section Homology
 
 variable {R : Type*} [Ring R] {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
   {𝔬 : MorseOrientation (circleCosTwo δ r) X} {hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)}
-
-/-- The fundamental sign `ε_j = ±1` of the maximum `p_j` squares to `1`. -/
-private theorem fundamentalSign_mul_self_circleCosTwo (hδ : 0 < δ) (j : Fin 2) :
-    (hX.fundamentalSign 𝔬 ((AddCircle.orientation (2 * π)).reindex
-        (finCongr (finrank_self ℝ).symm)) (circleCosTwoMaxCrit δ r j) : R) *
-      (hX.fundamentalSign 𝔬 ((AddCircle.orientation (2 * π)).reindex
-        (finCongr (finrank_self ℝ).symm)) (circleCosTwoMaxCrit δ r j) : R) = 1 := by
-  rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬)
-    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-    ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm) with h | h <;>
-    simp [h]
-
-/-- The augmentation sign `η_i = ±1` of the minimum `q_i` squares to `1`. -/
-private theorem augmentationSign_mul_self_circleCosTwo (hδ : 0 < δ) (i : Fin 2) :
-    (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) *
-      (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) = 1 := by
-  rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one
-    (manifoldMorseIndex_circleCosTwoMinCrit hδ r i) with h | h <;> simp [h]
 
 private theorem circleCosTwoMaxEquiv_apply (hδ : 0 < δ) (j : Fin 2) :
     circleCosTwoMaxEquiv hδ r j =
@@ -711,8 +987,8 @@ theorem signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff (hδ : 0 < δ)
   -- The sign `η_i = ±1` is a unit, so it cancels from `(∂ c)(q_i) = (⋯) η_i = 0`.
   have hcancel (i : Fin 2) (x : R) :
       x * (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) = 0 ↔ x = 0 :=
-    (Units.mk _ _ (augmentationSign_mul_self_circleCosTwo hδ i)
-      (augmentationSign_mul_self_circleCosTwo hδ i)).isUnit.mul_left_eq_zero
+    have hη := 𝔬.augmentationSign_mul_self (R := R) (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
+    (Units.mk _ _ hη hη).isUnit.mul_left_eq_zero
   -- The chain `∂ c` vanishes exactly when it vanishes at both minima.
   have hzero : hX.signedMorseBoundaryAt 𝔬 hf R 0 c = 0 ↔
       ∀ i, hX.signedMorseBoundaryAt 𝔬 hf R 0 c (circleCosTwoMinEquiv hδ r i) = 0 :=
@@ -731,7 +1007,8 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ :
   set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
   set K := hX.signedMorseComplex 𝔬 hf R hsq
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
-  have hε (j : Fin 2) : ε j * ε j = 1 := fundamentalSign_mul_self_circleCosTwo hδ j
+  have hε (j : Fin 2) : ε j * ε j = 1 :=
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
   -- The fundamental cycle `z = ε₀ p₀ + ε₁ p₁` spans the cycles, freely.
   set z := Finsupp.single (circleCosTwoMaxEquiv hδ r 0) (ε 0) +
     Finsupp.single (circleCosTwoMaxEquiv hδ r 1) (ε 1)
@@ -791,8 +1068,10 @@ theorem mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff (hδ : 0 < δ)
   set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   set η : Fin 2 → R := fun i ↦ (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R)
-  have hε (j : Fin 2) : ε j * ε j = 1 := fundamentalSign_mul_self_circleCosTwo hδ j
-  have hη (i : Fin 2) : η i * η i = 1 := augmentationSign_mul_self_circleCosTwo hδ i
+  have hε (j : Fin 2) : ε j * ε j = 1 :=
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
+  have hη (i : Fin 2) : η i * η i = 1 :=
+    𝔬.augmentationSign_mul_self (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
   have hD (b) (i : Fin 2) : hX.signedMorseBoundaryAt 𝔬 hf R 0 b (circleCosTwoMinEquiv hδ r i) =
       (b (circleCosTwoMaxEquiv hδ r (i + 1)) * ε (i + 1) -
         b (circleCosTwoMaxEquiv hδ r i) * ε i) * η i :=
@@ -835,7 +1114,8 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
     Nonempty ((hX.signedMorseComplex 𝔬 hf R hsq).homology 0 ≃ₗ[R] R) := by
   set K := hX.signedMorseComplex 𝔬 hf R hsq
   set η : Fin 2 → R := fun i ↦ (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R)
-  have hη (i : Fin 2) : η i * η i = 1 := augmentationSign_mul_self_circleCosTwo hδ i
+  have hη (i : Fin 2) : η i * η i = 1 :=
+    𝔬.augmentationSign_mul_self (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
   -- The augmentation `ψ c = c(q₀) η₀ + c(q₁) η₁` is onto, with kernel the boundaries.
   let ψ : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 0} →₀ R) →ₗ[R] R :=
@@ -853,6 +1133,42 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   rw [← hd, ← ChainComplex.prev ℕ 0] at hexact
   exact ⟨((K.isoHomologyι 0 0 ChainComplex.next_nat_zero (K.shape 0 0 (by simp))) ≪≫
     (K.sc 0).moduleCatOpcyclesIso).toLinearEquiv.trans (hexact.linearEquivOfSurjective hψ)⟩
+
+/-- **Morphisms out of the integral Morse complex of the circle are determined on the critical
+points.** For `δ > 0`, two morphisms from the integral Morse complex of `θ ↦ δ cos (2 (θ - r))` to a
+chain complex of `R`-modules agree when they agree on the minima `q_i` in degree `0` and on the
+maxima `p_j` in degree `1`: there are no other critical points, and no chains of higher index. -/
+theorem signedMorseComplex_circleCosTwo_hom_ext (hδ : 0 < δ)
+    {hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0}
+    {C : ChainComplex (ModuleCat R) ℕ} {F G : hX.signedMorseComplex 𝔬 hf R hsq ⟶ C}
+    (h₀ : ∀ i, (F.f 0).hom (Finsupp.single
+        ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ 1) =
+      (G.f 0).hom (Finsupp.single
+        ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ 1))
+    (h₁ : ∀ j, (F.f 1).hom (Finsupp.single
+        ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ 1) =
+      (G.f 1).hom (Finsupp.single
+        ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ 1)) :
+    F = G := by
+  ext n : 1
+  match n with
+  | 0 =>
+    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
+    obtain ⟨i, hi⟩ :=
+      exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r p.val.property p.property
+    obtain rfl : p = ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
+      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMinCrit, hi]))
+    exact h₀ i
+  | 1 =>
+    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
+    obtain ⟨j, hj⟩ :=
+      exists_eq_circleCosTwoMax_of_manifoldMorseIndex_eq_one hδ r p.val.property p.property
+    obtain rfl : p = ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ :=
+      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMaxCrit, hj]))
+    exact h₁ j
+  | n + 2 =>
+    -- There are no chains of index `n + 2`.
+    exact (isZero_signedMorseComplex_X_of_finrank_lt hsq (by simp)).eq_of_src _ _
 
 /-! ### The exchange of the critical points and the chain homotopy `K = -I` -/
 
@@ -939,7 +1255,7 @@ private theorem signedMorseBoundaryAt_zero_comp_domLCongr_circleCosTwoMaxSwap :
         hX.signedMorseBoundaryAt 𝔬 hf R 0 := by
   refine LinearMap.ext fun c ↦ Finsupp.ext fun q ↦ ?_
   obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.domLCongr_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply,
     Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, circleCosTwoMinSwap_symm_apply,
     signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_of_eq_ite hδ hD,
     circleCosTwoMaxSwap_symm_apply]
@@ -952,7 +1268,7 @@ private theorem signedMorseBoundaryAt_zero_comp_circleCosTwoHomotopyMap_add_id :
   refine LinearMap.ext fun c ↦ Finsupp.ext fun q ↦ ?_
   obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Finsupp.add_apply,
-    LinearEquiv.coe_coe, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_apply,
     circleCosTwoMinSwap_symm_apply,
     signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_of_eq_ite hδ hD,
@@ -967,7 +1283,7 @@ private theorem circleCosTwoHomotopyMap_comp_signedMorseBoundaryAt_zero_add_id :
   refine LinearMap.ext fun c ↦ Finsupp.ext fun p ↦ ?_
   obtain ⟨j, rfl⟩ := (circleCosTwoMaxEquiv hδ r).surjective p
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Finsupp.add_apply,
-    LinearEquiv.coe_coe, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_apply,
     circleCosTwoMaxSwap_symm_apply, circleCosTwoHomotopyMap_apply,
     signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_of_eq_ite hδ hD]

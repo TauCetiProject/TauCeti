@@ -10,6 +10,7 @@ public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
@@ -330,20 +331,22 @@ private theorem ofReal_elementaryEnergy_min_ite (hτ : MonotoneOn τ (Iic n)) (t
     ENNReal.ofReal (elementaryEnergy (fun i ↦ min (τ i) t)
         (fun i ↦ if τ i ≤ t then a i else 0) n ω) =
       ∫⁻ s, ‖Finance.simpleHolding τ n a s ω‖ₑ ^ 2 ∂timeMeasure t := by
-  rw [Finance.lintegral_enorm_sq_simpleHolding_timeMeasure hτ, elementaryEnergy_def,
-    ENNReal.ofReal_sum_of_nonneg fun i hi ↦ mul_nonneg (sq_nonneg _)
-      (sub_nonneg.mpr (NNReal.coe_le_coe.mpr (min_le_min_right t
-        (hτ (mem_Iic.mpr (mem_range.mp hi).le) (mem_Iic.mpr (mem_range.mp hi))
-          (Nat.le_succ i)))))]
-  refine sum_congr rfl fun i _ ↦ ?_
+  have hfin : ∫⁻ s, ‖Finance.simpleHolding τ n a s ω‖ₑ ^ 2 ∂timeMeasure t ≠ ⊤ := by
+    rw [Measure.lintegral_enorm_sq_simpleHolding _ hτ (fun _ _ ↦ measurableSet_Ioc)]
+    exact ENNReal.sum_ne_top.mpr fun _ _ ↦
+      ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (measure_ne_top _ _)
+  rw [← ENNReal.ofReal_toReal hfin,
+    ← MeasureTheory.integral_sq_eq_toReal_lintegral_enorm
+      (Finance.measurable_simpleHolding (fun _ _ ↦ measurableSet_Ioc) ω).aestronglyMeasurable,
+    Finance.integral_sq_simpleHolding_timeMeasure hτ, elementaryEnergy_def]
+  congr 1
+  refine sum_congr rfl fun i hi ↦ ?_
   by_cases hit : τ i ≤ t
-  · simp only [hit, ↓reduceIte, min_eq_left hit]
-    rw [ENNReal.ofReal_mul (sq_nonneg _), ← sq_abs, ENNReal.ofReal_pow (abs_nonneg _),
-      ← Real.eNorm_eq_ofReal_abs]
-  · have hle : ((min (τ (i + 1)) t : ℝ≥0) : ℝ) - τ i ≤ 0 := sub_nonpos.mpr
-      (NNReal.coe_le_coe.mpr ((min_le_right _ _).trans (not_le.mp hit).le))
-    simp only [hit, ↓reduceIte, Pi.zero_apply, ENNReal.ofReal_of_nonpos hle, mul_zero,
-      ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, ENNReal.ofReal_zero]
+  · simp [hit]
+  · have hti : t ≤ τ i := (not_le.mp hit).le
+    have hle : τ i ≤ τ (i + 1) :=
+      hτ (mem_Iic.mpr (mem_range.mp hi).le) (mem_Iic.mpr (mem_range.mp hi)) (Nat.le_succ i)
+    simp [hit, min_eq_right hti, min_eq_right (hti.trans hle)]
 
 /-- **The energy estimate at an observation time.** The elementary Brownian integral of a
 simple holding at time `t` reaches `ε` only when the lower square energy of the holding on

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.Algebra.MonoidAlgebra.Supported
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Width
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Bases, ranks, and weighted degrees of the graded pieces of a monoid algebra
@@ -35,6 +36,8 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
 
 * `AddMonoidAlgebra.gradeBy_eq_supported`: the piece of grade `i` consists of the elements
   supported on `f ⁻¹' {i}`.
+* `AddMonoidAlgebra.gradeBy_eq_bot`: the piece of a grade that no element of `M` has vanishes.
+* `AddMonoidAlgebra.disjoint_gradeBy`: graded pieces of distinct degrees meet only in `0`.
 * `AddMonoidAlgebra.basisGradeBy`: the basis of the piece of grade `i` given by the elements
   `single m 1` with `f m = i`.
 * `AddMonoidAlgebra.finrank_gradeBy`: the rank of the piece of grade `i` is the number of
@@ -46,6 +49,16 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
   `AddMonoidAlgebra.infDegree_withTop_eq_minDeg_gradeBy`, and
   `AddMonoidAlgebra.degWidth_gradeBy_eq_zero_iff_forall_mem_support`: extremal graded degrees and
   degree width of `gradeBy R w` in terms of `x.coeff.support`, `supDegree`, and `infDegree`.
+* `AddMonoidAlgebra.single_coeff_eq_of_mem_grade`: a homogeneous element of `grade R m` equals
+  `single m (a.coeff m)`.
+* `AddMonoidAlgebra.gradeLinearEquiv`: the piece `grade R m` is identified with `R` by the
+  coefficient at `m`.
+* `AddMonoidAlgebra.coeff_mul_of_mem_grade`: the `(m₁ + m₂)`-th coefficient of a product of
+  homogeneous elements in `grade R m₁` and `grade R m₂` is the product of their coefficients.
+* `AddMonoidAlgebra.decompose_grade_curryAlgEquiv_symm_single`: homogeneous component of an
+  uncurried single-exponent Laurent/monoid-algebra element.
+* `AddMonoidAlgebra.map_mem_gradeBy`, `AddMonoidAlgebra.mapAlgHom_mem_gradeBy`,
+  `AddMonoidAlgebra.mapAlgHom_mem_grade`: coefficient homomorphisms preserve graded pieces.
 * `TauCeti.homogeneousUnitDegrees_gradeBy`: for the group algebra `R[G]` graded by an additive
   homomorphism `f : G →+ ι`, the homogeneous unit degrees are the range of `f`.
 -/
@@ -53,6 +66,8 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
 public section
 
 namespace AddMonoidAlgebra
+
+section GradeBy
 
 variable {M ι : Type*} (R : Type*) [CommSemiring R]
 
@@ -62,6 +77,20 @@ theorem gradeBy_eq_supported (f : M → ι) (i : ι) :
     gradeBy R f i = supported R R (f ⁻¹' {i}) := by
   ext x
   rw [mem_gradeBy_iff, mem_supported]
+
+/-- The piece of grade `i` of `R[M]` vanishes when no element of `M` has grade `i`. -/
+theorem gradeBy_eq_bot {f : M → ι} {i : ι} (h : ∀ m, f m ≠ i) : gradeBy R f i = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun a ha ↦ by
+    rw [← coeff_inj, coeff_zero, ← Finsupp.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
+    exact fun m hm ↦ h m (ha m hm)
+
+/-- Graded pieces of distinct degrees meet only in `0`. -/
+theorem disjoint_gradeBy (f : M → ι) {i j : ι} (h : i ≠ j) :
+    Disjoint (gradeBy R f i) (gradeBy R f j) := by
+  refine Submodule.disjoint_def.mpr fun x hi hj => ?_
+  rw [mem_gradeBy_iff] at hi hj
+  refine coeff_injective (Finsupp.support_eq_empty.mp (Finset.coe_eq_empty.mp ?_))
+  exact Set.eq_empty_of_forall_notMem fun m hm => h ((hi hm).symm.trans (hj hm))
 
 /-- The piece of grade `i` of `R[M]` for the grading by `f` has a basis indexed by the fibre
 `f ⁻¹' {i}`, consisting of the elements `single m 1` with `f m = i`. -/
@@ -212,11 +241,82 @@ end AddCommGroup
 
 end WeightDegree
 
+end GradeBy
+
+variable {M ι : Type*}
+
+/-- An element of `AddMonoidAlgebra.grade R m` equals `single m` of its `m`-th coefficient. -/
+theorem single_coeff_eq_of_mem_grade {R : Type*} [CommSemiring R] {m : M} {a : R[M]}
+    (ha : a ∈ grade R m) : single m (a.coeff m) = a := by
+  obtain ⟨r, rfl⟩ := (mem_grade_iff' R m a).mp ha
+  simp
+
+/-- The piece `grade R m` of `R[M]` is free of rank one: reading off the coefficient at `m`
+identifies it with `R`, with inverse `r ↦ single m r`. -/
+noncomputable def gradeLinearEquiv (R : Type*) [CommSemiring R] (m : M) : grade R m ≃ₗ[R] R where
+  toFun a := (a : R[M]).coeff m
+  invFun r := ⟨single m r, single_mem_grade m r⟩
+  map_add' _ _ := by simp
+  map_smul' _ _ := by simp
+  left_inv a := Subtype.ext (single_coeff_eq_of_mem_grade a.property)
+  right_inv r := by simp
+
+@[simp]
+theorem gradeLinearEquiv_apply {R : Type*} [CommSemiring R] {m : M} (a : grade R m) :
+    gradeLinearEquiv R m a = (a : R[M]).coeff m :=
+  (rfl)
+
+@[simp]
+theorem coe_gradeLinearEquiv_symm_apply {R : Type*} [CommSemiring R] (m : M) (r : R) :
+    ((gradeLinearEquiv R m).symm r : R[M]) = single m r :=
+  (rfl)
+
+/-- In an additive monoid algebra, the `(m₁ + m₂)`-th coefficient of a product of homogeneous
+elements of degrees `m₁` and `m₂` is the product of their respective coefficients. -/
+theorem coeff_mul_of_mem_grade {R : Type*} [CommSemiring R] [Add M] {m₁ m₂ : M}
+    {a₁ a₂ : R[M]} (ha₁ : a₁ ∈ grade R m₁) (ha₂ : a₂ ∈ grade R m₂) :
+    (a₁ * a₂).coeff (m₁ + m₂) = a₁.coeff m₁ * a₂.coeff m₂ := by
+  rw [← single_coeff_eq_of_mem_grade ha₁, ← single_coeff_eq_of_mem_grade ha₂]
+  simp
+
+/-- Graded component of `(AddMonoidAlgebra.curryAlgEquiv S).symm (single d f)` in `S[M × N]`. -/
+theorem decompose_grade_curryAlgEquiv_symm_single {S M N : Type*} [CommSemiring S]
+    [AddMonoid M] [AddMonoid N] [DecidableEq M] [DecidableEq N]
+    (d : M) (f : S[N]) (k : M) (m' : N) :
+    (DirectSum.decompose (grade S) ((curryAlgEquiv S).symm (single d f)) (k, m') : S[M × N]) =
+      if d = k then single (d, m') (f.coeff m') else 0 := by
+  rw [grade.decompose_apply, coeff_curryAlgEquiv_symm, coeff_single, Finsupp.single_apply]
+  split_ifs with h <;> [rw [h]; simp]
+
+/-- Mapping coefficients along an additive monoid homomorphism preserves every graded piece of
+`gradeBy`. -/
+theorem map_mem_gradeBy {S S' : Type*} [CommSemiring S] [CommSemiring S']
+    (g : S →+ S') (f : M → ι) {i : ι} {x : S[M]} (hx : x ∈ gradeBy S f i) :
+    map g x ∈ gradeBy S' f i := by
+  intro m hm
+  rw [coeff_map] at hm
+  exact hx m (Finsupp.support_mapRange hm)
+
+/-- Mapping coefficients along an algebra homomorphism preserves every graded piece of `gradeBy`. -/
+theorem mapAlgHom_mem_gradeBy {R S S' : Type*} [CommSemiring R] [CommSemiring S]
+    [CommSemiring S'] [Algebra R S] [Algebra R S'] [AddMonoid M]
+    (φ : S →ₐ[R] S') (f : M → ι) {i : ι} {x : S[M]} (hx : x ∈ gradeBy S f i) :
+    mapAlgHom M φ x ∈ gradeBy S' f i := by
+  rw [← AlgHom.coe_toRingHom, toRingHom_mapAlgHom, coe_mapRingHom]
+  exact map_mem_gradeBy φ.toRingHom.toAddMonoidHom f hx
+
+/-- Mapping coefficients along an algebra homomorphism preserves every graded piece of `grade`. -/
+theorem mapAlgHom_mem_grade {R S S' : Type*} [CommSemiring R] [CommSemiring S]
+    [CommSemiring S'] [Algebra R S] [Algebra R S'] [AddMonoid M]
+    (φ : S →ₐ[R] S') {m : M} {x : S[M]} (hx : x ∈ grade S m) :
+    mapAlgHom M φ x ∈ grade S' m :=
+  mapAlgHom_mem_gradeBy φ id hx
+
 end AddMonoidAlgebra
 
 namespace TauCeti
 
-open AddMonoidAlgebra
+open _root_.AddMonoidAlgebra
 
 variable {ι G : Type*} [AddGroup ι] [AddGroup G]
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
@@ -13,6 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -59,7 +61,9 @@ bounded by a polynomial in `‖f x‖`, the growth condition of Mathlib's `Schwa
 
 A smooth map between arbitrary real normed spaces that is affine outside a compact set has
 uniformly bounded derivatives of every positive order and temperate growth. Its order-zero values
-need not be bounded. A measure of temperate growth is finite on compact sets.
+need not be bounded. A measure of temperate growth is finite on compact sets, and on a
+finite-dimensional space it integrates a positive weight `w ≤ 1` such that `w` and `1 / w` both
+have temperate growth.
 
 ## Main results
 
@@ -72,6 +76,8 @@ need not be bounded. A measure of temperate growth is finite on compact sets.
   give temperate growth.
 * `Function.HasTemperateGrowth.of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow`: symbol estimates
   give temperate growth.
+* `TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow`: the complex-valued Bessel potential
+  `x ↦ (1 + ‖x‖ ^ 2) ^ r` has temperate growth.
 * `Function.hasTemperateGrowth_one_add_norm_smul_sq_rpow`,
   `Function.hasTemperateGrowth_one_add_norm_sub_sq_rpow`: rescaled and translated Bessel potentials
   have temperate growth.
@@ -88,6 +94,10 @@ need not be bounded. A measure of temperate growth is finite on compact sets.
 * `Function.HasTemperateGrowth.basis_repr_fderiv_apply`: so do the coordinates of `Df(x) v` in a
   basis.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
+* `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
+  temperate growth has temperate growth.
+* `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
+  coordinates of a finite basis.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
   equivalence preserves and reflects temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
@@ -102,6 +112,8 @@ need not be bounded. A measure of temperate growth is finite on compact sets.
   `‖f x‖` from a left inverse of temperate growth.
 * `MeasureTheory.Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts`: a measure of temperate
   growth is finite on compact sets.
+* `MeasureTheory.Measure.HasTemperateGrowth.exists_integrable_hasTemperateGrowth`: a measure of
+  temperate growth integrates a positive weight `w ≤ 1` with `w` and `1 / w` of temperate growth.
 -/
 
 public section
@@ -263,6 +275,31 @@ theorem prod {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι →
     simp only [Finset.prod_insert ha]
     exact (hf a (by simp)).mul (ih fun i hi ↦ hf i (by simp [hi]))
 
+/-- **Polynomials in functions of temperate growth have temperate growth.** If each `f i` has
+temperate growth, so does `x ↦ P(f₁ x, …, fₙ x)` for every polynomial `P` with coefficients in the
+target algebra. -/
+theorem mvPolynomial_eval {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι → E → R}
+    (hf : ∀ i, (f i).HasTemperateGrowth) (P : MvPolynomial ι R) :
+    (fun x ↦ MvPolynomial.eval (fun i ↦ f i x) P).HasTemperateGrowth := by
+  induction P using MvPolynomial.induction_on with
+  | C a =>
+    simp only [MvPolynomial.eval_C]
+    exact HasTemperateGrowth.const a
+  | add p q hp hq =>
+    simp only [map_add]
+    exact hp.fun_add hq
+  | mul_X p i hp =>
+    simp only [map_mul, MvPolynomial.eval_X]
+    exact hp.fun_mul (hf i)
+
+/-- A polynomial `x ↦ P(b.repr x)` in the coordinates of a finite basis `b` has temperate
+growth. -/
+theorem mvPolynomial_eval_basis_repr {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
+    (b : Module.Basis ι ℝ E) (P : MvPolynomial ι 𝕜) :
+    (fun x ↦ MvPolynomial.eval (fun i ↦ (b.repr x i : 𝕜)) P).HasTemperateGrowth :=
+  mvPolynomial_eval (fun i ↦ (RCLike.ofRealCLM (K := 𝕜)).hasTemperateGrowth.comp
+    (HasTemperateGrowth.id.basis_repr b i)) P
+
 /-- If `g ∘ f = id` with `g` of temperate growth, then `‖x‖` is bounded by a polynomial in
 `‖f x‖`. -/
 theorem exists_norm_le_of_leftInverse {g : F → E} (hg : g.HasTemperateGrowth)
@@ -368,6 +405,11 @@ theorem hasTemperateGrowth_one_add_norm_smul_sq_rpow (c r : ℝ) :
     (fun x : H ↦ (1 + ‖c • x‖ ^ 2) ^ r).HasTemperateGrowth :=
   (hasTemperateGrowth_one_add_norm_sq_rpow H r).comp (by fun_prop)
 
+/-- The complex-valued Bessel potential `x ↦ (1 + ‖x‖ ^ 2) ^ r` has temperate growth. -/
+theorem _root_.TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow (r : ℝ) :
+    (fun x : H ↦ (((1 + ‖x‖ ^ 2) ^ r : ℝ) : ℂ)).HasTemperateGrowth :=
+  _root_.Complex.hasTemperateGrowth_ofReal.comp (hasTemperateGrowth_one_add_norm_sq_rpow H r)
+
 /-- The translated Bessel potential `y ↦ (1 + ‖x - y‖ ^ 2) ^ r` has temperate growth. -/
 theorem hasTemperateGrowth_one_add_norm_sub_sq_rpow (x : H) (r : ℝ) :
     (fun y : H ↦ (1 + ‖x - y‖ ^ 2) ^ r).HasTemperateGrowth :=
@@ -447,3 +489,44 @@ theorem MeasureTheory.Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts
   have hx' : ‖x‖ ≤ max R 0 := by simpa using (hR hx).trans (le_max_left R 0)
   rw [Set.mem_ofPred_eq, Real.norm_of_nonneg (by positivity)]
   exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by simp)
+
+/-- **A weight of temperate growth.** A measure `μ` of temperate growth on a finite-dimensional
+space integrates a function `w` with `0 < w ≤ 1` such that both `w` and `1 / w` have temperate
+growth. Multiplication by `w` and by `1 / w` therefore maps Schwartz functions to Schwartz
+functions, and the measure `w μ` is finite, with `‖w g‖_{L¹(μ)} = ‖g‖_{L¹(w μ)}`. One such
+weight is `w x = (1 + ‖e x‖ ^ 2) ^ (-n)` for a linear isomorphism `e` onto a Euclidean space and
+`n` large. -/
+theorem MeasureTheory.Measure.HasTemperateGrowth.exists_integrable_hasTemperateGrowth
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.HasTemperateGrowth] :
+    ∃ w : E → ℝ, w.HasTemperateGrowth ∧ (fun x ↦ (w x)⁻¹).HasTemperateGrowth ∧
+      (∀ x, 0 < w x ∧ w x ≤ 1) ∧ Integrable w μ := by
+  set e := toEuclidean (E := E)
+  set n : ℝ := (μ.integrablePower : ℝ)
+  have hb (x : E) : 0 < 1 + ‖e x‖ ^ 2 := by positivity
+  have hw : (fun x ↦ (1 + ‖e x‖ ^ 2) ^ (-n)).HasTemperateGrowth :=
+    (Function.hasTemperateGrowth_one_add_norm_sq_rpow _ _).comp e.hasTemperateGrowth
+  refine ⟨fun x ↦ (1 + ‖e x‖ ^ 2) ^ (-n), hw, ?_, fun x ↦ ⟨Real.rpow_pos_of_pos (hb x) _,
+    Real.rpow_le_one_of_one_le_of_nonpos (le_add_of_nonneg_right (by positivity))
+      (neg_nonpos.2 (Nat.cast_nonneg _))⟩, ?_⟩
+  · simp_rw [← Real.rpow_neg (hb _).le, neg_neg]
+    exact (Function.hasTemperateGrowth_one_add_norm_sq_rpow _ _).comp e.hasTemperateGrowth
+  -- Since `‖x‖ ≤ c ‖e x‖`, `1 + ‖x‖ ≤ a (1 + ‖e x‖ ^ 2)` with `a = 2 (1 + c)`, so the weight is
+  -- at most `a ^ n (1 + ‖x‖) ^ (-n)`, which `μ` integrates.
+  set c := ‖(e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖
+  have ha : 0 < 2 * (1 + c) := by positivity
+  refine ((integrable_pow_neg_integrablePower μ).const_mul ((2 * (1 + c)) ^ n)).mono'
+    hw.1.continuous.aestronglyMeasurable (Filter.Eventually.of_forall fun x ↦ ?_)
+  have hx : ‖x‖ ≤ c * ‖e x‖ := by
+    simpa using (e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E).le_opNorm (e x)
+  have h1 : 1 + ‖x‖ ≤ 2 * (1 + c) * (1 + ‖e x‖ ^ 2) := by
+    nlinarith [norm_nonneg (e x), sq_nonneg (‖e x‖ - 1), norm_nonneg x, norm_nonneg
+      (e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)]
+  have h2 : (2 * (1 + c) * (1 + ‖e x‖ ^ 2)) ^ (-n) ≤ (1 + ‖x‖) ^ (-n) :=
+    Real.rpow_le_rpow_of_nonpos (by positivity) h1 (neg_nonpos.2 (Nat.cast_nonneg _))
+  rw [Real.mul_rpow ha.le (hb x).le] at h2
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (hb x).le _)]
+  calc (1 + ‖e x‖ ^ 2) ^ (-n)
+      = (2 * (1 + c)) ^ n * ((2 * (1 + c)) ^ (-n) * (1 + ‖e x‖ ^ 2) ^ (-n)) := by
+        rw [← mul_assoc, ← Real.rpow_add ha, add_neg_cancel, Real.rpow_zero, one_mul]
+    _ ≤ (2 * (1 + c)) ^ n * (1 + ‖x‖) ^ (-n) := by gcongr

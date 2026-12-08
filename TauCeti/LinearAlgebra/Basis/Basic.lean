@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -26,8 +27,11 @@ vectors indexed by `ι`.
 
 ## Main results
 
+* `Module.Basis.exists_apply_eq_of_ne_zero`: every nonzero vector belongs to a basis.
 * `Module.Basis.eq_smul_of_repr_support_subset_singleton`: a vector supported on one coordinate is
   that coordinate times the corresponding basis vector.
+* `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
+  indexed by `s` exactly when its coordinates outside `s` vanish.
 * `Module.Basis.sum_repr_mul_repr'`: expanding a vector in a finite basis `b'` and reading a
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the coordinates of a combination of basis vectors
@@ -36,6 +40,12 @@ vectors indexed by `ι`.
   intertwines them everywhere.
 * `Module.Basis.coord_map_apply`: the coordinates with respect to a basis transported along a
   linear equivalence are the coordinates of the vector transported back.
+* `Module.Basis.repr_equiv_apply`: the coordinates in a basis `b'` of the image of a vector under
+  the linear equivalence `b.equiv b'` that sends a basis `b` to `b'` are its coordinates in `b`.
+* `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
+  bijection.
+* `Module.Basis.coord_injective_of_subsingleton`: for a basis indexed by a subsingleton type, the
+  coordinate along any basis vector is injective.
 * `Module.Basis.linearIndependent_coe_basis`: the vectors of a basis of a submodule `U`, viewed in
   the ambient module, are linearly independent.
 * `Module.Basis.span_range_coe`: the vectors of a basis of a submodule `U`, viewed in the ambient
@@ -49,6 +59,8 @@ vectors indexed by `ι`.
   coordinate sum of any finite basis of `U`.
 * `Module.Basis.repr_eq_zero_of_mem_of_notMem`: a vector of a submodule spanned by basis vectors has
   zero coordinate at every basis vector outside the submodule.
+* `Module.Basis.repr_inr_eq_zero_of_mem`: if the basis vectors at the indices `Sum.inl i` form a
+  basis of a submodule `U`, the vectors of `U` have zero coordinates at the indices `Sum.inr j`.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family indexed by a finite set `S` of
   indices, whose `s`-th member has the coordinates of `b s` at the indices in `S`, is linearly
   independent.
@@ -83,6 +95,12 @@ public section
 
 namespace Module.Basis
 
+/-- Every nonzero vector in a vector space over a division ring is a member of some basis. -/
+theorem exists_apply_eq_of_ne_zero {K : Type*} {V : Type u} [DivisionRing K] [AddCommGroup V]
+    [Module K V] {v : V} (hv : v ≠ 0) : ∃ (ι : Type u) (b : Basis ι K V) (i : ι), b i = v := by
+  have hs : LinearIndepOn K id ({v} : Set V) := (linearIndepOn_singleton_iff K).mpr hv
+  exact ⟨_, Basis.extend hs, ⟨v, hs.subset_extend _ rfl⟩, Basis.extend_apply_self hs _⟩
+
 variable {ι K V : Type*} [Semiring K] [AddCommMonoid V] [Module K V]
 
 /-- **A vector whose only possibly nonzero coordinate is the `i`-th one is that coordinate times
@@ -93,6 +111,12 @@ theorem eq_smul_of_repr_support_subset_singleton (b : Module.Basis ι K V) {w : 
     _ = b.repr.symm (Finsupp.single i (b.repr w i)) :=
         congrArg _ (Finsupp.support_subset_singleton.1 h)
     _ = b.repr w i • b i := b.repr_symm_single i _
+
+/-- A vector lies in the span of the basis vectors `b i`, `i ∈ s`, exactly when its coordinates
+outside `s` vanish. -/
+theorem mem_span_image_iff_repr_eq_zero (b : Module.Basis ι K V) {s : Set ι} {w : V} :
+    w ∈ Submodule.span K (b '' s) ↔ ∀ i ∉ s, b.repr w i = 0 :=
+  b.mem_span_image.trans Finsupp.support_subset_iff
 
 /-- A linear map carrying one basis to another preserves the corresponding coordinates. -/
 theorem repr_map_eq_of_map_basis
@@ -154,6 +178,28 @@ theorem coord_map_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Modu
     [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (f : M ≃ₗ[R] M') (i : ι) (x : M') :
     (b.map f).coord i x = b.coord i (f.symm x) := by
   simp only [coord_apply, map_repr, LinearEquiv.trans_apply]
+
+/-- The coordinates in a basis `b'` of the image of `x` under the linear equivalence `b.equiv b'`,
+which sends the basis `b` to the basis `b'` with the same index type, are the coordinates of `x`
+in `b`. -/
+@[simp]
+theorem repr_equiv_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (b' : Module.Basis ι R M') (x : M) :
+    b'.repr (b.equiv b' (Equiv.refl ι) x) = b.repr x := by
+  have h : b'.repr.toLinearMap ∘ₗ (b.equiv b' (Equiv.refl ι)).toLinearMap = b.repr.toLinearMap :=
+    b.ext fun i ↦ by simp
+  exact LinearMap.congr_fun h x
+
+/-- For a basis indexed by a subsingleton type, the coordinate along any basis vector is
+injective, since it is the only coordinate. -/
+theorem coord_injective_of_subsingleton [Subsingleton ι] (b : Module.Basis ι K V) (i : ι) :
+    Function.Injective (b.coord i) := fun w w' h ↦
+  b.ext_elem fun j ↦ by simpa [Subsingleton.elim j i] using h
+
+/-- Reindexing a basis along `e` and then along `e'` is reindexing it along `e.trans e'`. -/
+theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι K V) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
+    (b.reindex e).reindex e' = b.reindex (e.trans e') :=
+  Basis.eq_of_apply_eq fun _ ↦ by simp
 
 /-- A family of vectors indexed by a finite set `S` of indices, whose `s`-th member has the
 coordinates of `b s` at the indices in `S`, is linearly independent. -/
@@ -249,6 +295,14 @@ theorem repr_eq_zero_of_mem_of_notMem (cb : Basis ι R M) {S : Submodule R M}
     (hz : z ∈ S) : cb.repr z j = 0 := by
   by_contra hn
   exact hj ((cb.mem_span_image.mp (hS ▸ hz)) (Finsupp.mem_support_iff.mpr hn))
+
+/-- If the basis vectors `b (Sum.inl i)` form a basis `e` of a submodule `U`, then the vectors of
+`U` have zero coordinate at every index `Sum.inr j`. -/
+theorem repr_inr_eq_zero_of_mem {κ : Type*} (b : Basis (ι ⊕ κ) R M) {e : Basis ι R U}
+    (hbe : ∀ i, b (Sum.inl i) = e i) {x : M} (hx : x ∈ U) (j : κ) :
+    b.repr x (Sum.inr j) = 0 := by
+  have h : b.coord (Sum.inr j) ∘ₗ U.subtype = 0 := e.ext fun i ↦ by simp [← hbe]
+  simpa using LinearMap.congr_fun h ⟨x, hx⟩
 
 end Submodule
 

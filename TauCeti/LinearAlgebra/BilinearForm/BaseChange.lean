@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 
 /-!
 # Bilinear forms and base change
@@ -67,9 +68,12 @@ compared with its real extension.
   linear maps on both sides.
 * `LinearMap.BilinForm.compl₁₂_baseChange_eq_smul`: a similitude `B.compl₁₂ f f = c • B`
   base-changes to a similitude of `B.baseChange A` with multiplier `algebraMap R A c`.
+* `LinearMap.BilinForm.baseChange_self_eq_compl₁₂_lid`: scalar extension from `R` to itself is
+  the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
+* `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
+  `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
-  `LinearMap.BilinForm.IsAlt.add_flip_eq_zero` (an alternating form is skew-symmetric over a
-  semiring).
+  `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
   base-changed form, without assuming the map exhibits a base change.
 * `IsBaseChange.bilinForm_baseChange`: if a bilinear form restricts along a map to a
@@ -243,26 +247,10 @@ theorem baseChange_add (B B' : LinearMap.BilinForm R M) :
   ext a x
   simp [add_smul]
 
-/-- An alternating bilinear form is skew-symmetric, `B + B.flip = 0`, over any commutative
-semiring (Mathlib's `LinearMap.IsAlt.neg` needs additive inverses). -/
-theorem IsAlt.add_flip_eq_zero {B : LinearMap.BilinForm R M} (hB : B.IsAlt) : B + B.flip = 0 := by
-  ext x y
-  have := hB (x + y)
-  simp only [map_add, LinearMap.add_apply, hB x, hB y, zero_add, add_zero] at this
-  simpa [add_comm] using this
-
 /-- Scalar extension of an alternating bilinear form is alternating. -/
 theorem IsAlt.baseChange {B : LinearMap.BilinForm R M} (hB : B.IsAlt) :
-    (B.baseChange A).IsAlt := by
-  have hB' := hB.add_flip_eq_zero
-  have hskew : B.baseChange A + (B.baseChange A).flip = 0 := by
-    rw [← baseChange_flip, ← baseChange_add, hB', baseChange_zero]
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | tmul a x => simp [hB x]
-  | add x x' hx hx' =>
-    simp only [map_add, LinearMap.add_apply, hx, hx', zero_add, add_zero]
-    simpa using congr($hskew x' x)
+    (B.baseChange A).IsAlt :=
+  IsSymm.tmul_isAlt ⟨mul_comm⟩ hB
 
 /-- Scalar extension commutes with composing a bilinear form with linear maps on both sides. -/
 @[simp]
@@ -280,6 +268,28 @@ theorem compl₁₂_baseChange_eq_smul {B : LinearMap.BilinForm R M} {f : M →�
     (B.baseChange A).compl₁₂ (f.baseChange A) (f.baseChange A) =
       algebraMap R A c • B.baseChange A := by
   rw [← baseChange_compl₁₂, h, baseChange_smul]
+
+/-- Scalar extension from `R` to itself is the pullback of the form along the canonical
+isomorphism `R ⊗[R] M ≃ M`. -/
+theorem baseChange_self_eq_compl₁₂_lid (B : LinearMap.BilinForm R M) :
+    B.baseChange R = B.compl₁₂ (TensorProduct.lid R M).toLinearMap
+      (TensorProduct.lid R M).toLinearMap := by
+  refine TensorProduct.ext' fun a x ↦ TensorProduct.ext' fun b y ↦ ?_
+  simp only [baseChange_tmul, compl₁₂_apply, LinearEquiv.coe_toLinearMap, lid_tmul, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- Scalar extension from `R` to itself evaluates the form through the canonical isomorphism
+`R ⊗[R] M ≃ M`. -/
+theorem baseChange_self_apply (B : LinearMap.BilinForm R M) (x y : R ⊗[R] M) :
+    B.baseChange R x y = B (TensorProduct.lid R M x) (TensorProduct.lid R M y) :=
+  congr($(baseChange_self_eq_compl₁₂_lid B) x y)
+
+/-- Scalar extension carries a bilinear form along `x ↦ 1 ⊗ₜ x`: its value on `1 ⊗ₜ x` and
+`1 ⊗ₜ y` is the image of `B x y` under the structure map. -/
+theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
+    B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
+  rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
 
 end Arithmetic
 
@@ -457,7 +467,7 @@ theorem _root_.IsBaseChange.bilinForm_baseChange (h : IsBaseChange A f)
   have hf : f.liftBaseChange A = h.equiv.toLinearMap := by
     ext
     simp [IsBaseChange.equiv_tmul]
-  simpa only [hf, LinearEquiv.coe_coe] using B'.liftBaseChange B hB x y
+  simpa only [hf, LinearEquiv.coe_toLinearMap] using B'.liftBaseChange B hB x y
 
 /-- If `B` restricts along a base-change map `f` to `B'`, the base-change equivalence
 `A ⊗[R] M ≃ N` is an isometric equivalence from the canonical base change of `B'` to `B`. -/
@@ -620,7 +630,7 @@ def bilinFormBaseChangeProdIsometry (B₁ : LinearMap.BilinForm R M₁)
     ((B₁.prod B₂).baseChange A).IsometryEquiv ((B₁.baseChange A).prod (B₂.baseChange A)) where
   toLinearEquiv := TensorProduct.prodRight R A A M₁ M₂
   map_app' x y := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
     induction x using TensorProduct.inductionOn with
     | add x₁ x₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
     | tmul a x =>

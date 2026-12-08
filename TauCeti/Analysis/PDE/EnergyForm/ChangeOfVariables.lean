@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Homothety
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -113,10 +114,10 @@ formulation transfers (`TauCeti.PDE.energyFormH1_compL_eq_setIntegral`).
   inverse changes of variables of order one with Jacobian determinants at least one in absolute
   value, a uniformly elliptic `r`-Hölder principal coefficient stays so where `x ↦ DΨ(Φ x)` is
   `r`-Hölder.
-* `TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`: for a change of
-  variables `Φ` of order one with an inverse `Ψ` of order two, both with Jacobian determinants at
-  least one in absolute value, a uniformly elliptic Lipschitz principal coefficient stays so on
-  compact convex pieces.
+* `TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`: for mutually
+  inverse changes of variables of order one with Jacobian determinants at least one in absolute
+  value, the inverse having a locally Lipschitz derivative, a uniformly elliptic Lipschitz
+  principal coefficient stays so on compact convex pieces.
 * `TauCeti.PDE.exists_uniformlyEllipticOn_pullbackPrincipal`: for mutually inverse changes of
   variables of order one with Jacobian determinants at least one in absolute value, a uniformly
   elliptic principal coefficient stays uniformly elliptic.
@@ -126,17 +127,20 @@ formulation transfers (`TauCeti.PDE.energyFormH1_compL_eq_setIntegral`).
 * `TauCeti.PDE.exists_forall_energyFormH1_compL_restrictL_eq`: a weak solution, restricted to an
   open subset and carried by a change of variables with an inverse, solves the transformed
   equation, with bounded lower-order coefficients and square-integrable right-hand side.
+* `TauCeti.PDE.energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp`: for Jacobian determinants of
+  absolute value one, the transformed right-hand side of an equation with right-hand side `f` is
+  `f ∘ Φ`, for any function `f`.
 * `TauCeti.PDE.energyFormH1_w1pCompL_restrictL_eq_setIntegral`: for a pure divergence-form
-  equation with a right-hand side `F ∈ H¹` and Jacobian determinants of absolute value one, the
-  transformed right-hand side is `F ∘ Φ ∈ H¹`.
+  equation with a right-hand side `F ∈ W^{m,2}` and Jacobian determinants of absolute value one,
+  the transformed right-hand side is `F ∘ Φ ∈ W^{m,2}`.
 * `TauCeti.PDE.eLpNorm_pullbackDensity_le`: for such changes of variables with Jacobian
   determinants of absolute value one, the transformed density has at most the `Lᵖ` norm of the
   original one.
-* `TauCeti.PDE.energyFormH1_pullbackPrincipal_pullbackDensity_smul_add_const`: under a homothety
-  `z ↦ ε z + p` the transformed energy form is a positive multiple of the energy form with the
-  coefficients `a (ε z + p)` and `ε² c (ε z + p)`, and
+* `TauCeti.PDE.energyFormH1_pullbackPrincipal_pullbackDrift_pullbackDensity_smul_add_const`: under
+  a homothety `z ↦ ε z + p` the transformed energy form is a positive multiple of the energy form
+  with the coefficients `a (ε z + p)`, `ε b (ε z + p)` and `ε² c (ε z + p)`, and
   `TauCeti.PDE.exists_supersolution_comp_smul_add_const`: a rescaled weak supersolution of
-  `-div (a ∇u) + c u ≥ 0` is a weak supersolution for the rescaled coefficients.
+  `-div (a ∇u) + b · ∇u + c u ≥ 0` is a weak supersolution for the rescaled coefficients.
 
 ## References
 
@@ -392,14 +396,12 @@ private theorem mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam c : ℝ} {x : EuclideanSpace ℝ ι}
     (ha : ∀ ζ : EuclideanSpace ℝ ι, lam * ‖ζ‖ ^ 2 ≤ (a (Φ x)).toQuadraticForm' ζ) (hlam : 0 ≤ lam)
     (hL0 : 0 < L) (hL : ‖fderiv ℝ Φ x‖ ≤ L) (hL' : ∀ v, ‖v‖ ≤ L' * ‖fderiv ℝ Φ x v‖)
-    (hL'0 : 0 ≤ L') (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
+    (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
     c * lam / L ^ 2 * ‖ξ‖ ^ 2 ≤ (pullbackPrincipal Φ a x).toQuadraticForm' ξ := by
   have hdet0 : (fderiv ℝ Φ x).det ≠ 0 := abs_pos.1 (hc.trans_le hdet)
-  have hunit : IsUnit (fderiv ℝ Φ x) := ContinuousLinearMap.isUnit_iff_bijective.2 <|
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hdet0.isUnit)
   -- Write `ξ = DΦ(x)* ζ`; then `ξᵀ a' ξ = J ζᵀ a ζ ≥ c λ ‖ζ‖²` and `‖ξ‖ ≤ L ‖ζ‖`.
   obtain ⟨ζ, rfl, -⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hζ : ‖(fderiv ℝ Φ x).adjoint ζ‖ ≤ L * ‖ζ‖ := by
     refine ((fderiv ℝ Φ x).adjoint.le_opNorm ζ).trans ?_
     rw [LinearIsometryEquiv.norm_map]
@@ -423,16 +425,14 @@ private theorem abs_matrixBilinearForm_pullbackPrincipal_le
     (hL'0 : 0 ≤ L') (hdet0 : (fderiv ℝ Φ x).det ≠ 0) (η ξ : EuclideanSpace ℝ ι) :
     |matrixBilinearForm (pullbackPrincipal Φ a x) η ξ| ≤
       L ^ Fintype.card ι * L' ^ 2 * Lam * ‖η‖ * ‖ξ‖ := by
-  have hunit : IsUnit (fderiv ℝ Φ x) := ContinuousLinearMap.isUnit_iff_bijective.2 <|
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hdet0.isUnit)
   -- Write `η = DΦ(x)* ζ'` and `ξ = DΦ(x)* ζ`, with `‖ζ'‖ ≤ L' ‖η‖` and `‖ζ‖ ≤ L' ‖ξ‖`, and
   -- bound `|det DΦ(x)| ≤ ‖DΦ(x)‖ⁿ ≤ Lⁿ`.
   obtain ⟨ζ', rfl, hζ'⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' η
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' η
   obtain ⟨ζ, rfl, hζ⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hdetle : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
-    refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
+    refine ((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
     exact pow_le_pow_left₀ (norm_nonneg _) hL _
   rw [matrixBilinearForm_pullbackPrincipal a hdet0, abs_mul, abs_abs]
@@ -468,7 +468,8 @@ theorem UniformlyEllipticOn.pullbackPrincipal [Nonempty ι] {s t : Set (Euclidea
   refine uniformlyEllipticOn_iff.2 ⟨by positivity, ?_, fun x hx => ⟨fun ξ => ?_, fun η ξ => ?_⟩⟩
   · -- `c λ / L² ≤ Lⁿ λ L'² ≤ Lⁿ L'² Λ`, using `c ≤ |det DΦ| ≤ Lⁿ` and `1 ≤ L L'`.
     have hcL : c ≤ L ^ Fintype.card ι := by
-      refine (hdet x₀ hx₀).trans (((fderiv ℝ Φ x₀).abs_det_le_opNorm_pow).trans ?_)
+      refine (hdet x₀ hx₀).trans
+        (((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x₀).norm_det_le_opNorm_pow).trans ?_)
       rw [finrank_euclideanSpace]
       exact pow_le_pow_left₀ (norm_nonneg _) (hL x₀ hx₀) _
     have hL'2 : 1 / L ^ 2 ≤ L' ^ 2 := by
@@ -480,7 +481,7 @@ theorem UniformlyEllipticOn.pullbackPrincipal [Nonempty ι] {s t : Set (Euclidea
       _ ≤ L ^ Fintype.card ι * lam * L' ^ 2 := by gcongr
       _ ≤ L ^ Fintype.card ι * L' ^ 2 * Lam := by linarith
   · exact mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal (ha (hmaps hx)).1 hlam.le hL0
-      (hL x hx) (hL' x hx) hL'0 hc (hdet x hx) ξ
+      (hL x hx) (hL' x hx) hc (hdet x hx) ξ
   · rw [← matrixBilinearForm_apply]
     refine abs_matrixBilinearForm_pullbackPrincipal_le (fun η ξ => ?_)
       (hlam.le.trans hlamLam) (hL x hx) (hL' x hx) hL'0 (abs_pos.1 (hc.trans_le (hdet x hx))) η ξ
@@ -757,7 +758,7 @@ theorem norm_pullbackDrift_le (hΦ : DifferentiableOn ℝ Φ U) (hmaps : MapsTo 
     (hL' : ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
     ‖pullbackDrift Φ b x‖ ≤ L ^ Fintype.card ι * L' * ‖b (Φ x)‖ := by
   have hdet : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
-    refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
+    refine ((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
     exact pow_le_pow_left₀ (norm_nonneg _) hL _
   rw [pullbackDrift_eq_of_invOn hΦ hmaps hΨ hΦΨ hΨΦ b hx, norm_smul, Real.norm_eq_abs, abs_abs,
@@ -786,8 +787,8 @@ theorem memLp_pullbackDensity (hΦ : DifferentiableOn ℝ Φ U) (hinj : InjOn Φ
   refine hfΦ.of_le_mul (c := L ^ Fintype.card ι) (hJ.mul hfΦ.aestronglyMeasurable) ?_
   filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
   rw [pullbackDensity_apply, norm_mul, Real.norm_eq_abs, abs_abs, Function.comp_apply]
-  refine mul_le_mul_of_nonneg_right (((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_)
-    (norm_nonneg _)
+  refine mul_le_mul_of_nonneg_right
+    (((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_) (norm_nonneg _)
   rw [finrank_euclideanSpace]
   exact pow_le_pow_left₀ (norm_nonneg _) (hL x hx) _
 
@@ -891,13 +892,16 @@ theorem exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal [Nonempty 
     fun y hy => (ha.opNorm_matrixBilinearForm_le hy).trans (Real.le_coe_toNNReal Lam)⟩
 
 /-- **Ellipticity and Lipschitz bounds under mutually inverse changes of variables.** Let `Φ` and
-`Ψ` be mutually inverse changes of variables, `Φ` of order one and `Ψ` of order two, with Jacobian
-determinants at least one in absolute value, and let `Φ` map a nonempty subset `s` of a compact
-convex subset of its domain into `t`. If `a` is uniformly elliptic and Lipschitz on `t`, the
-pulled-back principal coefficient is uniformly elliptic and Lipschitz on `s`. -/
+`Ψ` be mutually inverse changes of variables of order one, with Jacobian determinants at least one
+in absolute value, such that the derivative of `Ψ` is locally Lipschitz on its domain, and let `Φ`
+map a nonempty subset `s` of a compact convex subset of its domain into `t`. If `a` is uniformly
+elliptic and Lipschitz on `t`, the pulled-back principal coefficient is uniformly elliptic and
+Lipschitz on `s`. This applies to the flattening of a `C^{1,1}` boundary, and to every `Ψ` of
+order two. -/
 theorem exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal [Nonempty ι]
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
-    (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1) (hΨΦ : LeftInvOn Ψ Φ U')
+    (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L' 1) (hΨM : LocallyLipschitzOn U (fderiv ℝ Ψ))
+    (hΨΦ : LeftInvOn Ψ Φ U')
     (hΦΨ : RightInvOn Ψ Φ U) {B s t : Set (EuclideanSpace ℝ ι)} (hB : IsCompact B)
     (hBc : Convex ℝ B) (hBU : B ⊆ U') (hs : s ⊆ B) (hsne : s.Nonempty) (hmaps : MapsTo Φ s t)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {K : ℝ≥0}
@@ -905,14 +909,16 @@ theorem exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal [Nonemp
     (hK : LipschitzOnWith K (fun y => matrixBilinearForm (a y)) t) :
     ∃ (lam' Lam' : ℝ) (K' : ℝ≥0), UniformlyEllipticOn s (pullbackPrincipal Φ a) lam' Lam' ∧
       LipschitzOnWith K' (fun x => matrixBilinearForm (pullbackPrincipal Φ a x)) s := by
-  -- `Φ` and `DΨ ∘ Φ` are `C¹` on `U'`, hence Lipschitz on the compact convex set `B`.
+  -- `Φ` is `C¹` on `U'`, hence Lipschitz on the compact convex set `B`, and `DΨ` is Lipschitz on
+  -- the compact image `Φ B ⊆ U`, so `DΨ ∘ Φ` is Lipschitz on `B`.
   obtain ⟨KΦ, hKΦ⟩ := (hΦ.contDiffOn.mono hBU).exists_lipschitzOnWith (by norm_num) hBc hB
-  have hT : ContDiffOn ℝ 1 (fun x => fderiv ℝ Ψ (Φ x)) U' :=
-    (hΨ.contDiffOn.fderiv_of_isOpen U.isOpen (by norm_num)).comp hΦ.contDiffOn hΦ.mapsTo
-  obtain ⟨KT, hKT⟩ := (hT.mono hBU).exists_lipschitzOnWith one_ne_zero hBc hB
+  have hΦB : Φ '' B ⊆ U := fun _ ⟨x, hx, hxy⟩ => hxy ▸ hΦ.mapsTo (hBU hx)
+  obtain ⟨KΨ, hKΨ⟩ := (hΨM.mono hΦB).exists_lipschitzOnWith_of_compact
+    (hB.image_of_continuousOn (hΦ.contDiffOn.continuousOn.mono hBU))
   obtain ⟨lam', Lam', K', hellip, hK'⟩ :=
-    exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal hΦ (hΨ.mono one_le_two) hΨΦ hΦΨ
-      (hs.trans hBU) hsne hmaps (hKΦ.mono hs) (hKT.mono hs).holderOnWith ha hK.holderOnWith
+    exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal hΦ hΨ hΨΦ hΦΨ
+      (hs.trans hBU) hsne hmaps (hKΦ.mono hs)
+      ((hKΨ.comp hKΦ (mapsTo_image Φ B)).mono hs).holderOnWith ha hK.holderOnWith
   exact ⟨lam', Lam', K', hellip, holderOnWith_one.1 hK'⟩
 
 /-- **Smoothness of the transformed principal coefficient.** Let `Φ` and `Ψ` be mutually inverse
@@ -976,33 +982,55 @@ theorem exists_forall_energyFormH1_compL_restrictL_eq
     hΨ.pos hΨ.le_abs_det hΨΦ hΦΨ (energyFormH1_restrictL_eq_setIntegral hD hu) v]
   exact integral_congr_ae (hf'.coeFn_toLp.mono fun x hx => by simp only [hx])
 
-/-- **Transforming a weak solution with an `H¹` right-hand side.** Let `Φ` be a change of variables
-from `Ω'` into an open `D ⊆ Ω`, with inverse change of variables `Ψ`, both with Jacobian
+/-- **Transforming a weak solution along a volume-preserving chart.** Let `Φ` be a change of
+variables from `Ω'` into an open `D ⊆ Ω`, with inverse change of variables `Ψ`, both with Jacobian
 determinants at least one in absolute value. If `u ∈ H¹(Ω)` is a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω` with `F ∈ H¹(Ω)`, then `u ∘ Φ` is a weak solution in `Ω'` of the
-transformed equation `-∂ᵢ(a'ⁱʲ ∂ⱼ(u ∘ Φ)) = F ∘ Φ`, whose right-hand side lies in `H¹(Ω')`. -/
-theorem energyFormH1_w1pCompL_restrictL_eq_setIntegral
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, then `u ∘ Φ` is a weak solution in `Ω'` of the
+transformed equation with right-hand side `f ∘ Φ`: the Jacobian determinants have absolute value
+one, so no density appears. -/
+theorem energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp
     {Omega D Ω' : Opens (EuclideanSpace ℝ ι)} (hD : D ≤ Omega)
     (hΦ : Wkp.IsChangeOfVariables 1 Ω' D Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 D Ω' Ψ L' 1)
     (hΨΦ : LeftInvOn Ψ Φ Ω') (hΦΨ : RightInvOn Ψ Φ D) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {F u : W1p mu Omega 2}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ}
+    {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    (v : W1p0 mu Ω' 2) :
+    energyFormH1 (pullbackPrincipal Φ a) (pullbackDrift Φ b) (pullbackDensity Φ c)
+        (hΦ.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hD u)) (v : W1p mu Ω' 2) =
+      ∫ x in Ω', f (Φ x) * W1p.value (v : W1p mu Ω' 2) x ∂mu :=
+  (energyFormH1_compL_eq_setIntegral hΦ.differentiableOn hΦ.injOn hΦ.mapsTo hΦ.norm_fderiv_le
+    hΦ.pos hΦ.le_abs_det hΨ.differentiableOn hΨ.mapsTo hΨ.norm_fderiv_le hΨ.pos hΨ.le_abs_det
+    hΨΦ hΦΨ (energyFormH1_restrictL_eq_setIntegral hD hu) v).trans
+    (setIntegral_congr_fun Ω'.isOpen.measurableSet fun x hx => by
+      rw [pullbackDensity_apply, hΦ.abs_det_fderiv_eq_one hΨ hΨΦ hΦΨ hx, one_mul])
+
+/-- **Transforming a weak solution with a `W^{m,2}` right-hand side.** Let `Φ` be a change of
+variables of order `k ≥ max 1 m` from `Ω'` into an open `D ⊆ Ω`, with inverse change of variables
+`Ψ`, both with Jacobian determinants at least one in absolute value. If `u ∈ H¹(Ω)` is a weak
+solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω` with `F ∈ W^{m,2}(Ω)`, then `u ∘ Φ` is a weak solution in `Ω'`
+of the transformed equation `-∂ᵢ(a'ⁱʲ ∂ⱼ(u ∘ Φ)) = F ∘ Φ`, whose right-hand side lies in
+`W^{m,2}(Ω')`. -/
+theorem energyFormH1_w1pCompL_restrictL_eq_setIntegral {k m : ℕ}
+    {Omega D Ω' : Opens (EuclideanSpace ℝ ι)} (hD : D ≤ Omega)
+    (hΦ : Wkp.IsChangeOfVariables k Ω' D Φ L 1) (hk : 1 ≤ k) (hmk : m ≤ k)
+    (hΨ : Wkp.IsChangeOfVariables 1 D Ω' Ψ L' 1) (hΨΦ : LeftInvOn Ψ Φ Ω')
+    (hΦΨ : RightInvOn Ψ Φ D) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {F : Wkp mu Omega 2 m}
+    {u : W1p mu Omega 2}
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-      ∫ x in Omega, W1p.value F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+      ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
     (v : W1p0 mu Ω' 2) :
     energyFormH1 (pullbackPrincipal Φ a) 0 0
-        (hΦ.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hD u)) (v : W1p mu Ω' 2) =
-      ∫ x in Ω', W1p.value (hΦ.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hD F)) x *
+        ((hΦ.mono hk).w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hD u)) (v : W1p mu Ω' 2) =
+      ∫ x in Ω', Wkp.value m (Wkp.compL (hΦ.mono hmk) (Wkp.restrictL hD m F)) x *
         W1p.value (v : W1p mu Ω' 2) x ∂mu := by
-  have h := energyFormH1_compL_eq_setIntegral hΦ.differentiableOn hΦ.injOn hΦ.mapsTo
-    hΦ.norm_fderiv_le hΦ.pos hΦ.le_abs_det hΨ.differentiableOn hΨ.mapsTo hΨ.norm_fderiv_le
-    hΨ.pos hΨ.le_abs_det hΨΦ hΦΨ (energyFormH1_restrictL_eq_setIntegral hD hu) v
+  have h := energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp hD (hΦ.mono hk) hΨ hΨΦ hΦΨ hu v
   rw [pullbackDrift_zero, pullbackDensity_zero] at h
-  -- Since `|det DΦ| = 1`, the pulled-back density of `F` is `F ∘ Φ`.
   refine h.trans (integral_congr_ae ?_)
-  filter_upwards [hΦ.value_w1pCompL_ae ENNReal.ofNat_ne_top (W1p.restrictL hD F),
-    hΦ.ae_comp (W1p.value_restrictL_ae hD F), ae_restrict_mem Ω'.isOpen.measurableSet]
-    with x h1 h2 hx
-  rw [pullbackDensity_apply, hΦ.abs_det_fderiv_eq_one hΨ hΨΦ hΦΨ hx, one_mul, h1, h2]
+  filter_upwards [Wkp.value_compL_ae (hΦ.mono hmk) (Wkp.restrictL hD m F),
+    hΦ.ae_comp (Wkp.value_restrictL_ae hD m F)] with x h1 h2
+  rw [h1, h2]
 
 omit [DecidableEq ι] in
 /-- **The `Lᵖ` norm of a pulled-back density.** For mutually inverse changes of variables of
@@ -1047,39 +1075,56 @@ theorem matrixBilinearForm_pullbackPrincipal_smul_add_const {ε : ℝ} (hε : 0 
   ext η ξ
   simp [ContinuousLinearMap.adjoint_id, mul_assoc]
 
-/-- Under the homothety `z ↦ ε z + p`, `ε > 0`, the energy form of the transformed principal
-coefficient and the transformed density of a mass coefficient `c` is `ε ^ card ι ε⁻²` times the
-energy form of the composed coefficients `a ∘ T` and `ε² (c ∘ T)`. -/
-theorem energyFormH1_pullbackPrincipal_pullbackDensity_smul_add_const {ε : ℝ} (hε : 0 < ε)
-    (p : EuclideanSpace ℝ ι) (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
-    (c : EuclideanSpace ℝ ι → ℝ) {U : Opens (EuclideanSpace ℝ ι)} (u v : W1p mu U 2) :
-    energyFormH1 (pullbackPrincipal (fun z => ε • z + p) a) 0
+/-- Under the homothety `z ↦ ε z + p`, `ε > 0`, the transformed drift is the drift at the image
+point, multiplied by `ε ^ card ι ε⁻¹`. -/
+theorem pullbackDrift_smul_add_const {ε : ℝ} (hε : 0 < ε) (p : EuclideanSpace ℝ ι)
+    (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (z : EuclideanSpace ℝ ι) :
+    pullbackDrift (fun z => ε • z + p) b z = (ε ^ Fintype.card ι * ε⁻¹) • b (ε • z + p) := by
+  have hT : (ε⁻¹ • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι)) ∘L
+      fderiv ℝ (fun z : EuclideanSpace ℝ ι => ε • z + p) z =
+      ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι) := by
+    rw [fderiv_smul_add_const, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.id_comp, smul_smul, inv_mul_cancel₀ hε.ne', one_smul]
+  rw [pullbackDrift_eq_smul_apply b hT, abs_det_fderiv_smul_add_const hε, finrank_euclideanSpace,
+    smul_apply, ContinuousLinearMap.id_apply, smul_smul]
+
+/-- Under the homothety `z ↦ ε z + p`, `ε > 0`, the energy form of the transformed coefficients
+is `ε ^ card ι ε⁻²` times the energy form of the composed coefficients `a ∘ T`, `ε (b ∘ T)` and
+`ε² (c ∘ T)`. -/
+theorem energyFormH1_pullbackPrincipal_pullbackDrift_pullbackDensity_smul_add_const {ε : ℝ}
+    (hε : 0 < ε) (p : EuclideanSpace ℝ ι) (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
+    (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (c : EuclideanSpace ℝ ι → ℝ)
+    {U : Opens (EuclideanSpace ℝ ι)} (u v : W1p mu U 2) :
+    energyFormH1 (pullbackPrincipal (fun z => ε • z + p) a) (pullbackDrift (fun z => ε • z + p) b)
         (pullbackDensity (fun z => ε • z + p) c) u v =
       (ε ^ Fintype.card ι * (ε⁻¹ * ε⁻¹)) *
-        energyFormH1 (fun z => a (ε • z + p)) 0 (fun z => ε ^ 2 * c (ε • z + p)) u v := by
+        energyFormH1 (fun z => a (ε • z + p)) (fun z => ε • b (ε • z + p))
+          (fun z => ε ^ 2 * c (ε • z + p)) u v := by
   rw [energyFormH1_def, energyFormH1_def, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
-  simp only [pullbackDensity_apply, abs_det_fderiv_smul_add_const hε]
-  simp [matrixBilinearForm_pullbackPrincipal_smul_add_const hε p a z]
+  simp only [pullbackDensity_apply, abs_det_fderiv_smul_add_const hε,
+    pullbackDrift_smul_add_const hε p b z]
+  simp [matrixBilinearForm_pullbackPrincipal_smul_add_const hε p a z, inner_smul_left]
   field_simp
 
 omit [DecidableEq ι] in
 /-- **Rescaling a supersolution.** Let `u ∈ H¹(Ω)` be a weak supersolution of
-`-div (a ∇u) + c u ≥ 0` in `Ω`, and let the homothety `T z = ε z + p`, `ε > 0`, map an open set
-`U` into `Ω`. Then `u ∘ T ∈ H¹(U)` is a weak supersolution of
-`-div ((a ∘ T) ∇v) + ε² (c ∘ T) v ≥ 0` in `U`. -/
+`-div (a ∇u) + b · ∇u + c u ≥ 0` in `Ω`, and let the homothety `T z = ε z + p`, `ε > 0`, map an
+open set `U` into `Ω`. Then `u ∘ T ∈ H¹(U)` is a weak supersolution of
+`-div ((a ∘ T) ∇v) + ε (b ∘ T) · ∇v + ε² (c ∘ T) v ≥ 0` in `U`. -/
 theorem exists_supersolution_comp_smul_add_const {Ω : Opens (EuclideanSpace ℝ ι)}
-    {u : W1p mu Ω 2} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {c : EuclideanSpace ℝ ι → ℝ}
+    {u : W1p mu Ω 2} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
     (hu : ∀ v : W1p0 mu Ω 2, (∀ᵐ x ∂mu.restrict (Ω : Set (EuclideanSpace ℝ ι)),
-      0 ≤ W1p.value (v : W1p mu Ω 2) x) → 0 ≤ energyFormH1 a 0 c u (v : W1p mu Ω 2))
+      0 ≤ W1p.value (v : W1p mu Ω 2) x) → 0 ≤ energyFormH1 a b c u (v : W1p mu Ω 2))
     {ε : ℝ} (hε : 0 < ε) (p : EuclideanSpace ℝ ι) (U : Opens (EuclideanSpace ℝ ι))
     (hUΩ : MapsTo (fun z => ε • z + p) U Ω) :
     ∃ uε : W1p mu U 2, W1p.value uε =ᵐ[mu.restrict (U : Set (EuclideanSpace ℝ ι))]
         (fun z => W1p.value u (ε • z + p)) ∧
       ∀ v : W1p0 mu U 2, (∀ᵐ z ∂mu.restrict (U : Set (EuclideanSpace ℝ ι)),
         0 ≤ W1p.value (v : W1p mu U 2) z) →
-        0 ≤ energyFormH1 (fun z => a (ε • z + p)) 0 (fun z => ε ^ 2 * c (ε • z + p)) uε
-          (v : W1p mu U 2) := by
+        0 ≤ energyFormH1 (fun z => a (ε • z + p)) (fun z => ε • b (ε • z + p))
+          (fun z => ε ^ 2 * c (ε • z + p)) uε (v : W1p mu U 2) := by
   classical
   set V : Opens (EuclideanSpace ℝ ι) := ⟨(fun y => ε⁻¹ • y + -(ε⁻¹ • p)) ⁻¹' U,
       U.isOpen.preimage (by fun_prop)⟩
@@ -1117,9 +1162,9 @@ theorem exists_supersolution_comp_smul_add_const {Ω : Opens (EuclideanSpace ℝ
         hT.pos hT.le_abs_det hS.differentiableOn hS.injOn hS.mapsTo hS.norm_fderiv_le hS.pos
         hS.le_abs_det (fun z _ => hST z) _
     have h := energyFormH1_compL hT.differentiableOn hT.injOn hT.mapsTo hT.norm_fderiv_le hT.pos
-      hT.le_abs_det himage a 0 c (W1p.restrictL hVΩ u) w
-    rw [pullbackDrift_zero, hvw,
-      energyFormH1_pullbackPrincipal_pullbackDensity_smul_add_const hε p a c] at h
+      hT.le_abs_det himage a b c (W1p.restrictL hVΩ u) w
+    rw [hvw,
+      energyFormH1_pullbackPrincipal_pullbackDrift_pullbackDensity_smul_add_const hε p a b c] at h
     have hnn := energyFormH1_restrictL_nonneg hVΩ hu ⟨w, hw0⟩ hwpos
     rw [← h] at hnn
     exact (mul_nonneg_iff_of_pos_left (by positivity)).1 hnn

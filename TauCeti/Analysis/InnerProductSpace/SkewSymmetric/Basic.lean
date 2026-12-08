@@ -24,9 +24,15 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
 
 * `TauCeti.inner_apply_self_eq_zero_of_skew`, `TauCeti.mem_orthogonal_span_singleton_of_skew`:
   for a skew-symmetric map `f`, `⟪f x, x⟫ = 0` and `f x ∈ (ℝ ∙ x)ᗮ`.
+* `TauCeti.apply_smul_of_skew`: a skew-symmetric map is homogeneous, `f (c • y) = c • f y`.
 * `TauCeti.norm_sq_apply_of_skew`: for a skew-symmetric map `f`, `‖f x‖ ^ 2 = -⟪x, f (f x)⟫`.
 * `TauCeti.inner_apply_apply_of_skew_of_sq_neg_id`, `TauCeti.norm_apply_of_skew_of_sq_neg_id`:
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
+* `TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id`: such a map sends a unit vector `x` to
+  a unit vector orthogonal to it, so `(x, f x)` is orthonormal.
+* `TauCeti.inner_apply_apply_comm_of_skew_of_rightInverse`: a right inverse `g` of a
+  skew-symmetric map `f`, such as the inverse of an invertible one, satisfies
+  `⟪g x, f y⟫ = ⟪f x, g y⟫`.
 * `TauCeti.inner_apply_apply_eq_zero_of_skew_anticommute`: anticommuting skew-symmetric maps take
   orthogonal values at every vector.
 * `TauCeti.orthonormal_apply_of_skew_anticommute`,
@@ -37,6 +43,8 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
   is an `OrthonormalBasis ι ℝ (ℝ ∙ x)ᗮ`.
 * `TauCeti.exists_ne_zero_apply_eq_zero_of_skew_of_odd_finrank`: a skew-symmetric linear map of an
   odd-dimensional space has a nonzero kernel vector.
+* `OrthonormalBasis.sum_smul_apply_eq_neg_sum_smul`: a skew-symmetric linear map `A` moves across
+  a sum over an orthonormal basis, `∑ₖ G(bₖ) • Φ(A bₖ) = -∑ₖ G(A bₖ) • Φ(bₖ)`.
 
 ## References
 
@@ -68,6 +76,12 @@ theorem inner_self_apply_eq_zero_of_skew {f : E → E}
     ⟪x, f x⟫_ℝ = 0 := by
   rw [real_inner_comm, inner_apply_self_eq_zero_of_skew hf]
 
+/-- A skew-symmetric map on a real inner product space is homogeneous: `f (c • y) = c • f y`. -/
+theorem apply_smul_of_skew {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (c : ℝ) (y : E) :
+    f (c • y) = c • f y :=
+  ext_inner_right ℝ fun z ↦ by rw [hf, real_inner_smul_left, real_inner_smul_left, hf, mul_neg]
+
 /-- For a skew-symmetric map `f` on a real inner product space, `f x` lies in `(ℝ ∙ x)ᗮ`. -/
 theorem mem_orthogonal_span_singleton_of_skew {f : E → E}
     (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (x : E) :
@@ -92,6 +106,26 @@ theorem norm_apply_of_skew_of_sq_neg_id {f : E → E}
     ‖f x‖ = ‖x‖ := by
   rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
     inner_apply_apply_of_skew_of_sq_neg_id hf hsq]
+
+/-- A skew-symmetric map satisfying `f (f y) = -y` sends a unit vector `x` to a unit vector
+orthogonal to it, so `(x, f x)` is orthonormal. -/
+theorem orthonormal_self_apply_of_skew_of_sq_neg_id {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) {x : E} (hx : ‖x‖ = 1) :
+    Orthonormal ℝ ![x, f x] := by
+  have hfx : ‖f x‖ = 1 := (norm_apply_of_skew_of_sq_neg_id hf hsq x).trans hx
+  rw [orthonormal_iff_ite]
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hx, hfx, inner_self_apply_eq_zero_of_skew hf, inner_apply_self_eq_zero_of_skew hf]
+
+/-- A right inverse `g` of a skew-symmetric map `f` is `f`-symmetric: `f (g y) = y` for all `y`
+gives `⟪g x, f y⟫ = -⟪x, y⟫ = ⟪f x, g y⟫`. -/
+theorem inner_apply_apply_comm_of_skew_of_rightInverse {f g : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hfg : ∀ x, f (g x) = x) (x y : E) :
+    ⟪g x, f y⟫_ℝ = ⟪f x, g y⟫_ℝ := by
+  have h := hf (g x) y
+  rw [hfg] at h
+  rw [hf x (g y), hfg, h, neg_neg]
 
 /-- A skew-symmetric linear map of a real inner product space of odd finite dimension has a
 nonzero kernel vector. -/
@@ -197,3 +231,32 @@ theorem orthonormalBasisOrthogonalOfSkewFamily_repr_apply {ι : Type*} [Fintype 
     coe_orthonormalBasisOrthogonalOfSkewFamily_apply]
 
 end TauCeti
+
+namespace OrthonormalBasis
+
+variable {E W : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [AddCommGroup W] [Module ℝ W]
+  {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+
+/-- **Moving a skew-symmetric map across a sum over an orthonormal basis.** For a skew-symmetric
+linear map `A`, an orthonormal basis `(bₖ)` and linear maps `G` and `Φ`,
+`∑ₖ G(bₖ) • Φ(A bₖ) = -∑ₖ G(A bₖ) • Φ(bₖ)`. -/
+theorem sum_smul_apply_eq_neg_sum_smul {A : E →ₗ[ℝ] E}
+    (hA : ∀ u w, ⟪A u, w⟫_ℝ = -⟪u, A w⟫_ℝ) (G : E →ₗ[ℝ] ℝ) (Φ : E →ₗ[ℝ] W) :
+    ∑ k, G (b k) • Φ (A (b k)) = -∑ k, G (A (b k)) • Φ (b k) := by
+  have hrow (j : ι) : ∑ k, ⟪b j, A (b k)⟫_ℝ • b k = -A (b j) := by
+    conv_rhs => rw [← b.sum_repr' (A (b j))]
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [real_inner_comm, hA, neg_smul]
+  calc ∑ k, G (b k) • Φ (A (b k))
+      = ∑ k, ∑ j, (⟪b j, A (b k)⟫_ℝ * G (b k)) • Φ (b j) := by
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        conv_lhs => rw [← b.sum_repr' (A (b k))]
+        simp [map_sum, map_smul, Finset.smul_sum, smul_smul, mul_comm]
+    _ = ∑ j, G (∑ k, ⟪b j, A (b k)⟫_ℝ • b k) • Φ (b j) := by
+        rw [Finset.sum_comm]
+        simp [map_sum, map_smul, Finset.sum_smul]
+    _ = -∑ k, G (A (b k)) • Φ (b k) := by
+        simp [hrow, ← Finset.sum_neg_distrib]
+
+end OrthonormalBasis

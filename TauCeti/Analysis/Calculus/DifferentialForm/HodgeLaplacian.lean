@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Calculus.DifferentialForm.Codifferential
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -26,7 +27,9 @@ the direction `eᵢ`. This file computes the exterior derivative `extDeriv`, the
   multiplication `TauCeti.wedgeCovector u`;
 * `δω = -∑ᵢ ι_{eᵢ} ∂ᵢω` (`Orientation.codifferential_eq_neg_sum_curryLeft`), where the interior
   product `ι_u α` is `α.curryLeft u`. Although the codifferential is built from the Hodge star of
-  the orientation, it is a first-order operator in contractions alone;
+  the orientation, it is a first-order operator in contractions alone. In particular it obeys the
+  Leibniz rule `δ(c ω) = c δω - ι_{∇c} ω` for a scalar function `c`
+  (`Orientation.codifferential_function_smul`);
 * `δ d ω + d δ ω = -Δω` for forms of class `C²`
   (`Orientation.codifferential_extDeriv_add_extDeriv_codifferential_eq_neg_laplacian`), where
   `Δ = ∑ᵢ ∂ᵢ²` is Mathlib's Laplacian of maps from an inner product space, acting on the form as a
@@ -41,10 +44,22 @@ anticommutation relation `ι_{eⱼ} (eⁱ ∧ α) + eⁱ ∧ ι_{eⱼ} α = ⟪e
 and exterior multiplication `TauCeti.wedgeCovector` (`TauCeti.curryLeftFlipL_wedgeCovector_add`),
 together with the symmetry of second derivatives.
 
+**Closed forms.** For a form closed near `x`, `δ d ω` vanishes at `x`, so `d δ ω = -Δω`
+(`Orientation.extDeriv_codifferential_eq_neg_laplacian_of_extDeriv_eq_zero`). In the middle degree
+of an even-dimensional space the Hodge dual of a closed form is coclosed,
+`δ⋆ω = ±⋆dω = 0` (`Orientation.codifferential_formHodgeStar_eq_zero`), so `δω = δ(ω + ⋆ω)` and
+the Laplacian of a closed form is determined by its self-dual combination: if `ω + ⋆ω = Φ` near
+`x`, then `Δω = -d δ Φ` at `x`
+(`Orientation.laplacian_eq_neg_extDeriv_codifferential_of_add_formHodgeStar_eq`). For a curvature
+two-form in dimension four whose self-dual part is prescribed by an equation, such as the curvature
+equation of Seiberg–Witten theory, this computes the Laplacian of the whole curvature from the
+right side of the equation.
+
 These are the flat, chart-level frame formulas for the undeformed operators. They have the same
 shape as the coordinate operators `∑ᵢ εᵢ ∂ᵢ`, `-∑ᵢ ιᵢ ∂ᵢ` and `-∑ᵢ ∂ᵢ²` of the Witten complex in
-`TauCeti.euclideanWittenLaplacian_apply`, which act on coefficient families rather than on forms;
-the identification of the two is not proved here.
+`TauCeti.euclideanWittenLaplacian_apply`, which act on coefficient families rather than on forms.
+The two are identified, for the Witten operators and so at `t = 0` for these, in
+`TauCeti.Analysis.Calculus.WittenLaplacian.Coordinates`.
 
 ## References
 
@@ -58,7 +73,7 @@ public section
 noncomputable section
 
 open Module exteriorPower Laplacian
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι]
@@ -108,6 +123,23 @@ theorem codifferential_eq_neg_sum_curryLeft (b : OrthonormalBasis ι ℝ V)
     LinearEquiv.coe_toContinuousLinearEquiv',
     o.neg_one_pow_smul_formHodgeStar_wedgeCovector_formHodgeStar _ hkl hlk,
     ContinuousAlternatingMap.curryLeftFlipL_apply_apply, Finset.sum_neg_distrib]
+
+/-- **The Leibniz rule for the codifferential**: `δ(c ω) = c δω - ι_{∇c} ω` at a point where the
+function `c` and the form `ω` are differentiable. -/
+theorem codifferential_function_smul (hkl : k + 1 + l = finrank ℝ V) {c : V → ℝ}
+    {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} {x : V} (hc : DifferentiableAt ℝ c x)
+    (hω : DifferentiableAt ℝ ω x) :
+    o.codifferential hkl (fun y ↦ c y • ω y) x =
+      c x • o.codifferential hkl ω x - (ω x).curryLeft (gradient c x) := by
+  set b := stdOrthonormalBasis ℝ V
+  rw [o.codifferential_eq_neg_sum_curryLeft b, o.codifferential_eq_neg_sum_curryLeft b,
+    fderiv_fun_smul hc hω, ← b.sum_repr' (gradient c x), map_sum, smul_neg, Finset.smul_sum,
+    ← Finset.sum_neg_distrib, ← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [real_inner_comm, inner_gradient_left]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+    ← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, map_add, map_smul]
+  abel
 
 /-! ### The Hodge Laplacian -/
 
@@ -190,6 +222,40 @@ theorem extDeriv_codifferential_eq_neg_laplacian_of_eq_finrank (hkl : k + 1 + 0 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_congr rfl fun j _ ↦ wedgeCovector_curryLeftFlipL_of_eq_finrank (b j) (b i) hkl _]
   simp [orthonormal_iff_ite.mp b.orthonormal]
+
+/-- **The Laplacian of a closed form**: if a `(k + 1)`-form `ω` of class `C²` at `x`, in an
+intermediate degree `0 < k + 1 < n`, is closed near `x`, then `d δ ω = -Δω` at `x`. -/
+theorem extDeriv_codifferential_eq_neg_laplacian_of_extDeriv_eq_zero {l' : ℕ}
+    (hkl : k + 1 + l = finrank ℝ V) (hkl' : k + 1 + 1 + l' = finrank ℝ V)
+    {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} (hω : ContDiffAt ℝ 2 ω x)
+    (hdω : ∀ᶠ y in 𝓝 x, extDeriv ω y = 0) :
+    extDeriv (o.codifferential hkl ω) x = -Δ ω x := by
+  have h := o.codifferential_extDeriv_add_extDeriv_codifferential_eq_neg_laplacian hkl hkl' hω
+  have hdω' : extDeriv ω =ᶠ[𝓝 x] 0 := hdω.mono fun y hy ↦ by rw [hy, Pi.zero_apply]
+  rwa [hdω'.codifferential_eq o hkl', codifferential_zero, Pi.zero_apply, zero_add] at h
+
+/-- **The Laplacian of a closed middle-degree form is determined by its self-dual part.** On a space
+of dimension `2 (k + 1)`, let the `(k + 1)`-form `ω` be of class `C²` at `x` and closed near `x`,
+and let `ω + ⋆ω = Φ` near `x`. Then `Δω = -d δ Φ` at `x`: `d δ ω = -Δω` since `ω` is closed, and
+`δ⋆ω = ±⋆dω = 0`, so `δω = δΦ` near `x`. In dimension four this computes the Laplacian of a closed
+two-form, such as the curvature of a connection, from an equation prescribing its self-dual part. -/
+theorem laplacian_eq_neg_extDeriv_codifferential_of_add_formHodgeStar_eq
+    (hkk : k + 1 + (k + 1) = finrank ℝ V) (hkk' : k + 1 + 1 + k = finrank ℝ V)
+    {ω Φ : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} (hω : ContDiffAt ℝ 2 ω x)
+    (hdω : ∀ᶠ y in 𝓝 x, extDeriv ω y = 0)
+    (hΦ : ∀ᶠ y in 𝓝 x, ω y + o.formHodgeStar hkk (ω y) = Φ y) :
+    Δ ω x = -extDeriv (o.codifferential hkk Φ) x := by
+  -- Near `x`, `δΦ = δω + δ⋆ω = δω`.
+  have hδ : o.codifferential hkk Φ =ᶠ[𝓝 x] o.codifferential hkk ω := by
+    filter_upwards [hΦ.eventually_nhds, hω.eventually (by simp), hdω] with y hΦy hωy hdωy
+    have hω₁ : DifferentiableAt ℝ ω y := hωy.differentiableAt (by norm_num)
+    have hΦy' : (ω + fun z ↦ o.formHodgeStar hkk (ω z)) =ᶠ[𝓝 y] Φ :=
+      hΦy.mono fun z hz ↦ by rw [Pi.add_apply, hz]
+    rw [← hΦy'.codifferential_eq o hkk,
+      o.codifferential_add hkk hω₁ (o.differentiableAt_formHodgeStar_comp hkk hω₁),
+      o.codifferential_formHodgeStar_eq_zero hkk hkk hdωy, add_zero]
+  rw [hδ.extDeriv_eq,
+    o.extDeriv_codifferential_eq_neg_laplacian_of_extDeriv_eq_zero hkk hkk' hω hdω, neg_neg]
 
 end HodgeLaplacian
 

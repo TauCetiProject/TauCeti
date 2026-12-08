@@ -198,6 +198,11 @@ theorem eval_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) (x : Fin n → �
     (smulPos c hc A).eval x = c * A.eval x := by
   rw [← pairing_self, pairing_smulPos, pairing_self]
 
+/-- Scaling a form of rank `n` by `c > 0` multiplies its determinant by `cⁿ`. -/
+theorem det_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) :
+    (smulPos c hc A).val.det = c ^ n * A.val.det := by
+  rw [coe_smulPos, det_smul, Fintype.card_fin]
+
 @[simp]
 theorem smulPos_one (A : PosDefForm n) : smulPos 1 one_pos A = A :=
   Subtype.ext <| one_smul ℝ A.val
@@ -256,6 +261,11 @@ theorem similar_equivalence : Equivalence (Similar (n := n)) :=
 /-- A form is *integral* when its entries are integers. -/
 def IsIntegralForm (A : PosDefForm n) : Prop :=
   ∃ M : Matrix (Fin n) (Fin n) ℤ, M.map ((↑) : ℤ → ℝ) = A.val
+
+/-- An integral form is the real cast of an integer matrix. -/
+theorem isIntegralForm_iff_exists_matrix {A : PosDefForm n} :
+    A.IsIntegralForm ↔ ∃ M : Matrix (Fin n) (Fin n) ℤ, M.map (Int.cast : ℤ → ℝ) = A.val :=
+  Iff.rfl
 
 /-- A form is *primitive* when it is integral and its entries have gcd `1`. In rank zero the gcd
 of the empty family of entries is `0`, so no form of rank zero is primitive. -/

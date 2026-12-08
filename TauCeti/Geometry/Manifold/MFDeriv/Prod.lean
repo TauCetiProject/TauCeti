@@ -32,6 +32,8 @@ fields on a product manifold.
   take the corresponding component of a tangent vector.
 * `TauCeti.mvfderiv_comp_fst_apply` and `TauCeti.mvfderiv_comp_snd_apply`: the same for
   vector-valued functions, applied to a tangent vector.
+* `TauCeti.mvfderiv_apply_eq_of_eventually_forall_eq`: the same for a function that agrees with a
+  function of the first factor only for second coordinates near a point.
 * `TauCeti.mvfderiv_comp_fst_add_comp_snd_apply`: the derivative of a separated sum
   `f ∘ Prod.fst + g ∘ Prod.snd` sends `(u, w)` to `df(u) + dg(w)`.
 * `TauCeti.mvfderiv_comp_fst_add_comp_snd_eq_zero_iff` and
@@ -47,8 +49,9 @@ fields on a product manifold.
   the derivative of a continuous linear map applied to a vector-valued function of one factor.
 * `TauCeti.mvfderiv_comp_fst_mul_comp_snd_apply`: the product rule for a function of the first
   factor times a function of the second factor.
-* `TauCeti.mvfderiv_comp_snd_apply_eq_smul_deriv`: for a scalar second factor, the same in terms of
-  the one-variable derivative `deriv`.
+* `TauCeti.mvfderiv_comp_fst_apply_eq_smul_deriv` and
+  `TauCeti.mvfderiv_comp_snd_apply_eq_smul_deriv`: for a scalar first, respectively second, factor,
+  the derivative of a function of that factor in terms of the one-variable derivative `deriv`.
 * `TauCeti.mvfderiv_curry_left`, `TauCeti.mvfderiv_curry_right`: the derivative of a slice with
   fixed second, respectively first, coordinate.
 * `TauCeti.mvfderiv_diag_eq_add`: the derivative of `x ↦ S(x, x)` is the sum of the two
@@ -69,15 +72,26 @@ fields on a product manifold.
 * `TauCeti.mfderivWithin_extChartAt_symm_prod_apply`: the derivative of the inverse of a product
   chart acts on each component through the derivative of the inverse chart of that factor;
   `TauCeti.mfderiv_extChartAt_symm_prod_apply` is the same for `mfderiv` without boundary.
+* `TauCeti.mfderiv_extChartAt_symm_prod_modelSpace_apply`: when the second factor is a model
+  space, the derivative of the inverse product chart is the identity on that factor.
 * `MDifferentiableAt.hasLeftInverse_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map splits exactly when the differential of its slice splits.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map is injective exactly when the differential of its slice is.
 * `TauCeti.mfderiv_swap`: the derivative of the exchange of factors exchanges the components.
+* `MDifferentiableAt.mfderiv_prodMk_apply`: the derivative of a pair of maps `x ↦ (f x, g x)`
+  sends `v` to `(df v, dg v)`.
+* `TauCeti.hasMFDerivAt_diag` and `TauCeti.mfderiv_diag_apply`: the derivative of the diagonal
+  map `x ↦ (x, x)` sends `v` to `(v, v)`.
 * `MDifferentiableAt.curry_left` and `MDifferentiableAt.curry_right`: a curried function
   differentiable jointly is differentiable in each variable separately.
 * `MDifferentiableAt.mfderiv_uncurry_apply_zero_mk`: the differential of an uncurried family on
   a vertical vector `(0, v)` is the differential of the member of the family on `v`.
+* `MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq`: the differential of a map restricting
+  to `g` on a slice `M × {y}` is the differential of `g` on horizontal vectors `(u, 0)`.
+* `MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply`: the differential of a family
+  inverse at each parameter to another undoes the differential of that family, keeping the
+  parameter direction.
 
 * `MDifferentiableAt.mfderiv_fst_apply` and `MDifferentiableAt.mfderiv_snd_apply`: the
   differential of a coordinate of a map into a product.
@@ -179,6 +193,32 @@ theorem mfderiv_swap (p : M × N) :
   -- The sides differ only in the target tangent-space index, `(p.2, p.1)` or `Prod.swap p`.
   rfl
 
+/-- The diagonal map `x ↦ (x, x)` has as derivative the pair of the identity tangent maps. No
+smoothness of `M` is needed. -/
+theorem hasMFDerivAt_diag (x : M) :
+    HasMFDerivAt I (I.prod I) (fun x : M ↦ (x, x)) x
+      ((ContinuousLinearMap.id 𝕜 (TangentSpace I x)).prod
+        (ContinuousLinearMap.id 𝕜 (TangentSpace I x))) :=
+  (hasMFDerivAt_id x).prodMk (hasMFDerivAt_id x)
+
+/-- The derivative of a pair of maps `x ↦ (f x, g x)` into a product manifold acts componentwise:
+it sends a tangent vector `v` to `(df v, dg v)`. -/
+theorem _root_.MDifferentiableAt.mfderiv_prodMk_apply {f : M → N} {g : M → M''} {x : M}
+    (hf : MDifferentiableAt I J f x) (hg : MDifferentiableAt I I'' g x) (v : TangentSpace I x) :
+    mfderiv I (J.prod I'') (fun x ↦ (f x, g x)) x v =
+      (mfderiv I J f x v, mfderiv I I'' g x v) := by
+  rw [mfderiv_prodMk hf hg]
+  -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of the product is the product of the
+  -- tangent spaces by definition, so the pair is a tangent vector at `(f x, g x)`.
+  exact ContinuousLinearMap.prod_apply _ _ v
+
+/-- The derivative of the diagonal map `x ↦ (x, x)` sends a tangent vector `v` to `(v, v)`. -/
+theorem mfderiv_diag_apply (x : M) (v : TangentSpace I x) :
+    mfderiv I (I.prod I) (fun x : M ↦ (x, x)) x v = (v, v) := by
+  have h := (mdifferentiableAt_id (I := I) (x := x)).mfderiv_prodMk_apply mdifferentiableAt_id v
+  rw [mfderiv_id, ContinuousLinearMap.id_apply] at h
+  exact h
+
 /-- The derivative of a vector-valued function of the first factor, read on a product. -/
 theorem mvfderiv_comp_fst_apply (g : M → F) (p : M × N) (v : TangentSpace (I.prod J) p) :
     mvfderiv (I.prod J) (g ∘ Prod.fst) p v = mvfderiv I g p.1 v.1 := by
@@ -186,6 +226,17 @@ theorem mvfderiv_comp_fst_apply (g : M → F) (p : M × N) (v : TangentSpace (I.
   -- The identifications `NormedSpace.fromTangentSpace` at `(g ∘ Prod.fst) p` and at `g p.1` agree,
   -- as these points are equal by definition.
   rfl
+
+open Topology in
+/-- **The derivative of a function of the first factor near a slice.** If, for second coordinates
+near `p.2`, a function `G` on a product agrees with `g` of the first coordinate, then its derivative
+at `p` is the derivative of `g` at `p.1` applied to the first component. -/
+theorem mvfderiv_apply_eq_of_eventually_forall_eq {G : M × N → F} {g : M → F} {p : M × N}
+    (hG : ∀ᶠ y in 𝓝 p.2, ∀ x, G (x, y) = g x) (v : TangentSpace (I.prod J) p) :
+    mvfderiv (I.prod J) G p v = mvfderiv I g p.1 v.1 := by
+  have hev : G =ᶠ[𝓝 p] g ∘ Prod.fst :=
+    ((continuous_snd.tendsto p).eventually hG).mono fun z hz ↦ hz z.1
+  rw [hev.mvfderiv_eq, mvfderiv_comp_fst_apply]
 
 /-- The derivative of a vector-valued function of the second factor, read on a product. -/
 theorem mvfderiv_comp_snd_apply (g : N → F) (p : M × N) (v : TangentSpace (I.prod J) p) :
@@ -277,6 +328,15 @@ theorem mvfderiv_comp_fst_mul_comp_snd_apply {g : M → 𝕜} {h : N → 𝕜} {
     mvfderiv_comp_fst_apply, mvfderiv_comp_snd_apply, Function.comp_apply] at hv
   -- The product `(g ∘ Prod.fst) * (h ∘ Prod.snd)` is the function `(x, y) ↦ g x * h y`.
   exact hv.trans (by ring)
+
+/-- The derivative of a vector-valued function of a scalar first factor, read on a product: the
+scalar component `v.1` of a tangent vector is sent to `v.1 • g'(p.1)`. -/
+theorem mvfderiv_comp_fst_apply_eq_smul_deriv (g : 𝕜 → F) (p : 𝕜 × M)
+    (v : TangentSpace (𝓘(𝕜).prod I) p) :
+    mvfderiv (𝓘(𝕜).prod I) (g ∘ Prod.fst) p v = v.1 • deriv g p.1 := by
+  rw [mvfderiv_comp_fst_apply, mvfderiv_eq_fderiv]
+  -- `NormedSpace.fromTangentSpace` is the identity of `𝕜`.
+  exact fderiv_eq_smul_deriv (f := g) (x := p.1) (v.1 : 𝕜)
 
 /-- The derivative of a vector-valued function of a scalar second factor, read on a product: the
 scalar component `v.2` of a tangent vector is sent to `v.2 • g'(p.2)`. -/
@@ -513,6 +573,22 @@ theorem mfderiv_extChartAt_symm_prod_apply [IsManifold I 1 M] [IsManifold J 1 N]
     mfderivWithin_extChartAt_symm_prod_apply hz, I.range_eq_univ, J.range_eq_univ,
     mfderivWithin_univ, mfderivWithin_univ]
 
+/-- **The derivative of the inverse of a product chart with a model-space factor.** On the
+target of the preferred chart of `M × E'` at `(x, w)`, the derivative of its inverse is that of the
+inverse chart of `M` at `x` on the first component and the identity on the second. -/
+theorem mfderiv_extChartAt_symm_prod_modelSpace_apply [IsManifold I 1 M] [I.Boundaryless]
+    (x : M) (w : E') {z : E × E'} (hz : z.1 ∈ (extChartAt I x).target) (v : E × E') :
+    mfderiv 𝓘(𝕜, E × E') (I.prod 𝓘(𝕜, E')) (extChartAt (I.prod 𝓘(𝕜, E')) (x, w)).symm z v =
+      (mfderiv 𝓘(𝕜, E) I (extChartAt I x).symm z.1 v.1, v.2) := by
+  have hz' : z ∈ (extChartAt (I.prod 𝓘(𝕜, E')) (x, w)).target := by
+    rw [extChartAt_prod_modelSpace_target]
+    exact ⟨hz, mem_univ _⟩
+  rw [mfderiv_extChartAt_symm_prod_apply hz', extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
+  -- The second factor is the identity of `TangentSpace 𝓘(𝕜, E') z.2`, which is `E'` only up to
+  -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
+  rfl
+
 end ExtChartAt
 
 end TauCeti
@@ -614,6 +690,42 @@ theorem MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
     mfderiv (I.prod I') J (Function.uncurry f) (x, y) (0, v) = mfderiv I' J (f x) y v :=
   -- The product rule, whose first summand vanishes at the zero vector.
   (mfderiv_prod_eq_add_apply hf).trans ((congrArg (· + _) (map_zero _)).trans (zero_add _))
+
+open Topology in
+/-- Along the slice `M × {y}`, a map `τ : M × M' → N` agreeing near `x` with `g : M → N` there has
+differential `dg` on horizontal vectors: `dτ_(x,y) (u, 0) = dg_x u`. -/
+theorem MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq {τ : M × M' → N} {g : M → N}
+    (hτ : MDifferentiableAt (I.prod I') J τ (x, y)) (hcore : (fun x' ↦ τ (x', y)) =ᶠ[𝓝 x] g)
+    (u : TangentSpace I x) :
+    mfderiv (I.prod I') J τ (x, y) (u, 0) = mfderiv I J g x u := by
+  -- The chain rule along the slice inclusion `x' ↦ (x', y)`, whose differential is `inl`.
+  have hz : HasMFDerivAt I (I.prod I') (fun x' ↦ (x', y)) x (ContinuousLinearMap.inl 𝕜 E E') :=
+    (hasMFDerivAt_id x).prodMk (hasMFDerivAt_const y x)
+  rw [((hτ.hasMFDerivAt.comp x hz).congr_of_eventuallyEq_abuse hcore.symm).mfderiv]
+  -- `(dτ ∘L inl) u` is `dτ (u, 0)` by definition; `comp_apply` cannot rewrite here, as the tangent
+  -- space `TangentSpace I x` is only definitionally the model space `E` that `inl` acts on.
+  rfl
+
+/-- The differentials of two families inverse to each other at each parameter: if
+`ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
+`(x, φ x y)` undoes that of `(x, y) ↦ φ x y` at `(x, y)`, keeping the parameter direction `μ`. -/
+theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ ψ : M → M' → M'}
+    {w : M'} (hψ : MDifferentiableAt (I.prod I') I' (Function.uncurry ψ) (x, w))
+    (hφ : MDifferentiableAt (I.prod I') I' (Function.uncurry φ) (x, y))
+    (hψφ : ∀ x y, ψ x (φ x y) = y) (hw : φ x y = w) (μ : TangentSpace I x)
+    (v : TangentSpace I' y) :
+    mfderiv (I.prod I') I' (Function.uncurry ψ) (x, w)
+      (μ, mfderiv (I.prod I') I' (Function.uncurry φ) (x, y) (μ, v)) = v := by
+  subst hw
+  -- `uncurry ψ ∘ (x, y) ↦ (x, φ x y)` is the second projection; compare their derivatives.
+  have hG : HasMFDerivAt (I.prod I') (I.prod I') (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
+      ((ContinuousLinearMap.fst 𝕜 (TangentSpace I x) (TangentSpace I' y)).prod
+        (mfderiv (I.prod I') I' (Function.uncurry φ) (x, y))) :=
+    (hasMFDerivAt_fst _).prodMk hφ.hasMFDerivAt
+  have hc := hψ.hasMFDerivAt.comp (x, y) hG
+  rw [show Function.uncurry ψ ∘ (fun p : M × M' ↦ (p.1, φ p.1 p.2)) = Prod.snd from
+    funext fun p ↦ hψφ p.1 p.2] at hc
+  exact congrArg (· (μ, v)) (hc.mfderiv.symm.trans (hasMFDerivAt_snd _).mfderiv)
 
 end Curry
 

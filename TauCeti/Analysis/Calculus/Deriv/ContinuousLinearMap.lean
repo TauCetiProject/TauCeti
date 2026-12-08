@@ -9,15 +9,23 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Constancy of a linear image of a curve
+# Linear images of curves
 
 A curve whose derivative on a closed interval is killed by a continuous linear map has constant
-image under that map on that interval.
+image under that map on that interval. The derivative of the image of a curve under a continuous
+linear equivalence is the image of its derivative, with no differentiability hypothesis. The
+`HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
 
 ## Main results
 
 * `ContinuousLinearMap.apply_eq_apply_left_of_hasDerivWithinAt`: the image under a continuous
   linear map of such a curve agrees with its value at the left endpoint.
+* `ContinuousLinearEquiv.comp_deriv`: `deriv (L ∘ f) x = L (deriv f x)` for a continuous linear
+  equivalence `L`, whether or not `f` is differentiable at `x`.
+* `ContinuousLinearMap.comp_hasDerivAt`: the `HasDerivAt` chain rule for a continuous linear map
+  applied to a curve, valid for seminormed groups.
+* `HasDerivWithinAt.clm_apply_derivWithin_eq`: derivatives within a set agree after applying a
+  continuous linear map into a Hausdorff space.
 -/
 
 public section
@@ -39,3 +47,36 @@ theorem ContinuousLinearMap.apply_eq_apply_left_of_hasDerivWithinAt (L : E →L[
       (fun t ht => (hβ t (Ico_subset_Icc_self ht)).derivWithin
         ((uniqueDiffOn_Icc hab).uniqueDiffWithinAt (Ico_subset_Icc_self ht))) t ht
   · rw [le_antisymm (ht.2.trans hab) ht.1]
+
+/-- The derivative of the image of a curve under a continuous linear equivalence `L` is `L` applied
+to its derivative, whether or not the curve is differentiable. -/
+theorem ContinuousLinearEquiv.comp_deriv {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    (L : G ≃L[𝕜] G') (f : 𝕜 → G) (x : 𝕜) : deriv (L ∘ f) x = L (deriv f x) := by
+  rw [← fderiv_apply_one_eq_deriv, ← fderiv_apply_one_eq_deriv, L.comp_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
+spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
+theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
+    HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
+  have h : HasFDerivAt (φ ∘ g) (φ ∘L ContinuousLinearMap.toSpanSingleton 𝕜 c) t :=
+    .of_isLittleOTVS <| by
+      simpa [Function.comp_def] using φ.isBigOTVS_comp.trans_isLittleOTVS hg.isLittleOTVS
+  simpa [Function.comp_def] using h.hasDerivAt
+
+/-- The source `G` need not be Hausdorff, so its derivatives may not be unique. Their images
+under `L` in the Hausdorff target `G'` agree if `s` has unique directions at `x`. -/
+theorem HasDerivWithinAt.clm_apply_derivWithin_eq {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    {f : 𝕜 → G} {y : G} {s : Set 𝕜} {x : 𝕜} (h : HasDerivWithinAt f y s x)
+    (L : G →L[𝕜] G') (hs : UniqueDiffWithinAt 𝕜 s x) : L (_root_.derivWithin f s x) = L y := by
+  have hchosen : HasDerivWithinAt (L ∘ f) (L (_root_.derivWithin f s x)) s x :=
+    (L.comp_hasFDerivWithinAt
+      h.hasFDerivWithinAt.differentiableWithinAt.hasFDerivWithinAt).hasDerivWithinAt
+  have hgiven : HasDerivWithinAt (L ∘ f) (L y) s x := by
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one]
+      using (L.comp_hasFDerivWithinAt h.hasFDerivWithinAt).hasDerivWithinAt
+  exact hs.eq_deriv s hchosen hgiven

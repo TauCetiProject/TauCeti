@@ -136,7 +136,7 @@ theorem coe_sylvesterEquivOne_apply (hg : g.Monic) (n : ℕ)
     (w : degreeLT R g.natDegree × degreeLT R n) :
     ((sylvesterEquivOne hg n w : degreeLT R (g.natDegree + n)) : R[X])
       = g * (w.2 : R[X]) + (w.1 : R[X]) := by
-  rw [← LinearEquiv.coe_coe, coe_sylvesterEquivOne, sylvesterMap_apply_coe, one_mul]
+  rw [← LinearEquiv.coe_toLinearMap, coe_sylvesterEquivOne, sylvesterMap_apply_coe, one_mul]
 
 /-- The first coordinate of the inverse of `sylvesterEquivOne` is `· %ₘ g`. -/
 @[simp]
@@ -177,7 +177,7 @@ theorem sylvesterBlock_eq (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
 theorem coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).1 : R[X]) = p * (u : R[X]) %ₘ g := by
-  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_coe, coe_sylvesterEquivOne_symm_fst,
+  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_toLinearMap, coe_sylvesterEquivOne_symm_fst,
     sylvesterMap_apply_coe, hg.modByMonic_mul_add]
 
 /-- The second coordinate of `B (u, v)` is `v + (p * u) /ₘ g`. -/
@@ -185,7 +185,7 @@ theorem coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree
 theorem coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).2 : R[X]) = (v : R[X]) + p * (u : R[X]) /ₘ g := by
-  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_coe, coe_sylvesterEquivOne_symm_snd,
+  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_toLinearMap, coe_sylvesterEquivOne_symm_snd,
     sylvesterMap_apply_coe, hg.divByMonic_mul_add]
 
 open Matrix in
@@ -277,7 +277,7 @@ theorem norm_mk_eq_det_mulModByMonic (hg : g.Monic) (p : R[X]) :
   congr 1
   refine LinearMap.ext fun a ↦ ?_
   obtain ⟨q, rfl⟩ := (degreeLTEquiv hg).surjective a
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   simp only [degreeLTEquiv_apply, mulModByMonic_apply_coe, Algebra.coe_lmul_eq_mul,
     LinearMap.mul_apply']
   rw [← modByMonicHom_mk hg, mk_leftInverse hg, map_mul]

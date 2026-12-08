@@ -12,8 +12,8 @@ import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -28,7 +28,10 @@ space of diameter `D` the bound `d(x, y)^α ≤ D^(α - β) d(x, y)^β` gives th
 improved: on `ℝ`, with `0 < α` and `β = 0`, the functions `sin (ε x)` have `C^{0,0}` norm `3`,
 while their `C^{0,α}` norm tends to `1` as `ε → 0`. The global supremum bound is what makes the
 inclusion hold on unbounded spaces: on `ℝ`, the unbounded function `x` is Lipschitz but not
-`β`-Hölder for any `β < 1`.
+`β`-Hölder for any `β < 1`, and on every nontrivial real normed space, at every order and for
+`0 < α ≤ 1`, some `Cᵏ` function has `α`-Hölder `k`-th derivative that is `β`-Hölder for no
+`β < α`
+(`TauCeti.exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff`).
 
 The same holds for the spaces of higher order. On an open set `Ω` of a normed space, the norm of
 `C^{k,α}(Ω)` bounds the supremum of the `k`-th derivative field, so `C^{k,α}(Ω) → C^{k,β}(Ω)` is
@@ -37,12 +40,14 @@ bounded of diameter `D`. Likewise for the bounded `C^{k,α}` maps on the whole s
 include into the space of one order less: for `α ≤ 1` the `k`-th derivative of a bounded
 `C^{k+1,α}` map is bounded with bounded derivative, hence `α`-Hölder.
 
-For `β < α`, compact `X` and a proper codomain `Y` the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a
-compact operator. A bounded set of `C^{0,α}(X, Y)` is uniformly bounded and equicontinuous. Since
-`Y` is proper, uniform boundedness puts the values at each point in a compact ball of `Y`, which is
-the pointwise relative compactness needed by the Arzelà–Ascoli theorem, so the set is totally
-bounded for the supremum norm. For an infinite-dimensional codomain both this and the compactness
-of the inclusion fail. The interpolation inequality
+For `β < α`, totally bounded `X` and a proper codomain `Y` the inclusion
+`C^{0,α}(X) → C^{0,β}(X)` is a compact operator; this covers compact `X`, and also bounded open
+sets of a finite-dimensional space, which are not compact. A bounded set of `C^{0,α}(X, Y)` is
+uniformly bounded and uniformly equicontinuous, with the common modulus `t ↦ C t^α`. Since `Y` is
+proper, uniform boundedness puts the values in a compact ball of `Y`, and the Arzelà–Ascoli
+theorem on a totally bounded space (`TauCeti.totallyBounded_of_uniformEquicontinuous`) shows that
+the set is totally bounded for the supremum norm. For an infinite-dimensional codomain both this
+and the compactness of the inclusion fail. The interpolation inequality
 
 `[f]_β ≤ [f]_α^(β/α) (2 ‖f‖_∞)^(1 - β/α)`
 
@@ -68,8 +73,12 @@ the identity of an infinite-dimensional Banach space is never compact.
   `C^{j,α}` map for every `j ≤ k`.
 * `TauCeti.HolderSpace.nnHolderNorm_le_interpolate`: the interpolation inequality for the Hölder
   seminorms.
-* `TauCeti.HolderSpace.isCompactOperator_inclusionL`: the inclusion is compact for `β < α` on a
-  compact space with proper codomain.
+* `TauCeti.HolderSpace.norm_inclusionL_le_interpolate`: the resulting bound for the `C^{0,β}` norm,
+  and `TauCeti.HolderSpace.tendsto_inclusionL_of_tendsto_toBoundedContinuousFunction`: a sequence
+  bounded in `C^{0,α}` and converging uniformly converges in `C^{0,β}` for `β < α`.
+* `TauCeti.HolderSpace.isCompactOperator_inclusionL_of_totallyBounded`: the inclusion is compact
+  for `β < α` on a totally bounded space with proper codomain, and
+  `TauCeti.HolderSpace.isCompactOperator_inclusionL` on a compact space.
 
 ## References
 
@@ -207,12 +216,13 @@ theorem nnHolderNorm_le_interpolate (hβα : β ≤ α) (hα : α ≠ 0) (f : Ho
   rw [hexp] at h
   exact h.nnholderNorm_le
 
-/-- The interpolation bound in the form used for compactness: if `‖f‖_[C^α] ≤ 2`, then the
-`C^{0,β}` norm of `f` is at most `s + 2^θ (2 s)^(1 - θ)` with `s = ‖f‖_∞` and `θ = β / α`. -/
-private theorem norm_inclusionL_le_of_norm_le_two (hβα : β ≤ α) (hα : α ≠ 0)
-    {f : HolderSpace α X Y} (hf : ‖f‖ ≤ 2) :
+/-- **The interpolation bound for the exponent inclusion.** For `β ≤ α` with `α ≠ 0`, the
+`C^{0,β}` norm of a bounded `α`-Hölder function `f` is at most `s + ‖f‖^θ (2 s)^(1 - θ)`, with
+`s = ‖f‖_∞` its supremum norm, `‖f‖` its `C^{0,α}` norm and `θ = β / α`. So for `β < α`, on a
+bounded set of `C^{0,α}(X)` the `C^{0,β}` norm is small whenever the supremum norm is. -/
+theorem norm_inclusionL_le_interpolate (hβα : β ≤ α) (hα : α ≠ 0) (f : HolderSpace α X Y) :
     ‖inclusionL hβα f‖ ≤ ‖f.toBoundedContinuousFunction‖ +
-      (2 : ℝ) ^ ((β / α : ℝ≥0) : ℝ) *
+      ‖f‖ ^ ((β / α : ℝ≥0) : ℝ) *
         (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) := by
   have h := nnHolderNorm_le_interpolate hβα hα f
   have hR : (nnHolderNorm β (f : X → Y) : ℝ) ≤
@@ -220,10 +230,9 @@ private theorem norm_inclusionL_le_of_norm_le_two (hβα : β ≤ α) (hα : α 
         (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) := by
     have := NNReal.coe_le_coe.2 h
     simpa only [NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_ofNat, coe_nnNorm] using this
-  have hA : (nnHolderNorm α (f : X → Y) : ℝ) ^ ((β / α : ℝ≥0) : ℝ) ≤
-      (2 : ℝ) ^ ((β / α : ℝ≥0) : ℝ) :=
+  have hA : (nnHolderNorm α (f : X → Y) : ℝ) ^ ((β / α : ℝ≥0) : ℝ) ≤ ‖f‖ ^ ((β / α : ℝ≥0) : ℝ) :=
     Real.rpow_le_rpow (NNReal.coe_nonneg _)
-      ((by simpa using f.nnHolderNorm_le : (nnHolderNorm α (f : X → Y) : ℝ) ≤ ‖f‖).trans hf)
+      (by simpa using f.nnHolderNorm_le : (nnHolderNorm α (f : X → Y) : ℝ) ≤ ‖f‖)
       (NNReal.coe_nonneg _)
   rw [norm_def, toBoundedContinuousFunction_inclusionL]
   have hB : 0 ≤ (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) :=
@@ -231,9 +240,41 @@ private theorem norm_inclusionL_le_of_norm_le_two (hβα : β ≤ α) (hα : α 
   rw [coe_toBoundedContinuousFunction]
   nlinarith [mul_le_mul_of_nonneg_right hA hB]
 
-/-- **Compactness of the Hölder inclusion.** On a compact space, with values in a proper space,
-the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
-theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : β < α) :
+/-- The interpolation bound in the form used for compactness: if `‖f‖_[C^α] ≤ 2`, then the
+`C^{0,β}` norm of `f` is at most `s + 2^θ (2 s)^(1 - θ)` with `s = ‖f‖_∞` and `θ = β / α`. -/
+private theorem norm_inclusionL_le_of_norm_le_two (hβα : β ≤ α) (hα : α ≠ 0)
+    {f : HolderSpace α X Y} (hf : ‖f‖ ≤ 2) :
+    ‖inclusionL hβα f‖ ≤ ‖f.toBoundedContinuousFunction‖ +
+      (2 : ℝ) ^ ((β / α : ℝ≥0) : ℝ) *
+        (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) :=
+  (norm_inclusionL_le_interpolate hβα hα f).trans (by gcongr)
+
+/-- On a totally bounded space, with values in a proper space and for `α ≠ 0`, the closed unit
+ball of `C^{0,α}(X, Y)` is totally bounded for the supremum norm: by Arzelà–Ascoli, since its
+elements are bounded by `1` and share the modulus of continuity `t ↦ t ^ α`. -/
+private theorem totallyBounded_image_closedBall_one [ProperSpace Y]
+    (hX : TotallyBounded (univ : Set X)) (hα : α ≠ 0) :
+    TotallyBounded (toBoundedContinuousFunction '' closedBall (0 : HolderSpace α X Y) 1) := by
+  refine totallyBounded_of_uniformEquicontinuous hX
+    (isCompact_closedBall (0 : Y) 1).totallyBounded ?_ ?_
+  · rintro _ ⟨f, hf, rfl⟩ x
+    exact mem_closedBall_zero_iff.2 (by
+      simpa using (f.norm_apply_le x).trans (mem_closedBall_zero_iff.1 hf))
+  · refine Metric.uniformEquicontinuous_of_continuity_modulus (fun t ↦ t ^ (α : ℝ)) ?_ _ ?_
+    · simpa [Real.zero_rpow (NNReal.coe_ne_zero.2 hα)] using
+        (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr (NNReal.coe_nonneg α))).tendsto
+    · rintro x y ⟨_, f, hf, rfl⟩
+      have h := f.holderWith_nnnorm.dist_le x y
+      have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
+      calc dist (f.toBoundedContinuousFunction x) (f.toBoundedContinuousFunction y)
+          ≤ ‖f‖ * dist x y ^ (α : ℝ) := by simpa using h
+        _ ≤ 1 * dist x y ^ (α : ℝ) := by gcongr
+        _ = dist x y ^ (α : ℝ) := one_mul _
+
+/-- **Compactness of the Hölder inclusion.** On a totally bounded space, with values in a proper
+space, the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
+theorem isCompactOperator_inclusionL_of_totallyBounded [ProperSpace Y]
+    (hX : TotallyBounded (univ : Set X)) (hβα : β < α) :
     IsCompactOperator (inclusionL (X := X) (Y := Y) hβα.le) := by
   have hα : α ≠ 0 := (pos_of_gt hβα).ne'
   have hθ : (0 : ℝ) < ((1 - β / α : ℝ≥0) : ℝ) := by
@@ -244,23 +285,7 @@ theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : �
     one_pos).2 ?_
   set B : Set (HolderSpace α X Y) := closedBall 0 1
   set A : Set (X →ᵇ Y) := toBoundedContinuousFunction '' B
-  -- The closed unit ball is totally bounded in the supremum norm by Arzelà–Ascoli.
-  have hA : TotallyBounded A := by
-    refine (BoundedContinuousFunction.arzela_ascoli (closedBall (0 : Y) 1)
-      (isCompact_closedBall _ _) A ?_ ?_).totallyBounded.subset subset_closure
-    · rintro _ x ⟨f, hf, rfl⟩
-      exact mem_closedBall_zero_iff.2 (by
-        simpa using (f.norm_apply_le x).trans (mem_closedBall_zero_iff.1 hf))
-    · refine Metric.equicontinuous_of_continuity_modulus (fun t ↦ t ^ (α : ℝ)) ?_ _ ?_
-      · simpa [Real.zero_rpow (NNReal.coe_ne_zero.2 hα)] using
-          (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr (NNReal.coe_nonneg α))).tendsto
-      · rintro x y ⟨_, f, hf, rfl⟩
-        have h := f.holderWith_nnnorm.dist_le x y
-        have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
-        calc dist (f.toBoundedContinuousFunction x) (f.toBoundedContinuousFunction y)
-            ≤ ‖f‖ * dist x y ^ (α : ℝ) := by simpa using h
-          _ ≤ 1 * dist x y ^ (α : ℝ) := by gcongr
-          _ = dist x y ^ (α : ℝ) := one_mul _
+  have hA : TotallyBounded A := totallyBounded_image_closedBall_one hX hα
   -- The interpolation bound tends to zero with the supremum norm.
   set Φ : ℝ → ℝ := fun s ↦ s + (2 : ℝ) ^ ((β / α : ℝ≥0) : ℝ) * (2 * s) ^ ((1 - β / α : ℝ≥0) : ℝ)
   have hΦ : ContinuousAt Φ 0 := by
@@ -291,6 +316,44 @@ theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : �
   rw [hΦ0, Real.dist_eq, sub_zero] at hlt
   rw [mem_ball, dist_eq_norm, ContinuousLinearMap.coe_coe, ← map_sub]
   exact (norm_inclusionL_le_of_norm_le_two hβα.le hα hfg).trans_lt ((le_abs_self _).trans_lt hlt)
+
+/-- **Compactness of the Hölder inclusion on a compact space.** On a compact space, with values in
+a proper space, the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
+theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : β < α) :
+    IsCompactOperator (inclusionL (X := X) (Y := Y) hβα.le) :=
+  isCompactOperator_inclusionL_of_totallyBounded isCompact_univ.totallyBounded hβα
+
+/-- **Uniform convergence on bounded sets of `C^{0,α}` is convergence in `C^{0,β}`.** For
+`β < α`, if the functions `f i` are eventually bounded in `C^{0,α}(X)` and converge uniformly to
+`g`, then they converge to `g` in `C^{0,β}(X)`. -/
+theorem tendsto_inclusionL_of_tendsto_toBoundedContinuousFunction (hβα : β < α) {ι : Type*}
+    {l : Filter ι} {f : ι → HolderSpace α X Y} {g : HolderSpace α X Y} {K : ℝ}
+    (hK : ∀ᶠ i in l, ‖f i‖ ≤ K)
+    (hfg : Tendsto (fun i ↦ (f i).toBoundedContinuousFunction) l
+      (𝓝 g.toBoundedContinuousFunction)) :
+    Tendsto (fun i ↦ inclusionL hβα.le (f i)) l (𝓝 (inclusionL hβα.le g)) := by
+  have hα : α ≠ 0 := (pos_of_gt hβα).ne'
+  have hθ : (0 : ℝ) < ((1 - β / α : ℝ≥0) : ℝ) := by
+    rw [NNReal.coe_pos, tsub_pos_iff_lt, div_lt_one (pos_of_gt hβα)]
+    exact hβα
+  -- The interpolation bound for `f i - g`, whose `C^{0,α}` norm is at most `K + ‖g‖`.
+  set Φ : ℝ → ℝ := fun s ↦
+    s + (K + ‖g‖) ^ ((β / α : ℝ≥0) : ℝ) * (2 * s) ^ ((1 - β / α : ℝ≥0) : ℝ)
+  have hΦ : Tendsto Φ (𝓝 0) (𝓝 0) := by
+    have hc : ContinuousAt Φ 0 := continuousAt_id.add (continuousAt_const.mul
+      ((Real.continuousAt_rpow_const _ _ (Or.inr hθ.le)).comp
+        (continuousAt_const.mul continuousAt_id)))
+    simpa [Φ, Real.zero_rpow hθ.ne'] using hc.tendsto
+  have hs : Tendsto (fun i ↦ ‖(f i - g).toBoundedContinuousFunction‖) l (𝓝 0) := by
+    simpa [toBoundedContinuousFunction_sub] using tendsto_iff_norm_sub_tendsto_zero.1 hfg
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ (hΦ.comp hs)
+  filter_upwards [hK] with i hi
+  rw [← map_sub]
+  refine (norm_inclusionL_le_interpolate hβα.le hα _).trans ?_
+  dsimp only [Function.comp_apply, Φ]
+  gcongr
+  exact (norm_sub_le _ _).trans (by linarith)
 
 end HolderSpace
 

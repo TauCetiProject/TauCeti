@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -65,6 +67,9 @@ rewrites the right-hand side as a difference of actions of the two loops, in fiv
   `C²` cylinder the energy is `A_H(γ_a) - A_H(γ_b)` for the action
   `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt` of arbitrary loops
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`).
+  For an `s`-dependent perturbation `K = G_z dt` the energy is
+  `A_{G(a, ·)}(γ_a) - A_{G(b, ·)}(γ_b)` minus the integral of the curvature `∂_s G` along `u`
+  (`IsNondegenerate.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq`).
 * For a form vanishing on tori (`TauCeti.VanishesOnTori`, the area half of symplectic
   atoroidality) and a smooth map `u` whose loop `γ_b` is joined to a reference loop `γ₀` by a
   smooth cylinder, the energy is `𝒜_H(γ_a) - 𝒜_H(γ_b)` for the action
@@ -73,6 +78,24 @@ rewrites the right-hand side as a difference of actions of the two loops, in fiv
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_referenceAction_sub`).
   Choosing one reference loop in each free homotopy class, this is the energy identity on the
   whole free loop space, not only on contractible loops.
+
+**Seamed strips.** The Floer theory of a symplectomorphism `f` replaces loops by `f`-seamed
+paths, `γ 1 = f (γ 0)`, and Floer cylinders by strips through them, `u (s, 1) = f (u (s, 0))`.
+The energy identity over `[a, b] × [0, 1]` needs no periodicity, so it applies to these strips
+as it stands. For a form vanishing on `f`-seamed tori (`TauCeti.VanishesOnSeamedTori`) and a strip
+whose path `γ_b` is joined to a reference path `γ₀` by a smooth `f`-seamed cylinder, the energy is
+`𝒜_H(γ_a) - 𝒜_H(γ_b)` for the action of seamed paths relative to `γ₀`
+(`TauCeti.SmoothTwoForm.seamedReferenceAction`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub`);
+for an `s`-dependent family `G_z` the integral of `∂_s G` along `u` is subtracted
+(`IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub_sub_integral`). The
+action relative to a reference loop is the case `f = id`. As for loops, the action relative to
+`γ₀` decreases along seamed Floer strips
+(`TauCeti.SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction`), monotone
+homotopies preserve this filtration
+(`SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_of_monotone`), and
+a seamed continuation strip from `H₀` to `H₁` shifts it by at most `∫₀¹ h` when `H₀ - H₁ ≤ h`
+(`IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_add_of_continuationHomotopy`).
 
 For a solution of the Floer equation and almost complex structures tamed by `ω`, the energy
 density is nonnegative
@@ -120,18 +143,26 @@ compactness and counting of continuation cylinders are not treated here.
 
 **The whole cylinder.** All of the above concern a rectangle `[a, b] × [0, 1]`. Letting
 `a → -∞` and `b → ∞` gives the identity for a solution asymptotic to loops `x₀` at `s = -∞` and
-`x₁` at `s = ∞`. For a perturbation `K = K_s ds + K_t dt` with `K_s(s, 1) = K_s(s, 0)`, equal to
-`H₀(t) dt` for `s ≤ -c` and `H₁(t) dt` for `s ≥ c`, bounded for `t ∈ [0, 1]`, and a `C¹` map `u`,
-`1`-periodic in `t`, whose energy, area and curvature densities are integrable over the strip
-`ℝ × [0, 1]`,
+`x₁` at `s = ∞`. Take a perturbation `K = K_s ds + K_t dt` equal to `H₀(t) dt` for `s ≤ -c` and
+`H₁(t) dt` for `s ≥ c`, bounded for `t ∈ [0, 1]`, and a `C¹` map `u` along whose two edges the
+`ds` components agree, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`, as for a loop of loops with
+`K_s(s, 1) = K_s(s, 0)` or for a strip through `f`-seamed paths with `K_s(s, 1) ∘ f = K_s(s, 0)`.
+On a rectangle reaching the two cylindrical ends the boundary terms are those of `H₀` and `H₁`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`). So if the area
+and curvature densities of `u` are integrable over the strip `ℝ × [0, 1]`, a nonnegative energy
+density, as for a solution of the Floer equation, is integrable there too, its integrals over the
+rectangles being bounded
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod`). For `u` whose
+energy, area and curvature densities are integrable over the strip,
 
 `∫ E = ∫ u^*ω + ∫₀¹ H₁(t, x₁(t)) dt - ∫₀¹ H₀(t, x₀(t)) dt - ∫ R_K(u)`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_univ_prod`), as soon as the
 loops `u(a i, ·)` and `u(b i, ·)` converge pointwise to `x₀` and `x₁` along some `a i → -∞` and
 `b i → ∞`, for instance along sequences. For a Floer cylinder, `K = H_t dt`, the curvature term
-vanishes (`IsNondegenerate.integral_floerEnergyDensity_cylindrical_univ_prod`), and
-nonnegativity of the energy gives `∫₀¹ H(t, x₀(t)) dt ≤ ∫ u^*ω + ∫₀¹ H(t, x₁(t)) dt`
+vanishes and no condition relates `u(s, 1)` to `u(s, 0)`
+(`IsNondegenerate.integral_floerEnergyDensity_cylindrical_univ_prod`), and nonnegativity of the
+energy gives `∫₀¹ H(t, x₀(t)) dt ≤ ∫ u^*ω + ∫₀¹ H(t, x₁(t)) dt`
 (`IsNondegenerate.intervalIntegral_le_integral_add_intervalIntegral_of_cylindrical`): the capped
 action increases from the negative to the positive asymptotic orbit, with the cap glued along
 the whole cylinder.
@@ -147,6 +178,10 @@ the whole cylinder.
   map over `[a, b] × [0, 1]` for a perturbation `K = G_z dt`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`: the energy of a
   map over `[a, b] × [0, 1]` for a cylindrical perturbation.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`: the energy of a
+  map over a rectangle reaching the cylindrical ends of the perturbation.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod`: a nonnegative
+  energy density is integrable over the whole cylinder once the area and curvature densities are.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_univ_prod`: the energy of a
   map over the whole cylinder, with the Hamiltonian terms at its asymptotic loops.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cylinderAction_sub`: the energy
@@ -163,12 +198,26 @@ the whole cylinder.
   of a cylinder is the increase of the capped action, with the disc transported along it.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cappedLoopAction_sub_add`: the
   energy of a cylinder with reference discs at both ends.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`: for
-  an exact form, the energy of a cylinder is the drop of the action of its loops.
+* `IsNondegenerate.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`: for
+  an exact form, the energy of a cylinder is the drop of the action of its loops, corrected by the
+  curvature for an `s`-dependent perturbation.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_contractibleLoopAction`: the
   contractible action decreases along Floer cylinders.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cappedLoopAction_le_cappedLoopAction`: the capped action
   increases along Floer cylinders.
+* `IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub_sub_integral`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub`:
+  for a form vanishing on `f`-seamed tori, the energy of a strip through `f`-seamed paths is the
+  drop of the action relative to a reference path, corrected by the curvature for an
+  `s`-dependent perturbation.
+* `SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_sub_integral`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction`,
+  `SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_of_monotone`: the
+  action relative to a reference path along seamed Floer strips, and its monotone case.
+* `IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_add_of_linearHomotopy`,
+  `IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_add_of_continuationHomotopy`:
+  the action shift along seamed strips of a linear homotopy and of the continuation homotopy.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_referenceAction_sub`: for a
   form vanishing on tori, the energy of a cylinder is the drop of the action relative to a
   reference loop.
@@ -193,6 +242,10 @@ the whole cylinder.
   orbits.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §3.2 and Corollaries 3.24 and 3.25.
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. 120 (1989),
+  575–611, on the action and energy of strips through paths seamed by a symplectomorphism.
+* Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
+  I*, J. Symplectic Geom. 3 (2005), 221–311, §3.1.
 -/
 
 public noncomputable section
@@ -222,6 +275,15 @@ theorem contMDiff_uncurry_linearHomotopy {n : ℕ∞} {H₀ H₁ : ℝ → M →
     (hβ.comp contDiff_fst).contMDiff.comp contMDiff_fst
   exact ((contMDiff_uncurry_comp_snd hH₀).add (hs.smul ((contMDiff_uncurry_comp_snd hH₁).sub
     (contMDiff_uncurry_comp_snd hH₀)))).congr fun p ↦ linearHomotopy_def β p.1 p.2
+
+/-- The continuation homotopy `H₀ + β(s) (H₁ - H₀)` of two `Cⁿ` time-dependent Hamiltonians on a
+manifold is a `Cⁿ` family of Hamiltonians. -/
+theorem contMDiff_uncurry_continuationHomotopy {n : ℕ∞} {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry H₁)) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry (continuationHomotopy H₀ H₁)) := by
+  rw [continuationHomotopy_eq_linearHomotopy]
+  exact contMDiff_uncurry_linearHomotopy smoothTransition.contDiff hH₀ hH₁
 
 /-- The reparametrization `(s, t) ↦ K_{(β(s), t)}` of a `Cⁿ` family of Hamiltonians on a manifold by
 a `Cⁿ` function `β` is a `Cⁿ` family of Hamiltonians. -/
@@ -299,6 +361,7 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   [IsManifold I (⊤ : ℕ∞) M]
 
 variable {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ} {G : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M}
+  {f : M → M}
 
 /-! ### The energy identity for perturbations without `ds` component -/
 
@@ -572,6 +635,28 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction
       (hfloer z hz)
   linarith
 
+/-- **The energy of a continuation cylinder for an exact form.** Let `ω = dα` be a nondegenerate
+exact two-form on a finite-dimensional manifold, `G_z`, `z = (s, t)`, a `C¹` family of
+Hamiltonians, and `u` a `C²` map, `1`-periodic in its second coordinate. With the action
+`A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt` of an arbitrary loop, the Floer energy of `u` over
+`[a, b] × [0, 1]` for the perturbation `K = G_z dt` is
+`A_{G(a, ·)}(γ_a) - A_{G(b, ·)}(γ_b)` minus the integral of the curvature `∂_s G` along `u`, for the
+loops `γ_a = u(a, ·)` and `γ_b = u(b, ·)`. No cap of the loops is needed. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) {α : SmoothForm I M ℝ 1} (hα : mextDeriv α.val = ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {a b : ℝ} (hab : a ≤ b) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) G u z =
+      (-pathIntegral α.val (fun t ↦ u (a, t)) 0 1 - ∫ t in 0..1, G (a, t) (u (a, t))) -
+        (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, G (b, t) (u (b, t))) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal := by
+  -- The two horizontal sides of the rectangle are the same curve, by periodicity.
+  have hside : (fun s ↦ u (s, 1)) = fun s ↦ u (s, 0) :=
+    funext fun s ↦ by simpa using hper (s, 0)
+  rw [hω.integral_floerEnergyDensity_zero_left hG (hu.of_le one_le_two) hab, ← hα,
+    rectangleIntegral_mextDeriv (α.isSmoothForm.of_le (by simp)) hu, hside, sub_self, sub_zero]
+  ring
+
 /-- **The energy of a Floer cylinder for an exact form.** Let `ω = dα` be a nondegenerate exact
 two-form on a finite-dimensional manifold, `H` a `C¹` time-dependent Hamiltonian, and `u` a `C²`
 map, `1`-periodic in its second coordinate. With the action `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt`
@@ -585,12 +670,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
       (-pathIntegral α.val (fun t ↦ u (a, t)) 0 1 - ∫ t in 0..1, H t (u (a, t))) -
         (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, H t (u (b, t))) := by
-  -- The two horizontal sides of the rectangle are the same curve, by periodicity.
-  have hside : (fun s ↦ u (s, 1)) = fun s ↦ u (s, 0) :=
-    funext fun s ↦ by simpa using hper (s, 0)
-  rw [hω.integral_floerEnergyDensity_cylindrical hH (hu.of_le one_le_two) hab, ← hα,
-    rectangleIntegral_mextDeriv (α.isSmoothForm.of_le (by simp)) hu, hside, sub_self, sub_zero]
-  ring
+  rw [hω.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq hα
+    (Floer.contMDiff_uncurry_comp_snd hH) hu hper hab]
+  simp [fderiv_cylindrical_apply_stdComplexLineReal]
 
 /-- **The contractible action decreases along Floer cylinders.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_contractibleLoopAction_sub`,
@@ -614,46 +696,232 @@ theorem IsNondegenerate.contractibleLoopAction_le_contractibleLoopAction
       (hfloer z hz)
   linarith
 
+/-! ### The action of seamed paths relative to a reference path -/
+
+/-- **The energy of a seamed Floer strip for an `s`-dependent perturbation.** Let `ω` be a
+nondegenerate two-form vanishing on `f`-seamed tori on a finite-dimensional manifold, `G_z`,
+`z = (s, t)`, a `C¹` family of Hamiltonians, and `u` a smooth map through `f`-seamed paths,
+`u (s, 1) = f (u (s, 0))`. If the path `γ_b = u(b, ·)` is joined to the reference path `γ₀` by a
+smooth `f`-seamed cylinder, the Floer energy of `u` over `[a, b] × [0, 1]` for the perturbation
+`K = G_z dt` is `𝒜_{G(a, ·)}(γ_a) - 𝒜_{G(b, ·)}(γ_b)` minus the integral of the curvature `∂_s G`
+along `u`, where `γ_a = u(a, ·)` and `𝒜` is the action
+`TauCeti.SmoothTwoForm.seamedReferenceAction` relative to `γ₀`. The path `γ_a` is joined to `γ₀`
+by gluing `u` to the seamed cylinder from `γ_b`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub_sub_integral
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hseam : ∀ s, u (s, 1) = f (u (s, 0)))
+    {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) G u z =
+      ω.seamedReferenceAction f (fun t ↦ G (a, t)) γ₀ (fun t ↦ u (a, t)) -
+        ω.seamedReferenceAction f (fun t ↦ G (b, t)) γ₀ (fun t ↦ u (b, t)) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal := by
+  -- Rescale `[a, b]` to `[0, 1]` and glue the result to `v`: a seamed cylinder from `γ_a` to `γ₀`.
+  have hw := (isSmoothSeamedCylinder_comp_prodMap_affine hu hseam a b).trans hv
+    fun t ↦ by simp [hv.apply_zero]
+  rw [hω.integral_floerEnergyDensity_eq_cylinderAction_sub_sub_integral hG (hu.of_le (by simp))
+    hab (hv.contMDiff.of_le (by simp)) hv.apply_zero, seamedReferenceAction_eq hωf hw,
+    seamedReferenceAction_eq hωf hv]
+
+/-- **The energy of a seamed Floer strip is the drop of the action relative to a reference
+path.** Let `ω` be a nondegenerate two-form vanishing on `f`-seamed tori on a finite-dimensional
+manifold, `H` a `C¹` time-dependent Hamiltonian, and `u` a smooth map through `f`-seamed paths,
+`u (s, 1) = f (u (s, 0))`. If the path `γ_b = u(b, ·)` is joined to the reference path `γ₀` by a
+smooth `f`-seamed cylinder, the Floer energy of `u` over `[a, b] × [0, 1]` for the cylindrical
+perturbation `K = H_t dt` is `𝒜_H(γ_a) - 𝒜_H(γ_b)`, where `γ_a = u(a, ·)` and `𝒜_H` is the action
+`TauCeti.SmoothTwoForm.seamedReferenceAction` relative to `γ₀`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hseam : ∀ s, u (s, 1) = f (u (s, 0)))
+    {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
+      ω.seamedReferenceAction f H γ₀ (fun t ↦ u (a, t)) -
+        ω.seamedReferenceAction f H γ₀ (fun t ↦ u (b, t)) := by
+  rw [hω.integral_floerEnergyDensity_eq_seamedReferenceAction_sub_sub_integral hωf
+    (Floer.contMDiff_uncurry_comp_snd hH) hu hseam hab hv]
+  simp [fderiv_cylindrical_apply_stdComplexLineReal]
+
+/-- **The action estimate along a seamed Floer strip for an `s`-dependent perturbation.** Under
+the hypotheses of
+`IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub_sub_integral`, if `u`
+solves the Floer equation `∂_s u + J (∂_t u - X_{G_z}(u)) = 0` on `[a, b] × [0, 1]` for almost
+complex structures `J z` on `T_{u z} M` tamed by `ω`, then the action of the path at `s = b` for
+`G(b, ·)` relative to `γ₀` is at most that of the path at `s = a` for `G(a, ·)` minus the integral
+of `∂_s G` along `u`. -/
+theorem IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_sub_integral
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hseam : ∀ s, u (s, 1) = f (u (s, 0)))
+    {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (G z) (u z)) = 0) :
+    ω.seamedReferenceAction f (fun t ↦ G (b, t)) γ₀ (fun t ↦ u (b, t)) ≤
+      ω.seamedReferenceAction f (fun t ↦ G (a, t)) γ₀ (fun t ↦ u (a, t)) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal := by
+  have h := hω.integral_floerEnergyDensity_eq_seamedReferenceAction_sub_sub_integral hωf hG hu
+    hseam hab hv
+  have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
+    fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)
+  linarith
+
+/-- **The action relative to a reference path decreases along seamed Floer strips.** Under the
+hypotheses of
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub`,
+if `u` solves the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `[a, b] × [0, 1]` for
+almost complex structures `J z` on `T_{u z} M` tamed by `ω`, then the action of the path at
+`s = b` relative to `γ₀` is at most that of the path at `s = a`. -/
+theorem IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hseam : ∀ s, u (s, 1) = f (u (s, 0)))
+    {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0) :
+    ω.seamedReferenceAction f H γ₀ (fun t ↦ u (b, t)) ≤
+      ω.seamedReferenceAction f H γ₀ (fun t ↦ u (a, t)) := by
+  have h := hω.seamedReferenceAction_le_seamedReferenceAction_sub_integral hωf
+    (Floer.contMDiff_uncurry_comp_snd hH) hu hseam hab hv J hJ hfloer
+  simpa [fderiv_cylindrical_apply_stdComplexLineReal] using h
+
+/-- **Monotone homotopies preserve the action filtration of seamed paths.** Under the hypotheses of
+`SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_sub_integral`, if
+every `s ↦ G_{(s, t)}(x)` is monotone, then the action of the path at `s = b` for `G(b, ·)`
+relative to `γ₀` is at most that of the path at `s = a` for `G(a, ·)`. -/
+theorem IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_of_monotone
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G))
+    (hmono : ∀ t x, Monotone fun s ↦ G (s, t) x)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hseam : ∀ s, u (s, 1) = f (u (s, 0)))
+    {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (G z) (u z)) = 0) :
+    ω.seamedReferenceAction f (fun t ↦ G (b, t)) γ₀ (fun t ↦ u (b, t)) ≤
+      ω.seamedReferenceAction f (fun t ↦ G (a, t)) γ₀ (fun t ↦ u (a, t)) := by
+  have h := hω.seamedReferenceAction_le_seamedReferenceAction_sub_integral hωf hG hu hseam hab
+    hv J hJ hfloer
+  have hc := Floer.neg_setIntegral_fderiv_le_setIntegral (a := a) (b := b) hG
+    (hu.of_le (by simp)) integrableOn_zero fun z _ ↦
+      neg_nonpos.mpr (hmono z.2 (u z)).deriv_nonneg
+  simp only [integral_zero] at hc
+  linarith
+
+/-- **The action shift of a linear homotopy along a seamed Floer strip.** Let `ω` be a
+nondegenerate two-form vanishing on `f`-seamed tori on a finite-dimensional manifold, `H₀` and
+`H₁` `C¹` time-dependent Hamiltonians, `β` a monotone `C¹` profile and
+`G = H₀ + β(s) (H₁ - H₀)` the linear homotopy. Let `u` be a smooth map through `f`-seamed paths
+whose path at `s = b` is joined to the reference path `γ₀` by a smooth `f`-seamed cylinder,
+solving the Floer equation `∂_s u + J (∂_t u - X_{G_z}(u)) = 0` on `[a, b] × [0, 1]` for almost
+complex structures tamed by `ω`. If `H₀ - H₁ ≤ B` along `u` for a function `B` integrable on
+`[0, 1]`, then the action of the path at `s = b` for `G(b, ·)` relative to `γ₀` is at most that of
+the path at `s = a` for `G(a, ·)` plus `(β(b) - β(a)) ∫₀¹ B`. -/
+theorem IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_add_of_linearHomotopy
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val) {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    (hβm : Monotone β) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u)
+    (hseam : ∀ s, u (s, 1) = f (u (s, 0))) {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M}
+    {v : ℝ × ℝ → M} (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (Floer.linearHomotopy β H₀ H₁ z) (u z)) = 0)
+    {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
+    ω.seamedReferenceAction f (fun t ↦ Floer.linearHomotopy β H₀ H₁ (b, t)) γ₀
+        (fun t ↦ u (b, t)) ≤
+      ω.seamedReferenceAction f (fun t ↦ Floer.linearHomotopy β H₀ H₁ (a, t)) γ₀
+          (fun t ↦ u (a, t)) +
+        (β b - β a) * ∫ t in Icc 0 1, B t := by
+  have h := hω.seamedReferenceAction_le_seamedReferenceAction_sub_integral hωf
+    (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁) hu hseam hab hv J hJ hfloer
+  linarith [Floer.neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous hab hB hHB]
+
+/-- **The action shift of a seamed continuation strip.** Let `ω` be a nondegenerate two-form
+vanishing on `f`-seamed tori on a finite-dimensional manifold, and `H₀` and `H₁` `C¹`
+time-dependent Hamiltonians with `H₀ - H₁ ≤ h` on `[0, 1]`, uniformly on the manifold, for a
+function `h` integrable on `[0, 1]`. Let `u` be a smooth map through `f`-seamed paths whose path at
+`s = b` is joined to the reference path `γ₀` by a smooth `f`-seamed cylinder, solving the Floer
+equation `∂_s u + J (∂_t u - X_{G_z}(u)) = 0` on `[a, b] × [0, 1]`, with `a ≤ 0` and `1 ≤ b`, for
+the continuation homotopy `G` from `H₀` to `H₁` and almost complex structures tamed by `ω`. Then
+`𝒜_{H₁}(u(b, ·)) ≤ 𝒜_{H₀}(u(a, ·)) + ∫₀¹ h` for the actions relative to `γ₀`. When `H₀ ≤ H₁`,
+taking `h = 0` shows that seamed continuation strips preserve the action filtration. -/
+theorem
+    IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction_add_of_continuationHomotopy
+    (hω : ω.IsNondegenerate) (hωf : VanishesOnSeamedTori f ω.val) {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hseam : ∀ s, u (s, 1) = f (u (s, 0)))
+    {a b : ℝ} (ha : a ≤ 0) (hb : 1 ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsSmoothSeamedCylinder I f (fun t ↦ u (b, t)) γ₀ v)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (Floer.continuationHomotopy H₀ H₁ z) (u z)) = 0)
+    {h : ℝ → ℝ} (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₀ t x - H₁ t x ≤ h t)
+    (hhi : IntegrableOn h (Icc 0 1)) :
+    ω.seamedReferenceAction f H₁ γ₀ (fun t ↦ u (b, t)) ≤
+      ω.seamedReferenceAction f H₀ γ₀ (fun t ↦ u (a, t)) + ∫ t in Icc 0 1, h t := by
+  rw [Floer.continuationHomotopy_eq_linearHomotopy] at hfloer
+  have h := hω.seamedReferenceAction_le_seamedReferenceAction_add_of_linearHomotopy hωf hH₀ hH₁
+    (smoothTransition.contDiff (n := 1)) smoothTransition.monotone hu hseam
+    (ha.trans (zero_le_one.trans hb)) hv J hJ hfloer hhi fun z hz ↦ hh z.2 hz.2 (u z)
+  simpa [← Floer.continuationHomotopy_eq_linearHomotopy,
+    Floer.continuationHomotopy_eq_left_of_nonpos ha,
+    Floer.continuationHomotopy_eq_right_of_one_le hb,
+    smoothTransition.zero_of_nonpos ha, smoothTransition.one_of_one_le hb] using h
+
 /-! ### The action relative to a reference loop -/
 
 /-- **The energy of a Floer cylinder is the drop of the action relative to a reference loop.**
 Let `ω` be a nondegenerate two-form vanishing on tori on a finite-dimensional manifold, `H` a
-`C¹` time-dependent Hamiltonian, and `u` a smooth map, `1`-periodic in its second coordinate.
-If the loop `γ_b = u(b, ·)` is joined to the reference loop `γ₀` by a smooth cylinder, the Floer
-energy of `u` over `[a, b] × [0, 1]` for the cylindrical perturbation `K = H_t dt` is
-`𝒜_H(γ_a) - 𝒜_H(γ_b)`, where `γ_a = u(a, ·)` and `𝒜_H` is the action
-`TauCeti.SmoothTwoForm.referenceAction` relative to `γ₀`. The loop `γ_a` is joined to `γ₀` by
-gluing `u` to the cylinder from `γ_b`, so both actions are computed with genuine cylinders. -/
+`C¹` time-dependent Hamiltonian, and `u` a smooth map whose loops `u (s, ·)` close up,
+`u (s, 1) = u (s, 0)`. If the loop `γ_b = u(b, ·)` is joined to the reference loop `γ₀` by a
+smooth cylinder, the Floer energy of `u` over `[a, b] × [0, 1]` for the cylindrical perturbation
+`K = H_t dt` is `𝒜_H(γ_a) - 𝒜_H(γ_b)`, where `γ_a = u(a, ·)` and `𝒜_H` is the action
+`TauCeti.SmoothTwoForm.referenceAction` relative to `γ₀`. This is the case `f = id` of
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_seamedReferenceAction_sub`.
+-/
 theorem IsNondegenerate.integral_floerEnergyDensity_eq_referenceAction_sub
     (hω : ω.IsNondegenerate) (hωt : VanishesOnTori ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hper : ∀ s, u (s, 1) = u (s, 0))
     {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
     (hv : IsSmoothCylinder I (fun t ↦ u (b, t)) γ₀ v) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
       ω.referenceAction H γ₀ (fun t ↦ u (a, t)) - ω.referenceAction H γ₀ (fun t ↦ u (b, t)) := by
-  have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  -- Rescale `[a, b]` to `[0, 1]` and glue the result to `v`: a cylinder from `γ_a` to `γ₀`.
-  have hc := isSmoothCylinder_comp_prodMap_affine hu hper a b
-  have hw := hc.trans hv fun t ↦ by simp [hv.apply_zero]
-  rw [hω.integral_floerEnergyDensity_cylindrical hH (hu.of_le (by simp)) hab,
-    referenceAction_eq hωt hw, referenceAction_eq hωt hv, cylinderAction_eq_of_isSmoothCylinder hw,
-    cylinderAction_eq_of_isSmoothCylinder hv,
-    rectangleIntegral_rectangleTrans hω₀ (hc.contMDiff.of_le (by simp))
-      (hv.contMDiff.of_le (by simp)) (fun t ↦ by simp [hv.apply_zero]),
-    rectangleIntegral_comp_prodMap_affine hω₀ (hu.of_le (by simp)) a b 0 1]
-  ring
+  simpa only [seamedReferenceAction_id] using
+    hω.integral_floerEnergyDensity_eq_seamedReferenceAction_sub
+      ((vanishesOnSeamedTori_id_iff _).mpr hωt) hH hu hper hab
+      (isSmoothSeamedCylinder_id_iff.mpr hv)
 
 /-- **The action relative to a reference loop decreases along Floer cylinders.** Under the
 hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_referenceAction_sub`, if
 `u` solves the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `[a, b] × [0, 1]` for
 almost complex structures `J z` on `T_{u z} M` tamed by `ω`, then the action of the loop at
-`s = b` relative to `γ₀` is at most that of the loop at `s = a`. -/
+`s = b` relative to `γ₀` is at most that of the loop at `s = a`. This is the case `f = id` of
+`TauCeti.SmoothTwoForm.IsNondegenerate.seamedReferenceAction_le_seamedReferenceAction`. -/
 theorem IsNondegenerate.referenceAction_le_referenceAction
     (hω : ω.IsNondegenerate) (hωt : VanishesOnTori ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u) (hper : ∀ s, u (s, 1) = u (s, 0))
     {a b : ℝ} (hab : a ≤ b) {γ₀ : ℝ → M} {v : ℝ × ℝ → M}
     (hv : IsSmoothCylinder I (fun t ↦ u (b, t)) γ₀ v)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
@@ -662,11 +930,9 @@ theorem IsNondegenerate.referenceAction_le_referenceAction
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (H z.2) (u z)) = 0) :
     ω.referenceAction H γ₀ (fun t ↦ u (b, t)) ≤ ω.referenceAction H γ₀ (fun t ↦ u (a, t)) := by
-  have h := hω.integral_floerEnergyDensity_eq_referenceAction_sub hωt hH hu hper hab hv
-  have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
-    fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2) (hJ z hz)
-      (hfloer z hz)
-  linarith
+  simpa only [seamedReferenceAction_id] using
+    hω.seamedReferenceAction_le_seamedReferenceAction ((vanishesOnSeamedTori_id_iff _).mpr hωt) hH
+      hu hper hab (isSmoothSeamedCylinder_id_iff.mpr hv) J hJ hfloer
 
 /-! ### Continuation cylinders and the action filtration -/
 
@@ -792,28 +1058,136 @@ open Filter Topology
 
 variable {ι : Type*} {Ks Kt : ℝ × ℝ → M → ℝ}
 
-/-- **The energy identity over the whole cylinder.** Let `ω` be a nondegenerate two-form on a
-finite-dimensional manifold, such as a closed symplectic manifold, and let `K = K_s ds + K_t dt` be
-a `C¹` perturbation with `K_s(s, 1) = K_s(s, 0)` which is cylindrical on the two ends: `K_t = H₀`
-for `s ≤ -c` and `K_t = H₁` for `s ≥ c`, with `H₀` and `H₁` bounded for `t ∈ [0, 1]`. Let `u` be
-a `C¹` map with `u(s, 1) = u(s, 0)`, whose energy density, symplectic area density and curvature
-are integrable over the strip `ℝ × [0, 1]`. If along a countably generated filter `a i → -∞` and
-`b i → ∞`, and the loops `u(a i, ·)` and `u(b i, ·)` converge pointwise to loops `x₀` and `x₁`, then
+/-- **The energy identity on a rectangle reaching the cylindrical ends.** Let `ω` be a
+nondegenerate two-form on a finite-dimensional manifold and `K = K_s ds + K_t dt` a `C¹`
+perturbation with `K_t = H₀` for `s ≤ c₀` and `K_t = H₁` for `s ≥ c₁`, and let `a ≤ b` with
+`a ≤ c₀` and `c₁ ≤ b`. Let `u` be a `C¹` map along whose two edges the `ds` components agree over
+`[a, b]`, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`. Then
 
-`∫ E = ∫ u^*ω + ∫₀¹ H₁(t, x₁(t)) dt - ∫₀¹ H₀(t, x₀(t)) dt - ∫ R_K(u)`
+`∫ E = ∫ u^*ω + ∫₀¹ H₁(t, u(b, t)) dt - ∫₀¹ H₀(t, u(a, t)) dt - ∫ R_K(u)`
 
-over the strip. This is the energy identity of a Floer cylinder asymptotic to `x₀` and `x₁`:
-the boundary term `∫_∂ K(u)` is evaluated at the two asymptotic loops. The loops need only
-converge along sequences, as they do at the ends of a finite-energy Floer cylinder before
-nondegeneracy is used. -/
-theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondegenerate)
+over the rectangle: the boundary terms of the edges `t = 0` and `t = 1` cancel, and those of the
+loops at `s = b` and `s = a` are the Hamiltonian terms of `H₁` and `H₀`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_Icc_prod (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
-    (hKs₁ : ∀ s, Ks (s, 1) = Ks (s, 0)) {H₀ H₁ : ℝ → M → ℝ} {c : ℝ}
+    {H₀ H₁ : ℝ → M → ℝ} {c₀ c₁ : ℝ}
+    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ c₀ → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c₁ ≤ z.1 → Kt z = H₁ z.2)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {a b : ℝ}
+    (hKsu : ∀ s ∈ Icc a b, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
+    (hab : a ≤ b) (ha : a ≤ c₀) (hb : c₁ ≤ b) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
+      (∫ z in Icc a b ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (∫ t in 0..1, H₁ t (u (b, t))) - (∫ t in 0..1, H₀ t (u (a, t))) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
+  have hR' : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := Icc_prod_Icc _ _ _ _
+  -- The curvature is continuous, hence integrable over the compact rectangle, and so is the
+  -- energy density.
+  have hK : IsCompact (Icc a b ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
+  have hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (Icc a b ×ˢ Icc 0 1) :=
+    ((hω.continuousOn_hamiltonianCurvature_comp isOpen_univ (fun _ _ _ ↦ hKs.contMDiffAt)
+      (fun _ _ _ ↦ hKt.contMDiffAt) hu.continuous.continuousOn).mono
+        (subset_univ _)).integrableOn_compact hK
+  have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+    hKt.contMDiffOn hK (subset_univ _) hR
+  have h := hω.integral_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+    hKt.contMDiffOn (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (subset_univ _) (hR' ▸ hE) (hR' ▸ hR)
+  rw [← hR'] at h
+  rw [h]
+  -- The `ds` terms along the edges `t = 0` and `t = 1` cancel, and the `dt` terms along
+  -- `s = b` and `s = a` are those of `H₁` and `H₀`.
+  have hs : ∫ s in a..b, Ks (s, 1) (u (s, 1)) = ∫ s in a..b, Ks (s, 0) (u (s, 0)) :=
+    intervalIntegral.integral_congr fun s hs ↦ hKsu s (uIcc_of_le hab ▸ hs)
+  have hbt : ∫ t in (0 : ℝ)..1, Kt (b, t) (u (b, t)) = ∫ t in (0 : ℝ)..1, H₁ t (u (b, t)) :=
+    intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₁ (b, t) hb]
+  have hat : ∫ t in (0 : ℝ)..1, Kt (a, t) (u (a, t)) = ∫ t in (0 : ℝ)..1, H₀ t (u (a, t)) :=
+    intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₀ (a, t) ha]
+  rw [hs, hbt, hat]
+  ring
+
+/-- **A nonnegative energy density is integrable over the whole cylinder.** Let `ω` be a
+nondegenerate two-form on a finite-dimensional manifold and `K = K_s ds + K_t dt` a `C¹`
+perturbation with `K_t = H₀` for `s ≤ -c` and `K_t = H₁` for `s ≥ c`, where `|H₀| ≤ B₀` and
+`|H₁| ≤ B₁` for `t ∈ [0, 1]`. Let `u` be a `C¹` map along whose two edges the `ds` components
+agree, whose symplectic area density and curvature are integrable over the strip `ℝ × [0, 1]`, and
+whose Floer energy density is nonnegative there, as it is for a solution of the Floer equation with
+almost complex structures tamed by `ω`. Then the energy density is integrable over the strip: by
+the energy identity on the rectangles `[-n, n] × [0, 1]`
+(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`), its integral over each of
+them is at most `∫ |u^*ω| + B₁ + B₀ + ∫ |R_K(u)|` over the strip. No convergence of the loops of
+`u` is assumed. -/
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod (hω : ω.IsNondegenerate)
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
+    {H₀ H₁ : ℝ → M → ℝ} {c : ℝ}
     (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ -c → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c ≤ z.1 → Kt z = H₁ z.2)
     {B₀ B₁ : ℝ} (hB₀ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H₀ t x| ≤ B₀)
     (hB₁ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H₁ t x| ≤ B₁)
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hper : ∀ s, u (s, 1) = u (s, 0))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hKsu : ∀ s, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
+    (he : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, 0 ≤ ω.floerEnergyDensity Ks Kt u z)
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
+    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (univ ×ˢ Icc 0 1)) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1) := by
+  have hQ (n : ℕ) : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
+    prod_mono (subset_univ _) le_rfl
+  -- The integrals over a rectangle are bounded by those of the norms over the strip.
+  have hint {f : ℝ × ℝ → ℝ} (hf : IntegrableOn f (univ ×ˢ Icc 0 1) volume) (n : ℕ) :
+      |∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1, f z| ≤ ∫ z in univ ×ˢ Icc 0 1, ‖f z‖ :=
+    ((Real.norm_eq_abs _).symm.trans_le (norm_integral_le_integral_norm _)).trans
+      (setIntegral_mono_set (Integrable.norm hf) (Eventually.of_forall fun _ ↦ norm_nonneg _)
+        (Eventually.of_forall fun z (hz : z ∈ _) ↦ hQ n hz))
+  have hloop {H : ℝ → M → ℝ} {B : ℝ} (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B) (s : ℝ) :
+      |∫ t in 0..1, H t (u (s, t))| ≤ B := by
+    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1)
+      fun t ht ↦ (Real.norm_eq_abs _).trans_le
+        (hB t (Ioc_subset_Icc_self (uIoc_of_le (zero_le_one (α := ℝ)) ▸ ht)) _)
+  -- Over each rectangle `[-n, n] × [0, 1]` the energy density is integrable, the other terms of
+  -- the energy identity being continuous there.
+  refine integrableOn_univ_prod_of_setIntegral_Icc_prod_le measurableSet_Icc (C := (∫ z in
+      univ ×ˢ Icc 0 1, ‖(SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)‖) + B₁ + B₀ +
+      ∫ z in univ ×ˢ Icc 0 1, ‖ω.hamiltonianCurvature Ks Kt z (u z)‖) he
+    (fun n ↦ hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+      hKt.contMDiffOn (isCompact_Icc.prod isCompact_Icc) (subset_univ _) (hR.mono_set (hQ n))) ?_
+  -- Far out, the energy over the rectangle is at most the area and curvature over the strip plus
+  -- the bounds of the Hamiltonian terms.
+  filter_upwards [eventually_ge_atTop ⌈|c|⌉₊] with n hn
+  have hcn : |c| ≤ n := (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
+  rw [hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu (fun s _ ↦ hKsu s)
+    (by linarith [abs_nonneg c]) (by linarith [le_abs_self c]) (by linarith [le_abs_self c])]
+  linarith [abs_le.1 (hint hA n), abs_le.1 (hint hR n), abs_le.1 (hloop hB₁ n),
+    abs_le.1 (hloop hB₀ (-n))]
+
+/-- **The energy identity over the whole cylinder.** Let `ω` be a nondegenerate two-form on a
+finite-dimensional manifold, such as a closed symplectic manifold, and let `K = K_s ds + K_t dt` be
+a `C¹` perturbation which is cylindrical on the two ends: `K_t = H₀` for `s ≤ -c` and `K_t = H₁`
+for `s ≥ c`, with `H₀` and `H₁` bounded for `t ∈ [0, 1]`. Let `u` be a `C¹` map whose energy
+density, symplectic area density and curvature are integrable over the strip `ℝ × [0, 1]`, and
+along whose two edges the `ds` components agree, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`. This
+holds for a loop of loops, `u(s, 1) = u(s, 0)`, when `K_s(s, 1) = K_s(s, 0)`, and for a strip
+through `f`-seamed paths, `u(s, 1) = f(u(s, 0))`, when `K_s(s, 1) ∘ f = K_s(s, 0)`. If along a
+countably generated filter `a i → -∞` and `b i → ∞`, and the paths `u(a i, ·)` and `u(b i, ·)`
+converge pointwise to paths `x₀` and `x₁`, then
+
+`∫ E = ∫ u^*ω + ∫₀¹ H₁(t, x₁(t)) dt - ∫₀¹ H₀(t, x₀(t)) dt - ∫ R_K(u)`
+
+over the strip. This is the energy identity of a Floer cylinder, or of a seamed Floer strip,
+asymptotic to `x₀` and `x₁`: the boundary term `∫_∂ K(u)` is evaluated at the two asymptotic
+paths. The paths need only converge along sequences, as they do at the ends of a finite-energy
+Floer cylinder before nondegeneracy is used. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondegenerate)
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
+    {H₀ H₁ : ℝ → M → ℝ} {c : ℝ}
+    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ -c → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c ≤ z.1 → Kt z = H₁ z.2)
+    {B₀ B₁ : ℝ} (hB₀ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H₀ t x| ≤ B₀)
+    (hB₁ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H₁ t x| ≤ B₁)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hKsu : ∀ s, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
     {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {a b : ι → ℝ} (ha : Tendsto a l atBot)
     (hb : Tendsto b l atTop) {x₀ x₁ : ℝ → M}
     (hx₀ : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x₀ t)))
@@ -854,26 +1228,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         (∫ t in 0..1, H₁ t (u (b i, t))) - (∫ t in 0..1, H₀ t (u (a i, t))) -
         ∫ z in Icc (a i) (b i) ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
     filter_upwards [ha.eventually_le_atBot (-|c|), hb.eventually_ge_atTop |c|] with i hai hbi
-    have hai' : a i ≤ -c := hai.trans (neg_le_neg (le_abs_self c))
-    have hbi' : c ≤ b i := (le_abs_self c).trans hbi
-    have hsub : Icc (a i) (b i) ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
-      prod_mono (subset_univ _) le_rfl
-    have hR' : Icc (a i) (b i) ×ˢ Icc (0 : ℝ) 1 = Icc (a i, 0) (b i, 1) := Icc_prod_Icc _ _ _ _
-    have h := hω.integral_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
-      hKt.contMDiffOn (Prod.mk_le_mk.2 ⟨by linarith [abs_nonneg c], zero_le_one⟩)
-      (subset_univ _) (hR' ▸ hE.mono_set hsub) (hR' ▸ hR.mono_set hsub)
-    rw [← hR'] at h
-    rw [h]
-    -- The `ds` terms along the circles `t = 0` and `t = 1` cancel by periodicity, and the `dt`
-    -- terms along `s = b i` and `s = a i` are those of `H₁` and `H₀`.
-    have hs : ∫ s in a i..b i, Ks (s, 1) (u (s, 1)) = ∫ s in a i..b i, Ks (s, 0) (u (s, 0)) := by
-      simp only [hKs₁, hper]
-    have hbt : ∫ t in (0 : ℝ)..1, Kt (b i, t) (u (b i, t)) = ∫ t in (0 : ℝ)..1, H₁ t (u (b i, t)) :=
-      intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₁ (b i, t) hbi']
-    have hat : ∫ t in (0 : ℝ)..1, Kt (a i, t) (u (a i, t)) = ∫ t in (0 : ℝ)..1, H₀ t (u (a i, t)) :=
-      intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₀ (a i, t) hai']
-    rw [hs, hbt, hat]
-    ring
+    exact hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu (fun s _ ↦ hKsu s)
+      (by linarith [abs_nonneg c]) (hai.trans (neg_le_neg (le_abs_self c)))
+      ((le_abs_self c).trans hbi)
   -- Both sides are limits of the two sides of the rectangle identity.
   refine tendsto_nhds_unique (tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hE) ?_
   refine ((((tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hA).add
@@ -888,11 +1245,14 @@ perturbation `K = H_t dt` of a `C¹` Hamiltonian bounded for `t ∈ [0, 1]`, und
 the energy of `u` over the strip `ℝ × [0, 1]` is its symplectic area plus the Hamiltonian terms of
 the asymptotic loops:
 
-`∫ E = ∫ u^*ω + ∫₀¹ H(t, x₁(t)) dt - ∫₀¹ H(t, x₀(t)) dt`. -/
+`∫ E = ∫ u^*ω + ∫₀¹ H(t, x₁(t)) dt - ∫₀¹ H(t, x₀(t)) dt`.
+
+The perturbation has no `ds` component, so nothing relates `u(s, 1)` to `u(s, 0)`: this is also
+the energy identity of a strip through `f`-seamed paths asymptotic to the paths `x₀` and `x₁`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_cylindrical_univ_prod
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {B : ℝ}
     (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
     {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x₀ x₁ : ℝ → M}
     (hx₀ : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x₀ t)))
     (hx₁ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₁ t)))
@@ -906,8 +1266,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cylindrical_univ_prod
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         (∫ t in 0..1, H t (x₁ t)) - ∫ t in 0..1, H t (x₀ t) := by
   have h := hω.integral_floerEnergyDensity_univ_prod (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2)
-    (c := 0) contMDiff_const (Floer.contMDiff_uncurry_comp_snd hH) (fun _ ↦ rfl)
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) hB hB hu hper ha hb hx₀ hx₁ hE hA
+    (c := 0) contMDiff_const (Floer.contMDiff_uncurry_comp_snd hH) (fun _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) hB hB hu (fun _ ↦ rfl) ha hb hx₀ hx₁ hE hA
     (by simp only [hamiltonianCurvature_cylindrical]; exact integrableOn_zero)
   simpa only [hamiltonianCurvature_cylindrical, integral_zero, sub_zero] using h
 
@@ -924,7 +1284,7 @@ cylinders, from the negative end to the positive end. -/
 theorem IsNondegenerate.intervalIntegral_le_integral_add_intervalIntegral_of_cylindrical
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {B : ℝ}
     (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
     {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x₀ x₁ : ℝ → M}
     (hx₀ : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x₀ t)))
     (hx₁ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₁ t)))
@@ -944,7 +1304,7 @@ theorem IsNondegenerate.intervalIntegral_le_integral_add_intervalIntegral_of_cyl
         ∫ t in 0..1, H t (x₁ t) := by
   have hpos := setIntegral_nonneg (μ := volume) (MeasurableSet.univ.prod measurableSet_Icc)
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
-  rw [hω.integral_floerEnergyDensity_cylindrical_univ_prod hH hB hu hper ha hb hx₀ hx₁ hE hA]
+  rw [hω.integral_floerEnergyDensity_cylindrical_univ_prod hH hB hu ha hb hx₀ hx₁ hE hA]
     at hpos
   linarith
 

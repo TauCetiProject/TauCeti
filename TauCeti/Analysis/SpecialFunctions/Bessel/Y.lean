@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Bessel
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
+
+/-!
+# The Bessel function of the second kind
+
+For a complex order `ν` that is not an integer, the Bessel function of the second kind is
+
+`Y_ν(z) = (J_ν(z) cos νπ − J_{−ν}(z)) / sin νπ`          (DLMF 10.2.3),
+
+and at an integer order `n` it is
+
+`Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})`          (DLMF 10.2.4),
+
+with the principal power in Mathlib's `Complex.besselJ`. At an integer order the quotient
+10.2.3 is `0/0`, because `J_{−n} = (−1)ⁿ J_n`. This file shows that the two cases glue together:
+for every `z ≠ 0`, `ν ↦ Y_ν(z)` is entire, and each integer value 10.2.4 is the limit of the
+quotient 10.2.3. The proof is the removable-singularity argument: the numerator vanishes at `n`
+and `sin νπ` has a simple zero there, so the extension takes the ratio of their slopes at `n`,
+which is holomorphic there and takes the value 10.2.4 by l'Hôpital's rule
+(`Complex.differentiable_of_eq_div_sin`). Since
+`∂_ν J_ν(z)` is holomorphic in `z`, `Y_ν` is holomorphic on the slit plane for every order.
+
+## Main definitions
+
+* `Complex.besselY`: the Bessel function of the second kind `Y_ν(z)`.
+
+## Main results
+
+* `Complex.besselY_eq_div_sin`, `Complex.besselY_intCast`: the values 10.2.3 off the integers and
+  10.2.4 at the integers.
+* `Complex.besselY_zero_left`: `Y_0(z) = (2/π) ∂_ν J_ν(z)|_{ν=0}` (DLMF 10.15.5).
+* `Complex.differentiable_besselY_left`: for `z ≠ 0`, `ν ↦ Y_ν(z)` is entire.
+* `Complex.tendsto_besselY_intCast`: for `z ≠ 0`, the quotient 10.2.3 tends to `Y_n(z)` as
+  `ν → n`.
+* `Complex.analyticOnNhd_besselY`: `Y_ν` is holomorphic on the slit plane.
+
+## References
+
+* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4 and 10.15.5,
+  <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.15>.
+* F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, (5.03)–(5.05).
+* G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
+  (4.5.5)–(4.5.6).
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set
+open scoped Real Topology
+
+namespace Complex
+
+open scoped Classical in
+/-- The Bessel function of the second kind `Y_ν(z)`: DLMF 10.2.3 off the integers, and DLMF 10.2.4,
+`Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})`, at an integer order `n`, with `(−1)ⁿ`
+written `cos nπ`. -/
+@[pp_nodot]
+def besselY (ν z : ℂ) : ℂ :=
+  if ∃ n : ℤ, (n : ℂ) = ν then
+    (deriv (fun μ => besselJ μ z) ν + cos (ν * π) * deriv (fun μ => besselJ μ z) (-ν)) / π
+  else (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π)
+
+/-- Off the integers, `Y_ν(z) = (J_ν(z) cos νπ − J_{−ν}(z)) / sin νπ` (DLMF 10.2.3). -/
+theorem besselY_eq_div_sin {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (z : ℂ) :
+    besselY ν z = (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π) := by
+  rw [besselY, ite_eq_right]
+  rintro ⟨n, rfl⟩
+  exact hν n rfl
+
+/-- At an integer order, `Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})`
+(DLMF 10.2.4). -/
+theorem besselY_intCast (n : ℤ) (z : ℂ) :
+    besselY n z = (deriv (fun μ => besselJ μ z) n +
+      (-1) ^ n * deriv (fun μ => besselJ μ z) (-n)) / π := by
+  rw [besselY, ite_eq_left ⟨n, rfl⟩, cos_int_mul_pi]
+
+/-- `Y_0(z) = (2/π) ∂_ν J_ν(z)|_{ν=0}` (DLMF 10.15.5). -/
+theorem besselY_zero_left (z : ℂ) :
+    besselY 0 z = 2 / π * deriv (fun μ => besselJ μ z) 0 := by
+  rw [← Int.cast_zero, besselY_intCast]
+  simp only [Int.cast_zero, neg_zero, zpow_zero, one_mul]
+  ring
+
+/-- For `z ≠ 0`, `Y_ν(z)` is an entire function of the order `ν`: the quotient DLMF 10.2.3 has
+removable singularities at the integers, where its values are DLMF 10.2.4. -/
+theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => besselY ν z := by
+  have hJ := differentiable_besselJ_left hz
+  refine differentiable_of_eq_div_sin
+    (f := fun μ => besselJ μ z * cos (μ * π) - besselJ (-μ) z)
+    ((hJ.mul (by fun_prop)).sub (hJ.comp differentiable_neg)) (fun n => ?_)
+    (fun ν hν => besselY_eq_div_sin hν z) (fun n => ?_)
+  · rw [cos_int_mul_pi, besselJ_neg_int]
+    ring
+  -- At an integer `n`, the ratio of the slopes is l'Hôpital's value DLMF 10.2.4.
+  have hf' : HasDerivAt (fun μ => besselJ μ z * cos (μ * π) - besselJ (-μ) z)
+      (deriv (fun μ => besselJ μ z) n * cos (n * π) + besselJ n z * (-sin (n * π) * π) -
+        deriv (fun μ => besselJ μ z) (-n) * (-1)) n := by
+    refine ((hJ n).hasDerivAt.mul ?_).sub ?_
+    · simpa using ((hasDerivAt_id (n : ℂ)).mul_const (π : ℂ)).ccos
+    · exact (hJ _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))
+  simp only [hf'.deriv, besselY_intCast, sin_int_mul_pi, cos_int_mul_pi,
+    neg_one_zpow_eq_ite]
+  split_ifs <;> ring
+
+/-- For `z ≠ 0`, the quotient DLMF 10.2.3 tends to `Y_n(z)` as the order tends to an integer
+`n`. -/
+theorem tendsto_besselY_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
+    Tendsto (fun ν => (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π))
+      (𝓝[≠] (n : ℂ)) (𝓝 (besselY n z)) := by
+  refine ((differentiable_besselY_left hz n).continuousAt.tendsto.mono_left
+    nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
+    self_mem_nhdsWithin] with ν hν hne
+  exact besselY_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne) z
+
+/-- `Y_ν` is holomorphic on the slit plane, for every order `ν`. -/
+theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPlane := by
+  by_cases hν : ∃ n : ℤ, (n : ℂ) = ν
+  · obtain ⟨n, rfl⟩ := hν
+    rw [funext (besselY_intCast n)]
+    intro z hz
+    exact ((analyticOnNhd_deriv_besselJ_left _ z hz).add
+      (analyticAt_const.mul (analyticOnNhd_deriv_besselJ_left _ z hz))).div_const
+  · push Not at hν
+    rw [funext (besselY_eq_div_sin fun n h => hν n h.symm)]
+    intro z hz
+    exact (((analyticAt_besselJ ν hz).mul analyticAt_const).sub
+      (analyticAt_besselJ (-ν) hz)).div_const
+
+end Complex

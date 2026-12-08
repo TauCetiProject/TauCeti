@@ -87,6 +87,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   read off the derivative of `φ ∘ Φ_T`, which is smooth (`contMDiffAt_toChart_comp_flow`).
 * `stableNormal_eq_zero_iff`, `surjective_stableNormal`: the normal coordinates vanish exactly on
   the tangent space of the stable manifold, and are onto.
+* `stableNormal_add_of_mem_span`: adding a tangent vector of the stable manifold does not change
+  the normal coordinates.
 * `range_unstableFrame`, `injective_unstableFrame`: the frame is an isomorphism onto the tangent
   space of the unstable manifold.
 * `mem_linearForwardTimes_self`, `mem_linearBackwardTimes_self`: every time is a time of linear
@@ -99,6 +101,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   whole tangent space.
 * `stableNormal_mfderiv_flow`, `unstableFrame_flow`: along the flow, the derivative of the time-`t`
   map carries the normal coordinates and the frame to positive multiples of themselves.
+* `mvfderiv_comp_flow_neg_comp_unstableFrame_flow`,
+  `tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame`: the derivative of `g ∘ Φ_{-t}` along
+  the unstable frame at `Φ_t y` is `e^{-t}` times that of `g` at `y`, so after rescaling it
+  converges as `Φ_{-t} w` converges along the unstable manifold.
 * `injective_unstableFrame_of_mem`, `surjective_stableNormal_of_mem`: the frame is injective and
   the normal coordinates are onto at every point of the unstable, respectively stable, manifold.
 * `exact_unstableFrame_neg_stableNormal`, `exact_neg_unstableFrame_stableNormal`: the unstable
@@ -107,8 +113,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   manifold, and symmetrically at the points of the stable manifold.
 * `coord_toChart_flow_neg_eq_zero_of_not_weight_neg`: once the backward orbit of a point of the
   unstable manifold is linear in the chart, its coordinates of positive weight vanish.
+* `negativeCoord_toChart_flow_eq_zero_of_mem_stableSet`: once the forward orbit of a point of the
+  stable manifold is linear in the chart, its coordinates of negative weight vanish.
+* `flow_add_mem_source_of_forall_mem_uIcc`, `coord_toChart_flow_add`: along a linear stretch of an
+  orbit in the chart, the orbit stays in the chart and its coordinates follow the linear flow.
 * `unstableFrame_exp_smul_negativeCoord`: the frame sends the direction in which a trajectory leaves
   the critical point to its velocity.
+* `negativeCoord_toChart_flow_neg_ne_zero`: that direction is nonzero away from the critical point.
 * `flow_log_eq_of_exp_smul_negativeCoord_eq`: two points of the unstable manifold whose directions
   are positive multiples of each other lie on the same orbit.
 * `eventually_mem_unstableSet_and_unstableFrame_eq`: on the unstable axis of a Morse chart, the
@@ -122,6 +133,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   unstable frame is continuous along the unstable manifold.
 * `stableNormal_comp_unstableFrame_flow`: the normal coordinates of `W^s(q)` along the unstable
   frame of `W^u(p)` are invariant under the flow.
+* `surjective_stableNormal_comp_unstableFrame`: where `W^u(x)` meets the stable manifold of a
+  second pseudo-gradient transversally, the normal coordinates along the unstable frame are onto.
 
 ## References
 
@@ -224,6 +237,13 @@ theorem mem_linearBackwardTimes_flow {y : M} {t T : ℝ} :
     T ∈ hX.linearBackwardTimes φ (hX.flow t y) ↔ T - t ∈ hX.linearBackwardTimes φ y := by
   simp only [mem_linearBackwardTimes, ← Flow.map_add, show -(T - t) = -T + t by ring]
 
+/-- At a time of linear forward flow of `y`, the orbits of the points near `y` lie in the chart
+`φ`. -/
+theorem eventually_flow_mem_source_of_mem_linearForwardTimes {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearForwardTimes φ y) : ∀ᶠ y' in 𝓝 y, hX.flow T y' ∈ φ.toChart.source :=
+  (hX.flow.continuous continuous_const continuous_id).continuousAt.preimage_mem_nhds
+    (φ.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φ).1 hT).1)
+
 /-- At its critical point, the centre of the Morse chart has linear forward flow at every
 time. -/
 theorem mem_linearForwardTimes_self (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (T : ℝ) :
@@ -279,6 +299,18 @@ variable (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘
   fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
 include hφ
 
+/-- Along a linear stretch of an orbit in the Morse chart `φ`, the orbit stays in the source of the
+chart: if `Φ_T y` lies in the chart and its linear orbit stays in the chart for the times between
+`0` and `s`, then `Φ_{s + T} y` lies in the source of the chart. -/
+theorem flow_add_mem_source_of_forall_mem_uIcc {y : M} {T s : ℝ}
+    (hT : hX.flow T y ∈ φ.toChart.source)
+    (hs : ∀ t ∈ uIcc 0 s, φ.coord.symm (φ.linearFlow t (φ.coord (φ.toChart (hX.flow T y)))) ∈
+      φ.toChart.target) :
+    hX.flow (s + T) y ∈ φ.toChart.source := by
+  have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ hs
+  rw [φ.toChart_symm_coord_symm_coord hT, ← Flow.map_add] at hflow
+  exact hflow ▸ φ.toChart.map_target (hs s right_mem_uIcc)
+
 /-- **The derivative of the flow along a linear stretch.** If the orbit of `y` lies in the Morse
 chart `φ` at time `T` and its linear orbit stays in the chart for the times between `0` and `s`,
 then waiting for the further time `s` applies the linear flow to the coordinates of the derivative
@@ -289,15 +321,23 @@ theorem coord_mfderiv_toChart_comp_flow_add {y : M} {T s : ℝ}
       φ.toChart.target) (w : TangentSpace 𝓘(ℝ, E) y) :
     φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.toChart ∘ hX.flow (s + T)) y w) =
       φ.linearFlow s (φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.toChart ∘ hX.flow T) y w)) := by
-  have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ hs
-  rw [φ.toChart_symm_coord_symm_coord hT] at hflow
-  have hsrc : hX.flow (s + T) y ∈ φ.toChart.source := by
-    rw [Flow.map_add]
-    exact hflow ▸ φ.toChart.map_target (hs s right_mem_uIcc)
+  have hsrc := flow_add_mem_source_of_forall_mem_uIcc hφ hT hs
   have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow T) y :=
     (hX.contMDiff_flow_apply T).mdifferentiable (by simp) y
   rw [← mfderiv_toChart_comp_flow_mfderiv_flow hsrc, hX.coord_mfderiv_toChart_comp_flow φ hφ hT hs,
     mfderiv_comp_apply y (φ.mdifferentiableAt_toChart hT) hd]
+
+/-- **The flow along a linear stretch.** If the orbit of `y` lies in the Morse chart `φ` at time
+`T` and its linear orbit stays in the chart for the times between `0` and `s`, then the coordinates
+of `Φ_{s + T} y` are those of `Φ_T y` moved by the linear flow for the time `s`. -/
+theorem coord_toChart_flow_add {y : M} {T s : ℝ} (hT : hX.flow T y ∈ φ.toChart.source)
+    (hs : ∀ t ∈ uIcc 0 s, φ.coord.symm (φ.linearFlow t (φ.coord (φ.toChart (hX.flow T y)))) ∈
+      φ.toChart.target) :
+    φ.coord (φ.toChart (hX.flow (s + T) y)) =
+      φ.linearFlow s (φ.coord (φ.toChart (hX.flow T y))) := by
+  have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ hs
+  rw [φ.toChart_symm_coord_symm_coord hT, ← Flow.map_add] at hflow
+  rw [hflow, φ.toChart.right_inv (hs s right_mem_uIcc), LinearEquiv.apply_symm_apply]
 
 /-- The times of linear forward flow are closed under waiting, and along the wait the coordinates
 of the orbit follow the linear flow. -/
@@ -306,13 +346,10 @@ theorem add_mem_linearForwardTimes {y : M} {T s : ℝ} (hT : T ∈ hX.linearForw
     s + T ∈ hX.linearForwardTimes φ y ∧
       φ.coord (φ.toChart (hX.flow (s + T) y)) =
         φ.linearFlow s (φ.coord (φ.toChart (hX.flow T y))) := by
-  have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ (t := s) fun t ht ↦
-    hT.2 t (by rw [uIcc_of_le hs] at ht; exact ht.1)
-  rw [φ.toChart_symm_coord_symm_coord hT.1, ← Flow.map_add] at hflow
-  have hcoord : φ.coord (φ.toChart (hX.flow (s + T) y)) =
-      φ.linearFlow s (φ.coord (φ.toChart (hX.flow T y))) := by
-    rw [hflow, φ.toChart.right_inv (hT.2 s hs), LinearEquiv.apply_symm_apply]
-  refine ⟨⟨hflow ▸ φ.toChart.map_target (hT.2 s hs), fun t ht ↦ ?_⟩, hcoord⟩
+  have hs' : ∀ t ∈ uIcc 0 s, φ.coord.symm (φ.linearFlow t (φ.coord (φ.toChart (hX.flow T y)))) ∈
+      φ.toChart.target := fun t ht ↦ hT.2 t (by rw [uIcc_of_le hs] at ht; exact ht.1)
+  have hcoord := coord_toChart_flow_add hφ hT.1 hs'
+  refine ⟨⟨flow_add_mem_source_of_forall_mem_uIcc hφ hT.1 hs', fun t ht ↦ ?_⟩, hcoord⟩
   rw [hcoord, ← φ.linearFlow_add]
   exact hT.2 _ (by linarith)
 
@@ -323,15 +360,43 @@ theorem add_mem_linearBackwardTimes {y : M} {T s : ℝ} (hT : T ∈ hX.linearBac
     T + s ∈ hX.linearBackwardTimes φ y ∧
       φ.coord (φ.toChart (hX.flow (-(T + s)) y)) =
         φ.linearFlow (-s) (φ.coord (φ.toChart (hX.flow (-T) y))) := by
-  have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ (t := -s) fun t ht ↦
+  have hs' : ∀ t ∈ uIcc 0 (-s), φ.coord.symm (φ.linearFlow t (φ.coord (φ.toChart
+      (hX.flow (-T) y)))) ∈ φ.toChart.target := fun t ht ↦
     hT.2 t (by rw [uIcc_of_ge (by linarith)] at ht; exact ht.2)
-  rw [φ.toChart_symm_coord_symm_coord hT.1, ← Flow.map_add, ← neg_add, add_comm s] at hflow
   have hcoord : φ.coord (φ.toChart (hX.flow (-(T + s)) y)) =
       φ.linearFlow (-s) (φ.coord (φ.toChart (hX.flow (-T) y))) := by
-    rw [hflow, φ.toChart.right_inv (hT.2 (-s) (by linarith)), LinearEquiv.apply_symm_apply]
-  refine ⟨⟨hflow ▸ φ.toChart.map_target (hT.2 (-s) (by linarith)), fun t ht ↦ ?_⟩, hcoord⟩
+    rw [neg_add_rev]
+    exact coord_toChart_flow_add hφ hT.1 hs'
+  refine ⟨⟨neg_add_rev T s ▸ flow_add_mem_source_of_forall_mem_uIcc hφ hT.1 hs', fun t ht ↦ ?_⟩,
+    hcoord⟩
   rw [hcoord, ← φ.linearFlow_add]
   exact hT.2 _ (by linarith)
+
+/-- **Points of the stable manifold have no coordinates of negative weight along their linear
+forward orbits.** If `T` is a time of linear forward flow of a point `y` of `W^s(x)`, then the
+coordinates of negative weight of `Φ_T y` vanish: waiting for the time `s` multiplies them by
+`e^{s}`, whereas the orbit tends to the centre of the chart. This is the forward counterpart of
+`TauCeti.IsAdaptedPseudoGradient.coord_toChart_flow_neg_eq_zero_of_not_weight_neg`. -/
+theorem negativeCoord_toChart_flow_eq_zero_of_mem_stableSet {y : M}
+    (hy : y ∈ hX.flow.stableSet x) {T : ℝ} (hT : T ∈ hX.linearForwardTimes φ y) :
+    φ.negativeCoord (φ.toChart (hX.flow T y)) = 0 := by
+  set v := φ.negativeCoord (φ.toChart (hX.flow T y))
+  have hlin : ∀ s, 0 ≤ s → φ.negativeCoord (φ.toChart (hX.flow (s + T) y)) = Real.exp s • v :=
+    fun s hs ↦ φ.negativeCoord_eq_exp_smul_of_coord_eq (add_mem_linearForwardTimes hφ hT hs).2
+  -- The orbit tends to `x`, where the chart vanishes.
+  have hlim : Tendsto (fun s ↦ φ.negativeCoord (φ.toChart (hX.flow (s + T) y))) atTop (𝓝 0) := by
+    have h₁ : Tendsto (fun s ↦ hX.flow (s + T) y) atTop (𝓝 x) :=
+      (Flow.mem_stableSet.1 hy).comp (tendsto_atTop_add_const_right atTop T tendsto_id)
+    have h₂ := (φ.negativeCoord.continuous_of_finiteDimensional.tendsto _).comp
+      ((φ.toChart.continuousAt φ.mem_source).tendsto.comp h₁)
+    rwa [φ.apply_self, map_zero] at h₂
+  have hnorm : Tendsto (fun s ↦ ‖Real.exp s • v‖) atTop (𝓝 0) := by
+    simpa using (hlim.congr' ((eventually_ge_atTop 0).mono hlin)).norm
+  -- But `‖e^{s} v‖ ≥ ‖v‖` for `s ≥ 0`.
+  refine norm_le_zero_iff.1 (le_of_tendsto_of_tendsto tendsto_const_nhds hnorm ?_)
+  filter_upwards [eventually_ge_atTop 0] with s hs
+  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos s).le]
+  exact le_mul_of_one_le_left (norm_nonneg v) (Real.one_le_exp hs)
 
 /-! ### The normal coordinates of the stable manifold -/
 
@@ -428,6 +493,21 @@ theorem contMDiffAt_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ
   (contMDiffAt_of_mem_maximalAtlas φ.mem_maximalAtlas hy).comp _
     (hX.contMDiff_flow_apply T).contMDiffAt
 
+omit hφ in
+/-- If the orbit of `y` lies in the Morse chart `φ` at time `T`, the function `φ ∘ Φ_T` is `C¹` at
+`y`, as the chain rule needs it. -/
+theorem contMDiffAt_one_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ.toChart.source) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
+  (hX.contMDiffAt_toChart_comp_flow hy).of_le (by norm_cast)
+
+omit hφ in
+/-- At a time `T` of linear forward flow of `y` in the Morse chart `φ`, the function `φ ∘ Φ_T` is
+`C¹` at `y`. -/
+theorem contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearForwardTimes φ y) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
+  hX.contMDiffAt_one_toChart_comp_flow ((hX.mem_linearForwardTimes φ).1 hT).1
+
 /-- At a time `T` of linear forward flow, the normal coordinates of the stable manifold are
 `e^{-T}` times the coordinates of negative weight of the derivative of `φ ∘ Φ_T`, as a map of the
 model space. -/
@@ -472,6 +552,15 @@ theorem stableNormal_eq_zero_iff {y : M}
   rw [hspan, stableNormal_apply hφ hT, smul_eq_zero_iff_right (Real.exp_ne_zero _)]
   -- Membership in the preimage `Submodule.comap` is membership of the image.
   exact φ.mem_stableSubspace_iff_negativeCoord_eq_zero.symm
+
+/-- **The normal coordinates ignore the tangent space of the stable manifold.** At a point `y` of
+`W^s(x)`, adding to a tangent vector `u₁` a vector `u₂` in the span of the tangent cone of `W^s(x)`
+at `y` does not change its normal coordinates. -/
+theorem stableNormal_add_of_mem_span {y : M} (hy : y ∈ hX.flow.stableSet x)
+    (u₁ : TangentSpace 𝓘(ℝ, E) y) {u₂ : TangentSpace 𝓘(ℝ, E) y}
+    (hu₂ : u₂ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet x) y)) :
+    hX.stableNormal φ y (u₁ + u₂) = hX.stableNormal φ y u₁ := by
+  rw [map_add, (stableNormal_eq_zero_iff hφ hy u₂).2 hu₂, add_zero]
 
 /-- **The normal coordinates are onto.** -/
 theorem surjective_stableNormal {y : M} {T : ℝ} (hT : T ∈ hX.linearForwardTimes φ y) :
@@ -795,6 +884,20 @@ theorem unstableFrame_exp_smul_negativeCoord (hf : IsMorse 𝓘(ℝ, E) f) {y : 
     linarith
   rw [he, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul, ha]
 
+/-- **The direction in which a trajectory leaves the critical point is nonzero.** Let `T` be a
+time of linear backward flow of a point `y ≠ x` of `W^u(x)`. Then the coordinates of negative
+weight of `Φ_{-T} y` do not all vanish: `e^{T}` times them is sent to the velocity `X y` by the
+unstable frame (`unstableFrame_exp_smul_negativeCoord`), and `X` vanishes only at the critical
+points, which are rest points of the flow. -/
+theorem negativeCoord_toChart_flow_neg_ne_zero (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
+    (hy : y ∈ hX.flow.unstableSet x) (hyx : y ≠ x) {T : ℝ}
+    (hT : T ∈ hX.linearBackwardTimes φ y) :
+    φ.negativeCoord (φ.toChart (hX.flow (-T) y)) ≠ 0 := by
+  intro h
+  have hX0 : X y = 0 := by
+    rw [← unstableFrame_exp_smul_negativeCoord hφ hf hy hT, h, smul_zero, map_zero]
+  exact hyx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero (hX.eq_zero_iff.1 hX0) hy)
+
 /-- **Points leaving the critical point in the same direction lie on the same trajectory.** Let
 `T₁` and `T₂` be times of linear backward flow of points `y₁` and `y₂` of `W^u(x)`. If the direction
 `e^{T₂}` times the coordinates of negative weight of `Φ_{-T₂} y₂` is a positive multiple `μ` of the
@@ -1038,6 +1141,56 @@ theorem continuousWithinAt_mvfderiv_comp_unstableFrame (hf : IsMorse 𝓘(ℝ, E
   filter_upwards [nhdsWithin_le_nhds (hT.and hdiff), self_mem_nhdsWithin] with y ⟨hyT, hyd⟩ hy
   rw [mvfderiv_comp_unstableFrame_eq hφ (hyT hy) (hecoe y ▸ hyd), hecoe]
 
+/-- **Derivatives along the unstable frame, read back along the flow.** Let `y` have a time of
+linear backward flow in `φ`, and `g` be differentiable at `y`. At `Φ_t y`, the derivative of
+`g ∘ Φ_{-t}` along the unstable frame is `e^{-t}` times the derivative of `g` along the unstable
+frame at `y`: the flow carries the frame at `y` to `e^{t}` times the frame at `Φ_t y`
+(`TauCeti.IsAdaptedPseudoGradient.unstableFrame_flow`). -/
+theorem mvfderiv_comp_flow_neg_comp_unstableFrame_flow {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : M → F} {y : M} {T : ℝ} (hT : T ∈ hX.linearBackwardTimes φ y)
+    (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g y) (t : ℝ) :
+    (mvfderiv 𝓘(ℝ, E) (g ∘ hX.flow (-t)) (hX.flow t y)).comp
+        (hX.unstableFrame φ (hX.flow t y)) =
+      Real.exp (-t) • (mvfderiv 𝓘(ℝ, E) g y).comp (hX.unstableFrame φ y) := by
+  have hcomp : (g ∘ hX.flow (-t)) ∘ hX.flow t = g := funext fun z ↦ by simp
+  have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (g ∘ hX.flow (-t)) (hX.flow t y) :=
+    MDifferentiableAt.comp (hX.flow t y) (by rwa [Flow.map_neg_apply_map])
+      ((hX.contMDiff_flow_apply (-t)).mdifferentiable (by simp) _)
+  ext c : 1
+  rw [ContinuousLinearMap.comp_apply, unstableFrame_flow hφ hT t c, map_smul,
+    ← mvfderiv_comp_apply y hgd ((hX.contMDiff_flow_apply t).mdifferentiable (by simp) y), hcomp,
+    smul_apply, ContinuousLinearMap.comp_apply]
+
+/-- **Derivatives along the unstable frame read back to a converging point.** Let `g` be `C¹` at a
+point `y₀` of `W^u(x)`, and let `wₙ ∈ W^u(x)` and times `Tₙ` be such that `Φ_{-Tₙ} wₙ → y₀`. Then
+
+`e^{Tₙ} d(g ∘ Φ_{-Tₙ})_{wₙ} ∘ F(wₙ) → dg_{y₀} ∘ F(y₀)`,
+
+where `F` is the unstable frame: by
+`TauCeti.IsAdaptedPseudoGradient.mvfderiv_comp_flow_neg_comp_unstableFrame_flow` the left side is
+the derivative of `g` along the frame at `Φ_{-Tₙ} wₙ`, which is continuous along `W^u(x)`. -/
+theorem tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame (hf : IsMorse 𝓘(ℝ, E) f)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g : M → F} {y₀ : M}
+    (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) 1 g y₀) (hy₀ : y₀ ∈ hX.flow.unstableSet x)
+    {ι : Type*} {l : Filter ι} {w : ι → M} {T : ι → ℝ}
+    (hwu : ∀ᶠ n in l, w n ∈ hX.flow.unstableSet x)
+    (hy : Tendsto (fun n ↦ hX.flow (-T n) (w n)) l (𝓝 y₀)) :
+    Tendsto (fun n ↦ Real.exp (T n) • (mvfderiv 𝓘(ℝ, E) (g ∘ hX.flow (-T n)) (w n)).comp
+        (hX.unstableFrame φ (w n))) l
+      (𝓝 ((mvfderiv 𝓘(ℝ, E) g y₀).comp (hX.unstableFrame φ y₀))) := by
+  have hyu : ∀ᶠ n in l, hX.flow (-T n) (w n) ∈ hX.flow.unstableSet x :=
+    hwu.mono fun n hn ↦ (Flow.apply_mem_unstableSet_iff _ _).2 hn
+  obtain ⟨S, hS⟩ := hX.exists_eventually_mem_linearBackwardTimes hφ hf hy₀
+  have hgd : ∀ᶠ y in 𝓝 y₀, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g y :=
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hg).mono fun _ h ↦
+      h.mdifferentiableAt one_ne_zero
+  refine ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf hg hy₀).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)).congr' ?_
+  filter_upwards [hyu, hy.eventually hS, hy.eventually hgd] with n hn hnS hnd
+  have h := mvfderiv_comp_flow_neg_comp_unstableFrame_flow hφ (hnS hn) hnd (T n)
+  rw [Flow.map_apply_map_neg] at h
+  simp [h, smul_smul, ← Real.exp_add]
+
 /-! ### Normal coordinates along the unstable frame of another critical point -/
 
 section TwoCharts
@@ -1071,6 +1224,75 @@ theorem stableNormal_comp_unstableFrame_flow
     ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_smul]
 
 end TwoCharts
+
+/-! ### Normal coordinates of another pseudo-gradient along the unstable frame -/
+
+section TwoFields
+
+variable {f₁ : M → ℝ} {X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {r : M} {φr : MorseChart E f₁ r}
+
+/-- **The normal coordinates along the unstable frame vary continuously.** For a second
+pseudo-gradient `X₁` adapted to `f₁` and linear in a Morse chart `φr` at `r`, the normal
+coordinates of `W^s_{X₁}(r)` along the unstable frame of `W^u(x)`, `y ↦ N_y ∘ F_y`, are continuous
+at every point `y₀` of `W^u(x) ∩ W^s_{X₁}(r)` within that set, as maps between the fixed spaces of
+coordinates of negative weight of `φ` and of `φr`. No index or transversality condition is needed;
+`X₁ = X` is allowed. -/
+theorem continuousWithinAt_stableNormal_comp_unstableFrame
+    (hφr : ∀ y ∈ φr.toChart.source,
+      φr.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φr.toChart y (X₁ y)) =
+        fun i ↦ -(φr.weight i * φr.coord (φr.toChart y) i))
+    (hf : IsMorse 𝓘(ℝ, E) f) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet x ∩ hX₁.flow.stableSet r) :
+    ContinuousWithinAt (fun y ↦ (hX₁.stableNormal φr y).comp (hX.unstableFrame φ y))
+      (hX.flow.unstableSet x ∩ hX₁.flow.stableSet r) y₀ := by
+  -- Near `y₀` on `W^s_{X₁}(r)`, the normal coordinates are, at one time `T` of linear forward
+  -- flow, `e^{-T}` times the coordinates of negative weight of the derivative of
+  -- `g = φr ∘ Φ¹_T`, and the derivative of `g` along the unstable frame is continuous on `W^u(x)`.
+  obtain ⟨T, hT⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφr hy₀.2
+  have hT₀ : T ∈ hX₁.linearForwardTimes φr y₀ := hT.self_of_nhds hy₀.2
+  have hCh : ContinuousWithinAt
+      (fun y ↦ (Real.exp (-T) • LinearMap.toContinuousLinearMap φr.negativeCoord).comp
+        ((mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX₁.flow T) y).comp (hX.unstableFrame φ y)))
+      (hX.flow.unstableSet x ∩ hX₁.flow.stableSet r) y₀ :=
+    continuousWithinAt_const.clm_comp
+      ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf
+        (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hT₀)
+          hy₀.1).mono
+        (inter_subset_left (t := hX₁.flow.stableSet r)))
+  refine hCh.congr_of_eventuallyEq_of_mem ?_ hy₀
+  filter_upwards [nhdsWithin_le_nhds hT, self_mem_nhdsWithin] with y hyT hy
+  rw [stableNormal_eq_comp_mvfderiv hφr (hyT hy.2), ContinuousLinearMap.comp_assoc]
+
+/-- **The normal coordinates along the unstable frame are onto under transversality.** For a second
+pseudo-gradient `X₁` adapted to `f₁` and linear in a Morse chart `φr` at `r`, at a point `y` of
+`W^u(x) ∩ W^s_{X₁}(r)` where `W^u(x)` and `W^s_{X₁}(r)` meet transversally, the normal coordinates
+of `W^s_{X₁}(r)` along the unstable frame of `W^u(x)`, `N_y ∘ F_y`, are onto: a tangent vector at
+`y` splits along the transverse sum `T W^u(x) + T W^s_{X₁}(r)`, the first summand is in the range
+of the unstable frame, and the normal coordinates vanish on the second. `X₁ = X` is allowed. -/
+theorem surjective_stableNormal_comp_unstableFrame
+    (hφr : ∀ y ∈ φr.toChart.source,
+      φr.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φr.toChart y (X₁ y)) =
+        fun i ↦ -(φr.weight i * φr.coord (φr.toChart y) i))
+    (hf : IsMorse 𝓘(ℝ, E) f) {y : M} (hy : y ∈ hX.flow.unstableSet x ∩ hX₁.flow.stableSet r)
+    (htr : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) y) : Submodule ℝ E) = ⊤) :
+    Surjective ((hX₁.stableNormal φr y).comp (hX.unstableFrame φ y)) := by
+  intro w
+  -- A tangent vector `u` with normal coordinates `w`, read as a vector of the model space `E`,
+  -- splits along the transverse sum.
+  obtain ⟨u, rfl⟩ : ∃ u : E, hX₁.stableNormal φr y u = w :=
+    hX₁.surjective_stableNormal_of_mem hφr hy.2 w
+  have hu : u ∈ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) y) : Submodule ℝ E) := by
+    rw [htr]
+    exact Submodule.mem_top
+  obtain ⟨u₁, hu₁, u₂, hu₂, rfl⟩ := Submodule.mem_sup.1 hu
+  obtain ⟨v, hv⟩ := (Set.ext_iff.1 (hX.range_unstableFrame hφ hf hy.1) u₁).2 hu₁
+  refine ⟨v, ?_⟩
+  rw [ContinuousLinearMap.comp_apply, hv]
+  exact (stableNormal_add_of_mem_span hφr hy.2 u₁ hu₂).symm
+
+end TwoFields
 
 end IsAdaptedPseudoGradient
 

@@ -19,7 +19,7 @@ isomorphism `e : G ≃* G'` maps `C_G(s)` onto `C_{G'}(e(s))`, so restricts to a
 `C_G(s) ≃* C_{G'}(e(s))`; for an inner automorphism this identifies the centralizers of conjugate
 elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphism `e` of `G` gives
 `C_G(e • s) = e • C_G(s)`, so conjugate subsets have conjugate centralizers,
-`C_G(gsg⁻¹) = g C_G(s) g⁻¹`.
+`C_G(gsg⁻¹) = g C_G(s) g⁻¹`. The centralizer of a generating set of `G` is the centre of `G`.
 
 ## Main definitions
 
@@ -27,10 +27,16 @@ elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphis
   `t ⊆ f(s)`.
 * `MulEquiv.centralizerMap`: the restriction `C_G(s) ≃* C_{G'}(t)` of `e : G ≃* G'`, for
   `t = e(s)`.
+* `Subgroup.centerEquivOfMapSubtypeEq`: an isomorphism identifying `S ≤ G` with `Subgroup.center H`
+  when `(Subgroup.center H).map H.subtype = S`.
 
 ## Main results
 
+* `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
+  centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
+* `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
+  `H ⊓ C_G(H)`.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -71,6 +77,12 @@ namespace Subgroup
 
 variable {G G' : Type*} [Group G] [Group G']
 
+/-- The centralizer of a generating set is the centre. -/
+@[to_additive /-- The centralizer of a generating set is the centre. -/]
+theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = ⊤) :
+    centralizer s = center G := by
+  rw [← centralizer_closure, hs, coe_top, centralizer_univ]
+
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
 `C_G(s)`. -/
 @[to_additive /-- An injective homomorphism `f : G →+ G'` pulls the centralizer `C_{G'}(f(s))`
@@ -79,6 +91,56 @@ theorem comap_centralizer_image_of_injective {f : G →* G'} (hf : Function.Inje
     (s : Set G) : (centralizer (f '' s)).comap f = centralizer s := by
   ext g
   simp [mem_centralizer_iff, ← map_mul, hf.eq_iff]
+
+/-- The image of the centre of a subgroup `H ≤ G` under `H.subtype` is
+`H ⊓ Subgroup.centralizer H`. -/
+@[to_additive /-- The image of the centre of an additive subgroup `H ≤ G` under `H.subtype` is
+`H ⊓ AddSubgroup.centralizer H`. -/]
+theorem map_center_subtype (H : Subgroup G) :
+    (Subgroup.center H).map H.subtype = H ⊓ centralizer (H : Set G) := by
+  have him : H.subtype '' Set.univ = (H : Set G) := by
+    rw [Set.image_univ, ← MonoidHom.coe_range, range_subtype]
+  rw [← centralizer_univ, ← comap_centralizer_image_of_injective H.subtype_injective Set.univ, him,
+    map_comap_eq, range_subtype]
+
+/-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
+`(Subgroup.center H).map H.subtype = S`. -/
+@[to_additive /-- An isomorphism identifying an additive subgroup `S ≤ G` with
+`AddSubgroup.center H` when `(AddSubgroup.center H).map H.subtype = S`. -/]
+noncomputable def centerEquivOfMapSubtypeEq {H S : Subgroup G}
+    (h : (Subgroup.center H).map H.subtype = S) : S ≃* Subgroup.center H :=
+  (MulEquiv.subgroupCongr h.symm).trans
+    ((Subgroup.center H).equivMapOfInjective H.subtype H.subtype_injective).symm
+
+/-- Coercing `centerEquivOfMapSubtypeEq h x` from `Subgroup.center H` via `H` to `G` recovers
+`(x : G)`. -/
+@[to_additive (attr := simp) /-- Coercing `centerEquivOfMapSubtypeEq h x` from
+`AddSubgroup.center H` via `H` to `G` recovers `(x : G)`. -/]
+theorem coe_centerEquivOfMapSubtypeEq {H S : Subgroup G}
+    (h : (Subgroup.center H).map H.subtype = S) (x : S) :
+    ((centerEquivOfMapSubtypeEq h x : H) : G) = x := by
+  rw [centerEquivOfMapSubtypeEq, MulEquiv.trans_apply, ← coe_subtype,
+    ← (Subgroup.center H).coe_equivMapOfInjective_apply H.subtype H.subtype_injective,
+    MulEquiv.apply_symm_apply, MulEquiv.subgroupCongr_apply]
+
+/-- Coercing `(centerEquivOfMapSubtypeEq h).symm x` to `G` recovers `((x : H) : G)`. -/
+@[to_additive (attr := simp) /-- Coercing `(centerEquivOfMapSubtypeEq h).symm x` to `G` recovers
+`((x : H) : G)`. -/]
+theorem coe_centerEquivOfMapSubtypeEq_symm {H S : Subgroup G}
+    (h : (Subgroup.center H).map H.subtype = S) (x : Subgroup.center H) :
+    ((centerEquivOfMapSubtypeEq h).symm x : G) = (x : H) := by
+  simp [centerEquivOfMapSubtypeEq]
+
+/-- Applying `(centerEquivOfMapSubtypeEq h).symm` to an explicit central element of `H` gives the
+corresponding element of `S`. -/
+@[to_additive (attr := simp) /-- Applying `(centerEquivOfMapSubtypeEq h).symm` to an explicit
+central element of `H` gives the corresponding element of `S`. -/]
+theorem centerEquivOfMapSubtypeEq_symm_mk {H S : Subgroup G}
+    (h : (Subgroup.center H).map H.subtype = S) {a : G} (ha : a ∈ H)
+    (hc : (⟨a, ha⟩ : H) ∈ Subgroup.center H) :
+    (centerEquivOfMapSubtypeEq h).symm ⟨⟨a, ha⟩, hc⟩ =
+      ⟨a, h ▸ mem_map_of_mem H.subtype hc⟩ :=
+  Subtype.ext (by simp)
 
 end Subgroup
 

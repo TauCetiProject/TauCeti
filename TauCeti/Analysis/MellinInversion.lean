@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Claude
+Authors: Claude, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -12,60 +13,80 @@ public import TauCeti.Analysis.Contour.Residue.Basic
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.Polynomial.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.Complex.NormSq
-import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.Contour.Residue.VerticalLineShift
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.MellinTransform.Beta
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Norm bounds, contour shifts, and the first-order cutoff for Mellin inversion
+# Norm bounds, contour shifts, slit-plane holomorphy, the Perron cutoff, and Mellin inversion
 
 Mathlib's `mellinInv σ f y` is `(1 / 2π) ∫ y^{-(σ + i t)} • f(σ + i t) dt`. For `y > 0`, the factor
 `t ↦ y^{-(σ + i t)}` is continuous of constant norm `y^{-σ}`. Hence the integrand is integrable
 whenever `f` is integrable on the vertical line `Re s = σ`, and the norm of `mellinInv σ f y` is at
 most `(y^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt`.
 
-When `f : ℂ → ℂ` is meromorphic in a strip `σ₀ ≤ Re z ≤ σ₁` with finitely many poles `S` inside the
-open strip `σ₀ < Re z < σ₁`, integrable on both boundary lines, and decays on horizontal segments at
-heights `±T`, applying
+When `f : ℂ → ℂ` is analytic in a strip `σ₀ ≤ Re z ≤ σ₁` off a finite set `S` of points of the open
+strip `σ₀ < Re z < σ₁`, which may be isolated singularities of any kind, is integrable on both
+boundary lines, and decays on horizontal segments at heights `±T`, applying
 `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue`
 to `z ↦ x^{-z} f(z)` shifts the Mellin inversion contour across `S`:
 
 `mellinInv σ₁ f x = mellinInv σ₀ f x + ∑_{s ∈ S} Res_s (z ↦ x^{-z} f(z))`.
 
-This file also evaluates the Mellin inverse of the first-order Perron kernel `1 / (s(s + 1))`. The
-kernel is used for sums smoothed by `1 - n/x`. The migration motivating this computation
-is the Prime Number Theorem and more project by Alex Kontorovich, Terence Tao and contributors,
-`PrimeNumberTheoremAnd/PerronFormula.lean` (`Perron.formulaLtOne`, `Perron.formulaGtOne`). The proof
-here composes Mathlib's interval-power Mellin transforms and Mellin inversion, independently of
-that project's contour argument.
+This file evaluates the inverse Mellin transform of the order-`j` Perron kernel's reciprocal
+rising factorial using the Beta-cutoff transform `TauCeti.hasMellin_max_one_sub_pow_div_factorial`.
+For `j = 1` it recovers the cutoff for sums smoothed by `1 - n/x`, as in the
+Prime Number Theorem and more project by Alex Kontorovich, Terence Tao and contributors,
+`PrimeNumberTheoremAnd/PerronFormula.lean` (`Perron.formulaLtOne`, `Perron.formulaGtOne`).
 
 The vertical-line bound generalizes the first-order estimates
 `Perron.vertIntBound` and `Perron.vertIntBoundLeft` in the same PNT+ development. Its two endpoint
 margins preserve unequal coefficients and give Cauchy-integral control of outward real lines.
+
+Mathlib's `mellinInv_mellin_eq` recovers a function on `(0, ∞)` from its Mellin transform. The
+opposite order also holds: if `G` is integrable and continuous on the line `Re s = σ` and the
+Mellin transform of `mellinInv σ G` converges absolutely at `σ`, that transform is `G` on the line.
+Both reduce to Fourier inversion through Mathlib's `mellin_eq_fourier` and
+`mellinInv_eq_fourierInv`.
 
 The all-order height profile generalizes the first-order uniform estimates in the same PNT+
 file, which credits Lawrence Wu for its uniform little-o arguments. Here the denominator uses
 Mathlib's Pochhammer polynomial and its leading-monomial asymptotics. The profile supplies the
 horizontal-tail estimates for Landau's iterated Perron formula.
 
+When the vertical profile `g y = f(σ + i y)` satisfies an exponential decay bound
+`‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere — such as the `α = π` or `α = 2π` decay
+produced by Stirling's formula for balanced ratios of Gamma factors in Mellin–Barnes integrals —
+the principal power `w ^ (±(σ + i y))` extends the integral from `(0, ∞)` to the sector
+`{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}` (which equals all of `Complex.slitPlane` when
+`π ≤ α`): at each point `w₀` of that sector, `|arg w|` stays strictly below `α` on a neighborhood
+in `slitPlane`, leaving positive exponential margin for integrability and differentiation under
+the integral sign.
+
 ## Main results
 
 * `Complex.VerticalIntegrable.integrable_cpow_smul`: the integrand of `mellinInv σ f y` is
   integrable for `y > 0` when `VerticalIntegrable f σ`.
+* `Complex.VerticalIntegrable.integrable_two_pi_mul`: a vertical-line integrable function stays
+  integrable after the reparametrization `y ↦ 2πy` of the line.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
   `x ≥ 0` when the horizontal segment integrals tend to `0`.
 * `TauCeti.mellinInv_eq_mellinInv_add_sum_residue_of_norm_le`: shifting `mellinInv` for `x ≥ 0`
   under a uniform norm decay bound on horizontal segments.
-* `TauCeti.mellinInv_inv_mul_add_one`: its inverse Mellin transform is `max (1 - x) 0` for
-  positive `x`, on every line `Re s = c > 0`.
-* `TauCeti.integral_cpow_div_mul_add_one`: its integral is `2π * max (1 - 1/x) 0` for
-  positive `x` and `c`. At the cutoff `x = 1` this value is zero.
+* `TauCeti.mellinInv_inv_ascPochhammer`: the inverse Mellin transform of the reciprocal rising
+  factorial is the normalized cutoff on every positive vertical line.
 * `TauCeti.mellinInv_isLittleO_nhdsGT_zero`, `TauCeti.mellinInv_isLittleO_atTop`: the
   Riemann–Lebesgue estimates `mellinInv σ G x = o(x^{-σ})` as `x → 0+` (DLMF 2.5.7) and as
   `x → +∞`, both from `TauCeti.mellinInv_isLittleO_of_tendsto_log`. Mathlib writes
@@ -73,8 +94,31 @@ horizontal-tail estimates for Landau's iterated Perron formula.
   evaluated at `log x`, and the Riemann–Lebesgue lemma applies to it.
 * `TauCeti.integrable_and_integral_norm_cpow_div_ascPochhammer_le`: absolute convergence and a
   full-line L¹ bound for all-order Perron kernels, with separate first/last-factor margins.
+* `TauCeti.integrable_cpow_div_ascPochhammer` and `TauCeti.integral_cpow_div_ascPochhammer`:
+  absolute convergence and evaluation of the Perron kernel for every order `j ≥ 1` on
+  a positive vertical line; the value is `2π` times the normalized cutoff at `x⁻¹`, zero at `x = 1`.
 * `TauCeti.isTheta_cpow_div_ascPochhammer`: the all-order Perron kernel decays as
   `|t|⁻(j+1)` uniformly on every bounded set of real parts.
+* `TauCeti.integrable_cpow_smul_of_norm_le_exp_neg_mul_abs`,
+  `TauCeti.integrable_cpow_neg_smul_of_norm_le_exp_neg_mul_abs`: integrability on `ℝ` of
+  `y ↦ w ^ (±(σ + i y)) • g y` whenever `|arg w| < α` and
+  `‖g y‖ = O((1 + |y|) ^ R e^{-α |y|})` almost everywhere.
+* `TauCeti.hasDerivAt_integral_cpow_smul`, `TauCeti.hasDerivAt_integral_cpow_neg_smul`:
+  differentiation under the integral sign at any `w₀ ∈ Complex.slitPlane` with `|arg w₀| < α`.
+* `TauCeti.differentiableOn_integral_cpow_smul`, `TauCeti.analyticOnNhd_integral_cpow_smul`,
+  `TauCeti.differentiableOn_integral_cpow_neg_smul`,
+  `TauCeti.analyticOnNhd_integral_cpow_neg_smul`: complex differentiability and holomorphy on
+  `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`.
+* `TauCeti.continuous_add_mul_I`, `TauCeti.verticalIntegrable_of_norm_le`: continuity along, and
+  integrability on, a vertical line from pointwise continuity and an integrable majorant.
+* `TauCeti.continuousOn_mellinInv`: the Mellin inverse on an integrable line is continuous on
+  `(0, ∞)`.
+* `TauCeti.mellin_mellinInv_eq`: Mellin inversion in the order opposite to Mathlib's
+  `mellinInv_mellin_eq`, recovering `G` on the line `Re s = σ` from its Mellin inverse.
+* `TauCeti.integral_cpow_add_mul_eq_mellinInv`,
+  `TauCeti.mellinInv_isBigO_of_integral_cpow_add_mul_isBigO`: the Mellin–Barnes integral
+  `(2πi)⁻¹ ∫_{(σ)} Z^{s + c} G(s) ds` is `Z^c` times `mellinInv σ G` at `Z⁻¹`, so its growth as
+  `Z → ∞` bounds `mellinInv σ G` at `0+`.
 
 ## References
 
@@ -106,6 +150,14 @@ theorem VerticalIntegrable.integrable_cpow_smul {E : Type*} [NormedAddCommGroup 
       (Or.inl (ofReal_ne_zero.mpr hy.ne'))).aestronglyMeasurable
   · rw [norm_cpow_eq_rpow_re_of_pos hy]
     simp
+
+/-- A function integrable on the vertical line `Re s = σ` stays integrable after the linear
+reparametrization `y ↦ 2πy` of the line used by Mathlib's Mellin–Fourier dictionary. -/
+theorem VerticalIntegrable.integrable_two_pi_mul {E : Type*} [NormedAddCommGroup E]
+    {G : ℂ → E} {σ : ℝ} (hG : VerticalIntegrable G σ) :
+    Integrable fun y : ℝ ↦ G (σ + 2 * π * y * I) :=
+  (hG.comp_mul_left' (by positivity : (2 * π : ℝ) ≠ 0)).congr
+    (Eventually.of_forall fun y ↦ by simp [mul_assoc])
 
 end Complex
 
@@ -145,16 +197,15 @@ theorem norm_mellinInv_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
         simp_rw [hnorm, integral_const_mul]
         ring
 
-/-- **Shifting a Mellin inversion contour across poles.** Let `σ₀ ≤ σ₁` and `x ≥ 0`. Suppose `f` is
-analytic on `σ₀ ≤ Re z ≤ σ₁` away from a finite set `S` contained in `σ₀ < Re z < σ₁`, meromorphic
-at each point of `S`, and vertically integrable on `Re z = σ₀` and `Re z = σ₁`. If the horizontal
+/-- **Shifting a Mellin inversion contour across singularities.** Let `σ₀ ≤ σ₁` and `x ≥ 0`.
+Suppose `f` is analytic on `σ₀ ≤ Re z ≤ σ₁` away from a finite set `S` contained in
+`σ₀ < Re z < σ₁`, and vertically integrable on `Re z = σ₀` and `Re z = σ₁`. If the horizontal
 segment integrals of `z ↦ x^{-z} f(z)` at heights `±T` tend to `0` as `T → +∞`, then
 `mellinInv σ₁ f x - mellinInv σ₀ f x` equals the sum of the residues of `z ↦ x^{-z} f(z)` over
 `S`. -/
 theorem mellinInv_sub_mellinInv_eq_sum_residue
     {f : ℂ → ℂ} {S : Finset ℂ} {σ₀ σ₁ x : ℝ} (hσ : σ₀ ≤ σ₁) (hx : 0 ≤ x)
     (hf : ∀ z : ℂ, z.re ∈ Icc σ₀ σ₁ → z ∉ S → AnalyticAt ℂ f z)
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hS : ∀ s ∈ S, s.re ∈ Ioo σ₀ σ₁)
     (hint₀ : VerticalIntegrable f σ₀) (hint₁ : VerticalIntegrable f σ₁)
     (hbot : Tendsto
@@ -180,7 +231,6 @@ theorem mellinInv_sub_mellinInv_eq_sum_residue
     (fun z hz ↦ ((hcpow z).mul (hf z hz.1 hz.2)).continuousAt.continuousWithinAt)
     (fun z hz ↦ ((hcpow z).mul
       (hf z (Ioo_subset_Icc_self hz.1) hz.2)).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ (hcpow s).meromorphicAt.mul (hmero s hs))
     (by simpa only [smul_eq_mul] using hint₁.integrable_cpow_smul hx)
     (by simpa only [smul_eq_mul] using hint₀.integrable_cpow_smul hx)
     htop hbot'
@@ -196,7 +246,6 @@ integrals vanish and
 theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
     {f : ℂ → ℂ} {S : Finset ℂ} {σ₀ σ₁ x : ℝ} {B : ℝ → ℝ} (hσ : σ₀ ≤ σ₁) (hx : 0 ≤ x)
     (hf : ∀ z : ℂ, z.re ∈ Icc σ₀ σ₁ → z ∉ S → AnalyticAt ℂ f z)
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hS : ∀ s ∈ S, s.re ∈ Ioo σ₀ σ₁)
     (hint₀ : VerticalIntegrable f σ₀) (hint₁ : VerticalIntegrable f σ₁)
     (hB : Tendsto B atTop (𝓝 0))
@@ -227,7 +276,7 @@ theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
         exact mul_le_mul (hcpow (by simpa [hre T u] using hu') (hTim u)) (hTB u hu')
           (norm_nonneg _) hM0
   rw [← sub_eq_iff_eq_add']
-  refine mellinInv_sub_mellinInv_eq_sum_residue hσ hx hf hmero hS hint₀ hint₁ ?_ ?_
+  refine mellinInv_sub_mellinInv_eq_sum_residue hσ hx hf hS hint₀ hint₁ ?_ ?_
   · simpa only [sub_eq_add_neg] using hseg (s := fun T ↦ -(T * I)) (by simp)
       ((eventually_ne_atTop (0 : ℝ)).mono fun T hT u ↦ by simpa using hT)
       (hbound.mono fun T hT u hu ↦ (hT u hu).2)
@@ -289,40 +338,77 @@ theorem integrable_and_integral_norm_cpow_div_ascPochhammer_le
   simpa only [integral_const_mul] using
     integral_mono hint.norm hmajor hpoint
 
-/-- The inverse Mellin transform of `1 / (s(s+1))` is the continuous first-order cutoff. -/
-theorem mellinInv_inv_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
-    mellinInv c (fun s : ℂ ↦ (s * (s + 1))⁻¹) x = (max (1 - x) 0 : ℝ) := by
-  have hm (t : ℝ) : mellin (fun u : ℝ ↦ ((max (1 - u) 0 : ℝ) : ℂ)) ((c : ℂ) + t * I) =
-      ((((c : ℂ) + t * I) * ((c : ℂ) + t * I + 1))⁻¹) :=
-    (hasMellin_max_one_sub_zero (by simpa using hc)).2
-  have hv : VerticalIntegrable (mellin (fun u : ℝ ↦ ((max (1 - u) 0 : ℝ) : ℂ))) c := by
-    have hint := integrable_and_integral_norm_cpow_div_ascPochhammer_le 1 (by decide)
-      (x := 1) (by norm_num) hc (by linarith : 0 < c + 1)
-      (le_abs_self c) (by simpa only [Nat.cast_one] using le_abs_self (c + 1))
-      (by intro k hk hk1; omega)
-    simpa [VerticalIntegrable, hm, ascPochhammer_succ_eval, ascPochhammer_zero, one_div]
-      using hint.1
-  have h := mellinInv_mellin_eq c (fun u : ℝ ↦ ((max (1 - u) 0 : ℝ) : ℂ)) hx
-    (hasMellin_max_one_sub_zero (by simpa using hc)).1 hv (by fun_prop)
-  rw [mellinInv] at h ⊢
-  simpa only [hm] using h
+/-- The order-`j` Perron kernel is absolutely integrable on each positive vertical line
+for a nonnegative real base and `j ≥ 1`. -/
+theorem integrable_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    Integrable (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) := by
+  refine (integrable_and_integral_norm_cpow_div_ascPochhammer_le j hj hx hc
+    (by positivity : 0 < c + (j : ℝ)) (le_abs_self c) (le_abs_self _) ?_).1
+  intro k hk _
+  have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  exact (by linarith : 1 ≤ c + (k : ℝ)).trans (le_abs_self _)
 
-private lemma riesz_integrand_eq {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
-    ((x⁻¹ : ℝ) : ℂ) ^ (-s) • (s * (s + 1))⁻¹ = (x : ℂ) ^ s / (s * (s + 1)) := by
-  rw [Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hx, Complex.cpow_neg, inv_inv,
-    smul_eq_mul, ← div_eq_mul_inv]
+/-- For `j ≥ 1`, the inverse Mellin transform of `1 / (s(s+1)⋯(s+j))` on
+`Re s = c > 0` is the continuous cutoff `(max (1 - x) 0)^j / j!` at `x > 0`. -/
+theorem mellinInv_inv_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 < x) :
+    mellinInv c (fun s : ℂ ↦ ((ascPochhammer ℂ (j + 1)).eval s)⁻¹) x =
+      ((max (1 - x) 0 : ℝ) : ℂ) ^ j / (j.factorial : ℂ) := by
+  let f : ℝ → ℂ := fun u ↦ ((max (1 - u) 0 : ℝ) : ℂ) ^ j / (j.factorial : ℂ)
+  have hm (t : ℝ) : mellin f ((c : ℂ) + t * I) =
+      ((ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I))⁻¹ :=
+    (hasMellin_max_one_sub_pow_div_factorial j hj (by simpa using hc)).2
+  have hv : VerticalIntegrable (mellin f) c := by
+    simpa only [VerticalIntegrable, hm, ofReal_one, one_cpow, one_div] using
+      integrable_cpow_div_ascPochhammer j hj (x := 1) hc zero_le_one
+  have hf : Continuous f := by dsimp only [f]; fun_prop
+  have h := mellinInv_mellin_eq c f hx
+    (hasMellin_max_one_sub_pow_div_factorial j hj (by simpa using hc)).1 hv hf.continuousAt
+  simpa only [mellinInv, hm] using h
 
-/-- The integral of `x^s / (s(s+1))` on a positive vertical line is the continuous cutoff
-weight times `2π`. In particular, its value at `x = 1` is zero. -/
-theorem integral_cpow_div_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
-    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
-      (((c : ℂ) + t * I) * ((c : ℂ) + t * I + 1))) =
-      ((2 * π : ℝ) : ℂ) * (max (1 - x⁻¹) 0 : ℝ) := by
-  have h := mellinInv_inv_mul_add_one hc (inv_pos.mpr hx)
-  simp only [mellinInv, riesz_integrand_eq hx.le] at h
-  have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
-  apply (inv_mul_eq_iff_eq_mul₀ hπ).mp
-  simpa only [Complex.real_smul, one_div, Complex.ofReal_inv] using h
+/-- Splitting off the two endpoints of the Pochhammer denominator expresses the kernel
+as a difference of two lower-order kernels, one shifted by `1`. -/
+theorem cpow_div_ascPochhammer_succ (n : ℕ) (hn : 0 < n) (x : ℂ) {s : ℂ}
+    (hs : 0 < s.re) :
+    x ^ s / (ascPochhammer ℂ (n + 1)).eval s = (n : ℂ)⁻¹ *
+      (x ^ s / (ascPochhammer ℂ n).eval s -
+        x⁻¹ * (x ^ (s + 1) / (ascPochhammer ℂ n).eval (s + 1))) := by
+  by_cases hx : x = 0
+  · subst x
+    have hs₁ : 0 < (s + 1).re := by
+      rw [add_re, one_re]
+      positivity
+    simp [zero_cpow (ne_zero_of_re_pos hs), zero_cpow (ne_zero_of_re_pos hs₁)]
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  have hD : (ascPochhammer ℂ (n + 1)).eval s ≠ 0 := by
+    intro h
+    obtain ⟨k, _, hk⟩ := (ascPochhammer_eval_eq_zero_iff _ _).mp h
+    have hkRe : (k : ℝ) = -s.re := by simpa using congrArg Complex.re hk
+    have hk₀ : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+    linarith only [hkRe, hk₀, hs]
+  have hright : x ^ s / (ascPochhammer ℂ n).eval s =
+      x ^ s * (s + n) / (ascPochhammer ℂ (n + 1)).eval s := by
+    apply (eq_div_iff hD).mpr
+    have hA := left_ne_zero_of_mul (ascPochhammer_succ_eval n s ▸ hD)
+    rw [ascPochhammer_succ_eval, ← mul_assoc, div_mul_cancel₀ _ hA]
+  have hleftEval : (ascPochhammer ℂ (n + 1)).eval s =
+      s * (ascPochhammer ℂ n).eval (s + 1) := by
+    simp only [ascPochhammer_succ_left, Polynomial.eval_mul, Polynomial.eval_X,
+      Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_one]
+  have hleft : x ^ s / (ascPochhammer ℂ n).eval (s + 1) =
+      x ^ s * s / (ascPochhammer ℂ (n + 1)).eval s := by
+    apply (eq_div_iff hD).mpr
+    have hB := right_ne_zero_of_mul (hleftEval ▸ hD)
+    rw [hleftEval, mul_comm s, ← mul_assoc, div_mul_cancel₀ _ hB]
+  have hShift : x⁻¹ * (x ^ (s + 1) / (ascPochhammer ℂ n).eval (s + 1)) =
+      x ^ s / (ascPochhammer ℂ n).eval (s + 1) := by
+    rw [cpow_add_one_of_ne_zero hx, mul_comm (x ^ s) x, ← mul_div_assoc,
+      inv_mul_cancel_left₀ hx]
+  have hnum : x ^ s * (s + n) - x ^ s * s = (n : ℂ) * x ^ s := by ring
+  rw [hShift, hright, hleft, ← sub_div, hnum]
+  rw [← mul_div_assoc, inv_mul_cancel_left₀ hnC]
 
 /-- The order-`j` Perron kernel has size `|t|⁻ᵈ`, where `d = j + 1`, uniformly when its real
 part ranges over a bounded set. The Pochhammer denominator is `s(s + 1)⋯(s + j)`.
@@ -368,6 +454,172 @@ theorem isTheta_cpow_div_ascPochhammer (j : ℕ) {x : ℝ} (hx : 0 < x)
   exact (hn.div (hp.trans (hs.pow (j + 1)))).mono
     (Filter.prod_mono (Filter.principal_mono.mpr subset_closure) le_rfl)
 
+private lemma neg_contour_eq (σ y : ℝ) :
+    ((-σ : ℝ) : ℂ) + (-y : ℝ) * I = -((σ : ℂ) + y * I) := by
+  push_cast; ring
+
+/-- Reflecting the integration variable `y ↦ -y` preserves integrability along a vertical
+contour while matching `-(σ + i y)` with `(-σ) + i (-y)`. -/
+theorem integrable_neg_add_mul_I_iff {E : Type*} [NormedAddCommGroup E]
+    (F : ℂ → ℝ → E) (σ : ℝ) :
+    Integrable (fun y : ℝ ↦ F (-((σ : ℂ) + y * I)) y) ↔
+      Integrable (fun y : ℝ ↦ F (((-σ : ℝ) : ℂ) + y * I) (-y)) := by
+  have hneg (y : ℝ) : -((σ : ℂ) + (-y : ℝ) * I) = ((-σ : ℝ) : ℂ) + y * I := by push_cast; ring
+  exact ⟨fun h ↦ h.comp_neg.congr (Eventually.of_forall fun y ↦ by simp only [hneg]),
+    fun h ↦ h.comp_neg.congr (Eventually.of_forall fun y ↦ by simp only [neg_contour_eq, neg_neg])⟩
+
+/-- Reflecting the integration variable `y ↦ -y` in a vertical contour integral maps
+`-(σ + i y)` to `(-σ) + i y`: `∫ y, F (-(σ + i y)) y = ∫ y, F ((-σ) + i y) (-y)`. -/
+theorem integral_neg_add_mul_I {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (F : ℂ → ℝ → E) (σ : ℝ) :
+    ∫ y : ℝ, F (-((σ : ℂ) + y * I)) y = ∫ y : ℝ, F (((-σ : ℝ) : ℂ) + y * I) (-y) := by
+  conv_rhs => rw [← integral_neg_eq_self]
+  exact integral_congr_ae (Eventually.of_forall fun y ↦ by simp only [neg_contour_eq, neg_neg])
+
+/-- If `g : ℝ → E` is strongly measurable and satisfies
+`‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere, then `y ↦ w ^ (σ + i y) • g y` is
+integrable on `ℝ` for every `σ : ℝ` and every `w : ℂ` with `|arg w| < α`. -/
+theorem integrable_cpow_smul_of_norm_le_exp_neg_mul_abs {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|))
+    (σ : ℝ) {w : ℂ} (harg : |w.arg| < α) :
+    Integrable fun y : ℝ ↦ w ^ ((σ : ℂ) + y * I) • g y := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · refine (integrable_zero ℝ E volume).congr ?_
+    have hne : ∀ᵐ y : ℝ, y ≠ 0 := by rw [ae_iff]; simp
+    filter_upwards [hne] with y hy
+    have hs : (σ : ℂ) + y * I ≠ 0 := fun h ↦ hy (by simpa using congrArg Complex.im h)
+    simp [Complex.zero_cpow hs]
+  obtain ⟨C, R, hg⟩ := hg_bound
+  set δ : ℝ := α - |w.arg|
+  have hδ : 0 < δ := sub_pos.2 harg
+  refine ((integrable_one_add_abs_rpow_mul_exp_neg_mul_abs R hδ).const_mul
+    (‖w‖ ^ σ * C)).mono'
+    ((Continuous.const_cpow (by fun_prop) (Or.inl hw)).aestronglyMeasurable.smul hg_meas) ?_
+  filter_upwards [hg] with y hgy
+  have hpow :
+      ‖w ^ ((σ : ℂ) + y * I)‖ ≤ ‖w‖ ^ σ * (1 + |y|) ^ (0 : ℝ) * Real.exp (|w.arg| * |y|) := by
+    simpa using Complex.norm_cpow_le_rpow_mul_exp_abs_arg_mul_abs_im w ((σ : ℂ) + y * I)
+  have hrate : (|w.arg| + -α) * |y| = -(δ * |y|) := by dsimp [δ]; ring
+  rw [norm_smul]
+  refine (mul_le_mul_one_add_abs_rpow_mul_exp (norm_nonneg _) (norm_nonneg _) hpow hgy).trans_eq ?_
+  rw [zero_add, hrate, mul_assoc]
+
+/-- Negated-exponent companion to `TauCeti.integrable_cpow_smul_of_norm_le_exp_neg_mul_abs`:
+`y ↦ w ^ (-(σ + i y)) • g y` is integrable on `ℝ` whenever `|arg w| < α`. -/
+theorem integrable_cpow_neg_smul_of_norm_le_exp_neg_mul_abs {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|))
+    (σ : ℝ) {w : ℂ} (harg : |w.arg| < α) :
+    Integrable fun y : ℝ ↦ w ^ (-((σ : ℂ) + y * I)) • g y := by
+  obtain ⟨C, R, hg⟩ := hg_bound
+  exact (integrable_neg_add_mul_I_iff (fun s y ↦ w ^ s • g y) σ).mpr
+    (integrable_cpow_smul_of_norm_le_exp_neg_mul_abs
+      (hg_meas.comp_quasiMeasurePreserving
+        (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving)
+      ⟨C, R, ae_norm_neg_le_one_add_abs_rpow_mul_exp_neg_mul_abs hg⟩ (-σ) harg)
+
+/-- **Differentiation under a Mellin–Barnes integral.** If `g : ℝ → E` is strongly measurable and
+satisfies `‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere, then
+`w ↦ ∫ y : ℝ, w ^ (σ + i y) • g y` has complex derivative
+`∫ y : ℝ, ((σ + i y) * w₀ ^ (σ + i y - 1)) • g y` at every `w₀ ∈ Complex.slitPlane` with
+`|arg w₀| < α`. -/
+theorem hasDerivAt_integral_cpow_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|))
+    (σ : ℝ) {w₀ : ℂ} (hw₀ : w₀ ∈ slitPlane) (harg : |w₀.arg| < α) :
+    HasDerivAt (fun w : ℂ ↦ ∫ y : ℝ, w ^ ((σ : ℂ) + y * I) • g y)
+      (∫ y : ℝ, (((σ : ℂ) + y * I) * w₀ ^ ((σ : ℂ) + y * I - 1)) • g y) w₀ := by
+  obtain ⟨C, R, hg⟩ := hg_bound
+  obtain ⟨U, hU, r₀, r₁, α', hr₀, hα', hU_bounds⟩ :=
+    Complex.exists_mem_nhds_slitPlane_norm_and_arg_lt hw₀ harg
+  set δ : ℝ := α - α'
+  have hδ : 0 < δ := sub_pos.2 hα'
+  set M₁ : ℝ := max (r₀ ^ (σ - 1)) (r₁ ^ (σ - 1))
+  set S : ℝ := max |σ| 1
+  have hF_meas : ∀ᶠ w in 𝓝 w₀, AEStronglyMeasurable (fun y : ℝ ↦ w ^ ((σ : ℂ) + y * I) • g y) :=
+    Filter.eventually_of_mem hU fun w hw ↦
+      (Continuous.const_cpow (by fun_prop)
+        (Or.inl (slitPlane_ne_zero (hU_bounds w hw).1))).aestronglyMeasurable.smul hg_meas
+  have hF'_meas : AEStronglyMeasurable
+      (fun y : ℝ ↦ (((σ : ℂ) + y * I) * w₀ ^ ((σ : ℂ) + y * I - 1)) • g y) :=
+    ((Continuous.mul (by fun_prop) (Continuous.const_cpow (by fun_prop)
+      (Or.inl (slitPlane_ne_zero hw₀)))).aestronglyMeasurable).smul hg_meas
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun (w : ℂ) (y : ℝ) ↦ w ^ ((σ : ℂ) + y * I) • g y)
+    (F' := fun (w : ℂ) (y : ℝ) ↦ (((σ : ℂ) + y * I) * w ^ ((σ : ℂ) + y * I - 1)) • g y)
+    (bound := fun y : ℝ ↦ S * M₁ * C * ((1 + |y|) ^ (R + 1) * Real.exp (-(δ * |y|))))
+    hU hF_meas (integrable_cpow_smul_of_norm_le_exp_neg_mul_abs hg_meas ⟨C, R, hg⟩ σ harg)
+    hF'_meas ?_ ((integrable_one_add_abs_rpow_mul_exp_neg_mul_abs (R + 1) hδ).const_mul _) ?_).2
+  · filter_upwards [hg] with y hgy w hw
+    obtain ⟨_, hw_lo, hw_hi, hw_arg⟩ := hU_bounds w hw
+    exact Complex.norm_cpow_deriv_smul_le hr₀ hw_lo hw_hi hw_arg hgy
+  · exact Eventually.of_forall fun y w hw ↦
+      (Complex.hasStrictDerivAt_cpow_const (hU_bounds w hw).1).hasDerivAt.smul_const (g y)
+
+/-- Negated-exponent companion to `TauCeti.hasDerivAt_integral_cpow_smul`:
+`w ↦ ∫ y : ℝ, w ^ (-(σ + i y)) • g y` has complex derivative
+`∫ y : ℝ, (-(σ + i y) * w₀ ^ (-(σ + i y) - 1)) • g y` at every `w₀ ∈ Complex.slitPlane` with
+`|arg w₀| < α`. -/
+theorem hasDerivAt_integral_cpow_neg_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|))
+    (σ : ℝ) {w₀ : ℂ} (hw₀ : w₀ ∈ slitPlane) (harg : |w₀.arg| < α) :
+    HasDerivAt (fun w : ℂ ↦ ∫ y : ℝ, w ^ (-((σ : ℂ) + y * I)) • g y)
+      (∫ y : ℝ, (-((σ : ℂ) + y * I) * w₀ ^ (-((σ : ℂ) + y * I) - 1)) • g y) w₀ := by
+  obtain ⟨C, R, hg⟩ := hg_bound
+  have h := hasDerivAt_integral_cpow_smul
+    (hg_meas.comp_quasiMeasurePreserving
+      (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving)
+    ⟨C, R, ae_norm_neg_le_one_add_abs_rpow_mul_exp_neg_mul_abs hg⟩ (-σ) hw₀ harg
+  refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).congr_deriv ?_
+  · exact integral_neg_add_mul_I (fun s y ↦ w ^ s • g y) σ
+  · exact (integral_neg_add_mul_I (fun s y ↦ (s * w₀ ^ (s - 1)) • g y) σ).symm
+
+/-- If `g : ℝ → E` is strongly measurable and satisfies
+`‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere, then `w ↦ ∫ y : ℝ, w ^ (σ + i y) • g y`
+is complex differentiable on `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`. -/
+theorem differentiableOn_integral_cpow_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|)) (σ : ℝ) :
+    DifferentiableOn ℂ (fun w : ℂ ↦ ∫ y : ℝ, w ^ ((σ : ℂ) + y * I) • g y)
+      {w : ℂ | w ∈ slitPlane ∧ |w.arg| < α} :=
+  fun _ hw ↦ (hasDerivAt_integral_cpow_smul hg_meas hg_bound σ
+    hw.1 hw.2).differentiableAt.differentiableWithinAt
+
+/-- If `g : ℝ → E` is strongly measurable and satisfies
+`‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere, then `w ↦ ∫ y : ℝ, w ^ (σ + i y) • g y`
+is holomorphic on `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`. -/
+theorem analyticOnNhd_integral_cpow_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|)) (σ : ℝ) :
+    AnalyticOnNhd ℂ (fun w : ℂ ↦ ∫ y : ℝ, w ^ ((σ : ℂ) + y * I) • g y)
+      {w : ℂ | w ∈ slitPlane ∧ |w.arg| < α} :=
+  (differentiableOn_integral_cpow_smul hg_meas hg_bound σ).analyticOnNhd
+    (isOpen_slitPlane_inter_abs_arg_lt α)
+
+/-- Negated-exponent companion to `TauCeti.differentiableOn_integral_cpow_smul`:
+`w ↦ ∫ y : ℝ, w ^ (-(σ + i y)) • g y` is complex differentiable on
+`{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`. -/
+theorem differentiableOn_integral_cpow_neg_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|)) (σ : ℝ) :
+    DifferentiableOn ℂ (fun w : ℂ ↦ ∫ y : ℝ, w ^ (-((σ : ℂ) + y * I)) • g y)
+      {w : ℂ | w ∈ slitPlane ∧ |w.arg| < α} :=
+  fun _ hw ↦ (hasDerivAt_integral_cpow_neg_smul hg_meas hg_bound σ
+    hw.1 hw.2).differentiableAt.differentiableWithinAt
+
+/-- Negated-exponent companion to `TauCeti.analyticOnNhd_integral_cpow_smul`:
+`w ↦ ∫ y : ℝ, w ^ (-(σ + i y)) • g y` is holomorphic on
+`{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`. -/
+theorem analyticOnNhd_integral_cpow_neg_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {g : ℝ → E} {α : ℝ} (hg_meas : AEStronglyMeasurable g)
+    (hg_bound : ∃ C R : ℝ, ∀ᵐ y : ℝ, ‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|)) (σ : ℝ) :
+    AnalyticOnNhd ℂ (fun w : ℂ ↦ ∫ y : ℝ, w ^ (-((σ : ℂ) + y * I)) • g y)
+      {w : ℂ | w ∈ slitPlane ∧ |w.arg| < α} :=
+  (differentiableOn_integral_cpow_neg_smul hg_meas hg_bound σ).analyticOnNhd
+    (isOpen_slitPlane_inter_abs_arg_lt α)
+
 section RiemannLebesgue
 
 open scoped FourierTransform
@@ -410,5 +662,135 @@ theorem mellinInv_isLittleO_atTop (G : ℂ → E) (σ : ℝ) :
     (Real.tendsto_log_atTop.mono_right atTop_le_cocompact)
 
 end RiemannLebesgue
+
+section MellinOfMellinInv
+
+open scoped FourierTransform
+
+/-- A function continuous at every point of the vertical line `re s = σ` is continuous along
+it. -/
+theorem continuous_add_mul_I {E : Type*} [TopologicalSpace E] {G : ℂ → E} {σ : ℝ}
+    (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) : Continuous fun t : ℝ ↦ G (σ + t * I) :=
+  continuous_iff_continuousAt.2 fun t ↦ (hG _ (by simp)).comp (by fun_prop)
+
+/-- A function continuous at every point of the vertical line `re s = σ` and dominated there by an
+integrable function of `im s` is integrable on that line. -/
+theorem verticalIntegrable_of_norm_le {E : Type*} [NormedAddCommGroup E] {G : ℂ → E}
+    {φ : ℝ → ℝ} {σ : ℝ} (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) (hφ : Integrable φ)
+    (hGφ : ∀ s : ℂ, s.re = σ → ‖G s‖ ≤ φ s.im) : VerticalIntegrable G σ :=
+  hφ.mono' (continuous_add_mul_I hG).aestronglyMeasurable
+    (Eventually.of_forall fun t ↦ by simpa using hGφ (σ + t * I) (by simp))
+
+/-- The Mellin inverse of a function integrable on a vertical line is continuous on `(0, ∞)`. -/
+theorem continuousOn_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {G : ℂ → E} {σ : ℝ} (hG : VerticalIntegrable G σ) :
+    ContinuousOn (mellinInv σ G) (Ioi 0) := by
+  intro x hx
+  refine ContinuousAt.continuousWithinAt ?_
+  have hfi := (hG.integrable_two_pi_mul).continuous_fourierInv
+  refine ContinuousAt.congr ?_ (eventually_of_mem (Ioi_mem_nhds hx) fun y hy ↦
+    (mellinInv_eq_fourierInv σ G hy).symm)
+  refine ContinuousAt.smul ?_ (hfi.continuousAt.comp (Real.continuousAt_log hx.ne').neg)
+  exact continuous_ofReal.continuousAt.cpow continuousAt_const (ofReal_mem_slitPlane.2 hx)
+
+/-- **Mellin inversion, the other way round.** If `G` is integrable on the vertical line
+`re s = σ`, continuous along it at `s`, and the Mellin transform of its Mellin inverse converges
+absolutely at `σ`, then that Mellin transform recovers `G` at `s`. Mathlib's
+`mellinInv_mellin_eq` is the inversion in the opposite order. -/
+theorem mellin_mellinInv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {σ : ℝ} {G : ℂ → E} {s : ℂ} (hs : s.re = σ)
+    (hG : VerticalIntegrable G σ) (hGs : ContinuousAt (fun t : ℝ ↦ G (σ + t * I)) s.im)
+    (hconv : MellinConvergent (mellinInv σ G) σ) :
+    mellin (mellinInv σ G) s = G s := by
+  set g : ℝ → E := fun y ↦ G (σ + 2 * π * y * I)
+  have hg : Integrable g := hG.integrable_two_pi_mul
+  -- On a logarithmic scale, the Mellin inverse is the Fourier transform of `g`.
+  have hkey (x : ℝ) : 𝓕 g x = Real.exp (σ * x) • mellinInv σ G (Real.exp x) := by
+    rw [mellinInv_eq_fourierInv σ G (Real.exp_pos x)]
+    simp [g, Real.fourierInv_eq_fourier_neg, -ofReal_exp, ← ofReal_neg, ofReal_exp_cpow_smul,
+      smul_smul, ← Real.exp_add]
+  have hFg : Integrable (𝓕 g) := by
+    refine ((integrable_comp_exp _).2 hconv).congr (Eventually.of_forall fun x ↦ ?_)
+    simp only [hkey, ← ofReal_one, ← ofReal_sub, ofReal_exp_cpow_smul, smul_smul, ← Real.exp_add]
+    ring_nf
+  have hgc : ContinuousAt g (s.im / (2 * π)) := by
+    have : g = (fun t : ℝ ↦ G (σ + t * I)) ∘ fun y ↦ 2 * π * y := by
+      funext y; simp [g, mul_assoc]
+    rw [this]
+    exact hGs.comp_of_eq (by fun_prop) (by field_simp)
+  calc mellin (mellinInv σ G) s = 𝓕 (𝓕⁻ g) (s.im / (2 * π)) := by
+        rw [mellin_eq_fourier]
+        refine congrArg (fun f : ℝ → E ↦ 𝓕 f (s.im / (2 * π))) (funext fun u ↦ ?_)
+        rw [Real.fourierInv_eq_fourier_neg, hkey, hs]
+        ring_nf
+    _ = g (s.im / (2 * π)) := hg.fourier_fourierInv_eq hFg hgc
+    _ = G s := by
+        have h2π : (2 * π : ℂ) * ((s.im / (2 * π) : ℝ) : ℂ) = s.im := by
+          push_cast
+          field_simp
+        simp only [g, h2π, ← hs, re_add_im]
+
+/-- The Mellin–Barnes integral `(2πi)⁻¹ ∫_{re s = σ} Z^{s + c} G(s) ds`, written as an integral
+over `im s`, is `Z^c` times the Mellin inverse of `G` on the line `re s = σ` at `Z⁻¹`, for
+`Z > 0`. -/
+theorem integral_cpow_add_mul_eq_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (G : ℂ → E) (σ c : ℝ) {Z : ℝ} (hZ : 0 < Z) :
+    (2 * π)⁻¹ • ∫ t : ℝ, (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
+      (Z : ℂ) ^ (c : ℂ) • mellinInv σ G Z⁻¹ := by
+  have harg : (Z : ℂ).arg ≠ π := by simp [arg_ofReal_of_nonneg hZ.le, Real.pi_ne_zero.symm]
+  have hpt (t : ℝ) : (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
+      (Z : ℂ) ^ (c : ℂ) • ((((Z⁻¹ : ℝ) : ℂ) ^ (-((σ : ℂ) + t * I))) • G (σ + t * I)) := by
+    simp [smul_smul, cpow_add _ _ (ofReal_ne_zero.2 hZ.ne'), inv_cpow _ _ harg, cpow_neg,
+      mul_comm]
+  simp_rw [hpt, integral_smul, mellinInv, one_div]
+  rw [smul_comm]
+
+/-- Growth of a Mellin–Barnes integral at infinity bounds its Mellin inverse at `0`: if
+`(2πi)⁻¹ ∫_{re s = σ} Z^{s + c} G(s) ds = O(Z^{θ + c})` as `Z → ∞`, then the Mellin inverse of `G`
+on the line `re s = σ` is `O(x^{-θ})` as `x → 0+`. -/
+theorem mellinInv_isBigO_of_integral_cpow_add_mul_isBigO {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {G : ℂ → E} {σ c θ : ℝ}
+    (h : (fun Z : ℝ ↦ (2 * π)⁻¹ • ∫ t : ℝ, (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I))
+      =O[atTop] fun Z ↦ Z ^ (θ + c)) :
+    mellinInv σ G =O[𝓝[>] 0] fun x ↦ x ^ (-θ) := by
+  have hc : (fun x : ℝ ↦ (x : ℂ) ^ (c : ℂ)) =O[𝓝[>] 0] fun x ↦ x ^ c :=
+    IsBigO.of_bound 1 (eventually_mem_nhdsWithin.mono fun x (hx : 0 < x) ↦ by
+      rw [norm_cpow_eq_rpow_re_of_pos hx, Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)]
+      simp)
+  refine ((hc.smul (h.comp_tendsto tendsto_inv_nhdsGT_zero)).congr' ?_ ?_)
+  · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
+    simp only [Function.comp_apply]
+    rw [integral_cpow_add_mul_eq_mellinInv G σ c (inv_pos.2 hx), inv_inv, smul_smul,
+      ofReal_cpow_mul_ofReal_inv_cpow hx, one_smul]
+  · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
+    simp only [Function.comp_apply, smul_eq_mul]
+    rw [Real.inv_rpow hx.le, ← Real.rpow_neg hx.le, ← Real.rpow_add hx]
+    ring_nf
+
+end MellinOfMellinInv
+
+/-- On a positive vertical line the integral of the order-`j` Perron kernel is
+`2π` times the cutoff `max (1 - x⁻¹) 0 ^ j / j!` for `j ≥ 1` and `x ≥ 0`,
+where the cutoff at `x = 0` is taken to be zero.
+See Kedlaya, *Notes on analytic number theory*, Exercise 1.6.6. -/
+theorem integral_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      ((2 * π : ℝ) : ℂ) *
+        (if x = 0 then 0 else ((max (1 - x⁻¹) 0 ^ j / j.factorial : ℝ) : ℂ)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · have hs (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
+      ne_zero_of_re_pos (by simpa using hc)
+    rw [ite_eq_left (rfl : (0 : ℝ) = 0)]
+    simp only [ofReal_zero, zero_cpow (hs _), zero_div, integral_zero, mul_zero]
+  rw [ite_eq_right hx.ne', ofReal_div, ofReal_pow, ofReal_natCast]
+  have h := integral_cpow_add_mul_eq_mellinInv
+    (fun s : ℂ ↦ ((ascPochhammer ℂ (j + 1)).eval s)⁻¹) c 0 hx
+  rw [mellinInv_inv_ascPochhammer j hj hc (inv_pos.mpr hx)] at h
+  have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
+  apply (inv_mul_eq_iff_eq_mul₀ hπ).mp
+  simpa only [ofReal_zero, add_zero, cpow_zero, Complex.real_smul, ofReal_inv, one_mul,
+    smul_eq_mul, ← div_eq_mul_inv] using h
 
 end TauCeti

@@ -8,16 +8,21 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
 # Pushforward of finite locally free sheaves along finite locally free morphisms
@@ -39,7 +44,8 @@ spectra of commutative rings:
   for a finitely generated projective `S`-module `M`
   (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ`), whose
   restriction of scalars to `R` remains finitely generated and projective
-  (`RingHom.isFG_restrictScalars_of_finite`, `RingHom.projective_restrictScalars_of_projective`);
+  (`RingHom.finite_restrictScalars_iff_of_finite`,
+  `RingHom.projective_restrictScalars_of_projective`);
   its associated sheaf on `Spec R` is finite locally free and agrees with `(Spec φ)_* (M~)`
   (`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`).
 * Conversely, when `(Spec φ)_* 𝒪_{Spec S} ≅ (S|_R)~` is finite locally free on `Spec R`, `S` is a
@@ -66,7 +72,13 @@ and its additivity and identity and composition comparisons.
   `f_* 𝒪_X` is finite locally free (Stacks 02KB);
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforward`: the direct image functor
   `FiniteLocallyFreeSheaf X ⥤ FiniteLocallyFreeSheaf Y`, with `pushforwardCompιIso`,
-  `pullbackPushforwardAdjunction`, `pushforwardId`, and `pushforwardComp`.
+  `pullbackPushforwardAdjunction`, `pushforwardId`, and `pushforwardComp`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_unit_apply`: the rank of
+  `f_* 𝒪_X` at `y` is Mathlib's rank `Scheme.Hom.finrank f y` of `f`, which is defined through
+  the rank of the coordinate ring of `f⁻¹ U` over that of an affine open `U ∋ y`
+  (`Scheme.Hom.finrank_fromSpec_eq_finrank_SpecMap_appLE`); that coordinate ring is the module of
+  sections of `f_* 𝒪_X` over `U`, whose rank is that of `f_* 𝒪_X`
+  (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`).
 
 ## References
 
@@ -105,8 +117,7 @@ private lemma isFiniteLocallyFree_pushforward_specMap [IsFinite (Spec.map φ)] [
   let N : ModuleCat.{u} S := moduleSpecΓFunctor.obj M
   obtain ⟨hfinN, hprojN⟩ := FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ ⟨M, hM⟩
   have : _root_.Module.Finite R ((ModuleCat.restrictScalars φ.hom).obj N) :=
-    (ModuleCat.isFG_iff _).mp
-      (φ.hom.isFG_restrictScalars_of_finite hfinRS ((ModuleCat.isFG_iff _).mpr hfinN))
+    (φ.hom.finite_restrictScalars_iff_of_finite hfinRS N).mpr hfinN
   have : _root_.Module.Projective R ((ModuleCat.restrictScalars φ.hom).obj N) :=
     φ.hom.projective_restrictScalars_of_projective hprojRS N
   have hcounit : IsIso (fromTildeΓ M) := isIso_fromTildeΓ_of_isQuasicoherent M
@@ -498,6 +509,30 @@ theorem pushforwardComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z) [IsFinite f] [Fl
         eqToHom (pushforwardComp_obj_obj f g E).symm := by
   simp only [pushforwardComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv, Category.assoc]
+
+/-- **The rank of `f_* 𝒪_X` is the rank of `f`.** For a finite, flat, locally finitely presented
+morphism `f : X ⟶ Y`, the rank of the finite locally free sheaf `f_* 𝒪_X` at `y` is Mathlib's rank
+`Scheme.Hom.finrank f y` of the morphism `f` at `y`. -/
+@[simp]
+theorem rank_pushforward_unit_apply (f : X ⟶ Y) [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] (y : Y) :
+    ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))).rank y = f.finrank y := by
+  set E := (pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))
+  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
+  obtain ⟨p, rfl⟩ : y ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
+  -- Over the affine open `U ∋ y`, `f` is the spectrum of the finite flat map
+  -- `φ : Γ(Y, U) ⟶ Γ(X, f⁻¹ U)`, and the rank of `E` is that of its sections over `U`.
+  have : (f.app U).hom.Finite := f.finite_app U hU
+  have : (f.app U).hom.Flat := by
+    rw [f.app_eq_appLE]
+    exact f.flat_appLE hU (hU.preimage f) le_rfl
+  rw [f.finrank_fromSpec_eq_finrank_SpecMap_appLE hU p, ← E.rankAtStalk_sections hU p]
+  rw [← f.app_eq_appLE]
+  algebraize [(f.app U).hom]
+  let e : Γ(E.obj, U) ≃ₗ[Γ(Y, U)] Γ(X, f ⁻¹ᵁ U) :=
+    Scheme.Modules.pushforwardUnitSectionsLinearEquiv f U
+  rw [Module.rankAtStalk_eq_of_equiv e]
+  exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

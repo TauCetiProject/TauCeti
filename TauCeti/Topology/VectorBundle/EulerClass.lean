@@ -12,6 +12,7 @@ public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
 public import TauCeti.Topology.FiberBundle.ModelFiber
 public import TauCeti.Topology.VectorBundle.ZeroSection
+import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -37,13 +38,27 @@ The Euler class is natural under maps of Thom pairs covering a map of bases
 (`TauCeti.eulerClass_naturality`), in particular under pullback of bundles
 (`TauCeti.eulerClass_pullback`). A map of Thom pairs restricting to isomorphisms of fibre pairs
 carries Thom classes to Thom classes (`TauCeti.IsThomClass.singularCohomologyMap`); in particular,
-pullback of bundles does (`TauCeti.IsThomClass.pullback`). The zero section is homotopic, through
+pullback of bundles does (`TauCeti.IsThomClass.pullback`). Coefficient postcomposition also
+preserves Thom classes when it is surjective in the Thom degree on the cohomology of each fibre
+pair (`TauCeti.IsThomClass.homologyMap_linearYonedaObjMap`). The zero section is homotopic, through
 `t • s`, to any continuous section `s` (`TauCeti.zeroSectionHomotopy`). So if `s` is nonzero off a
 set `S`, the Euler class of `u` is the image of the pull-back `s^* u ∈ Hⁿ(B, B ∖ S)`
 (`TauCeti.eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero`). In particular, a bundle with a
 nowhere-vanishing continuous section has zero Euler class
 (`TauCeti.eulerClass_eq_zero_of_forall_ne_zero`): every relative class restricts to zero on `E₀`.
 So a trivial bundle of positive rank has zero Euler class (`TauCeti.eulerClass_trivial_eq_zero`).
+
+Changing only the model fibre `F` of the same fibres `E`, for a topology on `TotalSpace F' E`
+making the identity of points to `TotalSpace F E` inducing, gives the isomorphism of Thom pairs
+`TauCeti.thomPairModelFiberIso`. It is the identity over the base
+(`TauCeti.thomPairModelFiberIso_hom_fst_comp_thomPairProj`) and on every fibre
+(`TauCeti.fiberThomPairMap_comp_thomPairModelFiberIso_hom`), so the bundle has a Thom class for
+one model fibre exactly when it has one for the other
+(`TauCeti.exists_isThomClass_iff_of_isInducing`). Statements proved for a model fibre in the
+universe of the base can be transported along it to model fibres in any universe; this is how the
+homology Thom isomorphism (`TauCeti.isIso_homologyThomMap`, `TauCeti.homologyThomIso`) and the
+existence of Thom classes (`TauCeti.exists_isThomClass_of_two_eq_zero`,
+`TauCeti.VectorBundleOrientation.exists_isThomClass`) hold for model fibres in any universe.
 
 The projection `π : E → B` is a homotopy equivalence with homotopy inverse the zero section
 (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`), so pullback along the zero section is an
@@ -60,7 +75,13 @@ of the Euler class maps, the pullback along the restriction `π₀ : E₀ → B`
 (`TauCeti.zeroSectionComplProjHom`) and the connecting morphisms of the pair
 (`TauCeti.exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom`,
 `TauCeti.exact_singularCohomologyMap_zeroSectionComplProjHom_singularCohomologyδ`,
-`TauCeti.exact_singularCohomologyδ_eulerClass`), the start of the Gysin sequence.
+`TauCeti.exact_singularCohomologyδ_eulerClass`), the start of the Gysin sequence. So the Euler
+class map `Hˡ⁺¹(E, E₀) ⟶ Hˡ⁺¹(B)` is injective as soon as `π₀^*` is onto `Hˡ(E₀)`
+(`TauCeti.injective_eulerClass_of_surjective`). For a line bundle whose nonzero vectors form a
+path-connected space this holds in degree `0`, so a nonzero class of `H¹(E, E₀)` has nonzero Euler
+class (`TauCeti.injective_eulerClass_of_pathConnectedSpace`). The nonzero vectors of the trivial
+line `B × ℝ` form two components, and its Euler class vanishes
+(`TauCeti.eulerClass_trivial_eq_zero`).
 
 Cohomology is the singular cohomology of `TauCeti/AlgebraicTopology/Cohomology/`, with the same
 general coefficients: `Hom(C(X; R), M)` in a `k`-linear abelian category `C`. Integral cohomology
@@ -396,6 +417,50 @@ theorem fiberThomPairMap_fst_comp_thomPairProj (b : B) :
       TopCat.ofHom (ContinuousMap.const _ b) :=
   TopCat.ext fun x ↦ congrArg TotalSpace.proj (fiberThomPairMap_fst_apply F E b x)
 
+variable {F E} in
+/-- A change of model fibre is the identity over the base. -/
+@[reassoc (attr := simp)]
+theorem thomPairModelFiberIso_hom_fst_comp_thomPairProj {F' : Type*} [TopologicalSpace F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E]
+    (h_ind : Topology.IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    TopPair.Hom.fst (thomPairModelFiberIso h_ind).hom ≫ thomPairProj F E = thomPairProj F' E :=
+  TopCat.ext fun v ↦ (thomPairProj_apply F E _).trans <|
+    (congrArg TotalSpace.proj (thomPairModelFiberIso_hom_fst_apply h_ind v)).trans
+      (thomPairProj_apply F' E v).symm
+
+variable {F E} in
+/-- The inverse of a change of model fibre is the identity over the base. -/
+@[reassoc (attr := simp)]
+theorem thomPairModelFiberIso_inv_fst_comp_thomPairProj {F' : Type*} [TopologicalSpace F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E]
+    (h_ind : Topology.IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    TopPair.Hom.fst (thomPairModelFiberIso h_ind).inv ≫ thomPairProj F' E = thomPairProj F E :=
+  TopCat.ext fun v ↦ (thomPairProj_apply F' E _).trans <|
+    (congrArg TotalSpace.proj (thomPairModelFiberIso_inv_fst_apply h_ind v)).trans
+      (thomPairProj_apply F E v).symm
+
+variable {F E} in
+/-- A change of model fibre is the identity on every fibre. -/
+@[reassoc (attr := simp)]
+theorem fiberThomPairMap_comp_thomPairModelFiberIso_hom {F' : Type*} [TopologicalSpace F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E]
+    (h_ind : Topology.IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
+    fiberThomPairMap F' E b ≫ (thomPairModelFiberIso h_ind).hom = fiberThomPairMap F E b :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦
+    (congrArg (TopPair.Hom.fst (thomPairModelFiberIso h_ind).hom)
+      (fiberThomPairMap_fst_apply F' E b x)).trans
+      ((thomPairModelFiberIso_hom_fst_apply h_ind _).trans
+        (fiberThomPairMap_fst_apply F E b x).symm))
+
+variable {F E} in
+/-- The inverse of a change of model fibre is the identity on every fibre. -/
+@[reassoc (attr := simp)]
+theorem fiberThomPairMap_comp_thomPairModelFiberIso_inv {F' : Type*} [TopologicalSpace F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E]
+    (h_ind : Topology.IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
+    fiberThomPairMap F E b ≫ (thomPairModelFiberIso h_ind).inv = fiberThomPairMap F' E b := by
+  rw [Iso.comp_inv_eq, fiberThomPairMap_comp_thomPairModelFiberIso_hom]
+
 /-- The projection `E|_W ⟶ W` of a fibre bundle restricted to a subset `W` of its base, as a
 morphism of topological spaces out of the ambient space of `TauCeti.thomPairOver`. -/
 def thomPairOverProj (W : Set B) : (thomPairOver F E W).fst ⟶ TopCat.of W :=
@@ -560,7 +625,92 @@ theorem IsThomClass.singularCohomologyMap {B' : Type w} [TopologicalSpace B'] {E
   rw [← Submodule.span_image_linearEquiv e, Set.image_singleton] at h
   exact h
 
+variable {F E} in
+/-- Postcomposition by `f` sends a Thom class to a Thom class if the induced cohomology map
+is surjective in degree `finrank ℝ F` on each fibre pair. The new fibre generators are the images
+of the original ones. This reduces coefficient transport to checking surjectivity on the fibres. -/
+theorem IsThomClass.homologyMap_linearYonedaObjMap
+    {u : (thomPair F E).singularCohomology R k M (finrank ℝ F)} (hu : IsThomClass F E u)
+    {N : C} (f : M ⟶ N)
+    (hf : ∀ b : B, Function.Surjective (HomologicalComplex.homologyMap
+      (ChainComplex.linearYonedaObjMap k
+        ((TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularChainComplex R) f)
+      (finrank ℝ F))) :
+    IsThomClass F E
+      (HomologicalComplex.homologyMap (((thomPair F E).singularChainComplex R).linearYonedaObjMap
+        k f) (finrank ℝ F) u) := by
+  obtain ⟨hF, hgen⟩ := isThomClass_iff.1 hu
+  refine isThomClass_iff.2 ⟨hF, fun b ↦ ?_⟩
+  rw [← ModuleCat.comp_apply,
+    ← TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap (fiberThomPairMap F E b) f,
+    ModuleCat.comp_apply]
+  let g := HomologicalComplex.homologyMap
+    (ChainComplex.linearYonedaObjMap k
+      ((TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularChainComplex R) f)
+    (finrank ℝ F)
+  have hrange : LinearMap.range g.hom = ⊤ := LinearMap.range_eq_top.2 (hf b)
+  simpa only [Submodule.map_span, Set.image_singleton, Submodule.map_top, hrange] using
+    congrArg (Submodule.map g.hom) (hgen b)
+
 end ThomClass
+
+section ModelThomClass
+
+variable {B : Type w} [TopologicalSpace B] {E : B → Type w} [∀ b, Zero (E b)]
+  [∀ b, TopologicalSpace (E b)]
+
+/-- A class `u` of `Hⁿ(E, E₀)` for the model fibre `F₂` restricting to a generator of the
+cohomology of every fibre pair pulls back, along a map of Thom pairs `φ` for a second model fibre
+`F₁` which is the identity on the fibres, to a class with the same property, in any degree `n`. -/
+theorem span_singularCohomologyMap_fiberThomPairMap_eq_top_of_comp_eq {F₁ F₂ : Type*}
+    [TopologicalSpace F₁] [TopologicalSpace F₂] [TopologicalSpace (TotalSpace F₁ E)]
+    [TopologicalSpace (TotalSpace F₂ E)] [FiberBundle F₁ E] [FiberBundle F₂ E]
+    (φ : thomPair F₁ E ⟶ thomPair F₂ E)
+    (hφ : ∀ b, fiberThomPairMap F₁ E b ≫ φ = fiberThomPairMap F₂ E b) {n : ℕ}
+    {u : (thomPair F₂ E).singularCohomology R k M n}
+    (hu : ∀ b, Submodule.span k {TopPair.singularCohomologyMap (fiberThomPairMap F₂ E b) n u} = ⊤)
+    (b : B) :
+    Submodule.span k {(TopPair.singularCohomologyMap (fiberThomPairMap F₁ E b) n
+      (TopPair.singularCohomologyMap φ n u))} = ⊤ := by
+  rw [← TopPair.singularCohomologyMap_comp_apply, hφ]
+  exact hu b
+
+/-- A Thom class transported along a map of Thom pairs which is the identity on the fibres, for
+two model-fibre parameters of the same rank. -/
+private theorem exists_isThomClass_of_fiberThomPairMap_comp {F₁ F₂ : Type*}
+    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁] [NormedAddCommGroup F₂]
+    [NormedSpace ℝ F₂]
+    [TopologicalSpace (TotalSpace F₁ E)] [TopologicalSpace (TotalSpace F₂ E)] [FiberBundle F₁ E]
+    [FiberBundle F₂ E] (φ : thomPair F₁ E ⟶ thomPair F₂ E)
+    (hφ : ∀ b, fiberThomPairMap F₁ E b ≫ φ = fiberThomPairMap F₂ E b)
+    (hF : finrank ℝ F₂ = finrank ℝ F₁) {u : (thomPair F₂ E).singularCohomology R k M (finrank ℝ F₂)}
+    (hu : IsThomClass F₂ E u) :
+    ∃ v : (thomPair F₁ E).singularCohomology R k M (finrank ℝ F₁), IsThomClass F₁ E v := by
+  -- The pulled-back class lives in degree `finrank ℝ F₂`; move it to degree `finrank ℝ F₁`.
+  obtain ⟨v, hv⟩ : ∃ v : (thomPair F₁ E).singularCohomology R k M (finrank ℝ F₁),
+      ∀ b, Submodule.span k {TopPair.singularCohomologyMap (fiberThomPairMap F₁ E b) _ v} = ⊤ :=
+    hF ▸ ⟨_, span_singularCohomologyMap_fiberThomPairMap_eq_top_of_comp_eq φ hφ hu.2⟩
+  exact ⟨v, isThomClass_iff.2 ⟨inferInstance, hv⟩⟩
+
+/-- **Thom classes for two model fibres.** For a topology on `TotalSpace F' E` making the identity
+of points to `TotalSpace F E` inducing, and model fibres `F` and `F'` of the same finite dimension,
+the same fibres `E` have a Thom class for the model fibre `F` exactly when they have one for the
+model fibre `F'`: the isomorphism of Thom pairs `TauCeti.thomPairModelFiberIso` is the identity on
+the fibres. -/
+theorem exists_isThomClass_iff_of_isInducing {F F' : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    [FiniteDimensional ℝ F'] [TopologicalSpace (TotalSpace F E)]
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F E] [FiberBundle F' E]
+    (h_ind : Topology.IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd)
+    (hF : finrank ℝ F' = finrank ℝ F) :
+    (∃ u : (thomPair F E).singularCohomology R k M (finrank ℝ F), IsThomClass F E u) ↔
+      ∃ u : (thomPair F' E).singularCohomology R k M (finrank ℝ F'), IsThomClass F' E u :=
+  ⟨fun ⟨_, hu⟩ ↦ exists_isThomClass_of_fiberThomPairMap_comp _
+      (fiberThomPairMap_comp_thomPairModelFiberIso_hom h_ind) hF.symm hu,
+    fun ⟨_, hu⟩ ↦ exists_isThomClass_of_fiberThomPairMap_comp _
+      (fiberThomPairMap_comp_thomPairModelFiberIso_inv h_ind) hF hu⟩
+
+end ModelThomClass
 
 section Pullback
 
@@ -660,6 +810,20 @@ theorem singularCohomologyMap_thomPairProj_comp_singularCohomologyMap_zeroSectio
   rw [← TopCat.singularCohomologyMap_comp, zeroSectionHom_comp_thomPairProj,
     TopCat.singularCohomologyMap_id]
 
+/-- The projection of the homotopy equivalence between the total space and the base is the
+projection of the Thom pair. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_toFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).toFun = thomPairProj F E :=
+  TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
+    (thomPairProj_apply F E v).symm
+
+/-- The inverse of the homotopy equivalence between the total space and the base is the zero
+section. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_invFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).invFun = zeroSectionHom F E :=
+  TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
+    (zeroSectionHom_apply F E b).symm
+
 variable (R k M) in
 /-- **The zero section induces an isomorphism on cohomology**, with inverse the pullback along the
 projection (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`): pulling a class of the total space
@@ -668,16 +832,23 @@ back along the zero section and then to the total space gives the class back. -/
 theorem singularCohomologyMap_zeroSectionHom_comp_singularCohomologyMap_thomPairProj (n : ℕ) :
     TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionHom F E) n ≫
       TopCat.singularCohomologyMap (thomPairProj F E) n = 𝟙 _ := by
-  let e := VectorBundle.totalSpaceHomotopyEquiv F E
-  have hπ : TopCat.ofHom e.toFun = thomPairProj F E :=
-    TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
-      (thomPairProj_apply F E v).symm
-  have hs : TopCat.ofHom e.invFun = zeroSectionHom F E :=
-    TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
-      (zeroSectionHom_apply F E b).symm
-  have h := (e.singularCohomologyIso R k M n).inv_hom_id
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularCohomologyIso R k M n).inv_hom_id
   rwa [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, hπ, hs] at h
+    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
+
+/-- **The projection induces an isomorphism on homology**, with inverse the push-forward along the
+zero section: the zero section after the projection is homotopic to the identity of the total
+space (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`), so pushing a class of the total space
+forward to the base and back along the zero section gives the class back. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyFunctor_map_thomPairProj_comp_map_zeroSectionHom (N : C) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (thomPairProj F E) ≫
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (zeroSectionHom F E) = 𝟙 _ := by
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularHomologyIso N n).hom_inv_id
+  rwa [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
 
 variable {F E} in
 @[simp]
@@ -934,6 +1105,31 @@ theorem singularCohomologyδ_comp_eulerClass (l m : ℕ) (hl : l + 1 = m) :
     (thomPair F E).singularCohomologyδ R k M l m hl ≫ eulerClass R k M F E m = 0 := by
   ext y
   exact (exact_singularCohomologyδ_eulerClass R k M F E l m hl).apply_apply_eq_zero y
+
+/-- **The Euler class map is injective when `π₀^*` is onto.** If the pullback
+`Hˡ(B) ⟶ Hˡ(E₀)` along `π₀ : E₀ → B` is surjective, then the Euler class map
+`Hᵐ(E, E₀) ⟶ Hᵐ(B)`, `l + 1 = m`, is injective: by exactness a class with vanishing Euler class is
+the coboundary of a class of `Hˡ(E₀)`, which comes from `Hˡ(B)` and so has zero coboundary. -/
+theorem injective_eulerClass_of_surjective (l m : ℕ) (hl : l + 1 = m)
+    (h : Function.Surjective
+      (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionComplProjHom F E) l)) :
+    Function.Injective (eulerClass R k M F E m) := by
+  refine (injective_iff_map_eq_zero (eulerClass R k M F E m).hom).2 fun u hu ↦ ?_
+  obtain ⟨y, rfl⟩ := (exact_singularCohomologyδ_eulerClass R k M F E l m hl u).1 hu
+  obtain ⟨x, rfl⟩ := h y
+  exact (exact_singularCohomologyMap_zeroSectionComplProjHom_singularCohomologyδ R k M F E l m
+    hl).apply_apply_eq_zero x
+
+/-- **The Euler class map of a line bundle with path-connected nonzero vectors is injective** in
+the degree `finrank ℝ F = 1` of Thom classes: `π₀^*` is onto `H⁰(E₀)`, since `E₀` is
+path-connected. -/
+theorem injective_eulerClass_of_pathConnectedSpace (hF : finrank ℝ F = 1)
+    [PathConnectedSpace (zeroSectionCompl F E)] :
+    Function.Injective (eulerClass R k M F E (finrank ℝ F)) :=
+  have : PathConnectedSpace (thomPair F E).snd :=
+    inferInstanceAs (PathConnectedSpace (zeroSectionCompl F E))
+  injective_eulerClass_of_surjective R k M F E 0 _ hF.symm
+    (TopCat.surjective_singularCohomologyMap_zero_of_pathConnectedSpace _ k)
 
 /-- Pulling the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` back along the projection gives
 the image of `u` in `Hⁿ(E)`. -/

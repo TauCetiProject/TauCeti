@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting
+public import TauCeti.Algebra.Group.Prod
+public import TauCeti.AlgebraicGeometry.WeilDivisor.AbelJacobi.DegreeSplitting
 public import TauCeti.AlgebraicGeometry.WeilDivisor.PicZeroQuotient
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
@@ -31,7 +32,9 @@ as degree-zero divisors modulo principal divisors puts `Pic⁰ X` in the concret
 `Pic⁰ X ≅ {D : deg D = 0} / {div f}`.
 
 At a codimension-one point of residue degree one — for instance the image of a `k`-rational
-point — the degree is surjective, so `Pic X ⧸ Pic⁰ X ≅ ℤ`.
+point — the degree is surjective, so `Pic X ⧸ Pic⁰ X ≅ ℤ`. Choosing this point gives
+`lineBundleClassAddEquivPicZeroProdInt` from the weighted divisor-class splitting and
+`abelJacobiPicZero`, which subtracts the degree contribution of the base point.
 
 For every nonzero integer `n`, all `n`-torsion classes have degree zero. Thus inclusion
 identifies `Pic⁰(X)[n]` with `Pic(X)[n]`, without requiring a rational point or any restriction
@@ -93,11 +96,17 @@ lemma eulerDegreeHom_apply (a : Additive (LineBundleClass X)) :
     eulerDegreeHom k X a = eulerDegree k a.toMul :=
   (rfl)
 
+omit [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))] in
 /-- The Euler-characteristic degree of an integer tensor power is the integer multiple of the
 original degree, on a proper integral curve over `k` whose codimension-one local rings are
-discrete valuation rings and whose `H¹(X, 𝒪_X)` is finite-dimensional. -/
+discrete valuation rings and whose `H¹(X, 𝒪_X)` is finite-dimensional.
+
+The discrete-valuation-ring instance comes last, so that `simp` rejects this lemma when it cannot
+find the other instances before searching for that one, a search that can time out. -/
 @[simp]
-theorem eulerDegree_zpow (a : LineBundleClass X) (n : ℤ) :
+theorem eulerDegree_zpow
+    [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+    (a : LineBundleClass X) (n : ℤ) :
     eulerDegree k (a ^ n) = n * eulerDegree k a := by
   simpa using (eulerDegreeHom k X).map_zsmul n (Additive.ofMul a)
 
@@ -230,6 +239,107 @@ lemma coe_classGroupPicZeroAddEquivPicZero_symm_apply (b : LineBundleClass.picZe
         (WeilDivisor.OrderSystem.ofScheme X).ClassGroup) =
       (classGroupAddEquivLineBundleClass X).symm (b : Additive (LineBundleClass X)) :=
   (rfl)
+
+section
+
+open WeilDivisor
+
+variable {x₀ : CodimensionOnePoint X} (hx₀ : (X ↘ Spec (.of k)).residueDegree x₀ = 1)
+
+/-- A base point of residue degree one splits the Picard group into `Pic⁰(X)` and `ℤ`. -/
+def lineBundleClassAddEquivPicZeroProdInt :
+    Additive (LineBundleClass X) ≃+ LineBundleClass.picZero k X × ℤ :=
+  (classGroupAddEquivLineBundleClass X).symm.trans <|
+    ((OrderSystem.ofScheme X).classGroupAddEquivPicZeroProdInt
+      (fun x ↦ ((X ↘ Spec (.of k)).residueDegree x : ℤ))
+      (isWeightedDegreeZero_residueDegree k hX.out) (x₀ := x₀)
+      (by exact_mod_cast hx₀)).trans <|
+      (classGroupPicZeroAddEquivPicZero k X).prodCongr (AddEquiv.refl ℤ)
+
+/-- The degree coordinate of the Picard splitting is the Euler degree. -/
+@[simp]
+lemma snd_lineBundleClassAddEquivPicZeroProdInt_apply (c : LineBundleClass X) :
+    (lineBundleClassAddEquivPicZeroProdInt k hx₀ (Additive.ofMul c)).2 =
+      LineBundleClass.eulerDegree k c := by
+  obtain ⟨d, rfl⟩ := classGroupToLineBundleClass_surjective hX.out c
+  rw [← classGroupAddEquivLineBundleClass_apply, lineBundleClassAddEquivPicZeroProdInt]
+  simp only [AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
+    AddEquiv.prodCongr_apply, AddEquiv.refl_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_apply, eulerDegree_classGroupToLineBundleClass]
+
+/-- The first coordinate removes the Euler degree times the line-bundle class of the base point. -/
+@[simp]
+lemma coe_fst_lineBundleClassAddEquivPicZeroProdInt_apply (c : LineBundleClass X) :
+    ((lineBundleClassAddEquivPicZeroProdInt k hx₀ (Additive.ofMul c)).1 :
+      Additive (LineBundleClass X)) =
+      Additive.ofMul c - LineBundleClass.eulerDegree k c •
+        Additive.ofMul (toLineBundleClass hX.out (ofPoint x₀)) := by
+  obtain ⟨d, rfl⟩ := classGroupToLineBundleClass_surjective hX.out c
+  rw [← classGroupAddEquivLineBundleClass_apply, lineBundleClassAddEquivPicZeroProdInt,
+    AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
+  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_apply, coe_classGroupPicZeroAddEquivPicZero_apply,
+    OrderSystem.degreeCorrection_apply, map_sub, map_zsmul,
+    classGroupAddEquivLineBundleClass_apply, classGroupToLineBundleClass_divisorClass,
+    eulerDegree_classGroupToLineBundleClass]
+
+/-- The inverse Picard splitting adds the specified multiple of the base-point line bundle. -/
+@[simp]
+lemma lineBundleClassAddEquivPicZeroProdInt_symm_apply
+    (b : LineBundleClass.picZero k X) (n : ℤ) :
+    (lineBundleClassAddEquivPicZeroProdInt k hx₀).symm (b, n) =
+      (b : Additive (LineBundleClass X)) + n • Additive.ofMul
+        (toLineBundleClass hX.out (ofPoint x₀)) := by
+  rw [lineBundleClassAddEquivPicZeroProdInt]
+  simp only [AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
+    AddEquiv.prodCongr_symm, AddEquiv.prodCongr_apply, AddEquiv.refl_symm, AddEquiv.refl_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_symm_apply, map_add, map_zsmul,
+    coe_classGroupPicZeroAddEquivPicZero_symm_apply, AddEquiv.apply_symm_apply,
+    classGroupAddEquivLineBundleClass_apply, classGroupToLineBundleClass_divisorClass]
+
+/-- The Abel–Jacobi class in `Pic⁰(X)` subtracts the residue degree times the base point. -/
+def abelJacobiPicZero (x : CodimensionOnePoint X) : LineBundleClass.picZero k X :=
+  classGroupPicZeroAddEquivPicZero k X
+    ((OrderSystem.ofScheme X).weightedAbelJacobiClass _
+      (isWeightedDegreeZero_residueDegree k hX.out) (x₀ := x₀) (by exact_mod_cast hx₀) x)
+
+/-- The Abel–Jacobi class is the line bundle of the degree-corrected point divisor. -/
+@[simp]
+lemma coe_abelJacobiPicZero (x : CodimensionOnePoint X) :
+    (abelJacobiPicZero k hx₀ x : Additive (LineBundleClass X)) =
+      Additive.ofMul (toLineBundleClass hX.out
+        (ofPoint x - ((X ↘ Spec (.of k)).residueDegree x : ℤ) • ofPoint x₀)) := by
+  -- Transport the weighted divisor class to its associated line bundle.
+  rw [abelJacobiPicZero, coe_classGroupPicZeroAddEquivPicZero_apply,
+    OrderSystem.coe_weightedAbelJacobiClass, classGroupAddEquivLineBundleClass_apply,
+    classGroupToLineBundleClass_divisorClass, weightedPointBaseDifference_eq_ofPoint_sub_zsmul]
+
+/-- At a point of residue degree one, `abelJacobiPicZero` is the class of `𝒪_X(x - x₀)`. -/
+lemma coe_abelJacobiPicZero_of_residueDegree_eq_one
+    {x : CodimensionOnePoint X} (hx : (X ↘ Spec (.of k)).residueDegree x = 1) :
+    (abelJacobiPicZero k hx₀ x : Additive (LineBundleClass X)) =
+      Additive.ofMul (toLineBundleClass hX.out (pointDifference x x₀)) := by
+  rw [coe_abelJacobiPicZero, hx]
+  simp only [Nat.cast_one, one_zsmul, pointDifference]
+
+/-- The Abel–Jacobi class of the base point is zero. -/
+@[simp]
+lemma abelJacobiPicZero_base : abelJacobiPicZero k hx₀ x₀ = 0 := by
+  rw [abelJacobiPicZero, OrderSystem.weightedAbelJacobiClass_base, map_zero]
+
+/-- The line bundle of a point splits into its Abel–Jacobi class and residue degree. -/
+@[simp]
+lemma lineBundleClassAddEquivPicZeroProdInt_toLineBundleClass_ofPoint (x : CodimensionOnePoint X) :
+    lineBundleClassAddEquivPicZeroProdInt k hx₀ (Additive.ofMul
+      (toLineBundleClass hX.out (ofPoint x))) =
+      (abelJacobiPicZero k hx₀ x, ((X ↘ Spec (.of k)).residueDegree x : ℤ)) := by
+  rw [← classGroupToLineBundleClass_divisorClass, ← classGroupAddEquivLineBundleClass_apply,
+    lineBundleClassAddEquivPicZeroProdInt]
+  simp only [AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_divisorClass_ofPoint, AddEquiv.prodCongr_apply,
+    AddEquiv.refl_apply, abelJacobiPicZero]
+
+end
 
 variable (X) in
 /-- **`Pic⁰ X` is the group of degree-zero divisors modulo principal divisors.** -/

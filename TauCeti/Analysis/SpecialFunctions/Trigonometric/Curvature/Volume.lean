@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Sturm
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
@@ -364,15 +365,13 @@ theorem setLIntegral_ball_curvatureSine_pow {F : Type*} [NormedAddCommGroup F]
           (Metric.ball (0 : F) r).indicator
             (fun x ↦ ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (n - 1))) (t • (u : F)) =
         ENNReal.ofReal (modelBallVolume κ n r) := by
-    have hu : ‖(u : F)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
     have hcongr : ∀ t ∈ Ioi (0 : ℝ),
         ENNReal.ofReal (t ^ (n - 1)) *
           (Metric.ball (0 : F) r).indicator
             (fun x ↦ ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (n - 1))) (t • (u : F)) =
         (Iio r).indicator (fun t ↦ ENNReal.ofReal (curvatureSine κ t ^ (n - 1))) t := by
       intro t ht
-      have hnorm : ‖t • (u : F)‖ = t := by
-        rw [norm_smul, Real.norm_of_nonneg (le_of_lt ht), hu, mul_one]
+      have hnorm : ‖t • (u : F)‖ = t := norm_smul_of_mem_sphere (le_of_lt ht) u
       by_cases htr : t < r
       · have hmem : t • (u : F) ∈ Metric.ball (0 : F) r := by
           rw [mem_ball_zero_iff, hnorm]

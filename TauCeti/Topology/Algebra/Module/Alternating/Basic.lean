@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
+import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Fin.VecNotation
 
 /-!
@@ -33,6 +34,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   map as a semilinear map of alternating maps.
 * `ContinuousAlternatingMap.eq_zero_iff_forall_apply_fin_one`: an alternating map of one vector
   vanishes exactly when it vanishes on every vector.
+* `ContinuousAlternatingMap.ext_of_subsingleton`: two alternating maps of a subsingleton family
+  of vectors agree when they agree on every constant family.
 * `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map of two vectors changes sign
   when they are exchanged.
 * `ContinuousAlternatingMap.apply_vecCons_add_right`,
@@ -44,6 +47,9 @@ form a complex vector space, and these operations are complex-linear or conjugat
 * `ContinuousAlternatingMap.apply_vecCons_eq_sum_repr`,
   `ContinuousAlternatingMap.apply_vecCons_eq_sum_repr_fin_four`: a two-form in the coordinates of
   a basis, and its six-term form on a four-dimensional space.
+* `ContinuousAlternatingMap.apply_vecCons_eq_sum_repr_right`,
+  `ContinuousAlternatingMap.apply_vecCons_eq_sum_single_right`: a two-form in the coordinates of
+  its second argument, in a basis and in the standard basis of `ι → R`.
 * `ContinuousAlternatingMap.compContinuousLinearMap_compContinuousLinearMap`: pulling back along
   `A` and then along `B` is pulling back along `A.comp B`.
 * `ContinuousAlternatingMap.compContinuousLinearMap_fst_add_snd_apply`: the two-form
@@ -98,6 +104,19 @@ theorem eq_zero_iff_forall_apply_fin_one {R M N : Type*} [Semiring R]
   obtain ⟨v, rfl⟩ : ∃ v, w = ![v] := ⟨w 0, funext fun i ↦ by rw [Fin.fin_one_eq_zero i]; rfl⟩
   exact h v
 
+/-- Two continuous alternating maps of a subsingleton family of vectors are equal when they agree
+on every constant family `fun _ ↦ v`. -/
+theorem ext_of_subsingleton {R M N ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommMonoid N] [Module R N] [TopologicalSpace N] [Subsingleton ι]
+    {f g : M [⋀^ι]→L[R] N} (h : ∀ v, f (fun _ ↦ v) = g (fun _ ↦ v)) : f = g := by
+  ext w
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · rw [Subsingleton.elim w fun _ ↦ 0]
+    exact h 0
+  · rw [show w = fun _ ↦ w i from funext fun j ↦ by rw [Subsingleton.elim j i]]
+    exact h (w i)
+
 /-- A continuous alternating map of two vectors changes sign when they are exchanged. -/
 theorem apply_vecCons_swap {R M N : Type*} [Semiring R]
     [AddCommMonoid M] [Module R M] [TopologicalSpace M]
@@ -146,24 +165,40 @@ section Coordinates
 variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
   [AddCommMonoid N] [Module R N] [TopologicalSpace N]
 
+/-- **A two-form in the coordinates of its second argument.** In the coordinates of a basis `b`, a
+two-form `ω` is `ω(u, v) = ∑ⱼ vⱼ ω(u, bⱼ)`. -/
+theorem apply_vecCons_eq_sum_repr_right {ι : Type*} [Fintype ι] (b : Module.Basis ι R M)
+    (ω : M [⋀^Fin 2]→L[R] N) (u v : M) :
+    ω ![u, v] = ∑ j, b.repr v j • ω ![u, b j] := by
+  -- `ω(u, ·)` is linear (`MultilinearMap.toLinearMap`), so expand `v` in `b`.
+  have h (x : M) : Function.update ![u, v] 1 x = ![u, x] := by
+    ext k; fin_cases k <;> simp
+  simpa [b.sum_repr, h] using
+    _root_.map_sum (ω.toMultilinearMap.toLinearMap ![u, v] 1) (fun j ↦ b.repr v j • b j)
+      Finset.univ
+
+/-- **A two-form on `ι → R` in the coordinates of its second argument.** In the standard basis
+`eⱼ = Pi.single j 1`, a two-form `ω` is `ω(u, v) = ∑ⱼ vⱼ ω(u, eⱼ)`. -/
+theorem apply_vecCons_eq_sum_single_right {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [TopologicalSpace R] (ω : (ι → R) [⋀^Fin 2]→L[R] N) (u v : ι → R) :
+    ω ![u, v] = ∑ j, v j • ω ![u, Pi.single j 1] := by
+  simpa using apply_vecCons_eq_sum_repr_right (Pi.basisFun R ι) ω u v
+
 /-- **A two-form in coordinates.** In the coordinates of a basis `b`, a two-form `ω` is
 `ω(u, v) = ∑ᵢ ∑ⱼ uᵢ vⱼ ω(bᵢ, bⱼ)`. -/
 theorem apply_vecCons_eq_sum_repr {ι : Type*} [Fintype ι] (b : Module.Basis ι R M)
     (ω : M [⋀^Fin 2]→L[R] N) (u v : M) :
     ω ![u, v] = ∑ i, ∑ j, (b.repr u i * b.repr v j) • ω ![b i, b j] := by
-  -- `ω` is linear in each argument (`MultilinearMap.toLinearMap`), so expand both in `b`.
-  have h (m : Fin 2 → M) (k : Fin 2) (x : M) :
-      ω (Function.update m k x) = ∑ i, b.repr x i • ω (Function.update m k (b i)) := by
-    simpa [b.sum_repr] using
-      _root_.map_sum (ω.toMultilinearMap.toLinearMap m k) (fun i ↦ b.repr x i • b i) Finset.univ
-  have h₀ (x y z : M) : Function.update ![x, y] 0 z = ![z, y] := by
-    ext k; fin_cases k <;> simp
-  have h₁ (x y z : M) : Function.update ![x, y] 1 z = ![x, z] := by
-    ext k; fin_cases k <;> simp
-  have hu := h ![u, v] 0 u
-  have hv (x : M) := h ![x, v] 1 v
-  simp only [h₀, h₁] at hu hv
-  simp only [hu, hv, Finset.smul_sum, smul_smul]
+  -- `ω(·, v)` is linear (`MultilinearMap.toLinearMap`), so expand `u` in `b`; then expand the
+  -- second argument with `apply_vecCons_eq_sum_repr_right`.
+  have hu : ω ![u, v] = ∑ i, b.repr u i • ω ![b i, v] := by
+    have h (x : M) : Function.update ![u, v] 0 x = ![x, v] := by
+      ext k; fin_cases k <;> simp
+    simpa [b.sum_repr, h] using
+      _root_.map_sum (ω.toMultilinearMap.toLinearMap ![u, v] 0) (fun i ↦ b.repr u i • b i)
+        Finset.univ
+  rw [hu]
+  simp only [apply_vecCons_eq_sum_repr_right b ω _ v, Finset.smul_sum, smul_smul]
 
 end Coordinates
 
@@ -201,6 +236,13 @@ variable {R M M' M'' F ι : Type*} [Semiring R]
   [AddCommMonoid M'] [Module R M'] [TopologicalSpace M']
   [AddCommMonoid M''] [Module R M''] [TopologicalSpace M'']
   [AddCommMonoid F] [Module R F] [TopologicalSpace F]
+
+/-- Pulling a continuous alternating map back along the identity leaves it unchanged. -/
+@[simp]
+theorem compContinuousLinearMap_id (a : M [⋀^ι]→L[R] F) :
+    a.compContinuousLinearMap (ContinuousLinearMap.id R M) = a := by
+  ext v
+  simp [compContinuousLinearMap_apply]
 
 /-- Pulling a form back along `A` and then along `B` is pulling it back along `A.comp B`. -/
 @[simp]

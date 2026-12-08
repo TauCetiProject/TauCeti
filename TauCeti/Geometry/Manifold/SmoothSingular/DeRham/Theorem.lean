@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
 import TauCeti.Geometry.Manifold.DeRham.DisjointUnion
+import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -23,7 +24,8 @@ Let `M` be a Hausdorff `σ`-compact smooth manifold modelled on a finite-dimensi
 with corners. The de Rham theorem asserts that the de Rham homomorphism
 `TauCeti.deRhamHom I M k : H^k_dR(M) → Hᵏ(M; ℝ)` is bijective in every degree. This file proves
 the cases on which a Mayer–Vietoris induction over open sets starts, and the step of that
-induction for disjoint unions.
+induction for disjoint unions. The induction itself, and with it the de Rham theorem, is
+`TauCeti.bijective_deRhamHom` in `TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv`.
 
 * **Degree zero.** A degree-zero de Rham class is a locally constant function
   (`TauCeti.deRhamCohomologyZeroEquiv`), and a degree-zero singular class is determined by its
@@ -162,7 +164,7 @@ theorem bijective_deRhamHom_of_starConvex_image_extChartAt {x : M} {U : Topologi
   obtain ⟨F, hF, hF₀, hF₁⟩ := exists_contMDiff_contraction_of_starConvex_image_extChartAt
     (n := ⊤) hU c hc
   exact bijective_deRhamHom_of_contraction I U (F := fun p ↦ F (p.2.val, p.1))
-    (hF.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst))
+    (hF.comp contMDiff_subtypeVal_snd_prodMk_fst)
     (fun z ↦ hF₀ z) (fun z ↦ hF₁ z) k
 
 omit [SigmaCompactSpace M] in
