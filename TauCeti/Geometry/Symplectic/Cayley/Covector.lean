@@ -85,10 +85,8 @@ theorem comp_cayley_eq_zero_iff (hu : IsUnit (1 - J₀.toLinearMap * J.toLinearM
     a ∘ₗ J₀.cayley J = 0 ↔ a ∘ₗ J.toLinearMap = a ∘ₗ J₀.toLinearMap := by
   refine ⟨fun h ↦ comp_one_add_mul_eq_zero_iff.1 ?_, comp_cayley_eq_zero⟩
   -- `C (1 - J₀ J) = -(1 + J₀ J)`, so `a ∘ (1 + J₀ J) = -(a ∘ C) ∘ (1 - J₀ J) = 0`.
-  have hC : J₀.cayley J * (1 - J₀.toLinearMap * J.toLinearMap) =
-      -(1 + J₀.toLinearMap * J.toLinearMap) := by
-    rw [cayley_def, neg_mul, Ring.inverse_mul_cancel_right _ _ hu]
-  rw [← neg_neg (1 + J₀.toLinearMap * J.toLinearMap), ← hC, LinearMap.comp_neg,
-    Module.End.mul_eq_comp, ← LinearMap.comp_assoc, h, LinearMap.zero_comp, neg_zero]
+  rw [← neg_neg (1 + J₀.toLinearMap * J.toLinearMap), ← cayley_mul_one_sub_mul hu,
+    LinearMap.comp_neg, Module.End.mul_eq_comp, ← LinearMap.comp_assoc, h, LinearMap.zero_comp,
+    neg_zero]
 
 end TauCeti.AlmostComplexStructure
