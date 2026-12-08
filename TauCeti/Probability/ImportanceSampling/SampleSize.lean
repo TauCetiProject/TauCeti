@@ -244,12 +244,10 @@ private theorem measureReal_biUnion_le_isWeight_le [IsProbabilityMeasure p]
     (hX : ∀ i, HasLaw (X i) q P) {a : ℝ} (ha : 0 < a) (n : ℕ) :
     P.real (⋃ i ∈ range n, {ω | a ≤ isWeight p q (X i ω)}) ≤ n / a := by
   have hq : q.real {x | a ≤ isWeight p q x} ≤ 1 / a := by
-    have hw : Integrable (isWeight p q) q := by
-      simpa using integrable_mul_isWeight (q := q) (integrable_const (1 : ℝ) (μ := p))
-    have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ (isWeight_nonneg p q)) hw a
+    have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ (isWeight_nonneg p q))
+      (integrable_isWeight p q) a
     have h1 : ∫ x, isWeight p q x ∂q ≤ 1 := by
-      simpa [isWeight_def] using
-        Measure.setIntegral_toReal_rnDeriv_le (μ := p) (ν := q) (measure_ne_top p Set.univ)
+      simpa using setIntegral_isWeight_le (q := q) (measure_ne_top p Set.univ)
     rw [le_div_iff₀ ha]
     linarith
   calc P.real (⋃ i ∈ range n, {ω | a ≤ isWeight p q (X i ω)})
@@ -267,9 +265,7 @@ private theorem measureReal_le_average_indicator_isWeight_le [IsFiniteMeasure p]
     (n : ℕ) :
     P.real {ω | 1 - δ ≤ (n : ℝ)⁻¹ * ∑ i ∈ range n, S.indicator (isWeight p q) (X i ω)} ≤
       p.real S / (1 - δ) := by
-  have hwS : Integrable (S.indicator (isWeight p q)) q := by
-    refine Integrable.indicator ?_ hS
-    simpa using integrable_mul_isWeight (q := q) (integrable_const (1 : ℝ) (μ := p))
+  have hwS : Integrable (S.indicator (isWeight p q)) q := (integrable_isWeight p q).indicator hS
   have hT : Integrable (fun ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ range n, S.indicator (isWeight p q) (X i ω)) P :=
     (integrable_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hwS).const_mul _
   have hT0 : 0 ≤ᵐ[P] fun ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ range n, S.indicator (isWeight p q) (X i ω) :=
@@ -277,8 +273,7 @@ private theorem measureReal_le_average_indicator_isWeight_le [IsFiniteMeasure p]
       (sum_nonneg fun i _ ↦ S.indicator_nonneg (fun x _ ↦ isWeight_nonneg p q x) _)
   have hS' : ∫ x, S.indicator (isWeight p q) x ∂q ≤ p.real S := by
     rw [integral_indicator hS]
-    simp only [isWeight_def]
-    exact Measure.setIntegral_toReal_rnDeriv_le (measure_ne_top _ _)
+    exact setIntegral_isWeight_le (measure_ne_top _ _)
   have hET : ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, S.indicator (isWeight p q) (X i ω) ∂P ≤
       p.real S := by
     have hi (i : ℕ) : ∫ ω, S.indicator (isWeight p q) (X i ω) ∂P =
@@ -286,9 +281,8 @@ private theorem measureReal_le_average_indicator_isWeight_le [IsFiniteMeasure p]
       (hX i).integral_comp hwS.aestronglyMeasurable
     rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hwS]
     simp_rw [hi, sum_const, card_range, nsmul_eq_mul, ← mul_assoc]
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · rwa [inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul]
+    exact (mul_le_mul_of_nonneg_left hS' (by positivity)).trans
+      (mul_le_of_le_one_left measureReal_nonneg inv_mul_le_one)
   have h := mul_meas_ge_le_integral_of_nonneg hT0 hT (1 - δ)
   rw [le_div_iff₀ (sub_pos.2 hδ)]
   linarith

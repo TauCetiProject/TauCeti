@@ -153,6 +153,18 @@ theorem integrable_mul_isWeight [SigmaFinite p] (hf : Integrable f p) :
   integrable_withDensity_rnDeriv_iff_integrable_mul_isWeight.1
     (hf.mono_measure (Measure.withDensity_rnDeriv_le p q))
 
+/-- For a finite target `p`, the importance weight is integrable for the proposal `q`. -/
+@[fun_prop]
+theorem integrable_isWeight (p q : Measure α) [IsFiniteMeasure p] :
+    Integrable (isWeight p q) q := by
+  simpa using integrable_mul_isWeight (q := q) (integrable_const (1 : ℝ) (μ := p))
+
+/-- For σ-finite `p`, the integral of the importance weight over a set `s` with `p s < ∞` is at
+most `p s`. -/
+theorem setIntegral_isWeight_le [SigmaFinite p] {s : Set α} (hs : p s ≠ ⊤) :
+    ∫ x in s, isWeight p q x ∂q ≤ p.real s :=
+  Measure.setIntegral_toReal_rnDeriv_le hs
+
 /-- If `f` is integrable for the target `p`, the importance sampling estimate from samples of law
 `q` is integrable. -/
 theorem integrable_isEstimator [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω → α}
@@ -192,9 +204,7 @@ theorem integral_abs_isEstimator_le [SigmaFinite p] {P : Measure Ω} {X : ℕ �
         exact mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦ hterm i) (by positivity)
     _ ≤ ∫ x, |f x| ∂p := by
         rw [sum_const, card_range, nsmul_eq_mul, ← mul_assoc]
-        rcases eq_or_ne n 0 with rfl | hn
-        · simpa using integral_nonneg fun x ↦ abs_nonneg (f x)
-        · rw [inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul]
+        exact mul_le_of_le_one_left (integral_nonneg fun x ↦ abs_nonneg (f x)) inv_mul_le_one
 
 /-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
 minus its integral against the singular part of `p` with respect to `q`: importance sampling
