@@ -80,8 +80,10 @@ theorem pow_mem_grade (M : BasedChart u Λ B) (d : L →+ G) {g : G} {x : B}
 /-- Degree zero is the subalgebra on the kernel of the degree map. -/
 theorem grade_zero (M : BasedChart u Λ B) (d : L →+ G) :
     M.grade d 0 = (M.subalgebra d.ker).toSubmodule := by
-  rw [toSubmodule_subalgebra, grade]
-  rfl
+  have hker : (d.ker : Set L) = {a | d a = 0} := by
+    ext a
+    simp only [SetLike.mem_coe, AddMonoidHom.mem_ker, Set.mem_ofPred_eq]
+  rw [toSubmodule_subalgebra, grade, hker]
 
 /-- A family of homogeneous elements can be transported by a degree comparison on the
 monomials of its degree. -/

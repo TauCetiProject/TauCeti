@@ -71,6 +71,14 @@ theorem mem_pairCoefficientAlgebra_iff (s : Seed c row u B) (i j : K) {b : B} :
     simp [pairDegree_apply]
   rw [pairCoefficientAlgebra, BasedChart.mem_subalgebra_iff, hker]
 
+/-- A normalized monomial belongs to the coefficient algebra if both distinguished exponents
+are zero. -/
+theorem monomial_mem_pairCoefficientAlgebra (s : Seed c row u B) {a : I →₀ ℤ}
+    (hi : a (row i) = 0) (hj : a (row j) = 0) :
+    (s.chart.monomial a : B) ∈ s.pairCoefficientAlgebra i j := by
+  apply s.chart.monomial_mem_subalgebra
+  simp [pairDegree_apply, hi, hj]
+
 private theorem grade_pair_zero (s : Seed c row u B) (i j : K) (ε δ : ℤ)
     (hε : ε ≠ 0) (hδ : δ ≠ 0) {b : B} :
     b ∈ s.chart.grade (pairDegree (row i) (row j) ε δ) 0 ↔
@@ -331,12 +339,14 @@ theorem pairExchangeAlgebra_le_iff (s : Seed c row u B) (i j : K) (H : Subalgebr
   simp [Set.insert_subset_iff, Set.singleton_subset_iff]
 
 omit [DecidableEq K] in
-private theorem pairCoefficientAlgebra_le_pairExchangeAlgebra (s : Seed c row u B) (i j : K) :
+/-- The two-exchange algebra contains the common coefficient algebra. -/
+theorem pairCoefficientAlgebra_le_pairExchangeAlgebra (s : Seed c row u B) (i j : K) :
     s.pairCoefficientAlgebra i j ≤ s.pairExchangeAlgebra i j :=
   ((s.pairExchangeAlgebra_le_iff i j _).1 le_rfl).1
 
 omit [DecidableEq K] in
-private theorem pairCoefficientAlgebra_le_chartAlgebra (s : Seed c row u B) (i j : K) :
+/-- The full chart algebra contains the coefficient algebra for any two directions. -/
+theorem pairCoefficientAlgebra_le_chartAlgebra (s : Seed c row u B) (i j : K) :
     s.pairCoefficientAlgebra i j ≤ s.chartAlgebra Set.univ := by
   intro b hb
   rw [mem_pairCoefficientAlgebra_iff] at hb
@@ -349,13 +359,16 @@ private theorem pairCoefficientAlgebra_le_chartAlgebra (s : Seed c row u B) (i j
   exact hspan hb
 
 omit [DecidableEq K] in
-private theorem pairExchangeAlgebra_le_chartAlgebra (s : Seed c row u B) (i j : K) :
+/-- The full chart algebra contains the two-exchange algebra. -/
+theorem pairExchangeAlgebra_le_chartAlgebra (s : Seed c row u B) (i j : K) :
     s.pairExchangeAlgebra i j ≤ s.chartAlgebra Set.univ :=
   (s.pairExchangeAlgebra_le_iff i j _).2 ⟨s.pairCoefficientAlgebra_le_chartAlgebra i j,
     s.coordinate_mem_chartAlgebra _ _, s.coordinate_mem_chartAlgebra _ _,
     s.exchangeElement_mem_chartAlgebra _ _, s.exchangeElement_mem_chartAlgebra _ _⟩
 
-private theorem IsMutation.pairExchangeAlgebra_le_chartAlgebra (h : s.IsMutation i t)
+/-- Mutating the first of two distinct commuting directions gives a chart whose full algebra
+contains the two-exchange algebra. -/
+theorem IsMutation.pairExchangeAlgebra_le_chartAlgebra (h : s.IsMutation i t)
     (hne : i ≠ j) (hzero : s.state.exchange.matrix (row i) j = 0) :
     s.pairExchangeAlgebra i j ≤ t.chartAlgebra Set.univ := by
   refine (s.pairExchangeAlgebra_le_iff i j _).2 ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -445,8 +458,8 @@ private theorem IsMutation.exchange_pow_product_mul_mem_pairExchangeAlgebra
         group
   rw [← hi.coordinate_eq, ← hj.coordinate_eq]
   have hmem : (↑((w ^ l * z ^ l) * (y ^ r * x ^ r) * x ^ m * z ^ n : Bˣ) : B) ∈ H := by
-    rw [he, Units.val_mul, Units.val_mul, Units.val_mul, Units.val_mul, Units.val_mul,
-      Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val]
+    rw [he]
+    simp only [Units.val_mul, Units.val_pow_eq_pow_val]
     refine H.mul_mem (H.pow_mem (hj.coordinate_eq ▸ hw) _) (H.mul_mem (H.algebraMap_mem _) ?_)
     exact H.mul_mem (H.pow_mem (hi.coordinate_eq ▸ hy) _) (H.mul_mem (H.algebraMap_mem _)
       (H.mul_mem (pow_mem x hx _ (by omega)) (pow_mem z hz _ (by omega))))
