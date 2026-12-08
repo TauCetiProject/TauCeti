@@ -336,14 +336,14 @@ theorem exists_forall_mem_Icc_norm_stationaryJetCoeff_le (ω : SymplecticForm V)
       (continuous_const.prodMk continuous_id) (f := fun t : ℝ ↦ ((0 : ℝ), t))).continuousOn
   exact ⟨Bst, fun t ht ↦ by simpa only [Function.comp_apply, id_eq] using hBst t ht⟩
 
-/-- Along a map `v` along which the coefficient field on jets of the datum `H_t dt` is bounded by
-`B_v`, the structures `J_t(v)` are bounded by `B_v`: they are its leading coefficient. -/
-theorem norm_toContinuousLinearMap_le_of_forall_norm_floerJetCoeff_le (ω : SymplecticForm V)
-    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ}
-    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
+/-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
+bounded by `B_v`, the structure `J_t(v(ζ))` is bounded by `B_v`: it is the leading coefficient. -/
+theorem norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (ω : SymplecticForm V)
+    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ} {ζ : ℝ × ℝ}
+    (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
     ‖(Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-  (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
+  (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB)
 
 /-- **Bounded coefficients along a map converging to an orbit.** If `u(s, ·)` converges in `C¹` to
 an orbit `x` of `X_{H_t}` along `l`, uniformly in `t`, then the coefficient field on jets of the

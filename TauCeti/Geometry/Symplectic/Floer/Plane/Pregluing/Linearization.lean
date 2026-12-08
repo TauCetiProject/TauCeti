@@ -463,7 +463,7 @@ theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {H : ℝ →
   have hJv' : Continuous fun ζ : ℝ × ℝ ↦ (-Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap := by
     simp only [AlmostComplexStructure.neg_toLinearMap, map_neg]
     exact hJv.neg
-  have hJb := norm_toContinuousLinearMap_le_of_forall_norm_floerJetCoeff_le ω hvB
+  have hJb ζ := norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le ω (hvB ζ)
   refine ⟨memLp_top_of_bound (continuous_endRotation hJv continuous_snd).aestronglyMeasurable
       (1 + Bv) (.of_forall fun ζ ↦ (norm_endRotation_le _ _).trans (by linarith [hJb ζ])),
     memLp_top_of_bound (continuous_endRotation hJv' continuous_snd).aestronglyMeasurable
@@ -582,7 +582,7 @@ private theorem norm_endRotation_comp_floerJetCoeff_le (ω : SymplecticForm V) {
       (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  have hJb := norm_toContinuousLinearMap_le_of_forall_norm_floerJetCoeff_le ω hvB ζ
+  have hJb := norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le ω (hvB ζ)
   exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endRotation_le _ _).trans (by linarith))
     (hvB ζ) (norm_nonneg _) (by positivity))
 
