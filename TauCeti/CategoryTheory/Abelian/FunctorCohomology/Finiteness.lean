@@ -23,7 +23,7 @@ has kernel `a • ⊤`, so finiteness of `Extⁿ(N, G)` implies finiteness of `E
 hence `Module.Finite S (Extⁿ(N, Φ))` (`TauCeti.ModShortExact.finite_extWithAction`). Specializing
 to `S = ℤ_[p]` and `a = p` yields `ℤ_[p]`-finiteness of `Extⁿ(N, Φ)`
 (`TauCeti.ModShortExact.finite_extWithAction_padicInt`); `ℚ_[p]`-finite-dimensionality of
-`ℚ_[p] ⊗[ℤ_[p]] Extⁿ(N, Φ)` then follows directly from Mathlib's `Module.Finite.baseChange`.
+`ℚ_[p] ⊗[ℤ_[p]] Extⁿ(N, Φ)` then follows directly from Mathlib's `Module.Finite.base_change`.
 
 ## References
 
@@ -71,7 +71,7 @@ theorem ModShortExact.finite_extWithAction (hq : ModShortExact a q) (ha : a ∈ 
     obtain ⟨z, hz⟩ := hq.exists_smul_eq_of_comp_mk₀_eq_zero _ hzero
     have hmem : x.out - y.out ∈ a • (⊤ : Submodule S M) :=
       hz ▸ Submodule.smul_mem_pointwise_smul z a _ Submodule.mem_top
-    rw [← Quotient.out_eq x, ← Quotient.out_eq y]
+    rw [← Submodule.Quotient.mk_out x, ← Submodule.Quotient.mk_out y]
     exact (Submodule.Quotient.eq _).mpr hmem
   have : Finite (M ⧸ a • (⊤ : Submodule S M)) := Finite.of_injective ψ hψ
   exact hS.finite_of_finite_quotient_smul hH ha Module.Finite.of_finite

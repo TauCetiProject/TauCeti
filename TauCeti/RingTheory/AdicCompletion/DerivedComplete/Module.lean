@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Pi.Telescope
 public import TauCeti.RingTheory.AdicCompletion.Principal
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.Finsupp.Span
+import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
@@ -519,19 +520,11 @@ theorem finite_of_finite_quotient_smul (hR : IsDerivedComplete I R) (hM : IsDeri
     Module.Finite R M := by
   obtain ⟨s, hs⟩ := h.fg_top
   let t : Set M := Quotient.out '' (s : Set (M ⧸ f • (⊤ : Submodule R M)))
-  refine hR.finite_of_le_span_sup_smul hM hf (s.finite_toSet.image Quotient.out) fun x _ ↦ ?_
-  have hmk : (Submodule.mkQ (f • (⊤ : Submodule R M))) '' t = s := by
+  refine hR.finite_of_le_span_sup_smul hM hf (s.finite_toSet.image Quotient.out) ?_
+  have hmk : Submodule.mkQ (f • (⊤ : Submodule R M)) '' t = s := by
     ext y
     simp [t]
-  have hx : Submodule.mkQ (f • (⊤ : Submodule R M)) x ∈
-      (Submodule.span R t).map (Submodule.mkQ (f • (⊤ : Submodule R M))) := by
-    rw [Submodule.map_span, hmk, hs]
-    exact Submodule.mem_top
-  obtain ⟨y, hy, hxy⟩ := hx
-  have hsub : x - y ∈ f • (⊤ : Submodule R M) := (Submodule.Quotient.eq _).mp hxy.symm
-  have hdecomp : x = y + (x - y) := (add_sub_cancel y x).symm
-  rw [hdecomp]
-  exact Submodule.add_mem_sup hy hsub
+  rw [top_le_iff, sup_comm, ← Submodule.map_mkQ_eq_top, Submodule.map_span, hmk, hs]
 
 /-- If `I` is a finitely generated flat ideal and `R` is derived `I`-complete, an element
 that is regular in `R ⧸ I` is regular in `R`. -/
