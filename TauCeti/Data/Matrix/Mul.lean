@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Matrix products: positivity of powers, nonvanishing of factors and opposite rings
@@ -54,6 +55,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 `K * Fᵀ * (G * J) = c • 1`.
 
 ## Main results
+
+* `Matrix.mul_apply_nonneg`: a product of entrywise nonnegative matrices is entrywise
+  nonnegative.
 
 * `Matrix.pow_apply_pos_of_le`: if `A` is entrywise nonnegative and `A ^ k` is strictly positive
   for some `k > 0`, then so is `A ^ m` for every `m ≥ k`.
@@ -113,6 +117,14 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+/-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
+theorem mul_apply_nonneg {R m n o : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    [Fintype n] {A : Matrix m n R} {B : Matrix n o R} (hA : ∀ i j, 0 ≤ A i j)
+    (hB : ∀ i j, 0 ≤ B i j) (i : m) (j : o) : 0 ≤ (A * B) i j := by
+  rw [Matrix.mul_apply']
+  exact dotProduct_nonneg_of_nonneg (hA i) (fun k ↦ hB k j)
+
 
 /-- The outer product of constant vectors is the constant matrix of their product. -/
 theorem vecMulVec_const_const {α m n : Type*} [Mul α] (a b : α) :
