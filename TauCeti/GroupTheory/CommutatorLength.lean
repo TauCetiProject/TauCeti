@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Commutator
+public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Order.Lattice.Nat
 
 import Mathlib.Algebra.Group.Subgroup.Pointwise
@@ -63,7 +63,9 @@ theorem exists_commutator_subset_pow [Finite (commutator G)] :
     ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n := by
   classical
   let := Fintype.ofFinite (commutator G)
-  choose n hn using fun x : commutator G => exists_mem_pow_commutatorSet x.property
+  let n (x : commutator G) : ℕ := (exists_mem_pow_commutatorSet x.property).choose
+  have hn (x : commutator G) : (x : G) ∈ commutatorSet G ^ n x :=
+    (exists_mem_pow_commutatorSet x.property).choose_spec
   refine ⟨Finset.univ.sup n, ?_⟩
   intro x hx
   exact Set.pow_subset_pow_right (one_mem_commutatorSet G)
