@@ -20,8 +20,9 @@ the support of the measure count: this is neither `TauCeti.MeasurePreservingIsom
 not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory.
 
 `TauCeti.areMeasuredIsometric_iff` builds and takes apart the relation. On Borel spaces it is an
-equivalence relation and carries supports; it always carries probability measures and diameters;
-and for nonempty compact spaces it implies equality of Gromov–Hausdorff classes.
+equivalence relation and carries supports (open sets of the source need only be measurable); it
+always carries probability measures and diameters; and for nonempty compact spaces it implies
+equality of Gromov–Hausdorff classes.
 -/
 
 public section
@@ -54,12 +55,12 @@ theorem AreMeasuredIsometric.refl [MetricSpace X] [MeasurableSpace X] (μ : Meas
     AreMeasuredIsometric μ μ :=
   ⟨IsometryEquiv.refl X, MeasurePreserving.id μ⟩
 
-/-- For Borel spaces the relation is symmetric: the inverse isometry preserves the measures, by
-Mathlib's `MeasurePreserving.symm` for the measurable equivalence underlying the isometry. -/
+/-- For Borel spaces the relation is symmetric: the inverse isometry pushes `ν` back to `μ`. -/
 theorem AreMeasuredIsometric.symm [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
     [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
     (h : AreMeasuredIsometric μ ν) : AreMeasuredIsometric ν μ := by
   obtain ⟨e, he⟩ := h
+  -- Mathlib's `MeasurePreserving.symm`, for the measurable equivalence underlying `e`
   exact ⟨e.symm, MeasurePreserving.symm e.toHomeomorph.toMeasurableEquiv he⟩
 
 /-- The relation is transitive, by composing the isometries. -/
@@ -79,15 +80,16 @@ theorem AreMeasuredIsometric.isProbabilityMeasure [MetricSpace X] [MeasurableSpa
   rw [← he.map_eq]
   infer_instance
 
-/-- A measured isometry between Borel spaces maps the support of the first measure onto the
-support of the second, by Tau Ceti's `MeasureTheory.Measure.support_map_homeomorph`. -/
+/-- A measured isometry maps the support of the first measure onto the support of the second,
+when open sets of the source are measurable and the target is a Borel space. -/
 theorem AreMeasuredIsometric.exists_image_support [MetricSpace X] [MeasurableSpace X]
-    [BorelSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X}
+    [OpensMeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X}
     {ν : Measure Y} (h : AreMeasuredIsometric μ ν) :
     ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν ∧ e '' μ.support = ν.support := by
   obtain ⟨e, he⟩ := h
   refine ⟨e, he, ?_⟩
   rw [← he.map_eq]
+  -- Tau Ceti's `support_map_homeomorph`, for the homeomorphism underlying `e`
   exact (Measure.support_map_homeomorph μ e.toHomeomorph).symm
 
 /-- Measured-isometric spaces have the same extended diameter. -/
