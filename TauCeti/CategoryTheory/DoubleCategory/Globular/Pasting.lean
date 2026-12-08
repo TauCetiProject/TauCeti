@@ -90,17 +90,17 @@ def hCompIso (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
 theorem hCompIso_def (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     D.hCompIso ep eq = D.hCompFunctor.mapIso (ep.prod eq) := (rfl)
 
+@[simp]
 theorem hCompIso_hom (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).hom = D.hCompHom ep.hom eq.hom := (rfl)
 
+@[simp]
 theorem hCompIso_inv (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).inv = D.hCompHom ep.inv eq.inv := (rfl)
 
-@[simp]
 theorem hCompIso_hom_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).hom.cell = D.hComp ep.hom.cell eq.hom.cell := (rfl)
 
-@[simp]
 theorem hCompIso_inv_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).inv.cell = D.hComp ep.inv.cell eq.inv.cell := (rfl)
 
