@@ -83,14 +83,20 @@ theorem coeff_egf (a : ℕ → R) (n : ℕ) : coeff n (egf a) = algebraMap ℚ R
 theorem constantCoeff_egf (a : ℕ → R) : constantCoeff (egf a) = a 0 := by
   simp [← coeff_zero_eq_constantCoeff_apply]
 
-/-- In a `ℚ`-algebra, `n!` is inverse to `1 / n!`. -/
-private theorem natCast_factorial_mul_algebraMap (n : ℕ) :
+/-- In a `ℚ`-algebra, `n!` is inverse to `1 / n!`, which is the coefficient of `Xⁿ` in
+`PowerSeries.exp`. -/
+theorem natCast_factorial_mul_algebraMap_one_div (n : ℕ) :
     (n ! : R) * algebraMap ℚ R (1 / n !) = 1 := by
   rw [← map_natCast (algebraMap ℚ R), ← map_mul, mul_one_div_cancel (by positivity), map_one]
 
+/-- In a `ℚ`-algebra, `1 / n!` is inverse to `n!`. -/
+theorem algebraMap_one_div_mul_natCast_factorial (n : ℕ) :
+    algebraMap ℚ R (1 / n !) * n ! = 1 := by
+  rw [← (Nat.cast_commute _ _).eq, natCast_factorial_mul_algebraMap_one_div]
+
 /-- The sequence is recovered from its exponential generating function: `n! [Xⁿ] egf a = aₙ`. -/
 theorem factorial_mul_coeff_egf (a : ℕ → R) (n : ℕ) : (n ! : R) * coeff n (egf a) = a n := by
-  rw [coeff_egf, ← mul_assoc, natCast_factorial_mul_algebraMap, one_mul]
+  rw [coeff_egf, ← mul_assoc, natCast_factorial_mul_algebraMap_one_div, one_mul]
 
 /-- A sequence is determined by its exponential generating function. -/
 theorem egf_injective : Function.Injective (egf : (ℕ → R) → R⟦X⟧) := fun a b h =>
@@ -111,8 +117,12 @@ variable [CommSemiring R] [Algebra ℚ R]
 theorem derivative_egf (a : ℕ → R) : d⁄dX (egf a) = egf fun n => a (n + 1) := by
   ext n
   rw [coeff_derivative, coeff_egf, coeff_egf, mul_right_comm, ← Nat.cast_succ,
-    ← map_natCast (algebraMap ℚ R), ← map_mul, Nat.factorial_succ, Nat.cast_mul,
-    one_div_mul_eq_div, div_mul_cancel_left₀ (by positivity), one_div]
+    ← map_natCast (algebraMap ℚ R), ← map_mul]
+  -- The remaining identity `1 / (n + 1)! * (n + 1) = 1 / n!` holds in `ℚ`.
+  congr 2
+  field_simp
+  push_cast [Nat.factorial_succ]
+  ring
 
 /-- **Labelled products of exponential generating functions.** For a finite family `c` of
 sequences, `n!` times the coefficient of `Xⁿ` in `∏ᵢ egf (cᵢ)` is the sum over all maps
@@ -172,11 +182,8 @@ theorem blockProductSum_def [CommSemiring R] (c : ℕ → R) (n : ℕ) :
 /-- The empty set has exactly one partition, with no blocks. -/
 @[simp]
 theorem blockProductSum_zero [CommSemiring R] (c : ℕ → R) : blockProductSum c 0 = 1 := by
-  have hparts (P : Finpartition (univ : Finset (Fin 0))) : P.parts = ∅ :=
-    P.parts_eq_empty_iff.2 (by simp)
-  have : Subsingleton (Finpartition (univ : Finset (Fin 0))) :=
-    ⟨fun P Q => Finpartition.ext (by rw [hparts P, hparts Q])⟩
-  rw [blockProductSum, Fintype.sum_subsingleton _ (Classical.arbitrary _), hparts, prod_empty]
+  rw [blockProductSum, univ_eq_empty, ← bot_eq_empty, Fintype.sum_unique,
+    Finpartition.default_eq_empty, Finpartition.empty_parts, prod_empty]
 
 /-- **The exponential formula** (Flajolet–Sedgewick, Theorem II.1; Wilf, Theorem 3.4.1). If
 `c 0 = 0`, the exponential generating function of the block-product sum of `c` is the
@@ -204,7 +211,7 @@ theorem egf_blockProductSum [CommRing R] [Algebra ℚ R] (c : ℕ → R) (hc : c
         simpa using P.card_parts_le_card))]
     refine sum_congr rfl fun k _ => ?_
     rw [mul_left_comm, factorial_mul_coeff_egf_pow c hc, ← mul_assoc,
-      mul_comm (algebraMap ℚ R _), natCast_factorial_mul_algebraMap, one_mul]
-  rw [key, ← mul_assoc, mul_comm (algebraMap ℚ R _), natCast_factorial_mul_algebraMap, one_mul]
+      algebraMap_one_div_mul_natCast_factorial, one_mul]
+  rw [key, ← mul_assoc, algebraMap_one_div_mul_natCast_factorial, one_mul]
 
 end TauCeti

@@ -16,9 +16,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 A surjection `f : α → ι` between finite types is the same thing as a partition of `α` into
 `#ι` blocks, the fibres of `f`, together with a bijection from its blocks to `ι`. Since a
 partition into `#ι` blocks has `#ι!` such labellings, sums over the maps `α → ι` of a
-multiplicative weight of the fibres become `#ι!` times sums over the partitions of `α` into
-`#ι` blocks. This is the passage from ordered to unordered set partitions in the exponential
-formula of enumerative combinatorics.
+multiplicative weight of the fibres that vanishes on the empty set become `#ι!` times sums
+over the partitions of `α` into `#ι` blocks. This is the passage from ordered to unordered set
+partitions in the exponential formula of enumerative combinatorics.
 
 ## Main declarations
 
@@ -69,39 +69,32 @@ private theorem labelMap_injective {P Q : Finpartition (univ : Finset α)} (e : 
 
 /-- Every surjection `α → ι` is the labelling map of a partition of `α` labelled by `ι`, namely
 of the partition into its fibres. -/
-private theorem exists_labelMap_eq [Finite ι] {f : α → ι} (hf : Function.Surjective f) :
+private theorem exists_labelMap_eq {f : α → ι} (hf : Function.Surjective f) :
     ∃ (P : Finpartition (univ : Finset α)) (e : P.parts ≃ ι), labelMap e = f := by
   classical
-  have := Fintype.ofFinite ι
   set fib : ι → Finset α := fun i => {a | f a = i}
   have hfib_inj : Function.Injective fib := fun i j hij => by
     obtain ⟨a, rfl⟩ := hf i
     have : a ∈ fib (f a) := by simp [fib]
     rw [hij] at this
     simpa [fib] using this
-  let P : Finpartition (univ : Finset α) :=
-    ofExistsUnique (univ.image fib) (fun _ _ => subset_univ _)
-      (fun a _ => ⟨fib (f a), ⟨mem_image_of_mem _ (mem_univ _), by simp [fib]⟩,
-        fun B ⟨hB, haB⟩ => by
-          obtain ⟨i, -, rfl⟩ := mem_image.1 hB
-          simp only [fib, mem_filter, mem_univ, true_and] at haB
-          rw [haB]⟩)
-      (fun h => by
-        obtain ⟨i, -, hi⟩ := mem_image.1 h
-        obtain ⟨a, rfl⟩ := hf i
-        simpa [fib] using congrArg (a ∈ ·) hi)
-  have hP : P.parts = univ.image fib := rfl
-  have hmem (i : ι) : fib i ∈ P.parts := by rw [hP]; exact mem_image_of_mem _ (mem_univ _)
+  -- The partition of `α` into the fibres of `f`.
+  let P := ofSetoid (Setoid.ker f)
+  have hpart (a : α) : P.part a = fib (f a) := by
+    ext b
+    rw [mem_part_ofSetoid_iff_rel, Setoid.ker_def]
+    simp [fib, eq_comm]
+  have hmem (i : ι) : fib i ∈ P.parts := by
+    obtain ⟨a, rfl⟩ := hf i
+    exact hpart a ▸ P.part_mem.2 (mem_univ a)
   let g : ι → P.parts := fun i => ⟨fib i, hmem i⟩
   have hg : Function.Bijective g := by
     refine ⟨fun i j hij => hfib_inj (congrArg Subtype.val hij), fun B => ?_⟩
-    obtain ⟨i, -, hi⟩ := mem_image.1 (hP ▸ B.property : (B : Finset α) ∈ univ.image fib)
-    exact ⟨i, Subtype.ext hi⟩
+    obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts B.property
+    exact ⟨f a, Subtype.ext <| (hpart a).symm.trans (P.part_eq_of_mem B.property ha)⟩
   refine ⟨P, (Equiv.ofBijective g hg).symm, funext fun a => ?_⟩
-  rw [labelMap, Equiv.symm_apply_eq]
-  refine Subtype.ext ?_
-  change P.part a = fib (f a)
-  exact P.part_eq_of_mem (hmem (f a)) (by simp [fib])
+  rw [labelMap, Equiv.symm_apply_eq, Equiv.ofBijective_apply]
+  exact Subtype.ext (hpart a)
 
 /-- **Ordered versus unordered set partitions.** Let `w` be a weight on the finsets of `α`
 vanishing on `∅`. The sum over the partitions of `α` into `#ι` blocks of the product of the
