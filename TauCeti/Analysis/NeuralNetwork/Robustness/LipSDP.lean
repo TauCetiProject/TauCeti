@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import Mathlib.Algebra.Order.Star.Real
@@ -164,14 +165,14 @@ theorem dotProduct_mulVec_lipSDPMatrix (x : n → ℝ) (y : m → ℝ) :
         ∑ p, 2 * t p * (y p - α * (W₁ *ᵥ x) p) * (β * (W₁ *ᵥ x) p - y p) := by
   have h₁ : x ⬝ᵥ ((W₁ᵀ * diagonal t * W₁) *ᵥ x) =
       (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ (W₁ *ᵥ x)) :=
-    dotProduct_transpose_mul_mul_mulVec (diagonal t) W₁ x
+    dotProduct_transpose_mul_mul_mulVec W₁ (diagonal t) W₁ x x
   have h₂ : x ⬝ᵥ ((W₁ᵀ * diagonal t) *ᵥ y) = (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y) := by
     rw [← mulVec_mulVec, dotProduct_transpose_mulVec W₁ x (diagonal t *ᵥ y), dotProduct_comm]
   have h₃ : y ⬝ᵥ ((diagonal t * W₁) *ᵥ x) = (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y) := by
     rw [← mulVec_mulVec, (isSymm_diagonal t).dotProduct_mulVec_comm]
   have h₄ : y ⬝ᵥ ((W₂ᵀ * W₂) *ᵥ y) = (W₂ *ᵥ y) ⬝ᵥ (W₂ *ᵥ y) := by
     simpa only [star_trivial, conjTranspose_eq_transpose_of_trivial] using
-      star_dotProduct_conjTranspose_mul_mulVec W₂ y y
+      star_dotProduct_conjTranspose_mul_mulVec W₂ W₂ y y
   have hT : ∑ p, 2 * t p * (y p - α * (W₁ *ᵥ x) p) * (β * (W₁ *ᵥ x) p - y p) =
       2 * (α + β) * ((W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y)) - 2 * (y ⬝ᵥ (diagonal t *ᵥ y)) -
         2 * α * β * ((W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ (W₁ *ᵥ x))) := by
