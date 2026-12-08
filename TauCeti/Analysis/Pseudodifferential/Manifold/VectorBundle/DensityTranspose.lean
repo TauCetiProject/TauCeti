@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Densit
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.PairingDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
@@ -61,6 +62,24 @@ and its values on a compact set only depend on the test near a fixed compact set
 Consequently the action of `P` on distributional sections sends those of compact support to
 distributional sections of compact support
 (`TauCeti.BundleTest.isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM`).
+
+**Transposes for pairings.** The transposes of `P` defined by a measure and fibre pairings, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Transpose`, are read off the density
+transpose. Let `βE` pair `E` with a bundle `E'` and `β` pair `F` with `F'`, complex-bilinearly and
+smoothly on smooth sections, and let `μ` be the measure of a smooth density `ρ`: `∫ f dμ` is the
+integral of the density `f ρ`, as for the Riemannian volume and density
+(`TauCeti.integral_riemannianVolume_eq_integralDensity_riemannianDensitySection`). A test `v` of
+`F'` gives the dual-density test `w ↦ Re β(w, v) ρ` of `F`
+(`TauCeti.BundleTest.pairingDensityCLM` of `TauCeti.rePairingCLM β`), and likewise for `E'` and
+`E`. A classical pseudodifferential operator `Q : Γ(F') → Γ(E')` is a transpose of `P`,
+`∫ β (P u) v dμ = ∫ βE u (Q v) dμ` for compactly supported `u` and `v`, exactly when `Pᵗ` is `Q`
+read through these maps
+(`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_comp_pairingDensityCLM_eq_iff`).
+The real parts of the two integrals are the two pairings of dual-density tests with tests, and
+the imaginary parts are the real parts for `i v`. Consequently the action of `P` on distributional
+sections, with distributional sections of `E` read as functionals on the tests of `E'`, is
+`T ↦ T ∘ Q`
+(`BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply_pairingDensityCLM`).
 
 ## The construction
 
@@ -458,5 +477,157 @@ theorem isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferential
   (sectionPseudodifferentialCLM P hP).isCompact_dsupport_extendBundleDistributionCLM
     (fun _ ↦ exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero hP)
     hT
+
+/-! ### Transposes for pairings -/
+
+section Pairing
+
+variable {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [FiniteDimensional ℂ V']
+  {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
+  [∀ x, Module ℝ (E' x)] [∀ x, Module ℂ (E' x)] [∀ x, IsScalarTower ℝ ℂ (E' x)]
+  [∀ x, TopologicalSpace (E' x)] [∀ x, IsTopologicalAddGroup (E' x)]
+  [∀ x, ContinuousSMul ℝ (E' x)] [FiberBundle V' E'] [VectorBundle ℝ V' E'] [VectorBundle ℂ V' E']
+  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
+  {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W'] [FiniteDimensional ℂ W']
+  {F' : M → Type*} [TopologicalSpace (TotalSpace W' F')] [∀ x, AddCommGroup (F' x)]
+  [∀ x, Module ℝ (F' x)] [∀ x, Module ℂ (F' x)] [∀ x, IsScalarTower ℝ ℂ (F' x)]
+  [∀ x, TopologicalSpace (F' x)] [∀ x, IsTopologicalAddGroup (F' x)]
+  [∀ x, ContinuousSMul ℝ (F' x)] [FiberBundle W' F'] [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F']
+  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)]
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯}
+  {m' : ℝ} {βE : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ}
+  (hβE : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯),
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ fun x ↦ βE x (s x) (s' x))
+  {β : ∀ x, F x →ₗ[ℂ] F' x →ₗ[ℂ] ℂ}
+  (hβ : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x))
+  {ρ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℝ, DensityBundle 𝓘(ℝ, CoordinateSpace n) M⟯}
+  [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M}
+  [IsFiniteMeasureOnCompacts μ]
+  (hμ : ∀ f : M → ℝ, Continuous f → HasCompactSupport f →
+    ∫ x, f x ∂μ = integralDensity fun x ↦ f x • ρ x)
+
+omit [VectorBundle ℂ W' F'] in
+include hβ hμ in
+/-- Through the pairing `β` of `F` with `F'` and the density `ρ` of `μ`, the density transpose of
+`P` pairs the dual-density test of a test `v` of `F'` with a test `u` of `E` to the real part of
+`∫ β(P u, v) dμ`. -/
+private theorem integralDensity_densityTranspose_pairingDensityCLM_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (v : BundleTest 𝓘(ℝ, CoordinateSpace n) W' F') (u : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    integralDensity (fun x ↦ (sectionPseudodifferentialCLM P hP).densityTranspose
+        (pairingDensityCLM ρ (rePairingCLM W W' β) (contMDiff_rePairingCLM hβ) v) x (u x)) =
+      (∫ x, β x (P ((ofCompactlySupported _ V E).symm u).val x)
+        (((ofCompactlySupported _ W' F').symm v).val x) ∂μ).re := by
+  rw [integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply hP]
+  simp_rw [sectionPseudodifferentialCLM_apply]
+  exact integralDensity_pairingDensityCLM_rePairingCLM_apply hβ hμ v _
+
+omit [NeZero n] [VectorBundle ℂ V E] [∀ x, IsTopologicalAddGroup (F' x)]
+  [∀ x, ContinuousSMul ℝ (F' x)] in
+include hβE hμ in
+/-- Through the pairing `βE` of `E` with `E'` and the density `ρ` of `μ`, the dual-density test of
+`Q v` pairs with a test `u` of `E` to the real part of `∫ βE(u, Q v) dμ`. -/
+private theorem integralDensity_pairingDensityCLM_sectionPseudodifferentialCLM_apply
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (v : BundleTest 𝓘(ℝ, CoordinateSpace n) W' F') (u : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    integralDensity (fun x ↦ pairingDensityCLM ρ (rePairingCLM V V' βE)
+        (contMDiff_rePairingCLM hβE) (sectionPseudodifferentialCLM Q hQ v) x (u x)) =
+      (∫ x, βE x (((ofCompactlySupported _ V E).symm u).val x)
+        (Q ((ofCompactlySupported _ W' F').symm v).val x) ∂μ).re := by
+  rw [integralDensity_pairingDensityCLM_rePairingCLM_apply hβE hμ _
+    ((ofCompactlySupported _ V E).symm u).val]
+  simp_rw [sectionPseudodifferentialCLM_apply]
+
+include hβ hβE hμ in
+/-- **Pairing transposes through the density transpose.** Let `βE` pair `E` with `E'` and `β` pair
+`F` with `F'`, complex-bilinearly and smoothly on smooth sections, and let `μ` be the measure of a
+density `ρ`, finite on compact sets. Read a test `v` of `F'` as the dual-density test
+`w ↦ Re β(w, v) ρ` of `F`, and a test of `E'` likewise as a dual-density test of `E`
+(`TauCeti.BundleTest.pairingDensityCLM` of `TauCeti.rePairingCLM`). Then a classical
+pseudodifferential operator `Q : Γ(F') → Γ(E')` is a transpose of `P : Γ(E) → Γ(F)` for these
+pairings and `μ`,
+
+`∫ β (P u) v dμ = ∫ βE u (Q v) dμ`
+
+for all compactly supported smooth sections `u` of `E` and `v` of `F'`, exactly when the density
+transpose `Pᵗ` of `P` is `Q` read through these identifications. So the measure-free density
+transpose determines the transposes for every pairing and every density. -/
+theorem densityTranspose_sectionPseudodifferentialCLM_comp_pairingDensityCLM_eq_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') :
+    (sectionPseudodifferentialCLM P hP).densityTranspose ∘L
+        pairingDensityCLM ρ (rePairingCLM W W' β) (contMDiff_rePairingCLM hβ) =
+      pairingDensityCLM ρ (rePairingCLM V V' βE) (contMDiff_rePairingCLM hβE) ∘L
+        sectionPseudodifferentialCLM Q hQ ↔
+    ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+      IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
+  -- Both sides of the operator identity pair with tests to the real parts of the two integrals.
+  have key (u : BundleTest 𝓘(ℝ, CoordinateSpace n) V E)
+      (v : BundleTest 𝓘(ℝ, CoordinateSpace n) W' F') :
+      BundleTest.ofSectionApplyCLM ((sectionPseudodifferentialCLM P hP).densityTranspose
+        (pairingDensityCLM ρ (rePairingCLM W W' β) (contMDiff_rePairingCLM hβ) v)) u =
+          BundleTest.ofSectionApplyCLM (pairingDensityCLM ρ (rePairingCLM V V' βE)
+            (contMDiff_rePairingCLM hβE) (sectionPseudodifferentialCLM Q hQ v)) u ↔
+        (∫ x, β x (P ((ofCompactlySupported _ V E).symm u).val x)
+          (((ofCompactlySupported _ W' F').symm v).val x) ∂μ).re =
+        (∫ x, βE x (((ofCompactlySupported _ V E).symm u).val x)
+          (Q ((ofCompactlySupported _ W' F').symm v).val x) ∂μ).re := by
+    rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply,
+      BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection _),
+      BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection _),
+      integralDensity_densityTranspose_pairingDensityCLM_apply hβ hμ hP,
+      integralDensity_pairingDensityCLM_sectionPseudodifferentialCLM_apply hβE hμ hQ]
+  constructor
+  · intro h u v hu hv
+    -- The real parts agree, for `v` and for `i v`, so the imaginary parts agree too.
+    have hu' := ContMDiffSection.mem_compactlySupported.2 hu
+    have hre (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) (hv : IsCompact v.tsupport) :
+        (∫ x, β x (P u x) (v x) ∂μ).re = (∫ x, βE x (u x) (Q v x) ∂μ).re :=
+      have hv' := ContMDiffSection.mem_compactlySupported.2 hv
+      by simpa only [LinearEquiv.symm_apply_apply] using
+        (key (ofCompactlySupported _ V E ⟨u, hu'⟩) (ofCompactlySupported _ W' F' ⟨v, hv'⟩)).1
+          (congrArg (fun φ ↦ BundleTest.ofSectionApplyCLM φ (ofCompactlySupported _ V E ⟨u, hu'⟩))
+            (DFunLike.congr_fun h (ofCompactlySupported _ W' F' ⟨v, hv'⟩)))
+    have h' := hre _ ((ContMDiffSection.tsupport_smul_of_normedAlgebra Complex.I v
+      Complex.I_ne_zero).symm ▸ hv)
+    simp only [ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, map_smul, smul_eq_mul,
+      integral_const_mul, Complex.I_mul_re, neg_inj] at h'
+    exact Complex.ext (hre v hv) h'
+  · intro h
+    refine ContinuousLinearMap.ext fun v ↦ BundleTest.ofSectionApplyCLM_injective
+      (ContinuousLinearMap.ext fun u ↦ (key u v).2 ?_)
+    rw [h _ _ (ContMDiffSection.mem_compactlySupported.1
+        ((ofCompactlySupported _ V E).symm u).property)
+      (ContMDiffSection.mem_compactlySupported.1 ((ofCompactlySupported _ W' F').symm v).property)]
+
+include hβ hβE hμ in
+/-- **The action on distributional sections through a pairing.** Under the hypotheses of
+`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_comp_pairingDensityCLM_eq_iff`,
+let `Q` be a transpose of `P`. Then the action of `P` on a distributional section `T` of `E`
+(`ContinuousLinearMap.extendBundleDistributionCLM`), tested against the dual-density test of a test
+`v` of `F'`, is `T` tested against the dual-density test of `Q v`: reading distributional sections
+of `E` as functionals on the tests of `E'` through `βE` and `ρ`, the action of `P` is the transpose
+action `T ↦ T ∘ Q` of `TauCeti.BundleTest.sectionPseudodifferentialDualCLM`. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply_pairingDensityCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ)
+    (T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
+    (v : BundleTest 𝓘(ℝ, CoordinateSpace n) W' F') :
+    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM T
+        (pairingDensityCLM ρ (rePairingCLM W W' β) (contMDiff_rePairingCLM hβ) v) =
+      T (pairingDensityCLM ρ (rePairingCLM V V' βE) (contMDiff_rePairingCLM hβE)
+        (sectionPseudodifferentialCLM Q hQ v)) := by
+  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply, ← ContinuousLinearMap.comp_apply,
+    (densityTranspose_sectionPseudodifferentialCLM_comp_pairingDensityCLM_eq_iff hβE hβ hμ hP
+      hQ).2 hPQ, ContinuousLinearMap.comp_apply]
+
+end Pairing
 
 end TauCeti.BundleTest
