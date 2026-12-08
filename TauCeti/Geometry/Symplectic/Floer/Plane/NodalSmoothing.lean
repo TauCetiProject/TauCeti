@@ -159,6 +159,15 @@ theorem re_endCoord_negative_div {τ : ℝ} (hτ : 0 < τ) {w : ℂ} (hw : w ≠
   rw [← cylindricalEndLift_negative_endCoord_positive_sub hτ hw, re_endCoord_cylindricalEndLift,
     Complex.sub_re, Complex.ofReal_re]
 
+/-- A point `w` with `τ ≤ exp (2π) ‖w‖`, for `τ > 0`, has longitudinal coordinate at least
+`log τ / (2π) - 1` on the positive plane. -/
+theorem log_div_two_pi_sub_one_le_re_endCoord_positive {τ : ℝ} (hτ : 0 < τ) {w : ℂ}
+    (hw : τ ≤ Real.exp (2 * π) * ‖w‖) : Real.log τ / (2 * π) - 1 ≤ (positive.endCoord w).re := by
+  refine le_re_endCoord_positive_of_le_norm ?_
+  rw [mul_sub, mul_div_cancel₀ _ Real.two_pi_pos.ne', mul_one, Real.exp_sub, Real.exp_log hτ,
+    div_le_iff₀' (Real.exp_pos _)]
+  exact hw
+
 /-- A family of period one in the angular coordinate takes the same value at the angular
 coordinate of the point `τ / w` of the negative plane as at the angular coordinate of `w` on the
 positive plane. -/
@@ -314,26 +323,25 @@ theorem nodalSmoothingPerturbation_apply_eq_add (hH : Function.Periodic H 1) {τ
     smul_eq_mul, smul_eq_mul]
   ring
 
-/-- **Outside the neck the smoothed datum is the datum of the positive plane.** For `τ > 0`, at
-every point `w` with `τ ≤ exp (2π) ‖w‖`, where the pullback of the datum of the negative plane
-vanishes, the datum is the datum of the positive plane. -/
+/-- **On the positive side the smoothed datum is the datum of the positive plane.** For `τ > 0`,
+at every point `w` with `τ ≤ exp (2π) ‖w‖`, that is on the side `s ≥ log τ / (2π) - 1` of the
+cylinder, where the pullback of the datum of the negative plane vanishes, the datum is the datum
+of the positive plane. -/
 theorem nodalSmoothingPerturbation_eq_perturbation_positive {τ : ℝ} (hτ : 0 < τ) {w : ℂ}
     (hw : τ ≤ Real.exp (2 * π) * ‖w‖) (x : M) :
     nodalSmoothingPerturbation τ H w x = positive.perturbation H w x := by
-  have hw₀ : 0 < ‖w‖ := pos_of_mul_pos_right (hτ.trans_le hw) (Real.exp_pos _).le
   have hb : Real.log τ / (2 * π) - (positive.endCoord w).re - 1 ≤ 0 := by
-    rw [sub_sub, sub_nonpos, log_div_two_pi_le_iff hτ, re_endCoord_positive, mul_add,
-      mul_div_cancel₀ _ Real.two_pi_pos.ne', mul_one, Real.exp_add, Real.exp_log hw₀, mul_comm]
-    exact hw
+    linarith [log_div_two_pi_sub_one_le_re_endCoord_positive hτ hw]
   rw [nodalSmoothingPerturbation_def, nodalSmoothingCoeff_def, smoothTransition.zero_of_nonpos hb,
     perturbation_def, endSign_positive, one_mul]
   congr 1
   ring
 
-/-- **Inside the neck the smoothed datum is the datum of the negative plane.** For `τ > 0` and a
-point `z` of the negative plane with `τ ≤ exp (2π) ‖z‖`, where the datum of the positive plane
-vanishes at `τ / z`, the pullback of the smoothed datum along the gluing map `z ↦ τ / z` is the
-datum of the negative plane at `z`. -/
+/-- **On the negative side the smoothed datum is the datum of the negative plane.** For `τ > 0`
+and a point `z` of the negative plane with `τ ≤ exp (2π) ‖z‖`, so that `τ / z` lies on the side
+`s ≤ 1` of the cylinder (the pole disc of the positive plane), where the datum of the positive
+plane vanishes, the pullback of the smoothed datum along the gluing map `z ↦ τ / z` is the datum
+of the negative plane at `z`. -/
 theorem nodalSmoothingPerturbation_div_apply_eq_perturbation_negative
     (hH : Function.Periodic H 1) {τ : ℝ} (hτ : 0 < τ) {z : ℂ}
     (hz : τ ≤ Real.exp (2 * π) * ‖z‖) (x : M) (v : ℂ) :
