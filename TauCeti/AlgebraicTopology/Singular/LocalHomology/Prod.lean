@@ -956,20 +956,6 @@ theorem localHomologyRestriction_localHomologyCross_localHomologyMap_tmul {M' N'
       (localHomologyRestriction_comp_localHomologyMap _ _ _ hfg _).symm)
     (localHomologyCross {x} {y} m n (a ⊗ₜ b))
 
-/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
-lift. -/
-@[reassoc]
-theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
-    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
-      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  simp only [ConcreteCategory.comp_apply]
-  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
-  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
-  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
-  exact smul_eq_mul _ _
-
 /-- The integral homology cross product of classes read with coefficients `ℤ` is the cross
 product with coefficients `ULift ℤ ⊗ ULift ℤ` followed by the multiplication
 `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ`, read with coefficients `ℤ`. -/

@@ -216,9 +216,8 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
     ← localHomologyRestriction_localHomologyCross_localHomologyMap_tmul e₁ e₂ hf₁ hf₂ hP hfg,
     ← localHomologyMap_def _ e₁ hf₁, ← localHomologyMap_def _ e₂ hf₂]
   simp only [ConcreteCategory.comp_apply]
-  rw [← hc₁, ← hc₂, TensorProduct.smul_tmul_smul, LinearMap.map_smul, LinearMap.map_smul]
-  refine (LinearMap.map_smul _ (c₁ * c₂) _).trans ?_
-  rw [LinearMap.map_smul, LinearMap.map_smul, TensorProduct.smul_tmul_smul, LinearMap.map_smul]
+  rw [← hc₁, ← hc₂]
+  simp only [LinearMap.map_smul, TensorProduct.smul_tmul_smul]
   exact congrArg _ (singularKronecker_singularRelativeCupPullback_localHomologyCross
     (e₁ 0) (e₂ 0) μ a b μ₁ μ₂)
 
