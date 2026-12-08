@@ -16,43 +16,49 @@ import Mathlib.Topology.Instances.Real.Lemmas
 # `G`-clean neighbourhoods
 
 Let a group `G` act on a topological space `X`, and let `x ∈ X` have stabiliser `H_x`. An open
-neighbourhood `U` of `x` is **`G`-clean** at `x` (`MulAction.IsGClean`) if `h • U = U` for every
-`h ∈ H_x` and `U` is disjoint from `g • U` for every `g ∉ H_x`. Equivalently, an element of `G`
-carries a point of `U` back into `U` exactly when it fixes `x` (`MulAction.IsGClean.smul_mem_iff`).
-Such neighbourhoods are the local charts of the quotient `X/G` by a finite group: near the orbit of
-`x`, the quotient by `G` is the quotient of `U` by the finite group `H_x`.
+neighbourhood `U` of `x` is **`G`-clean** at `x` (`TauCeti.MulAction.IsGClean`) if `h • U = U` for
+every `h ∈ H_x` and `U` is disjoint from `g • U` for every `g ∉ H_x`. Equivalently, an element of
+`G` carries a point of `U` back into `U` exactly when it fixes `x`
+(`TauCeti.MulAction.IsGClean.smul_mem_iff`). Such neighbourhoods are the local charts of the
+quotient `X/G` by a finite group: near the orbit of `x`, the quotient by `G` is the quotient of `U`
+by the finite group `H_x`.
 
 For a finite group acting by continuous maps on a Hausdorff space, every neighbourhood of every
-point contains a `G`-clean one (`MulAction.exists_isGClean`). Hausdorffness cannot be dropped: on
-the line with a doubled origin, with `ℤ/2` swapping the two origins, every neighbourhood of one
-origin meets its translate. No local compactness is needed, in contrast with
+point contains a `G`-clean one (`TauCeti.MulAction.exists_isGClean`). Hausdorffness cannot be
+dropped: on the line with a doubled origin, with `ℤ/2` swapping the two origins, every
+neighbourhood of one origin meets its translate. No local compactness is needed, in contrast with
 `ProperlyDiscontinuousSMul.exists_nhds_disjoint_image`, which makes the translates by non-stabiliser
 elements disjoint but not the neighbourhood stable under the stabiliser.
 
-The **contracted product** `G ×^{H_x} U` (`MulAction.CleanContracted`) is the quotient of `G × U`
-identifying `(g, u)` with `(g * h⁻¹, h • u)` for `h ∈ H_x`; it maps to `X` by `[g, u] ↦ g • u`
-(`MulAction.cleanContractedMap`), with image `⋃ g, g • U`. An open neighbourhood of `x` is `G`-clean
-exactly when it is `H_x`-stable and this map is injective (`MulAction.isGClean_iff_injective`), so
-that `[g, u] ↦ g • u` is a bijection from `G ×^{H_x} U` onto the union of the translates of a clean
-neighbourhood. Injectivity alone, for any set `U`, means that `U` is disjoint from its translates
-by the elements not fixing `x` (`MulAction.injective_cleanContractedMap_iff`).
+The **contracted product** `G ×^{H_x} U` (`TauCeti.MulAction.CleanContracted`) is the quotient of
+`G × U` identifying `(g, u)` with `(g * h⁻¹, h • u)` for `h ∈ H_x`; it maps to `X` by
+`[g, u] ↦ g • u` (`TauCeti.MulAction.cleanContractedMap`), with image `⋃ g, g • U`. An open
+neighbourhood of `x` is `G`-clean exactly when it is `H_x`-stable and this map is injective
+(`TauCeti.MulAction.isGClean_iff_injective`), so that `[g, u] ↦ g • u` is a bijection from
+`G ×^{H_x} U` onto the union of the translates of a clean neighbourhood. Injectivity alone, for any
+set `U`, means that `U` is disjoint from its translates by the elements not fixing `x`
+(`TauCeti.MulAction.injective_cleanContractedMap_iff`).
 
 ## Main definitions
 
-* `MulAction.IsGClean G x U`: `U` is a `G`-clean open neighbourhood of `x`.
-* `MulAction.CleanContracted G x U`: the contracted product `G ×^{H_x} U`.
-* `MulAction.cleanContractedMap G x U`: the map `[g, u] ↦ g • u` from it to `X`.
+* `TauCeti.MulAction.IsGClean G x U`: `U` is a `G`-clean open neighbourhood of `x`.
+* `TauCeti.MulAction.CleanContracted G x U`: the contracted product `G ×^{H_x} U`.
+* `TauCeti.MulAction.CleanContracted.lift`, `TauCeti.MulAction.CleanContracted.ind`: maps out of
+  the contracted product and induction on it, through the classes `[g, u]`.
+* `TauCeti.MulAction.cleanContractedMap G x U`: the map `[g, u] ↦ g • u` from it to `X`.
 
 ## Main results
 
-* `MulAction.exists_isGClean`: for a finite group acting by continuous maps on a Hausdorff space,
-  every neighbourhood of a point contains a `G`-clean neighbourhood of it.
-* `MulAction.IsGClean.smul_mem_iff`: for `y ∈ U`, `g • y ∈ U` exactly when `g • x = x`.
-* `MulAction.IsGClean.inter`, `MulAction.IsGClean.smul`: clean neighbourhoods of `x` are closed
-  under intersection, and translating one by `g` gives a clean neighbourhood of `g • x`.
-* `MulAction.injective_cleanContractedMap_iff`: `[g, u] ↦ g • u` is injective exactly when `U` is
-  disjoint from its translates by the elements not fixing `x`.
-* `MulAction.isGClean_iff_injective`: the injectivity criterion through the contracted product.
+* `TauCeti.MulAction.exists_isGClean`: for a finite group acting by continuous maps on a Hausdorff
+  space, every neighbourhood of a point contains a `G`-clean neighbourhood of it.
+* `TauCeti.MulAction.IsGClean.smul_mem_iff`: for `y ∈ U`, `g • y ∈ U` exactly when `g • x = x`.
+* `TauCeti.MulAction.IsGClean.inter`, `TauCeti.MulAction.IsGClean.smul`: clean neighbourhoods of
+  `x` are closed under intersection, and translating one by `g` gives a clean neighbourhood of
+  `g • x`.
+* `TauCeti.MulAction.injective_cleanContractedMap_iff`: `[g, u] ↦ g • u` is injective exactly when
+  `U` is disjoint from its translates by the elements not fixing `x`.
+* `TauCeti.MulAction.isGClean_iff_injective`: the injectivity criterion through the contracted
+  product.
 
 ## References
 
@@ -223,14 +229,36 @@ theorem mk_eq_mk_iff {g g' : G} {u u' : U} :
       ∃ h : G, h • x = x ∧ g' = g * h⁻¹ ∧ (u' : X) = h • (u : X) :=
   Quotient.eq
 
+/-- Induction on the contracted product: a property of all classes `[g, u]` holds everywhere. -/
+@[elab_as_elim]
+theorem ind {motive : CleanContracted G x U → Prop} (mk : ∀ (g : G) (u : U), motive (mk g u))
+    (c : CleanContracted G x U) : motive c :=
+  Quotient.ind (fun p ↦ mk p.1 p.2) c
+
+/-- The universal property of the contracted product: a function `f g u` that is unchanged when
+`(g, u)` is replaced by `(g * h⁻¹, h • u)` for `h` fixing `x` descends to `G ×^{H_x} U`. -/
+def lift {α : Sort*} (f : G → U → α)
+    (hf : ∀ (g : G) (u : U) (h : G), h • x = x → ∀ u' : U, (u' : X) = h • (u : X) →
+      f (g * h⁻¹) u' = f g u) :
+    CleanContracted G x U → α :=
+  Quotient.lift (fun p : G × U ↦ f p.1 p.2) <| by
+    rintro ⟨g, u⟩ ⟨g', u'⟩ ⟨h, hx, h₁, h₂⟩
+    exact (h₁ ▸ hf g u h hx u' h₂).symm
+
+@[simp]
+theorem lift_mk {α : Sort*} (f : G → U → α)
+    (hf : ∀ (g : G) (u : U) (h : G), h • x = x → ∀ u' : U, (u' : X) = h • (u : X) →
+      f (g * h⁻¹) u' = f g u) (g : G) (u : U) :
+    lift f hf (mk g u) = f g u :=
+  (rfl)
+
 end CleanContracted
 
 variable (G) in
 /-- The map `G ×^{H_x} U → X`, `[g, u] ↦ g • u`. -/
 def cleanContractedMap (x : X) (U : Set X) : CleanContracted G x U → X :=
-  Quotient.lift (fun p : G × U ↦ p.1 • (p.2 : X)) <| by
-    rintro p q ⟨h, -, h₁, h₂⟩
-    simp [h₁, h₂, mul_smul]
+  CleanContracted.lift (fun g u ↦ g • (u : X)) fun g u h _ u' hu' ↦ by
+    rw [hu', mul_smul, inv_smul_smul]
 
 @[simp]
 theorem cleanContractedMap_mk (g : G) (u : U) :
