@@ -23,7 +23,13 @@ the **stable principal specialization** `ps_q(x) = x(1, q, q², …)`, a formal 
 It is an algebra homomorphism from the symmetric functions to `R⟦q⟧`, over every commutative
 semiring `R`.
 
-Over a commutative ring, the values on the generators are
+Over every commutative semiring, the values on the generators satisfy the recursions
+
+* `ps_q(h_(r+1)) = ps_q(h_r) + q^(r+1) ps_q(h_(r+1))`,
+* `ps_q(e_(r+1)) = q^(r+1) ps_q(e_(r+1)) + q^r ps_q(e_r)`,
+* `ps_q(p_r) = 1 + q^r ps_q(p_r)` for `r ≥ 1`.
+
+Over a commutative ring, solving them gives the values
 
 * `ps_q(h_r) · ∏_(i=1)^r (1 - q^i) = 1`,
 * `ps_q(e_r) · ∏_(i=1)^r (1 - q^i) = q^(r(r-1)/2)`, where `r(r-1)/2` is written `r.choose 2`,
@@ -41,10 +47,14 @@ functions to `R⟦q⟧` with these values on the `h_r`, since the `h_r` generate
 
 * `TauCeti.SymmetricFunction.coeff_stablePrincipalSpecialization`: for `k < d`, the coefficient of
   `q^k` in `ps_q(x)` is the coefficient of `q^k` in `x(1, q, …, q^(d-1))`.
-* `TauCeti.SymmetricFunction.stablePrincipalSpecialization_hsymm_mul_prod`,
-  `TauCeti.SymmetricFunction.stablePrincipalSpecialization_esymm_mul_prod`,
-  `TauCeti.SymmetricFunction.stablePrincipalSpecialization_psum_mul`: the values on `h_r`, `e_r`
-  and `p_r`.
+* `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableHsymm_succ`,
+  `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableEsymm_succ`,
+  `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_eq`: the recursions for
+  the values on `h_r`, `e_r` and `p_r`, over any commutative semiring.
+* `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableHsymm_mul_prod`,
+  `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableEsymm_mul_prod`,
+  `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_mul`: the values on
+  `h_r`, `e_r` and `p_r`, over a commutative ring.
 * `TauCeti.SymmetricFunction.eq_stablePrincipalSpecialization_iff`: `ps_q` is the unique algebra
   homomorphism with `φ(h_r) · ∏_(i=1)^r (1 - q^i) = 1` for every `r`.
 
@@ -238,8 +248,9 @@ private theorem finPrincipal_succ_psum {r : ℕ} (hr : r ≠ 0) (d : ℕ) :
     one_pow, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, mul_zero, mul_one,
     Finset.mul_sum, pow_succ', mul_pow]
 
-/-- `ps_q(h_(r+1)) = ps_q(h_r) + q^(r+1) ps_q(h_(r+1))`. -/
-private theorem stablePrincipalSpecialization_hsymm_succ (r : ℕ) :
+/-- **The recursion for `ps_q(h_r)`** over any commutative semiring:
+`ps_q(h_(r+1)) = ps_q(h_r) + q^(r+1) ps_q(h_(r+1))`. -/
+theorem stablePrincipalSpecialization_of_stableHsymm_succ (r : ℕ) :
     stablePrincipalSpecialization R (DirectSum.of _ (r + 1) (stableHsymm R (r + 1))) =
       stablePrincipalSpecialization R (DirectSum.of _ r (stableHsymm R r)) +
         PowerSeries.X ^ (r + 1) *
@@ -250,8 +261,9 @@ private theorem stablePrincipalSpecialization_hsymm_succ (r : ℕ) :
   have h' := h (r + 1)
   rwa [Finset.sum_range_succ, ← h r] at h'
 
-/-- `ps_q(e_(r+1)) = q^(r+1) ps_q(e_(r+1)) + q^r ps_q(e_r)`. -/
-private theorem stablePrincipalSpecialization_esymm_succ (r : ℕ) :
+/-- **The recursion for `ps_q(e_r)`** over any commutative semiring:
+`ps_q(e_(r+1)) = q^(r+1) ps_q(e_(r+1)) + q^r ps_q(e_r)`. -/
+theorem stablePrincipalSpecialization_of_stableEsymm_succ (r : ℕ) :
     stablePrincipalSpecialization R (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) =
       PowerSeries.X ^ (r + 1) *
           stablePrincipalSpecialization R (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) +
@@ -263,8 +275,9 @@ private theorem stablePrincipalSpecialization_esymm_succ (r : ℕ) :
     Polynomial.coe_X] at h
   exact h.trans (add_comm _ _)
 
-/-- `ps_q(p_r) = 1 + q^r ps_q(p_r)`. -/
-private theorem stablePrincipalSpecialization_psum_eq {r : ℕ} (hr : r ≠ 0) :
+/-- **The fixed-point equation for `ps_q(p_r)`** over any commutative semiring:
+`ps_q(p_r) = 1 + q^r ps_q(p_r)` for `r ≥ 1`. -/
+theorem stablePrincipalSpecialization_of_stablePsum_eq {r : ℕ} (hr : r ≠ 0) :
     stablePrincipalSpecialization R (DirectSum.of _ r (stablePsum R hr)) =
       1 + PowerSeries.X ^ r *
         stablePrincipalSpecialization R (DirectSum.of _ r (stablePsum R hr)) := by
@@ -281,7 +294,7 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 /-- **The stable principal specialization of `h_r`**: `ps_q(h_r) · ∏_(i=1)^r (1 - q^i) = 1`. -/
-theorem stablePrincipalSpecialization_hsymm_mul_prod (r : ℕ) :
+theorem stablePrincipalSpecialization_of_stableHsymm_mul_prod (r : ℕ) :
     stablePrincipalSpecialization R (DirectSum.of _ r (stableHsymm R r)) *
       ∏ i ∈ Finset.range r, (1 - PowerSeries.X ^ (i + 1)) = 1 := by
   induction r with
@@ -289,11 +302,11 @@ theorem stablePrincipalSpecialization_hsymm_mul_prod (r : ℕ) :
   | succ r ih =>
     rw [Finset.prod_range_succ]
     linear_combination (∏ i ∈ Finset.range r, (1 - PowerSeries.X ^ (i + 1) : PowerSeries R)) *
-      stablePrincipalSpecialization_hsymm_succ (R := R) r + ih
+      stablePrincipalSpecialization_of_stableHsymm_succ (R := R) r + ih
 
 /-- **The stable principal specialization of `e_r`**:
 `ps_q(e_r) · ∏_(i=1)^r (1 - q^i) = q^(r(r-1)/2)`, with `r(r-1)/2 = r.choose 2`. -/
-theorem stablePrincipalSpecialization_esymm_mul_prod (r : ℕ) :
+theorem stablePrincipalSpecialization_of_stableEsymm_mul_prod (r : ℕ) :
     stablePrincipalSpecialization R (DirectSum.of _ r (stableEsymm R r)) *
       ∏ i ∈ Finset.range r, (1 - PowerSeries.X ^ (i + 1)) = PowerSeries.X ^ r.choose 2 := by
   induction r with
@@ -301,13 +314,13 @@ theorem stablePrincipalSpecialization_esymm_mul_prod (r : ℕ) :
   | succ r ih =>
     rw [Finset.prod_range_succ, Nat.choose_succ_succ', Nat.choose_one_right, pow_add]
     linear_combination (∏ i ∈ Finset.range r, (1 - PowerSeries.X ^ (i + 1) : PowerSeries R)) *
-      stablePrincipalSpecialization_esymm_succ (R := R) r + PowerSeries.X ^ r * ih
+      stablePrincipalSpecialization_of_stableEsymm_succ (R := R) r + PowerSeries.X ^ r * ih
 
 /-- **The stable principal specialization of `p_r`**: `ps_q(p_r) · (1 - q^r) = 1` for `r ≥ 1`. -/
-theorem stablePrincipalSpecialization_psum_mul {r : ℕ} (hr : r ≠ 0) :
+theorem stablePrincipalSpecialization_of_stablePsum_mul {r : ℕ} (hr : r ≠ 0) :
     stablePrincipalSpecialization R (DirectSum.of _ r (stablePsum R hr)) *
       (1 - PowerSeries.X ^ r) = 1 := by
-  linear_combination stablePrincipalSpecialization_psum_eq (R := R) hr
+  linear_combination stablePrincipalSpecialization_of_stablePsum_eq (R := R) hr
 
 /-- **`ps_q` is determined by its values on the `h_r`**: an algebra homomorphism `φ` from the
 symmetric functions to `R⟦q⟧` is the stable principal specialization exactly when
@@ -315,10 +328,10 @@ symmetric functions to `R⟦q⟧` is the stable principal specialization exactly
 theorem eq_stablePrincipalSpecialization_iff (φ : SymmetricFunction R →ₐ[R] PowerSeries R) :
     φ = stablePrincipalSpecialization R ↔ ∀ r, φ (DirectSum.of _ r (stableHsymm R r)) *
       ∏ i ∈ Finset.range r, (1 - PowerSeries.X ^ (i + 1)) = 1 := by
-  refine ⟨fun h r => h ▸ stablePrincipalSpecialization_hsymm_mul_prod r, fun h => ?_⟩
+  refine ⟨fun h r => h ▸ stablePrincipalSpecialization_of_stableHsymm_mul_prod r, fun h => ?_⟩
   refine algHom_ext_of_stableHsymm fun r => left_inv_eq_right_inv (h (r + 1)) ?_
   rw [mul_comm]
-  exact stablePrincipalSpecialization_hsymm_mul_prod (r + 1)
+  exact stablePrincipalSpecialization_of_stableHsymm_mul_prod (r + 1)
 
 end CommRing
 
