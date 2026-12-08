@@ -48,6 +48,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   `C^m` into the tangent bundle, when `m + 1 ≤ n`.
 * `VectorField.mpullbackWithin_extChartAt_symm_apply`: inverse-chart pullbacks are the
   tangent-bundle coordinate expressions of vector fields.
+* `VectorField.continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm`: the
+  same statement with the trivialization read as a continuous linear map on the fibre.
 * `VectorField.mpullbackWithin_extChartAt_symm_self`: at the chart centre, the inverse-chart
   pullback is the value of the field.
 * `VectorField.mpullbackWithin_extChartAt_symm_trivializationAt_symm_eventuallyEq`: a vector
@@ -343,6 +345,16 @@ theorem mpullbackWithin_extChartAt_symm_apply (V : (x : M) → TangentSpace I x)
     (by simpa using hy')]
   exact (Trivialization.symmL_continuousLinearMapAt (R := 𝕜)
     (trivializationAt E (TangentSpace I) x) (by simpa using hy') _).symm
+
+/-- On the chart source, the trivialization of the tangent bundle at `x`, as a continuous linear
+map on the fibre, sends the value of a vector field to its inverse-chart pullback. -/
+theorem continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm
+    (V : (x : M) → TangentSpace I x) {y : M} (hy : y ∈ (extChartAt I x).source) :
+    (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y (V y) =
+      VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I)
+        (extChartAt I x y) := by
+  rw [mpullbackWithin_extChartAt_symm_apply V hy,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hy)]
 
 open scoped Topology in
 omit [IsManifold I 1 M] in

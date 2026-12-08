@@ -283,16 +283,6 @@ private theorem continuousLinearMapAt_chartFormula (hx : x ∈ (extChartAt I a).
   simp only [chartFormula, ContinuousLinearMap.comp_apply,
     Trivialization.continuousLinearMapAt_symmL _ hxb, add_apply]
 
-/-- The trivialization at `a` sends the value of a vector field at `x` to its representative in the
-chart at `a`. -/
-private theorem continuousLinearMapAt_apply (hx : x ∈ (extChartAt I a).source)
-    (V : Π y : M, TangentSpace I y) :
-    (trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x (V x) =
-      mpullbackWithin 𝓘(ℝ, E) I (extChartAt I a).symm V (range I) (extChartAt I a x) := by
-  have hxb : x ∈ (trivializationAt E (TangentSpace I) a).baseSet := by simpa using hx
-  rw [mpullbackWithin_extChartAt_symm_apply V hx,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxb]
-
 private theorem christoffelSecondKindWithin_chartMetric_comm (hx : x ∈ (extChartAt I a).source)
     (u w : E) :
     christoffelSecondKindWithin (g.chartMetric a) (range I) (extChartAt I a x) u w =
@@ -300,13 +290,6 @@ private theorem christoffelSecondKindWithin_chartMetric_comm (hx : x ∈ (extCha
   christoffelSecondKindWithin_comm (I.uniqueDiffOn _ (extChartAt_target_subset_range a
     ((extChartAt I a).map_source hx))) (extChartAt_target_subset_range a
     ((extChartAt I a).map_source hx)) (g.eventually_isSymm_chartMetric hx) u w
-
-private theorem injective_continuousLinearMapAt (hx : x ∈ (extChartAt I a).source) :
-    Function.Injective ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x) :=
-  fun p q h ↦ by
-    have hxb : x ∈ (trivializationAt E (TangentSpace I) a).baseSet := by simpa using hx
-    rw [← Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hxb p, h,
-      Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hxb]
 
 /-- The metric at a point `x` of the chart domain is the chart metric at `a` on the coordinates of
 the vectors in the trivialization at `a`. -/
@@ -327,7 +310,9 @@ private theorem chartFormula_sub [CompleteSpace E] (hx : x ∈ (extChartAt I a).
   have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
   have hb := lieBracketWithin_mpullbackWithin_extChartAt_symm_eq_mfderiv hx hU hV
   rw [← TangentBundle.continuousLinearMapAt_trivializationAt (by simpa using hx)] at hb
-  apply injective_continuousLinearMapAt hx
+  apply Function.LeftInverse.injective
+    (Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ (by simpa using hx : x ∈
+      (trivializationAt E (TangentSpace I) a).baseSet))
   refine Eq.trans ?_ hb
   -- The symmetric Christoffel terms cancel, leaving the Lie bracket of the representatives.
   have key (u w : E) (A B : E →L[ℝ] E) :
@@ -337,7 +322,8 @@ private theorem chartFormula_sub [CompleteSpace E] (hx : x ∈ (extChartAt I a).
     rw [christoffelSecondKindWithin_chartMetric_comm hx w u]
     abel
   rw [map_sub, continuousLinearMapAt_chartFormula hx, continuousLinearMapAt_chartFormula hx,
-    continuousLinearMapAt_apply hx, continuousLinearMapAt_apply hx]
+    continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm _ hx,
+    continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm _ hx]
   exact key _ _ _ _
 
 /-- The chart formula is compatible with a strong metric of class `C^k`, `k ≥ 1`, at `x`: the
@@ -395,19 +381,15 @@ private theorem mvfderiv_apply_eq_chartFormula (hk : 1 ≤ k) (hg : g.IsStrong)
     ring
   rw [hprod, apply_eq_chartMetric hx, apply_eq_chartMetric hx,
     continuousLinearMapAt_chartFormula hx, continuousLinearMapAt_chartFormula hx,
-    continuousLinearMapAt_apply hx,
-    continuousLinearMapAt_apply hx]
+    continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm _ hx,
+    continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm _ hx]
   exact key _ _ _ _ _
 
 /-- **The Levi-Civita connection of a strong metric in a fixed chart.** Let `x` lie in the domain
 of the extended chart `φ` at `a`, and let `T` be the trivialization of the tangent bundle at `a`
 over `x`. For `Y` differentiable at `x`, the connection reads in this chart as
 `T (∇_v Y) = D Yₐ(T v) + Γₐ(Yₐ, T v)` at `φ x`, where `Yₐ` is the representative of `Y` in the
-chart and `Γₐ` the Christoffel symbols within `range I` of the chart metric at `a`.
-
-The connection is built at each point in the chart at that point; this identifies it near `a` with
-the formula in the single chart at `a`. Both are torsion free and compatible with `g` at `x`, so
-they agree by the Koszul formula. -/
+chart and `Γₐ` the Christoffel symbols within `range I` of the chart metric at `a`. -/
 theorem continuousLinearMapAt_chartLeviCivitaConnection [CompleteSpace E] (hk : 1 ≤ k)
     (hg : g.IsStrong) (hx : x ∈ (extChartAt I a).source) (hY : MDiffAt (T% Y) x)
     (v : TangentSpace I x) :
@@ -420,7 +402,9 @@ theorem continuousLinearMapAt_chartLeviCivitaConnection [CompleteSpace E] (hk : 
           ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x v) := by
   rw [← continuousLinearMapAt_chartFormula hx]
   congr 1
-  -- Both the connection and the chart formula satisfy the Koszul formula at `x`.
+  -- The connection is built at each point in the chart at that point. The formula in the single
+  -- chart at `a` is also torsion free and compatible with `g` at `x`, so both satisfy the Koszul
+  -- formula at `x` and agree.
   refine g.injective_apply_mdifferentiableAt_vectorField x ?_
   ext Z hZ
   have hv := FiberBundle.mdifferentiableAt_extend I E v
@@ -437,10 +421,7 @@ theorem continuousLinearMapAt_chartLeviCivitaConnection [CompleteSpace E] (hk : 
 /-- **Regularity of the Levi-Civita connection of a strong metric.** On a manifold modelled on a
 Banach space, possibly with boundary or corners, the connection `chartLeviCivitaConnection` of a
 strong metric of class `C^k` is of class `C^l` whenever `l + 1 ≤ k` and `l ≤ ∞`: it sends a
-`C^(l+1)` vector field to a `C^l` section of `Hom(TM, TM)`. Near each point `a` it is read in the
-chart at `a` by `continuousLinearMapAt_chartLeviCivitaConnection`, as the derivative of the
-representative of the field plus the Christoffel symbols of the chart metric, which are `C^l` by
-the smoothness of operator inversion. -/
+`C^(l+1)` vector field to a `C^l` section of `Hom(TM, TM)`. -/
 theorem contMDiffCovariantDerivative_chartLeviCivitaConnection [CompleteSpace E] {l : ℕ∞ω}
     (hl : l ≤ ∞)
     (hlk : l + 1 ≤ k) (hg : g.IsStrong) :
@@ -460,7 +441,9 @@ theorem contMDiffCovariantDerivative_chartLeviCivitaConnection [CompleteSpace E]
   have hG : ContDiffWithinAt ℝ (l + 1) (g.chartMetric x₀) (range I) (extChartAt I x₀ x₀) :=
     g.chartMetric_ofLE hlk x₀ ▸ ((g.ofLE hlk).contDiffOn_chartMetric x₀ _
       (mem_extChartAt_target x₀)).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin x₀)
-  -- The connection read in the chart at `x₀` is `C^l` within `range I`.
+  -- The connection read in the chart at `x₀` (`continuousLinearMapAt_chartLeviCivitaConnection`)
+  -- is the derivative of the representative of `σ` plus the Christoffel symbols of the chart
+  -- metric, which are `C^l` within `range I` by the smoothness of operator inversion.
   have hF : ContDiffWithinAt ℝ l (fun z ↦
       fderivWithin ℝ (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm σ (range I)) (range I) z +
         christoffelSecondKindWithin (g.chartMetric x₀) (range I) z
@@ -484,10 +467,10 @@ theorem contMDiffCovariantDerivative_chartLeviCivitaConnection [CompleteSpace E]
     Trivialization.coe_continuousLinearEquivAt_eq, Trivialization.symm_continuousLinearEquivAt_eq]
   rw [continuousLinearMapAt_chartLeviCivitaConnection hk hg hx hσx,
     Trivialization.continuousLinearMapAt_symmL _ hxb]
-  rfl
+  simp only [Function.comp_apply, add_apply]
 
 variable (g) in
-/-- **The Levi-Civita theorem at finite regularity on a Banach manifold.** A strong symmetric
+/-- **The Levi-Civita theorem with regularity on a Banach manifold.** A strong symmetric
 nondegenerate metric of class `C^(l+1)`, `l ≤ ∞`, of any signature, on a manifold modelled on a
 Banach space, possibly with boundary or corners, has a covariant derivative on `TM` of class `C^l`
 which is torsion free, `∇_X Y - ∇_Y X = [X, Y]`, and compatible with `g`. By

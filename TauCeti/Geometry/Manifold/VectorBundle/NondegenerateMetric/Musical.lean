@@ -116,16 +116,9 @@ theorem isInvertible_chartMetric {a : M} {z : E} (hz : z ∈ (extChartAt I a).ta
     (h : (g ((extChartAt I a).symm z)).IsInvertible) : (g.chartMetric a z).IsInvertible := by
   have hy : (extChartAt I a).symm z ∈ (trivializationAt E (TangentSpace I) a).baseSet := by
     simpa using (extChartAt I a).map_target hz
-  set e := (trivializationAt E (TangentSpace I) a).continuousLinearEquivAt ℝ _ hy
-  obtain ⟨φ, hφ⟩ := h
-  have he (u : E) : e.symm u = (trivializationAt E (TangentSpace I) a).symm _ u :=
-    congrFun (Trivialization.continuousLinearEquivAt_symm_apply ℝ _ _ hy) u
-  have hφ' (p : TangentSpace I ((extChartAt I a).symm z)) : φ p = g _ p := by rw [← hφ]; rfl
-  refine ⟨e.symm.trans (φ.trans (e.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))), ?_⟩
-  ext u w
-  rw [g.chartMetric_apply hz, ← he, ← he, ← hφ']
-  -- Both sides are `φ (e.symm u) (e.symm w)`, by the definitions of `trans` and `arrowCongr`.
-  rfl
+  rw [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates,
+    tangentBilinFormInCoordinates_def]
+  exact (ContinuousLinearMap.isInvertible_inCoordinates_iff hy (by simpa using hy)).2 h
 
 namespace IsStrong
 
