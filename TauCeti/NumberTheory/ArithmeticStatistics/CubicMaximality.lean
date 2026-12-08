@@ -47,8 +47,9 @@ table in that basis puts the index form outside `Uₚ`.
 * `Module.Basis.exists_basis_indexForm_dvd_of_not_isMaximalAt`: nonmaximal cubic rings have small
   overrings; if `A` is not maximal at `p`, some basis `⟨1, c' 1, c' 2⟩` has index form divisible
   by `p`, or with `p ^ 2 ∣ a` and `p ∣ b`.
-* `Cubic.CubicAlgebra.exists_ideal_of_dvd`, `Cubic.CubicAlgebra.exists_ideal_of_sq_dvd_a`: the
-  ideals `(p, ω, θ)` and `(p, ω)` of `R(f)` giving those overrings.
+* `Cubic.CubicAlgebra.exists_ideal_mul_self_le_span_mul_of_dvd_coeffs`,
+  `Cubic.CubicAlgebra.exists_ideal_mul_self_le_span_mul_of_sq_dvd_a_of_dvd_b`: the ideals
+  `(p, ω, θ)` and `(p, ω)` of `R(f)` giving those overrings.
 
 ## References
 
@@ -310,8 +311,9 @@ variable {p : ℕ}
 open Module.Basis in
 /-- If `p ^ 2 ∣ a` and `p ∣ b`, the ideal `(p, ω)` of `R(f)` lies strictly above `p R(f)` and has
 `J * J ⊆ p J`: the lattice `ℤ + ℤ (ω / p) + ℤ θ` is an overring. -/
-theorem exists_ideal_of_sq_dvd_a (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) ^ 2 ∣ Q.a)
-    (hb : (p : ℤ) ∣ Q.b) : ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
+theorem exists_ideal_mul_self_le_span_mul_of_sq_dvd_a_of_dvd_b (Q : Cubic ℤ) (hp : p.Prime)
+    (ha : (p : ℤ) ^ 2 ∣ Q.a) (hb : (p : ℤ) ∣ Q.b) :
+    ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
       J * J ≤ Ideal.span {(p : Q.CubicAlgebra)} * J ∧ J ≠ Ideal.span {(p : Q.CubicAlgebra)} := by
   obtain ⟨a, ha⟩ := ha
   obtain ⟨b, hb⟩ := hb
@@ -340,8 +342,8 @@ theorem exists_ideal_of_sq_dvd_a (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) 
 open Module.Basis in
 /-- If `p` divides every coefficient, the ideal `(p, ω, θ)` of `R(f)` lies strictly above `p R(f)`
 and has `J * J ⊆ p J`: the lattice `ℤ + ℤ (ω / p) + ℤ (θ / p)` is an overring. -/
-theorem exists_ideal_of_dvd (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) ∣ Q.a)
-    (hb : (p : ℤ) ∣ Q.b) (hc : (p : ℤ) ∣ Q.c) (hd : (p : ℤ) ∣ Q.d) :
+theorem exists_ideal_mul_self_le_span_mul_of_dvd_coeffs (Q : Cubic ℤ) (hp : p.Prime)
+    (ha : (p : ℤ) ∣ Q.a) (hb : (p : ℤ) ∣ Q.b) (hc : (p : ℤ) ∣ Q.c) (hd : (p : ℤ) ∣ Q.d) :
     ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
       J * J ≤ Ideal.span {(p : Q.CubicAlgebra)} * J ∧ J ≠ Ideal.span {(p : Q.CubicAlgebra)} := by
   obtain ⟨a, ha⟩ := ha
@@ -397,8 +399,9 @@ private theorem not_isMaximalAt_of_dvd (Q : Cubic ℤ) (hp : p.Prime)
     (h : ((p : ℤ) ∣ Q.a ∧ (p : ℤ) ∣ Q.b ∧ (p : ℤ) ∣ Q.c ∧ (p : ℤ) ∣ Q.d) ∨
       ((p : ℤ) ^ 2 ∣ Q.a ∧ (p : ℤ) ∣ Q.b)) :
     ¬ IsMaximalAt (p : ℤ) Q.CubicAlgebra := by
-  obtain ⟨J, hJ, hmul, hne⟩ := h.elim (fun ⟨ha, hb, hc, hd⟩ ↦ exists_ideal_of_dvd Q hp ha hb hc hd)
-    fun ⟨ha, hb⟩ ↦ exists_ideal_of_sq_dvd_a Q hp ha hb
+  obtain ⟨J, hJ, hmul, hne⟩ := h.elim
+    (fun ⟨ha, hb, hc, hd⟩ ↦ exists_ideal_mul_self_le_span_mul_of_dvd_coeffs Q hp ha hb hc hd)
+    fun ⟨ha, hb⟩ ↦ exists_ideal_mul_self_le_span_mul_of_sq_dvd_a_of_dvd_b Q hp ha hb
   rw [isMaximalAt_natCast_iff_forall_ideal hp.ne_zero]
   exact fun h ↦ hne (h J hJ hmul)
 
@@ -461,8 +464,9 @@ theorem isMaximalAt_iff_indexForm_mem_davenportHeilbronnSet (hp : p.Prime) :
 `c` whose first vector is `1`, and `p` a prime. If `A` is not maximal at `p`, then `A` has a
 `ℤ`-basis `⟨1, c' 1, c' 2⟩` whose index form either has every coefficient divisible by `p`, or has
 `p ^ 2 ∣ a` and `p ∣ b`. In the cubic ring of that form, the ideals of
-`Cubic.CubicAlgebra.exists_ideal_of_dvd` and `Cubic.CubicAlgebra.exists_ideal_of_sq_dvd_a` give the
-overrings `ℤ + ℤ (ω / p) + ℤ (θ / p)` and `ℤ + ℤ (ω / p) + ℤ θ`. -/
+`Cubic.CubicAlgebra.exists_ideal_mul_self_le_span_mul_of_dvd_coeffs` and
+`Cubic.CubicAlgebra.exists_ideal_mul_self_le_span_mul_of_sq_dvd_a_of_dvd_b` give the overrings
+`ℤ + ℤ (ω / p) + ℤ (θ / p)` and `ℤ + ℤ (ω / p) + ℤ θ`. -/
 theorem exists_basis_indexForm_dvd_of_not_isMaximalAt (hp : p.Prime)
     (h : ¬ IsMaximalAt (p : ℤ) A) :
     ∃ c' : Basis (Fin 3) ℤ A, c' 0 = 1 ∧
