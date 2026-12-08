@@ -326,20 +326,11 @@ theorem kineticEnergyW_eq_rpow_mul_roundSphereVolume (hn : 2 < finrank ℝ E) :
     kineticEnergyW E =
       ((finrank ℝ E : ℝ) * (finrank ℝ E - 2) / 4) ^ ((finrank ℝ E : ℝ) / 2) *
         roundSphereVolume (finrank ℝ E) := by
-  have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   have hd := finrank_mul_sub_two_pos hn
-  have ha := conformalCoefficient_pos hn
-  -- The bubble identity `aₙ ∫ ‖DU‖² = n (n - 1) |Sⁿ|` gives `∫ ‖DU‖² = (n (n - 2) / 4) |Sⁿ|`.
-  have hU : ∫ x, ‖fderiv ℝ (bubble √((finrank ℝ E : ℝ) * (finrank ℝ E - 2)) (0 : E)) x‖ ^ 2 =
-      (finrank ℝ E : ℝ) * (finrank ℝ E - 2) / 4 * roundSphereVolume (finrank ℝ E) := by
-    have h := conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_roundSphereVolume hn
-      (sqrt_finrank_mul_sub_two_pos hn) 0
-    rw [conformalCoefficient_def] at h ha
-    field_simp [finrank_sub_two_ne_zero hn] at h ⊢
-    apply mul_left_cancel₀ (by linarith : (finrank ℝ E : ℝ) - 1 ≠ 0)
-    linear_combination h
   have hexp : (((finrank ℝ E : ℝ) - 2) / 4) * 2 + 1 = (finrank ℝ E : ℝ) / 2 := by ring
-  rw [kineticEnergyW_eq_sq_mul hn, hU, groundStateCoeff, ← mul_assoc, ← Real.rpow_mul_natCast
+  rw [kineticEnergyW_eq_sq_mul hn,
+    integral_norm_fderiv_bubble_sq_eq_roundSphereVolume hn (sqrt_finrank_mul_sub_two_pos hn),
+    groundStateCoeff, ← mul_assoc, ← Real.rpow_mul_natCast
     (div_pos hd four_pos).le, ← Real.rpow_add_one (div_pos hd four_pos).ne']
   push_cast
   rw [hexp]
