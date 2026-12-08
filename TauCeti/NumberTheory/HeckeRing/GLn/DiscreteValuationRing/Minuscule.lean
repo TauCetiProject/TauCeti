@@ -367,6 +367,13 @@ theorem minusculeCoset_def (π : Kˣ) (n j : ℕ) :
     minusculeCoset R π n j = HeckeCoset.mk _ _ ⟨minusculeDiag π n j, Submonoid.mem_top _⟩ :=
   (rfl)
 
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- `T^{(0)}` is the identity double coset `GL_n(R)`. -/
+@[simp]
+theorem minusculeCoset_zero (π : Kˣ) (n : ℕ) : minusculeCoset R π n 0 = 1 := by
+  rw [minusculeCoset_def, HeckeCoset.one_def]
+  exact HeckeCoset.mk_congr_val (minusculeDiag_zero π n)
+
 /-- **The coset decomposition of `K η_j K`.** For `j ≤ n` the double coset
 `GL_n(R) η_j GL_n(R)` is the union of `[n, j]_q` left cosets `g GL_n(R)`, where `q` is the size
 of the residue field. -/
