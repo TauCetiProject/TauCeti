@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.FingerMove
-import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.GroupTheory.Perm.OrbitCount.Basic
+import TauCeti.GroupTheory.Perm.InsertCopies
 import TauCeti.GroupTheory.Perm.SumCongr
-import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
 # Handle slides of a bordered Heegaard diagram
@@ -26,10 +24,13 @@ slide on the incidence data `TauCeti.BorderedHeegaardRegionSystem`
 lies in one region `R` and one of the two pieces into which `δ` cuts `R` is bounded by a single
 `β`-arc.
 
-**The successor along a circle.** On an `α`-circle every node is an intersection point, so the
-successor along the `α`-curves restricts to a permutation of the points of the circle
-(`TauCeti.BorderedHeegaardRegionSystem.circleNext`), with one cycle
-(`TauCeti.BorderedHeegaardRegionSystem.sameCycle_circleNext`).
+**Shared constructions.** On an `α`-circle every node is an intersection point, so the successor
+along the `α`-curves restricts to a permutation of the points of the circle,
+`TauCeti.BorderedHeegaardRegionSystem.circleNext`, with one cycle
+(`TauCeti.BorderedHeegaardRegionSystem.sameCycle_circleNext`). The successors along the new curves
+are built, as for closed diagrams, from general constructions on permutations:
+`Equiv.Perm.isCycleOn_sumCongr_mul_swap_fiber` splices a finite cycle into another one by a single
+transposition, and `Equiv.Perm.insertCopies` inserts a copy of each chosen point next to it.
 
 **The data of the slide.** The arc `δ` leaves the `α₁`-segment starting at the node `a`, which has
 `R` on its left, and reaches the segment of `C` starting at the point `c`, which has `R` on its
@@ -74,8 +75,6 @@ here.
 
 ## Main definitions
 
-* `TauCeti.BorderedHeegaardRegionSystem.circleNext`: the successor of a point along its
-  `α`-circle.
 * `TauCeti.BorderedHeegaardRegionSystem.IsHandleSlideArc`: the incidence conditions on the node
   `a` and the point `c` that specify a handle slide.
 * `TauCeti.BorderedHeegaardRegionSystem.handleSlide`: the diagram after the handle slide.
@@ -113,110 +112,7 @@ variable {g n : ℕ} {Arc : Type u} {AlphaCircle : Type v} {Point : Type w} {Reg
 
 open Function
 
-/-! ### The successor along an `α`-circle -/
-
-section CircleNext
-
-variable (C : AlphaCircle)
-
-/-- A node on an `α`-circle is an intersection point: the boundary node of an arc lies on that
-arc. -/
-theorem isLeft_of_alphaCurve_eq_inr {v : Point ⊕ Arc} (hv : H.alphaCurve v = .inr C) :
-    v.isLeft := by
-  rcases v with p | a
-  · rfl
-  · simp at hv
-
-/-- The intersection points on the `α`-circle `C` are the nodes on `C`. -/
-private def circleNodeEquiv :
-    {q : Point // H.alpha q = .inr C} ≃ {v : Point ⊕ Arc // H.alphaCurve v = .inr C} where
-  toFun q := ⟨.inl q, (H.alphaCurve_inl q).trans q.property⟩
-  invFun v := ⟨v.val.getLeft (H.isLeft_of_alphaCurve_eq_inr C v.property), by
-    obtain ⟨p | a, hv⟩ := v
-    · simpa using hv
-    · simp at hv⟩
-  left_inv _ := rfl
-  right_inv v := by
-    obtain ⟨p | a, hv⟩ := v
-    · rfl
-    · simp at hv
-
-/-- The successor of an intersection point along the `α`-circle `C`: its next node, which on a
-circle is again an intersection point. -/
-def circleNext : Equiv.Perm {q : Point // H.alpha q = .inr C} :=
-  (H.circleNodeEquiv C).symm.permCongr (H.alphaNext.subtypePerm fun v => by simp)
-
-/-- The successor along `C` is the next node. -/
-@[simp]
-theorem inl_circleNext (q : {q : Point // H.alpha q = .inr C}) :
-    (.inl (H.circleNext C q : Point) : Point ⊕ Arc) = H.alphaNext (.inl q) := by
-  rw [circleNext, Equiv.permCongr_apply, Equiv.symm_symm]
-  exact Sum.inl_getLeft _ _
-
-/-- The predecessor along `C` is the previous node. -/
-@[simp]
-theorem inl_circleNext_symm (q : {q : Point // H.alpha q = .inr C}) :
-    (.inl ((H.circleNext C).symm q : Point) : Point ⊕ Arc) = H.alphaNext.symm (.inl q) := by
-  rw [Equiv.eq_symm_apply, ← inl_circleNext, Equiv.apply_symm_apply]
-
-/-- The points of an `α`-circle form one cycle of the successor along it. -/
-theorem sameCycle_circleNext (q q' : {q : Point // H.alpha q = .inr C}) :
-    (H.circleNext C).SameCycle q q' := by
-  rw [circleNext, Equiv.Perm.sameCycle_permCongr_iff, Equiv.symm_symm,
-    Equiv.Perm.sameCycle_subtypePerm]
-  exact (H.alphaNext_isCycleOn_alphaCurve (.inr C)).2 ((H.alphaCurve_inl _).trans q.property)
-    ((H.alphaCurve_inl _).trans q'.property)
-
-end CircleNext
-
 /-! ### The successors along the new curves -/
-
-section CopySwap
-
-variable (C : AlphaCircle)
-
-open scoped Classical in
-/-- The swap of the old points `p` satisfying `s` on the `α`-circle `C` with their copies. -/
-private noncomputable def copySwapFun (s : Point → Prop) [DecidablePred s] :
-    Point ⊕ {q // H.alpha q = .inr C} → Point ⊕ {q // H.alpha q = .inr C} :=
-  Sum.elim (fun p => if h : H.alpha p = .inr C ∧ s p then .inr ⟨p, h.left⟩ else .inl p)
-    fun q => if s q then .inl q.val else .inr q
-
-private theorem copySwapFun_involutive (s : Point → Prop) [DecidablePred s] :
-    Function.Involutive (H.copySwapFun C s) := by
-  rintro (p | q)
-  · by_cases h : H.alpha p = .inr C ∧ s p
-    · simp [copySwapFun, h]
-    · simp [copySwapFun, h]
-  · by_cases h : s q
-    · simp [copySwapFun, h, q.property]
-    · simp [copySwapFun, h]
-
-/-- The swap of the old points `p` satisfying `s` on the `α`-circle `C` with their copies, as a
-permutation. -/
-private noncomputable def copySwap (s : Point → Prop) [DecidablePred s] :
-    Equiv.Perm (Point ⊕ {q // H.alpha q = .inr C}) :=
-  Function.Involutive.toPerm _ (H.copySwapFun_involutive C s)
-
-variable {C}
-
-private theorem copySwap_inl_of_mem (s : Point → Prop) [DecidablePred s] {p : Point}
-    (hp : H.alpha p = .inr C) (hs : s p) : H.copySwap C s (.inl p) = .inr ⟨p, hp⟩ := by
-  simp [copySwap, copySwapFun, hp, hs]
-
-private theorem copySwap_inl_of_not_mem (s : Point → Prop) [DecidablePred s] {p : Point}
-    (h : ¬(H.alpha p = .inr C ∧ s p)) : H.copySwap C s (.inl p) = .inl p := by
-  simp [copySwap, copySwapFun, h]
-
-private theorem copySwap_inr_of_mem (s : Point → Prop) [DecidablePred s]
-    {q : {q // H.alpha q = .inr C}} (hs : s q) : H.copySwap C s (.inr q) = .inl q.val := by
-  simp [copySwap, copySwapFun, hs]
-
-private theorem copySwap_inr_of_not_mem (s : Point → Prop) [DecidablePred s]
-    {q : {q // H.alpha q = .inr C}} (hs : ¬s q) : H.copySwap C s (.inr q) = .inr q := by
-  simp [copySwap, copySwapFun, hs]
-
-end CopySwap
 
 section Construction
 
@@ -335,13 +231,11 @@ section Beta
 
 variable (C : AlphaCircle)
 
-open scoped Classical in
 /-- The successor along the `β`-circles after the handle slide: the copy of a point `q` of the
 `α`-circle `C` comes just before `q` when the crossing at `q` is positive and just after it
 otherwise. -/
 noncomputable def handleSlideBetaNext : Equiv.Perm (Point ⊕ {q // H.alpha q = .inr C}) :=
-  H.copySwap C H.IsPositiveCrossing * Equiv.Perm.sumCongr H.betaNext 1 *
-    H.copySwap C fun p => ¬H.IsPositiveCrossing p
+  H.betaNext.insertCopies (fun q => H.alpha q = .inr C) H.IsPositiveCrossing
 
 variable {C}
 
@@ -349,22 +243,14 @@ variable {C}
 @[simp]
 theorem handleSlideBetaNext_inl_of_not_isPositiveCrossing {p : Point}
     (hp : H.alpha p = .inr C) (hn : ¬H.IsPositiveCrossing p) :
-    H.handleSlideBetaNext C (.inl p) = .inr ⟨p, hp⟩ := by
-  classical
-  rw [handleSlideBetaNext, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
-    H.copySwap_inl_of_mem _ hp hn, Equiv.Perm.sumCongr_apply, Sum.map_inr,
-    Equiv.Perm.one_apply]
-  exact H.copySwap_inr_of_not_mem _ (q := ⟨p, hp⟩) hn
+    H.handleSlideBetaNext C (.inl p) = .inr ⟨p, hp⟩ :=
+  Equiv.Perm.insertCopies_inl_of_not_before (p := p) hp hn
 
 /-- At a positive crossing on `C`, the copy is followed by the old point along the `β`-circle. -/
 @[simp]
 theorem handleSlideBetaNext_inr_of_isPositiveCrossing {q : {q // H.alpha q = .inr C}}
-    (hq : H.IsPositiveCrossing q) : H.handleSlideBetaNext C (.inr q) = .inl q.val := by
-  classical
-  rw [handleSlideBetaNext, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
-    H.copySwap_inr_of_not_mem _ (not_not.mpr hq), Equiv.Perm.sumCongr_apply, Sum.map_inr,
-    Equiv.Perm.one_apply]
-  exact H.copySwap_inr_of_mem _ hq
+    (hq : H.IsPositiveCrossing q) : H.handleSlideBetaNext C (.inr q) = .inl q.val :=
+  Equiv.Perm.insertCopies_inr_of_before hq
 
 /-- Away from the negative crossings on `C`, an old point is followed along its `β`-circle by the
 copy of its old successor when that successor is a positive crossing on `C`. -/
@@ -372,11 +258,8 @@ copy of its old successor when that successor is a positive crossing on `C`. -/
 theorem handleSlideBetaNext_inl_eq_inr {p : Point}
     (hp : ¬(H.alpha p = .inr C ∧ ¬H.IsPositiveCrossing p))
     (hτ : H.alpha (H.betaNext p) = .inr C) (hτp : H.IsPositiveCrossing (H.betaNext p)) :
-    H.handleSlideBetaNext C (.inl p) = .inr ⟨H.betaNext p, hτ⟩ := by
-  classical
-  rw [handleSlideBetaNext, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
-    H.copySwap_inl_of_not_mem _ hp, Equiv.Perm.sumCongr_apply, Sum.map_inl]
-  exact H.copySwap_inl_of_mem _ hτ hτp
+    H.handleSlideBetaNext C (.inl p) = .inr ⟨H.betaNext p, hτ⟩ :=
+  Equiv.Perm.insertCopies_inl_eq_inr hp hτ hτp
 
 /-- Away from the negative crossings on `C`, an old point is followed along its `β`-circle by its
 old successor unless that successor is a positive crossing on `C`. -/
@@ -384,11 +267,8 @@ old successor unless that successor is a positive crossing on `C`. -/
 theorem handleSlideBetaNext_inl_eq_inl {p : Point}
     (hp : ¬(H.alpha p = .inr C ∧ ¬H.IsPositiveCrossing p))
     (hτ : ¬(H.alpha (H.betaNext p) = .inr C ∧ H.IsPositiveCrossing (H.betaNext p))) :
-    H.handleSlideBetaNext C (.inl p) = .inl (H.betaNext p) := by
-  classical
-  rw [handleSlideBetaNext, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
-    H.copySwap_inl_of_not_mem _ hp, Equiv.Perm.sumCongr_apply, Sum.map_inl]
-  exact H.copySwap_inl_of_not_mem _ hτ
+    H.handleSlideBetaNext C (.inl p) = .inl (H.betaNext p) :=
+  Equiv.Perm.insertCopies_inl_eq_inl hp hτ
 
 /-- At a negative crossing on `C`, the copy is followed along the `β`-circle by the copy of the old
 successor when that successor is a positive crossing on `C`. -/
@@ -396,12 +276,8 @@ successor when that successor is a positive crossing on `C`. -/
 theorem handleSlideBetaNext_inr_eq_inr {q : {q // H.alpha q = .inr C}}
     (hq : ¬H.IsPositiveCrossing q) (hτ : H.alpha (H.betaNext q) = .inr C)
     (hτp : H.IsPositiveCrossing (H.betaNext q)) :
-    H.handleSlideBetaNext C (.inr q) = .inr ⟨H.betaNext q, hτ⟩ := by
-  classical
-  rw [handleSlideBetaNext, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
-    H.copySwap_inr_of_mem (fun p => ¬H.IsPositiveCrossing p) hq, Equiv.Perm.sumCongr_apply,
-    Sum.map_inl]
-  exact H.copySwap_inl_of_mem _ hτ hτp
+    H.handleSlideBetaNext C (.inr q) = .inr ⟨H.betaNext q, hτ⟩ :=
+  Equiv.Perm.insertCopies_inr_eq_inr hq hτ hτp
 
 /-- At a negative crossing on `C`, the copy is followed along the `β`-circle by the old successor
 unless that successor is a positive crossing on `C`. -/
@@ -409,26 +285,22 @@ unless that successor is a positive crossing on `C`. -/
 theorem handleSlideBetaNext_inr_eq_inl {q : {q // H.alpha q = .inr C}}
     (hq : ¬H.IsPositiveCrossing q)
     (hτ : ¬(H.alpha (H.betaNext q) = .inr C ∧ H.IsPositiveCrossing (H.betaNext q))) :
-    H.handleSlideBetaNext C (.inr q) = .inl (H.betaNext q) := by
-  classical
-  rw [handleSlideBetaNext, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
-    H.copySwap_inr_of_mem (fun p => ¬H.IsPositiveCrossing p) hq, Equiv.Perm.sumCongr_apply,
-    Sum.map_inl]
-  exact H.copySwap_inl_of_not_mem _ hτ
+    H.handleSlideBetaNext C (.inr q) = .inl (H.betaNext q) :=
+  Equiv.Perm.insertCopies_inr_eq_inl hq hτ
 
 /-- At a positive crossing on `C`, the copy precedes the old point along the `β`-circle. -/
 @[simp]
 theorem handleSlideBetaNext_symm_inl_of_isPositiveCrossing {p : Point}
     (hp : H.alpha p = .inr C) (hpos : H.IsPositiveCrossing p) :
-    (H.handleSlideBetaNext C).symm (.inl p) = .inr ⟨p, hp⟩ := by
-  rw [Equiv.symm_apply_eq, handleSlideBetaNext_inr_of_isPositiveCrossing _ hpos]
+    (H.handleSlideBetaNext C).symm (.inl p) = .inr ⟨p, hp⟩ :=
+  Equiv.Perm.insertCopies_symm_inl_of_before (p := p) hp hpos
 
 /-- At a negative crossing on `C`, the old point precedes the copy along the `β`-circle. -/
 @[simp]
 theorem handleSlideBetaNext_symm_inr_of_not_isPositiveCrossing
     {q : {q // H.alpha q = .inr C}} (hq : ¬H.IsPositiveCrossing q) :
-    (H.handleSlideBetaNext C).symm (.inr q) = .inl q.val := by
-  rw [Equiv.symm_apply_eq, handleSlideBetaNext_inl_of_not_isPositiveCrossing _ q.property hq]
+    (H.handleSlideBetaNext C).symm (.inr q) = .inl q.val :=
+  Equiv.Perm.insertCopies_symm_inr_of_not_before hq
 
 /-- The predecessor along its `β`-circle of an old point other than a positive crossing on `C` is
 the copy of its old predecessor when that is a negative crossing on `C`. -/
@@ -437,10 +309,8 @@ theorem handleSlideBetaNext_symm_inl_eq_inr {p : Point}
     (hp : ¬(H.alpha p = .inr C ∧ H.IsPositiveCrossing p))
     (hτ : H.alpha (H.betaNext.symm p) = .inr C)
     (hτn : ¬H.IsPositiveCrossing (H.betaNext.symm p)) :
-    (H.handleSlideBetaNext C).symm (.inl p) = .inr ⟨H.betaNext.symm p, hτ⟩ := by
-  rw [Equiv.symm_apply_eq, H.handleSlideBetaNext_inr_eq_inl hτn]
-  · simp
-  · simpa using hp
+    (H.handleSlideBetaNext C).symm (.inl p) = .inr ⟨H.betaNext.symm p, hτ⟩ :=
+  Equiv.Perm.insertCopies_symm_inl_eq_inr hp hτ hτn
 
 /-- The predecessor along its `β`-circle of an old point other than a positive crossing on `C` is
 its old predecessor unless that is a negative crossing on `C`. -/
@@ -449,10 +319,8 @@ theorem handleSlideBetaNext_symm_inl_eq_inl {p : Point}
     (hp : ¬(H.alpha p = .inr C ∧ H.IsPositiveCrossing p))
     (hτ : ¬(H.alpha (H.betaNext.symm p) = .inr C ∧
       ¬H.IsPositiveCrossing (H.betaNext.symm p))) :
-    (H.handleSlideBetaNext C).symm (.inl p) = .inl (H.betaNext.symm p) := by
-  rw [Equiv.symm_apply_eq, H.handleSlideBetaNext_inl_eq_inl hτ]
-  · simp
-  · simpa using hp
+    (H.handleSlideBetaNext C).symm (.inl p) = .inl (H.betaNext.symm p) :=
+  Equiv.Perm.insertCopies_symm_inl_eq_inl hp hτ
 
 /-- The predecessor along its `β`-circle of the copy of a positive crossing on `C` is the copy of
 the old predecessor when that is a negative crossing on `C`. -/
@@ -461,10 +329,8 @@ theorem handleSlideBetaNext_symm_inr_eq_inr
     {q : {q // H.alpha q = .inr C}} (hq : H.IsPositiveCrossing q)
     (hτ : H.alpha (H.betaNext.symm q) = .inr C)
     (hτn : ¬H.IsPositiveCrossing (H.betaNext.symm q)) :
-    (H.handleSlideBetaNext C).symm (.inr q) = .inr ⟨H.betaNext.symm q, hτ⟩ := by
-  rw [Equiv.symm_apply_eq, H.handleSlideBetaNext_inr_eq_inr
-    (q := ⟨H.betaNext.symm q, hτ⟩) hτn (by simpa using q.property) (by simpa using hq)]
-  simp
+    (H.handleSlideBetaNext C).symm (.inr q) = .inr ⟨H.betaNext.symm q, hτ⟩ :=
+  Equiv.Perm.insertCopies_symm_inr_eq_inr hq hτ hτn
 
 /-- The predecessor along its `β`-circle of the copy of a positive crossing on `C` is the old
 predecessor unless that is a negative crossing on `C`. -/
@@ -473,78 +339,20 @@ theorem handleSlideBetaNext_symm_inr_eq_inl
     {q : {q // H.alpha q = .inr C}} (hq : H.IsPositiveCrossing q)
     (hτ : ¬(H.alpha (H.betaNext.symm q) = .inr C ∧
       ¬H.IsPositiveCrossing (H.betaNext.symm q))) :
-    (H.handleSlideBetaNext C).symm (.inr q) = .inl (H.betaNext.symm q) := by
-  rw [Equiv.symm_apply_eq, H.handleSlideBetaNext_inl_eq_inr hτ
-    (by simpa using q.property) (by simpa using hq)]
-  simp
+    (H.handleSlideBetaNext C).symm (.inr q) = .inl (H.betaNext.symm q) :=
+  Equiv.Perm.insertCopies_symm_inr_eq_inl hq hτ
 
 /-- The copies lie on the `β`-circles of their points. -/
 theorem sumElim_handleSlideBetaNext (x : Point ⊕ {q // H.alpha q = .inr C}) :
     Sum.elim H.beta (H.beta ∘ Subtype.val) (H.handleSlideBetaNext C x) =
-      Sum.elim H.beta (H.beta ∘ Subtype.val) x := by
-  rcases x with p | q
-  · by_cases hp : H.alpha p = .inr C ∧ ¬H.IsPositiveCrossing p
-    · rw [H.handleSlideBetaNext_inl_of_not_isPositiveCrossing hp.1 hp.2]
-      rfl
-    by_cases hτ : H.alpha (H.betaNext p) = .inr C ∧ H.IsPositiveCrossing (H.betaNext p)
-    · rw [H.handleSlideBetaNext_inl_eq_inr hp hτ.1 hτ.2]
-      exact H.beta_betaNext p
-    · rw [H.handleSlideBetaNext_inl_eq_inl hp hτ]
-      exact H.beta_betaNext p
-  · by_cases hq : H.IsPositiveCrossing q
-    · rw [H.handleSlideBetaNext_inr_of_isPositiveCrossing hq]
-      rfl
-    by_cases hτ : H.alpha (H.betaNext q) = .inr C ∧ H.IsPositiveCrossing (H.betaNext q)
-    · rw [H.handleSlideBetaNext_inr_eq_inr hq hτ.1 hτ.2]
-      exact H.beta_betaNext q
-    · rw [H.handleSlideBetaNext_inr_eq_inl hq hτ]
-      exact H.beta_betaNext q
-
-/-- The copy of a positive crossing on `C` lies on the cycle of the old point. -/
-private theorem sameCycle_handleSlideBetaNext_inr_inl {q : Point} (hq : H.alpha q = .inr C)
-    (hpos : H.IsPositiveCrossing q) :
-    (H.handleSlideBetaNext C).SameCycle (.inr ⟨q, hq⟩) (.inl q) := by
-  have h := H.handleSlideBetaNext_inr_of_isPositiveCrossing (q := ⟨q, hq⟩) hpos
-  exact ⟨1, by simpa using h⟩
-
-/-- Along a `β`-circle, the step from `p` to its old successor stays on one new cycle. -/
-private theorem sameCycle_handleSlideBetaNext_inl_betaNext (p : Point) :
-    (H.handleSlideBetaNext C).SameCycle (.inl p) (.inl (H.betaNext p)) := by
-  have hstep (y) : (H.handleSlideBetaNext C).SameCycle y (H.handleSlideBetaNext C y) :=
-    ⟨1, by simp⟩
-  -- From an old point or a copy whose next old point is `betaNext p`.
-  have hlast (y) (hy : H.handleSlideBetaNext C y = .inl (H.betaNext p) ∨
-      ∃ h : H.alpha (H.betaNext p) = .inr C, H.IsPositiveCrossing (H.betaNext p) ∧
-        H.handleSlideBetaNext C y = .inr ⟨H.betaNext p, h⟩) :
-      (H.handleSlideBetaNext C).SameCycle y (.inl (H.betaNext p)) := by
-    rcases hy with hy | ⟨h, hpos, hy⟩
-    · exact hy ▸ hstep y
-    · exact (hy ▸ hstep y).trans (H.sameCycle_handleSlideBetaNext_inr_inl h hpos)
-  by_cases hp : H.alpha p = .inr C ∧ ¬H.IsPositiveCrossing p
-  · have h₁ := H.handleSlideBetaNext_inl_of_not_isPositiveCrossing hp.1 hp.2
-    refine (h₁ ▸ hstep (.inl p)).trans (hlast _ ?_)
-    by_cases hτ : H.alpha (H.betaNext p) = .inr C ∧ H.IsPositiveCrossing (H.betaNext p)
-    · exact Or.inr ⟨hτ.1, hτ.2,
-        H.handleSlideBetaNext_inr_eq_inr (q := ⟨p, hp.1⟩) hp.2 hτ.1 hτ.2⟩
-    · exact Or.inl (H.handleSlideBetaNext_inr_eq_inl (q := ⟨p, hp.1⟩) hp.2 hτ)
-  · refine hlast _ ?_
-    by_cases hτ : H.alpha (H.betaNext p) = .inr C ∧ H.IsPositiveCrossing (H.betaNext p)
-    · exact Or.inr ⟨hτ.1, hτ.2, H.handleSlideBetaNext_inl_eq_inr hp hτ.1 hτ.2⟩
-    · exact Or.inl (H.handleSlideBetaNext_inl_eq_inl hp hτ)
+      Sum.elim H.beta (H.beta ∘ Subtype.val) x :=
+  Equiv.Perm.sumElim_insertCopies H.beta_betaNext x
 
 /-- The successor along the `β`-circles after the handle slide is one cycle on every
 `β`-circle. -/
 theorem handleSlideBetaNext_isCycleOn (j : Fin g) :
-    (H.handleSlideBetaNext C).IsCycleOn {x | Sum.elim H.beta (H.beta ∘ Subtype.val) x = j} := by
-  refine Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply (e := Sum.inl) (f := H.beta)
-    H.betaNext_isCycleOn (H.sumElim_handleSlideBetaNext (C := C)) (fun _ => rfl)
-    (H.sameCycle_handleSlideBetaNext_inl_betaNext (C := C)) ?_ j
-  rintro (p | ⟨q, hq⟩)
-  · exact ⟨p, Equiv.Perm.SameCycle.refl _ _⟩
-  · by_cases hpos : H.IsPositiveCrossing q
-    · exact ⟨q, (H.sameCycle_handleSlideBetaNext_inr_inl hq hpos).symm⟩
-    · refine ⟨q, ⟨1, ?_⟩⟩
-      simpa using H.handleSlideBetaNext_inl_of_not_isPositiveCrossing hq hpos
+    (H.handleSlideBetaNext C).IsCycleOn {x | Sum.elim H.beta (H.beta ∘ Subtype.val) x = j} :=
+  Equiv.Perm.isCycleOn_insertCopies_fiber H.betaNext_isCycleOn j
 
 end Beta
 
@@ -611,45 +419,9 @@ variable {C : AlphaCircle} [DecidableEq Point] [DecidableEq Arc] (a : Point ⊕ 
 curve `C` has finitely many points, so its copies form a finite cycle. -/
 theorem handleSlideAlphaNext_isCycleOn [Finite Point] (i : Arc ⊕ AlphaCircle) :
     (H.handleSlideAlphaNext a c).IsCycleOn
-      {x | Sum.elim H.alphaCurve (fun _ => H.alphaCurve a) x = i} := by
-  set ρ : Equiv.Perm ((Point ⊕ Arc) ⊕ {q // H.alpha q = .inr C}) :=
-    Equiv.Perm.sumCongr H.alphaNext (H.circleNext C)⁻¹ with hρ
-  -- The slide merges the cycle of the successor of `a` with the cycle of the copies.
-  have hswap : H.handleSlideAlphaNext a c = Equiv.swap (.inl (H.alphaNext a)) (.inr c) * ρ := by
-    rw [handleSlideAlphaNext, Equiv.mul_swap_eq_swap_mul]
-    simp [hρ]
-  have hper :
-      (.inr c : (Point ⊕ Arc) ⊕ {q // H.alpha q = .inr C}) ∈ Function.periodicPts ρ := by
-    rw [← Function.minimalPeriod_pos_iff_mem_periodicPts, hρ,
-      Equiv.Perm.minimalPeriod_sumCongr_inr, Function.minimalPeriod_pos_iff_mem_periodicPts]
-    exact (H.circleNext C)⁻¹.injective.mem_periodicPts c
-  have hab : (Equiv.swap (.inl (H.alphaNext a) : (Point ⊕ Arc) ⊕ {q // H.alpha q = .inr C})
-      (.inr c) * ρ).SameCycle (.inl (H.alphaNext a)) (.inr c) :=
-    TauCeti.sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle hper
-      (Equiv.Perm.not_sameCycle_sumCongr_inl_inr _ _ _ _)
-  have hρα {x y} (hxy : ρ.SameCycle x y) : (H.handleSlideAlphaNext a c).SameCycle x y := by
-    rw [hswap]
-    exact hab.swap_mul_of_sameCycle hxy
-  have hcopy (q q' : {q // H.alpha q = .inr C}) : ρ.SameCycle (.inr q) (.inr q') := by
-    rw [hρ, Equiv.Perm.sameCycle_sumCongr_inr, Equiv.Perm.sameCycle_inv]
-    exact H.sameCycle_circleNext C q q'
-  have hold {v v'} (hvv' : H.alphaCurve v = H.alphaCurve v') :
-      ρ.SameCycle (.inl v) (.inl v') := by
-    rw [hρ, Equiv.Perm.sameCycle_sumCongr_inl]
-    exact (H.alphaNext_isCycleOn_alphaCurve (H.alphaCurve v)).2 rfl hvv'.symm
-  have hmix (v q) (hv : H.alphaCurve v = H.alphaCurve a) :
-      (H.handleSlideAlphaNext a c).SameCycle (.inl v) (.inr q) := by
-    have h₁ := hρα (hold (v' := H.alphaNext a) (by simpa using hv))
-    rw [hswap] at h₁ ⊢
-    exact (h₁.trans hab).trans (hab.swap_mul_of_sameCycle (hcopy _ _))
-  refine ⟨(H.handleSlideAlphaNext a c).bijOn fun x => by
-    simp only [Set.mem_ofPred_eq, sumElim_handleSlideAlphaNext], ?_⟩
-  rintro (v | q) hx (v' | q') hy <;>
-    simp only [Set.mem_ofPred_eq, Sum.elim_inl, Sum.elim_inr] at hx hy
-  · exact hρα (hold (hx.trans hy.symm))
-  · exact hmix v q' (hx.trans hy.symm)
-  · exact (hmix v' q (hy.trans hx.symm)).symm
-  · exact hρα (hcopy q q')
+      {x | Sum.elim H.alphaCurve (fun _ => H.alphaCurve a) x = i} :=
+  Equiv.Perm.isCycleOn_sumCongr_mul_swap_fiber H.alphaNext_isCycleOn_alphaCurve
+    (fun q q' => Equiv.Perm.sameCycle_inv.mpr (H.sameCycle_circleNext C q q')) a _ i
 
 /-- The regions to the left of the `α`-segments after the handle slide: the old regions along the
 old segments, the region to the right of the parallel segment of `C` along the copy of a segment
@@ -746,8 +518,7 @@ theorem handleSlideAlphaRight_inl_alphaNext_symm_inl {p : Point} (hp : H.alpha p
       H.handleSlideRightRegion a c ((H.circleNext C).symm ⟨p, hp⟩) := by
   have h := H.inl_circleNext_symm C ⟨p, hp⟩
   simp only at h
-  rw [← h]
-  rfl
+  rw [← h, handleSlideAlphaRight_inl_inl]
 
 @[simp]
 theorem handleSlideBetaLeft_inl_of_not_isPositiveCrossing {p : Point}
@@ -1049,16 +820,6 @@ end Crossing
 
 section HandleSlide
 
-/-- Crossing compatibility of labels on the `α`-nodes, transported along an equivalence of the
-nodes. -/
-private theorem isCrossingCompatible_permCongr {A A' B R : Type*} (e : A ≃ A')
-    (σ : Equiv.Perm A) (aL aR : A → R) (bN : Equiv.Perm B) (bL bR : B → R) (a₀ : A') (b₀ : B) :
-    HeegaardRegionSystem.IsCrossingCompatible (e.permCongr σ) (aL ∘ e.symm) (aR ∘ e.symm) bN bL
-        bR a₀ b₀ ↔
-      HeegaardRegionSystem.IsCrossingCompatible σ aL aR bN bL bR (e.symm a₀) b₀ := by
-  simp only [HeegaardRegionSystem.isCrossingCompatible_iff, Equiv.permCongr_def,
-    Function.comp_apply, Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.symm_apply_apply]
-
 variable {C : AlphaCircle} [DecidableEq Point] [DecidableEq Arc] [Finite Point]
   {a : Point ⊕ Arc} {c : {q : Point // H.alpha q = .inr C}}
 
@@ -1093,7 +854,7 @@ noncomputable def handleSlide (h : H.IsHandleSlideArc a c) :
   betaRight := H.handleSlideBetaRight a c
   borderRegion := Sum.inl ∘ H.borderRegion
   crossingCompatible x := by
-    rw [isCrossingCompatible_permCongr]
+    rw [HeegaardRegionSystem.isCrossingCompatible_permCongr]
     rcases x with p | q
     · exact h.isCrossingCompatible_inl p
     · exact h.isCrossingCompatible_inr q
