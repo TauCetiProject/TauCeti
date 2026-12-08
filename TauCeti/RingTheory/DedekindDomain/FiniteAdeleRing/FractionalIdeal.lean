@@ -19,6 +19,8 @@ preimage of `Ô` under multiplication by `t⁻¹`; so `I Ô` is open and closed,
 local integer rings are. A finite adele supported at one place `v` lies in `I Ô` exactly when its
 `v`-component has valuation at most `exp (-ord_v I)`
 (`IsDedekindDomain.FiniteAdeleRing.single_mem_finiteAdelicIdeal_iff`).
+By strong approximation `K + I Ô` is the whole finite adele ring
+(`IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_finiteAdelicIdeal`).
 -/
 
 public section
@@ -149,6 +151,17 @@ theorem _root_.Units.isCompact_finiteAdelicIdeal
   obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
   rw [t.coe_finiteAdelicIdeal_eq_image ht]
   exact isCompact_integralAdeles.image (continuous_const.mul continuous_id)
+
+/-- **Strong approximation modulo an adelic ideal**: `K + I Ô` is the whole finite adele ring, that
+is, every finite adele differs from the diagonal image of some `x ∈ K` by an element of `I Ô`. -/
+theorem exists_sub_algebraMap_mem_finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ)
+    (a : 𝔸ᶠ[R, K]) : ∃ x : K, a - algebraMap K 𝔸ᶠ[R, K] x ∈ finiteAdelicIdeal I := by
+  have hopen : IsOpen ((fun y : 𝔸ᶠ[R, K] ↦ a - y) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K])) :=
+    (isOpen_finiteAdelicIdeal I).preimage (continuous_const.sub continuous_id)
+  have ha : a ∈ (fun y : 𝔸ᶠ[R, K] ↦ a - y) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
+    rw [Set.mem_preimage, sub_self, SetLike.mem_coe]
+    exact zero_mem _
+  exact (denseRange_algebraMap R K).exists_mem_open hopen ⟨a, ha⟩
 
 /-- The finite adelic extension of a fractional ideal is the closure of its diagonal image. -/
 theorem closure_image_algebraMap_fractionalIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
