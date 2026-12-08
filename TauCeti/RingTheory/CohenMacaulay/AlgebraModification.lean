@@ -58,8 +58,9 @@ file.
   `R`-algebra map `T → D` extends along every sequence of algebra modifications of `T`.
 * `TauCeti.IsModificationSequence.map_ne_top`: if moreover `I D ≠ D` for an ideal `I` of `R`, then
   `I T_ℓ ≠ T_ℓ`; for `I = 𝔪`, no sequence of algebra modifications of `T` is bad.
-* `TauCeti.IsModificationSequence.map_maximalIdeal_ne_top`: in particular no sequence of algebra
-  modifications of `T` is bad if `T` maps to a balanced big Cohen–Macaulay algebra.
+* `TauCeti.IsModificationSequence.map_maximalIdeal_ne_top`: in particular, when `x` is a system of
+  parameters of the local ring `R`, no sequence of algebra modifications of `T` is bad if `T` maps
+  to a balanced big Cohen–Macaulay algebra.
 * `TauCeti.IsModificationSequence.exists_comp_eq_tensorProduct` and
   `TauCeti.IsModificationSequence.map_ne_top_tensorProduct`: the same for double sequences.
 * `TauCeti.IsModificationSequence.finiteType`: `T_ℓ` is a finitely generated `T`-algebra, so its
@@ -323,8 +324,9 @@ theorem map_ne_top (hf : IsModificationSequence xs f) {D : Type w} [CommRing D] 
   apply hI
   rw [← AlgHom.comp_algebraMap β, ← Ideal.map_map, h, Ideal.map_top]
 
-/-- A sequence of algebra modifications of `T` is not bad if `T` maps to a balanced big
-Cohen–Macaulay algebra: the image of `1` does not lie in `𝔪 T'`. -/
+/-- A sequence of algebra modifications of `T` with respect to a system of parameters `xs` is not
+bad if `T` maps to a balanced big Cohen–Macaulay algebra: the image of `1` does not lie in
+`𝔪 T'`. -/
 theorem map_maximalIdeal_ne_top [IsLocalRing R] (hf : IsModificationSequence xs f)
     (hxs : IsSystemOfParameters R xs) {D : Type w} [CommRing D] [Algebra R D]
     (hD : Module.IsBalancedBigCohenMacaulay R D) (α : T →ₐ[R] D) :
