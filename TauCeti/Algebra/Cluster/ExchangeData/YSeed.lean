@@ -39,12 +39,10 @@ theorem mutation_ofNormalizedBinomials (k : K) :
   refine ExchangeData.ext (by simp) (funext fun j ↦ ?_)
   rw [mutation_polynomial]
   obtain rfl | hj := eq_or_ne j k
-  · rw [mutatedPolynomial_self, ofNormalizedBinomials_polynomial_eq_normalize φ,
-      ofNormalizedBinomials_polynomial_eq_normalize φ, YSeed.mutation_coefficient_self]
+  · simp only [mutatedPolynomial_self, ofNormalizedBinomials_polynomial_eq_normalize φ,
+      YSeed.mutation_coefficient_self]
     simp
-  · rw [mutatedPolynomial_of_ne _ _ hj, ofNormalizedBinomials_dividedColumn,
-      ofNormalizedBinomials_polynomial_eq_normalize φ,
-      ofNormalizedBinomials_polynomial_eq_normalize φ,
+  · simp only [mutatedPolynomial_of_ne _ _ hj, ofNormalizedBinomials_dividedColumn,
       ofNormalizedBinomials_polynomial_eq_normalize φ,
       dilationFactor_normalize_ofCoefficientSemifield_binomial,
       normalize_dilate_normalize_ofSemifield_binomial, YSeed.mutation_coefficient_of_ne _ hj]

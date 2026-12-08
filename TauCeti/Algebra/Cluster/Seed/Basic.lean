@@ -330,10 +330,15 @@ theorem exchangeElement_mul_coordinate (s : Seed c row 1 A) (k : K) :
         ((LaurentRing.unitX (R := R) (row k))⁻¹).val) := by
     rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, s.exchangeElement_def]
     simp [f]
-  have hx : f (LaurentRing.X (row k)) = (s.chart.monomial (Finsupp.single (row k) 1) : A) := by
-    rw [hf, LaurentRing.aeval_X]
-  rw [hex, ← hx, ← map_mul, mul_assoc, ← LaurentRing.val_unitX, Units.inv_mul, mul_one,
-    hf, LaurentRing.aeval_rename, Function.comp_def]
+  have hx : f ((LaurentRing.unitX (R := R) (row k)).val) =
+      (s.chart.monomial (Finsupp.single (row k) 1) : A) := by
+    simp [hf, LaurentRing.val_unitX]
+  -- Cancel `(unitX (row k))⁻¹` against `unitX (row k)` inside `f`, then evaluate via `hf`.
+  have hcancel : s.exchangeElement k * (s.chart.monomial (Finsupp.single (row k) 1) : A) =
+      f (LaurentRing.rename Subtype.val (s.state.exchangeNumerator c k)) := by
+    rw [hex, ← hx, ← map_mul]
+    simp only [mul_assoc, Units.inv_mul, mul_one]
+  simp only [hcancel, hf, LaurentRing.aeval_rename, Function.comp_def]
 
 end CommSemiring
 
