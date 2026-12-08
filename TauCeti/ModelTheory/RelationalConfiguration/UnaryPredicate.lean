@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.RelationalConfiguration.Topology
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Unary predicates in the coding space
@@ -327,14 +328,10 @@ theorem isoSetoid_unaryPredicateLanguage_iff
     obtain ⟨e₂⟩ := Cardinal.eq.1 h₂
     -- Glue the bijection between the subsets with the one between their complements.
     let σ : Equiv.Perm V := Equiv.subtypeCongr e₁ e₂
-    have hs : ∀ v ∈ s, σ v ∈ t := fun v hv => by
-      simp only [σ, Equiv.subtypeCongr, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hv,
-        Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
-      exact (e₁ ⟨v, hv⟩).property
-    have hsc : ∀ v ∉ s, σ v ∉ t := fun v hv => by
-      simp only [σ, Equiv.subtypeCongr, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_neg hv,
-        Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr]
-      exact (e₂ ⟨v, hv⟩).property
+    have hs : ∀ v ∈ s, σ v ∈ t := fun v hv =>
+      Equiv.subtypeCongr_apply_of_pos e₁ e₂ hv ▸ (e₁ ⟨v, hv⟩).property
+    have hsc : ∀ v ∉ s, σ v ∉ t := fun v hv =>
+      Equiv.subtypeCongr_apply_of_neg e₁ e₂ hv ▸ (e₂ ⟨v, hv⟩).property
     refine ⟨σ, codeSet_unaryPredicateSymb_injective ?_⟩
     ext w
     rw [mem_codeSet_perm_smul]

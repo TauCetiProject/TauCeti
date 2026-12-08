@@ -37,7 +37,10 @@ of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposit
 intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
 and that an equivalence intertwining two endomaps transports involutivity
 (`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
-retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`).
+retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`). The permutation
+`Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an equivalence `f` of
+their complements, acts by `e` on the first subtype and by `f` off it
+(`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`).
 -/
 
 public section
@@ -104,6 +107,21 @@ theorem coe_subtypeApplyEqApplyEquivFun_symm_apply (hij : i ≠ j) (g : {a // a 
   (rfl)
 
 end subtypeApplyEqApplyEquivFun
+
+section subtypeCongr
+
+variable {α : Type*} {p q : α → Prop} [DecidablePred p] [DecidablePred q]
+  (e : {x // p x} ≃ {x // q x}) (f : {x // ¬p x} ≃ {x // ¬q x}) {a : α}
+
+/-- On the elements satisfying `p`, the glued permutation `Equiv.subtypeCongr e f` acts by `e`. -/
+theorem subtypeCongr_apply_of_pos (h : p a) : subtypeCongr e f a = e ⟨a, h⟩ := by
+  simp [subtypeCongr, sumCompl_symm_apply_of_pos h]
+
+/-- On the elements failing `p`, the glued permutation `Equiv.subtypeCongr e f` acts by `f`. -/
+theorem subtypeCongr_apply_of_neg (h : ¬p a) : subtypeCongr e f a = f ⟨a, h⟩ := by
+  simp [subtypeCongr, sumCompl_symm_apply_of_neg h]
+
+end subtypeCongr
 
 /-- The transposition of two points of a linear order, written with the smaller point first. -/
 theorem swap_min_max {α : Type*} [LinearOrder α] (a b : α) :
