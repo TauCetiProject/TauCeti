@@ -13,34 +13,37 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 # Heads keep a point of the split unitary group bounded
 
 Let `S` be a size for the split form `J = TauCeti.splitGram ϱ T` on the basis
-`e₀, …, e_{ϱ-1}, x_i, z, e*₀, …, e*_{ϱ-1}`, let `Q_j` be the group
+`e₀, …, e_{ϱ-1}, x_i, z, e*₀, …, e*_{ϱ-1}`, where `T` is invertible, let `Q_j` be the group
 `TauCeti.partialUnitriangularSubgroup ϱ T j`, `𝒩_{<j}` the group `TauCeti.unipotentBelow ϱ T j`,
 and `w_p = TauCeti.splitWeylElement j p T` the Weyl element of the first `j` hyperbolic pairs
-with parameters `p`. Suppose that `s g` and `η w_p⁻¹ g` have size `1` for some `s, η ∈ Q_j`.
+with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have size `1` for some
+`s, η ∈ Q_j`.
 
 * The leading minors of order at most `l` of the frame Gram matrix of `γ` have size `9l` when
   `ξ g` and `η γ⁻¹ g` have size `1` for some `ξ, η ∈ Q_l`
   (`TauCeti.GramSize.frameMinor_mem_ofSize_of_mem_partialUnitriangularSubgroup`). For `γ = w_p`
-  these minors are the products `p₀ ⋯ p_{l-1}`
-  (`TauCeti.GramSize.prod_mem_ofSize_of_splitWeylElement`).
-* By Cramer's rule, `p₀ ⋯ p_a` times each entry of the column `s e*_a` has size `8ϱ`
+  and `l ≤ j ≤ ϱ` the minor of order `l` is the product `p₀ ⋯ p_{l-1}`, which therefore has size
+  `9l` (`TauCeti.GramSize.prod_mem_ofSize_of_splitWeylElement`).
+* By Cramer's rule, for `a < j`, `p₀ ⋯ p_a` times each entry of the column `s e*_a` has size `8ϱ`
   (`TauCeti.GramSize.prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement`): it is the minor of
   `s w_p η⁻¹` on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a`
-  (`TauCeti.GramSize.det_submatrix_mul_splitWeylElement`).
-* If `p` is a head of length `j` (`TauCeti.GramSize.IsHead`), then `p_a`, `p_a⁻¹` and the
-  entries of the column `s e*_a` have size `10n`, `n = ϱ + 1`
+  (`TauCeti.det_submatrix_mul_splitWeylElement`).
+* If `p` is a head of length `j` (`TauCeti.GramSize.IsHead`), then for `a < j` the units `p_a`,
+  `p_a⁻¹` and the entries of the column `s e*_a` have size `10n`, `n = ϱ + 1`
   (`TauCeti.GramSize.IsHead.mem_ofSize_of_splitWeylElement`).
 * A Weyl matrix whose parameters and their inverses have size `i` has size `i`
-  (`TauCeti.GramSize.splitWeylMatrix_mem_matsOfSize`), and the inverse of an isometry of size `i`
-  has size `i + 4` (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
-* An element `s` of `𝒩_{<j}` whose columns `s e*_a`, `a < j`, have size `d` has an inverse of size
-  `(4(d + 1) + 12) j + 5` (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unipotentBelow`): the
-  lengths at `1` and at `s⁻¹` along the flag `TauCeti.GramSize.splitFrameVec` of the vectors
-  `e_b` agree on `Y^(j)`
+  (`TauCeti.GramSize.splitWeylMatrix_mem_matsOfSize`).
+* If `T` is moreover Hermitian, an element `s` of `𝒩_{<j}` whose columns `s e*_a`, `a < j`, have
+  size `d` has an inverse of size `(4(d + 1) + 12) j + 5`
+  (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unipotentBelow`): the lengths at `1` and at `s⁻¹`
+  along the flag `TauCeti.GramSize.splitFrameVec` of the vectors `e_b` agree on `Y^(j)`
   (`TauCeti.GramSize.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow`), and the `e*_a`
   are short duals (`TauCeti.GramSize.hasShortDual_splitFrameVec_one_inv`).
-* Hence, over a head, `g` has size `60n²` and `w_p⁻¹ g` has size `99n²` when `s ∈ 𝒩_{<j}`
-  (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`).
+* Hence, for `T` Hermitian and invertible, over a head of length `j`, `g` has size `60n²` and
+  `w_p⁻¹ g` has size `99n²` when `s ∈ 𝒩_{<j}`
+  (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`), using that the inverse of an
+  isometry of size `i` of the invertible form `J` has size `i + 4`
+  (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
 
 ## Provenance
 
@@ -60,22 +63,6 @@ public section
 open Matrix
 
 namespace TauCeti.GramSize
-
-section Unitary
-
-variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A] [StarRing A]
-  {J : Matrix ι ι A} (S : GramSize J)
-
-/-- The inverse of an isometry of size `i` of an invertible Gram matrix has size `i + 4`. -/
-theorem inv_mem_matsOfSize_of_mem_unitaryGroupOf (hJ : IsUnit J) {g : GL ι A}
-    (hg : g ∈ unitaryGroupOf J) {i : ℕ} (h : (g : Matrix ι ι A) ∈ S.matsOfSize i) :
-    ((g⁻¹ : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize (i + 4) := by
-  rw [val_inv_of_mem_unitaryGroupOf hJ hg]
-  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
-    (S.conjTranspose_mem_matsOfSize_iff.mpr h)
-  exact S.mem_matsOfSize_of_le (S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize) (by omega)
-
-end Unitary
 
 variable {A : Type*} [CommRing A] [StarRing A] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} (S : GramSize (splitGram ϱ T))
@@ -128,58 +115,6 @@ theorem prod_mem_ofSize_of_splitWeylElement (hT : IsUnit T) {j : ℕ} (hj : j �
 
 /-! ### Cramer's rule over a Weyl element -/
 
-omit S in
-/-- For `s ∈ Q_j` and `a < j`, the minor of `s w_p` on the rows `e*₀, …, e*_{a-1}, i` and the
-columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`: the block is lower triangular, with the `p_b`,
-`b < a`, and `s_{i, e*_a} p_a` on the diagonal. -/
-theorem det_submatrix_mul_splitWeylElement {j : ℕ} (p : ℕ → Aˣ)
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T j) {a : Fin ϱ}
-    (ha : (a : ℕ) < j) (i : BesselIndex ϱ κ) :
-    (⟪s * splitWeylElement j (fun a : Fin ϱ ↦ p a) T⟫.submatrix
-        (fun b : Fin (a + 1) ↦ if b = Fin.last a then i else .inr (.inr (Fin.castLE a.is_lt b)))
-        (besselFrame ∘ Fin.castLE (Nat.le_succ_of_le a.is_lt))).det =
-      (↑(∏ b ∈ Finset.range (a + 1), p b) : A) * ⟪s⟫ i (.inr (.inr a)) := by
-  set M := ⟪s * splitWeylElement j (fun a : Fin ϱ ↦ p a) T⟫.submatrix
-    (fun b : Fin (a + 1) ↦ if b = Fin.last a then i else .inr (.inr (Fin.castLE a.is_lt b)))
-    (besselFrame ∘ Fin.castLE (Nat.le_succ_of_le a.is_lt)) with hM
-  let c : Fin (a + 1) → Fin ϱ := Fin.castLE a.is_lt
-  -- Below the last row, the rows `e*_b` of `s` are those of `1` on the columns `e*_d`, `b ≤ d`.
-  have h_row (b d : Fin (a + 1)) (hbd : b ≤ d) :
-      ⟪s⟫ (.inr (.inr (c b))) (.inr (.inr (c d))) = if b = d then 1 else 0 := by
-    have hbd' := Fin.le_def.mp hbd
-    rw [apply_eStar_of_mem_partialUnitriangularSubgroup hs (by simp [c]; omega)
-      fun e he heq ↦ by
-        rw [Sum.inr.injEq, Sum.inr.injEq] at heq
-        rw [← heq] at he
-        simp [c] at he
-        omega]
-    by_cases h : b = d
-    · subst h
-      simp
-    · rw [Matrix.one_apply_ne (by simpa using (Fin.castLE_injective _).ne h), ite_eq_right h]
-  -- `w_p` sends `e_d` to `p_d e*_d`.
-  have h_entry (b d : Fin (a + 1)) : M b d =
-      ⟪s⟫ (if b = Fin.last a then i else .inr (.inr (c b))) (.inr (.inr (c d))) * p d := by
-    rw [hM, submatrix_apply, Function.comp_apply, besselFrame_eq_inl (by simp; omega),
-      Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, mul_splitWeylMatrix_apply_inl,
-      ite_eq_left (by simp; omega)]
-    simp [c, Fin.castLE]
-  have h_lower : M.BlockTriangular OrderDual.toDual := fun b d hbd ↦ by
-    have hbd : b < d := hbd
-    rw [h_entry, ite_eq_right (Fin.ne_last_of_lt hbd), h_row b d hbd.le, ite_eq_right hbd.ne,
-      zero_mul]
-  have h_diag (b : Fin a) : M b.castSucc b.castSucc = p b := by
-    rw [h_entry, ite_eq_right (Fin.castSucc_lt_last b).ne, h_row _ _ le_rfl, ite_eq_left rfl,
-      one_mul]
-    simp
-  have h_last : M (Fin.last a) (Fin.last a) = ⟪s⟫ i (.inr (.inr a)) * p a := by
-    rw [h_entry, ite_eq_left rfl, show c (Fin.last a) = a from Fin.ext (by simp [c])]
-    simp
-  rw [det_of_isLowerTriangular _ h_lower, Fin.prod_univ_castSucc, Finset.prod_range_succ,
-    ← Fin.prod_univ_eq_prod_range, Units.val_mul, Units.coe_prod]
-  simp only [h_diag, h_last]
-  ring
-
 /-- **Cramer's rule bounds the dual columns.** Let `s g` and `η w_p⁻¹ g` have size `1` for some
 `s, η ∈ Q_j`, and let `a < j`. Then `p₀ ⋯ p_a` times each entry of the column `s e*_a` has size
 `8ϱ`. -/
@@ -199,19 +134,25 @@ theorem prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement (hT : IsUnit T) {j :
   set Z := ⟪s * w * η⁻¹⟫.submatrix R f with hZ_def
   have hZ : Z ∈ S.matsOfSize 7 := by
     have hprod : s * w * η⁻¹ = (s * g) * (η * w⁻¹ * g)⁻¹ := by group
-    have h := S.mul_mem_matsOfSize hsg (S.inv_mem_matsOfSize_of_mem_unitaryGroupOf
-      (isUnit_splitGram ϱ hT) (η * w⁻¹ * g).property hηg)
-    rw [← Subgroup.coe_inv, ← Units.val_mul, ← Subgroup.coe_mul, ← hprod] at h
+    have hinv : ⟪(η * w⁻¹ * g)⁻¹⟫ ∈ S.matsOfSize 5 := by
+      rw [Subgroup.coe_inv]
+      exact S.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hT)
+        (η * w⁻¹ * g).property hηg
+    have h := S.unitaryGroupOf_mul_mem_matsOfSize hsg hinv
+    rw [← hprod] at h
     exact S.mem_matsOfSize.mpr fun b d ↦ S.mem_matsOfSize.mp h (R b) (f d)
   -- Dropping `η⁻¹ ∈ Q_j`, which is unitriangular on the frame columns, keeps the minor.
   have h_col := apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup
     (Nat.le_succ_of_le a.is_lt) ha (inv_mem hη)
   have hZdet : Z.det = (⟪s * w⟫.submatrix R f).det := by
-    have h := submatrix_mul_of_apply_eq_one_apply ⟪s * w⟫ ⟪η⁻¹⟫ R hf h_col
-    rw [← Units.val_mul, ← Subgroup.coe_mul] at h
-    rw [hZ_def, h, det_mul,
+    -- The matrix of `s * w * η⁻¹` is `⟪s * w⟫ * ⟪η⁻¹⟫` by `Subgroup.coe_mul` and `Units.val_mul`.
+    rw [hZ_def, Subgroup.coe_mul, Units.val_mul,
+      submatrix_mul_of_apply_eq_one_apply ⟪s * w⟫ ⟪η⁻¹⟫ R hf h_col, det_mul,
       (blockUnitriangular_submatrix_of_apply_eq_one_apply _ hf h_col).det_eq_one, mul_one]
-  rw [← det_submatrix_mul_splitWeylElement p hs ha i, ← hZdet]
+  have hdet := det_submatrix_mul_splitWeylElement (fun b : Fin ϱ ↦ p b) hs ha i
+  simp only [Fin.val_castLE] at hdet
+  rw [Fin.prod_univ_eq_prod_range (fun b ↦ (p b : A))] at hdet
+  rw [Units.coe_prod, ← hdet, ← hZdet]
   exact S.mem_of_le (S.det_mem (by simp; omega) hZ) (by simp; nlinarith [a.is_lt])
 
 /-! ### Heads -/
@@ -268,16 +209,22 @@ def splitFrameVec (b : ℕ) : BesselIndex ϱ κ → A :=
 
 omit [StarRing A] [Fintype κ] in
 /-- Below `ϱ`, the frame vector `e_b` is the basis vector at the index `.inl b`. -/
+@[simp]
 theorem splitFrameVec_of_lt {b : ℕ} (hb : b < ϱ) :
     splitFrameVec A ϱ κ b = Pi.single (.inl ⟨b, hb⟩) 1 :=
   by simp [splitFrameVec, hb]
+
+omit [StarRing A] [Fintype κ] in
+/-- From `ϱ` on, the frame vector `e_b` is `0`. -/
+@[simp]
+theorem splitFrameVec_of_le {b : ℕ} (hb : ϱ ≤ b) : splitFrameVec A ϱ κ b = 0 := by
+  simp [splitFrameVec, not_lt.mpr hb]
 
 /-- The pairing with the frame vector `e_b` reads off the coordinate at `e*_b`. -/
 theorem star_splitFrameVec_dotProduct_splitGram_mulVec {b : ℕ} (hb : b < ϱ)
     (v : BesselIndex ϱ κ → A) :
     star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v = v (.inr (.inr ⟨b, hb⟩)) := by
-  simp [splitFrameVec_of_lt hb, mulVec, dotProduct, splitGram_apply_inl, Matrix.one_apply,
-    Pi.single_apply, apply_ite (star : A → A), ite_mul]
+  rw [splitFrameVec_of_lt hb, star_single_inl_dotProduct_splitGram_mulVec]
 
 omit [StarRing A] [Fintype κ] in
 /-- A vector supported on the rows `e_c`, `c < l`, lies in the span of the frame vectors `e_c`,
@@ -293,7 +240,7 @@ theorem mem_span_splitFrameVec_of_forall [Finite κ] {l : ℕ} {v : BesselIndex 
   obtain ⟨c, hc, rfl⟩ := hv k hk
   refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨c, hc, ?_⟩)
   ext m
-  simp [splitFrameVec_of_lt c.is_lt, Pi.single_apply, eq_comm]
+  simp [Pi.single_apply, eq_comm]
 
 /-- An element `u` of `𝒩_{<j}` moves a vector `ω` orthogonal to the `e_b`, `b < j`,
 by an element of the span of these `e_b`. -/
@@ -327,7 +274,7 @@ theorem mulVec_splitFrameVec_sub_mem_span_of_mem_partialUnitriangularSubgroup {l
     ⟪v⟫ *ᵥ splitFrameVec A ϱ κ a - splitFrameVec A ϱ κ a ∈
       Submodule.span A (splitFrameVec A ϱ κ '' Set.Iio a) := by
   obtain haϱ | haϱ := le_or_gt ϱ a
-  · simp [splitFrameVec, not_lt.mpr haϱ]
+  · simp [splitFrameVec_of_le haϱ]
   refine mem_span_splitFrameVec_of_forall fun k hk ↦ ?_
   -- At the rows of level at least `a`, the column `e_a` of `v` is that of `1`.
   by_cases hka : a ≤ splitLevel k
@@ -367,8 +314,8 @@ theorem hasShortDual_splitFrameVec_one_inv {s : unitaryGroupOf (splitGram ϱ T)}
     simp [ζ]
   · rw [lengthLeAt_iff, inv_one, Units.val_one, one_mulVec]
     exact S.single_one_mem_vecsOfSize _ _
-  · rw [inv_one, Units.val_one, one_smul, inv_one, Units.val_one, one_mulVec, one_mul,
-      ← Subgroup.coe_inv, inv_inv, mulVec_single_one]
+  · simp only [inv_one, Units.val_one, one_smul, one_mulVec, one_mul]
+    rw [← Subgroup.coe_inv, inv_inv, mulVec_single_one]
     exact S.sub_mem_vecsOfSize (S.single_one_mem_vecsOfSize d _)
       (S.mem_vecsOfSize.mpr fun i ↦ by simpa using hcol i)
 
@@ -424,17 +371,15 @@ theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : Is
       (unipotentBelow_le_partialUnitriangularSubgroup j j hs) hsg ha
   -- `g = s⁻¹ (s g)`, where the dual columns of `s` bound `s⁻¹`.
   have hg : ⟪g⟫ ∈ S.matsOfSize (60 * (ϱ + 1) ^ 2) := by
-    have h := S.mul_mem_matsOfSize (S.inv_mem_matsOfSize_of_mem_unipotentBelow hT hT' hj hs
-      fun a ha i ↦ (h_entries a ha).2.2 i) hsg
-    rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel_left] at h
+    have h := S.unitaryGroupOf_mul_mem_matsOfSize (S.inv_mem_matsOfSize_of_mem_unipotentBelow hT
+      hT' hj hs fun a ha i ↦ (h_entries a ha).2.2 i) hsg
+    rw [inv_mul_cancel_left] at h
     exact S.mem_matsOfSize_of_le h (by nlinarith)
   -- The entries of `p` and their inverses bound `w_p⁻¹ = w_{star p}`.
   have hw : ⟪(splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹⟫ ∈ S.matsOfSize (10 * (ϱ + 1)) := by
     rw [splitWeylElement_inv, coe_splitWeylElement]
     refine S.splitWeylMatrix_mem_matsOfSize fun a ha ↦ ?_
     simpa [Units.coe_star_inv] using And.intro (h_entries a ha).1 (h_entries a ha).2.1
-  have h := S.mul_mem_matsOfSize hw hg
-  rw [← Units.val_mul, ← Subgroup.coe_mul] at h
-  exact ⟨hg, S.mem_matsOfSize_of_le h (by nlinarith)⟩
+  exact ⟨hg, S.mem_matsOfSize_of_le (S.unitaryGroupOf_mul_mem_matsOfSize hw hg) (by nlinarith)⟩
 
 end TauCeti.GramSize
