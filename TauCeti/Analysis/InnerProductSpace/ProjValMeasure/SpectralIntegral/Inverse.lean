@@ -18,6 +18,9 @@ reciprocal integral inverts the original. The two composites are identities
 on their respective right-factor domains, and the range of the original
 integral is exactly the reciprocal integral's domain.
 
+If a positive lower-bound sublevel set has zero spectral projection, the
+reciprocal is everywhere defined and bounded by the reciprocal bound.
+
 The reciprocal is the usual complex inverse, including its value zero at zero.
 The hypothesis concerns the spectral projection of the zero set; pointwise
 nonvanishing is not required.
@@ -56,21 +59,79 @@ theorem spectralIntegral_apply_mem_spectralIntegral_inv_domain (P : ProjValMeasu
   apply (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     (f := f⁻¹) (g := f) hf.inv hf x).2
   rw [spectralIntegral_inv_mul_eq_proj P hf]
-  trivial
+  simp only [LinearMap.toPMap_domain, Submodule.mem_top]
 
 /-- The reciprocal spectral integral maps its full domain into the original domain. -/
 theorem spectralIntegral_inv_apply_mem_spectralIntegral_domain (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (x : (P.spectralIntegral f⁻¹ hf.inv).domain) :
     P.spectralIntegral f⁻¹ hf.inv x ∈ (P.spectralIntegral f hf).domain := by
-  have hproduct := spectralIntegral_inv_mul_eq_proj P hf
-  simp only [mul_comm] at hproduct
+  have hproduct : P.spectralIntegral (f * f⁻¹) (hf.mul hf.inv) =
+      (P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl).toPMap ⊤ := by
+    rw [mul_comm f f⁻¹]
+    exact spectralIntegral_inv_mul_eq_proj P hf
   apply (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     (f := f) (g := f⁻¹) hf hf.inv x).2
   rw [hproduct]
-  trivial
+  simp only [LinearMap.toPMap_domain, Submodule.mem_top]
 
-/-- The reciprocal integral is a left inverse on the original integral's full domain. -/
+private theorem spectralIntegral_product_apply_eq_proj (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
+    {B : Set X} (hB : MeasurableSet B)
+    (hp : P.spectralIntegral (f * g) (hf.mul hg) = (P.proj B hB).toPMap ⊤)
+    (x : (P.spectralIntegral g hg).domain)
+    (hx : P.spectralIntegral g hg x ∈ (P.spectralIntegral f hf).domain) :
+    P.spectralIntegral f hf ⟨P.spectralIntegral g hg x, hx⟩ = P.proj B hB x := by
+  exact (P.spectralIntegral_apply_spectralIntegral_apply hf hg x hx).trans
+    (LinearPMap.congr_fun hp _ (by
+      simp only [LinearMap.toPMap_domain, Submodule.mem_top]))
+
+/-- Without a zero-set assumption, reciprocal after original acts by the nonzero projection. -/
+theorem spectralIntegral_inv_apply_spectralIntegral_apply_eq_proj (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (x : (P.spectralIntegral f hf).domain) :
+    P.spectralIntegral f⁻¹ hf.inv
+      ⟨P.spectralIntegral f hf x,
+        P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf x⟩ =
+      P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl x :=
+  spectralIntegral_product_apply_eq_proj P hf.inv hf _
+    (spectralIntegral_inv_mul_eq_proj P hf) x
+    (P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf x)
+
+/-- Without a zero-set assumption, original after reciprocal acts by the nonzero projection. -/
+theorem spectralIntegral_apply_spectralIntegral_inv_apply_eq_proj (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (x : (P.spectralIntegral f⁻¹ hf.inv).domain) :
+    P.spectralIntegral f hf
+      ⟨P.spectralIntegral f⁻¹ hf.inv x,
+        P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x⟩ =
+      P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl x := by
+  apply spectralIntegral_product_apply_eq_proj P hf hf.inv _ _ x
+    (P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x)
+  rw [mul_comm f f⁻¹]
+  exact spectralIntegral_inv_mul_eq_proj P hf
+
+/-- The reciprocal composite is the nonzero projection on the original full domain. -/
+theorem spectralIntegral_inv_comp_spectralIntegral_eq_proj (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    (P.spectralIntegral f⁻¹ hf.inv).comp (P.spectralIntegral f hf)
+      (P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf) =
+      (P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl).toPMap
+        (P.spectralIntegral f hf).domain := by
+  refine LinearPMap.ext rfl ?_
+  intro x hx _
+  exact P.spectralIntegral_inv_apply_spectralIntegral_apply_eq_proj hf ⟨x, hx⟩
+
+/-- The reverse composite is the nonzero projection on the reciprocal full domain. -/
+theorem spectralIntegral_comp_spectralIntegral_inv_eq_proj (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    (P.spectralIntegral f hf).comp (P.spectralIntegral f⁻¹ hf.inv)
+      (P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf) =
+      (P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl).toPMap
+        (P.spectralIntegral f⁻¹ hf.inv).domain := by
+  refine LinearPMap.ext rfl ?_
+  intro x hx _
+  exact P.spectralIntegral_apply_spectralIntegral_inv_apply_eq_proj hf ⟨x, hx⟩
+
+/-- If the zero-set projection vanishes, reciprocal after original is a left inverse. -/
 theorem spectralIntegral_inv_apply_spectralIntegral_apply (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0)
@@ -78,20 +139,11 @@ theorem spectralIntegral_inv_apply_spectralIntegral_apply (P : ProjValMeasure X 
     P.spectralIntegral f⁻¹ hf.inv
       ⟨P.spectralIntegral f hf x,
         P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf x⟩ = x := by
-  calc
-    _ = P.spectralIntegral (f⁻¹ * f) (hf.inv.mul hf)
-        ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-          (f := f⁻¹) (g := f) hf.inv hf x).1
-          (P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf x)⟩ :=
-      P.spectralIntegral_apply_spectralIntegral_apply (f := f⁻¹) (g := f) hf.inv hf x _
-    _ = P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl (x : H) :=
-      LinearPMap.congr_fun (spectralIntegral_inv_mul_eq_proj P hf)
-      _ (by trivial)
-    _ = (x : H) := by
-      rw [P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero]
-      rfl
+  rw [P.spectralIntegral_inv_apply_spectralIntegral_apply_eq_proj hf,
+    P.proj_compl _ (hf (measurableSet_singleton 0)), hzero, sub_zero,
+    ContinuousLinearMap.one_apply]
 
-/-- The original integral is a left inverse on the reciprocal integral's full domain. -/
+/-- If the zero-set projection vanishes, original after reciprocal is a left inverse. -/
 theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0)
@@ -99,47 +151,34 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
     P.spectralIntegral f hf
       ⟨P.spectralIntegral f⁻¹ hf.inv x,
         P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x⟩ = x := by
-  have hproduct := spectralIntegral_inv_mul_eq_proj P hf
-  simp only [mul_comm] at hproduct
-  calc
-    _ = P.spectralIntegral (f * f⁻¹) (hf.mul hf.inv)
-        ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-          (f := f) (g := f⁻¹) hf hf.inv x).1
-          (P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x)⟩ :=
-      P.spectralIntegral_apply_spectralIntegral_apply (f := f) (g := f⁻¹) hf hf.inv x _
-    _ = P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl (x : H) :=
-      LinearPMap.congr_fun hproduct
-      _ (by trivial)
-    _ = (x : H) := by
-      rw [P.proj_compl {t | f t = 0} (hf (measurableSet_singleton 0)), hzero, sub_zero]
-      rfl
+  rw [P.spectralIntegral_apply_spectralIntegral_inv_apply_eq_proj hf,
+    P.proj_compl _ (hf (measurableSet_singleton 0)), hzero, sub_zero,
+    ContinuousLinearMap.one_apply]
 
-/-- Composing the reciprocal after the original integral gives the identity on the
-original full domain. The image-admission theorem supplies the composition premise. -/
+/-- If the zero-set projection vanishes, the reciprocal composite is the restricted identity. -/
 theorem spectralIntegral_inv_comp_spectralIntegral (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0) :
     (P.spectralIntegral f⁻¹ hf.inv).comp (P.spectralIntegral f hf)
       (P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf) =
       (ContinuousLinearMap.id ℂ H).toPMap (P.spectralIntegral f hf).domain := by
-  refine LinearPMap.ext rfl ?_
-  intro x hx _
-  exact P.spectralIntegral_inv_apply_spectralIntegral_apply hf hzero ⟨x, hx⟩
+  rw [P.spectralIntegral_inv_comp_spectralIntegral_eq_proj hf,
+    P.proj_compl _ (hf (measurableSet_singleton 0)), hzero, sub_zero]
+  rfl
 
-/-- Composing the original after the reciprocal integral gives the identity on the
-reciprocal full domain. The image-admission theorem supplies the composition premise. -/
+/-- If the zero-set projection vanishes, the reverse composite is the restricted identity. -/
 theorem spectralIntegral_comp_spectralIntegral_inv (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0) :
     (P.spectralIntegral f hf).comp (P.spectralIntegral f⁻¹ hf.inv)
       (P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf) =
       (ContinuousLinearMap.id ℂ H).toPMap (P.spectralIntegral f⁻¹ hf.inv).domain := by
-  refine LinearPMap.ext rfl ?_
-  intro x hx _
-  exact P.spectralIntegral_apply_spectralIntegral_inv_apply hf hzero ⟨x, hx⟩
+  rw [P.spectralIntegral_comp_spectralIntegral_inv_eq_proj hf,
+    P.proj_compl _ (hf (measurableSet_singleton 0)), hzero, sub_zero]
+  rfl
 
-/-- The range of a spectral integral is exactly the full domain of its reciprocal. -/
-theorem range_spectralIntegral_eq_inv_domain (P : ProjValMeasure X H)
+/-- If the zero-set projection vanishes, the range is the reciprocal full domain. -/
+theorem range_spectralIntegral_eq_spectralIntegral_inv_domain (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0) :
     (P.spectralIntegral f hf).toFun.range = (P.spectralIntegral f⁻¹ hf.inv).domain := by
@@ -167,8 +206,8 @@ theorem exists_bounded_spectralIntegral_inv (P : ProjValMeasure X H)
     by_cases ht : t ∈ Bᶜ
     · rw [Set.indicator_of_mem ht]
       have hcf : c ≤ ‖f t‖ := le_of_not_gt ht
-      change ‖(f t)⁻¹‖ ≤ c⁻¹
-      simpa only [norm_inv, one_div] using one_div_le_one_div_of_le hc hcf
+      rw [Pi.inv_apply, norm_inv]
+      simpa only [one_div] using one_div_le_one_div_of_le hc hcf
     · rw [Set.indicator_of_notMem ht, norm_zero]
       exact hcInv
   let b : BoundedBorelFunction X := BoundedBorelFunction.ofFunction
@@ -177,20 +216,9 @@ theorem exists_bounded_spectralIntegral_inv (P : ProjValMeasure X H)
   have heq : f⁻¹ =ᶠ[P.ae] (b : X → ℂ) := by
     filter_upwards [hconull] with t ht
     simp [b, Set.indicator_of_mem ht]
-  have hmem : ∀ x : H, x ∈ (P.spectralIntegral f⁻¹ hf.inv).domain := fun x =>
-    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
-      (f := f⁻¹) (g := b) (x := x) hf.inv
-      (P.ae_diag_of_ae x heq)
-  have hdomain : (P.spectralIntegral f⁻¹ hf.inv).domain = ⊤ := by
-    apply top_unique
-    intro x _
-    exact hmem x
-  refine ⟨P.integral b, ?_, ?_⟩
-  · refine LinearPMap.ext hdomain ?_
-    intro x _ _
-    exact P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-      (f := f⁻¹) (g := b) (x := x) hf.inv
-      (P.ae_diag_of_ae x heq)
+refine ⟨P.integral b, ?_, ?_⟩
+· exact (P.spectralIntegral_congr_ae hf.inv b.measurable heq).trans
+    (P.spectralIntegral_coe_boundedBorelFunction b)
   · apply P.norm_integral_le hcInv
     intro t
     simpa only [b, BoundedBorelFunction.ofFunction_apply] using hbound t
@@ -202,6 +230,38 @@ theorem spectralIntegral_inv_domain_eq_top (P : ProjValMeasure X H)
     (P.spectralIntegral f⁻¹ hf.inv).domain = ⊤ := by
   obtain ⟨T, hT, _⟩ := P.exists_bounded_spectralIntegral_inv hf hc hbelow
   rw [hT]
-  rfl
+  exact LinearMap.toPMap_domain _ ⊤
+
+/-- The reciprocal spectral integral is the existing Mathlib partial inverse,
+including equality of its full natural domain. -/
+theorem spectralIntegral_inv_eq_inverse (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f)
+    (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0) :
+    P.spectralIntegral f⁻¹ hf.inv = (P.spectralIntegral f hf).inverse := by
+  have hinj : Function.Injective (P.spectralIntegral f hf) := by
+    intro x y hxy
+    apply Subtype.ext
+    calc
+      (x : H) = P.spectralIntegral f⁻¹ hf.inv
+          ⟨P.spectralIntegral f hf x,
+            P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf x⟩ :=
+        (P.spectralIntegral_inv_apply_spectralIntegral_apply hf hzero x).symm
+      _ = P.spectralIntegral f⁻¹ hf.inv
+          ⟨P.spectralIntegral f hf y,
+            P.spectralIntegral_apply_mem_spectralIntegral_inv_domain hf y⟩ :=
+        congrArg (P.spectralIntegral f⁻¹ hf.inv) (Subtype.ext hxy)
+      _ = (y : H) := P.spectralIntegral_inv_apply_spectralIntegral_apply hf hzero y
+  have hker : (P.spectralIntegral f hf).ker = ⊥ := LinearPMap.ker_eq_bot.2 hinj
+  have hdomain : (P.spectralIntegral f⁻¹ hf.inv).domain =
+      (P.spectralIntegral f hf).inverse.domain := by
+    rw [LinearPMap.inverse_domain, P.range_spectralIntegral_eq_spectralIntegral_inv_domain hf hzero]
+  refine LinearPMap.ext hdomain ?_
+  intro y hy hyInv
+  have hx := P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf ⟨y, hy⟩
+  exact (LinearPMap.inverse_apply_eq hker
+    (x := ⟨P.spectralIntegral f⁻¹ hf.inv ⟨y, hy⟩, hx⟩)
+    (y := ⟨y, hyInv⟩)
+    (P.spectralIntegral_apply_spectralIntegral_inv_apply hf hzero ⟨y, hy⟩)).symm
+
 
 end TauCeti.ProjValMeasure
