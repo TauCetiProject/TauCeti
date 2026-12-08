@@ -35,10 +35,10 @@ variable {κ ι R : Type*} [Fintype ι] [NonAssocSemiring R]
 `∑ j, u j • A_j` of the columns `A_j = fun i => A i j` of `A`. -/
 theorem mulVec_natCast_eq_linearCombination (A : Matrix κ ι R) (u : ι →₀ ℕ) :
     A *ᵥ (fun j => (u j : R)) = Finsupp.linearCombination ℕ (fun j i => A i j) u := by
-  ext i
-  simp only [mulVec, dotProduct]
-  rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Finset.sum_apply]
-  · exact Finset.sum_congr rfl fun j _ => by rw [Pi.smul_apply, nsmul_eq_mul, Nat.cast_comm]
+  rw [Matrix.mulVec_eq_sum, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  · refine Finset.sum_congr rfl fun j _ => funext fun i => ?_
+    rw [Pi.smul_apply, Pi.smul_apply, op_smul_eq_mul, transpose_apply, nsmul_eq_mul,
+      Nat.cast_comm]
   · simp
 
 /-- For an integer vector `m` with positive part `m⁺ j = (m j).toNat` and negative part

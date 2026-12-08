@@ -15,7 +15,7 @@ public import Mathlib.Logic.Relation
 A set `M` of integer vectors `m : ι → ℤ` acts on `ℕ^ι` by steps `x ↦ x ± m`: `y` arises from `x`
 by one step of `M` if `y = x + m` or `x = y + m` coordinatewise for some `m ∈ M`. The relation
 uses no matrix and no polynomial. Markov bases of an integer matrix
-(`TauCeti.LinearAlgebra.Matrix.Fiber`) and the binomials of moves
+(`TauCeti.Combinatorics.VectorPartition.MarkovBasis`) and the binomials of moves
 (`TauCeti.RingTheory.MvPolynomial.Binomial.Move`) both use it.
 
 ## Main definitions

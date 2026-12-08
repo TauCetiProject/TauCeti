@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Binomial.Move
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
-public import TauCeti.LinearAlgebra.Matrix.Fiber
+public import TauCeti.Combinatorics.VectorPartition.MarkovBasis
 import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
 
 /-!
