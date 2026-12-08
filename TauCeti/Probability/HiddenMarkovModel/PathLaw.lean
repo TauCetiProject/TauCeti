@@ -42,8 +42,11 @@ sense (`condDistrib_state_succ_ae_eq`, `condDistrib_obs_succ_ae_eq`,
 
 The pair chain is the chain of state-action pairs of
 `TauCeti.Probability.MarkovChain.StateAction`, with the emission kernel choosing the action and a
-transition law that ignores it; the statements about the hidden states and about the observation
-given the states specialise `MeasureTheory.Measure.markovChainLaw_compProd_map_fst`,
+transition law that ignores it; the two one-step statements and the statements about the hidden
+states and about the observation given the states specialise
+`MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_state_succ`,
+`MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_action_succ`,
+`MeasureTheory.Measure.markovChainLaw_compProd_map_fst`,
 `MeasureTheory.Measure.markovChainLaw_compProd_map_eval` and
 `MeasureTheory.Measure.markovChainLaw_compProd_map_prefix`.
 
@@ -209,24 +212,18 @@ theorem jointLaw_map_prefix_state_succ (n : ℕ) :
     M.jointLaw.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ ω i), (ω (n + 1)).1)) =
       (M.jointLaw.map fun ω (i : Fin (n + 1)) ↦ ω i) ⊗ₘ
         M.transKernel.comap (fun w : Fin (n + 1) → S × Y ↦ (w (Fin.last n)).1)
-          (measurable_pi_apply _).fst := by
-  rw [← Kernel.fst_compProd (M.transKernel.comap _ (measurable_pi_apply _).fst)
-      (M.emitKernel.comap Prod.snd measurable_snd), ← M.pairKernel_comap _ (measurable_pi_apply _),
-    Kernel.fst_eq,
-    Measure.compProd_map measurable_fst, ← jointLaw_map_prefix_succ,
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  simp [Function.comp_def]
+          (measurable_pi_apply _).fst :=
+  Measure.markovChainLaw_compProd_map_prefix_state_succ (Kernel.prodMkRight Y M.transKernel)
+    M.emitKernel _ n
 
 /-- Given the pairs up to time `n` and the state at time `n + 1`, the observation at time `n + 1`
 has the emission law of the state at time `n + 1`. -/
 theorem jointLaw_map_prefix_obs_succ (n : ℕ) :
     M.jointLaw.map (fun ω ↦ (((fun i : Fin (n + 1) ↦ ω i), (ω (n + 1)).1), (ω (n + 1)).2)) =
       (M.jointLaw.map fun ω ↦ ((fun i : Fin (n + 1) ↦ ω i), (ω (n + 1)).1)) ⊗ₘ
-        M.emitKernel.comap Prod.snd measurable_snd := by
-  rw [jointLaw_map_prefix_state_succ, ← Measure.compProd_assoc,
-    ← M.pairKernel_comap _ (measurable_pi_apply _),
-    ← jointLaw_map_prefix_succ, Measure.map_map (by fun_prop) (by fun_prop)]
-  simp [Function.comp_def, MeasurableEquiv.prodAssoc]
+        M.emitKernel.comap Prod.snd measurable_snd :=
+  Measure.markovChainLaw_compProd_map_prefix_action_succ (Kernel.prodMkRight Y M.transKernel)
+    M.emitKernel _ n
 
 /-- **The hidden states form a Markov chain.** Under the path law, the hidden process
 `n ↦ (ω n).1` is the Markov chain with initial law `M.init` and transition kernel

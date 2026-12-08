@@ -34,6 +34,10 @@ into a Markov chain on the states.
   `(ρ ⊗ₖ τ).snd`, started from the initial law of the states.
 * `MeasureTheory.Measure.markovChainLaw_compProd_map_eval` — the state-action pair at time `n`
   has law `(((ρ ⊗ₖ τ).snd ^ n) ∘ₘ ν) ⊗ₘ ρ`.
+* `MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_state_succ` — given the state-action
+  pairs up to time `n`, the state at time `n + 1` has law `τ` at the pair at time `n`.
+* `MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_action_succ` — given in addition the
+  state at time `n + 1`, the action at time `n + 1` has law `ρ` at that state.
 
 ## References
 
@@ -261,5 +265,51 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_compProd_map_eval [IsFiniteM
     _ = (((ρ ⊗ₖ τ).snd ^ n) ∘ₘ ν) ⊗ₘ ρ := by
         rw [Measure.markovChainLaw_compProd_map_prefix,
           Measure.map_prodMap_compProd_comap _ _ hlast, hstate]
+
+/-- Pulled back to a prefix of state-action pairs, the kernel of the chain draws the next state
+from `τ` at the last pair and then the next action from `ρ` at that state. -/
+private theorem compProd_comap_last (n : ℕ) :
+    (τ ⊗ₖ ρ.comap Prod.snd measurable_snd).comap
+        (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _) =
+      τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _) ⊗ₖ
+        ρ.comap Prod.snd measurable_snd := by
+  rw [Kernel.comap_compProd]
+  -- Both pullbacks of `ρ` read the second component, `fun p ↦ p.2`.
+  rfl
+
+/-- **The next state given the state-action pairs.** Under the chain of state-action pairs that
+draws the next state from `τ` and then the next action from `ρ` at that state, from any initial
+law `μ`, the joint law of the pairs up to time `n` and of the state at time `n + 1` is the law of
+the pairs extended by `τ` at the pair at time `n`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_state_succ
+    (μ : Measure (α × β)) [SFinite μ] (n : ℕ) :
+    (markovChainLaw μ (τ ⊗ₖ ρ.comap Prod.snd measurable_snd)).map
+        (fun x ↦ ((fun i : Fin (n + 1) ↦ x i), (x (n + 1)).1)) =
+      ((markovChainLaw μ (τ ⊗ₖ ρ.comap Prod.snd measurable_snd)).map
+          fun x (i : Fin (n + 1)) ↦ x i) ⊗ₘ
+        τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _) := by
+  rw [← Kernel.fst_compProd
+      (τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _))
+      (ρ.comap Prod.snd measurable_snd), ← compProd_comap_last, Kernel.fst_eq,
+    Measure.compProd_map measurable_fst, ← markovChainLaw_map_prefix_succ_eq_compProd,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def]
+
+/-- **The next action given the state-action pairs and the next state.** Under the chain of
+state-action pairs that draws the next state from `τ` and then the next action from `ρ` at that
+state, from any initial law `μ`, the joint law of the pairs up to time `n`, the state at time
+`n + 1` and the action at time `n + 1` is the law of the first two extended by `ρ` at the state at
+time `n + 1`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_action_succ
+    (μ : Measure (α × β)) [SFinite μ] (n : ℕ) :
+    (markovChainLaw μ (τ ⊗ₖ ρ.comap Prod.snd measurable_snd)).map
+        (fun x ↦ (((fun i : Fin (n + 1) ↦ x i), (x (n + 1)).1), (x (n + 1)).2)) =
+      ((markovChainLaw μ (τ ⊗ₖ ρ.comap Prod.snd measurable_snd)).map
+          fun x ↦ ((fun i : Fin (n + 1) ↦ x i), (x (n + 1)).1)) ⊗ₘ
+        ρ.comap Prod.snd measurable_snd := by
+  rw [Measure.markovChainLaw_compProd_map_prefix_state_succ, ← Measure.compProd_assoc,
+    ← compProd_comap_last, ← markovChainLaw_map_prefix_succ_eq_compProd,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def, MeasurableEquiv.prodAssoc]
 
 end TauCeti.Probability
