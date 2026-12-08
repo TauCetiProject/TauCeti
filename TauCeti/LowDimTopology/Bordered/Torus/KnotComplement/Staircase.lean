@@ -208,7 +208,7 @@ theorem isBounded_typeD_staircase [NeZero m] (n : ℤ) : ((staircase R s).typeD 
 
 /-- The horizontal arrows of the staircase pair off the basis: every generator other than
 `η₀ = x_{2m}` is the source `x_{2i+1}` or the target `x_{2i}` of exactly one horizontal arrow. -/
-theorem bijective_sumElim_staircase :
+theorem staircase_sumElim_bijective :
     Function.Bijective (Sum.elim (Sum.elim (staircase R s).horizSource
       (staircase R s).horizTarget) fun _ : Unit ↦ (staircase R s).horizUnpaired) := by
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨?_, by simp; omega⟩
@@ -248,7 +248,7 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_staircase (n : ℤ) :
       (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero
         (staircase R s) n)) = 1 :=
   finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one _ n (staircase_horizLength_pos R s)
-    (bijective_sumElim_staircase R s)
+    (staircase_sumElim_bijective R s)
 
 /-- **Large surgeries on a staircase knot.** In every framing `n > 2g`, for
 `g = s₀ + ⋯ + s_{m-1}`, the filling of the complement of the staircase knot with `M₀` has homology
