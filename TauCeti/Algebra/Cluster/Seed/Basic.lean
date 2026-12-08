@@ -249,6 +249,24 @@ theorem exchangeElement_of_column_eq_zero (s : Seed c row u B) {k : K}
   rw [← Finset.sum_smul]
   rw [s.state.valueAtOne_def]
 
+section Semifield
+
+variable {F : Type*} [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F]
+
+/-- Every exchange element in a zero-sum-free semifield is a unit. This also covers zero
+columns, because the constant coefficient gives a nonzero summand. -/
+theorem isUnit_exchangeElement_of_subsingleton_addUnits (s : Seed c row u F) (k : K) :
+    IsUnit (s.exchangeElement k) := by
+  rw [isUnit_iff_ne_zero, exchangeElement_def]
+  intro h
+  have hzero := (Finset.sum_eq_zero_iff.mp h) 0 (Finset.mem_range.mpr (Nat.zero_lt_succ _))
+  have hu := (s.state.polynomial k).isUnit_coeff_zero.map
+    ((algebraMap R F).toMonoidHom.comp c.toScalar.toMonoidHom)
+  exact (hu.mul (s.chart.monomial (s.state.exchangeExponent k 0)).isUnit).ne_zero <| by
+    simpa [Algebra.smul_def] using hzero
+
+end Semifield
+
 /-- Transport a seed through an injective map of ambient algebras. -/
 noncomputable def map (s : Seed c row u B) (f : B →ₐ[R] C)
     (hf : Function.Injective f) :

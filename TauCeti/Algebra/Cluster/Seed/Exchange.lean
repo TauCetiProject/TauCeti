@@ -459,6 +459,13 @@ theorem existsUnique_isMutation (hE : IsUnit (s.exchangeElement k)) : ∃! t, s.
 
 end Mutation
 
+/-- Each direction admits a unique mutation in a zero-sum-free ambient semifield. The target
+again has the same ambient semifield, so this applies at every subsequent step. -/
+theorem existsUnique_isMutation_of_subsingleton_addUnits {F : Type*} [Semifield F]
+    [Subsingleton (AddUnits F)] [Algebra R F] (s : Seed c row u F) (k : K) :
+    ∃! t, s.IsMutation k t :=
+  s.existsUnique_isMutation k (s.isUnit_exchangeElement_of_subsingleton_addUnits k)
+
 /-- The exchange element of the mutated seed in the same direction is the old coordinate, so
 the reverse exchange is defined. -/
 @[simp]
