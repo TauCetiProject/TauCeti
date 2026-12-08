@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.DedekindDomain.Basic
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
-import TauCeti.FieldTheory.Kummer.Extension
+public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.RingTheory.DedekindDomain.Basic
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 
@@ -18,7 +17,9 @@ import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 
 For a field `K`, a natural number `n` and `f ∈ K[x]`, the ring
 `TauCeti.CyclicCover.CoordinateRing K n f = K[x][y] ⧸ (y ^ n - f(x))` is the coordinate ring of
-the affine curve `y ^ n = f(x)`, a cyclic cover of the affine line. When `n = p` is an odd prime
+the affine curve `y ^ n = f(x)`, a cyclic cover of the affine line. It is the affine root chart
+`TauCeti.rootChart K[x] f n`, so its root `y` satisfies `y ^ n = f(x)`
+(`AdjoinRoot.root_X_pow_sub_C_pow`). When `n = p` is an odd prime
 not dividing `deg f`, `f` is separable and `K` has characteristic zero, it is the coordinate ring
 of the complement of the unique point at infinity on the smooth projective curve
 `y ^ p = f(x)`. The rational points of the Jacobian of that curve are then the ideal classes of
@@ -27,10 +28,8 @@ this ring, which is the setting of descent by `1 - ζ` for Jacobians of such cur
 The equation `y ^ n - f` is monic in `y`, so for `n ≠ 0` the ring is free of rank `n` over `K[x]`,
 with basis `1, y, …, y ^ (n - 1)`.
 
-If `n ≠ 0` is coprime to `deg f`, then `y ^ n - f` is irreducible over `K[x]`: at the place at
-infinity of `K(x)` the order of `f` is `-deg f`, so the valuative irreducibility criterion for
-`X ^ n - C a` (`Valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one`) applies over `K(x)`, and
-Gauss's lemma descends irreducibility to `K[x]`.
+If `n ≠ 0` is coprime to `deg f`, then `y ^ n - f` is irreducible over `K[x]`
+(`TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree`).
 
 If `n` is invertible in `K` and `f` is separable, the curve `y ^ n = f(x)` is smooth: the equation
 and its partial derivatives `-f'(x)` and `n y ^ (n - 1)` generate the unit ideal, because
@@ -47,8 +46,6 @@ once the equation is irreducible.
 
 * `TauCeti.CyclicCover.finrank_coordinateRing`: for `n ≠ 0`, the ring is free of rank `n` over
   `K[x]`.
-* `TauCeti.CyclicCover.irreducible_X_pow_sub_C`: if `n ≠ 0` is coprime to `deg f`, then
-  `y ^ n - f(x)` is irreducible over `K[x]`.
 * `TauCeti.CyclicCover.isDedekindDomain_coordinateRing`: if `n` is invertible in `K`, `f` is
   separable and `y ^ n - f(x)` is irreducible, then the ring is a Dedekind domain.
 * `TauCeti.CyclicCover.isDedekindDomain_coordinateRing_of_coprime`: in particular it is a Dedekind
@@ -75,7 +72,7 @@ variable (K : Type*) [Field K] (n : ℕ) (f : K[X])
 /-- **The affine ring of the cyclic cover `y ^ n = f(x)`**: the ring `K[x][y] ⧸ (y ^ n - f(x))`,
 with `x` the variable of `K[x]` and `y` the adjoined root. -/
 abbrev CoordinateRing : Type _ :=
-  AdjoinRoot (X ^ n - C f : K[X][X])
+  rootChart K[X] f n
 
 instance [NeZero n] : Module.Finite K[X] (CoordinateRing K n f) :=
   (monic_X_pow_sub_C f (NeZero.ne n)).finite_adjoinRoot
@@ -91,17 +88,6 @@ theorem finrank_coordinateRing [NeZero n] :
     AdjoinRoot.powerBasis'_dim, natDegree_X_pow_sub_C]
 
 variable {K n f}
-
-/-- **The equation of a cyclic cover is irreducible**: if `n ≠ 0` is coprime to `deg f`, then
-`y ^ n - f(x)` is irreducible over `K[x]`. -/
-theorem irreducible_X_pow_sub_C (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) :
-    Irreducible (X ^ n - C f : K[X][X]) := by
-  -- by Gauss's lemma it suffices to work over `K(x)`, where `f` has order `-deg f` at infinity
-  rw [(monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map (K := RatFunc K),
-    Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
-  refine (Place.infty K).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn ?_
-  rw [Place.ord_valuation, Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg]
-  exact hcop
 
 /-- **The cyclic cover `y ^ n = f(x)` is smooth** when `n` is invertible in `K` and `f` is
 separable: the equation and its two partial derivatives generate the unit ideal of `K[x, y]`. -/
@@ -147,9 +133,13 @@ theorem isDedekindDomain_coordinateRing (hn : (n : K) ≠ 0) (hf : f.Separable)
   have := MvPolynomial.isDedekindDomain_quotient_span_singleton
     ((MulEquiv.irreducible_iff (Bivariate.equivMvPolynomial K)).mpr hirr)
     (span_equivMvPolynomial_pderiv_eq_top hn hf)
-  exact .of_ringEquiv (Ideal.quotientEquiv _ (Ideal.span {Bivariate.equivMvPolynomial K _})
-    (Bivariate.equivMvPolynomial K).toRingEquiv
-    (by rw [Ideal.map_span, Set.image_singleton]; rfl)).symm
+  -- `K[x][y] ⧸ (y ^ n - f(x))`, read as a quotient, is `K[x, y] ⧸ (y ^ n - f(x))`
+  let e : CoordinateRing K n f ≃+*
+      MvPolynomial (Fin 2) K ⧸ Ideal.span {Bivariate.equivMvPolynomial K (X ^ n - C f)} :=
+    (quotientSpanAlgEquivAdjoinRoot (X ^ n - C f)).symm.toRingEquiv.trans <|
+      Ideal.quotientEquiv _ _ (Bivariate.equivMvPolynomial K).toRingEquiv <| by
+        simp [Ideal.map_span]
+  exact .of_ringEquiv e.symm
 
 /-- **The affine ring of `y ^ n = f(x)` is a Dedekind domain** when `n` is invertible in `K`, `f`
 is separable and `n` is coprime to `deg f`. For a prime `n = p`, coprimality says `p ∤ deg f`. -/
@@ -157,7 +147,7 @@ theorem isDedekindDomain_coordinateRing_of_coprime (hn : (n : K) ≠ 0) (hf : f.
     (hcop : n.Coprime f.natDegree) :
     IsDedekindDomain (CoordinateRing K n f) :=
   isDedekindDomain_coordinateRing hn hf
-    (irreducible_X_pow_sub_C (fun h ↦ hn (by rw [h, Nat.cast_zero])) hcop)
+    (irreducible_X_pow_sub_C_of_coprime_natDegree (fun h ↦ hn (by rw [h, Nat.cast_zero])) hcop)
 
 end CyclicCover
 
