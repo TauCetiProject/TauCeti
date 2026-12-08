@@ -156,6 +156,21 @@ variable [T2Space M] [BoundarylessManifold I' M]
 
 omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [IsManifold J ∞ N]
   [BoundarylessManifold I' M] in
+include h in
+/-- The chain rule for the components `y ↦ (μ (ι y) (b i))ᵢ` of `μ ∘ ι` in a basis `b`: their
+differential is the differential of the components of `μ` composed with `dι`. -/
+private theorem mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (y : N) :
+    mfderiv J 𝓘(ℝ, Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ)
+        (fun y i ↦ μ (ι y) (Module.finBasis ℝ (GroupLieAlgebra I G) i)) y =
+      (mfderiv I' 𝓘(ℝ, Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ)
+        (fun x i ↦ μ x (Module.finBasis ℝ (GroupLieAlgebra I G) i)) (ι y)).comp
+          (mfderiv J I' ι y) := by
+  have hc := (h.toIsMomentMap.contMDiff_components (Module.finBasis ℝ (GroupLieAlgebra I G))
+    (ι y)).mdifferentiableAt (by simp)
+  rw [← mfderiv_comp y hc ((hι y).mdifferentiableAt (by simp)), Function.comp_def]
+
+omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [IsManifold J ∞ N]
+  [BoundarylessManifold I' M] in
 /-- The differential of the components `y ↦ (μ (ι y) (b i))ᵢ` of `μ ∘ ι` in a basis `b` is
 `dμ ∘ dι` read in that basis. -/
 private theorem mfderiv_components_comp_apply (hι : ContMDiff J I' ∞ ι) (y : N)
@@ -164,11 +179,7 @@ private theorem mfderiv_components_comp_apply (hι : ContMDiff J I' ∞ ι) (y :
         (fun y i ↦ μ (ι y) (Module.finBasis ℝ (GroupLieAlgebra I G) i)) y w =
       fun i ↦ h.toIsMomentMap.differential (ι y) (mfderiv J I' ι y w)
         (Module.finBasis ℝ (GroupLieAlgebra I G) i) := by
-  have hc := (h.toIsMomentMap.contMDiff_components (Module.finBasis ℝ (GroupLieAlgebra I G))
-    (ι y)).mdifferentiableAt (by simp)
-  rw [show (fun y i ↦ μ (ι y) (Module.finBasis ℝ (GroupLieAlgebra I G) i)) =
-      (fun x i ↦ μ x (Module.finBasis ℝ (GroupLieAlgebra I G) i)) ∘ ι from rfl,
-    mfderiv_comp_apply y hc ((hι y).mdifferentiableAt (by simp))]
+  rw [h.mfderiv_components_comp hι y, ContinuousLinearMap.comp_apply]
   funext i
   exact h.toIsMomentMap.mfderiv_components_apply _ (ι y) _ i
 
@@ -221,12 +232,8 @@ private theorem ker_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (z : N
           F →L[ℝ] Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ).toLinearMap =
       (LinearMap.ker (h.toIsMomentMap.differential (ι z))).comap
         (mfderiv J I' ι z).toLinearMap := by
-  have hc := (h.toIsMomentMap.contMDiff_components (Module.finBasis ℝ (GroupLieAlgebra I G))
-    (ι z)).mdifferentiableAt (by simp)
-  rw [show (fun y i ↦ μ (ι y) (Module.finBasis ℝ (GroupLieAlgebra I G) i)) =
-      (fun x i ↦ μ x (Module.finBasis ℝ (GroupLieAlgebra I G) i)) ∘ ι from rfl,
-    mfderiv_comp z hc ((hι z).mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.ker_comp, h.toIsMomentMap.ker_mfderiv_components_eq_ker_differential]
+  rw [h.mfderiv_components_comp hι z, ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp,
+    h.toIsMomentMap.ker_mfderiv_components_eq_ker_differential]
 
 omit [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N] in
 include h in
@@ -291,11 +298,8 @@ theorem exists_isSmoothEmbedding_coe_setOf_apply_eq (hσ : σ.IsNondegenerate)
   -- `D` does not move points.
   have hD : (Subtype.val : {y : N // μ (ι y) = c} → N) = Subtype.val ∘ D := by
     funext z
-    rw [Function.comp_apply, Homeomorph.coe_pullbackDiffeomorph]
-    -- `e` is `Homeomorph.subtype` of `Homeomorph.refl N`, which acts on underlying points by
-    -- `Equiv.subtypeEquiv (Equiv.refl N)`; Mathlib states no `apply` lemma for it, and both sides
-    -- are `z.val` by unfolding these definitions.
-    rfl
+    rw [Function.comp_apply, Homeomorph.coe_pullbackDiffeomorph,
+      Homeomorph.subtype_apply_coe (Homeomorph.refl N) hp z, Homeomorph.refl_apply, id_eq]
   have := e.pullback_isManifold 𝓘(ℝ, Fin (finrank ℝ F - finrank ℝ V) → ℝ) ∞
   refine ⟨finrank ℝ F - finrank ℝ V, inferInstance, inferInstance, ?_, fun z ↦ ?_⟩
   · rw [hD]
