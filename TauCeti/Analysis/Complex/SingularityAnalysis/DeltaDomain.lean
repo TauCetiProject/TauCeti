@@ -157,9 +157,9 @@ theorem starConvex_deltaDomain (hφ : 0 ≤ φ) : StarConvex ℝ 0 (deltaDomain 
     rw [← Real.cos_pi]
     exact Real.cos_lt_cos_of_nonneg_of_le_pi hφ le_rfl hφπ
   intro z hz a b ha hb hab
+  have hnorm (w : ℂ) : ‖(b : ℂ) * w‖ = b * ‖w‖ := by rw [norm_mul, Complex.norm_of_nonneg hb]
   rw [mem_deltaDomain_iff_re_lt hφ hφπ.le] at hz
-  rw [smul_zero, zero_add, mem_deltaDomain_iff_re_lt hφ hφπ.le, real_smul, norm_mul, norm_real,
-    Real.norm_of_nonneg hb]
+  rw [smul_zero, zero_add, mem_deltaDomain_iff_re_lt hφ hφπ.le, real_smul, hnorm]
   obtain ⟨hzR, hzφ⟩ := hz
   have hb₁ : b ≤ 1 := by linarith
   refine ⟨(mul_le_of_le_one_left (norm_nonneg z) hb₁).trans_lt hzR, ?_⟩
@@ -169,13 +169,10 @@ theorem starConvex_deltaDomain (hφ : 0 ≤ φ) : StarConvex ℝ 0 (deltaDomain 
   have hsplit : (b : ℂ) * z - 1 = (b : ℂ) * (z - 1) - ((1 - b : ℝ) : ℂ) := by
     push_cast
     ring
-  have hnw : ‖(b : ℂ) * (z - 1)‖ = b * ‖z - 1‖ := by
-    rw [norm_mul, norm_real, Real.norm_of_nonneg hb]
-  have hn1 : ‖((1 - b : ℝ) : ℂ)‖ = 1 - b := by
-    rw [norm_real, Real.norm_of_nonneg (by linarith)]
+  have hn1 : ‖((1 - b : ℝ) : ℂ)‖ = 1 - b := Complex.norm_of_nonneg (by linarith)
   have hup := norm_sub_le ((b : ℂ) * (z - 1)) ((1 - b : ℝ) : ℂ)
   have hlow := norm_sub_norm_le ((b : ℂ) * (z - 1)) ((1 - b : ℝ) : ℂ)
-  rw [← hsplit, hnw, hn1] at hup hlow
+  rw [← hsplit, hnorm, hn1] at hup hlow
   have hre : ((b : ℂ) * z - 1).re = b * (z - 1).re - (1 - b) := by
     simp only [sub_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero, one_re]
     ring
@@ -219,6 +216,10 @@ theorem deltaDomain_basic (hφ : 0 ≤ φ) (hφ' : φ ≤ π / 2) (hR : 1 ≤ R)
 
 /-! ### The Δ-domain at a point -/
 
+/-- The Δ-domain at `ζ` is the preimage of `Δ(φ, R)` under `z ↦ z / ζ`. -/
+theorem deltaDomainAt_eq_preimage : deltaDomainAt ζ φ R = (· / ζ) ⁻¹' deltaDomain φ R :=
+  ext fun _ ↦ mem_deltaDomainAt
+
 /-- The Δ-domain at `1` is `Δ(φ, R)`. -/
 @[simp]
 theorem deltaDomainAt_one : deltaDomainAt 1 φ R = deltaDomain φ R := by
@@ -231,6 +232,10 @@ theorem deltaDomainAt_zero (hφ : φ < π) (hR : 0 < R) : deltaDomainAt 0 φ R =
   eq_univ_of_forall fun z ↦ by
     rw [mem_deltaDomainAt, div_zero]
     exact zero_mem_deltaDomain hφ hR
+
+/-- The Δ-domain at `ζ` is empty for `π ≤ φ`, for every `ζ`. -/
+theorem deltaDomainAt_eq_empty (hφ : π ≤ φ) : deltaDomainAt ζ φ R = ∅ := by
+  rw [deltaDomainAt_eq_preimage, deltaDomain_eq_empty hφ, preimage_empty]
 
 /-- For `ζ ≠ 0`, `ζ w` lies in the Δ-domain at `ζ` exactly when `w ∈ Δ(φ, R)`; this is how a
 function on the Δ-domain at `ζ` is rescaled to one on `Δ(φ, R)`. -/
@@ -252,16 +257,17 @@ theorem deltaDomainAt_subset_deltaDomainAt (hφ : φ' ≤ φ) (hR : R ≤ R') :
   fun _ hz ↦ deltaDomain_subset_deltaDomain hφ hR hz
 
 /-- The Δ-domain at `ζ` is open, for all `ζ`, `φ` and `R`. -/
-theorem isOpen_deltaDomainAt (ζ : ℂ) (φ R : ℝ) : IsOpen (deltaDomainAt ζ φ R) :=
-  (isOpen_deltaDomain φ R).preimage (continuous_id.div_const ζ)
+theorem isOpen_deltaDomainAt (ζ : ℂ) (φ R : ℝ) : IsOpen (deltaDomainAt ζ φ R) := by
+  rw [deltaDomainAt_eq_preimage]
+  exact (isOpen_deltaDomain φ R).preimage (continuous_id.div_const ζ)
 
 /-- For `0 ≤ φ`, the Δ-domain at `ζ` is star-shaped about `0`. -/
 theorem starConvex_deltaDomainAt (hφ : 0 ≤ φ) :
     StarConvex ℝ 0 (deltaDomainAt ζ φ R) := by
   have hlin : IsLinearMap ℝ fun z : ℂ ↦ z / ζ :=
     ⟨fun x y ↦ add_div x y ζ, fun c x ↦ by simp [real_smul, mul_div_assoc]⟩
-  exact StarConvex.is_linear_preimage (f := fun z : ℂ ↦ z / ζ)
-    (by simpa using starConvex_deltaDomain hφ) hlin
+  rw [deltaDomainAt_eq_preimage]
+  exact StarConvex.is_linear_preimage (by simpa using starConvex_deltaDomain hφ) hlin
 
 /-- For `φ ≤ π / 2` and `1 ≤ R`, the Δ-domain at `ζ` contains the open disc of radius `‖ζ‖`. -/
 theorem ball_subset_deltaDomainAt (hφ : φ ≤ π / 2) (hR : 1 ≤ R) :
