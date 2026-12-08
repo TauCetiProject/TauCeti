@@ -17,14 +17,17 @@ A vertical globular square from a path of specified adjunctions `l` to a path `r
 is a conjugate pair from the evaluation of `r` to that of `l`. In particular its
 left component points from `r.l` to `l.l`, while its right component points from
 `l.r` to `r.r`. Vertical globular evaluation therefore takes values in the opposite
-of a hom-category of Mathlib's bicategory of specified adjunctions.
+of a hom-category of Mathlib's bicategory of specified adjunctions, giving an equivalence
+of hom-categories.
 
 This evaluation is fully faithful. It lifts the identity comparisons of binary
 and nullary evaluated adjunctions to invertible vertical globular cells, giving
 the chosen vertical representation. The representing generator of an arbitrary
-path is its full evaluated adjunction, including the unit and counit. The reversed
-left-component evaluation uses the local functor of the 2-cell dual of path evaluation;
-that pseudofunctor also retains the compatibility with whiskering and coherence.
+path is its full evaluated adjunction, including the unit and counit, and its nullary and
+binary comparison cells evaluate under `cellEquiv` to the horizontal unitors on the
+identity and composite left adjoints. The reversed left-component evaluation uses the local
+functor of the 2-cell dual of path evaluation; that pseudofunctor also retains the
+compatibility with whiskering and coherence.
 
 ## References
 
@@ -241,6 +244,34 @@ instance (a b : B) : (verticalEvaluation B a b).Full :=
 instance (a b : B) : (verticalEvaluation B a b).Faithful :=
   (fullyFaithfulVerticalEvaluation B a b).faithful
 
+/-- The inverse on conjugate pairs inserts the horizontal unitors around their left component. -/
+@[simp]
+theorem fullyFaithfulVerticalEvaluation_preimage_cell {a b : B}
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
+    (φ : (verticalEvaluation B a b).obj l ⟶ (verticalEvaluation B a b).obj r) :
+    ((fullyFaithfulVerticalEvaluation B a b).preimage φ).cell =
+      (verticalCellEquiv l.edge r.edge).symm φ.unop.τl := (rfl)
+
+/-- Every specified adjunction in the target hom-category arises from a singleton path. -/
+instance (a b : B) : (verticalEvaluation B a b).EssSurj where
+  mem_essImage F := ⟨⟨@Quiver.Hom.toPath B (adjunctionQuiver B) a b F.unop⟩, ⟨Iso.refl F⟩⟩
+
+/-- Vertical globular left-adjoint squares present the opposite hom-categories of the
+bicategory of specified adjunctions, with their full units and counits retained. -/
+instance (a b : B) : (verticalEvaluation B a b).IsEquivalence where
+
+/-- Under `cellEquiv`, every vertical globular left-adjoint morphism is its evaluated
+reversed left component flanked by the horizontal unitors. -/
+theorem cellEquiv_verticalGlobular {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
+    {a b : B} {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r) :
+    cellEquiv Path.nil Path.nil l.edge r.edge α.cell =
+      (λ_ r.edge.evalAdjunction.l).hom ≫
+        ((verticalEvaluation B a b).map α).unop.τl ≫
+          (ρ_ l.edge.evalAdjunction.l).inv := by
+  -- `VerticalGlobular` is defined via `transpose`, so `erw` identifies the globular cell type.
+  erw [← cellEquiv_verticalCellEquiv_symm, verticalEvaluation_map_τl,
+    VerticalGlobular.homEquiv_apply, Equiv.symm_apply_apply]
+
 /-- Represent vertical paths by identity and composite specified adjunctions. The two
 comparison isomorphisms evaluate to identities on the full adjunction data. The body is
 exposed so that the chosen generators compute in boundary-indexed cell types. -/
@@ -295,6 +326,67 @@ theorem verticalRepresentation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj
       𝟙 (Opposite.op (Adj.Hom.mk (f.adj.comp g.adj)) : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩)ᵒᵖ) := by
   dsimp only [verticalRepresentation, Functor.FullyFaithful.preimageIso]
   exact (fullyFaithfulVerticalEvaluation B a c).map_preimage _
+
+/-- Under `cellEquiv`, the forward vertical nullary comparison cell is the left unitor
+followed by the inverse right unitor on the identity `1`-cell. -/
+theorem cellEquiv_verticalRepresentation_unitIso_hom {B : Type u}
+    [CategoryTheory.Bicategory.{w, v} B] (a : B) :
+    cellEquiv Path.nil Path.nil (@Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).unit a))
+        ((verticalRepresentation B).unitIso a).hom.cell =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  have hc := cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).hom
+  -- Unfold the transposed globular endpoints when substituting the identity evaluation.
+  erw [verticalRepresentation_unitIso_hom, unop_id, Adj.id_τl, Category.id_comp] at hc
+  exact hc
+
+/-- Under `cellEquiv`, the inverse vertical nullary comparison cell is the left unitor
+followed by the inverse right unitor on the identity `1`-cell. -/
+theorem cellEquiv_verticalRepresentation_unitIso_inv {B : Type u}
+    [CategoryTheory.Bicategory.{w, v} B] (a : B) :
+    cellEquiv Path.nil Path.nil
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).unit a))
+        (@Path.nil B (adjunctionQuiver B) a)
+        ((verticalRepresentation B).unitIso a).inv.cell =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  have hc := cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).inv
+  -- Unfold the transposed globular endpoints when substituting the identity evaluation.
+  erw [verticalRepresentation_unitIso_inv, unop_id, Adj.id_τl, Category.id_comp] at hc
+  exact hc
+
+/-- Under `cellEquiv`, the forward vertical binary comparison cell is the left unitor
+followed by the inverse right unitor on the composite left adjoint. -/
+theorem cellEquiv_verticalRepresentation_mulIso_hom {B : Type u}
+    [CategoryTheory.Bicategory.{w, v} B] {a b c : B}
+    (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    cellEquiv Path.nil Path.nil
+        (edgeComp (pathCategory B (adjunctionQuiver B))
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).mul f g))
+        ((verticalRepresentation B).mulIso f g).hom.cell =
+      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv := by
+  have hc := cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).hom
+  -- Unfold the transposed globular endpoints when substituting the identity evaluation.
+  erw [verticalRepresentation_mulIso_hom, unop_id, Adj.id_τl, Category.id_comp] at hc
+  exact hc
+
+/-- Under `cellEquiv`, the inverse vertical binary comparison cell is the left unitor
+followed by the inverse right unitor on the composite left adjoint. -/
+theorem cellEquiv_verticalRepresentation_mulIso_inv {B : Type u}
+    [CategoryTheory.Bicategory.{w, v} B] {a b c : B}
+    (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    cellEquiv Path.nil Path.nil
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).mul f g))
+        (edgeComp (pathCategory B (adjunctionQuiver B))
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
+        ((verticalRepresentation B).mulIso f g).inv.cell =
+      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv := by
+  have hc := cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).inv
+  -- Unfold the transposed globular endpoints when substituting the identity evaluation.
+  erw [verticalRepresentation_mulIso_inv, unop_id, Adj.id_τl, Category.id_comp] at hc
+  exact hc
 
 /-- The recursive representing generator retains exactly the specified adjunction obtained
 by left-associated path evaluation, including its unit and counit. -/
