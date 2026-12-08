@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -454,10 +455,7 @@ private theorem tendsto_mul_expIntegralE_one :
     (fun k => by simpa using norm_neg_pow_div_factorial_mul_le z k)
   simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_mul, Nat.cast_zero,
     zero_add, digamma_one] at hT
-  have hlog : ‖log z‖ ≤ |Real.log ‖z‖| + π := by
-    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-    rw [log_re, log_im]
-    exact add_le_add le_rfl (abs_arg_le_pi z)
+  have hlog := Complex.norm_log_le_abs_log_norm_add_pi z
   have hE : ‖expIntegralE 1 z‖ ≤ Real.eulerMascheroniConstant + ‖log z‖ + Real.exp ‖z‖ := by
     have h := norm_sub_le (-(Real.eulerMascheroniConstant : ℂ) - log z)
       (-(Real.eulerMascheroniConstant : ℂ) - log z - expIntegralE 1 z)
