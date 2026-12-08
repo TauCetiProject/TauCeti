@@ -93,7 +93,7 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
   rw [hp] at h
   have hv : P.spectralIntegral u u.measurable ⟨x, hx⟩ = P.integral u x :=
     P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-      (g := u) (x := x) u.measurable (Filter.EventuallyEq.refl _)
+      (g := u) (x := x) u.measurable (Filter.Eventually.of_forall fun _ => rfl)
   simpa only [hv] using h
 
 /-- Bounded phase after modulus recovers the original integral on its full domain. -/
@@ -130,7 +130,7 @@ theorem spectralIntegral_norm_apply_integral_phase_apply (P : ProjValMeasure X H
   have hx : (x : H) ∈ (P.spectralIntegral u u.measurable).domain := by rw [hb]; trivial
   have hv : P.spectralIntegral u u.measurable ⟨x, hx⟩ = P.integral u x :=
     P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-      (g := u) (x := (x : H)) u.measurable (Filter.EventuallyEq.refl _)
+      (g := u) (x := (x : H)) u.measurable (Filter.Eventually.of_forall fun _ => rfl)
   have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
     Complex.measurable_ofReal.comp hf.norm
   have ha : P.spectralIntegral u u.measurable ⟨x, hx⟩ ∈
