@@ -133,8 +133,8 @@ private lemma exists_real_of_isWeilPolynomial {q : ℕ} {a b : ℤ}
     h.norm_eq_of_mem_aroots <| mem_aroots.mpr ⟨(monic_symmetricQuartic q a b).ne_zero, by
       rw [Complex.ofReal_natCast] at hz
       rw [aeval_symmetricQuartic_eq_mul hz, ht, mul_zero]⟩
-  refine ⟨t.re, Complex.ext (by simp) (by simp [him]), ?_⟩
-  nlinarith [abs_nonneg t.re, sq_abs t.re, Real.sq_sqrt (Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
+  exact ⟨t.re, Complex.ext (by simp) (by simp [him]),
+    (abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre⟩
 
 /-- The coefficients of a Weil quartic satisfy the integer inequalities of
 `isWeilPolynomial_symmetricQuartic_iff`. -/

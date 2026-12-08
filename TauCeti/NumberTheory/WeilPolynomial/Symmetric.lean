@@ -165,8 +165,11 @@ theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq 
         (P.coeff (g + i) : A) * x ^ (g + i)) := by
     rw [sum_range_two_mul_add_one_eq_sum_add_add, add_comm]
     congr 1
-    refine sum_nbij' (g - ·) (g - ·) (fun j hj ↦ ?_) (fun i hi ↦ ?_) (fun j hj ↦ ?_)
-      (fun i hi ↦ ?_) fun j hj ↦ ?_ <;> simp only [mem_range, mem_Icc] at * <;> try omega
+    refine sum_nbij' (g - ·) (g - ·) (fun j hj ↦ by simp only [mem_range, mem_Icc] at *; omega)
+      (fun i hi ↦ by simp only [mem_range, mem_Icc] at *; omega)
+      (fun j hj ↦ by simp only [mem_range, mem_Icc] at *; omega)
+      (fun i hi ↦ by simp only [mem_Icc] at *; omega) fun j hj ↦ ?_
+    rw [mem_range] at hj
     rw [Nat.sub_sub_self hj.le, show g + (g - j) = 2 * g - j by omega]
   rw [aeval_eq_sum_range, hP.natDegree_eq]
   simp only [zsmul_eq_mul]

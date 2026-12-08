@@ -68,12 +68,8 @@ theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
   -- `z` is a root of `X ^ 2 - t X + q` with `t = Re u` and `t ^ 2 ≤ 4 q`
   set t := (z + q / z).re
   have ht : ((t : ℂ)) = z + q / z := Complex.ext (Complex.ofReal_re _) (by simp [him])
-  have hq' : (2 * √(q : ℝ)) ^ 2 = 4 * q := by
-    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-    norm_num
-  refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := t) ?_ ?_
-  · rw [← hq', ← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg t) hre 2
+  refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := t)
+    ((abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre) ?_
   · rw [ht, Complex.ofReal_natCast]
     field_simp
     ring
