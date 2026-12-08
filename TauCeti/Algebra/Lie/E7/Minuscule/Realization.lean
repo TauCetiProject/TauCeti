@@ -75,15 +75,6 @@ noncomputable section
 
 universe v v'
 
-/-- The datum and represented actions of each signed simple root generator agree. -/
-private theorem rootAction_eq (k : Fin DynkinType.E7.rank ⊕ Fin DynkinType.E7.rank) :
-    chevalleyDatum.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ
-      ((DynkinType.E7.lieBasis valid_E7).rootGenerator k)) =
-    rep (_root_.UniversalEnvelopingAlgebra.ι ℚ
-      (serreRootGenerator weightTable.cartanMatrix k)) := by
-  rw [chevalleyDatum_representation]
-  exact pinnedRep_ι_rootGenerator k
-
 /-- The pinned minuscule datum and the represented carrier have the same integral Hopf ideal in
 `GL₅₆`. -/
 theorem kostantToralDefiningIdeal_chevalleyDatum :
@@ -94,7 +85,7 @@ theorem kostantToralDefiningIdeal_chevalleyDatum :
       chevalleyDatum.coordinateWeight = definingIdeal := by
   rw [chevalleyDatum_coordinateWeight, chevalleyDatum_basis, definingIdeal_def]
   exact kostantToralDefiningIdeal_eq_of_operator_eq (κ := Fin 7) _ _ _ _ _ _ _ _ _ _ _ _ _
-    rootAction_eq
+    fun k => chevalleyDatum_representation ▸ pinnedRep_ι_rootGenerator k
 
 /-- The group scheme of the pinned minuscule datum is the represented carrier over `ℤ`. -/
 theorem chevalleyDatum_groupScheme : chevalleyDatum.groupScheme = groupScheme := by
@@ -137,7 +128,8 @@ theorem chevalleyDatum_rootSubgroup_simpleIndex_comp_eqToHom_groupScheme
   -- The ambient `GL` dimension is `chevalleyDatum.dim`, definitionally `56`.
   erw [ChevalleyDatum.rootSubgroup_simpleIndex_comp_groupSchemeι, rootSubgroup_comp_carrierι]
   rw [chevalleyDatum_basis]
-  exact kostantRootSubgroup_eq_of_operator_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rootAction_eq (.inl i))
+  exact kostantRootSubgroup_eq_of_operator_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (chevalleyDatum_representation ▸ pinnedRep_ι_rootGenerator (.inl i))
 
 /-- Scheme realization matches the negative simple root subgroups. -/
 @[simp↓]
@@ -153,7 +145,8 @@ theorem chevalleyDatum_rootSubgroup_neg_simpleIndex_comp_eqToHom_groupScheme
   erw [ChevalleyDatum.rootSubgroup_reflectionPerm_simpleIndex_comp_groupSchemeι,
     rootSubgroup_comp_carrierι]
   rw [chevalleyDatum_basis]
-  exact kostantRootSubgroup_eq_of_operator_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rootAction_eq (.inr i))
+  exact kostantRootSubgroup_eq_of_operator_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (chevalleyDatum_representation ▸ pinnedRep_ι_rootGenerator (.inr i))
 
 /-- The datum and the represented minuscule carrier cut out the same matrix subgroup over every
 commutative ring, including nonreduced rings. -/
@@ -194,7 +187,8 @@ theorem chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex
   rw [coe_chevalleyDatumPointsEquiv, ChevalleyDatum.coe_rootSubgroupPoints_simpleIndex,
     coe_rootSubgroupPoints, chevalleyDatum_basis]
   exact kostantRootSubgroupMatrix_eq_of_operator_eq
-    _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rootAction_eq (.inl i)) _
+    _ _ _ _ _ _ _ _ _ _ _ _ _ _ (chevalleyDatum_representation ▸ pinnedRep_ι_rootGenerator (.inl i))
+    _
 
 /-- Realization matches the negative simple root elements with their original additive
 parameters. -/
@@ -211,7 +205,8 @@ theorem chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex
     ChevalleyDatum.coe_rootSubgroupPoints_reflectionPerm_simpleIndex, coe_rootSubgroupPoints,
     chevalleyDatum_basis]
   exact kostantRootSubgroupMatrix_eq_of_operator_eq
-    _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rootAction_eq (.inr i)) _
+    _ _ _ _ _ _ _ _ _ _ _ _ _ _ (chevalleyDatum_representation ▸ pinnedRep_ι_rootGenerator (.inr i))
+    _
 
 /-- Inverse realization recovers the positive simple root element with unchanged parameter. -/
 @[simp↓]
