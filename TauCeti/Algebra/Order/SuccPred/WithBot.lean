@@ -24,6 +24,7 @@ crystals.
 
 * `WithBot.le_of_lt_add_one`: `c < a + 1 → c ≤ a`.
 * `WithBot.lt_add_one`: `a < a + 1` for `a ≠ ⊥`.
+* `WithBot.lt_add_one_iff`: `c < a + 1 ↔ c ≤ a` for `a ≠ ⊥`.
 -/
 
 public section
@@ -47,5 +48,11 @@ theorem lt_add_one [NoMaxOrder α] {a : WithBot α} (ha : a ≠ ⊥) : a < a + 1
   induction a with
   | bot => exact absurd rfl ha
   | coe a => exact_mod_cast Order.lt_add_one_iff.2 le_rfl
+
+/-- In `WithBot α`, with `α` a `SuccAddOrder` without maximal elements, `c < a + 1 ↔ c ≤ a`
+whenever `a ≠ ⊥`. -/
+protected theorem lt_add_one_iff [NoMaxOrder α] {a c : WithBot α} (ha : a ≠ ⊥) :
+    c < a + 1 ↔ c ≤ a :=
+  ⟨le_of_lt_add_one, fun h => h.trans_lt (lt_add_one ha)⟩
 
 end WithBot

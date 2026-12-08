@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Crystal.Abstract.Examples
 public import TauCeti.RepresentationTheory.Crystal.Abstract.Hom
 
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Order.SuccPred.WithBot
 import TauCeti.Algebra.Order.WithBot
 
 /-!
