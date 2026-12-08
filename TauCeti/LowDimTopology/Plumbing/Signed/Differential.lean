@@ -129,11 +129,10 @@ theorem signedLatticeDifferential_apply
 /-- The characteristic cube weight is face monotone: a face has at most the weight of the cube,
 since its vertices are vertices of the cube. -/
 theorem isFaceMonotone_characteristicWeight (P : PlumbingGraph V) (k : P.characteristicVectors) :
-    PlumbingCube.IsFaceMonotone (PlumbingCube.characteristicWeight P k) := by
-  refine (PlumbingCube.isFaceMonotone_iff _).2 fun C v hv => ?_
-  have hlower := PlumbingCube.characteristicLowerFaceExponent_natCast_lowerFace P k C hv
-  have hupper := PlumbingCube.characteristicUpperFaceExponent_natCast P k C hv
-  omega
+    PlumbingCube.IsFaceMonotone (PlumbingCube.characteristicWeight P k) :=
+  (PlumbingCube.isFaceMonotone_iff _).2 fun C _ hv =>
+    ⟨PlumbingCube.characteristicWeight_lowerFace_le P k C hv,
+      PlumbingCube.characteristicWeight_upperFace_le P k C hv⟩
 
 /-- The oriented lattice boundary of a cube is its oriented cubical boundary weighted by the
 characteristic cube weight. -/
@@ -165,7 +164,7 @@ theorem signedLatticeDifferential_signedLatticeDifferentialOnGenerator_eq_zero
     P.signedLatticeDifferential R k (P.signedLatticeDifferentialOnGenerator R k C) = 0 := by
   rw [signedLatticeDifferential_eq_signedWeightedBoundary,
     signedLatticeDifferentialOnGenerator_eq_signedWeightedBoundaryOnGenerator,
-    PlumbingCube.signedWeightedBoundary_signedWeightedBoundaryOnGenerator
+    PlumbingCube.signedWeightedBoundary_signedWeightedBoundaryOnGenerator_eq_zero
       (P.isFaceMonotone_characteristicWeight k)]
 
 /-- The oriented lattice differential squares to zero. -/

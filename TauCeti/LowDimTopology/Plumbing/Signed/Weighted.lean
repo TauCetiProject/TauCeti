@@ -329,7 +329,7 @@ variable {R} in
 /-- For a face-monotone weight, the boundary of the weighted boundary of a single cube
 vanishes. -/
 @[simp]
-theorem signedWeightedBoundary_signedWeightedBoundaryOnGenerator
+theorem signedWeightedBoundary_signedWeightedBoundaryOnGenerator_eq_zero
     {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w) (C : PlumbingCube V) :
     signedWeightedBoundary R w (signedWeightedBoundaryOnGenerator R w C) = 0 := by
   rw [signedWeightedBoundary_signedWeightedBoundaryOnGenerator_eq_sum,

@@ -78,6 +78,8 @@ domain and is not claimed here.
 * `TauCeti.PlumbingGraph.genusCubeWeight_zero` and
   `TauCeti.PlumbingGraph.genusLatticeDifferential_zero`: in genus zero the weights and the
   differential are the characteristic ones.
+* `TauCeti.genusLatticeDifferential_oneVertexPlumbing_neg_one`: on a `(-1)`-vertex of genus `g`
+  with `k(E) = 1`, both faces of the edge `[0, E]` carry `U ^ M^g(0)`.
 * `TauCeti.genusLatticeDifferential_oneVertexPlumbing_neg_one_genus_one`: on a genus-one
   `(-1)`-vertex with `k(E) = 1`, both faces of the edge `[0, E]` carry `U`.
 
@@ -270,25 +272,6 @@ theorem isFaceMonotone_genusCubeWeight :
       refine Finset.insert_subset (Finset.mem_erase_of_ne_of_mem hvu.symm hv) ?_
       exact hT.trans (by rw [Finset.erase_right_comm]; exact Finset.erase_subset v _)
 
-/-- In genus zero the genus-corrected cube weight is the characteristic cube weight, the largest
-weight of the vertices. -/
-theorem genusCubeWeight_zero :
-    P.genusCubeWeight k 0 = PlumbingCube.characteristicWeight P k := by
-  funext C
-  rw [PlumbingCube.characteristicWeight_def]
-  refine le_antisymm ((P.genusCubeWeight_le_iff k 0).2 ⟨?_, fun v hv T hT => ?_⟩) ?_
-  · exact P.characteristicWeight_le_characteristicCubeWeight_base k _ _
-  · have hvT : v ∉ T := fun h => Finset.notMem_erase v _ (hT h)
-    have hTS : T ⊆ C.directions := hT.trans (Finset.erase_subset v _)
-    rw [genusEdgeWeight_def, Pi.zero_apply, genusCorrection_zero_left, Nat.cast_zero, add_zero,
-      ← cubeVertex_insert hvT]
-    exact max_le (P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k hTS _)
-      (P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k
-        (Finset.insert_subset hv hTS) _)
-  · refine P.characteristicCubeWeight_le k fun y hy => ?_
-    obtain ⟨T, hT, rfl⟩ := (mem_cubeVertices _ _ _).1 hy
-    exact P.characteristicWeight_cubeVertex_le_genusCubeWeight k 0 hT
-
 /-- In general the genus-corrected cube weight is at least the characteristic cube weight. -/
 theorem characteristicWeight_le_genusCubeWeight (C : PlumbingCube V) :
     PlumbingCube.characteristicWeight P k C ≤ P.genusCubeWeight k g C := by
@@ -296,6 +279,24 @@ theorem characteristicWeight_le_genusCubeWeight (C : PlumbingCube V) :
   refine P.characteristicCubeWeight_le k fun y hy => ?_
   obtain ⟨T, hT, rfl⟩ := (mem_cubeVertices _ _ _).1 hy
   exact P.characteristicWeight_cubeVertex_le_genusCubeWeight k g hT
+
+/-- In genus zero the genus-corrected cube weight is the characteristic cube weight, the largest
+weight of the vertices. -/
+@[simp]
+theorem genusCubeWeight_zero :
+    P.genusCubeWeight k 0 = PlumbingCube.characteristicWeight P k := by
+  funext C
+  refine le_antisymm ((P.genusCubeWeight_le_iff k 0).2 ⟨?_, fun v hv T hT => ?_⟩)
+    (P.characteristicWeight_le_genusCubeWeight k 0 C)
+  · rw [PlumbingCube.characteristicWeight_def]
+    exact P.characteristicWeight_le_characteristicCubeWeight_base k _ _
+  · have hvT : v ∉ T := fun h => Finset.notMem_erase v _ (hT h)
+    have hTS : T ⊆ C.directions := hT.trans (Finset.erase_subset v _)
+    rw [PlumbingCube.characteristicWeight_def, genusEdgeWeight_def, Pi.zero_apply,
+      genusCorrection_zero_left, Nat.cast_zero, add_zero, ← cubeVertex_insert hvT]
+    exact max_le (P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k hTS _)
+      (P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k
+        (Finset.insert_subset hv hTS) _)
 
 variable (R : Type*) [CommRing R]
 
@@ -326,6 +327,7 @@ theorem genusLatticeDifferential_comp_self :
 
 /-- On a graph of genus zero the genus-corrected differential is the oriented lattice
 differential. -/
+@[simp]
 theorem genusLatticeDifferential_zero :
     P.genusLatticeDifferential k 0 R = P.signedLatticeDifferential R k := by
   rw [genusLatticeDifferential_def, genusCubeWeight_zero,
@@ -354,6 +356,26 @@ private theorem characteristicWeight_oneVertexPlumbing_neg_one_single :
   simp at h
   omega
 
+/-- On a `(-1)`-vertex of any genus `g` with `k(E) = 1`, both endpoints of the edge `[0, E]` have
+weight `0` and the jump of the weight along it is `0`, so the edge has the weight `M^g(0)` and its
+boundary is `-(U ^ M^g(0) · [0] - U ^ M^g(0) · [E])`, with the sign `(-1) ^ 1` of the only
+direction. -/
+theorem genusLatticeDifferential_oneVertexPlumbing_neg_one (g : Fin 1 → ℕ) (R : Type*)
+    [CommRing R] :
+    (oneVertexPlumbing (-1)).genusLatticeDifferential
+        ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g R
+        (Finsupp.single ⟨0, {0}⟩ 1) =
+      -(Finsupp.single ⟨0, ∅⟩ (X ^ genusCorrection (g 0) 0) -
+        Finsupp.single ⟨Pi.single 0 1, ∅⟩ (X ^ genusCorrection (g 0) 0)) := by
+  have h0 := (oneVertexPlumbing (-1)).characteristicWeight_zero
+    ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩
+  rw [PlumbingGraph.genusLatticeDifferential_single, one_smul,
+    PlumbingCube.signedWeightedBoundaryOnGenerator_def]
+  rw [Finset.sum_eq_single_of_mem ⟨0, Finset.mem_singleton_self 0⟩ (Finset.mem_attach _ _)
+    fun b _ hb => absurd (Subsingleton.elim b _) hb]
+  simp [PlumbingCube.directionIndex_def, PlumbingGraph.genusEdgeWeight_def, h0,
+    characteristicWeight_oneVertexPlumbing_neg_one_single]
+
 /-- On a genus-one `(-1)`-vertex with `k(E) = 1`, the edge `[0, E]` has the weight
 `0 + M¹(0) = 1` while both its endpoints have weight `0`. So both faces of the edge carry `U`:
 its boundary is `-(U · [0] - U · [E])`, with the sign `(-1) ^ 1` of the only direction. The
@@ -364,14 +386,7 @@ theorem genusLatticeDifferential_oneVertexPlumbing_neg_one_genus_one (R : Type*)
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1) R
         (Finsupp.single ⟨0, {0}⟩ 1) =
       -(Finsupp.single ⟨0, ∅⟩ X - Finsupp.single ⟨Pi.single 0 1, ∅⟩ X) := by
-  have h0 := (oneVertexPlumbing (-1)).characteristicWeight_zero
-    ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩
-  rw [PlumbingGraph.genusLatticeDifferential_single, one_smul,
-    PlumbingCube.signedWeightedBoundaryOnGenerator_def]
-  rw [Finset.sum_eq_single_of_mem ⟨0, Finset.mem_singleton_self 0⟩ (Finset.mem_attach _ _)
-    fun b _ hb => absurd (Subsingleton.elim b _) hb]
-  simp [PlumbingCube.directionIndex_def, PlumbingGraph.genusEdgeWeight_def, h0,
-    characteristicWeight_oneVertexPlumbing_neg_one_single]
+  simpa using genusLatticeDifferential_oneVertexPlumbing_neg_one (fun _ => 1) R
 
 /-- On the `(-1)`-vertex of genus zero with `k(E) = 1`, the edge `[0, E]` and its endpoints all
 have weight `0`, so its boundary is `-([0] - [E])`, with no power of `U`. -/
@@ -380,13 +395,6 @@ theorem genusLatticeDifferential_oneVertexPlumbing_neg_one_genus_zero (R : Type*
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ 0 R
         (Finsupp.single ⟨0, {0}⟩ 1) =
       -(Finsupp.single ⟨0, ∅⟩ 1 - Finsupp.single ⟨Pi.single 0 1, ∅⟩ 1) := by
-  have h0 := (oneVertexPlumbing (-1)).characteristicWeight_zero
-    ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩
-  rw [PlumbingGraph.genusLatticeDifferential_single, one_smul,
-    PlumbingCube.signedWeightedBoundaryOnGenerator_def]
-  rw [Finset.sum_eq_single_of_mem ⟨0, Finset.mem_singleton_self 0⟩ (Finset.mem_attach _ _)
-    fun b _ hb => absurd (Subsingleton.elim b _) hb]
-  simp [PlumbingCube.directionIndex_def, PlumbingGraph.genusEdgeWeight_def, h0,
-    characteristicWeight_oneVertexPlumbing_neg_one_single]
+  simpa using genusLatticeDifferential_oneVertexPlumbing_neg_one 0 R
 
 end TauCeti
