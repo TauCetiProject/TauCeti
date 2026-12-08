@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.FilteredAlgebra.Basic
 import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Bounded
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 
 /-!
 # The Newton polytope and the Newton filtration of a Laurent polynomial
@@ -45,6 +46,12 @@ graded complex Kouchnirenko's theorem computes, is built from this one: in degre
 differential preserves it rests on `φ ∈ F_1` and `F_a F_b ⊆ F_{a+b}`, proved here, together with
 the fact that the Euler derivations `x_i ∂/∂x_i` act diagonally on monomials.
 
+`φ` is **convenient** (`TauCeti.LaurentRing.IsConvenient`) if the origin is an interior point of
+`Δ(φ)`. Then the cone over `Δ(φ)` is the whole space
+(`TauCeti.LaurentRing.IsConvenient.hull_newtonPolytope_eq_top`), so every exponent has a finite
+Newton height, and for finitely many variables `Δ(φ)` is full dimensional
+(`TauCeti.LaurentRing.IsConvenient.affineSpan_newtonPolytope_eq_top`).
+
 For `φ = ∑ᵢ (x_i + x_i⁻¹)` with finitely many variables, the Newton polytope is the
 cross-polytope `TauCeti.l1Ball K` (`TauCeti.LaurentRing.newtonPolytope_sum_X_add_inv`), the cone
 is the whole space, and the Newton height of `m` is `∑ᵢ |m_i|`, so the Newton filtration is the
@@ -57,6 +64,7 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 * `TauCeti.LaurentRing.newtonFiltration φ a`: the span of the monomials `x^m` with `m` in the
   cone over the Newton polytope and of Newton height at most `a`.
 * `TauCeti.LaurentRing.newtonFiltrationLT φ a`: the union `F_{<a}` of the `F_b` with `b < a`.
+* `TauCeti.LaurentRing.IsConvenient φ`: the origin is an interior point of `Δ(φ)`.
 
 ## Main results
 
@@ -72,13 +80,18 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 * `TauCeti.LaurentRing.self_mem_newtonFiltration_one`: `φ ∈ F_1`.
 * `TauCeti.LaurentRing.newtonFiltration_zero`: `F_0` is spanned by `1`.
 * `TauCeti.LaurentRing.iSup_newtonFiltration`: the filtration exhausts the cone algebra.
+* `TauCeti.LaurentRing.IsConvenient.hull_newtonPolytope_eq_top` and
+  `TauCeti.LaurentRing.IsConvenient.affineSpan_newtonPolytope_eq_top`: a convenient Laurent
+  polynomial has the whole space as Newton cone and a full-dimensional Newton polytope.
 * `TauCeti.LaurentRing.newtonPolytope_sum_X_add_inv` and
   `TauCeti.LaurentRing.gauge_newtonPolytope_sum_X_add_inv`: the Newton polytope and the Newton
-  height of `∑ᵢ (x_i + x_i⁻¹)`.
+  height of `∑ᵢ (x_i + x_i⁻¹)`, which is convenient
+  (`TauCeti.LaurentRing.isConvenient_sum_X_add_inv`).
 
 ## References
 
-* A. G. Kouchnirenko, *Polyèdres de Newton et nombres de Milnor*, Invent. Math. 32 (1976), §2.
+* A. G. Kouchnirenko, *Polyèdres de Newton et nombres de Milnor*, Invent. Math. 32 (1976), §2;
+  §1, for convenient (*commode*) series.
 * A. Adolphson and S. Sperber, *On twisted de Rham cohomology*, Nagoya Math. J. 146 (1997), for
   the Newton polytope at the origin, its cone and the weight function of a Laurent polynomial.
 * J.-D. Yu, *Irregular Hodge filtration on twisted de Rham cohomology*, Manuscripta Math. 144
@@ -143,6 +156,13 @@ theorem latticePoint_mem_newtonPolytope {φ : LaurentRing R K} {m : K →₀ ℤ
     (hm : m ∈ φ.coeff.support) : latticePoint m ∈ newtonPolytope φ :=
   subset_convexHull ℝ _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hm))
 
+/-- The Newton polytope lies in every convex set containing the origin and every exponent
+of `φ`. -/
+theorem newtonPolytope_subset_of_convex {φ : LaurentRing R K} {s : Set (K → ℝ)}
+    (hs : Convex ℝ s) (h0 : 0 ∈ s) (h : ∀ m ∈ φ.coeff.support, latticePoint m ∈ s) :
+    newtonPolytope φ ⊆ s :=
+  convexHull_min (Set.insert_subset_iff.2 ⟨h0, Set.image_subset_iff.2 fun m hm ↦ h m hm⟩) hs
+
 theorem isCompact_newtonPolytope (φ : LaurentRing R K) : IsCompact (newtonPolytope φ) :=
   ((φ.coeff.support.finite_toSet.image _).insert 0).isCompact_convexHull ℝ
 
@@ -176,6 +196,38 @@ theorem eq_zero_of_mem_hull_newtonPolytope_of_gauge_le_zero {φ : LaurentRing R 
   rwa [Set.zero_smul_set ⟨0, zero_mem_newtonPolytope φ⟩, Set.mem_zero] at this
 
 end Polytope
+
+/-! ### Convenience -/
+
+section Convenient
+
+variable [Semiring R] {φ : LaurentRing R K}
+
+/-- A Laurent polynomial is **convenient** if the origin is an interior point of its Newton
+polytope `Δ(φ)`. -/
+def IsConvenient (φ : LaurentRing R K) : Prop :=
+  (0 : K → ℝ) ∈ interior (newtonPolytope φ)
+
+theorem isConvenient_iff : IsConvenient φ ↔ (0 : K → ℝ) ∈ interior (newtonPolytope φ) :=
+  Iff.rfl
+
+/-- The cone over the Newton polytope of a convenient Laurent polynomial is the whole space, so
+every exponent has a finite Newton height. -/
+theorem IsConvenient.hull_newtonPolytope_eq_top (h : IsConvenient φ) :
+    ConvexCone.hull ℝ (newtonPolytope φ) = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ (ConvexCone.mem_hull_of_convex (convex_newtonPolytope φ)).2
+    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 h)).gauge_set_nonempty
+
+/-- The Newton polytope of a convenient Laurent polynomial in finitely many variables is full
+dimensional. -/
+theorem IsConvenient.affineSpan_newtonPolytope_eq_top [Finite K] (h : IsConvenient φ) :
+    affineSpan ℝ (newtonPolytope φ) = ⊤ := by
+  have := Fintype.ofFinite K
+  rw [isConvenient_iff, newtonPolytope_def] at h
+  rw [newtonPolytope_def, affineSpan_convexHull]
+  exact affineSpan_eq_top_of_nonempty_interior ⟨0, h⟩
+
+end Convenient
 
 /-! ### The Newton filtration -/
 
@@ -340,7 +392,8 @@ section CrossPolytope
 
 variable [Semiring R] [Fintype K]
 
-private theorem coeff_support_sum_X_add_inv [DecidableEq K] [Nontrivial R] :
+/-- The exponents of `∑ᵢ (x_i + x_i⁻¹)` are the unit vectors `eᵢ` and their opposites `-eᵢ`. -/
+theorem support_coeff_sum_X_add_inv [DecidableEq K] [Nontrivial R] :
     (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K)) :
       LaurentRing R K).coeff.support =
       Finset.univ.image (fun i => Finsupp.single i 1) ∪
@@ -369,7 +422,7 @@ theorem newtonPolytope_sum_X_add_inv [Nontrivial R] :
     newtonPolytope (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K)) :
       LaurentRing R K) = l1Ball K := by
   classical
-  rw [newtonPolytope_def, coeff_support_sum_X_add_inv, l1Ball_eq_convexHull]
+  rw [newtonPolytope_def, support_coeff_sum_X_add_inv, l1Ball_eq_convexHull]
   simp [Set.image_union, ← Set.range_comp, Function.comp_def, latticePoint_single]
 
 variable (R) in
@@ -380,15 +433,18 @@ theorem gauge_newtonPolytope_sum_X_add_inv [Nontrivial R] (m : K →₀ ℤ) :
   rw [newtonPolytope_sum_X_add_inv, gauge_l1Ball]
   simp
 
+/-- `∑ᵢ (x_i + x_i⁻¹)` is convenient: its Newton polytope is the cross-polytope. -/
+theorem isConvenient_sum_X_add_inv [Nontrivial R] :
+    IsConvenient (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K))) := by
+  rw [isConvenient_iff, newtonPolytope_sum_X_add_inv]
+  exact zero_mem_interior_l1Ball K
+
 variable (R K) in
-/-- The polynomial `∑ᵢ (x_i + x_i⁻¹)` is convenient: the cone over its Newton polytope is the
-whole space. -/
+/-- The cone over the Newton polytope of `∑ᵢ (x_i + x_i⁻¹)` is the whole space. -/
 theorem hull_newtonPolytope_sum_X_add_inv [Nontrivial R] :
     ConvexCone.hull ℝ (newtonPolytope (∑ i, (X i +
-      (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K)) : LaurentRing R K)) = ⊤ := by
-  rw [newtonPolytope_sum_X_add_inv]
-  refine eq_top_iff.2 fun x _ => ?_
-  exact (ConvexCone.mem_hull_of_convex (convex_l1Ball K)).2 (absorbent_l1Ball K).gauge_set_nonempty
+      (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K)) : LaurentRing R K)) = ⊤ :=
+  isConvenient_sum_X_add_inv.hull_newtonPolytope_eq_top
 
 /-- For `φ = ∑ᵢ (x_i + x_i⁻¹)`, the Newton filtration is the filtration by the ℓ¹ degree: a
 Laurent polynomial lies in `F_a` exactly when each of its exponents has ℓ¹ norm at most `a`. -/

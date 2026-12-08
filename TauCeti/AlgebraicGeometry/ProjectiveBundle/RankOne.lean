@@ -92,6 +92,12 @@ noncomputable def rankOne (L : InvertibleSheaf S) : projectiveBundle S L.obj ≅
 theorem rankOne_hom (L : InvertibleSheaf S) : (rankOne L).hom = projection S L.obj :=
   asIso_hom _
 
+/-- The inverse of the rank-one comparison is a section of the projection. -/
+@[reassoc (attr := simp)]
+theorem rankOne_inv_projection (L : InvertibleSheaf S) :
+    (rankOne L).inv ≫ projection S L.obj = 𝟙 S := by
+  rw [← rankOne_hom, Iso.inv_hom_id]
+
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/
 instance isIso_universalQuotient_of_isInvertible [SheafOfModules.isInvertible S E] :

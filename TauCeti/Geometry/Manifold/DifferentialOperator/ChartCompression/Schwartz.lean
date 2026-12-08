@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # Reading functions on a manifold in a chart as Schwartz functions
@@ -27,11 +28,17 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
   through a cutoff `ψ`, as the Schwartz function `ψ · (u ∘ e⁻¹)` on `ℝⁿ`.
 * `OpenPartialHomeomorph.overlapCutoff`: the product `φ' · (φ ∘ e ∘ e'⁻¹)` of cutoffs in two charts,
   read in the chart `e'`.
+* `OpenPartialHomeomorph.overlapTestFunction`: the overlap cutoff as a test function on the target
+  of `e'`.
 
 ## Main results
 
 * `OpenPartialHomeomorph.overlapCutoff_spec`: the overlap cutoff is smooth with compact support in
   the source of the transition map.
+* `OpenPartialHomeomorph.exists_symm_image_tsupport_subset_eq_one_overlapCutoff`: a cutoff in `e'`
+  supported over the chart overlap and equal to `1` on the support of an overlap cutoff.
+* `OpenPartialHomeomorph.tsupport_overlapCutoff_subset`: the overlap cutoff is supported where both
+  cutoffs are, read through the charts.
 * `mulLeft_ofReal_cutoffPullback_one_complexCutoffPullback_eq_complexCutoffPullback` (in the
   `OpenPartialHomeomorph` namespace): a cutoff `τ` read on `M` absorbs a pullback through a cutoff
   equal to `1` on the support of `τ`.
@@ -40,6 +47,9 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
   by a cutoff equal to `1` on the support of `τ`.
 * `OpenPartialHomeomorph.cutoffPushforwardSchwartz_complexCutoffPullback_apply_of_eq_one`: reading
   through `τ` the pullback of `G` by a cutoff equal to `1` on the support of `τ` gives `τ · G`.
+* `OpenPartialHomeomorph.complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one`: multiplying a
+  Schwartz function by a function equal to `1` on the support of `χ` does not change its pullback
+  through `χ`.
 * `OpenPartialHomeomorph.smul_complexChartCompression_smulLeftCLM`: cutting a chart compression
   down by a cutoff `φ`, on both sides, gives the chart compression by `φ` and `φ`.
 * `OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwardSchwartz_eq_zero`: a function is
@@ -110,15 +120,9 @@ theorem mulLeft_ofReal_cutoffPullback_one_complexCutoffPullback_eq_complexCutoff
     (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯) :
     LinearMap.mulLeft ℂ (ContMDiffMap.ofReal (e.cutoffPullback he τ 1))
       (e.complexCutoffPullback he χ₁ f) = e.complexCutoffPullback he τ f := by
+  rw [← complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset he hχ₁ f]
   ext p
-  by_cases hp : p ∈ e.source
-  · simp only [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-      ContMDiffMap.ofReal_apply, cutoffPullback_one_apply_of_mem he _ hp,
-      complexCutoffPullback_apply_of_mem he _ _ hp]
-    by_cases hτ : τ (e p) = 0
-    · simp [hτ]
-    · rw [hχ₁ _ (subset_tsupport _ hτ), one_smul, Complex.real_smul]
-  · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
+  simp [complexCutoffPullback_one_apply]
 
 /-- **Multiplying by a cutoff read through a chart.** Multiplying a function `g` on `M` by a
 cutoff `τ` in the chart `e`, read on `M` as `τ ∘ e` extended by `0`, is pushing `g` forward to the
@@ -172,6 +176,25 @@ theorem complexCutoffPullback_ofContDiff_smulLeftCLM {φ χ : 𝓓(⟨e.target, 
     by_cases hφq : φ (e q) = 0
     · simp [hφq]
     · rw [hχ _ (subset_tsupport _ hφq), one_smul]
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
+
+/-- **A multiplier equal to `1` near the cutoff is invisible.** If a function `θ` of temperate
+growth equals `1` on the support of `χ`, then reading the Schwartz function `θ u` on `M` through
+`χ` is reading `u` on `M` through `χ`. -/
+theorem complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one
+    {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {θ : CoordinateSpace n → ℝ}
+    (hθ : θ.HasTemperateGrowth) (hθχ : ∀ y ∈ tsupport χ, θ y = 1)
+    (u : 𝓢(CoordinateSpace n, ℂ)) :
+    e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff (SchwartzMap.smulLeftCLM ℂ θ u)
+        (SchwartzMap.smooth _ ⊤)) =
+      e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) := by
+  ext q
+  by_cases hq : q ∈ e.source
+  · simp only [complexCutoffPullback_apply_of_mem he _ _ hq, ContMDiffMap.coe_ofContDiff,
+      SchwartzMap.smulLeftCLM_apply_apply hθ]
+    by_cases hχq : χ (e q) = 0
+    · simp [hχq]
+    · rw [hθχ _ (subset_tsupport _ hχq), one_smul]
   · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
 
 /-- **Compressing a chart compression.** If `χ` and `χ₂` equal `1` on the support of `φ`, then
@@ -263,26 +286,67 @@ theorem overlapCutoff_apply_of_notMem (φ' : 𝓓(⟨e'.target, e'.open_target�
   · rw [cutoffPullback_apply_of_notMem he _ _ (x := e'.symm x) fun h ↦ hx ⟨hx', h⟩, mul_zero]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx' (φ'.tsupport_subset h), zero_mul]
 
+/-- The overlap cutoff is supported in the set of points of the support of `φ'` read through `e'`
+in the support of `φ` read through `e`. -/
+theorem tsupport_overlapCutoff_subset (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    tsupport (overlapCutoff he he' φ' φ) ⊆ tsupport φ' ∩ e'.symm ⁻¹' (e.symm '' tsupport φ) := by
+  -- This set is closed, since `e⁻¹(supp φ)` is compact.
+  have hS : IsClosed (tsupport φ' ∩ e'.symm ⁻¹' (e.symm '' tsupport φ)) :=
+    (e'.continuousOn_symm.mono φ'.tsupport_subset).preimage_isClosed_of_isClosed
+      (isClosed_tsupport _) (e.isCompact_symm_image_tsupport φ).isClosed
+  refine closure_minimal (fun x hx ↦ ?_) hS
+  rw [Function.mem_support, overlapCutoff_apply, ne_eq, mul_eq_zero, not_or] at hx
+  exact ⟨subset_tsupport _ hx.1, tsupport_cutoffPullback_subset he φ 1 (subset_tsupport _ hx.2)⟩
+
 /-- The overlap cutoff is smooth, compactly supported, and supported in the source of the
 transition map `e ∘ e'⁻¹`. -/
 theorem overlapCutoff_spec (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
     (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
     ContDiff ℝ ∞ (overlapCutoff he he' φ' φ) ∧ HasCompactSupport (overlapCutoff he he' φ' φ) ∧
       tsupport (overlapCutoff he he' φ' φ) ⊆ (e'.symm.trans e).source := by
-  have hfun : overlapCutoff he he' φ' φ = fun x ↦ φ' x * e.cutoffPullback he φ 1 (e'.symm x) :=
-    funext (overlapCutoff_apply he he' φ' φ)
   refine ⟨overlapCutoff_eq he he' φ' φ ▸ e'.contDiff_cutoffPushforward he' φ' _,
-    overlapCutoff_eq he he' φ' φ ▸ e'.hasCompactSupport_cutoffPushforward he' φ' _, ?_⟩
-  -- The support lies in the set of `x ∈ supp φ'` with `e'⁻¹ x ∈ e⁻¹(supp φ)`, which is closed.
-  have hS : IsClosed (tsupport φ' ∩ e'.symm ⁻¹' (e.symm '' tsupport φ)) :=
-    (e'.continuousOn_symm.mono φ'.tsupport_subset).preimage_isClosed_of_isClosed
-      (isClosed_tsupport _) (e.isCompact_symm_image_tsupport φ).isClosed
-  refine (closure_minimal (fun x hx ↦ ?_) hS).trans fun x ⟨hx', y, hy, hyx⟩ ↦ ?_
-  · rw [Function.mem_support, hfun, ne_eq, mul_eq_zero, not_or] at hx
-    exact ⟨subset_tsupport _ hx.1,
-      tsupport_cutoffPullback_subset he φ 1 (subset_tsupport _ hx.2)⟩
-  · rw [trans_source, symm_source]
-    exact ⟨φ'.tsupport_subset hx', mem_preimage.2 (hyx ▸ e.map_target (φ.tsupport_subset hy))⟩
+    overlapCutoff_eq he he' φ' φ ▸ e'.hasCompactSupport_cutoffPushforward he' φ' _,
+    (tsupport_overlapCutoff_subset he he' φ' φ).trans fun x ⟨hx', y, hy, hyx⟩ ↦ ?_⟩
+  rw [trans_source, symm_source]
+  exact ⟨φ'.tsupport_subset hx', mem_preimage.2 (hyx ▸ e.map_target (φ.tsupport_subset hy))⟩
+
+/-- The overlap cutoff `φ' · (φ ∘ e ∘ e'⁻¹)` (`OpenPartialHomeomorph.overlapCutoff`) as a test
+function on the target of `e'`. -/
+def overlapTestFunction (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) : 𝓓(⟨e'.target, e'.open_target⟩, ℝ) where
+  toFun := overlapCutoff he he' φ' φ
+  contDiff' := (overlapCutoff_spec he he' φ' φ).1
+  hasCompactSupport' := (overlapCutoff_spec he he' φ' φ).2.1
+  tsupport_subset' := (tsupport_overlapCutoff_subset he he' φ' φ).trans fun _ hx ↦
+    φ'.tsupport_subset hx.1
+
+@[simp]
+theorem coe_overlapTestFunction (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ⇑(overlapTestFunction he he' φ' φ) = overlapCutoff he he' φ' φ :=
+  (rfl)
+
+/-- Read on `M` through `e'`, the overlap test function is supported in the support of `φ` read
+through `e`. -/
+theorem symm_image_tsupport_overlapTestFunction_subset (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    e'.symm '' tsupport (overlapTestFunction he he' φ' φ) ⊆ e.symm '' tsupport φ := by
+  rintro _ ⟨x, hx, rfl⟩
+  exact (tsupport_overlapCutoff_subset he he' φ' φ hx).2
+
+/-- **Cutoffs over the chart overlap.** For cutoffs `φ` in `e` and `ρ` in `e'`, there is a cutoff
+`χ` in `e'` with `e'⁻¹(supp χ)` in the source of `e`, equal to `1` on the support of the overlap
+cutoff `ρ · (φ ∘ e ∘ e'⁻¹)`. -/
+theorem exists_symm_image_tsupport_subset_eq_one_overlapCutoff
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ∃ χ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ), e'.symm '' tsupport χ ⊆ e.source ∧
+      ∀ y ∈ tsupport (overlapCutoff he he' ρ φ), χ y = 1 := by
+  obtain ⟨-, hΦc, hΦs⟩ := overlapCutoff_spec he he' ρ φ
+  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset
+    (Ω := ⟨e'.target, e'.open_target⟩) (n := ⊤) hΦc.isCompact (e'.symm.trans e).open_source hΦs
+    fun y hy ↦ hy.1
+  exact ⟨χ, by rintro _ ⟨y, hy, rfl⟩; exact (hχs hy).2, fun y hy ↦ hχ1.self_of_nhdsSet y hy⟩
 
 end Overlap
 

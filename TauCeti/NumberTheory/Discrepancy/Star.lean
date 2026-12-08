@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import TauCeti.Algebra.BigOperators.Fin
-import Mathlib.Data.Finset.Density
+import TauCeti.Data.Finset.Card
 
 /-!
 # Star discrepancy of finite samples
@@ -48,12 +48,10 @@ theorem starDiscrepancy_of_ne_zero {n : ℕ} (x : Fin n → ℝ) (hn : n ≠ 0) 
 theorem abs_card_filter_div_sub_le_one {n : ℕ} (x : Fin n → ℝ)
     {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
     |((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n - t| ≤ 1 := by
-  let s := Finset.univ.filter fun i ↦ x i < t
-  have hfreq : ((s.card : ℝ) / n) = (s.dens : ℝ) := by
-    simp only [Finset.nnratCast_dens, Fintype.card_fin]
-  have hnonneg : 0 ≤ (s.dens : ℝ) := NNRat.cast_nonneg _
-  have hle : (s.dens : ℝ) ≤ 1 := NNRat.cast_le_one.mpr s.dens_le_one
-  simpa only [← hfreq] using abs_sub_le_of_nonneg_of_le hnonneg hle ht.1 ht.2
+  have hcount : ((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n ∈ Set.Icc 0 1 := by
+    simpa only [Fintype.card_fin] using
+      (Finset.univ.filter fun i ↦ x i < t).card_div_fintype_card_mem_Icc (K := ℝ)
+  exact abs_sub_le_of_nonneg_of_le hcount.1 hcount.2 ht.1 ht.2
 
 /-- For a nonempty sample, `starDiscrepancy` bounds the absolute error at each
 cut in `Set.Icc 0 1`. -/

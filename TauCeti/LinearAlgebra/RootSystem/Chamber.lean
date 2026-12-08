@@ -60,6 +60,11 @@ Weyl-invariant.
 * `RootPairing.ofIdx_smul_notMem_dominantChamber` and
   `RootPairing.ofIdx_smul_ne_of_mem_openDominantChamber`: a simple reflection moves every point
   of the open dominant chamber, and moves it out of the closed chamber.
+* `RootPairing.toLinearMap_sum_smul_coroot_nonpos` and
+  `RootPairing.toLinearMap_sum_smul_coroot_nonneg_iff`: an antidominant weight, one whose negative
+  is dominant, is nonpositive on every combination of the simple coroots with nonnegative
+  coefficients, and against one with strictly positive coefficients it is nonnegative exactly
+  when every simple coroot kills it.
 * `RootPairing.mem_dominantChamber_iff_forall_mem_posRoots` and
   `RootPairing.mem_openDominantChamber_iff_forall_mem_posRoots`: both chambers are cut out by
   all of the positive coroot functionals, not just the simple ones.
@@ -255,6 +260,13 @@ lemma nsmul_mem_dominantChamber [IsOrderedAddMonoid R] (n : ℕ) {x : M}
     n • x ∈ dominantChamber P b :=
   fun i hi ↦ by simpa using nsmul_nonneg (hx i hi) n
 
+variable {P b} in
+/-- Every simple coroot is nonpositive on an antidominant weight, one whose negative is
+dominant. -/
+lemma coroot'_nonpos_of_neg_mem_dominantChamber [IsOrderedAddMonoid R] {x : M}
+    (hx : -x ∈ dominantChamber P b) {i : ι} (hi : i ∈ b.support) : P.coroot' i x ≤ 0 := by
+  simpa using (mem_dominantChamber P b _).mp hx i hi
+
 /-- The open dominant chamber is closed under addition. -/
 lemma add_mem_openDominantChamber [AddLeftStrictMono R] {x y : M} (hx : x ∈ openDominantChamber P b)
     (hy : y ∈ openDominantChamber P b) : x + y ∈ openDominantChamber P b :=
@@ -277,6 +289,34 @@ lemma mem_openDominantChamber_of_isRegularWeight {x : M} (hx : x ∈ dominantCha
     (hreg : IsRegularWeight P x) : x ∈ openDominantChamber P b :=
   (mem_openDominantChamber P b x).mpr fun i hi ↦
     lt_of_le_of_ne ((mem_dominantChamber P b x).mp hx i hi) (Ne.symm (hreg i))
+
+variable {P b} in
+/-- **An antidominant weight is nonpositive on a nonnegative combination of simple coroots.** -/
+theorem toLinearMap_sum_smul_coroot_nonpos [IsOrderedRing R] {x : M}
+    (hx : -x ∈ dominantChamber P b) {c : ι → R} (hc : ∀ i ∈ b.support, 0 ≤ c i) :
+    P.toLinearMap x (∑ i ∈ b.support, c i • P.coroot i) ≤ 0 := by
+  simpa using Finset.sum_nonpos fun i hi ↦
+    mul_nonpos_of_nonneg_of_nonpos (hc i hi) (coroot'_nonpos_of_neg_mem_dominantChamber hx hi)
+
+variable {P b} in
+/-- **Against a strictly positive combination of simple coroots, an antidominant weight is
+nonnegative if and only if every simple coroot kills it.** -/
+theorem toLinearMap_sum_smul_coroot_nonneg_iff [IsStrictOrderedRing R] {x : M}
+    (hx : -x ∈ dominantChamber P b) {c : ι → R} (hc : ∀ i ∈ b.support, 0 < c i) :
+    0 ≤ P.toLinearMap x (∑ i ∈ b.support, c i • P.coroot i) ↔
+      ∀ i ∈ b.support, P.coroot' i x = 0 := by
+  have hterm (i : ι) (hi : i ∈ b.support) : c i * P.coroot' i x ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (hc i hi).le (coroot'_nonpos_of_neg_mem_dominantChamber hx hi)
+  have hsum : P.toLinearMap x (∑ i ∈ b.support, c i • P.coroot i) =
+      ∑ i ∈ b.support, c i * P.coroot' i x := by
+    simp
+  have hle := toLinearMap_sum_smul_coroot_nonpos hx fun i hi ↦ (hc i hi).le
+  rw [hsum] at hle ⊢
+  refine ⟨fun h i hi ↦ ?_, fun h ↦ (Finset.sum_eq_zero fun i hi ↦ by rw [h i hi, mul_zero]).ge⟩
+  have hzero := (Finset.sum_eq_zero_iff_of_nonpos hterm).mp (le_antisymm hle h)
+  by_contra hne
+  exact (mul_neg_of_pos_of_neg (hc i hi)
+    ((coroot'_nonpos_of_neg_mem_dominantChamber hx hi).lt_of_ne hne)).ne (hzero i hi)
 
 end PartialOrder
 

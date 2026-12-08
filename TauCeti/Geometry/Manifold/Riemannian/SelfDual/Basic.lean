@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
-public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 
@@ -36,7 +33,7 @@ self-dual part `α⁺ = (α + ⋆α) / 2` (`TauCeti.RoughForm.selfDualPart`) and
 projections `(1 ± ⋆) / 2` onto `Ω±`, and `Ω⁺ ⊕ Ω⁻` is all of the middle-degree forms.
 
 Since `⋆` is a pointwise isometry, self-dual and anti-self-dual covectors are orthogonal in every
-middle degree, and `⟨α, β⟩ = ⟨P⁺ α, P⁺ β⟩ + ⟨P⁻ α, P⁻ β⟩` (`|α|² = |α⁺|² + |α⁻|²`). In even
+middle degree, and `⟨α, β⟩ = ⟨P⁺ α, P⁺ β⟩ + ⟨P⁻ α, P⁻ β⟩` (`|α|² = |α⁺|² + |α⁻|²`). In every
 middle degree, the wedge square is `α ∧ α = (|α⁺|² - |α⁻|²) vol`. For the curvature `F` of a
 connection on a four-manifold this compares the integral of `F ∧ F`, a characteristic number, with
 the energies of `F⁺` and `F⁻`; the curvature equation of the Seiberg–Witten equations prescribes
@@ -50,20 +47,8 @@ orientation negates `⋆` and so exchanges the two parts
 (`TauCeti.RoughForm.selfDualPart_neg_orientation`,
 `TauCeti.RoughForm.antiSelfDualPart_neg_orientation`).
 
-Integrating, a compactly supported form has `∫_M |α|² vol = ∫_M |α⁺|² vol + ∫_M |α⁻|² vol` in
-every middle degree, and `∫_M α ∧ α = ∫_M |α⁺|² vol - ∫_M |α⁻|² vol` when `k` is even. On a
-boundaryless manifold, Stokes' theorem makes
-`∫_M ψ ∧ ψ` depend only on the de Rham class of a compactly supported closed form `ψ`
-(`TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`). So if `ψ - φ` is exact, then
-`∫_M |ψ⁺|² vol - ∫_M |ψ⁻|² vol = ∫_M |φ⁺|² vol - ∫_M |φ⁻|² vol` and
-`∫_M |ψ|² vol = 2 ∫_M |ψ⁺|² vol - (∫_M |φ⁺|² vol - ∫_M |φ⁻|² vol)`. For the curvature forms of
-two connections on a line bundle over a closed four-manifold, the difference is the exact form
-`da` of the difference of the connections. This is the Chern–Weil step in the `L²` curvature
-bounds of gauge theory: an equation prescribing the self-dual part `F⁺`, such as the curvature
-equation of the Seiberg–Witten equations, controls the whole energy of `F`. For an exact form
-`β = dα`, compared with `φ = 0`, the two parts have the same energy,
-`∫_M |β⁺|² vol = ∫_M |β⁻|² vol`. Hence `β⁺ = 0` or `β⁻ = 0` forces `β = 0`: on a closed
-four-manifold a one-form `a` with `(da)⁺ = 0` is closed.
+The integrated energy identities and their applications to closed and exact forms are in
+`TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy`.
 
 ## Main definitions
 
@@ -96,6 +81,8 @@ four-manifold a one-form `a` with `(da)⁺ = 0` is closed.
   `k`, the projections onto `Ω⁺` and `Ω⁻`, with kernels `Ω⁻` and `Ω⁺`.
 * `TauCeti.RoughForm.isCompl_selfDualForms_antiSelfDualForms`: for even `k`, `Ω⁺ ⊕ Ω⁻` is all of
   the middle-degree forms.
+* `TauCeti.RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms` and its
+  anti-self-dual counterpart express the pairing with a Hodge eigenform as a signed wedge.
 * `TauCeti.RoughForm.alternatingFormInner_eq_zero_of_mem_selfDualForms`: self-dual and
   anti-self-dual forms are pointwise orthogonal.
 * `TauCeti.RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms`,
@@ -103,7 +90,7 @@ four-manifold a one-form `a` with `(da)⁺ = 0` is closed.
   a self-dual, or anti-self-dual, form sees only the self-dual, or anti-self-dual, part.
 * `TauCeti.RoughForm.alternatingFormInner_self_eq_add`: `|α|² = |α⁺|² + |α⁻|²` pointwise in every
   middle degree.
-* `TauCeti.RoughForm.wedge_self_apply`: `α ∧ α = (|α⁺|² - |α⁻|²) vol` for even `k`.
+* `TauCeti.RoughForm.wedge_self_apply`: `α ∧ α = (|α⁺|² - |α⁻|²) vol` in every middle degree.
 * `TauCeti.RoughForm.map_proj_selfDualForms`, `TauCeti.RoughForm.map_proj_antiSelfDualForms`: the
   values at `x` of rough (anti-)self-dual forms are `selfDualSubspace o x` and
   `antiSelfDualSubspace o x`.
@@ -112,30 +99,10 @@ four-manifold a one-form `a` with `(da)⁺ = 0` is closed.
 * `TauCeti.SmoothForm.isProj_selfDualPart`, `TauCeti.SmoothForm.isProj_antiSelfDualPart`: for even
   `k`, on smooth forms they are the projections onto the smooth `Ω⁺` and `Ω⁻`, which are the smooth
   forms lying in the rough `Ω⁺` and `Ω⁻` (`TauCeti.SmoothForm.coe_mem_selfDualForms_iff`).
-* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add`,
-  `TauCeti.SmoothForm.integralTopForm_wedge_self`: `∫_M |α|² vol = ∫_M |α⁺|² vol + ∫_M |α⁻|² vol`
-  and `∫_M α ∧ α = ∫_M |α⁺|² vol - ∫_M |α⁻|² vol` for a compactly supported form.
-* `integralTopForm_inner_selfDualPart_sub_inner_antiSelfDualPart_eq_of_sub_mem_exactForms`
-  (in the namespace `TauCeti.SmoothForm`): `∫_M |ψ⁺|² vol - ∫_M |ψ⁻|² vol` agrees for compactly
-  supported closed forms `φ`, `ψ` whose difference is exact.
-* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_two_mul_sub`: the
-  energy of such a form is twice its self-dual energy, minus the invariant of its class.
 * `TauCeti.SmoothForm.selfDualPart_wedge_zero_right`,
   `TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`,
   `TauCeti.SmoothForm.hodgeStar_alternatingFormEquiv_symm_of_mem_selfDualForms`: right
   `C^∞(M)`-linearity and fibrewise `k`-vector characterization of smooth self-dual forms.
-* `TauCeti.SmoothForm.integralTopForm_inner_selfDualPart_eq_inner_antiSelfDualPart`: a compactly
-  supported exact form has `∫_M |β⁺|² vol = ∫_M |β⁻|² vol`.
-* `TauCeti.SmoothForm.integralTopForm_inner_selfDualPart_eq_zero`,
-  `TauCeti.SmoothForm.integralTopForm_inner_antiSelfDualPart_eq_zero`: the self-dual, or
-  anti-self-dual, part of an exact form is `L²`-orthogonal to the compactly supported closed
-  self-dual, or anti-self-dual, forms.
-* `TauCeti.SmoothForm.eq_zero_of_selfDualPart_eq_zero`,
-  `TauCeti.SmoothForm.eq_zero_of_antiSelfDualPart_eq_zero`: a compactly supported exact form with
-  vanishing self-dual, or anti-self-dual, part is zero.
-* `TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing`: for a
-  closed form `φ` and a compactly supported closed self-dual form `γ`, `∫_M ⟨φ, γ⟩ vol` is the
-  Poincaré pairing of their de Rham classes, so it depends only on the class of `φ`.
 
 ## References
 
@@ -817,6 +784,20 @@ theorem isCompl_selfDualForms_antiSelfDualForms (hk : Even k) :
 
 /-! ### Pointwise orthogonality and the wedge square -/
 
+/-- For a self-dual middle-degree form `γ`, the top form `⟨φ, γ⟩ vol` equals `φ ∧ γ`. -/
+theorem inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
+    (φ : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ selfDualForms o) :
+    (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
+      φ.wedge γ := by
+  rw [inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar, mem_selfDualForms.mp hγ]
+
+/-- For an anti-self-dual middle-degree form `γ`, the top form `⟨φ, γ⟩ vol` equals `φ ∧ (-γ)`. -/
+theorem inner_smul_riemannianVolumeForm_eq_wedge_neg_of_mem_antiSelfDualForms
+    (φ : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ antiSelfDualForms o) :
+    (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
+      φ.wedge (-γ) := by
+  rw [inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar, mem_antiSelfDualForms.mp hγ]
+
 /-- Self-dual and anti-self-dual forms are pointwise orthogonal. -/
 theorem alternatingFormInner_eq_zero_of_mem_selfDualForms
     {α β : RoughForm I M ℝ k} (hα : α ∈ selfDualForms o) (hβ : β ∈ antiSelfDualForms o)
@@ -835,26 +816,27 @@ theorem alternatingFormInner_selfDualPart_antiSelfDualPart (hk : Even k)
 
 /-- Pairing with a self-dual form sees only the self-dual part: `⟨α⁺, γ⟩ = ⟨α, γ⟩` at every
 point. -/
-theorem alternatingFormInner_selfDualPart_of_mem_selfDualForms (hk : Even k)
+theorem alternatingFormInner_selfDualPart_of_mem_selfDualForms
     (α : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ selfDualForms o) (x : M) :
     alternatingFormInner (TangentSpace I x) k (selfDualPart o α x) (γ x) =
       alternatingFormInner (TangentSpace I x) k (α x) (γ x) := by
-  have h := alternatingFormInner_eq_zero_of_mem_selfDualForms o hγ
-    ((isProj_antiSelfDualPart o hk).map_mem α) x
-  rw [alternatingFormInner_comm] at h
-  conv_rhs => rw [← selfDualPart_add_antiSelfDualPart o α]
-  rw [Pi.add_apply, map_add, LinearMap.add_apply, h, add_zero]
+  have hmem := mem_selfDualForms_iff_forall_mem_selfDualSubspace.mp hγ x
+  rw [selfDualPart_eq_selfDualProjCLM]
+  simpa only [selfDualProjCLM_eq_self_of_mem hmem, antiSelfDualProjCLM_eq_zero_iff.mpr hmem,
+    map_zero, add_zero] using
+    (alternatingFormInner_eq_add_selfDualProjCLM_antiSelfDualProjCLM o x (α x) (γ x)).symm
 
 /-- Pairing with an anti-self-dual form sees only the anti-self-dual part: `⟨α⁻, γ⟩ = ⟨α, γ⟩` at
 every point. -/
-theorem alternatingFormInner_antiSelfDualPart_of_mem_antiSelfDualForms (hk : Even k)
+theorem alternatingFormInner_antiSelfDualPart_of_mem_antiSelfDualForms
     (α : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ antiSelfDualForms o) (x : M) :
     alternatingFormInner (TangentSpace I x) k (antiSelfDualPart o α x) (γ x) =
       alternatingFormInner (TangentSpace I x) k (α x) (γ x) := by
-  have h := alternatingFormInner_eq_zero_of_mem_selfDualForms o
-    ((isProj_selfDualPart o hk).map_mem α) hγ x
-  conv_rhs => rw [← selfDualPart_add_antiSelfDualPart o α]
-  rw [Pi.add_apply, map_add, LinearMap.add_apply, h, zero_add]
+  have hmem := mem_antiSelfDualForms_iff_forall_mem_antiSelfDualSubspace.mp hγ x
+  rw [antiSelfDualPart_eq_antiSelfDualProjCLM]
+  simpa only [antiSelfDualProjCLM_eq_self_of_mem hmem, selfDualProjCLM_eq_zero_iff.mpr hmem,
+    map_zero, zero_add] using
+    (alternatingFormInner_eq_add_selfDualProjCLM_antiSelfDualProjCLM o x (α x) (γ x)).symm
 
 /-- **Pointwise energy identity under `(1 ± ⋆) / 2`**: `|α|² = |α⁺|² + |α⁻|²` at every point and in
 every middle degree `k` (Pythagoras for the orthogonal splitting `Ω⁺ ⊕ Ω⁻` when `k` is even). -/
@@ -868,24 +850,21 @@ theorem alternatingFormInner_self_eq_add (α : RoughForm I M ℝ k) (x : M) :
 
 /-- **The wedge square of a middle-degree form**: `α ∧ α = (|α⁺|² - |α⁻|²) vol`, where `vol` is
 the Riemannian volume form. -/
-theorem wedge_self_apply (hk : Even k) (α : RoughForm I M ℝ k) (x : M)
+theorem wedge_self_apply (α : RoughForm I M ℝ k) (x : M)
     (v : Fin (k + k) → TangentSpace I x) :
     α.wedge α x v =
       (alternatingFormInner (TangentSpace I x) k (selfDualPart o α x) (selfDualPart o α x) -
         alternatingFormInner (TangentSpace I x) k (antiSelfDualPart o α x)
           (antiSelfDualPart o α x)) * riemannianVolumeForm o x v := by
-  rw [wedge_self_apply_eq_alternatingFormInner_hodgeStar o hk]
+  rw [wedge_self_apply_eq_alternatingFormInner_hodgeStar o]
   congr 1
-  -- Then `⟨α⁺ + α⁻, α⁺ - α⁻⟩ = |α⁺|² - |α⁻|²` by orthogonality.
-  have h := alternatingFormInner_selfDualPart_antiSelfDualPart o hk α α x
-  rw [alternatingFormInner_comm] at h
   have hα : α x = selfDualPart o α x + antiSelfDualPart o α x := by
     rw [← Pi.add_apply, selfDualPart_add_antiSelfDualPart]
   have hs : hodgeStar o rfl α x = selfDualPart o α x - antiSelfDualPart o α x := by
     rw [← Pi.sub_apply, selfDualPart_sub_antiSelfDualPart]
   rw [hs, hα]
-  simp only [map_add, map_sub, LinearMap.add_apply, h,
-    alternatingFormInner_selfDualPart_antiSelfDualPart o hk]
+  simp only [map_add, map_sub, LinearMap.add_apply]
+  rw [alternatingFormInner_comm (selfDualPart o α x) (antiSelfDualPart o α x)]
   ring
 
 /-! ### The fibres of `Λ⁺` and `Λ⁻` -/
@@ -1201,241 +1180,6 @@ theorem antiSelfDualPart_mem_compactlySupportedForms {α : SmoothForm I M ℝ k}
     (hα : α ∈ compactlySupportedForms I M k) :
     antiSelfDualPart o α ∈ compactlySupportedForms I M k := by
   simpa only [selfDualPart_neg_orientation] using selfDualPart_mem_compactlySupportedForms (-o) hα
-
-/-! ### Integrated energies -/
-
-/-- **`L²` energy identity under `(1 ± ⋆) / 2`**: on an oriented Riemannian manifold of dimension
-`k + k`, a compactly supported smooth `k`-form `α` has
-`∫_M |α|² vol = ∫_M |α⁺|² vol + ∫_M |α⁻|² vol` (the orthogonal `L²` splitting across `Ω⁺ ⊕ Ω⁻`
-when `k` is even). -/
-theorem integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add
-    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
-        riemannianVolumeForm o x) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o α).val x) ((selfDualPart o α).val x) • riemannianVolumeForm o x) +
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o α).val x) ((antiSelfDualPart o α).val x) • riemannianVolumeForm o x)
-            := by
-  have hsplit : (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
-        riemannianVolumeForm o x) =
-      (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o α).val x) ((selfDualPart o α).val x) • riemannianVolumeForm o x) +
-      fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o α).val x) ((antiSelfDualPart o α).val x) • riemannianVolumeForm o x
-            := by
-    funext x
-    rw [RoughForm.alternatingFormInner_self_eq_add o, add_smul, Pi.add_apply,
-      coe_selfDualPart, coe_antiSelfDualPart]
-  rw [hsplit, integralTopForm_add o
-    ((isSmoothForm_inner_smul_riemannianVolumeForm o rfl _ _).of_le bot_le)
-    ((isSmoothForm_inner_smul_riemannianVolumeForm o rfl _ _).of_le bot_le)
-    (RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o _ _
-      ((mem_compactlySupportedForms I).mp (selfDualPart_mem_compactlySupportedForms o hα)))
-    (RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o _ _
-      ((mem_compactlySupportedForms I).mp (antiSelfDualPart_mem_compactlySupportedForms o hα)))]
-
-/-- **The integral of a wedge square**: on an oriented Riemannian manifold of dimension `k + k`
-with `k` even, a compactly supported smooth `k`-form `α` has
-`∫_M α ∧ α = ∫_M |α⁺|² vol - ∫_M |α⁻|² vol`. -/
-theorem integralTopForm_wedge_self (hk : Even k) {α : SmoothForm I M ℝ k}
-    (hα : α ∈ compactlySupportedForms I M k) :
-    integralTopForm o (RoughForm.wedge α.val α.val) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o α).val x) ((selfDualPart o α).val x) • riemannianVolumeForm o x) -
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o α).val x) ((antiSelfDualPart o α).val x) • riemannianVolumeForm o x)
-            := by
-  -- `|α⁺|² vol = α ∧ α + |α⁻|² vol` pointwise.
-  have hsplit : (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o α).val x) ((selfDualPart o α).val x) • riemannianVolumeForm o x) =
-      RoughForm.wedge α.val α.val + fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o α).val x) ((antiSelfDualPart o α).val x) • riemannianVolumeForm o x
-            := by
-    funext x
-    ext v
-    simp only [RoughForm.wedge_self_apply o hk, coe_selfDualPart, coe_antiSelfDualPart,
-      Pi.add_apply, _root_.add_apply, _root_.smul_apply,
-      smul_eq_mul]
-    ring
-  have hw := (mem_compactlySupportedForms I).mp (wedge_mem_compactlySupportedForms α hα)
-  rw [coe_wedge] at hw
-  have hsw : IsSmoothForm I 0 (RoughForm.wedge α.val α.val) := by
-    simpa only [coe_wedge] using (wedge α α).isSmoothForm.of_le (by simp)
-  rw [hsplit, integralTopForm_add o hsw
-      ((isSmoothForm_inner_smul_riemannianVolumeForm o rfl _ _).of_le bot_le) hw
-      (RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o _ _
-        ((mem_compactlySupportedForms I).mp (antiSelfDualPart_mem_compactlySupportedForms o hα))),
-    add_sub_cancel_right]
-
-/-! ### Closed and exact forms on a boundaryless manifold -/
-
-section Exact
-
-variable [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M]
-
-/-- **Chern–Weil invariance of the energy difference**: on an oriented boundaryless Riemannian
-manifold of dimension `k + k` with `k` even, compactly supported closed `k`-forms `φ` and `ψ` whose
-difference is exact satisfy
-`∫_M |ψ⁺|² vol - ∫_M |ψ⁻|² vol = ∫_M |φ⁺|² vol - ∫_M |φ⁻|² vol`.
-Both sides are the topological quantities `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. For the curvature forms of
-two connections on a line bundle over a closed four-manifold, this fixes the anti-self-dual
-energy of either curvature by its self-dual energy and a characteristic number. -/
-theorem integralTopForm_inner_selfDualPart_sub_inner_antiSelfDualPart_eq_of_sub_mem_exactForms
-    (hk : Even k) {φ ψ : SmoothForm I M ℝ k} (hφ : φ ∈ compactlySupportedClosedForms I M k)
-    (hψ : ψ ∈ compactlySupportedClosedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o ψ).val x) ((selfDualPart o ψ).val x) • riemannianVolumeForm o x) -
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o ψ).val x) ((antiSelfDualPart o ψ).val x) • riemannianVolumeForm o x) =
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o φ).val x) ((selfDualPart o φ).val x) • riemannianVolumeForm o x) -
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o φ).val x) ((antiSelfDualPart o φ).val x) • riemannianVolumeForm o x)
-            := by
-  rw [← integralTopForm_wedge_self o hk ((mem_compactlySupportedClosedForms I).mp hψ).1,
-    ← integralTopForm_wedge_self o hk ((mem_compactlySupportedClosedForms I).mp hφ).1]
-  exact integralTopForm_wedge_self_eq_of_sub_mem_exactForms o hk hφ hψ hψφ
-
-/-- **The energy of a closed form from its self-dual energy**: on an oriented boundaryless
-Riemannian manifold of dimension `k + k` with `k` even, compactly supported closed `k`-forms `φ`
-and `ψ` whose difference is exact satisfy
-`∫_M |ψ|² vol = 2 ∫_M |ψ⁺|² vol - (∫_M |φ⁺|² vol - ∫_M |φ⁻|² vol)`.
-With `φ` a fixed reference curvature, a bound on the self-dual energy of the curvature `ψ` of a
-connection on the same line bundle therefore bounds its whole energy. -/
-theorem integralTopForm_inner_self_smul_riemannianVolumeForm_eq_two_mul_sub (hk : Even k)
-    {φ ψ : SmoothForm I M ℝ k} (hφ : φ ∈ compactlySupportedClosedForms I M k)
-    (hψ : ψ ∈ compactlySupportedClosedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (ψ.val x) (ψ.val x) •
-        riemannianVolumeForm o x) =
-      2 * integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o ψ).val x) ((selfDualPart o ψ).val x) • riemannianVolumeForm o x) -
-      (integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o φ).val x) ((selfDualPart o φ).val x) • riemannianVolumeForm o x) -
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o φ).val x) ((antiSelfDualPart o φ).val x) • riemannianVolumeForm o x))
-            := by
-  rw [integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add o
-      ((mem_compactlySupportedClosedForms I).mp hψ).1,
-    ← integralTopForm_inner_selfDualPart_sub_inner_antiSelfDualPart_eq_of_sub_mem_exactForms
-      o hk hφ hψ hψφ]
-  ring
-
-/-- **The self-dual and anti-self-dual parts of an exact form have equal energy**: on an oriented
-boundaryless Riemannian manifold of dimension `k + k` with `k` even, a compactly supported exact
-`k`-form `β` satisfies `∫_M |β⁺|² vol = ∫_M |β⁻|² vol`. -/
-theorem integralTopForm_inner_selfDualPart_eq_inner_antiSelfDualPart (hk : Even k)
-    {β : SmoothForm I M ℝ k} (hβ : β ∈ exactForms I M k)
-    (hc : β ∈ compactlySupportedForms I M k) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((selfDualPart o β).val x) ((selfDualPart o β).val x) • riemannianVolumeForm o x) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((antiSelfDualPart o β).val x) ((antiSelfDualPart o β).val x) • riemannianVolumeForm o x)
-            := by
-  -- Compare `β` with the zero form, whose energies vanish.
-  have h := integralTopForm_inner_selfDualPart_sub_inner_antiSelfDualPart_eq_of_sub_mem_exactForms
-    o hk (zero_mem _)
-    ((mem_compactlySupportedClosedForms I).mpr ⟨hc, exactForms_le_closedForms I k hβ⟩)
-    (by rwa [sub_zero])
-  simpa only [coe_selfDualPart, coe_antiSelfDualPart, map_zero, ZeroMemClass.coe_zero,
-    Pi.zero_apply, LinearMap.zero_apply, zero_smul, sub_self, sub_eq_zero] using h
-
-/-- On an oriented boundaryless Riemannian manifold of dimension `k + k` with `k` even, a compactly
-supported exact `k`-form whose self-dual part vanishes is zero. In particular on a
-closed four-manifold a one-form `a` with `(da)⁺ = 0` is closed. -/
-theorem eq_zero_of_selfDualPart_eq_zero (hk : Even k)
-    {β : SmoothForm I M ℝ k} (hβ : β ∈ exactForms I M k)
-    (hc : β ∈ compactlySupportedForms I M k) (h : selfDualPart o β = 0) : β = 0 := by
-  -- In degree zero only the zero form is exact.
-  obtain rfl | hk₀ := k.eq_zero_or_pos
-  · simpa using hβ
-  have : NeZero (k + k) := ⟨by omega⟩
-  have h0 := (integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o rfl
-    (h ▸ Submodule.zero_mem _)).mpr h
-  rw [integralTopForm_inner_selfDualPart_eq_inner_antiSelfDualPart o hk hβ hc,
-    integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o rfl
-      (antiSelfDualPart_mem_compactlySupportedForms o hc)] at h0
-  rw [← selfDualPart_add_antiSelfDualPart o β, h, h0, add_zero]
-
-/-- On an oriented boundaryless Riemannian manifold of dimension `k + k` with `k` even, a compactly
-supported exact `k`-form whose anti-self-dual part vanishes is zero. -/
-theorem eq_zero_of_antiSelfDualPart_eq_zero (hk : Even k)
-    {β : SmoothForm I M ℝ k} (hβ : β ∈ exactForms I M k)
-    (hc : β ∈ compactlySupportedForms I M k) (h : antiSelfDualPart o β = 0) : β = 0 :=
-  eq_zero_of_selfDualPart_eq_zero (-o) hk hβ hc (by rwa [selfDualPart_neg_orientation])
-
-/-- **The self-dual part of an exact form is orthogonal to the closed self-dual forms**: on an
-oriented boundaryless Riemannian manifold of dimension `k + k` with `k` even, for an exact
-`k`-form `β` and a compactly supported closed self-dual `k`-form `γ`,
-`∫_M ⟨β⁺, γ⟩ vol = 0`. -/
-theorem integralTopForm_inner_selfDualPart_eq_zero (hk : Even k) {β : SmoothForm I M ℝ k}
-    (hβ : β ∈ exactForms I M k) {γ : SmoothForm I M ℝ k}
-    (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ selfDualForms o) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((selfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) = 0 := by
-  -- Pointwise `⟨β⁺, γ⟩ = ⟨β, γ⟩` and `⟨β, γ⟩ vol = β ∧ ⋆γ = β ∧ γ`.
-  have h : (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((selfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) =
-      RoughForm.wedge β.val γ.val := by
-    funext x
-    ext v
-    have hd := congrFun (inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl β γ) x
-    rw [mem_selfDualForms.1 hγ'] at hd
-    rw [coe_selfDualPart, RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o hk _
-      (coe_mem_selfDualForms_iff.2 hγ'), hd, cast_apply, coe_wedge]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  rw [h, ← coe_wedge]
-  exact integralTopForm_wedge_eq_zero_of_mem_exactForms o hβ hγ
-
-/-- **The anti-self-dual part of an exact form is orthogonal to the closed anti-self-dual forms**:
-on an oriented boundaryless Riemannian manifold of dimension `k + k` with `k` even, for an exact
-`k`-form `β` and a compactly supported closed anti-self-dual `k`-form `γ`,
-`∫_M ⟨β⁻, γ⟩ vol = 0`. -/
-theorem integralTopForm_inner_antiSelfDualPart_eq_zero (hk : Even k) {β : SmoothForm I M ℝ k}
-    (hβ : β ∈ exactForms I M k) {γ : SmoothForm I M ℝ k}
-    (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ antiSelfDualForms o) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((antiSelfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) = 0 := by
-  -- Pointwise `⟨β⁻, γ⟩ = ⟨β, γ⟩` and `⟨β, γ⟩ vol = β ∧ ⋆γ = β ∧ -γ`.
-  have h : (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((antiSelfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) =
-      RoughForm.wedge β.val (-γ).val := by
-    funext x
-    ext v
-    have hd := congrFun (inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl β γ) x
-    rw [mem_antiSelfDualForms.1 hγ'] at hd
-    rw [coe_antiSelfDualPart,
-      RoughForm.alternatingFormInner_antiSelfDualPart_of_mem_antiSelfDualForms o hk _
-        (coe_mem_antiSelfDualForms_iff.2 hγ'), hd, cast_apply, coe_wedge]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  rw [h, ← coe_wedge]
-  exact integralTopForm_wedge_eq_zero_of_mem_exactForms o hβ (neg_mem hγ)
-
-/-- **Pairings with a closed self-dual form are cohomological**: on an oriented boundaryless
-Riemannian manifold of dimension `k + k`, for a closed `k`-form `φ` and a compactly supported
-closed self-dual `k`-form `γ`, the integral `∫_M ⟨φ, γ⟩ vol` is the Poincaré pairing of the de Rham
-classes `[φ]` and `[γ]`. In particular it depends only on the class of `φ`: for the curvature
-`F_A` of a connection on a line bundle over a four-manifold, `∫_M ⟨i F_A, γ⟩ vol` depends only
-on the bundle, by Chern–Weil theory. -/
-theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing
-    {φ : SmoothForm I M ℝ k} (hφ : φ ∈ closedForms I M k) {γ : SmoothForm I M ℝ k}
-    (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ selfDualForms o) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (γ.val x) •
-      riemannianVolumeForm o x) =
-      poincarePairing I M o (deRhamCohomology.mk I k ⟨φ, hφ⟩)
-        (compactlySupportedDeRhamCohomology.mk I k ⟨γ, hγ⟩) := by
-  -- Pointwise `⟨φ, γ⟩ vol = φ ∧ ⋆γ = φ ∧ γ`.
-  have h : (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (γ.val x) •
-      riemannianVolumeForm o x) = RoughForm.wedge φ.val γ.val := by
-    funext x
-    ext v
-    have hd := congrFun (inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl φ γ) x
-    rw [mem_selfDualForms.1 hγ'] at hd
-    rw [hd, cast_apply, coe_wedge]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  rw [h, poincarePairing_mk]
-
-end Exact
 
 end SmoothForm
 

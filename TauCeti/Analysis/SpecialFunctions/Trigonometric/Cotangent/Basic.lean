@@ -41,6 +41,7 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
 * `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
 * `Complex.cot_mul_I`: the cotangent at an imaginary argument is a hyperbolic cotangent.
+* `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_div_add_pi_mul_I`,
@@ -103,9 +104,25 @@ theorem cot_mul_I (z : ℂ) : cot (z * I) = -(cosh z / sinh z) * I := by
   rw [cot_eq_cos_div_sin, cos_mul_I, sin_mul_I, ← div_div, div_I]
   ring
 
+/-- The cosecant at `2 * z` is the difference of the cotangents at `z` and `2 * z`,
+including the totalized values at the poles. -/
+theorem one_div_sin_two_mul (z : ℂ) : 1 / sin (2 * z) = cot z - cot (2 * z) := by
+  rw [cot_eq_cos_div_sin, cot_eq_cos_div_sin, sin_two_mul, cos_two_mul]
+  by_cases hs : sin z = 0
+  · simp [hs]
+  by_cases hc : cos z = 0
+  · simp [hc]
+  field_simp [hs, hc]
+  ring
+
 end Complex
 
 namespace TauCeti
+
+/-- The reciprocal terms at the poles `±(n + 1)` cancel at zero. -/
+@[simp] theorem cotTerm_zero (n : ℕ) : cotTerm (0 : ℂ) n = 0 := by
+  simp only [cotTerm, zero_sub, zero_add]
+  rw [one_div_neg_eq_neg_one_div, neg_add_cancel]
 
 /-- **The partial-fraction expansion of the cotangent over `ℤ`.** For `w ∉ ℤ`,
 `π cot (π w) = ∑_{n ∈ ℤ} (1 / (w - n) + 1 / n)`, the series converging absolutely; its term at

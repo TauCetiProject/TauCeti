@@ -90,8 +90,6 @@ theorem isPushout_appTop_pullback_of_flat
       (V.obj.left ↘ Spec (.of A)) f :=
     (IsPullback.of_hasPullback V.obj.hom r).paste_vert hU
   -- `V` is quasi-compact, as it is finite over the quasi-compact `U`, and quasi-separated.
-  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.mp
-    (isCompact_puncturedSpectrum_of_fg_maximalIdeal A (maximalIdeal A).fg_of_isNoetherianRing)
   have : CompactSpace V.obj.left := QuasiCompact.compactSpace_of_compactSpace V.obj.hom
   have : QuasiSeparatedSpace V.obj.left :=
     quasiSeparatedSpace_of_quasiSeparated (V.obj.hom ≫ U.ι)

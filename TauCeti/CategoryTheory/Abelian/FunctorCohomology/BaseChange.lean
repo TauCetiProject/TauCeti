@@ -53,7 +53,7 @@ noncomputable def CorepresentableBy.extWithActionFreeZeroLinearEquiv {S : Type*}
     (((e.freeHomAddEquiv (Φ ⋙ forget₂ _ _)).symm.trans Ext.addEquiv₀.symm).trans
       (ExtWithAction.toExt _).symm)
     fun s y ↦ (ExtWithAction.toExt _).injective <| by
-      simp [Ext.addEquiv₀_symm_apply, ExtWithAction.toExt_smul, Ext.mk₀_comp_mk₀,
+      simp [Ext.addEquiv₀_symm_apply, Ext.mk₀_comp_mk₀,
         e.freeHomAddEquiv_symm_comp, ModuleCat.smul]
 
 /-- Underlying `Ext⁰` class of `CorepresentableBy.extWithActionFreeZeroLinearEquiv`. -/

@@ -85,6 +85,13 @@ theorem isConnected_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
   rw [rank_prod', Module.rank_self, one_add_one_eq_two]
   exact Cardinal.one_lt_two
 
+/-- If the complex coordinates of points in `s` avoid every `c i`, then the real coordinates of
+each `c i` lie outside `s`. -/
+theorem equivRealProdCLM_notMem_of_subset {ι : Type*} {c : ι → ℂ} {s : Set (ℝ × ℝ)}
+    (hs : s ⊆ {z | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) (i : ι) :
+    Complex.equivRealProdCLM (c i) ∉ s :=
+  fun hi ↦ mem_ofPred.mp (hs hi) i (Complex.equivRealProdCLM.symm_apply_apply _)
+
 /-- The square of the Euclidean norm of the point of `ℂ` with real coordinates `z` is the sum
 of the squares of the coordinates. -/
 theorem sq_norm_equivRealProdCLM_symm (z : ℝ × ℝ) :

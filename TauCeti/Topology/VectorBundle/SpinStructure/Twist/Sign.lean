@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.MulSign
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist.Free
 public import TauCeti.Topology.VectorBundle.SpinStructure.Orientation
 
@@ -41,11 +42,12 @@ by `[([(p, l), a], l'), b] ↦ p • a ε b`, where `ε` is the sign with `l' = 
 uses that every sign squares to one.
 
 This is the action of the double covers of the base on the Spin structures inducing a fixed
-orientation of `V`. It has trivial stabilizers: `s.twist L` is equivalent to `s` only when `L` is
-the trivial double cover (`TauCeti.SpinStructure.nonempty_twist_equiv_iff`), because the signs
-`{1, -1}` are exactly the elements of `Spin(n)` fixing frames. On paracompact Hausdorff bases the
-double covers are classified by `H¹(X; ℤ/2)`, and the action on equivalence classes of Spin
-structures is moreover transitive; neither statement is proved here.
+orientation of `V`. The stabilizer of every class is the class of the trivial double cover: the
+twist `s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
+(`TauCeti.SpinStructure.nonempty_twist_equiv_self_iff`), because the kernel of `Spin(n) → SO(n)`
+is exactly `{±1}`. On paracompact Hausdorff bases the double covers are classified by
+`H¹(X; ℤ/2)`, and the action on equivalence classes of Spin structures is moreover transitive;
+these last statements are not proved here.
 
 ## Main definitions
 
@@ -60,8 +62,8 @@ structures is moreover transitive; neither statement is proved here.
 * `TauCeti.SpinStructure.fiberOrientation_twist`, `TauCeti.SpinStructure.orientation_twist`: the
   twist induces the orientation induced by `s`.
 * `TauCeti.SpinStructure.twistTwistEquiv_toEquiv_inl`: the formula of the untwisting equivalence.
-* `TauCeti.SpinStructure.nonempty_twist_equiv_iff`: the twist of `s` by `L` is equivalent to `s`
-  if and only if `L` is trivial.
+* `TauCeti.SpinStructure.nonempty_twist_equiv_self_iff`: `s.twist L ≃ s` exactly when `L` is
+  trivial.
 
 ## References
 
@@ -117,19 +119,8 @@ variable {L} (s : SpinStructure F V n)
 fibre the orientation induced by `s`. -/
 @[simp]
 theorem fiberOrientation_twist (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    (s.twist L).fiberOrientation o x = s.fiberOrientation o x := by
-  obtain ⟨z⟩ := (s.fiberProd C₂ L).nonempty_P x
-  set p := FiberProd.fst (P := s.P) (Q := L) z
-  have hf : (s.twist L).toFrame
-      ⟨x, Extend.inl (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-        (P := (s.fiberProd C₂ L).P) (FiberProd.mk p (FiberProd.snd (P := s.P) (Q := L) z))⟩ =
-      s.toFrame ⟨x, p⟩ :=
-    toFrame_twist_inl s _ _ _ _ _ x p _
-  have h := (s.twist L).toOrientationCover_toFrame o
-    ⟨x, Extend.inl (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-      (P := (s.fiberProd C₂ L).P) (FiberProd.mk p (FiberProd.snd (P := s.P) (Q := L) z))⟩
-  rw [hf, s.toOrientationCover_toFrame, VectorBundleOrientationCover.mk_eq_mk_iff] at h
-  exact h.symm
+    (s.twist L).fiberOrientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.fiberOrientation_twist s _ _ _ _ _ det_spinToSpecialOrthogonal_pos o x
 
 /-- **Twisting preserves the orientation**: the twist of `s` by `L` induces the orientation of `V`
 induced by `s`. -/
@@ -147,6 +138,19 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X C₂)).Equiv
     (continuous_realCliffordSpinMulSign n)
     (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
     (realCliffordSpinMulSign_comp_inl n)
+
+variable (L) in
+/-- **Twisting a Spin structure fixes it only by a trivial double cover**: the twist of a Spin
+structure `s` by a principal `ℤ/2`-bundle `L` is equivalent to `s` exactly when `L` is trivial,
+that is, has a global trivialization. -/
+theorem nonempty_twist_equiv_self_iff :
+    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) := by
+  refine OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
+    (continuous_realCliffordSpinMulSign n)
+    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
+    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_)
+    (isClosedEmbedding_realCliffordSpinMulSign_comp_inr n).isEmbedding
+  exact (range_realCliffordSpinMulSign_comp_inr_eq_ker n).ge hg
 
 /-! ### Twisting twice -/
 
@@ -217,22 +221,6 @@ theorem twistTwistEquiv_toEquiv_inl (x : X) (p : s.P x) (l l' : L x) :
             (FiberProd.mk p l)) l')) =
       op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ l l')) • p :=
   twistTwistEquivOfEquivariant_toEquiv_inl ..
-
-/-! ### Freeness -/
-
-/-- **Twisting by a double cover fixes a Spin structure exactly when the double cover is
-trivial**: `s.twist L` is equivalent to `s` if and only if `L` is equivalent to the trivial
-principal `ℤ/2`-bundle. An equivalence `φ : s.twist L ≃ s` trivializes `L` by
-`φ [(p, l), 1] = p • ψ l` (`TauCeti.OrthonormalFrameLift.Equiv.toEquiv_twist_inl`), since the
-signs are exactly the elements of `Spin(n)` fixing frames. -/
-theorem nonempty_twist_equiv_iff :
-    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (PrincipalBundle.Equiv C₂ L (Bundle.Trivial X C₂)) :=
-  OrthonormalFrameLift.nonempty_twist_equiv_iff s (realCliffordSpinMulSign n)
-    (continuous_realCliffordSpinMulSign n)
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
-    (realCliffordSpinMulSign_comp_inl n)
-    (isClosedEmbedding_realCliffordSpinMulSign_comp_inr n).isEmbedding
-    (range_realCliffordSpinMulSign_comp_inr n).ge
 
 end SpinStructure
 

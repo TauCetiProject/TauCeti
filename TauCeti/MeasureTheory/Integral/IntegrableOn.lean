@@ -21,6 +21,12 @@ An almost everywhere finitely strongly measurable function, on an arbitrary meas
 integrable on each piece of a countable measurable partition of a set off which it vanishes almost
 everywhere (`MeasureTheory.AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn`). This
 reduces statements about such functions to statements about integrable ones, piece by piece.
+
+A map into a Borel space that is continuous at almost every point is almost everywhere measurable,
+with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): its continuity set has
+full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
+what lets the mapping theorem of weak convergence push laws forward along maps that are only
+continuous at almost every point of the limit law.
 -/
 
 public section
@@ -76,3 +82,19 @@ theorem AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn {α : Type
     exact ha ▸ NNReal.coe_le_coe.2 ((hs n).2.2 a haP.2)
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory
+
+/-- A map into a Borel space that is continuous at almost every point is almost everywhere
+measurable. -/
+theorem aemeasurable_of_ae_continuousAt {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {μ : Measure X} {f : X → Y} (hf : ∀ᵐ x ∂μ, ContinuousAt f x) : AEMeasurable f μ := by
+  rw [← Measure.restrict_eq_self_of_ae_mem (s := {x | ContinuousAt f x}) hf]
+  have hs : NullMeasurableSet {x | ContinuousAt f x} μ := by
+    simpa only [Set.compl_ofPred, not_not] using (NullMeasurableSet.of_null (ae_iff.1 hf)).compl
+  exact (continuousOn_of_forall_continuousAt fun _ hx ↦ hx).aemeasurable₀ hs
+
+end TauCeti

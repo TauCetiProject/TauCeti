@@ -13,6 +13,7 @@ import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -36,6 +37,12 @@ matrices, and that composition multiplies multiplicity matrices.
   (`NonUnitalStarAlgHom.approximatelyUnitarilyEquivalent_iff_multiplicityMatrix_eq`).
 * **Functoriality**: composition of `⋆`-homomorphisms multiplies their multiplicity matrices
   (`NonUnitalStarAlgHom.multiplicityMatrix_comp`, `StarAlgHom.multiplicityMatrix_comp`).
+* **Specified block models**: if `H` vanishes on empty source blocks, rewrite the multiplicity
+  matrix of `TauCeti.cstarMatrixPiBlockHom H f` to `H` using
+  `TauCeti.multiplicityMatrix_cstarMatrixPiBlockHom_of_forall_isEmpty_eq_zero`.
+  Use `NonUnitalStarAlgHom.multiplicityMatrix_comp` to compute the matrix of a map composed
+  after the block model, and `NonUnitalStarAlgHom.exists_unitary_conj_iff_multiplicityMatrix_eq`
+  to test conjugacy to the block model, without requiring `f` to be surjective.
 * **Single-block corollaries**: a unital `⋆`-homomorphism
   `CStarMatrix n n ℂ →⋆ₐ[ℂ] CStarMatrix m m ℂ` exists if and only if
   `Fintype.card n ∣ Fintype.card m` (`TauCeti.nonempty_starAlgHom_cstarMatrix_iff`), and any two

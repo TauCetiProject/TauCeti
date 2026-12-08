@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.RingTheory.PolynomialLaw.Homogeneous
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.RingTheory.TensorProduct.Basic
@@ -82,7 +83,7 @@ private theorem exp_sum_tmul {S : Type*} [CommSemiring S] [Algebra R S] {ι : Ty
 projected to the degree-`d` piece. -/
 private def gammaFun (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S] (x : S ⊗[R] M) :
     S ⊗[R] homogeneousSubmodule (R := R) (M := M) d :=
-  (homogeneousProj R M d).lTensor S (coeff d (exp x))
+  (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).lTensor S (coeff d (exp x))
 
 private theorem gammaFun_rTensor (d : ℕ) {S T : Type*} [CommSemiring S] [Algebra R S]
     [CommSemiring T] [Algebra R T] (φ : S →ₐ[R] T) (x : S ⊗[R] M) :
@@ -130,7 +131,7 @@ theorem gamma_toFun_sum_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S
     map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   simp_rw [coeff_exp_tmul]
-  rw [Algebra.TensorProduct.prod_tmul, LinearMap.lTensor_tmul, homogeneousProj_apply]
+  rw [Algebra.TensorProduct.prod_tmul, LinearMap.lTensor_tmul, TauCeti.homogeneousProj_apply]
 
 /-- The value of `γ_d` on a pure tensor: `γ_d(s ⊗ m) = s ^ d ⊗ dp R d m`. -/
 @[simp]
@@ -138,7 +139,7 @@ theorem gamma_toFun_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S] (s
     (gamma R M d).toFun S (s ⊗ₜ[R] m) =
       (s ^ d) ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩ := by
   rw [gamma_toFun, gammaFun, coeff_exp_tmul, LinearMap.lTensor_tmul,
-    homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
+    TauCeti.homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
 
 /-- For an `R`-algebra `A`, the value of `γ_d` at the unit of `S ⊗[R] A` is `1 ⊗ dp R d 1`. -/
 @[simp]

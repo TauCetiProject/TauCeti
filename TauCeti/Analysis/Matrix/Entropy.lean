@@ -10,9 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Data.EReal.Basic
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
+import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -61,6 +63,9 @@ spin systems.
 * `Matrix.continuousOn_vonNeumannEntropy` — the entropy is continuous on the Hermitian matrices;
 * `Matrix.PosSemidef.tendsto_vonNeumannEntropy_add_smul_one` — the entropy is continuous along
   the regularization `ρ + t • 1`, `t → 0⁺`, after any continuous positivity-preserving map;
+* `Matrix.relativeEntropy_blockDiagonal` and `Matrix.IsHermitian.relativeEntropy_smul_smul` —
+  the relative entropy is additive over the blocks of block-diagonal matrices, and
+  `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c > 0`, when the references are positive definite;
 * `Matrix.PosSemidef.re_trace_sub_trace_le_relativeEntropy` — Klein's inequality: for positive
   semidefinite `ρ` and `σ`, `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`;
 * `Matrix.PosSemidef.relativeEntropy_nonneg` — positivity of the relative entropy of two positive
@@ -209,13 +214,19 @@ theorem relativeEntropy_zero_left (σ : Matrix n n 𝕜) : relativeEntropy 0 σ 
   rw [relativeEntropy_of_ker_le fun v _ ↦ by simp]
   simp
 
+omit [DecidableEq n] in
+/-- A positive definite reference satisfies the support condition for every `ρ`: its kernel is
+trivial. -/
+theorem PosDef.ker_mulVecLin_le (hσ : σ.PosDef) (ρ : Matrix n n 𝕜) :
+    LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
+  rw [LinearMap.ker_eq_bot.mpr (by exact hσ.mulVec_injective)]
+  exact bot_le
+
 /-- The relative entropy with respect to a positive definite reference is always finite: the
 support condition holds for every `ρ`. -/
 theorem relativeEntropy_of_posDef (hσ : σ.PosDef) :
-    relativeEntropy ρ σ = (RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace : EReal) := by
-  refine relativeEntropy_of_ker_le ?_
-  rw [LinearMap.ker_eq_bot.mpr (by exact hσ.mulVec_injective)]
-  exact bot_le
+    relativeEntropy ρ σ = (RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace : EReal) :=
+  relativeEntropy_of_ker_le (hσ.ker_mulVecLin_le ρ)
 
 /-- Under the support condition, `D(ρ ‖ σ) = -S(ρ) - Tr (ρ log σ)`. -/
 theorem IsHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hρ : ρ.IsHermitian)
@@ -235,6 +246,42 @@ theorem IsHermitian.relativeEntropy_smul_one (hρ : ρ.IsHermitian) {c : ℝ} (h
   rw [hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub hker, ← Algebra.algebraMap_eq_smul_one,
     cfc_algebraMap, Algebra.algebraMap_eq_smul_one]
   simp [RCLike.smul_re]
+
+/-- The relative entropy is **additive over blocks**: for Hermitian `ρ k` and positive definite
+`σ k`, `D(blockDiagonal ρ ‖ blockDiagonal σ) = ∑ k, D(ρ k ‖ σ k)`. -/
+theorem relativeEntropy_blockDiagonal {o : Type*} [Fintype o] [DecidableEq o]
+    {ρ σ : o → Matrix n n 𝕜} (hρ : ∀ k, (ρ k).IsHermitian) (hσ : ∀ k, (σ k).PosDef) :
+    relativeEntropy (blockDiagonal ρ) (blockDiagonal σ) = ∑ k, relativeEntropy (ρ k) (σ k) := by
+  simp only [relativeEntropy_of_posDef (posDef_blockDiagonal_iff.2 hσ),
+    relativeEntropy_of_posDef (hσ _), cfc_blockDiagonal hρ, cfc_blockDiagonal fun k ↦ (hσ k).1,
+    ← blockDiagonal_sub, ← blockDiagonal_mul, trace_blockDiagonal, map_sum, EReal.coe_finsetSum,
+    Pi.sub_apply]
+
+/-- The relative entropy is **positively homogeneous**: `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for
+Hermitian `ρ`, positive definite `σ` and `c > 0`. -/
+theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.PosDef) {c : ℝ}
+    (hc : 0 < c) : relativeEntropy (c • ρ) (c • σ) = c * relativeEntropy ρ σ := by
+  rw [relativeEntropy_of_posDef (hσ.smul hc), relativeEntropy_of_posDef hσ, hσ.cfc_log_smul hc,
+    ← EReal.coe_mul, EReal.coe_eq_coe_iff]
+  -- `ρ log (c ρ) = log c • ρ + ρ log ρ`, since `x log (c x) = x log c + x log x` for all real `x`.
+  have hlog : ρ * cfc Real.log (c • ρ) = Real.log c • ρ + ρ * cfc Real.log ρ := by
+    rw [← cfc_comp_smul c Real.log ρ ((ρ.finite_real_spectrum.image _).continuousOn _)
+      hρ.isSelfAdjoint, hρ.mul_cfc, hρ.mul_cfc,
+      ← cfc_const_mul_id (R := ℝ) (Real.log c) ρ hρ.isSelfAdjoint,
+      ← cfc_add (hf := ρ.finite_real_spectrum.continuousOn _)
+        (hg := ρ.finite_real_spectrum.continuousOn _)]
+    refine cfc_congr fun x _ ↦ ?_
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · rw [smul_eq_mul, Real.log_mul hc.ne' hx]
+      ring
+  have h : c • ρ * (cfc Real.log (c • ρ) - (Real.log c • 1 + cfc Real.log σ)) =
+      c • (ρ * (cfc Real.log ρ - cfc Real.log σ)) := by
+    rw [smul_mul_assoc, mul_sub, hlog]
+    congr 1
+    simp only [mul_add, mul_sub, mul_smul_comm, mul_one]
+    abel
+  rw [h, trace_smul, RCLike.smul_re]
 
 /-- **Klein's inequality for the relative entropy.** For positive semidefinite `ρ` and `σ`,
 `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`. -/
@@ -359,9 +406,6 @@ theorem PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft
     obtain ⟨σB, hσB, hlogB, rB, htrB, hrB0, hrB⟩ :=
       hρ.partialTraceLeft.exists_posDef_regularization ht
     have hσ := hσA.kronecker hσB
-    have hker : LinearMap.ker (σA ⊗ₖ σB).mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
-      rw [LinearMap.ker_eq_bot.mpr (by exact hσ.mulVec_injective)]
-      exact bot_le
     -- The partial traces split `Tr (ρ log (σ_A ⊗ₖ σ_B))` into the two reduced terms.
     have hlog : RCLike.re (ρ * cfc Real.log (σA ⊗ₖ σB)).trace = -SA - SB := by
       rw [hσA.cfc_log_kronecker hσB, mul_add, trace_add, map_add,
@@ -371,8 +415,8 @@ theorem PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft
     have htrace : RCLike.re (ρ.trace - (σA ⊗ₖ σB).trace) = 1 - rA * rB := by
       simp [trace_kronecker, htrA, htrB, htr]
     have hklein := hρ.re_trace_sub_trace_le_relativeEntropy hσ.posSemidef
-    rw [hρ.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub hker, EReal.coe_le_coe_iff, hlog,
-      htrace] at hklein
+    rw [hρ.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hσ.ker_mulVecLin_le ρ),
+      EReal.coe_le_coe_iff, hlog, htrace] at hklein
     simp only [trace_partialTraceRight, trace_partialTraceLeft, htr, RCLike.one_re] at hrA hrB
     have hprod : rA * rB ≤ (1 + t * a) * (1 + t * b) :=
       mul_le_mul (by linarith) (by linarith) hrB0 (by positivity)
@@ -390,8 +434,8 @@ theorem IsHermitian.relativeEntropy_one_kronecker_partialTraceLeft
     {ρ : Matrix (m × n) (m × n) 𝕜} (hρ : ρ.IsHermitian) (hτ : ρ.partialTraceLeft.PosDef) :
     relativeEntropy ρ ((1 : Matrix m m 𝕜) ⊗ₖ ρ.partialTraceLeft) =
       ((-ρ.vonNeumannEntropy + ρ.partialTraceLeft.vonNeumannEntropy : ℝ) : EReal) := by
-  rw [hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub (by
-      rw [LinearMap.ker_eq_bot.mpr (PosDef.one.kronecker hτ).mulVec_injective]; exact bot_le),
+  rw [hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub
+      ((PosDef.one.kronecker hτ).ker_mulVecLin_le ρ),
     cfc_one_kronecker, ← trace_partialTraceLeft, partialTraceLeft_mul_one_kronecker,
     hτ.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log]
   ring_nf

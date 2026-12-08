@@ -77,6 +77,8 @@ All declarations are in the namespace `TauCeti.DynkinType`.
   for a root `γ ≠ ±αᵢ`, is read off in `G_sc(t)`.
 * `steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup`: Steinberg's
   conjugation relation for `W_{αᵢ}(s)` at the roots `γ ≠ ±αᵢ`.
+* `exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup`: conjugation by
+  `W_{αᵢ}(s)` carries the generators at every root `γ` to those at `sᵢγ`.
 
 ## References
 
@@ -495,5 +497,25 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup (i : Fin t.r
     (Subgroup.subset_closure ⟨s, rfl⟩) h₁ h₂ (Or.inr rfl) u _ ?_
   rw [ChevalleyDatum.steinbergLift_steinbergWeylElement]
   exact (t.scChevalleyDatum ht).weylElement_simpleIndex_conj_rootSubgroupPoints γ A i s u
+
+/-- Conjugation by `W_{αᵢ}(s)`, for a unit `s`, carries the generators at every root `γ` to those
+at `sᵢγ`: `W_{αᵢ}(s) X_γ(u) W_{αᵢ}(s)⁻¹ = X_{sᵢγ}(v)` for some `v`. At `γ ≠ ±αᵢ` this is
+Steinberg's conjugation relation, at `γ = ±αᵢ` the rank-one relations. -/
+theorem exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup (i : Fin t.rank)
+    (γ : Fin t.numRoots) (s : Aˣ) (u : A) :
+    ∃ v, t.steinbergWeylElement ht A (t.simpleIndex ht i) s *
+        t.steinbergRootSubgroup ht A γ (ofAdd u) *
+        (t.steinbergWeylElement ht A (t.simpleIndex ht i) s)⁻¹ =
+      t.steinbergRootSubgroup ht A
+        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) (ofAdd v) := by
+  by_cases h₁ : γ = t.simpleIndex ht i
+  · subst h₁
+    exact ⟨_, steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A _ s u⟩
+  by_cases h₂ : γ = (t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i)
+      (t.simpleIndex ht i)
+  · subst h₂
+    rw [RootPairing.reflectionPerm_self]
+    exact ⟨_, steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self t ht A _ s u⟩
+  exact ⟨_, steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i h₁ h₂ s u⟩
 
 end TauCeti.DynkinType

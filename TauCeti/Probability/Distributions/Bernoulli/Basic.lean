@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Basic
@@ -32,6 +33,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   corresponding random-variable statements;
 * `hasLaw_natCast_bernoulliMeasure` and `hasLaw_cast_eval_bernoulliMeasure` relate native
   Bernoulli variables to their real casts;
+* `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
+  probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true` and
   `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals and the
   independence of the coordinate indicators under a product of Boolean Bernoulli laws;
@@ -148,6 +151,13 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
     (measurePreserving_eval (fun a ↦ bernoulliMeasure true false (q a)) a).map_eq,
     ← measureReal_def]
   simp
+
+/-- The Boolean Bernoulli law that is `true` with probability `sigmoid x` gives `b` the mass
+`sigmoid (±x)`, with sign `+` when `b` is true. -/
+theorem measureReal_bernoulliMeasure_sigmoid_singleton (x : ℝ) (b : Bool) :
+    (bernoulliMeasure true false (unitInterval.sigmoid x)).real {b} =
+      Real.sigmoid (if b then x else -x) := by
+  cases b <;> simp [unitInterval.sigmoid, Real.sigmoid_neg]
 
 /-- Under independent Boolean Bernoulli trials, the real indicators of the events that the
 individual coordinates are `true` are independent. -/

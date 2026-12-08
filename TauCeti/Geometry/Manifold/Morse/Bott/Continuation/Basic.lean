@@ -56,6 +56,10 @@ Componentwise it is the identity
 (`TauCeti.BottChainData.Continuation.boundary_comp_correspondence_add`), whose signs reduce to
 two parity identities (`TauCeti.negOnePow_bottContinuationSourceFaceExponent` and
 `TauCeti.negOnePow_bottContinuationTargetFaceExponent`).
+Conversely, a family of maps satisfying this component identity is the family of correspondences
+of unique continuation pushforwards (`TauCeti.BottChainData.Continuation.ofCorrespondence`), so a
+continuation is determined by its correspondences
+(`TauCeti.BottChainData.Continuation.ext_correspondence`).
 If the pushforwards shift the chain degree by `λ_C - λ'_D'`, the continuation map preserves the
 total degree, and it is a morphism of Bott chain complexes
 (`TauCeti.BottChainData.Continuation.chainMap`).
@@ -89,6 +93,8 @@ map is the identity (`TauCeti.BottChainData.Continuation.map_refl`): the signs a
   satisfying the face relation.
 * `TauCeti.BottChainData.Continuation.correspondence`, `TauCeti.BottChainData.Continuation.map`:
   the signed continuation correspondences and the continuation map.
+* `TauCeti.BottChainData.Continuation.ofCorrespondence`: the continuation with given
+  correspondences.
 * `TauCeti.BottChainData.Continuation.chainMap`: the morphism of Bott chain complexes.
 * `TauCeti.BottChainData.Continuation.refl`: the identity continuation.
 * `TauCeti.BottChainData.Continuation.cylinder`: the Bott data of the cobordism function.
@@ -412,22 +418,36 @@ def map : (∀ C, M C) →ₗ[R] (∀ D, M' D) :=
 theorem map_apply (x : ∀ C, M C) (D : ι') : Q.map x D = ∑ C, Q.correspondence C D (x C) := by
   simp [map, LinearMap.sum_apply]
 
-/-- **The component identity of the continuation chain map**: for every component `C` of `B` and
-`D` of `B'`,
-`(-1)^λ'_D ∂' Ψ_CD + ∑_E F'_ED Ψ_CE = (-1)^λ_C Ψ_CD ∂ + ∑_E Ψ_ED F_CE`. -/
-theorem boundary_comp_correspondence_add (C : ι) (D : ι') :
-    (B'.rank D : ℤ).negOnePow • (B'.boundary D ∘ₗ Q.correspondence C D) +
-        ∑ E, B'.correspondence E D ∘ₗ Q.correspondence C E =
-      (B.rank C : ℤ).negOnePow • (Q.correspondence C D ∘ₗ B.boundary C) +
-        ∑ E, Q.correspondence E D ∘ₗ B.correspondence C E := by
+variable (B B') in
+/-- **The defect of the component identity**: for any family of maps `P_CD` from `C` to `D`, with
+signed correspondences `X_CD = (-1)^ψ_CD P_CD`, the failure of the component identity of the
+continuation chain map for `X` is `(-1)^λ'_D (-1)^ψ_CD` times the failure of the face relation of
+continuation pushforwards for `P`. -/
+private theorem componentIdentity_sub_eq (P : ∀ C D, M C →ₗ[R] M' D) (C : ι) (D : ι') :
+    ((B'.rank D : ℤ).negOnePow • (B'.boundary D ∘ₗ
+          ((bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow • P C D)) +
+        ∑ E, B'.correspondence E D ∘ₗ
+          ((bottContinuationExponent B.rank B'.rank B.dim C E).negOnePow • P C E)) -
+      ((B.rank C : ℤ).negOnePow •
+          (((bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow • P C D) ∘ₗ
+            B.boundary C) +
+        ∑ E, ((bottContinuationExponent B.rank B'.rank B.dim E D).negOnePow • P E D) ∘ₗ
+          B.correspondence C E) =
+      (B'.rank D : ℤ).negOnePow • (bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow •
+        (B'.boundary D ∘ₗ P C D -
+          (((B.rank C : ℤ) - B'.rank D).negOnePow • (P C D ∘ₗ B.boundary C) +
+            ∑ E, (bottContinuationSourceFaceExponent B.rank B'.rank B.dim C E D).negOnePow •
+              (P E D ∘ₗ B.pushforward C E) +
+            ∑ E, (bottContinuationTargetFaceExponent B.rank B'.rank B.dim B'.dim C E D).negOnePow •
+              (B'.pushforward E D ∘ₗ P C E))) := by
   have hF : ∀ C E, B.correspondence C E =
       (bottCorrespondenceExponent B.rank B.dim C E).negOnePow • B.pushforward C E :=
     fun C E ↦ LinearMap.ext (B.correspondence_apply C E)
   have hF' : ∀ E D, B'.correspondence E D =
       (bottCorrespondenceExponent B'.rank B'.dim E D).negOnePow • B'.pushforward E D :=
     fun E D ↦ LinearMap.ext (B'.correspondence_apply E D)
-  simp only [correspondence, hF, hF', LinearMap.comp_smul, LinearMap.smul_comp,
-    Q.boundary_comp_pushforward, smul_add, Finset.smul_sum, smul_smul]
+  simp only [hF, hF', LinearMap.comp_smul, LinearMap.smul_comp, smul_add, smul_sub,
+    Finset.smul_sum, smul_smul]
   -- the input-boundary face carries the sign `(-1)^λ_C`
   have hX : (B'.rank D : ℤ).negOnePow *
       ((bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow *
@@ -435,14 +455,14 @@ theorem boundary_comp_correspondence_add (C : ι) (D : ι') :
         (B.rank C : ℤ).negOnePow *
           (bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow := by
     rw [mul_left_comm, ← Int.negOnePow_add, add_sub_cancel, mul_comm]
-  -- the broken faces at the start are the composites `Ψ_ED F_CE`
+  -- the broken faces at the start are the composites `X_ED F_CE`
   have hY : ∀ E, (B'.rank D : ℤ).negOnePow *
       ((bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow *
         (bottContinuationSourceFaceExponent B.rank B'.rank B.dim C E D).negOnePow) =
       (bottCorrespondenceExponent B.rank B.dim C E).negOnePow *
         (bottContinuationExponent B.rank B'.rank B.dim E D).negOnePow := fun E ↦ by
     rw [← mul_assoc, negOnePow_bottContinuationSourceFaceExponent, mul_comm]
-  -- the broken faces at the end cancel the composites `F'_ED Ψ_CE`
+  -- the broken faces at the end cancel the composites `F'_ED X_CE`
   have hZ : ∀ E, (B'.rank D : ℤ).negOnePow *
       ((bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow *
         (bottContinuationTargetFaceExponent B.rank B'.rank B.dim B'.dim C E D).negOnePow) =
@@ -451,6 +471,17 @@ theorem boundary_comp_correspondence_add (C : ι) (D : ι') :
     rw [← mul_assoc, negOnePow_bottContinuationTargetFaceExponent, mul_comm]
   simp only [hX, hY, hZ, Units.neg_smul, Finset.sum_neg_distrib]
   abel
+
+/-- **The component identity of the continuation chain map**: for every component `C` of `B` and
+`D` of `B'`,
+`(-1)^λ'_D ∂' Ψ_CD + ∑_E F'_ED Ψ_CE = (-1)^λ_C Ψ_CD ∂ + ∑_E Ψ_ED F_CE`. -/
+theorem boundary_comp_correspondence_add (C : ι) (D : ι') :
+    (B'.rank D : ℤ).negOnePow • (B'.boundary D ∘ₗ Q.correspondence C D) +
+        ∑ E, B'.correspondence E D ∘ₗ Q.correspondence C E =
+      (B.rank C : ℤ).negOnePow • (Q.correspondence C D ∘ₗ B.boundary C) +
+        ∑ E, Q.correspondence E D ∘ₗ B.correspondence C E := by
+  have h := componentIdentity_sub_eq B B' Q.pushforward C D
+  rwa [Q.boundary_comp_pushforward, sub_self, smul_zero, smul_zero, sub_eq_zero] at h
 
 /-- The component identity of the continuation chain map, applied to a chain `x` on `C`. -/
 theorem boundary_comp_correspondence_add_apply (C : ι) (D : ι') (x : M C) :
@@ -478,6 +509,60 @@ theorem differential_map (x : ∀ C, M C) : B'.differential (Q.map x) = Q.map (B
 /-- The continuation map is a chain map, as an equality of linear maps. -/
 theorem differential_comp_map : B'.differential ∘ₗ Q.map = Q.map ∘ₗ B.differential :=
   LinearMap.ext Q.differential_map
+
+/-! ### Continuations from their correspondences -/
+
+/-- **The continuation with given correspondences**: a family of maps `X_CD` from `C` to `D`
+satisfying the component identity of a continuation chain map,
+`(-1)^λ'_D ∂' X_CD + ∑_E F'_ED X_CE = (-1)^λ_C X_CD ∂ + ∑_E X_ED F_CE`, is the family of signed
+correspondences of the continuation pushforwards `(-1)^ψ_CD X_CD`
+(`TauCeti.BottChainData.Continuation.correspondence_ofCorrespondence`). This is the converse of
+`TauCeti.BottChainData.Continuation.boundary_comp_correspondence_add`. -/
+def ofCorrespondence (X : ∀ C D, M C →ₗ[R] M' D)
+    (hX : ∀ C D, (B'.rank D : ℤ).negOnePow • (B'.boundary D ∘ₗ X C D) +
+        ∑ E, B'.correspondence E D ∘ₗ X C E =
+      (B.rank C : ℤ).negOnePow • (X C D ∘ₗ B.boundary C) + ∑ E, X E D ∘ₗ B.correspondence C E) :
+    Continuation B B' where
+  pushforward C D := (bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow • X C D
+  boundary_comp_pushforward C D := by
+    have h := componentIdentity_sub_eq B B'
+      (fun C D ↦ (bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow • X C D) C D
+    simp only [smul_smul, Int.units_mul_self, one_smul] at h
+    rwa [hX C D, sub_self, eq_comm, smul_eq_zero_iff_eq, sub_eq_zero] at h
+
+theorem ofCorrespondence_pushforward (X : ∀ C D, M C →ₗ[R] M' D)
+    (hX : ∀ C D, (B'.rank D : ℤ).negOnePow • (B'.boundary D ∘ₗ X C D) +
+        ∑ E, B'.correspondence E D ∘ₗ X C E =
+      (B.rank C : ℤ).negOnePow • (X C D ∘ₗ B.boundary C) + ∑ E, X E D ∘ₗ B.correspondence C E)
+    (C : ι) (D : ι') :
+    (ofCorrespondence X hX).pushforward C D =
+      (bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow • X C D :=
+  (rfl)
+
+/-- The signed correspondences of `TauCeti.BottChainData.Continuation.ofCorrespondence X hX` are
+the maps `X`. -/
+@[simp]
+theorem correspondence_ofCorrespondence (X : ∀ C D, M C →ₗ[R] M' D)
+    (hX : ∀ C D, (B'.rank D : ℤ).negOnePow • (B'.boundary D ∘ₗ X C D) +
+        ∑ E, B'.correspondence E D ∘ₗ X C E =
+      (B.rank C : ℤ).negOnePow • (X C D ∘ₗ B.boundary C) + ∑ E, X E D ∘ₗ B.correspondence C E)
+    (C : ι) (D : ι') :
+    (ofCorrespondence X hX).correspondence C D = X C D := by
+  rw [correspondence, ofCorrespondence_pushforward, smul_smul, Int.units_mul_self, one_smul]
+
+/-- **Continuations are determined by their correspondences.** -/
+theorem ext_correspondence {Q₁ Q₂ : Continuation B B'}
+    (h : ∀ C D, Q₁.correspondence C D = Q₂.correspondence C D) : Q₁ = Q₂ := by
+  ext1
+  funext C D
+  have h' := congrArg ((bottContinuationExponent B.rank B'.rank B.dim C D).negOnePow • ·) (h C D)
+  simpa only [correspondence, smul_smul, Int.units_mul_self, one_smul] using h'
+
+/-- Every continuation is the continuation with its own correspondences. -/
+@[simp]
+theorem ofCorrespondence_correspondence :
+    ofCorrespondence Q.correspondence Q.boundary_comp_correspondence_add = Q :=
+  ext_correspondence fun C D ↦ correspondence_ofCorrespondence _ _ C D
 
 /-! ### The identity continuation -/
 
@@ -546,14 +631,26 @@ theorem refl_pushforward_self (C : ι) :
 theorem refl_pushforward_of_ne {C D : ι} (h : C ≠ D) : (refl B).pushforward C D = 0 :=
   LinearMap.ext fun x ↦ by simp [Pi.single_eq_of_ne' h]
 
+/-- **The correspondences of the identity continuation** are the identity of `M C` from `C` to
+`C` and vanish between distinct components. -/
+@[simp]
+theorem correspondence_refl (C D : ι) :
+    (refl B).correspondence C D = LinearMap.proj D ∘ₗ LinearMap.single R M C := by
+  ext x : 1
+  rw [correspondence_apply, refl_pushforward_apply, smul_smul]
+  by_cases h : C = D
+  · subst h
+    rw [negOnePow_bottContinuationExponent_self, one_smul]
+    simp
+  · simp [Pi.single_eq_of_ne' h]
+
 /-- **The identity continuation induces the identity**: its continuation map is the identity of
 the chains of `B`. -/
 @[simp]
 theorem map_refl : (refl B).map = LinearMap.id := by
   refine LinearMap.ext fun x ↦ funext fun D ↦ ?_
-  rw [map_apply, Finset.sum_eq_single D
-    (fun C _ hC ↦ by simp [correspondence_apply, Pi.single_eq_of_ne' hC]) (by simp)]
-  simp [correspondence_apply, smul_smul, negOnePow_bottContinuationExponent_self]
+  rw [map_apply, Finset.sum_eq_single D (fun C _ hC ↦ by simp [Pi.single_eq_of_ne' hC]) (by simp)]
+  simp
 
 end Refl
 
@@ -775,26 +872,24 @@ variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
 /-- **The continuation chain map**: the continuation map, restricted to the total-degree pieces,
 is a morphism from the Bott chain complex of `B` to that of `B'`. -/
 noncomputable def chainMap :
-    B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' where
-  f k := ModuleCat.ofHom (Q.map.restrict fun _ hx ↦ Q.map_mem_totalDegree hQ hx)
-  comm' := by
-    rintro _ k rfl
-    ext x : 2
-    refine Subtype.ext ?_
-    -- The terms `(B.chainComplex _ _).X k` are the total-degree pieces only after unfolding
-    -- `chainComplex`, so the `ModuleCat` composition lemmas do not rewrite the goal; on the
-    -- chains both sides are evaluated by `chainComplex_d_apply`, and they agree by
-    -- `differential_map`.
-    exact (B'.chainComplex_d_apply hboundary' hpushforward' k ⟨Q.map x.val, _⟩).trans
-      ((Q.differential_map x.val).trans
-        (congrArg Q.map (B.chainComplex_d_apply hboundary hpushforward k x).symm))
+    B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' :=
+  B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
+    (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) fun _ x _ ↦ Q.differential_map x
+
+/-- The continuation chain map is the chain map of Bott chain complexes induced by the
+continuation map. -/
+theorem chainMap_eq_chainComplexHom :
+    Q.chainMap hboundary hpushforward hboundary' hpushforward' hQ =
+      B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
+        (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) fun _ x _ ↦ Q.differential_map x :=
+  (rfl)
 
 /-- The continuation chain map is the continuation map on chains. -/
 @[simp]
 theorem chainMap_f_apply (k : ℤ) (x : B.totalDegree S k) :
     (((Q.chainMap hboundary hpushforward hboundary' hpushforward' hQ).f k).hom x :
         B'.totalDegree S' k).val = Q.map x.val :=
-  (rfl)
+  chainComplexHom_f_apply ..
 
 end BottChainData.Continuation
 

@@ -51,6 +51,9 @@ that every compact set has a compact neighbourhood.
 
 ## Main results
 
+* `TopCat.KPresheaf.quasiIso_desc_of_exists_isColimit`: if the map to `F(K)` from some colimit
+  over the compact neighbourhoods of `K` is a quasi-isomorphism, so is the map from any such
+  colimit.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.quasiIso_desc`: in a homotopy K-sheaf, the map to `F(K)`
   from any colimit over the compact neighbourhoods of `K` is a quasi-isomorphism.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.of_iso`: a K-presheaf isomorphic to a homotopy K-sheaf is a
@@ -162,14 +165,25 @@ structure IsHomotopyKSheaf : Prop where
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
       QuasiIso (hc.desc (F.coconeOfCompacts K))
 
+omit [T2Space X] in
+variable {F} in
+/-- If the map to `F(K)` from some colimit of the `F(K')` over the compact neighbourhoods `K'` of
+`K` is a quasi-isomorphism, then so is the map from any such colimit. -/
+theorem quasiIso_desc_of_exists_isColimit {K : Compacts X}
+    (hF : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+      QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
+    QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
+  obtain ⟨c', hc', _⟩ := hF
+  rw [← hc.coconePointUniqueUpToIso_hom_desc hc']
+  infer_instance
+
 /-- In a homotopy K-sheaf, the map to `F(K)` from any colimit of the `F(K')` over the compact
 neighbourhoods `K'` of `K` is a quasi-isomorphism. -/
 theorem IsHomotopyKSheaf.quasiIso_desc (hF : F.IsHomotopyKSheaf) (K : Compacts X)
     {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
-    QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
-  obtain ⟨c', hc', _⟩ := hF.exists_isColimit_quasiIso_desc K
-  rw [← hc.coconePointUniqueUpToIso_hom_desc hc']
-  infer_instance
+    QuasiIso (hc.desc (F.coconeOfCompacts K)) :=
+  quasiIso_desc_of_exists_isColimit (hF.exists_isColimit_quasiIso_desc K) hc
 
 /-- A K-presheaf isomorphic to a homotopy K-sheaf is a homotopy K-sheaf. -/
 theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)

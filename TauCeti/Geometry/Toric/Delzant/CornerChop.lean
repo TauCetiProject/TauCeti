@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Toric.Delzant.Simplex
 
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Geometry.Toric.Delzant.Edge
 import Mathlib.Order.Filter.Finite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Order.OrderClosed
@@ -90,6 +91,8 @@ point, is therefore Delzant (`TauCeti.Toric.isDelzant_simplex_cornerChop`), with
 * `TauCeti.Toric.some_mem_activeSet_cornerChop_iff`,
   `TauCeti.Toric.none_mem_activeSet_cornerChop_iff`: its old and new facets.
 * `TauCeti.Toric.notMem_facetPolyhedron_cornerChop`: the chopped corner is removed.
+* `TauCeti.Toric.IsSmoothVertex.card_eq_finrank`: as many facets meet at a smooth vertex as
+  the rank of the lattice.
 * `TauCeti.Toric.IsSmoothVertex.exists_coord`: coordinates relative to a smooth vertex.
 * `TauCeti.Toric.IsSmoothVertex.eventually_forall_mem_facetPolyhedron`: the small simplex at a
   smooth vertex lies in the polyhedron.
@@ -102,6 +105,10 @@ point, is therefore Delzant (`TauCeti.Toric.isDelzant_simplex_cornerChop`), with
   `TauCeti.Toric.IsSmoothVertex.ncard_extremePoints_facetPolyhedron_cornerChop`,
   `TauCeti.Toric.IsSmoothVertex.eventually_ncard_extremePoints_facetPolyhedron_cornerChop`: the
   vertices of a corner chop, and their number.
+* `TauCeti.Toric.IsSmoothVertex.exists_mem_extremePoints_cornerChop_activeSet_eq`,
+  `TauCeti.Toric.IsDelzant.exists_edgeEnd_mem_extremePoints_cornerChop`: a new vertex of a corner
+  chop on an edge from the corner, and an old vertex at the far end of such an edge, with the
+  facets through them.
 * `TauCeti.Toric.isDelzant_simplex_cornerChop`,
   `TauCeti.Toric.ncard_extremePoints_facetPolyhedron_simplex_cornerChop`: the moment polytope of
   `ℂPⁿ` blown up at a point is Delzant and has `2 n` vertices.
@@ -212,22 +219,10 @@ section Coordinates
 
 variable {v : StrongDual ℝ V} {w : ι → StrongDual ℝ V}
 
-/-- The facets in `s`, active at `v`, pass through `v`. -/
-private theorem apply_eq_of_coe_eq_activeSet
-    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : ∀ j ∈ s, v (i (u j)) = c j :=
-  fun j hj ↦ by rwa [← Finset.mem_coe, hs, mem_activeSet, facetPairing_apply] at hj
-
 /-- At a smooth vertex there are as many active facets as the rank of the lattice. -/
-private theorem card_eq_finrank_of_isSmoothVertex (hv : IsSmoothVertex i u c v)
+theorem IsSmoothVertex.card_eq_finrank (hv : IsSmoothVertex i u c v)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = Module.finrank ℤ N := by
   rw [← hv.ncard_activeSet, ← hs, ncard_coe_finset]
-
-/-- If all the coordinates `⟨x, u j⟩ - c j`, `j ∈ s`, but the `j₀`-th vanish, their sum is the
-`j₀`-th. -/
-private theorem sum_sub_eq_of_forall_ne {j₀ : ι} (hj₀ : j₀ ∈ s)
-    (h : ∀ j ∈ s, j ≠ j₀ → x (i (u j)) = c j) :
-    ∑ j ∈ s, (x (i (u j)) - c j) = x (i (u j₀)) - c j₀ :=
-  Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj ↦ by rw [h k hk hkj, sub_self]
 
 /-- Evaluating a combination of the functionals `w j` dual to the normals `u j`, `j ∈ s`, on a
 normal `u k` picks out the coefficient of `w k`. -/
@@ -373,7 +368,7 @@ theorem IsSmoothVertex.eventually_forall_lt_apply [Finite ι] (hi : IsIntegralLa
 section Vertices
 
 /-- Off the new facet, the constraints active on the chopped polytope are the old ones. -/
-private theorem activeSet_cornerChop_of_none_notMem
+theorem activeSet_cornerChop_of_none_notMem
     (hnone : none ∉
       activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x) :
     activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x =
@@ -382,6 +377,28 @@ private theorem activeSet_cornerChop_of_none_notMem
   cases o with
   | none => simpa using hnone
   | some j => simp
+
+/-- At a point on the new facet of a small corner chop, the old facets through it pass through the
+chopped vertex, and some facet through the chopped vertex misses it. -/
+theorem forall_mem_and_exists_notMem_of_none_mem_activeSet_cornerChop (hε0 : 0 < ε)
+    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
+      ∀ k ∉ s, c k < x (i (u k)))
+    (hx : x ∈ facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε))
+    (hnone : none ∈
+      activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x) :
+    (∀ j, some j ∈
+        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x → j ∈ s) ∧
+      ∃ j ∈ s, some j ∉
+        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x := by
+  have hxP := mem_facetPolyhedron.1 (facetPolyhedron_cornerChop_subset hx)
+  have hsum := none_mem_activeSet_cornerChop_iff.1 hnone
+  simp only [some_mem_activeSet_cornerChop_iff]
+  simp only [mem_activeSet, facetPairing_apply]
+  refine ⟨fun j hj ↦ by_contra fun hjs ↦ (hε x (fun k _ ↦ hxP k) hsum.le j hjs).ne' hj, ?_⟩
+  -- The coordinates relative to the chopped vertex sum to `ε > 0`, so one of them is nonzero.
+  by_contra! h
+  rw [Finset.sum_eq_zero fun j hj ↦ by rw [h j hj, sub_self]] at hsum
+  exact hε0.ne hsum
 
 variable [Finite ι] {v : StrongDual ℝ V} {w : ι → StrongDual ℝ V}
 
@@ -428,17 +445,14 @@ private theorem exists_activeSet_cornerChop_eq_image
       (fun j ↦ if j = j₀ then none else some j) '' s := by
   classical
   obtain ⟨hxP, hker⟩ := mem_extremePoints_facetPolyhedron_iff.1 hx'
-  have hxΔ := mem_facetPolyhedron.1 (facetPolyhedron_cornerChop_subset hxP)
-  -- Off `s`, the constraints are inactive near the corner.
-  have hslack {k} (hk : k ∉ s) : c k < x (i (u k)) := hε x (fun j _ ↦ hxΔ j) hnone.le k hk
-  -- Some coordinate is nonzero, since they sum to `ε > 0`.
-  obtain ⟨j₀, hj₀, hj₀ne⟩ : ∃ j₀ ∈ s, x (i (u j₀)) ≠ c j₀ := by
-    by_contra! h
-    rw [Finset.sum_eq_zero fun j hj ↦ by rw [h j hj, sub_self]] at hnone
-    exact hε0.ne hnone
+  -- Some coordinate `j₀` in `s` is nonzero, since they sum to `ε > 0`.
+  obtain ⟨hmem, j₀, hj₀, hj₀ne⟩ :=
+    forall_mem_and_exists_notMem_of_none_mem_activeSet_cornerChop hε0 hε hxP
+      (none_mem_activeSet_cornerChop_iff.2 hnone)
+  simp only [mem_activeSet, facetPairing_apply] at hmem hj₀ne
   -- The active old constraints lie in `s`, other than `j₀`.
   have hact {k} (hk : x (i (u k)) = c k) : k ∈ s ∧ k ≠ j₀ :=
-    ⟨by_contra fun hks ↦ (hslack hks).ne' hk, fun h ↦ hj₀ne (h ▸ hk)⟩
+    ⟨hmem k hk, fun h ↦ hj₀ne (h ▸ hk)⟩
   -- Two nonzero coordinates would give the nonzero functional `w j₀ - w j₁` vanishing on all
   -- active normals.
   have huniq {j₁} (hj₁ : j₁ ∈ s) (hne : j₁ ≠ j₀) : x (i (u j₁)) = c j₁ := by
@@ -597,7 +611,7 @@ theorem IsDelzant.isDelzant_cornerChop [Finite ι] (hi : IsIntegralLattice i)
   have hsv := hΔ.isSmoothVertex v hv
   obtain ⟨w, hw, -⟩ := hsv.exists_coord hi hs
   have hvs := apply_eq_of_coe_eq_activeSet hs
-  have hcard := card_eq_finrank_of_isSmoothVertex hsv hs
+  have hcard := hsv.card_eq_finrank hs
   have hsp : Submodule.span ℤ (u '' s) = ⊤ := by
     rw [hs]; exact (isSmoothVertex_iff_linearIndepOn.1 hsv).2
   refine ⟨hΔ.isBounded.subset facetPolyhedron_cornerChop_subset, fun x hx' ↦ ?_, fun o ↦ ?_⟩
@@ -628,7 +642,7 @@ theorem IsDelzant.eventually_isDelzant_cornerChop [Finite ι] (hi : IsIntegralLa
   classical
   have hsv := hΔ.isSmoothVertex v hv
   obtain ⟨w, -, hx⟩ := hsv.exists_coord hi hs
-  have hcard := card_eq_finrank_of_isSmoothVertex hsv hs
+  have hcard := hsv.card_eq_finrank hs
   have hcard2 : 2 ≤ s.card := hcard ▸ hi.finrank_eq ▸ hV
   -- Points lying on only one old facet, and their (positive) depths relative to the corner.
   choose y hyP hyj using hΔ.irredundant
@@ -677,7 +691,7 @@ theorem IsSmoothVertex.mem_extremePoints_facetPolyhedron_cornerChop_iff [Finite 
           exact ⟨j, hj, by simp [hne]⟩
         rwa [some_mem_activeSet_cornerChop_iff, mem_activeSet, facetPairing_apply] at hmem
       refine Or.inr ⟨j₀, hj₀, ?_, hzero⟩
-      rw [sum_sub_eq_of_forall_ne hj₀ hzero] at hnone
+      rw [sum_apply_sub_eq_single_of_mem hj₀ hzero] at hnone
       linarith
     · -- Off the new facet, the vertices are those of `Δ`, and the corner is cut off.
       refine Or.inl ⟨mem_extremePoints_of_none_notMem hx' (by simpa using hnone), ?_⟩
@@ -694,7 +708,7 @@ theorem IsSmoothVertex.mem_extremePoints_facetPolyhedron_cornerChop_iff [Finite 
         · subst h; rw [hxj₀]; linarith
         · rw [hxj j hj h]
       have hsum : ∑ j ∈ s, (x (i (u j)) - c j) = ε := by
-        rw [sum_sub_eq_of_forall_ne hj₀ hxj, hxj₀, add_sub_cancel_left]
+        rw [sum_apply_sub_eq_single_of_mem hj₀ hxj, hxj₀, add_sub_cancel_left]
       have hxP : x ∈ facetPolyhedron i u c := mem_facetPolyhedron.2 fun k ↦
         if hk : k ∈ s then hxs k hk else (hε x hxs hsum.le k hk).le
       refine mem_extremePoints_facetPolyhedron_iff.2
@@ -708,6 +722,80 @@ theorem IsSmoothVertex.mem_extremePoints_facetPolyhedron_cornerChop_iff [Finite 
         simp only [cornerChopNormal_none, map_sum] at h0
         rwa [Finset.sum_eq_single_of_mem j hj fun k hk hkj ↦ hrest k hk hkj] at h0
       · exact hrest j hj h
+
+/-- **A new vertex of a corner chop.** Let `v` be a smooth vertex of `Δ` in an integral lattice, at
+which the facets indexed by `s` meet, and chop the corner `v` off `Δ` at a depth `ε > 0` for which
+the constraints of `Δ` inactive at `v` stay inactive on the simplex `{y j ≥ 0, ∑ j, y j ≤ ε}`. For
+`j₀ ∈ s`, the point at depth `ε` on the edge from `v` along which `j₀` becomes inactive is a vertex
+of the chop, lying exactly on the new facet and on the facets of `s` other than `j₀`. -/
+theorem IsSmoothVertex.exists_mem_extremePoints_cornerChop_activeSet_eq [Finite ι]
+    [DecidableEq ι] (hi : IsIntegralLattice i) {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) (hε0 : 0 < ε)
+    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
+      ∀ k ∉ s, c k < x (i (u k))) {j₀ : ι} (hj₀ : j₀ ∈ s) :
+    ∃ x ∈ (facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε)).extremePoints ℝ,
+      activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x =
+        ↑(s.erase j₀).insertNone := by
+  obtain ⟨w, hw, -⟩ := hv.exists_coord hi hs
+  have hvs := apply_eq_of_coe_eq_activeSet hs
+  set x := v + ε • w j₀
+  have hx (j : ι) (hj : j ∈ s) : x (i (u j)) = c j + if j = j₀ then ε else 0 := by
+    simp [x, hvs j hj, hw j₀ hj₀ j hj, eq_comm]
+  have hsum : ∑ j ∈ s, (x (i (u j)) - c j) = ε := by
+    rw [Finset.sum_congr rfl fun j hj ↦ by rw [hx j hj, add_sub_cancel_left],
+      Finset.sum_ite_eq', ite_eq_left_iff.2 fun h ↦ (h hj₀).elim]
+  have hxs (j : ι) (hj : j ∈ s) : c j ≤ x (i (u j)) := by
+    rw [hx j hj]
+    split_ifs <;> linarith
+  have hoff := hε x hxs hsum.le
+  refine ⟨x, (hv.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0 hε).2
+    (Or.inr ⟨j₀, hj₀, by simp [hx j₀ hj₀], fun j hj hne ↦ by simp [hx j hj, hne]⟩), ?_⟩
+  ext (_ | l)
+  · simp [hsum]
+  · rw [some_mem_activeSet_cornerChop_iff, mem_activeSet_facetPairing]
+    by_cases hl : l ∈ s
+    · by_cases hlj : l = j₀
+      · subst hlj
+        simp [hx l hl, hε0.ne']
+      · simp [hx l hl, hlj, hl]
+    · simp [hl, (hoff l hl).ne']
+
+/-- **The far end of an edge from the corner is a vertex of the chop.** Let `v` be a vertex of a
+Delzant polytope `Δ` in an integral lattice, at which the facets indexed by `s` meet, and chop the
+corner `v` off `Δ` at a depth `ε > 0` for which the constraints of `Δ` inactive at `v` stay inactive
+on the simplex `{y j ≥ 0, ∑ j, y j ≤ ε}`. For `j₀ ∈ s`, the far end of the edge leaving `v` off the
+facet `j₀` is a vertex of `Δ` and of the chop. The facets of `Δ` through it are those through `v`
+with `j₀` exchanged for a facet `j'` off the corner, and the new facet does not pass through it. -/
+theorem IsDelzant.exists_edgeEnd_mem_extremePoints_cornerChop [Finite ι] [DecidableEq ι]
+    (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
+    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) (hε0 : 0 < ε)
+    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
+      ∀ k ∉ s, c k < x (i (u k))) {j₀ : ι} (hj₀ : j₀ ∈ s) :
+    ∃ y ∈ (facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε)).extremePoints ℝ,
+      ∃ j' ∉ s, y ∈ (facetPolyhedron i u c).extremePoints ℝ ∧
+        activeSet (facetPairing i u) c y = ↑(insert j' (s.erase j₀)) ∧
+        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) y =
+          ↑((insert j' (s.erase j₀)).map .some) := by
+  have hj₀v : j₀ ∈ activeSet (facetPairing i u) c v := hs ▸ Finset.mem_coe.2 hj₀
+  set y := hΔ.edgeEnd hi ⟨v, hv⟩ ⟨j₀, hj₀v⟩
+  obtain ⟨j', hj'v, hy⟩ := hΔ.exists_activeSet_edgeEnd_eq_insert hi (v := ⟨v, hv⟩) (j := ⟨j₀, hj₀v⟩)
+  have hj's : j' ∉ s := fun h ↦ hj'v (hs ▸ Finset.mem_coe.2 h)
+  have hyA : activeSet (facetPairing i u) c y = ↑(insert j' (s.erase j₀)) := by
+    rw [hy, Finset.coe_insert, Finset.coe_erase, hs]
+  have hyP := extremePoints_subset y.property
+  have hyv : (y : StrongDual ℝ V) ≠ v := fun h ↦ hΔ.edgeEnd_ne hi (Subtype.ext h)
+  refine ⟨y, (hΔ.isSmoothVertex v hv |>.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0
+    hε).2 (Or.inl ⟨y.property, hyv⟩), j', hj's, y.property, hyA, ?_⟩
+  ext (_ | l)
+  · -- The new facet would force the facet `j'` through `y` to be inactive there.
+    simp only [none_mem_activeSet_cornerChop_iff, Finset.coe_map, Function.Embedding.some_apply,
+      mem_image, Finset.mem_coe, reduceCtorEq, and_false, exists_false, iff_false]
+    intro hdepth
+    refine (hε y (fun j _ ↦ mem_facetPolyhedron.1 hyP j) hdepth.le j' hj's).ne' ?_
+    exact mem_activeSet_facetPairing.1 (hyA ▸ Finset.mem_coe.2 (Finset.mem_insert_self _ _))
+  · rw [some_mem_activeSet_cornerChop_iff, hyA]
+    simp
 
 /-- **A corner chop has `n - 1` more vertices**, in dimension `n`. Let `v` be a smooth vertex of
 the polytope `Δ` in an integral lattice, at which the facets indexed by `s` meet, and chop the
@@ -752,13 +840,13 @@ theorem IsSmoothVertex.ncard_extremePoints_facetPolyhedron_cornerChop [Finite ι
     refine Set.disjoint_left.2 fun x ⟨hxΔ, hxv⟩ hx' ↦ ?_
     obtain ⟨j₀, hj₀, hxj₀, hxj⟩ := (hedge x).2 hx'
     have hlt := lt_sum_sub_of_mem_extremePoints hw hε hx hxΔ hxv
-    rw [sum_sub_eq_of_forall_ne hj₀ hxj, hxj₀, add_sub_cancel_left] at hlt
+    rw [sum_apply_sub_eq_single_of_mem hj₀ hxj, hxj₀, add_sub_cancel_left] at hlt
     exact lt_irrefl ε hlt
   have hinj : InjOn (fun j ↦ v + ε • w j) s := fun j hj k hk h ↦ by
     have h' := congrArg (· (i (u j))) h
     by_contra hne
     simp [hw j hj j hj, hw k hk j hj, Ne.symm hne, hε0.ne'] at h'
-  have hcard := (card_eq_finrank_of_isSmoothVertex hv hs).trans hi.finrank_eq
+  have hcard := (hv.card_eq_finrank hs).trans hi.finrank_eq
   rw [hS, ncard_union_eq hdisj (hfin.subset sdiff_subset) (s.finite_toSet.image _),
     hinj.ncard_image, ncard_coe_finset, add_right_comm, ncard_sdiff_singleton_add_one hvΔ hfin,
     hcard]
@@ -783,19 +871,9 @@ section Simplex
 
 variable {n : ℕ} {a : ℝ}
 
-/-- The corner `0` of the standard simplex is where its coordinate facets meet. -/
-private theorem coe_map_some_eq_activeSet_simplex_zero (ha : a ≠ 0) :
-    ((Finset.univ.map .some : Finset (Option (Fin n))) : Set (Option (Fin n))) =
-      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
-        (simplexSupport a) 0 := by
-  ext o
-  cases o with
-  | none => exact iff_of_false (by simp) (none_notMem_activeSet_simplex_zero ha)
-  | some k => exact iff_of_true (by simp) (some_mem_activeSet_simplex_iff.2 (by simp))
-
 /-- Up to the depth `a`, the slanted facet of the simplex of size `a` stays inactive on the
 simplex `{0 ≤ x(eₖ), ∑ k, x(eₖ) ≤ ε}` at the corner `0`. -/
-private theorem lt_apply_simplex_of_sum_le {ε : ℝ} (hεa : ε < a) (x : StrongDual ℝ (Fin n → ℝ))
+theorem lt_apply_simplex_of_sum_le {ε : ℝ} (hεa : ε < a) (x : StrongDual ℝ (Fin n → ℝ))
     (hxs : ∀ j ∈ (Finset.univ.map .some : Finset (Option (Fin n))),
       simplexSupport a j ≤ x ((Int.castAddHom ℝ).compLeft (Fin n) (simplexNormal (Fin n) j)))
     (hxε : ∑ j ∈ (Finset.univ.map .some : Finset (Option (Fin n))),

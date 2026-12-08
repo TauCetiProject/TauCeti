@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.SimpleGraph.ComponentRoot
-
 public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Gauge
 
@@ -18,11 +16,9 @@ Choosing a reference edge at every vertex turns these ratios into local edge coo
 comparing the two ends of an edge gives a transition factor across it. Multiplying transition
 factors along the darts of a walk gives the transition factor of the walk.
 
-When the transition factor of a path depends only on its endpoints, multiplying transition factors
-along paths from a chosen root in every connected component gives a vertex potential, a unit at
-every vertex changing by the transition factor across every edge. The local ratios then integrate
-to a global scale on the unoriented edges, and rescaling one orientation of every edge by it
-trivializes the parameter.
+A vertex potential, a unit at every vertex changing by the transition factor across every edge,
+integrates the local ratios to a global scale on the unoriented edges, and rescaling one
+orientation of every edge by it trivializes the parameter.
 
 ## Main definitions
 
@@ -47,8 +43,6 @@ trivializes the parameter.
   parameter.
 * `TauCeti.SkewZigzagParameter.isGaugeEquivalent_one_of_potential`: a vertex potential for the
   transition factors trivializes the parameter.
-* `TauCeti.SkewZigzagParameter.isGaugeEquivalent_one_of_walkTransition_eq`: a parameter whose
-  transition factor along a path depends only on its endpoints is gauge trivial.
 
 ## References
 
@@ -246,42 +240,6 @@ theorem isGaugeEquivalent_one_of_potential (c : SkewZigzagParameter k G) (a : V 
     rw [edgeScale, edgeScale, ha h, transition, mul_assoc, div_mul_cancel]
   · dsimp only
     rw [ratio_eq_localCoordinate_div c h h', edgeScale, edgeScale, mul_div_mul_left_eq_div]
-
-/-! ### The potential along paths from a root -/
-
-/-- The potential obtained by multiplying transition factors along the chosen path from the root
-of the component of a vertex. -/
-private noncomputable def potential (c : SkewZigzagParameter k G) (v : V) : kˣ :=
-  walkTransition c (componentPath G v)
-
-/-- **A parameter whose transition factor along a path depends only on its endpoints is gauge
-equivalent to the constant parameter.** The transition factors along paths from a root in every
-connected component form a vertex potential, which trivializes the parameter. -/
-theorem isGaugeEquivalent_one_of_walkTransition_eq (c : SkewZigzagParameter k G)
-    (hc : ∀ ⦃u v : V⦄ (p q : G.Walk u v), p.IsPath → q.IsPath →
-      walkTransition c p = walkTransition c q) :
-    IsGaugeEquivalent (1 : SkewZigzagParameter k G) c := by
-  classical
-  have hpot {r w : V} (hr : componentRoot G w = r) (q : G.Walk r w) (hq : q.IsPath) :
-      potential c w = walkTransition c q := by
-    subst hr
-    exact hc _ _ (isPath_componentPath G w) hq
-  refine isGaugeEquivalent_one_of_potential c (potential c) fun v w h ↦ ?_
-  have hroot : componentRoot G w = componentRoot G v :=
-    (componentRoot_eq_componentRoot_iff G).2 h.reachable.symm
-  by_cases hw : w ∈ (componentPath G v).support
-  -- The path to `v` runs through `w`; the part after `w` has the transition factor of the edge.
-  · have hsplit := congrArg (walkTransition c) ((componentPath G v).take_spec hw)
-    rw [walkTransition_append,
-      ← hpot hroot _ ((isPath_componentPath G v).takeUntil hw),
-      hc _ h.symm.toWalk ((isPath_componentPath G v).dropUntil hw) h.symm.isPath_toWalk] at hsplit
-    have hedge : walkTransition c h.symm.toWalk = (transition c h)⁻¹ := by
-      rw [walkTransition_toWalk, transition_symm]
-    rw [hedge] at hsplit
-    exact (eq_mul_inv_iff_mul_eq.mp hsplit.symm).symm
-  -- Otherwise the path to `v` extended by the edge is a path to `w`.
-  · rw [hpot hroot _ ((isPath_componentPath G v).concat hw h),
-      walkTransition_concat, potential]
 
 end SkewZigzagParameter
 

@@ -14,6 +14,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
@@ -144,6 +145,23 @@ theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] 
     ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
   simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
   rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
+
+/-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
+each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
+theorem sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [CommSemiring R]
+    (r : ι → R) :
+    (∑ i, r i) * ∑ i, r i ^ 2 = ∑ i, r i ^ 3 + ∑ i, ∑ j ∈ Ioi i, (r i + r j) * r i * r j := by
+  have hsplit (i : ι) : ∑ j, r i * r j ^ 2 =
+      r i ^ 3 + ((∑ j ∈ Ioi i, r i * r j ^ 2) + ∑ j ∈ Iio i, r i * r j ^ 2) := by
+    rw [← add_sum_erase _ _ (mem_univ i), sum_erase_univ_eq_sum_Ioi_add_sum_Iio]
+    ring
+  rw [sum_mul_sum]
+  simp_rw [hsplit, sum_add_distrib]
+  rw [sum_sum_Iio_eq_sum_sum_Ioi fun i j ↦ r i * r j ^ 2, ← sum_add_distrib]
+  exact congrArg _ (sum_congr rfl fun i _ ↦ by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun j _ ↦ by ring)
 
 /-- Pairing a weight `w` against the antisymmetric difference `(∑_{j > i} g i j) - ∑_{j < i} g j i`
 folds onto strictly increasing index pairs as `∑_{i < j} (w i - w j) * g i j`. -/

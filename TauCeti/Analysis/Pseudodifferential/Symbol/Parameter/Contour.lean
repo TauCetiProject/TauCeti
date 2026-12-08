@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Map
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -70,6 +71,10 @@ at every order (`hasFTaylorSeriesUpToOn_integral_of_le_bound`).
   it is linear in `a`, so a parametrix may be integrated term by term.
 * `TauCeti.ParameterSymbol.contourIntegralₗ`: the contour integral as a `ℂ`-linear map, with
   `TauCeti.ParameterSymbol.contourIntegral_sum` for finite sums.
+* `TauCeti.ParameterSymbol.contourIntegral_ofSpatial_comp`: it commutes with composition on the
+  left by a smooth function of the position, such as a cutoff.
+* `TauCeti.ParameterSymbol.contourIntegral_map`: it commutes with the images under complex-linear
+  maps of the coefficient spaces (`TauCeti.ParameterSymbol.map`), such as taking scalar entries.
 * `TauCeti.ParameterSymbol.exists_integrable_norm_mul_one_add_sqrt_rpow_le`: the bound by an
   integrable function of the weight `‖g t‖ (1 + ‖γ t‖ ^ (1 / 2)) ^ μ` along the path, which also
   controls the quantized integrands
@@ -634,6 +639,42 @@ theorem contourIntegral_sum {ι : Type*} (s : Finset ι) (b : ι → ParameterSy
     (∑ i ∈ s, b i).contourIntegral hγ hγΛ hg hγc hgσ hσ hm =
       ∑ i ∈ s, (b i).contourIntegral hγ hγΛ hg hγc hgσ hσ hm :=
   map_sum (contourIntegralₗ hγ hγΛ hg hγc hgσ hσ hm) b s
+
+omit hm in
+/-- The contour integral commutes with composition on the left by a smooth function `f` of the
+position: `∫ g(t) f(x) a(x, ξ, γ(t)) dt = f(x) ∫ g(t) a(x, ξ, γ(t)) dt`. In particular it
+commutes with multiplication by a cutoff in the position. -/
+@[simp]
+theorem contourIntegral_ofSpatial_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    [CompleteSpace U] [CompleteSpace W]
+    (f : CoordinateSpace n → W →L[ℂ] U) (hf : ContDiff ℝ ∞ f) (hm' : 0 + m + 2 * σ + 2 < 0) :
+    ((ofSpatial f hf).comp a).contourIntegral hγ hγΛ hg hγc hgσ hσ hm' =
+      Symbol.inclusion (le_of_eq (by ring))
+        ((Symbol.ofSpatial f hf).comp
+          (a.contourIntegral hγ hγΛ hg hγc hgσ hσ (by simpa only [zero_add] using hm'))) :=
+  Symbol.ext <| funext fun p ↦ by
+    obtain ⟨x, ξ⟩ := p
+    simp only [coefficient_contourIntegral, coefficient_comp,
+      coefficient_ofSpatial f hf x ξ (hγΛ _), Symbol.coefficient_inclusion,
+      Symbol.coefficient_comp, Symbol.coefficient_ofSpatial]
+    -- Composition with `f x` is a continuous linear map, so it commutes with the integral.
+    simpa using (ContinuousLinearMap.compL ℂ V W U (f x)).integral_comp_comm
+      (a.integrable_smul_coefficient hγ hγΛ hg hγc hgσ hσ
+        (by simpa only [zero_add] using hm') (x, ξ))
+
+/-- The contour integral commutes with the image under a complex-linear map `Φ` of the coefficient
+spaces (`TauCeti.ParameterSymbol.map`): `∫ g(t) Φ(a(x, ξ, γ(t))) dt = Φ (∫ g(t) a(x, ξ, γ(t)) dt)`.
+For instance the scalar entries of a contour integral are the contour integrals of the entries. -/
+@[simp]
+theorem contourIntegral_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W] [CompleteSpace W']
+    (Φ : (V →L[ℂ] W) →L[ℂ] (V' →L[ℂ] W')) :
+    (a.map (Φ.restrictScalars ℝ)).contourIntegral hγ hγΛ hg hγc hgσ hσ hm =
+      (a.contourIntegral hγ hγΛ hg hγc hgσ hσ hm).map (Φ.restrictScalars ℝ) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp only [coefficient_contourIntegral, coefficient_map, Symbol.coefficient_map,
+      ContinuousLinearMap.coe_restrictScalars', ← map_smul]
+    exact Φ.integral_comp_comm (a.integrable_smul_coefficient hγ hγΛ hg hγc hgσ hσ hm p)
 
 end Contour
 

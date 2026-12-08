@@ -57,6 +57,12 @@ spelled throughout as `(inversions P b w).ncard`.
 * `TauCeti.longestElement_smul_dominantChamber` and
   `TauCeti.longestElement_smul_openDominantChamber`: `w₀` carries the dominant chamber, and its
   interior, onto its negative, the antidominant chamber.
+* `TauCeti.toLinearMap_smul_longestElement_le_iff`: if `μ - ν` is a combination of the simple
+  coroots with strictly positive coefficients and `λ` is dominant, then `⟨w₀ λ, ν⟩ ≤ ⟨w₀ λ, μ⟩`
+  exactly when every simple coroot kills `λ`. This is the root-datum step of the Hodge–Newton
+  positivity argument of Gleason, Lim and Xu; there `ν` is a Newton point, `μ` a Galois average of
+  a Hodge cocharacter, and the conclusion is the root-datum input to showing that the derived
+  group acts trivially on a vector of highest weight `λ`.
 
 ## Implementation notes
 
@@ -67,8 +73,11 @@ theorem behind the definition takes finiteness of the Weyl group explicitly.
 
 ## References
 
-The argument is the one in J. E. Humphreys, *Introduction to Lie Algebras and Representation
-Theory*, GTM 9, Ch. III, §10.3.
+* J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, Ch. III,
+  §10.3, for the construction of the longest element.
+* I. Gleason, D. G. Lim and Y. Xu, *The connected components of affine Deligne–Lusztig
+  varieties*, arXiv:2208.07195v3, end of the proof of Theorem 5.8(2), for
+  `TauCeti.toLinearMap_smul_longestElement_le_iff`.
 -/
 
 public section
@@ -408,6 +417,28 @@ theorem longestElement_smul_openDominantChamber :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa [smul_smul_longestElement] using neg_smul_mem_openDominantChamber_longestElement h
   · simpa [smul_neg] using neg_smul_mem_openDominantChamber_longestElement h
+
+variable {P b} in
+/-- **Strict Hodge–Newton positivity kills the simple coroot values of a dominant weight.** Let
+`λ` be dominant and let `μ - ν` be a combination of the simple coroots with strictly positive
+coefficients. Then `⟨w₀ λ, ν⟩ ≤ ⟨w₀ λ, μ⟩` exactly when every simple coroot kills `λ`; such a `λ`
+is then fixed by the Weyl group (`TauCeti.smul_eq_self_of_forall_coroot'_eq_zero`).
+
+The strict positivity cannot be weakened to `cᵢ ≥ 0`: for `GL₂` with `ν = μ = (1, 0)` and
+`λ = (1, 0)` both pairings are `0` while `⟨λ, α^∨⟩ = 1`. -/
+theorem toLinearMap_smul_longestElement_le_iff {lam : M} (hlam : lam ∈ dominantChamber P b)
+    {μ ν : N} {c : ι → R} (hc : ∀ i ∈ b.support, 0 < c i)
+    (hμν : μ - ν = ∑ i ∈ b.support, c i • P.coroot i) :
+    P.toLinearMap (longestElement P b • lam) ν ≤ P.toLinearMap (longestElement P b • lam) μ ↔
+      ∀ i ∈ b.support, P.coroot' i lam = 0 := by
+  rw [← sub_nonneg, ← map_sub, hμν,
+    toLinearMap_sum_smul_coroot_nonneg_iff (neg_smul_mem_dominantChamber_longestElement hlam) hc]
+  refine ⟨fun h i hi ↦ ?_, fun h ↦ ?_⟩
+  · have hfix := smul_eq_self_of_forall_coroot'_eq_zero b h (longestElement P b)
+    rw [smul_smul_longestElement] at hfix
+    rw [hfix]
+    exact h i hi
+  · rwa [smul_eq_self_of_forall_coroot'_eq_zero b h]
 
 end Chamber
 

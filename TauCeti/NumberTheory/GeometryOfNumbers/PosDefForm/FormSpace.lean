@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The Euclidean space of a form and its integral lattice
@@ -125,6 +125,11 @@ theorem inner_stdBasis (i j : Fin n) : ⟪stdBasis A i, stdBasis A j⟫_ℝ = A.
 theorem gram_stdBasis : Matrix.gram ℝ (stdBasis A) = A.val := by
   ext i j
   simp [Matrix.gram_apply, inner_stdBasis]
+
+/-- `FormSpace A` has dimension `n`. -/
+@[simp]
+theorem finrank_formSpace : finrank ℝ (FormSpace A) = n := by
+  rw [finrank_eq_card_basis (stdBasis A), Fintype.card_fin]
 
 /-- The integral lattice `ℤⁿ` in `FormSpace A`: the `ℤ`-span of the standard basis. -/
 noncomputable def stdLattice : Submodule ℤ (FormSpace A) :=

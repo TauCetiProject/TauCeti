@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Singular.CrossProduct
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
 public import TauCeti.AlgebraicTopology.Singular.EilenbergZilber
@@ -40,6 +41,12 @@ along the two projections satisfies `⟨pr₁^* a ⌣ pr₂^* b, x × y⟩ = ⟨
 homology cross product `x × y ∈ Hₙ(X × Y; k)` is read with coefficients `k` instead of `k ⊗ k`
 (`TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross`). This detects nonzero cup
 products on products of spaces over any commutative ring, without a Künneth isomorphism.
+
+A class pulled back along the second projection `pr₂ : X × Y → Y` evaluates to zero on every cross
+product `a × b` whose first factor `a` has positive degree
+(`TopCat.singularKronecker_singularCohomologyMap_snd_singularHomologyCrossBilinear_eq_zero`):
+`⟨pr₂^* ψ, a × b⟩ = ⟨ψ, pr₂_*(a × b)⟩`, and `pr₂_*(a × b) = 0`. For instance, on `S¹ × Y`, every
+class pulled back from `Y` vanishes on the summand `[S¹] × H₁(Y)` of `H₂(S¹ × Y)`.
 
 ## References
 
@@ -431,6 +438,22 @@ theorem singularKronecker_singularCup_fst_snd_singularHomologyCross {p q n : ℕ
   refine hxy.trans ?_
   simp [ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
     singularKronecker_def]
+
+/-- **Classes pulled back from the second factor vanish on cross products with a positive-degree
+first factor.** For `ψ ∈ Hⁿ(B; M)`, a class `a ∈ Hₚ(A; k)` with `p ≠ 0` and any `b ∈ H_q(B; k)`,
+`⟨pr₂^* ψ, a × b⟩ = 0` for the projection `pr₂ : A × B → B`, since `pr₂_*(a × b) = 0`. -/
+theorem singularKronecker_singularCohomologyMap_snd_singularHomologyCrossBilinear_eq_zero
+    {A B : Type w} [TopologicalSpace A] [TopologicalSpace B] {M : ModuleCat.{w} k} {p q n : ℕ}
+    (h : p + q = n) (hp : p ≠ 0) (ψ : (of B).singularCohomology (𝟙_ (ModuleCat.{w} k)) k M n)
+    (a : ((TauCeti.singularChains k).obj (of A)).homology p)
+    (b : ((TauCeti.singularChains k).obj (of B)).homology q) :
+    ((of (A × B)).singularKronecker (C := ModuleCat.{w} k) (R := 𝟙_ (ModuleCat.{w} k)) k n
+        (TopCat.singularCohomologyMap (ofHom (ContinuousMap.snd : C(A × B, B))) n ψ)).hom
+      (singularHomologyCrossBilinear k (of A) (of B) p q n h a b) = 0 := by
+  have h0 := singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero k h hp a b
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h0
+  rw [singularKronecker_naturality, ModuleCat.hom_comp]
+  exact (congrArg (ModuleCat.Hom.hom ((of B).singularKronecker k n ψ)) h0).trans (map_zero _)
 
 end CupProduct
 

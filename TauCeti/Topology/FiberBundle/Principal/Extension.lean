@@ -570,9 +570,8 @@ variable [IsTopologicalGroup G] {Q : B → Type*} [TopologicalSpace (TotalSpace 
 
 /-- **A continuous equivariant map of principal bundles is an equivalence**: a fibrewise map
 `φ : ∀ b, P b → Q b` between principal `G`-bundles over the same base, equivariant for the right
-action of `G` and continuous on total spaces, is an equivalence of principal bundles. Its inverse
-is continuous because, near each point, it is `q ↦ σ • division (φ σ) q` for a continuous local
-section `σ` of `P`. -/
+action of `G` and continuous on total spaces, is an equivalence of principal bundles whose
+forward map on each fibre is `φ b`. -/
 noncomputable def _root_.TauCeti.PrincipalBundle.Equiv.ofEquivariant :
     PrincipalBundle.Equiv G P Q :=
   idPrincipalEquiv.symm.trans

@@ -61,6 +61,9 @@ the branch node of the diagram is `α₄`, and `α₂` is the short arm.
   lattices, with Gram matrices `CartanMatrix.E 6`, `CartanMatrix.E 7`, `CartanMatrix.E 8`.
 * `TauCeti.IntegralLattice.form_typeE₆SimpleRoot_typeE₆SimpleRoot` and its analogues: the
   simple-root Gram matrix is the Cartan matrix.
+* `TauCeti.IntegralLattice.typeE₈CoordinateEquiv`: integer simple-root coordinates
+  `ℤ⁸ ≃ₗ[ℤ] E₈`, in which the integral form is the Cartan form
+  (`TauCeti.IntegralLattice.integralForm_typeE₈CoordinateEquiv`).
 * `TauCeti.IntegralLattice.isEven_typeE₆RootLattice` and its analogues: the lattices are even.
 * `TauCeti.IntegralLattice.isPosDef_typeE₆RootLattice` and its analogues: they are positive
   definite.
@@ -771,6 +774,29 @@ theorem mem_typeE₈RootLattice_carrier_iff (x : Fin 8 → ℚ) :
     x ∈ typeE₈RootLattice.carrier ↔ ∀ i, ∃ z : ℤ, (z : ℚ) = x i := by
   rw [typeE₈RootLattice]
   exact mem_ofGramMatrix_basisFun_carrier_iff _ _ x
+
+/-- **Simple-root coordinates on `E₈`**: the identification of `ℤ⁸` with the type `E₈` root
+lattice sending `v` to `∑ i, v i • αᵢ`. -/
+noncomputable def typeE₈CoordinateEquiv : (Fin 8 → ℤ) ≃ₗ[ℤ] typeE₈RootLattice :=
+  ofGramMatrixBasisFunEquiv (CartanMatrix.E 8) (CartanMatrix.E_isSymm 8) ≪≫ₗ
+    LinearEquiv.ofEq _ _ (by rw [typeE₈RootLattice_carrier, ofGramMatrix_carrier])
+
+/-- An integer coordinate vector, viewed in the type `E₈` root lattice, is its rational cast. -/
+@[simp]
+theorem coe_typeE₈CoordinateEquiv_apply (v : Fin 8 → ℤ) :
+    (typeE₈CoordinateEquiv v : Fin 8 → ℚ) = fun j ↦ (v j : ℚ) := by
+  simp [typeE₈CoordinateEquiv]
+
+open _root_.Matrix in
+/-- The integral form of the type `E₈` root lattice in simple-root coordinates is the Cartan
+form. -/
+@[simp]
+theorem integralForm_typeE₈CoordinateEquiv (u w : Fin 8 → ℤ) :
+    typeE₈RootLattice.integralForm (typeE₈CoordinateEquiv u) (typeE₈CoordinateEquiv w) =
+      (u ᵥ* CartanMatrix.E 8) ⬝ᵥ w := by
+  apply Int.cast_injective (α := ℚ)
+  rw [integralForm_cast, coe_typeE₈CoordinateEquiv_apply, coe_typeE₈CoordinateEquiv_apply]
+  exact form_typeE₈RootLattice_intCast u w
 
 /-- **The type `E₈` root lattice is positive definite**, its Gram matrix being the positive
 definite Cartan matrix of the type. -/

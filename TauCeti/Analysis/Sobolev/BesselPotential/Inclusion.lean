@@ -86,7 +86,9 @@ common compact support, are statements about this map.
   of its inclusion, and `BesselPotentialSpace.coeFn_toLp_inclusion_add`,
   `BesselPotentialSpace.coeFn_toLp_inclusion_smul`: that function is additive and homogeneous
   almost everywhere; `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq`,
-  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq` and
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq`,
+  `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq_map_add`,
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq_map_sub` and
   `BesselPotentialSpace.coeFn_inclusionLp_smul_ae_eq` compute the `Lᵖ` function of a sum,
   difference or multiple from those of its terms.
 * `BesselPotentialSpace.toTemperedDistribution_toLp_inclusion`: for `s ≥ 0`, the inclusion into
@@ -262,6 +264,15 @@ theorem ext_of_ae_eq_inclusionLp (hs : 0 ≤ s) {u v : H^{s, p}(E, G)}
     (huv : inclusionLp hs u =ᵐ[volume] inclusionLp hs v) : u = v :=
   inclusionLp_injective hs (Lp.ext huv)
 
+/-- Elements of Bessel-potential spaces of nonnegative orders, of possibly different orders and
+exponents, have the same tempered distribution exactly when their `Lᵖ` functions agree almost
+everywhere. -/
+theorem toDistr_eq_toDistr_iff_inclusionLp_ae_eq {t : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hs : 0 ≤ s)
+    (ht : 0 ≤ t) {u : H^{s, p}(E, G)} {v : H^{t, q}(E, G)} :
+    u.toDistr = v.toDistr ↔ inclusionLp hs u =ᵐ[volume] inclusionLp ht v := by
+  rw [← toTemperedDistribution_inclusionLp hs, ← toTemperedDistribution_inclusionLp ht]
+  exact Lp.toTemperedDistribution_eq_toTemperedDistribution_iff
+
 /-- The `Lᵖ` part of the inclusion of `u` in `H^{0,p}` is the inclusion of `u` into `Lᵖ`. -/
 @[simp]
 theorem toLp_inclusion (hs : 0 ≤ s) (u : H^{s, p}(E, G)) :
@@ -335,6 +346,34 @@ theorem coeFn_inclusionLp_sub_ae_eq (hs : 0 ≤ s) {u v : H^{s, p}(E, G)} {F F' 
     ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ F z - F' z := by
   rw [map_sub]
   exact (Lp.coeFn_sub _ _).trans (hu.sub hv)
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u + v` agrees `volume`-almost everywhere with
+`A · ((f + g) ·)`. -/
+theorem coeFn_inclusionLp_add_ae_eq_map_add {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u + v)) =ᵐ[volume] fun z ↦ A z ((f + g) z) := by
+  filter_upwards [coeFn_inclusionLp_add_ae_eq hs hu hv, (Lp.coeFn_add f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.add_apply, map_add]
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u - v` agrees `volume`-almost everywhere with
+`A · ((f - g) ·)`. -/
+theorem coeFn_inclusionLp_sub_ae_eq_map_sub {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ A z ((f - g) z) := by
+  filter_upwards [coeFn_inclusionLp_sub_ae_eq hs hu hv, (Lp.coeFn_sub f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.sub_apply, map_sub]
 
 /-- If the `Lᵖ` function of `u` is almost everywhere `F`, then that of `-u` is almost everywhere
 `-F`. -/
@@ -577,7 +616,7 @@ theorem norm_le_of_toDistr_eq_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTe
     congr 3
     ring
   have hs : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hfourier : smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ))
       (𝓕 v.toDistr) = hmem.toLp := by
     rw [huv, fourierMultiplierCLM_apply, fourier_fourierInv_eq,
