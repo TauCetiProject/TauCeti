@@ -21,8 +21,8 @@ an `E`-linear equivalence `periodInvariantsCancelBaseChange` between the period 
 between a lattice `T` and its rationalization `F ⊗[R] T`.
 
 Combined with `EndomorphismComparison` and Fontaine's dimension criterion
-(`periodComparison_bijective_iff`), this gives the `B`-spanning and `finrank` criteria for
-`B₀`-admissibility of `V` (and of a lattice `T` with `(ρT.baseChange F).Equiv ρV`) under two-way
+(`periodComparison_bijective_iff`), this yields the lattice-form `B`-spanning and `finrank`
+criteria for `B₀`-admissibility of `V` given `(ρT.baseChange F).Equiv ρV`, under two-way
 `G`-equivariant maps or a range-factoring endomorphism (`B_cris ↪ B_max` and Frobenius).
 
 ## Provenance
@@ -107,7 +107,7 @@ theorem coe_periodInvariantsCancelBaseChange_symm (ρ : Representation R G T)
       (AlgebraTensorModule.cancelBaseChange R F B B T).symm y.val := by rfl
 
 /-- Scalar-tower cancellation intertwines the comparison maps of `ρ.baseChange F` and `ρ`. -/
-theorem periodComparison_cancelBaseChange_apply (ρ : Representation R G T)
+theorem cancelBaseChange_periodComparison_apply (ρ : Representation R G T)
     (z : B ⊗[E] (ρ.baseChange F).periodInvariants B E) :
     AlgebraTensorModule.cancelBaseChange R F B B T ((ρ.baseChange F).periodComparison B E z) =
       ρ.periodComparison B E (AlgebraTensorModule.congr (LinearEquiv.refl B B)
@@ -116,32 +116,28 @@ theorem periodComparison_cancelBaseChange_apply (ρ : Representation R G T)
   | tmul b x => simp
   | add z₁ z₂ hz₁ hz₂ => simp [map_add, hz₁, hz₂]
 
+/-- Function-level factorization of `periodComparison` on `F ⊗[R] T` through
+`AlgebraTensorModule.cancelBaseChange` and `periodInvariantsCancelBaseChange`. -/
+theorem cancelBaseChange_comp_periodComparison (ρ : Representation R G T) :
+    ⇑(AlgebraTensorModule.cancelBaseChange R F B B T) ∘
+        ⇑((ρ.baseChange F).periodComparison B E) =
+      ⇑(ρ.periodComparison B E) ∘ ⇑(AlgebraTensorModule.congr (LinearEquiv.refl B B)
+        (periodInvariantsCancelBaseChange F B E ρ)) :=
+  funext (cancelBaseChange_periodComparison_apply F B E ρ)
+
 /-- Injectivity of `periodComparison` is invariant under scalar-tower cancellation `R → F → B`. -/
 theorem periodComparison_injective_baseChange_iff (ρ : Representation R G T) :
     Function.Injective ((ρ.baseChange F).periodComparison B E) ↔
       Function.Injective (ρ.periodComparison B E) := by
-  have hcomp : ⇑(AlgebraTensorModule.cancelBaseChange R F B B T) ∘
-        ⇑((ρ.baseChange F).periodComparison B E) =
-      ⇑(ρ.periodComparison B E) ∘ ⇑(AlgebraTensorModule.congr (LinearEquiv.refl B B)
-        (periodInvariantsCancelBaseChange F B E ρ)) :=
-    funext (periodComparison_cancelBaseChange_apply F B E ρ)
-  rw [← (AlgebraTensorModule.cancelBaseChange R F B B T).injective.of_comp_iff, hcomp,
-    Function.Injective.of_comp_iff' _ (AlgebraTensorModule.congr (LinearEquiv.refl B B)
-      (periodInvariantsCancelBaseChange F B E ρ)).bijective]
+  rw [← EquivLike.comp_injective _ (AlgebraTensorModule.cancelBaseChange R F B B T),
+    cancelBaseChange_comp_periodComparison F B E ρ, EquivLike.injective_comp]
 
 /-- Surjectivity of `periodComparison` is invariant under scalar-tower cancellation `R → F → B`. -/
 theorem periodComparison_surjective_baseChange_iff (ρ : Representation R G T) :
     Function.Surjective ((ρ.baseChange F).periodComparison B E) ↔
       Function.Surjective (ρ.periodComparison B E) := by
-  have hcomp : ⇑(AlgebraTensorModule.cancelBaseChange R F B B T) ∘
-        ⇑((ρ.baseChange F).periodComparison B E) =
-      ⇑(ρ.periodComparison B E) ∘ ⇑(AlgebraTensorModule.congr (LinearEquiv.refl B B)
-        (periodInvariantsCancelBaseChange F B E ρ)) :=
-    funext (periodComparison_cancelBaseChange_apply F B E ρ)
-  rw [← Function.Surjective.of_comp_iff'
-      (AlgebraTensorModule.cancelBaseChange R F B B T).bijective, hcomp,
-    (AlgebraTensorModule.congr (LinearEquiv.refl B B)
-      (periodInvariantsCancelBaseChange F B E ρ)).surjective.of_comp_iff]
+  rw [← EquivLike.comp_surjective _ (AlgebraTensorModule.cancelBaseChange R F B B T),
+    cancelBaseChange_comp_periodComparison F B E ρ, EquivLike.surjective_comp]
 
 /-- Bijectivity of `periodComparison` is invariant under scalar-tower cancellation `R → F → B`. -/
 theorem periodComparison_bijective_baseChange_iff (ρ : Representation R G T) :
@@ -161,99 +157,64 @@ end CancelBaseChange
 
 section SpanCriterion
 
-variable {F G B₀ B V : Type*} [Field F] [CommRing B₀] [Algebra F B₀] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V] {E₀ : Type*} (E : Type*) [Field E₀] [Algebra E₀ B₀]
-  [SMulCommClass F E₀ B₀] [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
+variable {R F G B₀ B T V : Type*} [CommSemiring R] [Field F] [Algebra R F]
+  [CommRing B₀] [Algebra F B₀] [CommRing B] [Algebra R B] [Algebra F B] [IsScalarTower R F B]
+  [AddCommMonoid T] [Module R T] [AddCommGroup V] [Module F V]
+  {E₀ : Type*} (E : Type*) [Field E₀] [Algebra E₀ B₀] [SMulCommClass F E₀ B₀]
+  [CommSemiring E] [Algebra E B] [SMulCommClass R E B] [SMulCommClass F E B]
 
-section TwoWay
+section Monoid
 
 variable [Monoid G] [MulSemiringAction G B₀] [SMulCommClass G F B₀] [SMulCommClass G E₀ B₀]
-  [MulSemiringAction G B] [SMulCommClass G F B] [SMulCommClass G E B]
-  (ι : B₀ →ₐ[F] B) (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-  (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀)
-  (ψ : B →ₐ[F] B₀) (hψ : ∀ (g : G) (b : B), g • ψ b = ψ (g • b))
-include hι h₀ hψ
-
-/-- For regular `B₀` linked to `B` by two-way `G`-equivariant maps, `ρ.periodComparison B₀ E₀` is
-bijective iff `ρ.periodInvariants B E` spans `B ⊗[F] V` over `B`. -/
-theorem periodComparison_bijective_iff_span_eq_top_of_algHom (ρ : Representation F G V) :
-    Function.Bijective (ρ.periodComparison B₀ E₀) ↔
-      Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) = ⊤ :=
-  (periodComparison_bijective_iff_surjective_of_algHom ρ ι hι E h₀ ψ hψ).trans
-    (ρ.periodComparison_surjective_iff_span_eq_top B E)
+  [MulSemiringAction G B] [SMulCommClass G R B] [SMulCommClass G F B] [SMulCommClass G E B]
 
 /-- Lattice spanning criterion under two-way `G`-equivariant maps: if `(ρT.baseChange F).Equiv ρV`,
 then `ρV.periodComparison B₀ E₀` is bijective iff `ρT.periodInvariants B E` spans `B ⊗[R] T`. -/
 theorem periodComparison_bijective_iff_span_eq_top_of_equiv_baseChange_of_algHom
-    {R T : Type*} [CommSemiring R] [Algebra R F] [Algebra R B] [IsScalarTower R F B]
-    [SMulCommClass G R B] [SMulCommClass R E B] [AddCommMonoid T] [Module R T]
+    (ι : B₀ →ₐ[F] B) (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
+    (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀)
+    (ψ : B →ₐ[F] B₀) (hψ : ∀ (g : G) (b : B), g • ψ b = ψ (g • b))
     {ρT : Representation R G T} {ρV : Representation F G V} (e : (ρT.baseChange F).Equiv ρV) :
     Function.Bijective (ρV.periodComparison B₀ E₀) ↔
       Submodule.span B (ρT.periodInvariants B E : Set (B ⊗[R] T)) = ⊤ := by
   rw [← periodComparison_bijective_iff_of_equiv B₀ E₀ e,
-    periodComparison_bijective_iff_span_eq_top_of_algHom E ι hι h₀ ψ hψ,
+    periodComparison_bijective_iff_surjective_of_algHom (ρT.baseChange F) ι hι E h₀ ψ hψ,
+    periodComparison_surjective_iff_span_eq_top,
     span_periodInvariants_baseChange_eq_top_iff F B E ρT]
-
-end TwoWay
-
-section RangeSubset
-
-variable [Monoid G] [MulSemiringAction G B₀] [SMulCommClass G F B₀] [SMulCommClass G E₀ B₀]
-  [MulSemiringAction G B] [SMulCommClass G F B] [SMulCommClass G E B]
-  (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
-  (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-  (φ : B →ₐ[F] B) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
-  (hrange : Set.range φ ⊆ Set.range ι) (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀)
-include hι_inj hι hφ hrange h₀
-
-/-- For regular `B₀` with injective `G`-equivariant `ι : B₀ →ₐ[F] B` and `G`-equivariant
-`φ : B →ₐ[F] B` satisfying `Set.range φ ⊆ Set.range ι` (such as `B_cris ↪ B_max` and Frobenius),
-`ρ.periodComparison B₀ E₀` is bijective iff `ρ.periodInvariants B E` spans `B ⊗[F] V` over `B`. -/
-theorem periodComparison_bijective_iff_span_eq_top_of_range_subset (ρ : Representation F G V) :
-    Function.Bijective (ρ.periodComparison B₀ E₀) ↔
-      Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) = ⊤ :=
-  (periodComparison_bijective_iff_surjective_of_range_subset ι hι_inj hι φ hφ hrange ρ E₀ E
-      h₀).trans (ρ.periodComparison_surjective_iff_span_eq_top B E)
 
 /-- Lattice spanning criterion under a range-factoring endomorphism `φ : B →ₐ[F] B`: if
 `(ρT.baseChange F).Equiv ρV`, then `ρV.periodComparison B₀ E₀` is bijective iff
 `ρT.periodInvariants B E` spans `B ⊗[R] T` over `B`. -/
 theorem periodComparison_bijective_iff_span_eq_top_of_equiv_baseChange_of_range_subset
-    {R T : Type*} [CommSemiring R] [Algebra R F] [Algebra R B] [IsScalarTower R F B]
-    [SMulCommClass G R B] [SMulCommClass R E B] [AddCommMonoid T] [Module R T]
+    (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
+    (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
+    (φ : B →ₐ[F] B) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
+    (hrange : Set.range φ ⊆ Set.range ι) (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀)
     {ρT : Representation R G T} {ρV : Representation F G V} (e : (ρT.baseChange F).Equiv ρV) :
     Function.Bijective (ρV.periodComparison B₀ E₀) ↔
       Submodule.span B (ρT.periodInvariants B E : Set (B ⊗[R] T)) = ⊤ := by
   rw [← periodComparison_bijective_iff_of_equiv B₀ E₀ e,
-    periodComparison_bijective_iff_span_eq_top_of_range_subset E ι hι_inj hι φ hφ hrange h₀,
+    periodComparison_bijective_iff_surjective_of_range_subset ι hι_inj hι φ hφ hrange
+      (ρT.baseChange F) E₀ E h₀,
+    periodComparison_surjective_iff_span_eq_top,
     span_periodInvariants_baseChange_eq_top_iff F B E ρT]
 
-end RangeSubset
+end Monoid
 
 section Finrank
 
 variable [Group G] [MulSemiringAction G B₀] [SMulCommClass G F B₀] [SMulCommClass G E₀ B₀]
-  [MulSemiringAction G B] [SMulCommClass G F B] [SMulCommClass G E B] [FiniteDimensional F V]
-  (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
-  (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-  (φ : B →ₐ[F] B) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
-  (hrange : Set.range φ ⊆ Set.range ι) (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀)
-include hι_inj hι hφ hrange h₀
-
-/-- Finite-dimensional spanning criterion under a range-factoring endomorphism `φ : B →ₐ[F] B`:
-`dim_{E₀} D_{B₀}(V) = dim_F V` iff `ρ.periodInvariants B E` spans `B ⊗[F] V` over `B`. -/
-theorem finrank_periodInvariants_eq_iff_span_eq_top_of_range_subset (ρ : Representation F G V) :
-    finrank E₀ (ρ.periodInvariants B₀ E₀) = finrank F V ↔
-      Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) = ⊤ :=
-  (ρ.periodComparison_bijective_iff h₀).symm.trans
-    (periodComparison_bijective_iff_span_eq_top_of_range_subset E ι hι_inj hι φ hφ hrange h₀ ρ)
+  [MulSemiringAction G B] [SMulCommClass G R B] [SMulCommClass G F B] [SMulCommClass G E B]
+  [FiniteDimensional F V]
 
 /-- Finite-dimensional lattice spanning criterion under a range-factoring endomorphism
 `φ : B →ₐ[F] B`: if `(ρT.baseChange F).Equiv ρV`, then `dim_{E₀} D_{B₀}(V) = dim_F V` iff
 `ρT.periodInvariants B E` spans `B ⊗[R] T` over `B`. -/
 theorem finrank_periodInvariants_eq_iff_span_eq_top_of_equiv_baseChange_of_range_subset
-    {R T : Type*} [CommSemiring R] [Algebra R F] [Algebra R B] [IsScalarTower R F B]
-    [SMulCommClass G R B] [SMulCommClass R E B] [AddCommMonoid T] [Module R T]
+    (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
+    (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
+    (φ : B →ₐ[F] B) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
+    (hrange : Set.range φ ⊆ Set.range ι) (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀)
     {ρT : Representation R G T} {ρV : Representation F G V} (e : (ρT.baseChange F).Equiv ρV) :
     finrank E₀ (ρV.periodInvariants B₀ E₀) = finrank F V ↔
       Submodule.span B (ρT.periodInvariants B E : Set (B ⊗[R] T)) = ⊤ :=
