@@ -265,8 +265,11 @@ and three. -/
 theorem stabilizerQuotientEquiv_mk (g : superdiagonalSubgroup (R := R) (n := n + 1) 2) :
     stabilizerQuotientEquiv R n (g : superdiagonalSubgroup (R := R) (n := n + 1) 2 ⧸
         (superdiagonalSubgroup (R := R) (n := n + 1) 4).subgroupOf
-          (superdiagonalSubgroup (R := R) (n := n + 1) 2)) = stabilizerHom R n g :=
-  (rfl)
+          (superdiagonalSubgroup (R := R) (n := n + 1) 2)) = stabilizerHom R n g := by
+  rw [stabilizerQuotientEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
+  -- Mathlib has no `_mk` lemma for `quotientKerEquivOfSurjective`; its forward map is
+  -- `QuotientGroup.kerLift`, which sends the class of `g` to `stabilizerHom g` by definition.
+  exact QuotientGroup.kerLift_mk (stabilizerHom R n) g
 
 /-- The inverse of `stabilizerQuotientEquiv` sends a family of coordinates to the class of its
 lift. -/
@@ -565,7 +568,11 @@ noncomputable def stabilizerRep :
       (stabilizerLift R b)
     simp only [map_mul, MulAut.mul_apply, toAdd_stabilizerHom_conjNormal, adjacentHom_sparseLift,
       stabilizerHom_stabilizerLift, toAdd_mul, toAdd_ofAdd] at key
-    simpa using key.symm
+    rw [mul_apply_eq_comp]
+    -- The underlying function of each linear map above is `stabilizerAct _` by construction.
+    change stabilizerAct (a * a').toAdd b = stabilizerAct a.toAdd (stabilizerAct a'.toAdd b)
+    rw [toAdd_mul]
+    exact key.symm
 
 /-- The linear map `stabilizerRep R n a` is `stabilizerAct a.toAdd`. -/
 private theorem stabilizerRep_apply_eq_stabilizerAct (a : Multiplicative (Fin n → R))
