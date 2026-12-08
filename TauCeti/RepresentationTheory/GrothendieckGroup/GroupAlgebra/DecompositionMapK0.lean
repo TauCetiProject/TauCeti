@@ -10,8 +10,8 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
 public import TauCeti.RepresentationTheory.Lattice
 
+import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RepresentationTheory.BaseChange
 
 /-!
@@ -65,23 +65,6 @@ section DecompositionMap
 variable {R K k G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Field K] [Algebra R K] [IsFractionRing R K]
   [Field k] [Algebra R k] [Group G] [Finite G]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
-  [Group G] [Finite G] in
-private lemma lTensor_injective_of_projective_quotient {L₁ L₂ L₃ : Type u}
-    [AddCommGroup L₁] [Module R L₁] [AddCommGroup L₂] [Module R L₂]
-    [AddCommGroup L₃] [Module R L₃] [Module.Projective R L₃]
-    {f : L₁ →ₗ[R] L₂} {g : L₂ →ₗ[R] L₃}
-    (hf : Injective f) (hfg : Exact f g) (hg : Surjective g) :
-    Injective (f.lTensor k) := by
-  obtain ⟨σ, hσ⟩ := Module.projective_lifting_property g LinearMap.id hg
-  have hσ' : ∃ l, g ∘ₗ l = LinearMap.id := ⟨σ, hσ⟩
-  have hsplit : ∃ l, l ∘ₗ f = LinearMap.id :=
-    ((hfg.split_tfae hf hg).out 1 2).mp hσ'
-  obtain ⟨τ, hτ⟩ := hsplit
-  have hlt : τ.lTensor k ∘ₗ f.lTensor k = LinearMap.id := by
-    rw [← LinearMap.lTensor_comp, hτ, LinearMap.lTensor_id]
-  exact HasLeftInverse.injective ⟨τ.lTensor k, fun z ↦ LinearMap.congr_fun hlt z⟩
 
 section ChosenLattice
 
@@ -303,7 +286,7 @@ private lemma fdRepReductionObj_shortExact_of_latticeMaps
   let ψk := IntertwiningMap.equivLinearMapAsModule _ _ (ψ.baseChange k)
   have hφk_inj : Injective φk := by
     rw [IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
-    exact lTensor_injective_of_projective_quotient hφ_inj hφψ_ex hψ_surj
+    exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ_surj φ.toLinearMap hφ_inj hφψ_ex k
   have hψk_surj : Surjective ψk := by
     rw [IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
     exact LinearMap.lTensor_surjective k hψ_surj
