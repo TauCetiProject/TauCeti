@@ -22,6 +22,10 @@ Stein–Shakarchi, *Complex Analysis*, Chapter 9, §1, pp. 262–265).
 
 ## Main results
 
+* `PeriodPair.basis_repr_ofReal_mul_add_ofReal_mul`: the coordinates of `s ω₁ + t ω₂` in the
+  basis `(ω₁, ω₂)` are `s` and `t`.
+* `PeriodPair.eq_basis_repr_mul_add`: conversely, every `z` is `s ω₁ + t ω₂` for its
+  coordinates `s` and `t`.
 * `PeriodPair.mem_periodParallelogram_iff_exists`: the points of the parallelogram are the
   `a + s ω₁ + t ω₂` with `s, t ∈ [0, 1)`.
 * `PeriodPair.existsUnique_add_mem_periodParallelogram`: every point has exactly one lattice
@@ -63,22 +67,30 @@ theorem mem_periodParallelogram_iff_sub_mem_fundamentalDomain {a z : ℂ} :
     z ∈ L.periodParallelogram a ↔ z - a ∈ ZSpan.fundamentalDomain L.basis :=
   (ZSpan.mem_fundamentalDomain L.basis).symm
 
+/-- The coordinates of `s ω₁ + t ω₂` in the basis `(ω₁, ω₂)` are `s` and `t`. -/
+theorem basis_repr_ofReal_mul_add_ofReal_mul (s t : ℝ) :
+    L.basis.repr ((s : ℂ) * L.ω₁ + t * L.ω₂) = Finsupp.single 0 s + Finsupp.single 1 t := by
+  rw [← L.basis_zero, ← L.basis_one, ← Complex.real_smul, ← Complex.real_smul, map_add,
+    map_smul, map_smul, L.basis.repr_self, L.basis.repr_self, Finsupp.smul_single_one,
+    Finsupp.smul_single_one]
+
+/-- Every complex number is `s ω₁ + t ω₂` for its coordinates `s`, `t` in the basis
+`(ω₁, ω₂)`. -/
+theorem eq_basis_repr_mul_add (z : ℂ) :
+    z = (L.basis.repr z 0 : ℂ) * L.ω₁ + (L.basis.repr z 1 : ℂ) * L.ω₂ := by
+  have h := L.basis.sum_repr z
+  rw [Fin.sum_univ_two, L.basis_zero, L.basis_one, Complex.real_smul, Complex.real_smul] at h
+  exact h.symm
+
 /-- The points of the period parallelogram with corner `a` are the `a + s ω₁ + t ω₂` with
 `0 ≤ s < 1` and `0 ≤ t < 1`. -/
 theorem mem_periodParallelogram_iff_exists {a z : ℂ} :
     z ∈ L.periodParallelogram a ↔
       ∃ s ∈ Ico (0 : ℝ) 1, ∃ t ∈ Ico (0 : ℝ) 1, z = a + s * L.ω₁ + t * L.ω₂ := by
-  have hrepr (s t : ℝ) : L.basis.repr ((s : ℂ) * L.ω₁ + t * L.ω₂) =
-      Finsupp.single 0 s + Finsupp.single 1 t := by
-    rw [← L.basis_zero, ← L.basis_one, ← Complex.real_smul, ← Complex.real_smul, map_add,
-      map_smul, map_smul, L.basis.repr_self, L.basis.repr_self, Finsupp.smul_single_one,
-      Finsupp.smul_single_one]
   refine ⟨fun h => ⟨_, h 0, _, h 1, ?_⟩, ?_⟩
-  · have := L.basis.sum_repr (z - a)
-    rw [Fin.sum_univ_two, L.basis_zero, L.basis_one, Complex.real_smul, Complex.real_smul] at this
-    linear_combination -this
+  · linear_combination eq_basis_repr_mul_add (z - a)
   · rintro ⟨s, hs, t, ht, rfl⟩ i
-    rw [add_assoc, add_sub_cancel_left, hrepr]
+    rw [add_assoc, add_sub_cancel_left, basis_repr_ofReal_mul_add_ofReal_mul]
     fin_cases i <;> simpa
 
 /-- Moving a point and the corner by the same vector preserves membership. -/
