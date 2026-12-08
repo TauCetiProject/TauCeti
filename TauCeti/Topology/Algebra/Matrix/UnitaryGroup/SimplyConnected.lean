@@ -22,8 +22,8 @@ The proof is the classical induction on the size along the sphere bundles
 evaluation map is locally trivial with fibre `SU(n)`
 (`TauCeti.exists_trivialization_specialUnitarySphereMap`), and its base, the unit sphere
 `S^(2n+1)` of `ℂ^(1 + n)`, sits in a real vector space of dimension `2n + 2 > 2`, so it is simply
-connected (`TauCeti.simplyConnectedSpace_sphere_of_lt_finrank`). The total space of a locally
-trivial map with simply connected base and fibre is simply connected
+connected (`TauCeti.simplyConnectedSpace_sphere_euclideanSpace_complex`). The total space of a
+locally trivial map with simply connected base and fibre is simply connected
 (`TauCeti.simplyConnectedSpace_of_exists_trivialization`), which carries the induction from
 `SU(n)` to `SU(1 + n)`. It starts from `SU(0)` and `SU(1)`, which are points. A general finite
 index type is reduced to `Fin (Fintype.card ι)` by reindexing rows and columns
@@ -54,10 +54,8 @@ private theorem simplyConnectedSpace_specialUnitaryGroup_fin :
   | 1 => SimplyConnectedSpace.ofContractible _
   | n + 2 => by
     have := simplyConnectedSpace_specialUnitaryGroup_fin (n + 1)
-    have : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℂ (Fin (1 + (n + 1)))) 1) :=
-      TauCeti.simplyConnectedSpace_sphere_of_lt_finrank (by
-        rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
-        omega) 0 zero_le_one
+    have := TauCeti.simplyConnectedSpace_sphere_euclideanSpace_complex (k := n + 1) (by omega)
+    rw [show n + 1 + 1 = 1 + (n + 1) by omega] at this
     have h : SimplyConnectedSpace (specialUnitaryGroup (Fin (1 + (n + 1))) ℂ) :=
       TauCeti.simplyConnectedSpace_of_exists_trivialization
         (TauCeti.exists_trivialization_specialUnitarySphereMap (𝕜 := ℂ) (n := n + 1))

@@ -136,7 +136,7 @@ variable {α} in
 theorem symm_specialUnitaryReindexContinuousMulEquiv (e : m ≃ n) :
     (specialUnitaryReindexContinuousMulEquiv α e).symm =
       specialUnitaryReindexContinuousMulEquiv α e.symm :=
-  ContinuousMulEquiv.ext fun _ ↦ (rfl)
+  ContinuousMulEquiv.ext fun _ ↦ (ContinuousMulEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
 
 variable {α} in
 @[simp]
