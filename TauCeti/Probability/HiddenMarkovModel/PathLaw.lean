@@ -145,16 +145,6 @@ instance : IsMarkovKernel M.pairKernel := by
   unfold pairKernel
   infer_instance
 
-/-- Precomposed with a map `f` into the pairs, the pair kernel draws the next state from
-`M.transKernel` at the state of `f a`, and its observation from the emission kernel. -/
-theorem pairKernel_comap {α : Type*} [MeasurableSpace α] (f : α → S × Y) (hf : Measurable f) :
-    M.pairKernel.comap f hf =
-      M.transKernel.comap (fun a ↦ (f a).1) hf.fst ⊗ₖ
-        M.emitKernel.comap Prod.snd measurable_snd := by
-  rw [pairKernel, Kernel.comap_compProd]
-  -- Each factor is now a pullback of a pullback, which is the pullback along the composite map.
-  congr 1
-
 /-- The emission kernel of a model with emission mass functions `emit` is `Kernel.ofPMF emit`. -/
 @[simp]
 theorem emitKernel_ofPMF [DiscreteMeasurableSpace Y] (init : PMF S) (trans : S → PMF S)

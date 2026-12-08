@@ -142,7 +142,7 @@ private theorem map_prefix_succ_eq_compProd (n : ℕ) (hA : ActionGivenStates ν
         τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) hlast ⊗ₖ
           (ρ.comap (Prod.snd : (Fin (n + 1) → α) × α → α) measurable_snd).comap
             (Prod.map (fun z i ↦ (z i).1) id) (hF.prodMap measurable_id) := by
-    rw [Kernel.comap_compProd, ← Kernel.comap_comp_right]
+    rw [Kernel.comap_compProd_comap_snd, ← Kernel.comap_comp_right]
     -- Both pullbacks of `ρ` read the second component, `fun p ↦ p.2`.
     rfl
   have hρ : (ρ.comap (fun w : Fin (n + 2) → α ↦ w (Fin.last (n + 1))) (measurable_pi_apply _)).comap
@@ -266,17 +266,6 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_compProd_map_eval [IsFiniteM
         rw [Measure.markovChainLaw_compProd_map_prefix,
           Measure.map_prodMap_compProd_comap _ _ hlast, hstate]
 
-/-- Pulled back to a prefix of state-action pairs, the kernel of the chain draws the next state
-from `τ` at the last pair and then the next action from `ρ` at that state. -/
-private theorem compProd_comap_last (n : ℕ) :
-    (τ ⊗ₖ ρ.comap Prod.snd measurable_snd).comap
-        (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _) =
-      τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _) ⊗ₖ
-        ρ.comap Prod.snd measurable_snd := by
-  rw [Kernel.comap_compProd]
-  -- Both pullbacks of `ρ` read the second component, `fun p ↦ p.2`.
-  rfl
-
 /-- **The next state given the state-action pairs.** Under the chain of state-action pairs that
 draws the next state from `τ` and then the next action from `ρ` at that state, from any initial
 law `μ`, the joint law of the pairs up to time `n` and of the state at time `n + 1` is the law of
@@ -290,7 +279,7 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_state_su
         τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _) := by
   rw [← Kernel.fst_compProd
       (τ.comap (fun z : Fin (n + 1) → α × β ↦ z (Fin.last n)) (measurable_pi_apply _))
-      (ρ.comap Prod.snd measurable_snd), ← compProd_comap_last, Kernel.fst_eq,
+      (ρ.comap Prod.snd measurable_snd), ← Kernel.comap_compProd_comap_snd, Kernel.fst_eq,
     Measure.compProd_map measurable_fst, ← markovChainLaw_map_prefix_succ_eq_compProd,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp [Function.comp_def]
@@ -308,7 +297,7 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_compProd_map_prefix_action_s
           fun x ↦ ((fun i : Fin (n + 1) ↦ x i), (x (n + 1)).1)) ⊗ₘ
         ρ.comap Prod.snd measurable_snd := by
   rw [Measure.markovChainLaw_compProd_map_prefix_state_succ, ← Measure.compProd_assoc,
-    ← compProd_comap_last, ← markovChainLaw_map_prefix_succ_eq_compProd,
+    ← Kernel.comap_compProd_comap_snd, ← markovChainLaw_map_prefix_succ_eq_compProd,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp [Function.comp_def, MeasurableEquiv.prodAssoc]
 
