@@ -279,8 +279,8 @@ yet, and expect a hit at other times.
 ### Building one module
 
 To read or build one module without fetching the whole library, check out only the files it
-imports and let Lake download just the outputs it needs. Start from a `main-YYYY-MM-DD` tag, which
-always has published outputs (see [Depending on Tau Ceti](#depending-on-tau-ceti)):
+imports and let Lake download just the outputs it needs. Start from a `main-YYYY-MM-DD` tag, whose
+clean build is always in the trusted cache (see [Depending on Tau Ceti](#depending-on-tau-ceti)):
 
 ```bash
 git clone --filter=blob:none --sparse --depth=1 --branch main-YYYY-MM-DD \
@@ -303,21 +303,23 @@ while missing=$(grep -rhoE '^(public )?(meta )?import (all )?TauCeti\.[A-Za-z0-9
 done
 ```
 
-Tell Lake about Tau Ceti's public cache once per machine, in `~/.lake/config.toml`:
+Tell Lake about that trusted cache once per machine, in `~/.lake/config.toml`. The shared cache
+that `scripts/lake-cache-get.sh` reads can miss a given commit, and a depth-1 clone has no
+ancestors to fall back on.
 
 ```toml
 [[cache.service]]
-name = "tauceti-public"
+name = "tauceti-trusted"
 kind = "s3"
-artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
-revisionEndpoint = "https://cache.taucetiproject.org/revisions"
+artifactEndpoint = "https://trusted-cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://trusted-cache.taucetiproject.org/revisions"
 ```
 
 Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build:
 
 ```bash
 lake exe cache get
-lake cache get --service=tauceti-public --repo=TauCetiProject/TauCeti --mappings-only --max-revs=100
+lake cache get --service=tauceti-trusted --repo=TauCetiProject/TauCeti --mappings-only
 lake build TauCeti.Computability.Jump.Basic
 ```
 
