@@ -21,8 +21,9 @@ on the characteristic of `K` or the dimension of `M`.
 For a quadratic form `Q` whose polar form identifies a free module `M` with its dual, the
 orthogonal sum `Q ⊥ -Q` is isometric to the hyperbolic form on `Module.Dual R M × M`
 (`QuadraticForm.prod_neg_equivalent_dualProd`), again in every characteristic. Mathlib's
-`QuadraticForm.toDualProd` gives such an isometry when `2` is invertible; in general the isometry
-is built from a bilinear form `B` with `B x x = Q x`, which a free module always carries.
+`QuadraticForm.toDualProd` gives an isometry `Q ⊥ -Q → dualProd R M` when `2` is invertible; the
+isometry equivalence here is built from a bilinear form `B` with `B x x = Q x`, which a free module
+always carries.
 
 More generally, a pairing `ψ : A →ₗ[K] Module.Dual K C` defines the quadratic form
 `(a, c) ↦ ψ a c` on `A × C`, the pullback of the hyperbolic form along `ψ × id`. Over a linearly
@@ -165,8 +166,9 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R
 on a free module identifies `M` with its dual, then `Q ⊥ -Q` is isometric to the hyperbolic form
 `(f, x) ↦ f x` on `Module.Dual R M × M`.
 
-This upgrades Mathlib's isometry `QuadraticForm.toDualProd`, which needs `2` to be invertible, to
-an isometry equivalence in every characteristic, when `M` is free and `polarBilin` is bijective. -/
+Mathlib's `QuadraticForm.toDualProd` gives an isometry `Q ⊥ -Q → dualProd R M` when `2` is
+invertible; this theorem shows that `Q ⊥ -Q` and `dualProd R M` are isometric in every
+characteristic, for free `M` with bijective `polarBilin`. -/
 theorem prod_neg_equivalent_dualProd (Q : QuadraticForm R M)
     (hQ : Function.Bijective Q.polarBilin) :
     (Q.prod (-Q)).Equivalent (dualProd R M) := by
