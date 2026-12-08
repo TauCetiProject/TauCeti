@@ -20,8 +20,9 @@ over an arbitrary commutative ring, without a field or algebraic-closure assumpt
 
 `LinearMap.BilinForm.descFactorial_mul_apply_sl2StdBasis_rev_of_lieInvariant` states
 `n.descFactorial i * B(vᵢ, vₙ₋ᵢ) = (-1)^i * i! * B(v₀, vₙ)`.
-`LinearMap.BilinForm.factorial_mul_apply_sl2StdBasis_rev_of_lieInvariant` gives the corresponding identity
-with `n!` on the left. Both hold without regularity hypotheses, including when factorials vanish.
+`LinearMap.BilinForm.factorial_mul_apply_sl2StdBasis_rev_of_lieInvariant` gives the corresponding
+identity with `n!` on the left. Both hold without regularity hypotheses, including when factorials
+vanish.
 Under factorial regularity, the form vanishes away from the antidiagonal and satisfies
 `LinearMap.BilinForm.flip_eq_neg_one_pow_smul_of_lieInvariant_sl2Std`.
 Degree one includes characteristic two.
@@ -118,9 +119,11 @@ theorem apply_sl2StdBasis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial
         exact he0
       · exfalso
         apply hij
+        change (0 : ℕ) + 1 = 1
         omega
       · exfalso
         apply hij
+        change (1 : ℕ) + 0 = 1
         omega
       · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; simp
         rw [hindex]
