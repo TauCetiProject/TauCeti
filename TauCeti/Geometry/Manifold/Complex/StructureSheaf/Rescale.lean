@@ -50,12 +50,8 @@ def rescale : ℂˣ →*
     ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ) ≃ₐ[ℂ]
       (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)) where
   toFun q := AlgEquiv.ofCommutes (rescaleRingEquiv q) fun c ↦ by
-    have hc : toMeromorphicGerms 0 (algebraMap ℂ _ c) = algebraMap ℂ _ c := by
-      apply Subtype.ext
-      simp only [coe_toMeromorphicGerms, toFilterGerm_algebraMap_stalk,
-        meromorphicGerms.coe_algebraMap]
     exact toMeromorphicGerms_injective 0 (by
-      rw [toMeromorphicGerms_rescaleRingEquiv, hc, AlgEquiv.commutes])
+      rw [toMeromorphicGerms_rescaleRingEquiv, toMeromorphicGerms_algebraMap, AlgEquiv.commutes])
   map_one' := AlgEquiv.ext fun s ↦ toMeromorphicGerms_injective 0 (by
     simp only [AlgEquiv.ofCommutes_apply, toMeromorphicGerms_rescaleRingEquiv, map_one,
       AlgEquiv.one_apply])

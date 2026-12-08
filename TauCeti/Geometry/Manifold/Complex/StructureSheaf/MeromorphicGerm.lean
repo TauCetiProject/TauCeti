@@ -144,6 +144,14 @@ theorem algebraMap_meromorphicGerms :
       toMeromorphicGerms a :=
   (rfl)
 
+/-- Restriction to punctured neighbourhoods preserves complex constants. -/
+@[simp]
+theorem toMeromorphicGerms_algebraMap (c : ℂ) :
+    toMeromorphicGerms a (algebraMap ℂ _ c) = algebraMap ℂ _ c := by
+  apply Subtype.ext
+  simp only [coe_toMeromorphicGerms, toFilterGerm_algebraMap_stalk,
+    meromorphicGerms.coe_algebraMap]
+
 /-- The field of meromorphic germs at `a : ℂ` is the fraction field of the ring of holomorphic
 germs at `a`. -/
 instance isFractionRing_meromorphicGerms :
