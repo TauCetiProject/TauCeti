@@ -339,11 +339,9 @@ homology groups. -/
 theorem EpsilonClass.epsilon_addBasepointEpsilonClassEquiv (c d : H.EpsilonClass) :
     EpsilonClass.epsilon (H.addBasepoint r₀) (H.addBasepointEpsilonClassEquiv r₀ c)
         (H.addBasepointEpsilonClassEquiv r₀ d) =
-      H.addBasepointCurveHomologyEquiv r₀ (EpsilonClass.epsilon H c d) := by
-  induction c using EpsilonClass.ind with
-  | h x =>
-    induction d using EpsilonClass.ind with
-    | h y => simp
+      H.addBasepointCurveHomologyEquiv r₀ (EpsilonClass.epsilon H c d) :=
+  EpsilonClass.epsilon_equivOfSurjective _ _
+    (fun x y => H.epsilon_addBasepointGenerator r₀ x y 0 0) c d
 
 end AddBasepoint
 
