@@ -34,8 +34,9 @@ tessellation:
 
 1. `d x = c (x (σ - 1))`, where `c : R[G] → R[ℙ¹(ℚ)]` sends `[g]` to `[g ∞]`, since `σ ∞ = 0`;
 2. the kernel of `c` is spanned by the differences `[a] - [b]` with `a ∞ = b ∞`
-   (`TauCeti.MonoidAlgebra.ker_mapDomainLinearMap_eq_span`), and the stabilizer of `∞` is `⟨T⟩`
-   (`TauCeti.ModularGroup.stabilizer_infty`), so the kernel of `c` lies in `R[G] (T - 1)`;
+   (`TauCeti.MonoidAlgebra.ker_mapDomainLinearMap_eq_span_single_sub_single`), and the stabilizer
+   of `∞` is `⟨T⟩` (`TauCeti.ModularGroup.stabilizer_infty`), so the kernel of `c` lies in
+   `R[G] (T - 1)`;
 3. `T = τ⁻¹ σ`, where `σ` and `τ⁻¹ = S R S⁻¹` are the generators of the factors of the
    decomposition `TauCeti.ModularGroup.psl2zEquivCoprodI` conjugated by `S`. So if `d x = 0`, then
    `x (1 - σ) = y (1 - τ⁻¹ σ)` for some `y`, and Wiese's Proposition 3.2
@@ -188,7 +189,7 @@ private theorem mem_span_single_T_sub_one {z : MonoidAlgebra R PSL(2, ℤ)}
     (hz : mapDomainLinearMap R R (fun g : PSL(2, ℤ) ↦ g • (∞ : OnePoint ℚ)) z = 0) :
     z ∈ Ideal.span {single (T : PSL(2, ℤ)) (1 : R) - 1} := by
   have hz' := LinearMap.mem_ker.2 hz
-  rw [TauCeti.MonoidAlgebra.ker_mapDomainLinearMap_eq_span] at hz'
+  rw [TauCeti.MonoidAlgebra.ker_mapDomainLinearMap_eq_span_single_sub_single] at hz'
   have key : Submodule.span R {x | ∃ a b : PSL(2, ℤ), a • (∞ : OnePoint ℚ) = b • ∞ ∧
       x = single a (1 : R) - single b 1} ≤
       (Ideal.span {single (T : PSL(2, ℤ)) (1 : R) - 1}).restrictScalars R := by
