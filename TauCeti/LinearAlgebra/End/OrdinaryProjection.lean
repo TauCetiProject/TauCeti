@@ -41,7 +41,8 @@ The main results are:
   summand on which `U` is surjective and a summand on which `U` is locally nilpotent;
 * `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`,
   `Module.End.ordinaryProjection_apply_comm`: naturality for equivariant maps between finite
-  modules;
+  modules; an intertwining map also intertwines the shifted endomorphisms `U - c`
+  (`Module.End.sub_algebraMap_comp_eq_comp_sub_algebraMap`);
 * `Module.End.ordinaryProjection_prodMap`: the ordinary projector of a componentwise
   endomorphism of `M × N` is componentwise;
 * `Module.End.map_range_ordinaryProjection_of_exact`,
@@ -395,5 +396,22 @@ theorem ker_ordinaryProjection_mapQ (Q : Submodule R M) (hQ : Q ≤ Q.comap U) :
   exact (map_ker_ordinaryProjection_of_surjective Q.mkQ_surjective (Q.mapQ_mkQ Q U)).symm
 
 end Ring
+
+section CommSemiring
+
+variable [CommSemiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- A linear map intertwining `T` and `T'` intertwines `T - c` and `T' - c` for every scalar `c`.
+Combined with `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`, it gives the
+naturality of the ordinary projectors of shifted endomorphisms. -/
+theorem sub_algebraMap_comp_eq_comp_sub_algebraMap {T : Module.End R M} {T' : Module.End R N}
+    {f : M →ₗ[R] N} (h : T' ∘ₗ f = f ∘ₗ T) (c : R) :
+    (T' - algebraMap R (Module.End R N) c) ∘ₗ f = f ∘ₗ (T - algebraMap R (Module.End R M) c) := by
+  rw [sub_comp, comp_sub, h]
+  congr 1
+  ext x
+  simp
+
+end CommSemiring
 
 end Module.End
