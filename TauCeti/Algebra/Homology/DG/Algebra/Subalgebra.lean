@@ -40,12 +40,9 @@ theorem isDGAlgebra_restrict (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a �
     exact hA.sq_zero (a : A)
   leibniz := fun {p} {a} ha b ↦ by
     apply Subtype.ext
-    have h := hA.leibniz ((T.mem_grading_iff 𝒜).1 ha) (b : A)
-    have hcoe := LinearMap.coe_restrict_apply (f := d) (p := T.toSubmodule)
-      (q := T.toSubmodule) hd
-    rw [← Subalgebra.coe_mul] at h
-    rw [← hcoe (a * b), ← hcoe a, ← hcoe b] at h
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_add, Subalgebra.coe_smul] using h
+    simpa only [LinearMap.coe_restrict_apply (f := d) (p := T.toSubmodule)
+      (q := T.toSubmodule) hd, Subalgebra.coe_mul, Subalgebra.coe_add,
+      Subalgebra.coe_smul] using hA.leibniz ((T.mem_grading_iff 𝒜).1 ha) (b : A)
 
 /-- The inclusion of an invariant graded subalgebra is a differential graded algebra map. -/
 def dgVal (hA : IsDGAlgebra 𝒜 d) (hd : ∀ a ∈ T, d a ∈ T) :
