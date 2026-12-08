@@ -107,6 +107,7 @@ theorem map_toAlgHom_mul (σ τ : L ≃ₐ[K] L) (P : (W⁄L).toAffine.Point) :
 
 /-- **The identity automorphism acts trivially on points**: the point map along the identity
 automorphism of `L` over `K` is the identity. -/
+@[simp]
 theorem map_one_toAlgHom (P : (W⁄L).toAffine.Point) :
     map (1 : L ≃ₐ[K] L).toAlgHom P = P := by
   cases P <;> rfl
