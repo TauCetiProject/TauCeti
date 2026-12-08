@@ -57,6 +57,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.sqrt_card_pos`: the square root of the dimension is positive.
 * `EuclideanSpace.isBigO_apply_div_norm`: a real Euclidean coordinate divided by the norm,
   `x j / ‖x‖`, is `O(1)` along any filter.
+* `EuclideanSpace.abs_apply_le_norm`: a real Euclidean coordinate is bounded in absolute value by
+  the norm.
 * `EuclideanSpace.surjective_proj`: every coordinate projection is surjective.
 * `EuclideanSpace.toDual_symm_proj`: the Riesz representative of the coordinate projection
   `x ↦ xᵢ` is the basis vector `eᵢ`.
@@ -234,6 +236,10 @@ theorem isBigO_apply_div_norm (l : Filter (EuclideanSpace ℝ ι)) (j : ι) :
   ((Asymptotics.isBigO_inv_norm_smul_apply _ (fun _ ↦ EuclideanSpace.proj j) id).trans
     (Asymptotics.isBigO_const_const _ one_ne_zero _)).congr_left fun x ↦ by
       simp [div_eq_inv_mul]
+
+/-- A coordinate of a real Euclidean vector is bounded in absolute value by its norm. -/
+theorem abs_apply_le_norm (x : EuclideanSpace ℝ ι) (i : ι) : |x i| ≤ ‖x‖ := by
+  simpa using PiLp.norm_apply_le x i
 
 /-- A real vector lies on the unit sphere of Euclidean space exactly when the dot product of its
 coordinates with themselves is `1`. -/
