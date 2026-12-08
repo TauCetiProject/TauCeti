@@ -24,7 +24,9 @@ is `0`. Two Schur functions with the same Schur parameters agree on the open uni
 ## Main definitions
 
 * `TauCeti.schurParam`: the `n`-th Schur parameter of a function.
-* `TauCeti.IsSchurSequence`: the sequences that occur as Schur parameters of Schur functions.
+* `TauCeti.IsSchurSequence`: the sequences whose terms all lie in the open unit disc, or whose terms
+  before some index `N` lie in the open unit disc, whose term at `N` has norm one, and whose later
+  terms are `0`.
 
 ## Main statements
 
