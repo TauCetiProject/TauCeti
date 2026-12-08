@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Basic.NNReal.Basic
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
-import TauCeti.Algebra.Ring.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Logic.Function.Update
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 

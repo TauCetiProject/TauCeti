@@ -9,10 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
 
 /-!
-# Basic lemmas on semirings
-
-Two products with an `if _ then _ else 0` factor agree when the conditions are equivalent and the
-products of the branches agree under the condition.
+# Two pairs with vanishing products summing to `(1, 1)`
 
 In a semiring without zero divisors, if `p₀ p₁ = 0`, `q₀ q₁ = 0`, `p₀ + q₀ = 1` and
 `p₁ + q₁ = 1`, then `(p₀, p₁, q₀, q₁)` is `(1, 0, 0, 1)` or `(0, 1, 1, 0)`: one factor of each
@@ -20,23 +17,12 @@ product vanishes, and the sums force the other entries.
 
 ## Main results
 
-* `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
-  when `p ↔ p'` and `p → a * b = c * d`.
 * `TauCeti.eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero`: the two solutions above.
 -/
 
 public section
 
 namespace TauCeti
-
-/-- Two products `a * (if p then b else 0)` and `c * (if p' then d else 0)` agree when `p ↔ p'`
-and `a * b = c * d` under `p`. -/
-theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} [Decidable p]
-    [Decidable p'] {a b c d : R} (h : p ↔ p') (habcd : p → a * b = c * d) :
-    a * (if p then b else 0) = c * (if p' then d else 0) := by
-  by_cases hp : p
-  · simpa [hp, h.1 hp] using habcd hp
-  · simp [hp, mt h.2 hp]
 
 /-- If `p₀ p₁ = 0`, `q₀ q₁ = 0`, `p₀ + q₀ = 1` and `p₁ + q₁ = 1` in a semiring without zero
 divisors, then `(p₀, p₁, q₀, q₁)` is `(1, 0, 0, 1)` or `(0, 1, 1, 0)`. -/
