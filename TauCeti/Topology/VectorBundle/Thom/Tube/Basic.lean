@@ -71,8 +71,10 @@ of `u` sends the fundamental class of `X` to some fundamental class of `B`
 `i_!(1)` is Poincaré dual to its image by the cap formula, and for `n + n = m` its cup square on
 `[X]` is the Euler number of `u` on that class
 (`TauCeti.singularKronecker_singularCup_tubeExtension_self` above). Which fundamental class occurs
-depends on the orientations, and the independence of the Gysin map from the tube is not proved
-here.
+depends on the orientations. The invariance of the Gysin map under homotopies and rescalings of
+the tube, and its base change along commuting squares of tubes, are in
+`TauCeti.Topology.VectorBundle.Thom.Tube.Naturality`; its independence of an arbitrary choice of
+tube is not proved.
 
 ## References
 
@@ -136,6 +138,13 @@ def tubePairMap (Φ : C(TotalSpace F E, X)) (hΦ : Function.Injective Φ)
 theorem tubePairMap_fst (hΦ : Function.Injective Φ) (hΦf : ∀ b, Φ (zeroSection F E b) = f b) :
     TopPair.Hom.fst (tubePairMap F E Φ hΦ hΦf) = tubeHom F E Φ :=
   TopPair.ofSubsetMap_fst _ _
+
+/-- The map of pairs of a tube is the map of pairs induced by the tube. -/
+theorem tubePairMap_eq_ofSubsetMap (hΦ : Function.Injective Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) :
+    tubePairMap F E Φ hΦ hΦf = TopPair.ofSubsetMap (X := TopCat.of (TotalSpace F E))
+      (Y := TopCat.of X) (TopCat.ofHom Φ) (mapsTo_zeroSectionCompl_compl_range hΦ hΦf) :=
+  (rfl)
 
 /-- **Excision onto a tube.** For an open embedding `Φ : E → X` restricting on the zero section
 to a map `f` with closed image, the map of pairs `(E, E₀) ⟶ (X, X ∖ f(B))` induces isomorphisms
