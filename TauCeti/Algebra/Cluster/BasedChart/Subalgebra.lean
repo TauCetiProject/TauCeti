@@ -302,6 +302,27 @@ theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u
 
 end Semiring
 
+section DivisionSemiring
+
+variable {R L K : Type*} [CommSemiring R] [AddCommGroup L] [DivisionSemiring K] [Algebra R K]
+  {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L} {S : Type*} [SetLike S L]
+
+/-- Conjugation by a chart monomial in a division semiring maps the subalgebra of `N` into
+itself. -/
+theorem val_monomial_mul_mul_inv_mem_subalgebra (M : BasedChart u Λ K) {N : S} (b : L)
+    {c : K} (hc : c ∈ M.subalgebra N) :
+    (M.monomial b : K) * c * (M.monomial b : K)⁻¹ ∈ M.subalgebra N := by
+  simpa only [Units.val_inv_eq_inv_val] using M.monomial_mul_mul_inv_mem_subalgebra b hc
+
+/-- Conjugation by the inverse of a chart monomial in a division semiring maps the subalgebra of
+`N` into itself. -/
+theorem val_monomial_inv_mul_mul_mem_subalgebra (M : BasedChart u Λ K) {N : S} (b : L)
+    {c : K} (hc : c ∈ M.subalgebra N) :
+    (M.monomial b : K)⁻¹ * c * M.monomial b ∈ M.subalgebra N := by
+  simpa only [Units.val_inv_eq_inv_val] using M.monomial_inv_mul_mul_mem_subalgebra b hc
+
+end DivisionSemiring
+
 section Ring
 
 variable {R I B : Type*} [CommRing R] [Ring B] [Algebra R B]

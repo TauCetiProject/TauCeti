@@ -152,10 +152,10 @@ theorem IsMutation.exchangeElement_eq_of_matrix_row_eq_zero (h : s.IsMutation k 
     h.monomial_eq_of_apply_eq_zero]
   simp [s.state.exchangeExponent_apply_of_ne j l hrow, hβ]
 
-private noncomputable def dividedVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
+private noncomputable abbrev dividedVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)
 
-private noncomputable def negativeVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
+private noncomputable abbrev negativeVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (fun i ↦ (s.state.dividedColumn k i)⁻)
 
 omit [DecidableEq K] in
@@ -163,29 +163,11 @@ private theorem negative_matrix (s : Seed c row u B) (k : K) :
     Finsupp.equivFunOnFinite.symm (fun i ↦ (-s.state.exchange.matrix i k)⁺) =
       ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
   ext i
-  simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul,
-    negativeVector]
+  simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul]
   rw [← s.state.mul_dividedColumn k i]
   simp only [posPart_def, negPart_def, ← mul_neg]
   simpa only [mul_zero] using
     (mul_max_of_nonneg (-s.state.dividedColumn k i) 0 (s.state.degree_pos_int k).le).symm
-
-omit [DecidableEq K] in
-private theorem numerator_vector (s : Seed c row u B) (k : K) {l : ℕ}
-    (hl : l ≤ (s.state.polynomial k).degree) :
-    s.state.exchangeExponent k l + Finsupp.single (row k) 1 =
-      (l : ℤ) • dividedVector s k +
-        ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
-  ext i
-  simp only [dividedVector, negativeVector, Finsupp.add_apply, Finsupp.smul_apply,
-    Finsupp.coe_equivFunOnFinite_symm, smul_eq_mul]
-  by_cases hi : i = row k
-  · subst i
-    simp
-  · rw [s.state.exchangeExponent_apply_of_ne k l hi, Finsupp.single_eq_of_ne hi,
-      Nat.cast_sub hl]
-    have hp := posPart_sub_negPart (s.state.dividedColumn k i)
-    linear_combination (l : ℤ) * hp
 
 omit [DecidableEq K] in
 private theorem dividedVector_pair (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
@@ -202,7 +184,7 @@ private theorem dividedVector_pair (s : Seed c row u B) (k : K) {a : I →₀ �
         smul_eq_mul]
     apply (mul_left_cancel₀ (s.state.degree_ne_zero_int k))
     rw [mul_zero, hsum, Finset.mul_sum]
-    simp only [dividedVector, Finsupp.coe_equivFunOnFinite_symm, ← mul_assoc,
+    simp only [Finsupp.coe_equivFunOnFinite_symm, ← mul_assoc,
       s.state.mul_dividedColumn, ← s.formMatrix_apply]
     have hc := Matrix.isColumnCompatible_iff.mp s.compatibility k i
     simpa only [ite_eq_right (Ne.symm hi), ← s.formMatrix_def] using hc
@@ -225,7 +207,7 @@ theorem form_exchangeExponent_eq_of_apply_eq_zero (s : Seed c row u B) (k : K)
   have pair (n : ℕ) (hn : n ≤ (s.state.polynomial k).degree) :
       s.form (s.state.exchangeExponent k n + Finsupp.single (row k) 1) a =
         ((s.state.polynomial k).degree : ℤ) * s.form (negativeVector s k) a := by
-    simp [numerator_vector s k hn, dividedVector_pair s k ha]
+    simp [s.state.exchangeExponent_add_single k hn, dividedVector_pair s k ha]
   simpa only [map_add, LinearMap.add_apply, add_left_inj] using (pair l hl).trans (pair m hm).symm
 
 omit [DecidableEq K] in
@@ -233,10 +215,10 @@ private theorem numerator_pair (s : Seed c row u B) (k : K) {l : ℕ}
     (hl : l ≤ (s.state.polynomial k).degree) :
     s.form (s.state.exchangeExponent k l + Finsupp.single (row k) 1)
       (negativeVector s k) = 0 := by
-  rw [numerator_vector s k hl, map_add, LinearMap.add_apply, map_smul,
+  rw [s.state.exchangeExponent_add_single k hl, map_add, LinearMap.add_apply, map_smul,
     LinearMap.smul_apply, map_smul, LinearMap.smul_apply,
     s.isAlt.self_eq_zero, dividedVector_pair s k, smul_zero, smul_zero, add_zero]
-  simp [negativeVector]
+  simp
 
 private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
     (hl : l ≤ (s.state.polynomial k).degree) :
@@ -320,7 +302,7 @@ theorem IsMutation.symm (h : s.IsMutation k t) : t.IsMutation k s := by
 omit [DecidableEq K] in
 private theorem latticeMutation_single_row_self (s : Seed c row u B) (k : K) :
     latticeMutation s k (Finsupp.single (row k) 1) = s.state.exchangeExponent k 0 := by
-  have h := numerator_vector s k (Nat.zero_le _)
+  have h := s.state.exchangeExponent_add_single k (Nat.zero_le _)
   rw [latticeMutation_apply, negative_matrix, Finsupp.single_eq_same, one_smul]
   linear_combination (norm := module) -h
 

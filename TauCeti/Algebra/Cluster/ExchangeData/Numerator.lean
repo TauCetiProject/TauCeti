@@ -74,16 +74,32 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- The `l`-th exchange numerator exponent splits into `l` times the divided column plus
+the degree times its negative part. -/
+theorem exchangeExponent_add_single [Finite I] (d : ExchangeData 𝕂 row) (k : K) {l : ℕ}
+    (hl : l ≤ (d.polynomial k).degree) :
+    d.exchangeExponent k l + Finsupp.single (row k) 1 =
+      (l : ℤ) • Finsupp.equivFunOnFinite.symm (d.dividedColumn k) +
+        ((d.polynomial k).degree : ℤ) •
+          Finsupp.equivFunOnFinite.symm (fun i ↦ (d.dividedColumn k i)⁻) := by
+  ext i
+  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+    smul_eq_mul]
+  obtain rfl | hi := eq_or_ne i (row k)
+  · simp
+  · rw [d.exchangeExponent_apply_of_ne k l hi, Finsupp.single_eq_of_ne hi, Nat.cast_sub hl]
+    linear_combination (l : ℤ) * posPart_sub_negPart (d.dividedColumn k i)
+
 /-- An exchange exponent varies affinely with the term index along the divided column. -/
 theorem exchangeExponent_apply_eq_zero_add [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) (i : I) :
     d.exchangeExponent k l i =
       d.exchangeExponent k 0 i + (l : ℤ) * d.dividedColumn k i := by
-  obtain rfl | hi := eq_or_ne i (row k)
-  · simp
-  rw [d.exchangeExponent_apply_of_ne k l hi, d.exchangeExponent_apply_of_ne k 0 hi,
-    Nat.cast_sub hl, Nat.sub_zero]
-  linear_combination (l : ℤ) * posPart_sub_negPart (d.dividedColumn k i)
+  have h1 := DFunLike.congr_fun (d.exchangeExponent_add_single k hl) i
+  have h0 := DFunLike.congr_fun (d.exchangeExponent_add_single k (Nat.zero_le _)) i
+  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+    Nat.cast_zero, smul_eq_mul, zero_mul, zero_add] at h1 h0
+  linear_combination h1 - h0
 
 /-- At the leading term of the exchange polynomial, the off-row exponent equals the positive part
 of the exchange matrix entry. -/
