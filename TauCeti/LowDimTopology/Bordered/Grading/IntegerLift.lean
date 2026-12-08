@@ -264,6 +264,23 @@ theorem boxCochainComplexXEquiv_d (n : ℤ) (f : (N.boxCochainComplex ℳ ind hN
       N.boxDifferential dM (boxCochainComplexXEquiv n f) :=
   gradedCochainComplexXEquiv_d n f
 
+/-- Under `TauCeti.TypeDStructure.boxCochainComplexXEquiv`, the differential of `M ⊠ N` between
+any two consecutive degrees is the box tensor differential. -/
+theorem boxCochainComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n')
+    (f : (N.boxCochainComplex ℳ ind hN hdM hM).X n) :
+    (boxCochainComplexXEquiv n' (((N.boxCochainComplex ℳ ind hN hdM hM).d n n').hom f) :
+        X → M) =
+      N.boxDifferential dM (boxCochainComplexXEquiv n f) :=
+  gradedCochainComplexXEquiv_d_of_add_one_eq hn f
+
+/-- Under `TauCeti.TypeDStructure.boxCochainComplexXEquiv`, `f` is a cocycle of `M ⊠ N` exactly
+when its box tensor differential vanishes. -/
+theorem boxCochainComplex_d_eq_zero_iff {n n' : ℤ} (hn : n + 1 = n')
+    (f : (N.boxCochainComplex ℳ ind hN hdM hM).X n) :
+    ((N.boxCochainComplex ℳ ind hN hdM hM).d n n').hom f = 0 ↔
+      N.boxDifferential dM (boxCochainComplexXEquiv n f) = 0 :=
+  gradedCochainComplex_d_eq_zero_iff hn f
+
 /-- **Homomorphisms induce cochain maps.** A homomorphism `F` of type `D` structures from `N` to
 `N'`, a cycle of the morphism differential with entries of degree `ind' y - ind x`, induces the
 cochain map `φ ↦ φ ⬝ F` from `M ⊠ N` to `M ⊠ N'`. -/
