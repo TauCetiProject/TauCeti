@@ -76,7 +76,8 @@ coefficients (`coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainCompl
 `TauCeti.IsAdaptedPseudoGradient`).
 
 The component at the maximum is compatible with the comparisons of the DG Morse complexes for
-different choices of data, under the Morse–Smale condition. There are no trajectories between
+different choices of data, under the Morse–Smale condition; these comparisons are the continuation
+maps of Barraud–Damian–Humilière–Oancea's book, Chapter 6. There are no trajectories between
 critical points of equal index, so in each comparison only the diagonal entry at `x_max`
 contributes to the component at the maximum
 (`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne`):
@@ -143,6 +144,9 @@ not made here.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5 and 2.6; the
   coefficient naturality here is the Morse-side input to Proposition 2.12 and Corollary 2.13.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (the continuation maps
+  comparing the DG Morse complexes of different chain systems and collapse maps).
 -/
 
 public section
@@ -528,6 +532,49 @@ theorem dgMorseSuperlevelMaxComponent_homologyMap_ne_zero
 
 end Superlevel
 
+/-! ### Continuation maps -/
+
+section Continuation
+
+/-- Under the continuation map `φ` of a continuation cocycle `ν` between Barraud–Cornea cocycles
+with no entry into `x_max` from another critical point of index `n`, the component at the maximum
+of the image of a class is the action of the class of the diagonal entry `ν x_max x_max` on its
+component at the maximum. -/
+private theorem coe_dgMorseMaxComponent_homologyMap_continuationHom {θ' : C(M, Y)}
+    (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀)
+    {S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (ν : ContinuationCocycle (hX.barraudCorneaCocycle hf hdense hθ hc S)
+      (hX.barraudCorneaCocycle hf hdense hθ' hc S'))
+    (hx : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+      manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f xmax → x ≠ xmax →
+        ν.ν x xmax = 0)
+    {φ : hX.dgMorseComplex hf hdense hθ hc S 𝓕 ⟶ hX.dgMorseComplex hf hdense hθ' hc S' 𝓕}
+    (hφ : φ = ν.continuationHom 𝓕.isDGRightModule)
+    {k : ℤ} (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
+    (hX.dgMorseMaxComponent hf hdense hθ' hc S' 𝓕 hmax k ((homologyMap φ k).hom α) :
+        𝓕.isDGRightModule.Cohomology) =
+      (𝓕.isDGRightModule.cohomologyAction (ContinuationCocycle.indexClassicalClass
+        (loopChain_isDGAlgebra Y y₀ R)
+        (fun _ _ hxy ↦ ν.ν_eq_zero_of_lt_of_nonpos (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
+        (x := xmax) (y := xmax) rfl)).unop
+        (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α) := by
+  rw [coe_dgMorseMaxComponent, coe_dgMorseMaxComponent, hφ]
+  refine (congrArg Subtype.val
+    (TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne
+    𝓕.differential (hX.barraudCorneaCocycle hf hdense hθ hc S) 𝓕.isDGRightModule
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
+      (f := f) (x : M))
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
+      (f := f) (x : M))
+    (fun _ _ hxy ↦ ν.ν_eq_zero_of_lt_of_nonpos (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
+    ⟨xmax, by rw [sub_add_cancel, hmax]⟩ ⟨xmax, by rw [sub_add_cancel, hmax]⟩
+    (fun x hne ↦ hx x ((manifoldMorseIndex_eq_finrank_of_natCast_eq x.property).trans hmax.symm)
+      fun h ↦ hne (Subtype.ext h)) α)).trans ?_
+  rw [ContinuationCocycle.coe_indexCohomologyEntry_apply]
+
+end Continuation
+
 /-! ### Changing the chain system -/
 
 section ChainSystem
@@ -552,33 +599,17 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexIsoOfHomotopy_hom (hMS : h
       (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x xmax =
         (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x xmax :=
     hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T hx.le
-  have hν (x y : criticalPoints 𝓘(ℝ, E) f)
-      (hxy : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f y) :
-      (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y = 0 :=
-    ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy
   apply Subtype.ext
-  rw [coe_dgMorseMaxComponent, coe_dgMorseMaxComponent, dgMorseComplexIsoOfHomotopy_hom]
-  refine (congrArg Subtype.val
-    (TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne
-    𝓕.differential (hX.barraudCorneaCocycle hf hdense hθ hc S) 𝓕.isDGRightModule
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
-      (f := f) (x : M))
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
-      (f := f) (x : M)) hν
-    ⟨xmax, by rw [sub_add_cancel, hmax]⟩ ⟨xmax, by rw [sub_add_cancel, hmax]⟩
-    (fun x hx ↦ ?_) α)).trans ?_
-  · -- The other critical points of index `n` have no entry into `x_max`.
-    rw [hone ((manifoldMorseIndex_eq_finrank_of_natCast_eq x.property).trans hmax.symm),
-      Matrix.one_apply_ne fun h ↦ hx (Subtype.ext h)]
-  · -- The diagonal entry at `x_max` is the unit, whose class acts as the identity.
-    rw [ContinuationCocycle.coe_indexCohomologyEntry_apply,
-      ContinuationCocycle.indexClassicalClass_def]
-    simp_rw [hone rfl, Matrix.one_apply_eq]
-    -- The unit of the subalgebra of cycles is the unit `1` of the chain algebra.
-    rw [show (⟨1, _⟩ : (loopChain_isDGAlgebra Y y₀ R).cycles) = 1 from rfl, map_one, map_one,
-      MulOpposite.unop_one]
-    -- The unit of `Module.End` is the identity.
-    rfl
+  -- The other critical points of index `n` have no entry into `x_max`.
+  refine (coe_dgMorseMaxComponent_homologyMap_continuationHom hX hf hdense hθ hc S 𝓕 hmax hθ _
+    (fun x hx hne ↦ by rw [hone hx, Matrix.one_apply_ne hne])
+    (dgMorseComplexIsoOfHomotopy_hom ..) α).trans ?_
+  -- The diagonal entry at `x_max` is the unit, whose class acts as the identity.
+  rw [ContinuationCocycle.indexClassicalClass_def]
+  simp_rw [hone rfl, Matrix.one_apply_eq]
+  -- The unit of the subalgebra of cycles is the unit `1` of the chain algebra.
+  rw [show (⟨1, _⟩ : (loopChain_isDGAlgebra Y y₀ R).cycles) = 1 from rfl, map_one, map_one,
+    MulOpposite.unop_one, one_apply_eq_self]
 
 end ChainSystem
 
@@ -625,28 +656,14 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom (hMS : hX.
       IsEmpty (hX.morseBrokenTrajectorySpace c x xmax) := by
     rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hx.le]
     infer_instance
-  have hν (x y : criticalPoints 𝓘(ℝ, E) f)
-      (hxy : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f y) :
-      (hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y = 0 :=
-    ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy
-  rw [coe_dgMorseMaxComponent, coe_dgMorseMaxComponent, dgMorseComplexCollapseHom_def]
-  refine (congrArg Subtype.val
-    (TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne
-    𝓕.differential (hX.barraudCorneaCocycle hf hdense hθ₀ hc S) 𝓕.isDGRightModule
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
-      (f := f) (x : M))
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
-      (f := f) (x : M)) hν
-    ⟨xmax, by rw [sub_add_cancel, hmax]⟩ ⟨xmax, by rw [sub_add_cancel, hmax]⟩
-    (fun x hx ↦ ?_) α)).trans ?_
-  · -- The other critical points of index `n` have no entry into `x_max`.
-    rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
+  -- The other critical points of index `n` have no entry into `x_max`.
+  refine (coe_dgMorseMaxComponent_homologyMap_continuationHom hX hf hdense hθ₀ hc S 𝓕 hmax hθ₁ _
+    (fun x hx hne ↦ ?_) (dgMorseComplexCollapseHom_def ..) α).trans ?_
+  · rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
     exact TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne hθ₀ hθ₁ H T
-      (hempty ((manifoldMorseIndex_eq_finrank_of_natCast_eq x.property).trans hmax.symm))
-      fun h ↦ hx (Subtype.ext h)
+      (hempty hx) hne
   · -- The diagonal entry at `x_max` is the point chain of the track, a chain of degree zero.
-    rw [ContinuationCocycle.coe_indexCohomologyEntry_apply,
-      ContinuationCocycle.indexClassicalClass_def, quotientMk_eq_groupAlgebraToLoopChainCohomology
+    rw [ContinuationCocycle.indexClassicalClass_def, quotientMk_eq_groupAlgebraToLoopChainCohomology
         ((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν_mem_zero_of_eq
           (x := xmax) (y := xmax) rfl),
       loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self, MonoidAlgebra.of_apply]

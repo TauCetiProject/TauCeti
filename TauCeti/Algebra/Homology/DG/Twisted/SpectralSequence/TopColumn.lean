@@ -79,8 +79,9 @@ components at `x` (`TauCeti.TwistingCocycle.continuationHom_comp_topComponent`,
 generators of lower index raise the index and vanish. When a single generator `x` has a nonzero
 entry into `y`, the component at `y` is the action of the class of `ν x y` on the component at `x`
 (`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne`). For
-the DG Morse complexes of different choices of data, compared by continuation maps, this says how
-the component at the maximum changes with the choices.
+the DG Morse complexes of different choices of data, compared by the continuation maps of
+Barraud–Damian–Humilière–Oancea's book, Chapter 6, this says how the component at the maximum
+changes with the choices.
 
 For the twisted complex of a Morse function with a unique maximum `x_max` of index `n`, the
 evaluation is the projection onto the coefficient of `x_max`, which the reference uses to compute
@@ -132,6 +133,8 @@ and does not prove the identification of the restriction with the shriek map.
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5 and 2.6.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (continuation maps).
 -/
 
 public section
