@@ -50,8 +50,8 @@ underlying real manifold.
   are differentiable.
 * `ContMDiffConstSMul.mdifferentiable_const_smul`, `ContMDiffSMul.mdifferentiable_const_smul`: the
   translations `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, are differentiable.
-* `MDifferentiableAt.smul_of_apply_smul`: differentiability of a map with `f (g • y) = r • f y`
-  at `x` gives its differentiability at `g • x`.
+* `MDifferentiableAt.of_smul_point_of_apply_smul`: differentiability of a map with
+  `f (g • y) = r • f y` at `x` gives its differentiability at the moved point `g • x`.
 * `ContMDiffConstSMul.mfderiv_const_smul_comp`, `ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul`,
   `ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul`,
   `ContMDiffConstSMul.injective_mfderiv_const_smul`: the differentials of these translations
@@ -219,7 +219,7 @@ differentiable at `g • x`, since `f = (r • ·) ∘ f ∘ (g⁻¹ • ·)`. -
 @[to_additive /-- **Differentiability transports along additive equivariance.** If
 `f (g +ᵥ y) = r +ᵥ f y` for every `y`, where `g` and `r` act by `C^n` maps with `n ≠ 0`, and `f`
 is differentiable at `x`, then `f` is differentiable at `g +ᵥ x`. -/]
-theorem MDifferentiableAt.smul_of_apply_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+theorem MDifferentiableAt.of_smul_point_of_apply_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']

@@ -449,7 +449,8 @@ theorem reductionMap_smul_of_apply_smul {G : Type*} [Group G] [MulAction G Q]
     (contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
   have hrd : MDifferentiableAt IB IB (fun y : B ↦ r • y) (ρ z.proj) :=
     (contMDiff_const_smul (I := IB) (n := ∞) r).mdifferentiableAt (by simp)
-  have hρgd : MDifferentiableAt I IB ρ (g • z.proj) := hρd.smul_of_apply_smul (n := ∞) (by simp) hρg
+  have hρgd : MDifferentiableAt I IB ρ (g • z.proj) :=
+    hρd.of_smul_point_of_apply_smul (n := ∞) (by simp) hρg
   -- The chain rule for `ρ ∘ (g • ·) = (r • ·) ∘ ρ`, with `d(r • ·)` invertible, gives a right
   -- inverse of `dρ` at `g • q`.
   have hchain : (mfderiv I IB ρ (g • z.proj)).comp (mfderiv I I (fun x : Q ↦ g • x) z.proj) =
