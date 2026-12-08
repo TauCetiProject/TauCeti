@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Action.ConjAct
-public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.NumberTheory.Quaternion.Order.Hurwitz.Basic
 public import TauCeti.NumberTheory.Quaternion.Order.Units
+public import TauCeti.RingTheory.IntegralOrder.PrincipalIdealRing
 public import TauCeti.RingTheory.PrincipalIdealDomain
 
 /-!
@@ -23,10 +22,9 @@ left ideals of the opposite ring, and the right statement is
 `IsPrincipalIdealRing hurwitzOrderᵐᵒᵖ`.
 
 Principality of left ideals classifies the maximal orders of `ℍ[ℚ,-1,-1]`: they are exactly the
-conjugates `u O_H u⁻¹`. Given an order `Λ`, a common denominator `d` of a finite generating set has
-`d Λ ⊆ O_H`, so the left `O_H`-ideal `I = {x ∈ O_H : x Λ ⊆ O_H}` is nonzero, and `I = O_H g` with
-`g ≠ 0`. For `o ∈ Λ` the element `g o` again lies in `I`, so `g o = y g` with `y ∈ O_H`, that is
-`o = g⁻¹ y g`. Hence `Λ ⊆ g⁻¹ O_H g`, which is an order; when `Λ` is maximal they are equal.
+conjugates `u O_H u⁻¹`. This is the general statement
+`TauCeti.IntegralOrder.isMaximalOrder_iff_exists_eq_map_of_isPrincipalIdealRing` for a maximal
+order with principal left ideals in a division algebra, applied to `O_H`.
 
 ## Main results
 
@@ -103,58 +101,15 @@ theorem _root_.TauCeti.IntegralOrder.IsOrder.exists_le_map_hurwitzOrder
     {Λ : Subalgebra ℤ ℍ[ℚ,-1,-1]} (hΛ : IsOrder ℚ Λ) :
     ∃ u : ℍ[ℚ,-1,-1]ˣ, Λ ≤ hurwitzOrder.map
       ((MulSemiringAction.toAlgEquiv ℚ ℍ[ℚ,-1,-1] (ConjAct.toConjAct u)).restrictScalars ℤ :
-        ℍ[ℚ,-1,-1] →ₐ[ℤ] ℍ[ℚ,-1,-1]) := by
-  -- the left `O_H`-ideal of the `x ∈ O_H` with `x Λ ⊆ O_H`
-  let I : Ideal hurwitzOrder :=
-    { carrier := {x | ∀ o ∈ Λ, (x : ℍ[ℚ,-1,-1]) * o ∈ hurwitzOrder}
-      add_mem' := fun hx hy o ho => by
-        simpa [add_mul] using add_mem (hx o ho) (hy o ho)
-      zero_mem' := fun o _ => by simp
-      smul_mem' := fun c x hx o ho => by
-        simpa [mul_assoc] using mul_mem c.property (hx o ho) }
-  have hmem {x : hurwitzOrder} : x ∈ I ↔ ∀ o ∈ Λ, (x : ℍ[ℚ,-1,-1]) * o ∈ hurwitzOrder := Iff.rfl
-  -- clearing denominators, some nonzero integer `d` has `d Λ ⊆ O_H`, so `d ∈ I`
-  obtain ⟨d, hd, hdΛ⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem ℚ
-    (Subalgebra.toSubmodule hurwitzOrder) isOrder_hurwitzOrder.span_eq_top
-    ((Module.Finite.iff_fg (N := Subalgebra.toSubmodule Λ)).1 hΛ.finite)
-  have hdI : (d : hurwitzOrder) ∈ I := hmem.2 fun o ho => by
-    simpa [zsmul_eq_mul] using hdΛ o ho
-  -- `I = O_H g`
-  obtain ⟨g, hg⟩ := (IsPrincipalIdealRing.principal I).principal
-  have hgI : g ∈ I := hg ▸ Ideal.mem_span_singleton_self g
-  have hg₀ : (g : ℍ[ℚ,-1,-1]) ≠ 0 := by
-    rintro hg₀
-    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.1 (hg ▸ hdI)
-    have : ((d : hurwitzOrder) : ℍ[ℚ,-1,-1]) = 0 := by
-      rw [← hy, Subalgebra.coe_mul, hg₀, mul_zero]
-    exact hd (by simpa using congrArg QuaternionAlgebra.re this)
-  refine ⟨(Units.mk0 _ hg₀)⁻¹, fun o ho => ?_⟩
-  -- `g o ∈ I`, so `g o = y g` for some `y ∈ O_H`
-  obtain ⟨z, hz⟩ : ∃ z : hurwitzOrder, (z : ℍ[ℚ,-1,-1]) = g * o := ⟨⟨_, hmem.1 hgI o ho⟩, rfl⟩
-  have hzI : z ∈ I := hmem.2 fun o' ho' => by
-    simpa [hz, mul_assoc] using hmem.1 hgI _ (Λ.mul_mem ho ho')
-  rw [hg] at hzI
-  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.1 hzI
-  have hy' : (y : ℍ[ℚ,-1,-1]) * g = g * o := by
-    rw [← hz, ← hy, Subalgebra.coe_mul]
-  refine Subalgebra.mem_map.2 ⟨y, y.property, ?_⟩
-  -- conjugating `y` by `g⁻¹` gives `g⁻¹ y g = g⁻¹ g o = o`
-  suffices (g : ℍ[ℚ,-1,-1])⁻¹ * (y * g) = o by
-    simpa [ConjAct.units_smul_def, mul_assoc] using this
-  rw [hy', inv_mul_cancel_left₀ hg₀]
+        ℍ[ℚ,-1,-1] →ₐ[ℤ] ℍ[ℚ,-1,-1]) :=
+  hΛ.exists_le_map_of_isPrincipalIdealRing isOrder_hurwitzOrder
 
 /-- **The maximal orders of `ℍ[ℚ,-1,-1]` are the conjugates of the Hurwitz order.** A `ℤ`-order of
 `ℍ[ℚ,-1,-1]` is maximal exactly when it is `u O_H u⁻¹` for some unit `u`. -/
 theorem isMaximalOrder_iff_exists_eq_map_hurwitzOrder {Λ : Subalgebra ℤ ℍ[ℚ,-1,-1]} :
     IsMaximalOrder ℚ Λ ↔ ∃ u : ℍ[ℚ,-1,-1]ˣ, Λ = hurwitzOrder.map
       ((MulSemiringAction.toAlgEquiv ℚ ℍ[ℚ,-1,-1] (ConjAct.toConjAct u)).restrictScalars ℤ :
-        ℍ[ℚ,-1,-1] →ₐ[ℤ] ℍ[ℚ,-1,-1]) := by
-  have hmax (u : ℍ[ℚ,-1,-1]ˣ) : IsMaximalOrder ℚ (hurwitzOrder.map
-      ((MulSemiringAction.toAlgEquiv ℚ ℍ[ℚ,-1,-1] (ConjAct.toConjAct u)).restrictScalars ℤ :
-        ℍ[ℚ,-1,-1] →ₐ[ℤ] ℍ[ℚ,-1,-1])) :=
-    (isMaximalOrder_map_iff _).2 isMaximalOrder_hurwitzOrder
-  refine ⟨fun h => ?_, fun ⟨u, hu⟩ => hu ▸ hmax u⟩
-  obtain ⟨u, hle⟩ := h.isOrder.exists_le_map_hurwitzOrder
-  exact ⟨u, h.eq_of_le (hmax u).isOrder hle⟩
+        ℍ[ℚ,-1,-1] →ₐ[ℤ] ℍ[ℚ,-1,-1]) :=
+  isMaximalOrder_iff_exists_eq_map_of_isPrincipalIdealRing isMaximalOrder_hurwitzOrder
 
 end TauCeti.QuaternionAlgebra
