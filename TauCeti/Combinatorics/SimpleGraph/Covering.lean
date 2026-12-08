@@ -44,8 +44,9 @@ connected base all fibres of a covering have the same size, and coverings compos
 * `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a preconnected graph has fibres
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
+* `SimpleGraph.Iso.isCovering_toHom`: graph isomorphisms are coverings.
 
-The definition and the results other than the divisibility are adapted from
+The definition and the results other than the divisibility and the last one are adapted from
 `ASGT/ExpanderGraphs/Lifts.lean` (`IsCovering`, `IsCovering.adjMatrix_mulVec_comp`,
 `IsCovering.comp` and `IsCovering.exists_card_fiber_eq`) of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT).
@@ -211,5 +212,11 @@ end IsCovering
 @[simp]
 theorem isCovering_id : (Hom.id : G →g G).IsCovering :=
   ⟨Function.surjective_id, fun _ ↦ Set.bijOn_id _⟩
+
+/-- The homomorphism underlying a graph isomorphism is a covering. -/
+theorem _root_.SimpleGraph.Iso.isCovering_toHom (φ : G ≃g H) : φ.toHom.IsCovering :=
+  ⟨φ.surjective, fun x ↦ by
+    rw [RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding, ← φ.image_neighborSet]
+    exact φ.injective.injOn.bijOn_image⟩
 
 end SimpleGraph.Hom
