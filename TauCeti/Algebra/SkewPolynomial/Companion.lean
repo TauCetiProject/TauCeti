@@ -9,6 +9,7 @@ public import Mathlib.Algebra.SkewPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+import TauCeti.LinearAlgebra.Matrix.WeightedShift
 
 /-!
 # Companion matrices of skew polynomials
@@ -28,15 +29,20 @@ section Ring
 variable {R : Type*} [Ring R] {n : ℕ}
 
 /-- The size-`n` companion matrix of the first `n` coefficients of a skew polynomial. -/
-def companion (p : SkewPolynomial R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦
-    if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0
+def companion (p : SkewPolynomial R) : (n : ℕ) → Matrix (Fin n) (Fin n) R
+  | 0 => 0
+  | n + 1 => (Matrix.weightedShift (n + 1) 0).updateCol (Fin.last n) fun i ↦ -p.coeff i
 
 /-- Entries of the skew companion matrix. -/
 theorem companion_apply (p : SkewPolynomial R) (i j : Fin n) :
     p.companion n i j =
-      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0 :=
-  (rfl)
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0 := by
+  cases n with
+  | zero => exact Fin.elim0 j
+  | succ n =>
+    induction j using Fin.lastCases with
+    | last => simp [companion, i.isLt.ne]
+    | cast j => simp [companion, j.isLt.ne]
 
 /-- Before the last column, the companion matrix sends a coordinate vector to the next one. -/
 @[simp] theorem companion_apply_castSucc (p : SkewPolynomial R) {n : ℕ}
