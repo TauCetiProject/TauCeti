@@ -60,8 +60,8 @@ attain zero boundary values on a flat boundary portion.
 With `Ω` the whole space, the odd reflection of a function bounded and harmonic on the open
 half-space, continuous up to the hyperplane and zero on it, is bounded and harmonic everywhere, so
 constant by Liouville's theorem, and hence zero
-(`TauCeti.eqOn_zero_of_harmonicOnNhd_of_isBounded`). This is the uniqueness of bounded solutions
-of the Dirichlet problem on a half-space.
+(`TauCeti.eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero`). This is the uniqueness
+of bounded solutions of the Dirichlet problem on a half-space.
 
 ## The argument
 
@@ -95,8 +95,9 @@ agree on it, so they agree by the maximum principle
   that is odd under `ρ`, and its weak gradient agrees there with the classical gradient.
 * `TauCeti.harmonicOnNhd_ite_neg_comp_hyperplaneReflection`: the classical form, the odd reflection
   of a harmonic function continuous up to the hyperplane and zero on it is harmonic.
-* `TauCeti.eqOn_zero_of_harmonicOnNhd_of_isBounded`: Liouville's theorem on a half-space, a bounded
-  harmonic function continuous up to the hyperplane and zero on it vanishes.
+* `TauCeti.eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero`: Liouville's theorem on
+  a half-space, a bounded harmonic function continuous up to the hyperplane and zero on it
+  vanishes.
 
 ## References
 
@@ -433,7 +434,7 @@ theorem harmonicOnNhd_ite_neg_comp_hyperplaneReflection (hν : ν ≠ 0) {Ω : S
 half-space `c < ⟪y, ν⟫`, continuous up to the hyperplane `⟪y, ν⟫ = c` and zero on it, vanishes on
 the closed half-space. Boundedness cannot be dropped: `y ↦ ⟪y, ν⟫ - c` is harmonic, continuous and
 zero on the hyperplane. -/
-theorem eqOn_zero_of_harmonicOnNhd_of_isBounded (hν : ν ≠ 0)
+theorem eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero (hν : ν ≠ 0)
     (hv : HarmonicOnNhd v {y | c < ⟪y, ν⟫_ℝ}) (hvc : ContinuousOn v {y | c ≤ ⟪y, ν⟫_ℝ})
     (hvb : Bornology.IsBounded (v '' {y | c < ⟪y, ν⟫_ℝ}))
     (hv0 : ∀ y, ⟪y, ν⟫_ℝ = c → v y = 0) :

@@ -53,8 +53,9 @@ The solution is unique among bounded ones: a function bounded and harmonic in th
 continuous up to `H` is the Poisson integral of its values on `H`. The difference of two such
 solutions with the same data is bounded, harmonic, and zero on `H`, so its odd reflection across
 `H` is a bounded harmonic function on `ℝⁿ`, which is zero by Liouville's theorem
-(`TauCeti.eqOn_zero_of_harmonicOnNhd_of_isBounded`). Without a growth condition uniqueness fails:
-`x ↦ ⟪v, x⟫` is harmonic in the half-space, continuous up to `H` and zero there.
+(`TauCeti.eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero`). Without a growth
+condition uniqueness fails: `x ↦ ⟪v, x⟫` is harmonic in the half-space, continuous up to `H` and
+zero there.
 
 For `α`-Hölder data, `0 < α < 1`, the Poisson integral is `α`-Hölder up to the hyperplane at its
 points: `|P[g](x) - g(p)| ≤ K (A ⟪v, x⟫^α + ‖x - p‖^α)` for `p ∈ H`, because the Hölder moment
@@ -78,8 +79,8 @@ harmonic functions apply.
   data is harmonic in the open half-space.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_halfSpace_eq`: existence of a solution of the
   Dirichlet problem on the half-space for bounded continuous data.
-* `TauCeti.eqOn_halfSpacePoissonIntegral`: a bounded harmonic function on the half-space,
-  continuous up to the hyperplane, is the Poisson integral of its boundary values.
+* `TauCeti.eqOn_halfSpacePoissonIntegral_of_harmonicOnNhd`: a bounded harmonic function on the
+  half-space, continuous up to the hyperplane, is the Poisson integral of its boundary values.
 * `TauCeti.exists_abs_halfSpacePoissonIntegral_sub_le`: the Poisson integral of Hölder data is
   Hölder up to the hyperplane at its points.
 * `TauCeti.exists_norm_iteratedFDeriv_halfSpacePoissonIntegral_le`: the derivatives of the Poisson
@@ -524,7 +525,7 @@ bounded on the open half-space `0 < ⟪v, ·⟫` and continuous on the closed ha
 `0 ≤ ⟪v, ·⟫` is, in the open half-space, the Poisson integral of its values on the hyperplane
 `⟪v, ·⟫ = 0`. In particular the solution of the Dirichlet problem of
 `TauCeti.exists_harmonicOnNhd_continuousOn_halfSpace_eq` is unique among bounded solutions. -/
-theorem eqOn_halfSpacePoissonIntegral (v : U) {u : E → ℝ} {C : ℝ}
+theorem eqOn_halfSpacePoissonIntegral_of_harmonicOnNhd (v : U) {u : E → ℝ} {C : ℝ}
     (hu : HarmonicOnNhd u {x | 0 < ⟪(v : E), x⟫}) (huc : ContinuousOn u {x | 0 ≤ ⟪(v : E), x⟫})
     (hC : ∀ x, 0 < ⟪(v : E), x⟫ → |u x| ≤ C) :
     EqOn u (halfSpacePoissonIntegral v fun y ↦ u y) {x | 0 < ⟪(v : E), x⟫} := by
@@ -553,8 +554,8 @@ theorem eqOn_halfSpacePoissonIntegral (v : U) {u : E → ℝ} {C : ℝ}
   -- bounded, harmonic, continuous up to the hyperplane and zero on it, so it vanishes.
   obtain ⟨w, hw, hwc, hwg, hwP⟩ := exists_harmonicOnNhd_continuousOn_halfSpace_eq v hg hgC
   have hd : EqOn (u - w) 0 {x | 0 ≤ ⟪x, (v : E)⟫} := by
-    refine eqOn_zero_of_harmonicOnNhd_of_isBounded hv (by rw [hlt]; exact hu.sub hw)
-      (by rw [hle]; exact huc.sub hwc) ?_ fun x hx ↦ ?_
+    refine eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero hv
+      (by rw [hlt]; exact hu.sub hw) (by rw [hle]; exact huc.sub hwc) ?_ fun x hx ↦ ?_
     · refine isBounded_iff_forall_norm_le.2 ⟨C + C, ?_⟩
       rintro _ ⟨x, hx, rfl⟩
       rw [hlt] at hx
