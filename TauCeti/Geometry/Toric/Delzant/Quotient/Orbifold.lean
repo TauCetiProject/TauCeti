@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
-public import TauCeti.Geometry.Symplectic.Manifold.Opens
+public import TauCeti.Geometry.Symplectic.Manifold.SliceChart
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
-
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
-import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
 /-!
 # Symplectic orbifold charts on the quotients of simple and labeled polytopes
@@ -22,8 +18,9 @@ construction still applies: the zero level `Z ⊆ ℂ^ι` of the moment map of t
 `N_Δ ⊆ (ℝ / 2πℤ)^ι` is a smooth manifold (`TauCeti.Toric.delzantLevelChartedSpace`), and the
 quotient `M_Δ = Z / N_Δ` is the Delzant quotient `TauCeti.Toric.DelzantQuotient i u c`. Unless the
 active normals at each vertex form a lattice basis, `N_Δ` does not act freely on `Z`, so `M_Δ` is
-not a manifold. This file shows that it is a symplectic orbifold, by constructing orbifold charts
-that carry the reduced symplectic form.
+not a manifold. This file constructs an orbifold chart around every point of `M_Δ`, carrying the
+restriction of the standard symplectic form of `ℂ^ι`. The compatibility of these charts, and
+hence the symplectic orbifold structure on `M_Δ`, is not addressed here.
 
 This is the situation of Lerman and Tolman's classification of compact symplectic toric orbifolds.
 A rational simple polytope with positive integer labels `m j` on its facets is realized by
@@ -41,37 +38,32 @@ finite isotropy groups computed in `TauCeti.Geometry.Toric.Delzant.Isotropy`.
   trivial, as the infinitesimal action of `𝔫` is free on the level of a simple presentation
   (`TauCeti.Toric.isotropy_fundamental_kernelTorus_eq_bot`). The kernel torus therefore acts locally
   freely on `Z`, with finite stabilizers, since it is compact.
-* **The level form on slices.** The null directions of the restriction `i^* ω` of the standard
-  symplectic form `ω` of `ℂ^ι` to `Z` are those carried into `𝔫 · x`
-  (`TauCeti.Toric.ker_bilinFormAt_mpullback_coe_delzantLevel`), that is the orbit directions. So
-  `i^* ω` pulls back to a nondegenerate form on every submanifold of `Z` transverse to the orbits
-  (`TauCeti.Toric.eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero`,
-  `TauCeti.Toric.isSymplectic_mpullback_slice`).
-* **Orbifold charts.** At every point `x` of `Z`, the finite-isotropy slice theorem
-  (`ProperSMul.exists_slice_of_isotropy_eq_bot`) gives a slice `s : U → Z` through `x`, on an open
-  neighbourhood `U` of `0` in a complement of the orbit tangent space, invariant under the linear
-  action of the finite stabilizer `K` of `x`. Points of `U` lie in one orbit of `N_Δ` exactly when
-  they lie in one orbit of `K`, and `v ↦ [s v]` is a continuous open map `U → M_Δ`, so it
-  identifies `U / K` with an open subset of `M_Δ`. The pullback of `ω` along `i ∘ s` is a
-  `K`-invariant symplectic form on `U` (`TauCeti.Toric.exists_slice_isSymplectic_mpullback`). For a
-  labeled rational simple polytope this gives the symplectic orbifold charts of Lerman–Tolman's
-  toric orbifold (`TauCeti.Toric.IsRationalSimple.exists_slice_isSymplectic_mpullback_nsmul`), in
-  which every element of the isotropy group is retained.
-
-For a Delzant polytope the stabilizers are trivial, the charts are the slice charts of the quotient
-manifold, and the form is the symplectic form
-`TauCeti.Toric.IsDelzant.delzantQuotientSymplecticForm` of `M_Δ` read in them.
+* **The level form.** The null directions of the restriction `i^* ω` of the standard symplectic
+  form `ω` of `ℂ^ι` to `Z` are those carried into `𝔫 · x`
+  (`TauCeti.Toric.ker_bilinFormAt_mpullback_coe_delzantLevel`), that is the orbit directions, and
+  the kernel torus preserves `i^* ω`
+  (`TauCeti.Toric.mpullback_smul_mpullback_coe_delzantLevel`).
+* **Orbifold charts.** These are the hypotheses of the symplectic slice theorem for a form whose
+  kernel is the orbit tangent space (`TauCeti.SmoothTwoForm.exists_slice_isSymplectic_mpullback`),
+  which also gives the orbifold charts of a reduced space at a locally free regular level
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_slice_isSymplectic_mpullback`); the charts
+  here are that construction transported to the Delzant level. At every point `x` of `Z` it gives
+  a slice `s : U → Z` through `x`, on an open neighbourhood `U` of `0` in a complement of the orbit
+  tangent space, invariant under the linear action of the finite stabilizer `K` of `x`. Points of
+  `U` lie in one orbit of `N_Δ` exactly when they lie in one orbit of `K`, and `v ↦ [s v]` is a
+  continuous open map `U → M_Δ`, so it identifies `U / K` with an open subset of `M_Δ`. The
+  pullback of `ω` along `i ∘ s` is a `K`-invariant symplectic form on `U`
+  (`TauCeti.Toric.exists_slice_isSymplectic_mpullback`). For a labeled rational simple polytope
+  this gives orbifold charts on Lerman–Tolman's toric orbifold
+  (`TauCeti.Toric.IsRationalSimple.exists_slice_isSymplectic_mpullback_nsmul`), in which every
+  element of the isotropy group is retained.
 
 ## Main results
 
-* `TauCeti.Toric.orbitTangent_fundamental_kernelTorus`: the orbit tangent spaces of the kernel
-  torus in the level are the tangent vectors carried into `𝔫 · x`.
-* `TauCeti.Toric.isotropy_fundamental_kernelTorus_eq_bot`: the kernel torus acts locally freely on
-  the level of a simple presentation.
-* `TauCeti.Toric.exists_slice_isSymplectic_mpullback`: symplectic orbifold charts on the Delzant
-  quotient of a simple presentation.
-* `TauCeti.Toric.IsRationalSimple.exists_slice_isSymplectic_mpullback_nsmul`: symplectic orbifold
-  charts on the toric orbifold of a labeled rational simple polytope.
+* `TauCeti.Toric.exists_slice_isSymplectic_mpullback`: orbifold charts carrying the restricted
+  symplectic form on the Delzant quotient of a simple presentation.
+* `TauCeti.Toric.IsRationalSimple.exists_slice_isSymplectic_mpullback_nsmul`: such charts on the
+  toric orbifold of a labeled rational simple polytope.
 
 ## References
 
@@ -97,7 +89,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
-/-! ### The kernel torus on the level of a simple presentation -/
+/-! ### Orbifold charts on the quotient of a simple presentation -/
 
 variable [FiniteDimensional ℝ V]
 
@@ -107,165 +99,6 @@ variable (hΔ : ∀ y ∈ facetPolyhedron i u c,
     LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
   (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
   (hi : IsIntegralLattice i)
-
-/-- **The orbit directions of the kernel torus.** The tangent space at `x` of the orbit of the
-kernel torus through a point `x` of the level `Z` of a simple presentation consists of the tangent
-vectors of `Z` whose images in `ℂ^ι` lie in the orbit directions `𝔫 · x`. -/
-theorem orbitTangent_fundamental_kernelTorus (x : delzantLevel i u c) :
-    letI := delzantLevelChartedSpace hΔ hβ
-    letI := (kernelTorusData i u hi).chartedSpace
-    haveI := (kernelTorusData i u hi).lieGroup
-    haveI := isManifold_delzantLevel hΔ hβ ∞
-    haveI := contMDiffSMul_kernelTorus hΔ hβ hi
-    (InfinitesimalAction.fundamental 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)
-        𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c)).orbitTangent x =
-      (kernelTorusOrbitTangent i u x).comap
-        (mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-          𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-          ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) x).toLinearMap := by
-  let _ := delzantLevelChartedSpace hΔ hβ
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := isManifold_delzantLevel hΔ hβ ∞
-  have := contMDiffSMul_kernelTorus hΔ hβ hi
-  refine le_antisymm (fun v hv ↦ ?_) fun v hv ↦ ?_
-  · obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hv
-    refine Submodule.mem_comap.2 ?_
-    rw [InfinitesimalAction.fundamental_apply]
-    exact mfderiv_coe_fundamentalVectorField_mem hΔ hβ hi x ξ
-  · -- `v` is carried to the generator of some `t ∈ 𝔫`, which is the image of a fundamental field.
-    obtain ⟨t, ht, hvt⟩ := mem_kernelTorusOrbitTangent.1 hv
-    obtain ⟨ξ, hξ⟩ := hi.exists_mfderiv_toAdd_coe_kernelTorus_eq ht
-    have h := mfderiv_coe_fundamentalVectorField hΔ hβ hi x ξ
-    rw [hξ] at h
-    obtain rfl := injective_mfderiv_coe_delzantLevel hΔ hβ x (h.trans hvt)
-    exact (InfinitesimalAction.mem_orbitTangent_iff _ x).2
-      ⟨ξ, congrFun (InfinitesimalAction.fundamental_apply (M := delzantLevel i u c) ξ) x⟩
-
-/-- **The kernel torus acts locally freely on the level** of a simple presentation: its isotropy
-algebra at every point of the level is trivial. A fundamental vector field vanishing at `x` is the
-generator of an element of `𝔫` vanishing at `x`, which is zero since the infinitesimal action of `𝔫`
-is free on the level. -/
-theorem isotropy_fundamental_kernelTorus_eq_bot (x : delzantLevel i u c) :
-    letI := delzantLevelChartedSpace hΔ hβ
-    letI := (kernelTorusData i u hi).chartedSpace
-    haveI := (kernelTorusData i u hi).lieGroup
-    haveI := isManifold_delzantLevel hΔ hβ ∞
-    haveI := contMDiffSMul_kernelTorus hΔ hβ hi
-    (InfinitesimalAction.fundamental 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)
-        𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c)).isotropy x = ⊥ := by
-  let _ := delzantLevelChartedSpace hΔ hβ
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := isManifold_delzantLevel hΔ hβ ∞
-  have := contMDiffSMul_kernelTorus hΔ hβ hi
-  rw [InfinitesimalAction.isotropy_eq_bot_iff, ← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro ξ hξ
-  have h := mfderiv_coe_fundamentalVectorField hΔ hβ hi x ξ
-  rw [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply] at hξ
-  rw [hξ, map_zero] at h
-  have ht := (weightGenerator_neg_eq_zero_iff hΔ x.property
-    (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)).1 h.symm
-  -- The angles of the kernel torus are its points, so `ht` says that the differential at `1` of
-  -- the inclusion of the kernel torus kills `ξ`; that differential is injective.
-  exact (kernelTorusData i u hi).injective_mfderiv_subtypeVal 1 (ht.trans (map_zero _).symm)
-
-/-- **The level form is nondegenerate on slices.** Let `s : S → Z` be a map into the level of a
-simple presentation whose differential at `v` is injective with image a complement of the orbit
-tangent space of the kernel torus at `s v`. Then the pullback of the standard symplectic form `ω` of
-`ℂ^ι` along `i ∘ s`, for the inclusion `i` of the level, is nondegenerate at `v`: a tangent vector
-`w` at `v` with `ω(d(i ∘ s) w, d(i ∘ s) w') = 0` for every `w'` is zero. -/
-theorem eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero {ES HS S : Type*} [NormedAddCommGroup ES]
-    [NormedSpace ℝ ES] [TopologicalSpace HS] {J : ModelWithCorners ℝ ES HS} [TopologicalSpace S]
-    [ChartedSpace HS S] (s : S → delzantLevel i u c) {v : S} :
-    letI := delzantLevelChartedSpace hΔ hβ
-    letI := (kernelTorusData i u hi).chartedSpace
-    haveI := (kernelTorusData i u hi).lieGroup
-    haveI := isManifold_delzantLevel hΔ hβ ∞
-    haveI := contMDiffSMul_kernelTorus hΔ hβ hi
-    Function.Injective (mfderiv J 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s v) →
-      IsCompl ((InfinitesimalAction.fundamental 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)
-          𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c)).orbitTangent (s v))
-        (LinearMap.range
-          (mfderiv J 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s v).toLinearMap) →
-      ∀ w : TangentSpace J v,
-        (∀ w', SmoothBundleForm.eval₂ stdSymplecticForm.constSmooth
-            (s v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-            (mfderiv J 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-              (fun y ↦ (s y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) v w)
-            (mfderiv J 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-              (fun y ↦ (s y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) v w') = 0) →
-          w = 0 := by
-  let _ := delzantLevelChartedSpace hΔ hβ
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := isManifold_delzantLevel hΔ hβ ∞
-  have := contMDiffSMul_kernelTorus hΔ hβ hi
-  intro hinj hcompl w hw
-  -- Where `s` is not differentiable its differential vanishes, so injectivity forces `w = 0`.
-  by_cases hs : MDifferentiableAt J 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s v
-  swap
-  · exact hinj (by rw [mfderiv_zero_of_not_mdifferentiableAt hs]; rfl)
-  set ds := mfderiv J 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s v
-  set di := mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-    𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-    ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (s v)
-  -- The differential of `i ∘ s` is `di ∘ ds`.
-  have hcomp (w : TangentSpace J v) : mfderiv J 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-      (fun y ↦ (s y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) v w = di (ds w) :=
-    mfderiv_comp_apply (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (g := Subtype.val) v
-      ((contMDiff_coe_delzantLevel hΔ hβ (m := ∞)).mdifferentiableAt (by simp)) hs w
-  -- The level form is nondegenerate on the image of `ds`, a complement of its kernel, the
-  -- orbit tangent space.
-  have hker := (ker_bilinFormAt_mpullback_coe_delzantLevel hΔ hβ (s v)).trans
-    (orbitTangent_fundamental_kernelTorus hΔ hβ hi (s v)).symm
-  have hnd := (SmoothForm.isAlt_bilinFormAt _ _).isRefl.nondegenerate_restrict_of_isCompl_ker
-    (hker.symm ▸ hcompl).symm
-  have hzero : (⟨ds w, w, rfl⟩ : LinearMap.range ds.toLinearMap) = 0 :=
-    hnd.1 _ fun ⟨_, w', hw'⟩ ↦ by
-      subst hw'
-      have h2 := hw w'
-      rw [hcomp, hcomp] at h2
-      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-        SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback]
-      exact h2
-  -- So `ds w = 0`, and `ds` is injective.
-  exact hinj ((congrArg Subtype.val hzero).trans (map_zero ds).symm)
-
-/-- **The level form is symplectic on slices.** Let `s : W → Z` be a map into the level of a
-simple presentation, smooth on an open subset `U` of `W`, whose slice map `(g, v) ↦ g • s v` is a
-local diffeomorphism on `N_Δ × U`. Then the standard symplectic form of `ℂ^ι`, pulled back to `U`
-along `i ∘ s` for the inclusion `i` of the level, is a symplectic form on `U`. -/
-theorem isSymplectic_mpullback_slice {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    [CompleteSpace W] {s : W → delzantLevel i u c} {U : Opens W}
-    (hs : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞
-      (fun v : U ↦ (s v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))) :
-    letI := delzantLevelChartedSpace hΔ hβ
-    letI := (kernelTorusData i u hi).chartedSpace
-    ContMDiffOn 𝓘(ℝ, W) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ∞ s U →
-      IsLocalDiffeomorphOn (𝓘(ℝ, kernelTorusLieAlgebra i u).prod 𝓘(ℝ, W))
-        𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ∞
-        (fun p : kernelTorus i u × W ↦ p.1 • s p.2) (univ ×ˢ (U : Set W)) →
-      SmoothTwoForm.IsSymplectic (SmoothForm.mpullback _ hs stdSymplecticForm.constSmooth) := by
-  let _ := delzantLevelChartedSpace hΔ hβ
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := (kernelTorusData i u hi).finiteDimensional
-  have := isManifold_delzantLevel hΔ hβ ∞
-  have := contMDiffSMul_kernelTorus hΔ hβ hi
-  intro hsU hloc
-  refine ⟨(SymplecticForm.isClosed_constSmooth stdSymplecticForm).mpullback _ hs, ?_⟩
-  -- Nondegeneracy: the slice is transverse to the orbits at each of its points.
-  rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft]
-  intro v w hw
-  have hvU : (v : W) ∈ (U : Set W) := v.property
-  obtain ⟨-, hinj, hcompl⟩ := (isLocalDiffeomorphAt_smul_slice_iff
-    (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) hsU U.isOpen hvU).1 (hloc ⟨(1, v), mem_univ _, hvU⟩)
-  refine eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero hΔ hβ hi s hinj hcompl w fun w' ↦ ?_
-  -- On the open set `U` the differential of `i ∘ s` is that of the slice map on `W`.
-  exact (SmoothTwoForm.eval₂_mpullback_comp_subtype_val
-    (g := fun y : W ↦ (s y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) hs _ v w w').symm.trans
-    (hw w')
 
 /-- **Symplectic orbifold charts on the Delzant quotient of a simple presentation.** Let `(u, c)`
 be a simple presentation in an integral lattice whose real normals span `V`, and let `x` be a point
@@ -279,12 +112,14 @@ inclusion of `W` at `0`, and an open neighbourhood `U` of `0` in `W`, such that
 * for `v, w ∈ U`, an element `g` of the kernel torus carries `s v` to `s w` exactly when `g ∈ K`
   and `ρ g v = w`;
 * the map `v ↦ [s v]` from `U` to the Delzant quotient is continuous and open;
-* the standard symplectic form of `ℂ^ι`, pulled back to `U` along `i ∘ s` for the inclusion `i` of
-  the level, is a symplectic form on `U`, invariant under each `r k`.
+* the standard symplectic form `ω` of `ℂ^ι`, pulled back to `U` along `i ∘ s` for the inclusion
+  `i` of the level, is a symplectic form on `U`, invariant under each `r k`.
 
 So `v ↦ [s v]` identifies `U / K` with an open neighbourhood of `[x]` in the Delzant quotient: an
-orbifold chart, on which the reduced symplectic form is a symplectic form invariant under the
-arrows `ρ k`. Every element of `K` is retained. -/
+orbifold chart, on which the pullback of `ω` along `i ∘ s` is a symplectic form invariant under the
+arrows `ρ k`. Every element of `K` is retained. This is the Delzant-level analogue of
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_slice_isSymplectic_mpullback`; both are
+instances of `TauCeti.SmoothTwoForm.exists_slice_isSymplectic_mpullback`. -/
 theorem exists_slice_isSymplectic_mpullback (x : delzantLevel i u c) :
     letI := delzantLevelChartedSpace hΔ hβ
     letI := (kernelTorusData i u hi).chartedSpace
@@ -328,46 +163,27 @@ theorem exists_slice_isSymplectic_mpullback (x : delzantLevel i u c) :
   have := isManifold_delzantLevel hΔ hβ ∞
   have := contMDiffSMul_kernelTorus hΔ hβ hi
   have := properSMul_kernelTorus (u := u) (c := c) hi
-  have hiso := isotropy_fundamental_kernelTorus_eq_bot hΔ hβ hi x
-  obtain ⟨W, ρ, s, U, hcomplW, hρ, hU, h0U, hs0, hsL, hsU, hloc, hUinv, hiff⟩ :=
-    ProperSMul.exists_slice_of_isotropy_eq_bot 𝓘(ℝ, kernelTorusLieAlgebra i u) hiso
-  let U' : Opens W := ⟨U, hU⟩
-  have hsU' : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ∞
-      (fun v : U' ↦ s v) := fun v ↦
-    ((hsU v v.property).contMDiffAt (hU.mem_nhds v.property)).comp v
-      contMDiff_subtypeVal.contMDiffAt
-  have hcoe := contMDiff_coe_delzantLevel hΔ hβ (m := ∞)
-  have hs : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞
-      (fun v : U' ↦ (s v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) := hcoe.comp hsU'
-  let r (k : MulAction.stabilizer (kernelTorus i u) x) (v : U') : U' :=
-    ⟨ρ k v, (hUinv k v v.property).1⟩
-  have hr (k) : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, W) ∞ (r k) :=
-    (ContMDiff.subtypeVal_comp_iff U' (r k)).1
-      ((ρ k).contDiff.contMDiff.comp contMDiff_subtypeVal)
+  obtain ⟨hK, W, ρ, s, U, r, hs, hr, hcomplW, hρ, h0U, hs0, hsL, hloc, hrs, hiff, hcont, hopen,
+      hsymp, hinv⟩ :=
+    SmoothTwoForm.exists_slice_isSymplectic_mpullback (contMDiff_coe_delzantLevel hΔ hβ) _
+      (SymplecticForm.isClosed_constSmooth stdSymplecticForm)
+      (fun y ↦ (ker_bilinFormAt_mpullback_coe_delzantLevel hΔ hβ y).trans
+        (orbitTangent_fundamental_kernelTorus hΔ hβ hi y).symm)
+      (mpullback_smul_mpullback_coe_delzantLevel hΔ hβ hi)
+      (isotropy_fundamental_kernelTorus_eq_bot hΔ hβ hi x)
   -- The chart map to the Delzant quotient is the chart map to the orbit space, read through the
   -- homeomorphism of the two quotients.
-  have hmk : (fun v : U' ↦ DelzantQuotient.mk (s v)) =
+  have hmk : (fun v : U ↦ DelzantQuotient.mk (s v)) =
       (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm ∘
-        fun v : U' ↦ Quotient.mk (MulAction.orbitRel (kernelTorus i u) (delzantLevel i u c))
+        fun v : U ↦ Quotient.mk (MulAction.orbitRel (kernelTorus i u) (delzantLevel i u c))
           (s v) :=
     funext fun v ↦ (DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk (s v)).symm
-  refine ⟨ProperSMul.finite_stabilizer_of_isotropy_eq_bot 𝓘(ℝ, kernelTorusLieAlgebra i u) hiso,
-    W, ρ, s, U', r, hs, hr, hcomplW, hρ, h0U, hs0, hsL, hloc,
-    fun k v ↦ ⟨rfl, (hUinv k v v.property).2⟩, hiff,
-    DelzantQuotient.continuous_mk.comp hsU'.continuous, ?_,
-    isSymplectic_mpullback_slice hΔ hβ hi hs hsU hloc, fun k ↦ ?_⟩
+  refine ⟨hK, W, ρ, s, U, r, hs, hr, hcomplW, hρ, h0U, hs0, hsL, hloc, hrs, hiff, ?_, ?_, hsymp,
+    hinv⟩
   · rw [hmk]
-    exact (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm.isOpenMap.comp
-      (TauCeti.MulAction.isOpenMap_quotientMk_slice hU hloc.isLocalHomeomorphOn)
-  · -- Invariance: `s ∘ r k` is `s` followed by `k`, which preserves the level form.
-    have hk := ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u))
-      (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (n := ∞) (k : kernelTorus i u)
-      (M := delzantLevel i u c)
-    rw [SmoothForm.mpullback_mpullback_of_comp_eq (hr k) hs hsU' (hcoe.comp hk)
-      (funext fun v ↦ congrArg Subtype.val (hUinv k v v.property).2),
-      ← SmoothForm.mpullback_mpullback _ _ hk hcoe,
-      mpullback_smul_mpullback_coe_delzantLevel hΔ hβ hi, SmoothForm.mpullback_mpullback]
-    rfl
+    exact (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm.continuous.comp hcont
+  · rw [hmk]
+    exact (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm.isOpenMap.comp hopen
 
 end Simple
 
