@@ -110,6 +110,20 @@ theorem weighted_scalar_eq_of_surface_soliton [PreconnectedSpace M]
   ext v
   exact mvfderiv_weighted_scalar_of_surface_soliton hn hf hsol y v
 
+/-- The potential difference determines the scalar curvature ratio. -/
+theorem scalarCurvature_eq_mul_exp_sub_of_surface_soliton [PreconnectedSpace M]
+    (hn : Module.finrank ℝ E = 2) {f : M → ℝ} {ρ : ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hsol : SatisfiesGradientRicciSolitonEquation (I := I) f ρ) (p x : M) :
+    ∇.scalarCurvature x = ∇.scalarCurvature p * Real.exp (f x - f p) := by
+  calc
+    ∇.scalarCurvature x = (∇.scalarCurvature x * Real.exp (-f x)) * Real.exp (f x) := by
+      rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    _ = (∇.scalarCurvature p * Real.exp (-f p)) * Real.exp (f x) := by
+      rw [weighted_scalar_eq_of_surface_soliton hn hf hsol x p]
+    _ = ∇.scalarCurvature p * Real.exp (f x - f p) := by
+      rw [mul_assoc, ← Real.exp_add, sub_eq_add_neg, add_comm (-f p)]
+
 /-- A shrinking surface gradient soliton with positive scalar curvature at one point has a
 uniform positive Ricci lower bound. Completeness and a global curvature-sign assumption are
 not required. -/
@@ -136,8 +150,8 @@ theorem exists_pos_ricci_lower_bound_of_surface_soliton [PreconnectedSpace M]
     have h := hhamilton x
     nlinarith [hRpos x, sq_nonneg ‖mgradient I f x‖]
   have hR (x : M) : ∇.scalarCurvature x = A * Real.exp (f x) := by
-    rw [← hweighted x]
-    simp only [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    rw [scalarCurvature_eq_mul_exp_sub_of_surface_soliton hn hf hsol p x,
+      sub_eq_add_neg, add_comm (f x), Real.exp_add, ← mul_assoc]
   have hR_lower (x : M) : A * Real.exp (-C / (2 * ρ)) ≤ ∇.scalarCurvature x := by
     rw [hR x]
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (hf_lower x)) hA.le
