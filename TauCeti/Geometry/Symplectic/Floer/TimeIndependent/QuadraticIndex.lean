@@ -192,13 +192,6 @@ section Quadratic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The constant loop at the origin is a one-periodic orbit of `(c / 2) ‖y‖²`. -/
-private theorem hasDerivAt_const_zero_div_two_mul_norm_sq (c t : ℝ) :
-    HasDerivAt (fun _ : ℝ ↦ (0 : F))
-      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ c / 2 * ‖y‖ ^ 2) 0) t := by
-  rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simpa using hasDerivAt_const t (0 : F)
-
 /-- **The origin is nondegenerate for a non-resonant rate.** If `c ∉ 2π ℤ`, the origin is a
 nondegenerate fixed point of the time-one map of `(c / 2) ‖y‖²`. -/
 private theorem isNondegenerateFixedPt_div_two_mul_norm_sq {c : ℝ}
@@ -256,7 +249,8 @@ private theorem tendstoUniformlyOn_sliceDefect_const_zero (c : ℝ) (l : Filter 
     TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ c / 2 * ‖y‖ ^ 2)
       (fun _ ↦ 0) (s, t)) 0 l (Icc 0 1) := by
-  have h := sliceDefect_comp_snd_eq_zero (hasDerivAt_const_zero_div_two_mul_norm_sq (F := F) c)
+  have h := sliceDefect_comp_snd_eq_zero
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (c / 2))
   simp only [h]
   exact tendstoUniformlyOn_const _ _ _
 
@@ -292,8 +286,8 @@ private theorem index_floerSobolevOperator_eq_index_scalarCauchyRiemannOperator 
   have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
   have hndm := isNondegenerateFixedPt_div_two_mul_norm_sq hcm hXm
   have hndp := isNondegenerateFixedPt_div_two_mul_norm_sq hcp hXp
-  have hxm := hasDerivAt_const_zero_div_two_mul_norm_sq (F := F) cm
-  have hxp := hasDerivAt_const_zero_div_two_mul_norm_sq (F := F) cp
+  have hxm := hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (cm / 2)
+  have hxp := hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (cp / 2)
   -- The data `(i, 0, (c(s) / 2) ‖y‖²)` along `u` have a Fredholm operator, of the index of `D_u`.
   have h₀ := ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible
     imInnerSymplecticForm_apply (hcyl₀ u) contDiff_const contDiff_const hKt₀
@@ -328,11 +322,12 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add {c₁
     (contDiff_div_two_mul_norm_sq ℂ (G := F) (n := 3) c).comp (contDiff_snd (E := ℝ))
   have h := index_floerSobolevOperator_eq_add (imInnerSymplecticForm F)
     imInnerSymplecticForm_apply (hX c₁) (hH c₁) (fun _ ↦ rfl) (hX c₂) (hH c₂) (fun _ ↦ rfl)
-    (hX c₃) (hH c₃) (fun _ ↦ rfl) (hasDerivAt_const_zero_div_two_mul_norm_sq c₁) (fun _ ↦ rfl)
+    (hX c₃) (hH c₃) (fun _ ↦ rfl)
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (c₁ / 2)) (fun _ ↦ rfl)
     (isNondegenerateFixedPt_div_two_mul_norm_sq h₁ (hX c₁))
-    (hasDerivAt_const_zero_div_two_mul_norm_sq c₂) (fun _ ↦ rfl)
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (c₂ / 2)) (fun _ ↦ rfl)
     (isNondegenerateFixedPt_div_two_mul_norm_sq h₂ (hX c₂))
-    (hasDerivAt_const_zero_div_two_mul_norm_sq c₃) (fun _ ↦ rfl)
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (c₃ / 2)) (fun _ ↦ rfl)
     (isNondegenerateFixedPt_div_two_mul_norm_sq h₃ (hX c₃))
     (hcyl₀ c₁ c₃) contDiff_const contDiff_const (hKt₀ c₁ c₃)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const (tendstoUniformlyOn_const _ _ _)
