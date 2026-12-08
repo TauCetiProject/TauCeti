@@ -8,8 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
 
 /-!
 # Closed subgroups of diagonalizable affine groups
@@ -29,6 +32,8 @@ diagonalizable affine group is diagonalizable.
   finite-type commutative Hopf algebras preserves the diagonalizable coordinate property.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.quotient`: every Hopf quotient of a
   diagonalizable coordinate algebra is again diagonalizable.
+* `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.quotient_comap`: the image of a
+  diagonalizable closed subgroup under a homomorphism is diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`: a closed
   subgroup with diagonalizable coordinate algebra is cut out by the kernel of a surjective
   coordinate map onto a group algebra.
@@ -71,6 +76,20 @@ theorem quotient (H : FiniteTypeCommHopfAlgCat.{u, u} k) (I : HopfIdeal k H)
   apply of_surjective k H (FiniteTypeCommHopfAlgCat.quotient H I)
     (FiniteTypeCommHopfAlgCat.mkQuotient H I) _ hH
   exact CommHopfAlgCat.mkQuotient_surjective H.obj I
+
+/-- The image of a diagonalizable closed subgroup under a homomorphism is diagonalizable: its
+coordinate algebra embeds into that of the subgroup. The homomorphism `Spec G → Spec Q` is given in
+coordinates by `π`, the subgroup of `Spec G` is cut out by `J`, and its image in `Spec Q` is cut out
+by `J.comap π.hom`. -/
+theorem quotient_comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
+    {J : HopfIdeal k G}
+    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient G J)) :
+    DiagonalizableGroup.groupLikeSpannedProperty k
+      (FiniteTypeCommHopfAlgCat.quotient Q (J.comap π.hom)) := by
+  rw [DiagonalizableGroup.groupLikeSpannedProperty_iff] at hJ ⊢
+  exact CoalgHom.groupLikeSetSpan_eq_top_of_injective (CommHopfAlgCat.quotientMap (J.comap π.hom) J
+    π (HopfIdeal.map_le_iff.mpr fun _ ↦ HopfIdeal.mem_comap.mp)).hom.toCoalgHom
+    (CommHopfAlgCat.quotientMap_comap_injective π J) hJ
 
 /-- **A diagonalizable closed subgroup is the diagonalizable group of a commutative group.** If
 the Hopf ideal `J` cuts out a closed subgroup whose coordinate algebra is spanned by its

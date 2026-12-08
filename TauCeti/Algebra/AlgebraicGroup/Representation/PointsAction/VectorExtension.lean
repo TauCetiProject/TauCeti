@@ -93,6 +93,11 @@ theorem vectorPointsExtension_inl (A : CommAlgCat.{u} R)
 theorem vectorPointsExtension_rightHom (A : CommAlgCat.{u} R) :
     (h.vectorPointsExtension s hs A).rightHom = BialgHom.mapDomain p.hom := (rfl)
 
+/-- The point section of a regular section is a section of the projection of points. -/
+theorem mapDomain_vectorPointsSection (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :
+    BialgHom.mapDomain p.hom (h.vectorPointsSection s hs A g) = g :=
+  (h.vectorPointsSection s hs A).rightHom_section g
+
 /-- Tensor coordinates for the kernel inclusion are natural in the value algebra. -/
 theorem mapValue_vectorPointsExtension_inl {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     (x : A ⊗[R] Module.Dual R P) :

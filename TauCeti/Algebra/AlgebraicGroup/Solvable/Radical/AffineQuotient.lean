@@ -55,18 +55,17 @@ variable {Q G : FiniteTypeCommHopfAlgCat.{u, u} k}
 faithfully flat homomorphism with smooth geometrically connected solvable kernel is again a
 smooth geometrically connected normal solvable subgroup. Coordinate morphisms reverse arrows,
 so inverse image of subgroups is extension of their defining Hopf ideals. -/
-theorem map [Algebra.IsGeometricallyReduced k Q]
-    {J : HopfIdeal k Q} (hJ : IsSolvableRadicalCandidate Q J)
+theorem map {J : HopfIdeal k Q} (hJ : IsSolvableRadicalCandidate Q J)
     (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hN : IsSolvableRadicalCandidate G (CommHopfAlgCat.kernelHopfIdeal p)) :
     IsSolvableRadicalCandidate G (J.map p.hom) := by
   refine .mk (hJ.isNormal.map p.hom) ?_ ?_ ?_
   · exact CommHopfAlgCat.prop_quotient_map_of_kernel (geometricallyConnectedCommHopfAlgProperty k)
-      (fun r hr hA hker ↦ hA.of_kernel r hr hker) hJ.isNormal p hp hJ.geometricallyConnected
+      (fun r hr hA hker ↦ hA.of_kernel r hr hker) p hp hJ.geometricallyConnected
       hN.geometricallyConnected
   · refine (smoothCommHopfAlgProperty_iff _).mp <|
       CommHopfAlgCat.prop_quotient_map_of_kernel (smoothCommHopfAlgProperty k)
-        (fun r hr hA hker ↦ ?_) hJ.isNormal p hp
+        (fun r hr hA hker ↦ ?_) p hp
         ((smoothCommHopfAlgProperty_iff _).mpr hJ.smooth)
         ((smoothCommHopfAlgProperty_iff _).mpr hN.smooth)
     let _ := (smoothCommHopfAlgProperty_iff _).mp hA
@@ -76,7 +75,7 @@ theorem map [Algebra.IsGeometricallyReduced k Q]
   · exact CommHopfAlgCat.prop_quotient_map_of_kernel
       (geometricallySolvablePointsCommHopfAlgProperty k)
       (fun r _ hA hker ↦ geometricallySolvablePointsCommHopfAlgProperty_of_kernel k r hA hker)
-      hJ.isNormal p hp hJ.geometricallySolvable hN.geometricallySolvable
+      p hp hJ.geometricallySolvable hN.geometricallySolvable
 
 end HopfIdeal.IsSolvableRadicalCandidate
 
@@ -85,10 +84,9 @@ namespace FiniteTypeCommHopfAlgCat
 variable {k : Type u} [Field k]
 
 /-- A faithfully flat quotient whose kernel is the solvable radical has target with trivial
-solvable radical. Only the target is required to be geometrically reduced; the kernel is
-smooth by the defining property of the radical. -/
+solvable radical. -/
 theorem solvableRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_solvableRadical
-    {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.IsGeometricallyReduced k Q]
+    {Q G : FiniteTypeCommHopfAlgCat.{u, u} k}
     (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal p = solvableRadicalDefiningIdeal G) :
     solvableRadicalDefiningIdeal Q = HopfIdeal.augmentation k Q := by
@@ -116,9 +114,6 @@ theorem solvableRadicalDefiningIdeal_coinvariants_eq_augmentation
     ⟨CommHopfAlgCat.coinvariants hR,
       (finiteTypeCommHopfAlgProperty_iff _).mpr hR.finiteType_coinvariants⟩
   let p : Q.obj ⟶ G.obj := CommHopfAlgCat.coinvariantsι hR
-  let _ : Algebra.IsGeometricallyReduced k Q :=
-    Algebra.IsGeometricallyReduced.of_injective p.hom.toAlgHom
-      (CommHopfAlgCat.hopfSubalgebraι_injective hR.isHopfSubalgebra_coinvariants)
   exact solvableRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_solvableRadical p
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR)
     (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR)

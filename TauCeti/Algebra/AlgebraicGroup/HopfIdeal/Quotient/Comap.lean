@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 
 /-!
 # Inverse images of Hopf ideals along a quotient morphism
@@ -13,7 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 The quotient morphism `H ⟶ H ⧸ I` is surjective, so every Hopf ideal `J` of `H ⧸ I` has an
 inverse image `HopfIdeal.comapOfSurjective J` in `H`. This file records the resulting reflection
 principle: `J` is zero as soon as that inverse image is no larger than the Hopf ideal `I`
-quotiented by.
+quotiented by. It also describes the inverse image `J.comap f` along a morphism `f` whose composite
+with the quotient by `J` is surjective.
 
 Contravariantly, a closed subgroup scheme of a quotient group scheme is the whole quotient
 exactly when its preimage in the ambient group scheme is everything; the statement below is the
@@ -24,6 +26,10 @@ trivial".
 
 * `TauCeti.CommHopfAlgCat.eq_bot_of_comapOfSurjective_le`: a Hopf ideal of `H ⧸ I` whose
   inverse image along the quotient morphism lies inside `I` is zero.
+* `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: the Hopf ideal of the image of a closed
+  subgroup on which a homomorphism is a closed immersion.
+* `TauCeti.CommHopfAlgCat.quotientMap_comap_injective`: the restriction of a homomorphism to a
+  closed subgroup is schematically dominant onto its image, in coordinates injective.
 
 ## References
 
@@ -34,6 +40,7 @@ Schemes*, §16.
 
 public section
 
+open CategoryTheory
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 
 namespace TauCeti
@@ -58,6 +65,28 @@ theorem eq_bot_of_comapOfSurjective_le {I : HopfIdeal R H} (J : HopfIdeal R (quo
   intro x hx
   rw [HopfIdeal.mem_kerOfSurjective]
   exact (mkQuotient_eq_zero_iff H I x).2 (hJ hx)
+
+/-- Over a field, if the restriction of a homomorphism to the closed subgroup cut out by `J` is a
+closed immersion, the Hopf ideal of its image is the inverse image of `J`. -/
+theorem kerOfSurjective_comp_mkQuotient {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
+    (f : H ⟶ K) (J : HopfIdeal k K) (hJ : Function.Surjective (f ≫ mkQuotient K J).hom) :
+    HopfIdeal.kerOfSurjective (f ≫ mkQuotient K J).hom hJ = J.comap f.hom := by
+  ext x
+  exact (HopfIdeal.mem_kerOfSurjective _ hJ).trans
+    ((mkQuotient_eq_zero_iff K J _).trans HopfIdeal.mem_comap.symm)
+
+/-- Over a field, the coordinate morphism of the restriction of a homomorphism to the closed
+subgroup cut out by `J`, into the closed subgroup cut out by `J.comap f.hom`, is injective: the
+restriction is schematically dominant, as `J.comap f.hom` cuts out the scheme-theoretic image. -/
+theorem quotientMap_comap_injective {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
+    (f : H ⟶ K) (J : HopfIdeal k K) :
+    Function.Injective (quotientMap (J.comap f.hom) J f
+      (HopfIdeal.map_le_iff.mpr fun _ ↦ HopfIdeal.mem_comap.mp)).hom := by
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+  obtain ⟨x, rfl⟩ := mkQuotient_surjective H (J.comap f.hom) z
+  rw [← _root_.CommHopfAlgCat.comp_apply, mkQuotient_comp_quotientMap,
+    _root_.CommHopfAlgCat.comp_apply, mkQuotient_eq_zero_iff] at hz
+  exact (mkQuotient_eq_zero_iff H _ x).mpr (HopfIdeal.mem_comap.mpr hz)
 
 end CommHopfAlgCat
 

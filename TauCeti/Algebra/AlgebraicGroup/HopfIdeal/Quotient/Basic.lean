@@ -77,6 +77,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   inverse of an isomorphism is pushing it forward along the isomorphism.
 * `CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso`: the quotient by the kernel of a surjective
   morphism is its target.
+* `CommHopfAlgCat.Hom.comp_mkQuotient_eq_quotientKerOfSurjectiveIso_inv`: a morphism with a
+  retraction is identified with the quotient by the kernel of the retraction.
 * `CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq`: the quotient by a Hopf ideal equal to
   the kernel of a surjective morphism is its target.
 * `TauCeti.CommHopfAlgCat.quotientIsoOfComapEq`: an ambient isomorphism pulling one Hopf ideal
@@ -585,6 +587,20 @@ lemma Hom.comp_quotientKerOfSurjectiveIso_inv
     f ≫ (quotientKerOfSurjectiveIso f hf).inv =
       mkQuotient H (HopfIdeal.kerOfSurjective f.hom hf) :=
   (Iso.comp_inv_eq _).mpr (mkQuotient_comp_quotientKerOfSurjectiveIso_hom f hf).symm
+
+/-- A morphism `q` with a section `p`, that is `p ≫ q = 𝟙`, is surjective. -/
+lemma Hom.surjective_of_comp_eq_id {p : K ⟶ H} {q : H ⟶ K} (hq : p ≫ q = 𝟙 K) :
+    Function.Surjective q.hom :=
+  fun x ↦ ⟨p.hom x, by simpa using congr($(hq).hom x)⟩
+
+/-- If `p ≫ q = 𝟙`, then `p` followed by the quotient by the kernel of `q` is the inverse of the
+identification of that quotient with the target of `q`. Geometrically, a homomorphism with a
+retraction maps isomorphically onto the closed subgroup cut out by the kernel of the retraction. -/
+lemma Hom.comp_mkQuotient_eq_quotientKerOfSurjectiveIso_inv {p : K ⟶ H} {q : H ⟶ K}
+    (hq : p ≫ q = 𝟙 K) :
+    p ≫ mkQuotient H (HopfIdeal.kerOfSurjective q.hom (surjective_of_comp_eq_id hq)) =
+      (quotientKerOfSurjectiveIso q (surjective_of_comp_eq_id hq)).inv := by
+  rw [← comp_quotientKerOfSurjectiveIso_inv q (surjective_of_comp_eq_id hq), reassoc_of% hq]
 
 /-- A surjective morphism of commutative Hopf algebras identifies the quotient by any Hopf ideal
 equal to its Hopf-ideal kernel with its target. -/
