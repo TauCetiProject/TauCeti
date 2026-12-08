@@ -6,6 +6,8 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
@@ -59,5 +61,37 @@ theorem exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top
     (integrable_congr hz).2 (memLp_one_iff_integrable.mp (Lp.memLp v)), ?_⟩
   filter_upwards [hsum, hz] with x hx hx'
   rwa [hx']
+
+/-- An absolutely integrable series of integer weights can be integrated term by term
+against a bounded measurable real function. -/
+theorem hasSum_integral_intCast_mul_of_tsum_lintegral_ne_top
+    {X ι : Type*} [MeasurableSpace X] [Countable ι] {μ : Measure X} {w : ι → X → ℤ}
+    {v : X → ℤ} (hw : ∀ i, AEMeasurable (w i) μ)
+    (hmass : (∑' i, ∫⁻ y, ‖(w i y : ℝ)‖ₑ ∂μ) ≠ ∞)
+    (hv : ∀ᵐ y ∂μ, HasSum (fun i ↦ (w i y : ℝ)) (v y : ℝ))
+    {g : X → ℝ} (hg : AEStronglyMeasurable g μ) {C : ℝ} (hC : ∀ y, ‖g y‖ ≤ C) :
+    HasSum (fun i ↦ ∫ y, (w i y : ℝ) * g y ∂μ) (∫ y, (v y : ℝ) * g y ∂μ) := by
+  have hright (i : ι) : Integrable (fun y ↦ (w i y : ℝ) * g y) μ :=
+    (show Integrable (fun y ↦ (w i y : ℝ)) μ from
+      ⟨((measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hw i)).aestronglyMeasurable,
+       (le_tsum _ i).trans_lt hmass.lt_top⟩).mul_bdd
+       hg (.of_forall hC)
+  have hmass' : (∑' i : ι, ∫⁻ y, ‖(w i y : ℝ) * g y‖ₑ ∂μ) ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (b := ‖C‖ₑ) hmass eNorm_ne_top) ?_
+    rw [← ENNReal.tsum_mul_right]
+    refine tsum_le_tsum fun i ↦ ?_
+    rw [mul_comm, ← lintegral_const_mul' _ _ eNorm_ne_top]
+    refine lintegral_mono fun x ↦ ?_
+    rw [eNorm_mul, mul_comm]
+    gcongr
+    rw [← ofReal_norm, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal ((hC x).trans (Real.le_norm_self C))
+  have habs : Summable (fun i : ι ↦ ∫ y, ‖(w i y : ℝ) * g y‖ ∂μ) := by
+    have he : Summable (fun i : ι ↦ ‖∫ y, ‖(w i y : ℝ) * g y‖ ∂μ‖) :=
+      tsum_eNorm_ne_top_iff_summable_norm.mp (by
+        simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hright _)] using hmass')
+    simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using he
+  convert hasSum_integral_of_summable_integral_norm hright habs using 1
+  exact integral_congr_ae (hv.mono fun y hy ↦ (hy.mul_right (g y)).tsum_eq.symm)
 
 end MeasureTheory
