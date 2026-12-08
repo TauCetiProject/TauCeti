@@ -61,8 +61,6 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   its value one for the self-dual normalization of `Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_pi_adeleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.measure_pi_adeleFundamentalDomain`: the same for `K^ι ⊂ 𝔸_K^ι`.
-* `TauCeti.GlobalNumberFields.isAddHaarMeasure_map_ringEquiv_mixedSpace_symm`: Lebesgue measure
-  on the mixed space, transported to the infinite adeles, is a Haar measure.
 * `TauCeti.GlobalNumberFields.measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`,
   `TauCeti.GlobalNumberFields.measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`: the vectors
   in `𝔸_K^ι` with infinite components in `A` and finite components in `B` form a measurable set,
@@ -310,14 +308,6 @@ theorem measure_pi_adeleFundamentalDomain [Fintype ι] (μ : Measure 𝔸ᶠ[K])
       ((2 : ℝ≥0∞)⁻¹ ^ InfinitePlace.nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ *
         μ (FiniteAdeleRing.integralAdeles (𝓞 K) K)) ^ Fintype.card ι := by
   rw [Measure.pi_pi, measure_adeleFundamentalDomain, Finset.prod_const, Finset.card_univ]
-
-open Classical InfiniteAdeleRing in
-/-- Lebesgue measure on the mixed space, transported to the infinite adeles, is an additive Haar
-measure. -/
-instance isAddHaarMeasure_map_ringEquiv_mixedSpace_symm :
-    (volume.map (ringEquiv_mixedSpace K).symm).IsAddHaarMeasure :=
-  (ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map volume
-    (continuous_ringEquiv_mixedSpace_symm K) (continuous_ringEquiv_mixedSpace K)
 
 variable {K} in
 open Classical InfiniteAdeleRing in
