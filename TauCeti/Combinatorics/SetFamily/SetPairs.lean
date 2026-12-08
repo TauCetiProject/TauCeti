@@ -25,7 +25,7 @@ disjoint for every `i`, while `A i` meets `B j` whenever `i ≠ j`. Bollobás's 
 `∑ i, 1 / C(#(A i) + #(B i), #(A i)) ≤ 1`. In particular, if every `A i` has at most `a` elements
 and every `B i` has at most `b` elements, there are at most `C(a + b, a)` indices.
 
-The bound `C(k + l, k)` survives when the indices are linearly ordered and `A i` is only required
+The bound `C(a + b, a)` survives when the indices are linearly ordered and `A i` is only required
 to meet `B j` for `i < j`: this is Frankl's skew set-pairs theorem. Its proof is linear-algebraic,
 while Bollobás's inequality is proved by counting.
 
@@ -246,9 +246,7 @@ private lemma exists_injOn_ne_zero (U : Finset β) :
   classical
   refine ⟨fun x ↦ if h : x ∈ U then ((U.equivFin ⟨x, h⟩ : ℕ) + 1 : ℚ) else 0,
     fun x hx ↦ by simp only [hx, dite_true]; positivity, fun x hx y hy hxy ↦ ?_⟩
-  simp only [hx, hy, dite_true, add_left_inj, Nat.cast_inj, Fin.val_inj,
-    EmbeddingLike.apply_eq_iff_eq, Subtype.mk.injEq] at hxy
-  exact hxy
+  simpa [hx, hy, Fin.val_inj] using hxy
 
 /-- **The skew set-pairs theorem** (Frankl). Let `A i` and `B i`, for `i` in a finite set `s` of a
 linearly ordered type, be finite sets with at most `k` and at most `l` elements, such that `A i`
@@ -277,8 +275,9 @@ theorem card_le_choose_of_skew [DecidableEq β] [LinearOrder ι] (s : Finset ι)
     (aeval fun r : Fin (l + 1) ↦
       (∏ b ∈ B j, (Polynomial.X - Polynomial.C (t b))).coeff r).toLinearMap ∘ₗ
       Submodule.subtype _
-  have hf : ∀ i j : s, f j (v i) = 0 ↔ (A i ∩ B j).Nonempty := fun i j ↦
-    aeval_skewPoly_eq_zero_iff (hB j j.property) (fun b hb ↦ ht0 b (hBU j j.property hb))
+  have hf : ∀ i j : s, f j (v i) = 0 ↔ (A i ∩ B j).Nonempty := fun i j ↦ by
+    simpa [f, v] using aeval_skewPoly_eq_zero_iff (hB j j.property)
+      (fun b hb ↦ ht0 b (hBU j j.property hb))
       fun x hx b hb ↦ ht x (hAU i i.property hx) b (hBU j j.property hb)
   -- Ordering the indices backwards, the forms `f j` and the polynomials `v i` are triangular.
   have hli : LinearIndependent ℚ v :=
