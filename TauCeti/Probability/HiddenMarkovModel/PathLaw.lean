@@ -99,6 +99,14 @@ observation `y` is not used (`pairKernel_apply`). -/
 def pairKernel : Kernel (S × Y) (S × Y) :=
   Kernel.prodMkRight Y M.transKernel ⊗ₖ M.emitKernel.comap Prod.snd measurable_snd
 
+theorem transKernel_def : M.transKernel = Kernel.ofPMF M.trans :=
+  (rfl)
+
+theorem pairKernel_def :
+    M.pairKernel =
+      Kernel.prodMkRight Y M.transKernel ⊗ₖ M.emitKernel.comap Prod.snd measurable_snd :=
+  (rfl)
+
 theorem transKernel_apply (s : S) : M.transKernel s = (M.trans s).toMeasure :=
   Kernel.ofPMF_apply _ _
 
@@ -168,6 +176,10 @@ state-observation pairs with transition kernel `M.pairKernel`, started from the 
 from `M.init` and its observation drawn from its emission law. -/
 def jointLaw : Measure (ℕ → S × Y) :=
   markovChainLaw (M.init.toMeasure ⊗ₘ M.emitKernel) M.pairKernel
+
+theorem jointLaw_def :
+    M.jointLaw = markovChainLaw (M.init.toMeasure ⊗ₘ M.emitKernel) M.pairKernel :=
+  (rfl)
 
 instance : IsProbabilityMeasure M.jointLaw := by
   unfold jointLaw
