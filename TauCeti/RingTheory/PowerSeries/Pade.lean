@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.RatFunc.Basic
+public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.RingTheory.PowerSeries.Trunc
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.RingTheory.Polynomial.Basic
+
+/-!
+# Padé pairs and the Padé approximant of a formal power series
+
+For a formal power series `f` over a field `K` and `m n : ℕ`, a *Padé pair* of type `(m, n)` is
+a pair of polynomials `p`, `q` with `deg p ≤ m`, `deg q ≤ n`, `q ≠ 0` and
+`p − f q = O(X^{m+n+1})`. Padé pairs always exist, because the conditions on `q` are `n`
+homogeneous linear equations in its `n + 1` coefficients, and any two pairs `(p, q)`, `(P, Q)`
+satisfy `p Q = P q`, because `p Q − P q` has degree at most `m + n` and order at least
+`m + n + 1`. The common quotient `p/q` is the *Padé approximant* `r_{mn}` of `f` in the
+convention of Frobenius and Trefethen, which, unlike Baker's `[m/n]`, exists for every `f`, `m`
+and `n`.
+
+## Main definitions
+
+* `TauCeti.IsPadePair f m n p q`: `(p, q)` is a Padé pair of type `(m, n)` for `f`.
+* `TauCeti.pade f m n`: the Padé approximant `r_{mn}`, a rational function.
+* `TauCeti.IsBakerPade f m n A B`: `A/B` is the Baker approximant `[m/n]`, normalized by
+  `B(0) = 1`.
+* `TauCeti.coeffZ f k`: the coefficient of `f` at an integer index, `0` at negative indices.
+* `TauCeti.padeHankel f m n`: the `n × n` Hankel matrix with entries `c_{m−n+i+j+1}`.
+
+## Main results
+
+* `TauCeti.isPadePair_iff_coeff`, `TauCeti.isPadePair_iff_eq_trunc`: a Padé pair in terms of
+  coefficients; the numerator is the truncation of `f q` at degree `m`, and the coefficients of
+  `f q` of index `m + 1, …, m + n` vanish.
+* `TauCeti.IsPadePair.mul_eq_mul`: two Padé pairs of the same type satisfy `p Q = P q`, over any
+  commutative ring.
+* `TauCeti.exists_isPadePair`, `TauCeti.exists_padePair_and_eq_cross`: Padé pairs exist over a
+  field.
+* `TauCeti.IsPadePair.pade_eq`: `pade f m n = p/q` for every Padé pair `(p, q)`.
+* `TauCeti.isPadePair_trunc_one`, `TauCeti.pade_zero_right`: `r_{m0}` is the Taylor section of
+  degree `m`.
+* `TauCeti.IsBakerPade.isPadePair`, `TauCeti.IsBakerPade.pade_eq`: a Baker approximant is a
+  Padé pair, and equals `r_{mn}`.
+
+## References
+
+* L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, Chapter 27,
+  (27.5) and Theorems 27.1 and 27.3.
+* G. A. Baker and P. Graves-Morris, *Padé Approximants*, 2nd ed., CUP, 1996, §1.4,
+  (4.6)–(4.8), pp. 21–22.
+* B. Braams, `lean-NASC`, file `NASC/Approximation/RationalAndPade.lean`,
+  <https://github.com/bjbraams/lean-NASC>: `exists_padePair_and_eq_cross` there is the existence
+  and cross-multiplication theorem for a coefficient sequence; the proofs here are adapted from
+  it to the divisibility form of the order condition.
+-/
+
+public section
+
+noncomputable section
+
+open Polynomial
+
+namespace TauCeti
+
+section Semiring
+
+variable {R : Type*} [Semiring R]
+
+/-- The coefficient `c_k` of the power series `f` at an integer index, `0` for `k < 0`. -/
+def coeffZ (f : PowerSeries R) (k : ℤ) : R :=
+  if k < 0 then 0 else PowerSeries.coeff k.toNat f
+
+/-- The defining formula of `coeffZ`. -/
+theorem coeffZ_def (f : PowerSeries R) (k : ℤ) :
+    coeffZ f k = if k < 0 then 0 else PowerSeries.coeff k.toNat f := (rfl)
+
+/-- At a natural index `coeffZ` is the coefficient. -/
+@[simp]
+theorem coeffZ_natCast (f : PowerSeries R) (k : ℕ) : coeffZ f k = PowerSeries.coeff k f := by
+  simp [coeffZ_def]
+
+/-- At a negative index `coeffZ` vanishes. -/
+theorem coeffZ_of_neg (f : PowerSeries R) {k : ℤ} (hk : k < 0) : coeffZ f k = 0 := by
+  simp [coeffZ_def, hk]
+
+/-- At a nonnegative index `coeffZ` is the coefficient. -/
+theorem coeffZ_of_nonneg (f : PowerSeries R) {k : ℤ} (hk : 0 ≤ k) :
+    coeffZ f k = PowerSeries.coeff k.toNat f := by
+  simp [coeffZ_def, hk]
+
+/-- The Hankel matrix of Baker and Graves-Morris, zero-based: the `n × n` matrix with entries
+`c_{m−n+i+j+1}`, `0 ≤ i, j < n`, where `c_k = 0` for `k < 0`. -/
+def padeHankel (f : PowerSeries R) (m n : ℕ) : Matrix (Fin n) (Fin n) R :=
+  Matrix.of fun i j => coeffZ f ((m : ℤ) - n + i + j + 1)
+
+/-- The entries of `padeHankel`. -/
+@[simp]
+theorem padeHankel_apply (f : PowerSeries R) (m n : ℕ) (i j : Fin n) :
+    padeHankel f m n i j = coeffZ f ((m : ℤ) - n + i + j + 1) := (rfl)
+
+end Semiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {f : PowerSeries R} {m n : ℕ} {p q P Q A B : R[X]}
+
+/-- `(p, q)` is a Padé pair of type `(m, n)` for the power series `f`: `deg p ≤ m`,
+`deg q ≤ n`, `q ≠ 0` and `p − f q = O(X^{m+n+1})`. -/
+def IsPadePair (f : PowerSeries R) (m n : ℕ) (p q : R[X]) : Prop :=
+  p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ q ≠ 0 ∧
+    PowerSeries.X ^ (m + n + 1) ∣ (p : PowerSeries R) - f * (q : PowerSeries R)
+
+/-- The defining property of `IsPadePair`. -/
+theorem isPadePair_iff :
+    IsPadePair f m n p q ↔ p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ q ≠ 0 ∧
+      PowerSeries.X ^ (m + n + 1) ∣ (p : PowerSeries R) - f * (q : PowerSeries R) := Iff.rfl
+
+/-- `A/B` is the Baker approximant `[m/n]` of `f`: `deg A ≤ m`, `deg B ≤ n`, `B(0) = 1` and
+`A − f B = O(X^{m+n+1})`. -/
+def IsBakerPade (f : PowerSeries R) (m n : ℕ) (A B : R[X]) : Prop :=
+  A.natDegree ≤ m ∧ B.natDegree ≤ n ∧ B.eval 0 = 1 ∧
+    PowerSeries.X ^ (m + n + 1) ∣ (A : PowerSeries R) - f * (B : PowerSeries R)
+
+/-- The defining property of `IsBakerPade`. -/
+theorem isBakerPade_iff :
+    IsBakerPade f m n A B ↔ A.natDegree ≤ m ∧ B.natDegree ≤ n ∧ B.eval 0 = 1 ∧
+      PowerSeries.X ^ (m + n + 1) ∣ (A : PowerSeries R) - f * (B : PowerSeries R) := Iff.rfl
+
+/-- The order condition of a Padé pair, coefficientwise: `p` and `f q` have the same
+coefficients up to index `m + n`. -/
+theorem isPadePair_iff_coeff :
+    IsPadePair f m n p q ↔ p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ q ≠ 0 ∧
+      ∀ k ≤ m + n, p.coeff k = PowerSeries.coeff k (f * (q : PowerSeries R)) := by
+  simp only [isPadePair_iff, PowerSeries.X_pow_dvd_iff, map_sub, sub_eq_zero, Polynomial.coeff_coe,
+    Nat.lt_succ_iff]
+
+/-- A Padé pair is a denominator `q ≠ 0` of degree at most `n` for which the coefficients of
+`f q` of index `m + 1, …, m + n` vanish, together with the truncation of `f q` at degree `m` as
+numerator. -/
+theorem isPadePair_iff_eq_trunc :
+    IsPadePair f m n p q ↔ q.natDegree ≤ n ∧ q ≠ 0 ∧
+      p = PowerSeries.trunc (m + 1) (f * (q : PowerSeries R)) ∧
+      ∀ k, m < k → k ≤ m + n → PowerSeries.coeff k (f * (q : PowerSeries R)) = 0 := by
+  rw [isPadePair_iff_coeff]
+  constructor
+  · rintro ⟨hp, hq, hq0, h⟩
+    refine ⟨hq, hq0, ?_, fun k hk hkn => ?_⟩
+    · ext k
+      rw [PowerSeries.coeff_trunc]
+      split_ifs with hk
+      · exact h k (by omega)
+      · exact coeff_eq_zero_of_natDegree_lt (by omega)
+    · rw [← h k hkn, coeff_eq_zero_of_natDegree_lt (by omega)]
+  · rintro ⟨hq, hq0, rfl, h⟩
+    refine ⟨Nat.le_of_lt_succ (PowerSeries.natDegree_trunc_lt _ _), hq, hq0, fun k hk => ?_⟩
+    rw [PowerSeries.coeff_trunc]
+    split_ifs with hkm
+    · rfl
+    · exact (h k (by omega) hk).symm
+
+/-- **Uniqueness of the Padé approximant**: two Padé pairs `(p, q)` and `(P, Q)` of the same
+type for the same series satisfy `p Q = P q`. -/
+theorem IsPadePair.mul_eq_mul (h : IsPadePair f m n p q) (h' : IsPadePair f m n P Q) :
+    p * Q = P * q := by
+  have hdvd : PowerSeries.X ^ (m + n + 1) ∣ ((p * Q - P * q : R[X]) : PowerSeries R) := by
+    rw [Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_mul,
+      show (p : PowerSeries R) * Q - P * q = (p - f * q) * Q - (P - f * Q) * q by ring]
+    exact dvd_sub (h.2.2.2.mul_right _) (h'.2.2.2.mul_right _)
+  have hdeg : (p * Q - P * q).natDegree ≤ m + n :=
+    (natDegree_sub_le _ _).trans (max_le
+      (natDegree_mul_le.trans (add_le_add h.1 h'.2.1))
+      (natDegree_mul_le.trans ((add_le_add h'.1 h.2.1))))
+  rw [← sub_eq_zero]
+  ext k
+  rcases lt_or_ge k (m + n + 1) with hk | hk
+  · have hc := PowerSeries.X_pow_dvd_iff.1 hdvd k hk
+    rwa [Polynomial.coeff_coe] at hc
+  · simpa using coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hk)
+
+/-- A Baker approximant is a Padé pair. -/
+theorem IsBakerPade.isPadePair [Nontrivial R] (h : IsBakerPade f m n A B) :
+    IsPadePair f m n A B :=
+  ⟨h.1, h.2.1, fun hB => by simpa [hB] using h.2.2.1, h.2.2.2⟩
+
+/-- The Taylor section of degree `m` with the denominator `1` is a Padé pair of type `(m, 0)`. -/
+theorem isPadePair_trunc_one [Nontrivial R] (f : PowerSeries R) (m : ℕ) :
+    IsPadePair f m 0 (PowerSeries.trunc (m + 1) f) 1 :=
+  isPadePair_iff_eq_trunc.2 ⟨by simp, one_ne_zero, by simp, fun k hk hk' => by omega⟩
+
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] {f : PowerSeries K} {m n : ℕ} {p q A B : K[X]}
+
+/-- The `n` homogeneous equations on the `n + 1` coefficients of a Padé denominator have a
+nonzero solution. -/
+private theorem exists_pade_denominator (f : PowerSeries K) (m n : ℕ) :
+    ∃ q : K[X], q.natDegree ≤ n ∧ q ≠ 0 ∧ ∀ k, m < k → k ≤ m + n →
+      PowerSeries.coeff k (f * (q : PowerSeries K)) = 0 := by
+  let φ : degreeLT K (n + 1) →ₗ[K] Fin n → K :=
+    LinearMap.pi fun i =>
+      { toFun q := PowerSeries.coeff (m + 1 + i.val) (f * (q.val : PowerSeries K))
+        map_add' q r := by simp [mul_add]
+        map_smul' a q := by simp }
+  have hker : LinearMap.ker φ ≠ ⊥ := by
+    rw [ne_eq, LinearMap.ker_eq_bot]
+    intro hinj
+    have hd := LinearMap.finrank_le_finrank_of_injective hinj
+    rw [(Polynomial.degreeLTEquiv K (n + 1)).finrank_eq, Module.finrank_fin_fun,
+      Module.finrank_fin_fun] at hd
+    omega
+  obtain ⟨⟨q, hq⟩, hφ, hne⟩ := (Submodule.ne_bot_iff _).mp hker
+  have hq' : q ≠ 0 := fun h => hne (Subtype.ext h)
+  refine ⟨q, ?_, hq', fun k hk hkn => ?_⟩
+  · rwa [Polynomial.mem_degreeLT, ← Polynomial.natDegree_lt_iff_degree_lt hq',
+      Nat.lt_succ_iff] at hq
+  · have hi : m + 1 + (⟨k - (m + 1), by omega⟩ : Fin n).val = k := by
+      simp only
+      omega
+    have hφi := congrFun (LinearMap.mem_ker.mp hφ) ⟨k - (m + 1), by omega⟩
+    simpa only [φ, LinearMap.pi_apply, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, hi]
+      using hφi
+
+/-- **Existence of Padé pairs**: every power series over a field has a Padé pair of every
+type. -/
+theorem exists_isPadePair (f : PowerSeries K) (m n : ℕ) : ∃ p q : K[X], IsPadePair f m n p q := by
+  obtain ⟨q, hq, hq0, h⟩ := exists_pade_denominator f m n
+  exact ⟨_, q, isPadePair_iff_eq_trunc.2 ⟨hq, hq0, rfl, h⟩⟩
+
+/-- **Existence and uniqueness of the Padé approximant**: Padé pairs exist, and any two define
+the same rational function. -/
+theorem exists_padePair_and_eq_cross (f : PowerSeries K) (m n : ℕ) :
+    ∃ p q : K[X], IsPadePair f m n p q ∧
+      ∀ P Q : K[X], IsPadePair f m n P Q → p * Q = P * q := by
+  obtain ⟨p, q, h⟩ := exists_isPadePair f m n
+  exact ⟨p, q, h, fun P Q h' => h.mul_eq_mul h'⟩
+
+open Classical in
+/-- The Padé approximant `r_{mn}` of `f` (in the convention of Frobenius and Trefethen): the
+quotient `p/q` of any Padé pair of type `(m, n)`, see `IsPadePair.pade_eq`. A Padé pair exists by
+`exists_isPadePair`; the value `0` of the definition in the other case never occurs. -/
+def pade (f : PowerSeries K) (m n : ℕ) : RatFunc K :=
+  if h : ∃ pq : K[X] × K[X], IsPadePair f m n pq.1 pq.2 then
+    algebraMap K[X] (RatFunc K) h.choose.1 / algebraMap K[X] (RatFunc K) h.choose.2
+  else 0
+
+/-- The Padé approximant is the quotient of every Padé pair. -/
+theorem IsPadePair.pade_eq (h : IsPadePair f m n p q) :
+    pade f m n = algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q := by
+  unfold pade
+  split_ifs with hex
+  · have hc := hex.choose_spec
+    rw [div_eq_div_iff (RatFunc.algebraMap_ne_zero hc.2.2.1)
+      (RatFunc.algebraMap_ne_zero h.2.2.1), ← map_mul, ← map_mul, hc.mul_eq_mul h]
+  · exact absurd ⟨(p, q), h⟩ hex
+
+/-- The Padé approximant of type `(m, 0)` is the Taylor section of degree `m`. -/
+@[simp]
+theorem pade_zero_right (f : PowerSeries K) (m : ℕ) :
+    pade f m 0 = algebraMap K[X] (RatFunc K) (PowerSeries.trunc (m + 1) f) := by
+  rw [(isPadePair_trunc_one f m).pade_eq, map_one, div_one]
+
+/-- A Baker approximant `A/B` is the Padé approximant. -/
+theorem IsBakerPade.pade_eq (h : IsBakerPade f m n A B) :
+    pade f m n = algebraMap K[X] (RatFunc K) A / algebraMap K[X] (RatFunc K) B :=
+  h.isPadePair.pade_eq
+
+end Field
+
+end TauCeti
