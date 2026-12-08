@@ -5,26 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.SetLike.Fintype
-public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 public import TauCeti.GroupTheory.Solvable.Basic
-import Mathlib.Order.SupClosed
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
-# The solvable radical of a finite group
+# The solvable radical of a group
 
 `Subgroup.solvableRadical G` is the join of the normal solvable subgroups of `G`. It is
-characteristic for every group. If its carrier is finite, it is solvable, hence the largest normal
-solvable subgroup. It is then trivial exactly when the group has no abelian minimal normal
-subgroup. The quotient by any solvable radical has trivial solvable radical, and surjective
+characteristic for every group. If its carrier is finitely generated, it is solvable, hence the
+largest normal solvable subgroup. If its carrier is finite, it is trivial exactly when the group
+has no abelian minimal normal subgroup. The quotient by any solvable radical has trivial
+solvable radical, and surjective
 homomorphisms with solvable kernel preserve the radical. These statements apply in particular to
 every finite group.
 
 A join of solvable subgroups is solvable when the first normalizes the second, by Mathlib's
 `QuotientGroup.quotientInfEquivProdNormalizerQuotient` and
 `Group.isSolvable_of_subgroup_quotient`. In particular, normal solvable subgroups are closed under
-finite joins. Finiteness is used only to make the defining supremum a finite join.
+finite joins. Finite generation puts all generators of the radical into one such subgroup.
+Finiteness also ensures that a nontrivial radical contains a minimal normal subgroup of the
+ambient group.
 -/
 
 public section
@@ -33,7 +35,8 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- The join of the normal solvable subgroups of `G`. It is solvable when `G` is finite. -/
+/-- The join of the normal solvable subgroups of `G`. It is solvable when its carrier is finitely
+generated. -/
 def solvableRadical (G : Type*) [Group G] : Subgroup G :=
   sSup {N | N.Normal ∧ Group.IsSolvable N}
 
@@ -47,22 +50,13 @@ theorem solvableRadical_le_iff {K : Subgroup G} :
   rw [solvableRadical_def, sSup_le_iff]
   simp only [Set.mem_ofPred_eq, and_imp]
 
-private theorem normal_solvable_supClosed :
-    SupClosed {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := by
-  rintro H ⟨hHn, hHs⟩ N ⟨hNn, hNs⟩
-  let := hHn
-  let := hHs
-  let := hNn
-  let := hNs
-  exact ⟨inferInstance, isSolvable_sup_of_le_normalizer H N le_normalizer_of_normal⟩
-
 /-- An element lies in the radical exactly when it lies in a normal solvable subgroup. -/
 theorem mem_solvableRadical_iff {x : G} :
     x ∈ solvableRadical G ↔ ∃ N : Subgroup G, N.Normal ∧ Group.IsSolvable N ∧ x ∈ N := by
   have hnonempty : Set.Nonempty {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} :=
     ⟨⊥, inferInstance, inferInstance⟩
   rw [solvableRadical_def,
-    mem_sSup_of_directedOn hnonempty normal_solvable_supClosed.directedOn]
+    mem_sSup_of_directedOn hnonempty supClosed_normal_isSolvable.directedOn]
   simp only [Set.mem_ofPred_eq, and_assoc]
 
 /-- Every normal solvable subgroup lies in the solvable radical. -/
@@ -108,21 +102,25 @@ theorem _root_.MulEquiv.map_solvableRadical {K : Type*} [Group K] (e : G ≃* K)
 instance characteristic_solvableRadical : (solvableRadical G).Characteristic :=
   characteristic_iff_map_eq.2 fun e ↦ e.map_solvableRadical
 
-/-- A finite solvable radical is solvable. In particular this applies to every finite group. -/
-instance isSolvable_solvableRadical [Finite (solvableRadical G)] :
+/-- A finitely generated solvable radical is solvable. In particular this applies to every finite
+group. -/
+instance isSolvable_solvableRadical [IsMulFG (solvableRadical G)] :
     Group.IsSolvable (solvableRadical G) := by
-  let S := {N : Subgroup G | N.Normal ∧ Group.IsSolvable N}
-  have hle (N : S) : (N : Subgroup G) ≤ solvableRadical G := by
-    let := N.property.1
-    let := N.property.2
-    exact le_solvableRadical (N : Subgroup G)
-  have : Finite S := Finite.of_injective
-    (fun N : S ↦ (N : Subgroup G).subgroupOf (solvableRadical G)) fun N M h ↦ by
-      apply Subtype.ext
-      rwa [subgroupOf_inj, inf_of_le_left (hle N), inf_of_le_left (hle M)] at h
-  have hbot : (⊥ : Subgroup G).Normal ∧ Group.IsSolvable (⊥ : Subgroup G) :=
-    ⟨inferInstance, inferInstance⟩
-  exact (normal_solvable_supClosed.sSup_mem (Set.toFinite S) hbot fun _ h ↦ h).2
+  obtain ⟨S, hS⟩ := exists_of_isMulFG (solvableRadical G)
+  let C := {N : Subgroup G | N.Normal ∧ Group.IsSolvable N}
+  have hn : C.Nonempty := ⟨⊥, inferInstance, inferInstance⟩
+  have hs : (↑S : Set G) ⊆ ⋃ N ∈ C, (N : Set G) := by
+    intro x hx
+    obtain ⟨N, hNn, hNs, hxN⟩ := mem_solvableRadical_iff.mp (hS ▸ subset_closure hx)
+    exact Set.mem_iUnion₂_of_mem ⟨hNn, hNs⟩ hxN
+  obtain ⟨N, hN, hSN⟩ := DirectedOn.exists_mem_subset_of_finset_subset_biUnion
+    (f := fun N : Subgroup G ↦ (N : Set G)) hn supClosed_normal_isSolvable.directedOn hs
+  have hRN : solvableRadical G ≤ N := by
+    rw [← hS]
+    exact closure_le.mpr hSN
+  let := hN.2
+  exact Group.isSolvable_of_isSolvable_injective
+    (f := inclusion hRN) (inclusion_injective hRN)
 
 /-- A normal subgroup lies in a solvable radical exactly when it is solvable. -/
 theorem le_solvableRadical_iff [Group.IsSolvable (solvableRadical G)] (N : Subgroup G)

@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.Solvable
+public import Mathlib.Order.SupClosed
 public import TauCeti.GroupTheory.Commutator
 import Mathlib.Data.SetLike.Fintype
 import Mathlib.GroupTheory.QuotientGroup.Simple
@@ -225,18 +226,25 @@ theorem _root_.Subgroup.isSolvable_sup_of_le_normalizer {G : Type*} [Group G]
 theorem _root_.MonoidHom.isSolvable_comap {G K : Type*} [Group G] [Group K] (f : G →* K)
     [Group.IsSolvable f.ker] (N : Subgroup K) [Group.IsSolvable N] :
     Group.IsSolvable (N.comap f) := by
-  let d := f.domRestrict (N.comap f)
-  have hd : ∀ x, d x ∈ N := by
-    intro x
-    simpa only [d, MonoidHom.domRestrict_apply, Subgroup.mem_comap] using x.property
-  let g := d.codRestrict N hd
+  let g := f.subgroupComap N
+  have hg : N.subtype.comp g = f.domRestrict (N.comap f) := rfl
   have hgker : g.ker = f.ker.subgroupOf (N.comap f) := by
-    dsimp only [g]
-    rw [MonoidHom.ker_codRestrict]
-    simpa only [d] using (MonoidHom.ker_domRestrict (K := N.comap f) f)
+    rw [← MonoidHom.ker_comp_of_injective g N.subtype N.subtype_injective,
+      hg, MonoidHom.ker_domRestrict]
   have : Group.IsSolvable g.ker := hgker.symm ▸
     (f.ker.subgroupOfEquivOfLe (f.ker_le_comap N)).isSolvable_congr.mpr inferInstance
   exact Group.isSolvable_of_ker_le_range g.ker.subtype g (by simp)
+
+/-- Normal solvable subgroups are closed under binary joins. -/
+theorem _root_.Subgroup.supClosed_normal_isSolvable {G : Type*} [Group G] :
+    SupClosed {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := by
+  rintro H ⟨hHn, hHs⟩ N ⟨hNn, hNs⟩
+  let := hHn
+  let := hHs
+  let := hNn
+  let := hNs
+  exact ⟨inferInstance, Subgroup.isSolvable_sup_of_le_normalizer H N
+    Subgroup.le_normalizer_of_normal⟩
 
 universe u v
 
