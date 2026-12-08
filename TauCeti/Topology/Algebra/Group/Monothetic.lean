@@ -222,15 +222,7 @@ theorem compactSpace_or_nonempty_continuousMulEquiv_of_closedZpowers_eq_top
     rw [← range_eq_univ, ← h.isClosed_range.closure_eq, ← coe_closedZpowers, ha, Subgroup.coe_top]
   let e : ℤ ≃ₜ G := h.isEmbedding.toHomeomorphOfSurjective hsurj
   have he (n : ℤ) : e n = a ^ n := h.isEmbedding.toHomeomorphOfSurjective_apply hsurj n
-  exact ⟨{ toFun := fun n ↦ a ^ n.toAdd
-           invFun := fun g ↦ .ofAdd (e.symm g)
-           left_inv := fun n ↦ by
-             simp only [← he, Homeomorph.symm_apply_apply, ofAdd_toAdd]
-           right_inv := fun g ↦ by
-             simp only [toAdd_ofAdd, ← he, Homeomorph.apply_symm_apply]
-           map_mul' := fun m n ↦ by rw [toAdd_mul, zpow_add]
-           continuous_toFun := continuous_of_discreteTopology
-           continuous_invFun := continuous_ofAdd.comp e.symm.continuous }⟩
+  exact ⟨.mk' (Homeomorph.ofAdd.symm.trans e) fun m n ↦ by simp [he, zpow_add]⟩
 
 /-- In a weakly locally compact `T₁` commutative group, an element is compact exactly when its
 powers do not form a closed embedding of `ℤ`. -/
