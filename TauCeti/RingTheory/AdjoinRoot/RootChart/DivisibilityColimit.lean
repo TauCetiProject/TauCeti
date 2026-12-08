@@ -35,7 +35,6 @@ transition visible.
 
 ## Main definitions
 
-* `TauCeti.RamificationIndex.factorial`: the index `(i + 1)!`.
 * `TauCeti.divisibilityRootChartTransition`: the transitions `Bₙ → B_N` for `n ∣ N`.
 * `TauCeti.divisibilityRootChart`: the direct limit `D_A(f)` of all positive root charts.
 * `TauCeti.divisibilityRootChart.of`: the insertion `κₙ : Bₙ → D_A(f)`.
@@ -73,31 +72,6 @@ open Polynomial
 open scoped Nat
 
 namespace TauCeti
-
-/-! ### Factorial ramification indices -/
-
-namespace RamificationIndex
-
-/-- The factorial index of exponent `(i + 1)!`. -/
-def factorial (i : ℕ) : RamificationIndex :=
-  ⟨⟨(i + 1)!, Nat.factorial_pos _⟩⟩
-
-/-- The factorial index `factorial i` has exponent `(i + 1)!`. -/
-@[simp]
-theorem coe_toPNat_factorial (i : ℕ) : ((factorial i).toPNat : ℕ) = (i + 1)! :=
-  (rfl)
-
-/-- The factorial indices are monotone: `(i + 1)! ∣ (j + 1)!` for `i ≤ j`. -/
-theorem factorial_mono : Monotone factorial := fun _ _ h =>
-  le_iff_dvd.2 (PNat.dvd_iff.2 (Nat.factorial_dvd_factorial (Nat.succ_le_succ h)))
-
-/-- The factorial indices are cofinal: every index `n` divides the factorial index
-`n! = (n - 1 + 1)!`. -/
-theorem le_factorial_coe_toPNat_sub_one (n : RamificationIndex) :
-    n ≤ factorial ((n.toPNat : ℕ) - 1) :=
-  le_iff_dvd.2 (PNat.dvd_iff.2 (Nat.dvd_factorial_sub_one_add_one (n.toPNat : ℕ)))
-
-end RamificationIndex
 
 variable (A : Type*) [CommRing A] (f : A)
 
@@ -261,7 +235,7 @@ private noncomputable def ofFactorialRootChart :
     fun i j h x => by
       rw [AlgHom.comp_apply, AlgHom.comp_apply, factorialRootChartTransition_def,
         rootChartTransition_rootChartTransition,
-        ← of_rootChartTransition (PNat.dvd_iff.1 (RamificationIndex.factorial_mono h)),
+        ← of_rootChartTransition (PNat.dvd_iff.1 (RamificationIndex.monotone_factorial h)),
         rootChartTransition_rootChartTransition]
 
 private theorem toFactorialRootChart_of (n : RamificationIndex) (x : rootChart A f n.toPNat) :
@@ -278,6 +252,28 @@ private theorem ofFactorialRootChart_of (i : ℕ) {n : RamificationIndex} (h : (
     ← of_rootChartTransition (N := n) (by rwa [RamificationIndex.coe_toPNat_factorial]),
     rootChartTransition_rootChartTransition]
 
+/-- For `n ∣ (i + 1)!`, the map `D_A(f) → C_A(f)` sends `vₙ` to `uᵢ ^ ((i + 1)! / n)`. -/
+private theorem toFactorialRootChart_root {n : RamificationIndex} (i : ℕ)
+    (h : (n.toPNat : ℕ) ∣ (i + 1)!) :
+    toFactorialRootChart A f (root A f n) = factorialRootChart.root A f i ^ ((i + 1)! / n.toPNat) :=
+  (toFactorialRootChart_of A f n _).trans (factorialRootChart.ofRootChart_root i h)
+
+/-- The map `D_A(f) → C_A(f)` sends `v_{(i + 1)!}` to `uᵢ`. -/
+private theorem toFactorialRootChart_root_factorial (i : ℕ) :
+    toFactorialRootChart A f (root A f (RamificationIndex.factorial i)) =
+      factorialRootChart.root A f i := by
+  rw [toFactorialRootChart_root A f i (dvd_of_eq (RamificationIndex.coe_toPNat_factorial i)),
+    RamificationIndex.coe_toPNat_factorial, Nat.div_self (Nat.factorial_pos _), pow_one]
+
+/-- The map `C_A(f) → D_A(f)` sends `uᵢ` to `v_{(i + 1)!}`. -/
+private theorem ofFactorialRootChart_root (i : ℕ) :
+    ofFactorialRootChart A f (factorialRootChart.root A f i) =
+      root A f (RamificationIndex.factorial i) := by
+  rw [← factorialRootChart.of_root, ofFactorialRootChart_of A f i
+      (dvd_of_eq (RamificationIndex.coe_toPNat_factorial i).symm), rootChartTransition_root,
+    map_pow, of_root, RamificationIndex.coe_toPNat_factorial, Nat.div_self (Nat.factorial_pos _),
+    pow_one]
+
 /-- The isomorphism `D_A(f) ≃ C_A(f)` of the divisibility and factorial root charts, which
 exists because the factorial exponents `(i + 1)!` are cofinal among the positive integers ordered
 by divisibility. It sends the chart of exponent `n` into `C_A(f)` by the extension
@@ -288,22 +284,15 @@ noncomputable def equivFactorialRootChart :
     divisibilityRootChart A f ≃ₐ[A] factorialRootChart A f :=
   AlgEquiv.ofAlgHom (toFactorialRootChart A f) (ofFactorialRootChart A f)
     (factorialRootChart.algHom_ext fun i => by
-      have h : ((RamificationIndex.factorial i).toPNat : ℕ) ∣ (i + 1)! :=
-        dvd_of_eq (RamificationIndex.coe_toPNat_factorial i)
-      rw [AlgHom.comp_apply, ← factorialRootChart.of_root,
-        ofFactorialRootChart_of A f i (dvd_of_eq (RamificationIndex.coe_toPNat_factorial i).symm),
-        toFactorialRootChart_of, factorialRootChart.ofRootChart_eq_comp i h, AlgHom.comp_apply,
-        rootChartTransition_rootChartTransition, rootChartTransition_self, AlgHom.id_apply,
+      rw [AlgHom.comp_apply, ofFactorialRootChart_root, toFactorialRootChart_root_factorial,
         AlgHom.id_apply])
     (algHom_ext fun n => by
-      -- The chart of exponent `n` enters `C_A(f)` through the factorial chart of `n!`.
-      have h := Nat.dvd_factorial_sub_one_add_one (n.toPNat : ℕ)
-      rw [AlgHom.comp_apply, ← of_root, toFactorialRootChart_of,
-        factorialRootChart.ofRootChart_eq_comp ((n.toPNat : ℕ) - 1) h, AlgHom.comp_apply,
-        ofFactorialRootChart_of A f _ (dvd_of_eq (RamificationIndex.coe_toPNat_factorial _).symm),
-        rootChartTransition_rootChartTransition,
-        of_rootChartTransition (n := n) (N := RamificationIndex.factorial ((n.toPNat : ℕ) - 1)),
-        AlgHom.id_apply])
+      -- The root `vₙ` goes to `uᵢ ^ (n! / n)` for `n! = (i + 1)!`, which comes back to
+      -- `v_{n!} ^ (n! / n) = vₙ`.
+      rw [AlgHom.comp_apply, toFactorialRootChart_root A f _
+          (Nat.dvd_factorial_sub_one_add_one (n.toPNat : ℕ)), map_pow, ofFactorialRootChart_root,
+        AlgHom.id_apply, ← RamificationIndex.coe_toPNat_factorial]
+      exact root_pow_exponent_div (RamificationIndex.le_factorial_coe_toPNat_sub_one n))
 
 variable {A f}
 
@@ -335,23 +324,22 @@ theorem equivFactorialRootChart_symm_of (i : ℕ) {n : RamificationIndex}
 theorem equivFactorialRootChart_root {n : RamificationIndex} (i : ℕ)
     (h : (n.toPNat : ℕ) ∣ (i + 1)!) :
     equivFactorialRootChart A f (root A f n) =
-      factorialRootChart.root A f i ^ ((i + 1)! / n.toPNat) := by
-  rw [← of_root, equivFactorialRootChart_of, factorialRootChart.ofRootChart_root i h]
+      factorialRootChart.root A f i ^ ((i + 1)! / n.toPNat) :=
+  toFactorialRootChart_root A f i h
 
 /-- The isomorphism `D_A(f) ≃ C_A(f)` sends the root `v_{(i + 1)!}` to `uᵢ`. -/
 @[simp]
 theorem equivFactorialRootChart_root_factorial (i : ℕ) :
     equivFactorialRootChart A f (root A f (RamificationIndex.factorial i)) =
-      factorialRootChart.root A f i := by
-  rw [equivFactorialRootChart_root i (dvd_of_eq (RamificationIndex.coe_toPNat_factorial i)),
-    RamificationIndex.coe_toPNat_factorial, Nat.div_self (Nat.factorial_pos _), pow_one]
+      factorialRootChart.root A f i :=
+  toFactorialRootChart_root_factorial A f i
 
 /-- The inverse isomorphism `C_A(f) ≃ D_A(f)` sends the root `uᵢ` to `v_{(i + 1)!}`. -/
 @[simp]
 theorem equivFactorialRootChart_symm_root (i : ℕ) :
     (equivFactorialRootChart A f).symm (factorialRootChart.root A f i) =
-      root A f (RamificationIndex.factorial i) := by
-  rw [AlgEquiv.symm_apply_eq, equivFactorialRootChart_root_factorial]
+      root A f (RamificationIndex.factorial i) :=
+  ofFactorialRootChart_root A f i
 
 end divisibilityRootChart
 
