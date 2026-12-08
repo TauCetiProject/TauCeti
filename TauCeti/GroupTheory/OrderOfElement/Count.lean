@@ -69,7 +69,8 @@ theorem Subgroup.card_orderOf_zpowers_fiber {G : Type*} [Group G] (H : Subgroup 
       invFun := fun h =>
         ⟨⟨h.val.val, by simpa only [Subgroup.orderOf_coe] using h.property⟩,
           Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr h.val.property)
-            (by simp only [Nat.card_zpowers, Subgroup.orderOf_coe, h.property, hcard])⟩
+            (by simpa only [Nat.card_zpowers, Subgroup.orderOf_coe, h.property, hcard] using
+              (le_rfl : n ≤ n))⟩
       left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ => Subtype.ext (Subtype.ext rfl) }
   let : Fintype H := Fintype.ofFinite H
@@ -78,7 +79,8 @@ theorem Subgroup.card_orderOf_zpowers_fiber {G : Type*} [Group G] (H : Subgroup 
     _ = Nat.totient n := by
       simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype] using
         (IsCyclic.card_orderOf_eq_totient (α := H) (d := n)
-          (by simpa only [← hcard, Nat.card_eq_fintype_card] using dvd_rfl (Fintype.card H)))
+          (by simpa only [← hcard, Nat.card_eq_fintype_card] using
+            (dvd_rfl : Fintype.card H ∣ Fintype.card H)))
 
 namespace Nat
 
