@@ -55,7 +55,7 @@ lattice and `1 < p < ∞`, the determinant sign of `D`, read from its canonical 
 real Cauchy–Riemann operator, is the untwisted sign `torusTwistSign … 0` of the model operator
 (in the namespace `TauCeti.IsRealCauchyRiemannOperator`,
 `detLineSign_canonicalDetLineOrientation_eq_torusTwistSign_zero`), since the canonical
-orientation only sees differentiable sections
+orientation only sees `C^1` sections
 (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_congr`). The twisted
 signs of `D` are the signs `torusTwistSign` of its coefficients; a change of trivialization changes
 the coefficients by the law of `TauCeti.torusCauchyRiemannOperator_mul` and leaves these signs
@@ -147,7 +147,8 @@ theorem torusLinearCoeff_eq_sectionComplexLinearPart
         rw [torusLinearCoeff_apply, Complex.real_smul, smul_eq_mul]
         push_cast
         ring
-    _ = _ := rfl
+    _ = _ := ((smul_apply _ _ _).trans
+        (congrArg _ ((sub_apply _ _ _).trans (congrArg (_ - ·) (smul_apply _ _ _))))).symm
 
 variable {ν μ : ℂ ⧸ Λ → ℂ}
 
@@ -280,7 +281,8 @@ theorem torusConjCoeff_eq_antilinearPart (x : ℂ ⧸ Λ) :
         rw [torusConjCoeff_apply, Complex.real_smul, smul_eq_mul]
         push_cast
         ring
-    _ = _ := rfl
+    _ = _ := ((smul_apply _ _ _).trans
+        (congrArg _ ((add_apply _ _ _).trans (congrArg (_ + ·) (smul_apply _ _ _))))).symm
 
 include hD in
 /-- **Complex-linear operators are those with no antilinear coefficient.** A real Cauchy–Riemann
@@ -336,8 +338,9 @@ theorem detLineSign_canonicalDetLineOrientation_eq_torusTwistSign_zero
         0 := by
   rw [torusTwistSign_zero,
     detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
-  exact detLineSign_canonicalDetLineOrientation_congr A _ _ hD hDs (fun σ x hσ ↦
-    hD.apply_eq_torusCauchyRiemannOperator (Trivial.mdifferentiableAt_section_iff.1 hσ)) hp hp_top
+  exact detLineSign_canonicalDetLineOrientation_congr A _ _ hD hDs (fun s ↦ funext fun _ ↦
+    hD.apply_eq_torusCauchyRiemannOperator
+      ((s.contMDiff_coe_trivial _).mdifferentiableAt (by simp))) hp hp_top
 
 end Sobolev
 
