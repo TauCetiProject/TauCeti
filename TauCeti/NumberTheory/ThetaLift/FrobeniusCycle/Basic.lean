@@ -125,6 +125,10 @@ theorem P_def : T.P = T.p ^ T.e := (rfl)
 /-- Unfolding `q`. -/
 theorem q_def : T.q = T.P ^ N := (rfl)
 
+/-- The residue field size `q` cast to a semiring is the `N`-th power of the cast of `P`. -/
+theorem natCast_q {S : Type*} [Semiring S] : (T.q : S) = (T.P : S) ^ N := by
+  rw [T.q_def, Nat.cast_pow]
+
 /-- The Frobenius cycle obtained by composing the letter maps with a ring map `f : R →+* S`, for
 instance the reduction modulo an ideal of `R`: the same prime, exponent and parities, the letter
 maps `f.comp (ι s)` and the square root `f w`. -/
@@ -645,7 +649,6 @@ theorem defectWeight_sub_mem_Icc (a a' : Fin k) (i s : ZMod N) :
     norm_num
   rw [T.defectWeight_posIndex, T.defectWeight_negIndex h, sub_neg_eq_add, ← add_div]
   have hP : (5 : ℝ) ≤ T.P := by exact_mod_cast T.five_le_P
-  have hq : (T.q : ℝ) = (T.P : ℝ) ^ N := by rw [q_def, Nat.cast_pow]
   have hq5 : (5 : ℝ) ≤ T.q := by exact_mod_cast T.five_le_q
   refine ⟨div_nonneg (by positivity) T.q_sub_one_pos.le, (div_le_iff₀ T.q_sub_one_pos).mpr ?_⟩
   -- stepping from the letter `s - 1 - i` to `s - i` either adds `1` to the residue or wraps
@@ -658,7 +661,7 @@ theorem defectWeight_sub_mem_Icc (a a' : Fin k) (i s : ZMod N) :
   · -- no wrap: the exponent of the positive weight is `(s - i).val`
     have hexp : 1 + (s - 1 - i).val = (s - i).val := by omega
     have hle : (T.P : ℝ) * (T.P : ℝ) ^ (s - i).val ≤ T.q := by
-      rw [hq, ← pow_succ']
+      rw [T.natCast_q, ← pow_succ']
       exact pow_le_pow_right₀ (by linarith) hj
     have hpos : (1 : ℝ) ≤ (T.P : ℝ) ^ (s - i).val := one_le_pow₀ (by linarith)
     rw [hexp]
@@ -666,7 +669,7 @@ theorem defectWeight_sub_mem_Icc (a a' : Fin k) (i s : ZMod N) :
   · -- wrap: `s = i`, the exponents are `N` and `0`
     have hexp : 1 + (s - 1 - i).val = N := by omega
     have hzero : (s - i).val = 0 := by omega
-    rw [hexp, hzero, pow_zero, ← hq]
+    rw [hexp, hzero, pow_zero, ← T.natCast_q]
     linarith
 
 /-- Fix the reference letter `i` of the defect. At each letter `s`, the sum

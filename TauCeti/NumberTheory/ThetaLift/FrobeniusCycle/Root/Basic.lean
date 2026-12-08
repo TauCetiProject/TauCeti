@@ -218,12 +218,11 @@ theorem defectWeight_eq (z : Fin k × ZMod N) :
     T.defectWeight D.fst D.snd D.letter z =
       (D.zeroOrder z - D.poleOrder z / T.q) / (T.q - 1) := by
   have := T.neZero
-  have h_q' : (T.q : ℝ) = (T.P : ℝ) ^ N := by exact_mod_cast T.q_def
   have h_q0 : (T.q : ℝ) ≠ 0 := T.cast_q_pos.ne'
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · rw [zeroOrder_varY, poleOrder_varY, varY_def, T.defectWeight_posIndex, sub_right_comm,
       ZMod.one_add_val_sub_one]
-    simp [h_q']
+    simp [T.natCast_q]
   · rw [zeroOrder_varX, poleOrder_varX, varX_def, T.defectWeight_negIndex D.ne]
     simp [frobPower_def, neg_div, h_q0]
   · rw [zeroOrder_varY, poleOrder_varY, varY_def, T.defectWeight_posIndex, sub_right_comm,

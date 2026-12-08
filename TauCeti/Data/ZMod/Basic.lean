@@ -15,6 +15,8 @@ public import Mathlib.GroupTheory.Perm.Fin
   `Fact (1 < m + 2)` instance in context. It names the pair of distinct indices `0, 1` of
   `ZMod (m + 2)` inside statements, such as the transvection `x₀₁` of a matrix group indexed by
   `ZMod (m + 2)`.
+* `ZMod.val_sub_eq_ite`: the representative of a difference in terms of its two operands,
+  accounting for wraparound at zero.
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
   sign is `(-1) ^ (n - 1)`. Mathlib computes this sign only for `finRotate n` on `Fin n`
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
@@ -30,6 +32,23 @@ namespace ZMod
 theorem zero_ne_one' (m : ℕ) : (0 : ZMod (m + 2)) ≠ 1 := by
   have : Fact (1 < m + 2) := ⟨by omega⟩
   exact zero_ne_one
+
+/-- The representative of subtraction wraps around exactly when the subtrahend's
+representative is larger. -/
+theorem val_sub_eq_ite {n : ℕ} [NeZero n] (a b : ZMod n) :
+    (a - b).val = if b.val ≤ a.val then a.val - b.val else n + a.val - b.val := by
+  split_ifs with h
+  · exact val_sub h
+  · have := val_lt a
+    have := val_lt b
+    have hv : n + a.val - b.val < n := by omega
+    have he : n + a.val - b.val + b.val = n + a.val := by omega
+    have hc : ((n + a.val - b.val : ℕ) : ZMod n) = a - b := by
+      apply eq_sub_of_add_eq
+      calc
+        _ = ((n + a.val - b.val + b.val : ℕ) : ZMod n) := by simp
+        _ = a := by rw [he, Nat.cast_add, natCast_self, zero_add, natCast_zmod_val]
+    rw [← hc, val_natCast_of_lt hv]
 
 /-- The shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its sign is `(-1) ^ (n - 1)`. -/
 theorem sign_addRight_one (n : ℕ) [NeZero n] :
