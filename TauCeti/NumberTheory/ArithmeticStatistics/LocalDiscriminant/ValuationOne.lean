@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.Monic
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.RingTheory.Polynomial.Monic.Count
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.DoubleRoot
 
@@ -154,7 +155,7 @@ private theorem natCard_valuation_one (hp2 : p ≠ 2) {n : ℕ} (hn : 1 ≤ n) :
   have hpair (ab : (Fin n → ZMod p) × (Fin n → ZMod p)) :
       Polynomial.monicOfCoeff (fun i ↦ ((zmodSqPairEquiv p n ab i).val : ℤ)) =
         liftPair p ab.1 ab.2 :=
-    monicOfCoeff_val_zmodSqPairEquiv ab
+    Polynomial.monicOfCoeff_val_zmodSqPairEquiv ab
   calc Nat.card {c : Fin n → ZMod (p ^ 2) // V (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))}
       = Nat.card {ab : (Fin n → ZMod p) × (Fin n → ZMod p) // V (liftPair p ab.1 ab.2)} :=
         Nat.card_congr (Equiv.subtypeEquiv (zmodSqPairEquiv p n) fun ab ↦ by rw [hpair]).symm

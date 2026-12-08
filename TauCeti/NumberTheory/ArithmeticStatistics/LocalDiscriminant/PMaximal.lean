@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Data.ZMod.AddMulEquiv
-import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.Monic
 import TauCeti.RingTheory.Polynomial.Monic.Coprime
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -350,7 +350,7 @@ private theorem natCard_isPMaximal (n : ℕ) :
     (Equiv.subtypeProdEquivSigmaSubtype fun a b => Polynomial.IsPMaximal p
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (a, b) i).val : ℤ))).trans <|
     (Equiv.sigmaCongrRight fun a => Equiv.subtypeEquivRight fun b => by
-      rw [monicOfCoeff_val_zmodSqPairEquiv]).trans <|
+      rw [Polynomial.monicOfCoeff_val_zmodSqPairEquiv]).trans <|
     (Equiv.sigmaCongrLeft
       ((monicEquivDegreeLT n).trans (degreeLTEquiv (ZMod p) n).toEquiv)).symm.trans <|
     (Equiv.sigmaCongrLeft (sqMulSquarefreeEquiv n)).symm.trans <|
