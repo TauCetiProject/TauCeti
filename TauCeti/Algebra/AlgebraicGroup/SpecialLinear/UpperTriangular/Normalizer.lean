@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.TitsSystem
 import TauCeti.GroupTheory.TitsSystem.Parabolic.Normalizer
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Pointwise normalizers of closed overgroups of the upper-triangular subgroup of `SLₙ₊₁`
@@ -107,7 +108,7 @@ theorem conjugate_eq_conjugate_iff_inv_mul_mem (hI : I ≤ definingHopfIdeal k (
     I.conjugate g = I.conjugate h ↔
       g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup
         (SpecialLinear.coordinateHopfAlgebra k (n + 1)) I (CommAlgCat.of k k) := by
-  rw [HopfIdeal.conjugate_eq_conjugate_iff_inv_mul_mem_stabilizer,
-    stabilizer_eq_quotientPointsSubgroup I hI]
+  rw [← HopfIdeal.smul_eq_conjugate, ← HopfIdeal.smul_eq_conjugate,
+    smul_eq_smul_iff_inv_mul_mem_stabilizer, stabilizer_eq_quotientPointsSubgroup I hI]
 
 end TauCeti.SpecialLinear.UpperTriangular

@@ -141,8 +141,7 @@ theorem not_isBorelOverAlgClosed_bot :
   intro h
   obtain ⟨g, hg⟩ := (SpecialLinear.UpperTriangular.isBorelOverAlgClosed_iff_exists_eq_conjugate
     ⊥).mp h
-  apply definingHopfIdeal_ne_bot k
-  rw [← HopfIdeal.conjugate_inv_conjugate (definingHopfIdeal k) g, ← hg, HopfIdeal.conjugate_bot]
+  exact definingHopfIdeal_ne_bot k (HopfIdeal.conjugate_eq_bot_iff.mp hg.symm)
 
 /-- **The parabolic subgroups of `SL₂` are `SL₂` and its Borel subgroups.** Over an algebraically
 closed field, a closed subgroup scheme of `SL₂` is parabolic exactly when it is the whole group or
@@ -161,8 +160,7 @@ theorem isParabolicOverAlgClosed_iff_eq_bot_or_isBorelOverAlgClosed
     rcases eq_definingHopfIdeal_or_eq_bot_of_le hg with h | h
     · refine Or.inr ?_
       simpa only [← h, HopfIdeal.conjugate_inv_conjugate] using hB.conjugate g⁻¹
-    · refine Or.inl ?_
-      rw [← HopfIdeal.conjugate_inv_conjugate I g, h, HopfIdeal.conjugate_bot]
+    · exact Or.inl (HopfIdeal.conjugate_eq_bot_iff.mp h)
   · rintro (rfl | hI)
     · exact (HopfIdeal.isParabolicOverAlgClosed_bot_iff _).mpr
         ⟨inferInstance, (smoothCommHopfAlgProperty_iff _).mpr inferInstance⟩

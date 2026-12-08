@@ -513,14 +513,12 @@ theorem conjugate_bot (g : WithConv (H →ₐ[R] R)) : (⊥ : HopfIdeal R H).con
   conjugate_eq_self_of_mem_quotientPointsSubgroup ⊥
     (by rw [CommHopfAlgCat.quotientPointsSubgroup_bot]; exact Subgroup.mem_top _)
 
-/-- Two rational conjugates of a closed subgroup coincide exactly when the conjugating points
-agree modulo the stabilizer of its defining ideal. -/
-theorem conjugate_eq_conjugate_iff_inv_mul_mem_stabilizer (I : HopfIdeal R H)
-    (g h : WithConv (H →ₐ[R] R)) :
-    I.conjugate g = I.conjugate h ↔ g⁻¹ * h ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I := by
-  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul]
-  refine ⟨fun hgh ↦ by rw [← hgh, conjugate_inv_conjugate], fun hgh ↦ ?_⟩
-  simpa only [conjugate_conjugate_inv, eq_comm] using congrArg (conjugate · g) hgh
+/-- A rational conjugate of a closed subgroup is the whole group exactly when the subgroup is. -/
+@[simp]
+theorem conjugate_eq_bot_iff {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)} :
+    I.conjugate g = ⊥ ↔ I = ⊥ :=
+  ⟨fun h ↦ by rw [← conjugate_inv_conjugate I g, h, conjugate_bot],
+    fun h ↦ by rw [h, conjugate_bot]⟩
 
 section Normalizer
 
