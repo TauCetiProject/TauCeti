@@ -320,9 +320,9 @@ noncomputable def abelianizationStabilizerEquiv :
 distance two and three. -/
 @[simp]
 theorem abelianizationStabilizerEquiv_of (g : superdiagonalSubgroup (R := R) (n := n + 1) 2) :
-    abelianizationStabilizerEquiv R n (Group.Abelianization.of g) = stabilizerHom R n g :=
-  -- The forward map of `MonoidHom.toMulEquiv f _ _ _` is `f`, here the lift of `stabilizerHom`.
-  Group.Abelianization.lift_apply_of (stabilizerHom R n) g
+    abelianizationStabilizerEquiv R n (Group.Abelianization.of g) = stabilizerHom R n g := by
+  rw [abelianizationStabilizerEquiv, MonoidHom.toMulEquiv_apply,
+    Group.Abelianization.lift_apply_of]
 
 /-- The inverse of `abelianizationStabilizerEquiv` sends a family of coordinates to the image of its
 lift in the abelianization. -/
@@ -422,6 +422,20 @@ private theorem conjNormal_sub_one_apply (g : upperUnitriangularGroup (Fin (n + 
 /-- The matrix with entries `b` at the positions of distance two and three and zeros elsewhere. -/
 private def bandMatrix (b : StabilizerPosition n → R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
   Matrix.of fun i j ↦ if h : (i : ℕ) + 2 ≤ j ∧ (j : ℕ) ≤ i + 3 then b ⟨(i, j), h⟩ else 0
+
+/-- `bandMatrix` is additive in the coordinates. -/
+private theorem bandMatrix_add (b b' : StabilizerPosition n → R) :
+    bandMatrix (b + b') = bandMatrix b + bandMatrix b' := by
+  ext i j
+  simp only [bandMatrix, Matrix.of_apply, Matrix.add_apply, Pi.add_apply]
+  split_ifs <;> simp
+
+/-- `bandMatrix` commutes with scaling the coordinates. -/
+private theorem bandMatrix_smul (c : R) (b : StabilizerPosition n → R) :
+    bandMatrix (c • b) = c • bandMatrix b := by
+  ext i j
+  simp only [bandMatrix, Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply]
+  split_ifs <;> simp
 
 /-- Subtracting the identity from the matrix of `stabilizerLift R b` leaves `bandMatrix b`. -/
 private theorem coe_stabilizerLift_sub_one (b : StabilizerPosition n → R) :
@@ -541,21 +555,13 @@ noncomputable def stabilizerRep :
   toFun a :=
     { toFun := stabilizerAct a.toAdd
       map_add' b b' := by
-        have : bandMatrix (b + b') = bandMatrix b + bandMatrix b' := by
-          ext i j
-          simp only [bandMatrix, Matrix.of_apply, Matrix.add_apply, Pi.add_apply]
-          split_ifs <;> simp
         funext p
-        simp only [stabilizerAct, this, Pi.add_apply, Matrix.mul_add, Matrix.add_mul,
+        simp only [stabilizerAct, bandMatrix_add, Pi.add_apply, Matrix.mul_add, Matrix.add_mul,
           Matrix.sub_apply, Matrix.add_apply]
         ring
       map_smul' c b := by
-        have : bandMatrix (c • b) = c • bandMatrix b := by
-          ext i j
-          simp only [bandMatrix, Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply]
-          split_ifs <;> simp
         funext p
-        simp only [stabilizerAct, this, Pi.smul_apply, Matrix.mul_smul, Matrix.smul_mul,
+        simp only [stabilizerAct, bandMatrix_smul, Pi.smul_apply, Matrix.mul_smul, Matrix.smul_mul,
           Matrix.sub_apply, Matrix.smul_apply, RingHom.id_apply, smul_eq_mul]
         ring }
   map_one' := by
