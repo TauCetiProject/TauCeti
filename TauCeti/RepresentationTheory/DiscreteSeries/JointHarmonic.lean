@@ -247,12 +247,12 @@ theorem cast_fockRelWeight {K : Type*} [Field K] [NeZero (2 : K)] (r : I) :
   field_simp
   ring
 
-/-- **Twice the relative weight.** If `l` is injective with entries of the parity of `n - 1`,
+/-- **Twice the relative weight.** If `l` is injective and `l r` has the parity of `n - 1`,
 then `2 (Λ(l) r - γ + #{c | ε r ≠ ε' c})` is the centred entry `l r - 2γ + n'` plus
 `∑ j, η(r, j) sign (l j - l r) - ∑ c, η(r, c)`, where `η = ±1` is `1` exactly for indices of the
 same sign. -/
-theorem two_mul_fockRelWeight (hl : Function.Injective l)
-    (hpar : ∀ i, Even (l i + card I - 1)) (r : I) :
+theorem two_mul_fockRelWeight (hl : Function.Injective l) (r : I)
+    (hpar : Even (l r + card I - 1)) :
     2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
       ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign -
         ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by
@@ -275,7 +275,7 @@ theorem two_mul_fockRelWeight (hl : Function.Injective l)
     refine sum_congr rfl fun c _ ↦ ?_
     by_cases he : ε r = ε' c <;> simp [he]
   have h_top := twoRhoOn_top_eq_add l ε r
-  rw [fockRelWeight_def, mul_add, mul_sub, two_mul_lowestKType ε hl r (hpar r), shiftedEntry_def,
+  rw [fockRelWeight_def, mul_add, mul_sub, two_mul_lowestKType ε hl r hpar, shiftedEntry_def,
     h_cols, ← h_rows]
   linarith
 
@@ -383,9 +383,9 @@ theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m
     · simp only [G, ← shiftedEntry_sub_shiftedEntry γ' (card I) m]
       exact inner_summand_eq_zero _ _ _ (hd.trans ((le_abs_self _).trans_lt hrc.symm.2))
   have h_row := two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ) hm.right.injective
-    hm.right.parity r
+    r (hm.right.parity r)
   have h_col := two_mul_fockRelWeight (ε := ε') (ε' := ε) (γ := γ') hm.left.injective
-    hm.left.parity c
+    c (hm.left.parity c)
   simp only [F, G, sum_add_distrib] at h_sum
   have : ∑ d, (((ε r).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ) =
       ∑ d, (((ε' d).toUnitsInt * (ε r).toUnitsInt : ℤˣ) : ℤ) := by simp only [mul_comm]
@@ -440,7 +440,7 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
     · rcases Int.units_eq_one_or (s * ((ε r).toUnitsInt * (ε' d).toUnitsInt)) with h | h <;>
         simp [G, ← Units.val_mul, h]
   have h_two := congrArg ((s : ℤ) * ·) <| two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ)
-    hm.right.injective hm.right.parity r
+    hm.right.injective r (hm.right.parity r)
   have h_F : ∑ j, F j = s * ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) *
       (l j - l r).sign + 2 * #{j | v j ∈ Icc 0 (v r)} - card I := by
     simp only [F, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, card_univ, mul_one,
