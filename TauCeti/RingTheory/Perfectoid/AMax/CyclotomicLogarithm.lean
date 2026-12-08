@@ -21,11 +21,14 @@ the crystalline period `t = log[ε]` under `toAMax` is congruent to `μ = [ε] -
 `ξ`, `ξ` is regular modulo `p`, and `ε ^ (1 / p)` does not untilt to `1`, the period is nonzero in
 `A_max` and in `B⁺_max`.
 
+Since `μ = ξ φ⁻¹(μ) = p (ξ / p) φ⁻¹(μ)`, the congruence gives the factorization
+`t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`. Cancelling the nonzerodivisor `ξ / p`, reducing the
+residual factor `p φ⁻¹(μ) + (ξ / p) w` modulo `p` and then applying Fontaine's map shows that it is
+nonzero, hence that `t` is nonzero. Since `ξ / p` is a nonzerodivisor, the same factorization
+reduces the question whether `t` is a nonzerodivisor to the residual factor.
+
 ## Main results
 
-* `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_partialSum`: the partial sums of the series
-  for `t` are `μ + (ξ / p)² ∑ n! a n` in `A_max`, with
-  `a = TauCeti.Perfectoid.AMax.cyclotomicLogarithmTailCoeff`.
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq`: `t = μ + (ξ / p)² w` in `A_max`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
@@ -55,7 +58,7 @@ local notation "W" => WittVector p S
 /-- The coefficients `a n` of the tail of the crystalline period in `A_max`: the image under
 `toAMax` of the term of index `n + 1` of the series for `t = log[ε]` is `n! (ξ / p)² a n`
 (`toAMax_cyclotomicLogarithm_partialSum`). -/
-noncomputable def AMax.cyclotomicLogarithmTailCoeff (ε : S) (n : ℕ) : AMax p ε :=
+private noncomputable def AMax.cyclotomicLogarithmTailCoeff (ε : S) (n : ℕ) : AMax p ε :=
   ((n + 1 : ℕ) : AMax p ε) * (-1) ^ (n + 1) *
     algebraMap W (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) ^ (n + 2) *
     algebraMap ℤ_[p] (AMax p ε) ((PadicInt.dividedPowers p).dpow (n + 2) (p : ℤ_[p])) *
@@ -64,7 +67,7 @@ noncomputable def AMax.cyclotomicLogarithmTailCoeff (ε : S) (n : ℕ) : AMax p 
 /-- The image in `A_max` of the partial sum up to index `N` of the series for `t = log[ε]` is
 `μ = [ε] - 1` plus `(ξ / p)²` times `∑ n < N, n! a n`, where
 `a = AMax.cyclotomicLogarithmTailCoeff p ε`. -/
-theorem toAMax_cyclotomicLogarithm_partialSum (ε : S) (N : ℕ) :
+private theorem toAMax_cyclotomicLogarithm_partialSum (ε : S) (N : ℕ) :
     toAMax p ε (algebraMap (periodPDEnvelope p W (xi p ε))
       (periodPDEnvelopeCompletion p W (xi p ε)) (∑ n ∈ Finset.range (N + 1),
         (-1) ^ n * (n.factorial : periodPDEnvelope p W (xi p ε)) *
@@ -154,16 +157,15 @@ theorem toAMax_cyclotomicLogarithm_ne_zero (ε : PreTilt A p)
   -- modulo `p`, `(ξ / p) w` vanishes, so `w = p w'`
   obtain ⟨w', rfl⟩ : (p : AMax p ε) ∣ w := by
     rw [AMax.natCast_dvd_iff_reductionModP_eq_zero p ε hξ]
-    have h₂ := congrArg (AMax.reductionModP p ε hξ) h₁
-    rwa [map_add, map_mul, map_mul, map_natCast, AMax.natCast_eq_zero_quotient, zero_mul,
-      zero_add, AMax.reductionModP_xiDivP, map_zero, monic_X.mul_right_eq_zero_iff] at h₂
+    simpa [X, AMax.natCast_eq_zero_quotient, monic_X.mul_right_eq_zero_iff] using
+      congrArg (AMax.reductionModP p ε hξ) h₁
   -- then `τ + (ξ / p) w' = 0`, which `θ` contradicts
   have h₃ : τ + X * w' = 0 :=
-    AMax.natCast_mul_left_cancel p ε (by linear_combination h₁)
-  have h₄ := congrArg (AMax.theta p ε hξ hθ) h₃
-  rw [map_add, map_mul, AMax.theta_xiDivP, zero_mul, add_zero, map_zero, AMax.theta_algebraMap]
-    at h₄
-  exact PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hε h₄
+    (mul_cancel_left_mem_nonZeroDivisors (AMax.natCast_mem_nonZeroDivisors p ε)).mp
+      (by linear_combination h₁)
+  refine PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hε ?_
+  simpa [τ, X, AMax.theta_xiDivP, AMax.theta_algebraMap] using
+    congrArg (AMax.theta p ε hξ hθ) h₃
 
 /-- The crystalline period `t = log[ε]` is nonzero in `B⁺_max` when `ε ^ (1 / p)` does not untilt
 to `1`, provided `ξ` is regular modulo `p` and Fontaine's map kills `ξ`. -/
