@@ -68,8 +68,7 @@ theorem continuous_localConvergence_iff {Y : Type*} {tY : TopologicalSpace Y}
     {f : Y → ProbabilityMeasure X} :
     Continuous[tY, localConvergence X] f ↔
       ∀ C ∈ measurableCylinders (fun _ : I ↦ E), Continuous[tY, _] fun y ↦ f y ((↑) ⁻¹' C) := by
-  simp only [continuous_iInf_rng, continuous_induced_rng]
-  rfl
+  simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
 
 /-- The mass of a measurable cylinder event is continuous for local convergence. -/
 theorem continuous_localConvergence_apply {C : Set (I → E)}
@@ -84,8 +83,7 @@ theorem tendsto_localConvergence_iff {ι : Type*} {l : Filter ι} {μs : ι → 
     Tendsto μs l (@nhds _ (localConvergence X) μ) ↔
       ∀ C ∈ measurableCylinders (fun _ : I ↦ E),
         Tendsto (fun i ↦ μs i ((↑) ⁻¹' C)) l (𝓝 (μ ((↑) ⁻¹' C))) := by
-  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff]
-  rfl
+  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff, Function.comp_def]
 
 /-- **Local convergence is Hausdorff**, because a probability measure on `X` is determined by its
 masses of cylinder events (Georgii, Remark (4.3)(1)). -/
@@ -101,6 +99,7 @@ theorem t2Space_localConvergence : @T2Space (ProbabilityMeasure X) (localConverg
   · calc (Subtype.instMeasurableSpace : MeasurableSpace X)
         = (MeasurableSpace.generateFrom (measurableCylinders fun _ : I ↦ E)).comap (↑) := by
           rw [generateFrom_measurableCylinders]
+          -- `Subtype.instMeasurableSpace` is defined as `MeasurableSpace.comap Subtype.val`.
           rfl
       _ = _ := MeasurableSpace.comap_generateFrom
   · rintro _ ⟨C, hC, rfl⟩
@@ -121,8 +120,8 @@ theorem continuous_integral_localConvergence {Δ : Finset I} {g : (Δ → E) →
   refine tendsto_integral_of_forall_tendsto_measureReal (fun B hB ↦ ?_) hg hC
   -- The mass of `B` under the law of the spins in `Δ` is the mass of a cylinder event.
   simp_rw [map_measureReal_apply hπ hB, ProbabilityMeasure.measureReal_eq_coe_coeFn]
-  exact NNReal.tendsto_coe.2 (tendsto_localConvergence_iff.1 (@tendsto_id _ (@nhds _
-    (localConvergence X) μ)) _ (cylinder_mem_measurableCylinders _ _ hB))
+  exact NNReal.tendsto_coe.2 (@Continuous.tendsto _ _ (localConvergence X) _ _
+    (continuous_localConvergence_apply (cylinder_mem_measurableCylinders _ _ hB)) μ)
 
 section Countable
 
@@ -140,9 +139,9 @@ theorem localConvergence_eq_of_countable :
     let F : ProbabilityMeasure X → ((s : Finset I) × (s → E)) → ℝ≥0 :=
       fun ν p ↦ ν ((↑) ⁻¹' cylinder (α := fun _ : I ↦ E) p.fst {p.snd})
     have hF : Tendsto F (@nhds _ (localConvergence X) μ) (𝓝 (F μ)) :=
-      tendsto_pi_nhds.2 fun p ↦ tendsto_localConvergence_iff.1
-        (@tendsto_id _ (@nhds _ (localConvergence X) μ)) _
-        (cylinder_mem_measurableCylinders _ _ (measurableSet_singleton _))
+      tendsto_pi_nhds.2 fun p ↦ @Continuous.tendsto _ _ (localConvergence X) _ _
+        (continuous_localConvergence_apply
+          (cylinder_mem_measurableCylinders _ _ (measurableSet_singleton _))) μ
     refine (tendsto_iff_comap.1 hF).trans (tendsto_id'.1 ?_)
     refine tendsto_of_forall_tendsto_fullShift_cylinder fun s η ↦ ?_
     simp only [SymbolicDynamics.FullShift.cylinder_eq_cylinder_singleton]
