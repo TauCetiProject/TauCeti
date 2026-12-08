@@ -34,6 +34,10 @@ extend uniquely via `LieEquiv.ofIsCompl` to a reductive Cartan involution of `L`
 
 ## Main results
 
+* `LieEquiv.cartanP_derivedSeriesCongr`: the `-1`-eigenspace of the restriction of `θ` to a
+  term of the derived series is the preimage of `𝔭`.
+* `LieEquiv.cartanP_inf_center_sup_cartanP_inf_derivedSeries`: if `L = Z(L) ⊕ [L, L]`, then
+  `𝔭 = (𝔭 ∩ Z(L)) + (𝔭 ∩ [L, L])` for every automorphism `θ` with `-1`-eigenspace `𝔭`.
 * `LieEquiv.isReductiveCartanInvolution_ofIsCompl_iff`: an automorphism built from `(θZ, θD)` on
   `Z(L) ⊕ [L, L]` is a reductive Cartan involution iff `θZ` is involutive and `θD` is a Cartan
   involution.
@@ -55,6 +59,47 @@ public section
 open LieAlgebra
 
 namespace LieEquiv
+
+section CommRing
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {θ : L ≃ₗ⁅R⁆ L}
+
+/-- The `-1`-eigenspace of the restriction of `θ` to the `k`-th term of the derived series is the
+preimage of the `-1`-eigenspace `𝔭` of `θ`. -/
+@[simp]
+theorem cartanP_derivedSeriesCongr (θ : L ≃ₗ⁅R⁆ L) (k : ℕ) :
+    (θ.derivedSeriesCongr k).cartanP =
+      θ.cartanP.comap (derivedSeries R L k).toSubmodule.subtype := by
+  ext y
+  rw [mem_cartanP, Submodule.mem_comap, mem_cartanP, Subtype.ext_iff, coe_derivedSeriesCongr,
+    NegMemClass.coe_neg, Submodule.subtype_apply]
+
+/-- **`𝔭 = (𝔭 ∩ 𝔷(L)) + (𝔭 ∩ [L, L])`** when `L = 𝔷(L) ⊕ [L, L]`: the components of `x ∈ 𝔭` in
+the centre and in the derived algebra are again in `𝔭`, since `θ` preserves both. -/
+theorem cartanP_inf_center_sup_cartanP_inf_derivedSeries
+    (hc : IsCompl (center R L) (derivedSeries R L 1)) :
+    θ.cartanP ⊓ (center R L).toSubmodule ⊔ θ.cartanP ⊓ (derivedSeries R L 1).toSubmodule =
+      θ.cartanP := by
+  have hcs := LieSubmodule.isCompl_toSubmodule.mpr hc
+  refine le_antisymm (sup_le inf_le_left inf_le_left) fun x hx ↦ ?_
+  obtain ⟨z, hz, d, hd, rfl⟩ :=
+    Submodule.mem_sup.mp (hcs.sup_eq_top ▸ Submodule.mem_top : x ∈ _ ⊔ _)
+  have hθz : θ z ∈ center R L := θ.apply_mem_center_iff.mpr hz
+  have hθd : θ d ∈ derivedSeries R L 1 := (θ.apply_mem_derivedSeries_iff 1).mpr hd
+  -- `θ z + z = -(θ d + d)` lies in both summands, hence vanishes.
+  have hsum : θ z + z = -(θ d + d) := by
+    have := mem_cartanP.mp hx
+    rw [map_add] at this
+    refine eq_neg_of_add_eq_zero_left ?_
+    rw [add_add_add_comm, this, neg_add_cancel]
+  have h0 : θ z + z ∈ (center R L).toSubmodule ⊓ (derivedSeries R L 1).toSubmodule :=
+    ⟨add_mem hθz hz, hsum ▸ neg_mem (add_mem hθd hd)⟩
+  rw [hcs.inf_eq_bot, Submodule.mem_bot] at h0
+  rw [h0, eq_comm, neg_eq_zero] at hsum
+  exact Submodule.mem_sup.mpr ⟨z, ⟨mem_cartanP.mpr (eq_neg_of_add_eq_zero_left h0), hz⟩, d,
+    ⟨mem_cartanP.mpr (eq_neg_of_add_eq_zero_left hsum), hd⟩, rfl⟩
+
+end CommRing
 
 variable {K L L' : Type*} [Field K] [LinearOrder K]
   [LieRing L] [LieAlgebra K L] [LieRing L'] [LieAlgebra K L']
