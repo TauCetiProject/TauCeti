@@ -338,7 +338,7 @@ theorem exists_forall_mem_Icc_norm_stationaryJetCoeff_le (ω : SymplecticForm V)
 
 /-- Along a map `v` along which the coefficient field on jets of the datum `H_t dt` is bounded by
 `B_v`, the structures `J_t(v)` are bounded by `B_v`: they are its leading coefficient. -/
-theorem norm_le_of_forall_norm_floerJetCoeff_le (ω : SymplecticForm V)
+theorem norm_toContinuousLinearMap_le_of_forall_norm_floerJetCoeff_le (ω : SymplecticForm V)
     {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ}
     (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :

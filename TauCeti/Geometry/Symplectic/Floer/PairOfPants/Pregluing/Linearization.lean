@@ -518,9 +518,9 @@ theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
       (Jq ζ.2 (v (ζ.1, ζ.2))).toLinearMap.toContinuousLinearMap :=
     hJq.continuous.comp (continuous_snd.prodMk (hv.continuous.comp
       (continuous_fst.prodMk continuous_snd)))
-  have hJb := norm_le_of_forall_norm_floerJetCoeff_le ω hvB
+  have hJb := norm_toContinuousLinearMap_le_of_forall_norm_floerJetCoeff_le ω hvB
   have hRc : Continuous fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ := by
-    simp only [endModelRotation_eq]
+    simp only [endModelRotation_eq, AlmostComplexStructure.rotation_def]
     exact ((continuous_endUnitTangent q).fst.smul continuous_const).add
       ((continuous_endUnitTangent q).snd.smul hJv)
   refine ⟨memLp_top_of_bound hRc.aestronglyMeasurable (1 + Bv) (.of_forall fun ζ ↦
@@ -528,7 +528,8 @@ theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
     memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB)⟩
   refine memLp_top_of_bound ?_ (1 + Bv)
     (.of_forall fun ζ ↦ (norm_endModelRotation_le _ _ _).trans ?_) <;>
-    simp only [endModelRotation_eq, AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
+    simp only [endModelRotation_eq, AlmostComplexStructure.rotation_def,
+      AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
   · exact (((continuous_endUnitTangent q).fst.smul continuous_const).add
       ((continuous_endUnitTangent q).snd.smul hJv.neg)).aestronglyMeasurable
   · linarith [hJb ζ]
@@ -714,7 +715,7 @@ private theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm
       (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  have hJb := norm_le_of_forall_norm_floerJetCoeff_le ω hvB ζ
+  have hJb := norm_toContinuousLinearMap_le_of_forall_norm_floerJetCoeff_le ω hvB ζ
   refine (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans ?_)
     (hvB ζ) (norm_nonneg _) (by positivity))
   simp only [Prod.mk.eta]

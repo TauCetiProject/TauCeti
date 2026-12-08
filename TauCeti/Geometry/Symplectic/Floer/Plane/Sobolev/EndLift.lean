@@ -28,8 +28,9 @@ into its end.
   (`TauCeti.Floer.PSSPlane.fderiv_realChart_positive_one_zero`). For an almost complex structure
   `J`, the rotation `cos (2π t) + sin (2π t) J` (`TauCeti.Floer.PSSPlane.endRotation`) is
   `r⁻¹ (a + b J)` for `(a, b) = dφ (1, 0)`
-  (`TauCeti.Floer.PSSPlane.endLiftScale_inv_smul_fderiv_realChart_positive`). It is invertible, with
-  inverse the rotation of `-J` (`TauCeti.Floer.PSSPlane.endRotation_comp_endRotation_neg`,
+  (`TauCeti.Floer.PSSPlane.endLiftScale_inv_smul_fderiv_realChart_positive`). As the rotation of
+  `J` by a unit vector (`TauCeti.AlmostComplexStructure.rotation`) it is invertible, with inverse
+  the rotation of `-J` (`TauCeti.Floer.PSSPlane.endRotation_comp_endRotation_neg`,
   `TauCeti.Floer.PSSPlane.endRotation_neg_comp_endRotation`), has norm at most `1 + ‖J‖`
   (`TauCeti.Floer.PSSPlane.norm_endRotation_le`), and depends `1`-Lipschitz on `J`
   (`TauCeti.Floer.PSSPlane.norm_endRotation_comp_sub_comp_le`).
@@ -84,19 +85,19 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-! ### The rotation of the end lift -/
 
 /-- The **rotation of the end lift** at the angle `t`, for an almost complex structure `J`:
-`cos (2π t) + sin (2π t) J`. The derivative of the end lift `φ(s, t) = exp (2π (s + i t))` of the
-positive plane maps the unit longitudinal vector to `r (cos (2π t), sin (2π t))`, for the conformal
-scale `r` of `φ` (`TauCeti.Floer.PSSPlane.endLiftScale_inv_smul_fderiv_realChart_positive`), so
-this is `r⁻¹ (a + b J)` for `(a, b) = dφ (1, 0)`: the rotation by which the linearized operator of
-the plane, read along `φ`, differs from the linearized operator of the end datum. It is invertible,
+`cos (2π t) + sin (2π t) J`, the rotation of `J` by the unit vector `(cos (2π t), sin (2π t))`
+(`TauCeti.AlmostComplexStructure.rotation`). The derivative of the end lift
+`φ(s, t) = exp (2π (s + i t))` of the positive plane maps the unit longitudinal vector to
+`r (cos (2π t), sin (2π t))`, for the conformal scale `r` of `φ`
+(`TauCeti.Floer.PSSPlane.endLiftScale_inv_smul_fderiv_realChart_positive`), so this is
+`r⁻¹ (a + b J)` for `(a, b) = dφ (1, 0)`: the rotation by which the linearized operator of the
+plane, read along `φ`, differs from the linearized operator of the end datum. It is invertible,
 with inverse the rotation of `-J` (`TauCeti.Floer.PSSPlane.endRotation_comp_endRotation_neg`). -/
 def endRotation (J : AlmostComplexStructure V) (t : ℝ) : V →L[ℝ] V :=
-  Real.cos (2 * π * t) • ContinuousLinearMap.id ℝ V +
-    Real.sin (2 * π * t) • J.toLinearMap.toContinuousLinearMap
+  J.rotation (Real.cos (2 * π * t), Real.sin (2 * π * t))
 
 theorem endRotation_def (J : AlmostComplexStructure V) (t : ℝ) :
-    endRotation J t = Real.cos (2 * π * t) • ContinuousLinearMap.id ℝ V +
-      Real.sin (2 * π * t) • J.toLinearMap.toContinuousLinearMap :=
+    endRotation J t = J.rotation (Real.cos (2 * π * t), Real.sin (2 * π * t)) :=
   (rfl)
 
 @[simp]
@@ -107,30 +108,19 @@ theorem endRotation_apply (J : AlmostComplexStructure V) (t : ℝ) (v : V) :
 /-- The rotation of `J` has the right inverse the rotation of `-J`. -/
 @[simp]
 theorem endRotation_comp_endRotation_neg (J : AlmostComplexStructure V) (t : ℝ) :
-    (endRotation J t).comp (endRotation (-J) t) = ContinuousLinearMap.id ℝ V := by
-  have h := Real.cos_sq_add_sin_sq (2 * π * t)
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, endRotation_apply, AlmostComplexStructure.neg_apply,
-    ContinuousLinearMap.id_apply, map_add, map_smul, map_neg, J.apply_apply]
-  linear_combination (norm := module) h • v
+    (endRotation J t).comp (endRotation (-J) t) = ContinuousLinearMap.id ℝ V :=
+  J.rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
 
 /-- The rotation of `J` has the left inverse the rotation of `-J`. -/
 @[simp]
 theorem endRotation_neg_comp_endRotation (J : AlmostComplexStructure V) (t : ℝ) :
-    (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V := by
-  have h := Real.cos_sq_add_sin_sq (2 * π * t)
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, endRotation_apply, AlmostComplexStructure.neg_apply,
-    ContinuousLinearMap.id_apply, map_add, map_smul, J.apply_apply]
-  linear_combination (norm := module) h • v
+    (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V :=
+  J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
 
 /-- The rotation of `J` has norm at most `1 + ‖J‖`. -/
 theorem norm_endRotation_le (J : AlmostComplexStructure V) (t : ℝ) :
-    ‖endRotation J t‖ ≤ 1 + ‖J.toLinearMap.toContinuousLinearMap‖ := by
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
-  · exact (mul_le_mul (abs_cos_le_one _) ContinuousLinearMap.norm_id_le (norm_nonneg _)
-      zero_le_one).trans_eq (one_mul 1)
-  · exact mul_le_of_le_one_left (norm_nonneg _) (abs_sin_le_one _)
+    ‖endRotation J t‖ ≤ 1 + ‖J.toLinearMap.toContinuousLinearMap‖ :=
+  J.norm_rotation_le (Real.cos_sq_add_sin_sq _)
 
 /-- **Comparing rotated maps.** The composites of the rotations of `J` and `J'` with maps `F` and
 `F'` differ by at most `(1 + ‖J‖) ‖F - F'‖ + ‖J - J'‖ ‖F'‖`. -/
@@ -139,25 +129,14 @@ theorem norm_endRotation_comp_sub_comp_le {W : Type*} [NormedAddCommGroup W] [No
     ‖(endRotation J t).comp F - (endRotation J' t).comp F'‖ ≤
       (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖F - F'‖ +
         ‖J.toLinearMap.toContinuousLinearMap - J'.toLinearMap.toContinuousLinearMap‖ *
-          ‖F'‖ := by
-  have hsub : ‖endRotation J t - endRotation J' t‖ ≤
-      ‖J.toLinearMap.toContinuousLinearMap - J'.toLinearMap.toContinuousLinearMap‖ := by
-    rw [endRotation_def, endRotation_def, add_sub_add_left_eq_sub, ← smul_sub, norm_smul,
-      Real.norm_eq_abs]
-    exact mul_le_of_le_one_left (norm_nonneg _) (abs_sin_le_one _)
-  rw [show (endRotation J t).comp F - (endRotation J' t).comp F' =
-      (endRotation J t).comp (F - F') + (endRotation J t - endRotation J' t).comp F' by
-    simp only [ContinuousLinearMap.comp_sub, ContinuousLinearMap.sub_comp]; abel]
-  refine (norm_add_le _ _).trans (add_le_add ((opNorm_comp_le _ _).trans ?_)
-    ((opNorm_comp_le _ _).trans ?_)) <;> refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-  · exact norm_endRotation_le J t
-  · exact hsub
+          ‖F'‖ :=
+  J.norm_rotation_comp_sub_comp_le J' (Real.cos_sq_add_sin_sq _) F F'
 
 /-- The rotation depends continuously on the almost complex structure and the angle. -/
 theorem continuous_endRotation {X : Type*} [TopologicalSpace X] {J : X → AlmostComplexStructure V}
     {t : X → ℝ} (hJ : Continuous fun x ↦ (J x).toLinearMap.toContinuousLinearMap)
     (ht : Continuous t) : Continuous fun x ↦ endRotation (J x) (t x) := by
-  simp only [endRotation_def]
+  simp only [endRotation_def, AlmostComplexStructure.rotation_def]
   fun_prop
 
 /-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
@@ -171,8 +150,8 @@ theorem endLiftScale_inv_smul_fderiv_realChart_positive (J : AlmostComplexStruct
             J.toLinearMap.toContinuousLinearMap) =
       endRotation J ζ.2 := by
   have hr := (endLiftScale_pos ζ).ne'
-  rw [fderiv_realChart_positive_one_zero, endRotation_def, smul_add, smul_smul, smul_smul,
-    inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
+  rw [fderiv_realChart_positive_one_zero, endRotation_def, AlmostComplexStructure.rotation_def,
+    smul_add, smul_smul, smul_smul, inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
 
 end TauCeti.Floer.PSSPlane
 
