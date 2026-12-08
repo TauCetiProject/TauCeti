@@ -189,7 +189,7 @@ theorem transHomeomorph_retract_apply (ρ : NeighborhoodRetraction X E) (e : E �
 
 /-- A neighbourhood retraction moved along an open embedding `j : E → E'` of the ambient spaces,
 with neighbourhood the image of that of `ρ`. -/
-@[expose] def transIsOpenEmbedding (ρ : NeighborhoodRetraction X E) {j : E → E'}
+def transIsOpenEmbedding (ρ : NeighborhoodRetraction X E) {j : E → E'}
     (hj : IsOpenEmbedding j) : NeighborhoodRetraction X E' where
   nhd := ⟨j '' ρ.nhd, hj.isOpenMap _ ρ.nhd.isOpen⟩
   incl := (hj.isEmbedding.homeomorphImage ρ.nhd).toContinuousMap.comp ρ.incl
@@ -211,7 +211,8 @@ original neighbourhood follows from injectivity of `j`. -/
 @[simp]
 theorem transIsOpenEmbedding_retract_mk (ρ : NeighborhoodRetraction X E) {j : E → E'}
     (hj : IsOpenEmbedding j) {z : E} (h : j z ∈ (ρ.transIsOpenEmbedding hj).nhd) :
-    (ρ.transIsOpenEmbedding hj).retract ⟨j z, h⟩ = ρ.retract ⟨z, hj.injective.mem_set_image.1 h⟩ :=
+    (ρ.transIsOpenEmbedding hj).retract ⟨j z, h⟩ =
+      ρ.retract ⟨z, hj.injective.mem_set_image.1 ((ρ.coe_transIsOpenEmbedding_nhd hj).subset h)⟩ :=
   congrArg ρ.retract <| (hj.isEmbedding.homeomorphImage ρ.nhd).symm_apply_eq.2 <|
     Subtype.ext rfl
 
