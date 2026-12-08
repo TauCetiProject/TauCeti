@@ -242,9 +242,8 @@ is finite; when it is infinite, both sides are `0`. -/
 theorem finrank_doubleLoopSpaceReducedHomology₀ (x : X) :
     Module.finrank R ((reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
       (TopCat.of (Ω (Ω X x) (Path.refl x)))) = Nat.card (π_ 2 X x) - 1 := by
-  rw [Module.finrank, rank_doubleLoopSpaceReducedHomology₀, Cardinal.toNat_mk]
-  -- The nontrivial elements are the complement of `{1}`.
-  exact (Nat.card_coe_set_eq {1}ᶜ).trans (by simp)
+  rw [finrank_reducedSingularHomologyFunctor_zero (Path.refl (Path.refl x)),
+    Nat.card_congr (zerothHomotopyDoubleLoopSpaceEquiv x)]
 
 namespace MooreLoopSpace
 
@@ -264,9 +263,8 @@ finite; when it is infinite, both sides are `0`. -/
 theorem finrank_doubleReducedHomology₀ (x : X) :
     Module.finrank R ((reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
       (TopCat.of (MooreLoopSpace (MooreLoopSpace X x) 1))) = Nat.card (π_ 2 X x) - 1 := by
-  rw [Module.finrank, rank_doubleReducedHomology₀, Cardinal.toNat_mk]
-  -- The nontrivial elements are the complement of `{1}`.
-  exact (Nat.card_coe_set_eq {1}ᶜ).trans (by simp)
+  rw [finrank_reducedSingularHomologyFunctor_zero (1 : MooreLoopSpace (MooreLoopSpace X x) 1),
+    Nat.card_congr (zerothHomotopyDoubleEquiv x)]
 
 end MooreLoopSpace
 

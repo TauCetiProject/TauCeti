@@ -39,8 +39,10 @@ zero on `S²` and on the Moore space `M(ℤ/3, 2)`.
 * **`M(ℤ/3, 2)`**: `π₂(M(ℤ/3, 2)) ≅ ℤ/3`, so the double loop space has three path components and
   the kernel of `i_{Q*}` in degree zero, with coefficients in `ℤ/2`, is two-dimensional
   (`finrank_kernel_homologyMap_directMap_constContractibleLoop_mooreSpace_zero`).
-  Doubling is bijective on `ℤ/3`, so `π₂ ⊗ ℤ/2 = 0`: the homotopy-group hypothesis of Theorem 5.15
-  of Barraud, Damian, Humilière and Oancea holds here, while that of their Theorem C fails.
+  Since `π₂ ≅ ℤ/3 ≠ 0`, the homotopy-group hypothesis of Theorem 5.15 of Barraud, Damian,
+  Humilière and Oancea holds here. Squaring is onto every `π_ℓ(M(ℤ/3, 2))`
+  (`TauCeti.Examples.MooreSpace.surjective_sq_homotopyGroup_mooreSpace`), so `π_ℓ ⊗ ℤ/2 = 0` for
+  all `ℓ ≥ 2` and the hypothesis `π_ℓ ⊗ ℤ/2 ≠ 0` of their Theorem C fails.
 
 ## References
 
