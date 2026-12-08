@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Toric.Delzant.Edge
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
+import TauCeti.MeasureTheory.Measure.Lebesgue.Triangle
 
 /-!
 # Pyramid decompositions of polytopes
@@ -46,9 +46,9 @@ meet, is the edge `[v, w]` from `v` to the other end `w = v + t ε_m` of the edg
 the facet `m` (`TauCeti.Toric.IsDelzant.edgeEnd`), with lattice length
 `t = ⟨w, u m⟩ - c m > 0`. The pyramid over `F j` is then the triangle with vertices `x₀`, `v` and
 `w`. In the coordinates `(⟨·, u j⟩, ⟨·, u m⟩)`, which carry the lattice-normalized measure to
-Lebesgue measure since `u j` and `u m` form a basis of the lattice, it is the image of the standard
-triangle under an affine map with determinant `(c j - ⟨x₀, u j⟩) t`
-(`TauCeti.convexJoin_singleton_segment_eq_image`). So its area is
+Lebesgue measure since `u j` and `u m` form a basis of the lattice, it is the triangle with
+vertices `(⟨x₀, u j⟩, ⟨x₀, u m⟩)`, `(c j, c m)` and `(c j, c m + t)`, of area
+`|(c j - ⟨x₀, u j⟩) t| / 2` (`TauCeti.volume_convexJoin_singleton_segment`). So its area is
 `|⟨x₀, u j⟩ - c j| t / 2` (`TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`): half the
 lattice length of the edge times the lattice distance of the apex from its line.
 
@@ -305,30 +305,17 @@ theorem dualMeasure_convexJoin_facetFace [Finite ι] (hi : IsIntegralLattice i)
   have hE (y : StrongDual ℝ V) : E y = ![y (i (u j)), y (i (u m))] := by
     ext k
     fin_cases k <;> simp [E, b, f]
-  -- In these coordinates the pyramid is an affine image of the standard triangle.
-  set A : Matrix (Fin 2) (Fin 2) ℝ :=
-    !![c j - x₀ (i (u j)), c j - x₀ (i (u j)); c m - x₀ (i (u m)), w (i (u m)) - x₀ (i (u m))]
-  have hEF : (fun z : Fin 2 → ℝ ↦ E (x₀ + z 0 • (v - x₀) + z 1 • (w - x₀))) =
-      (fun z ↦ E x₀ +ᵥ z) ∘ A.mulVecLin := by
-    ext z k
-    fin_cases k <;>
-      simp [hE, A, dotProduct, Fin.sum_univ_two, hvj, hvm, hwj] <;> ring
-  have hdet : |LinearMap.det A.mulVecLin| = |x₀ (i (u j)) - c j| * t := by
-    have hA : A.det = -((x₀ (i (u j)) - c j) * t) := by
-      simp only [A, Matrix.det_fin_two_of, t]
-      ring
-    rw [Matrix.det_mulVecLin, hA, abs_neg, abs_mul, abs_of_pos ht]
-  have hvol : volume {z : Fin 2 → ℝ | (∀ k, 0 ≤ z k) ∧ z 0 + z 1 ≤ 1} =
-      ENNReal.ofReal (1 / 2) := by
-    have h := volume_setOf_forall_nonneg_and_sum_mul_le (fun _ : Fin 2 ↦ one_pos) zero_le_one
-    simp only [Fin.sum_univ_two, one_mul] at h
-    rw [h]
-    norm_num
-  rw [hF, convexJoin_singleton_segment_eq_image, ← preimage_image_eq (_ '' _) E.injective,
-    hi.dualMeasure_preimage_dualBasis_equivFun, image_image, hEF, image_comp, image_vadd,
-    measure_vadd, Measure.addHaar_image_linearMap, hvol, hdet,
-    ← ENNReal.ofReal_mul (by positivity)]
-  ring_nf
+  -- In these coordinates the pyramid is the triangle with vertices `E x₀`, `E v` and `E w`.
+  have hEF : E '' convexJoin ℝ {x₀} (facetFace i u c {j}) =
+      convexJoin ℝ {E x₀} (segment ℝ (E v) (E w)) := by
+    simp only [hF, convexJoin_singleton_segment_eq_image, image_image, map_add, map_smul, map_sub]
+  rw [← preimage_image_eq (convexJoin ℝ {x₀} (facetFace i u c {j})) E.injective,
+    hi.dualMeasure_preimage_dualBasis_equivFun, hEF, volume_convexJoin_singleton_segment, hE, hE,
+    hE]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, hvj, hvm, hwj]
+  rw [show (c j - x₀ (i (u j))) * (w (i (u m)) - x₀ (i (u m))) -
+      (c j - x₀ (i (u j))) * (c m - x₀ (i (u m))) = (c j - x₀ (i (u j))) * t by ring,
+    abs_mul, abs_sub_comm, abs_of_pos ht]
 
 end IsDelzant
 
