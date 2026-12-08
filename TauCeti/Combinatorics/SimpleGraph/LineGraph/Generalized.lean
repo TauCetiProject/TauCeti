@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
-public import TauCeti.Combinatorics.SimpleGraph.CompleteMultipartite
+public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
@@ -14,7 +14,8 @@ import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 /-!
 # Generalized line graphs
 
-The *cocktail party graph* `CP(m) = K_{m × 2}`, `SimpleGraph.cocktailPartyGraph m`, has `2m`
+The *cocktail party graph* `CP(m) = K_{m × 2}`, Mathlib's
+`SimpleGraph.completeEquipartiteGraph m 2`, has `2m`
 vertices, in `m` pairs, and two vertices are adjacent unless they lie in the same pair. The
 *generalized line graph* `L(H; a)` of a graph
 `H` and a function `a : W → ℕ` is the line graph of `H` together with, at each vertex `x` of `H`,
@@ -54,8 +55,8 @@ Signing the incidences of the petal edges at their outer ends gives an integer m
   `SimpleGraph.generalizedLineGraphZeroIso_apply_inl`,
   `SimpleGraph.generalizedLineGraphBotIso_apply_inr`: the images of vertices under the four
   isomorphisms.
-* `SimpleGraph.nonempty_iso_generalizedLineGraph`: `L(H; 0) ≅ L(H)` and `L(K₁; m) ≅ CP(m)`.
-* `SimpleGraph.degree_generalizedLineGraph_inl`, `SimpleGraph.degree_generalizedLineGraph_inr`:
+* `SimpleGraph.degree_generalizedLineGraph_inl_add_two`,
+  `SimpleGraph.degree_generalizedLineGraph_inr_add_two`:
   the degree of an edge `xy` of `H` in `L(H; a)` is `deg x + deg y - 2 + 2a_x + 2a_y`, that of a
   petal vertex at `x` is `deg x + 2a_x - 2`.
 
@@ -245,14 +246,14 @@ columns of the signed incidence matrix. -/
 theorem posSemidef_adjMatrix_generalizedLineGraph_add_two [Finite W] (H : SimpleGraph W)
     (a : W → ℕ) [DecidableRel (generalizedLineGraph H a).Adj] :
     ((generalizedLineGraph H a).adjMatrix ℝ + 2).PosSemidef := by
+  classical
   have := Fintype.ofFinite W
   have h : (generalizedLineGraph H a).adjMatrix ℝ + 2 =
       ((glgIncidence H a).map (Int.castRingHom ℝ))ᴴ *
         (glgIncidence H a).map (Int.castRingHom ℝ) := by
     rw [conjTranspose_eq_transpose_of_trivial, ← transpose_map, ← Matrix.map_mul,
       glgIncidence_transpose_mul]
-    ext i j
-    simp [Matrix.ofNat_apply, adjMatrix_apply]
+    rw [← RingHom.mapMatrix_apply, map_add, map_ofNat, RingHom.mapMatrix_apply, adjMatrix_map]
   rw [h]
   exact posSemidef_conjTranspose_mul_self _
 
@@ -312,7 +313,7 @@ private theorem degree_generalizedLineGraph_add_two [DecidableRel H.Adj]
 omit [DecidableEq W] in
 /-- **The degree of an edge** `xy` of `H` in `L(H; a)` is `deg x + deg y - 2 + 2a_x + 2a_y`,
 stated without subtraction. -/
-theorem degree_generalizedLineGraph_inl [DecidableRel H.Adj]
+theorem degree_generalizedLineGraph_inl_add_two [DecidableRel H.Adj]
     [DecidableRel (generalizedLineGraph H a).Adj] (e : H.edgeSet) {x y : W}
     (he : (e : Sym2 W) = s(x, y)) :
     (generalizedLineGraph H a).degree (.inl e) + 2 =
@@ -331,7 +332,7 @@ theorem degree_generalizedLineGraph_inl [DecidableRel H.Adj]
 omit [DecidableEq W] in
 /-- **The degree of a petal vertex** at `x` in `L(H; a)` is `deg x + 2a_x - 2`, stated without
 subtraction. -/
-theorem degree_generalizedLineGraph_inr [DecidableRel H.Adj]
+theorem degree_generalizedLineGraph_inr_add_two [DecidableRel H.Adj]
     [DecidableRel (generalizedLineGraph H a).Adj] (p : Σ x : W, Fin (a x) × Bool) :
     (generalizedLineGraph H a).degree (.inr p) + 2 = H.degree p.1 + 2 * a p.1 := by
   classical
@@ -364,7 +365,7 @@ theorem generalizedLineGraphZeroIso_apply_inl (H : SimpleGraph W) (e : H.edgeSet
 /-- The generalized line graph of the one-vertex graph with `m` petals is the cocktail party
 graph `CP(m)`: the vertex `⟨(), i, b⟩` corresponds to `(i, b)`, with `Bool ≃ Fin 2`. -/
 def generalizedLineGraphBotIso (m : ℕ) :
-    generalizedLineGraph (⊥ : SimpleGraph Unit) (fun _ ↦ m) ≃g cocktailPartyGraph m where
+    generalizedLineGraph (⊥ : SimpleGraph Unit) (fun _ ↦ m) ≃g completeEquipartiteGraph m 2 where
   toEquiv := (@Equiv.emptySum _ _ ⟨fun e ↦ by simpa using e.property⟩).trans
     ((Equiv.uniqueSigma fun _ : Unit ↦ Fin m × Bool).trans
       (Equiv.prodCongr (Equiv.refl _) finTwoEquiv.symm))
@@ -380,14 +381,6 @@ def generalizedLineGraphBotIso (m : ℕ) :
 theorem generalizedLineGraphBotIso_apply_inr (m : ℕ) (i : Fin m) (b : Bool) :
     generalizedLineGraphBotIso m (.inr ⟨(), i, b⟩) = (i, finTwoEquiv.symm b) :=
   (rfl)
-
-/-- **Two special cases.** A generalized line graph with `a = 0` is the line graph, and that of
-the one-vertex graph with `a = m` is the cocktail party graph `CP(m)`. -/
-theorem nonempty_iso_generalizedLineGraph (H : SimpleGraph W) (m : ℕ) :
-    Nonempty (generalizedLineGraph H 0 ≃g H.lineGraph) ∧
-      Nonempty (generalizedLineGraph (⊥ : SimpleGraph Unit) (fun _ ↦ m) ≃g
-        cocktailPartyGraph m) :=
-  ⟨⟨generalizedLineGraphZeroIso H⟩, ⟨generalizedLineGraphBotIso m⟩⟩
 
 /-- An isomorphism `e : H ≃g H'` induces an isomorphism `L(H; a' ∘ e) ≃g L(H'; a')`: edges go to
 their images, and the petals at `x` to the petals at `e x`. -/
