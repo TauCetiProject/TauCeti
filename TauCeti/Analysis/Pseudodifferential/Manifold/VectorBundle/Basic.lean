@@ -187,6 +187,17 @@ theorem isSectionProperlySupported_id :
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :=
   fun K hK ↦ ⟨K, hK, fun _ hs ↦ hs, fun _ hs x hx ↦ hs.self_of_nhdsSet x hx⟩
 
+/-- On a compact manifold every operator between bundles is properly supported. This is
+`TauCeti.isProperlySupported_of_compactSpace` for operators between bundles. -/
+theorem isSectionProperlySupported_of_compactSpace [CompactSpace M]
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    IsSectionProperlySupported P := fun _ _ ↦ ⟨univ, isCompact_univ, fun _ _ ↦ subset_univ _,
+  fun s hs x _ ↦ by
+    -- A section vanishing near `univ` is zero.
+    have hs0 : s = 0 := ContMDiffSection.ext fun y ↦ by
+      simpa using hs.self_of_nhdsSet y (mem_univ y)
+    simp [hs0]⟩
+
 theorem IsSectionProperlySupported.add (hP : IsSectionProperlySupported P)
     (hQ : IsSectionProperlySupported Q) : IsSectionProperlySupported (P + Q) := by
   intro K hK
