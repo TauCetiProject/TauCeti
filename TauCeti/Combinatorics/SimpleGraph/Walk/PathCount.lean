@@ -90,11 +90,6 @@ private theorem setOf_length_succ_subset [G.LocallyFinite] (y : V) (P : (Σ z, G
   refine Set.mem_biUnion (x := q.getVert 1) ?_ ⟨hP, hlen, rfl⟩
   simpa using q.adj_getVert_succ (i := 0) (lt_of_lt_of_eq n.succ_pos hlen.symm)
 
-/-- In a locally finite graph, a vertex with at most `k` neighbours has degree at most `k`. -/
-private theorem degree_le_of_encard_neighborSet_le [G.LocallyFinite] {k : ℕ} {v : V}
-    (h : (G.neighborSet v).encard ≤ k) : G.degree v ≤ k := by
-  simpa using h
-
 /-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ n` paths of length
 `n + 1` start at `x` and have second vertex `y`. -/
 private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite] {k : ℕ}
@@ -134,7 +129,7 @@ private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite]
             card_erase_of_mem ((mem_neighborFinset G y x).2 h.symm),
             card_neighborFinset_eq_degree]
           gcongr
-          exact degree_le_of_encard_neighborSet_le (hdeg y)
+          simpa [encard_neighborSet] using hdeg y
 
 /-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ (n - 1)` paths of length
 `n` start at `x` and have second vertex `y`. For `n = 0` the only such path is the empty walk,
@@ -168,7 +163,7 @@ theorem encard_setOf_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSet v)
         rw [nsmul_eq_mul, ← Nat.cast_mul, Nat.cast_le, card_neighborFinset_eq_degree,
           Nat.add_sub_cancel]
         gcongr
-        exact degree_le_of_encard_neighborSet_le (hdeg x)
+        simpa [encard_neighborSet] using hdeg x
 
 /-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
 finite, then some path of length `n` starts at `x`: the first `n` steps of a shortest path from `x`
