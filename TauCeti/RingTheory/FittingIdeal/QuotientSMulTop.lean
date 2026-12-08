@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.FittingIdeal.Span
 
-import Mathlib.LinearAlgebra.Dual.Basis
+import TauCeti.RingTheory.FittingIdeal.Determinant
 
 /-!
 # Fitting ideals of a quotient by an ideal
@@ -33,20 +33,13 @@ The two inclusions have different sources.
   rows are of these two kinds factors as a product of `j` elements of `I` times a determinant
   with `p - j` rows in `N`.
 * `⊇` holds because the annihilator lowers the index of the Fitting ideals:
-  `Ann(M) · Fitt_{k + 1}(M) ⊆ Fitt_k(M)` (`TauCeti.annihilator_mul_fittingIdeal_succ_le`). If
-  `a • F ⊆ N` for a free module `F` of finite rank, bordering a minor of `N` whose functionals
-  are coordinates by the row `a • e` and the coordinate of a basis vector `e` it does not use
-  multiplies it by `a` and raises its size by one
-  (`Submodule.mul_minorsIdeal_le_minorsIdeal_succ`). Since `I` kills `M ⧸ I M` and the Fitting
-  ideals grow along the surjection `M → M ⧸ I M`, iterating gives
+  `Ann(M) ^ j · Fitt_{j + k}(M) ⊆ Fitt_k(M)` (`TauCeti.annihilator_pow_mul_fittingIdeal_add_le`,
+  in `TauCeti.RingTheory.FittingIdeal.Determinant`). Since `I` kills `M ⧸ I M` and the Fitting
+  ideals grow along the surjection `M → M ⧸ I M`, this gives
   `I ^ j · Fitt_{j + k}(M) ⊆ Fitt_k(M ⧸ I M)`.
 
 ## Main results
 
-* `Submodule.mul_minorsIdeal_le_minorsIdeal_succ`: if `J • F ≤ N`, for `F` free of rank greater
-  than `p`, then `J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1)`.
-* `TauCeti.annihilator_mul_fittingIdeal_succ_le`: `Ann(M) · Fitt_{k + 1}(M) ≤ Fitt_k(M)`.
-* `TauCeti.annihilator_pow_mul_fittingIdeal_add_le`: `Ann(M) ^ j · Fitt_{j + k}(M) ≤ Fitt_k(M)`.
 * `TauCeti.fittingIdeal_quotient_smul_top`: `Fitt_k(M ⧸ I M) = ⨆ j, I ^ j * Fitt_{j + k}(M)`.
 * `TauCeti.fittingIdeal_quotSMulTop`: `Fitt_k(M ⧸ c M) = ⨆ j, (c ^ j) * Fitt_{j + k}(M)`.
 
@@ -60,94 +53,9 @@ public section
 
 open Module
 
-namespace Submodule
-
-variable {R F : Type*} [CommRing R] [AddCommGroup F] [Module R F]
-
-/-- A determinant `det (f j (v i))` bordered by a row `x` and a column `φ` with `f j x = 0` for
-all `j` is `φ x` times the original determinant. -/
-private theorem det_cons_of_apply_eq_zero {p : ℕ} (φ : Dual R F) (f : Fin p → Dual R F) (x : F)
-    (v : Fin p → F) (hx : ∀ j, f j x = 0) :
-    (Matrix.of fun i j ↦ (Fin.cons φ f : Fin (p + 1) → Dual R F) j
-      ((Fin.cons x v : Fin (p + 1) → F) i)).det = φ x * (Matrix.of fun i j ↦ f j (v i)).det := by
-  rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-  simp only [Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, hx, mul_zero, zero_mul,
-    Finset.sum_const_zero, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero]
-  refine congrArg (φ x * Matrix.det ·) (Matrix.ext fun i j ↦ ?_)
-  simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
-
-/-- **Bordering a minor.** Let `F` be free of finite rank greater than `p` and `J` an ideal with
-`J • F ≤ N`. Then `J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1)`. -/
-theorem mul_minorsIdeal_le_minorsIdeal_succ [Free R F] [Module.Finite R F] {N : Submodule R F}
-    {J : Ideal R} (hJ : J • (⊤ : Submodule R F) ≤ N) {p : ℕ} (hp : p < finrank R F) :
-    J * N.minorsIdeal p ≤ N.minorsIdeal (p + 1) := by
-  classical
-  nontriviality R
-  set b := Free.chooseBasis R F
-  refine Ideal.mul_le.2 fun a ha μ hμ ↦ ?_
-  rw [mul_comm, ← smul_eq_mul, ← mem_colon_singleton]
-  refine (minorsIdeal_le_iff.2 fun f v hv ↦ ?_) hμ
-  -- Reduce to coordinate functionals, which span the dual of `F`.
-  have hf (j : Fin p) : f j ∈ span R (Set.range b.dualBasis) := by
-    rw [b.dualBasis.span_eq]
-    trivial
-  rw [← Matrix.det_transpose]
-  refine TauCeti.det_mem_of_mem_span (fun i ↦ Dual.eval R F (v i)) hf fun g hg ↦ ?_
-  choose r hr using hg
-  obtain rfl : g = fun j ↦ b.coord (r j) := funext fun j ↦ by rw [← hr j, b.coe_dualBasis]
-  rw [mem_colon_singleton, smul_eq_mul]
-  by_cases hinj : Function.Injective r
-  · -- Some basis vector `b i₀` is not used by the coordinates `r`.
-    obtain ⟨i₀, hi₀⟩ : ∃ i₀, ∀ j, r j ≠ i₀ := by
-      by_contra! h
-      have hcard := Fintype.card_le_of_surjective r h
-      rw [Fintype.card_fin, ← finrank_eq_card_chooseBasisIndex] at hcard
-      omega
-    have hrow : a • b i₀ ∈ N := hJ (smul_mem_smul ha mem_top)
-    convert det_mem_minorsIdeal (N := N) (Fin.cons (b.coord i₀) fun j ↦ b.coord (r j))
-      (v := Fin.cons (a • b i₀) v) (Fin.cases hrow hv) using 1
-    rw [det_cons_of_apply_eq_zero _ _ _ _ fun j ↦ by simp [hi₀ j], ← Matrix.det_transpose]
-    simp [mul_comm]
-  · -- Two equal coordinates give two equal columns.
-    obtain ⟨j₁, j₂, hj, hne⟩ := Function.not_injective_iff.1 hinj
-    rw [Matrix.det_zero_of_row_eq hne (by ext i; simp [hj]), zero_mul]
-    exact zero_mem _
-
-end Submodule
-
 namespace TauCeti
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
-
-/-- **The annihilator lowers the Fitting index.** `Ann(M) · Fitt_{k + 1}(M) ≤ Fitt_k(M)`. -/
-theorem annihilator_mul_fittingIdeal_succ_le (k : ℕ) :
-    annihilator R M * fittingIdeal R M (k + 1) ≤ fittingIdeal R M k := by
-  nontriviality R
-  obtain ⟨n, φ, hφ⟩ := Module.Finite.exists_fin' R M
-  rw [fittingIdeal_eq_minorsIdeal_ker hφ, fittingIdeal_eq_minorsIdeal_ker hφ, finrank_fin_fun]
-  rcases lt_or_ge k n with hk | hk
-  · have hJ : annihilator R M • (⊤ : Submodule R (Fin n → R)) ≤ LinearMap.ker φ :=
-      Submodule.smul_le.2 fun r hr x _ ↦ by
-        rw [LinearMap.mem_ker, map_smul, mem_annihilator.1 hr]
-    have := Submodule.mul_minorsIdeal_le_minorsIdeal_succ hJ (p := n - (k + 1))
-      (by rw [finrank_fin_fun]; omega)
-    rwa [show n - (k + 1) + 1 = n - k by omega] at this
-  · rw [Nat.sub_eq_zero_of_le hk, Submodule.minorsIdeal_zero]
-    exact le_top
-
-/-- **Powers of the annihilator lower the Fitting index.**
-`Ann(M) ^ j · Fitt_{j + k}(M) ≤ Fitt_k(M)`. -/
-theorem annihilator_pow_mul_fittingIdeal_add_le (j k : ℕ) :
-    annihilator R M ^ j * fittingIdeal R M (j + k) ≤ fittingIdeal R M k := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    calc annihilator R M ^ (j + 1) * fittingIdeal R M (j + 1 + k)
-        = annihilator R M ^ j * (annihilator R M * fittingIdeal R M (j + k + 1)) := by
-          rw [pow_succ, mul_assoc, Nat.add_right_comm]
-      _ ≤ annihilator R M ^ j * fittingIdeal R M (j + k) :=
-          Ideal.mul_mono_right (annihilator_mul_fittingIdeal_succ_le _)
-      _ ≤ fittingIdeal R M k := ih
 
 /-- **The Fitting ideals of a quotient by an ideal.** For an ideal `I` of `R`,
 `Fitt_k(M ⧸ I M) = ⨆ j, I ^ j * Fitt_{j + k}(M)`. -/
