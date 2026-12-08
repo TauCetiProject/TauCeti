@@ -341,8 +341,8 @@ theorem restrict_eq_separationMatrix_of_mem_separationStratum {D : S → S → E
     (apply_ne_top_and_ne_bot_iff_of_mem_separationStratum hD).2 k.property
   lift D i c to ℝ using hfin i with x hx
   lift D j c to ℝ using hfin j with y hy
-  rw [separationMatrix_apply, hD.1.apply_eq_coe_add hx.symm, hD.1.apply_swap j c, ← hx, ← hy,
-    EReal.toReal_coe, EReal.toReal_coe, ← EReal.coe_neg, ← EReal.coe_add, sub_eq_add_neg]
+  rw [hD.1.apply_eq_coe_add hx.symm, hD.1.apply_swap j c]
+  simp [separationMatrix_apply, sub_eq_add_neg, ← hx, ← hy]
 
 /-- The family modulo translation recorded by `TauCeti.separationStratumHomeomorph` on the fibre of
 an index `c` is the column of `c`. -/

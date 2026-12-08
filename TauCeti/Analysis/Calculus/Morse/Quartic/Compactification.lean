@@ -397,27 +397,22 @@ theorem quarticBrokenPiece_eq_quarticTrajectoryPoint_of_mem_separationStratum
       (by rw [quarticStratumSource_apply_of_eq h, quarticStratumTarget_apply_of_eq h]),
       quarticStratumSource_apply_of_eq h]
   rw [quarticBrokenPiece_apply_of_ne _ _ h]
-  rcases lt_trichotomy (β ⟨i, h⟩) (β c) with hβ | hβ | hβ
-  · -- A block after that of `c` is still at `p`, where the moving coordinates vanish.
-    have hs : quarticStratumSource p q β (β c) i = quarticStratumTarget p q β (β c) i := by
-      simp [quarticStratumSource, quarticStratumTarget, h, hβ, hβ.not_gt]
-    rw [quarticTrajectoryPoint_apply_of_eq _ hs,
-      (apply_eq_bot_iff_of_mem_separationStratum hE).2 hβ, EReal.bot_add,
-      intervalBaseOrbitEReal_bot, mul_zero]
-    simp [quarticStratumSource, hβ.not_gt, hpq i h]
+  by_cases hβ : β ⟨i, h⟩ = β c
   · have hs := (quarticStratumSource_apply_ne_quarticStratumTarget_apply_iff
       (β := β) (m := β c) ⟨i, h⟩).2 hβ
     have hfin := (apply_ne_top_and_ne_bot_iff_of_mem_separationStratum hE).2 hβ
     rw [quarticTrajectoryPoint_apply_of_ne _ hs]
     lift E ⟨i, h⟩ c to ℝ using hfin with x hx
     simp [quarticStratumTarget, h, hβ, ← EReal.coe_add, intervalBaseOrbitEReal_coe]
+  have hs := not_ne_iff.1 <| mt (quarticStratumSource_apply_ne_quarticStratumTarget_apply_iff
+    (β := β) (m := β c) ⟨i, h⟩).1 hβ
+  rw [quarticTrajectoryPoint_apply_of_eq _ hs]
+  rcases lt_or_gt_of_ne hβ with hβ | hβ
+  · -- A block after that of `c` is still at `p`, where the moving coordinates vanish.
+    simp [(apply_eq_bot_iff_of_mem_separationStratum hE).2 hβ, quarticStratumSource, hβ.not_gt,
+      hpq i h]
   · -- A block before that of `c` has already moved to `q`.
-    have hs : quarticStratumSource p q β (β c) i = quarticStratumTarget p q β (β c) i := by
-      simp [quarticStratumSource, quarticStratumTarget, h, hβ, hβ.not_gt]
-    rw [quarticTrajectoryPoint_apply_of_eq _ hs,
-      (apply_eq_top_iff_of_mem_separationStratum hE).2 hβ, EReal.top_add_coe,
-      intervalBaseOrbitEReal_top, mul_one]
-    simp [quarticStratumSource, h, hβ]
+    simp [(apply_eq_top_iff_of_mem_separationStratum hE).2 hβ, quarticStratumSource, h, hβ]
 
 /-- **The factors of a broken trajectory are its pieces.** The factor at the block of the moving
 coordinate `c` of a broken trajectory `E` in the stratum of `β` is the trajectory of the piece of
@@ -436,8 +431,10 @@ theorem quarticSeparationStratumHomeomorph_apply (hq : ∀ i, q i = -1 ∨ q i =
   congr 2
   rw [quarticBrokenPiece_eq_quarticTrajectoryPoint_of_mem_separationStratum hpq E.property c 0]
   simp only [add_zero]
-  -- The time shifts agree pointwise: `quarticStratumMovingEquiv` keeps the underlying index.
-  rfl
+  refine congrArg (quarticTrajectoryPoint _ _) (funext fun i ↦ ?_)
+  rw [Function.comp_apply, Subtype.ext (a1 := (quarticStratumMovingEquiv p q β (β c) i).val)
+    (a2 := ⟨i, ne_of_quarticStratumSource_ne i.property⟩)
+    (coe_coe_quarticStratumMovingEquiv_apply i)]
 
 /-- **Gluing pieces into a broken trajectory.** The broken trajectory in the stratum of `β` whose
 piece of each block `m` is the trajectory with time shifts `τ m` on the moving coordinates of the

@@ -380,25 +380,27 @@ sets identifies the families on `S` modulo the constants with those on `T`, with
 topologies, by sending the class of `τ` to that of `τ ∘ e.symm`. -/
 def quotientSpanOneCongrLeft (e : S ≃ T) :
     ((S → ℝ) ⧸ ℝ ∙ (1 : S → ℝ)) ≃ₜ ((T → ℝ) ⧸ ℝ ∙ (1 : T → ℝ)) :=
-  Homeomorph.Quotient.congr
-    { toEquiv := e.arrowCongr (Equiv.refl ℝ)
-      continuous_toFun := continuous_pi fun _ ↦ continuous_apply _
-      continuous_invFun := continuous_pi fun _ ↦ continuous_apply _ }
+  Homeomorph.Quotient.congr (Homeomorph.piCongrLeft (Y := fun _ : T ↦ ℝ) e)
     fun τ τ' ↦ by
       simp only [Submodule.quotientRel_def, Submodule.mem_span_singleton]
       refine ⟨fun ⟨a, ha⟩ ↦ ⟨a, funext fun t ↦ ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a, funext fun s ↦ ?_⟩⟩
-      · simpa using congr_fun ha (e.symm t)
+      · obtain ⟨s, rfl⟩ := e.surjective t
+        simpa using congr_fun ha s
       · simpa using congr_fun ha (e s)
 
 @[simp]
 theorem quotientSpanOneCongrLeft_mk (e : S ≃ T) (τ : S → ℝ) :
     quotientSpanOneCongrLeft e (Submodule.Quotient.mk τ) = Submodule.Quotient.mk (τ ∘ e.symm) :=
-  (rfl)
+  congrArg Submodule.Quotient.mk <| funext <| e.forall_congr_right.1 fun s ↦ by
+    simp [Homeomorph.piCongrLeft_apply_apply]
 
 @[simp]
 theorem quotientSpanOneCongrLeft_symm (e : S ≃ T) :
-    (quotientSpanOneCongrLeft e).symm = quotientSpanOneCongrLeft e.symm :=
-  (rfl)
+    (quotientSpanOneCongrLeft e).symm = quotientSpanOneCongrLeft e.symm := by
+  ext x
+  induction x using Submodule.Quotient.induction_on
+  rw [Homeomorph.symm_apply_eq, quotientSpanOneCongrLeft_mk, quotientSpanOneCongrLeft_mk]
+  simp [Function.comp_assoc]
 
 end Homeomorph
 
