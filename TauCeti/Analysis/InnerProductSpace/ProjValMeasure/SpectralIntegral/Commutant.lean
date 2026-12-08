@@ -5,76 +5,54 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
+public import TauCeti.Analysis.VonNeumannAlgebra.Affiliated.Spectral
 
 /-!
 # Bounded commutants on maximal spectral domains
 
-A bounded operator commuting with every measurable-set projection preserves
-the original maximal domain of every measurable complex spectral integral
-and intertwines its original action. Spectral cutoffs first admit all
-approximating vectors to that domain; the closed graph then admits the limit.
+`intertwines_spectralIntegral_of_commute` turns commutation with every measurable-set
+projection into `LinearPMap.Intertwines` on the original maximal spectral domain.
+Its `mem_domain` field admits the transformed vector; its `apply_eq` field then
+identifies the original spectral action. Both fields concern the original partial map.
+
+The proof uses `VonNeumannAlgebra.subset_adjoin` and
+`VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset` for the self-adjoint projection
+set, then `isAffiliated_spectralIntegral` and
+`LinearPMap.IsAffiliated.intertwines_of_mem_commutant` for the generated algebra.
 
 ## References
 
-* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Chapter 4.
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Section 5.5.
 -/
 
 public noncomputable section
 
-open Filter Topology
+open scoped Pointwise
 
 namespace TauCeti.ProjValMeasure
 
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- A bounded projection commutant admits the image to the original maximal domain
-and commutes with the original spectral action there. -/
-theorem exists_mem_spectralIntegral_domain_apply_of_commute (P : ProjValMeasure X H)
+/-- A bounded projection commutant intertwines the original maximal spectral integral.
+Use `mem_domain` for domain admission and `apply_eq` for the resulting action identity. -/
+theorem intertwines_spectralIntegral_of_commute (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (T : H →L[ℂ] H)
-    (hT : ∀ B hB, Commute T (P.proj B hB)) (x : (P.spectralIntegral f hf).domain) :
-    ∃ h : T x ∈ (P.spectralIntegral f hf).domain,
-      P.spectralIntegral f hf ⟨T x, h⟩ = T (P.spectralIntegral f hf x) := by
-  have hbounded := (P.forall_commute_integral_iff T).mpr hT
-  let Q (M : ℝ) := P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const)
-  have hdom (M : ℝ) : Q M (T x) ∈ (P.spectralIntegral f hf).domain :=
-    P.proj_norm_le_mem_spectralIntegral_domain hf M (T x)
-  have hact (M : ℝ) : P.spectralIntegral f hf ⟨Q M (T x), hdom M⟩ =
-      T (P.spectralIntegral f hf
-        ⟨Q M x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩) := by
-    change P.spectralIntegral f hf
-      ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) (T x), _⟩ =
-      T (P.spectralIntegral f hf
-        ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x, _⟩)
-    rw [P.spectralIntegral_proj_norm_le_eq_integral_truncate,
-      P.spectralIntegral_proj_norm_le_eq_integral_truncate]
-    simpa only [mul_apply_eq_comp] using
-      congrArg (fun S : H →L[ℂ] H => S (x : H))
-        (hbounded (BoundedBorelFunction.truncate f hf M)).eq.symm
-  have hlim : Tendsto
-      (fun M : ℝ => P.spectralIntegral f hf ⟨Q M (T x), hdom M⟩)
-      atTop (𝓝 (T (P.spectralIntegral f hf x))) :=
-    ((T.continuous.tendsto _).comp
-      (P.tendsto_spectralIntegral_proj_norm_le_apply hf x)).congr
-      (fun M => (hact M).symm)
-  exact (P.isClosed_spectralIntegral hf).mem_domain_of_tendsto hdom
-    (P.tendsto_proj_norm_le_apply hf (T x)) hlim
-
-/-- Every bounded projection commutant preserves the original maximal spectral domain. -/
-theorem apply_mem_spectralIntegral_domain_of_commute (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (T : H →L[ℂ] H)
-    (hT : ∀ B hB, Commute T (P.proj B hB)) (x : (P.spectralIntegral f hf).domain) :
-    T x ∈ (P.spectralIntegral f hf).domain :=
-  (P.exists_mem_spectralIntegral_domain_apply_of_commute hf T hT x).choose
-
-/-- After original-domain admission, a bounded projection commutant commutes with its action. -/
-theorem spectralIntegral_apply_of_commute (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (T : H →L[ℂ] H)
-    (hT : ∀ B hB, Commute T (P.proj B hB)) (x : (P.spectralIntegral f hf).domain) :
-    P.spectralIntegral f hf
-      ⟨T x, P.apply_mem_spectralIntegral_domain_of_commute hf T hT x⟩ =
-        T (P.spectralIntegral f hf x) :=
-  (P.exists_mem_spectralIntegral_domain_apply_of_commute hf T hT x).choose_spec
+    (hT : ∀ B hB, Commute T (P.proj B hB)) :
+    (P.spectralIntegral f hf).Intertwines (P.spectralIntegral f hf) T := by
+  let S : Set (H →L[ℂ] H) := {a | ∃ B, ∃ hB : MeasurableSet B, a = P.proj B hB}
+  have hS : star S ⊆ S := by
+    intro a ha
+    rcases Set.mem_star.1 ha with ⟨B, hB, h⟩
+    refine ⟨B, hB, ?_⟩
+    rw [← star_star a, h, (P.isSelfAdjoint_proj B hB).star_eq]
+  have hP : ∀ B hB, P.proj B hB ∈ VonNeumannAlgebra.adjoin S :=
+    fun B hB => VonNeumannAlgebra.subset_adjoin S ⟨B, hB, rfl⟩
+  have hmem : T ∈ (VonNeumannAlgebra.adjoin S).commutant := by
+    apply (VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset hS).2
+    rintro a ⟨B, hB, rfl⟩
+    exact (hT B hB).eq.symm
+  exact (P.isAffiliated_spectralIntegral (VonNeumannAlgebra.adjoin S) hP hf)
+    .intertwines_of_mem_commutant hmem
 
 end TauCeti.ProjValMeasure
