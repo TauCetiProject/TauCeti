@@ -58,9 +58,10 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
-* `TauCeti.sum_root_filter_of_neg_iff` and `TauCeti.smul_sum_root_filter`: a set of roots
+* `TauCeti.sum_root_filter_of_neg_iff` and `TauCeti.smul_sum_root_filter`: a set `T` of roots
   containing exactly one of `±β` for every root `β` sums to `2ρ - 2 ∑_{β > 0, β ∉ T} β`, and a
-  Weyl-group element permutes the roots of such a set.
+  Weyl-group element `w` carries the roots satisfying any predicate `p` onto the roots `j` with
+  `p (w⁻¹ j)`, so the sum of `w T` is `w` applied to the sum of `T`.
 * `TauCeti.smul_two_smul_sub_twoWeylVector_of_forall_coroot'_eq_one` and
   `TauCeti.smul_sub_eq_neg_sum_inversionsFinset_of_forall_coroot'_eq_one`: a weight `d` pairing
   to `1` with every simple coroot differs from `ρ` by a Weyl-invariant weight, `2d - 2ρ`, and so
