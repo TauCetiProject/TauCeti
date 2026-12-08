@@ -274,7 +274,7 @@ end Tangent
 section Derivation
 
 variable [FiniteDimensional ℝ E] [Group G]
-  [LieGroup 𝓘(ℂ, E) ∞ G] [LieGroup 𝓘(ℝ, E) ∞ G]
+  [LieGroup 𝓘(ℂ, E) 3 G] [LieGroup 𝓘(ℝ, E) ∞ G]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -361,7 +361,7 @@ theorem Ad_transport_ofRestrictScalars
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℝ F]
   {K : Type*} [Group K] [TopologicalSpace K] [ChartedSpace F K]
-  [LieGroup 𝓘(ℂ, F) ∞ K] [LieGroup 𝓘(ℝ, F) ∞ K]
+  [LieGroup 𝓘(ℂ, F) 3 K] [LieGroup 𝓘(ℝ, F) ∞ K]
 
 /-- The derivation Lie map of a real smooth homomorphism whose differential is complex-linear
 commutes with the transported complex structures. -/
