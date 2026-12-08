@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Tensor.External
 /-!
 # The external tensor product of finite-dimensional representations as a tensor product
 
-For monoids `G` and `H` over a field `k`, the external tensor product `V ⊠ W` of a
+For monoids `G` and `H` over a commutative ring `k`, the external tensor product `V ⊠ W` of a
 finite-dimensional representation `V` of `G` and a representation `W` of `H` is the representation
 of `G × H` on `V ⊗ W` in which `(g, h)` acts by `ρ_V g ⊗ ρ_W h`
 (`Representation.externalTensor`). This file identifies it, in the monoidal category
@@ -37,7 +37,7 @@ namespace FDRep
 
 universe u v v'
 
-variable {k : Type u} [Field k] {G : Type v} {H : Type v'} [Monoid G] [Monoid H]
+variable {k : Type u} [CommRing k] {G : Type v} {H : Type v'} [Monoid G] [Monoid H]
 
 /-- **The external tensor product as a tensor product over `G × H`**: the tensor product of the
 restrictions of `V` and `W` along the two projections of `G × H` is the external tensor product
