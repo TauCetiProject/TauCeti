@@ -49,6 +49,8 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   distinct images of `x` is no longer than the orbit of `x` under `K`, if that orbit is finite.
 * `MulAction.sum_eq_sum_natCard_orbit_nsmul`: for a function constant on orbits, `∑ₓ f x` is the
   sum over the orbits of `|G • x| • f x`, each orbit represented by one of its points.
+* `MulAction.natCast_natCard_orbit_ne_zero`: if `|G|` is nonzero in a semiring `R`, then so is
+  the size of every `G`-orbit.
 * `MulAction.inv_natCard_mul_sum_eq_sum_quotient`: for a function constant on orbits and
   nonvanishing orbit sizes in `K`, `|G|⁻¹ ∑ₓ f x` is the sum over the orbits of `|G_x|⁻¹ f x`,
   each point weighted by the inverse order of its stabilizer.
@@ -144,14 +146,25 @@ theorem sum_eq_sum_natCard_orbit_nsmul {G X M : Type*} [Group G] [MulAction G X]
     exact hf g _
   simp only [hconst, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
 
+/-- If the order of `G` is nonzero in a semiring `R`, then so is the cardinality of every
+`G`-orbit (since `|G • x| · |G_x| = |G|`). -/
+@[to_additive (dont_translate := R)
+  /-- If the order of an additive group `G` is nonzero in a semiring `R`, then so is the
+  cardinality of every `G`-orbit. -/]
+theorem natCast_natCard_orbit_ne_zero {G X R : Type*} [Group G] [MulAction G X]
+    [NonAssocSemiring R] (h : (Nat.card G : R) ≠ 0) (x : X) :
+    (Nat.card (orbit G x) : R) ≠ 0 :=
+  left_ne_zero_of_mul (b := (Nat.card (stabilizer G x) : R)) <| by
+    rwa [← Nat.cast_mul, Nat.card_coe_set_eq, ← index_stabilizer, Subgroup.index_mul_card]
+
 /-- **Weighting the points of a finite action by their stabilizers.** For a group `G` acting on
 a finite type `X`, a function `f` constant on the orbits, and nonvanishing orbit sizes in `K`,
 `|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point `x` of
 each orbit. By orbit–stabilizer, the orbit of `x` has `[G : G_x]` points, and
 `|G| = [G : G_x] · |G_x|`. The nonvanishing hypothesis holds automatically in characteristic zero
-(since `X` is finite) and whenever `(Nat.card G : K) ≠ 0` (since each orbit size divides
-`Nat.card G`). For infinite `G`, the stabilizers have finite index and so are infinite as well, and
-both sides are `0`. -/
+(since `X` is finite) and whenever `(Nat.card G : K) ≠ 0` (by
+`MulAction.natCast_natCard_orbit_ne_zero`). For infinite `G`, the stabilizers have finite index
+and so are infinite as well, and both sides are `0`. -/
 @[to_additive (dont_translate := K)
   /-- **Weighting the points of a finite additive action by their stabilizers.** For an additive
   group `G` acting on a finite type `X`, a function `f` constant on the orbits, and nonvanishing
