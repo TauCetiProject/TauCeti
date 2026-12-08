@@ -10,6 +10,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.StrongLaw
 
 /-!
@@ -40,8 +41,8 @@ ruin probability less than one.
 ## Main results
 
 * `TauCeti.Probability.ruinProb_eq_one`: with positive mean, ruin is certain from every capital.
-* `TauCeti.Probability.tendsto_ruinProb_atTop`: with negative mean, the ruin probability tends to
-  zero as the capital grows.
+* `TauCeti.Probability.tendsto_ruinProb_atTop_nhds_zero`: with negative mean, the ruin probability
+  tends to zero as the capital grows.
 * `TauCeti.Probability.ruinProb_lt_one`: with negative mean, ruin from a nonnegative capital has
   probability less than one.
 * `TauCeti.Probability.ruinProb_shift`: the walk restarted at a fixed time has the same ruin
@@ -61,37 +62,33 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : ℕ → Ω → ℝ}
 
-/-- **Positive drift makes ruin certain.** For independent, identically distributed increments of
-positive mean, the walk exceeds every capital `u` almost surely. -/
-theorem ruinProb_eq_one (hind : iIndepFun Y P) (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P)
-    (hmean : 0 < ∫ ω, Y 0 ω ∂P) (u : ℝ) : ruinProb P Y u = 1 := by
-  have := hind.isProbabilityMeasure
+/-- **Positive drift makes ruin certain.** For pairwise independent, identically distributed
+increments of positive mean, the walk exceeds every capital `u` almost surely. -/
+theorem ruinProb_eq_one [IsProbabilityMeasure P]
+    (hindep : Pairwise fun i j ↦ IndepFun (Y i) (Y j) P)
+    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hmean : 0 < ∫ ω, Y 0 ω ∂P) (u : ℝ) :
+    ruinProb P Y u = 1 := by
   rw [ruinProb_def, ← measure_univ (μ := P)]
   refine measure_congr (Eventually.set_eq ?_)
-  filter_upwards [ae_tendsto_sum_atTop_of_integral_pos (fun _ _ hij ↦ hind.indepFun hij) hident
-    hmean] with ω hω
+  filter_upwards [ae_tendsto_sum_atTop_of_integral_pos hindep hident hmean] with ω hω
   simpa using (hω.eventually_gt_atTop u).exists
 
-/-- **Negative drift makes ruin from a large capital unlikely.** For independent, identically
-distributed increments of negative mean, the ruin probability tends to zero as the capital tends
-to infinity. -/
-theorem tendsto_ruinProb_atTop (hind : iIndepFun Y P)
+/-- **Negative drift makes ruin from a large capital unlikely.** For pairwise independent,
+identically distributed increments of negative mean under a finite measure, the ruin probability
+tends to zero as the capital tends to infinity. -/
+theorem tendsto_ruinProb_atTop_nhds_zero [IsFiniteMeasure P]
+    (hindep : Pairwise fun i j ↦ IndepFun (Y i) (Y j) P)
     (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hmean : ∫ ω, Y 0 ω ∂P < 0) :
     Tendsto (ruinProb P Y) atTop (𝓝 0) := by
-  have := hind.isProbabilityMeasure
   let s (u : ℝ) : Set Ω := {ω | ∃ n, u < ∑ i ∈ Finset.range n, Y i ω}
   have hs : ruinProb P Y = P ∘ s := funext fun u ↦ ruinProb_def P Y u
-  have hnull (u : ℝ) : NullMeasurableSet (s u) P := by
-    simp only [s, Set.ofPred_exists]
-    exact .iUnion fun n ↦ nullMeasurableSet_lt aemeasurable_const
-      (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hident i).aemeasurable_fst)
-  have hlim := tendsto_measure_iInter_atTop hnull
+  have hlim := tendsto_measure_iInter_atTop
+    (nullMeasurableSet_ruin fun i ↦ (hident i).aemeasurable_fst)
     (fun u v huv ω ⟨n, hn⟩ ↦ ⟨n, huv.trans_lt hn⟩) ⟨0, measure_ne_top P _⟩
   -- Almost every path of the walk is bounded above, so it avoids `s u` for some `u`.
   have h0 : P (⋂ u, s u) = 0 := by
     rw [measure_eq_zero_iff_ae_notMem]
-    filter_upwards [ae_tendsto_sum_atBot_of_integral_neg (fun _ _ hij ↦ hind.indepFun hij) hident
-      hmean] with ω hω
+    filter_upwards [ae_tendsto_sum_atBot_of_integral_neg hindep hident hmean] with ω hω
     obtain ⟨b, hb⟩ := bddAbove_range_of_tendsto_atTop_atBot hω
     simp only [s, Set.mem_iInter, Set.mem_ofPred_eq, not_forall, not_exists, not_lt]
     exact ⟨b, fun n ↦ hb ⟨n, rfl⟩⟩
@@ -130,19 +127,13 @@ private theorem measure_inter_restart_eq_mul (hY : ∀ i, Measurable (Y i)) (hin
       {ω | ∃ n, u < ∑ i ∈ Finset.range n, Y (m + i) ω}ᶜ) =
       P (⋂ i ∈ Finset.range m, {ω | Y i ω ≤ -ε}) *
         P {ω | ∃ n, u < ∑ i ∈ Finset.range n, Y (m + i) ω}ᶜ := by
-  have hI := indep_iSup_of_disjoint (fun i ↦ (hY i).comap_le) hind.iIndep
-    (S := {i | i < m}) (T := {i | m ≤ i}) (Set.disjoint_left.2 fun i hi hi' ↦
-      (Nat.not_le.2 hi) hi')
-  have hle (S : Set ℕ) (i : ℕ) (hi : i ∈ S) :
-      Measurable[⨆ j ∈ S, MeasurableSpace.comap (Y j) inferInstance] (Y i) :=
-    Measurable.of_comap_le (le_iSup₂ (f := fun j (_ : j ∈ S) ↦
-      MeasurableSpace.comap (Y j) inferInstance) i hi)
+  have hI := indep_blockSigma_of_disjoint hind hY (S := {i | i < m}) (T := {i | m ≤ i})
+    (Set.disjoint_left.2 fun i hi hi' ↦ (Nat.not_le.2 hi) hi')
   refine (Indep_iff _ _ _).1 hI _ _ ?_ ?_
   · exact .biInter (Finset.range m).countable_toSet fun i hi ↦
-      measurableSet_le (hle _ i (Finset.mem_range.1 hi)) measurable_const
-  · simp only [Set.ofPred_exists]
-    exact (MeasurableSet.iUnion fun n ↦ measurableSet_lt measurable_const
-      (Finset.measurable_sum _ fun i _ ↦ hle _ (m + i) (Nat.le_add_right m i))).compl
+      measurableSet_le (measurable_blockSigma_of_mem (Finset.mem_range.1 hi)) measurable_const
+  · exact (@measurableSet_ruin Ω (blockSigma Y {i | m ≤ i}) (fun i ↦ Y (m + i))
+      (fun i ↦ measurable_blockSigma_of_mem (Nat.le_add_right m i)) u).compl
 
 /-- The ruin probability at capital `0` is less than one for measurable, independent, identically
 distributed increments of negative mean. -/
@@ -150,7 +141,8 @@ private theorem ruinProb_zero_lt_one_of_measurable (hY : ∀ i, Measurable (Y i)
     (hind : iIndepFun Y P) (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P)
     (hmean : ∫ ω, Y 0 ω ∂P < 0) : ruinProb P Y 0 < 1 := by
   have := hind.isProbabilityMeasure
-  obtain ⟨u₀, hu₀⟩ := ((tendsto_ruinProb_atTop hind hident hmean).eventually
+  obtain ⟨u₀, hu₀⟩ := ((tendsto_ruinProb_atTop_nhds_zero (fun _ _ hij ↦ hind.indepFun hij) hident
+    hmean).eventually
     (gt_mem_nhds zero_lt_one)).exists
   -- Take `ε = -∫ Y 0`: the first moment method makes `Y 0 ≤ -ε` an event of positive probability.
   set ε := -∫ ω, Y 0 ω ∂P with hε_def

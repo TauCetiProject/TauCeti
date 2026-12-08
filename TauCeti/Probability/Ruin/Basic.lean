@@ -170,6 +170,12 @@ theorem measurableSet_ruin (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i
   simpa only [ofPred_exists] using MeasurableSet.iUnion fun n ↦
     measurableSet_lt measurable_const (Finset.measurable_sum _ fun i _ ↦ hY i)
 
+/-- With almost everywhere measurable increments, the strict ruin event is null measurable. -/
+theorem nullMeasurableSet_ruin {P : Measure Ω} {Y : ℕ → Ω → ℝ} (hY : ∀ i, AEMeasurable (Y i) P)
+    (u : ℝ) : NullMeasurableSet {ω | ∃ n, u < ∑ i ∈ Finset.range n, Y i ω} P := by
+  simpa only [ofPred_exists] using NullMeasurableSet.iUnion fun n ↦
+    nullMeasurableSet_lt aemeasurable_const (Finset.aemeasurable_fun_sum _ fun i _ ↦ hY i)
+
 /-- The time of ruin is a stopping time for the natural filtration of the partial sums.
 At time `n`, this filtration observes only increments with index less than `n`. -/
 theorem isStoppingTime_ruinTime (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i)) (u : ℝ) :
