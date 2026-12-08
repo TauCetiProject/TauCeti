@@ -48,7 +48,7 @@ sides of the traffic equation at `j`, times `w (n - e_j)`. The entries and the e
 
 ## References
 
-* F. P. Kelly, *Reversibility and Stochastic Networks*, (2.8) p. 48, (2.9) p. 49,
+* F. P. Kelly, *Reversibility and Stochastic Networks*, Wiley, 1979, (2.8) p. 48, (2.9) p. 49,
   Theorem 2.4, p. 49, with its proof on p. 50, and the proof of Theorem 2.5, p. 51.
 -/
 

@@ -31,7 +31,7 @@ values `0` and `⊤`. No finiteness, summability or regularity of `q` is assumed
 
 ## References
 
-* F. P. Kelly, *Reversibility and Stochastic Networks*, Theorem 1.12, p. 28, and
+* F. P. Kelly, *Reversibility and Stochastic Networks*, Wiley, 1979, Theorem 1.12, p. 28, and
   Theorem 1.13, p. 30.
 -/
 
@@ -75,8 +75,8 @@ theorem reverseRate_apply (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) (
 /-- Balance passes to a constant multiple of the weights. -/
 theorem IsBalanced.const_mul {q : S → S → ℝ≥0∞} {π : S → ℝ≥0∞} (h : IsBalanced q π)
     (c : ℝ≥0∞) : IsBalanced q fun i ↦ c * π i := by
-  intro j
-  simp only [mul_assoc, ← h j, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
+  refine isBalanced_iff.2 fun j ↦ ?_
+  simp only [mul_assoc, ← isBalanced_iff.1 h j, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
 
 /-- The inflow at `j` written through rates `q'` that satisfy `π i * q i j = π j * q' j i` for
 `i ≠ j` is `π j * outRate q' j`. -/
@@ -96,7 +96,7 @@ theorem isBalanced_of_reversed {q q' : S → S → ℝ≥0∞} {π : S → ℝ�
     (hout : ∀ j, outRate q' j = outRate q j)
     (hrev : ∀ j k, j ≠ k → π j * q j k = π k * q' k j) :
     IsBalanced q π ∧ IsBalanced q' π := by
-  refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩
+  refine ⟨isBalanced_iff.2 fun j ↦ ?_, isBalanced_iff.2 fun j ↦ ?_⟩
   · rw [tsum_inflow_eq_mul_outRate q q' π j fun i hij ↦ hrev i j hij, hout]
   · rw [tsum_inflow_eq_mul_outRate q' q π j fun i hij ↦ (hrev j i (Ne.symm hij)).symm, hout]
 

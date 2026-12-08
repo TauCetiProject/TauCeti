@@ -38,8 +38,8 @@ jacksonWeight α φ m`. It is the zero measure when the sum of the weights is in
 
 ## References
 
-* F. P. Kelly, *Reversibility and Stochastic Networks*, Theorem 2.4, p. 49, with its proof on
-  p. 50.
+* F. P. Kelly, *Reversibility and Stochastic Networks*, Wiley, 1979, Theorem 2.4, p. 49, with
+  its proof on p. 50.
 -/
 
 public section
