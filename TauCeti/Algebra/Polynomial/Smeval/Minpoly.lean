@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.Algebra.Group.NatPowAssoc
 
 /-!
 # Polynomial evaluation and the minimal polynomial in a power-associative algebra
@@ -30,9 +31,10 @@ theorem, idempotents) applies to it.
 
 Over a field `K`, the minimal polynomial `TauCeti.NatPowAssoc.minpoly K x` is Mathlib's minimal
 polynomial of the class of `X` in that quotient (`TauCeti.NatPowAssoc.minpoly_def`). It generates
-the annihilating ideal (`TauCeti.NatPowAssoc.annIdeal_eq_span_minpoly`), and it is the unique monic
-generator (`TauCeti.NatPowAssoc.eq_minpoly_of_monic`), so it divides exactly the polynomials
-vanishing at `x` (`TauCeti.NatPowAssoc.minpoly_dvd_iff`). It is monic when `S` is
+the annihilating ideal (`TauCeti.NatPowAssoc.annIdeal_eq_span_minpoly`), so it divides exactly the
+polynomials vanishing at `x` (`TauCeti.NatPowAssoc.minpoly_dvd_iff`), and whenever the annihilating
+ideal has a monic generator, that generator is `minpoly K x`
+(`TauCeti.NatPowAssoc.eq_minpoly_of_monic`). It is monic when `S` is
 finite-dimensional (`TauCeti.NatPowAssoc.monic_minpoly`), and its degree is `finrank K K[x]`
 (`TauCeti.NatPowAssoc.natDegree_minpoly`; both are `0` when `x` satisfies no nonzero polynomial).
 
@@ -124,13 +126,9 @@ theorem map_smevalRingHom {S' F : Type*} [NonAssocSemiring S'] [Pow S' ℕ] [Nat
     [Module R S'] [SMulCommClass R S' S'] [IsScalarTower R S' S'] [FunLike F S S']
     [RingHomClass F S S'] [MulActionHomClass F R S S'] (f : F) (p : R[X]) :
     f (smevalRingHom R x p) = smevalRingHom R (f x) p := by
-  have hpow (n : ℕ) : f (x ^ n) = f x ^ n := by
-    induction n with
-    | zero => rw [npow_zero, npow_zero, map_one]
-    | succ n ih => rw [npow_add, npow_add, map_mul, ih, npow_one, npow_one]
   rw [smevalRingHom_apply, smevalRingHom_apply, smeval_eq_sum, smeval_eq_sum, Polynomial.sum,
     Polynomial.sum, map_sum]
-  simp only [Polynomial.smul_pow, map_smul, hpow]
+  simp only [Polynomial.smul_pow, map_smul, map_npow]
 
 variable (R) in
 /-- The ideal of polynomials vanishing at `x`: the kernel of evaluation at `x`. -/
@@ -230,10 +228,11 @@ section Field
 variable (K : Type*) [Field K] [Module K S] [SMulCommClass K S S] [IsScalarTower K S S] (x : S)
 
 /-- The minimal polynomial of an element `x` of a power-associative algebra over a field: the
-minimal polynomial of the class of `X` in `K[X] ⧸ annIdeal K x`. It is the unique monic generator
-of the ideal of polynomials vanishing at `x` (`TauCeti.NatPowAssoc.annIdeal_eq_span_minpoly`,
-`TauCeti.NatPowAssoc.eq_minpoly_of_monic`), and it is monic when the algebra is finite-dimensional
-(`TauCeti.NatPowAssoc.monic_minpoly`). -/
+minimal polynomial of the class of `X` in `K[X] ⧸ annIdeal K x`. It generates the ideal of
+polynomials vanishing at `x` (`TauCeti.NatPowAssoc.annIdeal_eq_span_minpoly`), it equals any monic
+generator of that ideal (`TauCeti.NatPowAssoc.eq_minpoly_of_monic`), and it is monic when the
+algebra is finite-dimensional (`TauCeti.NatPowAssoc.monic_minpoly`). It is `0` when `x` satisfies
+no nonzero polynomial. -/
 noncomputable def minpoly : K[X] :=
   _root_.minpoly K (Ideal.Quotient.mk (annIdeal K x) X)
 
@@ -256,8 +255,8 @@ theorem annIdeal_eq_span_minpoly : annIdeal K x = Ideal.span {minpoly K x} := by
 
 variable {K}
 
-/-- The minimal polynomial is the unique monic generator of the ideal of polynomials vanishing
-at `x`. -/
+/-- Any monic generator of the ideal of polynomials vanishing at `x` is the minimal
+polynomial. -/
 theorem eq_minpoly_of_monic {p : K[X]} (hp : p.Monic) (h : annIdeal K x = Ideal.span {p}) :
     p = minpoly K x := by
   have hint : IsIntegral K (Ideal.Quotient.mk (annIdeal K x) X) :=
