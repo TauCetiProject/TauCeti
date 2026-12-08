@@ -16,10 +16,16 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Scalar multiplicities of top-degree currents
 
-An orientation identifies every integer-rectifiable top-dimensional current with a signed
-integer multiplicity times ambient volume. The boundary mass of a scalar-weight current is
-the total variation of the multiplicity. This identifies truncation of the scalar weight as
-a way to obtain set competitors from compactly supported integral fillings.
+In positive ambient dimension, an orientation identifies every integer-rectifiable
+top-dimensional current with a signed integer multiplicity times ambient volume. The boundary
+mass of a scalar-weight current is the total variation of the multiplicity.
+
+## References
+
+* Adapted from Riccardo Brasca's ColdingMinicozziTheory formalization,
+  [`ForTauCeti/Analysis/Distribution/Rectifiable/TopDegree.lean`](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/8e1333be2e7d1c725f91c4bd446c186a2961a5a2/ForTauCeti/Analysis/Distribution/Rectifiable/TopDegree.lean).
+* H. Federer, *Geometric Measure Theory*, §§4.1.31 and 4.5.9.
+* F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, §12.1.
 -/
 
 public noncomputable section
@@ -31,22 +37,31 @@ open scoped Distributions ENNReal InnerProductSpace
 namespace Orientation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {k : ℕ} [Fact (finrank ℝ E = k + 1)]
+  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {n : ℕ∞} {k : ℕ} [Fact (finrank ℝ E = k + 1)]
   (o : Orientation ℝ E (Fin (k + 1)))
 
-local notation "𝒞[" l "]" => 𝓓(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ
+local notation "𝒞[" l "]" => 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ
 
-/-- Integration of the oriented coefficient of a top-degree form against a scalar weight. -/
+/-- Integration of the oriented coefficient of a top-degree form against a scalar weight in
+positive ambient dimension. For a weight locally integrable on `Ω`, its integral interpretation
+is given by `Orientation.weightedIntegrationCurrent_apply`. It inherits the zero fallback of
+`Distribution.frameCurrent` when the associated frame density is not locally integrable on `Ω`. -/
 def weightedIntegrationCurrent (u : E → ℝ) : 𝒞[k + 1] :=
   frameCurrent u (fun _ ↦ o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1))
+
+/-- The weighted current is the frame current in the oriented orthonormal basis. -/
+theorem weightedIntegrationCurrent_eq_frameCurrent (u : E → ℝ) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) u =
+      frameCurrent u
+        (fun _ ↦ o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)) :=
+  (rfl)
 
 /-- A locally integrable measurable integer weight defines an integer-rectifiable top current. -/
 theorem isIntegerRectifiable_weightedIntegrationCurrent {u : E → ℤ} (hum : Measurable u)
     (hu : LocallyIntegrableOn (fun x ↦ (u x : ℝ)) Ω volume) :
-    IsIntegerRectifiable (o.weightedIntegrationCurrent (Ω := Ω) (fun x ↦ (u x : ℝ))) := by
-  have hμ : (μHE[k + 1] : Measure E) = volume := by
-    simpa only [(Fact.out : finrank ℝ E = k + 1)] using
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+    IsIntegerRectifiable (o.weightedIntegrationCurrent (Ω := Ω) (n := n) (fun x ↦ (u x : ℝ))) := by
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
   apply isIntegerRectifiable_frameCurrent_of_sub_mem_span b.orthonormal 0 hum
   · rw [hμ]
@@ -58,51 +73,55 @@ theorem isIntegerRectifiable_weightedIntegrationCurrent {u : E → ℤ} (hum : M
 /-- The mass of a weighted top current is the integral of the absolute weight. -/
 theorem mass_weightedIntegrationCurrent {u : E → ℝ}
     (hu : LocallyIntegrableOn u Ω volume) :
-    mass (o.weightedIntegrationCurrent (Ω := Ω) u) = ∫⁻ x in Ω, ‖u x‖ₑ ∂volume := by
+    mass (o.weightedIntegrationCurrent (Ω := Ω) (n := n) u) = ∫⁻ x in Ω, ‖u x‖ₑ ∂volume := by
   let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
-  have hμ : (μHE[k + 1] : Measure E) = volume := by
-    simpa only [(Fact.out : finrank ℝ E = k + 1)] using
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
-  rw [weightedIntegrationCurrent, mass_frameCurrent (hμ ▸ hu) measurable_const
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent, mass_frameCurrent (hμ ▸ hu) measurable_const
     (fun _ _ ↦ b.orthonormal), hμ]
 
 /-- The weighted current integrates the coefficient in the oriented orthonormal basis. -/
 theorem weightedIntegrationCurrent_apply {u : E → ℝ} (hu : LocallyIntegrableOn u Ω volume)
-    (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
+    (ω : 𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
     o.weightedIntegrationCurrent u ω = ∫ x, u x *
       ω x (o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)) ∂volume := by
-  have hμ : (μHE[k + 1] : Measure E) = volume := by
-    simpa only [(Fact.out : finrank ℝ E = k + 1)] using
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
-  rw [weightedIntegrationCurrent, frameCurrent_apply (hμ ▸ hu) measurable_const
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent, frameCurrent_apply (hμ ▸ hu) measurable_const
     (fun _ _ ↦ OrthonormalBasis.orthonormal _), hμ]
-
-private theorem integrable_weightedIntegrationCurrent_integrand {u : E → ℝ}
-    (hu : LocallyIntegrableOn u Ω volume) (b : OrthonormalBasis (Fin (k + 1)) ℝ E)
-    (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
-    Integrable (fun x ↦ u x * ω x b) volume := by
-  have hμ : (μHE[k + 1] : Measure E) = volume := by
-    simpa only [(Fact.out : finrank ℝ E = k + 1)] using
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
-  rw [← hμ] at hu ⊢
-  exact integrable_frameCurrent_integrand hu measurable_const (fun _ _ ↦ b.orthonormal) ω
 
 /-- Scalar weighting is additive on locally integrable functions. -/
 theorem weightedIntegrationCurrent_add {u v : E → ℝ} (hu : LocallyIntegrableOn u Ω volume)
     (hv : LocallyIntegrableOn v Ω volume) :
-    o.weightedIntegrationCurrent (Ω := Ω) (u + v) = o.weightedIntegrationCurrent u +
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) (u + v) = o.weightedIntegrationCurrent u +
       o.weightedIntegrationCurrent v := by
   let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
-  ext ω : 1
-  rw [add_apply, o.weightedIntegrationCurrent_apply (hu.add hv),
-    o.weightedIntegrationCurrent_apply hu, o.weightedIntegrationCurrent_apply hv]
-  simp only [Pi.add_apply, add_mul]
-  exact integral_add (integrable_weightedIntegrationCurrent_integrand hu b ω)
-    (integrable_weightedIntegrationCurrent_integrand hv b ω)
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent,
+    o.weightedIntegrationCurrent_eq_frameCurrent, o.weightedIntegrationCurrent_eq_frameCurrent]
+  exact frameCurrent_eq_add_of_ae (hμ ▸ hu.add hv) measurable_const
+    (fun _ _ ↦ b.orthonormal) (hμ ▸ hu) measurable_const (fun _ _ ↦ b.orthonormal)
+    (hμ ▸ hv) measurable_const (fun _ _ ↦ b.orthonormal)
+    (ae_of_all _ fun x _ ω ↦ add_mul (u x) (v x) (ω (b : Fin (k + 1) → E)))
+
+/-- Restricting a weighted current to tests on a smaller open set keeps its weight. -/
+@[simp]
+theorem weightedIntegrationCurrent_comp_monoCLM {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) {W : Opens E} (hW : W ≤ Ω) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) u ∘L
+      (monoCLM ℝ : 𝓓^{n}(W, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] _) =
+      o.weightedIntegrationCurrent (Ω := W) u := by
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent, o.weightedIntegrationCurrent_eq_frameCurrent]
+  exact frameCurrent_comp_monoCLM hW (hμ ▸ hu) measurable_const
+    (fun _ _ ↦ OrthonormalBasis.orthonormal _)
 
 /-- The indicator weight gives the set current. -/
+@[simp]
 theorem weightedIntegrationCurrent_indicator_one {A : Set E} (hA : MeasurableSet A) :
-    o.weightedIntegrationCurrent (A.indicator 1) =
+    o.weightedIntegrationCurrent (n := n) (A.indicator 1) =
       massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) := by
   let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
   have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
@@ -114,8 +133,8 @@ theorem weightedIntegrationCurrent_indicator_one {A : Set E} (hA : MeasurableSet
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   by_cases hx : x ∈ A <;> simp [hx, b]
 
-/-- Every top-dimensional integer-rectifiable current has a signed integer multiplicity
-in the fixed orientation, vanishing almost everywhere off the support of the current. -/
+/-- In positive ambient dimension, every top-dimensional integer-rectifiable current has a signed
+integer multiplicity in the fixed orientation, vanishing almost everywhere off its support. -/
 theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
     {Q : 𝒞[k + 1]} (hQ : IsIntegerRectifiable Q) :
     ∃ m : E → ℤ, Measurable m ∧ LocallyIntegrableOn (fun x ↦ (m x : ℝ)) Ω volume ∧
@@ -137,27 +156,26 @@ theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
     · simp [m, hx]
     · rcases hsign x hx with h | h
       · simp [m, h]
-      · have hne : (-1 : ℝ) ≠ 1 := by norm_num
-        simp [m, h, hne]
+      · simp [m, h]
+        norm_num
   have hdm : LocallyIntegrableOn (fun x ↦ d x * θ x) Ω μHE[k + 1] :=
     hθ.bdd_mul_of_ne_zero (C := 1) hd.aestronglyMeasurable
       (ae_of_all _ fun x hx ↦ by
         rcases hsign x (by exact_mod_cast hx) with h | h <;> simp [h])
-  have hμ : (μHE[k + 1] : Measure E) = volume := by
-    simpa only [(Fact.out : finrank ℝ E = k + 1)] using
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   have hmi : LocallyIntegrableOn (fun x ↦ (m x : ℝ)) Ω volume := by
     rw [heq, ← hμ]
     exact hdm
   have hQm : Q = o.weightedIntegrationCurrent (fun x ↦ (m x : ℝ)) := by
-    rw [hQeq, weightedIntegrationCurrent, heq]
+    rw [hQeq, o.weightedIntegrationCurrent_eq_frameCurrent, heq]
     exact frameCurrent_eq_det_inner_mul hθ measurable_const (fun _ _ ↦ b.orthonormal)
       hτ (fun x hx ↦ hτo x (by exact_mod_cast hx)) (fun x _ ↦ hspan x)
   refine ⟨m, hm, hmi, hQm, (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_⟩
-  have hzero := ae_eq_zero_off_dsupport_frameCurrent (Ω := Ω) (n := ⊤)
+  have hzero := ae_eq_zero_off_dsupport_frameCurrent (Ω := Ω) (n := n)
     (hμ ▸ hmi) (τ := fun _ ↦ b) measurable_const (fun _ _ ↦ b.orthonormal)
   rw [hμ] at hzero
-  rw [hQm, weightedIntegrationCurrent]
+  rw [hQm, o.weightedIntegrationCurrent_eq_frameCurrent]
   filter_upwards [hzero] with x hx hxΩ hxs
   exact_mod_cast hx hxΩ hxs
 
@@ -173,27 +191,9 @@ theorem weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp only [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
     smul_apply, smul_eq_mul]
+  -- The scalar-valued alternating map acts by scalar multiplication; fold the chosen basis.
   change u x * (divergenceCLM φ x * o.volumeFormL b) = _
   rw [o.volumeFormL_apply_orthonormal b hb, mul_one, mul_comm]
-
-/-- The mass of a codimension-one current is the variation of a locally integrable weight
-when its contraction by the oriented volume form is the divergence pairing with that weight. -/
-private theorem mass_eq_totalVariationOn_of_apply_curryLeft
-    (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) {u : E → ℝ}
-    (hT : ∀ φ : 𝓓(Ω, E), T (postcompCLM o.volumeFormL.curryLeft φ) =
-      ∫ x, divergenceCLM φ x * u x ∂volume) :
-    mass T = TauCeti.totalVariationOn volume Ω u := by
-  let e := o.volumeFormContractionLinearIsometryEquiv
-  let C : 𝓓(Ω, E) →L[ℝ] 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
-    postcompCLM e.toContinuousLinearEquiv.toContinuousLinearMap
-  have hC : C = postcompCLM o.volumeFormL.curryLeft := by
-    ext φ x v
-    simp [C, e]
-  rw [← mass_comp_postcompCLM_linearIsometryEquiv T e]
-  change mass (T ∘L C) = _
-  rw [← localMass_univ, localMass_eq_iSup_ofReal_apply, TauCeti.totalVariationOn_def]
-  simp only [subset_univ, iSup_pos]
-  exact iSup_congr fun φ ↦ iSup_congr fun _ ↦ congrArg ENNReal.ofReal (by simpa [hC] using hT φ)
 
 /-- The regional mass of the boundary of a scalar-weight current is the total variation
 of the weight on that open comparison region. -/
@@ -202,19 +202,10 @@ theorem localMass_weightedIntegrationCurrent_comp_extDerivCLM {u : E → ℝ}
     localMass (o.weightedIntegrationCurrent u ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) W =
       TauCeti.totalVariationOn volume W u := by
-  let T : 𝒞[k + 1] := o.weightedIntegrationCurrent u
-  let T' : 𝓓(W, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ := o.weightedIntegrationCurrent u
-  have huW : LocallyIntegrableOn u W volume := hu.mono_set hW
-  have hT : T' = T ∘L monoCLM ℝ := by
-    ext ω : 1
-    rw [ContinuousLinearMap.comp_apply, o.weightedIntegrationCurrent_apply huW,
-      o.weightedIntegrationCurrent_apply hu]
-    simp [monoCLM_apply, hW]
-  change localMass (T ∘L extDerivCLM) W = _
-  rw [← mass_comp_monoCLM hW]
-  change mass ((T ∘L extDerivCLM) ∘L monoCLM ℝ) = _
-  rw [← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM, ← hT]
-  exact mass_eq_totalVariationOn_of_apply_curryLeft o (T' ∘L extDerivCLM)
-    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft huW)
+  rw [← mass_comp_monoCLM hW, ← ContinuousLinearMap.coe_comp,
+    ← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
+    o.weightedIntegrationCurrent_comp_monoCLM hu hW]
+  exact o.mass_eq_totalVariationOn_of_apply_curryLeft _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft (hu.mono_set hW))
 
 end Orientation
