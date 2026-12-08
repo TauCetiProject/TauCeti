@@ -48,6 +48,8 @@ spectra under adding edges rest on this decomposition.
   satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset`: the adjacency
   quadratic form at the all-ones vector counts each edge twice.
+* `SimpleGraph.one_dotProduct_mulVec_adjMatrix`: the entries of `A x` sum to
+  `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -150,6 +152,15 @@ theorem one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset
     _ = (Fintype.card G.Dart : R) := (G.natCast_card_dart_eq_dotProduct (α := R)).symm
     _ = 2 * (#G.edgeFinset : R) := by
       rw [G.dart_card_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
+
+variable (G) in
+/-- The entries of `A x` sum to the sum of the entries of `x` weighted by the degrees:
+`𝟙 ⬝ᵥ A x = ∑ v, deg v * x v`. -/
+theorem one_dotProduct_mulVec_adjMatrix [Fintype V] [Semiring R] (x : V → R) :
+    (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ x) = ∑ v, (G.degree v : R) * x v := by
+  rw [dotProduct_mulVec]
+  simp only [dotProduct, adjMatrix_vecMul_apply, Pi.one_apply, Finset.sum_const,
+    card_neighborFinset_eq_degree, nsmul_eq_mul, mul_one]
 
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
