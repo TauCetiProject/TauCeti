@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The uniform law on the unit sphere
@@ -42,13 +43,18 @@ The radial factorization comes from the polar-coordinate formula
 ## Main results
 
 * `TauCeti.Probability.support_uniformSphereMeasure`: the uniform sphere law has full support.
+* `Continuous.integrable_uniformSphereMeasure`: continuous functions are integrable on the
+  sphere.
 * `LinearIsometryEquiv.map_uniformSphereMeasure`: invariance under linear isometric
-  equivalences.
+  equivalences, and `LinearIsometryEquiv.integral_comp_uniformSphereMeasure`, the corresponding
+  change of variables for integrals.
 * `TauCeti.Probability.integral_coe_uniformSphereMeasure`: the embedded mean is zero.
 * `TauCeti.Probability.map_sphereDirection_prod_norm_withDensity`: the joint law of direction
   and radius of a finite radial density is the product of the uniform law and the radius law.
 * `TauCeti.Probability.stdGaussian_map_sphereDirection_prod_norm`: the direction and radius of a
   standard Gaussian vector are independent, uniform on the sphere and chi distributed.
+* `TauCeti.Probability.stdGaussian_eq_uniformSphereMeasure_of_smul_mem`: the standard Gaussian
+  measure of a cone is the uniform measure of its trace on the sphere.
 * `ProbabilityTheory.HasLaw.sphereDirection_stdGaussian`,
   `ProbabilityTheory.HasLaw.indepFun_sphereDirection_norm_stdGaussian`: the same statements for a
   random vector with standard Gaussian law.
@@ -86,6 +92,12 @@ theorem uniformSphereMeasure_def :
       ((volume : Measure E).toSphere univ)⁻¹ • (volume : Measure E).toSphere := by
   rw [uniformSphereMeasure]
 
+/-- In dimension zero the unit sphere is empty, so its uniform measure is zero. -/
+@[simp]
+theorem uniformSphereMeasure_of_subsingleton [Subsingleton E] :
+    uniformSphereMeasure E = 0 := by
+  exact Subsingleton.elim _ _
+
 /-- The uniform law of a set of the sphere is its surface measure divided by the surface area
 `2 π ^ (d / 2) / Γ (d / 2)` of the sphere. -/
 theorem uniformSphereMeasure_apply (s : Set (sphere (0 : E) 1)) :
@@ -103,14 +115,26 @@ instance isProbabilityMeasure_uniformSphereMeasure [Nontrivial E] :
     exact ENNReal.inv_mul_cancel (Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _))
       (measure_ne_top _ _)
 
+/-- The uniform sphere measure is a probability measure exactly in positive dimension. -/
+@[simp]
+theorem isProbabilityMeasure_uniformSphereMeasure_iff :
+    IsProbabilityMeasure (uniformSphereMeasure E) ↔ 0 < Module.finrank ℝ E := by
+  constructor
+  · intro h
+    by_contra hdim
+    let _ : Subsingleton E := Module.finrank_zero_iff.mp (Nat.eq_zero_of_not_pos hdim)
+    simpa using h.measure_univ
+  · intro hdim
+    let _ : Nontrivial E := Module.nontrivial_of_finrank_pos hdim
+    infer_instance
+
 /-- The uniform sphere measure has full topological support. In dimension zero both the sphere
 and its universal set are empty. -/
 @[simp]
 theorem support_uniformSphereMeasure :
     (uniformSphereMeasure E).support = Set.univ := by
   rcases subsingleton_or_nontrivial E with hE | _
-  · have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-    rw [hzero, Measure.support_zero]
+  · rw [uniformSphereMeasure_of_subsingleton, Measure.support_zero]
     exact Set.eq_univ_iff_forall.mpr fun x ↦ isEmptyElim x
   · rw [uniformSphereMeasure_def,
       Measure.support_smul_measure _ _ (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))]
@@ -118,10 +142,17 @@ theorem support_uniformSphereMeasure :
 
 instance isFiniteMeasure_uniformSphereMeasure : IsFiniteMeasure (uniformSphereMeasure E) := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-    rw [hzero]
+  · rw [uniformSphereMeasure_of_subsingleton]
     infer_instance
   · infer_instance
+
+/-- A continuous function on `E`, restricted to the unit sphere, is integrable for the uniform
+law on the sphere. -/
+theorem _root_.Continuous.integrable_uniformSphereMeasure {G : Type*} [NormedAddCommGroup G]
+    {g : E → G} (hg : Continuous g) :
+    Integrable (fun x : sphere (0 : E) 1 ↦ g x) (uniformSphereMeasure E) :=
+  (hg.comp continuous_subtypeVal).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
 
 /-- The exponential of every real linear observable of a uniform sphere point is integrable. -/
 theorem integrable_exp_inner_uniformSphereMeasure (η : E) :
@@ -157,6 +188,21 @@ theorem map_uniformSphereMeasure (f : E ≃ₗᵢ[ℝ] F) :
     f.measurePreserving.map_eq, toSphere_volume_apply_univ, toSphere_volume_apply_univ,
     f.toLinearEquiv.finrank_eq]
   exact (f.continuous.measurable.subtype_map _).aemeasurable
+
+/-- **Change of variables on the sphere under a linear isometry.** Integrating `g ∘ f` against
+the uniform law on the sphere of `E` is integrating `g` against the uniform law on the sphere
+of `F`. No integrability or measurability of `g` is needed. -/
+theorem integral_comp_uniformSphereMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (f : E ≃ₗᵢ[ℝ] F) (g : F → G) :
+    ∫ x : sphere (0 : E) 1, g (f x) ∂uniformSphereMeasure E =
+      ∫ y : sphere (0 : F) 1, g y ∂uniformSphereMeasure F := by
+  let e : sphere (0 : E) 1 ≃ᵐ sphere (0 : F) 1 :=
+    (f.toHomeomorph.subtype fun x ↦ by simp).toMeasurableEquiv
+  -- The measurable equivalence `e` is `f` restricted to the spheres, by construction.
+  have he : (⇑e : sphere (0 : E) 1 → sphere (0 : F) 1) =
+      Subtype.map f fun x hx ↦ by simpa using hx := (rfl)
+  rw [← f.map_uniformSphereMeasure, ← he, integral_map_equiv, he]
+  simp only [Subtype.map_coe]
 
 end LinearIsometryEquiv
 
@@ -212,7 +258,7 @@ theorem map_sphereDirection_prod_norm_withDensity (e : sphere (0 : E) 1) {φ : �
     · by_cases hu : u ∈ s <;> simp [hu, K]
     · intro r hr
       have hr : 0 < r := mem_Ioi.1 hr
-      have hnr : ‖r • (u : E)‖ = r := by simp [norm_smul, Real.norm_of_nonneg hr.le]
+      have hnr : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere hr.le u
       have hΦr : Φ (r • (u : E)) = (u, r) := by simp [Φ, sphereDirection_smul_of_pos e hr, hnr]
       by_cases hu : u ∈ s <;> by_cases ht : r ∈ t <;> simp [hΦr, hnr, hu, ht]
   have hnorm : ∀ t, (‖·‖) ⁻¹' t = Φ ⁻¹' (univ ×ˢ t) := fun t ↦ by ext; simp [Φ]
@@ -255,6 +301,34 @@ theorem stdGaussian_map_sphereDirection (e : sphere (0 : E) 1) :
   rwa [Measure.map_map measurable_fst
     ((measurable_sphereDirection e).prodMk measurable_norm), Measure.map_fst_prod,
     measure_univ, one_smul] at h
+
+/-- **The standard Gaussian measure of a cone.** In a nontrivial space, a measurable set `s`
+closed under multiplication by positive scalars has standard Gaussian measure equal to the
+uniform measure of its trace on the unit sphere. -/
+theorem stdGaussian_eq_uniformSphereMeasure_of_smul_mem [Nontrivial E] {s : Set E}
+    (hs : MeasurableSet s) (hsmul : ∀ x ∈ s, ∀ c : ℝ, 0 < c → c • x ∈ s) :
+    stdGaussian E s = uniformSphereMeasure E ((↑) ⁻¹' s) := by
+  obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
+    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  have h₀ : stdGaussian E {0} = 0 := by
+    rw [stdGaussian_eq_withDensity_norm E]
+    exact withDensity_absolutelyContinuous _ _ (measure_singleton 0)
+  -- Away from the origin, `x` lies in the cone exactly when its direction does.
+  have hpre : sphereDirection e ⁻¹' ((↑) ⁻¹' s) \ {0} = s \ {0} := by
+    ext x
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
+    have hdir : (sphereDirection e x : E) = ‖x‖⁻¹ • x :=
+      ((inv_smul_eq_iff₀ hx'.ne').2 (norm_smul_sphereDirection e x).symm).symm
+    simp only [mem_sdiff, mem_preimage, mem_singleton_iff, hx, not_false_eq_true, and_true, hdir]
+    exact ⟨fun h ↦ by simpa [smul_smul, hx'.ne'] using hsmul _ h ‖x‖ hx',
+      fun h ↦ hsmul x h _ (inv_pos.2 hx')⟩
+  calc stdGaussian E s = stdGaussian E (sphereDirection e ⁻¹' ((↑) ⁻¹' s)) := by
+        rw [← measure_sdiff_null h₀, ← hpre, measure_sdiff_null h₀]
+    _ = uniformSphereMeasure E ((↑) ⁻¹' s) := by
+        rw [← Measure.map_apply (measurable_sphereDirection e)
+          (hs.preimage measurable_subtypeVal), stdGaussian_map_sphereDirection]
 
 end Radial
 

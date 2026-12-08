@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Ball
 public import TauCeti.Analysis.BoundedVariation.RelativeSmoothApproximation
 public import TauCeti.Analysis.BoundedVariation.Space
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The exterior of a ball: finite perimeter without bounded variation
@@ -17,8 +17,9 @@ Let `E` be a nontrivial finite-dimensional real inner product space with an addi
 `μ`, of dimension `n`, and let `s = (closedBall c r)ᶜ` with `r > 0`. This example shows that the
 relative smooth approximation handles a set of infinite volume and finite perimeter:
 
-* `s` has infinite volume (`MeasureTheory.Measure.addHaar_compl_eq_top_of_isBounded`) and, like
-  the ball (`TauCeti.perimeter_compl`, `TauCeti.perimeter_closedBall`), perimeter
+* `s` has infinite volume
+  (`MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isAddLeftInvariant`) and,
+  like the ball (`TauCeti.perimeter_compl`, `TauCeti.perimeter_closedBall`), perimeter
   `n r^{n-1} μ(B(0, 1))`, which is `n ω_n` for the unit ball when `μ` is Lebesgue measure;
 * its indicator is not in `BV(E)` (`not_memBV_indicator_compl_closedBall`), so a definition of
   finite perimeter as membership of the indicator in `BV` would exclude it;
@@ -49,7 +50,8 @@ theorem not_memBV_indicator_compl_closedBall [Nontrivial E] :
   have h : IntegrableOn (1 : E → ℝ) (closedBall c r)ᶜ μ :=
     (integrable_indicator_iff measurableSet_closedBall.compl).1 (by simpa using hint)
   rw [Pi.one_def, integrableOn_const_iff] at h
-  simp [μ.addHaar_compl_eq_top_of_isBounded isBounded_closedBall] at h
+  simp [μ.measure_compl_eq_top_of_isCompact_closure_of_isAddLeftInvariant
+    isBounded_closedBall.isCompact_closure] at h
 
 /-- **The relative approximation covers the exterior of a ball.** There are functions smooth on
 `E` with regular levels in `(0, 1)` whose superlevel sets converge to the exterior of the ball in

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Torsor.Defs
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 public import TauCeti.CategoryTheory.Sites.Point.Basic
 public import TauCeti.CategoryTheory.Sites.Point.GrpStalk
 

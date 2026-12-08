@@ -8,14 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Chart
 public import TauCeti.Geometry.Manifold.Boundary.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
-public import Mathlib.Topology.PartitionOfUnity
-import Mathlib.Topology.Compactness.LocallyFinite
 
 /-!
 # Topological support of rough differential forms
 
 This file establishes how the topological support of a rough differential form behaves under
-scalar multiplication, pullback, exterior differentiation and finite partition localization.
+scalar multiplication, pullback, exterior differentiation and finite decompositions.
 Pullback along a continuous open map with invertible derivative carries the support to its
 preimage.
 A form supported in the source of an open partial homeomorphism `e` and agreeing there with the
@@ -27,8 +25,7 @@ function whose fibre at `x` is
 `TangentSpace I x [⋀^Fin k]→L[ℝ] F`, so Mathlib's `tsupport` is used with the model-space codomain
 `E [⋀^Fin k]→L[ℝ] F` supplied explicitly.
 
-A locally finite partition of unity has only finitely many terms meeting a compact form support.
-The weights give a finite decomposition; containment in charts requires subordination separately.
+Weights summing to one on the support of a form give a finite form decomposition.
 Extension by zero in a chart preserves compact support when the form is supported inside that
 chart; on its target the extension has the same germ within the model range.
 
@@ -98,6 +95,14 @@ theorem tsupport_smul (c : ℝ) (φ : RoughForm I X F k) (hc : c ≠ 0) :
     ext v
     simp [h]
 
+/-- Transporting a rough form along an equality of degrees preserves its support. -/
+theorem tsupport_cast [IsTopologicalAddGroup F] {m n : ℕ} (h : m = n) (φ : RoughForm I X F m) :
+    _root_.tsupport (α := E [⋀^Fin n]→L[ℝ] F)
+        (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I X F q) h φ) =
+      _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] F) φ := by
+  subst h
+  rfl
+
 end SMul
 
 /-- A point lies in the support of a rough form, taken with the model-space codomain
@@ -124,7 +129,8 @@ theorem isCompact_tsupport_add [ContinuousAdd F] {φ ψ : RoughForm I X F k}
   HasCompactSupport.add (f := (show X → E [⋀^Fin k]→L[ℝ] F from φ)) hφ hψ
 
 /-- The topological support of a pullback is contained in the preimage of the original support. -/
-theorem tsupport_mpullback_subset_preimage {f : X → Y} (hf : Continuous f)
+theorem tsupport_mpullback_subset_preimage [ContinuousAdd F] [ContinuousConstSMul ℝ F]
+    {f : X → Y} (hf : Continuous f)
     (φ : RoughForm I' Y F k) :
     _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (mpullback I I' f φ) ⊆
       f ⁻¹' _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] F) φ := by
@@ -136,7 +142,8 @@ theorem tsupport_mpullback_subset_preimage {f : X → Y} (hf : Continuous f)
   exact hx (mpullback_apply_eq_zero hφ)
 
 /-- Pullback by a proper map preserves compact topological support. -/
-theorem isCompact_tsupport_mpullback {f : X → Y} (hf : IsProperMap f)
+theorem isCompact_tsupport_mpullback [ContinuousAdd F] [ContinuousConstSMul ℝ F]
+    {f : X → Y} (hf : IsProperMap f)
     {φ : RoughForm I' Y F k}
     (hφ : IsCompact (_root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] F) φ)) :
     IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (mpullback I I' f φ)) :=
@@ -147,7 +154,8 @@ theorem isCompact_tsupport_mpullback {f : X → Y} (hf : IsProperMap f)
 /-- Along a continuous open map whose manifold derivative is invertible at every point, for
 instance a homeomorphism or an open embedding, the topological support of a pullback is the
 preimage of the support of the form. -/
-theorem tsupport_mpullback_eq_preimage (φ : RoughForm I' Y F k) {f : X → Y} (hf : Continuous f)
+theorem tsupport_mpullback_eq_preimage [ContinuousAdd F] [ContinuousConstSMul ℝ F]
+    (φ : RoughForm I' Y F k) {f : X → Y} (hf : Continuous f)
     (hfo : IsOpenMap f) (hd : ∀ x, (mfderiv I I' f x).IsInvertible) :
     _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (mpullback I I' f φ) =
       f ⁻¹' _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] F) φ := by
@@ -162,7 +170,7 @@ theorem tsupport_mpullback_eq_preimage (φ : RoughForm I' Y F k) {f : X → Y} (
     (congrArg (fun ω ↦ ω (fun i ↦ e.symm (v i))) h₀)
   simp only [← he, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply] at h
   -- Both sides evaluate the zero form of the dependent fibre, which is `0` by definition; the
-  -- fibre types obstruct rewriting with `ContinuousAlternatingMap.coe_zero`.
+  -- fibre types obstruct rewriting with `FunLike.coe_zero`.
   exact h.trans rfl
 
 section Indicator
@@ -238,7 +246,8 @@ theorem tsupport_indicator_subset_closure (s : Set X) (ω : RoughForm I X F k) :
 
 /-- Pulling back the restriction of a form to `s` gives the restriction of the pulled back form to
 the preimage of `s`. -/
-theorem mpullback_indicator (f : X → Y) (s : Set Y) (ω : RoughForm I' Y F k) :
+theorem mpullback_indicator [ContinuousAdd F] [ContinuousConstSMul ℝ F]
+    (f : X → Y) (s : Set Y) (ω : RoughForm I' Y F k) :
     mpullback I I' f (ω.indicator s) = (mpullback I I' f ω).indicator (f ⁻¹' s) := by
   funext x
   by_cases hx : f x ∈ s
@@ -262,8 +271,8 @@ variable {E H X E' H' Y F : Type*}
   {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace Y] [ChartedSpace H' Y]
-  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {k : ℕ}
-  (e : OpenPartialHomeomorph X Y) {f : X → Y}
+  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousConstSMul ℝ F]
+  {k : ℕ} (e : OpenPartialHomeomorph X Y) {f : X → Y}
 
 /-- Let `e` be an open partial homeomorphism agreeing with a map `f` on its source. A form `ψ`
 supported in the source of `e` that agrees there with `f^*φ` has its support carried by `e` into
@@ -349,37 +358,6 @@ theorem isCompact_tsupport_mextDeriv {φ : RoughForm I M F k}
     (φ.tsupport_mextDeriv_subset)
 
 variable {ι : Type*}
-
-/-- A partition of unity localizes any compactly supported rough form into finitely many
-actual terms. All terms outside the chosen finite set vanish identically. -/
-theorem exists_finset_partition_eq (φ : RoughForm I M F k) (hc : IsCompact
-    (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] F) φ))
-    (ρ : PartitionOfUnity ι M univ) :
-    ∃ s : Finset ι,
-      φ = (fun x ↦ ∑ i ∈ s, ρ i x • φ x) ∧
-        ∀ i ∉ s, (fun x ↦ ρ i x • φ x : RoughForm I M F k) = 0 := by
-  classical
-  have hfin := ρ.locallyFinite_tsupport.finite_nonempty_inter_compact hc
-  let s := hfin.toFinset
-  have hmem (i : ι) (x : M) (hρ : ρ i x ≠ 0) (hφ : φ x ≠ 0) : i ∈ s := by
-    exact hfin.mem_toFinset.mpr ⟨x, subset_tsupport (ρ i) hρ,
-    _root_.subset_tsupport (α := E [⋀^Fin _]→L[ℝ] F) φ hφ⟩
-  refine ⟨s, ?_, ?_⟩
-  · funext x
-    by_cases hx : φ x = 0
-    · simp [hx]
-    · have hs : ρ.finsupport x ⊆ s := by
-        intro i hi
-        exact hmem i x (by simpa only [PartitionOfUnity.mem_finsupport, mem_support] using hi) hx
-      rw [← Finset.sum_smul, ρ.sum_finsupport' (mem_univ x) hs, one_smul]
-  · intro i hi
-    funext x
-    by_cases hφ : φ x = 0
-    · simp [hφ]
-    · have hρ : ρ i x = 0 := by
-        by_contra h
-        exact hi (hmem i x h hφ)
-      simp [hρ]
 
 /-- Weights summing to one on the support give an actual finite form decomposition. -/
 theorem eq_sum_fun_smul [Fintype ι] (φ : RoughForm I M F k) (ρ : ι → M → ℝ)

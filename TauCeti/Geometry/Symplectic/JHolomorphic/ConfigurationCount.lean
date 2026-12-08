@@ -139,6 +139,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
   `TauCeti.mk_configurationCount_eq_tprod`: the ray count is computed by the ray series.
 * `TauCeti.configurationCountSeries`: the generating series of the counts of all classes, as a
   Novikov series.
+* `TauCeti.configurationCountSeries_empty`, `TauCeti.configurationCountSeries_singleton`: with no
+  candidates the generating series is `1`; for a single candidate it is its local series.
 * `TauCeti.configurationCount_eq_coeff_prod_ofPowerSeries`,
   `TauCeti.hasProd_ofPowerSeries_configurationCountSeries`: for pairwise compatible candidates,
   the generating series is the product of the local series.
@@ -763,6 +765,15 @@ theorem coeff_configurationCountSeries {w : ι → ℕ → R} {hpos : ∀ c ∈ 
     (configurationCountSeries r cls w hpos hfin).coeff A = configurationCount r cls w s A :=
   (rfl)
 
+/-- The generating series of the counts depends only on the set of candidates, not on the proofs
+that the period is positive on it and has finitely many candidates below each cutoff. -/
+theorem configurationCountSeries_congr {w : ι → ℕ → R} {s' : Set ι} (h : s = s')
+    {hpos : ∀ c ∈ s, 0 < N (cls c)} {hfin : ∀ C : ℝ, {c ∈ s | N (cls c) ≤ C}.Finite}
+    {hpos' : ∀ c ∈ s', 0 < N (cls c)} {hfin' : ∀ C : ℝ, {c ∈ s' | N (cls c) ≤ C}.Finite} :
+    configurationCountSeries r cls w hpos hfin = configurationCountSeries r cls w hpos' hfin' := by
+  subst h
+  rfl
+
 variable {w : ι → ℕ → R} {f : ι → R⟦X⟧}
 
 /-- A configuration of `t`, together with a candidate `c` compatible with `t` and taken `k`
@@ -881,6 +892,30 @@ theorem configurationCount_eq_coeff_prod_ofPowerSeries (hs : s.Pairwise r)
       (T.finite_toSet.image _) (fun d hd ↦ hpos d (hsub hd)) (hw c c.property)
           (hf c c.property) ih A
 
+/-- With no candidates, the generating series of the counts is `1`, the series of the empty
+configuration. -/
+@[simp]
+theorem configurationCountSeries_empty (hpos : ∀ c ∈ (∅ : Set ι), 0 < N (cls c))
+    (hfin : ∀ C : ℝ, {c ∈ (∅ : Set ι) | N (cls c) ≤ C}.Finite) :
+    configurationCountSeries r cls w hpos hfin = 1 := by
+  classical
+  ext A
+  rw [coeff_configurationCountSeries, configurationCount_empty, NovikovSeries.coeff_one]
+
+/-- The generating series of the counts over a single candidate `c` of positive period, with
+weights `w c k = [t ^ k] f` given by a series `f` with constant term `1`, is its local series
+`f (e ^ cls c)`. -/
+theorem configurationCountSeries_singleton {c : ι} {f : PowerSeries R}
+    (hpos : ∀ d ∈ ({c} : Set ι), 0 < N (cls d))
+    (hfin : ∀ C : ℝ, {d ∈ ({c} : Set ι) | N (cls d) ≤ C}.Finite)
+    (hw : ∀ k, w c k = PowerSeries.coeff k f) (hf : PowerSeries.constantCoeff f = 1) :
+    configurationCountSeries r cls w hpos hfin = ofPowerSeries (cls c) (hpos c rfl) f := by
+  ext A
+  have h := configurationCount_eq_coeff_prod_ofPowerSeries (r := r) (cls := cls) (w := w)
+    (f := fun _ ↦ f) (Set.pairwise_singleton c r) hpos (fun d hd ↦ hd ▸ hw) (fun _ _ ↦ hf)
+    Finset.univ A
+  simpa using h
+
 end CommSemiring
 
 variable [CommRing R] {w : ι → ℕ → R} {f : ι → R⟦X⟧}
@@ -906,6 +941,28 @@ theorem hasProd_ofPowerSeries_configurationCountSeries (hs : s.Pairwise r)
     (Set.image_subset_iff.2 fun c _ ↦ c.property) fun c hc hcT ↦ hA.trans_le
         (not_lt.1 fun hcC ↦ hcT ?_)
   exact ⟨⟨c, hc⟩, hT (hC.mem_toFinset.2 hcC), rfl⟩
+
+open Function in
+/-- **The generating series over an indexed family is the product of the local series.** Let the
+candidates be the values of an injective family `e : κ → ι`, pairwise compatible, of positive
+period `N` and finitely many below each cutoff, with weights `w (e j) k = [t ^ k] g j` given by
+series `g j` with constant term `1`. Then the generating series `∑_A Gr(A) e^A` of the
+configuration counts is the infinite product `∏_j g j (e ^ cls (e j))` over the indices. -/
+theorem hasProd_ofPowerSeries_configurationCountSeries_range {κ : Type*} {e : κ → ι}
+    (he : Injective e) (hr : Pairwise (r on e)) {g : κ → R⟦X⟧}
+    (hpos : ∀ c ∈ Set.range e, 0 < N (cls c))
+    (hfin : ∀ C : ℝ, {c ∈ Set.range e | N (cls c) ≤ C}.Finite)
+    (hw : ∀ j k, w (e j) k = coeff k (g j)) (hg : ∀ j, constantCoeff (g j) = 1) :
+    HasProd (fun j ↦ ofPowerSeries (cls (e j)) (hpos _ ⟨j, rfl⟩) (g j))
+      (configurationCountSeries r cls w hpos hfin) := by
+  classical
+  -- Extend the local series by `1` off the candidates and reindex the candidates by `κ`.
+  have key := hasProd_ofPowerSeries_configurationCountSeries (w := w) (f := extend e g 1)
+    (by rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij; exact hr (ne_of_apply_ne e hij)) hpos hfin
+    (by rintro _ ⟨j, rfl⟩ k; rw [he.extend_apply, hw])
+    (by rintro _ ⟨j, rfl⟩; rw [he.extend_apply, hg])
+  refine ((Equiv.ofInjective e he).hasProd_iff.2 key).congr_fun fun j ↦ ?_
+  simp only [comp_apply, Equiv.ofInjective_apply, he.extend_apply]
 
 end Series
 

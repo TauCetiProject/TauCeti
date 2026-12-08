@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 -- The translation action `g • (x : G ⧸ S)` occurs in the statements about which summands vanish.
 public import Mathlib.GroupTheory.GroupAction.Quotient
 -- `Subgroup.mk_mulEquiv_out_bijective` gives the finite index in the statement of
@@ -13,6 +13,8 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.Coset.Basic
 -- Non-public: `TauCeti.smul_quotientGroup_mk_eq_self_iff` is used only inside a proof.
 import TauCeti.GroupTheory.QuotientGroup.Basic
+-- Non-public: `QuotientGroup.quotientEquivQuotientMapOfLE` reindexes a coset sum inside a proof.
+import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 
 /-!
 # The induced class function
@@ -54,6 +56,8 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
   turns the formula into a finite explicit computation for a concrete group.
 * `Subgroup.indClassFun_apply_of_notMem`: induction from a normal subgroup is supported on the
   subgroup.
+* `Subgroup.indClassFun_apply_eq_zero_of_forall_conj_notMem`: induction of a function vanishing off
+  a set `A` vanishes at every element no conjugate of which lies in `A`.
 * `Function.indTerm_eq_of_mk_eq_of_conj`: a summand depends only on its coset representative when
   the inducing function is invariant under conjugation in the subgroup.
 * `Subgroup.indClassFun_conj` and `Subgroup.indClassFun_mem_classFunction`: induction preserves
@@ -64,6 +68,8 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
   transitive along `L ≤ T ≤ G`.
 * `Subgroup.indClassFun_mulEquiv`: induction of conjugation-invariant functions is natural under a
   group isomorphism carrying one finite-index subgroup onto another.
+* `Subgroup.indClassFun_map_mk'`: induction of conjugation-invariant functions commutes with
+  inflation from a quotient by a normal subgroup contained in the inducing subgroup.
 * `Subgroup.natCard_nsmul_indClassFun`: for a conjugation-invariant function `f`, the additive
   group-sum form `|S| • (Ind f)(g) = ∑_{x ∈ G} f(x⁻¹gx)`, and its averaged corollary
   `Subgroup.indClassFun_eq_natCard_inv_mul_sum`.
@@ -234,6 +240,17 @@ theorem indClassFun_apply (S : Subgroup G) [S.FiniteIndex] (f : S → k) (g : G)
         else 0 :=
   (rfl)
 
+/-- Evaluating an induced class function at `1` multiplies `f 1` by the subgroup index
+`[G : S]`. -/
+@[simp]
+theorem indClassFun_apply_one (S : Subgroup G) [S.FiniteIndex] (f : S → k) :
+    indClassFun S f 1 = S.index • f 1 := by
+  classical
+  -- Match the `Fintype.ofFinite (G ⧸ S)` instance used inside `indClassFun_apply`.
+  let _ := Fintype.ofFinite (G ⧸ S)
+  have h1 : (⟨1, S.one_mem⟩ : S) = 1 := rfl
+  simp [indClassFun_apply, h1, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+
 /-- **The induced class function is a sum over the cosets that `g` fixes.**  The summand attached
 to any other coset vanishes (`Function.indTerm_eq_zero_of_smul_mk_ne`), so summing over a finite
 set `T` of cosets that contains every fixed one already gives the whole sum.  In practice `T` is
@@ -255,6 +272,19 @@ theorem indClassFun_apply_of_notMem (S : Subgroup G) [S.FiniteIndex] [S.Normal] 
   refine Finset.sum_eq_zero fun t _ => Function.indTerm_eq_zero_of_smul_mk_ne f fun ht => hg ?_
   have hconj := (TauCeti.smul_quotientGroup_mk_eq_self_iff S g t.out).mp ht
   simpa [mul_assoc] using ‹S.Normal›.conj_mem _ hconj t.out
+
+/-- **Induction is supported on the conjugates of the support.**  If `f` vanishes at the points of
+`S` outside a set `A`, then `Ind_S^G f` vanishes at every `g` no conjugate of which lies in `A`:
+each summand of the coset formula is `0` or a value of `f` at a conjugate of `g`. -/
+theorem indClassFun_apply_eq_zero_of_forall_conj_notMem (S : Subgroup G) [S.FiniteIndex]
+    {A : Set G} {f : S → k} (hf : ∀ s : S, (s : G) ∉ A → f s = 0) {g : G}
+    (hg : ∀ x : G, x⁻¹ * g * x ∉ A) : indClassFun S f g = 0 := by
+  classical
+  rw [indClassFun_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  split_ifs
+  · exact hf _ (hg _)
+  · rfl
 
 /-! ### Additivity -/
 
@@ -450,6 +480,43 @@ theorem indClassFun_mulEquiv (S : Subgroup G) [S.FiniteIndex] {G' : Type*} [Grou
   have hconj : (φ q.out)⁻¹ * φ g * φ q.out = φ (q.out⁻¹ * g * q.out) := by simp
   simp only [Function.indTerm_apply, hconj, hφ]
 
+/-- **Induction commutes with inflation.** For a normal subgroup `N` contained in a finite-index
+subgroup `H`, inducing a conjugation-invariant function `f` from the image of `H` in `G ⧸ N` and
+then inflating to `G` is inducing the inflation of `f` from `H`. Only an additive commutative
+monoid of coefficients is needed. -/
+theorem indClassFun_map_mk' (H N : Subgroup G) [H.FiniteIndex] [N.Normal] (hNH : N ≤ H)
+    {f : H.map (QuotientGroup.mk' N) → k} (hf : ∀ y s, f (s * y * s⁻¹) = f y) :
+    haveI : (H.map (QuotientGroup.mk' N)).FiniteIndex :=
+      FiniteIndex.map_of_surjective H (QuotientGroup.mk'_surjective N)
+    (Subgroup.indClassFun (H.map (QuotientGroup.mk' N)) f) ∘ QuotientGroup.mk' N =
+      H.indClassFun (f ∘ (QuotientGroup.mk' N).subgroupMap H) := by
+  classical
+  have : (H.map (QuotientGroup.mk' N)).FiniteIndex :=
+    FiniteIndex.map_of_surjective H (QuotientGroup.mk'_surjective N)
+  let q := QuotientGroup.mk' N
+  let e := QuotientGroup.quotientEquivQuotientMapOfLE hNH
+  let := Fintype.ofFinite (G ⧸ H)
+  let := Fintype.ofFinite ((G ⧸ N) ⧸ H.map q)
+  have hmem (x : G) : q x ∈ H.map q ↔ x ∈ H := by
+    rw [← Subgroup.mem_comap, QuotientGroup.comap_map_mk', sup_eq_right.mpr hNH]
+  funext g
+  -- Restate pointwise with `QuotientGroup.mk' N` folded into its local name `q`, which the
+  -- conjugation identity `hconj` below is stated in.
+  change (H.map q).indClassFun f (q g) = H.indClassFun (f ∘ q.subgroupMap H) g
+  rw [Subgroup.indClassFun_apply, Subgroup.indClassFun_apply, ← e.sum_comp]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  simp only [Function.comp_apply, ← Function.indTerm_apply]
+  have ht : (QuotientGroup.mk (q t.out) : (G ⧸ N) ⧸ H.map q) = e t := by
+    simpa only [e, q, QuotientGroup.coe_mk', QuotientGroup.quotientEquivQuotientMapOfLE_mk] using
+      congrArg e (QuotientGroup.out_eq' t)
+  rw [Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ((QuotientGroup.out_eq' _).trans ht.symm)]
+  have hconj : (q t.out)⁻¹ * q g * q t.out = q (t.out⁻¹ * g * t.out) := by simp
+  simp only [Function.indTerm_apply, hconj]
+  by_cases ht' : t.out⁻¹ * g * t.out ∈ H
+  · rw [dite_eq_left ((hmem _).mpr ht'), dite_eq_left ht']
+    rfl
+  · rw [dite_eq_right (fun h => ht' ((hmem _).mp h)), dite_eq_right ht']
+
 /-! ### The group-sum form -/
 
 open scoped Classical in
@@ -531,6 +598,22 @@ theorem indTerm_eq_of_mk_eq (f : S → k) (hf : f ∈ ClassFunction k S) (g x y 
 end Function
 
 namespace Subgroup
+
+/-- Class-function induction can be summed over right cosets by taking inverse representatives. -/
+theorem sum_rightCosets_indTerm_eq_indClassFun (S : Subgroup G) [S.FiniteIndex]
+    [Fintype (Quotient (QuotientGroup.rightRel S))] {f : S → k}
+    (hf : f ∈ ClassFunction k S) (g : G) :
+    (∑ q : Quotient (QuotientGroup.rightRel S), Function.indTerm f g q.out⁻¹) =
+      S.indClassFun f g := by
+  classical
+  let := Fintype.ofFinite (G ⧸ S)
+  rw [indClassFun_apply]
+  apply Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S)
+  intro q
+  rw [← Function.indTerm_apply]
+  exact Function.indTerm_eq_of_mk_eq _ hf _ _ _
+    ((QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q).symm.trans
+      (Quotient.out_eq' _).symm)
 
 /-- **The induced function of a class function is a class function.** -/
 theorem indClassFun_mem_classFunction (S : Subgroup G) [S.FiniteIndex] {f : S → k}

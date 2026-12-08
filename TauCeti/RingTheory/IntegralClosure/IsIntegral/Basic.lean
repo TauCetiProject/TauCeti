@@ -15,17 +15,18 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Integrality and clearing denominators
 
 Integrality lemmas complementing Mathlib's `IsIntegral` API: clearing denominators of integral
 elements by powers of a fixed element, module-finiteness from finitely many integral generators,
-and a variant of Mathlib's `isIntegral_trans` without a scalar tower. Mathlib's lemma transfers
-integrality down a tower `R → A → B`; the variant here only requires every element of the middle
-ring `P` to become integral over `R` once mapped into the ring `L` where the element lives, which
-is what happens when `R` and `P` both sit inside `L` without either being an algebra over the
-other.
+integrality over `ℤ` of elements of finite order, and a variant of Mathlib's `isIntegral_trans`
+without a scalar tower. Mathlib's lemma transfers integrality down a tower `R → A → B`; the variant
+here only requires every element of the middle ring `P` to become integral over `R` once mapped
+into the ring `L` where the element lives, which is what happens when `R` and `P` both sit inside
+`L` without either being an algebra over the other.
 
 ## Main results
 
@@ -42,9 +43,16 @@ other.
   `A` is generated as an `R`-algebra by a finite set of elements integral over `B` via `f`.
 * `IsIntegral.natCast_pow_mul_pow`: if `b x` is integral over `R` for a natural number
   `b`, then so is `b ^ n x ^ j` for `j ≤ n`.
+* `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
+  integral.
+* `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
+* `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
+  of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
   elements of a possibly noncommutative algebra generate a subalgebra that is a finitely generated
   module.
+* `Submodule.isIntegral_of_mem`: an element `x` of a finitely generated submodule `J` of an
+  algebra with `x * J ⊆ J`, such as any element of a finite left ideal, is integral.
 * `TauCeti.isIntegral_trans_common`: if every element of `P` becomes integral over `R` once
   mapped into `L`, then an element of `L` integral over `P` is integral over `R`.
 * `TauCeti.dvd_of_isIntegral_div`: an element of a field extension of `A` that is a quotient of
@@ -63,6 +71,11 @@ other.
   commutative, and `y` need not commute with `b` or `c`.
 * `Algebra.IsIntegral.of_finrank_pos`: a free algebra of positive finite rank over a commutative
   ring with the strong rank condition is integral.
+* `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
+  `O`-algebra `B` is a unit in the subalgebra if and only if it is a unit in `B`.
+* `Algebra.exists_finset_subset_span_of_isIntegral`: any finite set `G` of elements integral over
+  `R` sits inside the `R`-span of a finite set `S` whose pairwise products `S * S` also lie in
+  `Submodule.span R S`.
 
 ## Integrality from a monic quadratic relation
 
@@ -228,6 +241,20 @@ theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B]
   rw [← Algebra.top_toSubmodule, ← htop]
   exact fg_adjoin_of_finite hs hint
 
+/-- An algebra homomorphism is integral-valued if its values on a set of algebra generators
+are integral over the base ring. -/
+theorem AlgHom.isIntegral_of_adjoin_eq_top {R A B : Type*} [CommRing R] [Semiring A] [CommRing B]
+    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) {s : Set A} (hgen : Algebra.adjoin R s = ⊤)
+    (hs : ∀ x ∈ s, IsIntegral R (φ x)) (a : A) : IsIntegral R (φ a) := by
+  have hle : Algebra.adjoin R s ≤ (integralClosure R B).comap φ := by
+    apply Algebra.adjoin_le
+    intro x hx
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, mem_integralClosure_iff]
+    exact hs x hx
+  rw [hgen] at hle
+  have ha := hle (Algebra.mem_top : a ∈ (⊤ : Subalgebra R A))
+  rwa [Subalgebra.mem_comap, mem_integralClosure_iff] at ha
+
 /-- If `b x` is integral over `R` for a natural number `b`, then so is `b ^ n x ^ j` for
 `j ≤ n`. -/
 theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
@@ -238,6 +265,30 @@ theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Alge
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hj
   rw [pow_add, mul_assoc, ← (Nat.cast_commute b x).mul_pow, ← Nat.cast_pow, ← nsmul_eq_mul]
   exact (hbx.pow j).smul _
+
+/-- In a commutative star algebra over a commutative star ring, the conjugate of an integral
+element is integral: conjugating the coefficients of a monic polynomial killing `x` gives a monic
+polynomial killing `star x`. -/
+theorem IsIntegral.star {R A : Type*} [CommRing R] [StarRing R] [CommRing A]
+    [StarRing A] [Algebra R A] [StarModule R A] {x : A} (hx : IsIntegral R x) :
+    IsIntegral R (star x) :=
+  hx.map_of_comp_eq (starRingEnd R) (starRingEnd A)
+    (RingHom.ext fun r ↦ algebraMap_star_comm r)
+
+/-- Every finite-order element of a ring is integral over `ℤ`: it is a root of the monic
+polynomial `X ^ orderOf x - 1`. -/
+theorem IsOfFinOrder.isIntegral {A : Type*} [Ring A] {x : A} (hx : IsOfFinOrder x) :
+    IsIntegral ℤ x :=
+  .of_pow hx.orderOf_pos (by simpa [pow_orderOf_eq_one] using isIntegral_one)
+
+/-- The values of a homomorphism from a finite monoid to the units of a ring are integral
+over `ℤ`. -/
+theorem MonoidHom.isIntegral_coe_apply {A G : Type*} [Ring A] [Monoid G] [Finite G]
+    (χ : G →* Aˣ) (g : G) : IsIntegral ℤ ((χ g : Aˣ) : A) :=
+  -- The powers of `χ g` lie in the finite range of `χ`, so `χ g` has finite order.
+  ((Units.coeHom A).isOfFinOrder <| finite_powers.1 <| (Set.finite_range χ).subset <| by
+    rintro _ ⟨k, rfl⟩
+    exact ⟨g ^ k, map_pow χ g k⟩).isIntegral
 
 open scoped IsMulCommutative in
 /-- **Finitely many commuting integral elements generate a finite subalgebra.** If `s` is a finite
@@ -399,3 +450,50 @@ theorem Algebra.IsIntegral.of_finrank_pos {K L : Type*} [CommRing K] [Ring L] [A
     Algebra.IsIntegral K L :=
   haveI := Module.finite_of_finrank_pos h
   Algebra.IsIntegral.of_finite K L
+
+/-- **Units in a subalgebra of an integral algebra**: if `B` is integral over `O` and
+`A : Subalgebra O B`, an element `y ∈ A` is a unit in `A` if and only if `(y : B)` is a unit in
+`B`. -/
+theorem Subalgebra.isUnit_iff_isUnit_val_of_isIntegral {O B : Type*} [CommRing O] [CommRing B]
+    [Algebra O B] [Algebra.IsIntegral O B] {A : Subalgebra O B} {y : A} :
+    IsUnit y ↔ IsUnit (y : B) := by
+  have hint : (A.val : A →+* B).IsIntegral :=
+    RingHom.IsIntegral.tower_top (algebraMap O A) (A.val : A →+* B) <| by
+      simpa [A.val.comp_algebraMap] using
+        (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral O B))
+  have : IsLocalHom (A.val : A →+* B) := hint.isLocalHom Subtype.val_injective
+  exact (isUnit_map_iff (A.val : A →+* B) y).symm
+
+open scoped Pointwise in
+/-- For a finite set `G` of elements of a commutative `R`-algebra `D` that are integral over `R`,
+there is a finite set `S : Finset D` whose `R`-span contains `insert 1 G` and `S * S`. -/
+theorem Algebra.exists_finset_subset_span_of_isIntegral {R D : Type*} [CommRing R] [CommRing D]
+    [Algebra R D] (G : Set D) [Finite G] (hD : ∀ g ∈ G, IsIntegral R g) :
+    ∃ S : Finset D, insert 1 G ∪ (S : Set D) * (S : Set D) ⊆ ↑(Submodule.span R (S : Set D)) := by
+  classical
+  obtain ⟨S, hS⟩ : (Algebra.adjoin R G).toSubmodule.FG := fg_adjoin_of_finite G.toFinite hD
+  refine ⟨S, ?_⟩
+  have hS_sub : (S : Set D) ⊆ (Algebra.adjoin R G).toSubmodule := by
+    rw [← hS]
+    exact Submodule.subset_span
+  rw [hS]
+  refine Set.union_subset (Set.insert_subset (Algebra.adjoin R G).one_mem Algebra.subset_adjoin) ?_
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  exact (Algebra.adjoin R G).mul_mem (hS_sub ha) (hS_sub hb)
+
+open Polynomial in
+/-- An element `x` of a finitely generated submodule `J` of an algebra over a commutative ring `R`
+with `x * J ⊆ J` is integral over `R`. This applies to every element of a finite left ideal, given
+as a scalar submodule closed under left multiplication. -/
+theorem Submodule.isIntegral_of_mem {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    (J : Submodule R B) [Module.Finite R J] {x : B} (hxJ : x ∈ J) (hJ : ∀ y ∈ J, x * y ∈ J) :
+    IsIntegral R x := by
+  -- By Cayley–Hamilton, a monic `p` kills left multiplication by `x` on `J`; evaluating at
+  -- `x ∈ J` gives `p (x) * x = 0`.
+  obtain ⟨p, hp, hpf⟩ :=
+    LinearMap.exists_monic_and_aeval_eq_zero R ((Algebra.lmul R B x).restrict hJ)
+  have hpx : aeval x p * x = 0 := by
+    have h := Module.End.coe_aeval_restrict_apply (Algebra.lmul R B x) hJ p ⟨x, hxJ⟩
+    rw [aeval_algHom_apply, hpf] at h
+    simpa using h.symm
+  exact ⟨p * X, hp.mul monic_X, by rwa [← aeval_def, map_mul, aeval_X]⟩

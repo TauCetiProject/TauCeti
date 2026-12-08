@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Schur complements and rank-one inverse updates
@@ -28,11 +31,23 @@ when the perturbed matrix is invertible. These results specialize Mathlib's
 `Matrix.det_add_replicateCol_mul_replicateRow` and `Matrix.add_mul_mul_inv_eq_sub` to a single
 column and row, over any commutative ring; the scalar inverse is `Ring.inverse`.
 
+Mathlib's block-inverse formula `Matrix.invOf_fromBlocks₂₂_eq` is restated with `⁻¹` under
+`IsUnit` hypotheses. For a block matrix `S` on `m ⊕ n` with `S` and its bottom-right block
+invertible, it reads off the first block row of `S⁻¹`: the inverse of its
+top-left block is the Schur complement `S₁₁ - S₁₂ S₂₂⁻¹ S₂₁`, and the regression coefficient
+`S₁₂ S₂₂⁻¹` is `-(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. When instead `S` and its top-left
+block are invertible, the first block row of `S (S⁻¹ b) = b` expresses the first block of
+`S⁻¹ b` through `S₁₁⁻¹`. The diagonal blocks of a positive-definite matrix, being positive
+definite, are invertible.
+
 Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the same
 `det (1 - ·)`. The same holds for every positive power, because
 `(A * B) ^ (k + 1) = A * ((B * A) ^ k * B)` while `(B * A) ^ k * B * A = (B * A) ^ (k + 1)`.
 
 ## Main results
+
+* `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: split an orthonormal block off a
+  hermitian matrix by a congruence leaving its Schur complement.
 
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
@@ -40,9 +55,20 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   complement of the complementary principal block, whenever that block is invertible.
 * `Matrix.PosDef.inv_inv_apply_self_eq_sub`: the same identity for positive-definite matrices,
   whose principal blocks are always invertible.
+* `Matrix.isUnit_det_schur_of_fromBlocks₂₂` and `Matrix.inv_fromBlocks₂₂_eq`: the Schur
+  complement `A - B D⁻¹ C` is invertible, and the block-inverse formula through it.
+* `Matrix.inv_toBlocks₁₁_nonsing_inv` and `Matrix.toBlocks₁₂_mul_inv_toBlocks₂₂`: the Schur
+  complement and the regression coefficient of `S` from the blocks of `S⁻¹`.
+* `Matrix.inv_mulVec_comp_inl_sub`: for `v = S⁻¹ b`, solving the first block row of `S v = b`
+  for `v₁` with `v₂` replaced by `y`.
+* `Matrix.PosDef.isUnit_det_toBlocks₁₁` and `Matrix.PosDef.isUnit_det_toBlocks₂₂`: the diagonal
+  blocks of a positive-definite matrix are invertible.
 * `Matrix.isUnit_add_vecMulVec_iff`: a rank-one update is invertible exactly when its
   Sherman–Morrison denominator is a unit.
 * `Matrix.inv_add_vecMulVec`: the Sherman–Morrison inverse formula over a commutative ring.
+* `Matrix.trace_inv_add_vecMulVec` and `Matrix.trace_inv_sub_smul_vecMulVec`: its trace form
+  over a field, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`, and the same for the
+  downdate `A - t v vᵀ`.
 * `Matrix.det_one_sub_mul_pow_comm`: `det (1 - (A * B) ^ k) = det (1 - (B * A) ^ k)` for `k ≠ 0`.
 
 ## References
@@ -54,6 +80,20 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 public section
 
 namespace Matrix
+
+/-- **A block-diagonal congruence identity.** For a block matrix `fromBlocks A B Bᴴ 1`, whose last
+block of basis vectors is orthonormal, the multiplier `fromBlocks kS 0 (-(Bᴴ * kS)) 1`
+makes the two blocks orthogonal, and transforms the first block into the congruence of the Schur
+complement `A - B * Bᴴ` by `kS`. This is a change of basis when `kS` is invertible. -/
+theorem conjTranspose_mul_fromBlocks_one₂₂_mul {α m p : Type*} [Ring α] [StarRing α]
+    [Fintype m] [Fintype p] [DecidableEq p] (A : Matrix m m α) (B : Matrix m p α)
+    (kS : Matrix m m α) :
+    (fromBlocks kS 0 (-(Bᴴ * kS)) (1 : Matrix p p α))ᴴ * fromBlocks A B Bᴴ (1 : Matrix p p α) *
+        fromBlocks kS 0 (-(Bᴴ * kS)) (1 : Matrix p p α) =
+      fromBlocks (kSᴴ * (A - B * Bᴴ) * kS) 0 0 (1 : Matrix p p α) := by
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.add_mul, Matrix.mul_assoc]
+  abel
 
 section Generalized
 
@@ -157,6 +197,35 @@ theorem inv_add_vecMulVec (A : Matrix n n R) (hA : IsUnit A) (u v : n → R)
 
 end RankOne
 
+section RankOneTrace
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+
+/-- **Trace form of the Sherman–Morrison formula.** For invertible `A` with
+`1 + vᵀ A⁻¹ u ≠ 0`, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`. -/
+theorem trace_inv_add_vecMulVec {A : Matrix n n K} (hA : IsUnit A) (u v : n → K)
+    (hd : 1 + v ⬝ᵥ (A⁻¹ *ᵥ u) ≠ 0) :
+    (A + vecMulVec u v)⁻¹.trace =
+      A⁻¹.trace - v ⬝ᵥ (A⁻¹ ^ 2 *ᵥ u) / (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) := by
+  rw [inv_add_vecMulVec A hA u v (isUnit_iff_ne_zero.mpr hd)]
+  simp [trace_vecMulVec, dotProduct_comm _ (v ᵥ* _), ← dotProduct_mulVec, sq, div_eq_inv_mul]
+
+/-- **Trace of the inverse of a rank-one downdate.** For invertible `A` with
+`t vᵀ A⁻¹ v ≠ 1`, `tr (A - t v vᵀ)⁻¹ = tr A⁻¹ + t vᵀ A⁻² v / (1 - t vᵀ A⁻¹ v)`. -/
+theorem trace_inv_sub_smul_vecMulVec {A : Matrix n n K} (hA : IsUnit A) (t : K) (v : n → K)
+    (h : t * (v ⬝ᵥ (A⁻¹ *ᵥ v)) ≠ 1) :
+    (A - t • vecMulVec v v)⁻¹.trace =
+      A⁻¹.trace + t * (v ⬝ᵥ (A⁻¹ ^ 2 *ᵥ v)) / (1 - t * (v ⬝ᵥ (A⁻¹ *ᵥ v))) := by
+  have hden : 1 + v ⬝ᵥ (A⁻¹ *ᵥ (-t • v)) = 1 - t * (v ⬝ᵥ (A⁻¹ *ᵥ v)) := by
+    simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]
+    ring
+  rw [sub_eq_add_neg, ← neg_smul, ← smul_vecMulVec,
+    trace_inv_add_vecMulVec hA _ _ (hden ▸ sub_ne_zero.mpr h.symm), hden]
+  simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]
+  ring
+
+end RankOneTrace
+
 /-- The products `A * B` and `B * A` of rectangular matrices have the same `det (1 - · ^ k)` for
 every positive power `k`, generalizing `Matrix.det_one_sub_mul_comm` (the case `k = 1`). -/
 theorem det_one_sub_mul_pow_comm {m n R : Type*} [Fintype m] [Fintype n] [DecidableEq m]
@@ -192,16 +261,7 @@ theorem inv_inv_apply_self_eq_sub (A : Matrix n n K) (i : n)
       dotProduct,
       mulVec, Finset.mul_sum, Finset.sum_mul, mul_assoc]
     rw [Finset.sum_comm]
-  have hadj : adjugate A i i = B.det := by
-    have hblk : (A.updateRow i (Pi.single i 1)).submatrix e e =
-        fromBlocks 1 0 (A.submatrix (↑) (↑)) B := by
-      ext (⟨x, rfl⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩)
-      · simp [e, updateRow_apply, hy.symm]
-      · simp [e, updateRow_apply, hy]
-      · simp [e, updateRow_apply, hx, B]
-      · simp [e, updateRow_apply, hx, B]
-    rw [adjugate_apply, ← det_submatrix_equiv_self e, hblk, det_fromBlocks_zero₁₂, det_one,
-      one_mul]
+  have hadj : adjugate A i i = B.det := adjugate_apply_self_eq_det_submatrix A i
   have hB0 : B.det ≠ 0 := hB.ne_zero
   rw [inv_def, Matrix.smul_apply, hadj, hdet, Ring.inverse_eq_inv', smul_eq_mul, mul_comm,
     ← div_eq_mul_inv, inv_div, mul_div_cancel_left₀ s hB0]
@@ -214,5 +274,82 @@ theorem PosDef.inv_inv_apply_self_eq_sub {A : Matrix n n ℝ} (hA : A.PosDef) (i
         ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℝ)⁻¹ *ᵥ fun b ↦ A b i) :=
   A.inv_inv_apply_self_eq_sub i
     (isUnit_iff_ne_zero.2 (hA.submatrix Subtype.val_injective).det_pos.ne')
+
+section BlockInverse
+
+variable {m n α : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [CommRing α]
+
+/-- If `fromBlocks A B C D` and `D` are invertible, so is the Schur complement `A - B D⁻¹ C`. This
+is Mathlib's `Matrix.invertibleOfFromBlocks₂₂Invertible` with `IsUnit` in place of `Invertible`. -/
+theorem isUnit_det_schur_of_fromBlocks₂₂ {A : Matrix m m α} {B : Matrix m n α}
+    {C : Matrix n m α} {D : Matrix n n α} (h : IsUnit (fromBlocks A B C D).det)
+    (hD : IsUnit D.det) : IsUnit (A - B * D⁻¹ * C).det := by
+  let := D.invertibleOfIsUnitDet hD
+  let := (fromBlocks A B C D).invertibleOfIsUnitDet h
+  let := invertibleOfFromBlocks₂₂Invertible A B C D
+  simpa only [invOf_eq_nonsing_inv] using isUnit_det_of_invertible (A - B * ⅟D * C)
+
+/-- **The block-inverse formula** for `fromBlocks A B C D` with `D` invertible, through the Schur
+complement `A - B D⁻¹ C`. This is Mathlib's `Matrix.invOf_fromBlocks₂₂_eq` with `⁻¹` in place
+of `⅟`. -/
+theorem inv_fromBlocks₂₂_eq {A : Matrix m m α} {B : Matrix m n α} {C : Matrix n m α}
+    {D : Matrix n n α} (h : IsUnit (fromBlocks A B C D).det) (hD : IsUnit D.det) :
+    (fromBlocks A B C D)⁻¹ = fromBlocks (A - B * D⁻¹ * C)⁻¹ (-((A - B * D⁻¹ * C)⁻¹ * B * D⁻¹))
+      (-(D⁻¹ * C * (A - B * D⁻¹ * C)⁻¹)) (D⁻¹ + D⁻¹ * C * (A - B * D⁻¹ * C)⁻¹ * B * D⁻¹) := by
+  let := D.invertibleOfIsUnitDet hD
+  let := (fromBlocks A B C D).invertibleOfIsUnitDet h
+  let := invertibleOfFromBlocks₂₂Invertible A B C D
+  simpa only [invOf_eq_nonsing_inv] using invOf_fromBlocks₂₂_eq A B C D
+
+variable {S : Matrix (m ⊕ n) (m ⊕ n) α}
+
+/-- **The Schur complement through the inverse.** If `S` and its bottom-right block are
+invertible, the inverse of the top-left block of `S⁻¹` is the Schur complement
+`S₁₁ - S₁₂ S₂₂⁻¹ S₂₁`. -/
+theorem inv_toBlocks₁₁_nonsing_inv (hS : IsUnit S.det) (h₂₂ : IsUnit S.toBlocks₂₂.det) :
+    (S⁻¹.toBlocks₁₁)⁻¹ = S.toBlocks₁₁ - S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ * S.toBlocks₂₁ := by
+  rw [← fromBlocks_toBlocks S] at hS
+  conv_lhs => rw [← fromBlocks_toBlocks S, inv_fromBlocks₂₂_eq hS h₂₂, toBlocks_fromBlocks₁₁]
+  exact nonsing_inv_nonsing_inv _ (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂)
+
+/-- **The regression coefficient through the inverse.** If `S` and its bottom-right block are
+invertible, `S₁₂ S₂₂⁻¹ = -(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. -/
+theorem toBlocks₁₂_mul_inv_toBlocks₂₂ (hS : IsUnit S.det) (h₂₂ : IsUnit S.toBlocks₂₂.det) :
+    S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ = -((S⁻¹.toBlocks₁₁)⁻¹ * S⁻¹.toBlocks₁₂) := by
+  rw [← fromBlocks_toBlocks S] at hS
+  conv_rhs => rw [← fromBlocks_toBlocks S, inv_fromBlocks₂₂_eq hS h₂₂, toBlocks_fromBlocks₁₁,
+    toBlocks_fromBlocks₁₂]
+  rw [nonsing_inv_nonsing_inv _ (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂), Matrix.mul_neg,
+    neg_neg, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _
+      (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂)]
+
+/-- **The first block of a block linear system.** If `S` and its top-left block are invertible,
+then for `v = S⁻¹ b` and any `y`, `v₁ - S₁₁⁻¹ S₁₂ (y - v₂) = S₁₁⁻¹ (b₁ - S₁₂ y)`: the first block
+row `S₁₁ v₁ + S₁₂ v₂ = b₁` of `S v = b`, solved for `v₁` after replacing `v₂` by `y`. -/
+theorem inv_mulVec_comp_inl_sub (hS : IsUnit S.det) (h₁₁ : IsUnit S.toBlocks₁₁.det)
+    (b : m ⊕ n → α) (y : n → α) :
+    (S⁻¹ *ᵥ b) ∘ Sum.inl - (S.toBlocks₁₁⁻¹ * S.toBlocks₁₂) *ᵥ (y - (S⁻¹ *ᵥ b) ∘ Sum.inr) =
+      S.toBlocks₁₁⁻¹ *ᵥ (b ∘ Sum.inl - S.toBlocks₁₂ *ᵥ y) := by
+  -- the first block of `b = S (S⁻¹ b)`
+  have hb : b ∘ Sum.inl = S.toBlocks₁₁ *ᵥ ((S⁻¹ *ᵥ b) ∘ Sum.inl) +
+      S.toBlocks₁₂ *ᵥ ((S⁻¹ *ᵥ b) ∘ Sum.inr) := by
+    rw [← mulVec_comp_inl, mulVec_nonsing_inv_mulVec hS]
+  rw [hb]
+  simp only [mulVec_sub, mulVec_add, nonsing_inv_mulVec_mulVec h₁₁, ← mulVec_mulVec]
+  abel
+
+end BlockInverse
+
+/-- The top-left block of a positive-definite matrix over a field has unit determinant. -/
+theorem PosDef.isUnit_det_toBlocks₁₁ {m n K : Type*} [Fintype m] [DecidableEq m] [Field K]
+    [PartialOrder K] [StarRing K] {S : Matrix (m ⊕ n) (m ⊕ n) K} (hS : S.PosDef) :
+    IsUnit S.toBlocks₁₁.det :=
+  (isUnit_iff_isUnit_det _).1 (hS.submatrix Sum.inl_injective).isUnit
+
+/-- The bottom-right block of a positive-definite matrix over a field has unit determinant. -/
+theorem PosDef.isUnit_det_toBlocks₂₂ {m n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    [PartialOrder K] [StarRing K] {S : Matrix (m ⊕ n) (m ⊕ n) K} (hS : S.PosDef) :
+    IsUnit S.toBlocks₂₂.det :=
+  (isUnit_iff_isUnit_det _).1 (hS.submatrix Sum.inr_injective).isUnit
 
 end Matrix

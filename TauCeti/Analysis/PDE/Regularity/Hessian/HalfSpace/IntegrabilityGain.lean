@@ -337,7 +337,7 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_norm_sub_le_of_normalHalfS
       (e.symm : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) = ContinuousLinearMap.id ℝ _ := by
     ext x; simp
   -- `w = u ∘ e ∈ W^{2,p}(H')` has zero boundary values and weak Hessian `e† D²u(e ·) e`.
-  obtain ⟨w, hwv, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp_top e (hH a) u
+  obtain ⟨w, hwv, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv e (hH a) u
   -- It solves `tr (B D²w) = f ∘ e` with `B(y) = e⁻¹ ((b + b†) / 2)(e y) e⁻†` close to `1`.
   obtain ⟨v', hv', -⟩ := hid (a / c)
     (b := fun y => (e.symm : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) ∘L
@@ -355,7 +355,7 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_norm_sub_le_of_normalHalfS
         with y h₁ h₂ h₃
       rw [h₁, ContinuousLinearMap.traceCLM_conj_symmPart_comp_of_comp_eq_id hMN _ _ h₂, h₃])
   -- Composing back with `e⁻¹` returns to `u`.
-  obtain ⟨v, hvu⟩ := Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv hr_top e
+  obtain ⟨v, hvu⟩ := Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv e
     (hH a) (hv'.trans hwv)
   exact ⟨v, hvu, Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hvu⟩
 

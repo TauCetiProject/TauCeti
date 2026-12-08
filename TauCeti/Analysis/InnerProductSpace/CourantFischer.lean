@@ -26,6 +26,10 @@ form domination and Weyl's perturbation bound.
   diagonal expansion of the Rayleigh form in an eigenbasis.
 * `LinearMap.sq_norm_apply_eq_sum_of_eigenbasis`:
   diagonal expansion of `‖T x‖²` in an eigenbasis.
+* `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis` and
+  `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis'`: on the span of eigenvectors whose
+  eigenvalues are at most (at least) `c`, the Rayleigh form attains `c` only on eigenvectors
+  for `c`.
 * `LinearMap.IsSymmetric.exists_unit_vector_re_inner_le_eigenvalue` and
   `LinearMap.IsSymmetric.exists_submodule_forall_unit_eigenvalue_le_re_inner`:
   the two min–max directions.
@@ -133,6 +137,43 @@ theorem LinearMap.re_inner_le_of_eigenbasis
   by_cases hp : i ∈ s
   · exact mul_le_mul_of_nonneg_right (hc i hp) (sq_nonneg _)
   · rw [w.repr_eq_zero_of_mem_spanIndices hx hp]; simp
+
+/-- **Equality on an eigenvector span.** If `x` lies in the span of the eigenvectors selected by
+`s`, all of whose eigenvalues are at most `c`, and its Rayleigh form attains the bound,
+`re ⟪S x, x⟫ = c ‖x‖²`, then `x` is an eigenvector for `c` (or zero): `S x = c • x`. -/
+theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis
+    (S : E →ₗ[𝕜] E) (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → ℝ}
+    (hw : ∀ i, S (w i) = (μ i : 𝕜) • w i) {s : Set (Fin n)} {c : ℝ}
+    (hc : ∀ i ∈ s, μ i ≤ c) {x : E} (hx : x ∈ w.spanIndices s)
+    (hSx : RCLike.re ⟪S x, x⟫_𝕜 = c * ‖x‖ ^ 2) : S x = (c : 𝕜) • x := by
+  -- The gap `c ‖x‖² - re ⟪S x, x⟫` is the sum of the nonnegative terms `(c - μᵢ) ‖xᵢ‖²`.
+  have hnonneg : ∀ i ∈ Finset.univ, 0 ≤ (c - μ i) * ‖w.repr x i‖ ^ 2 := fun i _ ↦ by
+    by_cases hi : i ∈ s
+    · exact mul_nonneg (sub_nonneg.mpr (hc i hi)) (sq_nonneg _)
+    · simp [w.repr_eq_zero_of_mem_spanIndices hx hi]
+  have hsum : ∑ i, (c - μ i) * ‖w.repr x i‖ ^ 2 = 0 := by
+    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm,
+      ← re_inner_apply_self_eq_sum_of_eigenbasis S w hw x, hSx, sub_self]
+  refine w.repr.injective (PiLp.ext fun i ↦ ?_)
+  rw [w.repr_apply_of_eigenbasis S (μ := fun i ↦ (μ i : 𝕜)) hw, map_smul, PiLp.smul_apply,
+    smul_eq_mul]
+  rcases mul_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum i
+    (Finset.mem_univ i)) with h | h
+  · rw [sub_eq_zero.mp h]
+  · rw [norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h), mul_zero, mul_zero]
+
+/-- Dual of `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis`: if `x` lies in the span of
+eigenvectors whose eigenvalues are at least `c` and `re ⟪S x, x⟫ = c ‖x‖²`, then
+`S x = c • x`. -/
+theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis'
+    (S : E →ₗ[𝕜] E) (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → ℝ}
+    (hw : ∀ i, S (w i) = (μ i : 𝕜) • w i) {s : Set (Fin n)} {c : ℝ}
+    (hc : ∀ i ∈ s, c ≤ μ i) {x : E} (hx : x ∈ w.spanIndices s)
+    (hSx : RCLike.re ⟪S x, x⟫_𝕜 = c * ‖x‖ ^ 2) : S x = (c : 𝕜) • x := by
+  have h := (-S).apply_eq_smul_of_re_inner_eq_of_eigenbasis w (μ := -μ)
+    (fun i ↦ by simp [hw]) (c := -c) (fun i hi ↦ neg_le_neg (hc i hi)) hx
+    (by simp [inner_neg_left, hSx])
+  simpa using h
 
 namespace LinearMap.IsSymmetric
 
@@ -476,6 +517,33 @@ theorem eigenvalues_congr {S₁ S₂ : E →ₗ[𝕜] E} (h : S₁ = S₂)
     (hS₁ : S₁.IsSymmetric) (hS₂ : S₂.IsSymmetric) (hn : finrank 𝕜 E = n) :
     hS₁.eigenvalues hn = hS₂.eigenvalues hn := by
   subst h; rfl
+
+/-- The ordered eigenvalues of a family of symmetric operators that depends continuously on a
+parameter, in the operator norm, are continuous in the parameter. -/
+theorem continuous_eigenvalues {X : Type*} [TopologicalSpace X] {T : X → E →ₗ[𝕜] E}
+    (hT : ∀ x, (T x).IsSymmetric)
+    (hc : Continuous fun x => LinearMap.toContinuousLinearMap (T x))
+    (hn : finrank 𝕜 E = n) : Continuous fun x => (hT x).eigenvalues hn := by
+  refine continuous_pi fun k => continuous_iff_continuousAt.2 fun x₀ => ?_
+  refine Metric.continuousAt_iff'.2 fun ε hε => ?_
+  filter_upwards [Metric.continuousAt_iff'.1 hc.continuousAt ε hε] with x hx
+  rw [Real.dist_eq]
+  refine (abs_eigenvalues_sub_le_opNorm (hT x) (hT x₀) hn k).trans_lt ?_
+  rwa [map_sub, ← dist_eq_norm]
+
+/-- The ordered eigenvalues of a linear family of symmetric operators, parametrized continuously
+through a finite-dimensional normed space, are continuous: a linear map out of a
+finite-dimensional normed space is continuous for the operator norm. The family need only be
+symmetric along the parametrization `f`, for instance on a subspace of the parameter space. -/
+theorem continuous_eigenvalues_comp_linearMap {X M : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup M] [NormedSpace 𝕜 M] [FiniteDimensional 𝕜 M]
+    (L : M →ₗ[𝕜] E →ₗ[𝕜] E)
+    {f : X → M} (hf : Continuous f) (hT : ∀ x, (L (f x)).IsSymmetric)
+    (hn : finrank 𝕜 E = n) : Continuous fun x => (hT x).eigenvalues hn := by
+  have hL := LinearMap.continuous_of_finiteDimensional
+    ((LinearMap.toContinuousLinearMap : (E →ₗ[𝕜] E) ≃ₗ[𝕜] E →L[𝕜] E).toLinearMap ∘ₗ L)
+  refine continuous_eigenvalues hT ?_ hn
+  simpa only [Function.comp_def, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] using hL.comp hf
 
 /-- The eigenvalue enumeration does not depend on which witness of the dimension indexes
 it: two witnesses `finrank 𝕜 E = m` and `finrank 𝕜 E = n` enumerate the same eigenvalues,

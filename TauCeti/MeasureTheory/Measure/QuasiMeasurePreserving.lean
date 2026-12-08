@@ -38,6 +38,8 @@ work.
   quasi-measure-preserving map.
 * `MeasureTheory.QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero`: `A ∩ f ⁻¹' B` is
   conull when `A` and `B` are.
+* `MeasureTheory.QuasiMeasurePreserving.comp_iterate_ae_eq`: an almost-everywhere intertwining
+  `π ∘ T =ᵐ[μ] S ∘ π` by a quasi-measure-preserving `T` passes to all iterates.
 * `MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_invOn`: the common conull set
   `X₁ ∩ f ⁻¹' Y₀` of an almost-everywhere inverse pair, forward invariant under the maps that
   preserve `X₁` and that `f` intertwines on `X₁` with maps preserving `Y₀`.
@@ -65,6 +67,19 @@ theorem QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero
     μ (A ∩ f ⁻¹' B)ᶜ = 0 := by
   rw [compl_inter, ← preimage_compl]
   exact measure_union_null hA (hf.preimage_null hB)
+
+/-- If `T` is quasi-measure preserving and `π ∘ T = S ∘ π` almost everywhere, then
+`π ∘ T^[k] = S^[k] ∘ π` almost everywhere for every `k`. -/
+theorem QuasiMeasurePreserving.comp_iterate_ae_eq {γ : Type*} {T : α → α} {S : γ → γ}
+    {π : α → γ} (hT : QuasiMeasurePreserving T μ μ) (h : π ∘ T =ᵐ[μ] S ∘ π) (k : ℕ) :
+    π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have h₁ : π ∘ T^[k] ∘ T =ᵐ[μ] (S^[k] ∘ π) ∘ T := hT.ae_eq_comp ih
+    have h₂ : S^[k] ∘ (π ∘ T) =ᵐ[μ] S^[k] ∘ (S ∘ π) := h.fun_comp _
+    rw [Function.iterate_succ, Function.iterate_succ]
+    exact h₁.trans h₂
 
 section Invariant
 
