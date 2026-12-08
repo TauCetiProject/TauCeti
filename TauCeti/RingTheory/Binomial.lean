@@ -93,7 +93,6 @@ span. This gives independence of integral toral constructions from a choice of l
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
 * `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
   numbers.
-* `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
 
 ## References
 
@@ -928,12 +927,5 @@ theorem add_multichoose_eq (a b k : ℕ) :
   rw [← Nat.cast_add] at h
   simp only [TauCeti.Ring.multichoose_natCast] at h
   exact_mod_cast h
-
-open scoped Nat in
-/-- Multichoose numbers with factorials cleared: `(n + 1) multichoose k · n! · k! = (n + k)!`. -/
-theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
-    (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
-  rw [Nat.multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
-  exact Nat.add_choose_mul_factorial_mul_factorial _ _
 
 end Nat

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -402,7 +403,7 @@ instance [Finite ι] (p q : ℕ) :
   have := (Finsupp.finite_of_degree_eq (σ := ι) p).to_subtype
   have := (Finsupp.finite_of_degree_eq (σ := ι) q).to_subtype
   have := Finite.of_equiv _ (bidegreeExponentEquiv (ι := ι) p q).symm
-  rw [weightedHomogeneousSubmodule_eq_restrictSupport]
+  rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
   exact Module.Finite.of_basis (basisRestrictSupport R _)
 
 /-- **The dimension of the polynomials of bidegree `(p, q)`** in `n` variables `zⱼ` is
@@ -411,9 +412,9 @@ theorem finrank_weightedHomogeneousSubmodule_bidegreeWeight [Fintype ι] [Strong
     (p q : ℕ) :
     Module.finrank R (weightedHomogeneousSubmodule R (bidegreeWeight ι) (p, q)) =
       (Fintype.card ι).multichoose p * (Fintype.card ι).multichoose q := by
-  rw [weightedHomogeneousSubmodule_eq_restrictSupport,
-    Module.finrank_eq_nat_card_basis (basisRestrictSupport R _),
-    Nat.card_congr (bidegreeExponentEquiv p q), Nat.card_prod, Nat.card_coe_set_eq,
+  rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
+  refine (Module.finrank_eq_nat_card_basis (basisRestrictSupport R _)).trans ?_
+  rw [Nat.card_congr (bidegreeExponentEquiv p q), Nat.card_prod, Nat.card_coe_set_eq,
     Nat.card_coe_set_eq, Finsupp.ncard_setOf_degree_eq, Finsupp.ncard_setOf_degree_eq]
 
 variable {K : Type*} [Field K] [Fintype ι]
