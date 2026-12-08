@@ -17,6 +17,7 @@ import TauCeti.Topology.UniformSpace.Equicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # The parametric Floer section over finitely many Hamiltonian variations
@@ -639,12 +640,12 @@ theorem exists_hasStrictFDerivAt_parametricFloerSection_surjective [UniformConve
   -- Finitely many Hamiltonian variations, supported over `U`, span a complement of `range D_w`.
   have hW' (z : ℝ × ℝ) (hz : z ∈ U) : W ∩ U ×ˢ univ ∈ 𝓝 (z, w z) :=
     inter_mem (hW z hz) (prod_mem_nhds (hU.mem_nhds hz) univ_mem)
-  obtain ⟨t, ht, htop⟩ :=
-    exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top
-      ((by norm_num : (1 : ℝ≥0∞) < 2).trans hp) hpt hJ hJJ hKs hKt hw hM hDc hDf hU hUne hUΩ hW'
-  choose δK hδK hδKc hδKW hg using fun i ↦
-    mem_hamiltonianVariations.1 (ht (t.equivFin.symm i).property)
-  -- Each `δKᵢ` has a `C¹` variation term, whose value at `0` is the `i`-th element of `t`.
+  have := hDf
+  obtain ⟨N, g, hgV, htop⟩ := Submodule.exists_fin_sup_span_range_eq_top
+    (range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
+      ((by norm_num : (1 : ℝ≥0∞) < 2).trans hp) hpt hJ hJJ hKs hKt hw hM hDc hDf hU hUne hUΩ hW')
+  choose δK hδK hδKc hδKW hg using fun i ↦ mem_hamiltonianVariations.1 (hgV i)
+  -- Each `δKᵢ` has a `C¹` variation term, whose value at `0` is `gᵢ`.
   have hKsd (z : ℝ × ℝ) (hz : z ∈ U) : DifferentiableAt ℝ (Ks z) (w z) :=
     ((hKs z (hUΩ hz)).differentiableAt (by norm_num)).comp (w z)
       ((differentiableAt_const z).prodMk differentiableAt_id)
@@ -653,24 +654,17 @@ theorem exists_hasStrictFDerivAt_parametricFloerSection_surjective [UniformConve
     exact ContinuousOn.aestronglyMeasurable
       (fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt)
       (MeasurableSet.univ.prod measurableSet_Ioo)
-  have hN (i : Fin t.card) := contDiff_floerVariationTerm_and_eq_of_ae_eq hp hpt
+  have hN (i : Fin N) := contDiff_floerVariationTerm_and_eq_of_ae_eq hp hpt
     ((hδK i).of_le (WithTop.coe_le_coe.2 le_top)) (hδKc i) ((hδKW i).trans inter_subset_right)
     hKsd hwm (hg i)
-  refine ⟨t.card, δK, fun i ↦ ⟨hδK i, hδKc i, (hδKW i).trans inter_subset_left⟩,
+  refine ⟨N, δK, fun i ↦ ⟨hδK i, hδKc i, (hδKW i).trans inter_subset_left⟩,
     fun i ↦ (hN i).1, ?_, ?_⟩
   · exact hasStrictFDerivAt_parametricFloerSection_mk_zero hS fun i ↦
       (hN i).1.contDiffAt.hasStrictFDerivAt ((hN i).1.differentiable one_ne_zero 0).hasFDerivAt
         one_ne_zero
-  · have hrange :
-        Set.range (fun i ↦ ω.floerVariationTerm (continuousValue p) (δK i) w 0) = t := by
-      ext x
-      simp only [fun i ↦ (hN i).2, Set.mem_range]
-      refine ⟨?_, fun hx ↦ ⟨t.equivFin ⟨x, hx⟩, by simp⟩⟩
-      rintro ⟨i, rfl⟩
-      exact (t.equivFin.symm i).property
-    rw [ContinuousLinearMap.surjective_coprod_iff, LinearMap.coe_toContinuousLinearMap,
-      Fintype.range_linearCombination, hrange]
-    exact htop
+  · rw [ContinuousLinearMap.surjective_coprod_iff, LinearMap.coe_toContinuousLinearMap,
+      Fintype.range_linearCombination]
+    simpa only [fun i ↦ (hN i).2] using htop
 
 end Surjective
 
