@@ -221,14 +221,12 @@ private theorem ker_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (z : N
           F →L[ℝ] Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ).toLinearMap =
       (LinearMap.ker (h.toIsMomentMap.differential (ι z))).comap
         (mfderiv J I' ι z).toLinearMap := by
-  ext w
-  rw [LinearMap.mem_ker, Submodule.mem_comap, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    h.mfderiv_components_comp_apply hι z w]
-  refine ⟨fun hw ↦ (Module.finBasis ℝ _).ext fun i ↦ congrFun hw i, fun hw ↦ funext fun i ↦ ?_⟩
-  rw [ContinuousLinearMap.coe_coe] at hw
-  simp only [hw, LinearMap.zero_apply]
-  -- The right-hand side is the `i`-th coordinate of the zero vector of `Fin _ → ℝ`.
-  exact (Pi.zero_apply (M := fun _ ↦ ℝ) i).symm
+  have hc := (h.toIsMomentMap.contMDiff_components (Module.finBasis ℝ (GroupLieAlgebra I G))
+    (ι z)).mdifferentiableAt (by simp)
+  rw [show (fun y i ↦ μ (ι y) (Module.finBasis ℝ (GroupLieAlgebra I G) i)) =
+      (fun x i ↦ μ x (Module.finBasis ℝ (GroupLieAlgebra I G) i)) ∘ ι from rfl,
+    mfderiv_comp z hc ((hι z).mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.ker_comp, h.toIsMomentMap.ker_mfderiv_components_eq_ker_differential]
 
 omit [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N] in
 include h in
@@ -236,7 +234,7 @@ include h in
 tangent vectors, the image of the differential of the components of `μ ∘ ι` is one and the same
 subspace at every point: the isotropy algebra at `ι y` only depends on the stabilizer `K`. -/
 private theorem exists_forall_range_mfderiv_components_comp_eq (hσ : σ.IsNondegenerate)
-    (hι : ContMDiff J I' ∞ ι) {K : Subgroup G} (hKc : IsCompact (K : Set G))
+    (hι : ContMDiff J I' ∞ ι) {K : Subgroup G} (hKc : N → IsCompact (K : Set G))
     (hK : ∀ y, stabilizer G (ι y) = K)
     (hrange : ∀ y,
       LinearMap.range (mfderiv J I' ι y).toLinearMap = fixedTangentSubspace I' K (ι y)) :
@@ -247,18 +245,18 @@ private theorem exists_forall_range_mfderiv_components_comp_eq (hσ : σ.IsNonde
   have : T2Space G := I.t2Space_of_lieGroup ∞
   rcases isEmpty_or_nonempty N with hN | ⟨⟨y₀⟩⟩
   · exact ⟨⊥, isEmptyElim⟩
-  refine ⟨_, fun y ↦ (h.range_mfderiv_components_comp_eq hσ hι hKc (hK y) (hrange y)).trans
-    (Eq.trans ?_ (h.range_mfderiv_components_comp_eq hσ hι hKc (hK y₀) (hrange y₀)).symm)⟩
+  refine ⟨_, fun y ↦ (h.range_mfderiv_components_comp_eq hσ hι (hKc y) (hK y) (hrange y)).trans
+    (Eq.trans ?_ (h.range_mfderiv_components_comp_eq hσ hι (hKc y₀) (hK y₀) (hrange y₀)).symm)⟩
   rw [Lie.isotropy_fundamental_eq_of_stabilizer_eq ((hK y).trans (hK y₀).symm)]
 
 /-- **Levels of a moment map along an orbit-type piece are embedded submanifolds.** Let `σ` be
-nondegenerate, let `K` be a compact subgroup of `G`, and let `ι : N → M` be a smooth map whose
-values all have stabilizer `K` and whose tangent images are the tangent vectors fixed by `K`, such
-as the inclusion of a piece of the orbit-type set `M_K`. Then the level
+nondegenerate, let `K` be a subgroup of `G`, compact unless `N` is empty, and let `ι : N → M` be a
+smooth map whose values all have stabilizer `K` and whose tangent images are the tangent vectors
+fixed by `K`, such as the inclusion of a piece of the orbit-type set `M_K`. Then the level
 `{y | μ (ι y) = c}` is an embedded submanifold of `N`, and `ι` maps its tangent space at `z` onto
 `ker dμ ∩ (T M)^K` at `ι z`. No regularity of the value `c` is assumed. -/
 theorem exists_isSmoothEmbedding_coe_setOf_apply_eq (hσ : σ.IsNondegenerate)
-    (hι : ContMDiff J I' ∞ ι) {K : Subgroup G} (hKc : IsCompact (K : Set G))
+    (hι : ContMDiff J I' ∞ ι) {K : Subgroup G} (hKc : N → IsCompact (K : Set G))
     (hK : ∀ y, stabilizer G (ι y) = K)
     (hrange : ∀ y, LinearMap.range (mfderiv J I' ι y).toLinearMap = fixedTangentSubspace I' K (ι y))
     (c : Dual ℝ (GroupLieAlgebra I G)) :
@@ -325,15 +323,16 @@ variable [I.Boundaryless] [I'.Boundaryless] [RiemannianBundle (fun x : M ↦ Tan
   [IsContMDiffRiemannianBundle I' ∞ E' (fun x : M ↦ TangentSpace I' x)] [ProperSMul G M]
 
 /-- **Orbit-type pieces of a moment level.** Let a Lie group act properly on `M`, with a
-nondegenerate two-form `σ` and an equivariant moment map `μ`, and let `K` be a compact subgroup
-acting by isometries and preserving `σ`. The points with stabilizer exactly `K` and fixed tangent
-space of dimension `d` form a symplectic submanifold `P` of `M`
+nondegenerate two-form `σ` and an equivariant moment map `μ`, and let `K` be a subgroup acting by
+isometries and preserving `σ` (it is compact as soon as some point has stabilizer `K`, the action
+being proper). The points with stabilizer exactly `K` and fixed tangent space of dimension `d`
+form a symplectic submanifold `P` of `M`
 (`exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`),
 and for every value `c`, regular or not, its points with `μ = c` form an embedded submanifold of
 `P` whose tangent space at `z` is `ker dμ_z ∩ (T_z M)^K`. -/
 theorem exists_isSmoothEmbedding_setOf_stabilizer_eq_apply_eq (hσ : σ.IsNondegenerate)
-    {K : Subgroup G} (hKc : IsCompact (K : Set G))
+    {K : Subgroup G}
     (hK : ∀ k ∈ K, ∀ (x : M) (u w : TangentSpace I' x),
       inner ℝ (mfderiv I' I' (k • ·) x u) (mfderiv I' I' (k • ·) x w) = inner ℝ u w)
     (hσK : ∀ k ∈ K, SmoothForm.mpullback (fun y : M ↦ k • y)
@@ -365,7 +364,9 @@ theorem exists_isSmoothEmbedding_setOf_stabilizer_eq_apply_eq (hσ : σ.IsNondeg
     hσ.exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq I K hK hσK hL
   let := C
   refine ⟨C, hCM, hemb, h.exists_isSmoothEmbedding_coe_setOf_apply_eq hσ
-    hemb.isSmoothEmbedding.contMDiff hKc (fun y ↦ y.property.1) hrange c⟩
+    hemb.isSmoothEmbedding.contMDiff
+    (fun y ↦ y.property.1 ▸ ProperSMul.isCompact_stabilizer (G := G) (y : M))
+    (fun y ↦ y.property.1) hrange c⟩
 
 end OrbitTypePiece
 
