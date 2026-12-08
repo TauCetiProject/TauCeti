@@ -128,13 +128,7 @@ theorem map_transverse_transverse_eq_neg :
   obtain ⟨-, c', -, -, hc'⟩ := exists_basis_cons_cons hV hF₂ hUF₂ hw₂ hv₂ (fun h ↦ hv₁ (hUF₁ h)) b
   have hswap : c' = c.reindex (Equiv.swap 0 1) := Basis.eq_of_apply_eq fun i ↦ by
     rw [Basis.reindex_apply, Equiv.symm_swap, hc, hc']
-    refine Fin.cases ?_ (fun j ↦ Fin.cases ?_ (fun l ↦ ?_) j) i
-    · simp
-    · simp
-    · have h₁ : l.succ.succ ≠ 1 := by
-        rw [← Fin.succ_zero_eq_one]
-        exact fun h ↦ Fin.succ_ne_zero l (Fin.succ_injective _ h)
-      simp [Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) h₁]
+    exact (congrFun (Matrix.cons_cons_comp_swap_zero_one v w (U.subtype ∘ b)) i).symm
   have hcc' : c'.orientation = -c.orientation := by
     rw [hswap, Basis.orientation_reindex, Orientation.reindex_perm,
       Equiv.Perm.sign_swap Fin.zero_ne_one]
