@@ -12,7 +12,6 @@ public import Mathlib.NumberTheory.Pell
 import Mathlib.Algebra.QuadraticAlgebra.Int
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
-import TauCeti.Data.Int.DivMod
 
 /-!
 # Norm-one units of quadratic orders
@@ -118,10 +117,7 @@ theorem norm_coe (z : toSubalgebra D hD) :
     QuadraticAlgebra.norm (z : QuadraticAlgebra ℚ (D : ℚ) 0) =
       (_root_.Algebra.norm ℤ z : ℚ) := by
   obtain ⟨w, rfl⟩ := (equivToSubalgebra D hD).surjective z
-  rw [coe_equivToSubalgebra_apply, lift_apply, norm_equivToSubalgebra]
-  simp [QuadraticAlgebra.norm_def,
-    Int.cast_div (α := ℚ) (Int.four_dvd_sub_sq_iff.mpr hD) (by norm_num)]
-  ring
+  rw [coe_equivToSubalgebra_apply, norm_lift, norm_equivToSubalgebra]
 
 /-- For negative discriminant every unit has norm one. -/
 theorem norm_unit_eq_one_of_neg (hneg : D < 0) (u : (toSubalgebra D hD)ˣ) :

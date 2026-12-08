@@ -103,7 +103,7 @@ theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
     omega
 
 /-- An integer `D` satisfies `4 ∣ D - D ^ 2` if and only if `D % 4 = 0 ∨ D % 4 = 1`. -/
-theorem four_dvd_sub_sq_iff {D : ℤ} : (4 : ℤ) ∣ D - D ^ 2 ↔ D % 4 = 0 ∨ D % 4 = 1 := by
+theorem four_dvd_sub_sq_iff (D : ℤ) : (4 : ℤ) ∣ D - D ^ 2 ↔ D % 4 = 0 ∨ D % 4 = 1 := by
   grind [Int.dvd_iff_emod_eq_zero, Int.sq_emod_four]
 
 /-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
