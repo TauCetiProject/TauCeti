@@ -178,9 +178,7 @@ theorem singularHomologyMap_toCubeBoundaryPairHom_eq {p q : RelGenLoop (Fin n) X
     (h : Homotopic p q) (k : ℕ) :
     TopPair.singularHomologyMap (toCubeBoundaryPairHom p) R k =
       TopPair.singularHomologyMap (toCubeBoundaryPairHom q) R k := by
-  obtain ⟨F⟩ := homotopic_iff.1 h
-  exact singularHomologyMap_cubeBoundaryPairHom_eq R
-    ⟨{ toHomotopy := F.toHomotopy, prop' := fun t ↦ mapsTo_prodBoundary (F.prop' t) }⟩ _ _ k
+  exact singularHomologyMap_cubeBoundaryPairHom_eq R h.homotopicWith _ _ k
 
 /-- Postcomposing a relative cube with a morphism of based pairs postcomposes its map of pairs. -/
 lemma toCubeBoundaryPairHom_map (f : X ⟶ Y) (p : RelGenLoop (Fin n) X) :
@@ -213,9 +211,7 @@ theorem hurewicz_eq_of_homotopicWith {b : X.pair.snd}
 /-- Homotopic relative cubes have the same relative Hurewicz class. -/
 theorem hurewicz_eq_of_homotopic {p q : RelGenLoop (Fin n) X} (h : Homotopic p q) :
     hurewicz R p = hurewicz R q := by
-  obtain ⟨F⟩ := homotopic_iff.1 h
-  exact hurewicz_eq_of_homotopicWith R (b := X.basepoint)
-    ⟨{ toHomotopy := F.toHomotopy, prop' := fun t ↦ mapsTo_prodBoundary (F.prop' t) }⟩
+  exact hurewicz_eq_of_homotopicWith R h.homotopicWith
 
 /-- **Naturality of the relative Hurewicz class**: for a morphism of based pairs `f`, the relative
 Hurewicz class of `f ∘ p` is the image of that of `p` under
@@ -495,9 +491,7 @@ theorem RelGenLoop.hurewicz_transport (γ : Path X.basepoint b)
     RelGenLoop.hurewicz R (RelGenLoop.transport γ p) = RelGenLoop.hurewicz R p :=
   ((RelGenLoop.collarHomotopyAlong γ p).hurewicz_eq R).symm
 
-/-- Relative Hurewicz is unchanged by transporting a class along a path in the subspace.
-The native collar construction RelGenLoop.collarHomotopyAlong connects a cube to its
-transported representative through maps of the pair. -/
+/-- Relative Hurewicz is unchanged by transporting a class along a path in the subspace. -/
 @[simp]
 theorem RelHomotopyGroup.hurewicz_transport (γ : Path X.basepoint b)
     (a : RelHomotopyGroup (Fin n) X) :
