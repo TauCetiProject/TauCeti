@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Cerf.Coordinates
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 -- Private: used only inside proofs.
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
@@ -179,25 +180,19 @@ theorem hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_maximalAtlas
       HasBirthDeathCriticalPointsOn (fun s y ↦ f s ((e.extend I).symm y)) {(t, e.extend I x)} := by
   rw [hasManifoldBirthDeathCriticalPointsOn_singleton_iff]
   -- The transition `φ` from the preferred chart at `x` to `e` does not involve the parameter.
-  set φ : E → E := e.extend I ∘ (extChartAt I x).symm with hφ
+  set φ : E → E := e.extend I ∘ (extChartAt I x).symm
   have hφx : φ (extChartAt I x x) = e.extend I x := by simp [φ]
-  have he1 : e ∈ IsManifold.maximalAtlas I 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by norm_num) he
-  have hφ3 : ContDiffAt ℝ 3 φ (extChartAt I x x) :=
-    contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.mp (e.contMDiffAt_extend he hx)
-  have hφinv : (fderiv ℝ φ (extChartAt I x x)).IsInvertible := by
-    rw [hφ, ← mvfderiv_eq_fderiv_comp_extChartAt_symm]
-    exact isInvertible_mvfderiv_extend he1 hx
+  have hφ3 : ContDiffAt ℝ 3 φ (extChartAt I x x) := contDiffAt_extend_comp_extChartAt_symm he hx
+  have hφinv : (fderiv ℝ φ (extChartAt I x x)).IsInvertible :=
+    isInvertible_fderiv_extend_comp_extChartAt_symm
+      (IsManifold.maximalAtlas_subset_of_le (by norm_num) he) hx
   -- Near `(t, φ⁻¹ x)`, the preferred coordinate expression of the family factors through `φ`.
-  have hmem : (extChartAt I x).symm ⁻¹' e.source ∈ 𝓝 (extChartAt I x x) :=
-    (continuousAt_extChartAt_symm (I := I) x).preimage_mem_nhds
-      (by simpa only [extChartAt_to_inv] using e.open_source.mem_nhds hx)
   have hfg : (uncurry fun s y ↦ f s ((extChartAt I x).symm y)) =ᶠ[𝓝 (t, extChartAt I x x)]
       uncurry fun s y ↦ f s ((e.extend I).symm (φ y)) := by
-    filter_upwards [continuousAt_snd.preimage_mem_nhds hmem] with ⟨s, y⟩ hy
-    have hy' : (extChartAt I x).symm y ∈ (e.extend I).source := by
-      rwa [e.extend_source]
-    simp only [uncurry_apply_pair, φ, comp_apply, (e.extend I).left_inv hy']
+    filter_upwards [continuousAt_snd.preimage_mem_nhds
+      (extend_symm_comp_extend_comp_extChartAt_symm_eventuallyEq hx)] with ⟨s, y⟩ hy
+    simp only [mem_preimage, mem_ofPred_eq, comp_apply] at hy
+    simp only [uncurry_apply_pair, φ, comp_apply, hy]
   have hg : ContDiffAt ℝ 3 (uncurry fun s y ↦ f s ((e.extend I).symm y)) (t, e.extend I x) :=
     hf.contDiffAt_comp_prodMap_extend_symm he hx
   rw [← hφx] at hg ⊢
