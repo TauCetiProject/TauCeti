@@ -56,6 +56,8 @@ of `G`.
   `Gⁿ = G` iff `n` is prime to the order of `G`.
 * `TauCeti.range_powMonoidHom_gcd`, and its additive counterpart: the `d`-th powers of a
   commutative group with `y ^ n = 1` for all `y` are the `gcd(n, d)`-th powers.
+* `TauCeti.range_powMonoidHom_sup_range_powMonoidHom`, and its additive counterpart: in a
+  commutative group, the products of an `m`-th and an `n`-th power are the `gcd(m, n)`-th powers.
 * `TauCeti.square_eq_range_powMonoidHom`: `G²` is the range of the squaring homomorphism.
 * `MonoidHom.square_le_comap`: `G² ≤ (H²).comap f` for a homomorphism `f : G →* H`.
 * `MonoidHom.bijective_comp_of_ker_le_range_powMonoidHom`: precomposition with a surjection whose
@@ -179,6 +181,30 @@ theorem range_powMonoidHom_gcd {G : Type*} [CommGroup G] {n : ℕ} (hn : ∀ y :
     refine ⟨y ^ (d / n.gcd d), ?_⟩
     rw [powMonoidHom_apply, powMonoidHom_apply, ← pow_mul,
       Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
+
+/-- **The products of an `m`-th and an `n`-th power are exactly the `gcd(m, n)`-th powers** in a
+commutative group: by Bézout's identity, `y ^ gcd(m, n) = (y ^ a) ^ m * (y ^ b) ^ n` for integers
+`a`, `b` with `gcd(m, n) = m * a + n * b`. -/
+@[to_additive /-- **The sums of an `m`-th and an `n`-th multiple are exactly the `gcd(m, n)`-th
+multiples** in an additive commutative group, by Bézout's identity. -/]
+theorem range_powMonoidHom_sup_range_powMonoidHom {G : Type*} [CommGroup G] (m n : ℕ) :
+    (powMonoidHom m : G →* G).range ⊔ (powMonoidHom n : G →* G).range =
+      (powMonoidHom (m.gcd n) : G →* G).range := by
+  refine le_antisymm (sup_le ?_ ?_) ?_
+  · rintro _ ⟨y, rfl⟩
+    exact ⟨y ^ (m / m.gcd n), by
+      rw [powMonoidHom_apply, powMonoidHom_apply, ← pow_mul,
+        Nat.div_mul_cancel (Nat.gcd_dvd_left m n)]⟩
+  · rintro _ ⟨y, rfl⟩
+    exact ⟨y ^ (n / m.gcd n), by
+      rw [powMonoidHom_apply, powMonoidHom_apply, ← pow_mul,
+        Nat.div_mul_cancel (Nat.gcd_dvd_right m n)]⟩
+  · rintro _ ⟨y, rfl⟩
+    have hy : y ^ m.gcd n = (y ^ m.gcdA n) ^ m * (y ^ m.gcdB n) ^ n := by
+      rw [← zpow_natCast y, Nat.gcd_eq_gcd_ab, zpow_add, ← zpow_natCast, ← zpow_natCast,
+        ← zpow_mul, ← zpow_mul, mul_comm (m : ℤ), mul_comm (n : ℤ)]
+    rw [powMonoidHom_apply, hy]
+    exact Subgroup.mul_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
 
 /-- In a commutative group, Mathlib's subgroup of squares agrees with the range of the
 squaring homomorphism. -/
