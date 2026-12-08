@@ -15,7 +15,7 @@ import TauCeti.Combinatorics.SimpleGraph.Metric
 A self-avoiding walk is a walk that visits no vertex twice, Mathlib's `SimpleGraph.Walk.IsPath`.
 Every point of `ℤ^d` has `2d` neighbours, so at most `2d (2d - 1) ^ (n - 1)` self-avoiding walks
 of length `n ≥ 1` start at a point `x` of `ℤ^d`. This count is
-`TauCeti.latticeGraph_encard_setOf_isPath_length_le`. The subtraction `2d - 1` in it is the
+`TauCeti.latticeGraph_encard_setOfPred_isPath_length_le`. The subtraction `2d - 1` in it is the
 truncated subtraction of `ℕ`, which matters only for `d = 0`.
 
 If the open cluster of the origin is infinite, then some self-avoiding walk of length `n + 1` from
@@ -50,7 +50,7 @@ variable {d : ℕ}
 
 /-- If the open cluster of the origin is infinite, then some self-avoiding walk of length `n` from
 the origin in `ℤ^d` has all its edges open. -/
-private theorem setOf_infinite_inter_subset (n : ℕ) :
+private theorem setOfPred_infinite_inter_subset (n : ℕ) :
     {G : SimpleGraph (Fin d → ℤ) | (G.connectedComponentMk 0).supp.Infinite} ∩
         {G | G ≤ latticeGraph d} ⊆
       ⋃ q ∈ {q : Σ y, (latticeGraph d).Walk 0 y | q.2.IsPath ∧ q.2.length = n},
@@ -68,7 +68,7 @@ truncated subtraction of `ℕ` in `2d - 1`. -/
 theorem percolationProb_le_mul_pow (d n : ℕ) (p : I) :
     percolationProb d p ≤ (2 * d * (2 * d - 1) ^ n : ℕ) * (p : ℝ) ^ (n + 1) := by
   have hA : _ ≤ ((2 * d * (2 * d - 1) ^ n : ℕ) : ℕ∞) :=
-    latticeGraph_encard_setOf_isPath_length_le (d := d) (n := n + 1) 0 n.succ_ne_zero
+    latticeGraph_encard_setOfPred_isPath_length_le (d := d) (n := n + 1) 0 n.succ_ne_zero
   have hfin := Set.finite_of_encard_le_coe hA
   have hnull : bondPercolation d p {G | G ≤ latticeGraph d}ᶜ = 0 := by
     simpa [Set.compl_ofPred] using ae_iff.1 (bondPercolation_ae_le (d := d) p)
@@ -78,7 +78,7 @@ theorem percolationProb_le_mul_pow (d n : ℕ) (p : I) :
         rw [percolationProb_def, measureReal_def, measureReal_def, measure_inter_conull hnull]
     _ ≤ (bondPercolation d p).real (⋃ q ∈ hfin.toFinset,
           {G : SimpleGraph (Fin d → ℤ) | (q.2.edges.toFinset : Set _) ⊆ G.edgeSet}) :=
-        measureReal_mono ((setOf_infinite_inter_subset (n + 1)).trans <| by simp)
+        measureReal_mono ((setOfPred_infinite_inter_subset (n + 1)).trans <| by simp)
           (measure_ne_top _ _)
     _ ≤ ∑ q ∈ hfin.toFinset, (bondPercolation d p).real
           {G : SimpleGraph (Fin d → ℤ) | (q.2.edges.toFinset : Set _) ⊆ G.edgeSet} :=

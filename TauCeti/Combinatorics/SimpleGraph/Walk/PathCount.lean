@@ -22,9 +22,9 @@ an element of `Σ y, G.Walk x y`.
 
 ## Main results
 
-* `SimpleGraph.encard_setOf_isPath_length_getVert_one_le`: at most `(k - 1) ^ (n - 1)` paths of
+* `SimpleGraph.encard_setOfPred_isPath_length_getVert_one_le`: at most `(k - 1) ^ (n - 1)` paths of
   length `n` start at `x` and have second vertex `y`.
-* `SimpleGraph.encard_setOf_isPath_length_le`: for `n ≠ 0`, at most `k (k - 1) ^ (n - 1)` paths
+* `SimpleGraph.encard_setOfPred_isPath_length_le`: for `n ≠ 0`, at most `k (k - 1) ^ (n - 1)` paths
   of length `n` start at `x`.
 
 ## References
@@ -44,7 +44,7 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- A path of length `n + 1` from `x` with second vertex `y` is the step from `x` to `y` followed
 by a path of length `n` from `y` that avoids `x`, so there are at most as many of the first kind as
 of the second. -/
-private theorem encard_setOf_isPath_getVert_one_le_encard (x y : V) (n : ℕ) :
+private theorem encard_setOfPred_isPath_getVert_one_le_encard (x y : V) (n : ℕ) :
     {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = y}.encard ≤
       {q : Σ z, G.Walk y z | q.2.IsPath ∧ q.2.length = n ∧ x ∉ q.2.support}.encard := by
   by_cases h : G.Adj x y
@@ -61,7 +61,7 @@ private theorem encard_setOf_isPath_getVert_one_le_encard (x y : V) (n : ℕ) :
 
 /-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ n` paths of length
 `n + 1` start at `x` and have second vertex `y`. -/
-private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite] {k : ℕ}
+private theorem encard_setOfPred_isPath_length_succ_getVert_one_le [G.LocallyFinite] {k : ℕ}
     (hdeg : ∀ v, (G.neighborSet v).encard ≤ k) (n : ℕ) (x y : V) :
     {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = y}.encard ≤
       ((k - 1) ^ n : ℕ) := by
@@ -69,7 +69,7 @@ private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite]
   induction n generalizing x y with
   | zero =>
     calc _ ≤ ({⟨y, .nil⟩} : Set (Σ z, G.Walk y z)).encard :=
-          (encard_setOf_isPath_getVert_one_le_encard x y 0).trans <|
+          (encard_setOfPred_isPath_getVert_one_le_encard x y 0).trans <|
             Set.encard_le_encard fun q hq =>
               (Walk.setOfPred_sigma_length_eq_zero y).subset hq.2.1
       _ = ((k - 1) ^ 0 : ℕ) := by simp
@@ -85,12 +85,12 @@ private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite]
       rintro ⟨w, q⟩ ⟨hq, hlen, hx⟩
       obtain ⟨z, hz, hq'⟩ := Set.mem_iUnion₂.1 <|
         (Walk.setOfPred_sigma_length_eq_add_one y (fun q => q.2.IsPath) n).subset ⟨hq, hlen⟩
-      refine Set.mem_biUnion (mem_erase.2 ⟨?_, hz⟩) hq'
+      refine Set.mem_biUnion (mem_erase.2 ⟨?_, (G.mem_neighborFinset y z).2 hz⟩) hq'
       rintro rfl
       exact hx (hq'.2.2 ▸ q.getVert_mem_support 1)
     calc _ ≤ ∑ z ∈ (G.neighborFinset y).erase x,
           {q : Σ w, G.Walk y w | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = z}.encard :=
-          (encard_setOf_isPath_getVert_one_le_encard x y (n + 1)).trans <|
+          (encard_setOfPred_isPath_getVert_one_le_encard x y (n + 1)).trans <|
             (Set.encard_le_encard hsub).trans (set_encard_biUnion_le _ _)
       _ ≤ #((G.neighborFinset y).erase x) • (((k - 1) ^ n : ℕ) : ℕ∞) :=
           sum_le_card_nsmul _ _ _ fun z _ => ih y z
@@ -104,7 +104,7 @@ private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite]
 /-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ (n - 1)` paths of length
 `n` start at `x` and have second vertex `y`. For `n = 0` the only such path is the empty walk,
 whose vertex number `1` is `x`. -/
-theorem encard_setOf_isPath_length_getVert_one_le {k : ℕ}
+theorem encard_setOfPred_isPath_length_getVert_one_le {k : ℕ}
     (hdeg : ∀ v, (G.neighborSet v).encard ≤ k) (x y : V) (n : ℕ) :
     {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n ∧ q.2.getVert 1 = y}.encard ≤
       ((k - 1) ^ (n - 1) : ℕ) := by
@@ -115,21 +115,23 @@ theorem encard_setOf_isPath_length_getVert_one_le {k : ℕ}
     exact (Set.encard_le_encard hsub).trans (by simp)
   | succ n =>
     let : G.LocallyFinite := fun v => (Set.finite_of_encard_le_coe (hdeg v)).fintype
-    exact encard_setOf_isPath_length_succ_getVert_one_le hdeg n x y
+    exact encard_setOfPred_isPath_length_succ_getVert_one_le hdeg n x y
 
 /-- If all vertices have at most `k` neighbours, then for `n ≠ 0` at most `k (k - 1) ^ (n - 1)`
 paths of length `n` start at `x`. -/
-theorem encard_setOf_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSet v).encard ≤ k)
+theorem encard_setOfPred_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSet v).encard ≤ k)
     (x : V) {n : ℕ} (hn : n ≠ 0) :
     {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n}.encard ≤ (k * (k - 1) ^ (n - 1) : ℕ) := by
   let : G.LocallyFinite := fun v => (Set.finite_of_encard_le_coe (hdeg v)).fintype
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   calc _ ≤ ∑ y ∈ G.neighborFinset x,
         {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = y}.encard :=
-        (Set.encard_le_encard (Walk.setOfPred_sigma_length_eq_add_one x _ n).subset).trans
+        (Set.encard_le_encard <| (Walk.setOfPred_sigma_length_eq_add_one x _ n).subset.trans <|
+          Set.iUnion₂_mono' fun y hy => ⟨y, (G.mem_neighborFinset x y).2 hy, le_rfl⟩).trans
           (set_encard_biUnion_le _ _)
     _ ≤ #(G.neighborFinset x) • (((k - 1) ^ n : ℕ) : ℕ∞) :=
-        sum_le_card_nsmul _ _ _ fun y _ => encard_setOf_isPath_length_succ_getVert_one_le hdeg n x y
+        sum_le_card_nsmul _ _ _ fun y _ =>
+          encard_setOfPred_isPath_length_succ_getVert_one_le hdeg n x y
     _ ≤ (k * (k - 1) ^ (n + 1 - 1) : ℕ) := by
         rw [nsmul_eq_mul, ← Nat.cast_mul, Nat.cast_le, card_neighborFinset_eq_degree,
           Nat.add_sub_cancel]

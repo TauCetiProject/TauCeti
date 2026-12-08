@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Traversal
 
 /-!
@@ -23,9 +22,8 @@ end point of `SimpleGraph.Walk.setOfPred_length_eq_zero` and
   empty walk at `x`.
 * `SimpleGraph.Walk.setOfPred_sigma_getVert_one_eq_empty_of_not_adj`: no walk of length `n + 1`
   from `x` has a second vertex `y` that is not a neighbour of `x`.
-* `SimpleGraph.Walk.setOfPred_sigma_length_eq_add_one`: in a locally finite graph, the walks of
-  length `n + 1` from `y` are the union, over the neighbours `z` of `y`, of the walks with second
-  vertex `z`.
+* `SimpleGraph.Walk.setOfPred_sigma_length_eq_add_one`: the walks of length `n + 1` from `y` are
+  the union, over the neighbours `z` of `y`, of the walks with second vertex `z`.
 -/
 
 public section
@@ -52,14 +50,14 @@ theorem setOfPred_sigma_getVert_one_eq_empty_of_not_adj {x y : V} (h : ¬G.Adj x
   rintro ⟨z, p⟩ ⟨-, hlen, hy⟩
   exact h (by simpa [hy] using p.adj_getVert_succ (i := 0) (lt_of_lt_of_eq n.succ_pos hlen.symm))
 
-/-- In a locally finite graph, the walks of length `n + 1` from `y` that satisfy `P` are the union,
-over the neighbours `z` of `y`, of those walks with second vertex `z`. -/
-theorem setOfPred_sigma_length_eq_add_one [G.LocallyFinite] (y : V)
-    (P : (Σ z, G.Walk y z) → Prop) (n : ℕ) : {q : Σ z, G.Walk y z | P q ∧ q.2.length = n + 1} =
-      ⋃ z ∈ G.neighborFinset y, {q | P q ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = z} := by
+/-- The walks of length `n + 1` from `y` that satisfy `P` are the union, over the neighbours `z`
+of `y`, of those walks with second vertex `z`. -/
+theorem setOfPred_sigma_length_eq_add_one (y : V) (P : (Σ z, G.Walk y z) → Prop) (n : ℕ) :
+    {q : Σ z, G.Walk y z | P q ∧ q.2.length = n + 1} =
+      ⋃ (z) (_ : G.Adj y z), {q | P q ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = z} := by
   refine Set.Subset.antisymm ?_ (Set.iUnion₂_subset fun _ _ _ hq => ⟨hq.1, hq.2.1⟩)
   rintro ⟨w, q⟩ ⟨hP, hlen⟩
-  refine Set.mem_biUnion (x := q.getVert 1) ?_ ⟨hP, hlen, rfl⟩
+  refine Set.mem_iUnion₂.2 ⟨q.getVert 1, ?_, hP, hlen, rfl⟩
   simpa using q.adj_getVert_succ (i := 0) (lt_of_lt_of_eq n.succ_pos hlen.symm)
 
 end SimpleGraph.Walk

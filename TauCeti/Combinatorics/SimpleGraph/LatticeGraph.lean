@@ -39,9 +39,9 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
 * `TauCeti.latticeGraph_zero` — `ℤ^0` is a single point and its lattice has no edge;
-* `TauCeti.latticeGraph_encard_setOf_isPath_length_le` — for `n ≠ 0` at most
+* `TauCeti.latticeGraph_encard_setOfPred_isPath_length_le` — for `n ≠ 0` at most
   `2d (2d - 1) ^ (n - 1)` paths of length `n` start at `x`;
-* `TauCeti.latticeGraph_encard_setOf_isPath_length_getVert_one_le` — at most
+* `TauCeti.latticeGraph_encard_setOfPred_isPath_length_getVert_one_le` — at most
   `(2d - 1) ^ (n - 1)` of the paths of length `n` from `x` have second vertex `y`;
 * `TauCeti.finite_ball_of_le_latticeGraph` — in a subgraph of `ℤ^d`, every ball of finite radius
   is finite.
@@ -138,17 +138,17 @@ theorem connected_latticeGraph : (latticeGraph d).Connected := by
 
 /-- For `n ≠ 0`, at most `2d (2d - 1) ^ (n - 1)` self-avoiding walks of length `n` in `ℤ^d`
 start at `x`. In particular there are finitely many. -/
-theorem latticeGraph_encard_setOf_isPath_length_le (x : Fin d → ℤ) {n : ℕ} (hn : n ≠ 0) :
+theorem latticeGraph_encard_setOfPred_isPath_length_le (x : Fin d → ℤ) {n : ℕ} (hn : n ≠ 0) :
     {q : Σ y, (latticeGraph d).Walk x y | q.2.IsPath ∧ q.2.length = n}.encard ≤
       (2 * d * (2 * d - 1) ^ (n - 1) : ℕ) :=
-  encard_setOf_isPath_length_le (fun _ => by simp) x hn
+  encard_setOfPred_isPath_length_le (fun _ => by simp) x hn
 
 /-- At most `(2d - 1) ^ (n - 1)` self-avoiding walks of length `n` in `ℤ^d` start at `x` and have
 second vertex `y`. -/
-theorem latticeGraph_encard_setOf_isPath_length_getVert_one_le (x y : Fin d → ℤ) (n : ℕ) :
+theorem latticeGraph_encard_setOfPred_isPath_length_getVert_one_le (x y : Fin d → ℤ) (n : ℕ) :
     {q : Σ z, (latticeGraph d).Walk x z | q.2.IsPath ∧ q.2.length = n ∧ q.2.getVert 1 = y}.encard ≤
       ((2 * d - 1) ^ (n - 1) : ℕ) :=
-  encard_setOf_isPath_length_getVert_one_le (fun _ => by simp) x y n
+  encard_setOfPred_isPath_length_getVert_one_le (fun _ => by simp) x y n
 
 /-- In a subgraph of `ℤ^d`, every ball of finite radius is finite. -/
 theorem finite_ball_of_le_latticeGraph {G : SimpleGraph (Fin d → ℤ)}
