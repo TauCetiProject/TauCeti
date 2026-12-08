@@ -21,7 +21,8 @@ where `y ω_{-i}` is the configuration `Function.update ω i y`, and the *single
 (`TauCeti.Potential.singleSiteLaw`) is the measure with this density with respect to `ρ`. It is
 the law of the spin at `i` under the Gibbs distribution in `{i}`
 (`TauCeti.Potential.map_eval_gibbsDistributionWith_singleton`), and a probability measure for an
-admissible potential (`TauCeti.Potential.map_gibbsKernelWith_singleton`).
+admissible potential on countably many sites and a σ-finite nonzero a priori measure
+(`TauCeti.Potential.map_gibbsKernelWith_singleton`).
 
 For a nearest-neighbour potential (`TauCeti.Potential.IsNearestNeighbour`, defined in
 `TauCeti.Probability.Gibbs.Potential.NearestNeighbour`), the single-site density at `i` depends
