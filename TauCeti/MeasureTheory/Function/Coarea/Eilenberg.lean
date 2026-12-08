@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.PowerBound
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -40,7 +41,8 @@ The constant is not sharp: it comes from enclosing a set of diameter `d` in a ba
 
 The only property of `μ` the argument uses is a power bound on closed balls,
 `μ (closedBall y r) ≤ C * r ^ α` for every center `y` and radius `r`, which an additive Haar
-measure satisfies with `α = m` and `C = μ (ball 0 1)`. So the inequality is proved first for any
+measure satisfies with `α = m` and `C = μ (ball 0 1)`
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`). So the inequality is proved first for any
 measure with such a bound on a metric space `Y`, a Frostman measure for instance, in the form
 `∫* μH[t] (A ∩ f ⁻¹' {y}) dμ(y) ≤ C * K ^ α * μH[α + t] A`, and the Haar statements are derived
 from it. Applied with `t` slightly above `dimH A - α`, it gives **Marstrand's slicing theorem**:
@@ -66,9 +68,6 @@ and is positive on the image of `A`, so `∞` times it is a majorant with integr
 
 ## Main declarations
 
-* `MeasureTheory.measure_closure_le_mul_ediam_rpow`: a measure with the power bound
-  `μ (closedBall y r) ≤ C * r ^ α` gives the closure of every set of diameter `d` measure at
-  most `C * d ^ α`.
 * `LipschitzOnWith.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le`
   and `LipschitzOnWith.lintegral_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le`:
   Eilenberg's inequality for a target measure with a power bound on closed balls.
@@ -118,50 +117,6 @@ open scoped ENNReal NNReal
 section PowerBound
 
 variable {Y : Type*} [PseudoMetricSpace Y] [MeasurableSpace Y] {μ : Measure Y} {C α : ℝ≥0}
-
-/-- If `μ (closedBall y r) ≤ C * r ^ α` for every center `y` and radius `r`, then
-`μ (closure s) ≤ C * ediam s ^ α` for every set `s`, bounded or not. -/
-theorem MeasureTheory.measure_closure_le_mul_ediam_rpow
-    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ)) (s : Set Y) :
-    μ (closure s) ≤ C * ediam s ^ (α : ℝ) := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
-  · simp
-  rcases eq_or_ne (ediam s) ∞ with hs | hs
-  · -- The whole space is the increasing union of the closed balls of radius `n` about `y`.
-    have huniv : μ univ ≤ ⨆ n : ℕ, (C : ℝ≥0∞) * ENNReal.ofReal n ^ (α : ℝ) := by
-      rw [← iUnion_closedBall_nat y, Monotone.measure_iUnion fun m n hmn ↦
-        closedBall_subset_closedBall (by exact_mod_cast hmn)]
-      exact iSup_mono fun n ↦ hμ y n
-    rw [hs]
-    rcases eq_or_ne α 0 with rfl | hα
-    · simpa using (measure_mono (subset_univ _)).trans huniv
-    rcases eq_or_ne C 0 with rfl | hC
-    · simpa using (measure_mono (subset_univ _)).trans huniv
-    rw [ENNReal.top_rpow_of_pos (by positivity), ENNReal.mul_top (by simpa using hC)]
-    exact le_top
-  calc μ (closure s) ≤ μ (closedBall y (ediam s).toReal) :=
-        measure_mono <| closure_minimal (fun z hz ↦ by
-          rw [mem_closedBall, dist_edist]
-          exact ENNReal.toReal_mono hs (edist_le_ediam_of_mem hz hy)) isClosed_closedBall
-    _ ≤ C * ENNReal.ofReal (ediam s).toReal ^ (α : ℝ) := hμ _ _
-    _ = C * ediam s ^ (α : ℝ) := by rw [ENNReal.ofReal_toReal hs]
-
-/-- If `μ (closedBall y r) ≤ C * r ^ α` for every center `y` and radius `r`, then the closure of
-the image of a set `A` under a `K`-Lipschitz map into `Y` has measure at most
-`C * K ^ α * ediam A ^ α`. -/
-theorem LipschitzOnWith.measure_closure_image_le_mul_ediam_rpow {X : Type*}
-    [PseudoEMetricSpace X] {K : ℝ≥0} {f : X → Y} {A : Set X}
-    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
-    (hf : LipschitzOnWith K f A) :
-    μ (closure (f '' A)) ≤ C * K ^ (α : ℝ) * ediam A ^ (α : ℝ) := by
-  have hdiam : ediam (f '' A) ≤ K * ediam A :=
-    ediam_image_le_iff.2 fun x hx x' hx' ↦
-      (hf hx hx').trans (by gcongr; exact edist_le_ediam_of_mem hx hx')
-  calc μ (closure (f '' A)) ≤ C * ediam (f '' A) ^ (α : ℝ) :=
-        measure_closure_le_mul_ediam_rpow hμ _
-    _ ≤ C * (K * ediam A) ^ (α : ℝ) := by gcongr
-    _ = C * K ^ (α : ℝ) * ediam A ^ (α : ℝ) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ α.coe_nonneg, mul_assoc]
 
 variable {X : Type*} [EMetricSpace X] {K : ℝ≥0} {f : X → Y} {A : Set X} {t : ℝ}
 
@@ -401,16 +356,6 @@ variable {X Y : Type*} [EMetricSpace X]
 
 namespace LipschitzOnWith
 
-/-- An additive Haar measure on an `m`-dimensional real normed space has a power bound on closed
-balls: `μ (closedBall y r) ≤ μ (ball 0 1) * r ^ m`. -/
-private lemma addHaar_closedBall_le (y : Y) (r : ℝ) :
-    μ (closedBall y r) ≤
-      (μ (ball 0 1)).toNNReal * ENNReal.ofReal r ^ ((finrank ℝ Y : ℝ≥0) : ℝ) := by
-  rcases lt_or_ge r 0 with hr | hr
-  · simp [closedBall_eq_empty.2 hr]
-  rw [addHaar_closedBall μ y hr, ENNReal.coe_toNNReal measure_ball_lt_top.ne,
-    NNReal.coe_natCast, ENNReal.rpow_natCast, ENNReal.ofReal_pow hr, mul_comm]
-
 variable [MeasurableSpace X] [BorelSpace X]
 
 /-- **Eilenberg's inequality**, in its strong form. If `f` is `K`-Lipschitz on a set `A` with
@@ -423,7 +368,7 @@ theorem exists_measurable_hausdorffMeasure_inter_preimage_le (hf : LipschitzOnWi
       ∫⁻ y, G y ∂μ ≤ μ (ball 0 1) * K ^ finrank ℝ Y * μH[finrank ℝ Y + t] A := by
   simpa [ENNReal.coe_toNNReal measure_ball_lt_top.ne] using
     hf.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le (t := t)
-      (addHaar_closedBall_le μ)
+      (addHaar_closedBall_le_mul_rpow μ)
 
 /-- **Eilenberg's inequality**, integral form: for `f` `K`-Lipschitz on `A` with values in an
 `m`-dimensional real normed space with additive Haar measure `μ`, and `t` real,
@@ -452,7 +397,7 @@ theorem ae_hausdorffMeasure_inter_preimage_eq_zero (hf : LipschitzOnWith K f A)
   · rw [Module.finrank_of_not_finite hY, Nat.cast_zero, zero_add] at hA
     exact Filter.Eventually.of_forall fun y ↦ measure_mono_null inter_subset_left hA
   exact hf.ae_hausdorffMeasure_inter_preimage_eq_zero_of_measure_closedBall_le
-    (addHaar_closedBall_le μ) (by simpa using hA)
+    (addHaar_closedBall_le_mul_rpow μ) (by simpa using hA)
 
 omit [FiniteDimensional ℝ Y] in
 /-- If `f` is Lipschitz on `A` with values in a real normed space `Y` and
@@ -465,7 +410,7 @@ theorem ae_hausdorffMeasure_inter_preimage_lt_top (hf : LipschitzOnWith K f A)
   · rw [Module.finrank_of_not_finite hY, Nat.cast_zero, zero_add] at hA
     exact Filter.Eventually.of_forall fun y ↦ (measure_mono inter_subset_left).trans_lt hA.lt_top
   exact hf.ae_hausdorffMeasure_inter_preimage_lt_top_of_measure_closedBall_le
-    (addHaar_closedBall_le μ) (by simpa using hA)
+    (addHaar_closedBall_le_mul_rpow μ) (by simpa using hA)
 
 omit [FiniteDimensional ℝ Y] in
 /-- If `f` is Lipschitz on `A` with values in a real normed space `Y` and
