@@ -20,7 +20,7 @@ dominated convergence gives
 
 `∫ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖ du → 0`
 
-as soon as `χ(u / √n)ⁿ → g(u)` pointwise. The frequencies outside the window are handled
+as soon as `χ(u / √n)ⁿ → g(u)` almost everywhere. The frequencies outside the window are handled
 separately, by bounds specific to the lattice or density case. When `χ` is moreover bounded by
 some `η < 1` on `δ ≤ |v| ≤ T`, as for a lattice law of maximal span one with `T = π`, the same
 holds on the wider window `|u| ≤ T √n`, since the extra piece contributes at most
@@ -95,10 +95,12 @@ theorem integrable_norm_indicator_Icc_pow_sub (hχ : Measurable χ) (hg : Integr
       exact norm_indicator_Icc_pow_sub_le hsmall n u)
 
 /-- **Dominated convergence on the central window.** Let `χ` be measurable with
-`χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, and `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,
-where `δ, c > 0`. Then `∫ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
+`χ(u / √n)ⁿ → g(u)` almost everywhere, for an integrable `g`, and
+`‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `δ, c > 0`. Then
+`∫ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
 theorem tendsto_integral_norm_indicator_Icc_pow_sub (hχ : Measurable χ)
-    (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
+    (hg : Integrable g)
+    (hlim : ∀ᵐ u ∂volume, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
     (hδ : 0 < δ) (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) :
     Tendsto (fun n : ℕ ↦ ∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
       (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) := by
@@ -110,12 +112,13 @@ theorem tendsto_integral_norm_indicator_Icc_pow_sub (hχ : Measurable χ)
     (fun u ↦ Real.exp (-c * u ^ 2) + ‖g u‖)
     (.of_forall fun n ↦ (integrable_norm_indicator_Icc_pow_sub hχ hg hc hsmall n).1)
     (.of_forall fun n ↦ .of_forall fun u ↦ ?_)
-    ((integrable_exp_neg_mul_sq hc).add hg.norm) (.of_forall fun u ↦ ?_)
+    ((integrable_exp_neg_mul_sq hc).add hg.norm) ?_
   · simpa using key
   · rw [norm_norm]
     exact norm_indicator_Icc_pow_sub_le hsmall n u
   · -- Eventually `u` lies in the window, where the integrand tends to `‖g u - g u‖ = 0`.
-    have h := ((hlim u).sub_const (g u)).norm
+    filter_upwards [hlim] with u hu
+    have h := (hu.sub_const (g u)).norm
     rw [sub_self, norm_zero] at h
     refine h.congr' ((hlarge.eventually_ge_atTop |u|).mono fun n hn ↦ ?_)
     simp only [Set.indicator_of_mem (show u ∈ Set.Icc _ _ from abs_le.1 hn)]
@@ -150,11 +153,13 @@ private theorem norm_indicator_Ioc_pow_sub_le (hδT : δ < T)
       add_zero]
 
 /-- **Dominated convergence on a lattice window.** Let `χ` be measurable with
-`χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,
-and `‖χ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`, where `0 < δ < T` and `c > 0`. Then
+`χ(u / √n)ⁿ → g(u)` almost everywhere, for an integrable `g`, with
+`‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, and `‖χ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`,
+where `0 < δ < T` and `c > 0`. Then
 `∫ ‖1_{|u| ≤ T√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
 theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Measurable χ)
-    (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
+    (hg : Integrable g)
+    (hlim : ∀ᵐ u ∂volume, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
     (hδ : 0 < δ) (hδT : δ < T) (hc : 0 < c)
     (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη : η < 1)
     (hfar : ∀ v, δ ≤ |v| → |v| ≤ T → ‖χ v‖ ≤ η) :

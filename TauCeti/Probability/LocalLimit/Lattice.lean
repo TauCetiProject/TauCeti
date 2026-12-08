@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
 import TauCeti.Analysis.Bochner.CharFun.Inversion
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.InfiniteVariance
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
@@ -19,7 +20,7 @@ import TauCeti.Probability.LocalLimit.CharFun
 import TauCeti.Probability.Moments.Variance
 
 /-!
-# Gnedenko's local limit theorem for integer laws with a finite variance
+# Gnedenko's local limit theorem for integer laws
 
 Let `X 0, X 1, …` be independent identically distributed integer random variables whose common
 law has maximal span one, with mean `m` and finite variance `σ²` (positive, since such a law is
@@ -31,8 +32,13 @@ density: uniformly in the integer `k`,
 
 The central limit theorem only compares the distribution functions of `(Sₙ - n m) / √n` with the
 normal one; the local theorem compares individual probabilities, at the scale `1 / √n` of the
-spacing of the lattice `(ℤ - n m) / √n`. The span hypothesis cannot be dropped: a law carried by
-a coset `b + hℤ` with `h ≥ 2` puts no mass on most integers.
+spacing of the lattice `(ℤ - n m) / √n`. With infinite second moment the rescaled probabilities
+`√n · P(Sₙ = k)` instead tend to zero uniformly in `k`. This is also the statement of the
+normal approximation under the convention that the variance and the normal density are zero
+in this case.
+
+The span hypothesis matters in the finite-variance case: for a law carried by a proper coset
+`b + hℤ`, the normalized sums miss lattice points where the normal density stays positive.
 
 ## Proof
 
@@ -53,8 +59,15 @@ to `0`:
 * on `δ √n < |u| ≤ π √n` the span hypothesis bounds `|χ|` by some `η < 1`, so this piece is at
   most `2π √n ηⁿ` plus a Gaussian tail.
 
+For an infinite second moment, the same inversion bound uses the uncentered characteristic
+function `φ` and a zero limit in place of the normal characteristic function. Near zero,
+`(1 - ‖φ(t)‖²) / t²` tends to infinity, giving both Gaussian domination and
+`φ(u / √n)ⁿ → 0` for `u ≠ 0`. The bound away from zero again follows from maximal span one.
+
 ## Main results
 
+* `TauCeti.Probability.localLimit_lattice`: Gnedenko's lattice local limit theorem, with no
+  moment hypothesis.
 * `TauCeti.Probability.localLimit_lattice_of_memLp`: Gnedenko's local limit theorem for
   independent identically distributed integer summands of maximal span one with a finite second
   moment.
@@ -190,9 +203,100 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
     refine (hfar v h₁ h₂).trans_eq' ?_
     rw [hφ, norm_mul, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
   have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hχ.measurable
-    (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity) hsmall hη hfar'
+    (integrable_charFun_gaussianReal 0 hv) (.of_forall hlim) hδ hδπ (by positivity) hsmall hη hfar'
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
     eventually_ne_atTop 0] with n hn hn₀ k
   exact (abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le hindep hident hχ hφ hv hn₀ k).trans hn
+
+/-- The scaled lattice atom is bounded by the integral of the norm of the scaled
+characteristic-function power over its Fourier inversion window. -/
+private theorem sqrt_mul_measureReal_sum_le_integral_norm
+    {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (n : ℕ) (k : ℤ) :
+    √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤
+      (2 * π)⁻¹ * ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦
+        charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) (u / √n) ^ n) u‖ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  let φ := charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ))
+  let := hindep.isProbabilityMeasure
+  have h := sqrt_mul_measureReal_sum_eq_integral hindep hident (m := 0) (χ := φ)
+    (by intro t; simp [φ]) hn k
+  have hends : -(π * √(n : ℝ)) ≤ π * √(n : ℝ) := neg_le_self (by positivity)
+  simp only [mul_zero, sub_zero] at h
+  have hmass : 0 ≤ √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} := by positivity
+  rw [← Real.norm_of_nonneg hmass, ← Complex.norm_real, h, norm_mul]
+  have h2π : ‖(2 * π : ℂ)⁻¹‖ = (2 * π)⁻¹ := by
+    rw [norm_inv, norm_mul, Complex.norm_two, Complex.norm_of_nonneg pi_pos.le]
+  rw [h2π]
+  gcongr
+  refine (intervalIntegral.norm_integral_le_integral_norm hends).trans_eq ?_
+  rw [intervalIntegral.integral_of_le hends, ← integral_indicator measurableSet_Ioc]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  simp only [φ, norm_mul, Complex.norm_exp, Complex.neg_re, Complex.mul_I_re,
+    ← Complex.ofReal_mul, Complex.ofReal_im, neg_zero, Real.exp_zero,
+    one_mul, norm_indicator_eq_indicator_norm]
+
+/-- If the common law has maximal span one and infinite second moment, the rescaled masses of
+the partial sums tend to zero uniformly over the integers. -/
+private theorem localLimit_lattice_zero_of_not_memLp {X : ℕ → Ω → ℤ}
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hspan : (P.map (X 0)).HasMaximalSpanOne) (hX : ¬ MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
+      √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ ε := by
+  let μ := (P.map (X 0)).map (Int.cast : ℤ → ℝ)
+  have hX₀ := (hident 0).aemeasurable_fst
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  let := hindep.isProbabilityMeasure
+  let : IsProbabilityMeasure μ := by
+    dsimp [μ]
+    infer_instance
+  have hmap : μ = P.map (fun ω ↦ (X 0 ω : ℝ)) :=
+    AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX₀
+  have hμ : ¬ MemLp id 2 μ := by
+    rw [hmap]
+    exact fun h ↦ hX ((memLp_map_measure_iff aestronglyMeasurable_id
+      (hcast.comp_aemeasurable hX₀)).1 h)
+  obtain ⟨r, hr, hsmall⟩ := Metric.eventually_nhds_iff.1
+    (μ.eventually_norm_charFun_le_exp_neg_mul_sq_of_not_memLp hμ 1)
+  obtain ⟨δ, hδ, hδπ, hδr⟩ : ∃ δ, 0 < δ ∧ δ < π ∧ δ < r :=
+    ⟨min (π / 2) (r / 2), by positivity, (min_le_left _ _).trans_lt (by linarith [pi_pos]),
+      (min_le_right _ _).trans_lt (by linarith)⟩
+  obtain ⟨η, hη, hfar⟩ := hspan.exists_lt_one_forall_norm_charFun_le_of_le_abs hδ
+  have hlim : ∀ᵐ u ∂(volume : Measure ℝ),
+      Tendsto (fun n : ℕ ↦ charFun μ (u / √(n : ℝ)) ^ n) atTop (𝓝 0) :=
+    (volume.ae_ne 0).mono fun _ hu ↦ μ.tendsto_charFun_div_sqrt_pow_zero_of_not_memLp hμ hu
+  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub
+    (continuous_charFun (μ := μ)).measurable (integrable_zero ℝ ℂ volume) hlim hδ hδπ one_pos
+    (fun v hv ↦ hsmall (by simpa [Real.dist_eq] using hv.trans_lt hδr)) hη hfar
+  intro ε hε
+  have hbound := (hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε))
+  filter_upwards [hbound] with n hn k
+  exact (sqrt_mul_measureReal_sum_le_integral_norm hindep hident n k).trans
+    (by simpa only [Pi.zero_apply, sub_zero] using hn)
+
+/-- **Gnedenko's lattice local limit theorem.** For independent identically distributed
+integer-valued summands of maximal span one, the rescaled masses of their partial sums are
+uniformly approximated by the normal density with the summands' variance at the centered,
+rescaled lattice points. If the second moment is infinite, the normal term is zero and
+the rescaled masses tend uniformly to zero. -/
+theorem localLimit_lattice (X : ℕ → Ω → ℤ)
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hspan : (P.map (X 0)).HasMaximalSpanOne) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
+      |√(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
+          gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
+            ((k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
+  let := hindep.isProbabilityMeasure
+  by_cases hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P
+  · exact localLimit_lattice_of_memLp X hindep hident hspan hX
+  · have hm : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
+      (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
+    rw [variance_of_not_memLp hm.aestronglyMeasurable hX, Real.toNNReal_zero,
+      gaussianPDFReal_zero_var]
+    intro ε hε
+    filter_upwards [localLimit_lattice_zero_of_not_memLp hindep hident hspan hX ε hε] with n hn k
+    rw [Pi.zero_apply, sub_zero, abs_of_nonneg (by positivity)]
+    exact hn k
 
 end TauCeti.Probability
