@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.FDeriv
 import TauCeti.Logic.Function.Iterate
-import TauCeti.Topology.Homotopy.Iterate
+import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
 /-!
 # The signs of the periodic points at a resonant bifurcation
@@ -238,12 +238,12 @@ private theorem fixedPointIndex_iterate_right (hH : H.IsResonantBifurcation U n 
       (1 - fderiv ℝ φ₁^[n] z).det ≠ 0 := by
     simp only [hT, Finset.mem_insert, Finset.mem_union, Finset.mem_image,
       Finset.mem_range] at hz
-    rcases hz with rfl | ⟨i, hi, rfl⟩ | ⟨i, hi, rfl⟩
+    rcases hz with rfl | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
     · rw [(hP₁.iterate hH.apply_right n).fderiv]
       exact ⟨hP₁.iterate hH.apply_right n, hP₁'⟩
-    · rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq hi.le hd, hQ.fderiv]
+    · rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq hd, hQ.fderiv]
       exact ⟨(TauCeti.differentiableAt_iterate_iterate_apply hd n i).hasFDerivAt, hQd⟩
-    · rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq' hi.le hd', hQ'.fderiv]
+    · rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq' hd', hQ'.fderiv]
       exact ⟨(TauCeti.differentiableAt_iterate_iterate_apply hd' n i).hasFDerivAt, hQd'⟩
   rw [ContinuousMap.fixedPointIndex_eq_sum_sign_det f₁ hfin (φ := φ₁^[n]) (fun _ ↦ rfl)
     (fun z hz ↦ (hdiff z (hmemT z hz)).1) (fun z hz ↦ (hdiff z (hmemT z hz)).2),
