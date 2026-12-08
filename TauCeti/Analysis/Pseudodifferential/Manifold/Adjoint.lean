@@ -14,6 +14,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.FormalAdjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.PatchedQuantization
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Formal adjoints of classical pseudodifferential operators on a manifold
@@ -176,12 +177,8 @@ private theorem quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression
   set w := v.hasCompactSupport.toSchwartzMap v.contDiff
   set G := e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))
   set H := e.complexCutoffPullback he φ' (ContMDiffMap.ofContDiff w (w.smooth ⊤))
-  have hG : HasCompactSupport G :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset ψ
-      (e.tsupport_complexCutoffPullback_subset he ψ _)).1
-  have hH : HasCompactSupport H :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset φ'
-      (e.tsupport_complexCutoffPullback_subset he φ' _)).1
+  have hG : HasCompactSupport G := e.hasCompactSupport_complexCutoffPullback he ψ _
+  have hH : HasCompactSupport H := e.hasCompactSupport_complexCutoffPullback he φ' _
   have hφ0 (z : CoordinateSpace n) (hz : z ∉ e.target) : φ z = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hz (φ.tsupport_subset h)
   calc ∫ z, inner ℂ (v z) (quantizeSchwartzValue
@@ -262,7 +259,7 @@ private theorem exists_eq_complexChartCompression_of_forall_integral_inner_eq
   have hk : ContDiff ℝ ∞ fun y ↦ (ψ' y : ℂ) • ContinuousLinearMap.id ℂ ℂ :=
     (Complex.ofRealCLM.contDiff.comp ψ'.contDiff).smul contDiff_const
   have hid : ∀ _ : CoordinateSpace n, (ContinuousLinearMap.id ℂ ℂ).IsInvertible := fun _ ↦
-    ContinuousLinearEquiv.coe_refl (R₁ := ℂ) (M₁ := ℂ) ▸ ContinuousLinearMap.isInvertible_equiv
+    ContinuousLinearMap.isInvertible_id
   refine ⟨a.weightedAdjoint ha' contDiff_const hid hk,
     quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hint hρpos hPQ hφ' hψ'
       hχ1 ha ha' hid hk, fun x hx ξ ↦ ?_⟩
@@ -468,7 +465,7 @@ private theorem integral_inner_locallyFiniteSum_eq_sum {κ : Type*}
 omit [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasureOnCompacts μ]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Multiplication by a real cutoff read on `M` moves across the pairing. -/
-private theorem inner_mul_complexCutoffPullback_apply
+theorem inner_mul_complexCutoffPullback_apply
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
@@ -711,19 +708,14 @@ theorem eq_of_forall_integral_inner_eq_of_forall_integral_inner_eq [μ.IsOpenPos
       Integrable (fun x ↦ inner ℂ (f x) (g x)) μ := fun f g ↦
     (f.contMDiff.continuous.inner g.contMDiff.continuous).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have hw : ∫ x, ((‖w x‖ ^ 2 : ℝ) : ℂ) ∂μ = 0 := by
+  have hw : ∫ x, inner ℂ (w x) (w x) ∂μ = 0 := by
     rw [← sub_eq_zero.2 ((h₁ w v).symm.trans (h₂ w v)), ← integral_sub (hint _ _) (hint _ _)]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     dsimp only
     rw [← inner_sub_right, ← Pi.sub_apply, ← ContMDiffMap.coe_sub]
-    simp [w, inner_self_eq_norm_sq_to_K]
-  rw [integral_complex_ofReal, Complex.ofReal_eq_zero] at hw
   ext x
-  by_contra hx
-  refine (Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
-    (w.contMDiff.continuous.norm.pow 2) (HasCompactSupport.of_compactSpace _)
-    (fun _ ↦ sq_nonneg _) ?_).ne' hw
-  simpa [w, sub_eq_zero] using hx
+  simpa [w, sub_eq_zero] using
+    congr_fun (w.contMDiff.continuous.eq_zero_of_integral_inner_self_eq_zero hw) x
 
 /-- **Classical pseudodifferential operators on a compact manifold have formal adjoints.** Let `M`
 be a compact manifold modelled on `ℝⁿ` with `n ≠ 0`, and `μ` a finite measure on `M` with a smooth

@@ -9,12 +9,14 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Ring.Parity
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -24,7 +26,8 @@ For `‖q‖ < 1` in a complete normed field, the product `∏_{n ≥ 1} (1 - q�
 symbol `(q w; q)_∞`) converges absolutely. This file records its convergence, the shift identity
 obtained by splitting off the first factor, and its nonvanishing. It also introduces the theta
 product `θ_q(w) = (w; q)_∞ (q w⁻¹; q)_∞ = (1 - w) ∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)` and proves its
-convergence, its nonvanishing and its quasi-periodicity `θ_q(q w) = -w⁻¹ θ_q(w)`, and evaluates it
+convergence, its nonvanishing, its quasi-periodicity `θ_q(q w) = -w⁻¹ θ_q(w)` and its distribution
+relation `∏_{j < n} θ_q(ζʲ w) = θ_{qⁿ}(wⁿ)` over the `n`-th roots of unity, and evaluates it
 at `w = -1` and at `q = w²`. These evaluations, together with Euler's identity
 `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1`, compute the Siegel functions of level two. Its
 evaluations at `q = w³` and at a primitive cube root of unity `w`, multiplied by an Euler function,
@@ -63,10 +66,17 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   `θ_q(w)` converges, and `θ_q(w) ≠ 0` when `w` is not an integral power of `q`.
 * `TauCeti.qTheta_mul_left`: its quasi-periodicity `θ_q(q w) = -w⁻¹ θ_q(w)` for
   `0 < ‖q‖ < 1` and `w ≠ 0`.
+* `TauCeti.qTheta_pow_mul_left`: the iterate `θ_q(qᵏ w) = ((-w)ᵏ q^{k(k-1)/2})⁻¹ θ_q(w)`.
+* `TauCeti.qTheta_eq_zero_iff`: for `0 < ‖q‖ < 1`, `θ_q(w) = 0` exactly when `w` is an integral
+  power of `q`.
+* `TauCeti.prod_qTheta_pow_mul`: the distribution relation `∏_{j < n} θ_q(ζʲ w) = θ_{qⁿ}(wⁿ)` for a
+  primitive `n`-th root of unity `ζ`.
 * `TauCeti.qTheta_one`, `TauCeti.differentiableOn_qTheta`, `TauCeti.hasDerivAt_qTheta_one`:
   `θ_q(1) = 0`, and for `‖q‖ < 1` the theta product is holomorphic on `ℂ \ {0}` with derivative
   `-(∏_{n ≥ 1} (1 - qⁿ))²` at `w = 1`.
 * `TauCeti.qTheta_eq_mul_tprod_mul_tprod`: `θ_q(w)` is `1 - w` times its two half products.
+* `TauCeti.hasProd_qTheta_mul_tprod_one_sub_pow`: `θ_q(w) ∏_{n ≥ 1} (1 - qⁿ)` is the
+  unconditionally convergent product `∏_{n ≥ 0} (1 - q^{n+1}) (1 - w qⁿ) (1 - q^{n+1} w⁻¹)`.
 * `TauCeti.differentiable_qTheta_exp`, `TauCeti.hasDerivAt_qTheta_exp_zero`: for `‖q‖ < 1`,
   `z ↦ θ_q(e^{2π i z})` is entire, with derivative `-2π i (∏_{n ≥ 1} (1 - qⁿ))²` at `z = 0`.
 * `TauCeti.qTheta_neg_one`, `TauCeti.qTheta_sq_self`: `θ_q(-1) = 2 (∏_{n ≥ 1} (1 + qⁿ))²` and
@@ -82,7 +92,13 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
 * `TauCeti.tprod_one_add_pow_mul_tprod_one_sub_pow_odd`: **Euler's identity**
   `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for `‖q‖ < 1`, the analytic form of the
   equinumerosity of partitions into distinct parts and into odd parts.
-* `TauCeti.tprod_one_sub_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 - q^{2n+1}) ≠ 0` for `‖q‖ < 1`.
+* `TauCeti.tprod_one_sub_pow_odd_ne_zero`, `TauCeti.tprod_one_add_pow_ne_zero`,
+  `TauCeti.tprod_one_add_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 ∓ q^{2n+1}) ≠ 0` and
+  `∏_{n ≥ 1} (1 + qⁿ) ≠ 0` for `‖q‖ < 1`.
+* `TauCeti.tprod_one_sub_div_one_add_pow_eq_tprod_one_sub_pow_odd_sq_mul`,
+  `TauCeti.tprod_one_sub_div_one_add_pow_eq_div`: the ratio product
+  `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))` splits as `(∏_{n ≥ 1} (1 - qⁿ)) / (∏_{n ≥ 1} (1 + qⁿ))`
+  and equals `(∏_{n ≥ 0} (1 - q^{2n+1}))² ∏_{n ≥ 1} (1 - q^{2n})`.
 * `TauCeti.hasDerivAt_tprod_one_sub_pow_odd`: the odd product `∏_{n ≥ 0} (1 - s^{2n+1})` has
   derivative `-1` at `s = 0`.
 * `TauCeti.tendsto_tprod_one_sub_pow_odd_pow_sub_neg_div`: for `P(s) = ∏_{n ≥ 0} (1 - s^{2n+1})`,
@@ -100,6 +116,8 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   `1 / (z; q)_∞ = ∑_{k ≥ 0} zᵏ / (q; q)_k` for `‖z‖ < 1`, the latter absolutely convergent
   (`TauCeti.summable_norm_pow_div_qPochhammer`). Both follow from the q-difference equation
   `F(z) = (1 - z) F(z q)` of `F = (z; q)_∞`, iterated towards `z = 0`.
+* `TauCeti.summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer`:
+  the Euler expansion of the infinite product is absolutely summable for every `z` when `‖q‖ < 1`.
 * `TauCeti.hasProdLocallyUniformlyOn_one_sub_pow_mul`: for `q` and `w` continuous on an open set
   `U` with `‖q‖ < 1` there, `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`.
 * `TauCeti.differentiableOn_tprod_one_sub_pow_mul`: for `q` and `w` holomorphic on such a `U`,
@@ -360,6 +378,58 @@ theorem qTheta_mul_left {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) {w : �
   field_simp
   ring
 
+/-- **Zeros of the theta product**: for `0 < ‖q‖ < 1`, `θ_q(w) = 0` exactly when `w` is an
+integral power of `q`. -/
+theorem qTheta_eq_zero_iff {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) {w : 𝕜} :
+    qTheta q w = 0 ↔ ∃ k : ℤ, w = q ^ k := by
+  refine ⟨fun h ↦ by_contra fun hk ↦ qTheta_ne_zero hq (not_exists.1 hk) h, ?_⟩
+  rintro ⟨k, rfl⟩
+  induction k using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    rw [zpow_add_one₀ hq₀, mul_comm, qTheta_mul_left hq hq₀ (zpow_ne_zero k hq₀), ih,
+      mul_zero]
+  | pred k ih =>
+    have h := qTheta_mul_left hq hq₀ (zpow_ne_zero (-(k : ℤ) - 1) hq₀)
+    rw [← zpow_one_add₀ hq₀, show 1 + (-(k : ℤ) - 1) = -k by ring, ih] at h
+    simpa [zpow_ne_zero _ hq₀] using h.symm
+
+/-- **Iterated quasi-periodicity of the theta product**: for `0 < ‖q‖ < 1`, `w ≠ 0` and `k : ℕ`,
+`θ_q(qᵏ w) = ((-w)ᵏ q^{k(k-1)/2})⁻¹ θ_q(w)`. -/
+theorem qTheta_pow_mul_left {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) {w : 𝕜} (hw : w ≠ 0) (k : ℕ) :
+    qTheta q (q ^ k * w) = ((-w) ^ k * q ^ k.choose 2)⁻¹ * qTheta q w := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', mul_assoc, qTheta_mul_left hq hq₀ (mul_ne_zero (pow_ne_zero k hq₀) hw), ih,
+      Nat.choose_succ_succ', Nat.choose_one_right,
+      show (-w) ^ (k + 1) * q ^ (k + k.choose 2) = -(q ^ k * w) * ((-w) ^ k * q ^ k.choose 2) by
+        ring]
+    simp only [mul_inv, inv_neg]
+    ring
+
+/-- **Distribution relation of the theta product** along the roots of unity: if `ζ` is a primitive
+`n`-th root of unity with `0 < n` and `‖q‖ < 1`, then `∏_{j < n} θ_q(ζʲ w) = θ_{qⁿ}(wⁿ)`. This is
+the norm of the theta product along the isogeny `𝔾_m / q^ℤ → 𝔾_m / q^{nℤ}`, `w ↦ wⁿ`, of Tate
+curves, whose kernel is `μ_n`. -/
+theorem prod_qTheta_pow_mul {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1) (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (w : 𝕜) :
+    ∏ j ∈ Finset.range n, qTheta q (ζ ^ j * w) = qTheta (q ^ n) (w ^ n) := by
+  simp_rw [qTheta_def]
+  rw [Finset.prod_mul_distrib, hζ.prod_one_sub_pow_mul hn,
+    ← Multipliable.tprod_finsetProd fun j _ ↦ multipliable_qTheta hq _]
+  congr 1
+  refine tprod_congr fun k ↦ ?_
+  rw [Finset.prod_mul_distrib]
+  have h₁ : ∏ j ∈ Finset.range n, (1 - q ^ (k + 1) * (ζ ^ j * w)) =
+      ∏ j ∈ Finset.range n, (1 - ζ ^ j * (q ^ (k + 1) * w)) :=
+    Finset.prod_congr rfl fun j _ ↦ by ring
+  have h₂ : ∏ j ∈ Finset.range n, (1 - q ^ (k + 1) * (ζ ^ j * w)⁻¹) =
+      ∏ j ∈ Finset.range n, (1 - ζ⁻¹ ^ j * (q ^ (k + 1) * w⁻¹)) :=
+    Finset.prod_congr rfl fun j _ ↦ by rw [mul_inv, inv_pow]; ring
+  rw [h₁, h₂, hζ.prod_one_sub_pow_mul hn, hζ.inv.prod_one_sub_pow_mul hn]
+  simp only [mul_pow, ← pow_mul, inv_pow, mul_comm (k + 1) n]
+
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 - q^{2n+1})` over the odd powers of `q` converges. -/
 theorem multipliable_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 - q ^ (2 * n + 1) := by
@@ -372,7 +442,7 @@ theorem multipliable_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + q^{2n+1})` over the odd powers of `q` converges. -/
 theorem multipliable_one_add_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 + q ^ (2 * n + 1) :=
-  (multipliable_one_sub_pow_odd (q := -q) (by rwa [norm_neg])).congr (one_sub_neg_pow_odd q)
+  (multipliable_one_sub_pow_odd (q := -q) (by rwa [norm_neg])).congr (sub_neg_pow_odd 1 q)
 
 /-- `∏_{n ≥ 0} (1 - q^{2n+1}) ∏_{n ≥ 0} (1 + q^{2n+1}) = ∏_{n ≥ 0} (1 - (q²)^{2n+1})` for
 `‖q‖ < 1`. -/
@@ -391,6 +461,17 @@ theorem tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul {q : 𝕜} (hq : ‖q‖ 
     simpa using multipliable_one_sub_pow_mul (norm_pow_lt_one hq two_ne_zero) 1
   rw [← tprod_even_mul_odd (f := fun n ↦ 1 - q ^ (n + 1))
     (multipliable_one_sub_pow_odd hq) (by simpa [← pow_mul, mul_add] using hP₂)]
+  simp [← pow_mul, mul_add]
+
+/-- The product `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors:
+`∏_{n ≥ 1} (1 + qⁿ) = ∏_{n ≥ 0} (1 + q^{2n+1}) ∏_{n ≥ 1} (1 + q^{2n})` for `‖q‖ < 1`. -/
+theorem tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 + q ^ (n + 1)) =
+      (∏' n : ℕ, (1 + q ^ (2 * n + 1))) * ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) := by
+  have hm₂ : Multipliable fun n : ℕ ↦ 1 + (q ^ 2) ^ (n + 1) :=
+    multipliable_one_add_pow (norm_pow_lt_one hq two_ne_zero)
+  rw [← tprod_even_mul_odd (f := fun n ↦ 1 + q ^ (n + 1))
+    (multipliable_one_add_pow_odd hq) (by simpa [← pow_mul, mul_add] using hm₂)]
   simp [← pow_mul, mul_add]
 
 /-- `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 1} (1 - qⁿ) = ∏_{n ≥ 1} (1 - q^{2n})` for `‖q‖ < 1`. -/
@@ -414,6 +495,39 @@ vanish: by Euler's identity it is the inverse of `∏_{n ≥ 1} (1 + qⁿ)`. -/
 theorem tprod_one_sub_pow_odd_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 - q ^ (2 * n + 1)) ≠ 0 :=
   right_ne_zero_of_mul_eq_one (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)
+
+/-- For `‖q‖ < 1` the product `∏_{n ≥ 1} (1 + qⁿ)` does not vanish: by Euler's identity it is the
+inverse of `∏_{n ≥ 0} (1 - q^{2n+1})`. -/
+theorem tprod_one_add_pow_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 + q ^ (n + 1)) ≠ 0 :=
+  left_ne_zero_of_mul_eq_one (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)
+
+/-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + q^{2n+1})` over the odd powers of `q` does not
+vanish. -/
+theorem tprod_one_add_pow_odd_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 + q ^ (2 * n + 1)) ≠ 0 := by
+  simpa only [sub_neg_pow_odd] using
+    tprod_one_sub_pow_odd_ne_zero (q := -q) (by rwa [norm_neg])
+
+/-- For `‖q‖ < 1` in a complete normed field,
+`∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ)) = (∏_{n ≥ 1} (1 - qⁿ)) / (∏_{n ≥ 1} (1 + qⁿ))`. -/
+theorem tprod_one_sub_div_one_add_pow_eq_div {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1)) =
+      (∏' n : ℕ, (1 - q ^ (n + 1))) / ∏' n : ℕ, (1 + q ^ (n + 1)) := by
+  have hm₁ : Multipliable fun n : ℕ ↦ 1 - q ^ (n + 1) := by
+    simpa using multipliable_one_sub_pow_mul hq 1
+  exact hm₁.tprod_div₀ (multipliable_one_add_pow hq) (tprod_one_add_pow_ne_zero hq)
+
+/-- For `‖q‖ < 1` in a complete normed field, the ratio product
+`∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))` equals
+`(∏_{n ≥ 0} (1 - q^{2n+1}))² ∏_{n ≥ 1} (1 - q^{2n})`. -/
+theorem tprod_one_sub_div_one_add_pow_eq_tprod_one_sub_pow_odd_sq_mul {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1)) =
+      (∏' n : ℕ, (1 - q ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1)) := by
+  have heuler := tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq
+  rw [tprod_one_sub_div_one_add_pow_eq_div hq, div_eq_mul_inv,
+    inv_eq_of_mul_eq_one_right heuler, tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq]
+  ring
 
 /-- The theta product at `w = -1`: `θ_q(-1) = 2 (∏_{n ≥ 1} (1 + qⁿ))²` for `‖q‖ < 1`. -/
 theorem qTheta_neg_one {q : 𝕜} (hq : ‖q‖ < 1) :
@@ -552,7 +666,8 @@ private theorem euler_term_succ {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) (k : �
 
 omit [CompleteSpace 𝕜] in
 /-- The terms of Euler's expansion of `(z; q)_∞` are absolutely summable for `‖q‖ < 1`. -/
-private theorem summable_norm_euler_term {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
+theorem summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer {q : 𝕜}
+    (hq : ‖q‖ < 1) (z : 𝕜) :
     Summable fun k : ℕ ↦ ‖(-1) ^ k * q ^ k.choose 2 * z ^ k / qPochhammer q q k‖ := by
   have hq₁ : 0 < 1 - ‖q‖ := by linarith
   have ht : Tendsto (fun k : ℕ ↦ ‖z‖ / (1 - ‖q‖) * ‖q‖ ^ k) atTop (𝓝 0) := by
@@ -575,7 +690,8 @@ equation `F(z) = (1 - z) F(z q)` of `(z; q)_∞`. -/
 private theorem tsum_euler_term_eq {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
     ∑' k : ℕ, (-1) ^ k * q ^ k.choose 2 * z ^ k / qPochhammer q q k =
       (1 - z) * ∑' k : ℕ, (-1) ^ k * q ^ k.choose 2 * (z * q) ^ k / qPochhammer q q k := by
-  have hs := (summable_norm_euler_term hq (z * q)).of_norm
+  have hs :=
+    (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq (z * q)).of_norm
   refine ((hasSum_nat_add_iff' 1).mp ?_).tsum_eq
   convert ((hasSum_nat_add_iff' 1).mpr hs.hasSum).sub (hs.hasSum.mul_left z) using 1
   · funext k
@@ -596,7 +712,8 @@ theorem hasSum_tprod_one_sub_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
   -- `f` is continuous at `0`, where it takes the value `1`.
   have hcont : ContinuousAt f 0 := by
     refine (continuousOn_tsum (u := fun k ↦ ‖a k 1‖) (s := Metric.closedBall 0 1)
-      (fun k ↦ by simp only [a]; fun_prop) (summable_norm_euler_term hq 1)
+      (fun k ↦ by simp only [a]; fun_prop)
+      (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq 1)
       fun k x hx ↦ ?_).continuousAt (Metric.closedBall_mem_nhds 0 one_pos)
     rw [mem_closedBall_zero_iff] at hx
     simp only [a, one_pow, mul_one, norm_div, norm_mul, norm_pow]
@@ -624,7 +741,7 @@ theorem hasSum_tprod_one_sub_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
     simpa using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).const_mul z
   rw [hf0, mul_one] at hlim
   rw [← tendsto_nhds_unique (tendsto_const_nhds.congr (hiter · z)) hlim]
-  exact (summable_norm_euler_term hq z).of_norm.hasSum
+  exact (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq z).of_norm.hasSum
 
 omit [CompleteSpace 𝕜] in
 /-- For `‖q‖ < 1` and `0 ≤ ρ < 1` the series `∑_{k ≥ 0} ρᵏ / ‖(q; q)_k‖` converges. -/
@@ -715,6 +832,27 @@ theorem hasSum_inv_tprod_one_sub_mul_pow {q z : 𝕜} (hq : ‖q‖ < 1) (hz : �
   exact (summable_norm_pow_div_qPochhammer hq hz).of_norm.hasSum
 
 end EulerExpansions
+
+/-- The theta product times the Euler function, `θ_q(w) ∏_{n ≥ 1} (1 - qⁿ)`, as the unconditionally
+convergent product `∏_{n ≥ 0} (1 - q^{n+1}) (1 - w qⁿ) (1 - q^{n+1} w⁻¹)`, for `‖q‖ < 1`. -/
+theorem hasProd_qTheta_mul_tprod_one_sub_pow {q : 𝕜} (hq : ‖q‖ < 1) (w : 𝕜) :
+    HasProd (fun n : ℕ ↦ (1 - q ^ (n + 1)) * ((1 - w * q ^ n) * (1 - q ^ (n + 1) * w⁻¹)))
+      (qTheta q w * ∏' n : ℕ, (1 - q ^ (n + 1))) := by
+  have h₁ : Multipliable fun n : ℕ ↦ 1 - q ^ (n + 1) := by
+    simpa using multipliable_one_sub_pow_mul hq 1
+  have h₂ := multipliable_one_sub_mul_pow hq w
+  have h₃ := multipliable_one_sub_pow_mul hq w⁻¹
+  -- split off the factor `1 - w` of `∏_{n ≥ 0} (1 - w qⁿ)`
+  have h₂' : ∏' n : ℕ, (1 - w * q ^ n) = (1 - w) * ∏' n : ℕ, (1 - q ^ (n + 1) * w) := by
+    rw [tprod_eq_zero_mul' ((multipliable_one_sub_pow_mul hq w).congr fun n ↦ by ring), pow_zero,
+      mul_one]
+    exact congrArg _ (tprod_congr fun n ↦ by ring)
+  have hval : qTheta q w * ∏' n : ℕ, (1 - q ^ (n + 1)) = (∏' n : ℕ, (1 - q ^ (n + 1))) *
+      ((∏' n : ℕ, (1 - w * q ^ n)) * ∏' n : ℕ, (1 - q ^ (n + 1) * w⁻¹)) := by
+    rw [qTheta_eq_mul_tprod_mul_tprod hq, h₂']
+    ring
+  rw [hval]
+  exact h₁.hasProd.mul (h₂.hasProd.mul h₃.hasProd)
 
 end NormedField
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import Mathlib.Order.Atoms.Finite
 public import Mathlib.Order.CompleteSublattice
@@ -37,11 +38,20 @@ subgroups with simple quotient.
 ## Main results
 
 * `Subgroup.isMinimalNormal_top_iff`: the whole group is minimal normal exactly when it is simple.
+* `Subgroup.isMinimalNormal_of_isSimpleGroup`: a normal subgroup that is a simple group is minimal
+  normal.
 * `Subgroup.exists_isMinimalNormal_le`: a nontrivial finite normal subgroup contains a minimal
   normal subgroup.
 * `Subgroup.IsMinimalNormal.map_mulEquiv`: minimal normality is transported by isomorphisms.
 * `Subgroup.IsMinimalNormal.disjoint_of_ne`, `Subgroup.IsMinimalNormal.commute_of_ne`: two distinct
   minimal normal subgroups intersect trivially and commute elementwise.
+* `Subgroup.IsMinimalNormal.le_or_le_centralizer`: a normal subgroup contains a given minimal
+  normal subgroup or centralizes it.
+* `Subgroup.IsMinimalNormal.le_centralizer_of_ne`: two distinct minimal normal subgroups centralize
+  each other.
+* `Subgroup.IsMinimalNormal.le_of_centralizer_le`, `Subgroup.IsMinimalNormal.eq_of_centralizer_le`:
+  a minimal normal subgroup containing its centralizer lies in every nontrivial normal subgroup,
+  and is the only minimal normal subgroup.
 * `TauCeti.NormalSubgroup.instIsModularLattice`: the normal subgroups form a modular lattice.
 * `TauCeti.NormalSubgroup.isAtom_iff_isMinimalNormal`: the atoms of `NormalSubgroup G` are the
   minimal normal subgroups.
@@ -111,6 +121,31 @@ theorem commute_of_ne (hN : N.IsMinimalNormal) (hM : M.IsMinimalNormal) (hne : N
     (hx : x ∈ N) (hy : y ∈ M) : Commute x y :=
   commute_of_normal_of_disjoint N M hN.normal hM.normal (hN.disjoint_of_ne hM hne) x y hx hy
 
+/-- A minimal normal subgroup `N` lies in every normal subgroup `M` that does not centralize it. -/
+theorem le_or_le_centralizer {M : Subgroup G} (hN : N.IsMinimalNormal) (hM : M.Normal) :
+    N ≤ M ∨ M ≤ centralizer (N : Set G) :=
+  (hN.le_or_disjoint hM).imp_right fun hd _ hm ↦ mem_centralizer_iff.mpr fun _ hn ↦
+    (commute_of_normal_of_disjoint N M hN.normal hM hd _ _ hn hm).eq
+
+/-- Two distinct minimal normal subgroups centralize each other. -/
+theorem le_centralizer_of_ne {M : Subgroup G} (hN : N.IsMinimalNormal) (hM : M.IsMinimalNormal)
+    (hne : N ≠ M) : M ≤ centralizer (N : Set G) :=
+  fun _ hm ↦ mem_centralizer_iff.mpr fun _ hn ↦ (hN.commute_of_ne hM hne hn hm).eq
+
+/-- A minimal normal subgroup `N` that contains its centralizer lies in every nontrivial normal
+subgroup. -/
+theorem le_of_centralizer_le {M : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) (hM : M.Normal) (hM' : M ≠ ⊥) : N ≤ M :=
+  (hN.le_or_le_centralizer hM).elim id fun h ↦
+    ((hN.eq_bot_or_eq hM (h.trans hC)).resolve_left hM').ge
+
+/-- A minimal normal subgroup `N` that contains its centralizer is the only minimal normal
+subgroup. -/
+theorem eq_of_centralizer_le {M : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) (hM : M.IsMinimalNormal) : M = N :=
+  ((hM.eq_bot_or_eq hN.normal (hN.le_of_centralizer_le hC hM.normal hM.ne_bot)).resolve_left
+    hN.ne_bot).symm
+
 end Subgroup.IsMinimalNormal
 
 /-- The whole group is a minimal normal subgroup of itself exactly when it is a simple group. -/
@@ -119,6 +154,15 @@ theorem Subgroup.isMinimalNormal_top_iff : (⊤ : Subgroup G).IsMinimalNormal �
     IsSimpleGroup.eq_bot_or_eq_top_of_normal M⟩⟩
   have : Nontrivial G := nontrivial_iff.1 (nontrivial_of_ne _ _ h.ne_bot)
   exact ⟨fun M hM ↦ h.eq_bot_or_eq hM le_top⟩
+
+/-- A normal subgroup that is a simple group is a minimal normal subgroup. -/
+theorem Subgroup.isMinimalNormal_of_isSimpleGroup (N : Subgroup G) [N.Normal] [IsSimpleGroup N] :
+    N.IsMinimalNormal := by
+  refine isMinimalNormal_iff.2 ⟨inferInstance, (nontrivial_iff_ne_bot N).1 inferInstance,
+    fun M hMN hM ↦ ?_⟩
+  rcases (hM.subgroupOf N).eq_bot_or_eq_top with h | h
+  · exact Or.inl ((subgroupOf_eq_bot.1 h).eq_bot_of_le hMN)
+  · exact Or.inr (le_antisymm hMN (subgroupOf_eq_top.1 h))
 
 namespace TauCeti
 

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Star.Pi
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Transporting coordinates along a ring homomorphism
@@ -22,12 +23,12 @@ result in `b'` gives the `σ`-semilinear map
 
 This is the comparison map between a based module and its scalar extension along `σ`, presented by
 a basis of the extension rather than by a tensor product. It applies `σ` to the matrices of linear
-maps and to determinants: a linear map `g` whose matrix in the bases `b'` is the image under `σ` of
-the matrix of a linear map `f` in the bases `b` is intertwined with `f`, and the determinant in `b'`
-of the image of a family is `σ` of its determinant in `b`. When `σ` is injective and `S` is a
-domain, a family is linearly independent exactly when its image is. This is how invariants
-computed from matrices, such as the torsion of a based chain complex, are compared along a
-homomorphism of fields.
+maps and to determinants: a linear map `g` is intertwined with a linear map `f` exactly when its
+matrix in the bases `b'` is the image under `σ` of the matrix of `f` in the bases `b`, and the
+determinant in `b'` of the image of a family is `σ` of its determinant in `b`. When `σ` is
+injective and `S` is a domain, a family is linearly independent exactly when its image is. This is
+how invariants computed from matrices, such as the torsion of a based chain complex, are compared
+along a homomorphism of fields.
 
 When `σ` is invertible, a `σ`-semilinear equivalence `f : M ≃ₛₗ[σ] M'` carries a basis `b` of `M`
 to the basis `f ∘ b` of `M'` (`Module.Basis.mapₛₗ`), and so preserves `finrank`
@@ -42,7 +43,7 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
-* `Module.Basis.semilinearMap_comp_apply_of_toMatrix_eq`: it intertwines two linear maps whose
+* `LinearMap.toMatrix_eq_map_toMatrix_iff`: it intertwines two linear maps exactly when their
   matrices correspond under `σ`.
 * `Module.Basis.det_comp_semilinearMap`: the determinant of the image of a family is the image of
   its determinant.
@@ -57,6 +58,14 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
+* `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
+  `K`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[K] (ι → M')` for any commuting scalar action of `K`.
+
+## References
+
+* `Module.Basis.semilinearMapEquivFun` is adapted and generalized from `New.Period.evalOnBasis` in
+  `grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -92,29 +101,64 @@ theorem semilinearMap_apply_self (k : ι) : b.semilinearMap σ b' (b k) = b' k :
 
 end Semiring
 
-section CommSemiring
+section SemilinearMapEquivFun
 
-variable {ι κ R S M M' N N' : Type*} [CommSemiring R] [CommSemiring S] {σ : R →+* S}
-  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
-  [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module S N']
-  [Fintype ι] [DecidableEq ι] [Finite κ]
+variable {ι R S M M' : Type*} [Semiring R] [Semiring S] (K : Type*) [Semiring K]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M'] [Module K M']
+  [SMulCommClass S K M'] (b : Basis ι R M) (σ : R →+* S)
 
-/-- Let `f : M → N` and `g : M' → N'` be linear maps whose matrices correspond under `σ`: the
-matrix of `g` in the bases `b'` and `c'` is the image under `σ` of the matrix of `f` in the bases
-`b` and `c`. Then `g` is intertwined with `f` by the maps `semilinearMap σ b b'` and
-`semilinearMap σ c c'`. -/
-theorem semilinearMap_comp_apply_of_toMatrix_eq {b : Basis ι R M} {b' : Basis ι S M'}
-    {c : Basis κ R N} {c' : Basis κ S N'} {f : M →ₗ[R] N} {g : M' →ₗ[S] N'}
-    (h : LinearMap.toMatrix b' c' g = (LinearMap.toMatrix b c f).map σ) (x : M) :
-    g (b.semilinearMap σ b' x) = c.semilinearMap σ c' (f x) := by
-  have hcomp : g ∘ₛₗ b.semilinearMap σ b' = c.semilinearMap σ c' ∘ₛₗ f :=
-    b.ext fun k ↦ c'.repr.injective <| Finsupp.ext fun l ↦ by
-      have hkl := congrFun (congrFun h l) k
-      simp only [LinearMap.toMatrix_apply, Matrix.map_apply] at hkl
-      simp [hkl]
-  exact LinearMap.congr_fun hcomp x
+/-- Evaluating a `σ`-semilinear map `M →ₛₗ[σ] M'` on an `R`-basis `b : Basis ι R M` gives a
+`K`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[K] (ι → M')` for any semiring `K` whose scalar action on
+`M'` commutes with `S`.
 
-end CommSemiring
+Adapted and generalized from `New.Period.evalOnBasis` in
+`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+def semilinearMapEquivFun : (M →ₛₗ[σ] M') ≃ₗ[K] (ι → M') :=
+  letI : Module R M' := Module.compHom M' σ
+  have hM' : ∀ (a : R) (m : M'), a • m = σ a • m := fun a m ↦
+    MulAction.compHom_smul_def σ.toMonoidHom a m
+  haveI : SMulCommClass R K M' :=
+    ⟨fun r k m ↦ by rw [hM', hM', smul_comm]⟩
+  (LinearMap.semilinearEquivLinearOfCompHom K hM').trans (b.constr K).symm
+
+/-- Forward evaluation of `Module.Basis.semilinearMapEquivFun` evaluates the semilinear map on the
+basis vectors. -/
+@[simp]
+theorem semilinearMapEquivFun_apply (f : M →ₛₗ[σ] M') (i : ι) :
+    b.semilinearMapEquivFun K σ f i = f (b i) := by
+  simp only [semilinearMapEquivFun, LinearEquiv.trans_apply, b.constr_symm_apply,
+    LinearMap.semilinearEquivLinearOfCompHom_apply]
+
+/-- Applying the inverse of `Module.Basis.semilinearMapEquivFun` to a tuple `v` gives a semilinear
+map taking `b i` to `v i`. -/
+@[simp]
+theorem semilinearMapEquivFun_symm_apply_basis (v : ι → M') (i : ι) :
+    (b.semilinearMapEquivFun K σ).symm v (b i) = v i := by
+  simpa only [semilinearMapEquivFun_apply] using
+    congrFun ((b.semilinearMapEquivFun K σ).apply_symm_apply v) i
+
+/-- Coordinate formula for the inverse of `Module.Basis.semilinearMapEquivFun` at an arbitrary
+vector `x : M`. -/
+theorem semilinearMapEquivFun_symm_apply (v : ι → M') (x : M) :
+    (b.semilinearMapEquivFun K σ).symm v x = (b.repr x).sum fun i r ↦ σ r • v i := by
+  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
+  rw [Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smulₛₗ, semilinearMapEquivFun_symm_apply_basis]
+
+/-- Evaluating the inverse of `Module.Basis.semilinearMapEquivFun` on a single-entry tuple
+`Pi.single i m'` scales `m'` by `σ (b.repr x i)`. -/
+@[simp]
+theorem semilinearMapEquivFun_symm_single_apply [DecidableEq ι] (i : ι) (m' : M') (x : M) :
+    (b.semilinearMapEquivFun K σ).symm (Pi.single i m') x = σ (b.repr x i) • m' := by
+  rw [semilinearMapEquivFun_symm_apply, Finsupp.sum_eq_single i]
+  · simp
+  · intro j _ hji
+    simp [Pi.single_eq_of_ne hji]
+  · simp
+
+end SemilinearMapEquivFun
 
 section CommRing
 
@@ -170,6 +214,7 @@ def mapₛₗ (b : Basis ι R M) (f : M ≃ₛₗ[σ] M') : Basis ι S M' :=
       map_smul' := fun r x ↦ by simp }
   Basis.ofRepr (f.symm.trans (b.repr.trans (Finsupp.mapRange.linearEquiv e)))
 
+/-- The mapped basis `b.mapₛₗ f` consists of the images `f (b i)` of the basis vectors. -/
 @[simp]
 theorem mapₛₗ_apply (b : Basis ι R M) (f : M ≃ₛₗ[σ] M') (i : ι) : b.mapₛₗ f i = f (b i) := by
   simp [mapₛₗ]
@@ -295,6 +340,30 @@ theorem finrank_eqₛₗ (f : M ≃ₛₗ[σ] M') : Module.finrank R M = Module.
 end LinearEquiv
 
 namespace LinearMap
+
+section ToMatrix
+
+variable {ι κ R S M M' N N' : Type*} [CommSemiring R] [CommSemiring S] {σ : R →+* S}
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+  [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module S N']
+  [Fintype ι] [DecidableEq ι] [Finite κ]
+
+/-- Let `f : M → N` and `g : M' → N'` be linear maps. The matrix of `g` in the bases `b'` and `c'`
+is the image under `σ` of the matrix of `f` in the bases `b` and `c` exactly when `g` is
+intertwined with `f` by the maps `Module.Basis.semilinearMap σ b b'` and
+`Module.Basis.semilinearMap σ c c'`. -/
+theorem toMatrix_eq_map_toMatrix_iff {b : Module.Basis ι R M} {b' : Module.Basis ι S M'}
+    {c : Module.Basis κ R N} {c' : Module.Basis κ S N'} {f : M →ₗ[R] N} {g : M' →ₗ[S] N'} :
+    toMatrix b' c' g = (toMatrix b c f).map σ ↔
+      ∀ x, g (b.semilinearMap σ b' x) = c.semilinearMap σ c' (f x) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Matrix.ext fun l k ↦ ?_⟩
+  · have hcomp : g ∘ₛₗ b.semilinearMap σ b' = c.semilinearMap σ c' ∘ₛₗ f :=
+      b.ext fun k ↦ c'.repr.injective <| Finsupp.ext fun l ↦ by
+        simpa [toMatrix_apply] using congrFun (congrFun h l) k
+    exact LinearMap.congr_fun hcomp
+  · simpa [toMatrix_apply] using congrArg (c'.repr · l) (h (b k))
+
+end ToMatrix
 
 variable {ι R S M : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [AddCommMonoid M] [Module R M]
   [Fintype ι] [DecidableEq ι]

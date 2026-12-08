@@ -43,6 +43,8 @@ theorem.
 
 * `TauCeti.absoluteProjectiveTupleHeight_eq`: for a tuple `x` in a number field `K`, the absolute
   height is `H_K(x) ^ (1 / [K : ℚ])`.
+* `TauCeti.logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight`: its logarithmic form,
+  `h_K(x) = [K : ℚ] log H(x)`.
 * `TauCeti.absoluteProjectiveTupleHeight_le_of_forall_le`: a nonzero tuple of algebraic integers
   whose coordinates are at most `c` at every infinite place has absolute height at most `c`.
 * `TauCeti.absoluteProjectiveTupleHeight_comp`: invariance under homomorphisms of fields of
@@ -115,6 +117,15 @@ theorem absoluteProjectiveTupleHeight_eq {K : Type*} [Field K] [NumberField K] (
   have : (finrank (adjoin ℚ (Set.range x)) K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
   push_cast
   field_simp
+
+/-- For a tuple `x` in a number field `K`, the logarithmic height of `x` relative to `K` is
+`[K : ℚ]` times the logarithm of its absolute height. -/
+theorem logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight {K : Type*} [Field K]
+    [NumberField K] (x : ι → K) :
+    logHeight x = finrank ℚ K * Real.log (absoluteProjectiveTupleHeight x) := by
+  have hD : (finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+  rw [logHeight_eq_log_mulHeight, absoluteProjectiveTupleHeight_eq,
+    Real.log_rpow (mulHeight_pos _), ← mul_assoc, mul_inv_cancel₀ hD, one_mul]
 
 /-- A nonzero tuple of algebraic integers whose coordinates have absolute value at most `c` at
 every infinite place has absolute height at most `c`. -/
@@ -326,6 +337,16 @@ theorem absoluteLogHeightAff_comp (f : F →+* F') (x : Fin n → F) :
     funext i
     cases i using Fin.cases <;> simp
   rw [absoluteLogHeightAff_def, absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_comp]
+
+/-- The absolute affine logarithmic height of a coordinatewise power is the exponent times
+the absolute affine logarithmic height of the original tuple. -/
+@[simp]
+theorem absoluteLogHeightAff_pow (x : Fin n → F) (m : ℕ) :
+    absoluteLogHeightAff (x ^ m) = m * absoluteLogHeightAff x := by
+  have h : (Fin.cons 1 (x ^ m) : Fin (n + 1) → F) = (Fin.cons 1 x) ^ m := by
+    ext i
+    cases i using Fin.cases <;> simp
+  simp only [absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_pow, Real.log_pow]
 
 /-- **Computation in a number field.** For a tuple `x` in a number field `K`, the absolute affine
 logarithmic height is the logarithmic height of `(1, x)` relative to `K` divided by `[K : ℚ]`.

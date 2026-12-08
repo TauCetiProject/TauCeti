@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import Mathlib.LinearAlgebra.CrossProduct
 import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
@@ -21,7 +23,15 @@ on a surface, so it is closed and nondegenerate
 symplectic manifold.
 
 For the unit sphere `S² ⊂ ℝ³` with the standard orientation of `ℝ³`, this volume form is the
-**area form** `σ_x(v, w) = x ⬝ (v × w)` (`TauCeti.sphereAreaForm`).
+**area form** `σ_x(v, w) = x ⬝ (v × w)` (`TauCeti.sphereAreaForm`). The symplectic orientation
+of `σ` is the outward-normal orientation of `S²` (`TauCeti.orientation_sphereAreaForm`). Since
+rescaling an area form by a constant keeps or reverses its orientation according to the sign of
+the constant (`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_pos`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg`), the symplectic orientation of
+`r σ`, `r ≠ 0`, is the outward-normal orientation of `S²` when `r > 0` and its opposite when
+`r < 0`. Hence a smooth map onto `S²` pulling `r σ` back to a nondegenerate two-form `τ` preserves
+or reverses orientation, from the symplectic orientation of `τ` to the outward-normal orientation,
+according to the sign of `r`.
 
 ## Main definitions
 
@@ -34,6 +44,14 @@ For the unit sphere `S² ⊂ ℝ³` with the standard orientation of `ℝ³`, th
   unit sphere for the standard orientation of `ℝ³`.
 * `TauCeti.eval₂_sphereAreaForm`: the area form of `S²` is the triple product.
 * `TauCeti.isSymplectic_sphereAreaForm`: the area form of `S²` is symplectic.
+* `TauCeti.orientation_sphereAreaForm`: the symplectic orientation of `σ` is the outward-normal
+  orientation of `S²`.
+* `TauCeti.orientation_smul_sphereAreaForm_of_pos`,
+  `TauCeti.orientation_smul_sphereAreaForm_of_neg`: the symplectic orientation of `r σ` on `S²`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation_sphereOrientation`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationReversingAt_orientation_sphereOrientation`:
+  a smooth map onto `S²` pulling `r σ` back to a nondegenerate form `τ` preserves (`r > 0`) or
+  reverses (`r < 0`) orientation from the symplectic orientation of `τ` to that of `S²`.
 * `TauCeti.isSmoothForm_sphereAreaForm` and `TauCeti.mextDeriv_sphereAreaForm`: the area form of
   `S²` is continuously differentiable and closed, as the integral over spheres requires.
 
@@ -48,7 +66,7 @@ public section
 noncomputable section
 
 open Metric Module Matrix WithLp
-open scoped Manifold EuclideanSpace
+open scoped Manifold ContDiff EuclideanSpace
 
 namespace TauCeti
 
@@ -69,6 +87,11 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 /-- The unit sphere of `ℝ³`. -/
 local notation "S²" => sphere (0 : ℝ³) 1
+
+/-- The outward-normal orientation of the unit sphere of `ℝ³`, for the standard orientation. -/
+local notation "o_S²" =>
+  Orientation.sphereOrientation
+    (Module.Basis.orientation (OrthonormalBasis.toBasis (EuclideanSpace.basisFun (Fin 3) ℝ)))
 
 /-- The inclusion of the unit sphere into `ℝ³`. -/
 local notation "ι" => ((↑) : S² → ℝ³)
@@ -108,5 +131,61 @@ theorem isSmoothForm_sphereAreaForm : IsSmoothForm (𝓡 2) 1 sphereAreaForm.val
 /-- The area form of `S²` is closed: its manifold exterior derivative vanishes. -/
 theorem mextDeriv_sphereAreaForm : mextDeriv sphereAreaForm.val = 0 :=
   (SmoothForm.isClosed_def _).1 isSymplectic_sphereAreaForm.isClosed
+
+/-! ### The symplectic orientation of `r σ` -/
+
+/-- **The symplectic orientation of the area form of `S²`** is the outward-normal orientation of
+`S²`. -/
+theorem orientation_sphereAreaForm :
+    isSymplectic_sphereAreaForm.isNondegenerate.orientation finrank_euclideanSpace_fin = o_S² := by
+  simp only [SmoothTwoForm.IsNondegenerate.orientation_eq_ofTopForm,
+    Orientation.sphereOrientation_def, sphereAreaForm_eq_sphereVolumeForm]
+
+/-- **The symplectic orientation of `r σ` for `r > 0`** is the outward-normal orientation of
+`S²`. -/
+theorem orientation_smul_sphereAreaForm_of_pos {r : ℝ} (hr : 0 < r) :
+    (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr.ne').orientation
+      finrank_euclideanSpace_fin = o_S² := by
+  rw [isSymplectic_sphereAreaForm.isNondegenerate.orientation_smul_of_pos _ hr,
+    orientation_sphereAreaForm]
+
+/-- **The symplectic orientation of `r σ` for `r < 0`** is the opposite of the outward-normal
+orientation of `S²`. -/
+theorem orientation_smul_sphereAreaForm_of_neg {r : ℝ} (hr : r < 0) :
+    (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr.ne).orientation
+      finrank_euclideanSpace_fin = -o_S² := by
+  rw [isSymplectic_sphereAreaForm.isNondegenerate.orientation_smul_of_neg _ hr,
+    orientation_sphereAreaForm]
+
+/-! ### Symplectic maps onto `(S², r σ)` -/
+
+namespace SmoothTwoForm.IsNondegenerate
+
+variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
+  [IsManifold I ∞ N] {τ : SmoothTwoForm I N} (hτ : τ.IsNondegenerate) (h2 : finrank ℝ E = 2)
+  {r : ℝ}
+
+/-- A smooth map `Φ` onto `S²` pulling `r σ`, `r > 0`, back to a nondegenerate two-form `τ` carries
+the symplectic orientation of `τ` to the outward-normal orientation of `S²`. -/
+theorem isOrientationPreservingAt_orientation_sphereOrientation {Φ : N → S²}
+    (hΦ : ContMDiff I (𝓡 2) ∞ Φ) (hr : 0 < r)
+    (h : SmoothForm.mpullback Φ hΦ (r • sphereAreaForm) = τ) (x : N) :
+    Manifold.Orientation.IsOrientationPreservingAt (hτ.orientation h2) o_S² Φ x := by
+  rw [← orientation_smul_sphereAreaForm_of_pos hr]
+  exact hτ.isOrientationPreservingAt_orientation h2 _ finrank_euclideanSpace_fin hΦ h x
+
+/-- A smooth map `Φ` onto `S²` pulling `r σ`, `r < 0`, back to a nondegenerate two-form `τ`
+reverses orientation from the symplectic orientation of `τ` to the outward-normal orientation of
+`S²`. -/
+theorem isOrientationReversingAt_orientation_sphereOrientation {Φ : N → S²}
+    (hΦ : ContMDiff I (𝓡 2) ∞ Φ) (hr : r < 0)
+    (h : SmoothForm.mpullback Φ hΦ (r • sphereAreaForm) = τ) (x : N) :
+    Manifold.Orientation.IsOrientationReversingAt (hτ.orientation h2) o_S² Φ x := by
+  rw [← Manifold.Orientation.isOrientationPreservingAt_neg_right,
+    ← orientation_smul_sphereAreaForm_of_neg hr]
+  exact hτ.isOrientationPreservingAt_orientation h2 _ finrank_euclideanSpace_fin hΦ h x
+
+end SmoothTwoForm.IsNondegenerate
 
 end TauCeti

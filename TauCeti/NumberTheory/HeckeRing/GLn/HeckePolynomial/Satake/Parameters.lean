@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Splits
+public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.RingTheory.Polynomial.Roots
+
+/-!
+# Satake parameter extraction and exponent identification for the `GL_n` Hecke polynomial
+
+This file develops the existence of Satake root tuples for `TauCeti.glnHeckePolynomial n q T` over
+any commutative ring in which the polynomial splits, and the identification (up to permutation) of
+its roots with exponent parameters when evaluated on a nonzero linear functional at a simultaneous
+Hecke eigenvector.
+
+## Main results
+
+* `TauCeti.exists_glnHeckePolynomial_eq_prod_X_sub_C`: over any commutative ring `A`, if `T 0 = 1`
+  and `glnHeckePolynomial n q T` splits, there exists `y : Fin n → A` with
+  `glnHeckePolynomial n q T = ∏ j, (X - C (y j))`.
+* `LinearMap.exists_perm_of_glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul_apply`: if a
+  linear functional `ℓ : V →ₗ[A] A` is nonzero at a simultaneous Hecke eigenvector `x`
+  (`T i x = t i • x`) and satisfies `q ^ i.choose 2 * ℓ (T i x) = e_i(θ) * ℓ x`, then the roots of
+  `glnHeckePolynomial n q t` are a permutation of `θ`.
+
+## References
+
+* I. Satake, *Theory of spherical functions on reductive algebraic groups over `𝔭`-adic fields*,
+  Publ. Math. IHÉS **18** (1963), 5–69.
+* W. Casselman, *The unramified principal series of `p`-adic groups I. The spherical function*,
+  Compositio Math. **40** (1980), 387–406.
+
+## Provenance
+
+* New results built on `TauCeti.glnHeckePolynomial` and
+  `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul` (whose underlying Hecke
+  polynomial framework is adapted from `src/Lib/LocalGL/Iwahori/` in `grh-lean`,
+  https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open Polynomial
+open scoped BigOperators
+
+namespace TauCeti
+
+/-- **Existence of Satake root parameters over any splitting ring.** Over any commutative ring `A`,
+if `T 0 = 1` and `glnHeckePolynomial n q T` splits, there exists `y : Fin n → A` such that
+`glnHeckePolynomial n q T = ∏ j, (X - C (y j))`. -/
+theorem exists_glnHeckePolynomial_eq_prod_X_sub_C {A : Type*} [CommRing A] {n : ℕ}
+    {q : A} {T : Fin (n + 1) → A}
+    (hT0 : T 0 = 1) (hsplits : (glnHeckePolynomial n q T).Splits) :
+    ∃ y : Fin n → A, glnHeckePolynomial n q T = ∏ j : Fin n, (X - C (y j)) := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact ⟨fun _ ↦ 0, Subsingleton.elim _ _⟩
+  have hdeg : (glnHeckePolynomial n q T).natDegree = n :=
+    natDegree_glnHeckePolynomial (by simp [hT0])
+  obtain ⟨a, ha⟩ := hsplits.exists_eq_prod_X_sub_C (monic_glnHeckePolynomial hT0)
+  exact ⟨a ∘ finCongr hdeg.symm, ha.trans (Equiv.prod_comp (finCongr hdeg.symm) _).symm⟩
+
+end TauCeti
+
+namespace LinearMap
+
+/-- **Identification of Hecke polynomial roots with exponent parameters.** Let `x` be a simultaneous
+eigenvector of operators `T i` (`T i x = t i • x`) with Hecke polynomial
+`glnHeckePolynomial n q t = ∏ j, (X - C (y j))`. If a linear functional `ℓ : V →ₗ[A] A` satisfies
+`ℓ x ≠ 0` and `q ^ i.choose 2 * ℓ (T i x) = e_i(θ) * ℓ x` for all `i : Fin (n + 1)`, then `y` is
+a permutation of `θ`. -/
+theorem exists_perm_of_glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul_apply
+    {A : Type*} [CommRing A] [IsDomain A] {n : ℕ}
+    {V : Type*} [AddCommGroup V] [Module A V]
+    {q : A} {t : Fin (n + 1) → A} {y θ : Fin n → A}
+    {T : Fin (n + 1) → V → V} {x : V} (ℓ : V →ₗ[A] A)
+    (hℓx : ℓ x ≠ 0) (hT : ∀ i : Fin (n + 1), T i x = t i • x)
+    (hP : TauCeti.glnHeckePolynomial n q t = ∏ j : Fin n, (X - C (y j)))
+    (hℓ : ∀ i : Fin (n + 1),
+      q ^ (i : ℕ).choose 2 * ℓ (T i x) = (Finset.univ.val.map θ).esymm i * ℓ x) :
+    ∃ σ : Equiv.Perm (Fin n), ∀ j : Fin n, y j = θ (σ j) := by
+  have hθ : TauCeti.glnHeckePolynomial n q t = ∏ j : Fin n, (X - C (θ j)) := by
+    refine TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun i ↦ ?_
+    have hi := hℓ i
+    rw [hT i, map_smul, smul_eq_mul, ← mul_assoc] at hi
+    exact mul_right_cancel₀ hℓx hi
+  exact Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C (hθ.symm.trans hP)
+
+end LinearMap

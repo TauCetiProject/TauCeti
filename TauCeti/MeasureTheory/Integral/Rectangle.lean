@@ -19,7 +19,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrals over closed rectangles in the plane
@@ -39,8 +39,8 @@ a doubly (twisted) periodic map are used.
 * `TauCeti.setIntegral_rect_eq_zero_of_hasDerivAt_fst`,
   `TauCeti.setIntegral_rect_eq_zero_of_hasDerivAt_snd`: a partial derivative of a function with
   equal values on the two opposite sides integrates to zero over the rectangle.
-* `TauCeti.eqOn_zero_of_setIntegral_rect_eq_zero`: a continuous nonnegative function with zero
-  integral over a nondegenerate rectangle vanishes on it.
+* `TauCeti.eqOn_zero_of_setIntegral_rect_eq_zero`: a function continuous and nonnegative on a
+  nondegenerate rectangle, with zero integral over it, vanishes on it.
 * `Continuous.integrableOn_Icc_prod_Icc`: a continuous function is integrable over every closed
   rectangle.
 * `TauCeti.setIntegral_Icc_prod_comp_fst`: a function of the first coordinate integrates over
@@ -153,22 +153,22 @@ theorem setIntegral_rect_eq_zero_of_hasDerivAt_snd {Φ φ : ℝ × ℝ → E}
   rw [setIntegral_rect_eq_setIntegral_sub_of_hasDerivAt_snd hφ hΦ hab]
   simp [hper]
 
-/-- A continuous nonnegative function with zero integral over a nondegenerate rectangle
-`[a₁, b₁] × [a₂, b₂]` vanishes on it. -/
+/-- A function continuous and nonnegative on a nondegenerate rectangle `[a₁, b₁] × [a₂, b₂]`,
+with zero integral over it, vanishes on it. -/
 theorem eqOn_zero_of_setIntegral_rect_eq_zero {f : ℝ × ℝ → ℝ} (h₁ : a₁ < b₁) (h₂ : a₂ < b₂)
-    (hf : Continuous f) (hf0 : 0 ≤ f) (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) :
-    EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
+    (hf : ContinuousOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) (hf0 : ∀ z ∈ Icc a₁ b₁ ×ˢ Icc a₂ b₂, 0 ≤ f z)
+    (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) : EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
   have hR : IsCompact (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := isCompact_Icc.prod isCompact_Icc
-  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hf0)
-    (hf.continuousOn.integrableOn_compact hR)).1 hint
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hf0)
+    (hf.integrableOn_compact hR)).1 hint
+  have hsub : Ioo a₁ b₁ ×ˢ Ioo a₂ b₂ ⊆ Icc a₁ b₁ ×ˢ Icc a₂ b₂ :=
+    prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self
   have hU : EqOn f 0 (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) :=
-    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset
-      (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self) hae) (isOpen_Ioo.prod isOpen_Ioo)
-      hf.continuousOn continuousOn_const
-  have hcl : closure (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) = Icc a₁ b₁ ×ˢ Icc a₂ b₂ := by
-    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne]
-  rw [← hcl]
-  exact hU.of_subset_closure hf.continuousOn continuousOn_const subset_closure subset_rfl
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hsub hae)
+      (isOpen_Ioo.prod isOpen_Ioo) (hf.mono hsub) continuousOn_const
+  exact hU.of_subset_closure hf continuousOn_const hsub (by
+    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne])
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function is integrable over every closed rectangle `[a₁, b₁] × [a₂, b₂]`. -/
@@ -222,7 +222,7 @@ preimage of `K`. -/
 theorem setIntegral_preimage_prodMap_neg_id (f : ℝ × ℝ → E) (K : Set (ℝ × ℝ)) :
     ∫ z in Prod.map Neg.neg id ⁻¹' K, f (Prod.map Neg.neg id z) = ∫ z in K, f z := by
   rw [← LinearIsometryEquiv.coe_negFst ℝ]
-  exact LinearIsometryEquiv.measurePreserving_negFst.setIntegral_preimage_emb
+  exact (LinearIsometryEquiv.measurePreserving_negFst volume volume).setIntegral_preimage_emb
     (LinearIsometryEquiv.negFst ℝ ℝ ℝ).toHomeomorph.measurableEmbedding f K
 
 /-- **Integrals over a reflected strip.** The integral of `f` over the strip `[-d, -c] × I` is
@@ -425,30 +425,31 @@ theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞
         rw [setLIntegral_univ_prod_Icc_add_one_eq _ hm₁, setLIntegral_univ_prod_Icc_add_one_eq _ h₁]
         ring
 
-/-- For a function of period one in `t`, the `L²` norm over `ℝ × [-1, 2]` is at most twice the
-`L²` norm over the strip `ℝ × [0, 1]`. -/
+/-- For a function of period one in `t` and `1 ≤ p < ∞`, the `Lᵖ` norm over `ℝ × [-1, 2]` is at
+most three times the `Lᵖ` norm over the strip `ℝ × [0, 1]`. -/
 theorem eLpNorm_restrict_univ_prod_Icc_neg_one_two_le {F : Type*} [NormedAddCommGroup F]
-    {f : ℝ × ℝ → F}
+    {f : ℝ × ℝ → F} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hfm : AEStronglyMeasurable f volume) (hf : ∀ s t, f (s, t + 1) = f (s, t)) :
-    eLpNorm f 2 (volume.restrict (univ ×ˢ Icc (-1) 2)) ≤
-      2 * eLpNorm f 2 (volume.restrict (univ ×ˢ Icc 0 1)) := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hfm.restrict,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hfm.restrict]
-  have h := setLIntegral_univ_prod_Icc_neg_one_two_le (g := fun z ↦ ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal)
+    eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 2)) ≤
+      3 * eLpNorm f p (volume.restrict (univ ×ˢ Icc 0 1)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
+  have hexp : 0 ≤ 1 / p.toReal := by positivity
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hfm.restrict,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hfm.restrict]
+  have h := setLIntegral_univ_prod_Icc_neg_one_two_le (g := fun z ↦ ‖f z‖ₑ ^ p.toReal)
     fun s t ↦ by simp only [hf]
-  calc (∫⁻ z in univ ×ˢ Icc (-1) 2, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal)
-      ≤ (3 * ∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) :=
-        ENNReal.rpow_le_rpow h (by norm_num)
-    _ = 3 ^ (1 / (2 : ℝ≥0∞).toReal) *
-          (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)
-    _ ≤ 2 * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) := by
+  calc (∫⁻ z in univ ×ˢ Icc (-1) 2, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal)
+      ≤ (3 * ∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.rpow_le_rpow h hexp
+    _ = 3 ^ (1 / p.toReal) * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.mul_rpow_of_nonneg _ _ hexp
+    _ ≤ 3 * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
         gcongr
-        calc (3 : ℝ≥0∞) ^ (1 / (2 : ℝ≥0∞).toReal) ≤ 4 ^ (1 / (2 : ℝ≥0∞).toReal) :=
-              ENNReal.rpow_le_rpow (by norm_num) (by norm_num)
-          _ = 2 := by
-              rw [show (4 : ℝ≥0∞) = 2 ^ (2 : ℝ) by norm_num, ← ENNReal.rpow_mul]
-              norm_num
+        calc (3 : ℝ≥0∞) ^ (1 / p.toReal) ≤ 3 ^ (1 : ℝ) :=
+              ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
+                ((div_le_one (by linarith)).2 hp1)
+          _ = 3 := ENNReal.rpow_one 3
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function `ξ : ℝ × ℝ → E` of period one in the second coordinate whose `L²` norm
@@ -466,7 +467,7 @@ theorem eq_zero_of_forall_setIntegral_rect_norm_sq_eq_zero {ξ : ℝ × ℝ → 
   rw [Pi.zero_apply, ← hst, ← norm_eq_zero, ← sq_eq_zero_iff]
   have hR : (0 : ℝ) < |s| + 1 := by positivity
   refine eqOn_zero_of_setIntegral_rect_eq_zero (by linarith) zero_lt_one (by fun_prop)
-    (fun z ↦ sq_nonneg ‖ξ z‖) (h _ hR) ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    (fun z _ ↦ sq_nonneg ‖ξ z‖) (h _ hR) ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · linarith [neg_abs_le s]
   · linarith [le_abs_self s]
   · exact sub_nonneg.2 (Int.floor_le t)

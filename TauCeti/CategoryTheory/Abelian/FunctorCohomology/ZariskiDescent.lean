@@ -65,6 +65,13 @@ def Subfunctor.IsZariskiLocallyTop {Y : C ⥤ Type w} (U : Subfunctor Y) : Prop 
   ∀ (A : C) (y : Y.obj A) (m : Ideal (ι.obj A)), m.IsMaximal →
     ∃ a ∉ m, ∀ (B : C) (f : A ⟶ B), IsUnit (ι.map f a) → Y.map f y ∈ U.obj B
 
+/-- Unfolding characterization of `Subfunctor.IsZariskiLocallyTop`. -/
+lemma Subfunctor.isZariskiLocallyTop_iff {Y : C ⥤ Type w} (U : Subfunctor Y) :
+    U.IsZariskiLocallyTop ι ↔
+      ∀ (A : C) (y : Y.obj A) (m : Ideal (ι.obj A)), m.IsMaximal →
+        ∃ a ∉ m, ∀ (B : C) (f : A ⟶ B), IsUnit (ι.map f a) → Y.map f y ∈ U.obj B :=
+  Iff.rfl
+
 /-- A coefficient functor `F` has *Zariski descent* for the rings `ι A` if every subfunctor that is
 Zariski-locally everything is dense for `F`. -/
 def HasZariskiDescent [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] (F : C ⥤ AddCommGrpCat.{w}) : Prop :=

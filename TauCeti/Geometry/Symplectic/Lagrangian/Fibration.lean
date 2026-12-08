@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Submersion.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 
 /-!
@@ -35,7 +36,8 @@ back from the base generate the vertical motions:
 * for a Lagrangian fibration `dim M = 2 dim B` (`IsLagrangianFibration.two_mul_finrank`);
 * so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
   Lagrangian map as soon as it is isotropic
-  (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`);
+  (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
+  soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
 * the Hamiltonian vector field of a pulled-back function `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
   vanishes on `ker dπ`, so `X_(g ∘ π)` lies in the symplectic complement of `ker dπ`, which is
@@ -51,6 +53,11 @@ back from the base generate the vertical motions:
   differential of `g` at `π x`
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`), since along the fibre through
   `x` its Hamiltonian vector field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`.
+
+Both notions are invariant under symplectomorphisms: if a diffeomorphism `ψ : M → M₂` pulls `σ₂`
+back to `σ`, then `π₂ ∘ ψ` is a (regular torus) Lagrangian fibration of `(M, σ)` whenever `π₂` is
+one of `(M₂, σ₂)` (`IsLagrangianFibration.comp_diffeomorph`,
+`IsLagrangianTorusFibration.comp_diffeomorph`).
 
 These vertical Hamiltonian flows generate the fibrewise action of `T*B` from which the period
 lattice `Λ ⊆ T*B` of the fibration is built; for a regular Lagrangian torus fibration the action of
@@ -147,6 +154,14 @@ theorem isLagrangianMap_iff_isIsotropicMap [FiniteDimensional ℝ E] {s : B → 
   exact isLagrangianMap_iff_forall.1 (hiso.isLagrangianMap_of_finrank
     (fun b ↦ mfderiv_injective_of_leftInverse (h.mdifferentiableAt (s b)) (hsm b) hs)
     h.two_mul_finrank) b
+
+/-- **A smooth section of a Lagrangian fibration is Lagrangian exactly when it pulls the
+symplectic form back to zero.** -/
+theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManifold J ∞ B]
+    {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s) :
+    hσ.IsLagrangianMap J s ↔ SmoothForm.mpullback s hsm σ = 0 := by
+  rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
+    isIsotropicMap_iff_mpullback_eq_zero hsm]
 
 /-- **Hamiltonian vector fields of pulled-back functions are vertical.** If `g` is differentiable
 at `π x`, the Hamiltonian vector of `g ∘ π` at `x` is tangent to the fibre: it lies in `ker dπ_x`.
@@ -254,9 +269,63 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
   rw [h0] at h1
   rw [flowOf_apply, flowOf_apply, h1]
 
+section Transport
+
+variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
+  {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
+  {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate} {π₂ : M₂ → B}
+
+omit h in
+/-- **Transport by symplectomorphisms.** If a diffeomorphism `ψ : M → M₂` pulls `σ₂` back to `σ`
+and `π₂` is a Lagrangian fibration of `(M₂, σ₂)`, then `π₂ ∘ ψ` is a Lagrangian fibration of
+`(M, σ)`: the differential of `ψ` is a linear symplectomorphism carrying the vertical spaces of
+`π₂ ∘ ψ` onto those of `π₂`. -/
+theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.Boundaryless]
+    [IsManifold J ∞ B] (h : hσ₂.IsLagrangianFibration J π₂) (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
+    hσ.IsLagrangianFibration J (π₂ ∘ ψ) where
+  isSubmersion := h.isSubmersion.comp_diffeomorph ψ (by simp)
+  isLagrangian_ker_mfderiv x := by
+    set e := ψ.mfderivToContinuousLinearEquiv (by simp) x
+    have hcomp : mfderiv I J (π₂ ∘ ψ) x = (mfderiv I₂ J π₂ (ψ x)).comp (e : _ →L[ℝ] _) := by
+      rw [Diffeomorph.mfderivToContinuousLinearEquiv_coe]
+      exact mfderiv_comp x (h.mdifferentiableAt (ψ x)) (ψ.mdifferentiable (by simp) x)
+    -- The vertical space of `π₂` at `ψ x` is the image under `dψ_x` of that of `π₂ ∘ ψ` at `x`.
+    have hker : (mfderiv I₂ J π₂ (ψ x)).ker =
+        (mfderiv I J (π₂ ∘ ψ) x).ker.map e.toLinearEquiv.toLinearMap := by
+      refine (Submodule.map_comap_eq_of_surjective e.surjective _).symm.trans (congrArg _ ?_)
+      rw [← LinearMap.ker_comp]
+      exact congrArg (fun f : _ →L[ℝ] _ ↦ f.toLinearMap.ker) hcomp.symm
+    have hL := h.isLagrangian_ker_mfderiv (ψ x)
+    rwa [← hσ.symplecticFormAt_transport ψ hψ x, hker,
+      SymplecticForm.isLagrangian_map_transport_iff] at hL
+
+end Transport
+
 end IsLagrangianFibration
 
 namespace IsLagrangianTorusFibration
+
+section Transport
+
+variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
+  {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
+  {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate} {π₂ : M₂ → B}
+
+/-- **Transport by symplectomorphisms.** If a diffeomorphism `ψ : M → M₂` pulls `σ₂` back to `σ`
+and `π₂` is a regular Lagrangian torus fibration of `(M₂, σ₂)`, then so is `π₂ ∘ ψ` for
+`(M, σ)`. -/
+theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.Boundaryless]
+    [IsManifold J ∞ B] (h : hσ₂.IsLagrangianTorusFibration J π₂) (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
+    hσ.IsLagrangianTorusFibration J (π₂ ∘ ψ) where
+  toIsLagrangianFibration := h.toIsLagrangianFibration.comp_diffeomorph ψ hψ
+  isProperMap := h.isProperMap.comp ψ.toHomeomorph.isProperMap
+  isConnected_preimage_singleton b := by
+    rw [Set.preimage_comp, ← ψ.coe_toHomeomorph, ← ψ.toHomeomorph.image_symm]
+    exact (h.isConnected_preimage_singleton b).image _ ψ.toHomeomorph.symm.continuous.continuousOn
+
+end Transport
 
 variable (h : hσ.IsLagrangianTorusFibration J π)
 include h

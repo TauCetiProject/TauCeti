@@ -11,6 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `SubMulAction` carries the action on the nonzero vectors.
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+-- `Subgroup.index` and `MulAction.index_stabilizer_of_transitive` occur in the stabilizer-index
+-- formula below.
+public import Mathlib.GroupTheory.Index
 -- `Nat.card` occurs in the count below.
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: `Set.ncard_compl` removes the zero vector, inside the count only.
@@ -20,7 +23,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a faithful action stays faithful on a spanning invariant subset, inside the
 -- faithfulness proof.
 import TauCeti.GroupTheory.GroupAction.SubMulAction
--- Non-public: a right-linear map of coordinate vectors is a matrix, inside the transitivity proof.
+-- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
+-- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -53,6 +57,21 @@ surjective in small cases; the two-dimensional worked case, `GL₂(𝔽₂) ≅ 
   two elements, there are three nonzero vectors.
 * `TauCeti.exists_smul_eq_of_ne_zero` and `TauCeti.isPretransitive_nonzeroVectors`: over a
   division ring the action on the nonzero vectors is transitive.
+* `TauCeti.orbit_eq_compl_zero`: over a division ring, the `GL n D`-orbit of any nonzero vector is
+  `{0}ᶜ`.
+* `TauCeti.index_stabilizer_vector_eq_card_pow_sub_one`: over a division ring `D`, the stabilizer
+  in `GL n D` of a nonzero vector has index `Nat.card D ^ Fintype.card n - 1` (counting the
+  nonzero vectors when `D` is finite, and equal to `0` when `D` is infinite since `Subgroup.index`
+  returns `0` for an infinite quotient).
+
+## Provenance
+
+`TauCeti.orbit_eq_compl_zero` and `TauCeti.index_stabilizer_vector_eq_card_pow_sub_one` are
+adapted from `New.index_stabilizer_GL_vector` in
+`grh/src/Lib/General/LinearAlgebra/TensorChains.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/TensorChains.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from finite fields to
+arbitrary division rings.
 -/
 
 public section
@@ -119,7 +138,7 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
   -- `Matrix.mulVec` commutes with the right scalar action of `D`, so we work over `Dᵐᵒᵖ`. Extend
   -- the `Dᵐᵒᵖ`-linear isomorphism of the right lines through `v` and `w` sending `v` to `w` to an
   -- automorphism `f` of `n → D`, as in `Projectivization.linearEquiv_is_two_pretransitive` of
-  -- `Mathlib.LinearAlgebra.Projectivization.Action`, and take the matrices of `f` and `f.symm`.
+  -- `Mathlib.LinearAlgebra.Projectivization.Action`, and take the invertible matrix of `f`.
   obtain ⟨f, hf⟩ := Submodule.exists_linearEquiv_restrict_eq
     ((LinearEquiv.toSpanNonzeroSingleton Dᵐᵒᵖ _ v hv).symm.trans
       (LinearEquiv.toSpanNonzeroSingleton Dᵐᵒᵖ _ w hw))
@@ -127,20 +146,34 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
     have h1 : (LinearEquiv.toSpanNonzeroSingleton Dᵐᵒᵖ _ v hv).symm _ = 1 :=
       LinearEquiv.coord_self Dᵐᵒᵖ _ v hv
     simpa [h1] using (hf ⟨v, Submodule.mem_span_singleton_self v⟩).symm
-  -- A `Dᵐᵒᵖ`-linear automorphism `e` of `n → D` is `Matrix.mulVec` by the matrix whose `j`-th
-  -- column is `e eⱼ`.
-  have key (e : (n → D) ≃ₗ[Dᵐᵒᵖ] n → D) (x : n → D) :
-      Matrix.of (fun i j ↦ e (Pi.single j 1) i) *ᵥ x = e x :=
-    e.toLinearMap.of_apply_single_mulVec x
-  refine ⟨⟨.of fun i j ↦ f (Pi.single j 1) i, .of fun i j ↦ f.symm (Pi.single j 1) i,
-    Matrix.ext_of_mulVec_single fun j ↦ ?_, Matrix.ext_of_mulVec_single fun j ↦ ?_⟩, ?_⟩
-  · rw [← Matrix.mulVec_mulVec, key, key, f.apply_symm_apply, Matrix.one_mulVec]
-  · rw [← Matrix.mulVec_mulVec, key, key, f.symm_apply_apply, Matrix.one_mulVec]
-  · rw [Units.smul_def, Units.val_mk, Matrix.smul_eq_mulVec, key, hfv]
+  refine ⟨matrixLinearEquivOp.symm f, ?_⟩
+  rw [Units.smul_def, Matrix.smul_eq_mulVec, ← matrixLinearEquivOp_apply,
+    MulEquiv.apply_symm_apply, hfv]
 
 /-- The action of `GL n D` on the nonzero vectors of `n → D` is transitive. -/
 instance isPretransitive_nonzeroVectors : MulAction.IsPretransitive (GL n D) (nonzeroVectors n D) :=
   ⟨fun v w ↦ (exists_smul_eq_of_ne_zero v.property w.property).imp fun _ hg ↦ Subtype.ext hg⟩
+
+/-- The orbit of a nonzero vector `u : n → D` under `GL n D` is the set `{0}ᶜ` of all nonzero
+vectors. -/
+theorem orbit_eq_compl_zero {u : n → D} (hu : u ≠ 0) :
+    MulAction.orbit (GL n D) u = {0}ᶜ := by
+  refine Set.Subset.antisymm ?_ fun v hv ↦ ?_
+  · rintro _ ⟨g, rfl⟩
+    exact (smul_ne_zero_iff_ne g).mpr hu
+  · exact MulAction.mem_orbit_iff.mpr
+      (exists_smul_eq_of_ne_zero hu
+        (by simpa only [Set.mem_compl_iff, Set.mem_singleton_iff] using hv))
+
+/-- Over a division ring `D`, the stabilizer in `GL n D` of a nonzero vector `u : n → D` has index
+`Nat.card D ^ Fintype.card n - 1`: when `D` is finite this counts the nonzero vectors in `n → D`,
+and when `D` is infinite both sides are `0` (`Subgroup.index` returns `0` for an infinite
+quotient). -/
+theorem index_stabilizer_vector_eq_card_pow_sub_one {u : n → D} (hu : u ≠ 0) :
+    (MulAction.stabilizer (GL n D) u).index = Nat.card D ^ Fintype.card n - 1 := by
+  rw [← SubMulAction.stabilizer_of_subMul (⟨u, hu⟩ : nonzeroVectors n D),
+    MulAction.index_stabilizer_of_transitive, natCard_nonzeroVectors,
+    Nat.card_eq_fintype_card (α := n)]
 
 end DivisionRing
 

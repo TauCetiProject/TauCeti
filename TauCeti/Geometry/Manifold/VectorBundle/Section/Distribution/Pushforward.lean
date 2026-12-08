@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.Topology
@@ -41,7 +42,10 @@ proper, `s ∘ f` is itself a test (`TauCeti.BundleTest.compCLM`), and every fun
 pushforward `T ↦ T (· ∘ f)` (`TauCeti.BundleTest.pushforwardCLM`), with
 `(g ∘ f)_* = g_* ∘ f_*`, support in `f (supp T)` and `f_* δ_x ℓ = δ_{f x} ℓ`; the cutoff
 pushforward is this pushforward when `χ` is one near the support of `T`
-(`TauCeti.BundleTest.cutoffPushforwardCLM_eq_pushforwardCLM`).
+(`TauCeti.BundleTest.cutoffPushforwardCLM_eq_pushforwardCLM`). Composing a map on tests with
+`compCLM` along a diffeomorphism `e` moves its support by `e`
+(`TauCeti.BundleTest.dsupport_comp_compCLM_subset`); for the swap `(x, y) ↦ (y, x)` of the factors
+of a product this is the swap of tests `TauCeti.BundleTest.swapCLM`.
 
 The map `f` is *proper on the support* of `T` (`TauCeti.BundleTest.IsProperOnSupport`) if the part
 `supp T ∩ f⁻¹(K)` of the support of `T` (`TauCeti.BundleTest.dsupport`) over every compact
@@ -72,9 +76,11 @@ pullbacks of tests into pullback bundles.
   off by `χ`.
 * `TauCeti.BundleTest.compCLM`, `TauCeti.BundleTest.pushforwardCLM`: the pullback of tests
   along a proper smooth map and its transpose.
+* `TauCeti.BundleTest.swapCLM`: the swap `Φ ↦ Φ ∘ swap` of tests on a product.
 * `TauCeti.BundleTest.IsProperOnSupport`: `f` is proper on the support of `T`, with
   `TauCeti.BundleTest.isProperOnSupport_of_isCompact_dsupport` and
-  `TauCeti.BundleTest.isProperOnSupport_of_isCompact_preimage`.
+  `TauCeti.BundleTest.isProperOnSupport_of_isCompact_preimage`, and
+  `TauCeti.BundleTest.IsProperOnSupport.prodMap` for maps on products.
 * `TauCeti.BundleTest.IsCutoffPullback`: families of cutoff pullbacks along `f`, with their
   pushforward `TauCeti.BundleTest.IsCutoffPullback.pushforward` and its values
   `TauCeti.BundleTest.IsCutoffPullback.pushforward_apply_of_eventuallyEq`.
@@ -153,9 +159,20 @@ theorem isProperOnSupport_of_isCompact_dsupport [T2Space Y] (hT : IsCompact (dsu
     (hf : Continuous f) : IsProperOnSupport T f :=
   fun _ hK ↦ hT.inter_right (hK.isClosed.preimage hf)
 
+/-- A map proper on a set `C`, in the sense that the part `C ∩ f⁻¹(K)` of `C` over every compact
+`K ⊆ Y` is compact, is proper on the support of every map on bundle tests supported in `C`. -/
+theorem isProperOnSupport_of_dsupport_subset {C : Set X}
+    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hTC : dsupport T ⊆ C) :
+    IsProperOnSupport T f := fun K hK ↦ by
+  rw [← inter_eq_left.2 hTC, inter_assoc]
+  exact (hC K hK).inter_left (isClosed_dsupport T)
+
 /-- If `f` is proper on the support of `T`, it is proper on the support of every map whose
-support lies in that of `T`. -/
-theorem IsProperOnSupport.mono {W' : Type*} [Zero W'] {T' : BundleTest I F V → W'}
+support lies in that of `T`, possibly a map on the tests of another bundle. -/
+theorem IsProperOnSupport.mono {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : X → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {W' : Type*} [Zero W'] {T' : BundleTest I F' V' → W'}
     (hT : IsProperOnSupport T f) (h : dsupport T' ⊆ dsupport T) : IsProperOnSupport T' f :=
   fun K hK ↦ by
     have hK' : dsupport T' ∩ f ⁻¹' K = dsupport T ∩ f ⁻¹' K ∩ dsupport T' := by
@@ -191,6 +208,43 @@ theorem isProperOnSupport_id (T : BundleTest I F V → W) : IsProperOnSupport T 
   fun _ hK ↦ hK.inter_left (isClosed_dsupport T)
 
 end IsProperOnSupport
+
+section IsProperOnSupportProd
+
+variable {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂]
+  [NormedSpace ℝ F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+  {V₁ : X → Type*} [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
+  [∀ x, TopologicalSpace (V₁ x)] [TopologicalSpace (TotalSpace F₁ V₁)]
+  [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+  {V₂ : Y → Type*} [∀ y, AddCommGroup (V₂ y)] [∀ y, Module ℝ (V₂ y)]
+  [∀ y, TopologicalSpace (V₂ y)] [TopologicalSpace (TotalSpace F₂ V₂)]
+  [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+  {V₃ : X × Y → Type*} [∀ z, AddCommGroup (V₃ z)] [∀ z, Module ℝ (V₃ z)]
+  [∀ z, TopologicalSpace (V₃ z)] [TopologicalSpace (TotalSpace F₃ V₃)]
+  [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃]
+  {W₁ W₂ W₃ : Type*} [Zero W₁] [Zero W₂] [Zero W₃]
+  {S : BundleTest I F₁ V₁ → W₁} {T : BundleTest J F₂ V₂ → W₂}
+  {U : BundleTest (I.prod J) F₃ V₃ → W₃}
+  {X' Y' : Type*} [TopologicalSpace X'] [T2Space X'] [TopologicalSpace Y'] [T2Space Y']
+  {f : X → X'} {g : Y → Y'}
+
+/-- **Products.** If `f` is proper on the support of `S` and `g` on that of `T`, then `f × g` is
+proper on the support of every map `U` on the bundle tests over `X × Y` whose support lies in
+`supp S × supp T`, such as a tensor product of `S` and `T`. -/
+theorem IsProperOnSupport.prodMap (hS : IsProperOnSupport S f) (hT : IsProperOnSupport T g)
+    (hU : dsupport U ⊆ dsupport S ×ˢ dsupport T) (hf : Continuous f) (hg : Continuous g) :
+    IsProperOnSupport U (Prod.map f g) := by
+  rw [isProperOnSupport_iff]
+  intro L hL
+  refine ((hS.isCompact (hL.image continuous_fst)).prod
+    (hT.isCompact (hL.image continuous_snd))).of_isClosed_subset
+    ((isClosed_dsupport _).inter (hL.isClosed.preimage (hf.prodMap hg)))
+    fun z hz ↦ ?_
+  obtain ⟨hz, hzL⟩ := hz
+  obtain ⟨hzS, hzT⟩ := hU hz
+  exact ⟨⟨hzS, _, hzL, rfl⟩, ⟨hzT, _, hzL, rfl⟩⟩
+
+end IsProperOnSupportProd
 
 section Delta
 
@@ -694,6 +748,55 @@ theorem smulLeftCLM_compCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport
   ext x
   simp
 
+/-- Composing a map `K` on the tests on `X` with the pullback of tests along a diffeomorphism
+`e : X → Y` moves its support by `e`: the support of `s ↦ K (s ∘ e)` lies in `e (supp K)`. -/
+theorem dsupport_comp_compCLM_subset {W : Type*} [Zero W] (e : X ≃ₘ^∞⟮I, J⟯ Y)
+    (K : BundleTest I G (Bundle.Trivial X G) → W) :
+    dsupport (K ∘ compCLM e.toContMDiffMap e.toHomeomorph.isProperMap) ⊆ e '' dsupport K := by
+  intro y hy
+  by_contra hyK
+  rw [e.image_eq_preimage_symm] at hyK
+  obtain ⟨U, hU, hyU, hKU⟩ := notMem_dsupport_iff.1 hyK
+  -- `s ↦ K (s ∘ e)` vanishes on the open set `e (U)`, the preimage of `U` under `e⁻¹`.
+  refine notMem_dsupport_iff.2 ⟨e.symm ⁻¹' U, hU.preimage e.symm.continuous, hyU,
+    isVanishingOn_iff.2 fun s hs ↦ isVanishingOn_iff.1 hKU _ ?_⟩ hy
+  refine (closure_compCLM_ne_zero_subset _ _ s).trans fun x hx ↦ ?_
+  simpa using hs hx
+
+/-! ### Swapping the factors of a product -/
+
+/-- The **swap of tests** `Φ ↦ Φ ∘ swap`, from the tests on `Y × X` to the tests on `X × Y`,
+where `swap (x, y) = (y, x)`: the composition with the diffeomorphism `Diffeomorph.prodComm`
+(`TauCeti.BundleTest.compCLM`). -/
+def swapCLM :
+    BundleTest (J.prod I) G (Bundle.Trivial (Y × X) G) →L[ℝ]
+      BundleTest (I.prod J) G (Bundle.Trivial (X × Y) G) :=
+  compCLM (Diffeomorph.prodComm I J X Y ∞).toContMDiffMap
+    (Diffeomorph.prodComm I J X Y ∞).toHomeomorph.isProperMap
+
+/-- The swap of tests is the composition with the swap: `(swap Φ) (x, y) = Φ (y, x)`. -/
+@[simp]
+theorem swapCLM_apply (Φ : BundleTest (J.prod I) G (Bundle.Trivial (Y × X) G)) (z : X × Y) :
+    swapCLM Φ z = Φ z.swap :=
+  compCLM_apply _ _ Φ z
+
+/-- Swapping a test twice gives it back. -/
+@[simp]
+theorem swapCLM_swapCLM (Φ : BundleTest (I.prod J) G (Bundle.Trivial (X × Y) G)) :
+    swapCLM (swapCLM Φ) = Φ :=
+  BundleTest.ext fun z ↦ by rw [swapCLM_apply, swapCLM_apply, Prod.swap_swap]
+
+/-- Composing a map `K` on the tests on `X × Y` with the swap moves its support by the swap:
+every point of the support of `Φ ↦ K (Φ ∘ swap)` on `Y × X` has its swap in `supp K`. -/
+theorem dsupport_comp_swapCLM_subset {W : Type*} [Zero W]
+    (K : BundleTest (I.prod J) G (Bundle.Trivial (X × Y) G) → W) :
+    dsupport (K ∘ (swapCLM :
+        BundleTest (J.prod I) G (Bundle.Trivial (Y × X) G) → _)) ⊆
+      Prod.swap ⁻¹' dsupport K := by
+  refine (dsupport_comp_compCLM_subset (Diffeomorph.prodComm I J X Y ∞) K).trans ?_
+  rintro _ ⟨w, hw, rfl⟩
+  simpa using hw
+
 /-! ### Pushforward of functionals with a cutoff -/
 
 section Dual
@@ -822,6 +925,27 @@ theorem cutoffPushforwardCLM_smulLeftDualCLM (ψ : C^∞⟮I, X; ℝ⟯) (χ : C
   congr 1
   ext x
   simp [smul_smul]
+
+/-- **The pushforward is additive in the cutoff**: pushing `T` forward with the cutoff
+`(ψ₁ + ψ₂) χ` is the sum of its pushforwards with the cutoffs `ψ₁ χ` and `ψ₂ χ`. -/
+theorem cutoffPushforwardCLM_add_mul (ψ₁ ψ₂ : C^∞⟮I, X; ℝ⟯) {χ : C^∞⟮I, X; ℝ⟯}
+    (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I G (Bundle.Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM ((ψ₁ + ψ₂) * χ) hχ.mul_left f T =
+      cutoffPushforwardCLM (ψ₁ * χ) hχ.mul_left f T +
+        cutoffPushforwardCLM (ψ₂ * χ) hχ.mul_left f T := by
+  rw [← cutoffPushforwardCLM_smulLeftDualCLM _ _ hχ, smulLeftDualCLM_add, _root_.add_apply, map_add,
+    cutoffPushforwardCLM_smulLeftDualCLM, cutoffPushforwardCLM_smulLeftDualCLM]
+
+/-- **The pushforward is additive in the cutoff**: pushing `T` forward with the cutoff
+`(∑ i ∈ s, ψ i) χ` is the sum of its pushforwards with the cutoffs `ψ i χ`. -/
+theorem cutoffPushforwardCLM_sum_mul {ι : Type*} (s : Finset ι) (ψ : ι → C^∞⟮I, X; ℝ⟯)
+    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I G (Bundle.Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM ((∑ i ∈ s, ψ i) * χ) hχ.mul_left f T =
+      ∑ i ∈ s, cutoffPushforwardCLM (ψ i * χ) hχ.mul_left f T := by
+  rw [← cutoffPushforwardCLM_smulLeftDualCLM _ _ hχ, smulLeftDualCLM_sum, _root_.sum_apply, map_sum]
+  simp only [cutoffPushforwardCLM_smulLeftDualCLM]
 
 /-- **The projection formula**: multiplying the pushforward `f_* (χ T)` by a smooth function `g`
 on `Y` is pushing `T` forward with the cutoff `χ · (g ∘ f)`. -/

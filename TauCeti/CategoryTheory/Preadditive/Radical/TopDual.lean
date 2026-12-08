@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Injective.Cogenerator
+public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 
@@ -64,10 +64,10 @@ theorem exists_linearMap_quotient_end
       simpa using fun _ : IsIso c ↦ I.not_isSplitMono_of_mem hX
         ((MorphismIdeal.mem_homSubmodule R I c).mp hc) inferInstance))) ∘ₗ
     (I.homLinearEquiv R X X).symm.toLinearMap, ?_, fun c hc ↦ ?_⟩
-  · rw [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       MorphismIdeal.homLinearEquiv_symm_quotientFunctor_map, Submodule.liftQ_apply]
     exact hψ1
-  · rw [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       MorphismIdeal.homLinearEquiv_symm_quotientFunctor_map, Submodule.liftQ_apply]
     exact hψ c (by simpa using hc)
 

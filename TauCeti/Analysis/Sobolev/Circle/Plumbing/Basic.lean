@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Analytic.Constructions
 public import TauCeti.Analysis.Sobolev.Circle.Neck
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
@@ -116,6 +117,14 @@ theorem analyticAt_neckEvaluation {X : Type*} [NormedAddCommGroup X] [NormedSpac
     Pi.sub_apply] using (hX.mul ((hPX.sub hQY).add hQ₀).cexp').prod
       (hY.mul ((hQY.sub hPX).add hP₀).cexp')
 
+/-- Holomorphic neck data remain holomorphic after substituting the ambient product for the
+smoothing parameter. -/
+theorem analyticAt_neckData_mul {A : Type*} [NormedAddCommGroup A] [NormedSpace ℂ A]
+    {p : ℂ × A → CircleSobolev s ℂ × CircleSobolev s ℂ} {z : ℂ × ℂ} {t : A}
+    (hp : AnalyticAt ℂ p (z.1 * z.2, t)) :
+    AnalyticAt ℂ (fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2)) (z, t) :=
+  hp.comp (f := fun w : (ℂ × ℂ) × A ↦ (w.1.1 * w.1.2, w.2)) analyticAt_mul_prod
+
 /-- If the boundary data depend on a smoothing parameter and additional parameters, their
 ambient evaluation substitutes `xy` for the smoothing parameter before evaluating. This is
 holomorphic on the bidisc wherever the given data are holomorphic at `(xy, t)`. -/
@@ -127,9 +136,7 @@ theorem analyticAt_neckEvaluation_mul {A : Type*} [NormedAddCommGroup A] [Normed
   apply analyticAt_neckEvaluation
     (p := fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2))
     (z := Prod.fst) (x := (z, t)) _ analyticAt_fst hx hy
-  exact hp.comp (f := fun w : (ℂ × ℂ) × A ↦ (w.1.1 * w.1.2, w.2))
-    (((analyticAt_fst.comp analyticAt_fst).mul
-      (analyticAt_snd.comp analyticAt_fst)).prod analyticAt_snd)
+  exact analyticAt_neckData_mul hp
 
 section Boundary
 
@@ -140,8 +147,8 @@ valid when `a = 0`. -/
 theorem neckEvaluation_fst_boundary (hs : 1 / 2 < s) (ha : ‖a‖ ≤ 1)
     {p : CircleSobolev s ℂ × CircleSobolev s ℂ} (hp : p ∈ neckGraph s ℂ a)
     (x : AddCircle T) :
-    (neckEvaluation p (fourier 1 x, a / fourier 1 x)).1 =
-      fourier 1 x * exp (toContinuousMap T hs p.1 x) := by
+    (neckEvaluation p (AddCircle.fourier 1 x, a / AddCircle.fourier 1 x)).1 =
+      AddCircle.fourier 1 x * exp (toContinuousMap T hs p.1 x) := by
   rw [neckEvaluation_fst, toContinuousMap_eq_diskFunction_sub_of_mem_neckGraph hs ha hp]
 
 /-- On the second outer boundary circle, the ambient map agrees with `y exp(G)`, also for
@@ -149,8 +156,8 @@ permanent nodes. -/
 theorem neckEvaluation_snd_boundary (hs : 1 / 2 < s) (ha : ‖a‖ ≤ 1)
     {p : CircleSobolev s ℂ × CircleSobolev s ℂ} (hp : p ∈ neckGraph s ℂ a)
     (y : AddCircle T) :
-    (neckEvaluation p (a / fourier 1 y, fourier 1 y)).2 =
-      fourier 1 y * exp (toContinuousMap T hs p.2 y) := by
+    (neckEvaluation p (a / AddCircle.fourier 1 y, AddCircle.fourier 1 y)).2 =
+      AddCircle.fourier 1 y * exp (toContinuousMap T hs p.2 y) := by
   have hswap : p.swap ∈ neckGraph s ℂ a := mem_neckGraph.mpr fun n hn ↦
     ⟨(mem_neckGraph.mp hp n hn).2, (mem_neckGraph.mp hp n hn).1⟩
   simpa using neckEvaluation_fst_boundary hs ha hswap y

@@ -73,6 +73,8 @@ low-frequency blocks sum in `L^∞`
   `TemperedDistribution.memHomogeneousBesov_of_isVanishingOn_fourier`: these lie in every
   `\dot B^s_{p,q}`.
 * `TemperedDistribution.MemHomogeneousBesov.mono`: `\dot B^s_{p,q} ⊆ \dot B^s_{p,q'}` for `q ≤ q'`.
+* `TemperedDistribution.MemHomogeneousBesov.of_lt_of_lt`:
+  `\dot B^{s₀}_{p,q₀} ∩ \dot B^{s₁}_{p,q₁} ⊆ \dot B^s_{p,q}` for `s₀ < s < s₁` and every `q ≠ 0`.
 * `TemperedDistribution.MemHomogeneousBesov.of_bump`: membership does not depend on the bump
   function.
 * `TemperedDistribution.MemHomogeneousBesov.mono_exponent`: the Bernstein embedding
@@ -86,6 +88,8 @@ low-frequency blocks sum in `L^∞`
   elements carry their tempered distribution `toDistr` and weighted blocks `weightedBlocks`. The
   weighted blocks form a linear isometry `TauCeti.HomogeneousBesovSpace.weightedBlocksₗᵢ` into
   `ℓ^q(ℤ, Lᵖ)`, and `TauCeti.HomogeneousBesovSpace.block` is the block `Pⱼ u` as an `Lᵖ` function.
+* `TauCeti.HomogeneousBesovSpace.eNorm_eq_tsum_rpow`: for `q < ∞` the seminorm is the `ℓ^q` norm
+  of the weighted block norms in `[0, ∞]`.
 * `TauCeti.HomogeneousBesovSpace.tsum_eNorm_weightedBlocks`: for `q = 1` the seminorm is the sum
   of the weighted block norms.
 * `TauCeti.HomogeneousBesovSpace.block_eq_fourierMultiplierCLM`: the blocks of an `L²` element of
@@ -242,6 +246,46 @@ theorem MemHomogeneousBesov.mono {u : 𝓢'(E, F)} {q' : ℝ≥0∞} (hu : u.Mem
   obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
   exact memHomogeneousBesov_iff.2 ⟨f, hf, hmem.of_exponent_ge hq⟩
 
+/-- **Membership at an intermediate regularity.** If `u ∈ \dot B^{s₀}_{p,q₀}` and
+`u ∈ \dot B^{s₁}_{p,q₁}` with `s₀ < s < s₁`, then `u ∈ \dot B^s_{p,q}` for every `q ≠ 0`. The
+weighted blocks `2^{js} ‖Pⱼ u‖_p` are those of order `s₀` damped by `2^{j(s - s₀)}`, which decays
+geometrically as `j → -∞`, and those of order `s₁` damped by `2^{-j(s₁ - s)}`, which decays
+geometrically as `j → ∞`. -/
+theorem MemHomogeneousBesov.of_lt_of_lt {u : 𝓢'(E, F)} {s₀ s₁ : ℝ} {q₀ q₁ : ℝ≥0∞}
+    (h₀ : u.MemHomogeneousBesov φ s₀ p q₀) (h₁ : u.MemHomogeneousBesov φ s₁ p q₁) (hs₀ : s₀ < s)
+    (hs₁ : s < s₁) (hq : q ≠ 0) : u.MemHomogeneousBesov φ s p q := by
+  obtain ⟨f, hf, hm₀⟩ := memHomogeneousBesov_iff.1 h₀
+  obtain ⟨K₀, hK₀⟩ := memℓp_infty_iff.1 (hm₀.of_exponent_ge le_top)
+  obtain ⟨K₁, hK₁⟩ := memℓp_infty_iff.1 (((memHomogeneousBesov_iff_memℓp hf).1 h₁).of_exponent_ge
+    le_top)
+  set ε := min (s - s₀) (s₁ - s)
+  have hε : 0 < ε := lt_min (sub_pos.2 hs₀) (sub_pos.2 hs₁)
+  refine (memHomogeneousBesov_iff_memℓp hf).2 (Memℓp.of_norm_le_geometric_natAbs (C := max K₀ K₁)
+    (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hε))
+    (fun j ↦ ?_) hq)
+  -- The geometric factor is `(2^{-ε})^{|j|} = 2^{-ε |j|}`.
+  rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
+    Real.norm_of_nonneg (by positivity)]
+  -- Write `2^{js} ‖fⱼ‖ = 2^{j(s - t)} 2^{jt} ‖fⱼ‖`, with `t = s₁` for `j ≥ 0` and `t = s₀` for
+  -- `j < 0`.
+  have key (t : ℝ) (ht : (s - t) * j ≤ -ε * |(j : ℝ)|)
+      (hK : ‖(2 : ℝ) ^ (t * j) * ‖f j‖‖ ≤ max K₀ K₁) :
+      (2 : ℝ) ^ (s * j) * ‖f j‖ ≤ max K₀ K₁ * 2 ^ (-ε * |(j : ℝ)|) := by
+    calc (2 : ℝ) ^ (s * j) * ‖f j‖ = 2 ^ ((s - t) * j) * (2 ^ (t * j) * ‖f j‖) := by
+          rw [← mul_assoc, ← Real.rpow_add two_pos]
+          ring_nf
+      _ ≤ 2 ^ (-ε * |(j : ℝ)|) * max K₀ K₁ :=
+          mul_le_mul (Real.rpow_le_rpow_of_exponent_le one_le_two ht)
+            ((Real.le_norm_self _).trans hK) (by positivity) (by positivity)
+      _ = _ := mul_comm _ _
+  rcases le_or_gt 0 j with hj | hj
+  · refine key s₁ ?_ ((hK₁ ⟨j, rfl⟩).trans (le_max_right K₀ K₁))
+    rw [abs_of_nonneg (Int.cast_nonneg_iff.2 hj)]
+    nlinarith [min_le_right (s - s₀) (s₁ - s), (Int.cast_nonneg_iff.2 hj : (0 : ℝ) ≤ j)]
+  · refine key s₀ ?_ ((hK₀ ⟨j, rfl⟩).trans (le_max_left K₀ K₁))
+    rw [abs_of_neg (Int.cast_lt_zero.2 hj)]
+    nlinarith [min_le_left (s - s₀) (s₁ - s), (Int.cast_lt_zero.2 hj : (j : ℝ) < 0)]
+
 /-- **Membership modulo spectrum at the origin.** If `u ∈ \dot B^s_{p,q}` and the Fourier transform
 of `u - v` vanishes on `E \ {0}`, as when `u - v` is a polynomial, then `v ∈ \dot B^s_{p,q}`: the
 two have the same homogeneous blocks. -/
@@ -393,7 +437,7 @@ theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {
   -- The bounded blocks of nonpositive index are summable in `L^∞`.
   refine exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k)) ?_
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hgf _).trans_eq ?_)
-    ((hmem.summable_two_rpow_mul_neg (fun j ↦ by positivity) hs).mul_left C)
+    ((hmem.summable_two_rpow_mul_neg hs).mul_left C)
   rw [← Real.rpow_sub_mul_mul_rpow_mul two_pos e s ((-k : ℤ) : ℝ)]
   ring
 
@@ -674,6 +718,20 @@ theorem norm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p q
   rw [← norm_weightedBlocks, lp.norm_eq_tsum_rpow
     (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq)]
   simp_rw [norm_weightedBlocks_apply]
+
+/-- For `q < ∞`, the homogeneous Besov seminorm is the `ℓ^q` norm of the weighted block norms, as
+an extended real number. -/
+theorem eNorm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p q) :
+    ‖u‖ₑ = (∑' j, ‖u.weightedBlocks j‖ₑ ^ q.toReal) ^ (1 / q.toReal) := by
+  have hq₀ : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
+  have hsum : Summable fun j ↦ ‖u.weightedBlocks j‖ ^ q.toReal :=
+    (memℓp_gen_iff hq₀).1 u.weightedBlocks.prop
+  rw [← ofReal_norm, ← norm_weightedBlocks, lp.norm_eq_tsum_rpow hq₀,
+    ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
+  congr 1
+  refine tsum_congr fun j ↦ ?_
+  rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq₀.le, ofReal_norm]
 
 /-- For `q = 1`, the homogeneous Besov seminorm is the sum of the weighted block norms, as an
 extended real number. -/

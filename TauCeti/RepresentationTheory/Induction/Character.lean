@@ -9,6 +9,12 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.LinearAlgebra.Trace.Pi
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+public import Mathlib.CategoryTheory.Simple
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+-- Non-public: Schur's lemma and the scalar character formula are used only inside a proof.
+import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Simple.Basic
 
 /-!
 # Characters of induced representations
@@ -33,6 +39,9 @@ subgroup order.
 * `TauCeti.character_indFDRep_mulEquiv`: induced characters are natural under a group isomorphism
   carrying one finite-index subgroup onto another; it is the specialization of
   `Subgroup.indClassFun_mulEquiv` to a character.
+* `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field of
+  characteristic zero, a subgroup from which the character of a simple representation is induced
+  contains the centre.
 
 ## References
 
@@ -67,19 +76,14 @@ private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCose
         if Quotient.mk'' (q.out * g) = q then
           LinearMap.trace k A (A.ρ (rightCosetFactor (S := S) (q.out * g)))
         else 0 := by
-  let e := indSubtypeEquivPi A
+  let e := Representation.indVEquivPi A.ρ
   rw [← LinearMap.trace_conj' ((Rep.ind S.subtype A).ρ g) e]
   have hT (x : RightCosets S → A) (q : RightCosets S) :
       e.conj ((Rep.ind S.subtype A).ρ g) x q =
         A.ρ (rightCosetFactor (S := S) (q.out * g))
           (x (Quotient.mk'' (q.out * g))) := by
-    have he : indSubtypeEquivPi A (e.symm x) = x := by
-      simpa only [e] using e.apply_symm_apply x
-    rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe]
-    rw [indSubtypeEquivPi_ρ_apply]
-    exact congrArg (A.ρ (rightCosetFactor (S := S) (q.out * g)))
-      (congrFun he (Quotient.mk'' (q.out * g)))
+    rw [← S.rightCosetPerm_out]
+    exact Representation.indVEquivPi_conj_ind_apply A.ρ g x q
   rw [LinearMap.trace_pi]
   apply Finset.sum_congr rfl
   intro q _
@@ -105,37 +109,11 @@ private theorem trace_ind_eq_sum_terms [S.FiniteIndex] [Fintype (RightCosets S)]
   apply Finset.sum_congr rfl
   intro q _
   by_cases hq : Quotient.mk'' (q.out * g) = q
-  · have hmem : q.out * g * q.out⁻¹ ∈ S := by
-      have hq' :
-          Quotient.mk'' (q.out * g) = (Quotient.mk'' q.out : RightCosets S) :=
-        hq.trans (Quotient.out_eq' q).symm
-      have hinv : q.out * g⁻¹ * q.out⁻¹ ∈ S := by
-        simpa [mul_assoc] using
-          (QuotientGroup.rightRel_apply.mp (Quotient.exact' hq'))
-      simpa [mul_assoc] using S.inv_mem hinv
-    rw [ite_eq_left hq, Function.indTerm_apply, dite_eq_left (by simpa [mul_assoc] using hmem)]
-    have hfactor :
-        rightCosetFactor (S := S) (q.out * g) =
-          ⟨q.out * g * q.out⁻¹, hmem⟩ := by
-      apply Subtype.ext
-      have hout :
-          Quotient.out (Quotient.mk'' (q.out * g) : RightCosets S) = q.out :=
-        congrArg Quotient.out hq
-      calc
-        (rightCosetFactor (S := S) (q.out * g) : G) =
-            (rightCosetFactor (S := S) (q.out * g) : G) *
-              Quotient.out (Quotient.mk'' (q.out * g) : RightCosets S) * q.out⁻¹ := by
-                rw [hout]
-                simp
-        _ = q.out * g * q.out⁻¹ := by rw [rightCosetFactor_mul_out]
-    rw [hfactor]
+  · have hmem := (S.out_mul_mul_out_inv_mem_iff g q).mpr hq
+    rw [ite_eq_left hq, Function.indTerm_apply, dite_eq_left (by simpa [mul_assoc] using hmem),
+      rightCosetFactor_eq_of_fixed S g q hq]
     simp only [Representation.character, inv_inv]
-  · have hmem : q.out * g * q.out⁻¹ ∉ S := by
-      intro h
-      apply hq
-      refine (Quotient.sound' ?_).trans (Quotient.out_eq' q)
-      rw [QuotientGroup.rightRel_apply]
-      simpa [mul_assoc] using S.inv_mem h
+  · have hmem := mt (S.out_mul_mul_out_inv_mem_iff g q).mp hq
     rw [ite_eq_right hq, Function.indTerm_apply, dite_eq_right (by simpa [mul_assoc] using hmem)]
 
 end Rep
@@ -179,24 +157,14 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
       (indFDRep (k := k) (G := G) A).character g =
         LinearMap.trace k (Rep.ind S.subtype A') ((Rep.ind S.subtype A').ρ g) := by
     rw [hindCharacter, Representation.character]
-  rw [hcharacter, Rep.trace_ind_eq_sum_terms A' g]
-  let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel S
-  calc
-    (∑ q : Rep.RightCosets S, Function.indTerm A'.ρ.character g q.out⁻¹) =
-        ∑ t : G ⧸ S, Function.indTerm A'.ρ.character g t.out := by
-      apply Fintype.sum_equiv e
-      intro q
-      refine Function.indTerm_eq_of_mk_eq _ (Rep.character_mem_classFunction A'.ρ) _ _ _ ?_
-      have heq : e q = QuotientGroup.mk q.out⁻¹ :=
-        QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q
-      exact heq.symm.trans (Quotient.out_eq' (e q)).symm
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro t _
-      rw [Function.indTerm_apply]
-      by_cases hmem : t.out⁻¹ * g * t.out ∈ S
-      · rw [dite_eq_left hmem, dite_eq_left hmem, hforgetCharacter]
-      · rw [dite_eq_right hmem, dite_eq_right hmem]
+  rw [hcharacter, Rep.trace_ind_eq_sum_terms A' g,
+    S.sum_rightCosets_indTerm_eq_indClassFun (Rep.character_mem_classFunction A'.ρ) g,
+    Subgroup.indClassFun_apply]
+  apply Finset.sum_congr rfl
+  intro t _
+  by_cases hmem : t.out⁻¹ * g * t.out ∈ S
+  · rw [dite_eq_left hmem, dite_eq_left hmem, hforgetCharacter]
+  · rw [dite_eq_right hmem, dite_eq_right hmem]
 
 /-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
 finite index, the character of a representation induced from `S` is supported on `S`, so computing
@@ -266,5 +234,56 @@ theorem character_indFDRep_mulEquiv [S.FiniteIndex] {G' : Type*} [Group G'] {S' 
   simp only [hA]
 
 end ClassFun
+
+section Center
+
+variable {k : Type u} {G : Type v} [Field k] [Group G]
+
+/-- **An irreducible induced character forces its subgroup to contain the centre.** Over an
+algebraically closed field of characteristic zero, if the character of a simple representation `W`
+is induced from a finite-index subgroup `H`, then `H` contains the centre of `G`: by Schur's lemma
+a central element acts on `W` by a nonzero scalar, so the character does not vanish there, whereas
+an induced class function vanishes at every central element outside `H`. -/
+theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [CharZero k]
+    (W : FDRep k G) [Simple W] {H : Subgroup G} [H.FiniteIndex] {f : H → k}
+    (hW : W.character = H.indClassFun f) : Subgroup.center G ≤ H := by
+  intro z hz
+  have hirr := FDRep.isIrreducible_of_simple W
+  let : Nontrivial W := hirr.nontrivial
+  obtain ⟨c, hc⟩ := hirr.exists_forall_apply_eq_smul (W.ρ z) fun g v => by
+    have hzg : Commute z g := (Subgroup.mem_center_iff.mp hz g).symm
+    exact LinearMap.congr_fun (hzg.map W.ρ).eq v
+  have hc0 : c ≠ 0 := by
+    intro h
+    have hz0 : W.ρ z = 0 := LinearMap.ext fun v => by simp [hc v, h]
+    exact (Units.ne_zero (Representation.asGroupHom W.ρ z))
+      (by rwa [Representation.asGroupHom_apply])
+  have hchar : W.character z ≠ 0 := by
+    -- `FDRep.character` is by definition the character of the underlying representation.
+    have hρ : W.character z = Representation.character W.ρ z := rfl
+    rw [hρ, Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc]
+    exact mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0
+  by_contra h
+  apply hchar
+  rw [hW, H.indClassFun_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  have ht : t.out⁻¹ * z * t.out = z := by
+    rw [mul_assoc, ← Subgroup.mem_center_iff.mp hz t.out, ← mul_assoc, inv_mul_cancel, one_mul]
+  exact dite_eq_right (fun hz' => h (ht ▸ hz'))
+
+end Center
+
+/-- Induction of class functions preserves the `Z`-span of characters. -/
+theorem _root_.Subgroup.indClassFun_mem_span_character {k Z G : Type*} [Field k] [CommSemiring Z]
+    [Algebra Z k] [Group G] (S : Subgroup G) [S.FiniteIndex] {f : S → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k S → S → k))) :
+    S.indClassFun f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨V, rfl⟩ := hg
+    exact Submodule.subset_span ⟨indFDRep V, (S.indClassFun_ofFDRep_character V).symm⟩
+  | zero => rw [S.indClassFun_zero]; exact zero_mem _
+  | add x y _ _ hx hy => rw [S.indClassFun_add]; exact add_mem hx hy
+  | smul t x _ hx => rw [S.indClassFun_smul]; exact Submodule.smul_mem _ t hx
 
 end TauCeti

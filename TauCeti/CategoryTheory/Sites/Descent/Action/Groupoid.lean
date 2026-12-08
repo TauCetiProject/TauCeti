@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
@@ -23,6 +24,8 @@ the representable presheaf of labels is a sheaf and that of points is separated.
 In particular, `CategoryTheory.ModObj.isPrestack_actionCategory` applies to subcanonical
 topologies, and `CategoryTheory.ModObj.isGroupoid_actionCategory_obj` gives groupoid fibres for a
 group object.
+Compatible maps of labels and points induce the strong transformation `actionCategoryMap`,
+whose components postcompose those labels and points.
 This gives the prestack whose stackification is the quotient stack of a group action,
 as in [Stacks Project, Tag 044Q](https://stacks.math.columbia.edu/tag/044Q).
 -/
@@ -32,7 +35,7 @@ public section
 namespace CategoryTheory.ModObj
 
 open Limits Opposite Bicategory MonoidalCategory CartesianMonoidalCategory
-open scoped MonObj
+open scoped MonObj Pseudofunctor.StrongTrans
 
 universe v u
 
@@ -180,5 +183,55 @@ instance isPrestack_actionCategory (J : GrothendieckTopology C)
   isPrestack_actionCategory_of_isSheaf G X J
     (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
     (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSeparated
+
+section Map
+
+variable {H K A Y : C} [MonObj H] [MonObj K] [ModObj H A] [ModObj K Y]
+  (τ : H ⟶ K) [IsMonHom τ] (f : A ⟶ Y)
+  (hf : ∀ {T : C} (a : T ⟶ H) (x : T ⟶ A), (a • x) ≫ f = (a ≫ τ) • (x ≫ f))
+
+/-- The map of the presheaves of action categories induced by the compatible maps of labels and
+points. -/
+def actionCategoryNatTrans : actionCategoryFunctor H A ⟶ actionCategoryFunctor K Y where
+  app T := (ActionCategory.map (IsMonHom.monoidHom τ T.unop)
+    { toFun := (· ≫ f)
+      map_smul' := hf }).toCatHom
+  naturality {T U} r := by
+    apply Cat.Hom.ext
+    refine Functor.ext (fun x ↦ ActionCategory.back_injective ?_) ?_
+    · simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, Functor.toCatHom_toFunctor,
+        ActionCategory.back_map_obj]
+      exact Category.assoc _ _ _
+    · intro a b k
+      apply Functor.Elements.hom_ext
+      simp [Category.assoc]
+
+/-- An equivariant map gives a strong transformation of action prestacks. -/
+def actionCategoryMap : actionCategory H A ⟶ actionCategory K Y :=
+  Functor.toPseudofunctorNatTrans (actionCategoryNatTrans τ f hf)
+
+/-- Over each test object, the map of action categories sends the point `x` to `x ≫ f`. -/
+@[simp]
+theorem actionCategoryMap_app_obj {T : C} (x : T ⟶ A) :
+    ((actionCategoryMap τ f hf).app (.mk (op T))).toFunctor.obj
+      (ActionCategory.objEquiv (T ⟶ H) (T ⟶ A) x) =
+        ActionCategory.objEquiv (T ⟶ K) (T ⟶ Y) (x ≫ f) := by
+  unfold actionCategoryMap
+  rw [Functor.toPseudofunctorNatTrans_app]
+  unfold actionCategoryNatTrans
+  exact ActionCategory.map_obj _ _ _
+
+/-- Over each test object, the map of action categories postcomposes arrow labels with `τ`. -/
+@[simp]
+theorem actionCategoryMap_app_map_hom {T : C}
+    {x y : (actionCategory H A).obj (.mk (op T))} (a : x ⟶ y) :
+    ((((actionCategoryMap τ f hf).app (.mk (op T))).toFunctor.map a).hom : T ⟶ K) =
+      @CategoryStruct.comp C _ T H K a.hom τ := by
+  unfold actionCategoryMap
+  rw [Functor.toPseudofunctorNatTrans_app]
+  unfold actionCategoryNatTrans
+  exact ActionCategory.map_map_hom _ _ _
+
+end Map
 
 end CategoryTheory.ModObj
