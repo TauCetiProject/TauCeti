@@ -95,6 +95,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   at `x` has the identity as derivative at `x`.
 * `TauCeti.mvfderiv_modelWithCorners_apply`: the derivative of a model with corners is the
   identity.
+* `TauCeti.mvfderiv_eq_fderivWithin_range`: the derivative at `x` of a map differentiable at
+  `x` is the derivative of its coordinate expression within the range of the model with corners.
 * `TauCeti.mvfderiv_eq_fderivWithin_extChartAt_target`: the derivative at `x` of a map
   differentiable at `x` is the derivative of its coordinate expression within the extended chart
   target.
@@ -218,6 +220,15 @@ identity at every point, including the points of the boundary of its range. -/
 theorem mvfderiv_modelWithCorners_apply (x : H) (v : TangentSpace I x) : mvfderiv I I x v = v :=
   -- On the model space, the preferred extended chart is the model embedding itself.
   mvfderiv_apply_of_eventuallyEq_extChartAt (.of_eq (extChartAt_self_eq (I := I)).symm) v
+
+/-- The manifold derivative of a vector-valued map differentiable at `x` is the Fréchet derivative
+of its coordinate expression within the range of the model with corners. -/
+theorem mvfderiv_eq_fderivWithin_range {f : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(𝕜, F) f x) :
+    mvfderiv I f x =
+      fderivWithin 𝕜 (f ∘ (extChartAt I x).symm) (Set.range I) (extChartAt I x x) := by
+  simpa only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+    Function.id_comp] using hf.mvfderiv
 
 /-- The derivative at `x` of a vector-valued map differentiable at `x` is the derivative within the
 extended chart target of its coordinate expression. -/
