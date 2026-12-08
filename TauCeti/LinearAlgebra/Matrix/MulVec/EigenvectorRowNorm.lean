@@ -47,7 +47,8 @@ theorem norm_sub_diag_mul_le_of_mulVec_eq_smul {A : Matrix n n K} {μ : K} {x : 
     ‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖ := by
   have hrow : (μ - A p p) * x p = ∑ k ∈ univ.erase p, A p k * x k := by
     rw [sum_erase_eq_sub (mem_univ p), sub_mul]
-    have hp : ∑ k, A p k * x k = μ * x p := by simpa [mulVec, dotProduct] using congrFun hx p
+    have hp : ∑ k, A p k * x k = μ * x p := by
+      simpa only [Matrix.mulVec_apply_eq_sum, Pi.smul_apply, smul_eq_mul] using congrFun hx p
     rw [hp]
   calc
     ‖μ - A p p‖ * ‖x p‖ = ‖∑ k ∈ univ.erase p, A p k * x k‖ := by rw [← norm_mul, hrow]

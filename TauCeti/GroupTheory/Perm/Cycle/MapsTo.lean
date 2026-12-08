@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Factors
 import TauCeti.Dynamics.PeriodicPts.Finite
-import TauCeti.Logic.Equiv.BijOn
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # A cycle inside an invariant set of a self-map
@@ -49,9 +49,8 @@ theorem exists_isCycle (hs : MapsTo f s s) (hf : ∀ x ∈ s, f x ≠ x) (hne : 
   have hσ {x : α} (hx : x ∈ periodicPts f) : σ x = f x := by
     rw [ofSubtype_apply_of_mem _ hx, BijOn.equiv_apply]
   -- the periodic points of `f` in `s` form a `σ`-invariant set
-  have hInv : MapsTo σ (periodicPts f ∩ s) (periodicPts f ∩ s) := fun x hx ↦ by
-    rw [hσ hx.1]
-    exact ⟨(bijOn_periodicPts f).mapsTo hx.1, hs hx.2⟩
+  have hInv : MapsTo σ (periodicPts f ∩ s) (periodicPts f ∩ s) :=
+    ((bijOn_periodicPts f).mapsTo.inter_inter hs).congr (fun _ hx ↦ (hσ hx.1).symm)
   have hmem {x : α} (hx : x ∈ (σ.cycleOf y).support) : x ∈ periodicPts f ∩ s := by
     obtain ⟨k, rfl⟩ := ((mem_support_cycleOf_iff.mp hx).1).exists_nat_pow_eq
     exact hInv.perm_pow k ⟨hyp, hys⟩
