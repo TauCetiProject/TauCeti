@@ -13,7 +13,9 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Combination
-import Mathlib.Analysis.Convex.Topology
+import TauCeti.Analysis.Convex.Topology
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
 # Simplicial cells
@@ -405,16 +407,37 @@ theorem diam_cellOpen [NormedAddCommGroup V] [NormedSpace ℝ V]
     diam (K.cellOpen : Set V) = K.cellDiam := by
   rw [← diam_closure, K.closure_cellOpen hK, K.cellDiam_def]
 
-/-- A simplex of positive dimension spanning the space has an open cell star-shaped with
-respect to each point of its inscribed open ball. -/
-theorem starConvex_cellOpen [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NeZero n]
-    (K : Simplex ℝ V n) (hK : affineSpan ℝ (range K.points) = ⊤)
-    {y : V} (hy : y ∈ ball K.incenter K.inradius) : StarConvex ℝ y (K.cellOpen : Set V) := by
-  have hy' : y ∈ (K.cellOpen : Set V) := by
-    rw [K.coe_cellOpen_eq_interior hK]
-    exact K.ball_incenter_inradius_subset_interior hK hy
-  rw [coe_cellOpen] at hy' ⊢
-  exact K.convex_closedInterior.interior.starConvex hy'
+/-- The open cell of a simplex is convex. -/
+theorem convex_cellOpen [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (K : Simplex ℝ V n) : Convex ℝ (K.cellOpen : Set V) :=
+  K.convex_closedInterior.interior
+
+/-- A simplex spanning the whole space has a nonempty open cell. -/
+theorem cellOpen_nonempty [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (K : Simplex ℝ V n) (hK : affineSpan ℝ (range K.points) = ⊤) :
+    (K.cellOpen : Set V).Nonempty := by
+  let := (K.affineBasis hK).finiteDimensional
+  rw [coe_cellOpen]
+  exact K.interior_closedInterior_nonempty_iff_affineSpan_eq_top.mpr hK
+
+/-- The open cell of a spanning simplex contains the inscribed open ball. -/
+theorem ball_incenter_inradius_subset_cellOpen [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [NeZero n] (K : Simplex ℝ V n) (hK : affineSpan ℝ (range K.points) = ⊤) :
+    ball K.incenter K.inradius ⊆ (K.cellOpen : Set V) := by
+  rw [K.coe_cellOpen_eq_interior hK]
+  exact K.ball_incenter_inradius_subset_interior hK
+
+/-- A shape bound in terms of the inball diameter bounds the open-cell diameter in terms of
+the inradius. -/
+theorem diam_cellOpen_le_two_mul_inradius [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [NeZero n] (K : Simplex ℝ P n) {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) :
+    diam (K.cellOpen : Set P) ≤ 2 * σ * K.inradius := by
+  calc
+    _ ≤ K.cellDiam := diam_mono K.cellOpen_subset_closedInterior
+      K.isCompact_closedInterior.isBounded
+    _ ≤ σ * K.cellInball := hK
+    _ = _ := by rw [K.cellInball_def]; ring
 
 section Measure
 

@@ -13,7 +13,6 @@ import TauCeti.Analysis.Sobolev.Wkp.BrambleHilbert
 import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Evaluation
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
 
@@ -59,8 +58,7 @@ theorem exists_norm_lagrangeInterpolant_le {k : ℕ} (hk : 0 < k) :
   have hb (α : LatticeIndex d k) : ∃ b : ℝ, ∀ x ∈ R.closedInterior,
       ‖R.lagrangeBasis hR k α x‖ ≤ b :=
     R.isCompact_closedInterior.exists_bound_of_continuousOn
-      (contDiff_of_mem_polynomialsDegLE (R.lagrangeBasis_mem_polynomialsDegLE hR α) :
-        ContDiff ℝ 0 _).continuous.continuousOn
+      (continuous_of_mem_polynomialsDegLE (R.lagrangeBasis_mem_polynomialsDegLE hR α)).continuousOn
   choose b hb using hb
   refine ⟨∑ α, |b α|, Finset.sum_nonneg fun _ _ ↦ abs_nonneg _, ?_⟩
   intro K f q hq B hf x hx
@@ -146,18 +144,13 @@ theorem exists_norm_le_sum_seminorm_cell (σ : ℝ) (r : ℕ)
   obtain ⟨C, hC⟩ := Wkp.exists_abs_preciseRepresentative_le_sum_seminorm
     (ι := Fin d) volume r p (2 * σ) (by simpa using hsob)
   refine ⟨|C|, abs_nonneg _, fun K hK u f hf hu x hx ↦ ?_⟩
-  have hb : (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))).Nonempty := by
-    simpa only [Affine.Simplex.coe_cellOpen] using
-      K.interior_closedInterior_nonempty finrank_euclideanSpace_fin
+  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
+  have hb := K.cellOpen_nonempty hspan
   have hcl := K.closure_cellOpen hb
   have hd := K.diam_cellOpen hb
-  have hs : ∀ y ∈ ball K.incenter K.inradius,
-      StarConvex ℝ y (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) :=
-    fun y hy ↦ K.starConvex_cellOpen (K.affineSpan_eq_top finrank_euclideanSpace_fin) hy
-  have hdiam : diam (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) ≤ 2 * σ * K.inradius := by
-    rw [hd]
-    rw [K.cellInball_def] at hK
-    linarith
+  have hs := fun y hy ↦ K.convex_cellOpen.starConvex (x := y)
+    (K.ball_incenter_inradius_subset_cellOpen hspan hy)
+  have hdiam := K.diam_cellOpen_le_two_mul_inradius hK
   refine ContinuousWithinAt.closure_le (hcl.symm ▸ hx)
     ((hf.norm x hx).mono K.cellOpen_subset_closedInterior) continuousWithinAt_const fun y hy ↦ ?_
   have h := hC K.cellOpen K.incenter K.inradius
@@ -182,16 +175,11 @@ theorem exists_bramble_hilbert_cell (σ : ℝ) (s : ℕ) :
             C * K.cellDiam ^ (s + 1 - j) * Wkp.seminorm (s + 1) (s + 1) le_rfl u := by
   obtain ⟨C, hC₀, hC⟩ := Wkp.exists_bramble_hilbert (ι := Fin d) (μ := volume) (p := p) s (2 * σ)
   refine ⟨C, hC₀, fun K hK u ↦ ?_⟩
-  have hb : (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))).Nonempty := by
-    simpa only [Affine.Simplex.coe_cellOpen] using
-      K.interior_closedInterior_nonempty finrank_euclideanSpace_fin
-  have hd := K.diam_cellOpen hb
-  have hs := fun y hy ↦ K.starConvex_cellOpen (K.affineSpan_eq_top finrank_euclideanSpace_fin)
-    (y := y) hy
-  have hdiam : diam (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) ≤ 2 * σ * K.inradius := by
-    rw [hd]
-    rw [K.cellInball_def] at hK
-    linarith
+  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
+  have hd := K.diam_cellOpen (K.cellOpen_nonempty hspan)
+  have hs := fun y hy ↦ K.convex_cellOpen.starConvex (x := y)
+    (K.ball_incenter_inradius_subset_cellOpen hspan hy)
+  have hdiam := K.diam_cellOpen_le_two_mul_inradius hK
   obtain ⟨a, ha, w, hw, hest⟩ := hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen
     K.inradius_pos
     hs hdiam u
@@ -251,7 +239,7 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
   have hwf : (Wkp.value (s + 1) w : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict K.cellOpen]
       f - a := hw.trans (hu.sub Filter.EventuallyEq.rfl)
   have hfc : ContinuousOn (f - a) K.closedInterior :=
-    hf.sub (contDiff_of_mem_polynomialsDegLE ha : ContDiff ℝ 0 a).continuous.continuousOn
+    hf.sub (continuous_of_mem_polynomialsDegLE ha).continuousOn
   let T := Wkp.seminorm (s + 1) (s + 1) le_rfl u
   have hws := sum_weighted_seminorm_le (K := K) (w := w) (A := A * T) (fun j hj ↦ by
     rw [mul_right_comm]
