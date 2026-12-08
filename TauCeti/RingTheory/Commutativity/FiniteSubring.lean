@@ -49,7 +49,10 @@ private lemma exists_pow_mul_eq (hK : ∀ k ∈ K, ∃ k' ∈ K, v * k = k' * v)
     intro k hk
     obtain ⟨k₁, hk₁, e₁⟩ := hK k hk
     obtain ⟨k₂, hk₂, e₂⟩ := ih k₁ hk₁
-    exact ⟨k₂, hk₂, by rw [pow_succ, mul_assoc, e₁, ← mul_assoc, e₂, mul_assoc]⟩
+    refine ⟨k₂, hk₂, ?_⟩
+    calc v ^ (i + 1) * k = v ^ i * (k₁ * v) := by rw [pow_succ, mul_assoc, e₁]
+      _ = k₂ * v ^ i * v := by rw [← mul_assoc, e₂]
+      _ = k₂ * v ^ (i + 1) := by rw [mul_assoc, pow_succ]
 
 /-- If `v * k ∈ K * v` for every `k ∈ K`, then the left `K`-span of the powers of `v` is closed
 under multiplication. -/
@@ -69,7 +72,8 @@ private lemma mul_mem_span_powers (hK : ∀ k ∈ K, ∃ k' ∈ K, v * k = k' * 
     | smul a y _ hy =>
       intro i
       obtain ⟨k', hk', e⟩ := exists_pow_mul_eq K hK i a a.property
-      rw [Subring.smul_def, smul_eq_mul, ← mul_assoc, e, mul_assoc]
+      have h : v ^ i * (a * y) = k' * (v ^ i * y) := by rw [← mul_assoc, e, mul_assoc]
+      rw [Subring.smul_def, smul_eq_mul, h]
       exact S.smul_mem (⟨k', hk'⟩ : K) (hy i)
   induction hx using Submodule.span_induction with
   | mem x hx =>
@@ -89,16 +93,15 @@ theorem commute_of_isOfFinOrder_of_forall_exists_mul_eq [IsDomain D] [Finite K]
   set S := Submodule.span K (Submonoid.powers v : Set D)
   have : Module.Finite K S := Module.Finite.span_of_finite K hv.finite_powers
   have hfin : Finite S := Module.finite_of_finite K
-  let T : Subring D :=
+  -- `T` is the subring with carrier `S`: `Subring.mk'` takes the carrier `S` itself, so
+  -- `Subring.coe_mk'` gives `hT`, and the steps below use only `hT`.
+  let M : Submonoid D :=
     { carrier := S
       mul_mem' := mul_mem_span_powers K hK
-      one_mem' := Submodule.subset_span ⟨0, pow_zero v⟩
-      add_mem' := S.add_mem
-      zero_mem' := S.zero_mem
-      neg_mem' := S.neg_mem }
-  have hT : (T : Set D) = S := by
-    simp only [T, Subring.coe_set_mk, Subsemiring.coe_set_mk, Submonoid.coe_set_mk,
-      Subsemigroup.coe_set_mk]
+      one_mem' := Submodule.subset_span ⟨0, pow_zero v⟩ }
+  let T : Subring D := Subring.mk' S M S.toAddSubgroup
+    (by rw [Submonoid.coe_set_mk, Subsemigroup.coe_set_mk]) S.coe_toAddSubgroup
+  have hT : (T : Set D) = S := Subring.coe_mk' ..
   have : Finite T := by
     rw [← SetLike.coe_sort_coe, hT, SetLike.coe_sort_coe]
     exact hfin
@@ -109,6 +112,8 @@ theorem commute_of_isOfFinOrder_of_forall_exists_mul_eq [IsDomain D] [Finite K]
     have := S.smul_mem (⟨k, hk⟩ : K) (Submodule.subset_span ⟨0, pow_zero v⟩)
     rw [Subring.smul_def, smul_eq_mul, mul_one] at this
     rwa [← SetLike.mem_coe, hT, SetLike.mem_coe]
-  exact congrArg Subtype.val ((Finite.isDomain_to_isField T).mul_comm ⟨v, hvT⟩ ⟨k, hkT⟩)
+  have h := congrArg T.subtype ((Finite.isDomain_to_isField T).mul_comm ⟨v, hvT⟩ ⟨k, hkT⟩)
+  rw [map_mul, map_mul, Subring.coe_subtype] at h
+  exact (commute_iff_eq v k).mpr h
 
 end Subring
