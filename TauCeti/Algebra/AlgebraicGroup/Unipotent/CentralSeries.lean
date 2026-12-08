@@ -284,14 +284,13 @@ private theorem entryHopfIdeal_mul_self (b : Basis (Fin n) R M)
     have hmem : coefficientMatrix (C := H) b ij.val.1 ij.val.2 ∈ I.toIdeal := by
       rw [entryHopfIdeal_toIdeal]
       exact entry_mem_span ij.property (entryCode_lt_mul_self ij.property ij.val.2.isLt)
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-      upperUnitriangularCoordinateBialgHom_X, Bialgebra.counitAlgHom_apply,
-      counit_coefficientMatrix, ite_eq_right ij.property.ne, map_zero]
+    simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, upperUnitriangularCoordinateBialgHom_X,
+      Bialgebra.counitAlgHom_apply, counit_coefficientMatrix, ite_eq_right ij.property.ne, map_zero]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hmem
   obtain ⟨y, rfl⟩ := hsurj x
   have hy := AlgHom.congr_fun hcomp y
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    Bialgebra.counitAlgHom_apply, (HopfIdeal.mem_augmentation R H).mp hx, map_zero] at hy
+  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, Bialgebra.counitAlgHom_apply,
+    (HopfIdeal.mem_augmentation R H).mp hx, map_zero] at hy
   exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hy)
 
 private theorem entrySet_succ_of_eq (b : Basis (Fin n) R M) {i j : Fin n} (hij : i < j) :
