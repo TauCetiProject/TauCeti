@@ -138,7 +138,7 @@ theorem addHaar_freeContact_atTime_eq_zero {ε : ℝ} (hε : ε ≠ 0) (s : ℝ)
 /-- In positive dimension, the relative positions at distance exactly `ε` form a null set for
 every additive Haar measure on phase space. Unlike `addHaar_freeContact_atTime_eq_zero` at time
 `0`, this includes the radius `ε = 0`. -/
-theorem addHaar_norm_fst_eq [Nontrivial E] (ε : ℝ) :
+theorem addHaar_norm_fst_eq_eq_zero [Nontrivial E] (ε : ℝ) :
     μ {p : E × E | ‖p.fst‖ = ε} = 0 := by
   have h := ((LinearMap.fst ℝ E E).quasiMeasurePreserving_of_surjective LinearMap.fst_surjective
     μ addHaar).preimage_null (addHaar_sphere (addHaar : Measure E) 0 ε)

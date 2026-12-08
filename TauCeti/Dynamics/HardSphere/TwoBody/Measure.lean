@@ -36,8 +36,8 @@ The proof has two halves.
   The reflection `ℛ` has determinant `±1`, so `G` satisfies the same upper bound, and
   `μ X = μ (G '' (B_s '' X)) ≤ μ (B_s '' X)`.
 
-The sphere `‖a‖ = ε` is null in positive dimension, and `B_s` maps `K` onto the states off it,
-which gives measure preservation on `K`.
+The sphere `‖a‖ = ε` is null in positive dimension, and `B_s` maps `K` into itself with an image
+containing every state off the sphere, which gives measure preservation on `K`.
 
 ## References
 
@@ -267,7 +267,7 @@ private theorem addHaar_inter_lt_norm_fst [Nontrivial E] (ε : ℝ) (A : Set (E 
         · exact Or.inl ⟨hp.1, h⟩
         · exact Or.inr h.symm
     _ ≤ μ (A ∩ {p | ε < ‖p.1‖}) + μ {p : E × E | ‖p.1‖ = ε} := measure_union_le _ _
-    _ = μ (A ∩ {p | ε < ‖p.1‖}) := by rw [addHaar_norm_fst_eq μ, add_zero]
+    _ = μ (A ∩ {p | ε < ‖p.1‖}) := by rw [addHaar_norm_fst_eq_eq_zero μ, add_zero]
 
 /-- **The two-body map preserves volume.** For a diameter `0 ≤ ε` and a time `0 ≤ s`, the
 two-body map `B_s` is measure preserving from every additive Haar measure `μ`, restricted to the
