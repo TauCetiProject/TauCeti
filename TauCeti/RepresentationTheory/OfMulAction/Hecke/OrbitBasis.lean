@@ -88,18 +88,20 @@ def orbitBasis : Module.Basis (orbitRel.Quotient G (S × S)) A (permutationHecke
 
 variable {G S A}
 
-/-- The coordinate of a Hecke function at an orbit is its value at any point of that orbit. -/
+/-- The orbit basis has the orbit-value coordinate map. -/
 @[simp]
+theorem orbitBasis_repr : (orbitBasis G S A).repr = orbitCoeffs G S A := (rfl)
+
+/-- The coordinate of a Hecke function at an orbit is its value at any point of that orbit. -/
 theorem orbitBasis_repr_mk (h : permutationHeckeModule G S A) (p : S × S) :
-    (orbitBasis G S A).repr h ⟦p⟧ = (h : S × S → A) p :=
-  orbitCoeffs_apply_mk h p
+    (orbitBasis G S A).repr h ⟦p⟧ = (h : S × S → A) p := by
+  simp
 
 open Classical in
 /-- A basis vector is the indicator of its diagonal orbit. -/
 @[simp]
 theorem orbitBasis_apply (q : orbitRel.Quotient G (S × S)) (p : S × S) :
     (orbitBasis G S A q : S × S → A) p = if ⟦p⟧ = q then 1 else 0 := by
-  classical
   simp [orbitBasis, Module.Basis.coe_ofRepr, Finsupp.single_apply, eq_comm]
 
 /-- The orbit basis agrees with the bundled diagonal-orbit indicator. -/

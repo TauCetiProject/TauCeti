@@ -103,10 +103,7 @@ theorem intertwiningMapBaseChangeAlgEquiv_map (z : B ⊗[A] permutationHeckeModu
       toIntertwiningMapAlgEquiv G S B (baseChangeAlgEquiv G S A B z) := by
   induction z using TensorProduct.inductionOn with
   | tmul b h =>
-    simp only [intertwiningMapBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-      Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
-      AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq, AlgHom.id_apply,
-      AlgEquiv.symm_apply_apply]
+    simp [intertwiningMapBaseChangeAlgEquiv, -toIntertwiningMapAlgEquiv_apply]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The inverse comparison sends a centralizer orbit matrix to its integral pure tensor. -/
@@ -118,10 +115,8 @@ theorem intertwiningMapBaseChangeAlgEquiv_symm_orbitBasis
       1 ⊗ₜ[A] toIntertwiningMap G S A (orbitBasis G S A q) := by
   simp only [← toIntertwiningMapAlgEquiv_apply]
   apply (intertwiningMapBaseChangeAlgEquiv G S A B).injective
-  simp only [AlgEquiv.apply_symm_apply, intertwiningMapBaseChangeAlgEquiv,
-    AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
-    AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq,
-    AlgEquiv.symm_apply_apply, baseChangeAlgEquiv_tmul, map_orbitBasis, one_smul]
+  simpa using (intertwiningMapBaseChangeAlgEquiv_map
+    ((1 : B) ⊗ₜ[A] orbitBasis G S A q)).symm
 
 /-- The equivariant endomorphism comparison extends every matrix coefficient, with the first
 index being the output and the second index the input. -/
