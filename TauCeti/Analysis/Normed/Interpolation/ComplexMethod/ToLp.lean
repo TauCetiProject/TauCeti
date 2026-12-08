@@ -18,17 +18,18 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 /-!
 # The complex interpolation space of the Lebesgue couple is `Lᵖ`
 
-Let `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, on a σ-finite measure
+Let `1 ≤ p₀, p₁ ≤ ∞`, `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, on a σ-finite measure
 space, for functions with values in a complex normed space `E`. Every element `u` of the complex
 interpolation space `[L^{p₀}, L^{p₁}]_θ` is a function of `Lᵖ`, with `‖u‖_p ≤ ‖u‖_θ`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.eLpNorm_toAEEqFun_le`). This is the inclusion
 `[L^{p₀}, L^{p₁}]_θ ⊆ Lᵖ` of Bergh–Löfström, Theorem 5.1.1, here for an arbitrary fibre `E`.
 `TauCeti.CompatibleCouple.ComplexMethodSpace.lebesgueToLp` is the resulting continuous linear
 map, of norm at most one, lying over the embeddings of both spaces into `L¹ + L^∞`.
-When `p < ∞` and `E` is complete, together with the reverse inclusion
-`TauCeti.CompatibleCouple.lpToLebesgueComplexMethod` it gives Calderón's identity
-`[L^{p₀}, L^{p₁}]_θ = Lᵖ` with equal norms, as the linear isometric equivalence
-`TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`.
+When `0 < θ < 1` and `E` is complete, together with the reverse inclusion
+`TauCeti.CompatibleCouple.exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo` it gives
+Calderón's identity `[L^{p₀}, L^{p₁}]_θ = Lᵖ` with equal norms, as the linear isometric
+equivalence `TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`; for `p < ∞` its inverse is
+`TauCeti.CompatibleCouple.lpToLebesgueComplexMethod`.
 
 The proof of the inclusion is by duality. By the Hahn–Banach theorem the dual `E⋆` norms `E`, so
 by `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le` it suffices
@@ -37,14 +38,15 @@ to bound the pairing `∫ g u` by `‖u‖_θ ‖g‖_{p'}` for integrable simpl
 `p₁`, so that `1 / p' = (1 - θ) / p₀' + θ / p₁'`. For an admissible function `F` with `F θ = u`
 consider the scalar function
 
-`Φ z = ∫ ‖g‖ ^ (α z - 1) g (F z)`, where `α z = p' ((1 - z) / p₀' + z / p₁')`.
+`Φ z = ∫ ‖g‖ ^ (α z - 1) g (F z)`, where `α z = p' ((1 - z) / p₀' + z / p₁')`,
 
-Since `g` is simple, `Φ` is a finite combination of continuous linear functionals of `F z` with
-entire coefficients, so it is holomorphic in the strip and bounded on its closure. It equals
-`∫ g u` at `θ`. On the line `re z = j` the test function has norm `‖g‖ ^ (p' / pⱼ')`, so
-Hölder's inequality bounds `Φ` there by `‖F‖ ‖g‖_{p'} ^ (p' / pⱼ')`, and the three-lines theorem
-gives `‖Φ θ‖ ≤ ‖F‖ ‖g‖_{p'}`. When `p = 1`, that is `p₀ = p₁ = 1`, the exponent `α` is taken to be
-constantly `1`.
+the integrand being zero where `g` is zero. Since `g` is simple, `Φ` is a finite combination of
+continuous linear functionals of `F z` with entire coefficients, so it is holomorphic in the strip
+and bounded on its closure. It equals `∫ g u` at `θ`. On the line `re z = j` the test function
+vanishes where `g` does and has norm `‖g‖ ^ (p' / pⱼ')` elsewhere, so its norm is at most
+`‖g‖ ^ (p' / pⱼ')`. Hölder's inequality bounds `Φ` there by `‖F‖ ‖g‖_{p'} ^ (p' / pⱼ')`, and the
+three-lines theorem gives `‖Φ θ‖ ≤ ‖F‖ ‖g‖_{p'}`. When `p = 1`, that is `p₀ = p₁ = 1`, the
+exponent `α` is taken to be constantly `1`.
 
 ## Main declarations
 
@@ -55,7 +57,8 @@ constantly `1`.
   `[L^{p₀}, L^{p₁}]_θ → Lᵖ`, with `ofLp_lebesgueToLp`, `norm_lebesgueToLp_le`,
   `opNorm_lebesgueToLp_le` and `lebesgueToLp_injective`.
 * `TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`: the isometric identification
-  `[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ`, whose inverse is `lpToLebesgueComplexMethod`.
+  `[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ` for `0 < θ < 1`, whose inverse for `p < ∞` is
+  `lpToLebesgueComplexMethod`.
 
 ## References
 
@@ -79,21 +82,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 section Pairing
 
-/-- **Hölder's inequality for the dual pairing**: `‖∫ G x (f x)‖ ≤ ‖G‖_q ‖f‖_r` for a field `G` of
-functionals and Hölder conjugate exponents `q` and `r`. -/
-private theorem enorm_integral_apply_le {q r : ℝ≥0∞} [q.HolderConjugate r]
-    {G : α → StrongDual ℂ E} {f : α → E} (hG : AEStronglyMeasurable G μ)
-    (hf : AEStronglyMeasurable f μ) :
-    ‖∫ x, G x (f x) ∂μ‖ₑ ≤ eLpNorm G q μ * eLpNorm f r μ :=
-  (eNorm_integral_le_lintegral_eNorm _).trans
-    (lintegral_eNorm_le_eLpNorm_one.trans (eLpNorm_clm_apply_le hG hf))
-
-/-- The integral pairing with the class in `L^q` of a function `G` with values in `E⋆`. -/
-private theorem bochnerDualMap_toLp_apply {q r : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ r)]
-    [q.HolderConjugate r] {G : α → StrongDual ℂ E} (hG : MemLp G q μ) (f : Lp E r μ) :
-    bochnerDualMap ℂ E μ r q (hG.toLp G) f = ∫ x, G x (f x) ∂μ :=
-  bochnerDualMap_apply_of_ae_eq hG.coeFn_toLp Filter.EventuallyEq.rfl
-
 /-- Integration against an integrable simple function `G` with values in `E⋆`, `v ↦ ∫ G v`, as a
 continuous linear functional on `L¹ + L^∞`. -/
 private def pairSumCLM (G : SimpleFunc α (StrongDual ℂ E)) (hG : Integrable G μ) :
@@ -103,8 +91,9 @@ private def pairSumCLM (G : SimpleFunc α (StrongDual ℂ E)) (hG : Integrable G
       have hx' := (l1Linfty ℂ E μ).mem_inter_iff.1 x.property
       rw [l1Linfty_embed₀, l1Linfty_embed₁] at hx'
       have hx := (L1AddLinfty.lpToAmbient_eq_lpToAmbient_iff ℂ).1 hx'
-      rw [interFst_apply, interSnd_apply, bochnerDualMap_toLp_apply, bochnerDualMap_toLp_apply]
-      exact integral_congr_ae (hx.mono fun y hy => by simp only [hy])
+      rw [interFst_apply, interSnd_apply,
+        bochnerDualMap_apply_of_ae_eq (G.memLp_top μ).coeFn_toLp hx,
+        bochnerDualMap_apply_of_ae_eq (memLp_one_iff_integrable.2 hG).coeFn_toLp .rfl]
 
 /-- Pairing an integrable simple function with a function of `L¹ + L^∞` is integrable, and its
 integral is `pairSumCLM`. -/
@@ -120,39 +109,40 @@ private theorem integrable_apply_and_pairSumCLM_apply (G : SimpleFunc α (Strong
       fun x => G x (L1AddLinfty.toAEEqFun ℂ v x) :=
     hae.mono fun x hx => by simp only [← hx, Pi.add_apply, map_add]
   refine ⟨(hg.add hh).congr hcongr, ?_⟩
-  rw [← hgh, map_add, pairSumCLM, sumLift_fstToSum, sumLift_sndToSum, bochnerDualMap_toLp_apply,
-    bochnerDualMap_toLp_apply, ← integral_add hg hh, hgh]
-  exact integral_congr_ae hcongr
+  calc pairSumCLM G hG v
+      = pairSumCLM G hG ((l1Linfty ℂ E μ).fstToSum g) +
+          pairSumCLM G hG ((l1Linfty ℂ E μ).sndToSum h) := by
+        rw [← map_add, hgh]
+    _ = ∫ x, G x (g x) ∂μ + ∫ x, G x (h x) ∂μ := by
+        rw [pairSumCLM, sumLift_fstToSum, sumLift_sndToSum,
+          bochnerDualMap_apply_of_ae_eq (G.memLp_top μ).coeFn_toLp .rfl,
+          bochnerDualMap_apply_of_ae_eq (memLp_one_iff_integrable.2 hG).coeFn_toLp .rfl]
+    _ = ∫ x, (G x (g x) + G x (h x)) ∂μ := (integral_add hg hh).symm
+    _ = ∫ x, G x (L1AddLinfty.toAEEqFun ℂ v x) ∂μ := integral_congr_ae hcongr
 
-open Classical in
-/-- The part of a simple function `g` on its fibre over `w`: `w` where `g = w`, and `0`
-elsewhere. -/
-private def fibre {F : Type*} [NormedAddCommGroup F] (g : SimpleFunc α F) (w : F) :
-    SimpleFunc α F :=
-  g.map fun y => if y = w then w else 0
+/-- The restriction of an integrable simple function to one of its fibres is integrable. -/
+private theorem integrable_restrict_fiber {F : Type*} [NormedAddCommGroup F]
+    {g : SimpleFunc α F} (hg : Integrable g μ) (w : F) :
+    Integrable (g.restrict (g ⁻¹' {w})) μ := by
+  rw [SimpleFunc.coe_restrict _ (g.measurableSet_fiber w)]
+  exact hg.indicator (g.measurableSet_fiber w)
 
-private theorem integrable_fibre {F : Type*} [NormedAddCommGroup F] {g : SimpleFunc α F}
-    (hg : Integrable g μ) (w : F) : Integrable (fibre g w) μ := by
-  classical
-  refine SimpleFunc.FinMeasSupp.integrable ?_
-  refine (SimpleFunc.integrable_iff_finMeasSupp.1 hg).map ?_
-  split_ifs with h <;> simp [h]
-
-/-- Recombining the fibres of `g` with coefficients `c w`: the corresponding combination of
-pairings is the pairing with `c (g x) • g x`. -/
-private theorem sum_mul_pairSumCLM_fibre {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
-    (c : StrongDual ℂ E → ℂ) (v : L1AddLinfty ℂ E μ) :
-    ∑ w ∈ g.range, c w * pairSumCLM (fibre g w) (integrable_fibre hg w) v =
+/-- Recombining the restrictions of `g` to its fibres with coefficients `c w`: the corresponding
+combination of pairings is the pairing with `c (g x) • g x`. -/
+private theorem sum_mul_pairSumCLM_restrict {g : SimpleFunc α (StrongDual ℂ E)}
+    (hg : Integrable g μ) (c : StrongDual ℂ E → ℂ) (v : L1AddLinfty ℂ E μ) :
+    ∑ w ∈ g.range, c w * pairSumCLM (g.restrict (g ⁻¹' {w})) (integrable_restrict_fiber hg w) v =
       ∫ x, (c (g x) • g x) (L1AddLinfty.toAEEqFun ℂ v x) ∂μ := by
   classical
   have hint (w : StrongDual ℂ E) :=
-    integrable_apply_and_pairSumCLM_apply _ (integrable_fibre hg w) v
+    integrable_apply_and_pairSumCLM_apply _ (integrable_restrict_fiber hg w) v
   simp_rw [(hint _).2, ← integral_const_mul]
   rw [← integral_finsetSum _ fun w _ => (hint w).1.const_mul (c w)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-  simp only [fibre, SimpleFunc.map_apply, _root_.smul_apply, smul_eq_mul]
-  rw [Finset.sum_congr rfl fun w _ => (by split_ifs <;> simp_all :
-    c w * (if g x = w then w else 0) (L1AddLinfty.toAEEqFun ℂ v x) =
+  simp only [SimpleFunc.restrict_apply _ (g.measurableSet_fiber _), _root_.smul_apply, smul_eq_mul]
+  rw [Finset.sum_congr rfl fun w _ => (by
+    by_cases hx : g x = w <;> simp [Set.indicator, hx] :
+    c w * (g ⁻¹' {w}).indicator g x (L1AddLinfty.toAEEqFun ℂ v x) =
       if g x = w then c w * w (L1AddLinfty.toAEEqFun ℂ v x) else 0)]
   rw [Finset.sum_ite_eq, ite_eq_left_iff.2 fun h => absurd (g.mem_range_self x) h]
 
@@ -164,8 +154,9 @@ section Family
 
 variable {θ κ : ℝ}
 
-/-- The coefficient `a ^ ((z - θ) κ)` of the analytic family, written with the exponential so
-that it is entire in `z` also for `a = 0`. -/
+/-- The coefficient of the analytic family: `a ^ ((z - θ) κ)` for `a > 0`, written with the
+exponential so that it is entire in `z`. For `a = 0` it is `1`, since `Real.log 0 = 0`; it is only
+used to multiply a test function that vanishes there. -/
 private def coeff (θ κ a : ℝ) (z : ℂ) : ℂ :=
   exp ((z - θ) * κ * Real.log a)
 
@@ -180,16 +171,14 @@ private theorem differentiable_coeff (a : ℝ) : Differentiable ℂ (coeff θ κ
   fun_prop
 
 /-- On the vertical line `re z = t`, the test function `coeff ‖g x‖ z • g x` has norm at most
-`‖g x‖ ^ (1 + (t - θ) κ)`. -/
+`‖g x‖ ^ (1 + (t - θ) κ)`, with equality where `g x ≠ 0`. -/
 private theorem norm_coeff_smul_le (w : StrongDual ℂ E) (z : ℂ) :
     ‖coeff θ κ ‖w‖ z • w‖ ≤ ‖w‖ ^ (1 + (z.re - θ) * κ) := by
   rcases eq_or_ne w 0 with rfl | hw
   · rw [norm_smul, norm_zero, mul_zero]
     exact Real.rpow_nonneg le_rfl _
-  · have hw' : 0 < ‖w‖ := norm_pos_iff.2 hw
-    rw [norm_smul, norm_coeff, Real.rpow_def_of_pos hw',
-      show Real.log ‖w‖ * (1 + (z.re - θ) * κ) = (z.re - θ) * κ * Real.log ‖w‖ + Real.log ‖w‖ by
-        ring, Real.exp_add, Real.exp_log hw']
+  · rw [norm_smul, norm_coeff, add_comm, Real.rpow_add_one (norm_ne_zero_iff.2 hw),
+      Real.rpow_def_of_pos (norm_pos_iff.2 hw), mul_comm (Real.log ‖w‖)]
 
 /-- On the closed strip the coefficients are bounded by `exp |κ log a|`. -/
 private theorem norm_coeff_le (hθ : θ ∈ Icc (0 : ℝ) 1) (a : ℝ) {z : ℂ}
@@ -198,18 +187,22 @@ private theorem norm_coeff_le (hθ : θ ∈ Icc (0 : ℝ) 1) (a : ℝ) {z : ℂ}
   rw [coeff, mul_assoc, ← ofReal_mul]
   exact Complex.HadamardThreeLines.norm_exp_sub_mul_le hθ _ hz
 
-/-- The scalar analytic family `Φ z = ∑_w ‖w‖ ^ ((z - θ) κ) ∫ g_w (F z)` over the fibres `g_w`
-of an integrable simple function `g` with values in `E⋆`, for a family `F` in `L¹ + L^∞`. -/
+/-- The scalar analytic family `Φ z = ∑_w coeff θ κ ‖w‖ z ∫ g_w (F z)` over the restrictions
+`g_w` of an integrable simple function `g` with values in `E⋆` to its fibres `g = w`, for a family
+`F` in `L¹ + L^∞`. For `w ≠ 0` the coefficient is `‖w‖ ^ ((z - θ) κ)`; the fibre `w = 0`
+contributes nothing, since `g_0 = 0`. -/
 private def pairingFamily {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ) (θ κ : ℝ)
     (F : ℂ → L1AddLinfty ℂ E μ) (z : ℂ) : ℂ :=
-  ∑ w ∈ g.range, coeff θ κ ‖w‖ z * pairSumCLM (fibre g w) (integrable_fibre hg w) (F z)
+  ∑ w ∈ g.range, coeff θ κ ‖w‖ z *
+    pairSumCLM (g.restrict (g ⁻¹' {w})) (integrable_restrict_fiber hg w) (F z)
 
-/-- The family is the pairing of `F z` with the test function `‖g‖ ^ ((z - θ) κ) g`. -/
+/-- The family is the pairing of `F z` with the test function `coeff θ κ ‖g‖ z • g`, which is zero
+where `g` is zero and equals `‖g‖ ^ ((z - θ) κ) g` elsewhere. -/
 private theorem pairingFamily_eq {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
     (F : ℂ → L1AddLinfty ℂ E μ) (z : ℂ) :
     pairingFamily hg θ κ F z =
       ∫ x, (coeff θ κ ‖g x‖ z • g x) (L1AddLinfty.toAEEqFun ℂ (F z) x) ∂μ :=
-  sum_mul_pairSumCLM_fibre hg (fun w => coeff θ κ ‖w‖ z) _
+  sum_mul_pairSumCLM_restrict hg (fun w => coeff θ κ ‖w‖ z) _
 
 /-- At `θ` the coefficients are `1`, so the family is the pairing of `F θ` with `g`. -/
 private theorem pairingFamily_ofReal {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
@@ -222,11 +215,12 @@ private theorem pairingFamily_ofReal {g : SimpleFunc α (StrongDual ℂ E)} (hg 
 private theorem diffContOnCl_pairingFamily {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
     {F : ℂ → L1AddLinfty ℂ E μ} (hF : DiffContOnCl ℂ F (verticalStrip 0 1)) :
     DiffContOnCl ℂ (pairingFamily hg θ κ F) (verticalStrip 0 1) := by
-  have hw (w : StrongDual ℂ E) : DiffContOnCl ℂ
-      (fun z => coeff θ κ ‖w‖ z * pairSumCLM (fibre g w) (integrable_fibre hg w) (F z))
+  have hw (w : StrongDual ℂ E) : DiffContOnCl ℂ (fun z => coeff θ κ ‖w‖ z *
+      pairSumCLM (g.restrict (g ⁻¹' {w})) (integrable_restrict_fiber hg w) (F z))
       (verticalStrip 0 1) :=
     (differentiable_coeff ‖w‖).diffContOnCl.smul
-      ((pairSumCLM (fibre g w) (integrable_fibre hg w)).differentiable.comp_diffContOnCl hF)
+      ((pairSumCLM (g.restrict (g ⁻¹' {w})) (integrable_restrict_fiber hg w)).differentiable
+        |>.comp_diffContOnCl hF)
   exact ⟨DifferentiableOn.fun_sum fun w _ => (hw w).differentiableOn,
     continuousOn_finsetSum _ fun w _ => (hw w).continuousOn⟩
 
@@ -236,7 +230,7 @@ private theorem bddAbove_pairingFamily (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hM : ∀ z ∈ verticalClosedStrip 0 1, ‖F z‖ ≤ M) :
     BddAbove ((norm ∘ pairingFamily hg θ κ F) '' verticalClosedStrip 0 1) := by
   refine ⟨∑ w ∈ g.range, Real.exp |κ * Real.log ‖w‖| *
-    (‖pairSumCLM (fibre g w) (integrable_fibre hg w)‖ * M), ?_⟩
+    (‖pairSumCLM (g.restrict (g ⁻¹' {w})) (integrable_restrict_fiber hg w)‖ * M), ?_⟩
   rintro _ ⟨z, hz, rfl⟩
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun w _ => ?_)
   rw [norm_mul]
@@ -262,8 +256,7 @@ private theorem norm_pairingFamily_le {g : SimpleFunc α (StrongDual ℂ E)} (hg
       simpa [u, hzβ] using norm_coeff_smul_le (θ := θ) (κ := κ) (g x) z)
   have hΦz : ‖pairingFamily hg θ κ F z‖ₑ ≤ eLpNorm g q μ ^ β * eLpNorm f r μ := by
     rw [pairingFamily_eq, hFz, L1AddLinfty.toAEEqFun_ofLp]
-    exact (enorm_integral_apply_le (q := r.conjExponent) (r := r) hu
-      (Lp.aestronglyMeasurable f)).trans (mul_le_mul_left hule _)
+    exact enorm_integral_clm_apply_le.trans (mul_le_mul_left hule _)
   have hfin : eLpNorm g q μ ^ β * eLpNorm f r μ ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hβ hgq) (Lp.eLpNorm_ne_top f)
   calc ‖pairingFamily hg θ κ F z‖ ≤ (eLpNorm g q μ ^ β * eLpNorm f r μ).toReal := by
@@ -372,12 +365,8 @@ private theorem norm_integral_apply_le {q : ℝ≥0∞} {κ : ℝ} (hθ : θ ∈
     _ ≤ (‖u‖ + ε / (N + 1)) * N := mul_le_mul_of_nonneg_right hg'.le hN
     _ < ‖u‖ * N + ε := by linarith
 
-/-- **`[L^{p₀}, L^{p₁}]_θ ⊆ Lᵖ`.** On a σ-finite measure space, let `0 < θ < 1` and
-`1 / p = (1 - θ) / p₀ + θ / p₁`. For functions with values in any complex normed space, the
-function of `L¹ + L^∞` represented by an element `u` of the complex interpolation space
-`[L^{p₀}, L^{p₁}]_θ` has `Lᵖ` norm at most `‖u‖_θ`. This is one half of Bergh–Löfström,
-Theorem 5.1.1. -/
-theorem eLpNorm_toAEEqFun_le [SigmaFinite μ] (hθ : θ ∈ Ioo (0 : ℝ) 1)
+/-- `eLpNorm_toAEEqFun_le` for `0 < θ < 1`, by duality and the three-lines theorem. -/
+private theorem eLpNorm_toAEEqFun_le_of_mem_Ioo [SigmaFinite μ] (hθ : θ ∈ Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
     eLpNorm (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ ≤
@@ -406,14 +395,37 @@ theorem eLpNorm_toAEEqFun_le [SigmaFinite μ] (hθ : θ ∈ Ioo (0 : ℝ) 1)
     _ = ENNReal.ofReal ‖u‖ * eLpNorm g p.conjExponent μ := by
       rw [ENNReal.ofReal_mul (norm_nonneg _), ← hN, ENNReal.ofReal_toReal hgq]
 
+/-- **`[L^{p₀}, L^{p₁}]_θ ⊆ Lᵖ`.** On a σ-finite measure space, let `0 ≤ θ ≤ 1` and
+`1 / p = (1 - θ) / p₀ + θ / p₁`. For functions with values in any complex normed space, the
+function of `L¹ + L^∞` represented by an element `u` of the complex interpolation space
+`[L^{p₀}, L^{p₁}]_θ` has `Lᵖ` norm at most `‖u‖_θ`. This is one half of Bergh–Löfström,
+Theorem 5.1.1. At the endpoints `θ = 0` and `θ = 1` it is the contractive inclusions
+`[L^{p₀}, L^{p₁}]_0 ⊆ L^{p₀}` and `[L^{p₀}, L^{p₁}]_1 ⊆ L^{p₁}` (`toFst` and `toSnd`). -/
+theorem eLpNorm_toAEEqFun_le [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
+    eLpNorm (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ ≤
+      ENNReal.ofReal ‖u‖ := by
+  rcases hθ.1.eq_or_lt with rfl | hθ₀
+  · obtain rfl : p = p₀ := by simpa using hp
+    rw [← fstToSum_toFst, sumSpaceEmbed_fstToSum, lebesgue_embed₀, L1AddLinfty.toAEEqFun_ofLp]
+    exact ((Lp.eNorm_def _).symm.trans (ofReal_norm _).symm).trans_le
+      (ENNReal.ofReal_le_ofReal (norm_toFst_le u))
+  rcases hθ.2.eq_or_lt with rfl | hθ₁
+  · obtain rfl : p = p₁ := by simpa using hp
+    rw [← sndToSum_toSnd, sumSpaceEmbed_sndToSum, lebesgue_embed₁, L1AddLinfty.toAEEqFun_ofLp]
+    exact ((Lp.eNorm_def _).symm.trans (ofReal_norm _).symm).trans_le
+      (ENNReal.ofReal_le_ofReal (norm_toSnd_le u))
+  exact eLpNorm_toAEEqFun_le_of_mem_Ioo ⟨hθ₀, hθ₁⟩ hp u
+
 /-- An element of `[L^{p₀}, L^{p₁}]_θ` is a function of `Lᵖ`. -/
-theorem memLp_toAEEqFun [SigmaFinite μ] (hθ : θ ∈ Ioo (0 : ℝ) 1)
+theorem memLp_toAEEqFun [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
     MemLp (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ :=
   memLp_iff.2 ((eLpNorm_toAEEqFun_le hθ hp u).trans_lt ENNReal.ofReal_lt_top)
 
-variable [SigmaFinite μ] (hθ : θ ∈ Ioo (0 : ℝ) 1)
+variable [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
 
 private theorem toLp_add (u v : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
@@ -439,7 +451,7 @@ private theorem norm_toLp_le (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpa
 
 variable [Fact (1 ≤ p)]
 
-/-- **The inclusion `[L^{p₀}, L^{p₁}]_θ → Lᵖ`.** On a σ-finite measure space, for `0 < θ < 1` and
+/-- **The inclusion `[L^{p₀}, L^{p₁}]_θ → Lᵖ`.** On a σ-finite measure space, for `0 ≤ θ ≤ 1` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`, every element of the complex interpolation space of
 the Lebesgue couple is a function of `Lᵖ`. The inclusion does not increase norms
 (`norm_lebesgueToLp_le`) and lies over the embeddings of both spaces into `L¹ + L^∞`
@@ -496,7 +508,7 @@ variable [CompleteSpace E] [SigmaFinite μ] {p₀ p₁ p : ℝ≥0∞} [Fact (1 
 `Lᵖ → [L^{p₀}, L^{p₁}]_θ`. -/
 @[simp]
 theorem ComplexMethodSpace.lebesgueToLp_lpToLebesgueComplexMethod (f : Lp E p μ) :
-    ComplexMethodSpace.lebesgueToLp hθ hp
+    ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp
         (lpToLebesgueComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f) = f :=
   L1AddLinfty.ofLp_injective (by
     rw [ComplexMethodSpace.ofLp_lebesgueToLp, sumSpaceEmbed_toSum_lpToLebesgueComplexMethod])
@@ -507,40 +519,62 @@ theorem ComplexMethodSpace.lebesgueToLp_lpToLebesgueComplexMethod (f : Lp E p μ
 theorem lpToLebesgueComplexMethod_lebesgueToLp
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
     lpToLebesgueComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top
-        (ComplexMethodSpace.lebesgueToLp hθ hp u) = u :=
+        (ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp u) = u :=
   ComplexMethodSpace.toSum_injective <| (lebesgue ℂ E μ p₀ p₁).sumSpace_ext <| by
     rw [sumSpaceEmbed_toSum_lpToLebesgueComplexMethod, ComplexMethodSpace.ofLp_lebesgueToLp]
 
+/-- For `0 < θ < 1`, every `f ∈ Lᵖ`, including `p = ∞`, is the image under the inclusion
+`[L^{p₀}, L^{p₁}]_θ → Lᵖ` of an element of norm at most `‖f‖_p`. -/
+private theorem exists_lebesgueToLp_eq_and_norm_le (f : Lp E p μ) :
+    ∃ u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ,
+      ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp u = f ∧ ‖u‖ ≤ ‖f‖ := by
+  obtain ⟨u, hu, hle⟩ := exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo hθ hp f
+  exact ⟨u, L1AddLinfty.ofLp_injective (by rw [ComplexMethodSpace.ofLp_lebesgueToLp, hu]), hle⟩
+
 /-- **Complex interpolation of Lebesgue spaces** (Calderón; Bergh–Löfström, Theorem 5.1.1). On a
 σ-finite measure space, for `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and the interpolated exponent
-`1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, the complex interpolation space of the Lebesgue
-couple of functions with values in a complex Banach space is `Lᵖ`, with equal norms:
-`[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ`. The identification and its inverse are the inclusions
-`ComplexMethodSpace.lebesgueToLp` and `lpToLebesgueComplexMethod`, which lie over the embeddings
-of both spaces into `L¹ + L^∞`. -/
+`1 / p = (1 - θ) / p₀ + θ / p₁`, the complex interpolation space of the Lebesgue couple of
+functions with values in a complex Banach space is `Lᵖ`, with equal norms:
+`[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ`. The identification is the inclusion
+`ComplexMethodSpace.lebesgueToLp`, which lies over the embeddings of both spaces into
+`L¹ + L^∞`; for `p < ∞` its inverse is `lpToLebesgueComplexMethod`
+(`lebesgueComplexMethodEquiv_symm_apply`). The case `p = ∞` is that of `p₀ = p₁ = ∞`. -/
 def lebesgueComplexMethodEquiv :
     (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] Lp E p μ where
-  toLinearEquiv := LinearEquiv.ofLinearMap
-    (ComplexMethodSpace.lebesgueToLp hθ hp : _ →L[ℂ] Lp E p μ).toLinearMap
-    (lpToLebesgueComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top :
-      Lp E p μ →L[ℂ] _).toLinearMap
-    (LinearMap.ext <| ComplexMethodSpace.lebesgueToLp_lpToLebesgueComplexMethod hθ hp hp_top)
-    (LinearMap.ext <| lpToLebesgueComplexMethod_lebesgueToLp hθ hp hp_top)
+  toLinearEquiv := LinearEquiv.ofBijective
+    (ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp : _ →L[ℂ] Lp E p μ).toLinearMap
+    ⟨ComplexMethodSpace.lebesgueToLp_injective (Ioo_subset_Icc_self hθ) hp,
+      fun f => (exists_lebesgueToLp_eq_and_norm_le hθ hp f).imp fun _ hu => hu.1⟩
   norm_map' u := by
-    refine le_antisymm (ComplexMethodSpace.norm_lebesgueToLp_le hθ hp u) ?_
-    conv_lhs => rw [← lpToLebesgueComplexMethod_lebesgueToLp hθ hp hp_top u]
-    exact norm_lpToLebesgueComplexMethod_le _ hp hp_top _
+    change ‖ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp u‖ = ‖u‖
+    refine le_antisymm (ComplexMethodSpace.norm_lebesgueToLp_le _ hp u) ?_
+    obtain ⟨v, hv, hle⟩ := exists_lebesgueToLp_eq_and_norm_le hθ hp
+      (ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp u)
+    rwa [ComplexMethodSpace.lebesgueToLp_injective (Ioo_subset_Icc_self hθ) hp hv] at hle
 
 @[simp]
 theorem lebesgueComplexMethodEquiv_apply (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
-    lebesgueComplexMethodEquiv hθ hp hp_top u = ComplexMethodSpace.lebesgueToLp hθ hp u :=
+    lebesgueComplexMethodEquiv hθ hp u =
+      ComplexMethodSpace.lebesgueToLp (Ioo_subset_Icc_self hθ) hp u :=
   (rfl)
 
+/-- The inverse of `lebesgueComplexMethodEquiv` lies over the embedding of `Lᵖ` into `L¹ + L^∞`:
+the element of `[L^{p₀}, L^{p₁}]_θ` it produces from `f` is `f` itself. -/
+@[simp]
+theorem sumSpaceEmbed_toSum_lebesgueComplexMethodEquiv_symm_apply (f : Lp E p μ) :
+    (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed
+        (ComplexMethodSpace.toSum ((lebesgueComplexMethodEquiv hθ hp).symm f)) =
+      L1AddLinfty.ofLp f := by
+  rw [← ComplexMethodSpace.ofLp_lebesgueToLp (Ioo_subset_Icc_self hθ) hp,
+    ← lebesgueComplexMethodEquiv_apply hθ hp, LinearIsometryEquiv.apply_symm_apply]
+
+/-- For `p < ∞`, the inverse of `lebesgueComplexMethodEquiv` is `lpToLebesgueComplexMethod`. -/
 @[simp]
 theorem lebesgueComplexMethodEquiv_symm_apply (f : Lp E p μ) :
-    (lebesgueComplexMethodEquiv hθ hp hp_top).symm f =
+    (lebesgueComplexMethodEquiv hθ hp).symm f =
       lpToLebesgueComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f :=
-  (rfl)
+  (lebesgueComplexMethodEquiv hθ hp).symm_apply_eq.2
+    (ComplexMethodSpace.lebesgueToLp_lpToLebesgueComplexMethod hθ hp hp_top f).symm
 
 end Equiv
 

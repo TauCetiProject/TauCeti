@@ -82,7 +82,6 @@ theorem eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm
     eLpNorm (S₀ f) q ν ≤ (M₀ ^ (1 - θ) * (2 * M₁) ^ θ : ℝ≥0) * eLpNorm f p μ := by
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hp⟩
   have : Fact (1 ≤ q) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hq⟩
-  have hp_top : p ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hp).1 h).1
   have hT := complexifyLp_ae_eq (μ := μ) (ν := ν) (a := 2) (b := 2) (a' := r) (b' := s) S₀ S₁ h
   -- `f`, read as a complex function in `Lᵖ`.
   have hfp : MemLp (fun x => ofRealCLM (ι := ι) (f x)) p μ := (ofRealCLM (ι := ι)).comp_memLp' hf
@@ -90,13 +89,13 @@ theorem eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm
   have hF : ⇑F =ᵐ[μ] ⇑(ofRealCLM.compLp f) :=
     hfp.coeFn_toLp.trans (ofRealCLM.coeFn_compLp' f).symm
   -- The interpolated operator maps `F` to `S₀ f`, read as a complex function.
-  set T := CompatibleCouple.lebesgueMap S₀.complexifyLp S₁.complexifyLp hT hθ hp hp_top hq
+  set T := CompatibleCouple.lebesgueMap S₀.complexifyLp S₁.complexifyLp hT hθ hp hq
   have hTF : ⇑(T F) =ᵐ[ν] fun x => ofRealCLM (S₀ f x) := by
-    filter_upwards [CompatibleCouple.coeFn_lebesgueMap_of_ae_eq_fst _ _ hT hθ hp hp_top hq
+    filter_upwards [CompatibleCouple.coeFn_lebesgueMap_of_ae_eq_fst _ _ hT hθ hp hq
       hF, ofRealCLM.coeFn_compLp (S₀ f)] with x h₁ h₂
     rw [h₁, complexifyLp_ofRealCLM_compLp, h₂]
   have hnorm : ‖T F‖ ≤ M₀ ^ (1 - θ) * (2 * M₁) ^ θ * ‖F‖ :=
-    CompatibleCouple.norm_lebesgueMap_le _ _ hT hθ hp hp_top hq M₀.coe_nonneg
+    CompatibleCouple.norm_lebesgueMap_le _ _ hT hθ hp hq M₀.coe_nonneg
       (by positivity)
       (fun G => (norm_complexifyLp_apply_le_of_two S₀ G).trans
         (mul_le_mul_of_nonneg_right hM₀ (norm_nonneg _)))
