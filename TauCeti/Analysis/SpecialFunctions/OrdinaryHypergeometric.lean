@@ -390,15 +390,16 @@ private theorem iteratedDeriv_succ_of_gaussEquation {a b c : 𝕂} {w : 𝕂 →
     iteratedDeriv_const_mul, iteratedDeriv_pow_sub_smul_iteratedDeriv,
     iteratedDeriv_pow_sub_smul_iteratedDeriv, iteratedDeriv_pow_sub_smul_iteratedDeriv,
     iteratedDeriv_iteratedDeriv] at hR0
-  all_goals try exact (AnalyticAt.contDiffAt (by fun_prop)).of_le le_top
-  rcases n with _ | n
-  · simp at hR0 ⊢
-    linear_combination hR0
-  · simp only [Nat.descFactorial_one, Nat.succ_descFactorial_succ, Nat.descFactorial_zero,
-      nsmul_eq_mul, Nat.add_sub_cancel, show n + 1 + 2 - 1 = n + 2 by omega,
-      show n + 1 + 2 - 2 = n + 1 by omega] at hR0
-    push_cast at hR0 ⊢
-    linear_combination hR0
+  · rcases n with _ | n
+    · simp at hR0 ⊢
+      linear_combination hR0
+    · simp only [Nat.descFactorial_one, Nat.succ_descFactorial_succ, Nat.descFactorial_zero,
+        nsmul_eq_mul, Nat.add_sub_cancel, show n + 1 + 2 - 1 = n + 2 by omega,
+        show n + 1 + 2 - 2 = n + 1 by omega] at hR0
+      push_cast at hR0 ⊢
+      linear_combination hR0
+  -- The side goals of the rewrites: each summand is smooth at `0`, being analytic there.
+  all_goals exact (AnalyticAt.contDiffAt (by fun_prop)).of_le le_top
 
 /-- **The solution of Gauss's hypergeometric equation analytic at `0`.** If `c` is not a
 nonpositive integer and `w` is analytic at `0` and satisfies

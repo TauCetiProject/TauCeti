@@ -35,10 +35,10 @@ containing `0` on which both sides have holomorphic continuations.
 
 ## Main results
 
-* `TauCeti.ordinaryHypergeometric_two_mul_eventuallyEq`: DLMF 15.8.13 near `0`.
-* `TauCeti.ordinaryHypergeometric_four_mul_mul_one_sub_eventuallyEq`: DLMF 15.8.18 near `0`, over
+* `TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq`: DLMF 15.8.13 near `0`.
+* `TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq`: DLMF 15.8.18 near `0`, over
   `ℝ` and `ℂ`.
-* `TauCeti.ordinaryHypergeometric_one_sub_eventuallyEq`: DLMF 15.8.20 near `0`.
+* `TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq`: DLMF 15.8.20 near `0`.
 
 ## References
 
@@ -77,6 +77,39 @@ private theorem gaussOperator_mul_comp {a b c A B C z : 𝕂} {p φ : 𝕂 → �
   rw [(hp.hasDerivAt_deriv_mul_comp hφ hF).deriv,
     (hp.deriv_mul_comp_eventuallyEq hφ hF).self_of_nhds]
 
+/-- **The common step of the quadratic transformations.** Let `p` and `φ` be analytic at `0`
+with `p 0 = 1` and `φ 0 = 0`, and let `F = ₂F₁(a, b; c; ·)`. If, near `0` and wherever
+`‖φ z‖ < 1`, the hypergeometric operator with parameters `(A, B, C)` applied to `p · (F ∘ φ)`,
+written through the derivatives of `p`, `φ` and `F` as in `gaussOperator_mul_comp`, vanishes,
+and `C` is not a nonpositive integer, then `p · (F ∘ φ) = ₂F₁(A, B; C; ·)` near `0`. -/
+private theorem mul_comp_eventuallyEq_ordinaryHypergeometric {a b c A B C : 𝕂} {p φ : 𝕂 → 𝕂}
+    (hC : ∀ k : ℕ, (k : 𝕂) ≠ -C) (hp : AnalyticAt 𝕂 p 0) (hp0 : p 0 = 1)
+    (hφ : AnalyticAt 𝕂 φ 0) (hφ0 : φ 0 = 0)
+    (h : ∀ᶠ z in 𝓝 0, ‖φ z‖ < 1 →
+      z * (1 - z) * (deriv (deriv p) z * ₂F₁ a b c (φ z) +
+          2 * deriv p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z) +
+          p z * (deriv (deriv (₂F₁ a b c)) (φ z) * deriv φ z ^ 2 +
+            deriv (₂F₁ a b c) (φ z) * deriv (deriv φ) z)) +
+        (C - (A + B + 1) * z) * (deriv p z * ₂F₁ a b c (φ z) +
+          p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z)) -
+        A * B * (p z * ₂F₁ a b c (φ z)) = 0) :
+    (fun z => p z * ₂F₁ a b c (φ z)) =ᶠ[𝓝 0] ₂F₁ A B C := by
+  have hF0 : AnalyticAt 𝕂 (₂F₁ a b c) (φ 0) :=
+    analyticOnNhd_ordinaryHypergeometric 𝕂 a b c _ (by simp [hφ0])
+  have hg0 : AnalyticAt 𝕂 (fun z => p z * ₂F₁ a b c (φ z)) 0 := hp.mul (hF0.comp hφ)
+  have hball : ∀ᶠ z in 𝓝 (0 : 𝕂), ‖φ z‖ < 1 :=
+    hφ.continuousAt.norm.eventually_lt continuousAt_const (by simp [hφ0])
+  have hode : ∀ᶠ z in 𝓝 0, z * (1 - z) * deriv (deriv fun y => p y * ₂F₁ a b c (φ y)) z +
+      (C - (A + B + 1) * z) * deriv (fun y => p y * ₂F₁ a b c (φ y)) z -
+      A * B * (p z * ₂F₁ a b c (φ z)) = 0 := by
+    filter_upwards [h, hball, hp.eventually_analyticAt, hφ.eventually_analyticAt]
+      with z hz hφz hpz hφz'
+    rw [gaussOperator_mul_comp hpz hφz' hφz]
+    exact hz hφz
+  refine (hg0.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation hC hode).trans
+    (Filter.Eventually.of_forall fun z => ?_)
+  simp [hp0, hφ0]
+
 /-- The map `z ↦ 4z(1 − z)` has derivative `4 − 8z`. -/
 private theorem hasDerivAt_four_mul_mul_one_sub (z : 𝕂) :
     HasDerivAt (fun y : 𝕂 => 4 * y * (1 - y)) (4 - 8 * z) z := by
@@ -92,51 +125,28 @@ private theorem deriv_four_mul_mul_one_sub (z : 𝕂) :
 
 private theorem deriv_deriv_four_mul_mul_one_sub (z : 𝕂) :
     deriv (deriv fun y : 𝕂 => 4 * y * (1 - y)) z = -8 := by
-  rw [funext deriv_four_mul_mul_one_sub]
-  have h := ((hasDerivAt_id z).const_mul (8 : 𝕂)).const_sub 4
-  simp at h
-  exact h.deriv
-
-/-- Near `0`, the argument `4z(1 − z)` lies in the open unit disk. -/
-private theorem eventually_norm_four_mul_mul_one_sub_lt_one :
-    ∀ᶠ z in 𝓝 (0 : 𝕂), ‖z‖ < 1 ∧ ‖4 * z * (1 - z)‖ < 1 := by
-  have hc : Continuous fun y : 𝕂 => 4 * y * (1 - y) := by fun_prop
-  filter_upwards [Metric.ball_mem_nhds (0 : 𝕂) one_pos,
-    hc.continuousAt (x := 0) |>.eventually (Metric.ball_mem_nhds _ one_pos)] with z hz hφ
-  simp only [mul_zero, zero_mul, Metric.mem_ball, dist_zero_right] at hz hφ
-  exact ⟨hz, hφ⟩
+  have h : (fun y : 𝕂 => 4 * y * (1 - y)) = fun y => 0 + 4 * y + (-4) * y ^ 2 := by
+    funext y
+    ring
+  rw [h, deriv_deriv_quadratic]
+  ring
 
 /-- **A quadratic transformation of the Gauss function** (DLMF 15.8.18), near `0`: if
 `a + b + 1/2` is not a nonpositive integer, then
 `F(a, b; a + b + 1/2; 4z(1 − z)) = F(2a, 2b; a + b + 1/2; z)` for `z` near `0`. -/
-theorem ordinaryHypergeometric_four_mul_mul_one_sub_eventuallyEq {a b : 𝕂}
+theorem ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq {a b : 𝕂}
     (hc : ∀ k : ℕ, (k : 𝕂) ≠ -(a + b + 1 / 2)) :
     (fun z : 𝕂 => ₂F₁ a b (a + b + 1 / 2) (4 * z * (1 - z))) =ᶠ[𝓝 0]
       (₂F₁ (2 * a) (2 * b) (a + b + 1 / 2) : 𝕂 → 𝕂) := by
   set c := a + b + 1 / 2
-  set g : 𝕂 → 𝕂 := fun z => 1 * ₂F₁ a b c (4 * z * (1 - z)) with hg
-  have hφ (z : 𝕂) : AnalyticAt 𝕂 (fun y : 𝕂 => 4 * y * (1 - y)) z := by fun_prop
-  have hg0 : AnalyticAt 𝕂 g 0 :=
-    analyticAt_const.mul <| AnalyticAt.comp_of_eq
-      (analyticOnNhd_ordinaryHypergeometric 𝕂 a b c 0 (by simp)) (hφ 0) (by simp)
-  have hode : ∀ᶠ z in 𝓝 0, z * (1 - z) * deriv (deriv g) z +
-      (c - (2 * a + 2 * b + 1) * z) * deriv g z - 2 * a * (2 * b) * g z = 0 := by
-    filter_upwards [eventually_norm_four_mul_mul_one_sub_lt_one] with z ⟨_, hz⟩
-    have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a b c hc hz
-    have h := gaussOperator_mul_comp (a := a) (b := b) (c := c) (A := 2 * a) (B := 2 * b) (C := c)
-      (p := fun _ => 1) analyticAt_const (hφ z) hz
-    rw [deriv_deriv_four_mul_mul_one_sub, deriv_four_mul_mul_one_sub] at h
-    simp only [deriv_const', mul_zero, zero_mul, one_mul, add_zero, zero_add] at h
-    rw [hg]
-    simp only [one_mul] at h ⊢
-    rw [h]
-    -- The equation of `F` at `w = 4z(1 − z)`, where `1 − w = (1 − 2z)²`, times `4`.
-    linear_combination 4 * hF
-  have key := hg0.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation hc hode
-  refine Filter.EventuallyEq.trans (Filter.Eventually.of_forall fun z => ?_)
-    (key.trans (Filter.Eventually.of_forall fun z => ?_))
-  · simp [hg]
-  · simp [hg]
+  have h := mul_comp_eventuallyEq_ordinaryHypergeometric (a := a) (b := b) (c := c)
+    (A := 2 * a) (B := 2 * b) (p := fun _ => 1) (φ := fun y => 4 * y * (1 - y)) hc
+    analyticAt_const rfl (by fun_prop) (by simp) <| Filter.Eventually.of_forall fun z hz => by
+      have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a b c hc hz
+      simp only [deriv_const', deriv_deriv_four_mul_mul_one_sub, deriv_four_mul_mul_one_sub]
+      -- The equation of `F` at `w = 4z(1 − z)`, where `1 − w = (1 − 2z)²`, times `4`.
+      linear_combination 4 * hF
+  simpa only [one_mul] using h
 
 end RCLike
 
@@ -176,39 +186,25 @@ private theorem one_sub_mul_cpow_derivs {κ μ z : ℂ} (hz : 1 - κ * z ∈ sli
 a nonpositive integer, then
 `F(a, 1 − a; c; z) = (1 − z)^{c−1} F(c/2 − a/2, c/2 + a/2 − 1/2; c; 4z(1 − z))` for `z` near
 `0`. -/
-theorem ordinaryHypergeometric_one_sub_eventuallyEq {a c : ℂ}
+theorem ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq {a c : ℂ}
     (hc : ∀ k : ℕ, (k : ℂ) ≠ -c) :
     (₂F₁ a (1 - a) c : ℂ → ℂ) =ᶠ[𝓝 0] fun z =>
       (1 - z) ^ (c - 1) * ₂F₁ (c / 2 - a / 2) (c / 2 + a / 2 - 1 / 2) c (4 * z * (1 - z)) := by
   set a' := c / 2 - a / 2
   set b' := c / 2 + a / 2 - 1 / 2
-  set p : ℂ → ℂ := fun z => (1 - 1 * z) ^ (c - 1) with hp
-  set g : ℂ → ℂ := fun z => p z * ₂F₁ a' b' c (4 * z * (1 - z)) with hg
-  have hφ (z : ℂ) : AnalyticAt ℂ (fun y : ℂ => 4 * y * (1 - y)) z := by fun_prop
-  have hslit (z : ℂ) (hz : ‖z‖ < 1) : 1 - 1 * z ∈ slitPlane := by
-    simpa using one_sub_mem_slitPlane_of_norm_lt_one hz
-  have hpa (z : ℂ) (hz : ‖z‖ < 1) : AnalyticAt ℂ p z :=
-    (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).cpow analyticAt_const (hslit z hz)
-  have hg0 : AnalyticAt ℂ g 0 :=
-    (hpa 0 (by simp)).mul <| AnalyticAt.comp_of_eq
-      (analyticOnNhd_ordinaryHypergeometric ℂ a' b' c 0 (by simp)) (hφ 0) (by simp)
-  have hode : ∀ᶠ z in 𝓝 0, z * (1 - z) * deriv (deriv g) z +
-      (c - (a + (1 - a) + 1) * z) * deriv g z - a * (1 - a) * g z = 0 := by
-    filter_upwards [eventually_norm_four_mul_mul_one_sub_lt_one] with z ⟨hz₁, hz⟩
-    have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a' b' c hc hz
-    have h := gaussOperator_mul_comp (a := a') (b := b') (c := c) (A := a) (B := 1 - a) (C := c)
-      (hpa z hz₁) (hφ z) hz
-    obtain ⟨hp₀, hp₁, hp₂⟩ := one_sub_mul_cpow_derivs (μ := c - 1) (hslit z hz₁)
-    rw [hg, h, hp₁, hp₂]
-    simp only [hp]
-    rw [hp₀, deriv_deriv_four_mul_mul_one_sub, deriv_four_mul_mul_one_sub]
-    -- The equation of `F` at `w = 4z(1 − z)`, times `4 (1 − z)^{c−1}`.
-    linear_combination 4 * (1 - 1 * z) ^ (c - 1 - 2) * (1 - 1 * z) ^ 2 * hF
-  have key := hg0.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation hc hode
-  refine ((key.trans (Filter.Eventually.of_forall fun z => ?_)).symm.trans
-    (Filter.Eventually.of_forall fun z => ?_))
-  · simp [hg, hp]
-  · simp [hg, hp]
+  refine (mul_comp_eventuallyEq_ordinaryHypergeometric (a := a') (b := b') (A := a) (B := 1 - a)
+    (p := fun z => (1 - z) ^ (c - 1)) (φ := fun y => 4 * y * (1 - y)) hc
+    ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const (by simp)) (by simp)
+    (by fun_prop) (by simp) ?_).symm
+  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with z hz₁ hz
+  rw [mem_ball_zero_iff] at hz₁
+  have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a' b' c hc hz
+  obtain ⟨hp₀, hp₁, hp₂⟩ := one_sub_mul_cpow_derivs (κ := 1) (μ := c - 1) (z := z)
+    (by simpa using one_sub_mem_slitPlane_of_norm_lt_one hz₁)
+  simp only [one_mul] at hp₀ hp₁ hp₂
+  rw [hp₁, hp₂, hp₀, deriv_deriv_four_mul_mul_one_sub, deriv_four_mul_mul_one_sub]
+  -- The equation of `F` at `w = 4z(1 − z)`, times `4 (1 − z)^{c−1}`.
+  linear_combination 4 * (1 - z) ^ (c - 1 - 2) * (1 - z) ^ 2 * hF
 
 /-- The map `z ↦ (z/(2 − z))²` has derivative `4z/(2 − z)³` at `z ≠ 2`. -/
 private theorem hasDerivAt_div_two_sub_sq {z : ℂ} (hz : 2 - z ≠ 0) :
@@ -236,7 +232,7 @@ private theorem deriv_deriv_div_two_sub_sq {z : ℂ} (hz : 2 - z ≠ 0) :
 /-- **A quadratic transformation of the Gauss function** (DLMF 15.8.13), near `0`: if `2b` is not
 a nonpositive integer, then
 `F(a, b; 2b; z) = (1 − z/2)^{−a} F(a/2, a/2 + 1/2; b + 1/2; (z/(2 − z))²)` for `z` near `0`. -/
-theorem ordinaryHypergeometric_two_mul_eventuallyEq {a b : ℂ}
+theorem ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq {a b : ℂ}
     (hb : ∀ k : ℕ, (k : ℂ) ≠ -(2 * b)) :
     (₂F₁ a b (2 * b) : ℂ → ℂ) =ᶠ[𝓝 0] fun z =>
       (1 - z / 2) ^ (-a) * ₂F₁ (a / 2) (a / 2 + 1 / 2) (b + 1 / 2) ((z / (2 - z)) ^ 2) := by
@@ -246,47 +242,22 @@ theorem ordinaryHypergeometric_two_mul_eventuallyEq {a b : ℂ}
   -- The third parameter `b + 1/2` of the right side is not a nonpositive integer either.
   have hc' : ∀ k : ℕ, (k : ℂ) ≠ -c' := fun k hk =>
     hb (2 * k + 1) (by push_cast; linear_combination 2 * hk)
-  set p : ℂ → ℂ := fun z => (1 - 2⁻¹ * z) ^ (-a) with hp
-  set g : ℂ → ℂ := fun z => p z * ₂F₁ a' b' c' ((z / (2 - z)) ^ 2) with hg
-  have hφ (z : ℂ) (hz : 2 - z ≠ 0) : AnalyticAt ℂ (fun y : ℂ => (y / (2 - y)) ^ 2) z := by
-    fun_prop (disch := assumption)
-  have hball : ∀ᶠ z in 𝓝 (0 : ℂ), ‖z‖ < 1 ∧ ‖(z / (2 - z)) ^ 2‖ < 1 := by
-    have hc : ContinuousAt (fun y : ℂ => (y / (2 - y)) ^ 2) 0 :=
-      (hφ 0 (by norm_num)).continuousAt
-    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos,
-      hc.eventually (Metric.ball_mem_nhds _ one_pos)] with z hz hφz
-    simp only [Metric.mem_ball, dist_zero_right, zero_div, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow] at hz hφz
-    exact ⟨hz, hφz⟩
-  have htwo (z : ℂ) (hz : ‖z‖ < 1) : 2 - z ≠ 0 := fun h => by
-    norm_num [show z = 2 by linear_combination -h] at hz
-  have hslit (z : ℂ) (hz : ‖z‖ < 1) : 1 - 2⁻¹ * z ∈ slitPlane :=
-    one_sub_mem_slitPlane_of_norm_lt_one (by rw [norm_mul]; norm_num; linarith)
-  have hpa (z : ℂ) (hz : ‖z‖ < 1) : AnalyticAt ℂ p z :=
-    (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).cpow analyticAt_const (hslit z hz)
-  have hg0 : AnalyticAt ℂ g 0 :=
-    (hpa 0 (by simp)).mul <| AnalyticAt.comp_of_eq
-      (analyticOnNhd_ordinaryHypergeometric ℂ a' b' c' 0 (by simp)) (hφ 0 (by norm_num))
-      (by simp)
-  have hode : ∀ᶠ z in 𝓝 0, z * (1 - z) * deriv (deriv g) z +
-      (2 * b - (a + b + 1) * z) * deriv g z - a * b * g z = 0 := by
-    filter_upwards [hball] with z ⟨hz₁, hz⟩
-    have h2 := htwo z hz₁
-    have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a' b' c' hc' hz
-    have h := gaussOperator_mul_comp (a := a') (b := b') (c := c') (A := a) (B := b) (C := 2 * b)
-      (hpa z hz₁) (hφ z h2) hz
-    obtain ⟨hp₀, hp₁, hp₂⟩ := one_sub_mul_cpow_derivs (μ := -a) (hslit z hz₁)
-    rw [hg, h, hp₁, hp₂]
-    simp only [hp]
-    rw [hp₀, deriv_deriv_div_two_sub_sq h2, (hasDerivAt_div_two_sub_sq h2).deriv]
-    -- The equation of `F` at `w = (z/(2 − z))²`, times `z (1 − z/2)^{−a−2}`.
-    field_simp at hF ⊢
-    linear_combination 4 * z * ((2 - z) / 2) ^ (-a - 2) * hF
-  have key := hg0.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation hb hode
-  refine ((key.trans (Filter.Eventually.of_forall fun z => ?_)).symm.trans
-    (Filter.Eventually.of_forall fun z => ?_))
-  · simp [hg, hp]
-  · simp only [hg, hp]
-    rw [show (1 : ℂ) - 2⁻¹ * z = 1 - z / 2 by ring]
+  refine (mul_comp_eventuallyEq_ordinaryHypergeometric (a := a') (b := b') (c := c') (A := a)
+    (B := b) (p := fun z => (1 - z / 2) ^ (-a)) (φ := fun y => (y / (2 - y)) ^ 2) hb
+    ((analyticAt_const.sub analyticAt_id.div_const).cpow analyticAt_const (by simp))
+    (by simp) (by fun_prop (disch := norm_num)) (by simp) ?_).symm
+  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with z hz₁ hz
+  rw [mem_ball_zero_iff] at hz₁
+  have h2 : 2 - z ≠ 0 := fun h => by norm_num [show z = 2 by linear_combination -h] at hz₁
+  have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a' b' c' hc' hz
+  obtain ⟨hp₀, hp₁, hp₂⟩ := one_sub_mul_cpow_derivs (κ := 2⁻¹) (μ := -a) (z := z)
+    (one_sub_mem_slitPlane_of_norm_lt_one (by rw [norm_mul]; norm_num; linarith))
+  simp only [inv_mul_eq_div] at hp₀ hp₁ hp₂
+  rw [hp₁, hp₂, hp₀, deriv_deriv_div_two_sub_sq h2, (hasDerivAt_div_two_sub_sq h2).deriv]
+  -- The equation of `F` at `w = (z/(2 − z))²`, where `1 − w = 4(1 − z)/(2 − z)²`, times
+  -- `z (1 − z/2)^{−a−2}`; the remainder is an identity of rational functions of `z`.
+  linear_combination (norm := skip) z * (1 - z / 2) ^ (-a - 2) * hF
+  field_simp
+  ring
 
 end TauCeti
