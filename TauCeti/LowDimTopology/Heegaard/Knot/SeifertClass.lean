@@ -111,6 +111,16 @@ def IsSeifertClass (φ : H.KnotCurveHomology w z →+ ℤ) : Prop :=
 
 variable {H w z} {φ φ' : H.KnotCurveHomology w z →+ ℤ}
 
+/-- The sequence `ℤ → KnotCurveHomology w z → CurveHomology`, `k ↦ k μ`, is exact: the meridian
+spans the kernel of `toCurveHomology`. -/
+theorem KnotCurveHomology.exact_zmultiplesHom_toCurveHomology :
+    Function.Exact (zmultiplesHom _ (H.knotMeridian w z)).toIntLinearMap
+      (KnotCurveHomology.toCurveHomology H w z).toIntLinearMap := by
+  intro a
+  have := SetLike.ext_iff.mp (KnotCurveHomology.ker_toCurveHomology (H := H) (w := w) (z := z)) a
+  rw [AddMonoidHom.mem_ker, ← AddSubgroup.range_zmultiplesHom, AddMonoidHom.mem_range] at this
+  simpa using this
+
 /-- Unfold the definition of a Seifert class. -/
 theorem isSeifertClass_iff : H.IsSeifertClass w z φ ↔ φ (H.knotMeridian w z) = 1 :=
   Iff.rfl
@@ -144,7 +154,8 @@ theorem basepoint_ne (hφ : H.IsSeifertClass w z φ) : H.basepoint w ≠ H.basep
     (knotMeridian_eq_zero_of_basepoint_eq h ▸ IsOfFinAddOrder.zero)
 
 /-- A Seifert class forces the periodic Alexander values to vanish, so that the relative
-Alexander grading of generators joined by a domain is an integer. -/
+Alexander grading `n_z(D) - n_w(D)` of generators joined by a domain does not depend on the
+choice of `D`. -/
 theorem periodicAlexanderValues_eq_bot (hφ : H.IsSeifertClass w z φ) :
     H.periodicAlexanderValues w z = ⊥ := by
   by_contra h
@@ -179,16 +190,9 @@ with `ℤ × CurveHomology` by `a ↦ (φ a, toCurveHomology a)`, the combinator
 `H₁(Y ∖ K) ≅ ℤ μ ⊕ H₁(Y)` for a null-homologous knot. -/
 noncomputable def knotCurveHomologyEquivProd (hφ : H.IsSeifertClass w z φ) :
     H.KnotCurveHomology w z ≃+ ℤ × H.CurveHomology :=
-  AddEquiv.ofBijective (φ.prod (KnotCurveHomology.toCurveHomology H w z)) <| by
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun a ha => ?_, fun ⟨k, c⟩ => ?_⟩
-    · obtain ⟨h1, h2⟩ := Prod.ext_iff.mp ha
-      obtain ⟨l, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp
-        (KnotCurveHomology.ker_toCurveHomology ▸ (AddMonoidHom.mem_ker.mpr h2))
-      simp only [AddMonoidHom.prod_apply, Prod.fst_zero, hφ.apply_zsmul_knotMeridian] at h1
-      rw [h1, zero_smul]
-    · obtain ⟨a, rfl⟩ := KnotCurveHomology.toCurveHomology_surjective (H := H) (w := w) (z := z) c
-      refine ⟨a + (k - φ a) • H.knotMeridian w z, ?_⟩
-      simp [hφ.apply_zsmul_knotMeridian]
+  (KnotCurveHomology.exact_zmultiplesHom_toCurveHomology.splitInjectiveEquiv
+    (KnotCurveHomology.toCurveHomology_surjective (H := H) (w := w) (z := z))
+    ⟨φ.toIntLinearMap, by ext; simpa using isSeifertClass_iff.mp hφ⟩).val.toAddEquiv
 
 @[simp]
 theorem knotCurveHomologyEquivProd_apply (hφ : H.IsSeifertClass w z φ)
@@ -255,26 +259,14 @@ a section of `toCurveHomology` splits off the meridian. -/
 theorem exists_isSeifertClass_iff [Module.Projective ℤ H.CurveHomology] :
     (∃ φ, H.IsSeifertClass w z φ) ↔ ¬IsOfFinAddOrder (H.knotMeridian w z) := by
   refine ⟨fun ⟨φ, hφ⟩ => hφ.not_isOfFinAddOrder_knotMeridian, fun hμ => ?_⟩
+  have hsurj := KnotCurveHomology.toCurveHomology_surjective (H := H) (w := w) (z := z)
   obtain ⟨s, hs⟩ := Module.projective_lifting_property
-    (KnotCurveHomology.toCurveHomology H w z).toIntLinearMap LinearMap.id
-    (KnotCurveHomology.toCurveHomology_surjective (H := H) (w := w) (z := z))
-  have hes (c : H.CurveHomology) : KnotCurveHomology.toCurveHomology H w z (s c) = c :=
-    LinearMap.congr_fun hs c
-  -- `a - s (toCurveHomology a)` lies in the kernel of `toCurveHomology`, the multiples of `μ`
-  let p : H.KnotCurveHomology w z →+ H.KnotCurveHomology w z :=
-    AddMonoidHom.id _ - s.toAddMonoidHom.comp (KnotCurveHomology.toCurveHomology H w z)
-  have hp (a : H.KnotCurveHomology w z) : p a ∈ (zmultiplesHom _ (H.knotMeridian w z)).range := by
-    rw [AddSubgroup.range_zmultiplesHom, ← KnotCurveHomology.ker_toCurveHomology,
-      AddMonoidHom.mem_ker]
-    simp [p, hes]
-  have hinj : Function.Injective (zmultiplesHom _ (H.knotMeridian w z)) :=
-    injective_zsmul_iff_not_isOfFinAddOrder.mpr hμ
-  refine ⟨(AddMonoidHom.ofInjective hinj).symm.toAddMonoidHom.comp (p.codRestrict _ hp), ?_⟩
-  rw [isSeifertClass_iff, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    AddEquiv.symm_apply_eq]
-  apply Subtype.ext
-  rw [AddMonoidHom.codRestrict_apply, AddMonoidHom.ofInjective_apply]
-  simp [p]
+    (KnotCurveHomology.toCurveHomology H w z).toIntLinearMap LinearMap.id hsurj
+  -- the section splits the exact sequence `ℤ → KnotCurveHomology w z → CurveHomology`, which
+  -- is injective on the left since `μ` has infinite order, so it has a retraction onto `ℤ`
+  obtain ⟨l, hl⟩ := ((KnotCurveHomology.exact_zmultiplesHom_toCurveHomology.split_tfae
+    (injective_zsmul_iff_not_isOfFinAddOrder.mpr hμ) hsurj).out 1 2).mp (Exists.intro s hs)
+  exact ⟨l.toAddMonoidHom, isSeifertClass_iff.mpr (by simpa using LinearMap.congr_fun hl 1)⟩
 
 /-- When `CurveHomology` is a projective `ℤ`-module, a Seifert class exists exactly when `w` and
 `z` lie in different regions and the periodic Alexander values vanish. -/

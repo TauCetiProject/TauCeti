@@ -634,10 +634,10 @@ theorem knotEpsilon_trefoil_zero_two_ne_zero :
 
 /-! ### The Seifert class -/
 
-/-- The trefoil diagram sees `H₁(S³) = 0`: every cycle `(a, b)` of `α ∪ β` differs from the
-boundary of the domain with multiplicities `0`, `a₁ - a₀`, `a₀ - a₂` by a combination of whole
-curves. -/
+/-- The curve homology of the trefoil diagram vanishes, as `H₁(S³) = 0` does. -/
 instance : Subsingleton (trefoil b).CurveHomology := by
+  -- every cycle `(a, b)` of `α ∪ β` differs from the boundary of the domain with multiplicities
+  -- `0`, `a₁ - a₀`, `a₀ - a₂` by a combination of whole curves
   refine subsingleton_of_forall_eq 0 fun x => ?_
   obtain ⟨⟨c, hc⟩, rfl⟩ := CurveHomology.mk_surjective _ x
   rw [CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
@@ -653,11 +653,11 @@ instance : Subsingleton (trefoil b).CurveHomology := by
   simp [trefoil_alphaLeft, trefoil_alphaRight, trefoil_betaLeft, trefoil_betaRight] <;>
   omega
 
-/-- **The Seifert class of the trefoil.** The trefoil diagram has exactly one Seifert class: one
-exists since the meridian has infinite order and `CurveHomology` vanishes, and it is unique since
-`CurveHomology` is torsion. -/
+/-- **The Seifert class of the trefoil.** The trefoil diagram has exactly one Seifert class. -/
 theorem existsUnique_isSeifertClass_trefoil :
     ∃! φ, (trefoil ![1, 2]).IsSeifertClass 0 1 φ := by
+  -- one exists since the meridian has infinite order and `CurveHomology` vanishes, and it is
+  -- unique since `CurveHomology` is torsion
   obtain ⟨φ, hφ⟩ := exists_isSeifertClass_iff.mpr not_isOfFinAddOrder_knotMeridian_trefoil
   exact ⟨φ, hφ, fun φ' hφ' => (hφ.eq_of_isAddTorsion hφ' fun c =>
     Subsingleton.elim c 0 ▸ IsOfFinAddOrder.zero).symm⟩
