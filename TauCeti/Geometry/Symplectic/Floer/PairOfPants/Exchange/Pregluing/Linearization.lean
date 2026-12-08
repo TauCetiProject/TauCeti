@@ -85,16 +85,13 @@ namespace Floer
 /-! ### The cylindrical weight far out -/
 
 /-- Far out on the output end, the cylindrical weight and its translate by `(c, 0)` have a ratio
-within `ε` of `1`, both ways. -/
+within `ε` of `1`. -/
 private theorem exists_forall_abs_one_sub_sqrt_cylindricalWeight_div_le (c : ℝ) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ T : ℝ, ∀ z : ℝ × ℝ, Complex.equivRealProdCLM.symm z ≠ 0 → T < (positiveEndCoord inf z).1 →
-      |1 - √(cylindricalWeight z) / √(cylindricalWeight (z + (c, 0)))| ≤ ε ∧
-        |1 - √(cylindricalWeight (z + (c, 0))) / √(cylindricalWeight z)| ≤ ε := by
-  have h₁ := tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add (c, 0)
-  have h₂ := h₁.inv₀ one_ne_zero
-  rw [inv_one] at h₂
-  have hev := (Metric.tendsto_nhds.1 h₁ ε hε).and (Metric.tendsto_nhds.1 h₂ ε hε)
+      |1 - √(cylindricalWeight z) / √(cylindricalWeight (z + (c, 0)))| ≤ ε := by
+  have hev := Metric.tendsto_nhds.1
+    (tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add (c, 0)) ε hε
   obtain ⟨K, hK, hKs⟩ := (Filter.hasBasis_cocompact.eventually_iff).1 hev
   obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
     (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
@@ -104,10 +101,9 @@ private theorem exists_forall_abs_one_sub_sqrt_cylindricalWeight_div_le (c : ℝ
     rcases le_or_gt r 0 with hr0 | hr0
     · linarith [Real.exp_pos (2 * Real.pi * r)]
     · nlinarith [Real.add_one_le_exp (2 * Real.pi * r), Real.two_le_pi]
-  obtain ⟨h₁z, h₂z⟩ := hKs fun hzK ↦ (hr z hzK).not_gt hrz
-  rw [Real.dist_eq, abs_sub_comm] at h₁z h₂z
-  rw [inv_div] at h₂z
-  exact ⟨h₁z.le, h₂z.le⟩
+  have hz := hKs fun hzK ↦ (hr z hzK).not_gt hrz
+  rw [Real.dist_eq, abs_sub_comm] at hz
+  exact hz.le
 
 /-- An almost everywhere statement on `S` holds almost everywhere on `S` at the translates
 `z - (c, 0)` that lie in `S`. -/
@@ -608,7 +604,7 @@ private theorem eventually_ae_norm_floerConformalJetCoeff_preglueAffineEnd_le
       linarith [le_max_left B 0, le_max_right B' 0]) hη.le])
     (by linarith [mul_le_mul_of_nonneg_left (show B' ≤ Bp by
       linarith [le_max_left B' 0, le_max_right B 0]) hη.le])
-    hδ.le (fun z hz0 hz ↦ (hT z hz0 hz).1) hBu hR.1 hB' hR.2
+    hδ.le hT hBu hR.1 hB' hR.2
 
 /-- The coefficient field on conformal jets along the map pre-glued at the recentred output end is
 continuous on `S`, so it is essentially bounded once it is bounded almost everywhere. -/
