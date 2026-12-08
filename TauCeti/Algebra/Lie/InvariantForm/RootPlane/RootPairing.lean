@@ -128,7 +128,7 @@ theorem exists_isRootPlane_of_mem (hD : IsRootPlaneDecomposition B t α E J)
     exact ⟨E i, -J i, (hD.isRootPlane i).neg, hE i⟩
 
 /-- The root `α_i`, as an index of the real roots `range α ∪ -range α`. -/
-@[expose] def rootIndex (i : ι) : ↥(range α ∪ -range α) :=
+def rootIndex (i : ι) : ↥(range α ∪ -range α) :=
   ⟨α i, Or.inl (mem_range_self i)⟩
 
 omit [PartialOrder K] in

@@ -111,7 +111,7 @@ theorem apply_ne_zero_of_mem_openDominantChamber {X₀ : t}
     α i X₀ ≠ 0 := by
   have := (isRegularWeight_iff _ _).1 (isRegularWeight_of_mem_openDominantChamber _ b.flip hX₀)
     (rootIndex i)
-  rwa [rootPairing_flip_coroot'_apply] at this
+  rwa [rootPairing_flip_coroot'_apply, coe_rootIndex] at this
 
 /-- **The closed Weyl chamber of a strictly dominant element is the dominant chamber.** For a base
 `b` of the real roots `±α_i` and `X₀ ∈ 𝔱` at which every simple root is positive, an element of `𝔱`
@@ -137,11 +137,11 @@ theorem sameSideChamber_eq_dominantChamber {X₀ : t}
     rcases mem_posRoots_or_mem_negRoots _ b.flip (rootIndex i) with hi | hi
     · have h0 := coroot'_pos_of_mem_posRoots _ b.flip hX₀ hi
       have h1 := coroot'_nonneg_of_mem_posRoots _ b.flip hX hi
-      rw [rootPairing_flip_coroot'_apply] at h0 h1
+      rw [rootPairing_flip_coroot'_apply, coe_rootIndex] at h0 h1
       exact mul_nonneg h0.le h1
     · have h0 := coroot'_neg_of_mem_negRoots _ b.flip hX₀ hi
       have h1 := coroot'_nonpos_of_mem_negRoots _ b.flip hX hi
-      rw [rootPairing_flip_coroot'_apply] at h0 h1
+      rw [rootPairing_flip_coroot'_apply, coe_rootIndex] at h0 h1
       exact mul_nonneg_of_nonpos_of_nonpos h0.le h1
 
 end Chamber
@@ -217,7 +217,10 @@ theorem IsMaximalTorus.dominantChamberOrbitHomeomorph_apply
     hT.dominantChamberOrbitHomeomorph hBs hBp hB hD hV hα b X =
       Quotient.mk (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel
         ((X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) : LeftInvariantDerivation I G) := by
-  simp [dominantChamberOrbitHomeomorph, Homeomorph.setCongr, ← Homeomorph.coe_symm_toEquiv]
+  rw [dominantChamberOrbitHomeomorph, Homeomorph.trans_apply,
+    IsMaximalTorus.sameSideChamberOrbitHomeomorph_apply]
+  -- `(Homeomorph.setCongr h).symm X` is `X`, seen as a point of the other set.
+  rfl
 
 /-- Evaluation at the identity, the Lie algebra isomorphism from left-invariant derivations to the
 tangent Lie algebra `𝔤` on which the coadjoint representation is defined. -/
@@ -285,8 +288,10 @@ theorem IsMaximalTorus.dominantChamberCoadjointOrbitHomeomorph_apply
       Quotient.mk (coadjointRepresentation ℝ I G).orbitRel
         (B' (evalOne ((X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
           LeftInvariantDerivation I G))) := by
-  simp [dominantChamberCoadjointOrbitHomeomorph, Homeomorph.setCongr,
-    ← Homeomorph.coe_symm_toEquiv]
+  rw [dominantChamberCoadjointOrbitHomeomorph, Homeomorph.trans_apply,
+    IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph_apply]
+  -- `(Homeomorph.setCongr h).symm X` is `X`, seen as a point of the other set.
+  rfl
 
 end Lie
 
@@ -320,7 +325,7 @@ theorem stabilizer_continuousAdjointRepresentation_le_iff_wallIndices_subset {X 
   rw [hD.stabilizer_continuousAdjointRepresentation_le_iff hB hsep hV,
     wallIndices_subset_wallIndices_iff hX]
   simp only [rootPairing_flip_coroot'_apply]
-  refine ⟨fun h γ hγ ↦ ?_, fun h i ↦ h (rootIndex i)⟩
+  refine ⟨fun h γ hγ ↦ ?_, fun h i ↦ by simpa only [coe_rootIndex] using h (rootIndex i)⟩
   obtain ⟨i, hi | hi⟩ := exists_coe_eq_or_eq_neg γ
   · rw [hi] at hγ ⊢
     exact h i hγ
