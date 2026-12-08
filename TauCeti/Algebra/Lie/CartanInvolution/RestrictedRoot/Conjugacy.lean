@@ -68,7 +68,7 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
 elements `Y` and `H` of `𝔭`, some automorphism `k` of the Lie algebra commuting with `θ` makes
 `k Y` commute with `H`. -/
 theorem exists_lieEquiv_lie_eq_zero (hθ : θ.IsCartanInvolution) {Y H : L} (hY : Y ∈ θ.cartanP)
-    (hH : H ∈ θ.cartanP) : ∃ k : L ≃ₗ⁅ℝ⁆ L, (∀ x, θ (k x) = k (θ x)) ∧ ⁅k Y, H⁆ = 0 := by
+    (hH : H ∈ θ.cartanP) : ∃ k : L ≃ₗ⁅ℝ⁆ L, k.conj θ = θ ∧ ⁅k Y, H⁆ = 0 := by
   -- The proof runs in the inner product space structure `B_θ` on `L`, which exists only inside
   -- this proof (as an instance it would clash with the Lie algebra's additive group).
   have := hθ.finiteDimensional
@@ -90,7 +90,7 @@ theorem exists_lieEquiv_lie_eq_zero (hθ : θ.IsCartanInvolution) {Y H : L} (hY 
       (ad ℝ L : L →ₗ[ℝ] Module.End ℝ L))
   have hbr (x y : L) : br x y = ⁅x, y⁆ := by simp [br]
   let Θ : L →L[ℝ] L := LinearMap.toContinuousLinearMap (θ.toLinearEquiv : L →ₗ[ℝ] L)
-  have hΘ (x : L) : Θ x = θ x := rfl
+  have hΘ (x : L) : Θ x = θ x := by simp [Θ]
   -- The compact set `S` of unitary operators preserving the bracket and commuting with `θ`.
   let S : Set (L →L[ℝ] L) :=
     {T | T ∈ unitary (L →L[ℝ] L) ∧ (∀ x y, T (br x y) = br (T x) (T y)) ∧ Commute Θ T}
@@ -132,9 +132,14 @@ theorem exists_lieEquiv_lie_eq_zero (hθ : θ.IsCartanInvolution) {Y H : L} (hY 
   have he (x : L) : e x = u x := congr($(Unitary.coe_linearIsometryEquiv_apply ⟨u, huS.1⟩) x)
   let k : L ≃ₗ⁅ℝ⁆ L :=
     { e.toLinearEquiv with
-      map_lie' := fun {x y} ↦ show e ⁅x, y⁆ = ⁅e x, e y⁆ by simpa only [he, hbr] using huS.2.1 x y }
-  have hk (x : L) : k x = u x := he x
-  refine ⟨k, fun x ↦ by rw [hk, hk, hθu], ?_⟩
+      map_lie' := fun {x y} ↦ by
+        simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+          LinearIsometryEquiv.coe_toLinearEquiv, he, hbr] using
+          huS.2.1 x y }
+  have hk (x : L) : k x = u x := by
+    rw [← LieEquiv.coe_toLinearEquiv]
+    simp [k, he]
+  refine ⟨k, LieEquiv.ext fun x ↦ by rw [conj_apply, hk, ← hθu, ← hk, apply_symm_apply], ?_⟩
   rw [hk]
   exact hθ.lie_eq_zero_of_forall_killingForm_lie_eq_zero huY hH hvar
 
@@ -148,26 +153,25 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {
 abelian subspace `𝔞` of `𝔭`, every element `Y` of `𝔭` is carried into `𝔞` by an automorphism of
 the Lie algebra commuting with `θ`. -/
 theorem exists_lieEquiv_apply_mem (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCartanInvolution)
-    {Y : L} (hY : Y ∈ θ.cartanP) : ∃ k : L ≃ₗ⁅ℝ⁆ L, (∀ x, θ (k x) = k (θ x)) ∧ k Y ∈ 𝔞 := by
+    {Y : L} (hY : Y ∈ θ.cartanP) : ∃ k : L ≃ₗ⁅ℝ⁆ L, k.conj θ = θ ∧ k Y ∈ 𝔞 := by
   -- Move `Y` to commute with a regular `H ∈ 𝔞`, whose centralizer in `𝔭` is `𝔞`.
   obtain ⟨H, hH𝔞, hH⟩ := h𝔞.exists_ker_ad_inf_cartanP_eq hθ
   obtain ⟨k, hk, hkY⟩ := hθ.exists_lieEquiv_lie_eq_zero hY (h𝔞.le_cartanP hH𝔞)
   refine ⟨k, hk, hH ▸ Submodule.mem_inf.mpr ⟨?_, ?_⟩⟩
   · rw [LinearMap.mem_ker, ad_apply, ← lie_skew, hkY, neg_zero]
-  · rw [mem_cartanP, hk, mem_cartanP.mp hY, map_neg]
+  · rw [← hk, cartanP_conj]
+    exact Submodule.mem_map_of_mem hY
 
 /-- **Conjugacy of maximal abelian subspaces of `𝔭`.** For a Cartan involution `θ`, any two
 maximal abelian subspaces `𝔞` and `𝔞'` of `𝔭` are carried onto each other by an automorphism of
 the Lie algebra commuting with `θ`. -/
 theorem exists_lieEquiv_map_eq (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCartanInvolution)
-    (h𝔞' : θ.IsMaximalAbelianInP 𝔞') : ∃ k : L ≃ₗ⁅ℝ⁆ L, (∀ x, θ (k x) = k (θ x)) ∧
+    (h𝔞' : θ.IsMaximalAbelianInP 𝔞') : ∃ k : L ≃ₗ⁅ℝ⁆ L, k.conj θ = θ ∧
       𝔞.map (k.toLinearEquiv : L →ₗ[ℝ] L) = 𝔞' := by
   -- An automorphism moving a regular element of `𝔞` into `𝔞'` carries `𝔞` onto `𝔞'`.
   obtain ⟨H, hH𝔞, hH⟩ := h𝔞.exists_ker_ad_inf_cartanP_eq hθ
   obtain ⟨k, hk, hkH⟩ := h𝔞'.exists_lieEquiv_apply_mem hθ (h𝔞.le_cartanP hH𝔞)
-  have hconj : k.conj θ = θ := LieEquiv.ext fun x ↦ by
-    rw [conj_apply, ← hk, LieEquiv.apply_symm_apply]
-  exact ⟨k, hk, h𝔞.map_eq_of_apply_mem hH.le k (by rwa [hconj]) hkH⟩
+  exact ⟨k, hk, h𝔞.map_eq_of_apply_mem hH.le k (by rwa [hk]) hkH⟩
 
 /-- **Maximal abelian subspaces of `𝔭` have the same dimension.** For a Cartan involution `θ`,
 any two maximal abelian subspaces of `𝔭` have the same dimension. -/
