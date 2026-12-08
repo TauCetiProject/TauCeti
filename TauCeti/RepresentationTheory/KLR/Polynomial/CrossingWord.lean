@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.RingTheory.MvPolynomial.IndependentRenaming
 
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -17,8 +19,10 @@ import Mathlib.Tactic.LinearCombination
 
 A crossing word acts on a polynomial summand by following its source colours through each
 suffix permutation. For any choice of a reduced expression for each permutation, these
-operators are linearly independent over the polynomial ring, over arbitrary commutative
-coefficient rings. The factors are the ordered factors of the parameter polynomials.
+operators are linearly independent over the polynomial ring acting on their outputs.
+Polynomial coefficients multiplying the inputs are unique as well. Both statements hold
+over arbitrary commutative coefficient rings. The factors are the ordered factors of the
+parameter polynomials.
 
 This is the independence step in the quiver Hecke basis theorem. Equal-colour crossings
 contribute minus the polynomial divided difference; distinct-colour crossings contribute a
@@ -238,30 +242,15 @@ private theorem crossingWord_coefficients_eq_zero [LinearOrder I] {A : Symmetriz
   classical
   obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P ω hω hprod c
   have hc : ∀ v, ∑ w, g w * a w v = 0 := by
-    apply (Fintype.linearIndependent_iff.mp (linearIndependent_renameEquiv k (Fin n)))
-    apply LinearMap.ext
+    apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
     intro f
     have h := congrArg (D * ·) (hg f)
     simp only [Finset.mul_sum, mul_zero] at h
     simp_rw [mul_left_comm D, he, Finset.mul_sum] at h
     rw [Finset.sum_comm] at h
-    simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom, renameEquiv_apply,
-      LinearMap.zero_apply, Finset.sum_mul, ← mul_assoc] using h
-  intro w
-  by_contra hw
-  obtain ⟨v, hv, hmax⟩ := (Finset.univ.filter (fun v => g v ≠ 0)).exists_max_image
-    (fun v => (permCoxeterSystem n).length v) ⟨w, by simp [hw]⟩
-  have hv' : g v ≠ 0 := (Finset.mem_filter.mp hv).2
-  have hz : ∑ w, g w * a w v = g v * a v v := by
-    apply Finset.sum_eq_single v
-    · intro w _ hwv
-      by_cases hgw : g w = 0
-      · simp [hgw]
-      · rw [hs w v (hmax w (by simp [hgw])) (Ne.symm hwv), mul_zero]
-    · simp
-  have hzero : g v * a v v = 0 := hz.symm.trans (hc v)
-  exact hv' ((ha v).right.mul_right_eq_zero_iff.mp hzero)
+    simpa only [Finset.sum_mul, ← mul_assoc] using h
+  exact Matrix.forall_eq_zero_of_sum_mul_eq_zero a (permCoxeterSystem n).length
+    (fun w => (ha w).right) hs g hc
 
 /-- For any choice of reduced expressions and any fixed source colour sequence, the
 corresponding polynomial crossing operators are linearly independent over the polynomial
@@ -281,5 +270,39 @@ theorem Parameters.linearIndependent_polynomialCrossingWord [LinearOrder I]
   intro f
   simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
     using LinearMap.congr_fun hg f
+
+/-- Right polynomial coefficients of reduced crossing operators are unique. The input
+polynomial is multiplied before the crossings act, as in the ordered elements
+`ψ_w y^a e(c)` of the quiver Hecke basis. -/
+theorem Parameters.sum_polynomialCrossingWord_mul_eq_zero_iff [LinearOrder I]
+    {A : SymmetrizableDatum I} (P : Parameters A k)
+    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I)
+    (g : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k) :
+    (∀ f, ∑ w, polynomialCrossingWord P.crossingFactor (ω w) c (g w * f) = 0) ↔
+      ∀ w, g w = 0 := by
+  classical
+  refine ⟨fun hg => ?_, fun hg f => by simp [hg]⟩
+  obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P ω hω hprod c
+  have hc : ∀ v, ∑ w, a w v * rename v (g w) = 0 := by
+    apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
+    intro f
+    have h := congrArg (D * ·) (hg f)
+    simp only [Finset.mul_sum, he, map_mul, mul_zero] at h
+    rw [Finset.sum_comm] at h
+    simpa only [Finset.sum_mul, mul_assoc] using h
+  -- Undo each column's variable permutation. The diagonal remains regular, and the
+  -- resulting triangular equations now have the unpermuted unknown coefficients.
+  apply Matrix.forall_eq_zero_of_sum_mul_eq_zero
+    (fun w v => rename (v⁻¹ : Equiv.Perm (Fin n)) (a w v)) (permCoxeterSystem n).length
+  · intro w
+    exact ((ha w).rename_equiv w⁻¹).right
+  · intro w v hv hne
+    simp [hs w v hv hne]
+  · intro v
+    have h := congrArg (rename (v⁻¹ : Equiv.Perm (Fin n))) (hc v)
+    simpa only [map_sum, map_mul, rename_rename, Equiv.Perm.inv_def,
+      Equiv.symm_comp_self, rename_id_apply, map_zero, mul_comm] using h
 
 end TauCeti.KLR
