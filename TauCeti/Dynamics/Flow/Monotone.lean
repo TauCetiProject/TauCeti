@@ -115,10 +115,12 @@ theorem IsStronglyMonotoneWrt.sub_mem_interior [LT τ] [TopologicalSpace G]
   hφ hxy h ht
 
 /-- Every flow is monotone with respect to the whole space. -/
+@[simp]
 theorem isMonotoneWrt_univ : IsMonotoneWrt φ e univ :=
   fun _ _ _ _ ↦ mem_univ _
 
 /-- Every flow is strongly monotone with respect to the whole space. -/
+@[simp]
 theorem isStronglyMonotoneWrt_univ [LT τ] [TopologicalSpace G] :
     IsStronglyMonotoneWrt φ e univ :=
   fun _ _ _ _ _ _ ↦ by rw [interior_univ]; exact mem_univ _
