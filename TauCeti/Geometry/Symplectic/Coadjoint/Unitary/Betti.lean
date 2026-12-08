@@ -110,21 +110,14 @@ private theorem unitaryGroupRoot_regularPoint_pos (p : {p : Fin n × Fin n // p.
 
 /-- At `i diag(θ)`, the roots `e_j - e_k`, `j < k`, with the sign they have at the regular
 element are the pairs inverted by `θ`. -/
-private theorem card_filter_unitaryGroupRoot_mul_pos (θ : Fin n → ℝ) :
+private theorem card_filter_unitaryGroupRoot_mul_regularPoint_pos (θ : Fin n → ℝ) :
     #{p : {p : Fin n × Fin n // p.1 < p.2} |
         0 < unitaryGroupRoot p.val.1 p.val.2 (unitaryGroupTorusPoint θ) *
           unitaryGroupRoot p.val.1 p.val.2 (regularPoint n)} =
       #{p : Fin n × Fin n | p.1 < p.2 ∧ θ p.2 < θ p.1} := by
-  refine Finset.card_bij' (fun q _ ↦ q.val) (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2.1⟩)
-    (fun q hq ↦ ?_) (fun p hp ↦ ?_) (fun q _ ↦ rfl) (fun p _ ↦ rfl)
-  · rw [Finset.mem_filter] at hq ⊢
-    rw [mul_pos_iff_of_pos_right (unitaryGroupRoot_regularPoint_pos q),
-      unitaryGroupRoot_unitaryGroupTorusPoint, sub_pos] at hq
-    exact ⟨Finset.mem_univ _, q.property, hq.2⟩
-  · rw [Finset.mem_filter] at hp ⊢
-    rw [mul_pos_iff_of_pos_right (unitaryGroupRoot_regularPoint_pos ⟨p, hp.2.1⟩),
-      unitaryGroupRoot_unitaryGroupTorusPoint, sub_pos]
-    exact ⟨Finset.mem_univ _, hp.2.2⟩
+  rw [card_filter_unitaryGroupRoot_mul_pos]
+  refine congrArg Finset.card (Finset.filter_congr fun p _ ↦ and_congr_right fun hp ↦ ?_)
+  rw [mul_pos_iff_of_pos_right (by rw [neg_sub_neg, sub_pos]; exact_mod_cast hp), sub_pos]
 
 /-- **Betti numbers of a coadjoint orbit of `U(n)` count rearrangements.** The Betti number
 `b_{2j}(O_s; k)` of the coadjoint orbit of `U(n)` through `⟨diag(s), ·⟩`, over any division ring
@@ -146,19 +139,17 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_two_mul_e
     unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne') j
   rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint] at h
-  rw [h, ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
+  rw [h, range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint,
+    ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
   congr 1
   ext p
   simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_range]
   constructor
-  · rintro ⟨⟨w, rfl⟩, hp⟩
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, card_filter_unitaryGroupRoot_mul_pos] at hp
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint]
-    exact ⟨_, ⟨⟨_, rfl⟩, hp⟩, rfl⟩
+  · rintro ⟨⟨σ, rfl⟩, hp⟩
+    rw [card_filter_unitaryGroupRoot_mul_regularPoint_pos] at hp
+    exact ⟨_, ⟨⟨σ, rfl⟩, hp⟩, rfl⟩
   · rintro ⟨θ, ⟨⟨σ, rfl⟩, hθ⟩, rfl⟩
-    obtain ⟨w, hw⟩ := unitaryTorusNormalizerQuotientMulEquivPerm.surjective σ⁻¹
-    refine ⟨⟨w, by rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, hw, inv_inv]⟩, ?_⟩
-    rwa [card_filter_unitaryGroupRoot_mul_pos]
+    exact ⟨⟨σ, rfl⟩, by rwa [card_filter_unitaryGroupRoot_mul_regularPoint_pos]⟩
 
 /-- **The Poincaré polynomial of a coadjoint orbit of `U(n)`.** If the entries of `s ∈ ℝⁿ` take
 the distinct values `a` with multiplicities `m_a`, the Poincaré polynomial `Σ_j b_j(O_s; k) tʲ` of
@@ -194,7 +185,8 @@ theorem prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum
     natCard_stabilizer_weylAdjointRepresentation_unitaryTorus] at h
   rw [h]
   exact Fintype.sum_equiv E _ _ fun w ↦ by
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, card_filter_unitaryGroupRoot_mul_pos]
+    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint,
+      card_filter_unitaryGroupRoot_mul_regularPoint_pos]
     simp [E]
 
 /-- **Betti numbers of a coadjoint orbit of `U(n)` from the symmetric group.** If the entries of
