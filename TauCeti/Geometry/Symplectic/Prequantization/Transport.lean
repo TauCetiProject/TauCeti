@@ -9,11 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 public import TauCeti.Geometry.Manifold.SmoothSingular.Stokes
 public import TauCeti.Geometry.Symplectic.Prequantization.Exact
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Parallel transport on the exact prequantum line
@@ -73,11 +72,10 @@ theorem exactPrequantumTransport_zero (γ : ℝ → M) (a b : ℝ) :
 /-- Reversing the interval inverts transport. -/
 theorem exactPrequantumTransport_symm (γ : ℝ → M) (a b : ℝ) :
     exactPrequantumTransport θ ℏ γ b a = (exactPrequantumTransport θ ℏ γ a b)⁻¹ := by
-  rw [exactPrequantumTransport_def, exactPrequantumTransport_def, pathIntegral_symm θ.val γ a b,
-    neg_div, neg_neg, Circle.exp_neg, inv_inv]
+  simp [exactPrequantumTransport_def, pathIntegral_symm θ.val γ a b, neg_div, Circle.exp_neg]
 
 /-- Transport composes across successive intervals on a `C¹` curve. -/
-theorem exactPrequantumTransport_mul (hγ : ContMDiff 𝓘(ℝ) I 1 γ) (a b c : ℝ) :
+theorem exactPrequantumTransport_mul_adjacent (hγ : ContMDiff 𝓘(ℝ) I 1 γ) (a b c : ℝ) :
     exactPrequantumTransport θ ℏ γ a b * exactPrequantumTransport θ ℏ γ b c =
       exactPrequantumTransport θ ℏ γ a c := by
   have h := (θ.isSmoothForm.of_le (m := 0) bot_le).intervalIntegrable_apply_curveVelocity hγ
@@ -90,10 +88,10 @@ theorem exactPrequantumTransport_add (β : SmoothForm I M ℝ 1) (hγ : ContMDif
     (a b : ℝ) :
     exactPrequantumTransport (θ + β) ℏ γ a b =
       exactPrequantumTransport θ ℏ γ a b * exactPrequantumTransport β ℏ γ a b := by
-  rw [exactPrequantumTransport_def, AddMemClass.coe_add, pathIntegral_add
-    ((θ.isSmoothForm.of_le bot_le).intervalIntegrable_apply_curveVelocity hγ a b)
-    ((β.isSmoothForm.of_le bot_le).intervalIntegrable_apply_curveVelocity hγ a b),
-    add_div, neg_add, Circle.exp_add, exactPrequantumTransport_def, exactPrequantumTransport_def]
+  have hθ := (θ.isSmoothForm.of_le (m := 0) bot_le).intervalIntegrable_apply_curveVelocity hγ a b
+  have hβ := (β.isSmoothForm.of_le (m := 0) bot_le).intervalIntegrable_apply_curveVelocity hγ a b
+  simp only [exactPrequantumTransport_def, AddMemClass.coe_add, pathIntegral_add hθ hβ, add_div,
+    neg_add, Circle.exp_add]
 
 /-- At nonzero scale the holonomy is trivial exactly for periods in `2πℏℤ`. -/
 theorem exactPrequantumTransport_eq_one_iff (hℏ : ℏ ≠ 0) (γ : ℝ → M) (a b : ℝ) :
@@ -102,17 +100,21 @@ theorem exactPrequantumTransport_eq_one_iff (hℏ : ℏ ≠ 0) (γ : ℝ → M) 
   rw [exactPrequantumTransport_def, Circle.exp_neg, inv_eq_one, Circle.exp_eq_one]
   exact exists_congr fun n ↦ by rw [div_eq_iff hℏ, mul_assoc]
 
+private theorem hasDerivAt_transportExponent (hγ : ContMDiff 𝓘(ℝ) I 1 γ) (a t : ℝ) :
+    HasDerivAt (fun r ↦ ((-(pathIntegral θ.val γ a r / ℏ) : ℝ) : ℂ) * Complex.I)
+      (-((θ.val (γ t) ![Manifold.curveVelocity I γ t] / ℏ : ℝ) : ℂ) * Complex.I) t := by
+  have h := (θ.isSmoothForm.of_le (m := 0) bot_le).continuous_apply_curveVelocity hγ
+  simpa only [pathIntegral_def, Matrix.vec_single_eq_const, Pi.neg_apply, Complex.ofReal_neg] using
+    (((h.integral_hasStrictDerivAt a t).hasDerivAt.div_const ℏ).neg.ofReal_comp.mul_const Complex.I)
+
 /-- The moving endpoint derivative of transport, with arbitrary initial fibre value `z`.
 This is the parallel section equation in the global unit frame. -/
 theorem hasDerivAt_exactPrequantumTransport_mul (hγ : ContMDiff 𝓘(ℝ) I 1 γ) (a t : ℝ) (z : ℂ) :
     HasDerivAt (fun r ↦ (exactPrequantumTransport θ ℏ γ a r : ℂ) * z)
       (-((θ.val (γ t) ![Manifold.curveVelocity I γ t] / ℏ : ℝ) : ℂ) *
         (Complex.I * ((exactPrequantumTransport θ ℏ γ a t : ℂ) * z))) t := by
-  have h := (θ.isSmoothForm.of_le (m := 0) bot_le).continuous_apply_curveVelocity hγ
-  have hd := (((h.integral_hasStrictDerivAt a t).hasDerivAt.div_const ℏ).neg.ofReal_comp.mul_const
-    Complex.I).cexp.mul_const z
-  simp only [exactPrequantumTransport_def, Circle.coe_exp, pathIntegral_def,
-    Matrix.vec_single_eq_const, Pi.neg_apply, Complex.ofReal_neg] at hd ⊢
+  have hd := (hasDerivAt_transportExponent θ ℏ hγ a t).cexp.mul_const z
+  simp only [exactPrequantumTransport_def, Circle.coe_exp]
   exact hd.congr_deriv (by ring)
 
 /-- A differentiable section along a smooth curve is parallel at `t` exactly when its
@@ -125,28 +127,23 @@ theorem exactPrequantumConnection_mpullback_eq_zero_iff (hγ : ContMDiff 𝓘(�
         (Complex.I * s t)) t := by
   rw [exactPrequantumConnection_apply, SmoothForm.mpullback_apply_one,
     Manifold.curveVelocity_apply, Complex.real_smul, neg_mul, add_eq_zero_iff_eq_neg]
-  -- Identify the unit tangent to the parameter line with the real number one.
+  -- After unfolding the velocity, `mfderiv` expects a tangent vector where the goal has
+  -- `(1 : ℝ)`. A plain `rw` cannot unfold `TangentSpace 𝓘(ℝ) t` to typecheck that application.
   erw [mvfderiv_apply_one_eq_deriv s t]
   exact ⟨fun h ↦ h ▸ hs.hasDerivAt, fun h ↦ h.deriv⟩
 
 /-- Uniqueness of transport on an interval, including one-sided parallel sections at its
-endpoints. The quotient of a parallel section by the unitary transport phase is constant. -/
+endpoints. -/
 theorem eq_exactPrequantumTransport_mul_of_hasDerivWithinAt (hγ : ContMDiff 𝓘(ℝ) I 1 γ)
     {s : ℝ → ℂ} {a b : ℝ} (hs : ∀ t ∈ uIcc a b, HasDerivWithinAt s
       (-((θ.val (γ t) ![Manifold.curveVelocity I γ t] / ℏ : ℝ) : ℂ) * (Complex.I * s t))
       (uIcc a b) t) :
     s b = (exactPrequantumTransport θ ℏ γ a b : ℂ) * s a := by
-  let P (t : ℝ) : ℂ := exactPrequantumTransport θ ℏ γ a t
-  have hP (t : ℝ) : HasDerivAt P
-      (-((θ.val (γ t) ![Manifold.curveVelocity I γ t] / ℏ : ℝ) : ℂ) * (Complex.I * P t)) t := by
-    simpa only [P, mul_one] using hasDerivAt_exactPrequantumTransport_mul θ ℏ hγ a t 1
-  have hzero (t : ℝ) (ht : t ∈ uIcc a b) :
-      HasDerivWithinAt (fun r ↦ s r / P r) 0 (uIcc a b) t := by
-    refine ((hs t ht).fun_div (hP t).hasDerivWithinAt (Circle.coe_ne_zero _)).congr_deriv ?_
-    ring
-  have he := isPreconnected_uIcc.eq_of_hasDerivWithinAt_zero hzero right_mem_uIcc left_mem_uIcc
-  simp only [P, exactPrequantumTransport_same, Circle.coe_one, div_one] at he
-  exact (div_eq_iff (Circle.coe_ne_zero _)).mp he |>.trans (mul_comm ..)
+  have h := isPreconnected_uIcc.eq_exp_sub_smul_of_hasDerivWithinAt
+    (fun t _ ↦ (hasDerivAt_transportExponent θ ℏ hγ a t).hasDerivWithinAt)
+    (fun t ht ↦ (hs t ht).congr_deriv (by rw [smul_eq_mul, mul_assoc]))
+    left_mem_uIcc right_mem_uIcc
+  simpa [exactPrequantumTransport_def, Circle.coe_exp, -Circle.exp_neg] using h
 
 /-- A section of the pulled-back exact line is parallel with value `z` at `a` if and only if
 it is obtained by multiplying `z` by the transport phase. -/
@@ -182,9 +179,10 @@ theorem exactPrequantumTransport_of_boundary_eq_ofCurve {M : Type} [TopologicalS
         (SmoothSimplex.ofCurve hγ)).hom 1) :
     exactPrequantumTransport θ ℏ γ 0 1 = Circle.exp ((integrationCochain σ).hom c / ℏ) := by
   have h := integrationCochain_d_apply (θ.isSmoothForm.of_le (by simp)) c
-  rw [hc, integrationCochain_ιChainComplex, one_smul, SmoothSimplex.integral_ofCurve, hθ,
-    integrationCochain_neg] at h
-  rw [exactPrequantumTransport_def, h, ModuleCat.hom_neg, LinearMap.neg_apply, neg_div, neg_neg]
+  rw [hc, integrationCochain_ιChainComplex] at h
+  simp only [one_smul, SmoothSimplex.integral_ofCurve, hθ,
+    integrationCochain_neg, ModuleCat.hom_neg, LinearMap.neg_apply] at h
+  simp [exactPrequantumTransport_def, h, neg_div]
 
 /-- A constant multiple of the angular form on `ℝ / pℤ` contributes the indicated phase on
 one circuit. For period one and coefficient `ℏ/2`, its angle is `-1/2` at nonzero scale. -/
