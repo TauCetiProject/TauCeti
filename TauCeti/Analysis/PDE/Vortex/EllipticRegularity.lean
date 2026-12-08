@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.PDE.Vortex.EquationMap
 
 /-!
@@ -108,8 +109,8 @@ open scoped SchwartzMap LineDeriv RealInnerProductSpace ContDiff Topology
 
 private theorem abs_gaugeFixedZerothOrderMatrix_le (w : EuclideanSpace ℝ (Fin 4)) (i j : Fin 4) :
     |gaugeFixedZerothOrderMatrix w i j| ≤ ‖w‖ := by
-  have h (a : Fin 4) : |w a| ≤ ‖w‖ := by simpa using PiLp.norm_apply_le w a
-  fin_cases i <;> fin_cases j <;> simp [gaugeFixedZerothOrderMatrix, h]
+  fin_cases i <;> fin_cases j <;>
+    simp [gaugeFixedZerothOrderMatrix, EuclideanSpace.abs_apply_le_norm]
 
 private theorem continuous_gaugeFixedZerothOrderMatrix_apply (i j : Fin 4) :
     Continuous fun w : EuclideanSpace ℝ (Fin 4) ↦ gaugeFixedZerothOrderMatrix w i j := by
