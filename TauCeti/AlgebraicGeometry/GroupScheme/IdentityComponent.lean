@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
+public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -45,10 +46,10 @@ variable {k : Type u} [Field k] (G : Grp (Over (Spec (.of k))))
 
 private def identityOpen : G.X.left.Opens :=
   have : IsLocallyNoetherian G.X.left := LocallyOfFiniteType.isLocallyNoetherian G.X.hom
-  G.X.left.connectedComponentOpen (η[G.X].left (IsLocalRing.closedPoint k))
+  G.X.left.connectedComponentOpen (Over.pointValue η[G.X])
 
 private theorem coe_identityOpen : (identityOpen G : Set G.X.left) =
-    connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+    connectedComponent (Over.pointValue η[G.X]) := by
   have : IsLocallyNoetherian G.X.left := LocallyOfFiniteType.isLocallyNoetherian G.X.hom
   unfold identityOpen
   exact Scheme.coe_connectedComponentOpen _ _
@@ -66,14 +67,14 @@ private abbrev identityOverι : identityOver G ⟶ G.X :=
 private instance : Mono (identityOverι G) := Over.mono_of_mono_left _
 
 private def liftIdentityOver {X : Over (Spec (.of k))} (f : X ⟶ G.X)
-    (hf : Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k))) :
+    (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
     X ⟶ identityOver G :=
   Over.homMk (IsOpenImmersion.lift (identityOpen G).ι f.left (by
     rwa [Scheme.Opens.range_ι, coe_identityOpen])) (by simp [identityOver])
 
 @[simp]
 private theorem liftIdentityOver_ι {X : Over (Spec (.of k))} (f : X ⟶ G.X)
-    (hf : Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k))) :
+    (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
     liftIdentityOver G f hf ≫ identityOverι G = f := by
   ext1
   simp [liftIdentityOver]
@@ -98,7 +99,7 @@ omit [LocallyOfFiniteType G.X.hom] in
 private theorem range_subset_identityComponent_of_comp_eq_one
     {X : Over (Spec (.of k))} [PreconnectedSpace X.left]
     (f : X ⟶ G.X) (a : 𝟙_ (Over (Spec (.of k))) ⟶ X) (h : a ≫ f = η[G.X]) :
-    Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+    Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
   let p : (𝟙_ (Over (Spec (.of k)))).left := IsLocalRing.closedPoint k
   apply (isPreconnected_range f.left.continuous).subset_connectedComponent
   refine ⟨a.left p, ?_⟩
@@ -106,7 +107,7 @@ private theorem range_subset_identityComponent_of_comp_eq_one
 
 private theorem range_identityMul :
     Set.range (((identityOverι G) ⊗ₘ (identityOverι G)) ≫ μ[G.X]).left ⊆
-      connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+      connectedComponent (Over.pointValue η[G.X]) := by
   have hconnected : ConnectedSpace ((identityOver G) ⊗ (identityOver G)).left := by
     have : ConnectedSpace (identityOver G).left := inferInstanceAs
       (ConnectedSpace (identityOpen G).toScheme)
@@ -119,7 +120,7 @@ private theorem range_identityMul :
 
 private theorem range_identityInv :
     Set.range (identityOverι G ≫ ι[G.X]).left ⊆
-      connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+      connectedComponent (Over.pointValue η[G.X]) := by
   have : ConnectedSpace (identityOver G).left := inferInstanceAs
     (ConnectedSpace (identityOpen G).toScheme)
   apply range_subset_identityComponent_of_comp_eq_one G _ (identityOne G)
@@ -149,7 +150,7 @@ instance isClosedImmersion_identityComponentι :
     IsClosedImmersion G.identityComponentι.hom.hom.left := by
   have : IsLocallyNoetherian G.X.left := LocallyOfFiniteType.isLocallyNoetherian G.X.hom
   exact inferInstanceAs (IsClosedImmersion
-    (G.X.left.connectedComponentOpen (η[G.X].left (IsLocalRing.closedPoint k))).ι)
+    (G.X.left.connectedComponentOpen (Over.pointValue η[G.X])).ι)
 
 instance mono_identityComponentι : Mono G.identityComponentι :=
   (Grp.forget _).mono_of_mono_map (inferInstanceAs (Mono (identityOverι G)))
@@ -158,7 +159,7 @@ instance mono_identityComponentι : Mono G.identityComponentι :=
 @[simp]
 theorem range_identityComponentι :
     Set.range G.identityComponentι.hom.hom.left =
-      connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+      connectedComponent (Over.pointValue η[G.X]) := by
   rw [← coe_identityOpen, ← Scheme.Opens.range_ι]
   rfl
 
@@ -166,14 +167,14 @@ theorem range_identityComponentι :
 factors through the identity component. Uniqueness follows by cancelling the monomorphism
 `identityComponentι`. -/
 def identityComponentLiftOfRange {X : Over (Spec (.of k))} (f : X ⟶ G.X)
-    (hf : Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k))) :
+    (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
     X ⟶ G.identityComponent.X :=
   liftIdentityOver G f hf
 
 /-- Composing the lift with the identity-component inclusion recovers the original morphism. -/
 @[reassoc (attr := simp)]
 theorem identityComponentLiftOfRange_identityComponentι {X : Over (Spec (.of k))} (f : X ⟶ G.X)
-    (hf : Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k))) :
+    (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
     G.identityComponentLiftOfRange f hf ≫ G.identityComponentι.hom.hom = f :=
   liftIdentityOver_ι G f hf
 
@@ -181,14 +182,13 @@ theorem identityComponentLiftOfRange_identityComponentι {X : Over (Spec (.of k)
 lies in the connected component of the identity point. -/
 theorem exists_comp_identityComponentι_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
     (∃ q, q ≫ G.identityComponentι.hom.hom = p) ↔
-      p.left (IsLocalRing.closedPoint k) ∈
-        connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+      Over.pointValue p ∈ connectedComponent (Over.pointValue η[G.X]) := by
   constructor
   · rintro ⟨q, rfl⟩
     rw [← range_identityComponentι]
     exact ⟨q.left (IsLocalRing.closedPoint k), rfl⟩
   · intro hp
-    have hf : Set.range p.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+    have hf : Set.range p.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
       rintro _ ⟨s, rfl⟩
       rwa [Subsingleton.elim s (IsLocalRing.closedPoint k)]
     exact ⟨G.identityComponentLiftOfRange p hf,

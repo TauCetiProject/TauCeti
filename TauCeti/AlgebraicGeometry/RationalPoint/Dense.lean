@@ -15,7 +15,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 Over a field, the product of two dense sets of rational points is dense in the scheme fibre
 product. This allows a closed condition on a scheme product to be tested on pairs from the
-two dense sets.
+two dense sets. The underlying point of a rational point `p : 𝟙_ (Over (Spec K)) ⟶ X` is
+`Over.pointValue p`.
 
 ## References
 
@@ -32,14 +33,25 @@ universe u
 
 variable {K : Type u} [Field K]
 
+/-- The underlying point of a rational point `p : 𝟙_ (Over (Spec K)) ⟶ X`: the image under
+`p.left` of the closed point of `Spec K`. -/
+noncomputable abbrev pointValue {X : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
+    X.left :=
+  p.left (IsLocalRing.closedPoint K)
+
+/-- The underlying point of a composite is the image of the underlying point. -/
+@[simp]
+theorem pointValue_comp {X Y : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X)
+    (f : X ⟶ Y) : pointValue (p ≫ f) = f.left (pointValue p) :=
+  (rfl)
+
 /-- The points obtained by pairing two dense sets of rational points are dense in the fibre
 product of schemes over a field. -/
 theorem dense_image_lift_of_dense {X Y : Over (Spec (.of K))}
     {s : Set (𝟙_ (Over (Spec (.of K))) ⟶ X)} {t : Set (𝟙_ (Over (Spec (.of K))) ⟶ Y)}
-    (hs : Dense ((fun p ↦ p.left (IsLocalRing.closedPoint K)) '' s))
-    (ht : Dense ((fun p ↦ p.left (IsLocalRing.closedPoint K)) '' t)) :
+    (hs : Dense (pointValue '' s)) (ht : Dense (pointValue '' t)) :
     Dense ((fun p : (𝟙_ (Over (Spec (.of K))) ⟶ X) × (𝟙_ (Over (Spec (.of K))) ⟶ Y) ↦
-      (lift p.1 p.2).left (IsLocalRing.closedPoint K)) '' (s ×ˢ t)) := by
+      pointValue (lift p.1 p.2)) '' (s ×ˢ t)) := by
   let point : (𝟙_ (Over (Spec (.of K)))).left := IsLocalRing.closedPoint K
   have : UniversallyOpen (snd X Y).left := by
     rw [Over.snd_left]

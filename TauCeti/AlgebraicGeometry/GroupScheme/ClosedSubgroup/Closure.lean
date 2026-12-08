@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
-import TauCeti.AlgebraicGeometry.RationalPoint.Dense
+public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 
 /-!
 # Zariski closures of subgroups of rational points
@@ -41,17 +41,8 @@ universe u
 
 variable {K : Type u} [Field K] {G : Grp (Over (Spec (.of K)))}
 
-private abbrev pointValue {X : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
-    X.left :=
-  p.left (IsLocalRing.closedPoint K)
-
-private theorem pointValue_comp {X Y : Over (Spec (.of K))}
-    (p : 𝟙_ (Over (Spec (.of K))) ⟶ X) (f : X ⟶ Y) :
-    pointValue (p ≫ f) = f.left (pointValue p) :=
-  (rfl)
-
 private abbrev pointClosure (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) : Closeds G.X.left :=
-  ⟨closure (pointValue '' (H : Set _)), isClosed_closure⟩
+  ⟨closure (Over.pointValue '' (H : Set _)), isClosed_closure⟩
 
 private abbrev closureIdeal (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) :
     G.X.left.IdealSheafData :=
@@ -84,12 +75,12 @@ private theorem range_closureInclusion (H : Subgroup (𝟙_ (Over (Spec (.of K))
 
 private theorem point_mem_closure {H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)}
     {p : 𝟙_ (Over (Spec (.of K))) ⟶ G.X} (hp : p ∈ H) :
-    pointValue p ∈ pointClosure H :=
+    Over.pointValue p ∈ pointClosure H :=
   subset_closure ⟨p, hp, rfl⟩
 
 private theorem exists_point_lift (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X))
     {p : 𝟙_ (Over (Spec (.of K))) ⟶ G.X}
-    (hp : pointValue p ∈ pointClosure H) :
+    (hp : Over.pointValue p ∈ pointClosure H) :
     ∃ q, q ≫ closureInclusion H = p := by
   have hker : (closureInclusion H).left.ker ≤ p.left.ker := by
     rw [ker_closureInclusion]
@@ -100,16 +91,16 @@ private theorem exists_point_lift (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶
     closedImmersionOverLift_comp (closureInclusion H) p hker⟩
 
 private theorem dense_liftedPoints (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) :
-    Dense (pointValue '' {q | q ≫ closureInclusion H ∈ H}) := by
+    Dense (Over.pointValue '' {q | q ≫ closureInclusion H ∈ H}) := by
   let i := (closureInclusion H).left
-  have himage : i '' (pointValue '' {q | q ≫ closureInclusion H ∈ H}) =
-      pointValue '' (H : Set _) := by
+  have himage : i '' (Over.pointValue '' {q | q ≫ closureInclusion H ∈ H}) =
+      Over.pointValue '' (H : Set _) := by
     apply Set.Subset.antisymm
     · rintro _ ⟨_, ⟨q, hq, rfl⟩, rfl⟩
-      exact ⟨q ≫ closureInclusion H, hq, pointValue_comp _ _⟩
+      exact ⟨q ≫ closureInclusion H, hq, Over.pointValue_comp _ _⟩
     · rintro _ ⟨p, hp, rfl⟩
       obtain ⟨q, rfl⟩ := exists_point_lift H (point_mem_closure hp)
-      exact ⟨_, ⟨q, hp, rfl⟩, (pointValue_comp _ _).symm⟩
+      exact ⟨_, ⟨q, hp, rfl⟩, (Over.pointValue_comp _ _).symm⟩
   rw [dense_iff_closure_eq,
     (IsClosedImmersion.isClosedEmbedding i).isEmbedding.closure_eq_preimage_closure_image,
     himage]
@@ -136,7 +127,7 @@ private theorem ker_closureInclusion_le_inv :
   exact (dense_liftedPoints H).induction
     (by
       rintro _ ⟨q, hq, rfl⟩
-      rw [← pointValue_comp, ← Category.assoc, ← Hom.inv_def]
+      rw [← Over.pointValue_comp, ← Category.assoc, ← Hom.inv_def]
       exact point_mem_closure (H.inv_mem hq))
     ((pointClosure H).isClosed.preimage (closureInclusion H ≫ ι[G.X]).left.continuous) x
 
@@ -155,7 +146,7 @@ private theorem ker_closureInclusion_le_mul :
   exact hd.induction
     (by
       rintro _ ⟨⟨a, b⟩, ⟨ha, hb⟩, rfl⟩
-      rw [← pointValue_comp, lift_map_assoc, ← Hom.mul_def]
+      rw [← Over.pointValue_comp, lift_map_assoc, ← Hom.mul_def]
       exact point_mem_closure (H.mul_mem ha hb))
     ((pointClosure H).isClosed.preimage
       ((closureInclusion H ⊗ₘ closureInclusion H) ≫ μ[G.X]).left.continuous) x
@@ -199,8 +190,7 @@ underlying points of the given subgroup. -/
 @[simp]
 theorem range_ofPointSubgroup_arrow :
     Set.range (ofPointSubgroup H).val.arrow.hom.hom.left =
-      closure ((fun p : 𝟙_ (Over (Spec (.of K))) ⟶ G.X ↦ p.left (IsLocalRing.closedPoint K)) ''
-        (H : Set _)) := by
+      closure (Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ G.X))) := by
   let i := (ofPointSubgroup H).val.arrow.hom.hom.left
   let e := closureSchemeIso H
   calc
@@ -238,12 +228,11 @@ instance isProper_ofPointSubgroup [IsProper G.X.hom] :
 lies in the Zariski closure. -/
 theorem exists_comp_ofPointSubgroup_arrow_iff {p : 𝟙_ (Over (Spec (.of K))) ⟶ G.X} :
     (∃ q, q ≫ (ofPointSubgroup H).val.arrow.hom.hom = p) ↔
-      p.left (IsLocalRing.closedPoint K) ∈
-        closure ((fun a : 𝟙_ (Over (Spec (.of K))) ⟶ G.X ↦ a.left (IsLocalRing.closedPoint K)) ''
-          (H : Set _)) := by
+      Over.pointValue p ∈
+        closure (Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ G.X))) := by
   constructor
   · rintro ⟨q, rfl⟩
-    exact range_ofPointSubgroup_arrow H ▸ ⟨pointValue q, (pointValue_comp _ _).symm⟩
+    exact range_ofPointSubgroup_arrow H ▸ ⟨Over.pointValue q, (Over.pointValue_comp _ _).symm⟩
   · intro hp
     obtain ⟨q, hq⟩ := exists_point_lift H hp
     refine ⟨q ≫ (closureIso H).inv.hom.hom, ?_⟩
@@ -256,15 +245,15 @@ theorem exists_comp_ofPointSubgroup_arrow_iff {p : 𝟙_ (Over (Spec (.of K))) �
 underlying points of the given subgroup. The competing subgroup scheme can have nilpotents. -/
 theorem ofPointSubgroup_le_iff (P : ClosedSubgroupScheme G) :
     (ofPointSubgroup H).val ≤ P.val ↔ ∀ p ∈ H,
-      p.left (IsLocalRing.closedPoint K) ∈ Set.range P.val.arrow.hom.hom.left := by
+      Over.pointValue p ∈ Set.range P.val.arrow.hom.hom.left := by
   constructor
   · intro h p hp
     let g := Subobject.ofLE _ _ h
     obtain ⟨q, hq⟩ := (exists_comp_ofPointSubgroup_arrow_iff H).2 (point_mem_closure hp)
-    refine ⟨pointValue (q ≫ g.hom.hom), ?_⟩
+    refine ⟨Over.pointValue (q ≫ g.hom.hom), ?_⟩
     have hg := congrArg (fun f ↦ f.hom.hom) (Subobject.ofLE_arrow h)
     rw [Grp.comp_hom_hom] at hg
-    rw [← pointValue_comp, Category.assoc, hg, hq]
+    rw [← Over.pointValue_comp, Category.assoc, hg, hq]
   · intro h
     let i := P.val.arrow.hom.hom
     have hi : (pointClosure H : Set G.X.left) ⊆ Set.range i.left :=

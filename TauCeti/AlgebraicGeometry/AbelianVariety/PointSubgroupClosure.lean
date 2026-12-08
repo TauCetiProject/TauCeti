@@ -71,6 +71,17 @@ def pointSubgroupClosureIdentityComponentι : A.pointSubgroupClosureIdentityComp
       (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow
   Hom.mk' f.hom.hom f.hom.isMonHom_hom.one_hom f.hom.isMonHom_hom.mul_hom
 
+/-- The inclusion over `Spec K` is the composite of the comparison isomorphism with the
+identity-component inclusion of the reduced closure. -/
+@[simp]
+theorem toOverHom_pointSubgroupClosureIdentityComponentι :
+    Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) =
+      (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom ≫
+        (((ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val :
+          Grp (Over (Spec (.of K)))).identityComponentι).hom.hom ≫
+        (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom :=
+  Hom.toOverHom_mk' _ _ _
+
 /-- The underlying scheme morphism of the inclusion is the composite of the comparison
 isomorphism with the identity-component inclusion of the reduced closure. -/
 @[simp]
@@ -79,14 +90,9 @@ theorem toSchemeHom_pointSubgroupClosureIdentityComponentι :
       (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom.left ≫
         (((ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val :
           Grp (Over (Spec (.of K)))).identityComponentι).hom.hom.left ≫
-        (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom.left := by
-  let e := (A.pointSubgroupClosureIdentityComponentIso H).hom
-  let i := (closureGroup A H).identityComponentι
-  let j := (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow
-  let f := e ≫ i ≫ j
-  have h := Hom.toSchemeHom_mk' (A := A.pointSubgroupClosureIdentityComponent H) (B := A)
-    f.hom.hom f.hom.isMonHom_hom.one_hom f.hom.isMonHom_hom.mul_hom
-  exact h.trans (by simp only [f, Grp.comp_hom_hom, Over.comp_left]; rfl)
+        (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom.left :=
+  (congrArg Over.Hom.left (toOverHom_pointSubgroupClosureIdentityComponentι A H)).trans
+    (by simp only [Over.comp_left])
 
 /-- The underlying scheme morphism of the comparison isomorphism is an isomorphism. -/
 private instance isIso_pointSubgroupClosureIdentityComponentIso_hom_left :
