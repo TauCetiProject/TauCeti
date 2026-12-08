@@ -38,10 +38,14 @@ symplectic reduction of the action at `ξ`.
   tangent space (`TauCeti.IsLieGroupoidAction.ker_mfderiv_quotientMk_isotropy`), so `i^* σ` is basic
   for `q` (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.isBasic_mpullback_coe_fiber`) and its
   kernel is the kernel of `dq`.
-* **The reduced form.** Hence there is exactly one symplectic form `ω_red` on `Z / Γ_ξ` with
-  `q^* ω_red = i^* σ` (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`, in the
-  namespace `TauCeti.SmoothTwoForm.IsMultiplicativeAction`), the descent of the closed basic
-  form `i^* σ` (`TauCeti.SmoothTwoForm.existsUnique_isSymplectic_mpullback_eq`). The isotropy
+* **The reduced form.** The reduced form `ω_red` on `Z / Γ_ξ`
+  (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`) is the descent of the closed basic
+  form `i^* σ`, the unique two-form with `q^* ω_red = i^* σ`
+  (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.eq_reducedForm_iff`). It is symplectic
+  (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.isSymplectic_reducedForm`), so it is the only
+  symplectic form with `q^* ω_red = i^* σ`
+  (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`, in the namespace
+  `TauCeti.SmoothTwoForm.IsMultiplicativeAction`). The isotropy
   quotient has dimension `dim X - dim M - dim Γ_ξ`
   (`TauCeti.IsLieGroupoidAction.finrank_quotientModelSpace_isotropy`).
 
@@ -57,6 +61,12 @@ two reduced forms is not made in this file.
   of the restricted form is the orbit tangent space of the isotropy group.
 * `TauCeti.SmoothTwoForm.IsMultiplicativeAction.isBasic_mpullback_coe_fiber`: the restricted form
   is basic for the projection onto the isotropy quotient.
+* `TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`: the reduced form on the isotropy
+  quotient, with `TauCeti.SmoothTwoForm.IsMultiplicativeAction.mpullback_quotientMk_reducedForm`,
+  `TauCeti.SmoothTwoForm.IsMultiplicativeAction.eq_reducedForm_iff` and
+  `TauCeti.SmoothTwoForm.IsMultiplicativeAction.eval₂_reducedForm_mfderiv`.
+* `TauCeti.SmoothTwoForm.IsMultiplicativeAction.isSymplectic_reducedForm`: the reduced form is
+  symplectic.
 * `existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`, in the namespace
   `TauCeti.SmoothTwoForm.IsMultiplicativeAction`: the reduced symplectic form on the isotropy
   quotient exists and is unique.
@@ -281,17 +291,153 @@ theorem isBasic_mpullback_coe_fiber (h : σ.IsMultiplicativeAction Ω I μ)
   exact (SmoothForm.bilinFormAt_apply _ _ _ _).trans ((SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans
     (eval₂_mfderiv_coe_mfderiv_smul_isotropy h hξ z u w))
 
+/-! ### The reduced form -/
+
+/-- **The reduced form of a groupoid action.** For a form `σ` multiplicative for the action and a
+regular value `ξ` at which the isotropy group `Γ_ξ` acts freely and properly on the level
+`Z = μ⁻¹(ξ)`, the reduced form `ω_red` on the isotropy quotient `Z / Γ_ξ` is the descent of the
+basic restriction `i^* σ` along the projection `q : Z → Z / Γ_ξ`, the unique two-form with
+`q^* ω_red = i^* σ` (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.eq_reducedForm_iff`). It is
+symplectic when `σ` is symplectic and `Ω` is nondegenerate and multiplicative
+(`TauCeti.SmoothTwoForm.IsMultiplicativeAction.isSymplectic_reducedForm`). -/
+def reducedForm (h : σ.IsMultiplicativeAction Ω I μ) (hξ : IsRegularValue K I μ ξ)
+    [ProperSMul (Isotropy C ξ) {x : X // μ x = ξ}]
+    [IsCancelSMul (Isotropy C ξ) {x : X // μ x = ξ}] :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+    letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+    haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+    haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+    SmoothTwoForm
+      𝓘(ℝ, ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        (Fin (finrank ℝ EX - finrank ℝ E) → ℝ))
+      (GroupoidAction.IsotropyQuotient C μ ξ) :=
+  letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+  letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+  haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+  haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+  SmoothForm.descendedForm (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ)
+    Quotient.mk''_surjective _ (h.isBasic_mpullback_coe_fiber hξ)
+
+variable [ProperSMul (Isotropy C ξ) {x : X // μ x = ξ}]
+  [IsCancelSMul (Isotropy C ξ) {x : X // μ x = ξ}]
+
+/-- The reduced form pulls back along the projection `q : Z → Z / Γ_ξ` onto the isotropy quotient
+to the restriction of `σ` to the level `Z = μ⁻¹(ξ)`: `q^* ω_red = i^* σ`. -/
+@[simp]
+theorem mpullback_quotientMk_reducedForm (h : σ.IsMultiplicativeAction Ω I μ)
+    (hξ : IsRegularValue K I μ ξ) :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+    letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+    haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+    haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+    SmoothForm.mpullback Quotient.mk''
+        (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ).contMDiff
+        (h.reducedForm hξ) =
+      SmoothForm.mpullback Subtype.val
+        (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hξ).contMDiff σ := by
+  let := IsLieGroupoidAction.fiberChartedSpace I J hξ
+  let := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+  have := IsLieGroupoidAction.isManifold_fiber I J hξ
+  have := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+  exact SmoothForm.mpullback_descendedForm
+
+/-- **Uniqueness of the reduced form**: it is the only two-form on the isotropy quotient
+`Z / Γ_ξ` whose pullback along the projection `q : Z → Z / Γ_ξ` is the restriction of `σ` to the
+level `Z = μ⁻¹(ξ)`. -/
+theorem eq_reducedForm_iff (h : σ.IsMultiplicativeAction Ω I μ) (hξ : IsRegularValue K I μ ξ)
+    {η : letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+      letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+      haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+      haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+      SmoothTwoForm
+        𝓘(ℝ, ProperSMul.QuotientModelSpace
+          (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+            IsLieGroupoid.anchorRank I J ξ) → ℝ)
+          (Fin (finrank ℝ EX - finrank ℝ E) → ℝ))
+        (GroupoidAction.IsotropyQuotient C μ ξ)} :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+    letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+    haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+    haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+    η = h.reducedForm hξ ↔
+      SmoothForm.mpullback Quotient.mk''
+          (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ).contMDiff η =
+        SmoothForm.mpullback Subtype.val
+          (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hξ).contMDiff σ := by
+  let := IsLieGroupoidAction.fiberChartedSpace I J hξ
+  let := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+  have := IsLieGroupoidAction.isManifold_fiber I J hξ
+  have := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+  exact SmoothForm.eq_descendedForm_iff
+
+/-- The reduced form evaluates on images under the differential of the projection
+`q : Z → Z / Γ_ξ` as the restriction of `σ` to the level `Z = μ⁻¹(ξ)`:
+`ω_red(dq v, dq w) = σ(di v, di w)`. -/
+theorem eval₂_reducedForm_mfderiv (h : σ.IsMultiplicativeAction Ω I μ)
+    (hξ : IsRegularValue K I μ ξ) (z : {x : X // μ x = ξ})
+    (v w : letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) z) :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+    letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+    haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+    haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+    SmoothBundleForm.eval₂ (h.reducedForm hξ)
+        (Quotient.mk'' z : GroupoidAction.IsotropyQuotient C μ ξ)
+        (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+          𝓘(ℝ, ProperSMul.QuotientModelSpace
+            (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+              IsLieGroupoid.anchorRank I J ξ) → ℝ)
+            (Fin (finrank ℝ EX - finrank ℝ E) → ℝ))
+          Quotient.mk'' z v)
+        (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+          𝓘(ℝ, ProperSMul.QuotientModelSpace
+            (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+              IsLieGroupoid.anchorRank I J ξ) → ℝ)
+            (Fin (finrank ℝ EX - finrank ℝ E) → ℝ))
+          Quotient.mk'' z w) =
+      SmoothBundleForm.eval₂ σ z.val
+        (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) K Subtype.val z v)
+        (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) K Subtype.val z w) := by
+  let := IsLieGroupoidAction.fiberChartedSpace I J hξ
+  let := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+  have := IsLieGroupoidAction.isManifold_fiber I J hξ
+  have := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+  rw [← SmoothForm.eval₂_mpullback _
+      (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ).contMDiff,
+    mpullback_quotientMk_reducedForm, SmoothForm.eval₂_mpullback]
+
+/-- **The reduced form is symplectic.** For a nondegenerate multiplicative form `Ω` on the arrows
+and a symplectic form `σ` multiplicative for the action, the reduced form on the isotropy quotient
+`Z / Γ_ξ` is symplectic: the restriction of `σ` to the level is closed, and its kernel, the
+orbit tangent space of the isotropy group, is the kernel of the differential of the projection. -/
+theorem isSymplectic_reducedForm (h : σ.IsMultiplicativeAction Ω I μ)
+    (hΩ : Ω.IsMultiplicative I) (hnd : Ω.IsNondegenerate) (hσ : σ.IsSymplectic)
+    (hξ : IsRegularValue K I μ ξ) :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+    letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+    haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+    haveI := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+    (h.reducedForm hξ).IsSymplectic := by
+  let := IsLieGroupoidAction.fiberChartedSpace I J hξ
+  let := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
+  have := IsLieGroupoidAction.isManifold_fiber I J hξ
+  have := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
+  exact isSymplectic_descendedForm_iff.2 ⟨hσ.isClosed.mpullback _ _, fun z ↦
+    (h.ker_bilinFormAt_mpullback_coe_fiber hΩ hnd hσ.isNondegenerate hξ z).trans
+      (IsLieGroupoidAction.ker_mfderiv_quotientMk_isotropy I J hξ z).symm⟩
+
 /-- **The reduced symplectic form of a symplectic groupoid action.** Let `Ω` be a nondegenerate
 multiplicative form on the arrows of a Lie groupoid acting on `X` along `μ`, let `σ` be a
 symplectic form on `X` multiplicative for the action, and let `ξ` be a regular value of `μ` at
 which the isotropy group `Γ_ξ` acts freely and properly on the level `Z = μ⁻¹(ξ)`. Then there is a
 unique symplectic form `ω_red` on the isotropy quotient `Z / Γ_ξ` whose pullback along the
-projection `q : Z → Z / Γ_ξ` is the restriction of `σ` to `Z`, `q^* ω_red = i^* σ`. -/
+projection `q : Z → Z / Γ_ξ` is the restriction of `σ` to `Z`, `q^* ω_red = i^* σ`: the reduced
+form `TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`. -/
 theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback
     (h : σ.IsMultiplicativeAction Ω I μ) (hΩ : Ω.IsMultiplicative I) (hnd : Ω.IsNondegenerate)
-    (hσ : σ.IsSymplectic) (hξ : IsRegularValue K I μ ξ)
-    [ProperSMul (Isotropy C ξ) {x : X // μ x = ξ}]
-    [IsCancelSMul (Isotropy C ξ) {x : X // μ x = ξ}] :
+    (hσ : σ.IsSymplectic) (hξ : IsRegularValue K I μ ξ) :
     letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
     letI := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
     haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
@@ -306,17 +452,9 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback
         SmoothForm.mpullback Quotient.mk''
             (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ).contMDiff η =
           SmoothForm.mpullback Subtype.val
-            (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hξ).contMDiff σ := by
-  let := IsLieGroupoidAction.fiberChartedSpace I J hξ
-  let := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
-  have := IsLieGroupoidAction.isManifold_fiber I J hξ
-  have := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
-  -- The kernel of the restricted form is the orbit tangent space, which is the kernel of `dq`.
-  exact existsUnique_isSymplectic_mpullback_eq
-    (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ) Quotient.mk''_surjective
-    (hσ.isClosed.mpullback _ _) (h.isBasic_mpullback_coe_fiber hξ) fun z ↦
-      (h.ker_bilinFormAt_mpullback_coe_fiber hΩ hnd hσ.isNondegenerate hξ z).trans
-        (IsLieGroupoidAction.ker_mfderiv_quotientMk_isotropy I J hξ z).symm
+            (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hξ).contMDiff σ :=
+  ⟨h.reducedForm hξ, ⟨h.isSymplectic_reducedForm hΩ hnd hσ hξ,
+    h.mpullback_quotientMk_reducedForm hξ⟩, fun _ hη ↦ (h.eq_reducedForm_iff hξ).2 hη.2⟩
 
 end IsMultiplicativeAction
 
