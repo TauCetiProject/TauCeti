@@ -203,8 +203,11 @@ theorem coe_transIsOpenEmbedding_nhd (ρ : NeighborhoodRetraction X E) {j : E �
 
 @[simp]
 theorem coe_transIsOpenEmbedding_incl_apply (ρ : NeighborhoodRetraction X E) {j : E → E'}
-    (hj : IsOpenEmbedding j) (x : X) : ((ρ.transIsOpenEmbedding hj).incl x : E') = j (ρ.incl x) :=
-  (rfl)
+    (hj : IsOpenEmbedding j) (x : X) :
+    ((ρ.transIsOpenEmbedding hj).incl x : E') = j (ρ.incl x) := by
+  change ((hj.isEmbedding.homeomorphImage ρ.nhd (ρ.incl x) : j '' ρ.nhd) : E') = j (ρ.incl x)
+  -- Mathlib has no apply lemma for `homeomorphImage`; unfold it to `toHomeomorph.trans setCongr`.
+  simp [IsEmbedding.homeomorphImage, Homeomorph.setCongr]
 
 /-- The moved retraction at `j z` is the original retraction at `z`; membership of `z` in the
 original neighbourhood follows from injectivity of `j`. -/
@@ -214,7 +217,8 @@ theorem transIsOpenEmbedding_retract_mk (ρ : NeighborhoodRetraction X E) {j : E
     (ρ.transIsOpenEmbedding hj).retract ⟨j z, h⟩ =
       ρ.retract ⟨z, hj.injective.mem_set_image.1 ((ρ.coe_transIsOpenEmbedding_nhd hj).subset h)⟩ :=
   congrArg ρ.retract <| (hj.isEmbedding.homeomorphImage ρ.nhd).symm_apply_eq.2 <|
-    Subtype.ext rfl
+    -- As above, unfold `homeomorphImage` to compute its forward map.
+    Subtype.ext <| by simp [IsEmbedding.homeomorphImage, Homeomorph.setCongr]
 
 /-- The restriction of a neighbourhood retraction of `X` to an open subset `V ⊆ X`, with the
 neighbourhood `ρ.preimage V`. -/
