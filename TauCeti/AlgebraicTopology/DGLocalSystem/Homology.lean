@@ -215,26 +215,15 @@ theorem cohomologyGradingIntertwiningMap_apply (f : M ⟶ N) (p : ℤ)
 @[simp]
 theorem cohomologyGradingIntertwiningMap_id (p : ℤ) :
     cohomologyGradingIntertwiningMap (𝟙 M) p = .id _ :=
-  Representation.IntertwiningMap.ext <| LinearMap.ext fun v ↦ Subtype.ext <| by
-    rw [Representation.IntertwiningMap.coe_toLinearMap, cohomologyGradingIntertwiningMap_apply,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      Representation.IntertwiningMap.coe_toLinearMap, Representation.IntertwiningMap.id_apply]
-    exact LinearMap.congr_fun (DGRightModuleHom.cohomologyMap_id (hM := M.isDGRightModule))
-      (v : M.isDGRightModule.Cohomology)
+  -- The underlying linear maps are those of `DGRightModuleHom.cohomologyGradingMap`.
+  Representation.IntertwiningMap.ext
+    (DGRightModuleHom.cohomologyGradingMap_id (hM := M.isDGRightModule) p)
 
 @[simp]
 theorem cohomologyGradingIntertwiningMap_comp (f : M ⟶ N) (g : N ⟶ P) (p : ℤ) :
     cohomologyGradingIntertwiningMap (f ≫ g) p =
       (cohomologyGradingIntertwiningMap g p).comp (cohomologyGradingIntertwiningMap f p) :=
-  Representation.IntertwiningMap.ext <| LinearMap.ext fun v ↦ Subtype.ext <| by
-    rw [Representation.IntertwiningMap.coe_toLinearMap, cohomologyGradingIntertwiningMap_apply,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      Representation.IntertwiningMap.coe_toLinearMap, Representation.IntertwiningMap.comp_apply,
-      cohomologyGradingIntertwiningMap_apply, cohomologyGradingIntertwiningMap_apply,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply]
-    exact LinearMap.congr_fun (DGRightModuleHom.cohomologyMap_comp g f)
-      (v : M.isDGRightModule.Cohomology)
+  Representation.IntertwiningMap.ext (DGRightModuleHom.cohomologyGradingMap_comp g f p)
 
 end DGRightModuleCat
 

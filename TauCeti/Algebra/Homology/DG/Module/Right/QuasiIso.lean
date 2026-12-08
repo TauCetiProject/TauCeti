@@ -311,6 +311,22 @@ theorem coe_cohomologyGradingMap_apply (f : DGRightModuleHom hM hN) (p : ℤ)
     (f.cohomologyGradingMap p v : hN.Cohomology) = f.cohomologyMap v :=
   (rfl)
 
+/-- The map induced on the cohomology of degree `p` by the identity is the identity. -/
+@[simp]
+theorem cohomologyGradingMap_id (p : ℤ) :
+    (DGRightModuleHom.id hM).cohomologyGradingMap p = LinearMap.id :=
+  LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [coe_cohomologyGradingMap_apply, cohomologyMap_id, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- The map induced on the cohomology of degree `p` by a composite is the composite of the maps. -/
+@[simp]
+theorem cohomologyGradingMap_comp (g : DGRightModuleHom hN hP) (f : DGRightModuleHom hM hN)
+    (p : ℤ) :
+    (g.comp f).cohomologyGradingMap p = g.cohomologyGradingMap p ∘ₗ f.cohomologyGradingMap p :=
+  LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [coe_cohomologyGradingMap_apply, cohomologyMap_comp, LinearMap.comp_apply,
+      LinearMap.comp_apply, coe_cohomologyGradingMap_apply, coe_cohomologyGradingMap_apply]
+
 /-- **A quasi-isomorphism is surjective in each degree of cohomology**: every class of degree `p`
 of the target is the image of a class of degree `p` of the source. -/
 theorem IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq {f : DGRightModuleHom hM hN}

@@ -48,18 +48,16 @@ the comparison is a natural transformation
 (`TauCeti.DGRightModuleCat.truncLEZeroToClassicalNatTrans`). Both legs of the zigzag therefore
 descend to natural transformations of functors on the derived category, the first one being the
 derived inclusion `TauCeti.DGRightModuleCat.DerivedCategory.ιTruncLENatTrans`. On the DG local
-system of
-a classical local system `L` the first leg is invertible, and the zigzag is the image of a natural
-isomorphism `L ≅ H^0(L)`. Naturality with respect to every morphism of the derived category then
-says that a morphism between classical local systems in the derived category is the image of its
-map on `H^0`, which is full faithfulness.
+system of a classical local system `L` the first leg is invertible, and the zigzag is the image of
+the natural isomorphism `L ≅ H^0(L)` (`TauCeti.classicalDGLocalSystemCohomologyIso`). Naturality
+with respect to every morphism of the derived category then says that a morphism between classical
+local systems in the derived category is the image of its map on `H^0`, which is full
+faithfulness.
 
 ## Main definitions
 
 * `TauCeti.DGRightModuleCat.derivedCohomologyLocalSystemFunctor`: the local system of homology
   `𝓕 ↦ H^p(𝓕)` on the derived category.
-* `TauCeti.DGRightModuleCat.truncLEZeroToClassicalNatTrans`: the comparison `τ^{≤ 0} 𝓕 ⟶ H^0(𝓕)`,
-  natural in `𝓕`.
 * `TauCeti.HasCohomologyConcentratedInDegreeZero`: the objects of the derived category with
   homology concentrated in degree zero.
 * `TauCeti.classicalDGLocalSystemDerivedFunctorFullyFaithful`: classical local systems are fully
@@ -97,52 +95,6 @@ universe u w
 variable {R : Type u} [CommRing R] {X : TopCat.{u}} {x : X} [PathConnectedSpace X]
 
 namespace DGRightModuleCat
-
-/-! ### The truncation comparison is natural -/
-
-section Naturality
-
-variable {M N : DGLocalSystem.{w} X x R}
-
-/-- **The comparison `τ^{≤ 0} 𝓕 ⟶ H^0(𝓕)` is natural in `𝓕`**, stated on elements: the class
-of the degree-zero component of `f y` is the image under `f` of the class of that of `y`. -/
-theorem truncLEZeroToClassical_truncLEMap_apply (f : M ⟶ N)
-    (y : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
-    N.truncLEZeroToClassical (truncLEMap _ f 0 y) =
-      classicalDGLocalSystemMap (x := x) (cohomologyLocalSystemMap f 0)
-        (M.truncLEZeroToClassical y) := by
-  refine Eq.trans ?_ ((classicalDGLocalSystemMap_apply _ _).trans
-    (cohomologyLocalSystemMap_app_apply f 0 _ _)).symm
-  -- The values live in `H^0` of the classical DG local systems, whose carriers are `H^0(𝓕)` only
-  -- by unfolding, so the comparison is assembled from the value lemmas by `Eq.trans`.
-  refine Subtype.ext <| (coe_truncLEZeroToClassical_apply N _).trans <| Eq.trans ?_
-    ((DGRightModuleHom.coe_cohomologyGradingMap_apply f 0 _).trans
-      (congrArg (DGRightModuleHom.cohomologyMap f) (coe_truncLEZeroToClassical_apply M y))).symm
-  rw [DGRightModuleHom.cohomologyMap_mk]
-  congr 1
-  refine Subtype.ext ?_
-  rw [DGRightModuleHom.cyclesMap_apply_coe]
-  exact (congrArg (fun z ↦ (decompose N.grading z 0 : N)) (coe_truncLEEquiv_truncLEMap f 0 y)).trans
-    (map_decompose f _ 0).symm
-
-variable (R x) in
-/-- **The comparison `τ^{≤ 0} 𝓕 ⟶ H^0(𝓕)`, as a natural transformation** from the canonical
-truncation to the DG local system of the local system of homology in degree zero. -/
-def truncLEZeroToClassicalNatTrans :
-    truncLEFunctor (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0 ⟶
-      cohomologyLocalSystemFunctor.{u, w} R x 0 ⋙ classicalDGLocalSystemFunctor R x where
-  app M := M.truncLEZeroToClassical
-  naturality _ _ f := hom_ext fun y ↦
-    ((comp_apply _ _ y).trans (truncLEZeroToClassical_truncLEMap_apply f y)).trans
-      (comp_apply (N := classicalDGLocalSystem x _) (P := classicalDGLocalSystem x _) _
-        (classicalDGLocalSystemMap (cohomologyLocalSystemMap f 0)) y).symm
-
-@[simp]
-theorem truncLEZeroToClassicalNatTrans_app (M : DGLocalSystem.{w} X x R) :
-    (truncLEZeroToClassicalNatTrans R x).app M = M.truncLEZeroToClassical :=
-  (rfl)
-
-end Naturality
 
 /-! ### The local systems of homology on the derived category -/
 
@@ -209,72 +161,29 @@ abbrev classicalDGLocalSystemDerivedFunctor :
       DerivedCategory.{u, u, w} (loopChain_isDGAlgebra X x R) :=
   classicalDGLocalSystemFunctor R x ⋙ DGRightModuleCat.DerivedCategory.Q _
 
-omit [PathConnectedSpace X] in
-/-- The DG local system of a classical local system has homology only in degree zero. -/
-theorem cohomologyGrading_classicalDGLocalSystem_eq_bot (L : LocalCoefficientSystem.{u, u, w} R X)
-    {p : ℤ} (hp : p ≠ 0) :
-    (classicalDGLocalSystem x L).isDGRightModule.cohomologyGrading p = ⊥ :=
-  (classicalDGLocalSystem x L).isDGRightModule.cohomologyGrading_eq_bot_of_grading_eq_bot
-    (trivialGrading_eq_bot R _ hp)
-
-variable (R x) in
-/-- The truncation `τ^{≤ 0}` on DG local systems. -/
-private abbrev trunc : DGLocalSystem.{w} X x R ⥤ DGLocalSystem.{w} X x R :=
-  truncLEFunctor (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0
-
 variable (R x) in
 /-- The inclusion `τ^{≤ 0} ⟶ 𝟭` on DG local systems. -/
-private abbrev ιTrunc : trunc.{u, w} R x ⟶ 𝟭 _ :=
+private abbrev ιTrunc :
+    truncLEFunctor (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0 ⟶
+      𝟭 (DGLocalSystem.{w} X x R) :=
   ιTruncLENatTrans (loopChain_isDGAlgebra X x R) (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0
 
 omit [PathConnectedSpace X] in
-/-- The truncation `τ^{≤ 0}` of the DG local system of a classical local system is all of it. -/
 private theorem isIso_ιTrunc_app (L : LocalCoefficientSystem.{u, u, w} R X) :
     IsIso ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) :=
-  isIso_ιTruncLE_of_grading_eq_bot fun _ hp ↦ trivialGrading_eq_bot R _ hp.ne'
+  isIso_ιTruncLE_classicalDGLocalSystem L
 
-/-- The comparison `L ⟶ H^0(L)` of a classical local system with the local system of homology of
-its DG local system, the preimage of the zigzag `L ≅ τ^{≤ 0} L ⟶ H^0(L)`. -/
-private def unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
-    L ⟶ (cohomologyLocalSystemFunctor R x 0).obj ((classicalDGLocalSystemFunctor R x).obj L) :=
-  haveI := isIso_ιTrunc_app (x := x) L
-  (classicalDGLocalSystemFunctor R x).preimage
-    (inv ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) ≫
-      (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L))
-
-private theorem map_unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
+/-- The image of the comparison `L ≅ H^0(L)` in DG local systems, as a composite of components of
+natural transformations. -/
+private theorem map_classicalDGLocalSystemCohomologyIso_hom_app
+    (L : LocalCoefficientSystem.{u, u, w} R X) :
     haveI := isIso_ιTrunc_app (x := x) L
-    (classicalDGLocalSystemFunctor R x).map (unitMap L) =
+    (classicalDGLocalSystemFunctor R x).map ((classicalDGLocalSystemCohomologyIso R x).hom.app L) =
       inv ((ιTrunc R x).app ((classicalDGLocalSystemFunctor R x).obj L)) ≫
-        (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L) :=
-  Functor.map_preimage _ _
-
-private theorem isIso_unitMap (L : LocalCoefficientSystem.{u, u, w} R X) :
-    IsIso (unitMap (x := x) L) := by
+        (truncLEZeroToClassicalNatTrans R x).app ((classicalDGLocalSystemFunctor R x).obj L) := by
   have := isIso_ιTrunc_app (x := x) L
-  have hq : IsQuasiIso ((classicalDGLocalSystemFunctor R x).map (unitMap (x := x) L)) := by
-    rw [map_unitMap]
-    exact IsQuasiIso.comp (isQuasiIso_of_isIso _) (isQuasiIso_truncLEZeroToClassical _
-      fun p hp ↦ cohomologyGrading_classicalDGLocalSystem_eq_bot L hp.ne)
-  have : IsIso ((classicalDGLocalSystemFunctor R x).map (unitMap (x := x) L)) :=
-    isIso_of_bijective _ (IsQuasiIso.bijective_of_differential_eq_zero hq
-      (classicalDGLocalSystem_differential (x := x) L)
-      (classicalDGLocalSystem_differential (x := x) ((cohomologyLocalSystemFunctor R x 0).obj
-        ((classicalDGLocalSystemFunctor R x).obj L))))
-  exact isIso_of_reflects_iso _ (classicalDGLocalSystemFunctor R x)
-
-/-- The comparison `L ⟶ H^0(L)` is natural in `L`. -/
-private theorem unitMap_naturality {L L' : LocalCoefficientSystem.{u, u, w} R X} (f : L ⟶ L') :
-    f ≫ unitMap L' = unitMap L ≫
-      (classicalDGLocalSystemFunctor R x ⋙ cohomologyLocalSystemFunctor R x 0).map f := by
-  have := isIso_ιTrunc_app (x := x) L
-  have := isIso_ιTrunc_app (x := x) L'
-  have hι := (ιTrunc R x).naturality ((classicalDGLocalSystemFunctor R x).map f)
-  rw [Functor.id_map] at hι
-  refine (classicalDGLocalSystemFunctor R x).map_injective ?_
-  rw [Functor.map_comp, Functor.map_comp, map_unitMap, map_unitMap, Category.assoc,
-    IsIso.eq_inv_comp, ← Category.assoc, ← hι, Category.assoc, IsIso.hom_inv_id_assoc]
-  exact (truncLEZeroToClassicalNatTrans R x).naturality ((classicalDGLocalSystemFunctor R x).map f)
+  rw [IsIso.eq_inv_comp, truncLEZeroToClassicalNatTrans_app]
+  exact ιTruncLE_comp_map_classicalDGLocalSystemCohomologyIso_hom_app L
 
 variable (R x) in
 /-- The truncation `τ^{≤ 0}` on the derived category of DG local systems. -/
@@ -317,11 +226,11 @@ read on the derived category: `L ⟶ H^0(L)` followed by the lifting isomorphism
 private def unitDerived (L : LocalCoefficientSystem.{u, u, w} R X) :
     L ⟶ (derivedCohomologyLocalSystemFunctor R x 0).obj
       ((classicalDGLocalSystemDerivedFunctor R x).obj L) :=
-  unitMap L ≫ (derivedCohomologyLocalSystemFunctorFactors R x 0).inv.app _
+  (classicalDGLocalSystemCohomologyIso R x).hom.app L ≫
+    (derivedCohomologyLocalSystemFunctorFactors R x 0).inv.app _
 
 private theorem isIso_unitDerived (L : LocalCoefficientSystem.{u, u, w} R X) :
     IsIso (unitDerived (x := x) L) := by
-  have := isIso_unitMap (x := x) L
   rw [unitDerived]
   infer_instance
 
@@ -333,9 +242,11 @@ private theorem unitDerived_naturality {L L' : LocalCoefficientSystem.{u, u, w} 
   have h := (derivedCohomologyLocalSystemFunctorFactors R x 0).inv.naturality
     ((classicalDGLocalSystemFunctor R x).map f)
   rw [Functor.comp_map] at h
+  have hn := (classicalDGLocalSystemCohomologyIso R x).hom.naturality f
+  rw [Functor.id_map] at hn
   rw [unitDerived, unitDerived, Category.assoc, Functor.comp_map, ← h, ← Category.assoc,
     ← Functor.comp_map (classicalDGLocalSystemFunctor R x) (cohomologyLocalSystemFunctor R x 0),
-    ← unitMap_naturality, Category.assoc]
+    ← hn, Category.assoc]
 
 /-- On a classical local system, the zigzag `𝓕 ← τ^{≤ 0} 𝓕 → H^0(𝓕)` of the derived category is
 the image of `unitDerived`. -/
@@ -349,7 +260,8 @@ private theorem inv_ιTruncDerived_app_comp (L : LocalCoefficientSystem.{u, u, w
   rw [IsIso.inv_comp_eq, DGRightModuleCat.DerivedCategory.ιTruncLENatTrans_app_Q_obj,
     βDerived_app, unitDerived, Functor.map_comp,
     Functor.comp_map (classicalDGLocalSystemFunctor R x) (DGRightModuleCat.DerivedCategory.Q _)
-      (unitMap L), map_unitMap, Category.assoc, ← Functor.map_comp_assoc,
+      ((classicalDGLocalSystemCohomologyIso R x).hom.app L),
+    map_classicalDGLocalSystemCohomologyIso_hom_app, Category.assoc, ← Functor.map_comp_assoc,
     IsIso.hom_inv_id_assoc]
 
 /-- The zigzag `𝓕 ← τ^{≤ 0} 𝓕 → H^0(𝓕)` is natural on the derived category: for every morphism
@@ -486,21 +398,13 @@ def classicalDGLocalSystemDerivedEquivalenceInverseIso :
       (HasCohomologyConcentratedInDegreeZero.{u, w} R x).ι ⋙
         derivedCohomologyLocalSystemFunctor R x 0 :=
   let e := classicalDGLocalSystemDerivedEquivalence.{u, w} R x
-  -- On classical local systems, `H^0` after the equivalence is the identity, through the
-  -- comparisons `L ⟶ H^0(L)`.
+  -- On classical local systems, `H^0` after the equivalence is `H^0` of their DG local systems,
+  -- which is the identity through the comparisons `L ≅ H^0(L)`.
   let η : e.functor ⋙ (HasCohomologyConcentratedInDegreeZero R x).ι ⋙
       derivedCohomologyLocalSystemFunctor R x 0 ≅ 𝟭 _ :=
-    NatIso.ofComponents
-      (fun L ↦ haveI := isIso_unitDerived (x := x) L; (asIso (unitDerived L)).symm)
-      fun {L L'} f ↦ by
-        have := isIso_unitDerived (x := x) L
-        have := isIso_unitDerived (x := x) L'
-        rw [Iso.symm_hom, Iso.symm_hom, asIso_inv, asIso_inv]
-        -- The two sides are typed through different but equal composites of functors, so the
-        -- equation is assembled in term mode, where they are compared up to unfolding.
-        exact (IsIso.comp_inv_eq (unitDerived (x := x) L')).2
-          (((IsIso.eq_inv_comp (unitDerived (x := x) L)).2 (unitDerived_naturality f)).trans
-            (Category.assoc _ _ _).symm)
+    Functor.isoWhiskerLeft (classicalDGLocalSystemFunctor R x)
+      (derivedCohomologyLocalSystemFunctorFactors R x 0) ≪≫
+        (classicalDGLocalSystemCohomologyIso R x).symm
   (Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft e.inverse η.symm ≪≫
     (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight e.counitIso _ ≪≫
       Functor.leftUnitor _

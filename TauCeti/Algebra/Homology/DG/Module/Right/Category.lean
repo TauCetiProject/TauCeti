@@ -231,10 +231,10 @@ theorem isoMk_inv_apply (e : M ≃ₗ[Aᵐᵒᵖ] N)
     (hd : ∀ x, N.differential (e x) = e (M.differential x)) (x : N) :
     (isoMk e he hd).inv x = e.symm x := (rfl)
 
-/-- **A bijective morphism of DG right modules is an isomorphism**: its inverse preserves the
-homogeneous pieces, since an injective graded map reflects homogeneity
-(`Graded.map_mem_iff_of_injective`), and commutes with the differentials. -/
+/-- **A bijective morphism of DG right modules is an isomorphism.** -/
 theorem isIso_of_bijective (f : M ⟶ N) (hf : Function.Bijective f) : IsIso f := by
+  -- The inverse preserves the homogeneous pieces, since an injective graded map reflects
+  -- homogeneity, and commutes with the differentials.
   let i := isoMk (LinearEquiv.ofBijective f.toLinearMap hf)
     (fun _ _ ↦ (Graded.map_mem_iff_of_injective f hf.1).symm) (map_d f)
   have hi : i.hom = f := hom_ext fun _ ↦ (rfl)

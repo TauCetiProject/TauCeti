@@ -625,7 +625,8 @@ theorem coe_truncLEEquiv_truncLEMap (f : M ⟶ N) (m : ℤ) (x : M.truncLE h𝒜
 @[reassoc (attr := simp)]
 theorem truncLEMap_ιTruncLE (f : M ⟶ N) (m : ℤ) :
     truncLEMap h𝒜 f m ≫ N.ιTruncLE h𝒜 m = M.ιTruncLE h𝒜 m ≫ f :=
-  hom_ext fun _ ↦ by rw [comp_apply, comp_apply]; rfl
+  hom_ext fun _ ↦ by
+    rw [comp_apply, comp_apply, ιTruncLE_apply, ιTruncLE_apply, coe_truncLEEquiv_truncLEMap]
 
 /-- The truncation of the identity is the identity. -/
 @[simp]
@@ -711,25 +712,19 @@ theorem ιTruncLENatTrans_app (m : ℤ) : (ιTruncLENatTrans h h𝒜 m).app M = 
 end Functoriality
 
 /-- **A module concentrated in degrees `≤ m` is its own truncation**: the inclusion of
-`τ^{≤ m} M` is an isomorphism. Every component of degree `m` is a cycle, as the differential lands
-in degree `m + 1`, where `M` vanishes. -/
+`τ^{≤ m} M` is an isomorphism. -/
 theorem isIso_ιTruncLE_of_grading_eq_bot {m : ℤ} (hm : ∀ p, m < p → M.grading p = ⊥) :
     IsIso (M.ιTruncLE h𝒜 m) := by
   have hzero (x : M) {p : ℤ} (hp : m < p) : (decompose M.grading x p : M) = 0 :=
     (Submodule.mem_bot R).1 ((hm p hp).le (SetLike.coe_mem (decompose M.grading x p)))
+  -- Every element lies in the truncation: its components above `m` vanish, and its component of
+  -- degree `m` is a cycle, as the differential lands in degree `m + 1`, where `M` vanishes.
   have hmem (x : M) : x ∈ M.truncLESubmodule h𝒜 m :=
     mem_truncLESubmodule.2 ⟨fun p hp ↦ hzero x hp, by
       rw [M.isDGRightModule.map_decompose, hzero _ (lt_add_one m)]⟩
-  let σ : M ⟶ M.truncLE h𝒜 m :=
-    { toLinearMap := (M.truncLEEquiv h𝒜 m).symm.toLinearMap ∘ₗ
-        LinearMap.codRestrict _ LinearMap.id hmem
-      map_mem' := fun hx ↦ hx
-      map_d' := fun _ ↦ (rfl) }
-  have hσ (x : M) : (M.truncLEEquiv h𝒜 m (σ x) : M) = x := (rfl)
-  refine ⟨σ, hom_ext fun y ↦ (M.truncLEEquiv h𝒜 m).injective (Subtype.ext ?_),
-    hom_ext fun x ↦ ?_⟩
-  · rw [comp_apply, hσ, ιTruncLE_apply, id_apply]
-  · rw [comp_apply, ιTruncLE_apply, hσ, id_apply]
+  refine isIso_of_bijective _ ⟨M.ιTruncLE_injective m, fun x ↦
+    ⟨(M.truncLEEquiv h𝒜 m).symm ⟨x, hmem x⟩, ?_⟩⟩
+  rw [ιTruncLE_apply, LinearEquiv.apply_symm_apply]
 
 /-! ### Truncations of modules with zero differential -/
 
