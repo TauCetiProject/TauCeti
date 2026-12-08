@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Module.Primitive.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -185,12 +186,14 @@ theorem range_castZMod_nsmul {d m : ℕ} (hf : Function.Surjective (f.castZMod (
     obtain ⟨x, hx⟩ := hf 1
     rw [castZMod_apply, ← Int.cast_one, ZMod.intCast_eq_intCast_iff_dvd_sub] at hx
     obtain ⟨t, ht⟩ := hx
-    refine ⟨x, ?_⟩
-    rw [castZMod_apply, nsmul_apply, nsmul_eq_mul, show f x = 1 - (m / m.gcd d : ℕ) * t by
-      linarith]
+    generalize m / m.gcd d = k at hd ht
+    replace ht := congrArg (Int.cast : ℤ → ZMod m) ht
     rw [nsmul_eq_mul] at hd
-    simp only [Int.cast_mul, Int.cast_sub, Int.cast_one, Int.cast_natCast]
-    rw [mul_sub, mul_one, ← mul_assoc, mul_comm (d : ZMod m), hd, zero_mul, sub_zero]
+    push_cast at ht
+    refine ⟨x, ?_⟩
+    rw [castZMod_apply, nsmul_apply, nsmul_eq_mul]
+    push_cast
+    linear_combination (-(d : ZMod m)) * ht - (t : ZMod m) * hd
 
 /-- The stabilization cover has degree `k`. -/
 theorem index_ker_invMulCastZMod (hf : Function.Surjective f)

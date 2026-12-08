@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.ActionCover.Connected
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.ActionCover.OrbitDecomposition
-public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.CyclicCover
 
 /-!
@@ -108,12 +107,8 @@ include hd
 `m / gcd(m, d)`.** -/
 theorem ker_cyclicTorusClassHom_nsmul :
     (cyclicTorusClassHom γ₀ (d • ν) m).ker = (cyclicTorusClassHom γ₀ ν (m / m.gcd d)).ker := by
-  have h (μ : seamedTorusClassGroup γ₀ →+ ℤ) (n : ℕ) :
-      cyclicTorusClassHom γ₀ μ n = (μ.castZMod n).comp (seamedTorusClass γ₀) :=
-    AddMonoidHom.ext fun a ↦ by
-      rw [cyclicTorusClassHom_apply, AddMonoidHom.comp_apply, AddMonoidHom.castZMod_apply]
-  rw [h, h, ← AddMonoidHom.comap_ker, ← AddMonoidHom.comap_ker,
-    AddMonoidHom.ker_castZMod_nsmul ν hd]
+  rw [cyclicTorusClassHom_eq_comp, cyclicTorusClassHom_eq_comp, ← AddMonoidHom.comap_ker,
+    ← AddMonoidHom.comap_ker, AddMonoidHom.ker_castZMod_nsmul ν hd]
 
 /-- **The cyclic torus-class cover of `d • ν` and `m` is that of `ν` and `m / gcd(m, d)`**: a loop
 of seamed paths lifts to a loop of one exactly when it lifts to a loop of the other. -/
@@ -408,25 +403,11 @@ theorem pathConnectedSpace_adaptedCyclicCover_iff :
   rw [pathConnectedSpace_actionCover_iff, isPretransitive_cyclicTorusClassLabel_iff]
   exact and_iff_right inferInstance
 
-/-- The connected cover of the labels in one orbit, at a label `x` of that orbit, recovers the
-stabilizer of `x`. -/
-private theorem range_mapOfEq_actionCoverProj_orbit
-    (o : MulAction.orbitRel.Quotient (FundamentalGroup (pathComponent γ₀) (pathComponentSelf γ₀))
-      (CyclicTorusClassLabel γ₀ ν m)) (x : o.orbit) :
-    (FundamentalGroup.mapOfEq ⟨actionCoverProj (pathComponentSelf γ₀) o.orbit,
-        (isCoveringMap_actionCoverProj _ _).continuous⟩
-        (actionCoverFiberEquiv (pathComponentSelf γ₀) o.orbit x).property).range =
-      cyclicTorusClassCoverSubgroup γ₀ ν m := by
-  have hp := isCoveringMap_actionCoverProj (pathComponentSelf γ₀) o.orbit
-  ext g
-  rw [← hp.monodromy_eq_self_iff_mem_range, monodromy_actionCoverFiberEquiv,
-    (actionCoverFiberEquiv _ _).injective.eq_iff, Subtype.ext_iff,
-    MulAction.orbitRel.Quotient.orbit.coe_smul, ← MulAction.mem_stabilizer_iff,
-    stabilizer_cyclicTorusClassLabel]
-
 /-- **Each component of the adapted cyclic cover is the connected cyclic torus-class cover**: the
 part of the adapted cover over the labels of one orbit is homeomorphic over the path component of
-`γ₀` to `TauCeti.Floer.CyclicTorusClassCover γ₀ ν m`. With
+`γ₀` to `TauCeti.Floer.CyclicTorusClassCover γ₀ ν m`, since the stabilizer of each label is that
+cover's subgroup
+(`TauCeti.UniversalCover.exists_homeomorph_subgroupQuotient_of_stabilizer_eq`). With
 `TauCeti.UniversalCover.actionCoverProj_orbitHomeomorph`, this identifies the adapted cover over
 `C` with one copy of the connected cover for each coset of the image of the cyclic torus class. -/
 theorem exists_homeomorph_cyclicTorusClassCover_of_orbit
@@ -435,17 +416,12 @@ theorem exists_homeomorph_cyclicTorusClassCover_of_orbit
     ∃ h : ActionCover (pathComponentSelf γ₀) o.orbit ≃ₜ CyclicTorusClassCover γ₀ ν m,
       cyclicTorusClassCoverProj γ₀ ν m ∘ h = actionCoverProj (pathComponentSelf γ₀) o.orbit := by
   obtain ⟨x⟩ := (MulAction.orbitRel.Quotient.nonempty_orbit o).to_subtype
-  have hp := isCoveringMap_actionCoverProj (pathComponentSelf γ₀) o.orbit
-  have : PathConnectedSpace (ActionCover (pathComponentSelf γ₀) o.orbit) :=
-    (pathConnectedSpace_actionCover_iff _ _).2 ⟨⟨x⟩, inferInstance⟩
-  have := hp.isLocalHomeomorph.locallyPathConnectedSpace
-  have := locallyPathConnectedSpace_subgroupQuotient (pathComponentSelf γ₀)
-    (cyclicTorusClassCoverSubgroup γ₀ ν m)
-  obtain ⟨h, -, hh⟩ := IsCoveringMap.exists_homeomorph_comp_eq_of_range_eq hp
-    (isCoveringMap_cyclicTorusClassCoverProj γ₀ ν m)
-    (actionCoverFiberEquiv (pathComponentSelf γ₀) o.orbit x).property
-    (subgroupQuotientProj_basepoint _ _)
-    (by rw [range_mapOfEq_actionCoverProj_orbit, range_mapOfEq_subgroupQuotientProj])
+  obtain ⟨h, -, hh⟩ := exists_homeomorph_subgroupQuotient_of_stabilizer_eq
+    (pathComponentSelf γ₀) o.orbit (a := x) (H := cyclicTorusClassCoverSubgroup γ₀ ν m) <| by
+      ext g
+      rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff,
+        MulAction.orbitRel.Quotient.orbit.coe_smul, ← MulAction.mem_stabilizer_iff,
+        stabilizer_cyclicTorusClassLabel]
   exact ⟨h, hh⟩
 
 /-- **The adapted cyclic cover of a nonprimitive homomorphism is connected exactly when `m` and
