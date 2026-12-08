@@ -157,18 +157,11 @@ theorem liouvilleSlopeProfile_of_ge (hR : R₀ < R) {s : ℝ} (hs : R ≤ s) :
 
 /-- For `a ≥ 0` the radial profile is convex, since `G` is. -/
 theorem convexOn_liouvilleSlopeProfile (hR : R₀ < R) (ha : 0 ≤ a) :
-    ConvexOn ℝ univ (liouvilleSlopeProfile R₀ R a) := by
-  let g : ℝ →ᵃ[ℝ] ℝ :=
-    { toFun := fun s ↦ (s - R₀) / (R - R₀)
-      linear := (R - R₀)⁻¹ • LinearMap.id
-      map_vadd' := fun s v ↦ by
-        change (v + s - R₀) / (R - R₀) = (R - R₀)⁻¹ * v + (s - R₀) / (R - R₀)
-        ring }
-  convert (convexOn_smoothTransitionIntegral.comp_affineMap g).smul
-    (mul_nonneg ha (sub_pos.2 hR).le) using 1
-  · exact preimage_univ.symm
-  · funext s
-    simp [liouvilleSlopeProfile, g, mul_assoc]
+    ConvexOn ℝ univ (liouvilleSlopeProfile R₀ R a) :=
+  ((convexOn_smoothTransitionIntegral.comp_affineMap
+    ((R - R₀)⁻¹ • (AffineMap.id ℝ ℝ - AffineMap.const ℝ ℝ R₀))).smul
+      (mul_nonneg ha (sub_pos.2 hR).le)).congr fun s _ ↦ by
+    simp [liouvilleSlopeProfile, div_eq_inv_mul, mul_assoc]
 
 /-- For `a ≥ 0` the radial profile is nondecreasing, since `G` is. -/
 theorem monotone_liouvilleSlopeProfile (hR : R₀ < R) (ha : 0 ≤ a) :

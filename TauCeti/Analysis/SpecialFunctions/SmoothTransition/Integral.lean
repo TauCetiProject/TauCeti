@@ -15,10 +15,10 @@ import Mathlib.Analysis.Convex.Deriv
 For the smooth transition function `ψ = Real.smoothTransition`, which vanishes on `(-∞, 0]` and is
 one on `[1, ∞)`, its primitive `G(t) = ∫₀ᵗ ψ` (`TauCeti.smoothTransitionIntegral`) is a smooth
 function that vanishes on `(-∞, 0]` and has slope one on `[1, ∞)`, where it is `t - 1 + G(1)`; it
-is convex and nondecreasing, since `ψ` is nondecreasing. It interpolates between the
-constant `0` and the identity up to a shift: `t - 1 ≤ G(t) ≤ max t 0`. Composed with a coordinate,
-it gives exponents whose derivative is a cutoff: an exponential weight `exp (λ G(s))` has
-logarithmic derivative `λ ψ(s)`, which is zero for `s ≤ 0` and `λ` for `s ≥ 1`. Such weights
+is nondecreasing, since `ψ ≥ 0`, and convex, since `ψ` is nondecreasing. It interpolates between
+the constant `0` and the identity up to a shift: `t - 1 ≤ G(t) ≤ max t 0`. Composed with a
+coordinate, it gives exponents whose derivative is a cutoff: an exponential weight `exp (λ G(s))`
+has logarithmic derivative `λ ψ(s)`, which is zero for `s ≤ 0` and `λ` for `s ≥ 1`. Such weights
 conjugate an operator `d/ds + λ ψ(s)` to `d/ds`.
 
 ## Main declarations
