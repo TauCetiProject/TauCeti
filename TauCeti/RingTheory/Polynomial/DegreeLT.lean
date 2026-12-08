@@ -156,9 +156,10 @@ theorem map_degreeLTEquiv_symm {S : Type*} [Semiring S] (φ : R →+* S) {n : �
     ((degreeLTEquiv R n).symm c : R[X]).map φ = ((degreeLTEquiv S n).symm (φ ∘ c) : S[X]) := by
   simp [Polynomial.map_sum]
 
-/-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. -/
+/-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. For
+`k > m` the second factor lies in `R[X]_0 = 0`. -/
 theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDegree ≤ k)
-    (hkm : k ≤ m) (hs : s ∈ degreeLT R (m - k)) : g * s ∈ degreeLT R m := by
+    (hs : s ∈ degreeLT R (m - k)) : g * s ∈ degreeLT R m := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp
   rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs0] at hs
@@ -254,7 +255,7 @@ theorem divByMonic_mem_degreeLT (hq : q ∈ degreeLT R (g.natDegree + n)) :
 
 end Ring
 
-variable {R : Type*} [CommRing R] {g q : R[X]} {n : ℕ}
+variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- Mathlib's `Polynomial.taylorLinearEquiv r n` is `Polynomial.taylor r` on `R[X]_n`. Mathlib's
 generated simp lemma `Polynomial.taylorLinearEquiv_apply_coe` states this only through
@@ -291,7 +292,7 @@ theorem divByMonic_divByMonic {p : R[X]} (hp : p.Monic) (q f : R[X]) :
   have hdeg : f %ₘ p + p * (f /ₘ p %ₘ q) ∈ degreeLT R (p * q).natDegree := by
     rw [hp.natDegree_mul hq]
     refine add_mem (degreeLT_mono (by omega) (modByMonic_mem_degreeLT hp f))
-      (mul_mem_degreeLT_of_natDegree_le le_rfl (by omega) ?_)
+      (mul_mem_degreeLT_of_natDegree_le le_rfl ?_)
     rw [Nat.add_sub_cancel_left]
     exact modByMonic_mem_degreeLT hq _
   refine (div_modByMonic_unique _ _ (hp.mul hq) ⟨?_,
