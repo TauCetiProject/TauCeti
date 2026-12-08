@@ -10,14 +10,16 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
+import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Loewner-order bounds on the matrix exponential
 
-For a matrix `A` with `0 ≤ A ≤ L` in the Loewner order, the eigenvalues of `A` lie in `[0, L]`, so
-scalar bounds on `x ↦ e^{θ x}` over `[0, L]` transfer to `exp (θ A)` through the continuous
-functional calculus. These are the deterministic inputs of the matrix Chernoff inequality.
+For a matrix `A` with `0 ≤ A ≤ L` in the Loewner order, the eigenvalues of `A` lie in `[0, L]`
+(`TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap`), so scalar bounds on `x ↦ e^{θ x}`
+over `[0, L]` transfer to `exp (θ A)` through the continuous functional calculus. These are the
+deterministic inputs of the matrix Chernoff inequality.
 
 ## Main results
 
@@ -49,15 +51,14 @@ theorem exp_smul_le_one_add_smul (A : Matrix n n 𝕜) {L : ℝ} (hA₀ : 0 ≤ 
     (θ : ℝ) : NormedSpace.exp (θ • A) ≤ 1 + ((Real.exp (θ * L) - 1) / L) • A := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   have hA : IsSelfAdjoint A := IsSelfAdjoint.of_nonneg hA₀
-  have hspec : ∀ x ∈ spectrum ℝ A, 0 ≤ x ∧ x ≤ L := fun x hx ↦
-    ⟨spectrum_nonneg_of_nonneg hA₀ hx, (le_algebraMap_iff_spectrum_le hA).1
-      (by rwa [Algebra.algebraMap_eq_smul_one]) x hx⟩
+  have hspec := TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap hA₀
+    (hAL.trans_eq (Algebra.algebraMap_eq_smul_one L).symm)
   rw [← CFC.real_exp_eq_normedSpace_exp ((IsSelfAdjoint.all θ).smul hA),
     ← cfc_comp_smul θ Real.exp A]
   calc cfc (fun x ↦ Real.exp (θ • x)) A
       ≤ cfc (fun x ↦ 1 + (Real.exp (θ * L) - 1) / L * x) A := by
         refine cfc_mono fun x hx ↦ ?_
-        obtain ⟨hx₀, hxL⟩ := hspec x hx
+        obtain ⟨hx₀, hxL⟩ := hspec hx
         rcases hx₀.eq_or_lt with rfl | hx₀
         · simp
         have hL : 0 < L := hx₀.trans_le hxL
@@ -80,9 +81,10 @@ theorem exp_smul_mem_Icc (A : Matrix n n 𝕜) {L : ℝ} (hA₀ : 0 ≤ A) (hAL 
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   have hA : IsSelfAdjoint A := IsSelfAdjoint.of_nonneg hA₀
   have hspec : ∀ x ∈ spectrum ℝ A, |θ • x| ≤ |θ| * L := fun x hx ↦ by
-    rw [smul_eq_mul, abs_mul, abs_of_nonneg (spectrum_nonneg_of_nonneg hA₀ hx)]
-    exact mul_le_mul_of_nonneg_left ((le_algebraMap_iff_spectrum_le hA).1
-      (by rwa [Algebra.algebraMap_eq_smul_one]) x hx) (abs_nonneg θ)
+    obtain ⟨hx₀, hxL⟩ := TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap hA₀
+      (hAL.trans_eq (Algebra.algebraMap_eq_smul_one L).symm) hx
+    rw [smul_eq_mul, abs_mul, abs_of_nonneg hx₀]
+    exact mul_le_mul_of_nonneg_left hxL (abs_nonneg θ)
   rw [← CFC.real_exp_eq_normedSpace_exp ((IsSelfAdjoint.all θ).smul hA),
     ← cfc_comp_smul θ Real.exp A, ← cfc_const (Real.exp (-(|θ| * L))) A,
     ← cfc_const (Real.exp (|θ| * L)) A]

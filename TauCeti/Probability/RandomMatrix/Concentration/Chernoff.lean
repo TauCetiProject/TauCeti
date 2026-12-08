@@ -167,13 +167,13 @@ variable {Y : ι → Ω → Matrix n n ℂ} {L : ℝ}
 
 /-- The common part of both Laplace-transform tails: the master tail bound for the independent
 matrices `k Yᵢ`, whose cumulants the Chernoff cumulant bound controls by `c E Yᵢ` with
-`c = (e^{θ k L} - 1) / L`, together with a bound `c (∑ᵢ E Yᵢ) ≤ c m`. At `θ = 0` it is the trivial
-bound `d`. -/
+`c = (e^{θ k L} - 1) / L`, together with the bound `c x ≤ c m` for every eigenvalue `x` of
+`∑ᵢ E Yᵢ`. At `θ = 0` it is the trivial bound `d`. -/
 private theorem measureReal_exists_le_mem_spectrum_sum_smul_le (hind : iIndepFun Y μ)
     (hYm : ∀ i, AEMeasurable (Y i) μ) (hY : ∀ i, ∀ᵐ ω ∂μ, 0 ≤ Y i ω ∧ Y i ω ≤ L • 1)
     (s : Finset ι) (k : ℝ) {m θ : ℝ} (hθ : 0 ≤ θ)
-    (hm : ((Real.exp (θ * k * L) - 1) / L) • ∑ i ∈ s, ∫ ω, Y i ω ∂μ ≤
-      ((Real.exp (θ * k * L) - 1) / L) • algebraMap ℝ (Matrix n n ℂ) m) (t : ℝ) :
+    (hm : ∀ x ∈ spectrum ℝ (∑ i ∈ s, ∫ ω, Y i ω ∂μ),
+      (Real.exp (θ * k * L) - 1) / L * x ≤ (Real.exp (θ * k * L) - 1) / L * m) (t : ℝ) :
     μ.real {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, k • Y i ω), t ≤ x} ≤
       Fintype.card n * Real.exp (-θ * t + (Real.exp (θ * k * L) - 1) / L * m) := by
   have := hind.isProbabilityMeasure
@@ -184,15 +184,19 @@ private theorem measureReal_exists_le_mem_spectrum_sum_smul_le (hind : iIndepFun
   have hsmul (i : ι) (ω : Ω) : θ • k • Y i ω = (θ * k) • Y i ω := smul_smul θ k _
   have hH : (∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • k • Y i ω) ∂μ)).IsHermitian :=
     Matrix.isHermitian_iff_isSelfAdjoint.2 (isSelfAdjoint_sum s fun i _ ↦ cfc_predicate _ _)
+  have hM : IsSelfAdjoint (∑ i ∈ s, ∫ ω, Y i ω ∂μ) := isSelfAdjoint_sum s fun i _ ↦
+    IsSelfAdjoint.of_nonneg (integral_nonneg_of_ae ((hY i).mono fun ω h ↦ h.1))
   -- `∑ᵢ log E exp (θ k Yᵢ) ≤ c ∑ᵢ E Yᵢ ≤ c m`.
   have hsum : ∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • k • Y i ω) ∂μ) ≤
       algebraMap ℝ (Matrix n n ℂ) ((Real.exp (θ * k * L) - 1) / L * m) := by
-    rw [map_mul, ← Algebra.smul_def]
-    refine le_trans ?_ hm
-    rw [Finset.smul_sum]
-    exact Finset.sum_le_sum fun i _ ↦ by
-      simpa only [hsmul] using
-        TauCeti.Probability.cfc_log_integral_exp_smul_le (hYm i) (hY i) (θ * k)
+    calc ∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • k • Y i ω) ∂μ)
+        ≤ ∑ i ∈ s, ((Real.exp (θ * k * L) - 1) / L) • ∫ ω, Y i ω ∂μ :=
+          Finset.sum_le_sum fun i _ ↦ by
+            simpa only [hsmul] using
+              TauCeti.Probability.cfc_log_integral_exp_smul_le (hYm i) (hY i) (θ * k)
+      _ = cfc (fun x ↦ (Real.exp (θ * k * L) - 1) / L * x) (∑ i ∈ s, ∫ ω, Y i ω ∂μ) := by
+          rw [cfc_const_mul_id _ _ hM, Finset.smul_sum]
+      _ ≤ _ := (cfc_le_algebraMap_iff _ _ _ (ha := hM)).2 hm
   refine (hindk.measureReal_exists_le_mem_spectrum_sum_le (fun i ↦ (hYm i).const_smul k)
     (fun i ↦ (hY i).mono fun ω h ↦ Matrix.isHermitian_iff_isSelfAdjoint.2
       ((IsSelfAdjoint.all k).smul (IsSelfAdjoint.of_nonneg h.1))) hθ
@@ -218,10 +222,8 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_card_mul_exp (hind : iIndepFun
     simpa [slope_def_field] using
       ((Real.exp_monotone.comp (monotone_mul_left_of_nonneg hθ)).monotoneOn
         Set.univ).slope_nonneg (Set.mem_univ 0) (Set.mem_univ L)
-  have hM : IsSelfAdjoint (∑ i ∈ s, ∫ ω, Y i ω ∂μ) := isSelfAdjoint_sum s fun i _ ↦
-    IsSelfAdjoint.of_nonneg (integral_nonneg_of_ae ((hY i).mono fun ω h ↦ h.1))
   simpa using hind.measureReal_exists_le_mem_spectrum_sum_smul_le hYm hY s 1 hθ
-    (by simpa using smul_le_smul_of_nonneg_left (le_algebraMap_of_spectrum_le hm hM) hc) t
+    (fun x hx ↦ by rw [mul_one]; exact mul_le_mul_of_nonneg_left (hm x hx) hc) t
 
 /-- **The matrix Chernoff bound for the least eigenvalue**, in Laplace-transform form (Tropp 2012,
 proof of Corollary 5.2). Let `Yₖ` be independent random `d × d` matrices with `0 ≤ Yₖ ≤ L`, and
@@ -241,8 +243,6 @@ theorem measureReal_exists_mem_spectrum_sum_le_le_card_mul_exp (hind : iIndepFun
       (Real.exp_monotone.comp_antitone fun _ _ h ↦ mul_le_mul_of_nonpos_left h
         (neg_nonpos.2 hθ) : Antitone fun x ↦ Real.exp (-θ * x)).antitoneOn
         Set.univ |>.slope_nonpos (Set.mem_univ 0) (Set.mem_univ L)
-  have hM : IsSelfAdjoint (∑ i ∈ s, ∫ ω, Y i ω ∂μ) := isSelfAdjoint_sum s fun i _ ↦
-    IsSelfAdjoint.of_nonneg (integral_nonneg_of_ae ((hY i).mono fun ω h ↦ h.1))
   -- The event is the upper-tail event of the matrices `-Yₖ` at `-t`.
   have hevent : {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, Y i ω), x ≤ t} =
       {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, (-1 : ℝ) • Y i ω), -t ≤ x} := by
@@ -253,9 +253,8 @@ theorem measureReal_exists_mem_spectrum_sum_le_le_card_mul_exp (hind : iIndepFun
       fun ⟨x, hx, hxt⟩ ↦ ⟨-x, hx, by linarith⟩⟩
   have hk : θ * -1 * L = -θ * L := by ring
   rw [hevent]
-  refine (hind.measureReal_exists_le_mem_spectrum_sum_smul_le hYm hY s (-1) hθ (by
-    rw [hk]; exact smul_le_smul_of_nonpos_left (algebraMap_le_of_le_spectrum hm hM) hc)
-    (-t)).trans_eq ?_
+  refine (hind.measureReal_exists_le_mem_spectrum_sum_smul_le hYm hY s (-1) hθ
+    (fun x hx ↦ by rw [hk]; exact mul_le_mul_of_nonpos_left (hm x hx) hc) (-t)).trans_eq ?_
   rw [hk, neg_mul_neg]
 
 /-- **The matrix Chernoff inequality for the largest eigenvalue** (Tropp 2012, Theorem 1.1 and
