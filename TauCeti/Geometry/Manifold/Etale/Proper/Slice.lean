@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Etale.Proper.Basic
+public import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 public import TauCeti.Geometry.Manifold.InducedCategory
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
 public import TauCeti.Topology.CategoryTheory.Groupoid.Constructions
@@ -85,18 +86,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
   [TopologicalSpace X] [ChartedSpace K X] {σ : X → M}
 
-/-- A map `σ` is `C^n` when its slice map `(h, y) ↦ h • σ y` is, being its restriction to
-`{1} × X`. -/
-private theorem contMDiff_of_contMDiff_smul
-    (hΦ : ContMDiff (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) : ContMDiff J I' n σ := by
-  simpa only [Function.comp_def, id, one_smul] using
-    hΦ.comp ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id)
-
 /-- **The target of the pullback along a slice is smooth.** If the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the target of the pullback of
-`G ⋉ M` along `σ` is `C^n` for the charts of its total arrows pulled back along the source. Near
-an arrow from `x` to `y` labelled `g`, the target of the arrow out of `x'` is the second component
-of the local inverse of the slice map at `(g⁻¹, y)`, applied to `σ x'`. -/
+`G ⋉ M` along `σ` is `C^n` for the charts of its total arrows pulled back along the source. -/
 theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -105,8 +97,10 @@ theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
   set hs := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ.isLocalHomeomorph
   let := hs.chartedSpaceComap (H := K)
-  have hσ := contMDiff_of_contMDiff_smul hΦ.contMDiff
+  have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
   intro a
+  -- Near an arrow from `x` to `y` labelled `g`, the target of the arrow out of `x'` is the second
+  -- component of the local inverse of the slice map at `(g⁻¹, y)`, applied to `σ x'`.
   -- The label and target of an arrow, as a point of `G × X` sent by the slice map to `σ` of its
   -- source.
   set κ : Quiver.Total (InducedCategory (ActionCategory G M)
@@ -133,9 +127,7 @@ theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
 /-- **The target of the pullback along a slice is a local diffeomorphism.** If the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M` for a continuous action, the target
 of the pullback of `G ⋉ M` along `σ` is a `C^n` local diffeomorphism for the charts of its total
-arrows pulled back along the source. Inversion of arrows is continuous, and its composite with the
-source is the target, which is `C^n`; so inversion is a `C^n` involution, and the target is the
-source composed with it. -/
+arrows pulled back along the source. -/
 theorem isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul [IsTopologicalGroup G]
     [ContinuousSMul G M]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
@@ -145,11 +137,11 @@ theorem isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul [IsTopologicalGroup
       (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
   set hs := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ.isLocalHomeomorph
   let := hs.chartedSpaceComap (H := K)
-  have hσ := (contMDiff_of_contMDiff_smul hΦ.contMDiff).continuous
   have := isTopologicalGroupoid (D := ActionCategory G M)
-    (f := fun x : X ↦ ActionCategory.objEquiv G M (σ x))
-    (by simpa only [Function.comp_def, ActionGroupoid.objectHomeomorph_symm_apply] using
-      (ActionGroupoid.objectHomeomorph G M).symm.continuous.comp hσ)
+    (f := fun x : X ↦ ActionCategory.objEquiv G M (σ x)) (ActionGroupoid.continuous_objEquiv_comp
+      (MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous))
+  -- Inversion of arrows is continuous, and its composite with the source is the target, which is
+  -- `C^n`; so inversion is a `C^n` involution, and the target is the source composed with it.
   have hι : ContMDiff J J n fun a : Quiver.Total (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦
         (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total _) :=
@@ -189,10 +181,8 @@ theorem isProperEtaleGroupoid_of_isLocalDiffeomorph_smul [IsTopologicalGroup G]
     IsProperEtaleGroupoid J J
       (InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) := by
   intro _ _
-  have hσ := (contMDiff_of_contMDiff_smul hΦ.contMDiff).continuous
-  have hf : Continuous fun x : X ↦ ActionCategory.objEquiv G M (σ x) :=
-    by simpa only [Function.comp_def, ActionGroupoid.objectHomeomorph_symm_apply] using
-      (ActionGroupoid.objectHomeomorph G M).symm.continuous.comp hσ
+  have hf := ActionGroupoid.continuous_objEquiv_comp (M := G)
+    (MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous)
   have := isTopologicalGroupoid (D := ActionCategory G M) hf
   exact .of_isTopologicalGroupoid
     ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul

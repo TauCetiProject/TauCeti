@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.GroupAction.SliceChart
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Coarse
 public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
 public import TauCeti.Topology.CategoryTheory.InducedCategory
@@ -79,6 +80,13 @@ open CategoryTheory.ActionCategory
 
 namespace TauCeti.ActionGroupoid
 
+/-- A continuous map into `X` is continuous as a map into the objects of `M ⋉ X`. -/
+theorem continuous_objEquiv_comp {M X Y : Type*} [Monoid M] [MulAction M X] [TopologicalSpace X]
+    [TopologicalSpace Y] {f : Y → X} (hf : Continuous f) :
+    Continuous fun y ↦ ActionCategory.objEquiv M X (f y) := by
+  simpa only [Function.comp_def, objectHomeomorph_symm_apply] using
+    (objectHomeomorph M X).symm.continuous.comp hf
+
 variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} (S : SubMulAction H X)
 
 variable [TopologicalSpace X]
@@ -114,12 +122,17 @@ variable {G M X : Type*} [Group G] [MulAction G M] {σ : X → M}
 
 variable [TopologicalSpace G] [TopologicalSpace M] [TopologicalSpace X]
 
-/-- A map `σ` is continuous when its slice map `(h, y) ↦ h • σ y` is, being its restriction to
-`{1} × X`. -/
-private theorem continuous_of_continuous_smul (hΦ : Continuous fun p : G × X ↦ p.1 • σ p.2) :
-    Continuous σ := by
-  simpa only [Function.comp_def, id, one_smul] using
-    hΦ.comp ((continuous_const (y := (1 : G))).prodMk continuous_id)
+variable (σ) in
+/-- A point `((h, y), x)` of the fibre product of the slice map `(h, y) ↦ h • σ y` with `σ`, read as
+the arrow of `G ⋉ M` from `σ x` to `σ y` labelled `h⁻¹`, together with its endpoints `x` and `y`. -/
+private def pullbackSMulArrow (q : (fun p : G × X ↦ p.1 • σ p.2).Pullback σ) :
+    (fun a : Quiver.Total (ActionCategory G M) ↦ (a.left, a.right)).Pullback
+      (Prod.map (fun x : X ↦ ActionCategory.objEquiv G M (σ x))
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x)) :=
+  ⟨((ActionCategory.totalEquiv G M).symm (q.val.1.1⁻¹, σ q.val.2), (q.val.2, q.val.1.2)),
+    Prod.ext (ActionCategory.totalEquiv_symm_apply_left _)
+      ((ActionCategory.totalEquiv_symm_apply_right _).trans
+        (congrArg (ActionCategory.objEquiv G M) (inv_smul_eq_iff.2 q.property.symm)))⟩
 
 variable (σ) in
 /-- The total arrows of the pullback of `G ⋉ M` along `σ` are the fibre product of the slice map
@@ -131,31 +144,25 @@ private def totalHomeomorphPullbackSMul [ContinuousInv G] (hσ : Continuous σ) 
       (fun p : G × X ↦ p.1 • σ p.2).Pullback σ where
   toFun a := ⟨((a.hom.hom.hom⁻¹, a.right), a.left),
     inv_smul_eq_iff.2 (ActionCategory.hom_smul a.hom.hom).symm⟩
-  invFun q := (totalHomeomorph _).symm
-    ⟨((ActionCategory.totalEquiv G M).symm (q.val.1.1⁻¹, σ q.val.2), (q.val.2, q.val.1.2)),
-      Prod.ext (ActionCategory.totalEquiv_symm_apply_left _)
-        ((ActionCategory.totalEquiv_symm_apply_right _).trans
-          (congrArg (ActionCategory.objEquiv G M) (inv_smul_eq_iff.2 q.property.symm)))⟩
+  invFun q := (totalHomeomorph _).symm (pullbackSMulArrow σ q)
   left_inv a := by
     refine (totalHomeomorph _).injective ?_
     rw [Homeomorph.apply_symm_apply, totalHomeomorph_apply]
     refine Subtype.ext (Prod.ext ?_ rfl)
-    rw [Equiv.symm_apply_eq]
+    rw [pullbackSMulArrow, Equiv.symm_apply_eq]
     simp only [inv_inv, ActionCategory.totalEquiv_apply]
+    -- The arrow of `G ⋉ M` underlying `a` is labelled `a.hom.hom.hom` and has source
+    -- `objEquiv G M (σ a.left)`, whose underlying point is `σ a.left`, all by definition.
     rfl
   right_inv q := by
     have h := congrArg (fun p ↦ ActionCategory.totalEquiv G M p.val.1)
-      ((totalHomeomorph (fun x : X ↦ ActionCategory.objEquiv G M (σ x))).apply_symm_apply
-        ⟨((ActionCategory.totalEquiv G M).symm (q.val.1.1⁻¹, σ q.val.2), (q.val.2, q.val.1.2)),
-          Prod.ext (ActionCategory.totalEquiv_symm_apply_left _)
-            ((ActionCategory.totalEquiv_symm_apply_right _).trans
-              (congrArg (ActionCategory.objEquiv G M) (inv_smul_eq_iff.2 q.property.symm)))⟩)
-    simp only [totalHomeomorph_apply, Equiv.apply_symm_apply,
+      ((totalHomeomorph _).apply_symm_apply (pullbackSMulArrow σ q))
+    simp only [totalHomeomorph_apply, pullbackSMulArrow, Equiv.apply_symm_apply,
       ActionCategory.totalEquiv_apply] at h
     refine Subtype.ext (Prod.ext (Prod.ext ?_ ?_) ?_)
     · exact inv_eq_iff_eq_inv.2 (Prod.ext_iff.1 h).1
-    · simp only [totalHomeomorph_symm_apply]
-    · simp only [totalHomeomorph_symm_apply]
+    · simp only [totalHomeomorph_symm_apply, pullbackSMulArrow]
+    · simp only [totalHomeomorph_symm_apply, pullbackSMulArrow]
   continuous_toFun := by
     have hl : Continuous fun a : Quiver.Total (InducedCategory (ActionCategory G M)
         fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ a.hom.hom.hom :=
@@ -177,15 +184,14 @@ private def totalHomeomorphPullbackSMul [ContinuousInv G] (hσ : Continuous σ) 
 
 /-- **The source of the pullback of an action groupoid along a slice is a local homeomorphism.**
 If the slice map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M`, the source of the
-pullback of `G ⋉ M` along `σ` is a local homeomorphism. Near an arrow from `x` to `y` labelled `g`,
-the arrows out of points `x'` near `x` with label near `g` are unique, and depend continuously on
-`x'`: their label `g'` and target `y'` are read off the local inverse of the slice map at
-`(g⁻¹, y)`, as `σ x' = g'⁻¹ • σ y'`. -/
+pullback of `G ⋉ M` along `σ` is a local homeomorphism. -/
 theorem isLocalHomeomorph_source_of_isLocalHomeomorph_smul [ContinuousInv G]
     (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2) :
     IsLocalHomeomorph (Quiver.Total.left : Quiver.Total (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
-  have hσ := continuous_of_continuous_smul hΦ.continuous
+  have hσ := TauCeti.MulAction.continuous_of_continuous_smul_slice hΦ.continuous
+  -- Near an arrow from `x` to `y` labelled `g`, the label `g'` and target `y'` of the arrow out of
+  -- `x'` are read off the local inverse of the slice map at `(g⁻¹, y)`, as `σ x' = g'⁻¹ • σ y'`.
   exact (hΦ.pullback_snd hσ).comp (totalHomeomorphPullbackSMul σ hσ).isLocalHomeomorph
 
 end CategoryTheory.InducedCategory
@@ -201,8 +207,7 @@ variable {G : Type*} {M X : Type u} [Group G] [MulAction G M] [TopologicalSpace 
 `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M`, `G` acts by homeomorphisms and every orbit
 meets the image of `σ`, the induced functor induces a homeomorphism from the coarse space of the
 pullback of `G ⋉ M` along `σ`, its space of isomorphism classes, onto that of `G ⋉ M`, whose points
-are the orbits of `G`. The map `x ↦ [σ x]` is open, since the image of an open `V ⊆ X` is the image
-of the open set `G • σ V` in the orbit space. -/
+are the orbits of `G`. -/
 theorem isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul
     [ContinuousConstSMul G M] (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
     (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
@@ -211,10 +216,8 @@ theorem isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_
       (Y := _root_.Quotient (isIsomorphicSetoid (ActionCategory G M)))
       (isomorphismClasses.map
         (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).toCatHom) := by
-  have hσ := continuous_of_continuous_smul hΦ.continuous
-  have hf : Continuous fun x : X ↦ ActionCategory.objEquiv G M (σ x) := by
-    simpa only [Function.comp_def, TauCeti.ActionGroupoid.objectHomeomorph_symm_apply] using
-      (TauCeti.ActionGroupoid.objectHomeomorph G M).symm.continuous.comp hσ
+  have hf := TauCeti.ActionGroupoid.continuous_objEquiv_comp (M := G)
+    (TauCeti.MulAction.continuous_of_continuous_smul_slice hΦ.continuous)
   have : (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).EssSurj := ⟨fun y ↦ by
     obtain ⟨g, x, hx⟩ := hsurj y.back
     refine ⟨x, ?_⟩

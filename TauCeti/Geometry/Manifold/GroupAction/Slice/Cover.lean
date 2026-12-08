@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sigma
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Countable families of slices of locally free actions
@@ -131,10 +132,7 @@ theorem exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot [SecondCountable
     have hl : IsLocalHomeomorphOn (fun p : G × F ↦ p.1 • σ x p.2) (univ ×ˢ U x) :=
       IsLocalDiffeomorphOn.isLocalHomeomorphOn (I := I.prod 𝓘(ℝ, F)) (J := I') (n := ∞)
         fun p ↦ hloc x p.val.2 p.property.2 p.val.1
-    refine isOpen_iff_mem_nhds.2 ?_
-    rintro _ ⟨p, hp, rfl⟩
-    rw [← hl.map_nhds_eq hp]
-    exact image_mem_map ((isOpen_univ.prod (hU x)).mem_nhds hp)
+    exact hl.isOpen_image (isOpen_univ.prod (hU x))
   obtain ⟨S, hS, hSU⟩ := isOpen_iUnion_countable _ hopen
   set V : S → Opens F := fun z ↦ ⟨U z, hU z⟩
   refine ⟨S, hS, V, fun q ↦ σ q.1 q.2, ?_, fun y ↦ ?_⟩
