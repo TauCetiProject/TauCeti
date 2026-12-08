@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Fibres of an integer matrix and Markov bases
@@ -32,8 +31,6 @@ The fundamental theorem of Markov bases, which characterizes Markov bases by the
 ## Main statements
 
 * `Matrix.Fibre.mulVec_eq`: each point `c` of `Matrix.Fibre A b` satisfies `A c = b`.
-* `Matrix.mulVec_natCast_eq_linearCombination`: for an exponent `u : ι →₀ ℕ`, the product `A u`
-  is the combination `∑ j, u j • A_j` of the columns `A_j` of `A`.
 * `Set.IsMoveStep.mulVec_eq`: a step by a vector in the kernel of `A` does not change `A x`.
 * `Matrix.isMarkovBasis_iff_reflTransGen`: for moves in the kernel of `A`, `M` is a Markov basis
   exactly when any two `x y : ι → ℕ` with `A x = A y` are joined by steps of `M` in `ℕ^ι`.
@@ -58,7 +55,8 @@ def IsMoveStep (M : Set (ι → ℤ)) (x y : ι → ℕ) : Prop :=
 
 variable {M : Set (ι → ℤ)} {x y : ι → ℕ}
 
-/-- The unfolding lemma of `Set.IsMoveStep`. -/
+/-- `y` arises from `x` by one step of `M` exactly when some `m ∈ M` has `y = x + m` or
+`x = y + m` coordinatewise. -/
 theorem isMoveStep_iff :
     M.IsMoveStep x y ↔ ∃ m ∈ M, (∀ j, (y j : ℤ) = x j + m j) ∨ ∀ j, (x j : ℤ) = y j + m j :=
   Iff.rfl
@@ -99,17 +97,6 @@ theorem Fibre.mulVec_eq {A : Matrix κ ι ℤ} {b : κ → ℤ} (c : Fibre A b) 
   -- The `i`-th entry of `A *ᵥ c` is the row sum `∑ j, A i j * c j` by definition.
   funext c.property
 
-/-- For an exponent `u : ι →₀ ℕ`, the product of `A` with `u` is the combination
-`∑ j, u j • A_j` of the columns `A_j = fun i => A i j` of `A`. -/
-theorem mulVec_natCast_eq_linearCombination {R : Type*} [NonAssocSemiring R]
-    (A : Matrix κ ι R) (u : ι →₀ ℕ) :
-    A *ᵥ (fun j => (u j : R)) = Finsupp.linearCombination ℕ (fun j i => A i j) u := by
-  ext i
-  simp only [mulVec, dotProduct]
-  rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Finset.sum_apply]
-  · exact Finset.sum_congr rfl fun j _ => by rw [Pi.smul_apply, nsmul_eq_mul, Nat.cast_comm]
-  · simp
-
 /-- A *Markov basis* of `A`: for every `b`, any two points of `Fibre A b` are joined by a
 finite sequence of points of `Fibre A b`, each obtained from the previous one by adding or
 subtracting a vector of `M`. -/
@@ -119,7 +106,8 @@ def IsMarkovBasis (A : Matrix κ ι ℤ) (M : Set (ι → ℤ)) : Prop :=
 
 variable {A : Matrix κ ι ℤ} {M : Set (ι → ℤ)}
 
-/-- The unfolding lemma of `Matrix.IsMarkovBasis`. -/
+/-- `M` is a Markov basis of `A` exactly when, for every `b`, any two points of `Fibre A b` are
+joined by steps of `M` inside `Fibre A b`. -/
 theorem isMarkovBasis_iff : A.IsMarkovBasis M ↔ ∀ (b : κ → ℤ) (x y : Fibre A b),
     Relation.ReflTransGen (fun u v : Fibre A b => M.IsMoveStep u.val v.val) x y :=
   Iff.rfl

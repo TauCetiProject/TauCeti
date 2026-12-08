@@ -1,0 +1,40 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+
+/-!
+# Products of a matrix with a vector of natural numbers
+
+For a matrix `A` with columns `A_j = fun i => A i j` and a finitely supported vector
+`u : ι →₀ ℕ`, the product `A *ᵥ u` is the combination `∑ j, u j • A_j` of the columns of `A`.
+This identifies the value `Finsupp.linearCombination ℕ (fun j i => A i j) u` of an exponent,
+as it occurs in toric ideals, with the product `A *ᵥ u`.
+
+## Main statements
+
+* `Matrix.mulVec_natCast_eq_linearCombination`: `A *ᵥ u = ∑ j, u j • A_j`.
+-/
+
+public section
+
+namespace Matrix
+
+variable {κ ι R : Type*} [Fintype ι] [NonAssocSemiring R]
+
+/-- For a vector `u : ι →₀ ℕ`, the product of `A` with `u` is the combination
+`∑ j, u j • A_j` of the columns `A_j = fun i => A i j` of `A`. -/
+theorem mulVec_natCast_eq_linearCombination (A : Matrix κ ι R) (u : ι →₀ ℕ) :
+    A *ᵥ (fun j => (u j : R)) = Finsupp.linearCombination ℕ (fun j i => A i j) u := by
+  ext i
+  simp only [mulVec, dotProduct]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Finset.sum_apply]
+  · exact Finset.sum_congr rfl fun j _ => by rw [Pi.smul_apply, nsmul_eq_mul, Nat.cast_comm]
+  · simp
+
+end Matrix
