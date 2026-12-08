@@ -199,6 +199,26 @@ theorem eLpNorm_fourier_comp_inv_smul (g : E → F) {R : ℝ} (hR : 0 < R) (r : 
   congr 1
   simp [Real.rpow_sub hR, abs_of_pos hR, Real.inv_rpow hR.le, div_eq_mul_inv]
 
+/-- **Fourier bounds are dilation invariant.** For conjugate exponents `p` and `q`, the bound
+`‖𝓕 g‖_q ≤ A ‖g‖_p` passes to the dilations `g (R⁻¹ • ·)`, `R > 0`: both sides are multiplied by
+`R ^ (n / p)`, where `n` is the dimension. -/
+theorem eLpNorm_fourier_comp_inv_smul_le {p q : ℝ≥0∞} [p.HolderConjugate q] {A : ℝ≥0∞}
+    {g : E → F} {R : ℝ} (hR : 0 < R) (hg : eLpNorm (𝓕 g) q volume ≤ A * eLpNorm g p volume) :
+    eLpNorm (𝓕 fun x ↦ g (R⁻¹ • x)) q volume ≤ A * eLpNorm (fun x ↦ g (R⁻¹ • x)) p volume := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne'
+  -- For conjugate exponents, `n - n / q = n / p`.
+  have hexp : ((finrank ℝ E : ℝ) - finrank ℝ E / q.toReal) = finrank ℝ E / p.toReal := by
+    have h2 : (p⁻¹).toReal + (q⁻¹).toReal = 1 := by
+      rw [← ENNReal.toReal_add (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le
+        (ENNReal.HolderConjugate.one_le p q)).ne') (ENNReal.inv_ne_top.2 hq0),
+        ENNReal.HolderConjugate.inv_add_inv_eq_one p q, ENNReal.toReal_one]
+    rw [ENNReal.toReal_inv, ENNReal.toReal_inv] at h2
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    linear_combination (-(finrank ℝ E : ℝ)) * h2
+  rw [eLpNorm_fourier_comp_inv_smul _ hR, Measure.eLpNorm_comp_inv_smul volume _ hR.ne',
+    abs_of_pos hR, hexp, mul_left_comm]
+  exact mul_le_mul_right hg _
+
 /-- **Dilating a function rescales the `Lʳ` norm of its inverse Fourier transform:** for `R > 0`,
 the inverse Fourier transform of `ξ ↦ g (R⁻¹ • ξ)` has `Lʳ` norm `R ^ (n - n / r)` times that of
 `𝓕⁻ g`, where `n` is the dimension. -/

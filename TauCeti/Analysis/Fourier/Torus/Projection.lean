@@ -68,6 +68,8 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `TauCeti.UnitAddTorus.mFourierCoeff_comp_toEuclideanSpaceIoc`: the Fourier coefficients of that
   function on the torus are the values `𝓕 f n` of the Fourier transform of `f` at the lattice
   points.
+* `TauCeti.UnitAddTorus.forall_notMem_cube_comp_smul_sub`: a function vanishing outside a closed
+  ball becomes, after a translation and a dilation, a function vanishing outside `(0, 1]ᵈ`.
 -/
 
 public section
@@ -397,6 +399,25 @@ theorem mFourierCoeff_comp_toEuclideanSpaceIoc {E : Type*} [NormedAddCommGroup E
   simp_rw [hpt]
   rw [integral_comp_toEuclideanSpaceIoc (f := fun v ↦ 𝐞 (-⟪v, latticePoint n⟫) • f v)
     fun v hv ↦ by simp [hf v hv], Real.fourier_eq]
+
+/-- If `f` vanishes outside the closed ball of radius `R ≥ 0`, then `y ↦ f (c • y - a)` vanishes
+outside the half-open unit cube `(0, 1]ᵈ`, for `c = 2 R + 2` and `a = (R + 1, …, R + 1)`. -/
+theorem forall_notMem_cube_comp_smul_sub {Y : Type*} [Zero Y] {f : EuclideanSpace ℝ d → Y} {R : ℝ}
+    (hR : 0 ≤ R) (hsupp : ∀ v, R < ‖v‖ → f v = 0) :
+    ∀ v, v ∉ {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} →
+      f ((2 * R + 2) • v - WithLp.toLp 2 fun _ ↦ R + 1) = 0 := by
+  intro v hv
+  simp only [mem_ofPred_eq, not_forall] at hv
+  obtain ⟨i, hi⟩ := hv
+  -- The `i`-th coordinate `(2 R + 2) vᵢ - (R + 1)` alone has modulus larger than `R`.
+  refine hsupp _ (lt_of_lt_of_le ?_ (PiLp.norm_apply_le _ i))
+  simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, Real.norm_eq_abs, mem_Ioc,
+    not_and_or, not_lt, not_le] at hi ⊢
+  rcases hi with hi | hi
+  · rw [abs_of_neg (by nlinarith)]
+    nlinarith
+  · rw [abs_of_pos (by nlinarith)]
+    nlinarith
 
 end Cube
 

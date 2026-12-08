@@ -242,28 +242,6 @@ private theorem finsupp_sum_mFourier_neg_smul {E : Type*} [AddCommMonoid E] [Mod
       (c.equivMapDomain (Equiv.neg _)).sum fun n x ↦ mFourier n t • x := by
   simp only [Finsupp.sum_equivMapDomain, Equiv.neg_apply]
 
-/-- Pairing the Fourier coefficients of an integrable `g : 𝕋ᵈ → X⋆` with finitely many vectors
-`c n` is integrating `g` against the trigonometric polynomial `∑ₙ e₋ₙ • c n`. -/
-private theorem finsupp_sum_mFourierCoeff_apply {g : UnitAddTorus d → StrongDual ℂ X}
-    (hg : Integrable g) (c : (d → ℤ) →₀ X) :
-    (c.sum fun n x ↦ mFourierCoeff g n x) =
-      ∫ t, g t (c.sum fun n x ↦ mFourier (-n) t • x) := by
-  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t * g t (c n) :=
-    ((ContinuousLinearMap.apply ℂ ℂ (c n)).integrable_comp hg).bdd_mul (c := 1)
-      (mFourier (-n)).continuous.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
-  have hpt (t : UnitAddTorus d) : g t (c.sum fun n x ↦ mFourier (-n) t • x) =
-      ∑ n ∈ c.support, mFourier (-n) t * g t (c n) := by
-    simp [Finsupp.sum]
-  simp_rw [hpt]
-  rw [integral_finsetSum _ fun n _ ↦ hint n]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  have hn := (ContinuousLinearMap.apply ℂ ℂ (c n)).map_mFourierCoeff hg n
-  simp only [ContinuousLinearMap.apply_apply] at hn
-  dsimp only
-  rw [hn, UnitAddTorus.mFourierCoeff_eq_integral_volume]
-  simp only [smul_eq_mul]
-
 /-- **Lattice bounds give torus bounds for the dual.** For conjugate exponents `p` and `q`, a
 lattice bound `A` for a complex normed space `X` at `(p, q)` is a torus bound for its dual `X⋆`
 at `(p, q)`. -/
@@ -283,7 +261,7 @@ theorem LatticeBound.torusBound_strongDual [p.HolderConjugate q] (h : LatticeBou
     rw [Finsupp.sum, ← Finsupp.ofSupportFinite_coe (hf := hfin)]
     exact integral_count_eq_sum fun n hn ↦ by
       rw [Finsupp.notMem_support_iff.1 hn, map_zero]
-  rw [hcc, finsupp_sum_mFourierCoeff_apply hgi]
+  rw [hcc, UnitAddTorus.finsupp_sum_mFourierCoeff_apply hgi]
   simp_rw [finsupp_sum_mFourier_neg_smul]
   calc ‖∫ t, g t ((c'.equivMapDomain (Equiv.neg _)).sum fun n x ↦ mFourier n t • x)‖ₑ
       ≤ eLpNorm (fun t ↦ g t ((c'.equivMapDomain (Equiv.neg _)).sum
@@ -300,30 +278,10 @@ theorem LatticeBound.torusBound_strongDual [p.HolderConjugate q] (h : LatticeBou
         gcongr
         exact h _
     _ = A * eLpNorm g p volume * eLpNorm c p Measure.count := by
-        rw [show ⇑(c'.equivMapDomain (Equiv.neg _)) = fun n ↦ c' ((Equiv.neg _).symm n) from
-          funext (Finsupp.equivMapDomain_apply _ c'), eLpNorm_comp_equiv_count,
-          Finsupp.ofSupportFinite_coe]
+        rw [eLpNorm_equivMapDomain_count, Finsupp.ofSupportFinite_coe]
         ring
 
 variable [CompleteSpace X]
-
-/-- Pairing the Fourier coefficients of an integrable `f` with finitely many functionals `c n` is
-integrating `f` against the trigonometric polynomial `∑ₙ e₋ₙ • c n`. -/
-private theorem finsupp_sum_apply_mFourierCoeff {f : UnitAddTorus d → X} (hf : Integrable f)
-    (c : (d → ℤ) →₀ StrongDual ℂ X) :
-    (c.sum fun n φ ↦ φ (mFourierCoeff f n)) =
-      ∫ t, (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) := by
-  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • c n (f t) :=
-    ((c n).integrable_comp hf).bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
-  have hpt (t : UnitAddTorus d) : (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) =
-      ∑ n ∈ c.support, mFourier (-n) t • c n (f t) := by
-    simp [Finsupp.sum]
-  simp_rw [hpt]
-  rw [integral_finsetSum _ fun n _ ↦ hint n]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  dsimp only
-  rw [(c n).map_mFourierCoeff hf, UnitAddTorus.mFourierCoeff_eq_integral_volume]
 
 /-- **Lattice bounds for the dual give torus bounds.** For conjugate exponents `p` and `q`, a
 lattice bound `A` for the dual `X⋆` of a complex Banach space `X` at `(p, q)` is a torus bound
@@ -348,7 +306,7 @@ theorem TorusBound.of_latticeBound_strongDual [p.HolderConjugate q]
     rw [Finsupp.sum, ← Finsupp.ofSupportFinite_coe (hf := hfin)]
     exact integral_count_eq_sum fun n hn ↦ by
       rw [Finsupp.notMem_support_iff.1 hn, zero_apply]
-  rw [hgc, finsupp_sum_apply_mFourierCoeff hfi]
+  rw [hgc, UnitAddTorus.finsupp_sum_apply_mFourierCoeff hfi]
   simp_rw [finsupp_sum_mFourier_neg_smul]
   calc ‖∫ t, ((c.equivMapDomain (Equiv.neg _)).sum fun n φ ↦ mFourier n t • φ) (f t)‖ₑ
       ≤ eLpNorm (fun t ↦ ((c.equivMapDomain (Equiv.neg _)).sum
@@ -365,9 +323,7 @@ theorem TorusBound.of_latticeBound_strongDual [p.HolderConjugate q]
         gcongr
         exact h _
     _ = A * eLpNorm f p volume * eLpNorm g p Measure.count := by
-        rw [show ⇑(c.equivMapDomain (Equiv.neg _)) = fun n ↦ c ((Equiv.neg _).symm n) from
-          funext (Finsupp.equivMapDomain_apply _ c), eLpNorm_comp_equiv_count,
-          Finsupp.ofSupportFinite_coe]
+        rw [eLpNorm_equivMapDomain_count, Finsupp.ofSupportFinite_coe]
         ring
 
 /-- **Torus bounds give lattice bounds for the dual.** For conjugate exponents `p` and `q`, a torus
@@ -381,7 +337,7 @@ theorem TorusBound.latticeBound_strongDual [p.HolderConjugate q] (h : TorusBound
   -- Test the trigonometric polynomial against the integrable simple functions `g : 𝕋ᵈ → X`.
   refine hcont.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
     (p := p) fun g hg ↦ ?_
-  have hpair := finsupp_sum_apply_mFourierCoeff hg (c.equivMapDomain (Equiv.neg _))
+  have hpair := UnitAddTorus.finsupp_sum_apply_mFourierCoeff hg (c.equivMapDomain (Equiv.neg _))
   simp only [Finsupp.sum_equivMapDomain, Equiv.neg_apply, neg_neg] at hpair
   rw [← hpair, Finsupp.sum, ← integral_count_eq_sum fun n hn ↦ by
     rw [Finsupp.notMem_support_iff.1 hn, zero_apply]]
@@ -510,48 +466,6 @@ private theorem TorusBound.eLpNorm_fourier_le_of_forall_notMem_cube (h : TorusBo
     _ = A * eLpNorm f p volume := by
         rw [setLIntegral_const, volume_setOf_forall_mem_Ioc, mul_one, ← ENNReal.rpow_mul,
           mul_one_div_cancel hq'.ne', ENNReal.rpow_one]
-
-omit [CompleteSpace X] in
-/-- For conjugate exponents `p` and `q`, the bound `‖𝓕 k‖_q ≤ A ‖k‖_p` passes to the dilations
-`k (c⁻¹ • ·)`, `c > 0`: both sides are multiplied by `c ^ (d / p)`. -/
-private theorem eLpNorm_fourier_comp_inv_smul_le [p.HolderConjugate q]
-    {k : EuclideanSpace ℝ d → X} {c : ℝ} (hc : 0 < c)
-    (hk : eLpNorm (𝓕 k) q volume ≤ A * eLpNorm k p volume) :
-    eLpNorm (𝓕 fun x ↦ k (c⁻¹ • x)) q volume ≤ A * eLpNorm (fun x ↦ k (c⁻¹ • x)) p volume := by
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne'
-  -- For conjugate exponents, `d - d / q = d / p`.
-  have hexp : ((Fintype.card d : ℝ) - Fintype.card d / q.toReal) =
-      Fintype.card d / p.toReal := by
-    have h2 : (p⁻¹).toReal + (q⁻¹).toReal = 1 := by
-      rw [← ENNReal.toReal_add (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le
-        (ENNReal.HolderConjugate.one_le p q)).ne') (ENNReal.inv_ne_top.2 hq0),
-        ENNReal.HolderConjugate.inv_add_inv_eq_one p q, ENNReal.toReal_one]
-    rw [ENNReal.toReal_inv, ENNReal.toReal_inv] at h2
-    rw [div_eq_mul_inv, div_eq_mul_inv]
-    linear_combination (-(Fintype.card d : ℝ)) * h2
-  rw [eLpNorm_fourier_comp_inv_smul _ hc, Measure.eLpNorm_comp_inv_smul volume _ hc.ne',
-    abs_of_pos hc, finrank_euclideanSpace, hexp, mul_left_comm]
-  exact mul_le_mul_right hk _
-
-/-- If `f` vanishes outside the closed ball of radius `R ≥ 0`, then `y ↦ f (c • y - a)` vanishes
-outside the unit cube `(0, 1]ᵈ`, for `c = 2 R + 2` and `a = (R + 1, …, R + 1)`. -/
-private theorem forall_notMem_cube_comp_smul_sub {Y : Type*} [Zero Y]
-    {f : EuclideanSpace ℝ d → Y} {R : ℝ}
-    (hR : 0 ≤ R) (hsupp : ∀ v, R < ‖v‖ → f v = 0) :
-    ∀ v, v ∉ {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} →
-      f ((2 * R + 2) • v - WithLp.toLp 2 fun _ ↦ R + 1) = 0 := by
-  intro v hv
-  simp only [mem_ofPred_eq, not_forall] at hv
-  obtain ⟨i, hi⟩ := hv
-  -- The `i`-th coordinate `(2 R + 2) vᵢ - (R + 1)` alone has modulus larger than `R`.
-  refine hsupp _ (lt_of_lt_of_le ?_ (PiLp.norm_apply_le _ i))
-  simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, Real.norm_eq_abs, mem_Ioc,
-    not_and_or, not_lt, not_le] at hi ⊢
-  rcases hi with hi | hi
-  · rw [abs_of_neg (by nlinarith)]
-    nlinarith
-  · rw [abs_of_pos (by nlinarith)]
-    nlinarith
 
 omit [CompleteSpace X] in
 /-- **The torus bound on bounded supports.** For integrable `f ∈ Lᵖ(ℝᵈ; X)` vanishing outside the
