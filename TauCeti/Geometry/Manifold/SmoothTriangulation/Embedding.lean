@@ -75,7 +75,8 @@ theorem exists_antilipschitzWith
       hc.le).trans (by
         simpa only [Real.norm_eq_abs] using hbound x hx (y - z) hsum)
   obtain ⟨K, hKpos, hK⟩ := hS.exists_antilipschitzWith_of_hasFDerivWithinAt
-    (Convexity.StdSimplex.convex_range_toFun_comp_weights ℝ σ) hFd hFc hFinj hc hbound'
+    hS (Convexity.StdSimplex.convex_range_toFun_comp_weights ℝ σ) Subset.rfl
+    hFd hFc hFinj hc hbound'
   refine ⟨K, hKpos, ?_⟩
   have hEq : S.domRestrict F = g ∘ (Finset.standardSimplexCoordinatesHomeomorph σ).symm := by
     funext u

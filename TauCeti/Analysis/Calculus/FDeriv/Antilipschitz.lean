@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import TauCeti.Analysis.Convex.Caratheodory
 public import TauCeti.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
-# Quantitative embeddings of compact convex sets
+# Quantitative embeddings of compact sets
 
 An injective map with continuous derivative on a compact convex set is bounded below on chords
 if its derivatives are uniformly bounded below on the directions of those chords. The bound
@@ -22,6 +25,10 @@ This is the separation estimate used to preserve injectivity under small Lipschi
 secant approximations; compare Munkres, *Elementary Differential Topology*, Chapter II, §9.
 It rests on the uniform first-order approximation of such a map by its derivative at nearby
 points, `IsCompact.exists_pos_forall_norm_image_sub_sub_le`.
+The derivative estimates may be taken on a larger compact convex set. In particular,
+a map that is C¹ near the convex hull of a compact set, injective on the set, and has
+injective derivatives there is antilipschitz on it
+(`IsCompact.exists_antilipschitzWith_of_contDiffOn_injOn`).
 
 Locally, no compactness is needed: if the derivatives of `f` within a convex set `s` stay within
 `C` of a fixed linear map `φ`, and `φ` stretches a chord `y - x` of `s` by at least `c`, then `f`
@@ -73,25 +80,66 @@ theorem exists_pos_forall_norm_image_sub_sub_le (hs : IsCompact s) (hconv : Conv
   exact Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le' hderiv hnear
     (hconv.inter (convex_closedBall x _)) ⟨hx, by simp⟩ ⟨hy, by simp [dist_eq_norm]⟩
 
-/-- An injective map on a compact convex set whose continuous derivative is uniformly bounded
-below on chord directions is antilipschitz on that set. The derivative
-need only exist within the set, and need not be injective on the whole ambient space. -/
-theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s) (hconv : Convex ℝ s)
+/-- An injective map on a compact set whose continuous derivative on a compact convex
+superset is uniformly bounded below on chord directions is antilipschitz on the smaller set.
+The derivative need only exist within the superset, and need not be injective on the whole
+ambient space. -/
+theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s)
+    {t : Set V} (ht : IsCompact t) (hconv : Convex ℝ t) (hst : s ⊆ t)
     {F : V → E} {F' : V → V →L[ℝ] E}
-    (hF : ∀ x ∈ s, HasFDerivWithinAt F (F' x) s x) (hF' : ContinuousOn F' s)
+    (hF : ∀ x ∈ t, HasFDerivWithinAt F (F' x) t x) (hF' : ContinuousOn F' t)
     (hinj : InjOn F s) {c : ℝ} (hc : 0 < c)
     (hbound : ∀ x ∈ s, ∀ y ∈ s, ∀ z ∈ s, c * ‖y - z‖ ≤ ‖F' x (y - z)‖) :
     ∃ K > 0, AntilipschitzWith K (s.domRestrict F) := by
-  obtain ⟨δ, hδ, hest⟩ := hs.exists_pos_forall_norm_image_sub_sub_le hconv hF hF' (half_pos hc)
-  refine hs.exists_antilipschitzWith_of_locally (fun x hx => (hF x hx).continuousWithinAt) hinj
+  obtain ⟨δ, hδ, hest⟩ := ht.exists_pos_forall_norm_image_sub_sub_le hconv hF hF' (half_pos hc)
+  refine hs.exists_antilipschitzWith_of_locally
+    (fun x hx => ((hF x (hst hx)).mono hst).continuousWithinAt) hinj
     (half_pos hc) hδ fun x hx y hy hxy => ?_
   rw [dist_comm, dist_eq_norm] at hxy
-  have hest := hest x hx y hy hxy
+  have hest := hest x (hst hx) y (hst hy) hxy
   have hlower := hbound x hx y hy x hx
   have htriangle := norm_sub_norm_le (F' x (y - x)) (F y - F x)
   rw [norm_sub_rev (F' x (y - x))] at htriangle
   simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (F x) (F y)]
   nlinarith
+
+/-- A map that is C¹ on a neighborhood of the convex hull of a compact set, injective on
+the set, and has injective derivatives there is antilipschitz on that set. The domain is any
+finite-dimensional real normed space; the compact set need not be convex. -/
+theorem exists_antilipschitzWith_of_contDiffOn_injOn [FiniteDimensional ℝ V]
+    (hs : IsCompact s) {f : V → E} {U : Set V} (hU : IsOpen U)
+    (hsU : _root_.convexHull ℝ s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
+    (hi : InjOn f s) (hD : ∀ x ∈ s, Function.Injective (fderiv ℝ f x)) :
+    ∃ L : ℝ≥0, AntilipschitzWith L (s.domRestrict f) := by
+  have hDf := hf.continuousOn_fderiv_of_isOpen hU le_rfl
+  have hcont : ContinuousOn (fun p : V × V ↦ ‖fderiv ℝ f p.1 p.2‖)
+      (s ×ˢ sphere (0 : V) 1) :=
+    ((hDf.comp continuous_fst.continuousOn
+      (fun p (hp : p ∈ s ×ˢ sphere (0 : V) 1) ↦ hsU (subset_convexHull ℝ s hp.1))).clm_apply
+        continuous_snd.continuousOn).norm
+  obtain ⟨c, hc, hcD⟩ := (hs.prod (isCompact_sphere (0 : V) 1)).exists_forall_le'
+    hcont (a := 0) fun p hp ↦ by
+      have hp₂ : ‖p.2‖ = 1 := by simpa [mem_sphere] using hp.2
+      apply norm_pos_iff.mpr
+      intro hzero
+      simp [(hD p.1 hp.1) (hzero.trans (map_zero _).symm)] at hp₂
+  have hbound (x : V) (hx : x ∈ s) (v : V) : c * ‖v‖ ≤ ‖fderiv ℝ f x v‖ := by
+    by_cases hv : v = 0
+    · simp [hv]
+    have hp := norm_pos_iff.mpr hv
+    have hu : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by
+      rw [mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hp.le),
+        inv_mul_cancel₀ hp.ne']
+    have hb := hcD (x, ‖v‖⁻¹ • v) ⟨hx, hu⟩
+    dsimp only at hb
+    rwa [map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hp.le),
+      ← div_eq_inv_mul, le_div_iff₀ hp] at hb
+  obtain ⟨L, _, hL⟩ := hs.exists_antilipschitzWith_of_hasFDerivWithinAt hs.convexHull
+    (convex_convexHull ℝ s) (subset_convexHull ℝ s)
+    (fun x hx ↦ ((hf.contDiffAt (hU.mem_nhds (hsU hx))).differentiableAt
+      one_ne_zero).hasFDerivAt.hasFDerivWithinAt)
+    (hDf.mono hsU) hi hc (fun x hx y _ z _ ↦ hbound x hx (y - z))
+  exact ⟨L, hL⟩
 
 end IsCompact
 

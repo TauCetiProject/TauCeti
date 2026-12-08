@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.LocallyNull
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -37,6 +38,9 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   image, from a finite-dimensional real normed space to one of at least the same dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_le` — a `K`-Lipschitz map increases `μHE[d]`
   by at most the factor `K ^ d`.
+* `LipschitzOnWith.locallyIntegrable_indicator_image_of_antilipschitz` — a measurable
+  bi-Lipschitz image of a finite-dimensional real inner product space has locally integrable
+  indicator for normalized Hausdorff measure in the source dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_inter_cone_div_le` — for a map `K`-Lipschitz
   on a set in a `k`-dimensional inner product space, the `μHE[k]` measure of the image of the
   parameters in a thin cone `{v | |ψ v| ≤ t ‖v‖}` within the ball of radius `c r`, divided by the
@@ -101,6 +105,30 @@ theorem euclideanHausdorffMeasure_image_le {K : ℝ≥0} {f : X → Y} {s : Set 
     ← ENNReal.rpow_natCast]
   gcongr
   exact hf.hausdorffMeasure_image_le d.cast_nonneg
+
+/-- A measurable bi-Lipschitz image of a subset of a finite-dimensional real inner product
+space has locally integrable indicator for normalized Hausdorff measure in the source
+dimension. No finiteness of the parameter volume is required. -/
+theorem locallyIntegrable_indicator_image_of_antilipschitz
+    {U W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+    [MeasurableSpace U] [BorelSpace U] [MetricSpace W] [MeasurableSpace W] [BorelSpace W]
+    {f : U → W} {s : Set U} {K L : ℝ≥0} (hf : LipschitzOnWith K f s)
+    (hi : AntilipschitzWith L (s.domRestrict f)) (hm : MeasurableSet (f '' s)) :
+    LocallyIntegrable ((f '' s).indicator (1 : W → ℝ)) μHE[finrank ℝ U] := by
+  intro y
+  let A := Metric.ball y 1
+  refine ⟨A, Metric.ball_mem_nhds y zero_lt_one,
+    (integrableOn_indicator_iff hm.nullMeasurableSet).mpr ?_⟩
+  have hb : Bornology.IsBounded (s ∩ f ⁻¹' A) := by
+    have hb' := (LipschitzWith.subtypeVal s).isBounded_image
+      (hi.isBounded_preimage (Metric.isBounded_ball : Bornology.IsBounded A))
+    simpa only [domRestrict_eq, preimage_comp, image_preimage_eq_inter_range,
+      Subtype.range_coe, inter_comm] using hb'
+  have hle := (hf.mono (inter_subset_left : s ∩ f ⁻¹' A ⊆ s)).euclideanHausdorffMeasure_image_le
+    (finrank ℝ U)
+  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, image_inter_preimage] at hle
+  exact integrableOn_const (hle.trans_lt (ENNReal.mul_lt_top (by finiteness)
+    (hb.measure_lt_top (μ := volume)))).ne
 
 /-- The normalized Hausdorff measure on the image of a Lipschitz map is dominated by its
 pushforward from the source, with the Lipschitz constant raised to the Hausdorff degree. -/
