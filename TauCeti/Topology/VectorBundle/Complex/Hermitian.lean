@@ -94,8 +94,7 @@ private theorem averageInner_apply (b : B) (u v : V b) :
     J.averageInner b u v = 2⁻¹ * (inner ℝ u v + inner ℝ (J b u) (J b v)) := by
   simp only [averageInner, smul_apply, add_apply, ContinuousLinearMap.bilinearComp_apply,
     smul_eq_mul]
-  -- `innerSL ℝ u v` is `⟪u, v⟫` by definition.
-  rfl
+  rw [innerSL_apply_apply, innerSL_apply_apply]
 
 /-- The **fibre metric of the complex bundle** `J.Fiber`: the inner product of `V` averaged over
 `J`, `⟪u, v⟫_J = (⟪u, v⟫ + ⟪J u, J v⟫) / 2`, for which `J`, multiplication by `i`, is orthogonal. -/
@@ -228,8 +227,7 @@ theorem inCoordinates_riemannianMetric_inner {b₀ b : B} (hb : b ∈ J.unitSet 
   simp only [Bundle.Trivial.fiberBundle_trivializationAt',
     Bundle.Trivial.linearMapAt_trivialization,
     LinearMap.id_coe, id_eq, J.apply_symm_trivializationAt hbV]
-  -- `innerSL ℝ u v` is `⟪u, v⟫` by definition.
-  rfl
+  rw [innerSL_apply_apply, innerSL_apply_apply]
 
 open scoped _root_.Bundle in
 /-- **The complex bundle `J.Fiber` is a continuous Riemannian bundle** when the inner products of
@@ -266,12 +264,10 @@ theorem isContinuousRiemannianBundle_fiber [IsContinuousRiemannianBundle F V] :
   -- Pulling a bilinear form back along a linear map is jointly continuous in the two.
   have hPF : Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦
       p.1.bilinearComp p.2 p.2 :=
-    (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
-      contDiffOn_snd)).continuous
+    (ContinuousLinearMap.contDiff_precomp_comp (n := 0)).continuous
   have hPG : Continuous fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (G →L[ℝ] F) ↦
       p.1.bilinearComp p.2 p.2 :=
-    (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0) contDiffOn_snd
-      contDiffOn_snd)).continuous
+    (ContinuousLinearMap.contDiff_precomp_comp (n := 0)).continuous
   clear_value gc
   have hJg : ContinuousAt (fun b ↦ (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b)) b₀ :=
     ContinuousAt.comp' (g := fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦ p.1.bilinearComp p.2 p.2)

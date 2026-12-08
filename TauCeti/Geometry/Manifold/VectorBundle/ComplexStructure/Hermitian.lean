@@ -8,7 +8,8 @@ module
 public import TauCeti.Topology.VectorBundle.Complex.Hermitian
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-import TauCeti.Analysis.Calculus.Bilinear
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
 /-!
@@ -32,11 +33,11 @@ complex structure, `J.Fiber` is the bundle `f^*(TN, J)` on which the linearized 
 
 ## The argument
 
-Read in the trivialization of `J.Fiber` at `b₀`, near `b₀` the metric is the pullback, along the
-`C^n` family `A b ∘ M` of linear maps, of the average `(g b + J' b^* (g b)) / 2` of the inner
-product `g` of `V` and its pullback along `J`, both read in the trivialization of `V` at `b₀`
-(`TauCeti.Bundle.ContinuousComplexStructure.inCoordinates_riemannianMetric_inner`). Pulling a
-bilinear form back along a linear map is smooth in the two (`ContDiffOn.clm_bilinearComp`).
+The metric is the pullback, along the identification `J.fiberEquiv` of `J.Fiber` with `V`, of the
+average `(g + J^* g) / 2` of the inner product `g` of `V` and its pullback along `J`. Both
+pullbacks are pullbacks of a `C^n` bilinear field along a `C^n` field of linear maps
+(`ContMDiffAt.bilinearComp_bundle`), the identification being `C^n` when `J` is
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffAt_hom_fiberEquiv`).
 
 ## Main results
 
@@ -73,46 +74,20 @@ theorem isContMDiffRiemannianBundle_fiber [IsContMDiffRiemannianBundle IB n F V]
     letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
     IsContMDiffRiemannianBundle IB n G J.Fiber := by
   let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
-  have := FiniteDimensional.completeSpace ℝ F
+  let : ∀ b, IsNormableSpace ℝ (J.Fiber b) := fun b ↦ (J.fiberEquiv b).isNormableSpace
   refine ⟨⟨J.riemannianMetric.inner, fun b₀ ↦ ?_,
     fun b u v ↦ (J.inner_def b u v).trans (J.riemannianMetric_inner_apply b u v).symm⟩⟩
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  have hJ' : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.coord b₀) b₀ := by
-    rw [funext (J.coord_eq_inCoordinates b₀)]
-    exact ((contMDiffAt_hom_bundle _).1 (hJ b₀)).2
-  have hA : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) b₀ :=
-    contMDiffWithinAt_univ.1 (J.contMDiffWithinAt_complexLinearPart_self
-      (hJ b₀).contMDiffWithinAt)
-  -- The inner product of `V` read in its trivialization at `b₀`.
-  set gc := fun b ↦ ContinuousLinearMap.inCoordinates (σ := RingHom.id ℝ) F V (F →L[ℝ] ℝ)
-    (fun b ↦ V b →L[ℝ] ℝ) b₀ b b₀ b (innerSL ℝ) with hgc
-  have hg₀ : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n gc b₀ :=
-    ((contMDiffAt_hom_bundle _).1 (IsContMDiffRiemannianBundle.contMDiff_innerSL b₀)).2
-  clear_value gc
-  have hT : ContMDiffAt IB 𝓘(ℝ, G →L[ℝ] F) n (fun b ↦ (J.complexLinearPart b₀ b).comp
-      (J.modelEquiv G b₀ : G →L[ℝ] F)) b₀ :=
-    hA.clm_comp contMDiffAt_const
-  -- Pulling a bilinear form back along a linear map is jointly smooth in the two.
-  have hPF : ContDiff ℝ n fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F) ↦
-      p.1.bilinearComp p.2 p.2 :=
-    contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp contDiffOn_snd contDiffOn_snd)
-  have hPG : ContDiff ℝ n fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (G →L[ℝ] F) ↦
-      p.1.bilinearComp p.2 p.2 :=
-    contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp contDiffOn_snd contDiffOn_snd)
-  have hJg : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n
-      (fun b ↦ (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b)) b₀ :=
-    hPF.comp_contMDiffAt (f := fun b ↦ (gc b, J.coord b₀ b)) (hg₀.prodMk_space hJ')
-  have hG : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n (fun b ↦ (2⁻¹ : ℝ) •
-      (gc b + (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b))) b₀ :=
-    (contDiff_const_smul (2⁻¹ : ℝ)).comp_contMDiffAt (hg₀.add hJg)
-  refine (hPG.comp_contMDiffAt
-    (f := fun b ↦ ((2⁻¹ : ℝ) • (gc b + (gc b).bilinearComp (J.coord b₀ b) (J.coord b₀ b)),
-      (J.complexLinearPart b₀ b).comp (J.modelEquiv G b₀ : G →L[ℝ] F)))
-    (hG.prodMk_space hT)).congr_of_eventuallyEq ?_
-  filter_upwards [(J.isOpen_unitSet b₀).mem_nhds (J.mem_unitSet_self b₀)] with b hb
-  rw [J.inCoordinates_riemannianMetric_inner G hb, hgc]
-  -- The composite evaluates to the formula by `Function.comp` and the pair projections.
-  rfl
+  -- The average `(g + J^* g) / 2` of the inner product `g` of `V`, pulled back to `J.Fiber`.
+  have hg : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n (fun b ↦ TotalSpace.mk'
+      (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (innerSL ℝ)) b₀ :=
+    IsContMDiffRiemannianBundle.contMDiff_innerSL b₀
+  have hβ := ((hg.add_section (hg.bilinearComp_bundle (hJ b₀))).const_smul_section
+    (a := (2⁻¹ : ℝ))).bilinearComp_bundle (J.contMDiffAt_hom_fiberEquiv G (hJ b₀))
+  refine hβ.congr_of_eventuallyEq (Filter.Eventually.of_forall fun b ↦
+    congrArg (TotalSpace.mk' (G →L[ℝ] G →L[ℝ] ℝ) b) ?_)
+  ext u v
+  simp only [riemannianMetric_inner_apply, ContinuousLinearMap.bilinearComp_apply, Pi.smul_apply,
+    Pi.add_apply, smul_apply, add_apply, smul_eq_mul, ContinuousLinearEquiv.coe_coe]
+  rw [innerSL_apply_apply, innerSL_apply_apply]
 
 end TauCeti.Bundle.ContinuousComplexStructure
