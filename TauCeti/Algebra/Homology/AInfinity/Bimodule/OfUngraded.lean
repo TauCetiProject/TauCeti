@@ -25,7 +25,8 @@ those of a `ℤ`-graded `A∞` bimodule of Tau Ceti's general theory
 (`TauCeti.UngradedAInfinityBimodule.toAInfinityBimodule`).
 
 The bimodule is built from its Taylor map (`TauCeti.AInfinityBimodule.ofTaylor`), the operation
-`m_{i,1,j}` on the summand `A^{⊗ i} ⊗ M ⊗ B^{⊗ j}` of the bar bicomodule. In characteristic two
+`m_{i,1,j}` on the summand `A^{⊗ i} ⊗ M ⊗ B^{⊗ j}` of the bar bicomodule
+(`TauCeti.AInfinityBimodule.taylorOfMultilinear`). In characteristic two
 every Koszul twist of the suspension is the identity, so the integer grading says that this map has
 degree one (`TauCeti.AInfinityBimodule.isHomogeneous_of_tmul_of_tprod_mem`), and on pure words the
 coderivation it generates, followed by the Taylor map, gives exactly the terms of the ungraded
@@ -170,42 +171,18 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
   {ℬ : ℤ → Submodule R B} [SetLike.GradedMul ℬ] [DirectSum.Decomposition ℬ]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} (Mm : UngradedAInfinityBimodule dA dB M)
 
-/-- For fixed left inputs, the operations with all numbers of right inputs, as one linear map out
-of the right tensor words. -/
-private noncomputable def rightWordsAct :
-    (∀ j, MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ B) (M →ₗ[R] M)) →ₗ[R]
-      TensorWords R B →ₗ[R] M →ₗ[R] M :=
-  (DFinsupp.lsum R).toLinearMap ∘ₗ
-    LinearMap.pi fun j ↦ PiTensorProduct.lift.toLinearMap ∘ₗ LinearMap.proj j
-
-/-- The operations of an ungraded bimodule as a Taylor map on `Tᶜ(A) ⊗ M ⊗ Tᶜ(B)`: on the summand
-`A^{⊗ i} ⊗ M ⊗ B^{⊗ j}`, the operation `m_{i,1,j}`. -/
-private noncomputable def ungradedTaylor : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] M :=
-  TensorProduct.lift (TensorProduct.lift (LinearMap.lflip.toLinearMap ∘ₗ
-    DirectSum.toModule R ℕ _ fun i ↦
-      rightWordsAct ∘ₗ PiTensorProduct.lift (MultilinearMap.pi fun j ↦ Mm.act i j)))
-
-private theorem ungradedTaylor_tmul_of_tprod (i j : ℕ) (a : Fin i → A) (b : Fin j → B) (x : M) :
-    ungradedTaylor Mm ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
-      TensorWords.of R B j (PiTensorProduct.tprod R b)) = Mm.act i j a b x := by
-  simp only [ungradedTaylor, rightWordsAct, TensorWords.of_def, TensorProduct.lift.tmul,
-    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, DirectSum.toModule_lof,
-    PiTensorProduct.lift.tprod, LinearMap.lflip_apply, LinearMap.flip_apply]
-  rw [DirectSum.lof, DFinsupp.lsingle_apply, DFinsupp.lsum_single]
-  simp
-
 /-- The Taylor map of an integer graded bimodule has degree one in the suspended gradings. -/
 private theorem isHomogeneous_ungradedTaylor (h𝒜 : IsNonUnitalDGAlgebra 𝒜 dA)
     (hℬ : IsNonUnitalDGAlgebra ℬ dB) (G : InternalGrading R M ℤ)
     (hG : Mm.IsIntGraded 𝒜 ℬ G.piece) :
-    LinearMap.IsHomogeneous (ungradedTaylor Mm)
+    LinearMap.IsHomogeneous (AInfinityBimodule.taylorOfMultilinear Mm.act)
       (AInfinityBimodule.barGrading h𝒜.toAInfinityAlgebra hℬ.toAInfinityAlgebra G).piece
       (G.shift 1).piece 1 := by
   refine AInfinityBimodule.isHomogeneous_of_tmul_of_tprod_mem _ _ G
     fun i j a d ha x p hx b e hb ↦ ?_
   simp only [InternalGrading.shift_piece, h𝒜.mem_toAInfinityAlgebra_grading_piece,
     hℬ.mem_toAInfinityAlgebra_grading_piece] at ha hb hx ⊢
-  rw [ungradedTaylor_tmul_of_tprod]
+  rw [AInfinityBimodule.taylorOfMultilinear_tmul_of_tprod]
   have h := hG.act_mem ha hx hb
   -- The suspension raises each of the `i + 1 + j` input degrees by one and the output degree by
   -- one, which the operation of degree `1 - i - j` compensates.
@@ -220,12 +197,14 @@ variable [CharP R 2]
 words this is the ungraded relation. -/
 private theorem ungradedTaylor_comp_gradedCoderiv (h𝒜 : IsNonUnitalDGAlgebra 𝒜 dA)
     (hℬ : IsNonUnitalDGAlgebra ℬ dB) (G : InternalGrading R M ℤ) :
-    ungradedTaylor Mm ∘ₗ AInfinityBimodule.gradedCoderiv h𝒜.toAInfinityAlgebra
-      hℬ.toAInfinityAlgebra G (ungradedTaylor Mm) = 0 :=
+    AInfinityBimodule.taylorOfMultilinear Mm.act ∘ₗ
+      AInfinityBimodule.gradedCoderiv h𝒜.toAInfinityAlgebra hℬ.toAInfinityAlgebra G
+        (AInfinityBimodule.taylorOfMultilinear Mm.act) = 0 :=
   TensorWords.linearMap_ext_threefold R A fun i j a x b ↦ by
     rw [LinearMap.comp_apply, LinearMap.zero_apply,
       AInfinityBimodule.apply_gradedCoderiv_tmul_of_tprod_of_charTwo G
-        (ungradedTaylor_tmul_of_tprod Mm) (ungradedTaylor_tmul_of_tprod Mm)]
+        (AInfinityBimodule.taylorOfMultilinear_tmul_of_tprod Mm.act)
+        (AInfinityBimodule.taylorOfMultilinear_tmul_of_tprod Mm.act)]
     exact Mm.stasheff i j a b x
 
 /-- **An integer graded ungraded `A∞` bimodule is a `ℤ`-graded `A∞` bimodule, in characteristic
@@ -237,8 +216,8 @@ noncomputable def toAInfinityBimodule (h𝒜 : IsNonUnitalDGAlgebra 𝒜 dA)
     (hℬ : IsNonUnitalDGAlgebra ℬ dB) (G : InternalGrading R M ℤ)
     (hG : Mm.IsIntGraded 𝒜 ℬ G.piece) :
     AInfinityBimodule h𝒜.toAInfinityAlgebra hℬ.toAInfinityAlgebra M :=
-  AInfinityBimodule.ofTaylor G (ungradedTaylor Mm) (isHomogeneous_ungradedTaylor Mm h𝒜 hℬ G hG)
-    (ungradedTaylor_comp_gradedCoderiv Mm h𝒜 hℬ G)
+  AInfinityBimodule.ofTaylor G (AInfinityBimodule.taylorOfMultilinear Mm.act)
+    (isHomogeneous_ungradedTaylor Mm h𝒜 hℬ G hG) (ungradedTaylor_comp_gradedCoderiv Mm h𝒜 hℬ G)
 
 variable {Mm} (h𝒜 : IsNonUnitalDGAlgebra 𝒜 dA) (hℬ : IsNonUnitalDGAlgebra ℬ dB)
   (G : InternalGrading R M ℤ) (hG : Mm.IsIntGraded 𝒜 ℬ G.piece)
@@ -256,7 +235,7 @@ theorem toAInfinityBimodule_m (i j : ℕ) (x : M) (a : Fin i → A) (b : Fin j �
     (Mm.toAInfinityBimodule h𝒜 hℬ G hG).m i j x a b = Mm.act i j a b x := by
   rw [← AInfinityBimodule.ungradedAct_apply,
     ← AInfinityBimodule.taylor_tmul_of_tprod_of_charTwo, toAInfinityBimodule,
-    AInfinityBimodule.ofTaylor_taylor, ungradedTaylor_tmul_of_tprod]
+    AInfinityBimodule.ofTaylor_taylor, AInfinityBimodule.taylorOfMultilinear_tmul_of_tprod]
 
 /-- **Forgetting the grading of the bimodule built from an integer graded bimodule gives it
 back.** -/
