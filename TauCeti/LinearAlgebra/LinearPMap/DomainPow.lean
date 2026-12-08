@@ -89,7 +89,7 @@ theorem apply_mem_domainPow {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ d
   (mem_domainPow_succ.mp hx).choose_spec
 
 /-- The original `n` successive actions on the existing natural domain `D(Aⁿ)`. -/
-def domainPowAction (A : E →ₗ.[R] E) : (n : ℕ) → A.domainPow n →ₗ[R] E
+@[expose] def domainPowAction (A : E →ₗ.[R] E) : (n : ℕ) → A.domainPow n →ₗ[R] E
   | 0 => (A.domainPow 0).subtype
   | n + 1 => (A.domainPowAction n).comp <|
       (A.toFun.comp (Submodule.inclusion (A.domainPow_succ_le_domain n))).codRestrict
@@ -108,8 +108,10 @@ theorem domainPowAction_succ (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow (n 
 /-- A natural iterate can be extended exactly when its last value is in the original domain. -/
 theorem domainPowAction_mem_domain_iff (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow n) :
     A.domainPowAction n x ∈ A.domain ↔ (x : E) ∈ A.domainPow (n + 1) := by
-  induction n generalizing x with
-  | zero => simp only [domainPowAction_zero, domainPow_one]
+  induction n with
+  | zero =>
+    change (x : E) ∈ A.domain ↔ (x : E) ∈ A.domainPow 1
+    rw [domainPow_one]
   | succ n ih =>
     rw [domainPowAction_succ, ih]
     exact ⟨fun h => mem_domainPow_succ.mpr
@@ -122,7 +124,7 @@ theorem domainPowAction_succ_eq_apply (A : E →ₗ.[R] E) (n : ℕ)
     A.domainPowAction (n + 1) x = A
       ⟨A.domainPowAction n ⟨x, A.domainPow_succ_le n x.property⟩,
         (A.domainPowAction_mem_domain_iff n _).mpr x.property⟩ := by
-  induction n generalizing x with
+  induction n with
   | zero => rfl
   | succ n ih =>
     simpa only [domainPowAction_succ] using ih
