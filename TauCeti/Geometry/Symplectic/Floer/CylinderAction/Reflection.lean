@@ -161,6 +161,12 @@ section Rectangle
 variable [IsManifold I 1 M] {v : ℝ × ℝ → M}
 
 omit [IsManifold I 1 M] in
+/-- The reflection `u(s, t) = v(-s, t)` of a `C¹` map is `C¹`. -/
+private theorem contMDiff_comp_prodMap_neg_id (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun w : ℝ × ℝ ↦ v (-w.1, w.2) :=
+  hv.comp (contDiff_neg.prodMap contDiff_id).contMDiff
+
+omit [IsManifold I 1 M] in
 /-- The tame energy of `v` over a rectangle is the gradient energy of its reflection
 `u(s, t) = v(-s, t)` for the structures `-J(-s, t)` over the reflected rectangle. -/
 private theorem setIntegral_apply_self_apply_eq_setIntegral_comp_prodMap_neg_id
@@ -174,8 +180,7 @@ private theorem setIntegral_apply_self_apply_eq_setIntegral_comp_prodMap_neg_id
   rw [← setIntegral_preimage_prodMap_neg_id _ (Icc a b), preimage_prodMap_neg_id_Icc]
   refine setIntegral_congr_fun measurableSet_Icc fun z _ ↦ ?_
   rw [apply_apply_neg_comp_prodMap_neg_id]
-  simp only [AlmostComplexStructure.neg_apply, neg_neg]
-  rfl
+  simp only [AlmostComplexStructure.neg_apply, neg_neg, Prod.map_apply', id_eq]
 
 omit [IsManifold I 1 M] in
 /-- The reflection `u(s, t) = v(-s, t)` of a solution of the tame equation for `J` on a rectangle
@@ -214,13 +219,10 @@ theorem setIntegral_apply_self_apply_eq_rectangleIntegral_add (hσ : IsSmoothFor
         J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0))] =
       rectangleIntegral σ v a b +
         ∫ t in a.2..b.2, pathIntegral (RoughForm.interior (X t) σ) (fun s ↦ v (s, t)) a.1 b.1 := by
-  have hθt (t : ℝ) (ht : t ∈ Icc a.2 b.2) : IsSmoothForm I 0 (RoughForm.interior (X t) σ) :=
-    (isSmoothForm_def _ _).mpr fun x ↦ (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
   -- Reflect `v` into the gradient convention, where the energy identity is known.
-  have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun w : ℝ × ℝ ↦ v (-w.1, w.2) :=
-    hv.comp (contDiff_neg.prodMap contDiff_id).contMDiff
   have hE := setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add hσ
-    (a := (-b.1, a.2)) (b := (-a.1, b.2)) ⟨neg_le_neg hab.1, hab.2⟩ hθ hu
+    (a := (-b.1, a.2)) (b := (-a.1, b.2)) ⟨neg_le_neg hab.1, hab.2⟩ hθ
+    (contMDiff_comp_prodMap_neg_id hv)
     (fun z ↦ -J (-z.1, z.2)) (add_apply_sub_eq_zero_comp_prodMap_neg_id J hJ)
   -- The reflection reverses the orientation of the rectangle and of each curve `s ↦ v (s, t)`.
   have hrect : rectangleIntegral σ (fun w ↦ v (-w.1, w.2)) (-b.1, a.2) (-a.1, b.2) =
@@ -234,9 +236,12 @@ theorem setIntegral_apply_self_apply_eq_rectangleIntegral_add (hσ : IsSmoothFor
     rw [← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [uIcc_of_le hab.2] at ht
-    have h := pathIntegral_comp_sub_left (hθt t ht) (γ := fun s ↦ v (s, t))
+    have h := pathIntegral_comp_sub_left (isSmoothForm_interior_of_contMDiffAt hθ ht)
+      (γ := fun s ↦ v (s, t))
       (hv.comp (contDiff_id.prodMk (contDiff_const (c := t))).contMDiff) 0 (-b.1) (-a.1)
-    simpa using h
+    -- `h` reads `∫_{-b₁}^{-a₁} v(0 - s, t) = -∫_{0 - -a₁}^{0 - -b₁} v(s, t)`.
+    simp only [zero_sub, neg_neg] at h
+    exact h
   rw [setIntegral_apply_self_apply_eq_setIntegral_comp_prodMap_neg_id, hE, hrect, hpath]
   ring
 
@@ -258,11 +263,9 @@ theorem setIntegral_apply_self_apply_eq_cylinderFluxAction (hσ : IsSmoothForm I
         J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0))] =
       cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
         (v ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
-  have hθt (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 0 (RoughForm.interior (X t) σ) :=
-    (isSmoothForm_def _ _).mpr fun x ↦ (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
   rw [setIntegral_apply_self_apply_eq_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hv J hJ,
-    cylinderFluxAction_comp_prodMap_affine hσ hθt hv]
+    cylinderFluxAction_comp_prodMap_affine hσ (fun _ ↦ isSmoothForm_interior_of_contMDiffAt hθ) hv]
 
 /-- **The action one-form integrates to a nonnegative number along a tame Floer cylinder.** Under
 the hypotheses of `TauCeti.setIntegral_apply_self_apply_eq_cylinderFluxAction`, if moreover
@@ -319,10 +322,9 @@ theorem apply_eq_of_setIntegral_apply_self_apply_eq_zero [T2Space M] (hσ : IsSm
   have hz' : (-z.1, z.2) ∈ Icc (-b.1, a.2) (-a.1, b.2) := by
     rw [← preimage_prodMap_neg_id_Icc]
     simpa using hz
-  have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun w : ℝ × ℝ ↦ v (-w.1, w.2) :=
-    hv.comp (contDiff_neg.prodMap contDiff_id).contMDiff
   have key := apply_eq_of_setIntegral_apply_apply_self_eq_zero hσ (a := (-b.1, a.2))
-    (b := (-a.1, b.2)) (neg_lt_neg hab₁) hab₂ hθ hu (fun w ↦ -J (-w.1, w.2))
+    (b := (-a.1, b.2)) (neg_lt_neg hab₁) hab₂ hθ (contMDiff_comp_prodMap_neg_id hv)
+    (fun w ↦ -J (-w.1, w.2))
     (add_apply_sub_eq_zero_comp_prodMap_neg_id J hJ) hpos' h' hz'
   simpa using key
 

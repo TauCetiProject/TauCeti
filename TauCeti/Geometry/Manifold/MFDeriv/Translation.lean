@@ -28,6 +28,8 @@ derivative is constant.
   of `u` is the translate of the derivative of `u`.
 * `HasMFDerivAt.comp_const_sub`: the derivative of the reflection `w ↦ u (c - w)` at `z` is minus
   the derivative of `u` at `c - z`.
+* `ContinuousLinearEquiv.comp_right_mfderiv`: the derivative of `u ∘ L` for a continuous linear
+  equivalence `L` is the derivative of `u` precomposed with `L`.
 * `TauCeti.mfderiv_comp_neg`: the derivative of the reflection `w ↦ u (-w)` at `z` is minus the
   derivative of `u` at `-z`.
 * `TauCeti.mfderiv_comp_prodMap_neg_id_apply`: the derivative of the reflection
@@ -53,6 +55,29 @@ public section
 open Filter Function Topology
 open scoped Manifold
 
+namespace ContinuousLinearEquiv
+
+variable {E E' F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
+  [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ F H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- The derivative of `u ∘ L` for a continuous linear equivalence `L` is the derivative of `u` at
+`L z` precomposed with `L`, as in `ContinuousLinearEquiv.comp_right_fderiv`. -/
+theorem comp_right_mfderiv (L : E ≃L[ℝ] E') (u : E' → M) (z : E) :
+    mfderiv 𝓘(ℝ, E) I (u ∘ L) z = (mfderiv 𝓘(ℝ, E') I u (L z)).comp (L : E →L[ℝ] E') := by
+  by_cases hu : MDifferentiableAt 𝓘(ℝ, E') I u (L z)
+  · exact (hu.hasMFDerivAt.comp z L.hasFDerivAt.hasMFDerivAt).mfderiv
+  -- Otherwise neither side is differentiable, since `u` is `(u ∘ L) ∘ L.symm`, and both
+  -- derivatives vanish.
+  have hu' : ¬MDifferentiableAt 𝓘(ℝ, E) I (u ∘ L) z := fun h ↦ hu <| by
+    rw [← L.symm_apply_apply z] at h
+    have h' := h.comp (L z) L.symm.differentiableAt.mdifferentiableAt
+    rwa [Function.comp_assoc, L.self_comp_symm, Function.comp_id] at h'
+  rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
+  exact (ContinuousLinearMap.zero_comp (L : E →L[ℝ] E')).symm
+
+end ContinuousLinearEquiv
+
 namespace TauCeti
 
 variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -77,19 +102,9 @@ theorem mfderiv_comp_add_right (u : E → M) (z c : E) :
 `-z`. -/
 theorem mfderiv_comp_neg (u : E → M) (z : E) :
     mfderiv 𝓘(ℝ, E) I (fun w ↦ u (-w)) z = -mfderiv 𝓘(ℝ, E) I u (-z) := by
-  by_cases hu : MDifferentiableAt 𝓘(ℝ, E) I u (-z)
-  · refine (hu.hasMFDerivAt.comp z (hasFDerivAt_id z).neg.hasMFDerivAt).mfderiv.trans ?_
-    ext v
-    exact map_neg (mfderiv 𝓘(ℝ, E) I u (-z)) v
-  -- Otherwise neither side is differentiable, since `u` is the reflection of `w ↦ u (-w)`, and
-  -- both derivatives vanish.
-  have hu' : ¬MDifferentiableAt 𝓘(ℝ, E) I (fun w ↦ u (-w)) z := fun h ↦ hu <| by
-    rw [← neg_neg z] at h
-    simpa [Function.comp_def] using h.comp (-z) differentiableAt_id.neg.mdifferentiableAt
-  rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu',
-    neg_zero]
-  -- The two zero maps differ only in how the tangent spaces at `u (-z)` are written.
-  rfl
+  refine ((ContinuousLinearEquiv.neg ℝ).comp_right_mfderiv u z).trans ?_
+  ext v
+  exact map_neg (mfderiv 𝓘(ℝ, E) I u (-z)) v
 
 /-- The derivative of the reflection `w ↦ u (-w.1, w.2)` of the first coordinate, at `z` and on a
 vector `v`, is the derivative of `u` at `(-z.1, z.2)` on the reflected vector `(-v.1, v.2)`. -/
@@ -97,21 +112,10 @@ theorem mfderiv_comp_prodMap_neg_id_apply {E' : Type*} [NormedAddCommGroup E'] [
     (u : E × E' → M) (z v : E × E') :
     mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z v =
       mfderiv 𝓘(ℝ, E × E') I u (-z.1, z.2) (-v.1, v.2) := by
-  -- The reflection is a continuous linear map, so it is its own derivative.
-  let L : E × E' →L[ℝ] E × E' := (-ContinuousLinearMap.id ℝ E).prodMap (ContinuousLinearMap.id ℝ E')
-  have hLu : u ∘ L = fun w ↦ u (-w.1, w.2) := rfl
-  by_cases hu : MDifferentiableAt 𝓘(ℝ, E × E') I u (-z.1, z.2)
-  · rw [← hLu, (hu.hasMFDerivAt.comp z L.hasFDerivAt.hasMFDerivAt).mfderiv]
-    rfl
-  -- Otherwise neither side is differentiable, since the reflection is an involution, and both
-  -- derivatives vanish.
-  have hu' : ¬MDifferentiableAt 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z := fun h ↦ hu <| by
-    have hz : z = L (-z.1, z.2) := by simp [L]
-    rw [hz, ← hLu] at h
-    have hLL : (u ∘ L) ∘ L = u := funext fun w ↦ congrArg u (Prod.ext (neg_neg w.1) rfl)
-    simpa only [hLL] using h.comp (-z.1, z.2) L.differentiableAt.mdifferentiableAt
-  rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
-  rfl
+  let L : (E × E') ≃L[ℝ] (E × E') :=
+    (ContinuousLinearEquiv.neg ℝ).prodCongr (ContinuousLinearEquiv.refl ℝ E')
+  -- The reflection is `u ∘ L`, and `L` sends `z` to `(-z.1, z.2)` and `v` to `(-v.1, v.2)`.
+  exact DFunLike.congr_fun (L.comp_right_mfderiv (I := I) u z) v
 
 /-- The reflection `w ↦ u (-w.1, w.2)` of the first coordinate negates the derivative along the
 first factor. -/
