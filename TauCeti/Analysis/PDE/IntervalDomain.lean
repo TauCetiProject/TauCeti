@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables
@@ -126,10 +127,6 @@ the simp lemma `TauCeti.PDE.lineEquiv_symm_apply`, this lets `simp` close
 @[simp] theorem lineEquiv_ofLp_zero (x : EuclideanSpace ℝ (Fin 1)) : lineEquiv (x 0) = x := by
   rw [← lineEquiv_symm_apply, LinearIsometryEquiv.apply_symm_apply]
 
-/-- The coordinate `x ↦ x 0` of the Euclidean line preserves distances. -/
-theorem dist_ofLp_zero (x y : EuclideanSpace ℝ (Fin 1)) : dist (x 0) (y 0) = dist x y := by
-  rw [← lineEquiv_symm_apply, ← lineEquiv_symm_apply, LinearIsometryEquiv.dist_map]
-
 /-- The gradient of `x ↦ g (x 0)` on the Euclidean line is `g' (x 0)` along the unit vector. -/
 theorem gradient_comp_ofLp_zero (g : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     ∇ (fun y : EuclideanSpace ℝ (Fin 1) => g (y 0)) x = lineEquiv (deriv g (x 0)) := by
@@ -146,7 +143,7 @@ theorem holderOnWith_lineEquiv_comp_ofLp_zero {S : Set (EuclideanSpace ℝ (Fin 
     {g : ℝ → ℝ} {K β : NNReal} (hg : HolderOnWith K β g T) (hST : ∀ x ∈ S, x 0 ∈ T) :
     HolderOnWith K β (fun x => lineEquiv (g (x 0))) S := by
   refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-  rw [LinearIsometryEquiv.dist_map, ← dist_ofLp_zero]
+  rw [LinearIsometryEquiv.dist_map, EuclideanSpace.dist_fin_one]
   exact hg.dist_le (hST x hx) (hST y hy)
 
 /-- The interval domain is the preimage of the real interval under the coordinate. -/
