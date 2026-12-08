@@ -27,13 +27,16 @@ the `χ`-weight space of `C` for the left coaction of `D` through `f`, with `C` 
 comultiplication.
 
 For an affine monoid or group scheme `G = Spec C` and a closed submonoid `B = Spec D`, with `f` the
-restriction of functions and `χ` a character of `B`, these are the functions `F` on `G` with
-`F(b g) = χ(b) F(g)`, and `G` acts on them by right translation. They are the global sections of
-the line bundle on the quotient of `G` by `B` attached to `χ`, and for a Borel subgroup of a
-reductive group they are the induced modules of highest weight theory. The identification with the
-induced comodule carries evaluation at the identity, the counit of Frobenius reciprocity
-(`TauCeti.Comodule.inducedEval`), to the counit of `C`. For bialgebras the weight spaces multiply:
-the product of functions of weights `χ` and `ψ` has weight `χ * ψ`.
+restriction of functions and `χ` a multiplicative function on `B` with `χ(1) = 1`, these are the
+functions `F` on `G` with `F(b g) = χ(b) F(g)`, and `G` acts on them by right translation. When
+`G` is an affine group scheme and `B` a closed subgroup scheme for which the quotient of `G` by
+`B` exists and the quotient map is a `B`-torsor, `χ` is a character of `B` and these functions
+are the global sections of the line bundle on the quotient attached to `χ`; for a Borel subgroup
+of a reductive group they are the induced modules of highest weight theory. No such line bundle
+is available for a general submonoid, where only the description by functions applies. The
+identification with the induced comodule carries evaluation at the identity, the counit of
+Frobenius reciprocity (`TauCeti.Comodule.inducedEval`), to the counit of `C`. For bialgebras the
+weight spaces multiply: the product of functions of weights `χ` and `ψ` has weight `χ * ψ`.
 
 No antipode is used, so the statements apply to bialgebras such as the coordinate ring of the
 monoid of matrices. For Hopf algebras the antipode turns these functions into the functions with
@@ -88,16 +91,15 @@ noncomputable def leftWeightSubcomodule (χ : GroupLike R D) (f : C →ₗc[R] D
     Hom.cofreeLift (C := C) (LinearMap.toSpanSingleton R D (χ : D) ∘ₗ Coalgebra.counit))
 
 /-- An element `c` has left weight `χ` exactly when `∑ f c₁ ⊗ c₂ = χ ⊗ c`. -/
+@[simp]
 theorem mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D} {c : C} :
     c ∈ χ.leftWeightSubcomodule f ↔
       (f : C →ₗ[R] D).rTensor C (Coalgebra.comul c) = (χ : D) ⊗ₜ[R] c := by
   -- `sub_eq_zero` needs a group; this is the instance `Hom.sub_apply` uses for the difference
   -- in `leftWeightSubcomodule`.
   let _ : AddCommGroup (D ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
-  rw [leftWeightSubcomodule, Hom.mem_ker, Hom.sub_apply, sub_eq_zero, Hom.cofreeLift_apply,
-    Hom.cofreeLift_apply, instSelf_coact, LinearMap.rTensor_comp_apply,
-    Coalgebra.rTensor_counit_comul, LinearMap.rTensor_tmul, LinearMap.toSpanSingleton_apply,
-    one_smul]
+  rw [leftWeightSubcomodule, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
+  simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
 
 end Coalgebra
 
@@ -124,7 +126,10 @@ theorem mul_mem_leftWeightSubcomodule {χ ψ : GroupLike R D} {f : C →ₐc[R] 
   rw [mem_leftWeightSubcomodule] at ha hb ⊢
   -- `f ⊗ id` is multiplicative, and so is the comultiplication.
   have hmap (t : C ⊗[R] C) : (f.toCoalgHom : C →ₗ[R] D).rTensor C t =
-      Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) t := rfl
+      Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) t := by
+    induction t using TensorProduct.inductionOn with
+    | tmul a b => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
   rw [hmap] at ha hb ⊢
   rw [Bialgebra.comul_mul, map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, val_mul]
 

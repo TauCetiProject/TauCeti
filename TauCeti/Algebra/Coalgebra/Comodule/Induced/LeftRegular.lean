@@ -15,10 +15,13 @@ import TauCeti.Algebra.HopfAlgebra.Basic
 # Induction of a character, as functions under left translation
 
 Let `q : H →ₐc[R] K` be a morphism of Hopf algebras over a commutative ring `R`, with `H`
-commutative and flat, and let `χ` be a group-like element of `K`. For `G = Spec H`, the subgroup
-`B = Spec K` and the character `χ` of `B`, the comodule induced from `χ` is, by
-`TauCeti.Comodule.inducedGroupLikeHom`, the comodule of functions `F` on `G` with
-`F(b g) = χ(b) F(g)`, under right translation. Composing with inversion gives the functions
+commutative and flat, and let `χ` be a group-like element of `K`. When `K` is commutative too, `q`
+is a morphism of affine group schemes from `B = Spec K` to `G = Spec H`, through which `B` acts on
+`G` by translations, and `χ` is a character of `B`; when moreover `q` is surjective, `B` is a
+closed subgroup scheme of `G`. Writing `b g` and `g b` for the translates of `g` by the image of
+`b`, the comodule induced from `χ` is, by `TauCeti.Comodule.inducedGroupLikeHom`, the comodule of
+functions `F` on `G` with `F(b g) = χ(b) F(g)`, under right translation. Composing with inversion
+gives the functions
 
 ```text
 f(g b) = χ(b)⁻¹ f(g),        (a • f)(g) = f(a⁻¹ g),
@@ -33,7 +36,8 @@ with right translations, so they form a subcomodule `GroupLike.rightWeightSubcom
 regular comodule `TauCeti.Comodule.leftRegular`. The antipode exchanges it with
 `GroupLike.leftWeightSubcomodule` of the inverse character, and it is an isomorphism of comodules
 from the regular comodule to the left regular one because the antipode of a commutative Hopf
-algebra is an involution.
+algebra is an involution (`TauCeti.Comodule.Hom.antipodeToLeftRegular`,
+`TauCeti.Comodule.Hom.antipodeOfLeftRegular`).
 
 The underlying submodule is `GroupLike.weightSpace` for the restricted comodule; when `q` is the
 quotient by a Hopf ideal `I` it is `TauCeti.HopfIdeal.weightSpace I H χ`. No surjectivity of `q` is
@@ -121,23 +125,25 @@ theorem antipode_mem_leftWeightSubcomodule_iff {ψ : GroupLike R K} {q : H →�
   · rw [key₁, h]
     simp
 
-omit [Module.Flat R H] in
-/-- The left regular coaction maps the antipode image of a subcomodule of the regular comodule
-into its tensor product with the Hopf algebra. -/
-private theorem leftRegularCoact_antipode_mem_range (L : Subcomodule R H H) {c : H}
-    (hc : c ∈ L) :
-    leftRegularCoact R H (HopfAlgebra.antipode R c) ∈ LinearMap.range (TensorProduct.map
-      (L.toSubmodule.map (HopfAlgebra.antipode R)).subtype (LinearMap.id : H →ₗ[R] H)) := by
-  obtain ⟨x, hx⟩ : Coalgebra.comul c ∈ LinearMap.range (TensorProduct.map
-      L.toSubmodule.subtype (LinearMap.id : H →ₗ[R] H)) := L.coact_mem hc
-  -- The antipode restricts to a linear map from `L` onto its image.
-  let S' : L.toSubmodule →ₗ[R] L.toSubmodule.map (HopfAlgebra.antipode R) :=
-    (HopfAlgebra.antipode R).restrict fun _ h ↦ Submodule.mem_map_of_mem h
-  have hS' : (L.toSubmodule.map (HopfAlgebra.antipode R)).subtype ∘ₗ S' =
-      HopfAlgebra.antipode R ∘ₗ L.toSubmodule.subtype := rfl
-  refine ⟨S'.rTensor H x, ?_⟩
-  rw [leftRegularCoact_antipode, ← hx]
-  simp only [LinearMap.rTensor_def, TensorProduct.map_map, LinearMap.id_comp, hS']
+/-- The antipode on the functions of left weight `χ`, as a comodule morphism to the left regular
+comodule: the inclusion into the regular comodule followed by `Hom.antipodeToLeftRegular`. -/
+private noncomputable def leftWeightAntipode (χ : GroupLike R K) (q : H →ₐc[R] K) :
+    letI := leftRegular R H
+    Hom R H (χ.leftWeightSubcomodule q.toCoalgHom) H :=
+  (Subcomodule.subtype (χ.leftWeightSubcomodule q.toCoalgHom)).antipodeToLeftRegular
+
+private theorem leftWeightAntipode_apply (χ : GroupLike R K) (q : H →ₐc[R] K)
+    (c : χ.leftWeightSubcomodule q.toCoalgHom) :
+    leftWeightAntipode χ q c = HopfAlgebra.antipode R (c : H) := by
+  rw [leftWeightAntipode, Hom.antipodeToLeftRegular_apply, Subcomodule.subtype_apply]
+
+/-- The range of `leftWeightAntipode` is the antipode image of the functions of left weight
+`χ`. -/
+private theorem range_leftWeightAntipode_toLinearMap (χ : GroupLike R K) (q : H →ₐc[R] K) :
+    LinearMap.range (letI := leftRegular R H; (leftWeightAntipode χ q).toLinearMap) =
+      (χ.leftWeightSubcomodule q.toCoalgHom).toSubmodule.map (HopfAlgebra.antipode R) := by
+  rw [leftWeightAntipode, Hom.antipodeToLeftRegular_toLinearMap, LinearMap.range_comp,
+    Subcomodule.range_subtype_toLinearMap]
 
 /-- The weight space of `χ` for the restriction of the regular comodule along `q` is the antipode
 image of the functions of left weight `χ⁻¹`. -/
@@ -167,11 +173,14 @@ private theorem leftRegularCoact_mem_range_weightSpace (χ : GroupLike R K) (q :
     leftRegularCoact R H f ∈ LinearMap.range (TensorProduct.map
       (letI := Corestrict (M := H) q.toCoalgHom; χ.weightSpace (M := H)).subtype
       (LinearMap.id : H →ₗ[R] H)) := by
-  rw [weightSpace_corestrict_eq_map_antipode] at hf ⊢
-  obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hf
-  exact leftRegularCoact_antipode_mem_range _ hc
+  -- The weight space is the range of a morphism to the left regular comodule, hence stable.
+  rw [weightSpace_corestrict_eq_map_antipode, ← range_leftWeightAntipode_toLinearMap] at hf ⊢
+  let _ := leftRegular R H
+  rw [← Hom.range_toSubmodule, Subcomodule.toSubmodule_carrier] at hf ⊢
+  rw [← leftRegular_coact]
+  exact (Hom.range (leftWeightAntipode χ⁻¹ q)).coact_mem (Subcomodule.mem_carrier.mp hf)
 
-/-- The weight space of `χ` for right translation by the subgroup, as a subcomodule of the left
+/-- The weight space of `χ` for right translation through `q`, as a subcomodule of the left
 regular comodule. It consists of the `f` with `∑ f₁ ⊗ q f₂ = f ⊗ χ`
 (`GroupLike.mem_rightWeightSubcomodule`): the functions with `f(g b) = χ(b) f(g)`, under left
 translation `(a • f)(g) = f(a⁻¹ g)`. -/
@@ -195,14 +204,16 @@ theorem rightWeightSubcomodule_toSubmodule (χ : GroupLike R K) (q : H →ₐc[R
   (rfl)
 
 /-- A function `f` has right weight `χ` exactly when `∑ f₁ ⊗ q f₂ = f ⊗ χ`. -/
+@[simp]
 theorem mem_rightWeightSubcomodule {χ : GroupLike R K} {q : H →ₐc[R] K} {f : H} :
     f ∈ χ.rightWeightSubcomodule q ↔
       (q.toCoalgHom : H →ₗ[R] K).lTensor H (Coalgebra.comul f) = f ⊗ₜ[R] (χ : K) := by
   let _ := Corestrict (M := H) q.toCoalgHom
-  have h : f ∈ χ.rightWeightSubcomodule q ↔ f ∈ χ.weightSpace (M := H) := Iff.rfl
+  have h : f ∈ χ.rightWeightSubcomodule q ↔ f ∈ χ.weightSpace (M := H) := by
+    let _ := leftRegular R H
+    rw [← rightWeightSubcomodule_toSubmodule, Subcomodule.mem_toSubmodule]
   rw [h, GroupLike.mem_weightSpace, corestrict_coact_apply, ← LinearMap.lTensor_def,
-    instSelf_coact]
-  rfl
+    instSelf_coact, CoalgHom.toLinearMap_eq_ofClass]
 
 /-- The antipode of a function `c` has right weight `χ` exactly when `c` has left weight
 `χ⁻¹`. -/
@@ -227,7 +238,10 @@ theorem mul_mem_rightWeightSubcomodule {χ ψ : GroupLike R K} {q : H →ₐc[R]
   rw [mem_rightWeightSubcomodule] at ha hb ⊢
   -- `id ⊗ q` is multiplicative, and so is the comultiplication.
   have hmap (t : H ⊗[R] H) : (q.toCoalgHom : H →ₗ[R] K).lTensor H t =
-      Algebra.TensorProduct.map (AlgHom.id R H) (q : H →ₐ[R] K) t := rfl
+      Algebra.TensorProduct.map (AlgHom.id R H) (q : H →ₐ[R] K) t := by
+    induction t using TensorProduct.inductionOn with
+    | tmul a b => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
   rw [hmap] at ha hb ⊢
   rw [Bialgebra.comul_mul, map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, val_mul]
 
@@ -275,69 +289,51 @@ namespace TauCeti.Comodule
 
 variable (χ : GroupLike R K) (q : H →ₐc[R] K)
 
-/-- The antipode on a subcomodule of the regular comodule, as a comodule morphism to the left
-regular comodule. -/
-private noncomputable def antipodeToLeftRegular (L : Subcomodule R H H) :
-    letI := leftRegular R H
-    Hom R H L H :=
-  have hL (c : L) : (SMulMemClass.subtype L).rTensor H (coact (R := R) (C := H) c) =
-      Coalgebra.comul (c : H) := by
-    rw [L.subtype_rTensor_coact c, instSelf_coact]
-  letI := leftRegular R H
-  { toLinearMap := HopfAlgebra.antipode R ∘ₗ SMulMemClass.subtype L
-    map_coact := by
-      ext c
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, leftRegular_coact, LinearMap.comp_apply,
-        SMulMemClass.subtype_apply, leftRegularCoact_antipode, ← LinearMap.rTensor_def,
-        LinearMap.rTensor_comp_apply, hL] }
-
-/-- The antipode on a subcomodule of the left regular comodule, as a comodule morphism to the
-regular comodule. -/
-private noncomputable def antipodeOfLeftRegular
-    (N : letI := leftRegular R H; Subcomodule R H H) : Hom R H N H where
-  toLinearMap := HopfAlgebra.antipode R ∘ₗ SMulMemClass.subtype N
-  map_coact := by
-    ext n
-    have hN : (SMulMemClass.subtype N).rTensor H (coact (R := R) (C := H) n) =
-        leftRegularCoact R H (n : H) := by
-      let _ := leftRegular R H
-      rw [N.subtype_rTensor_coact n, leftRegular_coact]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, instSelf_coact, LinearMap.comp_apply,
-      SMulMemClass.subtype_apply, comul_antipode_eq_rTensor_leftRegularCoact,
-      ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hN]
-
 /-- **The antipode exchanges left and right weight functions.** The antipode is a comodule
 morphism from the functions with `F(b g) = χ(b) F(g)` under right translation to the functions
 with `f(g b) = χ(b)⁻¹ f(g)` under left translation. -/
 noncomputable def leftWeightAntipodeHom :
     Hom R H (χ.leftWeightSubcomodule q.toCoalgHom) (χ⁻¹.rightWeightSubcomodule q) :=
   letI := leftRegular R H
-  (antipodeToLeftRegular (χ.leftWeightSubcomodule q.toCoalgHom)).codRestrict
-    (χ⁻¹.rightWeightSubcomodule q) fun c ↦
-      GroupLike.antipode_mem_rightWeightSubcomodule_iff.mpr (by rw [inv_inv]; exact c.property)
+  (GroupLike.leftWeightAntipode χ q).codRestrict (χ⁻¹.rightWeightSubcomodule q) fun c ↦ by
+    rw [GroupLike.leftWeightAntipode_apply, GroupLike.antipode_mem_rightWeightSubcomodule_iff,
+      inv_inv]
+    exact c.property
 
 /-- The comparison `leftWeightAntipodeHom` is the antipode. -/
 @[simp]
 theorem coe_leftWeightAntipodeHom_apply (c : χ.leftWeightSubcomodule q.toCoalgHom) :
     (leftWeightAntipodeHom χ q c : H) = HopfAlgebra.antipode R (c : H) := by
   let _ := leftRegular R H
-  exact Hom.codRestrict_apply ..
+  rw [leftWeightAntipodeHom, Hom.codRestrict_apply, GroupLike.leftWeightAntipode_apply]
+
+/-- The antipode on the functions of right weight `χ`, as a comodule morphism to the regular
+comodule: the inclusion into the left regular comodule followed by
+`Hom.antipodeOfLeftRegular`. -/
+private noncomputable def rightWeightAntipode : Hom R H (χ.rightWeightSubcomodule q) H :=
+  Hom.antipodeOfLeftRegular
+    (letI := leftRegular R H; Subcomodule.subtype (χ.rightWeightSubcomodule q))
+
+private theorem rightWeightAntipode_apply (f : χ.rightWeightSubcomodule q) :
+    rightWeightAntipode χ q f = HopfAlgebra.antipode R (f : H) := by
+  rw [rightWeightAntipode, Hom.antipodeOfLeftRegular_apply]
+  let _ := leftRegular R H
+  rw [Subcomodule.subtype_apply]
 
 /-- The antipode, as a comodule morphism from the functions with `f(g b) = χ(b)⁻¹ f(g)` under
 left translation to the functions with `F(b g) = χ(b) F(g)` under right translation. It is
 inverse to `leftWeightAntipodeHom`. -/
 noncomputable def leftWeightAntipodeInv :
     Hom R H (χ⁻¹.rightWeightSubcomodule q) (χ.leftWeightSubcomodule q.toCoalgHom) :=
-  (antipodeOfLeftRegular (χ⁻¹.rightWeightSubcomodule q)).codRestrict
-    (χ.leftWeightSubcomodule q.toCoalgHom) fun f ↦
-      GroupLike.antipode_mem_leftWeightSubcomodule_iff.mpr
-        (GroupLike.mem_rightWeightSubcomodule.mp f.property)
+  (rightWeightAntipode χ⁻¹ q).codRestrict (χ.leftWeightSubcomodule q.toCoalgHom) fun f ↦ by
+    rw [rightWeightAntipode_apply, GroupLike.antipode_mem_leftWeightSubcomodule_iff]
+    exact GroupLike.mem_rightWeightSubcomodule.mp f.property
 
 /-- The comparison `leftWeightAntipodeInv` is the antipode. -/
 @[simp]
 theorem coe_leftWeightAntipodeInv_apply (f : χ⁻¹.rightWeightSubcomodule q) :
-    (leftWeightAntipodeInv χ q f : H) = HopfAlgebra.antipode R (f : H) :=
-  Hom.codRestrict_apply ..
+    (leftWeightAntipodeInv χ q f : H) = HopfAlgebra.antipode R (f : H) := by
+  rw [leftWeightAntipodeInv, Hom.codRestrict_apply, rightWeightAntipode_apply]
 
 /-- The antipode comparisons are inverse to each other on the left weight functions. -/
 @[simp]
