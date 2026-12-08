@@ -61,21 +61,14 @@ theorem isAbsolutelyIrreducible_of_mem_span_of_finrank_range_eq_one [FiniteDimen
   refine ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ
     fun f ↦ ?_⟩
   -- `f` commutes with every operator in the span of the image, in particular with `T`.
-  have hcomm : ∀ S ∈ Submodule.span k (Set.range ρ), f.toLinearMap * S = S * f.toLinearMap := by
-    intro S hS
-    induction hS using Submodule.span_induction with
-    | mem S hS =>
-      obtain ⟨g, rfl⟩ := hS
-      exact f.isIntertwining' g
-    | zero => simp
-    | add S S' _ _ hS hS' => rw [mul_add, add_mul, hS, hS']
-    | smul a S _ hS => rw [mul_smul_comm, smul_mul_assoc, hS]
+  have hcomm := Commute.span_right (R := k) (x := f.toLinearMap) (s := Set.range ρ)
+    (by rintro _ ⟨g, rfl⟩; exact f.isIntertwining' g)
   -- `f` preserves the line `range T`, so it acts on a nonzero vector `u` of it by a scalar `a`.
   obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (Submodule.one_le_finrank_iff.mp hT1.ge)
   have hfu : f u ∈ LinearMap.range T := by
     obtain ⟨x, rfl⟩ := hu
-    exact ⟨f x, (LinearMap.congr_fun (hcomm T hT) x).symm⟩
+    exact ⟨f x, (LinearMap.congr_fun (hcomm T hT).eq x).symm⟩
   obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨u, hu⟩ : LinearMap.range T)
     (by simpa using hu0)).mp hT1 ⟨f u, hfu⟩
   refine ⟨a, ?_⟩
