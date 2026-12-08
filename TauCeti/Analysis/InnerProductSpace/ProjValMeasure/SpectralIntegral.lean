@@ -572,7 +572,6 @@ theorem spectralIntegral_apply_of_ae_eq_boundedBorelFunction (P : ProjValMeasure
   simp
 
 /-- Every original vector belongs to the maximal domain of a bounded Borel symbol. -/
-@[simp]
 theorem mem_spectralIntegral_domain_coe_boundedBorelFunction (P : ProjValMeasure X H)
     (g : BoundedBorelFunction X) (x : H) :
     x ∈ (P.spectralIntegral g g.measurable).domain := by
