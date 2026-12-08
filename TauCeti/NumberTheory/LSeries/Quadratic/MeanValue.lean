@@ -14,6 +14,7 @@ import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Nat.Interval
 import TauCeti.Data.Nat.Periodic.Card
+import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
 import TauCeti.NumberTheory.LSeries.Totient
 
 /-!
@@ -93,6 +94,7 @@ private theorem two_mul_sum_filter_mod_four_eq_one (T n : ℕ) :
   rw [sum_filter, mul_sum, ← sum_add_distrib]
   exact sum_congr rfl fun D _ ↦ two_mul_ite_kroneckerSym_eq D n
 
+open Multiquadratic in
 /-- The discriminants `D ≡ 0 (mod 4)`: for odd `n`, `(4 E / n) = (n* / E)` with
 `n* = (-1) ^ ((n - 1) / 2) n`. -/
 private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) (T : ℕ) :
@@ -105,10 +107,15 @@ private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) 
     positivity
   rw [sum_congr rfl fun E _ ↦ by
     rw [kroneckerSym_four_mul_left_of_odd _ (by exact_mod_cast ho),
-      kroneckerSym_natCast_right_of_odd ho]]
-  have h := abs_sum_Icc_kroneckerSym_le (.inr (neg_one_pow_div_two_mul_modEq_one ho))
-    (not_isSquare_neg_one_pow_div_two_mul hn) (T / 4)
-  simpa [Int.natAbs_mul] using h
+      kroneckerSym_natCast_right_of_odd ho,
+      ← oddPrimeDiscriminant_eq_neg_one_pow_div_two_mul ho]]
+  have hsq : ¬IsSquare (oddPrimeDiscriminant n) := by
+    rcases oddPrimeDiscriminant_eq_or_eq_neg (p := n) with h | h <;> rw [h]
+    · exact Int.isSquare_natCast_iff.not.mpr hn
+    · exact not_isSquare_of_neg (by have := ho.pos; omega)
+  have h := abs_sum_Icc_kroneckerSym_le
+    (.inr (oddPrimeDiscriminant_mod_four_eq_one_iff.mpr ho)) hsq (T / 4)
+  simpa using h
 
 /-- The discriminants `D ≡ 1 (mod 4)`, through
 `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)`. -/
