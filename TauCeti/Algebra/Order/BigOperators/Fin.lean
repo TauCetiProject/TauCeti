@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
+public import Mathlib.Algebra.Order.ZeroLEOne
+import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -27,7 +29,8 @@ of its terms, the `j`-th of which is taken no later than position `D * j`. This 
 for vectors selected from an ordered family, such as a family of successive minima, into a bound
 by the product of the whole family. In the same way, a monotone sequence of terms at least `1`
 bounds the `(n - i)`-th power of its `i`-th term, the length of the tail it starts, by the product
-of the whole sequence.
+of the whole sequence. So if that product is at most `B ^ k`, every term starting a tail of at
+least `k` terms is at most `B`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ of the whole sequence.
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
 * `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
   `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
+* `Fin.le_of_prod_le_pow_of_monotone`: if moreover `∏ⱼ cⱼ ≤ B ^ k` with `0 ≤ B` and `k ≠ 0`, then
+  `cᵢ ≤ B` whenever `i + k ≤ n`.
 -/
 
 public section
@@ -153,6 +158,19 @@ theorem pow_sub_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorder
     _ ≤ ∏ j, c j :=
         Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _) (fun j _ ↦ hc0 j)
           fun j _ _ ↦ hc1 j
+
+/-- **Ordered-product root bound.** In a monotone sequence `c : Fin n → R` of terms at least `1`
+whose product is at most `B ^ k`, with `0 ≤ B` and `k ≠ 0`, every term `c i` with `i + k ≤ n` is at
+most `B`: its tail has at least `k` terms, each at least `c i`. For the sequence `(1, 2, 4, 8)`,
+with product `64 = 8 ^ 2`, this bounds the first three terms by `8`; the bound `B` itself need not
+be attained. -/
+theorem le_of_prod_le_pow_of_monotone {R : Type*} [CommMonoidWithZero R] [LinearOrder R]
+    [ZeroLEOneClass R] [PosMulStrictMono R] [MulPosMono R] {n k : ℕ} {c : Fin n → R} {B : R}
+    (hc1 : ∀ i, 1 ≤ c i) (hc : Monotone c) (hB : 0 ≤ B) (hk : k ≠ 0) (hprod : ∏ j, c j ≤ B ^ k)
+    {i : Fin n} (hi : (i : ℕ) + k ≤ n) : c i ≤ B :=
+  (pow_le_pow_iff_left₀ (zero_le_one.trans (hc1 i)) hB hk).1 <|
+    (pow_le_pow_right₀ (hc1 i) (by omega)).trans
+      ((pow_sub_le_prod_of_monotone hc1 hc i).trans hprod)
 
 open Finset in
 /-- **Doubling bound for partial sums.** If `r n ≤ δₙᵢ + ∑_{k < n} r k` for every `n`, then
