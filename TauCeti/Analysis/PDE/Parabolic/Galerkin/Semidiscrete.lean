@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
 
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -29,7 +31,18 @@ into an affine ODE in trial coordinates. Uniqueness uses
 For a normed trial space the problem is linear in the pair of forcing and solution:
 `TauCeti.PDE.IsSemidiscreteSolution.add`, `neg`, `sub` and `const_smul`.
 
-See Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, (1.21).
+`TauCeti.PDE.IsStrongSolution` is the exact problem on a time set, tested against every vector;
+on nonnegative time it is the semidiscrete problem with the whole space as trial space
+(`TauCeti.PDE.isSemidiscreteSolution_top_iff`).
+
+If `λ ‖ι χ‖² ≤ A χ χ` on the trial space, a semidiscrete solution is stable in the pivot norm:
+`‖ι (u t)‖ ≤ e^{-λt} ‖ι (u 0)‖ + ∫₀ᵗ e^{-λ(t - s)} ‖f s‖`
+(`TauCeti.PDE.IsSemidiscreteSolution.enorm_le_exp_mul_add_lintegral`). The proof tests the
+equation with `u t` and applies `TauCeti.enorm_le_enorm_add_lintegral_of_inner_deriv_right_le` to
+`e^{λt} ι (u t)`. The bound is in `ℝ≥0∞`, so `f` need be neither measurable nor integrable.
+
+See Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, (1.21), and the proof of
+Theorem 1.2, pp. 8–10, for the stability argument.
 -/
 
 public section
@@ -57,10 +70,28 @@ structure IsSemidiscreteSolution (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDua
   equation : ∀ t ∈ Ici (0 : ℝ), ∀ v ∈ S,
     ⟪ι (derivWithin u (Ici 0) t), ι v⟫_ℝ + A (u t) v = ⟪f t, ι v⟫_ℝ
 
+variable [SeminormedAddCommGroup H] [InnerProductSpace ℝ H] in
+/-- A strong solution of the evolution equation on the time set `I`: it is differentiable within
+`I` and satisfies the equation tested against every vector of `V`. This is the exact solution
+that a semidiscrete solution approximates. -/
+structure IsStrongSolution (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDual ℝ V) (f : ℝ → H)
+    (I : Set ℝ) (u : ℝ → V) : Prop where
+  /-- The solution is differentiable within the time set. -/
+  differentiableOn : DifferentiableOn ℝ u I
+  /-- The evolution equation is tested against every vector. -/
+  equation : ∀ t ∈ I, ∀ v, ⟪ι (derivWithin u I t), ι v⟫_ℝ + A (u t) v = ⟪f t, ι v⟫_ℝ
+
 section
 variable [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
   {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V}
   {f g : ℝ → H} {u w : ℝ → V}
+
+/-- A semidiscrete solution for the whole space as trial space is a strong solution on
+nonnegative time, and conversely. -/
+theorem isSemidiscreteSolution_top_iff :
+    IsSemidiscreteSolution ι A ⊤ f u ↔ IsStrongSolution ι A f (Ici 0) u :=
+  ⟨fun h ↦ ⟨h.differentiableOn, fun t ht v ↦ h.equation t ht v trivial⟩,
+    fun h ↦ ⟨fun _ _ ↦ trivial, h.differentiableOn, fun t ht v _ ↦ h.equation t ht v⟩⟩
 
 -- Not `@[simp]`: keep the solution predicate bundled rather than expanding the quantified equation.
 /-- The semidiscrete solution condition is equivalent to membership, differentiability,
@@ -283,5 +314,73 @@ theorem const_smul (hu : IsSemidiscreteSolution ι A S f u) (c : ℝ) :
     simp only [Pi.smul_apply, map_smul, smul_apply, inner_smul_left,
       ← hu.equation t ht v hv, smul_eq_mul, RCLike.conj_to_real]
     ring
+
+end TauCeti.PDE.IsSemidiscreteSolution
+
+/-! ### Stability
+
+Testing the equation with the solution itself gives the energy bound in the pivot norm. -/
+
+namespace TauCeti.PDE.IsSemidiscreteSolution
+
+open MeasureTheory
+open scoped ENNReal
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {f : ℝ → H}
+
+/-- **Stability of the semidiscrete problem.** If `λ ‖ι χ‖² ≤ a(χ, χ)` on the trial space, a
+semidiscrete solution satisfies `‖ι (uh t)‖ ≤ e^{-λt} ‖ι (uh 0)‖ + ∫₀ᵗ e^{-λ(t - s)} ‖f s‖`. -/
+theorem enorm_le_exp_mul_add_lintegral {u : ℝ → V} {lam t : ℝ}
+    (hu : IsSemidiscreteSolution ι A S f u) (hlam : ∀ χ ∈ S, lam * ‖ι χ‖ ^ 2 ≤ A χ χ)
+    (ht : 0 ≤ t) :
+    ‖ι (u t)‖ₑ ≤ ENNReal.ofReal (Real.exp (-lam * t)) * ‖ι (u 0)‖ₑ +
+      ∫⁻ s in Icc 0 t, ENNReal.ofReal (Real.exp (-lam * (t - s))) * ‖f s‖ₑ := by
+  -- The weighted curve `φ s = e^{λs} ι (u s)` and its derivative.
+  set φ : ℝ → H := fun s ↦ Real.exp (lam * s) • ι (u s)
+  set φ' : ℝ → H := fun s ↦ Real.exp (lam * s) • ι (derivWithin u (Ici 0) s) +
+    (Real.exp (lam * s) * lam) • ι (u s)
+  have hd (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt φ (φ' s) (Ici 0) s := by
+    have he : HasDerivAt (fun s ↦ Real.exp (lam * s)) (Real.exp (lam * s) * lam) s := by
+      simpa using ((hasDerivAt_id s).const_mul lam).exp
+    exact he.hasDerivWithinAt.smul
+      (ι.hasFDerivAt.comp_hasDerivWithinAt s (hu.differentiableOn s hs).hasDerivWithinAt)
+  -- Testing the equation with `u s` bounds the radial part of `φ'`.
+  have hinner (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) :
+      ⟪φ' s, φ s⟫_ℝ ≤ Real.exp (lam * s) * ‖f s‖ * ‖φ s‖ := by
+    have heq := hu.equation s hs (u s) (hu.mem_trial s hs)
+    have hkey : ⟪ι (derivWithin u (Ici 0) s), ι (u s)⟫_ℝ + lam * ‖ι (u s)‖ ^ 2 ≤
+        ‖f s‖ * ‖ι (u s)‖ := by
+      linarith [hlam (u s) (hu.mem_trial s hs), real_inner_le_norm (f s) (ι (u s))]
+    have hexp := Real.exp_pos (lam * s)
+    simp only [φ, φ', inner_add_left, real_inner_smul_left, real_inner_smul_right,
+      real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs, abs_of_pos hexp]
+    nlinarith [mul_pos hexp hexp]
+  have hbound := enorm_le_enorm_add_lintegral_of_inner_deriv_right_le
+    (g := fun s ↦ ENNReal.ofReal (Real.exp (lam * s)) * ‖f s‖ₑ) ht
+    (fun s hs ↦ (hd s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun s hs ↦ (hd s hs.1.le).mono fun _ hy ↦ hs.1.le.trans hy.le)
+    (fun s hs ↦ by
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+        ← ENNReal.ofReal_mul (by positivity)]
+      exact ENNReal.ofReal_le_ofReal (hinner s hs.1.le))
+  have hφt : ‖φ t‖ₑ = ENNReal.ofReal (Real.exp (lam * t)) * ‖ι (u t)‖ₑ := by
+    simp only [φ, eNorm_smul, Real.eNorm_eq_ofReal (Real.exp_pos _).le]
+  have hφ0 : φ 0 = ι (u 0) := by simp [φ]
+  calc ‖ι (u t)‖ₑ = ENNReal.ofReal (Real.exp (-lam * t)) * ‖φ t‖ₑ := by
+        rw [hφt, ← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+        simp
+    _ ≤ ENNReal.ofReal (Real.exp (-lam * t)) * (‖ι (u 0)‖ₑ +
+          ∫⁻ s in Icc 0 t, ENNReal.ofReal (Real.exp (lam * s)) * ‖f s‖ₑ) := by
+        rw [← hφ0]
+        gcongr
+    _ = ENNReal.ofReal (Real.exp (-lam * t)) * ‖ι (u 0)‖ₑ +
+          ∫⁻ s in Icc 0 t, ENNReal.ofReal (Real.exp (-lam * (t - s))) * ‖f s‖ₑ := by
+        rw [mul_add, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        congr 1
+        refine lintegral_congr fun s ↦ ?_
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+        ring_nf
 
 end TauCeti.PDE.IsSemidiscreteSolution

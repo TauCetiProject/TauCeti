@@ -34,6 +34,8 @@ the sources, both projections are predicates rather than chosen maps.
   `χ ∈ S` forces `r = 0` for `r ∈ S`), every `w` has a unique Ritz projection;
   `TauCeti.existsUnique_isRitzProjection_of_pos` for a form positive on `S \ {0}`. Symmetry of `a`
   is not needed.
+* `TauCeti.exists_continuousLinearMap_isRitzProjection`: for a normed `V`, the Ritz projection is
+  then a continuous linear map, so it preserves continuity and differentiability in time.
 * `TauCeti.IsPivotProjection ι S g p`: `p` is a pivot projection of `g` onto `S`.
 * `TauCeti.isPivotProjection_iff_mem_and_starProjection_eq`: `p` is a pivot projection of `g`
   iff `p ∈ S` and `ι p` is the orthogonal projection of `g` onto `ι(S)`.
@@ -215,5 +217,39 @@ theorem existsUnique_isPivotProjection [FiniteDimensional ℝ S]
   exact ⟨p, h, fun p' h' => h'.unique hι h⟩
 
 end Pivot
+
+/-! ### The Ritz projection as a continuous linear map -/
+
+section RitzMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {a : V →L[ℝ] V →L[ℝ] ℝ}
+  {S : Submodule ℝ V}
+
+variable (a S) in
+/-- If `a` is nondegenerate on the finite-dimensional trial space `S`, the Ritz projection onto
+`S` is a continuous linear map `R : V →L[ℝ] V`. So a curve `w` that is continuous or
+differentiable in time has Ritz projections `R ∘ w` that are continuous or differentiable too. -/
+theorem exists_continuousLinearMap_isRitzProjection [FiniteDimensional ℝ S]
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) :
+    ∃ R : V →L[ℝ] V, ∀ w, IsRitzProjection a S w (R w) := by
+  -- `a` restricted to `S × S` is an injective, hence bijective, map `S → S →L[ℝ] ℝ`.
+  let B : S →L[ℝ] S →L[ℝ] ℝ := a.bilinearComp S.subtypeL S.subtypeL
+  have hB : Function.Injective B := by
+    refine (injective_iff_map_eq_zero B).2 fun r hr =>
+      Subtype.ext <| hnd r r.property fun χ hχ => ?_
+    simpa [B] using congr($hr ⟨χ, hχ⟩)
+  have hdim : Module.finrank ℝ S = Module.finrank ℝ (S →L[ℝ] ℝ) := by
+    rw [← (LinearMap.toContinuousLinearMap : (S →ₗ[ℝ] ℝ) ≃ₗ[ℝ] S →L[ℝ] ℝ).finrank_eq,
+      Subspace.dual_finrank_eq]
+  let e : S ≃L[ℝ] S →L[ℝ] ℝ :=
+    ((B : S →ₗ[ℝ] S →L[ℝ] ℝ).linearEquivOfInjective hB hdim).toContinuousLinearEquiv
+  refine ⟨S.subtypeL ∘L (e.symm : (S →L[ℝ] ℝ) →L[ℝ] S) ∘L
+    a.bilinearComp (ContinuousLinearMap.id ℝ V) S.subtypeL, fun w => ⟨by simp, fun χ hχ => ?_⟩⟩
+  have h : B (e.symm (a.bilinearComp (ContinuousLinearMap.id ℝ V) S.subtypeL w)) =
+      a.bilinearComp (ContinuousLinearMap.id ℝ V) S.subtypeL w :=
+    e.apply_symm_apply _
+  simpa [B] using congr($h ⟨χ, hχ⟩)
+
+end RitzMap
 
 end TauCeti
