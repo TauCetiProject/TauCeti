@@ -76,6 +76,34 @@ theorem dickson_one_eval_add {x y a : R} (h : x * y = a) (n : ℕ) :
     simp only [dickson_add_two, eval_sub, eval_mul, eval_X, eval_C, ih₀, ih₁]
     ring
 
+/-- **The Dickson polynomial `dickson k a n` has degree at most `n`**, for every kind `k` and
+parameter `a`. -/
+theorem natDegree_dickson_le (k : ℕ) (a : R) : ∀ n : ℕ, (dickson k a n).natDegree ≤ n
+  | 0 => by
+    rw [dickson_zero]
+    exact (natDegree_sub_le _ _).trans (by simp)
+  | 1 => by simpa using natDegree_X_le
+  | n + 2 => by
+    rw [dickson_add_two]
+    have h₁ := natDegree_dickson_le k a (n + 1)
+    have h₀ := natDegree_dickson_le k a n
+    have hX : (X : R[X]).natDegree ≤ 1 := natDegree_X_le
+    refine (natDegree_sub_le_of_le natDegree_mul_le (natDegree_C_mul_le _ _)).trans ?_
+    omega
+
+/-- **The coefficient of `X ^ n` in `dickson k a n` is `1`** for `n ≠ 0`, for every kind `k` and
+parameter `a`: together with `natDegree_dickson_le`, the Dickson polynomials of positive index
+are monic of degree `n` over a nontrivial ring. -/
+theorem coeff_dickson_self (k : ℕ) (a : R) {n : ℕ} (hn : n ≠ 0) : (dickson k a n).coeff n = 1 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  clear hn
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [dickson_add_two, coeff_sub, coeff_X_mul, ih, coeff_C_mul,
+      coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le k a n).trans_lt (by omega)), mul_zero,
+      sub_zero]
+
 /-- **The Dickson polynomial of the second kind at `x + y` is the complete homogeneous symmetric
 polynomial in `x` and `y`**, when its parameter is `x * y`.
 
