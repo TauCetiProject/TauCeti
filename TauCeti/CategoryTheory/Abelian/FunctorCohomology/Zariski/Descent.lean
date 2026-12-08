@@ -74,9 +74,14 @@ lemma Subfunctor.isZariskiLocallyTop_iff {Y : C ⥤ Type w} (U : Subfunctor Y) :
 
 /-- A coefficient functor `F` has *Zariski descent* for the rings `ι A` if every subfunctor that is
 Zariski-locally everything is dense for `F`. -/
-@[expose]
 def HasZariskiDescent [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] (F : C ⥤ AddCommGrpCat.{w}) : Prop :=
   ∀ ⦃Y : C ⥤ Type w⦄ (U : Subfunctor Y), U.IsZariskiLocallyTop ι → U.IsDenseFor.{t} F
+
+/-- Unfolding characterization of `HasZariskiDescent`. -/
+lemma hasZariskiDescent_iff [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] (F : C ⥤ AddCommGrpCat.{w}) :
+    HasZariskiDescent.{t} ι F ↔
+      ∀ ⦃Y : C ⥤ Type w⦄ (U : Subfunctor Y), U.IsZariskiLocallyTop ι → U.IsDenseFor.{t} F :=
+  Iff.rfl
 
 /-- A coefficient functor `F` has *partitions* for the rings `ι A` if
 (i) every idempotent `e ≠ 1` of `ι A` is killed by a map `π : A ⟶ B` through which every map

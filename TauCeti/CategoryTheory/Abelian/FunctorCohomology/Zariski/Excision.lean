@@ -276,7 +276,7 @@ theorem subsingleton_ext_of_isZariskiLocallyZero
         (Functor.corepresentableByUliftFunctorEquiv.symm
           (Functor.CorepresentableBy.coyoneda (Opposite.op (c j)))).isCorepresentable
       exact (Subfunctor.isDenseFor_iff_forall_subsingleton_ext (U j)).mp
-        (hF (U j) (hU j)) (𝟙 _) n
+        ((hasZariskiDescent_iff ι F).mp hF (U j) (hU j)) (𝟙 _) n
     have : Subsingleton (Ext.{t} (ShortComplex.kernelSequence π).X₂ F n) :=
       (Ext.coproductAddEquiv (colimit.isColimit (Discrete.functor Q)) F n).injective.subsingleton
     have hS := TauCeti.kernelSequence_shortExact π
