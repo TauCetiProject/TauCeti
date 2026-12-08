@@ -69,35 +69,40 @@ coefficients placed at `1` (along `singleOneRingHom`), times the constant `m`. -
 theorem toPowerSeries_single (m : M) (φ : PowerSeries A) :
     toPowerSeries R A M (single m φ) =
       PowerSeries.map (singleOneRingHom : A →+* MonoidAlgebra A M) φ *
-        PowerSeries.C (single m (1 : A)) :=
-  toMvPowerSeries_single R A M Unit m φ
+        PowerSeries.C (single m (1 : A)) := by
+  -- `PowerSeries.map f` is by definition `MvPowerSeries.map f`; Mathlib has no lemma stating it.
+  rw [toPowerSeries, PowerSeries.C_apply]
+  exact toMvPowerSeries_single R A M Unit m φ
 
 /-- The characteristic property of `toPowerSeries`: the coefficient at `m` of the coefficient of
 `Xⁿ` of the image is the coefficient of `Xⁿ` of the coefficient at `m`. -/
 @[simp]
 theorem coeff_coeff_toPowerSeries (x : MonoidAlgebra (PowerSeries A) M) (n : ℕ) (m : M) :
-    (PowerSeries.coeff n (toPowerSeries R A M x)).coeff m = PowerSeries.coeff n (x.coeff m) :=
-  coeff_coeff_toMvPowerSeries R A M Unit x (Finsupp.single () n) m
+    (PowerSeries.coeff n (toPowerSeries R A M x)).coeff m = PowerSeries.coeff n (x.coeff m) := by
+  simpa only [PowerSeries.coeff_coeToMvPowerSeries, toPowerSeries] using
+    coeff_coeff_toMvPowerSeries R A M Unit x (Finsupp.single () n) m
 
 /-- The map to power series over `A[M]` sends the constant monomial `a · m` to the constant power
 series `a · m`. -/
 @[simp]
 theorem toPowerSeries_single_C (m : M) (a : A) :
-    toPowerSeries R A M (single m (PowerSeries.C a)) = PowerSeries.C (single m a) :=
-  toMvPowerSeries_single_C R A M Unit m a
+    toPowerSeries R A M (single m (PowerSeries.C a)) = PowerSeries.C (single m a) := by
+  rw [toPowerSeries, PowerSeries.C_apply, PowerSeries.C_apply]
+  exact toMvPowerSeries_single_C R A M Unit m a
 
 /-- The map to power series over `A[M]` sends `X`, placed at `1 ∈ M`, to `X`. -/
 @[simp]
 theorem toPowerSeries_single_one_X :
-    toPowerSeries R A M (single 1 PowerSeries.X) = PowerSeries.X :=
-  toMvPowerSeries_single_one_X R A M Unit ()
+    toPowerSeries R A M (single 1 PowerSeries.X) = PowerSeries.X := by
+  rw [toPowerSeries, PowerSeries.X_apply, PowerSeries.X_apply]
+  exact toMvPowerSeries_single_one_X R A M Unit ()
 
 /-- The map to power series over `A[M]` sends the power series `φ`, placed at `1 ∈ M`, to `φ` with
 its coefficients read in `A[M]` along `singleOneRingHom`. -/
 theorem toPowerSeries_single_one (φ : PowerSeries A) :
     toPowerSeries R A M (single 1 φ) =
-      PowerSeries.map (singleOneRingHom : A →+* MonoidAlgebra A M) φ :=
-  toMvPowerSeries_single_one R A M Unit φ
+      PowerSeries.map (singleOneRingHom : A →+* MonoidAlgebra A M) φ := by
+  rw [toPowerSeries_single, ← one_def, map_one, mul_one]
 
 /-- The map `A⟦X⟧[M] → A[M]⟦X⟧` is injective, for every monoid `M`: it determines all the
 coefficients of its argument (`coeff_coeff_toPowerSeries`). -/
@@ -158,21 +163,22 @@ the coefficient at `m` of the inverse image of `ψ` is the coefficient at `m` of
 theorem coeff_coeff_powerSeriesAlgEquiv_symm (ψ : PowerSeries (MonoidAlgebra A M)) (m : M)
     (n : ℕ) :
     PowerSeries.coeff n (((powerSeriesAlgEquiv R A M).symm ψ).coeff m) =
-      (PowerSeries.coeff n ψ).coeff m :=
-  coeff_coeff_mvPowerSeriesAlgEquiv_symm R A M Unit ψ m (Finsupp.single () n)
+      (PowerSeries.coeff n ψ).coeff m := by
+  simpa only [PowerSeries.coeff_coeToMvPowerSeries, powerSeriesAlgEquiv_def] using
+    coeff_coeff_mvPowerSeriesAlgEquiv_symm R A M Unit ψ m (Finsupp.single () n)
 
 /-- The inverse of `powerSeriesAlgEquiv` sends the constant power series `a · m` to the constant
 monomial `a · m`. -/
 @[simp]
 theorem powerSeriesAlgEquiv_symm_C_single (m : M) (a : A) :
-    (powerSeriesAlgEquiv R A M).symm (PowerSeries.C (single m a)) = single m (PowerSeries.C a) :=
-  mvPowerSeriesAlgEquiv_symm_C_single R A M Unit m a
+    (powerSeriesAlgEquiv R A M).symm (PowerSeries.C (single m a)) = single m (PowerSeries.C a) := by
+  rw [AlgEquiv.symm_apply_eq, coe_powerSeriesAlgEquiv, toPowerSeries_single_C]
 
 /-- The inverse of `powerSeriesAlgEquiv` sends `X` to `X`, placed at `1 ∈ M`. -/
 @[simp]
 theorem powerSeriesAlgEquiv_symm_X :
-    (powerSeriesAlgEquiv R A M).symm PowerSeries.X = single 1 PowerSeries.X :=
-  mvPowerSeriesAlgEquiv_symm_X R A M Unit ()
+    (powerSeriesAlgEquiv R A M).symm PowerSeries.X = single 1 PowerSeries.X := by
+  rw [AlgEquiv.symm_apply_eq, coe_powerSeriesAlgEquiv, toPowerSeries_single_one_X]
 
 /-- For `φ ∈ A⟦X⟧` and `ψ ∈ A[M]⟦X⟧`, with `M` finite, `φ` read in `A[M]⟦X⟧` divides `ψ` exactly
 when it divides, in `A⟦X⟧`, the coefficient at every `m ∈ M` of the element of `A⟦X⟧[M]`
