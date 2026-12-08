@@ -44,6 +44,7 @@ consecutive arrows among `f`, `g` and `h`. This extends Mathlib's description of
 We also record basic functoriality and identifications of nerves: `TauCeti.nerveMap_injective` shows
 that `nerveMap` is injective on functors (in arbitrary object and morphism universes),
 `TauCeti.nerveMap_const` identifies the nerve map of a constant functor with `SSet.const`,
+`TauCeti.nerveMap_id` and `TauCeti.nerveMap_comp` record that `nerveMap` is functorial,
 and `CategoryTheory.nerve.isDiscreteIso` identifies the nerve of a discrete category with a constant
 simplicial set.
 
@@ -69,6 +70,7 @@ simplicial set.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
+* `TauCeti.nerveMap_id`, `TauCeti.nerveMap_comp`: `nerveMap` preserves identities and composites.
 * `CategoryTheory.nerveMap_app_nerveEquiv_symm`: the map of nerves induced by a functor sends the
   vertex of an object to the vertex of its image.
 * `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
@@ -456,6 +458,15 @@ instance : nerveFunctor.{v, u}.Faithful where
     nerve.objEquiv.injective <| ComposableArrows.ext_of_totalArrow fun _ _ _ ↦ by
       simp [SSet.const_app, nerveEquiv_symm_eq_mk₀, ComposableArrows.totalArrow_def,
         ComposableArrows.mk₀, ComposableArrows.whiskerLeft]
+
+/-- The nerve map of the identity functor is the identity map. -/
+@[simp] theorem nerveMap_id (C : Type u) [Category.{v} C] : nerveMap (𝟭 C) = 𝟙 (nerve C) :=
+  rfl
+
+/-- The nerve map of a composite functor is the composite of the nerve maps. -/
+@[simp] theorem nerveMap_comp {C D E : Type u} [Category.{v} C] [Category.{v} D]
+    [Category.{v} E] (F : C ⥤ D) (G : D ⥤ E) : nerveMap (F ⋙ G) = nerveMap F ≫ nerveMap G :=
+  rfl
 
 end TauCeti
 

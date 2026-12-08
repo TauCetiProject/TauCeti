@@ -75,9 +75,7 @@ theorem isWeaklyContractible_nerve_of_zigzag {c : C}
   refine fun Z _ ↦ ⟨fun g ↦ ⟨const (g.app _ x), ?_⟩, fun f f' ⟨H⟩ ↦ ?_⟩
   · -- The zigzag gives a homotopy from `g` to the constant map at the image of `x`.
     obtain ⟨H⟩ := Functor.nonempty_homotopy_nerveMap_comp_of_zigzag h g
-    -- The nerve of the identity functor is the identity map, by definition.
-    have h₁ : nerveMap (𝟭 C) ≫ g = g := Category.id_comp g
-    rw [h₁, TauCeti.nerveMap_const, const_comp] at H
+    rw [TauCeti.nerveMap_id, Category.id_comp, TauCeti.nerveMap_const, const_comp] at H
     obtain ⟨H⟩ := H.nonempty_symm
     rw [comp_const]
     exact ⟨H⟩

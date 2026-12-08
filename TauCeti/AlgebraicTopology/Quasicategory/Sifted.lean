@@ -237,52 +237,41 @@ namespace SSet
 
 open SimplexCategory TauCeti.CategoryTheory
 
-/-- The inclusions `m ⟶ m ⋆ ⦋0⦌`, as a natural transformation of endofunctors of
-`SimplexCategoryᵒᵖ` from the join with a final vertex to the identity functor. -/
-private def joinVertexInlOp : joinVertex.op ⟶ 𝟭 SimplexCategoryᵒᵖ where
-  app Y := (joinVertexInl Y.unop).op
-  naturality _ _ f := Quiver.Hom.unop_inj (joinVertexInl_comp_joinVertex_map f.unop)
-
-/-- The final vertices `⦋0⦌ ⟶ m ⋆ ⦋0⦌`, as a natural transformation of endofunctors of
-`SimplexCategoryᵒᵖ` from the join with a final vertex to the constant functor at `⦋0⦌`. -/
-private def joinVertexInrOp : joinVertex.op ⟶ (Functor.const SimplexCategoryᵒᵖ).obj (op ⦋0⦌) where
-  app Y := (joinVertexInr Y.unop).op
-  naturality _ _ f := Quiver.Hom.unop_inj (by simp)
-
-/-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is split by the codegeneracy collapsing the final vertex. -/
-private instance (Y : SimplexCategoryᵒᵖ) : IsSplitEpi (joinVertexInlOp.app Y) :=
-  ⟨⟨{ section_ := (σ (Fin.last Y.unop.len)).op
-      id := Quiver.Hom.unop_inj <| by
-        dsimp [joinVertexInlOp]
-        -- `Y.unop` is `⦋Y.unop.len⦌` by definition, the form in which the inclusion is `δ`.
-        rw [show joinVertexInl Y.unop = δ (Fin.last (Y.unop.len + 1)) from
-          joinVertexInl_mk Y.unop.len]
-        exact δ_comp_σ_succ' (Fin.succ_last _).symm }⟩⟩
-
 /-- **HTT Lemma 5.5.8.4**, in the form of a final diagonal: the nerve of the diagonal functor of
 `SimplexCategoryᵒᵖ` is final. -/
 theorem isFinal_nerveMap_diag_simplexCategory_op :
-    IsFinal (nerveMap (Functor.diag SimplexCategoryᵒᵖ)) :=
-  isFinal_nerveMap_diag_of_natTrans _ joinVertexInlOp joinVertexInrOp
+    IsFinal (nerveMap (Functor.diag SimplexCategoryᵒᵖ)) := by
+  -- The components are, by definition, the opposites of the split monomorphisms `joinVertexInl`.
+  have (Y : SimplexCategoryᵒᵖ) : IsSplitEpi ((NatTrans.op joinVertexInlNatTrans).app Y) :=
+    inferInstanceAs (IsSplitEpi (joinVertexInl Y.unop).op)
+  exact isFinal_nerveMap_diag_of_natTrans _ (NatTrans.op joinVertexInlNatTrans) (d := op ⦋0⦌)
+    (NatTrans.op joinVertexInrNatTrans)
 
 /-- **HTT Lemma 5.5.8.4**: the nerve of `SimplexCategoryᵒᵖ` is sifted. -/
-instance isSifted_nerve_simplexCategory_op : IsSifted (nerve SimplexCategoryᵒᵖ) :=
-  isSifted_nerve_of_natTrans _ joinVertexInlOp joinVertexInrOp
+instance isSifted_nerve_simplexCategory_op : IsSifted (nerve SimplexCategoryᵒᵖ) := by
+  -- The components are, by definition, the opposites of the split monomorphisms `joinVertexInl`.
+  have (Y : SimplexCategoryᵒᵖ) : IsSplitEpi ((NatTrans.op joinVertexInlNatTrans).app Y) :=
+    inferInstanceAs (IsSplitEpi (joinVertexInl Y.unop).op)
+  exact isSifted_nerve_of_natTrans _ (NatTrans.op joinVertexInlNatTrans) (d := op ⦋0⦌)
+    (NatTrans.op joinVertexInrNatTrans)
 
 /-- **HTT Lemma 5.5.8.4**, in any universe: the nerve of `SimplexCategoryᵒᵖ`, lifted to the
 universe `u`, is sifted. -/
 instance isSifted_uliftFunctor_nerve_simplexCategory_op :
     IsSifted (uliftFunctor.{u}.obj (nerve SimplexCategoryᵒᵖ)) := by
   let e := AsSmall.equiv.{0, 0, u} (C := SimplexCategoryᵒᵖ)
-  let ι := Functor.whiskerLeft e.inverse (Functor.whiskerRight joinVertexInlOp e.functor) ≫
-    e.counitIso.hom
+  let ι := Functor.whiskerLeft e.inverse
+    (Functor.whiskerRight (NatTrans.op joinVertexInlNatTrans) e.functor) ≫ e.counitIso.hom
   have (Y : AsSmall.{u} SimplexCategoryᵒᵖ) : IsSplitEpi (ι.app Y) := by
     dsimp only [ι, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+    -- The component of the opposite transformation is the opposite of `joinVertexInl`.
+    change IsSplitEpi (e.functor.map (joinVertexInl _).op ≫ _)
     infer_instance
   have : IsSifted (nerve (AsSmall.{u} SimplexCategoryᵒᵖ)) :=
     isSifted_nerve_of_natTrans (e.inverse ⋙ joinVertex.op ⋙ e.functor) ι
       (d := e.functor.obj (op ⦋0⦌))
-      (Functor.whiskerLeft e.inverse (Functor.whiskerRight joinVertexInrOp e.functor))
+      (Functor.whiskerLeft e.inverse
+        (Functor.whiskerRight (NatTrans.op joinVertexInrNatTrans) e.functor))
   exact IsSifted.of_iso (nerve.asSmallIso.{u} SimplexCategoryᵒᵖ)
 
 end SSet

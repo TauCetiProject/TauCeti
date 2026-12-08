@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
-public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 
 /-!
 # Nerves of product categories
@@ -62,8 +62,11 @@ nerves, is the diagonal of the nerve of `C`. -/
 lemma nerveMap_diag_comp_prodComparison :
     nerveMap (Functor.diag C) ≫ prodComparison C C = lift (𝟙 (nerve C)) (𝟙 (nerve C)) := by
   -- The composites of the diagonal functor with the two projections are the identity functor,
-  -- by definition, and so are their actions on strings of arrows.
-  ext : 1 <;> simp only [Category.assoc, prodComparison_fst, prodComparison_snd, lift_fst,
-    lift_snd] <;> rfl
+  -- by definition.
+  ext : 1
+  · rw [Category.assoc, prodComparison_fst, lift_fst, ← TauCeti.nerveMap_comp,
+      show Functor.diag C ⋙ Prod.fst C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
+  · rw [Category.assoc, prodComparison_snd, lift_snd, ← TauCeti.nerveMap_comp,
+      show Functor.diag C ⋙ Prod.snd C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
 
 end CategoryTheory.nerve

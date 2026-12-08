@@ -17,9 +17,12 @@ This file defines the endofunctor `SimplexCategory.joinVertex : ⦋n⦌ ↦ ⦋n
 extends a monotone map by sending the final vertex to the final vertex, so it sends the coface
 and codegeneracy maps `δ i` and `σ i` to `δ i.castSucc` and `σ i.castSucc`. The inclusion
 `joinVertexInl m : m ⟶ m ⋆ ⦋0⦌` and the final vertex `joinVertexInr m : ⦋0⦌ ⟶ m ⋆ ⦋0⦌` are
-natural in `m`. Its conjugate `SimplexCategory.vertexJoin : ⦋n⦌ ↦ ⦋0⦌ ⋆ ⦋n⦌ = ⦋n + 1⦌` by the
-reversal `SimplexCategory.rev` joins an initial vertex instead, sending `δ i` and `σ i` to
-`δ i.succ` and `σ i.succ`; the faces and degeneracies of `vertexJoin.op ⋙ X` are computed by
+natural in `m` (`SimplexCategory.joinVertexInlNatTrans`,
+`SimplexCategory.joinVertexInrNatTrans`), and the inclusion is split by the codegeneracy
+collapsing the final vertex (`SimplexCategory.joinVertexInl_comp_σ_last`). Its conjugate
+`SimplexCategory.vertexJoin : ⦋n⦌ ↦ ⦋0⦌ ⋆ ⦋n⦌ = ⦋n + 1⦌` by the reversal `SimplexCategory.rev`
+joins an initial vertex instead, sending `δ i` and `σ i` to `δ i.succ` and `σ i.succ`; the faces
+and degeneracies of `vertexJoin.op ⋙ X` are computed by
 `SimplicialObject.vertexJoin_op_comp_δ` and `SimplicialObject.vertexJoin_op_comp_σ`.
 
 For a simplicial object `X`, the simplicial object `joinVertex.op ⋙ X` has as `n`-simplices the
@@ -33,6 +36,8 @@ simplicial object containing right mapping spaces and slices of simplicial sets.
 * `SimplexCategory.joinVertex`: the endofunctor `⦋n⦌ ↦ ⦋n⦌ ⋆ ⦋0⦌ = ⦋n + 1⦌` of `SimplexCategory`.
 * `SimplexCategory.joinVertexInl`, `SimplexCategory.joinVertexInr`: the inclusion of `m` and of
   the final vertex into `m ⋆ ⦋0⦌`.
+* `SimplexCategory.joinVertexInlNatTrans`, `SimplexCategory.joinVertexInrNatTrans`: these
+  inclusions as natural transformations into `joinVertex`.
 * `SimplexCategory.vertexJoin`: the endofunctor `⦋n⦌ ↦ ⦋0⦌ ⋆ ⦋n⦌ = ⦋n + 1⦌` of `SimplexCategory`.
 
 ## References
@@ -147,6 +152,32 @@ theorem joinVertexInl_comp_joinVertex_map {m n : SimplexCategory} (f : m ⟶ n) 
 theorem joinVertexInr_comp_joinVertex_map {m n : SimplexCategory} (f : m ⟶ n) :
     joinVertexInr m ≫ joinVertex.map f = joinVertexInr n :=
   Hom.ext_zero_left _ _ (joinVertex_map_last f)
+
+/-- The inclusions `m ⟶ m ⋆ ⦋0⦌`, as a natural transformation from the identity functor to the
+join with a final vertex. -/
+@[expose, simps]
+def joinVertexInlNatTrans : 𝟭 SimplexCategory ⟶ joinVertex where
+  app := joinVertexInl
+  naturality _ _ f := (joinVertexInl_comp_joinVertex_map f).symm
+
+/-- The final vertices `⦋0⦌ ⟶ m ⋆ ⦋0⦌`, as a natural transformation from the constant functor at
+`⦋0⦌` to the join with a final vertex. -/
+@[expose, simps]
+def joinVertexInrNatTrans : (Functor.const SimplexCategory).obj ⦋0⦌ ⟶ joinVertex where
+  app := joinVertexInr
+  naturality _ _ f := by simp
+
+/-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is split by the codegeneracy collapsing the final vertex. -/
+@[simp, reassoc]
+theorem joinVertexInl_comp_σ_last (m : SimplexCategory) :
+    joinVertexInl m ≫ σ (Fin.last m.len) = 𝟙 m := by
+  -- `m` is `⦋m.len⦌` by definition, the form in which the inclusion is `δ`.
+  rw [show joinVertexInl m = δ (Fin.last (m.len + 1)) from joinVertexInl_mk m.len]
+  exact δ_comp_σ_succ' (Fin.succ_last _).symm
+
+/-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is a split monomorphism. -/
+instance (m : SimplexCategory) : IsSplitMono (joinVertexInl m) :=
+  .mk' ⟨σ (Fin.last m.len), joinVertexInl_comp_σ_last m⟩
 
 /-- A coface map avoiding the last vertex preserves the final vertex of the join. -/
 theorem joinVertexInr_comp_δ_castSucc {n : ℕ} (i : Fin (n + 2)) :
