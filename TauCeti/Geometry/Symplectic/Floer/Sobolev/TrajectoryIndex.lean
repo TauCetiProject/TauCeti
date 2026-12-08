@@ -412,14 +412,10 @@ theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub (ω : Symplect
   have hxmc : Continuous xm := continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt
   have hxpc : Continuous xp := continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt
   -- The linearized vector fields `S±_t = dX_{H±_t}(x±(t))` along the orbits, as loops.
-  have hpm := ω.periodic_fderiv_hamiltonianVectorField_comp hHmper hxmper
-  have hpp := ω.periodic_fderiv_hamiltonianVectorField_comp hHpper hxpper
-  let Sm : C(AddCircle (1 : ℝ), F →L[ℝ] F) := ⟨hpm.lift, continuous_coinduced_dom.2
-    (ω.continuous_fderiv_hamiltonianVectorField_comp (hHm.of_le (by norm_num)) hxmc)⟩
-  let Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F) := ⟨hpp.lift, continuous_coinduced_dom.2
-    (ω.continuous_fderiv_hamiltonianVectorField_comp (hHp.of_le (by norm_num)) hxpc)⟩
-  have hSm (t : ℝ) : Sm t = fderiv ℝ (ω.hamiltonianVectorField (Hm t)) (xm t) := hpm.lift_coe t
-  have hSp (t : ℝ) : Sp t = fderiv ℝ (ω.hamiltonianVectorField (Hp t)) (xp t) := hpp.lift_coe t
+  obtain ⟨Sm, hSm, -⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField hHm hHmper
+    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm.of_le (by norm_num)) hxm) hxmper
+  obtain ⟨Sp, hSp, -⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField hHp hHpper
+    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num)) hxp) hxpper
   -- The propagators of the loops are the linearized flows along the orbits.
   obtain rfl : ω = imInnerSymplecticForm F := SymplecticForm.toBilinForm_injective <|
     LinearMap.ext₂ fun v w ↦ (hω v w).trans (imInnerSymplecticForm_apply v w).symm
