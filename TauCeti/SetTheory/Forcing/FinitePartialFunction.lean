@@ -162,12 +162,13 @@ theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
   exact Finmap.lookup_isSome.symm
 
 /-- A condition leaves a coordinate undecided exactly when the coordinate is not in its domain. -/
+@[grind =]
 theorem lookup_eq_none_iff : p.lookup i = none ↔ i ∉ p.keys := by
   rw [mem_keys]
   cases p.lookup i <;> simp
 
 /-- The empty condition decides no coordinate. -/
-@[simp]
+@[simp, grind =]
 theorem lookup_empty : (∅ : FinitePartialFunction β).lookup i = none := by
   rw [lookup, toFinmap_empty]
   exact Finmap.lookup_empty i
@@ -197,19 +198,19 @@ theorem toFinmap_insert : (p.insert i b).toFinmap = p.toFinmap.insert i b :=
   (rfl)
 
 /-- Insertion assigns the given value to the coordinate. -/
-@[simp]
+@[simp, grind =]
 theorem lookup_insert_self : (p.insert i b).lookup i = some b := by
   rw [lookup, toFinmap_insert]
   exact Finmap.lookup_insert _
 
 /-- Insertion leaves the other coordinates unchanged. -/
-@[simp]
+@[simp, grind =]
 theorem lookup_insert_of_ne (h : j ≠ i) : (p.insert i b).lookup j = p.lookup j := by
   rw [lookup, toFinmap_insert]
   exact Finmap.lookup_insert_of_ne _ h
 
 /-- Insertion adds the coordinate to the domain. -/
-@[simp]
+@[simp, grind =]
 theorem keys_insert : (p.insert i b).keys = Insert.insert i p.keys := by
   ext j
   simp only [keys, toFinmap_insert, Finmap.mem_keys, Finmap.mem_insert, Finset.mem_insert]
@@ -293,7 +294,7 @@ theorem toFinmap_union : (p.union q).toFinmap = p.toFinmap ∪ q.toFinmap :=
   (rfl)
 
 /-- The domain of the union is the union of the domains. -/
-@[simp]
+@[simp, grind =]
 theorem keys_union : (p.union q).keys = p.keys ∪ q.keys := by
   rw [keys, toFinmap_union, Finmap.keys_union, ← keys, ← keys]
 
@@ -305,14 +306,14 @@ theorem lookup_union_eq_some_iff :
   exact Finmap.mem_lookup_union
 
 /-- At a coordinate the left condition decides, the union takes its value. -/
-@[simp]
+@[simp, grind =]
 theorem lookup_union_of_mem (h : i ∈ p.keys) : (p.union q).lookup i = p.lookup i := by
   rw [keys, Finmap.mem_keys] at h
   rw [lookup, toFinmap_union]
   exact Finmap.lookup_union_left h
 
 /-- At a coordinate the left condition leaves undecided, the union takes the right value. -/
-@[simp]
+@[simp, grind =]
 theorem lookup_union_of_notMem (h : i ∉ p.keys) : (p.union q).lookup i = q.lookup i := by
   rw [keys, Finmap.mem_keys] at h
   rw [lookup, toFinmap_union]
