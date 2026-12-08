@@ -222,10 +222,8 @@ noncomputable def invariantsCompactInductionEquiv (hKo : IsOpen (K : Set G))
   map_smul' r f := DFinsupp.ext fun q ↦ by simp
   invFun w :=
     let f := (σ.invariantsCoindEquiv K hc).symm w
-    have hw (q) : f.val.val (c q) = w q := by
-      rw [← σ.coe_invariantsCoindEquiv_apply hc, LinearEquiv.apply_symm_apply]
     have hfin : {q | f.val.val (c q) ≠ 0}.Finite :=
-      w.finite_support.subset fun q hq h0 ↦ hq (by simp [hw, h0])
+      w.finite_support.subset fun q hq h0 ↦ hq (by simp [f, h0])
     ⟨⟨f.val, mem_compactInduction_iff.2 ⟨invariants_le_toSubmodule_smoothVectors hKo f.property,
       σ.isCompact_coindSupport_of_finite hKc hc f.property hfin⟩⟩,
       Subrepresentation.mem_invariants_toRepresentation_comp_iff.2 f.property⟩

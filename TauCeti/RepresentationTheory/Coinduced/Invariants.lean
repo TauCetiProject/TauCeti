@@ -55,7 +55,8 @@ This is what identifies the compactly supported ones when `G` is a topological g
   coinduced function is fixed by `H ∩ x K x⁻¹`.
 * `Representation.coe_invariantsCoindEquiv_apply`, `Representation.invariantsCoindEquiv_symm_apply`:
   the isomorphism is evaluation at the representatives, and its inverse sends a family `w` to the
-  function `h * c q * k ↦ σ h (w q)`.
+  function `h * c q * k ↦ σ h (w q)`; in particular its value at `c q` is `w q`
+  (`Representation.invariantsCoindEquiv_symm_apply_rep`).
 * `Representation.coindSupport_eq_biUnion`: the support modulo `H` of a `K`-invariant coinduced
   function is the union of the `K`-orbits of `(c q)⁻¹ H` over the `q` with `f (c q) ≠ 0`.
 
@@ -183,6 +184,14 @@ theorem invariantsCoindEquiv_symm_apply (hc : ∀ q, DoubleCoset.mk H K (c q) = 
     ((σ.invariantsCoindEquiv K hc).symm w).val.val g = σ h (w q) :=
   σ.invariantsCoindExtend_apply hc w g hg
 
+/-- The inverse of `invariantsCoindEquiv` takes the value `w q` at the representative `c q`. -/
+@[simp]
+theorem invariantsCoindEquiv_symm_apply_rep (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
+    (w : ∀ q, invariants (σ.comp ((mackeySubgroup (c q) K H).subgroupOf H).subtype))
+    (q : DoubleCoset.Quotient (H : Set G) K) :
+    ((σ.invariantsCoindEquiv K hc).symm w).val.val (c q) = w q :=
+  (σ.invariantsCoindEquiv_symm_apply hc w (h := 1) (q := q) (by simp)).trans (by simp)
+
 variable (K) in
 /-- **Invariants of coinduction when `G = H K`.** If `H * K` is all of `G`, so that every element
 of `G` is a product `h * k` with `h ∈ H` and `k ∈ K`, evaluation at `1` identifies the
@@ -207,16 +216,22 @@ theorem coe_invariantsCoindEquivOfMulEqUniv_apply (hHK : (H : Set G) * (K : Set 
     LinearEquiv.piUnique_apply, Equiv.toFun_as_coe, Equiv.piUnique_apply,
     coe_invariantsCoindEquiv_apply]
 
+/-- The inverse of `invariantsCoindEquivOfMulEqUniv` takes the value `w` at `1`. -/
+@[simp]
+theorem invariantsCoindEquivOfMulEqUniv_symm_apply_one
+    (hHK : (H : Set G) * (K : Set G) = Set.univ)
+    (w : invariants (σ.comp (K.subgroupOf H).subtype)) :
+    ((σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w).val.val 1 = w := by
+  rw [← σ.coe_invariantsCoindEquivOfMulEqUniv_apply hHK, LinearEquiv.apply_symm_apply]
+
 /-- The inverse of `invariantsCoindEquivOfMulEqUniv` sends a vector `w` fixed by `H ∩ K` to the
 function with value `σ h w` at `h * k`. -/
 theorem invariantsCoindEquivOfMulEqUniv_symm_apply_mul
     (hHK : (H : Set G) * (K : Set G) = Set.univ) (w : invariants (σ.comp (K.subgroupOf H).subtype))
     (h : H) {k : G} (hk : k ∈ K) :
     ((σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w).val.val (h * k) = σ h w := by
-  set f := (σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w
-  have h1 : f.val.val 1 = w := by
-    rw [← σ.coe_invariantsCoindEquivOfMulEqUniv_apply hHK f, LinearEquiv.apply_symm_apply]
-  simpa [h1] using σ.coindV_val_mul_mul_of_mem_invariants f.property h 1 hk
+  simpa using σ.coindV_val_mul_mul_of_mem_invariants
+    ((σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w).property h 1 hk
 
 /-! ### Support modulo `H` -/
 
