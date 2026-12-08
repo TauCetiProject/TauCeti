@@ -54,6 +54,33 @@ instance : FaithfulSMul R (TotalQuotient R) :=
 instance [Subsingleton (AddUnits R)] : Subsingleton (AddUnits (TotalQuotient R)) :=
   IsLocalization.subsingleton_addUnits (regulars R) _
 
+variable {S : Type*} [Semifield S]
+
+private theorem isUnit_apply_of_reflectsZero (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0)
+    (s : regulars R) : IsUnit (f s) :=
+  haveI := f.domain_nontrivial
+  isUnit_iff_ne_zero.mpr fun h ↦ (mem_regulars.mp s.property).ne_zero (hf _ h)
+
+/-- A zero-reflecting semiring homomorphism to a semifield extends to the total quotient. -/
+def liftToSemifield (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0) : TotalQuotient R →+* S :=
+  IsLocalization.lift (isUnit_apply_of_reflectsZero f hf)
+
+@[simp]
+theorem liftToSemifield_algebraMap (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0) (a : R) :
+    liftToSemifield f hf (algebraMap R (TotalQuotient R) a) = f a :=
+  IsLocalization.lift_eq _ a
+
+/-- The lift of an injective homomorphism to a semifield is injective. -/
+theorem liftToSemifield_injective (f : R →+* S) (hf : Function.Injective f) :
+    Function.Injective (liftToSemifield f (fun _ ↦ (map_eq_zero_iff f hf).mp)) :=
+  IsLocalization.lift_injective_of_injective _ hf
+
+/-- The lift sends a fraction to the quotient of the images of its numerator and denominator. -/
+theorem liftToSemifield_mk' (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0) (a : R) (s : regulars R) :
+    liftToSemifield f hf (IsLocalization.mk' (TotalQuotient R) a s) = f a / f s := by
+  rw [liftToSemifield, IsLocalization.lift_mk'_spec, mul_comm, div_mul_cancel₀]
+  exact (isUnit_apply_of_reflectsZero f hf s).ne_zero
+
 /-- The total quotient of a semiring domain satisfies `IsField`: every nonzero element has a
 multiplicative inverse, so it carries a semifield structure (a field only when `R` is a ring). -/
 theorem isField [IsDomain R] : IsField (TotalQuotient R) where

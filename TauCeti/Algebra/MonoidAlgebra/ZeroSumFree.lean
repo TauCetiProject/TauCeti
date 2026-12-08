@@ -41,8 +41,8 @@ namespace MonoidAlgebra
 /-- Evaluation of a monoid algebra at right non-zero-divisors in a zero-sum-free semiring
 reflects zero when the coefficient map reflects zero. -/
 theorem lift_eq_zero_iff {R A M : Type*} [CommSemiring R] [Semiring A] [Monoid M]
-    [Algebra R A] [Subsingleton (AddUnits A)] (f : M →* A) (hf : ∀ m, f m ∈ nonZeroDivisorsRight A)
-    (hR : ∀ r, algebraMap R A r = 0 → r = 0) (p : MonoidAlgebra R M) :
+    [Algebra R A] [Subsingleton (AddUnits A)] (p : MonoidAlgebra R M) (f : M →* A)
+    (hf : ∀ m, f m ∈ nonZeroDivisorsRight A) (hR : ∀ r, algebraMap R A r = 0 → r = 0) :
     lift R A M f p = 0 ↔ p = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   rw [lift_apply', Finsupp.sum, Finset.sum_eq_zero_iff] at h

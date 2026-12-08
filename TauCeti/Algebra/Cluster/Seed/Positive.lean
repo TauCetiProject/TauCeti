@@ -34,36 +34,6 @@ noncomputable section
 
 namespace TauCeti.Seed
 
-open scoped BigOperators
-
-section Totality
-
-variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I] [DecidableEq I]
-  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-  [Semifield D] [Subsingleton (AddUnits D)] [Algebra R D]
-
-/-- Every exchange element in a zero-sum-free semifield is a unit. This also covers zero
-columns, because the constant coefficient gives a nonzero summand. -/
-theorem isUnit_exchangeElement_of_subsingleton_addUnits (s : Seed c row u D) (k : K) :
-    IsUnit (s.exchangeElement k) := by
-  rw [isUnit_iff_ne_zero, exchangeElement_def]
-  intro h
-  have hzero := (Finset.sum_eq_zero_iff.mp h) 0 (Finset.mem_range.mpr (Nat.zero_lt_succ _))
-  have hu := (s.state.polynomial k).isUnit_coeff_zero.map
-    ((algebraMap R D).toMonoidHom.comp c.toScalar.toMonoidHom)
-  exact (hu.mul (s.chart.monomial (s.state.exchangeExponent k 0)).isUnit).ne_zero <| by
-    simpa [Algebra.smul_def] using hzero
-
-/-- Each direction admits a unique mutation in a zero-sum-free ambient semifield. The target
-again has the same ambient semifield, so this applies at every subsequent step. -/
-theorem existsUnique_isMutation_of_subsingleton_addUnits [DecidableEq K]
-    (s : Seed c row u D) (k : K) : ∃! t, s.IsMutation k t :=
-  s.existsUnique_isMutation k (s.isUnit_exchangeElement_of_subsingleton_addUnits k)
-
-end Totality
-
-section Initial
-
 variable {P I K : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
 
 /-- The initial positive seed with the given normalized data, zero form and
@@ -94,18 +64,16 @@ theorem positive_form : (positive d hd).form = 0 :=
   (rfl)
 
 /-- The normalized monomials in the initial positive seed are its formal Laurent monomials. -/
-theorem positive_val_monomial (a : I →₀ ℤ) :
+theorem val_positive_chart_monomial (a : I →₀ ℤ) :
     ((positive d hd).chart.monomial a : PosZero P I) =
       PosZero.laurentChart (AddMonoidAlgebra.single a 1) :=
   BasedChart.val_untwistedEquiv_symm_monomial _ _ _
 
 /-- The initial coordinate units are the variables of the positive rational-function semifield. -/
 @[simp]
-theorem positive_monomial_single (i : I) :
+theorem positive_chart_monomial_single (i : I) :
     (positive d hd).chart.monomial (Finsupp.single i 1) = PosZero.X i := by
   apply Units.ext
-  rw [positive_val_monomial, ← LaurentRing.X_def, PosZero.laurentChart_X]
-
-end Initial
+  rw [val_positive_chart_monomial, ← LaurentRing.X_def, PosZero.laurentChart_X]
 
 end TauCeti.Seed
