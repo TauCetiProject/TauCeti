@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 
+import TauCeti.Data.Fin.Basic
+
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Order.SuccPred.Fin
 import Mathlib.Tactic.FinCases
@@ -168,6 +170,38 @@ private theorem lt_of_birthDeathGenerator_pos {i j : Fin (N + 1)} (hij : i ≠ j
     exact Or.inr ⟨h₂, h⟩
   · simp [birthDeathGenerator_apply, hij, h₁, h₂] at h
 
+/-- If a birth–death generator leads from a state at most `n` to a state above `n`, the birth
+rate of `n` is positive: a birth from `n` is the only way upwards across the cut between `n` and
+`n + 1`. -/
+private theorem birthRate_pos_of_leadsTo {n : ℕ} {i j : Fin (N + 1)}
+    (h : (birthDeathGenerator N b d).LeadsTo i j) (hi : (i : ℕ) ≤ n) (hj : n < j) :
+    0 < b n := by
+  by_contra hbn
+  refine absurd (h.mem_of_mem (s := {a : Fin (N + 1) | (a : ℕ) ≤ n})
+    (fun a ha c hac hpos ↦ ?_) hi) (by simpa using hj)
+  simp only [Set.mem_ofPred_eq] at ha ⊢
+  rcases lt_of_birthDeathGenerator_pos hac hpos with ⟨h₁, h₂⟩ | ⟨h₁, -⟩
+  · rcases ha.lt_or_eq with ha | ha
+    · omega
+    · exact absurd (ha ▸ h₂) hbn
+  · omega
+
+/-- If a birth–death generator leads from a state at least `n` to a state below `n`, the death
+rate of `n` is positive: a death from `n` is the only way downwards across the cut between `n - 1`
+and `n`. -/
+private theorem deathRate_pos_of_leadsTo {n : ℕ} {i j : Fin (N + 1)}
+    (h : (birthDeathGenerator N b d).LeadsTo i j) (hi : n ≤ (i : ℕ)) (hj : (j : ℕ) < n) :
+    0 < d n := by
+  by_contra hdn
+  refine absurd (h.mem_of_mem (s := {a : Fin (N + 1) | n ≤ (a : ℕ)})
+    (fun a ha c hac hpos ↦ ?_) hi) (by simpa using hj)
+  simp only [Set.mem_ofPred_eq] at ha ⊢
+  rcases lt_of_birthDeathGenerator_pos hac hpos with ⟨h₁, -⟩ | ⟨h₁, h₂⟩
+  · omega
+  · rcases ha.lt_or_eq with ha | ha
+    · omega
+    · exact absurd (ha ▸ h₂) hdn
+
 /-- A birth–death generator is an irreducible generator exactly when the rates it reads are
 positive: a positive birth rate is the only way across the cut between `n` and `n + 1` upwards,
 and a positive death rate the only way downwards. -/
@@ -176,26 +210,9 @@ theorem isIrreducibleGenerator_birthDeathGenerator_iff :
       (∀ n < N, 0 < b n) ∧ ∀ n, 1 ≤ n → n ≤ N → 0 < d n := by
   rw [isIrreducibleGenerator_iff]
   refine ⟨fun h ↦ ⟨fun n hn ↦ ?_, fun n hn₁ hn₂ ↦ ?_⟩, fun ⟨hb, hd⟩ i j ↦ ?_⟩
-  · by_contra hbn
-    have := (h ⟨n, by omega⟩ ⟨n + 1, by omega⟩).mem_of_mem (s := {a : Fin (N + 1) | (a : ℕ) ≤ n})
-      (fun a ha c hac hpos ↦ ?_) (by simp)
-    · exact absurd this (by simp)
-    · simp only [Set.mem_ofPred_eq] at ha ⊢
-      rcases lt_of_birthDeathGenerator_pos hac hpos with ⟨h₁, h₂⟩ | ⟨h₁, -⟩
-      · rcases ha.lt_or_eq with ha | ha
-        · omega
-        · exact absurd (ha ▸ h₂) hbn
-      · omega
-  · by_contra hdn
-    have := (h ⟨n, by omega⟩ ⟨n - 1, by omega⟩).mem_of_mem (s := {a : Fin (N + 1) | n ≤ (a : ℕ)})
-      (fun a ha c hac hpos ↦ ?_) (by simp)
-    · exact absurd this (by simp; omega)
-    · simp only [Set.mem_ofPred_eq] at ha ⊢
-      rcases lt_of_birthDeathGenerator_pos hac hpos with ⟨h₁, -⟩ | ⟨h₁, h₂⟩
-      · omega
-      · rcases ha.lt_or_eq with ha | ha
-        · omega
-        · exact absurd (ha ▸ h₂) hdn
+  · exact birthRate_pos_of_leadsTo (h ⟨n, by omega⟩ ⟨n + 1, by omega⟩) le_rfl n.lt_add_one
+  · exact deathRate_pos_of_leadsTo (h ⟨n, by omega⟩ ⟨n - 1, by omega⟩) le_rfl
+      (show n - 1 < n by omega)
   · refine leadsTo_iff.mpr (reflTransGen_of_succ _ (fun a ha ↦ ?_) fun a ha ↦ ?_)
     · obtain ⟨k, rfl⟩ := Fin.eq_castSucc_of_ne_last (ha.2.trans_le (Fin.le_last j)).ne
       rw [Fin.orderSucc_castSucc]
@@ -210,37 +227,15 @@ section AddCommGroup
 
 variable [AddCommGroup R] {b d : ℕ → R}
 
-/-- Summing a family over the states `j` with `(j : ℕ) = m` picks out the state `m`, if any. -/
-private theorem sum_ite_val_eq {M : Type*} [AddCommMonoid M] (m : ℕ) (f : Fin (N + 1) → M) :
-    ∑ j : Fin (N + 1), (if (j : ℕ) = m then f j else 0) =
-      if h : m < N + 1 then f ⟨m, h⟩ else 0 := by
-  split_ifs with h
-  · rw [Fintype.sum_eq_single ⟨m, h⟩ fun j hj ↦ ite_eq_right_iff.mpr fun hjm ↦
-      absurd (Fin.ext hjm) hj]
-    simp
-  · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hjm ↦ absurd (hjm ▸ j.isLt) h
-
-/-- Summing a family over the states `i` with `m = (i : ℕ) + 1` picks out the state `m - 1`, if
-`0 < m`. -/
-private theorem sum_ite_eq_val_add_one {M : Type*} [AddCommMonoid M] (m : ℕ)
-    (f : Fin (N + 1) → M) :
-    ∑ i : Fin (N + 1), (if m = (i : ℕ) + 1 then f i else 0) =
-      if h : 0 < m ∧ m ≤ N + 1 then f ⟨m - 1, by omega⟩ else 0 := by
-  rcases m with _ | m
-  · simp
-  · simp only [add_left_inj, eq_comm (a := m), sum_ite_val_eq, Nat.add_one_sub_one]
-    by_cases h : m < N + 1
-    · simp [h, show m + 1 ≤ N + 1 by omega]
-    · simp [h, show ¬ m + 1 ≤ N + 1 by omega]
-
 /-- The rows of a birth–death generator sum to zero, whatever the rates. -/
 theorem sum_birthDeathGenerator_apply (i : Fin (N + 1)) :
     ∑ j, birthDeathGenerator N b d i j = 0 := by
   simp only [birthDeathGenerator_apply, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    sum_ite_val_eq, sum_ite_eq_val_add_one, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    sum_ite_val_eq, sum_ite_val_add _ _ 1, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   have hi := i.isLt
   by_cases h₁ : (i : ℕ) < N <;> by_cases h₂ : 0 < (i : ℕ) <;>
-    simp [h₁, h₂, show (i : ℕ) + 1 < N + 1 ↔ (i : ℕ) < N by omega, hi.le]
+    simp [h₁, h₂, show (i : ℕ) + 1 < N + 1 ↔ (i : ℕ) < N by omega,
+      show 1 ≤ (i : ℕ) ↔ 0 < (i : ℕ) by omega, hi.le]
 
 /-- A birth–death generator is a Q-matrix exactly when the rates it reads are nonnegative. -/
 theorem isQMatrix_birthDeathGenerator_iff [Preorder R] :
@@ -288,15 +283,16 @@ upwards. -/
 private theorem vecMul_birthDeathGenerator_apply (π : Fin (N + 1) → R) (j : Fin (N + 1)) :
     (π ᵥ* birthDeathGenerator N b d) j = edgeFlux b d π j - edgeFlux b d π (j + 1) := by
   simp only [vecMul, dotProduct, birthDeathGenerator_apply, mul_sub, mul_add, mul_ite, mul_zero,
-    Finset.sum_sub_distrib, Finset.sum_add_distrib, sum_ite_val_eq, sum_ite_eq_val_add_one,
+    Finset.sum_sub_distrib, Finset.sum_add_distrib, sum_ite_val_eq, sum_ite_val_add _ _ 1,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, edgeFlux]
-  have hj := j.isLt
-  by_cases h₁ : (j : ℕ) < N <;> by_cases h₂ : 0 < (j : ℕ) <;>
-    simp only [h₁, h₂, hj.le, show (j : ℕ) + 1 < N + 1 ↔ (j : ℕ) < N by omega,
-      show (j : ℕ) + 1 ≤ N ↔ (j : ℕ) < N by omega, show (j : ℕ) ≤ N by omega, ↓reduceDIte,
-      ↓reduceIte, Fin.eta, lt_add_iff_pos_left, Order.lt_add_one_iff, zero_le, and_self, and_true,
-      and_false, add_zero, zero_add, sub_zero, sub_self, zero_sub, neg_sub, add_tsub_cancel_right]
-  noncomm_ring
+  have hN : (j : ℕ) ≤ N := Nat.lt_succ_iff.mp j.isLt
+  have hb : (j : ℕ) + 1 ≤ N ↔ (j : ℕ) < N := Iff.rfl
+  have hd : 1 ≤ (j : ℕ) ↔ 0 < (j : ℕ) := Iff.rfl
+  by_cases h₁ : (j : ℕ) < N <;> by_cases h₂ : 0 < (j : ℕ)
+  · -- At an interior state both neighbours contribute.
+    simp [h₁, h₂, hN, hb, hd]
+    abel
+  all_goals simp [h₁, h₂, hN, hb, hd]
 
 /-- **Stationary vectors of a birth–death generator satisfy detailed balance.** For all rates
 and every row vector `π`, `π ᵥ* Q = 0` if and only if `π i * Q i j = π j * Q j i` for all
@@ -475,8 +471,7 @@ irreducible, but it still has the unique stationary law `(1/2, 1/2, 0)`. -/
 example :
     birthDeathGenerator 2 (fun _ ↦ (1 : ℚ)) (fun _ ↦ 2) = !![-1, 1, 0; 2, -3, 1; 0, 2, -2] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [birthDeathGenerator_apply]
-  norm_num
+  fin_cases i <;> fin_cases j <;> norm_num [birthDeathGenerator_apply]
 
 example : (birthDeathGenerator 2 (fun _ ↦ (1 : ℚ)) (fun _ ↦ 2)).IsIrreducibleGenerator :=
   isIrreducibleGenerator_birthDeathGenerator_iff.mpr ⟨fun _ _ ↦ one_pos, fun _ _ _ ↦ two_pos⟩
