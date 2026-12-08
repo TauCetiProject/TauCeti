@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -29,6 +30,12 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_add`, `Matrix.compactPart_smul`,
   `Matrix.compactPart_compactPart`, `Matrix.compactPart_noncompactPart` and their
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
+* `Matrix.compactPart_eq_self_iff`, `Matrix.compactPart_diagonal`: the matrices that are their own
+  compact part are those with no entries between indices of different signs, among them the
+  diagonal matrices.
+* `Matrix.commute_diagonal_compactPart`, `Matrix.commute_diagonal_iff_compactPart_eq`: for labels
+  in a ring without zero divisors, the matrices commuting with `diagonal d` are those that are their
+  own compact part for `d`.
 * `Matrix.compactPart_mul_of_compactPart_eq_left`,
   `Matrix.noncompactPart_mul_of_compactPart_eq_left`,
   `Matrix.compactPart_mul_of_compactPart_eq_right`,
@@ -39,6 +46,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_diagonal_mul_mul_diagonal`, `Matrix.noncompactPart_diagonal_mul_mul_diagonal`:
   conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part and negates the
   noncompact part.
+* `Matrix.add_diagonal_mul_mul_diagonal_eq_two_smul_compactPart`,
+  `Matrix.compactPart_eq_inv_two_smul`: the compact part of `A` is `(A + J A J) / 2`.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -53,6 +62,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `New.DiscreteSeries.blockDiagPart_mul_left` and
   `New.DiscreteSeries.norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file,
   generalized to left and right multiplication over any `NonUnitalNonAssocSemiring`.
+  `Matrix.compactPart_eq_inv_two_smul` follows `New.blockDiagPart_eq` in
+  `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`.
 -/
 
 public section
@@ -153,6 +164,37 @@ theorem noncompactPart_smul {S : Type*} [Zero R] [SMulZeroClass S R] (ε : n →
     noncompactPart ε (compactPart ε A) = 0 := by
   ext i j; by_cases h : ε i = ε j <;> simp [h]
 
+/-- A matrix is its own compact part exactly when its entries between indices of different signs
+vanish. -/
+theorem compactPart_eq_self_iff [Zero R] {ε : n → α} {A : Matrix n n R} :
+    compactPart ε A = A ↔ ∀ i j, ε i ≠ ε j → A i j = 0 := by
+  refine ⟨fun h i j hij ↦ by rw [← h]; simp [hij], fun h ↦ ?_⟩
+  ext i j; by_cases hij : ε i = ε j <;> simp [hij, h i j]
+
+/-- Relabelling the signs by an injective map does not change the compact part. -/
+theorem compactPart_comp {β : Type*} [DecidableEq β] [Zero R] {f : α → β}
+    (hf : Function.Injective f) (ε : n → α) (A : Matrix n n R) :
+    compactPart (f ∘ ε) A = compactPart ε A := by
+  ext i j; simp [hf.eq_iff]
+
+/-- A diagonal matrix is its own compact part. -/
+@[simp] theorem compactPart_diagonal [DecidableEq n] [Zero R] (ε : n → α) (d : n → R) :
+    compactPart ε (diagonal d) = diagonal d :=
+  compactPart_eq_self_iff.2 fun _ _ h ↦ diagonal_apply_ne d fun hij ↦ h (hij ▸ rfl)
+
+/-- The compact part of `A` for labels `d` in the ring of entries commutes with `diagonal d`. -/
+theorem commute_diagonal_compactPart [Fintype n] [DecidableEq n]
+    [NonUnitalNonAssocCommSemiring R] [DecidableEq R] (d : n → R) (A : Matrix n n R) :
+    Commute (diagonal d) (compactPart d A) :=
+  TauCeti.commute_diagonal_of_apply_eq_zero fun i j h ↦ by simp [h]
+
+/-- Over a ring without zero divisors, a matrix commutes with `diagonal d` exactly when it is its
+own compact part for the labels `d`. -/
+theorem commute_diagonal_iff_compactPart_eq [Fintype n] [DecidableEq n]
+    [NonUnitalNonAssocCommSemiring R] [DecidableEq R] [IsLeftCancelMulZero R] {d : n → R}
+    {A : Matrix n n R} : Commute (diagonal d) A ↔ compactPart d A = A := by
+  rw [TauCeti.commute_diagonal_iff, compactPart_eq_self_iff]
+
 /-- Left multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
 `compactPart ε`. -/
 theorem compactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssocSemiring R]
@@ -238,6 +280,27 @@ theorem noncompactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAsso
   ext i j
   rcases Int.units_eq_one_or (ε i) with hi | hi <;>
     rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
+
+/-- **The compact part for signs.** Conjugation by `J = diagonal (fun i ↦ (ε i : R))` changes the
+sign of the entries between indices of different signs, so `A + J A J = 2 • compactPart ε A`. -/
+theorem add_diagonal_mul_mul_diagonal_eq_two_smul_compactPart [Fintype n] [DecidableEq n]
+    [Ring R] (ε : n → ℤˣ) (A : Matrix n n R) :
+    A + diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R)) =
+      (2 : R) • compactPart ε A := by
+  ext i j
+  rw [Matrix.add_apply, mul_diagonal, diagonal_mul, Matrix.smul_apply, compactPart_apply,
+    smul_eq_mul]
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+    rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj, two_mul]
+
+/-- For signs `ε` over a division ring of characteristic not `2`, the compact part of `A` is
+`(A + J A J) / 2` for `J = diagonal (fun i ↦ (ε i : R))`. -/
+theorem compactPart_eq_inv_two_smul [Fintype n] [DecidableEq n] [DivisionRing R]
+    [NeZero (2 : R)] (ε : n → ℤˣ) (A : Matrix n n R) :
+    compactPart ε A =
+      (2 : R)⁻¹ • (A + diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R))) := by
+  rw [add_diagonal_mul_mul_diagonal_eq_two_smul_compactPart, smul_smul,
+    inv_mul_cancel₀ (NeZero.ne 2), one_smul]
 
 /-- For `A` preserving `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`),
 `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`. -/

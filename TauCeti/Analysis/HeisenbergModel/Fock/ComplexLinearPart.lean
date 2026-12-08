@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -21,7 +22,9 @@ We compute `det C(u) = det(u) * Δ_∞(u)^2` for `u ∈ U(ε)` and prove that `C
 The determinant computation uses Jacobi's complementary-minor identity and the signed-unitary
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
 cocycle. In particular the positive block of `u` has nonzero determinant
-(`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
+(`TauCeti.Fock.det_posBlock_ne_zero`), and so has the block diagonal part
+`Matrix.compactPart ε u` of `u`, whose determinant is the product of those of the two signed blocks
+(`TauCeti.Fock.det_compactPart_ne_zero`). We also describe the blocks, addition, real scaling,
 conjugate transposition, and inversion of `C(u)`.
 
 ## References
@@ -128,6 +131,20 @@ theorem complexLinearPart_submatrix (u : Matrix ι ι ℂ) :
   · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property,
       Int.units_eq_one_of_ne_neg_one j.property]
 
+omit [DecidableEq ι] in
+/-- Splitting the indices into negative and positive signs makes the compact part
+`Matrix.compactPart ε u` block diagonal, with blocks `u₋₋` and `u₊₊`. -/
+theorem compactPart_submatrix (u : Matrix ι ι ℂ) :
+    (compactPart ε u).submatrix (Equiv.sumCompl fun i ↦ ε i = -1)
+        (Equiv.sumCompl fun i ↦ ε i = -1) =
+      fromBlocks (negBlock ε u) 0 0 (posBlock ε u) := by
+  ext (i | i) (j | j)
+  · simp [Equiv.sumCompl, i.property, j.property]
+  · simp [Equiv.sumCompl, i.property, Int.units_eq_one_of_ne_neg_one j.property]
+  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property, j.property]
+  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property,
+      Int.units_eq_one_of_ne_neg_one j.property]
+
 variable [Fintype ι]
 
 /-- The entrywise definition agrees with `P₊ u P₊ + P₋ conj(u) P₋`. -/
@@ -193,6 +210,18 @@ theorem det_posBlock_ne_zero (g : unitaryGroup ε) :
   have h := det_complexLinearPart_ne_zero ε g
   rw [det_complexLinearPart_eq] at h
   exact right_ne_zero_of_mul h
+
+/-- **The compact part of every signed unitary matrix is invertible**: its determinant is the
+product of the determinants of the two signed blocks, which divide `det C(u) ≠ 0`. For `g ∈ U(ε)`
+the compact part `a_g` is the block diagonal part of `g`, so `a_g⁻¹ g` is defined. -/
+theorem det_compactPart_ne_zero (g : unitaryGroup ε) :
+    (compactPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det ≠ 0 := by
+  have h := det_complexLinearPart_ne_zero ε g
+  rw [det_complexLinearPart_eq] at h
+  rw [← det_submatrix_equiv_self (Equiv.sumCompl fun i ↦ ε i = -1), compactPart_submatrix,
+    det_fromBlocks_zero₂₁]
+  exact mul_ne_zero ((map_ne_zero (starRingEnd ℂ)).1 (left_ne_zero_of_mul h))
+    (right_ne_zero_of_mul h)
 
 /-- The complex-linear part is invertible, so the inverse polynomial substitution is defined. -/
 theorem isUnit_complexLinearPart (g : unitaryGroup ε) :
