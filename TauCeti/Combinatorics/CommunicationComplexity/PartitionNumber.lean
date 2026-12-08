@@ -88,7 +88,8 @@ theorem partitionNumber_le_two_pow_commComplexity (f : X → Y → Bool) :
   obtain ⟨p, hp, hd⟩ := Protocol.exists_eval_eq_and_depth_eq_commComplexity ⟨p₀, hp₀⟩
   obtain ⟨P, hcard, hP⟩ := p.exists_finpartition_isMonoRectangle
   -- the output of `p` is `f`, so the parts are monochromatic rectangles of `f`
-  rw [show (fun x y => p.eval x y) = f from funext₂ hp] at hP
+  have hf : (fun x y => p.eval x y) = f := funext₂ hp
+  rw [hf] at hP
   exact (partitionNumber_le_card_parts P hP).trans (hd ▸ hcard)
 
 end TauCeti.CommunicationComplexity
