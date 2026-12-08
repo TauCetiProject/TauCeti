@@ -124,23 +124,8 @@ theorem ghpCost_isMetricCoupling_edist [PseudoEMetricSpace X] [MeasurableSpace X
   have hH : hausdorffEDist (range (Sum.inl : X → X ⊕ X)) (range Sum.inr) = 0 := by
     rw [IsMetricCoupling.hausdorffEDist_range_inl_inr]
     apply max_eq_zero.2
-    constructor <;> simp only [ENNReal.iSup_eq_zero] <;> intro x
-    · exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
-    · exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
-  rw [hH, zero_add]
-  apply le_antisymm
-  · exact levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist_le μ ν
-  · refine levyProkhorovEDist_le_of_forall μ ν _ fun ε B hδε hε hB ↦ ?_
-    obtain ⟨h₁, h₂⟩ := set_inequalities_of_levyProkhorovEDist_map_inl_inr_lt
-      (isMetricCoupling_edist (X := X)) hδε
-    constructor
-    · refine (h₁ B hB).trans (add_le_add_left (measure_mono ?_) _)
-      rintro y ⟨x, hx, hxy⟩
-      rw [mem_thickening_iff_exists_edist_lt]
-      exact ⟨x, hx, by simpa only [edist_comm, ENNReal.ofReal_toReal hε.ne] using hxy⟩
-    · refine (h₂ B hB).trans (add_le_add_left (measure_mono ?_) _)
-      rintro x ⟨y, hy, hxy⟩
-      rw [mem_thickening_iff_exists_edist_lt]
-      exact ⟨y, hy, by simpa only [edist_comm, ENNReal.ofReal_toReal hε.ne] using hxy⟩
+    constructor <;> simp only [ENNReal.iSup_eq_zero] <;> intro x <;>
+      exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
+  rw [hH, zero_add, levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist]
 
 end TauCeti
