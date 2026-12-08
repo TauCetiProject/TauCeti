@@ -10,12 +10,14 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.FunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 
 /-!
 # Real powers of positive principal symbols on a Hermitian bundle
@@ -43,7 +45,8 @@ identification of the model fibre with `ℂʳ`, giving `T : E_x ≃ ℂʳ`. With
 
 `T s(x, ξ) ^ z T⁻¹ = G ^ (-1/2) (G ^ (1/2) (T s(x, ξ) T⁻¹) G ^ (-1/2)) ^ z G ^ (1/2)`
 
-(`ContinuousLinearEquiv.comp_rpow_comp_symm`), where the operator inside the power is strictly
+(`ContinuousLinearEquiv.comp_rpow_comp_symm`, with `G = ContinuousLinearEquiv.gram T`), where the
+operator inside the power is strictly
 positive (`ContinuousLinearEquiv.isStrictlyPositive_rpow_mul_comp_mul_rpow`): it is `s(x, ξ)` read
 in the orthonormal frame `G ^ (1/2) T`. The real powers are smooth on the strictly positive
 operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor depends smoothly on
@@ -62,7 +65,8 @@ operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor d
 * `TauCeti.sectionSymbolRpow_zero`, `TauCeti.sectionSymbolRpow_one`,
   `TauCeti.sectionSymbolRpow_comp_sectionSymbolRpow`: `s ^ 0 = 1` and `s ^ 1 = s` at nonzero
   covectors, and `s ^ z ∘ s ^ w = s ^ (z + w)`.
-* `TauCeti.isPositive_sectionSymbolRpow`, `TauCeti.injective_sectionSymbolRpow`: the powers are
+* `TauCeti.sectionSymbolRpow_smul_covector`: the powers are positively homogeneous of degree `m z`.
+* `TauCeti.isPositive_sectionSymbolRpow`, `TauCeti.sectionSymbolRpow_injective`: the powers are
   again positive and injective at nonzero covectors.
 
 ## References
@@ -121,20 +125,39 @@ theorem sectionSymbolRpow_of_ne_zero (z : ℝ) {x : M}
 variable (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
 include hpos
 
+/-- At a nonzero covector, a positive injective symbol is strictly positive. -/
+private theorem isStrictlyPositive_toContinuousLinearMap {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    [FiniteDimensional ℂ (E x)] : IsStrictlyPositive (LinearMap.toContinuousLinearMap (s x ξ)) :=
+  LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)
+
+/-- At a nonzero covector, the real powers of a positive injective symbol are strictly positive. -/
+private theorem isStrictlyPositive_toContinuousLinearMap_sectionSymbolRpow (z : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    [FiniteDimensional ℂ (E x)] :
+    IsStrictlyPositive (LinearMap.toContinuousLinearMap (sectionSymbolRpow V s z x ξ)) := by
+  have h : LinearMap.toContinuousLinearMap (sectionSymbolRpow V s z x ξ) =
+      LinearMap.toContinuousLinearMap (s x ξ) ^ z := by
+    ext v
+    rw [LinearMap.coe_toContinuousLinearMap', sectionSymbolRpow_of_ne_zero z hξ,
+      ContinuousLinearMap.coe_coe]
+  rw [h]
+  exact (isStrictlyPositive_toContinuousLinearMap hpos hξ).rpow _ z
+
 /-- The zeroth power of a positive injective symbol is the identity at nonzero covectors. -/
 theorem sectionSymbolRpow_zero {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     (hξ : ξ ≠ 0) : sectionSymbolRpow V s 0 x ξ = LinearMap.id := by
   have := VectorBundle.finiteDimensional ℂ V E x
-  rw [sectionSymbolRpow_of_ne_zero 0 hξ, CFC.rpow_zero _
-    (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)).nonneg,
+  rw [sectionSymbolRpow_of_ne_zero 0 hξ,
+    CFC.rpow_zero _ (isStrictlyPositive_toContinuousLinearMap hpos hξ).nonneg,
     ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id]
 
 /-- The first power of a positive injective symbol is the symbol itself at nonzero covectors. -/
 theorem sectionSymbolRpow_one {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     (hξ : ξ ≠ 0) : sectionSymbolRpow V s 1 x ξ = s x ξ := by
   have := VectorBundle.finiteDimensional ℂ V E x
-  rw [sectionSymbolRpow_of_ne_zero 1 hξ, CFC.rpow_one _
-    (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)).nonneg,
+  rw [sectionSymbolRpow_of_ne_zero 1 hξ,
+    CFC.rpow_one _ (isStrictlyPositive_toContinuousLinearMap hpos hξ).nonneg,
     LinearMap.coe_toContinuousLinearMap]
 
 /-- **Powers add under composition**: `s ^ z ∘ s ^ w = s ^ (z + w)`. -/
@@ -146,8 +169,8 @@ theorem sectionSymbolRpow_comp_sectionSymbolRpow (z w : ℝ) (x : M)
   by_cases hξ : ξ = 0
   · simp [hξ]
   rw [sectionSymbolRpow_of_ne_zero z hξ, sectionSymbolRpow_of_ne_zero w hξ,
-    sectionSymbolRpow_of_ne_zero (z + w) hξ, CFC.rpow_add
-      (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)).isUnit,
+    sectionSymbolRpow_of_ne_zero (z + w) hξ,
+    CFC.rpow_add (isStrictlyPositive_toContinuousLinearMap hpos hξ).isUnit,
     ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp]
 
 /-- The real powers of a positive injective symbol are positive at every covector. -/
@@ -157,20 +180,37 @@ theorem isPositive_sectionSymbolRpow (z : ℝ) (x : M)
   have := VectorBundle.finiteDimensional ℂ V E x
   by_cases hξ : ξ = 0
   · simp [hξ]
-  rw [sectionSymbolRpow_of_ne_zero z hξ]
   exact (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mp
-    ((LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)).rpow _ z)).1
+    (isStrictlyPositive_toContinuousLinearMap_sectionSymbolRpow hpos z hξ)).1
 
 /-- The real powers of a positive injective symbol are injective at nonzero covectors. -/
-theorem injective_sectionSymbolRpow (z : ℝ) {x : M}
+theorem sectionSymbolRpow_injective (z : ℝ) {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Function.Injective (sectionSymbolRpow V s z x ξ) := by
   have := VectorBundle.finiteDimensional ℂ V E x
-  rw [sectionSymbolRpow_of_ne_zero z hξ]
   exact (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mp
-    ((LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)).rpow _ z)).2
+    (isStrictlyPositive_toContinuousLinearMap_sectionSymbolRpow hpos z hξ)).2
 
 omit hpos
+
+/-- **Homogeneity of the powers.** The real powers of a smooth homogeneous symbol `s` of degree `m`
+that is positive and injective at nonzero covectors satisfy `s(x, c ξ) ^ z = c ^ (m z) s(x, ξ) ^ z`
+for every `c > 0`, since `s(x, c ξ) = c ^ m s(x, ξ)`. -/
+theorem sectionSymbolRpow_smul_covector [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E V E m)
+    (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ)) (z : ℝ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
+    sectionSymbolRpow V s z x (c • ξ) = ((c ^ (m * z) : ℝ) : ℂ) • sectionSymbolRpow V s z x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  by_cases hξ : ξ = 0
+  · simp [hξ]
+  have hcξ : c • ξ ≠ 0 := smul_ne_zero hc.ne' hξ
+  rw [sectionSymbolRpow_of_ne_zero z hcξ, sectionSymbolRpow_of_ne_zero z hξ,
+    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc, map_smul,
+    Complex.coe_smul, CFC.smul_rpow (Real.rpow_nonneg hc.le m) _ z
+      (isStrictlyPositive_toContinuousLinearMap hpos hξ).nonneg, ← Real.rpow_mul hc.le]
+  ext v
+  simp [Complex.coe_smul]
 
 /-! ### Smoothness of the real powers -/
 
@@ -180,44 +220,13 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBund
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
 omit [FiniteDimensional ℂ V] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The metric read in a cut-off frame is smooth.** For a trivialization `t` of `E` in its atlas,
-a smooth cutoff `φ` supported in its base set and vectors `u`, `w` of the model fibre, the Hermitian
-inner product `⟪φ(x) t⁻¹ₓ u, φ(x) t⁻¹ₓ w⟫` depends smoothly on `x`. Its real part is the inner
-product of the Riemannian bundle underlying `E`, and its imaginary part is that of
-`i φ(x) t⁻¹ₓ u = φ(x) t⁻¹ₓ (i u)` and `φ(x) t⁻¹ₓ w`. -/
-private theorem contMDiff_inner_smul_symm
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-    (φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hφ : tsupport φ ⊆ t.baseSet) (u w : V) :
-    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞
-      (fun x ↦ inner ℂ (φ x • t.symm x u) (φ x • t.symm x w)) := by
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have hre : ∀ a b, ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞
-      (fun x ↦ inner ℝ (φ x • t.symm x a) (φ x • t.symm x b)) := fun a b ↦ by
-    simpa only [Trivialization.cutoffFrameSection_apply] using
-      ContMDiff.inner_bundle (t.cutoffFrameSection φ hφ a).contMDiff
-        (t.cutoffFrameSection φ hφ b).contMDiff
-  have hI : ∀ x, Complex.I • (φ x • t.symm x u) = φ x • t.symm x (Complex.I • u) := fun x ↦ by
-    by_cases hx : x ∈ t.baseSet
-    · rw [t.symm_apply_smul hx, smul_comm]
-    · have : φ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφ h)
-      simp [this]
-  have h := ((Complex.ofRealCLM.contDiff.contMDiff).comp (hre u w)).add
-    (((Complex.ofRealCLM.contDiff.contMDiff).comp (hre (Complex.I • u) w)).mul
-      (contMDiff_const (c := Complex.I)))
-  refine h.congr fun x ↦ ?_
-  apply Complex.ext
-  · simp [real_inner_eq_re_inner ℂ]
-  · simp [real_inner_eq_re_inner ℂ, ← hI, inner_smul_left]
-
-omit [FiniteDimensional ℂ V] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The Gram operator of a frame in a chart.** For a trivialization `t` of `E` in its atlas, a
 smooth cutoff `φ` supported in its base set, an identification `L` of the model fibre with `ℂʳ` and
 a chart `e` of the maximal atlas, there is a smooth family `K(y)` of operators on `ℂʳ` over
 `e.target` which, wherever `φ(x) = 1` with `x = e⁻¹ y`, is the Gram operator of the frame
 `a ↦ tₓ⁻¹ (L⁻¹ a)`: `⟪a, K(y) b⟫ = ⟪tₓ⁻¹ (L⁻¹ a), tₓ⁻¹ (L⁻¹ b)⟫`. Its matrix entries in the
-standard basis are the inner products of cut-off frame sections. -/
+standard basis are the inner products of cut-off frame sections, which are smooth since the metric
+is (`ContMDiffOn.extendRCLike_innerₗ_bundle`). -/
 private theorem exists_contDiffOn_gram
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
@@ -234,9 +243,16 @@ private theorem exists_contDiffOn_gram
   set F := fun (j k : Fin r) (y : CoordinateSpace n) ↦ inner ℂ
     (φ (e.symm y) • t.symm (e.symm y) (L.symm (B j)))
     (φ (e.symm y) • t.symm (e.symm y) (L.symm (B k)))
-  have hF : ∀ j k, ContDiffOn ℝ ∞ (F j k) e.target := fun j k ↦
-    contMDiffOn_iff_contDiffOn.1 ((contMDiff_inner_smul_symm hE t φ hφ _ _).comp_contMDiffOn
-      (contMDiffOn_symm_of_mem_maximalAtlas he))
+  have hF : ∀ j k, ContDiffOn ℝ ∞ (F j k) e.target := fun j k ↦ by
+    -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+    let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+    have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
+    refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_univ.1
+      ((t.cutoffFrameSection φ hφ (L.symm (B j))).contMDiff.contMDiffOn.extendRCLike_innerₗ_bundle
+        (t.cutoffFrameSection φ hφ (L.symm (B k))).contMDiff.contMDiffOn)).comp_contMDiffOn
+      (contMDiffOn_symm_of_mem_maximalAtlas he) |>.congr fun y _ ↦ ?_)
+    simp only [F, Function.comp_apply, extendRCLike_innerₗ_eq_inner,
+      Trivialization.cutoffFrameSection_apply]
   refine ⟨fun y ↦ ∑ j, ∑ k, F j k y • (innerSL ℂ (B k)).smulRight (B j),
     ContDiffOn.sum fun j _ ↦ ContDiffOn.sum fun k _ ↦ (hF j k).smul contDiffOn_const,
     fun y hy a b ↦ ?_⟩
@@ -266,16 +282,14 @@ private theorem exists_frame {t : Trivialization V (π V E)} [MemTrivializationA
     (hA : ∀ v, A v = t.continuousLinearMapAt ℂ x (a (t.symm x v))) :
     ∃ T : E x ≃L[ℂ] EuclideanSpace ℂ (Fin r),
       (∀ w, T.symm w = t.symm x (L.symm w)) ∧ (∀ v, T v = L (t.continuousLinearMapAt ℂ x v)) ∧
-      K = ContinuousLinearMap.adjoint (T.symm : _ →L[ℂ] E x) ∘L (T.symm : _ →L[ℂ] E x) ∧
-      (L.arrowCongr L) A =
+      K = T.gram ∧ (L.arrowCongr L) A =
         (T : E x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) := by
   set T := (t.continuousLinearEquivAt ℂ x hx).trans L
   have hTs : ∀ w, T.symm w = t.symm x (L.symm w) := fun w ↦ by simp [T]
   refine ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx], ?_, ?_⟩
   · ext1 b
     refine ext_inner_left ℂ fun c ↦ ?_
-    rw [hK, ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right]
-    simp only [ContinuousLinearEquiv.coe_coe, hTs]
+    rw [hK, T.inner_gram_apply, hTs, hTs]
   · ext1 w
     simp [ContinuousLinearEquiv.arrowCongr_apply, hA, hTs, T,
       Trivialization.coe_linearMapAt_of_mem t hx]
@@ -316,17 +330,18 @@ private theorem exists_contDiffOn_rpow_frameMatrix
   have hT : ∀ q ∈ O, ∃ T : E (e.symm q.1) ≃L[ℂ] EuclideanSpace ℂ (Fin r),
       (∀ w, T.symm w = t.symm (e.symm q.1) (L.symm w)) ∧
       (∀ v, T v = L (t.continuousLinearMapAt ℂ (e.symm q.1) v)) ∧
-      K q.1 = ContinuousLinearMap.adjoint (T.symm : _ →L[ℂ] E (e.symm q.1)) ∘L
-        (T.symm : _ →L[ℂ] E (e.symm q.1)) ∧
-      (L.arrowCongr L) (A q) = (T : E (e.symm q.1) →L[ℂ] _) ∘L
+      K q.1 = T.gram ∧ (L.arrowCongr L) (A q) = (T : E (e.symm q.1) →L[ℂ] _) ∘L
         LinearMap.toContinuousLinearMap (s (e.symm q.1) ((innerSL ℝ q.2).comp
           (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))) ∘L
         (T.symm : _ →L[ℂ] E (e.symm q.1)) := fun q hq ↦ by
     have hφq : φ (e.symm q.1) = 1 := hU _ hq.1.2
     exact exists_frame (hφ (subset_tsupport _ (by simp [hφq]))) L (hKs q.1 hφq) (hAs q hφq)
+  have hξ : ∀ q ∈ O, (innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)) ≠ 0 :=
+    fun q hq ↦ (innerSL_comp_mvfderiv_eq_zero_iff
+      (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2
   have hKpos : ∀ q ∈ O, IsStrictlyPositive (K q.1) := fun q hq ↦ by
     obtain ⟨T, -, -, hK, -⟩ := hT q hq
-    exact hK ▸ T.isStrictlyPositive_adjoint_symm_comp_symm
+    exact hK ▸ T.isStrictlyPositive_gram
   have hK' : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ K q.1) O :=
     hK.comp contDiffOn_fst fun q hq ↦ hq.1.1
   have hpow : ∀ y : ℝ, ContDiffOn ℝ ∞
@@ -339,22 +354,18 @@ private theorem exists_contDiffOn_rpow_frameMatrix
   set H := fun q ↦ K q.1 ^ (1 / 2 : ℝ) * B q * K q.1 ^ (-(1 / 2) : ℝ)
   have hHpos : ∀ q ∈ O, IsStrictlyPositive (H q) := fun q hq ↦ by
     obtain ⟨T, -, -, hK, hBq⟩ := hT q hq
-    have hξ := (innerSL_comp_mvfderiv_eq_zero_iff
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2
     simp only [H, B, hBq, hK]
     exact T.isStrictlyPositive_rpow_mul_comp_mul_rpow
-      (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos _ _ hξ))
+      (isStrictlyPositive_toContinuousLinearMap hpos (hξ q hq))
   have hH : ContDiffOn ℝ ∞ H O := ((hpow _).mul hB).mul (hpow _)
   refine ⟨fun q ↦ K q.1 ^ (-(1 / 2) : ℝ) * H q ^ z * K q.1 ^ (1 / 2 : ℝ),
     ((hpow _).mul (((ContinuousLinearMap.contDiffOn_rpow z).restrict_scalars ℝ).comp hH
       hHpos)).mul (hpow _), fun q hq w ↦ ?_⟩
   obtain ⟨T, hTs, hTa, hK, hBq⟩ := hT q hq
-  have hξ := (innerSL_comp_mvfderiv_eq_zero_iff
-    (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2
   have h := congr($(T.comp_rpow_comp_symm (LinearMap.toContinuousLinearMap (s (e.symm q.1)
     ((innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))))) z) w)
   simp only [H, B, hBq, hK] at h ⊢
-  rw [← h, sectionSymbolRpow_of_ne_zero z hξ]
+  rw [← h, sectionSymbolRpow_of_ne_zero z (hξ q hq)]
   simp [hTs, hTa]
 
 /-- **Smoothness of the readings of the powers at a point of the support.** Let `s` be a smooth
@@ -430,34 +441,6 @@ private theorem contDiffWithinAt_sectionSymbolRpow_reading
     Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) t' hx.1.1]
   simp only [t₀.symm_apply_apply_mk hx.2]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℝ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Pointwise homogeneity of the powers.** At a point `x` where cutoffs `ψ` and `χ`, supported in
-the base sets of trivializations `t` and `t'` of `E`, do not vanish, the real powers of a smooth
-homogeneous symbol `s` of degree `m` that is positive and injective at nonzero covectors satisfy
-`s(x, c ξ) ^ z = c ^ (m z) s(x, ξ) ^ z` for `c > 0`. -/
-private theorem sectionSymbolRpow_smul_covector
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E V E m)
-    (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
-    {t : Trivialization V (π V E)} [MemTrivializationAtlas t]
-    {ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
-    {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
-    {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hχ : tsupport χ ⊆ t'.baseSet) {x : M}
-    (hx : χ x * ψ x ≠ 0) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ}
-    (hc : 0 < c) (z : ℝ) :
-    sectionSymbolRpow V s z x (c • ξ) = ((c ^ (m * z) : ℝ) : ℂ) • sectionSymbolRpow V s z x ξ := by
-  have := VectorBundle.finiteDimensional ℂ V E x
-  by_cases hξ : ξ = 0
-  · simp [hξ]
-  have hcξ : c • ξ ≠ 0 := smul_ne_zero hc.ne' hξ
-  rw [sectionSymbolRpow_of_ne_zero z hcξ, sectionSymbolRpow_of_ne_zero z hξ,
-    apply_smul_covector_of_mul_ne_zero hs hψ hχ hx ξ hc, map_smul, Complex.coe_smul,
-    CFC.smul_rpow (Real.rpow_nonneg hc.le m) _ z
-      (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr (hpos x ξ hξ)).nonneg,
-    ← Real.rpow_mul hc.le]
-  ext v
-  simp [Complex.coe_smul]
-
 /-- **The real powers of a positive symbol are smooth homogeneous symbols.** Let `E` be a smooth
 complex vector bundle whose fibres carry Hermitian inner products depending smoothly on the base
 point, that is, whose underlying real inner products make `E` a smooth Riemannian bundle. If a
@@ -474,9 +457,7 @@ theorem sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
   refine mem_sectionHomogeneousCotangentSymbols_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
   refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ ?_, fun x ξ c hc ↦ ?_, fun e he p hp ↦ ?_⟩
   · simp
-  · by_cases hx : χ x * ψ x = 0
-    · simp [hx]
-    rw [sectionSymbolRpow_smul_covector hs hpos hψ hχ hx ξ hc z, LinearMap.smul_apply, map_smul,
+  · rw [sectionSymbolRpow_smul_covector hs hpos z x ξ hc, LinearMap.smul_apply, map_smul,
       map_smul, smul_eq_mul]
     ring
   have hgt : tsupport (fun y ↦ χ y * ψ y) ⊆ t'.baseSet ∩ t.baseSet := fun y hy ↦

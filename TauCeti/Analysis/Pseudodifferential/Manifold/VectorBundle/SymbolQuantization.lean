@@ -109,8 +109,8 @@ Neumann series.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
   `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
   in a chart and trivializations are linear in the symbol.
-* `TauCeti.apply_smul_covector_of_mul_ne_zero`: a smooth homogeneous symbol is positively
-  homogeneous at every point where the cutoffs of some reading do not vanish.
+* `TauCeti.apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous
+  symbol of degree `m` satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`.
 * `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
   pair of frames by a smooth family of matrices.
 * `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
@@ -331,7 +331,7 @@ variable [FiniteDimensional ℂ W]
 /-- **Pointwise homogeneity.** At a point `x` where cutoffs `ψ` and `χ`, supported in the base sets
 of trivializations `t` of `E` and `t'` of `F`, do not vanish, a smooth homogeneous symbol `s` of
 degree `m` satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`: its readings in `t` and `t'` are. -/
-theorem apply_smul_covector_of_mul_ne_zero
+private theorem apply_smul_covector_of_mul_ne_zero
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     {t : Trivialization V (π V E)} [MemTrivializationAtlas t]
     {ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
@@ -351,6 +351,22 @@ theorem apply_smul_covector_of_mul_ne_zero
   exact mul_left_cancel₀ hx' (by rw [h]; ring)
 
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+
+omit [FiniteDimensional ℂ V] in
+/-- **Homogeneity of a smooth homogeneous symbol.** A smooth homogeneous symbol `s` of degree `m`
+satisfies `s(x, c ξ) = c ^ m s(x, ξ)` at every point `x` and for every `c > 0`: its readings
+through a cutoff equal to `1` at `x` and supported in the base sets of the preferred
+trivializations at `x` are positively homogeneous. -/
+theorem apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
+    s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ := by
+  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
+      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
+  exact apply_smul_covector_of_mul_ne_zero hs (hφU.trans inter_subset_left)
+    (hφU.trans inter_subset_right) (by simp [hφ1.self_of_nhds]) ξ hc
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The matrix of a symbol in a pair of frames.** Let `s` be a smooth homogeneous symbol. In a
