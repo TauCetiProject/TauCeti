@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
+import TauCeti.AlgebraicGeometry.RelativeGluing
+import TauCeti.AlgebraicGeometry.Sites.Etale.Opens
 
 /-!
 # Finite locally constant étale sheaves are representable
@@ -99,36 +101,16 @@ variable (F) in
 /-- The opens of `S` over which `F` is represented by a finite étale scheme. -/
 private abbrev ReprOpens := {V : S.Opens // IsRepresentedOver F V}
 
-/-- The étale `S`-scheme given by the open `V`. -/
-private noncomputable abbrev etaleOpen (V : S.Opens) : S.Etale := Scheme.Etale.mk V.ι
-
-/-- An open of `S` is subterminal in the small étale site. -/
-private theorem etaleOpen_hom_ext {V : S.Opens} {T : S.Etale} (f g : T ⟶ etaleOpen V) : f = g :=
-  MorphismProperty.Over.Hom.ext ((cancel_mono V.ι).mp
-    ((MorphismProperty.Over.w f).trans (MorphismProperty.Over.w g).symm))
-
-/-- An étale `S`-scheme whose image lies in the open `U` maps to `U`. -/
-private noncomputable def etaleOpenLift {U : S.Opens} {T : S.Etale}
-    (hT : Set.range (T.hom : T.left ⟶ S) ⊆ (U : Set S)) : T ⟶ etaleOpen U :=
-  have hT' : Set.range (T.hom : T.left ⟶ S) ⊆ Set.range U.ι := by rwa [Scheme.Opens.range_ι]
-  -- The lift is elaborated before being compared with the étale-site object `etaleOpen U`, whose
-  -- underlying scheme is `U` only up to unfolding, so that its open-immersion instance is found.
-  let l : T.left ⟶ U.toScheme := IsOpenImmersion.lift U.ι (T.hom : T.left ⟶ S) hT'
-  MorphismProperty.Over.homMk l (IsOpenImmersion.lift_fac U.ι (T.hom : T.left ⟶ S) hT')
-
-/-- The inclusion of opens `V ≤ W` as a morphism of the small étale site. -/
-private noncomputable abbrev etaleOpenHom {V W : S.Opens} (h : V ≤ W) :
-    etaleOpen V ⟶ etaleOpen W :=
-  MorphismProperty.Over.homMk (S.homOfLE h) (S.homOfLE_ι h)
-
 /-- The finite étale scheme representing `F` over `V`, as an object of the slice of the small
 étale site over `V`. -/
-private noncomputable def repOver (V : ReprOpens F) : CategoryTheory.Over (etaleOpen V.val) :=
-  (etaleOpen V.val).iteratedSliceEquiv.inverse.obj ((toEtale V.val).obj V.property.choose)
+private noncomputable def repOver (V : ReprOpens F) :
+    CategoryTheory.Over ((opensToEtale S).obj V.val) :=
+  ((opensToEtale S).obj V.val).iteratedSliceEquiv.inverse.obj
+    ((toEtale V.val).obj V.property.choose)
 
 /-- The representation of `F` over `V` by `repOver V`. -/
 private noncomputable def repRepresentableBy (V : ReprOpens F) :
-    (F.over (etaleOpen V.val)).obj.RepresentableBy (repOver V) :=
+    (F.over ((opensToEtale S).obj V.val)).obj.RepresentableBy (repOver V) :=
   V.val.ι.representableByOver V.property.choose F V.property.choose_spec.some
 
 /-- The étale `S`-scheme representing `F` over `V`. -/
@@ -140,25 +122,18 @@ private noncomputable def univ (V : ReprOpens F) : F.obj.obj (op (repObj V)) :=
 
 /-- The representation of `F` over `V` pulls back the universal section. -/
 private theorem repRepresentableBy_homEquiv (V : ReprOpens F)
-    {Z : CategoryTheory.Over (etaleOpen V.val)} (a : Z ⟶ repOver V) :
+    {Z : CategoryTheory.Over ((opensToEtale S).obj V.val)} (a : Z ⟶ repOver V) :
     (repRepresentableBy V).homEquiv a = F.obj.map a.left.op (univ V) :=
   (repRepresentableBy V).homEquiv_eq a
 
 /-- A section of `F` over an étale `S`-scheme lying over `V` is pulled back from the universal
 section. -/
-private theorem exists_map_univ {V : ReprOpens F} {T : S.Etale} (t : T ⟶ etaleOpen V.val)
-    (ζ : F.obj.obj (op T)) :
+private theorem exists_map_univ {V : ReprOpens F} {T : S.Etale}
+    (t : T ⟶ (opensToEtale S).obj V.val) (ζ : F.obj.obj (op T)) :
     ∃ a : T ⟶ repObj V, F.obj.map a.op (univ V) = ζ :=
   ⟨((repRepresentableBy V).homEquiv (X := CategoryTheory.Over.mk t)).symm ζ |>.left,
     (repRepresentableBy_homEquiv V _).symm.trans
       (((repRepresentableBy V).homEquiv (X := CategoryTheory.Over.mk t)).apply_symm_apply ζ)⟩
-
-/-- A section of `F` over an étale `S`-scheme whose image lies in `V` is pulled back from the
-universal section over `V`. -/
-private theorem exists_map_univ_of_range_subset {V : ReprOpens F} {T : S.Etale}
-    (hT : Set.range (T.hom : T.left ⟶ S) ⊆ (V.val : Set S)) (ζ : F.obj.obj (op T)) :
-    ∃ a : T ⟶ repObj V, F.obj.map a.op (univ V) = ζ :=
-  exists_map_univ (etaleOpenLift hT) ζ
 
 /-- Morphisms to the scheme representing `F` over `V` are determined by the pullback of the
 universal section. -/
@@ -167,7 +142,7 @@ private theorem map_univ_injective {V : ReprOpens F} {T : S.Etale} {a b : T ⟶ 
   let a' : CategoryTheory.Over.mk (a ≫ (repOver V).hom) ⟶ repOver V :=
     CategoryTheory.Over.homMk a
   let b' : CategoryTheory.Over.mk (a ≫ (repOver V).hom) ⟶ repOver V :=
-    CategoryTheory.Over.homMk b (etaleOpen_hom_ext _ _)
+    CategoryTheory.Over.homMk b (Subsingleton.elim _ _)
   have : a' = b' := (repRepresentableBy V).homEquiv.injective (by
     rw [repRepresentableBy_homEquiv, repRepresentableBy_homEquiv]
     exact h)
@@ -177,7 +152,7 @@ private theorem map_univ_injective {V : ReprOpens F} {T : S.Etale} {a b : T ⟶ 
 pulling back the universal section over `W` to the one over `V`. -/
 private theorem exists_transition {V W : ReprOpens F} (h : V.val ≤ W.val) :
     ∃ a : repObj V ⟶ repObj W, F.obj.map a.op (univ W) = univ V :=
-  exists_map_univ ((repOver V).hom ≫ etaleOpenHom h) (univ V)
+  exists_map_univ ((repOver V).hom ≫ (opensToEtale S).map (homOfLE h)) (univ V)
 
 /-- The transition morphism between the schemes representing `F` over `V ≤ W`. -/
 private noncomputable def transition {V W : ReprOpens F} (h : V.val ≤ W.val) :
@@ -188,6 +163,13 @@ private noncomputable def transition {V W : ReprOpens F} (h : V.val ≤ W.val) :
 private theorem map_transition_univ {V W : ReprOpens F} (h : V.val ≤ W.val) :
     F.obj.map (transition h).op (univ W) = univ V :=
   (exists_transition h).choose_spec
+
+/-- For `V ≤ W`, morphisms to the schemes representing `F` over `V` and over `W` which pull back
+the universal sections to the same section differ by the transition morphism. -/
+private theorem comp_transition_eq {V W : ReprOpens F} (h : V.val ≤ W.val) {T : S.Etale}
+    {w : T ⟶ repObj V} {z : T ⟶ repObj W}
+    (hw : F.obj.map w.op (univ V) = F.obj.map z.op (univ W)) : w ≫ transition h = z :=
+  map_univ_injective (by rw [op_comp, F.obj.map_comp_apply, map_transition_univ, hw])
 
 /-- The transition morphism of `V ≤ V` is the identity. -/
 private theorem transition_refl (V : ReprOpens F) : transition (le_refl V.val) = 𝟙 _ :=
@@ -204,8 +186,8 @@ private theorem transition_trans {V W X : ReprOpens F} (h : V.val ≤ W.val)
 /-- The transition morphism lies over the inclusion of opens. -/
 private theorem transition_left_comp {V W : ReprOpens F} (h : V.val ≤ W.val) :
     (transition h).left ≫ (repOver W).hom.left = (repOver V).hom.left ≫ S.homOfLE h :=
-  congrArg (fun f ↦ f.left) (etaleOpen_hom_ext (transition h ≫ (repOver W).hom)
-    ((repOver V).hom ≫ etaleOpenHom h))
+  congrArg (fun f ↦ f.left) (Subsingleton.elim (transition h ≫ (repOver W).hom)
+    ((repOver V).hom ≫ (opensToEtale S).map (homOfLE h)))
 
 /-- For `V ≤ W`, the scheme representing `F` over `V` is the part over `V` of the one over `W`. -/
 private theorem isPullback_transition {V W : ReprOpens F} (h : V.val ≤ W.val) :
@@ -216,9 +198,11 @@ private theorem isPullback_transition {V W : ReprOpens F} (h : V.val ≤ W.val) 
   have hg : g ≫ W.val.ι = (repObj W).hom := MorphismProperty.Over.w (repOver W).hom
   let P : S.Etale := Scheme.Etale.mk (pullback.fst g (S.homOfLE h) ≫ (repObj W).hom)
   let fst : P ⟶ repObj W := MorphismProperty.Over.homMk (pullback.fst _ _)
-  let snd : P ⟶ etaleOpen V.val := MorphismProperty.Over.homMk (pullback.snd g (S.homOfLE h))
-    ((congrArg (pullback.snd g (S.homOfLE h) ≫ ·) (S.homOfLE_ι h).symm).trans
-      ((pullback.condition_assoc _).symm.trans (congrArg (pullback.fst g (S.homOfLE h) ≫ ·) hg)))
+  have hsnd : pullback.snd g (S.homOfLE h) ≫ V.val.ι =
+      pullback.fst g (S.homOfLE h) ≫ (repObj W).hom := by
+    rw [← S.homOfLE_ι h, ← pullback.condition_assoc, hg]
+  let snd : P ⟶ (opensToEtale S).obj V.val :=
+    MorphismProperty.Over.homMk (pullback.snd g (S.homOfLE h)) hsnd
   obtain ⟨m, hm⟩ := exists_map_univ snd (F.obj.map fst.op (univ W))
   let k : (repObj V).left ⟶ Limits.pullback g (S.homOfLE h) :=
     pullback.lift (transition h).left (repOver V).hom.left (transition_left_comp h)
@@ -230,8 +214,7 @@ private theorem isPullback_transition {V W : ReprOpens F} (h : V.val ≤ W.val) 
   have hkm : kE ≫ m = 𝟙 _ := map_univ_injective (by
     rw [op_comp, F.obj.map_comp_apply, hm, ← F.obj.map_comp_apply, ← op_comp, hkfst,
       map_transition_univ, op_id, F.obj.map_id_apply])
-  have hmt : m ≫ transition h = fst := map_univ_injective (by
-    rw [op_comp, F.obj.map_comp_apply, map_transition_univ, hm])
+  have hmt : m ≫ transition h = fst := comp_transition_eq h hm
   have hk₁ : k ≫ pullback.fst g (S.homOfLE h) = (transition h).left := pullback.lift_fst _ _ _
   have hk₂ : k ≫ pullback.snd g (S.homOfLE h) = (repOver V).hom.left := pullback.lift_snd _ _ _
   have hmk : m.left ≫ k = 𝟙 _ := by
@@ -239,17 +222,15 @@ private theorem isPullback_transition {V W : ReprOpens F} (h : V.val ≤ W.val) 
     · rw [Category.assoc, hk₁]
       exact (congrArg (fun f ↦ f.left) hmt).trans (Category.id_comp _).symm
     · rw [Category.assoc, hk₂]
-      exact (congrArg (fun f ↦ f.left) (etaleOpen_hom_ext (m ≫ (repOver V).hom) snd)).trans
+      exact (congrArg (fun f ↦ f.left) (Subsingleton.elim (m ≫ (repOver V).hom) snd)).trans
         (Category.id_comp _).symm
   exact IsPullback.of_iso_pullback ⟨transition_left_comp h⟩
     ⟨k, m.left, congrArg (fun f ↦ f.left) hkm, hmk⟩ hk₁ hk₂
 
 /-- The scheme representing `F` over `V` lies over `V`. -/
-private theorem range_hom_subset {V : ReprOpens F} {T : S.Etale} (a : T ⟶ repObj V) :
-    Set.range (T.hom : T.left ⟶ S) ⊆ (V.val : Set S) := by
-  rintro _ ⟨z, rfl⟩
-  rw [← MorphismProperty.Over.w a, ← MorphismProperty.Over.w (repOver V).hom]
-  exact (Scheme.Opens.range_ι V.val).le ⟨(a.left ≫ (repOver V).hom.left) z, rfl⟩
+private theorem etaleToOpens_obj_le {V : ReprOpens F} {T : S.Etale} (a : T ⟶ repObj V) :
+    (etaleToOpens S).obj T ≤ V.val :=
+  leOfHom (((etaleToOpensAdjunction S).homEquiv _ _).symm (a ≫ (repOver V).hom))
 
 section Cover
 
@@ -274,7 +255,7 @@ the topology of `S`, and the cover by them is locally directed by inclusion. -/
 private noncomputable instance : (reprCover hF).LocallyDirected :=
   .ofIsBasisOpensRange (fun {V W} ↦ by
       simp only [reprCover, Scheme.Opens.opensRange_ι]
-      exact Iff.rfl) <| by
+      exact Subtype.coe_le_coe.symm) <| by
     rw [TopologicalSpace.Opens.isBasis_iff_nbhd]
     intro U x hx
     obtain ⟨V, hxV, hV⟩ := hF x
@@ -310,23 +291,13 @@ private noncomputable def gluingData : (reprCover hF).RelativeGluingData where
     rw [Scheme.Cover.functorOfLocallyDirected_map, reprCover_trans]
     exact isPullback_transition (leOfHom f)
 
-/-- The glued scheme has every property local on the target which the schemes representing `F`
-have over the opens of `reprCover`. -/
-private theorem toBase_mem (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
-    (hP : ∀ V : ReprOpens F, P (repOver V).hom.left) : P (gluingData hF).toBase := by
-  refine MorphismProperty.IsLocalAtTarget.of_zeroHypercover (reprCover hF) fun V ↦ ?_
-  have h := ((gluingData hF).isPullback_natTrans_ι_toBase V).flip
-  have h' : h.isoPullback.hom ≫ pullback.snd (gluingData hF).toBase ((reprCover hF).f V) =
-      (repOver V).hom.left := h.isoPullback_hom_snd
-  exact (P.cancel_left_of_respectsIso h.isoPullback.hom _).mp (h' ▸ hP V)
-
 /-- The finite étale `S`-scheme glued from the schemes representing `F` over the opens of
 `reprCover`. -/
 private noncomputable def glued : FiniteEtaleScheme S :=
   ⟨CategoryTheory.Over.mk (gluingData hF).toBase, (finiteEtaleSchemeProperty_iff _).mpr
-    ⟨toBase_mem hF @IsFinite fun V ↦
+    ⟨(gluingData hF).toBase_mem @IsFinite fun V ↦
         ((finiteEtaleSchemeProperty_iff _).mp V.property.choose.property).left,
-      toBase_mem hF @Etale fun V ↦
+      (gluingData hF).toBase_mem @Etale fun V ↦
         ((finiteEtaleSchemeProperty_iff _).mp V.property.choose.property).right⟩⟩
 
 /-- The inclusion of the scheme representing `F` over `V` into the glued scheme. -/
@@ -349,16 +320,17 @@ private theorem cancel_ιGlued {V : ReprOpens F} {T : S.Etale} {a b : T ⟶ repO
 
 /-- A morphism to the glued scheme from an étale `S`-scheme lying over `V` factors through the
 scheme representing `F` over `V`. -/
-private theorem exists_comp_ιGlued {V : ReprOpens F} {T : S.Etale} (t : T ⟶ etaleOpen V.val)
+private theorem exists_comp_ιGlued {V : ReprOpens F} {T : S.Etale}
+    (t : T ⟶ (opensToEtale S).obj V.val)
     (g : T ⟶ (toEtale S).obj (glued hF)) : ∃ b : T ⟶ repObj V, b ≫ ιGlued hF V = g := by
   have H := (gluingData hF).isPullback_natTrans_ι_toBase V
   have w : t.left ≫ V.val.ι = g.left ≫ (gluingData hF).toBase :=
     (MorphismProperty.Over.w t).trans (MorphismProperty.Over.w g).symm
   refine ⟨MorphismProperty.Over.homMk (H.lift t.left g.left w) ?_,
     MorphismProperty.Over.Hom.ext (H.lift_snd _ _ _)⟩
+  have hl : H.lift t.left g.left w ≫ (repOver V).hom.left = t.left := H.lift_fst _ _ _
   rw [← MorphismProperty.Over.w (repOver V).hom]
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ (etaleOpen V.val).hom)
-    (H.lift_fst _ _ _)).trans (MorphismProperty.Over.w t))
+  exact ((reassoc_of% hl) _).trans (MorphismProperty.Over.w t)
 
 /-- Two morphisms to the schemes representing `F` over `V` and `W` which agree in the glued
 scheme pull back the universal sections to the same section. -/
@@ -367,16 +339,14 @@ private theorem map_univ_eq_of_comp_ιGlued_eq {Z : S.Etale} {V W : ReprOpens F}
     F.obj.map z₁.op (univ V) = F.obj.map z₂.op (univ W) := by
   -- `Z` lies over `V ⊓ W`, over which both morphisms factor through the same morphism.
   let K : ReprOpens F := ⟨V.val ⊓ W.val, IsRepresentedOver.mono V.property inf_le_left⟩
-  have hZ : Set.range (Z.hom : Z.left ⟶ S) ⊆ (K.val : Set S) :=
-    Set.subset_inter (range_hom_subset z₁) (range_hom_subset z₂)
+  let t : Z ⟶ (opensToEtale S).obj K.val := (etaleToOpensAdjunction S).homEquiv _ _
+    (homOfLE (le_inf (etaleToOpens_obj_le z₁) (etaleToOpens_obj_le z₂)))
   have hKV : K.val ≤ V.val := inf_le_left
   have hKW : K.val ≤ W.val := inf_le_right
-  obtain ⟨w₁, hw₁⟩ := exists_map_univ_of_range_subset hZ (F.obj.map z₁.op (univ V))
-  obtain ⟨w₂, hw₂⟩ := exists_map_univ_of_range_subset hZ (F.obj.map z₂.op (univ W))
-  have e₁ : w₁ ≫ transition hKV = z₁ := map_univ_injective (by
-    rw [op_comp, F.obj.map_comp_apply, map_transition_univ, hw₁])
-  have e₂ : w₂ ≫ transition hKW = z₂ := map_univ_injective (by
-    rw [op_comp, F.obj.map_comp_apply, map_transition_univ, hw₂])
+  obtain ⟨w₁, hw₁⟩ := exists_map_univ t (F.obj.map z₁.op (univ V))
+  obtain ⟨w₂, hw₂⟩ := exists_map_univ t (F.obj.map z₂.op (univ W))
+  have e₁ : w₁ ≫ transition hKV = z₁ := comp_transition_eq hKV hw₁
+  have e₂ : w₂ ≫ transition hKW = z₂ := comp_transition_eq hKW hw₂
   have : w₁ = w₂ := cancel_ιGlued hF (by
     calc w₁ ≫ ιGlued hF K = (w₁ ≫ transition hKV) ≫ ιGlued hF V := by
           rw [Category.assoc, transition_ιGlued]
@@ -391,8 +361,7 @@ private theorem exists_univGlued :
       ∀ V, F.obj.map (ιGlued hF V).op ξ = univ V := by
   have hmem : Sieve.ofArrows _ (ιGlued hF) ∈ smallEtaleTopology S _ :=
     (ofArrows_mem_smallEtaleTopology_iff _).mpr (gluingData hF).cover.iUnion_range
-  have hS := (Presieve.isSheafFor_iff_generate _).mpr
-    (((isSheaf_iff_isSheaf_of_type _ _).mp F.property) _ hmem)
+  have hS := ((isSheaf_iff_isSheaf_of_type _ _).mp F.property).isSheafFor _ hmem
   obtain ⟨ξ, hξ, -⟩ := (Presieve.isSheafFor_arrows_iff _ _).mp hS univ
     fun V W Z z₁ z₂ h ↦ map_univ_eq_of_comp_ιGlued_eq hF h
   exact ⟨ξ, hξ⟩
@@ -407,7 +376,7 @@ private noncomputable def pieceHom (T : S.Etale) (V : ReprOpens F) : piece T V �
 
 /-- The part of `T` lying over `V` lies over `V`. -/
 private noncomputable def pieceOver (T : S.Etale) (V : ReprOpens F) :
-    piece T V ⟶ etaleOpen V.val :=
+    piece T V ⟶ (opensToEtale S).obj V.val :=
   MorphismProperty.Over.homMk (pullback.snd (T.hom : T.left ⟶ S) V.val.ι)
     pullback.condition.symm
 
@@ -420,8 +389,7 @@ private theorem eq_of_forall_map_pieceHom {T : S.Etale} {ζ ζ' : F.obj.obj (op 
   have hmem : Sieve.ofArrows _ (pieceHom (F := F) T) ∈ smallEtaleTopology S T :=
     (ofArrows_mem_smallEtaleTopology_iff _).mpr
       (Scheme.Cover.iUnion_range ((reprCover hF).pullback₁ T.hom))
-  have hS := (Presieve.isSheafFor_iff_generate _).mpr
-    (((isSheaf_iff_isSheaf_of_type _ _).mp F.property) _ hmem)
+  have hS := ((isSheaf_iff_isSheaf_of_type _ _).mp F.property).isSheafFor _ hmem
   exact hS.isSeparatedFor.ext (by rintro _ _ ⟨V⟩; exact h V)
 
 /-- Morphisms to the glued scheme are determined by the pullback of the glued section. -/
@@ -446,9 +414,7 @@ private theorem comp_eq_comp_transition {T : S.Etale} {ζ : F.obj.obj (op T)}
     (ha : F.obj.map a.op (univ V) = F.obj.map (pieceHom T V).op ζ)
     (hb : F.obj.map b.op (univ W) = F.obj.map (pieceHom T W).op ζ) {τ : piece T V ⟶ piece T W}
     (hτ : τ ≫ pieceHom T W = pieceHom T V) : τ ≫ b = a ≫ transition h :=
-  map_univ_injective (by
-    rw [op_comp, F.obj.map_comp_apply, hb, op_comp, F.obj.map_comp_apply, map_transition_univ,
-      ha, ← F.obj.map_comp_apply, ← op_comp, hτ])
+  (comp_transition_eq h (by simp only [ha, ← hτ, op_comp, F.obj.map_comp_apply, hb])).symm
 
 /-- Every section of `F` over `T` is the pullback of the glued section along a morphism to the
 glued scheme: glue the morphisms to the schemes representing `F` over the opens of `reprCover`
@@ -463,25 +429,27 @@ private theorem exists_map_univGlued {T : S.Etale} (ζ : F.obj.obj (op T)) :
       Scheme.Cover.trans 𝒱 f ≫ (a W ≫ ιGlued hF W).left = (a V ≫ ιGlued hF V).left := by
     have h𝒱 : Scheme.Cover.trans 𝒱 f ≫ pullback.fst (T.hom : T.left ⟶ S) W.val.ι =
         pullback.fst (T.hom : T.left ⟶ S) V.val.ι := Scheme.Cover.trans_map 𝒱 f
-    let τ : piece T V ⟶ piece T W := MorphismProperty.Over.homMk (Scheme.Cover.trans 𝒱 f)
-      ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ T.hom) h𝒱))
+    have h𝒱' : Scheme.Cover.trans 𝒱 f ≫ pullback.fst (T.hom : T.left ⟶ S) W.val.ι ≫ T.hom =
+        pullback.fst (T.hom : T.left ⟶ S) V.val.ι ≫ T.hom :=
+      (reassoc_of% h𝒱) _
+    let τ : piece T V ⟶ piece T W := MorphismProperty.Over.homMk (Scheme.Cover.trans 𝒱 f) h𝒱'
     have hτ : τ ≫ pieceHom T W = pieceHom T V := MorphismProperty.Over.Hom.ext h𝒱
     have : τ ≫ a W = a V ≫ transition (leOfHom f) :=
       comp_eq_comp_transition (leOfHom f) (ha V) (ha W) hτ
-    exact congrArg (fun f ↦ f.left) ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ ιGlued hF W) this).trans ((Category.assoc _ _ _).trans
-        (congrArg (a V ≫ ·) (transition_ιGlued hF (leOfHom f))))))
+    have key : τ ≫ a W ≫ ιGlued hF W = a V ≫ ιGlued hF V := by
+      rw [reassoc_of% this]
+      exact a V ≫= transition_ιGlued hF (leOfHom f)
+    exact congrArg (fun f ↦ f.left) key
   let g₀ : T.left ⟶ (gluingData hF).glued :=
     Scheme.OpenCover.glueMorphismsOfLocallyDirected 𝒱 (fun V ↦ (a V ≫ ιGlued hF V).left) compat
-  have hg₀ (V : ReprOpens F) : pullback.fst (T.hom : T.left ⟶ S) V.val.ι ≫ g₀ =
-      (a V ≫ ιGlued hF V).left :=
+  have hg₀ (V : ReprOpens F) : 𝒱.f V ≫ g₀ = (a V ≫ ιGlued hF V).left :=
     Scheme.OpenCover.map_glueMorphismsOfLocallyDirected 𝒱 _ compat V
   have hw (V : ReprOpens F) : (a V ≫ ιGlued hF V).left ≫ ((toEtale S).obj (glued hF)).hom =
       (piece T V).hom :=
     MorphismProperty.Over.w (a V ≫ ιGlued hF V : piece T V ⟶ (toEtale S).obj (glued hF))
+  -- `(piece T V).hom` is `𝒱.f V ≫ T.hom` by the definitions of `piece` and `pullback₁`.
   let g : T ⟶ (toEtale S).obj (glued hF) := MorphismProperty.Over.homMk g₀
-    (Scheme.Cover.hom_ext 𝒱 _ _ fun V ↦ (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ ((toEtale S).obj (glued hF)).hom) (hg₀ V)).trans (hw V)))
+    (Scheme.Cover.hom_ext 𝒱 _ _ fun V ↦ ((reassoc_of% hg₀ V) _).trans (hw V))
   have hg (V : ReprOpens F) :
       (pieceHom T V ≫ g : piece T V ⟶ (toEtale S).obj (glued hF)) = a V ≫ ιGlued hF V :=
     MorphismProperty.Over.Hom.ext (hg₀ V)
