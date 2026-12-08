@@ -14,8 +14,11 @@ import TauCeti.Data.Matrix.Block
 
 A polynomial evaluated at a block upper triangular matrix `fromBlocks A B 0 D` is again block
 upper triangular, with its values at `A` and `D` as diagonal blocks
-(`Matrix.exists_aeval_fromBlocks_zero₂₁`). This lets functions of a matrix that are defined
-through polynomials, such as the primary matrix function, be computed block by block.
+(`Matrix.exists_aeval_fromBlocks_zero₂₁`). At a block diagonal matrix, with two blocks or with
+any finite family of blocks, it is block diagonal with its values at the blocks on the diagonal
+(`Matrix.aeval_fromBlocks_zero₁₂_zero₂₁`, `Matrix.aeval_blockDiagonal'`). This lets functions of a
+matrix that are defined through polynomials, such as the primary matrix function, be computed block
+by block.
 -/
 
 public section
@@ -40,5 +43,26 @@ theorem exists_aeval_fromBlocks_zero₂₁ {m n : Type*} [Fintype m] [Fintype n]
     refine ⟨c • ∑ i ∈ Finset.range k, A ^ i * B * D ^ (k - 1 - i), ?_⟩
     simp only [aeval_monomial, ← Algebra.smul_def, fromBlocks_zero₂₁_pow, fromBlocks_smul,
       smul_zero]
+
+/-- A polynomial at a block diagonal matrix with two blocks is block diagonal, with the values of
+the polynomial at the blocks on its diagonal. -/
+@[simp]
+theorem aeval_fromBlocks_zero₁₂_zero₂₁ {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] (A : Matrix m m α) (D : Matrix n n α) (p : R[X]) :
+    aeval (fromBlocks A 0 0 D) p = fromBlocks (aeval A p) 0 0 (aeval D p) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq, fromBlocks_add, add_zero, add_zero]
+  | monomial k c =>
+    simp only [aeval_monomial, ← Algebra.smul_def, fromBlocks_diagonal_pow, fromBlocks_smul,
+      smul_zero]
+
+/-- A polynomial at a block diagonal matrix is block diagonal, with the values of the polynomial
+at the blocks on its diagonal. -/
+@[simp]
+theorem aeval_blockDiagonal' {o : Type*} {m : o → Type*} [Fintype o] [DecidableEq o]
+    [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] (M : ∀ i, Matrix (m i) (m i) α) (p : R[X]) :
+    aeval (blockDiagonal' M) p = blockDiagonal' fun i ↦ aeval (M i) p := by
+  simpa only [blockDiagonal'AlgHom_apply, aeval_pi_apply] using
+    aeval_algHom_apply (blockDiagonal'AlgHom m R α) M p
 
 end Matrix

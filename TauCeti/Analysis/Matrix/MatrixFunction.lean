@@ -14,10 +14,15 @@ import TauCeti.Analysis.Calculus.Deriv.Polynomial
 
 For a scalar function `f` on a nontrivially normed field `𝕜` and a square matrix `A`, the matrix
 function `TauCeti.matrixFunction f A` is the primary matrix function `TauCeti.primaryFunction` of
-the jet `μ ↦ j ↦ f⁽ʲ⁾(μ)` of iterated derivatives of `f`. It depends on `f` only through the
-derivatives `f⁽ʲ⁾(μ)` at the eigenvalues `μ` of `A` of orders below the index of `μ`, so it is
-meaningful whenever `f` is differentiable often enough at the spectrum, for instance when `f` is
-holomorphic on a neighbourhood of the spectrum of a complex matrix.
+the jet `μ ↦ j ↦ f⁽ʲ⁾(μ)` of iterated derivatives of `f`. When `𝕜` is algebraically closed of
+characteristic zero, such as `ℂ`, it depends on `f` only through the derivatives `f⁽ʲ⁾(μ)` at the
+eigenvalues `μ` of `A` of orders below the index of `μ` (`TauCeti.primaryFunction_eq_iff`), so it
+is Higham's matrix function whenever `f` is differentiable often enough at the spectrum, for
+instance when `f` is holomorphic on a neighbourhood of the spectrum of a complex matrix.
+
+Over a field that is not algebraically closed, such as `ℝ`, the spectrum `spectrum 𝕜 A` can miss
+eigenvalues of `A` (a real rotation matrix has empty real spectrum), so `matrixFunction f A` is
+the value at `A` of an arbitrarily chosen interpolant and need not be Higham's `f(A)`.
 
 For a polynomial function the matrix function is the value of the polynomial at the matrix
 (`TauCeti.matrixFunction_polynomial`); in particular `f(A) = A` for the identity and `f(A) = c`
@@ -38,7 +43,9 @@ variable {𝕜 n : Type*} [NontriviallyNormedField 𝕜] [Fintype n] [DecidableE
 
 /-- The *matrix function* `f(A)` of a scalar function `f`: the primary matrix function of the jet
 of iterated derivatives of `f`, so that `f⁽ʲ⁾(μ)` is used at each eigenvalue `μ` of `A` for every
-`j` below the index of `μ`. -/
+`j` below the index of `μ`. It is Higham's matrix function only when `𝕜` is algebraically closed
+of characteristic zero, such as `ℂ`; otherwise the spectrum in `𝕜` can miss eigenvalues and the
+value depends on the choice of interpolant. -/
 noncomputable def matrixFunction (f : 𝕜 → 𝕜) (A : Matrix n n 𝕜) : Matrix n n 𝕜 :=
   primaryFunction A fun μ j ↦ iteratedDeriv j f μ
 
